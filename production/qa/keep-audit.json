@@ -2971,7 +2971,7 @@
   {
    "id": "h-b6-basic-scenario-the-couriers-strongbox",
    "kind": "section",
-   "h2_pt": 977.1,
+   "h2_pt": 1043.5,
    "pages": [
     574,
     575
@@ -32389,7 +32389,7 @@
    "kind": "section",
    "class": "page",
    "h1_pt": 1000000000.0,
-   "h2_pt": 202.2,
+   "h2_pt": 219.2,
    "fit_capable": true,
    "pages": [
     538
@@ -32399,7 +32399,7 @@
    "id": "B16594",
    "kind": "list",
    "class": "contained",
-   "h1_pt": 205.4,
+   "h1_pt": 233.2,
    "h2_pt": 134.2,
    "fit_capable": true,
    "pages": [
@@ -34222,7 +34222,7 @@
    "kind": "section",
    "class": "over",
    "h1_pt": 1000000000.0,
-   "h2_pt": 977.1,
+   "h2_pt": 1043.5,
    "fit_capable": false,
    "pages": [
     574,
@@ -35134,21 +35134,21 @@
   }
  ],
  "status": "PASS",
- "content_sha256": "3848ac753ebed8ed35ba25d04bba6f405fb3307b59dbe4fdfd583636c89f7427",
+ "content_sha256": "497a10f8a971f5ce706f1c46e3f9000b78121753a16b68ee012c864a24f5e05a",
  "pdf": "/home/runner/work/Heraldry/Heraldry/build/book-cream.pdf",
- "pdf_sha256": "53bd11f2a74bcd09360d083e864ccad89e12909ac9f42960c4094d8f4c207671",
+ "pdf_sha256": "f7e138cb267b4841cb5dda85adb4d86b08abf3ace3afe781f6964107a0c6328b",
  "position_binding": {
   "schema": 1,
   "origin": "pdf-attachment",
-  "pdf_sha256": "53bd11f2a74bcd09360d083e864ccad89e12909ac9f42960c4094d8f4c207671",
+  "pdf_sha256": "f7e138cb267b4841cb5dda85adb4d86b08abf3ace3afe781f6964107a0c6328b",
   "pdf_pages": 615,
   "identity": {
    "compiler": "0.15.0",
-   "content_sha256": "3848ac753ebed8ed35ba25d04bba6f405fb3307b59dbe4fdfd583636c89f7427",
+   "content_sha256": "497a10f8a971f5ce706f1c46e3f9000b78121753a16b68ee012c864a24f5e05a",
    "edition": "interior",
-   "input_sha256": "e641e0e161b638e307da15aa333607c6884450e1159f27353547535a4d332a45",
+   "input_sha256": "c44f8c8127f2db0bd65a122d6ee6933231c9c5da6d434a59f3aedb5512e356e9",
    "schema": 1,
-   "timestamp": 1793633079,
+   "timestamp": 1797216493,
    "variant": "cream"
   },
   "serialized_anchors": {
@@ -35573,27 +35573,27 @@
  "measurement_binding": {
   "identity": {
    "compiler": "0.15.0",
-   "content_sha256": "46093337706ea685ffa5d217cc3e1d4f379341a57314c0c02125a83126d4e371",
+   "content_sha256": "47734412d72e9319fe714507b7dbe4b8aa67396e2fb63b69497fa44ea3e6bd72",
    "edition": "interior",
-   "input_sha256": "e641e0e161b638e307da15aa333607c6884450e1159f27353547535a4d332a45",
+   "input_sha256": "c44f8c8127f2db0bd65a122d6ee6933231c9c5da6d434a59f3aedb5512e356e9",
    "schema": 1,
-   "timestamp": 1793633079,
+   "timestamp": 1797216493,
    "variant": "cream"
   },
-  "measurement_pdf_sha256": "b6c142dddf56e72cdaaacc90acfce909a252ca60811ba4c8dd796ed6974f33f6",
-  "measurements_sha256": "0cb14d5488cdf664095079ca3aa89bcbc3cfccf0f7e65df30b74e2799a3fc980",
+  "measurement_pdf_sha256": "185067cf42e247c283f2903791da3250bc4f2471108e6281aede89a56562bbd4",
+  "measurements_sha256": "71cc8a1cbac9440ee4e6b213b1e8bb90e731c7bffc3e0d55ff8ff7e2804cc7a4",
   "origin": "measurement-pdf-attachment",
-  "seconds": 0.815,
+  "seconds": 0.517,
   "units": 2845,
   "warnings": [],
   "cache": {
    "status": "hit",
-   "key": "837029bf90f0873b7c60167534ff1d9a9a5e048b531912722b7570395b40c473",
-   "path": "/home/runner/work/Heraldry/Heraldry/.cache/layout-measurements/837029bf90f0873b7c60167534ff1d9a9a5e048b531912722b7570395b40c473",
+   "key": "4e1c756a5572e2b0c0e168dd0a115125b4f80e9d1d089b59eca6858048f5dd53",
+   "path": "/home/runner/work/Heraldry/Heraldry/.cache/layout-measurements/4e1c756a5572e2b0c0e168dd0a115125b4f80e9d1d089b59eca6858048f5dd53",
    "reason": "exact PDF and attachment validated",
    "stored": false
   },
   "compile_seconds": 0.0,
-  "cached_compile_seconds": 37.602
+  "cached_compile_seconds": 31.895
  }
 }

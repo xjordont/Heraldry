@@ -9,11 +9,11 @@
   "short_columns": {
    "keep_gap": {
     "columns": 587,
-    "bare_pt": 132055
+    "bare_pt": 131917
    },
    "section_end": {
     "columns": 122,
-    "bare_pt": 32511
+    "bare_pt": 32366
    },
    "interior": {
     "columns": 11,
@@ -31,7 +31,7 @@
    },
    "figure": {
     "columns": 42,
-    "bare_pt": 12502
+    "bare_pt": 12364
    },
    "table": {
     "columns": 32,
@@ -646,13 +646,6 @@
     "bare_pt": 119,
     "class": "keep_gap",
     "carried": "heading"
-   },
-   {
-    "page": 25,
-    "column": "right",
-    "bare_pt": 200,
-    "class": "section_end",
-    "carried": null
    },
    {
     "page": 26,
@@ -4701,6 +4694,13 @@
     "carried": null
    },
    {
+    "page": 507,
+    "column": "right",
+    "bare_pt": 83,
+    "class": "section_end",
+    "carried": null
+   },
+   {
     "page": 508,
     "column": "left",
     "bare_pt": 77,
@@ -4969,7 +4969,7 @@
    {
     "page": 538,
     "column": "left",
-    "bare_pt": 528,
+    "bare_pt": 500,
     "class": "section_end",
     "carried": null
    },
@@ -5235,14 +5235,14 @@
    {
     "page": 574,
     "column": "left",
-    "bare_pt": 278,
+    "bare_pt": 212,
     "class": "keep_gap",
     "carried": "figure"
    },
    {
     "page": 574,
     "column": "right",
-    "bare_pt": 295,
+    "bare_pt": 223,
     "class": "keep_gap",
     "carried": "figure"
    },
@@ -5564,9 +5564,9 @@
   "keep_gap_columns": 587,
   "section_end_columns": 122,
   "interior_bare_pt": 1023,
-  "keep_gap_bare_pt": 132055,
-  "section_end_bare_pt": 32511,
-  "keep_gap_figure_pt": 12502,
+  "keep_gap_bare_pt": 131917,
+  "section_end_bare_pt": 32366,
+  "keep_gap_figure_pt": 12364,
   "keep_gap_table_pt": 7301,
   "keep_gap_heading_pt": 94226,
   "keep_gap_piece_pt": 18026,
@@ -5796,7 +5796,7 @@
     },
     {
      "lines": 1,
-     "text": "Release Candidate 528 (RC528)",
+     "text": "Release Candidate 529 (RC529)",
      "y_pt": 689.78
     }
    ],
@@ -5823,7 +5823,7 @@
     },
     {
      "lines": 1,
-     "text": "Release Candidate 528 (RC528).",
+     "text": "Release Candidate 529 (RC529).",
      "y_pt": 633.38
     },
     {
@@ -5838,7 +5838,7 @@
     },
     {
      "lines": 2,
-     "text": "This edition is typeset from the RC528 manuscript. Contents, running heads, page numbers, figures,  ",
+     "text": "This edition is typeset from the RC529 manuscript. Contents, running heads, page numbers, figures,  ",
      "y_pt": 679.73
     },
     {
@@ -6712,9 +6712,9 @@
   },
   {
    "page": 25,
-   "vertical_union_fraction": 0.8209,
-   "largest_empty_band_pt": 118.68,
-   "bottom_empty_band_pt": 118.68,
+   "vertical_union_fraction": 0.9486,
+   "largest_empty_band_pt": 30.15,
+   "bottom_empty_band_pt": 30.15,
    "sparse": false,
    "body_lines": 87,
    "column_lines": {
@@ -28204,7 +28204,7 @@
   },
   {
    "page": 507,
-   "vertical_union_fraction": 0.8331,
+   "vertical_union_fraction": 0.8347,
    "largest_empty_band_pt": 82.33,
    "bottom_empty_band_pt": 82.33,
    "sparse": false,
@@ -29524,13 +29524,13 @@
   },
   {
    "page": 538,
-   "vertical_union_fraction": 0.2249,
-   "largest_empty_band_pt": 516.78,
-   "bottom_empty_band_pt": 516.78,
+   "vertical_union_fraction": 0.2489,
+   "largest_empty_band_pt": 499.94,
+   "bottom_empty_band_pt": 499.94,
    "sparse": true,
-   "body_lines": 17,
+   "body_lines": 19,
    "column_lines": {
-    "left": 8,
+    "left": 10,
     "right": 9,
     "spanning": 0
    },
@@ -29552,14 +29552,9 @@
      "y_pt": 149.32
     },
     {
-     "lines": 1,
-     "text": "3.   Set up the  24\"×24\"  battlefield and terrain.",
-     "y_pt": 177.07
-    },
-    {
      "lines": 2,
      "text": "4.   Place the  Strongbox ,  Satchels , and  Monster  Entry  markers.",
-     "y_pt": 190.89
+     "y_pt": 218.74
     },
     {
      "lines": 2,
@@ -30838,14 +30833,14 @@
   },
   {
    "page": 574,
-   "vertical_union_fraction": 0.5735,
-   "largest_empty_band_pt": 278.44,
-   "bottom_empty_band_pt": 278.44,
+   "vertical_union_fraction": 0.6681,
+   "largest_empty_band_pt": 212.01,
+   "bottom_empty_band_pt": 212.01,
    "sparse": false,
-   "body_lines": 51,
+   "body_lines": 61,
    "column_lines": {
-    "left": 26,
-    "right": 25,
+    "left": 31,
+    "right": 30,
     "spanning": 0
    },
    "median_neighbouring_baseline_pt": 13.925,
@@ -30939,7 +30934,7 @@
     },
     {
      "lines": 1,
-     "text": "Deployment:  each side deploys within 4\" of opposite battlefield edges.",
+     "text": "Deployment:  within 4\" of opposite edges; Roll-off winner picks.",
      "y_pt": 107.8
     },
     {

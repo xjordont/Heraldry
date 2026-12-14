@@ -392,14 +392,14 @@
   {
    "id": "FIG-19",
    "current": {
-    "svg_sha256": "8595cd625d2a4ae5f9fc0c337bc9e13203915f7f274d627a574c104048a23d74",
+    "svg_sha256": "186312247d2e263debd9fdc49ffb7b22ddbb78029874c069da4c25a97b600632",
     "caption_sha256": "fe49806f43a98b023b889e149ab5d124fada5cd1ddb23fceae5a6a02f9988d64",
-    "rules_sha256": "84b713d7f417c60b7afd66ef31b2a19a157ffe405c44a0eb1be12511dcecd9aa"
+    "rules_sha256": "ce07676cb0510984ecc9ec376ac70d3f5343f3c15ef8896391a503b89aebbd71"
    },
    "reviewed": {
-    "svg_sha256": "8595cd625d2a4ae5f9fc0c337bc9e13203915f7f274d627a574c104048a23d74",
+    "svg_sha256": "186312247d2e263debd9fdc49ffb7b22ddbb78029874c069da4c25a97b600632",
     "caption_sha256": "fe49806f43a98b023b889e149ab5d124fada5cd1ddb23fceae5a6a02f9988d64",
-    "rules_sha256": "84b713d7f417c60b7afd66ef31b2a19a157ffe405c44a0eb1be12511dcecd9aa"
+    "rules_sha256": "ce07676cb0510984ecc9ec376ac70d3f5343f3c15ef8896391a503b89aebbd71"
    },
    "reviewed_present": true,
    "stale": false,
