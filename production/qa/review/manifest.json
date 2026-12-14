@@ -1,5 +1,5 @@
 {
- "pdf": "Heraldry_RC528_digital.pdf",
+ "pdf": "Heraldry_RC529_digital.pdf",
  "covers": [
   {
    "file": "cover-front.jpg",
@@ -9,10 +9,10 @@
   {
    "file": "cover-back.jpg",
    "role": "back",
-   "sha256": "9180968fda9f07b012a0c450472eb2f2d4e370905a14bd81e1356c21fe3949ae"
+   "sha256": "f342c4c092a83b6a94fd19de8f47761aff0f7fd438d5c7c9d85421aa9c52ef16"
   }
  ],
- "pdf_sha256": "8852d2406d57260d8f3798818c65f7dd9f4024ef60689d394486a21141b2c127",
+ "pdf_sha256": "431d05cdd3cac2d15e09512054fd87c65548d63719540cc27f82e824bcced16c",
  "pages": 618,
  "sheets": [
   {
@@ -21,7 +21,7 @@
     1,
     24
    ],
-   "sha256": "f39c9b159e4f4d5e0cd9e7d0f999e3567e9628b56f193010aea2547c0d2520c9"
+   "sha256": "b034f8b2f4c9b84df63be59f2c13dab43103c84cd101d7f7337831ae022e55f6"
   },
   {
    "file": "sheet-02.jpg",
@@ -29,7 +29,7 @@
     25,
     48
    ],
-   "sha256": "9da3556e709de867e55344f212a47eb7470c1e0f0ed99681be7927f25a4dc0a4"
+   "sha256": "66bbc8ae96d20908e80c649897b34ab5fe5196125b04ac60137b91f7cc1e04ae"
   },
   {
    "file": "sheet-03.jpg",
@@ -189,7 +189,7 @@
     505,
     528
    ],
-   "sha256": "82d778039c05e58456c6a487fc78493010edf5335ee2de3633170bf1f569e8d3"
+   "sha256": "de76410697f775656fc06e13b0d3cb7590a89042a3ac57ac7957445de71bd6f1"
   },
   {
    "file": "sheet-23.jpg",
@@ -197,7 +197,7 @@
     529,
     552
    ],
-   "sha256": "8aa2d3e2d5378522b666985a6ba01623e8d29c8af270123409f388560fe35ce2"
+   "sha256": "d60c0e8caeee42980ea35be59a79ddca1a9a7b44631402a1c4e8104c6a7dd091"
   },
   {
    "file": "sheet-24.jpg",
@@ -205,7 +205,7 @@
     553,
     576
    ],
-   "sha256": "76572f999d12f00fb933fd973e8eb424cf02a79ecbcbf0ca206d6959776e213f"
+   "sha256": "e711b0b5c13ee7718e4902b6e5fe6f7dffeb69caaf4e22b2affe7bc9681acec3"
   },
   {
    "file": "sheet-25.jpg",
@@ -213,7 +213,7 @@
     577,
     600
    ],
-   "sha256": "936cd4f33d6f11b40530646ca20e054338726fdd0d7a478fe20f9d38814658e7"
+   "sha256": "3d0aa94d70db7a380bdaf0cc131173edce54d26f3a0d352f28db4126fa0a01b8"
   },
   {
    "file": "sheet-26.jpg",
@@ -221,7 +221,7 @@
     601,
     618
    ],
-   "sha256": "d099e6632116a336868605f800bdef6d3ef756253ed1a046f447ffc6b80cd3ca"
+   "sha256": "d7c8b3586ad5767c3461e7112c6f82c9ef62d617d6f4c0b101714e6934b0ceee"
   }
  ],
  "details": [
@@ -391,7 +391,7 @@
    "file": "page-0618.jpg",
    "page": 618,
    "reason": "last page (back cover)",
-   "sha256": "9180968fda9f07b012a0c450472eb2f2d4e370905a14bd81e1356c21fe3949ae"
+   "sha256": "f342c4c092a83b6a94fd19de8f47761aff0f7fd438d5c7c9d85421aa9c52ef16"
   }
  ],
  "note": "26 contact sheets of 24 pages at 34 dpi cover every page; 28 detail pages at 100 dpi."
