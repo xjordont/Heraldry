@@ -297,6 +297,63 @@ Text.
             self.assertGreater(box.y1, 792 - 45 - 12)                    # anchored at the foot of the frame
             self.assertLessEqual(box.y1, 792 - 45 + 0.5)
 
+    def test_tailpiece_takes_the_right_column_when_the_full_width_is_too_short(self):
+        # Owner 2026-12-14 (2.1 and 11.2): with no 1.6 in gap across both columns, the piece stands in the
+        # right column, out of flow, so the text keeps its lines.
+        art = ROOT / "assets/art/ink/ART-END-TERRAIN.png"
+        if not art.is_file() or art.read_bytes()[:7] == b"version":
+            self.skipTest("tailpiece ink needs Git LFS bytes")
+        from PIL import Image
+        with Image.open(art) as image:
+            aspect = image.size[1] / image.size[0]
+        head = '#import "/typst/heraldry.typ": *\n#show: book\n'
+        tail = '#pagebreak()\n#heading(level: 2)[2.10 Luck Points] <h-next>\n'
+        art_call = f'#endart("ART-END-TERRAIN", "/assets/art/ink/ART-END-TERRAIN.png", 237.6pt, {aspect:.4f}, max-w: 331.2pt, unit: "u")\n'
+        for words, foot in ((520, True), (320, False)):     # text ending in the right column, then low in the left
+            body = f'#seg[#umark("u", "s")#lorem({words})#umark("u", "e")]\n'
+            plain, warnings = compile_fixture(head + body + tail)
+            self.assertFalse(warnings, warnings)
+            pdf, warnings = compile_fixture(head + body + art_call + tail)
+            self.assertFalse(warnings, warnings)
+            with pymupdf.open(stream=pdf, filetype="pdf") as doc, pymupdf.open(stream=plain, filetype="pdf") as base:
+                self.assertEqual(len(doc), len(base))
+                self.assertEqual(doc[0].get_text("words"), base[0].get_text("words"))     # no text moved
+                images = doc[0].get_image_info()
+                self.assertEqual(len(images), 1, words)
+                box = pymupdf.Rect(images[0]["bbox"])
+                self.assertGreaterEqual(box.x0, 306)                                   # the right column
+                self.assertLessEqual(box.width, 256)                                   # column width at most
+                self.assertGreaterEqual(box.height, 1.6 * 72 - 0.5)                    # the usual minimum
+                lines = [pymupdf.Rect(w[:4]) for w in doc[0].get_text("words") if w[1] < 740]
+                self.assertFalse(any(box.intersects(r) for r in lines))               # clear of the text
+                if foot:
+                    self.assertGreater(box.y1, 792 - 45 - 12)                          # at the foot of the frame
+                else:
+                    self.assertAlmostEqual(box.y1, max(r.y1 for r in lines), delta=8)  # foot level with the last line
+
+    def test_blank_verso_before_the_main_matter_carries_no_folio(self):
+        pdf, warnings = compile_fixture('''#import "/typst/heraldry.typ": *
+#show: book
+#[#set page(numbering: "i")
+#metadata("title") <frontmatter-start>
+Title
+#pagebreak()
+Front matter
+#pagebreak()
+Contents]
+#pagebreak(to: "odd", weak: true)
+#[#metadata("main") <mainmatter>]
+#set page(numbering: "1")
+#counter(page).update(1)
+Main matter
+''')
+        self.assertFalse(warnings, warnings)
+        with pymupdf.open(stream=pdf, filetype="pdf") as doc:
+            self.assertEqual(len(doc), 5)
+            self.assertIn("iii", doc[2].get_text())
+            self.assertEqual(doc[3].get_text().strip(), "")                             # the blank verso
+            self.assertIn("1", doc[4].get_text().split())
+
 
 class Tooling(unittest.TestCase):
     def test_keep_audit_sets_opener_probes_aside_but_keeps_source_coverage_strict(self):

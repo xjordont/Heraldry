@@ -191,6 +191,9 @@
   let fm = query(<frontmatter-start>)
   if fm.len() > 0 and p == fm.first().location().page() { return }
   if opener-on(p).filter(m => type(m.value) == dictionary).len() > 0 { return }   // the opener frame carries the folio
+  // The blank verso before Chapter 1 carries no folio: it follows the front matter, whose roman numbering
+  // has ended, and precedes the main matter, whose numbering has not begun (review note, builds 44 and 45, p. 8).
+  if fm.len() > 0 and not in-main(p) and here().page-numbering() == none { return }
   let n = counter(page).display()
   let recto = calc.odd(p)
   let sh = shield(w: 23pt, inner: true, body: text(font: sans, size: tokens.type_pt.navigation * 1pt, weight: 700, fill: paper, number-type: "lining", n))

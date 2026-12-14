@@ -2,6 +2,19 @@
 
 Newest first. Entries before 2026-11-01 are in `production/history/STATE-2026-10.md`; search it by keyword.
 
+## Final audit before the RC529 release: two cosmetic fixes - 2026-12-14
+
+Owner request: "Perfect everything and push it to publication". Audit of RC529: typography lock, doubled words, spacing, cross-references and Contents anchors, bold-term drift, Monster references, Hero cards, player-aid fidelity, and build readiness all clean; no manuscript change. The two playtest questions from the outstanding-issues audit are closed with no change, on the RC520 and RC521 druid analysis: Wild Shape forms sit at the Hybrid baseline and give up casting, **Block**, **Parry**, and hand items; Bear is the lowest-damage Apex form, and a Monster it knocks **Prone** stands free at its next activation. The owner confirmed the `GEMINI_API_KEY` secret is deleted.
+
+Two accepted review notes from builds 44 and 45 are repaired, both without moving text:
+
+- **p. 618, back cover:** the game facts no longer hyphenate ("adven-tures") or end on a single word (`typst/cover.typ`: no hyphenation, optimized breaks, high runt cost).
+- **p. 8, blank verso before Chapter 1:** it no longer carries a stray folio "6" (`footer-content` in `typst/heraldry.typ` skips a page with no numbering between the front matter and the main matter).
+
+Tests cover both, and the column-fit tailpiece rule (two cases). Left as accepted, by design: the keep gaps, the scenario and section-end space, and the 8 pt header offset of a table continued across columns on an opener page (the repeated header keeps its geometry so layout cannot oscillate).
+
+Local proof (`python tools/dev.py layout run`, clean and repeated): LOCAL_QA_PASS_REVIEW_REQUIRED, 618 pages, `layout_qa` flag-free. Its review images are byte-identical to RC528 candidate 26's except sheets 1, 2, and 22 to 26, page 618, and the back cover, which hold the RC529 text, the two tailpieces, and these two fixes. `python tools/dev.py check` passes (423 tests).
+
 ## Tailpieces 2.1 and 11.2 placed by column fit - 2026-12-14
 
 Owner chose "Column fit for 2.1 and 11.2" after measuring the five unplaced tailpieces in RC528-build-45: none had 1.6 in across the full width, but 2.1 (p. 27) and 11.2 (p. 509) each had a mostly empty right column. `endart` (`typst/heraldry.typ`) now takes the unit id (`unit:`, passed by `tools/build_book.py`) and, when the full width is too short, places the approved piece out of flow in the right column at column width or smaller, under the same 1.6 in minimum: below the unit's last line when the text ends in the right column (2.1), or beside it, foot level with the last line, when the text ends in the left column and the right column of that page holds no marker (11.2). `place` takes no space, so no text moves. 4.4, 7.17, and 8.4 have only 1.1 to 1.25 in in one column and stay white, as the owner accepted.

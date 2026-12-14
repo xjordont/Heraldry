@@ -68,8 +68,10 @@
     #block(width: 1.4in, brush(weight: 1.5pt, seed: 23))
     #v(10pt)
     #block(width: 4.8in, align(left, {
-      set text(font: serif, size: 11pt)
-      set par(leading: 4pt, spacing: 9pt, justify: false)
+      // No hyphenation in a ragged note, and optimized breaks with a high runt cost, so no fact
+      // breaks a word or ends on a single word (review notes, build-44 and build-45, p. 618).
+      set text(font: serif, size: 11pt, hyphenate: false, costs: (runt: 1000%))
+      set par(leading: 4pt, spacing: 9pt, justify: false, linebreaks: "optimized")
       for p in copy.facts [#p #parbreak()]
     }))
   ])
