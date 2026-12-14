@@ -194,10 +194,10 @@
 <rect x="218" y="0" width="13" height="13" fill="#000"/>
 <text x="224.5" y="10.4" font-weight="700" font-family="'Source Sans 3'" font-size="9" fill="#fff" text-anchor="middle">B</text>
 <text x="236" y="10.4" font-weight="700" font-family="'Source Sans 3'" font-size="9.5" fill="#000">Placement rules and an example score</text>
-<text x="218" y="29" font-family="'Source Sans 3'" font-size="9" fill="#000"><tspan font-weight="700">Terrain:</tspan><tspan font-weight="400"> a road across the centre; 2 ruins, carts or low walls within 4" of the</tspan></text>
-<text x="218" y="39.5" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">centre; 4 more 3"×3" pieces, one in each quarter. Ruins are Blocking, carts</text>
-<text x="218" y="50" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">and low walls Impassable, other pieces Cover.</text>
-<text x="218" y="69.5" font-family="'Source Sans 3'" font-size="9" fill="#000"><tspan font-weight="700">Deployment:</tspan><tspan font-weight="400"> each side deploys within 4" of opposite battlefield edges.</tspan></text>
+<text x="218" y="29" font-family="'Source Sans 3'" font-size="9" fill="#000"><tspan font-weight="700">Terrain:</tspan><tspan font-weight="400"> an Open Terrain road across the centre; 2 ruins, carts or low walls</tspan></text>
+<text x="218" y="39.5" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">within 4" of the centre; 4 more 3"×3" pieces, one in each quarter. Ruins are</text>
+<text x="218" y="50" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">Blocking, carts and low walls Impassable, other pieces Cover.</text>
+<text x="218" y="69.5" font-family="'Source Sans 3'" font-size="9" fill="#000"><tspan font-weight="700">Deployment:</tspan><tspan font-weight="400"> within 4" of opposite edges; Roll-off winner picks.</tspan></text>
 <text x="218" y="89" font-family="'Source Sans 3'" font-size="9" fill="#000"><tspan font-weight="700">Monster Entry markers:</tspan><tspan font-weight="400"> 3 markers around the centre, each 5–7" from it, at</tspan></text>
 <text x="218" y="99.5" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">least 4" from each other and outside both deployment zones. The 3 groups</text>
 <text x="218" y="110" font-weight="400" font-family="'Source Sans 3'" font-size="9" fill="#000">(4 Goblins, 4 Skeleton Warriors, 4 Bandits) are assigned to the markers at</text>

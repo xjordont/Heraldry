@@ -2,6 +2,19 @@
 
 Newest first. Entries before 2026-11-01 are in `production/history/STATE-2026-10.md`; search it by keyword.
 
+## RC529: Basic Mode setup gaps closed - 2026-12-14
+
+Owner: "Fix everything", replying to an outstanding-issues audit of RC528 that found four setup gaps in Appendix B. Six exact patches were promoted as RC529 through the revision engine (`editorial/history/RC529.json`); no line was added or removed, so no block id or figure citation moved. Each fix follows the 10.1 Setup Roll-off defaults:
+
+- **B.6 Terrain:** the Setup Roll-off winner places the road, which is **Open Terrain** and not a terrain piece (so the Basic Mode "every other terrain piece as Cover Terrain" line no longer catches it); the sides then alternate placing the 6 pieces, loser first.
+- **B.6 Deployment:** the Roll-off winner chooses its deployment edge before terrain, the other side takes the opposite edge, and Heroes are placed alternately, loser first.
+- **B.6 Monster Setup and B.7 Advanced Ogre:** the sides alternate placing the 3 Monster Entry markers, loser first; the Ogre's fourth marker is placed by the winner, before Monster Setup.
+- **B.2 step 3** now starts with the Setup Roll-off; **B.3** lists "Skeleton Warrior" models.
+
+FIG-19's panel B notes and metadata were updated to match (same 504 x 432.9 pt size) and its review re-bound (gate 77 of 77). Player aids are unaffected (fidelity PASS); hero cards untouched. `python tools/dev.py check` passes (421 tests). No build was requested: `dist/` and the last release still describe RC528-build-45.
+
+Still open from that audit: the one-flow layout (Trial C) and the five unplaced tailpieces await an owner decision, and the `GEMINI_API_KEY` secret retired on 2026-11-03 could not be checked from a cloud session.
+
 ## Final product: RC528-build-45 released, with the section-start rule checked on every build - 2026-11-07
 
 Owner request: "I would like to keep it so each section heading starts on a new page, if possible, or at least at the top of a column. Please integrate all of what we've learned here to finalize our workflow and then build a final product."

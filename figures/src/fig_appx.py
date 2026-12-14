@@ -107,8 +107,8 @@ def fig19():
     panel_title(s, rx, 0, "B", "Placement rules and an example score")
     y = 22
     notes = [
-        "**Terrain:** a road across the centre; 2 ruins, carts or low walls within 4\" of the centre; 4 more 3\"×3\" pieces, one in each quarter. Ruins are Blocking, carts and low walls Impassable, other pieces Cover.",
-        "**Deployment:** each side deploys within 4\" of opposite battlefield edges.",
+        "**Terrain:** an Open Terrain road across the centre; 2 ruins, carts or low walls within 4\" of the centre; 4 more 3\"×3\" pieces, one in each quarter. Ruins are Blocking, carts and low walls Impassable, other pieces Cover.",
+        "**Deployment:** within 4\" of opposite edges; Roll-off winner picks.",
         "**Monster Entry markers:** 3 markers around the centre, each 5–7\" from it, at least 4\" from each other and outside both deployment zones. The 3 groups (4 Goblins, 4 Skeleton Warriors, 4 Bandits) are assigned to the markers at random, one complete group per marker, with 1 Satchel on each marker. Every group begins Resting.",
         "**Treasure:** the Strongbox (12c) at the centre; 3 Satchels (4c each). A carrier of the Strongbox has -2\" Speed, to a minimum of 1\".",
         "**Extraction:** leave the battlefield through your own deployment edge; remove the carrier from play and add the carried treasure's Coin Value to your score.",

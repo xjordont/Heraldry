@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "current": 528,
+  "current": 529,
   "revisions": [
     {
       "number": 484,
@@ -844,6 +844,26 @@
       ],
       "patch_file": "editorial/history/RC528.json",
       "patch_sha256": "dddd4ccf48a7537f2a38121896ec3f0b7290f148561c63083ed15a11ac8a255f"
+    },
+    {
+      "number": 529,
+      "path": "source/Heraldry_RC529.md",
+      "sha256": "b46805e2e7d0f3fbaa14c59b7a56e3127035cc8eb5a636bb223723c5774279aa",
+      "bytes": 1537094,
+      "parent_sha256": "9b697e4cd5e2af0bbd43cf02fd6520c0dbfbdb0739e37a48c1d50c0874a2c8fc",
+      "created_at": "2026-12-14T02:48:13.869184+00:00",
+      "reason": "Basic Mode setup fixes: B.6 road is Open Terrain and not a terrain piece; Setup Roll-off winner chooses deployment edges; sides alternate placing terrain, Monster Entry markers, and Heroes from the Roll-off loser; Advanced Ogre's fourth marker is placed by the winner; B.3 names Skeleton Warrior models (editorial/proposals/rc529-basic-mode-setup.json)",
+      "authorization": "Owner instruction 2026-12-14 in a Claude project thread, replying to the RC528 outstanding-issues report that listed these B.6 and B.3 defects: 'Fix everything'",
+      "patch_ids": [
+        "BASIC-01",
+        "BASIC-02",
+        "BASIC-03",
+        "BASIC-04",
+        "BASIC-05",
+        "BASIC-06"
+      ],
+      "patch_file": "editorial/history/RC529.json",
+      "patch_sha256": "57f100738f4f72814feb4d9f24bd02d236f71583822fa5b0f2968ed54ee29ff7"
     }
   ]
 }

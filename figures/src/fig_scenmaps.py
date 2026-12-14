@@ -1374,11 +1374,11 @@ APPX_COVERAGE = {
     "B": dict(
         key="Appendix B: Basic Mode, B.6 Basic Scenario: The Courier's Strongbox",
         setup_rules=["B.6 deployment (4\" of opposite edges)", "B.6 Monster Setup (3 Monster Entry markers, 5-7\" from centre, 4\" apart)"],
-        drawn_in_figure=["24\"x24\" battlefield drawn by the shared map renderer at 7.5 pt per inch", "4\" zones on opposite edges (17641; which edges is not stated, so grey dashed, north and south drawn)",
-                         "road across the centre (17639; width not stated)", "Strongbox at the centre (17645)",
+        drawn_in_figure=["24\"x24\" battlefield drawn by the shared map renderer at 7.5 pt per inch", "4\" zones on opposite edges (17641; the Setup Roll-off winner chooses the edge, so grey dashed, north and south drawn)",
+                         "road across the centre, Open Terrain and not a terrain piece (17639; width not stated)", "Strongbox at the centre (17645)",
                          "Monster Entry markers 5-7\" from the centre, at least 4\" apart, outside both zones (17643)", "one Monster group and one Satchel on each marker, drawn beside it (17643, 17645)",
                          "2 ruins/carts/low walls within 4\" of centre, 4 quarter pieces of 3\"x3\" (17639)", "extraction through the own deployment edge (17653)", "no Advanced Mode rules shown"],
-        not_drawn=["which opposite edges are the deployment edges and who places the Entry markers are not stated (north and south drawn as one legal arrangement)"],
+        not_drawn=["which edge pair the Setup Roll-off winner chooses (north and south drawn as one legal arrangement) and the alternating placement order (17639-17643)"],
         ambiguities=[]),
 }
 
