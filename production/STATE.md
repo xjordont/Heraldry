@@ -1,6 +1,15 @@
-# Production state - RC528 source, main
+# Production state - RC529 source, main
 
 Newest first. Entries before 2026-11-01 are in `production/history/STATE-2026-10.md`; search it by keyword.
+
+## Final product: RC529-build-46 released - 2026-12-14
+
+Owner request: "Perfect everything and push it to publication".
+**Released:** [RC529-build-46](https://github.com/xjordont/Heraldry/releases/tag/RC529-build-46), 618 pages, review ledger `6114271`. The shipped digital PDF's SHA-256 (`431d05cd...`) equals the reviewed candidate's, and the compact PDF's (`f91426ae...`) does too; `dist/RELEASE.json` lists all eight assets, and the release is the repository's latest.
+
+**Candidate.** One request (`20261214T053426Z`, at `795d83e`) returned CANDIDATE_READY with every gate passing except review currency. All 56 review images matched the local proof byte for byte. Against RC528 candidate 26, 47 images were unchanged and carried their review forward; the nine changed ones (sheets 1, 2, and 22 to 26, page 618, and the back cover) were reviewed fresh, with pp. 27, 509, 540, 541, 576, 577, 578, and 618 also read at full size. No blocker or major. 136 minor notes stand, all carried from build 45 less the two repaired ones (p. 8 folio and p. 618 word break).
+
+**In this release since build 45:** the RC529 Basic Mode setup fixes (Appendix B and FIG-19), the tailpieces for 2.1 (p. 27) and 11.2 (p. 509), and the two cosmetic repairs above. 4.4, 7.17, and 8.4 keep their white section ends by the owner's choice.
 
 ## Final audit before the RC529 release: two cosmetic fixes - 2026-12-14
 
