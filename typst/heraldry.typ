@@ -660,7 +660,11 @@
 // `max-w` (D-02 f): a tailpiece may grow past its family width to the gap it closes, up to its 300 ppi
 // maximum and the design cap the composer passes. When the gap is generous the piece sits at the foot of
 // the frame, so the page reads as text, air, tailpiece (D-02 g); a small gap keeps the piece under the text.
-#let endart(id, path, w, aspect, max-w: none, min-h: tokens.art.tailpiece_min_height_in * 1in, gap: space-token.tailpiece_gap * 1pt) = {
+// Column fit (owner 2026-12-14): when the full width under both columns is too short, the piece is placed
+// out of flow in the right column, at column width or smaller and under the same minimum height: below the
+// unit's last line when the text ends there, or beside it, foot level with that line, when the text ends
+// in the left column and the right column of the page is empty. `place` takes no space, so no text moves.
+#let endart(id, path, w, aspect, max-w: none, unit: none, min-h: tokens.art.tailpiece_min_height_in * 1in, gap: space-token.tailpiece_gap * 1pt) = {
   block(height: 0pt, above: 0pt, below: 0pt, sticky: false)[#metadata(id) <endart-probe>]
   context {
     let probe = query(selector(<endart-probe>).before(here())).last()
@@ -671,11 +675,40 @@
     let wmax = if max-w == none { w } else { calc.max(w, max-w) }
     let wfit = calc.min(wmax, avail / aspect)
     let h = calc.min(wfit * aspect, avail)
-    if h >= calc.min(min-h, w * aspect) {
+    let floor = calc.min(min-h, w * aspect)
+    if h >= floor {
       let spare = avail - h
       if spare > tokens.art.tailpiece_foot_spare_pt * 1pt { v(1fr) } else { v(gap) }
       block(width: 100%, above: 0pt, below: 0pt, breakable: false,
         align(center, [#image(path, height: h, alt: id)#metadata((id: id, page: at.page(), h: h.pt())) <endart>]))
+    } else if unit != none {
+      let ends = query(<um-pos>).filter(m => m.value.id == unit and m.value.edge == "e")
+      if ends.len() == 0 { return }
+      let el = ends.last().location()
+      let ep = el.position()
+      let x0 = at.position().x
+      if el.page() != at.page() { return }
+      let cw = calc.min(wmax, col-w)
+      let y0 = 0pt
+      let ch = 0pt
+      if ep.x >= x0 + col-w {
+        // The text ends in the right column: the piece closes it in the space below.
+        let cavail = body-bottom - ep.y - gap - 6pt
+        ch = calc.min(calc.min(cw, cavail / aspect) * aspect, cavail)
+        y0 = if cavail - ch > tokens.art.tailpiece_foot_spare_pt * 1pt { body-bottom - 6pt - ch } else { ep.y + gap }
+      } else {
+        // The text ends in the left column and the right column of this page is empty: the piece stands
+        // in it, its foot level with the last line. Any marker in the right column on this page refuses.
+        let marks = (query(<pm>) + query(<um-pos>)).map(m => m.location()).filter(l => l.page() == at.page())
+        if marks.any(l => l.position().x >= x0 + col-w) { return }
+        let ytop = calc.min(..marks.map(l => l.position().y))
+        let cavail = ep.y - ytop
+        ch = calc.min(calc.min(cw, cavail / aspect) * aspect, cavail)
+        y0 = ep.y - ch
+      }
+      if ch < floor { return }
+      place(top + left, dx: col-w + gap, dy: y0 - m-top, box(width: col-w,
+        align(center, [#image(path, height: ch, alt: id)#metadata((id: id, page: at.page(), h: ch.pt(), column: "right")) <endart>])))
     }
   }
 }

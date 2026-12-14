@@ -2,6 +2,12 @@
 
 Newest first. Entries before 2026-11-01 are in `production/history/STATE-2026-10.md`; search it by keyword.
 
+## Tailpieces 2.1 and 11.2 placed by column fit - 2026-12-14
+
+Owner chose "Column fit for 2.1 and 11.2" after measuring the five unplaced tailpieces in RC528-build-45: none had 1.6 in across the full width, but 2.1 (p. 27) and 11.2 (p. 509) each had a mostly empty right column. `endart` (`typst/heraldry.typ`) now takes the unit id (`unit:`, passed by `tools/build_book.py`) and, when the full width is too short, places the approved piece out of flow in the right column at column width or smaller, under the same 1.6 in minimum: below the unit's last line when the text ends in the right column (2.1), or beside it, foot level with the last line, when the text ends in the left column and the right column of that page holds no marker (11.2). `place` takes no space, so no text moves. 4.4, 7.17, and 8.4 have only 1.1 to 1.25 in in one column and stay white, as the owner accepted.
+
+Local proof (`python tools/dev.py layout run`, RC529): LOCAL_QA_PASS_REVIEW_REQUIRED, 618 pages; the tailpieces print on p. 27 (255 x 155 pt) and p. 509 (255 x 163 pt), clear of the thumb tab; extracted page text differs from RC528-build-45 only on the RC529 pages (version line, Appendix B, and the pages that carry it). `python tools/dev.py check` passes (421 tests). No build was requested, so the next candidate needs the usual all-page review.
+
 ## RC529: Basic Mode setup gaps closed - 2026-12-14
 
 Owner: "Fix everything", replying to an outstanding-issues audit of RC528 that found four setup gaps in Appendix B. Six exact patches were promoted as RC529 through the revision engine (`editorial/history/RC529.json`); no line was added or removed, so no block id or figure citation moved. Each fix follows the 10.1 Setup Roll-off defaults:

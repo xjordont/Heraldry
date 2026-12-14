@@ -1165,7 +1165,7 @@ class Book:
     def emit_end_art(self, x):
         if x["id"] in getattr(self, "end_art", {}):
             aid, rel, w, aspect, wmax = self.end_art[x["id"]]
-            self.out.append(f"#endart({lit(aid)}, {lit(rel)}, {w:.1f}pt, {aspect:.4f}, max-w: {wmax:.1f}pt)\n")
+            self.out.append(f"#endart({lit(aid)}, {lit(rel)}, {w:.1f}pt, {aspect:.4f}, max-w: {wmax:.1f}pt, unit: {lit(x['id'])})\n")
 
     @staticmethod
     def section_head(x, head):
