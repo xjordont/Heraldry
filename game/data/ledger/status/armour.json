@@ -494,12 +494,15 @@
  },
  {
   "id": "shd.main-gauche",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "shd.main-gauche (4161)"
+   "shd.main-gauche (4161)",
+   "tests/unit/audit-armour.test.ts#shd.main-gauche (4161, 1445): one Reaction for each attack"
   ],
   "implementedBy": "armour author",
-  "note": "Corrected by the closer: it may Parry now ({ q: 'canParry' }), since the engine takes it as a weapon too. Every clause is tested, in armour.test.ts and audit-armour.test.ts, and the closer may not audit the correction."
+  "note": "Corrected by the closer: it may Parry now ({ q: 'canParry' }), since the engine takes it as a weapon too. Audited since by the sweep auditor.",
+  "auditedBy": "sweep auditor",
+  "auditedHash": "db17f4710773c6e7"
  },
  {
   "id": "shd.spiked-targe",

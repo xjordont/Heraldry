@@ -314,3 +314,21 @@ describe('the second audit of the Psychic Abilities', () => {
     expect(no(t, 'telekinetic-hand', { o: [0] })).toBeNull();
   });
 });
+
+describe('the sweep: rows that were corrected, audited by somebody else', () => {
+  it('pow.psychic.telekinetic-hand (7168): nothing that a scenario scores, sells, seals, or lets leave, whatever its kind, and nothing that somebody has taken up', () => {
+    const at = (o: Record<string, unknown>): string | null => {
+      const t = put(['A.........'], { A: mage(['telekinetic-hand']) }).set((s) => { s.objs.push({ id: 0, kind: 'item', key: 'k', name: 'Thing', sq: 3, held: -1, ...o } as never); }).start('A');
+      return no(t, 'telekinetic-hand', { o: [0] });
+    };
+    expect(at({})).toBeNull();
+    for (const o of [{ kind: 'objective' }, { x: { primary: 1 } }, { x: { sec: 'sec.x' } }, { kind: 'chest', x: { open: 1 } }, { kind: 'relic', carry: true, x: { primary: 1 } }, { cv: 1 }, { held: 0 }, { gone: true }]) expect([o, at(o) !== null]).toEqual([o, true]);
+  });
+  it('pow.psychic.telekinetic-hand (7168): what is moved lands on nobody and hurts nobody, and costs 1 AP and no NRG', () => {
+    const t = put(['A..B......'], { A: mage(['telekinetic-hand']), B: foe() }).set((s) => { s.objs.push({ id: 0, kind: 'lever', key: 'k', name: 'Thing', sq: 4, held: -1 } as never); }).start('A');
+    t.stop = true;
+    act(t.dice(PASS), 'telekinetic-hand', { o: [0] });
+    t.answer(String(t.sq(5, 0)));
+    expect([t.s.objs[0].sq, t.u('A').ap, t.u('A').nrg, dmg(t, 'B'), t.evs('damage').length]).toEqual([t.sq(5, 0), 8, 9, 0, 0]);
+  });
+});

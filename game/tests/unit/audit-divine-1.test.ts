@@ -250,3 +250,12 @@ describe('second audit of divine-1', () => {
     expect([lost(t, 'C'), t.left, t.evs('grant').length]).toEqual([0, 0, 0]);
   });
 });
+
+describe('the sweep: rows that were corrected, audited by somebody else', () => {
+  it('pow.divine.dawnbolt (6061): 3 NRG or nothing, an ally is a legal target, and a failed Casting Check costs as much and deals nothing', () => {
+    const go = (nrg: number, side: 0 | 1 = 1): Table => put(['A.C.B'], { A: priest('dawnbolt', { nrg }), B: foe({ side }), C: foe() }).start('A');
+    expect([go(2).no(cast('dawnbolt'), 'B') === null, go(3).no(cast('dawnbolt'), 'B'), go(3, 0).no(cast('dawnbolt'), 'B')]).toEqual([false, null, null]);
+    const t = go(3).dice([20, 2]).act(cast('dawnbolt'), 'B');
+    expect([lost(t, 'B'), t.u('A').ap, t.u('A').nrg, t.left]).toEqual([0, 8, 0, 0]);
+  });
+});

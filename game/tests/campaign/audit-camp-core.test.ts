@@ -144,6 +144,11 @@ describe('Expedition Events on a real board', () => {
     const go = (a: number, b: number) => setup(Camp.at('rival', [1, 1], undefined, [6, 1], [6, 1], [10, a], [10, b]).c).ev.filter((e) => e.t === 'scenario' && e.k === 'rolloff').map((e) => e.side);
     expect([go(4, 5), go(5, 4)]).toEqual([[1], [0]]);
   });
+  it('audit rule.11-2-1 (15254, 11078): Lost and Delayed for both parties cancel, so that the Setup Roll-off is rolled, once and after both events', () => {
+    const rolls = (a: number, b: number): number => { const { c } = Camp.at('rival', [1, 1], undefined, [6, 1], [6, 1], [10, a], [10, b]); expect(battleOf(c).setup.carried?.rolloff).toBe(a === b ? undefined : a === 4 ? 1 : 0); return setup(c).ev.filter((e) => e.t === 'roll' && /^Setup Roll-off/.test(String(e.why))).length; };
+    expect(rolls(4, 4)).toBeGreaterThanOrEqual(2);
+    expect([rolls(4, 5), rolls(5, 4)]).toEqual([0, 0]);
+  });
   it('audit exp.1, exp.9 (15258, 15266): the rules go along with their own party alone', () => {
     const c = Camp.at('rival', [1, 1], undefined, [6, 1], [6, 1], [10, 1], [10, 5]).state(); expect(c.units.map((u) => u.rules.some((r) => r.r === 'exp.1'))).toEqual([true, true, false, false]);
     const o = Camp.at('rival', [1, 1], undefined, [6, 1], [6, 1], [10, 9], [10, 5]).state(); expect([!!o.parties[0]!.x['exp.9'], !!o.parties[1]!.x['exp.9']]).toEqual([true, false]);

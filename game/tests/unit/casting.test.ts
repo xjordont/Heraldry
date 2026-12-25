@@ -4,6 +4,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { C, legal, ready, table, type Db, type Table, type On, type TableOpts, type Who } from '../kit.ts';
 import { ability } from '../../src/engine/query.ts';
 import { speedOf } from '../../src/engine/move.ts';
+import { preview } from '../../src/engine/preview.ts';
 import { record as makeRecord, tier0 } from '../../src/setup/heroes.ts';
 import { check, powerNo } from '../../src/setup/create.ts';
 import { gainAsks } from '../../src/setup/advance.ts';
@@ -852,6 +853,24 @@ describe('Arcane Mishaps (5404)', () => {
   it('5411 (R-186): Target: Self resolves on a Rebound', () => {
     expect(mishap(6, SPARK).u('A').thp).toBe(2);
   });
+  // 5516 to 5518: three instances of 1d4 + 2, and the option adds a fourth. A Rebound resolves the unempowered effect.
+  it('5411, 5516: Arcane Salvo rebounds with three instances, whether it was empowered or shared out, and nobody else is hit', () => {
+    const p = 'pow.arcane.arcane-salvo';
+    for (const opts of [undefined, ['emp:0']]) {
+      const t = put(['A..B....', '........', '...C....'], { A: mage([p]), B: foe(), C: foe() }).start('A').dice(...d(20, 1), ...d(6, 6), ...d(4, 3, 2, 1));
+      cast(t, p, 'B', 'C', 'C', ...(opts ? ['B', { opts }] : []) as On[]);
+      expect([opts, 20 - t.u('A').hp, t.u('B').hp, t.u('C').hp, t.left]).toEqual([opts, 12, 60, 60, 0]);
+    }
+  });
+  it('5411: a second choice that has to be somebody else, or that the caster cannot be, stays empty', () => {
+    for (const second of [{ ...ANY[0], distinct: true }, FOE[0]]) {
+      power(BOLT, { target: [ANY[0], second], do: [{ op: 'damage', to: 't0', roll: '1d6', type: 'arcane' }, { op: 'damage', to: 't1', roll: '5', type: 'arcane' }] as Op[] });
+      const t = put(['A..B....', '........', '...C....'], { A: mage([BOLT]), B: foe(), C: foe() }).start('A').dice(...d(20, 1), ...d(6, 6, 2));
+      cast(t, BOLT, 'B', 'C');
+      expect([20 - t.u('A').hp, t.u('B').hp, t.u('C').hp, t.left]).toEqual([2, 60, 60, 0]);
+    }
+    plain();
+  });
 });
 
 describe('Divine Rebuke (5415)', () => {
@@ -1050,6 +1069,30 @@ describe('Sorcerous Backlash (5437)', () => {
     const t = echo().start('M').dice(...d(20, 1), ...d(6, 4));
     cast(t, BOLT, 'B');
     expect([conds(t, 'M'), t.evs('backlash').length]).toEqual([['stunned'], 2]);
+  });
+  // A bonus of 20 passes with a 2 in any other round.
+  const echoing = (x: Partial<Who> = {}): Table => cast(duel([CHAOS, BOLT], { plain: [0, 0, 20, 20], ...x }, {}, 9).dice(...d(20, 1), ...d(6, 4, 2)), CHAOS, 'B');
+  it('5442: the whole Check is echoed, so that a 2 rolled again with Luck fails too, and another face does not', () => {
+    for (const [face, ok] of [[2, false], [3, true]] as const) {
+      const t = echoing({ luck: 1 }); t.say('Spend Luck').dice(...d(20, 2, face), ...(ok ? d(6, 2) : [])); cast(t, BOLT, 'B');
+      expect([face, result(t).ok, t.u('A').luck, t.left]).toEqual([face, ok, 0, 0]);
+    }
+  });
+  it('5442: the d20 that counts decides: with Disadvantage a 2 beside a 15 fails, and with Advantage it does not', () => {
+    for (const [q, ok] of [['checkDis', false], ['checkAdv', true]] as const) {
+      const t = echoing(); t.set((s) => { s.units[t.id('A')].rules.push({ r: mods(`echo-${q}`, { q }), id: 970, own: t.id('A') } as never); });
+      t.dice(...d(20, 2, 15), ...(ok ? d(6, 2) : [])); cast(t, BOLT, 'B');
+      expect([q, result(t).ok, t.evs('check').at(-1)!.fumble, t.left]).toEqual([q, ok, false, 0]);
+    }
+  });
+  it('5442: the forecast counts the 2 as a failure for the next Power alone', () => {
+    const t = echoing(), odds = (): number => preview(t.s, t.id('A'), legal.declare(t.s, t.id('A'), `power:${BOLT}`, [{ u: [t.id('B')] }])).check!, was = odds();
+    t.dice(...d(20, 9), ...d(6, 2)); cast(t, BOLT, 'B');
+    expect([was, odds()]).toEqual([18 / 20, 19 / 20]);
+  });
+  it('5442: a Sorcery that an echo fails still resolves, for its Blood Price, and brings no second backlash', () => {
+    const t = echoing(), hp = t.u('A').hp, b = t.u('B').hp; t.dice(...d(20, 2), ...d(6, 5)); cast(t, CHAOS, 'B');
+    expect([result(t).checked, t.evs('backlash').length, b - t.u('B').hp, t.u('A').hp < hp, t.left]).toEqual([false, 1, 5, true, 0]);
   });
   it('5442: not beyond 10", and not in the next round', () => {
     const far = echo().start('N').dice(...d(20, 2), ...d(6, 3));

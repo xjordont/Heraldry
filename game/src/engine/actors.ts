@@ -108,8 +108,17 @@ export function stow(g: G | null, s: State, u: Unit): void {
   hold(g, s, u, i === undefined ? {} : { main: i });
 }
 STOW.check = stow;
-const gripFor = (s: State, u: Unit, i: number): Hands | null => [{ main: i }, { both: i }].find((h) => !holdNo(s, u, h)) ?? null;
-GRIP.melee = (s, u) => u.items.map((_, i) => i).filter((i) => { const w = D.weapon(u.items[i]); return !!w && !w.traits.includes('ranged') && u.items[i].q > 0 && !!gripFor(s, u, i); });
+/** How this item comes to hand, with what is held in the other hand if it may stay there: a shield, or the weapon beside a shield. */
+const gripFor = (s: State, u: Unit, i: number): Hands | null => {
+  const at = (k: 'main' | 'off' | 'both'): number | undefined => { const x = u.items.findIndex((y) => y.slot === k); return x < 0 ? undefined : x; }, off = at('off');
+  const l: Hands[] = D.shield(u.items[i]) ? [{ main: at('main') ?? at('both'), off: i }, { off: i }] : [...(off !== undefined && D.shield(u.items[off]) ? [{ main: i, off }] : []), { main: i }];
+  return [...l, { both: i }].find((h) => !holdNo(s, u, h)) ?? null;
+};
+GRIP.spare = (s, u, what) => u.items.map((_, i) => i).filter((i) => {
+  const it = u.items[i], w = D.weapon(it), sh = D.shield(it);
+  if (it.q <= 0 || !(what === 'block' ? sh : what === 'parry' ? w?.traits.includes('parrying') || sh?.rules.includes('shd.buckler') : w) || w?.traits.includes('ranged')) return false;
+  return !['main', 'off', 'both'].includes(it.slot ?? '') && !!gripFor(s, u, i);
+});
 GRIP.take = (g, u, i) => { const h = gripFor(g.s, u, i); if (h) hold(g, g.s, u, h); };
 /** Changes what is held. Use limits, spent shots, and coatings stay with each item (7.2). */
 export function hold(g: G | null, s: State, u: Unit, h: Hands): void {

@@ -77,7 +77,7 @@
   },
   {
     "id": "rule.5-8.death",
-    "status": "tested",
+    "status": "audited",
     "tests": [
       "rule.5-8.death (1815): a dead Hero takes no further part, and their space is marked",
       "rule.5-8.death (1815): the marker does not block movement",
@@ -86,11 +86,14 @@
       "tests/golden/audit-rules-6.test.ts#rule.5-8.death (1815), inj.1 (1825): the dead leave the Roster in the Aftermath, with a record, whether of a third Wound or Decapitated",
       "tests/golden/audit-rules-6.test.ts#rule.5-8.death (1817): who returns has the HP and the Wounds that the effect states, whatever they had when they died",
       "tests/golden/audit-rules-6.test.ts#rule.5-8.death (1815): someone may stand where a Hero died, and who returns then takes the nearest free place",
-      "tests/unit/board.test.ts#rule.5-8.death (1815): a marker lies in the space where a Hero died"
+      "tests/unit/board.test.ts#rule.5-8.death (1815): a marker lies in the space where a Hero died",
+      "tests/golden/audit-rules-6.test.ts#rule.5-8.death (1815): the board marks the very space where a Hero died in battle"
     ],
     "implementedBy": "engine lead",
     "ruling": "A mark where a Hero fell is no object that rules can touch (1815). Who returns takes the nearest free place when somebody stands there (1817).",
-    "note": "Corrected by the auditor: \"Place a death marker in the space they occupied\" (1815) was missing. The board now draws one (graves and drawGrave in src/board/pieces.ts). All other clauses are accounted for. Waits for somebody else to audit the marker."
+    "note": "Corrected by an earlier auditor (the marker), and audited since, on a drawn board too.",
+    "auditedBy": "sweep auditor",
+    "auditedHash": "adb0ee48ed689c36"
   },
   {
     "id": "rule.5-8-1",

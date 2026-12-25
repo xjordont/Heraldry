@@ -13,7 +13,7 @@ import { meleeReach, steered } from '../engine/unit.ts';
 import { lookCtx } from '../engine/target.ts';
 import { straightRun } from '../engine/path.ts';
 import type { Op, PathStep, Sq, State, Uid, Unit } from '../engine/types.ts';
-import { approachGoes, charged, lookAt, speedBy, strikeArgs } from './plan.ts';
+import { approachGoes, charged, directed, lookAt, speedBy, strikeArgs } from './plan.ts';
 import { pickOf, spend } from './script.ts';
 import type { Struck } from './strike.ts';
 import { anyOf, settle } from './target.ts';
@@ -39,8 +39,8 @@ MORE.approach = (r: Run, o: As<'approach'>) => {
     if (!go.path.length) return;
     r.x.trail = [u.sq, ...go.path.map((p) => p[0])];
     // Whoever steers them chooses the way, unless it is a straight run at somebody.
-    if (!o.line && steered(s, u, 'path')) { r.x.free = 1; g.push('walk', { u: u.id, mode: go.mode, d: Math.min(speedOf(s, u, go.mode), o.d === undefined ? 9999 : num(o.d, lookCtx(s, r.c)) * 2), by: u.id, must: 1, fall: go.path, ...(o.extra ? {} : { act: 1 }), ...(go.mode === 'shift' ? {} : { move: 1 }) }); return 1; }
-    g.push('move', { u: u.id, mode: go.mode, path: go.path, max: go.cost, ...(o.extra ? { granted: 1, by: u.id } : { act: 1 }), ...(go.mode === 'shift' ? {} : { move: 1 }) });
+    if (!o.line && steered(s, u, 'path')) { r.x.free = 1; g.push('walk', { u: u.id, mode: go.mode, d: Math.min(speedOf(s, u, go.mode), o.d === undefined ? 9999 : num(o.d, lookCtx(s, r.c)) * 2), by: u.id, must: 1, fall: go.path, ability: 1, ...(o.extra ? {} : { act: 1 }), ...(go.mode === 'shift' ? {} : { move: 1 }) }); return 1; }
+    g.push('move', { u: u.id, mode: go.mode, path: go.path, max: go.cost, ...directed(u, o), ...(go.mode === 'shift' ? {} : { move: 1 }) });
     return 1;
   }
   const k = take(r.f) as { moved?: number; passed?: Uid[] } | null, all = r.x.trail as Sq[], end = all.lastIndexOf(u.sq), trail = end < 0 ? all : all.slice(0, end + 1);

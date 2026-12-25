@@ -454,16 +454,23 @@
  },
  {
   "id": "jny.mire.19",
-  "status": "implemented",
+  "status": "audited",
   "tests": [
    "jny.mire.19 (15452): the battle is told that the party may ignore the first reinforcement",
    "tests/campaign/audit-camp-journeys.test.ts#audit jny.mire.19 (",
    "tests/campaign/audit-camp-journeys.test.ts#audit jny.mire.19 (15452): the first arrival",
-   "tests/campaign/audit-camp-finale.test.ts#audit tobj.the-endless-tide (15917, 15452)"
+   "tests/campaign/audit-camp-finale.test.ts#audit tobj.the-endless-tide (15917, 15452)",
+   "tests/campaign/engine-gaps.test.ts#jny.mire.19 (15452): the party is asked",
+   "tests/campaign/engine-gaps.test.ts#jny.mire.19 (15452): with a ferry on both",
+   "tests/campaign/engine-gaps.test.ts#jny.mire.19 (15452): an event without room",
+   "tests/campaign/engine-gaps.test.ts#jny.mire.19 (11037, 15452)",
+   "tests/scenario/audit-adventure.test.ts#audit jny.mire.19 (15452, 11037)"
   ],
   "implementedBy": "camp-journey-3 author",
   "ruling": "15452: the first reinforcement spawn is the first event that places new Monsters. One that cannot resolve does not count.",
-  "note": "Corrected by the auditor: in src/scenarios/things.ts a second party with a ferry is asked too when the first lets the reinforcements come. Still open, 15452 says \"may\": where the Triumph Minions of a Finale or a Group that was held back would arrive, reinforce() and arriveGroup() in src/scenarios/arrivals.ts ignore the event without asking."
+  "note": "reinforce() asks through the frame `ferry` whenever its caller has not. A Group of the setup that is deployed later is no reinforcement event (11037), so that arriveGroup() asks nobody.",
+  "auditedBy": "adventure auditor",
+  "auditedHash": "eb7ece030df8be52"
  },
  {
   "id": "jny.mire.20",

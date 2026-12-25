@@ -379,3 +379,29 @@ describe('The closer: Trailblazer and Blessed Weapon', () => {
     }
   });
 });
+
+describe('the sweep: rows that were corrected, audited by somebody else', () => {
+  const P2: Ab = [3, 0, 0, 3];
+  it('tal.cleric.wrath-of-faith (2951, R-77): an area of a Power that hurts one enemy after the other brings the 2 to each of them', () => {
+    const g = power('pow.divine.consecrated-ground', { target: [{ t: 'area', shape: { burst: 1 }, range: 12 }], do: [{ op: 'zone', at: 'area', until: 'adventure', name: 'Ground', rule: { name: 'Ground', on: [{ at: 'actStart', who: 'enemy', do: [{ op: 'damage', to: 'it', roll: '1d6', type: 'holy' }] }] } }] });
+    const t = put(['A...BC..'], { A: pc([`${S}wrath-of-faith`], has([g])), B: foe(), C: foe() }).start('A');
+    t.dice([20, 15]).act(`power:${g}`, { at: [4, 0] } as never).end();
+    t.dice([6, 3]).start('B').end(); t.dice([6, 4]).start('C').end();
+    expect([lost(t, 'B'), lost(t, 'C')]).toEqual([5, 6]);
+  });
+  it('tal.cleric.blessed-weapon (2959): "your weapon attacks" are those of a Reaction too, with the choice and the 2 against a Fiend, and a Total Miss deals nothing', () => {
+    // 5.5.4: a Reflex Attack rolls with Disadvantage, so two dice.
+    const row = (face: number, tags: string[], ...say: string[]): [number, unknown] => { const t = put(['.AB...'], { A: pc([`${S}blessed-weapon`], {}, ['wpn.mace'], P2), B: foe() }); t.set((s) => { s.units[t.id('B')].tags = tags; }); t.start('B').say('reflex', ...say).dice([6, face], [6, 5]).move(5, 0); expect(t.left).toBe(0); return [lost(t, 'B'), t.evs('damage').at(-1)?.type]; };
+    expect([row(3, ['fiend'])[0], row(1, ['fiend'])[0]]).toEqual([3 + 3 + 2, 0]);
+    expect([row(3, []), row(3, [], 'blessed')]).toEqual([[6, 'blunt'], [6, 'holy']]);
+  });
+  it('tal.cleric.sacred-champion (2966): "during each activation": once in an enemy\'s with a Reflex Attack, and again in your own', () => {
+    const t = put(['.AB...'], { A: pc([`${S}sacred-champion`], {}, ['wpn.mace'], P2), B: foe() }).start('B').say('reflex', 'Sacred Champion').dice([6, 3], [6, 4], [6, 5]).move(3, 0);
+    expect([lost(t, 'B'), t.left]).toEqual([3 + 3 + 5, 0]);
+    t.end().start('A').free().move(2, 0).say('Sacred Champion').dice([6, 3], [6, 4]).act('attack:0', 'B');
+    expect([lost(t, 'B'), t.left]).toEqual([11 + 3 + 3 + 4, 0]);
+    // Not a second time in the same activation: only the two dice of the second attack.
+    t.say('Sacred Champion').dice([6, 3], [6, 4]).act('attack:0', 'B');
+    expect([lost(t, 'B'), t.left]).toEqual([21 + 6, 0]);
+  });
+});

@@ -130,12 +130,12 @@ export default {
     // 4662: spikes hold a Rope where there is no piece of terrain to tie it to, such as the bare edge of a height.
     'gear.spikes-iron': {
       acts: [{
-        id: 'anchor', name: 'Anchor a Rope with a spike', cost: { ap: 1 }, interact: true, harmful: false, if: "item(self, 'gear.rope') > 0",
+        id: 'anchor', name: 'Anchor a Rope with a spike', cost: { ap: 1, item: { e: 'gear.spikes-iron' } }, interact: true, harmful: false, if: "item(self, 'gear.rope') > 0",
         target: [{ t: 'point', range: 3, if: 'dist(self, $sq) <= 3', label: 'Anchor the Rope along' }],
-        do: [...rope('Rope'), { op: 'item', to: 'self', e: 'gear.spikes-iron', take: true }],
+        do: rope('Rope'),
       }, {
-        id: 'door', name: 'Secure the door', cost: { ap: 1 }, interact: true, harmful: false, if: "objs('door') > 0", target: [ADJACENT_DOOR],
-        do: [secure(THERE), { op: 'item', to: 'self', e: 'gear.spikes-iron', take: true }],
+        id: 'door', name: 'Secure the door', cost: { ap: 1, item: { e: 'gear.spikes-iron' } }, interact: true, harmful: false, if: "objs('door') > 0", target: [ADJACENT_DOOR],
+        do: [secure(THERE)],
       }],
     },
     'fx.gear.manacled': {

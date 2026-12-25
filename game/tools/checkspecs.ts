@@ -80,6 +80,21 @@ function textFor(id: string): string | null {
   if (!own && !l) return null;
   return l && l[1] - l[0] < 60 ? `${own}\n${book.slice(l[0] - 1, l[1]).join('\n')}` : own || book.slice(l![0] - 1, l![1]).join('\n');
 }
+const stands = (p: { nums: Set<string>; dice: Set<string> }, n: string): boolean => (n.includes('d') ? p.dice : p.nums).has(n);
+/** The lines of the book that a file says it is about: '11195-11310, 15526'. */
+const linesOf = (source: string): string => source.split(',').map((x) => x.trim().split('-').map(Number)).map(([a, b]) => book.slice(a - 1, b ?? a).join('\n')).join('\n');
+/**
+ * The numbers in the definitions of a scenario file, by entry: the round limit, distances, how many markers there are, and what is written out in their
+ * functions as `cv`, `hp`, `av`, or `rolls`. What a function works out in another way is for its tests.
+ */
+function definitions(f: ScenarioFile | undefined): Map<string, Set<string>> {
+  const out = new Map<string, Set<string>>(), read = (x: unknown, k: string, got: Set<string>): void => {
+    if (typeof x === 'function') { for (const m of String(x).matchAll(/\b(?:cv|hp|av)\s*:\s*(?:(\d+)|(['"])(.*?)\2)/g)) numbers(m[1] ? Number(m[1]) : m[3], 'cv', got); for (const m of String(x).matchAll(/\brolls\s*:\s*\{[^}]*?\bn\s*:\s*(\d+)/g)) got.add(m[1]); } else if (Array.isArray(x)) for (const y of x) read(y, k, got);
+    else if (x && typeof x === 'object') for (const j in x) { if (!['id', 'marks', 'key', 'at', 'zones', 'judge', 'goals'].includes(j)) read((x as Record<string, unknown>)[j], j, got); } else if (typeof x === 'number') { if (x !== Infinity) got.add(String(Math.abs(x))); } else if (k === 'n' || k === 'cv') numbers(x, k, got);
+  };
+  for (const d of [...(f?.scenarios ?? []), ...(f?.secondaries ?? []), ...(f?.weathers ?? [])]) { const got = new Set<string>(); read(d, '', got); out.set(d.id, got); }
+  return out;
+}
 let entries = 0;
 for (const [file, x] of books) {
   const f = x as EffectFile, batch = f.batch ?? file;
@@ -129,9 +144,21 @@ for (const [file, x] of books) {
     const p = printed(text), got = new Set<string>();
     numbers(o, '', got);
     const why = f.numbers?.[id];
-    for (const n of got) if (!(n.includes('d') ? p.dice.has(n) : p.nums.has(n))) { if (!why) say(id, `${n} does not appear in the entry: "${strip(text).slice(0, 160).replace(/\n/g, ' ')}"`); }
+    for (const n of got) if (!stands(p, n)) { if (!why) say(id, `${n} does not appear in the entry: "${strip(text).slice(0, 160).replace(/\n/g, ' ')}"`); }
   }
-  for (const id in f.numbers ?? {}) if (!f.rules?.[id] && !f.powers?.[id] && !f.uses?.[id]) say(id, 'has a number exception but no spec');
+  const defs = definitions(scenarios.find(([y]) => y === file)?.[1] as ScenarioFile | undefined);
+  if (file.endsWith('.scn.ts')) {
+    // A helper has no entry of its own: its numbers stand somewhere in the lines that the file is about.
+    const all = printed(linesOf(f.source));
+    for (const id in f.rules ?? {}) if (/^fx\./.test(id) && !f.numbers?.[id]) { const got = new Set<string>(); numbers(f.rules![id], '', got); for (const n of got) if (!stands(all, n)) say(id, `${n} does not appear in lines ${f.source}`); }
+    for (const [id, got] of defs) {
+      entries++;
+      const text = textFor(id);
+      if (text === null) { say(id, 'no such entry in the rulebook'); continue; }
+      if (!f.numbers?.[id]) for (const n of got) if (!stands(printed(text), n)) say(id, `${n} of the definition does not appear in the entry: "${strip(text).slice(0, 160).replace(/\n/g, ' ')}"`);
+    }
+  }
+  for (const id in f.numbers ?? {}) if (!f.rules?.[id] && !f.powers?.[id] && !f.uses?.[id] && !defs.has(id)) say(id, 'has a number exception but no spec');
 }
 for (const [file, x] of customs) if (!effects.some(([f]) => f === file.replace('.custom.ts', '.ts'))) bad.push(`${file}: has no effect file beside it (${Object.keys((x as CustomFile).ops ?? {}).length} ops)`);
 const shown = want.length ? bad.filter((b) => want.some((w) => b.startsWith(`${w}:`) || b.startsWith(`${w}.`))) : bad;

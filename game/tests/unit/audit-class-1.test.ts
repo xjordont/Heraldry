@@ -438,3 +438,14 @@ describe('close: the Fighter and the Berserker', () => {
     expect([run('BA.....C.'), run('BA......C')]).toEqual([1, 0]);
   });
 });
+
+describe('the sweep: rows that were corrected, audited by somebody else', () => {
+  it('tal.berserker.red-mist (2816): an enemy Hero who is Knocked Out has been reduced to 0 HP too, and a blow that leaves 1 HP brings nothing', () => {
+    const go = (hp: number): number => {
+      const t = put(['.AB.....', '.C......'], { A: man(['wpn.longsword'], [`${B}red-mist`]), B: foe({ hp }), C: foe({ av: 5 }) }).start('A').dice([10, 6], ...(hp > 9 ? [] : [[20, 10] as [number, number]])).act('attack:0', 'B');
+      expect(t.left).toBe(0);
+      return lost(t.dice([10, 7], [10, 6]).act('attack:0', 'C'), 'C');
+    };
+    expect([go(9), go(10)]).toEqual([6 + 3, 6 + 3 - 5]);
+  });
+});

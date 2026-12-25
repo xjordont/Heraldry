@@ -678,7 +678,8 @@ describe('the closing audit: what was corrected, and what waited for the engine'
     expect(at(['gear.spikes-iron']).no('ability:gear.spikes-iron#act.anchor', [1, 0])).toBeTruthy();
     expect(at(['gear.rope', 'gear.spikes-iron']).no('item:0', [1, 0])).toBeTruthy();
     const t = at(['gear.rope', 'gear.spikes-iron']).act('ability:gear.spikes-iron#act.anchor', [1, 0]).dice().move(1, 0);
-    expect([xy(t, 'A'), qty(t, 'A', 'gear.spikes-iron'), qty(t, 'A', 'gear.rope')]).toEqual([[1, 0], 0, 1]);
+    // 4662: "Spikes, Iron (10)": one of the ten is used, and the bag stays.
+    expect([xy(t, 'A'), t.u('A').items.find((x) => x.e === 'gear.spikes-iron')?.charges, qty(t, 'A', 'gear.rope')]).toEqual([[1, 0], 9, 1]);
   });
   it('closing gear.arctic-gear (4665): fire of a climate, 2 ice, and the wearer\'s companions are not covered', () => {
     const lost = (type: string, roll: string, tag: string): number[] => {
@@ -688,5 +689,82 @@ describe('the closing audit: what was corrected, and what waited for the engine'
       return [20 - t.u('A').hp, 20 - t.u('C').hp];
     };
     expect([lost('ice', '1', 'ice'), lost('ice', '2', 'ice'), lost('fire', '1', 'ice')]).toEqual([[0, 1], [2, 2], [1, 1]]);
+  });
+});
+
+describe('the sweep: rows that were corrected, audited by somebody else', () => {
+  const sleepy = (x: Partial<Who> = {}): Who => ({ m: 'mon.goblin', asleep: true, ...x });
+  const lift = (t: Table, cells: [number, number][], h = 2): Table => t.set((s) => { const m = { ...s.map, elev: s.map.elev.slice() }; for (const [x, y] of cells) m.elev[y * m.w + x] = h; s.map = m; });
+  it('sweep gear.bell (4639): whoever comes through rings it, an enemy or the one who hung it, and whoever stands beside it does not', () => {
+    const go = (who: 'A' | 'B', to: [number, number]): boolean => {
+      const t = put(['AcB' + '.'.repeat(17) + 'S', '.'.repeat(21)], { A: hero(['gear.bell'], { ap: 6 }), B: foe({ ap: 6, rules: [rule({ mods: [{ q: 'noProvoke' }] })] }), S: sleepy() }).start('A').act('item:0', [1, 0]);
+      expect(t.u('A').ap).toBe(5);
+      if (who === 'B') t.end().start('B');
+      t.free().move(...to);
+      return awake(t, 1);
+    };
+    expect([go('A', [1, 0]), go('B', [1, 0]), go('B', [2, 1])]).toEqual([true, true, false]);
+  });
+  it('sweep gear.grappling-hook (4645): the Rope comes with the same 1 AP, none is placed without one, and it is climbed down as well', () => {
+    const t = lift(put(['A..1..B'], { A: hero(['gear.grappling-hook', 'gear.rope'], { ap: 9 }), B: foe() }), [[3, 0]]).start('A').act('item:0', [3, 0]);
+    expect(t.u('A').ap).toBe(8);
+    t.dice().move(2, 0).move(3, 0).decide({ n: t.ask!.n, act: { k: 'move', mode: 'walk', path: [[t.sq(2, 0), 'c']] } } as never);
+    expect([xy(t, 'A'), t.evs('check').length]).toEqual([[2, 0], 0]);
+    expect(put(['A..w'], { A: hero(['gear.grappling-hook']) }).start('A').no('item:0', [3, 0])).toBeTruthy();
+  });
+  it('sweep gear.manacles (4656): the wearer makes no Reflex Attack, and a failed Check to break free costs 2 AP and leaves them on', () => {
+    const t = put(['AC.B'], { A: hero(['gear.manacles'], { side: 1, ap: 4 }), C: hero(['wpn.longsword@both'], { side: 0, hp: 0 }), B: foe() }).start('A').act('item:0', 'C').set((s) => { s.units[t0(s)].hp = 9; s.units[t0(s)].cond = []; });
+    t.say('reflex').dice().move(0, 1);
+    expect([t.u('C').ap, t.evs('attack').length]).toEqual([3, 0]);
+    t.end().start('C').dice([20, 2]).act('ability:fx.gear.manacled#act.break');
+    expect([t.u('C').ap, t.u('C').rules.some((r) => r.r === 'fx.gear.manacled'), !!t.no('attack:0', 'B')]).toEqual([1, true, true]);
+  });
+  const t0 = (s: Table['s']): number => s.units.findIndex((u) => u.side === 0);
+  it('sweep gear.oil (4657): a Large combatant with one square in it suffers it once, and Burning is over with the round', () => {
+    const t = put(['A..O....B', '.........'], { A: hero(['gear.oil'], { ap: 6 }), O: { m: 'mon.ogre' }, B: foe() }).start('A').move(1, 0).act('item:0', { at: [2, 0] });
+    t.move(0, 1);
+    const hp = t.u('O').hp;
+    const id = rule({ name: 'Spark', acts: [{ id: 'go', name: 'Spark', cost: {}, target: [{ t: 'unit', who: 'any', range: 12 }], do: [{ op: 'damage', to: 't0', roll: '1', type: 'fire', noDodge: true }] }] } as never);
+    t.set((s) => { s.units[t.id('A')].rules.push({ r: id, id: s.nextId++, own: -1 }); });
+    // One d4: the Ogre is one combatant, and A stands outside.
+    t.dice([4, 3]).act(`ability:${id}#act.go`, 'O');
+    expect([hp - t.u('O').hp, has(t, 'O', 'burning'), t.u('A').hp, t.s.zones.length, t.left]).toEqual([1 + 3, true, 20, 0, 0]);
+    t.free().end().round();
+    expect(has(t, 'O', 'burning')).toBe(false);
+  });
+  it('sweep gear.pole-10-foot (4658): what it has done is over with the activation, and it is for the user alone', () => {
+    const mk = (): Table => table({ rows: ['A..x..B', 'C......'], who: { A: hero(['gear.pole-10-foot']), B: foe(), C: hero() }, feature: { x: { hazard: { roll: '3', type: 'fire' } } as never } }).start('A').dice([20, 15]).act('item:0', [1, 0]);
+    const t = mk().end().round().start('A').move(3, 0), u = mk().end().start('C').move(3, 0);
+    expect([t.u('A').hp, u.u('C').hp]).toEqual([17, 17]);
+  });
+  it('sweep gear.rope (4659): a Large climber pays 1" for 1" beside the Rope and makes no Check', () => {
+    const go = (spd: number, rope: boolean): boolean => {
+      const t = lift(put(['A..11.B.', '...11...', '........'], { A: hero(['gear.rope'], { ap: 9, spd }), B: foe() }), [[3, 0], [4, 0], [3, 1], [4, 1]]).set((s) => { const u = s.units[0]; u.sz = 2; }).start('A');
+      t.move(1, 0);
+      if (rope) t.act('item:0', [3, 0]);
+      t.dice();
+      try { t.move(3, 0); return xy(t, 'A')[0] === 3 && t.evs('check').length === 0; } catch { return false; }
+    };
+    expect([go(4, true), go(4, false)]).toEqual([true, false]);
+  });
+  it('sweep gear.spikes-iron (4662): one of the ten for each door, and an enemy with STR 4 may force it from the other side', () => {
+    const t = put(['A#B', '##.'], { A: { plain: [0, 0, 0, 0], ap: 6, rec: { items: [{ e: 'gear.spikes-iron', q: 1 }] } }, B: { ...foe({ ap: 6 }), plain: [4, 0, 0, 0] } });
+    paint(t, [[1, 0]], 3, TAG.door).start('A').act('item:0', [1, 0]);
+    expect([t.u('A').items[0].charges, t.u('A').ap, !!t.no('item:0', [1, 0])]).toEqual([9, 5, true]);
+    t.end().start('B');
+    const b = legal.actions(t.s, t.id('B')).find((x) => x.id.includes('act.force'))!;
+    expect(b.no ?? null).toBeNull();
+    t.act(b.id);
+    expect([t.u('B').ap, type(t, 1, 0)]).toEqual([5, 0]);
+  });
+  it('sweep gear.spikes-iron (4662): "(10)": a Rope on a bare edge and a door that is an object cost one spike of the bag as well, and the tenth is the last', () => {
+    const t = lift(put(['A.....B', '.......'], { A: hero(['gear.rope', 'gear.spikes-iron'], { ap: 9 }), B: foe() }), [[1, 0]]);
+    t.run((g) => { addObj(g, { kind: 'door', key: `door${n++}`, name: 'Door', at: t.sq(0, 1), x: { open: 0 }, terrain: { type: 3 } } as never); });
+    t.start('A').act('ability:gear.spikes-iron#act.anchor', [1, 0]);
+    expect([t.u('A').items[1].charges, qty(t, 'A', 'gear.spikes-iron')]).toEqual([9, 1]);
+    t.act('ability:gear.spikes-iron#act.door', { o: [t.s.objs.length - 1] });
+    expect([t.u('A').items[1].charges, t.u('A').ap]).toEqual([8, 7]);
+    t.set((s) => { s.units[t.id('A')].items[1].charges = 1; }).act('ability:gear.spikes-iron#act.anchor', [1, 0]);
+    expect(qty(t, 'A', 'gear.spikes-iron')).toBe(0);
   });
 });

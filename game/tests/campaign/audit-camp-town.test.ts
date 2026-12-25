@@ -3,6 +3,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { Db } from '../../src/data/load.ts';
 import { Camp } from '../../src/campaign/bench.ts';
+import { contractFacts } from '../../src/campaign/town.ts';
 import { SONG } from '../../src/campaign/journey-2.ts';
 import { battleOf, check, openCampaign, type Campaign, type Roll } from '../../src/campaign/index.ts';
 import { checkOdds } from '../../src/engine/flow.ts';
@@ -107,6 +108,10 @@ describe('the Town actions', () => {
   it('audit town.accept-contract (15523, 15530): 5c times the APL at the start, not that of a Hero who has trained since, and nothing for a failure', () => {
     const go = (out: boolean): Camp => { const t = town([3, 3]).say('town.accept-contract', 'end').dice([6, 2, 'Core Scenario'], [10, 5, 'Event'], [6, 3, 'Contract term'], home()).go('h1', 'h2').say('greenmark'); return t.win((u, s) => { if (out) { u('h1').at = 'escaped'; s.objs.push({ id: s.objs.length, kind: 'chest', name: 'Chest', key: 'c', sq: 0, held: -1, gone: true, owner: 0, x: { out: 1 } } as never); } }); };
     expect(purse(go(true), 20)[0]).toBe(35); expect(purse(go(false), 20)[0]).toBe(20); expect(go(false).p().x.contract).toBeUndefined();
+  });
+  it('audit town.accept-contract (15528): a Hero on an edge counts only where the scenario has no way out, only while alive, and stays on the battlefield', () => {
+    const c = Camp.at('rival').to('battle').c, look = (scn: string, hp = 9): [boolean, boolean, string] => { const s = structuredClone(new Camp(c).state()); s.opts = { ...s.opts, scenario: scn }; s.objs = []; s.units.forEach((u) => { u.sq = 5 * s.map.w + 5; u.at = 'in'; }); const u = s.units[s.parties[0]!.heroes[0]]; u.sq = 5; u.hp = hp; if (hp <= 0) u.at = 'dead'; const f = contractFacts(c, s)[0]; return [f.out, f.edge, u.at]; };
+    expect([look('scn.greenmark-2'), look('scn.greenmark-1'), look('scn.greenmark-2', 0)]).toEqual([[false, true, 'in'], [false, false, 'in'], [false, false, 'dead']]);
   });
   it('audit town.map-room (15531): both have paid, both automatic wins cancel, and it is gone after that adventure', () => {
     const go = (two: boolean): Camp => { const t = Camp.at('rival', [1, 1], undefined, [6, 1], [6, 1], [10, 5], [10, 5]).dice(home(), home()).win().say('town.map-room', 'end'); if (two) t.say('town.map-room'); return t.dice([6, 1], [6, 2], [10, 5], [10, 5]).say('end').to('battle'); };

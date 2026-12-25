@@ -495,7 +495,7 @@
   },
   {
     "id": "rule.4-5",
-    "status": "tested",
+    "status": "audited",
     "tests": [
       "rule.4-5 (1427): a Reaction may be taken in the reacting combatant",
       "rule.4-5 (1429): a Reaction needs enough unspent AP",
@@ -538,11 +538,15 @@
       "tests/golden/audit-rules-4.test.ts#rule.4-5 (1449): a redirected attack may be answered for its new target only once: the redirection was that Reaction",
       "tests/golden/audit-rules-4.test.ts#rule.4-5 (1435): a Reflex Attack on a shot is paid when it is declared, also when the shot then has no effect",
       "tests/golden/audit-rules-4.test.ts#rule.4-5 (1451): the attack that a Reaction grants may be Dodged by the first attacker, and it does not change whose activation it is",
-      "tests/golden/audit-rules-4.test.ts#rule.4-5 (1433): a delayed Reaction Power whose Casting Check fails still spends its AP and NRG, and does nothing"
+      "tests/golden/audit-rules-4.test.ts#rule.4-5 (1433): a delayed Reaction Power whose Casting Check fails still spends its AP and NRG, and does nothing",
+      "tests/golden/audit-rules-4.test.ts#rule.4-5 (1443): a Monster that may react Dodges for nothing",
+      "tests/golden/audit-rules-4.test.ts#rule.4-5 (1443): without a rule that allows it a Monster is never asked"
     ],
     "implementedBy": "engine lead",
     "ruling": "When several Reactions would be possible, each side declares one at a time until it declines, and redirection comes first (R-34). The player who controls a side chooses for everyone on it, so that the choice of 1449 is made by picking one Reaction. The game asks before every roll that a Reaction must precede, because nobody can interrupt it by speaking up. 1433 with 4473: a scroll that is committed is the one scroll of that round until it is released.",
-    "note": "Corrected by the auditor: a Monster that a rule allows to react was asked for 1 AP for a Reflex Attack, a Dodge, or a Block, and has none (1122, 1443). coreCost in src/engine/flow.ts asks nothing of it now. All other clauses are accounted for. Waits for somebody else to audit that."
+    "note": "Corrected by an earlier auditor, and audited since: a Monster that a rule allows to react pays no AP (1122, 1443), whatever a rule adds to the cost.",
+    "auditedBy": "sweep auditor",
+    "auditedHash": "1471cb4664a385e2"
   },
   {
     "id": "rule.4-5.declaration-timing",

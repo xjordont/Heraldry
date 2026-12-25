@@ -8,11 +8,23 @@ import { terrKeyOf } from '../../src/engine/geom.ts';
 import { SCN } from '../../src/scenarios/registry.ts';
 import { arriveGroup, beaten, groupsOn, reinforce } from '../../src/scenarios/arrivals.ts';
 import { T } from '../../src/scenarios/data.ts';
-import type { Op, RuleSpec } from '../../src/engine/types.ts';
+import type { Ev, Op, RuleSpec, State } from '../../src/engine/types.ts';
+import { ready } from './kit.ts';
+import * as E from '../../src/engine/index.ts';
+import type { Db } from '../../src/data/load.ts';
+import { CLIMATES } from '../../src/campaign/expedition.ts';
+import { facts, printedOf } from '../../src/game/brief.ts';
+import { makePlan, planNo } from '../../src/game/plan.ts';
+import { chooseGround, climates, glances, standardSplit, type Die } from '../../src/scenarios/choose.ts';
+import { column } from '../../src/scenarios/random.ts';
+import { tierOf } from '../../src/scenarios/treasure.ts';
+import { printed } from '../../src/setup/heroes.ts';
+import { placeAt } from '../../src/engine/place.ts';
+import { maxHp, maxNrg, sum } from '../../src/engine/query.ts';
 
 const S = 'scn.greenmark-1', M = 'scn.greenmark-2', WOLF = 'mon.dire-wolf';
-let real: ReturnType<typeof SCN.scenarios.get>;
-beforeAll(async () => { await load('scn-greenmark-1', 'sec-greenmark', 'weather-1', 'gear'); real = SCN.scenarios.get(S); });
+let real: ReturnType<typeof SCN.scenarios.get>, db: Db;
+beforeAll(async () => { await load('scn-greenmark-1', 'sec-greenmark', 'weather-1', 'gear'); real = SCN.scenarios.get(S); db = await ready('scn-greenmark-1', 'sec-greenmark', 'weather-1', 'gear'); });
 let k = 0;
 /** An adventure with a definition of its own on the map of the Whispering Grove, without random Monsters. */
 const made = (def: Parameters<typeof define>[1], o: SceneOpts = {}, specs: Record<string, RuleSpec> = {}): Scene => { define(M, def, specs); return scene(M, o); };
@@ -491,5 +503,408 @@ describe('what ten other scenarios need, in short definitions', () => {
     t.ops('A2', [{ op: 'tally', key: 'sealed' } as Op]);
     t.leave('A1').free();
     expect(t.end_).toMatchObject({ grade: 'major' });
+  });
+});
+
+/* The heads of the sections, and what they announce. */
+
+type Laid = Record<string, unknown>;
+const at = (l: readonly Ev[], f: (e: Laid) => boolean): number => l.findIndex((e) => f(e as never));
+const lastAt = (l: readonly Ev[], f: (e: Laid) => boolean): number => l.map((e) => f(e as never)).lastIndexOf(true);
+const core = (): Laid[] => (db.raw as unknown as { scenarios: Laid[] }).scenarios;
+const field = (id: string, label: string): string => printedOf(db, id)!.blocks.find((b) => b.label === label)?.text ?? '';
+/** A solo or cooperative adventure on the map of the Whispering Grove with exactly these Heroes and Hirelings. */
+const with_ = (n: number, hirelings: object[] = []): State => {
+  define(M, { finalGroups: undefined, random: [{ at: 'g1' }, { at: 'g2' }], objects: (a) => a.scaledMarks('s').map((q) => ({ at: q, kind: 'stone', name: 'Standing Stone', primary: true })) });
+  const ids = (db.raw as unknown as { heroes: { id: string }[] }).heroes.map((h) => h.id).filter((h) => h.startsWith('hero.basic.'));
+  return E.newGame({ seed: 3, mode: 'pve', profile: 'core', scenario: M, size: n, weather: 'none', variants: ['auto-setup', 'sec:none'] } as never, { parties: [{ side: 0, name: 'Party', leader: 0, heroes: ids.slice(0, n).map((h) => printed(db, h)), hirelings }] } as never).state;
+};
+/** Stops everything that would lie or stand within `r` squares of a place. */
+const block = (t: Scene, q0: number, r: number, on: boolean): Scene => t.set((s) => { const w = s.map.w, cells = [...s.map.type.keys()].filter((q) => Math.max(Math.abs((q % w) - (q0 % w)), Math.abs(((q / w) | 0) - ((q0 / w) | 0))) <= r); s.patches = s.patches.filter((p) => p.name !== 'block'); if (on) s.patches.push({ id: s.nextId++, cells, name: 'block', type: 3 }); s.terrKey = terrKeyOf(s); });
+
+describe('10 to 10.3: what the sections announce', () => {
+  it('rule.10 (11017): an adventure has a Climate, a Core Scenario, a Secondary Objective, weather, and neutral Monsters, with a rival party or without one', () => {
+    SCN.scenarios.set(S, real!);
+    for (const mode of ['pve', 'pvpve'] as const) {
+      const t = scene(S, { mode, sec: [], wea: 'roll' });
+      expect([t.s.map.climate, t.s.opts.scenario, (t.s.scen.sec as string[]).length, /^wea\.greenmark\./.test(String(t.s.scen.wea))]).toEqual(['greenmark', S, mode === 'pve' ? 1 : 2, true]);
+      expect(t.s.units.filter((u) => u.kind === 'monster').every((u) => u.side === 2)).toBe(true);
+      expect(t.s.groups.length).toBeGreaterThan(1);
+      expect(t.s.parties.filter(Boolean)).toHaveLength(mode === 'pve' ? 1 : 2);
+    }
+  });
+  /** Open ground, with nothing but open ground for 3" around it. */
+  const plainAt = (t: Scene): number => { const w = t.s.map.w; return [...t.s.map.type.keys()].find((q) => q % w > 4 && q % w < w - 5 && q > 5 * w && q < 30 * w && [...Array(49).keys()].every((i) => t.s.map.type[q + (i % 7) - 3 + (((i / 7) | 0) - 3) * w] === 0))!; };
+  const token = (key: string): Op => ({ op: 'object', how: 'place', at: '$q', kind: 'objective', key, name: 'Lost Idol', carry: true, x: { primary: 1 } }) as Op;
+  it('rule.10 (11037): a marker or an objective on illegal ground goes to the nearest legal space, up to 2" away', () => {
+    const t = made({}, { size: 1 }).put('A1', 0), q = plainAt(t);
+    block(t, q, 1, true).ops('', [token('near')], { q: placeAt(q) });
+    expect(t.obj('near').sq).not.toBe(q);
+    expect(t.gap('near', q)).toBe(2);
+  });
+  it('rule.10 (11037): without a legal space within 2" a marker waits for the end of the next Monster Phase, and then fails for good', () => {
+    for (const free of [true, false]) {
+      const t = made({}, { size: 1 }).put('A1', 0), q = plainAt(t), there = (): boolean => t.s.objs.some((o) => o.key === 'late' && !o.gone);
+      block(t, q, 3, true).fire('monsterPhaseStart').ops('', [token('late')], { q: placeAt(q) });
+      expect(there()).toBe(false);
+      // The end of the phase that is going on is not that of the next one.
+      t.fire('monsterPhaseEnd');
+      expect(there()).toBe(false);
+      if (free) block(t, q, 3, false);
+      t.set((s) => { s.round++; }).fire('monsterPhaseEnd');
+      expect(there()).toBe(free);
+      if (free) expect([t.obj('late').sq, t.obj('late').name, t.obj('late').x?.primary, !!t.obj('late').acts?.length]).toEqual([q, 'Lost Idol', 1, true]);
+      else { block(t, q, 3, false).set((s) => { s.round++; }).fire('monsterPhaseEnd'); expect(there()).toBe(false); }
+    }
+  });
+  it('rule.10.scenario-reward-items (11031): a reward token takes no equipment location, is carried by no item list, and is gone with the adventure', () => {
+    const charm = rule({ mods: [{ q: 'av', v: 1 }] }), t = made({ judge: { out: 'one', done: () => true } }), items = JSON.stringify(t.u('A1').items);
+    t.ops('A1', [{ op: 'grant', to: 'self', rule: charm, until: 'adventure' }]);
+    expect(t.u('A1').rules.some((x) => x.r === charm)).toBe(true);
+    t.until(4);
+    expect(t.u('A1').rules.some((x) => x.r === charm)).toBe(true);
+    expect([JSON.stringify(t.u('A1').items), t.u('A1').carry]).toEqual([items, []]);
+    t.leave('A1');
+    expect(t.end_).toMatchObject({ grade: 'major' });
+    // What a campaign takes over is only what a rule leaves to it, and the items of the account.
+    expect(t.s.scen.lasting ?? []).toEqual([]);
+    expect(JSON.stringify(t.end_!.detail)).not.toContain(charm);
+    expect(made({}).u('A1').rules.some((x) => x.r === charm)).toBe(false);
+  });
+  it('rule.10.reading-a-scenario-before-setup (11043): the briefing gives what a party reads first, for both modes, and changes nothing', () => {
+    SCN.scenarios.set(S, real!);
+    const of = (mode: 'pve' | 'pvpve'): Record<string, string> => Object.fromEntries(facts(db, S, mode).map((x) => [x.k, x.text]));
+    expect(of('pvpve')).toMatchObject({ win: field(S, 'Victory Conditions'), tie: field(S, 'Tiebreaker'), exits: field(S, 'Escape Conditions') });
+    expect(of('pve')).toMatchObject({ win: field(S, 'Solo/Co-op Objective') });
+    expect(of('pve').clock).toMatch(/Round 8/);
+    // From Primary Objective through Tiebreaker: every entry can be read whole.
+    for (const x of core()) { const l = printedOf(db, String(x.id))!.blocks.map((b) => b.label); expect(l.indexOf('Primary Objective')).toBeGreaterThanOrEqual(0); expect(l.lastIndexOf('Tiebreaker')).toBeGreaterThan(l.indexOf('Victory Conditions')); }
+  });
+  it('rule.10.reading-a-scenario-before-setup (11047): the state that a scenario uses is kept for the players: round, clock, Group numbers, Awake or Resting, and Guard Points', () => {
+    SCN.scenarios.set(S, real!);
+    const t = scene(S, { size: 3 });
+    expect([t.s.round, t.s.scen.clock]).toEqual([1, 'clock.pursuit']);
+    expect(t.s.groups.map((g) => g.n)).toEqual(t.s.groups.map((_, i) => i + 1));
+    for (const g of t.s.groups) { expect(typeof g.awake).toBe('boolean'); expect(g.guard).toBeGreaterThanOrEqual(0); }
+    expect(t.until(3).s.round).toBe(3);
+  });
+  it('rule.10.scenario-scaling-field-reference (11049): every scenario prints these fields, Role Assignment only where the roles differ, and each definition follows its own', () => {
+    const l = (db.raw as unknown as { 'adventure-tables': { fields: { name: string }[] } })['adventure-tables'].fields.map((x) => x.name);
+    expect(l).toHaveLength(18);
+    let roles = 0;
+    for (const x of core()) { const id = String(x.id); const own = printedOf(db, id)!.blocks.map((b) => b.label); for (const f of l) if (f !== 'Role Assignment') expect(own, id).toContain(f); if (field(id, 'Role Assignment')) roles++; }
+    expect(roles).toBe(11);
+    SCN.scenarios.set(S, real!);
+    for (const [id, d] of SCN.scenarios) {
+      if (id === M || !core().some((x) => x.id === id)) continue;
+      expect(!!d.roles, id).toBe(field(id, 'Role Assignment') !== '');
+      expect(!!d.minionSwarm, id).toBe(field(id, 'Minion Swarm').startsWith('Yes'));
+      expect(field(id, 'Pressure Clock').toLowerCase(), id).toContain(`**${d.clock!.slice(6)}**`);
+    }
+  });
+  it('rule.10-1 (11074): the sequence runs before every adventure, in either mode: APL, objectives, weather, Roll-off, markers, Monsters, Heroes, and then Round 1', () => {
+    for (const mode of ['pve', 'pvpve'] as const) {
+      define(M, { finalGroups: 2, random: [{ at: 'g1' }, { at: 'g2' }], objects: () => [carry] });
+      const { events: l } = begun(M, { mode, sec: [], wea: 'roll', lvl: 3 });
+      const o = [at(l, (e) => e.t === 'scenario' && e.k === 'start' && e.apl === 3), at(l, (e) => e.t === 'scenario' && e.k === 'secondary'), at(l, (e) => e.t === 'weather'), at(l, (e) => e.t === 'scenario' && e.k === 'rolloff'), at(l, (e) => e.t === 'place' && e.name === 'Idol'), at(l, (e) => e.t === 'note' && e.k === 'groupMade'), at(l, (e) => e.t === 'place' && e.how === 'deploy'), at(l, (e) => e.t === 'initiative' || (e.t === 'roll' && /Initiative/.test(String(e.why))))];
+      expect(o.every((x) => x >= 0), `${mode}: ${o}`).toBe(true);
+      expect([...o].sort((a, b) => a - b)).toEqual(o);
+    }
+  });
+  /** A die that gives these numbers and remembers what it was thrown for. */
+  const loaded = (...r: number[]): { die: Die; said: string[] } => { const said: string[] = []; return { said, die: (d, why) => { said.push(`d${d} ${why}`); const n = r.shift(); if (n === undefined) throw new Error('One roll too many'); return n; } }; };
+  it('rule.10-1-1 (11122): 1d6 for the Climate and 1d6 for the Core Scenario, by the rows of the table', () => {
+    // By hand from 11128 to 11163.
+    for (const [c, r, climate, name] of [[1, 1, 'greenmark', 'Hunt the Wild Beast'], [1, 6, 'greenmark', 'Ritual of the Old Growth'], [2, 6, 'ashlands', 'The Iron-Vein Vault'], [3, 3, 'undermarches', 'The Quake'], [4, 5, 'pale-city', "The Ice Wyrm's Hoard"], [5, 1, 'sun-drowned', 'The Oasis Raiders'], [6, 6, 'mire', "The Serpent's Sunken Hoard"]] as const) {
+      const d = loaded(c, r), g = chooseGround(d.die);
+      expect([g.climate, core().find((x) => x.id === g.scenario)!.name, g.climateRoll, g.roll]).toEqual([climate, name, c, r]);
+      expect(d.said).toEqual(['d6 Climate', 'd6 Core Scenario']);
+    }
+  });
+  it('rule.10-1-1 (11122): what is selected is not rolled, and a scenario belongs to its own Climate', () => {
+    const one = loaded(2), none = loaded();
+    expect(chooseGround(one.die, { climate: 'mire' })).toEqual({ climate: 'mire', scenario: 'scn.mire-2', roll: 2 });
+    expect(one.said).toEqual(['d6 Core Scenario']);
+    expect(chooseGround(none.die, { scenario: 'scn.ashlands-4' })).toEqual({ climate: 'ashlands', scenario: 'scn.ashlands-4' });
+    expect(chooseGround(none.die, { climate: 'ashlands', scenario: 'scn.ashlands-4' })).toEqual({ climate: 'ashlands', scenario: 'scn.ashlands-4' });
+    expect(none.said).toEqual([]);
+    expect(() => chooseGround(none.die, { climate: 'mire', scenario: 'scn.ashlands-4' })).toThrow(/another Climate/);
+    expect(() => chooseGround(none.die, { scenario: 'scn.basic-1' })).toThrow(/no Core Scenario/);
+  });
+  it('rule.10-1-1 (11126): 36 rows, 6 for each Climate, with the printed names, and the campaign rolls the same way', () => {
+    expect([glances().length, new Set(glances().map((x) => x.scenario)).size]).toEqual([36, 36]);
+    for (const c of climates()) expect(glances(c.id).map((x) => x.roll)).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(climates().map((c) => [c.id, c.name])).toEqual(CLIMATES.map((x) => [...x]));
+    for (const x of glances()) { const p = core().find((y) => y.id === x.scenario)!; expect([p.name, p.climate, p.intro]).toEqual([x.name, x.climate, x.intro]); }
+    expect(glances('sun-drowned')[4].glance).toBe('Retrieve and extract the Heartstone.');
+  });
+  const CHIME = 'sec.greenmark.wind-chime-warning-system';
+  const chimes = (o: SceneOpts = {}): Scene => { SCN.scenarios.set(S, real!); return scene(S, { sec: CHIME, ...o }).clear(true); };
+  it('rule.10-2 (11179): each party generates one, both are in play, and either party may use either', () => {
+    SCN.scenarios.set(S, real!);
+    expect([scene(S, { sec: [] }).s.scen.sec, scene(S, { sec: [], mode: 'pvpve' }).s.scen.sec].map((x) => (x as string[]).length)).toEqual([1, 2]);
+    for (const who of ['A1', 'B1']) { const t = chimes({ mode: 'pvpve' }).put('A2', 0).put(who, 'chime1').start(who); expect(t.no(t.way('chime1', 'silence')), who).toBeNull(); }
+  });
+  it('rule.10-2 (11191): a failed Check without a printed Failure costs the AP and does nothing else', () => {
+    const t = chimes(), was = { hp: t.u('A1').hp, coins: t.coins() };
+    t.put('A1', 'chime1').start('A1').dice([20, 1]).act(t.way('chime1', 'silence')).free();
+    expect([t.obj('chime1').gone ?? false, t.u('A1').ap, t.u('A1').hp, t.coins(), t.u('A1').at]).toEqual([false, 2, was.hp, was.coins, 'in']);
+  });
+  it('rule.10-2 (11183): an entry of its own for picking up takes the place of the usual one', () => {
+    const own = rule({ acts: [{ id: 'lift', name: 'Lift', cost: { ap: 2 }, do: [{ op: 'object', how: 'take' }] }] });
+    const t = made({ objects: () => [{ ...carry, carry: `${own}#act.lift` }] });
+    expect(t.obj('idol').acts).toEqual([`${own}#act.lift`]);
+    t.use('A1', 'idol');
+    expect([t.obj('idol').held, t.u('A1').ap]).toEqual([t.id('A1'), 1]);
+  });
+  it('rule.10-2.interaction-template (11185): Success and Failure each do their own, and a field that is left out does nothing', () => {
+    const go = (d: number, x: object): [number, number] => { const own = rule({ acts: [{ id: 'try', name: 'Try', cost: { ap: 1 }, do: [{ op: 'check', who: 'self', ab: 'INT', ...x }] as Op[] }] }), t = made({ objects: () => [{ at: 's1', kind: 'rune', key: 'rune', name: 'Rune', acts: [`${own}#act.try`] }] }); const hp = t.u('A1').hp; t.put('A1', 'rune').start('A1').dice([20, d]).act(t.way('rune')).free(); return [t.coins(), hp - t.u('A1').hp]; };
+    const pass: Op[] = [{ op: 'coins', n: 5 }], fail: Op[] = [{ op: 'lose', to: 'self', roll: '1' }] as Op[];
+    expect([go(20, { pass, fail }), go(1, { pass, fail }), go(20, { fail }), go(1, { pass })]).toEqual([[5, 0], [0, 1], [0, 0], [0, 0]]);
+  });
+  it('rule.10-2.secondary-objective-reward-bands (11187): 1 to 6 times 2 + (4 x APL) Coins, and every printed reward is one of the bands', () => {
+    const want = { easy: [6, 14, 42], routine: [12, 28, 84], risky: [18, 42, 126], hard: [24, 56, 168], severe: [30, 70, 210], exceptional: [36, 84, 252] };
+    [1, 3, 10].forEach((lvl, i) => {
+      const t = made({}, { lvl });
+      let n = 0;
+      Object.values(want).forEach((w, k) => { t.ops('A1', [{ op: 'coins', n: `${k + 1} * coin`, kind: 'secondary' }]); n += w[i]; expect(t.coins()).toBe(n); });
+    });
+    const bands = (db.raw as unknown as { 'adventure-tables': { rewardBands: { name: string; coins: { expr: string } }[] } })['adventure-tables'].rewardBands;
+    expect(bands.map((b) => [b.name, b.coins.expr])).toEqual(Object.keys(want).map((k, i) => [k, `${i + 1} * (2 + 4 * apl)`]));
+    const odd: string[] = [];
+    for (const l of T.secondary.values()) for (const x of l) for (const c of (x.coins ?? []) as { expr?: string; line: number }[]) { const m = /^(\d+) \* \(2 \+ 4 \* apl\)$/.exec(c.expr ?? ''); if (m && Number(m[1]) > 6) odd.push(`${x.id} ${m[1]}`); }
+    // Two Map Pieces together, sold in the Town Phase: no reward of the objective itself.
+    expect(odd).toEqual(['sec.sun-drowned.treasure-map-piece-desert-ruin 10']);
+  });
+  it('rule.10-2.resolving-interactions (11189): the position first, then the AP, then the Check, and then the result', () => {
+    const t = chimes().put('A1', 'chime1');
+    const q = t.obj('chime1').sq, far = [...t.s.map.type.keys()].find((x) => t.gap(x, q) > 6 && t.s.map.type[x] === 0)!;
+    t.put('A1', far).start('A1');
+    expect([t.no(t.way('chime1', 'silence')) !== null, t.u('A1').ap]).toEqual([true, 3]);
+    t.end().put('A1', 'chime1').set((s) => { s.units[0].acted = false; s.units[0].ap = 3; }).start('A1').set((s) => { s.units[0].ap = 0; });
+    expect(t.no(t.way('chime1', 'silence'))).toMatch(/AP/);
+    const u = chimes().put('A1', 'chime1').start('A1').dice([20, 20]), n = u.ev.length;
+    u.act(u.way('chime1', 'silence')).free();
+    const l = u.ev.slice(n), paid = at(l, (e) => e.t === 'ap' || e.t === 'spend' || e.t === 'act'), check = at(l, (e) => e.t === 'check' || e.t === 'roll'), gone = at(l, (e) => e.t === 'object' || e.t === 'removed' || e.t === 'remove');
+    expect([u.u('A1').ap, !!u.obj('chime1').gone]).toEqual([2, true]);
+    expect(paid, l.map((e) => e.t).join(' ')).toBeGreaterThanOrEqual(0);
+    expect(check).toBeGreaterThan(paid);
+    expect(gone, l.map((e) => e.t).join(' ')).toBeGreaterThan(check);
+  });
+  const CAVE = 'scn.undermarches-1', GLOOM = 'wea.undermarches.deep-gloom-and-condensation';
+  it('rule.10-3.climate-3-undermarches-cavern-conditions-table (11963): one Cavern Condition by a 1d6 at the time of the weather, and none of the open sky', () => {
+    const was = SCN.scenarios.get(CAVE);
+    define(CAVE, {});
+    const l = ['deep-gloom-and-condensation', 'quiet-still-and-dark', 'disorienting-echoes', 'minor-cave-tremors', 'stagnant-foul-air', 'phosphorescent-bloom'], seen = new Set<number>();
+    for (let seed = 1; seed <= 8; seed++) {
+      const t = scene(CAVE, { wea: 'roll', seed }), r = t.laid.filter((e) => e.t === 'roll' && e.why === 'Weather').map((e) => Number(e.r));
+      expect(r).toHaveLength(1);
+      expect(t.s.scen.wea).toBe(`wea.undermarches.${l[r[0] - 1]}`);
+      expect(at(t.laid, (e) => e.t === 'weather')).toBeLessThan(at(t.laid, (e) => e.t === 'scenario' && e.k === 'rolloff'));
+      seen.add(r[0]);
+    }
+    expect(seen.size).toBeGreaterThan(2);
+    if (was) SCN.scenarios.set(CAVE, was); else SCN.scenarios.delete(CAVE);
+  });
+  it('rule.10-3.climate-3-undermarches-cavern-conditions-table (11963): the lighting of the scenario goes before that of the Condition, whose other effects stay', () => {
+    const was = SCN.scenarios.get(CAVE), wea = SCN.weathers.get(GLOOM), own = rule({ on: [{ at: 'battleStart', if: "!scen('ownLight')", do: [{ op: 'zone', at: 'map', dark: 'normal' }] as Op[] }], mods: [{ q: 'av', v: 1, if: 'self.hero' }] });
+    SCN.weathers.set(GLOOM, { id: GLOOM, rules: [own] });
+    // The zone of Darkness that the Condition lays, and its rule, which holds in both cases.
+    const go = (light: boolean): [number, number, number] => { define(CAVE, light ? { prepare: (a) => { a.s.scen.ownLight = 1; } } : {}); const t = scene(CAVE, { wea: GLOOM }), u = scene(CAVE, {}); return [t.s.zones.filter((z) => z.cells.length === t.s.map.type.length).length, t.s.global.filter((x) => x.r === own).length, sum(t.s, 'av', 0) - sum(u.s, 'av', 0)]; };
+    expect([go(false), go(true)]).toEqual([[1, 1, 1], [0, 1, 1]]);
+    if (was) SCN.scenarios.set(CAVE, was); else SCN.scenarios.delete(CAVE);
+    if (wea) SCN.weathers.set(GLOOM, wea); else SCN.weathers.delete(GLOOM);
+  });
+});
+
+describe('10.4 to 10.6: what the sections announce', () => {
+  it('rule.10-4 (12009): 36 Core Scenarios, six for each Climate, and one of each six is marked [Intro]', () => {
+    const l = core(), by = (c: string): Laid[] => l.filter((x) => x.climate === c);
+    expect(l).toHaveLength(36);
+    for (const c of climates()) { expect(by(c.id)).toHaveLength(6); expect(by(c.id).filter((x) => x.intro).map((x) => x.n)).toEqual([1]); }
+  });
+  it('rule.10-4 (12015): when the Victory Conditions name nobody, the higher total Coin Value wins, then the printed Tiebreaker, and then it is a draw', () => {
+    const go = (a: number, b: number, tie: [number, number]): Scene => made({ rounds: 2, judge: { winner: () => null, tie: (_, x) => tie[x as 0 | 1] } }, { mode: 'pvpve' }).ops('A1', [{ op: 'coins', n: a, kind: 'loot' }, { op: 'coins', n: 2 }]).ops('B1', [{ op: 'coins', n: b }]).until(3);
+    // The total counts every kind: 5 + 2 against 6.
+    expect(go(5, 6, [0, 9]).end_).toMatchObject({ winner: 0, grade: 'win' });
+    expect(go(5, 7, [0, 1]).end_).toMatchObject({ winner: 1, grade: 'win' });
+    // A draw: nobody wins, and both keep what they have.
+    expect(go(5, 7, [3, 3]).end_).toMatchObject({ winner: -1, grade: 'draw', coins: [7, 7] });
+  });
+  it('rule.10-4 (12009): a party that the Victory Conditions name wins with fewer Coins', () => {
+    expect(made({ rounds: 2, judge: { winner: () => 1 } }, { mode: 'pvpve' }).ops('A1', [{ op: 'coins', n: 50 }]).until(3).end_).toMatchObject({ winner: 1, coins: [50, 0] });
+  });
+  it('rule.10-5 (14699): no rival party, a Pressure Clock in its place, and no word that makes it easier or harder', () => {
+    const plain = made({ clock: undefined }), t = made({ clock: undefined }, { variants: ['easy', 'hard', 'clock:clock.swarm', 'noclock'] });
+    expect([plain.s.parties[1], plain.s.units.some((u) => u.side === 1), !!plain.s.scen.clock]).toEqual([null, false, true]);
+    expect([t.s.scen.clock, t.s.groups.length, t.s.units.map((u) => u.hpMax)]).toEqual([plain.s.scen.clock, plain.s.groups.length, plain.s.units.map((u) => u.hpMax)]);
+    expect(t.s.rules).toEqual(made({}, { mode: 'pvpve' }).s.rules);
+  });
+  it('rule.10-5-1 (14705): 1 to 4 Heroes, and no Hireling for free', () => {
+    SCN.scenarios.set(S, real!);
+    const no = (size: number): string | null => planNo(db, { scenario: S, mode: 'pve', size, level: 1 });
+    expect([1, 2, 3, 4].map(no)).toEqual([null, null, null, null]);
+    expect([no(0), no(5)].every((x) => /1 to 4 Heroes/.test(x ?? ''))).toBe(true);
+    for (const n of [1, 4]) expect(scene(S, { size: n }).s.units.filter((u) => u.side === 0).map((u) => u.kind)).toEqual(Array(n).fill('hero'));
+    // They may still be brought.
+    expect(with_(2, [{ id: 'x1', entry: 'hire.porter', name: 'Tam' }]).units.filter((u) => u.side === 0 && u.at === 'in').map((u) => u.kind)).toEqual(['hero', 'hero', 'hireling']);
+  });
+  it('rule.10-5-1 (14711): the standard party is 3 Heroes for one player, 2 each for two, 3 or 4 in all for three, and 1 each for four', () => {
+    expect([1, 2, 3, 4].map(standardSplit)).toEqual([{ total: [3], each: 3 }, { total: [4], each: 2 }, { total: [3, 4] }, { total: [4], each: 1 }]);
+    for (const n of [0, 5]) expect(() => standardSplit(n)).toThrow();
+    SCN.scenarios.set(S, real!);
+    expect(makePlan(db, { scenario: S, mode: 'pve' }).parties.map((p) => p.heroes.length)).toEqual(standardSplit(1).total);
+  });
+  it('rule.10-5-2 (14720): the eleven steps in their order, with one Secondary Objective, one Weather result, and for three Heroes 4 Resting Groups', () => {
+    for (let seed = 1; seed <= 3; seed++) {
+      define(M, { clock: undefined, finalGroups: undefined, random: [{ at: 'g1' }, { at: 'g2' }, { at: 'g3' }], objects: () => [carry] });
+      const { state: s, events: l } = begun(M, { size: 3, sec: [], wea: 'roll', seed });
+      const o = [at(l, (e) => e.t === 'scenario' && e.k === 'secondary'), at(l, (e) => e.t === 'weather'), at(l, (e) => e.t === 'place' && e.name === 'Idol'), at(l, (e) => e.t === 'note' && e.k === 'groupMade'), lastAt(l, (e) => e.t === 'note' && e.k === 'groupMade'), at(l, (e) => e.t === 'roll' && e.why === 'Pressure Clock'), at(l, (e) => e.t === 'place' && e.how === 'deploy'), lastAt(l, (e) => e.t === 'place' && e.how === 'deploy'), at(l, (e) => e.t === 'initiative')];
+      expect(o.every((x) => x >= 0), String(o)).toBe(true);
+      expect([...o].sort((a, b) => a - b)).toEqual(o);
+      expect([(s.scen.sec as string[]).length, l.filter((e) => e.t === 'weather').length, s.groups.length]).toEqual([1, 1, 4]);
+      expect(l.filter((e) => e.t === 'note' && e.k === 'groupMade').every((e) => e.awake === false)).toBe(true);
+      // Every Hero begins with all their HP and NRG.
+      for (const h of s.parties[0]!.heroes) expect([s.units[h].hp, s.units[h].nrg]).toEqual([maxHp(s, s.units[h]), maxNrg(s, s.units[h])]);
+    }
+  });
+  it('rule.10-5-3 (14738): the players choose any order, each activates once and spends at least 1 AP, and then the side passes to the phase that is left', () => {
+    const order = new Set<string>();
+    for (let seed = 1; seed <= 8; seed++) {
+      define(M, {});
+      const b = begun(M, { size: 3, seed });
+      let s = b.state;
+      const l = [...b.events], offered: number[] = [], went: number[] = [];
+      for (let i = 0; i < 60 && s.round === 1 && !s.over; i++) {
+        const q = s.ask!;
+        let d;
+        if (q.point === 'activate') { offered.push(q.options.length); d = { n: q.n, pick: [q.options[q.options.length - 1].id] }; }
+        else if (q.point === 'act') {
+          const u = s.units[q.u];
+          if (went.includes(u.id)) d = { n: q.n, act: { k: 'end' as const } };
+          else { expect(E.legal.check(s, { n: q.n, act: { k: 'end' } })).toMatch(/at least 1 AP/); went.push(u.id); d = { n: q.n, act: E.legal.declare(s, u.id, 'wait', [], undefined) }; }
+        } else d = E.legal.fallback(s, q);
+        const was = q.point === 'act' ? q.u : -1, r = E.step(s, d);
+        s = r.state; l.push(...r.events);
+        // What is not spent is kept for Reactions.
+        if (was >= 0 && s.round === 1 && s.ask?.u !== was) expect(s.units[was].ap).toBe(2);
+      }
+      // The last one needs no question. Chosen from the end of the list each time: any order will do.
+      expect(offered).toEqual([3, 2]);
+      expect(went).toEqual([...s.parties[0]!.heroes].reverse());
+      const ph = l.filter((e) => e.t === 'phase' && (e.k === 'party' || e.k === 'monster')).slice(0, 2).map((e) => e.k), pass = at(l, (e) => e.t === 'pass' && e.side === 0), mon = at(l, (e) => e.t === 'phase' && e.k === 'monster');
+      expect([...ph].sort()).toEqual(['monster', 'party']);
+      expect(pass > mon).toBe(ph[0] === 'monster');
+      order.add(String(ph[0]));
+    }
+    expect(order.size).toBe(2);
+  });
+  it('rule.10-5-5 (14762): every Core Scenario prints its own Solo/Co-op Objective, so that none has to be converted, and the solo role is the printed one', () => {
+    for (const x of core()) expect(field(String(x.id), 'Solo/Co-op Objective'), String(x.id)).not.toBe('');
+    // 14777: nobody chooses a role, and nobody rolls for one.
+    const t = made({ roles: { how: 'd2', names: ['Sealers', 'Openers'], pve: 'Openers' } });
+    expect([t.j.role(0), t.laid.filter((e) => e.t === 'roll' && e.why === 'Role assignment').length]).toEqual(['Openers', 0]);
+  });
+  it('rule.10-5-5 (14773): a completed objective does not end the adventure before the extraction, and the round limit without it is a loss', () => {
+    const def: Parameters<typeof define>[1] = { rounds: 3, objects: () => [carry], judge: { out: 'half', done: (j) => j.took('idol') === 0, ends: (j) => (j.took('idol') >= 0 ? 'The Idol is gone.' : null) } };
+    const go = (): Scene => made(def, { size: 3 }).use('A1', 'idol').leave('A1');
+    expect(go().end_).toBeNull();
+    expect(go().leave('A2').end_).toMatchObject({ winner: 0, grade: 'major' });
+    expect(go().until(4).end_).toMatchObject({ winner: -1, grade: 'catastrophe' });
+    // The same departure ends the competitive adventure at once.
+    expect(made(def, { size: 3, mode: 'pvpve' }).use('A1', 'idol').leave('A1').end_).toMatchObject({ winner: 0 });
+  });
+  it('rule.10-5-5 (14775): what the opposing party would choose is Random Determination, and what it would gain has no effect', () => {
+    const def: Parameters<typeof define>[1] = { choices: [{ key: 'where', title: 'Which camp?', who: 'loser', options: () => [{ id: 's1', label: 'North' }, { id: 's2', label: 'South' }] }] }, got = new Set<string>();
+    for (let seed = 1; seed <= 8; seed++) { const t = made(def, { seed }); expect(t.laid.filter((e) => e.t === 'rd' && e.why === 'Which camp?')).toHaveLength(1); got.add(String(t.s.scen.where)); }
+    expect(got.size).toBe(2);
+    // The winner's choice is the party's own.
+    expect(made({ choices: [{ ...def.choices![0], who: 'winner' }] }).laid.some((e) => e.t === 'rd' && e.why === 'Which camp?')).toBe(false);
+    expect(made({}).ops('A1', [{ op: 'coins', n: 9, to: 'rival' }]).coins(0)).toBe(0);
+  });
+  // The engine pays the party that is there (partyOf in src/engine/ops.ts). When that is right, this turns red: make it a plain test, and rule.10-5-5 is tested.
+  it.fails('known gap, rule.10-5-5 (14775): Coins for the party that lost the Setup Roll-off go to nobody in solo play', () => {
+    expect(made({}).ops('', [{ op: 'party', side: 'loser', do: [{ op: 'coins', n: 9 }] }]).coins(0)).toBe(0);
+  });
+  it('rule.10-5-6 (14781): Heroes, Monsters, Groups, and objectives follow 10.6, and the clock, extraction, and grades hold as well', () => {
+    SCN.scenarios.set(S, real!);
+    // (5 x Party Size x (4 + APL)) / 2, rounded down.
+    const hp = (size: number, lvl: number): number => scene(S, { size, lvl }).u('boar').hpMax;
+    expect([hp(1, 1), hp(4, 1), hp(2, 3)]).toEqual([12, 50, 35]);
+    expect([1, 2, 3, 4].map((size) => scene(S, { size }).s.groups.filter((g) => g.x?.rnd).length)).toEqual([2, 3, 4, 4]);
+    const t = scene(S);
+    expect(t.s.scen.clock).toBe('clock.pursuit');
+    t.clear().fell('boar', 'A1').use('A1', 'pelt').leave('A1');
+    expect(t.end_).toMatchObject({ grade: 'major' });
+  });
+  it('rule.10-6 (14861): Party Size, APL, and all Heroes in play are three numbers, and a scenario may set its own', () => {
+    const def: Parameters<typeof define>[1] = { finalGroups: undefined, random: [{ at: 'g1' }, { at: 'g2' }] };
+    const t = made(def, { mode: 'pvpve', size: 3, lvl: [2, 5] });
+    // 3 a party, (2 + 5) / 2 rounded down, and 6 Heroes in all for 5 Groups.
+    expect([t.j.size, t.s.apl, t.s.groups.length]).toEqual([3, 3, 5]);
+    expect(made(def, { size: 3, lvl: 2 }).s.groups).toHaveLength(4);
+    expect(made({ ...def, finalGroups: 1 }, { mode: 'pvpve', size: 3 }).s.groups).toHaveLength(1);
+  });
+  it('rule.10-6-1.solo-and-cooperative-play (14873): one party of 1, 2, 3, or 4 Heroes', () => {
+    for (const size of [1, 2, 3, 4]) { const t = made({}, { size }); expect([t.s.parties.filter(Boolean).length, t.s.parties[0]!.heroes.length]).toEqual([1, size]); }
+    SCN.scenarios.set(S, real!);
+    expect(() => makePlan(db, { scenario: S, mode: 'pve', size: 5 })).toThrow(/1 to 4 Heroes/);
+  });
+  it('rule.10-6-1.competitive-pvpve-play (14877): two parties of the same size, 1 to 4, and never of different sizes', () => {
+    for (const size of [1, 2, 3, 4]) expect(made({}, { size, mode: 'pvpve' }).s.parties.map((p) => p!.heroes.length)).toEqual([size, size]);
+    SCN.scenarios.set(S, real!);
+    const ids = (db.raw as unknown as { heroes: { id: string }[] }).heroes.map((h) => h.id).filter((h) => h.startsWith('hero.basic.'));
+    expect(() => makePlan(db, { scenario: S, mode: 'pvpve', size: 3, parties: [{ ids: ids.slice(0, 3) }, { ids: ids.slice(3, 5) }] } as never)).toThrow(/takes 3 Heroes, and the party has 2/);
+    expect(planNo(db, { scenario: S, mode: 'pvpve', size: 5, level: 1 })).toMatch(/1 to 4 Heroes/);
+  });
+  it('rule.10-6-1.hirelings-and-summons (14888): they change neither the size, the APL, the Groups, the markers, nor the Heroes to extract', () => {
+    const crew = [1, 2].map((i) => ({ id: `x${i}`, entry: 'hire.sellsword', name: `Blade ${i}` })), look = (s: State): unknown[] => [s.opts.size, s.apl, s.groups.length, s.objs.filter((o) => o.kind === 'stone').length, s.units.filter((u) => u.kind === 'monster').map((u) => [u.key, u.lvl, u.hpMax])];
+    const own = with_(2), more = with_(2, crew);
+    expect(more.units.filter((u) => u.kind === 'hireling')).toHaveLength(2);
+    expect(look(more)).toEqual(look(own));
+    // A Summon in play: still 2 Heroes, 1 of them to extract, and no more Minions for a reinforcement than for 3 Heroes.
+    const t = made({ minionSwarm: true }, { size: 3 }).ops('A1', [{ op: 'summon', key: 'mon.summon.infernal-imp', at: 'self', within: 3 }] as Op[]);
+    expect(t.s.units.filter((u) => u.kind === 'summon')).toHaveLength(1);
+    expect([t.j.size, t.j.need, t.j.heroes(0).length, t.s.apl]).toEqual([3, 2, 3, 1]);
+    t.ops('', [{ op: 'arrive', units: [{ m: 'mon.zombie', n: 2 }], at: 'edge:random', key: 'z' }] as Op[]);
+    expect(t.s.units.filter((u) => u.key === 'mon.zombie')).toHaveLength(2);
+  });
+  it('rule.10-6-2 (14892): the same Hero has the same HP, NRG, and 3 AP each round, alone or among four', () => {
+    const of = (n: number): number[] => { const s = with_(n), u = s.units[s.parties[0]!.heroes[0]]; return [u.apMax, u.hpMax, u.nrgMax, u.luckMax]; };
+    expect(of(1)).toEqual(of(4));
+    expect(of(1)[0]).toBe(3);
+    for (const size of [1, 4]) { const t = made({}, { size }).start('A1').act('wait'); expect(t.u('A1').ap).toBe(2); expect(t.end().round().u('A1').ap).toBe(3); }
+    // A Hireling keeps its printed AP, whatever the size.
+    const ap = (n: number): number => with_(n, [{ id: 'x1', entry: 'hire.sellsword', name: 'Blade' }]).units.find((u) => u.kind === 'hireling')!.apMax;
+    expect(ap(1)).toBe(ap(4));
+  });
+  it('rule.10-6-3 (14898): the APL decides which Monsters come, how strong they are, the tier of treasure, and the Coins', () => {
+    SCN.scenarios.set(S, real!);
+    expect(column('greenmark', 1, 2)).not.toEqual(column('greenmark', 9, 2));
+    expect([1, 2, 3, 10].map(tierOf)).toEqual([1, 1, 2, 5]);
+    // The Boar: APL + 1, from 3 to 7.
+    expect([1, 4, 9].map((lvl) => scene(S, { lvl }).u('boar').lvl)).toEqual([3, 5, 7]);
+    expect([1, 4].map((lvl) => made({}, { lvl }).j.coin)).toEqual([6, 18]);
+  });
+  it('rule.10-6-4.scenario-specific-monster-coin-value (14938): the multiple for LVL above the APL, and a price outside the scale as printed', () => {
+    const cv = (m: string, lvl: number): number => { const t = made({ groups: () => [{ name: 'X', awake: true, units: [{ m, at: 's1', key: 'x' }] }] }, { lvl }); t.fell('x', 'A1'); return t.coins(); };
+    // APL 3, 14 Coins: the Warden of LVL 3, the Sentinel of 4, the Broodmother of 5, and the Treant of 6.
+    expect(['mon.antlered-warden', 'mon.observatory-sentinel', 'mon.broodmother-spider', 'mon.old-growth-treant'].map((m) => cv(m, 3))).toEqual([14, 28, 42, 56]);
+    // 12193: the Toll Captain has the LVL of the APL and is worth twice the Coins. 12045: the Boar is worth nothing, for the Pelt pays.
+    expect([cv('mon.toll-captain', 3), cv('mon.great-forest-boar', 3)]).toEqual([28, 0]);
+  });
+  it('rule.10-6-9 (14984): several markers that are alike are scaled in solo and cooperative play, unless the scenario says otherwise', () => {
+    const n = (mode: 'pve' | 'pvpve', size: number, own = false): number => made({ objects: (a) => (own ? a.marks('s') : a.scaledMarks('s')).map((q) => ({ at: q, kind: 'stone', name: 'Standing Stone', primary: true })) }, { mode, size }).j.objs('stone').length, all = n('pvpve', 1);
+    expect([1, 2, 4].map((x) => n('pve', x))).toEqual([Math.ceil(all / 4), Math.ceil(all / 2), all]);
+    expect(n('pve', 1, true)).toBe(all);
+  });
+  it('rule.10-6-9.scope-of-objective-scaling (15000): optional chests and a unique objective are the same for one Hero as for four', () => {
+    SCN.scenarios.set(S, real!);
+    for (const size of [1, 2, 3, 4]) {
+      const t = scene(S, { size });
+      expect(t.j.objs('chest')).toHaveLength(3);
+      t.clear().fell('boar', 'A1');
+      expect(t.s.objs.filter((o) => o.key === 'pelt')).toHaveLength(1);
+    }
   });
 });

@@ -481,3 +481,13 @@ describe('closing: what was corrected or built after the first audit', () => {
     expect(no).toBeTruthy();
   });
 });
+
+describe('the sweep: rows that were corrected, audited by somebody else', () => {
+  it('shd.main-gauche (4161, 1445): one Reaction for each attack, Block or Parry and not both, and neither while Prone', () => {
+    const t = duel([one('shd.main-gauche')], {}, { plain: [0, 3, 0, 0] }).say('react.block', 'react.parry').dice([10, 5], [4, 3]).act('attack:0', 'B');
+    // 5 + 3 - 3 of the shield, and the Parry is never asked.
+    expect([lost(t), t.u('B').ap, t.left]).toEqual([5, 2, 0]);
+    const p = duel([one('shd.main-gauche')], {}, { plain: [0, 3, 0, 0], cond: { prone: true } }).say('react.block', 'react.parry').free().act('attack:0', 'B');
+    expect(p.evs('react')).toHaveLength(0);
+  });
+});

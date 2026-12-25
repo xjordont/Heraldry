@@ -266,12 +266,15 @@
  },
  {
   "id": "pow.arcane.spell-lance",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "pow.arcane.spell-lance (5636): 1d12 + INT arcane, and Cover does nothing against it"
+   "pow.arcane.spell-lance (5636): 1d12 + INT arcane, and Cover does nothing against it",
+   "tests/unit/audit-arcane-1.test.ts#pow.arcane.spell-lance (5636, 5324): any combatant is a target"
   ],
   "implementedBy": "arcane-1 author",
   "note": "Corrected by the closer: Ignore Cover is now PowerSpec.mods, so the Cover of Darkness counts for the Casting Check and the damage roll, and a zone that lets no Power through stops it.",
-  "ruling": "R-219."
+  "ruling": "R-219.",
+  "auditedBy": "sweep auditor",
+  "auditedHash": "4ce48f1408168a11"
  }
 ]

@@ -23,7 +23,9 @@ export default {
 - Numbers come from the text. `coin` is 2 + (4 x APL), `apl` the Scenario APL (10.6.3), `size` the Party Size, `pve` is 1 in solo and cooperative play.
 - Commands: `npx vitest run tests/scenario/<batch>.test.ts`, `node tools/checkspecs.ts <batch>`, `node tools/coverage.ts --batch <batch>`.
 
-What the layer does without a word from you: Luck for the lower APL, rolls for Secondary Objectives and Weather, the Roll-off, zones, the number of random Groups and their cap (10.6.4), Guard Points (9.3), deployment, Initiative, the Pressure Clock, the round limit, the outcome grades and banking (10.5.10, 10.5.11), the comparison of Coin Value, Withdrawal, dropped objectives, and the limits on reinforcements (11037, 14812).
+What the layer does without a word from you: Luck for the lower APL, rolls for Secondary Objectives and Weather, the Roll-off, zones, the number of random Groups and their cap (10.6.4), Guard Points (9.3), what each Hero holds before deployment in the teaching games (16172, 16640), deployment, Initiative, the Pressure Clock, the round limit, the outcome grades and banking (10.5.10, 10.5.11), the comparison of Coin Value, Withdrawal, dropped objectives, and the limits on reinforcements (11037, 14812).
+
+Which Climate and Core Scenario, by choice or by 1d6 (10.1.1), is `chooseGround` in `src/scenarios/choose.ts`: a pure function that is given the die, for any screen to call.
 
 ## 2. A Core Scenario: `ScenarioDef`
 
@@ -35,6 +37,8 @@ What the layer does without a word from you: Luck for the lower APL, rolls for S
 | `roles` | two roles, chosen in secret or by 1d2, and the one for solo play | `{ how: 'd2', names: ['Sealers', 'Openers'], pve: 'Sealers' }` |
 | `deploy.zones`, `.word` | zones of the map, and their name in the question to the Roll-off winner | `{ zones: ['A', 'B'], word: 'long edge' }` |
 | `deploy.by` | `'roles'`: the second zone is that of the second role. `'same'`: one zone for both | `by: 'same'` |
+| `deploy.edges` | the winner chooses **any** edge of the board, before any terrain stands (17641). The chosen edge becomes zone `A` or `B`, with its exits | `edges: true` |
+| `terrain` | what the parties place by hand in the printed order, for the variant `'by-hand'`: `ids` of the map's own pieces, `who: 'winner'` or `'turns'` (loser first), `what`, and `kinds`, `centre` (inches at most), `quarters`, `across` (17639). Without the variant the seed lays them | `[{ ids: ['q1', 'q2', 'q3', 'q4'], who: 'turns', what: 'a piece of cover', quarters: true }]` |
 | `deploy.gap` | inches between opposing Heroes | `gap: 3` |
 | `deploy.slot` | squares for the k-th Hero of a party | `slot: (s, side, k) => near(s, k)` |
 | `exits` | squares from which this Hero may leave now, or **`null`** (not `[]`) when none is open | `(s, u) => s.map.zones.x` |
@@ -88,7 +92,7 @@ Facts of your own go into `s.scen.<name>`: plain data that survives a copy. Rule
 | `hp av broken single light terrain` | it can be attacked, breaks, gives light, or is terrain | `hp: 8, av: 2` |
 | `x` | facts: `pass: true` (stand on it), `exit: 1` (a way out, with `side` for one party), `landmark: 1` (a Guard Point), and your own, read with `o('name')` | `x: { pass: true, exit: 1 }` |
 
-Later in play, the op `object` places, changes, moves, reveals, and removes them: `{ op: 'object', how: 'place', at: 'sq:self', kind: 'objective', key: 'pelt', name: 'Pelt', carry: true, cv: '5 * coin', x: { primary: 1 } }`. `of` names another than the one at hand: `'obj:pelt'`, `'kind:altar'`.
+Later in play, the op `object` places, changes, moves, reveals, and removes them: `{ op: 'object', how: 'place', at: 'sq:self', kind: 'objective', key: 'pelt', name: 'Pelt', carry: true, cv: '5 * coin', x: { primary: 1 } }`. `of` names another than the one at hand: `'obj:pelt'`, `'kind:altar'`. Without a legal space within 2" of its place, it comes at the end of the next Monster Phase, or not at all (11037).
 
 **Leaving.** `exits` gives edges or places: a Hero on an edge square pays 2 for the step beyond it, and one who stands in a zone away from the edge only declares it. An exit that opens later is an object with `x.exit`, or an `exits` that reads a fact. In solo and cooperative play a Hero may always withdraw from any edge, which is no extraction. At the end of a solo adventure those who stand in a zone are out (14818). Print the solo route from the Solo/Co-op Objective: it comes before the Escape Conditions.
 

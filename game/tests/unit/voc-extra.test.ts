@@ -12,7 +12,16 @@ import { mockSrc } from '../../src/engine/odds.ts';
 import { gear as worn, hideDistance, isEnemy } from '../../src/engine/unit.ts';
 import { qualityNo } from '../../src/setup/create.ts';
 import { addObj } from '../../src/scenarios/objects.ts';
-import { CAUSE, TAG, type CauseName, type Op, type PowerSpec, type RuleSpec } from '../../src/engine/types.ts';
+import { causesOf } from '../../src/engine/facts.ts';
+import { distSq } from '../../src/engine/geom.ts';
+import { react } from '../../src/engine/advice.ts';
+import { step } from '../../src/engine/index.ts';
+import { begin } from '../../src/game/battle.ts';
+import { makePlan } from '../../src/game/plan.ts';
+import { register, SCN } from '../../src/scenarios/registry.ts';
+import type { ScenarioDef, ScenarioFile } from '../../src/scenarios/types.ts';
+import { printed } from '../../src/setup/heroes.ts';
+import { CAUSE, TAG, type Ask, type CauseName, type Op, type PowerSpec, type RuleSpec, type State } from '../../src/engine/types.ts';
 
 const ID = 'fx.voc-extra.';
 const rule = (name: string, spec: RuleSpec): string => { C.addRule(ID + name, ID + name, { name, ...spec }); return ID + name; };
@@ -28,7 +37,8 @@ const buttons = (t: Table): string[] => legal.actions(t.s, t.s.ask!.u).map((b) =
 const count = (t: Table, title: string): number => t.asked.filter((q) => q.title.startsWith(title)).length;
 const gear = (t: Table, act: One): Table => t.decide({ n: t.s.ask!.n, act: { k: 'gear', ...act } as never });
 
-beforeAll(async () => { await ready(); });
+let DB: Awaited<ReturnType<typeof ready>>;
+beforeAll(async () => { DB = await ready(); });
 
 describe('one roll for several targets', () => {
   const both = ['..B.....', '.A......', '..C.....'];
@@ -789,5 +799,256 @@ describe('hideCover: the Cover that counts for Hidden (2.8.4, R-138)', () => {
     expect([at('A....B', 'hideCover', true), at('A.C..B', 'hideCover', true)]).toEqual([0, 0]);
     expect([at('A.C..B', 'hideCover'), at('A....B', 'hideCover')]).toEqual([2, 2]);
     expect(at('A.C..B', 'cover')).toBe(0);
+  });
+});
+
+describe("a printed Hero's own sheet", () => {
+  const SCROLL = 'scr.arcane.basic.scroll-of-minor-illusion', GNAW = 'hero.basic.gnawthought', GIVE = `ability:${GNAW}#act.give`;
+  it('scr.arcane.basic.scroll-of-minor-illusion (17525): an Arcane scroll, whose Check adds INT and is one die for a Trickster', () => {
+    // 10 + 2 = 12.
+    const t = put(['A....B'], { A: { hero: 'hero.basic.crowwick' }, B: foe() }).start('A').dice([20, 10]).act('item:2', [3, 0]);
+    expect([D.scroll(SCROLL)!.trad, t.left, t.s.zones.length, t.u('A').items[2].q]).toEqual(['arcane', 0, 1, 0]);
+    const f = put(['A....B'], { A: { hero: 'hero.basic.crowwick' }, B: foe() }).start('A').dice([20, 9]).act('item:2', [3, 0]);
+    expect([f.left, f.s.zones.length]).toEqual([0, 0]);
+  });
+  it('scr.arcane.basic.scroll-of-minor-illusion (17525, 5400): a Hero without access still rolls two dice and keeps the lower', () => {
+    const t = put(['A....B'], { A: hero([SCROLL], [0, 0, 2, 0]), B: foe() }).start('A').dice([20, 15], [20, 9]).act('item:0', [3, 0]);
+    expect([t.left, t.s.zones.length]).toEqual([0, 0]);
+  });
+  it('scr.arcane.basic.scroll-of-minor-illusion (17525): a natural 1 rolls on Arcane Mishaps, and a natural 2 does not', () => {
+    const at = (): Table => put(['A....B'], { A: { hero: 'hero.basic.crowwick', luck: 0 }, B: foe() }).start('A');
+    expect(at().dice([20, 1], [6, 3, 'Arcane Mishap']).act('item:2', [4, 0]).left).toBe(0);
+    expect(at().dice([20, 2]).act('item:2', [4, 0]).left).toBe(0);
+  });
+  it('every scroll has the type that its id names (4465)', () => {
+    for (const id of C.powers.keys()) if (id.startsWith('scr.')) expect([id, D.scroll(id)?.trad]).toEqual([id, id.split('.')[1]]);
+  });
+
+  const FOOTING = 'pow.arcane.false-footing', held = (t: Table): (string | undefined)[] => t.u('A').items.map((i) => i.slot);
+  const elven = (e: string): Item => ({ e, q: 1, qual: ['qual.w.elven'] });
+  const armed = (items: (string | Item)[], powers: string[]): Table => { const h = hero(items, [2, 2, 2, 2]); return put(['A....B'], { A: { ...h, rec: { ...(h.rec as One), powers } }, B: foe() }); };
+  it('hero.basic.gildmirror (17555, 5271): the Elven Rapier is in hand, the metal Sickle is carried, and nothing prevents a Cantrip', () => {
+    const t = put(['AB'], { A: { hero: 'hero.basic.gildmirror' }, B: foe() }).start('A'), slot = (e: string): string | undefined => t.u('A').items.find((i) => i.e === e)!.slot;
+    expect([slot('wpn.rapier'), slot('wpn.sickle')]).toEqual(['main', undefined]);
+    expect(t.no(`power:${FOOTING}`, 'B')).toBeNull();
+  });
+  it('5271: metal is passed over for a weapon that is not, and a metal shield stays carried, for an Arcane Spell or a Druidic Ritual', () => {
+    const druidic = [...C.powers.keys()].find((p) => p.startsWith('pow.druidic.'))!;
+    for (const p of [FOOTING, druidic]) {
+      expect(held(armed(['wpn.dagger', 'wpn.club', 'shd.targe'], [p]))).toEqual([undefined, 'main', undefined]);
+      expect(held(armed(['wpn.club', 'shd.wooden-shield'], [p]))).toEqual(['main', 'off']);
+      expect(held(armed([elven('wpn.dagger'), 'wpn.sickle'], [p]))).toEqual(['main', undefined]);
+    }
+  });
+  it('5271: whoever casts nothing, or only Sorceries, Divine Prayers, or Psychic Abilities, begins with metal in both hands', () => {
+    const of = (trad: string): string => [...C.powers.keys()].find((p) => p.startsWith(`pow.${trad}.`))!;
+    for (const powers of [[], [of('sorcery')], [of('divine')], [of('psychic')]]) expect(held(armed(['wpn.dagger', 'wpn.sickle'], powers))).toEqual(['main', 'off']);
+  });
+  it('5271: a rule that lets its holder cast in metal leaves the hands as they were', () => {
+    const h = hero(['wpn.dagger', 'wpn.sickle'], [2, 2, 2, 2]), own = rule('in-metal', { mods: [{ q: 'custom', type: 'castInMetal' }] });
+    const t = put(['A....B'], { A: { ...h, rec: { ...(h.rec as One), powers: [FOOTING], marks: [own] } }, B: foe() });
+    expect(held(t)).toEqual(['main', 'off']);
+  });
+
+  it('hero.basic.gnawthought (17333): a rule under the id of a printed Hero is held by that Hero, and by no other', () => {
+    C.addRule(GNAW, GNAW, { acts: [{ id: 'give', name: 'Give a Healing Potion', cost: { ap: 1, item: { e: 'pot.t1.healing-potion' } }, harmful: false, target: [{ t: 'unit', who: 'ally', if: 'adj(self, tgt)' }], do: [{ op: 'heal', to: 'tgt', roll: '1d6' }] }] });
+    const t = put(['AC...B'], { A: { hero: GNAW }, C: { plain: [0, 0, 0, 0], hp: 2 }, B: foe() }).start('A').dice([6, 4]).act(GIVE, 'C');
+    expect([t.u('C').hp, t.u('A').ap, t.u('A').items.find((i) => i.e === 'pot.t1.healing-potion')!.q]).toEqual([6, 2, 1]);
+    // Another Ratkin with a potion of their own.
+    const o = put(['AC...B'], { A: hero(['pot.t1.healing-potion'], [0, 0, 0, 0], { rules: ['anc.ratkin.teeth'] }), C: { plain: [0, 0, 0, 0], hp: 2 }, B: foe() }).start('A');
+    expect(buttons(o)).not.toContain(GIVE);
+    expect(o.no(GIVE, 'C')).toBeTruthy();
+  });
+  it('a rule for a Hero whom nobody printed is refused', () => {
+    expect(() => C.addRule('hero.basic.gnawthougt', 'hero.basic.gnawthougt', {})).toThrow(/no printed Hero/);
+  });
+});
+
+describe('whose movement it is: e(ability) (4397, 4763, 7790)', () => {
+  // "cannot ... move or teleport through a Talent, Power, item, Special Ability, or other rule; the Move and Shift actions, a Monster's standard AI movement, and forced movement are unaffected"
+  const held = (): string => rule('held', { mods: [{ q: 'noMove', if: "e('granted') || e('ability')" }] }), NOW = (x: string): string => rule(x, { mods: [{ q: 'noMove', if: "e('ability')" }] });
+  const at = (t: Table, who: string): number => t.u(who).sq % t.s.map.w;
+  const satyr = (rules: string[]): Table => put(['AR....c'], { A: hero(['wpn.dagger'], [0, 0, 0, 0], { hp: 99 }), R: { m: 'mon.satyr-reveler', rules } }).start('R');
+  it('mon.satyr-reveler.fleet (7911): no Shift after the attack for a Satyr who is held, and 2 inches for one who is not', () => {
+    expect([at(satyr([]), 'R'), at(satyr([held()]), 'R')]).toEqual([3, 1]);
+  });
+  it('4397: their standard movement is unaffected, and it still brings them to their attack', () => {
+    const t = put(['A......R....'], { A: hero(['wpn.dagger'], [0, 0, 0, 0], { hp: 99 }), R: { m: 'mon.dire-wolf', rules: [held()] } }).start('R');
+    expect(at(t, 'R')).toBe(1);
+    expect(t.evs('attack').length).toBeGreaterThan(0);
+  });
+  it('mon.gorebeak-bear.charging-gore (8098): a step whose movement is forbidden is not valid, and the bear walks instead', () => {
+    const at2 = (rules: string[]): Table => put(['A......GG', '.......GG'], { A: hero(['wpn.dagger'], [0, 0, 0, 0], { hp: 99 }), G: { m: 'mon.gorebeak-bear', rules } }).start('G');
+    const steps = (t: Table): unknown[] => t.last.filter((e) => e.t === 'ai' && (e as One).by === 'step');
+    const free = at2([]), t = at2([NOW('ability-only')]);
+    expect([steps(free).length, steps(t).length]).toEqual([1, 0]);
+    expect(at(t, 'G')).toBeLessThan(7);
+  });
+  it('4397: the Move and Shift actions of a Hero carry neither word', () => {
+    const t = put(['A.....', '......'], { A: hero([], [0, 0, 0, 0], { rules: [held()] }), B: foe() }).start('A');
+    expect(t.move(3, 0).u('A').sq).toBe(3);
+  });
+});
+
+describe('what a Check resists when its failure steers somebody (3073, 7388, 7447)', () => {
+  const check = (v: string): Op[] => [{ op: 'check', who: 'tgt', ab: 'SPI', fail: [{ op: 'grant', to: 'tgt', until: 'roundEnd', rule: { mods: [{ q: 'steer', v }] } }] }] as never;
+  // "your Checks made to resist enemy effects that would force your movement, attacks, or target choices are rolled with Advantage"
+  const roll = (v: string, word: string): number => {
+    const r = rule(`will-${v}-${word}`, { acts: [{ id: 'will', name: 'Will', cost: { ap: 1 }, target: [{ t: 'unit', who: 'enemy' }], do: check(v) }] }), own = rule(`mind-${word}`, { mods: [{ q: 'checkAdv', if: `resists('${word}')` }] });
+    const t = put(['A..B'], { A: hero([], [0, 0, 0, 0], { rules: [r] }), B: foe({ rules: [own] }) }).start('A').dice([20, 2], [20, 19]).act(`ability:${r}#act.will`, 'B');
+    return 2 - t.left;
+  };
+  it('7447: whoever chooses their attacks or targets forces a choice, and whoever chooses their path forces their movement', () => {
+    expect([roll('attacks', 'choice'), roll('targets', 'choice'), roll('path', 'move'), roll('path targets', 'choice'), roll('path targets', 'move')]).toEqual([2, 2, 2, 2, 2]);
+  });
+  it('neither is the other', () => { expect([roll('attacks', 'move'), roll('path', 'choice')]).toEqual([1, 1]); });
+  it('2663: a path that somebody else chooses is not Forced Movement', () => {
+    expect([...causesOf(C, check('path'))]).toEqual([]);
+    expect([...causesOf(C, [{ op: 'push', who: 'tgt', d: 1 }] as never)]).toContain('force');
+  });
+});
+
+describe('Learn to Play: hands before a Reaction (16172)', () => {
+  // "changing active Hands equipment costs 0 AP and may be done immediately before an action or Reaction; the 2 Hands limit still applies"
+  const edric = (hold: Record<string, string>, profile = 'learn', rows = ['AB']): Table => {
+    const items = printed(DB, 'hero.learn.edric').items;
+    for (const i of items) { if (i.slot !== ('chest' as never)) delete i.slot; if (hold[i.e]) i.slot = hold[i.e] as never; }
+    const t = table({ rows, profile, who: { A: { hero: 'hero.learn.edric', rec: { items } }, B: { hero: 'hero.learn.varek', side: 1 } } } as never);
+    t.stop = true;
+    return t.start('B');
+  };
+  const asks = (t: Table): string[] => t.ask!.options.map((o) => o.label), take = (t: Table, label: string): Table => { t.stop = false; return t.decide({ n: t.ask!.n, pick: [t.ask!.options.find((o) => o.label === label)!.id] }); };
+  const slots = (t: Table): Record<string, string> => Object.fromEntries(t.u('A').items.filter((i) => ['main', 'off', 'both'].includes(i.slot ?? '')).map((i) => [i.e, i.slot!]));
+  const KNIVES = { 'wpn.throwing-knives': 'main', 'shd.heater-shield': 'off' };
+  it('rule.a-3 (16172): Edric Parries with the Longsword that he takes up, for the 1 AP of the Parry, and keeps the shield', () => {
+    const t = edric(KNIVES).act('attack:0', 'A'), ap = t.u('A').ap;
+    expect(asks(t)).toEqual(expect.arrayContaining(['Parry (Longsword)', 'Block']));
+    // The Battleaxe deals 2 + 3 (a natural 1 would miss), and the Longsword answers with 7 + 3 (an 8 would explode, 1690).
+    // The forecast reckons with the sword in hand: 8 + 3 at most, against 13 at most.
+    const odds = react(t.s, t.ask!)!.options, of = (l: string) => odds[t.ask!.options.filter((o) => o.id !== 'no').findIndex((o) => o.label === l)];
+    expect(of('Parry (Longsword)').works).toBeGreaterThan(0.2);
+    expect(slots(t)).toEqual(KNIVES);
+    t.dice([10, 2, ''], [8, 7, '']); take(t, 'Parry (Longsword)');
+    expect([slots(t), t.u('A').ap, t.u('A').hp, t.left]).toEqual([{ 'wpn.longsword': 'main', 'shd.heater-shield': 'off' }, ap - 1, 16, 0]);
+  });
+  it('rule.a-3 (16172): with the Longsword in both hands he Blocks with the shield, and the sword stays in one', () => {
+    const t = edric({ 'wpn.longsword': 'both' }).act('attack:0', 'A');
+    expect(asks(t)).toEqual(expect.arrayContaining(['Parry', 'Block (Heater Shield)']));
+    take(t.dice([10, 5, ''], [8, 4, ''], [8, 4, '']), 'Block (Heater Shield)');
+    expect(slots(t)).toEqual({ 'wpn.longsword': 'main', 'shd.heater-shield': 'off' });
+    expect(t.u('A').hp).toBe(16); // 5 + 3 against two dice of 4
+  });
+  it('nothing more is offered when what he holds will do, nor in any other game (7.2: Interact [1 AP])', () => {
+    const held = asks(edric({ 'wpn.longsword': 'main', 'shd.heater-shield': 'off' }).act('attack:0', 'A'));
+    expect(held.filter((x) => /Parry|Block/.test(x))).toEqual(['Block', 'Parry']);
+    const basic = asks(edric(KNIVES, 'basic').act('attack:0', 'A'));
+    expect(basic.filter((x) => /Parry|Block/.test(x))).toEqual(['Block']);
+  });
+  it('1677: nobody takes up a weapon to Parry a ranged attack', () => {
+    const t = edric(KNIVES, 'learn', ['A...B']);
+    gear(t, { main: t.u('B').items.findIndex((i) => i.e === 'wpn.javelin') }).act('attack:0:thrown', 'A');
+    expect(asks(t).filter((x) => /Parry/.test(x))).toEqual([]);
+  });
+});
+
+/** A battle in its setup, answered question by question. */
+class Prep {
+  s: State;
+  constructor(plan: One) { this.s = begin(makePlan(DB, plan as never)).state; }
+  get q(): Ask { return this.s.ask!; }
+  pick(id?: string): this { this.s = step(this.s, { n: this.q.n, pick: [id ?? String(this.q.ctx.suggest)] }).state; return this; }
+  /** Takes every suggestion until a question fits. */
+  to(r: RegExp): this { for (let i = 0; i < 80 && this.s.ask && !r.test(this.q.title); i++) this.pick(); expect(this.s.ask?.title).toMatch(r); return this; }
+  done(): this { for (let i = 0; i < 80 && this.s.ask && ['setup', 'deploy'].includes(this.q.point); i++) this.pick(); return this; }
+}
+const heldBy = (s: State, u: number): string[] => s.units[u].items.filter((i) => ['main', 'off', 'both'].includes(i.slot ?? '')).map((i) => `${i.slot} ${i.e}`);
+
+describe('Hands equipment before deployment (16172, 16640)', () => {
+  it('rule.b-4 (16640): each Hero is asked once, before anybody stands on the board, and the suggestion changes nothing', () => {
+    const p = new Prep({ scenario: 'scn.basic-1', size: 2, seed: 5 }).to(/hold\?$/), was = p.s.units.map((u) => heldBy(p.s, u.id)), seen: number[] = [];
+    while (/hold\?$/.test(p.q.title)) { expect(p.s.units.some((u) => u.kind === 'hero' && u.at === 'in')).toBe(false); seen.push(p.q.u); expect(p.q.side).toBe(p.s.units[p.q.u].side); p.pick(); }
+    expect([...new Set(seen)].sort()).toEqual(p.s.units.filter((u) => u.kind === 'hero').map((u) => u.id));
+    expect(seen).toHaveLength(4);
+    expect(p.s.units.map((u) => heldBy(p.s, u.id))).toEqual(was);
+    expect(p.q.point).toBe('deploy');
+  });
+  it('rule.a-3 (16172): Edric begins with the Throwing Knives and the shield, and never with more than two hands full', () => {
+    const p = new Prep({ scenario: 'scn.learn-1', from: 'learn', seed: 3 }).to(/^What does Edric.* hold/), u = p.q.u;
+    expect(p.q.options.filter((o) => o.label.split(' and ').length > 2)).toEqual([]);
+    p.pick(p.q.options.find((o) => o.label === 'Throwing Knives and Heater Shield')!.id).done();
+    expect(heldBy(p.s, u).sort()).toEqual(['main wpn.throwing-knives', 'off shd.heater-shield']);
+  });
+  it('16172: whoever leaves the setup to the game is asked nothing, and a core party has chosen already (3364)', () => {
+    expect(new Prep({ scenario: 'scn.learn-1', from: 'learn', seed: 3, variants: ['auto-setup'] }).q.point).not.toBe('setup');
+    const p = new Prep({ scenario: 'scn.greenmark-1', size: 2, seed: 3 }), asked: string[] = [];
+    for (let i = 0; i < 80 && p.s.ask && ['setup', 'deploy'].includes(p.q.point); i++) { asked.push(p.q.title); p.pick(); }
+    expect(asked.length).toBeGreaterThan(3);
+    expect(asked.filter((x) => /hold\?$/.test(x))).toEqual([]);
+  });
+});
+
+describe('the ground that the parties lay (17639, 17641)', () => {
+  const B = 'scn.basic-1';
+  let was: ScenarioDef;
+  beforeAll(() => {
+    was = SCN.scenarios.get(B)!;
+    SCN.scenarios.set(B, { ...was, deploy: { ...was.deploy, edges: true }, terrain: [
+      { ids: ['road'], who: 'winner', what: 'the road', across: true },
+      { ids: ['pc1', 'pc2'], who: 'turns', what: 'a ruin, cart, or low wall', kinds: ['ruin', 'cart', 'lowwall'], centre: 4 },
+      { ids: ['q1', 'q2', 'q3', 'q4'], who: 'turns', what: 'a piece of cover', quarters: true },
+    ] });
+  });
+  afterAll(() => { SCN.scenarios.set(B, was); });
+  const prep = (seed: number, ...variants: string[]): Prep => new Prep({ scenario: B, size: 2, seed, variants });
+  const edges = (s: State, side: number): Set<string> => { const z = s.map.zones[(s.scen.zone as string[])[side]], xs = z.map((q) => q % 24), ys = z.map((q) => (q / 24) | 0); return new Set([Math.max(...ys) < 4 ? 'N' : '', Math.min(...ys) > 19 ? 'S' : '', Math.max(...xs) < 4 ? 'W' : '', Math.min(...xs) > 19 ? 'E' : ''].filter(Boolean)); };
+  it('scn.basic-1.deployment (17641): the winner sees no terrain, may take any of the four edges, and the other side has the opposite one', () => {
+    for (const [at, other] of [['N', 'S'], ['E', 'W'], ['S', 'N'], ['W', 'E']]) {
+      const p = prep(6), win = p.s.scen.winner as number;
+      expect([p.q.side, p.q.options.map((o) => o.id).sort(), p.s.map.features.length, p.s.map.type.some((x) => x > 0)]).toEqual([win, ['E', 'N', 'S', 'W'], 0, false]);
+      p.pick(at);
+      expect([[...edges(p.s, win)], [...edges(p.s, 1 - win)]], at).toEqual([[at], [other]]);
+      expect(p.s.map.features.filter((f) => /^(pc|q)/.test(f.id))).toHaveLength(6);
+      p.done();
+      for (const u of p.s.units.filter((x) => x.kind === 'hero')) expect(p.s.map.zones[(p.s.scen.zone as string[])[u.side]]).toContain(u.sq);
+    }
+  });
+  it('17641: the suggested edge leaves the board that the seed makes, and so does a setup without questions', () => {
+    const auto = prep(6, 'auto-setup').s, p = prep(6).pick();
+    expect([[...p.s.map.type], p.s.map.marks]).toEqual([[...auto.map.type], auto.map.marks]);
+  });
+  it('scn.basic-1.terrain (17639): the winner lays the road, then the sides take turns with 6 pieces, the loser first, and every limit holds', () => {
+    const p = prep(9, 'by-hand').pick('W'), win = p.s.scen.winner as number, who: string[] = [], w = 24, mid = [11 * 24 + 11, 11 * 24 + 12, 12 * 24 + 11, 12 * 24 + 12];
+    expect(p.q.title).toBe('Place the road.');
+    expect(p.q.options.map((o) => o.label).sort()).toEqual(['From north to south', 'From west to east']);
+    expect(p.q.side).toBe(win);
+    p.pick('way:ns');
+    // The last square on the list is as far from the suggestion as a player can go.
+    while (/^(Choose|Place) a (ruin|piece)/.test(p.q.title)) { if (p.q.title.startsWith('Place')) who.push(p.q.side === win ? 'W' : 'L'); else expect(p.q.options.map((o) => o.id)).toEqual(['ruin', 'cart', 'lowwall']); p.pick(p.q.options.at(-1)!.id); }
+    expect(who).toEqual(['L', 'W', 'L', 'W', 'L', 'W']);
+    const f = p.s.map.features, road = f.find((x) => x.id === 'road')!, six = f.filter((x) => /^(pc|q)\d/.test(x.id));
+    expect(new Set(road.cells.map((q) => (q / w) | 0)).size).toBe(24);
+    expect([six.length, new Set([...six.flatMap((x) => x.cells), ...road.cells]).size]).toEqual([6, 54 + road.cells.length]);
+    for (const x of six.slice(0, 2)) { expect([x.art, x.type]).toEqual(['lowwall', 2]); expect(Math.min(...x.cells.flatMap((q) => mid.map((m) => distSq(w, q, m))))).toBeLessThanOrEqual(8); }
+    expect(new Set(six.slice(2).flatMap((x) => { const k = new Set(x.cells.map((q) => `${q % w < 12}${q < 288}`)); expect(k.size).toBe(1); return [...k]; })).size).toBe(4);
+    p.done();
+    expect(p.s.round).toBe(1);
+    for (const o of p.s.objs) expect(p.s.map.type[o.sq], o.name).toBeLessThan(2);
+  });
+  it('17643: Monster Entries still stand 5 to 7 inches out and 4 apart, whatever the parties laid, on thirty boards', () => {
+    for (let seed = 1; seed <= 30; seed++) {
+      const p = prep(seed, 'by-hand');
+      for (let i = 0; i < 40 && p.s.ask && !/Monster Entry/.test(p.q.title); i++) p.pick(p.q.options[(seed * 7 + i * 13) % p.q.options.length].id);
+      p.done();
+      const e = p.s.objs.filter((o) => o.kind === 'entry'), mid = [11 * 24 + 11, 11 * 24 + 12, 12 * 24 + 11, 12 * 24 + 12];
+      for (const x of e) { const d = Math.min(...mid.map((m) => distSq(24, x.sq, m))); expect([d >= 10, d <= 14, p.s.map.type[x.sq]], `${seed}`).toEqual([true, true, 0]); for (const y of e) if (x !== y) expect(distSq(24, x.sq, y.sq), `${seed}`).toBeGreaterThanOrEqual(8); }
+      expect(p.s.units.filter((u) => u.at === 'in').every((u) => p.s.map.type[u.sq] < 2), `${seed}`).toBe(true);
+    }
+  });
+  it('without the variant nobody is asked for terrain', () => { const p = prep(9).pick(); expect(p.q.title).toMatch(/Monster Entry/); });
+  it('a definition that the board cannot serve is refused', () => {
+    const files = [...SCN.scenarios.values()], secs = [...SCN.secondaries.values()], weas = [...SCN.weathers.values()], back = (l: ScenarioDef[]): string[] => register([['x.scn.ts', { batch: 'x', source: '', scenarios: l, secondaries: secs, weathers: weas } as unknown as ScenarioFile]]);
+    const bad = back(files.map((d) => (d.id === B ? { ...d, deploy: { ...d.deploy, by: 'same' as const }, terrain: [{ ids: ['pc9'], who: 'turns' as const, what: 'x', kinds: ['castle'] }] } : d)));
+    expect(bad).toEqual([`${B}: deploy.edges is a choice of the winner between the zones A and B`, `${B}: no kind of terrain "castle"`, `${B}: no terrain "pc9" on its map`]);
+    expect(back(files)).toEqual([]);
   });
 });

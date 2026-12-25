@@ -375,7 +375,7 @@
  },
  {
   "id": "tal.berserker.red-mist",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "tal.berserker.red-mist (2816): after a kill with a slashing melee attack, the next one meets no AV, and the one after it does",
    "tal.berserker.red-mist (2816): not after a blunt kill, not in another activation, and Parry applies normally",
@@ -386,9 +386,12 @@
    "tests/unit/audit-class-1.test.ts#tal.berserker.red-mist (2816): two kills in one Sweep still speak of one next attack",
    "tests/unit/audit-class-1.test.ts#tal.berserker.red-mist (2816): neither Chest AD nor a Block helps the target, and a Dodge does, which uses it up",
    "tests/unit/audit-class-1.test.ts#tal.berserker.red-mist (2816): if the next attack is a Sweep, none of its targets applies AV",
-   "tests/unit/audit-class-1.test.ts#tal.berserker.red-mist (2816): the free attack of Cleave is the next melee weapon attack"
+   "tests/unit/audit-class-1.test.ts#tal.berserker.red-mist (2816): the free attack of Cleave is the next melee weapon attack",
+   "tests/unit/audit-class-1.test.ts#tal.berserker.red-mist (2816): an enemy Hero who is Knocked Out"
   ],
   "implementedBy": "class-1 author",
-  "note": "Corrected by the closer: a kill by the very attack that used Red Mist up brought a new one that a Hewing Strike inside that attack did not get, because the mark of the attack under way had the same name and silenced it (500). Before that, by the auditor: the kill in a Sweep took away the AV of the later targets of that same attack, and a Hewing Strike inside the attack that used Red Mist up ignored AV again."
+  "note": "Corrected by the closer: a kill by the very attack that used Red Mist up brought a new one that a Hewing Strike inside that attack did not get, because the mark of the attack under way had the same name and silenced it (500). Before that, by the auditor: the kill in a Sweep took away the AV of the later targets of that same attack, and a Hewing Strike inside the attack that used Red Mist up ignored AV again.",
+  "auditedBy": "sweep auditor",
+  "auditedHash": "7ff1a944e5f8025d"
  }
 ]

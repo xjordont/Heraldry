@@ -6,14 +6,14 @@ import { apFor } from './battle.ts';
 import { actPath, castCtx, info, place, reached, specsOf } from './cast.ts';
 import { cloneState } from './clone.ts';
 import { C } from './content.ts';
-import { defOps, G, run } from './core.ts';
+import { G, run } from './core.ts';
 import { dice, type ECtx } from './expr.ts';
-import { checkOdds, dodgeArgs, luckAdv, runEffect, type CheckArgs, type CheckResult, type Ctx, type RxOption } from './flow.ts';
+import { checkOdds, dodgeArgs, GRIP, luckAdv, runEffect, type CheckArgs, type CheckResult, type Ctx, type RxOption } from './flow.ts';
 import { bandsFlat, distHalf, level } from './geom.ts';
 import { avPlan } from './hp.ts';
 import { actionNo, area, attackWays, path, probe, reachFor, selects, type Way } from './legal.ts';
 import { EXITS, moveNo, speedOf } from './move.ts';
-import { attackOdds, foilOf, grazes, guarded, harmOdds, known, rollDist, rolled, rollsOf, soak, summary, type Cut, type Odds, type SoakOpts } from './odds.ts';
+import { attackOdds, fallen, foilOf, grazed, grazes, guarded, HALT, harmOdds, harmRoll, known, needOf, rollDist, rolled, rollsOf, soak, summary, toldOf, type Cut, type Dist, type Odds, type SoakOpts } from './odds.ts';
 import { scan } from './ops.ts';
 import { castOdds, harmOf, mockPower, powerHarm } from './preview.ts';
 import { flag, moved, shareIx } from './query.ts';
@@ -99,7 +99,6 @@ export function approach(s: State, id: Uid, target: Uid): Approach | null {
 const CORE = { dodge: 'react.dodge', block: 'react.block', parry: 'react.parry', reflex: 'react.reflex-attack' } as const;
 const pct = (p: number): string => (p > 0 && p < 0.01 ? 'under 1%' : p < 1 && p > 0.99 ? 'over 99%' : `${Math.round(p * 100)}%`);
 const dec = (n: number): string => String(Math.round(n * 10) / 10);
-const needOf = (u: Unit): number => (u.hp > 0 ? u.hp + u.thp : 1);
 const NOTHING = Float64Array.of(1);
 /** Chance that this Dodge succeeds. A Hidden user of a Power or ability gives it Disadvantage, once (1900). */
 const dodges = (s: State, src: Src, u: Unit): number => checkOdds(probe(s), { ...dodgeArgs(src, u), ...(src.v?.hb === 3 && src.by !== u.id && !flag(s, 'noHiddenAdv', u.id, { src, by: src.by, tgt: src.by }) ? { dis: ['Hidden'] } : {}) }, src) / 400;
@@ -120,44 +119,45 @@ function stand(s: State, src: Src, u: Unit): { guard: SoakOpts; dodge: number } 
 }
 /** The frame that makes the roll of a Source, or null when it does no damage by itself. */
 const maker = (s: State, src: Src): Frame | null => { for (let i = s.stack.length - 1; i >= 0; i--) { const f = s.stack[i]; if (f.v.sid === src.id && (f.op === 'attack' || f.op === 'cast' || f.op === 'ability' || f.op === 'harm') || (f.op === 'apart' && f.v.ids.includes(src.id))) return f; } return null; };
-interface Fate { dist: Float64Array; foiled: number; /** Chance that a Dodge succeeds, if one has been declared. */ dodge: number }
+interface Fate { dist: Float64Array; /** Chance to be reduced to 0 HP. */ ko: number; foiled: number; /** Chance that a Dodge succeeds, if one has been declared. */ dodge: number }
 /** What a Source under way will do to one combatant, with everything that has been declared against it. Null when that cannot be told. */
 function fate(s: State, src: Src, u: Unit): Fate | null {
-  if (src.cancelled || !src.aff.includes(u.id)) return { dist: NOTHING, foiled: 0, dodge: 0 };
+  if (src.cancelled || !src.aff.includes(u.id)) return { dist: NOTHING, ko: 0, foiled: 0, dodge: 0 };
   const f = maker(s, src);
   if (!f) return null;
   const st = stand(s, src, u), v = f.v, by = src.by >= 0 ? s.units[src.by] : null, guards = (t: Uid): SoakOpts => (t === u.id ? st.guard : {});
-  let dist: Float64Array = NOTHING, foiled = 0;
-  if (f.op === 'attack') { if (src.damaging) { const o = attackOdds(s, by!, { ...(v as unknown as Parameters<typeof attackOdds>[2]), t: src.tg }, u, { ...st.guard, src }); dist = o.dist; foiled = o.foiled ?? 0; } }
-  else if (f.op === 'harm') { if (v.tg.includes(u.id)) { const power = by && ['power', 'scroll', 'ability', 'item'].includes(src.k), one = v.tg.length === 1 || v.sep, o = harmOdds(s, { u: v.u, sid: -1, tgt: one ? u.id : -1, ...(one ? {} : { tgs: v.tg }), base: v.base, flat: v.flat, ...(v.bonus ? { bonus: v.bonus } : {}), adv: [...(v.adv ?? []), ...(power && hides(s, by, src, one ? [u.id] : v.tg) ? ['Hidden'] : [])], dis: v.dis ?? [], noTm: true, traits: [], why: '', ...(v.plain ? { bare: true, noCrit: true } : {}) }, src, u, { ...st.guard, ...(v.noAv ? { noAv: true } : {}), ...(v.plain ? { plain: true } : {}), save: v.half?.includes(u.id) ? 1 : 0 }); dist = o.dist; foiled = o.foiled ?? 0; } }
-  else if (f.op === 'apart') { const i = v.ids.indexOf(src.id), c: Ctx = { ...v.c, tgt: src.tg[0], it: src.tg[0], names: { ...v.c.names, i: i + 1, share: v.pts[i] } }; if (by) dist = harmOf(s, by, v.p, c, src, { guard: guards, crit: i === v.i && v.c.names?.critDie ? 1 : 0 }).get(u.id)?.dist ?? NOTHING; }
-  else if (f.op === 'ability') { const a = C.acts.get(actPath(v.r)); if (a && by) dist = harmOf(s, by, a.prog, v.c, src, { guard: guards }).get(u.id)?.dist ?? NOTHING; }
+  let dist: Float64Array = NOTHING, ko = 0, foiled = 0;
+  const take = (h: { dist: Float64Array; ko: number } | undefined): void => { if (h) { dist = h.dist; ko = h.ko; } };
+  if (f.op === 'attack') { if (src.damaging) { const o = attackOdds(s, by!, { ...(v as unknown as Parameters<typeof attackOdds>[2]), t: src.tg }, u, { ...st.guard, src }); take(o); foiled = o.foiled ?? 0; } }
+  else if (f.op === 'harm') { if (v.tg.includes(u.id)) { const power = by && ['power', 'scroll', 'ability', 'item'].includes(src.k), one = v.tg.length === 1 || v.sep, o = harmOdds(s, { u: v.u, sid: -1, tgt: one ? u.id : -1, ...(one ? {} : { tgs: v.tg }), base: v.base, flat: v.flat, ...(v.bonus ? { bonus: v.bonus } : {}), adv: [...(v.adv ?? []), ...(power && hides(s, by, src, one ? [u.id] : v.tg) ? ['Hidden'] : [])], dis: v.dis ?? [], noTm: true, traits: [], why: '', ...(v.plain ? { bare: true, noCrit: true } : {}) }, src, u, { ...st.guard, ...(v.noAv ? { noAv: true } : {}), ...(v.plain ? { plain: true } : {}), ...(v.rider ? { rider: true } : {}), save: v.half?.includes(u.id) ? 1 : 0 }); take(o); foiled = o.foiled ?? 0; } }
+  else if (f.op === 'apart') { const i = v.ids.indexOf(src.id), c: Ctx = { ...v.c, tgt: src.tg[0], it: src.tg[0], names: { ...v.c.names, i: i + 1, share: v.pts[i] } }; if (by) take(harmOf(s, by, v.p, c, src, { guard: guards, crit: i === v.i && v.c.names?.critDie ? 1 : 0 }).get(u.id)); }
+  else if (f.op === 'ability') { const a = C.acts.get(actPath(v.r)); if (a && by) take(harmOf(s, by, a.prog, v.c, src, { guard: guards }).get(u.id)); }
   else if (by) {
     const P = C.powers.get(v.p)!, emp = v.emp ?? -1, specs = specsOf(P.spec, emp), sorcery = src.trad === 'sorcery';
     const c: Ctx = { ...v.c, names: { ...v.c.names } };
-    let pass = 1, crit = v.r?.crit ? 1 : 0;
+    let pass = 1, crit = v.r?.crit ? 1 : 0, fail = 0;
     if (!v.r) {
       const r = reached(s, by, specs, v.sel, c);
       place(c, r); c.sel = v.sel;
       if (v.rx && !specs.length) c.tgt = v.rx.for >= 0 ? v.rx.for : s.srcs.find((x) => x.id === v.rx.sid)?.by ?? by.id;
       const k = castOdds(s, by, v.p, src, { emp, c, specs, sel: v.sel, aff: r.aff, hidden: src.v?.hb === 2, react: !!v.rx });
-      pass = sorcery ? 1 : k.pass; crit = pass ? k.crit / pass : 0;
+      pass = sorcery ? 1 : k.pass; fail = 1 - k.pass; crit = pass ? k.crit / pass : 0;
     }
-    dist = mixed(powerHarm(s, by, v.p, emp, c, src, crit, guards).get(u.id)?.dist ?? NOTHING, 1 - pass, 0);
+    take(powerHarm(s, by, v.p, emp, c, src, crit, guards, fail).get(u.id));
+    dist = mixed(dist, 1 - pass, 0); ko *= pass;
   }
-  return { dist: st.dodge ? mixed(dist, st.dodge, grazes(src, u.id)) : dist, foiled, dodge: st.dodge };
+  return { dist: mixed(dist, st.dodge, grazes(src, u.id)), ko: evaded(s, src, u, ko, st.dodge), foiled, dodge: st.dodge };
 }
 /** With this chance only `n` is lost instead. */
 function mixed(d: Float64Array, p: number, n: number): Float64Array { if (!p) return d; const o = new Float64Array(256); for (let i = 0; i < d.length; i++) o[i] = d[i] * (1 - p); o[n] += p; return o; }
+/** The chance to fall when this chance of a Dodge comes first, after which Graze may still cost 2 HP. */
+const evaded = (s: State, src: Src, u: Unit, ko: number, dodge: number): number => (dodge ? ko * (1 - dodge) + grazed(s, u, src, src.by).ko * dodge : ko);
 
 /** How a dice expression reads once its numbers are known: "2d6 + 3". */
 function read(roll: string, c: ECtx): string {
   const e = dice(roll), out = e.dice.filter((d) => Number(d.n(c)) > 0).map((d) => `${d.sign < 0 ? '-' : ''}${Number(d.n(c))}d${Number(d.sides(c))}`), n = e.flat.reduce((a, f) => a + (Number(f.f(c)) || 0) * f.sign, 0);
   return `${out.join(' + ')}${n || !out.length ? (out.length ? (n < 0 ? ` - ${-n}` : ` + ${n}`) : n) : ''}`;
 }
-/** Stops the engine at this point of a copy. */
-const HALT = 'advice.halt';
-defOps({ [HALT]: (g) => { g.s.ask = { n: -1, side: 0, point: 'pick', u: -1, title: '', domain: 'options', min: 0, max: 0, options: [], ctx: {} } as unknown as Ask; } });
 /** The state after a Reaction has done what it does at once, as if its Casting Check had passed. Null when that takes a decision or more than a look. */
 function after(s: State, src: Src, o: RxOption): { s: State; src: Src } | null {
   const r = C.reacts.get(o.path), t = cloneState(s), y = t.srcs.find((x) => x.id === src.id);
@@ -206,7 +206,7 @@ export function react(s: State, ask: Ask): ReactOdds | null {
   if (!src || !me) return null;
   const f = s.stack[s.stack.length - 1], last = (f?.op === 'window' && f.v.sid === sid ? f.v.last : null) as RxOption[] | null;
   const opts = ask.options.filter((c) => c.id !== 'no').map((c): RxOption => last?.find((o) => o.id === c.id) ?? { id: c.id, u: c.u ?? ask.u, path: c.id.split('|')[1]?.replace(/^(react\.[a-z-]+):.*$/, '$1') ?? '', for: Number((c.data as { for?: number } | undefined)?.for ?? -1), name: c.label, ap: c.cost?.ap ?? 0, nrg: c.cost?.nrg ?? 0, ent: '' });
-  const base = new Map<Uid, { o: Odds; f: Fate } | null>(), faces = (id: Uid): { o: Odds; f: Fate } | null => { if (!base.has(id)) { const x = fate(s, src, s.units[id]); base.set(id, x && { o: summary(x.dist, needOf(s.units[id]), 0), f: x }); } return base.get(id)!; };
+  const base = new Map<Uid, { o: Odds; f: Fate } | null>(), faces = (id: Uid): { o: Odds; f: Fate } | null => { if (!base.has(id)) { const x = fate(s, src, s.units[id]); base.set(id, x && { o: summary(x.dist, needOf(s.units[id]), 0, x.ko), f: x }); } return base.get(id)!; };
   const danger = (o: { ko: number; avg: number }): number => o.ko * 100 + o.avg;
   // Whom the prompt is about: of those whom an option protects, or else of everyone on this side, the one in the greatest danger.
   let u = -1;
@@ -217,12 +217,14 @@ export function react(s: State, ask: Ask): ReactOdds | null {
   const options = opts.map((o): ReactChance => {
     const x = s.units[o.u], t = o.for >= 0 && src.aff.includes(o.for) ? o.for : u, was = t < 0 ? null : faces(t), notes: string[] = [];
     let left: { ko: number; avg: number } = was?.o ?? { ko: 0, avg: 0 }, works: number | undefined;
-    const see = (d: Fate | null): void => { if (d && t >= 0) left = summary(d.dist, needOf(s.units[t]), 0); };
+    const see = (d: Fate | null): void => { if (d && t >= 0) left = summary(d.dist, needOf(s.units[t]), 0, d.ko); };
     /** The same Source with one more Reaction declared against it. */
-    const plus = (d: Partial<Src['rx'][0]>): Fate | null => (t < 0 ? null : fate(s, { ...src, rx: [...src.rx, { r: o.path, u: o.u, for: t, k: 'mark', st: 0, ap: o.ap, nrg: o.nrg, ...d } as Src['rx'][0]] }, s.units[t]));
+    // 16172: with the weapon or the shield in hand that they would take up for it.
+    const z0 = o.grip === undefined ? s : cloneState(s), y0 = z0 === s ? x : z0.units[o.u], w0 = o.grip === undefined ? o.w ?? 0 : (GRIP.take(new G(z0), y0, o.grip), y0.weapons.findIndex((k) => k.i === o.grip));
+    const plus = (d: Partial<Src['rx'][0]>): Fate | null => (t < 0 ? null : fate(z0, { ...src, rx: [...src.rx, { r: o.path, u: o.u, for: t, k: 'mark', st: 0, ap: o.ap, nrg: o.nrg, ...d } as Src['rx'][0]] }, z0.units[t]));
     if (o.path === CORE.dodge) { const d = plus({ k: 'dodge' }); works = d ? d.dodge : dodges(s, src, x); see(d); if (grazes(src, o.for >= 0 ? o.for : u)) notes.push('Graze costs 2 HP even then.'); }
-    else if (o.path === CORE.block) { see(plus({ k: 'block' })); notes.push(shielded(s, x, src)); }
-    else if (o.path === CORE.parry) { const d = plus({ k: 'parry', v: { w: o.w ?? 0 } }); works = d?.foiled; see(d); }
+    else if (o.path === CORE.block) { see(plus({ k: 'block' })); notes.push(shielded(z0, y0, src)); }
+    else if (o.path === CORE.parry) { const d = plus({ k: 'parry', v: { w: w0 } }); works = d?.foiled; see(d); }
     else if (o.path === CORE.reflex) {
       const e = s.units[foe], k = e && o.grip === undefined ? attackOdds(s, x, { w: o.w ?? -1, ...(o.w2 === undefined ? {} : { w2: o.w2 }), ...(o.nat ? { nat: o.nat } : {}), how: 'melee', t: [foe], reflex: 1, via: 1 }, e) : null;
       if (k) notes.push(`${dec(k.avg)} damage to ${e.name} on average, and ${pct(k.ko)} to reduce it to 0 HP.`);
@@ -234,8 +236,8 @@ export function react(s: State, ask: Ask): ReactOdds | null {
       if (z && t >= 0) {
         const d = fate(z.s, z.src, z.s.units[t]);
         if (d && d.dodge && works === undefined) works = d.dodge;
-        if (d && was) left = summary(works === undefined || !sp?.power ? d.dist : Float64Array.from({ length: 256 }, (_, i) => (d.dist[i] ?? 0) * works! + (was.f.dist[i] ?? 0) * (1 - works!)), needOf(s.units[t]), 0);
-        for (const i of z.src.aff) if (!src.aff.includes(i)) { const y = fate(z.s, z.src, z.s.units[i]), k = y && summary(y.dist, needOf(z.s.units[i]), 0); if (k) notes.push(`${s.units[i].name} takes it instead: ${pct(k.ko)} to be Knocked Out, and ${dec(k.avg)} damage on average.`); }
+        if (d && was) left = summary(works === undefined || !sp?.power ? d.dist : Float64Array.from({ length: 256 }, (_, i) => (d.dist[i] ?? 0) * works! + (was.f.dist[i] ?? 0) * (1 - works!)), needOf(s.units[t]), 0, works === undefined || !sp?.power ? d.ko : d.ko * works + was.f.ko * (1 - works));
+        for (const i of z.src.aff) if (!src.aff.includes(i)) { const y = fate(z.s, z.src, z.s.units[i]), k = y && summary(y.dist, needOf(z.s.units[i]), 0, y.ko); if (k) notes.push(`${s.units[i].name} takes it instead: ${pct(k.ko)} to be Knocked Out, and ${dec(k.avg)} damage on average.`); }
       }
       const e = sp?.effect;
       if (e?.k === 'reduce') notes.push(`It takes ${read(String(e.roll), { s, self: o.u, tgt: t, by: src.by, own: o.u, it: -1, src })} from the damage.`);
@@ -288,11 +290,11 @@ function hangs(s: State, f: Frame, beneath: Frame | undefined, r: CheckResult, m
   }
   if (a.kind === 'dodge' && src) {
     const fall = r.nat === 1 ? ' The natural 1 also means Prone.' : '';
-    let d: Float64Array | null = null;
-    if (beneath?.op === 'dmg') { const { guard } = stand(s, src, u), v = beneath.v; d = soak(s, u, known(v.r), src, Number(v.by), { ...guard, ...(v.plus ? { plus: v.plus } : {}), ...(v.half ? { half: true } : {}), ...(v.noAv ? { noAv: true } : {}), ...(v.plain ? { plain: true } : {}) }).dist; }
-    else if (src.damaging) d = fate(s, { ...src, rx: src.rx.filter((x) => x.k !== 'dodge' || x.for !== u.id) }, u)?.dist ?? null;
+    let d: { dist: Float64Array; ko: number } | null = null;
+    if (beneath?.op === 'dmg') { const { guard } = stand(s, src, u), v = beneath.v; const { dist } = soak(s, u, known(v.r), src, Number(v.by), { ...guard, ...(v.plus ? { plus: v.plus } : {}), ...(v.half ? { half: true } : {}), ...(v.noAv ? { noAv: true } : {}), ...(v.plain ? { plain: true } : {}) }); d = { dist, ko: fallen(s, u, dist, src, Number(v.by)) }; }
+    else if (src.damaging) d = fate(s, { ...src, rx: src.rx.filter((x) => x.k !== 'dodge' || x.for !== u.id) }, u);
     if (!d) return { matters: true, stake: `${fail} the full effect of ${src.name}${who}.${fall}` };
-    const o = summary(d, needOf(u), 0);
+    const o = summary(d.dist, needOf(u), 0, d.ko);
     return { matters: o.avg > 0 || !!fall, stake: `${fail} ${pct(o.ko)} to be Knocked Out, and ${dec(o.avg)} damage on average${who}.${fall}` };
   }
   if (a.kind === 'slip') return { matters: true, stake: `${fail} Prone${who}.` };
@@ -313,7 +315,7 @@ export function luck(s: State, ask: Ask): LuckOdds | null {
   if (x.k === 'check' && f.op === 'check') {
     const a = f.v as unknown as CheckArgs & { ab1?: CheckArgs['ab'] }, r = x.r as CheckResult, mine = s.units[a.u].side === ask.side, h = hangs(s, f, s.stack[at - 2], r, mine);
     // Its modifiers have been counted already, but bonus dice are rolled again with the d20 (973), and count with their average. The chance of a 20 tells whether there are two d20s.
-    const args: CheckArgs = { ...a, ab: a.ab1 ?? a.ab }, g = probe(s), top = checkOdds(g, { ...args, tn: 999 }), sure = top >= 400, one = (21 - Math.max(2, Math.min(20, (a.tn ?? 12) - (r.total - r.nat)))) / 20;
+    const args: CheckArgs = { ...a, ab: a.ab1 ?? a.ab }, g = probe(s), top = checkOdds(g, { ...args, tn: 999 }), sure = top >= 400, one = (21 - Math.max(a.echo ? 3 : 2, Math.min(20, (a.tn ?? 12) - (r.total - r.nat)))) / 20;
     const two = pay.some((p) => luckAdv(s, p, src, a.u, 'check')) ? 1 : top > 20 ? 1 : top < 20 ? -1 : 0, of = (p: number): number => (sure ? 1 : two > 0 ? 1 - (1 - p) ** 2 : two < 0 ? p * p : p), pass = f.v.dice && !sure ? checkOdds(g, args) / 400 : of(one);
     if (mine) return r.ok ? { better: a.kind === 'cast' && !r.crit ? of(1 / 20) : 0, matters: false, stake: 'The Check passes already.' } : { better: pass, ...h };
     return r.ok ? { better: 1 - pass, ...h } : { better: 0, matters: false, stake: `${s.units[a.u].name} fails already.` };
@@ -322,13 +324,13 @@ export function luck(s: State, ask: Ask): LuckOdds | null {
   const by = src.by >= 0 ? s.units[src.by] : null, ours = by?.side === ask.side, had = x.r as Rolled[], cur = had.reduce((m, r) => (r.total > m.total ? r : m)), adv = pay.map((p) => luckAdv(s, p, src, src.by, 'damage')).find(Boolean) ?? null;
   const all = ((f.op === 'attack' ? f.v.t : f.v.now) as Uid[]).filter((t) => src.dodged[t] !== 1), foes = ours ? all : all.filter((t) => s.units[t].side === ask.side);
   /** What the roll that lies there would do to one of them. */
-  const now = (t: Uid): Odds => { const u = s.units[t], st = stand(s, src, u), d = soak(s, u, known(cur), src, src.by, { ...st.guard, ...extras(t) }); return { ...summary(mixed(d.dist, st.dodge, grazes(src, u.id)), needOf(u), 0), dist: d.dist }; };
+  const now = (t: Uid): Odds => { const u = s.units[t], st = stand(s, src, u), rider = f.op === 'harm' && f.v.rider, { dist } = soak(s, u, rider ? known(cur) : toldOf(s, by, src, cur, u, all), src, src.by, { ...st.guard, ...extras(t) }), miss = cur.tm ? grazed(s, u, src, src.by).ko : fallen(s, u, dist, src, src.by); return { ...summary(mixed(dist, st.dodge, grazes(src, u.id)), needOf(u), 0, evaded(s, src, u, miss, st.dodge)), dist }; };
   const extras = (t: Uid): SoakOpts => (f.op === 'harm' ? { ...(f.v.half?.includes(t) ? { half: true } : {}), ...(f.v.noAv ? { noAv: true } : {}), ...(f.v.plain ? { plain: true } : {}) } : {});
   let t = -1, face: Odds | null = null;
   for (const i of foes) { const o = now(i); if (!face || o.ko * 100 + o.avg > face.ko * 100 + face.avg) { face = o; t = i; } }
   if (!face) return { better: 0, matters: false };
   const u = s.units[t], need = needOf(u), worth = (d: Float64Array): number => { let n = 0; for (let i = 1; i < d.length; i++) n += d[i] * Math.min(i, need); return n; };
-  const rolls = f.op === 'attack' ? rollsOf(s, by!, { ...(f.v as unknown as Parameters<typeof attackOdds>[2]), t: all }, u, src, adv) : [{ src, d: rollDist(s, guarded(s, { ...(f.v.sp as RollSpec), sid: -1, ...(adv ? { lucky: adv } : {}) }, src, u), src) }];
+  const rolls = f.op === 'attack' ? rollsOf(s, by!, { ...(f.v as unknown as Parameters<typeof attackOdds>[2]), t: all }, u, src, adv) : [{ src, d: (f.v.rider ? rollDist : (z: State, sp: RollSpec, y: Src): Dist => harmRoll(z, sp, y, u))(s, guarded(s, { ...(f.v.sp as RollSpec), sid: -1, ...(adv ? { lucky: adv } : {}) }, src, u), src) }];
   // What a roll is worth is what it leaves of the one in the greatest danger, or of the one who is hit hardest.
   const was = worth(face.dist), guard = { ...stand(s, src, u).guard, ...extras(t) };
   let better = 0;

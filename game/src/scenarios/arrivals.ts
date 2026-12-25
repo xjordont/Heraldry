@@ -1,9 +1,10 @@
 // Monster Groups: placed at setup (9.2, 9.3, 10.6.6), held back for later, and sent by a scenario during play (11037).
-import { type G, type Handler } from '../engine/core.ts';
+import { defOps, take, type G, type Handler } from '../engine/core.ts';
 import { C } from '../engine/content.ts';
 import type { ECtx } from '../engine/expr.ts';
 import { actor, enlist } from '../engine/actors.ts';
 import { D } from '../engine/data.ts';
+import type { Ctx } from '../engine/flow.ts';
 import { distHalf, nearestPlaces, canPlace } from '../engine/geom.ts';
 import { putAt } from '../engine/battle.ts';
 import { wakeGroup } from '../engine/move.ts';
@@ -11,7 +12,7 @@ import { group, stand } from '../engine/setup.ts';
 import { attach } from '../engine/unit.ts';
 import { G2, occ, on } from '../engine/space.ts';
 import { moved, touch } from '../engine/query.ts';
-import type { GroupState, Hostile, Json, Side, SizeCode, Sq, State, Uid, Unit } from '../engine/types.ts';
+import type { GroupState, Hostile, Json, Op, Side, SizeCode, Sq, State, Uid, Unit } from '../engine/types.ts';
 import { T } from './data.ts';
 import { DEF } from './registry.ts';
 import { roleOf, swarm } from './random.ts';
@@ -69,9 +70,11 @@ export function setHostile(g: G, gr: GroupState, to: Hostile, side: Side, spare?
 }
 
 /** `r`: the round in whose Monster Phase it was tried. The next Monster Phase is that of a later round. */
-interface Late { t: 'group' | 'new'; n?: number; d?: Reinforce; sq: Sq; r: number }
-const late = (s: State): Late[] => (s.scen.$late ??= []) as unknown as Late[];
-const tried = (s: State): number => (s.phase === 'monster' ? s.round : 0);
+export interface Late { t: 'group' | 'new' | 'object'; n?: number; d?: Reinforce; /** A marker or an objective: its op, and what the op knew. */ o?: Op; c?: Ctx; path?: string; sq: Sq; r: number }
+/** Set by things.ts: a marker or an objective that has waited. */
+export const LATE: { object: (g: G, x: Late) => void } = { object: () => {} };
+export const late = (s: State): Late[] => (s.scen.$late ??= []) as unknown as Late[];
+export const tried = (s: State): number => (s.phase === 'monster' ? s.round : 0);
 /** A Group that was held back arrives. Without room within 2", it tries once more at the end of the next Monster Phase (11039). */
 export function arriveGroup(g: G, n: number, sq: Sq, again = false): boolean {
   const s = g.s, gr = s.groups[n - 1], us = gr.units.map((i) => s.units[i]).filter((u) => u.at === 'reserve');
@@ -127,14 +130,14 @@ export function reinforceNo(s: State, d: Reinforce, again = false): string | nul
   const l = swarmed(s, d);
   return l.length && placesWithin(s, d.sq, D.profile(l[0]).sz, 2)[0] === undefined ? 'There is no room' : null;
 }
-/** One reinforcement event (11037). Returns who arrived. */
+/** One reinforcement event (11037). Returns who arrived: nobody yet, if a party has to be asked first (15452). */
 export function reinforce(g: G, d: Reinforce, again = false): Uid[] {
   const s = g.s, no = (why: string): Uid[] => { g.emit('reinforce', { ok: false, why, key: d.key }); return []; };
   const why = reinforceNo(s, d, again);
   if (why === 'There is no room' && !again) { late(s).push({ t: 'new', d, sq: d.sq, r: tried(s) }); return no('There is no room yet'); }
   if (why) return no(why);
-  const by = again || d.asked ? null : ferry(s);
-  if (by) { s.scen.$ferry = Number(s.scen.$ferry ?? 0) + 1; return no(`${C.name(by.ent)}: ignored`); }
+  // An event that found no room before has not been asked about: it places its first Monsters only now.
+  if (!d.asked && ferry(s)) { g.then('ferry', { d, again }); return []; }
   // 14812: only events that resolve count, and what waits for room belongs to the event that sent it.
   if (!again && s.phase === 'monster' && s.opts.mode === 'pve') { const c = (s.scen.$sent ??= { r: 0, n: 0 }) as { r: number; n: number }; if (c.r !== s.round) { c.r = s.round; c.n = 0; } c.n++; }
   let gr = s.groups.find((x) => x.x?.sent === d.key);
@@ -157,6 +160,25 @@ export function reinforce(g: G, d: Reinforce, again = false): Uid[] {
   if (!again && Object.keys(rest).length) late(s).push({ t: 'new', d: { ...d, rest: true, asked: true, units: Object.entries(rest).map(([m, n]) => ({ m, n })) }, sq: d.sq, r: tried(s) });
   return out;
 }
+defOps({
+  /** 15452: each party with a Hidden Ferry may ignore this event, the second one when the first lets it come. v: { d, again }. */
+  ferry(g, f) {
+    const s = g.s, v = f.v as { d: Reinforce; again: boolean; said?: number[]; by?: { side: Side; ent: string }; $?: unknown };
+    const ignore = (ent: string): void => { s.scen.$ferry = Number(s.scen.$ferry ?? 0) + 1; g.drop(); g.emit('reinforce', { ok: false, why: `${C.name(ent)}: ignored`, key: v.d.key }); };
+    if (f.step === 1) {
+      f.step = 0;
+      if ((take(f) as string[])[0] === 'yes') return ignore(v.by!.ent);
+      (v.said ??= []).push(v.by!.side);
+    }
+    // What cannot resolve is no event to ignore.
+    const by = reinforceNo(s, v.d, v.again) ? null : ferry(s, v.said), p = by ? s.parties[by.side] : null;
+    if (by && !p) return ignore(by.ent);
+    if (by && p) { v.by = by; f.step = 1; return g.ask(by.side, 'pick', p.leader, `${C.name(by.ent)}: ignore these reinforcements?`, [{ id: 'yes', label: 'Ignore them' }, { id: 'no', label: 'Let them come' }], { ent: by.ent, ctx: { suggest: 'yes' } }); }
+    g.drop();
+    if (v.said) s.scen.$ferry = Number(s.scen.$ferry ?? 0) + 1;
+    reinforce(g, v.said ? { ...v.d, asked: true } : v.d, v.again);
+  },
+});
 /** An NPC (11031): of no party and no Group, without activations. The rule with the id of its profile, if there is one, says what a Hero beside it can do. */
 export interface Npc { m: string; at: Sq; name?: string; key?: string; /** Monsters attack it. */ prey?: boolean; /** Coins to the party that leads it off the battlefield, and the Secondary Objective that it belongs to. */ worth?: number; sec?: string; rules?: string[] }
 export function placeNpc(g: G, d: Npc): Unit | null {
@@ -181,7 +203,7 @@ export const OPS: Record<string, Handler> = {
     g.drop();
     if (!due.length) return;
     (s.scen as Record<string, unknown>).$late = l.filter((x) => x.r === s.round);
-    for (const x of due) if (x.t === 'group') arriveGroup(g, x.n!, x.sq, true); else reinforce(g, x.d!, true);
+    for (const x of due) if (x.t === 'group') arriveGroup(g, x.n!, x.sq, true); else if (x.t === 'object') LATE.object(g, x); else reinforce(g, x.d!, true);
   },
   /** Start of the round: Random Monster Groups whose instruction names it (12649). */
   arriveDue(g) {

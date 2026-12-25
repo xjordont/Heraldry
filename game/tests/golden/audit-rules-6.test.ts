@@ -1,6 +1,7 @@
 // Rules audit, batch rules-6: manuscript lines 1771 to 1996. 0 HP, Wounds, lingering injuries, death, the 20 Injuries, and the 16 conditions.
 // Written against the text by someone who wrote neither the engine nor rules-6.test.ts. Each test tries the mistake that an ordinary test misses.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { graves } from '../../src/board/pieces.ts';
 import { C, invariants, legal, ready, table, type Roll, type Table, type Who } from '../kit.ts';
 import { apFor, conclude, eligible } from '../../src/engine/battle.ts';
 import { OPS } from '../../src/engine/core.ts';
@@ -897,6 +898,20 @@ describe('5.8, audited again', () => {
     const t = table({ rows: ['A..B....'], who: { A: BARE, B: { ...BARE, rec: { wounds: 2 } } } }).start('A').dice().act(lab('lose30'), 'B').move(3, 0).free().act(lab('rise'), 'B');
     expect([t.u('A').sq, t.u('B').at, t.u('B').sq === t.sq(3, 0)]).toEqual([t.sq(3, 0), 'in', false]);
     expect(invariants(t.s)).toEqual([]);
+  });
+  it('rule.5-8.death (1815): the board marks the very space where a Hero died in battle, keeps the mark while others come and go, and takes it up when the Hero returns', () => {
+    const t = table({ rows: ['........', 'A..B..W.', '........'], who: { A: BARE, B: { ...BARE, rec: { wounds: 2 } }, W: { m: 'mon.dire-wolf' } } }), marks = (): [number, number][] => graves(t.s.units, t.s.map.w);
+    expect(marks()).toEqual([]);
+    // Knocked Out is not dead: B falls with the third Wound only.
+    t.start('A').dice().act(lab('lose30'), 'B');
+    expect([t.u('B').at, marks()]).toEqual(['dead', [[3.5, 1.5]]]);
+    t.move(3, 1); expect(marks()).toEqual([[3.5, 1.5]]);
+    t.move(2, 1).free(); expect(marks()).toEqual([[3.5, 1.5]]);
+    // A slain Monster leaves none.
+    t.act(lab('lose30'), 'W'); expect([t.u('W').at, marks()]).toEqual(['dead', [[3.5, 1.5]]]);
+    t.end().round().start('A').act(lab('rise'), 'B'); expect([t.u('B').at, marks()]).toEqual(['in', []]);
+    const ko = table({ rows: ['A..B....'], who: { A: BARE, B: BARE } }).start('A').dice([20, 10]).act(lab('lose30'), 'B');
+    expect([ko.left, ko.u('B').wounds, ko.u('B').at, graves(ko.s.units, ko.s.map.w)]).toEqual([0, 1, 'in', []]);
   });
 
   it('inj.2 (1826): a Cursed Hero is not restored by healing, so only the Bandages save them', () => {

@@ -5,7 +5,7 @@ import type { EffectFile, Op, ReactSpec, RuleSpec, Trigger } from '../../src/eng
 const BLOOD = "e('ent') == 'rule.8-5'";
 /** "one enemy affected by that roll": one who has dodged is affected no longer (R-84). The custom op saves the one chosen as `$foe`. */
 const ROLL_HITS = "fn('foesHit', self) > 0";
-const pickFoe = (title: string, of: 'hit' | 'hurt' = 'hit'): Op => ({ op: 'custom', fn: 'pickFoe', a: { of, title } });
+const pickFoe = (title: string, of: 'hit' | 'hurt' | 'roll' = 'hit'): Op => ({ op: 'custom', fn: 'pickFoe', a: { of, title } });
 /** "Once for each Power you cast": a new casting has worked, its die is due, and it has been given. */
 const RECAST: Trigger[] = [{ at: 'castDone', if: "e('ok') || e('trad') == 'sorcery'", do: [{ op: 'custom', fn: 'freshDie' }] }];
 const DUE = "fn('dieDue', self) > 0";
@@ -52,8 +52,8 @@ const rules: Record<string, RuleSpec> = {
     do: [{ op: 'summon', key: 'mon.summon.infernal-imp', at: 't0', range: 6, act: 'nextRound' }],
   }] },
   'tal.sorcerer.volatile-gift': { on: [...RECAST, {
-    at: 'attackRolled', once: 'source', if: `atk.trad == 'sorcery' && atk.crit && ${ROLL_HITS} && ${DUE}`,
-    do: [pickFoe('Volatile Gift: which enemy takes the bonus die?'), { op: 'extra', to: '$foe', roll: 'baseDie' }, GIVEN],
+    at: 'attackRolled', once: 'source', if: `atk.trad == 'sorcery' && atk.crit && fn('foesRolled', self) > 0 && ${DUE}`,
+    do: [pickFoe('Volatile Gift: which enemy takes the bonus die?', 'roll'), { op: 'extra', to: '$foe', roll: 'baseDie' }, GIVEN],
   }] },
   'tal.sorcerer.blood-vortex': { on: [{ at: 'lostHp', if: BLOOD, do: [{ op: 'lose', to: 'enemies(self, 3)', roll: '1', sure: 'reduce' }] }] },
   'tal.sorcerer.warp-step': { on: [{ at: 'lostHp', once: 'round', may: 'Warp Step', if: `${BLOOD} && self.hp > 0`, do: [{ op: 'teleport', who: 'self', d: 2, los: true }] }] },

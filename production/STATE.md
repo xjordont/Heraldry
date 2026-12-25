@@ -2,6 +2,10 @@
 
 Newest first. Entries before 2026-11-01 are in `production/history/STATE-2026-10.md`; search it by keyword.
 
+## Video game: G2 rules engine - 2026-12-25
+
+The game passes G2: the worked example, the Examples of chapters 2 to 5, the 24 ready-made Heroes, and 12,028 random activations all hold, and every ledger entry of chapters 2 to 5 is independently audited. In all, 1,545 of 3,764 entries are audited, now with every class, both learning modes, and the adventure rules. The full suite has 7,829 passing tests and 6 failing ones with known causes, which are being corrected. Next is G3, the first complete battle on the real screens. Details are in `game/docs/PROGRESS.md`.
+
 ## Video game: G1 rules core - 2026-12-25
 
 The game passes G1, and G2 waits only for three second audits. 1,205 of the 3,764 ledger entries are implemented, tested, and independently audited, among them nearly all of chapters 2 to 5, the ancestries, most class rules, the Town Phase, and the Journeys. All 24 ready-made Heroes compute to their printed statistics, and 12,028 random activations broke no rule of the state. Not yet written: most items, Powers of the higher Tiers, most Monsters, and most scenarios. Details and the next jobs are in `game/docs/PROGRESS.md`.

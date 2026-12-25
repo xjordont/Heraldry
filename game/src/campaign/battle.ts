@@ -2,8 +2,10 @@
 import type { BattleSetup, HirelingRecord, Lasting, Start } from '../engine/api.ts';
 import { C } from '../engine/content.ts';
 import { copyData } from '../engine/clone.ts';
+import { newGame } from '../engine/index.ts';
 import { aplOf } from '../engine/setup.ts';
 import type { GameOptions, Json, Side, State, Unit } from '../engine/types.ts';
+import { SCN } from '../scenarios/registry.ts';
 import { defOps, Illegal, inject, K, NotBuilt, WAIT, type Stepped } from './core.ts';
 import { COMMAND, crewFacts } from './crew.ts';
 import { rolloff } from './expedition.ts';
@@ -45,8 +47,11 @@ function starts(k: K, p: Party, all: readonly Next[]): Start[] {
 /** The battle that this campaign is waiting for. The same campaign always gives the same battle. */
 export function battleOf(c: Campaign): Battle {
   if (c.ask?.k !== 'battle' || !c.adv) throw new Illegal('No battle is due.');
+  return made(c);
+}
+function made(c: Campaign): Battle {
   // 15842: a Finale has exactly one support Group, whatever a Journey adds elsewhere (15326). 15833: its South edge is the party's choice, and not that of a Setup Roll-off (15363).
-  const v = c.adv, k = new K(c), all = c.parties.map((p) => effects(k, p)), more = v.finale ? 0 : all.flat().reduce((n, x) => n + (x.x.k === 'groups' ? x.x.n : 0), 0), facts: Record<string, Json> = {};
+  const v = c.adv!, k = new K(c), all = c.parties.map((p) => effects(k, p)), more = v.finale ? 0 : all.flat().reduce((n, x) => n + (x.x.k === 'groups' ? x.x.n : 0), 0), facts: Record<string, Json> = {};
   // One entry for each fact of a party: [{ side, hero?, ent, n?, v? }], or { rolloff: side }.
   const auto = rolloff(c.parties);
   if (auto >= 0) facts.rolloff = auto;
@@ -69,6 +74,16 @@ export function battleOf(c: Campaign): Battle {
       ...(Object.keys(facts).length ? { carried: facts } : {}),
     },
   };
+}
+/**
+ * The board of the adventure as it is known before anyone is deployed (15523), or null while its Core Scenario is not in this build. The Secondary Objectives,
+ * the map, and the Monsters come from the seed, so that they are those of the battle. Whatever the parties are asked about its setup is answered for them.
+ * Only in a Secondary Objective Draft do the parties decide which objectives there are, and so nobody knows them yet.
+ */
+export function boardOf(c: Campaign): State | null {
+  if (!c.adv || !SCN.scenarios.has(c.adv.scenario) || c.variants.includes('draft')) return null;
+  const b = made(c);
+  return newGame({ ...b.opts, variants: [...(b.opts.variants ?? []), 'auto-setup'] }, b.setup).state;
 }
 
 /* -------------------------------------------------------------- the report */

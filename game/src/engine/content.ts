@@ -93,6 +93,7 @@ export class Content {
     // What reaches others is one effect with the same-named one of another profile (500), so an entry with an Aura goes by its printed name.
     const key = spec.name ?? (path === ent && (spec.aura?.length || spec.on?.some((t) => t.within !== undefined)) ? name : path);
     const r: CRule = { path, ent, name, key, spec, mods: {}, on: [], acts: [], reacts: [], aura: [], next: false };
+    if (path === ent && path.startsWith('hero.') && this.names.size && !this.names.has(path)) throw new Error('no printed Hero has this id');
     this.rules.set(path, r);
     for (const k of spec.tags ?? []) word(k, RULE_TAGS, 'tags');
     // A Size is changed at one moment, which finds room for it (633), so only a grant or an attached rule can hold it.

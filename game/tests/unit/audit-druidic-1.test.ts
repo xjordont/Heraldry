@@ -303,3 +303,20 @@ describe('the second audit of the Druidic Rituals', () => {
     expect([dmg(u, 'B'), u.u('B').sq, u.u('A').nrg]).toEqual([8, u.sq(11, 0), 5]);
   });
 });
+
+describe('the sweep: rows that were corrected, audited by somebody else', () => {
+  it("pow.druidic.natures-grasp (6872): who is stopped has spent the Move, may Shift out of the next inch only with new AP, and a caster without 2 NRG or 1 AP is not asked", () => {
+    const go = (x: Partial<Who>): Table => put(['A.............B...'], { A: mage(['natures-grasp'], x), B: foe({ ap: 1 }) }).start('B').say('natures-grasp').free();
+    const poor = go({ nrg: 1 }).move(11, 0), idle = go({ ap: 0 }).move(11, 0);
+    expect([poor.u('B').sq, dmg(poor, 'B'), idle.u('B').sq, dmg(idle, 'B')]).toEqual([poor.sq(11, 0), 0, idle.sq(11, 0), 0]);
+    const t = go({}).dice(PASS, [4, 3]).move(11, 0);
+    expect([t.u('B').sq, t.u('B').ap, t.left]).toEqual([t.sq(12, 0), 0, 0]);
+  });
+  it("pow.druidic.natures-grasp (6872, 1431): of two Druids each may answer the same Move, and an ally that comes near is no enemy", () => {
+    const t = boss(put(['A.............B...', 'C.................'], { A: mage(['natures-grasp']), C: mage(['natures-grasp']), B: foe({ ap: 1 }) }), 'B').start('B').say('natures-grasp', 'natures-grasp');
+    t.dice(PASS, [4, 3], PASS, [4, 1]).move(10, 0);
+    expect([dmg(t, 'B'), t.u('A').nrg, t.u('C').nrg, t.u('B').sq, t.left]).toEqual([5 + 3, 7, 7, t.sq(10, 0), 0]);
+    const f = put(['A.............B...'], { A: mage(['natures-grasp']), B: foe({ ap: 1, side: 0 }) }).start('B').say('natures-grasp').dice().move(10, 0);
+    expect([f.u('A').nrg, f.u('B').sq]).toEqual([9, f.sq(10, 0)]);
+  });
+});

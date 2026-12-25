@@ -2,14 +2,19 @@
 // It reads the same pool, armour plan, and modifiers as the roll itself, so it cannot disagree with the rules.
 import type { AtkDecl } from './attack.ts';
 import { attackRoll } from './attack.ts';
-import { C } from './content.ts';
-import { test, type DExpr, type ECtx } from './expr.ts';
-import { payable } from './flow.ts';
+import { cloneState } from './clone.ts';
+import { C, type CTrig } from './content.ts';
+import { defOps, G, run } from './core.ts';
+import { compile, dice, num, test, type DExpr, type ECtx } from './expr.ts';
+import { isSpared, listens, payable, trigCtx, type Ctx } from './flow.ts';
 import { avNet, avPlan, dropOf, mult, noFatal, quiets } from './hp.ts';
-import { amount, asks, auraHas, flag, hooks, ledger, lurking, mods, relates, spentTrig, sum } from './query.ts';
+import { amount, asks, auraHas, best, flag, hooks, ledger, lurking, mods, ofPower, OWN_ATTACK, quelled, relates, shareIx, SPACE, spentTrig, sum, type HookRef } from './query.ts';
+import { makeRng } from './rng.ts';
 import { pool, stepDie, type Rolled, type RollSpec } from './roll.ts';
 import { abilityMod, facts, gear, hasTrait, heldAs, profile } from './unit.ts';
-import { PHYSICAL, type DmgType, type Src, type State, type Uid, type Unit } from './types.ts';
+import { keepsTgt, lookCtx, resolveWho } from './target.ts';
+import { near } from './who.ts';
+import { PHYSICAL, type Ask, type DmgType, type Hook, type Op, type Src, type State, type Uid, type Unit } from './types.ts';
 
 /** Chances of every result, by whether it is a Critical Hit. Keys hold one amount for each damage type, base 256. */
 /** With `mark`, the place after the last type holds 1 for a roll with an exploding die. */
@@ -138,11 +143,11 @@ export function rollDist(s: State, sp: RollSpec, src: Src | null): Dist {
 const part = (k: number, i: number): number => Math.floor(k / scale(i)) % 256;
 
 export interface Odds { avg: number; lo: number; hi: number; ko: number; none: number; /** Chance of a Critical Hit. */ crit: number; dist: Float64Array; /** Chance that a Parry stops all of it. */ foiled?: number }
-/** Reads averages, the usual range (10th to 90th percentile), and the chance to reach 0 HP out of a distribution of final damage. */
-export function summary(dist: Float64Array, need: number, crit: number): Odds {
+/** Reads averages, the usual range (10th to 90th percentile), and the chance to reach 0 HP out of a distribution of final damage. `falls`: that chance, when a rule may keep somebody up. */
+export function summary(dist: Float64Array, need: number, crit: number, falls?: number): Odds {
   let avg = 0, ko = 0, acc = 0, lo = -1, hi = -1;
   for (let i = 0; i < dist.length; i++) { const p = dist[i]; if (!p) continue; avg += i * p; if (i >= need) ko += p; acc += p; if (lo < 0 && acc >= 0.1 - 1e-9) lo = i; if (hi < 0 && acc >= 0.9 - 1e-9) hi = i; }
-  return { avg, lo: Math.max(0, lo), hi: Math.max(0, hi), ko: Math.min(1, ko), none: Math.min(1, dist[0] ?? 0), crit, dist };
+  return { avg, lo: Math.max(0, lo), hi: Math.max(0, hi), ko: Math.min(1, falls ?? ko), none: Math.min(1, dist[0] ?? 0), crit, dist };
 }
 const armour = new Map<string, Float64Array>();
 /** Chances of every total of the AV dice. */
@@ -164,10 +169,10 @@ function avDice(dice: { d: number; master: boolean; max?: boolean }[]): Float64A
   return r;
 }
 /** The chance of each result of a plain rolled number, from 0. */
-export function rolled(e: DExpr, c: ECtx, more = 0): Float64Array {
+export function rolled(e: DExpr, c: ECtx, more = 0, low = 0): Float64Array {
   let flat = more, m: M = new Map([[0, 1]]);
   for (const f of e.flat) flat += (Number(f.f(c)) || 0) * f.sign;
-  for (const d of e.dice) { const n = Math.max(0, Number(d.n(c))), sides = Number(d.sides(c)), face: [number, number][] = Array.from({ length: sides }, (_, i) => [(i + 1) * d.sign, 1 / sides]); for (let i = 0; i < n; i++) m = fold(m, face); }
+  for (const d of e.dice) { const n = Math.max(0, Number(d.n(c))), sides = Number(d.sides(c)), face = flatDie(sides, d.sign, low); for (let i = 0; i < n; i++) m = fold(m, face); }
   const out = new Float64Array(256);
   for (const [k, p] of m) out[Math.max(0, Math.min(255, k + flat))] += p;
   return out;
@@ -188,41 +193,263 @@ export interface SoakOpts {
   /** What Reactions take off. The combatant's own reductions are counted anyway. */
   cuts?: Cut[];
   foil?: Foil;
+  /** Another rule deals it, inside somebody's attack or Power: nothing answers the roll. */
+  rider?: boolean;
   /** Told of every result of the roll that counts apart: how likely it is, and what it would leave. The array is used again. */
   each?: (p: number, left: Float64Array) => void;
 }
+/** What a rule adds to a roll: the chance of each amount. */
+interface Add { type: DmgType; l: [number, number][] }
+type Adds = [Add[], Add[], Add[]];
+const sure = (l: { n: number; type: DmgType }[]): Add[] => l.map((p) => ({ type: p.type, l: [[p.n, 1]] }));
 /** The roll with what joins it for one target: nothing joins a Total Miss. */
-function joined(d: Dist, plus: { n: number; type: DmgType }[]): Dist {
+function joined(d: Dist, adds: Add[]): Dist {
   const types = d.types.slice();
-  for (const p of plus) if (!types.includes(p.type)) types.push(p.type);
-  const more = types.map((t) => plus.reduce((n, p) => n + (p.type === t ? p.n : 0), 0)), go = (m: M): M => { const o: M = new Map(); for (const [k, q] of m) { let j = 0; types.forEach((_, i) => { j += Math.min(255, part(k, i) + more[i]) * scale(i); }); put(o, j, q); } return o; };
+  for (const p of adds) if (!types.includes(p.type)) types.push(p.type);
+  const more = types.map((t) => adds.reduce((n, p) => n + (p.type === t && p.l.length === 1 ? p.l[0][0] : 0), 0)), open = adds.filter((p) => p.l.length > 1).map((p) => ({ i: types.indexOf(p.type), l: p.l }));
+  const go = (m: M): M => {
+    let o: M = new Map();
+    for (const [k, q] of m) { let j = 0; types.forEach((_, i) => { j += Math.min(255, part(k, i) + more[i]) * scale(i); }); put(o, j, q); }
+    for (const { i, l } of open) { const z: M = new Map(); for (const [k, q] of o) { const x = part(k, i); for (const [n, p] of l) put(z, k + (Math.min(255, x + n) - x) * scale(i), q * p); } o = z; }
+    return o;
+  };
   return { types, tm: d.tm, plain: go(d.plain), crit: go(d.crit) };
 }
-type Plus = { n: number; type: DmgType }[];
-/** What answers the roll of an attack with more damage for one target (hook attackRolled, op `extra`), by whether the roll is no Critical Hit, one, or one with an exploding die (16723). */
-function answers(s: State, u: Unit, src: Src, t: Unit): [Plus, Plus, Plus] | null {
-  const l = hooks(s, 'attackRolled');
-  if (!l.length) return null;
-  const out: [Plus, Plus, Plus] = [[], [], []], targets = [...src.aff];
-  for (const ref of l) {
-    const { t: k, en } = ref, hold = en.u >= 0 ? s.units[en.u] : null, ops = k.may ? undefined : C.progs.get(k.prog);
-    if (!hold || !ops?.some((o) => o.op === 'extra') || (ref.aura ? !auraHas(s, ref, u) : !relates(s, k.who, hold, u) || (hold.id === u.id && (en.nat ? src.nat !== en.nat : en.wi >= 0 && src.weapon !== en.wi)))) continue;
-    out.forEach((add, i) => {
-      const x: ECtx = { s, self: en.u, tgt: targets[0] ?? t.id, by: u.id, own: en.own >= 0 ? en.own : en.u, it: u.id, src: { ...src, v: { ...src.v, exploded: i > 1 ? 1 : 0 } }, v: en.inst?.v, e: { r: i ? 1 : 0, targets } };
-      if (k.if && !k.if(x)) return;
-      if (k.once && spentTrig(s, ledger(k.once, k.led, k.uses, en, ref.aura ? u.id : hold.id, x), src, k.path)) return;
-      for (const o of ops) if (o.op === 'extra' && /^\d+$/.test(String(o.roll)) && test(o.if, { ...x, tgt: t.id })) add.push({ n: Number(o.roll), type: o.type ?? src.types[0] });
-    });
+
+/* What rules do around a roll that nobody has made yet. Simple programs are followed op by op, with the chance of every branch. What answers a
+ * declaration may do anything, so the engine runs it, on a copy. What somebody may choose to do is left out, as Reactions and Luck are. */
+
+/** Stops the engine at this point of a copy. */
+export const HALT = 'odds.halt';
+defOps({ [HALT]: (g) => { g.s.ask = { n: -1, side: 0, point: 'pick', u: -1, title: '', domain: 'options', min: 0, max: 0, options: [], ctx: {} } as unknown as Ask; } });
+/** A copy on which the engine can run one program of this Source, down to `HALT`. */
+function copy(s: State, src: Src | null): { s: State; src: Src | null; g: G } {
+  const t = cloneState(s), at = src ? t.srcs.findIndex((x) => x.id === src.id) : -1, y = src && { ...src, id: at < 0 ? t.nextId++ : src.id, types: [...src.types], tg: [...src.tg], aff: [...src.aff], dealt: { ...src.dealt }, dodged: { ...src.dodged }, pool: { ...src.pool }, v: structuredClone(src.v ?? {}) };
+  shareIx(s, t);
+  if (y) { if (at < 0) t.srcs.push(y); else t.srcs[at] = y; }
+  t.rng = makeRng(1); t.ask = null; t.stack = [{ op: HALT, step: 0, v: {} }];
+  const g = new G(t);
+  g.listens = (h) => listens(t, h);
+  return { s: t, src: y, g };
+}
+/** Does this trigger answer the event for certain? Then what its program finds, and else null. The conditions are those of `gather` in flow.ts, for rules that a combatant holds. */
+function due(s: State, ref: HookRef, u: Unit, src: Src | null, h: { tgt?: Uid; by?: Uid; e: Record<string, unknown> }): Ctx | null {
+  const { t: k, en, aura } = ref, hold = en.u >= 0 ? s.units[en.u] : null;
+  // Monsters use whatever they may use.
+  if (!hold || (k.may && (hold.side !== 2 || k.spec.cost)) || (hold.id !== u.id && (hold.at !== 'in' || hold.hp <= 0))) return null;
+  if (aura ? !auraHas(s, ref, u) : !relates(s, k.who, hold, u) || (ofPower(en) && quelled(s, hold))) return null;
+  if (hold.id === u.id && !aura && src && OWN_ATTACK.has(k.at) && (en.nat || en.wi >= 0) && (src.k !== 'attack' || (en.nat ? src.nat !== en.nat : src.weapon !== en.wi))) return null;
+  if ((k.undying || en.r.spec.tags?.includes('undying')) && asks(s, 'noRise') && !ofPower(en) && flag(s, 'noRise', hold.id)) return null;
+  const c = trigCtx(k, en, { u: u.id, ...h, src: src?.id ?? -1 }), x: ECtx = { ...lookCtx(s, c), src };
+  if (k.within && hold.id !== u.id && !SPACE.near(s, hold, u, near(k.within(x)), false, false, src)) return null;
+  if (k.if && !k.if(x)) return null;
+  return k.once && spentTrig(s, ledger(k.once, k.led, k.uses, en, aura ? u.id : hold.id, x), src, k.path) ? null : c;
+}
+/** Does an op of this kind stand anywhere in what the trigger does? */
+const words = new WeakMap<CTrig, string>();
+const has = (k: CTrig, ...ops: string[]): boolean => { let w = words.get(k); if (w === undefined) words.set(k, (w = JSON.stringify(k.spec.do))); return ops.some((o) => w!.includes(`"op":"${o}"`)); };
+/** Whom an op is about. A Source that has not been declared is on no list, so its own targets are read here. */
+function whom(s: State, src: Src | null, c: Ctx, who: string, cond?: string): Uid[] {
+  const l = src && who === 'targets' ? src.tg : src && who === 'affected' ? src.aff : resolveWho(quiet(s), c, who), x: ECtx = { ...lookCtx(s, c), src }, keep = keepsTgt(who);
+  return l.filter((u) => (s.units[u].at === 'in' || s.units[u].at === 'swallowed') && !(src && c.own !== u && (src.dodged[u] === 1 || isSpared(src, u))) && test(cond, keep ? x : { ...x, tgt: u }));
+}
+const quiet = (s: State): G => { const g = new G(s); g.listens = () => false; return g; };
+/** Set by preview.ts: how likely the Check that a program asks for passes, and what a program does to everybody. */
+export const AHEAD: { check: (s: State, src: Src | null, c: Ctx, path: string, o: Extract<Op, { op: 'check' }>, u: Uid) => number; harm: (s: State, u: Unit, prog: string, c: Ctx, src: Src) => Map<Uid, Toll> } = { check: () => 0, harm: () => new Map() };
+/** What a custom op saves, with the chance of each outcome, from as many runs on a copy as its dice have faces. Null when it asks somebody, or has too many outcomes to try. */
+function tried(s: State, src: Src | null, c: Ctx, path: string, o: Extract<Op, { op: 'custom' }>): { names?: Record<string, unknown>; p: number }[] | null {
+  const out: { names?: Record<string, unknown>; p: number }[] = [], face: number[] = [], of: number[] = [];
+  for (let runs = 0; runs < 64; runs++) {
+    const { s: t, src: y, g } = copy(s, src);
+    let i = 0;
+    const next = (n: number): number => { if (n <= 1) return 0; if (i === face.length) { face.push(0); of.push(n); } return face[i++]; };
+    g.rd = (n) => next(n); g.d = (n) => next(n) + 1;
+    g.push(`x:${o.fn}`, { a: o.a ?? {}, c: { ...c, names: { ...c.names }, src: y?.id ?? c.src }, path });
+    run(g);
+    if (t.ask?.n !== -1) return null;
+    out.push({ names: (t.stack[0].v.$ as { names?: Record<string, unknown> } | null)?.names, p: of.reduce((p, n) => p / n, 1) });
+    while (face.length && face[face.length - 1] === of[of.length - 1] - 1) { face.pop(); of.pop(); }
+    if (!face.length) return out;
+    face[face.length - 1]++;
   }
+  return null;
+}
+type Look = (o: Op, c: Ctx, p: number) => void;
+const NOTHING_MORE = (): void => {};
+/** Does anything after this op add damage or keep somebody up? What else a custom op may do need not be tried. */
+const later = new WeakMap<Op, boolean>();
+const matters = (ops: readonly Op[], i: number): boolean => { let x = later.get(ops[i]); if (x === undefined) later.set(ops[i], (x = /"op":"(extra|survive)"/.test(JSON.stringify(ops.slice(i + 1))))); return x; };
+/** Follows a program without running it, and shows every op that would run, with its chance. Where somebody has to choose, nothing is certain any more. */
+function follow(s: State, src: Src | null, path: string, c: Ctx, see: Look, p = 1, i = 0, then: (c: Ctx, p: number) => void = NOTHING_MORE): void {
+  const ops = C.progs.get(path) ?? [], o = ops[i], at = `${path}.${i}`;
+  if (!o) return then(c, p);
+  if (p < 1e-9) return;
+  const on = (y: Ctx, q: number): void => follow(s, src, path, { ...y, tgt: c.tgt, it: c.it }, see, q, i + 1, then), sub = (k: string, y: Ctx, q: number, next = on): void => follow(s, src, `${at}.${k}`, y, see, q, 0, next), x: ECtx = { ...lookCtx(s, c), src };
+  switch (o.op) {
+    case 'if': return sub(test(o.if, x) ? 'then' : 'else', c, p);
+    case 'set': {
+      const e = dice(o.v), save = (n: unknown, q: number): void => on({ ...c, names: { ...c.names, [o.key]: n } }, q);
+      if (!e.dice.length) return save(typeof o.v === 'number' ? o.v : compile(o.v)(x), p);
+      return rolled(e, x).forEach((q, n) => { if (q) save(n, p * q); });
+    }
+    case 'custom': { if (then === NOTHING_MORE && !matters(ops, i)) return; const l = tried(s, src, c, at, o); for (const y of l ?? []) on({ ...c, names: { ...c.names, ...y.names } }, p * y.p); return; }
+    case 'each': {
+      if (o.own) return on(c, p);
+      const l = whom(s, src, c, o.of, o.if), go = (j: number, y: Ctx, q: number): void => (j < l.length ? sub('do', { ...y, tgt: l[j], it: l[j] }, q, (z, r) => go(j + 1, z, r)) : on(y, q));
+      return go(0, c, p);
+    }
+    case 'check': {
+      const l = whom(s, src, c, o.who, o.if);
+      if (l.length !== 1) return on(c, p);
+      const q = AHEAD.check(s, src, c, at, o, l[0]), y = keepsTgt(o.who) ? c : { ...c, tgt: l[0] };
+      sub('pass', y, p * q); return sub('fail', y, p * (1 - q));
+    }
+    default: see(o, c, p); on(c, p);
+  }
+}
+/** The Source once what answers its declaration has been done, and the battle as it is then: null when nothing answers, or when that takes a decision. */
+export function declared(s: State, src: Src, h: Hook, e: Record<string, unknown>): { s: State; src: Src } | null {
+  const u = src.by >= 0 ? s.units[src.by] : null, c = { tgt: src.tg[0], e };
+  if (!u || !hooks(s, h).some((r) => due(s, r, u, src, c))) return null;
+  const x = copy(s, src), y = x.src!;
+  x.s.stack.push({ op: 'trig', step: 0, v: { q: [{ h, c: { ...c, u: u.id, src: y.id } }] } });
+  for (let i = 0; i < 20; i++) {
+    run(x.g);
+    const a = x.s.ask;
+    if (!a) return null;
+    if (a.n === -1) { x.s.ask = null; x.s.stack = s.stack; return { s: x.s, src: y }; }
+    const f = x.s.stack[x.s.stack.length - 1];
+    // Which of several answers comes first is theirs to say, and the listed order is as good as any.
+    if (f.op === 'trig' && f.v.order) f.v.$ = [a.options[0].id]; else if (a.options.some((o) => o.id === 'no')) f.v.$ = ['no']; else return null;
+    x.s.ask = null;
+  }
+  return null;
+}
+/** What answers a damage roll with more damage for one target (hook attackRolled, op `extra`), by whether the roll is no Critical Hit, one, or one with an exploding die (16723). `die`: the first base die. */
+function answers(s: State, u: Unit, src: Src, t: Unit, targets: Uid[], die: { d: number; type: DmgType } | undefined): Adds | null {
+  const l = hooks(s, 'attackRolled').filter((r) => has(r.t, 'extra'));
+  if (!l.length) return null;
+  const out: Adds = [[], [], []];
+  for (const ref of l) out.forEach((add, i) => {
+    const y: Src = { ...src, crit: i > 0, v: { ...src.v, exploded: i > 1 ? 1 : 0, ...(die ? { die } : {}) } }, c = due(s, ref, u, y, { tgt: targets[0], e: { r: i ? 1 : 0, targets } });
+    if (c) follow(s, y, ref.t.prog, c, (o, z, p) => {
+      if (o.op !== 'extra' || !whom(s, y, z, o.to, o.if).includes(t.id) || (o.roll === 'baseDie' && !die)) return;
+      const x: ECtx = { ...lookCtx(s, z), src: y, tgt: keepsTgt(o.to) ? z.tgt : t.id }, base = o.roll === 'baseDie', e = dice(base ? `1d${die!.d}` : o.roll), r = rolled(e, x, 0, e.dice.length ? best(s, 'rerollLow', u.id, 'max', { src: y, tgt: t.id }) ?? 0 : 0), m: [number, number][] = [];
+      r.forEach((q, n) => { if (q) m.push([n, q * p]); });
+      if (p < 1) m.push([0, 1 - p]);
+      add.push({ type: o.type ?? (base ? die!.type : y.types[0]), l: m });
+    });
+  });
   return out.some((x) => x.length) ? out : null;
 }
+/** Does anything answer this roll of a Source for certain? */
+export function answering(s: State, src: Src, targets: Uid[]): boolean {
+  const u = src.by >= 0 ? s.units[src.by] : null;
+  return !!u && hooks(s, 'attackRolled').some((r) => due(s, r, u, src, { tgt: targets[0], e: { r: 0, targets } }));
+}
 /** The roll with these answers, and without its mark. */
-function answered(d: Dist, by: [Plus, Plus, Plus]): Dist {
+function answered(d: Dist, by: Adds): Dist {
   const at = scale(d.types.length), some = (m: M, boom: number): M => { const o: M = new Map(); for (const [k, p] of m) if (part(k, d.types.length) === boom) put(o, k - boom * at, p); return o; };
-  const ds = by.map((plus, i) => joined({ types: d.types, tm: 0, plain: i ? new Map() : d.plain, crit: i ? some(d.crit, i - 1) : new Map() }, plus)), types = [...new Set(ds.flatMap((x) => x.types))], out: Dist = { types, tm: d.tm, plain: new Map(), crit: new Map() };
+  const none: M = new Map(), ds = [joined({ types: d.types, tm: 0, plain: d.plain, crit: none }, by[0]), ...(d.mark ? [0, 1] : [0]).map((b) => joined({ types: d.types, tm: 0, plain: none, crit: d.mark ? some(d.crit, b) : d.crit }, by[b + 1]))];
+  const types = [...new Set(ds.flatMap((x) => x.types))], out: Dist = { types, tm: d.tm, plain: new Map(), crit: new Map() };
   for (const x of ds) for (const [to, m] of [[out.plain, x.plain], [out.crit, x.crit]] as const) for (const [k, p] of m) { let j = 0; x.types.forEach((y, i) => { j += part(k, i) * scale(types.indexOf(y)); }); put(to, j, p); }
   return out;
 }
+/** The distribution of a roll, with what will answer it for one target. The roll tells its types, and marks its explosions only when that makes a difference, because it costs time. */
+function heard(s: State, sp: RollSpec, u: Unit | null, src: Src | null, t: Unit, targets: Uid[]): { d: Dist; plus: Adds | null } {
+  const d = rollDist(s, sp, src);
+  if (!u || !src || !hooks(s, 'attackRolled').length) return { d, plus: null };
+  const b = sp.base[0], plus = answers(s, u, { ...src, types: src.k === 'attack' ? d.types : [...new Set([...src.types, ...d.types])] }, t, targets, b && { d: b.sides, type: b.type });
+  return { d: plus && JSON.stringify(plus[1]) !== JSON.stringify(plus[2]) ? rollDist(s, { ...sp, mark: true }, src) : d, plus };
+}
+/** A damage roll that is no attack, with what answers it for one target. */
+export function harmRoll(s: State, sp: RollSpec, src: Src | null, t: Unit): Dist {
+  const x = heard(s, sp, sp.u >= 0 ? s.units[sp.u] : null, src, t, sp.tgt >= 0 ? [sp.tgt] : sp.tgs ?? [t.id]);
+  return x.plus ? answered(x.d, x.plus) : x.d;
+}
+
+/* ---------------------------------------------------- down to 0 HP, or not */
+
+/** What one blow after another does to one combatant. */
+export interface Toll {
+  /** All that they suffer. */
+  dist: Float64Array;
+  /** What they have suffered, while that is less than their HP. */
+  up: Float64Array;
+  /** The chance that a rule has kept them from falling. */
+  low: number;
+  /** The chance that they have been reduced to 0 HP. */
+  ko: number;
+  crit: number;
+}
+export const UNHURT: Toll = { dist: Float64Array.of(1), up: Float64Array.of(1), low: 0, ko: 0, crit: 0 };
+/** Up to how much somebody stands. */
+export const needOf = (u: Unit): number => (u.hp > 0 ? u.hp + u.thp : 1);
+/** How likely a rule keeps them from falling (hook zeroBefore, op `survive`): this time, and once it has done so in the same Source. `hp`: what it leaves. */
+export interface Hold { p: number; again: number; hp: number }
+export const FALLS: Hold = { p: 0, again: 0, hp: 1 };
+export function holds(s: State, u: Unit, src: Src | null, by: Uid, kind: 'damage' | 'loss' = 'damage'): Hold {
+  if (u.hp <= 0 || u.kind === 'thing') return FALLS;
+  const l = hooks(s, 'zeroBefore').filter((r) => has(r.t, 'survive'));
+  if (!l.length) return FALLS;
+  let no = 1, twice = 1, hp = 255;
+  for (const ref of l) {
+    const c = due(s, ref, u, src, { ...(by >= 0 ? { by } : {}), e: { n: needOf(u), kind, type: src?.types[0], sure: 0 } });
+    let q = 0;
+    if (c) follow(s, src, ref.t.prog, c, (o, z, p) => { if (o.op === 'survive' && whom(s, src, z, o.to, o.if).includes(u.id)) { q += p; hp = Math.min(hp, Math.max(1, num(o.hp, { ...lookCtx(s, z), src, tgt: u.id }))); } });
+    no *= 1 - Math.min(1, q);
+    if (!ref.t.once) twice *= 1 - Math.min(1, q);
+  }
+  return { p: 1 - no, again: 1 - twice, hp: Math.min(hp, 254) };
+}
+/** One blow more. Its chances may add up to less than 1, for a part of what can happen. */
+export function blow(t: Toll, d: Float64Array, need: number, h: Hold, crit = 0): Toll {
+  const dist = new Float64Array(256), up = new Float64Array(Math.max(1, Math.min(need, 256)));
+  let ko = 0, low = 0, all = 0, soft = 0;
+  for (let j = 0; j < d.length; j++) if (d[j]) { all += d[j]; if (j < h.hp) soft += d[j]; }
+  for (let i = 0; i < t.dist.length; i++) if (t.dist[i]) for (let j = 0; j < d.length; j++) if (d[j]) dist[Math.min(255, i + j)] += t.dist[i] * d[j];
+  for (let i = 0; i < t.up.length; i++) if (t.up[i]) for (let j = 0; j < d.length; j++) if (d[j]) { const p = t.up[i] * d[j]; if (i + j < need) up[Math.min(up.length - 1, i + j)] += p; else { ko += p * (1 - h.p); low += p * h.p; } }
+  return { dist, up, low: low + t.low * (soft + (all - soft) * h.again), ko: ko + t.ko * all + t.low * (all - soft) * (1 - h.again), crit: Math.max(t.crit, crit) };
+}
+/** One thing or the other, each with its chance. */
+export function either(a: Toll, p: number, b: Toll, q = 1 - p): Toll {
+  const mix = (x: Float64Array, y: Float64Array): Float64Array => Float64Array.from({ length: Math.max(x.length, y.length) }, (_, i) => (x[i] ?? 0) * p + (y[i] ?? 0) * q);
+  return { dist: mix(a.dist, b.dist), up: mix(a.up, b.up), low: a.low * p + b.low * q, ko: a.ko * p + b.ko * q, crit: a.crit * p + b.crit * q };
+}
+/** What rules do to somebody whom a Source has just damaged: harm of their own, apart from its roll. */
+export function riders(s: State, src: Src | null, t: Unit, crit: boolean): Toll[] {
+  const u = src && src.by >= 0 ? s.units[src.by] : null, out: Toll[] = [];
+  if (!u || !src) return out;
+  const attack = src.k === 'attack';
+  for (const h of ['attackCrit', 'damaged', 'dealtDamage', 'attackDamaged', 'attackDone'] as const) {
+    if ((h === 'attackCrit' && !crit) || (!attack && (h === 'attackDamaged' || h === 'attackDone'))) continue;
+    for (const ref of hooks(s, h)) if (has(ref.t, 'damage', 'lose')) {
+      const y: Src = { ...src, crit, dealt: { ...src.dealt, [t.id]: Math.max(1, src.dealt[t.id] ?? 0) } }, c = due(s, ref, h === 'damaged' ? t : u, y, { tgt: h === 'damaged' ? u.id : t.id, ...(h === 'damaged' ? { by: u.id } : {}), e: { n: 1, r: crit ? 1 : 0, crit: crit ? 1 : 0, zero: 0, type: src.types[0], types: [...src.types], targets: [...src.tg] } });
+      const x = c && AHEAD.harm(s, c.self >= 0 ? s.units[c.self] : u, ref.t.prog, c, y).get(t.id);
+      if (x) out.push(x);
+    }
+  }
+  return out;
+}
+/** What rules do to everybody when a combatant loses HP by the Blood Price (8.5), as a Source of theirs. */
+export function bled(s: State, u: Unit, n: number, mock: (prog: string, c: Ctx) => Src): Map<Uid, Toll[]> {
+  const out = new Map<Uid, Toll[]>();
+  for (const ref of hooks(s, 'lostHp')) if (has(ref.t, 'damage', 'lose')) {
+    const c = due(s, ref, u, null, { e: { n, ent: 'rule.8-5', what: 'rule', was: u.hp, zero: 0 } });
+    if (c) for (const [t, x] of AHEAD.harm(s, c.self >= 0 ? s.units[c.self] : u, ref.t.prog, c, mock(ref.t.prog, c))) out.set(t, [...(out.get(t) ?? []), x]);
+  }
+  return out;
+}
+/** A blow, and what follows for whomever it damages. */
+export function struck(t: Toll, d: Float64Array, need: number, h: Hold, more: Toll[], crit = 0): Toll {
+  if (!more.length) return blow(t, d, need, h, crit);
+  const no = new Float64Array(1), yes = d.slice();
+  no[0] = d[0]; yes[0] = 0;
+  let x = blow(t, yes, need, h, crit);
+  for (const m of more) x = blow(x, m.dist, need, h, crit);
+  return either(x, 1, blow(t, no, need, h, crit), 1);
+}
+
 /** What a Parry with weapon `w` (-1: the Buckler) is worth against `on`. The dice are those of `parryRoll` in hp.ts. */
 export function foilOf(s: State, u: Unit, w: number, on: Src | null, by: Uid): Foil {
   const foe = by >= 0 ? sum(s, 'custom', by, { src: on, tgt: u.id, e: { k: 'parryFoe' } }) : 0, stop = new Float64Array(256);
@@ -275,7 +502,7 @@ const fits = (types: readonly string[] | null, t: DmgType): boolean => !types ||
 export const grazes = (src: Src | null, t: Uid): number => (src?.k === 'attack' && !(src.v?.grazed as Uid[] | undefined)?.includes(t) && ((src.v?.traits as string[] | undefined) ?? []).includes('graze') ? 2 : 0);
 /** What one combatant would suffer from a roll: Parry, AV, reductions, and damage-type traits (5.1.1), as chances for each amount. */
 export function soak(s: State, u: Unit, d0: Dist, src: Src | null, by: Uid, o: SoakOpts = {}): { dist: Float64Array; crit: number; foiled: number } {
-  const sum0 = new Float64Array(256), d = o.plus?.length ? joined(d0, o.plus) : d0;
+  const sum0 = new Float64Array(256), d = o.plus?.length ? joined(d0, sure(o.plus)) : d0;
   let out = sum0;
   out[grazes(src, u.id)] += d.tm;
   const plan = avPlan(s, u, src, by, !!o.block), dice = avDice(plan.dice), prim = (src?.k === 'attack' ? d.types[0] : null) ?? src?.types[0] ?? d.types[0] ?? 'blunt';
@@ -286,8 +513,8 @@ export function soak(s: State, u: Unit, d0: Dist, src: Src | null, by: Uid, o: S
   // Against two Light weapons a Parry fails when the one that counts deals no physical damage (3594).
   const foil = o.foil && !(src?.v?.light && !phys.includes(true)) ? o.foil : null;
   // Of a Critical Hit, its rider may not reach them. Some damage gets past any AV, and what the attacker finally deals may change (4834, 4750, 2482).
-  const calm = asks(s, 'defNoRider') && flag(s, 'defNoRider', u.id, { src, tgt: by, by }), sure = by >= 0 && !o.plain ? sum(s, 'sureDmg', by, { src, tgt: u.id }) : 0, last = by >= 0 ? sum(s, 'finalDmg', by, { src, tgt: u.id }) : 0;
-  const body = phys.indexOf(true), quick = !cuts.length && !halves && !foil && !o.each && sure <= 0 && !last && (phys.lastIndexOf(true) === body || m.every((x, i) => !phys[i] || x === 1));
+  const calm = asks(s, 'defNoRider') && flag(s, 'defNoRider', u.id, { src, tgt: by, by }), past = by >= 0 && !o.plain ? sum(s, 'sureDmg', by, { src, tgt: u.id }) : 0, last = by >= 0 ? sum(s, 'finalDmg', by, { src, tgt: u.id }) : 0;
+  const body = phys.indexOf(true), quick = !cuts.length && !halves && !foil && !o.each && past <= 0 && !last && (phys.lastIndexOf(true) === body || m.every((x, i) => !phys[i] || x === 1));
   let critP = 0, foiled = 0;
   // Types that everything here treats alike are one type.
   const cls: number[] = [], kind: { m: number; phys: boolean; fit: boolean[] }[] = [];
@@ -298,7 +525,7 @@ export function soak(s: State, u: Unit, d0: Dist, src: Src | null, by: Uid, o: S
   const v = new Float64Array(8), w = new Float64Array(8), nk = kind.length, order = cuts.map((_, i) => i);
   const spread = (av: number, p: number): void => {
     let left = av;
-    if (sure > 0) { let n = 0; for (let i = 0; i < nk; i++) if (kind[i].phys) n += v[i]; left = Math.max(0, Math.min(av, n - sure)); }
+    if (past > 0) { let n = 0; for (let i = 0; i < nk; i++) if (kind[i].phys) n += v[i]; left = Math.max(0, Math.min(av, n - past)); }
     for (let i = 0; i < nk; i++) { w[i] = v[i]; if (kind[i].phys && left > 0) { const c = Math.min(w[i], left); w[i] -= c; left -= c; } }
     // What fits the fewest of the types that are left goes first (1509).
     if (cuts.length > 1) { const n = cuts.map((c, j) => { let k = 0; for (let i = 0; i < nk; i++) if (w[i] > 0 && kind[i].fit[j]) k++; return c.types ? k : 99; }); order.sort((a, b) => n[a] - n[b] || a - b); }
@@ -396,27 +623,53 @@ export function rollsOf(s: State, u: Unit, a: AtkDecl & { opts?: string[]; refle
   type One = { w: number; src: Src; d: Dist; plus: ReturnType<typeof answers> };
   const done = ({ plus, ...x }: One): { w: number; src: Src; d: Dist } => (plus ? { ...x, d: answered(x.d, plus) } : x);
   const roll = (w: number): One | null => {
-    const src = now ? wielded(s, u, a, now, w) : mockSrc(s, u, a, w, { via: !!a.via }), one = guarded(s, attackRoll(s, u, { ...a, u: u.id }, src, w), src, t), plus = answers(s, u, src, t);
+    const src = now ? wielded(s, u, a, now, w) : mockSrc(s, u, a, w, { via: !!a.via }), one = guarded(s, attackRoll(s, u, { ...a, u: u.id }, src, w), src, t);
     // Conviction has been committed already, and rolls one 1 again.
     const again = now && now.rx.some((d, i) => d.u === u.id && d.k === 'commit' && d.st === 0 && C.reacts.get(d.r)!.commit!.at.includes('baseOne') && payable(s, now, i));
-    return one.base.length || one.flat.length ? { w, src, plus, d: rollDist(s, { ...one, sid: -1, ...(plus ? { mark: true } : {}), ...(again ? { one1: true } : {}), ...(lucky ? { lucky } : {}) }, src) } : null;
+    return one.base.length || one.flat.length ? { w, src, ...heard(s, { ...one, sid: -1, ...(again ? { one1: true } : {}), ...(lucky ? { lucky } : {}) }, u, src, t, src.tg) } : null;
   };
   const x = roll(a.w), y = a.w2 === undefined ? null : roll(a.w2);
   if (!x || !y) return x ? [done(x)] : [];
   const fx = totals(x.d), fy = totals(y.d), only = (d: Dist, tm: number, p: (n: number) => number): Dist => { const go = (m: M): M => { const q: M = new Map(); for (const [k, v] of m) { let n = 0; for (let i = 0; i < d.types.length; i++) n += part(k, i); const z = v * p(Math.min(1023, n)); if (z > 0) q.set(k, z); } return q; }; return { ...d, tm: d.tm * tm, plain: go(d.plain), crit: go(d.crit) }; };
   return [done({ ...x, d: only(x.d, fy[0], (n) => fy[n]) }), done({ ...y, d: only(y.d, 0, (n) => (n ? fx[n - 1] : 0)) })];
 }
-/** Exact chances of an attack against one of its targets, if nobody reacts. */
+/** What costs a combatant 2 HP who is missed by an attack with Graze: loss of HP, and no damage. */
+export function grazed(s: State, u: Unit, src: Src | null, by: Uid): Toll {
+  const n = grazes(src, u.id);
+  return n ? blow(UNHURT, exactly(n), needOf(u), holds(s, u, src, by, 'loss')) : UNHURT;
+}
+/** Exact chances of an attack against one of its targets, if nobody reacts. Without `src` it has not been declared, and what answers the declaration comes first. */
 export function attackOdds(s: State, u: Unit, a: AtkDecl & { opts?: string[]; reflex?: 1; via?: 1 }, t: Unit, o: SoakOpts & { src?: Src } = {}): Odds {
-  const l = rollsOf(s, u, a, t, o.src), dist = new Float64Array(256);
-  if (!l.length) dist[0] = 1;
-  let crit = 0, foiled = 0;
-  for (const x of l) { const r = soak(s, t, x.d, x.src, u.id, o), d = coated(s, u, x.w, t, x.src, r.dist); for (let i = 0; i < 256; i++) dist[i] += d[i]; crit += r.crit; foiled += r.foiled; }
-  return { ...summary(dist, t.hp > 0 ? t.hp + t.thp : 1, crit), foiled };
+  if (!o.src && hooks(s, 'attackDeclared').length) {
+    const z = declared(s, mockSrc(s, u, a, a.w, { via: !!a.via }), 'attackDeclared', { how: a.how, n: a.t.length, targets: [...a.t] });
+    if (z) return attackOdds(z.s, z.s.units[u.id], a, z.s.units[t.id], { ...o, src: z.src, plus: [...(o.plus ?? []), ...((z.src.v?.extra as Record<Uid, { n: number; type: DmgType }[]> | undefined)?.[t.id] ?? [])] });
+  }
+  const l = rollsOf(s, u, a, t, o.src), need = needOf(t), empty: M = new Map();
+  let all: Toll | undefined, crit = 0, foiled = 0;
+  const add = (was: Toll | undefined, x: Toll, p = 1): Toll => (was ? either(was, 1, x, p) : p === 1 ? x : either(x, p, UNHURT, 0));
+  for (const x of l) {
+    if (x.d.tm) all = add(all, grazed(s, t, x.src, u.id), x.d.tm);
+    const h = holds(s, t, x.src, u.id), on = riders(s, x.src, t, true).length > 0;
+    // Only what waits for a Critical Hit, or for damage, has to know which of the two it was.
+    for (const [d, c] of on ? [[{ ...x.d, tm: 0, crit: empty }, false], [{ ...x.d, tm: 0, plain: empty }, true]] as const : [[{ ...x.d, tm: 0 }, false]] as const) {
+      const r = soak(s, t, d, x.src, u.id, o);
+      all = add(all, struck(UNHURT, coated(s, u, x.w, t, x.src, r.dist), need, h, on ? riders(s, x.src, t, c) : []));
+      crit += r.crit; foiled += r.foiled;
+    }
+  }
+  return { ...summary((all ?? UNHURT).dist, need, crit, all?.ko), foiled };
 }
 /** Exact chances of damage that is not an attack: a Power, a hazard, an ability. */
 export function harmOdds(s: State, sp: RollSpec, src: Src | null, t: Unit, o: SoakOpts & { save?: number } = {}): Odds {
-  const d = rollDist(s, guarded(s, sp, src, t), src), full = soak(s, t, d, src, sp.u, o);
+  const g = guarded(s, sp, src, t), d = o.rider ? rollDist(s, g, src) : harmRoll(s, g, src, t), full = soak(s, t, d, src, sp.u, o);
   if (o.save) { const h = soak(s, t, d, src, sp.u, { ...o, half: true }); for (let i = 0; i < 256; i++) full.dist[i] = full.dist[i] * (1 - o.save) + h.dist[i] * o.save; full.foiled = full.foiled * (1 - o.save) + h.foiled * o.save; }
-  return { ...summary(full.dist, t.hp > 0 ? t.hp + t.thp : 1, full.crit), foiled: full.foiled };
+  return { ...summary(full.dist, needOf(t), full.crit, fallen(s, t, full.dist, src, sp.u)), foiled: full.foiled };
+}
+/** The chance that this much damage at once reduces them to 0 HP. */
+export const fallen = (s: State, u: Unit, d: Float64Array, src: Src | null, by: Uid): number => blow(UNHURT, d, needOf(u), holds(s, u, src, by)).ko;
+/** What answers a roll that lies there already, for one target. */
+export function toldOf(s: State, u: Unit | null, src: Src, r: Rolled, t: Unit, targets: Uid[]): Dist {
+  const d = known(r), b = r.dice.find((x) => x.k === 'base'), plus = u && !r.tm && hooks(s, 'attackRolled').length ? answers(s, u, { ...src, types: [...new Set([...(src.k === 'attack' ? [] : src.types), ...d.types])] }, t, targets, b && { d: b.d, type: b.type }) : null;
+  if (plus && r.dice.some((x) => x.k === 'explode')) plus[1] = plus[2];
+  return plus ? answered(d, plus) : d;
 }

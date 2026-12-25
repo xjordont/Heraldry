@@ -190,8 +190,8 @@ describe('the ten objectives', () => {
     slay(t, sent(t)[0]); expect(fire()).toBe(3); for (const u of sent(t)) if (u.at === 'in') slay(t, t.s.units[u.id]); expect(fire()).toBe(3);
   });
   it('audit tobj.the-endless-tide (15917, 15452): a Hidden Ferry holds back the first placement alone', () => {
-    const t = fin('the-endless-tide', { n: 2, carried: { ferry: [{ side: 0, n: 1, ent: 'jny.mire.19' }] } }); only(t, 'A', 'B', boss(t).id);
-    const fire = (): number => { t.run((g) => { g.fire('monsterPhaseStart', { u: -1 }); }); if (t.ask?.options.some((o) => o.id === 'yes')) t.answer('yes'); return sent(t).length; };
+    const t = fin('the-endless-tide', { n: 2, carried: { ferry: [{ side: 0, n: 1, ent: 'jny.mire.19' }] } }); only(t, 'A', 'B', boss(t).id); t.say('jny.mire.19', 'yes');
+    const fire = (): number => { t.run((g) => { g.fire('monsterPhaseStart', { u: -1 }); }); return sent(t).length; };
     expect([fire(), fire()]).toEqual([0, 2]);
   });
   it('audit tobj.the-artifact-extraction (15941): with four Heroes the first three Chests are empty without a roll, and only the fourth rolls', () => {
@@ -242,10 +242,19 @@ describe('the ten objectives', () => {
     only(t, 'A', 'B', boss(t).id, ...l); effect(t, boss(t).id, [{ op: 'damage', to: 't0', roll: '5', type: 'fire' }], [[l[0]]]); expect(t.s.units[l[0]].at).not.toBe('in'); expect(t.s.over).toBeNull();
     effect(t, boss(t).id, [{ op: 'damage', to: 't0', roll: '5', type: 'fire' }], [[l[1]]]); expect(t.s.over).toMatchObject({ winner: -1 });
   });
-  it.fails('audit tobj.defend-the-innocent (16094): without a legal Hero too, no Civilian counts when the Boss places an area (an engine word is missing)', () => {
+  it('audit tobj.defend-the-innocent (16094, 16096): whoever is safe by the South edge still counts, so that one more may die of three, and not two', () => {
+    const t = fin('defend-the-innocent', { n: 2 }), l = civilians(t.s).map((u) => u.id); only(t, 'A', 'B', boss(t).id, ...l); put(t, boss(t).id, 2, 2);
+    put(t, l[0], 10, 34); put(t, l[1], 16, 10); put(t, l[2], 24, 10);
+    t.set((s) => { s.phase = 'party'; }).run((g) => g.fire('partyPhaseEnd', { u: -1 }));
+    // 4" to the south for the others, and the first is out.
+    expect([t.s.units[l[0]].at === 'in', xy(t.s.units[l[1]].sq)[1], xy(t.s.units[l[2]].sq)[1], t.s.over]).toEqual([false, 14, 14, null]);
+    const kill = (u: number): void => { effect(t, boss(t).id, [{ op: 'damage', to: 't0', roll: '5', type: 'fire' }], [[u]]); };
+    kill(l[1]); expect(t.s.over).toBeNull();
+    kill(l[2]); expect(t.s.over).toMatchObject({ winner: -1 });
+  });
+  it('audit tobj.defend-the-innocent (16094): without a legal Hero too, no Civilian counts when the Boss places an area', () => {
     const t = fin('defend-the-innocent', { n: 1 }), l = civilians(t.s).map((u) => u.id); only(t, boss(t).id, ...l);
     put(t, boss(t).id, 17, 17); l.forEach((id, i) => put(t, id, 20 + i, 24));
-    // known() in src/monsters/area.ts counts whoever is a valid target, and the nearest Civilian is one now.
     expect(placements(t.s, t.s.units[boss(t).id], { t: 'area', shape: { burst: 2 }, range: 12 } as never, ctx({ self: boss(t).id, tgt: boss(t).id, by: boss(t).id, own: boss(t).id, ent: BOSS_RULE, sel: [] }))).toEqual([]);
   });
 });

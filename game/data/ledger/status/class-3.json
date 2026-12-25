@@ -276,11 +276,12 @@
       "tal.cleric.wrath-of-faith (2951): holy damage of a Power deals 2 more, and other damage does not",
       "tal.cleric.wrath-of-faith (2951): holy damage that an area of your Power deals later brings it too",
       "tal.cleric.wrath-of-faith (2951): a weapon attack that deals holy damage, once for each target (R-77)",
-      "tal.cleric.wrath-of-faith (2951): holy damage that Sacred Champion adds after the roll brings the 2, once"
+      "tal.cleric.wrath-of-faith (2951): holy damage that Sacred Champion adds after the roll brings the 2, once",
+      "tests/unit/audit-class-3.test.ts#tal.cleric.wrath-of-faith (2951, R-77): an area of a Power"
     ],
     "implementedBy": "class-3 author",
     "ruling": "R-77.",
-    "note": "Corrected by the closer: in a mixed Sweep with Blessed Weapon, Wrath of Faith, and Sacred Champion together, the living target went without the 2 of Wrath of Faith for the holy damage of Sacred Champion. Who has had the 2 is now noted for each target."
+    "note": "Not signed: a zone of a Power that hurts the same combatant again in a later round brings the 2 again, and R-77 says once for each Power and combatant, on the first damage. The lead has to say whether R-77 covers zones; the same holds for 3066, 3144, and 3211. All other clauses are accounted for. Earlier: Corrected by the closer: in a mixed Sweep with Blessed Weapon and Sacred Champion, the living target went without the 2."
   },
   {
     "id": "tal.cleric.protective-prayer",
@@ -329,13 +330,16 @@
   },
   {
     "id": "tal.cleric.blessed-weapon",
-    "status": "tested",
+    "status": "audited",
     "tests": [
-      "tal.cleric.blessed-weapon (2959): weapon attacks may deal holy damage, with 2 more against Undead or Fiends"
+      "tal.cleric.blessed-weapon (2959): weapon attacks may deal holy damage, with 2 more against Undead or Fiends",
+      "tests/unit/audit-class-3.test.ts#tal.cleric.blessed-weapon (2959): \"your weapon attacks\""
     ],
     "implementedBy": "class-3 author",
     "ruling": "\"they deal +2\" is read as the weapon attacks of the talent's first sentence, holy or not.",
-    "note": "Corrected by the closer: in a mixed Sweep with Blessed Weapon, Wrath of Faith, and Sacred Champion together, the living target went without the 2 of Wrath of Faith for the holy damage of Sacred Champion. Who has had the 2 is now noted for each target. Earlier: Corrected by the auditor: in a Sweep over an Undead or Fiend and another, the 2 holy damage was lost. It now goes to each Undead or Fiend, with the 2 of Wrath of Faith where that follows."
+    "note": "Corrected by the closer: in a mixed Sweep with Blessed Weapon, Wrath of Faith, and Sacred Champion together, the living target went without the 2 of Wrath of Faith for the holy damage of Sacred Champion. Who has had the 2 is now noted for each target. Earlier: Corrected by the auditor: in a Sweep over an Undead or Fiend and another, the 2 holy damage was lost. It now goes to each Undead or Fiend, with the 2 of Wrath of Faith where that follows.",
+    "auditedBy": "sweep auditor",
+    "auditedHash": "f8982acfa210b15d"
   },
   {
     "id": "tal.cleric.radiant-rebuke",
@@ -373,13 +377,16 @@
   },
   {
     "id": "tal.cleric.sacred-champion",
-    "status": "tested",
+    "status": "audited",
     "tests": [
       "tal.cleric.sacred-champion (2966): once in each activation, 1d6 holy damage more on a melee weapon attack",
       "tal.cleric.sacred-champion (2966): not on a ranged attack",
-      "tal.cleric.sacred-champion (2966): 1d10 against an Undead or a Fiend, and nothing on a Total Miss"
+      "tal.cleric.sacred-champion (2966): 1d10 against an Undead or a Fiend, and nothing on a Total Miss",
+      "tests/unit/audit-class-3.test.ts#tal.cleric.sacred-champion (2966): \"during each activation\""
     ],
     "implementedBy": "class-3 author",
-    "note": "Corrected by the closer: in a mixed Sweep with Blessed Weapon, Wrath of Faith, and Sacred Champion together, the living target went without the 2 of Wrath of Faith for the holy damage of Sacred Champion. Who has had the 2 is now noted for each target."
+    "note": "Corrected by the closer: in a mixed Sweep with Blessed Weapon, Wrath of Faith, and Sacred Champion together, the living target went without the 2 of Wrath of Faith for the holy damage of Sacred Champion. Who has had the 2 is now noted for each target.",
+    "auditedBy": "sweep auditor",
+    "auditedHash": "86ad643ceb16769e"
   }
 ]

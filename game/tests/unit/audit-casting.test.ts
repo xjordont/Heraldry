@@ -569,8 +569,7 @@ describe('closing', () => {
     }
   });
   // 5516 to 5517: 1 to 3 combatants, three instances of 1d4 + 2. All of them may be assigned to one combatant, here the caster.
-  // Engine gap: the rebound fills only the first of its three target choices.
-  it.fails('5411: Arcane Salvo rebounds with all three of its damage instances', () => {
+  it('5411: Arcane Salvo rebounds with all three of its damage instances', () => {
     const p = 'pow.arcane.arcane-salvo', t = duel([p]).dice(...d(20, 1), ...d(6, 6), ...d(4, 1, 2, 3));
     cast(t, p, 'B', 'B', 'B');
     expect([20 - t.u('A').hp, t.u('B').hp, t.left]).toEqual([12, 60, 0]);
@@ -635,14 +634,13 @@ describe('closing', () => {
     const t = duel([BOLT], { rules: [PF] }, {}, 9).say('Perfect Formula').dice(...d(20, 2, 9, 12), ...d(6, 2)); cast(t, BOLT, 'B');
     expect([result(t).ok, t.u('B').hp, t.left]).toEqual([true, 58, 0]);
   });
-  // Engine gap: cast.ts applies the echo only after the whole Check has been resolved as a success.
-  it.fails('5442: the Reaction Perfect Formula is offered when the echo fails the Check', () => {
+  it('5442: the Reaction Perfect Formula is offered when the echo fails the Check', () => {
     const PF = [...C.rules.keys()].find((k) => k.endsWith('perfect-formula'))!;
     const t = ECHO({ rules: [PF] }); cast(t, CHAOS, 'B');
     t.say('Perfect Formula').dice(...d(20, 2, 9, 12), ...d(6, 2)); cast(t, BOLT, 'B');
     expect([result(t).ok, t.u('B').hp, t.left]).toEqual([true, 56, 0]);
   });
-  it.fails('5442: what answers a failed Check answers the natural 2 that the echo fails, and what answers a success does not', () => {
+  it('5442: what answers a failed Check answers the natural 2 that the echo fails, and what answers a success does not', () => {
     const l = rule('listener', { on: [{ at: 'checkFailed', if: "e('nat') == 2", do: [{ op: 'thp', to: 'self', n: 3 }] }, { at: 'checkPassed', if: "e('nat') == 2", do: [{ op: 'thp', to: 'self', n: 7 }] }] });
     const t = ECHO({ rules: [l] }); cast(t, CHAOS, 'B');
     t.dice(...d(20, 2)); cast(t, BOLT, 'B');
@@ -655,5 +653,32 @@ describe('closing', () => {
     const far = put(['D...A..B'], { A: mage([SPIKE]), B: foe(), D: hero() }).start('A').dice(...d(20, 1), ...d(6, 6));
     cast(far, SPIKE, 'B');
     expect([far.u('D').hp, far.u('B').hp, far.left]).toEqual([20, 60, 0]);
+  });
+});
+
+describe('8.2: the second look at the Mishap, the Backlash, and what stands on their tables', () => {
+  it('audit rule.8-2.arcane-mishaps (5404): a 1 that Advantage throws away brings no Mishap, and one that Disadvantage keeps does', () => {
+    for (const [v, dice, n] of [[1, [1, 15], 0], [-1, [15, 1], 1]] as const) {
+      const t = duel([BOLT], { rules: [mods(`edge${n}`, { q: v > 0 ? 'castAdv' : 'castDis', v: 1 })] }).dice(...d(20, ...dice), ...d(6, n ? 3 : 2)); cast(t, BOLT, 'B');
+      expect([v, t.evs('backlash').length, t.left]).toEqual([v, n, 0]);
+    }
+  });
+  it('audit rule.8-2.arcane-mishaps.arcane-rebound (5411): an effect that lasts comes to the caster and not to the ally who was chosen, for the AP and NRG of one casting', () => {
+    // 5611: Arcane Ward costs 1 AP and 1 NRG.
+    power(WARD, { target: MATE, do: [{ op: 'cond', to: 'tgt', c: 'slowed' }] as Op[] });
+    const t = put(['A.C...B'], { A: mage([WARD]), C: hero(), B: foe() }).start('A').dice(...d(20, 1), ...d(6, 6)); cast(t, WARD, 'C');
+    expect([conds(t), conds(t, 'C'), conds(t, 'B'), t.u('A').ap, t.u('A').nrg, t.left]).toEqual([['slowed'], [], [], 8, 8, 0]);
+  });
+  it('audit rule.8-2.sorcerous-backlash (5437): a natural 1 costs Blood and rolls once although the bonus reaches 12, and a success costs none', () => {
+    const t = duel([CHAOS], { plain: [0, 0, 0, 20] }, {}, 9).dice(...d(20, 1), ...d(6, 3), ...d(6, 1, 4)); cast(t, CHAOS, 'B');
+    expect([t.u('A').hp, t.evs('backlash').length, 60 - t.u('B').hp, t.left]).toEqual([19, 1, 4, 0]);
+    t.dice(...d(20, 2), ...d(6, 2)); cast(t, CHAOS, 'B');
+    expect([t.u('A').hp, t.evs('backlash').length, t.left]).toEqual([19, 1, 0]);
+  });
+  it('audit rule.8-2.sorcerous-backlash.chaotic-echo (5442): the Prayer of an enemy fails on the 2 as well, by the normal failure of its own tradition, without a Rebuke', () => {
+    const t = put(['A....', '.....', '..C.B'], { A: mage([CHAOS]), B: foe(), C: mage([SMITE], { side: 1, plain: [0, 0, 20, 20] }) }).start('A').dice(...d(20, 1), ...d(6, 4, 2)); cast(t, CHAOS, 'B');
+    // 5961: Sacred Flame costs 2 NRG, and they are spent.
+    t.end().start('C').dice(...d(20, 2)); const hp = t.u('A').hp; cast(t, SMITE, 'A');
+    expect([result(t).ok, t.u('A').hp, t.evs('backlash').length, t.u('C').nrg, t.left]).toEqual([false, hp, 1, 7, 0]);
   });
 });

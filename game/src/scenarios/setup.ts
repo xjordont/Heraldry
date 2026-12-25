@@ -9,12 +9,17 @@ import { die } from '../engine/rng.ts';
 import { moved, touch } from '../engine/query.ts';
 import { aplOf, stand } from '../engine/setup.ts';
 import { ctx } from '../engine/flow.ts';
+import { hold } from '../engine/actors.ts';
+import { grips } from '../engine/legal.ts';
 import { LAND as LANDS } from '../engine/lands.ts';
 import { G2, objCells, occ } from '../engine/space.ts';
 import { squareName } from '../engine/summon.ts';
 import type { Ask, AskPoint, Choice, Json, Obj, Side, Sq, State, Unit } from '../engine/types.ts';
 import { layGroup, placeNpc, type Lay, type Npc } from './arrivals.ts';
 import { T } from './data.ts';
+import { KINDS } from '../setup/terrain.ts';
+import type { SideName } from '../setup/mapgen.ts';
+import { bareMap, cornerOf, edgeOf, endLand, landSpots, putLand, setMap, startLand, takeEdge, waysOf, type Land } from './ground.ts';
 import { addObj, coin, lies, markOf, reveal, value } from './objects.ts';
 import { markSpots, spots, spotsOrNear } from './placing.ts';
 import { finalGroups, packName, rollPack, swarm, type Pack } from './random.ts';
@@ -222,18 +227,58 @@ defOps({
       case 6: { party(s, v.side)!.secret = { role: (take(f) as string[])[0] }; f.step = 5; break; }
       case 7: {
         const z = def.deploy.zones, by = def.deploy.by ?? 'choice';
-        if (by === 'same') { s.scen.zone = [z[0], z[0]]; s.scen.zones = [z[0]]; f.step = 23; break; }
-        if (by === 'roles') { const n = def.roles!.names; s.scen.zone = [0, 1].map((x) => z[a.role(x as Side) === n[1] ? 1 : 0]); s.scen.zones = sides.map((x) => (s.scen.zone as string[])[x]); f.step = 23; break; }
+        if (by === 'same') { s.scen.zone = [z[0], z[0]]; s.scen.zones = [z[0]]; f.step = 31; break; }
+        if (by === 'roles') { const n = def.roles!.names; s.scen.zone = [0, 1].map((x) => z[a.role(x as Side) === n[1] ? 1 : 0]); s.scen.zones = sides.map((x) => (s.scen.zone as string[])[x]); f.step = 31; break; }
         f.step = 8;
+        if (def.deploy.edges) {
+          // 17641: any edge, chosen before there is terrain to look at. The suggestion is an edge where the map from the seed has a zone already.
+          const full = s.map, hint = edgeOf(s, z[suggest(s, z.length)]), bare = auto(s) ? null : bareMap(s), l = bare ? Object.keys(bare.zones) : [hint];
+          if (bare) setMap(s, bare);
+          if (put(g, f, noWinner(s) ? 1 : a.winner, 'setup', -1, `Choose your ${def.deploy.word}.`, l.map((id) => ({ id, label: bare ? zoneName(s, bare.zones[id]) : id, ...(bare ? { sq: bare.zones[id][bare.zones[id].length >> 1] } : {}) })), hint, { zones: l })) return;
+          if (bare) setMap(s, full);
+          break;
+        }
         if (put(g, f, noWinner(s) ? 1 : a.winner, 'setup', -1, `Choose your ${def.deploy.word}.`, z.map((id) => { const c = s.map.zones[id]; return { id, label: zoneName(s, c), sq: c[c.length >> 1] }; }), z[suggest(s, z.length)], { zones: z })) return;
         break;
       }
       case 8: {
-        const z = def.deploy.zones, own = (take(f) as string[])[0], other = z.find((x) => x !== own) ?? own;
+        const z = def.deploy.zones, pick = (take(f) as string[])[0], own = def.deploy.edges ? takeEdge(s, pick as SideName) : pick, other = z.find((x) => x !== own) ?? own;
         s.scen.zone = a.winner === 0 ? [own, other] : [other, own];
         s.scen.zones = sides.map((x) => (s.scen.zone as string[])[x]);
         g.emit('scenario', { k: 'zones', zone: s.scen.zone });
-        f.step = 23;
+        f.step = 31;
+        break;
+      }
+      case 31: {
+        // 17639: terrain that the parties place themselves, one piece after another.
+        if (!def.terrain || !variant(s, 'by-hand')) { f.step = 23; break; }
+        v.land = startLand(s, def); f.step = 32;
+        break;
+      }
+      case 32: {
+        const l = v.land as Land, x = l.wait[0], d = def.terrain![x?.d ?? 0];
+        if (!x) { endLand(s, l); delete v.land; f.step = 23; break; }
+        v.side = d.who === 'winner' ? a.winner : l.turn % 2 === 0 ? a.loser : a.winner;
+        f.step = 33;
+        const k = d.kinds ?? [x.p.kind];
+        if (put(g, f, v.side as Side, 'setup', -1, `Choose ${d.what}.`, k.map((id) => ({ id, label: KINDS[id].name })), k.includes(x.p.kind) ? x.p.kind : k[0], { what: d.what, k: 'terrain' })) return;
+        break;
+      }
+      case 33: {
+        const l = v.land as Land, x = l.wait[0], d = def.terrain![x.d], kind = (v.kind = (take(f) as string[])[0]) as string;
+        f.step = 34;
+        const ways = d.across ? waysOf(s, x.p) : null, at = ways ? [] : landSpots(s, l, x, d, kind), own = cornerOf(s, x.p);
+        if (!ways && !at.length) { v.$ = [`sq:${own}`]; break; }
+        const hint = ways ? ways[0].id : `sq:${at.includes(own) ? own : at[suggest(s, at.length)]}`;
+        if (put(g, f, v.side as Side, 'setup', -1, `Place ${d.what}.`, ways ? ways.map(({ id, label }) => ({ id, label })) : squares(s, at), hint, { what: d.what, k: 'terrain' })) return;
+        break;
+      }
+      case 34: {
+        const l = v.land as Land, x = l.wait[0], d = def.terrain![x.d], at = take(f) as string[], way = d.across ? waysOf(s, x.p).find((y) => y.id === at[0])! : null;
+        putLand(s, l, v.kind as string, way ? way.cells : sqOf(at));
+        if (d.who === 'turns') l.turn++;
+        g.emit('scenario', { k: 'terrain', id: x.p.id, side: v.side });
+        f.step = 32;
         break;
       }
       case 23: {
@@ -355,16 +400,28 @@ defOps({
         break;
       }
       case 19: {
-        // Scout's Vantage (15265): one random Group, up to 4" from where it would stand. The winner of the Setup Roll-off goes first.
-        const q = [...factsFor(s, 'shift')].sort((x, y) => Number(y.side === a.winner) - Number(x.side === a.winner)), x = q[(v.shift ??= 0) as number], l = (v.lay as Lay[]).filter((y) => !y.wait);
-        if (!x || !l.length) { f.step = 15; break; }
+        // Scout's Vantage (15265): one random Group, up to 4" from where it would stand. When both parties bring one, the winner of the Setup Roll-off chooses the order (15254).
+        const q = (v.shifts ??= factsFor(s, 'shift')) as ReturnType<typeof factsFor>, l = (v.lay as Lay[]).filter((y) => !y.wait);
+        if (!q.length || !l.length) { f.step = 15; break; }
+        if (new Set(q.map((y) => y.side)).size > 1) {
+          f.step = 27;
+          if (put(g, f, a.winner, 'setup', -1, `Both parties have a ${C.name(q[0].ent)}. Whose is resolved first?`, sides.map((y) => ({ id: `side:${y}`, label: party(s, y)!.name })), `side:${a.winner}`, { ent: q[0].ent })) return;
+          break;
+        }
+        f.step = 28;
+        break;
+      }
+      case 27: { const first = Number(String((take(f) as string[])[0]).split(':')[1]); v.shifts = [...(v.shifts as { side: Side }[])].sort((x, y) => Number(y.side === first) - Number(x.side === first)); f.step = 28; break; }
+      case 28: {
+        const x = (v.shifts as ReturnType<typeof factsFor>)[(v.shift ??= 0) as number], l = (v.lay as Lay[]).filter((y) => !y.wait);
+        if (!x) { f.step = 15; break; }
         const t = l[g.rd(l.length, C.name(x.ent), l.map((y) => y.name))], w = s.map.w, sz = D.profile(t.units[0].m).sz, at = s.map.type.reduce<Sq[]>((o, _, y) => (distHalf(w, y, 1, t.at, 1) <= 8 && canPlace(G2(s), occ(s), y, sz) ? [...o, y] : o), []);
         v.shifted = (v.lay as Lay[]).indexOf(t); f.step = 20;
         if (!at.length) { v.$ = [`sq:${t.at}`]; break; }
         if (put(g, f, x.side, 'setup', -1, `Place ${t.name} up to 4" from here.`, squares(s, at), `sq:${at.includes(t.at) ? t.at : at[0]}`, { what: t.name, k: 'group' })) return;
         break;
       }
-      case 20: { (v.lay as Lay[])[v.shifted as number].at = sqOf(take(f)); v.shift++; f.step = 19; break; }
+      case 20: { (v.lay as Lay[])[v.shifted as number].at = sqOf(take(f)); v.shift++; f.step = 28; break; }
       case 14: { (v.lay as Lay[])[v.i as number].at = sqOf(take(f)); v.i++; f.step = 13; break; }
       case 15: {
         const lay = v.lay as Lay[];
@@ -386,7 +443,23 @@ defOps({
         moved(s); touch(s);
         // 15374: one treasure marker with a hidden face, for everybody to see, before anyone is deployed.
         for (const x of factsFor(s, 'treasure')) { const l = s.objs.filter((o) => lies(o) && o.known && o.secret !== undefined && (o.kind === 'chest' || o.kind === 'treasure' || !!o.x?.n || !!o.tags?.includes('chest'))); if (l.length) reveal(g, l[g.rd(l.length, C.name(x.ent), l.map((o) => o.name))]); }
-        v.turn = sides.length === 2 ? a.loser : 0; v.placed = [0, 0]; f.step = 16;
+        v.turn = sides.length === 2 ? a.loser : 0; v.placed = [0, 0]; v.held = 0; f.step = 29;
+        break;
+      }
+      case 29: {
+        // 16172, 16640: in the teaching games each party chooses what its Heroes hold before anyone is deployed. A core party has done so already (3364).
+        const l = s.rules.id === 'core' ? [] : [v.turn as Side, (1 - (v.turn as number)) as Side].flatMap((x) => waiting(s, x, 'hero')), u = l[v.held as number];
+        if (!u) { f.step = 16; break; }
+        const held = u.items.filter((x) => x.slot === 'main' || x.slot === 'off' || x.slot === 'both').map((x) => x.name ?? C.name(x.e)), k = grips(s, u).filter((x) => x.id);
+        f.step = 30;
+        if (put(g, f, u.side as Side, 'setup', u.id, `What does ${u.name} hold?`, [{ id: 'keep', label: held.length ? `As now: ${held.join(' and ')}` : 'As now: nothing' }, ...k.map((x) => ({ id: x.id, label: x.label }))], 'keep', { k: 'hands' })) return;
+        break;
+      }
+      case 30: {
+        const l = [v.turn as Side, (1 - (v.turn as number)) as Side].flatMap((x) => waiting(s, x, 'hero')), u = l[v.held as number], x = (take(f) as string[])[0];
+        v.held++; f.step = 29;
+        const h = x === 'keep' ? null : grips(s, u).find((y) => y.id === x)?.h;
+        if (h) hold(g, s, u, h);
         break;
       }
       case 16: {

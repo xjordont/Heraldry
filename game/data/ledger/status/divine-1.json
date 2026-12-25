@@ -245,13 +245,16 @@
  },
  {
   "id": "pow.divine.dawnbolt",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "pow.divine.dawnbolt (6061): 1d8 + SPI holy, and Cover does nothing against it"
+   "pow.divine.dawnbolt (6061): 1d8 + SPI holy, and Cover does nothing against it",
+   "tests/unit/audit-divine-1.test.ts#pow.divine.dawnbolt (6061): 3 NRG or nothing"
   ],
   "implementedBy": "divine-1 author",
   "note": "Corrected by the closer: Ignore Cover is now PowerSpec.mods, so the Cover of Darkness counts for the Casting Check and the damage roll, and a zone that lets no Power through stops it.",
-  "ruling": "R-219."
+  "ruling": "R-219.",
+  "auditedBy": "sweep auditor",
+  "auditedHash": "134a0d9bad476c87"
  },
  {
   "id": "pow.divine.mercy",

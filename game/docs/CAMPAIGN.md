@@ -134,7 +134,7 @@ What has no entry in these tables throws `NotBuilt` when it is reached. An unbui
 | `regroup: [{ side, n, ent }]` | The party may reroll `n` results of Random Monster Groups (15319) |
 | `noWinner: [{ side, ent }]` | Solo: the winner's choices of the Setup Roll-off belong to nobody (15363) |
 | `treasure: [{ side, n, ent }]` | One random treasure marker is revealed before deployment (15374) |
-| `ferry: [{ side, n, ent }]` | The party may ignore the first reinforcement event. `src/scenarios/things.ts` (`arrive`) asks (15452) |
+| `ferry: [{ side, n, ent }]` | The party may ignore the first reinforcement event. The op `arrive` (`src/scenarios/things.ts`) asks, and the frame `ferry` (`arrivals.ts`) for whatever calls `reinforce()` itself (15452) |
 | any other `key` | `[{ side, ent, hero?, n?, v? }]`, from `{ k: 'fact', key, n, v }`. Add a row here |
 
 `src/scenarios/setup.ts` is the reader. Until it reads a fact, the fact has no effect: say so in your status row.

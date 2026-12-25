@@ -1,15 +1,15 @@
 // What a declaration would do, before anyone commits to it: squares, combatants, exact chances, and plain warnings.
 import type { Preview } from './api.ts';
-import { castAbility, castCost, castCover, castCtx, access, info, isScroll, specsOf, actCtx, actPath, holderOf, tougher } from './cast.ts';
+import { castAbility, castCost, castCover, castCtx, access, info, isScroll, specsOf, actCtx, actPath, holderOf, tougher, echoed } from './cast.ts';
 import { C } from './content.ts';
 import { compile, dice, num, test, type ECtx } from './expr.ts';
 import { ctx, reactOptions, checkOdds, type Ctx, type CheckArgs } from './flow.ts';
 import { objCtx, pathInfo, probe, tripWeapons } from './legal.ts';
-import { attackOdds, harmOdds, mockSrc, rolled, summary, type Odds, type SoakOpts } from './odds.ts';
+import { AHEAD, answering, attackOdds, bled, blow, declared, either, FALLS, harmOdds, holds, mockSrc, needOf, riders, rolled, struck, summary, UNHURT, type Hold, type Odds, type SoakOpts, type Toll } from './odds.ts';
 import { checkOf, scan, setName } from './ops.ts';
 import { aimView, hides } from './attack.ts';
 import { BANDAGE, tripFacts } from './battle.ts';
-import { flag, hasCond, lurking } from './query.ts';
+import { flag, hasCond, lurking, price } from './query.ts';
 import { terms } from './roll.ts';
 import { covered, on, unitsAt } from './space.ts';
 import { foretell, hiddenHelp, place, reached } from './cast.ts';
@@ -30,7 +30,7 @@ export function mockPower(s: State, u: Unit, id: string, k: Src['k'], specs: Tar
   return src;
 }
 
-export type Harm = Map<Uid, { dist: Float64Array; crit: number }>;
+export type Harm = Map<Uid, Toll>;
 export interface HarmOpts {
   /** What stands between a roll and each combatant: Reactions that have been declared, or could be. */
   guard?: (t: Uid) => SoakOpts;
@@ -43,22 +43,34 @@ export interface HarmOpts {
 }
 /** Expected damage of a program to each combatant, followed through Checks and conditions as they stand now. */
 export function harmOf(s: State, u: Unit, prog: string, c: Ctx, src: Src, h: HarmOpts = {}): Harm {
-  const out: Harm = h.out ?? new Map(), g = probe(s), saves = new Map<Uid, number>();
-  let die = h.crit ?? 0;
-  const e = (x: Ctx): ECtx => ({ ...lookCtx(s, x), src });
-  const add = (out: Harm, t: Uid, o: { dist: Float64Array; crit: number }, p: number): void => {
-    const was = out.get(t) ?? { dist: Float64Array.of(1), crit: 0 }, n = new Float64Array(256);
-    for (let i = 0; i < was.dist.length; i++) if (was.dist[i]) for (let j = 0; j < o.dist.length; j++) { const q = o.dist[j] * p + (j === 0 ? 1 - p : 0); if (q) n[Math.min(255, i + j)] += was.dist[i] * q; }
-    out.set(t, { dist: n, crit: Math.max(was.crit, o.crit * p) });
+  const out: Harm = h.out ?? new Map(), saves = new Map<Uid, number>(), keeps = new Map<string, Hold>();
+  // What another rule does inside an attack or a Power is no roll of that attack or Power (3074, 4419).
+  const root = c.ent ?? prog.split('#')[0], rider = src.k === 'attack' || src.k === 'riposte' || src.ent !== root;
+  let g = probe(s), die = h.crit ?? 0, last: Uid[] | null = null;
+  /** What answers the first roll of a Source may have answered it for good, so the next one is asked about as things are then. */
+  const again = (): void => {
+    const z = last && !rider && answering(s, src, last) ? declared(s, src, 'attackRolled', { r: 0, targets: last }) : null;
+    if (last && !rider) { src = z?.src ?? { ...src, dealt: { ...src.dealt }, v: { ...src.v } }; delete src.v!.extra; for (const t of last) src.dealt[t] = Math.max(1, src.dealt[t] ?? 0); }
+    if (z) { s = z.s; u = s.units[u.id]; g = probe(s); }
+    last = null;
   };
-  const run = (path: string, x: Ctx, p: number, out: Harm): void => {
+  const e = (x: Ctx): ECtx => ({ ...lookCtx(s, x), src });
+  const add = (out: Harm, t: Uid, o: { dist: Float64Array; crit: number }, kind: 'damage' | 'loss' | 'sure'): void => {
+    const v = s.units[t], k = `${t}|${kind}`, hold = keeps.get(k) ?? (kind === 'sure' ? FALLS : holds(s, v, src, src.by, kind));
+    keeps.set(k, hold);
+    out.set(t, struck(out.get(t) ?? UNHURT, o.dist, needOf(v), hold, kind === 'damage' && !rider ? riders(s, src, v, false) : [], o.crit));
+  };
+  /** One branch or the other, never both. */
+  const mix = (out: Harm, yes: Harm, no: Harm, q: number): void => { for (const t of new Set([...yes.keys(), ...no.keys()])) out.set(t, either(yes.get(t) ?? UNHURT, q, no.get(t) ?? UNHURT)); };
+  const run = (path: string, x: Ctx, out: Harm): void => {
     const ops = C.progs.get(path) ?? [];
     ops.forEach((op: Op, i) => {
       const at = `${path}.${i}`, who = (w: string): Uid[] => { try { return resolveWho(g, x, w); } catch { return []; } };
       const ok = (cond: string | undefined, t?: Uid): boolean => { if (!cond) return true; try { return !!test(cond, e(t === undefined ? x : { ...x, tgt: t })); } catch { return true; } };
       switch (op.op) {
         case 'damage': {
-          const l = who(op.to).filter((t) => ok(op.if, t)), spell = src.k === 'power' || src.k === 'scroll', sep = l.length > 1 && (op.sep ?? (!spell && !src.area)), crit = spell && l.length ? die : 0;
+          again();
+          const l = who(op.to).filter((t) => ok(op.if, t)), spell = !rider && (src.k === 'power' || src.k === 'scroll'), sep = l.length > 1 && (op.sep ?? (!spell && !src.area)), crit = spell && l.length ? die : 0;
           if (crit) die = 0;
           for (const t of l) {
             const y = e({ ...x, tgt: t });
@@ -66,18 +78,19 @@ export function harmOf(s: State, u: Unit, prog: string, c: Ctx, src: Src, h: Har
             const r = terms(op.roll, type, y);
             for (const a of op.also ?? []) { const z = terms(a.roll, a.type, y); r.base.push(...z.base); r.flat.push(...z.flat); }
             const v = s.units[t], cover = spell && !src.area && src.ranged && covered(s, u, l.length === 1 ? l : l.filter((z) => src.tg.includes(z)), Number(src.v?.far ?? 999), src);
-            const one = l.length === 1 || sep, saved = saves.get(t) ?? (op.half ? (ok(op.half, t) ? 1 : 0) : 0), odds = (base: typeof r.base): Odds => harmOdds(s, { u: src.by, sid: -1, tgt: one ? t : -1, ...(one ? {} : { tgs: l }), base, flat: r.flat, adv: src.by >= 0 && hides(s, s.units[src.by], src, l) ? ['Hidden'] : [], dis: cover ? ['Cover'] : [], noTm: true, traits: [], why: '', ...(spell ? {} : { bare: true, noCrit: true }) }, src, v, { ...h.guard?.(t), ...(op.half ? { save: saved } : {}), ...(op.ignoreAv ? { noAv: true } : {}), ...(spell ? {} : { plain: true }) });
+            const one = l.length === 1 || sep, saved = saves.get(t) ?? (op.half ? (ok(op.half, t) ? 1 : 0) : 0), odds = (base: typeof r.base): Odds => harmOdds(s, { u: src.by, sid: -1, tgt: one ? t : -1, ...(one ? {} : { tgs: l }), base, flat: r.flat, adv: src.by >= 0 && hides(s, s.units[src.by], src, l) ? ['Hidden'] : [], dis: cover ? ['Cover'] : [], noTm: true, traits: [], why: '', ...(spell ? {} : { bare: true, noCrit: true }) }, src, v, { ...h.guard?.(t), ...(op.half ? { save: saved } : {}), ...(op.ignoreAv ? { noAv: true } : {}), ...(spell ? {} : { plain: true }), ...(rider ? { rider: true } : {}) });
             const o = odds(r.base);
             if (crit) { const b = r.base.length ? r.base.map((x, j) => (j ? x : { ...x, n: x.n + 1 })) : [{ n: 1, sides: 4, type }], y = odds(b); for (let j = 0; j < 256; j++) o.dist[j] = (o.dist[j] ?? 0) * (1 - crit) + (y.dist[j] ?? 0) * crit; o.crit = o.crit * (1 - crit) + y.crit * crit; }
-            add(out, t, o, p);
+            add(out, t, o, 'damage');
           }
+          if (l.length) last = l;
           return;
         }
         case 'lose': {
           for (const t of who(op.to).filter((z) => ok(op.if, z))) {
             const y = e({ ...x, tgt: t }), d = dice(op.roll), dist = d.dice.length ? rolled(d, y) : new Float64Array(256);
             if (!d.dice.length) dist[Math.max(0, Math.min(255, num(op.roll, y)))] = 1;
-            add(out, t, { dist, crit: 0 }, p);
+            add(out, t, { dist, crit: 0 }, op.sure === true ? 'sure' : 'loss');
           }
           return;
         }
@@ -86,30 +99,39 @@ export function harmOf(s: State, u: Unit, prog: string, c: Ctx, src: Src, h: Har
             const q = checkOdds(g, checkOf(g, x, at, op, t, src), src) / 400;
             saves.set(t, q);
             const z = { ...x, tgt: t };
-            // One branch or the other, never both.
-            const yes: Harm = new Map(), no: Harm = new Map(), none = { dist: Float64Array.of(1), crit: 0 };
-            if (op.pass && q > 0) run(`${at}.pass`, z, 1, yes);
-            if (op.fail && q < 1) run(`${at}.fail`, z, 1, no);
-            for (const v of new Set([...yes.keys(), ...no.keys()])) { const a = yes.get(v) ?? none, b = no.get(v) ?? none; add(out, v, { dist: Float64Array.from({ length: 256 }, (_, i) => (a.dist[i] ?? 0) * q + (b.dist[i] ?? 0) * (1 - q)), crit: a.crit * q + b.crit * (1 - q) }, p); }
+            const yes: Harm = new Map(out), no: Harm = new Map(out), was = die;
+            if (op.pass && q > 0) run(`${at}.pass`, z, yes);
+            const left = die; die = was;
+            if (op.fail && q < 1) run(`${at}.fail`, z, no);
+            die = left * q + die * (1 - q);
+            mix(out, yes, no, q);
           }
           return;
         }
-        case 'if': if (ok(op.if)) run(`${at}.then`, x, p, out); else if (op.else) run(`${at}.else`, x, p, out); return;
+        case 'if': if (ok(op.if)) run(`${at}.then`, x, out); else if (op.else) run(`${at}.else`, x, out); return;
         case 'each': if (op.own) {
-          split(op.of, '+').flatMap(who).filter((z) => ok(op.if, z)).forEach((t, i, l) => { const y = { ...x, tgt: t, it: t, names: { ...x.names, i: i + 1, share: shares(op.share === undefined ? 0 : num(op.share, e(x)), l.length)[0][i] } }; run(`${at}.do`, y, p, out); });
+          split(op.of, '+').flatMap(who).filter((z) => ok(op.if, z)).forEach((t, i, l) => { const y = { ...x, tgt: t, it: t, names: { ...x.names, i: i + 1, share: shares(op.share === undefined ? 0 : num(op.share, e(x)), l.length)[0][i] } }; run(`${at}.do`, y, out); });
           return;
         }
-        for (const t of who(op.of).filter((z) => ok(op.if, z))) run(`${at}.do`, { ...x, tgt: t, it: t }, p, out); return;
+        for (const t of who(op.of).filter((z) => ok(op.if, z))) run(`${at}.do`, { ...x, tgt: t, it: t }, out); return;
         default:
       }
     });
   };
-  run(prog, c, h.p ?? 1, out);
+  if (h.p === undefined || h.p >= 1) run(prog, c, out);
+  else { const yes: Harm = new Map(out); run(prog, c, yes); mix(out, yes, new Map(out), h.p); }
   return out;
 }
-/** Everything that a Power does once it takes effect, with what Empower and a Critical Cast add. `crit`: the chance of the latter. */
-export function powerHarm(s: State, u: Unit, id: string, emp: number, c: Ctx, src: Src, crit: number, guard?: HarmOpts['guard']): Harm {
-  const P = C.powers.get(id)!, own = !!P.crit, k = P.spec.crit ?? (src.damaging ? 'damage' : 'none'), out = harmOf(s, u, P.prog, c, src, { guard, crit: !own && k === 'damage' ? crit : 0 }), more = P.emp[emp]?.prog;
+AHEAD.harm = (s, u, prog, c, src) => harmOf(s, u, prog, c, src);
+AHEAD.check = (s, src, c, path, o, u) => { const g = probe(s); return checkOdds(g, checkOf(g, c, path, o, u, src ?? undefined), src ?? undefined) / 400; };
+/** Everything that a Power does once it takes effect, with what Empower and a Critical Cast add. `crit`: the chance of the latter. `fail`: the chance that a Sorcery asks for its Blood Price, which rules may answer. */
+export function powerHarm(s: State, u: Unit, id: string, emp: number, c: Ctx, src: Src, crit: number, guard?: HarmOpts['guard'], fail = 0): Harm {
+  const P = C.powers.get(id)!, own = !!P.crit, k = P.spec.crit ?? (src.damaging ? 'damage' : 'none'), out: Harm = new Map(), more = P.emp[emp]?.prog;
+  // The Blood Price comes first.
+  if (P.spec.blood?.always) fail = 1;
+  const x = info(id), paid = fail > 0 && x.trad === 'sorcery' && x.blood > 0 ? price(s, 'costBlood', u.id, x.blood, 0, { src, e: { ent: id, tier: x.tier, blood: x.blood, ok: 0 } }) : 0;
+  if (paid > 0) for (const [t, l] of bled(s, u, paid, (prog, y) => mockPower(s, u, y.ent ?? id, 'ability', [], { tg: [], aff: [] }, prog, y))) for (const h of l) { const was = out.get(t) ?? UNHURT, v = s.units[t]; out.set(t, either(blow(was, h.dist, needOf(v), holds(s, v, null, u.id, 'loss')), fail, was)); }
+  harmOf(s, u, P.prog, c, src, { guard, out, crit: !own && k === 'damage' ? crit : 0 });
   if (more) harmOf(s, u, more, c, src, { guard, out });
   if (own && crit) harmOf(s, u, P.crit!, c, src, { guard, out, p: crit });
   return out;
@@ -121,7 +143,7 @@ export function castOdds(s: State, u: Unit, id: string, src: Src, r: { emp: numb
   if (tougher(s, u, P, r.emp, r.c, r.aff)) dis.push('Monster of a higher Level');
   if (scr && !access(u, x.trad, x.tier)) dis.push('No access to this Power');
   if (src.harmful && castCover(s, u, r.specs, r.sel, r.c, src)) dis.push('Cover');
-  const a: CheckArgs = { u: u.id, ab: castAbility(x.trad), kind: 'cast', why: '', ent: id, ...(src.id >= 0 ? { sid: src.id } : {}), ...(r.hidden ? { adv: ['Hidden'] } : {}), ...(dis.length ? { dis } : {}), aff: r.aff, against: 'cast', e: { ent: id, tier: x.tier, trad: x.trad, scroll: scr ? 1 : 0, damaging: src.damaging ? 1 : 0, harmful: src.harmful ? 1 : 0, react: r.react ? 1 : 0 } };
+  const a: CheckArgs = { u: u.id, ab: castAbility(x.trad), kind: 'cast', why: '', ent: id, ...(echoed(s, u) ? { echo: true } : {}), ...(src.id >= 0 ? { sid: src.id } : {}), ...(r.hidden ? { adv: ['Hidden'] } : {}), ...(dis.length ? { dis } : {}), aff: r.aff, against: 'cast', e: { ent: id, tier: x.tier, trad: x.trad, scroll: scr ? 1 : 0, damaging: src.damaging ? 1 : 0, harmful: src.harmful ? 1 : 0, react: r.react ? 1 : 0 } };
   return { pass: checkOdds(g, a, src) / 400, crit: checkOdds(g, { ...a, tn: 999 }, src) / 400, dis };
 }
 
@@ -158,11 +180,13 @@ export function preview(s: State, id: Uid, a: ActionDecl): Preview {
       for (const k in c.names ?? {}) if (typeof c.names![k] === 'string') c.names![k] = compile(c.names![k])(lookCtx(s, c));
       spread(s, u, specs, a.sel, c, out, danger);
       const src = mockPower(s, u, pid, isScroll(pid) ? 'scroll' : 'power', specs, { tg: out.tg ?? [], aff: out.hits }, P.prog, c);
-      const harmful = P.spec.harmful ?? src.harmful, k = castOdds(s, u, pid, { ...src, harmful }, { emp, c, specs, sel: a.sel, aff: out.hits, hidden: hiddenHelp(s, u, harmful, [P.prog, P.emp[emp]?.prog], true) === 2 }), free = x.trad === 'sorcery';
+      // What answers the declaration comes before the Casting Check, and may do anything.
+      const ready = declared(s, src, 'castDeclared', { tier: x.tier, trad: x.trad, kind: pid }), s1 = ready?.s ?? s, u1 = s1.units[id], src1 = ready?.src ?? src;
+      const harmful = P.spec.harmful ?? src.harmful, k = castOdds(s1, u1, pid, { ...src1, harmful }, { emp, c, specs, sel: a.sel, aff: out.hits, hidden: hiddenHelp(s, u, harmful, [P.prog, P.emp[emp]?.prog], true) === 2 }), free = x.trad === 'sorcery';
       out.check = k.pass;
       for (const d of k.dis) warn(`${d}: Disadvantage on the Casting Check.`);
       // If it takes effect, which a Sorcery does whatever the Check shows.
-      for (const [t, h] of powerHarm(s, u, pid, emp, c, src, free || !k.pass ? k.crit : k.crit / k.pass)) { const v = s.units[t]; out.odds.push(row(t, summary(h.dist, v.hp > 0 ? v.hp + v.thp : 1, h.crit), src.ranged && covered(s, u, [t], Number(src.v?.far ?? 999), src))); }
+      for (const [t, h] of powerHarm(s1, u1, pid, emp, c, src1, free || !k.pass ? k.crit : k.crit / k.pass, undefined, 1 - k.pass)) { out.odds.push(row(t, summary(h.dist, needOf(s.units[t]), h.crit, h.ko), src.ranged && covered(s, u, [t], Number(src.v?.far ?? 999), src))); }
       if (src.harmful) { hidden(src); answers(src, 'cast'); answers(src, 'declare'); }
       void castCost;
       break;
@@ -173,7 +197,7 @@ export function preview(s: State, id: Uid, a: ActionDecl): Preview {
       const c = actCtx(s, u, act, a.opts, a.k === 'item' ? a.i : undefined, of), specs = act.spec.target ?? [];
       spread(s, u, specs, a.sel, c, out, danger);
       const src = mockPower(s, u, act.ent, a.k, specs, { tg: out.tg ?? [], aff: out.hits }, act.prog, c);
-      for (const [t, h] of harmOf(s, u, act.prog, c, src)) { const v = s.units[t]; out.odds.push(row(t, summary(h.dist, v.hp > 0 ? v.hp + v.thp : 1, h.crit))); }
+      for (const [t, h] of harmOf(s, u, act.prog, c, src)) out.odds.push(row(t, summary(h.dist, needOf(s.units[t]), h.crit, h.ko)));
       if (src.harmful) { hidden(src); answers(src, 'declare'); }
       const op = act.spec.interact || of >= 0 ? C.progs.get(act.prog)?.[0] : undefined;
       if (op?.op === 'check' && op.who === 'self') out.check = checkOdds(g, checkOf(g, c, `${act.prog}.0`, op, u.id)) / 400;

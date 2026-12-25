@@ -21,6 +21,8 @@ export function printedOf(db: Db, id: string): Printed | undefined {
 const block = (p: Printed | undefined, ...labels: string[]): Block | undefined => { for (const l of labels) { const b = p?.blocks.find((x) => x.label === l); if (b) return b; } return undefined; };
 const rule = (db: Db, id: string): string => { const l = (db.raw as unknown as { rules: { id: string; lines?: [number, number] }[] }).rules, e = l.find((x) => x.id === id); try { return e ? db.textOf(e as never) : ''; } catch { return ''; } };
 
+/** The last round of a scenario, or 0 when it has no round limit, as most of the Triumph Finale (15875). */
+export const roundsOf = (scenario: string): number => { const n = SCN.scenarios.get(scenario)?.rounds ?? 8; return Number.isFinite(n) ? n : 0; };
 export interface Fact { k: 'win' | 'lose' | 'rounds' | 'exits' | 'tie' | 'clock'; head: string; /** Markdown of the book, or a plain sentence of ours. */ text: string; /** Line of the manuscript. */ line?: number }
 /** What wins, what loses, the round limit, and the exits. */
 export function facts(db: Db, scenario: string, mode: Plan['mode']): Fact[] {
@@ -38,7 +40,8 @@ export function facts(db: Db, scenario: string, mode: Plan['mode']): Fact[] {
     if (!core) put('lose', 'What to look out for', block(p, 'Dropping Treasure', 'Teaching Knockouts'));
     put('tie', 'If it is a tie', block(p, 'Tiebreaker'));
   }
-  put('rounds', 'Round limit', `**${def?.rounds ?? 8}** rounds.`);
+  const last = roundsOf(scenario);
+  put('rounds', 'Round limit', last ? `**${last}** rounds.` : 'There is no round limit.');
   put('exits', 'The way out', block(p, 'Extraction', 'Escape Conditions'));
   return out;
 }
@@ -75,7 +78,7 @@ export function briefing(db: Db, s: State, plan: Plan, deeds: readonly Deed[]): 
   for (const id of sec) { const e = (T.secondary.get(s.map.climate) ?? []).find((x) => x.id === id); goals.push({ name: e?.name ?? 'Secondary Objective', now: secondaryDone(s, id) ? 1 : 0, of: 1, done: secondaryDone(s, id), secondary: true }); }
   const w = (T.weather.get(s.map.climate) ?? []).find((x) => x.id === s.scen.wea);
   return {
-    ent: plan.scenario, facts: facts(db, plan.scenario, plan.mode), name: p?.name ?? 'Battle', rounds: SCN.scenarios.get(plan.scenario)?.rounds ?? 8, goals, clock: clockOf(db, s), ...(w ? { weather: { name: w.name, text: plain(w.effect), ent: w.id } } : {}),
+    ent: plan.scenario, facts: facts(db, plan.scenario, plan.mode), name: p?.name ?? 'Battle', rounds: roundsOf(plan.scenario), goals, clock: clockOf(db, s), ...(w ? { weather: { name: w.name, text: plain(w.effect), ent: w.id } } : {}),
     coins: pve ? [account(s, 0)] : [account(s, 0), account(s, 1)], ...(s.over ? { report: report(s, plan, deeds) } : {}),
   };
 }

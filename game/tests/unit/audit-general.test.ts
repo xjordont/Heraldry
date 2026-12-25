@@ -439,3 +439,27 @@ it('gen.topple (2627): a Boss is no exception', () => {
   const t = maul(['AB......'], { B: { m: 'mon.dire-wolf', hp: 30 } }).set((s) => { const u = s.units[1]; u.mon = { ...u.mon, boss: true } as never; }).start('A').say('Topple').dice([12, 4]).act('attack:0', 'B');
   expect([has(t, 'B', 'prone'), t.u('A').ap]).toEqual([true, 3]);
 });
+
+it('gen.field-scholar (2646): two reasons are still one Advantage, Disadvantage cancels it, and a lock is neither objective nor hazard', () => {
+  const s = ['gen.field-scholar'];
+  expect([two(s, { ab: 'INT', about: 'monster hazard objective' }), two(s, { ab: 'INT', about: 'monster', dis: '1' }), two(s, { ab: 'INT', about: 'lock' }), two(s, { ab: 'SPI', about: 'hazard' }), two([], { ab: 'INT', about: 'hazard' })]).toEqual([2, 1, 1, 1, 1]);
+});
+it('gen.savvy (2650): a natural 1 brings its consequences and does not use Savvy up, so the next failure of the round is spared', () => {
+  const k = kit([{ op: 'check', who: 'self', ab: 'INT', tn: 20, about: 'lock', fail: [{ op: 'lose', to: 'self', roll: '3' }] }], { interact: true });
+  const t = put(['A...'], { A: hero(['gen.savvy', k.r]) }).start('A').dice([20, 1]).act(k.go);
+  expect(lost(t, 'A')).toBe(3);
+  t.dice([20, 2]).act(k.go); expect(lost(t, 'A')).toBe(3);
+  t.dice([20, 2]).act(k.go); expect([lost(t, 'A'), t.left]).toEqual([6, 0]);
+});
+it('gen.resist-power (2663): 3 NRG or nothing, not across 7", and two who have it may each save one from the same Power', () => {
+  power(BOLT, { target: [{ t: 'area', shape: { burst: 1 }, range: 12, hits: 'any' }], do: [{ op: 'cond', to: 'area', c: 'prone' }] });
+  const go = (row: string, nrg: number): Table => {
+    const guard = (): Who => hero(['gen.resist-power', rule({ mods: [{ q: 'nrgMax', v: 9 }] })], { rec: { cls: 'cls.wizard' } });
+    const who: Record<string, Who> = { B: caster([], [BOLT], { side: 1 }), C: hero(), D: hero(), A: guard(), ...(row.includes('E') ? { E: guard() } : {}) };
+    const t = put([row], who);
+    t.set((s) => { for (const x of ['A', 'E']) if (row.includes(x)) s.units[t.id(x)].nrg = nrg; });
+    return t.start('B').say('Resist Power', 'Resist Power').dice([20, 15]).act(`power:${BOLT}`, { at: [4, 0] });
+  };
+  const down = (t: Table): number => ['C', 'D'].filter((x) => has(t, x, 'prone')).length;
+  expect([down(go('B...CD..A.E', 3)), down(go('B...CD..A..', 3)), down(go('B...CD..A..', 2)), down(go('B...CD......A', 3))]).toEqual([0, 1, 2, 2]);
+});

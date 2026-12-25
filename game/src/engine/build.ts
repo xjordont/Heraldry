@@ -1,12 +1,16 @@
 // From a Hero's record to a combatant, and which items are in hand when nothing says otherwise.
 import type { HeroRecord, HirelingRecord } from './api.ts';
 import { actor, arm, blank, enlist, holdNo, lasting, stow } from './actors.ts';
+import { C } from './content.ts';
 import { D } from './data.ts';
-import { ability, maxHp, maxLuck, maxNrg, touch } from './query.ts';
+import { ability, flag, maxHp, maxLuck, maxNrg, touch } from './query.ts';
 import type { ItemInst, Side, State, Unit } from './types.ts';
 
 const WORN = { chest: 'chest', head: 'head', cloak: 'cloak', gloves: 'gloves', boots: 'boots', belt: 'belt', neck: 'neck' } as const;
 const meets = (s: State, u: Unit, it: ItemInst): boolean => !s.rules.gearLimits || Object.entries(D.asks(it).req).every(([a, n]) => lasting(s, u, a as 'STR', it.e) >= (n ?? 0));
+/** A metal weapon or shield in hand stops every Arcane Spell and Druidic Ritual (5271), so whoever knows one begins with it carried. Elven weapons do not count (5273). */
+const stops = (it: ItemInst): boolean => { const w = D.weapon(it); return (!!w?.metal && !w.traits.includes('elven')) || !!D.shield(it)?.castMetal; };
+const casts = (s: State, u: Unit): boolean => u.powers.some((p) => { const { trad } = D.power(p); return (trad === 'arcane' || trad === 'druidic') && !flag(s, 'custom', u.id, { e: { k: 'castInMetal', trad } }); });
 /** Equips the first legal item for each slot, and fills the hands in the order of the list: a weapon, then a shield, then a second Light weapon. What the record has equipped already stays. */
 export function outfit(s: State, u: Unit): void {
   const items = u.items;
@@ -23,7 +27,8 @@ export function outfit(s: State, u: Unit): void {
   // What is worn may change a score that a weapon or a shield asks for.
   touch(s);
   if (set.length) return;
-  const hand = (i: number, k: 'main' | 'off' | 'both', held: { main?: number }): boolean => !holdNo(s, u, { ...held, [k]: i });
+  const free = casts(s, u);
+  const hand = (i: number, k: 'main' | 'off' | 'both', held: { main?: number }): boolean => !(free && stops(items[i])) && !holdNo(s, u, { ...held, [k]: i });
   // A shield that is a weapon too comes first only when there is no other weapon.
   const arms = (it: ItemInst, i: number): boolean => { const w = D.weapon(it); return !!w && w.hands !== 0 && (hand(i, 'main', {}) || hand(i, 'both', {})); }, pure = items.findIndex((it, i) => !D.shield(it) && arms(it, i)), main = pure < 0 ? items.findIndex(arms) : pure;
   if (main < 0) { const sh = items.findIndex((it, i) => !!D.shield(it) && hand(i, 'off', {})); if (sh >= 0) items[sh].slot = 'off'; return; }
@@ -47,6 +52,8 @@ export function hero(s: State, r: HeroRecord, side: Side): Unit {
   if (k.martial) (u.x ??= {}).martial = 1;
   enlist(s, u);
   for (const p of [...k.rules, ...(r.marks ?? [])]) u.rules.push({ r: p, id: s.nextId++, own: -1 });
+  // What is printed on this Hero's own sheet alone (17333).
+  if (C.rules.has(r.id)) u.rules.push({ r: r.id, id: s.nextId++, own: -1 });
   touch(s);
   outfit(s, u);
   arm(u);

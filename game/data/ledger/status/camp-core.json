@@ -230,13 +230,18 @@
  },
  {
   "id": "rule.11-2-1",
-  "status": "implemented",
+  "status": "audited",
   "tests": [
    "rule.11-2-1 (15254): one d10 for each party, after the Active Party and before the battlef",
-   "tests/campaign/audit-camp-core.test.ts#audit rule.11-2-1, exp.8 (15254, 15265):"
+   "tests/campaign/audit-camp-core.test.ts#audit rule.11-2-1, exp.8 (15254, 15265):",
+   "tests/campaign/engine-gaps.test.ts#rule.11-2-1 (15254): the winner",
+   "tests/campaign/engine-gaps.test.ts#rule.11-2-1 (15254): one Vantage",
+   "tests/campaign/audit-camp-core.test.ts#audit rule.11-2-1 (15254, 11078)"
   ],
   "implementedBy": "camp-core author",
-  "note": "All ten events work on a real board. When both parties bring an effect with the same timing (two Scout's Vantages), the winner of the Setup Roll-off goes first, but is not asked for the order (src/scenarios/setup.ts, step 19)."
+  "note": "All ten events work on a real board. Of the results, only two Scout's Vantages have an order that matters, and the winner of the Setup Roll-off is asked for it.",
+  "auditedBy": "adventure auditor",
+  "auditedHash": "aa646bcfef2a6512"
  },
  {
   "id": "rule.11-2-2",

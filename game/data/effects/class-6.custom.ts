@@ -5,10 +5,11 @@
 import { human, isAlly, take, type Ctx, type CustomFile, type ECtx, type G, type State, type Src, type Uid } from '../../src/engine/custom.ts';
 import type { Choice } from '../../src/engine/types.ts';
 
-/** `hit`: the enemies whom the roll affects. `hurt`: those whom the Source has damaged, standing or fallen. */
-function enemies(s: State, src: Src | null, self: Uid, of: 'hit' | 'hurt'): Uid[] {
+type Of = 'hit' | 'hurt' | 'roll';
+/** `hit`: the enemies whom the Source affects. `roll`: only those of them for whom this one roll was made (3149). `hurt`: those whom the Source has damaged, standing or fallen. */
+function enemies(s: State, src: Src | null, self: Uid, of: Of, rolled?: unknown): Uid[] {
   if (!src) return [];
-  const l = of === 'hit' ? src.aff.filter((t) => src.dodged[t] !== 1 && s.units[t].at === 'in') : Object.keys(src.dealt).map(Number).filter((t) => src.dealt[t] > 0);
+  const l = of !== 'hurt' ? (of === 'roll' && Array.isArray(rolled) ? (rolled as Uid[]) : src.aff).filter((t) => src.dodged[t] !== 1 && s.units[t].at === 'in') : Object.keys(src.dealt).map(Number).filter((t) => src.dealt[t] > 0);
   // Whoever has fallen is nobody's enemy any more, so ask who is not on the side of the user.
   return [...new Set(l)].filter((t) => t !== self && !isAlly(s, s.units[self], s.units[t]));
 }
@@ -22,11 +23,11 @@ function zoneAt(s: State, src: Src): number | undefined {
 
 export default {
   ops: {
-    /** a: { of, title }. The one chosen is saved as `$foe`, and `n('foe')` is 0 when there is nobody. */
+    /** a: { of, title }. `of: 'roll'` is for the hook attackRolled. The one chosen is saved as `$foe`, and `n('foe')` is 0 when there is nobody. */
     pickFoe(g: G, f) {
-      const c = f.v.c as Ctx, u = g.s.units[c.self], { of, title } = f.v.a as { of: 'hit' | 'hurt'; title: string };
+      const c = f.v.c as Ctx, u = g.s.units[c.self], { of, title } = f.v.a as { of: Of; title: string };
       if (f.step === 0) {
-        const l = enemies(g.s, g.srcOpt(c.src), c.self, of);
+        const l = enemies(g.s, g.srcOpt(c.src), c.self, of, c.e?.targets);
         if (l.length < 2 || !human(u.side)) return g.pop({ names: { foe: l.length ? [l[l.length < 2 ? 0 : g.rd(l.length, title)]] : [] } });
         f.step = 1;
         return g.ask(u.side, 'units', u.id, title, l.map((t): Choice => ({ id: String(t), label: g.s.units[t].name, u: t })), { ent: c.ent });
@@ -60,6 +61,7 @@ export default {
   },
   fns: {
     foesHit: (c: ECtx, self: Uid) => enemies(c.s, c.src, self, 'hit').length,
+    foesRolled: (c: ECtx, self: Uid) => enemies(c.s, c.src, self, 'roll', c.e?.targets).length,
     foesHurt: (c: ECtx, self: Uid) => enemies(c.s, c.src, self, 'hurt').length,
     /** Has this roll of the Source the flat bonus for them, or did an earlier one have it (R-77)? */
     flatDue: (c: ECtx, tgt: Uid) => ((c.src?.v?.rolled as Uid[] | undefined)?.includes(tgt) ? 0 : 1),

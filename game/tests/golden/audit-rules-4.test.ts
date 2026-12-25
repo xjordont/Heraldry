@@ -681,6 +681,25 @@ describe('4.5 Reactions (1425 to 1453)', () => {
     const t = T(['GA....'], { A: H(), G: { m: 'mon.skeleton-warrior', rules: [alert] } }).say('reflex').start('A').free().move(5, 0);
     expect([reacted(t, 'G'), t.u('G').ap, hurt(t, 'A') > 0]).toEqual([1, 0, true]);
   });
+  it('rule.4-5 (1443): a Monster that may react Dodges for nothing, whatever a rule adds to the cost, and still only once for each source', () => {
+    // 1122: Monsters do not spend AP, so there is nothing that could cost more. 1445: one Reaction for each source, and another source has its own.
+    const alert = M('alert', { q: 'canReact' }), dear = M('dodgeDear', { q: 'costAp', v: 1, if: "e('kind') == 'react.dodge'" } as Mod);
+    const t = T(['GA....'], { A: H(), G: { m: 'mon.dire-wolf', rules: [alert, dear] } }).start('A').dice();
+    for (const n of [1, 2]) {
+      // 527: a Monster rolls no Check, and the Dodge fails. The club deals 3, less AV 1 (7930). The second attack of an activation has Disadvantage: two dice.
+      t.say('react.dodge').dice(...Array.from({ length: n }, (): [number, number] => [4, 3])).act('attack:0', 'G');
+      expect([n, t.left, reacted(t, 'G'), hurt(t, 'G'), t.u('G').ap, t.u('G').spentAp]).toEqual([n, 0, n, 2 * n, 0, 0]);
+    }
+    // The same rule makes it dearer for a Hero: 2 AP, and with 1 AP none.
+    const hero = (ap: number): [number, number] => { const q = T(['EA....'], { A: H(), E: E({ ap, rules: [dear] }) }).start('A').say('react.dodge').free().act('attack:0', 'E'); return [reacted(q, 'E'), q.u('E').ap]; };
+    expect([hero(3), hero(1)]).toEqual([[1, 1], [0, 1]]);
+  });
+  it('rule.4-5 (1443): without a rule that allows it a Monster is never asked, and a Hireling pays as a Hero does', () => {
+    const t = T(['GA....'], { A: H(), G: { m: 'mon.skeleton-warrior' } }).start('A').free().move(5, 0);
+    expect([offers(t, 'G'), reacted(t, 'G')]).toEqual([[], 0]);
+    const h = (ap: number): [number, number] => { const q = T(['KE....'], { K: { hire: 'hire.guard', ap }, E: E() }).say('reflex').start('E').free().move(5, 0); return [reacted(q, 'K'), q.u('K').ap]; };
+    expect([h(2), h(0)]).toEqual([[1, 1], [0, 0]]);
+  });
   it('rule.4-5 (1443): an allied Summon that is granted Reactions pays for them, and one without AP has none', () => {
     const alert = M('alert', { q: 'canReact' });
     const t = (ap: number): [number, number] => { const q = T(['SE....'], { S: { m: 'mon.summon.dire-wolf', side: 0, rules: [alert], ap }, E: E() }).say('reflex').start('E').free().move(5, 0); return [reacted(q, 'S'), q.u('S').ap]; };

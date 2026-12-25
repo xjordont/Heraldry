@@ -26,6 +26,8 @@ export interface MoveOpts {
   act?: 1;
   /** A rule grants the movement: e('granted'). `by` is who made that rule, or -1. */
   granted?: 1; by?: Uid;
+  /** A Monster's AI Step or Special Ability directs it: e('ability'), beside e('act') or e('granted'). Their normal movement has e('act') alone (4397, 7790). */
+  ability?: 1;
   /** Never beside an enemy (6070, 6236). */
   clear?: boolean;
   /** Every step ends nearer to `toward`, or farther from `away` (R-142), and not only the last one. */
@@ -36,7 +38,7 @@ export interface MoveOpts {
   found?: Uid[];
 }
 /** What a rule about movement can ask of it. */
-const factsOf = (mode: Mode, o: MoveOpts): Record<string, any> => ({ how: mode, ...(o.act ? { act: 1 } : {}), ...(o.granted ? { granted: 1 } : {}) });
+const factsOf = (mode: Mode, o: MoveOpts): Record<string, any> => ({ how: mode, ...(o.act ? { act: 1 } : {}), ...(o.granted ? { granted: 1 } : {}), ...(o.ability ? { ability: 1 } : {}) });
 const byOf = (o: MoveOpts): { by?: Uid; tgt?: Uid } => (o.by !== undefined && o.by >= 0 ? { by: o.by, tgt: o.by } : {});
 /** Causes that `ignoreTerrain` takes by name: whose Difficult Terrain costs nothing more, and whose Slippery Terrain asks for no Check (2442, 7743). */
 const EASY: Record<string, number> = { weather: CAUSE.weather, rain: CAUSE.rain, wind: CAUSE.wind, shallow: CAUSE.water }, GRIP: Record<string, number> = { rain: CAUSE.rain, wind: CAUSE.wind, shallow: CAUSE.water, water: CAUSE.water, ...Object.fromEntries(Object.entries(CAUSE).map(([k, n]) => [`slippery-${k}`, n])) };
@@ -335,13 +337,13 @@ interface MoveArgs {
   /** The Move action itself, which provokes Reflex Attacks (5.5.4). */
   move?: 1; noReflex?: 1; through?: boolean; by?: Uid;
   /** The Move or the Shift action itself, or movement that a rule grants (`MoveOpts`). */
-  act?: 1; granted?: 1; clear?: boolean;
+  act?: 1; granted?: 1; ability?: 1; clear?: boolean;
   /** Every step nearer or farther (`MoveOpts`). */
   steps?: boolean; toward?: Uid; away?: Uid;
   /** Leaves the battlefield at the end, by this kind of route. */
   exit?: string;
 }
-const optsOf = (a: MoveArgs & { found?: Uid[] }): MoveOpts => ({ through: a.through, act: a.act, granted: a.granted, by: a.by, clear: a.clear, found: a.found, ...(a.steps ? { steps: true, toward: a.toward, away: a.away } : {}) });
+const optsOf = (a: MoveArgs & { found?: Uid[] }): MoveOpts => ({ through: a.through, act: a.act, granted: a.granted, ability: a.ability, by: a.by, clear: a.clear, found: a.found, ...(a.steps ? { steps: true, toward: a.toward, away: a.away } : {}) });
 interface MoveWork extends MoveArgs { /** Began after the mover's own activation was cut short, so that does not stop it. */ late?: 1; i: number; left: Half; trail: Sq[]; haz: number[]; hz: number[]; /** Of the action itself: the Speed when the mover came to this square, and how far `max` goes beyond the Speed at the start. */ spd?: Half; extra?: Half; sid?: number; ok?: number; stop?: string; /** Back to the square before, by the op `halt`. */ back?: 1; info?: StepInfo; from: Sq; dir: number; line: Half; spent: Half; z0: number;
   /** For whoever asks at the end: used allowances, the longest straight run and the longest Jump in half inches, and squares entered of Difficult and of Cover Terrain. */
   waived: [Half, Half]; /** Whose spaces it went through. */ pass?: Uid[]; /** Whom it found there, Hidden until then. */ found?: Uid[]; /** The step whose Terrain Check has succeeded. */ sure?: number; run: Half; jump: Half; rough: number; cover: number;
@@ -851,7 +853,7 @@ defOps({
     const s = g.s, a = f.v, u = s.units[a.u];
     // Somebody else may choose the path of a Move, and of movement that a rule grants (7384).
     if (f.step === 0 && a.ask === undefined) { const k = steered(s, u, 'path'); if (k) { a.ask = k.en.own; spend(g, [k]); } }
-    const side = a.ask === undefined ? u.side : s.units[a.ask].side, o: MoveOpts = { ...(a.act ? { act: 1 } : { granted: 1, by: a.by }), through: !!a.through, clear: !!a.clear, ...(a.steps ? { steps: true, toward: a.toward, away: a.away } : {}), ...(a.ask === undefined ? {} : { careful: true }) };
+    const side = a.ask === undefined ? u.side : s.units[a.ask].side, o: MoveOpts = { ...(a.act ? { act: 1 } : { granted: 1, by: a.by }), ...(a.ability ? { ability: 1 } : {}), through: !!a.through, clear: !!a.clear, ...(a.steps ? { steps: true, toward: a.toward, away: a.away } : {}), ...(a.ask === undefined ? {} : { careful: true }) };
     if (f.step === 0) {
       if (moveNo(s, u, a.mode, o)) return g.pop(null);
       f.step = 1;
@@ -875,7 +877,7 @@ defOps({
       delete a.ways;
       if (!path?.length) return g.pop(null);
       f.step = 2;
-      g.push('move', { u: u.id, mode: a.mode, path, max: a.d, ...(a.act ? { act: 1 } : { granted: 1, by: a.by }), ...(a.through ? { through: true } : {}), ...(a.clear ? { clear: true } : {}), ...(a.steps ? { steps: true, toward: a.toward, away: a.away } : {}), ...(a.move && !a.noReflex ? { move: 1 } : {}) });
+      g.push('move', { u: u.id, mode: a.mode, path, max: a.d, ...(a.act ? { act: 1 } : { granted: 1, by: a.by }), ...(a.ability ? { ability: 1 } : {}), ...(a.through ? { through: true } : {}), ...(a.clear ? { clear: true } : {}), ...(a.steps ? { steps: true, toward: a.toward, away: a.away } : {}), ...(a.move && !a.noReflex ? { move: 1 } : {}) });
       return;
     }
     g.pop(take(f));

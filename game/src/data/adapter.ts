@@ -210,7 +210,8 @@ export function adapt(raw: Raw): Adapted {
   const pw = new Map<string, PowerProfile>();
   for (const p of powers.values()) pw.set(p.id, power(p));
   const sc = new Map<string, PowerProfile>();
-  for (const p of scrolls.values()) sc.set(p.id, power({ ...p, tier: p.tier ?? 1, ap: p.ap ?? 1, nrg: 0 }));
+  // A scroll on a printed Hero's own sheet (17525) has no row in 7.15, and its id names its type as every other does.
+  for (const p of scrolls.values()) sc.set(p.id, power({ ...p, trad: p.trad ?? p.id.split('.')[1], tier: p.tier ?? 1, ap: p.ap ?? 1, nrg: 0 }));
   const need = <T>(m: Map<string, T>, id: string, what: string): T => { const v = m.get(id); if (!v) throw new Error(`No ${what} "${id}"`); return v; };
 
   const db: EngineDb = {

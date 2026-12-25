@@ -1,11 +1,12 @@
 // The ops about things and parties, for the entries of chapters 6 to 10: object, tally, claim, escort, arrive, party, and still.
 import { dropItem } from '../engine/actors.ts';
 import { dropObj, freeNear, takeObj } from '../engine/battle.ts';
+import { copyData } from '../engine/clone.ts';
 import { C } from '../engine/content.ts';
 import { defOps, take } from '../engine/core.ts';
 import { D } from '../engine/data.ts';
 import { dice, num, test, type ECtx } from '../engine/expr.ts';
-import { cellsOf, nearestPlaces } from '../engine/geom.ts';
+import { cellsOf, distHalf, nearestPlaces } from '../engine/geom.ts';
 import { interactNo } from '../engine/legal.ts';
 import { did, fit, handy, isGoal, lying, make, mayCarry, pocket, removeObj, tallied, tally, takes, unlay, unled, whose } from '../engine/object.ts';
 import { chooser, entOf, ex, MORE, name, partyOf, setName, sub, targets, untilOf, type Run } from '../engine/ops.ts';
@@ -16,9 +17,10 @@ import { distTo, G2, objCells, occ, on } from '../engine/space.ts';
 import { marked, resolveSpot } from '../engine/target.ts';
 import { human } from '../engine/unit.ts';
 import type { Choice, GroupState, Json, Obj, Op, Side, Sq, State, Uid, Unit } from '../engine/types.ts';
-import { arriveGroup, ferry, placeNpc, reinforce, reinforceNo, setHostile, type Reinforce } from './arrivals.ts';
+import { arriveGroup, ferry, LATE, late, placeNpc, reinforce, reinforceNo, setHostile, tried, type Reinforce } from './arrivals.ts';
 import { claim, reveal } from './objects.ts';
 import { anyPack, packName } from './random.ts';
+import { DEF } from './registry.ts';
 
 type As<K extends Op['op']> = Extract<Op, { op: K }>;
 const says = (r: Run, e: string | undefined): boolean => !e || test(e, ex(r));
@@ -44,15 +46,17 @@ function found(r: Run, o: As<'object'>): Obj[] {
   }
   return o.if ? l.filter((x) => test(o.if, seeing(r, x))) : l;
 }
-/** The squares that `at` names: all of an area, of a choice, or of a mark, or else the nearest free square to a place. */
-function squares(r: Run, at: string): Sq[] {
+/** The squares that `at` names: all of an area, of a choice, or of a mark, or else the nearest free square to a place, which `aim` then keeps. */
+function squares(r: Run, at: string, aim: { sq?: Sq } = {}): Sq[] {
   const s = r.g.s, n = r.c.names ?? {}, sel = /^t(\d)$/.exec(at), l = sel ? (r.c.sel?.[Number(sel[1])]?.sq as Sq[] | undefined) : undefined;
   if (at === 'area') return [...((n.cells as Sq[] | undefined) ?? [])];
   if (l?.length) return [...l];
   if (at.startsWith('$') && Array.isArray(n[`${at.slice(1)}Cells`])) return [...(n[`${at.slice(1)}Cells`] as Sq[])];
   if (at.startsWith('mark:') && marked(s, at.slice(5)).length > 1) return [...marked(s, at.slice(5))];
   const x = resolveSpot(r.g, r.c, at);
-  return x < 0 ? [] : [freeNear(s, bodyOf(s, x).sq)];
+  if (x < 0) return [];
+  aim.sq = bodyOf(s, x).sq;
+  return [freeNear(s, aim.sq)];
 }
 /** The item that the user is placing: the one in use, or the one whose rule this is, in hand before the bag. */
 function itemOf(r: Run, u: Unit): number {
@@ -63,9 +67,16 @@ function itemOf(r: Run, u: Unit): number {
 }
 const PICK_UP = 'core.take-item#act.take';
 
-function place(r: Run, o: As<'object'>): void {
-  const g = r.g, s = g.s, u = r.c.self >= 0 ? s.units[r.c.self] : undefined, cs = squares(r, o.at ?? 'point');
+/** `to`: where one that had to wait has found room. */
+function place(r: Run, o: As<'object'>, to?: Sq): void {
+  const g = r.g, s = g.s, u = r.c.self >= 0 ? s.units[r.c.self] : undefined, aim: { sq?: Sq } = {}, cs = to === undefined ? squares(r, o.at ?? 'point', aim) : [to];
   if (!cs.length) return;
+  // 11037: a marker or an objective without a legal space within 2" waits for the end of the next Monster Phase.
+  if (aim.sq !== undefined && !o.item && DEF.of(s) && s.phase !== 'setup' && distHalf(s.map.w, aim.sq, 1, cs[0], 1) > 4) {
+    late(s).push({ t: 'object', o: copyData(o), c: copyData(r.c), path: r.path, sq: aim.sq, r: tried(s) });
+    g.emit('note', { k: 'text', text: `There is no room yet for the ${o.name ?? name(r)}.` });
+    return;
+  }
   let item: Json | undefined, entry = '';
   if (o.item && u) {
     const i = itemOf(r, u), it = u.items[i];
@@ -84,6 +95,10 @@ function place(r: Run, o: As<'object'>): void {
   });
   if (o.as) setName(r.c, o.as, made.length === 1 ? made[0] : made);
 }
+LATE.object = (g, x) => {
+  const s = g.s, o = x.o as As<'object'>, r = { g, c: { ...x.c!, src: -1 }, path: x.path!, st: 0, x: {} } as unknown as Run, q = freeNear(s, x.sq);
+  if (distHalf(s.map.w, x.sq, 1, q, 1) <= 4) place(r, o, q); else g.emit('note', { k: 'text', text: `There is no room for the ${o.name ?? name(r)}.` });
+};
 /** Carries an object to other squares, with its body and its terrain. */
 function shiftTo(r: Run, x: Obj, to: Sq): void {
   const s = r.g.s, w = s.map.w, dx = (to % w) - (x.sq % w), dy = ((to / w) | 0) - ((x.sq / w) | 0), go = (q: Sq): Sq => { const a = (q % w) + dx, b = ((q / w) | 0) + dy; return a >= 0 && b >= 0 && a < w && b < s.map.h ? b * w + a : -1; };

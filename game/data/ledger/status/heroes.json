@@ -1,0 +1,362 @@
+[
+ {
+  "id": "hero.learn.edric",
+  "status": "audited",
+  "tests": [
+   "hero.learn.edric (16175): longsword 1d8 + 3, knives 1d4 + 3, and AD d8 and d8",
+   "tests/unit/audit-heroes.test.ts#hero.learn.edric (16175): Dodge rolls 1d20 + 1, because the teaching game ignores the DEX Pen of the Brigandine and the shield"
+  ],
+  "implementedBy": "heroes author",
+  "auditedBy": "heroes auditor",
+  "auditedHash": "94c1b85f98ba3e5d"
+ },
+ {
+  "id": "hero.learn.mara",
+  "status": "audited",
+  "tests": [
+   "hero.learn.mara (16185): no DEX Pen in the teaching game, and Backstab adds DEX to the first melee attack on a Prone enemy",
+   "tests/unit/audit-heroes.test.ts#hero.learn.mara (16185): Backstab against an enemy Engaged by an ally, once in the activation, and never with the Shortbow"
+  ],
+  "implementedBy": "heroes author",
+  "auditedBy": "heroes auditor",
+  "auditedHash": "8524ec9234ed8ea5"
+ },
+ {
+  "id": "hero.learn.varek",
+  "status": "audited",
+  "tests": [
+   "hero.learn.varek (16197): battleaxe 1d8 + 3 one-handed or 1d10 + 3 in both hands, and a Javelin to draw",
+   "tests/unit/audit-heroes.test.ts#hero.learn.varek (16197): the Javelin flies 6\" and no farther, and is one weapon"
+  ],
+  "implementedBy": "heroes author",
+  "auditedBy": "heroes auditor",
+  "auditedHash": "4dcef8e11e35da8f"
+ },
+ {
+  "id": "hero.learn.senna",
+  "status": "audited",
+  "tests": [
+   "hero.learn.senna (16206): Shortbow 1d6 + 3, Leather Coat d2, and Backstab",
+   "tests/unit/audit-heroes.test.ts#hero.learn.senna (16206): Backstab against a Weakened enemy with the Dagger, but not with the Shortbow"
+  ],
+  "implementedBy": "heroes author",
+  "auditedBy": "heroes auditor",
+  "auditedHash": "af8ea24b746939d8"
+ },
+ {
+  "id": "hero.basic.ironscar",
+  "status": "audited",
+  "tests": [
+   "hero.basic.ironscar (16677): Soldier adds 1 to the first melee attack only, and Shield Drill 1 AV against a melee attack",
+   "tests/unit/audit-heroes.test.ts#hero.basic.ironscar (16677): Shield Drill does nothing against a ranged attack, and the carried Spear cannot be held"
+  ],
+  "implementedBy": "heroes author",
+  "auditedBy": "heroes auditor",
+  "auditedHash": "6fbf6562d2ec76d4"
+ },
+ {
+  "id": "hero.basic.gallowtusk",
+  "status": "audited",
+  "tests": [
+   "hero.basic.gallowtusk (16714): Heavy Strike rolls one more base die for 2 AP, and Combat Mastery spares the second attack",
+   "hero.basic.gallowtusk (16723): Savage Attacks adds 2 to an exploding die of a melee Critical Hit",
+   "hero.basic.gallowtusk (16722): Aggressive is offered at the start of an activation when not Engaged, and Graze takes 2 HP through a Dodge",
+   "hero.basic.gallowtusk (16727): Vagabond rerolls a natural 1 on the INT Check of the Bandages, which remove Bleeding from an ally",
+   "hero.basic.gallowtusk (16744): the Great Falchion Sweeps all in reach with one die at Disadvantage, and the Handaxe can be thrown",
+   "tests/unit/audit-heroes.test.ts#hero.basic.gallowtusk (16727): Vagabond does not reroll a natural 1 on a Dodge, which is a Reaction"
+  ],
+  "implementedBy": "heroes author",
+  "auditedBy": "heroes auditor",
+  "auditedHash": "3164065fb2a52f63"
+ },
+ {
+  "id": "hero.basic.blackknife",
+  "status": "implemented",
+  "tests": [
+   "hero.basic.blackknife (16750): Smuggler hides at 0 inches in Cover, and two Light weapons are one attack",
+   "hero.basic.blackknife (16774): Finesse Strike may add 1 to a base die, and Lockpicks are there to use",
+   "tests/unit/audit-heroes.test.ts#hero.basic.blackknife (16593): at 0 HP the Hero is Knocked Out without a Wound, and further damage removes them from the game",
+   "tests/unit/audit-heroes.test.ts#hero.basic.blackknife (16759): Determined Resolve has no effect in Basic Mode, so it never asks for a Luck Point",
+   "tests/unit/audit-heroes.test.ts#hero.basic.blackknife (16769): a Hero whose sheet has no Lockpicks inspects a marker with one die",
+   "tests/unit/audit-heroes.test.ts#hero.basic.blackknife (16769): Lockpicks give Advantage",
+   "tests/unit/audit-heroes.test.ts#hero.basic.blackknife (16769): without the Lockpicks"
+  ],
+  "implementedBy": "heroes author",
+  "note": "Corrected by the closer: the Advantage of the Lockpicks on the INT Check that inspects a treasure marker in the Traps variant (16769) was written nowhere, and stands in rules['hero.basic.blackknife'] now. Remove Trap has none. Still open: Determined Resolve (16759) has no effect in Basic Mode, but it is offered there and takes a Luck Point: rule anc.human.determined-resolve in data/effects/ancestries.ts has to ask whether the game uses Wounds."
+ },
+ {
+  "id": "hero.basic.sootfinger",
+  "status": "tested",
+  "tests": [
+   "hero.basic.sootfinger (16786): the Smokestick, two weapons, and Quick Step's 4\" Shift",
+   "hero.basic.sootfinger (16800): Pauper keeps them at 1 HP on 4 or more, once an adventure",
+   "tests/unit/audit-heroes.test.ts#hero.basic.sootfinger (16800): Pauper rolls once an adventure, so the second blow brings them to 0 HP without a roll",
+   "tests/unit/audit-heroes.test.ts#hero.basic.sootfinger (16807): Lockpicks give Advantage",
+   "tests/unit/audit-heroes.test.ts#hero.basic.sootfinger (16807): without the Lockpicks"
+  ],
+  "implementedBy": "heroes author",
+  "note": "Corrected by the closer: the Advantage of the Lockpicks on the INT Check that inspects a treasure marker in the Traps variant (16807) was written nowhere, and stands in rules['hero.basic.sootfinger'] now. Remove Trap has none."
+ },
+ {
+  "id": "hero.basic.hearthbell",
+  "status": "audited",
+  "tests": [
+   "hero.basic.hearthbell (16825): every Power at its printed cost",
+   "hero.basic.hearthbell (16851): Healing Hands adds 2 to Healing Touch of 1d10 + SPI, and Inner Light shines 3\"",
+   "tests/unit/audit-heroes.test.ts#hero.basic.hearthbell (16851): Healing Hands adds nothing when the cleric heals themselves, for they are no ally of their own"
+  ],
+  "implementedBy": "heroes author",
+  "auditedBy": "heroes auditor",
+  "auditedHash": "974817fb60ae8da2"
+ },
+ {
+  "id": "hero.basic.embervow",
+  "status": "implemented",
+  "tests": [
+   "hero.basic.embervow (16862): Hellstep Shifts 3\" for 1 AP, fire is halved, and the Rapier cannot be held for want of DEX",
+   "hero.basic.embervow (16887): Wrath of Faith adds 2 holy damage to Sacred Spark, and the Quarterstaff Trips",
+   "hero.basic.embervow (16886): Intercessor takes an attack meant for an ally, for 1 AP and 2 less damage",
+   "tests/unit/audit-heroes.test.ts#hero.basic.embervow (16881): Holy Water is neither a Power nor a weapon attack, so Wrath of Faith adds nothing, and the living are unaffected",
+   "tests/unit/audit-heroes.test.ts#hero.basic.embervow (16875): the Noble's coin reward has no effect in Basic Mode"
+  ],
+  "implementedBy": "heroes author",
+  "note": "The Noble's coins (16875) have no effect in Basic Mode, but a victory pays them there: data/effects/backgrounds.ts."
+ },
+ {
+  "id": "hero.basic.graveglass",
+  "status": "audited",
+  "tests": [
+   "hero.basic.graveglass (16899): every Power at its printed cost, and the Torch shines 3\"",
+   "hero.basic.graveglass (16923): Knowledge adds 2 to the Casting Check, and Arcane Salvo deals 1d4 + 2 three times with INT shared out",
+   "tests/unit/audit-heroes.test.ts#hero.basic.graveglass (16926): Empower makes four instances for 1 more NRG, and INT is shared out once, not added to each"
+  ],
+  "implementedBy": "heroes author",
+  "auditedBy": "heroes auditor",
+  "auditedHash": "edcd260ca3afee4c"
+ },
+ {
+  "id": "hero.basic.starcinder",
+  "status": "audited",
+  "tests": [
+   "hero.basic.starcinder (16936): every Power at its printed cost, Sharp Mind, and Dimensional Step",
+   "hero.basic.starcinder (16973): the Masterwork Quarterstaff rerolls a natural 1 of its damage die, and the Hammer is a 1d2 weapon",
+   "tests/unit/audit-heroes.test.ts#hero.basic.starcinder (16969): Masterwork rerolls one natural 1 in a round, and the Ice Ray takes 3\" of Speed until the round ends"
+  ],
+  "implementedBy": "heroes author",
+  "auditedBy": "heroes auditor",
+  "auditedHash": "00f0428d706d4cd0"
+ },
+ {
+  "id": "hero.basic.redhand",
+  "status": "audited",
+  "tests": [
+   "hero.basic.redhand (16973): Rage and Vicious add 2 each, and only under their conditions",
+   "tests/unit/audit-heroes.test.ts#hero.basic.redhand (16999): Rage at 9 of 19 HP, not at 10, and Vicious adds nothing against a foe who stands"
+  ],
+  "implementedBy": "heroes author",
+  "auditedBy": "heroes auditor",
+  "auditedHash": "fa0cf781f3f2535f"
+ },
+ {
+  "id": "hero.basic.cairnwrath",
+  "status": "audited",
+  "tests": [
+   "hero.basic.cairnwrath (17012): Weapon Specialist adds 2 to the first slashing attack, Blood Frenzy 2 against a foe at half HP, and both hands roll 1d10",
+   "tests/unit/audit-heroes.test.ts#hero.basic.cairnwrath (17036): Weapon Specialist is for slashing alone and for the first such attack, and Blood Frenzy ends above half"
+  ],
+  "implementedBy": "heroes author",
+  "auditedBy": "heroes auditor",
+  "auditedHash": "bcc8a4dbe848e3c6"
+ },
+ {
+  "id": "hero.basic.thornmere",
+  "status": "implemented",
+  "tests": [
+   "hero.basic.thornmere (17050): every Power at its printed cost, and Hunter's Mark adds 2 for 1 NRG and 0 AP",
+   "tests/unit/audit-heroes.test.ts#hero.basic.thornmere (17074): Hunter's Mark adds 2 to a damaging Power, once in the activation, and the Elven Sickle does not stop a Ritual"
+  ],
+  "implementedBy": "heroes author",
+  "note": "Determined Resolve (17059) has no effect in Basic Mode, but it is offered there and takes a Luck Point: data/effects/ancestries.ts has to ask whether the game uses Wounds."
+ },
+ {
+  "id": "hero.basic.galefletch",
+  "status": "audited",
+  "tests": [
+   "hero.basic.galefletch (17086): every Power at its printed cost, and Ambush Archer adds 2 against a foe yet to act",
+   "tests/unit/audit-heroes.test.ts#hero.basic.galefletch (17113): Ambush Archer adds nothing against an enemy who has activated, and no effect puts the elf to sleep"
+  ],
+  "implementedBy": "heroes author",
+  "auditedBy": "heroes auditor",
+  "auditedHash": "59dc19f730224429"
+ },
+ {
+  "id": "hero.basic.oathscale",
+  "status": "audited",
+  "tests": [
+   "hero.basic.oathscale (17123): every Orison and Blessing, Lay on Hands of 1d4 + SPI, and Shield Master adds 1 AV to Block",
+   "hero.basic.oathscale (17132): the Breath Weapon deals 1d6 fire after a SPI Check, for 2 AP, once a round, and fire is resisted",
+   "tests/unit/audit-heroes.test.ts#hero.basic.oathscale (17132): a Breath Weapon whose SPI Check fails harms nobody and is spent, and fire is halved for the user"
+  ],
+  "implementedBy": "heroes author",
+  "auditedBy": "heroes auditor",
+  "auditedHash": "aac0ba0b154d3393"
+ },
+ {
+  "id": "hero.basic.dawnwarden",
+  "status": "implemented",
+  "tests": [
+   "hero.basic.dawnwarden (17158): every Power at its printed cost, Believer is Immune to Frightened, and the Targe and Lantern",
+   "hero.basic.dawnwarden (17184): Oath of Protection takes 1d4 + SPI off the damage to an ally, for 1 AP and 1 NRG",
+   "tests/unit/audit-heroes.test.ts#hero.basic.dawnwarden (17178): the Targe Blocks for d4 + 1 against a melee attack and d4 against an arrow, and Headlong Rush wants 4\" in a straight line"
+  ],
+  "implementedBy": "heroes author",
+  "note": "Determined Resolve (17167) has no effect in Basic Mode, but it is offered there and takes a Luck Point: data/effects/ancestries.ts has to ask whether the game uses Wounds."
+ },
+ {
+  "id": "hero.basic.mossgrave",
+  "status": "implemented",
+  "tests": [
+   "hero.basic.mossgrave (17194): every Power at its printed cost",
+   "hero.basic.mossgrave (17218): Wild Shape into each of the four Novice Forms, with the printed Speed and Size",
+   "tests/unit/audit-heroes.test.ts#hero.basic.mossgrave (17218): the Wolf bites for 1d6 + SPI and 2 more beside an ally, casts no Ritual, and there is no Wild Shape after a Tier 1 Ritual"
+  ],
+  "implementedBy": "heroes author",
+  "note": "Determined Resolve (17203) has no effect in Basic Mode, but it is offered there and takes a Luck Point: data/effects/ancestries.ts has to ask whether the game uses Wounds."
+ },
+ {
+  "id": "hero.basic.furrowroot",
+  "status": "audited",
+  "tests": [
+   "hero.basic.furrowroot (17235): every Power at its printed cost, Thornwhip, the Sling, and Brave Heart",
+   "tests/unit/audit-heroes.test.ts#hero.basic.furrowroot (17248): the Sling must be reloaded for 1 AP, and Thornwhip works once in an activation"
+  ],
+  "implementedBy": "heroes author",
+  "auditedBy": "heroes auditor",
+  "auditedHash": "5b45b8f950e43399"
+ },
+ {
+  "id": "hero.basic.thoughtwake",
+  "status": "implemented",
+  "tests": [
+   "hero.basic.thoughtwake (17276): every Power at its printed cost",
+   "tests/unit/audit-heroes.test.ts#hero.basic.thoughtwake (17299): Observant rolls a Spot Check with two dice, and Telekinetic Push collides for 1d8 + INT psychic damage",
+   "tests/unit/audit-heroes.test.ts#hero.basic.thoughtwake (17300): Mental Shield takes 6 from the whole psychic Power for 1 AP, and is not offered against a sword"
+  ],
+  "implementedBy": "heroes author",
+  "note": "Everything else on the sheet is right, Mental Shield (17300) included. Still open: Determined Resolve (17285) has no effect in Basic Mode, but it is offered there and takes a Luck Point: rule anc.human.determined-resolve in data/effects/ancestries.ts has to ask whether the game uses Wounds."
+ },
+ {
+  "id": "hero.basic.gnawthought",
+  "status": "tested",
+  "tests": [
+   "hero.basic.gnawthought (17312): every Power at its printed cost, Teeth of 1d4 + DEX, and the acid flask",
+   "hero.basic.gnawthought (17333): a Healing Potion is drunk, or given to an adjacent ally, and each is one use",
+   "tests/unit/audit-heroes.test.ts#hero.basic.gnawthought (17333): a given potion brings back a Knocked Out ally on a diagonal, never an enemy or oneself, and the two are used up",
+   "tests/unit/audit-heroes.test.ts#hero.basic.gnawthought (17333): only their own sheet lets a potion be given, and another Ratkin with one may not (R-88)",
+   "tests/unit/audit-heroes.test.ts#hero.basic.gnawthought (17333): no other Ratkin has the button at all, and no other Hero with a potion",
+   "tests/unit/audit-heroes.test.ts#hero.basic.gnawthought (17333): a potion restores no more than Max HP, needs 1 AP, and leaves the acid flasks alone",
+   "tests/unit/audit-heroes.test.ts#hero.basic.gnawthought (17338): Mind Spear adds 3 to the psychic damage of a Power, and nothing to the Dagger or the acid"
+  ],
+  "implementedBy": "heroes author",
+  "note": "Corrected by the closer: giving a Healing Potion (17333) stood in the rule of every Ratkin's Teeth, so all of them had the button. It stands in rules['hero.basic.gnawthought'] now, which that Hero alone holds."
+ },
+ {
+  "id": "hero.basic.ashborn",
+  "status": "audited",
+  "tests": [
+   "hero.basic.ashborn (17351): every Sorcery at its printed cost",
+   "hero.basic.ashborn (17377): a failed Bloodspark still resolves and costs 2 HP, and Burning Soul adds 1 fire damage to it",
+   "tests/unit/audit-heroes.test.ts#hero.basic.ashborn (17363): Dark Devotion restores 2 HP for a kill, once a round, and Burning Soul burns with the Club too"
+  ],
+  "implementedBy": "heroes author",
+  "auditedBy": "heroes auditor",
+  "auditedHash": "9695eb7cf27db667"
+ },
+ {
+  "id": "hero.basic.stormcrook",
+  "status": "audited",
+  "tests": [
+   "hero.basic.stormcrook (17390): every Sorcery at its printed cost, lightning breath and resistance, and Channel Energy restores 2 NRG",
+   "hero.basic.stormcrook (17398): the chosen Draconic Resistance is lightning",
+   "tests/unit/audit-heroes.test.ts#hero.basic.stormcrook (17407): Infernal Grace spares the first Blood Price of a round and not the second, and each Jolt pushes 1\""
+  ],
+  "implementedBy": "heroes author",
+  "auditedBy": "heroes auditor",
+  "auditedHash": "f0598d623700bc01"
+ },
+ {
+  "id": "hero.basic.silkshade",
+  "status": "implemented",
+  "tests": [
+   "hero.basic.silkshade (17431): Marked for Death adds 3 to the first weapon attack on the mark, and Basic Venom 1d4 poison",
+   "tests/unit/audit-heroes.test.ts#hero.basic.silkshade (17445): Performer takes 1 off the victim's next attack alone"
+  ],
+  "implementedBy": "heroes author",
+  "note": "Determined Resolve (17440) has no effect in Basic Mode, but it is offered there and takes a Luck Point: data/effects/ancestries.ts has to ask whether the game uses Wounds."
+ },
+ {
+  "id": "hero.basic.nightloom",
+  "status": "tested",
+  "tests": [
+   "hero.basic.nightloom (17467): Poison Hand adds 3 to the venom, and Deep Elf Magic casts Lull for 1 AP and 1 Luck, once a round",
+   "hero.basic.nightloom (17475): Sunlight Sensitivity rolls a Spot Check in the Light with two dice and the lower",
+   "tests/unit/audit-heroes.test.ts#hero.basic.nightloom (17477): Lull is cast with INT 2, costs the only Luck Point, and works once a round; standing up is free",
+   "tests/unit/audit-heroes.test.ts#hero.basic.nightloom (17489): Lockpicks give Advantage",
+   "tests/unit/audit-heroes.test.ts#hero.basic.nightloom (17489): without the Lockpicks"
+  ],
+  "implementedBy": "heroes author",
+  "note": "Corrected by the closer: the Advantage of the Lockpicks on the INT Check that inspects a treasure marker in the Traps variant (17489) was written nowhere, and stands in rules['hero.basic.nightloom'] now. Remove Trap has none."
+ },
+ {
+  "id": "hero.basic.crowwick",
+  "status": "audited",
+  "tests": [
+   "hero.basic.crowwick (17505): every Power at its printed cost",
+   "tests/unit/audit-heroes.test.ts#hero.basic.crowwick (17534): Force Push against a wall deals 1d4 + INT, and the Halfling is never Frightened",
+   "tests/unit/audit-heroes.test.ts#hero.basic.crowwick (17531): Smoke and Mirrors Shifts 2\" after a cast Spell and hides in Cover, once a round",
+   "tests/unit/audit-heroes.test.ts#hero.basic.crowwick (17531): a failed casting brings no Smoke and Mirrors, and a Cantrip costs 1 AP without Sleight of Spell",
+   "tests/unit/audit-heroes.test.ts#hero.basic.crowwick (17534): Empower costs 1 more NRG, Pushes 4\", and never harms without a Collision",
+   "tests/unit/audit-heroes.test.ts#hero.basic.crowwick (17529): Practised Vanishing hides"
+  ],
+  "implementedBy": "heroes author",
+  "auditedBy": "heroes closer",
+  "auditedHash": "000b8d43f17456ad"
+ },
+ {
+  "id": "scr.arcane.basic.scroll-of-minor-illusion",
+  "status": "audited",
+  "tests": [
+   "scr.arcane.basic.scroll-of-minor-illusion (17525): 1 AP and no NRG",
+   "scr.arcane.basic.scroll-of-minor-illusion (17525): an attacker farther",
+   "scr.arcane.basic.scroll-of-minor-illusion (17525): the Casting Check adds INT",
+   "tests/unit/audit-heroes.test.ts#scr.arcane.basic.scroll-of-minor-illusion (17525): one roll is spoiled, a Spot Check or a ranged attack, whichever comes first",
+   "tests/unit/audit-heroes.test.ts#scr.arcane.basic.scroll-of-minor-illusion (17525): a melee attack from beside the point and a ranged attack of an ally use nothing up",
+   "tests/unit/audit-heroes.test.ts#scr.arcane.basic.scroll-of-minor-illusion (17525): the edges: 3\" from the point is within it, 4\" is not, and the point is at most 6\" away",
+   "tests/unit/audit-heroes.test.ts#scr.arcane.basic.scroll-of-minor-illusion (17525): the distraction is gone when the round ends",
+   "tests/unit/audit-heroes.test.ts#scr.arcane.basic.scroll-of-minor-illusion (17525): a natural 1 also rolls on Arcane Mishaps (engine)",
+   "tests/unit/audit-heroes.test.ts#scr.arcane.basic.scroll-of-minor-illusion (17525): no NRG is needed, and a second scroll waits for the next round",
+   "tests/unit/audit-heroes.test.ts#scr.arcane.basic.scroll-of-minor-illusion (17525): 9 + 2 fails, destroys the scroll, and distracts nobody, and no Mishap is rolled",
+   "tests/unit/audit-heroes.test.ts#scr.arcane.basic.scroll-of-minor-illusion (17525): an enemy's Power uses nothing up, and a thrown weapon is a ranged attack"
+  ],
+  "implementedBy": "heroes author",
+  "auditedBy": "heroes closer",
+  "auditedHash": "a333d3a9cf222fb7"
+ },
+ {
+  "id": "hero.basic.gildmirror",
+  "status": "audited",
+  "tests": [
+   "hero.basic.gildmirror (17537): Tumble Shifts 2\", and with the metal Sickle put away every Power is cast at its printed cost",
+   "tests/unit/audit-heroes.test.ts#hero.basic.gildmirror (17563): Tumble passes through an enemy for the Shift action and may not end on them",
+   "tests/unit/audit-heroes.test.ts#hero.basic.gildmirror (17555): the Hero begins with their Cantrips at hand, for the Elven Rapier is not metal (engine)",
+   "tests/unit/audit-heroes.test.ts#hero.basic.gildmirror (17564): the first Cantrip of each activation costs 0 AP, Grease is none, and the second costs 1",
+   "tests/unit/audit-heroes.test.ts#hero.basic.gildmirror (17570): Static Field deals 1d4 + INT, and who fails the INT Check has no Reaction",
+   "tests/unit/audit-heroes.test.ts#hero.basic.gildmirror (17547): Gnome Cunning rolls the SPI Check against Lull with Advantage",
+   "tests/unit/audit-heroes.test.ts#hero.basic.gildmirror (17558): with the metal Sickle in hand no Cantrip can be cast (5271)",
+   "tests/unit/audit-heroes.test.ts#hero.basic.gildmirror (17562): Practised Vanishing hides"
+  ],
+  "implementedBy": "heroes author",
+  "auditedBy": "heroes closer",
+  "auditedHash": "be39f342bb7a8ecc"
+ }
+]

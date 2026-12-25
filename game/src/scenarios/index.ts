@@ -74,4 +74,6 @@ export function concede(was: State, side: Side): StepResult {
 }
 export { DEF, SCN, T };
 export { suggested } from './setup.ts';
+export { chooseGround, climates, glances, standardSplit } from './choose.ts';
+export { spoils } from './spoils.ts';
 export { progress, leavingEnds, account } from './judge.ts';

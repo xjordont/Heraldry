@@ -286,3 +286,13 @@ describe('second audit of arcane-1', () => {
     expect([lost(t, 'B'), t.left, t.u('A').ap]).toEqual([0, 0, 7]);
   });
 });
+
+describe('the sweep: rows that were corrected, audited by somebody else', () => {
+  it('pow.arcane.spell-lance (5636, 5324): any combatant is a target, an ally in Cover too, a Critical Cast adds one d12, and who is Immune suffers nothing', () => {
+    const t = put(['A.CB.'], { A: mage('spell-lance'), B: { ...foe(), side: 0 }, C: foe() }).start('A').dice([20, 20], [12, 7], [12, 4]).act(cast('spell-lance'), 'B');
+    expect([lost(t, 'B'), lost(t, 'C'), t.left]).toEqual([7 + 2 + 4, 0, 0]);
+    C.addRule('fx.audit-arcane-1.proof', 'fx.audit-arcane-1.proof', { name: 'Proof', mods: [{ q: 'immune', v: 'arcane' }] });
+    const u = put(['A.C.B'], { A: mage('spell-lance'), B: foe({ rules: ['fx.audit-arcane-1.proof'] }), C: foe() }).start('A').dice(OK, [12, 7]).act(cast('spell-lance'), 'B');
+    expect([lost(u, 'B'), u.left]).toEqual([0, 0]);
+  });
+});

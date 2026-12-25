@@ -14,7 +14,7 @@ import { mayCarry } from '../../src/engine/object.ts';
 import { ability, maxHp } from '../../src/engine/query.ts';
 import { aplOf, emptyState, parties } from '../../src/engine/setup.ts';
 import { clampPools } from '../../src/engine/unit.ts';
-import { answered, asks, check, choose, draft, dress, dueRolls, equipNo, finish, itemName, listsOf, powerNo, powerOptions, randomHero, RATKIN_MARK, roll, sheet, talentNo, talentPicks, tierAt, usesNrg, type Built, type Chance, type Draft, type Format } from '../../src/setup/create.ts';
+import { answered, asks, check, choose, draft, dress, dueRolls, equipNo, finish, itemName, listsOf, powerNo, powerOptions, randomHero, RATKIN_MARK, roll, scoresNow, sheet, talentNo, talentPicks, tierAt, usesNrg, type Built, type Chance, type Draft, type Format } from '../../src/setup/create.ts';
 import { apl, deployNo, dismiss, gainAsks, gainLevel, gainNo, hire, hireList, hireNo, randomGain, train, trainingCost, trainLimit, trainNo } from '../../src/setup/advance.ts';
 import { buyNo, checkParty, decider, leaderNo, market, misfits, quickHero, quickParty, STYLES } from '../../src/setup/party.ts';
 
@@ -701,5 +701,17 @@ describe('the second audit: items, requirements, injuries, and gifts', () => {
       expect(d.items.reduce((s, x) => s + x.q, 0)).toBe(items.reduce((s, x) => s + x.q, 0));
     }
     expect(five).toBeGreaterThan(10);
+  });
+});
+
+describe('the sweep: rows that were corrected, audited by somebody else', () => {
+  it('rule.6-3.equipment-eligibility (2061, 3386): what another item gives counts for a requirement, and what the item itself gives never does', () => {
+    // The Belt of the Titans (4850) asks for STR 8 and gives +1 STR.
+    const belt = 'itm.belt-of-the-titans', h = (str: number, worn: boolean) => ({ ...quickHero(db, seeded(11), { lvl: 7, cls: 'cls.wizard', anc: 'anc.human' }).hero, bg: 'bg.scholar', talents: [], items: worn ? [{ e: belt, q: 1, slot: 'waist' }] : [], ab: [str, 5, 5, 5] }) as unknown as HeroRecord;
+    const nine = [...db.weapons.all, ...db.armours.all, ...db.shields.all].filter((x) => ((x.req as Record<string, number>).STR ?? 0) > 1);
+    expect([equipNo(db, h(7, false), { e: belt, q: 1 }) !== null, equipNo(db, h(7, true), { e: belt, q: 1 }) !== null, equipNo(db, h(8, false), { e: belt, q: 1 })]).toEqual([true, true, null]);
+    expect(scoresNow(db, h(8, true))[0]).toBe(9);
+    // A belt that is worn without its scores gives nothing.
+    for (const x of nine) { const need = (x.req as Record<string, number>).STR; if (need < 9) expect([x.id, equipNo(db, h(need - 1, true), { e: x.id, q: 1 }) !== null]).toEqual([x.id, true]); }
   });
 });

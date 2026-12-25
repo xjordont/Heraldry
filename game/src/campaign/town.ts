@@ -5,7 +5,9 @@ import type { State, Side, Unit } from '../engine/types.ts';
 import { gainAsks, gainLevel, MAX_LEVEL, trainingCost, trainLimit, type Answers } from '../setup/advance.ts';
 import { generalNo, itemName, powerOptions, SAVANT, talentNo, talentPicks } from '../setup/create.ts';
 import { itemId, listPrice, priceOf, setTables } from '../scenarios/data.ts';
+import { spoils } from '../scenarios/spoils.ts';
 import { ware, wares } from '../scenarios/treasure.ts';
+import { boardOf } from './battle.ts';
 import { DB, defOps, Illegal, K, NotBuilt, part, pile, ROSTER_MAX, WAIT, type Handler } from './core.ts';
 import { hireOption } from './crew.ts';
 import './orders.ts';
@@ -446,14 +448,14 @@ function lift(k: K, side: Side, m: Member, r: string, ent: string): void {
 /* ------------------------------------------------------- the Guild of Keys */
 
 /** 15523 to 15530: the terms in the order of the d6, whether one can be met in this adventure, and whether it has been. */
-export interface Term { id: string; can: (route: boolean) => boolean; met: (x: Deeds) => boolean }
+export interface Term { id: string; /** `board`: the adventure as it will be, if it is known (boardOf in battle.ts). */ can: (route: boolean, board: State | null) => boolean; met: (x: Deeds) => boolean }
 export interface Deeds { /** A Hero was extracted. */ out: boolean; /** A living Hero stands on an edge at the end, where the scenario has no route for Heroes. */ edge: boolean; /** Monster Groups that this party has defeated. */ groups: number; /** Things and captives brought out, besides those of the primary objective. */ salvage: number; survey: boolean }
 export const TERMS: Term[] = [
-  // Every adventure has Monster Groups, and the exception of 15528 stands in for a route that is missing.
-  { id: 'monster', can: () => true, met: (x) => x.groups > 0 && (x.out || x.edge) },
-  // The exception is about Heroes alone. Without a route nothing can be extracted.
-  { id: 'salvage', can: (route) => route, met: (x) => x.salvage > 0 },
-  { id: 'survey', can: () => true, met: (x) => x.survey },
+  // The exception of 15528 stands in for a route that is missing.
+  { id: 'monster', can: (_, b) => !b || b.groups.length > 0, met: (x) => x.groups > 0 && (x.out || x.edge) },
+  // The exception is about Heroes alone. Without a route nothing can be extracted, and where only the primary objective can be, the term asks for more than there is.
+  { id: 'salvage', can: (route, b) => route && (!b || spoils(b)), met: (x) => x.salvage > 0 },
+  { id: 'survey', can: (_, b) => !b || b.map.feat.some((n, q) => n >= 0 && central(b, q)) || b.objs.some((o) => !o.gone && o.held < 0), met: (x) => x.survey },
 ];
 /** Does the Core Scenario let Heroes leave (12153)? In solo and cooperative play all of them do. */
 export const routeOf = (scenario: string, rival: boolean): boolean => !rival || !/^None\b/.test(DB.scenarios.find(scenario)?.blocks.find((b) => b.label === 'Escape Conditions')?.text ?? '');
@@ -483,15 +485,15 @@ defOps({
     if (!x) return;
     // 15530: not for the Triumph Finale.
     if (v.finale) { delete p.x.contract; k.log(p.side, { k: 'mark', name: k.name(CONTRACT), why: 'Void: there is no side contract in the Triumph Finale', ent: CONTRACT }); return; }
-    const route = routeOf(v.scenario, k.rival);
-    if (!TERMS.some((t) => t.can(route))) {
+    const route = routeOf(v.scenario, k.rival), board = boardOf(k.c);
+    if (!TERMS.some((t) => t.can(route, board))) {
       delete p.x.contract;
       if (x.tap) p.mods.push({ k: 'more', n: x.tap, ent: CONTRACT });
       k.log(p.side, { k: 'mark', name: k.name(CONTRACT), why: 'Cancelled: no term can be met in this adventure', ent: CONTRACT });
       return;
     }
     let i = 0, t: Term;
-    do t = TERMS[Math.ceil(k.roll(f, `term${i++}`, 6, 'Contract term', CONTRACT) / 2) - 1]; while (!t.can(route));
+    do t = TERMS[Math.ceil(k.roll(f, `term${i++}`, 6, 'Contract term', CONTRACT) / 2) - 1]; while (!t.can(route, board));
     x.term = t.id;
     k.log(p.side, { k: 'mark', name: DB.town.get(CONTRACT).terms![TERMS.indexOf(t)].name, why: 'The term of the side contract', ent: CONTRACT });
     if (t.id === 'survey') later(k, p.side, { ent: CONTRACT, from: 'town', x: { k: 'rule', r: 'town.accept-contract', all: true } });
@@ -507,10 +509,12 @@ defOps({
   },
 });
 
+/** Within 6" of the centre of the battlefield (15526). */
+function central(s: State, q: number): boolean { const { w, h } = s.map; return distHalf(w, q, 1, ((h >> 1) - 1) * w + (w >> 1) - 1, 2) <= 12; }
 /** Beside a terrain piece or an objective marker that lies within 6" of the centre of the battlefield (15526). */
 function surveying(s: State, u: Unit): boolean {
   if (u.kind !== 'hero' || u.at !== 'in' || s.parties[u.side as Side]?.x['contract.survey']) return false;
-  const { w, h } = s.map, mid = ((h >> 1) - 1) * w + (w >> 1) - 1, own = cellsOf(w, u.sq, u.sz), ok = (q: number): boolean => q >= 0 && distHalf(w, q, 1, mid, 2) <= 12 && own.some((o) => Math.abs((o % w) - (q % w)) <= 1 && Math.abs(((o / w) | 0) - ((q / w) | 0)) <= 1);
+  const w = s.map.w, own = cellsOf(w, u.sq, u.sz), ok = (q: number): boolean => q >= 0 && central(s, q) && own.some((o) => Math.abs((o % w) - (q % w)) <= 1 && Math.abs(((o / w) | 0) - ((q / w) | 0)) <= 1);
   return s.map.feat.some((n, q) => n >= 0 && ok(q)) || s.objs.some((o) => !o.gone && o.held < 0 && (o.cells ?? [o.sq]).some(ok));
 }
 bring({

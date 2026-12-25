@@ -267,3 +267,13 @@ describe('the second audit of the Sorceries', () => {
     expect([dmg(t, 'B'), t.left]).toEqual([10, 0]);
   });
 });
+
+describe('the sweep: rows that were corrected, audited by somebody else', () => {
+  it('pow.sorcery.vacuum-pop (6442): Cover Terrain beside the target is ignored as well, a Critical Cast adds one d4, it costs 1 AP and 2 NRG, and the Blood Price of 1 HP after a failure alone (6332)', () => {
+    const t = put(['A..iB'], { A: mage(['vacuum-pop']), B: foe() }).start('A');
+    act(t.dice([20, 20], [4, 3], [4, 1]), 'vacuum-pop', 'B');
+    expect([dmg(t, 'B'), t.left, t.u('A').ap, t.u('A').nrg, dmg(t, 'A')]).toEqual([3 + 2 + 1, 0, 8, 7, 0]);
+    act(t.dice(FAIL, [4, 3]), 'vacuum-pop', 'B');
+    expect([dmg(t, 'B'), dmg(t, 'A')]).toEqual([6 + 5, 1]);
+  });
+});

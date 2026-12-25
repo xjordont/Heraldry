@@ -3,7 +3,7 @@
 import { attacksOf, reachOf } from '../engine/unit.ts';
 import { rangeOf } from '../engine/attack.ts';
 import { bandsFlat, cellsOf, distHalf, emptyOcc, hardSq, inMelee, level, type Grid, type Occ } from '../engine/geom.ts';
-import { moveNo, moverOf, speedOf, type Mode } from '../engine/move.ts';
+import { moveNo, moverOf, speedOf, type Mode, type MoveOpts } from '../engine/move.ts';
 import { anyHas } from '../engine/query.ts';
 import { pathTo, reach, straightRuns, verifyPath, type Mover, type Reach } from '../engine/path.ts';
 import { G2, adj, occ, unseen, view } from '../engine/space.ts';
@@ -36,13 +36,13 @@ export interface Nav {
   fields: Map<string, Reach>;
   shut?: Sq[];
 }
-export interface NavOpts { still?: boolean; modes?: Mode[]; max?: Half; careful?: boolean }
+export interface NavOpts { still?: boolean; modes?: Mode[]; max?: Half; careful?: boolean; /** Whose movement it is, for mods that ask: the same facts as when it is made. */ of?: Pick<MoveOpts, 'act' | 'granted' | 'by' | 'ability'> }
 export function nav(s: State, u: Unit, q: NavOpts = {}): Nav {
   const n: Nav = { s, u, g: G2(s), o: occ(s), modes: [], fields: new Map() };
   if (q.still) return n;
-  for (const mode of q.modes ?? MODES) if (!moveNo(s, u, mode)) {
+  for (const mode of q.modes ?? MODES) if (!moveNo(s, u, mode, q.of)) {
     const max = mode === 'shift' ? q.max ?? speedOf(s, u, mode) : Math.min(q.max ?? 9999, speedOf(s, u, mode));
-    const o = { ...(q.careful ? { careful: true } : {}), ...(mode === 'shift' ? { speed: max } : {}) }, no = anyHas(s, 'barred');
+    const o = { ...q.of, ...(q.careful ? { careful: true } : {}), ...(mode === 'shift' ? { speed: max } : {}) }, no = anyHas(s, 'barred');
     if (max > 0) n.modes.push({ mode, m: moverOf(s, u, mode, no ? { ...o, wary: true } : o), max, ...(no ? { open: moverOf(s, u, mode, o) } : {}) });
   }
   return n;

@@ -266,3 +266,11 @@ it('bg.vagabond (2579): the Critical Failure of the 1 never happens, and that of
   const at = (...d: number[]): number => { const k = kit([{ op: 'check', who: 'self', ab: 'STR', fumble: [{ op: 'lose', to: 'self', roll: '4' }] }]); return 20 - hp(put(['A.......'], { A: hero(['bg.vagabond', k.r]) }).start('A').dice(...d.map((x) => [20, x] as [number, number])).act(k.go), 'A'); };
   expect([at(1, 9), at(1, 1)]).toEqual([0, 4]);
 });
+
+it('bg.sailor (2438, 2443): +1 STR and the printed kit, and rubble on the same rainy ground still costs its additional movement', () => {
+  expect(built('bg.sailor').coins).toBe(1);
+  expect(kitOf('bg.sailor')).toEqual(expect.arrayContaining(['1 gear.rope', '1 wpn.shortsword', '1 shd.buckler']));
+  expect(db.backgrounds.get('bg.sailor').scores).toEqual({ STR: 1 });
+  const go = (rules: string[], extra: boolean): number => { const t = put(['A......'], { A: hero(rules, { spd: 12 }) }); paint(t, [[1, 0], [2, 0]], ['difficult'], ['rain']); if (extra) paint(t, [[1, 0], [2, 0]], ['difficult']); return costs(t, 2); };
+  expect([go(['bg.sailor'], false), go(['bg.sailor'], true), go([], false)]).toEqual([2, 4, 4]);
+});

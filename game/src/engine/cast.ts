@@ -218,6 +218,9 @@ export function foretell(s: State, u: Unit, src: Src, progs: readonly (string | 
 /** Chaotic Echoes that still wait for the next Power within 10" of where they were made (5442). */
 interface Echo { r: number; u: Uid; q: Sq }
 const echoes = (s: State): Echo[] => ([] as Echo[]).concat((s.scen.$echo ?? []) as unknown as Echo[]).filter((x) => x.r === s.round);
+const nearEcho = (s: State, u: Unit, x: Echo): boolean => dist(s, u, { ...u, sq: x.q, sz: 0 } as Unit) <= 20;
+/** Would an echo make a natural 2 fail on the Casting Check of this combatant now? */
+export const echoed = (s: State, u: Unit): boolean => !!s.scen.$echo && echoes(s).some((x) => nearEcho(s, u, x));
 interface CastWork { u: Uid; p: string; sel: Sel[]; item?: number; emp?: number; opts?: string[]; rx?: { sid: number; i: number; for: Uid }; paid?: 1; free?: 1; tag?: string; by?: string; own?: OwnCost; bonus?: { n: number; why: string }[]; rule?: string; sid: number; c: Ctx; r?: CheckResult; bl?: number; late?: number; [k: string]: any }
 
 defOps({
@@ -287,14 +290,14 @@ defOps({
         if (scr && !access(u, x.trad, x.tier)) dis.push('No access to this Power');
         if (src.harmful && castCover(s, u, specs, a.sel, a.c, src)) dis.push('Cover');
         f.step = 3;
-        g.push('check', { u: u.id, ab: castAbility(x.trad), kind: 'cast', why: `Casting Check (${x.name})`, ent: a.p, sid: a.sid, ...(dis.length ? { dis } : {}), ...(a.bonus ? { bonus: a.bonus } : {}), aff: src.aff.filter((t) => t !== u.id), against: 'cast', e: { ent: a.p, tier: x.tier, trad: x.trad, scroll: scr ? 1 : 0, damaging: sc.damaging ? 1 : 0, harmful: src.harmful ? 1 : 0, react: a.rx ? 1 : 0 } });
+        // This is the next Power for every echo around it, and for no other (5442). It holds for the whole Check, rerolls too.
+        const all = echoes(s), left = all.filter((y) => !nearEcho(s, u, y)), echo = left.length < all.length;
+        if (echo) { if (left.length) s.scen.$echo = left as unknown as Json; else delete s.scen.$echo; }
+        g.push('check', { u: u.id, ab: castAbility(x.trad), kind: 'cast', ...(echo ? { echo: true } : {}), why: `Casting Check (${x.name})`, ent: a.p, sid: a.sid, ...(dis.length ? { dis } : {}), ...(a.bonus ? { bonus: a.bonus } : {}), aff: src.aff.filter((t) => t !== u.id), against: 'cast', e: { ent: a.p, tier: x.tier, trad: x.trad, scroll: scr ? 1 : 0, damaging: sc.damaging ? 1 : 0, harmful: src.harmful ? 1 : 0, react: a.rx ? 1 : 0 } });
         return;
       }
       case 3: {
         const r = (a.r = take(f) as CheckResult);
-        const near = (x: Echo): boolean => dist(s, u, { ...u, sq: x.q, sz: 0 } as Unit) <= 20, all = echoes(s), left = all.filter((x) => !near(x));
-        // This is the next Power for every echo around it, and for no other (5442).
-        if (left.length < all.length) { if (r.nat === 2 && r.ok && !r.auto) { r.ok = r.crit = false; g.emit('note', { k: 'echo', u: u.id, ent: 'rule.8-2' }); } if (left.length) s.scen.$echo = left as unknown as Json; else delete s.scen.$echo; }
         const sorc = x.trad === 'sorcery';
         g.emit('cast.result', { u: u.id, src: a.sid, ent: a.p, ok: r.ok || sorc, checked: r.ok, crit: r.crit, fumble: r.fumble, total: r.total, nat: r.nat });
         if (r.ok && r.crit) g.fire('critCast', { u: u.id, src: a.sid, e: { tier: x.tier, trad: x.trad, kind: a.p, nat: r.nat } });
@@ -436,12 +439,17 @@ defOps({
           case 'arcane2': lose(g.roll(4, 'Energy Drain', { u: u.id, ent })); break;
           case 'arcane4': case 'psychic3': addCond(g, u, 'stunned', { by: -1, ent }); break;
           case 'arcane6': {
-            const P = C.powers.get(f.v.p)!, t = P.spec.target?.[0];
-            // "Target: Self" is a target too (5483, R-186).
-            if (!t || !(t.t === 'self' || (t.t === 'unit' && relation(s, u, u, t.who))) || (t.if && !test(t.if, lookCtx(s, ctx({ self: u.id, tgt: u.id, it: u.id, by: u.id, ent: f.v.p }))))) break;
+            const P = C.powers.get(f.v.p)!, l = P.spec.target ?? [], sel: Sel[] = [];
+            // "Target: Self" is a target too (5483, R-186). A later choice that may be the caster again is the caster again (5516).
+            for (const [i, t] of l.entries()) {
+              const ok = (t.t === 'self' || (t.t === 'unit' && relation(s, u, u, t.who))) && (!t.if || test(t.if, lookCtx(s, ctx({ self: u.id, tgt: u.id, it: u.id, by: u.id, ent: f.v.p, sel: [...sel] }))));
+              if (!i && !ok) break;
+              sel.push(ok && !(i && (t.distinct || t.chain !== undefined)) ? { u: [u.id] } : {});
+            }
+            if (!sel.length) break;
             const src = g.src(f.v.sid);
             src.tg = [u.id]; src.aff = [u.id];
-            g.push('prog', { c: ctx({ self: u.id, tgt: u.id, by: u.id, src: src.id, ent: f.v.p, sel: [{ u: [u.id] }], names: { area: [u.id] } }), ps: [{ p: P.prog, i: 0 }] });
+            g.push('prog', { c: ctx({ self: u.id, tgt: u.id, by: u.id, src: src.id, ent: f.v.p, sel, names: { area: [u.id] } }), ps: [{ p: P.prog, i: 0 }] });
             break;
           }
           case 'divine1': (u.x ??= {})['no:divine'] = s.round; break;

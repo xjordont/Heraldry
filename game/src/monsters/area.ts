@@ -3,6 +3,7 @@
 import { compile } from '../engine/expr.ts';
 import type { Ctx } from '../engine/flow.ts';
 import { areaCells, areaWays, bandsFlat, cellsOf, distHalf, type Grid, type Placement, type Shape } from '../engine/geom.ts';
+import { asks, flag } from '../engine/query.ts';
 import { cells, distTo, G2, losToSq, on, unitsAt, unseen } from '../engine/space.ts';
 import { bound, layNo, lookCtx, rangeOfSpec, relation, selfOrigin, shapeOf, squareChoices } from '../engine/target.ts';
 import { isAlly, isEnemy } from '../engine/unit.ts';
@@ -51,11 +52,11 @@ function most(x: Laid, on: Sq[][], held: Uint8Array, best: number): Way[] {
 export function placements(s: State, u: Unit, t: TargetSpec, c: Ctx, chosen: Sel[] = [], cellsMatter = false): Spot[] {
   const sh = shapeOf(s, t, c);
   if (!sh || !on(u)) return [];
-  const g = G2(s), f = t.if ? compile(t.if) : null, e = lookCtx(s, c), foes = known(s, u).filter((x) => relation(s, u, x, t.hits ?? 'any') && (!f || !!f({ ...e, tgt: x.id, it: x.id })));
+  const g = G2(s), f = t.if ? compile(t.if) : null, e = lookCtx(s, c), counts = (x: Unit): boolean => 'aura' in sh || !asks(s, 'uncounted') || !flag(s, 'uncounted', u.id, { tgt: x.id, by: x.id }), foes = known(s, u).filter((x) => counts(x) && relation(s, u, x, t.hits ?? 'any') && (!f || !!f({ ...e, tgt: x.id, it: x.id })));
   if (!foes.length) return [];
   if (bound(t) && !('aura' in sh)) {
     // What must lie where nobody stands reaches nobody: it goes as near the Primary Target as it can, or else the nearest enemy.
-    const p = u.mon?.primary ?? -1, near = p >= 0 && on(s.units[p]) ? [s.units[p]] : foes, all: [d: number, x: Spot][] = [];
+    const p = u.mon?.primary ?? -1, near = p >= 0 && on(s.units[p]) && counts(s.units[p]) ? [s.units[p]] : foes, all: [d: number, x: Spot][] = [];
     for (const at of squareChoices(s, u, t, c, chosen)) for (const w of areaWays(g, sh, at)) if (layNo(s, u, t, w.cells, c, chosen) === null) all.push([Math.min(...near.map((x) => Math.min(...w.cells.map((q) => distTo(s, x, q))))), { sel: { at, ...(w.place.dir === undefined ? {} : { dir: w.place.dir }), ...(w.place.rot ? { rot: w.place.rot } : {}) }, foes: unitsAt(s, w.cells).filter((x) => foes.some((y) => y.id === x)), allies: [], cells: w.cells }]);
     const m = Math.min(...all.map(([d]) => d));
     return all.filter(([d]) => d === m).map(([, x]) => x);

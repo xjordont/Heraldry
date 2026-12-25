@@ -377,7 +377,7 @@ describe('Treasure rolls, after the first audit (7.6.1, 7.6.2)', () => {
     }
     expect(Object.entries(seen).filter(([, n]) => n < 10)).toEqual([]);
   });
-  // Open finding, which fails on purpose: the act `open` in src/scenarios/objects.ts must hand x.coins and x.items of the chest to the treasure step.
+  // The act `open` in src/scenarios/objects.ts hands x.coins and x.items of the chest to the treasure step.
   it('rule.7-6-1 (3459, 11325, 13437): a chest that holds more than its rolls gives all of it to the Hero who opens it', () => {
     expect(BOOK[11325]).toContain('**1 Treasure roll with Disadvantage** and one **Silvered Dagger**');
     const t = board(), dagger = { e: 'wpn.dagger', qual: ['qual.w.silvered'], q: 1 };
@@ -386,7 +386,7 @@ describe('Treasure rolls, after the first audit (7.6.1, 7.6.2)', () => {
     expect(t.left).toBe(0);
     expect(loot(t).map((o) => [o.x.coins, listed(o.x.items)])).toEqual([[18, [itemId({ e: 'pot.t1.healing-potion' }), itemId(dagger)].sort()]]);
   });
-  // Open finding, which fails on purpose: `drop` in src/engine/battle.ts must name the owner of the object, and owns() in src/scenarios/treasure.ts must look at it.
+  // `drop` in src/engine/battle.ts names the owner of the object, and owns() in src/scenarios/treasure.ts looks at it.
   it('rule.7-6-2 (3475, 18151): an artifact that a Hero has only put down is still the party\'s, so that a chest does not give a second copy of it', () => {
     expect(plain(BOOK[18151])).toContain('A party cannot hold two copies of the same named Legendary Artifact');
     const t = board({ apl: 9, items: [{ e: 'itm.whisper', q: 1, slot: 'main' } as Item] }), c = CHARTS.get('Tier 5 Legendary Artifact Weapons')!, i = c.rows.findIndex((r) => r.x.item.e === 'itm.whisper') + 1, row = RESULTS.get(5)!.find((r) => r.refs[0] === c.name)!;
@@ -400,6 +400,18 @@ describe('Treasure rolls, after the first audit (7.6.1, 7.6.2)', () => {
     expect(t.evs('note').filter((e) => e.k === 'treasureAgain').map((e) => e.why)).toEqual(['owned']);
     const copies = (t.u('A').items as Item[]).filter((x) => x.e === 'itm.whisper').reduce((n, x) => n + x.q, 0) + loot(t).flatMap((o) => o.x.items as Item[]).filter((x) => x.e === 'itm.whisper').length;
     expect(copies).toBe(1);
+  });
+  it('audit rule.7-6-1 (3456, 3457), rule.7-6-2 (3475): treasure in a bundle that a rival takes up is theirs, and an artifact in it no longer the first party\'s', () => {
+    const own = (held: number, owner: number): string[] => {
+      const t = board({ apl: 9, duel: true }), c = CHARTS.get('Tier 5 Legendary Artifact Weapons')!, i = c.rows.findIndex((r) => r.x.item.e === 'itm.whisper') + 1, row = RESULTS.get(5)!.find((r) => r.refs[0] === c.name)!;
+      t.run((g) => { const o = addObj(g, { at: t.sq(1, 0), kind: 'loot', name: 'Bundle', carry: true, x: { pass: true, coins: 0, items: [{ e: 'itm.whisper', q: 1 }] as never } }); o.owner = owner as 0; if (held >= 0) { o.held = held; g.s.units[held].carry.push(o.id); } });
+      t.dice([100, row.f[0]], [12, i], [100, 95], [12, i]).run((g) => g.push('treasure', { u: t.id('A'), n: 1, ent: 'rule.7-6-1' }));
+      return t.evs('note').filter((e) => e.k === 'treasureAgain').map((e) => String(e.why));
+    };
+    // The first party's own, lying or in hand. In the hands of the rival it is a different matter: one roll, and Whisper is gained.
+    expect(own(-1, 0)).toEqual(['owned']);
+    expect(own(0, 0)).toEqual(['owned']);
+    expect(own(1, 0)).toEqual([]);
   });
 });
 

@@ -20,6 +20,8 @@ export interface Tables {
   legend: Set<string>;
   /** Monsters that only a scenario uses. */
   own: Set<string>;
+  /** The table of 10.1.1, in its order. */
+  glance: Row[];
 }
 const none = (): never => { throw new Error('No scenario data loaded'); };
 export let T: Tables = new Proxy({} as Tables, { get: none });
@@ -43,7 +45,7 @@ export function setTables(raw: Raw): void {
   T = {
     scenarios: new Map((raw.scenarios ?? []).map((x: Row) => [x.id, x])), secondary: group(raw.secondary), weather: group(raw.weather), random: raw['random-monsters'] ?? [],
     treasure: raw.treasure?.rows ?? [], tables: new Map((raw.treasure?.tables ?? []).map((x: Row) => [x.id, x])), maps: new Map((raw.maps ?? []).map((x: Row) => [`scn.${x.id}`, x])),
-    roles, cost, finished, tiers, legend, own: new Set((raw['scenario-monsters'] ?? []).map((x: Row) => x.id)),
+    roles, cost, finished, tiers, legend, own: new Set((raw['scenario-monsters'] ?? []).map((x: Row) => x.id)), glance: raw['adventure-tables']?.scenarios ?? [],
   };
 }
 /** Printed price of exactly this item, or null: without one, an enhanced item cannot be purchased, commissioned, or upgraded (3742). */

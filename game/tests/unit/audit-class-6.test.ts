@@ -494,3 +494,29 @@ describe('the corrections, once more', () => {
     expect([run(false), run(true), run(true, true)]).toEqual([[1, 1], [0, 1], [1, 1]]);
   });
 });
+
+describe('the sweep: rows that were corrected, audited by somebody else', () => {
+  it('tal.sorcerer.volatile-gift (3149): only the roll that scored the Critical Hit counts, so an enemy of the other roll is no choice, and each casting has its own', () => {
+    const t = put(['A...B...', '........', '........', '....C...'], { A: mage([T('volatile-gift')], [PAIR]), B: foe(), C: foe() }).start('A');
+    // B: 2. C: 6, exploding for 3, and the bonus die, whose 6 does not explode.
+    for (const n of [1, 2]) {
+      t.dice(OK, [6, 2], [6, 6], [6, 3], [6, 6]).act(`power:${PAIR}`, 'B', 'C');
+      expect([n, hurt(t, 'B'), hurt(t, 'C'), t.left]).toEqual([n, 2 * n, 15 * n, 0]);
+    }
+    // Critical Hits in both rolls, and one die for the casting.
+    t.dice(OK, [6, 6], [6, 1], [6, 2], [6, 6], [6, 1]).act(`power:${PAIR}`, 'B', 'C');
+    expect([hurt(t, 'B') - 4, hurt(t, 'C') - 30, t.left]).toEqual([9, 7, 0]);
+  });
+  it('tal.druid.stormcaller (3203): an ally in the area is no choice, the die has the type of the Ritual, and the next casting has another', () => {
+    power(SHOT, { target: [{ ...AREA[0], hits: 'any' } as TargetSpec], do: [dmg('piercing', '1d6', 'area')] });
+    const go = (rules: string[]): Table => put(['A...CB..'], { A: mage([D('stormcaller')], [SHOT]), B: foe({ rules }), C: pal() }).start('A').dice(OK, [6, 3], [8, 5]).act(`power:${SHOT}`, { at: [5, 0] });
+    const t = go([]);
+    expect(offered(t, 'Stormcaller')).toBe(0);
+    expect([hurt(t, 'B'), lost(t, 'C'), t.left]).toEqual([3 + 5, 3, 0]);
+    t.dice(OK, [6, 1], [8, 2]).act(`power:${SHOT}`, { at: [5, 0] });
+    expect([hurt(t, 'B'), lost(t, 'C'), t.left]).toEqual([8 + 3, 4, 0]);
+    const proof = go([rule('no-piercing', { mods: [{ q: 'immune', v: 'piercing' }] })]);
+    powers();
+    expect([hurt(proof, 'B'), lost(proof, 'C')]).toEqual([0, 3]);
+  });
+});

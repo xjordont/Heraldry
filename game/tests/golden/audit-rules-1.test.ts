@@ -8,9 +8,12 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Camp } from '../../src/campaign/bench.ts';
-import { check as campCheck, JOURNEYS, openCampaign, PERKS, type Campaign } from '../../src/campaign/index.ts';
+import { battleOf, check as campCheck, JOURNEYS, openCampaign, PERKS, report, type Campaign } from '../../src/campaign/index.ts';
+import { G, run } from '../../src/engine/core.ts';
 import { D } from '../../src/engine/data.ts';
+import { ctx } from '../../src/engine/flow.ts';
 import { areaCells, cellsOf, grid } from '../../src/engine/geom.ts';
+import { newGame, step } from '../../src/engine/index.ts';
 import { EXITS } from '../../src/engine/move.ts';
 import { SPACE, sum } from '../../src/engine/query.ts';
 import { rollNumber } from '../../src/engine/roll.ts';
@@ -19,7 +22,8 @@ import { stand } from '../../src/engine/setup.ts';
 import { auraReaches, dist, view } from '../../src/engine/space.ts';
 import type { EffectFile, Ev, Op, State, TargetSpec, Zone } from '../../src/engine/types.ts';
 import { speed } from '../../src/engine/unit.ts';
-import { C, invariants, legal, ready, table, type Table, type TableOpts, type Who } from '../kit.ts';
+import { concede } from '../../src/scenarios/index.ts';
+import { C, invariants, legal, ready, table, Table, type TableOpts, type Who } from '../kit.ts';
 
 /* ---------------------------------------------------------------- fixtures */
 
@@ -1004,6 +1008,49 @@ describe('Audit of the goal of a campaign and the three Fates (425 to 433)', () 
     const go = (winner: 0 | -1): Camp => Camp.at('solo', [9, 9, 9], (c) => { c.parties[0].comps = comps.slice(0, 5); }).go('h1', 'h2', 'h3').to('battle').set((c) => { c.adv!.finale = {}; }).win((u) => { u('h2').at = 'dead'; }, { winner });
     expect([go(0).c.over!.winners, fates(go(0))]).toEqual([[0], ['h1', 'h3']]);
     expect([go(-1).c.over!.winners, fates(go(-1))]).toEqual([[], []]);
+  });
+  it('rule.1-5-1 (427): the Finale that the campaign rolled, played: neither the objective alone nor the way out alone is Triumph, and both together are', () => {
+    // 427: "completes the rolled objective and extraction requirement". The Arcane Anchors (15885): two Pillars for two Heroes, then the Boss, and
+    // then half the party, one Hero, leaves by the North edge. Whoever leaves before that has only withdrawn.
+    const t = Camp.at('solo', [9, 9], (c) => { c.parties[0].comps = comps.slice(0, 5); }).go('h1', 'h2').say('yes')
+      .dice([20, 3, 'Triumph Boss'], [10, 1, 'Triumph Objective']).say('greenmark', 'scn.greenmark-1').to('battle');
+    const b = battleOf(t.c);
+    expect([t.left, b.opts.scenario]).toEqual([0, 'tobj.the-arcane-anchors']);
+    let r = newGame(b.opts, b.setup);
+    for (let i = 0; i < 400 && r.state.ask && !(r.state.phase === 'party' && r.state.round === 1); i++) {
+      const q = r.state.ask, e = q.options.find((x) => x.id === 'edgeS');
+      r = step(r.state, e ? { n: q.n, pick: [e.id] } : legal.fallback(r.state, q)!);
+    }
+    const s = r.state, W = s.map.w, id = (k: string): number => s.units.find((u) => u.key === `hero:${k}`)!.id;
+    s.stack = [{ op: 'test:idle', step: 0, v: {} }] as never; s.ask = null; s.active = -1;
+    for (const u of s.units) { u.acting = false; u.ap = u.apMax; if (u.side === 2 && !u.mon?.boss && u.kind !== 'thing' && u.at === 'in') u.at = 'gone'; }
+    run(new G(s));
+    const start = (): Table => { const x = new Table(structuredClone(s), { A: id('h1'), B: id('h2') }); x.ev = []; x.last = []; return x; };
+    const north = s.map.type.findIndex((ty, q) => q < W && ty === 0 && q > 2);
+    const leave = (x: Table, who: string): void => { x.set((y) => { stand(y, y.units[x.id(who)], north); }); x.start(who).act('leave', [north % W, 0]); };
+    let made = 0;
+    const slay = (x: Table, u: number): void => {
+      const ent = `${F}finale${made++}`;
+      C.addProg(`${ent}#do`, ent, [{ op: 'damage', to: 't0', roll: '9', type: 'fire', noDodge: true }] as Op[]);
+      x.set((y) => { y.units[u].hp = 1; y.units[u].thp = 0; });
+      x.run((g) => g.push('prog', { c: ctx({ self: x.id('A'), tgt: u, by: x.id('A'), own: x.id('A'), ent, sel: [{ u: [u] }] as never }), ps: [{ p: `${ent}#do`, i: 0 }] }));
+    };
+    const bodies = s.objs.filter((o) => o.kind === 'pillar').map((o) => o.body![0]), boss = s.units.find((u) => u.mon?.boss)!.id;
+    expect(bodies).toHaveLength(2);
+    const back = (x: Table): Camp => { const c = new Camp(structuredClone(t.c)); return c.took(report(c.c, x.s)); };
+    // The way out alone.
+    const fled = start(); leave(fled, 'A'); if (!fled.s.over) { fled.free().end(); leave(fled, 'B'); }
+    if (!fled.s.over) fled.free().end();
+    expect([fled.s.over?.winner, back(fled).c.over!.winners, fates(back(fled))]).toEqual([-1, [], []]);
+    // The objective alone, and then a concession.
+    const done = start(); for (const u of [...bodies, boss]) slay(done, u);
+    expect([done.s.units[boss].hp, done.s.over]).toEqual([0, null]);
+    done.s = concede(done.s, 0).state;
+    expect([done.s.over?.winner, back(done).c.over!.winners]).toEqual([-1, []]);
+    // Both.
+    const won = start(); for (const u of [...bodies, boss]) slay(won, u);
+    leave(won, 'A');
+    expect([won.s.over?.winner, back(won).c.over!.winners, fates(back(won))]).toEqual([0, [0], ['h1', 'h2']]);
   });
   it('rule.1-5-1 (425): a dead Hero can come back until the next adventure begins, and is then gone for good', () => {
     // 431. The Roster of three loses one. In Town the record still stands, after it nothing brings the Hero back.

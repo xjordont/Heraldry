@@ -67,6 +67,8 @@ export interface CheckArgs {
   may?: string[];
   /** Bought with a Dodge (2839): it is rolled once more when it fails. The name of the rule. */
   twice?: string;
+  /** Chaotic Echo (5442): a natural 2 fails, whatever the total, and is no Critical Failure. */
+  echo?: boolean;
   /** Facts for modifiers and events (`factsOf` in ops.ts): what, resists, about, ent, trad, tier, rx, okind, ... `with` is the weapon it is made with. */
   e?: Record<string, any>;
 }
@@ -148,7 +150,7 @@ export function checkOdds(g: G, a: CheckArgs, mock?: Src): number {
   if (m.auto || m.crit === 0 || (m.nat ?? 0) >= 20) return 400;
   for (const d of m.dice) m.n += Math.floor(average(d));
   let need = (a.tn ?? 12) - m.n;
-  need = Math.max(2, Math.min(20, need));
+  need = Math.max(a.echo ? 3 : 2, Math.min(20, need));
   const p = 21 - need;
   const ad = (m.adv.length ? 1 : 0) - (m.dis.length ? 1 : 0);
   return ad === 0 ? p * 20 : ad > 0 ? 400 - (20 - p) * (20 - p) : p * p;
@@ -273,8 +275,8 @@ export const affords = (u: Unit, c: { ap: number; nrg: number; hp?: number; luck
 /** Can this melee attack of `u` reach `t` now, ignoring who may react? Set by space.ts. */
 export const REACHES: { melee: (s: State, a: Unit, b: Unit, r: number) => boolean; targetable: (s: State, a: Unit, b: Unit, melee: boolean) => string | null } = { melee: () => false, targetable: () => null };
 
-/** Set by actors.ts: melee weapons that a Hero could take in hand at once, and taking one. */
-export const GRIP: { melee: (s: State, u: Unit) => number[]; take: (g: G, u: Unit, i: number) => void } = { melee: () => [], take: () => {} };
+/** Set by actors.ts: what a Hero carries and could take in hand at once for a Reflex Attack, a Parry, or a Block, and taking it (16172). */
+export const GRIP: { spare: (s: State, u: Unit, what: 'melee' | 'parry' | 'block') => number[]; take: (g: G, u: Unit, i: number) => void } = { spare: () => [], take: () => {} };
 
 /** Weapons in hand that may Parry a melee attack, or a ranged one, which needs a rule that says so (4736). */
 export function parryWith(s: State, u: Unit, ranged = false): { w: number; shield?: boolean }[] {
@@ -318,6 +320,9 @@ export function reactOptions(g: G, src: Src, w: Window | 'now', side: Side, extr
   const able = (u: Unit): boolean => u.side === side && !src.reacted.includes(u.id) && canReact(s, u);
   const push = (u: Unit, path: string, forU: Uid, name: string, ap: number, nrg: number, x: Partial<RxOption> = {}): void => { out.push({ id: `${u.id}|${path}|${forU}`, u: u.id, path, for: forU, name, ap, nrg, ent: path, ...x }); };
   const coreCost = (u: Unit, path: string, t: Uid): number => (u.kind === 'monster' ? 0 : baseCost(s, u, path, src, t)); // Monsters spend no AP (1122), so one that a rule allows to react pays none (1443)
+  /** 16172: with nothing in hand that will do, what they could take in hand for 0 AP. */
+  const spare = (u: Unit, what: 'melee' | 'parry' | 'block', none: boolean): number[] => (s.rules.freeGear && none && u.kind === 'hero' ? GRIP.spare(s, u, what) : []);
+  const itemOf = (u: Unit, i: number): string => u.items[i].name ?? C.name(u.items[i].e);
   /** The same Reaction with what a rule adds to it for a cost of its own. */
   const more = (u: Unit, k: 'dodge' | 'parry' | 'block', o: RxOption): void => {
     for (const r of addons(s, u, k)) {
@@ -334,9 +339,16 @@ export function reactOptions(g: G, src: Src, w: Window | 'now', side: Side, extr
       if (!able(u) || src.protectedUnits.includes(id)) continue;
       const one = (k: 'dodge' | 'parry' | 'block', name: string, ap: number, x: Partial<RxOption> = {}): void => { if (freeAp(u, 'react') < ap) return; push(u, REACT[k], id, name, ap, 0, x); more(u, k, out[out.length - 1]); };
       const physical = src.damaging && src.types.some((t) => PHYSICAL.has(t));
-      if ((physical || (src.damaging && src.types.some((t) => named(s, 'canBlock', id, t, { src, tgt: src.by, by: src.by })))) && mayBlock(s, u) && !hasCond(u, 'prone') && !closed(s, src, u, ['block', 'damage'])) one('block', 'Block', coreCost(u, REACT.block, id));
+      if ((physical || (src.damaging && src.types.some((t) => named(s, 'canBlock', id, t, { src, tgt: src.by, by: src.by })))) && !hasCond(u, 'prone') && !closed(s, src, u, ['block', 'damage'])) {
+        if (mayBlock(s, u)) one('block', 'Block', coreCost(u, REACT.block, id));
+        for (const i of spare(u, 'block', !mayBlock(s, u))) one('block', `Block (${itemOf(u, i)})`, coreCost(u, REACT.block, id), { id: `${id}|${REACT.block}:g${i}|${id}`, grip: i });
+      }
       if (src.harmful && !src.noDodge && src.by >= 0 && src.by !== id && (src.k === 'attack' || src.k === 'power' || src.k === 'scroll' || src.k === 'ability' || src.k === 'item') && !closed(s, src, u, ['dodge', 'damage'])) one('dodge', 'Dodge', coreCost(u, REACT.dodge, id));
-      if (physical && src.k === 'attack' && !hasCond(u, 'prone') && !closed(s, src, u, ['parry', 'damage'])) for (const p of parryWith(s, u, !src.melee)) one('parry', p.shield ? 'Parry (Buckler)' : gear(s, u).weapons.length > 1 ? `Parry (${gear(s, u).weapons[p.w].name})` : 'Parry', coreCost(u, REACT.parry, id), { id: `${id}|${REACT.parry}:${p.w}|${id}`, w: p.w });
+      if (physical && src.k === 'attack' && !hasCond(u, 'prone') && !closed(s, src, u, ['parry', 'damage'])) {
+        const l = parryWith(s, u, !src.melee);
+        for (const p of l) one('parry', p.shield ? 'Parry (Buckler)' : gear(s, u).weapons.length > 1 ? `Parry (${gear(s, u).weapons[p.w].name})` : 'Parry', coreCost(u, REACT.parry, id), { id: `${id}|${REACT.parry}:${p.w}|${id}`, w: p.w });
+        if (src.melee) for (const i of spare(u, 'parry', !l.length)) one('parry', `Parry (${itemOf(u, i)})`, coreCost(u, REACT.parry, id), { id: `${id}|${REACT.parry}:g${i}|${id}`, grip: i });
+      }
     }
     if (!extra.only && src.k === 'attack' && src.ranged && !src.viaReaction && src.by >= 0 && s.units[src.by].acting) reflex(s.units[src.by]);
   }
@@ -353,7 +365,7 @@ export function reactOptions(g: G, src: Src, w: Window | 'now', side: Side, extr
       // Two Light weapons attack together as one attack, for Reactions too (3594).
       const pair = u.weapons.length === 2 ? as.filter((a) => a.w >= 0 && hasTrait(a.p, 'light')) : [];
       if (pair.length === 2) push(u, REACT.reflex, -1, `Reflex Attack (${pair[0].p.name} and ${pair[1].p.name})`, ap, 0, { id: `${u.id}|${REACT.reflex}:${pair[0].w}+${pair[1].w}|-1`, w: pair[0].w, w2: pair[1].w });
-      if (s.rules.freeGear && !as.length && u.kind === 'hero') for (const i of GRIP.melee(s, u)) if (REACHES.melee(s, u, foe, 2)) push(u, REACT.reflex, -1, `Reflex Attack (${u.items[i].name ?? C.name(u.items[i].e)})`, ap, 0, { id: `${u.id}|${REACT.reflex}:g${i}|-1`, grip: i });
+      for (const i of spare(u, 'melee', !as.length)) if (REACHES.melee(s, u, foe, 2)) push(u, REACT.reflex, -1, `Reflex Attack (${itemOf(u, i)})`, ap, 0, { id: `${u.id}|${REACT.reflex}:g${i}|-1`, grip: i });
     }
   }
   const cand = w === 'now' ? atMoment(s, extra.now!.h) : w === 'resolve' && src.damaging && candidates(s, 'declare').length ? [...candidates(s, w), ...candidates(s, 'declare').filter((k) => !k.r.on.includes(w))] : candidates(s, w);
@@ -701,9 +713,10 @@ defOps({
       const w = a.e?.with as number | undefined, fine = nat === 1 && m.nat === null && !m.auto && w !== undefined ? gear(s, u).weapons[w] : undefined;
       if (fine && (fine.traits.includes('masterwork') || fine.quals.includes('qual.w.masterwork')) && !u.used[`round:masterwork:${heldAs(u, w!)}`]) { u.used[`round:masterwork:${heldAs(u, w!)}`] = 1; nat = g.d(20, `${a.why}: ${fine.name}, Masterwork`); d.push(nat); }
       const total = nat + m.n;
-      const auto = m.auto || m.crit === 0, ok = auto || nat === 20 || (nat !== 1 && total >= (a.tn ?? 12));
+      const auto = m.auto || m.crit === 0, would = auto || nat === 20 || (nat !== 1 && total >= (a.tn ?? 12)), echo = !!a.echo && nat === 2 && !auto, ok = would && !echo;
       a.r = { ok, nat, total, crit: nat === 20 || m.crit === 0 || (m.crit !== null && nat !== 1 && ok && total >= m.crit), fumble: nat === 1 && !auto, ab, auto };
       g.emit('check', { u: a.u, why: a.why, kind: a.kind, ab, d, nat, mod: m.n, parts: m.parts, adv: m.adv, dis: m.dis, total, ok, crit: a.r.crit, fumble: a.r.fumble, ent: a.ent, src: a.sid, vs: a.vs, reroll: !!f.v.again, ...(a.tn !== undefined && a.tn !== 12 ? { tn: a.tn } : {}) });
+      if (echo && would) g.emit('note', { k: 'text', u: a.u, text: 'Chaotic Echo: the natural 2 fails.', ent: 'rule.8-2.sorcerous-backlash.chaotic-echo' });
     };
     switch (f.step) {
       case 0:

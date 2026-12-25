@@ -56,7 +56,7 @@ Status: **seed** came with the brief and must be checked against the text by the
 | R-48 | 4.2 | Push | May choose any adjacent combatant, allies included | lead |
 | R-49 | 4.1, 3598 | Versatile | May be used in two hands for one attack whenever the other hand is empty | lead |
 | R-50 | 1558, 16532 | Is AD rolled when the damage ignores all AV? | No, as in the printed example | lead |
-| R-51 | 16172, 16311 to 16365 | Learn to Play: Hands equipment for a Reaction | A Hero may take a held-back melee weapon in hand for 0 AP just before a Reflex Attack | lead |
+| R-51 | 16172, 16311 to 16365 | Learn to Play: Hands equipment for a Reaction | A Hero with nothing in hand that will do may take up a held-back melee weapon for a Reflex Attack, a weapon that can Parry for a Parry, or a shield for a Block, for 0 AP just before that Reaction. What the other hand holds stays where it can | lead |
 | R-52 | 16376 to 16393 | Learn to Play: order of the Dire Wolves, and the order of their targets | By number. The bearer of the Satchel first, then the nearest Hero within 6" of the centre; an Engaged wolf looks at the bearer, and then at HP | lead |
 | R-53 | 14785 to 14808 | Collapse without room beside the chosen marker | Nothing is placed. Swarm's choice among Resting Groups, and ties, are settled by Random Determination | lead |
 | R-54 | 3438 to 3575 | Unbanked treasure | Cannot be used before it is secured | lead |

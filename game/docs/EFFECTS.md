@@ -9,7 +9,7 @@ How to turn an entry of the rulebook into data, and what every word means. The s
 | `data/effects/<batch>.ts` | `export default { batch, source, rules?, powers?, uses?, numbers? } satisfies EffectFile`. Data, with small local helpers |
 | `data/effects/<batch>.custom.ts` | Only when the vocabulary cannot say it: section 11 |
 
-- `node tools/checkspecs.ts <batch>` checks keys, names, ids, and numbers, in `src/scenarios/*.scn.ts` too. **Every number and die in a spec must be in the entry's text.** If one is right but not printed there: `numbers: { '<id>': 'reason' }`.
+- `node tools/checkspecs.ts <batch>` checks keys, names, ids, and numbers, in `src/scenarios/*.scn.ts` too. There it also reads the definitions (rounds, distances, counts, `cv`, `hp`, `av`), and the numbers of `fx.` helpers must stand in the lines that `source` names. **Every number and die in a spec must be in the entry's text.** If one is right but not printed there: `numbers: { '<id>': 'reason' }`.
 - `node tools/entry.ts <id>...` or `--lines 4326-4349` prints an entry with its data.
 - The key of `rules`, `powers`, or `uses` is the ledger id. A helper is `fx.<batch>.<name>`.
 - **The data already has** weapon dice, traits (a printed material works like the quality), AV and AD, costs, ranges, Tiers, Monster attacks, `Immune`, `Resistant`, and `Vulnerable` lines, and plain numbers of items. What you repeat counts twice.
@@ -31,7 +31,7 @@ How to turn an entry of the rulebook into data, and what every word means. The s
 
 **An act** (`ActSpec`): `{ id, name?, cost, limit?, uses?, if?, target?, harmful?, do, affects?, interact?, reach?, for?, caps?, open?, opts?, tags?, power? }`. `cost: { ap?, nrg?, luck?, hp?, wound?, item?: { e, q? } }`. `opts: [{ id, label, cost?, if? }]` are chosen with it and read with `pick('id')`. For `reach for caps open`, see Objects in section 8.
 
-**Whose rule speaks when.** A rule in the bag counts while it is carried, but a poison or an oil only from the weapon that it is on. A worn or wielded item's rule counts while it is equipped. A rule printed on a weapon speaks only for attacks made with it. A shield that is a weapon too (4161, 4162) has everything in `rules['shd.<id>']`. `rules['qual.a.<id>#shield']` is the Shield half of an armour quality (7.11), and `qual.a.<id>` the Chest half.
+**Whose rule speaks when.** A rule in the bag counts while it is carried, but a poison or an oil only from the weapon that it is on. A worn or wielded item's rule counts while it is equipped. A rule printed on a weapon speaks only for attacks made with it. A shield that is a weapon too (4161, 4162) has everything in `rules['shd.<id>']`. `rules['qual.a.<id>#shield']` is the Shield half of an armour quality (7.11), and `qual.a.<id>` the Chest half. `rules['hero.basic.<name>']` is what one printed Hero's own sheet says and no shared entry does (17333): that Hero alone holds it.
 
 ## 3. Who is who
 
@@ -139,6 +139,7 @@ Integers only. `/` rounds down. An unknown name fails.
 | `noGain noLose noBoon` | `v` = `ap nrg luck thp`, never gained; `ap nrg`, which no effect takes; nothing out of what the ally `by` does |
 | `steer` | whoever made it decides for the holder, in the holder's activation: `v` = `path`, `targets`, or `attacks` (a Monster: one movement and one attack step, in place of the script). Never into Dangerous Terrain, and never against their own friends (R-13). `until: 'nextActEnd'`, or `once: 'next'` for one movement |
 | `noAiSteps priority aiCloser` | a Monster uses none of its AI Steps; section 13; inches that they count as closer to a Monster that chooses its Primary Target |
+| `uncounted` | on a Monster: `tgt` does not count where it places an Area of Effect, and is affected all the same (16094) |
 | `noWake` | they do not wake `tgt`. On a Monster, `e('why')` = `near seen noise damaged` does not wake it, or with `v: 6` only on a 6 of 1d6 |
 | `noContest noSpace` | does not count for objectives, and carries none; takes up no space (no `if`) |
 | `noMove noShift noTeleport noForced noJump noClimb noProne noProvoke noTerrainCheck` | what cannot happen, or need not be rolled: see Movement |
@@ -162,7 +163,7 @@ Integers only. `/` rounds down. An unknown name fails.
 
 Most of these facts are read from the program of the effect: its author writes nothing.
 
-- `resists('x')`: what the one who rolls resists. Every condition, damage type, and forced movement that its `fail` or `$xFailed` brings, a condition that its `pass` ends (an Interact: only its `against`), `move`, `choice` (forced attacks and targets), `area` (a Dodge included), and what calls for it: `attack power scroll item ability poison hazard weather terrain fall trip action condition rule`. What nobody can read stands in `against` of the op: `smoke wind water illusion gas lift pray escape entangle`, or any word above.
+- `resists('x')`: what the one who rolls resists. Every condition, damage type, and forced movement that its `fail` or `$xFailed` brings, a condition that its `pass` ends (an Interact: only its `against`), `move`, `choice` (forced attacks and targets, also by a mod `steer` or `priority` that it grants; `steer: 'path'` counts as `move`, 3073), `area` (a Dodge included), and what calls for it: `attack power scroll item ability poison hazard weather terrain fall trip action condition rule`. What nobody can read stands in `against` of the op: `smoke wind water illusion gas lift pray escape entangle`, or any word above.
 - `about('x')`: from `about` of the op, and the kind and `tags` of the object: `mechanical magical lock force door chest trap hazard objective object clue inscription track beast monster lever mark wound sight hearing speech search`. A Blinded combatant rolls `sight` with Disadvantage.
 - "Checks against you" are those of others, so an `aura` of the holder says it: `{ q: 'checkDis', if: 'atk.power && atk.harmful && atk.at(own)' }`.
 - More facts: `e('okind') e('okey') e('oid') e('primary')` (the object, which stands at `at('obj')`), `e('what') e('ent') e('tier') e('trad') e('scroll') e('byKind')` (what calls for it), `e('rx')` (part of a Reaction), and `by`.
@@ -178,7 +179,7 @@ Most of these facts are read from the program of the effect: its author writes n
 
 - `ignoreTerrain`: whose additional cost and whose Checks they ignore. No `v`: the cost of all Difficult Terrain. Else `natural weather ice rain wind shallow water slippery`: `ice` is ice, snow, and frost with their Checks, `water` is Deep Water too, `slippery` every Check of Slippery Terrain, and `slippery-weather` (`-ice -rain -wind -water -natural`) only the Checks of that cause.
 - `waive`: inches of additional cost that each Move ignores. `type: 'natural'`: of natural and weather-made terrain only. `type: 'act'`: once for the whole activation. `allDifficult`: every square is Difficult Terrain, but not in flight (R-180).
-- `noMove noShift` ask with `e('act')` (the action, or a Monster's standard movement), or else `e('granted')` and `by`, and with `e('how')` = `walk shift fly swim climb burrow`. `noTeleport`: `by`, and `e('granted')` when somebody else does it. `noForced`: `by`, `e('kind')` = `push pull slide`, and `e('ent')`.
+- `noMove noShift` ask with `e('act')` (the action, or a Monster's standard movement), or else `e('granted')` and `by`, with `e('ability')` as well when a Monster's own AI Step or Special Ability directs it (`approach`: "cannot move through a Special Ability or other rule" is `if: "e('granted') || e('ability')"`, 4397), and with `e('how')` = `walk shift fly swim climb burrow`. `noTeleport`: `by`, and `e('granted')` when somebody else does it. `noForced`: `by`, `e('kind')` = `push pull slide`, and `e('ent')`.
 - `forcedOn` for whoever is moved, and `forcedBy` for whoever moves them: inches added, with the same facts. `type: 'may'` is "by up to".
 - `shun`: no step ends closer to those for whom it is true: `if: 'same(tgt, own)'`. `leash`: never more than `v` inches from whoever made the rule, or from the place in `type`: `'obj:heart'`, `'mark:door'`, or `'v:home'`. `barred`, in the rule of a zone: whoever makes its `if` true cannot willingly enter, but may walk out, and with `type: 'avoid'` a Monster goes round where it can. Forced movement is not willing.
 

@@ -128,6 +128,23 @@ export interface Goal {
   who?: Uid;
 }
 
+/** One instruction to place terrain: pieces of the map by their ids, whose size and usual place come from there. */
+export interface TerrainDef {
+  ids: string[];
+  /** 'turns': the sides alternate, starting with the loser of the Setup Roll-off, and go on alternating over the entries that follow. */
+  who: 'winner' | 'turns';
+  /** In the question: "Place a piece of cover." */
+  what: string;
+  /** The party chooses among these kinds of terrain (KINDS in src/setup/terrain.ts). Default: the kind on the map. */
+  kinds?: string[];
+  /** Inches from the centre, at most. */
+  centre?: number;
+  /** One in each quarter of the battlefield. */
+  quarters?: true;
+  /** A road or a river from edge to edge: the party chooses only which way it runs. */
+  across?: true;
+}
+
 export interface ScenarioDef {
   id: string;
   /** Last round. */
@@ -140,6 +157,8 @@ export interface ScenarioDef {
     zones: string[]; by?: 'choice' | 'roles' | 'same';
     /** What the zone is called in the question: 'corner', 'short edge', 'long edge'. */
     word: string;
+    /** The winner chooses among every edge that the board can be turned to, before any terrain stands (17641). Their zone is then the one at that edge, and the other zone lies opposite. */
+    edges?: boolean;
     /** Inches that must lie between opposing Heroes. */
     gap?: number;
     /** Squares for the k-th Hero that a party places, when only some of the zone will do. */
@@ -153,6 +172,8 @@ export interface ScenarioDef {
   choices?: { key: string; title: string; who?: 'winner' | 'loser'; options: (a: Setup) => Choice[] }[];
   /** Who places what: marks that the parties alternate placing, and where they may go. */
   placing?: { marks: string[]; first: 'winner' | 'loser'; what: string; /** Default: whatever the printed distances of the map allow. */ spot?: SpotSpec }[];
+  /** Terrain that the parties place themselves, in the printed order, when they play with the variant 'by-hand' (17639). Otherwise the map from the seed stands, which keeps the same limits. */
+  terrain?: TerrainDef[];
   objects?: (a: Setup) => ObjDef[];
   groups?: (a: Setup) => GroupDef[];
   /** Groups kept free for a later deployment that happens once (10.6.4). */
@@ -161,6 +182,8 @@ export interface ScenarioDef {
   /** A different number of Random Monster Groups. */
   finalGroups?: number;
   minionSwarm?: boolean;
+  /** Can a party carry or lead out more than the primary objective asks for (15525)? Say so only where `spoils` in spoils.ts cannot see it: something that a handler written in code brings. */
+  spoils?: boolean;
   clock?: 'clock.collapse' | 'clock.swarm' | 'clock.ritual' | 'clock.pursuit';
   /** Anything else: once every marker stands and before the Monsters are placed, and after the parties have deployed. */
   prepare?: (a: Setup) => void;
@@ -179,6 +202,8 @@ export interface SecondaryDef {
   reserve?: number;
   /** Runs after its markers stand. */
   prepare?: (a: Setup, sq: Record<string, Sq>) => void;
+  /** As in ScenarioDef: a handler written in code brings something that a party can carry or lead out. */
+  spoils?: boolean;
   /** It prints no Reward: a pure hazard, which counts as completed (14841). */
   hazard?: boolean;
   goals?: (j: J, side: Side) => Goal[];

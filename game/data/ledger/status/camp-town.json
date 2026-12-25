@@ -189,7 +189,7 @@
  },
  {
   "id": "town.accept-contract",
-  "status": "implemented",
+  "status": "tested",
   "tests": [
    "town.accept-contract (15523): a d6 before the battle settles",
    "town.accept-contract (15523): what counts for each term, and",
@@ -197,11 +197,18 @@
    "town.accept-contract (15523): a term that cannot be met is r",
    "town.accept-contract (15523): the Survey Writ on the field, ",
    "town.accept-contract (15523): never for the Triumph Finale",
-   "tests/campaign/audit-camp-town.test.ts#audit town.accept-contract (15523, 15530):"
+   "tests/campaign/audit-camp-town.test.ts#audit town.accept-contract (15523, 15530):",
+   "tests/campaign/engine-gaps.test.ts#town.accept-contract (15525): the object",
+   "tests/campaign/engine-gaps.test.ts#town.accept-contract (15525): a chest",
+   "tests/campaign/engine-gaps.test.ts#town.accept-contract (15525): what a rule",
+   "tests/campaign/engine-gaps.test.ts#town.accept-contract (15528): Hunt",
+   "tests/campaign/engine-gaps.test.ts#town.accept-contract (15528): in solo",
+   "tests/campaign/engine-gaps.test.ts#town.accept-contract (15523): the board",
+   "tests/campaign/audit-camp-town.test.ts#audit town.accept-contract (15528)"
   ],
   "implementedBy": "camp-town author",
-  "ruling": "A Monster Group counts when a Hero's party defeated at least one of it and the rival party none. A Hero must be extracted or meet the exception of 15528, also for the Survey Writ.",
-  "note": "Everything but one reroll of 15528: the Salvage Writ is rerolled only where Heroes have no route (TERMS in town.ts), and not where the adventure has nothing to extract besides the primary objective. It needs the objects of the Core Scenarios, most of which are not written yet."
+  "ruling": "A Monster Group counts when a Hero's party defeated at least one of it and the rival party none. A Hero must be extracted or meet the exception of 15528, also for the Survey Writ. 15525: treasure that counts at once in competitive play is not extracted, so that it allows no Salvage Writ.",
+  "note": "15528: boardOf() in src/campaign/battle.ts lays out the adventure, and spoils() in src/scenarios/spoils.ts looks for something to extract. While a Core Scenario is not written, or with a Secondary Objective Draft, only the route decides."
  },
  {
   "id": "town.map-room",

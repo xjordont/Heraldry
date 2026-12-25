@@ -106,15 +106,17 @@ export function decide(n: Nav, prim: Uid, brief = false): Decision {
 /** Where a Monster goes that sees nobody (7675): the destination that the scenario directs, else the Guard Point of their Group. */
 export function goalOf(s: State, u: Unit): Sq { const g = s.groups[u.group - 1], q = u.x?.goal ?? g?.x?.goal ?? g?.guard; return typeof q === 'number' ? q : -1; }
 /** The Monster's movement for this activation. Movement that their own rule directed has replaced it (7790), unless it was additional. */
-export const legs = (s: State, u: Unit): Nav => nav(s, u, { still: !!u.used['act:ownMove'] || (Number(u.x?.moved ?? 0) > 0 && !u.used['act:extraMove']) });
+export const legs = (s: State, u: Unit): Nav => nav(s, u, { still: !!u.used['act:ownMove'] || (Number(u.x?.moved ?? 0) > 0 && !u.used['act:extraMove']), of: { act: 1 } });
 
 /* --------------------------------------------------------------- op approach */
 
 type Approach = Extract<Op, { op: 'approach' }>;
+/** Movement that their own AI Step or Special Ability directs: in place of the normal movement, or "additional" (7790). */
+export const directed = (u: Unit, o: Approach): { ability: 1; act?: 1; granted?: 1; by?: Uid } => ({ ability: 1, ...(o.extra ? { granted: 1, by: u.id } : { act: 1 }) });
 /** Where an `approach` leads: tied ways, or null when there is no legal route. */
 export function approachGoes(s: State, u: Unit, c: Ctx, o: Approach): Go[] | null {
   const e = lookCtx(s, c), v = (x: string | number | undefined, d: number): number => (x === undefined ? d : num(x, e));
-  const n = nav(s, u, { ...(o.mode ? { modes: [o.mode as Mode] } : {}), ...(o.d === undefined ? {} : { max: v(o.d, 0) * 2 }), ...(o.to === 'cover' ? { careful: true } : {}) });
+  const n = nav(s, u, { of: directed(u, o), ...(o.mode ? { modes: [o.mode as Mode] } : {}), ...(o.d === undefined ? {} : { max: v(o.d, 0) * 2 }), ...(o.to === 'cover' ? { careful: true } : {}) });
   const spots = squaresOf(n, c, o.to);
   if (spots) {
     if (!spots.length) return null;

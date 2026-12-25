@@ -267,16 +267,23 @@
  },
  {
   "id": "tobj.defend-the-innocent",
-  "status": "implemented",
+  "status": "audited",
   "tests": [
    "tobj.defend-the-innocent (16077):",
    "tobj.defend-the-innocent (16094): the Boss wants the Hero nearest to a Civilian, a Civilian only without any Hero, and others want whom they like",
    "tobj.defend-the-innocent (16094): 4\" toward the South edge after each Party Phase, and whoever leaves there is safe",
    "tests/campaign/audit-camp-finale.test.ts#audit tobj.defend-the-innocent (16092, 16097):",
-   "tests/campaign/audit-camp-finale.test.ts#audit tobj.defend-the-innocent (16094):"
+   "tests/campaign/audit-camp-finale.test.ts#audit tobj.defend-the-innocent (16094):",
+   "tests/campaign/engine-gaps.test.ts#tobj.defend-the-innocent (16094): Civilians neither",
+   "tests/campaign/engine-gaps.test.ts#tobj.defend-the-innocent (16094): without a legal Hero",
+   "tests/campaign/engine-gaps.test.ts#tobj.defend-the-innocent (16094): other Monsters",
+   "tests/campaign/audit-camp-finale.test.ts#audit tobj.defend-the-innocent (16094, 16096)"
   ],
   "implementedBy": "camp-finale author",
-  "note": "16094: the engine has no word for combatants who do not count when an Area of Effect is placed. While any Hero is a legal target they do not count, through the priority 'never'. Without one, an area of the Boss is still placed by the Civilians (known() in src/monsters/area.ts)."
+  "note": "16094: the mod `uncounted` on the Boss.",
+  "ruling": "16094: an Aura has no placement to determine, so that it counts Civilians. They are left out wherever the Boss chooses an origin or a direction.",
+  "auditedBy": "adventure auditor",
+  "auditedHash": "96cf4e9d71f8e475"
  },
  {
   "id": "rule.11-5-4.triumph-boss-table",

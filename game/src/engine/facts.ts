@@ -38,8 +38,8 @@ export function whatOf(ent: string | undefined, src: Src | null): string {
 }
 
 type CheckOp = Extract<Op, { op: 'check' }>;
-/** Mods that steer what somebody attacks or chooses. */
-const STEER: ReadonlySet<string> = new Set<QKey>(['priority']);
+/** What a mod forces upon its holder: their target choices or attacks ('choice'), or the path of their own movement ('path', which is no forced movement). */
+const steers = (m: Mod): string[] => (m.q === 'priority' ? ['choice'] : m.q === 'steer' ? list(String(m.v)).map((w) => (w === 'path' ? 'path' : 'choice')) : []);
 /** Reads what a Check that fails brings to whoever rolls it, and what one that passes takes away. */
 class Risk {
   out = new Set<string>();
@@ -60,7 +60,7 @@ class Risk {
   }
   /** Does the op make somebody else do it, and not the user of the effect? */
   private forced(who: string | undefined): boolean { return who === this.who || (who !== undefined && who !== 'self' && who !== 'own' && who !== 'by'); }
-  mods(l: Mod[] | undefined): void { for (const m of l ?? []) if (STEER.has(m.q)) this.out.add('choice'); }
+  mods(l: Mod[] | undefined): void { for (const m of l ?? []) for (const w of steers(m)) this.out.add(w); }
   rule(r: RuleSpec | string | undefined): void {
     const s = typeof r === 'string' ? this.C.rules.get(r)?.spec : r;
     if (!s) return;
@@ -133,7 +133,8 @@ export function risksOf(C: Content, path: string, o: CheckOp): readonly string[]
       if (l) later(l.slice(Number(p.slice(at + 1)) + 1));
     }
   }
-  const out = [...r.out];
+  // 3073: whoever would choose their path would force their movement. For causes('force') it is not Forced Movement (2663).
+  const out = [...new Set([...r.out].map((x) => (x === 'path' ? 'move' : x)))];
   known.set(o, out);
   return out;
 }

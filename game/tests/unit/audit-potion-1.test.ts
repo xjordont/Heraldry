@@ -368,3 +368,12 @@ describe('the closing audit', () => {
     expect([!!t.no('attack:0', 'B'), !!t.no('attack:0', 'C')]).toEqual([true, true]);
   });
 });
+
+describe('the sweep: rows that were corrected, audited by somebody else', () => {
+  it('pot.t2.gunpowder (4213): a Large combatant with one square in the Aura suffers it once, the Knocked Out are affected, and stone objects stand', () => {
+    const t = open([P('t2.gunpowder')], { W: { m: 'mon.ogre', av: 0 } }, ['B..A...W..', '..........']);
+    const hp = t.u('W').hp;
+    t.dice([6, 4]).act('item:0', { at: [6, 0] });
+    expect([hp - t.u('W').hp, lost(t, 'A'), t.left, t.evs('damage').length]).toEqual([4, 0, 0, 1]);
+  });
+});

@@ -8,7 +8,7 @@ import type { Db } from '../data/load.ts';
 import { concede, SCN, suggested } from '../scenarios/index.ts';
 import { decode, encode, type Meta } from '../save/codec.ts';
 import { localSession, type LocalSession, type Move } from '../ui/local.ts';
-import { briefing, leaving, printedOf } from './brief.ts';
+import { briefing, leaving, printedOf, roundsOf } from './brief.ts';
 import { deedsOf, type Deed } from './deeds.ts';
 import { openEngine } from './engine.ts';
 import { exits, range, risky, zones } from './ground.ts';
@@ -56,8 +56,8 @@ export function replayNo(x: Pick<Saved, 'plan' | 'moves' | 'state'>): string | n
 
 /** One line for the title screen and the list of saves. */
 export function noteOf(s: State, plan: Plan): string {
-  const rounds = SCN.scenarios.get(plan.scenario)?.rounds ?? 8, who = plan.mode === 'pve' ? 'against the wilds' : `against ${s.parties[1]?.name ?? 'rivals'}`;
-  return s.over ? `Finished in Round ${s.round}, ${who}` : s.phase === 'setup' ? `Setup, ${who}` : `Round ${s.round} of ${rounds}, ${who}`;
+  const rounds = roundsOf(plan.scenario), who = plan.mode === 'pve' ? 'against the wilds' : `against ${s.parties[1]?.name ?? 'rivals'}`;
+  return s.over ? `Finished in Round ${s.round}, ${who}` : s.phase === 'setup' ? `Setup, ${who}` : `Round ${s.round}${rounds ? ` of ${rounds}` : ''}, ${who}`;
 }
 function open(o: BattleOptions, plan: Plan, first: StepResult, was: Pick<Saved, 'moves' | 'deeds'>, history?: Batch[]): Battle {
   const rival = o.rival ?? rivalFor(plan), name = printedOf(o.db, plan.scenario)?.name ?? 'Battle';
