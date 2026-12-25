@@ -14,11 +14,15 @@ type M = Map<number, number>;
 const put = (m: M, k: number, p: number): void => { m.set(k, (m.get(k) ?? 0) + p); };
 const fold = (a: M, b: [number, number][]): M => { if (b.length === 1 && b[0][0] === 0) { if (b[0][1] === 1) return a; } const o: M = new Map(); for (const [k, p] of a) for (const [j, q] of b) put(o, k + j, p * q); return o; };
 const scale = (i: number): number => 256 ** i;
+/** Is a die that shows `r` rolled again once (`rerollLow`)? */
+const weak = (r: number, d: number, low: number): boolean => r <= low && 2 * r < d + 1;
+/** The chance of each face of a die, of which those up to `low` are rolled again once. The first entry is empty. */
+const faces = (d: number, low: number): number[] => { let k = 0; for (let r = 1; r <= d; r++) if (weak(r, d, low)) k++; return Array.from({ length: d + 1 }, (_, r) => (r ? (weak(r, d, low) ? 0 : 1 / d) + k / d / d : 0)); };
 /** An exploding die that has just been earned: roll it, and again on its maximum. */
-function explosion(d: number, unit: number): [number, number][] {
-  const out: [number, number][] = [];
+function explosion(d: number, unit: number, low = 0): [number, number][] {
+  const out: [number, number][] = [], w = faces(d, low);
   let p = 1, sum = 0;
-  for (let n = 0; n < 12 && p > 1e-7; n++) { for (let r = 1; r < d; r++) out.push([(sum + r) * unit, p / d]); p /= d; sum += d; if (sum > 200) break; }
+  for (let n = 0; n < 12 && p > 1e-7; n++) { for (let r = 1; r < d; r++) out.push([(sum + r) * unit, p * w[r]]); p *= w[d]; sum += d; if (sum > 200) break; }
   if (p > 0) out.push([sum * unit, p]);
   return out;
 }
@@ -36,7 +40,7 @@ function dropped(l: { d: number; u: number }[], o: { n: number; first: boolean }
   for (const { v, p } of st.values()) { const w = o.first ? v.slice(o.n) : [...v].sort((a, b) => b[0] - a[0]).slice(o.n); put(m, w.reduce((a, x) => a + x[0] * x[1], 0), p); sure += p; }
   return [...m].map(([k, p]) => [k, p / sure]);
 }
-const flatDie = (d: number, unit: number): [number, number][] => Array.from({ length: d }, (_, i) => [(i + 1) * unit, 1 / d]);
+const flatDie = (d: number, unit: number, low = 0): [number, number][] => { const w = faces(d, low); return Array.from({ length: d }, (_, i) => [(i + 1) * unit, w[i + 1]]); };
 const LIMIT = 60_000;
 const cache = new Map<string, Dist>();
 
@@ -47,7 +51,7 @@ export function rollDist(s: State, sp: RollSpec, src: Src | null): Dist {
   for (const x of [...p.base, ...p.flat, ...p.bonus]) if (!types.includes(x.type)) types.push(x.type);
   const at = (t: DmgType): number => scale(types.indexOf(t));
   const ones = p.ones.map((m) => (m.m.raw === 'all' || amount(m) === 0 ? 'a' : '1')).join('') + (sp.master ? '1' : '');
-  const key = JSON.stringify([p.base, p.flat.map((f) => [f.n, f.type]), p.bonus, p.mode, p.crit, p.noCrit, p.noEx, ones, p.bump, p.max, p.fatal, p.deadly, !!sp.noTm, sp.drop?.n, sp.drop?.first]);
+  const key = JSON.stringify([p.base, p.flat.map((f) => [f.n, f.type]), p.bonus, p.mode, p.crit, p.noCrit, p.noEx, ones, p.bump, p.max, p.fatal, p.deadly, !!sp.noTm, sp.drop?.n, sp.drop?.first, ...(p.low || p.minus.length ? [p.low, p.minus.map((m) => [m.n, m.sides, m.type])] : [])]);
   const hit = cache.get(key);
   if (hit) return hit;
   const ds: { d: number; u: number }[] = [];
@@ -62,9 +66,9 @@ export function rollDist(s: State, sp: RollSpec, src: Src | null): Dist {
     // Independent dice: fold them in one by one, keeping track of "all 1s" and "at least one critical face".
     let st: { ones: number; base: number; plain: M; crit: M } = { ones: 1, base: 0, plain: new Map(), crit: new Map() };
     for (const { d, u } of ds) {
-      const boom = p.noEx ? null : explosion(p.fatal ? stepDie(d, 1) : d, u), soft: [number, number][] = [], hard: [number, number][] = [];
-      for (let r = 1; r <= d; r++) { const c = !p.noCrit && r >= d - p.crit; if (c && r === d && boom) for (const [k, q] of boom) hard.push([r * u + k, q / d]); else (c ? hard : soft).push([r * u, 1 / d]); }
-      const all = [...soft, ...hard], next = { ones: st.ones / d, plain: fold(st.plain, soft), crit: fold(st.crit, all) };
+      const boom = p.noEx ? null : explosion(p.fatal ? stepDie(d, 1) : d, u, p.low), soft: [number, number][] = [], hard: [number, number][] = [], fw = faces(d, p.low);
+      for (let r = 1; r <= d; r++) { const c = !p.noCrit && r >= d - p.crit; if (c && r === d && boom) for (const [k, q] of boom) hard.push([r * u + k, q * fw[d]]); else (c ? hard : soft).push([r * u, fw[r]]); }
+      const all = [...soft, ...hard], next = { ones: st.ones * fw[1], plain: fold(st.plain, soft), crit: fold(st.crit, all) };
       for (const [k, q] of st.plain) for (const [j, w] of hard) put(next.crit, k + j, q * w);
       // From "all 1s so far".
       const base = st.base;
@@ -84,6 +88,8 @@ export function rollDist(s: State, sp: RollSpec, src: Src | null): Dist {
     };
     // Permitted rerolls: each one branches over the faces of the new die.
     const alter = (f: number[], drop: number, w: number, i: number, done: boolean[]): void => {
+      const z = p.low ? f.findIndex((r, x) => x !== drop && !done[x] && weak(r, ds[x].d, p.low)) : -1;
+      if (z >= 0) { for (let r = 1; r <= ds[z].d; r++) { const h = f.slice(), e = done.slice(); h[z] = r; e[z] = true; alter(h, drop, w / ds[z].d, i, e); } return; }
       if (i < ones.length) {
         const j = f.findIndex((r, x) => x !== drop && r === 1 && !done[x]);
         if (j < 0) { alter(f, drop, w, i + 1, done); return; }
@@ -111,14 +117,16 @@ export function rollDist(s: State, sp: RollSpec, src: Src | null): Dist {
     }
     const byEx = new Map<string, { ex: number[]; m: M }>();
     for (const g of groups.values()) { if (!g.c) { put(plain, g.k, g.w); continue; } const id = g.ex.map((x) => `${ds[x].d}.${ds[x].u}`).sort().join(); let b = byEx.get(id); if (!b) byEx.set(id, (b = { ex: g.ex, m: new Map() })); put(b.m, g.k, g.w); }
-    for (const b of byEx.values()) { let m = b.m; const boom = b.ex.map((x) => ({ d: p.fatal ? stepDie(ds[x].d, 1) : ds[x].d, u: ds[x].u })); if (sp.drop) m = fold(m, dropped(boom, sp.drop)); else for (const x of boom) m = fold(m, explosion(x.d, x.u)); for (const [k, q] of m) put(crit, k, q); }
+    for (const b of byEx.values()) { let m = b.m; const boom = b.ex.map((x) => ({ d: p.fatal ? stepDie(ds[x].d, 1) : ds[x].d, u: ds[x].u })); if (sp.drop) m = fold(m, dropped(boom, sp.drop)); else for (const x of boom) m = fold(m, explosion(x.d, x.u, p.low)); for (const [k, q] of m) put(crit, k, q); }
   }
-  if (p.deadly && p.base[0]) crit = fold(crit, flatDie(p.base[0].sides, at(p.base[0].type)));
-  for (const b of p.bonus) for (let i = 0; i < b.n; i++) { const e = flatDie(b.sides, at(b.type)); plain = fold(plain, e); crit = fold(crit, e); }
+  if (p.deadly && p.base[0]) crit = fold(crit, flatDie(p.base[0].sides, at(p.base[0].type), p.low));
+  for (const b of p.bonus) for (let i = 0; i < b.n; i++) { const e = flatDie(b.sides, at(b.type), p.low); plain = fold(plain, e); crit = fold(crit, e); }
   // Flat modifiers last: no type falls below 0.
   const flat = types.map((t) => p.flat.reduce((a, f) => a + (f.type === t ? f.n : 0), 0));
   const shift = (m: M): M => { const o: M = new Map(); for (const [k, q] of m) { let j = 0; types.forEach((_, i) => { j += Math.min(255, Math.max(0, part(k, i) + flat[i])) * scale(i); }); put(o, j, q); } return o; };
-  const out: Dist = { types, tm, plain: shift(plain), crit: shift(crit) };
+  // Dice that are subtracted, from the damage of their type and not below 0.
+  const less = (m: M): M => { for (const b of p.minus) { const j = types.indexOf(b.type); if (j >= 0) for (let i = 0; i < b.n; i++) { const o: M = new Map(); for (const [k, q] of m) { const x = part(k, j); for (let r = 1; r <= b.sides; r++) put(o, k - Math.min(x, r) * scale(j), q / b.sides); } m = o; } } return m; };
+  const out: Dist = { types, tm, plain: less(shift(plain)), crit: less(shift(crit)) };
   if (cache.size > 4000) cache.clear();
   cache.set(key, out);
   return out;

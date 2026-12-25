@@ -51,7 +51,7 @@ function dedupe(s: State, u: Uid, xs: Entry[]): Entry[] {
     seen ??= new Map();
     const at = seen.get(k);
     if (at === undefined) { seen.set(k, out.length); out.push(e); continue; }
-    if (strength(s, u, e) >= strength(s, u, out[at])) out[at] = e;
+    if (better(s, u, out[at], e)) out[at] = e;
   }
   return out;
 }
@@ -72,9 +72,32 @@ function numberOf(r: CRule, c: ECtx): number | null {
 function strength(s: State, u: Uid, e: Entry): number {
   const c: ECtx = { s, self: u, tgt: -1, by: -1, own: e.own, it: -1, src: null, v: e.inst?.v };
   if (e.r.strength) return 2 * Number(e.r.strength(c)) || 0;
-  if (e.inst?.v) { const ks = Object.keys(e.r.mods), low = ks.length > 0 && ks.every((k) => LOWEST.has(k)); for (const k in e.inst.v) if (k[0] !== '~') return 2 * (low ? -e.inst.v[k] : Math.abs(e.inst.v[k])); }
-  return numberOf(e.r, c) ?? 0;
+  let more = 0;
+  if (e.inst?.v) {
+    const ks = Object.keys(e.r.mods), low = ks.length > 0 && ks.every((k) => LOWEST.has(k));
+    // What a Critical Cast added comes on top of the number itself (8.2).
+    for (const k in e.inst.v) if (k[0] === '+') more += 2 * e.inst.v[k];
+    for (const k in e.inst.v) if (k[0] !== '~' && k[0] !== '+') return 2 * (low ? -e.inst.v[k] : Math.abs(e.inst.v[k])) + more;
+  }
+  return (numberOf(e.r, c) ?? 0) + more;
 }
+/** When an effect ends, as a number that grows with the time it has left. What is printed on somebody never ends. */
+function life(s: State, e: Entry): number {
+  let x = e.z !== undefined ? s.zones[e.z]?.until : e.inst?.until;
+  if (x?.t === 'zone') { const id = x.id; x = s.zones.find((z) => z.id === id)?.until; }
+  if (!x || x.t === 'adventure' || x.t === 'zone') return 1e9;
+  if (x.t === 'roundEnd' || x.t === 'roundStart') return 4 * x.r + (x.t === 'roundEnd' ? 3 : 0);
+  if (x.t === 'src') return 0;
+  const u = s.units[x.u];
+  return 4 * (s.round + (u ? Math.max(0, x.n - u.acts - (u.acted || u.acting ? 0 : 1)) : 0)) + (x.t === 'actEnd' ? 2 : 1);
+}
+/** Of two instances of one name, does `b`, met after `a`, take its place? The strongest applies, then the one with the longest time left, then the latest (500). */
+export function better(s: State, u: Uid, a: Entry, b: Entry): boolean {
+  const d = strength(s, u, b) - strength(s, u, a) || life(s, b) - life(s, a);
+  return d ? d > 0 : (b.inst?.id ?? -1) >= (a.inst?.id ?? -1);
+}
+/** Do two entries come from one instance: one holder, zone, or object, and one attached rule? */
+export const oneInstance = (a: Entry, b: Entry): boolean => a.u === b.u && a.z === b.z && a.o === b.o && a.inst?.id === b.inst?.id;
 
 /** Own triggers that a weapon's rule hears for its own attacks only. */
 export const OWN_ATTACK: ReadonlySet<Hook> = new Set<Hook>(['attackDeclared', 'attackRolled', 'attackCrit', 'attackMissed', 'attackHit', 'attackDamaged', 'attackDone', 'defeats', 'dealtDamage']);
@@ -239,11 +262,11 @@ export interface Applied {
 }
 
 /** Keys that describe one attack: a weapon's own rules only speak for attacks with that weapon. */
-const PER_WEAPON = new Set<QKey>(['venom', 'dmg', 'dmgAdv', 'dmgDis', 'noAdv', 'noDis', 'baseDice', 'bonusDice', 'dieStep', 'critOn', 'noCrit', 'noExplode', 'ignoreAv', 'ignoreCover', 'ignoreResist', 'ignoreElev', 'noChain', 'dmgType', 'setDie', 'rerollOnes', 'bumpDie', 'maxDie', 'range', 'rangeSet', 'reach', 'reachPlus', 'canParry']);
+const PER_WEAPON = new Set<QKey>(['sightFree', 'ignoreImmune', 'rerollLow', 'sureDmg', 'finalDmg', 'venom', 'dmg', 'dmgAdv', 'dmgDis', 'noAdv', 'noDis', 'baseDice', 'bonusDice', 'dieStep', 'critOn', 'noCrit', 'noExplode', 'ignoreAv', 'ignoreCover', 'ignoreResist', 'ignoreElev', 'noChain', 'dmgType', 'setDie', 'rerollOnes', 'bumpDie', 'maxDie', 'range', 'rangeSet', 'reach', 'reachPlus', 'canParry']);
 /** Keys that describe one Check: when it is made with a weapon (Trip, Entangle, and what a weapon asks for), a rule on another weapon keeps silent. */
 const OF_CHECKS: ReadonlySet<QKey> = new Set<QKey>([...CHECKS, 'checkDis', 'castDis']);
 /** Keys that hold their owner back whoever sets them. Everything else from an ally is a benefit, unless its number says otherwise (see `noBoon`). */
-const BURDEN: ReadonlySet<string> = new Set<QKey>(['dmgDis', 'noAdv', 'noCrit', 'noExplode', 'checkDis', 'castDis', 'defAdv', 'defCrit', 'vulnerable', 'noAct', 'noReact', 'noMove', 'noShift', 'noJump', 'noClimb', 'noHeal', 'noPower', 'noAttack', 'noHide', 'noUse', 'noGain', 'noBoon', 'noContest', 'noCover', 'speedMax', 'speedHalve', 'handsMax', 'noShield', 'attackMax', 'rangeMax', 'sight', 'noAiSteps', 'gearOff', 'shun', 'leash', 'barred', 'noTeleport', 'allDifficult']);
+const BURDEN: ReadonlySet<string> = new Set<QKey>(['dmgDis', 'noAdv', 'noCrit', 'noExplode', 'checkDis', 'castDis', 'defAdv', 'defCrit', 'vulnerable', 'noAct', 'noReact', 'noMove', 'noShift', 'noJump', 'noClimb', 'noHeal', 'noPower', 'noAttack', 'noHide', 'noUse', 'noGain', 'noBoon', 'noContest', 'noCover', 'speedMax', 'speedHalve', 'handsMax', 'noShield', 'attackMax', 'rangeMax', 'sight', 'noAiSteps', 'gearOff', 'shun', 'leash', 'barred', 'noTeleport', 'allDifficult', 'noRise']);
 const LESS: ReadonlySet<string> = new Set<QKey>(['forcedOn', 'costAp', 'costNrg', 'costBlood', 'defDmg']);
 /** Does this modifier hold its owner back, as far as its text shows without a battle? */
 export const burden = (m: CMod): boolean => BURDEN.has(m.q) || (m.q !== 'dmgType' && m.q !== 'defDmg' && !NAMED.has(m.q) && (typeof m.raw === 'number' ? (LESS.has(m.q) ? m.raw > 0 : m.raw < 0) : typeof m.raw === 'string' && /^\s*-/.test(m.raw) && !LESS.has(m.q)));
@@ -291,7 +314,7 @@ export function mods(s: State, q: QKey, id: Uid, c: QCtx = {}): Applied[] {
     }
   };
   // Nobody in particular (id -1): only the rules of the whole battle speak.
-  if (id < 0) { for (const en of globals(s)) visit(en, en.own); return out.length > 1 ? dedupeApplied(out) : out; }
+  if (id < 0) { for (const en of globals(s)) visit(en, en.own); return out.length > 1 ? dedupeApplied(s, id, out) : out; }
   const near = auras(s);
   shy = q !== 'noBoon' && asked(s).has('noBoon');
   for (const en of entries(s, id)) visit(en, en.own);
@@ -299,11 +322,16 @@ export function mods(s: State, q: QKey, id: Uid, c: QCtx = {}): Applied[] {
   for (const ref of near) if (ref.a.rule.mods[q] && auraReaches(s, ref, u)) visit({ ...ref.en, r: ref.a.rule, wi: -1, nat: undefined }, ref.en.u >= 0 ? ref.en.u : ref.en.own);
   for (const en of globals(s)) visit(en, en.own);
   for (const en of zoneEntries(s)) if (en.r.mods[q] && SPACE.inZone(s, u, en.z!)) visit(en, en.own);
-  if (out.length > 1) return ONE_POTION.has(q) ? onePotion(dedupeApplied(out)) : dedupeApplied(out);
+  if (out.length > 1) return ONE_POTION.has(q) ? onePotion(dedupeApplied(s, id, out)) : dedupeApplied(s, id, out);
   return out;
 }
-/** Two auras or zones with the same name count once: the stronger one. */
-function dedupeApplied(xs: Applied[]): Applied[] {
+/** Auras, zones, and held rules with the same name count once: the best instance as a whole, for every key alike, and nothing of the others (500). */
+function dedupeApplied(s: State, u: Uid, xs: Applied[]): Applied[] {
+  if (!xs.some((a, i) => !a.en.r.spec.stack && xs.some((b, j) => j < i && b.en.r.key === a.en.r.key && b.en.wi === a.en.wi && !b.en.r.spec.stack))) return xs;
+  const top = new Map<string, Entry>();
+  for (const { en } of xs) { if (en.r.spec.stack) continue; const k = `${en.r.key}|${en.wi}`, b = top.get(k); if (!b || (b !== en && better(s, u, b, en))) top.set(k, en); }
+  xs = xs.filter(({ en }) => en.r.spec.stack || oneInstance(en, top.get(`${en.r.key}|${en.wi}`)!));
+  // Two Auras of one rule.
   const weight = (a: Applied): number => (a.m.dice ? force(a.m, a.c) ?? 0 : LOWEST.has(a.m.q) ? -2 * amount(a) : 2 * Math.abs(amount(a)));
   const by = new Map<string, number>();
   const out: Applied[] = [];
@@ -401,7 +429,7 @@ function count(s: State, l: Led): number {
   return u ? u.used[l.k] ?? 0 : l.o === 'next' || l.o === 'adventure' || l.i <= -2 ? holderOf(s, l)?.v?.[tick(s, l)] ?? 0 : 0;
 }
 /** What it changes about one attack or Power holds until that has ended. Everything else is used up at its first answer. */
-const STANDING: ReadonlySet<string> = new Set<QKey>(['ignoreAv', 'ignoreCover', 'ignoreResist', 'ignoreElev', 'noAdv', 'noDis', 'noCrit', 'noExplode', 'noChain', 'dmgType', 'range', 'rangeSet', 'rangeMax', 'reach', 'reachPlus', 'noReflex', 'defNoCrit', 'resist', 'immune', 'vulnerable', 'stayHidden', 'condWard']);
+const STANDING: ReadonlySet<string> = new Set<QKey>(['ignoreAv', 'ignoreCover', 'ignoreResist', 'ignoreElev', 'noAdv', 'noDis', 'noCrit', 'noExplode', 'noChain', 'dmgType', 'range', 'rangeSet', 'rangeMax', 'reach', 'reachPlus', 'noReflex', 'defNoCrit', 'resist', 'immune', 'vulnerable', 'stayHidden', 'condWard', 'ignoreImmune', 'sureDmg', 'finalDmg', 'defNoRider']);
 const marks = (src: Src | null | undefined, l: Led): string[] | undefined => (src?.v?.used as Record<string, string[]> | undefined)?.[`${l.w}|${l.k}`];
 /** Is nothing left of this limit? One attack or Power is one use: what else the rule says about it still holds. */
 function shut(s: State, l: Led, src: Src | null | undefined, what: string): boolean {

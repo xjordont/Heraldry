@@ -48,7 +48,7 @@
   },
   {
     "id": "rule.5-1-1",
-    "status": "tested",
+    "status": "audited",
     "tests": [
       "rule.5-1-1 (1509): AV is applied first, then other flat mitigation, each type to a minimum of 0",
       "rule.5-1-1 (1509): AV is one value that is spent across the physical types in the order listed",
@@ -68,7 +68,8 @@
     ],
     "implementedBy": "engine lead",
     "ruling": "Whoever controls the affected combatant is not asked for an order. The engine applies the order that leaves the least damage.",
-    "note": "The audit findings are fixed. Waits for the second audit."
+    "auditedBy": "auditor rules-5",
+    "auditedHash": "6b2361099d40733c"
   },
   {
     "id": "rule.5-1-2",
@@ -88,7 +89,7 @@
   },
   {
     "id": "rule.5-2",
-    "status": "tested",
+    "status": "audited",
     "tests": [
       "rule.5-2 (1534): an attack whose target is not legal cannot be declared, and costs nothing",
       "rule.5-2 (1534): visibility and Cover are settled at declaration",
@@ -118,11 +119,12 @@
     ],
     "implementedBy": "engine lead",
     "ruling": "The announcement of step 3 is the damage event, which lists the total of each type before mitigation.",
-    "note": "The audit findings are fixed. Waits for the second audit."
+    "auditedBy": "auditor rules-5",
+    "auditedHash": "e4785979c5ccd8e8"
   },
   {
     "id": "rule.5-3",
-    "status": "tested",
+    "status": "audited",
     "tests": [
       "rule.5-3 (1547): a maximum base die is a Critical Hit, and each maximum bonus die explodes again",
       "rule.5-3 (1546): any one retained die at its maximum is enough, and only that die explodes",
@@ -153,11 +155,13 @@
       "tests/golden/audit-rules-5.test.ts#rule.5-3 (1552): the primary damage type is the first one listed, whichever die Disadvantage drops: piercing",
       "tests/golden/audit-rules-5.test.ts#rule.5-3 (1552): the primary damage type is the first one listed, whichever die Advantage drops: blunt",
       "tests/golden/audit-rules-5.test.ts#rule.5-3 (1552): the primary damage type is the first one listed, whichever die Advantage drops: slashing",
-      "tests/golden/audit-rules-5.test.ts#rule.5-3 (1559): a Hero whom a blunt Critical Hit fells loses 1 AP as well"
+      "tests/golden/audit-rules-5.test.ts#rule.5-3 (1559): a Hero whom a blunt Critical Hit fells loses 1 AP as well",
+      "tests/golden/audit-rules-5.test.ts#rule.5-3 (1554): \"damage type\" in the singular is the primary type of the source, whatever else it deals"
     ],
     "implementedBy": "engine lead",
     "ruling": "With a wider critical range, a die below its maximum scores a Critical Hit with its riders but does not explode, because 1547 speaks only of the maximum value.",
-    "note": "The audit findings are fixed. Waits for the second audit."
+    "auditedBy": "auditor rules-5",
+    "auditedHash": "4d059add6e4d5920"
   },
   {
     "id": "rule.5-4-1",
@@ -181,7 +185,7 @@
   },
   {
     "id": "rule.5-4-2",
-    "status": "tested",
+    "status": "audited",
     "tests": [
       "rule.5-4-2 (1580): Temporary HP is not healing and raises neither HP nor Max HP",
       "rule.5-4-2 (1582): an HP cost is paid from HP, never from Temporary HP",
@@ -198,11 +202,14 @@
       "tests/golden/audit-rules-5.test.ts#rule.5-4-2 (1584): damage equal to the Temporary HP leaves HP alone, and 1 more takes 1 HP",
       "tests/golden/audit-rules-5.test.ts#rule.5-4-2 (1584): one source that harms twice takes the Temporary HP once",
       "tests/golden/audit-rules-5.test.ts#rule.5-4-2 (1588): whoever is healed after being felled has no Temporary HP, and gains none while Knocked Out",
-      "tests/golden/audit-rules-5.test.ts#rule.5-4-2 (1588): the log says when Temporary HP ends because its owner fell"
+      "tests/golden/audit-rules-5.test.ts#rule.5-4-2 (1588): the log says when Temporary HP ends because its owner fell",
+      "tests/golden/audit-rules-5.test.ts#rule.5-4-2 (1582): an HP cost also asks for every restriction of its own rule",
+      "tests/golden/audit-rules-5.test.ts#rule.5-4-2 (1588): the end of the round and leaving the battlefield are named as the reason too"
     ],
     "implementedBy": "engine lead",
     "ruling": "An HP cost equal to current HP is payable: 1582 asks only for enough current HP. The rule that Temporary HP needs a fixed value (1588) binds the author of an effect, not the player. A loss that a combatant did not choose, as from a condition, a trigger, or a failed Check, comes off Temporary HP.",
-    "note": "The audit findings are fixed. Waits for the second audit."
+    "auditedBy": "auditor rules-5",
+    "auditedHash": "aa53047bea6ceece"
   },
   {
     "id": "rule.5-4-3",
@@ -266,7 +273,7 @@
   },
   {
     "id": "react.block",
-    "status": "tested",
+    "status": "audited",
     "tests": [
       "react.block (1645): needs physical damage, an equipped shield, and AP",
       "react.block (1645): answers a physical effect that is no attack, and a ranged attack",
@@ -281,8 +288,9 @@
       "tests/golden/audit-rules-5.test.ts#react.block (1649): one Block of a use with two damage effects is one pool, spent across both (1439)"
     ],
     "implementedBy": "engine lead",
-    "note": "The audit findings are fixed. Waits for the second audit.",
-    "ruling": "One Block of a use with several damage effects rolls the shield once. Chest armour reduces each effect first, and what is left of the shield's AV goes on to the next (1439)."
+    "ruling": "One Block of a use with several damage effects rolls the shield once. Chest armour reduces each effect first, and what is left of the shield's AV goes on to the next (1439).",
+    "auditedBy": "auditor rules-5",
+    "auditedHash": "77b4632aceb6f320"
   },
   {
     "id": "react.dodge",
@@ -322,7 +330,7 @@
   },
   {
     "id": "react.parry",
-    "status": "tested",
+    "status": "audited",
     "tests": [
       "react.parry (1677): needs a melee attack with physical damage and a Parrying weapon",
       "react.parry (1677): a rule may allow another weapon to Parry",
@@ -348,15 +356,18 @@
       "tests/golden/audit-rules-5.test.ts#react.parry (1694): Temporary HP of the attacker takes a Riposte first, and a dead attacker leaves the Parry valid",
       "tests/golden/audit-rules-5.test.ts#react.parry (1689): with two base dice, a single 1 is no Critical Failure",
       "tests/golden/audit-rules-5.test.ts#react.parry (1677): a Hireling Parries only with what its profile lists",
-      "tests/golden/audit-rules-5.test.ts#react.parry (1677): a Parry against two Light weapons fails without refund when the weapon finally chosen deals no physical damage (3594)"
+      "tests/golden/audit-rules-5.test.ts#react.parry (1677): a Parry against two Light weapons fails without refund when the weapon finally chosen deals no physical damage (3594)",
+      "tests/golden/audit-rules-5.test.ts#react.parry (1679): works against the triggering attack only, and the next attack needs another Parry and another AP",
+      "tests/golden/audit-rules-5.test.ts#react.parry (1694): a Riposte generates neither another Riposte nor a Reflex Attack"
     ],
     "implementedBy": "engine lead",
     "ruling": "The Critical Hit rider of a blunt attack needs no damage (1559), so it still takes 1 AP after a successful Parry (1691).",
-    "note": "The audit findings are fixed. Waits for the second audit."
+    "auditedBy": "auditor rules-5",
+    "auditedHash": "d5dac2b3b05add7c"
   },
   {
     "id": "react.reflex-attack",
-    "status": "tested",
+    "status": "audited",
     "tests": [
       "react.reflex-attack (1709): a Move out of melee distance is answered before the enemy leaves, with Disadvantage",
       "react.reflex-attack (1707): movement that stays within melee distance does not trigger it",
@@ -387,7 +398,8 @@
     ],
     "implementedBy": "engine lead",
     "ruling": "A Monster's voluntary movement up to its Speed is a Move (R-01), and movement outside the enemy's own activation never triggers it. A Reflex Attack that was paid for still strikes a shooter who has been Knocked Out meanwhile (1437, 1791). Two Light weapons may make it together, as one attack (3594).",
-    "note": "The audit findings are fixed. Waits for the second audit."
+    "auditedBy": "auditor rules-5",
+    "auditedHash": "071fd7e9eadc3dd3"
   },
   {
     "id": "rule.5-6",
@@ -431,7 +443,7 @@
   },
   {
     "id": "act.trip",
-    "status": "tested",
+    "status": "audited",
     "tests": [
       "act.trip (1739): the target is of your Size or smaller",
       "act.trip (1741): a STR or DEX Check with Disadvantage makes the target Prone",
@@ -440,11 +452,13 @@
       "act.trip (1745): a rule may make a target immune",
       "tests/golden/audit-rules-5.test.ts#act.trip (1739): a Small combatant cannot Trip a Medium one, and a Large one can",
       "tests/golden/audit-rules-5.test.ts#act.trip (1741): a Summon and a Hireling can be Tripped, and a Trip on a Prone target rolls and changes nothing",
-      "tests/golden/audit-rules-5.test.ts#act.trip (1739): a weapon that has been thrown cannot Trip until the next activation (3607)"
+      "tests/golden/audit-rules-5.test.ts#act.trip (1739): a weapon that has been thrown cannot Trip until the next activation (3607)",
+      "tests/golden/audit-rules-5.test.ts#act.trip (1739): needs a wielded weapon with the Trip trait, and a target within its Range or melee distance"
     ],
     "implementedBy": "engine lead",
     "ruling": "The game may refuse Trip against an immune target at declaration, at no cost, because it could have no effect.",
-    "note": "The audit findings are fixed. Waits for the second audit."
+    "auditedBy": "auditor rules-5",
+    "auditedHash": "986559d5c0b4c19f"
   },
   {
     "id": "rule.5-7",

@@ -538,7 +538,9 @@ function walkOp(r: Run, o: Extract<Op, { op: 'shift' | 'move' }>): number | void
 /** Places next to somebody, or by the squares of a zone that its user is not beside ('there'). */
 function beside(r: Run, u: Unit, [who, d]: [string, string | number]): (q: Sq) => boolean {
   const s = r.g.s, there = who === 'there' ? ((r.c.names?.there as Sq[] | undefined) ?? []) : null, x = there ? undefined : aim(r, who, u.id), n = d === 'adj' ? 0 : num(d, ex(r, u.id)) * 2;
-  return (q) => { const b = bodyOf(s, placeAt(q, u.sz)); return there ? (n ? there.some((c) => dist(s, b, bodyOf(s, placeAt(c))) <= n) : !cellsOf(s.map.w, q, u.sz).some((c) => there.includes(c)) && squaresBeside(s, b, there).length > 0) : !!x && adj(s, b, x); };
+  // Adjacent is beside it, and not in it.
+  const own = there ?? (x ? cellsOf(s.map.w, x.sq, x.sz) : []), clear = (q: Sq): boolean => !cellsOf(s.map.w, q, u.sz).some((c) => own.includes(c));
+  return (q) => { const b = bodyOf(s, placeAt(q, u.sz)); return there ? (n ? there.some((c) => dist(s, b, bodyOf(s, placeAt(c))) <= n) : clear(q) && squaresBeside(s, b, there).length > 0) : !!x && clear(q) && adj(s, b, x); };
 }
 /** 8.2: +1 to one printed AV, mitigation, Check, or Speed bonus. Stored on the instance as '+key'. */
 export const PLUS = ['av', 'ad', 'reduce', 'check', 'dodge', 'cast', 'speed'] as const;

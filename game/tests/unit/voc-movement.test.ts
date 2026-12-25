@@ -199,7 +199,7 @@ describe('forced movement', () => {
   });
   it("slide { dir: '$d' } takes a 1d8 rolled once for everybody (11991)", () => {
     const t = put(['.....', '..A.B..'], { A: foe(), B: foe() }).dice([8, 5], [3, 2], [3, 1]);
-    run(t, '', [{ op: 'set', key: 'd', v: '1d8' }, { op: 'each', of: 'any', do: [{ op: 'set', key: 'far', v: '1d3' }, { op: 'slide', to: 'it', d: "n('far')", dir: "n('d')" }] }]);
+    run(t, '', [{ op: 'set', key: 'd', v: '1d8' }, { op: 'each', of: 'any', do: [{ op: 'set', key: 'far', v: '1d3' }, { op: 'slide', to: 'it', d: '$far', dir: '$d' }] }]);
     expect([at(t, 'A'), at(t, 'B')]).toEqual([[2, 3], [4, 2]]);
   });
   it("slide { dir: 'last' } goes on in the direction of the Push, and away from where they fell (11981)", () => {
@@ -236,6 +236,11 @@ describe('what a mover may ignore', () => {
     const ice = rule('Ice Glide', { mods: [{ q: 'ignoreTerrain', v: 'ice' }] });
     const go = (r: string[], cause: CauseName[]): number => { const t = one(r, ['A....']); paint(t, box(1, 0, 3, 3), ['slippery'], cause).dice([20, 19], [20, 19], [20, 19]).move(4, 0); return t.evs('check').length; };
     expect([go([], ['ice']), go([ice], ['ice']), go([ice], [])]).toEqual([1, 0, 1]);
+  });
+  it('Slippery Terrain made by rain, ice, or water is nothing to a Stormbound, and any other is (2442)', () => {
+    const storm = rule('Stormbound', { mods: [{ q: 'ignoreTerrain', v: 'wind rain ice shallow' }] });
+    const go = (cause: CauseName[]): number => { const t = one([storm], ['A....']); paint(t, box(1, 0, 3, 3), ['slippery'], cause).dice([20, 19], [20, 19], [20, 19]).move(4, 0); return t.evs('check').length; };
+    expect([go(['rain']), go(['ice']), go(['water']), go([])]).toEqual([0, 0, 0, 1]);
   });
   it('waive: the first inches of additional cost in each Move, and none in a Shift or a granted movement (2474, 4695, 4847, 2622)', () => {
     const targe = rule('Vanguard\'s Targe', { mods: [{ q: 'waive', v: 1 }] }), boots = rule('Boots of the Infinite Gale', { mods: [{ q: 'waive', v: 2 }] });
@@ -330,6 +335,14 @@ describe('who may not move, and where', () => {
     expect(l).toContain(t.sq(2, 0));
     expect(l).not.toContain(t.sq(6, 0));
   });
+  it("shun with same(tgt, own): not closer to whoever made the rule (8860)", () => {
+    const word: Op[] = [{ op: 'shift', who: 'tgt', d: 3, away: 'self', straight: true, must: true }, { op: 'grant', to: 'tgt', until: 'roundEnd', rule: { name: 'Compelling Word', mods: [{ q: 'shun', if: 'same(tgt, own)' }] } }];
+    const t = on(put(['.....AB.......', '..............', 'C.............'], { A: foe(), B: hero({ ap: 3 }), C: foe() }), 'A', 'B', word).start('B');
+    expect(at(t, 'B')).toEqual([9, 0]);
+    expect([typeof costs(t, 'B', [[8, 0]]), costs(t, 'B', [[10, 0], [10, 1]])]).toEqual(['string', 2]);
+    // It says nothing of C, who is as far away on the same side.
+    expect(costs(put(['.....AB.......', '..............', 'C.............'], { A: foe(), B: hero({ ap: 3 }), C: foe() }).start('B'), 'B', [[6, 1]])).toBe(1);
+  });
   it('leash: not farther than so many inches from its maker, an object, a mark, or a saved place (12882, 13276, 13921, 14289)', () => {
     const heart = rule('Bound to Heart', { mods: [{ q: 'leash', v: 3, type: 'obj:heart' }] });
     const T = (r: string[], x = 0): Table => { const t = put(['A.........'], { A: hero({ ap: 3, spd: 12, rules: r }) }); t.set((s) => { s.objs.push({ id: 0, kind: 'site', key: 'heart', name: 'Heart of Shadow', sq: t.sq(x, 0), z: 0, held: -1, acts: [], x: { pass: true } } as never); }); return t.start('A'); };
@@ -340,11 +353,11 @@ describe('who may not move, and where', () => {
     expect([costs(far, 'A', [[3, 0]]), typeof costs(far, 'A', [[5, 0]])]).toEqual([1, 'string']);
     // Forced movement is not willing (13276).
     expect(at(run(T([heart]), 'A', [{ op: 'slide', to: 'self', d: 5, dir: '3' }]), 'A')).toEqual([5, 0]);
-    // 13921: the place where they entered, saved on the rule.
-    const locus = rule('Bound to Locus', { mods: [{ q: 'leash', v: 6, type: 'v:home' }] });
-    const g = put(['A.........'], { A: hero({ ap: 3, spd: 20 }) });
-    g.run((x) => attach(x, x.s.units[0], locus, -1, undefined, { home: placeAt(0) })).start('A');
+    // 13921: the place where they entered, kept by the rule.
+    const locus: Op = { op: 'grant', to: 'self', until: 'adventure', rule: { name: 'Bound to Locus', mods: [{ q: 'leash', v: 6, type: 'v:home' }] }, v: { home: 'at(self)' } };
+    const g = run(put(['A.........'], { A: hero({ ap: 3, spd: 20 }) }), 'A', [locus]).start('A');
     expect([legal.path(g.s, 0, 'walk', 6) !== null, legal.path(g.s, 0, 'walk', 7)]).toEqual([true, null]);
+    expect(typeof costs(g.move(4, 0), 'A', row(4, 7))).toBe('string');
     // From whoever made the rule, when nothing is named.
     const near = act('Bind', { cost: { ap: 0 }, target: [{ t: 'unit', who: 'enemy', range: 'global' }], do: [{ op: 'grant', to: 't0', rule: { name: 'Bound', mods: [{ q: 'leash', v: 2 }] } }] });
     const b = put(['A.B.......'], { A: hero({ rules: [near.r] }), B: foe({ ap: 3 }) }).start('A').act(near.go, 'B');
@@ -458,13 +471,13 @@ describe('movement that a rule makes somebody take', () => {
     const r = on(put(['A..C...B..', '##########'], { A: foe({ spd: 8 }), B: hero(), C: hero() }), 'A', 'B', [{ ...trample[0], through: false } as Op]);
     expect(at(r, 'A')).toEqual([2, 0]);
   });
-  it("dir: 'random' and dir: n('d') make the line for them (12062, 13642)", () => {
+  it("dir: 'random' and dir: '$d' make the line for them (12062, 13642)", () => {
     const t = put(['.......', '.......', '...A...', '.......', '.......'], { A: foe({ spd: 5 }) }).dice([3, 2], [8, 5]);
     run(t, 'A', [{ op: 'set', key: 'far', v: '1d3' }, { op: 'move', who: 'self', d: "n('far')", dir: 'random', must: true }]);
     expect(at(t, 'A')).toEqual([3, 4]);
     // One line for a Trample that a 1d8 has turned.
     const s = put(['.......', '.......', '...A...', '.......', '.......'], { A: foe({ spd: 2 }) }).dice([8, 3]);
-    run(s, 'A', [{ op: 'set', key: 'd', v: '1d8' }, { op: 'move', who: 'self', d: 'self.spd', dir: "n('d')", through: true, must: true }]);
+    run(s, 'A', [{ op: 'set', key: 'd', v: '1d8' }, { op: 'move', who: 'self', d: 'self.spd', dir: '$d', through: true, must: true }]);
     expect(at(s, 'A')).toEqual([5, 2]);
   });
   it('$walked is how far they came, and one who does not move has 0 (8860)', () => {

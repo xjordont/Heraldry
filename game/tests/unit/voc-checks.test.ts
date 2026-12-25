@@ -276,6 +276,14 @@ describe('Hidden', () => {
     const at = (rules: string[]): Table => put(['AB....'], { A: hero({ ap: 3, cond: { invisible: true }, rules, ...items('wpn.dagger') }), B: foe({ ap: 0 }) }).start('A');
     expect([has(at([potion]).act('push', 'B'), 'A', 'invisible'), has(at([]).act('push', 'B'), 'A', 'invisible'), has(at([potion]).act('attack:0', 'B'), 'A', 'invisible')]).toEqual([true, false, false]);
   });
+  it("stayHidden 'reveal' (2853, 2884): movement in the open does not end Hidden, and the attack after it has Advantage and does", () => {
+    const leap = rule('leapt', { mods: [{ q: 'stayHidden', if: "e('kind') == 'reveal'" }] });
+    const at = (rules: string[]): Table => put(['A....B'], { A: hero({ ap: 3, hidden: true, rules, ...items('wpn.dagger') }), B: foe({ ap: 0 }) }, { feature: {} }).start('A');
+    const t = at([leap]).move(4, 0);
+    expect(has(t, 'A', 'hidden')).toBe(true);
+    t.act('attack:0', 'B');
+    expect([(t.evs('damage.roll').at(-1) as unknown as { adv: string[] }).adv, has(t, 'A', 'hidden')]).toEqual([['Hidden'], false]);
+  });
   it("hideAnywhere 'cover' (2851): treated as in Cover to become and stay Hidden, but not within the Hide distance, and with no Cover", () => {
     const ghost = rule('ghost', { mods: [{ q: 'hideAnywhere', v: 'cover' }] });
     const at = (row: string, rules: string[]): Table => put([row], { A: hero({ ap: 3, rules }), B: foe({ ap: 3, ...items('wpn.shortbow') }, [0, 2, 0, 0]) }).start('A');

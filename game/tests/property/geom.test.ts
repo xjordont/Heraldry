@@ -202,7 +202,8 @@ function randomMover(r: Rand, g: Grid, o: Occ, wet: boolean): Mover | null {
     mode, z: mode === 'fly' ? z + (yes(20) ? r.int(4) : 0) : z, hover: yes(mode === 'fly' ? 40 : 10), windy: yes(15), noDanger: yes(10), noSlip: yes(20), careful: yes(15), prone: yes(8), noClimb: yes(8), noJump: yes(8),
     climbAny: yes(15), climbCheap: yes(20), climbSure: yes(15), strong: yes(20), jumpFree: yes(15) ? 12 : 0, leap: yes(15) ? 4 + r.int(9) : 0, jumpRise: yes(10) ? 6 : 1, through: yes(10), alone: yes(8),
     phase: yes(mode === 'fly' ? 15 : 8) ? 'thin' : yes(mode === 'fly' ? 15 : 8) ? 'all' : 'none', glide: yes(30), noDifficult: yes(8), noNatural: yes(8), iceGlide: yes(8), water: yes(12), waive: yes(12) ? 2 : 0, shut: list(12), hot: list(20),
-    tethers: yes(12) ? [{ sq: r.int(g.n), sz: 1, hold: yes(70) ? 'away' : 'near' }] : [],
+    tethers: yes(12) ? [{ sq: r.int(g.n), sz: 1, hold: yes(70) ? 'away' : 'near' }] : yes(6) ? [{ sq: r.int(g.n), sz: 1, hold: 'within', r: 4 + r.int(16) }] : [],
+    waiveAny: yes(10) ? 2 + 2 * r.int(2) : 0, wade: yes(8), rough: yes(6), easy: yes(8) ? r.int(64) : 0, grip: yes(8) ? r.int(64) : 0,
   });
 }
 

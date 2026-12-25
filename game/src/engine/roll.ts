@@ -6,6 +6,7 @@ import { dice, type ECtx } from './expr.ts';
 import { amount, flag, hasCond, mods, waive, type Applied, type QCtx } from './query.ts';
 import type { DmgType, Src, State, Uid } from './types.ts';
 
+/** A die that is subtracted (6963) stands among the bonus dice with a negative `r`. */
 export interface DieR { d: number; r: number; type: DmgType; k: 'base' | 'explode' | 'bonus'; kept: boolean; was?: number; why?: string }
 export interface Rolled {
   dice: DieR[];
@@ -48,6 +49,9 @@ export interface RollSpec {
   lucky?: string | null;
   /** Printed damage is complete: no modifiers beyond the listed ones. */
   bare?: boolean;
+  /** Poison dice of somebody with a rule for them (2890): each maximum explodes without a Critical Hit, and each 1 is rolled again once. */
+  burst?: boolean;
+  ones?: boolean;
   why: string;
 }
 export const LADDER = [2, 3, 4, 6, 8, 10, 12, 20];
@@ -56,7 +60,7 @@ export const stepDie = (d: number, n: number, cap = 20): number => { let i = LAD
 export interface BuildOut { r: Rolled; spend: Applied[]; usedOne: boolean; usedMaster: boolean }
 
 /** Everything that modifies the pool, gathered once so that a preview can use it too. */
-export function pool(s: State, sp: RollSpec, src: Src | null): { base: Term[]; flat: Flat[]; bonus: Term[]; adv: string[]; dis: string[]; mode: -1 | 0 | 1; crit: number; noCrit: boolean; noEx: boolean; ones: Applied[]; bump: number; max: number; spend: Applied[]; fatal: boolean; deadly: boolean } {
+export function pool(s: State, sp: RollSpec, src: Src | null): { base: Term[]; flat: Flat[]; bonus: Term[]; adv: string[]; dis: string[]; mode: -1 | 0 | 1; crit: number; noCrit: boolean; noEx: boolean; ones: Applied[]; /** The highest face that is rolled again, on every die (3040), and the rules behind it. */ low: number; lows: Applied[]; /** Dice that are subtracted. */ minus: (Term & { why: string })[]; bump: number; max: number; spend: Applied[]; fatal: boolean; deadly: boolean } {
   const qc: QCtx = { src, tgt: sp.tgt, by: -1 };
   const dq: QCtx = { src, tgt: sp.u, by: sp.u };
   const tgs = sp.tgt < 0 && sp.tgs && sp.tgs.length > 1 ? sp.tgs : null;
@@ -64,7 +68,7 @@ export function pool(s: State, sp: RollSpec, src: Src | null): { base: Term[]; f
   const u = sp.u;
   let base = sp.base.map((t) => ({ ...t }));
   let flat = sp.flat.map((t) => ({ ...t }));
-  const bonus: Term[] = (sp.bonus ?? []).map((t) => ({ ...t }));
+  const bonus: Term[] = (sp.bonus ?? []).map((t) => ({ ...t })), minus: (Term & { why: string })[] = [];
   const adv = [...sp.adv], dis = [...sp.dis];
   const primary = (): DmgType => base[0]?.type ?? flat[0]?.type ?? src?.types[0] ?? 'blunt';
   const shared = (k: Parameters<typeof mods>[1]): Applied[] => {
@@ -97,7 +101,7 @@ export function pool(s: State, sp: RollSpec, src: Src | null): { base: Term[]; f
   }
   const add = (m: Applied): void => {
     const type = (m.m.type as DmgType | undefined) ?? primary();
-    if (m.m.dice) { for (const d of m.m.dice.dice) { const n = Number(d.n(m.c)); if (n > 0) bonus.push({ n, sides: Number(d.sides(m.c)), type }); } for (const f of m.m.dice.flat) { const n = Number(f.f(m.c)) * f.sign; if (n) flat.push({ n, type, why: m.en.r.name }); } } else { const n = amount(m); if (n) flat.push({ n, type, why: m.en.r.name }); }
+    if (m.m.dice) { for (const d of m.m.dice.dice) { const n = Number(d.n(m.c)), sides = Number(d.sides(m.c)); if (n > 0) { if (d.sign < 0) minus.push({ n, sides, type, why: m.en.r.name }); else bonus.push({ n, sides, type }); } } for (const f of m.m.dice.flat) { const n = Number(f.f(m.c)) * f.sign; if (n) flat.push({ n, type, why: m.en.r.name }); } } else { const n = amount(m); if (n) flat.push({ n, type, why: m.en.r.name }); }
     spent.push(m);
   };
   // 7.4: only the best bonus from items counts once when it is an enhancement; damage bonuses from different items add.
@@ -112,8 +116,11 @@ export function pool(s: State, sp: RollSpec, src: Src | null): { base: Term[]; f
   let bump = 0, max = 0;
   for (const m of q('bumpDie')) { bump += amount(m); spent.push(m); }
   for (const m of q('maxDie')) { max += amount(m); spent.push(m); }
+  let low = 0;
+  const lows = q('rerollLow');
+  for (const m of lows) low = Math.max(low, amount(m));
   const aegis = sp.tgt >= 0 && flag(s, 'custom', sp.tgt, { ...dq, e: { k: 'noFatalDeadly' } });
-  return { base, flat, bonus, adv, dis, mode: adv.length && !dis.length ? 1 : dis.length && !adv.length ? -1 : 0, crit, noCrit, noEx, ones: q('rerollOnes'), bump, max, spend: spent, fatal: sp.traits.includes('fatal') && !aegis, deadly: sp.traits.includes('deadly') && !aegis };
+  return { base, flat, bonus, adv, dis, mode: adv.length && !dis.length ? 1 : dis.length && !adv.length ? -1 : 0, crit, noCrit, noEx, ones: q('rerollOnes'), low, lows, minus, bump, max, spend: spent, fatal: sp.traits.includes('fatal') && !aegis, deadly: sp.traits.includes('deadly') && !aegis };
 }
 
 export function buildRoll(g: G, sp: RollSpec): BuildOut {
@@ -133,7 +140,10 @@ export function buildRoll(g: G, sp: RollSpec): BuildOut {
     drop!.kept = false;
   }
   const kept = out.filter((x) => x.kept);
-  const redo = (x: DieR, why: string): void => { x.was = x.r; x.why = why; x.r = g.d(x.d, `${sp.why} (${why})`); };
+  const redo = (x: DieR, why: string): void => { x.was = x.r; x.why ??= why; x.r = g.d(x.d, `${sp.why} (${why})`); };
+  let lower = p.lows.some((m) => m.m.once === 'next');
+  const lift = (x: DieR): DieR => { if (x.r <= p.low && x.was === undefined && 2 * x.r < x.d + 1) { redo(x, p.lows[0].en.r.name); lower = true; } return x; };
+  if (p.low) for (const x of kept) lift(x);
   // Permitted changes to retained dice: rerolls first, then +1, then "treat as its maximum".
   for (const m of p.ones) { const all = m.m.raw === 'all' || amount(m) === 0; let did = m.m.once === 'next'; for (const x of kept) if (x.r === 1 && x.was === undefined) { redo(x, m.en.r.name); did = true; if (!all) break; } if (did) p.spend.push(m); }
   if (sp.master) { const x = kept.find((y) => y.r === 1 && y.was === undefined); if (x) { redo(x, 'Masterwork'); usedMaster = true; } }
@@ -154,13 +164,17 @@ export function buildRoll(g: G, sp: RollSpec): BuildOut {
         if (x.r !== x.d) continue;
         let d = x.d;
         if (p.fatal) d = stepDie(x.d, 1);
-        let e = roll(d, x.type, 'explode', p.fatal ? 'Fatal' : undefined), guard = 0;
-        while (e.r === e.d && ++guard < 60) e = roll(d, x.type, 'explode', p.fatal ? 'Fatal' : undefined);
+        let e = lift(roll(d, x.type, 'explode', p.fatal ? 'Fatal' : undefined)), guard = 0;
+        while (e.r === e.d && ++guard < 60) e = lift(roll(d, x.type, 'explode', p.fatal ? 'Fatal' : undefined));
       }
     }
-    if (crit && p.deadly && p.base[0]) roll(p.base[0].sides, p.base[0].type, 'bonus', 'Deadly');
-    for (const b of p.bonus) for (let i = 0; i < b.n; i++) roll(b.sides, b.type, 'bonus');
+    if (crit && p.deadly && p.base[0]) lift(roll(p.base[0].sides, p.base[0].type, 'bonus', 'Deadly'));
+    for (const b of p.bonus) for (let i = 0; i < b.n; i++) lift(roll(b.sides, b.type, 'bonus'));
+    if (sp.ones) for (const x of kept) if (x.r === 1 && x.d > 1 && x.was === undefined) redo(x, 'Reroll');
+    if (sp.burst) for (const x of kept) if (x.r === x.d && x.d > 1) { let e = roll(x.d, x.type, 'explode'), guard = 0; while (e.r === e.d && ++guard < 60) e = roll(x.d, x.type, 'explode'); }
+    for (const b of p.minus) for (let i = 0; i < b.n; i++) { const x = roll(b.sides, b.type, 'bonus', b.why); x.r = -x.r; }
   }
+  if (lower) p.spend.push(...p.lows);
   const r: Rolled = { dice: out, flat: p.flat, tm, crit, by: [], total: 0, nBase, adv: p.adv, dis: p.dis };
   tally(r);
   return { r, spend: p.spend, usedOne, usedMaster };
@@ -172,9 +186,10 @@ export function tally(r: Rolled): void {
   const m = new Map<DmgType, number>();
   if (!r.tm) {
     const has = new Set<DmgType>();
-    for (const x of r.dice) { if (x.k === 'base') m.set(x.type, 0); if (x.kept) has.add(x.type); }
+    for (const x of r.dice) { if (x.k === 'base') m.set(x.type, 0); if (x.kept && x.r > 0) has.add(x.type); }
     for (const f of r.flat) { m.set(f.type, (m.get(f.type) ?? 0) + f.n); has.add(f.type); }
-    for (const x of r.dice) if (x.kept) m.set(x.type, (m.get(x.type) ?? 0) + x.r);
+    for (const x of r.dice) if (x.kept && x.r > 0) m.set(x.type, (m.get(x.type) ?? 0) + x.r);
+    for (const x of r.dice) if (x.r < 0 && m.has(x.type)) m.set(x.type, m.get(x.type)! + x.r);
     // Of a type whose only die was dropped, nothing is left.
     for (const t of [...m.keys()]) if (!has.has(t)) m.delete(t);
   }
@@ -191,7 +206,7 @@ export function terms(roll: string, type: DmgType, c: ECtx): { base: Term[]; fla
 }
 
 /** A plain rolled number: healing, HP loss, coins, Temporary HP. Logged as one roll. */
-export function rollNumber(g: G, roll: string | number, why: string, c: ECtx, x: Record<string, unknown> = {}, how: { explode?: boolean; adv?: boolean } = {}): number {
+export function rollNumber(g: G, roll: string | number, why: string, c: ECtx, x: Record<string, unknown> = {}, how: { explode?: boolean; adv?: boolean; /** Each 1 is rolled again once, but none that an explosion brought. */ ones?: boolean; /** Each die that shows this or less, too. */ low?: number } = {}): number {
   if (typeof roll === 'number') return roll;
   const e = dice(roll);
   let n = 0;
@@ -206,6 +221,8 @@ export function rollNumber(g: G, roll: string | number, why: string, c: ECtx, x:
     const got: number[] = [];
     for (let i = 0; i < k + (d === top ? 1 : 0); i++) got.push(g.d(sides, why));
     if (d === top) { const lo = got.indexOf(Math.min(...got)); ds.push({ d: sides, r: got[lo], out: true }); got.splice(lo, 1); }
+    const low = Math.max(how.ones ? 1 : 0, how.low ?? 0);
+    if (low && d.sign > 0) for (let i = 0; i < got.length; i++) if (got[i] <= low && 2 * got[i] < sides + 1) { ds.push({ d: sides, r: got[i], out: true }); got[i] = g.d(sides, `${why} (rerolled)`); }
     for (const r of got) { ds.push({ d: sides, r }); n += r * d.sign; }
     if (how.explode && sides > 1) for (let i = 0; i < got.length && got.length < 60; i++) if (got[i] === sides) { const r = g.d(sides, `${why} (explodes)`); got.push(r); ds.push({ d: sides, r }); n += r * d.sign; }
   }

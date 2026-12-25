@@ -118,7 +118,8 @@ export function choosing(g: G, f: Frame, id: Uid, keys: Parameters<typeof offers
     delete v.opt.q;
     if (Array.isArray(a) && a[0] === 'yes') { if (list) list.push(k); else ((c.src!.v ??= {}).may ??= [] as any, (c.src!.v.may as string[]).push(k)); } else v.opt.no.push(k);
   }
-  const o = offers(g.s, keys, id, c).find((x) => !v.opt?.no.includes(x.id));
+  // To choose is to use an ability, which nobody does while Stunned, Sleeping, or Knocked Out (1938, 1972, 1986).
+  const o = id < 0 || helpless(g.s, g.s.units[id]) ? undefined : offers(g.s, keys, id, c).find((x) => !v.opt?.no.includes(x.id));
   if (!o) { delete v.opt; return false; }
   (v.opt ??= { no: [] }).q = o.id;
   g.ask(g.s.units[id].side as Side, 'pick', id, `${title}: ${o.name}`, [{ id: 'yes', label: o.label, u: id }, { id: 'no', label: 'No' }], { ent: o.ent, ctx: { k: 'may', ...(c.src && c.src.id >= 0 ? { sid: c.src.id } : {}) } });
@@ -454,9 +455,9 @@ const placeOf = (s: State, o: Obj): Sq[] => (o.held >= 0 ? [s.units[o.held].sq] 
 const nears = (r: { t: CTrig; en: Entry }): boolean => r.en.o !== undefined && r.en.u < 0 && !!r.t.within && !r.t.spec.whole;
 /** Roles in a trigger: self holds the rule, `it` is the combatant the event is about, tgt the other one in it, by the one who caused it. */
 function trigCtx(t: CTrig, en: Entry, c: HookCtx): Ctx {
-  const self = en.u >= 0 ? en.u : en.own;
-  const zoneLike = en.u < 0;
-  return ctx({ self: zoneLike ? c.u : self, own: en.own >= 0 ? en.own : self, it: c.u, tgt: c.tgt ?? (c.u !== self ? c.u : -1), by: c.by ?? (en.u >= 0 && c.u !== self ? c.u : -1), src: c.src ?? -1, e: c.e, v: en.inst?.v, ent: en.r.ent, ...(c.e?.names || en.o !== undefined ? { names: { ...c.e?.names, ...(en.o !== undefined ? { obj: en.o } : {}) } } : {}), ...(en.inst?.fx ? { fx: en.inst.fx } : {}), ...(zoneLike || t.path.includes('#aura.') || CLOCK.has(t.at) ? { rec: 1 as const } : {}), ...(t.at === 'attackDone' || t.at === 'castDone' || t.at === 'resolved' ? { late: 1 as const } : {}), ...(t.may ? {} : { ev: 1 as const }) });
+  // An object's own end is about whoever destroyed it, as its acts are about whoever uses it.
+  const zoneLike = en.u < 0, doer = en.o !== undefined && zoneLike && t.at === 'destroyed', self = en.u >= 0 ? en.u : doer && en.own < 0 ? c.by ?? -1 : en.own;
+  return ctx({ self: doer ? c.by ?? -1 : zoneLike ? c.u : self, own: en.own >= 0 ? en.own : self, it: c.u, tgt: c.tgt ?? (c.u !== self ? c.u : -1), by: c.by ?? (en.u >= 0 && c.u !== self ? c.u : -1), src: c.src ?? -1, e: c.e, v: en.inst?.v, ent: en.r.ent, ...(c.e?.names || en.o !== undefined ? { names: { ...c.e?.names, ...(en.o !== undefined ? { obj: en.o } : {}) } } : {}), ...(en.inst?.fx ? { fx: en.inst.fx } : {}), ...(zoneLike || t.path.includes('#aura.') || CLOCK.has(t.at) ? { rec: 1 as const } : {}), ...(t.at === 'attackDone' || t.at === 'castDone' || t.at === 'resolved' ? { late: 1 as const } : {}), ...(t.may ? {} : { ev: 1 as const }) });
 }
 /** What the program of a zone finds: the zone itself, its centre, and with `whole` everyone in it now. */
 export function zoneNames(s: State, c: Ctx, id: number, whole = false): void {

@@ -140,7 +140,7 @@ MORE.area = (r: Run, o: As<'area'>) => {
   if (!b || b.sq < 0) return setArea(r, o.as, [], [], null);
   const real = !isPlace(x), self = b.sz > 1 || real ? { self: { sq: b.sq, sz: b.sz }, z: b.z } : {}, mid = middle(s, sh, b.sq);
   let cs: Sq[] = [];
-  if ('cone' in sh || 'line' in sh) {
+  if ('cone' in sh || 'line' in sh || 'wall' in sh) {
     const own = real ? self : {};
     if (dir !== undefined) for (const d of o.both ? [dir, (dir + 4) % 8] : [dir]) { const at = edgeOf(s, b, d), to = step(s, at, d); if (to >= 0) cs.push(...area(s, sh, { at, dir: to, ...own })); } else { const y = o.toward ? resolveSpot(g, r.c, o.toward, b.id) : -1, t = y < 0 ? null : bodyOf(s, y); if (t && t.sq >= 0) { const [at, to] = between(s, b, t); if (at !== to) { cs = area(s, sh, { at, dir: to, ...own }); if (o.both) { const w = s.map.w, back = at2(s, 2 * (at % w) - (to % w), 2 * ((at / w) | 0) - ((to / w) | 0)); if (back >= 0) cs.push(...area(s, sh, { at, dir: back, ...own })); } } } }
     cs = [...new Set(cs)].sort((p, q) => p - q);

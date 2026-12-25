@@ -159,6 +159,11 @@ describe('areas in the middle of a program', () => {
     run(t, '', [{ op: 'set', key: 'dir', v: '1d8' }, { op: 'area', at: 'centre', shape: { line: [40, 6] }, dir: '$dir + 2', both: true }, { op: 'lose', to: 'area', roll: '1' }] as Op[]);
     expect(['A', 'B', 'C', 'D'].map((x) => lost(t, x))).toEqual([0, 1, 1, 1]);
   });
+  it('area: a wall runs from a place in a direction', () => {
+    const t = put(['.A......', '.B......', '..C.....'], { A: hero(), B: foe(), C: foe() });
+    run(t, 'A', [{ op: 'area', at: '$p', shape: { wall: 6 }, dir: '5', as: 'ice' }, { op: 'lose', to: '$ice', roll: '1' }], { names: { p: pt(t, 1, 1) } });
+    expect(['A', 'B', 'C'].map((x) => lost(t, x))).toEqual([0, 1, 0]);
+  });
   it("area in a random direction rolls the 1d8 of 10.1 and keeps it as $dir", () => {
     const t = put(['....', '.A.B', '....'], { A: hero(), B: foe() });
     t.dice([8, 3, 'Random Direction']);
@@ -223,7 +228,7 @@ describe('places where no magic works', () => {
     const boon = rule('boon', { name: 'Boon', mods: [{ q: 'speed', v: 2 }] }, 'pow.arcane.voc-zones-boon'), drill = rule('drill', { name: 'Drill', mods: [{ q: 'speed', v: 1 }] });
     const t = put(['.A......', '........'], { A: hero({ rules: [boon, drill] }), B: foe() });
     const speed = (): number => says(t, 'self.spd', 'A') as number, was = speed();
-    run(t, 'B', [{ op: 'zone', at: '$p', shape: { burst: 2 }, name: 'Antimagic Zone', quell: 'powers', rule: { mods: [{ q: 'noPower' }] } }], { names: { p: pt(t, 1, 0) } });
+    run(t, 'B', [{ op: 'zone', at: '$p', shape: { burst: 2 }, name: 'Antimagic Zone', quell: 'powers', rule: { mods: [{ q: 'noPower' }] } }], { names: { p: pt(t, 1, 0) } }, 'pow.arcane.voc-zones-antimagic');
     expect(speed()).toBe(was - 2);
     expect(flag(t.s, 'noPower', t.id('A'), {})).toBe(true);
     t.set((s) => { s.units[t.id('A')].sq = t.sq(10, 0); });
@@ -237,7 +242,8 @@ describe('places where no magic works', () => {
     run(t, 'B', [{ op: 'zone', at: '$p', shape: { rect: [5, 1] }, name: 'Fire', hazard: true, rule: { mods: [{ q: 'noHeal' }] } }, { op: 'zone', at: '$p', shape: { rect: [5, 1] }, name: 'Fog', cover: true }], { names: { p: pt(t, 3, 0) } }, 'pow.arcane.voc-zones-fire');
     run(t, 'B', [{ op: 'zone', at: '$p', shape: { rect: [5, 1] }, name: 'Pit', rule: { mods: [{ q: 'noReact' }] } }], { names: { p: pt(t, 3, 0) } });
     expect([flag(t.s, 'noHeal', t.id('A')), flag(t.s, 'noReact', t.id('A')), says(t, "terrain(self, 'cover')", 'A')]).toEqual([true, true, true]);
-    run(t, 'B', [{ op: 'zone', at: '$p', shape: { rect: [3, 3] }, name: 'Antimagic Field', quell: 'areas' }], { names: { p: pt(t, 1, 0) } });
+    run(t, 'B', [{ op: 'zone', at: '$p', shape: { rect: [3, 3] }, name: 'Antimagic Field', quell: 'areas', rule: { mods: [{ q: 'noPower' }] } }], { names: { p: pt(t, 1, 0) } }, 'scr.arcane.voc-zones-antimagic');
+    expect(flag(t.s, 'noPower', t.id('A'))).toBe(true);
     expect([flag(t.s, 'noHeal', t.id('A')), flag(t.s, 'noReact', t.id('A')), tag(t, 1, 0, 'dangerous'), tag(t, 3, 0, 'dangerous'), says(t, "terrain(self, 'cover')", 'A')]).toEqual([false, true, false, true, false]);
     expect(says(t, 'self.spd', 'A')).toBe(was);
   });
@@ -358,6 +364,11 @@ describe('terrain that changes', () => {
     t.act(jump.go);
     const l = t.s.ask!.options.map((x) => x.sq!);
     expect([l.includes(t.sq(10, 0)), l.includes(t.sq(12, 1)), l.includes(t.sq(9, 0)), l.includes(t.sq(5, 1))]).toEqual([true, true, false, false]);
+    // "Adjacent to" a chosen square.
+    const u = put(['A...........'], { A: hero() });
+    u.stop = true;
+    run(u, 'A', [{ op: 'teleport', who: 'self', d: 12, near: ['$gate', 'adj'] }], { names: { gate: pt(u, 6, 0) } });
+    expect(u.s.ask!.options.map((x) => x.sq!).sort((a, b) => a - b)).toEqual([[5, 0], [7, 0], [5, 1], [6, 1], [7, 1]].map(([x, y]) => u.sq(x, y)));
   });
 });
 

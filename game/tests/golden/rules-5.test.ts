@@ -233,7 +233,7 @@ describe('rule.5-1-1: Mitigation Order', () => {
     // The primary type is listed first: a fire sword deals 5 fire, then 4 slashing. Reduce 5: 0 fire and 4 slashing, doubled by Vulnerable to 8.
     expect(hurt(duel({ rules: [typed('fire'), plus(4, 'slashing')] }, { rules: [reduce('any-5', 5), vulnerable('slashing')] }).dice([10, 2]).act('attack:0', 'B'), 'B')).toBe(8);
   });
-  it('rule.5-1-1 (1509): the affected combatant\'s controller chooses the order of other flat mitigation', () => {
+  it("rule.5-1-1 (1509): the affected combatant's controller chooses the order of other flat mitigation", () => {
     // 5 slashing and 3 fire, against "reduce any damage by 3" and "reduce physical damage by 5". Physical first: 0 slashing, then 3 - 3 = 0 fire.
     // The other order leaves 3 fire, so whoever controls B takes 0.
     const t = duel({ rules: [plus(3, 'fire')] }, { rules: [reduce('any-3', 3), reduce('physical-5', 5, 'physical')] }).dice([10, 2]).act('attack:0', 'B');
@@ -879,7 +879,7 @@ describe('react.dodge: Dodge', () => {
     const order = t.ev.filter((e) => (e.t === 'damage' && e.u === t.id('B')) || (e.t === 'cond' && e.c === 'prone')).map((e) => e.t);
     expect(order).toEqual(['damage', 'cond']);
   });
-  it('react.dodge (1657): at most +5 of the Hero\'s own DEX counts', () => {
+  it("react.dodge (1657): at most +5 of the Hero's own DEX counts", () => {
     // DEX 8: 6 + 5 = 11 fails, and 7 + 5 = 12 passes.
     expect([hurt(dodge(8, 6), 'B'), hurt(dodge(8, 7), 'B')]).toEqual([8, 0]);
   });
@@ -1031,7 +1031,7 @@ describe('react.parry: Parry', () => {
       expect([cond, offered(t, 'B', 'react.parry')]).toEqual([cond, false]);
     }
   });
-  it('react.parry (1681): the total is the weapon\'s dice with STR or DEX, and listed damage, and no temporary bonus', () => {
+  it("react.parry (1681): the total is the weapon's dice with STR or DEX, and listed damage, and no temporary bonus", () => {
     // Incoming 3 + 3 = 6.
     const at6 = (own: [number, number][], b: Who): number => hurt(parry(3, own, {}, b), 'B');
     // Mace 5 + STR 1 = 6 meets it. 4 + 1 = 5 does not, and a temporary +3 to damage does not help.
@@ -1097,7 +1097,7 @@ describe('react.parry: Parry', () => {
     const t = parry(9, [[6, 6], [6, 1]]);
     expect([hurt(t, 'B'), hurt(t, 'A')]).toEqual([12, 0]);
   });
-  it('react.parry (1694): a Riposte has the weapon\'s damage type, no Critical Hit rider, and allows no Reaction', () => {
+  it("react.parry (1694): a Riposte has the weapon's damage type, no Critical Hit rider, and allows no Reaction", () => {
     // A is Resistant to blunt: 9 halved = 4. The Mace's rider would take 1 AP: A has spent 1 on the attack and keeps 2. A is asked nothing.
     const t = parry(5, [[6, 6], [6, 2]], { rules: [resist('blunt')] });
     expect([hurt(t, 'A'), t.u('A').ap, has(t, 'A', 'prone'), offers(t, 'A')]).toEqual([4, 2, false, []]);
@@ -1182,7 +1182,7 @@ describe('react.reflex-attack: Reflex Attack', () => {
     expect(offers(duel({}, { ...SWORDSMAN, ap: 0 }).move(0, 3), 'B')).toEqual([]);
     expect(offers(duel({}, { ...SWORDSMAN, cond: { stunned: true } }).move(0, 3), 'B')).toEqual([]);
   });
-  it('react.reflex-attack (1707): a Move outside the enemy\'s own activation does not trigger it', () => {
+  it("react.reflex-attack (1707): a Move outside the enemy's own activation does not trigger it", () => {
     // A leaves B's melee distance by the same path twice: outside any activation of A, and during it.
     const go = (own: boolean): Table => {
       const t = table({ rows: ['BA'], who: { A: SWORDSMAN, B: foe(SWORDSMAN) } });
@@ -1283,7 +1283,7 @@ describe('rule.5-6: Push and Trip', () => {
     t.dice([20, 1], [20, 1]).act('push', 'B').dice([20, 15], [20, 15]).act('trip:0', 'B');
     expect([offers(t, 'B'), t.u('B').ap, has(t, 'B', 'slowed'), has(t, 'B', 'prone')]).toEqual([[], 3, false, true]);
   });
-  it('rule.5-6 (1723): each costs 1 AP during the combatant\'s own activation', () => {
+  it("rule.5-6 (1723): each costs 1 AP during the combatant's own activation", () => {
     const t = duel(gear(STAFF)).dice([20, 1], [20, 1]).act('push', 'B');
     expect(t.u('A').ap).toBe(2);
     expect(t.dice([20, 1], [20, 1]).act('trip:0', 'B').u('A').ap).toBe(1);
@@ -1301,7 +1301,7 @@ describe('rule.5-6: Push and Trip', () => {
     expect([at('wpn.halberd', [4, 1, 0, 0], 1, 'push'), at('wpn.halberd', [4, 1, 0, 0], 2, 'push')]).toEqual([true, false]);
     expect([at('wpn.halberd', [4, 1, 0, 0], 2, 'trip:0'), at('wpn.halberd', [4, 1, 0, 0], 3, 'trip:0')]).toEqual([true, false]);
     expect([at('wpn.quarterstaff', [0, 0, 0, 0], 1, 'trip:0'), at('wpn.quarterstaff', [0, 0, 0, 0], 2, 'trip:0')]).toEqual([true, false]);
-    // Lasso: Range 6" (3690).
+    // Lasso: Range 6" (3691).
     expect([at('wpn.lasso', [1, 4, 0, 0], 6, 'trip:0'), at('wpn.lasso', [1, 4, 0, 0], 7, 'trip:0')]).toEqual([true, false]);
   });
 });
@@ -1400,7 +1400,7 @@ describe('rule.5-7: Multiple Attacks', () => {
     const t = duel({ ...gear(STAFF) }, TOUGH).dice([20, 2], [20, 2]).act('trip:0', 'B').dice([20, 2], [20, 2]).act('push', 'B').dice([6, 4]).act('attack:0', 'B');
     expect([t.left, hurt(t, 'B')]).toEqual([0, 7]);
   });
-  it('rule.5-7 (1758): an attack granted by a Reaction does not count, even in the middle of one\'s own activation', () => {
+  it("rule.5-7 (1758): an attack granted by a Reaction does not count, even in the middle of one's own activation", () => {
     // A Moves away from B, who makes a Reflex Attack. A answers with Counter, an attack by a Reaction. A's own first attack still rolls one die.
     const counter = R('counter', { reacts: [{ id: 'counter', name: 'Counter', on: 'declare', cost: { ap: 1 }, if: 'atk.attack && atk.melee && enemy(self, by)', protects: 'none', do: [{ op: 'attack', who: 'self', at: 'by', how: 'melee' }] }] });
     const t = table({ rows: ['BA.C'], who: { A: { ...SWORDSMAN, hp: 60, rules: [counter] }, B: foe({ ...SWORDSMAN, hp: 60 }), C: foe({ hp: 60 }) } }).start('A').say('react.reflex', 'counter');

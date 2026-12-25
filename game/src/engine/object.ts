@@ -4,8 +4,8 @@ import { compile, num, VOC, type ECtx } from './expr.ts';
 import { C, type CAct } from './content.ts';
 import { flag, ledger, mark, moved, objOf, SPACE, spentTrig, touch, type Entry, type Led } from './query.ts';
 import type { G } from './core.ts';
-import { cellsOf, lineCrosses, terrKeyOf } from './geom.ts';
-import { cells, G2, objCells, on } from './space.ts';
+import { cellsOf, terrKeyOf } from './geom.ts';
+import { G2, objCells, on } from './space.ts';
 import { OBJECTS } from './unit.ts';
 import { TAG, type Cap, type Expiry, type Json, type Obj, type ObjMake, type SizeCode, type Sq, type State, type Uid, type Unit } from './types.ts';
 
@@ -213,8 +213,6 @@ Object.assign(VOC.fn, {
   o: { args: 1, run: (c: ECtx, k: string) => at(c, (o) => objFact(c.s, o, k)) },
   objs: { args: [1, 2], run: (c: ECtx, k: string, f?: string) => objsOf(c.s, k).filter((o) => !f || objFact(c.s, o, f)).length },
   nearObj: { args: 3, run: (c: ECtx, u: Uid, k: string, r: number) => u >= 0 && objsOf(c.s, k).some((o) => SPACE.nearObj(c.s, o.id, c.s.units[u], r, false)) },
-  /** Does every line between the two pass through an object of this kind, or with this key? 4726: a Pavise that some Powers treat as Blocking Terrain. */
-  between: { args: 3, run: (c: ECtx, a: Uid, b: Uid, k: string) => { if (a < 0 || b < 0) return false; const { w, h } = c.s.map, A = cells(c.s, c.s.units[a]), B = cells(c.s, c.s.units[b]), l = objsOf(c.s, k).filter(lying).flatMap(objCells); return l.length > 0 && A.every((p) => B.every((q) => lineCrosses(w, h, p, q, l))); } },
   controls: { args: 2, run: (c: ECtx, k: string, r: number) => controls(c.s, k, r) },
   tally: { args: [1, 2], run: (c: ECtx, k: string, per?: string) => tallied(c.s, k, per ?? '', whose(c.s, c.self, handy(c))) },
 } satisfies typeof VOC.fn);

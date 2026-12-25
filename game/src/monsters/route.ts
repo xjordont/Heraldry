@@ -58,9 +58,10 @@ function ring(g: Grid, x: Unit, r: number, sz: Unit['sz'] = 1): Sq[] {
   for (let y = Math.max(0, y0 - r - side + 1); y <= Math.min(h - side, y0 + own - 1 + r); y++) for (let q = Math.max(0, x0 - r - side + 1); q <= Math.min(w - side, x0 + own - 1 + r); q++) out.push(y * w + q);
   return out;
 }
+const keyOf = (k: Nav['modes'][0], max: Half, x: { free?: boolean; calm?: boolean }): string => `${k.mode}|${max}|${x.free ? 1 : 0}|${x.calm ? 1 : 0}`;
 /** Distances from the Monster by one mode. `free` leaves everyone else out, and `calm` avoids becoming Engaged. */
 function field(n: Nav, k: Nav['modes'][0], max: Half, x: { free?: boolean; calm?: boolean } = {}): Field {
-  const key = `${k.mode}|${max}|${x.free ? 1 : 0}|${x.calm ? 1 : 0}`, m = x.calm ? { ...k.m, shut: [...(k.m.shut ?? []), ...shutOf(n)] } : k.m;
+  const key = keyOf(k, max, x), m = x.calm ? { ...k.m, shut: [...(k.m.shut ?? []), ...shutOf(n)] } : k.m;
   let r = n.fields.get(key);
   if (!r) n.fields.set(key, (r = reach(n.g, x.free ? emptyOcc(n.g.w, n.g.h) : n.o, m, max)));
   return { mode: k.mode, m, r };
@@ -98,10 +99,10 @@ function nearest(n: Nav, f: Field, test: Test): Hit[] {
   }
   return out;
 }
-/** The nearest squares of the whole battlefield that pass the test. The search goes no farther than the first of them. */
-function seek(n: Nav, k: Nav['modes'][0], test: Test, x: { free?: boolean; calm?: boolean } = {}): Hit[] {
+/** The nearest squares that pass the test, within `max` or on the whole battlefield. The search goes no farther than the first of them. */
+function seek(n: Nav, k: Nav['modes'][0], test: Test, x: { free?: boolean; calm?: boolean; max?: Half } = {}): Hit[] {
   const m = x.calm ? { ...k.m, shut: [...(k.m.shut ?? []), ...shutOf(n)] } : k.m, ok = new Set<Sq>();
-  const r = reach(n.g, x.free ? emptyOcc(n.g.w, n.g.h) : n.o, m, FAR, (q) => { const y = q !== n.u.sq && test(q, zAt(n, q)); if (y) ok.add(q); return y; }), f: Field = { mode: k.mode, m, r };
+  const r = reach(n.g, x.free ? emptyOcc(n.g.w, n.g.h) : n.o, m, x.max ?? FAR, (q) => { const y = q !== n.u.sq && test(q, zAt(n, q)); if (y) ok.add(q); return y; }), f: Field = { mode: k.mode, m, r };
   // Allowances that are spent on the way take the slower search, which looks at everything.
   const all = m.waive > 0 || m.waiveAny > 0;
   let best = 32767, risk = 255, out: Hit[] = [];
@@ -112,6 +113,8 @@ function seek(n: Nav, k: Nav['modes'][0], test: Test, x: { free?: boolean; calm?
     if (c < best || r.risk[sq] < risk) out = [];
     best = c; risk = r.risk[sq]; out.push({ f, sq, cost: c, risk });
   }
+  // A search that found nothing has seen everything within its limit, and serves the next question.
+  if (!out.length && x.max !== undefined) n.fields.set(keyOf(k, x.max, x), r);
   return out;
 }
 /** One entry for each end square, walking first. Two routes to one square count as one option. */
@@ -128,7 +131,11 @@ function pickBest(l: Go[]): Go[] {
 export function toReach(n: Nav, test: Test, calm = false): Go[] {
   if (test(n.u.sq, n.u.z)) return [stay(n)];
   const l: Go[] = [];
-  for (const k of n.modes) for (const x of nearest(n, field(n, k, k.max, { calm }), test)) l.push({ mode: k.mode, path: pathTo(x.f.r, x.sq)!, end: x.sq, z: zAt(n, x.sq), cost: x.cost, left: 0, risk: x.risk });
+  for (const k of n.modes) {
+    // Another mode is worth a look only as far as the way that is known already.
+    const max = l.length ? Math.min(k.max, l[l.length - 1].cost) : k.max;
+    for (const x of n.fields.has(keyOf(k, k.max, { calm })) ? nearest(n, field(n, k, k.max, { calm }), test) : seek(n, k, test, { calm, max })) l.push({ mode: k.mode, path: pathTo(x.f.r, x.sq)!, end: x.sq, z: zAt(n, x.sq), cost: x.cost, left: 0, risk: x.risk });
+  }
   return pickBest(l);
 }
 /** The part of a long route that this activation allows. */

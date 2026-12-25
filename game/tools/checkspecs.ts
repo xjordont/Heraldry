@@ -25,6 +25,7 @@ const union = (name: string): Set<string> => { const at = types.indexOf(`export 
 const QKEYS = union('QKey') as Set<QKey>, HOOKS = union('Hook') as Set<Hook>, UNTIL = union('Until'), WINDOWS = union('Window'), LIMITS = union('Limit');
 const OPKEYS: Record<string, string> = {};
 for (const m of types.slice(types.indexOf('export type Op =')).matchAll(/\| \{ op: ((?:'\w+'(?: \| )?)+);?([^\n]*)/g)) for (const o of m[1].matchAll(/'(\w+)'/g)) OPKEYS[o[1]] = m[2];
+OPKEYS.object = types.slice(types.indexOf('export interface ObjMake '), types.indexOf('\n};', types.indexOf('export type ObjectOp =')));
 const keysOf = (name: string): Set<string> => { const at = types.indexOf(`export interface ${name} `); let depth = 0, i = types.indexOf('{', at); const from = i; do { if (types[i] === '{') depth++; if (types[i] === '}') depth--; i++; } while (depth); const body = types.slice(from + 1, i - 1).replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, ''); let d = 0, flat = ''; for (const ch of body) { if ('{(['.includes(ch)) d++; if (!d) flat += ch; if ('})]'.includes(ch)) d--; } return new Set([...flat.matchAll(/(\w+)\??:/g)].map((m) => m[1])); };
 const RULE = keysOf('RuleSpec'), POWER = keysOf('PowerSpec'), ACT = keysOf('ActSpec'), REACT = keysOf('ReactSpec'), MOD = keysOf('Mod'), TRIG = keysOf('Trigger'), TARGET = keysOf('TargetSpec');
 
@@ -89,12 +90,13 @@ for (const [file, x] of effects) {
       const y = o as Record<string, any>;
       if (!OPKEYS[y.op]) { say(id, `unknown op "${y.op}"`); continue; }
       for (const k in y) if (k !== 'op' && !new RegExp(`\\b${k}\\??:`).test(OPKEYS[y.op])) say(id, `unknown key "${k}" in op ${y.op}`);
-      if (y.until && !UNTIL.has(y.until)) say(id, `unknown duration "${y.until}"`);
+      if (y.until && !UNTIL.has(y.until) && !/^roundEnd\+\d+$/.test(y.until)) say(id, `unknown duration "${y.until}"`);
       if (y.op === 'custom' && !OPS[`x:${y.fn}`]) say(id, `no custom op "${y.fn}"`);
       for (const k of ['pass', 'fail', 'crit', 'fumble', 'then', 'else', 'do', 'collide']) if (Array.isArray(y[k])) prog(y[k], id);
       if (y.op === 'choose') for (const c of y.opts) prog(c.do, id);
       if (y.op === 'table') for (const r of y.rows) prog(r[2], id);
       if (y.rule && typeof y.rule === 'object') rule(y.rule, id);
+      if (y.bear && typeof y.bear === 'object') rule(y.bear, id);
       if (y.mods) mods(y.mods, id);
       if (y.from && typeof y.from === 'object') target([y.from], id);
     }

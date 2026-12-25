@@ -337,6 +337,11 @@ describe('rule.5-3: Critical Hits and Exploding Damage Dice', () => {
     const u = duel({}, { av: 14 }).dice([10, 10], [10, 1]).act('attack:0', 'B');
     expect([hurt(u, 'B'), has(u, 'B', 'bleeding')]).toEqual([0, false]);
   });
+  it('rule.5-3 (1554): "damage type" in the singular is the primary type of the source, whatever else it deals', () => {
+    // 5 + 3 = 8 slashing and 2 fire. A rule that asks for the damage type of the attack finds slashing: 4 more. One that asks for fire finds nothing.
+    const go = (type: DmgType): number => hurt(duel({ rules: [plus(2, 'fire'), M(`if-${type}-4`, { q: 'dmg', v: 4, if: `atk.type == '${type}'` })] }).dice([10, 5]).act('attack:0', 'B'), 'B');
+    expect([go('slashing'), go('fire')]).toEqual([14, 10]);
+  });
   it('rule.5-3 (1552): with two Light weapons only the rider of the chosen one applies', () => {
     // Dagger 4 (explodes for 1) + DEX 2 = 7 piercing, and Shortsword 6 (explodes for 1) + STR 2 = 9 slashing, against 3 AV.
     const pair = (pick: string): Table => {
@@ -396,6 +401,16 @@ describe('rule.5-4-2: Temporary HP', () => {
     const t = duel({ rules: [id] }, { thp: 6 }).act(press('burn-drain'), 'B');
     expect([t.u('B').thp, hurt(t, 'B')]).toEqual([0, 3]);
   });
+  it('rule.5-4-2 (1582): an HP cost also asks for every restriction of its own rule', () => {
+    // The rule asks for 6 HP. With 5 HP the cost of 3 could be paid, but the rule forbids it, and the 4 Temporary HP do not count.
+    const id = R('blood-at-6', { acts: [{ id: 'go', name: 'Blood', cost: { ap: 1, hp: 3 }, if: 'self.hp >= 6', do: [{ op: 'note', text: 'done' }] }] });
+    const t = duel({ hp: 5, thp: 4, rules: [id] });
+    expect(t.no(press('blood-at-6'))).not.toBe(null);
+    const u = duel({ hp: 6, thp: 4, rules: [id] });
+    expect(u.no(press('blood-at-6'))).toBe(null);
+    u.act(press('blood-at-6'));
+    expect([u.u('A').hp, u.u('A').thp]).toEqual([3, 4]);
+  });
   it('rule.5-4-2 (1588): whoever is healed after being felled has no Temporary HP, and gains none while Knocked Out', () => {
     const t = duel({}, { thp: 3, hp: 5 }).dice([10, 5], [20, 4]).act('attack:0', 'B');
     const w = zap('ward-4', [{ op: 'thp', to: 't0', n: 4 }]);
@@ -411,6 +426,13 @@ describe('rule.5-4-2: Temporary HP', () => {
     const t = duel({ hp: 3, thp: 6, rules: [pay] }).dice([20, 4]).act(press('all-in'));
     expect([t.u('A').hp, t.u('A').thp]).toEqual([0, 0]);
     expect(t.evs('thp').map((e) => [e.u, e.now])).toEqual([[t.id('A'), 0]]);
+  });
+  it('rule.5-4-2 (1588): the end of the round and leaving the battlefield are named as the reason too', () => {
+    const t = table({ rows: ['A'], who: { A: { plain: [0, 0, 0, 0], thp: 3 } } }).round();
+    expect(t.evs('thp').map((e) => [e.u, e.was, e.now, e.why])).toEqual([[t.id('A'), 3, 0, 'the round ends']]);
+    const id = zap('send-away', [{ op: 'remove', who: 't0', how: 'banished', until: 'roundEnd' }]);
+    const u = duel({ rules: [id] }, { thp: 5 }).act(press('send-away'), 'B');
+    expect(u.evs('thp').map((e) => [e.u, e.was, e.now, e.why])).toEqual([[u.id('B'), 5, 0, 'leaves the battlefield']]);
   });
 });
 
@@ -578,6 +600,14 @@ describe('react.parry: Parry', () => {
     t.answer('1');
     expect([hurt(t, 'B'), t.u('B').ap]).toEqual([4, 2]);
   });
+  it('react.parry (1679): works against the triggering attack only, and the next attack needs another Parry and another AP', () => {
+    // 2 + 3 = 5 against 5 + 1 = 6. The second attack has Disadvantage (5.7): 4 and 5 keep 4, + 3 = 7 damage without a Parry.
+    const t = duel({}, MACER).say('react.parry').dice([10, 2], [6, 5]).act('attack:0', 'B').dice([10, 4], [10, 5]).act('attack:0', 'B');
+    expect([t.left, hurt(t, 'B'), t.u('B').ap]).toEqual([0, 7, 2]);
+    // With a second Parry: 2 + 3 = 5 against 4 + 1 = 5.
+    const u = duel({}, MACER).say('react.parry', 'react.parry').dice([10, 2], [6, 5]).act('attack:0', 'B').dice([10, 2], [10, 5], [6, 4]).act('attack:0', 'B');
+    expect([u.left, hurt(u, 'B'), u.u('B').ap]).toEqual([0, 0, 1]);
+  });
   it('react.parry (1681): a Versatile weapon in two hands Parries with its larger die', () => {
     // Longsword 1d10 + 3: 6 + 3 = 9 meets 6 + 3 = 9.
     const t = duel({}, SWORDSMAN).say('react.parry').dice([10, 6], [10, 6]).act('attack:0', 'B');
@@ -590,6 +620,12 @@ describe('react.parry: Parry', () => {
     expect([t.left, hurt(t, 'B'), hurt(t, 'C'), t.u('A').hp]).toEqual([0, 0, 6, 0]);
     expect(t.ask?.point === 'act' && t.ask.u === t.id('A')).toBe(false);
     fine(t);
+  });
+  it('react.parry (1694): a Riposte generates neither another Riposte nor a Reflex Attack', () => {
+    // A could Parry with the Longsword and has 2 AP left. 5 + 3 = 8 meets 6, 2, and + 1 = 9: a Riposte of 9 that nobody may answer.
+    const t = duel({}, MACER).say('react.parry').dice([10, 5], [6, 6], [6, 2]).act('attack:0', 'B');
+    expect([t.left, hurt(t, 'A'), hurt(t, 'B'), t.u('A').ap, t.u('B').ap]).toEqual([0, 9, 0, 2, 2]);
+    expect(t.asked.filter((q) => q.point === 'react').map((q) => q.options.filter((o) => o.u === t.id('A')).length)).toEqual([0]);
   });
   it('react.parry (1694): a Monster mitigates a Riposte with its own AV, and one of 4 squares can be struck by it', () => {
     // Ogre: 3 + 2 = 5. B: 6 + 2 + 1 = 9, less 3 AV = 6.
@@ -646,7 +682,7 @@ describe('react.reflex-attack: Reflex Attack', () => {
     const t = duel({ ...ARCHER, rules: [shove] }, SWORDSMAN).say('react.reflex').dice([6, 3]).act('attack:0', 'B');
     expect([t.left, hurt(t, 'A'), t.u('B').ap, t.u('B').sq]).toEqual([0, 0, 2, t.sq(4, 0)]);
   });
-  it('react.reflex-attack (1707): a thrown weapon and a Monster\'s ranged attack trigger it, and a Power does not (ruling R-04)', () => {
+  it("react.reflex-attack (1707): a thrown weapon and a Monster's ranged attack trigger it, and a Power does not (ruling R-04)", () => {
     const thrown = table({ rows: ['BA..C'], who: { A: { plain: [1, 1, 0, 0], ...gear(it1('wpn.javelin')) }, B: foe(SWORDSMAN), C: foe({}) } }).start('A').dice([6, 3]).act('attack:0:thrown', 'C');
     expect(offered(thrown, 'B', 'react.reflex')).toBe(true);
     const bandit = acting(table({ rows: ['BW..C'], who: { W: { m: 'mon.bandit' }, B: foe(SWORDSMAN), C: foe({}) } }), 'W').dice([6, 3]);
@@ -741,6 +777,12 @@ describe('act.trip: Trip', () => {
     big.set((s) => { s.units[big.id('A')].sz = 2; });
     place(big, 'W', 2, 0).start('A');
     expect(big.no('trip:0', 'W')).toBe(null);
+  });
+  it('act.trip (1739): needs a wielded weapon with the Trip trait, and a target within its Range or melee distance', () => {
+    const at = (w: string, d: number): boolean => { const t = table({ rows: ['A.......'], who: { A: { plain: [5, 4, 0, 0], ...gear(it1(w)) }, B: foe({}) } }); return place(t, 'B', d, 0).start('A').no('trip:0', 'B') === null; };
+    // A Longsword has no Trip. A Quarterstaff Trips at 1", a Halberd with Reach at 2", and a Lasso at its Range of 6".
+    expect([at('wpn.longsword', 1), at('wpn.quarterstaff', 1), at('wpn.quarterstaff', 2)]).toEqual([false, true, false]);
+    expect([at('wpn.halberd', 2), at('wpn.halberd', 3), at('wpn.lasso', 6), at('wpn.lasso', 7)]).toEqual([true, false, true, false]);
   });
   it('act.trip (1739): a weapon that has been thrown cannot Trip until the next activation (3607)', () => {
     // Trident: Thrown and Trip. In hand it may Trip B. Thrown at C, it is gone until A activates again.

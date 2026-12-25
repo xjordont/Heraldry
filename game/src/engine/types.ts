@@ -802,9 +802,29 @@ export type QKey =
   // damage rolls of the holder's attacks and effects
   | 'dmg' | 'dmgAdv' | 'dmgDis' | 'noAdv' | 'noDis' | 'baseDice' | 'bonusDice' | 'dieStep' | 'critOn' | 'noCrit' | 'noExplode'
   | 'ignoreAv' | 'ignoreCover' | 'ignoreResist' | 'ignoreElev' | 'noChain' | 'dmgType' | 'setDie' | 'rerollOnes' | 'bumpDie' | 'maxDie'
+  /** Named, as `ignoreResist`: types of the holder's damage that Immune does not stop (9162). */
+  | 'ignoreImmune'
+  /** Every damage die of the roll that shows this number or less is rolled again once: base dice after Advantage, exploding and bonus dice as they fall (3040). */
+  | 'rerollLow'
+  /** That much of the physical damage gets past AV, whatever the AV is (4750). */
+  | 'sureDmg'
+  /** Added to what each target finally suffers from the holder's attack or effect, after everything else and never below 0 (2482). */
+  | 'finalDmg'
+  /** HP that the holder's healing restores beyond its roll: a number or dice, for each of those who are healed (2950, 7025). `tgt` is who is healed. */
+  | 'heal'
   // attacks and effects against the holder
   | 'defAdv' | 'defDis' | 'defAv' | 'defAvMult' | 'defCrit' | 'defNoCrit' | 'reduce' | 'resist' | 'immune' | 'vulnerable'
   | 'defDmg' | 'untargetable' | 'cover' | 'noCover'
+  /** A Critical Hit against the holder brings no universal rider (5.3). With 'all' it brings no other Critical Hit effect either. Exploding dice stay in both cases (4834, 7762). */
+  | 'defNoRider'
+  /** HP loss of the holder is less by this much. Not a cost, and not a loss that cannot be reduced (2434). e('what') is what causes it. */
+  | 'reduceLoss'
+  /** Nothing brings the holder back above 0 HP, and no rule, trigger, or act with the tag 'undying' works for them (5172, 5801). */
+  | 'noRise'
+  /** No effect removes the holder from play while they have HP left (4854). */
+  | 'noRemove'
+  /** Named: what no effect takes from the holder: 'ap', 'nrg', or both (7298). Costs are paid as always. */
+  | 'noLose'
   /** The number of exploding dice of a damage roll against the holder that do not count: the best, or the first with `type: 'first'` (3733, 4725). */
   | 'dropExplode'
   /** Each AD die and each Parry base die of the holder counts as its maximum instead of being rolled (4953). */
@@ -901,6 +921,8 @@ export type Hook =
   /** Once for each target of an attack that was neither dodged nor a Total Miss, when its damage is known. `self` is the attacker, `tgt` that target, and `amount` the damage, which may be 0. */
   | 'attackHit'
   | 'damaged' | 'dealtDamage' | 'lostHp' | 'healed' | 'defeats' | 'zeroBefore' | 'zeroAfter' | 'wounded' | 'died'
+  /** Damage is about to be suffered: `amount` is what is left of it after AV, reductions, and Resistance, and is above 0. `self` is who would suffer it. The op `mitigate` answers it. */
+  | 'incoming'
   | 'checkRolled' | 'checkFailed' | 'checkPassed' | 'checkCrit' | 'castDeclared' | 'castDone' | 'castFailed' | 'critCast' | 'bloodPrice'
   | 'moveStart' | 'moveStep' | 'moveEnd' | 'enters' | 'leaves' | 'forcedEnd' | 'collided' | 'fell' | 'teleported'
   | 'condGained' | 'condEnded' | 'hiddenLost' | 'dodged' | 'blocked' | 'parried' | 'reactionUsed' | 'apSpent'
@@ -1145,9 +1167,13 @@ export type Op =
   | { op: 'damage'; to: Who; roll: Dice; type: DmgType | Expr; also?: { roll: Dice; type: DmgType }[]; half?: Expr; if?: Expr; ignoreAv?: boolean; as?: string; sep?: boolean; noDodge?: boolean }
   /** Adds dice to what the current Source's damage roll does to one combatant, before mitigation (hook attackRolled). */
   | { op: 'extra'; to: Who; roll: Dice | 'baseDie'; type?: DmgType; if?: Expr }
-  | { op: 'lose'; to: Who; roll: Dice; if?: Expr; as?: string }
+  /** `sure`: the text says that the loss cannot be prevented, or with 'reduce' only that it cannot be reduced. */
+  | { op: 'lose'; to: Who; roll: Dice; if?: Expr; as?: string; sure?: boolean | 'reduce' }
+  /** Hook incoming: so much of the damage that `self` is about to suffer is not suffered. */
+  | { op: 'mitigate'; n: Val | Dice | 'all'; if?: Expr }
   | { op: 'heal'; to: Who; roll: Dice; if?: Expr; as?: string }
-  | { op: 'thp'; to: Who; n: Val; if?: Expr }
+  /** `set`: exactly `n` from now on, also when they had more: 0 takes it all away. */
+  | { op: 'thp'; to: Who; n: Val; set?: boolean; if?: Expr }
   | { op: 'cond'; to: Who; c: CondName | Expr; d?: number; until?: Until; if?: Expr }
   | { op: 'uncond'; to: Who; c: CondName | CondName[] | 'negative' | 'any'; n?: Val; may?: boolean; if?: Expr }
   | { op: 'check'; who: Who; ab: Ability | 'cast' | 'best' | Ability[]; adv?: Expr; dis?: Expr; against?: string; pass?: Op[]; fail?: Op[]; crit?: Op[]; fumble?: Op[]; if?: Expr; as?: string; terrain?: boolean; /** The total that passes, if the entry prints one. Otherwise 12. */ tn?: Val; /** What the Check is about, in words of ABOUT (content.ts): 'mechanical lock'. Read with about('lock'). */ about?: string }

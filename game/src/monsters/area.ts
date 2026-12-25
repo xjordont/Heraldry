@@ -15,15 +15,36 @@ export interface Spot { sel: Sel; foes: Uid[]; allies: Uid[]; cells: Sq[] }
 const known = (s: State, u: Unit): Unit[] => valid(s, u, s.units.filter((x) => on(x) && !x.x?.inert && isEnemy(s, u, x) && !unseen(s, u, x) && !(x.hp <= 0 && s.rules.koIsOut)));
 
 type Way = ReturnType<typeof areaWays>[number];
+/** The areas of one shape from one origin, and for each square those that cover it, once that has been worth finding out. */
+interface Laid { l: Way[]; n: number; by?: Map<Sq, number[]> }
 /** Areas on one battlefield, by shape and origin. Monsters stay where they are while the player weighs moves, so the same ones are asked for again and again. */
-const KNOWN = new WeakMap<Grid, Map<string, Way[]>>();
-function ways(g: Grid, sh: Shape, at: Sq, o: { self?: Placement['self']; z?: number } = {}): Way[] {
-  let m = KNOWN.get(g);
-  if (!m) KNOWN.set(g, (m = new Map()));
-  const k = `${JSON.stringify(sh)}|${at}|${o.self ? `${o.self.sq}.${o.self.sz}.${o.z}` : ''}`;
-  let l = m.get(k);
-  if (!l) { if (m.size > 4000) m.clear(); m.set(k, (l = 'burst' in sh ? [{ place: { at }, cells: areaCells(g, sh, { at }) }] : areaWays(g, sh, at, o))); }
-  return l;
+interface Atlas { by: Map<string, Map<number, Laid>>; size: number }
+const KNOWN = new WeakMap<Grid, Atlas>();
+/** So many squares, listed or indexed, are kept for one battlefield. */
+const ROOM = 1_000_000;
+function atlas(g: Grid, sh: Shape, o: { self?: Placement['self']; z?: number } = {}): (at: Sq) => Laid {
+  let a = KNOWN.get(g);
+  if (!a) KNOWN.set(g, (a = { by: new Map(), size: 0 }));
+  if (a.size > ROOM) { a.by.clear(); a.size = 0; }
+  const all = a, k = `${JSON.stringify(sh)}${o.self ? `|${o.self.sq}.${o.self.sz}.${o.z}` : ''}`, m = a.by.get(k) ?? new Map<number, Laid>();
+  a.by.set(k, m);
+  return (at) => {
+    let x = m.get(at);
+    if (!x) { m.set(at, (x = { l: 'burst' in sh ? [{ place: { at }, cells: areaCells(g, sh, { at }) }] : areaWays(g, sh, at, o), n: 0 })); for (const w of x.l) all.size += w.cells.length; }
+    return x;
+  };
+}
+/** Of all the ways from one origin, those that cover the most of these combatants, or at least as many squares of theirs as would do. */
+function most(x: Laid, on: Sq[][], held: Uint8Array, best: number): Way[] {
+  if (x.l.length < 8 || (x.n++ === 0 && !x.by)) return x.l.filter((w) => { let n = 0; for (const q of w.cells) n += held[q]; return n > 0 && n >= best; });
+  if (!x.by) { const by = (x.by = new Map<Sq, number[]>()); x.l.forEach((w, i) => { for (const q of w.cells) { const l = by.get(q); if (l) l.push(i); else by.set(q, [i]); } }); }
+  const n = new Uint8Array(x.l.length), last = new Uint8Array(x.l.length);
+  let top = 1;
+  on.forEach((cs, i) => { for (const q of cs) for (const w of x.by!.get(q) ?? []) if (last[w] !== i + 1) { last[w] = i + 1; if (++n[w] > top) top = n[w]; } });
+  if (top < best) return [];
+  const out: Way[] = [];
+  for (let i = 0; i < n.length; i++) if (n[i] === top) out.push(x.l[i]);
+  return out;
 }
 
 /** The tied best placements of an area. `cellsMatter` keeps apart those that cover other squares: for zones and terrain. Empty when no enemy can be covered. */
@@ -42,10 +63,11 @@ export function placements(s: State, u: Unit, t: TargetSpec, c: Ctx, chosen: Sel
   const foe = new Set(foes.map((x) => x.id)), prim = u.mon?.primary ?? -1;
   let best = 0, few = 1e9, out: Spot[] = [];
   // Most areas miss everybody: their squares are compared with those of the enemies before anything else.
-  const held = new Uint8Array(g.n), misses = (cs: Sq[]): boolean => { let n = 0; for (const q of cs) n += held[q]; return n === 0 || n < best; };
-  for (const x of foes) for (const q of cells(s, x)) held[q] = 1;
+  const held = new Uint8Array(g.n), of = new Map<number, Sq[]>();
+  // An object of several parts counts once, whatever part of it is hit.
+  for (const x of foes) { const k = x.x?.obj === undefined ? x.id : -1 - Number(x.x.obj), l = of.get(k) ?? []; for (const q of cells(s, x)) { l.push(q); held[q] = 1; } of.set(k, l); }
+  const theirs = [...of.values()];
   const take = (sel: Sel, cs: Sq[]): void => {
-    if (misses(cs)) return;
     const all = unitsAt(s, cs), hit = all.filter((x) => foe.has(x));
     if (!hit.length || hit.length < best) return;
     const al = all.filter((x) => x === u.id ? !(t.hits === undefined && 'aura' in sh) && t.hits !== 'enemy' && t.hits !== 'other' : isAlly(s, u, s.units[x]));
@@ -54,10 +76,10 @@ export function placements(s: State, u: Unit, t: TargetSpec, c: Ctx, chosen: Sel
   };
   const self: Placement['self'] = { sq: u.sq, sz: u.sz };
   if ('aura' in sh) take({}, areaCells(g, sh, { at: u.sq, self, z: u.z }));
-  else if (selfOrigin(t, sh)) { const far = sizeOf(sh); for (const at of cells(s, u)) if (foes.some((y) => bandsFlat(g.w, at, 1, y.sq, y.sz) <= far)) for (const w of ways(g, sh, at, { self, z: u.z })) take({ at, dir: w.place.dir }, w.cells); }
+  else if (selfOrigin(t, sh)) { const far = sizeOf(sh), ways = atlas(g, sh, { self, z: u.z }); for (const at of cells(s, u)) if (foes.some((y) => bandsFlat(g.w, at, 1, y.sq, y.sz) <= far)) for (const w of most(ways(at), theirs, held, best)) take({ at, dir: w.place.dir }, w.cells); }
   else {
     // Origins that could cover the most come first, so that the rest need no look at all.
-    const size = sizeOf(sh);
+    const size = sizeOf(sh), ways = atlas(g, sh);
     const max = rangeOfSpec(s, u, t, c), far = max === 'melee' ? 3 : max, plain = !t.near && !t.if && t.los !== false && t.range !== 'global' && max !== 'melee';
     const all = plain ? null : squareChoices(s, u, t, c, chosen), at: [n: number, q: Sq][] = [];
     const seen = new Set<Sq>();
@@ -72,9 +94,9 @@ export function placements(s: State, u: Unit, t: TargetSpec, c: Ctx, chosen: Sel
     at.sort((a, b) => b[0] - a[0] || a[1] - b[1]);
     for (const [n, q] of at) {
       if (n < best) break;
-      if ('burst' in sh) { const cs = ways(g, sh, q)[0].cells; if (!misses(cs) && better(s, cs, foe, best) && (!plain || losToSq(s, u, q, far ?? 999))) take({ at: q }, cs); } else {
+      if ('burst' in sh) { const [w] = most(ways(q), theirs, held, best), cs = w?.cells; if (cs && better(s, cs, foe, best) && (!plain || losToSq(s, u, q, far ?? 999))) take({ at: q }, cs); } else {
         if (plain && !losToSq(s, u, q, far ?? 999)) continue;
-        for (const w of ways(g, sh, q)) take({ at: q, ...(w.place.dir === undefined ? {} : { dir: w.place.dir }), ...(w.place.rot ? { rot: w.place.rot } : {}) }, w.cells);
+        for (const w of most(ways(q), theirs, held, best)) take({ at: q, ...(w.place.dir === undefined ? {} : { dir: w.place.dir }), ...(w.place.rot ? { rot: w.place.rot } : {}) }, w.cells);
       }
     }
   }

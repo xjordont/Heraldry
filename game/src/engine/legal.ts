@@ -36,7 +36,7 @@ const base = (s: State, u: Unit): No => (!on(u) ? 'Not on the board.' : helpless
 
 /** 1199: without ability scores, no action that needs a Check, unless a rule allows it. The +0 of 506 is for a Check that has to be made. */
 const scoreless = (s: State, u: Unit, what: string): No => (!u.ab && !flag(s, 'custom', u.id, { e: { k: `may:${what}` } }) ? 'It has no ability scores for the Check.' : null);
-const pushNo = (s: State, u: Unit, t: Unit): No => scoreless(s, u, 'push') ?? (!on(t) || t.id === u.id ? 'Not a legal target.' : !reaches(s, u, t, 1) ? 'It must be adjacent.' : unseen(s, u, t));
+const pushNo = (s: State, u: Unit, t: Unit): No => scoreless(s, u, 'push') ?? (!on(t) || t.still || t.id === u.id ? 'Not a legal target.' : !reaches(s, u, t, 1) ? 'It must be adjacent.' : unseen(s, u, t));
 /** What it would Trip with: a weapon, or its bare hands at -1 (3638). */
 const tripWith = (s: State, u: Unit, w: number): Pick<Prof, 'name' | 'traits'> | undefined => (w === -1 ? attacksOf(s, u).find((a) => a.nat === UNARMED)?.p : u.weapons[w] && !gear(s, u).off.has('weapons') && !gear(s, u).off.has('hands') ? gear(s, u).weapons[w] : undefined);
 export const tripWeapons = (s: State, u: Unit): number[] => [...u.weapons.map((_, i) => i), -1].filter((i) => { const p = tripWith(s, u, i); return !!p && hasTrait(p, 'trip'); });
@@ -48,7 +48,7 @@ function tripNo(s: State, u: Unit, w: number, t: Unit): No {
   if (!tripWeapons(s, u).includes(w)) return 'That weapon has no Trip.';
   const out = flown(u, w);
   if (out) return out;
-  if (!on(t) || t.id === u.id) return 'Not a legal target.';
+  if (!on(t) || t.still || t.id === u.id) return 'Not a legal target.';
   if (t.sz > u.sz + sum(s, 'tripSize', u.id, { by: t.id, tgt: t.id })) return 'It is larger than you.';
   const m = profile(s, u, w, w < 0 ? UNARMED : undefined, 'melee'), th = hasTrait(m, 'thrown') || hasTrait(m, 'ranged');
   if (!(m.melee && reaches(s, u, t, reachOf(s, u, m)))) {
@@ -100,7 +100,7 @@ function inHand(s: State, u: Unit, o: Obj, act: CAct, c: Ctx): boolean {
   if (far ? objCells(o).some((q) => distTo(s, u, q) <= num(act.spec.reach!, lookCtx(s, c)) * 2) : besideObj(s, u, o)) return true;
   // No rule adds more than a few inches, so that nothing is asked about what is out of the question.
   if (dist(s, u, bodyOf(s, placeAt(o.sq))) > 24) return false;
-  const more = sum(s, 'interactReach', u.id, { e: { okind: o.kind, how: act.spec.id } });
+  const more = sum(s, 'interactReach', u.id, { e: { obj: o.id, okind: o.kind, how: act.spec.id } });
   return more > 0 && (far ? objCells(o).some((q) => distTo(s, u, q) <= (num(act.spec.reach!, lookCtx(s, c)) + more) * 2) : besideObj(s, u, o, 1 + more));
 }
 /** Acts that others offer to whoever is beside them (11221): with the holder of each. */

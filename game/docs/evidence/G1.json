@@ -1,0 +1,15 @@
+{
+  "gate": "G1",
+  "when": "2026-12-25",
+  "source": "manuscript RC529, commit 0867927",
+  "results": {
+    "codex": {
+      "pass": true,
+      "detail": "302 pages turned: 20297 of 20297 headings, paragraphs, items, and cells found, with 844 headings and 333 tables of 2170 rows and 10440 cells. 0 pages too wide, 0 console errors"
+    },
+    "art": {
+      "pass": true,
+      "detail": "391 pictures as 1-bit lossless WebP in one payload of 10.38 MB base64 (target 10.4, limit 11). The whole file is 12.29 MB (target 14.5, limit 15.5)"
+    }
+  }
+}
