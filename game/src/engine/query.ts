@@ -166,7 +166,8 @@ function dedupeApplied(xs: Applied[]): Applied[] {
   }
   return out;
 }
-export const amount = (a: Applied): number => (a.m.v ? Number(a.m.v(a.c)) || 0 : a.m.raw === undefined ? 1 : 0);
+/** The value of one modifier, with the +1 that a Critical Cast may have added to it (8.2). */
+export const amount = (a: Applied): number => (a.m.v ? Number(a.m.v(a.c)) || 0 : a.m.raw === undefined ? 1 : 0) + (a.en.inst?.v ? a.en.inst.v[`+${a.m.q}`] ?? 0 : 0);
 
 export interface Part { n: number; why: string; ent: string }
 /** Adds up a numeric key, with the item stacking rules of 7.4. */
@@ -277,7 +278,7 @@ Object.assign(VOC.atk, {
 } satisfies typeof VOC.atk);
 Object.assign(VOC.constant, {
   apl: (c) => c.s.apl, size: (c) => c.s.opts.size, round: (c) => c.s.round, amount: (c) => Number(c.e?.n ?? 0), kind: (c) => c.e?.kind ?? '', ab: (c) => c.e?.ab ?? '', against: (c) => c.e?.against ?? '', cname: (c) => c.e?.c ?? '', dtype: (c) => c.e?.type ?? '', result: (c) => c.e?.r ?? 0, inches: (c) => Number(c.e?.d ?? 0),
-  scale: (c) => Number(c.s.scen.bossScale ?? c.s.opts.size), pve: (c) => c.s.opts.mode === 'pve', dark: (c) => c.s.map.dark,
+  emp: (c) => Number(c.names?.emp ?? 0), scale: (c) => Number(c.s.scen.bossScale ?? c.s.opts.size), pve: (c) => c.s.opts.mode === 'pve', dark: (c) => c.s.map.dark,
 } satisfies typeof VOC.constant);
 Object.assign(VOC.fn, {
   min: { args: [2, 6], run: (_c, ...a) => Math.min(...a) }, max: { args: [2, 6], run: (_c, ...a) => Math.max(...a) },
@@ -291,6 +292,7 @@ Object.assign(VOC.fn, {
   v: { args: [1, 2], run: (c, n, d) => c.v?.[n] ?? (c.names?.[n] as number) ?? d ?? 0 },
   n: { args: [1, 2], run: (c, n, d) => (typeof c.names?.[n] === 'number' ? c.names[n] : Array.isArray(c.names?.[n]) ? (c.names![n] as unknown[]).length : d ?? 0) },
   e: { args: 1, run: (c, k) => c.e?.[k] ?? 0 },
+  in: { args: 2, run: (_c, l, u) => (Array.isArray(l) ? l.includes(u) : l === u && u >= 0) },
   first: { args: [1, 2], run: (c, scope, key) => !(c.self >= 0 && c.s.units[c.self].used[`${scope}:${key ?? c.src?.ent ?? ''}`]) },
   climate: { args: 1, run: (c, k) => c.s.map.climate === k },
   scen: { args: [1, 2], run: (c, k, d) => c.s.scen[k] ?? d ?? 0 },

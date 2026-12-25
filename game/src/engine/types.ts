@@ -782,6 +782,8 @@ export interface ActSpec {
   harmful?: boolean;
   /** Ends Hidden and Invisible when it resolves (harmful abilities do this without being told). */
   do: Op[];
+  /** Others it will affect besides its targets, so that they can react: 'enemies(tgt, 2)'. */
+  affects?: Who[];
   /** Options chosen at declaration. */
   opts?: { id: string; label: string; cost?: Cost; if?: Expr }[];
 }
@@ -854,6 +856,8 @@ export interface PowerSpec {
   target?: TargetSpec[];
   /** Overrides who counts as harmed; default follows the ops. */
   harmful?: boolean;
+  /** Others it will affect besides its targets, so that they can react: 'enemies(tgt, 2)'. */
+  affects?: Who[];
   react?: Omit<ReactSpec, 'cost' | 'id'>;
   do: Op[];
   /** Critical Cast group (8.2), or the Power's own rider. */
@@ -903,8 +907,8 @@ export type Op =
   | { op: 'push' | 'pull'; to: Who; d: Val; from?: Who | 'point'; if?: Expr; collide?: Op[] }
   | { op: 'slide'; to: Who; d: Val; dir?: 'choose' | 'random'; if?: Expr; collide?: Op[] }
   | { op: 'shift' | 'move'; who: Who; d: Val; may?: boolean; if?: Expr; free?: boolean; toward?: Who; away?: Who; noReflex?: boolean }
-  | { op: 'teleport'; who: Who; d: Val; of?: Who; los?: boolean; near?: [Who, Val]; may?: boolean; if?: Expr }
-  | { op: 'attack'; who: Who; at: Who | 'choose'; how?: 'melee' | 'ranged' | 'any' | 'weapon'; count?: Val; dis?: boolean; adv?: boolean; noAbility?: boolean; chain?: boolean; mods?: Mod[]; may?: boolean; range?: Val; if?: Expr }
+  | { op: 'teleport'; who: Who; d: Val; of?: Who; los?: boolean; near?: [Who, Val]; may?: boolean; if?: Expr; /** A square chosen at declaration ('t0', '$name') instead of a question now. */ to?: string }
+  | { op: 'attack'; who: Who; at: Who | 'choose'; how?: 'melee' | 'ranged' | 'any' | 'weapon'; count?: Val; dis?: boolean; adv?: boolean; noAbility?: boolean; chain?: boolean; mods?: Mod[]; may?: boolean; range?: Val; if?: Expr; /** Only this natural attack. */ nat?: string }
   | { op: 'grant'; to: Who; rule: RuleSpec | string; until?: Until; v?: Record<string, Val | Dice>; if?: Expr }
   | { op: 'revoke'; to: Who; rule: string; if?: Expr }
   | { op: 'zone'; at: 'area' | 'point' | Who; shape?: TargetSpec['shape']; rule: RuleSpec | string; until?: Until; name?: string; on?: Who; light?: boolean; dark?: 'normal' | 'magical'; cover?: boolean; hazard?: boolean; terrain?: { type?: 0 | 1 | 2 | 3; tags?: TagName[]; h?: number }; v?: Record<string, Val | Dice> }
@@ -920,7 +924,7 @@ export type Op =
   | { op: 'pickSquare'; who?: Who; from: TargetSpec; as: string; title: string; random?: boolean }
   | { op: 'table'; die: number; rows: [from: number, to: number, ops: Op[]][]; adv?: boolean; dis?: boolean; as?: string }
   | { op: 'set'; key: string; v: Val | Dice }
-  | { op: 'endAct'; who: Who; if?: Expr }
+  | { op: 'endAct'; who: Who; if?: Expr; /** Someone who has not activated yet loses this round's activation. */ skip?: boolean }
   | { op: 'extraAct'; who: Who; if?: Expr }
   | { op: 'wake'; who: Who | 'all' | 'group'; r?: Val; if?: Expr }
   | { op: 'coins'; to?: 'party' | 'rival'; n: Val | Dice; why?: string; banked?: boolean }

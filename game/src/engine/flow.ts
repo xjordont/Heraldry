@@ -6,12 +6,12 @@ import { num, type ECtx } from './expr.ts';
 import { ability, auraHas, best, flag, globals, hasCond, hooks, memo, mods, relates, spend, sum, why as whyFlag, zoneEntries, entries, type Entry, type Part } from './query.ts';
 import { SPACE } from './query.ts';
 import { addCond, attacksOf, canReact, expire, cond, freeAp, freeNrg, gear, hasTrait, human, isEnemy, ko, loseAp, onBoard, reachOf, ready, sideOrder, spendAp, spendNrg, swimming, touchUsed } from './unit.ts';
-import { PHYSICAL, type Ability, type Choice, type Cost, type Declared, type Frame, type Hook, type Side, type Src, type SrcKind, type State, type Uid, type Unit, type Window } from './types.ts';
+import { PHYSICAL, type Ability, type Choice, type Cost, type Declared, type Frame, type Hook, type Side, type Src, type Sq, type SrcKind, type State, type Uid, type Unit, type Window } from './types.ts';
 
 /* ------------------------------------------------------------------ context */
 
 /** Plain context of a program: what ECtx is made from. Lives in frames. */
-export interface Ctx { self: Uid; tgt: Uid; by: Uid; own: Uid; it: Uid; src: number; names?: Record<string, any>; v?: Record<string, number>; e?: Record<string, any>; sel?: any[]; ent?: string; emp?: number; opts?: string[]; /** Runs as a Reaction: attacks it grants are outside the chain. */ rx?: 1 }
+export interface Ctx { self: Uid; tgt: Uid; by: Uid; own: Uid; it: Uid; src: number; names?: Record<string, any>; v?: Record<string, number>; e?: Record<string, any>; sel?: any[]; ent?: string; emp?: number; opts?: string[]; /** Runs as a Reaction: attacks it grants are outside the chain. */ rx?: 1; /** A recurring or delayed effect: its own Source, which nobody can Dodge (5.5.2). */ rec?: 1 }
 export const ctx = (o: Partial<Ctx>): Ctx => ({ self: -1, tgt: -1, by: -1, own: o.self ?? -1, it: -1, src: -1, ...o });
 export const ectx = (g: G, c: Ctx): ECtx => ({ s: g.s, self: c.self, tgt: c.tgt, by: c.by, own: c.own, it: c.it, src: g.srcOpt(c.src), names: c.names, v: c.v, e: c.e });
 
@@ -244,10 +244,20 @@ export function closeSrc(g: G, src: Src): void {
 const LATE = new Set<Hook>(['zeroBefore', 'zeroAfter', 'wounded', 'died', 'attached', 'removed', 'condGained', 'condEnded', 'damaged', 'lostHp', 'healed', 'roundEnd', 'roundStart', 'battleEnd', 'attackDone', 'defeats']);
 interface Fired { path: string; own: Uid; hold: Uid; side: Side | 3; grp: number; v?: Record<string, number>; rx?: number; key: string; z?: number }
 
+/** Did this way through the board go into (or out of) an area? */
+function crosses(s: State, h: Hook, u: Unit, trail: Sq[], inside: (x: Unit) => boolean): boolean {
+  void s;
+  let was = inside({ ...u, sq: trail[0], at: 'in' });
+  for (let i = 1; i < trail.length; i++) { const now = inside({ ...u, sq: trail[i], at: 'in' }); if (h === 'enters' ? now && !was : was && !now) return true; was = now; }
+  return false;
+}
+/** Dangerous areas made during play hurt once for each movement (2.9.4). */
+const danger = (en: Entry): boolean => !!en.r.spec.tags?.includes('dangerous');
 function collect(g: G, h: Hook, c: HookCtx): Fired[] {
   const s = g.s, out: Fired[] = [];
   const subj = c.u >= 0 ? s.units[c.u] : null;
   const src = g.srcOpt(c.src);
+  const crossing = (h === 'enters' || h === 'leaves') && !!c.e?.trail;
   for (const ref of hooks(s, h)) {
     const { t, en } = ref;
     const hold = en.u >= 0 ? s.units[en.u] : null;
@@ -255,8 +265,8 @@ function collect(g: G, h: Hook, c: HookCtx): Fired[] {
       if (hold.at === 'dead' || hold.at === 'gone') continue;
       if (hold.id !== c.u && (hold.at !== 'in' || hold.hp <= 0)) continue;
       if (hold.id === c.u && hold.hp <= 0 && !LATE.has(h)) continue;
-      if (ref.aura) { if (!subj || !auraHas(s, ref, subj)) continue; } else if (subj ? !relates(s, t.who, hold, subj) : t.who === 'self' && c.u >= 0) continue;
-    } else if (en.z !== undefined) { if (!subj || !SPACE.inZone(s, subj, en.z)) continue; } else if (subj && t.who !== 'any' && t.who !== 'self' && en.own >= 0 && !relates(s, t.who, s.units[en.own], subj)) continue;
+      if (ref.aura) { if (!subj || !(crossing ? crosses(s, h, subj, c.e!.trail as Sq[], (x) => auraHas(s, ref, x)) : auraHas(s, ref, subj))) continue; } else if (subj ? !relates(s, t.who, hold, subj) : t.who === 'self' && c.u >= 0) continue;
+    } else if (en.z !== undefined) { if (!subj || !(crossing ? crosses(s, h, subj, c.e!.trail as Sq[], (x) => SPACE.inZone(s, x, en.z!)) : SPACE.inZone(s, subj, en.z))) continue; if (danger(en)) { if (subj.used[`mv:${en.inst!.id}`] || flag(s, 'ignoreHazard', subj.id, { e: { kind: en.r.name } })) continue; } } else if (subj && t.who !== 'any' && t.who !== 'self' && en.own >= 0 && !relates(s, t.who, s.units[en.own], subj)) continue;
     const cc = trigCtx(t, en, c);
     const ex: ECtx = { ...ectx(g, cc), src };
     if (t.within && hold && subj && hold.id !== subj.id && !SPACE.near(s, hold, subj, Number(t.within(ex)), false)) continue;
@@ -275,8 +285,9 @@ function collect(g: G, h: Hook, c: HookCtx): Fired[] {
 function trigCtx(t: CTrig, en: Entry, c: HookCtx): Ctx {
   const self = en.u >= 0 ? en.u : en.own;
   const zoneLike = en.u < 0;
-  return ctx({ self: zoneLike ? c.u : self, own: en.own >= 0 ? en.own : self, it: c.u, tgt: c.tgt ?? (c.u !== self ? c.u : -1), by: c.by ?? (en.u >= 0 && c.u !== self ? c.u : -1), src: c.src ?? -1, e: c.e, v: en.inst?.v, ent: en.r.ent });
+  return ctx({ self: zoneLike ? c.u : self, own: en.own >= 0 ? en.own : self, it: c.u, tgt: c.tgt ?? (c.u !== self ? c.u : -1), by: c.by ?? (en.u >= 0 && c.u !== self ? c.u : -1), src: c.src ?? -1, e: c.e, v: en.inst?.v, ent: en.r.ent, ...(zoneLike || t.path.includes('#aura.') || CLOCK.has(t.at) ? { rec: 1 as const } : {}) });
 }
+const CLOCK = new Set<Hook>(['roundStart', 'roundEnd', 'actStart', 'actEnd', 'monsterPhaseStart', 'monsterPhaseEnd', 'partyPhaseStart', 'partyPhaseEnd', 'moveEnd', 'enters', 'leaves']);
 /** Is anything listening, among rules and commitments? */
 export function listens(s: State, h: Hook): boolean {
   if (hooks(s, h).length) return true;
@@ -408,9 +419,10 @@ defOps({
         const i = src.rx.length - 1;
         if (hold) { d.k = 'commit'; pay(g, u, o.ap, o.nrg, true, o.name); return g.pop(1); }
         // A Reaction Power pays through the casting sequence; everything else pays now.
-        if (sp?.power) { d.k = 'mark'; d.st = 1; f.step = 9; g.push('cast', { u: u.id, p: sp.power, sel: f.v.sel ?? [], item: o.item, rx: { sid: src.id, i, for: o.for } }); return; }
+        if (sp?.power && !sp.after) { d.k = 'mark'; d.st = 1; f.step = 9; g.push('cast', { u: u.id, p: sp.power, sel: f.v.sel ?? [], item: o.item, rx: { sid: src.id, i, for: o.for } }); return; }
         pay(g, u, o.ap, o.nrg, false, o.name);
         g.fire('reactionUsed', { u: u.id, src: src.id, e: { r: o.path } });
+        if (sp?.after) { d.k = 'after'; afterSrc(src, i); return g.pop(1); }
         if (base) {
           if (base === REACT.reflex) { d.k = 'reflex'; d.v = { w: o.w ?? -1, nat: o.nat ?? null }; if (f.v.w === 'leave') { d.st = 1; f.step = 9; g.push('attack', { u: u.id, w: o.w ?? -1, nat: o.nat, how: 'melee', t: [f.v.e?.mover ?? src.by], reflex: 1, via: 1 }); return; } afterSrc(src, i); return g.pop(1); }
           if (base === REACT.dodge) { d.k = 'dodge'; if (!src.damaging) { d.st = 1; f.step = 6; g.push('check', dodgeArgs(src, u) as any); return; } return g.pop(1); }
@@ -436,7 +448,7 @@ defOps({
       const d = src.rx[f.v.i], u = g.s.units[d.u];
       if (d.k === 'reflex') { const foe = g.s.units[src.by]; d.st = 1; if (canReact(g.s, u) && onBoard(foe) && !ko(foe)) g.push('attack', { u: d.u, w: d.v!.w, nat: d.v!.nat ?? undefined, how: 'melee', t: [src.by], reflex: 1, via: 1 }); return; }
       const r = C.reacts.get(d.r)!, sp = r.spec;
-      if (sp.power && d.k === 'commit') { g.push('cast', { u: d.u, p: sp.power, sel: d.v?.sel ?? [], item: d.v?.item, paid: 1, rx: { sid: src.id, i: f.v.i, for: d.for } }); return; }
+      if (sp.power && (d.k === 'commit' || d.k === 'after')) { g.push('cast', { u: d.u, p: sp.power, sel: d.v?.sel ?? [], item: d.v?.item, paid: 1, rx: { sid: src.id, i: f.v.i, for: d.for } }); return; }
       runEffect(g, src, f.v.i);
       return;
     }
@@ -507,6 +519,7 @@ defOps({
       const c = f.v.c as HookCtx;
       const en: Entry = { r: { ent: tr.path.split('#')[0], name: tr.name } as any, u: y.hold, inst: y.v ? ({ v: y.v } as any) : null, own: y.own, wi: -1, item: 0, z: y.z };
       const cc = trigCtx(tr, en, c);
+      if (y.z !== undefined && c.u >= 0 && s.zones[y.z]) s.units[c.u].used[`mv:${s.zones[y.z].id}`] = 1;
       const led = y.hold >= 0 && !tr.path.includes('#aura.') ? s.units[y.hold] : c.u >= 0 ? s.units[c.u] : null;
       if (y.key && led) touchUsed(led, y.key);
       if (tr.spec.cost && y.hold >= 0) { const u = s.units[y.hold], k = costOf(g, u, tr.spec.cost, cc, 'trigger'); if (!affords(u, k)) return; pay(g, u, k.ap, k.nrg, false, tr.name); if (k.hp) g.push('lose', { u: u.id, n: k.hp, self: 1 }); if (k.luck) u.luck -= k.luck; }

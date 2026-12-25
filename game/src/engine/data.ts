@@ -1,5 +1,5 @@
 // Printed profiles as the engine wants them. The generated data comes in through setDb; tests may add their own.
-import type { Ability, DmgType, ItemInst, NatAttack, Slot } from './types.ts';
+import type { Ability, DmgType, ItemInst, NatAttack, Slot, Tradition } from './types.ts';
 
 export interface Term { n: number; sides: number; type: DmgType }
 export interface Flat { n: number; type: DmgType; why?: string }
@@ -66,6 +66,8 @@ export interface EngineDb {
   /** Size and footprint of a Summon, Monster, Hireling, or NPC profile. */
   profile(id: string): ActorProfile;
   name(id: string): string;
+  /** Highest tier of each tradition that a class can use at a Level (6.13). */
+  access(cls: string, lvl: number): Partial<Record<Tradition, number>> | null;
 }
 export interface PowerProfile {
   id: string;
@@ -99,7 +101,7 @@ export interface ActorProfile {
 }
 
 const none = (what: string) => (): never => { throw new Error(`No data loaded: ${what}`); };
-export let D: EngineDb = { weapon: none('weapon'), armour: none('armour'), shield: none('shield'), nat: none('nat'), itemRules: () => [], slotOf: () => null, power: none('power'), scroll: none('scroll'), profile: none('profile'), name: (id) => id };
+export let D: EngineDb = { weapon: none('weapon'), armour: none('armour'), shield: none('shield'), nat: none('nat'), itemRules: () => [], slotOf: () => null, power: none('power'), scroll: none('scroll'), profile: none('profile'), name: (id) => id, access: () => null };
 export const setDb = (d: EngineDb): void => { D = d; };
 
 export const itemKey = (it: ItemInst): string => `${it.e}|${it.qual?.join() ?? ''}|${it.plus ?? 0}`;

@@ -117,6 +117,9 @@ export const unsupported = (s: State, u: Unit): boolean => on(u) && u.z > surfac
 /** 5.9 and 4.4: Hidden ends when a loss condition holds after something has finished. */
 REVEAL.check = (g) => { for (const u of g.s.units) if (u.at === 'in' && hasCond(u, 'hidden')) { const why = revealed(g.s, u); if (why) endCond(g, u, 'hidden', { why }); } };
 
+/** A new movement: every Dangerous area may hurt once more. */
+const fresh = (u: Unit): void => { for (const k in u.used) if (k.startsWith('mv:')) delete u.used[k]; };
+
 /* ------------------------------------------------------------------ waking */
 
 export function wakeGroup(g: G, n: number, why: string, by: Uid = -1): boolean {
@@ -177,7 +180,7 @@ defOps({
     const src = (): number => (a.sid ??= openSrc(g, { k: 'move', by: u.id, ent: a.mode === 'shift' ? 'act.shift' : 'act.move', name: a.mode === 'shift' ? 'Shift' : 'Move', harmful: false, damaging: false, aff: [], tg: [] }).id);
     for (;;) switch (f.step) {
       case 0: {
-        a.i = 0; a.left = a.max; a.trail = [u.sq]; a.haz = []; a.hz = []; a.from = u.sq; a.dir = -1; a.line = 0; a.spent = 0; a.z0 = u.z;
+        fresh(u); a.i = 0; a.left = a.max; a.trail = [u.sq]; a.haz = []; a.hz = []; a.from = u.sq; a.dir = -1; a.line = 0; a.spent = 0; a.z0 = u.z;
         g.emit('move.start', { u: u.id, mode: a.mode, from: u.sq, path: a.path, z: u.z });
         if (a.move || a.mode === 'shift') g.fire('moveStart', { u: u.id, e: { kind: a.mode } });
         f.step = 1;
@@ -379,6 +382,7 @@ defOps({
     function go(r: ForcedRun): void {
       delete a.runs;
       const was = u.sq, trail = [was, ...r.path];
+      fresh(u);
       a.n = r.cost / 2; a.rd = r.dir; a.z = u.z;
       if (r.path.length) {
         u.sq = r.end; u.z = Math.max(r.z, r.stop === 'drop' ? r.z : r.z); a.z = u.z;

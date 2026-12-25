@@ -170,7 +170,7 @@ defOps({
         const cut = (n: number, types: string[] | null, why: string): number => { let left = n; for (const p of parts) if (p.n > 0 && left > 0 && (!types || types.includes(p.type) || (types.includes('physical') && PHYSICAL.has(p.type)))) { const k = Math.min(p.n, left); p.n -= k; p.red += k; left -= k; } if (n > left) g.emit('note', { k: 'reduced', u: u.id, src: a.sid, n: n - left, why }); return n - left; };
         const reds = mods(s, 'reduce', u.id, { src, tgt: a.by, by: a.by }).sort((x, y) => (x.m.type ? 0 : 1) - (y.m.type ? 0 : 1));
         const used: Applied[] = [];
-        for (const m of reds) { if (!parts.some((p) => p.n > 0)) break; const n = m.m.dice ? rollNumber(g, String(m.m.raw), m.en.r.name, m.c, { u: u.id, ent: m.en.r.ent }) : amount(m); if (cut(n, m.m.type ? m.m.type.split(' ') : null, m.en.r.name)) used.push(m); }
+        for (const m of reds) { if (!parts.some((p) => p.n > 0)) break; const n = m.m.dice ? rollNumber(g, String(m.m.raw), m.en.r.name, m.c, { u: u.id, ent: m.en.r.ent }) + (m.en.inst?.v?.['+reduce'] ?? 0) : amount(m); if (cut(n, m.m.type ? m.m.type.split(' ') : null, m.en.r.name)) used.push(m); }
         spend(s, used);
         a.reds = [];
         if (src) src.rx.forEach((d, i) => {
