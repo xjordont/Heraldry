@@ -9,6 +9,7 @@ import type { SpotSpec } from './types.ts';
 const TYPES: Record<string, number> = { open: 0, cover: 1, impassable: 2, blocking: 3 };
 /** Squares of a kind of terrain: a type, a tag, what a feature is called in the layout ('tree', 'ruin', 'doorway'), or a zone. */
 export function kindCells(s: State, kind: string): Sq[] {
+  if (kind.includes(' ')) return [...new Set(kind.split(' ').flatMap((k) => kindCells(s, k)))];
   const m = s.map, g = G2(s), out: Sq[] = [];
   if (kind in TYPES) { g.type.forEach((t, q) => { if (t === TYPES[kind]) out.push(q); }); return out; }
   if (kind in TAG) { const b = TAG[kind as TagName]; g.tags.forEach((t, q) => { if (t & b) out.push(q); }); return out; }

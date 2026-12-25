@@ -31,7 +31,7 @@ export interface Intent {
   blocked?: Uid;
   /** The target of the likeliest outcome (-1: nobody), and everyone who could be harmed. */
   t: Uid; all: Uid[];
-  /** Whom else the rest of a Multi-Attack could reach if an earlier target falls. */
+  /** Whom else the rest of a Multi-Attack would go to if an earlier target falls, as long as that is not a matter of one chance in a thousand. */
   next: Uid[];
   /** False when a die or Random Determination decides between outcomes that differ. */
   sure: boolean;
@@ -122,7 +122,7 @@ function intent(s: State, u: Unit, full: boolean): Intent {
             if (i === last) continue;
             then.push(() => {
               if (y.hp <= 0) tally(wounds, x, p * (1 - o.none));
-              else { let m = o.dist.length - 1; while (m > 0 && !o.dist[m]) m--; most.set(x, (most.get(x) ?? 0) + m); }
+              else { let m = o.dist.length - 1, rare = 0; while (m > 0 && (rare += o.dist[m]) < 1e-3) m--; most.set(x, (most.get(x) ?? 0) + m); }
               if (y.hp > 0 && y.kind !== 'monster' && !hasCond(y, 'prone') && o.crit > 0 && blunt(s, u, b) && !condBlocked(s, y, 'prone', u.id)) tally(crits, x, p * o.crit);
             });
           }

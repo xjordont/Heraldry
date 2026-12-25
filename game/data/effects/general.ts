@@ -1,0 +1,116 @@
+// General Talents (6.12). Who may choose which one is the work of Hero creation (src/setup/create.ts).
+import type { EffectFile, Expr, Mod, RuleSpec, Trigger } from '../../src/engine/types.ts';
+
+const bump = (when: string): RuleSpec => ({ mods: [{ q: 'bumpDie', v: 1, if: when }] });
+const HEAVY = "atk.weapon && atk.twoHanded && atk.ab == 'STR'";
+const PICK = "self.x('pick:gen.weapon-specialist')";
+/** 2628: the one category that was chosen. */
+const SPECIAL = ['slashing', 'blunt', 'piercing'].map((t) => `(${PICK} == '${t}' && atk.melee && atk.hasType('${t}'))`).concat(`(${PICK} == 'thrown' && atk.trait('thrown'))`, `(${PICK} == 'ranged' && atk.trait('ranged'))`).join(' || ');
+/** "When one ally ... makes a weapon attack": one more die or 1 more damage, for that attack alone. R-159: the holder may keep it for later. */
+const boost = (name: string, if_: Expr, may: string, mod: Mod): Trigger => ({ at: 'attackDeclared', who: 'ally', within: 6, once: 'round', if: if_, may, do: [{ op: 'grant', to: 'it', until: 'source', rule: { name, mods: [mod] } }] });
+const lowDie: RuleSpec['reacts'] = [{ id: 'reroll', name: 'Conviction', on: 'declare', cost: { ap: 1 }, protects: 'none', if: 'same(by, self) && atk.damaging', commit: 'baseOne' }];
+
+export default {
+  batch: 'general',
+  source: '2601-2669',
+  rules: {
+    /* ---------------------------------------------------------------- STR */
+    'gen.bulwark': { mods: [{ q: 'hpMax', v: 4, if: 'self.metalChest' }] },
+    'gen.crusher': bump("atk.melee && atk.weapon && atk.hasType('blunt')"),
+    'gen.firm-stance': { reacts: [{ id: 'stance', name: 'Firm Stance', on: 'declare', cost: { ap: 1 }, protects: 'self', commit: { at: 'force', if: "e('ent') != 'act.push' && e('ent') != 'act.trip'" } }] },
+    'gen.vicious': {
+      mods: [{ q: 'dmg', v: 2, if: 'atk.melee && atk.weapon && (tgt.prone || tgt.stunned)' }],
+      on: [{ at: 'collided', who: 'any', if: "same(by, self) && e('ent') == 'act.push'", do: [{ op: 'lose', to: 'it', roll: '1' }] }],
+    },
+    'gen.shield-master': { mods: [{ q: 'shieldAv', v: 1, if: 'self.shield' }] },
+    'gen.counter-attack': {
+      reacts: [{
+        id: 'counter', name: 'Counter Attack', on: 'declare', cost: { ap: 1 }, limit: 'round', protects: 'none', after: true,
+        if: 'atk.attack && atk.weapon && atk.melee && atk.at(self) && enemy(self, by) && inReach(self, by)',
+        do: [{ op: 'attack', who: 'self', at: 'by', how: 'melee', with: 'atk.weapon', chain: false, if: 'trig.dealtTo(self) > 0', mods: [{ q: 'barRx', v: 'block' }] }],
+      }],
+    },
+    'gen.heavy-strike': { acts: [{ id: 'strike', name: 'Heavy Strike', cost: { ap: 2 }, target: [{ t: 'unit', who: 'enemy', attack: { how: 'melee', with: HEAVY } }], do: [{ op: 'attack', who: 'self', at: 't0', how: 'melee', with: HEAVY, mods: [{ q: 'baseDice', v: 1 }] }] }] },
+    'gen.headlong-rush': { mods: [{ q: 'baseDice', v: 1, once: 'act', if: "self.acting && atk.melee && atk.weapon && run(self, tgt, 'act') >= 4" }] },
+    'gen.topple': {
+      on: [{
+        at: 'attackDone', if: `self.acting && atk.melee && ${HEAVY} && atk.dealt > 0`, may: 'Topple [1 AP]', cost: { ap: 1 },
+        do: [{ op: 'pickUnits', from: { t: 'unit', who: 'enemy', range: 'global', if: 'atk.dealtTo(tgt) > 0' }, as: 'down', title: 'Topple: who becomes Prone?' }, { op: 'cond', to: '$down', c: 'prone' }],
+      }],
+    },
+    'gen.weapon-specialist': { mods: [{ q: 'dmg', v: 2, once: 'act', if: `self.acting && atk.weapon && (${SPECIAL})` }] },
+
+    /* ---------------------------------------------------------------- DEX */
+    'gen.acrobatic': { mods: [{ q: 'condImmune', v: 'immobilized' }, { q: 'climbFree', v: 'cheap' }, { q: 'standCost', v: -1 }] },
+    'gen.fleet': { mods: [{ q: 'speed', v: 2 }] },
+    'gen.keen-shot': bump("atk.ranged && atk.weapon && atk.hasType('piercing')"),
+    'gen.finesse-strike': bump("atk.melee && atk.weapon && atk.trait('finesse')"),
+    'gen.skirmisher': { reacts: [{ id: 'skirmish', name: 'Skirmisher', on: 'declare', cost: { ap: 1 }, protects: 'none', commit: 'attackCrit', after: true, if: 'same(by, self) && atk.attack && atk.weapon', do: [{ op: 'shift', who: 'self', d: 2, may: true }] }] },
+    'gen.tumble': { mods: [{ q: 'custom', v: 2, if: "e('k') == 'shiftAction'" }, { q: 'moveThrough', if: "e('how') == 'shift' && e('act')" }] },
+    'gen.camouflage': {
+      mods: [{ q: 'hideDist', v: 0, if: "terrain(self, 'cover difficult')" }],
+      on: [{ at: 'moveEnd', once: 'act', if: "self.acting && e('act') && kind != 'shift' && (e('difficult') > 0 || e('cover') > 0)", may: 'Camouflage: Shift 1"', do: [{ op: 'shift', who: 'self', d: 1 }] }],
+    },
+    'gen.marksman': { mods: [{ q: 'noDis', v: 'cover', if: 'atk.ranged && atk.weapon && dist(self, tgt) <= 12' }] },
+    'gen.dodge-roll': {
+      on: [
+        { at: 'dodged', after: true, if: 'atk.attack && atk.weapon && atk.melee', do: [{ op: 'shift', who: 'self', d: 3, may: true }] },
+        { at: 'dodged', after: true, if: '!(atk.attack && atk.weapon && atk.melee)', do: [{ op: 'shift', who: 'self', d: 2, may: true }] },
+      ],
+    },
+    // R-158: at the start of the activation, those who see the Hero are marked. Who is not marked did not have LOS.
+    'gen.surprise-attack': {
+      on: [{ at: 'actStart', do: [{ op: 'grant', to: 'enemies(self, 99, los(it, self))', until: 'curActEnd', rule: 'fx.general.saw' }] }],
+      mods: [{ q: 'dmg', v: 2, if: "self.acting && atk.attack && enemy(self, tgt) && !has(tgt, 'fx.general.saw', self)" }],
+    },
+    'fx.general.saw': { name: 'Had the attacker in sight' },
+
+    /* ---------------------------------------------------------------- INT */
+    // R-26: the board shows where a Hidden combatant stands, so the second sentence needs nothing.
+    'gen.observant': { mods: [{ q: 'checkAdv', if: "kind == 'spot'" }] },
+    'gen.field-scholar': { mods: [{ q: 'checkAdv', if: "ab == 'INT' && (about('objective') || about('monster') || about('hazard') || resists('hazard') || by.monster)" }] },
+    'gen.tutelage': { on: [boost('Tutelage', "fn('generalMine', it, self) && atk.weapon", 'Tutelage: one more base damage die', { q: 'baseDice', v: 1 })] },
+    'gen.tactician': { mods: [{ q: 'custom', v: 1, if: "e('k') == 'init'" }] },
+    'gen.knowledge': { mods: [{ q: 'cast', v: 2, if: 'atk.power && atk.tier <= 1' }] },
+    'gen.savvy': { on: [{ at: 'checkFailed', once: 'round', if: "kind == 'interact' && e('nat') != 1 && !about('objective') && !about('chest') && !about('wound') && !about('beast') && !about('monster')", do: [{ op: 'pardon' }] }] },
+    'gen.explorer': { aura: [{ name: 'Explorer', r: 6, who: 'ally', mods: [{ q: 'check', v: 2, if: "kind == 'interact'" }] }] },
+    'gen.combat-assessment': { on: [boost('Combat Assessment', 'atk.weapon && los(self, it)', 'Combat Assessment: add 1 damage', { q: 'dmg', v: 1 })] },
+    'gen.sharp-mind': {
+      acts: [{
+        id: 'focus', name: 'Sharp Mind', cost: { ap: 0, nrg: 1 }, limit: 'act', if: 'self.acting', harmful: false,
+        do: [{ op: 'grant', to: 'self', until: 'curActEnd', rule: { name: 'Sharp Mind', mods: [{ q: 'costAp', v: -1, min: 1, if: "e('kind') == 'power'" }], on: [{ at: 'castDeclared', do: [{ op: 'revoke', to: 'self', rule: 'Sharp Mind' }] }] } }],
+      }],
+    },
+    'gen.channel-energy': { acts: [{ id: 'channel', name: 'Channel Energy', cost: { ap: 2 }, limit: 'round', harmful: false, do: [{ op: 'nrg', to: 'self', n: 2 }] }] },
+
+    /* ---------------------------------------------------------------- SPI */
+    'gen.conviction': { reacts: lowDie },
+    'gen.courageous': {
+      mods: [{ q: 'condImmune', v: 'frightened' }],
+      on: [{ at: 'actStart', who: 'ally', within: 6, once: 'round', may: 'Courageous: +1" Speed', do: [{ op: 'grant', to: 'it', until: 'curActEnd', rule: { name: 'Courageous', mods: [{ q: 'speed', v: 1 }] } }] }],
+    },
+    'gen.guiding-presence': { aura: [{ name: 'Guiding Presence', r: 6, who: 'ally', mods: [{ q: 'check', v: 1, if: "ab == 'SPI'" }] }] },
+    'gen.inner-light': { mods: [{ q: 'light', v: 3 }, { q: 'hpMax', v: 3 }] },
+    'gen.indomitable-spirit': {
+      on: [{ at: 'checkRolled', once: 'round', if: "ab == 'SPI' && !e('r')", may: 'Indomitable Spirit: reroll', do: [{ op: 'grant', to: 'self', until: 'curActEnd', rule: 'fx.general.rallying' }, { op: 'reroll' }] }],
+    },
+    'fx.general.rallying': {
+      name: 'Rallying',
+      on: [
+        { at: 'checkPassed', do: [{ op: 'uncond', to: 'self', c: 'frightened' }, { op: 'revoke', to: 'self', rule: 'fx.general.rallying' }] },
+        { at: 'checkFailed', do: [{ op: 'revoke', to: 'self', rule: 'fx.general.rallying' }] },
+      ],
+    },
+    'gen.resist-power': { reacts: [{ id: 'resist', name: 'Resist Power', on: 'declare', cost: { ap: 1, nrg: 3 }, protects: 'choose', who: 'allyOrSelf', if: "atk.power && dist(self, tgt) <= 6 && in(atk.aff, tgt) && (atk.causes('condition') || atk.causes('force'))", effect: { k: 'ward' } }] },
+    'gen.stoicism': { mods: [{ q: 'checkAdv', if: "resists('frightened')" }, { q: 'reduce', v: 2, type: 'psychic', once: 'round' }] },
+    'gen.intercessor': { reacts: [{ id: 'intercede', name: 'Intercessor', on: 'redirect', cost: { ap: 1 }, protects: 'choose', who: 'ally', if: 'dist(self, tgt) <= 2 && sees(self, by)', effect: { k: 'redirect', to: 'self', legal: true }, do: [{ op: 'grant', to: 'self', until: 'source', rule: { name: 'Intercessor', mods: [{ q: 'reduce', v: 2 }] } }] }] },
+    'gen.inspiration': {
+      acts: [{
+        id: 'inspire', name: 'Inspiration', cost: { ap: 2 }, harmful: false, target: [{ t: 'unit', who: 'ally', range: 6 }],
+        do: [{ op: 'shift', who: 't0', d: 2, may: true }, { op: 'attack', who: 't0', at: 'choose', how: 'melee', with: 'atk.weapon', free: true, chain: false, may: true }],
+      }],
+    },
+    'gen.beast-keeper': { aura: [{ name: 'Beast Keeper', r: 6, who: 'ally', mods: [{ q: 'av', v: 1, if: "fn('generalMine', self, own)" }] }] },
+  },
+  numbers: { 'gen.surprise-attack': '99 stands for any distance.' },
+} satisfies EffectFile;

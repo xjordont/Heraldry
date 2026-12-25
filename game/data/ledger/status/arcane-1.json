@@ -1,0 +1,224 @@
+[
+ {
+  "id": "pow.arcane.arcane-dart",
+  "status": "tested",
+  "tests": [
+   "pow.arcane.arcane-dart (5470): 1d4 arcane, within 12\"",
+   "pow.arcane.arcane-dart (5470): a Critical Cast is a Shift of 1\", and no extra die"
+  ],
+  "implementedBy": "arcane-1 author"
+ },
+ {
+  "id": "pow.arcane.mage-hand",
+  "status": "tested",
+  "tests": [
+   "pow.arcane.mage-hand (5477): Interacts with an unlocked thing within 8\", not a locked one or one farther, and completes no objective",
+   "pow.arcane.mage-hand (5477): lifts a loose object and places it, within 8\""
+  ],
+  "implementedBy": "arcane-1 author"
+ },
+ {
+  "id": "pow.arcane.spark-ward",
+  "status": "tested",
+  "tests": [
+   "pow.arcane.spark-ward (5483): +3 AV the next time AV is applied, once, this round"
+  ],
+  "implementedBy": "arcane-1 author"
+ },
+ {
+  "id": "pow.arcane.glamour-shard",
+  "status": "tested",
+  "tests": [
+   "pow.arcane.glamour-shard (5491): 1d6 + INT arcane within 2\", and then a Shift of up to 2\""
+  ],
+  "implementedBy": "arcane-1 author"
+ },
+ {
+  "id": "pow.arcane.false-footing",
+  "status": "tested",
+  "tests": [
+   "pow.arcane.false-footing (5497): an enemy within 2\" becomes Prone, and an ally cannot be chosen"
+  ],
+  "implementedBy": "arcane-1 author"
+ },
+ {
+  "id": "pow.arcane.stage-smoke",
+  "status": "tested",
+  "tests": [
+   "pow.arcane.stage-smoke (5503): an Aura 2\" of Cover around a point within 6\", until the end of the round"
+  ],
+  "implementedBy": "arcane-1 author"
+ },
+ {
+  "id": "pow.arcane.arcane-salvo",
+  "status": "tested",
+  "tests": [
+   "pow.arcane.arcane-salvo (5513): three instances of 1d4 + 2, with the INT points shared among them",
+   "pow.arcane.arcane-salvo (5513): Empower gives a fourth instance, for 1 NRG"
+  ],
+  "implementedBy": "arcane-1 author"
+ },
+ {
+  "id": "pow.arcane.arcane-bolt",
+  "status": "tested",
+  "tests": [
+   "pow.arcane.arcane-bolt (5520): 1d12 + INT lightning, or 2d8 with Empower"
+  ],
+  "implementedBy": "arcane-1 author"
+ },
+ {
+  "id": "pow.arcane.burning-hands",
+  "status": "tested",
+  "tests": [
+   "pow.arcane.burning-hands (5527): 1d6 + INT fire to the enemies in a Cone 3\", and no ally",
+   "pow.arcane.burning-hands (5527): Empower makes it a Cone 6\""
+  ],
+  "implementedBy": "arcane-1 author"
+ },
+ {
+  "id": "pow.arcane.ice-ray",
+  "status": "tested",
+  "tests": [
+   "pow.arcane.ice-ray (5534): 1d10 + INT ice, and Speed 3\" less until the end of the round, or 5\" with Empower"
+  ],
+  "implementedBy": "arcane-1 author"
+ },
+ {
+  "id": "pow.arcane.force-push",
+  "status": "tested",
+  "tests": [
+   "pow.arcane.force-push (5541): Pushes 2\" (4\" with Empower), and 1d4 + INT only on a Collision"
+  ],
+  "implementedBy": "arcane-1 author",
+  "ruling": "8.2: it is a damaging Power, so a Critical Cast adds a die to the Collision damage, and is lost without a Collision."
+ },
+ {
+  "id": "pow.arcane.arcane-mark",
+  "status": "tested",
+  "tests": [
+   "pow.arcane.arcane-mark (5548): the next damage against them deals 2 arcane more, once",
+   "pow.arcane.arcane-mark (5548): Empower makes it 1d4 instead of 2, and the mark ends with the round"
+  ],
+  "implementedBy": "arcane-1 author"
+ },
+ {
+  "id": "pow.arcane.spell-shield",
+  "status": "tested",
+  "tests": [
+   "pow.arcane.spell-shield (5555): reduces a Power that targets them by 2 x INT, to no less than 0",
+   "pow.arcane.spell-shield (5555): not offered to whoever is only inside an area (R-191), or for a weapon attack"
+  ],
+  "implementedBy": "arcane-1 author",
+  "ruling": "R-191."
+ },
+ {
+  "id": "pow.arcane.feather-fall",
+  "status": "tested",
+  "tests": [
+   "pow.arcane.feather-fall (5561): prevents the HP loss and the Prone of a fall within 12\""
+  ],
+  "implementedBy": "arcane-1 author"
+ },
+ {
+  "id": "pow.arcane.grease",
+  "status": "tested",
+  "tests": [
+   "pow.arcane.grease (5567): a 2\" by 2\" square is Slippery Terrain until the end of the round"
+  ],
+  "implementedBy": "arcane-1 author"
+ },
+ {
+  "id": "pow.arcane.energize",
+  "status": "tested",
+  "tests": [
+   "pow.arcane.energize (5573): +1 AP to an ally or self, +2 with Empower, and only one such Power in a round"
+  ],
+  "implementedBy": "arcane-1 author"
+ },
+ {
+  "id": "pow.arcane.static-field",
+  "status": "tested",
+  "tests": [
+   "pow.arcane.static-field (5580): 1d4 + INT lightning, and no Reactions after a failed INT Check, until the end of the round"
+  ],
+  "implementedBy": "arcane-1 author"
+ },
+ {
+  "id": "pow.arcane.lull",
+  "status": "tested",
+  "tests": [
+   "pow.arcane.lull (5586): a SPI Check, and Sleeping on a failure",
+   "pow.arcane.lull (5586): Empower takes a second enemy within 3\" of the first, who rolls on their own, and who is in Range (R-189)"
+  ],
+  "implementedBy": "arcane-1 author",
+  "ruling": "R-189."
+ },
+ {
+  "id": "pow.arcane.shield-pulse",
+  "status": "tested",
+  "tests": [
+   "pow.arcane.shield-pulse (5593): reduces the source by 1d6 + INT, and only then gives +1 AV",
+   "pow.arcane.shield-pulse (5593): an area that would deal damage to them can be answered"
+  ],
+  "implementedBy": "arcane-1 author",
+  "ruling": "5593: 'Then gain +1 AV' starts after the triggering source has been reduced, so it does not count against it."
+ },
+ {
+  "id": "pow.arcane.mana-siphon",
+  "status": "tested",
+  "tests": [
+   "pow.arcane.mana-siphon (5599): the target loses 1 NRG and the caster gains 1, or 2 and 2 with Empower"
+  ],
+  "implementedBy": "arcane-1 author"
+ },
+ {
+  "id": "pow.arcane.phase-step",
+  "status": "tested",
+  "tests": [
+   "pow.arcane.phase-step (5606): teleports up to 6\", but never beside an enemy"
+  ],
+  "implementedBy": "arcane-1 author"
+ },
+ {
+  "id": "pow.arcane.arcane-ward",
+  "status": "tested",
+  "tests": [
+   "pow.arcane.arcane-ward (5611): +2 AV until the end of the round, or +3 with Empower"
+  ],
+  "implementedBy": "arcane-1 author"
+ },
+ {
+  "id": "pow.arcane.disrupt-focus",
+  "status": "tested",
+  "tests": [
+   "pow.arcane.disrupt-focus (5618): anybody else passes an INT Check or loses 1 AP",
+   "pow.arcane.disrupt-focus (5618): a Monster uses no AI Step until the end of its next activation, and makes no Check"
+  ],
+  "implementedBy": "arcane-1 author"
+ },
+ {
+  "id": "pow.arcane.arcane-snare",
+  "status": "tested",
+  "tests": [
+   "pow.arcane.arcane-snare (5624): Immobilized"
+  ],
+  "implementedBy": "arcane-1 author"
+ },
+ {
+  "id": "pow.arcane.mage-armour",
+  "status": "tested",
+  "tests": [
+   "pow.arcane.mage-armour (5630): +2 AV, and with Empower 5 Temporary HP, both until the end of the round"
+  ],
+  "implementedBy": "arcane-1 author"
+ },
+ {
+  "id": "pow.arcane.spell-lance",
+  "status": "implemented",
+  "tests": [
+   "pow.arcane.spell-lance (5636): 1d12 + INT arcane, and Cover does nothing against it"
+  ],
+  "implementedBy": "arcane-1 author",
+  "note": "Ignore Cover works for LOS targets, but the Casting Check is kept free of Cover by a workaround (the target asks for LOS itself), which also drops the Cover of Darkness from that Check (R-219). A Power cannot say ignoreCover about its own casting: engine request."
+ }
+]

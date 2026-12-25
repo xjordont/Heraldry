@@ -1,300 +1,373 @@
 [
  {
   "id": "rule.7-10",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "rule.7-10 (3705)"
   ],
-  "implementedBy": "armour author"
+  "implementedBy": "armour author",
+  "auditedBy": "armour auditor",
+  "auditedHash": "38719f1d36a0e515"
  },
  {
   "id": "arm.fur-coat",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "arm.fur-coat (3719)"
   ],
-  "implementedBy": "armour author"
+  "implementedBy": "armour author",
+  "auditedBy": "armour auditor",
+  "auditedHash": "8898c28f2b01fe25"
  },
  {
   "id": "arm.leather-coat",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "arm.leather-coat (3720)"
   ],
-  "implementedBy": "armour author"
+  "implementedBy": "armour author",
+  "auditedBy": "armour auditor",
+  "auditedHash": "b90e545dfcb0ac52"
  },
  {
   "id": "arm.gambeson",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "arm.gambeson (3721)"
   ],
-  "implementedBy": "armour author"
+  "implementedBy": "armour author",
+  "auditedBy": "armour auditor",
+  "auditedHash": "657e45be01638bf0"
  },
  {
   "id": "arm.hide-cuirass",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "arm.hide-cuirass (3722)"
   ],
-  "implementedBy": "armour author"
+  "implementedBy": "armour author",
+  "auditedBy": "armour auditor",
+  "auditedHash": "cfbbb7d23edc31a3"
  },
  {
   "id": "arm.leather-lamellar",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "arm.leather-lamellar (3723)"
   ],
-  "implementedBy": "armour author"
+  "implementedBy": "armour author",
+  "auditedBy": "armour auditor",
+  "auditedHash": "3f81c80a487e9268"
  },
  {
   "id": "arm.ring-shirt",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "arm.ring-shirt (3724)"
   ],
-  "implementedBy": "armour author"
+  "implementedBy": "armour author",
+  "auditedBy": "armour auditor",
+  "auditedHash": "0625e550ad2a1d1a"
  },
  {
   "id": "arm.mail-shirt",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "arm.mail-shirt (3725)"
   ],
-  "implementedBy": "armour author"
+  "implementedBy": "armour author",
+  "auditedBy": "armour auditor",
+  "auditedHash": "2f0022633bbded02"
  },
  {
   "id": "arm.breastplate",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "arm.breastplate (3726)"
   ],
-  "implementedBy": "armour author"
+  "implementedBy": "armour author",
+  "auditedBy": "armour auditor",
+  "auditedHash": "500b81d8a137838e"
  },
  {
   "id": "arm.steel-scale",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "arm.steel-scale (3727)"
   ],
-  "implementedBy": "armour author"
+  "implementedBy": "armour author",
+  "auditedBy": "armour auditor",
+  "auditedHash": "263f3ae0c7c10981"
  },
  {
   "id": "arm.mail-suit",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "arm.mail-suit (3728)"
   ],
-  "implementedBy": "armour author"
+  "implementedBy": "armour author",
+  "auditedBy": "armour auditor",
+  "auditedHash": "515b116aa4ece77d"
  },
  {
   "id": "arm.brigandine",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "arm.brigandine (3729)"
   ],
-  "implementedBy": "armour author"
+  "implementedBy": "armour author",
+  "auditedBy": "armour auditor",
+  "auditedHash": "91e022463da31254"
  },
  {
   "id": "arm.banded-armour",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "arm.banded-armour (3730)"
   ],
-  "implementedBy": "armour author"
+  "implementedBy": "armour author",
+  "auditedBy": "armour auditor",
+  "auditedHash": "c62e2fe84c2e249a"
  },
  {
   "id": "arm.splinted-mail",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "arm.splinted-mail (3731)"
   ],
-  "implementedBy": "armour author"
+  "implementedBy": "armour author",
+  "auditedBy": "armour auditor",
+  "auditedHash": "441c41bbeeef3e7a"
  },
  {
   "id": "arm.half-plate",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "arm.half-plate (3732)"
   ],
-  "implementedBy": "armour author"
+  "implementedBy": "armour author",
+  "auditedBy": "armour auditor",
+  "auditedHash": "cd980ee90e1fff6f"
  },
  {
   "id": "arm.full-plate",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "arm.full-plate (3733)"
   ],
-  "implementedBy": "armour author"
+  "implementedBy": "armour author",
+  "auditedBy": "armour auditor",
+  "auditedHash": "5ebfd375c376dc28"
  },
  {
   "id": "arm.steel-lamellar",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "arm.steel-lamellar (3734)"
   ],
-  "implementedBy": "armour author"
+  "implementedBy": "armour author",
+  "auditedBy": "armour auditor",
+  "auditedHash": "ccb2efc94d00335b"
  },
  {
   "id": "rule.7-11",
-  "status": "tested",
+  "status": "implemented",
   "tests": [
    "rule.7-11 (3738)"
   ],
-  "implementedBy": "armour author"
+  "implementedBy": "armour author",
+  "note": "Not done: an Item Quality on Unarmed Combat (3740) is not refused, because setup/create.ts does not test for it. See the it.fails test in audit-armour.test.ts."
  },
  {
   "id": "rule.7-11.weapon-qualities",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "rule.7-11.weapon-qualities (3746)"
   ],
-  "implementedBy": "armour author"
+  "implementedBy": "armour author",
+  "auditedBy": "armour auditor",
+  "auditedHash": "9cb0fea24d3a7a37"
  },
  {
   "id": "qual.w.masterwork",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "qual.w.masterwork (3750)"
   ],
-  "implementedBy": "armour author"
+  "implementedBy": "armour author",
+  "auditedBy": "armour auditor",
+  "auditedHash": "dc3633a1164eb2a4"
  },
  {
   "id": "qual.w.silvered",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "qual.w.silvered (3751)"
   ],
-  "implementedBy": "armour author"
+  "implementedBy": "armour author",
+  "auditedBy": "armour auditor",
+  "auditedHash": "e834f000d9aa3835"
  },
  {
   "id": "qual.w.cold-iron",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "qual.w.cold-iron (3752)"
   ],
-  "implementedBy": "armour author"
+  "implementedBy": "armour author",
+  "auditedBy": "armour auditor",
+  "auditedHash": "f2448ac45522db74"
  },
  {
   "id": "qual.w.elven",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "qual.w.elven (3753)"
   ],
-  "implementedBy": "armour author"
+  "implementedBy": "armour author",
+  "auditedBy": "armour auditor",
+  "auditedHash": "48dfc5f495e946d8"
  },
  {
   "id": "qual.w.sacred",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "qual.w.sacred (3754)"
   ],
-  "implementedBy": "armour author"
+  "implementedBy": "armour author",
+  "auditedBy": "armour auditor",
+  "auditedHash": "5dd0e5f2984b000d"
  },
  {
   "id": "qual.w.palesteel",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "qual.w.palesteel (3755)"
   ],
-  "implementedBy": "armour author"
+  "implementedBy": "armour author",
+  "auditedBy": "armour auditor",
+  "auditedHash": "b6c63d90079fc0ef"
  },
  {
   "id": "qual.w.adamantine",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "qual.w.adamantine (3756)"
   ],
-  "implementedBy": "armour author"
+  "implementedBy": "armour author",
+  "auditedBy": "armour auditor",
+  "auditedHash": "363ceef95dcda0af"
  },
  {
   "id": "qual.w.enchanted-1",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "qual.w.enchanted-1 (3757)"
   ],
-  "implementedBy": "armour author"
+  "implementedBy": "armour author",
+  "auditedBy": "armour auditor",
+  "auditedHash": "5c1aebbea8709454"
  },
  {
   "id": "qual.w.enchanted-2",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "qual.w.enchanted-2 (3758)"
   ],
-  "implementedBy": "armour author"
+  "implementedBy": "armour author",
+  "auditedBy": "armour auditor",
+  "auditedHash": "35bf99001a3c39e7"
  },
  {
   "id": "qual.w.enchanted-3",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "qual.w.enchanted-3 (3759)"
   ],
-  "implementedBy": "armour author"
+  "implementedBy": "armour author",
+  "auditedBy": "armour auditor",
+  "auditedHash": "87af8b42da6a2fb4"
  },
  {
   "id": "qual.w.enchanted-4",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "qual.w.enchanted-4 (3760)"
   ],
-  "implementedBy": "armour author"
+  "implementedBy": "armour author",
+  "auditedBy": "armour auditor",
+  "auditedHash": "0a8a39195eb6add2"
  },
  {
   "id": "qual.w.enchanted-5",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "qual.w.enchanted-5 (3761)"
   ],
-  "implementedBy": "armour author"
+  "implementedBy": "armour author",
+  "auditedBy": "armour auditor",
+  "auditedHash": "4af7328cfb8cbbe9"
  },
  {
   "id": "rule.7-11.armour-and-shield-qualities",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "rule.7-11.armour-and-shield-qualities (3765)"
   ],
-  "implementedBy": "armour author"
+  "implementedBy": "armour author",
+  "auditedBy": "armour auditor",
+  "auditedHash": "2e9c28ea9a8a3da6"
  },
  {
   "id": "qual.a.masterwork",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "qual.a.masterwork (3769)"
   ],
-  "implementedBy": "armour author"
+  "implementedBy": "armour author",
+  "auditedBy": "armour auditor",
+  "auditedHash": "323c682db26025e1"
  },
  {
   "id": "qual.a.silvered",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "qual.a.silvered (3770)"
   ],
-  "implementedBy": "armour author"
+  "implementedBy": "armour author",
+  "auditedBy": "armour auditor",
+  "auditedHash": "1de44d329c953094"
  },
  {
   "id": "qual.a.cold-iron",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "qual.a.cold-iron (3771)"
   ],
-  "implementedBy": "armour author"
+  "implementedBy": "armour author",
+  "auditedBy": "armour auditor",
+  "auditedHash": "2d45b513784c4978"
  },
  {
   "id": "qual.a.elven",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "qual.a.elven (3772)"
   ],
-  "implementedBy": "armour author"
+  "implementedBy": "armour author",
+  "auditedBy": "armour auditor",
+  "auditedHash": "2e96ecc3e97bae9d"
  },
  {
   "id": "qual.a.sacred",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "qual.a.sacred (3773)"
   ],
   "implementedBy": "armour author",
-  "ruling": "+2 to AD needs an AD die: a flat +X AV Chest item gets none (3710). \"Attacks\" means attacks, so not Area or other Powers that are not attacks."
+  "ruling": "+2 to AD needs an AD die: a flat +X AV Chest item gets none (3710). \"Attacks\" means attacks, so not Area or other Powers that are not attacks.",
+  "auditedBy": "armour auditor",
+  "auditedHash": "56c9087b9d6cbf2d"
  },
  {
   "id": "qual.a.palesteel",
@@ -307,43 +380,53 @@
  },
  {
   "id": "qual.a.enchanted-1",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "qual.a.enchanted-1 (3775)"
   ],
-  "implementedBy": "armour author"
+  "implementedBy": "armour author",
+  "auditedBy": "armour auditor",
+  "auditedHash": "997b8de9c77407c2"
  },
  {
   "id": "qual.a.enchanted-2",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "qual.a.enchanted-2 (3776)"
   ],
-  "implementedBy": "armour author"
+  "implementedBy": "armour author",
+  "auditedBy": "armour auditor",
+  "auditedHash": "109d3bef6ce82be4"
  },
  {
   "id": "qual.a.enchanted-3",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "qual.a.enchanted-3 (3777)"
   ],
-  "implementedBy": "armour author"
+  "implementedBy": "armour author",
+  "auditedBy": "armour auditor",
+  "auditedHash": "406b7ba01e7d2004"
  },
  {
   "id": "qual.a.enchanted-4",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "qual.a.enchanted-4 (3778)"
   ],
-  "implementedBy": "armour author"
+  "implementedBy": "armour author",
+  "auditedBy": "armour auditor",
+  "auditedHash": "15188ea3aa4fdfe5"
  },
  {
   "id": "qual.a.enchanted-5",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "qual.a.enchanted-5 (3779)"
   ],
-  "implementedBy": "armour author"
+  "implementedBy": "armour author",
+  "auditedBy": "armour auditor",
+  "auditedHash": "a7bd1020769c6670"
  },
  {
   "id": "qual.a.adamantine",
@@ -353,31 +436,37 @@
   ],
   "implementedBy": "armour author",
   "note": "The AD, AV, and Critical Hit clauses work. Not done: \"Metal only\" is never refused, because setup/create.ts reads the metal flag of the finished item, which the quality itself sets.",
-  "ruling": "\"When this item's AD is rolled against an attack\" is any attack with blunt, piercing, or slashing damage; on the shield, any attack that this wearer Blocks."
+  "ruling": "\"When this item's AD is rolled against an attack\" is any attack with blunt, piercing, or slashing damage; on the shield, any attack that this wearer Blocks. On a Targe, a Spiked Targe, a Kite Shield, or a Wall Shield, the +2 AV and the +1 or +2 of the shield do not add up: the higher counts (3421, 3424)."
  },
  {
   "id": "rule.7-12",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "rule.7-12 (4149)"
   ],
-  "implementedBy": "armour author"
+  "implementedBy": "armour author",
+  "auditedBy": "armour auditor",
+  "auditedHash": "e288cb857d57a3a7"
  },
  {
   "id": "shd.buckler",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "shd.buckler (4157)"
   ],
-  "implementedBy": "armour author"
+  "implementedBy": "armour author",
+  "auditedBy": "armour auditor",
+  "auditedHash": "e662d7a6edaca775"
  },
  {
   "id": "shd.wooden-shield",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "shd.wooden-shield (4158)"
   ],
-  "implementedBy": "armour author"
+  "implementedBy": "armour author",
+  "auditedBy": "armour auditor",
+  "auditedHash": "0bc9234cf295db02"
  },
  {
   "id": "shd.targe",
@@ -385,15 +474,18 @@
   "tests": [
    "shd.targe (4159)"
   ],
-  "implementedBy": "armour author"
+  "implementedBy": "armour author",
+  "note": "Corrected by the auditor: the natural attack of a Wild Shape counted as a weapon attack for this item, against 3221. The test is in audit-armour.test.ts."
  },
  {
   "id": "shd.round-shield",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "shd.round-shield (4160)"
   ],
-  "implementedBy": "armour author"
+  "implementedBy": "armour author",
+  "auditedBy": "armour auditor",
+  "auditedHash": "baaf4832b154f90a"
  },
  {
   "id": "shd.main-gauche",
@@ -411,15 +503,17 @@
    "shd.spiked-targe (4162)"
   ],
   "implementedBy": "armour author",
-  "note": "The +1 on a Block works. Not done: the adapter does not follow the shield's weapon field (wpn.spiked-targe), so it is no 1d4 piercing Light weapon."
+  "note": "The +1 on a Block works. Not done: the adapter does not follow the shield's weapon field (wpn.spiked-targe), so it is no 1d4 piercing Light weapon. Corrected by the auditor: the natural attack of a Wild Shape counted as a weapon attack for this item, against 3221. The test is in audit-armour.test.ts."
  },
  {
   "id": "shd.heater-shield",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "shd.heater-shield (4163)"
   ],
-  "implementedBy": "armour author"
+  "implementedBy": "armour author",
+  "auditedBy": "armour auditor",
+  "auditedHash": "5cf2decd88911d59"
  },
  {
   "id": "shd.kite-shield",
@@ -428,7 +522,8 @@
    "shd.kite-shield (4164)"
   ],
   "implementedBy": "armour author",
-  "ruling": "A thrown weapon attack counts as a ranged weapon attack (16746)."
+  "ruling": "A thrown weapon attack counts as a ranged weapon attack (16746).",
+  "note": "Corrected by the auditor: the natural attack of a Wild Shape counted as a weapon attack for this item, against 3221. The test is in audit-armour.test.ts."
  },
  {
   "id": "shd.tower-shield",
@@ -436,15 +531,18 @@
   "tests": [
    "shd.tower-shield (4165)"
   ],
-  "implementedBy": "armour author"
+  "implementedBy": "armour author",
+  "note": "Corrected by the auditor: the natural attack of a Wild Shape counted as a weapon attack for this item, against 3221. The test is in audit-armour.test.ts."
  },
  {
   "id": "shd.wall-shield",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "shd.wall-shield (4166)"
   ],
-  "implementedBy": "armour author"
+  "implementedBy": "armour author",
+  "auditedBy": "armour auditor",
+  "auditedHash": "f71141a2d7e7176c"
  },
  {
   "id": "shd.pavise",
@@ -452,6 +550,7 @@
   "tests": [
    "shd.pavise (4167)"
   ],
-  "implementedBy": "armour author"
+  "implementedBy": "armour author",
+  "note": "Corrected by the auditor: a deployed Pavise is Cover Terrain, which may be entered (842), and nobody could step into its square."
  }
 ]

@@ -565,6 +565,49 @@ describe('allegiance', () => {
   });
 });
 
+describe('the audit of the Monster AI', () => {
+  const view = (t: Table): Intent => threat(t.s).list.find((x) => x.u === t.id('W'))!;
+  it('7705: the threat view names the new Primary Target after a Blocked Route, and the one given up', () => {
+    const t = field(['..iii', 'W.iAi', '..iii', '....B'], { W: 'wolf' }), i = view(t);
+    expect([i.primary, i.blocked, i.t]).toEqual([t.id('B'), t.id('A'), t.id('B')]);
+    expect(notes(t.start('W'))[0]).toMatchObject({ prim: t.id('B'), blocked: t.id('A') });
+  });
+  it('7749: it names who gets the rest of a Multi-Attack if the first falls', () => {
+    const t = field(['AWB'], { W: 'multi' }, { A: { hp: 1 } }), i = view(t);
+    expect([i.t, i.all, i.next]).toEqual([t.id('A'), [t.id('A')], [t.id('B')]]);
+    expect(view(field(['AWB'], { W: 'multi' }, { A: { hp: 90 }, B: { hp: 91 } })).next).toEqual([]);
+  });
+  it('7701: it is not sure while Random Determination picks between two end squares', () => {
+    const t = field(['.....', 'W.iA.', '.....'], { W: 'wolf' });
+    expect(view(t).sure).toBe(false);
+    expect(rds(t.start('W'))).toHaveLength(1);
+  });
+  it('a Knocked Out Hero with 2 Wounds dies at the first hit, so later attacks count only as far as the earlier ones miss', () => {
+    const dmg = (m: string, wounds: number): number => { const t = field(['AW'], { W: m }, { A: { hp: 0 } }); t.set((s) => { s.units[t.id('A')].wounds = wounds; }); return view(t).avg; };
+    mon('clawer', { nat: ['fx.claw'] });
+    // A 1 on the only base die is a Total Miss (1548): 1 in 8 for the Bite, and 1 in 6 for the first Claw.
+    expect(dmg('multi', 2)).toBeCloseTo(dmg('wolf', 2) + (1 / 8) * (1 + 1 / 6) * dmg('clawer', 2), 6);
+    expect(dmg('multi', 0)).toBeGreaterThan(dmg('wolf', 0) * 2);
+  });
+  it('5.3: a blunt Critical Hit may knock them Prone, which gives the later attacks Advantage', () => {
+    const dmg = (ap: number): number => { const t = field(['AW'], { W: 'multi' }, { A: { hp: 90 } }); t.set((s) => { s.units[t.id('A')].ap = ap; }); return view(t).avg; };
+    expect(dmg(0)).toBeGreaterThan(dmg(3) + 0.05);
+  });
+  it('7689: an approach that names several who are tied goes to the Primary Target, whom a die has named', () => {
+    mon('herder', ai(['herd', { do: [{ op: 'approach', to: 'enemies(self, 12)' }] }]));
+    const seen = new Set<number>();
+    for (let seed = 1; seed <= 20; seed++) { const t = field(['A...W...B'], { W: 'herder' }, {}, { seed }).start('W'), x = at(t, 'W')[0], p = notes(t)[0].prim; seen.add(p); expect(x).toBe(p === t.id('A') ? 1 : 7); }
+    expect(seen.size).toBe(2);
+  });
+  it('7673: an archer who bumps into an Invisible enemy on the way becomes Engaged, stops, and attacks them', () => {
+    const t = field(['W...........A', '..B..........'], { W: 'archer' });
+    t.run((g) => { addCond(g, g.s.units[t.id('B')], 'invisible'); });
+    t.start('W');
+    expect([at(t, 'W'), attacks(t)]).toEqual([[1, 0], ['Claw>B']]);
+    expect(says(t)).toContain('Engaged on the way');
+  });
+});
+
 describe('Bosses', () => {
   const boss = (): Table => { mon('lord', { ...ai(['decree', roar(1)]), boss: true, rules: ['fx.aura'] }); rule('fx.aura', { on: [{ at: 'actStart', do: [{ op: 'damage', to: 'enemies(self, 12)', roll: '2', type: 'ice' }] }] }); return field(['A..W'], { W: 'lord' }); };
   it('10183: the first activation of a round has start-of-activation abilities and AI Steps, and later ones go on from step 2', () => {

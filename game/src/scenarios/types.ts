@@ -1,7 +1,7 @@
 // What a scenario, a Secondary Objective, or a Weather result says about itself. Data plus a few small functions of the state.
 import type { G } from '../engine/core.ts';
 import type { CustomFile } from '../engine/content.ts';
-import type { Json, Mode, Obj, ObjMake, RuleSpec, Side, Sq, State, Uid, Unit } from '../engine/types.ts';
+import type { Choice, Json, Mode, Obj, ObjMake, RuleSpec, Side, Sq, State, Uid, Unit } from '../engine/types.ts';
 import type { J } from './judge.ts';
 import type { Setup } from './setup.ts';
 
@@ -53,7 +53,9 @@ export interface ObjDef {
 export interface GroupDef {
   name: string;
   /** Each Monster: its profile, and the mark where it starts. */
-  units: { m: string; at: string | Sq; name?: string; key?: string }[];
+  units: { m: string; at: string | Sq; name?: string; key?: string; /** It is a Primary Objective: distances to 'primary' are measured to it too. */ primary?: boolean; /** Its exact place within these terms is a party's choice: `by`. */ place?: SpotSpec }[];
+  /** Who places those with `place`. Default: the loser of the Setup Roll-off. */
+  by?: 'winner' | 'loser';
   awake?: boolean;
   /** Mark of the Guard Point. Default: 9.3. */
   guard?: string;
@@ -68,9 +70,9 @@ export interface RandomDef {
   awake?: boolean;
   /** A fixed Group in place of a roll. */
   fixed?: (s: State) => { mon: string; n: number }[];
-  /** Not on the board at first: arrives at the start of this round, by this route. */
+  /** Not on the board at first: arrives at the start of this round, at the middle of an edge chosen at random, or where `edge` says. */
   round?: number;
-  edge?: (a: G) => Sq;
+  edge?: (g: G) => Sq;
   /** Not on the board until a rule calls `arriveGroup`. */
   wait?: boolean;
   /** Parties alternate placing it, at least so far from these (`placing.ts`). */
@@ -84,7 +86,7 @@ export interface SpotSpec {
   /** [what, inches]: 'edge', 'primary', 'zone' (any deployment zone), 'centre', 'monsters', 'markers', 'objects', a mark, or a tag of the terrain. */
   min?: [string, number][];
   max?: [string, number][];
-  /** Which side of the board: only squares where this holds. */
+  /** Only squares of this kind of ground: a type, a tag, or what the map calls it. Several words are any of them: 'tree ruin'. */
   on?: 'open' | 'cover' | 'difficult' | 'water' | 'deep' | 'shallow' | 'high' | 'low' | 'tree' | string;
   /** Beside terrain of this kind or tag. */
   by?: string;
@@ -102,8 +104,10 @@ export interface JudgeDef {
   lost?: (j: J) => string | null;
   /** How many Heroes must be extracted in solo and cooperative play: 1, or at least half (10.6.10). */
   out: 'one' | 'half';
-  /** Pays what is only known at the end. Runs once, before Coin Values are compared. */
+  /** Pays what is only known at the end, with `j.pay`. Runs once, before Coin Values are compared. */
   pay?: (j: J) => void;
+  /** What the winner gains by winning (-1: a draw), once the winner is known, and so without a part in the comparison. In solo and cooperative play it is called with 0 on a victory. */
+  prize?: (j: J, winner: Side | -1) => void;
   /** The party that the Victory Conditions name, or null when Coin Value decides. */
   winner?: (j: J) => Side | null;
   /** The Coin Value that is compared, if it is narrower than everything (18033). */
@@ -145,8 +149,8 @@ export interface ScenarioDef {
   exits?: (s: State, u: Unit) => Sq[] | null;
   /** Treasure must be carried off the battlefield in competitive play too. */
   carryLoot?: boolean;
-  /** Identical objective markers that 10.6.9 scales: name in the state, and the marks in order. */
-  scaled?: { key: string; marks: string[] }[];
+  /** What the scenario leaves to one party before anything stands. The answer is in `s.scen[key]`, `a.choice(key)`, and `scen('key')`. */
+  choices?: { key: string; title: string; who?: 'winner' | 'loser'; options: (a: Setup) => Choice[] }[];
   /** Who places what: marks that the parties alternate placing, and where they may go. */
   placing?: { marks: string[]; first: 'winner' | 'loser'; what: string; /** Default: whatever the printed distances of the map allow. */ spot?: SpotSpec }[];
   objects?: (a: Setup) => ObjDef[];
@@ -169,8 +173,8 @@ export interface SecondaryDef {
   id: string;
   /** Rules while it is in play. */
   rules?: string[];
-  /** Its markers, in the order they are placed. */
-  place?: { key: string; what: string; spot: SpotSpec; obj?: Omit<ObjDef, 'at' | 'key'>; group?: Omit<GroupDef, 'units'> & { units: { m: string; n: string | number }[]; /** Worth no CV. */ noCv?: boolean } }[];
+  /** Its markers, in the order they are placed. With `n` (a number, or dice such as '1d3') there are several, called key1, key2, and so on. */
+  place?: { key: string; n?: string | number; what: string; spot: SpotSpec; obj?: Omit<ObjDef, 'at' | 'key'>; group?: Omit<GroupDef, 'units'> & { units: { m: string; n: string | number }[]; /** Worth no CV. */ noCv?: boolean } }[];
   /** Groups that it may bring later, once each: they keep room under the limit of six (10.6.4). */
   reserve?: number;
   /** Runs after its markers stand. */

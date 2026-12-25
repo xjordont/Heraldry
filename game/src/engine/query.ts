@@ -220,11 +220,14 @@ export const calm = (x: GroupState | undefined): boolean => x?.mild !== undefine
 /** Is one of them a Monster that is at peace with the other? Then they are neither enemies nor allies, and an attack may still choose either (11352, 11597). */
 export const neutral = (s: State, a: Unit, b: Unit): boolean => {
   if (a.side === 2 && b.side === 2) return a.group !== b.group && (calm(s.groups[a.group - 1]) || calm(s.groups[b.group - 1]));
-  const x = a.side === 2 ? a : b, y = x === a ? b : a, m = x.side === 2 ? s.groups[x.group - 1]?.mild?.[y.side as 0] : undefined;
+  const x = a.side === 2 ? a : b, y = x === a ? b : a;
+  // An NPC of the scenario belongs to nobody: no enemy and no ally, and an attack may still choose them (11221, 11277).
+  if (x.side === 2 && x.kind === 'npc') return true;
+  const m = x.side === 2 ? s.groups[x.group - 1]?.mild?.[y.side as 0] : undefined;
   return m === 'all' || (m === 'heroes' && y.kind === 'hero');
 };
 /** Nobody is an enemy of what is no combatant (15883), nor of a Monster at peace with them. */
-export const allied = (s: State, a: Unit, b: Unit): boolean => a.still || b.still ? true : a.side !== b.side ? (a.side === 2 || b.side === 2) && neutral(s, a, b) : a.side !== 2 || a.group === b.group || !(s.groups[a.group - 1]?.hostileToAll || s.groups[b.group - 1]?.hostileToAll) || neutral(s, a, b);
+export const allied = (s: State, a: Unit, b: Unit): boolean => a.still || b.still ? true : a.side !== b.side ? (a.side === 2 || b.side === 2) && neutral(s, a, b) : a.side !== 2 || a.group === b.group && !a.x?.prey && !b.x?.prey || !(a.x?.prey || b.x?.prey || s.groups[a.group - 1]?.hostileToAll || s.groups[b.group - 1]?.hostileToAll) || neutral(s, a, b);
 const relates = (s: State, who: string, holder: Unit, other: Unit): boolean => {
   if ((holder.still || other.still) && holder.id !== other.id) return false;
   switch (who) {

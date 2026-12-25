@@ -3,8 +3,8 @@
 // '<id>#shield' is the rule that the engine attaches to a shield with that armour quality.
 import type { EffectFile, Mod, RuleSpec, Trigger } from '../../src/engine/types.ts';
 
-/** An attack with a weapon or a natural weapon: not a Power, a scroll, or a Special Ability (R-131). */
-const WEAPON = 'atk.attack && !atk.power && !atk.scroll && !atk.ability';
+/** An attack with a weapon or a Monster's natural weapon: not a Power, a scroll, or a Special Ability (R-131). The natural attack of a Hero's form is no weapon for the rules of items (3221). */
+const WEAPON = 'atk.attack && !atk.power && !atk.scroll && !atk.ability && (atk.weapon || !tgt.hero)';
 /** Damage for which a Chest item's AD is rolled (7.10). */
 const PHYSICAL = "(atk.hasType('blunt') || atk.hasType('piercing') || atk.hasType('slashing'))";
 const block = (v: number | string, when?: string): Mod => ({ q: 'shieldAv', v, ...(when ? { if: when } : {}) });
@@ -45,7 +45,7 @@ export default {
         id: 'deploy', name: 'Deploy', cost: { ap: 1 },
         target: [{ t: 'square', range: 'melee', if: "adj($sq, self) && !terrain($sq, 'impassable blocking')" }],
         do: [{
-          op: 'object', how: 'place', at: 't0', key: 'pavise', name: 'Pavise', item: true, terrain: { type: 1 },
+          op: 'object', how: 'place', at: 't0', key: 'pavise', name: 'Pavise', item: true, terrain: { type: 1 }, pass: true, // Cover Terrain may be entered (842).
           rule: { name: 'Deployed Pavise', acts: [{ id: 'take', name: 'Pick up', cost: { ap: 1 }, interact: true, if: 'allyOrSelf(own, self)', do: [{ op: 'object', how: 'take' }] }] },
         }],
       }],

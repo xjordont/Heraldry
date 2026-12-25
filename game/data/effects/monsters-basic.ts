@@ -1,5 +1,5 @@
-// The model batch for Monsters: the five profiles of the learning and Basic Mode scenarios, the universal abilities that they use, and four Monsters
-// of the Bestiary whose AI Steps are of different kinds. docs/EFFECTS.md, section 13, explains every form used here.
+// The model batch for Monsters: the five profiles of the learning and Basic Mode scenarios, the universal abilities that they use, four Monsters
+// of the Bestiary whose AI Steps are of different kinds, and a Boss. docs/EFFECTS.md, section 13, explains every form used here.
 import type { EffectFile, Op, RuleSpec } from '../../src/engine/types.ts';
 
 /** A Special Ability that is only a tag or a statistic: the profile already carries it. */
@@ -9,7 +9,7 @@ const falls: Op[] = [{ op: 'check', who: 'tgt', ab: 'STR', against: 'prone', fai
 
 export default {
   batch: 'monsters-basic',
-  source: '7726-7774, 7895-7912, 8089-8109, 8375-8394, 13687-13708, 16220-16225, 17585-17633',
+  source: '7726-7774, 7895-7912, 8089-8109, 8375-8394, 10181-10203, 13687-13708, 16220-16225, 17585-17633',
   rules: {
     /* --------------------------------------------------- universal abilities */
     'sa.charge': { mods: [{ q: 'dmg', v: '1d6', if: 'atk.attack && self.acting && run(self, tgt) >= 4', once: 'act' }] },
@@ -59,7 +59,7 @@ export default {
     'mon.gorebeak-bear.charging-gore': {
       acts: [{
         id: 'step', cost: {}, target: [{ t: 'unit', who: 'enemy' }],
-        do: [{ op: 'approach', to: 'tgt', line: true }, { op: 'strike', if: 'self.engaged', able: true, at: 'tgt', nat: 'mon.gorebeak-bear.goring-beak', mods: [{ q: 'dmg', v: '1d8', type: 'piercing' }] }],
+        do: [{ op: 'approach', to: 'tgt', line: true, full: true }, { op: 'strike', if: 'self.engaged', able: true, at: 'tgt', nat: 'mon.gorebeak-bear.goring-beak', mods: [{ q: 'dmg', v: '1d8', type: 'piercing' }] }],
       }],
     },
     'mon.gorebeak-bear.multi-attack': plain,
@@ -82,6 +82,25 @@ export default {
         { op: 'cond', to: 'enemies(self, 2)', if: 'tgt != self.primary', c: 'prone' },
       ] }],
     },
+
+    // A Target Priority is printed only for a Scenario-Specific Monster, and so it stands in the file of the scenario, under the name that the engine looks for:
+    // 'mon.great-forest-boar.target-priority': { mods: [{ q: 'priority', v: 1, if: 'tgt == self.lastHit' }] }, in src/scenarios/scn-greenmark-1.scn.ts.
+
+    /* ---- Ancient Void Dragon: a Boss, with a step that ends, one that goes on, a sequence with its own targets, and a ward against conditions */
+    'mon.the-ancient-void-dragon.unmaking-breath': {
+      acts: [{ id: 'step', cost: {}, target: [{ t: 'area', shape: { cone: 6 }, hits: 'any' }], do: [
+        { op: 'damage', to: 'area', roll: '4d8', type: 'necrotic' },
+        { op: 'grant', to: 'area', until: 'adventure', rule: { name: 'Unmaking Breath', mods: [{ q: 'hpMax', v: -3 }] } },
+      ] }],
+    },
+    'mon.the-ancient-void-dragon.wingbeat': {
+      acts: [{ id: 'step', cost: {}, if: "count('enemies', self, 3) > 0", do: [
+        { op: 'check', who: 'enemies(self, 3)', ab: 'STR', against: 'prone', fail: [{ op: 'push', to: 'tgt', d: 3 }, { op: 'cond', to: 'tgt', c: 'prone' }] },
+      ] }],
+    },
+    'mon.the-ancient-void-dragon.multi-attack': { multi: [{ pick: 'near', prefer: 'tgt.hp > 0' }] },
+    'mon.the-ancient-void-dragon.star-devouring-presence': { on: [{ at: 'actStart', who: 'enemy', within: 12, do: [{ op: 'check', who: 'it', ab: 'SPI', against: 'frightened', fail: [{ op: 'cond', to: 'it', c: 'frightened' }] }] }] },
+    'mon.the-ancient-void-dragon.unyielding-will': { mods: [{ q: 'condWard', once: 'round' }] },
   },
   numbers: { 'mon.gorebeak-bear.pin': '2: both attacks' },
 } satisfies EffectFile;

@@ -11,6 +11,8 @@ import { ABOUT, checkWords } from '../engine/facts.ts';
 import { fit, mayCarry, removeObj } from '../engine/object.ts';
 import { flag, moved, touch } from '../engine/query.ts';
 import { G2, objCells, occ, on } from '../engine/space.ts';
+import { lasting } from '../engine/setup.ts';
+import type { Lasting } from '../engine/api.ts';
 import type { Choice, Json, Obj, RuleSpec, Side, Sq, State, Uid, Unit } from '../engine/types.ts';
 import { DEF } from './registry.ts';
 import { LOOT, priceOf, type Haul } from './treasure.ts';
@@ -139,7 +141,7 @@ EXITS.go = (g, u, kind) => {
     if (o.kind === 'loot') credit(g, side, { n: Number(o.x.coins ?? 0), items: (o.x.items ?? []) as unknown as Coin['items'], why: o.name, kind: 'loot', ent: o.x.ent as string });
     else if (o.cv) credit(g, side, { n: o.cv, why: o.name, kind: secObj(o) ? 'secondary' : 'objective', ent: secObj(o) ? String(o.x.sec) : s.opts.scenario });
   }
-  for (const x of npc) { (x.x ??= {}).saved = side + 1; g.emit('extract', { u: x.id, side, sq: x.sq, objs: [], kind }); leave(g, x, 'escaped', u.id); }
+  for (const x of npc) { (x.x ??= {}).saved = side + 1; if (x.x.worth) credit(g, side, { n: Number(x.x.worth), why: x.name, kind: x.x.sec ? 'secondary' : 'objective', ent: String(x.x.sec ?? s.opts.scenario) }); g.emit('extract', { u: x.id, side, sq: x.sq, objs: [], kind }); leave(g, x, 'escaped', u.id); }
   (u.x ??= {}).out = kind;
   leave(g, u, 'escaped', -1);
   g.fire('extracted', { u: u.id, e: { kind, objs: out.map((o) => o.id) } });
@@ -181,6 +183,10 @@ export const FNS: Record<string, (c: ECtx, ...a: any[]) => any> = {
   coin: (c) => coin(c.s),
   /** A counter of the scenario. */
   tally: (c, k: string) => Number(c.s.scen[k] ?? 0),
+  /** Has the party of `self` this role? A name of `roles` in the definition. */
+  role: (c, k: string) => { const u = c.s.units[c.self]; return u && (c.s.scen.roles as string[] | undefined)?.[u.side] === k ? 1 : 0; },
+  /** The party that rolled this Secondary Objective, 0 or 1 (11183). */
+  rolled: (c, id: string) => Number((c.s.scen.secOf as Record<string, number> | undefined)?.[id] ?? 0),
   objx: (c, k: string) => { const id = (c as any).names?.obj; const o = id === undefined ? undefined : c.s.objs[id]; return Number(o?.x?.[k] ?? 0); },
 };
 export const RULES: Record<string, RuleSpec> = {
@@ -201,6 +207,8 @@ function which(g: G, f: { step: number; v: Record<string, any> }, u: Unit, title
   return s.objs[Number((take(f as any) as string[])[0])];
 }
 export const OPS: Record<string, Handler> = {
+  /** Leaves something to the campaign (`Lasting` in api.ts), for the party of `self`, or with `hero: 1` for `self`. a: the fields of Lasting but `side` and `u`. */
+  lasting(g, f) { const c = f.v.c as Ctx, u = g.s.units[c.self], { hero, ...a } = f.v.a as Record<string, Json>; g.drop(); if (u && u.side !== 2) lasting(g.s, { ent: c.ent, name: '', ...a, side: u.side, ...(hero ? { u: u.id } : {}) } as Lasting); },
   /** The object in use leaves play. */
   takeAway(g, f) { const o = g.s.objs[(f.v.c as Ctx).names?.obj]; g.drop(); if (o) removeObj(g, o); },
   pickUp(g, f) { const c = f.v.c as Ctx, u = g.s.units[c.self], o = g.s.objs[c.names?.obj]; g.drop(); if (lies(o) && on(u)) takeObj(g, u, o); },

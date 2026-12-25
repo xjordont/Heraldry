@@ -1,0 +1,251 @@
+[
+  {
+    "id": "cls.rogue",
+    "status": "tested",
+    "tests": [
+      "cls.rogue (2820)"
+    ],
+    "implementedBy": "class-2 author"
+  },
+  {
+    "id": "pkg.rogue.a",
+    "status": "tested",
+    "tests": [
+      "pkg.rogue.a (2831)"
+    ],
+    "implementedBy": "class-2 author"
+  },
+  {
+    "id": "pkg.rogue.b",
+    "status": "tested",
+    "tests": [
+      "pkg.rogue.b (2832)"
+    ],
+    "implementedBy": "class-2 author"
+  },
+  {
+    "id": "pkg.rogue.c",
+    "status": "tested",
+    "tests": [
+      "pkg.rogue.c (2833)"
+    ],
+    "implementedBy": "class-2 author"
+  },
+  {
+    "id": "tal.rogue.backstab",
+    "status": "tested",
+    "tests": [
+      "tal.rogue.backstab (2837)"
+    ],
+    "implementedBy": "class-2 author",
+    "ruling": "R-68: the first melee weapon attack against such an enemy, hit or not."
+  },
+  {
+    "id": "tal.rogue.quick-step",
+    "status": "tested",
+    "tests": [
+      "tal.rogue.quick-step (2838)"
+    ],
+    "implementedBy": "class-2 author",
+    "ruling": "R-71."
+  },
+  {
+    "id": "tal.rogue.evasion",
+    "status": "tested",
+    "tests": [
+      "tal.rogue.evasion (2839)"
+    ],
+    "implementedBy": "class-2 author"
+  },
+  {
+    "id": "tal.rogue.pickpocket",
+    "status": "tested",
+    "tests": [
+      "tal.rogue.pickpocket (2840)"
+    ],
+    "implementedBy": "class-2 author",
+    "ruling": "R-19 (no Monsters, and no Summons). The Shift of 2\" follows a success only. Consumables: potions, poisons, scrolls, Bandages, Waterskin, and the three special items labelled Consumable."
+  },
+  {
+    "id": "tal.rogue.throw-sand",
+    "status": "tested",
+    "tests": [
+      "tal.rogue.throw-sand (2844)"
+    ],
+    "implementedBy": "class-2 author"
+  },
+  {
+    "id": "tal.rogue.fade-from-sight",
+    "status": "tested",
+    "tests": [
+      "tal.rogue.fade-from-sight (2845)"
+    ],
+    "implementedBy": "class-2 author",
+    "ruling": "R-71."
+  },
+  {
+    "id": "tal.rogue.opportunist",
+    "status": "tested",
+    "tests": [
+      "tal.rogue.opportunist (2846)"
+    ],
+    "implementedBy": "class-2 author"
+  },
+  {
+    "id": "tal.rogue.scatter-caltrops",
+    "status": "tested",
+    "tests": [
+      "tal.rogue.scatter-caltrops (2847)"
+    ],
+    "implementedBy": "class-2 author"
+  },
+  {
+    "id": "tal.rogue.ghost",
+    "status": "tested",
+    "tests": [
+      "tal.rogue.ghost (2851)"
+    ],
+    "implementedBy": "class-2 author"
+  },
+  {
+    "id": "tal.rogue.impossible-fortune",
+    "status": "tested",
+    "tests": [
+      "tal.rogue.impossible-fortune (2852)"
+    ],
+    "implementedBy": "class-2 author"
+  },
+  {
+    "id": "tal.rogue.leap-from-shadows",
+    "status": "tested",
+    "tests": [
+      "tal.rogue.leap-from-shadows (2853)"
+    ],
+    "implementedBy": "class-2 author"
+  },
+  {
+    "id": "cls.assassin",
+    "status": "tested",
+    "tests": [
+      "cls.assassin (2857)"
+    ],
+    "implementedBy": "class-2 author"
+  },
+  {
+    "id": "pkg.assassin.a",
+    "status": "tested",
+    "tests": [
+      "pkg.assassin.a (2868)"
+    ],
+    "implementedBy": "class-2 author"
+  },
+  {
+    "id": "pkg.assassin.b",
+    "status": "tested",
+    "tests": [
+      "pkg.assassin.b (2869)"
+    ],
+    "implementedBy": "class-2 author"
+  },
+  {
+    "id": "pkg.assassin.c",
+    "status": "tested",
+    "tests": [
+      "pkg.assassin.c (2870)"
+    ],
+    "implementedBy": "class-2 author"
+  },
+  {
+    "id": "tal.assassin.marked-for-death",
+    "status": "tested",
+    "tests": [
+      "tal.assassin.marked-for-death (2874)"
+    ],
+    "implementedBy": "class-2 author",
+    "ruling": "R-68. Choosing a mark is not a harmful ability, and does not end Hidden."
+  },
+  {
+    "id": "tal.assassin.poison-hand",
+    "status": "tested",
+    "tests": [
+      "tal.assassin.poison-hand (2875)"
+    ],
+    "implementedBy": "class-2 author"
+  },
+  {
+    "id": "tal.assassin.vanish",
+    "status": "tested",
+    "tests": [
+      "tal.assassin.vanish (2876)"
+    ],
+    "implementedBy": "class-2 author"
+  },
+  {
+    "id": "tal.assassin.heartseeker",
+    "status": "tested",
+    "tests": [
+      "tal.assassin.heartseeker (2877)"
+    ],
+    "implementedBy": "class-2 author"
+  },
+  {
+    "id": "tal.assassin.silent-killer",
+    "status": "tested",
+    "tests": [
+      "tal.assassin.silent-killer (2881)"
+    ],
+    "implementedBy": "class-2 author"
+  },
+  {
+    "id": "tal.assassin.coup-de-grace",
+    "status": "tested",
+    "tests": [
+      "tal.assassin.coup-de-grace (2882)"
+    ],
+    "implementedBy": "class-2 author"
+  },
+  {
+    "id": "tal.assassin.shadow-jump",
+    "status": "tested",
+    "tests": [
+      "tal.assassin.shadow-jump (2883)"
+    ],
+    "implementedBy": "class-2 author",
+    "ruling": "R-72."
+  },
+  {
+    "id": "tal.assassin.cloak-killer",
+    "status": "tested",
+    "tests": [
+      "tal.assassin.cloak-killer (2884)"
+    ],
+    "implementedBy": "class-2 author",
+    "ruling": "One button for 1 AP: the move of up to 3\" and then the weapon attack."
+  },
+  {
+    "id": "tal.assassin.death-mark",
+    "status": "tested",
+    "tests": [
+      "tal.assassin.death-mark (2888)"
+    ],
+    "implementedBy": "class-2 author",
+    "ruling": "The first attack against the marked target in an activation: if the Assassin is not Hidden for it, nothing comes of it."
+  },
+  {
+    "id": "tal.assassin.perfect-ambush",
+    "status": "tested",
+    "tests": [
+      "tal.assassin.perfect-ambush (2889)"
+    ],
+    "implementedBy": "class-2 author",
+    "ruling": "R-68."
+  },
+  {
+    "id": "tal.assassin.black-formula",
+    "status": "tested",
+    "tests": [
+      "tal.assassin.black-formula (2890)"
+    ],
+    "implementedBy": "class-2 author"
+  }
+]

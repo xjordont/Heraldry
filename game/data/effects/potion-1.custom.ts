@@ -1,0 +1,26 @@
+// Alchemist's Tinder (4189): a whole terrain piece or a flammable object becomes a Light Source, which the vocabulary cannot say of a chosen square.
+import type { CustomFile } from '../../src/engine/custom.ts';
+import { distSq } from '../../src/engine/geom.ts';
+import { sqOf } from '../../src/engine/place.ts';
+import type { ECtx } from '../../src/engine/expr.ts';
+
+export default {
+  ops: {
+    /** The one Slippery Terrain Check of this activation (913) is the potion's own. */
+    potionSlipDone(g, f) {
+      g.s.units[(f.v.c as { self: number }).self].used['turn:slip'] = 1;
+      return g.pop();
+    },
+  },
+  fns: {
+    /** Does a flammable object stand on this square? */
+    potionFlammable: (c: ECtx, q: number): boolean => c.s.objs.some((o) => !o.gone && !!o.x?.flammable && o.sq === sqOf(q)),
+    /** Is square `q` within `r` inches of what was lit at `at`: the flammable object there, or else any part of the flammable piece. */
+    potionLit: (c: ECtx, q: number, at: number, r: number): boolean => {
+      const m = c.s.map, t = sqOf(at), f = m.feat[t];
+      const obj = c.s.objs.some((o) => !o.gone && !!o.x?.flammable && o.sq === t);
+      const from = !obj && f >= 0 ? m.features[f].cells : [t];
+      return from.some((a) => distSq(m.w, a, sqOf(q)) <= r * 2);
+    },
+  },
+} satisfies CustomFile;

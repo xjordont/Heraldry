@@ -1,11 +1,13 @@
 // Monster Groups: placed at setup (9.2, 9.3, 10.6.6), held back for later, and sent by a scenario during play (11037).
-import { defOps, type G } from '../engine/core.ts';
+import { type G, type Handler } from '../engine/core.ts';
+import { C } from '../engine/content.ts';
 import { actor, enlist } from '../engine/actors.ts';
 import { D } from '../engine/data.ts';
 import { distHalf, nearestPlaces, canPlace } from '../engine/geom.ts';
 import { putAt } from '../engine/battle.ts';
 import { wakeGroup } from '../engine/move.ts';
 import { group, stand } from '../engine/setup.ts';
+import { attach } from '../engine/unit.ts';
 import { G2, occ, on } from '../engine/space.ts';
 import { moved, touch } from '../engine/query.ts';
 import type { GroupState, Hostile, Json, Side, SizeCode, Sq, State, Uid, Unit } from '../engine/types.ts';
@@ -26,9 +28,9 @@ export function placesWithin(s: State, at: Sq, sz: SizeCode, r: number): Sq[] {
   for (let q = 0; q < g.n; q++) { const d = distHalf(g.w, q, sz, at, 1); if (d <= r * 2 && canPlace(g, o, q, sz)) out.push({ q, d }); }
   return out.sort((a, b) => a.d - b.d || a.q - b.q).map((x) => x.q);
 }
-export interface Lay { units: { m: string; at?: Sq; name?: string; key?: string }[]; name: string; at: Sq; guard?: Sq; awake?: boolean; hostileToAll?: boolean; wait?: boolean; x?: Record<string, Json>; noCv?: boolean }
+export interface Lay { units: { m: string; at?: Sq; name?: string; key?: string; primary?: boolean }[]; name: string; at: Sq; guard?: Sq; awake?: boolean; hostileToAll?: boolean; wait?: boolean; x?: Record<string, Json>; noCv?: boolean }
 const naming = (s: State, m: string, own?: string): string => { const p = D.profile(m), n = s.units.filter((x) => x.key === m).length; return own ?? (n ? `${p.name} ${n + 1}` : p.name); };
-/** Makes a Group before the adventure starts. `wait` keeps it off the board. */
+/** Makes a Group before the adventure starts. `wait` keeps it off the board. A big Monster with a mark of its own size stands exactly there. */
 export function layGroup(g: G, d: Lay): GroupState {
   const s = g.s, gr = group(s, d.name, d.guard ?? d.at, !!d.awake && !d.wait), mates: Unit[] = [];
   if (d.hostileToAll) gr.hostileToAll = true;
@@ -36,8 +38,9 @@ export function layGroup(g: G, d: Lay): GroupState {
   for (const y of d.units) {
     const p = D.profile(y.m), u = enlist(s, actor(s, p, { side: 2, group: gr.n, name: naming(s, y.m, y.name), noCv: d.noCv }));
     if (y.key) (u.x ??= {}).key = y.key;
+    if (y.primary) (u.x ??= {}).primaryTarget = 1;
     if (d.wait) continue;
-    const at = y.at ?? d.at, q = roomNear(s, at, p.sz, 3, mates) ?? nearestPlaces(G2(s), occ(s), p.sz, { sq: at, sz: 1 })[0];
+    const at = y.at ?? d.at, drawn = y.at !== undefined && p.sz > 1 && Object.values(s.map.marks).some((c) => c[0] === at && c.length === p.sz * p.sz) && canPlace(G2(s), occ(s), at, p.sz, -1), q = drawn ? at : roomNear(s, at, p.sz, 3, mates) ?? nearestPlaces(G2(s), occ(s), p.sz, { sq: at, sz: 1 })[0];
     if (q === undefined) { u.at = 'gone'; continue; }
     stand(s, u, q); mates.push(u);
     g.emit('place', { u: u.id, sq: q, z: u.z, how: 'setup' });
@@ -63,15 +66,17 @@ export function setHostile(g: G, gr: GroupState, to: Hostile, side: Side, spare?
   g.emit('note', { k: 'text', text: `${gr.name}: now hostile to ${who}${spare === undefined ? '' : `, but not to the Heroes of ${p(spare)}`}.` });
 }
 
-interface Late { t: 'group' | 'new'; n?: number; d?: Reinforce; sq: Sq; tried?: number }
+/** `r`: the round in whose Monster Phase it was tried. The next Monster Phase is that of a later round. */
+interface Late { t: 'group' | 'new'; n?: number; d?: Reinforce; sq: Sq; r: number }
 const late = (s: State): Late[] => (s.scen.$late ??= []) as unknown as Late[];
+const tried = (s: State): number => (s.phase === 'monster' ? s.round : 0);
 /** A Group that was held back arrives. Without room within 2", it tries once more at the end of the next Monster Phase (11039). */
 export function arriveGroup(g: G, n: number, sq: Sq, again = false): boolean {
   const s = g.s, gr = s.groups[n - 1], us = gr.units.map((i) => s.units[i]).filter((u) => u.at === 'reserve');
   if (!us.length) return false;
   if (groupsOn(s) >= 6) { g.emit('reinforce', { n, ok: false, why: 'Six Monster Groups are on the battlefield' }); return false; }
   const q0 = placesWithin(s, sq, us[0].sz, 2)[0];
-  if (q0 === undefined) { if (!again) late(s).push({ t: 'group', n, sq }); g.emit('reinforce', { n, ok: false, why: again ? 'There is no room' : 'There is no room yet' }); return false; }
+  if (q0 === undefined) { if (!again) late(s).push({ t: 'group', n, sq, r: tried(s) }); g.emit('reinforce', { n, ok: false, why: again ? 'There is no room' : 'There is no room yet' }); return false; }
   if (gr.x) delete gr.x.wait;
   g.emit('reinforce', { n, ok: true, sq, name: gr.name });
   const mates: Unit[] = [];
@@ -101,16 +106,37 @@ export interface Reinforce {
   ready?: boolean;
   /** A bestiary Monster that is worth its printed CV after all. */
   cv?: boolean;
+  /** Those of an earlier event that found no room: Minion Swarm has counted already. */
+  rest?: boolean;
+  /** A party that may ignore the event has been asked (15452). */
+  asked?: boolean;
+}
+const swarmed = (s: State, d: Reinforce): string[] => d.units.flatMap((x) => Array.from({ length: d.rest ? x.n : swarm(s, x.m, x.n, !!DEF.of(s)?.minionSwarm) }, () => x.m));
+/** Hidden Ferry (15452): the party that may still ignore the first reinforcement event of this adventure. */
+export function ferry(s: State): { side: Side; ent: string } | null {
+  const l = ((s.scen.carried as Record<string, unknown> | undefined)?.ferry ?? []) as { side: Side; n: number; ent: string }[], used = Number(s.scen.$ferry ?? 0);
+  return l.find((x) => used < x.n) ?? null;
+}
+/** Why this event cannot resolve now, or null. */
+export function reinforceNo(s: State, d: Reinforce, again = false): string | null {
+  if (!again && s.phase === 'monster' && s.opts.mode === 'pve') { const c = s.scen.$sent as { r: number; n: number } | undefined; if (c?.r === s.round && c.n >= 2) return 'Two reinforcement events have already resolved in this Monster Phase'; }
+  const gr = s.groups.find((x) => x.x?.sent === d.key), live = !!gr && gr.units.some((i) => ['in', 'burrowed', 'swallowed'].includes(s.units[i].at));
+  if (!live && groupsOn(s) >= 6) return 'Six Monster Groups are on the battlefield';
+  const l = swarmed(s, d);
+  return l.length && placesWithin(s, d.sq, D.profile(l[0]).sz, 2)[0] === undefined ? 'There is no room' : null;
 }
 /** One reinforcement event (11037). Returns who arrived. */
 export function reinforce(g: G, d: Reinforce, again = false): Uid[] {
   const s = g.s, no = (why: string): Uid[] => { g.emit('reinforce', { ok: false, why, key: d.key }); return []; };
-  if (s.phase === 'monster' && s.opts.mode === 'pve') { const c = (s.scen.$sent ??= { r: 0, n: 0 }) as { r: number; n: number }; if (c.r !== s.round) { c.r = s.round; c.n = 0; } if (c.n >= 2) return no('Two reinforcement events have already resolved in this Monster Phase'); c.n++; }
+  const why = reinforceNo(s, d, again);
+  if (why === 'There is no room' && !again) { late(s).push({ t: 'new', d, sq: d.sq, r: tried(s) }); return no('There is no room yet'); }
+  if (why) return no(why);
+  const by = again || d.asked ? null : ferry(s);
+  if (by) { s.scen.$ferry = Number(s.scen.$ferry ?? 0) + 1; return no(`${C.name(by.ent)}: ignored`); }
+  // 14812: only events that resolve count, and what waits for room belongs to the event that sent it.
+  if (!again && s.phase === 'monster' && s.opts.mode === 'pve') { const c = (s.scen.$sent ??= { r: 0, n: 0 }) as { r: number; n: number }; if (c.r !== s.round) { c.r = s.round; c.n = 0; } c.n++; }
   let gr = s.groups.find((x) => x.x?.sent === d.key);
-  const live = !!gr && gr.units.some((i) => ['in', 'burrowed', 'swallowed'].includes(s.units[i].at));
-  if (!live && groupsOn(s) >= 6) return no('Six Monster Groups are on the battlefield');
-  const list = d.units.flatMap((x) => Array.from({ length: swarm(s, x.m, x.n, !!DEF.of(s)?.minionSwarm) }, () => x.m));
-  if (list.length && placesWithin(s, d.sq, D.profile(list[0]).sz, 2)[0] === undefined) { if (!again) late(s).push({ t: 'new', d, sq: d.sq }); return no(again ? 'There is no room' : 'There is no room yet'); }
+  const list = swarmed(s, d), rest: Record<string, number> = {};
   if (!gr) { gr = group(s, d.name ?? D.profile(list[0]).name, d.guard ?? d.sq, d.awake !== false); gr.x = { sent: d.key }; if (d.hostileToAll) gr.hostileToAll = true; if (d.hostile) setHostile(g, gr, d.hostile, d.side ?? 0); }
   const out: Uid[] = [], mates = gr.units.map((i) => s.units[i]).filter(on);
   g.emit('reinforce', { ok: true, n: gr.n, sq: d.sq, name: gr.name, key: d.key });
@@ -118,7 +144,7 @@ export function reinforce(g: G, d: Reinforce, again = false): Uid[] {
     if ((d.cap !== undefined || roleOf(m) === 'Minion') && gr.units.filter((i) => on(s.units[i]) && (d.cap !== undefined || roleOf(s.units[i].key) === 'Minion')).length >= (d.cap ?? 6)) break;
     if (d.total !== undefined && gr.units.length >= d.total) break;
     const p = D.profile(m), q = d.within !== undefined ? placesWithin(s, d.sq, p.sz, d.within)[0] : roomNear(s, d.sq, p.sz, 3, mates) ?? undefined;
-    if (q === undefined) continue;
+    if (q === undefined) { rest[m] = (rest[m] ?? 0) + 1; continue; }
     // 11039: a bestiary Monster that a rule sends is worth nothing. The scenario's own Monsters keep their printed CV.
     const u = enlist(s, actor(s, p, { side: 2, group: gr.n, name: naming(s, m), noCv: !(T.own.has(m) || d.cv) }));
     putAt(g, u, q, 'reinforce');
@@ -126,9 +152,38 @@ export function reinforce(g: G, d: Reinforce, again = false): Uid[] {
     out.push(u.id); mates.push(u);
   }
   if (gr.awake === false && d.awake !== false) wakeGroup(g, gr.n, 'reinforced');
+  if (!again && Object.keys(rest).length) late(s).push({ t: 'new', d: { ...d, rest: true, asked: true, units: Object.entries(rest).map(([m, n]) => ({ m, n })) }, sq: d.sq, r: tried(s) });
   return out;
 }
-defOps({
-  /** End of the Monster Phase: placements that found no room try once more. */
-  'x:late'(g) { const l = late(g.s).splice(0); g.drop(); for (const x of l) if (x.t === 'group') arriveGroup(g, x.n!, x.sq, true); else reinforce(g, x.d!, true); },
-});
+/** An NPC (11031): of no party and no Group, without activations. The rule with the id of its profile, if there is one, says what a Hero beside it can do. */
+export interface Npc { m: string; at: Sq; name?: string; key?: string; /** Monsters attack it. */ prey?: boolean; /** Coins to the party that leads it off the battlefield, and the Secondary Objective that it belongs to. */ worth?: number; sec?: string; rules?: string[] }
+export function placeNpc(g: G, d: Npc): Unit | null {
+  const s = g.s, p = D.profile(d.m), u = enlist(s, actor(s, p, { side: 2, name: d.name ?? p.name })), q = nearestPlaces(G2(s), occ(s), p.sz, { sq: d.at, sz: 1 })[0];
+  u.kind = 'npc'; u.mon = null; u.apMax = u.ap = 0;
+  u.x = { ...u.x, ...(d.key ? { key: d.key } : {}), ...(d.prey ? { prey: 1 } : {}), ...(d.worth ? { worth: d.worth } : {}), ...(d.sec ? { sec: d.sec } : {}) };
+  if (q === undefined) { u.at = 'gone'; return null; }
+  for (const r of [d.m, ...(d.rules ?? [])]) if (C.rules.has(r)) attach(g, u, r, -1, { t: 'adventure' });
+  if (s.phase === 'setup') { stand(s, u, q); moved(s); touch(s); g.emit('place', { u: u.id, sq: q, z: u.z, how: 'setup' }); } else putAt(g, u, q, 'arrives');
+  return u;
+}
+/** The rule `core.arrivals`. */
+export const OPS: Record<string, Handler> = {
+  /** End of the Monster Phase: placements that found no room try once more, in the phase after the one that failed (11039). */
+  arriveLate(g) {
+    const s = g.s, l = late(s), due = l.filter((x) => x.r !== s.round);
+    g.drop();
+    if (!due.length) return;
+    (s.scen as Record<string, unknown>).$late = l.filter((x) => x.r === s.round);
+    for (const x of due) if (x.t === 'group') arriveGroup(g, x.n!, x.sq, true); else reinforce(g, x.d!, true);
+  },
+  /** Start of the round: Random Monster Groups whose instruction names it (12649). */
+  arriveDue(g) {
+    const s = g.s, due = s.groups.filter((x) => x.x?.wait && x.x.round === s.round);
+    g.drop();
+    for (const x of due) {
+      const at = DEF.of(s)?.random?.[Number(x.x!.idx ?? -1)]?.edge?.(g);
+      const { w, h } = s.map, mids = [w >> 1, (h >> 1) * w + w - 1, (h - 1) * w + (w >> 1), (h >> 1) * w];
+      arriveGroup(g, x.n, at ?? mids[g.rd(4, 'battlefield edge', ['the north edge', 'the east edge', 'the south edge', 'the west edge'])]);
+    }
+  },
+};

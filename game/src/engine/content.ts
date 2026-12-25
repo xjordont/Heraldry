@@ -267,6 +267,8 @@ export class Content {
         if ([o.group, o.units, o.random].filter((y) => y !== undefined).length !== 1) throw new Error('arrive: it brings a group that waits, or units, or a random encounter');
         if (typeof o.random === 'object') { only(o.random, ['maxLvl', 'types'], 'random'); if (o.random.maxLvl !== undefined) compile(o.random.maxLvl); }
         if (o.else && !o.random) throw new Error('arrive: "else" belongs to a random encounter');
+        if (o.npc && !o.units) throw new Error('arrive: npc needs units');
+        if (o.worth !== undefined) { if (!o.npc) throw new Error('arrive: worth belongs to an npc'); compile(o.worth); }
         if (o.total !== undefined) compile(o.total);
         for (const u of o.units ?? []) { only(u, ['m', 'n'], 'units'); if (u.n !== undefined) dice(u.n); }
         if ((o.mid || o.free || o.near) && !/^edge:/.test(o.at ?? '')) throw new Error('arrive: mid, free, and near belong to an edge');

@@ -16,7 +16,7 @@ import { distTo, G2, objCells, occ, on } from '../engine/space.ts';
 import { marked, resolveSpot } from '../engine/target.ts';
 import { human } from '../engine/unit.ts';
 import type { Choice, GroupState, Json, Obj, Op, Side, Sq, State, Uid, Unit } from '../engine/types.ts';
-import { arriveGroup, reinforce, setHostile } from './arrivals.ts';
+import { arriveGroup, ferry, placeNpc, reinforce, reinforceNo, setHostile, type Reinforce } from './arrivals.ts';
 import { claim, reveal } from './objects.ts';
 import { anyPack, packName } from './random.ts';
 
@@ -299,6 +299,12 @@ MORE.arrive = (r: Run, o: As<'arrive'>) => {
   const g = r.g, s = g.s;
   let e: string | undefined;
   if (r.st === 2) return;
+  if (r.st === 3) {
+    const no = (take(r.f) as string[])[0] === 'yes', d = r.x.d as Reinforce;
+    s.scen.$ferry = Number(s.scen.$ferry ?? 0) + 1;
+    if (no) g.emit('reinforce', { ok: false, why: `${C.name(r.x.by)}: ignored`, key: d.key });
+    return setName(r.c, o.as ?? 'arrived', no ? [] : reinforce(g, { ...d, asked: true }));
+  }
   if (r.st === 0) {
     if (!says(r, o.if)) return;
     if (o.group !== undefined && !waiting(s, o.group).length) return;
@@ -327,12 +333,16 @@ MORE.arrive = (r: Run, o: As<'arrive'>) => {
     return setName(r.c, o.as ?? 'arrived', l.flatMap((y) => y.units.filter((i) => on(s.units[i]))));
   }
   let units = (o.units ?? []).map((y) => ({ m: y.m, n: Math.max(0, amount(r, y.n, 1)) })).filter((y) => y.n > 0), key = o.key ?? r.path, name = o.name;
+  if (o.npc) return setName(r.c, o.as ?? 'arrived', units.flatMap((y) => Array.from({ length: y.n }, () => placeNpc(g, { m: y.m, at: sq, ...(o.name ? { name: o.name } : {}), ...(o.key ? { key: o.key } : {}), ...(o.npc === 'prey' ? { prey: true } : {}), ...(o.worth === undefined ? {} : { worth: num(o.worth, ex(r)) }), ...(entOf(r).startsWith('sec.') ? { sec: entOf(r) } : {}) })?.id ?? -1)).filter((i) => i >= 0));
   if (o.random) {
     const w = o.random === true ? {} : o.random, p = anyPack(g, s, s.map.climate, s.opts.size, val(w.maxLvl), w.types?.split(' '));
     if (!p) { setName(r.c, o.as ?? 'arrived', []); return sub(r, `${r.path}.else`) ? 2 : undefined; }
     units = p.map((y) => ({ m: y.mon, n: y.n })); key += `:${s.groups.length + 1}`; name ??= packName(p);
   }
   const cap = val(o.cap), total = val(o.total), within = val(o.within);
-  setName(r.c, o.as ?? 'arrived', !units.length ? [] : reinforce(g, { key, units, sq, awake: o.awake !== false, ...(name ? { name } : {}), ...(o.hostile ? { hostile: o.hostile, side: partyOf(r) } : {}), ...(cap === undefined ? {} : { cap }), ...(total === undefined ? {} : { total }), ...(within === undefined ? {} : { within }), ...(o.cv ? { cv: true } : {}), ...(o.ready ? { ready: true } : {}) }));
+  const d: Reinforce = { key, units, sq, awake: o.awake !== false, ...(name ? { name } : {}), ...(o.hostile ? { hostile: o.hostile, side: partyOf(r) } : {}), ...(cap === undefined ? {} : { cap }), ...(total === undefined ? {} : { total }), ...(within === undefined ? {} : { within }), ...(o.cv ? { cv: true } : {}), ...(o.ready ? { ready: true } : {}) };
+  const by = units.length && !reinforceNo(s, d) ? ferry(s) : null, p = by ? s.parties[by.side] : null;
+  if (by && p) { r.x.d = d; r.x.by = by.ent; g.ask(by.side, 'pick', p.leader, `${C.name(by.ent)}: ignore these reinforcements?`, [{ id: 'yes', label: 'Ignore them' }, { id: 'no', label: 'Let them come' }], { ent: by.ent, ctx: { suggest: 'yes' } }); return 3; }
+  setName(r.c, o.as ?? 'arrived', !units.length ? [] : reinforce(g, d));
 };
 const waiting = (s: State, k: string): GroupState[] => s.groups.filter((x) => x.x?.wait && (x.name === k || String(x.n) === k || !!x.x[k]));

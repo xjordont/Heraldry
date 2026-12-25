@@ -7,6 +7,7 @@ import type { GameOptions, Json, Side, State, Unit } from '../engine/types.ts';
 import { defOps, Illegal, inject, K, NotBuilt, WAIT, type Stepped } from './core.ts';
 import { COMMAND, crewFacts } from './crew.ts';
 import { rolloff } from './expedition.ts';
+import { finaleWords } from './finale.ts';
 import { perks } from './perks.ts';
 import { contractFacts } from './town.ts';
 import type { Account, Campaign, CarriedOut, From, Gear, HeroEnd, LastingFor, Next, Party, Result, SideEnd } from './types.ts';
@@ -52,7 +53,7 @@ export function battleOf(c: Campaign): Battle {
   if (crew.length) facts.crew = crew;
   all.forEach((l, side) => { for (const n of l) if (n.x.k === 'fact' && !(n.hero && !c.parties[side].active.includes(n.hero))) ((facts[n.x.key] ??= []) as Json[]).push({ side, ent: n.ent, ...(n.hero ? { hero: n.hero } : {}), ...(n.x.n !== undefined ? { n: n.x.n } : {}), ...(n.x.v !== undefined ? { v: n.x.v } : {}) }); });
   return {
-    opts: { seed: v.seed, mode: k.rival ? 'pvpve' : 'pve', profile: 'core', scenario: v.scenario, size: v.size, variants: [...c.variants, ...(more ? [`groups:${more}`] : [])], ...(v.weather ? { weather: v.weather } : {}) },
+    opts: { seed: v.seed, mode: k.rival ? 'pvpve' : 'pve', profile: 'core', scenario: v.scenario, size: v.size, variants: [...c.variants, ...finaleWords(v), ...(more ? [`groups:${more}`] : [])], ...(v.weather ? { weather: v.weather } : {}) },
     setup: {
       parties: c.parties.map((p, i) => {
         const crew = k.crew(p.side), lead = crew.findIndex((m) => m.hero.id === p.leader), here = new Set(p.active);

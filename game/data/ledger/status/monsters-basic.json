@@ -24,7 +24,7 @@
 {"id": "mon.satyr-reveler.fleet", "status": "tested", "tests": ["mon.satyr-reveler.fleet (7911): Shift 2\" toward the nearest Cover Terrain after an attack, and after Lulling Pipes"], "implementedBy": "monsters-basic author"},
 {"id": "mon.satyr-reveler.resistant", "status": "tested", "tests": ["mon.satyr-reveler.resistant (7912) and mon.satyr-reveler.fey (7910)"], "implementedBy": "monsters-basic author"},
 {"id": "mon.gorebeak-bear", "status": "tested", "tests": ["mon.gorebeak-bear.multi-attack (8101): mon.gorebeak-bear.goring-beak and mon.gorebeak-bear.claws when no charge is possible"], "implementedBy": "monsters-basic author"},
-{"id": "mon.gorebeak-bear.charging-gore", "status": "tested", "tests": ["mon.gorebeak-bear.charging-gore (8098): a full straight line, one Goring Beak with 1d8 more, and it ends", "mon.gorebeak-bear.charging-gore (8098): too far, so they only run"], "implementedBy": "monsters-basic author"},
+{"id": "mon.gorebeak-bear.charging-gore", "status": "tested", "tests": ["mon.gorebeak-bear.charging-gore (8098): a full straight line, one Goring Beak with 1d8 more, and it ends", "mon.gorebeak-bear.charging-gore (8098): too far, so they only run", "mon.gorebeak-bear.charging-gore (8098): no charge when a wall cuts the run short of the full Speed"], "implementedBy": "monsters-basic author"},
 {"id": "mon.gorebeak-bear.multi-attack", "status": "tested", "tests": ["mon.gorebeak-bear.multi-attack (8101): mon.gorebeak-bear.goring-beak and mon.gorebeak-bear.claws when no charge is possible"], "implementedBy": "monsters-basic author"},
 {"id": "mon.gorebeak-bear.goring-beak", "status": "tested", "tests": ["mon.gorebeak-bear.multi-attack (8101): mon.gorebeak-bear.goring-beak and mon.gorebeak-bear.claws when no charge is possible"], "implementedBy": "monsters-basic author"},
 {"id": "mon.gorebeak-bear.claws", "status": "tested", "tests": ["mon.gorebeak-bear.multi-attack (8101): mon.gorebeak-bear.goring-beak and mon.gorebeak-bear.claws when no charge is possible"], "implementedBy": "monsters-basic author"},
@@ -49,5 +49,16 @@
 {"id": "mon.ice-wyrm.multi-attack", "status": "tested", "tests": ["mon.ice-wyrm.multi-attack: mon.ice-wyrm.bite and two mon.ice-wyrm.claws, each with 1d4 ice"], "implementedBy": "monsters-basic author"},
 {"id": "mon.ice-wyrm.tail-sweep", "status": "tested", "tests": ["mon.ice-wyrm.tail-sweep: at the start, all within 2\" but the Primary Target"], "implementedBy": "monsters-basic author"},
 {"id": "mon.ice-wyrm.terror-aura", "status": "tested", "tests": ["mon.ice-wyrm.terror-aura and mon.ice-wyrm.ice-glide are attached"], "implementedBy": "monsters-basic author"},
-{"id": "mon.ice-wyrm.ice-glide", "status": "tested", "tests": ["mon.ice-wyrm.terror-aura and mon.ice-wyrm.ice-glide are attached"], "implementedBy": "monsters-basic author"}
+{"id": "mon.ice-wyrm.ice-glide", "status": "tested", "tests": ["mon.ice-wyrm.terror-aura and mon.ice-wyrm.ice-glide are attached"], "implementedBy": "monsters-basic author"},
+{"id": "mon.the-ancient-void-dragon", "status": "tested", "tests": ["mon.the-ancient-void-dragon (10183)"], "implementedBy": "monsters-basic author"},
+{"id": "mon.the-ancient-void-dragon.unmaking-breath", "status": "tested", "tests": ["mon.the-ancient-void-dragon.unmaking-breath (10190)"], "implementedBy": "monsters-basic author"},
+{"id": "mon.the-ancient-void-dragon.wingbeat", "status": "tested", "tests": ["mon.the-ancient-void-dragon.wingbeat (10191): on 5+", "mon.the-ancient-void-dragon.wingbeat (10191): whoever"], "implementedBy": "monsters-basic author"},
+{"id": "mon.the-ancient-void-dragon.multi-attack", "status": "tested", "tests": ["mon.the-ancient-void-dragon.multi-attack (10194): mon.the-ancient-void-dragon.void-bite", "mon.the-ancient-void-dragon.multi-attack (10194): and at one"], "implementedBy": "monsters-basic author"},
+{"id": "mon.the-ancient-void-dragon.void-bite", "status": "tested", "tests": ["mon.the-ancient-void-dragon.multi-attack (10194): mon.the-ancient-void-dragon.void-bite"], "implementedBy": "monsters-basic author"},
+{"id": "mon.the-ancient-void-dragon.claws", "status": "tested", "tests": ["mon.the-ancient-void-dragon.multi-attack (10194): mon.the-ancient-void-dragon.void-bite"], "implementedBy": "monsters-basic author"},
+{"id": "mon.the-ancient-void-dragon.fly", "status": "tested", "tests": ["mon.the-ancient-void-dragon.immune (10200)"], "implementedBy": "monsters-basic author"},
+{"id": "mon.the-ancient-void-dragon.immune", "status": "tested", "tests": ["mon.the-ancient-void-dragon.immune (10200)"], "implementedBy": "monsters-basic author"},
+{"id": "mon.the-ancient-void-dragon.resistant", "status": "tested", "tests": ["mon.the-ancient-void-dragon.immune (10200)"], "implementedBy": "monsters-basic author"},
+{"id": "mon.the-ancient-void-dragon.star-devouring-presence", "status": "tested", "tests": ["mon.the-ancient-void-dragon.star-devouring-presence (10202)"], "implementedBy": "monsters-basic author"},
+{"id": "mon.the-ancient-void-dragon.unyielding-will", "status": "tested", "tests": ["mon.the-ancient-void-dragon.unyielding-will (10203)"], "implementedBy": "monsters-basic author"}
 ]

@@ -39,7 +39,7 @@ export default {
     },
     'tal.paladin.holy-retribution': {
       reacts: [{
-        id: 'retribution', name: 'Holy Retribution', on: 'declare', cost: { ap: 1, nrg: 1 }, protects: 'none', if: 'atk.harmful && enemy(self, by) && adj(self, by) && in(atk.aff, self)',
+        id: 'retribution', name: 'Holy Retribution', on: ['declare', 'loss'], cost: { ap: 1, nrg: 1 }, protects: 'none', if: '(atk.harmful || atk.loss) && enemy(self, by) && adj(self, by) && in(atk.aff, self)',
         do: [{ op: 'later', if: 'atk.dealtTo(self) > 0', do: [{ op: 'damage', to: 'by', roll: '1d4 + SPI', type: 'holy' }] }],
       }],
     },
@@ -51,11 +51,9 @@ export default {
     },
     'tal.paladin.crusaders-charge': {
       on: [{
-        at: 'attackDeclared', once: 'act', if: "self.acting && atk.melee && atk.weapon && run(self, tgt, 'act') >= 3",
-        do: [
-          { op: 'set', key: 'charged', v: 'tgt.id' },
-          { op: 'grant', to: 'self', until: 'source', v: { foe: "n('charged')" }, rule: { name: "Crusader's Charge", mods: [{ q: 'bonusDice', v: '1d6', type: 'holy' }], on: [{ at: 'attackDamaged', if: "tgt.id == v('foe')", do: [{ op: 'push', to: 'tgt', d: 2, from: 'self' }] }] } },
-        ],
+        // Of a Sweep, any target will do that the Paladin has charged at, whichever was named first.
+        at: 'attackDeclared', once: 'act', if: "self.acting && atk.melee && atk.weapon && count('enemies', self, 99, in(atk.tg, it) && run(self, it, 'act') >= 3) > 0",
+        do: [{ op: 'grant', to: 'self', until: 'source', rule: { name: "Crusader's Charge", mods: [{ q: 'bonusDice', v: '1d6', type: 'holy' }], on: [{ at: 'attackDamaged', if: "run(self, tgt, 'act') >= 3", do: [{ op: 'push', to: 'tgt', d: 2, from: 'self' }] }] } }],
       }],
     },
     'tal.paladin.beacon-of-the-just': {
@@ -85,5 +83,5 @@ export default {
       }],
     },
   },
-  numbers: { 'tal.paladin.avenging-step': '99 is "at any distance": only the enemy has to be within 6"' },
+  numbers: { 'tal.paladin.crusaders-charge': '99 is "at any distance": the attack itself decides whom it reaches', 'tal.paladin.avenging-step': '99 is "at any distance": only the enemy has to be within 6"' },
 } satisfies EffectFile;

@@ -1,0 +1,281 @@
+[
+ {
+  "id": "cls.fighter",
+  "status": "tested",
+  "tests": [
+   "cls.fighter (2746): Martial, STR +2, DEX +1, SPI -1, +5 HP and +3 for each Level, no casting, and no NRG"
+  ],
+  "implementedBy": "class-1 author"
+ },
+ {
+  "id": "pkg.fighter.a",
+  "status": "tested",
+  "tests": [
+   "pkg.fighter.a (2757): the Vanguard has a Shortsword, a Targe, a Ring Shirt, and a Dagger"
+  ],
+  "implementedBy": "class-1 author"
+ },
+ {
+  "id": "pkg.fighter.b",
+  "status": "tested",
+  "tests": [
+   "pkg.fighter.b (2758): the Ravager has a Great Falchion, a Ring Shirt, a Javelin, and Bandages"
+  ],
+  "implementedBy": "class-1 author"
+ },
+ {
+  "id": "pkg.fighter.c",
+  "status": "tested",
+  "tests": [
+   "pkg.fighter.c (2759): the Duelist has a Main-Gauche, a Leather Coat, a Healer's Kit, Bandages, a Rope, and 4c"
+  ],
+  "implementedBy": "class-1 author"
+ },
+ {
+  "id": "tal.fighter.combat-mastery",
+  "status": "tested",
+  "tests": [
+   "tal.fighter.combat-mastery (2763): the second weapon attack has no Disadvantage, and the third has it"
+  ],
+  "implementedBy": "class-1 author"
+ },
+ {
+  "id": "tal.fighter.war-master",
+  "status": "tested",
+  "tests": [
+   "tal.fighter.war-master (2777): no melee weapon attack has Disadvantage from Multiple Attacks",
+   "tal.fighter.war-master (2777): a thrown attack after a melee one is not spared"
+  ],
+  "implementedBy": "class-1 author"
+ },
+ {
+  "id": "tal.fighter.shield-drill",
+  "status": "tested",
+  "tests": [
+   "tal.fighter.shield-drill (2764): +1 AV with a shield against melee weapon attacks, of Monsters too (R-69), and against nothing else"
+  ],
+  "implementedBy": "class-1 author",
+  "ruling": "R-69"
+ },
+ {
+  "id": "tal.fighter.no-escape",
+  "status": "tested",
+  "tests": [
+   "tal.fighter.no-escape (2765): 1 AP, before the Shift: Disadvantage, no STR, and then the Shift is completed",
+   "tal.fighter.no-escape (2765): only for a Shift that leaves the melee distance, and only with a melee weapon",
+   "tal.fighter.no-escape (2765): an enemy who can no longer act does not complete the Shift",
+   "tal.fighter.no-escape (2765): the attack is not part of the multi-attack chain",
+   "tal.fighter.no-escape (2765): not for a Shift outside their own activation"
+  ],
+  "implementedBy": "class-1 author"
+ },
+ {
+  "id": "tal.fighter.duelists-riposte",
+  "status": "tested",
+  "tests": [
+   "tal.fighter.duelists-riposte (2766): 1 more AP with a Parry, and one melee weapon attack after a Parry that succeeded",
+   "tal.fighter.duelists-riposte (2766): the attack comes after the normal Riposte, and none after a failed Parry"
+  ],
+  "implementedBy": "class-1 author"
+ },
+ {
+  "id": "tal.fighter.guard-break",
+  "status": "tested",
+  "tests": [
+   "tal.fighter.guard-break (2770): 1 AV less against your melee weapon attack, on top of nothing else, and not against a ranged one",
+   "tal.fighter.guard-break (2770): a Parry total against it is 1 lower"
+  ],
+  "implementedBy": "class-1 author"
+ },
+ {
+  "id": "tal.fighter.relentless",
+  "status": "tested",
+  "tests": [
+   "tal.fighter.relentless (2771): after a Push that succeeds, one melee weapon attack on the same target for 0 AP, in the chain",
+   "tal.fighter.relentless (2771): after the Push has resolved, so an attack that is then out of reach is lost (R-63), and none after a failure",
+   "tal.fighter.relentless (2771): after a Trip too, against the Prone target"
+  ],
+  "implementedBy": "class-1 author",
+  "ruling": "R-63"
+ },
+ {
+  "id": "tal.fighter.iron-discipline",
+  "status": "tested",
+  "tests": [
+   "tal.fighter.iron-discipline (2772): 1 AP to reroll a failed STR, DEX, or SPI Check, and the new result holds",
+   "tal.fighter.iron-discipline (2772): not an INT Check, not one that passes, and not one that is part of a Reaction"
+  ],
+  "implementedBy": "class-1 author",
+  "ruling": "A Casting Check is not a STR, DEX, or SPI Check (2772). The AP is committed when a damaging effect is declared (1433)."
+ },
+ {
+  "id": "tal.fighter.spiked-armour",
+  "status": "tested",
+  "tests": [
+   "tal.fighter.spiked-armour (2773): an adjacent enemy whose attack damaged you loses 1 HP",
+   "tal.fighter.spiked-armour (2773): also after a successful Parry, but not after a failed one that did no harm, nor without Chest armour",
+   "tal.fighter.spiked-armour (2773): an enemy who is not adjacent loses nothing"
+  ],
+  "implementedBy": "class-1 author"
+ },
+ {
+  "id": "tal.fighter.commanding-presence",
+  "status": "tested",
+  "tests": [
+   "tal.fighter.commanding-presence (2778): when your melee weapon attack damages, an ally may Shift 2\" and attack for 0 AP, once per round",
+   "tal.fighter.commanding-presence (2778): not without damage, not without an ally within 6\", and not for a ranged attack"
+  ],
+  "implementedBy": "class-1 author"
+ },
+ {
+  "id": "tal.fighter.killing-pursuit",
+  "status": "tested",
+  "tests": [
+   "tal.fighter.killing-pursuit (2779): 2 AP: Shift up to 2\" after them, and one base die counts as its maximum, with its Critical Hit and explosion",
+   "tal.fighter.killing-pursuit (2779): a Shift answers too (R-64), and there is no attack on one who stays out of reach",
+   "tal.fighter.killing-pursuit (2779): not outside their own activation, and not for forced movement (R-64)"
+  ],
+  "implementedBy": "class-1 author",
+  "ruling": "R-64"
+ },
+ {
+  "id": "cls.berserker",
+  "status": "tested",
+  "tests": [
+   "cls.berserker (2783): Martial, STR +1, DEX +1, INT -1, +6 HP and +2 for each Level, no casting, and no NRG"
+  ],
+  "implementedBy": "class-1 author"
+ },
+ {
+  "id": "pkg.berserker.a",
+  "status": "tested",
+  "tests": [
+   "pkg.berserker.a (2794): the Raging Brute has a Morningstar, a Hide Cuirass, and a Handaxe"
+  ],
+  "implementedBy": "class-1 author"
+ },
+ {
+  "id": "pkg.berserker.b",
+  "status": "tested",
+  "tests": [
+   "pkg.berserker.b (2795): the Pit Fighter has a Club, a Targe, a Leather Coat, 2 Bandages, and 3c"
+  ],
+  "implementedBy": "class-1 author"
+ },
+ {
+  "id": "pkg.berserker.c",
+  "status": "tested",
+  "tests": [
+   "pkg.berserker.c (2796): Twin Fury has 3 Handaxes, a Leather Coat, a Targe, Bandages, and 1c"
+  ],
+  "implementedBy": "class-1 author"
+ },
+ {
+  "id": "tal.berserker.hewing-strike",
+  "status": "tested",
+  "tests": [
+   "tal.berserker.hewing-strike (2800): after a kill, 1 AP: Shift 1\" and attack another enemy with the same weapon, in the chain",
+   "tal.berserker.hewing-strike (2800): declined it is gone, and it is not offered without a kill or after a ranged one",
+   "tal.berserker.hewing-strike (2800): the Hero who was just reduced to 0 HP is not \"another enemy\""
+  ],
+  "implementedBy": "class-1 author",
+  "ruling": "R-65"
+ },
+ {
+  "id": "tal.berserker.blood-frenzy",
+  "status": "tested",
+  "tests": [
+   "tal.berserker.blood-frenzy (2801): +2 damage against an enemy at half their Max HP or less, and not above",
+   "tal.berserker.blood-frenzy (2801): in a Sweep only against those who are at half"
+  ],
+  "implementedBy": "class-1 author"
+ },
+ {
+  "id": "tal.berserker.reckless-charge",
+  "status": "tested",
+  "tests": [
+   "tal.berserker.reckless-charge (2802): 2 more damage after a Move of at least 3\" straight toward the target",
+   "tal.berserker.reckless-charge (2802): a Shift is not the Move action, and a ranged attack gets nothing"
+  ],
+  "implementedBy": "class-1 author",
+  "ruling": "In a Sweep the 2 damage is added for each target that the straight line led toward."
+ },
+ {
+  "id": "tal.berserker.rage",
+  "status": "tested",
+  "tests": [
+   "tal.berserker.rage (2803): +2 damage with melee weapon attacks at half your Max HP or less"
+  ],
+  "implementedBy": "class-1 author"
+ },
+ {
+  "id": "tal.berserker.deathless-rage",
+  "status": "tested",
+  "tests": [
+   "tal.berserker.deathless-rage (2807): damage in your activation leaves you on 1 HP and Stunned until the end of the round, once",
+   "tal.berserker.deathless-rage (2807): it works again in the next round",
+   "tal.berserker.deathless-rage (2807): once per round, never against HP loss, and not outside your activation"
+  ],
+  "implementedBy": "class-1 author"
+ },
+ {
+  "id": "tal.berserker.bonebreaker",
+  "status": "tested",
+  "tests": [
+   "tal.berserker.bonebreaker (2808): a Critical Hit with a blunt weapon deals 4 more, and one with a slashing weapon does not"
+  ],
+  "implementedBy": "class-1 author"
+ },
+ {
+  "id": "tal.berserker.smash",
+  "status": "tested",
+  "tests": [
+   "tal.berserker.smash (2809): 2 AP: move in a straight line, attack, and Push them 1\" away if it damages them",
+   "tal.berserker.smash (2809): no Push without damage, and no attack when 6\" are not enough",
+   "tal.berserker.smash (2809): the movement may trigger a Reflex Attack"
+  ],
+  "implementedBy": "class-1 author",
+  "ruling": "R-66"
+ },
+ {
+  "id": "tal.berserker.whirlwind",
+  "status": "tested",
+  "tests": [
+   "tal.berserker.whirlwind (2810): 2 AP: Shift 1\", then one attack on each of up to 2 enemies within 2\", each in the chain",
+   "tal.berserker.whirlwind (2810): the Shift comes first, and its attacks cannot use Sweep, though two enemies are within 2\"",
+   "tal.berserker.whirlwind (2810): the Shift of 1\" can bring an enemy within 2\""
+  ],
+  "implementedBy": "class-1 author",
+  "ruling": "R-67"
+ },
+ {
+  "id": "tal.berserker.pain-fuelled",
+  "status": "tested",
+  "tests": [
+   "tal.berserker.pain-fuelled (2814): at half HP the first melee weapon attack of each activation rolls one more die, and the second does not",
+   "tal.berserker.pain-fuelled (2814): nothing above half, and the bonus of that activation is lost with the first attack (R-68)",
+   "tal.berserker.pain-fuelled (2814): a thrown attack is not the first melee weapon attack"
+  ],
+  "implementedBy": "class-1 author",
+  "ruling": "R-68"
+ },
+ {
+  "id": "tal.berserker.last-stand",
+  "status": "tested",
+  "tests": [
+   "tal.berserker.last-stand (2815): at half HP, +2 AV and Disadvantage on enemy weapon attacks",
+   "tal.berserker.last-stand (2815): against a Monster too (R-69)"
+  ],
+  "implementedBy": "class-1 author",
+  "ruling": "R-69"
+ },
+ {
+  "id": "tal.berserker.red-mist",
+  "status": "tested",
+  "tests": [
+   "tal.berserker.red-mist (2816): after a kill with a slashing melee attack, the next one meets no AV, and the one after it does",
+   "tal.berserker.red-mist (2816): not after a blunt kill, not in another activation, and Parry applies normally"
+  ],
+  "implementedBy": "class-1 author"
+ }
+]

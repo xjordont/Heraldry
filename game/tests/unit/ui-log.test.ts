@@ -84,3 +84,21 @@ describe('log over many real fights', () => {
     expect(bad).toEqual([]);
   });
 });
+
+describe('Checks and Bosses in the log', () => {
+  const check = (x: Record<string, unknown>) => { const t = scene(); return told([{ t: 'check', n: 0, u: t.id('E'), ab: 'STR', kind: 'trip', d: [13, 4], nat: 4, mod: 0, parts: [], adv: [], dis: [], total: 4, ok: false, ...x } as unknown as Ev], t.s).lines.find((l) => l.k === 'say')!; };
+  it('names Disadvantage and Advantage by what the Check had (1217)', () => {
+    expect(check({ dis: ['Trip'] }).text).toContain('With **Disadvantage**, 1d20 = 13 and 4, keep 4');
+    expect(check({ adv: ['Help'], nat: 13, total: 13, ok: true }).text).toContain('With **Advantage**, 1d20 = 13 and 4, keep 13');
+  });
+  it('compares the total with the target number, and never with the number of a combatant', () => {
+    expect(check({ vs: 5 }).sums[0].total).toBe('4 against 12');
+    expect(check({ vs: 5, tn: 14 }).sums[0].total).toBe('4 against 14');
+  });
+  it('tells of Relentless Assault after the first Hero too, whose number is 0', () => {
+    const t = table({ rows: ['A..WWW', '...WWW', '...WWW'], who: { A: { plain: [0, 0, 0, 0] }, W: { m: 'mon.the-ancient-void-dragon' } } }), boss = t.id('W'), ev = (assault?: number) => told([{ t: 'act.start', n: 0, u: boss, ...(assault === undefined ? {} : { assault }) } as unknown as Ev], t.s).lines.map((l) => l.text).join(' ');
+    expect(ev(0)).toContain('**Relentless Assault:**');
+    expect(ev(3)).toContain('**Relentless Assault:**');
+    expect(ev()).not.toContain('Relentless');
+  });
+});

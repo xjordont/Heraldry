@@ -2,6 +2,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { openSrc } from '../../src/engine/flow.ts';
 import type { AiNote, CondName, DmgType } from '../../src/engine/types.ts';
+import { maxHp } from '../../src/engine/query.ts';
 import { addCond } from '../../src/engine/unit.ts';
 import { threat } from '../../src/monsters/index.ts';
 import { ready, table, type Table, type TableOpts, type Who } from '../kit.ts';
@@ -26,7 +27,7 @@ const immune = (t: Table, who: string, l: CondName[]): void => { for (const c of
 const burn = (t: Table, who: string, type: DmgType): void => { t.run((g) => { const src = openSrc(g, { k: 'hazard', by: -1, ent: 'test', name: 'Test', types: [type], tg: [t.id(who)], aff: [t.id(who)] }); g.push('harm', { u: -1, sid: src.id, tg: [t.id(who)], base: [], flat: [{ n: 9, type }], plain: true, noAv: true }); }); };
 
 const WOLF = 'mon.learn.dire-wolf', GOBLIN = 'mon.basic.goblin', SKEL = 'mon.basic.skeleton-warrior', BANDIT = 'mon.basic.bandit', OGRE = 'mon.basic.ogre';
-const SATYR = 'mon.satyr-reveler', BEAR = 'mon.gorebeak-bear', GARG = 'mon.gargoyle', WYRM = 'mon.ice-wyrm';
+const SATYR = 'mon.satyr-reveler', BEAR = 'mon.gorebeak-bear', GARG = 'mon.gargoyle', WYRM = 'mon.ice-wyrm', VOID = 'mon.the-ancient-void-dragon';
 
 describe('learning and Basic Mode profiles', () => {
   it('mon.learn.dire-wolf (16220): Bite, and Takedown with a STR Check', () => {
@@ -189,6 +190,11 @@ describe('Gorebeak Bear (8089)', () => {
     expect(attacks(t)).toEqual([]);
     expect(notes(t)).toHaveLength(1);
   });
+  it('mon.gorebeak-bear.charging-gore (8098): no charge when a wall cuts the run short of the full Speed', () => {
+    const t = field(['A...i.GG', '....i.GG', '........', '........'], { G: BEAR }).start('G');
+    expect(notes(t)[0].by).toBe('visible');
+    expect(notes(t)[0].skip).toMatchObject([{ name: 'Charging Gore', why: 'no legal route' }]);
+  });
   it('mon.gorebeak-bear.multi-attack (8101): mon.gorebeak-bear.goring-beak and mon.gorebeak-bear.claws when no charge is possible', () => {
     const t = field(['AGG', '.GG'], { G: BEAR }).dice([10, 4, 'Goring Beak'], [8, 3, 'Claws'], [20, 15, 'Pin']).start('G');
     expect(attacks(t)).toEqual(['Goring Beak>A', 'Claws>A']);
@@ -268,6 +274,95 @@ describe('Ice Wyrm (13687)', () => {
   });
   it('mon.ice-wyrm.terror-aura and mon.ice-wyrm.ice-glide are attached', () => {
     expect(field(['A..WW', '...WW'], { W: WYRM }).u('W').rules.map((r) => r.r)).toEqual(expect.arrayContaining(['sa.terror-aura', 'sa.ice-glide']));
+  });
+});
+
+describe('Great Forest Boar (12053)', () => {
+  it('mon.great-forest-boar.target-priority (12053): whoever damaged them last, although another is nearer, and else the nearest', () => {
+    const prim = (hit: string): string => { const t = field(['A..WW...B', '...WW....'], { W: 'mon.great-forest-boar' }); if (hit) t.set((s) => { s.units[t.id('W')].mon!.lastHit = t.id(hit); }); t.start('W'); return t.u(notes(t)[0].prim).name; };
+    expect([prim('B'), prim('A'), prim('')]).toEqual(['B', 'A', 'A']);
+  });
+  it('mon.great-forest-boar.target-priority (12053): not when that enemy is no valid target', () => {
+    const t = field(['A..WW...B', '...WW....'], { W: 'mon.great-forest-boar' });
+    t.set((s) => { s.units[t.id('W')].mon!.lastHit = t.id('B'); }).run((g) => { addCond(g, g.s.units[t.id('B')], 'invisible'); });
+    t.start('W');
+    expect(t.u(notes(t)[0].prim).name).toBe('A');
+  });
+});
+
+describe('The Ancient Void Dragon (10181)', () => {
+  const near = ['WWW.A...', 'WWW.....', 'WWW.B...'], beside = ['WWW.......', 'WWWA......', 'WWW.......'], none: [number, number, string][] = [[6, 5, 'AI Step 1'], [6, 4, 'AI Step 2']];
+  /** The activation with many seeds, for what must hold whatever the dice show. */
+  const many = (rows: string[], h: Record<string, Partial<Who>>): Table[] => Array.from({ length: 60 }, (_, i) => field(rows, { W: VOID }, h, { seed: i + 1 }).start('W'));
+  it('mon.the-ancient-void-dragon.unmaking-breath (10190): on a 6, a cone over the most enemies, 4d8 necrotic, 3 Max HP less, and it ends', () => {
+    const t = field(near, { W: VOID }, { A: { hp: 39 }, B: { hp: 40 } }).dice([6, 6, 'AI Step 1'], [8, 2, 'Unmaking'], [8, 3, 'Unmaking'], [8, 4, 'Unmaking'], [8, 5, 'Unmaking']).start('W');
+    expect(notes(t).map((n) => n.name)).toEqual(['Unmaking Breath']);
+    expect([t.u('A').hp, t.u('B').hp, maxHp(t.s, t.u('B'))]).toEqual([25, 26, 37]);
+    expect([attacks(t), t.left]).toEqual([[], 0]);
+    t.free().round();
+    expect(maxHp(t.s, t.u('B'))).toBe(37);
+  });
+  it('mon.the-ancient-void-dragon.wingbeat (10191): on 5+, STR or Pushed 3" away and Prone, and the activation goes on', () => {
+    const l = many(beside, { A: { hp: 200 } }).filter((t) => notes(t)[0].name === 'Wingbeat' && has(t, 'A', 'prone'));
+    expect(l.length).toBeGreaterThan(2);
+    for (const t of l) {
+      expect(notes(t).map((n) => n.by)).toEqual(['step', 'visible']);
+      expect(notes(t)[0].roll!.r).toBeGreaterThanOrEqual(5);
+      expect([at(t, 'A'), has(t, 'A', 'prone')]).toEqual([[6, 1], true]);
+      // Reach 2: the nearest position from which they can attack is 2 squares away (7699), where the Claws have no legal target and are skipped (7749).
+      expect(attacks(t)).toEqual(['Void Bite>A']);
+    }
+  });
+  it('mon.the-ancient-void-dragon.wingbeat (10191): whoever passes stays, and it is not valid with nobody within 3"', () => {
+    const l = many(beside, { A: { hp: 200, plain: [9, 0, 0, 0] } }).filter((t) => notes(t)[0].name === 'Wingbeat' && !has(t, 'A', 'prone'));
+    expect(l.length).toBeGreaterThan(2);
+    for (const t of l) expect([at(t, 'A'), notes(t)[1].by]).toEqual([[3, 1], 'engaged']);
+    for (const t of many(['WWW....A', 'WWW.....', 'WWW.....'], {})) expect(notes(t)[0].name).not.toBe('Wingbeat');
+  });
+  it('mon.the-ancient-void-dragon.multi-attack (10194): mon.the-ancient-void-dragon.void-bite and two mon.the-ancient-void-dragon.claws at the nearest above 0 HP', () => {
+    const t = field(['AWWWB', '.WWW.', '.WWW.'], { W: VOID }, { A: { hp: 0 }, B: { hp: 40 } }).dice(...none, [8, 3, 'Void Bite'], [8, 4, 'Void Bite'], [6, 2, 'Void Bite'], [8, 5, 'Claws'], [8, 6, 'Claws']).start('W');
+    expect(attacks(t)).toEqual(['Void Bite>B', 'Claws>B', 'Claws>B']);
+    // 3 + 4 + 4 + 2, 5 + 3, and 6 + 3.
+    expect(t.u('B').hp).toBe(40 - 13 - 8 - 9);
+  });
+  it('mon.the-ancient-void-dragon.multi-attack (10194): and at one at 0 HP when nobody else is left', () => {
+    const t = field(['AWWW', '.WWW', '.WWW'], { W: VOID }, { A: { hp: 0 } }, { seed: 1 }).start('W');
+    expect(notes(t).at(-1)!.by).not.toBe('step');
+    expect(attacks(t)[0]).toBe('Void Bite>A');
+  });
+  it('mon.the-ancient-void-dragon (10183): a Boss evaluates no AI Steps in a later activation of the round, and makes the whole Multi-Attack', () => {
+    const t = field(beside, { W: VOID }, { A: { hp: 200 } }).start('W');
+    t.start('W');
+    expect(notes(t)[0].none).toBe('later');
+    expect(attacks(t)).toEqual(['Void Bite>A', 'Claws>A', 'Claws>A']);
+  });
+  it('mon.the-ancient-void-dragon.star-devouring-presence (10202): an enemy that starts their activation within 12" makes a SPI Check', () => {
+    const t = field(['WWW............A.B', 'WWW...............', 'WWW...............'], { W: VOID });
+    expect(has(t.dice([20, 3, 'Star-Devouring']).start('A'), 'A', 'frightened')).toBe(false);
+    const u = field(['WWW...........A', 'WWW............', 'WWW............'], { W: VOID }).dice([20, 3, 'Star-Devouring']).start('A');
+    expect([has(u, 'A', 'frightened'), u.left]).toEqual([true, 0]);
+  });
+  it('mon.the-ancient-void-dragon.unyielding-will (10203): the first enemy effect of a round gives none of its conditions, and the second does', () => {
+    const t = field(['WWW.A', 'WWW..', 'WWW..'], { W: VOID });
+    const hex = (): void => { t.run((g) => { const src = openSrc(g, { k: 'ability', by: t.id('A'), ent: 'test', name: 'Hex', harmful: true, tg: [t.id('W')], aff: [t.id('W')] }); for (const c of ['weakened', 'slowed'] as const) addCond(g, g.s.units[t.id('W')], c, { by: t.id('A'), src }); }); };
+    hex();
+    expect([has(t, 'W', 'weakened'), has(t, 'W', 'slowed')]).toEqual([false, false]);
+    hex();
+    expect([has(t, 'W', 'weakened'), has(t, 'W', 'slowed')]).toEqual([true, true]);
+  });
+  it('mon.the-ancient-void-dragon.immune (10200), mon.the-ancient-void-dragon.resistant (10201), and mon.the-ancient-void-dragon.fly (10199)', () => {
+    const t = field(['WWW.A', 'WWW..', 'WWW..'], { W: VOID }), hp = t.u('W').hp;
+    expect(hp % 84).toBe(0);
+    burn(t, 'W', 'necrotic'); burn(t, 'W', 'psychic');
+    expect(t.u('W').hp).toBe(hp);
+    burn(t, 'W', 'fire');
+    expect(t.u('W').hp).toBe(hp - 9);
+    const r = t.u('W').rules.map((x) => x.r);
+    expect(r).toEqual(expect.arrayContaining(['sa.fly', `${VOID}.resistant`]));
+    expect(t.u('W').mon!.boss).toBe(true);
+    // An attack that is not magical is halved, and one that is magical is not.
+    const hit = (magical: boolean): number => { const was = t.u('W').hp; t.run((g) => { const src = openSrc(g, { k: 'attack', by: t.id('A'), ent: 'test', name: 'Test', types: ['slashing'], tg: [t.id('W')], aff: [t.id('W')], v: { magical } }); g.push('harm', { u: t.id('A'), sid: src.id, tg: [t.id('W')], base: [], flat: [{ n: 9, type: 'slashing' }], plain: true, noAv: true }); }); return was - t.u('W').hp; };
+    expect([hit(false), hit(true)]).toEqual([4, 9]);
   });
 });
 
