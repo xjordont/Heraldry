@@ -1,21 +1,25 @@
 [
  {
   "id": "trait.agile",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "trait.agile (3582)"
   ],
   "implementedBy": "weapons author",
-  "ruling": "3582/3608: separate items of one kind are separate weapons, each with its own count. The knives of one set of Throwing Knives count together as \"this weapon\", because the set is one entry with one row of traits (3688), and each knife can be thrown only once in an activation: counted singly, Agile could never help a thrown knife."
+  "ruling": "3582/3608: separate items of one kind are separate weapons, each with its own count. The knives of one set of Throwing Knives count together as \"this weapon\", because the set is one entry with one row of traits (3688), and each knife can be thrown only once in an activation: counted singly, Agile could never help a thrown knife.",
+  "auditedBy": "weapons closer",
+  "auditedHash": "684cd474aba5386e"
  },
  {
   "id": "trait.cleave",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "trait.cleave (3583)"
   ],
   "implementedBy": "weapons author",
-  "ruling": "3583/3588: a Graze that reduces the target to 0 HP, after a Total Miss or a Dodge, has reduced it to 0 HP, so Cleave follows. 3405: only a free attack that Cleave itself made may Cleave again."
+  "ruling": "3583/3588: a Graze that reduces the target to 0 HP, after a Total Miss or a Dodge, has reduced it to 0 HP, so Cleave follows. 3405: only a free attack that Cleave itself made may Cleave again.",
+  "auditedBy": "weapons closer",
+  "auditedHash": "3132b5e94e49c9ed"
  },
  {
   "id": "trait.deadly",
@@ -59,28 +63,34 @@
  },
  {
   "id": "trait.graze",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "trait.graze (3588)"
   ],
-  "implementedBy": "weapons author"
+  "implementedBy": "weapons author",
+  "auditedBy": "weapons closer",
+  "auditedHash": "f5800d43adb87bdf"
  },
  {
   "id": "trait.heavy",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "trait.heavy (3589)"
   ],
-  "implementedBy": "weapons author"
+  "implementedBy": "weapons author",
+  "auditedBy": "weapons closer",
+  "auditedHash": "ae8bb8ba535461ef"
  },
  {
   "id": "trait.light",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "trait.light (3590)"
   ],
   "implementedBy": "weapons author",
-  "ruling": "3590: both weapons must be legal for that attack, and one declaration has one way of attacking, so two Light weapons attack together only when both strike in melee, both are thrown, or both shoot."
+  "ruling": "3590: both weapons must be legal for that attack, and one declaration has one way of attacking, so two Light weapons attack together only when both strike in melee, both are thrown, or both shoot.",
+  "auditedBy": "weapons closer",
+  "auditedHash": "233ae01dfd3bca51"
  },
  {
   "id": "trait.parrying",
@@ -164,12 +174,14 @@
  },
  {
   "id": "rule.7-7.thrown-weapons",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "rule.7-7.thrown-weapons (3604)"
   ],
   "implementedBy": "weapons author",
-  "ruling": "3609: when the held one of several weapons carried as one entry is lost, the next one is not in hand by itself: the Hero equips it."
+  "ruling": "3609: when the held one of several weapons carried as one entry is lost, the next one is not in hand by itself: the Hero equips it.",
+  "auditedBy": "weapons closer",
+  "auditedHash": "55fa9ecb41b869f3"
  },
  {
   "id": "mat.adamantine",
@@ -193,11 +205,13 @@
  },
  {
   "id": "mat.elven",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "mat.elven (3622)"
   ],
-  "implementedBy": "weapons author"
+  "implementedBy": "weapons author",
+  "auditedBy": "weapons closer",
+  "auditedHash": "c096399176d2cd2c"
  },
  {
   "id": "mat.sacred",
@@ -211,11 +225,12 @@
  },
  {
   "id": "mat.masterwork",
-  "status": "tested",
+  "status": "implemented",
   "tests": [
    "mat.masterwork (3624)"
   ],
-  "implementedBy": "weapons author"
+  "implementedBy": "weapons author",
+  "note": "weapons closer: every clause about base damage dice, Checks, and Parries is right and tested. Open: the reroll of AD (3624, 3769) is counted by position (round:masterwork:shield in src/engine/hp.ts), not by item, so a second Masterwork shield equipped in the same round has no reroll of its own."
  },
  {
   "id": "mat.palesteel",
@@ -459,11 +474,13 @@
  },
  {
   "id": "wpn.claymore",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "wpn.claymore (3659)"
   ],
-  "implementedBy": "weapons author"
+  "implementedBy": "weapons author",
+  "auditedBy": "weapons closer",
+  "auditedHash": "3555c5ba39c940a3"
  },
  {
   "id": "wpn.battleaxe",
@@ -617,11 +634,13 @@
  },
  {
   "id": "wpn.greatscythe",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "wpn.greatscythe (3675)"
   ],
-  "implementedBy": "weapons author"
+  "implementedBy": "weapons author",
+  "auditedBy": "weapons closer",
+  "auditedHash": "5b0cf0563160e644"
  },
  {
   "id": "wpn.scourge",
@@ -697,19 +716,25 @@
  },
  {
   "id": "wpn.net",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "wpn.net (3690)"
   ],
-  "implementedBy": "weapons author"
+  "implementedBy": "weapons author",
+  "auditedBy": "weapons closer",
+  "auditedHash": "e12dddb151aae377",
+  "ruling": "3592/3596: only the Ranged trait forbids melee attacks, and this weapon has Thrown alone, so it can Entangle an adjacent target in melee too, without being thrown. 3609: a Critical Failure loses it only in a ranged attack."
  },
  {
   "id": "wpn.lasso",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "wpn.lasso (3691)"
   ],
-  "implementedBy": "weapons author"
+  "implementedBy": "weapons author",
+  "auditedBy": "weapons closer",
+  "auditedHash": "bb1c396bd45762fd",
+  "ruling": "3592/3596: only the Ranged trait forbids melee attacks, and this weapon has Thrown alone, so it can Entangle an adjacent target in melee too, without being thrown. 3609: a Critical Failure loses it only in a ranged attack."
  },
  {
   "id": "wpn.sling",

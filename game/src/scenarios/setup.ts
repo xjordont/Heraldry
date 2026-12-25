@@ -1,6 +1,7 @@
 // Preparation for an adventure, step by step (10.1, 10.5.2), as a frame that asks only for what the rules leave to a party.
 import { defOps, take, type G } from '../engine/core.ts';
 import { C } from '../engine/content.ts';
+import { D } from '../engine/data.ts';
 import { party } from '../engine/battle.ts';
 import { gear } from '../engine/unit.ts';
 import { canPlace, distHalf } from '../engine/geom.ts';
@@ -14,7 +15,7 @@ import { squareName } from '../engine/summon.ts';
 import type { Ask, AskPoint, Choice, Json, Obj, Side, Sq, State, Unit } from '../engine/types.ts';
 import { layGroup, type Lay } from './arrivals.ts';
 import { T } from './data.ts';
-import { addObj, coin, lies, markOf, value } from './objects.ts';
+import { addObj, coin, lies, markOf, reveal, value } from './objects.ts';
 import { markSpots, spots, spotsOrNear } from './placing.ts';
 import { finalGroups, packName, rollPack, swarm, type Pack } from './random.ts';
 import { DEF, SCN } from './registry.ts';
@@ -117,9 +118,18 @@ function guardFor(g: G, at: Sq): Sq {
 
 /* -------------------------------------------------------------- deployment */
 
+/** Facts that a campaign brings along (`carried` in api.ts, 15265 and 15267). */
+const factsFor = (s: State, key: string): { side: Side; n: number; ent: string }[] => ((s.scen.carried as Record<string, unknown> | undefined)?.[key] ?? []) as { side: Side; n: number; ent: string }[];
+/** 15363: solo and cooperative play, and the winner's choices of this Setup Roll-off belong to nobody. */
+const noWinner = (s: State): boolean => s.opts.mode === 'pve' && factsFor(s, 'noWinner').length > 0;
 /** Squares of a party's zone where this combatant may start. */
 function deployAt(s: State, def: ScenarioDef, u: Unit, k: number): Sq[] {
-  const zone = s.map.zones[String((s.scen.zone as string[])[u.side])] ?? [], own = u.kind === 'hero' ? def.deploy.slot?.(s, u.side, k) ?? null : null;
+  const core = s.map.zones[String((s.scen.zone as string[])[u.side])] ?? [], far = u.kind === 'hero' ? factsFor(s, 'outside').reduce((n, x) => (x.side === u.side ? Math.max(n, x.n) : n), 0) : 0;
+  // 15312, 15381: farther forward, toward the middle of the battlefield. For one Hero by name, or for up to `v` of the party.
+  const w = s.map.w, mid = (s.map.h >> 1) * w + (w >> 1), gone = s.units.filter((x) => x.side === u.side && x.kind === 'hero' && x.at === 'in' && !core.includes(x.sq)).length;
+  const ahead = u.kind === 'hero' ? (factsFor(s, 'forward') as { side: Side; n: number; hero?: string; v?: number }[]).reduce((n, x) => (x.side === u.side && (x.hero ? `hero:${x.hero}` === u.key : gone < (x.v ?? 1)) ? Math.max(n, x.n) : n), 0) : 0;
+  const onward = (q: Sq): boolean => { let d = 1e9, m = 0; for (const z of core) { const x = distHalf(w, q, 1, z, 1); if (x < d || (x === d && distHalf(w, z, 1, mid, 1) < m)) { d = x; m = distHalf(w, z, 1, mid, 1); } } return d <= ahead * 2 && distHalf(w, q, 1, mid, 1) < m; };
+  const wide = far ? s.map.type.reduce<Sq[]>((l, _, q) => (core.some((z) => distHalf(s.map.w, q, 1, z, 1) <= far * 2) ? [...l, q] : l), []) : core, zone = ahead ? [...wide, ...s.map.type.reduce<Sq[]>((l, _, q) => (!wide.includes(q) && onward(q) ? [...l, q] : l), [])] : wide, own = u.kind === 'hero' ? def.deploy.slot?.(s, u.side, k) ?? null : null;
   const g = G2(s), o = occ(s), foes = def.deploy.gap ? s.units.filter((x) => x.at === 'in' && x.kind === 'hero' && x.side !== u.side) : [];
   const set = new Set(zone), ok = (q: Sq, z: Set<Sq>): boolean => z.has(q) && canPlace(g, o, q, u.sz) && !foes.some((x) => distHalf(s.map.w, q, u.sz, x.sq, x.sz) < def.deploy.gap! * 2);
   if (own) { const l = own.filter((q) => ok(q, set)); if (l.length) return l; }
@@ -175,7 +185,9 @@ defOps({
         if (core) rollWeather(g);
         // The Setup Roll-off (11076).
         let win: Side = 0;
-        if (sides.length === 2) for (;;) { const r = sides.map((x) => g.roll(20, `Setup Roll-off for ${party(s, x)!.name}`, { side: x })); if (r[0] !== r[1]) { win = r[0] > r[1] ? 0 : 1; break; } }
+        const sure = (s.scen.carried as { rolloff?: Side } | undefined)?.rolloff;
+        if (sides.length === 2 && sure !== undefined) win = sure;
+        else if (sides.length === 2) for (;;) { const r = sides.map((x) => g.roll(20, `Setup Roll-off for ${party(s, x)!.name}`, { side: x })); if (r[0] !== r[1]) { win = r[0] > r[1] ? 0 : 1; break; } }
         s.scen.winner = win;
         g.emit('scenario', { k: 'rolloff', side: win });
         f.step = 4;
@@ -205,7 +217,7 @@ defOps({
         if (by === 'same') { s.scen.zone = [z[0], z[0]]; s.scen.zones = [z[0]]; f.step = 9; break; }
         if (by === 'roles') { const n = def.roles!.names; s.scen.zone = [0, 1].map((x) => z[a.role(x as Side) === n[1] ? 1 : 0]); s.scen.zones = sides.map((x) => (s.scen.zone as string[])[x]); f.step = 9; break; }
         f.step = 8;
-        if (put(g, f, a.winner, 'setup', -1, `Choose your ${def.deploy.word}.`, z.map((id) => { const c = s.map.zones[id]; return { id, label: zoneName(s, c), sq: c[c.length >> 1] }; }), z[suggest(s, z.length)], { zones: z })) return;
+        if (put(g, f, noWinner(s) ? 1 : a.winner, 'setup', -1, `Choose your ${def.deploy.word}.`, z.map((id) => { const c = s.map.zones[id]; return { id, label: zoneName(s, c), sq: c[c.length >> 1] }; }), z[suggest(s, z.length)], { zones: z })) return;
         break;
       }
       case 8: {
@@ -221,7 +233,7 @@ defOps({
         s.scen.marks = {};
         for (const d of def.objects?.(a) ?? []) a.add(d);
         const q: Spot[] = [], both = (first: Side, n: number): Side => ((n % 2 === 0) === (first === 0) ? 0 : 1);
-        for (const p of def.placing ?? []) p.marks.filter((m) => a.has(m) && s.objs.some((o) => o.key === m)).forEach((m, i) => q.push({ side: both(p.first === 'winner' ? a.winner : a.loser, i), k: 'mark', id: m, i: (def.placing ?? []).indexOf(p), what: p.what }));
+        for (const p of def.placing ?? []) p.marks.filter((m) => a.has(m) && s.objs.some((o) => o.key === m)).forEach((m, i) => q.push({ side: noWinner(s) && both(p.first === 'winner' ? a.winner : a.loser, i) === a.winner ? 1 : both(p.first === 'winner' ? a.winner : a.loser, i), k: 'mark', id: m, i: (def.placing ?? []).indexOf(p), what: p.what }));
         // 11092: each party places what its own Secondary Objective needs, turn about, the winner first.
         const sec = (s.scen.sec ?? []) as string[], own = sides.map((x): Spot[] => sec.filter((_, i) => (sides.length === 1 || (sec.length === 1 ? a.winner === x : i === x))).flatMap((id) => (SCN.secondaries.get(id)?.place ?? []).map((p, i) => ({ side: x, k: 'sec' as const, id, i, what: p.what, ent: id }))));
         const turn = sides.length === 2 && a.winner === 1 ? [1, 0] : [0, 1];
@@ -262,23 +274,41 @@ defOps({
         const own = (v.groups = def.groups?.(a) ?? []) as GroupDef[], late = (v.late ?? []) as { id: string }[], keep = own.length + (def.reserve ?? 0) + late.length + ((s.scen.sec ?? []) as string[]).reduce<number>((n, id) => n + (SCN.secondaries.get(id)?.reserve ?? 0), 0);
         const heroes = sides.reduce<number>((n, x) => n + party(s, x)!.heroes.length, 0), list = def.random ?? [];
         const n = core || def.finalGroups !== undefined ? finalGroups(heroes, keep, def.finalGroups === undefined ? undefined : def.finalGroups) + (core && def.finalGroups === undefined ? Number(fixed(s, 'groups') ?? 0) : 0) : list.length;
-        const made: Pack[][] = [], lay: (Lay & { spot?: SpotSpec; def: RandomDef; i: number })[] = [];
+        const free: number[] = [], made: Pack[][] = [], lay: (Lay & { spot?: SpotSpec; def: RandomDef; i: number })[] = [];
         for (let i = 0; i < Math.max(0, Math.min(n, 6 - keep)); i++) {
           const d: RandomDef = list.length ? { ...list[i % list.length] } : {}, again = i >= list.length && list.length > 0;
           if (again) { delete d.round; delete d.edge; delete d.wait; delete d.awake; delete d.x; }
           const p = d.fixed?.(s) ?? rollPack(g, s, s.map.climate, made, s.opts.size);
+          if (!d.fixed) free.push(i);
           made.push(p);
           const mark = !again && d.at ? d.at : `g${i + 1}`, at = s.map.marks[mark]?.[0] ?? farSpot(s, s.map.marks[d.at ?? 'g1']?.[0] ?? 0, lay.map((y) => y.at));
           lay.push({ name: packName(p), at, units: p.flatMap((y) => Array.from({ length: swarm(s, y.mon, y.n, !!def.minionSwarm) }, () => ({ m: y.mon }))), awake: d.awake, wait: !!d.round || !!d.wait, x: { ...(d.x ?? {}), rnd: 1, ...(d.round ? { round: d.round } : {}) }, ...(d.guard ? { guard: a.mark(d.guard) } : {}), def: d, i, ...(d.place ? { spot: d.place } : {}) });
         }
-        v.lay = lay.map(({ def: _d, spot: _s, ...y }) => y); v.i = 0;
-        f.step = 13;
+        v.lay = lay.map(({ def: _d, spot: _s, ...y }) => y); v.i = 0; v.made = made; v.free = free;
+        f.step = 21;
+        break;
+      }
+      case 21: {
+        // Game Trail (15319): the party may reroll the result of one Random Monster Group.
+        const x = factsFor(s, 'regroup').flatMap((y) => Array.from({ length: y.n }, () => y))[(v.again ??= 0) as number], of = v.free as number[], lay = v.lay as Lay[];
+        if (!x || !of.length) { f.step = 13; break; }
+        f.step = 22;
+        if (put(g, f, x.side, 'setup', -1, `${C.name(x.ent)}: reroll one Monster Group?`, [...of.map((i) => ({ id: String(i), label: `Reroll Group ${i + 1}: ${lay[i].name}` })), { id: 'no', label: 'Keep them all' }], 'no', { ent: x.ent })) return;
+        break;
+      }
+      case 22: {
+        const a1 = (take(f) as string[])[0], i = Number(a1), made = v.made as Pack[][];
+        v.again++; f.step = 21;
+        if (a1 === 'no') break;
+        const p = rollPack(g, s, s.map.climate, made.filter((_, j) => j !== i), s.opts.size);
+        made[i] = p;
+        Object.assign((v.lay as Lay[])[i], { name: packName(p), units: p.flatMap((y) => Array.from({ length: swarm(s, y.mon, y.n, !!def.minionSwarm) }, () => ({ m: y.mon }))) });
         break;
       }
       case 13: {
         // Groups that the parties place themselves.
         const lay = v.lay as (Lay & { i: number })[], x = lay[v.i as number];
-        if (!x) { f.step = 15; break; }
+        if (!x) { f.step = 19; break; }
         const d = def.random?.[x.i];
         if (!d?.place) { v.i++; break; }
         const l = spots(s, d.place), hint = `sq:${l.includes(x.at) || !l.length ? x.at : l[suggest(s, l.length)]}`, side = ((x.i % 2 === 0) === (a.loser === 0) ? 0 : 1) as Side;
@@ -287,6 +317,17 @@ defOps({
         if (put(g, f, side, 'setup', -1, `Place Monster Group ${x.i + 1}: ${x.name}.`, squares(s, l), hint, { what: x.name, k: 'group' })) return;
         break;
       }
+      case 19: {
+        // Scout's Vantage (15265): one random Group, up to 4" from where it would stand. The winner of the Setup Roll-off goes first.
+        const q = [...factsFor(s, 'shift')].sort((x, y) => Number(y.side === a.winner) - Number(x.side === a.winner)), x = q[(v.shift ??= 0) as number], l = (v.lay as Lay[]).filter((y) => !y.wait);
+        if (!x || !l.length) { f.step = 15; break; }
+        const t = l[g.rd(l.length, C.name(x.ent), l.map((y) => y.name))], w = s.map.w, sz = D.profile(t.units[0].m).sz, at = s.map.type.reduce<Sq[]>((o, _, y) => (distHalf(w, y, 1, t.at, 1) <= 8 && canPlace(G2(s), occ(s), y, sz) ? [...o, y] : o), []);
+        v.shifted = (v.lay as Lay[]).indexOf(t); f.step = 20;
+        if (!at.length) { v.$ = [`sq:${t.at}`]; break; }
+        if (put(g, f, x.side, 'setup', -1, `Place ${t.name} up to 4" from here.`, squares(s, at), `sq:${at.includes(t.at) ? t.at : at[0]}`, { what: t.name, k: 'group' })) return;
+        break;
+      }
+      case 20: { (v.lay as Lay[])[v.shifted as number].at = sqOf(take(f)); v.shift++; f.step = 19; break; }
       case 14: { (v.lay as Lay[])[v.i as number].at = sqOf(take(f)); v.i++; f.step = 13; break; }
       case 15: {
         const lay = v.lay as Lay[];
@@ -304,6 +345,8 @@ defOps({
         for (const r of rules) if (C.rules.has(r)) s.global.push({ r, id: g.id(), own: -1 });
         weatherRules(g);
         moved(s); touch(s);
+        // 15374: one treasure marker with a hidden face, for everybody to see, before anyone is deployed.
+        for (const x of factsFor(s, 'treasure')) { const l = s.objs.filter((o) => lies(o) && o.known && o.secret !== undefined && (o.kind === 'chest' || o.kind === 'treasure' || !!o.x?.n || !!o.tags?.includes('chest'))); if (l.length) reveal(g, l[g.rd(l.length, C.name(x.ent), l.map((o) => o.name))]); }
         v.turn = sides.length === 2 ? a.loser : 0; v.placed = [0, 0]; f.step = 16;
         break;
       }

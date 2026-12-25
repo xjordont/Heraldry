@@ -1,0 +1,338 @@
+[
+ {
+  "id": "jny.greenmark.1",
+  "status": "tested",
+  "tests": [
+   "jny.greenmark.1 (15309): Bandit Toll takes 3c, and no more than there is"
+  ],
+  "implementedBy": "camp-journey-1 author"
+ },
+ {
+  "id": "jny.greenmark.2",
+  "status": "tested",
+  "tests": [
+   "jny.greenmark.2 (15310): Dire Wolf Trail costs one random Hero 1d8 + half APL HP, rounded",
+   "jny.greenmark.2 (15310): only among the living of the Active Party, and lost on nobody wit",
+   "jny.greenmark.2 (15310): it is for the next adventure, and a Hero who stays at home then h"
+  ],
+  "implementedBy": "camp-journey-1 author"
+ },
+ {
+  "id": "jny.greenmark.3",
+  "status": "tested",
+  "tests": [
+   "jny.greenmark.3 (15311): Herbal Hollow gives one set of Bandages"
+  ],
+  "implementedBy": "camp-journey-1 author"
+ },
+ {
+  "id": "jny.greenmark.4",
+  "status": "implemented",
+  "tests": [
+   "jny.greenmark.4 (15312): Hunter"
+  ],
+  "implementedBy": "camp-journey-1 author",
+  "note": "The campaign passes s.scen.carried.forward = [{ side, hero, n, ent }]. src/scenarios/setup.ts does not read it yet, so it has no effect in play.",
+  "ruling": "Farther forward: up to 2\" outside the zone, and only toward the centre of the battlefield."
+ },
+ {
+  "id": "jny.greenmark.5",
+  "status": "tested",
+  "tests": [
+   "jny.greenmark.5 (15313): Antlered Path Shrine lends 1 Luck Point to the first SPI Check, a",
+   "jny.greenmark.5 (15313): or to the first Injuries Roll, whichever comes first",
+   "jny.greenmark.5 (15313): 1 above the maximum and no further, so another extra point comes"
+  ],
+  "implementedBy": "camp-journey-1 author",
+  "ruling": "The point is held back for the first SPI Check or Injuries Roll, whichever comes first, and is lost if it is not spent on that roll. It counts for the 1 above the maximum."
+ },
+ {
+  "id": "jny.greenmark.6",
+  "status": "tested",
+  "tests": [
+   "jny.greenmark.6 (15314): Broken Cart Track leaves 3 TAP, unless the party pays 3c first"
+  ],
+  "implementedBy": "camp-journey-1 author"
+ },
+ {
+  "id": "jny.greenmark.7",
+  "status": "tested",
+  "tests": [
+   "jny.greenmark.7 (15315): Greythorn Forester takes 2c off one purchase at the Grand Hall in"
+  ],
+  "implementedBy": "camp-journey-1 author",
+  "ruling": "A purchase is something bought through Buy and Sell Goods. The advance of a recruit is none."
+ },
+ {
+  "id": "jny.greenmark.8",
+  "status": "tested",
+  "tests": [
+   "jny.greenmark.8 (15316): Quiet Stream ignores the first Bleeding, Burning, or Poisoned of",
+   "jny.greenmark.8 (15316): what an enemy inflicts is ignored without making the Hero immune"
+  ],
+  "implementedBy": "camp-journey-1 author"
+ },
+ {
+  "id": "jny.greenmark.9",
+  "status": "tested",
+  "tests": [
+   "jny.greenmark.9 (15317): Buried Cache is worth 1c"
+  ],
+  "implementedBy": "camp-journey-1 author"
+ },
+ {
+  "id": "jny.greenmark.10",
+  "status": "tested",
+  "tests": [
+   "jny.greenmark.10 (15318): Calm Return does nothing"
+  ],
+  "implementedBy": "camp-journey-1 author"
+ },
+ {
+  "id": "jny.greenmark.11",
+  "status": "implemented",
+  "tests": [
+   "jny.greenmark.11 (15319): Game Trail tells the setup sequence that the party may reroll on"
+  ],
+  "implementedBy": "camp-journey-1 author",
+  "note": "The campaign passes s.scen.carried.regroup = [{ side, n, ent }]. src/scenarios/setup.ts does not read it yet, so it has no effect in play."
+ },
+ {
+  "id": "jny.greenmark.12",
+  "status": "tested",
+  "tests": [
+   "jny.greenmark.12 (15320): Travelling Peddler sells one Tier 1 consumable at 75%, rounded u"
+  ],
+  "implementedBy": "camp-journey-1 author"
+ },
+ {
+  "id": "jny.greenmark.13",
+  "status": "tested",
+  "tests": [
+   "jny.greenmark.13 (15321): Sacred Oak gives one Hero Advantage on their first SPI Check onl"
+  ],
+  "implementedBy": "camp-journey-1 author"
+ },
+ {
+  "id": "jny.greenmark.14",
+  "status": "tested",
+  "tests": [
+   "jny.greenmark.14 (15322): Rope Bridge takes one random carried mundane item, or 1c"
+  ],
+  "implementedBy": "camp-journey-1 author"
+ },
+ {
+  "id": "jny.greenmark.15",
+  "status": "tested",
+  "tests": [
+   "jny.greenmark.15 (15323): Dry Camp gives a chosen Hero 1 more Luck Point, 1 above the maxi"
+  ],
+  "implementedBy": "camp-journey-1 author"
+ },
+ {
+  "id": "jny.greenmark.16",
+  "status": "tested",
+  "tests": [
+   "jny.greenmark.16 (15324): Poacher"
+  ],
+  "implementedBy": "camp-journey-1 author",
+  "ruling": "A hidden hazard is an object with a hidden face that is a hazard or a trap. It is revealed to everybody. A blank token is none."
+ },
+ {
+  "id": "jny.greenmark.17",
+  "status": "tested",
+  "tests": [
+   "jny.greenmark.17 (15325): Moonlit March adds 1 to the Round 1 Initiative roll, in solo pla"
+  ],
+  "implementedBy": "camp-journey-1 author"
+ },
+ {
+  "id": "jny.greenmark.18",
+  "status": "tested",
+  "tests": [
+   "jny.greenmark.18 (15326): Strange Tracks adds one Resting Random Monster Group, within the"
+  ],
+  "implementedBy": "camp-journey-1 author"
+ },
+ {
+  "id": "jny.greenmark.19",
+  "status": "tested",
+  "tests": [
+   "jny.greenmark.19 (15327): Woodland Pilgrims take 2c off one paid Chapel service in this To"
+  ],
+  "implementedBy": "camp-journey-1 author"
+ },
+ {
+  "id": "jny.greenmark.20",
+  "status": "tested",
+  "tests": [
+   "jny.greenmark.20 (15328): King"
+  ],
+  "implementedBy": "camp-journey-1 author"
+ },
+ {
+  "id": "jny.ashlands.1",
+  "status": "tested",
+  "tests": [
+   "jny.ashlands.1 (15334): Falling Masonry costs one random Hero 1d6 HP, down to 1 HP, whatev"
+  ],
+  "implementedBy": "camp-journey-1 author"
+ },
+ {
+  "id": "jny.ashlands.2",
+  "status": "tested",
+  "tests": [
+   "jny.ashlands.2 (15335): Dust-Choked Lungs weaken one random Hero until the end of their fi"
+  ],
+  "implementedBy": "camp-journey-1 author"
+ },
+ {
+  "id": "jny.ashlands.3",
+  "status": "tested",
+  "tests": [
+   "jny.ashlands.3 (15336): Hollow Crown"
+  ],
+  "implementedBy": "camp-journey-1 author",
+  "ruling": "One use for the whole party. A locked container has the word 'lock', and a sealed door is a door."
+ },
+ {
+  "id": "jny.ashlands.4",
+  "status": "tested",
+  "tests": [
+   "jny.ashlands.4 (15337): Cracked Reliquary gives one random Tier 1 Scroll"
+  ],
+  "implementedBy": "camp-journey-1 author"
+ },
+ {
+  "id": "jny.ashlands.5",
+  "status": "tested",
+  "tests": [
+   "jny.ashlands.5 (15338): Collapsed Causeway leaves 3 TAP, with nothing to pay"
+  ],
+  "implementedBy": "camp-journey-1 author"
+ },
+ {
+  "id": "jny.ashlands.6",
+  "status": "implemented",
+  "tests": [
+   "jny.ashlands.6 (15339): Relic Broker is on the books for one sale at 75% in this Town Phas"
+  ],
+  "implementedBy": "camp-journey-1 author",
+  "note": "The reduction waits in the Town Phase as { k: 'sale', pct: 75, uses: 1 }. Buy and Sell Goods and Appraise and Fence have to read it."
+ },
+ {
+  "id": "jny.ashlands.7",
+  "status": "tested",
+  "tests": [
+   "jny.ashlands.7 (15340): Ashen Courtyard gives 1 Antitoxin, and a chosen Hero Advantage on"
+  ],
+  "implementedBy": "camp-journey-1 author",
+  "ruling": "Curse-like: a Check to resist Cursed, or one that a rule with the tag 'curse' calls for."
+ },
+ {
+  "id": "jny.ashlands.8",
+  "status": "tested",
+  "tests": [
+   "jny.ashlands.8 (15341): Pilfered Coin Purse takes 1c, and nothing from an empty Treasury"
+  ],
+  "implementedBy": "camp-journey-1 author"
+ },
+ {
+  "id": "jny.ashlands.9",
+  "status": "implemented",
+  "tests": [
+   "jny.ashlands.9 (15342): Surveyor",
+   "jny.ashlands.9 (15342): Surveyor"
+  ],
+  "implementedBy": "camp-journey-1 author",
+  "note": "Solo and cooperative play work. Against a rival the campaign passes s.scen.carried.rolloff, which src/scenarios/setup.ts does not read yet."
+ },
+ {
+  "id": "jny.ashlands.10",
+  "status": "tested",
+  "tests": [
+   "jny.ashlands.10 (15343): Uneventful Return does nothing"
+  ],
+  "implementedBy": "camp-journey-1 author"
+ },
+ {
+  "id": "jny.ashlands.11",
+  "status": "tested",
+  "tests": [
+   "jny.ashlands.11 (15344): Broken Idol adds 1 to the first INT Check of a chosen Hero"
+  ],
+  "implementedBy": "camp-journey-1 author"
+ },
+ {
+  "id": "jny.ashlands.12",
+  "status": "tested",
+  "tests": [
+   "jny.ashlands.12 (15345): Lingering Hex frightens one random Hero who fails an SPI Check"
+  ],
+  "implementedBy": "camp-journey-1 author"
+ },
+ {
+  "id": "jny.ashlands.13",
+  "status": "tested",
+  "tests": [
+   "jny.ashlands.13 (15346): Stone-Cutter"
+  ],
+  "implementedBy": "camp-journey-1 author"
+ },
+ {
+  "id": "jny.ashlands.14",
+  "status": "tested",
+  "tests": [
+   "jny.ashlands.14 (15347): Hidden Amphora holds 1 Antitoxin and 1c"
+  ],
+  "implementedBy": "camp-journey-1 author"
+ },
+ {
+  "id": "jny.ashlands.15",
+  "status": "tested",
+  "tests": [
+   "jny.ashlands.15 (15348): Old Pilgrim Road gives a chosen Hero 1 more Luck Point, 1 above t"
+  ],
+  "implementedBy": "camp-journey-1 author"
+ },
+ {
+  "id": "jny.ashlands.16",
+  "status": "tested",
+  "tests": [
+   "jny.ashlands.16 (15349): Whispering Arch rolls the next Weather twice, and the players cho"
+  ],
+  "implementedBy": "camp-journey-1 author"
+ },
+ {
+  "id": "jny.ashlands.17",
+  "status": "tested",
+  "tests": [
+   "jny.ashlands.17 (15350): Looted Burial Niche is one random Tier 2 Special Item or 4c, as t"
+  ],
+  "implementedBy": "camp-journey-1 author"
+ },
+ {
+  "id": "jny.ashlands.18",
+  "status": "tested",
+  "tests": [
+   "jny.ashlands.18 (15351): Ruin Vermin cost one random Hero 1d4 HP and leave the same Hero P"
+  ],
+  "implementedBy": "camp-journey-1 author"
+ },
+ {
+  "id": "jny.ashlands.19",
+  "status": "tested",
+  "tests": [
+   "jny.ashlands.19 (15352): Scholar"
+  ],
+  "implementedBy": "camp-journey-1 author"
+ },
+ {
+  "id": "jny.ashlands.20",
+  "status": "tested",
+  "tests": [
+   "jny.ashlands.20 (15353): Imperial Cache gives 4c and one random Tier 1 Scroll"
+  ],
+  "implementedBy": "camp-journey-1 author"
+ }
+]

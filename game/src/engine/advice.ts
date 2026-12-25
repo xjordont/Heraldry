@@ -312,11 +312,11 @@ export function luck(s: State, ask: Ask): LuckOdds | null {
   const pay = ask.options.filter((o) => o.id !== 'no' && !o.no).map((o) => o.u ?? Number(o.id)), src = s.srcs.find((y) => y.id === Number(f.v.sid)) ?? null;
   if (x.k === 'check' && f.op === 'check') {
     const a = f.v as unknown as CheckArgs & { ab1?: CheckArgs['ab'] }, r = x.r as CheckResult, mine = s.units[a.u].side === ask.side, h = hangs(s, f, s.stack[at - 2], r, mine);
-    // Its modifiers have been counted already, bonus dice included, and only the d20 is rolled again (2.10). The chance of a 20 tells whether there are two of them.
+    // Its modifiers have been counted already, but bonus dice are rolled again with the d20 (973), and count with their average. The chance of a 20 tells whether there are two d20s.
     const args: CheckArgs = { ...a, ab: a.ab1 ?? a.ab }, g = probe(s), top = checkOdds(g, { ...args, tn: 999 }), sure = top >= 400, one = (21 - Math.max(2, Math.min(20, (a.tn ?? 12) - (r.total - r.nat)))) / 20;
-    const two = pay.some((p) => luckAdv(s, p, src, a.u, 'check')) ? 1 : top > 20 ? 1 : top < 20 ? -1 : 0, of = (p: number): number => (sure ? 1 : two > 0 ? 1 - (1 - p) ** 2 : two < 0 ? p * p : p);
-    if (mine) return r.ok ? { better: a.kind === 'cast' && !r.crit ? of(1 / 20) : 0, matters: false, stake: 'The Check passes already.' } : { better: of(one), ...h };
-    return r.ok ? { better: 1 - of(one), ...h } : { better: 0, matters: false, stake: `${s.units[a.u].name} fails already.` };
+    const two = pay.some((p) => luckAdv(s, p, src, a.u, 'check')) ? 1 : top > 20 ? 1 : top < 20 ? -1 : 0, of = (p: number): number => (sure ? 1 : two > 0 ? 1 - (1 - p) ** 2 : two < 0 ? p * p : p), pass = f.v.dice && !sure ? checkOdds(g, args) / 400 : of(one);
+    if (mine) return r.ok ? { better: a.kind === 'cast' && !r.crit ? of(1 / 20) : 0, matters: false, stake: 'The Check passes already.' } : { better: pass, ...h };
+    return r.ok ? { better: 1 - pass, ...h } : { better: 0, matters: false, stake: `${s.units[a.u].name} fails already.` };
   }
   if (x.k !== 'damage' || !src || (f.op !== 'attack' && f.op !== 'harm')) return null;
   const by = src.by >= 0 ? s.units[src.by] : null, ours = by?.side === ask.side, had = x.r as Rolled[], cur = had.reduce((m, r) => (r.total > m.total ? r : m)), adv = pay.map((p) => luckAdv(s, p, src, src.by, 'damage')).find(Boolean) ?? null;

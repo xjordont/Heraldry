@@ -195,7 +195,7 @@ export function adapt(raw: Raw): Adapted {
     if (teeth) attacks.set(t.id, { id: t.id, name: t.name, kind: 'melee', reach: 1, dmg: [{ roll: teeth[1], type: teeth[2] as DmgType }], traits: ['finesse'], ab: 'DEX', weapon: true });
   }
 
-  const power = (p: Row): PowerProfile => ({ id: p.id, name: p.name, trad: p.trad, tier: p.tier, ap: p.ap ?? 0, nrg: p.nrg ?? 0, blood: p.blood ?? 0, reaction: !!p.reaction });
+  const power = (p: Row): PowerProfile => ({ id: p.id, name: p.name, trad: p.trad, tier: p.tier, ap: p.ap ?? 0, nrg: p.nrg ?? 0, blood: p.blood ?? 0, reaction: !!p.reaction, ...(p.rangeIn ? { range: p.rangeIn } : {}) });
   const pw = new Map<string, PowerProfile>();
   for (const p of powers.values()) pw.set(p.id, power(p));
   const sc = new Map<string, PowerProfile>();

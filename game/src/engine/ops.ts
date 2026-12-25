@@ -15,7 +15,7 @@ import { rollNumber, terms } from './roll.ts';
 import { adj, area, dist, G2, moved, occ, on, squaresBeside, zoneCells } from './space.ts';
 import { bodyOf, isPlace, placeAt, sqOf } from './place.ts';
 import { AUTO, keepsTgt, lookCtx, maxOf, resolveSpot, resolveWho, shapeOf, squareChoices, unitChoices } from './target.ts';
-import { addCond, attach, attacksOf, canHeal, clampPools, coat, detach, endCond, felled, gainAp, gainNrg, giveThp, granted, hasTrait, heal, human, isEnemy, loseAp, loseNrg, negatives, shake, spendAp, spendNrg, stays, steered, unhold, until, weaponsOf } from './unit.ts';
+import { addCond, FORCE, attach, attacksOf, canHeal, clampPools, coat, detach, endCond, felled, gainAp, gainNrg, giveThp, granted, hasTrait, heal, human, isEnemy, loseAp, loseNrg, negatives, shake, spendAp, spendNrg, sideOrder, stays, steered, unhold, until, weaponsOf } from './unit.ts';
 import { attackNo, fits, pairsOf } from './attack.ts';
 import { wound } from './hp.ts';
 import { NEGATIVE, TAG, type Ability, type Choice, type CondName, type DmgType, type Expiry, type GroupState, type Op, type RuleInst, type Sel, type Side, type Sq, type Src, type State, type TagName, type TargetSpec, type Uid, type Unit, type Zone } from './types.ts';
@@ -246,10 +246,15 @@ const EXEC: { [K in Exclude<Op['op'], Elsewhere | Sided>]: Exec<K> } = {
   },
   thp(r, o) { for (const u of targets(r, o.to, o.if)) { const x = r.g.s.units[u], n = amountOf(r, o.n, u, 'n'); if (o.set && n < x.thp) { r.g.emit('thp', { u, was: x.thp, now: Math.max(0, n), why: name(r), ent: entOf(r) }); x.thp = Math.max(0, n); } else giveThp(r.g, x, n, entOf(r), dealer(r.c)); } },
   cond(r, o) {
-    const s = r.g.s, src = r.g.srcOpt(r.c.src), by = dealer(r.c), names = [] as Uid[];
-    for (const u of targets(r, o.to, o.if)) {
+    const s = r.g.s, src = r.g.srcOpt(r.c.src), by = dealer(r.c), l = (r.x.l ??= targets(r, o.to, o.if)) as Uid[], names = (r.x.names ??= []) as Uid[];
+    // Whoever has just answered: anything taken means that they ignore it (2621).
+    const no = r.st > 0 && Number(take(r.f) ?? 0) > 0 ? r.x.wait : undefined, done = r.x.wait as Uid | undefined;
+    for (let i = r.st > 0 ? r.st - 1 : 0; i < l.length; i++) {
+      const u = l[i];
+      if (u === no) continue;
       const c = (CONDS.has(o.c) ? o.c : String(compile(o.c)(ex(r, u)))) as CondName;
       if (!c) continue;
+      if (c === 'prone' && u !== done && !hasCond(s.units[u], 'prone')) { const k = { u, by, ...(src ? { src: src.id } : {}), e: { kind: 'prone', ent: entOf(r) } }; if (FORCE.due(r.g, k)) { r.x.wait = u; r.g.push('moment', { h: 'force', c: k }); return i + 1; } }
       if (c === 'prone') { if (prone(r.g, s.units[u], by, -1, false, entOf(r), src)) names.push(u); continue; }
       if (addCond(r.g, s.units[u], c, { by, src, ent: entOf(r), ...(o.d ? { d: o.d } : {}), ...(o.until ? { until: untilOf(r, o.until, u) } : {}), ...(c === 'frightened' ? { of: by } : {}) })) names.push(u);
     }
@@ -586,6 +591,35 @@ const EXEC: { [K in Exclude<Op['op'], Elsewhere | Sided>]: Exec<K> } = {
     if (!src) { if (!o.if || test(o.if, ex(r))) sub(r, `${r.path}.do`); return; }
     afterSrc(src, { p: `${r.path}.do`, c: { ...copyData(r.c), src: src.id, late: 1 }, ...(o.if ? { if: o.if } : {}) });
   },
+  secret(r, o) {
+    const s = r.g.s, g = r.g, order = sideOrder(s)[0] === 1 ? [1, 0] : [0, 1];
+    if (r.st === 0 && o.if && !test(o.if, ex(r))) return;
+    const lead = (side: number): Uid => { const p = s.parties[side]; return !p ? -1 : p.leader >= 0 ? p.leader : s.units.find((u) => u.kind === 'hero' && u.side === side)?.id ?? -1; };
+    const open = (side: number): Uid[] => s.units.filter((u) => u.kind === 'hero' && u.side === 1 - side && u.at === 'in').map((u) => u.id);
+    if (!r.x.got) {
+      // What the first has chosen is a secret of that party until the second has chosen as well (view.ts).
+      const keep = (side: number, u: Uid): void => { const p = s.parties[side]!; p.secret = { ...(p.secret as object | undefined), pick: u }; };
+      if (r.st > 0) keep(order[r.x.i++], Number((take(r.f) as string[])[0]));
+      for (r.x.i ??= 0; r.x.i < 2; r.x.i++) {
+        const side = order[r.x.i], p = s.parties[side], l = open(side);
+        if (!p || !l.length) continue;
+        if (l.length === 1) { keep(side, l[0]); continue; }
+        g.ask(side as Side, 'units', lead(side), o.title, l.map((x): Choice => ({ id: String(x), label: s.units[x].name, u: x })), { ent: entOf(r) });
+        return 1;
+      }
+      r.x.got = order.map((side): Uid => {
+        const p = s.parties[side], l = open(side), had = p?.secret as Record<string, any> | null | undefined, x = had?.pick;
+        if (p && had && 'pick' in had) { const { pick: _, ...rest } = had; if (Object.keys(rest).length) p.secret = rest; else delete p.secret; }
+        return !l.length ? -1 : l.includes(x) ? x : l[g.rd(l.length, o.title, l.map((u) => s.units[u].name))];
+      });
+      order.forEach((side, i) => { const u = r.x.got[i]; if (u >= 0) g.emit('note', { k: 'text', text: `${o.title}: ${s.parties[side]?.name ?? 'chance'} chose ${s.units[u].name}.`, ent: entOf(r) }); });
+      r.x.j = 0;
+    } else take(r.f);
+    while (r.x.j < 2) {
+      const i = r.x.j++, u = r.x.got[i] as Uid, by = lead(order[i]);
+      if (u >= 0) { g.push('prog', { c: { ...copyData(r.c), self: by, own: by, by, tgt: u, it: u }, ps: [{ p: `${r.path}.do`, i: 0 }] }); return 1; }
+    }
+  },
   cancel(r, o) {
     const src = answeredSrc(r);
     if (!src || src.cancelled || (o.if && !test(o.if, ex(r)))) return;
@@ -793,6 +827,7 @@ export function scan(path: string): Scan {
         case 'attack': r.hits = true; break;
         // A second part, once this Source has resolved, is a Source of its own.
         case 'later': r.wide = true; return;
+        case 'secret': return;
         case 'terrain': r.buffs = true; if (o.until === 'roundEnd') r.extends = true; break;
         case 'weather': if (!o.rule) break;
         // falls through

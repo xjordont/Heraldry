@@ -56,7 +56,7 @@ export function installHook(): void {
     text: () => `${table.peek()?.text() ?? ''}\n${document.getElementById('app')!.innerText}`,
     /** What can be started. */
     adventures: async () => { await ready(); return adventures(db.peek()!).map((a) => ({ id: a.id, name: a.name, modes: a.modes, sizes: a.sizes })); },
-    start: async (json = '{}') => { const b = await startGame(JSON.parse(json)); return { id: b.id, plan: b.plan }; },
+    start: async (json: string | object = '{}') => { const b = await startGame(typeof json === 'string' ? JSON.parse(json) : json); return { id: b.id, plan: b.plan }; },
     plan: () => battle()?.plan ?? null,
     options: () => { const s = session.peek(), a = s?.ask.peek(); return s && a ? JSON.stringify({ question: a.title, u: a.u >= 0 ? s.view.peek().units[a.u].name : undefined, min: a.min, max: a.max, suggested: suggested(a) ?? undefined, answers: answers(s.q, s.view.peek(), a) }) : null; },
     moveTo: (x: number, y: number) => { const s = session.peek(), a = s?.ask.peek(); if (!s || a?.domain !== 'act') return 'Nobody is choosing an action.'; return decide({ n: a.n, act: s.q.declare(a.u, 'move', [{ sq: [y * s.view.peek().map.w + x] }], []) }); },

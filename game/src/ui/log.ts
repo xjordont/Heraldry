@@ -157,7 +157,7 @@ export class Log {
         this.#say(e, e.n > 0 ? `${U} ${what} and falls from ${e.was} HP to ${e.now} HP.` : h ? `${U} ${what}, and loses no HP.` : '', { strong: e.now === 0, sum: h ? undefined : { label: named || 'HP loss', dice: [], parts: [{ text: `-${e.n} HP` }], total: `${e.now} HP` } });
         return;
       }
-      case 'thp': if (e.now > e.was) this.#say(e, `${U} gains ${e.now - e.was} **Temporary HP**.`); else if (e.now < e.was) this.#say(e, `**Temporary HP** takes ${e.was - e.now} of it.`); return;
+      case 'thp': if (e.now > e.was) this.#say(e, `${U} gains ${e.now - e.was} **Temporary HP**.`); else if (e.now < e.was) this.#say(e, e.why ? `${U} loses ${e.was - e.now} **Temporary HP** (${e.why}).` : `**Temporary HP** takes ${e.was - e.now} of it.`); return;
       case 'heal': this.#say(e, e.n > 0 ? `${U} heals ${e.n} HP and rises from ${e.was} HP to ${e.now} HP.` : `${U} is at full HP already.`); return;
       case 'check': {
         const ok = e.ok ? (e.crit ? 'They succeed, with a natural 20.' : 'They succeed.') : e.fumble ? 'They fail, with a natural 1.' : 'They fail.';

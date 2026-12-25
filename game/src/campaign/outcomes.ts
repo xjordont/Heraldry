@@ -98,13 +98,19 @@ const RUN: { [T in Out['o']]: (k: K, f: Frame, x: Extract<Out, { o: T }>, v: V) 
     }
   },
   next(k, _f, x, v) {
-    const y = x.x, own = y.k === 'hp' || y.k === 'luck' || y.k === 'cond' || (y.k === 'rule' && !y.all), z = 'n' in y && typeof y.n === 'string' ? { ...y, n: k.num(v.side, y.n, k.name(v.ent), v.ent) } : y;
+    const y = x.x, own = y.k === 'hp' || y.k === 'luck' || y.k === 'cond' || (y.k === 'rule' && !y.all);
+    // 15299: nobody is there to begin the adventure like that, so nothing is rolled either.
+    if (own && v.that && !v.that.length) return;
     if (own && !v.that) throw new Error(`${v.ent}: "next" with ${y.k} needs a "who" before it`);
+    const z = 'n' in y && typeof y.n === 'string' ? { ...y, n: k.num(v.side, y.n, k.name(v.ent), v.ent) } : y;
     for (const hero of v.that && y.k !== 'groups' ? v.that : [undefined]) later(k, v.side, { ent: v.ent, from: v.from, ...(hero && (own || y.k === 'fact') ? { hero } : {}), x: z } as Next);
   },
   town(k, _f, x, v) {
     const { that, ...m } = x.m;
-    for (const hero of that ? v.that ?? [] : [undefined]) k.party(v.side).mods.push({ ...m, ent: v.ent, ...(hero ? { hero } : {}) } as TownMod);
+    // Whoever has died of it needs nothing more in Town.
+    const l = that ? (v.that ?? []).filter((id) => k.party(v.side).heroes.some((h) => h.hero.id === id)) : [undefined];
+    if (!l.length) return;
+    for (const hero of l) k.party(v.side).mods.push({ ...m, ent: v.ent, ...(hero ? { hero } : {}) } as TownMod);
     k.log(v.side, { k: 'mark', name: k.name(v.ent), why: 'For the next Town Phase', ent: v.ent });
   },
   lose(k, f, x, v) {

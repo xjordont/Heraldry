@@ -1,6 +1,7 @@
 // The adventure layer: Monsters that a rule places or wakes, whom they choose, allegiance that changes, rules held by a party or by the
 // battlefield, rewards, and the ways off the board. Every number is a line of the manuscript.
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
 import { C, legal, ready, table, type Table } from '../kit.ts';
 import { cloneState } from '../../src/engine/clone.ts';
 import { compile } from '../../src/engine/expr.ts';
@@ -766,5 +767,18 @@ describe('the battle of a scenario (scenarios.10, .41, .42)', () => {
     t.act(on(t, 'coins'));
     expect(t.evs('note').filter((e) => e.k === 'treasure')).toHaveLength(1);
     expect(t.s.objs.find((o) => o.key === 'coins')!.gone).toBe(true);
+  });
+});
+
+describe('the examples of docs/EFFECTS.md', () => {
+  it('are accepted as they are written there', () => {
+    const doc = readFileSync(new URL('../../docs/EFFECTS.md', import.meta.url), 'utf8'), from = doc.indexOf('### Objects of the battlefield'), part = doc.slice(from, doc.indexOf('## 9. Powers'));
+    // Every op in backquotes that is written out in full. What is left out ("...") stands for no ops at all.
+    const l = [...part.matchAll(/`(\{ (?:op|at): [^`]*\})`/g)].map((m) => m[1].replace(/\[\.\.\.\]/g, '[]'));
+    expect(l.length).toBeGreaterThan(4);
+    for (const x of l) {
+      const y = new Function(`return (${x});`)() as Record<string, unknown>;
+      expect(y.op ? refused([y]) : ((): string | null => { try { C.addRule(`${ID}doc${n++}`, `${ID}doc`, { name: 'Example', on: [y] } as unknown as RuleSpec); return null; } catch (e) { return (e as Error).message; } })(), x).toBeNull();
+    }
   });
 });

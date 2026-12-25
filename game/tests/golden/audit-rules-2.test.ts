@@ -2,6 +2,7 @@
 // Every expected result was worked out by hand from source/Heraldry_RC529.md. Numbers in comments are its lines.
 import { beforeAll, describe, expect, it } from 'vitest';
 import { darkness } from '../../src/board/objects.ts';
+import { info } from '../../src/engine/cast.ts';
 import { preview } from '../../src/engine/preview.ts';
 import { stand } from '../../src/engine/setup.ts';
 import { darkAt } from '../../src/engine/space.ts';
@@ -55,6 +56,12 @@ const LAB: EffectFile = {
     'a2.venom': one('Venom', [FAR], [{ op: 'cond', to: 't0', c: 'poisoned', d: 6 }], true),
     'a2.heave': { name: 'Heave', acts: [{ id: 'go', name: 'Heave', cost: { ap: 0 }, do: [{ op: 'check', who: 'self', ab: 'STR', pass: [{ op: 'thp', to: 'self', n: 5 }] }] }] },
     'a2.lance': { name: 'Lance', mods: [{ q: 'ignoreCover', if: 'atk.power' }] },
+    // A blessing in dice, as 11468 prints it: "+1d4 to one d20 roll".
+    'a2.attuned': { name: 'Attuned', mods: [{ q: 'check', v: '1d4' }] },
+    // One damage roll for each target.
+    'a2.shards': one('Shards', [spot('Shards', { burst: 2 })], [{ op: 'damage', to: 'area', roll: '1d6', type: 'fire', sep: true }], true),
+    'a2.reveal': one('Reveal', [FAR], [{ op: 'uncond', to: 't0', c: 'hidden' }]),
+    'a2.snare': one('Snare', [spot('Snare', { burst: 1 })], [{ op: 'zone', at: 'area', rule: { name: 'Snare', on: [{ at: 'enters', who: 'any', if: 'it.monster', do: [{ op: 'halt', who: 'it' }] }] }, until: 'roundEnd' }]),
     // Whoever is hit falls: a stand-in for any rider that knocks a mover down.
     'a2.blindsight': { name: 'Blindsight', mods: [{ q: 'blindsight', v: 9 }] },
     'a2.brand': one('Brand', [FAR], [{ op: 'grant', to: 't0', rule: 'a2.lamp', until: 'roundEnd' }], true),
@@ -228,6 +235,13 @@ describe('2.8 Cover, Light, Hidden, and Visibility', () => {
     expect(t.end().start('B').no('hide')).not.toBeNull();
   });
 
+  it('rule.2-8-2 (781, 783): a Large carrier lights 3" from each of its squares, whoever it is, and not 4"', () => {
+    // The Monster stands on columns 4 and 5. Column 8 is 3" from column 5, and column 9 is 4" away.
+    const t = field([], { A: archer(0, 5), M: { m: 'mon.skeleton-warrior', sz: 2, xy: [4, 0], rules: ['a2.lamp'] }, B: foe(8, 0), D: foe(9, 1) }, { dark: true }).start('A');
+    plainShot(t, 'B');
+    worseShot(t, 'D');
+  });
+
   it('rule.2-8-3 (791, 608): a Large target with one row of squares in Darkness and one in the open is shot without Cover', () => {
     // The area covers column 5 only, which is the nearer one. Column 6 is lit, in LOS, and in range: that pair grants no Cover, so it is used (608, 806).
     // Fog that provides Cover works that way, and Darkness provides Cover "as described in 2.8.4" (791).
@@ -259,6 +273,19 @@ describe('2.8 Cover, Light, Hidden, and Visibility', () => {
     const shot = (x: number): Table => field([], { A: archer(0, 0, { rules: ['a2.blindsight'] }), B: foe(x, 0) }, { dark: true }).start('A');
     plainShot(shot(8));
     worseShot(shot(11));
+  });
+
+  it('rule.2-8-3 (791, 961): in Darkness an enemy in the next square but 2" higher is not adjacent, and has Cover', () => {
+    // Adjacent needs a vertical separation of 1" or less (469). The archer below gains nothing from the height.
+    const shot = (elev: number): Table => field([], { A: archer(4, 0), B: foe(5, 0) }, { dark: true, paint: [{ cells: box(5, 0, 1), elev }] }).start('A');
+    plainShot(shot(1));
+    worseShot(shot(2));
+  });
+  it('rule.2-8-3 (791, 793): the Cover of Darkness holds against a Monster too, and its Darkvision ends at its range', () => {
+    const shot = (x: number, rules: string[] = []): string[] => strikes(field([], { S: { m: 'mon.skeleton-archer', xy: [0, 0], rules }, B: friend(x, 0) }, { dark: true }).free(), 'S', ['B'], 'ranged').dis;
+    expect(shot(6)).toHaveLength(1);
+    expect(shot(12, ['a2.dark12'])).toEqual([]);
+    expect(shot(13, ['a2.dark12'])).toHaveLength(1);
   });
 
   it('rule.2-8-4 (803): a body gives Cover when its Size is the same or larger, for every pair of Sizes', () => {
@@ -322,6 +349,8 @@ describe('2.8 Cover, Light, Hidden, and Visibility', () => {
   it('rule.2-8-4 (816): ranged attacks of Monsters and Hirelings have Disadvantage against Cover as well', () => {
     const t = field(['.....c'], { S: { m: 'mon.skeleton-archer', xy: [0, 0] }, H: { hire: 'hire.archer', ap: 3, xy: [0, 2] }, B: foe(5, 0) }).free();
     expect(strikes(t, 'S', ['B'], 'ranged').dis).toEqual(['Cover']);
+    // The Archer's Steady Shot (15575): the first ranged attack that it resolves each round ignores Cover, and the next one does not.
+    expect(strikes(t, 'H', ['B'], 'ranged').dis).toEqual([]);
     expect(strikes(t, 'H', ['B'], 'ranged').dis).toEqual(['Cover']);
   });
   it('rule.2-8-4 (808): Advantage from Hidden and Disadvantage from four kinds of Cover cancel out', () => {
@@ -329,6 +358,23 @@ describe('2.8 Cover, Light, Hidden, and Visibility', () => {
     const t = field(['.i...c'], { A: archer(0, 0, { hidden: true }), M: friend(3, 0), B: foe(5, 0) }, { dark: true }).start('A');
     expect(has(t, 'A', 'hidden')).toBe(true);
     plainShot(t);
+  });
+
+  it('rule.2-8-4 (816): a harmful Reaction Power has Disadvantage on its Casting Check and on its damage when whoever it answers has Cover', () => {
+    // Synaptic Backlash (7248): Range 12", and the combatant who attacked suffers 1d6 + INT. A stands on Cover Terrain, 5" away. The profile gets
+    // the printed Range here, because src/data/adapter.ts does not pass on `rangeIn` of powers.json yet: without it the engine cannot see the Cover.
+    const id = 'pow.psychic.synaptic-backlash', x = info(id) as { range?: unknown }, was = x.range, own = C.powers.get(id);
+    C.powers.delete(id);
+    C.addPower(id, { id, react: { on: 'declare', protects: 'none', if: 'atk.harmful && same(tgt, self)', commit: 'damaged', after: true }, do: [{ op: 'damage', to: 'by', roll: '1d6 + INT', type: 'psychic' }] } as PowerSpec);
+    x.range = 12;
+    try {
+      const shot = (map: string[], ...d: [number, number][]): Table =>
+        field(map, { A: archer(0, 0), B: { plain: [0, 0, 2, 0], side: 1, ap: 1, nrg: 9, rec: { powers: [id] }, xy: [5, 0] } }).start('A').say(id).dice([6, 3], ...d).act('attack:0', 'B');
+      // In the open: 15 + 2 passes, and 5 + 2 is 7 damage. In Cover: 15 and 14 pass, and of 5 and 3 the 3 counts: 5 damage.
+      const open = shot([], [20, 15], [6, 5]), behind = shot(['c'], [20, 15], [20, 14], [6, 5], [6, 3]);
+      expect([open.left, open.u('A').hp]).toEqual([0, 20 - 7]);
+      expect([behind.left, behind.u('A').hp]).toEqual([0, 20 - 5]);
+    } finally { if (was === undefined) delete x.range; else x.range = was; C.powers.delete(id); if (own) C.powers.set(id, own); }
   });
 
   it('rule.2-8-5 (824): with both conditions, the combatant is still Hidden for every other rule: a talent for attacks "while Hidden" applies', () => {
@@ -362,6 +408,12 @@ describe('2.8 Cover, Light, Hidden, and Visibility', () => {
     uses(t, 'a2.fade');
     expect(has(t, 'B', 'invisible')).toBe(true);
   });
+  it('rule.2-8-5 (826): a rule that would remove Hidden from somebody who is not Hidden has removed nothing, so they may Hide', () => {
+    // "Cannot regain the removed condition": here there was none to remove.
+    const t = field(['.....c'], { A: friend(0, 0, { ap: 3, rules: ['a2.reveal'] }), B: foe(5, 0, { ap: 3 }) }).start('A');
+    uses(t, 'a2.reveal', 'B').end().start('B');
+    expect(t.no('hide')).toBeNull();
+  });
   it('rule.2-8-5 (824): a harmful Power cannot choose an Invisible and Hidden enemy 2" away, and can choose it when adjacent', () => {
     const cast = (x: number): string | null => field([], { A: { plain: [0, 0, 2, 0], rec: { powers: ['pow.arcane.arcane-dart'] }, xy: [0, 0] }, B: foe(x, 0, { cond: { hidden: true, invisible: true } }) }).start('A').no('power:pow.arcane.arcane-dart', 'B');
     expect(cast(2)).not.toBeNull();
@@ -392,6 +444,18 @@ describe('2.9 Terrain', () => {
     uses(t, 'a2.shove3', 'B');
     expect(at(t, 'B')).toEqual([4, 0]);
     expect([t.left, t.u('B').hp]).toEqual([0, 20 - 2 - 7]);
+  });
+
+  it('rule.2-9 (836, 905, 1791): a Large Hero whom the first of two hazards Knocks Out has entered the second as well', () => {
+    // One step enters fire (row 0) and acid (row 1). 2 HP: the fire of 3 Knocks them Out (Wound 1, and a Punctured Lung leaves them there), and the
+    // acid is damage while Knocked Out (Wound 2). A push does the same.
+    const paint = (): Patch[] => [fire(box(4, 0, 4)), acid(box(4, 1, 4))];
+    const dice: [number, number][] = [[6, 3], [20, 4], [6, 3]];
+    const t = field([], { A: friend(2, 0, { ap: 3, sz: 2, hp: 2 }) }, { paint: paint() }).start('A').dice(...dice).move(5, 0);
+    expect([t.left, at(t, 'A'), t.u('A').wounds]).toEqual([0, [3, 0], 2]);
+    const p = field([], { A: friend(1, 0, { ap: 3, rules: ['a2.shove2'] }), B: foe(2, 0, { sz: 2, hp: 2 }) }, { paint: paint() }).start('A').dice(...dice);
+    uses(p, 'a2.shove2', 'B');
+    expect([p.left, at(p, 'B'), p.u('B').wounds]).toEqual([0, [4, 0], 2]);
   });
 
   it('rule.2-9-1 (844): a Large combatant fits only where all of its squares may be entered', () => {
@@ -486,6 +550,21 @@ describe('2.9 Terrain', () => {
     expect([onto.left, onto.u('A').hp]).toEqual([0, 16]);
   });
 
+  it('rule.2-9-4 (905): a push that a rule may stop halfway is still one forced movement, and sets off one feature once', () => {
+    // The Snare stops Monsters only. B, a Hero, is pushed 3" through it, from the edge of the flames to their middle.
+    const t = field([], { A: friend(0, 1, { ap: 3, rules: ['a2.shove3', 'a2.snare'] }), B: foe(1, 1) }, { paint: [fire(box(2, 0, 6, 4))] }).start('A');
+    uses(t, 'a2.snare', { at: [4, 1] }).dice([6, 4]);
+    uses(t, 'a2.shove3', 'B');
+    expect([t.left, at(t, 'B'), t.u('B').hp]).toEqual([0, [4, 1], 16]);
+  });
+  it('rule.2-9-4 (905): walking out of the flames sets nothing off, and a second movement inside them does', () => {
+    // Whoever stands in the last square and leaves neither enters, crosses, nor ends in them.
+    const out = field([], { A: friend(3, 0, { ap: 3 }) }, { paint: [fire(box(0, 0, 4))] }).start('A').dice().move(6, 0);
+    expect(out.u('A').hp).toBe(20);
+    const stay = field([], { A: friend(0, 0, { ap: 3 }) }, { paint: [fire(box(0, 0, 8))] }).start('A').dice([6, 4], [6, 3]).move(2, 0).move(4, 0);
+    expect([stay.left, stay.u('A').hp]).toEqual([0, 20 - 7]);
+  });
+
   it('rule.2-9-5 (913, 9.1): a Monster passes the Check without a roll', () => {
     const t = field([], { M: { m: 'mon.skeleton-warrior', xy: [0, 0] }, A: friend(0, 6) }, { paint: [ice(box(1, 0, 6, 3))] }).dice();
     const p = legal.path(t.s, t.id('M'), 'walk', t.sq(4, 0));
@@ -541,6 +620,59 @@ describe('2.9 Terrain', () => {
     expect([t.left, has(t, 'A', 'prone'), at(t, 'A')]).toEqual([0, true, [4, 0]]);
   });
 
+  // A cliff 2" high with handholds. Climbing it costs 4".
+  const cliff = (cells: [number, number][]): Patch => ({ cells, elev: 2, tags: TAG.climbable });
+  const path = (t: Table, ...steps: [number, number, 'w' | 'c' | 'j'][]): Table => t.decide({ n: t.ask!.n, act: { k: 'move', mode: 'walk', path: steps.map(([x, y, how]) => [t.sq(x, y), how]) as PathStep[] } });
+  it('rule.2-9-5 (915, 1395): a failed Climb from a standing start has no horizontal direction, so Random Direction decides', () => {
+    // Nobody controls it. The cliff is to the east, and the roll of 5 is south (11090: 1 is north, and each number turns 45 degrees).
+    const t = field([], { A: friend(5, 2, { ap: 3 }) }, { paint: [ice(box(0, 0, 6, 7)), cliff(box(6, 0, 3, 7))] }).start('A').dice([20, 3], [8, 5]);
+    path(t, [6, 2, 'c']);
+    expect([t.left, has(t, 'A', 'prone'), at(t, 'A')]).toEqual([0, true, [5, 4]]);
+  });
+  it('rule.2-9-5 (915, 1395): after some steps of the same Move, a failed Climb slides the climber the way they walked', () => {
+    // 1" east onto the ice (its Check is 12), and then a Climb to the south that fails: the horizontal travel was east.
+    const t = field([], { A: friend(2, 2, { ap: 3, spd: 8 }) }, { paint: [ice(box(3, 0, 10, 3)), cliff(box(0, 3, 13, 3))] }).start('A').dice([20, 12], [20, 3]);
+    path(t, [3, 2, 'w'], [3, 3, 'c']);
+    expect([t.left, has(t, 'A', 'prone'), at(t, 'A')]).toEqual([0, true, [5, 2]]);
+  });
+  it('rule.2-9-5 (915, 1405): a failed Jump slides the way of the Jump, and not the way from the start of the Move', () => {
+    // 2" east on dry ground, and then a Jump 3" south that fails. The last legal point before the landing is row 2, on ice: 2" south of it is row 4.
+    const t = field([], { A: friend(1, 0, { ap: 3, spd: 8 }) }, { paint: [ice(box(0, 2, 12, 5))] }).start('A').dice([20, 3]);
+    path(t, [2, 0, 'w'], [3, 0, 'w'], [3, 3, 'j']);
+    expect([t.left, has(t, 'A', 'prone'), at(t, 'A')]).toEqual([0, true, [3, 4]]);
+  });
+  it('rule.2-9-5 (913, 1409): a Jump over ice takes the Check of the Jump alone, and one that lands on ice takes both', () => {
+    const over = path(field([], { A: friend(2, 0, { ap: 3 }) }, { paint: [ice([[3, 0]])] }).start('A').dice([20, 15]), [4, 0, 'j']);
+    expect([over.left, at(over, 'A'), over.evs('check').map((e: any) => e.kind)]).toEqual([0, [4, 0], ['jump']]);
+    const onto = path(field([], { A: friend(2, 0, { ap: 3 }) }, { paint: [ice([[4, 0]])] }).start('A').dice([20, 15], [20, 12]), [4, 0, 'j']);
+    expect([onto.left, at(onto, 'A'), onto.evs('check').map((e: any) => e.kind)]).toEqual([0, [4, 0], ['jump', 'slip']]);
+  });
+  it('rule.2-9-5 (915, 1419): a Hero Knocked Out by the fall from a push slides the way of the push', () => {
+    // A ledge 4" high: 3 HP lost. B has 1 HP, falls onto ice at column 4, and the fall Knocks them Out. They were being moved east.
+    const t = field([], { A: friend(1, 1, { ap: 3, rules: ['a2.shove2'] }), B: foe(2, 1, { hp: 1 }) }, { paint: [{ cells: box(0, 0, 4, 3), elev: 4 }, ice(box(4, 0, 12, 6))] }).start('A').free();
+    uses(t, 'a2.shove2', 'B');
+    expect([has(t, 'B', 'prone'), at(t, 'B')]).toEqual([true, [6, 1]]);
+    expect(t.asked.filter((q) => /^Slide/.test(q.title))).toEqual([]);
+  });
+  it('rule.2-9-5 (915, 1776): and so does one whom a hazard Knocks Out on the way', () => {
+    // The flames of column 4 lie on ice. A 4 on the Injuries Table leaves B Knocked Out.
+    const t = field([], { A: friend(1, 1, { ap: 3, rules: ['a2.shove2'] }), B: foe(2, 1, { hp: 1 }) }, { paint: [{ cells: box(4, 0, 1, 3), tags: TAG.slippery | TAG.dangerous, hazard: FIRE }, ice(box(5, 0, 8, 3))] }).start('A').dice([6, 3], [20, 4]);
+    uses(t, 'a2.shove2', 'B');
+    expect([t.left, has(t, 'B', 'prone'), at(t, 'B')]).toEqual([0, true, [6, 1]]);
+    expect(t.asked.filter((q) => /^Slide/.test(q.title))).toEqual([]);
+  });
+  it('rule.2-9-5 (913, 915): whoever is Prone already and fails the Check stops there, and does not slide again', () => {
+    // "If a combatant becomes Prone": this one was. The DEX Check of 3 fails on the first square of ice.
+    const t = field([], { A: friend(0, 0, { ap: 3, cond: { prone: true } }) }, { paint: [ice(box(1, 0, 10, 3))] }).start('A').dice([20, 3]).move(3, 0);
+    expect([t.left, has(t, 'A', 'prone'), at(t, 'A')]).toEqual([0, true, [1, 0]]);
+  });
+  it('rule.2-9-5 (915, 7653): when a Monster knocks somebody down there, its choice is rolled and nobody is asked', () => {
+    // "Use Random Determination among the legal options" (7653). In row 0 the north is illegal: the 1 is rerolled, and 3 is east.
+    const t = field([], { M: { m: 'mon.skeleton-warrior', xy: [0, 8] }, B: friend(3, 0) }, { paint: [ice(box(0, 0, 10, 5))] }).dice([8, 1], [8, 3]);
+    t.run((g) => { addCond(g, g.s.units[t.id('B')], 'prone', { by: t.id('M') }); });
+    expect([t.left, at(t, 'B'), t.asked.length]).toEqual([0, [5, 0], 0]);
+  });
+
   it('rule.2-9-6 (921): a Shift of 1" cannot enter it, unless the combatant has a Swim speed', () => {
     const wade = field(['.~~~'], { A: friend(0, 0, { ap: 3 }) }).start('A');
     expect(cost(wade, 1, 0, 'shift')).toBeNull();
@@ -584,6 +716,22 @@ describe('2.9 Terrain', () => {
     const t = field([], { A: friend(0, 0, { ap: 3, rules: ['a2.shove2'] }), B: foe(1, 0, { cond: { prone: true } }) }, { paint: [deep(box(2, 0, 4, 4))] }).start('A');
     uses(t, 'a2.shove2', 'B');
     expect([at(t, 'B'), has(t, 'B', 'prone')]).toEqual([[2, 0], false]);
+  });
+  it('rule.2-9-7 (927, 929): Swim (8") takes away the Disadvantage, and its user still cannot be Prone in Deep Water', () => {
+    // 929 lists movement penalties, movement Checks, Difficult Terrain, and Disadvantage. "Cannot be Prone" is none of them.
+    const t = field([], { A: friend(0, 5, { ap: 3, rules: ['a2.lull'] }), S: foe(1, 1, { rules: ['a2.swim8'] }) }, { paint: [deep(box(0, 0, 4, 4))] }).start('A');
+    uses(t, 'a2.lull', 'S');
+    expect([has(t, 'S', 'sleeping'), has(t, 'S', 'prone')]).toEqual([true, false]);
+  });
+  it('rule.2-9-7 (929, 1709): Swim lifts only the Disadvantage that water causes, and a Reflex Attack keeps its own', () => {
+    // A Mace deals 1d6, and STR adds 1. Two dice, 5 and 2: the 2 counts, whether or not the attacker has Swim (8"). An attack of their own has one die then.
+    const who = (rules: string[]): P => ({ ...armed('wpn.mace', 2, 0), plain: [1, 0, 0, 0], side: 1, ap: 3, rules }), water = (): Patch[] => [deep(box(0, 0, 12, 1))];
+    for (const rules of [[], ['a2.swim8']]) {
+      const t = field([], { A: friend(2, 1, { ap: 3 }), B: who(rules) }, { paint: water() }).start('A').say('react.reflex').dice([6, 5], [6, 2]).move(6, 3);
+      expect([t.left, t.u('A').hp], rules.join()).toEqual([0, 20 - 3]);
+    }
+    const own = (rules: string[], faces: number[]): number => hurt(field([], { A: friend(2, 1), B: who(rules) }, { paint: water(), init: 1 }).start('B'), 'A', 6, faces);
+    expect([own([], [5, 2]), own(['a2.swim8'], [5])]).toEqual([3, 6]);
   });
   it('rule.2-9-7 (929): the Crocodile, with its printed Swim (7") and Amphibious, bites in Deep Water without Disadvantage', () => {
     // 9887 to 9903.
@@ -726,6 +874,26 @@ describe('2.10 Luck Points', () => {
     const t = field([], { A: friend(0, 3, { luck: 1 }), S: { m: 'mon.summon.dire-wolf', side: 0, xy: [0, 0] }, B: foe(1, 0) }).free();
     strikes(t, 'S', ['B'], 'melee');
     expect(offers(t)).toEqual([]);
+  });
+  it('rule.2-10 (973, 18165): Luck rerolls the entire Check, dice that a rule adds to it included', () => {
+    // 7 + 4 fails. Luck: 9 + 3 passes, and 9 + 1 fails. With the first 4 kept, both would pass.
+    const roll = (d4: number): Table => uses(field([], { A: friend(0, 0, { ap: 3, luck: 1, rules: ['a2.heave', 'a2.attuned'] }), B: foe(5, 0) }).start('A').say(SPEND).dice([20, 7], [4, 4], [20, 9], [4, d4]), 'a2.heave');
+    const good = roll(3), bad = roll(1);
+    expect([good.left, good.u('A').thp]).toEqual([0, 5]);
+    expect([bad.left, bad.u('A').thp]).toEqual([0, 0]);
+  });
+  it('rule.2-10 (969, 979): of two separate damage rolls, each may be rerolled once, and only by the Hero whom it affects', () => {
+    // "A roll can be rerolled by Luck only once": the limit is for the roll, so that B and D may both spend a point here.
+    const t = field([], { A: friend(0, 0, { ap: 3, rules: ['a2.shards'] }), B: foe(6, 0, { luck: 1 }), D: foe(7, 1, { luck: 1 }) }).start('A').say(SPEND, SPEND).free();
+    uses(t, 'a2.shards', { at: [6, 0] });
+    expect(offers(t).sort()).toEqual([[t.id('B')], [t.id('D')]]);
+    expect([t.u('B').luck, t.u('D').luck]).toEqual([0, 0]);
+  });
+  it('rule.2-10 (969, 971): a Spot Check is made against the Hidden Hero it looks for, who may have it rerolled', () => {
+    // A finds B with 18. B spends Luck, and 3 finds nobody. D stands aside and is not asked.
+    const t = field(['.....c'], { A: friend(0, 0, { ap: 3 }), B: foe(5, 0, { hidden: true, luck: 1 }), D: foe(9, 3, { luck: 1 }) }).start('A').say(SPEND).dice([20, 18], [20, 3]).act('spot', 'B');
+    expect(offers(t)).toEqual([[t.id('B')]]);
+    expect([t.left, has(t, 'B', 'hidden'), t.u('B').luck]).toEqual([0, true, 0]);
   });
   it('rule.2-10 (969): nothing here leaves the state in disorder', () => {
     const t = field([], { A: archer(0, 0, { luck: 1 }), B: foe(5, 0, { luck: 1, hp: 3 }) }).start('A').say(SPEND, SPEND).free().act('attack:0', 'B');

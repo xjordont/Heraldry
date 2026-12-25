@@ -458,12 +458,17 @@ export const inWater = (s: State, u: Unit): boolean => WATER.any(s, u);
 
 /** Set by flow.ts: does a Reaction committed against forced movement and Prone answer this source now (1433)? It is paid for with the question. */
 export const FORCE: { ignored: (g: G, src: Src, u: Unit, e?: Record<string, any>) => boolean; /** Would somebody answer it at this very moment, because no damaging Source has made them commit to it (1435)? `moment` then asks. */ due: (g: G, c: HookCtx) => boolean } = { ignored: () => false, due: () => false };
-/** The way a combatant goes in the middle of a movement of its own (915): that of the step which something has interrupted, or else of the last one. -1 when it goes nowhere. */
+/**
+ * The way a combatant goes in the middle of a movement (915): of its own, that of the step which something has interrupted, or else of the last one. What forced
+ * movement sets off, a fall over an edge or a hazard, has its direction. -1 when it goes nowhere, or only up or down, as a Climb does.
+ */
 function heading(s: State, u: Unit): number {
   for (let i = s.stack.length - 1; i >= 0; i--) {
     const f = s.stack[i], a = f.v;
-    if (f.op !== 'move' || a.u !== u.id || f.step > 10 || !a.trail || a.trail[a.trail.length - 1] !== u.sq) continue;
-    const to = a.info && a.info.sq !== u.sq ? a.info.sq : a.dir < 0 ? a.path[0]?.[0] : undefined, d = to === undefined ? -1 : dirOf(s.map.w, u.sq, to);
+    if (a.u !== u.id) continue;
+    if (f.op === 'forced' && a.n > 0) return a.rd;
+    if (f.op !== 'move' || f.step > 10 || !a.trail || a.trail[a.trail.length - 1] !== u.sq) continue;
+    const [to, how] = a.info && a.info.sq !== u.sq ? [a.info.sq, a.info.how] : a.dir < 0 && a.path[0] ? a.path[0] : [-1, 'w'], d = to < 0 || how === 'c' ? -1 : dirOf(s.map.w, u.sq, to);
     return d < 0 ? a.dir : d;
   }
   return -1;

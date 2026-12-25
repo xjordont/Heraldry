@@ -1370,6 +1370,8 @@ export type Op =
   | { op: 'cancel'; if?: Expr }
   /** Hook aimed, or a Reaction: the Source at hand, or the one that is answered, does nothing to them. */
   | { op: 'spare'; who?: Who; if?: Expr }
+  /** Each party chooses one opposing Hero on the battlefield, in secret (12663). When both have chosen, both choices are told, and then `do` runs for each party: `self` is its Leader and `tgt` the chosen Hero. A party that does not exist chooses at random (14775), and nobody is chosen where there is nobody. */
+  | { op: 'secret'; title: string; do: Op[]; if?: Expr }
   /** Marks Wounds on a Hero (default 1), and the third is death, or with a negative `n` takes them away: '-tgt.wounds' is all of them (4293, 4418). */
   | { op: 'wound'; to: Who; n?: Val; if?: Expr }
   /** Sets the Coin Value of a Monster for the final count, also after its defeat (5018). A Monster that is worth no Coins stays so. */

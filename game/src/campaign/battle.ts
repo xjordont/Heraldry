@@ -5,9 +5,10 @@ import { copyData } from '../engine/clone.ts';
 import { aplOf } from '../engine/setup.ts';
 import type { GameOptions, Json, Side, State, Unit } from '../engine/types.ts';
 import { defOps, Illegal, inject, K, NotBuilt, WAIT, type Stepped } from './core.ts';
+import { COMMAND, crewFacts } from './crew.ts';
 import { rolloff } from './expedition.ts';
 import { perks } from './perks.ts';
-import type { Account, Campaign, From, Gear, HeroEnd, LastingFor, Next, Party, Result, SideEnd } from './types.ts';
+import type { Account, Campaign, CarriedOut, From, Gear, HeroEnd, LastingFor, Next, Party, Result, SideEnd } from './types.ts';
 
 export interface Battle { opts: GameOptions; setup: BattleSetup }
 const ORDER: From[] = ['lasting', 'town', 'perk', 'journey', 'event'];
@@ -18,17 +19,21 @@ const known = (r: string, ent: string): string => { if (!C.rules.has(r)) throw n
 /** What one party begins with, for the engine. */
 function starts(k: K, p: Party, all: readonly Next[]): Start[] {
   const crew = k.crew(p.side), at = (id?: string): number => crew.findIndex((m) => m.hero.id === id), out: Start[] = [{ k: 'rule', r: known('rule.11-1-5.recover-gear', '11.1.5') }];
+  // Luck goes 1 above the maximum and no further (15264), a point that a rule keeps for itself included (15313). How far everybody is from it.
+  const held = crew.map(() => 0), luck = (u: number, n: number): number => { const was = held[u]; held[u] = n > 0 ? Math.max(was, Math.min(1, was + n)) : was + n; return held[u] - was; };
   crew.forEach((m, u) => {
     for (const x of m.marks) out.push({ k: 'rule', u, r: known(x.r, x.name), ...(x.v ? { v: x.v } : {}) });
     if (m.injuryMod) out.push({ k: 'injury', u, n: m.injuryMod });
   });
   for (const b of p.boons) { const u = at(b.hero); if (!b.hero || u >= 0) out.push({ k: 'rule', ...(b.hero ? { u } : {}), r: known(b.r, b.ent) }); }
-  for (const g of p.goods) if (g.luck && at(g.hero) >= 0) out.push({ k: 'luck', u: at(g.hero), n: g.luck });
+  for (const g of p.goods) if (g.luck && at(g.hero) >= 0) { const n = luck(at(g.hero), g.luck); if (n) out.push({ k: 'luck', u: at(g.hero), n }); }
   for (const n of all) {
     const x = n.x, u = at(n.hero);
     // Whoever stays at home takes nothing of it along.
     if (n.hero && u < 0) continue;
-    if (x.k === 'hp' || x.k === 'luck') out.push({ k: x.k, u, n: x.n as number });
+    if (x.k === 'hp') out.push({ k: 'hp', u, n: x.n as number });
+    else if (x.k === 'luck') { const d = luck(u, x.n as number); if (d) out.push({ k: 'luck', u, n: d }); }
+    else if (x.k === 'rule' && !x.all && x.v?.luck && !luck(u, x.v.luck)) continue;
     else if (x.k === 'cond') out.push({ ...x, u, ent: n.ent });
     else if (x.k === 'rule') out.push({ k: 'rule', ...(x.all ? {} : { u }), r: known(x.r, n.ent), ...(x.v ? { v: x.v } : {}) });
     else if (x.k === 'global') out.push({ k: 'global', r: known(x.r, n.ent) });
@@ -42,6 +47,8 @@ export function battleOf(c: Campaign): Battle {
   // One entry for each fact of a party: [{ side, hero?, ent, n?, v? }], or { rolloff: side }.
   const auto = rolloff(c.parties);
   if (auto >= 0) facts.rolloff = auto;
+  const crew = crewFacts(k);
+  if (crew.length) facts.crew = crew;
   all.forEach((l, side) => { for (const n of l) if (n.x.k === 'fact' && !(n.hero && !c.parties[side].active.includes(n.hero))) ((facts[n.x.key] ??= []) as Json[]).push({ side, ent: n.ent, ...(n.hero ? { hero: n.hero } : {}), ...(n.x.n !== undefined ? { n: n.x.n } : {}), ...(n.x.v !== undefined ? { v: n.x.v } : {}) }); });
   return {
     opts: { seed: v.seed, mode: k.rival ? 'pvpve' : 'pve', profile: 'core', scenario: v.scenario, size: v.size, variants: [...c.variants, ...(more ? [`groups:${more}`] : [])], ...(v.weather ? { weather: v.weather } : {}) },
@@ -53,7 +60,7 @@ export function battleOf(c: Campaign): Battle {
           // 2028: when the Party Leader stays at home, the battle asks who speaks for them.
           ...(lead >= 0 ? { leader: lead } : {}),
           owned: [...p.storage, ...p.heroes.filter((m) => !here.has(m.hero.id)).flatMap((m) => m.hero.items)].filter((x) => x.e.startsWith('itm.')).map((x) => x.e),
-          start: starts(k, p, all[i]),
+          start: [...starts(k, p, all[i]), ...(Object.keys(p.command).length ? [{ k: 'global' as const, r: known(COMMAND, '11.2.5') }] : [])],
         };
       }),
       ...(Object.keys(facts).length ? { carried: facts } : {}),
@@ -97,7 +104,9 @@ export function read(c: Campaign, s: State): Result {
       lasting: all.filter((x) => x.side === p.side && keeps(c, o, p.side, x.kind)).map(({ side: _, u, ...x }): LastingFor => ({ ...copyData(x), ...(u !== undefined ? { hero: id(s.units[u]) } : {}) })),
     };
   });
-  return { grade: o.grade, winner: o.winner, why: o.why, round: s.round, sides, facts: { ...copyData(d.facts ?? {}), secondaries: copyData((d as { secondaries?: Json }).secondaries ?? []) } };
+  // Loot from chests is treasure, and no objective (14850). The names are those of EXITS.go in src/scenarios/objects.ts.
+  const carried = s.objs.filter((x) => x.x?.out && x.kind !== 'loot').map((x): CarriedOut => ({ side: Number(x.owner), name: x.name, key: x.key, n: x.cv ?? 0, ent: x.x!.sec ? String(x.x!.sec) : s.opts.scenario }));
+  return { grade: o.grade, winner: o.winner, why: o.why, round: s.round, sides, facts: { ...copyData(d.facts ?? {}), ...(carried.length ? { carried: carried as unknown as Json } : {}), secondaries: copyData((d as { secondaries?: Json }).secondaries ?? []) } };
 }
 /** Takes the finished battle back. The campaign goes on with the Aftermath. */
 export function report(c: Campaign, s: State): Stepped {

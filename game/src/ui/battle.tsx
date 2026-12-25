@@ -204,13 +204,15 @@ function Prompt({ a, t, children }: { a: Ask; t: Table; children: ComponentChild
   const u = a.u >= 0 ? t.s.view.value.units[a.u] : undefined;
   return <div class="prompt" role="group" aria-label={heading(a, t.s.view.value)}><header>{u && <Face of={faceOf(u)} name={u.name} side={u.side} />}<h2>{heading(a, t.s.view.value)}</h2>{a.ent && <button type="button" class="card-link" onClick={() => show(a.ent)}>Rule</button>}</header>{children}<Said p={t.play} /></div>;
 }
+/** The one of ours that a source strikes, when they lie at 0 HP already: the chance to be Knocked Out says nothing then. */
+function fallen(t: Table, a: Ask): string | null { const s = t.s.view.value, l = (s.srcs.find((x) => x.id === a.ctx.sid)?.tg ?? []).map((u) => s.units[u]).filter((u) => u && u.side === a.side); return l.length && l.every((u) => u.hp <= 0) ? l[0].name : null; }
 function ListPrompt({ t, a }: { t: Table; a: Ask }) {
-  // Edges of the map have a name as well as a place, so they stand here as buttons too.
-  const w = t.s.view.value.map.w, named = (o: Ask['options'][number]): boolean => o.sq !== undefined && o.label !== squareName(w, o.sq), p = t.play, multi = (a.max ?? 1) > 1, squares = a.options.some((o) => o.sq !== undefined && !named(o)), units = a.options.some((o) => unitOf(a, o) >= 0), quick = !multi && !squares && !units, s = t.s.view.value;
+  // Edges of the map have a name as well as a place, so they stand here as buttons too. One combatant or nothing (`one`) is a yes or no.
+  const w = t.s.view.value.map.w, named = (o: Ask['options'][number]): boolean => o.sq !== undefined && o.label !== squareName(w, o.sq), p = t.play, multi = (a.max ?? 1) > 1, squares = a.options.some((o) => o.sq !== undefined && !named(o)), one = !multi && a.point !== 'activate' && a.options.some((o) => o.id === 'no') && a.options.filter((o) => unitOf(a, o) >= 0).length === 1, units = !one && a.options.some((o) => unitOf(a, o) >= 0), quick = !multi && !squares && !units, s = t.s.view.value;
   const free = squares || units ? a.options.filter((o) => (o.sq === undefined || named(o)) && unitOf(a, o) < 0) : a.options, chosen = a.options.filter((o) => p.chosen.value.includes(o.id));
   return (
     <Prompt a={a} t={t}>
-      {a.point === 'luck' && t.luck.value && <p class="way"><b>{pct(t.luck.value.better)}</b> that a new roll is better. {t.luck.value.stake}</p>}
+      {a.point === 'luck' && t.luck.value && <p class="way"><b>{pct(t.luck.value.better)}</b> that a new roll is better. {fallen(t, a) ? `${fallen(t, a)} is Knocked Out already.` : t.luck.value.stake}</p>}
       {(squares || units) && <p class="ask">{chosen.length ? chosen.map((o) => (o.sq !== undefined ? `Square ${o.label}` : o.label)).join(', ') : squares ? 'Choose a square on the map.' : a.point === 'activate' ? 'Choose on the map, or press a portrait.' : `Choose on the map, or here${multi ? `, up to ${a.max}` : ''}.`}</p>}
       {units && a.point !== 'activate' && <div class="targets">{a.options.filter((o) => unitOf(a, o) >= 0).map((o) => { const x = s.units[unitOf(a, o)]; return <button key={o.id} type="button" class={cx('target', o.no && 'no', p.chosen.value.includes(o.id) && 'chosen')} aria-pressed={p.chosen.value.includes(o.id)} onClick={() => p.choose(o)}><Face of={faceOf(x)} name={x.name} side={x.side} /><span>{o.label}<small>{x.hp} HP</small></span></button>; })}</div>}
       {squares && settings.value.list && <div class="squares">{a.options.filter((o) => o.sq !== undefined).slice(0, 80).map((o) => <button key={o.id} type="button" class={cx('option', p.chosen.value.includes(o.id) && 'chosen')} onClick={() => p.choose(o)}>{o.label}</button>)}</div>}

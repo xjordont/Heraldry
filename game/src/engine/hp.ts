@@ -1,6 +1,6 @@
 // Damage against one combatant, HP loss, 0 HP, Wounds, Injuries, and death (5.1.1, 5.4, 5.5, 5.8).
 import { defOps, take, type G, type HookCtx } from './core.ts';
-import { choosing, d20, dodgeArgs, dodgeResult, isSpared, limitKey, openSrc, parryPlus, reduced, runEffect, waiting, ctx, type CheckResult, type Ctx } from './flow.ts';
+import { anyReact, choosing, d20, dodgeArgs, dodgeResult, isSpared, limitKey, openSrc, parryPlus, reduced, runEffect, waiting, ctx, type CheckResult, type Ctx } from './flow.ts';
 import { C, SOAKS } from './content.ts';
 import { ability, amount, asks, entries, flag, hasCond, maxHp, mods, named, ofPower, spend, sum, touch, unwarded, type Applied, type Part } from './query.ts';
 import { whatOf } from './facts.ts';
@@ -426,9 +426,24 @@ defOps({
 
   /** HP loss (5.4.1). `self`: a cost, or what its user chose to lose, paid from HP only. `sure`: nothing prevents it (1), or it is only that nothing reduces it ('reduce'). */
   lose(g, f) {
+    // Whoever is not the one who pays it may be protected from it first (4.5: "before applying fixed damage or HP loss"), unless a damaging Source has let everybody react already.
     if (f.step === 0) {
       f.step = 1;
+      const v = f.v, had = g.srcOpt(v.sid), u = g.s.units[v.u] as Unit;
+      if (!v.self && !v.sure && v.n > 0 && u.at === 'in' && u.hp > 0 && anyReact(g.s, 'loss') && !(had && (had.noReact || (had.damaging && had.aff.includes(u.id) && (had.opened.includes('declare') || had.opened.includes('resolve'))) || (had.v?.lost as Uid[] | undefined)?.includes(u.id)))) {
+        const src = had ?? openSrc(g, { k: 'loss', by: v.by ?? -1, ent: v.ent ?? 'rule.5-3', name: v.why ?? 'HP loss', harmful: (v.by ?? -1) >= 0, damaging: false, tg: [u.id], aff: [u.id] });
+        if (!had) { v.own = src.id; v.sid = src.id; }
+        const x = (src.v ??= {});
+        x.loss = 1; ((x.lost ??= [] as any) as Uid[]).push(u.id);
+        g.push('window', { sid: src.id, w: 'loss', only: [u.id], e: { n: v.n } });
+        return;
+      }
+    }
+    if (f.step === 1) {
+      take(f);
+      f.step = 2;
       const v = f.v, src = g.srcOpt(v.sid), e = { ent: v.ent, what: whatOf(v.ent, src) };
+      if (src && (src.cancelled || isSpared(src, v.u)) && (src.v?.lost as Uid[] | undefined)?.includes(v.u)) { f.v.$ = { n: 0, zero: false }; return; }
       let n = v.n as number;
       if (!v.self && !v.sure && n > 0 && asks(g.s, 'reduceLoss')) {
         const used: Applied[] = [], why: Part[] = [], k = Math.min(n, sum(g.s, 'reduceLoss', v.u, { src, tgt: v.by ?? -1, by: v.by ?? -1, e: { ...e, kind: 'loss' } }, why, used));
@@ -437,7 +452,9 @@ defOps({
       g.push('hurt', { u: v.u, n, by: v.by ?? -1, sid: v.sid ?? -1, kind: 'loss', e, ...(v.self ? { self: 1 } : {}), ...(v.sure ? { sure: v.sure } : {}) });
       return;
     }
-    g.pop(take(f));
+    if (f.v.own !== undefined) { f.v.res = take(f); const x = g.srcOpt(f.v.own); delete f.v.own; if (x) { g.push('srcEnd', { sid: x.id }); return; } }
+    const r = take(f);
+    g.pop(f.v.res ?? r);
   },
 
   /** Damage or HP loss suffered while Knocked Out: one Wound for each source (5.8). */

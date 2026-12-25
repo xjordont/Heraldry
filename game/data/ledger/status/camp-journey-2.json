@@ -1,0 +1,350 @@
+[
+ {
+  "id": "jny.undermarches.1",
+  "status": "tested",
+  "tests": [
+   "jny.undermarches.1 (15359): one random Hero has lost 1d6 HP, and keeps 1",
+   "jny.undermarches.1 (15359): the dead and the Bench are not drawn, and who stays at home ne"
+  ],
+  "implementedBy": "camp-journey-2 author"
+ },
+ {
+  "id": "jny.undermarches.2",
+  "status": "tested",
+  "tests": [
+   "jny.undermarches.2 (15360): 3 TAP in the next Town Phase alone"
+  ],
+  "implementedBy": "camp-journey-2 author"
+ },
+ {
+  "id": "jny.undermarches.3",
+  "status": "tested",
+  "tests": [
+   "jny.undermarches.3 (15361): a Healing Potion and 1c"
+  ],
+  "implementedBy": "camp-journey-2 author"
+ },
+ {
+  "id": "jny.undermarches.4",
+  "status": "tested",
+  "tests": [
+   "jny.undermarches.4 (15362): an Antitoxin, and a chosen Hero is Resistant to poison until t"
+  ],
+  "implementedBy": "camp-journey-2 author",
+  "ruling": "15362: the party chooses now, among living Heroes of the Active Party (15299). Who stays at home next time loses it."
+ },
+ {
+  "id": "jny.undermarches.5",
+  "status": "implemented",
+  "tests": [
+   "jny.undermarches.5 (15363): the other party wins the Setup Roll-off, and a solo party has "
+  ],
+  "implementedBy": "camp-journey-2 author",
+  "note": "The battle carries `rolloff` (competitive) or `noWinner` (solo), but src/scenarios/setup.ts does not read either yet: patch reported."
+ },
+ {
+  "id": "jny.undermarches.6",
+  "status": "implemented",
+  "tests": [
+   "jny.undermarches.6 (15364): 4c off one paid service of the Chapel",
+   "jny.undermarches.6 (15364): the Ironworks too, but no other place, and never in a later To"
+  ],
+  "implementedBy": "camp-journey-2 author",
+  "note": "Tested at the Chapel. No Ironworks action is built yet, so there only the reduction itself is checked."
+ },
+ {
+  "id": "jny.undermarches.7",
+  "status": "tested",
+  "tests": [
+   "jny.undermarches.7 (15365): an Antitoxin"
+  ],
+  "implementedBy": "camp-journey-2 author"
+ },
+ {
+  "id": "jny.undermarches.8",
+  "status": "tested",
+  "tests": [
+   "jny.undermarches.8 (15366): one Random Monster Group more, in the next adventure only",
+   "jny.undermarches.8 (15366): the additional Group is on the board and Resting"
+  ],
+  "implementedBy": "camp-journey-2 author"
+ },
+ {
+  "id": "jny.undermarches.9",
+  "status": "tested",
+  "tests": [
+   "jny.undermarches.9 (15367): Advantage on the first STR or INT Check to interact with somet"
+  ],
+  "implementedBy": "camp-journey-2 author",
+  "ruling": "15367: 'to interact with terrain' is an Interact Check on a thing on the battlefield (1238), not a Climb or a Jump, and not an item from the bag."
+ },
+ {
+  "id": "jny.undermarches.10",
+  "status": "tested",
+  "tests": [
+   "jny.undermarches.10 (15368): no effect"
+  ],
+  "implementedBy": "camp-journey-2 author"
+ },
+ {
+  "id": "jny.undermarches.11",
+  "status": "tested",
+  "tests": [
+   "jny.undermarches.11 (15369): +1 on the Initiative roll of Round 1, for the party and not f"
+  ],
+  "implementedBy": "camp-journey-2 author"
+ },
+ {
+  "id": "jny.undermarches.12",
+  "status": "tested",
+  "tests": [
+   "jny.undermarches.12 (15370): 1c, and one random consumable of those that are carried",
+   "jny.undermarches.12 (15370): what was brought out of the adventure is carried, and with no"
+  ],
+  "implementedBy": "camp-journey-2 author"
+ },
+ {
+  "id": "jny.undermarches.13",
+  "status": "tested",
+  "tests": [
+   "jny.undermarches.13 (15371): a random Hero passes a STR Check, or begins Slowed until the "
+  ],
+  "implementedBy": "camp-journey-2 author"
+ },
+ {
+  "id": "jny.undermarches.14",
+  "status": "tested",
+  "tests": [
+   "jny.undermarches.14 (15372): 2c"
+  ],
+  "implementedBy": "camp-journey-2 author"
+ },
+ {
+  "id": "jny.undermarches.15",
+  "status": "tested",
+  "tests": [
+   "jny.undermarches.15 (15373): a Basic Venom"
+  ],
+  "implementedBy": "camp-journey-2 author"
+ },
+ {
+  "id": "jny.undermarches.16",
+  "status": "implemented",
+  "tests": [
+   "jny.undermarches.16 (15374): the setup sequence is told to reveal one treasure marker"
+  ],
+  "implementedBy": "camp-journey-2 author",
+  "note": "The battle carries `treasure`, but src/scenarios/setup.ts does not read it yet: patch reported.",
+  "ruling": "15374: only a marker with a hidden face can be revealed, and it is revealed to everybody."
+ },
+ {
+  "id": "jny.undermarches.17",
+  "status": "implemented",
+  "tests": [
+   "jny.undermarches.17 (15375): the setup sequence is told that 2 Heroes may deploy 2\" farthe"
+  ],
+  "implementedBy": "camp-journey-2 author",
+  "note": "The battle carries `forward`, but src/scenarios/setup.ts does not read it yet: patch reported.",
+  "ruling": "15375: the 2 Heroes are chosen while deploying, not on the way home."
+ },
+ {
+  "id": "jny.undermarches.18",
+  "status": "tested",
+  "tests": [
+   "jny.undermarches.18 (15376): 1c is lost if no carried objective was extracted, and loot fr",
+   "jny.undermarches.18 (15376): the party chooses which objective, and pays 1c or loses what ",
+   "jny.undermarches.18 (15376): items granted for it leave Storage, and what the party had be",
+   "jny.undermarches.18 (15376): after a costly victory only what was really paid for it is ta",
+   "jny.undermarches.18 (15376): with an empty Treasury nobody can pay, and the objective is l"
+  ],
+  "implementedBy": "camp-journey-2 author",
+  "ruling": "15376: loot from a chest is treasure and no carried objective (14850). After a costly victory only the share that was really paid is removed. With 0c in the Treasury nobody can pay."
+ },
+ {
+  "id": "jny.undermarches.19",
+  "status": "implemented",
+  "tests": [
+   "jny.undermarches.19 (15377): 4c off one action of the Arcane Spire, and nothing off the Ch"
+  ],
+  "implementedBy": "camp-journey-2 author",
+  "note": "No action of the Arcane Spire is built yet, so the reduction is checked by its place and not in play."
+ },
+ {
+  "id": "jny.undermarches.20",
+  "status": "tested",
+  "tests": [
+   "jny.undermarches.20 (15378): 3c and one roll on the Tier 1 Scrolls"
+  ],
+  "implementedBy": "camp-journey-2 author"
+ },
+ {
+  "id": "jny.pale-city.1",
+  "status": "tested",
+  "tests": [
+   "jny.pale-city.1 (15384): 3 TAP in the next Town Phase alone"
+  ],
+  "implementedBy": "camp-journey-2 author"
+ },
+ {
+  "id": "jny.pale-city.2",
+  "status": "tested",
+  "tests": [
+   "jny.pale-city.2 (15385): one random Hero has lost 1d6 HP"
+  ],
+  "implementedBy": "camp-journey-2 author"
+ },
+ {
+  "id": "jny.pale-city.3",
+  "status": "tested",
+  "tests": [
+   "jny.pale-city.3 (15386): 2c and a Healing Potion"
+  ],
+  "implementedBy": "camp-journey-2 author"
+ },
+ {
+  "id": "jny.pale-city.4",
+  "status": "tested",
+  "tests": [
+   "jny.pale-city.4 (15387): 4c off one paid Chapel service, and not at the Ironworks",
+   "jny.pale-city.4 (15387): +1 on the next SPI Check against Frightened, in whatever adventur"
+  ],
+  "implementedBy": "camp-journey-2 author",
+  "ruling": "15387: the text names no adventure for the +1, so it waits until such a Check comes."
+ },
+ {
+  "id": "jny.pale-city.5",
+  "status": "implemented",
+  "tests": [
+   "jny.pale-city.5 (15388): the party wins the Setup Roll-off, and a solo party rolls two Cor"
+  ],
+  "implementedBy": "camp-journey-2 author",
+  "note": "Solo play works. In competitive play the battle carries `rolloff`, but src/scenarios/setup.ts does not read it yet: patch reported."
+ },
+ {
+  "id": "jny.pale-city.6",
+  "status": "tested",
+  "tests": [
+   "jny.pale-city.6 (15389): one random Hero begins Slowed until the end of their first activa"
+  ],
+  "implementedBy": "camp-journey-2 author"
+ },
+ {
+  "id": "jny.pale-city.7",
+  "status": "tested",
+  "tests": [
+   "jny.pale-city.7 (15390): a chosen Hero is Resistant to ice in Round 1"
+  ],
+  "implementedBy": "camp-journey-2 author"
+ },
+ {
+  "id": "jny.pale-city.8",
+  "status": "tested",
+  "tests": [
+   "jny.pale-city.8 (15391): 1c is lost, and never more than there is"
+  ],
+  "implementedBy": "camp-journey-2 author"
+ },
+ {
+  "id": "jny.pale-city.9",
+  "status": "tested",
+  "tests": [
+   "jny.pale-city.9 (15392): a chosen Hero has 1 Luck Point more, also above the maximum"
+  ],
+  "implementedBy": "camp-journey-2 author"
+ },
+ {
+  "id": "jny.pale-city.10",
+  "status": "tested",
+  "tests": [
+   "jny.pale-city.10 (15393): no effect"
+  ],
+  "implementedBy": "camp-journey-2 author"
+ },
+ {
+  "id": "jny.pale-city.11",
+  "status": "tested",
+  "tests": [
+   "jny.pale-city.11 (15394): a Hero who fails the SPI Check has Heard the Song until Town rem",
+   "jny.pale-city.11 (15394): a second copy changes nothing, and The Bell",
+   "jny.pale-city.11 (15394): one random hidden hazard is revealed when the battle begins, who"
+  ],
+  "implementedBy": "camp-journey-2 author",
+  "ruling": "15394: the party chooses who listens. The hazard is revealed to everybody. The condition is held at once, and stays until Quiet the Bells."
+ },
+ {
+  "id": "jny.pale-city.12",
+  "status": "tested",
+  "tests": [
+   "jny.pale-city.12 (15395): the first Burning, Poisoned, or Frightened is ignored, and no ot"
+  ],
+  "implementedBy": "camp-journey-2 author",
+  "ruling": "15395: once for the three conditions together, and an ignored condition leaves no immunity behind."
+ },
+ {
+  "id": "jny.pale-city.13",
+  "status": "tested",
+  "tests": [
+   "jny.pale-city.13 (15396): -1 on the first attack damage roll of one random Hero, and on no"
+  ],
+  "implementedBy": "camp-journey-2 author"
+ },
+ {
+  "id": "jny.pale-city.14",
+  "status": "tested",
+  "tests": [
+   "jny.pale-city.14 (15397): one Tier 1 or 2 potion at half its price, which cannot be sold"
+  ],
+  "implementedBy": "camp-journey-2 author"
+ },
+ {
+  "id": "jny.pale-city.15",
+  "status": "tested",
+  "tests": [
+   "jny.pale-city.15 (15398): the first Monster of the first Group that wakes deals 1 less wit"
+  ],
+  "implementedBy": "camp-journey-2 author",
+  "ruling": "15398: a Group that begins Awake does not become Awake. The first Monster is the one of that Group who first activates or attacks."
+ },
+ {
+  "id": "jny.pale-city.16",
+  "status": "tested",
+  "tests": [
+   "jny.pale-city.16 (15399): a Holy Water and 1c"
+  ],
+  "implementedBy": "camp-journey-2 author"
+ },
+ {
+  "id": "jny.pale-city.17",
+  "status": "tested",
+  "tests": [
+   "jny.pale-city.17 (15400): once everyone stands, up to 2 Heroes redeploy by up to 2\""
+  ],
+  "implementedBy": "camp-journey-2 author"
+ },
+ {
+  "id": "jny.pale-city.18",
+  "status": "tested",
+  "tests": [
+   "jny.pale-city.18 (15401): a random Hero passes a STR Check or has 1 Wound, which the Chape",
+   "jny.pale-city.18 (15401): the third Wound kills, the party keeps the gear, and nothing is "
+  ],
+  "implementedBy": "camp-journey-2 author",
+  "ruling": "15401: 'the next Chapel visit' is the very next Town Phase (15297). It is Chirurgeon's Care for that Hero, once."
+ },
+ {
+  "id": "jny.pale-city.19",
+  "status": "tested",
+  "tests": [
+   "jny.pale-city.19 (15402): the first Guild of Keys action costs 0 TAP, the second costs 1"
+  ],
+  "implementedBy": "camp-journey-2 author"
+ },
+ {
+  "id": "jny.pale-city.20",
+  "status": "tested",
+  "tests": [
+   "jny.pale-city.20 (15403): 4c"
+  ],
+  "implementedBy": "camp-journey-2 author"
+ }
+]

@@ -1,8 +1,11 @@
 // The audit of 5 to 5.7 of the rulebook, lines 1471 to 1766: what an ordinary test of combat misses. Several targets, large combatants, Summons,
 // Hirelings, Monsters, Knocked Out Heroes, nested Reactions, and numbers at their limits.
 // Every expected result was worked out by hand from source/Heraldry_RC529.md. Numbers in comments are its lines.
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { attackNo } from '../../src/engine/attack.ts';
+import { die, makeRng } from '../../src/engine/rng.ts';
 import { stand } from '../../src/engine/setup.ts';
 import { engaged } from '../../src/engine/space.ts';
 import { heal } from '../../src/engine/unit.ts';
@@ -85,6 +88,14 @@ describe('rule.5-1: Combat Basics', () => {
         expect([m, x, y, engaged(s, a), engaged(s, w), attackNo(s, a, { w: 0, how: 'melee', t: [w.id] }) === null]).toEqual([m, x, y, d === 1, d === 1, d === 1]);
       }
     }
+  });
+  it('rule.5-1 (1485): a Reach attack up or down 2" does not make anybody Engaged, and 1" of height does not end it', () => {
+    // 957 to 963: adjacent means 1" of vertical separation or less. A Partisan with Reach covers 2" of height.
+    const at = (h: string): unknown[] => {
+      const t = place(place(table({ rows: [`.${h}`], who: { A: { plain: [3, 0, 0, 0], ...gear(it1('wpn.partisan')) }, B: foe({}) } }), 'A', 0, 0), 'B', 1, 0).start('A'), u = (k: string) => t.s.units[t.id(k)];
+      return [engaged(t.s, u('A')), engaged(t.s, u('B')), attackNo(t.s, u('A'), { w: 0, how: 'melee', t: [t.id('B')] }) === null];
+    };
+    expect([at('.'), at('1'), at('2'), at('3')]).toEqual([[true, true, true], [true, true, true], [false, false, true], [false, false, false]]);
   });
   it('rule.5-1 (1475): a Knocked Out Hero who is healed is Engaged again, and Engages again', () => {
     const t = duel({}, { hp: 1 }).dice([10, 5], [20, 4]).act('attack:0', 'B');
@@ -433,6 +444,13 @@ describe('rule.5-4-2: Temporary HP', () => {
     const id = zap('send-away', [{ op: 'remove', who: 't0', how: 'banished', until: 'roundEnd' }]);
     const u = duel({ rules: [id] }, { thp: 5 }).act(press('send-away'), 'B');
     expect(u.evs('thp').map((e) => [e.u, e.was, e.now, e.why])).toEqual([[u.id('B'), 5, 0, 'leaves the battlefield']]);
+  });
+  it('rule.5-4-2 (1588): being swallowed or going under the ground is leaving the battlefield as well', () => {
+    // 7766: a swallowed combatant is removed from the battlefield.
+    for (const how of ['swallowed', 'burrowed'] as const) {
+      const id = zap(`gone-${how}`, [{ op: 'remove', who: 't0', how }]), t = duel({ rules: [id] }, { thp: 5, hp: 12 }).act(press(`gone-${how}`), 'B');
+      expect([how, t.u('B').at, t.u('B').hp, t.u('B').thp]).toEqual([how, how, 12, 0]);
+    }
   });
 });
 
@@ -835,5 +853,129 @@ describe('rule.5-7: Multiple Attacks', () => {
     t.end().start('B');
     place(t, 'A', 1, 0).dice([10, 5]).act('attack:0', 'A');
     expect([t.left, hurt(t, 'A')]).toEqual([0, 16]);
+  });
+});
+
+describe('5.1 to 5.7 together, against a second working of the rules', () => {
+  /* Random duels with free dice. The oracle below knows only the gear, the scores, and the faces that were thrown. It works out from the text which
+     dice there must be, of which size and in which order, and what they do. The state must agree after every attack. */
+  interface Row { id: string; dmg: { dice: [number, number][]; flat: number; type: DmgType }[]; two?: Row['dmg']; traits: { t: string }[]; req: Partial<Record<'STR' | 'DEX', number>>; table: string; hands: number }
+  interface Guard { id: string; ad: { dice: [number, number][] }; req: Partial<Record<'STR' | 'DEX', number>>; dexPen: number }
+  const read = <T,>(f: string): T[] => Object.values(JSON.parse(readFileSync(join(import.meta.dirname, `../../data/generated/${f}.json`), 'utf8')) as Record<string, T>);
+  interface Side { STR: number; DEX: number; w: Row; two: boolean; chest: Guard | null; shield: Guard | null; more: number; fire: number; ice: boolean; adv: boolean; dis: boolean; past: number; mult: Partial<Record<DmgType, number>>; own: number; any: number }
+  interface Now { hp: number; thp: number; ap: number; prone: boolean; bleeding: boolean; foeHp: number }
+  const UP: Record<number, number> = { 4: 6, 6: 8, 8: 10, 10: 12, 12: 20 };
+  const PHYS = new Set<DmgType>(['blunt', 'piercing', 'slashing']);
+  const trait = (w: Row, t: string): boolean => w.traits.some((x) => x.t === t);
+  const pen = (x: Side): number => (x.chest?.dexPen ?? 0) + (x.shield?.dexPen ?? 0);
+  const modOf = (x: Side): number => (trait(x.w, 'finesse') || trait(x.w, 'ranged') ? x.DEX + pen(x) : x.STR);
+  const dieOf = (x: Side): { d: number; flat: number; type: DmgType } => { const p = (x.two && x.w.two ? x.w.two : x.w.dmg)[0]; return { d: p.dice[0][1], flat: p.flat, type: p.type }; };
+
+  /** One attack of `a` on `b`, its `nth` of the activation, answered with `rx`. */
+  function oracle(a: Side, b: Side, was: Now, nth: number, far: number, rx: '' | 'block' | 'dodge' | 'parry', roll: (d: number) => number): Now {
+    const n: Now = { ...was }, W = dieOf(a), melee = !trait(a.w, 'ranged');
+    if (rx) n.ap--;
+    const lose = (k: number): void => { const x = Math.min(n.thp, k); n.thp -= x; n.hp -= k - x; };
+    // 1501, 1751, 2.4.1: one die more with Advantage or Disadvantage, and one of them dropped.
+    const adv = a.adv || (melee && was.prone), dis = a.dis || (nth >= 2 && !(trait(a.w, 'agile') && nth === 2)) || (!melee && was.prone && far > 2);
+    let base = Array.from({ length: 1 + a.more + (adv !== dis ? 1 : 0) }, () => roll(W.d));
+    if (adv !== dis) { const i = base.indexOf(adv ? Math.min(...base) : Math.max(...base)); base = base.filter((_, k) => k !== i); }
+    // 1548: a Total Miss ends the attack. 3587: Graze takes 2 HP.
+    if (base.every((x) => x === 1)) { if (trait(a.w, 'graze')) lose(2); return n; }
+    // 1546, 1547: each retained maximum explodes, and every maximum after it. Fatal: the next larger die. Deadly: one die more, which does not explode.
+    const crit = base.includes(W.d);
+    let own = base.reduce((x, y) => x + y, 0) + W.flat + modOf(a), ice = 0;
+    for (const x of base) if (x === W.d) { const d = trait(a.w, 'fatal') ? UP[W.d] : W.d; let e: number; do { e = roll(d); own += e; } while (e === d); }
+    if (crit && trait(a.w, 'deadly')) own += roll(W.d);
+    if (a.ice) ice = roll(4);
+    own = Math.max(0, own);
+    const all = own + a.fire + ice;
+    // 1657 to 1661: DEX up to +5, then DEX Pen, against 12.
+    if (rx === 'dodge') {
+      const d = roll(20), ok = d === 20 || (d !== 1 && d + Math.min(5, b.DEX) + pen(b) >= 12);
+      if (ok) { if (trait(a.w, 'graze')) lose(2); return n; }
+      if (d === 1) n.prone = true;
+    }
+    // 1559: 1 AP, or Prone without any. It asks for no damage (1691).
+    const rider = (): void => { if (crit && W.type === 'blunt') { if (n.ap > 0) n.ap--; else n.prone = true; } };
+    // 1689 to 1692.
+    let bare = false;
+    if (rx === 'parry') {
+      const P = dieOf(b), first = roll(P.d);
+      if (first === 1) bare = true;
+      else {
+        let total = first + P.flat + modOf(b);
+        if (first === P.d) { let e: number; do { e = roll(P.d); total += e; } while (e === P.d); }
+        if (total >= all) {
+          if (first === P.d) n.foeHp -= Math.max(0, total - (a.chest ? roll(a.chest.ad.dice[0][1]) : 0));
+          rider();
+          return n;
+        }
+      }
+    }
+    // 1509: AV first, against physical damage only. A piercing Critical Hit ignores it, and a blunt one halves it (1558, 1559). Dice that cannot count are not rolled (R-50).
+    if (own > 0 && !bare && !(crit && W.type === 'piercing')) {
+      let av = (b.chest ? roll(b.chest.ad.dice[0][1]) : 0) + (rx === 'block' && b.shield ? roll(b.shield.ad.dice[0][1]) : 0);
+      if (crit && W.type === 'blunt') av = Math.floor(av / 2);
+      own = Math.max(0, own - Math.max(0, av - a.past));
+    }
+    // Then flat reductions: what fits one type only, then what fits all of them, in the order listed.
+    const parts: [DmgType, number][] = [[W.type, Math.max(0, own - b.own)], ['fire', a.fire], ['ice', ice]];
+    let left = b.any;
+    for (const p of parts) { const k = Math.min(left, p[1]); p[1] -= k; left -= k; }
+    // 1510, 1511: each type alone, and then the total.
+    const total = parts.reduce((x, [t, k]) => x + Math.floor(k * (b.mult[t] ?? 1)), 0);
+    lose(total);
+    if (crit && W.type === 'slashing' && total > 0) n.bleeding = true;
+    rider();
+    return n;
+  }
+
+  it('rule.5-2 (1532): 700 random duels end as the steps of 5.1.1 to 5.7 say, die for die', () => {
+    const weapons = read<Row>('weapons').filter((w) => w.dmg[0]?.dice.length === 1 && !['entangle', 'heavy', 'thrown'].some((t) => trait(w, t)));
+    const chests = read<Guard>('armours').filter((x) => x.ad && x.id !== 'arm.full-plate'), shields = read<Guard>('shields').filter((x) => ['shd.wooden-shield', 'shd.round-shield', 'shd.heater-shield'].includes(x.id));
+    const seq = makeRng(20261225), rng = (): number => (die(seq, 'setup', 1 << 20) - 1) / (1 << 20), pick = <T,>(l: readonly T[]): T => l[Math.floor(rng() * l.length)], maybe = (p: number): boolean => rng() < p;
+    const seen: Record<string, number> = {}, note = (k: string): void => { seen[k] = (seen[k] ?? 0) + 1; };
+    const make = (defends: boolean): Side => {
+      const STR = Math.floor(rng() * 7), DEX = Math.floor(rng() * 8), fits = <T extends { req: Row['req'] }>(l: T[]): T[] => l.filter((x) => (x.req.STR ?? 0) <= STR && (x.req.DEX ?? 0) <= DEX);
+      const chest = maybe(0.6) ? pick(fits(chests)) : null, shield = defends && maybe(0.5) ? pick(fits(shields)) : null;
+      const can = fits(weapons).filter((x) => !shield || x.hands === 1), guards = can.filter((x) => trait(x, 'parrying')), w = pick(defends && guards.length && maybe(0.6) ? guards : can);
+      const mult: Side['mult'] = {};
+      return { STR, DEX, w, two: false, chest, shield, more: maybe(0.3) ? 1 : 0, fire: !defends && maybe(0.3) ? 2 : 0, ice: !defends && maybe(0.3), adv: maybe(0.2), dis: maybe(0.2), past: !defends && maybe(0.2) ? 2 : 0, mult, own: defends && maybe(0.2) ? 4 : 0, any: defends && maybe(0.25) ? 3 : 0 };
+    };
+    const who = (x: Side, extra: string[]): Who => ({ plain: [x.STR, x.DEX, 0, 0], hp: 400, rec: { items: [it1(x.w.id), ...(x.shield ? [it1(x.shield.id)] : []), ...(x.chest ? [it1(x.chest.id)] : [])] }, rules: [...(x.more ? [M('o-more', { q: 'baseDice', v: 1 })] : []), ...extra] });
+    for (let i = 0; i < 700; i++) {
+      const a = make(false), b = make(true), T = a.w.dmg[0].type, bs: string[] = [];
+      for (const t of [T, 'fire', 'ice'] as DmgType[]) {
+        const k = rng();
+        if (k < 0.12) { b.mult[t] = 0.5; bs.push(resist(t)); } else if (k < 0.24) { b.mult[t] = 2; bs.push(vulnerable(t)); } else if (k < 0.3) { b.mult[t] = 0; bs.push(immune(t)); } else if (k < 0.36) bs.push(resist(t), vulnerable(t));
+      }
+      if (b.own) bs.push(M('o-own', { q: 'reduce', v: 4, type: 'physical' }));
+      if (b.any) bs.push(M('o-any', { q: 'reduce', v: 3 }));
+      const as = [...(a.fire ? [plus(2, 'fire')] : []), ...(a.ice ? [M('o-ice', { q: 'bonusDice', v: '1d4', type: 'ice' })] : []), ...(a.adv ? [M('o-adv', { q: 'dmgAdv' })] : []), ...(a.dis ? [M('o-dis', { q: 'dmgDis' })] : []), ...(a.past ? [M('o-past', { q: 'ignoreAv', v: 2 })] : [])];
+      const far = trait(a.w, 'ranged') ? pick([2, 4]) : 1, ap = Math.floor(rng() * 4), thp = maybe(0.4) ? 1 + Math.floor(rng() * 9) : 0;
+      const t = table({ rows: ['A.......'], seed: i + 1, who: { A: { ...who(a, as), ap: 3 }, B: { ...foe(who(b, bs)), ap, thp } } });
+      place(t, 'B', far, 0).start('A');
+      a.two = t.u('A').weapons[0].hands === 2; b.two = t.u('B').weapons[0].hands === 2;
+      for (let nth = 1; nth <= (trait(a.w, 'reload') ? 1 : 3); nth++) {
+        const u = t.u('B'), was: Now = { hp: u.hp, thp: u.thp, ap: u.ap, prone: has(t, 'B', 'prone'), bleeding: has(t, 'B', 'bleeding'), foeHp: t.u('A').hp };
+        // 1645, 1655, 1677: what B may answer with.
+        const may = was.ap < 1 ? [] : [...(b.shield && !was.prone ? ['block'] : []), 'dodge', ...(far === 1 && trait(b.w, 'parrying') && !was.prone ? ['parry'] : [])] as ('block' | 'dodge' | 'parry')[];
+        const rx = may.length && maybe(0.8) ? (may.includes('parry') && maybe(0.5) ? 'parry' : pick(may)) : '';
+        t.asked = [];
+        if (rx) t.say(`react.${rx}`);
+        t.act('attack:0', 'B');
+        const label = `duel ${i}, attack ${nth}: ${a.w.id} against ${b.w.id}, ${rx || 'no Reaction'}`;
+        expect([label, [...new Set(offers(t, 'B').map((x) => x.replace(/^react\./, '').replace(/:.*/, '')))].filter((x) => x !== 'reflex-attack').sort()]).toEqual([label, may]);
+        const dice = t.last.flatMap((e): [number, number][] => (e.t === 'damage.roll' || e.t === 'parry' ? e.dice : e.t === 'av' ? e.rolls : e.t === 'check' ? e.d.map((r: number) => ({ d: 20, r })) : []).map((x: { d: number; r: number }) => [x.d, x.r]));
+        const thrown = [...dice], sizes: number[] = [];
+        const want = oracle(a, b, was, nth, far, rx, (d) => { sizes.push(d); return thrown.shift()?.[1] ?? NaN; });
+        const x = t.u('B');
+        expect([label, sizes, { hp: x.hp, thp: x.thp, ap: x.ap, prone: has(t, 'B', 'prone'), bleeding: has(t, 'B', 'bleeding'), foeHp: t.u('A').hp }]).toEqual([label, dice.map((y) => y[0]), want]);
+        note(rx || 'none'); for (const k of ['crit', 'totalmiss', 'riposte']) if (t.last.some((e) => e.t === k)) note(k);
+      }
+    }
+    // Every branch has been met often enough to mean something.
+    for (const k of ['none', 'block', 'dodge', 'parry', 'crit', 'totalmiss', 'riposte']) expect([k, (seen[k] ?? 0) >= 20]).toEqual([k, true]);
   });
 });

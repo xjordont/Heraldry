@@ -103,6 +103,8 @@ Do not stretch the vocabulary for one result. That is what `custom` is for.
 
 **A Town action.** One entry in `ACTIONS` (`town.ts`): `no` says why it is not possible now, apart from its price, and `run` is a handler. Choose first, with `back: 1`; then `if (!toll(k, f, id, coins, hero)) return WAIT;`, which pays TAP and Coins with every reduction and counts the use in `town.used`; then do it. `cannot(...)` says whether a price can be paid: use it for the `no` of a Hero or an item. `town.chirurgeons-care` is the model. Something free is an order in `ORDERS`: `no` and `run`, and its name in the `orders` of the question.
 
+**A Hireling or an Animal Companion.** `enrol(k, side, entry, why, ent)` in `crew.ts` puts one on the Stronghold roster, after `k.pay` if they cost something: ask `rosterNo(party)` first. The outcome `{ o: 'custom', fn: 'crew.gift', v: 'pet.bear' }` gives one for nothing (15615), and asks who leaves when the roster is full.
+
 **A Component or a Veteran.** One entry in `PERKS`, by `comp.*` or `vet.*`:
 
 - `n`: numbers that a step reads with `best`, where the highest counts: `reserve`, `journeys`, `tap`. Add a word to `Num` if a step needs another one.
@@ -127,6 +129,7 @@ What has no entry in these tables throws `NotBuilt` when it is reached. An unbui
 | `rolloff: side` | This party wins the Setup Roll-off without a roll (15261) |
 | `shift: [{ side, n, ent }]` | The party repositions `n` random Monster Groups up to 4" before Heroes deploy (15265) |
 | `outside: [{ side, n, ent }]` | Heroes of this party may deploy up to `n` inches outside their zone (15267) |
+| `crew: [{ side, ent, hero, n, v }]` | A Hero, the SPI on their sheet, and the ids of the Hirelings under them. `data/effects/camp-crew.custom.ts` reads it, and `self.maker` of an Animal Companion is that Hero (15556, 15639) |
 | any other `key` | `[{ side, ent, hero?, n?, v? }]`, from `{ k: 'fact', key, n, v }`. Add a row here |
 
 `src/scenarios/setup.ts` is the reader. Until it reads a fact, the fact has no effect: say so in your status row.

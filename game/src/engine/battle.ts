@@ -10,7 +10,7 @@ import { HIDE } from './ops.ts';
 import { arrive, speedOf, stir, wakeCheck, wakeGroup, type Mode } from './move.ts';
 import { bandsFlat, canPlace, emptyOcc, nearestPlaces } from './geom.ts';
 import { did, isGoal, mayCarry, unbody, unlay, unled, useCaps, useOne } from './object.ts';
-import { G2, besideObj, dist, occ, on, view } from './space.ts';
+import { G2, adj, besideObj, dist, occ, on, view } from './space.ts';
 import { ability, allied, amount, best, calm, entries, flag, globals, hasCond, mods, moved, paid, price, spurns, sum, tidy, touch, zoneEntries, type Applied, type Part } from './query.ts';
 import { addCond, attach, canHeal, cond, detach, endCond, endZone, expire, felled, firedNat, freeAp, gainAp, heal, helpless, human, isEnemy, keepPoison, sideOrder, spendAp, spendNrg, steered, touchUsed } from './unit.ts';
 import type { ActionDecl, Choice, GroupState, Json, Obj, Outcome, PartyState, Sel, Side, Sq, State, TargetSpec, Uid, Unit, Window } from './types.ts';
@@ -55,6 +55,8 @@ function redone(s: State, u: Unit, f: { v: Record<string, any> }, x: string[] | 
   if (a.k === 'attack') { const t = x.map(Number), can = atkOpts(s, u, { ...a, t }).map((o) => o.id); f.v.a = { ...a, t, ...(a.opts ? { opts: a.opts.filter((o) => o.startsWith('type:') || can.includes(o)) } : {}) }; } else f.v.a = { ...a, sel: x };
 }
 
+/** 1195: a universal action that a rule makes free is a 0 AP action, once in each activation. */
+export const freeOnce = (u: Unit, kind: string, ap: number): string | null => (ap <= 0 && u.used[`act:free:${kind}`] ? 'Once each activation.' : null);
 /** AP for a universal action after every rule that changes it. */
 export function apFor(s: State, u: Unit, kind: string, x: { base?: number; ent?: string; tgt?: Uid } = {}, used?: Applied[]): number {
   const ap = (kind === 'stand' ? best(s, 'standCost', u.id, 'min', {}, used) : null) ?? x.base ?? 1;
@@ -562,6 +564,7 @@ defOps({
       paid(g, u, used);
       g.emit('action', { u: u.id, k: kind, name: x.name, ap: n, tg: x.tgt !== undefined ? [x.tgt] : [], ent: x.ent ?? `act.${kind}` });
       spendAp(g, u, n, x.name, kind);
+      if (n <= 0) touchUsed(u, `act:free:${kind}`);
     };
     // What answers a finished action comes before the board is looked over for who is no longer Hidden.
     const done = (ok = true): void => { const k = doneAs(s, u, a); if (k && u.at === 'in' && u.hp > 0) g.fire('actionDone', { u: u.id, tgt: (a as { t?: Uid | Uid[] }).t === undefined ? undefined : [(a as { t: Uid | Uid[] }).t].flat()[0], e: { ...k, ok: ok ? 1 : 0 } }); };
@@ -743,7 +746,6 @@ export { heal };
 /* ----------------------------------------------- legality of plain actions */
 
 /** Combatants that the acting combatant may reach with an ordinary helping or hostile action. */
-export const near = (s: State, u: Unit, t: Unit): boolean => on(t) && besideUnit(s, u, t);
-const besideUnit = (s: State, u: Unit, t: Unit): boolean => dist(s, u, t) <= 3 && Math.abs(u.z - t.z) < 2;
+export const near = (s: State, u: Unit, t: Unit): boolean => adj(s, u, t);
 export const seen = (s: State, u: Unit, t: Unit, max?: number): boolean => view(s, u, t, max).ok;
 export { allied, cond };

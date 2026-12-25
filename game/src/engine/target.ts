@@ -114,7 +114,11 @@ const barred = (s: State, l: Sq[][], to: readonly Sq[], line: [Sq, Sq] | null): 
 
 /** Squares that a point, a placement, or the origin of an area may use. */
 /** Set by move.ts: which squares are open to the teleport of a combatant that `by` makes, or null when it cannot be teleported at all. `clear`: none beside an enemy. */
-export const TELE: { test: (s: State, u: Unit, by: Uid, clear: boolean) => ((q: Sq) => boolean) | null } = { test: () => () => true };
+export const TELE: {
+  test: (s: State, u: Unit, by: Uid, clear: boolean) => ((q: Sq) => boolean) | null;
+  /** The same as whole places for somebody of several squares, whose space has to fit and is measured from its nearest square (608, 1355). */
+  big: (s: State, u: Unit, max: Half, los: boolean, clear: boolean, air: boolean) => Sq[];
+} = { test: () => () => true, big: () => [] };
 /** Set by move.ts: where a legal path of so many half inches leads, from an object that `u` moves or from a combatant (4505). */
 export const PATHS: { to: (s: State, u: Unit, from: Unit | Obj, max: Half) => Sq[] } = { to: () => [] };
 export function squareChoices(s: State, u: Unit | undefined, t: TargetSpec, c: Ctx, chosen: Sel[] = []): Sq[] {
@@ -130,7 +134,8 @@ export function squareChoices(s: State, u: Unit | undefined, t: TargetSpec, c: C
   const max = r === 'melee' ? 3 : r;
   if (t.t === 'feature') return featureSquares(s, u, t, c, r);
   let out = areaOrigins(g, u.sq, u.sz, u.z, max, t.los === false || t.range === 'global').filter((q) => t.los === false || t.range === 'global' || losToSq(s, u, q, max ?? 999));
-  if (t.t === 'square') { const o = occ(s), air = !!t.air && human(u.side) && best(s, 'fly', u.id, 'max') !== null; out = out.filter((q) => canPlace(g, o, q, 1, -1, air)); } else out = out.filter((q) => g.type[q] !== T_BLOCKING);
+  if (t.t === 'square' && t.air && u.sz >= 2) out = TELE.big(s, u, max ?? 9999, t.los !== false && t.range !== 'global', !!t.clear, human(u.side) && best(s, 'fly', u.id, 'max') !== null);
+  else if (t.t === 'square') { const o = occ(s), air = !!t.air && human(u.side) && best(s, 'fly', u.id, 'max') !== null; out = out.filter((q) => canPlace(g, o, q, 1, -1, air)); } else out = out.filter((q) => g.type[q] !== T_BLOCKING);
   if (r === 'melee') out = out.filter((q) => inMelee(g, u.sq, u.sz, u.z, q, 1, g.type[q] === T_IMPASSABLE ? u.z : g.elev[q], 1));
   if (t.t === 'square' && t.air) { const may = TELE.test(s, u, u.id, !!t.clear); out = may ? out.filter(may) : []; } else if (t.clear) { const l = s.units.filter((x) => on(x) && x.hp > 0 && isEnemy(s, u, x)); out = out.filter((q) => !l.some((x) => bandsFlat(g.w, q, 1, x.sq, x.sz) <= 1)); }
   out = where(s, t, c, out, chosen);

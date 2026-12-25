@@ -301,11 +301,25 @@ const flags = (even: boolean): Mark => (c) => {
     if (rnd(c.seed, s, 2) < 0.09) c.k.fine.m(x + 0.2, y + 0.15).l(x + 0.38, y + 0.4).l(x + 0.34, y + 0.6).l(x + 0.62, y + 0.86);
   }
 };
-/** Two wheel ruts that follow the way from end to end, and break now and then. */
+/** Two wheel ruts that follow the way from end to end in long, easy curves, and break now and then. */
 const ruts: Mark = (c) => {
-  const [x0, y0, x1, y1] = c.r.box, up = y1 - y0 >= x1 - x0, rows = new Map<number, number[]>(); for (const s of c.r.cells) { const [a, b] = up ? [Y(c, s), X(c, s)] : [X(c, s), Y(c, s)]; rows.set(a, [...(rows.get(a) ?? []), b]); }
-  const at = [...rows].sort((p, q) => p[0] - q[0]).map(([a, b]): [number, number, number] => [a, (Math.min(...b) + Math.max(...b) + 1) / 2, Math.min(0.55, (Math.max(...b) - Math.min(...b) + 1) * 0.24)]);
-  for (const side of [-1, 1]) for (let i = 0; i + 1 < at.length; i++) { const p = at[i], q = at[i + 1]; if (q[0] !== p[0] + 1 || Math.abs(q[1] - p[1]) > 1.5 || rnd(c.seed, i >> 1, side + 2) < 0.2) continue; const u = p[1] + side * p[2], v = q[1] + side * q[2]; if (up) c.k.fine.hand(u, p[0] + 0.5, v, q[0] + 0.5, 0.04, c.seed + i); else c.k.fine.hand(p[0] + 0.5, u, q[0] + 0.5, v, 0.04, c.seed + i); }
+  const [x0, y0, x1, y1] = c.r.box, up = y1 - y0 >= x1 - x0, rows = new Map<number, [number, number]>();
+  for (const s of c.r.cells) { const [a, b] = up ? [Y(c, s), X(c, s)] : [X(c, s), Y(c, s)], r = rows.get(a); if (r) { r[0] = Math.min(r[0], b); r[1] = Math.max(r[1], b + 1); } else rows.set(a, [b, b + 1]); }
+  const at = [...rows].sort((p, q) => p[0] - q[0]).map(([a, [l, h]]): [a: number, mid: number, wide: number] => [a + 0.5, (l + h) / 2, h - l]);
+  const gap = Math.min(0.55, Math.min(...at.map((p) => p[2])) * 0.24);
+  // The middle of the way, averaged over a few rows, so that the wheels turn sooner than the squares do.
+  const mid = (i: number): number => { let n = 0, sum = 0; for (let j = i - 2; j <= i + 2; j++) { const p = at[Math.max(0, Math.min(at.length - 1, j))], w = 3 - Math.abs(j - i); n += w; sum += p[1] * w; } return sum / n; };
+  for (const side of [-1, 1]) {
+    let run: Pt[] = [];
+    const end = (): void => { if (run.length > 1) c.k.fine.smooth(run, false); run = []; };
+    for (let i = 0; i < at.length; i++) {
+      if (i && at[i][0] !== at[i - 1][0] + 1) end();
+      const v = mid(i) + side * gap + rnd1(c.seed, i, side + 2) * 0.03, p: Pt = up ? [v, at[i][0]] : [at[i][0], v];
+      run.push(p);
+      if (run.length > 3 && rnd(c.seed, i, side + 5) < 0.22) end();
+    }
+    end();
+  }
   for (const s of c.r.cells) if (rnd(c.seed, s, 1) < 0.16) c.k.ink.o(X(c, s) + 0.2 + 0.6 * rnd(c.seed, s, 2), Y(c, s) + 0.2 + 0.6 * rnd(c.seed, s, 3), 0.02);
 };
 const boards: Mark = (c) => { const [x0, y0, x1, y1] = c.r.box, along = x1 - x0 >= y1 - y0; for (const s of c.r.cells) { const x = X(c, s), y = Y(c, s), n = c.lod ? 4 : 2; for (let i = 0; i < n; i++) { const t = i / n; if (along) c.k.line.line(x + t, y + 0.06, x + t, y + 0.94); else c.k.line.line(x + 0.06, y + t, x + 0.94, y + t); if (c.lod > 1) c.k.ink.o(along ? x + t + 0.12 : x + 0.12, along ? y + 0.12 : y + t + 0.12, 0.018); } } };

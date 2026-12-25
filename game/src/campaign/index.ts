@@ -14,6 +14,7 @@ export { advance, check, fallback, Illegal, newCampaign, NotBuilt, type Stepped 
 export { battleOf, report, type Battle } from './battle.ts';
 export { migrate, viewOf } from './save.ts';
 export { ACTIONS } from './town.ts';
+export { enrol, rosterNo } from './crew.ts';
 export { EVENTS } from './expedition.ts';
 export { FINALE } from './finale.ts';
 export { HOOKS } from './outcomes.ts';

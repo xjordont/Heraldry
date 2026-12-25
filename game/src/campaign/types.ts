@@ -95,6 +95,8 @@ export interface HeroEnd { id: string; at: string; hp: number; nrg: number; luck
 export interface SideEnd { coins: number; cut: number; lines: Account[]; heroes: HeroEnd[]; /** Hirelings slain. */ slain: string[]; lasting: LastingFor[] }
 /** The finished battle as the campaign keeps it. */
 export interface Result { grade: string; winner: Side | -1; why: string; round: number; sides: (SideEnd | null)[]; /** Anything else that later steps want to know: Accept Contract. */ facts: Record<string, Json> }
+/** `Result.facts.carried`: a carried objective that a Hero took off the battlefield, with the Coins printed on it. `lost`: it did not come home (15376). */
+export interface CarriedOut { side: number; name: string; key: string; n: number; ent: string; lost?: 1 }
 /** `Lasting` of the engine, with the Hero by the id of the Roster. */
 export type LastingFor = Omit<import('../engine/api.ts').Lasting, 'side' | 'u'> & { hero?: string };
 
@@ -193,7 +195,7 @@ export type NextIn =
   | { k: 'luck'; n: Num }
   /** From the start. `act` (default): until the end of their first activation. `own`: as long as the condition itself says. */
   | { k: 'cond'; c: Extract<Start, { k: 'cond' }>['c']; d?: number; until?: 'act' | 'own' }
-  /** A RuleSpec that works for the whole adventure, for the chosen Heroes, or with `all` for every Hero of the party. */
+  /** A RuleSpec that works for the whole adventure, for the chosen Heroes, or with `all` for every Hero of the party. `v.luck`: a Luck Point that this rule keeps for one use. It counts for the 1 above the maximum. */
   | { k: 'rule'; r: string; all?: true; v?: Record<string, number> }
   /** A RuleSpec of the battle itself. It asks `s.parties[side].x[r]` whose it is. */
   | { k: 'global'; r: string }
@@ -205,7 +207,10 @@ export type NextIn =
   | { k: 'scenario' }
   /** An automatic win of the Setup Roll-off, for them or for the other party. */
   | { k: 'rolloff'; to: 'us' | 'them' }
-  /** For the setup sequence and the scenarios: see "What a battle must read" in docs/CAMPAIGN.md. */
+  /**
+   * For the setup sequence and the scenarios: see "Between campaign and battle" in docs/CAMPAIGN.md. `forward`: this Hero may deploy n inches farther forward (15312).
+   * `regroup`: the party may reroll the result of n Random Monster Groups (15319).
+   */
   | { k: 'fact'; key: string; n?: number; v?: Json };
 export interface Next { ent: string; from: From; hero?: string; /** It waits until this Hero takes part again. */ wait?: 1; x: NextIn }
 export type From = 'lasting' | 'town' | 'perk' | 'journey' | 'event';

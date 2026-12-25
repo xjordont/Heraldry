@@ -486,7 +486,8 @@ kbd { display: none; font: 700 calc(9 * var(--pt))/1 var(--sans); width: 1.7em; 
 .odds .statbar { display: flow-root; margin: 3px 0 4px; } .odds .ledger { margin: 3px 0; }
 .targets { display: flex; gap: 6px; overflow-x: auto; margin: 4px -12px 0; padding: 0 12px 3px; scrollbar-width: none; }
 .target { display: flex; align-items: center; gap: 7px; min-height: 48px; padding: 3px 9px 3px 5px; border: 1.5px dashed var(--ink); flex: none; font: 600 calc(10 * var(--pt))/1.15 var(--serif); max-width: 13rem; }
-.target .face { width: 32px; } .target small { display: block; font: 400 calc(9 * var(--pt))/1.2 var(--sans); }
+.targets:not(:has(> :nth-child(3))) .target { flex: 1 1 0; min-width: 0; }
+.target .face { width: 32px; flex: none; } .target small { display: block; font: 400 calc(9 * var(--pt))/1.2 var(--sans); }
 .target.chosen { border: 3px solid var(--ink); padding: 1.5px 7.5px 1.5px 3.5px; } .target.no { border-color: var(--ink-3); color: var(--ink-3); border-width: 1px; } .target.no .face { opacity: .5; }
 .options { display: grid; margin-top: 2px; } .options.quick { grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); gap: 8px; margin-top: 6px; }
 .option { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 1px 8px; min-height: 46px; padding: 5px 2px; width: 100%; border-bottom: var(--w-hair) solid var(--hair); }

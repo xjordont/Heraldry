@@ -35,7 +35,7 @@ const SPECIAL = new Set(list('door gate chasm ravine plain-impassable'));
 /** Things that a player counts one by one. */
 const APART: ReadonlySet<string> = new Set(list('boulder column pillar icepillar statue sarcophagus altar altarblock pedestal table workbench crate cart machine beam stone locus glyph hut fallen shelf circle throne greattree heartwood barrow web door gate stalagmite'));
 /** Marks that go square by square, so that a large region can be drawn in parts. */
-const SPLIT: ReadonlySet<string> = new Set(list('wall ruin rock icewall collapse floor hall court flagstone sanctum flooded icefloor reeds reedbed razor vines rubble debris frozendebris icerubble dune duneside dunecrest desert sand road trail walkway heated scorched unstable ice frost breach'));
+const SPLIT: ReadonlySet<string> = new Set(list('wall ruin rock icewall collapse floor hall court flagstone sanctum flooded icefloor reeds reedbed razor vines rubble debris frozendebris icerubble dune duneside dunecrest desert sand walkway heated scorched unstable ice frost breach'));
 /** A bed of water that touches other water has no line between. */
 const WET = TAG.shallow | TAG.deep;
 

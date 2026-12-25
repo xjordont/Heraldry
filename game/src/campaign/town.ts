@@ -1,6 +1,7 @@
 // Phase 4 (11.2.4): the Town Phase. An action is one entry of ACTIONS and one handler, and its price goes through `toll`.
 import type { Side } from '../engine/types.ts';
 import { DB, defOps, K, NotBuilt, ROSTER_MAX, WAIT, type Handler } from './core.ts';
+import { hireOption } from './crew.ts';
 import './orders.ts';
 import { best, perks, PERKS } from './perks.ts';
 import type { Frame, Option } from './types.ts';
@@ -80,16 +81,18 @@ defOps({
   'town.act'(k, f) {
     const side = f.v.side as Side, p = k.party(side), t = p.town!;
     const options = DB.town.all.map((x): Option => {
-      const y = ACTIONS[x.id], no = !y ? `${x.name} is not built.` : y.no(k, side) ?? (typeof x.cost?.coins === 'number' && !x.cost.per ? cannot(k, side, x.id, x.cost.coins) : t.tap < x.tap && free(k, side, x.id) < 0 ? `It takes ${x.tap} TAP, and ${t.tap} ${t.tap === 1 ? 'is' : 'are'} left.` : null);
+      const y = ACTIONS[x.id], no = !y ? `${x.name} is not built.` : y.no(k, side) ?? (typeof x.cost?.coins === 'number' && !x.cost.per ? cannot(k, side, x.id, x.cost.coins) : t.tap < x.tap && !p.mods.some((m) => m.k === 'free' && m.uses !== 0 && m.at.some((y) => y === x.id || y === x.at)) ? `It takes ${x.tap} TAP, and ${t.tap} ${t.tap === 1 ? 'is' : 'are'} left.` : null);
       return { id: x.id, label: x.name, ent: x.id, note: `${x.tap} TAP`, ...(no ? { no } : {}) };
     });
     const n = component(k, side), left = DB.components.all.filter((x) => !p.comps.includes(x.id)), no = p.town!.used.build ? 'One Component has been completed in this Town Phase already.' : cannot(k, side, 'comp.the-vault', n);
     options.push(...left.map((x): Option => { const y = PERKS[x.id] ? no : `${x.name} is not built.`; return { id: x.id, label: `Build ${x.name}`, ent: x.id, note: `1 TAP, ${n}c`, ...(y ? { no: y } : {}) }; }));
+    options.push(hireOption(k, side));
     const a = k.one(f, 'act', { side, at: 'town.act', title: `The Town Phase: ${t.tap} TAP left.`, ent: 'rule.11-2-4', options: [...options, { id: 'end', label: 'Leave Town' }], orders: ['gear', 'retire', 'dismiss', 'sell'] });
     if (!a) return WAIT;
     if (a === 'end') return;
     // Back to the list afterwards: this frame begins anew.
     f.v = { side };
+    if (a === 'hire') return k.push('town.hire', { side });
     return a.startsWith('comp.') ? k.push('town.build', { side, id: a }) : k.push('town.do', { side, id: a });
   },
   'town.do'(k, f) { const x = ACTIONS[f.v.id]; if (!x) throw new NotBuilt(f.v.id); return x.run(k, f); },

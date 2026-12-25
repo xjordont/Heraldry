@@ -1,0 +1,358 @@
+[
+ {
+  "id": "jny.sun-drowned.1",
+  "status": "tested",
+  "tests": [
+   "jny.sun-drowned.1 (15409): 3 TAP instead of 4, in the very next Town Phase only",
+   "jny.sun-drowned.1 (15409): for the party that drew it, and not for the other one"
+  ],
+  "implementedBy": "camp-journey-3 author"
+ },
+ {
+  "id": "jny.sun-drowned.2",
+  "status": "tested",
+  "tests": [
+   "jny.sun-drowned.2 (15410): one random Hero begins with 1d4 HP lost and 1 fewer Luck Point",
+   "jny.sun-drowned.2 (15410): never below 1 HP or 0 Luck, and only among the Active Party",
+   "jny.sun-drowned.2 (15410): whoever stays on the Bench takes nothing along, and it does not wait for them"
+  ],
+  "implementedBy": "camp-journey-3 author"
+ },
+ {
+  "id": "jny.sun-drowned.3",
+  "status": "tested",
+  "tests": [
+   "jny.sun-drowned.3 (15411): one Tier 1 consumable at half its price, rounded up, that cannot be sold",
+   "jny.sun-drowned.3 (15411): or one Pack Mule for 8c of 16c, without any TAP",
+   "jny.sun-drowned.3 (15411): the Mule must fit within a roster of 8, and nobody has to buy",
+   "jny.sun-drowned.3 (15411): with too few Coins each thing says so"
+  ],
+  "implementedBy": "camp-journey-3 author",
+  "ruling": "15411 and 15157: half a price is rounded up. The item goes to Storage."
+ },
+ {
+  "id": "jny.sun-drowned.4",
+  "status": "tested",
+  "tests": [
+   "jny.sun-drowned.4 (15412): 2c"
+  ],
+  "implementedBy": "camp-journey-3 author"
+ },
+ {
+  "id": "jny.sun-drowned.5",
+  "status": "tested",
+  "tests": [
+   "jny.sun-drowned.5 (15413): the chosen Hero ignores the first Poisoned or Burning, and the second takes hold",
+   "jny.sun-drowned.5 (15413): Poisoned with any die counts",
+   "jny.sun-drowned.5 (15413): only living Heroes who were there can be chosen"
+  ],
+  "implementedBy": "camp-journey-3 author",
+  "ruling": "15413: one use for the two conditions together. Poisoned or Burning that a Hero has already is not gained again, and uses nothing up."
+ },
+ {
+  "id": "jny.sun-drowned.6",
+  "status": "tested",
+  "tests": [
+   "jny.sun-drowned.6 (15414): one more Random Monster Group, and one for each party that drew it"
+  ],
+  "implementedBy": "camp-journey-3 author"
+ },
+ {
+  "id": "jny.sun-drowned.7",
+  "status": "implemented",
+  "tests": [
+   "jny.sun-drowned.7 (15415): up to 2 chosen Heroes may deploy 2\" farther forward"
+  ],
+  "implementedBy": "camp-journey-3 author",
+  "note": "The battle carries `forward` ({ side, n: 2, v: 2 }), as for jny.undermarches.17, but src/scenarios/setup.ts does not read it yet.",
+  "ruling": "15415 and 15449, as 15375: the 2 Heroes are chosen while deploying, not on the way home."
+ },
+ {
+  "id": "jny.sun-drowned.8",
+  "status": "tested",
+  "tests": [
+   "jny.sun-drowned.8 (15416): 1c is lost, and an empty Treasury stays at 0"
+  ],
+  "implementedBy": "camp-journey-3 author"
+ },
+ {
+  "id": "jny.sun-drowned.9",
+  "status": "tested",
+  "tests": [
+   "jny.sun-drowned.9 (15417): a random Hero who fails a STR Check begins with 1d4 HP lost and Poisoned [d4]",
+   "jny.sun-drowned.9 (15417): a Luck Point that is left from the adventure rolls the Check again"
+  ],
+  "implementedBy": "camp-journey-3 author"
+ },
+ {
+  "id": "jny.sun-drowned.10",
+  "status": "tested",
+  "tests": [
+   "jny.sun-drowned.10 (15418): no effect"
+  ],
+  "implementedBy": "camp-journey-3 author"
+ },
+ {
+  "id": "jny.sun-drowned.11",
+  "status": "tested",
+  "tests": [
+   "jny.sun-drowned.11 (15419): 4c off one paid Chapel service or Arcane Spire action, once, and never below 0",
+   "jny.sun-drowned.11 (15419): the reduction can make a service possible, may be kept for later, and ends with this Town Phase"
+  ],
+  "implementedBy": "camp-journey-3 author"
+ },
+ {
+  "id": "jny.sun-drowned.12",
+  "status": "tested",
+  "tests": [
+   "jny.sun-drowned.12 (15420): two Initiative rolls to choose from in Round 1, for this party only",
+   "jny.sun-drowned.12 (15420): in the battle the party rolls 2d20 in Round 1, and keeps the one it prefers"
+  ],
+  "implementedBy": "camp-journey-3 author"
+ },
+ {
+  "id": "jny.sun-drowned.13",
+  "status": "tested",
+  "tests": [
+   "jny.sun-drowned.13 (15421): 1 Basic Venom and 1c"
+  ],
+  "implementedBy": "camp-journey-3 author"
+ },
+ {
+  "id": "jny.sun-drowned.14",
+  "status": "tested",
+  "tests": [
+   "jny.sun-drowned.14 (15422): without a carried objective that was extracted, 1c",
+   "jny.sun-drowned.14 (15422): the party pays 1c and keeps the objective, or loses it with every Coin that it paid",
+   "jny.sun-drowned.14 (15422): the party chooses among several, two of one name have a value each, and items go as well",
+   "jny.sun-drowned.14 (15422): after a Costly Victory only what was recorded is taken back",
+   "jny.sun-drowned.14 (15422): nobody can pay from an empty Treasury, and what the other party took out is not at stake"
+  ],
+  "implementedBy": "camp-journey-3 author",
+  "ruling": "As jny.undermarches.18 (15376), with the same hook. After a Costly Victory the party loses only what the objective added to the sum after the 3/4 (14851)."
+ },
+ {
+  "id": "jny.sun-drowned.15",
+  "status": "tested",
+  "tests": [
+   "jny.sun-drowned.15 (15423): one random Hero is Weakened until the end of their first activation"
+  ],
+  "implementedBy": "camp-journey-3 author"
+ },
+ {
+  "id": "jny.sun-drowned.16",
+  "status": "tested",
+  "tests": [
+   "jny.sun-drowned.16 (15424): the next Weather may be rolled again once, and the second result stands"
+  ],
+  "implementedBy": "camp-journey-3 author"
+ },
+ {
+  "id": "jny.sun-drowned.17",
+  "status": "tested",
+  "tests": [
+   "jny.sun-drowned.17 (15425): 3c"
+  ],
+  "implementedBy": "camp-journey-3 author"
+ },
+ {
+  "id": "jny.sun-drowned.18",
+  "status": "tested",
+  "tests": [
+   "jny.sun-drowned.18 (15426): 1 Holy Water, and a chosen Hero ignores the first Frightened"
+  ],
+  "implementedBy": "camp-journey-3 author"
+ },
+ {
+  "id": "jny.sun-drowned.19",
+  "status": "tested",
+  "tests": [
+   "jny.sun-drowned.19 (15427): 4c off one Ironworks action, and off nothing else"
+  ],
+  "implementedBy": "camp-journey-3 author"
+ },
+ {
+  "id": "jny.sun-drowned.20",
+  "status": "tested",
+  "tests": [
+   "jny.sun-drowned.20 (15428): 5c and a random Tier 1 Scroll, arcane or divine"
+  ],
+  "implementedBy": "camp-journey-3 author"
+ },
+ {
+  "id": "jny.mire.1",
+  "status": "tested",
+  "tests": [
+   "jny.mire.1 (15434): one random Hero begins with 1d4 HP lost and Poisoned [d6]"
+  ],
+  "implementedBy": "camp-journey-3 author"
+ },
+ {
+  "id": "jny.mire.2",
+  "status": "tested",
+  "tests": [
+   "jny.mire.2 (15435): 3 TAP instead of 4"
+  ],
+  "implementedBy": "camp-journey-3 author"
+ },
+ {
+  "id": "jny.mire.3",
+  "status": "tested",
+  "tests": [
+   "jny.mire.3 (15436): 1 Antitoxin, and a chosen Hero ignores the first Poisoned or Bleeding"
+  ],
+  "implementedBy": "camp-journey-3 author"
+ },
+ {
+  "id": "jny.mire.4",
+  "status": "tested",
+  "tests": [
+   "jny.mire.4 (15437): 2c, and Advantage for a chosen Hero on the first DEX or STR Check to cross water",
+   "jny.mire.4 (15437): on dry ground it is not used up",
+   "jny.mire.4 (15437): a Jump across water counts, and a Jump across a dry pit does not"
+  ],
+  "implementedBy": "camp-journey-3 author",
+  "ruling": "15437: a Check to cross water is one for terrain or slipping made in water, or a Jump over at least one square of water."
+ },
+ {
+  "id": "jny.mire.5",
+  "status": "implemented",
+  "tests": [
+   "jny.mire.5 (15438): in competitive play the party wins the Setup Roll-off, and two such wins cancel",
+   "jny.mire.5 (15438): in solo play one more Core Scenario of the Climate is rolled, and the party chooses"
+  ],
+  "implementedBy": "camp-journey-3 author",
+  "note": "Works in solo play. In competitive play the campaign passes carried.rolloff, which src/scenarios/setup.ts does not read until the architect's patch is applied.",
+  "ruling": "15438: the extra Core Scenario may repeat the first, and then there is nothing to choose."
+ },
+ {
+  "id": "jny.mire.6",
+  "status": "tested",
+  "tests": [
+   "jny.mire.6 (15439): one random Hero is Weakened until the end of their first activation"
+  ],
+  "implementedBy": "camp-journey-3 author"
+ },
+ {
+  "id": "jny.mire.7",
+  "status": "tested",
+  "tests": [
+   "jny.mire.7 (15440): one random consumable from Storage, one of a pile, and nothing that a Hero carries",
+   "jny.mire.7 (15440): 1c if there is none in Storage, and nothing from an empty Treasury"
+  ],
+  "implementedBy": "camp-journey-3 author"
+ },
+ {
+  "id": "jny.mire.8",
+  "status": "tested",
+  "tests": [
+   "jny.mire.8 (15441): a chosen Hero begins with 1 Luck Point more, 1 above the maximum and no further"
+  ],
+  "implementedBy": "camp-journey-3 author"
+ },
+ {
+  "id": "jny.mire.9",
+  "status": "tested",
+  "tests": [
+   "jny.mire.9 (15442): 1 Antitoxin and 1 Healing Potion"
+  ],
+  "implementedBy": "camp-journey-3 author"
+ },
+ {
+  "id": "jny.mire.10",
+  "status": "tested",
+  "tests": [
+   "jny.mire.10 (15443): no effect"
+  ],
+  "implementedBy": "camp-journey-3 author"
+ },
+ {
+  "id": "jny.mire.11",
+  "status": "tested",
+  "tests": [
+   "jny.mire.11 (15444): one more Random Monster Group in the next adventure"
+  ],
+  "implementedBy": "camp-journey-3 author"
+ },
+ {
+  "id": "jny.mire.12",
+  "status": "tested",
+  "tests": [
+   "jny.mire.12 (15445): Advantage for a chosen Hero on the first INT or SPI Check, a Casting Check included"
+  ],
+  "implementedBy": "camp-journey-3 author",
+  "ruling": "15445: a Casting Check is an INT or SPI Check, and can be the first one."
+ },
+ {
+  "id": "jny.mire.13",
+  "status": "tested",
+  "tests": [
+   "jny.mire.13 (15446): a random Hero who fails a STR Check has 1 Wound, and Town removes it for Coins and 0 TAP",
+   "jny.mire.13 (15446): once, only in this Town Phase, and nothing at all after a passed Check",
+   "jny.mire.13 (15446): with no TAP left the Chapel is still open, and only for the Hero who fell ill",
+   "jny.mire.13 (15446): a third Wound kills, with a record that is retained, and nothing is left for the Chapel"
+  ],
+  "implementedBy": "camp-journey-3 author",
+  "ruling": "15446 and 15297: the free visit is good for the very next Town Phase only, for Chirurgeon's Care of that Hero, once. A Hero who dies of the Wound leaves nothing behind."
+ },
+ {
+  "id": "jny.mire.14",
+  "status": "tested",
+  "tests": [
+   "jny.mire.14 (15447): one Tier 1 or Tier 2 potion at half its price, for Storage, never to be sold"
+  ],
+  "implementedBy": "camp-journey-3 author"
+ },
+ {
+  "id": "jny.mire.15",
+  "status": "tested",
+  "tests": [
+   "jny.mire.15 (15448): 1 Holy Water and 1c"
+  ],
+  "implementedBy": "camp-journey-3 author"
+ },
+ {
+  "id": "jny.mire.16",
+  "status": "implemented",
+  "tests": [
+   "jny.mire.16 (15449): up to 2 chosen Heroes may deploy 2\" farther forward"
+  ],
+  "implementedBy": "camp-journey-3 author",
+  "note": "The battle carries `forward` ({ side, n: 2, v: 2 }), as for jny.undermarches.17, but src/scenarios/setup.ts does not read it yet.",
+  "ruling": "15415 and 15449, as 15375: the 2 Heroes are chosen while deploying, not on the way home."
+ },
+ {
+  "id": "jny.mire.17",
+  "status": "tested",
+  "tests": [
+   "jny.mire.17 (15450): +1 on the Initiative roll of Round 1, once for the party, and not for the other one"
+  ],
+  "implementedBy": "camp-journey-3 author"
+ },
+ {
+  "id": "jny.mire.18",
+  "status": "tested",
+  "tests": [
+   "jny.mire.18 (15451): 4c off one paid Chapel service, whatever the SPI Check brings",
+   "jny.mire.18 (15451): a failed SPI Check: Frightened of the nearest enemy until the end of the first activation"
+  ],
+  "implementedBy": "camp-journey-3 author"
+ },
+ {
+  "id": "jny.mire.19",
+  "status": "implemented",
+  "tests": [
+   "jny.mire.19 (15452): the battle is told that the party may ignore the first reinforcement"
+  ],
+  "implementedBy": "camp-journey-3 author",
+  "note": "The campaign passes carried.ferry = [{ side, n: 1 }], and nothing reads it yet: reinforce() in src/scenarios/arrivals.ts has to ask that party before its first event."
+ },
+ {
+  "id": "jny.mire.20",
+  "status": "tested",
+  "tests": [
+   "jny.mire.20 (15453): 4c and a random Tier 1 Scroll"
+  ],
+  "implementedBy": "camp-journey-3 author"
+ }
+]

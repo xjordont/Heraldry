@@ -89,6 +89,8 @@ export interface Mover extends Ease {
   /** Hazard squares that the Grid does not know, such as a marker or an Aura that harms whoever enters. They count as hazards when routes tie. */
   hot: Sq[];
   tethers: Tether[];
+  /** Hidden combatants whom this movement has walked into: a large mover is still in their space, and goes on through it (1892). */
+  found?: readonly Uid[];
 }
 
 /** A Mover with ordinary values: no special movement, on foot, at the printed Speed. The engine passes what the combatant's rules change. */
@@ -222,7 +224,7 @@ function crowd(g: Grid, o: Occ, m: Mover, sq: Sq, lo: number, hi: number): numbe
   let r = 0;
   for (const d of footprint(g.w, m.sz)) {
     const u = o.who[sq + d];
-    if (u >= 0 && u !== m.u) r |= meets(zOf(g, o, u), lo, hi) ? relation(m, o.info[u]) : PASS;
+    if (u >= 0 && u !== m.u) r |= meets(zOf(g, o, u), lo, hi) && !m.found?.includes(u) ? relation(m, o.info[u]) : PASS;
     if (o.marks.length && o.marks.includes(sq + d)) r |= airy(m) ? PASS : MARK;
     if (m.shut.length && m.shut.includes(sq + d)) r |= SHUT;
     if (m.hot.length && m.hot.includes(sq + d)) r |= HOT;

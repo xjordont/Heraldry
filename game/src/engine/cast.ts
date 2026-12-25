@@ -3,7 +3,7 @@ import { AIMS, C, nestOf, type CAct, type CPower } from './content.ts';
 import { defOps, G, take } from './core.ts';
 import { D, type PowerProfile } from './data.ts';
 import { compile, test, type ECtx } from './expr.ts';
-import { affords, aim, ASSAULT, CAST, SWAP, costOf, useItems, ctx, ectx, openSrc, runEffect, zoneNames, type CheckResult, type Ctx } from './flow.ts';
+import { affords, aim, anyReact, ASSAULT, CAST, SWAP, costOf, useItems, ctx, ectx, openSrc, rises, runEffect, zoneNames, type CheckResult, type Ctx } from './flow.ts';
 import { typesOf, unhide } from './attack.ts';
 import { DMG, PLUS, scan, setName, sqName } from './ops.ts';
 import { asks, entries, flag, gearOff, hasCond, ledger, lurking, mark, mods, named, paid, price, spentTrig, tidy, useless, type Applied, type Entry, type Led } from './query.ts';
@@ -72,6 +72,8 @@ export function castNo(s: State, u: Unit, id: string, item?: number, react = fal
   if (asks(s, 'noPower') && named(s, 'noPower', u.id, x.trad, { e: { ...effectOf(id), scroll: scr } })) return 'A rule prevents it.';
   if (u.x?.[`no:${x.trad}`] === s.round || u.x?.[`no:${id}`] === s.round) return 'Not again this round.';
   if (p.spec.limit && u.used[`${p.spec.limit}:cast:${id}`]) return SPENT_WHY[p.spec.limit];
+  // 1195: a Power that costs 0 AP is an action of 0 AP (5771), unless a Reaction or another rule casts it.
+  if (!react && !any && !p.spec.limit && u.used[`act:free:${id}`] && castCost(s, u, id).ap <= 0) return 'Once each activation.';
   if (p.spec.if && !compile(p.spec.if)(lookCtx(s, castCtx(id, u)))) return 'Its conditions are not met.';
   return null;
 }
@@ -243,6 +245,7 @@ defOps({
         if (!a.paid) { spendAp(g, u, k.ap, x.name, scr ? 'scroll' : 'power'); spendNrg(g, u, k.nrg, x.name); if (a.rx) { g.fire('reactionUsed', { u: u.id, src: a.rx.sid, e: { r: a.p } }); if (u.kind === 'hero' && u.ap <= 0 && !u.acted && !u.acting) ASSAULT.check(g, u); } }
         if (scr) { const it = u.items[a.item!]; it.q--; touchUsed(u, 'round:scroll'); g.emit('item', { u: u.id, k: 'used', e: it.e, n: 1 }); g.fire('scrollRead', { u: u.id, src: n.id }); }
         touchUsed(u, `round:cast:${a.p}`); touchUsed(u, 'act:cast');
+        if (k.ap <= 0 && !a.free && !a.paid && !a.rx && a.by === undefined) touchUsed(u, `act:free:${a.p}`);
         if (P.spec.limit && P.spec.limit !== 'round') touchUsed(u, `${P.spec.limit}:cast:${a.p}`);
         if (a.by !== undefined) touchUsed(u, `act:by:${a.by}:${a.p}`);
         if (act) {
@@ -259,7 +262,10 @@ defOps({
         g.fire('castDeclared', { u: u.id, src: n.id, tgt: r.tg[0], e: { tier: x.tier, trad: x.trad, kind: a.p } });
         return;
       }
-      case 1: f.step = 2; g.push('window', { sid: a.sid, w: 'cast' }); return;
+      case 1:
+        // A Special Ability that casts a Power is both, and can be answered as either.
+        if (a.by !== undefined && !a.asked && src && anyReact(s, 'use')) { a.asked = 1; g.push('window', { sid: a.sid, w: 'use', e: { kind: a.by, ent: a.by.split('#')[0], what: 'ability' } }); return; }
+        take(f); f.step = 2; g.push('window', { sid: a.sid, w: 'cast' }); return;
       case 2: {
         take(f);
         if (!src || src.cancelled || u.at !== 'in' || ((u.hp <= 0 || cut(u)) && !a.rx)) { g.emit('cast.result', { u: u.id, src: a.sid, ent: a.p, ok: false, cancelled: true }); return end(false); }
@@ -497,7 +503,15 @@ defOps({
         if (k.hp) g.push('lose', { u: u.id, n: k.hp, self: 1, sid: -1, why: act.name, ent: act.ent });
         return;
       }
-      case 1: take(f); f.step = 2; if (src && src.harmful && src.aff.length) g.push('window', { sid: a.sid, w: 'redirect' }); return;
+      case 1:
+        take(f);
+        if (src && !a.asked && a.item === undefined && kindOfAct(act) === 'ability' && anyReact(s, 'use')) {
+          a.asked = 1;
+          if (rises(act.path)) ((src.v ??= {}).tags ??= [] as any, (src.v.tags as string[]).push('undying'));
+          g.push('window', { sid: a.sid, w: 'use', e: { kind: act.path, ent: act.ent, what: act.path.endsWith('#act.step') ? 'step' : 'ability' } });
+          return;
+        }
+        f.step = 2; if (src && src.harmful && src.aff.length) g.push('window', { sid: a.sid, w: 'redirect' }); return;
       case 2: take(f); if (src && !src.cancelled && aim(g, src)) return; f.step = 3; if (src && src.harmful && src.aff.length) g.push('window', { sid: a.sid, w: 'declare' }); return;
       case 3: {
         take(f);
@@ -557,7 +571,7 @@ export function actNo(g: G, u: Unit, act: CAct, opts?: string[], item?: number, 
   if (item !== undefined && useless(gearOff(u), u.items[item])) return 'It does nothing for you now.';
   if (sp.limit && spentTrig(s, actLed(s, u, act, c, of), null, act.path)) return SPENT_WHY[sp.limit] ?? 'Already used.';
   if (sp.caps) { const no = capNo(sp.caps, act.path, lookCtx(s, c)); if (no) return no; }
-  if (sp.cost.ap === 0 && !sp.limit && u.used[`act:free:${act.path}`]) return 'Once each activation.';
+  if (sp.cost.ap === 0 && !sp.limit && u.used[`act:free:${act.path}${of >= 0 ? `@${of}` : ''}`]) return 'Once each activation.';
   if (hasCond(u, 'silenced') && (sp.tags?.includes('speech') || C.rules.get(act.ent)?.spec.tags?.includes('speech'))) return 'Silenced.';
   if (act.if && !act.if(lookCtx(s, c))) return 'Not now.';
   if (asks(s, 'noRise') && C.rules.get(act.path.slice(0, act.path.lastIndexOf('#act.')))?.spec.tags?.includes('undying') && flag(s, 'noRise', u.id)) return 'A rule prevents it.';

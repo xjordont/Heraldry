@@ -1,8 +1,9 @@
 // Reaction windows, commitments, Reactions to Powers and abilities, triggers that wait for the end of a Source, and secret choices.
 import { beforeAll, describe, expect, it } from 'vitest';
 import { C, ready, table, type Table, type TableOpts, type Who } from '../kit.ts';
-import { addCond, attach } from '../../src/engine/unit.ts';
-import { openSrc } from '../../src/engine/flow.ts';
+import { addCond } from '../../src/engine/unit.ts';
+import { ctx } from '../../src/engine/flow.ts';
+import { viewFor } from '../../src/engine/view.ts';
 import type { Op, PowerSpec, ReactSpec, RuleSpec, TargetSpec, Trigger } from '../../src/engine/types.ts';
 
 const ID = 'fx.voc-reactions.';
@@ -33,7 +34,7 @@ const list = (t: Table): string[] => (t.ask?.point === 'react' ? t.ask.options.m
 const bad = (spec: object): (() => unknown) => () => C.addRule(`${ID}bad${Math.random()}`, 'x', { reacts: [{ id: 'r', cost: { ap: 1 }, ...spec } as ReactSpec] });
 const badOp = (op: object, at: Trigger['at'] = 'actStart'): (() => unknown) => () => C.addRule(`${ID}bad${Math.random()}`, 'x', { on: [{ at, do: [op as Op] }] });
 
-const BOLT = 'pow.arcane.arcane-bolt', DART = 'pow.arcane.arcane-dart', BALL2 = 'pow.arcane.fireball', PULSE = 'pow.arcane.shield-pulse', AEGIS = 'pow.arcane.arcane-aegis', SHELTER = 'pow.druidic.storm-shelter', REVERSAL = 'pow.psychic.psychic-reversal', LASH = 'pow.sorcery.gravity-lash', BALL = 'pow.arcane.arcane-salvo', GUARD = 'pow.divine.divine-guard', BREAK = 'pow.arcane.absolute-spellbreak', NOVA = 'pow.arcane.chain-lightning', CENSURE = 'pow.divine.censure', MIRACLE = 'pow.divine.miraculous-intercession';
+const BOLT = 'pow.arcane.arcane-bolt', DART = 'pow.arcane.arcane-dart', BALL2 = 'pow.arcane.fireball', PULSE = 'pow.arcane.shield-pulse', AEGIS = 'pow.arcane.arcane-aegis', SHELTER = 'pow.druidic.storm-shelter', REVERSAL = 'pow.psychic.psychic-reversal', THRUST = 'pow.psychic.counterthrust', REBUKE = 'pow.divine.rebuke-the-profane', LASH = 'pow.sorcery.gravity-lash', BALL = 'pow.arcane.arcane-salvo', GUARD = 'pow.divine.divine-guard', BREAK = 'pow.arcane.absolute-spellbreak', DEFLECT = 'pow.psychic.deflection', SPITE = 'pow.sorcery.spite-barrier', NOVA = 'pow.arcane.chain-lightning', CENSURE = 'pow.divine.censure', MIRACLE = 'pow.divine.miraculous-intercession';
 
 beforeAll(async () => {
   await ready();
@@ -240,6 +241,7 @@ describe('additions to a core Reaction (2839, 2766; classes.6)', () => {
 
 describe('what waits until the Source has resolved', () => {
   it('tal.trickster.false-double (3112, classes.16): no damage from the attack, and the Shift comes after it', () => {
+    when('done', { at: 'attackDone', do: [{ op: 'note', text: 'done' }] });
     const r = react('False Double', { on: 'declare', cost: { ap: 1 }, limit: 'round', protects: 'self', if: '(atk.weapon || atk.power && atk.harmful) && atk.at(self)', effect: { k: 'reduce', roll: 'all' }, do: [{ op: 'later', do: [{ op: 'note', text: 'later' }, { op: 'shift', who: 'self', d: 2 }] }] });
     const t = put(['AB....'], { A: hero({ rules: [when('done', { at: 'attackDone', do: [{ op: 'note', text: 'done' }] })] }), B: foe({ rules: [r] }) }).start('A').say('False Double').dice([10, 9]).act('attack:0', 'B');
     expect([lost(t, 'B'), t.evs('note').filter((e) => e.k === 'text').map((e) => e.text), t.asked.at(-1)!.domain]).toEqual([0, ['done', 'later'], 'path']);
@@ -286,6 +288,17 @@ describe('what waits until the Source has resolved', () => {
     power(GUARD, { react: { on: 'declare', protects: 'choose', who: 'ally', if: 'atk.attack && dist(self, tgt) <= 6' }, do: [{ op: 'grant', to: 'tgt', rule: { mods: [{ q: 'av', v: 2 }] }, until: 'source' }, { op: 'later', do: [{ op: 'push', to: 'by', d: 2, from: 'tgt' }] }] });
     const t = put(['....AB.', '......C'], { A: hero(), B: foe(), C: { ...mage([GUARD], { side: 1 }), luck: 0 } }).start('A').say('Divine Guard').dice([20, 15], [10, 5]).act('attack:0', 'B');
     expect([lost(t, 'B'), t.u('A').sq, t.u('B').rules.length]).toEqual([5 + 3 - 2, 2, 0]);
+  });
+  it('pow.psychic.deflection (7242) and pow.sorcery.spite-barrier (6544; powers-2.13): the second part comes after the attack, and knows what came through', () => {
+    power(DEFLECT, { react: { on: 'declare', protects: 'self', if: 'atk.attack', effect: { k: 'reduce', roll: '1d8 + INT' }, do: [{ op: 'later', if: "e('left') == 0", do: [{ op: 'note', text: 'shift' }] }] }, do: [] });
+    const go2 = (id: string, die: number, ...x: [number, number][]): Table => put(['AB'], { A: hero({ hp: 60, rules: [`${ID}done`] }), B: { ...mage([id], { side: 1, hp: 60 }), luck: 0 } }).start('A').say(C.name(id)).dice([20, 15], [10, die], ...x).act('attack:0', 'B');
+    const said = (t: Table): unknown[] => t.evs('note').filter((e) => e.k === 'text').map((e) => e.text);
+    // 2 + 3 less 5 is nothing, and 9 + 3 less 5 is 7.
+    const all = go2(DEFLECT, 2, [8, 5]), some = go2(DEFLECT, 9, [8, 5]);
+    expect([lost(all, 'B'), said(all), lost(some, 'B'), said(some)]).toEqual([0, ['done', 'shift'], 7, ['done']]);
+    power(SPITE, { react: { on: 'declare', protects: 'self', if: 'atk.damaging', effect: { k: 'reduce', roll: '2d6 + SPI' } }, do: [{ op: 'later', if: 'dist(self, by) <= 6', do: [{ op: 'damage', to: 'by', roll: '1d6 + SPI', type: 'arcane' }] }] });
+    const t = go2(SPITE, 9, [6, 3], [6, 2], [6, 4]);
+    expect([lost(t, 'B'), lost(t, 'A'), t.ev.findIndex((e) => e.t === 'note' && e.text === 'done') < t.ev.findIndex((e) => e.t === 'hploss' && e.u === t.id('A'))]).toEqual([7, 4, true]);
   });
   it('refuses `after` for what is answered at once', () => {
     expect(() => when('bad1', { at: 'zeroBefore', after: true, do: [{ op: 'survive', to: 'self', hp: 1 }] })).toThrow(/after/);
@@ -396,3 +409,191 @@ describe('Reactions that nobody may use (classes.18, consumables.11, heroes.30, 
     expect(() => rule('badbar', { mods: [{ q: 'barRx', v: 'dodging' }] })).toThrow(/dodging/);
   });
 });
+
+describe('windows of movement', () => {
+  const PURSUIT: Omit<ReactSpec, 'id'> = { on: 'left', cost: { ap: 2 }, do: [{ op: 'shift', who: 'self', d: 2, toward: 'by', may: true }, { op: 'attack', who: 'self', at: 'by', how: 'melee', may: true }] };
+  /** Answers the open question about movement with these squares of the first row. */
+  const step = (t: Table, ...x: number[]): Table => { expect(t.ask!.domain).toBe('path'); return t.decide({ n: t.ask!.n, act: { k: t.ask!.ctx!.mode === 'shift' ? 'shift' : 'move', mode: 'walk', path: x.map((i) => [i, 'w'] as [number, 'w']) } as never }); };
+  it('tal.fighter.killing-pursuit (2779, R-64, classes.8): once the enemy has left by a Move, a Shift, or a teleport: a Shift, an attack, and the mover goes on', () => {
+    const r = react('Killing Pursuit', PURSUIT);
+    const t = put(['....BA.......'], { A: foe({ side: 0 }), B: hero({ side: 1, rules: [r], luck: 0 }) }).start('A').dice([10, 4]);
+    t.stop = true;
+    t.move(9, 0);
+    t.answer('no');
+    expect([t.u('A').sq, list(t)]).toEqual([6, ['Killing Pursuit', 'No Reaction']]);
+    t.answer(t.ask!.options[0].id);
+    step(t, 5);
+    t.answer(t.ask!.options.find((o) => o.id !== 'no')!.id);
+    while (t.ask?.point === 'react') t.answer('no');
+    expect([t.u('B').sq, lost(t, 'A'), t.u('B').ap, t.u('A').sq]).toEqual([5, 7, 7, 9]);
+    const s = put(['....BA.......'], { A: foe({ side: 0 }), B: hero({ side: 1, rules: [r] }) }).start('A').shift(6, 0);
+    expect([offered(s, 'Killing Pursuit'), s.u('A').sq]).toEqual([1, 6]);
+    const blink = kit('Blink', undefined, { op: 'teleport', who: 'self', d: 4 }), b = put(['....BA.......'], { A: foe({ side: 0, rules: [blink] }), B: hero({ side: 1, rules: [r] }) }).start('A').say('8').act(go('Blink'));
+    expect([b.u('A').sq, offered(b, 'Killing Pursuit')]).toEqual([8, 1]);
+    // Pushed away by a friend, or a step that stays beside B.
+    const shove = kit('Shove', ANY, { op: 'push', to: 'tgt', d: 3 }), away = put(['A...CB....'], { A: foe({ side: 0, rules: [shove] }), B: hero({ side: 0 }), C: hero({ side: 1, rules: [r] }) }).start('A').act(go('Shove'), 'B');
+    expect([away.u('B').sq, offered(away, 'Killing Pursuit')]).toEqual([8, 0]);
+    const near = put(['....BA.......'], { A: foe({ side: 0 }), B: hero({ side: 1, rules: [r] }) }).start('A').move(5, 1);
+    expect(offered(near, 'Killing Pursuit')).toBe(0);
+  });
+  it('pow.psychic.counterthrust (7372, R-213, powers-2.24): only where a Move or a Shift has ended', () => {
+    power(THRUST, { react: { on: 'stop', if: 'enemy(self, by) && dist(self, by) <= 1' }, do: [{ op: 'damage', to: 'by', roll: '2d6 + INT', type: 'psychic' }, { op: 'push', to: 'by', d: 2 }] });
+    const go2 = (x: number, y: number): Table => put(['.A.......', '....B....'], { A: hero({ hp: 60, luck: 0 }), B: { ...mage([THRUST], { side: 1 }, [0, 0, 1, 0]), luck: 0 } }).start('A').say('Counterthrust').dice([20, 15], [6, 2], [6, 3]).move(x, y);
+    const t = go2(4, 0);
+    expect([lost(t, 'A'), t.u('B').ap, t.u('B').nrg, t.u('A').sq !== 4]).toEqual([6, 8, 7, true]);
+    // A passage does not trigger it.
+    const past = go2(6, 0);
+    expect([past.u('A').sq, lost(past, 'A'), took(past, 'Counterthrust')]).toEqual([6, 0, 0]);
+  });
+});
+
+describe('windows for a fall, and for HP loss', () => {
+  const FALL: Omit<ReactSpec, 'id' | 'cost'> = { on: 'fall', if: 'dist(self, tgt) <= 12 && allyOrSelf(self, tgt)', effect: { k: 'cancel' } };
+  const shove = (): string => kit('Shove', ANY, { op: 'push', to: 'tgt', d: 3 });
+  it('scr.arcane.t1.scroll-of-feather-fall (4496, consumables.38) and pow.arcane.feather-fall (5561, powers-1.16): no HP loss, and not Prone', () => {
+    const r = react('Feather Fall', FALL);
+    const go2 = (say: string[], h = 4): Table => { const t = put(['.....AB......', '........C....'], { A: hero({ rules: [shove()] }), B: foe(), C: hero({ side: 1, rules: [r] }) }); t.set((s) => { s.patches.push({ id: 900, cells: [5, 6], elev: h } as never); s.terrKey = `ledge${h}`; for (const u of ['A', 'B']) s.units[t.id(u)].z = h; }); return t.start('A').say(...say).act(go('Shove'), 'B'); };
+    const t = go2(['Feather Fall']), no = go2([]);
+    // 4" down: 3 HP (1417).
+    expect([lost(no, 'B'), cond(no, 'B', 'prone'), offered(no, 'Feather Fall')]).toEqual([3, true, 1]);
+    expect([lost(t, 'B'), cond(t, 'B', 'prone'), t.u('B').z, t.u('C').ap, t.s.srcs.length]).toEqual([0, false, 0, 8, 0]);
+    // On level ground nobody falls.
+    expect(offered(go2(['Feather Fall'], 0), 'Feather Fall')).toBe(0);
+  });
+  it('tal.cleric.final-benediction (2965, classes.17): HP loss without damage opens a window, and damage opens none twice', () => {
+    const r = react('Benediction', { on: ['declare', 'loss'], protects: 'choose', who: 'ally', if: '(atk.damaging || atk.loss) && dist(self, tgt) <= 1', do: [{ op: 'grant', to: 'tgt', rule: { on: [{ at: 'zeroBefore', once: 'source', do: [{ op: 'survive', to: 'self', hp: 1 }] }] }, until: 'source' }, { op: 'later', do: [{ op: 'cond', to: 'self', c: 'stunned' }] }] });
+    const drain = kit('Drain', FOE, { op: 'lose', to: 'tgt', roll: '8' }), both = kit('Both', FOE, { op: 'damage', to: 'tgt', roll: '2', type: 'fire' }, { op: 'lose', to: 'tgt', roll: '2' });
+    const go2 = (name: string, to: string, say: string[]): Table => { const t = put(['A..B', '...C'], { A: hero({ rules: [drain, both] }), B: foe({ hp: 20 }), C: hero({ side: 1, rules: [r] }) }); t.set((s) => { s.units[t.id('B')].hp = 5; }); return t.start('A').say(...say).act(go(name), to); };
+    const t = go2('Drain', 'B', ['Benediction']);
+    expect([t.u('B').hp, cond(t, 'C', 'stunned'), t.u('C').ap, t.u('B').rules.length, t.s.srcs.length]).toEqual([1, true, 8, 0, 0]);
+    // Nobody protects themselves with it, and what costs damage and HP has one declaration.
+    expect(offered(go2('Drain', 'C', []), 'Benediction')).toBe(0);
+    expect(offered(go2('Both', 'B', []), 'Benediction')).toBe(1);
+    // A cost that somebody pays themselves is no Source against them.
+    const pay = kit('Pay', undefined, { op: 'lose', to: 'self', roll: '3' }), p = put(['BC'], { B: hero({ rules: [pay] }), C: hero({ side: 0, rules: [r] }) }).start('B').act(go('Pay'));
+    expect([lost(p, 'B'), offered(p, 'Benediction')]).toEqual([3, 0]);
+  });
+  it('a condition that costs HP, and a fall, open that window too (4.5)', () => {
+    const r = `${ID}Benediction`;
+    const t = put(['.B', '.C'], { B: hero({ hp: 20, luck: 0 }), C: hero({ rules: [r] }) });
+    t.set((s) => { s.units[t.id('B')].hp = 2; }).run((g) => { addCond(g, g.s.units[t.id('B')], 'bleeding'); });
+    t.say('Benediction').run((g) => g.fire('actEnd', { u: t.id('B') }));
+    expect([t.u('B').hp, cond(t, 'C', 'stunned')]).toEqual([1, true]);
+  });
+  it('scr.divine.t1.scroll-of-healing-word (4569, consumables.36, 37): "is damaged or suffers HP loss" is one commitment with two moments', () => {
+    const r = react('Word', { on: 'declare', protects: 'watch', who: 'allyOrSelf', if: 'dist(self, tgt) <= 10', commit: { at: ['damaged', 'lostHp'] }, after: true, do: [{ op: 'heal', to: 'tgt', roll: '1d4' }] });
+    const drain = `${ID}Drain`, t = put(['A..B', '...C'], { A: hero({ rules: [drain] }), B: foe({ hp: 20 }), C: hero({ side: 1, rules: [r] }) }).start('A').say('Word').dice([4, 3]).act(go('Drain'), 'B');
+    expect([t.u('B').hp, took(t, 'Word'), t.u('C').ap]).toEqual([15, 1, 8]);
+  });
+});
+
+describe('windows for abilities, and for forced movement', () => {
+  it("itm.karnessas-binding (5140, gear.27): any Special Ability, harmful or not, is negated, and its use is spent", () => {
+    const r = react('Binding', { on: 'use', cost: {}, limit: 'round', if: 'enemy(self, by) && dist(self, by) <= 6', effect: { k: 'cancel' }, do: [{ op: 'endAct', who: 'by' }] });
+    const mend = rule('Mend', { acts: [{ id: 'go', name: 'Mend', cost: { ap: 1 }, limit: 'round', do: [{ op: 'thp', to: 'self', n: 5 }] }, { id: 'open', name: 'Open', cost: {}, interact: true, do: [{ op: 'thp', to: 'self', n: 1 }] }] });
+    const start = (rows = ['A...B']): Table => put(rows, { A: hero({ rules: [mend] }), B: foe({ rules: [r] }) }).start('A');
+    const t = start().say('Binding').act(go('Mend'));
+    expect([t.u('A').thp, t.u('A').ap, t.u('A').acting, t.u('B').ap]).toEqual([0, 8, false, 9]);
+    // Too far away, an Interact action, or a Power: no such window.
+    expect(start(['A.......B']).say('Binding').act(go('Mend')).u('A').thp).toBe(5);
+    expect(offered(start().act(`ability:${ID}Mend#act.open`), 'Binding')).toBe(0);
+    expect(offered(put(['A...B'], { A: mage([BOLT]), B: foe({ rules: [r] }) }).start('A').dice([20, 15], [6, 2]).act(`power:${BOLT}`, 'B'), 'Binding')).toBe(0);
+  });
+  it("itm.the-bells-tongue (5189, gear.27): what would keep somebody in play at 0 HP is a use too, by the tag 'undying'", () => {
+    const r = react('Bell', { on: 'use', cost: {}, limit: 'round', if: "atk.tag('undying') && enemy(self, by) && dist(self, by) <= 6", effect: { k: 'cancel' } });
+    const undead = rule('Undead Fortitude', { tags: ['undying'], on: [{ at: 'zeroBefore', once: 'adventure', do: [{ op: 'survive', to: 'self', hp: 1 }] }] });
+    const go2 = (say: string[]): Table => put(['A.B'], { A: hero({ rules: [r, kit('Slay', FOE, { op: 'lose', to: 'tgt', roll: '99' })] }), B: foe({ hp: 20, rules: [undead] }) }).start('A').say(...say).act(go('Slay'), 'B');
+    const t = go2(['Bell']), no = go2([]);
+    expect([no.u('B').hp, offered(no, 'Bell')]).toEqual([1, 1]);
+    expect([t.u('B').hp > 1 || t.evs('ko').length > 0, took(t, 'Bell')]).toEqual([true, 1]);
+  });
+  it('pow.divine.rebuke-the-profane (6131, powers-1.17, classes.44): one Reaction for a Power, a scroll, and a Special Ability, after it has resolved', () => {
+    power(REBUKE, { react: { on: ['cast', 'use'], if: 'enemy(self, by) && dist(self, by) <= 18', after: true }, do: [{ op: 'damage', to: 'by', roll: '2d6 + SPI', type: 'holy' }] });
+    const mend = `${ID}Mend`, start = (): Table => put(['A...B'], { A: { ...mage([BOLT], { rules: [mend], hp: 60 }) }, B: { ...mage([REBUKE], { side: 1, hp: 60 }), luck: 0 } }).start('A');
+    const t = start().say('Rebuke the Profane').dice([20, 15], [6, 2], [6, 3]).act(go('Mend'));
+    expect([t.u('A').thp, lost(t, 'A'), t.u('B').ap, t.u('B').nrg]).toEqual([0, 0, 8, 2]);
+    const p = start().say('Rebuke the Profane').dice([20, 15], [6, 4], [20, 15], [6, 2], [6, 3]).act(`power:${BOLT}`, 'B');
+    expect([lost(p, 'B'), lost(p, 'A'), offered(p, 'Rebuke the Profane')]).toEqual([4, 5, 1]);
+  });
+  const FIRM: Omit<ReactSpec, 'id' | 'cost'> = { on: 'declare', commit: { at: 'force', if: "e('ent') != 'act.push' && e('ent') != 'act.trip'" } };
+  it('gen.firm-stance (2621, heroes.27): forced movement and Prone, committed before a damaging Source, and offered at the moment otherwise', () => {
+    const r = react('Firm Stance', FIRM);
+    const ops: Record<string, Op[]> = { Gust: [{ op: 'push', to: 'tgt', d: 2 }], Sweep: [{ op: 'cond', to: 'tgt', c: 'prone' }], Blast: [{ op: 'damage', to: 'tgt', roll: '3', type: 'blunt' }, { op: 'push', to: 'tgt', d: 2 }], Burn: [{ op: 'damage', to: 'tgt', roll: '3', type: 'fire' }] };
+    const rules = Object.entries(ops).map(([n, l]) => kit(n, FOE, ...l));
+    const go2 = (name: string, say = ['Firm Stance']): Table => put(['..A.B....'], { A: hero({ rules }), B: foe({ rules: [r] }) }).start('A').say(...say).act(go(name), 'B');
+    for (const n of ['Gust', 'Sweep', 'Blast']) { const t = go2(n); expect([n, t.u('B').sq, cond(t, 'B', 'prone'), t.u('B').ap, t.u('B').apHeld]).toEqual([n, 4, false, 8, 0]); }
+    expect([go2('Gust', []).u('B').sq, cond(go2('Sweep', []), 'B', 'prone'), lost(go2('Blast'), 'B')]).toEqual([6, true, 3]);
+    expect(go2('Blast').evs('react')[0].held).toBe(true);
+    expect(go2('Gust').evs('react')[0].held).toBe(false);
+    // Nothing of the kind comes: the commitment is released.
+    expect(go2('Burn').u('B').ap).toBe(9);
+  });
+  it('gen.firm-stance (2621, heroes.27): not against the universal Push and Trip', () => {
+    const r = `${ID}Firm Stance`;
+    for (const how of ['push', 'trip:0']) { const t = put(['.AB....'], { A: hero({}, ['wpn.quarterstaff'], [9, 0, 0, 0]), B: foe({ rules: [r] }) }).start('A').dice([20, 15], [20, 14]).act(how, 'B'); expect([how, offered(t, 'Firm Stance'), t.u('B').sq !== 2 || cond(t, 'B', 'prone')]).toEqual([how, 0, true]); }
+  });
+});
+
+describe('who is not affected after all (`aimed`)', () => {
+  it('pot.t3.potion-of-evasion (4248, consumables.16): the first harmful Area of Effect leaves them out, and the others are hit', () => {
+    const r = rule('Evasion Potion', { on: [{ at: 'aimed', if: "atk.harmful && (atk.area || atk.tag('explosion'))", once: 'round', do: [{ op: 'spare' }] }] });
+    const t = put(['A...BC...'], { A: mage([BALL, BOLT]), B: foe({ rules: [r] }), C: foe() }).start('A').dice([20, 15], [6, 4]).act(`power:${BALL}`, { at: [5, 0] });
+    expect([lost(t, 'B'), lost(t, 'C')]).toEqual([0, 4]);
+    // The second is not the first any more, and a single target is no area.
+    expect(lost(t.dice([20, 15], [6, 4]).act(`power:${BALL}`, { at: [5, 0] }), 'B')).toBe(4);
+    expect(lost(put(['A...B'], { A: mage([BOLT]), B: foe({ rules: [r] }) }).start('A').dice([20, 15], [6, 4]).act(`power:${BOLT}`, 'B'), 'B')).toBe(4);
+  });
+  it('pot.t3.potion-of-spellward (4253, consumables.16): a SPI Check against the first Power, and a failure uses it up as well', () => {
+    const r = rule('Spellward', { on: [{ at: 'aimed', if: 'enemy(self, by) && (atk.power || atk.scroll)', once: 'round', do: [{ op: 'check', who: 'self', ab: 'SPI', pass: [{ op: 'spare', who: 'self' }] }] }] });
+    const go2 = (die: number, ...x: [number, number][]): Table => put(['A...B'], { A: mage([BOLT]), B: foe({ rules: [r] }) }).start('A').dice([20, 15], [20, die], ...x).act(`power:${BOLT}`, 'B');
+    expect([lost(go2(15), 'B'), lost(go2(5, [6, 4]), 'B')]).toEqual([0, 4]);
+    // An attack is no Power.
+    const t = put(['AB'], { A: hero(), B: foe({ rules: [r] }) }).start('A').dice([10, 5]).act('attack:0', 'B');
+    expect([lost(t, 'B'), t.evs('check').length]).toEqual([8, 0]);
+  });
+  it('scr.divine.t1.scroll-of-sanctuary (4566) and pow.divine.sanctuary (5996; consumables.16, powers-1.18): the attacker chooses another target, or loses the attack', () => {
+    const r = react('Sanctuary', { on: 'redirect', protects: 'choose', who: 'allyOrSelf', if: 'atk.attack && dist(self, tgt) <= 6', do: [{ op: 'check', who: 'by', ab: 'SPI', fail: [{ op: 'divert', who: 'tgt' }] }] });
+    const go2 = (rows: string[], die: number, ...x: [number, number][]): Table => put(rows, { A: hero(), B: foe({ rules: [r] }), ...(rows.some((y) => y.includes('C')) ? { C: foe() } : {}) }).start('A').say('Sanctuary').dice([20, die], ...x).act('attack:0', 'B');
+    const other = go2(['AB', 'C.'], 5, [10, 5]), none = go2(['AB'], 5), pass = go2(['AB', 'C.'], 15, [10, 5]);
+    expect([lost(other, 'B'), lost(other, 'C'), other.u('A').ap]).toEqual([0, 8, 8]);
+    expect([lost(none, 'B'), none.u('A').ap, none.u('B').ap]).toEqual([0, 8, 8]);
+    expect([lost(pass, 'B'), lost(pass, 'C')]).toEqual([8, 0]);
+  });
+  it('refuses `spare` where nobody is chosen', () => { expect(badOp({ op: 'spare' }, 'roundEnd')).toThrow(/spare/); expect(badOp({ op: 'cancel', who: 'by' })).toThrow(/who/); });
+});
+
+describe('secret choices of both parties (12663, scenarios.32)', () => {
+  const PATH = `${ID}Temporal Instability#fx`;
+  const go2 = (x: Partial<TableOpts> = {}, more: Record<string, Who> = {}): Table => {
+    C.progs.delete(PATH);
+    C.addProg(PATH, ID, [{ op: 'secret', title: 'Temporal Instability', do: [{ op: 'check', who: 'tgt', ab: 'SPI', fail: [{ op: 'choose', who: 'self', title: 'What happens to them?', opts: [{ label: 'Lose 1 AP', do: [{ op: 'grant', to: 'tgt', rule: { name: 'Unstable', on: [{ at: 'actStart', once: 'adventure', do: [{ op: 'ap', to: 'self', n: -1 }] }] }, until: 'nextActEnd' }] }, { label: 'Slide', do: [{ op: 'set', key: 'far', v: '1d3' }, { op: 'slide', to: 'tgt', d: "n('far')" }] }] }] }] }]);
+    const t = put(['AB......', '........', '.....CD.'], { A: hero(), B: hero(), C: foe(), D: foe(), ...more }, x);
+    t.stop = true;
+    return t;
+  };
+  const start = (t: Table): Table => t.run((g) => g.push('prog', { c: ctx({ self: -1 }), ps: [{ p: PATH, i: 0 }] }));
+  it('scn.ashlands-3.temporal-instability (12663): one after the other, hidden until both are in, and then for each party', () => {
+    const t = start(go2());
+    const first = t.ask!.side as 0 | 1, foes = first === 0 ? ['C', 'D'] : ['A', 'B'], own = first === 0 ? ['A', 'B'] : ['C', 'D'];
+    expect(t.ask!.options.map((o) => o.u)).toEqual(foes.map((x) => t.id(x)));
+    t.answer(String(t.id(foes[1])));
+    // The other party is asked now, and sees that there is a secret, but not which.
+    const other = (1 - first) as 0 | 1;
+    expect([t.ask!.side, t.ask!.options.map((o) => o.u)]).toEqual([other, own.map((x) => t.id(x))]);
+    expect(viewFor(t.s, other).parties[first]!.secret).toBeNull();
+    expect(JSON.stringify([viewFor(t.s, other).stack, t.ev])).not.toMatch(new RegExp(`"pick":|chose`));
+    t.dice([20, 2], [20, 15]).answer(String(t.id(own[0])));
+    // The first of them fails, and the party that chose them decides.
+    expect([t.ask!.side, t.ask!.title, t.ask!.options.length]).toEqual([first, 'What happens to them?', 2]);
+    t.answer(t.ask!.options[0].id);
+    expect([has(t, foes[1], `${ID}Temporal Instability`), t.u(own[0]).rules.length, t.s.parties.some((p) => p?.secret !== undefined)]).toEqual([true, 0, false]);
+    expect(t.evs('note').filter((e) => String(e.text).includes('chose')).length).toBe(2);
+  });
+  it('a party that has only one opposing Hero is not asked, and without an opposing party chance decides for it (14775)', () => {
+    const pve = start(go2({ mode: 'pve' }, { C: { m: 'mon.goblin' }, D: { m: 'mon.goblin' } }));
+    expect(pve.evs('note').filter((e) => String(e.text).includes('chose')).map((e) => String(e.text))).toEqual([expect.stringMatching(/chance chose/)]);
+    expect(pve.evs('check').length).toBe(1);
+  });
+  it('refuses a choice without a title, and other words', () => { expect(badOp({ op: 'secret', title: 'x', from: 'any', do: [] })).toThrow(/from/); expect(badOp({ op: 'secret', do: [] })).toThrow(/title/); });
+});
+

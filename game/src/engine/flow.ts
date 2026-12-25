@@ -380,7 +380,7 @@ export function reactOptions(g: G, src: Src, w: Window | 'now', side: Side, extr
       if (r.prog && emptyHanded(s, u, r.prog)) return;
       const label = k.by === undefined ? r.name : `${C.acts.get(k.by)!.name}: ${r.name}`, key = k.by === undefined ? id : `${u.id}|${r.path}@${k.by}|${forU}`, own = { item: k.item, ent: r.rule.ent, ...(k.by === undefined ? {} : { by: k.by }) };
       push(u, r.path, forU, label, cost.ap, cost.nrg, { ...own, id: key });
-      if (k.power) C.powers.get(k.power)!.spec.emp?.forEach((y, i) => { const m = CAST.cost(s, u, CAST.info(k.power!), k.by, i); if (affords(u, m, 'react')) push(u, r.path, forU, `${label}, ${y.label ?? `Empower ${y.nrg} NRG`}`, m.ap, m.nrg, { ...own, id: `${key}|e${i}`, emp: i }); });
+      if (k.power && k.item === undefined) C.powers.get(k.power)!.spec.emp?.forEach((y, i) => { const m = CAST.cost(s, u, CAST.info(k.power!), k.by, i); if (affords(u, m, 'react')) push(u, r.path, forU, `${label}, ${y.label ?? `Empower ${y.nrg} NRG`}`, m.ap, m.nrg, { ...own, id: `${key}|e${i}`, emp: i }); });
     };
     if (prot === 'none') mk(-1);
     else if (prot === 'self') { if (aff.includes(u.id) && !src.protectedUnits.includes(u.id)) mk(u.id); } else for (const t of aff) { if (prot !== 'watch' && src.protectedUnits.includes(t)) continue; const x = s.units[t]; if (sp.who && !relates(s, sp.who === 'self' ? 'self' : sp.who, u, x)) continue; mk(t); }
@@ -458,6 +458,12 @@ export function closeSrc(g: G, src: Src): void {
   g.emit('src.end', { src: src.id, by: src.by, ent: src.ent });
 }
 
+/** Ends a Source that tells nobody of it, a movement or a fall. True when something waits for its end: it runs first. */
+export function endSrc(g: G, src: Src): boolean {
+  if (!(src.v?.after as Late[] | undefined)?.length) { closeSrc(g, src); return false; }
+  g.push('srcEnd', { sid: src.id, told: 1 });
+  return true;
+}
 /** A Monster Group that is at peace with one party becomes hostile to it when the party attacks it (R-237). One that is at peace with everybody waits for its own rule. */
 function provoked(g: G, src: Src, x: GroupState): void {
   const s = g.s, side = s.units[src.by].side;
@@ -485,6 +491,8 @@ function heard(s: State, h: Hook, c: HookCtx): HookRef[] {
   return c.e?.last ? [...l, ...entries(s, c.u).flatMap((en) => en.r.on.filter((t) => t.at === h).map((t) => ({ t, en })))] : l;
 }
 /** Does a rule of somebody's own keep or bring them above 0 HP, which `noRise` forbids (5172)? What a Power gives them is no ability of theirs. */
+/** Does the rule of this trigger or act bring its holder back into play (tag 'undying')? */
+export const rises = (path: string): boolean => !!C.rules.get(path.slice(0, path.lastIndexOf('#')))?.spec.tags?.includes('undying');
 const barred = (s: State, t: CTrig, en: Entry): boolean => en.u >= 0 && (!!t.undying || !!en.r.spec.tags?.includes('undying')) && asks(s, 'noRise') && !ofPower(en) && flag(s, 'noRise', en.u);
 /** Is what answered the event still there when its turn comes? One before it may have ended it, or taken its holder off the board (1069, 1134, 1787). */
 function lasts(s: State, h: Hook, c: HookCtx, x: Fired): boolean {
@@ -679,7 +687,7 @@ defOps({
       const adv = m.adv.length > 0 && !m.dis.length, dis = m.dis.length > 0 && !m.adv.length;
       const d = [m.nat ?? d20(g, a.u, `${a.why}: ${ab} Check`)];
       if ((adv || dis) && m.nat === null) d.push(d20(g, a.u, `${a.why}: ${ab} Check`));
-      // Bonus dice are rolled once: a reroll is a reroll of the d20 (2.10).
+      // Bonus dice are rolled once: a reroll that a rule or a Reaction gives is one of the d20. Luck rerolls the entire Check, these dice too (973, 18165).
       for (const x of m.dice) { const k = `${x.en.r.path}|${x.en.inst?.id ?? ''}`, n = ((f.v.dice ??= {})[k] ??= rollNumber(g, String(x.m.raw), x.en.r.name, x.c, { u: a.u, ent: x.en.r.ent })); m.n += n; m.parts.push({ n, why: x.en.r.name, ent: x.en.r.ent }); }
       let nat = adv ? Math.max(...d) : dis ? Math.min(...d) : d[0];
       // Masterwork (3624): once per round, a natural 1 of a Check that the weapon's own rule requires.
@@ -745,7 +753,7 @@ defOps({
       // falls through
       case 4: {
         const l = take(f);
-        if (typeof l === 'number' && l >= 0) { f.v.again = 1; roll(luckAdv(s, l, g.srcOpt(a.sid), a.u, 'check')); }
+        if (typeof l === 'number' && l >= 0) { f.v.again = 1; delete f.v.dice; roll(luckAdv(s, l, g.srcOpt(a.sid), a.u, 'check')); }
         // Its limited modifiers held for every reroll. Now they are used up.
         if (CHECKED.some((q) => C.limited.has(q))) spend(g, checkMods(g, a, a.ab1!).lim, g.srcOpt(a.sid));
         // What answers the result comes before its consequences, and may pardon a failure.
@@ -982,8 +990,25 @@ defOps({
       if (f.v.late) { if (y.led && spentTrig(s, y.led, g.srcOpt(c.src), tr.path)) return; cc.late = 1; }
       if (y.led) mark(g, y.led, g.srcOpt(c.src), tr.path, true);
       if (tr.spec.cost && y.hold >= 0) { const u = s.units[y.hold], used: Applied[] = [], k = costOf(g, u, tr.spec.cost, cc, 'trigger', used, tr.prog); if (!affords(u, k)) return; paid(g, u, used, g.srcOpt(c.src)); pay(g, u, k.ap, k.nrg, false, tr.name); useItems(g, u, k.items); if (k.hp) g.push('lose', { u: u.id, n: k.hp, self: 1 }); if (k.luck) u.luck -= k.luck; }
+      // To rise again, or to stay in play at 0 HP, is an ability that can be answered (5189).
+      if (y.hold >= 0 && anyReact(s, 'use') && (tr.undying || rises(tr.path)) && !ofPower({ r: { ent: tr.path.split('#')[0] } })) { g.push('rise', { u: y.hold, path: tr.path, c: cc }); return; }
       g.push('prog', { c: cc, ps: [{ p: tr.prog, i: 0 }] });
     }
+  },
+  /** A trigger that returns its holder to play, or keeps them in it. v: { u, path, c }. */
+  rise(g, f) {
+    const t = C.trigs.get(f.v.path)!, src = f.step ? g.srcOpt(f.v.sid) : null;
+    take(f);
+    if (f.step === 0) {
+      f.step = 1;
+      const x = openSrc(g, { k: 'ability', by: f.v.u, ent: t.path.split('#')[0], name: t.name, harmful: false, damaging: false, tg: [], aff: [], v: { tags: ['undying'] } });
+      f.v.sid = x.id;
+      g.push('window', { sid: x.id, w: 'use', e: { kind: t.path, ent: x.ent, what: 'trigger' } });
+      return;
+    }
+    if (f.step === 1) { f.step = 2; if (src?.cancelled) g.emit('note', { k: 'fails', u: f.v.u, src: src.id, why: 'It is negated.' }); else g.push('prog', { c: f.v.c, ps: [{ p: t.prog, i: 0 }] }); return; }
+    if (src && endSrc(g, src)) return;
+    g.drop();
   },
 });
 

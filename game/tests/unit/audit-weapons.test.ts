@@ -381,3 +381,211 @@ describe('audit: materials', () => {
     expect(lost(t)).toBe(3 + 3 + 5 + 3);
   });
 });
+
+/* ------------------------------------- the closing audit: rows that were corrected */
+
+describe('closing audit', () => {
+  const far = (items: Item[], ab: Abs, d = 4, x: One = {}, b: One = foe()): Table => put([`A${'.'.repeat(d - 1)}B`], { A: hero(items, ab, x), B: b }).start('A');
+  const equip = (t: Table, g: One): Table => { more(t); return t.decide({ n: t.s.ask!.n, act: { k: 'gear', ...g } as never }); };
+  const asks = (t: Table, w: string): number => t.asked.filter((x) => x.title.startsWith(w)).length;
+  const ring = ['..B.....', '.A......', '..C.....'];
+
+  it('trait.agile (3582): the second attack with the Dagger is freed also as the third of the activation, and the count starts anew in the next one', () => {
+    const t = duel(hero(['wpn.dagger', 'wpn.shortsword'], [2, 2, 0, 0]));
+    t.dice([4, 2]).act('attack:0', 'B');
+    t.dice([6, 2], [6, 3]).act('attack:1', 'B');
+    t.dice([4, 2]).act('attack:0', 'B');
+    expect(dis(t)).toEqual([]);
+    t.end().round().start('A').dice([4, 2]).act('attack:0', 'B').dice([4, 2]).act('attack:0', 'B');
+    expect(dis(t)).toEqual([]);
+    t.dice([4, 2], [4, 3]).act('attack:0', 'B');
+    expect(dis(t)).toEqual(['Multiple Attacks']);
+    expect(t.left).toBe(0);
+  });
+  it('trait.agile (3582): of two Javelins carried as one entry the second is another weapon, once the first is lost', () => {
+    const t = far([{ e: 'wpn.javelin', q: 2 }], [1, 1, 0, 0]).dice([6, 1]).act('attack:0:thrown', 'B');
+    equip(t, { main: 0 }).dice([6, 4], [6, 3]).act('attack:0:thrown', 'B');
+    expect(dis(t)).toEqual(['Multiple Attacks']);
+    expect(t.left).toBe(0);
+  });
+
+  it('trait.cleave (3583): no Cleave when a rule keeps the target above 0 HP', () => {
+    const r = rule({ name: 'Undying', tags: ['undying'], on: [{ at: 'zeroBefore', do: [{ op: 'survive', to: 'self', hp: 1 }] }] });
+    const t = put(['.AB.....', '..C.....'], { A: hero(['wpn.claymore'], [5, 0, 0, 0]), B: mob('mon.goblin', { rules: [r] }), C: mob('mon.goblin') }).start('A').dice([12, 9]).act('attack:0', 'B');
+    expect(t.u('B').hp).toBe(1);
+    expect(asks(t, 'Cleave')).toBe(0);
+  });
+  it('trait.cleave (3583): a Reflex Attack is paid for, so its kill Cleaves, and it does so against an enemy who has not moved', () => {
+    const t = put(['.AB.....', '.C......'], { A: hero(['wpn.battleaxe'], [3, 0, 0, 0], { ap: 3 }), B: { ...foe({ hp: 4, ap: 3 }) }, C: mob('mon.goblin') }).start('B');
+    // Reflex: 1d10 with Disadvantage. Then the Injury roll of the Hero who falls is whatever the seeded dice give.
+    t.say('react.reflex', 'C').free().move(5, 0);
+    expect(t.evs('attack').filter((e) => (e as unknown as { reflex: boolean }).reflex)).toHaveLength(1);
+    const killed = t.evs('ko').length + t.evs('dead').length > 0;
+    expect(asks(t, 'Cleave')).toBe(killed ? 1 : 0);
+    expect(killed).toBe(true);
+  });
+  it('trait.cleave (3583): neither an ally nor the one who fell is offered', () => {
+    const t = put(['.AB.....', '.DC.....'], { A: hero(['wpn.claymore'], [5, 0, 0, 0]), B: mob('mon.goblin'), C: mob('mon.goblin'), D: hero([]) }).start('A').say('no').dice([12, 9]).act('attack:0', 'B');
+    expect(t.asked.find((x) => x.title.startsWith('Cleave'))!.options.map((o) => o.id)).toEqual([String(t.id('C')), 'no']);
+  });
+
+  it('trait.graze (3588): a Dodge that fails brings the damage and no 2 HP, and a Total Miss that is blocked still brings 2', () => {
+    const t = duel(hero(['wpn.scimitar'], [2, 3, 0, 0]), foe({ ap: 3 })).say('react.dodge').dice([8, 4], [20, 2, 'Dodge']).act('attack:0', 'B');
+    expect(t.left).toBe(0);
+    expect(lost(t)).toBe(4 + 3);
+    const b = duel(hero(['wpn.scimitar'], [2, 3, 0, 0]), foe({ ap: 3, av: 9 }, [2, 0, 0, 0], ['wpn.mace'])).say('react.parry').dice([8, 1]).act('attack:0', 'B');
+    expect(lost(b)).toBe(2);
+  });
+
+  it('trait.heavy (3589): in a Sweep, neither who dodged nor who fell is pushed, and the other one is', () => {
+    const t = put(ring, { A: hero(['wpn.greatscythe'], [5, 2, 0, 0]), B: foe({ hp: 99, ap: 3 }), C: foe({ hp: 99 }) }).start('A');
+    t.say('react.dodge', 'prone').dice([12, 12], [12, 12], [12, 2], [20, 20, 'Dodge']).act('attack:0', 'B', { opts: ['sweep'] });
+    expect(t.left).toBe(0);
+    expect(asks(t, 'Heavy')).toBe(1);
+    expect([is(t, 'prone', 'B'), is(t, 'prone', 'C'), is(t, 'bleeding', 'B')]).toEqual([false, true, false]);
+    expect([lost(t, 'B'), lost(t, 'C')]).toEqual([2, 12 + 2 + 1 + 5]); // Graze for the one who dodged
+    const k = put(ring, { A: hero(['wpn.greatscythe'], [5, 2, 0, 0]), B: mob('mon.goblin'), C: foe({ hp: 99 }) }).start('A');
+    k.say('prone').dice([12, 12], [12, 12], [12, 2]).act('attack:0', 'B', { opts: ['sweep'] });
+    expect(asks(k, 'Heavy')).toBe(1);
+    expect(is(k, 'prone', 'C')).toBe(true);
+  });
+  it('trait.heavy (3589): every target of a Critical Sweep counts as hit once, and the push goes away from the attacker', () => {
+    const r = rule({ name: 'Count', on: [{ at: 'attackHit', do: [{ op: 'lose', to: 'self', roll: '1' }] }] });
+    const t = put(['........', '........', '...B....', '...AC...', '........', '........'], { A: hero(['wpn.greatscythe'], [5, 2, 0, 0], { rules: [r] }), B: foe({ hp: 99 }), C: foe({ hp: 99 }) }).start('A');
+    t.say('push', 'push').dice([12, 12], [12, 12], [12, 2]).act('attack:0', 'B', { opts: ['sweep'] });
+    expect(lost(t, 'A')).toBe(2);
+    expect([t.u('B').sq, t.u('C').sq]).toEqual([t.sq(3, 0), t.sq(6, 3)]);
+  });
+
+  it('trait.light (3590): both weapons must be legal: a knife and a Handaxe reach 6", and not once one of them has flown', () => {
+    const items = ['wpn.handaxe', { e: 'wpn.throwing-knives', q: 3 }];
+    expect(far(items, [2, 0, 0, 0], 8).no('attack:1:thrown', 'B')).toBeNull();
+    expect(far(items, [2, 0, 0, 0], 8).no('attack:0+1:thrown', 'B')).toBeTruthy();
+    const t = far(items, [2, 0, 0, 0], 6);
+    expect(t.no('attack:0+1:thrown', 'B')).toBeNull();
+    t.dice([6, 3]).act('attack:0:thrown', 'B');
+    expect(t.no('attack:0+1:thrown', 'B')).toBeTruthy();
+    expect(t.no('attack:1:thrown', 'B')).toBeNull();
+  });
+  it('trait.light (3590): the Critical Hit of the weapon that is discarded does nothing, and a Total Miss may be chosen', () => {
+    const t = duel(hero(['wpn.shortsword', 'wpn.dagger'], [2, 2, 0, 0])).say('Dagger').dice([6, 6], [6, 2], [4, 3]).act('attack:0+1', 'B');
+    expect(t.left).toBe(0);
+    expect(lost(t)).toBe(3 + 2);
+    expect(is(t, 'bleeding')).toBe(false);
+    const s = far(['wpn.handaxe', { e: 'wpn.throwing-knives', q: 3 }], [2, 0, 0, 0]).say('Throwing Knives').dice([6, 4], [4, 1]).act('attack:0+1:thrown', 'B');
+    expect(lost(s)).toBe(0);
+    expect(s.u('A').items.map((i) => i.q)).toEqual([1, 2]);
+  });
+
+  it('rule.7-7.thrown-weapons (3604): what has been thrown is not back by stowing it, and makes no Reflex Attack before its wielder activates again', () => {
+    const t = put(['.AB.....'], { A: hero(['wpn.spear', 'wpn.club'], [1, 1, 0, 0]), B: foe({ ap: 3 }) }).set((s) => { const u = s.units[0]; delete u.items[1].slot; u.items[0].slot = 'both'; arm(u); }).start('A');
+    t.dice([8, 3]).act('attack:0:thrown', 'B');
+    equip(t, { main: 1 });
+    equip(t, { both: 0 });
+    expect(t.no('attack:0', 'B')).toMatch(/thrown/);
+    t.set((s) => { s.units[0].ap = 3; }).end().start('B').move(5, 0);
+    expect(t.asked.some((x) => x.title === 'Move' && x.options.some((o) => o.id.includes('react.reflex')))).toBe(false);
+    const c = put(['.AB.....'], { A: hero(['wpn.spear'], [1, 1, 0, 0], { ap: 3 }), B: foe({ ap: 3 }) }).start('B').move(5, 0);
+    expect(c.asked.some((x) => x.title === 'Move' && x.options.some((o) => o.id.includes('react.reflex')))).toBe(true);
+  });
+  it('rule.7-7.thrown-weapons (3604): with the last knife lost the hands are free, and one of two base dice that shows 1 loses nothing', () => {
+    const t = far([{ e: 'wpn.throwing-knives', q: 1 }], [0, 2, 0, 0], 1).dice([4, 1]).act('attack:0:thrown', 'B');
+    expect(t.u('A').weapons).toEqual([]);
+    expect(t.no('nat:wpn.unarmed-combat', 'B')).toBeNull();
+    const r = rule({ name: 'Two dice', mods: [{ q: 'baseDice', v: 1 }] });
+    const k = far(['wpn.javelin'], [1, 1, 0, 0], 4, { rules: [r] }).dice([6, 1], [6, 2]).act('attack:0:thrown', 'B');
+    expect(k.u('A').weapons).toHaveLength(1);
+    const l = far(['wpn.javelin'], [1, 1, 0, 0], 4, { rules: [r] }).dice([6, 1], [6, 1]).act('attack:0:thrown', 'B');
+    expect(l.u('A').weapons).toHaveLength(0);
+  });
+
+  it('mat.elven (3622): an Arcane Spell can be cast with an Elven Dagger in hand, and not with a plain one (5271)', () => {
+    C.addPower('pow.arcane.arcane-dart', { target: [{ t: 'unit', who: 'enemy' }], do: [{ op: 'damage', to: 't0', roll: '1d4', type: 'arcane' }] } as never);
+    const go = (i: Item): string | null => put(['.A...W..'], { A: { plain: [0, 0, 3, 0], nrg: 9, rec: { items: [{ q: 1, ...(i as One) }], powers: ['pow.arcane.arcane-dart'] } }, W: mob('mon.goblin') }).start('A').no('power:pow.arcane.arcane-dart', 'W');
+    expect(go(q('wpn.dagger', 'elven'))).toBeNull();
+    expect(go({ e: 'wpn.dagger' })).toMatch(/metal/i);
+  });
+  it('mat.elven (3622): it changes nothing about the damage', () => {
+    expect(lost(duel(hero([q('wpn.rapier', 'elven')], [0, 2, 0, 0]), foe({ av: 1 })).dice([8, 4]).act('attack:0', 'B'))).toBe(4 + 2 - 1);
+  });
+
+  it('mat.masterwork (3624): of two base dice that show 1 one is rolled again', () => {
+    const r = rule({ name: 'Two dice', mods: [{ q: 'baseDice', v: 1 }] });
+    const t = duel(hero([q('wpn.longsword', 'masterwork')], [3, 0, 0, 0], { rules: [r] })).dice([10, 1], [10, 1], [10, 4, 'Masterwork']).act('attack:0', 'B');
+    expect(t.left).toBe(0);
+    expect(lost(t)).toBe(1 + 4 + 3);
+  });
+  it('mat.masterwork (3624): in a pair each weapon has its reroll, and a Parry later in the round has none left', () => {
+    const t = duel(hero([q('wpn.shortsword', 'masterwork'), q('wpn.shortsword', 'masterwork')], [2, 0, 0, 0], { ap: 3 }), foe({ ap: 3 }, [2, 0, 0, 0], ['wpn.club']));
+    t.say('Shortsword: 7').dice([6, 1], [6, 5, 'Masterwork'], [6, 1], [6, 3, 'Masterwork']).act('attack:0+1', 'B');
+    expect(t.left).toBe(0);
+    expect(lost(t)).toBe(7);
+    more(t).end().start('B').say('react.parry').dice([4, 3], [6, 1, 'Parry']).act('attack:0', 'A');
+    expect(t.left).toBe(0);
+    expect(lost(t, 'A')).toBe(3 + 2);
+  });
+  it('mat.masterwork (3624): a second Handaxe of the same entry has a reroll of its own', () => {
+    const t = far([{ ...(q('wpn.handaxe', 'masterwork') as One), q: 2 } as Item], [2, 0, 0, 0]).dice([6, 1], [6, 1, 'Masterwork']).act('attack:0:thrown', 'B');
+    equip(t, { main: 0 }).dice([6, 1], [6, 3], [6, 5, 'Masterwork']).act('attack:0:thrown', 'B');
+    expect(t.left).toBe(0);
+    expect(lost(t)).toBe(5 + 2);
+  });
+  it('mat.masterwork (3624): Luck after a Masterwork reroll brings no second one', () => {
+    const t = duel(hero([q('wpn.longsword', 'masterwork')], [3, 0, 0, 0], { luck: 1 })).say('Spend Luck').dice([10, 1], [10, 2, 'Masterwork'], [10, 1]).act('attack:0', 'B');
+    expect(t.left).toBe(0);
+    expect(lost(t)).toBe(0);
+  });
+
+  it('wpn.claymore (3659): a kill Cleaves, the free attack can be a Critical Hit with Heavy, and nobody at 0 HP is asked about', () => {
+    const t = put(['.AB.....', '..C.....'], { A: hero(['wpn.claymore'], [5, 0, 0, 0]), B: mob('mon.goblin'), C: foe({ hp: 99 }) }).start('A');
+    t.say('C', 'prone').dice([12, 12], [12, 2], [12, 12], [12, 12], [12, 3]).act('attack:0', 'B');
+    expect(t.left).toBe(0);
+    expect(asks(t, 'Heavy')).toBe(1);
+    expect([lost(t, 'C'), is(t, 'prone', 'C'), is(t, 'bleeding', 'C'), t.u('A').ap]).toEqual([12 + 3 + 5, true, true, 2]);
+    expect(t.no('trip:0', 'C')).toBeTruthy(); // no Trip among its traits
+    expect(t.no('attack:0:thrown', 'C')).toBeTruthy();
+  });
+  it('wpn.greatscythe (3675): a Total Miss of a Sweep costs both targets 2 HP and asks nothing, and it Trips', () => {
+    const t = put(ring, { A: hero(['wpn.greatscythe'], [5, 2, 0, 0]), B: foe({ av: 5 }), C: foe({ av: 5 }) }).start('A').dice([12, 1], [12, 9]).act('attack:0', 'B', { opts: ['sweep'] });
+    expect(t.left).toBe(0);
+    expect([lost(t, 'B'), lost(t, 'C'), asks(t, 'Heavy')]).toEqual([2, 2, 0]);
+    expect(t.no('trip:0', 'B')).toBeNull();
+    // One target, not a Sweep: one die, and no Disadvantage.
+    const one = duel(hero(['wpn.greatscythe'], [5, 2, 0, 0])).dice([12, 4]).act('attack:0', 'B');
+    expect(lost(one)).toBe(4 + 1 + 5);
+  });
+
+  for (const [name, line, ab] of [['net', 3690, [1, 2, 0, 0]], ['lasso', 3691, [1, 4, 0, 0]]] as [string, number, Abs][]) {
+    it(`wpn.${name} (${line}): two hands, no damage whatever is added, one throw in an activation, and ${name === 'net' ? 'no Trip' : 'a Trip while it is in hand'}`, () => {
+      const id = `wpn.${name}`, r = rule({ name: 'Hard blows', mods: [{ q: 'dmg', v: 3 }] });
+      expect(handsNo(put(['A'], { A: hero([id], ab) }).u('A'), { main: 0 })).toMatch(/two hands/);
+      const t = far([id], ab, 1, { rules: [r] });
+      if (name === 'net') expect(t.no('trip:0', 'B')).toBeTruthy(); else expect(t.no('trip:0', 'B')).toBeNull();
+      t.dice([20, 15], [20, 14]).act('attack:0:thrown', 'B');
+      expect(t.left).toBe(0);
+      expect([is(t, 'immobilized'), lost(t), t.u('A').ap]).toEqual([true, 0, 2]);
+      expect(t.no('attack:0:thrown', 'B')).toBeTruthy();
+      expect(t.no('trip:0', 'B')).toBeTruthy();
+      expect(t.no('attack:0', 'B')).toBeTruthy(); // nor in melee, until it is back
+      t.end().start('B').end();
+      expect(is(t, 'immobilized')).toBe(true);
+      t.round().start('A');
+      expect(is(t, 'immobilized')).toBe(false);
+      expect(t.no('attack:0:thrown', 'B')).toBeNull();
+    });
+    it(`wpn.${name} (${line}): it is Thrown and not Ranged, so it can Entangle in melee as well (3592, 3596), and only a throw can lose it (3609)`, () => {
+      const t = far([`wpn.${name}`], ab, 1).dice([20, 1], [20, 9]).act('attack:0', 'B');
+      expect(t.left).toBe(0);
+      expect([is(t, 'immobilized'), t.u('A').weapons.length, lost(t)]).toEqual([false, 1, 0]);
+      t.dice([20, 19], [20, 18]).act('attack:0', 'B');
+      expect(is(t, 'immobilized')).toBe(true);
+    });
+    it(`wpn.${name} (${line}): of two in one entry the Critical Failure loses one, the other can be drawn and thrown, and a Monster is caught too`, () => {
+      const t = far([{ e: `wpn.${name}`, q: 2 }], ab, 4, {}, mob('mon.goblin')).dice([20, 1], [20, 9]).act('attack:0:thrown', 'B');
+      expect([t.u('A').weapons.length, t.u('A').items[0].q, is(t, 'immobilized')]).toEqual([0, 1, false]);
+      equip(t, { both: 0 }).dice([20, 19], [20, 18]).act('attack:0:thrown', 'B');
+      expect(t.left).toBe(0);
+      expect([is(t, 'immobilized'), t.u('B').hp]).toEqual([true, t.u('B').hpMax]);
+    });
+  }
+});

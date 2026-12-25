@@ -306,6 +306,7 @@ export class Content {
       if (GROUND[o.op]) { only(o, GROUND[o.op]!, o.op); ground(o, x); if (x.shape) this.targets([{ t: 'area', shape: x.shape }]); }
       if (typeof x.until === 'string') { untilOk(x.until); if (x.until === 'lasting' && o.op !== 'grant') throw new Error(`${o.op}: only a granted rule is lasting`); }
       if ((o.op === 'teleport' || o.op === 'place') && o.where) compile(o.where);
+      if (o.op === 'secret' && !o.title) throw new Error('secret: it needs a title');
       if (o.op === 'pickUnits' || o.op === 'pickSquare' || o.op === 'pickArea') this.targets([o.from], undefined, true);
       if ((o.op === 'ap' || o.op === 'nrg' || o.op === 'luck') && (o.until ?? o.for) !== undefined) { if (o.op !== 'ap' || !o.until) throw new Error(`${o.op}: only AP that end at a moment have "until" and "for"`); for (const k of o.for?.split(' ') ?? []) word(k, SPENDS, 'for'); }
       if (o.op === 'each') { if (o.share !== undefined && !o.own) throw new Error('each: "share" belongs to separate effects, with own: true'); if (typeof o.share === 'string') compile(o.share); }
@@ -378,7 +379,7 @@ const HOWS: Partial<Record<Op['op'], string[]>> = {
   each: ['op', 'of', 'do', 'if', 'own', 'share'],
   cast: ['op', 'who', 'p', 'with', 'ap', 'nrg', 'may', 'tag', 'mods', 'if'], dispel: ['op', 'of', 'to', 'within', 'los', 'zones', 'n', 'all', 'may', 'bonus', 'with', 'if'],
   halt: ['op', 'who', 'back', 'if'], ring: ['op', 'kind', 'if'], back: ['op', 'who', 'at', 'if'], remove: ['op', 'who', 'how', 'rule', 'v', 'until', 'if'], nowound: ['op', 'to', 'injury', 'if'],
-  survive: ['op', 'to', 'hp', 'then', 'if'], later: ['op', 'do', 'if'], cancel: ['op', 'if'], spare: ['op', 'who', 'if'],
+  survive: ['op', 'to', 'hp', 'then', 'if'], later: ['op', 'do', 'if'], cancel: ['op', 'if'], spare: ['op', 'who', 'if'], secret: ['op', 'title', 'do', 'if'],
   lose: ['op', 'to', 'roll', 'if', 'as', 'sure'], thp: ['op', 'to', 'n', 'set', 'if'], mitigate: ['op', 'n', 'if'], wound: ['op', 'to', 'n', 'if'], cv: ['op', 'to', 'v', 'if'], raise: ['op', 'to', 'hp', 'wounds', 'if'], form: ['op', 'to', 'of', 'ab', 'dice', 'rule', 'v', 'until', 'if'],
 };
 /** Every hook, for the check that a rule waits for something that comes. */

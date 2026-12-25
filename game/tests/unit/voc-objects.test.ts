@@ -1,5 +1,8 @@
 // Objects on the battlefield: carrying, claiming, contesting, objects with HP, rules attached to an object, Interact with a combatant or from
 // afar, tallies and shared limits, and the machinery that scenarios share. Every number is a line of the manuscript.
+// Requests, by the lines in the names of the tests: heroes.2 (2181), heroes.5 (2183), heroes.41 (3268, 15570), gear.17 (4653, 4167), consumables.35
+// (4505, 4605), powers-1.33 (5477, 4489), and scenarios.5 (11215), .6 (12221, 14005), .7 (11023), .8 (11025), .9 (12534, 13017), .11 (11291, 13524),
+// .12 (11460, 12453), .13 (11221, 14005), .15 (11029, 12371), and .42 (13333, 11189, 13869). The rest of .10 and .42 is in voc-adventure.test.ts.
 import { beforeAll, describe, expect, it } from 'vitest';
 import { C, legal, ready, table, type Table } from '../kit.ts';
 import { cloneState } from '../../src/engine/clone.ts';

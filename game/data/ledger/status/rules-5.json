@@ -39,7 +39,8 @@
       "tests/golden/audit-rules-5.test.ts#rule.5-1 (1479): Reach of a combatant of 4 squares is measured from the nearest of them",
       "tests/golden/audit-rules-5.test.ts#rule.5-1 (1487): each enemy whose melee attack could target the shooter is asked: at 1\", and at 2\" only with Reach",
       "tests/golden/audit-rules-5.test.ts#rule.5-1 (1493): a total below 1 is 0 damage and no Total Miss, and nothing that waits for damage happens",
-      "tests/golden/audit-rules-5.test.ts#rule.5-1 (1501): with Advantage or Disadvantage on two base dice, one of three is dropped, and STR is added once"
+      "tests/golden/audit-rules-5.test.ts#rule.5-1 (1501): with Advantage or Disadvantage on two base dice, one of three is dropped, and STR is added once",
+      "tests/golden/audit-rules-5.test.ts#rule.5-1 (1485): a Reach attack up or down 2\" does not make anybody Engaged, and 1\" of height does not end it"
     ],
     "implementedBy": "engine lead",
     "ruling": "Tabletop Mode is not used: the game always measures in Grid Mode.",
@@ -115,7 +116,8 @@
       "tests/golden/audit-rules-5.test.ts#rule.5-2 (1536): one Luck reroll of a Sweep counts for every target, and a second Hero cannot reroll it again",
       "tests/golden/audit-rules-5.test.ts#rule.5-2 (1538): a Hero whom a slashing Critical Hit fells is Bleeding too, and a Monster that it removes is simply gone",
       "tests/golden/audit-rules-5.test.ts#rule.5-2 (1540): Unarmed Combat rolls nothing, so Disadvantage does not matter, and a Dodge against it is rolled when declared",
-      "tests/golden/audit-rules-5.test.ts#rule.5-2 (1536): Luck rebuilds the roll with every reroll that is still unused"
+      "tests/golden/audit-rules-5.test.ts#rule.5-2 (1536): Luck rebuilds the roll with every reroll that is still unused",
+      "tests/golden/audit-rules-5.test.ts#rule.5-2 (1532): 700 random duels end as the steps of 5.1.1 to 5.7 say, die for die"
     ],
     "implementedBy": "engine lead",
     "ruling": "The announcement of step 3 is the damage event, which lists the total of each type before mitigation.",
@@ -204,7 +206,8 @@
       "tests/golden/audit-rules-5.test.ts#rule.5-4-2 (1588): whoever is healed after being felled has no Temporary HP, and gains none while Knocked Out",
       "tests/golden/audit-rules-5.test.ts#rule.5-4-2 (1588): the log says when Temporary HP ends because its owner fell",
       "tests/golden/audit-rules-5.test.ts#rule.5-4-2 (1582): an HP cost also asks for every restriction of its own rule",
-      "tests/golden/audit-rules-5.test.ts#rule.5-4-2 (1588): the end of the round and leaving the battlefield are named as the reason too"
+      "tests/golden/audit-rules-5.test.ts#rule.5-4-2 (1588): the end of the round and leaving the battlefield are named as the reason too",
+      "tests/golden/audit-rules-5.test.ts#rule.5-4-2 (1588): being swallowed or going under the ground is leaving the battlefield as well"
     ],
     "implementedBy": "engine lead",
     "ruling": "An HP cost equal to current HP is payable: 1582 asks only for enough current HP. The rule that Temporary HP needs a fixed value (1588) binds the author of an effect, not the player. A loss that a combatant did not choose, as from a condition, a trigger, or a failed Check, comes off Temporary HP.",

@@ -3,7 +3,7 @@
 import type { ActionButton, MoveMap, Need, PathInfo, Targets } from './api.ts';
 import { handsMax, heldItems, holdNo, type Hands } from './actors.ts';
 import { aimView, atkOpts, attackNo, pairsOf, targetNo, tripSrc, weaponNo, type AtkDecl, type AtkOpt } from './attack.ts';
-import { apFor, MENU, near } from './battle.ts';
+import { apFor, freeOnce, MENU, near } from './battle.ts';
 import { actCastNo, actCost, actCtx, actNo, actPath, actPowers, castCost, castCtx, castDeclNo, castNo, holderOf, info, isScroll, kindOfAct, probe, specsOf } from './cast.ts';
 import { capNo, isGoal, mayCarry, mayContest, takes, usesNo } from './object.ts';
 import { bodyOf, placeAt } from './place.ts';
@@ -370,7 +370,7 @@ function attackButtons(s: State, u: Unit): ActionButton[] {
   };
   const add = (id: string, d: Omit<AtkDecl, 't'>, label: string, ent: string, opts: NonNullable<ActionButton['opts']>): void => {
     const some = (): boolean => foes.some((t) => !targetNo(s, u, t, { ...d, t: [t.id] }));
-    const no = weaponNo(s, u, { ...d, t: [] }) ?? lack(u, 'attack', ap) ?? (some() ? null : d.how === 'melee' ? 'No enemy is within reach.' : 'No enemy is in range and in sight.');
+    const no = weaponNo(s, u, { ...d, t: [] }) ?? freeOnce(u, 'attack', ap) ?? lack(u, 'attack', ap) ?? (some() ? null : d.how === 'melee' ? 'No enemy is within reach.' : 'No enemy is in range and in sight.');
     out.push({ id, group: 'fight', label, ent, cost: { ap }, need: unitNeed('Choose an enemy'), ...(no ? { no } : {}), ...(opts.length ? { opts } : {}) });
   };
   for (const a of attacksOf(s, u)) {
@@ -419,7 +419,7 @@ function castButton(s: State, u: Unit, id: string, btn: string, item?: number, b
 /** Every button of a combatant, those that cannot be used included, each with its reason. */
 export function actions(s: State, id: Uid): ActionButton[] {
   const u = s.units[id], g = probe(s), out: ActionButton[] = [];
-  const add = (k: string, group: ActionButton['group'], label: string, no: No, x: Partial<ActionButton> = {}, cost = apFor(s, u, k)): void => { const y = no ?? lack(u, spentAs(k), cost); out.push({ id: k, group, label, ent: `act.${k}`, cost: { ap: cost }, need: [], ...x, ...(y ? { no: y } : {}) }); };
+  const add = (k: string, group: ActionButton['group'], label: string, no: No, x: Partial<ActionButton> = {}, cost = apFor(s, u, k)): void => { const y = no ?? freeOnce(u, spentAs(k), cost) ?? lack(u, spentAs(k), cost); out.push({ id: k, group, label, ent: `act.${k}`, cost: { ap: cost }, need: [], ...x, ...(y ? { no: y } : {}) }); };
   const b = base(s, u);
   if (u.at === 'swallowed') { for (const a of abilitiesOf(s, u)) if (a.spec.id === 'escape') out.push(abilityButton(g, u, a, `ability:${a.path}`, 'other', a.name)); add('wait', 'other', 'Wait', null); return endButton(s, u, out); }
   const go: Need[] = [{ k: 'path', i: 0, label: 'Choose where to go', min: 1, max: 1 }];
@@ -501,10 +501,11 @@ MENU.left = (g, u) => {
 };
 /** Universal actions that some rule has made free. */
 function sumsToZero(s: State, u: Unit): boolean {
-  if (apFor(s, u, 'move') <= 0 && !canGo(s, u, 'walk')) return true;
-  if (apFor(s, u, 'shift') <= 0 && !canGo(s, u, 'shift')) return true;
-  if (hasCond(u, 'prone') && apFor(s, u, 'stand') <= 0) return true;
-  if (apFor(s, u, 'hide') <= 0 && !hideNo(s, u)) return true;
+  const free = (k: string): boolean => { const n = apFor(s, u, k); return n <= 0 && !freeOnce(u, k, n); };
+  if (free('move') && !canGo(s, u, 'walk')) return true;
+  if (free('shift') && !canGo(s, u, 'shift')) return true;
+  if (hasCond(u, 'prone') && free('stand')) return true;
+  if (free('hide') && !hideNo(s, u)) return true;
   return apFor(s, u, 'attack') <= 0 && attackButtons(s, u).some((b) => !b.no);
 }
 
@@ -521,7 +522,7 @@ export function actionNo(s: State, id: Uid, a: ActionDecl): No {
   const T = (t: Uid): Unit | null => s.units[t] ?? null;
   if (a.k === 'end') return null;
   if (u.at === 'swallowed') { if (a.k === 'wait') return lack(u, 'wait', apFor(s, u, 'wait')); if (a.k !== 'ability') return 'Not on the board.'; } else { const b = base(s, u); if (b) return b; }
-  const pay = (kind: string, t?: Uid): No => lack(u, spentAs(kind), apFor(s, u, kind, t === undefined ? {} : { tgt: t }));
+  const pay = (kind: string, t?: Uid): No => { const n = apFor(s, u, kind, t === undefined ? {} : { tgt: t }); return freeOnce(u, kind, n) ?? lack(u, spentAs(kind), n); };
   switch (a.k) {
     case 'move': return pay('move') ?? moveNo(s, u, a.mode, { act: 1 }) ?? (a.exit ? exitNo : pathNo)(s, u, { mode: a.mode, path: a.path, max: speedOf(s, u, a.mode), act: 1 }, a.exit ?? '');
     case 'shift': return pay('shift') ?? moveNo(s, u, 'shift', { act: 1 }) ?? (a.exit ? exitNo : pathNo)(s, u, { mode: 'shift', path: a.path, max: speedOf(s, u, 'shift'), act: 1 }, a.exit ?? '');
