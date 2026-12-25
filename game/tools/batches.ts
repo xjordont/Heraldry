@@ -12,7 +12,7 @@ const list = (l: readonly string[]): Test => { const s = new Set(l); return (e) 
 const cls = (...c: string[]): Test => id(new RegExp(`^(cls|pkg|tal)\\.(${c.join('|')})(\\.|$)`));
 const slice = (l: Entry[], n: number, of: number): Test => list(l.slice(Math.floor((n * l.length) / of), Math.floor(((n + 1) * l.length) / of)).map((e) => e.id));
 
-export interface Batch { name: string; gate: 'G2' | 'G3' | 'G4' | 'G5'; what: string; test: Test; role?: 'effects' | 'monster' | 'tables' | 'hero' }
+export interface Batch { name: string; gate: 'G2' | 'G3' | 'G4' | 'G5'; what: string; test: Test; role?: 'effects' | 'monster' | 'tables' | 'hero' | 'scenario' }
 /** Builds the list from the ledger. An earlier batch keeps an entry that a later one would take as well. */
 export function batches(entries: Entry[]): Batch[] {
   const g4 = entries.filter((e) => e.gate === 'G4'), powers = raw<{ id: string; tier: number; trad: string }[]>('powers.json'), items = g4.filter((e) => e.kind === 'item'), monsters = g4.filter((e) => e.kind === 'monster').sort((a, b) => a.lines[0] - b.lines[0]);
@@ -42,12 +42,24 @@ export function batches(entries: Entry[]): Batch[] {
   add('G4', 'monster-rules', 'Monster rules and the printed AI (9.1 to 9.7)', all(id(/^rule\.9-[1-7](\.|$)/), between(7556, 10200)), 'monster');
   add('G4', 'universal-1', 'universal Monster abilities, first half (9.6)', slice(g4.filter((e) => e.kind === 'universal-ability'), 0, 2), 'monster'); add('G4', 'universal-2', 'universal Monster abilities, second half', kind('universal-ability'), 'monster');
   for (let n = 0; n < 15; n++) { const l = monsters.slice(n * 9, n * 9 + 9).map((e) => e.id), own = new Set(l); add('G4', `monsters-${n + 1}`, `the bestiary from ${l[0]} to ${l.at(-1)}`, (e) => own.has(e.id) || (/^mon\.(?!summon|learn|basic)/.test(e.id) && own.has(e.id.split('.').slice(0, 2).join('.'))), 'monster'); }
+  // Chapter 10. A scenario's own rules and Monsters belong to it by their lines.
+  const g5 = entries.filter((e) => e.gate === 'G5'), scn = g5.filter((e) => e.kind === 'scenario').sort((a, b) => a.lines[0] - b.lines[0]), sec = g5.filter((e) => e.kind === 'secondary').sort((a, b) => a.lines[0] - b.lines[0]);
+  add('G5', 'adventure-1', 'scenario rules, preparation, Secondary Objectives, and weather in general, and the Pressure Clocks (10 to 10.3, 10.5.4 to 10.5.8)', any(kind('clock'), id(/^rule\.10(-[123](-1)?)?(\.|$)/)), 'scenario');
+  add('G5', 'adventure-2', 'the Core Scenario table, solo and cooperative play, and scaling (10.4 to 10.6)', id(/^rule\.10-[456](-|\.|$)/), 'scenario');
+  const climates = ['greenmark', 'ashlands', 'undermarches', 'pale-city', 'sun-drowned', 'mire'];
+  for (const c of climates) {
+    const own = sec.filter((e) => e.id.startsWith(`sec.${c}.`)), from = own[0]?.lines[0] ?? 0, to = Math.max(...own.map((e) => e.lines[1]), 0);
+    add('G5', `sec-${c}`, `the 20 Secondary Objectives of ${c}, with their Monsters`, any(id(new RegExp(`^sec\\.${c}\\.`)), all((e) => e.gate === 'G5', between(from, to))), 'scenario');
+  }
+  add('G5', 'weather-1', 'the weather of the Greenmark, the Ashlands, and the Undermarches', id(/^wea\.(greenmark|ashlands|undermarches)\./), 'scenario'); add('G5', 'weather-2', 'the weather of the Pale City, the Sun-Drowned, and the Mire', kind('weather'), 'scenario');
+  const from = new Map(scn.map((e, i) => [e.id, [e.lines[0], (scn[i + 1]?.lines[0] ?? 14697) - 1] as const]));
+  for (const c of climates) for (const [n, a, b] of [[1, 1, 2], [2, 3, 4], [3, 5, 6]]) { const x = from.get(`scn.${c}-${a}`), y = from.get(`scn.${c}-${b}`); if (x && y) add('G5', `scn-${c}-${n}`, `scenarios ${a} and ${b} of ${c}, with their rules and Monsters`, all((e) => e.gate === 'G5', any(between(...x), between(...y))), 'scenario'); }
   return out;
 }
 /** Batch by entry id, and the entries that nobody has. */
 export function assign(entries: Entry[], l = batches(entries)): { by: Map<string, string>; left: Entry[] } {
   const by = new Map<string, string>(), left: Entry[] = [];
-  for (const e of entries) { if (e.gate !== 'G3' && e.gate !== 'G4') continue; const b = l.find((x) => x.test(e)); if (b) by.set(e.id, b.name); else left.push(e); }
+  for (const e of entries) { if (e.gate !== 'G3' && e.gate !== 'G4' && e.gate !== 'G5') continue; const b = l.find((x) => x.test(e)); if (b) by.set(e.id, b.name); else left.push(e); }
   return { by, left };
 }
 

@@ -254,3 +254,21 @@ Status: **seed** came with the brief and must be checked against the text by the
 | R-246 | 14810 | Do reinforcement events outside a Monster Phase, or in competitive play, count toward the limit of 2? | No. The rule is for solo and cooperative play, and counts only events that resolve during the same Monster Phase. | survey, scenarios |
 | R-247 | 14391, 11035 | Does a Group placed Resting beside a Hero wake at once? | Yes, if the Hero is in its LOS within 12" and visible: check LOS when it is placed. The 6" trigger needs a movement. | survey, scenarios |
 | R-248 | 11745 | Is the marker on a Hero a combatant or terrain? | Neither. It blocks nothing, and only an adjacent ally may use Interact on it. If the Hero gets up or leaves, remove it without effect. | survey, scenarios |
+| R-249 | 1369 | Is a Push or Pull one straight run, or a choice for each square? | The controller chooses each square among those that qualify, so a way may bend. Each step has to lead away from (or toward) the source. | geometry |
+| R-250 | 882, 961, 1377 | How tall is a combatant? | The text gives no height. A combatant is in the way only at its own level. | geometry |
+| R-251 | 714, 715 | Which centrelines may an area have on a grid? | Those through the centre of another square on the board. | geometry |
+| R-252 | 4289, 684 | May two combatants share a map square at different heights (extends R-32)? | No. One combatant per map square whatever the heights, so nobody may stop above or beneath someone. | geometry |
+| R-253 | 844, 1407, 1409 | What may a Jump cross? | Impassable Terrain of any height. A raised surface more than 1" up may not be jumped. | geometry |
+| R-254 | 848, 1399 | May Blocking Terrain be climbed over? | With handholds and a stated height, yes. With no stated height, no. | geometry |
+| R-255 | 937, 1325, 4289 | When does a hoverer overlap Impassable Terrain? | When it is lower than its top. Above it, a hoverer may stop. | geometry |
+| R-256 | 4289, 11946 | What happens to someone in the air who is moved by force? | Height stays the same, and neither ground nor windy costs apply. Otherwise the 1" Slide of 11946 could never happen. | geometry |
+| R-257 | 7745, 7735 | May an Incorporeal or Ethereal flyer pass through things in flight? | Yes, at its own height. It pays only to reach its landing surface. | geometry |
+| R-258 | 1405, 13050 | Where does a failed Jump over lower ground end? | Lower ground between two higher points is the gap, even when it has a floor. | geometry |
+| R-259 | 961, 1707 | Does losing LOS inside the melee distance provoke a Reflex Attack? | No. Only leaving the distance does. | geometry |
+| R-260 | 12562, 12608 | Can anyone stand in the archway before it is opened? | Yes. It is Open Terrain. | maps |
+| R-261 | 13295, 13258 | Which edges of the Under Passage are exits? | Only the two short edges. | maps |
+| R-262 | 13044, 13717, 14064, 14137, 14373, 11111 | Who chooses the edge when the scenario names nobody? | The winner of the Setup Roll-off. | maps |
+| R-263 | 13434, 13448 | Who places the first of the alternating markers? | The winner of the Setup Roll-off, as in 11092. | maps |
+| R-264 | 13210, 11105 | Does "normal alternating scenario placement" set a distance? | It prints none, so none limits a party. The generator itself keeps the group more than 6" from other groups. | maps |
+| R-265 | 12217, 12445, 16239 | What are the "long" and "short" edges of a square board? | The pair that the figure uses. | maps |
+| R-266 | 12494, 12691, 13082, 13258, 13484, 13554, 13785, 14037, 14099, 14181, 14491 | What are the size and height of an element that the text leaves open? | As the figure of the scenario draws it. | maps |

@@ -19,7 +19,7 @@ export function coverage(): Coverage {
     const batch = f.slice(0, -5);
     let rows: StatusRow[] = [];
     try { rows = JSON.parse(readFileSync(join(dir, f), 'utf8')); } catch (e) { problems.push(`${f}: ${(e as Error).message}`); continue; }
-    const testFile = [`tests/unit/${batch}.test.ts`, `tests/golden/${batch}.test.ts`].map((x) => join(root, x)).filter(existsSync).map((x) => readFileSync(x, 'utf8')).join('\n');
+    const testFile = [`tests/unit/${batch}.test.ts`, `tests/golden/${batch}.test.ts`, `tests/scenario/${batch}.test.ts`].map((x) => join(root, x)).filter(existsSync).map((x) => readFileSync(x, 'utf8')).join('\n');
     for (const r of rows) {
       const e = by.get(r.id);
       if (!e) { problems.push(`${batch}: no entry "${r.id}"`); continue; }
