@@ -30,44 +30,59 @@ function uncrit(r: Rolled): Rolled { const x: Rolled = { ...r, dice: r.dice.filt
 export const fixed = (n: number, type: DmgType, why?: string): Rolled => ({ dice: [], flat: [{ n, type, ...(why ? { why } : {}) }], tm: false, crit: false, by: [[type, n]], total: n, nBase: 0, adv: [], dis: [] });
 
 interface AvOut { n: number; rolls: { d: number; r: number; why: string; was?: number }[]; parts: Part[] }
-/** Rolls and adds all AV that applies against this source (5.4.3). */
-function armourValue(g: G, u: Unit, src: Src | null, by: Uid, block: boolean): AvOut {
-  const s = g.s, gr = gear(s, u), out: AvOut = { n: 0, rolls: [], parts: [] };
+export interface AvPlan { /** Everything that is not a die. */ n: number; dice: { d: number; why: string; item: 'chest' | 'shield'; master: boolean }[]; parts: Part[] }
+/** All AV that applies against this source, before its dice are rolled (5.4.3). Previews read the same plan. */
+export function avPlan(s: State, u: Unit, src: Src | null, by: Uid, block: boolean): AvPlan {
+  const gr = gear(s, u), out: AvPlan = { n: 0, dice: [], parts: [] };
   const c = { src, tgt: by, by };
-  const die = (d: number, why: string, item: string): number => {
-    let r = g.d(d, `AV (${why})`);
-    const x: AvOut['rolls'][0] = { d, r, why };
-    if (r === 1 && flag(s, 'custom', u.id, { ...c, e: { k: `masterAd:${item}` } }) && !u.used[`round:masterwork:${item}`]) { x.was = r; u.used[`round:masterwork:${item}`] = 1; r = g.d(d, `AV (${why}, Masterwork)`); x.r = r; }
-    out.rolls.push(x);
-    return r;
-  };
-  if (u.av || u.kind !== 'hero') { out.n += u.av; if (u.av) out.parts.push({ n: u.av, why: 'AV', ent: u.key }); }
+  const dice = (n: number, d: number, why: string, item: 'chest' | 'shield'): void => { if (n <= 0) return; const master = flag(s, 'custom', u.id, { ...c, e: { k: `masterAd:${item}` } }) && !u.used[`round:masterwork:${item}`]; for (let i = 0; i < n; i++) out.dice.push({ d, why, item, master }); };
+  if (u.av) { out.n += u.av; out.parts.push({ n: u.av, why: 'AV', ent: u.key }); }
   if (gr.chest) {
-    const a = gr.chest;
-    let n = a.av + a.adFlat;
-    for (let i = 0; i < a.adN; i++) n += die(a.ad, a.name, 'chest');
-    if (a.plus) n += a.plus;
-    const more: Part[] = [];
-    if (a.adN) n += sum(s, 'ad', u.id, c, more);
-    out.parts.push({ n, why: a.name, ent: a.id }, ...more.map((p) => ({ ...p, n: 0 })));
-    out.n += n;
+    const a = gr.chest, n = a.av + a.adFlat + (a.plus ?? 0), more: Part[] = [];
+    dice(a.adN, a.ad, a.name, 'chest');
+    const ad = a.adN ? sum(s, 'ad', u.id, c, more) : 0;
+    out.parts.push({ n: n + ad, why: a.name, ent: a.id }, ...more.map((p) => ({ ...p, n: 0 })));
+    out.n += n + ad;
   }
   out.n += sum(s, 'av', u.id, c, out.parts);
   if (block) {
     const a = gr.shield;
     if (a) {
-      let n = a.av + a.adFlat + (a.plus ?? 0);
-      if (!(a.meleeOnly && src && !src.melee)) for (let i = 0; i < a.adN; i++) n += die(a.ad, a.name, 'shield');
+      const n = a.av + a.adFlat + (a.plus ?? 0);
+      if (!(a.meleeOnly && src && !src.melee)) dice(a.adN, a.ad, a.name, 'shield');
       out.parts.push({ n, why: `Block (${a.name})`, ent: a.id });
       out.n += n;
-    } else if (u.x?.shieldAd) { const n = die(Number(u.x.shieldAd), 'Block', 'shield'); out.parts.push({ n, why: 'Block', ent: u.key }); out.n += n; }
+    } else if (u.x?.shieldAd) dice(1, Number(u.x.shieldAd), 'Block', 'shield');
     out.n += sum(s, 'shieldAv', u.id, c, out.parts);
+  }
+  return out;
+}
+function armourValue(g: G, u: Unit, src: Src | null, by: Uid, block: boolean): AvOut {
+  const p = avPlan(g.s, u, src, by, block), out: AvOut = { n: p.n, rolls: [], parts: p.parts };
+  for (const x of p.dice) {
+    let r = g.d(x.d, `AV (${x.why})`);
+    const y: AvOut['rolls'][0] = { d: x.d, r, why: x.why }, key = `round:masterwork:${x.item}`;
+    if (r === 1 && x.master && !u.used[key]) { y.was = r; u.used[key] = 1; r = g.d(x.d, `AV (${x.why}, Masterwork)`); y.r = r; }
+    out.rolls.push(y);
+    out.n += r;
+    const part = out.parts.find((z) => (x.item === 'chest' ? z.why === x.why : z.why === `Block (${x.why})`)); if (part) part.n += r; else out.parts.push({ n: r, why: x.why, ent: u.key });
   }
   out.n = Math.max(0, out.n);
   return out;
 }
+/** What is left of AV against this damage: Critical Hits, multipliers, and what the attacker ignores. */
+export function avNet(s: State, u: Unit, src: Src | null, by: Uid, full: number, prim: DmgType, o: { crit?: boolean; noAv?: boolean }): { n: number; why: string[] } {
+  const qc = { src, tgt: u.id }, why: string[] = [];
+  let n = full;
+  if (o.noAv || (by >= 0 && mods(s, 'ignoreAv', by, qc).some((m) => m.m.raw === 'all' || m.m.raw === undefined))) { n = 0; why.push('ignored'); }
+  if (o.crit && prim === 'piercing') { n = 0; why.push('piercing Critical Hit'); }
+  if (o.crit && prim === 'blunt') { n = Math.floor(n / 2); why.push('blunt Critical Hit'); }
+  for (const m of mods(s, 'defAvMult', u.id, { src, tgt: by, by })) { n = Math.floor(n * amount(m)); why.push(m.en.r.name); }
+  if (by >= 0 && n > 0) { let ig = 0; for (const m of mods(s, 'ignoreAv', by, qc)) if (m.m.raw !== 'all' && m.m.raw !== undefined) { ig += amount(m); why.push(`${m.en.r.name} ignores ${amount(m)}`); } n = Math.max(0, n - ig); }
+  return { n, why };
+}
 
-const mult = (s: State, u: Unit, type: DmgType, src: Src | null, by: Uid): { m: 0 | 0.5 | 1 | 2; why: string } => {
+export const mult = (s: State, u: Unit, type: DmgType, src: Src | null, by: Uid): { m: 0 | 0.5 | 1 | 2; why: string } => {
   const c = { src, tgt: by, by, e: { type } };
   if (named(s, 'immune', u.id, type, c)) return { m: 0, why: 'Immune' };
   const res = named(s, 'resist', u.id, type, c) && !(by >= 0 && named(s, 'ignoreResist', by, type, { src, tgt: u.id, e: { type } }));
@@ -150,16 +165,7 @@ defOps({
         if (phys.length) {
           av = armourValue(g, u, src, a.by, !!blk);
           const full = av.n;
-          const prim = src?.types[0] ?? by[0][0];
-          const qc = { src, tgt: u.id };
-          let n = full;
-          const why: string[] = [];
-          if (a.noAv || (a.by >= 0 && flag(s, 'ignoreAv', a.by, { ...qc, e: { k: 'all' } }) && mods(s, 'ignoreAv', a.by, qc).some((m) => m.m.raw === 'all' || m.m.raw === undefined))) { n = 0; why.push('ignored'); }
-          if (a.crit && !a.plain && prim === 'piercing') { n = 0; why.push('piercing Critical Hit'); }
-          if (a.crit && !a.plain && prim === 'blunt') { n = Math.floor(n / 2); why.push('blunt Critical Hit'); }
-          const mm = mods(s, 'defAvMult', u.id, { src, tgt: a.by, by: a.by });
-          for (const m of mm) { n = Math.floor(n * amount(m)); why.push(m.en.r.name); }
-          if (a.by >= 0 && n > 0) { let ig = 0; for (const m of mods(s, 'ignoreAv', a.by, qc)) if (m.m.raw !== 'all' && m.m.raw !== undefined) { ig += amount(m); why.push(`${m.en.r.name} ignores ${amount(m)}`); } n = Math.max(0, n - ig); }
+          const { n, why } = avNet(s, u, src, a.by, full, src?.types[0] ?? by[0][0], { crit: a.crit && !a.plain, noAv: a.noAv });
           let left = n;
           for (const p of phys) { const k = Math.min(p.n, left); p.av = k; p.n -= k; left -= k; }
           g.emit('av', { u: u.id, src: a.sid, rolls: av.rolls, parts: av.parts, full, n, why, used: n - left });

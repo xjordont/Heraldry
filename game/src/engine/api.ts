@@ -21,7 +21,9 @@ export interface ActionButton {
 }
 
 export interface Need {
-  k: 'path' | 'unit' | 'square' | 'area' | 'object' | 'item' | 'pick';
+  k: 'path' | 'unit' | 'square' | 'area' | 'dir' | 'object' | 'item' | 'pick';
+  /** Which Sel it fills in: `u`, `sq`, `at`, `dir`, or `o` of sel[i]. A pick goes into the options instead. */
+  i: number;
   label: string;
   min: number;
   max: number;
@@ -36,6 +38,8 @@ export interface Targets {
   picks: { id: string; label: string; no?: string }[];
   min: number;
   max: number;
+  /** The choice that these answers belong to: the first that `sel` and `opts` leave open. Absent when nothing is open. */
+  need?: Need;
 }
 
 export interface MoveMap {
@@ -80,6 +84,8 @@ export interface EngineApi {
   sampleState(view: State, aiSeed: number): State;
   /** Every combatant decision goes through these. */
   actions(s: State, u: Uid): ActionButton[];
+  /** What a button still asks for with these options: an Empower option may aim differently. */
+  needs(s: State, u: Uid, button: string, opts?: string[]): Need[];
   targets(s: State, u: Uid, button: string, sel: Sel[], opts?: string[]): Targets;
   moves(s: State, u: Uid, mode: MoveMap['mode']): MoveMap;
   path(s: State, u: Uid, mode: MoveMap['mode'], to: Sq, via?: Sq[]): PathInfo | null;

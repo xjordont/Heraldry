@@ -3,7 +3,7 @@ import { C } from './content.ts';
 import type { G } from './core.ts';
 import { terrKeyOf } from './geom.ts';
 import { D, type ArmourProfile, type Flat, type Term, type WeaponProfile } from './data.ts';
-import { dice } from './expr.ts';
+import { dice, VOC } from './expr.ts';
 import { ability, allied, amount, best, entries, flag, hasCond, inPlay, maxHp, maxLuck, maxNrg, memo, mods, moved, named, sum, touch, type QCtx } from './query.ts';
 import { NEGATIVE, type CondInst, type CondName, type DmgType, type Expiry, type RuleInst, type Side, type Src, type State, type Uid, type Unit, type Until, type Zone } from './types.ts';
 
@@ -133,6 +133,8 @@ export function reachOf(s: State, u: Unit, p: Prof): number {
 
 /** Damage modifier or Check modifier from an ability score, after DEX Pen (7.10). */
 export const abilityMod = (s: State, u: Unit, a: 'STR' | 'DEX' | 'INT' | 'SPI'): number => ability(s, u, a) + (a === 'DEX' && u.ab ? gear(s, u).dexPen : 0);
+
+VOC.member.dexMod = (c, u) => abilityMod(c.s, c.s.units[u], 'DEX');
 
 /** Speed for one Move, in half inches. */
 export function speed(s: State, u: Unit, mode: 'walk' | 'fly' | 'swim' | 'climb' | 'burrow' = 'walk'): number {

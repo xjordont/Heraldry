@@ -58,7 +58,7 @@ export interface EngineDb {
   armour(it: ItemInst): ArmourProfile | null;
   shield(it: ItemInst): ArmourProfile | null;
   nat(id: string): NatAttack;
-  /** Rule paths that work while the item is equipped or carried. */
+  /** Rule paths that work while the item is equipped, or while it is carried when it has no slot (gear and trinkets). */
   itemRules(it: ItemInst): string[];
   slotOf(it: ItemInst): Slot | 'hands' | 'ring' | null;
   power(id: string): PowerProfile;
@@ -66,6 +66,8 @@ export interface EngineDb {
   /** Size and footprint of a Summon, Monster, Hireling, or NPC profile. */
   profile(id: string): ActorProfile;
   name(id: string): string;
+  /** What a Hero is made of: rule paths of ancestry, background, class, and Talents, size, base Speed, and casting score. */
+  hero(h: { anc: string; bg: string; cls: string; lvl: number; talents: string[]; picks?: Record<string, string> }): { rules: string[]; nat: string[]; sz: 0 | 1 | 2 | 3; spd: number; cast: Ability | null; martial: boolean };
   /** Highest tier of each tradition that a class can use at a Level (6.13). */
   access(cls: string, lvl: number): Partial<Record<Tradition, number>> | null;
 }
@@ -84,7 +86,6 @@ export interface ActorProfile {
   name: string;
   kind: 'monster' | 'summon' | 'hireling' | 'npc' | 'companion';
   hp: number;
-  hpPerScale?: number;
   av: number;
   /** Inches. */
   spd: number;
@@ -94,16 +95,24 @@ export interface ActorProfile {
   ap: number;
   ab: [number, number, number, number] | null;
   tags: string[];
-  /** Rule paths. */
-  rules: string[];
+  /** Rule paths, with the printed number of a universal ability in `v.x`. */
+  rules: (string | { r: string; v: Record<string, number> })[];
   nat: string[];
   boss?: boolean;
+  /** Printed formulas in the expression language: they win over the numbers above (10.6). */
+  f?: { hp?: string; av?: string; lvl?: string; cv?: string };
+  /** AI Steps in printed order. The rule at `id` holds what the step does, as its ability `step`. */
+  ai?: { id: string; n: number; name: string; gate?: number; recharge?: [number, number]; ends: boolean }[];
+  /** Rule paths of abilities with a Recharge. */
+  recharge?: Record<string, [number, number]>;
+  /** Multi-Attack: natural attacks in printed order, with its text for the target rule. */
+  multi?: { id: string; text: string; seq: { nat: string; n: number }[] };
   /** Hirelings whose profile grants shield AD (6.15). */
   shieldAd?: number;
 }
 
 const none = (what: string) => (): never => { throw new Error(`No data loaded: ${what}`); };
-export let D: EngineDb = { weapon: none('weapon'), armour: none('armour'), shield: none('shield'), nat: none('nat'), itemRules: () => [], slotOf: () => null, power: none('power'), scroll: none('scroll'), profile: none('profile'), name: (id) => id, access: () => null };
+export let D: EngineDb = { weapon: none('weapon'), armour: none('armour'), shield: none('shield'), nat: none('nat'), itemRules: () => [], slotOf: () => null, power: none('power'), scroll: none('scroll'), profile: none('profile'), name: (id) => id, hero: none('hero'), access: () => null };
 export const setDb = (d: EngineDb): void => { D = d; };
 
 export const itemKey = (it: ItemInst): string => `${it.e}|${it.qual?.join() ?? ''}|${it.plus ?? 0}`;

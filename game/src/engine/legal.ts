@@ -1,0 +1,507 @@
+// What is legal now: every button, every target, every path, and the check that `step` makes before it accepts an answer.
+// The interface, the bots, the rival, and the engine all come here, and get the reason when something is not possible.
+import type { ActionButton, MoveMap, Need, PathInfo, Targets } from './api.ts';
+import { handsNo, heldItems, type Hands } from './actors.ts';
+import { attackNo, targetNo, weaponNo, type AtkDecl } from './attack.ts';
+import { apFor, MENU, near } from './battle.ts';
+import { actCtx, actNo, castCost, castCtx, castDeclNo, castNo, info, isScroll, specsOf } from './cast.ts';
+import { C, type CAct } from './content.ts';
+import { G } from './core.ts';
+import { D } from './data.ts';
+import { compile, test } from './expr.ts';
+import { checkOdds, costOf, ctx, type Ctx } from './flow.ts';
+import { inMelee } from './geom.ts';
+import { hideBlocked, G2, besideObj, dist, engaged, losToSq, occ, on, reaches, unseen, view } from './space.ts';
+import { goalNo, leavers, moveNo, moverOf, pathNo, speedOf, wakesBy, type Mode } from './move.ts';
+import { pathTo, reach, verifyPath, type Reach } from './path.ts';
+import { entries, flag, globals, hasCond, memo } from './query.ts';
+import { dirChoices, itemChoices, lookCtx, maxOf, minOf, needsDir, objectChoices, selAny, selfOrigin, selHits, selNo, shapeOf, squareChoices, unitChoices, unitNo, relation } from './target.ts';
+import { abilityMod, attacksOf, condBlocked, freeAp, freeNrg, gear, hasTrait, helpless, isAlly, isEnemy, profile, reachOf, UNARMED } from './unit.ts';
+import { rangeOf } from './attack.ts';
+import type { ActionDecl, Ask, Choice, Decision, Half, Obj, PathStep, Sel, Sq, State, TargetSpec, Uid, Unit } from './types.ts';
+
+/** The engine as a reader: nothing it is asked changes the state. */
+export const probe = (s: State): G => { const g = new G(s); g.listens = () => false; return g; };
+type No = string | null;
+const lack = (u: Unit, ap: number, nrg = 0): No => (freeAp(u) < ap ? `Needs ${ap} AP.` : freeNrg(u) < nrg ? `Needs ${nrg} NRG.` : null);
+
+/* --------------------------------------------------------- who may do what */
+
+/** 2.5.1: a Summon cannot Interact, Spot, or Hide unless a rule says so. */
+const barred = (s: State, u: Unit, what: string): No => (u.kind === 'summon' && !flag(s, 'custom', u.id, { e: { k: `may:${what}` } }) ? 'A Summon cannot do that.' : null);
+const base = (s: State, u: Unit): No => (!on(u) ? 'Not on the board.' : helpless(s, u) ? 'Cannot act.' : null);
+
+const pushNo = (s: State, u: Unit, t: Unit): No => (!on(t) || t.id === u.id ? 'Not a legal target.' : !reaches(s, u, t, 1) ? 'It must be adjacent.' : unseen(s, u, t));
+export const tripWeapons = (s: State, u: Unit): number[] => u.weapons.map((_, i) => i).filter((i) => { const p = gear(s, u).weapons[i]; return !!p && hasTrait(p, 'trip'); });
+function tripNo(s: State, u: Unit, w: number, t: Unit): No {
+  if (!u.weapons[w] || !hasTrait(gear(s, u).weapons[w], 'trip')) return 'That weapon has no Trip.';
+  if (!on(t) || t.id === u.id) return 'Not a legal target.';
+  if (t.sz > u.sz) return 'It is larger than you.';
+  const m = profile(s, u, w, undefined, 'melee'), th = hasTrait(m, 'thrown') || hasTrait(m, 'ranged');
+  if (!(m.melee && reaches(s, u, t, reachOf(s, u, m)))) {
+    if (!th) return 'Out of reach.';
+    const p = profile(s, u, w, undefined, hasTrait(m, 'ranged') ? 'ranged' : 'thrown'), v = view(s, u, t, rangeOf(s, u, p));
+    if (!v.ok) return v.why;
+  }
+  return unseen(s, u, t) ?? condBlocked(s, t, 'prone', u.id);
+}
+const spotNo = (s: State, u: Unit, t: Unit): No => (!isEnemy(s, u, t) ? 'Not an enemy.' : !hasCond(t, 'hidden') ? 'It is not Hidden.' : view(s, u, t, 24).ok ? null : 'It must be in LOS within 12".');
+const wakeNo = (s: State, u: Unit, t: Unit): No => (!isAlly(s, u, t) ? 'Not an ally.' : !hasCond(t, 'sleeping') ? 'Not Sleeping.' : near(s, u, t) ? null : 'It must be adjacent.');
+/** Bandages, or the kit that counts as them (4647). */
+const bandages = (u: Unit): number => { const f = (e: string): number => u.items.findIndex((x) => x.e === e && x.q > 0); const kit = f('gear.healers-kit'); return kit >= 0 ? kit : f('gear.bandages'); };
+const bandageNo = (s: State, u: Unit, t: Unit, i: number): No => (!t.x?.artery ? 'No Severed Artery.' : t.id !== u.id && !(isAlly(s, u, t) && near(s, u, t)) ? 'It must be you or an adjacent ally.' : !u.items[i] || u.items[i].q <= 0 || (u.items[i].e !== 'gear.bandages' && u.items[i].e !== 'gear.healers-kit') ? 'No Bandages.' : null);
+export function hideNo(s: State, u: Unit): No { return barred(s, u, 'hide') ?? (hasCond(u, 'hidden') ? 'Already Hidden.' : hideBlocked(s, u)); }
+
+function interactNo(g: G, u: Unit, o: Obj | undefined, how: string): No {
+  const s = g.s, act = C.acts.get(how);
+  if (!o || o.gone || o.held >= 0 || o.sq < 0) return 'It is not there.';
+  if (!act || !o.acts?.includes(how)) return 'It cannot be used that way.';
+  const no = barred(s, u, 'interact') ?? base(s, u);
+  if (no) return no;
+  if (!besideObj(s, u, o)) return 'It must be adjacent.';
+  if (o.sq !== u.sq && !losToSq(s, u, o.sq)) return 'It must be visible.';
+  const c = objCtx(u, o, act);
+  if (act.spec.limit && (u.used[`${act.spec.limit}:${act.path}`] ?? 0) >= 1) return 'Already done.';
+  if (act.if && !act.if(lookCtx(s, c))) return 'Not possible now.';
+  const k = costOf(g, u, { ap: 1, ...act.spec.cost }, c, 'interact');
+  return lack(u, k.ap, k.nrg) ?? (k.hp && u.hp <= k.hp ? 'Not enough HP.' : null);
+}
+const objCtx = (u: Unit, o: Obj, act: CAct): Ctx => ctx({ self: u.id, tgt: u.id, by: u.id, ent: act.ent, names: { obj: o.id, okind: o.kind, okey: o.key } });
+
+/** Every way to fill the hands from what is carried (7.2), as `both:3` or `main:0,off:2`. */
+export function grips(u: Unit): { id: string; h: Hands; label: string }[] {
+  const l = u.items.map((_, i) => i).filter((i) => { const it = u.items[i]; return it.q > 0 && (!!D.weapon(it) || !!D.shield(it) || D.slotOf(it) === 'hands') && it.e !== UNARMED; });
+  const name = (i: number): string => u.items[i].name ?? D.weapon(u.items[i])?.name ?? D.shield(u.items[i])?.name ?? C.name(u.items[i].e);
+  const now = JSON.stringify(handsOf(u)), out: { id: string; h: Hands; label: string }[] = [];
+  const add = (h: Hands, label: string): void => { if (!handsNo(u, h) && JSON.stringify(h) !== now) out.push({ id: Object.entries(h).map(([k, v]) => `${k}:${v}`).join(), h, label }); };
+  for (const i of l) { add({ both: i }, `${name(i)}, both hands`); add({ main: i }, name(i)); for (const j of l) if (j !== i) add({ main: i, off: j }, `${name(i)} and ${name(j)}`); }
+  if (heldItems(u).length) add({}, 'Empty hands');
+  return out;
+}
+const handsOf = (u: Unit): Hands => { const h: Hands = {}; for (const k of ['main', 'off', 'both'] as const) { const i = u.items.findIndex((x) => x.slot === k); if (i >= 0) h[k] = i; } return h; };
+const gripOf = (id: string): Hands => Object.fromEntries(id.split(',').filter(Boolean).map((x) => { const [k, v] = x.split(':'); return [k, Number(v)]; }));
+
+/* ----------------------------------------------------------------- moving */
+
+const reachFor = (s: State, u: Unit, mode: Mode): Reach => memo(s, `reach${u.id}${mode}${u.used['act:waive'] ?? 0}`, () => { const m = moverOf(s, u, mode); return reach(G2(s), occ(s), m, speedOf(s, u, mode)); });
+export function moves(s: State, id: Uid, mode: MoveMap['mode']): MoveMap {
+  const u = s.units[id], max = moveNo(s, u, mode) ? 0 : speedOf(s, u, mode);
+  return { mode, max, cost: max > 0 ? reachFor(s, u, mode).cost : new Int16Array(s.map.w * s.map.h).fill(-1) };
+}
+/** Is there anywhere to go? */
+const canGo = (s: State, u: Unit, mode: Mode): No => moveNo(s, u, mode) ?? (reachFor(s, u, mode).order.length > 1 ? null : 'There is nowhere to go.');
+/** The cheapest legal route, by way of the squares in `via`, with everything it sets off. */
+export function path(s: State, id: Uid, mode: MoveMap['mode'], to: Sq, via: Sq[] = []): PathInfo | null {
+  const u = s.units[id];
+  if (moveNo(s, u, mode)) return null;
+  const max = speedOf(s, u, mode), m = moverOf(s, u, mode), steps: PathStep[] = [];
+  let left = max, at = u.sq;
+  for (const q of [...via, to]) {
+    if (q === at) continue;
+    const r: Reach = at === u.sq && left === max ? reachFor(s, u, mode) : reach(G2(s), occ(s), { ...m, sq: at }, left), p = pathTo(r, q);
+    if (!p) return null;
+    steps.push(...p); left -= r.cost[q]; at = q;
+  }
+  return steps.length ? pathInfo(s, u, mode, steps) : null;
+}
+export function pathInfo(s: State, u: Unit, mode: Mode, steps: PathStep[], max: Half = speedOf(s, u, mode)): PathInfo | null {
+  const m = moverOf(s, u, mode, { speed: max }), v = verifyPath(G2(s), occ(s), m, steps, max);
+  if (!v.ok) return null;
+  const provokes: Uid[] = [], wakes: number[] = [], risks: string[] = [], was = { sq: u.sq, z: u.z };
+  const say = (x: string): void => { if (!risks.includes(x)) risks.push(x); };
+  const quiet = mode === 'shift' || flag(s, 'noProvoke', u.id), rest = s.groups.filter((g) => !g.awake && g.units.some((x) => on(s.units[x])));
+  // The walk is played through on a copy of the combatant's place. Nothing that is remembered between questions depends on it.
+  const ghost: State = rest.length || !quiet ? { ...s, units: s.units.slice() } : s;
+  for (const st of v.steps) {
+    if (!quiet) for (const e of leavers(s, u, st.sq, st.z)) if (!provokes.includes(e)) provokes.push(e);
+    u.sq = st.sq; u.z = st.z;
+    for (const g of rest) if (!wakes.includes(g.n) && restWakes(s, u, g.n)) wakes.push(g.n);
+    if (st.check) say(st.how === 'c' ? 'STR Check to Climb' : 'DEX Check to Jump');
+    if (st.slip.length && !u.used['act:slip']) say('Slippery Terrain: DEX Check');
+    for (const c of st.danger) say(`Dangerous Terrain: ${s.map.features[s.map.feat[c]]?.name ?? 'hazard'}`);
+  }
+  u.sq = was.sq; u.z = was.z;
+  void ghost;
+  return { path: steps, cost: v.cost, provokes, wakes, risks, ...(hasCond(u, 'hidden') ? { staysHidden: staysHidden(s, u, steps[steps.length - 1][0], v.z) } : {}) };
+}
+/** Geometry of 9.4 for a combatant that is only passing: uses squares, because the board remembers sight by combatant. */
+function restWakes(s: State, u: Unit, n: number): boolean {
+  const gr = s.groups[n - 1], hid = hasCond(u, 'hidden');
+  for (const id of gr.units) {
+    const m = s.units[id];
+    if (!on(m) || !isEnemy(s, m, u)) continue;
+    const d = dist(s, m, u);
+    if (d > 24) continue;
+    if (d <= 12 && (!hid || d <= 4)) return true;
+    if (!hid && !hasCond(u, 'invisible') && losToSq(s, m, u.sq, 24)) return true;
+  }
+  return false;
+}
+function staysHidden(s: State, u: Unit, sq: Sq, z: number): boolean {
+  if (flag(s, 'hideAnywhere', u.id)) return true;
+  const g = G2(s);
+  for (const e of s.units) if (on(e) && e.hp > 0 && isEnemy(s, u, e)) {
+    if (inMelee(g, e.sq, e.sz, e.z, sq, u.sz, z, 1)) return false;
+    if (losToSq(s, e, sq) && g.type[sq] !== 1) { const was = u.sq, wz = u.z; u.sq = sq; u.z = z; const near2 = dist(s, e, u); u.sq = was; u.z = wz; if (near2 <= 4) return false; }
+  }
+  return true;
+}
+
+/* ---------------------------------------------------------------- buttons */
+
+const specNeeds = (s: State, u: Unit, specs: TargetSpec[], c: Ctx): Need[] => {
+  const out: Need[] = [];
+  specs.forEach((t, i) => {
+    const max = maxOf(s, t, c), min = Math.min(minOf(s, t, c, i), max), label = t.label ?? { unit: t.who === 'enemy' ? 'Choose an enemy' : t.who === 'ally' || t.who === 'allyOrSelf' ? 'Choose an ally' : 'Choose a target', point: 'Choose a point', square: 'Choose a square', area: 'Place the area', object: 'Choose an object', item: 'Choose an item', self: '' }[t.t];
+    if (t.t === 'self') return;
+    if (t.t === 'area') {
+      const sh = shapeOf(s, t, c)!;
+      if ('aura' in sh) return;
+      if (!selfOrigin(t, sh)) out.push({ k: 'area', i, label, min: 1, max: 1 });
+      if (needsDir(sh)) out.push({ k: 'dir', i, label: 'Choose a direction', min: 1, max: 1 });
+      return;
+    }
+    out.push({ k: t.t === 'unit' ? 'unit' : t.t === 'object' ? 'object' : t.t === 'item' ? 'item' : 'square', i, label, min, max });
+  });
+  void u;
+  return out;
+};
+const unitNeed = (label: string): Need[] => [{ k: 'unit', i: 0, label, min: 1, max: 1 }];
+
+/** What a button stands for. */
+type Parsed =
+  | { k: 'move'; mode: 'walk' | 'fly' | 'swim' } | { k: 'shift' } | { k: 'attack'; d: Omit<AtkDecl, 't'> } | { k: 'push' } | { k: 'trip'; w: number }
+  | { k: 'power'; p: string } | { k: 'scroll' | 'item'; i: number } | { k: 'ability'; r: string } | { k: 'interact'; o: number; how: string } | { k: 'gear' } | { k: 'drop' } | { k: 'reload'; w: number }
+  | { k: 'stand' | 'hide' | 'wait' | 'end' | 'douse' | 'spot' | 'wake' | 'bandage' };
+export function parse(u: Unit, id: string): Parsed {
+  const at = id.indexOf(':'), k = at < 0 ? id : id.slice(0, at), rest = at < 0 ? '' : id.slice(at + 1);
+  switch (k) {
+    case 'move': return { k, mode: (rest || 'walk') as 'walk' };
+    case 'shift': case 'push': case 'gear': case 'drop': case 'stand': case 'hide': case 'wait': case 'end': case 'douse': case 'spot': case 'wake': case 'bandage': return { k };
+    case 'attack': { const [w, how] = rest.split(':'), [a, b] = w.split('+').map(Number); const x = u.weapons[a] && D.weapon(u.items[u.weapons[a].i]); return { k, d: { w: a, ...(b !== undefined ? { w2: b } : {}), how: (how ?? (x && x.traits.includes('ranged') ? 'ranged' : 'melee')) as 'melee' } }; }
+    case 'nat': { const j = rest.lastIndexOf('/'); return { k: 'attack', d: { w: -1, nat: j < 0 ? rest : rest.slice(0, j), how: (j < 0 ? 'melee' : rest.slice(j + 1)) as 'melee' } }; }
+    case 'trip': case 'reload': return { k, w: Number(rest) };
+    case 'power': return { k, p: rest };
+    case 'item': { const i = Number(rest); return { k: u.items[i] && isScroll(u.items[i].e) ? 'scroll' : 'item', i }; }
+    case 'ability': return { k, r: rest };
+    case 'interact': { const j = rest.indexOf(':'); return { k, o: Number(rest.slice(0, j)), how: rest.slice(j + 1) }; }
+    default: throw new Error(`No button "${id}"`);
+  }
+}
+const empOf = (opts: string[] | undefined): number => { const o = opts?.find((x) => x.startsWith('emp:')); return o ? Number(o.slice(4)) : -1; };
+const plain = (opts: string[] | undefined): string[] | undefined => { const l = opts?.filter((x) => !x.startsWith('emp:')); return l?.length ? l : undefined; };
+/** The target specifications behind a button, with the context they are read in. */
+function specFor(s: State, u: Unit, p: Parsed, opts?: string[]): { specs: TargetSpec[]; c: Ctx } | null {
+  if (p.k === 'power' || p.k === 'scroll') { const id = p.k === 'power' ? p.p : u.items[p.i].e, e = empOf(opts); return { specs: specsOf(C.powers.get(id)!.spec, e), c: settled(s, castCtx(id, u, e, plain(opts))) }; }
+  if (p.k === 'item') { const a = C.uses.get(u.items[p.i].e)!; return { specs: a.spec.target ?? [], c: actCtx(s, u, a, opts, p.i) }; }
+  if (p.k === 'ability') { const a = C.acts.get(p.r)!; return { specs: a.spec.target ?? [], c: actCtx(s, u, a, opts) }; }
+  if (p.k === 'interact') { const a = C.acts.get(p.how)!, o = s.objs.find((x) => x.id === p.o)!; return { specs: a.spec.target ?? [], c: objCtx(u, o, a) }; }
+  return null;
+}
+const settled = (s: State, c: Ctx): Ctx => { for (const k in c.names ?? {}) if (typeof c.names![k] === 'string') c.names![k] = compile(c.names![k])(lookCtx(s, c)); return c; };
+
+/** What still has to be chosen for a button with these options. */
+export function needs(s: State, id: Uid, button: string, opts?: string[]): Need[] {
+  const u = s.units[id], p = parse(u, button);
+  switch (p.k) {
+    case 'move': case 'shift': return [{ k: 'path', i: 0, label: 'Choose where to go', min: 1, max: 1 }];
+    case 'attack': return opts?.includes('sweep') ? [] : unitNeed('Choose an enemy');
+    case 'push': return unitNeed('Choose whom to push');
+    case 'trip': return unitNeed('Choose whom to trip');
+    case 'spot': return unitNeed('Choose a Hidden enemy');
+    case 'wake': case 'bandage': return unitNeed('Choose an ally');
+    case 'gear': case 'drop': return [{ k: 'pick', i: 0, label: p.k === 'gear' ? 'Choose what to hold' : 'Choose what to drop', min: 1, max: 1 }];
+    default: { const x = specFor(s, u, p, opts); return x ? specNeeds(s, u, x.specs, x.c) : []; }
+  }
+}
+/** Has this need been met by what is chosen so far? */
+const met = (n: Need, sel: Sel[], opts?: string[]): boolean => {
+  const x = sel[n.i];
+  switch (n.k) {
+    case 'unit': return x?.u !== undefined; case 'square': return x?.sq !== undefined; case 'area': return x?.at !== undefined; case 'dir': return x?.dir !== undefined;
+    case 'object': case 'item': return x?.o !== undefined; case 'pick': return !!opts?.some((o) => !o.startsWith('emp:')); default: return false;
+  }
+};
+/** Legal answers to the first need that has not been met. */
+export function targets(s: State, id: Uid, button: string, sel: Sel[] = [], opts?: string[]): Targets {
+  const u = s.units[id], p = parse(u, button), n = needs(s, id, button, opts).find((x) => !met(x, sel, opts));
+  const out: Targets = { units: [], squares: [], objects: [], picks: [], min: n?.min ?? 0, max: n?.max ?? 0, ...(n ? { need: n } : {}) };
+  if (!n) return out;
+  const each = (f: (t: Unit) => No, who: (t: Unit) => boolean = (t) => isEnemy(s, u, t)): void => { for (const t of s.units) if (t.at === 'in' && who(t)) { const no = f(t); out.units.push({ u: t.id, ...(no ? { no } : {}) }); } };
+  switch (p.k) {
+    case 'move': case 'shift': { const m = moves(s, id, p.k === 'shift' ? 'shift' : p.mode); m.cost.forEach((c, q) => { if (c > 0) out.squares.push(q); }); return out; }
+    case 'attack': each((t) => targetNo(s, u, t, { ...p.d, t: [t.id] })); for (const x of out.units) if (!x.no && p.d.how !== 'melee' && view(s, u, s.units[x.u]).cover) x.cover = true; return out;
+    case 'push': each((t) => pushNo(s, u, t), (t) => t.id !== u.id && dist(s, u, t) <= 6); return out;
+    case 'trip': each((t) => tripNo(s, u, p.w, t), (t) => t.id !== u.id && dist(s, u, t) <= 24); return out;
+    case 'spot': each((t) => spotNo(s, u, t), (t) => isEnemy(s, u, t) && hasCond(t, 'hidden')); return out;
+    case 'wake': each((t) => wakeNo(s, u, t), (t) => isAlly(s, u, t) && hasCond(t, 'sleeping')); return out;
+    case 'bandage': each((t) => bandageNo(s, u, t, bandages(u)), (t) => !!t.x?.artery); return out;
+    case 'gear': out.picks = grips(u).map((x) => ({ id: x.id, label: x.label })); return out;
+    case 'drop': out.picks = heldItems(u).map(({ i, it }) => ({ id: String(i), label: it.name ?? C.name(it.e) })); return out;
+    default: {
+      const x = specFor(s, u, p, opts)!, t = x.specs[n.i];
+      if (n.k === 'unit') { const chosen = sel.slice(0, n.i); for (const y of t.who === 'corpse' ? s.units : s.units.filter((z) => z.at === 'in')) if (relation(s, u, y, t.who === 'corpse' ? 'any' : t.who)) { const no = unitNo(s, u, t, x.c, y, chosen); if (no && t.who === 'corpse') continue; out.units.push({ u: y.id, ...(no ? { no } : {}) }); } return out; }
+      if (n.k === 'square' || n.k === 'area') { out.squares = squareChoices(s, u, t, x.c, sel); return out; }
+      if (n.k === 'dir') { const at = sel[n.i]?.at ?? u.sq; out.squares = dirChoices(s, at, shapeOf(s, t, x.c)!); return out; }
+      if (n.k === 'object') out.objects = objectChoices(s, u, t, x.c);
+      if (n.k === 'item') out.picks = itemChoices(s, u, t, x.c).map((i) => ({ id: String(i), label: u.items[i].name ?? C.name(u.items[i].e) }));
+      return out;
+    }
+  }
+}
+/** Turns a button and its choices into a declaration. It may still be illegal: `check` decides. */
+export function declare(s: State, id: Uid, button: string, sel: Sel[] = [], opts?: string[]): ActionDecl {
+  const u = s.units[id], p = parse(u, button), t = sel[0]?.u?.[0] ?? -1, o = plain(opts);
+  const full = (): Sel[] => { const x = specFor(s, u, p, opts)!; return x.specs.map((y, i) => { const z = { ...(sel[i] ?? {}) }, sh = y.t === 'area' ? shapeOf(s, y, x.c) : null; if (sh && !('aura' in sh) && z.at === undefined && selfOrigin(y, sh)) z.at = u.sq; return z; }); };
+  switch (p.k) {
+    case 'move': return { k: 'move', mode: p.mode, path: (sel[0] as { path?: PathStep[] } | undefined)?.path ?? path(s, id, p.mode, sel[0]?.sq?.[0] ?? -1, sel[0]?.sq?.slice(1))?.path ?? [] };
+    case 'shift': return { k: 'shift', path: (sel[0] as { path?: PathStep[] } | undefined)?.path ?? path(s, id, 'shift', sel[0]?.sq?.[0] ?? -1)?.path ?? [] };
+    case 'attack': { const sweep = !!opts?.includes('sweep'), rest = o?.filter((x) => x !== 'sweep' && x !== 'two'); return { k: 'attack', ...p.d, t: sweep ? sweepAll(s, u, p.d) : t < 0 ? [] : [t], ...(sweep ? { sweep } : {}), ...(opts?.includes('two') ? { two: true } : {}), ...(rest?.length ? { opts: rest } : {}) }; }
+    case 'push': case 'wake': case 'spot': return { k: p.k, t };
+    case 'trip': return { k: 'trip', w: p.w, t, ab: bestAb(s, u) };
+    case 'bandage': return { k: 'bandage', t, i: bandages(u) };
+    case 'power': { const e = empOf(opts); return { k: 'power', p: p.p, sel: full(), ...(e >= 0 ? { emp: e } : {}), ...(o ? { opts: o } : {}) }; }
+    case 'scroll': case 'item': return { k: p.k, i: p.i, sel: full(), ...(o ? { opts: o } : {}) };
+    case 'ability': return { k: 'ability', r: p.r, sel: full(), ...(o ? { opts: o } : {}) };
+    case 'interact': return { k: 'interact', o: p.o, how: p.how, sel: full() };
+    case 'gear': return { k: 'gear', ...gripOf(o?.[0] ?? '') };
+    case 'drop': return { k: 'drop', i: Number(o?.[0] ?? -1) };
+    case 'reload': return { k: 'reload', w: p.w };
+    default: return { k: p.k };
+  }
+}
+const bestAb = (s: State, u: Unit): 'STR' | 'DEX' => { const g = probe(s), a = (ab: 'STR' | 'DEX'): number => checkOdds(g, { u: u.id, ab, kind: 'trip', why: '', dis: ['Trip'] }); return a('DEX') > a('STR') ? 'DEX' : 'STR'; };
+const sweepAll = (s: State, u: Unit, d: Omit<AtkDecl, 't'>): Uid[] => s.units.filter((t) => t.at === 'in' && !targetNo(s, u, t, { ...d, t: [t.id], sweep: true })).map((t) => t.id);
+
+function attackButtons(s: State, u: Unit): ActionButton[] {
+  const out: ActionButton[] = [], ap = apFor(s, u, 'attack');
+  const foes = s.units.filter((t) => t.at === 'in' && isEnemy(s, u, t));
+  const add = (id: string, d: Omit<AtkDecl, 't'>, label: string, ent: string, opts: NonNullable<ActionButton['opts']>): void => {
+    const some = (): boolean => foes.some((t) => !targetNo(s, u, t, { ...d, t: [t.id] }));
+    const no = weaponNo(s, u, { ...d, t: [] }) ?? lack(u, ap) ?? (some() ? null : d.how === 'melee' ? 'No enemy is within reach.' : 'No enemy is in range and in sight.');
+    out.push({ id, group: 'fight', label, ent, cost: { ap }, need: unitNeed('Choose an enemy'), ...(no ? { no } : {}), ...(opts.length ? { opts } : {}) });
+  };
+  for (const a of attacksOf(s, u)) {
+    const opts: NonNullable<ActionButton['opts']> = [], d = { w: a.w, ...(a.nat ? { nat: a.nat } : {}), how: a.how };
+    const w = a.w >= 0 ? gear(s, u).weapons[a.w] : null;
+    if (w?.versatile && u.weapons[a.w].hands === 1 && gear(s, u).hands === 1) opts.push({ id: 'two', label: 'Use both hands' });
+    if (a.how === 'melee' && a.p.traits.includes('sweep')) { const n = sweepAll(s, u, d); opts.push({ id: 'sweep', label: 'Sweep: every enemy within reach', ...(n.length ? {} : { no: 'No enemy is within reach.' }) }); }
+    if (a.p.choice) for (const t of a.p.choice) opts.push({ id: `type:${t}`, label: t[0].toUpperCase() + t.slice(1) });
+    add(a.nat ? `nat:${a.nat}${a.how === 'melee' ? '' : `/${a.how}`}` : `attack:${a.w}${a.how === 'thrown' ? ':thrown' : ''}`, d, a.how === 'thrown' && a.w >= 0 && !a.p.traits.includes('ranged') ? `${a.p.name} (thrown)` : a.p.name, a.p.ent, opts);
+  }
+  if (u.weapons.length === 2) {
+    const l = [0, 1].map((i) => gear(s, u).weapons[i]);
+    if (l.every((p) => p && hasTrait(p, 'light') && !hasTrait(p, 'ranged'))) { add('attack:0+1', { w: 0, w2: 1, how: 'melee' }, `${l[0].name} and ${l[1].name}`, 'trait.light', []); if (l.every((p) => hasTrait(p, 'thrown'))) add('attack:0+1:thrown', { w: 0, w2: 1, how: 'thrown' }, `${l[0].name} and ${l[1].name} (thrown)`, 'trait.light', []); }
+  }
+  return out;
+}
+/** Activated abilities open to a combatant: its own rules, and those that the scenario gives to everyone. */
+export function abilitiesOf(s: State, u: Unit): CAct[] {
+  const out: CAct[] = [];
+  for (const e of [...entries(s, u.id), ...globals(s)]) for (const a of e.r.acts) if (a.spec.id !== 'step' && !out.includes(a)) out.push(a);
+  return out;
+}
+function abilityButton(g: G, u: Unit, a: CAct, id: string, group: ActionButton['group'], label: string, item?: number): ActionButton {
+  const s = g.s, c = actCtx(s, u, a, undefined, item), k = costOf(g, u, a.spec.cost, c, 'ability'), specs = a.spec.target ?? [];
+  const no = actNo(g, u, a, undefined, item) ?? (specs.length && !selAny(s, u, specs, c) ? 'There is no legal target.' : null);
+  return {
+    id, group, label, ent: a.ent, cost: { ap: k.ap, ...(k.nrg ? { nrg: k.nrg } : {}), ...(k.hp ? { hp: k.hp } : {}) }, need: specNeeds(s, u, specs, c), ...(no ? { no } : {}),
+    ...(a.spec.opts?.length ? { opts: a.spec.opts.map((o) => ({ id: o.id, label: o.label, ...(o.cost ? { cost: { ...(o.cost.ap ? { ap: o.cost.ap } : {}), ...(o.cost.nrg ? { nrg: o.cost.nrg } : {}) } } : {}), ...(o.if && !test(o.if, lookCtx(s, c)) ? { no: 'Not possible now.' } : {}) })) } : {}),
+  };
+}
+function castButton(s: State, u: Unit, id: string, btn: string, item?: number): ActionButton {
+  const P = C.powers.get(id), x = info(id);
+  if (!P) return { id: btn, group: item === undefined ? 'power' : 'item', label: x?.name ?? id, ent: id, cost: { ap: x?.ap ?? 1 }, need: [], no: 'Not available yet.' };
+  const k = castCost(s, u, id), c = settled(s, castCtx(id, u)), specs = specsOf(P.spec);
+  const no = castNo(s, u, id, item) ?? lack(u, k.ap, k.nrg) ?? (specs.length && !selAny(s, u, specs, c) ? 'There is no legal target.' : null);
+  const opts: NonNullable<ActionButton['opts']> = [];
+  if (item === undefined) P.spec.emp?.forEach((e, i) => { const m = castCost(s, u, id, i); opts.push({ id: `emp:${i}`, label: e.label ?? `Empower ${e.nrg} NRG`, cost: { nrg: m.nrg - k.nrg }, ...(freeNrg(u) < m.nrg ? { no: `Needs ${m.nrg} NRG.` } : {}) }); });
+  for (const o of P.spec.opts ?? []) opts.push({ id: o.id, label: o.label, ...(o.if && !test(o.if, lookCtx(s, c)) ? { no: 'Not possible now.' } : {}) });
+  return { id: btn, group: item === undefined ? 'power' : 'item', label: item === undefined ? x.name : u.items[item].name ?? C.name(u.items[item].e), ent: item === undefined ? id : u.items[item].e, cost: { ap: k.ap, ...(k.nrg ? { nrg: k.nrg } : {}) }, need: specNeeds(s, u, specs, c), ...(no ? { no } : {}), ...(opts.length ? { opts } : {}) };
+}
+
+/** Every button of a combatant, those that cannot be used included, each with its reason. */
+export function actions(s: State, id: Uid): ActionButton[] {
+  const u = s.units[id], g = probe(s), out: ActionButton[] = [];
+  const add = (k: string, group: ActionButton['group'], label: string, no: No, x: Partial<ActionButton> = {}, cost = apFor(s, u, k)): void => { const y = no ?? lack(u, cost); out.push({ id: k, group, label, ent: `act.${k}`, cost: { ap: cost }, need: [], ...x, ...(y ? { no: y } : {}) }); };
+  const b = base(s, u);
+  if (u.at === 'swallowed') { for (const a of abilitiesOf(s, u)) if (a.spec.id === 'escape') out.push(abilityButton(g, u, a, `ability:${a.path}`, 'other', a.name)); add('wait', 'other', 'Wait', null); return endButton(s, u, out); }
+  const go: Need[] = [{ k: 'path', i: 0, label: 'Choose where to go', min: 1, max: 1 }];
+  if (hasCond(u, 'prone')) add('stand', 'move', 'Stand', b);
+  add('move', 'move', 'Move', b ?? canGo(s, u, 'walk'), { need: go });
+  for (const m of ['fly', 'swim'] as const) if (!moveNo(s, u, m)) add(`move:${m}`, 'move', m === 'fly' ? 'Fly' : 'Swim', canGo(s, u, m), { need: go, ent: 'act.move' }, apFor(s, u, 'move'));
+  add('shift', 'move', 'Shift', b ?? canGo(s, u, 'shift'), { need: go });
+  out.push(...attackButtons(s, u));
+  const any = (f: (t: Unit) => No): boolean => s.units.some((t) => t.at === 'in' && f(t) === null);
+  add('push', 'fight', 'Push', b ?? (any((t) => pushNo(s, u, t)) ? null : 'Nobody is adjacent.'), { need: unitNeed('Choose whom to push') });
+  for (const w of tripWeapons(s, u)) add(`trip:${w}`, 'fight', `Trip (${gear(s, u).weapons[w].name})`, b ?? (any((t) => tripNo(s, u, w, t)) ? null : 'Nobody can be tripped.'), { need: unitNeed('Choose whom to trip'), ent: 'act.trip' }, apFor(s, u, 'trip'));
+  for (const p of u.powers) if (!C.powers.get(p)?.spec.react) out.push(castButton(s, u, p, `power:${p}`));
+  for (const a of abilitiesOf(s, u)) out.push(abilityButton(g, u, a, `ability:${a.path}`, 'other', a.name));
+  u.items.forEach((it, i) => {
+    if (it.q <= 0) return;
+    if (isScroll(it.e)) { if (!C.powers.get(it.e)?.spec.react) out.push(castButton(s, u, it.e, `item:${i}`, i)); return; }
+    const a = C.uses.get(it.e);
+    if (a) out.push(abilityButton(g, u, a, `item:${i}`, 'item', it.name ?? C.name(it.e), i));
+  });
+  for (const o of s.objs) if (!o.gone && o.held < 0 && o.acts?.length && on(u) && besideObj(s, u, o)) for (const h of o.acts) {
+    const a = C.acts.get(h);
+    if (!a) continue;
+    const c = objCtx(u, o, a), no = interactNo(g, u, o, h), k = costOf(g, u, { ap: 1, ...a.spec.cost }, c, 'interact');
+    if (no === 'Not possible now.' && o.x?.quiet) continue;
+    out.push({ id: `interact:${o.id}:${h}`, group: 'other', label: `${a.name}: ${o.name}`, ent: a.ent, cost: { ap: k.ap, ...(k.hp ? { hp: k.hp } : {}) }, need: specNeeds(s, u, a.spec.target ?? [], c), ...(no ? { no } : {}) });
+  }
+  const it = apFor(s, u, 'interact');
+  if (any((t) => wakeNo(s, u, t))) add('wake', 'other', 'Wake an ally', b ?? barred(s, u, 'interact'), { need: unitNeed('Choose an ally'), ent: 'cond.sleeping' }, it);
+  if (u.items.length && s.units.some((t) => t.at === 'in' && t.x?.artery && (t.id === u.id || isAlly(s, u, t)))) { const i = bandages(u); add('bandage', 'other', 'Treat a Severed Artery', b ?? (any((t) => bandageNo(s, u, t, i)) ? null : i < 0 ? 'No Bandages.' : 'Nobody is close enough.'), { need: unitNeed('Choose an ally'), ent: 'inj.2' }, it); }
+  add('hide', 'other', 'Hide', b ?? hideNo(s, u));
+  if (s.units.some((t) => t.at === 'in' && isEnemy(s, u, t) && hasCond(t, 'hidden'))) add('spot', 'other', 'Spot', b ?? barred(s, u, 'spot') ?? (any((t) => spotNo(s, u, t)) ? null : 'No Hidden enemy is in LOS within 12".'), { need: unitNeed('Choose a Hidden enemy') });
+  if (hasCond(u, 'burning')) add('douse', 'other', 'Put out the flames', b, { ent: 'cond.burning' });
+  u.weapons.forEach((w, i) => { if (w.spent) add(`reload:${i}`, 'fight', `Reload ${gear(s, u).weapons[i].name}`, b, { ent: 'act.reload' }, apFor(s, u, 'reload')); });
+  if (u.kind === 'hero') {
+    const pick = (label: string): Need[] => [{ k: 'pick', i: 0, label, min: 1, max: 1 }];
+    if (u.items.length > 1 && grips(u).length) add('gear', 'item', 'Change what you hold', b, { need: pick('Choose what to hold'), ent: 'rule.7-2' }, s.rules.freeGear ? 0 : it);
+    if (heldItems(u).length) add('drop', 'item', 'Drop', b, { need: pick('Choose what to drop'), ent: 'rule.4-1' }, 0);
+  }
+  add('wait', 'other', 'Wait', b);
+  return endButton(s, u, out);
+}
+function endButton(s: State, u: Unit, out: ActionButton[]): ActionButton[] {
+  const end = u.spentAp > 0 || freeAp(u) <= 0 || helpless(s, u);
+  out.push({ id: 'end', group: 'other', label: 'End activation', ent: 'rule.3-3-1', cost: { ap: 0 }, need: [], ...(end ? {} : { no: 'Spend at least 1 AP first. Wait is enough.' }) });
+  return out;
+}
+/** 3.3.1: with no AP left, is there still an action to take? Dropping something does not count. */
+MENU.free = (g, u) => {
+  const s = g.s;
+  if (helpless(s, u) || !on(u)) return false;
+  if (s.rules.freeGear) return true;
+  for (const a of abilitiesOf(s, u)) if (!a.spec.cost.ap && !actNo(g, u, a) && (!a.spec.target?.length || selAny(s, u, a.spec.target, actCtx(s, u, a)))) return true;
+  for (let i = 0; i < u.items.length; i++) { const a = u.items[i].q > 0 ? C.uses.get(u.items[i].e) : undefined; if (a && !a.spec.cost.ap && !actNo(g, u, a, undefined, i) && (!a.spec.target?.length || selAny(s, u, a.spec.target, actCtx(s, u, a, undefined, i)))) return true; }
+  for (const p of u.powers) { const P = C.powers.get(p); if (!P || P.spec.react) continue; const k = castCost(s, u, p); if (k.ap <= 0 && !castNo(s, u, p) && k.nrg <= freeNrg(u) && (!specsOf(P.spec).length || selAny(s, u, specsOf(P.spec), castCtx(p, u)))) return true; }
+  if (sumsToZero(s, u)) return true;
+  return false;
+};
+/** Universal actions that some rule has made free. */
+function sumsToZero(s: State, u: Unit): boolean {
+  if (apFor(s, u, 'move') <= 0 && !canGo(s, u, 'walk')) return true;
+  if (apFor(s, u, 'shift') <= 0 && !canGo(s, u, 'shift')) return true;
+  if (hasCond(u, 'prone') && apFor(s, u, 'stand') <= 0) return true;
+  if (apFor(s, u, 'hide') <= 0 && !hideNo(s, u)) return true;
+  return apFor(s, u, 'attack') <= 0 && attackButtons(s, u).some((b) => !b.no);
+}
+
+/* --------------------------------------------------------------- the check */
+
+/** Why this combatant cannot take that action now, or null. */
+export function actionNo(s: State, id: Uid, a: ActionDecl): No {
+  const u = s.units[id], g = probe(s);
+  const T = (t: Uid): Unit | null => s.units[t] ?? null;
+  if (a.k === 'end') return null;
+  if (u.at === 'swallowed') { if (a.k === 'wait') return lack(u, apFor(s, u, 'wait')); if (a.k !== 'ability') return 'Not on the board.'; } else { const b = base(s, u); if (b) return b; }
+  const pay = (kind: string, t?: Uid): No => lack(u, apFor(s, u, kind, t === undefined ? {} : { tgt: t }));
+  switch (a.k) {
+    case 'move': return pay('move') ?? moveNo(s, u, a.mode) ?? pathNo(s, u, { mode: a.mode, path: a.path, max: speedOf(s, u, a.mode) });
+    case 'shift': return pay('shift') ?? moveNo(s, u, 'shift') ?? pathNo(s, u, { mode: 'shift', path: a.path, max: speedOf(s, u, 'shift') });
+    case 'attack': {
+      for (const t of a.t) if (!T(t)) return 'Nobody there.';
+      if (a.two) { const p = gear(s, u).weapons[a.w]; if (!p?.versatile || (u.weapons[a.w].hands === 1 && gear(s, u).hands !== 1)) return 'Both hands are not free.'; }
+      if (a.sweep) { const all = sweepAll(s, u, a); if (all.length !== a.t.length || a.t.some((t) => !all.includes(t))) return 'Sweep targets every enemy within reach.'; }
+      if (a.nat ? !u.nat.includes(a.nat) && !(a.nat === UNARMED && attacksOf(s, u).some((x) => x.nat === UNARMED)) : a.w < 0) return 'No such attack.';
+      return pay('attack', a.t[0]) ?? attackNo(s, u, a);
+    }
+    case 'push': return pay('push', a.t) ?? (T(a.t) ? pushNo(s, u, T(a.t)!) : 'Nobody there.');
+    case 'trip': return pay('trip', a.t) ?? (a.ab !== 'STR' && a.ab !== 'DEX' ? 'STR or DEX.' : T(a.t) ? tripNo(s, u, a.w, T(a.t)!) : 'Nobody there.');
+    case 'power': return castDeclNo(s, u, a);
+    case 'scroll': { const it = u.items[a.i]; return !it || !isScroll(it.e) ? 'No such scroll.' : castDeclNo(s, u, { p: it.e, item: a.i, sel: a.sel, ...(a.opts ? { opts: a.opts } : {}) }); }
+    case 'item': { const it = u.items[a.i], x = it && C.uses.get(it.e); return !it || it.q <= 0 || !x ? 'No such item.' : actNo(g, u, x, a.opts, a.i) ?? selNo(s, u, x.spec.target ?? [], a.sel, actCtx(s, u, x, a.opts, a.i)); }
+    case 'ability': { const x = C.acts.get(a.r); return !x || !abilitiesOf(s, u).includes(x) ? 'No such ability.' : actNo(g, u, x, a.opts) ?? selNo(s, u, x.spec.target ?? [], a.sel, actCtx(s, u, x, a.opts)); }
+    case 'stand': return hasCond(u, 'prone') ? pay('stand') : 'You are not Prone.';
+    case 'hide': return pay('hide') ?? hideNo(s, u);
+    case 'wait': return pay('wait');
+    case 'douse': return hasCond(u, 'burning') ? pay('douse') : 'You are not Burning.';
+    case 'spot': return pay('spot', a.t) ?? barred(s, u, 'spot') ?? (T(a.t) ? spotNo(s, u, T(a.t)!) : 'Nobody there.');
+    case 'reload': return !u.weapons[a.w] ? 'No such weapon.' : !u.weapons[a.w].spent ? 'It is loaded.' : pay('reload');
+    case 'wake': return pay('interact', a.t) ?? barred(s, u, 'interact') ?? (T(a.t) ? wakeNo(s, u, T(a.t)!) : 'Nobody there.');
+    case 'bandage': return pay('interact', a.t) ?? (T(a.t) ? bandageNo(s, u, T(a.t)!, a.i) : 'Nobody there.');
+    case 'interact': { const o = s.objs.find((x) => x.id === a.o), no = interactNo(g, u, o, a.how); return no ?? selNo(s, u, C.acts.get(a.how)!.spec.target ?? [], a.sel ?? [], objCtx(u, o!, C.acts.get(a.how)!)); }
+    case 'gear': { if (u.kind !== 'hero') return 'Only Heroes change what they hold.'; const h: Hands = {}; for (const k of ['main', 'off', 'both'] as const) if (a[k] !== undefined) h[k] = a[k]; return handsNo(u, h) ?? (JSON.stringify(h) === JSON.stringify(handsOf(u)) ? 'You already hold that.' : s.rules.freeGear ? null : pay('interact')); }
+    case 'drop': return u.items[a.i]?.slot === 'main' || u.items[a.i]?.slot === 'off' || u.items[a.i]?.slot === 'both' ? null : 'You do not hold that.';
+    default: return 'That is not an action.';
+  }
+}
+/** Why an answer is not legal, or null. `step` refuses everything that this refuses. */
+export function check(s: State, d: Decision): No {
+  const q = s.ask;
+  if (!q) return 'Nothing is being asked.';
+  if (d.n !== q.n) return 'That answers an older question.';
+  const said = d.pick;
+  if (said) {
+    if (new Set(said).size !== said.length) return 'Each option once.';
+    for (const p of said) { const o = q.options.find((x) => x.id === p); if (!o) return 'No such option.'; if (o.no) return o.no; }
+    const free = said.length === 1 && said[0] === 'no';
+    if (q.domain && !free) return 'An action is needed.';
+    if (!free && (said.length < (q.min ?? 1) || said.length > (q.max ?? 1))) return `Choose ${q.min === q.max ? q.min : `${q.min} to ${q.max}`}.`;
+    return null;
+  }
+  const a = d.act;
+  if (!a || !q.domain) return 'Choose one of the options.';
+  const u = s.units[q.u];
+  if (q.domain === 'act') return a.k === 'sel' ? 'An action is needed.' : a.k === 'end' ? (q.ctx.end || helpless(s, u) ? null : 'Spend at least 1 AP first. Wait is enough.') : actionNo(s, q.u, a);
+  if (q.domain === 'sel') return a.k !== 'sel' ? 'Choose the targets.' : selNo(s, u, q.ctx.specs, a.sel, q.ctx.c);
+  if (a.k !== 'move' && a.k !== 'shift') return 'Choose a path.';
+  return pathNo(s, u, { mode: q.ctx.mode, path: a.path, max: q.ctx.max, through: q.ctx.through, ...(q.ctx.toward !== undefined ? { toward: q.ctx.toward } : {}), ...(q.ctx.away !== undefined ? { away: q.ctx.away } : {}) });
+}
+
+/* ------------------------------------------------------ answers for anyone */
+
+/** One legal set of choices, picked by `pick(n)`, a number from 0 to n - 1. Null when there is none. */
+export function someSel(s: State, u: Unit, specs: TargetSpec[], c: Ctx, pick: (n: number) => number, sels: Sel[] = []): Sel[] | null {
+  const i = sels.length;
+  if (i >= specs.length) return sels;
+  const t = specs[i], max = maxOf(s, t, c), min = minOf(s, t, c, i);
+  const from = <T>(l: T[], f: (x: T) => Sel): Sel[] | null => {
+    const q = l.slice();
+    for (let n = 0; q.length && n < 12; n++) { const x = q.splice(pick(q.length), 1)[0], r = someSel(s, u, specs, c, pick, [...sels, f(x)]); if (r) return r; }
+    return null;
+  };
+  switch (t.t) {
+    case 'self': return someSel(s, u, specs, c, pick, [...sels, {}]);
+    case 'unit': {
+      const l = unitChoices(s, u, t, c, sels);
+      if (!l.length) return min > 0 ? null : someSel(s, u, specs, c, pick, [...sels, { u: [] }]);
+      const linked = specs.some((x) => x.near && x.near[0] === i);
+      if (linked) return from(l, (x) => ({ u: [x] }));
+      const out: Uid[] = [], n = Math.min(max, l.length);
+      while (out.length < n) out.push(l.splice(pick(l.length), 1)[0]);
+      return someSel(s, u, specs, c, pick, [...sels, { u: out }]);
+    }
+    case 'point': case 'square': return from(squareChoices(s, u, t, c, sels), (q) => ({ sq: [q] }));
+    case 'area': {
+      const sh = shapeOf(s, t, c)!;
+      if ('aura' in sh) return someSel(s, u, specs, c, pick, [...sels, {}]);
+      const l = selfOrigin(t, sh) ? [u.sq] : squareChoices(s, u, t, c, sels);
+      return from(l, (q) => { if (!needsDir(sh)) return { at: q }; const ds = dirChoices(s, q, sh); return { at: q, dir: ds[pick(ds.length)] }; });
+    }
+    case 'object': return from(objectChoices(s, u, t, c), (o) => ({ o: [o] }));
+    case 'item': return from(itemChoices(s, u, t, c), (o) => ({ o: [o] }));
+  }
+}
+/** Any legal path for a question about one, or null. */
+export function somePath(s: State, u: Unit, x: Record<string, any>, pick: (n: number) => number): PathStep[] | null {
+  const m = moverOf(s, u, x.mode, { through: x.through, speed: x.max }), r = reach(G2(s), occ(s), m, x.max);
+  const l = r.order.filter((q) => q !== u.sq && !goalNo(s, u, x, q));
+  return l.length ? pathTo(r, l[pick(l.length)]) : null;
+}
+/** A safe answer: decline what can be declined, otherwise the first legal choice, and end the activation when that is allowed. */
+export function fallback(s: State, q: Ask, pick: (n: number) => number = () => 0): Decision {
+  const u = s.units[q.u], no = q.options.find((o) => o.id === 'no' && !o.no);
+  if (q.domain === 'act') return { n: q.n, act: q.ctx.end || helpless(s, u) ? { k: 'end' } : { k: 'wait' } };
+  if (no) return { n: q.n, pick: ['no'] };
+  if (q.domain === 'sel') return { n: q.n, act: { k: 'sel', sel: someSel(s, u, q.ctx.specs, q.ctx.c, pick) ?? [] } };
+  if (q.domain === 'path') return { n: q.n, act: { k: q.ctx.mode === 'shift' ? 'shift' : 'move', mode: q.ctx.mode === 'shift' ? 'walk' : q.ctx.mode, path: somePath(s, u, q.ctx, pick) ?? [] } as ActionDecl };
+  const l = q.options.filter((o) => !o.no).slice(), out: string[] = [];
+  while (out.length < (q.min ?? 1) && l.length) out.push(l.splice(pick(l.length), 1)[0].id);
+  return { n: q.n, pick: out };
+}
+export { engaged, selHits, wakesBy, abilityMod };
+export type { Choice, Hands };

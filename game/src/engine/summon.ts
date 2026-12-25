@@ -27,12 +27,12 @@ export function arrivals(s: State, u: Unit, sz: SizeCode, r: number | null, los 
   }
   return out;
 }
-export interface Arrival { side: Side; group?: number; sq: Sq; how?: string; name?: string; noCv?: boolean; scale?: number }
+export interface Arrival { side: Side; group?: number; sq: Sq; how?: string; name?: string; noCv?: boolean }
 /** Creates a combatant from a profile and puts it on the board. */
 export function spawn(g: G, key: string, o: Arrival): Unit {
   const s = g.s, p = D.profile(key);
   const same = s.units.filter((x) => x.key === key).length;
-  const u = enlist(s, actor(s, p, { side: o.side, group: o.group, name: o.name ?? (same ? `${p.name} ${same + 1}` : p.name), noCv: o.noCv, scale: o.scale }));
+  const u = enlist(s, actor(s, p, { side: o.side, group: o.group, name: o.name ?? (same ? `${p.name} ${same + 1}` : p.name), noCv: o.noCv }));
   g.emit('summon', { u: u.id, key, name: u.name, side: u.side, group: u.group, sq: o.sq, how: o.how });
   putAt(g, u, o.sq, o.how ?? 'summon');
   return u;

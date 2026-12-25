@@ -1,6 +1,7 @@
 // Making combatants from profiles, and what they hold in their hands.
 import type { G } from './core.ts';
 import { D, type ActorProfile } from './data.ts';
+import { num } from './expr.ts';
 import { hasTrait } from './unit.ts';
 import { touch } from './query.ts';
 import type { ItemInst, MonsterState, Side, Sq, State, Uid, Unit, WeaponInst } from './types.ts';
@@ -22,14 +23,15 @@ export function enlist(s: State, u: Unit): Unit {
 }
 const innate = (r: string, s: State): { r: string; id: number; own: Uid } => ({ r, id: s.nextId++, own: -1 });
 /** A Monster, Summon, Hireling, companion, or NPC from its printed profile. */
-export function actor(s: State, p: ActorProfile, o: { side: Side; group?: number; name?: string; scale?: number; noCv?: boolean; cv?: number }): Unit {
-  const hp = p.hp + (p.hpPerScale ?? 0) * (o.scale ?? 1);
-  const mon: MonsterState | null = p.kind === 'monster' ? { m: p.id, lvl: p.lvl, cv: o.cv ?? p.cv, spent: {}, lastHit: -1, ...(p.boss ? { boss: true, bossActs: 0 } : {}), ...(o.noCv ? { noCv: true } : {}) } : null;
+export function actor(s: State, p: ActorProfile, o: { side: Side; group?: number; name?: string; noCv?: boolean; cv?: number }): Unit {
+  const at = (e: string | undefined, d: number): number => (e === undefined ? d : num(e, { s, self: -1, tgt: -1, by: -1, own: -1, it: -1, src: null }));
+  const hp = at(p.f?.hp, p.hp), lvl = at(p.f?.lvl, p.lvl);
+  const mon: MonsterState | null = p.kind === 'monster' ? { m: p.id, lvl, cv: o.cv ?? at(p.f?.cv, p.cv), spent: {}, lastHit: -1, ...(p.boss ? { boss: true, bossActs: 0 } : {}), ...(o.noCv ? { noCv: true } : {}) } : null;
   const u = blank({
-    key: p.id, name: o.name ?? p.name, kind: p.kind, side: o.side, group: o.group ?? 0, sz: p.sz, lvl: p.lvl, ab: p.ab ? [...p.ab] : null, hp, hpMax: hp,
-    apMax: p.kind === 'monster' ? 0 : p.ap, ap: p.kind === 'monster' ? 0 : p.ap, spd: p.spd * 2, av: p.av, tags: [...p.tags], nat: [...p.nat], mon,
+    key: p.id, name: o.name ?? p.name, kind: p.kind, side: o.side, group: o.group ?? 0, sz: p.sz, lvl, ab: p.ab ? [...p.ab] : null, hp, hpMax: hp,
+    apMax: p.kind === 'monster' ? 0 : p.ap, ap: p.kind === 'monster' ? 0 : p.ap, spd: p.spd * 2, av: at(p.f?.av, p.av), tags: [...p.tags], nat: [...p.nat], mon,
   });
-  for (const r of p.rules) u.rules.push(innate(r, s));
+  for (const r of p.rules) u.rules.push(typeof r === 'string' ? innate(r, s) : { ...innate(r.r, s), v: { ...r.v } });
   if (p.shieldAd) (u.x ??= {}).shieldAd = p.shieldAd;
   return u;
 }

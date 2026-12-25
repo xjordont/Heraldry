@@ -1,0 +1,43 @@
+{
+"reference": [
+{"topic":"1. Expedition","reminder":"Choose the next adventure and prepare the party.","rules":"**11.2.1**","line":15055},
+{"topic":"2. Skirmish","reminder":"Play the scenario using the battlefield rules.","rules":"**11.2.2**","line":15056},
+{"topic":"3. Aftermath","reminder":"Bank secured coins, loot, and Monster **Coin Value**; resolve **Knocked Out** Heroes, injuries, Wounds, death, and Journey Home.","rules":"**5.8**, **10**, **11.1.4**, **11.1.5**, and **11.2.3**","line":15057},
+{"topic":"4. Town Phase","reminder":"Spend **TAP** at the **Grand Hall**, **Chapel**, **Arcane Spire**, **Training Grounds**, **Ironworks**, and **Guild of Keys** to trade, recover, recruit, train, manage the Roster, and build the Stronghold.","rules":"**11.2.4** and **11.3**","line":15058},
+{"topic":"Stronghold and Triumph","reminder":"Complete Stronghold Components from the shared **Treasury** to pursue **Triumph**. Solo and cooperative parties instead resolve the **Triumph Finale**.","rules":"**11.3** and **11.5.4**","line":15059}
+],
+"retirement": [
+{"level":1,"coins":0,"line":15195},
+{"level":2,"coins":8,"line":15196},
+{"level":3,"coins":20,"line":15197},
+{"level":4,"coins":36,"line":15198},
+{"level":5,"coins":56,"line":15199},
+{"level":6,"coins":80,"line":15200},
+{"level":7,"coins":108,"line":15201},
+{"level":8,"coins":140,"line":15202},
+{"level":9,"coins":176,"line":15203},
+{"level":10,"coins":216,"line":15204}
+],
+"locations": [
+{"slug":"the-grand-hall","name":"The Grand Hall","text":"The Grand Hall handles trade, brokerage, commissions, and fencing.","actions":["town.buy-and-sell-goods","town.commission-rare-item","town.appraise-and-fence","town.recruit-hero"],"line":15478},
+{"slug":"the-chapel","name":"The Chapel","text":"The Chapel restores the injured, removes afflictions, and petitions for miracles.","actions":["town.chirurgeons-care","town.cleanse-affliction","town.quiet-the-bells","town.resurrection"],"line":15487},
+{"slug":"the-arcane-spire","name":"The Arcane Spire","text":"The Arcane Spire researches Powers and copies scrolls.","actions":["town.scribe-scroll","town.research-power","town.transcribe-lore"],"line":15496},
+{"slug":"the-training-grounds","name":"The Training Grounds","text":"The Training Grounds retrain veterans and sharpen technique.","actions":["town.train","town.retrain"],"line":15506},
+{"slug":"the-ironworks","name":"The Ironworks","text":"The Ironworks improves gear and reforges prized equipment.","actions":["town.masterwork-upgrade"],"line":15513},
+{"slug":"the-guild-of-keys","name":"The Guild of Keys","text":"The Guild of Keys manages contracts, maps, logistics, and black-market routes.","actions":["town.accept-contract","town.map-room"],"line":15519}
+],
+"hirelingLimits": [
+{"heroes":4,"max":4,"perHero":1,"line":15549},
+{"heroes":3,"max":3,"perHero":1,"line":15550},
+{"heroes":2,"max":4,"perHero":2,"line":15551},
+{"heroes":1,"max":3,"perHero":3,"line":15552}
+],
+"componentCost": [
+{"done":0,"orMore":false,"cost":130,"line":15649},
+{"done":1,"orMore":false,"cost":170,"line":15650},
+{"done":2,"orMore":false,"cost":210,"line":15651},
+{"done":3,"orMore":false,"cost":250,"line":15652},
+{"done":4,"orMore":false,"cost":290,"line":15653},
+{"done":5,"orMore":true,"cost":290,"line":15654}
+]
+}

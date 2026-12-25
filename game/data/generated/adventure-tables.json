@@ -1,0 +1,117 @@
+{
+"fields": [
+{"name":"Role Assignment","use":"Defines competitive roles when a scenario uses asymmetric objectives. Omit this field when both parties use the same objective.","line":11053},
+{"name":"Primary Objective","use":"Defines what each party is trying to accomplish in competitive play.","line":11054},
+{"name":"Final Random Monster Groups","use":"Defines how many Random Monster Groups the scenario uses, normally by reference to **10.6.4**.","line":11055},
+{"name":"Awake Groups","use":"Defines which Monster Groups begin **Awake** and which begin **Resting** at setup.","line":11056},
+{"name":"Minion Swarm","use":"Defines whether low-LVL Monsters are added through the Minion Swarm rules.","line":11057},
+{"name":"Objective Scaling","use":"Defines how objective count or objective requirements change with Party Size or APL.","line":11058},
+{"name":"Level Scaling","use":"Defines how Monster difficulty, objective difficulty, or scenario pressure changes with APL.","line":11059},
+{"name":"Solo/Co-op Objective","use":"Defines the objective and extraction requirement used when no rival party is present.","line":11060},
+{"name":"Pressure Clock","use":"Assigns the mandatory solo and cooperative Pressure Clock.","line":11061},
+{"name":"Battlefield and Terrain","use":"Defines the battlefield size, required terrain, placement restrictions, and special terrain rules.","line":11062},
+{"name":"Objective Placement","use":"Defines where objective markers, treasure, hazards, or scenario elements are placed.","line":11063},
+{"name":"Boss Deployment","use":"Defines where and when a Scenario-Specific Monster is placed and their starting state.","line":11064},
+{"name":"Random Monster Setup","use":"Defines Random Monster Group placement, Guard Points, off-battlefield entry points, and scenario-specific waking rules.","line":11065},
+{"name":"Party Deployment","use":"Defines where parties deploy and any Setup Roll-off choices.","line":11066},
+{"name":"Special Rules","use":"Defines scenario-specific procedures and exceptions.","line":11067},
+{"name":"Escape Conditions","use":"Defines whether and how carried objectives, treasure, or combatants leave the battlefield.","line":11068},
+{"name":"Victory Conditions","use":"Defines when the scenario ends and how the winner is determined.","line":11069},
+{"name":"Tiebreaker","use":"Defines the final comparison used when the scenario's normal victory comparison is tied.","line":11070}
+],
+"directions": [
+{"roll":1,"name":"North","line":11090},
+{"roll":2,"name":"Northeast","line":11091},
+{"roll":3,"name":"East","line":11092},
+{"roll":4,"name":"Southeast","line":11093},
+{"roll":5,"name":"South","line":11094},
+{"roll":6,"name":"Southwest","line":11095},
+{"roll":7,"name":"West","line":11096},
+{"roll":8,"name":"Northwest","line":11097}
+],
+"scenarios": [
+{"climateRoll":1,"climate":"greenmark","climateName":"Greenmark","roll":1,"scenario":"scn.greenmark-1","name":"Hunt the Wild Beast","intro":true,"glance":"Escape with the Pristine Boar Pelt.","line":11128},
+{"climateRoll":1,"climate":"greenmark","climateName":"Greenmark","roll":2,"scenario":"scn.greenmark-2","name":"The Whispering Grove","intro":false,"glance":"Activate the most Standing Stones.","line":11129},
+{"climateRoll":1,"climate":"greenmark","climateName":"Greenmark","roll":3,"scenario":"scn.greenmark-3","name":"The Bandit's Toll","intro":false,"glance":"Defeat the Toll Captain and bank the most Coin Value.","line":11130},
+{"climateRoll":1,"climate":"greenmark","climateName":"Greenmark","roll":4,"scenario":"scn.greenmark-4","name":"The Spider's Silk Route","intro":false,"glance":"Extract the highest Coin Value in Spider Silk.","line":11131},
+{"climateRoll":1,"climate":"greenmark","climateName":"Greenmark","roll":5,"scenario":"scn.greenmark-5","name":"The Ambushed Emissary","intro":false,"glance":"Retrieve and escape with the Diplomatic Satchel.","line":11132},
+{"climateRoll":1,"climate":"greenmark","climateName":"Greenmark","roll":6,"scenario":"scn.greenmark-6","name":"Ritual of the Old Growth","intro":false,"glance":"Steal the Heartwood Totem or protect the ritual.","line":11133},
+{"climateRoll":2,"climate":"ashlands","climateName":"Ashlands","roll":1,"scenario":"scn.ashlands-1","name":"The Fallen Observatory","intro":true,"glance":"Finish with the highest total Coin Value.","line":11134},
+{"climateRoll":2,"climate":"ashlands","climateName":"Ashlands","roll":2,"scenario":"scn.ashlands-2","name":"The Guardian's Test","intro":false,"glance":"Complete the Trials and claim the Vault Keystone.","line":11135},
+{"climateRoll":2,"climate":"ashlands","climateName":"Ashlands","roll":3,"scenario":"scn.ashlands-3","name":"The Shifting Sands of Time","intro":false,"glance":"Finish with the highest total Coin Value.","line":11136},
+{"climateRoll":2,"climate":"ashlands","climateName":"Ashlands","roll":4,"scenario":"scn.ashlands-4","name":"The Sealed Archive","intro":false,"glance":"Extract the Archive Codex.","line":11137},
+{"climateRoll":2,"climate":"ashlands","climateName":"Ashlands","roll":5,"scenario":"scn.ashlands-5","name":"The Reliquary of Broken Saints","intro":false,"glance":"Steal the Reliquary or complete the Ritual of Quiet.","line":11138},
+{"climateRoll":2,"climate":"ashlands","climateName":"Ashlands","roll":6,"scenario":"scn.ashlands-6","name":"The Iron-Vein Vault","intro":false,"glance":"Seal the Vault or break it open and extract the Vault Record.","line":11139},
+{"climateRoll":3,"climate":"undermarches","climateName":"Undermarches","roll":1,"scenario":"scn.undermarches-1","name":"The Crystal Harvest","intro":true,"glance":"Extract the highest Coin Value in Crystal Clusters.","line":11140},
+{"climateRoll":3,"climate":"undermarches","climateName":"Undermarches","roll":2,"scenario":"scn.undermarches-2","name":"The Chasm Crossing","intro":false,"glance":"Carry the Survey Map to the Cartographer's Stone.","line":11141},
+{"climateRoll":3,"climate":"undermarches","climateName":"Undermarches","roll":3,"scenario":"scn.undermarches-3","name":"The Quake","intro":false,"glance":"Mine and extract the most Gemstone value.","line":11142},
+{"climateRoll":3,"climate":"undermarches","climateName":"Undermarches","roll":4,"scenario":"scn.undermarches-4","name":"The Undermarches Outpost Raid","intro":false,"glance":"Steal the Battle Plans and defeat the Outpost Commander.","line":11143},
+{"climateRoll":3,"climate":"undermarches","climateName":"Undermarches","roll":5,"scenario":"scn.undermarches-5","name":"The Shadowed Under Passage","intro":false,"glance":"Steal the Heart of Shadow or consecrate every Font.","line":11144},
+{"climateRoll":3,"climate":"undermarches","climateName":"Undermarches","roll":6,"scenario":"scn.undermarches-6","name":"The Ritual of Shadow Binding","intro":false,"glance":"Disrupt the ritual or bind the Shadow Spirit.","line":11145},
+{"climateRoll":4,"climate":"pale-city","climateName":"Pale City","roll":1,"scenario":"scn.pale-city-1","name":"Plunder of the Frozen Ruins","intro":true,"glance":"Finish with the highest total Coin Value.","line":11146},
+{"climateRoll":4,"climate":"pale-city","climateName":"Pale City","roll":2,"scenario":"scn.pale-city-2","name":"The Alchemist's Frozen Laboratory","intro":false,"glance":"Finish with the highest total Coin Value.","line":11147},
+{"climateRoll":4,"climate":"pale-city","climateName":"Pale City","roll":3,"scenario":"scn.pale-city-3","name":"The Haunted Mausoleum","intro":false,"glance":"Finish with the highest total Coin Value.","line":11148},
+{"climateRoll":4,"climate":"pale-city","climateName":"Pale City","roll":4,"scenario":"scn.pale-city-4","name":"The Clockwork Menagerie","intro":false,"glance":"Finish with the highest total Coin Value.","line":11149},
+{"climateRoll":4,"climate":"pale-city","climateName":"Pale City","roll":5,"scenario":"scn.pale-city-5","name":"The Ice Wyrm's Hoard","intro":false,"glance":"Defeat the Ice Wyrm and loot the Central Hoard.","line":11150},
+{"climateRoll":4,"climate":"pale-city","climateName":"Pale City","roll":6,"scenario":"scn.pale-city-6","name":"The Icebound Court","intro":false,"glance":"Defeat the Magistrate and escape with your assigned relic.","line":11151},
+{"climateRoll":5,"climate":"sun-drowned","climateName":"Sun-Drowned","roll":1,"scenario":"scn.sun-drowned-1","name":"The Oasis Raiders","intro":true,"glance":"Defeat the Raider Chieftain and control the Wellspring.","line":11152},
+{"climateRoll":5,"climate":"sun-drowned","climateName":"Sun-Drowned","roll":2,"scenario":"scn.sun-drowned-2","name":"The Cinder Lord's Lost Brazier","intro":false,"glance":"Find and attune the Lost Brazier.","line":11153},
+{"climateRoll":5,"climate":"sun-drowned","climateName":"Sun-Drowned","roll":3,"scenario":"scn.sun-drowned-3","name":"Tomb of the Sunken Kings","intro":false,"glance":"Finish with the highest total Coin Value.","line":11154},
+{"climateRoll":5,"climate":"sun-drowned","climateName":"Sun-Drowned","roll":4,"scenario":"scn.sun-drowned-4","name":"The Sandwyrm's Lair","intro":false,"glance":"Defeat the Great Sandwyrm and loot the Hoard.","line":11155},
+{"climateRoll":5,"climate":"sun-drowned","climateName":"Sun-Drowned","roll":5,"scenario":"scn.sun-drowned-5","name":"The Cursed Colossus of the Waste","intro":false,"glance":"Retrieve and extract the Heartstone.","line":11156},
+{"climateRoll":5,"climate":"sun-drowned","climateName":"Sun-Drowned","roll":6,"scenario":"scn.sun-drowned-6","name":"The Cinder Lord's Obsidian Prison","intro":false,"glance":"Reinforce the prison or free the Cinder Lord.","line":11157},
+{"climateRoll":6,"climate":"mire","climateName":"The Mire","roll":1,"scenario":"scn.mire-1","name":"The Reliquary of Edrava Salttide","intro":true,"glance":"Retrieve and extract Salttide's Reliquary.","line":11158},
+{"climateRoll":6,"climate":"mire","climateName":"The Mire","roll":2,"scenario":"scn.mire-2","name":"The Lizardfolk's Stolen Offerings","intro":false,"glance":"Recover the Sunstone Amulet or steal Offering wealth.","line":11159},
+{"climateRoll":6,"climate":"mire","climateName":"The Mire","roll":3,"scenario":"scn.mire-3","name":"The Mire Titan's Fen","intro":false,"glance":"Defeat the Mire Titan or extract enough Geodes.","line":11160},
+{"climateRoll":6,"climate":"mire","climateName":"The Mire","roll":4,"scenario":"scn.mire-4","name":"The Blighted Heartwood","intro":false,"glance":"Destroy the Heartwood or complete the Syphon.","line":11161},
+{"climateRoll":6,"climate":"mire","climateName":"The Mire","roll":5,"scenario":"scn.mire-5","name":"Salttide's Reckoning","intro":false,"glance":"Break the curse or complete the Curse Ritual.","line":11162},
+{"climateRoll":6,"climate":"mire","climateName":"The Mire","roll":6,"scenario":"scn.mire-6","name":"The Serpent's Sunken Hoard","intro":false,"glance":"Defeat the Great Swamp Serpent and recover the Sunken Hoard.","line":11163}
+],
+"rewardBands": [
+{"name":"easy","coins":{"raw":"1 × (2 + (4 × APL)) Coins","expr":"1 * (2 + 4 * apl)","line":11187}},
+{"name":"routine","coins":{"raw":"2 × (2 + (4 × APL)) Coins","expr":"2 * (2 + 4 * apl)","line":11187}},
+{"name":"risky","coins":{"raw":"3 × (2 + (4 × APL)) Coins","expr":"3 * (2 + 4 * apl)","line":11187}},
+{"name":"hard","coins":{"raw":"4 × (2 + (4 × APL)) Coins","expr":"4 * (2 + 4 * apl)","line":11187}},
+{"name":"severe","coins":{"raw":"5 × (2 + (4 × APL)) Coins","expr":"5 * (2 + 4 * apl)","line":11187}},
+{"name":"exceptional","coins":{"raw":"6 × (2 + (4 × APL)) Coins","expr":"6 * (2 + 4 * apl)","line":11187}}
+],
+"forceSplits": [
+{"players":1,"heroes":"3 Heroes","text":"**3 Heroes**","line":14713},
+{"players":2,"heroes":"2 Heroes each","text":"**2 Heroes each**","line":14714},
+{"players":3,"heroes":"3 or 4 Heroes total","text":"**3 or 4 Heroes total**, divided as the players choose","line":14715},
+{"players":4,"heroes":"1 Hero each","text":"**1 Hero each**","line":14716}
+],
+"conversion": [
+{"type":"Treasure race","objective":"Extract at least half of all treasure markers and then escape","extraction":"At least half of the party's starting Heroes must extract, as defined in **10.6.10**","line":14766},
+{"type":"Ritual disruption","objective":"Stop the ritual before the fail threshold is reached","extraction":"At least 1 allied Hero must extract","line":14767},
+{"type":"Boss hunt","objective":"Defeat the Boss and then escape","extraction":"At least 1 allied Hero must extract","line":14768},
+{"type":"Escort or rescue","objective":"Move the protected target to extraction","extraction":"The protected target and at least half of the party's starting Heroes must extract, as defined in **10.6.10**","line":14769},
+{"type":"Survival or holdout","objective":"Hold for the listed rounds, then extract","extraction":"At least half of the party's starting Heroes must extract, as defined in **10.6.10**","line":14770},
+{"type":"Control or race","objective":"Complete the printed control or race requirement alone","extraction":"At least 1 allied Hero must extract","line":14771}
+],
+"grades": [
+{"name":"Major Victory","text":"The allied side completes the primary objective, satisfies the extraction requirement, and completes every listed Secondary Objective.","banking":"bank all extracted treasure, all collected Monster CV, all primary scenario rewards, and all completed Secondary Objective rewards.","bankingLine":14850,"line":14841},
+{"name":"Costly Victory","text":"The allied side completes the primary objective and satisfies the extraction requirement, but does not complete every listed Secondary Objective.","banking":"bank all extracted treasure, all collected Monster CV, and all primary scenario rewards. Include all completed Secondary Objective rewards, then multiply total coin rewards by **3/4**, rounded down. Uncompleted Secondary Objective rewards are lost.","bankingLine":14851,"line":14842},
+{"name":"Withdrawal","text":"The adventure ends by the withdrawal procedure above with at least **1 Hero** extracted and the primary objective incomplete.","banking":"bank only treasure, chests, relics, or carried objectives that were physically extracted. Collected Monster CV and all unextracted rewards are lost. No primary scenario reward is gained, and no Secondary Objective reward is gained.","bankingLine":14852,"line":14843},
+{"name":"Catastrophe","text":"The allied side loses, or no Hero extracts.","banking":"no unbanked reward is kept unless a scenario explicitly says otherwise.","bankingLine":14853,"line":14844}
+],
+"finalGroups": [
+{"heroes":[1,1],"groups":2,"line":14928},
+{"heroes":[2,2],"groups":3,"line":14929},
+{"heroes":[3,4],"groups":4,"line":14930},
+{"heroes":[5,6],"groups":5,"line":14931},
+{"heroes":[7,8],"groups":5,"line":14932}
+],
+"monsterCv": [
+{"above":0,"orMore":false,"times":1,"line":14942},
+{"above":1,"orMore":false,"times":2,"line":14943},
+{"above":2,"orMore":false,"times":3,"line":14944},
+{"above":3,"orMore":true,"times":4,"line":14945}
+],
+"extraction": [
+{"size":1,"min":1,"line":15010},
+{"size":2,"min":1,"line":15011},
+{"size":3,"min":2,"line":15012},
+{"size":4,"min":2,"line":15013}
+]
+}

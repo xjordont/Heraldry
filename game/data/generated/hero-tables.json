@@ -1,0 +1,90 @@
+{
+"randomAncestry": [
+{"roll":[1,4],"name":"Human","anc":"anc.human","bonus":"Roll on the Human Trinket Table","line":2150},
+{"roll":[5,6],"name":"Halfling","anc":"anc.halfling","bonus":"Increase maximum **Luck** by **1**","line":2151},
+{"roll":[7,7],"name":"Dwarf","anc":"anc.dwarf","bonus":"One eligible starting item gains the **Masterwork** quality","line":2152},
+{"roll":[8,8],"name":"Elf","anc":"anc.elf","bonus":"One eligible starting item gains the **Elven** quality","line":2153},
+{"roll":[9,9],"name":"Gnome","anc":"anc.gnome","bonus":"Roll twice on the **Tier 1 Special Items** table and keep 1 result","line":2154},
+{"roll":[10,10],"name":"Rare Ancestry","rare":true,"bonus":"Roll on the Rare Ancestry Table","line":2155}
+],
+"rareAncestry": [
+{"roll":[1,2],"name":"Goblin","anc":"anc.goblin","bonus":"Increase maximum **Luck** by **1**","line":2163},
+{"roll":[3,4],"name":"Orc","anc":"anc.orc","bonus":"Gain a Masterwork Handaxe and Ring Shirt","items":[{"e":"wpn.handaxe","q":1,"name":"Masterwork Handaxe","qual":"qual.w.masterwork"},{"e":"arm.ring-shirt","q":1,"name":"Ring Shirt"}],"line":2164},
+{"roll":[5,6],"name":"Ratkin","anc":"anc.ratkin","bonus":"Once per round, when an attack with **Teeth** damages an enemy, that enemy becomes **Poisoned [d4]**","line":2165},
+{"roll":[7,8],"name":"Deep Elf","anc":"anc.deep-elf","bonus":"Gain a Masterwork Dagger and 5 uses of Basic Venom","items":[{"e":"wpn.dagger","q":1,"name":"Masterwork Dagger","qual":"qual.w.masterwork"},{"e":"psn.t1.basic-venom","q":5,"name":"Basic Venom"}],"line":2166},
+{"roll":[9,9],"name":"Demonborn","anc":"anc.demonborn","bonus":"Gain **1 Demon's Horn**","items":[{"e":"trinket.9","q":1,"name":"Demon's Horn"}],"line":2167},
+{"roll":[10,10],"name":"Drakeblood","anc":"anc.drakeblood","bonus":"Gain a Masterwork Spear and Hide Cuirass","items":[{"e":"wpn.spear","q":1,"name":"Masterwork Spear","qual":"qual.w.masterwork"},{"e":"arm.hide-cuirass","q":1,"name":"Hide Cuirass"}],"line":2168}
+],
+"randomBackgroundBonus": [
+{"roll":1,"ab":"STR","line":2123},
+{"roll":2,"ab":"DEX","line":2124},
+{"roll":3,"ab":"INT","line":2125},
+{"roll":4,"ab":"SPI","line":2126}
+],
+"randomBackground": [
+{"roll":1,"name":"Farmer","bg":"bg.farmer","line":2399},
+{"roll":2,"name":"Nomad","bg":"bg.nomad","line":2400},
+{"roll":3,"name":"Sailor","bg":"bg.sailor","line":2401},
+{"roll":4,"name":"Soldier","bg":"bg.soldier","line":2402},
+{"roll":5,"name":"Smuggler","bg":"bg.smuggler","line":2403},
+{"roll":6,"name":"Courier","bg":"bg.courier","line":2404},
+{"roll":7,"name":"Scout","bg":"bg.scout","line":2405},
+{"roll":8,"name":"Performer","bg":"bg.performer","line":2406},
+{"roll":9,"name":"Artisan","bg":"bg.artisan","line":2407},
+{"roll":10,"name":"Scholar","bg":"bg.scholar","line":2408},
+{"roll":11,"name":"Apprentice","bg":"bg.apprentice","line":2409},
+{"roll":12,"name":"Alchemist","bg":"bg.alchemist","line":2410},
+{"roll":13,"name":"Believer","bg":"bg.believer","line":2411},
+{"roll":14,"name":"Hermit","bg":"bg.hermit","line":2412},
+{"roll":15,"name":"Cultist","bg":"bg.cultist","line":2413},
+{"roll":16,"name":"Shepherd","bg":"bg.shepherd","line":2414},
+{"roll":17,"name":"Merchant","bg":"bg.merchant","line":2415},
+{"roll":18,"name":"Noble","bg":"bg.noble","line":2416},
+{"roll":19,"name":"Pauper","bg":"bg.pauper","line":2417},
+{"roll":20,"name":"Vagabond","bg":"bg.vagabond","line":2418}
+],
+"randomClass": [
+{"roll":1,"name":"Fighter","cls":"cls.fighter","line":2586},
+{"roll":2,"name":"Rogue","cls":"cls.rogue","line":2587},
+{"roll":3,"name":"Cleric","cls":"cls.cleric","line":2588},
+{"roll":4,"name":"Wizard","cls":"cls.wizard","line":2589},
+{"roll":5,"name":"Berserker","cls":"cls.berserker","line":2590},
+{"roll":6,"name":"Ranger","cls":"cls.ranger","line":2591},
+{"roll":7,"name":"Paladin","cls":"cls.paladin","line":2592},
+{"roll":8,"name":"Druid","cls":"cls.druid","line":2593},
+{"roll":9,"name":"Psion","cls":"cls.psion","line":2594},
+{"roll":10,"name":"Sorcerer","cls":"cls.sorcerer","line":2595},
+{"roll":11,"name":"Assassin","cls":"cls.assassin","line":2596},
+{"roll":12,"name":"Trickster","cls":"cls.trickster","line":2597}
+],
+"randomPackage": {
+"die": 6,
+"rows": [{"roll":[1,2],"letter":"A"},{"roll":[3,4],"letter":"B"},{"roll":[5,6],"letter":"C"}],
+"coins": 4,
+"line": 2134
+},
+"progression": [
+{"level":1,"grants":[{"t":"general","n":1},{"t":"talent","tier":"novice","n":1}],"text":"Choose 1 **General Talent** and 1 **Novice Class Talent**.","line":2702},
+{"level":2,"grants":[{"t":"scores","n":2}],"text":"Gain **+1** to two different ability scores.","line":2703},
+{"level":3,"grants":[{"t":"talent","tier":"novice","n":1}],"text":"Choose 1 **Novice Class Talent**.","line":2704},
+{"level":4,"grants":[{"t":"auto","n":1},{"t":"choice","of":[{"t":"general","n":1},{"t":"scores","n":1}]}],"text":"Gain your **Automatic Archetype Ability 1**, and choose 1 **General Talent** or gain **+1** to one ability score.","line":2705},
+{"level":5,"grants":[{"t":"talent","tier":"adept","n":1}],"text":"Choose 1 **Adept Class Talent**.","line":2706},
+{"level":6,"grants":[{"t":"choice","of":[{"t":"general","n":1},{"t":"scores","n":1}]}],"text":"Choose 1 **General Talent** or gain **+1** to one ability score.","line":2707},
+{"level":7,"grants":[{"t":"auto","n":2},{"t":"talent","tier":"adept","n":1}],"text":"Gain your **Automatic Archetype Ability 2**, and choose 1 **Adept Class Talent**.","line":2708},
+{"level":8,"grants":[{"t":"choice","of":[{"t":"general","n":1},{"t":"scores","n":1}]}],"text":"Choose 1 **General Talent** or gain **+1** to one ability score.","line":2709},
+{"level":9,"grants":[{"t":"talent","tier":"master","n":1}],"text":"Choose 1 **Master Class Talent**.","line":2710},
+{"level":10,"grants":[{"t":"scores","n":2}],"text":"Gain **+1** to two different ability scores.","line":2711}
+],
+"talentLevels": {"novice":1,"adept":5,"master":9},
+"training": [
+{"from":1,"to":2,"cost":16,"line":3319},
+{"from":2,"to":3,"cost":24,"line":3320},
+{"from":3,"to":4,"cost":32,"line":3321},
+{"from":4,"to":5,"cost":40,"line":3322},
+{"from":5,"to":6,"cost":48,"line":3323},
+{"from":6,"to":7,"cost":56,"line":3324},
+{"from":7,"to":8,"cost":64,"line":3325},
+{"from":8,"to":9,"cost":72,"line":3326},
+{"from":9,"to":10,"cost":80,"line":3327}
+]
+}

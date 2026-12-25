@@ -11,6 +11,7 @@
   "scripts": {
     "setup": "bash tools/setup.sh",
     "extract": "node extract/run.ts",
+    "pack-data": "node extract/bundle.ts",
     "index": "node tools/genindex.ts",
     "typecheck": "node tools/genindex.ts && tsc -p tsconfig.json",
     "test": "node tools/genindex.ts && vitest run",

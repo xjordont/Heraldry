@@ -73,7 +73,8 @@ export function entries(s: State, id: Uid): Entry[] {
   if (!u.x?.nogear) {
     for (let i = 0; i < u.items.length; i++) {
       const it = u.items[i];
-      if (!it.slot) continue;
+      if (!it.slot && D.slotOf(it) !== null) continue;
+      if (it.q <= 0) continue;
       const wi = u.weapons.findIndex((w) => w.i === i);
       for (const p of D.itemRules(it)) add(p, null, wi);
     }
@@ -238,7 +239,7 @@ export function ability(s: State, u: Unit, a: 'STR' | 'DEX' | 'INT' | 'SPI'): nu
   return u.ab ? u.ab[ABI[a]] + sum(s, ABQ[a], u.id) : Number(u.x?.[a] ?? 0);
 }
 export const maxHp = (s: State, u: Unit): number => Math.max(1, u.hpMax + sum(s, 'hpMax', u.id));
-export const maxNrg = (s: State, u: Unit): number => Math.max(0, u.nrgMax + sum(s, 'nrgMax', u.id));
+export const maxNrg = (s: State, u: Unit): number => (u.x?.martial ? 0 : Math.max(0, u.nrgMax + sum(s, 'nrgMax', u.id)));
 export const maxLuck = (s: State, u: Unit): number => Math.max(0, u.luckMax + sum(s, 'luckMax', u.id));
 
 /** Fills the vocabulary of the expression language. Functions that need geometry are added by space.ts. */

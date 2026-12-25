@@ -1,0 +1,17 @@
+[
+{"id":"tboss.the-ancient-void-dragon","name":"The Ancient Void Dragon","lines":[16105,16105],"text":"| 1 | The Ancient Void Dragon |","hash":"b491cf029d944839","roll":1,"profile":10181,"anchor":"the-ancient-void-dragon-boss"},
+{"id":"tboss.the-hollow-crown-of-the-ashlands","name":"The Hollow Crown of the Ashlands","lines":[16106,16106],"text":"| 2 | The Hollow Crown of the Ashlands |","hash":"1223c53a589dfeba","roll":2,"profile":10205,"anchor":"the-hollow-crown-of-the-ashlands-boss"},
+{"id":"tboss.the-last-colossus","name":"The Last Colossus","lines":[16107,16107],"text":"| 3 | The Last Colossus |","hash":"74834127c4642857","roll":3,"profile":10227,"anchor":"the-last-colossus-boss"},
+{"id":"tboss.avatar-of-the-old-growth","name":"Avatar of the Old Growth","lines":[16108,16108],"text":"| 4 | Avatar of the Old Growth |","hash":"f2fdf58534830d6d","roll":4,"profile":10249,"anchor":"avatar-of-the-old-growth-boss"},
+{"id":"tboss.the-broodmother-prime","name":"The Broodmother Prime","lines":[16109,16109],"text":"| 5 | The Broodmother Prime |","hash":"29ca68e6077b80dc","roll":5,"profile":10272,"anchor":"the-broodmother-prime-boss"},
+{"id":"tboss.captain-veyr-of-the-forsaken","name":"Captain Veyr of the Forsaken","lines":[16110,16110],"text":"| 6 | Captain Veyr of the Forsaken |","hash":"454bcb26ba0eaff3","roll":6,"profile":10296,"anchor":"captain-veyr-of-the-forsaken-boss"},
+{"id":"tboss.the-frost-bailiff-magistrate","name":"The Frost Bailiff Magistrate","lines":[16111,16111],"text":"| 7 | The Frost Bailiff Magistrate |","hash":"877ab034e62ec8aa","roll":7,"profile":10318,"anchor":"the-frost-bailiff-magistrate-boss"},
+{"id":"tboss.the-sun-crowned-prince","name":"The Sun-Crowned Prince","lines":[16112,16112],"text":"| 8 | The Sun-Crowned Prince |","hash":"5c859bcbf12cd354","roll":8,"profile":10340,"anchor":"the-sun-crowned-prince-boss"},
+{"id":"tboss.the-antlered-warden-of-the-tithe","name":"The Antlered Warden of the Tithe","lines":[16113,16113],"text":"| 9 | The Antlered Warden of the Tithe |","hash":"b5c1aaa775759fc3","roll":9,"profile":10362,"anchor":"the-antlered-warden-of-the-tithe-boss"},
+{"id":"tboss.the-voice-beneath-the-bells","name":"The Voice Beneath the Bells","lines":[16114,16114],"text":"| 10 | The Voice Beneath the Bells |","hash":"3e8fe18f382ab42f","roll":10,"profile":10386,"anchor":"the-voice-beneath-the-bells-boss"},
+{"id":"tboss.maelthorn-the-verdant","name":"Maelthorn the Verdant","lines":[16115,16115],"text":"| 11 | Maelthorn the Verdant |","hash":"cdd50535bf2c479d","roll":11,"profile":10409,"anchor":"maelthorn-the-verdant-boss"},
+{"id":"tboss.sirrach-the-black","name":"Sirrach the Black","lines":[16116,16116],"text":"| 12 | Sirrach the Black |","hash":"8f2c00e167d444a6","roll":12,"profile":10435,"anchor":"sirrach-the-black-boss"},
+{"id":"tboss.visath-the-white","name":"Visath the White","lines":[16117,16117],"text":"| 13 | Visath the White |","hash":"4e3834ef37cf9dda","roll":13,"profile":10461,"anchor":"visath-the-white-boss"},
+{"id":"tboss.khorrun-the-dracolich","name":"Khorrun the Dracolich","lines":[16118,16118],"text":"| 14 | Khorrun the Dracolich |","hash":"dbb9b8dc70557bb8","roll":14,"profile":10488,"anchor":"khorrun-the-dracolich-boss"},
+{"id":"tboss.vossegar-of-the-flooded-cathedral","name":"Vossegar of the Flooded Cathedral","lines":[16119,16119],"text":"| 15 | Vossegar of the Flooded Cathedral |","hash":"fcecd0ac5058ced3","roll":15,"profile":10514,"anchor":"vossegar-of-the-flooded-cathedral-boss"}
+]

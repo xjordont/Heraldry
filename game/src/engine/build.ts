@@ -1,0 +1,70 @@
+// From a Hero's record to a combatant, and which items are in hand when nothing says otherwise.
+import type { HeroRecord, HirelingRecord } from './api.ts';
+import { actor, arm, blank, enlist, handsNo } from './actors.ts';
+import { D } from './data.ts';
+import { ability, maxHp, maxLuck, maxNrg, touch } from './query.ts';
+import type { ItemInst, Side, State, Unit } from './types.ts';
+
+const WORN = { chest: 'chest', head: 'head', cloak: 'cloak', gloves: 'gloves', boots: 'boots', belt: 'belt', neck: 'neck' } as const;
+const meets = (u: Unit, req: Record<string, number | undefined>): boolean => !u.ab || Object.entries(req).every(([a, n]) => u.ab![{ STR: 0, DEX: 1, INT: 2, SPI: 3 }[a as 'STR']] >= (n ?? 0));
+/** Equips the first legal item for each slot, and fills the hands in the order of the list: a weapon, then a shield, then a second Light weapon. */
+export function outfit(u: Unit): void {
+  const items = u.items;
+  if (items.some((i) => i.slot)) return;
+  let rings = 0;
+  items.forEach((it) => {
+    const at = D.slotOf(it);
+    if (at === null || at === 'hands') return;
+    if (at === 'ring') { if (rings < 2) it.slot = rings++ ? 'ring2' : 'ring1'; return; }
+    const w = WORN[at as 'chest'];
+    if (!w || items.some((x) => x.slot === w)) return;
+    const a = D.armour(it);
+    if (a && !meets(u, a.req)) return;
+    it.slot = w;
+  });
+  const hand = (i: number, k: 'main' | 'off' | 'both', held: { main?: number }): boolean => !handsNo(u, { ...held, [k]: i });
+  const main = items.findIndex((it, i) => { const w = D.weapon(it); return !!w && w.hands !== 0 && (hand(i, 'main', {}) || hand(i, 'both', {})); });
+  if (main < 0) { const sh = items.findIndex((it, i) => !!D.shield(it) && hand(i, 'off', {})); if (sh >= 0) items[sh].slot = 'off'; return; }
+  const p = D.weapon(items[main])!;
+  if (p.hands === 2) { items[main].slot = 'both'; return; }
+  items[main].slot = 'main';
+  const sh = items.findIndex((it, i) => !!D.shield(it) && hand(i, 'off', { main }));
+  if (sh >= 0) { items[sh].slot = 'off'; return; }
+  if (p.versatile) { delete items[main].slot; items[main].slot = 'both'; return; }
+  const off = items.findIndex((it, i) => { const w = D.weapon(it); return i !== main && !!w && w.hands === 1 && hand(i, 'off', { main }); });
+  if (off >= 0) items[off].slot = 'off';
+}
+
+export function hero(s: State, r: HeroRecord, side: Side): Unit {
+  const k = D.hero(r);
+  const u = blank({
+    key: `hero:${r.id}`, name: r.name, kind: 'hero', side, sz: k.sz, lvl: r.lvl, ab: [...r.ab], hp: r.hpMax, hpMax: r.hpMax, apMax: 3, ap: 3, luck: r.luckMax, luckMax: r.luckMax, spd: (r.fixed?.spd ?? k.spd) * 2,
+    wounds: r.wounds, injuries: [...r.injuries], items: r.items.map((i): ItemInst => ({ ...i, ...(i.qual ? { qual: [...i.qual] } : {}) })), nat: [...k.nat], powers: [...r.powers], tags: ['living'], cls: r.cls, anc: r.anc, bg: r.bg,
+  });
+  if (r.picks) { u.x = {}; for (const p in r.picks) u.x[`pick:${p}`] = r.picks[p]; }
+  if (k.martial) (u.x ??= {}).martial = 1;
+  enlist(s, u);
+  for (const p of [...k.rules, ...(r.marks ?? [])]) u.rules.push({ r: p, id: s.nextId++, own: -1 });
+  outfit(u);
+  arm(u);
+  touch(s);
+  u.nrgMax = k.martial || !k.cast ? 0 : Math.max(0, r.lvl + 2 * ability(s, u, k.cast));
+  refill(s, u);
+  if (r.hp !== undefined) u.hp = Math.min(u.hp, r.hp);
+  return u;
+}
+export function hireling(s: State, r: HirelingRecord, side: Side): Unit {
+  const u = actor(s, D.profile(r.entry), { side, name: r.name });
+  u.key = `hire:${r.id}`;
+  if (r.items) u.items = r.items.map((i) => ({ ...i }));
+  enlist(s, u);
+  if (r.hp !== undefined) u.hp = Math.min(u.hp, r.hp);
+  return u;
+}
+/** Current HP, NRG, and Luck equal to their maximums (6.2, step 10). */
+export function refill(s: State, u: Unit): void {
+  touch(s);
+  u.hp = maxHp(s, u);
+  u.nrg = maxNrg(s, u);
+  u.luck = maxLuck(s, u);
+}
