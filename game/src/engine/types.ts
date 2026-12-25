@@ -691,7 +691,7 @@ export type QKey =
   | 'check' | 'checkAdv' | 'checkDis' | 'checkAuto' | 'dodge' | 'cast' | 'castAdv' | 'castDis' | 'critCast'
   // damage rolls of the holder's attacks and effects
   | 'dmg' | 'dmgAdv' | 'dmgDis' | 'noAdv' | 'noDis' | 'baseDice' | 'bonusDice' | 'dieStep' | 'critOn' | 'noCrit' | 'noExplode'
-  | 'ignoreAv' | 'ignoreCover' | 'ignoreResist' | 'ignoreElev' | 'noChain' | 'dmgType' | 'setDie' | 'rerollOnes'
+  | 'ignoreAv' | 'ignoreCover' | 'ignoreResist' | 'ignoreElev' | 'noChain' | 'dmgType' | 'setDie' | 'rerollOnes' | 'bumpDie'
   // attacks and effects against the holder
   | 'defAdv' | 'defDis' | 'defAv' | 'defAvMult' | 'defCrit' | 'defNoCrit' | 'reduce' | 'resist' | 'immune' | 'vulnerable'
   | 'defDmg' | 'untargetable' | 'cover' | 'noCover'
@@ -726,7 +726,7 @@ export type Hook =
   | 'actStart' | 'actEnd' | 'battleStart' | 'battleEnd'
   | 'attackDeclared' | 'attackRolled' | 'attackCrit' | 'attackMissed' | 'attackDamaged' | 'attackDone'
   | 'damaged' | 'dealtDamage' | 'lostHp' | 'healed' | 'defeats' | 'zeroBefore' | 'zeroAfter' | 'wounded' | 'died'
-  | 'checkFailed' | 'checkPassed' | 'checkCrit' | 'castDeclared' | 'castDone' | 'castFailed' | 'critCast' | 'bloodPrice'
+  | 'checkRolled' | 'checkFailed' | 'checkPassed' | 'checkCrit' | 'castDeclared' | 'castDone' | 'castFailed' | 'critCast' | 'bloodPrice'
   | 'moveStart' | 'moveStep' | 'moveEnd' | 'enters' | 'leaves' | 'forcedEnd' | 'collided' | 'fell' | 'teleported'
   | 'condGained' | 'condEnded' | 'hiddenLost' | 'dodged' | 'blocked' | 'parried' | 'reactionUsed' | 'apSpent'
   | 'interacted' | 'pickedUp' | 'dropped' | 'claimed' | 'extracted' | 'itemUsed' | 'scrollRead' | 'woke' | 'summoned' | 'placed'
@@ -810,7 +810,7 @@ export interface ReactSpec {
   /** Choose one affected combatant for `tgt` when `protects` is 'choose'. */
   who?: 'ally' | 'allyOrSelf' | 'self';
   /** Waits for a result: the cost is committed and released if the moment never comes. */
-  commit?: Hook | 'baseOne' | 'dieMax' | 'reduced';
+  commit?: Hook | 'baseOne' | 'dieMax' | 'reduced' | 'force';
   /** What it does to the source at once. */
   effect?:
     | { k: 'cancel' } | { k: 'redirect'; to: 'self' | 'choose'; if?: Expr }
@@ -923,6 +923,8 @@ export type Op =
   | { op: 'treasure'; tier?: Val; mode?: 'adv' | 'dis' | 'normal'; n?: Val; to?: Who }
   | { op: 'item'; to: Who; e: string; n?: Val; take?: boolean }
   | { op: 'use'; r: string; key?: Limit }
+  /** Rerolls the Check that this program answers (hook checkRolled, window 'check'). The new result stands. */
+  | { op: 'reroll'; if?: Expr }
   | { op: 'note'; text: string }
   | { op: 'custom'; fn: string; a?: Record<string, Json> };
 
