@@ -2,14 +2,16 @@
 import { defOps, take, type G } from './core.ts';
 import { C } from './content.ts';
 import { dropItem, hold, type Hands } from './actors.ts';
-import { ASSAULT, SCAN, anyReact, closeSrc, costOf, ctx, openSrc, type CheckResult } from './flow.ts';
+import { ASSAULT, SCAN, anyReact, closeSrc, costOf, useItems, ctx, ectx, openSrc, type CheckResult, type Ctx } from './flow.ts';
 import { LEAVE, defeat, die, leave } from './hp.ts';
-import { LOST, unhide } from './attack.ts';
+import { LOST, tripSrc, unhide } from './attack.ts';
+import { HIDE } from './ops.ts';
 import { arrive, speedOf, wakeCheck, wakeGroup, type Mode } from './move.ts';
 import { canPlace, emptyOcc, nearestPlaces } from './geom.ts';
+import { mayCarry, unbody, unlay, unled, useCaps, useOne } from './object.ts';
 import { G2, besideObj, dist, occ, on, view } from './space.ts';
-import { ability, allied, amount, best, entries, flag, globals, hasCond, mods, moved, sum, touch, zoneEntries, type Applied, type Part } from './query.ts';
-import { addCond, canHeal, cond, endCond, endZone, expire, felled, firedNat, freeAp, gainAp, heal, helpless, human, isEnemy, keepPoison, spendAp, touchUsed } from './unit.ts';
+import { ability, allied, amount, best, entries, flag, globals, hasCond, mods, moved, paid, price, spurns, sum, touch, zoneEntries, type Applied, type Part } from './query.ts';
+import { addCond, canHeal, cond, endCond, endZone, expire, felled, firedNat, freeAp, gainAp, heal, helpless, human, isEnemy, keepPoison, sideOrder, spendAp, spendNrg, touchUsed } from './unit.ts';
 import type { ActionDecl, Choice, GroupState, Obj, Outcome, PartyState, Side, Sq, State, Uid, Unit, Window } from './types.ts';
 
 /* ------------------------------------------------------------------- facts */
@@ -26,9 +28,32 @@ export function eligible(s: State, u: Unit): boolean {
 }
 export const hostile = (s: State, u: Unit): Unit[] => s.units.filter((x) => x.at === 'in' && x.hp > 0 && isEnemy(s, u, x));
 /** AP for a universal action after every rule that changes it. */
-export function apFor(s: State, u: Unit, kind: string, x: { base?: number; ent?: string; tgt?: Uid } = {}): number {
-  if (kind === 'stand') { const m = best(s, 'standCost', u.id, 'min'); if (m !== null) return m; }
-  return Math.max(0, (x.base ?? 1) + sum(s, 'costAp', u.id, { tgt: x.tgt, e: { kind, ent: x.ent ?? `act.${kind}` } }));
+export function apFor(s: State, u: Unit, kind: string, x: { base?: number; ent?: string; tgt?: Uid } = {}, used?: Applied[]): number {
+  const ap = (kind === 'stand' ? best(s, 'standCost', u.id, 'min', {}, used) : null) ?? x.base ?? 1;
+  return price(s, 'costAp', u.id, ap, 0, { tgt: x.tgt, e: { kind, ent: x.ent ?? `act.${kind}`, ap } }, used);
+}
+
+/** What a declared action was, for the hook `actionDone`: waking, bandages, and changing gear are Interacts too. Null for what is no action. */
+function doneAs(s: State, u: Unit, a: ActionDecl): Record<string, unknown> | null {
+  switch (a.k) {
+    case 'drop': return null;
+    case 'wake': case 'bandage': case 'gear': return { kind: 'interact', ent: 'act.interact' };
+    case 'interact': return { kind: 'interact', ent: C.acts.get(a.how)?.ent };
+    case 'power': return { kind: 'power', ent: a.p };
+    case 'ability': { const x = C.acts.get(a.r.split('@')[0]); return { kind: x?.spec.interact ? 'interact' : 'ability', ent: x?.ent }; }
+    case 'scroll': case 'item': return { kind: a.k === 'item' && C.uses.get(u.items[a.i]?.e)?.spec.interact ? 'interact' : a.k, ent: u.items[a.i]?.e };
+    case 'attack': case 'trip': return { kind: a.k, ent: `act.${a.k}`, with: a.w };
+    default: return { kind: a.k, ent: `act.${a.k}` };
+  }
+}
+/** The Check of a Trip is made with the weapon, or with bare hands at -1. */
+export const tripFacts = (w: number): Record<string, unknown> => ({ with: w, weapon: w >= 0 ? 1 : 0 });
+/** The Check that treats a Severed Artery (1826). */
+export const BANDAGE = { ab: 'INT' as const, e: { about: ['wound'] } };
+/** Successful Bandages: Bleeding ends (1862, 4648), and a Severed Artery no longer kills (1826). */
+function bandaged(g: G, t: Unit, by: Uid): void {
+  if (!spurns(g.s, t.id, by, 'cond')) endCond(g, t, 'bleeding', { why: 'Bandages', explicit: true, by });
+  if (t.x?.artery) { delete t.x.artery; g.emit('note', { k: 'artery', u: t.id, by }); }
 }
 
 /* -------------------------------------------------- what other modules add */
@@ -46,7 +71,7 @@ export const JUDGE: { round: (g: G) => void; /** `gone`: somebody has left the b
 /* ---------------------------------------------------------- Relentless Assault */
 
 interface Assault { q: Uid[]; done: Uid[]; /** Bosses who have already answered the first trigger in `q`: every end of an activation opens a new queue. */ now?: Uid[] }
-const boss = (s: State): Unit[] => s.units.filter((u) => u.mon?.boss && on(u));
+const boss = (s: State): Unit[] => s.units.filter((u) => u.mon?.boss && on(u) && !u.still);
 const ra = (s: State): Assault => (s.scen.$ra ??= { q: [], done: [] } as any) as unknown as Assault;
 ASSAULT.check = (g, u) => {
   const s = g.s;
@@ -55,9 +80,11 @@ ASSAULT.check = (g, u) => {
   if (a.done.includes(u.id)) return;
   a.done.push(u.id); a.q.push(u.id);
 };
-const nowList = (s: State): Uid[] => (s.scen.$now ??= []) as unknown as Uid[];
-/** 8.2: a Summon's activation right after the caster's. */
-export const soon = (s: State, u: Uid): void => { nowList(s).push(u); };
+/** Summons that activate as soon as this combatant's activation has ended (-1: nobody's). */
+interface Soon { u: Uid; w: Uid }
+const nowList = (s: State): Soon[] => (s.scen.$now ??= []) as unknown as Soon[];
+/** 5342: a Summon's activation right after that of its caster, or after the current one if the caster is not the one who acts. */
+export const soon = (s: State, u: Uid): void => { const by = Number(s.units[u].x?.own ?? -1); nowList(s).push({ u, w: by >= 0 && s.units[by].acting ? by : s.active }); };
 
 /* ------------------------------------------------------------- leaving play */
 
@@ -75,10 +102,13 @@ export function dropObj(g: G, u: Unit, o: Obj, sq: Sq = o.x?.here || o.kind === 
   g.fire('dropped', { u: u.id, e: { obj: o.id, kind: o.kind } });
 }
 export function takeObj(g: G, u: Unit, o: Obj): void {
+  // 2.5.1: an allied Summon drops at once, in its space, what no rule lets it carry. It has not picked it up.
+  const no = u.kind === 'summon' && u.side !== 2 && !mayCarry(g.s, u);
   o.held = u.id; o.sq = -1; delete o.z;
   u.carry.push(o.id);
-  // 2.5.1: an allied Summon drops at once, in its space, what no rule lets it carry. It has not picked it up.
-  if (u.kind === 'summon' && u.side !== 2 && !flag(g.s, 'custom', u.id, { e: { k: 'may:carry' } })) return dropObj(g, u, o);
+  if (no) return dropObj(g, u, o);
+  // What it was as terrain goes with it (4167).
+  unlay(g, o); unbody(g.s, o);
   touch(g.s); moved(g.s);
   g.emit('pickup', { u: u.id, obj: o.id, name: o.name });
   g.fire('pickedUp', { u: u.id, e: { obj: o.id, kind: o.kind } });
@@ -93,6 +123,8 @@ LEAVE.gone = (g, u, how, by) => {
   s.scen.$fell = 2;
 };
 LEAVE.down = (g, u) => {
+  // 12371: whoever they led stops following them.
+  for (const x of g.s.units) if (x.x?.with === u.id) unled(g, x);
   for (const id of [...u.carry]) { const o = g.s.objs.find((x) => x.id === id); if (o && !o.x?.stuck) dropObj(g, u, o); }
   g.s.scen.$fell ??= 1;
 };
@@ -151,7 +183,7 @@ const ended = (u: Unit): boolean => felled(u) || away(u);
  * What the rules of a side add to its Initiative roll besides INT and SPI, in both modes: those of its combatants on the battlefield, and
  * those of the whole battle, which can ask with e('side') whose roll it is. A name counts once, whoever has it (500, 2648, 14751).
  */
-function initBonus(s: State, side: Side): Part[] {
+export function initBonus(s: State, side: Side): Part[] {
   const q = { e: { k: 'init', side } }, l = s.units.filter((u) => u.side === side && on(u)), by = new Map<string, Applied>();
   for (const a of l.length ? l.flatMap((u) => mods(s, 'custom', u.id, q)) : mods(s, 'custom', -1, q)) {
     const r = a.en.r, k = `${r.key}|${r.mods.custom!.indexOf(a.m)}${r.spec.stack ? `|${a.en.u}|${a.en.inst?.id ?? ''}` : ''}`, b = by.get(k);
@@ -160,8 +192,18 @@ function initBonus(s: State, side: Side): Part[] {
   return [...by.values()].map((a): Part => ({ n: amount(a), why: a.en.r.name, ent: a.en.r.ent })).filter((p) => p.n);
 }
 const total = (l: Part[]): number => l.reduce((m, p) => m + p.n, 0);
+/** What else rules say of a side's Initiative, as custom questions: Advantage (11418), a second roll to choose from (15420), and in PvE no roll at all, with the Party Phase first (15838). */
+function initHas(s: State, side: Side, k: 'initAdv' | 'initTwice' | 'initSkip'): boolean {
+  const l = s.units.filter((u) => u.side === side && on(u)).map((u) => u.id);
+  return (l.length ? l : [-1]).some((u) => mods(s, 'custom', u, { e: { k, side } }).length > 0);
+}
+/** The dice of one Initiative roll, or of the two that a side may choose from. The highest die of each counts. */
+const initDice = (g: G, side: Side, why: string): number[][] => Array.from({ length: initHas(g.s, side, 'initTwice') ? 2 : 1 }, () => Array.from({ length: initHas(g.s, side, 'initAdv') ? 2 : 1 }, () => g.d(20, why)));
 
+HIDE.now = (g, u) => { const ok = addCond(g, u, 'hidden', { by: u.id, ent: 'act.hide' }); g.fire('actionDone', { u: u.id, e: { kind: 'hide', ent: 'act.hide', ok: ok ? 1 : 0 } }); };
 defOps({
+  /** What Bandages do to `tgt` after a successful Check, as an op for the program of an item. */
+  'x:bandaged'(g, f) { const c = f.v.c as Ctx; g.drop(); if (c.tgt >= 0) bandaged(g, g.s.units[c.tgt], c.own); },
   battle(g, f) {
     const s = g.s;
     if (!settled(g)) return;
@@ -180,7 +222,9 @@ defOps({
         for (const gr of s.groups) gr.acted = false;
         const ap: Record<number, number> = {};
         for (const u of s.units) {
-          u.acted = false; u.apBonus = false; u.apHeld = 0; u.nrgHeld = 0;
+          u.acted = false; delete u.apBonus; u.apHeld = 0; u.nrgHeld = 0; if (u.x) delete u.x.moved;
+          // Every space occupied this round (4291).
+          if (u.side !== 2 && u.sq >= 0) (u.x ??= {}).been = [u.sq];
           if (u.mon) u.mon.bossActs = 0;
           for (const k in u.used) if (k.startsWith('round:')) delete u.used[k];
           if (fielded(u)) ap[u.id] = u.ap = apMaxOf(s, u);
@@ -203,7 +247,8 @@ defOps({
       case 7: take(f); f.step = 8; s.phase = 'end'; s.active = -1; g.emit('phase', { k: 'end' }); g.fire('roundEnd', { u: -1 }); return;
       case 8: {
         f.step = 9;
-        for (const u of s.units) if (u.at === 'in' && u.hp <= 0 && Number(u.x?.artery ?? 1e9) <= s.round) die(g, u, 'has bled out from a Severed Artery');
+        // Wherever they are, in the belly of a Monster too (1826, 14440).
+        for (const u of s.units) if (u.at !== 'dead' && u.at !== 'gone' && u.hp <= 0 && Number(u.x?.artery ?? 1e9) <= s.round) die(g, u, 'has bled out from a Severed Artery');
         return;
       }
       case 9: {
@@ -228,11 +273,22 @@ defOps({
   initiative(g, f) {
     const s = g.s, v = f.v;
     if (s.opts.mode === 'pve') {
-      const r = g.d(20, 'Initiative'), parts = initBonus(s, 0), n = total(parts);
-      s.monstersFirst = r + n < 12;
       s.init = 0;
       s.turn = 0;
-      g.emit('initiative', { mode: 'pve', r, n, parts, total: r + n, need: 12, first: s.monstersFirst ? 'monster' : 'party', ent: 'rule.10-5-4' });
+      if (f.step === 0 && initHas(s, 0, 'initSkip')) { s.monstersFirst = false; g.emit('note', { k: 'first', side: 0 }); return g.drop(); }
+      const parts = initBonus(s, 0), n = total(parts);
+      if (f.step === 0) {
+        f.step = 1;
+        const d = v.d = initDice(g, 0, 'Initiative'), l: number[] = d.map((x: number[]) => Math.max(...x));
+        v.r = Math.max(...l);
+        // Either phase order can be the preferred one, so the party says which roll it keeps.
+        if (l.some((x) => x + n < 12) && l.some((x) => x + n >= 12)) return g.ask(0, 'pick', party(s, 0)?.leader ?? -1, 'Which Initiative roll do you keep?', l.map((x, i): Choice => ({ id: String(i), label: `1d20 = ${x}: ${x + n < 12 ? 'the Monsters act first' : 'your party acts first'}` })), { ent: 'rule.10-5-4' });
+      }
+      const kept = take(f);
+      if (Array.isArray(kept)) v.r = Math.max(...v.d[Number(kept[0])]);
+      const r = v.r as number;
+      s.monstersFirst = r + n < 12;
+      g.emit('initiative', { mode: 'pve', r, d: v.d.flat(), n, parts, total: r + n, need: 12, first: s.monstersFirst ? 'monster' : 'party', ent: 'rule.10-5-4' });
       return g.drop();
     }
     s.monstersFirst = !!s.scen.$monstersFirst;
@@ -248,7 +304,7 @@ defOps({
         f.step = 1;
         return g.ask(side, 'units', -1, 'Who rolls Initiative while the Party Leader is away?', hs.map((u): Choice => ({ id: String(u.id), label: `${u.name} (INT + SPI: ${ability(s, u, 'INT') + ability(s, u, 'SPI')})`, u: u.id })), { ent: 'rule.3-2' });
       }
-      const rolls = v.who.map((w: Uid, i: number) => { const u = w >= 0 ? s.units[w] : null, r = g.d(20, `Initiative, ${party(s, sides[i])?.name ?? `side ${i + 1}`}`), parts = [...(u ? (['INT', 'SPI'] as const).map((k): Part => ({ n: ability(s, u, k), why: k, ent: '' })) : []), ...initBonus(s, sides[i])], n = total(parts); return { u: w, side: sides[i], r, n, parts, total: r + n }; });
+      const rolls = v.who.map((w: Uid, i: number) => { const u = w >= 0 ? s.units[w] : null, d = initDice(g, sides[i], `Initiative, ${party(s, sides[i])?.name ?? `side ${i + 1}`}`).flat(), r = Math.max(...d), parts = [...(u ? (['INT', 'SPI'] as const).map((k): Part => ({ n: ability(s, u, k), why: k, ent: '' })) : []), ...initBonus(s, sides[i])], n = total(parts); return { u: w, side: sides[i], r, d, n, parts, total: r + n }; });
       let win = rolls[0].total === rolls[1].total ? -1 : rolls[0].total > rolls[1].total ? 0 : 1, why = '';
       if (win < 0 && v.who[0] >= 0 && v.who[1] >= 0) { const a = ability(s, s.units[v.who[0]], 'DEX'), b = ability(s, s.units[v.who[1]], 'DEX'); if (a !== b) { win = a > b ? 0 : 1; why = 'higher DEX'; } }
       if (win < 0 && s.initPrev !== -1) { win = s.initPrev; why = 'won it last round'; }
@@ -321,7 +377,7 @@ defOps({
     if (!settled(g)) return;
     switch (f.step) {
       case 0: {
-        if (u.x) { delete u.x.cut; delete u.x.moved; delete u.x.line; delete u.x.trail; }
+        if (u.x) { delete u.x.cut; delete u.x.moved; delete u.x.line; delete u.x.trail; delete u.x.acts; }
         if (over(u)) return g.pop(0);
         v.was = s.active;
         s.active = u.id;
@@ -334,7 +390,7 @@ defOps({
         if (u.mon) { u.mon.shakenNow = !!u.mon.shaken; if (u.mon.shaken && !u.mon.boss) u.mon.shakenRoll = true; u.mon.shaken = false; v.later = u.mon.boss && (u.mon.bossActs ?? 0) > 0 ? 1 : 0; u.mon.bossActs = (u.mon.bossActs ?? 0) + 1; }
         touch(s);
         g.emit('act.start', { u: u.id, ap: u.ap, extra: !!v.extra, assault: v.assault, later: !!v.later, returns: back });
-        if (u.x?.surge) { delete u.x.surge; gainAp(g, u, 1, 'Adrenaline Surge', false); }
+        if (u.x?.surge) { delete u.x.surge; gainAp(g, u, 1, 'Adrenaline Surge'); }
         f.step = 1;
         expire(g, { t: 'actStart', u: u.id, n: u.acts });
         return;
@@ -414,11 +470,17 @@ defOps({
 
   /** What waits for the end of an activation or an effect: Summons just created, then a Boss's Relentless Assault. */
   queue(g, f) {
-    const s = g.s;
-    take(f);
+    const s = g.s, pick = take(f), now = nowList(s).filter((x) => { const u = s.units[x.u]; return on(u) && !u.acted && u.hp > 0 && !party(s, u.side)?.passed; }), l = now.filter((x) => x.w < 0 || !s.units[x.w].acting).map((x) => s.units[x.u]);
+    s.scen.$now = now as any;
+    if (l.length) {
+      // The controller of several chooses their order (5342), and sides take turns by 3.6.
+      const side = sideOrder(s).find((x) => l.some((u) => u.side === x))!, us = l.filter((u) => u.side === side), u = us.length === 1 ? us[0] : Array.isArray(pick) ? us.find((x) => x.id === Number(pick[0])) : undefined;
+      if (!u) return g.ask(side, 'activate', -1, 'Choose which Summon activates first', us.map((x): Choice => ({ id: String(x.id), label: x.name, u: x.id })), { ent: 'rule.8-2' });
+      s.scen.$now = now.filter((x) => x.u !== u.id) as any;
+      g.push('activation', { u: u.id });
+      return;
+    }
     if (s.active >= 0) return g.drop();
-    const now = nowList(s);
-    while (now.length) { const u = s.units[now.shift()!]; if (u && on(u) && !u.acted && u.hp > 0 && !party(s, u.side)?.passed) { g.push('activation', { u: u.id }); return; } }
     const a = ra(s);
     while (a.q.length) {
       const h = s.units[a.q[0]], done = (a.now ??= []);
@@ -436,31 +498,34 @@ defOps({
   do(g, f) {
     const s = g.s, a = f.v.a as ActionDecl, u = s.units[f.v.u];
     const pay = (kind: string, x: Parameters<typeof apFor>[3] & { name: string } & Record<string, unknown>): void => {
-      const n = apFor(s, u, kind, x);
+      const used: Applied[] = [], n = apFor(s, u, kind, x, used);
+      paid(g, u, used);
       g.emit('action', { u: u.id, k: kind, name: x.name, ap: n, tg: x.tgt !== undefined ? [x.tgt] : [], ent: x.ent ?? `act.${kind}` });
-      spendAp(g, u, n, x.name);
+      spendAp(g, u, n, x.name, kind);
     };
-    const hush = (): void => { f.step = 90; g.push('unseen', {}); };
+    // What answers a finished action comes before the board is looked over for who is no longer Hidden.
+    const done = (ok = true): void => { const k = doneAs(s, u, a); if (k && u.at === 'in' && u.hp > 0) g.fire('actionDone', { u: u.id, tgt: (a as { t?: Uid | Uid[] }).t === undefined ? undefined : [(a as { t: Uid | Uid[] }).t].flat()[0], e: { ...k, ok: ok ? 1 : 0 } }); };
+    const hush = (ok = true): void => { done(ok); f.step = 91; g.push('unseen', {}); };
     if (f.step === 0) {
       f.step = 80;
       switch (a.k) {
-        case 'move': pay('move', { name: 'Move' }); g.push('move', { u: u.id, mode: a.mode, path: a.path, max: speedOf(s, u, a.mode as Mode), move: 1, ...(a.exit ? { exit: a.exit } : {}) }); return;
-        case 'shift': pay('shift', { name: 'Shift' }); g.push('move', { u: u.id, mode: 'shift', path: a.path, max: speedOf(s, u, 'shift'), ...(a.exit ? { exit: a.exit } : {}) }); return;
+        case 'move': pay('move', { name: 'Move' }); g.push('move', { u: u.id, mode: a.mode, path: a.path, max: speedOf(s, u, a.mode as Mode), move: 1, act: 1, ...(a.exit ? { exit: a.exit } : {}) }); return;
+        case 'shift': pay('shift', { name: 'Shift' }); g.push('move', { u: u.id, mode: 'shift', path: a.path, max: speedOf(s, u, 'shift'), act: 1, ...(a.exit ? { exit: a.exit } : {}) }); return;
         case 'attack': { const { k: _k, ...d } = a; void _k; pay('attack', { name: 'Attack', tgt: a.t[0] }); f.step = 90; g.push('attack', { u: u.id, ...d }); return; }
         case 'power': f.step = 90; g.push('cast', { u: u.id, p: a.p, sel: a.sel, ...(a.emp !== undefined ? { emp: a.emp } : {}), ...(a.opts ? { opts: a.opts } : {}) }); return;
         case 'scroll': f.step = 90; g.push('cast', { u: u.id, p: u.items[a.i].e, item: a.i, sel: a.sel, ...(a.opts ? { opts: a.opts } : {}) }); return;
         case 'item': f.step = 90; g.push('ability', { u: u.id, r: C.uses.get(u.items[a.i].e)!.path, item: a.i, sel: a.sel, ...(a.opts ? { opts: a.opts } : {}) }); return;
         case 'ability': f.step = 90; g.push('ability', { u: u.id, r: a.r, sel: a.sel, ...(a.opts ? { opts: a.opts } : {}) }); return;
         case 'push': pay('push', { name: 'Push', tgt: a.t }); f.step = 10; g.push('check', { u: u.id, ab: 'STR', kind: 'push', why: 'Push', ent: 'rule.5-6-1', vs: a.t, dis: ['Push'] }); return;
-        case 'trip': pay('trip', { name: 'Trip', tgt: a.t }); f.step = 20; g.push('check', { u: u.id, ab: a.ab, kind: 'trip', why: 'Trip', ent: 'rule.5-6-2', vs: a.t, dis: ['Trip'] }); return;
+        case 'trip': pay('trip', { name: 'Trip', tgt: a.t }); f.step = 20; g.push('check', { u: u.id, ab: a.ab, kind: 'trip', why: 'Trip', ent: 'rule.5-6-2', vs: a.t, dis: ['Trip'], e: tripFacts(a.w) }); return;
         case 'stand': pay('stand', { name: 'Stand' }); endCond(g, u, 'prone', { why: 'Stands' }); return;
-        case 'hide': pay('hide', { name: 'Hide' }); addCond(g, u, 'hidden', { by: u.id, ent: 'act.hide' }); return;
+        case 'hide': pay('hide', { name: 'Hide' }); f.step = 81; addCond(g, u, 'hidden', { by: u.id, ent: 'act.hide' }); return;
         case 'wait': pay('wait', { name: 'Wait' }); return;
         case 'douse': pay('douse', { name: 'Put out the flames' }); endCond(g, u, 'burning', { why: 'put out', explicit: true }); return;
         case 'spot': pay('spot', { name: 'Spot', tgt: a.t }); f.step = 30; g.push('check', { u: u.id, ab: ['INT', 'SPI'], kind: 'spot', why: 'Spot', ent: 'act.spot', sight: true, vs: a.t }); return;
         case 'reload': { pay('reload', { name: 'Reload' }); if (a.w < 0) { const n = u.nat[-1 - a.w]; (u.x ??= {}).fired = firedNat(u).filter((x) => x !== n); g.emit('item', { u: u.id, k: 'reloaded', e: n }); return; } const w = u.weapons[a.w]; w.spent = false; const it = u.items[w.i]; if (it) delete it.spent; touch(s); g.emit('item', { u: u.id, k: 'reloaded', e: w.w }); return; }
         case 'wake': pay('interact', { name: 'Wake an ally', tgt: a.t }); endCond(g, s.units[a.t], 'sleeping', { why: 'woken', explicit: true, by: u.id }); return;
-        case 'bandage': { pay('interact', { name: 'Treat a Severed Artery', tgt: a.t }); const it = u.items[a.i]; if (it.e === 'gear.bandages') it.q--; g.emit('item', { u: u.id, k: 'used', e: it.e, n: 1 }); f.step = 40; g.push('check', { u: u.id, ab: 'INT', kind: 'check', why: 'Bandages', ent: 'inj.2', vs: a.t }); return; }
+        case 'bandage': { const cut = !!s.units[a.t].x?.artery; pay('interact', { name: cut ? 'Treat a Severed Artery' : 'Stop the Bleeding', tgt: a.t }); const it = u.items[a.i]; if (it.e === 'gear.bandages') it.q--; g.emit('item', { u: u.id, k: 'used', e: it.e, n: 1 }); f.step = 40; g.push('check', { u: u.id, kind: 'interact', why: 'Bandages', ent: cut ? 'inj.2' : 'cond.bleeding', vs: a.t, ...BANDAGE }); return; }
         case 'gear': { const h: Hands = { main: a.main, off: a.off, both: a.both }; if (!s.rules.freeGear) pay('interact', { name: 'Change what you hold' }); hold(g, s, u, h); return; }
         case 'drop': {
           const it = u.items[a.i];
@@ -476,12 +541,14 @@ defOps({
       }
     }
     switch (f.step) {
-      case 10: { const r = take(f) as CheckResult, t = (a as { t: Uid }).t; f.step = 11; if (r.ok && on(s.units[t])) g.push('forced', { u: t, k: 'push', d: 2, from: u.id, by: u.id, sid: -1 }); return; }
-      case 11: case 21: take(f); unhide(g, u); return hush();
-      case 20: { const r = take(f) as CheckResult, t = s.units[(a as { t: Uid }).t]; f.step = 21; if (r.ok && on(t)) addCond(g, t, 'prone', { by: u.id, ent: 'act.trip' }); return; }
-      case 30: { const r = take(f) as CheckResult, t = s.units[(a as { t: Uid }).t]; if (r.ok) endCond(g, t, 'hidden', { why: 'Spotted', explicit: true, by: u.id }); return hush(); }
-      case 40: { const r = take(f) as CheckResult, t = s.units[(a as { t: Uid }).t]; if (r.ok && t.x?.artery) { delete t.x.artery; g.emit('note', { k: 'artery', u: t.id, by: u.id }); } return hush(); }
+      case 10: { const r = take(f) as CheckResult, t = (a as { t: Uid }).t; f.step = 11; f.v.ok = r.ok; if (r.ok && on(s.units[t])) g.push('forced', { u: t, k: 'push', d: 2, from: u.id, by: u.id, sid: -1, ent: 'act.push' }); return; }
+      case 11: case 21: take(f); unhide(g, u, null, f.step === 11 ? 'push' : 'trip'); return hush(!!f.v.ok);
+      case 20: { const r = take(f) as CheckResult, t = s.units[(a as { t: Uid }).t]; f.step = 21; f.v.ok = r.ok; if (r.ok && on(t)) addCond(g, t, 'prone', { by: u.id, ent: 'act.trip', src: tripSrc(s, u, (a as { w: number }).w) }); return; }
+      case 30: { const r = take(f) as CheckResult, t = s.units[(a as { t: Uid }).t]; if (r.ok) endCond(g, t, 'hidden', { why: 'Spotted', explicit: true, by: u.id }); return hush(r.ok); }
+      case 40: { const r = take(f) as CheckResult, t = s.units[(a as { t: Uid }).t]; if (r.ok) bandaged(g, t, u.id); return hush(r.ok); }
       case 80: take(f); return hush();
+      case 81: return hush(hasCond(u, 'hidden'));
+      case 90: { const r = take(f) as { ok?: boolean } | null | undefined; f.step = 91; return done(!r || typeof r !== 'object' || r.ok !== false); }
       default: take(f); return g.pop(1);
     }
   },
@@ -491,15 +558,22 @@ defOps({
     const s = g.s, v = f.v, u = s.units[v.u], o = s.objs.find((x) => x.id === v.o)!, act = C.acts.get(v.how);
     if (!act) throw new Error(`No way to use an object called ${v.how}`);
     if (f.step === 0) {
-      const c = ctx({ self: u.id, tgt: u.id, by: u.id, ent: act.ent, sel: v.sel, names: { obj: o.id, okind: o.kind, okey: o.key } });
-      const k = costOf(g, u, { ap: 1, ...act.spec.cost }, c, 'interact');
+      const c = ctx({ self: u.id, tgt: u.id, by: u.id, own: o.own ?? u.id, ent: act.ent, sel: v.sel, ...(o.v ? { v: o.v } : {}), names: { ...v.names, obj: o.id, okind: o.kind, okey: o.key } });
+      const used: Applied[] = [], k = v.free ? { ap: 0, nrg: 0, hp: 0, luck: 0 } : costOf(g, u, { ap: 1, ...act.spec.cost }, c, 'interact', used, act.prog);
+      paid(g, u, used);
       g.emit('interact', { u: u.id, obj: o.id, how: v.how, name: act.name, ap: k.ap, ent: act.ent });
-      spendAp(g, u, k.ap, act.name);
-      if (act.spec.limit) touchUsed(u, `${act.spec.limit}:${act.path}`);
+      spendAp(g, u, k.ap, act.name, 'interact');
+      useItems(g, u, 'items' in k ? k.items : []);
+      spendNrg(g, u, k.nrg, act.name);
+      useOne(g, u, act, ectx(g, c));
+      useCaps(s, act.spec.caps, act.path, u.id, o.id);
+      if (act.spec.cost.ap === 0) touchUsed(u, `act:free:${act.path}@o${o.id}`);
       f.step = 1;
+      if (k.hp) { f.step = 4; v.c = c; g.push('lose', { u: u.id, n: k.hp, self: 1, sid: -1, why: act.name, ent: act.ent }); return; }
       g.push('prog', { c, ps: [{ p: act.prog, i: 0 }] });
       return;
     }
+    if (f.step === 4) { take(f); f.step = 1; g.push('prog', { c: v.c, ps: [{ p: act.prog, i: 0 }] }); return; }
     if (f.step === 1) { take(f); f.step = 2; g.fire('interacted', { u: u.id, e: { obj: o.id, kind: o.kind, how: v.how } }); return; }
     if (f.step === 2) { f.step = 3; g.push('unseen', {}); return; }
     take(f);
@@ -564,10 +638,10 @@ defOps({
 });
 
 /** Monsters of a group that have not activated this round. A Boss waits for Relentless Assault (10169). */
-const ready = (s: State, gr: GroupState): Unit[] => gr.units.map((i) => s.units[i]).filter((u) => (u.at === 'in' || u.at === 'burrowed') && !u.acted && u.hp > 0 && (!u.mon?.boss || !!u.x?.phased));
+const ready = (s: State, gr: GroupState): Unit[] => gr.units.map((i) => s.units[i]).filter((u) => (u.at === 'in' || u.at === 'burrowed') && !u.acted && !u.still && u.hp > 0 && (!u.mon?.boss || !!u.x?.phased));
 
-/** Puts a combatant on a square by a rule. */
-export function putAt(g: G, u: Unit, sq: Sq, how: string): void {
+/** Puts a combatant on a square by a rule. With `later`, what arriving there does to them waits for `landed`. */
+export function putAt(g: G, u: Unit, sq: Sq, how: string, later = false): void {
   const s = g.s, gr = G2(s);
   u.at = 'in'; u.sq = sq;
   let z = -99;
@@ -575,9 +649,9 @@ export function putAt(g: G, u: Unit, sq: Sq, how: string): void {
   u.z = z;
   moved(s); touch(s);
   g.emit('place', { u: u.id, sq, z, how });
-  arrive(g, u);
-  g.fire('placed', { u: u.id, e: { kind: how } });
+  if (!later) landed(g, u, how);
 }
+export function landed(g: G, u: Unit, how: string): void { arrive(g, u); g.fire('placed', { u: u.id, e: { kind: how } }); }
 /** Healing outside any Source: potions between rounds, scenario rules. */
 export { heal };
 

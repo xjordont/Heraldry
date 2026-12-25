@@ -1,11 +1,12 @@
 // Damage against one combatant, HP loss, 0 HP, Wounds, Injuries, and death (5.1.1, 5.4, 5.5, 5.8).
 import { defOps, take, type G } from './core.ts';
-import { dodgeArgs, dodgeResult, limitKey, openSrc, runEffect, waiting, ctx, type CheckResult } from './flow.ts';
-import { C } from './content.ts';
+import { choosing, dodgeArgs, dodgeResult, limitKey, openSrc, runEffect, waiting, ctx, type CheckResult } from './flow.ts';
+import { C, SOAKS } from './content.ts';
 import { ability, amount, flag, hasCond, maxHp, mods, named, spend, sum, touch, type Applied, type Part } from './query.ts';
 import { rollNumber, tally, type DieR, type Rolled } from './roll.ts';
-import { abilityMod, addCond, clampPools, endCond, gear, hasTrait, profile, revive, risen, sideOrder, touchUsed } from './unit.ts';
-import { PHYSICAL, type DmgType, type Src, type State, type Uid, type Unit } from './types.ts';
+import { abilityMod, addCond, clampPools, endCond, gear, facts, hasTrait, profile, revive, risen, sideOrder, touchUsed } from './unit.ts';
+import { dent } from './object.ts';
+import { PHYSICAL, type Declared, type DmgType, type Src, type State, type Uid, type Unit } from './types.ts';
 
 export interface DmgArgs {
   u: Uid;
@@ -26,89 +27,125 @@ export interface DmgResult { n: number; dodged?: boolean; parried?: boolean; zer
 
 /** A roll reduced to what a combatant that cannot be critically hit would suffer. */
 function uncrit(r: Rolled): Rolled { const x: Rolled = { ...r, dice: r.dice.filter((d) => d.k !== 'explode' && d.why !== 'Deadly'), crit: false, by: [], total: 0 }; tally(x); return x; }
+/** Exploding dice that this combatant ignores in a Critical Hit against it (3733, 4725). */
+export function dropOf(s: State, u: Unit, src: Src | null, by: Uid): { n: number; first: boolean; used: Applied[] } | null {
+  const l = mods(s, 'dropExplode', u.id, { src, tgt: by, by });
+  return l.length ? { n: l.reduce((n, m) => n + amount(m), 0), first: l.some((m) => m.m.type === 'first'), used: l } : null;
+}
+export const noFatal = (s: State, u: Unit, src: Src | null, by: Uid): boolean => flag(s, 'custom', u.id, { src, tgt: by, by, e: { k: 'noFatalDeadly' } });
+/** A Critical Hit without the dice that this one target ignores. A roll shared with others was built with them. */
+function spared(g: G, u: Unit, src: Src | null, by: Uid, r: Rolled): Rolled {
+  const s = g.s, plain = r.dice.some((x) => x.why === 'Deadly' || x.why === 'Fatal') && noFatal(s, u, src, by), drop = r.dice.some((x) => x.k === 'explode') ? dropOf(s, u, src, by) : null;
+  if (!plain && !drop) return r;
+  let ds = r.dice.slice();
+  // Without Fatal an exploding die has the size of the die that earned it.
+  if (plain) { const top = Math.max(0, ...ds.filter((x) => x.k === 'base' && x.kept).map((x) => x.d)); ds = ds.filter((x) => x.why !== 'Deadly').map((x) => (x.why === 'Fatal' && x.r > top ? { ...x, r: top } : x)); }
+  const gone: number[] = [];
+  for (let i = 0; drop && i < drop.n; i++) { let b: DieR | null = null; for (const x of ds) if (x.k === 'explode' && (!b || (!drop.first && x.r > b.r))) b = x; if (b) { gone.push(b.r); ds.splice(ds.indexOf(b), 1); } }
+  if (gone.length) { spend(g, drop!.used, src); g.emit('note', { u: u.id, k: 'text', src: src?.id, text: `${drop!.used[0].en.r.name}: ${u.name} ignores ${gone.length > 1 ? 'exploding bonus dice' : 'an exploding bonus die'} (${gone.join(', ')}).` }); }
+  const x: Rolled = { ...r, dice: ds, by: [], total: 0 };
+  tally(x);
+  return x;
+}
 /** One plain amount as a Rolled, for fixed damage. */
 export const fixed = (n: number, type: DmgType, why?: string): Rolled => ({ dice: [], flat: [{ n, type, ...(why ? { why } : {}) }], tm: false, crit: false, by: [[type, n]], total: n, nBase: 0, adv: [], dis: [] });
 
-interface AvOut { n: number; rolls: { d: number; r: number; why: string; was?: number }[]; parts: Part[] }
-export interface AvPlan { /** Everything that is not a die. */ n: number; dice: { d: number; why: string; item: 'chest' | 'shield'; master: boolean }[]; parts: Part[] }
+interface AvOut { n: number; /** What it would be without the shield, and what the shield gives. */ own: number; sh: number; rolls: { d: number; r: number; why: string; was?: number }[]; parts: Part[] }
+export interface AvPlan { /** Everything that is not a die. */ n: number; /** The part of it that the shield gives. */ sh: number; dice: { d: number; why: string; item: 'chest' | 'shield'; master: boolean; /** Not rolled: it counts as its maximum. */ max?: boolean }[]; parts: Part[] }
 /** All AV that applies against this source, before its dice are rolled (5.4.3). Previews read the same plan. */
-export function avPlan(s: State, u: Unit, src: Src | null, by: Uid, block: boolean): AvPlan {
-  const gr = gear(s, u), out: AvPlan = { n: 0, dice: [], parts: [] };
+export function avPlan(s: State, u: Unit, src: Src | null, by: Uid, block: boolean, used?: Applied[]): AvPlan {
+  const gr = gear(s, u), out: AvPlan = { n: 0, sh: 0, dice: [], parts: [] };
   const c = { src, tgt: by, by };
-  const dice = (n: number, d: number, why: string, item: 'chest' | 'shield'): void => { if (n <= 0) return; const master = flag(s, 'custom', u.id, { ...c, e: { k: `masterAd:${item}` } }) && !u.used[`round:masterwork:${item}`]; for (let i = 0; i < n; i++) out.dice.push({ d, why, item, master }); };
+  const dice = (n: number, d: number, why: string, item: 'chest' | 'shield'): void => { if (n <= 0) return; const master = flag(s, 'custom', u.id, { ...c, e: { k: `masterAd:${item}` } }) && !u.used[`round:masterwork:${item}`], max = flag(s, 'maxAd', u.id, c); for (let i = 0; i < n; i++) out.dice.push({ d, why, item, master, ...(max ? { max } : {}) }); };
   if (u.av) { out.n += u.av; out.parts.push({ n: u.av, why: 'AV', ent: u.key }); }
   if (gr.chest) {
     // `adFlat` already holds Enchanted +X, which adds to AD rolls (3775): `plus` only repeats it.
     const a = gr.chest, n = a.av + (a.adN ? a.adFlat : 0), more: Part[] = [];
     dice(a.adN, a.ad, a.name, 'chest');
-    const ad = a.adN ? sum(s, 'ad', u.id, c, more) : 0;
+    const ad = a.adN ? sum(s, 'ad', u.id, c, more, used) : 0;
     out.parts.push({ n: n + ad, why: a.name, ent: a.id }, ...more.map((p) => ({ ...p, n: 0 })));
     out.n += n + ad;
   }
-  out.n += sum(s, 'av', u.id, c, out.parts);
+  out.n += sum(s, 'av', u.id, c, out.parts, used);
   if (block) {
-    const a = gr.shield;
+    const a = gr.shield, was = out.n;
     if (a) {
       const n = a.av + a.adFlat + (a.plus ?? 0);
       if (!(a.meleeOnly && src && !src.melee)) dice(a.adN, a.ad, a.name, 'shield');
       out.parts.push({ n, why: `Block (${a.name})`, ent: a.id });
       out.n += n;
     } else if (u.x?.shieldAd) dice(1, Number(u.x.shieldAd), 'Block', 'shield');
-    out.n += sum(s, 'shieldAv', u.id, c, out.parts);
+    out.n += sum(s, 'shieldAv', u.id, c, out.parts, used);
+    out.sh = out.n - was;
   }
   return out;
 }
-/** `none`: this damage ignores all AV, so its dice are not rolled (1558, and 16532 in the printed example). */
-function armourValue(g: G, u: Unit, src: Src | null, by: Uid, block: boolean, none = false): AvOut {
-  const p = avPlan(g.s, u, src, by, block), out: AvOut = { n: p.n, rolls: [], parts: p.parts };
-  if (none) return { ...out, n: 0 };
+/** `none`: this damage ignores all AV, so its dice are not rolled (1558, and 16532 in the printed example). `blk`: the Block against this source. Its shield is rolled once, and what an earlier part of the source left of it counts here (1439). */
+function armourValue(g: G, u: Unit, src: Src | null, by: Uid, blk: Declared | undefined, none = false): AvOut {
+  const rest = blk?.v?.left as number | undefined;
+  const used: Applied[] = [], p = avPlan(g.s, u, src, by, !!blk && rest === undefined, used), out: AvOut = { n: p.n, own: 0, sh: p.sh, rolls: [], parts: p.parts };
+  if (none) return { ...out, n: 0, sh: 0 };
+  if (p.dice.some((x) => x.max)) used.push(...mods(g.s, 'maxAd', u.id, { src, tgt: by, by }));
+  // AV that is applied is used, whatever is left of it.
+  spend(g, used, src);
   for (const x of p.dice) {
-    let r = g.d(x.d, `AV (${x.why})`);
+    let r = x.max ? x.d : g.d(x.d, `AV (${x.why})`);
     const y: AvOut['rolls'][0] = { d: x.d, r, why: x.why }, key = `round:masterwork:${x.item}`;
     if (r === 1 && x.master && !u.used[key]) { y.was = r; u.used[key] = 1; r = g.d(x.d, `AV (${x.why}, Masterwork)`); y.r = r; }
     out.rolls.push(y);
     out.n += r;
+    if (x.item === 'shield') out.sh += r;
     const part = out.parts.find((z) => (x.item === 'chest' ? z.why === x.why : z.why === `Block (${x.why})`)); if (part) part.n += r; else out.parts.push({ n: r, why: x.why, ent: u.key });
   }
+  if (rest) { const a = gear(g.s, u).shield; out.n += rest; out.sh = rest; out.parts.push({ n: rest, why: `Block (${a?.name ?? 'shield'})`, ent: a?.id ?? u.key }); }
+  out.own = out.n - out.sh;
   out.n = Math.max(0, out.n);
   return out;
 }
 /** What is left of AV against this damage: Critical Hits, multipliers, and what the attacker ignores. */
-export function avNet(s: State, u: Unit, src: Src | null, by: Uid, full: number, prim: DmgType, o: { crit?: boolean; noAv?: boolean }): { n: number; why: string[] } {
+export function avNet(s: State, u: Unit, src: Src | null, by: Uid, full: number, prim: DmgType, o: { crit?: boolean; noAv?: boolean }, used?: Applied[]): { n: number; why: string[] } {
   const qc = { src, tgt: u.id }, why: string[] = [];
   let n = full;
-  if (o.noAv || (by >= 0 && mods(s, 'ignoreAv', by, qc).some((m) => m.m.raw === 'all' || m.m.raw === undefined))) { n = 0; why.push('ignored'); }
+  const past = by >= 0 ? mods(s, 'ignoreAv', by, qc) : [];
+  used?.push(...past);
+  if (o.noAv || past.some((m) => m.m.raw === 'all' || m.m.raw === undefined)) { n = 0; why.push('ignored'); }
   if (o.crit && prim === 'piercing') { n = 0; why.push('piercing Critical Hit'); }
   if (o.crit && prim === 'blunt') { n = Math.floor(n / 2); why.push('blunt Critical Hit'); }
-  for (const m of mods(s, 'defAvMult', u.id, { src, tgt: by, by })) { n = Math.floor(n * amount(m)); why.push(m.en.r.name); }
-  if (by >= 0 && n > 0) { let ig = 0; for (const m of mods(s, 'ignoreAv', by, qc)) if (m.m.raw !== 'all' && m.m.raw !== undefined) { ig += amount(m); why.push(`${m.en.r.name} ignores ${amount(m)}`); } n = Math.max(0, n - ig); }
+  for (const m of mods(s, 'defAvMult', u.id, { src, tgt: by, by })) { n = Math.floor(n * amount(m)); why.push(m.en.r.name); used?.push(m); }
+  if (n > 0) { let ig = 0; for (const m of past) if (m.m.raw !== 'all' && m.m.raw !== undefined) { ig += amount(m); why.push(`${m.en.r.name} ignores ${amount(m)}`); } n = Math.max(0, n - ig); }
   return { n, why };
 }
 
-export const mult = (s: State, u: Unit, type: DmgType, src: Src | null, by: Uid): { m: 0 | 0.5 | 1 | 2; why: string } => {
+export const mult = (s: State, u: Unit, type: DmgType, src: Src | null, by: Uid, used?: Applied[]): { m: 0 | 0.5 | 1 | 2 | 4; why: string } => {
   const c = { src, tgt: by, by, e: { type } };
-  if (named(s, 'immune', u.id, type, c)) return { m: 0, why: 'Immune' };
-  const res = named(s, 'resist', u.id, type, c) && !(by >= 0 && named(s, 'ignoreResist', by, type, { src, tgt: u.id, e: { type } }));
-  const vul = named(s, 'vulnerable', u.id, type, c);
-  return res && !vul ? { m: 0.5, why: 'Resistant' } : vul && !res ? { m: 2, why: 'Vulnerable' } : { m: 1, why: '' };
+  if (named(s, 'immune', u.id, type, c, used)) return { m: 0, why: 'Immune' };
+  const res = named(s, 'resist', u.id, type, c, used) && !(by >= 0 && named(s, 'ignoreResist', by, type, { src, tgt: u.id, e: { type } }, used));
+  const vul = named(s, 'vulnerable', u.id, type, c, used);
+  // 7760: some deal double damage to whatever has HP and is no combatant.
+  const siege = u.kind === 'thing' && by >= 0 && flag(s, 'custom', by, { src, tgt: u.id, e: { k: 'siege' } });
+  return res && !vul ? { m: siege ? 1 : 0.5, why: 'Resistant' } : vul && !res ? { m: siege ? 4 : 2, why: 'Vulnerable' } : { m: siege ? 2 : 1, why: siege ? 'Siege' : '' };
 };
 
-/** The parry weapon's roll (5.5.3). */
-function parryRoll(g: G, u: Unit, w: number): { total: number; fumble: boolean; max: boolean; type: DmgType; dice: DieR[]; mod: number; name: string } {
+/** The parry weapon's roll (5.5.3) against the attack `on` of `by`. */
+function parryRoll(g: G, u: Unit, w: number, on: Src | null, by: Uid): { total: number; fumble: boolean; max: boolean; type: DmgType; dice: DieR[]; mod: number; name: string } {
   const s = g.s, gr = gear(s, u);
-  if (w < 0) { const m = Math.max(abilityMod(s, u, 'STR'), abilityMod(s, u, 'DEX')); return { total: m, fumble: false, max: false, type: 'blunt', dice: [], mod: m, name: gr.shield?.name ?? 'Buckler' }; }
+  // What the attacker takes off, or adds to, the total of whoever parries (2770).
+  const foe = by >= 0 ? sum(s, 'custom', by, { src: on, tgt: u.id, e: { k: 'parryFoe' } }) : 0;
+  if (w < 0) { const m = Math.max(abilityMod(s, u, 'STR'), abilityMod(s, u, 'DEX')) + foe; return { total: m, fumble: false, max: false, type: 'blunt', dice: [], mod: m, name: gr.shield?.name ?? 'Buckler' }; }
   const p = profile(s, u, w, undefined, 'melee');
-  const src = { k: 'attack', weapon: w, melee: true, ranged: false, types: [p.dice[0]?.type ?? 'blunt'], v: { parry: 1, traits: p.traits } } as unknown as Src;
+  const src = { k: 'attack', weapon: w, melee: true, ranged: false, types: [p.dice[0]?.type ?? 'blunt'], v: { parry: 1, ...facts(s, u, p) } } as unknown as Src;
   const t = p.dice[0];
   let n = p.one ? 1 : t.n;
   for (const m of mods(s, 'baseDice', u.id, { src, e: { kind: 'parry' } })) if (m.m.if ? true : true) if (parryCounts(m)) n += amount(m);
   const ds: DieR[] = [];
-  const roll = (k: DieR['k']): DieR => { const x: DieR = { d: t.sides, r: g.d(t.sides, `Parry (${p.name})`), type: t.type, k, kept: true }; ds.push(x); return x; };
-  for (let i = 0; i < n; i++) roll('base');
+  const most = mods(s, 'maxAd', u.id, { src: on, tgt: by, by });
+  spend(g, most, on);
+  const roll = (k: DieR['k'], r = g.d(t.sides, `Parry (${p.name})`)): DieR => { const x: DieR = { d: t.sides, r, type: t.type, k, kept: true }; ds.push(x); return x; };
+  for (let i = 0; i < n; i++) if (most.length) roll('base', t.sides); else roll('base');
   if (hasTrait(p, 'masterwork') && !u.used[`round:masterwork:${w}`]) { const x = ds.find((y) => y.r === 1); if (x) { x.was = 1; x.r = g.d(x.d, `Parry (${p.name}, Masterwork)`); u.used[`round:masterwork:${w}`] = 1; } }
   const fumble = ds.every((x) => x.r === 1), max = ds.some((x) => x.r === x.d);
   if (!fumble) for (const x of ds.slice()) if (x.r === x.d) { let e = roll('explode'), k = 0; while (e.r === e.d && ++k < 60) e = roll('explode'); }
-  const mod = abilityMod(s, u, p.ab === 'DEX' ? 'DEX' : 'STR') + p.flat.reduce((a, f) => a + f.n, 0) + p.plus + sum(s, 'custom', u.id, { src, e: { k: 'parry' } });
+  const mod = abilityMod(s, u, p.ab === 'DEX' ? 'DEX' : 'STR') + p.flat.reduce((a, f) => a + f.n, 0) + p.plus + sum(s, 'custom', u.id, { src, tgt: by, by, e: { k: 'parry' } }) + foe;
   return { total: ds.reduce((a, x) => a + x.r, 0) + mod, fumble, max, type: t.type, dice: ds, mod, name: p.name };
 }
 /** 5.5.3: only Martial Supremacy, or a rule that says so, adds dice to a Parry. */
@@ -120,16 +157,15 @@ function coating(g: G, u: Unit, src: Src, a: Record<string, any>): void {
   const s = g.s, by = s.units[a.by], w = src.weapon === undefined ? undefined : by.weapons[src.weapon], k = w?.coat;
   if (!w || !k || (src.v?.coatOn !== undefined && src.v.coatOn !== u.id)) return;
   const rule = C.rules.get(k.r);
-  if (!rule) return;
+  if (!rule?.venom) return;
   const c = { src, tgt: u.id, by: a.by }, xs = mods(s, 'venom', a.by, c).filter((m) => m.en.wi === src.weapon && m.en.r.path === k.r);
   const poison = k.r.startsWith('psn.'), immune = poison && !!named(s, 'immune', u.id, 'poison', { src, tgt: a.by, by: a.by, e: { type: 'poison' } });
-  w.coat = null; touch(s);
   g.emit('item', { u: a.by, k: 'coat', e: rule.ent, on: u.id, src: a.sid });
   const plus = sum(s, 'custom', k.by, { src, tgt: u.id, e: { k: 'venom', ent: rule.ent } }), burst = flag(s, 'custom', k.by, { src, tgt: u.id, e: { k: 'poisonExplodes' } });
   const got: { type: DmgType; raw: number; av: number; red: number; mult: number; n: number }[] = [];
   xs.forEach((m, i) => {
     const type = (m.m.type ?? 'poison') as DmgType;
-    let n = m.m.dice ? rollNumber(g, String(m.m.raw), rule.name, m.c, { u: a.by, ent: rule.ent }, { ...(burst && type === 'poison' ? { explode: true } : {}), ...(flag(s, 'custom', a.by, { src, tgt: u.id, e: { k: 'venomAdv', ent: rule.ent } }) ? { adv: true } : {}) }) : amount(m);
+    let n = m.m.dice ? rollNumber(g, String(m.m.raw), rule.name, m.c, { u: a.by, ent: rule.ent }, { ...(burst && type === 'poison' ? { explode: true } : {}), ...(mods(s, 'custom', a.by, { src, tgt: u.id, e: { k: 'venomAdv', ent: rule.ent } }).some((y) => (y.en.wi < 0 || y.en.wi === src.weapon) && (y.m.v === null || amount(y))) ? { adv: true } : {}) }) : amount(m);
     if (i === 0) n += plus;
     if (n > 0) got.push({ type, raw: n, av: 0, red: 0, mult: 1, n });
   });
@@ -139,10 +175,12 @@ function coating(g: G, u: Unit, src: Src, a: Record<string, any>): void {
     const types = m.m.type ? m.m.type.split(' ') : null;
     if (!got.some((p) => p.n > 0 && (!types || types.includes(p.type)))) continue;
     const had = a.kept?.[m.m.path], n = had !== undefined ? had : m.m.dice ? rollNumber(g, String(m.m.raw), m.en.r.name, m.c, { u: u.id, ent: m.en.r.ent }) : amount(m);
-    if (cut(n, types, m.en.r.name) && had === undefined) spend(s, [m]);
+    if (cut(n, types, m.en.r.name) && had === undefined) spend(g, [m], src);
   }
   if (src.pool[u.id]) for (const d of src.rx) if (d.k === 'reduce' && (d.for === u.id || d.v?.area || d.for < 0)) { src.pool[u.id] -= cut(src.pool[u.id], (d.v?.types as string[] | null) ?? null, C.reacts.get(d.r)!.name); break; }
-  for (const p of got) { const m = mult(s, u, p.type, src, a.by); p.mult = m.m; p.n = Math.floor(p.n * m.m); }
+  for (const p of got) { const lim: Applied[] = [], m = mult(s, u, p.type, src, a.by, lim); spend(g, lim, src); p.mult = m.m; p.n = Math.floor(p.n * m.m); }
+  // It has done its work, so its own rules speak up to here (4439).
+  w.coat = null; touch(s);
   a.parts.push(...got);
   const n = got.reduce((x, p) => x + p.n, 0);
   a.final += n; a.rawAll += got.reduce((x, p) => x + p.raw, 0);
@@ -169,6 +207,7 @@ defOps({
         }
         let r = a.r;
         if (r.crit && flag(s, 'defNoCrit', u.id, { src, tgt: a.by, by: a.by })) { r = uncrit(r); g.emit('note', { u: u.id, k: 'noCrit', src: a.sid }); }
+        if (r.crit) r = spared(g, u, src, a.by, r);
         const by = r.by.map((x) => [...x] as [DmgType, number]);
         for (const p of a.plus ?? []) { const y = by.find((x) => x[0] === p.type); if (y) y[1] += p.n; else by.push([p.type, p.n]); }
         if (a.half) for (const x of by) x[1] = Math.floor(x[1] / 2);
@@ -176,14 +215,17 @@ defOps({
         a.incoming = by.reduce((n, x) => n + x[1], 0);
         // Parry (5.5.3) looks at the whole roll before any mitigation.
         const d = src?.rx.find((x) => x.k === 'parry' && x.st === 0 && x.for === u.id);
-        if (src && d) {
+        // Against two Light weapons it fails, and stays paid for, when the one that counts deals no physical damage (3594).
+        if (d && src?.v?.light && !by.some((x) => PHYSICAL.has(x[0]))) { d.st = 1; g.emit('note', { u: u.id, k: 'text', src: a.sid, text: `The Parry of ${u.name} fails: ${src.name} deals no blunt, piercing, or slashing damage.` }); }
+        else if (src && d) {
           d.st = 1;
-          const p = parryRoll(g, u, Number(d.v?.w ?? 0));
+          const p = parryRoll(g, u, Number(d.v?.w ?? 0), src, a.by);
           const ok = !p.fumble && p.total >= a.incoming;
           g.emit('parry', { u: u.id, by: a.by, src: a.sid, dice: p.dice, mod: p.mod, total: p.total, need: a.incoming, ok, fumble: p.fumble, riposte: ok && p.max, name: p.name });
           if (p.fumble) a.noAv = true;
           if (ok) {
             a.parried = true;
+            ((src.v ??= {}).parriedBy ??= [] as any, (src.v.parriedBy as number[]).push(u.id));
             g.fire('parried', { u: u.id, by: a.by, src: a.sid, e: { n: p.total, r: p.max ? 1 : 0 } });
             f.step = 8;
             if (p.max && a.by >= 0 && s.units[a.by].at === 'in') { const rs = openSrc(g, { k: 'riposte', by: u.id, ent: 'react.parry', name: 'Riposte', noReact: true, types: [p.type], tg: [a.by], aff: [a.by], melee: true }); a.rip = rs.id; g.push('dmg', { u: a.by, sid: rs.id, by: u.id, r: fixed(p.total, p.type, 'Riposte'), plain: true }); g.emit('riposte', { u: u.id, to: a.by, n: p.total, src: rs.id }); }
@@ -193,24 +235,35 @@ defOps({
         f.step = 3; return;
       }
       case 3: {
+        // What its holder may use in this mitigation comes before the dice.
+        if (src && C.optional.size) {
+          const hit = (a.by1 as [DmgType, number][]).some((x) => x[1] > 0 && PHYSICAL.has(x[0])) && !a.noAv, ad = !!gear(s, u).chest?.adN;
+          if (choosing(g, f, u.id, SOAKS.filter((q) => (q === 'ad' ? hit && ad : q === 'av' ? hit : q === 'shieldAv' ? hit && src.rx.some((x) => x.k === 'block' && x.v?.left === undefined && x.for === u.id) : true)), { src, tgt: a.by, by: a.by }, `${src.name}: mitigation`)) return;
+        }
         // Mitigation (5.1.1).
         const by = a.by1 as [DmgType, number][], raw = by.map((x) => x[1]);
         const parts = by.map(([type, n]) => ({ type, raw: n, av: 0, red: 0, mult: 1, n }));
-        const blk = src?.rx.find((x) => x.k === 'block' && x.st === 0 && x.for === u.id);
+        // One Block of a use with several damage effects is one pool, spent across them in order (1439). It is told once.
+        const blk = src?.rx.find((x) => x.k === 'block' && x.for === u.id), now = blk?.st === 0;
         if (blk) blk.st = 1;
         const phys = parts.filter((p) => PHYSICAL.has(p.type) && p.n > 0);
         let av: AvOut | null = null;
+        const past: Applied[] = [];
         if (phys.length) {
           const how = { crit: a.crit && !a.plain, noAv: a.noAv };
-          av = armourValue(g, u, src, a.by, !!blk, avNet(s, u, src, a.by, 99, src?.types[0] ?? by[0][0], how).n <= 0);
+          const prim = src?.types[0] ?? by[0][0], none = avNet(s, u, src, a.by, 99, prim, how).n <= 0;
+          av = armourValue(g, u, src, a.by, blk, none);
           const full = av.n;
-          const { n, why } = avNet(s, u, src, a.by, full, src?.types[0] ?? by[0][0], how);
+          const { n, why } = avNet(s, u, src, a.by, full, prim, how, past);
           let left = n;
           for (const p of phys) { const k = Math.min(p.n, left); p.av = k; p.n -= k; left -= k; }
+          // Armour goes first. Of the shield, as much is spent as the damage stopped has taken, with what a Critical Hit or the attacker took off it.
+          if (blk && !none) { let k = 0; while (k < av.sh && avNet(s, u, src, a.by, Math.max(0, av.own + k), prim, how).n < n - left) k++; (blk.v ??= {}).left = av.sh - k; }
+          spend(g, past, src);
           g.emit('av', { u: u.id, src: a.sid, rolls: av.rolls, parts: av.parts, full, n, why, used: n - left });
-          if (blk) g.emit('block', { u: u.id, src: a.sid });
-          if (full) g.fire('blocked', { u: u.id, by: a.by, src: a.sid, e: { n: n - left, kind: blk ? 'block' : 'av' } });
-        }
+          if (now) g.emit('block', { u: u.id, src: a.sid });
+          if (full) g.fire('blocked', { u: u.id, by: a.by, src: a.sid, e: { n: n - left, kind: now ? 'block' : 'av' } });
+        } else if (now) { g.emit('block', { u: u.id, src: a.sid }); g.fire('blocked', { u: u.id, by: a.by, src: a.sid, e: { n: 0, kind: 'block' } }); }
         // Other flat reductions, of rules and of Reactions alike. The order is free (1509): what fits the fewest of these types goes first, which leaves the least damage.
         const fits = (p: { type: DmgType }, types: string[] | null): boolean => !types || types.includes(p.type) || (types.includes('physical') && PHYSICAL.has(p.type));
         const cut = (n: number, types: string[] | null, why: string): number => { let left = n; for (const p of parts) if (p.n > 0 && left > 0 && fits(p, types)) { const k = Math.min(p.n, left); p.n -= k; p.red += k; left -= k; } if (n > left) g.emit('note', { k: 'reduced', u: u.id, src: a.sid, n: n - left, why }); return n - left; };
@@ -233,10 +286,10 @@ defOps({
           } });
         });
         for (const x of reds.sort((x, y) => x.w - y.w)) x.f();
-        spend(s, used);
-        for (const p of parts) if (p.n > 0) { const m = mult(s, u, p.type, src, a.by); p.mult = m.m; p.n = Math.floor(p.n * m.m); }
+        for (const p of parts) if (p.n > 0) { const m = mult(s, u, p.type, src, a.by, used); p.mult = m.m; p.n = Math.floor(p.n * m.m); }
+        spend(g, used, src);
         const half = mods(s, 'reduce', u.id, { src, tgt: a.by, by: a.by, e: { k: 'half' } }).filter((m) => m.m.type === 'half');
-        if (half.length) { for (const p of parts) p.n = Math.floor(p.n / 2); spend(s, half); }
+        if (half.length) { for (const p of parts) p.n = Math.floor(p.n / 2); spend(g, half, src); }
         a.kept = kept; a.parts = parts; a.final = parts.reduce((n, p) => n + p.n, 0); a.rawAll = raw.reduce((x, y) => x + y, 0);
         f.step = 4;
         for (const x of [...a.reds].reverse()) { const d = src!.rx[x.i], rr = C.reacts.get(d.r)!; g.push('prog', { c: ctx({ self: d.u, tgt: a.by, by: a.by, it: u.id, src: a.sid, e: { n: x.n } }), ps: [{ p: rr.prog!, i: 0 }] }); }
@@ -264,7 +317,7 @@ defOps({
         const e = { n: a.final, type, types, zero: a.zero ? 1 : 0, crit: a.crit ? 1 : 0 };
         for (const p of (a.venom?.progs as string[]) ?? []) if (venomOk(g, a, u, p)) g.then('prog', { c: ctx({ self: a.by, own: a.by, by: a.by, tgt: u.id, it: u.id, src: a.sid, ent: a.venom.ent, e: { ...e, n: a.venom.n, poison: a.venom.poison } }), ps: [{ p, i: 0 }] });
         g.fire('damaged', { u: u.id, by: a.by, tgt: a.by, src: a.sid, e });
-        if (a.by >= 0) { g.fire('dealtDamage', { u: a.by, tgt: u.id, src: a.sid, e }); if (src?.k === 'attack') { const y = s.units[a.by]; if (y.acting) y.used[`act:hit:${u.id}`] = (y.used[`act:hit:${u.id}`] ?? 0) + 1; g.fire('attackDamaged', { u: a.by, tgt: u.id, src: a.sid, e }); } }
+        if (a.by >= 0 && u.kind !== 'thing') { g.fire('dealtDamage', { u: a.by, tgt: u.id, src: a.sid, e }); if (src?.k === 'attack') { const y = s.units[a.by]; if (y.acting) y.used[`act:hit:${u.id}`] = (y.used[`act:hit:${u.id}`] ?? 0) + 1; g.fire('attackDamaged', { u: a.by, tgt: u.id, src: a.sid, e }); } }
         return;
       }
       case 7: return g.pop({ n: a.final, zero: !!a.zero, crit: !!a.crit });
@@ -282,7 +335,7 @@ defOps({
         if (a.n <= 0 || u.at === 'dead' || u.at === 'gone') return g.pop({ n: 0, zero: false });
         f.step = 1;
         const thp = a.self ? 0 : u.thp;
-        if (u.hp > 0 && a.n >= u.hp + thp && !a.sure) g.fire('zeroBefore', { u: u.id, by: a.by, src: a.sid, e: { n: a.n, kind: a.kind, type: a.type } });
+        if (u.hp > 0 && a.n >= u.hp + thp && !a.sure && u.kind !== 'thing') g.fire('zeroBefore', { u: u.id, by: a.by, src: a.sid, e: { n: a.n, kind: a.kind, type: a.type } });
         return;
       }
       case 1: {
@@ -291,20 +344,21 @@ defOps({
         if (!a.self) { const k = Math.min(u.thp, left); u.thp -= k; left -= k; }
         let hold: number | null = null;
         if (u.x?.survive !== undefined) { hold = Number(u.x.survive); delete u.x.survive; }
-        u.hp = Math.max(0, u.hp - left);
+        if (u.kind === 'thing') dent(s, u, left, a.type, !!(src?.v?.tags as string[] | undefined)?.includes('explosion')); else u.hp = Math.max(0, u.hp - left);
         if (hold !== null && u.hp <= 0 && was > 0) u.hp = hold;
         const lost = was - u.hp;
         if (thpWas !== u.thp) g.emit('thp', { u: u.id, was: thpWas, now: u.thp, src: a.sid });
         g.emit('hploss', { u: u.id, by: a.by, src: a.sid, n: lost, asked: a.n, was, now: u.hp, max: maxHp(s, u), kind: a.kind, held: hold !== null });
-        if (a.by >= 0 && a.by !== u.id) { const k = `${a.by}>${u.id}`; s.damage[k] = (s.damage[k] ?? 0) + lost; if (u.mon) u.mon.lastHit = a.by; }
+        if (a.by >= 0 && a.by !== u.id) { const k = `${a.by}>${u.id}`; s.damage[k] = (s.damage[k] ?? 0) + lost; if (u.mon) u.mon.lastHit = a.by; const d = lost + thpWas - u.thp; if (a.kind === 'damage' && d > 0) for (const t of ['round', 'act', 'adventure']) { const l = s.units[a.by].used, y = `${t}:hurt:${u.id}`; l[y] = (l[y] ?? 0) + d; } }
         // Sleeping and Hidden end once the damage or HP loss has resolved (5.9).
         f.step = 2;
+        if (u.kind === 'thing') { if (was > 0 && u.hp <= 0) { a.zero = true; touch(s); g.push('ruin', { u: u.id, by: a.by, sid: a.sid, type: a.type }); } return; }
         if (was > 0 && u.hp <= 0) { a.zero = true; touch(s); if (src) ((src.v ??= {}).killed ??= [] as any, (src.v.killed as number[]).push(u.id)); g.push('zero', { u: u.id, by: a.by, sid: a.sid }); } else if (was <= 0 && u.kind === 'hero') g.push('kohit', { u: u.id, sid: a.sid });
         return;
       }
       default: {
         take(f);
-        if (u.at === 'in') {
+        if (u.at !== 'dead' && u.at !== 'gone') {
           endCond(g, u, 'sleeping', { why: 'woken by harm' });
           if (a.kind === 'damage') endCond(g, u, 'hidden', { why: 'damaged' });
         }
@@ -336,7 +390,7 @@ defOps({
     const s = g.s, u = s.units[f.v.u], by = f.v.by as Uid;
     switch (f.step) {
       case 0: {
-        u.thp = 0;
+        dropThp(g, u, 'reduced to 0 HP');
         if (u.kind !== 'hero') {
           f.step = 9;
           g.fire('zeroAfter', { u: u.id, by, src: f.v.sid });
@@ -344,7 +398,7 @@ defOps({
           return;
         }
         g.emit('ko', { u: u.id, by, src: f.v.sid });
-        u.cond = u.cond.filter((c) => c.c !== 'hidden' && c.c !== 'invisible' && c.c !== 'sleeping');
+        // Sleeping, and Hidden after damage, end in the frame below this one. Nothing else ends here: Invisible, and Hidden after a loss of HP, go on (1854, 1908, 1934).
         addCond(g, u, 'knockedOut', { by });
         addCond(g, u, 'prone', { by });
         if (u.acting) (u.x ??= {}).cut = 1;
@@ -423,10 +477,12 @@ export function defeat(g: G, u: Unit, by: Uid, sid: number): void {
   LEAVE.kill(g, u, by);
   leave(g, u, u.kind === 'monster' || u.kind === 'npc' ? 'dead' : 'gone', by);
 }
+/** Temporary HP ends before the round does when its owner falls or leaves (5.4.2). */
+function dropThp(g: G, u: Unit, why: string): void { if (u.thp > 0) { g.emit('thp', { u: u.id, was: u.thp, now: 0, why }); u.thp = 0; } }
 /** Takes a combatant off the board for good. */
 export function leave(g: G, u: Unit, how: 'dead' | 'gone' | 'escaped', by: Uid): void {
   u.at = how;
-  u.thp = 0;
+  dropThp(g, u, 'leaves the battlefield');
   if (u.acting) (u.x ??= {}).cut = 1;
   LEAVE.gone(g, u, how, by);
   g.emit('remove', { u: u.id, how, sq: u.sq });

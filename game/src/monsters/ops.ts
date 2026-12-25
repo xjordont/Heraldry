@@ -35,7 +35,7 @@ MORE.approach = (r: Run, o: As<'approach'>) => {
     const go = l[anyOf(g, l.length, `${u.name}, ${label(r)}: which way`, (i) => sqName(s.map.w, l[i].end))];
     if (!go.path.length) return;
     r.x.trail = [u.sq, ...go.path.map((p) => p[0])];
-    g.push('move', { u: u.id, mode: go.mode, path: go.path, max: go.cost, ...(go.mode === 'shift' ? {} : { move: 1 }) });
+    g.push('move', { u: u.id, mode: go.mode, path: go.path, max: go.cost, ...(o.extra ? { granted: 1, by: u.id } : { act: 1 }), ...(go.mode === 'shift' ? {} : { move: 1 }) });
     return 1;
   }
   const k = take(r.f) as { moved?: number } | null, all = r.x.trail as Sq[], end = all.lastIndexOf(u.sq), trail = end < 0 ? all : all.slice(0, end + 1);
@@ -68,11 +68,13 @@ MORE.ability = (r: Run, o: As<'ability'>) => {
 };
 MORE.spend = (r: Run, o: As<'spend'>) => { if (says(r, o.if)) spend(who(r), o.id); };
 
-function ranAt(s: State, u: Unit, x: Unit): number {
-  const l = (u.acting ? u.x?.trail ?? [] : []) as Sq[];
+function ranAt(s: State, u: Unit, x: Unit, act: boolean): number {
+  const l = (u.acting ? u.x?.trail ?? [] : []) as Sq[], acts = (u.x?.acts ?? []) as number[];
   let best = 0;
   for (let i = l.indexOf(-1); i >= 0;) {
-    const j = l.indexOf(-1, i + 1), part = l.slice(i + 1, j < 0 ? undefined : j), r = straightRun(s.map.w, part[0], part.slice(1).map((q) => [q, 'w'] as PathStep), { toward: { sq: x.sq, sz: x.sz }, sz: u.sz });
+    const j = l.indexOf(-1, i + 1);
+    if (act && !acts.includes(i)) { i = j; continue; }
+    const part = l.slice(i + 1, j < 0 ? undefined : j), r = straightRun(s.map.w, part[0], part.slice(1).map((q) => [q, 'w'] as PathStep), { toward: { sq: x.sq, sz: x.sz }, sz: u.sz });
     if (r && r.len > best) best = r.len;
     i = j;
   }
@@ -88,8 +90,8 @@ Object.assign(VOC.fn, {
   ready: { args: 1, run: (c: ECtx, id: string) => { const u = unit(c, c.self); return !!u && charged(u, id); } },
   /** Is another allied combatant of `a` within the melee distance of `a` from `b` (7752)? */
   pack: { args: 2, run: (c: ECtx, a: number, b: number) => { const u = unit(c, a), x = unit(c, b); return !!u && !!x && c.s.units.some((y: Unit) => y.id !== a && y.id !== b && y.at === 'in' && y.hp > 0 && allied(c.s, u, y) && reaches(c.s, y, x, meleeReach(c.s, u))); } },
-  /** Inches of the longest straight run toward `b` in a move of `a` during this activation (ruling R-03). */
-  run: { args: 2, run: (c: ECtx, a: number, b: number) => { const u = unit(c, a), x = unit(c, b); return u && x ? ranAt(c.s, u, x) : 0; } },
+  /** Inches of the longest straight run toward `b` in a move of `a` during this activation (ruling R-03). A Shift is no move. 'act': only what the Move action covered (R-66). */
+  run: { args: [2, 3], words: new Set(['act']), run: (c: ECtx, a: number, b: number, k?: string) => { const u = unit(c, a), x = unit(c, b); return u && x ? ranAt(c.s, u, x, k === 'act') : 0; } },
   /** How many attacks of `a` have damaged `b` during this activation of `a`. */
   hits: { args: 2, run: (c: ECtx, a: number, b: number) => unit(c, a)?.used[`act:hit:${b}`] ?? 0 },
   canHide: { args: 1, run: (c: ECtx, a: number) => { const u = unit(c, a); return !!u && hideBlocked(c.s, u) === null; } },

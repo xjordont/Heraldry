@@ -1,11 +1,12 @@
 // A Monster's attack step (9.5, steps 2 and 3, and Multi-Attack in 9.6): which attacks, in which order, and against whom.
-import { attackNo } from '../engine/attack.ts';
+import { attackNo, rangeOf } from '../engine/attack.ts';
 import { C } from '../engine/content.ts';
 import { defOps, take, type G } from '../engine/core.ts';
 import { D } from '../engine/data.ts';
 import { compile } from '../engine/expr.ts';
-import { adj } from '../engine/space.ts';
-import { attacksOf, helpless } from '../engine/unit.ts';
+import { bandsFlat } from '../engine/geom.ts';
+import { adj, dist } from '../engine/space.ts';
+import { attacksOf, helpless, profile, reachOf } from '../engine/unit.ts';
 import type { MultiSpec, Sq, State, Uid, Unit } from '../engine/types.ts';
 import { foe, from, sees } from './sight.ts';
 import { choose, look, settle, valid, type Pick } from './target.ts';
@@ -23,7 +24,7 @@ export interface StrikeArgs {
   nat?: string; n?: number;
   pick?: MultiSpec['pick']; prefer?: string; spread?: MultiSpec['spread'];
   how?: 'melee' | 'ranged';
-  /** From a firing position: ranged attacks come first (7662). */
+  /** From a firing position: ranged attacks come first (7673). */
   fire?: 1;
   adv?: string[]; dis?: string[]; free?: 1;
   /** Range that the rule prints for it, in inches. */
@@ -46,12 +47,19 @@ export function forms(s: State, u: Unit, nat?: string, how?: StrikeArgs['how']):
   if (nat) { const a = D.nat(nat), far: AtkHow = a.thrown ? 'thrown' : 'ranged'; l = [...(a.kind !== 'ranged' ? ['melee' as const] : []), ...(a.kind !== 'melee' ? [far] : [])].map((h) => ({ nat, w: -1, how: h, name: a.name })); } else l = attacksOf(s, u).map((a) => ({ ...(a.nat ? { nat: a.nat } : {}), w: a.w, how: a.how, name: a.p.name }));
   return how ? l.filter((x) => (how === 'melee') === (x.how === 'melee')) : l;
 }
-/** Is this attack legal against `x` from where the Monster stands? A ranged one needs a target that the Monster perceives (7641, 7655). */
+/** Is this attack legal against `x` from where the Monster stands? A ranged one needs a target that the Monster perceives (7641, 7665). */
 export const can = (s: State, u: Unit, f: Form, x: Unit, range?: number): boolean =>
   !attackNo(s, u, { w: f.w, ...(f.nat ? { nat: f.nat } : {}), how: f.how, t: [x.id], ...(range !== undefined ? { range } : {}) }) && (f.how === 'melee' || sees(s, u, x, range === undefined ? undefined : range * 2));
 
 /** Enemies whom at least one of these ways could attack. */
-export const open = (s: State, u: Unit, l: Form[], range?: number): Unit[] => (l.length ? valid(s, u, s.units.filter((x) => foe(s, u, x))).filter((x) => l.some((f) => can(s, u, f, x, range))) : []);
+export function open(s: State, u: Unit, l: Form[], range?: number): Unit[] {
+  if (!l.length) return [];
+  // Whoever is too far away for all of them needs no closer look.
+  let near = 0, far = 0;
+  for (const f of l) { const p = profile(s, u, f.w, f.nat, f.how); if (f.how === 'melee') near = Math.max(near, reachOf(s, u, p)); else far = Math.max(far, range === undefined ? rangeOf(s, u, p) : range * 2); }
+  const w = s.map.w;
+  return valid(s, u, s.units.filter((x) => foe(s, u, x) && ((near > 0 && bandsFlat(w, u.sq, u.sz, x.sq, x.sz) <= near) || (far > 0 && dist(s, u, x) <= far)))).filter((x) => l.some((f) => can(s, u, f, x, range)));
+}
 
 /** Whom one attack goes to, among those it can reach. */
 export function victim(s: State, u: Unit, l: Unit[], a: StrikeArgs, hit: Uid[]): Pick {
@@ -83,7 +91,7 @@ export function sequence(s: State, u: Unit, a: StrikeArgs): { seq: string[]; a: 
   const m = multiOf(s, u);
   if (m && !a.n) {
     const b = { ...a, ...(a.pick || a.at ? {} : m.pick ? { pick: m.pick } : {}), ...(a.prefer ? {} : m.prefer ? { prefer: m.prefer } : {}), ...(a.spread ? {} : m.spread ? { spread: m.spread } : {}) };
-    // It counts only if at least one of its attacks is legal. From a firing position, one of those must be ranged (7662).
+    // It counts only if at least one of its attacks is legal. From a firing position, one of those must be ranged (7673).
     const near = a.fire && forms(s, u, undefined, 'ranged').length ? 'ranged' : a.how;
     if (m.seq.some((n) => victim(s, u, open(s, u, forms(s, u, n, near), a.range), b, []).tied.length)) return { seq: m.seq, a: b, multi: m.name };
   }
@@ -91,7 +99,8 @@ export function sequence(s: State, u: Unit, a: StrikeArgs): { seq: string[]; a: 
 }
 /** The attacks that the Monster would make from a place, if nobody reacts and nobody falls. Each names every target that a tie allows. */
 export interface Blow { nat?: string; w: number; how: AtkHow; name: string; tied: Uid[]; /** Chance of this way among equals, as 1 in `of`. */ of: number }
-export function forecast(s: State, u: Unit, a: StrikeArgs, sq: Sq = u.sq, z: number = u.z): { multi?: string; blows: Blow[] } {
+export interface Forecast { multi?: string; blows: Blow[] }
+export function forecast(s: State, u: Unit, a: StrikeArgs, sq: Sq = u.sq, z: number = u.z): Forecast {
   return from(u, sq, z, () => {
     const q = sequence(s, u, a), hit: Uid[] = [], blows: Blow[] = [];
     for (const nat of q.seq) {

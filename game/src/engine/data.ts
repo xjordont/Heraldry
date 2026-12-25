@@ -30,6 +30,8 @@ export interface WeaponProfile {
   one?: boolean;
   /** How many a set holds. */
   qty?: number;
+  /** Two weapons, one for each hand, that are a single item (4766). */
+  pair?: boolean;
   /** Rule paths that come with it: its own entry, its qualities, and its material traits. */
   rules: string[];
 }
@@ -82,6 +84,8 @@ export interface PowerProfile {
   nrg: number;
   blood: number;
   reaction: boolean;
+  /** Its printed Range in inches. Left out for Self and Global. A Reaction Power that chooses no target needs it (816). */
+  range?: number;
 }
 export interface ActorProfile {
   id: string;

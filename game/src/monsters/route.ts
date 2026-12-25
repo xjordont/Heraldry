@@ -4,6 +4,7 @@ import { attacksOf, reachOf } from '../engine/unit.ts';
 import { rangeOf } from '../engine/attack.ts';
 import { bandsFlat, cellsOf, distHalf, emptyOcc, inMelee, level, type Grid, type Occ } from '../engine/geom.ts';
 import { moveNo, moverOf, speedOf, type Mode } from '../engine/move.ts';
+import { anyHas } from '../engine/query.ts';
 import { clipPath, pathTo, reach, straightRuns, verifyPath, type Mover, type Reach } from '../engine/path.ts';
 import { G2, adj, occ, unseen, view } from '../engine/space.ts';
 import type { Half, PathStep, Sq, State, Unit } from '../engine/types.ts';
@@ -16,7 +17,7 @@ export interface Go {
   cost: Half; left: Half;
   /** Hazards and Terrain Checks on it (path.ts, `Reach.risk`). */
   risk: number;
-  /** It was cut short because the Monster becomes Engaged there (7662). */
+  /** It was cut short because the Monster becomes Engaged there (7673). */
   met?: boolean;
 }
 export type Test = (sq: Sq, z: number) => boolean;
@@ -29,7 +30,7 @@ const MODES: Mode[] = ['walk', 'fly', 'swim', 'burrow'];
 export interface Nav {
   s: State; u: Unit; g: Grid; o: Occ;
   /** Movement modes with the movement available, walking first. Empty when the Monster cannot move, or has moved already. */
-  modes: { mode: Mode; m: Mover; max: Half }[];
+  modes: { mode: Mode; m: Mover; max: Half; /** The same without going around zones to avoid, for when no other way leads there (R-128). */ open?: Mover }[];
   fields: Map<string, Reach>;
   shut?: Sq[];
 }
@@ -39,7 +40,8 @@ export function nav(s: State, u: Unit, q: NavOpts = {}): Nav {
   if (q.still) return n;
   for (const mode of q.modes ?? MODES) if (!moveNo(s, u, mode)) {
     const max = mode === 'shift' ? q.max ?? speedOf(s, u, mode) : Math.min(q.max ?? 9999, speedOf(s, u, mode));
-    if (max > 0) n.modes.push({ mode, m: moverOf(s, u, mode, { ...(q.careful ? { careful: true } : {}), ...(mode === 'shift' ? { speed: max } : {}) }), max });
+    const o = { ...(q.careful ? { careful: true } : {}), ...(mode === 'shift' ? { speed: max } : {}) }, no = anyHas(s, 'barred');
+    if (max > 0) n.modes.push({ mode, m: moverOf(s, u, mode, no ? { ...o, wary: true } : o), max, ...(no ? { open: moverOf(s, u, mode, o) } : {}) });
   }
   return n;
 }
@@ -72,7 +74,7 @@ export function meleeBands(s: State, u: Unit, nat?: string): number { let r = 0;
 export function shotRange(s: State, u: Unit, nat?: string, add?: Half): Half { let r = 0; for (const a of attacksOf(s, u)) if (a.how !== 'melee' && (!nat || a.nat === nat)) r = Math.max(r, add ?? rangeOf(s, u, a.p)); return r; }
 /** From here, `x` is within `r` square bands (1477). */
 export const nearTo = (n: Nav, x: Unit, r: number): Test => (sq, z) => bandsFlat(n.g.w, sq, n.u.sz, x.sq, x.sz) <= r && inMelee(n.g, sq, n.u.sz, z, x.sq, x.sz, x.z, r);
-/** From here, `x` can be shot at: range and LOS (7646, 7708). */
+/** From here, `x` can be shot at: range and LOS (7642, 7711). */
 export const shotAt = (n: Nav, x: Unit, r: Half): Test => {
   if (r <= 0) return () => false;
   return (sq, z) => distHalf(n.g.w, sq, n.u.sz, x.sq, x.sz) <= r && from(n.u, sq, z, () => (senses(n.s, n.u, x) || !unseen(n.s, n.u, x)) && view(n.s, n.u, x, r, true).ok);
@@ -96,9 +98,25 @@ function nearest(n: Nav, f: Field, test: Test): Hit[] {
   }
   return out;
 }
+/** The nearest squares of the whole battlefield that pass the test. The search goes no farther than the first of them. */
+function seek(n: Nav, k: Nav['modes'][0], test: Test, x: { free?: boolean; calm?: boolean } = {}): Hit[] {
+  const m = x.calm ? { ...k.m, shut: [...(k.m.shut ?? []), ...shutOf(n)] } : k.m, ok = new Set<Sq>();
+  const r = reach(n.g, x.free ? emptyOcc(n.g.w, n.g.h) : n.o, m, FAR, (q) => { const y = q !== n.u.sq && test(q, zAt(n, q)); if (y) ok.add(q); return y; }), f: Field = { mode: k.mode, m, r };
+  // Allowances that are spent on the way take the slower search, which looks at everything.
+  const all = m.waive > 0 || m.waiveAny > 0;
+  let best = 32767, risk = 255, out: Hit[] = [];
+  for (const sq of r.order) {
+    const c = r.cost[sq];
+    if (c > best) break;
+    if (!(ok.has(sq) || (all && sq !== n.u.sq && test(sq, zAt(n, sq)))) || (c === best && r.risk[sq] > risk)) continue;
+    if (c < best || r.risk[sq] < risk) out = [];
+    best = c; risk = r.risk[sq]; out.push({ f, sq, cost: c, risk });
+  }
+  return out;
+}
 /** One entry for each end square, walking first. Two routes to one square count as one option. */
 function distinct(l: Go[]): Go[] { const seen = new Set<Sq>(); return l.filter((x) => !seen.has(x.end) && seen.add(x.end)); }
-/** Among equally close options, the shortest route, and then the safest (7699). */
+/** Among equally close options, the shortest route, and then the safest (7698, 7701). */
 function pickBest(l: Go[]): Go[] {
   if (l.length < 2) return l;
   const left = Math.min(...l.map((x) => x.left)), a = l.filter((x) => x.left === left), cost = Math.min(...a.map((x) => x.cost)), b = a.filter((x) => x.cost === cost), risk = Math.min(...b.map((x) => x.risk));
@@ -122,11 +140,8 @@ function part(n: Nav, k: Nav['modes'][0], f: Field, sq: Sq): Go {
 export function toward(n: Nav, test: Test, calm = false): Go[] | null {
   if (test(n.u.sq, n.u.z)) return [stay(n)];
   const l: Go[] = [];
-  for (const k of n.modes) for (const max of [48, 96, FAR]) {
-    if (max < k.max) continue;
-    const f = field(n, k, max, { calm }), hits = nearest(n, f, test);
-    if (hits.length) { for (const x of hits.slice(0, 12)) l.push(part(n, k, f, x.sq)); break; }
-  }
+  for (const k of n.modes) for (const x of seek(n, k, test, { calm }).slice(0, 12)) l.push(part(n, k, x.f, x.sq));
+  if (!l.length && n.modes.some((k) => k.open)) return toward({ ...n, fields: new Map(), modes: n.modes.map((k) => ({ mode: k.mode, m: k.open ?? k.m, max: k.max })) }, test, calm);
   return l.length ? pickBest(l) : null;
 }
 /**
@@ -136,9 +151,9 @@ export function toward(n: Nav, test: Test, calm = false): Go[] | null {
 export function crowd(n: Nav, test: Test): Go[] | null {
   const l: Go[] = [];
   for (const k of n.modes) {
-    const goal = nearest(n, field(n, k, FAR, { free: true }), test)[0];
+    const goal = seek(n, k, test, { free: true })[0];
     if (!goal) continue;
-    const back = reach(n.g, emptyOcc(n.g.w, n.g.h), { ...k.m, sq: goal.sq, z: level(n.g, goal.sq, n.u.sz), tethers: [] }, FAR), f = field(n, k, FAR);
+    const back = reach(n.g, emptyOcc(n.g.w, n.g.h), { ...k.m, sq: goal.sq, z: level(n.g, goal.sq, n.u.sz), tethers: [] }, FAR, (q) => q === n.u.sq), f = field(n, k, FAR);
     let best = back.cost[n.u.sq] < 0 ? 32767 : back.cost[n.u.sq], at: Hit[] = [{ f, sq: n.u.sq, cost: 0, risk: 0 }];
     for (const sq of f.r.order) {
       const d = back.cost[sq], c = f.r.cost[sq];
@@ -151,14 +166,13 @@ export function crowd(n: Nav, test: Test): Go[] | null {
   }
   return l.length ? pickBest(l) : null;
 }
-/** Toward a place that need not be reachable: the reachable position nearest to one of its squares, and as far as this activation allows (7664). */
+/** Toward a place that need not be reachable: the reachable position nearest to one of its squares, and as far as this activation allows (7675). */
 export function home(n: Nav, to: Sq[], r: Half = 0): Go[] | null {
   if (!to.length) return null;
   const d = (q: Sq): Half => toNearest(n, q, to), own = d(n.u.sq), l: Go[] = [];
   if (own <= r) return [stay(n)];
-  for (const k of n.modes) for (const max of [48, 96, FAR]) {
-    if (max < k.max) continue;
-    const f = field(n, k, max);
+  for (const k of n.modes) {
+    const f: Field = { mode: k.mode, m: k.m, r: reach(n.g, n.o, k.m, FAR, (q) => d(q) <= r) };
     let best = own, at: Hit[] = [];
     for (const q of f.r.order) {
       const c = f.r.cost[q], e = Math.max(r, d(q));
@@ -166,10 +180,7 @@ export function home(n: Nav, to: Sq[], r: Half = 0): Go[] | null {
       if (e < best || c < at[0].cost || f.r.risk[q] < at[0].risk) at = [];
       best = e; at.push({ f, sq: q, cost: c, risk: f.r.risk[q] });
     }
-    // The place itself, or the whole battlefield looked through.
-    if (best > r && max < FAR) continue;
     for (const x of at.slice(0, 12)) { const p = part(n, k, f, x.sq); if (p.path.length) l.push({ ...p, left: p.left + best }); }
-    break;
   }
   return l.length ? pickBest(l) : [stay(n)];
 }
@@ -185,7 +196,7 @@ export function straight(n: Nav, x: Unit, test: Test): Go[] | null {
   }
   return l.length ? pickBest(l) : null;
 }
-/** Ends a path at the first square where the Monster is Engaged and may stop (7662). */
+/** Ends a path at the first square where the Monster is Engaged and may stop (7673). */
 export function untilMet(n: Nav, go: Go): Go {
   const { s, u, g } = n;
   if (!go.path.length) return go;

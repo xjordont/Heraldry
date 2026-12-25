@@ -1,12 +1,13 @@
-// Treasure rolls (7.6).
+// Treasure rolls (7.6), and what a shop says of a finished item: its price, its Tier, and how it can be had (7.5).
+import { C } from '../engine/content.ts';
 import { defOps, type G } from '../engine/core.ts';
-import { sum } from '../engine/query.ts';
+import { sum, type Part } from '../engine/query.ts';
 import type { State, Unit } from '../engine/types.ts';
-import { T, isLegend, itemId, priceOf } from './data.ts';
+import { T, isLegend, itemId, listPrice, plusOf, priceOf, type Finished } from './data.ts';
 
 export interface Item { e: string; q: number; qual?: string[]; plus?: number }
 export interface Haul { coins: number; items: Item[] }
-export { priceOf };
+export { listPrice, priceOf };
 /** What happens to what was found: objects.ts decides whether it must be carried out. */
 export const LOOT: { take: (g: G, u: Unit, h: Haul, why: string, ent?: string) => void } = { take: () => {} };
 
@@ -20,47 +21,101 @@ const d100 = (g: G, mode: Mode, why: string): number => {
   const b = g.roll(100, `${why}, ${mode === 'adv' ? 'with Advantage' : 'with Disadvantage'}`);
   return mode === 'adv' ? Math.max(a, b) : Math.min(a, b);
 };
+type Entry = { roll?: [number, number]; item?: Finished; table?: string };
+/** 7.5: only the Tier 4 and Tier 5 Enhanced tables may give Enchanted +4 or +5. */
+const barred = (t: { id: string; tier: number }, it: Finished): boolean => plusOf(it) > 3 && !(t.tier > 3 && t.id.includes('-enhanced-'));
 /** One roll on a named table, down to the item. */
 export function rollTable(g: G, id: string): Item {
-  const t = T.tables.get(id);
+  const t = T.tables.get(id) as { id: string; name: string; tier: number; die: number; entries: Entry[] } | undefined;
   if (!t) throw new Error(`No treasure table "${id}"`);
-  const l = t.entries as { roll?: [number, number]; item?: Omit<Item, 'q'> & { q?: number }; table?: string }[];
-  let x = l[0];
-  if (t.die) { const r = g.roll(t.die, t.name); x = l.find((y) => !y.roll || (r >= y.roll[0] && r <= y.roll[1])) ?? l[l.length - 1]; } else if (l.length > 1) x = l[g.rd(l.length, t.name)];
-  if (x.table) return rollTable(g, x.table);
-  return { ...x.item!, q: x.item!.q ?? 1 };
+  const l = t.entries;
+  if (l.every((x) => x.item && barred(t, x.item))) throw new Error(`${t.name} has nothing that it may give`);
+  for (;;) {
+    const r = t.die ? g.roll(t.die, t.name) : 0, x = t.die ? l.find((y) => r >= y.roll![0] && r <= y.roll![1])! : l[g.rd(l.length, t.name, l.map((y) => C.name(y.item!.e)))];
+    if (x.table) return rollTable(g, x.table);
+    const it = x.item!;
+    if (!barred(t, it)) return { ...it, ...(it.qual ? { qual: [...it.qual] } : {}), q: 1 };
+  }
 }
-/** Is this artifact already with the party, or in its storage? */
+/** Does this party already control this artifact: with its Heroes or Hirelings, as loot in hand or secured, or in Storage (`p.x.owned`)? */
 const owns = (s: State, side: number, e: string): boolean => {
-  const p = s.parties[side as 0];
-  return !!p && (p.heroes.some((h) => s.units[h].items.some((i) => i.e === e && i.q > 0)) || ((p.x.owned ?? []) as string[]).includes(e) || (p.coins as { items?: Item[] }[]).some((c) => c.items?.some((i) => i.e === e)) || s.objs.some((o) => !o.gone && o.held >= 0 && s.units[o.held].side === side && ((o.x?.items ?? []) as unknown as Item[]).some((i) => i.e === e)));
+  const p = s.parties[side as 0], has = (l: unknown): boolean => ((l ?? []) as Item[]).some((i) => i.e === e && i.q > 0);
+  return !!p && (s.units.some((u) => u.side === side && has(u.items)) || ((p.x.owned ?? []) as string[]).includes(e) || p.coins.some((c) => has(c.items)) || s.objs.some((o) => !o.gone && o.held >= 0 && s.units[o.held].side === side && has(o.x?.items)));
 };
-/** One Treasure roll for one party, with both rules about Legendary Artifacts. */
+/**
+ * One Treasure roll for one party, with both rules about Legendary Artifacts (3475 and 3476). A result that breaks either one is rolled
+ * again once, as a whole. If the second result breaks one too, a copy of what the party controls becomes half its price, and an artifact
+ * beyond the first of this adventure becomes a roll on the Tier 4 Special table of its kind. The coins of the result count either way.
+ */
 export function treasureRoll(g: G, side: number, tier: number, mode: Mode, again = false): Haul {
-  const s = g.s, p = s.parties[side as 0], r = d100(g, mode, `Treasure, Tier ${tier}`);
+  const s = g.s, p = s.parties[side as 0], r = d100(g, mode, `Treasure, Tier ${tier}`), full = Number(p?.x.artifact ?? 0) > 0;
   const row = T.treasure.find((x) => x.tier === tier && r >= x.roll[0] && r <= x.roll[1])!;
-  const legends = (row.gains as { table?: string }[]).filter((x) => x.table && T.tables.get(x.table)?.instead);
-  const full = legends.length > 0 && !!p && Number(p.x.artifact ?? 0) > 0;
-  if (full && !again) return treasureRoll(g, side, tier, mode, true);
-  const out: Haul = { coins: row.coins ?? 0, items: [] };
-  for (const x of row.gains as { table?: string; item?: Item }[]) {
-    const it = x.item ? { ...x.item, q: x.item.q ?? 1 } : rollTable(g, full && T.tables.get(x.table!)?.instead ? T.tables.get(x.table!)!.instead : x.table!);
-    if (isLegend(it.e) && owns(s, side, it.e)) { if (!again) return treasureRoll(g, side, tier, mode, true); out.coins += Math.floor(priceOf(it) / 2); continue; }
-    if (isLegend(it.e) && p) p.x.artifact = 1;
-    const same = out.items.find((y) => itemId(y) === itemId(it));
-    if (same) same.q += it.q; else out.items.push(it);
+  const out: Haul = { coins: row.coins, items: [] };
+  const retry = (why: 'limit' | 'owned', e?: string): Haul => { g.emit('note', { k: 'treasureAgain', why, r, tier, result: row.result, side, ...(e ? { e } : {}), ent: 'rule.7-6-2' }); return treasureRoll(g, side, tier, mode, true); };
+  for (const x of row.gains as { table?: string; item?: Finished }[]) {
+    const t = x.table ? T.tables.get(x.table)! : null;
+    // A table of artifacts alone can give nothing more to a party that has had one, so nobody rolls on it.
+    const none = full && !!t?.instead && (t.entries as Entry[]).every((y) => y.item && isLegend(y.item.e));
+    let it: Item | null = none ? null : t ? rollTable(g, t.id) : { ...x.item!, q: 1 };
+    if (full && (!it || isLegend(it.e))) { if (!again) return retry('limit', it?.e); it = rollTable(g, t!.instead); }
+    if (isLegend(it!.e)) {
+      if (owns(s, side, it!.e)) { if (!again) return retry('owned', it!.e); const half = Math.floor(priceOf(it!) / 2); out.coins += half; g.emit('note', { k: 'treasureHalf', e: it!.e, n: half, side, ent: 'rule.7-6-2' }); continue; }
+      if (p) p.x.artifact = 1;
+    }
+    put(out, it!);
   }
   g.emit('note', { k: 'treasure', r, tier, result: row.result, coins: out.coins, items: out.items, side });
   return out;
 }
+const put = (h: Haul, it: Item): void => { const y = h.items.find((z) => itemId(z) === itemId(it)); if (y) y.q += it.q; else h.items.push(it); };
 defOps({
   /** Treasure rolls that a combatant's party makes. v: { u, n, mode, tier?, why?, ent, coins? (added to the find), items? }. Result: the find. */
   treasure(g, f) {
-    const s = g.s, v = f.v, u = s.units[v.u], tier = v.tier ?? tierOf(s.apl);
-    const up = sum(s, 'treasureAdv', u.id), n = (v.mode === 'adv' ? 1 : v.mode === 'dis' ? -1 : 0) + Math.sign(up), mode: Mode = n > 0 ? 'adv' : n < 0 ? 'dis' : 'normal';
-    const all: Haul = { coins: Number(v.coins ?? 0), items: [...((v.items ?? []) as Item[])] };
-    for (let i = 0; i < v.n; i++) { const h = treasureRoll(g, u.side, tier, mode); all.coins += h.coins; for (const it of h.items) { const y = all.items.find((x) => itemId(x) === itemId(it)); if (y) y.q += it.q; else all.items.push(it); } }
+    const s = g.s, v = f.v, u = s.units[v.u], tier = v.tier ?? tierOf(s.apl), parts: Part[] = [];
+    sum(s, 'treasureAdv', u.id, {}, parts);
+    // 2.4: any number of one kind counts once, and one of each cancels.
+    const adv = v.mode === 'adv' || parts.some((x) => x.n > 0), dis = v.mode === 'dis' || parts.some((x) => x.n < 0), mode: Mode = adv === dis ? 'normal' : adv ? 'adv' : 'dis';
+    const all: Haul = { coins: Number(v.coins ?? 0), items: ((v.items ?? []) as Item[]).map((x) => ({ ...x })) };
+    for (let i = 0; i < v.n; i++) { const h = treasureRoll(g, u.side, tier, mode); all.coins += h.coins; for (const it of h.items) put(all, it); }
     g.pop(all);
     LOOT.take(g, u, all, v.why ?? 'Treasure', v.ent);
   },
 });
+
+/* ---------------------------------------------------------------- the market */
+
+export type Rarity = 'common' | 'rare' | 'very rare' | 'legendary';
+/** What a shop says about one finished item. */
+export interface Ware {
+  /** Printed price, or null when the book lists none for exactly this item. */
+  price: number | null;
+  /** Item Tier, 1 to 5. 0: mundane equipment and gear, which have none, and enhanced items that no table lists. */
+  tier: number;
+  rarity: Rarity;
+  /** Bought at the Grand Hall at once, reserved by a commission first, or neither. */
+  how: 'market' | 'commission' | null;
+  /** What it costs that way: a Very Rare commission costs a quarter more (15483). Null when it is not for sale. */
+  cost: number | null;
+  /** Why it is not for sale, in words for the player. */
+  no?: string;
+}
+/** Printed Tier of a consumable or a special item. For an enhanced item, the lowest Tier of the Enhanced tables that list it. */
+export const itemTier = (it: Finished): number => T.tiers.get(itemId(it)) ?? T.tiers.get(it.e) ?? 0;
+/** 7.5: Tier 3, 4, and 5 consumables and special items, and Enchanted +3, +4, and +5. No other quality has a rarity, whichever table lists the item. */
+export const rarityOf = (it: Finished): Rarity => { const n = Math.max(T.tiers.get(it.e) ?? 0, plusOf(it)); return n > 4 ? 'legendary' : n > 3 ? 'very rare' : n > 2 ? 'rare' : 'common'; };
+/** Price, Tier, rarity, and how a party with this APL can get it (7.5, 3742, and the Grand Hall, 15482 to 15483). */
+export function ware(it: Finished, apl: number): Ware {
+  const price = listPrice(it), rarity = rarityOf(it), w: Ware = { price, tier: itemTier(it), rarity, how: null, cost: null };
+  if (it.e.startsWith('trinket.')) return { ...w, no: 'Human Trinkets can be sold, but nobody sells them.' };
+  if (price === null || it.e === 'wpn.unarmed-combat') return { ...w, no: 'The book lists no price for this item, so it cannot be bought or commissioned.' };
+  if (isLegend(it.e)) return { ...w, no: 'A Legendary Artifact cannot be bought or commissioned.' };
+  if (rarity === 'legendary') return { ...w, no: 'Legendary items cannot be bought or commissioned.' };
+  if (rarity === 'very rare') return apl < 7 ? { ...w, no: 'A Very Rare item can be commissioned only by a party with APL 7 or higher.' } : { ...w, how: 'commission', cost: price + Math.floor(price / 4) };
+  return { ...w, how: rarity === 'rare' || it.e.startsWith('itm.') ? 'commission' : 'market', cost: price };
+}
+/** Every finished item with a printed price, once each, as a shop sees it at this APL. */
+export function wares(apl: number): (Ware & { item: Finished })[] {
+  const all = new Map<string, Finished>([...T.cost.keys()].map((e) => [itemId({ e }), { e }]));
+  for (const t of T.tables.values()) for (const x of t.entries as Entry[]) if (x.item?.qual) all.set(itemId(x.item), x.item);
+  return [...all.values()].map((item) => ({ item, ...ware(item, apl) }));
+}

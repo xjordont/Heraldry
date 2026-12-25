@@ -4,7 +4,8 @@ import type { EffectFile, Op, RuleSpec } from '../../src/engine/types.ts';
 
 /** A Special Ability that is only a tag or a statistic: the profile already carries it. */
 const plain: RuleSpec = {};
-const falls = (c: 'prone' | 'immobilized'): Op[] => [{ op: 'check', who: 'tgt', ab: 'STR', against: c, fail: [{ op: 'cond', to: 'tgt', c }] }];
+/** The target of an attack must pass a STR Check or become Prone. */
+const falls: Op[] = [{ op: 'check', who: 'tgt', ab: 'STR', against: 'prone', fail: [{ op: 'cond', to: 'tgt', c: 'prone' }] }];
 
 export default {
   batch: 'monsters-basic',
@@ -21,7 +22,7 @@ export default {
     'sa.pack-tactics': { mods: [{ q: 'dmgAdv', if: 'atk.attack && pack(self, tgt)' }] },
     'sa.pounce': {
       mods: [{ q: 'dmgAdv', if: "atk.attack && self.acting && run(self, tgt) >= 4", once: 'act' }],
-      on: [{ at: 'attackDone', once: 'act', if: 'self.acting && run(self, tgt) >= 4', do: [{ op: 'if', if: 'atk.dealt > 0', then: falls('prone') }] }],
+      on: [{ at: 'attackDone', once: 'act', if: 'self.acting && run(self, tgt) >= 4', do: [{ op: 'if', if: 'atk.dealt > 0', then: falls }] }],
     },
     'sa.small': plain,
     'sa.still-form': {
@@ -32,7 +33,7 @@ export default {
     'sa.undead': { mods: [{ q: 'condImmune', v: 'poisoned bleeding frightened sleeping' }] },
 
     /* ------------------------------------------ learning and Basic Mode profiles */
-    'mon.learn.dire-wolf.takedown': { on: [{ at: 'attackDamaged', if: "atk.ent == 'mon.learn.dire-wolf.bite'", do: falls('prone') }] },
+    'mon.learn.dire-wolf.takedown': { on: [{ at: 'attackDamaged', if: "atk.ent == 'mon.learn.dire-wolf.bite'", do: falls }] },
     'mon.basic.bandit.dirty-fighting': { mods: [{ q: 'dmg', v: 2, if: 'atk.attack && (tgt.prone || tgt.stunned || tgt.immobilized)' }] },
     'mon.basic.ogre.sweeping-blow': {
       on: [{ at: 'attackCrit', do: [
@@ -62,7 +63,7 @@ export default {
       }],
     },
     'mon.gorebeak-bear.multi-attack': plain,
-    'mon.gorebeak-bear.pin': { on: [{ at: 'attackDamaged', if: 'self.acting && hits(self, tgt) == 2', do: falls('immobilized') }] },
+    'mon.gorebeak-bear.pin': { on: [{ at: 'attackDamaged', if: 'self.acting && hits(self, tgt) == 2', do: [{ op: 'check', who: 'tgt', ab: 'STR', against: 'immobilized', fail: [{ op: 'cond', to: 'tgt', c: 'immobilized', until: 'roundEnd' }] }] }] },
 
     /* ----------------- Gargoyle: movement by Fly to somebody chosen by another rule */
     'mon.gargoyle.dive': {

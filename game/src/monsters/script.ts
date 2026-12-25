@@ -18,7 +18,7 @@ import { anyOf, foes, hpOf, primaryOf, settle } from './target.ts';
 
 const fit = (g: G, u: Unit): boolean => u.at === 'in' && u.hp > 0 && !u.x?.cut && !helpless(g.s, u) && !g.s.over;
 
-/** Marks a Recharge ability as used (7647). */
+/** Marks a Recharge ability as used (7644). */
 export function spend(u: Unit, id: string): void { if (!u.mon || !rechargeOf(u, id)) return; u.mon.spent[id] = true; touchUsed(u, `round:recharge:${id}`); }
 
 /** 7786 and 1960: Prone ends, spent Recharge abilities roll, and the Primary Target is determined, all before start-of-activation abilities. */
@@ -67,7 +67,7 @@ defOps({
           let roll: AiNote['roll'];
           // The gate comes last, so that no die is rolled for a step that could not happen anyway.
           if (a.gate) { const r = g.roll(6, `AI Step ${a.n}: ${a.name}`, { u: u.id, ent: a.id }); roll = { r, need: a.gate }; if (r < a.gate) { skip.push({ id: a.id, name: a.name, n: a.n, why: `rolled ${r}, needs ${a.gate}+` }); continue; } }
-          const i = pickOf(g, u, l), via = l.via[i];
+          const i = pickOf(g, u, l, a.name), via = l.via[i];
           report({ by: 'step', step: a.id, name: a.name, n: a.n, tgt: via.t, ...(roll ? { roll } : {}), ...(via.go ? road(via.go) : {}), ends: a.ends });
           spend(u, a.id);
           v.ends = a.ends; v.skip = []; v.none = 'done';
@@ -91,10 +91,10 @@ defOps({
         const go = p.goes.length ? way(g, u, p.goes) : null, hits = d.by === 'visible' ? swing(s, u, p, go) : null;
         report({ by: d.by, tgt: p.t, ...(d.blocked ? { blocked: v.was } : {}), ...(go ? road(go) : {}), ...(hits ? blows(g, u, hits, go) : {}) });
         v.plan = { t: p.t, hit: p.hit, fire: p.fire };
-        // Step 5 is movement and nothing else: only step 3 goes on to an attack (7662, 7664).
+        // Step 5 is movement and nothing else: only step 3 goes on to an attack (7673, 7675).
         if (d.by === 'guard') v.calm = 1;
         f.step = 3;
-        if (go?.path.length) g.push('move', { u: u.id, mode: go.mode, path: go.path, max: legsMax(n, go), move: 1 });
+        if (go?.path.length) g.push('move', { u: u.id, mode: go.mode, path: go.path, max: legsMax(n, go), move: 1, act: 1 });
         return;
       }
       case 3: take(f); f.step = 4; if (!fit(g, u)) return g.drop(); return;
@@ -119,9 +119,9 @@ defOps({
 });
 
 /** Settles which of several equal choices an ability makes. */
-export function pickOf(g: G, u: Unit, l: Look): number {
+export function pickOf(g: G, u: Unit, l: Look, what = l.act?.name ?? 'choice'): number {
   const s = g.s, name = (i: number): string => { const x = l.sels[i][0]; return x?.u?.length ? x.u.map((y) => s.units[y].name).join(' and ') : x?.at !== undefined ? sqName(s.map.w, x.at) : x?.sq?.length ? sqName(s.map.w, x.sq[0]) : `option ${i + 1}`; };
-  return anyOf(g, l.sels.length, `${u.name}: ${l.act?.name ?? 'choice'}`, name);
+  return anyOf(g, l.sels.length, `${u.name}: ${what}`, name);
 }
 const legsMax = (n: ReturnType<typeof legs>, go: Go): number => n.modes.find((m) => m.mode === go.mode)?.max ?? go.cost;
 const road = (go: Go): Partial<AiNote> => ({ to: go.end, cost: go.cost / 2, steps: go.path.length, mode: go.mode, ...(go.left > 0 ? { left: go.left / 2 } : {}), ...(go.met ? { met: true } : {}) });

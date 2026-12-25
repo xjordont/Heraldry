@@ -7,6 +7,8 @@ import { canPlace, distHalf } from '../engine/geom.ts';
 import { die } from '../engine/rng.ts';
 import { moved, touch } from '../engine/query.ts';
 import { aplOf, stand } from '../engine/setup.ts';
+import { ctx } from '../engine/flow.ts';
+import { LAND as LANDS } from '../engine/lands.ts';
 import { G2, objCells, occ } from '../engine/space.ts';
 import { squareName } from '../engine/summon.ts';
 import type { Ask, AskPoint, Choice, Json, Obj, Side, Sq, State, Unit } from '../engine/types.ts';
@@ -83,13 +85,20 @@ function rollSecondaries(g: G): void {
   g.emit('scenario', { k: 'secondary', ids: out });
 }
 /** 10.3: one Weather result for the adventure. */
-function rollWeather(g: G): void {
+function rollWeather(g: G, again = false): void {
   const s = g.s, l = T.weather.get(s.map.climate) ?? [];
   if (!l.length || variant(s, 'matched') || s.opts.weather === 'none') return;
-  const id = s.opts.weather ?? (() => { const r = g.roll(6, 'Weather'); return l.find((x) => r >= x.roll[0] && r <= x.roll[1])!.id as string; })();
+  const id = (again ? undefined : s.opts.weather) ?? (() => { const r = g.roll(6, 'Weather'); return l.find((x) => r >= x.roll[0] && r <= x.roll[1])!.id as string; })();
   s.scen.wea = id;
   g.emit('weather', { id });
 }
+/** The rules of the Weather in force. A Weather Shift holds back whatever has the mark (5315). */
+const weatherRules = (g: G): void => { for (const r of SCN.weathers.get(String(g.s.scen.wea ?? ''))?.rules ?? []) if (C.rules.has(r)) g.s.global.push({ r, id: g.id(), own: -1, wx: 1 }); };
+// 11427: a new result in the middle of the adventure begins as it would have at its start.
+LANDS.roll = (g) => {
+  rollWeather(g, true); weatherRules(g); touch(g.s); moved(g.s);
+  for (const x of g.s.global.filter((y) => y.wx === 1).reverse()) for (const t of [...C.rules.get(x.r)!.on].reverse()) if (t.at === 'battleStart' && (!t.if || t.if({ s: g.s, self: -1, tgt: -1, by: -1, own: -1, it: -1, src: null }))) g.push('prog', { c: ctx({ self: -1, own: -1, ent: C.rules.get(x.r)!.ent, rec: 1, ev: 1 }), ps: [{ p: t.prog, i: 0 }] });
+};
 
 /* ------------------------------------------------------------ Guard Points */
 
@@ -290,9 +299,10 @@ defOps({
           const d = SCN.secondaries.get(x.id)!.place![x.i].group!;
           layGroup(g, { name: d.name, at: x.at, units: d.units.flatMap((y) => Array.from({ length: a.value(y.n) }, () => ({ m: y.m }))), awake: d.awake, hostileToAll: d.hostileToAll, noCv: d.noCv, x: { ...(d.x ?? {}), sec: x.id }, guard: x.at });
         }
-        const rules = [...(def.rules ?? []), ...((s.scen.sec ?? []) as string[]).flatMap((id) => SCN.secondaries.get(id)?.rules ?? []), ...(SCN.weathers.get(String(s.scen.wea ?? ''))?.rules ?? []), 'core.bearer'];
+        const rules = [...(def.rules ?? []), ...((s.scen.sec ?? []) as string[]).flatMap((id) => SCN.secondaries.get(id)?.rules ?? []), 'core.bearer'];
         if (a.pve && def.clock) { rules.push(def.clock); s.scen.clock = def.clock; CLOCK.start(a, def.clock); }
         for (const r of rules) if (C.rules.has(r)) s.global.push({ r, id: g.id(), own: -1 });
+        weatherRules(g);
         moved(s); touch(s);
         v.turn = sides.length === 2 ? a.loser : 0; v.placed = [0, 0]; f.step = 16;
         break;

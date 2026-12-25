@@ -1,7 +1,7 @@
 [
   {
     "id": "rule.4",
-    "status": "implemented",
+    "status": "tested",
     "tests": [
       "rule.4 (1164): a combatant with AP spends it on actions, and a Monster has none and no use of the list",
       "rule.4 (1164): a Monster activates through its AI, and nobody is asked for its actions"
@@ -33,7 +33,7 @@
   },
   {
     "id": "rule.4-1",
-    "status": "implemented",
+    "status": "tested",
     "tests": [
       "rule.4-1 (1193): actions come in any order, and Moves need not come together",
       "rule.4-1 (1193): the same action may be repeated while its cost can be paid",
@@ -139,7 +139,7 @@
   },
   {
     "id": "act.hide",
-    "status": "implemented",
+    "status": "tested",
     "tests": [
       "act.hide (1250): 1 AP and no Check, outside the LOS of every enemy",
       "act.hide (1250): one enemy with LOS and no Cover in the way is enough to prevent it",
@@ -182,7 +182,7 @@
   },
   {
     "id": "act.reload",
-    "status": "implemented",
+    "status": "tested",
     "tests": [
       "act.reload (1289): the weapon begins reloaded, and after a ranged attack it cannot attack until 1 AP reloads it",
       "act.reload (1287): only a weapon that has been fired since it was last reloaded",
@@ -266,7 +266,7 @@
   },
   {
     "id": "rule.4-4-5",
-    "status": "implemented",
+    "status": "tested",
     "tests": [
       "rule.4-4-5 (1353): places a combatant past terrain and enemies, without a Reflex Attack",
       "rule.4-4-5 (1355): the destination must be legal, supported, and within the distance",
@@ -275,11 +275,11 @@
       "rule.4-4-5 (1355): the hazard of the destination applies after placement, and intervening terrain does not"
     ],
     "implementedBy": "engine lead",
-    "ruling": "Someone who can fly may choose empty air as the destination (1355). Nobody stays in the air after that, so a fall follows (1325)."
+    "ruling": "Someone who can fly may choose empty air as the destination (1355). Nobody stays in the air after that, so a fall follows (1325). They stand at the rim first, and someone who hovers stays there. Monsters and automatic choices never take empty air."
   },
   {
     "id": "rule.4-4-6",
-    "status": "implemented",
+    "status": "tested",
     "tests": [
       "rule.4-4-6 (1361): Push X\" moves the target up to X\" away from the source",
       "rule.4-4-6 (1363): Pull X\" moves the target up to X\" toward the source",
@@ -299,7 +299,7 @@
       "rule.4-4-6 (1381): pushed 3\" toward a ledge 2\" away, a Skeleton moves 2\" and then falls"
     ],
     "implementedBy": "engine lead",
-    "ruling": "1367 is for Tabletop Mode, and the game has Grid Mode only. In Grid Mode the controller chooses every square, so that a path may bend while each square is farther from the source or nearer to it (1369). Coming to a stop beside whoever pulls is a Collision with that combatant (1373)."
+    "ruling": "1367 is for Tabletop Mode, and the game has Grid Mode only. In Grid Mode the controller chooses every square, so that a path may bend while each square is farther from the source or nearer to it (1369). Coming to a stop beside whoever pulls is a Collision with that combatant (1373). A bent way ends when the distance is used up, where it runs straight on into terrain or a combatant, or where no legal square is left (1371, 1373). A way over an edge is chosen together with the place below it (1377, 1417)."
   },
   {
     "id": "rule.4-4-7",
@@ -357,7 +357,7 @@
   },
   {
     "id": "rule.4-5",
-    "status": "implemented",
+    "status": "tested",
     "tests": [
       "rule.4-5 (1427): a Reaction may be taken in the reacting combatant",
       "rule.4-5 (1429): a Reaction needs enough unspent AP",
@@ -400,7 +400,7 @@
   },
   {
     "id": "rule.4-6",
-    "status": "implemented",
+    "status": "tested",
     "tests": [
       "rule.4-6 (1457): a target must be legal when the action is declared, and a refused action costs nothing",
       "rule.4-6 (1463): an action whose target is no longer legal when it resolves has no effect, and its AP stays spent",
@@ -410,6 +410,6 @@
       "rule.4-6 (1465): a Move whose path a Reaction has closed ends where the mover is"
     ],
     "implementedBy": "engine lead",
-    "ruling": "The game checks a declaration before it is confirmed. An illegal one cannot be made and costs nothing, which stands for the abandoned declaration of 1463."
+    "ruling": "The game checks a declaration before it is confirmed. An illegal one cannot be made and costs nothing, which stands for the abandoned declaration of 1463. A mover who has to stop in the space of someone else goes back to the last legal position of the path (650, 1321, 1465). The op `divert` rejects a target after a failed Check, and the attacker chooses another legal one, or the attack is lost (1457)."
   }
 ]

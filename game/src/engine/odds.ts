@@ -2,10 +2,10 @@
 // It reads the same pool, armour plan, and modifiers as the roll itself, so it cannot disagree with the rules.
 import type { AtkDecl } from './attack.ts';
 import { attackRoll } from './attack.ts';
-import { avNet, avPlan, mult } from './hp.ts';
-import { amount, flag, mods } from './query.ts';
+import { avNet, avPlan, dropOf, mult, noFatal } from './hp.ts';
+import { amount, flag, lurking, mods } from './query.ts';
 import { pool, stepDie, type RollSpec } from './roll.ts';
-import { profile } from './unit.ts';
+import { facts, profile } from './unit.ts';
 import { PHYSICAL, type DmgType, type Src, type State, type Uid, type Unit } from './types.ts';
 
 /** Chances of every result, by whether it is a Critical Hit. Keys hold one amount for each damage type, base 256. */
@@ -22,6 +22,20 @@ function explosion(d: number, unit: number): [number, number][] {
   if (p > 0) out.push([sum * unit, p]);
   return out;
 }
+/** Several of them, when the target ignores some of the dice: the best, or those rolled first. */
+function dropped(l: { d: number; u: number }[], o: { n: number; first: boolean }): [number, number][] {
+  let st = new Map<string, { v: number[][]; p: number }>([['', { v: [], p: 1 }]]);
+  for (const { d, u } of l) {
+    const next = new Map<string, { v: number[][]; p: number }>();
+    // The dice of one chain: all but the last show the maximum. Beyond four in a row the chance does not matter.
+    for (const { v, p } of st.values()) for (let n = 0; n < 5; n++) for (let r = 1; r < d; r++) { const w = [...v, ...Array.from({ length: n }, () => [d, u]), [r, u]], k = o.first ? `${w.slice(0, o.n).join()}|${w.slice(o.n).reduce((a, x) => a + x[0] * x[1], 0)}` : w.map((x) => x.join('.')).sort().join(), q = p / d ** (n + 1), y = next.get(k); if (y) y.p += q; else next.set(k, { v: w, p: q }); }
+    st = next;
+  }
+  const m: M = new Map();
+  let sure = 0;
+  for (const { v, p } of st.values()) { const w = o.first ? v.slice(o.n) : [...v].sort((a, b) => b[0] - a[0]).slice(o.n); put(m, w.reduce((a, x) => a + x[0] * x[1], 0), p); sure += p; }
+  return [...m].map(([k, p]) => [k, p / sure]);
+}
 const flatDie = (d: number, unit: number): [number, number][] => Array.from({ length: d }, (_, i) => [(i + 1) * unit, 1 / d]);
 const LIMIT = 60_000;
 const cache = new Map<string, Dist>();
@@ -33,7 +47,7 @@ export function rollDist(s: State, sp: RollSpec, src: Src | null): Dist {
   for (const x of [...p.base, ...p.flat, ...p.bonus]) if (!types.includes(x.type)) types.push(x.type);
   const at = (t: DmgType): number => scale(types.indexOf(t));
   const ones = p.ones.map((m) => (m.m.raw === 'all' || amount(m) === 0 ? 'a' : '1')).join('') + (sp.master ? '1' : '');
-  const key = JSON.stringify([p.base, p.flat.map((f) => [f.n, f.type]), p.bonus, p.mode, p.crit, p.noCrit, p.noEx, ones, p.bump, p.max, p.fatal, p.deadly, !!sp.noTm]);
+  const key = JSON.stringify([p.base, p.flat.map((f) => [f.n, f.type]), p.bonus, p.mode, p.crit, p.noCrit, p.noEx, ones, p.bump, p.max, p.fatal, p.deadly, !!sp.noTm, sp.drop?.n, sp.drop?.first]);
   const hit = cache.get(key);
   if (hit) return hit;
   const ds: { d: number; u: number }[] = [];
@@ -44,7 +58,7 @@ export function rollDist(s: State, sp: RollSpec, src: Src | null): Dist {
   if (p.mode && n) ds.push({ d: top.sides, u: at(top.type) });
   let tm = 0, plain: M = new Map(), crit: M = new Map();
   if (!n) plain.set(0, 1);
-  else if (!p.mode && !ones && !p.bump && !p.max) {
+  else if (!p.mode && !ones && !p.bump && !p.max && !sp.drop) {
     // Independent dice: fold them in one by one, keeping track of "all 1s" and "at least one critical face".
     let st: { ones: number; base: number; plain: M; crit: M } = { ones: 1, base: 0, plain: new Map(), crit: new Map() };
     for (const { d, u } of ds) {
@@ -97,7 +111,7 @@ export function rollDist(s: State, sp: RollSpec, src: Src | null): Dist {
     }
     const byEx = new Map<string, { ex: number[]; m: M }>();
     for (const g of groups.values()) { if (!g.c) { put(plain, g.k, g.w); continue; } const id = g.ex.map((x) => `${ds[x].d}.${ds[x].u}`).sort().join(); let b = byEx.get(id); if (!b) byEx.set(id, (b = { ex: g.ex, m: new Map() })); put(b.m, g.k, g.w); }
-    for (const b of byEx.values()) { let m = b.m; for (const x of b.ex) m = fold(m, explosion(p.fatal ? stepDie(ds[x].d, 1) : ds[x].d, ds[x].u)); for (const [k, q] of m) put(crit, k, q); }
+    for (const b of byEx.values()) { let m = b.m; const boom = b.ex.map((x) => ({ d: p.fatal ? stepDie(ds[x].d, 1) : ds[x].d, u: ds[x].u })); if (sp.drop) m = fold(m, dropped(boom, sp.drop)); else for (const x of boom) m = fold(m, explosion(x.d, x.u)); for (const [k, q] of m) put(crit, k, q); }
   }
   if (p.deadly && p.base[0]) crit = fold(crit, flatDie(p.base[0].sides, at(p.base[0].type)));
   for (const b of p.bonus) for (let i = 0; i < b.n; i++) { const e = flatDie(b.sides, at(b.type)); plain = fold(plain, e); crit = fold(crit, e); }
@@ -120,14 +134,15 @@ export function summary(dist: Float64Array, need: number, crit: number): Odds {
 }
 const armour = new Map<string, Float64Array>();
 /** Chances of every total of the AV dice. */
-function avDice(dice: { d: number; master: boolean }[]): Float64Array {
-  const key = dice.map((x) => `${x.d}${x.master ? 'm' : ''}`).join();
+function avDice(dice: { d: number; master: boolean; max?: boolean }[]): Float64Array {
+  const key = dice.map((x) => `${x.d}${x.max ? 'x' : x.master ? 'm' : ''}`).join();
   const hit = armour.get(key);
   if (hit) return hit;
   let r: Float64Array = new Float64Array([1]);
   const used = new Set<string>();
   for (const x of dice) {
     const o: Float64Array = new Float64Array(r.length + x.d), m = x.master && !used.has('m');
+    if (x.max) { for (let i = 0; i < r.length; i++) o[i + x.d] = r[i]; r = o; continue; }
     if (m) used.add('m');
     for (let i = 0; i < r.length; i++) for (let k = 1; k <= x.d; k++) o[i + k] += (r[i] / x.d) * (m ? (k === 1 ? 1 / x.d : 1 + 1 / x.d) : 1);
     r = o;
@@ -137,20 +152,49 @@ function avDice(dice: { d: number; master: boolean }[]): Float64Array {
   return r;
 }
 export interface SoakOpts { block?: boolean; noAv?: boolean; /** Not an attack or a Power: no critical rider. */ plain?: boolean; /** Halved after a passed Check. */ half?: boolean }
+/** A distribution of damage by type as [physical, everything else after its multipliers, chance], one after the other. `rollDist` keeps its results, so this does too. */
+const GOT = new WeakMap<M, Map<string, { l: Float64Array; p: number }>>();
+function gathered(map: M, phys: boolean[], m: number[], half: boolean): { l: Float64Array; p: number } {
+  let by = GOT.get(map);
+  if (!by) GOT.set(map, (by = new Map()));
+  const key = `${half ? 'h' : ''}${m.join()}`, hit = by.get(key);
+  if (hit) return hit;
+  const got = new Map<number, number>();
+  let sum = 0;
+  for (const [k, p] of map) {
+    let ph = 0, rest = 0;
+    for (let i = 0; i < phys.length; i++) { const x = part(k, i), v = half ? x >> 1 : x; if (phys[i]) ph += v; else rest += Math.floor(v * m[i]); }
+    put(got, ph * 4096 + rest, p); sum += p;
+  }
+  const l = new Float64Array(got.size * 3);
+  let i = 0;
+  for (const [k, p] of got) { l[i++] = k >> 12; l[i++] = k & 4095; l[i++] = p; }
+  const r = { l, p: sum };
+  by.set(key, r);
+  return r;
+}
 /** What one combatant would suffer from a roll: AV, reductions, and damage-type traits (5.1.1), as chances for each amount. */
 export function soak(s: State, u: Unit, d: Dist, src: Src | null, by: Uid, o: SoakOpts = {}): { dist: Float64Array; crit: number } {
   const out = new Float64Array(256);
   out[0] += d.tm;
-  const plan = avPlan(s, u, src, by, !!o.block), dice = avDice(plan.dice), prim = src?.types[0] ?? d.types[0] ?? 'blunt';
+  const plan = avPlan(s, u, src, by, !!o.block), dice = avDice(plan.dice), prim = (src?.k === 'attack' ? d.types[0] : null) ?? src?.types[0] ?? d.types[0] ?? 'blunt';
   const m = d.types.map((t) => mult(s, u, t, src, by).m), phys = d.types.map((t) => PHYSICAL.has(t));
   const noCrit = flag(s, 'defNoCrit', u.id, { src, tgt: by, by });
   const reds = mods(s, 'reduce', u.id, { src, tgt: by, by }).map((x) => ({ n: x.m.dice ? x.m.dice.dice.reduce((a, z) => a + Number(z.n(x.c)) * (Number(z.sides(x.c)) + 1) / 2, 0) + x.m.dice.flat.reduce((a, z) => a + Number(z.f(x.c)) * z.sign, 0) : amount(x), t: x.m.type ? x.m.type.split(' ') : null })).sort((a, b) => (a.t ? 0 : 1) - (b.t ? 0 : 1));
   const halves = mods(s, 'reduce', u.id, { src, tgt: by, by, e: { k: 'half' } }).some((x) => x.m.type === 'half');
+  const body = phys.indexOf(true), quick = !reds.length && !halves && (phys.lastIndexOf(true) === body || m.every((x, i) => !phys[i] || x === 1));
   let critP = 0;
   const pass = (map: M, crit: boolean): void => {
     // The AV total matters only through what is left of it: gather equal results first.
     const net = new Map<number, number>();
     for (let i = 0; i < dice.length; i++) if (dice[i]) put(net, avNet(s, u, src, by, Math.max(0, plan.n + i), prim, { crit: crit && !o.plain, noAv: o.noAv }).n, dice[i]);
+    if (quick) {
+      // Most rolls: nothing but the AV against them. Only the physical damage and the rest in all matter, so equal ones are gathered first.
+      const g = gathered(map, phys, m, !!o.half), l = g.l, f = body < 0 ? 1 : m[body];
+      if (crit) critP += g.p;
+      for (const [av, q] of net) for (let i = 0; i < l.length; i += 3) { const ph = l[i]; out[Math.min(255, (ph > av ? Math.floor((ph - av) * f) : 0) + l[i + 1])] += l[i + 2] * q; }
+      return;
+    }
     for (const [k, p] of map) {
       if (crit) critP += p;
       const v = d.types.map((_, i) => { const x = part(k, i); return o.half ? Math.floor(x / 2) : x; });
@@ -171,17 +215,21 @@ export function soak(s: State, u: Unit, d: Dist, src: Src | null, by: Uid, o: So
 /** A Source that exists only to ask questions about an attack that has not been declared. */
 export function mockSrc(s: State, u: Unit, a: AtkDecl & { opts?: string[] }, w: number, x: { via?: boolean } = {}): Src {
   const p = profile(s, u, w, a.nat, a.how, a.two), chained = !x.via && u.acting && u.kind !== 'monster' && u.kind !== 'summon';
-  const hid = u.cond.some((c) => c.c === 'hidden') && !u.cond.some((c) => c.c === 'invisible');
   return {
     id: -9, k: 'attack', by: u.id, side: u.side, ent: p.ent, name: p.name, harmful: true, damaging: true, melee: p.melee, ranged: p.ranged, ...(p.thrown ? { thrown: true } : {}), ...(p.weapon >= 0 ? { weapon: p.weapon } : {}), ...(p.nat ? { nat: p.nat } : {}),
     types: [...new Set([...p.dice, ...p.flat].map((t) => t.type))], tg: [...a.t], aff: [...a.t], rx: [], reacted: [], opened: [], dodged: {}, dealt: {}, pool: {}, protectedUnits: [],
-    v: { nth: chained ? u.chain + 1 : 0, hid, moved: Number(u.x?.moved ?? 0), traits: p.traits, metal: p.metal, magical: p.magical, two: p.two, offhand: p.offhand && a.w2 === undefined, unarmed: p.unarmed, light: a.w2 !== undefined, ...(a.opts ? { opts: a.opts } : {}), ...(p.choice ? { dtype: (a.opts ?? []).map((o) => o.replace(/^type:/, '')).find((o) => p.choice!.includes(o as DmgType)) ?? p.choice[0] } : {}) },
+    v: { nth: chained ? u.chain + 1 : 0, ...lurking(u), moved: Number(u.x?.moved ?? 0), ...facts(s, u, p, a.w2 !== undefined), ...(a.opts ? { opts: a.opts } : {}), ...(p.choice ? { dtype: (a.opts ?? []).map((o) => o.replace(/^type:/, '')).find((o) => p.choice!.includes(o as DmgType)) ?? p.choice[0] } : {}) },
   } as unknown as Src;
+}
+/** The roll as it counts for one target, which may ignore some dice of a Critical Hit. */
+function guarded(s: State, sp: RollSpec, src: Src | null, t: Unit): RollSpec {
+  const drop = dropOf(s, t, src, sp.u), traits = sp.tgt < 0 && (sp.traits.includes('fatal') || sp.traits.includes('deadly')) && noFatal(s, t, src, sp.u) ? sp.traits.filter((x) => x !== 'fatal' && x !== 'deadly') : sp.traits;
+  return drop || traits !== sp.traits ? { ...sp, traits, ...(drop ? { drop: { n: drop.n, first: drop.first } } : {}) } : sp;
 }
 /** Exact chances of an attack against one of its targets, if nobody reacts. */
 export function attackOdds(s: State, u: Unit, a: AtkDecl & { opts?: string[]; reflex?: 1; via?: 1 }, t: Unit, o: SoakOpts & { src?: Src } = {}): Odds {
   const one = (w: number): { dist: Float64Array; crit: number } => {
-    const src = o.src ?? mockSrc(s, u, a, w, { via: !!a.via }), sp = attackRoll(s, u, { ...a, u: u.id }, src, w);
+    const src = o.src ?? mockSrc(s, u, a, w, { via: !!a.via }), sp = guarded(s, attackRoll(s, u, { ...a, u: u.id }, src, w), src, t);
     if (!sp.base.length && !sp.flat.length) return { dist: new Float64Array([1]), crit: 0 };
     return soak(s, t, rollDist(s, { ...sp, sid: -1 }, src), src, u.id, o);
   };
@@ -191,7 +239,7 @@ export function attackOdds(s: State, u: Unit, a: AtkDecl & { opts?: string[]; re
 }
 /** Exact chances of damage that is not an attack: a Power, a hazard, an ability. */
 export function harmOdds(s: State, sp: RollSpec, src: Src | null, t: Unit, o: SoakOpts & { save?: number } = {}): Odds {
-  const d = rollDist(s, sp, src), full = soak(s, t, d, src, sp.u, o);
+  const d = rollDist(s, guarded(s, sp, src, t), src), full = soak(s, t, d, src, sp.u, o);
   if (o.save) { const h = soak(s, t, d, src, sp.u, { ...o, half: true }); for (let i = 0; i < 256; i++) full.dist[i] = full.dist[i] * (1 - o.save) + h.dist[i] * o.save; }
   return summary(full.dist, t.hp > 0 ? t.hp + t.thp : 1, full.crit);
 }

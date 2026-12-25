@@ -190,8 +190,8 @@ function ReactPrompt({ t, a }: { t: Table; a: Ask }) {
         {a.options.map((c, i) => { const x = o?.options.find((y) => y.id === c.id), { ent, for: whom } = (c.data ?? {}) as { ent?: string; for?: Uid }, who = c.u !== undefined && many ? `${s.units[c.u].name}: ` : '', aid = whom !== undefined && whom >= 0 && c.u !== undefined && whom !== c.u ? ` for ${s.units[whom].name}` : ''; return (
           <div key={c.id} class="react-row"><button type="button" class={cx('option', c.id === 'no' && 'decline', c.no && 'no')} onClick={() => (c.no ? (t.play.said.value = c.no) : t.play.answer(c.id))}><b><kbd>{i + 1}</kbd>{who}{c.label}{aid}</b><Cost c={c.cost} /><span class="odd-line">{line(c.id === 'no' ? no : x)}{c.no && <small>{c.no}</small>}</span></button>{ent && <button type="button" class="card-link" onClick={() => show(ent)} aria-label={`${c.label}: the rule`}>Rule</button>}</div>
         ); })}
+        <p class="quiet">{u.name} has {u.ap} AP{o?.enemies !== undefined ? `, and ${o.enemies} more ${o.enemies === 1 ? 'enemy' : 'enemies'} can still attack them this round` : ''}.{o?.waits && u.ap <= 1 ? <strong> This is the last AP of a Hero who has not activated yet.</strong> : o?.waits ? ` ${u.name} has not activated yet.` : ''}</p>
       </div>
-      <p class="quiet">{u.name} has {u.ap} AP{o?.enemies !== undefined ? `, and ${o.enemies} more ${o.enemies === 1 ? 'enemy' : 'enemies'} can still attack them this round` : ''}.{o?.waits && u.ap <= 1 ? <strong> This is their last AP, and they have not activated yet.</strong> : o?.waits ? ' They have not activated yet.' : ''}</p>
     </Prompt>
   );
 }

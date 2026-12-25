@@ -15,6 +15,8 @@ export interface Tables {
   cost: Map<string, number>;
   /** Printed price of a finished item with a quality. */
   finished: Map<string, number>;
+  /** Printed Tier of consumables and special items by id, and the lowest Tier of the Enhanced tables that list a finished item, by itemId. */
+  tiers: Map<string, number>;
   legend: Set<string>;
   /** Monsters that only a scenario uses. */
   own: Set<string>;
@@ -22,21 +24,32 @@ export interface Tables {
 const none = (): never => { throw new Error('No scenario data loaded'); };
 export let T: Tables = new Proxy({} as Tables, { get: none });
 
-export const itemId = (it: { e: string; qual?: string[]; plus?: number }): string => `${it.e}|${[...(it.qual ?? [])].sort().join()}|${it.plus ?? 0}`;
+export type Finished = Pick<ItemInst, 'e' | 'qual' | 'plus'>;
+const PLUS = /\.enchanted-(\d)$/;
+/** X of 'Enchanted +X', from the quality or from `plus`, whichever the item carries. */
+export const plusOf = (it: Finished): number => Math.max(it.plus ?? 0, ...(it.qual ?? []).map((q) => Number(PLUS.exec(q)?.[1] ?? 0)));
+/** One key for each finished item, however its qualities are written. */
+export const itemId = (it: Finished): string => `${it.e}|${(it.qual ?? []).filter((q) => !PLUS.test(q)).sort().join()}|${plusOf(it)}`;
 const group = (l: Row[]): Map<string, Row[]> => { const m = new Map<string, Row[]>(); for (const x of l ?? []) { const a = m.get(x.climate); if (a) a.push(x); else m.set(x.climate, [x]); } return m; };
 
 export function setTables(raw: Raw): void {
-  const cost = new Map<string, number>(), finished = new Map<string, number>(), roles = new Map<string, string>(), legend = new Set<string>();
+  const cost = new Map<string, number>(), finished = new Map<string, number>(), roles = new Map<string, string>(), tiers = new Map<string, number>(), legend = new Set<string>();
   for (const f of ['weapons', 'armours', 'shields', 'potions', 'poisons', 'scrolls', 'gear', 'special-items', 'trinkets']) for (const x of raw[f] ?? []) if (x.cost !== undefined && x.cost !== null) cost.set(x.id, x.cost);
-  for (const x of raw.enhanced ?? []) finished.set(itemId({ e: x.base, qual: x.qualities, plus: x.plus }), x.value);
+  for (const f of ['potions', 'poisons', 'scrolls', 'special-items']) for (const x of raw[f] ?? []) tiers.set(x.id, x.tier);
+  // A row that names a special shield is that shield, and says nothing of the mundane one under it.
+  for (const x of raw.enhanced ?? []) if (!x.item) { const k = itemId({ e: x.base, qual: x.qualities, plus: x.plus }); finished.set(k, x.value); tiers.set(k, Math.min(x.tier, tiers.get(k) ?? 9)); }
   for (const f of ['monsters', 'scenario-monsters']) for (const x of raw[f] ?? []) if (x.role) roles.set(x.id, x.role);
   for (const x of raw['special-items'] ?? []) if (x.tier === 5) legend.add(x.id);
   T = {
     scenarios: new Map((raw.scenarios ?? []).map((x: Row) => [x.id, x])), secondary: group(raw.secondary), weather: group(raw.weather), random: raw['random-monsters'] ?? [],
     treasure: raw.treasure?.rows ?? [], tables: new Map((raw.treasure?.tables ?? []).map((x: Row) => [x.id, x])), maps: new Map((raw.maps ?? []).map((x: Row) => [`scn.${x.id}`, x])),
-    roles, cost, finished, legend, own: new Set((raw['scenario-monsters'] ?? []).map((x: Row) => x.id)),
+    roles, cost, finished, tiers, legend, own: new Set((raw['scenario-monsters'] ?? []).map((x: Row) => x.id)),
   };
 }
-/** List price of one item, in Coins (7.2 and 7.11): the finished price if one is printed, and otherwise the price before the quality was granted. */
-export function priceOf(it: Pick<ItemInst, 'e'> & { qual?: string[]; plus?: number }): number { return T.finished.get(itemId(it)) ?? T.cost.get(it.e) ?? 0; }
+/** Printed price of exactly this item, or null: without one, an enhanced item cannot be purchased, commissioned, or upgraded (3742). */
+export const listPrice = (it: Finished): number | null => (it.qual?.length || it.plus ? T.finished.get(itemId(it)) : T.cost.get(it.e)) ?? null;
+/** Base value of one item, in Coins (7.2 and 7.11): its printed price, and otherwise its value before the last quality was granted. */
+export function priceOf(it: Finished): number {
+  for (let qual = it.qual ?? [], plus = it.plus; ; qual = qual.slice(0, -1), plus = 0) { const p = listPrice({ e: it.e, qual, plus }); if (p !== null || !(qual.length || plus)) return p ?? 0; }
+}
 export const isLegend = (e: string): boolean => T.legend.has(e);

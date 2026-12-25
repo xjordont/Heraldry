@@ -20,8 +20,8 @@ export const CORE: EffectFile = {
     'cond.burning': { name: 'Burning', on: [{ at: 'roundEnd', do: [{ op: 'damage', to: 'self', roll: '1', type: 'fire', noDodge: true }] }] },
     'cond.poisoned': { name: 'Poisoned', on: [{ at: 'actEnd', do: [{ op: 'damage', to: 'self', roll: "1d(v('d'))", type: 'poison', noDodge: true }] }] },
     'core.take-item': { name: 'Pick up an item', acts: [{ id: 'take', name: 'Pick up', cost: { ap: 1 }, do: [{ op: 'custom', fn: 'takeItem' }] }] },
-    'core.harsh-omen': { name: 'Harsh Omen', mods: [{ q: 'check', v: -1, once: 'round' }] },
-    'core.mark-of-chaos': { name: 'Mark of Chaos', mods: [{ q: 'castDis', once: 'round' }] },
+    'core.harsh-omen': { name: 'Harsh Omen', mods: [{ q: 'check', v: -1, once: 'next' }] },
+    'core.mark-of-chaos': { name: 'Mark of Chaos', mods: [{ q: 'castDis', once: 'next' }] },
     'core.sapping-chill': { name: 'Sapping Chill', on: [{ at: 'actStart', do: [{ op: 'ap', to: 'self', n: -1 }, { op: 'revoke', to: 'self', rule: 'core.sapping-chill' }] }] },
     // Lingering injuries that last (5.8, 1827 to 1843). The others act once, in the frame `injury`. A Mangled Arm also stows what is illegal: unit.ts `stow`.
     'inj.3': { name: 'Perforated Bowel', mods: [{ q: 'hpMax', v: -4 }] },

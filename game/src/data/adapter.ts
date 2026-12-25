@@ -70,7 +70,7 @@ export function adapt(raw: Raw): Adapted {
     return {
       id: it.e.startsWith('itm.') ? it.e : w.id, name: w.name, hands: w.hands, versatile: traits.includes('versatile'), dice: terms(w.dmg), flat: flats(w.dmg), dice2: w.two ? terms(w.two) : null, flat2: w.two ? flats(w.two) : null,
       choice: w.choice ?? null, traits, range: w.range, req, metal: w.metal || (it.qual ?? []).some((q) => quals.get(q)?.metal), magical: !!w.of || plusOf(it) > 0, plus: plusOf(it), quals: it.qual ?? [],
-      ...(w.id === 'wpn.throwing-knives' || w.base === 'wpn.throwing-knives' ? { one: true } : {}), ...(w.qty !== undefined ? { qty: w.qty } : {}),
+      ...(w.id === 'wpn.throwing-knives' || w.base === 'wpn.throwing-knives' ? { one: true } : {}), ...(w.qty !== undefined ? { qty: w.qty } : {}), ...(w.pair ? { pair: true } : {}),
       rules: [...own(it.e, w.id, w.base), ...mats.map((m) => `mat.${m}`)],
     };
   });
@@ -161,14 +161,16 @@ export function adapt(raw: Raw): Adapted {
   };
   hired('hirelings', 'hireling');
   hired('companions', 'companion');
-  for (const w of list('wild-shape')) nat(w.attack as MonsterAttackGen);
+  // 3221: the natural attack of a form is no weapon for the rules that speak of weapons.
+  for (const w of list('wild-shape')) attacks.get(nat(w.attack as MonsterAttackGen))!.weapon = false;
 
   // Ancestry statlines and trait choices that are a number or a name in a table (6.8, 6.9).
-  for (const a of ancestries.values()) if (a.dark) params[a.id] = { name: a.senses, mods: [{ q: /^Superior/.test(a.senses) ? 'superDark' : 'darkvision', v: a.dark }] };
+  // Superior Darkvision of a Hero reaches farther and no more: Magical Darkness stops it too (2197). That of a Monster does not stop there (7765).
+  for (const a of ancestries.values()) if (a.dark) params[a.id] = { name: a.senses, mods: [{ q: 'darkvision', v: a.dark }] };
   for (const t of traits.values()) {
     for (const ty of (t.types as string[] | undefined) ?? []) params[`${t.id}.${ty}`] = { name: t.name, mods: [{ q: 'resist', v: ty }] };
     const teeth = /natural melee weapon occupying \*\*0 Hands\*\*: \*\*(\d+d\d+) (\w+) damage\*\*, \*\*Finesse\*\*/.exec(t.effect ?? '');
-    if (teeth) attacks.set(t.id, { id: t.id, name: t.name, kind: 'melee', reach: 1, dmg: [{ roll: `${teeth[1]} + (self.dexMod)`, type: teeth[2] as DmgType }] });
+    if (teeth) attacks.set(t.id, { id: t.id, name: t.name, kind: 'melee', reach: 1, dmg: [{ roll: teeth[1], type: teeth[2] as DmgType }], traits: ['finesse'], ab: 'DEX', weapon: true });
   }
 
   const power = (p: Row): PowerProfile => ({ id: p.id, name: p.name, trad: p.trad, tier: p.tier, ap: p.ap ?? 0, nrg: p.nrg ?? 0, blood: p.blood ?? 0, reaction: !!p.reaction });

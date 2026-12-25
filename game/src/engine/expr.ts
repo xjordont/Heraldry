@@ -26,13 +26,19 @@ export interface Vocabulary {
   member: Record<string, (c: ECtx, u: number, ...a: any[]) => any>;
   atk: Record<string, (c: ECtx) => any>;
   /** Arguments from the index `lazy` on arrive as closures: `count('allies', self, 'adj', it.undead)` asks the last one for each combatant. */
-  fn: Record<string, { args: number | [number, number]; lazy?: number; run: (c: ECtx, ...a: any[]) => any }>;
+  fn: Record<string, { args: number | [number, number]; lazy?: number; /** A word written as an argument must be one of these. */ words?: ReadonlySet<string>; run: (c: ECtx, ...a: any[]) => any }>;
   constant: Record<string, (c: ECtx) => any>;
+  /** `at(t0)`, `at('mark:camp')`: a place word as a value (target.ts). */
+  place: (word: string) => Fn;
 }
-export const VOC: Vocabulary = { member: {}, atk: {}, fn: {}, constant: {} };
+export const VOC: Vocabulary = { member: {}, atk: {}, fn: {}, constant: {}, place: (w) => { throw new Error(`No places yet: "${w}"`); } };
 
 /** The names of combatants that every rule knows. */
 export const ROLES: ReadonlySet<string> = new Set(['self', 'tgt', 'by', 'own', 'it']);
+/** Members that give another combatant, or -1 for nobody. An op may name them too: `to: 'self.primary'`. */
+export const IDS: ReadonlySet<string> = new Set(['primary', 'lastHit', 'maker']);
+/** Words that a quoted argument may be, by function: 'count', 'atk.of', or '.spentOn' for a member. Anything else there fails the build. */
+export const WORDS: Record<string, (ReadonlySet<string> | undefined)[]> = {};
 const ABIL: Record<string, 0 | 1 | 2 | 3> = { STR: 0, DEX: 1, INT: 2, SPI: 3 };
 
 type Tok = { t: 'num'; v: number } | { t: 'str'; v: string } | { t: 'id'; v: string } | { t: 'op'; v: string };
@@ -102,8 +108,9 @@ export function compile(src: string | number): Fn {
       const f = VOC.member[m.v];
       if (!f) throw new Error(`Expression "${src}": unknown member "${m.v}"`);
       const b = base;
-      if (peek('(')) { p++; const a = args(); return (c) => { const u = b(c); return u < 0 ? 0 : (f as any)(c, u, ...a.map((x) => x(c))); }; }
-      return (c) => { const u = b(c); return typeof u === 'number' && u >= 0 ? f(c, u) : 0; };
+      if (peek('(')) { p++; const a = args(`.${m.v}`); return (c) => { const u = b(c); return u < 0 ? 0 : (f as any)(c, u, ...a.map((x) => x(c))); }; }
+      const none = IDS.has(m.v) ? -1 : 0;
+      return (c) => { const u = b(c); return typeof u === 'number' && u >= 0 ? f(c, u) : none; };
     }
     if (id === 'atk') {
       need('.');
@@ -111,14 +118,17 @@ export function compile(src: string | number): Fn {
       if (!m || m.t !== 'id' || !VOC.atk[m.v]) throw new Error(`Expression "${src}": unknown fact "atk.${m && m.v}"`);
       const f = VOC.atk[m.v];
       if (f.length > 1 && !peek('(')) throw new Error(`Expression "${src}": atk.${m.v} needs an argument in brackets`);
-      if (peek('(')) { p++; const a = args(); return (c) => (c.src ? (f as any)(c, ...a.map((x) => x(c))) : 0); }
+      if (peek('(')) { p++; const a = args(`atk.${m.v}`); return (c) => (c.src ? (f as any)(c, ...a.map((x) => x(c))) : 0); }
       return (c) => (c.src ? f(c) : 0);
     }
     if (peek('(')) {
       p++;
+      // The one argument of at() is a place word, not a value: at(t0), at($sq), at('mark:camp').
+      if (id === 'at') { const w = toks[p++]; if (!w || (w.t !== 'id' && w.t !== 'str')) throw new Error(`Expression "${src}": at() takes a place`); need(')'); return VOC.place(w.v); }
       const f = VOC.fn[id];
       if (!f) throw new Error(`Expression "${src}": unknown function "${id}"`);
-      const a = args();
+      if (f.words) for (let i = p, d = 1; i < toks.length && d > 0; i++) { const k = toks[i]; if (k.t === 'op') d += k.v === '(' ? 1 : k.v === ')' ? -1 : 0; else if (k.t === 'str' && !f.words.has(k.v)) throw new Error(`Expression "${src}": ${id} knows no word "${k.v}". It is one of: ${[...f.words].join(' ')}`); }
+      const a = args(id);
       const [lo, hi] = Array.isArray(f.args) ? f.args : [f.args, f.args];
       if (a.length < lo || a.length > hi) throw new Error(`Expression "${src}": ${id} takes ${lo}${hi > lo ? ` to ${hi}` : ''} arguments`);
       const run = f.run;
@@ -131,10 +141,15 @@ export function compile(src: string | number): Fn {
     if (!k) throw new Error(`Expression "${src}": unknown name "${id}"`);
     return k;
   };
-  const args = (): Fn[] => {
+  const args = (of: string): Fn[] => {
     const a: Fn[] = [];
     if (eat(')')) return a;
-    do a.push(ternary()); while (eat(','));
+    do {
+      const t = toks[p], at = p, ok = WORDS[of]?.[a.length], z = toks[p + 1];
+      // The distance words of a query stand with or without quotation marks, as in an op.
+      if ((of === 'count' || of === 'nearest') && t?.t === 'id' && (t.v === 'adj' || t.v === 'melee') && z?.t === 'op' && (z.v === ',' || z.v === ')')) { p++; const w = t.v; a.push(() => w); } else a.push(ternary());
+      if (ok && t?.t === 'str' && p === at + 1 && !ok.has(t.v)) throw new Error(`Expression "${src}": ${of}() knows no "${t.v}"`);
+    } while (eat(','));
     need(')');
     return a;
   };

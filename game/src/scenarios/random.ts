@@ -15,20 +15,24 @@ const key = (p: Pack[]): string => p.map((x) => `${x.n}x${x.mon}`).sort().join('
 export const packName = (p: Pack[]): string => p.map((x) => (x.n > 1 ? `${x.n} ${C.name(x.mon)}` : C.name(x.mon))).join(', ');
 const counts = (l: Pack[][], role: string): number => l.reduce((n, p) => n + p.reduce((m, x) => m + (roleOf(x.mon) === role ? x.n : 0), 0), 0);
 
+/** The ten results of one column (9.8): a Climate, the band of an APL, and the number of Heroes in the party that the Group is placed against. */
+export function column(climate: string, apl: number, heroes: number): Pack[][] {
+  const t = T.random.find((x) => x.climate === climate && apl >= x.apl[0] && apl <= x.apl[1]);
+  if (!t) throw new Error(`No Random Monster table for ${climate} at APL ${apl}`);
+  return (t.rows as { roll: number; cells: { heroes: string; group: Pack[] }[] }[]).map((r) => r.cells[heroes - 1].group);
+}
 /** One Random Monster Group beside those already made (9.8). */
 export function rollPack(g: G, s: State, climate: string, made: Pack[][], heroes: number): Pack[] {
-  const t = T.random.find((x) => x.climate === climate && s.apl >= x.apl[0] && s.apl <= x.apl[1]);
-  if (!t) throw new Error(`No Random Monster table for ${climate} at APL ${s.apl}`);
-  const cells = (t.rows as { roll: number; cells: { heroes: string; group: Pack[] }[] }[]).map((r) => r.cells[heroes - 1].group);
-  const seen = new Set(made.map(key)), elites = new Set(made.flatMap((p) => p.filter((x) => roleOf(x.mon) === 'Elite').map((x) => x.mon)));
-  const twice = (p: Pack[]): boolean => p.some((x) => roleOf(x.mon) === 'Elite' && elites.has(x.mon));
+  const cells = column(climate, s.apl, heroes), seen = new Set(made.map(key)), elites = new Set(made.flatMap((p) => p.filter((x) => roleOf(x.mon) === 'Elite').map((x) => x.mon)));
+  const twice = (p: Pack[]): boolean => p.some((x) => elites.has(x.mon));
+  if (cells.every(twice)) throw new Error('Every result repeats an Elite');
+  // 10549: once no unused legal result is left, a Group may repeat, and an Elite still may not.
   const open = cells.some((p) => !seen.has(key(p)) && !twice(p));
-  if (!open && cells.every(twice)) throw new Error('Every result repeats an Elite');
   const roll = (): Pack[] => { for (;;) { const p = cells[g.roll(10, `Random Monsters, group ${made.length + 1}`) - 1]; if (!twice(p) && (!open || !seen.has(key(p)))) return p; } };
   let p = roll();
-  const all = [...made, p];
-  if (['Cannon', 'Controller'].some((r) => counts([p], r) > 0 && counts(all, r) > 1)) p = roll();
+  // 10551: one more roll for a second Cannon or Controller, and then whatever comes, the same Group included.
+  if (['Cannon', 'Controller'].some((r) => counts([p], r) > 0 && counts([...made, p], r) > 1)) p = roll();
   return p.map((x) => ({ ...x }));
 }
-/** 10.6.8: one more of each Minion in a group, for parties of 4 Heroes. */
+/** 10.6.8: one more Minion in a Group of them, for parties of 4 Heroes. No printed Group has two kinds of Minion. */
 export const swarm = (s: State, m: string, n: number, on: boolean): number => n + (on && s.opts.size === 4 && roleOf(m) === 'Minion' ? 1 : 0);

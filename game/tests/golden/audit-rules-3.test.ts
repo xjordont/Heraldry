@@ -1,7 +1,7 @@
 // The audit of chapter 3 of the rulebook, lines 989 to 1160: what an ordinary test of the round misses.
 // Every expected result was worked out by hand from source/Heraldry_RC529.md. Numbers in comments are its lines.
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { JUDGE } from '../../src/engine/battle.ts';
+import { JUDGE, mayRecover } from '../../src/engine/battle.ts';
 import { cloneState } from '../../src/engine/clone.ts';
 import { defOps, OPS } from '../../src/engine/core.ts';
 import { begin } from '../../src/engine/index.ts';
@@ -50,6 +50,15 @@ const LAB: EffectFile = {
     'a3.watch': { name: 'Watch', on: [{ at: 'actEnd', who: 'enemy', do: [say('answers the end')] }] },
     'a3.lash': { name: 'Lash', on: [{ at: 'actStart', do: [{ op: 'attack', who: 'self', at: 'enemies(self, 1)', how: 'melee' }] }] },
     'a3.chill': { name: 'Chill', aura: [{ r: 3, who: 'other', on: [{ at: 'roundEnd', do: [{ op: 'lose', to: 'it', roll: '1' }] }] }] },
+    'a3.surplus': { name: 'Surplus', mods: [{ q: 'apMax', v: 3 }] },
+    'a3.sting': { name: 'Sting', acts: [{ id: 'sting', name: 'Sting', cost: { ap: 1 }, target: [{ t: 'unit', who: 'enemy', range: 40 }], do: [{ op: 'lose', to: 'tgt', roll: '2' }] }] },
+    'a3.wake-2': { name: 'Wakes with Group 2', on: [{ at: 'actStart', who: 'any', if: 'it.group == 2', do: [{ op: 'wake', who: 'self' }] }] },
+    'a3.bell': { name: 'Bell' },
+    'a3.hasty': { name: 'Hasty call', on: [{ at: 'actStart', who: 'enemy', if: "has(it, 'a3.bell')", once: 'adventure', do: [{ op: 'summon', key: IMP, at: 'near', range: 3, act: true }] }] },
+    // What else a rule can say of the Initiative roll: Advantage (11418), two rolls to choose from (15420), and no roll (15838).
+    'a3.init-adv': { name: 'Riddle solved', mods: [{ q: 'custom', if: "e('k') == 'initAdv'" }] },
+    'a3.init-twice': { name: 'Mirage', mods: [{ q: 'custom', if: "e('k') == 'initTwice'" }] },
+    'a3.init-skip': { name: 'Finale', mods: [{ q: 'custom', if: "e('k') == 'initSkip'" }] },
     // World rules, held by nobody.
     'a3.sky': { name: 'Sky', on: [{ at: 'roundEnd', do: [say('sky')] }] },
     'a3.sea': { name: 'Sea', on: [{ at: 'roundEnd', do: [say('sea')] }] },
@@ -140,6 +149,8 @@ const duel = (o: TableOpts, side: Side = 0): Table => { const t = table({ mode: 
 const totals = (t: Table, i = 0): number[] => t.evs('initiative')[i].rolls.map((x: { total: number }) => x.total);
 const effect = (t: Table, who: string, r: string, exp: Expiry): Table => t.run((g) => { attach(g, g.s.units[t.id(who)], r, t.id(who), exp); });
 const world = (t: Table, ...rs: string[]): Table => t.set((s) => { for (const r of rs) s.global.push({ r, id: s.nextId++, own: -1 }); });
+/** Inside the Monster `by`, as 7766 has it: off the battlefield. */
+const swallow = (t: Table, who: string, by: string): Table => t.set((s) => { const u = s.units[t.id(who)]; u.fromSq = u.sq; u.at = 'swallowed'; u.by = t.id(by); });
 const has = (t: Table, who: string, c: string): boolean => t.u(who).cond.some((x) => x.c === c);
 
 /* ==================================================================== tests */
@@ -219,6 +230,60 @@ describe('3 and 3.1: the round', () => {
 });
 
 describe('3.2: the Initiative Phase', () => {
+  it('rule.3-2 (1025): a swallowed Hero refreshes AP too, and may activate', () => {
+    // 7766: "A swallowed combatant that uses AP remains eligible to activate while swallowed", and AP come only from the refresh.
+    const t = swallow(table({ rows: [`AB${GAP}W`], who: { A: plain(), B: plain({ ap: 0 }), W: bones() } }), 'B', 'W').dice([20, 12]);
+    play(t).free();
+    expect(t.u('B').ap).toBe(3);
+    expect(offered(t)).toEqual(['A', 'B']);
+  });
+  it('rule.3-2 (1027): Advantage on the next Initiative roll adds one die and keeps the higher, for one round', () => {
+    // 11418. Side 0: 5 and 13, so 13, against 12. In Round 2 one die each: 5 against 12.
+    const t = table({ mode: 'pvpve', rows: ['A...B'], who: { A: plain(), B: foe() } });
+    effect(t, 'A', 'a3.init-adv', { t: 'roundStart', r: 1 }).dice([20, 5], [20, 13], [20, 12]);
+    play(t);
+    expect(t.left).toBe(0);
+    expect(totals(t)).toEqual([13, 12]);
+    t.dice([20, 5], [20, 12]);
+    rest(t);
+    expect(t.left).toBe(0);
+    expect(totals(t, 1)).toEqual([5, 12]);
+    // In solo and cooperative play too: 5 and 12 make 12, and the Party Phase is first (14753).
+    const u = table({ rows: ['A'], who: { A: plain({ rules: ['a3.init-adv'] }) } }).dice([20, 5], [20, 12]);
+    play(u);
+    expect(u.left).toBe(0);
+    expect(u.s.monstersFirst).toBe(false);
+  });
+  it('rule.3-2 (1027): a side that rolls twice uses the result it prefers', () => {
+    // 15420. In competitive play 5 and 13 against 12.
+    const t = table({ mode: 'pvpve', rows: ['A...B'], who: { A: plain({ rules: ['a3.init-twice'] }), B: foe() } }).dice([20, 5], [20, 13], [20, 12]);
+    play(t);
+    expect(t.left).toBe(0);
+    expect(t.s.init).toBe(0);
+    // In PvE the lower roll can be the better one: the party may want the Monster Phase first. 15 and 13 are the same, and nobody is asked.
+    const pick = (a: number, b: number, want?: string): Table => { const u = table({ rows: ['A'], who: { A: plain({ rules: ['a3.init-twice'] }) } }).dice([20, a], [20, b]); if (want) u.say(want); return play(u); };
+    expect([pick(5, 13, '1d20 = 5').s.monstersFirst, pick(5, 13, '1d20 = 13').s.monstersFirst]).toEqual([true, false]);
+    expect(pick(15, 13).asked).toEqual([]);
+  });
+  it('rule.3-2 (1027): where a rule says so, Round 1 has no PvE Initiative and the Party Phase is first', () => {
+    // 15838. No die in Round 1. In Round 2 a 3 puts the Monster Phase first.
+    const t = table({ rows: ['A'], who: { A: plain() } });
+    t.set((s) => { s.global.push({ r: 'a3.init-skip', id: s.nextId++, own: -1, until: { t: 'roundStart', r: 1 } }); }).dice([20, 3]);
+    play(t);
+    expect(t.left).toBe(1);
+    expect(story(t, 'phase')).toEqual(['phase party']);
+    expect(t.u('A').ap).toBe(3);
+    rest(t);
+    expect(t.left).toBe(0);
+    expect(t.s.monstersFirst).toBe(true);
+  });
+  it('rule.3-2 (1037): a side that was given the first activation and has nobody eligible Passes, and the other goes on', () => {
+    // B has 3 - 3 = 0 AP. Side 0 wins and lets side 1 begin.
+    const t = table({ mode: 'pvpve', rows: ['A...B'], who: { A: plain(), B: foe({ rules: ['a3.drain-3'] }) } }).dice([20, 15], [20, 5]);
+    t.stop = true;
+    first(play(t), 1);
+    expect(story(t, 'pass', '+')).toEqual(['pass 1', '+A']);
+  });
   it('rule.3-2 (1025): a Knocked Out Hero on the battlefield refreshes AP too, and may activate once they are healed', () => {
     // 1049 to 1053: B is on the battlefield, has 3 AP, and has not activated. Only Knocked Out prevents it (1938).
     const t = pve({ rows: ['ABC'], who: { A: plain({ rules: ['a3.mend'] }), B: down({ ap: 0 }), C: plain() } });
@@ -355,6 +420,17 @@ describe('3.3: the Party Phase', () => {
     expect(two).toHaveLength(2);
     expect([...t.asked, t.ask!].some((q) => two.every((id) => q.options.some((o) => o.u === id)))).toBe(true);
   });
+  it('rule.3-3 (1059): after the Pass, a Summon that would activate at once waits until the next round as well', () => {
+    // 5342: "unless the caster's side has already Passed this round (3.3.3), in which case the Summon does not activate until the next round".
+    const t = duel({ rows: ['A...........B.D'], who: { A: plain({ rules: ['a3.hasty'] }), B: foe(), D: foe({ rules: ['a3.bell'] }) } });
+    go(t, 'A', 'B', 'D');
+    expect(story(t, 'pass').slice(0, 2)).toEqual(['pass 0', 'pass 1']);
+    const imp = t.s.units[t.s.units.length - 1];
+    expect(imp).toMatchObject({ kind: 'summon', side: 0, at: 'in', ap: 2, acted: false });
+    expect(acted(t)).toEqual(['A', 'B', 'D']);
+    expect(t.s.round).toBe(2);
+    expect(offered(t)).toContain(imp.name);
+  });
   it('rule.3-3 (1059): a Summon made inside a granted activation activates when the activation of its caster ends', () => {
     // 5342: "each placed Summon takes one activation immediately after the caster's activation ends." The caster is B, not A.
     const t = pve({ rows: ['ABC'], who: { A: plain({ rules: ['a3.again'] }), B: { plain: [0, 0, 0, 3], nrg: 5, rec: { cls: 'cls.sorcerer', powers: [IMP_POWER], lvl: 1 } }, C: plain() } });
@@ -366,6 +442,31 @@ describe('3.3: the Party Phase', () => {
 });
 
 describe('3.3.1: one activation', () => {
+  /** A grants B an activation, and B, in it, grants A one (7519: "even if they already activated this round"). A has 6 AP, 1 of them spent. */
+  const twice = (o: TableOpts, start: (o: TableOpts) => Table): Table => choose(start(o), 'A').act('ability:a3.again#act.again', 'B').act('ability:a3.again#act.again', 'A');
+  const both = { A: plain({ rules: ['a3.again', 'a3.surplus', 'a3.collapse'] }), B: plain({ rules: ['a3.again'] }), C: plain() };
+  it.each(['inside the second', 'after the second'])('rule.3-3-1 (1076): a Hero with one activation inside another who falls %s does not act again, even at 1 HP', (when) => {
+    // Injuries Roll 17, Broken Ribs (1841): returns to 1 HP. "A Hero is reduced to 0 HP during their own activation" ends it, and 1078 allows no other.
+    const t = twice({ rows: ['ABC'], who: both }, pve);
+    const fall = (): Table => t.dice([20, 17]).act('ability:a3.collapse#act.fall').free();
+    if (when === 'inside the second') fall(); else t.act('wait').end();
+    expect(t.ask).toMatchObject({ point: 'act', u: t.id('B') });
+    t.act('wait').end();
+    // Whether A may still act now is not decided by the text. If so, it is within an activation of A.
+    if (when !== 'inside the second' && t.ask?.point === 'act' && t.ask.u === t.id('A')) fall(); else if (when !== 'inside the second') return;
+    expect(t.u('A').hp).toBe(1);
+    expect(offered(t)).toEqual(['C']);
+  });
+  it('rule.3-3-1 (1071): the rest of an activation that another one interrupted is still an activation', () => {
+    // 1071 to 1076 do not say that a granted activation ends the one around it. If A goes on, a Move out of the melee distance of D
+    // is made "during an enemy's activation" (1707), and D may answer it.
+    const t = twice({ rows: ['...ABC', '...D'], who: { ...both, D: foe({ plain: [3, 0, 0, 0], rec: armed }) } }, duel);
+    t.act('wait').end().act('wait').end();
+    if (t.ask?.point !== 'act' || t.ask.u !== t.id('A')) return;
+    expect(t.u('A').acting).toBe(true);
+    t.say('react.reflex').move(0, 0);
+    expect(t.evs('react').filter((e) => e.u === t.id('D'))).toHaveLength(1);
+  });
   it('rule.3-3-1 (1069): a Hero whom one end effect reduces to 0 HP suffers no further end effect', () => {
     // 1776: the activation ends at once, and "Effects that would trigger at the end of that activation, such as Bleeding HP loss or
     // Poisoned [dX] damage, do not trigger; a Poisoned [dX] condition skipped this way remains". Bleeding (2 HP) comes first here.
@@ -516,6 +617,14 @@ describe('3.4: the Monster Phase', () => {
     t.end();
     expect(acted(t).sort()).toEqual(['A', 'V', 'W']);
   });
+  it('rule.3-4-1 (1104): a Resting Group that only loses HP does not wake', () => {
+    // 7625 asks for damage, and 1570: "A rule that says a combatant loses HP does not deal damage."
+    const t = pve({ rows: [`A${GAP}W`], who: { A: plain({ rules: ['a3.sting'] }), W: bones({ asleep: true }) } });
+    choose(t, 'A').act('ability:a3.sting#act.sting', 'W').end();
+    expect(t.u('W').hp).toBe(t.u('W').hpMax - 2);
+    expect(t.s.groups[0].awake).toBe(false);
+    expect(acted(t)).toEqual(['A']);
+  });
   it('rule.3-4-1 (1104): fire damage at the end of the round wakes a Resting Group as well', () => {
     // 1872: Burning deals 1 fire damage at the end of each round. The Group suffered damage (7625), so it is Awake in Round 2.
     const t = pve({ rows: [`A${GAP}W`], who: { A: plain({ rules: ['a3.ignite'] }), W: bones({ asleep: true }) } });
@@ -540,6 +649,11 @@ describe('3.4: the Monster Phase', () => {
     expect(t.s.groups[0].awake).toBe(false);
     t.move(n + 11, 0);
     expect(t.s.groups[0].awake).toBe(true);
+  });
+  it('rule.3-4-2 (1114): a Group with a lower number that the last Group wakes still activates in this phase', () => {
+    const t = pve({ rows: [`A${GAP}VW`], who: { A: plain(), V: bones({ group: 1, asleep: true, rules: ['a3.wake-2'] }), W: bones({ group: 2 }) } });
+    go(t, 'A');
+    expect(acted(t)).toEqual(['A', 'W', 'V']);
   });
   it('rule.3-4-2 (1116): a Monster defeated before their turn in the Group is not chosen, and the last one needs no roll', () => {
     // K defeats V at the end of K's own activation, so V activates only when the dice put V before K.
@@ -658,6 +772,27 @@ describe('3.5: the End of Round', () => {
       expect(l.slice(dead).filter((e) => e.t === 'note' && e.k === 'text' && e.u === t.id('V'))).toEqual([]);
     }
   });
+  it('rule.3-5 (1134): a party waits for a swallowed Hero to recover only if they can', () => {
+    // As the Mantle of the Phoenix (4821): "At the end of each round, restore 1 HP." 7766 does not say whether it works inside a Monster.
+    // Whatever the ruling is, a party whose only hope never comes must not be kept waiting for it (10.5.10).
+    for (const inside of [false, true]) {
+      const t = table({ rows: [`AB${GAP}W`], who: { A: down(), B: down({ rules: ['a3.balm'] }), W: bones() } });
+      if (inside) swallow(t, 'B', 'W');
+      const hope = mayRecover(t.s, 0);
+      t.round();
+      expect([inside, t.u('B').hp > 0]).toEqual([inside, hope]);
+    }
+  });
+  it('rule.3-5 (1135): a rule for the whole battle that lasts until the end of the round ends in step 2, after it has worked in step 1', () => {
+    const t = table({ rows: ['A'], who: { A: plain() } });
+    t.set((s) => { for (const [r, n] of [['a3.sky', 1], ['a3.sea', 2]] as const) s.global.push({ r, id: s.nextId++, own: -1, until: { t: 'roundEnd', r: n } }); }).dice([20, 12]);
+    play(t).free();
+    rest(t, 3);
+    const l = story(t), two = l.indexOf('round 2');
+    expect(l.slice(0, two).filter((x) => x.startsWith('world')).sort()).toEqual(['world: sea', 'world: sky']);
+    expect(l.slice(two).filter((x) => x.startsWith('world'))).toEqual(['world: sea']);
+    expect(t.s.global).toEqual([]);
+  });
   it('rule.3-5 (1135): Temporary HP gained in step 1 are removed in step 2 as well', () => {
     const t = pve({ rows: ['A'], who: { A: plain({ rules: ['a3.shell'] }) } });
     go(t, 'A');
@@ -677,6 +812,17 @@ describe('3.5: the End of Round', () => {
 });
 
 describe('3.6: timing', () => {
+  it('rule.3-6 (1156): in competitive play a Monster Phase that comes first does not change the order of effects', () => {
+    // 1021 allows such a rule. 1156 speaks of solo and cooperative play only, so the Initiative winner (side 1) still comes first, and Monsters after both sides.
+    const mark = { rules: ['a3.end-mark'] };
+    const t = table({ mode: 'pvpve', rows: [`A...B${GAP}W`], who: { A: plain(mark), B: foe(mark), W: bones(mark) } }).dice([20, 5], [20, 15]);
+    t.set((s) => { s.scen.$monstersFirst = 1; });
+    play(t).free();
+    rest(t);
+    const l = until(story(t), 'round 2');
+    expect(l.filter((x) => x.startsWith('phase'))).toEqual(['phase monster', 'phase party', 'phase end']);
+    expect(l.filter((x) => x.endsWith('end of round'))).toEqual(['B: end of round', 'A: end of round', 'W: end of round']);
+  });
   it('rule.3-6 (1151): at the end of an activation too, the winner of Initiative goes first', () => {
     // Side 1 wins and lets side 0 begin. A ends an activation: Watch of B (side 1) comes before the mark of A (side 0).
     const t = table({ mode: 'pvpve', rows: ['A...B'], who: { A: plain({ rules: ['a3.turn'] }), B: foe({ rules: ['a3.watch'] }) } }).dice([20, 5], [20, 15]);

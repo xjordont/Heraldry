@@ -18,6 +18,7 @@ import type { ScenarioFile } from './types.ts';
 import './arrivals.ts';
 import './clock.ts';
 import './setup.ts';
+import './things.ts';
 import './treasure.ts';
 
 /** Splits scenario files into what the engine's own loader reads, and registers the definitions. */

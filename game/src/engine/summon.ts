@@ -3,12 +3,13 @@ import { defOps, take, type G } from './core.ts';
 import { D } from './data.ts';
 import { C } from './content.ts';
 import { actor, enlist } from './actors.ts';
-import { party, putAt, soon } from './battle.ts';
-import { canPlace, footprint, nearestPlaces } from './geom.ts';
+import { landed, party, putAt, soon } from './battle.ts';
+import { canPlace, distHalf, footprint, nearestPlaces } from './geom.ts';
 import { G2, dist, distTo, losToSq, occ, on } from './space.ts';
 import { leave } from './hp.ts';
+import { pocket } from './object.ts';
 import { ability, touch } from './query.ts';
-import { human } from './unit.ts';
+import { coat, human } from './unit.ts';
 import { wakeCheck, wakeGroup } from './move.ts';
 import type { Ctx } from './flow.ts';
 import type { Choice, Side, SizeCode, Sq, State, Uid, Unit } from './types.ts';
@@ -16,25 +17,26 @@ import type { Choice, Side, SizeCode, Sq, State, Uid, Unit } from './types.ts';
 const label = (w: number, q: Sq): string => `${String.fromCharCode(65 + (q % w) % 26)}${q % w >= 26 ? "'" : ''}${((q / w) | 0) + 1}`;
 export { label as squareName };
 
-/** Legal places for a newcomer of size `sz`, in LOS and within `r` inches of `u`. */
-export function arrivals(s: State, u: Unit, sz: SizeCode, r: number | null, los = true): Sq[] {
+/** Legal places for a newcomer of size `sz`, in LOS and within `r` inches of `u`, and within `by.d` inches of the square `by.q`. */
+export function arrivals(s: State, u: Unit, sz: SizeCode, r: number | null, los = true, by?: { q: Sq; d: number }): Sq[] {
   const g = G2(s), o = occ(s), out: Sq[] = [], fp = footprint(g.w, sz);
   for (let q = 0; q < g.n; q++) {
     if (!canPlace(g, o, q, sz)) continue;
-    let near = 1e9, seen = !los;
-    for (const d of fp) { near = Math.min(near, distTo(s, u, q + d)); if (!seen && losToSq(s, u, q + d)) seen = true; }
-    if (seen && (r === null || near <= r * 2)) out.push(q);
+    if (by && distHalf(g.w, q, sz, by.q, 1) > by.d * 2) continue;
+    // One of its squares must be both within the range and in LOS (608).
+    const far = r === null ? 999 : r * 2;
+    for (const d of fp) if (los ? losToSq(s, u, q + d, far) : distTo(s, u, q + d) <= far) { out.push(q); break; }
   }
   return out;
 }
 export interface Arrival { side: Side; group?: number; sq: Sq; how?: string; name?: string; noCv?: boolean }
-/** Creates a combatant from a profile and puts it on the board. */
-export function spawn(g: G, key: string, o: Arrival): Unit {
+/** Creates a combatant from a profile and puts it on the board. `later`: see `putAt`. */
+export function spawn(g: G, key: string, o: Arrival, later = false): Unit {
   const s = g.s, p = D.profile(key);
   const same = s.units.filter((x) => x.key === key).length;
   const u = enlist(s, actor(s, p, { side: o.side, group: o.group, name: o.name ?? (same ? `${p.name} ${same + 1}` : p.name), noCv: o.noCv }));
   g.emit('summon', { u: u.id, key, name: u.name, side: u.side, group: u.group, sq: o.sq, how: o.how });
-  putAt(g, u, o.sq, o.how ?? 'summon');
+  putAt(g, u, o.sq, o.how ?? 'summon', later);
   return u;
 }
 /** Made by a Power, or by a scroll that casts one. Only then does the Summon Power Standard apply (8.2), and with it the activation at once (3.3). */
@@ -55,7 +57,8 @@ defOps({
       if (v.i >= v.n) { f.step = 5; return; }
       const fixed = v.sq !== undefined && v.sq !== null ? (v.sq as Sq) : -1, gr = G2(s);
       let l: Sq[];
-      if (fixed >= 0) l = canPlace(gr, occ(s), fixed, p.sz) ? [fixed] : v.i > 0 || v.monster ? nearestPlaces(gr, occ(s), p.sz, { sq: fixed, sz: 1 }) : [];
+      if (fixed >= 0 && v.within !== undefined) l = arrivals(s, u, p.sz, v.range, true, { q: fixed, d: v.within });
+      else if (fixed >= 0) l = canPlace(gr, occ(s), fixed, p.sz) ? [fixed] : v.i > 0 || v.monster ? nearestPlaces(gr, occ(s), p.sz, { sq: fixed, sz: 1 }) : [];
       else if (v.at === 'near') { const all = arrivals(s, u, p.sz, v.range, false); const d = Math.min(...all.map((q) => dist(s, u, { ...u, sq: q, sz: p.sz } as Unit))); l = all.filter((q) => dist(s, u, { ...u, sq: q, sz: p.sz } as Unit) === d); } else l = arrivals(s, u, p.sz, v.range);
       if (!l.length) { v.i = v.n; g.emit('note', { k: 'noroom', key: v.key, name: p.name }); return; }
       f.step = 2;
@@ -65,7 +68,7 @@ defOps({
     if (f.step === 2) {
       const sq = Number((take(f) as string[])[0]);
       f.step = 3;
-      const monster = !!v.monster || p.kind === 'monster', x = spawn(g, v.key, { side: u.side, group: monster ? u.group : 0, sq, noCv: true });
+      const monster = !!v.monster || p.kind === 'monster', x = spawn(g, v.key, { side: u.side, group: monster ? u.group : 0, sq, noCv: true }, true);
       v.x = x.id;
       if (monster) {
         // 9.5, Created Monsters: Awake, in the creator's Group, and first active in the next Monster Phase.
@@ -79,12 +82,19 @@ defOps({
     if (f.step === 3) {
       const x = s.units[v.x], l = allies(s, u.side);
       f.step = 4;
+      // The choice comes at once: nothing that arriving there does has happened yet (580).
       if (x.kind !== 'summon' || !human(u.side) || l.length <= 2) return;
       return g.ask(u.side, 'units', party(s, u.side)?.leader ?? -1, 'A party can keep 2 Summons. Which one is dispelled?', l.map((y): Choice => ({ id: String(y.id), label: y.name, u: y.id })), { ent: 'rule.2-5-1' });
     }
     if (f.step === 4) {
       const a = take(f) as string[] | undefined, x = s.units[v.x];
       if (Array.isArray(a)) { const y = s.units[Number(a[0])]; g.emit('note', { k: 'dispelled', u: y.id }); leave(g, y, 'gone', u.id); }
+      f.step = 6;
+      if (on(x)) landed(g, x, 'summon');
+      return;
+    }
+    if (f.step === 6) {
+      const x = s.units[v.x];
       v.i++; f.step = 1;
       if (!on(x)) return;
       made.push(x.id);
@@ -104,19 +114,7 @@ defOps({
   'x:takeItem'(g, f) {
     const s = g.s, c = f.v.c as Ctx, u = s.units[c.self], o = s.objs.find((x) => x.id === c.names?.obj);
     g.drop();
-    if (!o || o.gone || !o.x?.item) return;
-    o.gone = true;
-    u.items.push({ ...(o.x.item as any) });
-    g.emit('pickup', { u: u.id, obj: o.id, name: o.name });
+    if (o && !o.gone && o.x?.item) pocket(g, u, o);
   },
 });
-/** Puts a coating on the weapon that is item `i` of a combatant. It expires at the end of the round (7.14.1). */
-export function coat(g: G, u: Unit, i: number, rule: string, by: Uid): boolean {
-  const w = u.weapons.find((x) => x.i === i);
-  if (!w || !C.rules.has(rule)) return false;
-  w.coat = { r: rule, by, until: { t: 'roundEnd', r: g.s.round } };
-  touch(g.s);
-  g.emit('item', { u: u.id, k: 'coated', e: C.rule(rule).ent, on: w.w });
-  return true;
-}
-export { C };
+export { C, coat };

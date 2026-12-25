@@ -5,10 +5,10 @@ import { dist, on, unseen, view } from '../engine/space.ts';
 import { isEnemy } from '../engine/unit.ts';
 import type { Half, Sq, State, Uid, Unit } from '../engine/types.ts';
 
-/** 12", in half inches (7645). It is also the distance of the Search instruction (7663). */
+/** 12", in half inches (7661). It is also the distance of the Search instruction (7674). */
 export const DEFAULT: Half = 24;
 
-/** Senses that extend the perception range to their own (7655). Each may depend on who is looked at. */
+/** Senses that extend the perception range to their own (7665). Each may depend on who is looked at. */
 const SENSES = ['perception', 'darkvision', 'superDark', 'blindsight'] as const;
 /** How far a Monster perceives, in half inches: toward one combatant, or in general. */
 export function perception(s: State, u: Unit, tgt: Uid = -1): Half {
@@ -16,15 +16,15 @@ export function perception(s: State, u: Unit, tgt: Uid = -1): Half {
   for (const q of SENSES) for (const m of mods(s, q, u.id, { tgt })) if (m.m.raw !== undefined && m.m.v) r = Math.max(r, amount(m) * 2);
   return r;
 }
-/** Tremorsense: treats an enemy as visible without LOS, Hidden or not (7775). Written as a `perception` mod with the type 'sense'. */
+/** Tremorsense: treats an enemy as visible without LOS, Hidden or not (7771). Written as a `perception` mod with the type 'sense'. */
 export const senses = (s: State, u: Unit, x: Unit): boolean => { for (const m of mods(s, 'perception', u.id, { tgt: x.id, by: x.id })) if (m.m.type === 'sense' && dist(s, u, x) <= amount(m) * 2) return true; return false; };
 
-/** An enemy that the script may consider at all, seen or not. Knocked Out Heroes stay on the board and stay legal (7664), except in the learning adventure. */
+/** An enemy that the script may consider at all, seen or not. Knocked Out Heroes stay on the board and stay legal (7673), except in the learning adventure. */
 export const foe = (s: State, u: Unit, x: Unit): boolean => on(x) && !x.x?.inert && isEnemy(s, u, x) && !(x.hp <= 0 && s.rules.koIsOut);
 
 /**
  * A visible enemy (7641): within the perception range, in LOS, and not Hidden or Invisible to this Monster. A step with a printed range has that
- * range for itself (7655): give it in half inches.
+ * range for itself (7665): give it in half inches.
  */
 export function sees(s: State, u: Unit, x: Unit, range?: Half): boolean {
   if (!foe(s, u, x)) return false;
@@ -35,7 +35,7 @@ export function sees(s: State, u: Unit, x: Unit, range?: Half): boolean {
 }
 /** Every visible enemy, in the order of their number. */
 export const visible = (s: State, u: Unit, range?: Half): Unit[] => s.units.filter((x) => sees(s, u, x, range));
-/** Hidden enemies within 12" and LOS, for the Search instruction (7663). */
+/** Hidden enemies within 12" and LOS, for the Search instruction (7674). */
 export const lurkers = (s: State, u: Unit): Unit[] => s.units.filter((x) => foe(s, u, x) && x.hp > 0 && x.cond.some((c) => c.c === 'hidden') && !sees(s, u, x) && view(s, u, x, DEFAULT, true).ok);
 
 /** Runs a question as if the combatant stood elsewhere. Only for questions about lines and distances, which nothing remembers. */

@@ -1,7 +1,7 @@
 // What a scenario, a Secondary Objective, or a Weather result says about itself. Data plus a few small functions of the state.
 import type { G } from '../engine/core.ts';
 import type { CustomFile } from '../engine/content.ts';
-import type { Json, Mode, Obj, RuleSpec, Side, Sq, State, Uid, Unit } from '../engine/types.ts';
+import type { Json, Mode, Obj, ObjMake, RuleSpec, Side, Sq, State, Uid, Unit } from '../engine/types.ts';
 import type { J } from './judge.ts';
 import type { Setup } from './setup.ts';
 
@@ -40,8 +40,13 @@ export interface ObjDef {
   /** Hidden face. Nobody knows it unless `known` says so. */
   secret?: Json;
   known?: Side[];
-  /** Blocks nothing by itself. Extra facts for rules. */
+  /** What it is, for Checks that are made about it: words of about() in docs/EFFECTS.md, such as 'mechanical', 'lock', or 'inscription'. */
+  tags?: string[];
+  /** Blocks nothing by itself. Extra facts for rules: `exit: 1` makes it a way out, for one party alone with `side`, and `pass: true` lets combatants stand on it. */
   x?: Record<string, Json>;
+  /** Paths of its rule and of the rule of whoever carries it (in `specs`). The other words are those of the op `object`. */
+  rule?: string; bear?: string;
+  hp?: ObjMake['hp']; av?: ObjMake['av']; broken?: boolean; single?: ObjMake['single']; light?: ObjMake['light']; terrain?: ObjMake['terrain'];
 }
 
 /** A Monster Group that belongs to the scenario. */

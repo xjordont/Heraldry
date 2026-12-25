@@ -10,7 +10,10 @@ import type { Mode } from '../engine/move.ts';
 import { setName } from '../engine/ops.ts';
 import { entries, flag } from '../engine/query.ts';
 import { distTo } from '../engine/space.ts';
-import { itemChoices, lookCtx, maxOf, minOf, needsChoice, objectChoices, rangeOfSpec, resolveWho, squareChoices, unitChoices } from '../engine/target.ts';
+import { itemChoices, lookCtx, maxOf, minOf, needsChoice, objectChoices, rangeOfSpec, resolveSpot, resolveWho, squareChoices, unitChoices } from '../engine/target.ts';
+import { bodyOf, sqOf } from '../engine/place.ts';
+import { parsePlace } from '../engine/who.ts';
+import { bandsFlat } from '../engine/geom.ts';
 import { isEnemy, speed } from '../engine/unit.ts';
 import type { Op, Sel, Sq, State, TargetSpec, Uid, Unit } from '../engine/types.ts';
 import { placements } from './area.ts';
@@ -34,7 +37,7 @@ export interface Plan {
   /** With a ranged attack, without becoming Engaged. */
   fire: boolean;
 }
-/** The way to a position from which the Monster can attack `x` in this activation (7662, 7705), or null. */
+/** The way to a position from which the Monster can attack `x` in this activation (7673, 7705), or null. */
 export function strikePlan(n: Nav, x: Unit): Plan | null {
   const { s, u } = n, far = shotRange(s, u), near = meleeBands(s, u);
   if (far > 0) {
@@ -47,20 +50,22 @@ export function strikePlan(n: Nav, x: Unit): Plan | null {
 const meet = (n: Nav, l: Go[]): Go[] => { const seen = new Set<Sq>(); return l.map((g) => untilMet(n, g)).filter((g) => !seen.has(g.end) && seen.add(g.end)); };
 /** As far as Speed allows toward a position from which the Monster could attack `x` (7707), or null when no legal route exists. */
 export function advancePlan(n: Nav, x: Unit): Plan | null {
-  const { s, u } = n, far = shotRange(s, u), near = nearTo(n, x, Math.max(1, meleeBands(s, u)));
+  const { s, u } = n, far = shotRange(s, u), beside = nearTo(n, x, Math.max(1, meleeBands(s, u)));
+  // The target's own space is no position to attack from, even for the question where everyone else is left out.
+  const near: typeof beside = (sq, z) => bandsFlat(n.g.w, sq, u.sz, x.sq, x.sz) > 0 && beside(sq, z);
   const l = (far > 0 ? toward(n, shotAt(n, x, far), true) : null) ?? toward(n, near) ?? crowd(n, near);
   return l ? { t: x.id, goes: meet(n, l), hit: false, fire: false } : null;
 }
 
 /**
  * The attack that follows a plan, judged from where its movement ends: whoever is Engaged by then is attacked as in step 2 of the script, whomever
- * the Monster set out for (7662). Null: no attack.
+ * the Monster set out for (7673). Null: no attack.
  */
 export const swing = (s: State, u: Unit, p: Pick<Plan, 't' | 'hit' | 'fire'> | null, go: Go | null): StrikeArgs | null =>
   from(u, go?.end ?? u.sq, go?.z ?? u.z, () => (foes(s, u).length ? { u: u.id } : p && p.t >= 0 && p.hit ? { u: u.id, at: [p.t], ...(p.fire ? { fire: 1 } : {}) } : null));
 
 export interface Decision {
-  /** Which instruction of the script it is (7659 to 7664). */
+  /** Which instruction of the script it is (7671 to 7675). */
   by: 'engaged' | 'visible' | 'search' | 'guard' | 'idle';
   /** One plan for each enemy that a tie allows. */
   plans: Plan[];
@@ -69,8 +74,8 @@ export interface Decision {
   /** Hidden enemies who are looked for: more than one when they are tied. */
   seek?: Uid[];
 }
-/** Steps 2 to 5 of the Standard Monster AI Script for this Primary Target (-1: no enemy is visible). */
-export function decide(n: Nav, prim: Uid): Decision {
+/** Steps 2 to 5 of the Standard Monster AI Script for this Primary Target (-1: no enemy is visible). `brief` leaves out the way back to the Guard Point. */
+export function decide(n: Nav, prim: Uid, brief = false): Decision {
   const { s, u } = n;
   const e = foes(s, u);
   if (e.length) return { by: 'engaged', plans: choose(s, u, e, { rank: 'low' }).tied.map((t) => ({ t, goes: [], hit: true, fire: false })) };
@@ -93,10 +98,11 @@ export function decide(n: Nav, prim: Uid): Decision {
     const h = lurkers(s, u);
     if (h.length) return { by: 'search', plans: [], seek: choose(s, u, h).tied };
   }
+  if (brief) return { by: 'guard', plans: [] };
   const q = goalOf(s, u), l = q >= 0 ? home(n, [q]) : null;
   return l ? { by: 'guard', plans: [{ t: -1, goes: l, hit: false, fire: false }] } : { by: 'idle', plans: [] };
 }
-/** Where a Monster goes that sees nobody (7664): the destination that the scenario directs, else the Guard Point of their Group. */
+/** Where a Monster goes that sees nobody (7675): the destination that the scenario directs, else the Guard Point of their Group. */
 export function goalOf(s: State, u: Unit): Sq { const g = s.groups[u.group - 1], q = u.x?.goal ?? g?.x?.goal ?? g?.guard; return typeof q === 'number' ? q : -1; }
 /** The Monster's movement for this activation. Movement that their own rule directed has replaced it (7790), unless it was additional. */
 export const legs = (s: State, u: Unit): Nav => nav(s, u, { still: !!u.used['act:ownMove'] || (Number(u.x?.moved ?? 0) > 0 && !u.used['act:extraMove']) });
@@ -104,7 +110,6 @@ export const legs = (s: State, u: Unit): Nav => nav(s, u, { still: !!u.used['act
 /* --------------------------------------------------------------- op approach */
 
 type Approach = Extract<Op, { op: 'approach' }>;
-export const ABOVE = 'No legal route.';
 /** Where an `approach` leads: tied ways, or null when there is no legal route. */
 export function approachGoes(s: State, u: Unit, c: Ctx, o: Approach): Go[] | null {
   const e = lookCtx(s, c), v = (x: string | number | undefined, d: number): number => (x === undefined ? d : num(x, e));
@@ -126,7 +131,7 @@ export function approachGoes(s: State, u: Unit, c: Ctx, o: Approach): Go[] | nul
   }
   const t = l.length > 1 ? s.units[choose(s, u, l).tied[0]] : l[0], bands = meleeBands(s, u, o.nat) || (o.nat ? 1 : 0), far = bands ? 0 : shotRange(s, u);
   const f = far > 0 ? shotAt(n, t, far) : nearTo(n, t, Math.max(1, bands));
-  // A charge that covers no ground is no charge, so the step is not valid beside its target (7668, 7796).
+  // A charge that covers no ground is no charge, so the step is not valid beside its target (7681, 7793).
   if (o.line) { const l2 = straight(n, t, f); return l2?.some((x) => x.path.length) ? l2 : null; }
   const a = toReach(n, f);
   return a.length ? a : toward(n, f);
@@ -136,10 +141,12 @@ function squaresOf(n: Nav, c: Ctx, to: string): Sq[] | null {
   const { s, u } = n;
   if (to === 'guard') { const q = goalOf(s, u); return q >= 0 ? [q] : []; }
   if (to === 'edge' || to === 'cover') return places(n, to);
-  if (to === 'point') return typeof c.names?.point === 'number' ? [c.names.point] : [];
+  if (to === 'point') return typeof c.names?.point === 'number' ? [sqOf(c.names.point)] : [];
   if (/^t\d$/.test(to)) { const x = c.sel?.[Number(to[1])] as Sel | undefined; if (x?.sq?.length) return x.sq; if (x?.o?.length) { const o = s.objs.find((y) => y.id === x.o![0]); return o ? o.cells ?? [o.sq] : []; } if (x?.at !== undefined) return [x.at]; return null; }
-  if (to.startsWith('$')) { const x = c.names?.[to.slice(1)]; if (typeof x === 'number') return x >= 0 ? [x] : []; }
-  return null;
+  if (to.startsWith('$')) { const x = c.names?.[to.slice(1)]; if (typeof x === 'number') return x >= 0 ? [sqOf(x)] : []; }
+  if (parsePlace(to).k === 'who') return null;
+  const x = resolveSpot(eyes(s), c, to, u.id);
+  return x < 0 ? [] : [bodyOf(s, x).sq];
 }
 
 /* ------------------------------------------------------------------ choices */
@@ -159,10 +166,19 @@ function options(s: State, u: Unit, t: TargetSpec, c: Ctx, chosen: Sel[], i: num
   if (t.t === 'self') return [{}];
   const need = minOf(s, t, c, i) > 0, most = maxOf(s, t, c);
   if (t.t === 'unit') {
-    let l = unitChoices(s, u, t, c, chosen).map((x) => s.units[x]);
-    if (!t.unseen) { const r = rangeOfSpec(s, u, t, c), range = typeof r === 'number' ? r : undefined; if (r !== 'melee' && t.range !== 'global' && t.los !== false) l = l.filter((x) => !isEnemy(s, u, x) || sees(s, u, x, range)); }
-    l = l.filter((x) => !(x.hp <= 0 && s.rules.koIsOut)); l = [...valid(s, u, l.filter((x) => isEnemy(s, u, x))), ...l.filter((x) => !isEnemy(s, u, x))];
+    const fit = (own: Uid[]): Unit[] => {
+      let l = unitChoices(s, u, t, c, chosen, own).filter((x) => !own.includes(x)).map((x) => s.units[x]);
+      if (!t.unseen) { const r = rangeOfSpec(s, u, t, c), range = typeof r === 'number' ? r : undefined; if (r !== 'melee' && t.range !== 'global' && t.los !== false) l = l.filter((x) => !isEnemy(s, u, x) || sees(s, u, x, range)); }
+      l = l.filter((x) => !(x.hp <= 0 && s.rules.koIsOut));
+      return [...valid(s, u, l.filter((x) => isEnemy(s, u, x))), ...l.filter((x) => !isEnemy(s, u, x))];
+    };
+    const l = fit([]);
     if (!l.length) return need ? [] : [{}];
+    if (most > 1 && (t.chain ?? t.together) !== undefined) {
+      // One after the other, because each one bounds the next.
+      const grow = (own: Uid[], from: Unit[]): Uid[][] => (own.length >= most || !from.length ? [own] : choose(s, u, from, { ...(t.rank ? { rank: t.rank } : {}), ...(t.prefer ? { prefer: t.prefer } : {}) }).tied.flatMap((x) => grow([...own, x], fit([...own, x]))));
+      return grow([], l).slice(0, CAP).map((x) => ({ u: x }));
+    }
     return groups(s, u, l, Math.min(most, l.length), t).map((x) => ({ u: x }));
   }
   if (t.t === 'area') {
@@ -191,12 +207,12 @@ const subsets = (l: Uid[], k: number): Uid[][] => (k === 0 ? [[]] : l.length < k
 
 export interface Look { ok: boolean; why: string; /** Tied choices, each of them valid. */ sels: Sel[][]; /** Where each would lead, and whom it names. */ via: { t: Uid; go?: Go }[]; act?: CAct }
 const no = (why: string): Look => ({ ok: false, why, sels: [], via: [] });
-/** Recharge abilities that are spent, or were used this round (7647). */
+/** Recharge abilities that are spent, or were used this round (7644). */
 export const charged = (u: Unit, id: string): boolean => !u.mon?.spent[id] && !u.used[`round:recharge:${id}`];
 /** The recharge entry behind an act or an AI Step, if its ability has one. */
 export const rechargeOf = (u: Unit, id: string): [number, number] | undefined => { const p = u.mon ? D.profile(u.mon.m) : null; return p?.recharge?.[id] ?? p?.ai?.find((a) => a.id === id)?.recharge; };
 
-/** Whether an ability is valid now (7672): its trigger is met, and every required target, route, attack, and placement is legal. */
+/** Whether an ability is valid now (7681): its trigger is met, and every required target, route, attack, and placement is legal. */
 export function lookAt(s: State, u: Unit, path: string): Look {
   const act = C.acts.get(path);
   if (!act) return no('nobody has written it yet');
@@ -272,6 +288,6 @@ export function uses(s: State, u: Unit): { path: string; look: Look }[] {
   for (const en of entries(s, u.id)) for (const a of en.r.acts) if (a.spec.id === 'use' && !out.some((x) => x.path === a.path)) { const look = lookAt(s, u, a.path); if (look.ok) out.push({ path: a.path, look }); }
   return out;
 }
-/** The Primary Target now: the one of this activation while it is legal (7657), else a new one. */
+/** The Primary Target now: the one of this activation while it is legal (7669), else a new one. */
 export const primaryNow = (s: State, u: Unit): ReturnType<typeof primaryOf> => { const l = visible(s, u), p = u.mon?.primary ?? -1; return p >= 0 && valid(s, u, l).some((x) => x.id === p) ? { tied: [p], why: 'fixed' } : primaryOf(s, u, l); };
 export const speedBy = (s: State, u: Unit, mode: string): number => speed(s, u, mode as 'fly') / 2;

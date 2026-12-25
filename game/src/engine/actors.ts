@@ -43,14 +43,14 @@ export interface Hands { main?: number; off?: number; both?: number }
 const weaponInst = (it: ItemInst, i: number, hands: 1 | 2): WeaponInst | null => {
   const p = D.weapon(it);
   if (!p) return null;
-  const qty = p.qty ?? (hasTrait(p, 'thrown') ? 1 : undefined);
+  const qty = p.pair ? undefined : p.qty ?? (hasTrait(p, 'thrown') ? 1 : undefined);
   return { w: it.e, i, hands, ...(it.spent ? { spent: true } : {}), ...(qty !== undefined ? { qty: Math.min(qty, Math.max(1, it.q)) } : {}), ...(it.out ? { out: it.out } : {}), ...(it.coat ? { coat: it.coat } : {}) };
 };
 /** Rebuilds the list of held weapons from the item slots. */
 export function arm(u: Unit): void {
-  const old = new Map(u.weapons.map((w) => [w.i, w]));
+  const old = u.weapons;
   u.weapons = [];
-  const at = (slot: 'both' | 'main' | 'off'): void => { const i = u.items.findIndex((x) => x.slot === slot && x.q > 0); if (i < 0) return; const w = weaponInst(u.items[i], i, slot === 'both' ? 2 : 1); if (w) u.weapons.push({ ...w, ...pickUp(old.get(i)) }); };
+  const at = (slot: 'both' | 'main' | 'off'): void => { const i = u.items.findIndex((x) => x.slot === slot && x.q > 0); if (i < 0) return; const it = u.items[i], pair = !!D.weapon(it)?.pair, w = weaponInst(it, i, slot === 'both' && !pair ? 2 : 1), was = old.filter((x) => x.i === i); if (!w) return; u.weapons.push({ ...w, ...pickUp(was[0]), ...(pair ? { pair } : {}) }); if (pair) { const { coat: _, ...x } = w; u.weapons.push({ ...x, pair, ...(it.coat2 ? { coat: it.coat2 } : {}), ...pickUp(was[1]) }); } };
   at('both'); at('main'); at('off');
 }
 const pickUp = (w: WeaponInst | undefined): Partial<WeaponInst> => (w ? { ...(w.spent ? { spent: true } : {}), ...(w.out ? { out: w.out } : {}), ...(w.coat ? { coat: w.coat } : {}), ...(w.qty !== undefined ? { qty: w.qty } : {}) } : {});
@@ -95,7 +95,7 @@ GRIP.melee = (s, u) => u.items.map((_, i) => i).filter((i) => { const w = D.weap
 GRIP.take = (g, u, i) => { const h = gripFor(g.s, u, i); if (h) hold(g, g.s, u, h); };
 /** Changes what is held. Use limits, spent shots, and coatings stay with each item (7.2). */
 export function hold(g: G | null, s: State, u: Unit, h: Hands): void {
-  for (const w of u.weapons) { const it = u.items[w.i]; if (!it) continue; if (w.spent) it.spent = true; else delete it.spent; if (w.out) it.out = w.out; else delete it.out; if (w.coat) it.coat = w.coat; else delete it.coat; }
+  for (const w of u.weapons) { const it = u.items[w.i]; if (!it) continue; if (w.spent) it.spent = true; else delete it.spent; if (w.out) it.out = w.out; else delete it.out; const second = w.pair && u.weapons.find((x) => x.i === w.i) !== w, k = second ? 'coat2' : 'coat'; if (w.coat) it[k] = w.coat; else delete it[k]; }
   for (const it of u.items) if (it.slot === 'main' || it.slot === 'off' || it.slot === 'both') delete it.slot;
   for (const k of ['both', 'main', 'off'] as const) { const i = h[k]; if (i !== undefined && i >= 0) u.items[i].slot = k; }
   u.weapons = [];

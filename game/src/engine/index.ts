@@ -15,9 +15,11 @@ import './attack.ts';
 import './battle.ts';
 import './cast.ts';
 import './hp.ts';
+import './lands.ts';
 import './move.ts';
 import './ops.ts';
 import './summon.ts';
+import './words.ts';
 import '../monsters/index.ts';
 import { SETUP, begin } from './start.ts';
 import { loadScenarios } from '../scenarios/index.ts';
@@ -48,6 +50,8 @@ export function init(raw: Raw, b: Batches = {}): string[] {
   for (const [, x] of [...(b.effects ?? []), ...scn.effects]) c.load(x as EffectFile);
   // Every poison is applied in the same way: 1 AP, and one weapon in the hands (7.14.1).
   for (const id of c.names.keys()) if (id.startsWith('psn.') && c.rules.has(id) && !c.uses.has(id)) c.uses.set(id, c.addAct(`${id}#use`, id, { id: 'use', cost: { ap: 1 }, harmful: false, target: [{ t: 'item', if: "n('held') == 1", label: 'Choose the weapon to coat' }], do: [{ op: 'custom', fn: 'coat' }] }));
+  // Bandages, as far as Bleeding (1862) needs them (4648). The batch with the gear may define its own.
+  if (!c.uses.has('gear.bandages')) c.uses.set('gear.bandages', c.addAct('gear.bandages#use', 'gear.bandages', { id: 'use', cost: { ap: 1 }, interact: true, harmful: false, target: [{ t: 'unit', who: 'allyOrSelf', range: 1, if: "cond(tgt, 'bleeding')", label: 'Choose yourself, or an adjacent ally' }], do: [{ op: 'check', who: 'self', ab: 'INT', about: 'wound', pass: [{ op: 'custom', fn: 'bandaged' }] }] }));
   return c.problems;
 }
 

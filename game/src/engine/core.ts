@@ -25,6 +25,8 @@ export class G {
   next: { op: string; v: Record<string, any> }[] = [];
   /** Set by index.ts: does anything wait for this hook? Keeps quiet events free. */
   listens: (h: Hook) => boolean = () => true;
+  /** The loop runs it. Anything else only looks at a state: it rolls nothing, and what a roll would settle stays open. */
+  live = false;
   constructor(s: State) { this.s = s; }
 
   /** Announces an event. Whatever answers it runs after the current handler returns and before anything else goes on. */
@@ -97,6 +99,7 @@ const LIMIT = 100_000;
 /** Runs until the next question or the end of the game. */
 export function run(g: G): void {
   const s = g.s;
+  g.live = true;
   let i = 0;
   while (!s.ask && !s.over) {
     const f = s.stack[s.stack.length - 1];

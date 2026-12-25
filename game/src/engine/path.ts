@@ -3,7 +3,7 @@
 //
 // The rules live in two places only: `place`, which says what a footprint finds at one position, and `step`, which judges one step. `verifyPath`,
 // `stepCost`, and `reachSlow` use them directly. `reach` walks the same positions from tables, for speed, and the tests hold it to `reachSlow`.
-import { bands, bandsFlat, BODY, cellsOf, dirOf, distHalf, DX, DY, fits, footprint, GROUND, hardSq, inMelee, inPit, isFree, level, NO_EASE, NO_TOP, OCC, onBoard, SIDE, stepHalf, stepSq, teamFor, zOf } from './geom.ts';
+import { bands, bandsFlat, BODY, cellsOf, dirOf, distHalf, DX, DY, fits, footprint, GROUND, hardSq, inMelee, inPit, isFree, level, NO_EASE, NO_TOP, OCC, onBoard, SIDE, slipSq, softSq, stepHalf, stepSq, teamFor, zOf } from './geom.ts';
 import type { Ease, Grid, Occ, Spot } from './geom.ts';
 import { T_BLOCKING, T_COVER, T_IMPASSABLE, TAG } from './types.ts';
 import type { Half, PathStep, SizeCode, Sq, State, Uid, Unit } from './types.ts';
@@ -13,8 +13,11 @@ export type { Occ } from './geom.ts';
 /* ---------------------------------------------------------------- the mover */
 
 export type MoveMode = 'walk' | 'shift' | 'fly' | 'swim' | 'burrow';
-/** A source that a combatant cannot willingly approach (Frightened, 1884) or leave (Kraken Venom, 4413). List only sources whose condition holds now, such as LOS. */
-export interface Tether extends Spot { hold: 'away' | 'near' }
+/**
+ * A source that a combatant cannot willingly approach (Frightened, 1884) or leave (Kraken Venom, 4413). List only sources whose condition holds now, such as LOS.
+ * within: may not go farther than `r` from it, or from the nearest of `cells`; who is farther away already may only come closer (12882, 14289).
+ */
+export interface Tether extends Spot { hold: 'away' | 'near' | 'within'; r?: Half; cells?: Sq[] }
 
 /** Everything about the mover that the engine works out beforehand. `moverFor` fills in the ordinary values. */
 export interface Mover extends Ease {
@@ -77,8 +80,10 @@ export interface Mover extends Ease {
   phase: 'none' | 'thin' | 'all';
   /** Burrows through natural stone as well (7733). */
   glide: boolean;
-  /** Additional cost of natural Difficult Terrain that is still waived this activation: beside a Trailblazer, the first 1" (2920). */
+  /** Additional cost of natural and weather-made Difficult Terrain that is still waived: beside a Trailblazer, the first 1" of an activation (2920). */
   waive: Half;
+  /** The same for Difficult Terrain of any kind: the first 1" of each Move (2474, 4695). Both count the same inch. */
+  waiveAny: Half;
   /** Squares that a rule bars this combatant from entering (4603, 4965, 5114). */
   shut: Sq[];
   /** Hazard squares that the Grid does not know, such as a marker or an Aura that harms whoever enters. They count as hazards when routes tie. */
@@ -91,7 +96,7 @@ export function moverFor(s: Pick<State, 'groups'>, u: Unit, over: Partial<Mover>
   return {
     ...NO_EASE, u: u.id, team: teamFor(s, u), sq: u.sq, sz: u.sz, z: u.z, mode: 'walk', speed: u.spd, hover: false, windy: false, noDanger: false, noSlip: false,
     noCheck: u.kind === 'monster', careful: false, prone: u.cond.some((c) => c.c === 'prone'), strong: false, noClimb: false, noJump: false, climbAny: false, climbCheap: false,
-    climbSure: false, jumpFree: 0, leap: 0, jumpRise: 1, through: false, alone: false, small: u.sz === 0, phase: 'none', glide: false, waive: 0, shut: [], hot: [], tethers: [], ...over,
+    climbSure: false, jumpFree: 0, leap: 0, jumpRise: 1, through: false, alone: false, small: u.sz === 0, phase: 'none', glide: false, waive: 0, waiveAny: 0, shut: [], hot: [], tethers: [], ...over,
   };
 }
 
@@ -174,12 +179,13 @@ function place(g: Grid, m: Mover, sq: Sq): void {
     if (pass > air) air = pass; if (over > hop) hop = over; if (t > top) top = t;
     // A flyer who stops above a pit stays above its rim.
     if (pit ? sky < 0 : t > sky) sky = pit ? 0 : t;
+    if (m.rough && !m.noDifficult) hard = firm = true;
     if (tg === 0) { if (m.mode === 'swim') dry = true; else if (m.mode === 'burrow' && !diggable(g, c, m.glide)) stone = true; continue; }
     if (tg & TAG.stair) ramp = true;
     if (tg & TAG.climbable) grip = true;
-    if (hardSq(g, c, m)) { hard = true; if (!(tg & TAG.natural)) firm = true; }
+    if (hardSq(g, c, m)) { hard = true; if (!softSq(g, c, m)) firm = true; }
     if (tg & TAG.dangerous) dang = true;
-    if (tg & TAG.slippery && !(m.iceGlide && g.ice[c])) slip = true;
+    if (tg & TAG.slippery && slipSq(g, c, m)) slip = true;
     if (!(tg & (TAG.shallow | TAG.deep))) dry = true;
     if (m.mode === 'burrow' && !diggable(g, c, m.glide)) stone = true;
   }
@@ -235,20 +241,24 @@ function crowdWhy(g: Grid, o: Occ, m: Mover, sq: Sq): number {
   }
   return WHY.marker;
 }
-/** Whether a step from `a` to `b` keeps every tether (1884, 4413). Only the grid distance counts. */
-function held(w: number, m: Mover, a: Sq, b: Sq): boolean {
+/** Whether a step from `a` to `b` keeps every tether (1884, 4413, 12882). Only the grid distance counts. */
+export function held(w: number, m: Pick<Mover, 'tethers' | 'sz'>, a: Sq, b: Sq): boolean {
   for (const t of m.tethers) {
-    const p = distHalf(w, t.sq, t.sz, a, m.sz); const q = distHalf(w, t.sq, t.sz, b, m.sz);
-    if (t.hold === 'away' ? q < p : q > p) return false;
+    const p = away(w, t, a, m.sz); const q = away(w, t, b, m.sz);
+    if (t.hold === 'away' ? q < p : t.hold === 'within' ? q > (t.r ?? 0) && q >= p : q > p) return false;
   }
   return true;
 }
+const away = (w: number, t: Tether, sq: Sq, sz: SizeCode): Half => (t.cells ? t.cells.reduce((n, c) => Math.min(n, distHalf(w, c, 1, sq, sz)), 32767) : distHalf(w, t.sq, t.sz, sq, sz));
 
 /* ----------------------------------------------------------------- one step */
 
 export type How = PathStep[1];
 /** What the last call of `step` worked out. */
-const R = { cost: 0, z: 0, risk: 0, check: 0, n: 0, spare: 0 };
+const R = { cost: 0, z: 0, risk: 0, check: 0, n: 0, spare: 0, soft: false };
+/** What the two allowances of the mover waive of the step that `step` has just judged, the first one natural and weather-made terrain only (2474, 2920). `a` and `b` are what is left of them. "The first 1"" is the same inch for both, so they do not add up. */
+const W = { a: 0, b: 0 };
+function waiver(a: Half, b: Half): Half { W.a = R.soft ? Math.min(R.spare, a) : 0; W.b = Math.min(R.spare, b); return Math.max(W.a, W.b); }
 /** Moves up and down through the ground itself, at 1" per 1". */
 const vertical = (m: Mover): boolean => m.phase === 'all' || m.mode === 'burrow';
 /** Whether a footprint may walk from a position with `lvl`, `ramp`, and `pit` to `to`, corners aside. Leaves `to` in P. */
@@ -318,7 +328,7 @@ function step(g: Grid, o: Occ, m: Mover, from: Sq, to: Sq, how: How, z: number):
     // Shift counts a diagonal as 1" (1343). Difficult Terrain doubles the step (901).
     const base = m.mode === 'shift' ? 2 : stepHalf(d);
     R.cost = (P.hard ? base * 2 : base) + (vertical(m) ? 2 * Math.abs(P.lvl - lvl) : 0);
-    R.spare = P.soft ? base : 0; R.z = P.lvl; R.risk = P.risk + (hot ? R_HAZARD : 0);
+    R.spare = P.hard ? base : 0; R.soft = P.soft; R.z = P.lvl; R.risk = P.risk + (hot ? R_HAZARD : 0);
     return 0;
   }
   if (m.mode !== 'walk') return WHY.mode;
@@ -365,7 +375,7 @@ function step(g: Grid, o: Occ, m: Mover, from: Sq, to: Sq, how: How, z: number):
     if (v < 1 && pit !== P.pit) v = 1;
     if (v < 1) return WHY.nothing;
     // 2" for each 1" climbed (1391), and the squares crossed cost what they cost on foot.
-    R.cost = n * base + (P.hard ? base : 0) + v * (m.climbCheap ? 2 : 4);
+    R.cost = n * base + (P.hard ? base : 0) + v * (m.climbCheap ? 2 : 4); R.spare = P.hard ? base : 0; R.soft = P.soft;
     R.check = m.noCheck || m.climbSure ? 0 : 1;
   }
   if (R.cost > m.speed) return WHY.far;
@@ -410,7 +420,7 @@ function info(g: Grid, o: Occ, m: Mover, from: Sq, to: Sq, how: How, no: number)
   for (const c of b) { const u = o.who[c]; if (u >= 0 && u !== m.u && !over.includes(u) && meets(zOf(g, o, u), ground ? GROUND : z, z)) over.push(u); }
   return {
     ok: true, why: '', sq: to, how, cost, z, check, entered, left: a.filter((c) => !b.includes(c)), over,
-    slip: ground && !m.noSlip ? entered.filter((c) => g.tags[c] & TAG.slippery && !(m.iceGlide && g.ice[c])) : NONE,
+    slip: ground && !m.noSlip ? entered.filter((c) => slipSq(g, c, m)) : NONE,
     danger: ground && !m.noDanger ? entered.filter((c) => g.tags[c] & TAG.dangerous) : NONE,
     deep: ground && b.some((c) => g.tags[c] & TAG.deep), stop: endWhy(g, o, m, to, z) === 0,
   };
@@ -439,8 +449,9 @@ export interface PathCheck {
   /** Index of the step that fails, the length of the path when only the end is illegal, or -1. */
   at: number;
   cost: Half;
-  /** Additional cost waived along the way, to be taken off `Mover.waive` (2920). */
+  /** Additional cost waived along the way, to be taken off `Mover.waive` (2920) and `Mover.waiveAny` (2474). */
   waived: Half;
+  waivedAny: Half;
   /** Elevation at the end. */
   z: number;
   /** Every step up to the one that fails. */
@@ -450,17 +461,17 @@ export interface PathCheck {
 }
 /** Judges a submitted path with the same rules as `stepCost`. `max` is the movement available. */
 export function verifyPath(g: Grid, o: Occ, m: Mover, path: readonly PathStep[], max: Half = m.speed): PathCheck {
-  const steps: StepInfo[] = []; let at = m.sq; let cost = 0; let waived = 0;
+  const steps: StepInfo[] = []; let at = m.sq; let cost = 0; let waived = 0; let waivedAny = 0;
   const base = level(g, m.sq, m.sz); let z = m.mode === 'fly' && m.z > base ? m.z : base;
-  const out = (why: string, i: number): PathCheck => ({ ok: why === '', why, at: i, cost, waived, z, steps, landing: NONE });
+  const out = (why: string, i: number): PathCheck => ({ ok: why === '', why, at: i, cost, waived, waivedAny, z, steps, landing: NONE });
   for (let i = 0; i < path.length; i++) {
     const [to, how] = path[i];
-    const no = step(g, o, m, at, to, how, z); const spare = no ? 0 : Math.min(R.spare, m.waive - waived);
+    const no = step(g, o, m, at, to, how, z); const spare = no ? 0 : waiver(m.waive - waived, m.waiveAny - waivedAny); const { a, b } = W;
     const s = info(g, o, m, at, to, how, no);
     s.cost -= spare; steps.push(s);
     if (!s.ok) return out(s.why, i);
     if (cost + s.cost > max) { s.ok = false; s.why = REASONS[WHY.spent]; return out(s.why, i); }
-    cost += s.cost; waived += spare; at = to; z = s.z;
+    cost += s.cost; if (spare) { waived += a; waivedAny += b; } at = to; z = s.z;
   }
   if (!path.length) return out('', -1);
   const no = endWhy(g, o, m, at, z);
@@ -529,7 +540,8 @@ const OK = 1; const PIT = 2; const HANG = 4; const GRIP = 8; const HARD = 16; co
 const MODES: MoveMode[] = ['walk', 'shift', 'fly', 'swim', 'burrow'];
 function field(g: Grid, m: Mover): Field {
   const key = m.sz | (m.mode === 'shift' ? 0 : MODES.indexOf(m.mode)) << 2 | (m.noDifficult ? 32 : 0) | (m.noNatural ? 64 : 0) | (m.iceGlide ? 128 : 0) | (m.water ? 256 : 0)
-    | (m.noDanger ? 512 : 0) | (m.noSlip || m.noCheck ? 1024 : 0) | (m.phase === 'none' ? 0 : m.phase === 'thin' ? 2048 : 4096) | (m.climbAny ? 8192 : 0) | (m.glide ? 16384 : 0);
+    | (m.noDanger ? 512 : 0) | (m.noSlip || m.noCheck ? 1024 : 0) | (m.phase === 'none' ? 0 : m.phase === 'thin' ? 2048 : 4096) | (m.climbAny ? 8192 : 0) | (m.glide ? 16384 : 0)
+    | (m.wade ? 32768 : 0) | (m.rough ? 65536 : 0) | m.easy << 17 | m.grip << 23;
   const hit = g.fields.get(key) as Field | undefined;
   if (hit) return hit;
   const { w, h, n } = g; const side = SIDE[m.sz]; const v = vertical(m);
@@ -598,13 +610,20 @@ function push(c: number, s: Sq): void {
   pool[used] = s; next[used] = heads[c & (SPAN - 1)]; heads[c & (SPAN - 1)] = used++;
 }
 
+/** Is there Difficult Terrain that a mover could enter within `max`? Without any, a waiver changes nothing. */
+function roughNear(g: Grid, m: Mover, max: Half): boolean {
+  const { is } = field(g, m); const r = max >> 1; const x = m.sq % g.w; const y = (m.sq / g.w) | 0;
+  for (let j = Math.max(0, y - r); j <= Math.min(g.h - 1, y + r); j++) for (let i = Math.max(0, x - r); i <= Math.min(g.w - 1, x + r); i++) if (is[j * g.w + i] & HARD) return true;
+  return false;
+}
 /**
  * Cheapest cost from the mover's square to every square, within `max`. Among equal costs it prefers fewer hazards and Checks (7698), and then, step by step, fewer turns.
  * Give a large `max` for a distance field of the whole board: single Climbs and Jumps still stay within one Move.
+ * With `stop`, the search ends at the cost of the first square for which it is true, and holds every square up to that cost.
  */
-export function reach(g: Grid, o: Occ, m: Mover, max: Half = m.speed): Reach {
-  if (m.waive > 0) return reachSlow(g, o, m, max);
-  if (m.mode === 'fly') return flight(g, o, m, max);
+export function reach(g: Grid, o: Occ, m: Mover, max: Half = m.speed, stop?: (sq: Sq) => boolean): Reach {
+  if ((m.waive > 0 || m.waiveAny > 0) && m.mode !== 'fly' && roughNear(g, m, max)) return reachSlow(g, o, m, max);
+  if (m.mode === 'fly') return flight(g, o, m, max, stop);
   const { w, h, n } = g; const F = field(g, m); const { lvl, top, hop: clear, risk, is, nb, xb } = F; const start = m.sq;
   ready(n); const tiers = stamp(g, o, m, top);
   /** Whether nobody is in the way of a Jump that passes over `p`, for a takeoff at height `z`. */
@@ -634,7 +653,7 @@ export function reach(g: Grid, o: Occ, m: Mover, max: Half = m.speed): Reach {
       const s = pool[i]; pending--;
       if (gc[s] !== c) continue;
       const as = aux[s]; const free = (bl[s] & ~HOT) === 0 && !!(is[s] & END);
-      if (free || s === start) { cost[s] = c; const r = s === start ? 0 : as >> 12; outRisk[s] = r > 255 ? 255 : r; order.push(s); }
+      if (free || s === start) { cost[s] = c; const r = s === start ? 0 : as >> 12; outRisk[s] = r > 255 ? 255 : r; order.push(s); if (stop?.(s)) max = c; }
       const nbs = nb[s]; const xs = all ? 255 : xb[s]; const hop = special && (free || s === start);
       for (let d = 0; d < 8; d++) {
         let try_ = (xs >> d) & 1;
@@ -701,7 +720,7 @@ export function reach(g: Grid, o: Occ, m: Mover, max: Half = m.speed): Reach {
 }
 
 /** Flights. A flight's vertical cost depends on the highest point it passes, so each useful altitude gets a layer of its own. */
-function flight(g: Grid, o: Occ, m: Mover, max: Half): Reach {
+function flight(g: Grid, o: Occ, m: Mover, max: Half, stop?: (sq: Sq) => boolean): Reach {
   const { w, n } = g; const F = field(g, m); const { air, sky, is, nb, lvl, risk } = F; const start = m.sq; const z0 = Math.max(m.z, lvl[start]); const wind = m.windy ? 2 : 1;
   const caps = [z0]; for (const a of F.alts) if (a > z0) caps.push(a);
   const L = caps.length; const cost = new Int16Array(n).fill(-1); const outRisk = new Uint8Array(n); const prev = L === 1 ? new Int16Array(n) : new Int32Array(n * L); const hows = new Uint8Array(n * L).fill(3);
@@ -726,6 +745,7 @@ function flight(g: Grid, o: Occ, m: Mover, max: Half): Reach {
             if (rise) rise[s] = up;
             cost[s] = e; outRisk[s] = m.hover ? 0 : risk[s] + (bl[s] & HOT ? R_HAZARD : 0);
             if (last && turns) { last[s] = lay + s; turns[s] = aux[s]; }
+            if (stop?.(s)) max = e;
           }
         }
         for (let d = 0; d < 8; d++) {
@@ -748,13 +768,13 @@ function flight(g: Grid, o: Occ, m: Mover, max: Half): Reach {
 }
 
 /**
- * The same answer, built directly on `step`, without tables. It is the reference for the tests, and it handles `waive`, whose allowance is spent along the way.
- * A layer is an amount of waived cost already spent, or for a flight an altitude.
+ * The same answer, built directly on `step`, without tables. It is the reference for the tests, and it handles `waive` and `waiveAny`, whose allowances are spent along the way.
+ * A layer is what has been spent of both, or for a flight an altitude.
  */
 export function reachSlow(g: Grid, o: Occ, m: Mover, max: Half = m.speed): Reach {
   const { w, h, n } = g; const fly = m.mode === 'fly'; const base = level(g, m.sq, m.sz); const z0 = fly && m.z > base ? m.z : base;
   let hi = z0; if (fly) for (let i = 0; i < n; i++) if (g.low[i] > hi) hi = g.low[i];
-  const L = fly ? hi - z0 + 1 : m.waive + 1; const N = n * L;
+  const A = m.waive + 1; const L = fly ? hi - z0 + 1 : A * (m.waiveAny + 1); const N = n * L;
   const label = new Int32Array(N).fill(-1); const lr = new Int32Array(N); const turn = new Int32Array(N); const dir = new Int8Array(N).fill(-1); const prev = new Int32Array(N); const hows = new Uint8Array(N);
   const cost = new Int16Array(n).fill(-1); const outRisk = new Uint8Array(n); const last = new Int32Array(n); const ends = new Int32Array(n); const rise = fly && m.hover ? new Uint8Array(n) : null;
   const buckets: number[][] = [[m.sq]]; label[m.sq] = 0;
@@ -775,7 +795,7 @@ export function reachSlow(g: Grid, o: Occ, m: Mover, max: Half = m.speed): Reach
       const how = fly ? 3 : k; const no = step(g, o, m, s, t, HOWS[how], z);
       if (no === WHY.far) break;
       if (no) continue;
-      const spare = Math.min(R.spare, m.waive - (fly ? 0 : l)); const e = c + R.cost - spare; const j = (fly ? R.z - z0 : l + spare) * n + t; const r = lr[i] + R.risk; const u = turn[i] + (dir[i] >= 0 && dir[i] !== d ? 1 : 0) + (k === 2 && m.strong ? 1 : 0);
+      const spare = fly ? 0 : waiver(m.waive - l % A, m.waiveAny - ((l / A) | 0)); const e = c + R.cost - spare; const j = (fly ? R.z - z0 : l + W.a + A * W.b) * n + t; const r = lr[i] + R.risk; const u = turn[i] + (dir[i] >= 0 && dir[i] !== d ? 1 : 0) + (k === 2 && m.strong ? 1 : 0);
       if (e > max || !better(e, r, u, j)) continue;
       if (e !== label[j]) (buckets[e] ??= []).push(j);
       label[j] = e; lr[j] = r; turn[j] = u; dir[j] = d; prev[j] = i + 1; hows[j] = how;

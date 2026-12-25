@@ -235,6 +235,8 @@ dialog.sheet::backdrop { background: rgb(252 250 245 / .72); }
 .power-head :is(h2, h3) { flex: 1; font-size: calc(15.5 * var(--pt)); }
 .field-line { display: flex; flex-wrap: wrap; gap: 0 1.1em; font: 400 calc(9.5 * var(--pt))/1.5 var(--sans); border-bottom: var(--w-hair) solid var(--hair); padding: 3px 0 4px; }
 .target-flash { animation: flash 1.6s ease-out; }
+/* A panel over the map is drawn upwards, and never lets the map show through. */
+@keyframes draw { from { clip-path: inset(45% 0 0 0); } }
 @keyframes flash { 0%, 55% { background: var(--roll); } }
 
 /* ------------------------------------------------- tables on a narrow page */
@@ -338,6 +340,9 @@ mark { background: none; color: inherit; font-weight: 750; text-decoration: unde
 .thumbs button[aria-current] { background: var(--ink); color: var(--paper); clip-path: polygon(6px 0, 100% 0, 100% 100%, 6px 100%, 0 50%); margin-left: -5px; }
 @media (max-height: 960px) { .thumbs button span { font-size: 10.5px; letter-spacing: 0; } }
 @media (max-height: 780px) { .thumbs button span { font-size: 9px; letter-spacing: -.02em; } }
+/* No page is this short: the contents do without their tabs. */
+@media (max-height: 500px) { .codex > .thumbs { display: none; } }
+@media (max-height: 500px) and (max-width: 899.9px) { .codex { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 899.9px) { .only-wide { display: none; } }
 @media (min-width: 900px) {
   .only-narrow { display: none; }
@@ -414,7 +419,7 @@ input[type=range]:disabled { opacity: .45; }
 
 /* The dock: whatever is being asked or chosen stands on the edge of the map, over its margin. */
 .over { position: absolute; left: 0; right: 0; bottom: 100%; }
-.dock { position: relative; background: var(--paper); border-top: var(--w-thick) solid var(--ink); padding: 8px 12px 10px; max-height: min(56vh, 30rem); overflow: auto; overscroll-behavior: contain; animation: rise .16s var(--ease); }
+.dock { position: relative; background: var(--paper); border-top: var(--w-thick) solid var(--ink); padding: 8px 12px 10px; max-height: min(56vh, 30rem); overflow: auto; overscroll-behavior: contain; animation: draw .16s var(--ease); }
 .dock::before { content: ''; position: absolute; left: 0; right: 0; top: 2px; border-top: 1px solid var(--ink); }
 .dock.slim { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 5px 12px; animation: none; } .dock.slim p { flex: 1; font: 400 calc(10.5 * var(--pt))/1.3 var(--sans); }
 .dock header { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; min-height: 30px; }
@@ -527,6 +532,8 @@ kbd { display: none; font: 700 calc(9 * var(--pt))/1 var(--sans); width: 1.7em; 
   .pack { display: flex; justify-content: space-between; gap: 8px; width: 100%; min-height: var(--touch); align-items: center; border-bottom: var(--w-hair) solid var(--hair); font: 400 calc(9.6 * var(--pt))/1.2 var(--sans); } .pack b { font: 600 calc(10.5 * var(--pt))/1.2 var(--serif); } .pack:disabled { color: var(--ink-3); text-decoration: line-through; cursor: default; }
   .bar { order: 0; border-top: 0; border-bottom: var(--w-hair) solid var(--ink); flex: none; } .grp { min-height: 44px; grid-auto-flow: column; align-items: baseline; justify-content: center; gap: 6px; } .grp b { font-size: min(calc(14 * var(--pt)), 3.6cqi); } .grp small { font-size: min(calc(9 * var(--pt)), 2.4cqi); }
   .over { position: static; flex: 1; min-height: 0; display: flex; flex-direction: column; } .dock { flex: 1; min-height: 0; max-height: none; border-top: 0; padding: 8px 16px 10px; animation: none; } .dock::before { display: none; } .dock.slim { flex: none; }
+  /* Reactions stand side by side, so that none is below the edge. */
+  .reacts { grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); column-gap: 26px; } .react-row { align-items: start; } .react-row .option { align-content: start; } .foot:has(.reacts) .bar { display: none; } .reacts > p { padding-top: 7px; }
   .dock footer { position: sticky; } .choosing { height: 100%; display: grid; grid-template-columns: minmax(0, 1fr) minmax(15rem, 19rem); grid-template-rows: auto minmax(0, 1fr); gap: 0 22px; } .choosing header { grid-column: 1 / -1; } .choosing-body { overflow: auto; } .choosing-end { display: flex; flex-direction: column; } .choosing-end footer { margin-top: auto; } .choosing-end .btn.main { max-width: none; }
   .left .label:first-child { margin-top: 8px; } .dock.group { padding-top: 2px; } .hint { margin-top: 12px; }
 }

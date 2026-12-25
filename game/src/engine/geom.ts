@@ -210,7 +210,9 @@ const mix = (h: number, v: number): number => Math.imul(h ^ v, 0x01000193);
 /** Whether a zone changes terrain for everyone: it stays where it is, and gives Cover, is a hazard, or blocks sight (`v.noLos`). */
 const shapes = (z: State['zones'][number]): boolean => z.on === undefined && !!(z.cover || z.hazard || z.v?.noLos);
 /** Whose area it is, for areas that suppress others: 1 a Power's or a scroll's, 2 a special item's, 0 anything else (4552, 5813). */
-export const wards = (z: State['zones'][number]): number => (z.quell ? 0 : /^(pow|scr)\./.test(z.r) ? 1 : z.r.startsWith('itm.') ? 2 : 0);
+export const wards = (z: State['zones'][number]): number => (z.quell ? 0 : /^(pow|scr)\./.test(z.ent ?? z.r) ? 1 : (z.ent ?? z.r).startsWith('itm.') ? 2 : 0);
+/** The entry that made a zone. */
+export const makerOf = (z: State['zones'][number]): string => z.ent ?? z.r.split('#')[0];
 /** The squares where areas are suppressed, with the bits of `wards`, or null when nothing suppresses any. */
 export function quietMask(zones: State['zones'], n: number): Uint8Array | null {
   let m: Uint8Array | null = null;
@@ -308,7 +310,7 @@ function makeGrid(s: Pick<State, 'map' | 'terrKey' | 'patches' | 'zones'>): Grid
       top[i] = tall ? Math.min(Math.max(tall, elev[i]), NO_TOP - 1) : t === T_BLOCKING ? NO_TOP : elev[i] + 1;
     }
     if (t === T_COVER || g & TAG.cover) hide[i] = 1;
-    if (g & (TAG.natural | TAG.slippery) && (g & (TAG.natural | TAG.slippery)) === (TAG.natural | TAG.slippery) || f?.sem?.includes('ice') || cause[i + n] & CAUSE.ice) ice[i] = 1;
+    if ((g & TAG.slippery && (g & TAG.natural || cause[i + n] & CAUSE.ice)) || (g & TAG.difficult && cause[i] & CAUSE.ice) || f?.sem?.includes('ice')) ice[i] = 1;
     base[i] = (t === T_BLOCKING ? SOLID | GIVES : t === T_IMPASSABLE ? (g & TAG.pit ? 0 : GIVES) : t === T_COVER ? DEPTH | GIVES : 0) | veil[i];
   }
   const bodies = [...heights].sort((p, q) => p - q);
@@ -412,15 +414,15 @@ export function teamFor(s: Pick<State, 'groups'>, u: { side: number; group: numb
 /** Objects that nobody may stand on or walk through until they are picked up, claimed, or removed (1321, 1331). Set `x.pass` when an object's own rule allows it. */
 export const markerBlocks = (o: Obj): boolean => !o.gone && o.held < 0 && o.sq >= 0 && o.kind !== 'light' && o.x?.pass !== true;
 
-/** A combatant takes up no space when it is off the board, or when `x.nospace` (8669) or `x.inert` (14126) is set. */
-export function buildOcc(s: Pick<State, 'map' | 'units' | 'objs' | 'groups'>, blocks: (o: Obj) => boolean = markerBlocks): Occ {
+/** A combatant takes up no space when it is off the board, when `none` says so (8669), or when `x.nospace` or `x.inert` (14126) is set. */
+export function buildOcc(s: Pick<State, 'map' | 'units' | 'objs' | 'groups'>, blocks: (o: Obj) => boolean = markerBlocks, none?: (u: number) => boolean): Occ {
   const { w, h } = s.map; const n = s.units.length;
   const o: Occ = { who: new Int16Array(w * h).fill(-1), info: new Int32Array(n), at: new Int16Array(n).fill(-1), z: new Int8Array(n).fill(GROUND), marks: [] };
   for (let i = 0; i < n; i++) {
     const u = s.units[i]; let bits: number = u.sz | (u.hp <= 0 ? OCC.low : 0);
     for (let k = 0; k < u.cond.length; k++) { const c = u.cond[k].c; if (c === 'prone' || c === 'knockedOut') bits |= OCC.low; else if (c === 'hidden') bits |= OCC.hidden; }
     o.info[i] = bits | (teamFor(s, u) << 8);
-    if (u.at === 'in' && u.sq >= 0 && !(u.x && (u.x.nospace || u.x.inert))) occPut(w, o, i, u.sq, u.z);
+    if (u.at === 'in' && u.sq >= 0 && !u.still && !(u.x && (u.x.nospace || u.x.inert)) && !none?.(i)) occPut(w, o, i, u.sq, u.z);
   }
   for (const b of s.objs) if (blocks(b)) { if (b.cells) for (const c of b.cells) o.marks.push(c); else o.marks.push(b.sq); }
   return o;
@@ -563,16 +565,17 @@ function dirty(g: Grid, lk: Uint8Array, sq: Sq, sz: SizeCode): boolean {
 let sFrom: Sq = -1; let sTo: Sq = -1; let sDist = 0;
 /**
  * Checks every pair of squares within `max`, and keeps the one that gives the target the least Cover, then the shortest (608).
- * `any` stops at the first pair without Cover, when nobody asks which pair it was.
+ * `any` stops at the first pair without Cover, when nobody asks which pair it was. `weigh` has the last word on Cover: see `aim`.
  */
-function scan(g: Grid, a: Sq, asz: SizeCode, az: number, b: Sq, bsz: SizeCode, bz: number, o: Occ | null, ua: Uid, ub: Uid, eyes: number, max: number, melee: boolean, any: boolean): Los {
+function scan(g: Grid, a: Sq, asz: SizeCode, az: number, b: Sq, bsz: SizeCode, bz: number, o: Occ | null, ua: Uid, ub: Uid, eyes: number, max: number, melee: boolean, any: boolean, weigh: Weigh | null = null): Los {
   const { w } = g; const k = g.bodies.length === 0 ? 0 : above(g, az < bz ? az : bz); const lk = g.lk[k];
   const slow = eyes !== 0 || dirty(g, lk, a, asz) || dirty(g, lk, b, bsz);
   const near = bands(w, a, asz, az, b, bsz, bz) <= 1;
   const fa = footprint(w, asz); const fb = footprint(w, bsz); const na = SIDE[asz]; const nb = SIDE[bsz];
   let best: Los | null = null; let rank = 0; let bad = SIGHT.blocked as number;
-  sFrom = sTo = -1; sDist = 0;
-  for (const oa of fa) for (const ob of fb) {
+  // `weigh` may lead to another scan, so the result is written down last.
+  let from: Sq = -1; let to: Sq = -1; let dist = 0;
+  pairs: for (const oa of fa) for (const ob of fb) {
     const p = a + oa; const q = b + ob;
     const d = melee ? bandsFlat(w, p, 1, q, 1) : distSq(w, p, q);
     if (d > max) continue;
@@ -581,9 +584,10 @@ function scan(g: Grid, a: Sq, asz: SizeCode, az: number, b: Sq, bsz: SizeCode, b
     if (slow && c !== SIGHT.clear) c = traceOwn(g, lk, p, q, a, na, b, nb, eyes);
     if (c < SIGHT.cover) { if (c > bad) bad = c; continue; }
     const r = c === SIGHT.cover ? LOS.terrain : g.hide[q] && !near && !(eyes & EYES.noArea) ? LOS.space : o !== null && !(eyes & EYES.noUnits) && unitBetween(g, o, p, q, bsz, ua, ub) >= 0 ? LOS.unit : LOS[''];
-    const v = r.cover ? 1 : 2;
-    if (v > rank || (v === rank && d < sDist)) { best = r; rank = v; sFrom = p; sTo = q; sDist = d; if (any && v === 2) return r; }
+    const v = (weigh === null ? r.cover : weigh(r, q)) ? 1 : 2;
+    if (v > rank || (v === rank && d < dist)) { best = r; rank = v; from = p; to = q; dist = d; if (any && v === 2) break pairs; }
   }
+  sFrom = from; sTo = to; sDist = dist;
   return best ?? NOT[bad];
 }
 /**
@@ -602,15 +606,18 @@ export function los(g: Grid, a: Sq, asz: SizeCode, az: number, b: Sq, bsz: SizeC
   return o !== null && unitBetween(g, o, a, b, bsz, ua, ub) >= 0 ? LOS.unit : LOS[''];
 }
 export interface Aim extends Los { from: Sq; to: Sq; dist: Half }
+/** Does a target have Cover in square `to`, whatever the line there says: Darkness, areas that move, and rules that ignore Cover (791, 801, 812)? */
+export type Weigh = (line: Los, to: Sq) => boolean;
 /**
  * The pair of squares to use for a ranged attack or Power (608, 678): within `max`, with LOS, then the least Cover, then the shortest.
- * When no pair qualifies, `ok` is false, and `why` says whether range or sight is the reason.
+ * When no pair qualifies, `ok` is false, and `why` says whether range or sight is the reason. `weigh` judges the Cover of each pair by more than the
+ * terrain and the combatants on its line.
  */
-export function aim(g: Grid, a: Sq, asz: SizeCode, az: number, b: Sq, bsz: SizeCode, bz: number, max: Half, o: Occ | null = null, ua: Uid = -1, ub: Uid = -1, eyes = 0): Aim {
+export function aim(g: Grid, a: Sq, asz: SizeCode, az: number, b: Sq, bsz: SizeCode, bz: number, max: Half, o: Occ | null = null, ua: Uid = -1, ub: Uid = -1, eyes = 0, weigh: Weigh | null = null): Aim {
   if (o !== null) { if (ua < 0) ua = o.who[a]; if (ub < 0) ub = o.who[b]; }
   const d = distHalf(g.w, a, asz, b, bsz);
   if (d > max) return { ok: false, cover: false, by: '', why: 'Out of range.', from: -1, to: -1, dist: d };
-  const r = scan(g, a, asz, az, b, bsz, bz, o, ua, ub, eyes, max, false, false);
+  const r = scan(g, a, asz, az, b, bsz, bz, o, ua, ub, eyes, max, false, false, weigh);
   return { ok: r.ok, cover: r.cover, by: r.by, why: r.why, from: sFrom, to: sTo, dist: r.ok ? sDist : d };
 }
 /** Whether a melee attack with this melee distance can reach (961, 1477, 1479): the square band, the height, and LOS, for one pair of squares. */
@@ -625,7 +632,7 @@ export const adjacent = (g: Grid, a: Sq, asz: SizeCode, az: number, b: Sq, bsz: 
 /* ------------------------------------------------------------------- areas */
 
 /** Sizes in inches, as printed. A `burst` spreads from one square, and an `aura` from every square of a footprint (716). */
-export type Shape = { cone: number } | { line: [length: number, width: number] } | { burst: number } | { aura: number } | { rect: [number, number] };
+export type Shape = { cone: number } | { line: [length: number, width: number] } | { burst: number } | { aura: number } | { rect: [number, number] } | { /** One square thick, in one of 8 directions from its first square (R-10). */ wall: number };
 export interface Placement {
   /** Origin square (725). For an area that starts at a combatant, one of their squares. */
   at: Sq;
@@ -639,6 +646,20 @@ export interface Placement {
   self?: { sq: Sq; sz: SizeCode };
   /** The rule says that the area passes through Blocking Terrain. */
   through?: boolean;
+}
+/**
+ * Does an Aura of `r` inches around a footprint cover the square `c`? One of its squares must be near enough, and one must have an unblocked line, which
+ * need not be the same (735, 739). Everything that lays an Aura or asks who is inside goes by this.
+ */
+export function auraCovers(g: Grid, sq: Sq, sz: SizeCode, z: number, c: Sq, r: number, through = false): boolean {
+  const X = g.lines.x; const Y = g.lines.y; let near = false; let open = through;
+  for (const o of footprint(g.w, sz)) {
+    const q = sq + o; const dx = X[c] - X[q]; const dy = Y[c] - Y[q];
+    if (dx * dx + dy * dy <= r * r) near = true;
+    if (!open && (q === c || areaReaches(g, q, c, z))) open = true;
+    if (near && open) return true;
+  }
+  return false;
 }
 /**
  * Squares that an area affects, ascending. Measured flat, between square centres, with ties outward (729 to 741). A square is left out when Blocking
@@ -657,21 +678,15 @@ export function areaCells(g: Grid, shape: Shape, p: Placement): Sq[] {
   }
   if ('burst' in shape || 'aura' in shape) {
     const r = 'burst' in shape ? shape.burst : shape.aura;
-    const src = 'aura' in shape && p.self ? cellsOf(w, p.self.sq, p.self.sz) : [p.at];
-    const last = src[src.length - 1];
-    for (let y = Math.max(0, Y[src[0]] - r); y <= Math.min(h - 1, Y[last] + r); y++) for (let x = Math.max(0, X[src[0]] - r); x <= Math.min(w - 1, X[last] + r); x++) {
-      const c = y * w + x; let near = false; let open = false;
-      // One source square must be near enough, and one must have an unblocked line (735, 739).
-      for (const q of src) {
-        const dx = x - X[q]; const dy = y - Y[q];
-        if (dx * dx + dy * dy <= r * r) near = true;
-        if (!open && (q === c || p.through || areaReaches(g, q, c, z))) open = true;
-      }
-      if (near && open) out.push(c);
+    const from: { sq: Sq; sz: SizeCode } = 'aura' in shape && p.self ? p.self : { sq: p.at, sz: 1 }; const side = SIDE[from.sz] - 1;
+    for (let y = Math.max(0, Y[from.sq] - r); y <= Math.min(h - 1, Y[from.sq] + side + r); y++) for (let x = Math.max(0, X[from.sq] - r); x <= Math.min(w - 1, X[from.sq] + side + r); x++) {
+      const c = y * w + x;
+      if (auraCovers(g, from.sq, from.sz, z, c, r, !!p.through)) out.push(c);
     }
     return out;
   }
   if (p.dir === undefined || p.dir === p.at) return out;
+  if ('wall' in shape) { const d = dirOf(w, p.at, p.dir); return d < 0 ? out : (runCells(w, h, p.at, d, shape.wall) ?? out).sort((a, b) => a - b); }
   const vx = X[p.dir] - ox; const vy = Y[p.dir] - oy;
   const cone = 'cone' in shape; const len = cone ? shape.cone : shape.line[0]; const wid = cone ? shape.cone : shape.line[1];
   const r = len + wid; const own = ownSquares(g, p.self);
@@ -762,6 +777,8 @@ export function areaWays(g: Grid, shape: Shape, at: Sq, o: { z?: number; self?: 
       add({ at, dir: y * w + x, ...o }, cells);
       break;
     }
+  } else if ('wall' in shape) {
+    for (let d = 0; d < 8; d++) { const to = stepSq(g.w, g.h, at, 1, d, 1), cells = runCells(g.w, g.h, at, d, shape.wall); if (to >= 0 && cells) out.push({ place: { at, dir: to }, cells: cells.sort((a, b) => a - b) }); }
   } else if ('rect' in shape) {
     const [a, b] = shape.rect;
     for (let r = 0; r < (a === b ? 4 : 8); r++) { const [p, q] = r & 4 ? [b, a] : [a, b]; if (!((r & 1 && p % 2) || (r & 2 && q % 2))) { const place = { at, rot: r, ...o }; add(place, areaCells(g, shape, place)); } }

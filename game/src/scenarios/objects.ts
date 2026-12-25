@@ -7,8 +7,10 @@ import { cellsOf, distHalf } from '../engine/geom.ts';
 import { leave } from '../engine/hp.ts';
 import { EXITS, arrive, moverOf, speedOf } from '../engine/move.ts';
 import { pathTo, reach } from '../engine/path.ts';
+import { ABOUT, checkWords } from '../engine/facts.ts';
+import { fit, mayCarry, removeObj } from '../engine/object.ts';
 import { flag, moved, touch } from '../engine/query.ts';
-import { G2, occ, on } from '../engine/space.ts';
+import { G2, objCells, occ, on } from '../engine/space.ts';
 import type { Choice, Json, Obj, RuleSpec, Side, Sq, State, Uid, Unit } from '../engine/types.ts';
 import { DEF } from './registry.ts';
 import { LOOT, priceOf, type Haul } from './treasure.ts';
@@ -31,29 +33,25 @@ export const markOf = (s: State, id: string): Sq => { const at = (s.scen.marks a
 
 /** Puts an object on the board. */
 export function addObj(g: G, d: ObjDef): Obj {
-  const s = g.s, sq = typeof d.at === 'number' ? d.at : markOf(s, d.at), many = typeof d.at === 'string' ? s.map.marks[d.at] : [];
+  const s = g.s, sq = typeof d.at === 'number' ? d.at : markOf(s, d.at), many = typeof d.at === 'string' ? s.map.marks[d.at] ?? [] : [];
   const acts = [...(d.acts ?? [])];
   if (d.rolls && !d.acts) acts.push('core.chest#act.open');
   if (d.carry) acts.unshift(typeof d.carry === 'string' ? d.carry : 'core.carry#act.take');
   const o: Obj = {
     id: s.objs.length, kind: d.kind, key: d.key ?? (typeof d.at === 'string' ? d.at : `${d.kind}${s.objs.length}`), name: d.name, sq, held: -1,
     ...(many.length > 1 ? { cells: [...many] } : {}), ...(acts.length ? { acts } : {}), ...(d.secret !== undefined ? { secret: d.secret, known: [...(d.known ?? [])] } : {}),
-    ...(d.cv !== undefined ? { cv: value(s, d.cv) } : {}),
+    ...(d.cv !== undefined ? { cv: value(s, d.cv) } : {}), ...(d.tags ? { tags: d.tags.flatMap((t) => checkWords(t, ABOUT, d.name)) } : {}),
     x: { ...(d.primary ? { primary: 1 } : {}), ...(d.rolls ? { n: d.rolls.n ?? 1, mode: d.rolls.mode ?? 'normal' } : {}), ...(d.carry ? { carry: 1 } : {}), ...d.x },
   };
   s.objs.push(o);
+  // What else it is: a rule, a body with HP, light, or terrain (types.ts, ObjMake).
+  const { rule, bear, hp, av, broken, single, light, terrain } = d, more = { rule, bear, hp, av, broken, single, light, terrain };
+  if (Object.values(more).some((x) => x !== undefined)) fit(g, o, more, look(s));
   moved(s); touch(s);
   g.emit('place', { obj: o.id, sq, kind: o.kind, name: o.name, how: 'object' });
   return o;
 }
-/** Takes an object out of play. */
-export function removeObj(g: G, o: Obj, why = ''): void {
-  if (o.gone) return;
-  if (o.held >= 0) { const u = g.s.units[o.held]; u.carry = u.carry.filter((x) => x !== o.id); }
-  o.gone = true; o.held = -1;
-  moved(g.s); touch(g.s);
-  g.emit('remove', { obj: o.id, how: why || 'spent', name: o.name });
-}
+export { removeObj };
 /** Shows a hidden face to one side, or to everybody. */
 export function reveal(g: G, o: Obj, to?: Side): void {
   if (o.secret === undefined || !o.known) return;
@@ -113,10 +111,15 @@ export function edgesOf(s: State, qs: readonly Sq[]): string {
 const secObj = (o: Obj): boolean => !!o.x?.sec;
 EXITS.of = (s, u) => {
   const def = DEF.of(s);
-  if (!def || !on(u) || u.hp <= 0 || !(u.kind === 'hero' || flag(s, 'custom', u.id, { e: { k: 'mayLeave' } }))) return null;
-  const core = def.exits?.(s, u) ?? null;
+  // A Porter leaves with what they carry (15570).
+  if (!def || !on(u) || u.hp <= 0 || !(u.kind === 'hero' || flag(s, 'custom', u.id, { e: { k: 'mayLeave' } }) || (u.carry.length > 0 && mayCarry(s, u)))) return null;
+  const core = def.exits?.(s, u) ?? null, extra = s.objs.filter((o) => o.x?.exit && lies(o) && (o.x.side === undefined || o.x.side === u.side));
   // An exit that is a place, and not an edge, needs no movement beyond it.
-  if (core) { const { w, h } = s.map, edge = (q: Sq): boolean => q < w || q >= w * (h - 1) || q % w === 0 || q % w === w - 1; return { kind: 'core', cells: core, cost: core.every(edge) ? 2 : 0 }; }
+  if (core || extra.length) {
+    const { w, h } = s.map, edge = (q: Sq): boolean => q < w || q >= w * (h - 1) || q % w === 0 || q % w === w - 1, own = core ?? [], zone = own.every(edge) ? [] : own, open = extra.flatMap(objCells);
+    if (!extra.length) return { kind: 'core', cells: own, cost: zone.length ? 0 : 2 };
+    return { kind: 'core', cells: [...own, ...open], cost: 2, free: [...zone, ...open.filter((q) => !edge(q))] };
+  }
   if (s.opts.mode === 'pve' && s.rules.id === 'core') return { kind: 'withdraw', cells: edgeCells(s), cost: 2 };
   // 11029: only for what a Secondary Objective wants carried or led away.
   if (u.carry.some((i) => secObj(s.objs[i])) || escorts(s, u).some((x) => x.x?.sec)) return { kind: 'secondary', cells: edgeCells(s), cost: 2 };
@@ -171,7 +174,7 @@ export function putNear(g: G, u: Unit, o: Obj, own = false): void {
 const carried = (c: ECtx): Obj[] => { const u = c.s.units[c.self]; return u ? u.carry.map((i) => c.s.objs[i]).filter((o) => o && !o.x?.stuck) : []; };
 export const FNS: Record<string, (c: ECtx, ...a: any[]) => any> = {
   /** 11027 and 11028: a Hero who may contest objectives. */
-  mayTake: (c) => { const u = c.s.units[c.self]; return u?.kind === 'hero' && !flag(c.s, 'custom', u.id, { e: { k: 'noContest' } }) ? 1 : 0; },
+  mayTake: (c) => { const u = c.s.units[c.self]; return u && mayCarry(c.s, u) ? 1 : 0; },
   bears: (c) => (carried(c).length ? 1 : 0),
   /** Does this combatant carry the object with this name? */
   bearsKey: (c, k: string) => { const u = c.s.units[c.self]; return u?.carry.some((i) => c.s.objs[i]?.key === k) ? 1 : 0; },
@@ -182,12 +185,12 @@ export const FNS: Record<string, (c: ECtx, ...a: any[]) => any> = {
 };
 export const RULES: Record<string, RuleSpec> = {
   'core.carry': { name: 'Carried objective', acts: [{ id: 'take', name: 'Pick up', cost: { ap: 1 }, harmful: false, if: "fn('mayTake')", do: [{ op: 'custom', fn: 'pickUp' }] }] },
-  'core.chest': { name: 'Treasure Chest', acts: [{ id: 'open', name: 'Open', cost: { ap: 1 }, harmful: false, if: "fn('mayTake')", do: [{ op: 'custom', fn: 'open' }] }] },
+  'core.chest': { name: 'Treasure Chest', acts: [{ id: 'open', name: 'Open', cost: { ap: 1 }, harmful: false, if: 'self.contests', do: [{ op: 'custom', fn: 'open' }] }] },
   'core.bearer': {
     name: 'Carried objectives',
     acts: [
       { id: 'place', name: 'Put down', cost: { ap: 1 }, harmful: false, if: "fn('bears')", do: [{ op: 'custom', fn: 'putDown' }] },
-      { id: 'give', name: 'Hand over', cost: { ap: 1 }, harmful: false, if: "fn('bears')", target: [{ t: 'unit', who: 'ally', range: 'melee', if: 'tgt.hero && !tgt.knockedOut', label: 'Choose an adjacent ally' }], do: [{ op: 'custom', fn: 'handOver' }] },
+      { id: 'give', name: 'Hand over', cost: { ap: 1 }, harmful: false, if: "fn('bears')", target: [{ t: 'unit', who: 'ally', range: 'melee', if: 'tgt.mayCarry && !tgt.knockedOut', label: 'Choose an adjacent ally' }], do: [{ op: 'custom', fn: 'handOver' }] },
     ],
   },
 };

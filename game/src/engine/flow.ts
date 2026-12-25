@@ -1,19 +1,24 @@
 // Checks, Luck, Reaction windows, declared Reactions, and triggers: the parts that every attack and Power share.
-import { C, type CReact, type CTrig } from './content.ts';
+import { C, CHECKS, nestOf, type CReact, type CTrig } from './content.ts';
 import { defOps, take, type G, type HookCtx } from './core.ts';
 import { D, type PowerProfile } from './data.ts';
 import { num, type ECtx } from './expr.ts';
-import { ability, auraHas, best, flag, globals, hasCond, hooks, memo, mods, relates, spend, sum, why as whyFlag, zoneEntries, entries, type Entry, type Part } from './query.ts';
-import { SPACE } from './query.ts';
-import { addCond, armed, attacksOf, canReact, expire, cond, felled, keepPoison, freeAp, freeNrg, gear, granted, hasTrait, human, isEnemy, ko, loseAp, onBoard, reachOf, ready, sideOrder, spendAp, spendNrg, swimming, touchUsed } from './unit.ts';
-import { PHYSICAL, type Ability, type Choice, type CondName, type Cost, type Declared, type Frame, type Hook, type Side, type Src, type Sq, type SrcKind, type State, type Uid, type Unit, type Window } from './types.ts';
+import { near } from './who.ts';
+import { whatOf } from './facts.ts';
+import { cellsOf } from './geom.ts';
+import { ability, auraHas, best, flag, globals, hasCond, ignores, hooks, memo, minds, mods, ofPower, quelled, relates, sheltered, spend, sum, why as whyFlag, zoneEntries, entries, type Applied, type Entry, type Part, type QCtx } from './query.ts';
+import { amount, ENDS, ledger, mark, offers, paid, price, spentTrig, waive, type Led } from './query.ts';
+import { rollNumber } from './roll.ts';
+import { named, objOf, OWN_ATTACK, SPACE } from './query.ts';
+import { addCond, FORCE, armed, attacksOf, canReact, expire, cond, felled, keepPoison, freeAp, freeNrg, gear, granted, hasTrait, helpless, human, isEnemy, ko, loseAp, onBoard, pastBlind, reachOf, ready, sideOrder, spendAp, spendNrg, swimming, touchUsed, WIELDS } from './unit.ts';
+import { PHYSICAL, type Ability, type Choice, type CondName, type Cost, type Declared, type Frame, type Hook, type Obj, type Side, type Src, type Sq, type SrcKind, type State, type Uid, type Unit, type Window } from './types.ts';
 
 /* ------------------------------------------------------------------ context */
 
 /** Plain context of a program: what ECtx is made from. Lives in frames. */
-export interface Ctx { self: Uid; tgt: Uid; by: Uid; own: Uid; it: Uid; src: number; names?: Record<string, any>; v?: Record<string, number>; e?: Record<string, any>; sel?: any[]; ent?: string; emp?: number; opts?: string[]; /** Runs as a Reaction: attacks it grants are outside the chain. */ rx?: 1; /** A recurring or delayed effect: its own Source, which nobody can Dodge (5.5.2). */ rec?: 1; /** Runs once the attack or Power has resolved: its damage is a separate Source (5.4.1). */ late?: 1; /** Runs because something happened, not because its owner chose it (5.4.2). */ ev?: 1 }
+export interface Ctx { self: Uid; tgt: Uid; by: Uid; own: Uid; it: Uid; src: number; names?: Record<string, any>; v?: Record<string, number>; e?: Record<string, any>; sel?: any[]; ent?: string; emp?: number; opts?: string[]; /** Runs as a Reaction: attacks it grants are outside the chain. */ rx?: 1; /** A recurring or delayed effect: its own Source, which nobody can Dodge (5.5.2). */ rec?: 1; /** Runs once the attack or Power has resolved: its damage is a separate Source (5.4.1). */ late?: 1; /** Runs because something happened, not because its owner chose it (5.4.2). */ ev?: 1; /** The Power or scroll whose granted rule runs this, by the id of its Source (8.2). */ fx?: number }
 export const ctx = (o: Partial<Ctx>): Ctx => ({ self: -1, tgt: -1, by: -1, own: o.self ?? -1, it: -1, src: -1, ...o });
-export const ectx = (g: G, c: Ctx): ECtx => ({ s: g.s, self: c.self, tgt: c.tgt, by: c.by, own: c.own, it: c.it, src: g.srcOpt(c.src), names: c.names, v: c.v, e: c.e });
+export const ectx = (g: G, c: Ctx): ECtx => ({ s: g.s, self: c.self, tgt: c.tgt, by: c.by, own: c.own, it: c.it, src: g.srcOpt(c.src), names: c.names, v: c.v, e: c.e, sel: c.sel });
 
 /* ------------------------------------------------------------------ sources */
 
@@ -23,6 +28,8 @@ export function makeSrc(o: Partial<Src> & { k: SrcKind; by: Uid; ent: string }):
 export function openSrc(g: G, o: Partial<Src> & { k: SrcKind; by: Uid; ent: string }): Src {
   const src = makeSrc(o);
   src.id = g.id();
+  const tags = C.powers.get(src.ent)?.spec.tags ?? C.rules.get(src.ent)?.spec.tags;
+  if (tags && !src.v?.tags) (src.v ??= {}).tags = [...tags];
   if (src.side === -1 && src.by >= 0) src.side = g.s.units[src.by].side;
   g.s.srcs.push(src);
   g.emit('src.start', { src: src.id, by: src.by, k: src.k, ent: src.ent, name: src.name, tg: [...src.tg], aff: [...src.aff] });
@@ -51,33 +58,44 @@ export interface CheckArgs {
   sight?: boolean;
   /** Cap on the roller's own score (Dodge). */
   cap?: number;
-  /** Facts for modifiers: what it resists ('frightened', 'weather', 'power'), power id, object kind, ... */
+  /** Its purpose in one word: 'trip', 'entangle', or what the program gave. */
   against?: string;
+  /** The total that passes, if it is not 12. */
+  tn?: number;
+  /** Optional modifiers that its maker chose to use (Mod.may). */
+  may?: string[];
+  /** Facts for modifiers and events (`factsOf` in ops.ts): what, resists, about, ent, trad, tier, rx, okind, ... `with` is the weapon it is made with. */
   e?: Record<string, any>;
 }
-export interface CheckResult { ok: boolean; nat: number; total: number; crit: boolean; fumble: boolean; auto?: boolean; mon?: boolean; ab?: Ability }
+/** Every fact of a Check, as its modifiers, its events, and its Reaction window see it. */
+export const checkFacts = (a: CheckArgs, ab: Ability): Record<string, any> => ({ ab, against: a.against ?? a.kind, kind: a.kind, tn: a.tn ?? 12, ent: a.ent, what: whatOf(a.ent, null), ...a.e });
+export interface CheckResult { ok: boolean; nat: number; total: number; crit: boolean; fumble: boolean; auto?: boolean; mon?: boolean; ab?: Ability; /** Failed, but its consequences are ignored (op `pardon`). */ pardon?: 1 }
 
-function checkMods(g: G, a: CheckArgs, ab: Ability): { n: number; parts: Part[]; adv: string[]; dis: string[]; auto: boolean; lim: ReturnType<typeof mods> } {
+/** Everything that changes one Check, gathered so that previews can read it too. `lim`: what it uses up, `dice`: bonus dice, `nat`: a fixed result of the d20. */
+function checkMods(g: G, a: CheckArgs, ab: Ability): { n: number; parts: Part[]; adv: string[]; dis: string[]; auto: boolean; lim: Applied[]; dice: Applied[]; nat: number | null } {
   const s = g.s, u = s.units[a.u], parts: Part[] = [], adv = [...(a.adv ?? [])], dis = [...(a.dis ?? [])];
   const src = g.srcOpt(a.sid);
-  const c = { src, tgt: a.vs ?? -1, by: src?.by ?? a.vs ?? -1, e: { ab, against: a.against ?? a.kind, kind: a.kind, ...a.e } };
+  const c = { src, tgt: a.vs ?? -1, by: src?.by ?? a.vs ?? -1, e: checkFacts(a, ab), may: a.may }, lim: Applied[] = [];
   let score = u.ab ? ability(s, u, ab) : 0;
   if (a.cap !== undefined && score > a.cap) score = a.cap;
   parts.push({ n: score, why: ab, ent: '' });
   let n = score;
   if (ab === 'DEX') { const p = gear(s, u).dexPen; if (p) { n += p; parts.push({ n: p, why: 'DEX Pen', ent: 'rule.7-10' }); } }
-  n += sum(s, 'check', a.u, c, parts);
-  if (a.kind === 'dodge') n += sum(s, 'dodge', a.u, c, parts);
-  if (a.kind === 'cast') n += sum(s, 'cast', a.u, c, parts);
+  // One roll, one sum: what items add to it under different keys does not add up (7.4).
+  const keys = a.kind === 'dodge' ? (['check', 'dodge'] as const) : a.kind === 'cast' ? (['check', 'cast'] as const) : (['check'] as const);
+  n += sum(s, keys, a.u, c, parts, lim);
+  const dice = keys.flatMap((k) => mods(s, k, a.u, c).filter((m) => m.m.dice));
   for (const b of a.bonus ?? []) { n += b.n; parts.push({ n: b.n, why: b.why, ent: '' }); }
-  const lim = [...mods(s, 'check', a.u, c), ...(a.kind === 'dodge' ? mods(s, 'dodge', a.u, c) : [])];
   const take2 = (q: 'checkAdv' | 'checkDis' | 'castAdv' | 'castDis', to: string[]): void => { for (const m of mods(s, q, a.u, c)) { to.push(m.en.r.name); lim.push(m); } };
   take2('checkAdv', adv); take2('checkDis', dis);
   if (a.kind === 'cast') { take2('castAdv', adv); take2('castDis', dis); }
-  if (a.sight && hasCond(u, 'blinded')) dis.push('Blinded');
+  if (a.sight && hasCond(u, 'blinded') && !pastBlind(s, u, 'dis', a.vs)) dis.push('Blinded');
   if (a.vs !== undefined && a.vs >= 0 && cond(u, 'frightened')?.of === a.vs) dis.push('Frightened');
-  if ((ab === 'STR' || ab === 'DEX') && swimming(s, u) && best(s, 'swim', u.id, 'max') === null && !flag(s, 'ignoreTerrain', u.id, { e: { kind: 'water' } })) dis.push('Deep Water');
-  return { n, parts: parts.filter((p) => p.n || p.ent === ''), adv, dis, auto: flag(s, 'checkAuto', a.u, c), lim };
+  if ((ab === 'STR' || ab === 'DEX') && swimming(s, u) && best(s, 'swim', u.id, 'max') === null && !ignores(s, u.id, 'water')) dis.push('Deep Water');
+  if (adv.length || dis.length) waive((q) => mods(s, q, a.u, c), adv, dis, lim);
+  const auto = mods(s, 'checkAuto', a.u, c).find((m) => m.m.v === null || amount(m));
+  if (auto) lim.push(auto);
+  return { n, parts: parts.filter((p) => p.n || p.ent === ''), adv, dis, auto: !!auto, lim, dice, nat: best(s, 'checkNat', a.u, 'max', c, lim) };
 }
 /** The ability a combatant would choose when a rule offers several. */
 export function pickAbility(g: G, a: CheckArgs): Ability {
@@ -86,28 +104,53 @@ export function pickAbility(g: G, a: CheckArgs): Ability {
   for (const x of a.ab) { const m = checkMods(g, a, x); const e = m.n * 2 + (m.adv.length && !m.dis.length ? 7 : 0) - (m.dis.length && !m.adv.length ? 7 : 0); if (e > v) { v = e; bestAb = x; } }
   return bestAb;
 }
+/** The average of a modifier in dice. */
+const average = (a: Applied): number => a.m.dice!.dice.reduce((n, d) => n + (d.sign * Number(d.n(a.c)) * (Number(d.sides(a.c)) + 1)) / 2, 0) + a.m.dice!.flat.reduce((n, d) => n + d.sign * Number(d.f(a.c)), 0);
+/**
+ * Asks the controller of `id`, one by one, about the modifiers that they decide about before some dice (Mod.may). True while it waits: call it again at the
+ * same step. Without `list` a yes holds for the Source, otherwise it goes into `list`.
+ */
+export function choosing(g: G, f: Frame, id: Uid, keys: Parameters<typeof offers>[1], c: QCtx, title: string, list?: string[]): boolean {
+  if (!C.optional.size) return false;
+  const v = f.v as { opt?: { q?: string; no: string[] } };
+  if (v.opt?.q) {
+    const a = take(f), k = v.opt.q;
+    delete v.opt.q;
+    if (Array.isArray(a) && a[0] === 'yes') { if (list) list.push(k); else ((c.src!.v ??= {}).may ??= [] as any, (c.src!.v.may as string[]).push(k)); } else v.opt.no.push(k);
+  }
+  const o = offers(g.s, keys, id, c).find((x) => !v.opt?.no.includes(x.id));
+  if (!o) { delete v.opt; return false; }
+  (v.opt ??= { no: [] }).q = o.id;
+  g.ask(g.s.units[id].side as Side, 'pick', id, `${title}: ${o.name}`, [{ id: 'yes', label: o.label, u: id }, { id: 'no', label: 'No' }], { ent: o.ent, ctx: { k: 'may', ...(c.src && c.src.id >= 0 ? { sid: c.src.id } : {}) } });
+  return true;
+}
 /** Chance out of 400 that a Check passes, for previews and bots. */
 export function checkOdds(g: G, a: CheckArgs): number {
   const u = g.s.units[a.u];
   if (u.kind === 'monster') return a.kind === 'terrain' || a.kind === 'climb' || a.kind === 'jump' || a.kind === 'slip' ? 400 : 0;
   const m = checkMods(g, a, pickAbility(g, a));
-  if (m.auto) return 400;
-  let need = 12 - m.n;
+  if (m.auto || (m.nat ?? 0) >= 20) return 400;
+  for (const d of m.dice) m.n += Math.floor(average(d));
+  let need = (a.tn ?? 12) - m.n;
   need = Math.max(2, Math.min(20, need));
   const p = 21 - need;
   const ad = (m.adv.length ? 1 : 0) - (m.dis.length ? 1 : 0);
   return ad === 0 ? p * 20 : ad > 0 ? 400 - (20 - p) * (20 - p) : p * p;
 }
 const TERRAIN = new Set(['terrain', 'climb', 'jump', 'slip']);
+const CHECKED = [...CHECKS, 'checkDis', 'castDis', 'noAdv', 'noDis'] as const;
 
 /* --------------------------------------------------------------------- Luck */
 
 export const lucky = (s: State, ids: Uid[]): Uid[] => (s.rules.luck ? [...new Set(ids)].filter((i) => i >= 0 && s.units[i].kind === 'hero' && s.units[i].luck > 0 && s.units[i].at !== 'dead' && s.units[i].at !== 'gone') : []);
 
+/** Does a reroll that this Hero pays Luck for have Advantage, whatever else is said about it (4861)? The name of the rule. */
+export const luckAdv = (s: State, u: Uid, src: Src | null, tgt: Uid, kind: 'check' | 'damage'): string | null => whyFlag(s, 'custom', u, { src, tgt, by: tgt, e: { k: 'luckAdv', kind } });
+
 /* ------------------------------------------------------------------- windows */
 
 export const REACT = { dodge: 'react.dodge', block: 'react.block', parry: 'react.parry', reflex: 'react.reflex-attack' } as const;
-export interface RxOption { id: string; u: Uid; path: string; for: Uid; name: string; ap: number; nrg: number; w?: number; nat?: string; item?: number; ent: string;
+export interface RxOption { id: string; u: Uid; path: string; for: Uid; name: string; ap: number; nrg: number; w?: number; w2?: number; nat?: string; item?: number; ent: string;
   /** Learn to Play only (16172): the item taken in hand for 0 AP just before this Reaction. */
   grip?: number }
 
@@ -133,13 +176,30 @@ export const CAST: { blocked: (g: G, u: Unit, id: string, item?: number) => stri
 export const TARGETS: { any: (g: G, u: Unit, specs: any[], c: Ctx) => boolean } = { any: () => true };
 
 export const limitKey = (limit: string, path: string): string => `${limit}:${path}`;
-export function costOf(g: G, u: Unit, cost: Cost, c: Ctx, kind: string): { ap: number; nrg: number; hp: number; luck: number } {
-  const e = { src: g.srcOpt(c.src), tgt: c.tgt, e: { kind, ent: c.ent } };
-  return { ap: Math.max(0, (cost.ap ?? 0) + sum(g.s, 'costAp', u.id, e)), nrg: cost.nrg ? Math.max(1, cost.nrg + sum(g.s, 'costNrg', u.id, e)) : 0, hp: cost.hp === undefined ? 0 : num(cost.hp, ectx(g, c)), luck: cost.luck ?? 0 };
+/** What an ability, a Reaction, or an action costs now. `used` collects the modifiers that paying it uses up (`paid`), and `prog` tells them what it does. */
+export function costOf(g: G, u: Unit, cost: Cost, c: Ctx, kind: string, used?: Applied[], prog?: string | null): { ap: number; nrg: number; hp: number; luck: number; items: Item[] } {
+  const k = prog ? SCAN.of(prog) : null, e = { src: g.srcOpt(c.src), tgt: c.tgt, e: { kind, ent: c.ent, ap: cost.ap ?? 0, nrg: cost.nrg ?? 0, ...(k ? { damaging: k.damaging, heals: k.heals, cures: k.cures, harmful: k.harmful } : {}) } };
+  return { ap: price(g.s, 'costAp', u.id, cost.ap ?? 0, 0, e, used), nrg: cost.nrg ? price(g.s, 'costNrg', u.id, cost.nrg, 1, e, used) : 0, hp: cost.hp === undefined ? 0 : num(cost.hp, ectx(g, c)), luck: cost.luck ?? 0, items: cost.item ? [cost.item] : [] };
+}
+type Item = NonNullable<Cost['item']>;
+/** How many of an item somebody carries, worn and held included. */
+export const carried = (u: Unit, e: string): number => u.items.reduce((n, x) => n + (x.e === e ? x.q : 0), 0);
+/** Uses up what a cost names: one use for each, from what is not in the hands or worn first. */
+export function useItems(g: G, u: Unit, l: readonly Item[]): void {
+  for (const x of l) {
+    for (let n = x.q ?? 1; n > 0; n--) {
+      const all = u.items.filter((y) => y.e === x.e && y.q > 0), it = all.find((y) => !y.slot) ?? all[0];
+      if (!it) break;
+      const left = it.charges ?? D.usesOf(it.e);
+      if (left > 1) it.charges = left - 1; else { it.q--; delete it.charges; }
+    }
+    g.emit('item', { u: u.id, k: 'used', e: x.e, n: x.q ?? 1 });
+    g.fire('itemUsed', { u: u.id, e: { kind: x.e } });
+  }
 }
 /** 1055: in their own activation, nobody who is Stunned or Sleeping can spend AP. */
 const dazed = (u: Unit): boolean => u.acting && (hasCond(u, 'stunned') || hasCond(u, 'sleeping'));
-export const affords = (u: Unit, c: { ap: number; nrg: number; hp?: number; luck?: number }): boolean => freeAp(u) >= c.ap && (c.ap <= 0 || !dazed(u)) && freeNrg(u) >= c.nrg && (!c.hp || u.hp >= c.hp) && (!c.luck || u.luck >= c.luck);
+export const affords = (u: Unit, c: { ap: number; nrg: number; hp?: number; luck?: number; items?: readonly Item[] }): boolean => (!c.items?.length || c.items.every((x) => carried(u, x.e) >= (x.q ?? 1))) && freeAp(u) >= c.ap && (c.ap <= 0 || !dazed(u)) && freeNrg(u) >= c.nrg && (!c.hp || u.hp >= c.hp) && (!c.luck || u.luck >= c.luck);
 
 /** Can this melee attack of `u` reach `t` now, ignoring who may react? Set by space.ts. */
 export const REACHES: { melee: (s: State, a: Unit, b: Unit, r: number) => boolean; targetable: (s: State, a: Unit, b: Unit, melee: boolean) => string | null } = { melee: () => false, targetable: () => null };
@@ -147,11 +207,13 @@ export const REACHES: { melee: (s: State, a: Unit, b: Unit, r: number) => boolea
 /** Set by actors.ts: melee weapons that a Hero could take in hand at once, and taking one. */
 export const GRIP: { melee: (s: State, u: Unit) => number[]; take: (g: G, u: Unit, i: number) => void } = { melee: () => [], take: () => {} };
 
-export function parryWith(s: State, u: Unit): { w: number; shield?: boolean }[] {
+/** Weapons in hand that may Parry a melee attack, or a ranged one, which needs a rule that says so (4736). */
+export function parryWith(s: State, u: Unit, ranged = false): { w: number; shield?: boolean }[] {
   const out: { w: number; shield?: boolean }[] = [];
   const gr = gear(s, u);
-  gr.weapons.forEach((p, i) => { if (!ready(u, i, 'parry') && !p.traits.includes('ranged')) if (hasTrait(p, 'parrying') || flag(s, 'canParry', u.id, { src: { weapon: i } as Src })) out.push({ w: i }); });
-  if (gr.shield && /buckler/i.test(gr.shield.name)) out.push({ w: -1, shield: true });
+  const may = (w: number, k: string): boolean => mods(s, 'canParry', u.id, { src: { k: 'attack', weapon: w } as Src }).some((m) => (m.m.raw ?? 'melee') === k);
+  gr.weapons.forEach((p, i) => { if (!ready(u, i, 'parry') && !p.traits.includes('ranged') && (hasTrait(p, 'parrying') || may(i, 'melee')) && (!ranged || may(i, 'ranged'))) out.push({ w: i }); });
+  if (gr.shield?.rules.includes('shd.buckler') && (!ranged || may(-1, 'ranged'))) out.push({ w: -1, shield: true });
   return out;
 }
 export const mayBlock = (s: State, u: Unit): boolean => !!gear(s, u).shield && !flag(s, 'noShield', u.id) || (u.kind === 'hireling' && !!u.x?.shieldAd);
@@ -159,8 +221,23 @@ export const mayBlock = (s: State, u: Unit): boolean => !!gear(s, u).shield && !
 /** A Reaction that grants an attack needs a weapon for it that is in hand and loaded (1289). True when it has none, unless the attack is only a part of it that no weapon of theirs could ever make. */
 function emptyHanded(s: State, u: Unit, prog: string): boolean {
   const ops = C.progs.get(prog) ?? [];
-  for (const o of ops) if (o.op === 'attack' && o.who === 'self' && !o.if) { const l = attacksOf(s, u).filter((k) => granted(o, k)); if (l.length ? !l.some((k) => armed(u, k)) : ops.length === 1) return true; }
+  for (const o of ops) if (o.op === 'attack' && o.who === 'self' && !o.if) { const l = WIELDS.ways(s, u, o, -1); if (l.length ? !l.some((k) => armed(u, k)) : ops.length === 1) return true; }
   return false;
+}
+/** AP of a core Reaction: Block, Dodge, Parry, or a Reflex Attack. */
+const baseCost = (s: State, u: Unit, path: string, src: Src, t: Uid, used?: Applied[]): number => price(s, 'costAp', u.id, 1, 0, { src, tgt: t, e: { kind: path, ent: path, ap: 1 } }, used);
+/** Where the uses of a limited Reaction are counted. */
+function rxLed(s: State, u: Unit, r: CReact): Led {
+  const en = entries(s, u.id).find((e) => e.r.reacts.includes(r)) ?? ({ inst: null, u: u.id } as Entry), l = r.spec.limit!;
+  return ledger(l, l === 'next' ? nestOf(r.path) : r.path, null, en, u.id, { s, self: u.id, tgt: -1, by: -1, own: en.own ?? u.id, it: -1, src: null, v: undefined });
+}
+/** Uses up what made a Reaction cheaper or dearer: called when it is paid. */
+function payRx(g: G, src: Src, d: Declared): void {
+  if (!C.limited.has('costAp') && !C.limited.has('costNrg') && d.ap >= 1) return;
+  const u = g.s.units[d.u], r = C.reacts.get(d.r), used: Applied[] = [];
+  if (!r) baseCost(g.s, u, d.r, src, d.k === 'reflex' ? src.by : d.for, used);
+  else if (!r.spec.power) costOf(g, u, r.spec.cost, ctx({ self: u.id, tgt: d.for >= 0 ? d.for : src.aff[0] ?? -1, by: src.by, src: src.id, ent: r.rule.ent }), 'react', used, r.prog);
+  paid(g, u, used, src);
 }
 /** Every legal Reaction of one side to a source, for one window. */
 export function reactOptions(g: G, src: Src, w: Window, side: Side, extra: { mover?: Uid; reactors?: Uid[]; e?: Record<string, any> } = {}): RxOption[] {
@@ -168,15 +245,15 @@ export function reactOptions(g: G, src: Src, w: Window, side: Side, extra: { mov
   if (src.noReact || src.cancelled) return out;
   const able = (u: Unit): boolean => u.side === side && !src.reacted.includes(u.id) && canReact(s, u);
   const push = (u: Unit, path: string, forU: Uid, name: string, ap: number, nrg: number, x: Partial<RxOption> = {}): void => { out.push({ id: `${u.id}|${path}|${forU}`, u: u.id, path, for: forU, name, ap, nrg, ent: path, ...x }); };
-  const coreCost = (u: Unit, path: string, t: Uid): number => Math.max(0, 1 + sum(s, 'costAp', u.id, { src, tgt: t, e: { kind: path, ent: path } }));
+  const coreCost = (u: Unit, path: string, t: Uid): number => baseCost(s, u, path, src, t);
   if (w === 'declare' || w === 'resolve') {
     for (const id of src.aff) {
       const u = s.units[id];
       if (!able(u) || src.protectedUnits.includes(id)) continue;
       const physical = src.damaging && src.types.some((t) => PHYSICAL.has(t));
-      if (physical && mayBlock(s, u) && !hasCond(u, 'prone')) { const ap = coreCost(u, REACT.block, id); if (freeAp(u) >= ap) push(u, REACT.block, id, 'Block', ap, 0); }
+      if ((physical || (src.damaging && src.types.some((t) => named(s, 'canBlock', id, t, { src, tgt: src.by, by: src.by })))) && mayBlock(s, u) && !hasCond(u, 'prone')) { const ap = coreCost(u, REACT.block, id); if (freeAp(u) >= ap) push(u, REACT.block, id, 'Block', ap, 0); }
       if (src.harmful && !src.noDodge && src.by >= 0 && src.by !== id && (src.k === 'attack' || src.k === 'power' || src.k === 'scroll' || src.k === 'ability' || src.k === 'item')) { const ap = coreCost(u, REACT.dodge, id); if (freeAp(u) >= ap) push(u, REACT.dodge, id, 'Dodge', ap, 0); }
-      if (physical && src.k === 'attack' && src.melee && !hasCond(u, 'prone')) for (const p of parryWith(s, u)) { const ap = coreCost(u, REACT.parry, id); if (freeAp(u) >= ap) push(u, REACT.parry, id, p.shield ? 'Parry (Buckler)' : gear(s, u).weapons.length > 1 ? `Parry (${gear(s, u).weapons[p.w].name})` : 'Parry', ap, 0, { id: `${id}|${REACT.parry}:${p.w}|${id}`, w: p.w }); }
+      if (physical && src.k === 'attack' && !hasCond(u, 'prone')) for (const p of parryWith(s, u, !src.melee)) { const ap = coreCost(u, REACT.parry, id); if (freeAp(u) >= ap) push(u, REACT.parry, id, p.shield ? 'Parry (Buckler)' : gear(s, u).weapons.length > 1 ? `Parry (${gear(s, u).weapons[p.w].name})` : 'Parry', ap, 0, { id: `${id}|${REACT.parry}:${p.w}|${id}`, w: p.w }); }
     }
     if (src.k === 'attack' && src.ranged && !src.viaReaction && src.by >= 0 && s.units[src.by].acting) reflex(s.units[src.by]);
   }
@@ -184,12 +261,15 @@ export function reactOptions(g: G, src: Src, w: Window, side: Side, extra: { mov
   function reflex(foe: Unit): void {
     for (const u of s.units) {
       if (!able(u) || !isEnemy(s, u, foe) || (extra.reactors && !extra.reactors.includes(u.id))) continue;
-      if (flag(s, 'noReflex', foe.id, { src, by: u.id }) || flag(s, 'noAttack', u.id, { tgt: foe.id })) continue;
+      if (flag(s, 'noReflex', foe.id, { src, by: u.id }) || flag(s, 'noAttack', u.id, { tgt: foe.id, e: { how: 'melee' } })) continue;
       if (REACHES.targetable(s, u, foe, true)) continue;
       const ap = coreCost(u, REACT.reflex, foe.id);
       if (freeAp(u) < ap) continue;
       const as = attacksOf(s, u).filter((a) => a.how === 'melee' && !(a.w >= 0 && ready(u, a.w)) && REACHES.melee(s, u, foe, reachOf(s, u, a.p)));
       for (const a of as) push(u, REACT.reflex, -1, as.length > 1 ? `Reflex Attack (${a.p.name})` : 'Reflex Attack', ap, 0, { id: `${u.id}|${REACT.reflex}:${a.nat ?? a.w}|-1`, w: a.w, nat: a.nat });
+      // Two Light weapons attack together as one attack, for Reactions too (3594).
+      const pair = u.weapons.length === 2 ? as.filter((a) => a.w >= 0 && hasTrait(a.p, 'light')) : [];
+      if (pair.length === 2) push(u, REACT.reflex, -1, `Reflex Attack (${pair[0].p.name} and ${pair[1].p.name})`, ap, 0, { id: `${u.id}|${REACT.reflex}:${pair[0].w}+${pair[1].w}|-1`, w: pair[0].w, w2: pair[1].w });
       if (s.rules.freeGear && !as.length && u.kind === 'hero') for (const i of GRIP.melee(s, u)) if (REACHES.melee(s, u, foe, 2)) push(u, REACT.reflex, -1, `Reflex Attack (${u.items[i].name ?? C.name(u.items[i].e)})`, ap, 0, { id: `${u.id}|${REACT.reflex}:g${i}|-1`, grip: i });
     }
   }
@@ -198,12 +278,14 @@ export function reactOptions(g: G, src: Src, w: Window, side: Side, extra: { mov
     const u = s.units[k.u];
     if (!able(u)) continue;
     const r = k.r, sp = r.spec;
-    if (sp.limit && u.used[limitKey(sp.limit, r.path)]) continue;
+    if (sp.limit && spentTrig(s, rxLed(s, u, r), null, r.path)) continue;
+    if ((sp.limit || k.item !== undefined) && promised(s, u, r.path, k.item)) continue;
+    if (!k.power && ofPower({ r: r.rule }) && quelled(s, u)) continue;
     if (k.power && CAST.blocked(g, u, k.power, k.item)) continue;
     const mk = (forU: Uid): void => {
       const c = ctx({ self: u.id, tgt: forU >= 0 ? forU : src.aff[0] ?? -1, by: src.by, src: src.id, ent: r.rule.ent, e: extra.e });
       if (r.if && !r.if({ ...ectx(g, c), src })) return;
-      const cost = k.power ? CAST.cost(s, u, CAST.info(k.power), k.item) : costOf(g, u, sp.cost, c, 'react');
+      const cost = k.power ? CAST.cost(s, u, CAST.info(k.power), k.item) : costOf(g, u, sp.cost, c, 'react', undefined, r.prog);
       if (!affords(u, cost)) return;
       if (sp.target && !TARGETS.any(g, u, sp.target, c)) return;
       if (r.prog && emptyHanded(s, u, r.prog)) return;
@@ -219,7 +301,7 @@ export function reactOptions(g: G, src: Src, w: Window, side: Side, extra: { mov
 /** Pays for a Reaction, or commits its cost. */
 function pay(g: G, u: Unit, ap: number, nrg: number, hold: boolean, why: string): void {
   if (hold) { u.apHeld += ap; u.nrgHeld += nrg; if (ap || nrg) g.emit('held', { u: u.id, ap, nrg, why }); return; }
-  spendAp(g, u, ap, why); spendNrg(g, u, nrg, why);
+  spendAp(g, u, ap, why, 'react'); spendNrg(g, u, nrg, why);
   assault(g, u);
 }
 /** 10171: a Hero whose Reaction leaves them at 0 AP before they activate triggers Relentless Assault. Set by battle.ts. */
@@ -232,6 +314,8 @@ export function waiting(src: Src, when: string, u: Uid): number[] {
   src.rx.forEach((d, i) => { if (d.k !== 'commit' || d.st !== 0) return; const r = C.reacts.get(d.r); if (r?.spec.commit !== when) return; if (u >= 0 && d.for >= 0 ? d.for !== u : u >= 0 && d.u !== u) return; out.push(i); });
   return out;
 }
+/** Is the limited use of this Reaction, or the last copy of its item, already committed to another source (1433)? */
+const promised = (s: State, u: Unit, path: string, item?: number): boolean => { let n = 0; for (const x of s.srcs) for (const d of x.rx) if (d.k === 'commit' && d.st === 0 && d.u === u.id && (item !== undefined ? d.v?.item === item : d.r === path)) n++; return n >= (item !== undefined ? u.items[item].q : 1); };
 /** Can this commitment still be paid at the moment its trigger comes (1433)? */
 export const payable = (s: State, src: Src, i: number): boolean => { const d = src.rx[i], u = s.units[d.u]; return u.ap >= d.ap && u.nrg >= d.nrg && canReact(s, u); };
 /** Spends a commitment. False when its AP was lost in the meantime, and it is released instead. */
@@ -241,17 +325,26 @@ export function settle(g: G, src: Src, i: number): boolean {
   if (!can) { d.st = 2; g.emit('react.release', { u: d.u, src: src.id, ent: C.reacts.get(d.r)?.rule.ent, why: 'cannot be paid' }); return false; }
   d.st = 1;
   const r = C.reacts.get(d.r)!;
-  if (r.spec.limit) touchUsed(u, limitKey(r.spec.limit, d.r));
+  if (r.spec.limit) mark(g, rxLed(g.s, u, r), src, d.r, true);
+  payRx(g, src, d);
   pay(g, u, d.ap, d.nrg, false, r.name);
   g.fire('reactionUsed', { u: d.u, src: src.id, e: { r: d.r } });
   return true;
 }
+FORCE.ignored = (g, src, u) => {
+  const i = waiting(src, 'force', u.id).find((x) => settle(g, src, x));
+  if (i === undefined) return false;
+  g.emit('note', { u: u.id, k: 'immune', why: C.reacts.get(src.rx[i].r)!.name, src: src.id });
+  return true;
+};
 /** Releases what was never spent and takes the source off the table. */
 export function closeSrc(g: G, src: Src): void {
   for (const d of src.rx) if (d.k === 'commit' && d.st === 0) { const u = g.s.units[d.u]; u.apHeld = Math.max(0, u.apHeld - d.ap); u.nrgHeld = Math.max(0, u.nrgHeld - d.nrg); d.st = 2; g.emit('react.release', { u: d.u, src: src.id, ent: C.reacts.get(d.r)?.rule.ent, ap: d.ap, nrg: d.nrg }); }
   const i = g.s.srcs.indexOf(src);
   if (i >= 0) g.s.srcs.splice(i, 1);
   if (src.v?.tmp) expire(g, { t: 'src', id: src.id });
+  // Granted rules that were good for the next attack, Power, or Check, and this was it.
+  for (const [w, id, z] of (src.v?.gone as [Uid, number, 0 | 1][] | undefined) ?? []) ENDS.inst(g, w, id, !!z);
   g.emit('src.end', { src: src.id, by: src.by, ent: src.ent });
 }
 
@@ -259,21 +352,25 @@ export function closeSrc(g: G, src: Src): void {
 
 /** Hooks a Knocked Out holder still answers about themselves. */
 const LATE = new Set<Hook>(['zeroBefore', 'zeroAfter', 'wounded', 'died', 'attached', 'removed', 'condGained', 'condEnded', 'damaged', 'lostHp', 'healed', 'roundEnd', 'roundStart', 'battleEnd', 'attackDone', 'defeats']);
-interface Fired { path: string; own: Uid; hold: Uid; side: Side | 3; grp: number; v?: Record<string, number>; rx?: number; key: string; z?: number; /** Combatant that a round's event reaches through an Aura or a zone. */ su?: Uid; /** The attached rule or the zone that it comes from. */ id?: number }
+interface Fired { path: string; own: Uid; hold: Uid; side: Side | 3; grp: number; v?: Record<string, number>; rx?: number; /** Its limit, if it has one. */ led?: Led; z?: number; /** Combatant that a round's event reaches through an Aura or a zone. */ su?: Uid; /** The attached rule or the zone that it comes from. */ id?: number; fx?: number; /** The object whose rule it is. */ o?: number }
 /** May what this combatant holds answer the event? What is Knocked Out answers for itself, and still wears what works at the start or the end of a round (1039, 1134). */
 const answers = (h: Hook, u: Uid, hold: Unit, round: boolean): boolean => (hold.id === u ? hold.at !== 'dead' && hold.at !== 'gone' && (hold.hp > 0 || LATE.has(h)) : hold.at === 'in' && (hold.hp > 0 || (round && LATE.has(h))));
+/** May the holder choose to use an ability now? Not while Stunned or Sleeping (1972, 1986), and Knocked Out only what speaks of that very moment (1938). */
+const uses = (s: State, h: Hook, hold: Unit): boolean => (hold.hp <= 0 ? hold.side === 2 || LATE.has(h) : !helpless(s, hold));
 /** Is what answered the event still there when its turn comes? One before it may have ended it, or taken its holder off the board (1069, 1134, 1787). */
 function lasts(s: State, h: Hook, c: HookCtx, x: Fired): boolean {
   if (x.rx !== undefined) return true;
+  if (x.su !== undefined && s.units[x.su].at !== 'in') return false;
   if (x.path.startsWith('cond.')) { const u = s.units[x.hold]; return (u.at === 'in' || u.at === 'swallowed') && hasCond(u, x.path.slice(5, x.path.indexOf('#')) as CondName); }
+  if (x.hold >= 0 && C.trigs.get(x.path)?.may && !uses(s, h, s.units[x.hold])) return false;
   return (x.hold < 0 || answers(h, c.u, s.units[x.hold], c.u < 0)) && hooks(s, h).some((r) => r.t.path === x.path && r.en.u === x.hold && (r.en.inst?.id === x.id || (x.hold >= 0 && !r.en.r.spec.stack)));
 }
 
 /** Did this way through the board go into (or out of) an area? */
-function crosses(s: State, h: Hook, u: Unit, trail: Sq[], inside: (x: Unit) => boolean): boolean {
+function crosses(s: State, h: Hook, u: Unit, trail: Sq[], inside: (x: Unit) => boolean, touch = false): boolean {
   void s;
   let was = inside({ ...u, sq: trail[0], at: 'in' });
-  for (let i = 1; i < trail.length; i++) { const now = inside({ ...u, sq: trail[i], at: 'in' }); if (h === 'enters' ? now && !was : was && !now) return true; was = now; }
+  for (let i = 1; i < trail.length; i++) { const now = inside({ ...u, sq: trail[i], at: 'in' }); if (h === 'enters' ? now && (touch || !was) : was && !now) return true; was = now; }
   return false;
 }
 /** Dangerous areas made during play hurt once for each movement (2.9.4). */
@@ -286,55 +383,98 @@ function fromConds(g: G, h: Hook, c: HookCtx, out: Fired[]): void {
     for (const k of u.cond) {
       const r = C.rules.get(`cond.${k.c}`);
       if (!r?.on.length || (h === 'actEnd' && k.c === 'poisoned' && k.until?.t === 'actEnd' && k.until.n > u.acts)) continue;
-      for (const t of r.on) if (t.at === h) out.push({ path: t.path, own: k.by, hold: u.id, side: u.side, grp: u.group, v: { d: k.d ?? 0 }, key: '' });
+      for (const t of r.on) if (t.at === h) out.push({ path: t.path, own: k.by, hold: u.id, side: u.side, grp: u.group, v: { d: k.d ?? 0 } });
     }
   }
 }
 /** An event of the round itself reaches everyone in an Aura or a zone, one by one, in the order of 3.6. */
 function reachesAll(g: G, h: Hook, c: HookCtx): Fired[] {
   const out: Fired[] = [];
-  for (const side of sideOrder(g.s)) for (const u of g.s.units) if (u.side === side && u.at === 'in') out.push(...collect(g, h, { ...c, u: u.id }, true).map((x) => ({ ...x, su: u.id })));
+  for (const side of sideOrder(g.s)) for (const u of g.s.units) if (u.side === side && u.at === 'in' && !u.still) out.push(...collect(g, h, { ...c, u: u.id }, true).map((x) => ({ ...x, su: u.id })));
   return out;
 }
 function collect(g: G, h: Hook, c: HookCtx, only = false): Fired[] {
   const s = g.s, out: Fired[] = [];
-  if (!only) { fromConds(g, h, c, out); if (c.u < 0 && CLOCK.has(h) && hooks(s, h).some((r) => r.aura || r.en.z !== undefined)) out.push(...reachesAll(g, h, c)); }
+  if (!only) { fromConds(g, h, c, out); if (c.u < 0 && CLOCK.has(h) && hooks(s, h).some((r) => r.aura || r.en.z !== undefined || nears(r))) out.push(...reachesAll(g, h, c)); }
   const subj = c.u >= 0 ? s.units[c.u] : null;
   const src = g.srcOpt(c.src);
   const crossing = (h === 'enters' || h === 'leaves') && !!c.e?.trail;
   for (const ref of hooks(s, h)) {
     const { t, en } = ref;
     const hold = en.u >= 0 ? s.units[en.u] : null;
-    if (only && !ref.aura && en.z === undefined) continue;
+    if (only && !ref.aura && en.z === undefined && !nears(ref)) continue;
+    // What happens to an object, or to its body, is a matter for its own rule, and for one of another object that waits for it close by.
+    const about = en.o === undefined || (hold && h !== 'pickedUp' && h !== 'dropped') ? undefined : subj?.still ? subj.x?.obj : c.e?.obj, other = typeof about === 'number' && about >= 0 && about !== en.o ? objOf(s, about) : undefined;
+    if (other && (!t.within || only)) continue;
+    // A zone that acts once as a whole waits for no one in particular.
+    const whole = (en.z !== undefined || en.o !== undefined) && !!t.spec.whole;
+    if (whole && only) continue;
     // A Boss resolves its own start-of-activation abilities once each round (10175).
     if (h === 'actStart' && c.e?.later && en.u === c.u) continue;
     if (hold) {
-      if (!answers(h, c.u, hold, c.u < 0 || only)) continue;
+      if (!answers(h, c.u, hold, c.u < 0 || only) || (!ref.aura && ofPower(en) && quelled(s, hold))) continue;
       if (ref.aura) { if (!subj || !(crossing ? crosses(s, h, subj, c.e!.trail as Sq[], (x) => auraHas(s, ref, x)) : auraHas(s, ref, subj))) continue; } else if (subj ? !relates(s, t.who, hold, subj) : t.who === 'self' && c.u >= 0) continue;
-    } else if (en.z !== undefined) { if (!subj || !(crossing ? crosses(s, h, subj, c.e!.trail as Sq[], (x) => SPACE.inZone(s, x, en.z!)) : SPACE.inZone(s, subj, en.z))) continue; if (danger(en)) { if (subj.used[`mv:${en.inst!.id}`] || flag(s, 'ignoreHazard', subj.id, { e: { kind: en.r.name } })) continue; } } else if (subj && t.who !== 'any' && t.who !== 'self' && en.own >= 0 && !relates(s, t.who, s.units[en.own], subj)) continue;
+    } else if (en.o !== undefined) {
+      const w = t.spec.who, own = about === en.o, i = en.o;
+      if (ref.aura) { if (!subj || !(crossing ? crosses(s, h, subj, c.e!.trail as Sq[], (x) => auraHas(s, ref, x)) : auraHas(s, ref, subj))) continue; }
+      else if (!own) {
+        if (w === 'self' || (subj?.still && !other)) continue;
+        if (subj && !subj.still && w !== undefined && !minds(s, w, en.own, subj)) continue;
+        if (t.within) {
+          const r = Number(t.within({ ...ectx(g, trigCtx(t, en, c)), src }));
+          if (other ? SPACE.fromObj(s, i, subj?.still ? cellsOf(s.map.w, subj.sq, subj.sz) : placeOf(s, other)) > r : h === 'resolved' ? SPACE.fromObj(s, i, (c.e?.cells as Sq[]) ?? []) > r : !subj ? !whole : !(crossing ? crosses(s, h, subj, c.e!.trail as Sq[], (x) => SPACE.nearObj(s, i, x, r, false)) : SPACE.nearObj(s, i, subj, r, false))) continue;
+        } else if (crossing) continue;
+      }
+    } else if (en.z !== undefined) {
+      const w = t.spec.who, cs = h === 'resolved' ? (c.e?.cells as Sq[] | undefined) : undefined;
+      if (cs ? !SPACE.holds(s, en.z, cs) : !subj ? !whole : !(crossing ? crosses(s, h, subj, c.e!.trail as Sq[], (x) => SPACE.inZone(s, x, en.z!), s.zones[en.z].rim) : SPACE.inZone(s, subj, en.z))) continue;
+      if (subj && w !== undefined && w !== 'any' && w !== 'self' && en.own >= 0 && !relates(s, w, s.units[en.own], subj)) continue;
+      if (subj && danger(en)) { if (subj.used[`mv:${en.inst!.id}`] || flag(s, 'ignoreHazard', subj.id, { e: { kind: en.r.name } })) continue; }
+    } else if (subj && ((en.inst?.wx && sheltered(s, subj.id, en.r)) || (ofPower(en) && quelled(s, subj)))) continue;
+    else if (subj && t.who !== 'any' && t.who !== 'self' && en.own >= 0 && !relates(s, t.who, s.units[en.own], subj)) continue;
     // A rule printed on a weapon or a natural attack speaks for that weapon alone.
     if (OWN_ATTACK.has(h) && hold && hold.id === c.u && !ref.aura && (en.wi >= 0 || en.nat) && src && (src.k !== 'attack' || (en.nat ? src.nat !== en.nat : src.weapon !== en.wi))) continue;
+    if (OWN_CHECK.has(h) && hold && hold.id === c.u && !ref.aura && en.wi >= 0 && c.e?.with !== undefined && c.e.with !== en.wi) continue;
     const cc = trigCtx(t, en, en.wi >= 0 ? { ...c, e: { ...c.e, wi: en.wi } } : c);
     const ex: ECtx = { ...ectx(g, cc), src };
-    if (t.within && hold && subj && hold.id !== subj.id && !SPACE.near(s, hold, subj, Number(t.within(ex)), false)) continue;
-    const key = t.once ? limitKey(t.once, t.path) : '';
-    const led = ref.aura || !hold ? subj : hold;
-    if (key && led?.used[key]) continue;
+    if (t.within && hold && h === 'resolved' ? SPACE.from(s, hold, (c.e?.cells as Sq[]) ?? []) > Number(t.within(ex)) : t.within && hold && subj && hold.id !== subj.id && !SPACE.near(s, hold, subj, near(t.within(ex)), false, false, src)) continue;
+    const led = t.once ? ledger(t.once, t.led, t.uses, en, whole && en.o !== undefined ? -1 : (ref.aura || !hold ? subj : hold)?.id ?? -1, ex) : null;
+    if (led && spentTrig(s, led, src, t.path)) continue;
     if (t.if && !t.if(ex)) continue;
-    if (t.may && hold && t.spec.cost && !affords(hold, costOf(g, hold, t.spec.cost, cc, 'trigger'))) continue;
-    if (t.may && hold && hold.side !== 2 && (hold.hp <= 0 && !LATE.has(h))) continue;
-    out.push({ path: t.path, own: cc.own, hold: en.u, side: hold ? hold.side : 3, grp: hold ? hold.group : 999, v: en.inst?.v, key, z: en.z, id: en.inst?.id });
+    if (t.may && hold && t.spec.cost && !affords(hold, costOf(g, hold, t.spec.cost, cc, 'trigger', undefined, t.prog))) continue;
+    if (t.may && hold && !uses(s, h, hold)) continue;
+    out.push({ path: t.path, own: cc.own, hold: en.u, side: hold ? hold.side : 3, grp: hold ? hold.group : 999, v: en.inst?.v, ...(led ? { led } : {}), z: en.z, id: en.inst?.id, ...(en.o !== undefined ? { o: en.o } : {}), ...(en.inst?.fx ? { fx: en.inst.fx } : {}) });
   }
-  if (src && !only) for (const i of waiting(src, h, c.u)) out.push({ path: src.rx[i].r, own: src.rx[i].u, hold: src.rx[i].u, side: s.units[src.rx[i].u].side, grp: 0, rx: i, key: '' });
+  if (src && !only) for (const i of waiting(src, h, c.u)) out.push({ path: src.rx[i].r, own: src.rx[i].u, hold: src.rx[i].u, side: s.units[src.rx[i].u].side, grp: 0, rx: i });
   return out;
 }
+/** Where an object is: its squares, or that of whoever carries it. */
+const placeOf = (s: State, o: Obj): Sq[] => (o.held >= 0 ? [s.units[o.held].sq] : o.cells ?? [o.sq]);
+/** The rule of an object that waits for whoever is near. */
+const nears = (r: { t: CTrig; en: Entry }): boolean => r.en.o !== undefined && r.en.u < 0 && !!r.t.within && !r.t.spec.whole;
 /** Roles in a trigger: self holds the rule, `it` is the combatant the event is about, tgt the other one in it, by the one who caused it. */
 function trigCtx(t: CTrig, en: Entry, c: HookCtx): Ctx {
   const self = en.u >= 0 ? en.u : en.own;
   const zoneLike = en.u < 0;
-  return ctx({ self: zoneLike ? c.u : self, own: en.own >= 0 ? en.own : self, it: c.u, tgt: c.tgt ?? (c.u !== self ? c.u : -1), by: c.by ?? (en.u >= 0 && c.u !== self ? c.u : -1), src: c.src ?? -1, e: c.e, v: en.inst?.v, ent: en.r.ent, ...(zoneLike || t.path.includes('#aura.') || CLOCK.has(t.at) ? { rec: 1 as const } : {}), ...(t.at === 'attackDone' || t.at === 'castDone' ? { late: 1 as const } : {}), ...(t.may ? {} : { ev: 1 as const }) });
+  return ctx({ self: zoneLike ? c.u : self, own: en.own >= 0 ? en.own : self, it: c.u, tgt: c.tgt ?? (c.u !== self ? c.u : -1), by: c.by ?? (en.u >= 0 && c.u !== self ? c.u : -1), src: c.src ?? -1, e: c.e, v: en.inst?.v, ent: en.r.ent, ...(c.e?.names || en.o !== undefined ? { names: { ...c.e?.names, ...(en.o !== undefined ? { obj: en.o } : {}) } } : {}), ...(en.inst?.fx ? { fx: en.inst.fx } : {}), ...(zoneLike || t.path.includes('#aura.') || CLOCK.has(t.at) ? { rec: 1 as const } : {}), ...(t.at === 'attackDone' || t.at === 'castDone' || t.at === 'resolved' ? { late: 1 as const } : {}), ...(t.may ? {} : { ev: 1 as const }) });
 }
-const OWN_ATTACK = new Set<Hook>(['attackDeclared', 'attackRolled', 'attackCrit', 'attackMissed', 'attackDamaged', 'attackDone', 'dealtDamage', 'defeats']);
+/** What the program of a zone finds: the zone itself, its centre, and with `whole` everyone in it now. */
+export function zoneNames(s: State, c: Ctx, id: number, whole = false): void {
+  const i = s.zones.findIndex((z) => z.id === id), z = s.zones[i];
+  if (!z) return;
+  const on = z.on === undefined ? null : s.units[z.on], at = on ? on.sq : z.at ?? -1;
+  c.names = { ...c.names, zone: id, home: id, ...(at >= 0 ? { point: at, mid: [at, at, on ? on.sz : z.asz ?? 1] } : {}), ...(whole ? { area: SPACE.inside(s, i) } : {}) };
+}
+/** What the program of an object finds: the object, where it is, and with `whole` everyone within its distance. */
+export function objNames(s: State, c: Ctx, i: number, tr?: CTrig): void {
+  const o = objOf(s, i);
+  if (!o) return;
+  const at = o.held >= 0 ? s.units[o.held].sq : o.sq;
+  c.names = { ...c.names, obj: i, okind: o.kind, okey: o.key, ...(at >= 0 ? { point: at } : {}) };
+  if (tr?.spec.whole && tr.within) { const r = Number(tr.within({ s, self: c.self, tgt: c.tgt, by: c.by, own: c.own, it: c.it, src: null, names: c.names, v: c.v, e: c.e })); setNamed(c, 'area', s.units.filter((u) => u.at === 'in' && !u.still && SPACE.nearObj(s, i, u, r, false)).map((u) => u.id)); }
+}
+const setNamed = (c: Ctx, k: string, v: unknown): void => { (c.names ??= {})[k] = v; };
+const OWN_CHECK = new Set<Hook>(['checkRolled', 'checkPassed', 'checkFailed', 'checkCrit']);
 const CLOCK = new Set<Hook>(['roundStart', 'roundEnd', 'actStart', 'actEnd', 'monsterPhaseStart', 'monsterPhaseEnd', 'partyPhaseStart', 'partyPhaseEnd', 'moveEnd', 'enters', 'leaves']);
 /** Is anything listening, among rules and commitments? */
 export function listens(s: State, h: Hook): boolean {
@@ -345,56 +485,71 @@ export function listens(s: State, h: Hook): boolean {
 }
 
 /** Set by ops.ts: what a program does, read without running it. */
-export const SCAN: { of: (path: string) => { harmful: boolean; heals: boolean; buffs: boolean; damaging: boolean } } = { of: () => ({ harmful: true, heals: false, buffs: false, damaging: false }) };
-/** Could the order of these effects change anything? Two of them must concern one combatant, and differ in kind. */
-function matters(l: Fired[]): boolean {
-  const kind = (x: Fired): string => { if (x.rx !== undefined) return 'rx'; const k = SCAN.of(C.trigs.get(x.path)!.prog); return k.harmful || k.damaging ? 'harm' : k.heals || k.buffs ? 'help' : 'other'; };
-  const at = new Map<string, { kind: string; path: string }>();
-  for (const x of l) { const who = String(x.su ?? x.hold), k = kind(x), y = at.get(who); if (y && y.path !== x.path && (y.kind !== k || k === 'other' || k === 'rx')) return true; at.set(who, { kind: k, path: x.path }); }
-  return false;
+export const SCAN: { of: (path: string) => { harmful: boolean; heals: boolean; buffs: boolean; damaging: boolean; cures: boolean; /** It does something to the combatant that the event is about, and to anyone else than its holder. */ it: boolean; wide: boolean } } = { of: () => ({ harmful: true, heals: false, buffs: false, damaging: false, cures: false, it: false, wide: false }) };
+/** The rule of the world that an effect belongs to: 1154 orders what one rule lists. */
+const worldRule = (x: Fired): string => `${x.path.split('#')[0]}|${x.id ?? ''}`;
+/** Could the order of these effects change anything? Two of them must be able to concern one combatant, `u` being the one the event is about, and differ in kind. */
+function matters(l: Fired[], u: Uid): boolean {
+  const fs = l.map((x) => {
+    const k = x.rx === undefined ? SCAN.of(C.trigs.get(x.path)!.prog) : null, who = x.su ?? x.hold;
+    return { x, kind: !k ? 'rx' : k.harmful || k.damaging ? 'harm' : k.heals || k.buffs ? 'help' : 'other', wide: !!k?.wide, who, it: k?.it && x.su === undefined && u >= 0 ? u : who };
+  });
+  return fs.some((a, i) => fs.slice(0, i).some((b) => a.x.path !== b.x.path && (a.x.side !== 3 || worldRule(a.x) !== worldRule(b.x)) && (a.kind !== b.kind || a.kind === 'other' || a.kind === 'rx') && (a.wide || b.wide || a.who === b.who || a.it === b.it || a.it === b.who || a.who === b.it)));
 }
 
 defOps({
   check(g, f) {
     const s = g.s, a = f.v as unknown as CheckArgs & { r?: CheckResult; ab1?: Ability; re?: number; luck?: number };
     const u = s.units[a.u];
-    const roll = (): void => {
+    const roll = (lucky?: string | null): void => {
       const ab = (a.ab1 ??= pickAbility(g, a));
       const m = checkMods(g, a, ab);
+      if (lucky) { m.dis.length = 0; m.adv.push(lucky); waive((q) => mods(s, q, a.u, { src: g.srcOpt(a.sid), tgt: a.vs ?? -1, by: a.vs ?? -1, e: checkFacts(a, ab) }), m.adv, []); }
       const adv = m.adv.length > 0 && !m.dis.length, dis = m.dis.length > 0 && !m.adv.length;
-      const d = [g.d(20, `${a.why}: ${ab} Check`)];
-      if (adv || dis) d.push(g.d(20, `${a.why}: ${ab} Check`));
-      const nat = adv ? Math.max(...d) : dis ? Math.min(...d) : d[0];
+      const d = [m.nat ?? g.d(20, `${a.why}: ${ab} Check`)];
+      if ((adv || dis) && m.nat === null) d.push(g.d(20, `${a.why}: ${ab} Check`));
+      // Bonus dice are rolled once: a reroll is a reroll of the d20 (2.10).
+      for (const x of m.dice) { const k = `${x.en.r.path}|${x.en.inst?.id ?? ''}`, n = ((f.v.dice ??= {})[k] ??= rollNumber(g, String(x.m.raw), x.en.r.name, x.c, { u: a.u, ent: x.en.r.ent })); m.n += n; m.parts.push({ n, why: x.en.r.name, ent: x.en.r.ent }); }
+      let nat = adv ? Math.max(...d) : dis ? Math.min(...d) : d[0];
+      // Masterwork (3624): once per round, a natural 1 of a Check that the weapon's own rule requires.
+      const w = a.e?.with as number | undefined, fine = nat === 1 && m.nat === null && !m.auto && w !== undefined ? gear(s, u).weapons[w] : undefined;
+      if (fine && (fine.traits.includes('masterwork') || fine.quals.includes('qual.w.masterwork')) && !u.used[`round:masterwork:${w}`]) { u.used[`round:masterwork:${w}`] = 1; nat = g.d(20, `${a.why}: ${fine.name}, Masterwork`); d.push(nat); }
       const total = nat + m.n;
-      const ok = m.auto || nat === 20 || (nat !== 1 && total >= 12);
+      const ok = m.auto || nat === 20 || (nat !== 1 && total >= (a.tn ?? 12));
       a.r = { ok, nat, total, crit: nat === 20, fumble: nat === 1 && !m.auto, ab, auto: m.auto };
-      if (m.lim.length) spend(s, m.lim);
-      g.emit('check', { u: a.u, why: a.why, kind: a.kind, ab, d, nat, mod: m.n, parts: m.parts, adv: m.adv, dis: m.dis, total, ok, crit: a.r.crit, fumble: a.r.fumble, ent: a.ent, src: a.sid, vs: a.vs, reroll: !!f.v.again });
+      g.emit('check', { u: a.u, why: a.why, kind: a.kind, ab, d, nat, mod: m.n, parts: m.parts, adv: m.adv, dis: m.dis, total, ok, crit: a.r.crit, fumble: a.r.fumble, ent: a.ent, src: a.sid, vs: a.vs, reroll: !!f.v.again, ...(a.tn !== undefined && a.tn !== 12 ? { tn: a.tn } : {}) });
     };
     switch (f.step) {
       case 0:
-        if (u.kind === 'monster' || !u.ab && u.kind !== 'summon' && u.kind !== 'npc' && u.kind !== 'companion') {
-          const ok = TERRAIN.has(a.kind);
+        if (u.kind === 'monster' || u.still || !u.ab && u.kind !== 'summon' && u.kind !== 'npc' && u.kind !== 'companion') {
+          const ok = TERRAIN.has(a.kind) && !u.still;
           if (!ok) g.emit('check', { u: a.u, why: a.why, kind: a.kind, ok, mon: true, ent: a.ent, src: a.sid });
           return g.pop({ ok, nat: 0, total: 0, crit: false, fumble: false, mon: true });
         }
         {
           // The one Check that a harmful Power or ability of a Hidden user helps or hinders (1899, 1900). Rerolls keep it.
           const src = g.srcOpt(a.sid), hb = src?.v?.hb;
-          if (hb === 2 && a.u === src!.by) { (a.adv ??= []).push('Hidden'); src!.v!.hb = 0; }
-          if (hb === 3 && a.u !== src!.by && (src!.tg.includes(a.u) || src!.aff.includes(a.u))) { (a.dis ??= []).push('Hidden'); src!.v!.hb = 0; }
+          if (hb === 2 && a.u === src!.by && !src!.tg.some((t) => t !== a.u && flag(s, 'noHiddenAdv', t, { src, by: a.u, tgt: a.u }))) { (a.adv ??= []).push('Hidden'); src!.v!.hb = 0; }
+          if (hb === 3 && a.u !== src!.by && (src!.tg.includes(a.u) || src!.aff.includes(a.u)) && !flag(s, 'noHiddenAdv', a.u, { src, by: src!.by, tgt: src!.by })) { (a.dis ??= []).push('Hidden'); src!.v!.hb = 0; }
         }
+      // falls through
+      case 10: {
+        const ab = (a.ab1 ??= pickAbility(g, a));
+        f.step = 10;
+        if (choosing(g, f, a.u, CHECKS.filter((q) => (q !== 'dodge' || a.kind === 'dodge') && ((q !== 'cast' && q !== 'castAdv') || a.kind === 'cast')), { src: g.srcOpt(a.sid), tgt: a.vs ?? -1, by: g.srcOpt(a.sid)?.by ?? a.vs ?? -1, e: checkFacts(a, ab), may: a.may }, a.why, (a.may ??= []))) return;
+        if (!a.may.length) delete a.may;
         roll();
         f.step = 1;
-        g.fire('checkRolled', { u: a.u, tgt: a.vs, src: a.sid, e: { ab: a.r!.ab, kind: a.kind, against: a.against ?? a.kind, r: a.r!.ok ? 1 : 0, nat: a.r!.nat, n: a.r!.total } });
+        g.fire('checkRolled', { u: a.u, tgt: a.vs, src: a.sid, e: { ...checkFacts(a, a.r!.ab!), r: a.r!.ok ? 1 : 0, nat: a.r!.nat, n: a.r!.total } });
         return;
+      }
       case 1:
         if (a.re) { delete a.re; f.v.again = 1; roll(); f.step = 3; return; }
         f.step = 2;
         if (anyReact(s, 'check') && (!a.r!.ok || a.r!.nat === 20)) {
           const src = openSrc(g, { k: 'check', by: a.u, ent: a.ent ?? 'rule.2-3', name: a.why, harmful: false, damaging: false, aff: [a.u, ...(a.vs !== undefined && a.vs >= 0 ? [a.vs] : []), ...(a.aff ?? [])], v: { nat: a.r!.nat, ok: a.r!.ok, kind: a.kind } });
           f.v.csid = src.id;
-          g.push('window', { sid: src.id, w: 'check', e: { ab: a.r!.ab, kind: a.kind, against: a.against ?? a.kind, r: a.r!.ok ? 1 : 0, nat: a.r!.nat } });
+          g.push('window', { sid: src.id, w: 'check', e: { ...checkFacts(a, a.r!.ab!), r: a.r!.ok ? 1 : 0, nat: a.r!.nat, n: a.r!.total } });
         }
         return;
       case 2:
@@ -412,12 +567,17 @@ defOps({
       // falls through
       case 4: {
         const l = take(f);
-        if (typeof l === 'number' && l >= 0) { f.v.again = 1; roll(); }
-        const r = a.r!, e = { ab: r.ab, kind: a.kind, against: a.against ?? a.kind, n: r.total, nat: r.nat };
-        g.pop(r);
+        if (typeof l === 'number' && l >= 0) { f.v.again = 1; roll(luckAdv(s, l, g.srcOpt(a.sid), a.u, 'check')); }
+        // Its limited modifiers held for every reroll. Now they are used up.
+        if (CHECKED.some((q) => C.limited.has(q))) spend(g, checkMods(g, a, a.ab1!).lim, g.srcOpt(a.sid));
+        // What answers the result comes before its consequences, and may pardon a failure.
+        const r = a.r!, e = { ...checkFacts(a, r.ab!), r: r.ok ? 1 : 0, n: r.total, nat: r.nat };
+        f.step = 5;
         g.fire(r.ok ? 'checkPassed' : 'checkFailed', { u: a.u, tgt: a.vs, src: a.sid, e });
         if (r.crit) g.fire('checkCrit', { u: a.u, tgt: a.vs, src: a.sid, e });
+        return;
       }
+      case 5: g.pop(a.r);
     }
   },
 
@@ -476,7 +636,7 @@ defOps({
         src.reacted.push(u.id);
         if (o.for >= 0 && !src.protectedUnits.includes(o.for)) src.protectedUnits.push(o.for);
         const hold = !!sp?.commit;
-        if (sp?.limit && !hold) touchUsed(u, limitKey(sp.limit, o.path));
+        if (sp?.limit && !hold) mark(g, rxLed(s, u, r!), src, o.path, true);
         g.emit('react', { u: u.id, src: src.id, ent: o.ent, name: o.name, for: o.for, ap: o.ap, nrg: o.nrg, held: hold });
         const d: Declared = { r: o.path, u: u.id, for: o.for, k: 'mark', st: 0, ap: o.ap, nrg: o.nrg, v: { sel: f.v.sel ?? null } };
         if (o.item !== undefined) d.v!.item = o.item;
@@ -486,11 +646,13 @@ defOps({
         // A Reaction Power pays through the casting sequence; everything else pays now.
         if (sp?.power && !sp.after) { d.k = 'mark'; d.st = 1; f.step = 9; g.push('cast', { u: u.id, p: sp.power, sel: f.v.sel ?? [], item: o.item, rx: { sid: src.id, i, for: o.for } }); return; }
         if (o.grip !== undefined) { GRIP.take(g, u, o.grip); o.w = u.weapons.findIndex((x) => x.i === o.grip); }
+        if (base === REACT.reflex) d.k = 'reflex';
+        payRx(g, src, d);
         pay(g, u, o.ap, o.nrg, false, o.name);
         g.fire('reactionUsed', { u: u.id, src: src.id, e: { r: o.path } });
         if (sp?.after) { d.k = 'after'; afterSrc(src, i); return g.pop(1); }
         if (base) {
-          if (base === REACT.reflex) { d.k = 'reflex'; d.v = { w: o.w ?? -1, nat: o.nat ?? null }; if (f.v.w === 'leave') { d.st = 1; f.step = 9; g.push('attack', { u: u.id, w: o.w ?? -1, nat: o.nat, how: 'melee', t: [f.v.e?.mover ?? src.by], reflex: 1, via: 1 }); return; } afterSrc(src, i); return g.pop(1); }
+          if (base === REACT.reflex) { d.k = 'reflex'; d.v = { w: o.w ?? -1, nat: o.nat ?? null, ...(o.w2 !== undefined ? { w2: o.w2 } : {}) }; if (f.v.w === 'leave') { d.st = 1; f.step = 9; g.push('attack', { u: u.id, w: o.w ?? -1, ...(o.w2 !== undefined ? { w2: o.w2 } : {}), nat: o.nat, how: 'melee', t: [f.v.e?.mover ?? src.by], reflex: 1, via: 1 }); return; } afterSrc(src, i); return g.pop(1); }
           if (base === REACT.dodge) { d.k = 'dodge'; if (!src.damaging || src.flat) { d.st = 1; f.step = 6; g.push('check', dodgeArgs(src, u) as any); return; } return g.pop(1); }
           if (base === REACT.block) { d.k = 'block'; g.fire('blocked', { u: u.id, by: src.by, src: src.id }); return g.pop(1); }
           if (base === REACT.parry) { d.k = 'parry'; d.v = { w: o.w ?? 0 }; return g.pop(1); }
@@ -512,7 +674,8 @@ defOps({
       if (!src) return g.drop();
       f.step = 1;
       const d = src.rx[f.v.i], u = g.s.units[d.u];
-      if (d.k === 'reflex') { const foe = g.s.units[src.by]; d.st = 1; if (canReact(g.s, u) && onBoard(foe) && !ko(foe)) g.push('attack', { u: d.u, w: d.v!.w, nat: d.v!.nat ?? undefined, how: 'melee', t: [src.by], reflex: 1, via: 1 }); return; }
+      // It has been paid for, and a Knocked Out Hero is still a legal target (1791).
+      if (d.k === 'reflex') { const foe = g.s.units[src.by]; d.st = 1; if (canReact(g.s, u) && onBoard(foe)) g.push('attack', { u: d.u, w: d.v!.w, ...(d.v!.w2 !== undefined ? { w2: d.v!.w2 } : {}), nat: d.v!.nat ?? undefined, how: 'melee', t: [src.by], reflex: 1, via: 1 }); return; }
       const r = C.reacts.get(d.r)!, sp = r.spec;
       if (sp.power && (d.k === 'commit' || d.k === 'after')) { g.push('cast', { u: d.u, p: sp.power, sel: d.v?.sel ?? [], item: d.v?.item, paid: 1, rx: { sid: src.id, i: f.v.i, for: d.for } }); return; }
       runEffect(g, src, f.v.i);
@@ -528,6 +691,7 @@ defOps({
     if (!f.v.r) { f.v.r = 1; riders(g, src); if (g.pending.length) return; }
     const after = (src.v?.after as number[] | undefined) ?? [];
     if (f.step < after.length) { g.push('rxrun', { sid: src.id, i: after[f.step++] }); return; }
+    if (!f.v.told && !src.cancelled && src.k !== 'loss' && src.k !== 'check') { f.v.told = 1; if (g.listens('resolved')) { g.fire('resolved', { u: src.by, src: src.id, e: { kind: src.k, cells: touched(g.s, src) } }); return; } }
     closeSrc(g, src);
     g.drop();
   },
@@ -560,11 +724,12 @@ defOps({
       list.sort((a, b) => rank(a) - rank(b));
       f.v.list = list;
     }
-    // Several from one side: the leader's controller orders them, unless they are the same.
+    // Several from one side: the leader's controller orders them, unless they are the same. Monsters of one Group and separate rules of the world leave it to the dice (1160).
     const same = list.filter((x) => x.side === list![0].side && (x.side !== 2 || x.grp === list![0].grp));
-    if (!f.v.chosen && same.length > 1 && matters(same)) {
+    if (!f.v.chosen && same.length > 1 && matters(same, (f.v.c as HookCtx).u)) {
       if (list[0].side === 0 || list[0].side === 1) { f.v.order = 1; const lead = s.parties[list[0].side]?.leader ?? list[0].hold; return g.ask(list[0].side, 'order', lead, 'Several effects at once: which is first?', same.map((x, i): Choice => ({ id: String(i), label: nameOf(x), u: x.hold >= 0 ? x.hold : undefined })), { ent: 'rule.3-6' }); }
       if (list[0].side === 2) { const i = g.rd(same.length, 'which effect resolves first', same.map(nameOf)); const x = list.splice(i, 1)[0]; list.unshift(x); }
+      if (list[0].side === 3) { const next = same.filter((x, i) => same.findIndex((y) => worldRule(y) === worldRule(x)) === i), x = next[g.rd(next.length, 'which effect resolves first', next.map(nameOf))]; list.splice(list.indexOf(x), 1); list.unshift(x); }
     }
     delete f.v.chosen;
     const x = list[0];
@@ -587,24 +752,33 @@ defOps({
     function nameOf(y: Fired): string { return (y.rx !== undefined ? C.reacts.get(y.path)?.name : C.trigs.get(y.path)?.name) ?? y.path; }
     function start(y: Fired, tr: CTrig): void {
       const c = y.su === undefined ? (f.v.c as HookCtx) : { ...(f.v.c as HookCtx), u: y.su };
-      const en: Entry = { r: { ent: tr.path.split('#')[0], name: tr.name } as any, u: y.hold, inst: y.v ? ({ v: y.v } as any) : null, own: y.own, wi: -1, item: 0, z: y.z };
+      const en: Entry = { r: { ent: tr.path.split('#')[0], name: tr.name } as any, u: y.hold, inst: y.v || y.fx ? ({ v: y.v, fx: y.fx } as any) : null, own: y.own, wi: -1, item: 0, z: y.z, ...(y.o !== undefined ? { o: y.o } : {}) };
       const cc = trigCtx(tr, en, c);
       if (y.z !== undefined && c.u >= 0) s.units[c.u].used[`mv:${y.id}`] = 1;
-      const led = y.hold >= 0 && !tr.path.includes('#aura.') ? s.units[y.hold] : c.u >= 0 ? s.units[c.u] : null;
-      if (y.key && led) touchUsed(led, y.key);
-      if (tr.spec.cost && y.hold >= 0) { const u = s.units[y.hold], k = costOf(g, u, tr.spec.cost, cc, 'trigger'); if (!affords(u, k)) return; pay(g, u, k.ap, k.nrg, false, tr.name); if (k.hp) g.push('lose', { u: u.id, n: k.hp, self: 1 }); if (k.luck) u.luck -= k.luck; }
+      if (y.z !== undefined) zoneNames(s, cc, y.id!, !!tr.spec.whole);
+      if (y.o !== undefined) objNames(s, cc, y.o, tr);
+      if (y.led) mark(g, y.led, g.srcOpt(c.src), tr.path, true);
+      if (tr.spec.cost && y.hold >= 0) { const u = s.units[y.hold], used: Applied[] = [], k = costOf(g, u, tr.spec.cost, cc, 'trigger', used, tr.prog); if (!affords(u, k)) return; paid(g, u, used, g.srcOpt(c.src)); pay(g, u, k.ap, k.nrg, false, tr.name); useItems(g, u, k.items); if (k.hp) g.push('lose', { u: u.id, n: k.hp, self: 1 }); if (k.luck) u.luck -= k.luck; }
       g.push('prog', { c: cc, ps: [{ p: tr.prog, i: 0 }] });
     }
   },
 });
 
-/** What waits until the source has resolved: the blunt critical rider (5.3) and the fall after a Dodge that rolled a natural 1 (5.5.2). */
+/** The squares that a Source touched: its area, or else those of everyone it reached, or else its user's. A sound also comes from its user. */
+function touched(s: State, src: Src): Sq[] {
+  const cs = [...((src.v?.cells as Sq[] | undefined) ?? [])], loud = !!(src.v?.tags as string[] | undefined)?.some((t) => t === 'sound' || t === 'speech');
+  const add = (u: Uid): void => { const x = s.units[u]; if (x && x.sq >= 0) for (const c of cellsOf(s.map.w, x.sq, x.sz)) if (!cs.includes(c)) cs.push(c); };
+  if (!cs.length) for (const u of new Set([...src.tg, ...src.aff])) add(u);
+  if (src.by >= 0 && (loud || !cs.length)) add(src.by);
+  return cs;
+}
+/** What waits until the source has resolved: the blunt critical rider (5.3), which also takes the AP that a Knocked Out Hero has kept (1776), and the fall after a Dodge that rolled a natural 1 (5.5.2). */
 function riders(g: G, src: Src): void {
   const s = g.s;
-  for (const id of (src.v?.blunt as number[] | undefined) ?? []) { const u = s.units[id]; if (!onBoard(u) || ko(u)) continue; if (u.kind !== 'monster' && u.ap > 0) loseAp(g, u, 1, 'blunt Critical Hit'); else addCond(g, u, 'prone', { by: src.by, src, ent: 'rule.5-3' }); }
+  for (const id of (src.v?.blunt as number[] | undefined) ?? []) { const u = s.units[id]; if (!onBoard(u)) continue; if (u.kind !== 'monster' && u.ap > 0) loseAp(g, u, 1, 'blunt Critical Hit'); else if (!ko(u)) addCond(g, u, 'prone', { by: src.by, src, ent: 'rule.5-3' }); }
   for (const id of (src.v?.dodgeFall as number[] | undefined) ?? []) { const u = s.units[id]; if (onBoard(u) && !ko(u)) addCond(g, u, 'prone', { by: -1, ent: REACT.dodge }); }
 }
-export const dodgeArgs = (src: Src, u: Unit): CheckArgs => ({ u: u.id, ab: 'DEX', kind: 'dodge', why: `Dodge (${src.name})`, ent: REACT.dodge, sid: src.id, vs: src.by, cap: 5, against: 'dodge' });
+export const dodgeArgs = (src: Src, u: Unit): CheckArgs => ({ u: u.id, ab: 'DEX', kind: 'dodge', why: `Dodge (${src.name})`, ent: REACT.dodge, sid: src.id, vs: src.by, cap: 5, against: 'dodge', e: { ent: REACT.dodge, what: whatOf(src.ent, src), resists: src.area ? ['area'] : [], rx: 1 } });
 export function dodgeResult(g: G, src: Src, u: Unit, r: CheckResult): void {
   src.dodged[u.id] = r.ok ? 1 : 0;
   g.emit('dodge', { u: u.id, by: src.by, src: src.id, ok: r.ok, nat: r.nat });
@@ -632,14 +806,17 @@ export function runEffect(g: G, src: Src, i: number): void {
     }
     case 'reduce': d.k = 'reduce'; d.st = 0; (d.v ??= {}).roll = e.roll; d.v.types = (e.types as any) ?? null; if (e.for === 'area') d.v.area = 1; break;
     case 'ward': src.ward.push(d.for >= 0 ? d.for : d.u); break;
-    case 'reroll': rerollBelow(g); break;
+    case 'reroll': rerollBelow(g, e.adv ? r.name : undefined); break;
     case 'dodge': d.k = 'dodge'; d.st = 0; break;
     case 'block': d.k = 'block'; d.st = 0; break;
-    case 'parry': d.k = 'parry'; d.st = 0; (d.v ??= {}).w ??= parryWith(g.s, u)[0]?.w ?? 0; break;
+    case 'parry': d.k = 'parry'; d.st = 0; (d.v ??= {}).w ??= parryWith(g.s, u, !src.melee)[0]?.w ?? 0; break;
   }
 }
-/** Marks the Check nearest to the top of the stack for one more roll. */
-export function rerollBelow(g: G): void {
-  for (let i = g.s.stack.length - 1; i >= 0; i--) if (g.s.stack[i].op === 'check') { (g.s.stack[i] as Frame).v.re = 1; return; }
+/** The Check nearest to the top of the stack: the one that a program answers. */
+export const checkBelow = (g: G): Frame | null => { for (let i = g.s.stack.length - 1; i >= 0; i--) if (g.s.stack[i].op === 'check') return g.s.stack[i]; return null; };
+/** Marks that Check for one more roll. `adv`: with Advantage, for this reason. */
+export function rerollBelow(g: G, adv?: string): void {
+  const f = checkBelow(g);
+  if (f) { f.v.re = 1; if (adv) f.v.adv = [...(f.v.adv ?? []), adv]; }
 }
 export { whyFlag };

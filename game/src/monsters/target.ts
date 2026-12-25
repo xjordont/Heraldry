@@ -19,7 +19,7 @@ const least = (l: Unit[], f: (x: Unit) => number): Unit[] => { let m = Infinity,
 
 export interface How { rank?: string; prefer?: string; names?: Record<string, any> }
 /**
- * Orders candidates: first those that `prefer` names, then the rank (the nearest, unless it says otherwise), then the hierarchy of 7683: lowest
+ * Orders candidates: first those that `prefer` names, then the rank (the nearest, unless it says otherwise), then the hierarchy of 7685: lowest
  * current HP, the most recent attacker, and Random Determination.
  */
 export function choose(s: State, u: Unit, list: Unit[], o: How = {}): Pick {
@@ -48,7 +48,7 @@ export function priority(s: State, u: Unit, x: Unit): number | null {
 /** Enemies among whom a rule lets this Monster choose. */
 export const valid = (s: State, u: Unit, l: Unit[]): Unit[] => l.filter((x) => priority(s, u, x) !== null);
 
-/** The Primary Target among these enemies (7681): a Target Priority first, then the nearest. */
+/** The Primary Target among these enemies (7685): a Target Priority first, then the nearest. */
 export function primaryOf(s: State, u: Unit, seen: Unit[] = visible(s, u)): Pick {
   let top = 0, l: Unit[] = [], all = 0;
   for (const x of seen) { const p = priority(s, u, x); if (p === null) continue; all++; if (p > top) { top = p; l = [x]; } else if (p === top) l.push(x); }

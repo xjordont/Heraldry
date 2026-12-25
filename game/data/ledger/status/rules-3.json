@@ -11,22 +11,26 @@
   },
   {
     "id": "rule.3-1",
-    "status": "tested",
+    "status": "audited",
     "tests": [
       "rule.3-1 (993): the Initiative Phase refreshes AP, then determines Initiative, then resolves start-of-round effects",
       "rule.3-1 (1004): Heroes, Hirelings, and allied Summons act in the Party Phase, and Monsters do not",
       "rule.3-1 (1005): each allied combatant activates once per round, even with AP left",
       "rule.3-1 (1019): a new round begins after the previous round ends",
       "rule.3-1 (1019): no new round begins when the scenario ends first",
-      "rule.3-1 (1021): with the Monster Phase first, both phases still resolve once before the End of Round"
+      "rule.3-1 (1021): with the Monster Phase first, both phases still resolve once before the End of Round",
+      "tests/golden/audit-rules-3.test.ts#rule.3-1 (1005): a combatant whose activation came early, by a rule, has had their activation of the round",
+      "tests/golden/audit-rules-3.test.ts#rule.3-1 (1005): in a whole fight nobody activates twice in a round, sides alternate, and Groups go in ascending order",
+      "tests/golden/audit-rules-3.test.ts#rule.3-1 (1021): with the Monster Phase first, AP spent on Reactions in it are gone in the Party Phase"
     ],
     "implementedBy": "engine lead",
     "ruling": "1021: the only rule in this batch that puts the Monster Phase first is PvE Initiative (14754). A scenario that does so sets it for its own rounds.",
-    "note": "Audit, major: 1005. A combatant activated by a rule (extraAct, 7519) before their own turn is not marked, and activates again. See tests/golden/audit-rules-3.test.ts."
+    "auditedBy": "auditor rules-3",
+    "auditedHash": "28284cf0f753bb4b"
   },
   {
     "id": "rule.3-2",
-    "status": "tested",
+    "status": "audited",
     "tests": [
       "rule.3-2 (1025): AP are refreshed to the maximum, not added to what is left",
       "rule.3-2 (1025): only combatants on the battlefield with an AP maximum are refreshed",
@@ -47,15 +51,22 @@
       "rule.3-2 (1033): higher DEX comes before the winner of the previous round",
       "rule.3-2 (1037): the winner chooses which side activates first, and may choose the other side",
       "rule.3-2 (1039): an effect that ends at the start of the round still counts in the Initiative roll",
-      "rule.3-2 (1041): the example of Round 3"
+      "rule.3-2 (1041): the example of Round 3",
+      "tests/golden/audit-rules-3.test.ts#rule.3-2 (1039): what a Knocked Out Hero wears works at the start of the round too, and then they may activate in it",
+      "tests/golden/audit-rules-3.test.ts#rule.3-2 (1025): a swallowed Hero refreshes AP too, and may activate",
+      "tests/golden/audit-rules-3.test.ts#rule.3-2 (1027): Advantage on the next Initiative roll adds one die and keeps the higher, for one round",
+      "tests/golden/audit-rules-3.test.ts#rule.3-2 (1027): a side that rolls twice uses the result it prefers",
+      "tests/golden/audit-rules-3.test.ts#rule.3-2 (1027): where a rule says so, Round 1 has no PvE Initiative and the Party Phase is first",
+      "tests/golden/audit-rules-3.test.ts#rule.3-2 (1037): a side that was given the first activation and has nobody eligible Passes, and the other goes on"
     ],
     "implementedBy": "engine lead",
-    "ruling": "1035: rolling off again repeats the whole roll of both sides, with INT, SPI, and the DEX tie-breaker. 1029: a Knocked Out Party Leader who still lies on the battlefield is on the battlefield, and provides the modifier. 1029: a side without a Hero on the battlefield adds no ability modifiers, but keeps other bonuses to its Initiative roll. 1039: what lasts until the start of a round still counts in the AP refresh and the Initiative roll of that round, and ends after them. 1027 and 2648: a bonus to the roll of a side counts once for each rule name, whichever of its combatants on the battlefield has it, in both modes.",
-    "note": "Audit, major: 1039. Start-of-round effects that a Knocked Out Hero holds never resolve. Minor: no Advantage on Initiative (11418), no double Initiative die (15420), and no Round 1 without PvE Initiative (15838). See tests/golden/audit-rules-3.test.ts."
+    "ruling": "1035: rolling off again repeats the whole roll of both sides, with INT, SPI, and the DEX tie-breaker. 1029: a Knocked Out Party Leader who still lies on the battlefield is on the battlefield, and provides the modifier. 1029: a side without a Hero on the battlefield adds no ability modifiers, but keeps other bonuses to its Initiative roll. 1039: what lasts until the start of a round still counts in the AP refresh and the Initiative roll of that round, and ends after them. 1027 and 2648: a bonus to the roll of a side counts once for each rule name, whichever of its combatants on the battlefield has it, in both modes. 1025 and 7766: a swallowed Hero refreshes AP and is eligible to activate, because 7766 lets them spend AP in their activation. 15420: in competitive play the higher of two Initiative rolls is used without a question, and in PvE the party is asked when the two give different phase orders.",
+    "auditedBy": "auditor rules-3",
+    "auditedHash": "a57b4769ec2bffb4"
   },
   {
     "id": "rule.3-3",
-    "status": "tested",
+    "status": "audited",
     "tests": [
       "rule.3-3 (1045): sides alternate one combatant at a time, beginning with the side that was chosen",
       "rule.3-3 (1049): only combatants on the battlefield, of that side, with at least 1 AP, are eligible",
@@ -66,11 +77,16 @@
       "rule.3-3 (1057): start and end effects trigger once for an activation, however many actions it has",
       "rule.3-3 (1059): a Summon created by a Power activates right after the current activation, before the other side",
       "rule.3-3 (1059): a Summon not created by a Power waits until its side can next activate someone (",
-      "rule.3-3 (1059): once a side has Passed, its new Summon waits until the next round"
+      "rule.3-3 (1059): once a side has Passed, its new Summon waits until the next round",
+      "tests/golden/audit-rules-3.test.ts#rule.3-3 (1055): a Stunned Hero who must pay 1 AP or lose 1 HP at the start of an activation cannot pay",
+      "tests/golden/audit-rules-3.test.ts#rule.3-3 (1059): when two Summons are to activate at once, their controller chooses which is first",
+      "tests/golden/audit-rules-3.test.ts#rule.3-3 (1059): a Summon made inside a granted activation activates when the activation of its caster ends",
+      "tests/golden/audit-rules-3.test.ts#rule.3-3 (1059): after the Pass, a Summon that would activate at once waits until the next round as well"
     ],
     "implementedBy": "engine lead",
     "ruling": "1059: a Summon that a Power did not create becomes one of the eligible combatants of its side. It is offered at the next opportunity of that side, and it is never activated out of turn. The engine takes this from the rule that creates the Summon: a Power or a scroll makes it act at once, and anything else does not, unless its rule says so (act: true or act: false).",
-    "note": "Audit, major: 1055. A Stunned or Sleeping combatant is offered, and can pay, AP costs of effects at the start and the end of the activation. Minor: 1059 and 5342. Nobody chooses the order of two Summons that activate at once, and a Summon made inside a granted activation waits for the outer activation. See tests/golden/audit-rules-3.test.ts."
+    "auditedBy": "auditor rules-3",
+    "auditedHash": "3359ed33c6646787"
   },
   {
     "id": "rule.3-3-1",
@@ -84,11 +100,13 @@
       "rule.3-3-1 (1075): the controller may end the activation after 1 AP, and the rest is kept",
       "rule.3-3-1 (1076): a Hero reduced to 0 HP during their own activation stops at once, skips the end effects, and is marked",
       "rule.3-3-1 (1076): the activation ends even when the Injuries Roll returns the Hero to 1 HP",
-      "rule.3-3-1 (1078): nobody activates again after their activation ends, even if they gain AP"
+      "rule.3-3-1 (1078): nobody activates again after their activation ends, even if they gain AP",
+      "tests/golden/audit-rules-3.test.ts#rule.3-3-1 (1069): a Hero whom one end effect reduces to 0 HP suffers no further end effect",
+      "tests/golden/audit-rules-3.test.ts#rule.3-3-1 (1069): an end effect that ended before its turn came does nothing"
     ],
     "implementedBy": "engine lead",
     "ruling": "1067: only AP spent on actions count as the 1 AP that must be spent. An action that costs 0 AP does not. AP spent on a Reaction during one's own activation is not tested, because the text does not decide it. 1069 and 1071: the end effects still see a combatant that is not marked as having activated.",
-    "note": "Audit, major: 1069. An end-of-activation effect whose condition has already ended still resolves. Major: 1071 and 1078, as in rule.3-1. See tests/golden/audit-rules-3.test.ts."
+    "note": "Audit, minor: 1071 and 1076. A grants B an activation, and B grants A one in it (7519). When the second activation of A ends, `acting` is cleared (activation, step 9), and the first goes on without it: A may fall to 0 HP and go on acting at 1 HP, provokes no Reflex Attack (1707), and has no Disadvantage on a second attack (1751). Failing tests in audit-rules-3: \"a Hero with one activation inside another who falls\" (2), and \"the rest of an activation that another one interrupted is still an activation\"."
   },
   {
     "id": "rule.3-3-2",
@@ -133,18 +151,22 @@
   },
   {
     "id": "rule.3-4-1",
-    "status": "tested",
+    "status": "audited",
     "tests": [
       "rule.3-4-1 (1106): a Resting Group does not activate, and an Awake Group does",
       "rule.3-4-1 (1104): Groups that wake at the start of the Monster Phase activate in it, in their normal place",
-      "rule.3-4-1 (1104): the waking rules of 9.4 decide whether a Group activates"
+      "rule.3-4-1 (1104): the waking rules of 9.4 decide whether a Group activates",
+      "tests/golden/audit-rules-3.test.ts#rule.3-4-1 (1104): a Resting Group that suffers damage wakes",
+      "tests/golden/audit-rules-3.test.ts#rule.3-4-1 (1104): fire damage at the end of the round wakes a Resting Group as well",
+      "tests/golden/audit-rules-3.test.ts#rule.3-4-1 (1104): a Resting Group that only loses HP does not wake"
     ],
     "implementedBy": "engine lead",
-    "note": "Audit, major: 1104 and 7625. A Resting Group that suffers damage does not wake. See tests/golden/audit-rules-3.test.ts."
+    "auditedBy": "auditor rules-3",
+    "auditedHash": "e554f816795b4f79"
   },
   {
     "id": "rule.3-4-2",
-    "status": "implemented",
+    "status": "audited",
     "tests": [
       "rule.3-4-2 (1110): Groups activate in ascending number order, whatever the order in which they were placed",
       "rule.3-4-2 (1112): players are asked nothing about the order of Groups or Monsters",
@@ -154,11 +176,14 @@
       "rule.3-4-2 (1114): a Group that has activated is not added again",
       "rule.3-4-2 (1116): each Monster of a Group activates once, in an order found by Random Determination",
       "rule.3-4-2 (1116): one Monster finishes its activation before the next is chosen",
-      "rule.3-4-2 (1118): a true tie after the AI tie-breakers is settled by Random Determination"
+      "rule.3-4-2 (1118): a true tie after the AI tie-breakers is settled by Random Determination",
+      "tests/golden/audit-rules-3.test.ts#rule.3-4-2 (1116): where a rule sets the order of the Monsters in a Group, no dice choose it",
+      "tests/golden/audit-rules-3.test.ts#rule.3-4-2 (1114): a Group with a lower number that the last Group wakes still activates in this phase"
     ],
     "implementedBy": "engine lead",
     "ruling": "1112 and 1116: the game activates Groups and Monsters by itself, and rolls the Random Determination in the log. Nobody is asked.",
-    "note": "Audit, major: 1116 and 16374. A rule cannot set the order of the Monsters in a Group: the Dire Wolves of Learn to Play activate in random order instead of number order. See tests/golden/audit-rules-3.test.ts."
+    "auditedBy": "auditor rules-3",
+    "auditedHash": "a9b419ebe5af35a3"
   },
   {
     "id": "rule.3-4-3",
@@ -182,15 +207,19 @@
       "rule.3-5 (1135): step 2 ends what lasts until the end of this round, and nothing that lasts longer",
       "rule.3-5 (1135): all remaining Temporary HP are removed",
       "rule.3-5 (1136): unspent AP are removed in step 3, after the effects of step 1",
-      "rule.3-5 (1137): victory and round limits are judged last"
+      "rule.3-5 (1137): victory and round limits are judged last",
+      "tests/golden/audit-rules-3.test.ts#rule.3-5 (1134): what a Knocked Out Hero wears still works at the end of the round",
+      "tests/golden/audit-rules-3.test.ts#rule.3-5 (1134): Burning that was ended first deals no damage",
+      "tests/golden/audit-rules-3.test.ts#rule.3-5 (1134): a Monster defeated by one effect of step 1 brings about no later one",
+      "tests/golden/audit-rules-3.test.ts#rule.3-5 (1135): a rule for the whole battle that lasts until the end of the round ends in step 2, after it has worked in step 1"
     ],
     "implementedBy": "engine lead",
     "ruling": "1132 to 1137: the game resolves the four steps by itself, in this order.",
-    "note": "Audit, major: 1134. End-of-round effects that a Knocked Out Hero holds never resolve, and effects still resolve after their condition has ended or their Monster has been defeated. See tests/golden/audit-rules-3.test.ts."
+    "note": "Audit, minor: 1134. What a swallowed Hero wears does nothing at the end of a round, nor at the start of one (1039): `answers` in flow.ts asks only holders on the battlefield. `mayRecover` in battle.ts counts on it all the same, so a party whose last hope is such an item neither recovers nor loses. Failing test in audit-rules-3: \"a party waits for a swallowed Hero to recover only if they can\". It holds with either ruling."
   },
   {
     "id": "rule.3-6",
-    "status": "tested",
+    "status": "audited",
     "tests": [
       "rule.3-6 (1143): the start of the round is after the AP refresh and Initiative, and before the first activation",
       "rule.3-6 (1144): the start and the end of an activation come each time a combatant activates",
@@ -203,10 +232,15 @@
       "rule.3-6 (1156): the same order holds at the start of the round",
       "rule.3-6 (1158): the controller of the Party Leader orders two effects of the same side",
       "rule.3-6 (1160): effects of one Monster Group that are still tied are ordered by Random Determination",
-      "rule.3-6 (1149): the state stays legal through three whole rounds"
+      "rule.3-6 (1149): the state stays legal through three whole rounds",
+      "tests/golden/audit-rules-3.test.ts#rule.3-6 (1158): the Party Leader's controller orders the effects of two allies on a third",
+      "tests/golden/audit-rules-3.test.ts#rule.3-6 (1160): the effects of two Monsters of one Group on a third are ordered by Random Determination",
+      "tests/golden/audit-rules-3.test.ts#rule.3-6 (1160): two separate world rules at the same moment are ordered by Random Determination",
+      "tests/golden/audit-rules-3.test.ts#rule.3-6 (1156): in competitive play a Monster Phase that comes first does not change the order of effects"
     ],
     "implementedBy": "engine lead",
     "ruling": "1149: there is no general test of which rule is more specific. Each entry that sets its own time or order must be tested with that entry. 1151: an effect belongs to the side of the combatant that holds it, and an effect that nobody holds belongs to step 4. 1154: the text gives no order between two separate world rules, such as weather and a scenario. The game may ask nobody, and uses Random Determination (1160).",
-    "note": "Audit, major: 1158 and 1160. Two effects of one side on the same third combatant are not ordered by the controller, nor by Random Determination in a Monster Group. Minor: 1160. Two separate world rules resolve in list order, without Random Determination. See tests/golden/audit-rules-3.test.ts."
+    "auditedBy": "auditor rules-3",
+    "auditedHash": "7b0f658398d5c63d"
   }
 ]
