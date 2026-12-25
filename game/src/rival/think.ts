@@ -1,0 +1,180 @@
+// The planner: what the rival does with a question. It knows one side's view and a seed of its own. For what it cannot see it deals itself plausible
+// secrets, and dice of its own, and plays its best plans out on copies of the battle: to the end of the activation, through the reply, and through the
+// Monster Phase, as far as its level looks. Every plan meets the same dice, and the work is counted in answers, never in time.
+import { cloneState } from '../engine/clone.ts';
+import { advance } from '../engine/index.ts';
+import * as legal from '../engine/legal.ts';
+import type { ActionDecl, Ask, Decision, Side, State, Uid } from '../engine/types.ts';
+import { sampleState } from '../engine/view.ts';
+import { picker } from '../ai/random.ts';
+import { inMood, look } from './look.ts';
+import { Turn, type Step } from './plan.ts';
+import { fancy } from './intent.ts';
+import { reason } from './reason.ts';
+import { chance } from './score.ts';
+import { scripted, standing, type BotOpts } from './scripted.ts';
+import { LEVELS, tasteOf, type Level, type Skill, type Way } from './taste.ts';
+
+export interface Mind { level: Level; way?: Way | null; seed: number; /** For tuning and tests: other numbers than the level's own. */ skill?: Partial<Skill>; see?: (l: Told[]) => void }
+export interface Told { why: string; v: number; est: number; n: number }
+export interface Thought { decision: Decision; reason: string; nodes: number }
+
+/** A plan: what is done first, and perhaps second. After that every copy goes on as the scripted player would. */
+interface Plan { acts: Decision[]; why: string; est: number; sum: number; n: number }
+
+/** What the first look at a plan counts for against the games that were played out: hundredths for a point, and as many samples as it is worth. */
+export const MIX = { est: 0.8, n: 2 };
+const calm = picker(1);
+
+class Search {
+  readonly s: State; readonly q: Ask; readonly side: Side; readonly k: Skill; readonly seed: number;
+  nodes = 0;
+  private worlds: State[] = [];
+  constructor(s: State, q: Ask, k: Skill, seed: number) { this.s = s; this.q = q; this.side = q.side; this.k = k; this.seed = seed; }
+  world(i: number): State { return (this.worlds[i] ??= sampleState(this.s, (this.seed ^ Math.imul(i + 1, 0x9e3779b1) ^ Math.imul(this.q.n, 0x85ebca6b)) >>> 0)); }
+  private habits = new Map<string, ActionDecl>();
+  /** What the scripted player would do. The copies often come to the same position, and then it has been thought of already. */
+  private habit(t: State, q: Ask): Decision {
+    if (q.point !== 'act') return scripted(t, q, calm, { fast: true });
+    const k = digest(t), was = this.habits.get(k);
+    if (was) { const d = { n: q.n, act: was }; if (legal.check(t, d) === null) return d; }
+    const d = scripted(t, q, calm, { fast: true });
+    if (d.act) this.habits.set(k, d.act);
+    return d;
+  }
+  /** One answer on a copy that is ours. */
+  private go(t: State, d: Decision): void { this.nodes++; advance(t, d); }
+  /** Takes the steps of a plan, with whatever is asked in between answered by habit. A step that has become impossible ends it. */
+  private walk(t: State, acts: readonly Decision[], me: Uid): void {
+    for (const d of acts) {
+      const x = { ...d, n: t.ask?.n ?? 0 };
+      if (!t.ask || t.over || (d !== acts[0] && (t.ask.point !== 'act' || t.ask.u !== me)) || legal.check(t, x) !== null) return;
+      this.go(t, x);
+      if (acts.length > 1) while (t.ask && !t.over && t.ask.point !== 'act' && t.ask.point !== 'activate' && t.units[me].acting) this.go(t, this.habit(t, t.ask));
+    }
+  }
+  /** Plays a copy on until the horizon. */
+  private on(t: State, me: Uid, far: number, brief = false): void {
+    const round = this.s.round;
+    let mine = me >= 0, reply = -1;
+    for (let i = 0; i < 90 && t.ask && !t.over; i++) {
+      const q = t.ask;
+      // A small choice shows what it was worth as soon as somebody acts again.
+      if (brief && (q.point === 'act' || q.point === 'activate')) return;
+      if (mine && !t.units[me].acting && (q.point === 'act' || q.point === 'activate' || t.round > round)) mine = false;
+      if (!mine) {
+        if (t.round > round || far === 0) return;
+        if (q.side === this.side && (q.point === 'act' || q.point === 'activate') && far < 2) return;
+      }
+      // After the reply the others hold their ground up to the Monster Phase: what they would do is much the same for every plan.
+      if (reply < 0 && !mine && q.point === 'act' && q.side !== this.side) reply = q.u;
+      if (far >= 2 && !mine && q.point === 'act' && q.u !== reply) { const e = { n: q.n, act: { k: 'end' as const } }; if (legal.check(t, e) === null) { this.go(t, e); continue; } }
+      this.go(t, this.habit(t, q));
+    }
+  }
+  /** How a copy looks to us at the horizon, in hundredths. */
+  private value(t: State): number { return t.opts.mode !== 'pve' && t.parties[1] ? 100 * chance(t, this.side) : t.over ? (t.over.winner === this.side ? 100 : 0) : 50 + standing(t, this.side) * 0.5; }
+  /**
+   * Sequences of actions, by what the first look at each position says. What comes after an action is judged by how much worse it is than the best that
+   * could follow, so the dice of the copy have no say. Two ways to the same position are one plan.
+   */
+  widen(l: Plan[], me: Uid): Plan[] {
+    const out = l.slice(), seen = new Set<string>();
+    let row = l.slice(0, this.k.beam);
+    for (let deep = 1; deep < 3 && row.length; deep++) {
+      const next: Plan[] = [];
+      for (const p of row) {
+        const t = cloneState(this.world(0));
+        this.walk(t, p.acts, me);
+        if (!t.ask || t.over || t.ask.point !== 'act' || t.ask.u !== me) continue;
+        const key = digest(t);
+        if (seen.has(key)) { out.splice(out.indexOf(p), 1); continue; }
+        seen.add(key);
+        const steps = new Turn(look(t, this.side), t.units[me], 4).steps(legal.actions(t, me)), top = steps[0]?.v ?? 0;
+        for (const y of steps.slice(1, 4)) { let a: ActionDecl | null = null; try { a = y.make(); } catch { continue; } if (a && legal.check(t, { n: t.ask.n, act: a }) === null) next.push({ acts: [...p.acts, { n: 0, act: a }], why: `${p.why}, then ${y.why}`, est: p.est + y.v - top, sum: 0, n: 0 }); }
+      }
+      next.sort((a, b) => b.est - a.est);
+      row = next.slice(0, this.k.beam);
+      out.push(...row);
+    }
+    return out.sort((a, b) => b.est - a.est);
+  }
+  test(p: Plan, i: number, far = this.k.look): void {
+    const t = cloneState(this.world(i)), me = this.q.point === 'act' ? this.q.u : -1;
+    this.walk(t, p.acts, me);
+    this.on(t, me >= 0 ? me : this.q.point === 'activate' ? t.active : -1, far, this.q.point !== 'act' && this.q.point !== 'activate');
+    p.sum += this.value(t); p.n++;
+  }
+  /** Tests plans side by side, and drops the worse half as it goes. */
+  sift(l: Plan[], far = this.k.look): Plan[] {
+    let live = l.slice(), i = 0;
+    // What is expected of a plan before it is played: the average of all, and what the first look says about the difference.
+    let base = 0;
+    const worth = (p: Plan): number => (p.sum + MIX.n * (base + MIX.est * Math.max(-12, p.est))) / (p.n + MIX.n);
+    while (i < this.k.samples) {
+      const to = Math.min(this.k.samples, i + 2);
+      for (; i < to; i++) for (const p of live) this.test(p, i, far);
+      let sum = 0, n = 0; for (const p of l) { sum += p.sum - p.n * MIX.est * Math.max(-12, p.est); n += p.n; } base = sum / Math.max(1, n);
+      live.sort((a, b) => worth(b) - worth(a));
+      if (live.length > 2 && i < this.k.samples) live = live.slice(0, Math.max(2, Math.ceil(live.length / 2)));
+      if (this.nodes >= this.k.nodes) break;
+    }
+    return live;
+  }
+}
+
+/** What tells two copies apart, for a search that comes to the same place by two ways. */
+function digest(s: State): string {
+  let k = `${s.ask?.point}${s.ask?.u}.${s.round}.${s.zones.length}.${s.parties.map((p) => p?.coins.length).join()}.${s.groups.map((g) => (g.awake ? 1 : 0)).join('')}`;
+  for (const u of s.units) k += `|${u.sq}.${u.hp}.${u.thp}.${u.ap}.${u.nrg}.${u.at[0]}${u.chain}${u.carry.join()}${u.cond.map((c) => c.c + (c.d ?? '')).join()}.${u.rules.length}`;
+  return k;
+}
+/** A misjudgement that belongs to a plan, and is the same whenever the same question is asked: from -1 to 1, and mostly small. */
+function slip(seed: number, n: number, why: string): number { let h = (seed ^ Math.imul(n + 1, 0x9e3779b1)) | 0; for (let i = 0; i < why.length; i++) h = Math.imul(h ^ why.charCodeAt(i), 0x01000193); const r = picker(h >>> 0 || 1); r(2); r(2); return (r(2001) + r(2001)) / 2000 - 1; }
+
+/** The answer to a question, with its reason. `view` is what one side may know, and `q` its question. */
+export function think(view: State, q: Ask, m: Mind): Thought {
+  const k: Skill = { ...LEVELS[m.level], ...m.skill }, taste = { ...tasteOf(m.way ?? null) }, pick = picker((m.seed ^ Math.imul(q.n + 1, 0x9e3779b1)) >>> 0 || 1);
+  if (k.team > 0) taste.focus += 1.5;
+  if (k.react > 2) taste.keep *= 1.15;
+  return inMood({ side: q.side, taste, sees: k.sees, team: k.team }, () => {
+    const x = new Search(view, q, k, m.seed), s = x.world(0), more: { hurt?: number; ko?: number; why?: string } = {}, opts: BotOpts = { react: k.react, hurt: (n, ko) => { more.hurt = n; more.ko = ko; } };
+    let d: Decision | null = null;
+    if (q.domain === 'act') { const y = act(x, s, m); if (y) { d = y.acts[0]; more.why = y.why; } }
+    else if (k.plans && !q.domain && q.options.filter((o) => !o.no).length > 1) d = q.point === 'activate' ? among(x, s, m, 1) : (q.point === 'pick' || q.point === 'units' || q.point === 'order') && !/Initiative/.test(q.title) && (q.max ?? 1) === 1 && q.options.length <= 7 ? among(x, s, m, 0) : null;
+    if (!d || legal.check(s, d) !== null) d = scripted(s, q, pick, opts);
+    return { decision: d, reason: reason(look(s, q.side), q, d, more), nodes: x.nodes };
+  });
+}
+const tell = (m: Mind, l: Plan[]): void => m.see?.(l.map((p) => ({ why: p.why, v: p.n ? p.sum / p.n : 0, est: p.est, n: p.n })));
+
+/** An action: the most promising first steps, then sequences of them, then the best of those played out. */
+function act(x: Search, s: State, m: Mind): Plan | null {
+  const { q, k } = x, u = s.units[q.u];
+  if (u.sq < 0 || u.at !== 'in') return null;
+  const l = look(s, q.side), steps = new Turn(l, u, k.squares).steps(legal.actions(s, u.id)), plans: Plan[] = [], seen = new Set<string>(), want = Math.max(1, k.plans);
+  if (k.noise) { for (const y of steps) if (!y.why.startsWith('leave')) y.v += k.noise * slip(m.seed, q.n, y.why); steps.sort((a, b) => b.v - a.v); }
+  const made = (t: State, y: Step): Decision | null => { let a: ActionDecl | null = null; try { a = y.make(); } catch { return null; } const d = a && { n: t.ask!.n, act: a }; return d && legal.check(t, d) === null ? d : null; };
+  // To stop here and keep the AP is always looked at.
+  for (const y of steps) {
+    if (plans.length >= want + 2 && y.why !== 'end') continue;
+    const d = made(s, y), key = d && JSON.stringify(d.act);
+    if (!d || seen.has(key!)) continue;
+    seen.add(key!); plans.push({ acts: [d], why: y.why, est: y.v + fancy(l, u, m.way ?? null, d.act!), sum: 0, n: 0 });
+  }
+  if (!plans.length) return null;
+  plans.sort((a, b) => b.est - a.est);
+  const top = plans[0].est; for (const p of plans) p.est = Math.max(-40, p.est - top);
+  if (!k.plans || plans.length < 2) return plans[0];
+  const all = k.beam ? x.widen(plans, u.id) : plans, some = all.slice(0, want), stop = all.find((p) => p.why === 'end');
+  if (stop && !some.includes(stop)) some.push(stop);
+  const best = x.sift(some);
+  tell(m, some);
+  return best[0];
+}
+/** One of the options that a question lists. `far`: 1 if it is about a whole activation. */
+function among(x: Search, s: State, m: Mind, far: 0 | 1): Decision {
+  const q = x.q, plans = q.options.filter((o) => !o.no).map((o): Plan => ({ acts: [{ n: q.n, pick: [o.id] }], why: far ? s.units[Number(o.id)]?.name ?? o.label : o.label, est: 0, sum: 0, n: 0 })), best = x.sift(plans, far ? undefined : 0);
+  tell(m, plans);
+  return best[0].acts[0];
+}

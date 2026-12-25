@@ -6,7 +6,7 @@ import { C, legal, ready, table, type Table } from '../kit.ts';
 import { actor, handsNo } from '../../src/engine/actors.ts';
 import { attackRoll } from '../../src/engine/attack.ts';
 import { num } from '../../src/engine/expr.ts';
-import { maxHp } from '../../src/engine/query.ts';
+import { maxHp, SPACE } from '../../src/engine/query.ts';
 import { preview } from '../../src/engine/preview.ts';
 import { D } from '../../src/engine/data.ts';
 import { parryWith } from '../../src/engine/flow.ts';
@@ -15,9 +15,13 @@ import { gear as worn, hideDistance, isEnemy } from '../../src/engine/unit.ts';
 import { qualityNo } from '../../src/setup/create.ts';
 import { addObj } from '../../src/scenarios/objects.ts';
 import { causesOf } from '../../src/engine/facts.ts';
-import { distSq } from '../../src/engine/geom.ts';
+import { distSq, emptyOcc, grid } from '../../src/engine/geom.ts';
+import { clipPath, moverFor } from '../../src/engine/path.ts';
 import { react } from '../../src/engine/advice.ts';
 import { step } from '../../src/engine/index.ts';
+import { ctx } from '../../src/engine/flow.ts';
+import { occ, unitsAt } from '../../src/engine/space.ts';
+import { placements } from '../../src/monsters/area.ts';
 import { begin } from '../../src/game/battle.ts';
 import { makePlan } from '../../src/game/plan.ts';
 import { register, SCN } from '../../src/scenarios/registry.ts';
@@ -1086,5 +1090,89 @@ describe('Boss Scale in competitive play (rule.9-7.bosses, 10163)', () => {
   it('a real battle with two parties fixes it from the Heroes that the setup made', () => {
     const s = begin(makePlan(DB, { seed: 3, scenario: 'scn.basic-1', mode: 'pvpve', size: 3 })).state, u = actor(s, D.profile(VOID), { side: 2 });
     expect([u.hpMax, u.mon!.scale, s.scen.bossScale]).toEqual([6 * 84, 6, 6]);
+  });
+});
+
+describe('a route with Jumps that is longer than the movement (7707, 7763, 8085)', () => {
+  // 8085: "Standing Leap (6")." 7763: "may Jump up to X" during their movement". 7707: "moves as far as their Speed allows along the shortest legal route".
+  const LEAP = [{ r: 'sa.standing-leap', v: { x: 6 } }];
+  const go = (row: string, w: One): { x: number; how: string } => {
+    const t = put([row, '#'.repeat(24)], { A: foe({ side: 0 }), B: { m: 'mon.dire-wolf' }, W: w }).start('W');
+    return { x: t.u('W').sq, how: t.evs('step').map((e) => (e as { how?: string }).how ?? 'w').join('') };
+  };
+  const wolf = (x: One = {}): One => ({ m: 'mon.dire-wolf', spd: 6, rules: LEAP, ...x });
+  it('mon.blood-ape.standing-leap (8085): on open ground they walk the whole 6"', () => expect(go('A..........W', { m: 'mon.blood-ape' })).toEqual({ x: 5, how: 'wwwwww' }));
+  it('the next Jump is cut to what is left: 3" on foot and 3" of a leap over Difficult Terrain, or 1" into it for one who cannot leap', () => {
+    const row = 'A...ddddd...W';
+    expect([go(row, wolf()).x, go(row, wolf({ rules: [] })).x]).toEqual([6, 8]);
+  });
+  it('it is not cut to end in a pit or in Dangerous Terrain, and the whole Jump is made as soon as the movement pays for it', () => {
+    for (const row of ['A.....ooo...W', 'A.....xxx...W']) expect([go(row, wolf()).x, go(row, wolf({ spd: 7 })).x]).toEqual([9, 5]);
+  });
+  it('nor in the space of an ally', () => expect([go('A..ddd.dd...W', wolf()).x, go('A..dddBdd...W', wolf()).x]).toEqual([6, 7]));
+  it('clipPath does the same for whoever is moved along a route, at 2" for each 1" without Standing Leap', () => {
+    const cut = (row: string, leap: number, max: number): unknown => { const t = put([row], { A: hero([], [0, 0, 0, 0]) }), g = grid(t.s); return clipPath(g, emptyOcc(g.w, g.h), moverFor(t.s, t.u('A'), { leap, speed: 24 }), [[6, 'j']], max); };
+    expect([cut('A......', 12, 8), cut('A......', 0, 8), cut('A......', 12, 12), cut('Aooooo.', 12, 8), cut('A......', 0, 3)]).toEqual([[[4, 'j']], [[2, 'j']], [[6, 'j']], [], []]);
+  });
+});
+
+describe('an area reaches those who take up no space (mon.vaultfang.ceiling-ambush, 8669)', () => {
+  // 8669: "The marker does not occupy space or block movement. Use its ground position for distance, LOS, Areas of Effect, and targeting."
+  const roof = (): string => rule('roof', { mods: [{ q: 'noSpace' }] });
+  const over = (x: One = {}): One => ({ m: 'mon.vaultfang', hp: 20, rules: [roof()], ...x });
+  const move = (t: Table, who: string, x: number, y: number): Table => t.set((s) => { s.units[t.id(who)].sq = t.sq(x, y); });
+  const names = (t: Table, l: number[]): string => l.map((i) => (t.s.units[i].key === 'mon.vaultfang' ? 'V' : i === t.id('A') ? 'A' : 'B')).sort().join('');
+  const three = (): Table => put(['A...V...B', '.........', '.........'], { A: hero([], [0, 0, 0, 0]), V: over(), B: foe({ hp: 20 }) });
+  const blast = (x: number, r: number): Op[] => [{ op: 'area', at: 'point', shape: { aura: r }, hits: 'any' }, { op: 'damage', to: 'area', roll: '3', type: 'fire', noDodge: true }] as never;
+  it('the op `area` hits them once on their square and beside it, and not from farther away', () => {
+    const at = (x: number): number => lost(run(three(), blast(x, 1), x, 0), 'V');
+    expect([at(4), at(3), at(2), at(6)]).toEqual([3, 3, 0, 0]);
+  });
+  it('they and whoever stands below are both in it, each once, and the marker is still in nobody\'s way', () => {
+    const t = move(three(), 'B', 4, 0);
+    expect(occ(t.s).who[t.sq(4, 0)]).toBe(t.id('B'));
+    expect(names(t, unitsAt(t.s, [t.sq(4, 0), t.sq(5, 0), t.sq(4, 0)]))).toBe('BV');
+    run(t, blast(4, 1), 4, 0);
+    expect([lost(t, 'V'), lost(t, 'B'), lost(t, 'A')]).toEqual([3, 3, 0]);
+  });
+  it('not one who has left the board', () => {
+    const t = three().set((s) => { s.units.find((u) => u.key === 'mon.vaultfang')!.at = 'gone' as never; });
+    expect(unitsAt(t.s, [t.sq(4, 0)])).toEqual([]);
+  });
+  it('the area of a button and a zone reach them too, and a wall may be laid where only the marker is', () => {
+    const wall = { t: 'area', shape: { wall: 3 }, range: 12 };
+    const id = rule('casts', { acts: [
+      { id: 'burst', cost: {}, target: [{ t: 'area', shape: { burst: 1 }, range: 12, hits: 'any' }], do: [{ op: 'damage', to: 'area', roll: '2', type: 'fire', noDodge: true }] },
+      { id: 'wall', cost: {}, target: [wall], do: [{ op: 'zone', at: 'area', name: 'Wall', veil: 'wall' }] }] } as never);
+    const t = put(['A...V...B', '.........', '.........'], { A: hero([], [0, 0, 0, 0], { ap: 3, rules: [id] }), V: over(), B: foe({ hp: 20 }) }).start('A');
+    const lay = (x: number): string | null => t.no(`ability:${id}#act.wall`, { at: [x, 0], dir: t.sq(x + 1, 0) } as never);
+    expect([lay(3), lay(6)].map((x) => x === null)).toEqual([true, false]);
+    t.act(`ability:${id}#act.burst`, { at: [4, 0] } as never);
+    expect([lost(t, 'V'), lost(t, 'B')]).toEqual([2, 0]);
+    run(t, [{ op: 'zone', at: 'point', shape: { burst: 1 }, name: 'Embers', until: 'roundEnd' }] as never, 4, 0);
+    expect(SPACE.inside(t.s, t.s.zones.length - 1).map(Number)).toEqual([t.id('V')]);
+  });
+  it('a Monster counts them where it places an area', () => {
+    const t = put(['W....A..V', '.........', '.........'], { W: { m: 'mon.dire-wolf' }, A: hero([], [0, 0, 0, 0]), V: over({ side: 0 }) }), w = t.id('W');
+    const l = placements(t.s, t.u('W'), { t: 'area', shape: { burst: 2 }, range: 12 } as never, ctx({ self: w, tgt: w, by: w, own: w, ent: 'x', sel: [] }));
+    expect(l.length).toBeGreaterThan(0);
+    for (const p of l) expect(names(t, p.foes)).toBe('AV');
+  });
+});
+
+describe('an instance of a condition that ends early, and a lasting copy on top of it', () => {
+  // The Stirge drains A (3), and the Werewolf's Rending Claws (3) and Savage Bite (4) follow, both with Advantage (8181). A then rolls the STR Check of 8177.
+  const bitten = (check: number): Table => put(['SAW', '...'], { S: { m: 'mon.stirge' }, A: hero([], [0, 0, 0, 0], { hp: 60 }), W: { m: 'mon.werewolf' } })
+    .dice([4, 3, 'Blood Drain'], [12, 3, 'Claws'], [12, 2, 'Claws'], [12, 4, 'Bite'], [12, 2, 'Bite'], [20, check]).start('S').end().start('W').end();
+  const after = (t: Table): unknown[] => { t.start('A').end(); return [60 - t.u('A').hp, t.u('A').cond.some((c) => c.c === 'bleeding')]; };
+  it('mon.stirge.blood-drain (9821) and mon.werewolf.savage-bite (8177): the lasting Bleeding is the longer one, and outlives the first loss (1850)', () => {
+    const t = bitten(2);
+    expect([60 - t.u('A').hp, t.left]).toEqual([10, 0]);
+    expect([after(t), after(t)]).toEqual([[12, true], [14, true]]);
+  });
+  it('mon.stirge.blood-drain (9821): when the Check against the Savage Bite is passed, theirs ends after it has caused HP loss once', () => {
+    const t = bitten(19);
+    expect([60 - t.u('A').hp, t.left]).toEqual([10, 0]);
+    expect([after(t), after(t)]).toEqual([[12, false], [12, false]]);
   });
 });

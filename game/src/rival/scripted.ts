@@ -27,6 +27,12 @@ export interface BotOpts {
   see?: (s: State, q: Ask, l: { v: number; why: string }[]) => void;
   /** Told when its own answer was missing or not legal, so that something else had to be found. For tests. */
   miss?: (q: Ask, d: Decision | null) => void;
+  /** In a hurry, as on the copies that the planner plays out: small choices are made by rule and not by trying them. */
+  fast?: boolean;
+  /** How Reactions are weighed: 0 only against what is obvious, 1 with a simple price for AP, 2 with what the AP would really do. */
+  react?: number;
+  /** Told how much damage a Reaction or a roll is about, and the chance that somebody of ours falls to it. */
+  hurt?: (n: number, ko: number) => void;
 }
 
 /** A legal answer to any question, for whichever side is asked. The same state, `pick`, and options always give the same answer. */
@@ -49,11 +55,11 @@ function answer(s: State, q: Ask, pick: Pick, opts: BotOpts): Decision | null {
     case 'initiative.order': return one(q.side);
     case 'activate': return one(first(l, open.map((o) => Number(o.id)), opts, q));
     case 'react': return react(l, q, opts);
-    case 'luck': return luck(l, q);
+    case 'luck': return luck(l, q, opts.react === 0 ? 1.8 : 1);
     case 'order': return one(open[0].id);
     case 'units': return units(l, q, open);
     case 'square': return square(l, q, open);
-    case 'pick': return choice(l, q, open);
+    case 'pick': return opts.fast && !/Initiative/.test(q.title) ? one((open.find((o) => o.id !== 'no') ?? open[0]).id) : choice(l, q, open);
     default: return null;
   }
 }
@@ -63,6 +69,7 @@ function answer(s: State, q: Ask, pick: Pick, opts: BotOpts): Decision | null {
 /** Who goes first: whoever gains the most by it, or loses the most by waiting. */
 function first(l: Look, ids: Uid[], opts: BotOpts, q: Ask): Uid {
   let best = ids[0], top = -1e9;
+  if (opts.fast) { for (const id of ids) { const u = l.s.units[id], d = l.danger(u, u.sq), v = l.dpr(u) * l.fights(u) + d.now * 0.4 + (d.now >= u.hp + u.thp ? 4 : 0) + l.loot(u) - (u.hp <= 0 ? 50 : 0); if (v > top + 1e-9) { top = v; best = id; } } return best; }
   const said: { v: number; why: string }[] = [];
   for (const id of ids) {
     const u = l.s.units[id], t = new Turn(l, u), d = l.danger(u, u.sq);
@@ -77,7 +84,7 @@ function first(l: Look, ids: Uid[], opts: BotOpts, q: Ask): Uid {
 function act(l: Look, q: Ask, opts: BotOpts): Decision | null {
   const s = l.s, u = s.units[q.u], bs = legal.actions(s, u.id);
   if (u.sq < 0 || u.at !== 'in') { const b = bs.find((x) => !x.no && x.id.startsWith('ability:')); if (b) return { n: q.n, act: legal.declare(s, u.id, b.id) }; return null; }
-  const steps: Step[] = new Turn(l, u).steps(bs);
+  const steps: Step[] = new Turn(l, u, opts.fast ? 3 : 6, opts.fast).steps(bs);
   opts.see?.(s, q, steps.slice(0, 6));
   for (const x of steps.slice(0, 8)) {
     let a = null;
@@ -119,11 +126,22 @@ function apWorth(l: Look, u: Unit): number {
   const d = l.danger(u, u.sq);
   return Math.max(0.1, Math.min(1.5, (d.blows - freeAp(u) + 1) * 0.5));
 }
+/** What so many AP would still do for somebody: the best plan of their activation with them, less the best without. Afterwards only later answers count. */
+function apPrice(l: Look, u: Unit, n: number): number {
+  if (u.kind !== 'hero' || u.sq < 0 || (u.acted && !u.acting) || u.hp <= 0) return n * apWorth(l, u);
+  const t = new Turn(l, u), k = t.k;
+  if (n > k) return n * 3;
+  // Whoever has nothing left when their turn comes, loses it.
+  const less = k - n > 0 || u.acting ? t.best[k - n] : t.pos[0] - 1.5;
+  return Math.max(0.3, t.best[k] - less);
+}
 function react(l: Look, q: Ask, opts: BotOpts): Decision {
   const s = l.s, src = s.srcs.find((x) => x.id === q.ctx.sid), said: { v: number; why: string }[] = [], hurts = new Map<Uid, ReturnType<typeof harm>>();
   const of = (t: Uid): ReturnType<typeof harm> => { let h = hurts.get(t); if (!h) hurts.set(t, (h = src ? harm(l, src, s.units[t]) : { v: 0, raw: [1] })); return h; };
   const ours = (src?.aff ?? []).filter((i) => s.units[i].side === l.side && !src!.protectedUnits.includes(i)), foe = q.ctx.mover !== undefined ? s.units[q.ctx.mover as number] : src ? s.units[src.by] : null;
+  const dear = new Map<Uid, number>(), price = (u: Unit, n: number): number => { if (!n) return 0; if ((opts.react ?? 1) < 2) return n * apWorth(l, u); let v = dear.get(u.id * 8 + n); if (v === undefined) dear.set(u.id * 8 + n, (v = apPrice(l, u, n))); return v; };
   let top = 0.15, id = 'no';
+  if (opts.hurt && ours.length) { let n = 0, ko = 0; for (const i of ours) { const t = s.units[i], raw = of(i).raw; if (src?.k !== 'attack') continue; n = Math.max(n, mean(raw)); let p = 0; for (let j = t.hp + t.thp; j < raw.length; j++) p += raw[j]; ko = Math.max(ko, p); } if (n) opts.hurt(n, ko); }
   for (const o of q.options) {
     if (o.id === 'no' || o.no) continue;
     const u = s.units[o.u!], [, path] = o.id.split('|'), forU = Number((o.data as { for?: number } | undefined)?.for ?? -1);
@@ -153,7 +171,9 @@ function react(l: Look, q: Ask, opts: BotOpts): Decision {
         v *= p;
       }
     }
-    v -= (o.cost?.ap ?? 0) * apWorth(l, u) + (o.cost?.nrg ?? 0) * NRG;
+    v -= price(u, o.cost?.ap ?? 0) + (o.cost?.nrg ?? 0) * NRG;
+    // A short-sighted player only sees the blow that would hurt badly.
+    if (opts.react === 0 && !(ours.length && mean(of(ours[0]).raw) >= 0.3 * s.units[ours[0]].hp)) v = Math.min(v, 0);
     said.push({ v, why: `${o.label} (${u.name})` });
     if (v > top) { top = v; id = o.id; }
   }
@@ -174,8 +194,8 @@ function parries(l: Look, u: Unit, w: number, src: Src, t: Unit): number {
 
 /* --------------------------------------------------------------------- Luck */
 
-function luck(l: Look, q: Ask): Decision {
-  const s = l.s, no: Decision = { n: q.n, pick: ['no'] }, c = q.ctx as { k: string; r: any; u: Uid; sid?: number }, price = 0.9 + 0.42 * l.left, who = q.options.filter((o) => o.id !== 'no' && !o.no), roller = s.units[c.u];
+function luck(l: Look, q: Ask, dear = 1): Decision {
+  const s = l.s, no: Decision = { n: q.n, pick: ['no'] }, c = q.ctx as { k: string; r: any; u: Uid; sid?: number }, price = (0.9 + 0.42 * l.left) * dear, who = q.options.filter((o) => o.id !== 'no' && !o.no), roller = s.units[c.u];
   if (!who.length || !roller) return no;
   let gain = 0;
   if (c.k === 'damage') {

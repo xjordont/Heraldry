@@ -10,7 +10,7 @@ import { whatOf } from './facts.ts';
 import { areaDirs, areaOrigins, areaWays, bandsFlat, canPlace, cellsOf, inMelee, lineCells, type Placement, type Shape } from './geom.ts';
 import { objsOf } from './object.ts';
 import { asks, best, flag, hasCond, span } from './query.ts';
-import { adj, asker, cells, count, dist, distTo, fallen, G2, lineTo, losToSq, occ, on, reaches, terrainCells, unitsAt, unseen, view, within, area, zoneCells } from './space.ts';
+import { adj, asker, bodiesAt, cells, count, dist, distTo, fallen, G2, lineTo, losToSq, occ, on, reaches, terrainCells, unitsAt, unseen, view, within, area, zoneCells } from './space.ts';
 import { human, isAlly, isEnemy, isFoe, meleeReach } from './unit.ts';
 import { TAG, T_BLOCKING, T_IMPASSABLE, type Choice, type Half, type Obj, type Sel, type SizeCode, type Sq, type Src, type State, type TargetSpec, type Uid, type Unit } from './types.ts';
 
@@ -152,7 +152,7 @@ export function layNo(s: State, u: Unit, t: TargetSpec, cs: Sq[], c: Ctx, chosen
   if (t.empty || (t.shape && 'wall' in t.shape)) {
     const g = G2(s);
     if (cs.some((q) => g.type[q] === T_BLOCKING || g.type[q] === T_IMPASSABLE)) return 'An obstacle is in the way.';
-    if (unitsAt(s, cs).length) return 'Somebody stands there.';
+    if (bodiesAt(s, cs).length) return 'Somebody stands there.';
     if (s.objs.some((o) => !o.gone && o.held < 0 && (o.cells ?? [o.sq]).some((q) => cs.includes(q)))) return 'Something lies there.';
   }
   if (t.apart && chosen.some((k) => k?.at !== undefined && selCells(s, u, t, k, c).some((q) => cs.includes(q)))) return 'It may not overlap an earlier one.';

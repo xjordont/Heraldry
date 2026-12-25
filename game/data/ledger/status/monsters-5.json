@@ -1,0 +1,656 @@
+[
+ {
+  "id": "mon.basilisk",
+  "status": "audited",
+  "tests": [
+   "mon.basilisk ("
+  ],
+  "implementedBy": "monsters-5 author",
+  "auditedBy": "audit-monsters-5",
+  "auditedHash": "9c7448ef6dc96571"
+ },
+ {
+  "id": "mon.basilisk.petrifying-gaze",
+  "status": "audited",
+  "tests": [
+   "mon.basilisk.petrifying-gaze ("
+  ],
+  "implementedBy": "monsters-5 author",
+  "auditedBy": "audit-monsters-5",
+  "auditedHash": "6cb69e69ea4961b1"
+ },
+ {
+  "id": "mon.basilisk.bite",
+  "status": "audited",
+  "tests": [
+   "mon.basilisk.bite ("
+  ],
+  "implementedBy": "monsters-5 author",
+  "auditedBy": "audit-monsters-5",
+  "auditedHash": "b455b16448191a71"
+ },
+ {
+  "id": "mon.basilisk.petrifying-blood",
+  "status": "audited",
+  "tests": [
+   "mon.basilisk.petrifying-blood ("
+  ],
+  "implementedBy": "monsters-5 author",
+  "note": "Corrected by the auditor: one melee attack with added damage from another rule asked for two Checks. Now one for each Source.",
+  "auditedBy": "monsters-5 closer",
+  "auditedHash": "a389c828cf4979d0"
+ },
+ {
+  "id": "mon.basilisk.resistant",
+  "status": "audited",
+  "tests": [
+   "mon.basilisk.resistant ("
+  ],
+  "implementedBy": "monsters-5 author",
+  "auditedBy": "audit-monsters-5",
+  "auditedHash": "557573685082f610"
+ },
+ {
+  "id": "mon.basilisk.immune",
+  "status": "audited",
+  "tests": [
+   "mon.basilisk.immune ("
+  ],
+  "implementedBy": "monsters-5 author",
+  "auditedBy": "audit-monsters-5",
+  "auditedHash": "e810b7ccd9989e0b"
+ },
+ {
+  "id": "mon.basilisk.tremorsense",
+  "status": "audited",
+  "tests": [
+   "mon.basilisk.tremorsense ("
+  ],
+  "implementedBy": "monsters-5 author",
+  "auditedBy": "audit-monsters-5",
+  "auditedHash": "54fe0a05c3e08042"
+ },
+ {
+  "id": "mon.ashen-revenant",
+  "status": "audited",
+  "tests": [
+   "mon.ashen-revenant ("
+  ],
+  "implementedBy": "monsters-5 author",
+  "auditedBy": "audit-monsters-5",
+  "auditedHash": "d06fd77f41c047e1"
+ },
+ {
+  "id": "mon.ashen-revenant.relentless-hunter",
+  "status": "audited",
+  "tests": [
+   "mon.ashen-revenant.relentless-hunter ("
+  ],
+  "implementedBy": "monsters-5 author",
+  "auditedBy": "audit-monsters-5",
+  "auditedHash": "a1fefc06068df218"
+ },
+ {
+  "id": "mon.ashen-revenant.grave-cleaver",
+  "status": "audited",
+  "tests": [
+   "mon.ashen-revenant.grave-cleaver ("
+  ],
+  "implementedBy": "monsters-5 author",
+  "auditedBy": "audit-monsters-5",
+  "auditedHash": "8d6de8899b424b87"
+ },
+ {
+  "id": "mon.ashen-revenant.undead",
+  "status": "audited",
+  "tests": [
+   "mon.ashen-revenant.undead ("
+  ],
+  "implementedBy": "monsters-5 author",
+  "auditedBy": "audit-monsters-5",
+  "auditedHash": "917bfa0f37095515"
+ },
+ {
+  "id": "mon.ashen-revenant.vengeful-rise",
+  "status": "audited",
+  "tests": [
+   "mon.ashen-revenant.vengeful-rise ("
+  ],
+  "implementedBy": "monsters-5 author",
+  "auditedBy": "audit-monsters-5",
+  "auditedHash": "69a9f61775299e22"
+ },
+ {
+  "id": "mon.ashen-revenant.immune",
+  "status": "audited",
+  "tests": [
+   "mon.ashen-revenant.immune ("
+  ],
+  "implementedBy": "monsters-5 author",
+  "auditedBy": "audit-monsters-5",
+  "auditedHash": "4ddf7ac2019efd4c"
+ },
+ {
+  "id": "mon.ashen-revenant.vulnerable",
+  "status": "audited",
+  "tests": [
+   "mon.ashen-revenant.vulnerable ("
+  ],
+  "implementedBy": "monsters-5 author",
+  "auditedBy": "audit-monsters-5",
+  "auditedHash": "2e9f17a864c0cc9e"
+ },
+ {
+  "id": "mon.ashen-revenant.resistant",
+  "status": "audited",
+  "tests": [
+   "mon.ashen-revenant.resistant ("
+  ],
+  "implementedBy": "monsters-5 author",
+  "auditedBy": "audit-monsters-5",
+  "auditedHash": "5c5b06acdd2b71f6"
+ },
+ {
+  "id": "mon.ashen-revenant.darkvision",
+  "status": "audited",
+  "tests": [
+   "mon.ashen-revenant.darkvision ("
+  ],
+  "implementedBy": "monsters-5 author",
+  "auditedBy": "audit-monsters-5",
+  "auditedHash": "6f1737e6ca71e67a"
+ },
+ {
+  "id": "mon.iron-golem",
+  "status": "audited",
+  "tests": [
+   "mon.iron-golem ("
+  ],
+  "implementedBy": "monsters-5 author",
+  "auditedBy": "audit-monsters-5",
+  "auditedHash": "226303409de9fee2"
+ },
+ {
+  "id": "mon.iron-golem.multi-attack",
+  "status": "audited",
+  "tests": [
+   "mon.iron-golem.multi-attack ("
+  ],
+  "implementedBy": "monsters-5 author",
+  "auditedBy": "audit-monsters-5",
+  "auditedHash": "768967ebd8899129"
+ },
+ {
+  "id": "mon.iron-golem.iron-slam",
+  "status": "audited",
+  "tests": [
+   "mon.iron-golem.iron-slam ("
+  ],
+  "implementedBy": "monsters-5 author",
+  "auditedBy": "audit-monsters-5",
+  "auditedHash": "92b6906ad1dfadc5"
+ },
+ {
+  "id": "mon.iron-golem.construct",
+  "status": "audited",
+  "tests": [
+   "mon.iron-golem.construct ("
+  ],
+  "implementedBy": "monsters-5 author",
+  "auditedBy": "audit-monsters-5",
+  "auditedHash": "a822ff0621ab8885"
+ },
+ {
+  "id": "mon.iron-golem.unyielding-form",
+  "status": "audited",
+  "tests": [
+   "mon.iron-golem.unyielding-form ("
+  ],
+  "implementedBy": "monsters-5 author",
+  "auditedBy": "audit-monsters-5",
+  "auditedHash": "e5ffaf4f08b89120"
+ },
+ {
+  "id": "mon.iron-golem.immutable",
+  "status": "audited",
+  "tests": [
+   "mon.iron-golem.immutable ("
+  ],
+  "implementedBy": "monsters-5 author",
+  "auditedBy": "audit-monsters-5",
+  "auditedHash": "ff03fec946d311b8"
+ },
+ {
+  "id": "mon.iron-golem.tireless",
+  "status": "audited",
+  "tests": [
+   "mon.iron-golem.tireless ("
+  ],
+  "implementedBy": "monsters-5 author",
+  "auditedBy": "audit-monsters-5",
+  "auditedHash": "3c85d703516efa77"
+ },
+ {
+  "id": "mon.iron-golem.immune",
+  "status": "audited",
+  "tests": [
+   "mon.iron-golem.immune ("
+  ],
+  "implementedBy": "monsters-5 author",
+  "auditedBy": "audit-monsters-5",
+  "auditedHash": "5f7c8ea246e9f38e"
+ },
+ {
+  "id": "mon.iron-golem.siege-monster",
+  "status": "audited",
+  "tests": [
+   "mon.iron-golem.siege-monster ("
+  ],
+  "implementedBy": "monsters-5 author",
+  "auditedBy": "audit-monsters-5",
+  "auditedHash": "1009a864d9e23fe7"
+ },
+ {
+  "id": "mon.lich",
+  "status": "audited",
+  "tests": [
+   "mon.lich ("
+  ],
+  "implementedBy": "monsters-5 author",
+  "auditedBy": "audit-monsters-5",
+  "auditedHash": "f1e39dbfa59f851d"
+ },
+ {
+  "id": "mon.lich.soul-blast",
+  "status": "audited",
+  "tests": [
+   "mon.lich.soul-blast ("
+  ],
+  "implementedBy": "monsters-5 author",
+  "ruling": "Each affected combatant includes allies of the Lich and the Lich; no Dodge (5.5.2).",
+  "auditedBy": "audit-monsters-5",
+  "auditedHash": "0c8d0272c66a33de"
+ },
+ {
+  "id": "mon.lich.grave-bolt",
+  "status": "audited",
+  "tests": [
+   "mon.lich.grave-bolt ("
+  ],
+  "implementedBy": "monsters-5 author",
+  "auditedBy": "audit-monsters-5",
+  "auditedHash": "8003f52941e9a65a"
+ },
+ {
+  "id": "mon.lich.withering-touch",
+  "status": "audited",
+  "tests": [
+   "mon.lich.withering-touch ("
+  ],
+  "implementedBy": "monsters-5 author",
+  "auditedBy": "audit-monsters-5",
+  "auditedHash": "e891afc2b9ba2406"
+ },
+ {
+  "id": "mon.lich.fly",
+  "status": "audited",
+  "tests": [
+   "mon.lich.fly ("
+  ],
+  "implementedBy": "monsters-5 author",
+  "auditedBy": "audit-monsters-5",
+  "auditedHash": "bb604f99668d545d"
+ },
+ {
+  "id": "mon.lich.undead",
+  "status": "audited",
+  "tests": [
+   "mon.lich.undead ("
+  ],
+  "implementedBy": "monsters-5 author",
+  "auditedBy": "audit-monsters-5",
+  "auditedHash": "917bfa0f37095515"
+ },
+ {
+  "id": "mon.lich.resistant",
+  "status": "audited",
+  "tests": [
+   "mon.lich.resistant ("
+  ],
+  "implementedBy": "monsters-5 author",
+  "auditedBy": "audit-monsters-5",
+  "auditedHash": "3b672529210f1976"
+ },
+ {
+  "id": "mon.lich.vulnerable",
+  "status": "audited",
+  "tests": [
+   "mon.lich.vulnerable ("
+  ],
+  "implementedBy": "monsters-5 author",
+  "auditedBy": "audit-monsters-5",
+  "auditedHash": "2e9f17a864c0cc9e"
+ },
+ {
+  "id": "mon.lich.darkvision",
+  "status": "audited",
+  "tests": [
+   "mon.lich.darkvision ("
+  ],
+  "implementedBy": "monsters-5 author",
+  "auditedBy": "audit-monsters-5",
+  "auditedHash": "6f1737e6ca71e67a"
+ },
+ {
+  "id": "mon.kobold",
+  "status": "audited",
+  "tests": [
+   "mon.kobold ("
+  ],
+  "implementedBy": "monsters-5 author",
+  "auditedBy": "audit-monsters-5",
+  "auditedHash": "8fce48b1af523224"
+ },
+ {
+  "id": "mon.kobold.mining-pick",
+  "status": "audited",
+  "tests": [
+   "mon.kobold.mining-pick ("
+  ],
+  "implementedBy": "monsters-5 author",
+  "auditedBy": "audit-monsters-5",
+  "auditedHash": "7d5a7a8cbee8a726"
+ },
+ {
+  "id": "mon.kobold.sling",
+  "status": "audited",
+  "tests": [
+   "mon.kobold.sling ("
+  ],
+  "implementedBy": "monsters-5 author",
+  "auditedBy": "audit-monsters-5",
+  "auditedHash": "47e7f70b9d6a49e0"
+ },
+ {
+  "id": "mon.kobold.small",
+  "status": "audited",
+  "tests": [
+   "mon.kobold.small ("
+  ],
+  "implementedBy": "monsters-5 author",
+  "auditedBy": "audit-monsters-5",
+  "auditedHash": "d53a368e9cac0acd"
+ },
+ {
+  "id": "mon.kobold.pack-tactics",
+  "status": "audited",
+  "tests": [
+   "mon.kobold.pack-tactics ("
+  ],
+  "implementedBy": "monsters-5 author",
+  "auditedBy": "audit-monsters-5",
+  "auditedHash": "1b1113ca4d4ec69e"
+ },
+ {
+  "id": "mon.kobold.darkvision",
+  "status": "audited",
+  "tests": [
+   "mon.kobold.darkvision ("
+  ],
+  "implementedBy": "monsters-5 author",
+  "auditedBy": "audit-monsters-5",
+  "auditedHash": "6f1737e6ca71e67a"
+ },
+ {
+  "id": "mon.kobold.nimble",
+  "status": "audited",
+  "tests": [
+   "mon.kobold.nimble ("
+  ],
+  "implementedBy": "monsters-5 author",
+  "auditedBy": "audit-monsters-5",
+  "auditedHash": "cb18703a8c4b019b"
+ },
+ {
+  "id": "mon.cave-goblin",
+  "status": "audited",
+  "tests": [
+   "mon.cave-goblin ("
+  ],
+  "implementedBy": "monsters-5 author",
+  "auditedBy": "audit-monsters-5",
+  "auditedHash": "0ef85622d927dfc7"
+ },
+ {
+  "id": "mon.cave-goblin.jagged-spear",
+  "status": "audited",
+  "tests": [
+   "mon.cave-goblin.jagged-spear ("
+  ],
+  "implementedBy": "monsters-5 author",
+  "auditedBy": "audit-monsters-5",
+  "auditedHash": "89640f0758b6faaa"
+ },
+ {
+  "id": "mon.cave-goblin.small",
+  "status": "audited",
+  "tests": [
+   "mon.cave-goblin.small ("
+  ],
+  "implementedBy": "monsters-5 author",
+  "auditedBy": "audit-monsters-5",
+  "auditedHash": "d53a368e9cac0acd"
+ },
+ {
+  "id": "mon.cave-goblin.darkvision",
+  "status": "audited",
+  "tests": [
+   "mon.cave-goblin.darkvision ("
+  ],
+  "implementedBy": "monsters-5 author",
+  "auditedBy": "audit-monsters-5",
+  "auditedHash": "6f1737e6ca71e67a"
+ },
+ {
+  "id": "mon.cave-goblin.nimble",
+  "status": "audited",
+  "tests": [
+   "mon.cave-goblin.nimble ("
+  ],
+  "implementedBy": "monsters-5 author",
+  "auditedBy": "audit-monsters-5",
+  "auditedHash": "cb18703a8c4b019b"
+ },
+ {
+  "id": "mon.cave-goblin.light-aversion",
+  "status": "audited",
+  "tests": [
+   "mon.cave-goblin.light-aversion ("
+  ],
+  "implementedBy": "monsters-5 author",
+  "auditedBy": "audit-monsters-5",
+  "auditedHash": "1793080b4f9199ba"
+ },
+ {
+  "id": "mon.giant-bat",
+  "status": "audited",
+  "tests": [
+   "mon.giant-bat ("
+  ],
+  "implementedBy": "monsters-5 author",
+  "auditedBy": "audit-monsters-5",
+  "auditedHash": "d4d0f0cb06123f0a"
+ },
+ {
+  "id": "mon.giant-bat.bite",
+  "status": "audited",
+  "tests": [
+   "mon.giant-bat.bite ("
+  ],
+  "implementedBy": "monsters-5 author",
+  "auditedBy": "audit-monsters-5",
+  "auditedHash": "52db249d054d45df"
+ },
+ {
+  "id": "mon.giant-bat.beast",
+  "status": "audited",
+  "tests": [
+   "mon.giant-bat.beast ("
+  ],
+  "implementedBy": "monsters-5 author",
+  "auditedBy": "audit-monsters-5",
+  "auditedHash": "ed59bde1719b1c51"
+ },
+ {
+  "id": "mon.giant-bat.fly",
+  "status": "audited",
+  "tests": [
+   "mon.giant-bat.fly ("
+  ],
+  "implementedBy": "monsters-5 author",
+  "auditedBy": "audit-monsters-5",
+  "auditedHash": "eb4d0956be2bf7f9"
+ },
+ {
+  "id": "mon.giant-bat.echolocation",
+  "status": "audited",
+  "tests": [
+   "mon.giant-bat.echolocation ("
+  ],
+  "implementedBy": "monsters-5 author",
+  "auditedBy": "audit-monsters-5",
+  "auditedHash": "79ea3e53267f8809"
+ },
+ {
+  "id": "mon.vaultfang",
+  "status": "audited",
+  "tests": [
+   "mon.vaultfang ("
+  ],
+  "implementedBy": "monsters-5 author",
+  "auditedBy": "audit-monsters-5",
+  "auditedHash": "257317708a3a4c26"
+ },
+ {
+  "id": "mon.vaultfang.plummet",
+  "status": "audited",
+  "tests": [
+   "mon.vaultfang.plummet ("
+  ],
+  "implementedBy": "monsters-5 author",
+  "ruling": "Removed from play as gone, not defeated; a Hidden enemy below leaves them inactive.",
+  "auditedBy": "audit-monsters-5",
+  "auditedHash": "f1d97fbe91585b2c"
+ },
+ {
+  "id": "mon.vaultfang.drop",
+  "status": "audited",
+  "tests": [
+   "mon.vaultfang.drop ("
+  ],
+  "implementedBy": "monsters-5 author",
+  "ruling": "A core Reflex Attack with Drop against a ranged attacker directly below stays legal and does not remove them.",
+  "auditedBy": "audit-monsters-5",
+  "auditedHash": "72d09ed1485803d4"
+ },
+ {
+  "id": "mon.vaultfang.climb",
+  "status": "audited",
+  "tests": [
+   "mon.vaultfang.climb ("
+  ],
+  "implementedBy": "monsters-5 author",
+  "auditedBy": "audit-monsters-5",
+  "auditedHash": "bb7d047bab681b86"
+ },
+ {
+  "id": "mon.vaultfang.ceiling-ambush",
+  "status": "audited",
+  "tests": [
+   "mon.vaultfang.ceiling-ambush ("
+  ],
+  "implementedBy": "monsters-5 author",
+  "auditedBy": "monsters-5 closer",
+  "auditedHash": "e8a54c364439d991"
+ },
+ {
+  "id": "mon.vaultfang.still-form",
+  "status": "audited",
+  "tests": [
+   "mon.vaultfang.still-form ("
+  ],
+  "implementedBy": "monsters-5 author",
+  "auditedBy": "audit-monsters-5",
+  "auditedHash": "40dfb432c7194263"
+ },
+ {
+  "id": "mon.giant-centipede",
+  "status": "audited",
+  "tests": [
+   "mon.giant-centipede ("
+  ],
+  "implementedBy": "monsters-5 author",
+  "auditedBy": "audit-monsters-5",
+  "auditedHash": "3e710c80c0157b23"
+ },
+ {
+  "id": "mon.giant-centipede.venomous-bite",
+  "status": "audited",
+  "tests": [
+   "mon.giant-centipede.venomous-bite ("
+  ],
+  "implementedBy": "monsters-5 author",
+  "auditedBy": "audit-monsters-5",
+  "auditedHash": "3c9b2a45a9babf3f"
+ },
+ {
+  "id": "mon.giant-centipede.small",
+  "status": "audited",
+  "tests": [
+   "mon.giant-centipede.small ("
+  ],
+  "implementedBy": "monsters-5 author",
+  "auditedBy": "audit-monsters-5",
+  "auditedHash": "d53a368e9cac0acd"
+ },
+ {
+  "id": "mon.giant-centipede.beast",
+  "status": "audited",
+  "tests": [
+   "mon.giant-centipede.beast ("
+  ],
+  "implementedBy": "monsters-5 author",
+  "auditedBy": "audit-monsters-5",
+  "auditedHash": "ed59bde1719b1c51"
+ },
+ {
+  "id": "mon.giant-centipede.climb",
+  "status": "audited",
+  "tests": [
+   "mon.giant-centipede.climb ("
+  ],
+  "implementedBy": "monsters-5 author",
+  "auditedBy": "audit-monsters-5",
+  "auditedHash": "5f9ecd55b59726c1"
+ },
+ {
+  "id": "mon.giant-centipede.venom",
+  "status": "audited",
+  "tests": [
+   "mon.giant-centipede.venom ("
+  ],
+  "implementedBy": "monsters-5 author",
+  "auditedBy": "audit-monsters-5",
+  "auditedHash": "78b87acb4f833bc1"
+ },
+ {
+  "id": "mon.giant-centipede.tremorsense",
+  "status": "audited",
+  "tests": [
+   "mon.giant-centipede.tremorsense ("
+  ],
+  "implementedBy": "monsters-5 author",
+  "auditedBy": "audit-monsters-5",
+  "auditedHash": "54fe0a05c3e08042"
+ }
+]

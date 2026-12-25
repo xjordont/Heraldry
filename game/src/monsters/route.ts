@@ -5,7 +5,7 @@ import { rangeOf } from '../engine/attack.ts';
 import { bandsFlat, cellsOf, distHalf, emptyOcc, hardSq, inMelee, level, type Grid, type Occ } from '../engine/geom.ts';
 import { moveNo, moverOf, speedOf, type Mode, type MoveOpts } from '../engine/move.ts';
 import { anyHas } from '../engine/query.ts';
-import { pathTo, reach, straightRuns, verifyPath, type Mover, type Reach } from '../engine/path.ts';
+import { pathTo, reach, shortJump, straightRuns, verifyPath, type Mover, type Reach } from '../engine/path.ts';
 import { G2, adj, occ, unseen, view } from '../engine/space.ts';
 import type { Half, PathStep, Sq, State, Uid, Unit } from '../engine/types.ts';
 import { foe, from, senses, sees } from './sight.ts';
@@ -146,9 +146,12 @@ function part(n: Nav, k: Nav['modes'][0], f: Field, sq: Sq, calm = false): Go[] 
   let v = verifyPath(g, o, f.m, way, k.max), i = v.ok ? way.length : Math.min(v.at, way.length - 1);
   const paid = i;
   for (; i > 0 && !v.ok; i--) if ((v = verifyPath(g, o, f.m, way.slice(0, i), k.max)).ok) break;
-  const path = way.slice(0, i), end = i ? path[i - 1][0] : u.sq, cost = i ? v.cost : 0;
-  const go: Go = { mode: k.mode, path, end, z: i ? v.z : u.z, cost, left: f.r.cost[sq] - cost, risk: i ? f.r.risk[end] : 0 };
-  return i < paid ? around(n, k, f, sq, calm, go) : [go];
+  const path = way.slice(0, i); let end = i ? path[i - 1][0] : u.sq, cost = i ? v.cost : 0, z = i ? v.z : u.z;
+  // What is left of the movement pays for a part of the next Jump.
+  const j = i === paid && i < way.length ? shortJump(g, o, f.m, end, way[i], k.max - cost) : null;
+  if (j?.cost) { path.push(j.step); end = j.step[0]; cost += j.cost; z = j.z; }
+  const go: Go = { mode: k.mode, path, end, z, cost, left: f.r.cost[sq] - cost, risk: path.length ? f.r.risk[end] : 0 };
+  return i < paid || j?.met ? around(n, k, f, sq, calm, go) : [go];
 }
 /**
  * The movement runs out in a space through which the Monster may only pass, such as that of an ally. They go around it (7707): to where this activation

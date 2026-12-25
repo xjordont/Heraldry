@@ -1,0 +1,76 @@
+// The levels and the styles, as tables of numbers. A level says how well the rival thinks, and nothing else: rules, dice, and what it knows are the same
+// for all four. A style is a set of multipliers on what things are worth, and the intents that it likes. Neither names an entry of the book.
+
+export type Level = 'recruit' | 'veteran' | 'captain' | 'warlord';
+export type Style = 'coinhounds' | 'wolf-pack' | 'shieldwall' | 'skirmishers' | 'carrion-crows' | 'hexers';
+/** What a Hero has in mind for the round. */
+export type Intent = 'grab' | 'carry' | 'focus' | 'kite' | 'hold' | 'support' | 'intercept' | 'lure' | 'extract';
+
+/** Multipliers on what the scripted player counts. 1 is its own opinion. */
+export interface Taste {
+  /** Coins and objectives, the fall of an enemy, one's own skin, and AP that are kept for Reactions. */
+  coin: number; blood: number; care: number; keep: number;
+  /** Conditions, areas, and ground that is made hard to stand on. */
+  hex: number; area: number;
+  /** Being out of reach, with Cover or height, for whoever shoots. In points, not a multiplier: 0 is no opinion. */
+  far: number;
+  /** Monsters on somebody else's heels. In points: 0 is no opinion. */
+  lure: number;
+  /** How much sooner a target is struck that all can reach, or that is hurt already. In points: 0 is no opinion. */
+  focus: number;
+  /** Fear of waking those who sleep. */
+  wake: number;
+}
+export const PLAIN: Taste = { coin: 1, blood: 1, care: 1, keep: 1, hex: 1, area: 1, far: 0, lure: 0, focus: 0, wake: 1 };
+
+export interface Skill {
+  /** Squares that are looked at closely, and sequences of actions that are kept from one step of the search to the next. */
+  squares: number; beam: number;
+  /** Plans that are played out, and samples for each of the best of them. 0: whatever looks best is done. */
+  plans: number; samples: number;
+  /** How far they are played: 0 to the end of its own activation, 1 through the reply, 2 through the Monster Phase. */
+  look: number;
+  /** Points by which it may misjudge a plan. */
+  noise: number;
+  /** 0 every Hero for themselves, 1 one target for all, 2 who does what is shared out, 3 and the enemy's plans are spoiled as well. */
+  team: number;
+  /** 0 only what is obvious, 1 a simple price, 2 what the AP would really do, 3 and AP are kept on purpose. */
+  react: number;
+  /** How much of the danger it sees: a short-sighted player walks into the open. */
+  sees: number;
+  /** Answers on copies of the battle that one question may cost before the best plan so far is taken. */
+  nodes: number;
+}
+export const LEVELS: Record<Level, Skill> = {
+  recruit: { squares: 6, beam: 0, plans: 0, samples: 0, look: 0, noise: 9, team: 0, react: 0, sees: 0.1, nodes: 0 },
+  veteran: { squares: 6, beam: 0, plans: 0, samples: 0, look: 0, noise: 1.5, team: 1, react: 1, sees: 0.9, nodes: 0 },
+  captain: { squares: 8, beam: 2, plans: 4, samples: 3, look: 1, noise: 0.5, team: 2, react: 2, sees: 1, nodes: 60 },
+  warlord: { squares: 12, beam: 4, plans: 8, samples: 6, look: 1, noise: 0, team: 3, react: 3, sees: 1, nodes: 160 },
+};
+
+/** What a Hero is good at, each from 0 to 1. */
+export interface Roles { melee: number; ranged: number; guard: number; heal: number; control: number; speed: number }
+export interface Manner { taste: Partial<Taste>; likes: Partial<Record<Intent, number>>; /** The party that it suits. */ needs: Partial<Roles> }
+export const STYLES: Record<Style, Manner> = {
+  coinhounds: { taste: { coin: 1.35, blood: 0.85, wake: 0.9 }, likes: { grab: 1.5, carry: 1.5, extract: 1.5 }, needs: { speed: 4, ranged: 1, guard: 1 } },
+  'wolf-pack': { taste: { blood: 1.4, care: 0.85, focus: 2.5, keep: 0.7 }, likes: { focus: 2, intercept: 1 }, needs: { melee: 4, speed: 1, control: 1 } },
+  shieldwall: { taste: { care: 1.3, keep: 1.8, blood: 0.95 }, likes: { hold: 1.5, support: 1.5 }, needs: { guard: 4, heal: 2, melee: 1 } },
+  skirmishers: { taste: { far: 2.2, care: 1.1, area: 1.1 }, likes: { kite: 2, hold: 0.5 }, needs: { ranged: 4, speed: 2 } },
+  'carrion-crows': { taste: { lure: 2.2, wake: 0.6, blood: 0.9, coin: 1.1 }, likes: { lure: 2, intercept: 1.5 }, needs: { speed: 2, control: 2, ranged: 1 } },
+  hexers: { taste: { hex: 1.8, area: 1.5, blood: 0.95 }, likes: { support: 0.5, focus: 0.5, hold: 0.5 }, needs: { control: 4, ranged: 1 } },
+};
+export const STYLE_LIST = Object.keys(STYLES) as Style[];
+export interface Way { first: Style; second?: Style }
+
+/** A first style, and sometimes a second that has a third of the say. */
+export function tasteOf(way: Way | null): Taste {
+  const out: Taste = { ...PLAIN };
+  if (!way) return out;
+  for (const [s, part] of [[way.first, way.second ? 0.67 : 1], [way.second, 0.33]] as const) {
+    if (!s) continue;
+    const t = STYLES[s].taste;
+    for (const k in t) { const q = k as keyof Taste; out[q] += (t[q]! - PLAIN[q]) * part; }
+  }
+  return out;
+}
+export const liking = (way: Way | null, i: Intent): number => (way ? (STYLES[way.first].likes[i] ?? 0) * (way.second ? 0.67 : 1) + (way.second ? (STYLES[way.second].likes[i] ?? 0) * 0.33 : 0) : 0);

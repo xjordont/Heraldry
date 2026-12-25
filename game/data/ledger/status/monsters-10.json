@@ -1,0 +1,671 @@
+[
+ {
+  "id": "mon.imp",
+  "status": "audited",
+  "tests": [
+   "mon.imp (9389): the profile, and one activation in which it flies in and stings",
+   "tests/unit/audit-monsters-10.test.ts#the stat line of each Monster (9391, 9410, 9426, 9443, 9459, 9477, 9494, 9514, 9536)"
+  ],
+  "implementedBy": "monsters-10 author",
+  "auditedBy": "monsters-10 auditor",
+  "auditedHash": "0fafecffb0d8347c"
+ },
+ {
+  "id": "mon.imp.stinger",
+  "status": "audited",
+  "tests": [
+   "mon.imp.stinger (9398): 1d4 + 3 piercing, and a STR Check against Poisoned [d4]",
+   "mon.imp.stinger (9398): no damage, no Check",
+   "tests/unit/audit-monsters-10.test.ts#mon.imp.stinger (9398): an Undead target takes the damage and no Poisoned"
+  ],
+  "implementedBy": "monsters-10 author",
+  "auditedBy": "monsters-10 auditor",
+  "auditedHash": "37fa6d26a06bde44"
+ },
+ {
+  "id": "mon.imp.small",
+  "status": "audited",
+  "tests": [
+   "mon.imp.small (9401): Size S",
+   "tests/unit/audit-monsters-10.test.ts#the stat line of each Monster (9391, 9410, 9426, 9443, 9459, 9477, 9494, 9514, 9536)"
+  ],
+  "implementedBy": "monsters-10 author",
+  "auditedBy": "monsters-10 auditor",
+  "auditedHash": "d53a368e9cac0acd"
+ },
+ {
+  "id": "mon.imp.fly",
+  "status": "audited",
+  "tests": [
+   "mon.imp.fly (9402): 8\" through the air, and not 9\"",
+   "tests/unit/audit-monsters-10.test.ts#mon.imp.fly (9402): Difficult Terrain costs nothing in the air"
+  ],
+  "implementedBy": "monsters-10 author",
+  "auditedBy": "monsters-10 auditor",
+  "auditedHash": "eb4d0956be2bf7f9"
+ },
+ {
+  "id": "mon.imp.fiend",
+  "status": "audited",
+  "tests": [
+   "mon.imp.fiend (9403): Immune to Poisoned and Frightened, Resistant to fire, and no more",
+   "tests/unit/audit-monsters-10.test.ts#mon.imp.fiend (9403): half of 5 fire is 2, and half of 1 is 0"
+  ],
+  "implementedBy": "monsters-10 author",
+  "auditedBy": "monsters-10 auditor",
+  "auditedHash": "6680ea5f6151e2ac"
+ },
+ {
+  "id": "mon.imp.darkvision",
+  "status": "audited",
+  "tests": [
+   "mon.imp.darkvision (9404): 9\" in the dark, not 10\"",
+   "tests/unit/audit-monsters-10.test.ts#mon.imp.darkvision (9404) and mon.mummy.darkvision (9508): a Skeleton Warrior has none at the same 9\""
+  ],
+  "implementedBy": "monsters-10 author",
+  "auditedBy": "monsters-10 auditor",
+  "auditedHash": "6f1737e6ca71e67a"
+ },
+ {
+  "id": "mon.skeleton-warrior",
+  "status": "audited",
+  "tests": [
+   "mon.skeleton-warrior (9406): the profile, and one activation: 5\" up and a Burial Blade",
+   "tests/unit/audit-monsters-10.test.ts#the stat line of each Monster (9391, 9410, 9426, 9443, 9459, 9477, 9494, 9514, 9536)"
+  ],
+  "implementedBy": "monsters-10 author",
+  "auditedBy": "monsters-10 auditor",
+  "auditedHash": "625a31bc106f3e61"
+ },
+ {
+  "id": "mon.skeleton-warrior.burial-blade",
+  "status": "audited",
+  "tests": [
+   "mon.skeleton-warrior.burial-blade (9415): 1d6 slashing",
+   "tests/unit/audit-monsters-10.test.ts#mon.skeleton-warrior.burial-blade (9415): the diagonal neighbour is adjacent, and there is one attack"
+  ],
+  "implementedBy": "monsters-10 author",
+  "auditedBy": "monsters-10 auditor",
+  "auditedHash": "95f3b93f32a16687"
+ },
+ {
+  "id": "mon.skeleton-warrior.undead",
+  "status": "audited",
+  "tests": [
+   "mon.skeleton-warrior.undead (9418): Immune to four conditions, and not to Prone",
+   "tests/unit/audit-monsters-10.test.ts#mon.skeleton-warrior.undead, mon.skeleton-archer.undead, mon.mummy.undead, and mon.skeletal-beast.undead (9418, 9485, 9505, 9527): the four conditions and no fifth, where a Gnoll takes them all"
+  ],
+  "implementedBy": "monsters-10 author",
+  "auditedBy": "monsters-10 auditor",
+  "auditedHash": "917bfa0f37095515"
+ },
+ {
+  "id": "mon.skeleton-warrior.immune",
+  "status": "audited",
+  "tests": [
+   "mon.skeleton-warrior.immune (9419): no poison damage",
+   "tests/unit/audit-monsters-10.test.ts#mon.skeleton-warrior.immune, mon.skeleton-archer.immune, mon.mummy.immune, mon.skeletal-beast.immune, and mon.wind-elemental.immune (9419, 9487, 9506, 9529, 9548): of a blow of two types only the poison is lost"
+  ],
+  "implementedBy": "monsters-10 author",
+  "auditedBy": "monsters-10 auditor",
+  "auditedHash": "d50a2fb7f21ea93a"
+ },
+ {
+  "id": "mon.skeleton-warrior.vulnerable",
+  "status": "audited",
+  "tests": [
+   "mon.skeleton-warrior.vulnerable (9420): double from blunt",
+   "tests/unit/audit-monsters-10.test.ts#mon.skeleton-warrior.vulnerable (9420), mon.skeleton-archer.vulnerable (9488), and mon.skeletal-beast.vulnerable (9530): doubled after the AV (7775)"
+  ],
+  "implementedBy": "monsters-10 author",
+  "auditedBy": "monsters-10 auditor",
+  "auditedHash": "9650cffd4fe3f83b"
+ },
+ {
+  "id": "mon.corpsehound",
+  "status": "audited",
+  "tests": [
+   "mon.corpsehound (9422): the profile, and one activation: it lopes in and bites or slashes with Advantage",
+   "tests/unit/audit-monsters-10.test.ts#the stat line of each Monster (9391, 9410, 9426, 9443, 9459, 9477, 9494, 9514, 9536)"
+  ],
+  "implementedBy": "monsters-10 author",
+  "auditedBy": "monsters-10 auditor",
+  "auditedHash": "55c6baea4b5f7f22"
+ },
+ {
+  "id": "mon.corpsehound.scimitar",
+  "status": "audited",
+  "tests": [
+   "mon.corpsehound.scimitar (9431) and mon.corpsehound.bite (9432): 1d6 + 3 slashing, and 1d4 + 2 piercing",
+   "tests/unit/audit-monsters-10.test.ts#mon.corpsehound.scimitar, mon.corpsehound.bite, mon.giant-scorpion.pincers, mon.giant-scorpion.tail-sting, mon.skeletal-beast.bone-jaws, mon.skeletal-beast.raking-claws, and mon.wind-elemental.gust-slam (9431, 9432, 9465, 9466, 9523, 9524, 9542): the printed die, bonus, and type, less an AV of 2"
+  ],
+  "implementedBy": "monsters-10 author",
+  "auditedBy": "monsters-10 auditor",
+  "auditedHash": "1e857768297f746f"
+ },
+ {
+  "id": "mon.corpsehound.bite",
+  "status": "audited",
+  "tests": [
+   "mon.corpsehound.scimitar (9431) and mon.corpsehound.bite (9432): 1d6 + 3 slashing, and 1d4 + 2 piercing",
+   "tests/unit/audit-monsters-10.test.ts#mon.corpsehound.scimitar, mon.corpsehound.bite, mon.giant-scorpion.pincers, mon.giant-scorpion.tail-sting, mon.skeletal-beast.bone-jaws, mon.skeletal-beast.raking-claws, and mon.wind-elemental.gust-slam (9431, 9432, 9465, 9466, 9523, 9524, 9542): the printed die, bonus, and type, less an AV of 2"
+  ],
+  "implementedBy": "monsters-10 author",
+  "auditedBy": "monsters-10 auditor",
+  "auditedHash": "7d58b4e2c52e6e24"
+ },
+ {
+  "id": "mon.corpsehound.pack-tactics",
+  "status": "audited",
+  "tests": [
+   "mon.corpsehound.pack-tactics (9435): Advantage with another ally beside the target, and none alone",
+   "tests/unit/audit-monsters-10.test.ts#mon.corpsehound.loping-gait (9436) with mon.corpsehound.pack-tactics (9435): two causes are still one Advantage"
+  ],
+  "implementedBy": "monsters-10 author",
+  "auditedBy": "monsters-10 auditor",
+  "auditedHash": "1b1113ca4d4ec69e"
+ },
+ {
+  "id": "mon.corpsehound.loping-gait",
+  "status": "audited",
+  "tests": [
+   "mon.corpsehound.loping-gait (9436): 4\" moved is enough, 3\" is not",
+   "mon.corpsehound.loping-gait (9436): only their first attack of the activation",
+   "tests/unit/audit-monsters-10.test.ts#mon.corpsehound.loping-gait (9436) with mon.corpsehound.pack-tactics (9435): two causes are still one Advantage",
+   "tests/unit/audit-monsters-10.test.ts#mon.corpsehound.loping-gait (9436): the way need not be straight",
+   "tests/unit/audit-monsters-10.test.ts#mon.corpsehound.loping-gait (9436): an attack after that activation has none, and the next activation asks again"
+  ],
+  "implementedBy": "monsters-10 author",
+  "ruling": "Any movement of 4\" or more counts, not only a straight line (9436).",
+  "auditedBy": "monsters-10 auditor",
+  "auditedHash": "5319d0c03bc84c50"
+ },
+ {
+  "id": "mon.corpsehound.keen-senses",
+  "status": "audited",
+  "tests": [
+   "mon.corpsehound.keen-senses (9437): nobody stays Hidden at 9\"",
+   "tests/unit/audit-monsters-10.test.ts#mon.corpsehound.keen-senses (9437) and mon.gnoll.keen-senses (9453): only in their LOS, and not at 10\""
+  ],
+  "implementedBy": "monsters-10 author",
+  "auditedBy": "monsters-10 auditor",
+  "auditedHash": "0f0fb9db4f9b1390"
+ },
+ {
+  "id": "mon.gnoll",
+  "status": "audited",
+  "tests": [
+   "mon.gnoll (9439): the profile, and one activation: a downed Hero, and on to the next",
+   "tests/unit/audit-monsters-10.test.ts#the stat line of each Monster (9391, 9410, 9426, 9443, 9459, 9477, 9494, 9514, 9536)"
+  ],
+  "implementedBy": "monsters-10 author",
+  "auditedBy": "monsters-10 auditor",
+  "auditedHash": "beb4fc1b32a5e972"
+ },
+ {
+  "id": "mon.gnoll.spear",
+  "status": "audited",
+  "tests": [
+   "mon.gnoll.spear (9448): 1d6 + 3 piercing, Thrown 6\"",
+   "tests/unit/audit-monsters-10.test.ts#mon.gnoll.spear (9448) and mon.gnoll.longbow (9449): rooted at 6\" either may fly, at 7\" and at 12\" only the bow, and at 13\" they perceive nobody (7661)"
+  ],
+  "implementedBy": "monsters-10 author",
+  "auditedBy": "monsters-10 auditor",
+  "auditedHash": "9d6e5ec61def26c8"
+ },
+ {
+  "id": "mon.gnoll.longbow",
+  "status": "audited",
+  "tests": [
+   "mon.gnoll.longbow (9449): Ranged 18\", 1d8 + 2 piercing",
+   "tests/unit/audit-monsters-10.test.ts#mon.gnoll.spear (9448) and mon.gnoll.longbow (9449): rooted at 6\" either may fly, at 7\" and at 12\" only the bow, and at 13\" they perceive nobody (7661)"
+  ],
+  "implementedBy": "monsters-10 author",
+  "auditedBy": "monsters-10 auditor",
+  "auditedHash": "ca9027d7e4e651ab"
+ },
+ {
+  "id": "mon.gnoll.rampage",
+  "status": "audited",
+  "tests": [
+   "mon.gnoll.rampage (9452): a Shift of no more than 3\" toward the nearest standing enemy, which provokes nothing",
+   "mon.gnoll.rampage (9452): nothing when the enemy is left standing",
+   "mon.gnoll.rampage (9452): the way there avoids hazards",
+   "tests/unit/audit-monsters-10.test.ts#mon.gnoll.rampage (9452): an attack outside their activation that drops the enemy brings it too, at once",
+   "tests/unit/audit-monsters-10.test.ts#mon.gnoll.rampage (9452): toward the nearer of two, whatever their HP, and an Immobilized Gnoll stays",
+   "tests/unit/audit-monsters-10.test.ts#mon.gnoll.rampage (9452): with nobody left there is no Shift, and beside another enemy they stay"
+  ],
+  "implementedBy": "monsters-10 author",
+  "ruling": "The nearest enemy is the nearest one above 0 HP, and the Shift ends beside them (9452).",
+  "auditedBy": "monsters-10 auditor",
+  "auditedHash": "ce45a76ac7bc1468"
+ },
+ {
+  "id": "mon.gnoll.keen-senses",
+  "status": "audited",
+  "tests": [
+   "mon.gnoll.keen-senses (9453): nobody stays Hidden at 9\"",
+   "tests/unit/audit-monsters-10.test.ts#mon.corpsehound.keen-senses (9437) and mon.gnoll.keen-senses (9453): only in their LOS, and not at 10\""
+  ],
+  "implementedBy": "monsters-10 author",
+  "auditedBy": "monsters-10 auditor",
+  "auditedHash": "0f0fb9db4f9b1390"
+ },
+ {
+  "id": "mon.giant-scorpion",
+  "status": "audited",
+  "tests": [
+   "mon.giant-scorpion (9455), .multi-attack (9464), .pincers (9465), and .tail-sting (9466): the profile, and one activation: two Pincers, one Tail Sting, and Venom",
+   "tests/unit/audit-monsters-10.test.ts#the stat line of each Monster (9391, 9410, 9426, 9443, 9459, 9477, 9494, 9514, 9536)"
+  ],
+  "implementedBy": "monsters-10 author",
+  "auditedBy": "monsters-10 auditor",
+  "auditedHash": "ef8672dae6ad723f"
+ },
+ {
+  "id": "mon.giant-scorpion.multi-attack",
+  "status": "audited",
+  "tests": [
+   "mon.giant-scorpion (9455), .multi-attack (9464), .pincers (9465), and .tail-sting (9466): the profile, and one activation: two Pincers, one Tail Sting, and Venom",
+   "tests/unit/audit-monsters-10.test.ts#mon.giant-scorpion.multi-attack (9464): the rest of the sequence goes on to the next Engaged enemy"
+  ],
+  "implementedBy": "monsters-10 author",
+  "auditedBy": "monsters-10 auditor",
+  "auditedHash": "a36b85df00c96c52"
+ },
+ {
+  "id": "mon.giant-scorpion.pincers",
+  "status": "audited",
+  "tests": [
+   "mon.giant-scorpion (9455), .multi-attack (9464), .pincers (9465), and .tail-sting (9466): the profile, and one activation: two Pincers, one Tail Sting, and Venom",
+   "tests/unit/audit-monsters-10.test.ts#mon.corpsehound.scimitar, mon.corpsehound.bite, mon.giant-scorpion.pincers, mon.giant-scorpion.tail-sting, mon.skeletal-beast.bone-jaws, mon.skeletal-beast.raking-claws, and mon.wind-elemental.gust-slam (9431, 9432, 9465, 9466, 9523, 9524, 9542): the printed die, bonus, and type, less an AV of 2"
+  ],
+  "implementedBy": "monsters-10 author",
+  "auditedBy": "monsters-10 auditor",
+  "auditedHash": "479e9845597b391e"
+ },
+ {
+  "id": "mon.giant-scorpion.tail-sting",
+  "status": "audited",
+  "tests": [
+   "mon.giant-scorpion (9455), .multi-attack (9464), .pincers (9465), and .tail-sting (9466): the profile, and one activation: two Pincers, one Tail Sting, and Venom",
+   "tests/unit/audit-monsters-10.test.ts#mon.corpsehound.scimitar, mon.corpsehound.bite, mon.giant-scorpion.pincers, mon.giant-scorpion.tail-sting, mon.skeletal-beast.bone-jaws, mon.skeletal-beast.raking-claws, and mon.wind-elemental.gust-slam (9431, 9432, 9465, 9466, 9523, 9524, 9542): the printed die, bonus, and type, less an AV of 2"
+  ],
+  "implementedBy": "monsters-10 author",
+  "auditedBy": "monsters-10 auditor",
+  "auditedHash": "8607f82e33057509"
+ },
+ {
+  "id": "mon.giant-scorpion.beast",
+  "status": "audited",
+  "tests": [
+   "mon.giant-scorpion.beast (9469): a Beast",
+   "tests/unit/audit-monsters-10.test.ts#mon.giant-scorpion.beast (9469): a Beast and living, and the Skeletal Beast is no Beast but Undead"
+  ],
+  "implementedBy": "monsters-10 author",
+  "auditedBy": "monsters-10 auditor",
+  "auditedHash": "ed59bde1719b1c51"
+ },
+ {
+  "id": "mon.giant-scorpion.venom",
+  "status": "audited",
+  "tests": [
+   "mon.giant-scorpion.venom (9470): a STR Check for each melee attack that damages, and none without damage",
+   "tests/unit/audit-monsters-10.test.ts#mon.giant-scorpion.venom (9470): an attack outside their activation is venomous too, and Poisoned is [d4]"
+  ],
+  "implementedBy": "monsters-10 author",
+  "auditedBy": "monsters-10 auditor",
+  "auditedHash": "78b87acb4f833bc1"
+ },
+ {
+  "id": "mon.giant-scorpion.tremorsense",
+  "status": "audited",
+  "tests": [
+   "mon.giant-scorpion.tremorsense (9471): it goes for a Hidden enemy on the ground within 9\", and not at 10\"",
+   "tests/unit/audit-monsters-10.test.ts#mon.giant-scorpion.tremorsense (9471): Blocking Terrain does not stop the sense, and a Skeleton Warrior has none"
+  ],
+  "implementedBy": "monsters-10 author",
+  "auditedBy": "monsters-10 auditor",
+  "auditedHash": "54fe0a05c3e08042"
+ },
+ {
+  "id": "mon.skeleton-archer",
+  "status": "audited",
+  "tests": [
+   "mon.skeleton-archer (9473): the profile, and one activation: a volley with Advantage at the Hero that the dead hold",
+   "tests/unit/audit-monsters-10.test.ts#the stat line of each Monster (9391, 9410, 9426, 9443, 9459, 9477, 9494, 9514, 9536)"
+  ],
+  "implementedBy": "monsters-10 author",
+  "auditedBy": "monsters-10 auditor",
+  "auditedHash": "f11616cdcac01a2b"
+ },
+ {
+  "id": "mon.skeleton-archer.tomb-bow",
+  "status": "audited",
+  "tests": [
+   "mon.skeleton-archer.tomb-bow (9482): Ranged 18\", 1d10 + 4 piercing",
+   "tests/unit/audit-monsters-10.test.ts#mon.skeleton-archer.tomb-bow (9482): they shoot at 12\", and at 13\" they perceive nobody (7661)"
+  ],
+  "implementedBy": "monsters-10 author",
+  "auditedBy": "monsters-10 auditor",
+  "auditedHash": "b653608edfd725d9"
+ },
+ {
+  "id": "mon.skeleton-archer.undead",
+  "status": "audited",
+  "tests": [
+   "mon.skeleton-archer.undead (9485): Immune to four conditions",
+   "tests/unit/audit-monsters-10.test.ts#mon.skeleton-warrior.undead, mon.skeleton-archer.undead, mon.mummy.undead, and mon.skeletal-beast.undead (9418, 9485, 9505, 9527): the four conditions and no fifth, where a Gnoll takes them all"
+  ],
+  "implementedBy": "monsters-10 author",
+  "auditedBy": "monsters-10 auditor",
+  "auditedHash": "917bfa0f37095515"
+ },
+ {
+  "id": "mon.skeleton-archer.focused-volley",
+  "status": "audited",
+  "tests": [
+   "mon.skeleton-archer.focused-volley (9486): within 8\", and not at 9\"",
+   "mon.skeleton-archer.focused-volley (9486): Engaged by an ally who is Undead, and no other",
+   "tests/unit/audit-monsters-10.test.ts#mon.skeleton-archer.focused-volley (9486): Reach does not make an enemy Engaged (1173)",
+   "tests/unit/audit-monsters-10.test.ts#mon.skeleton-archer.focused-volley (9486): diagonally adjacent is Engaged, another Archer will do, and two of the dead bring one Advantage",
+   "tests/unit/audit-monsters-10.test.ts#mon.skeleton-archer.focused-volley (9486): an Undead who fights for the other side does not count, nor the Archer beside the target",
+   "tests/unit/audit-monsters-10.test.ts#mon.skeleton-archer.focused-volley (9486): adjacent up to 1\" of height, and not at 2\" (469, 961)",
+   "tests/unit/audit-monsters-10.test.ts#mon.skeleton-archer.focused-volley (9486): a Large Undead engages from the edge of their space, and not from 1\" beyond it",
+   "tests/unit/audit-monsters-10.test.ts#mon.skeleton-archer.focused-volley (9486): 8\" to the nearest part of a Large target",
+   "tests/unit/audit-monsters-10.test.ts#mon.skeleton-archer.focused-volley (9486): it is this attack's, in any activation, and only the engaged target's",
+   "tests/unit/audit-monsters-10.test.ts#mon.skeleton-archer.focused-volley (9486): nobody Knocked Out is Engaged (1475), and Disadvantage cancels it (543)",
+   "tests/unit/audit-monsters-10.test.ts#mon.skeleton-archer.focused-volley (9486): the higher of the two base dice counts, and the Undead need not be awake"
+  ],
+  "implementedBy": "monsters-10 author",
+  "note": "Corrected by the auditor: Engaged is adjacent, and Reach does not change it (1173, 1475). The first version counted an Undead with Reach 2\" away.",
+  "auditedBy": "monsters-10 closer",
+  "auditedHash": "1ce7c066ec26b1b1"
+ },
+ {
+  "id": "mon.skeleton-archer.immune",
+  "status": "audited",
+  "tests": [
+   "mon.skeleton-archer.immune (9487): no poison damage",
+   "tests/unit/audit-monsters-10.test.ts#mon.skeleton-warrior.immune, mon.skeleton-archer.immune, mon.mummy.immune, mon.skeletal-beast.immune, and mon.wind-elemental.immune (9419, 9487, 9506, 9529, 9548): of a blow of two types only the poison is lost"
+  ],
+  "implementedBy": "monsters-10 author",
+  "auditedBy": "monsters-10 auditor",
+  "auditedHash": "d50a2fb7f21ea93a"
+ },
+ {
+  "id": "mon.skeleton-archer.vulnerable",
+  "status": "audited",
+  "tests": [
+   "mon.skeleton-archer.vulnerable (9488): double from blunt",
+   "tests/unit/audit-monsters-10.test.ts#mon.skeleton-warrior.vulnerable (9420), mon.skeleton-archer.vulnerable (9488), and mon.skeletal-beast.vulnerable (9530): doubled after the AV (7775)"
+  ],
+  "implementedBy": "monsters-10 author",
+  "auditedBy": "monsters-10 auditor",
+  "auditedHash": "9650cffd4fe3f83b"
+ },
+ {
+  "id": "mon.mummy",
+  "status": "audited",
+  "tests": [
+   "mon.mummy (9490), .dread-gaze (9499), and .rotting-fist (9502): the profile, and one activation: the Gaze, then on to a Cursing fist",
+   "tests/unit/audit-monsters-10.test.ts#the stat line of each Monster (9391, 9410, 9426, 9443, 9459, 9477, 9494, 9514, 9536)"
+  ],
+  "implementedBy": "monsters-10 author",
+  "auditedBy": "monsters-10 auditor",
+  "auditedHash": "9f94fded5508ecaf"
+ },
+ {
+  "id": "mon.mummy.dread-gaze",
+  "status": "audited",
+  "tests": [
+   "mon.mummy (9490), .dread-gaze (9499), and .rotting-fist (9502): the profile, and one activation: the Gaze, then on to a Cursing fist",
+   "mon.mummy.dread-gaze (9499): not on a 3, not beyond 6\", and not while Engaged",
+   "mon.mummy.dread-gaze (9499): only the nearest visible enemy, and a passed SPI Check",
+   "tests/unit/audit-monsters-10.test.ts#mon.mummy.dread-gaze (9499): 6\" is within, and then they go on, 4\" and no farther",
+   "tests/unit/audit-monsters-10.test.ts#mon.mummy.dread-gaze (9499): the nearest whom they see, not one behind a wall, and never two",
+   "tests/unit/audit-monsters-10.test.ts#mon.mummy.dread-gaze (9499): equally near, the one with the lowest current HP (7686)"
+  ],
+  "implementedBy": "monsters-10 author",
+  "auditedBy": "monsters-10 auditor",
+  "auditedHash": "c3ecb5eb7feb1801"
+ },
+ {
+  "id": "mon.mummy.rotting-fist",
+  "status": "audited",
+  "tests": [
+   "mon.mummy (9490), .dread-gaze (9499), and .rotting-fist (9502): the profile, and one activation: the Gaze, then on to a Cursing fist",
+   "mon.mummy.rotting-fist (9502): 1d8 + 1 blunt, no Check without damage, and no Curse on a pass",
+   "tests/unit/audit-monsters-10.test.ts#mon.mummy.rotting-fist (9502): it Curses outside their activation too"
+  ],
+  "implementedBy": "monsters-10 author",
+  "auditedBy": "monsters-10 auditor",
+  "auditedHash": "4fd516af9d58de55"
+ },
+ {
+  "id": "mon.mummy.undead",
+  "status": "audited",
+  "tests": [
+   "mon.mummy.undead (9505): Immune to four conditions",
+   "tests/unit/audit-monsters-10.test.ts#mon.skeleton-warrior.undead, mon.skeleton-archer.undead, mon.mummy.undead, and mon.skeletal-beast.undead (9418, 9485, 9505, 9527): the four conditions and no fifth, where a Gnoll takes them all"
+  ],
+  "implementedBy": "monsters-10 author",
+  "auditedBy": "monsters-10 auditor",
+  "auditedHash": "917bfa0f37095515"
+ },
+ {
+  "id": "mon.mummy.immune",
+  "status": "audited",
+  "tests": [
+   "mon.mummy.immune (9506) and mon.mummy.vulnerable (9507): no poison, and double from fire",
+   "tests/unit/audit-monsters-10.test.ts#mon.skeleton-warrior.immune, mon.skeleton-archer.immune, mon.mummy.immune, mon.skeletal-beast.immune, and mon.wind-elemental.immune (9419, 9487, 9506, 9529, 9548): of a blow of two types only the poison is lost"
+  ],
+  "implementedBy": "monsters-10 author",
+  "auditedBy": "monsters-10 auditor",
+  "auditedHash": "d50a2fb7f21ea93a"
+ },
+ {
+  "id": "mon.mummy.vulnerable",
+  "status": "audited",
+  "tests": [
+   "mon.mummy.immune (9506) and mon.mummy.vulnerable (9507): no poison, and double from fire",
+   "tests/unit/audit-monsters-10.test.ts#mon.mummy.vulnerable (9507): fire is doubled, and no AV stands against it"
+  ],
+  "implementedBy": "monsters-10 author",
+  "auditedBy": "monsters-10 auditor",
+  "auditedHash": "bc4dbb58d87575a4"
+ },
+ {
+  "id": "mon.mummy.darkvision",
+  "status": "audited",
+  "tests": [
+   "mon.mummy.darkvision (9508): 9\" in the dark, not 10\"",
+   "tests/unit/audit-monsters-10.test.ts#mon.imp.darkvision (9404) and mon.mummy.darkvision (9508): a Skeleton Warrior has none at the same 9\""
+  ],
+  "implementedBy": "monsters-10 author",
+  "auditedBy": "monsters-10 auditor",
+  "auditedHash": "6f1737e6ca71e67a"
+ },
+ {
+  "id": "mon.skeletal-beast",
+  "status": "audited",
+  "tests": [
+   "mon.skeletal-beast (9510), .run-down (9519), and .bone-jaws (9523): the profile, and one activation: a straight run, Charge, and one Bone Jaws with Advantage",
+   "tests/unit/audit-monsters-10.test.ts#the stat line of each Monster (9391, 9410, 9426, 9443, 9459, 9477, 9494, 9514, 9536)"
+  ],
+  "implementedBy": "monsters-10 author",
+  "auditedBy": "monsters-10 auditor",
+  "auditedHash": "e9522d4db66da578"
+ },
+ {
+  "id": "mon.skeletal-beast.run-down",
+  "status": "audited",
+  "tests": [
+   "mon.skeletal-beast (9510), .run-down (9519), and .bone-jaws (9523): the profile, and one activation: a straight run, Charge, and one Bone Jaws with Advantage",
+   "mon.skeletal-beast.run-down (9519): full Speed, no attack when it ends short, and the activation ends",
+   "tests/unit/audit-monsters-10.test.ts#mon.skeletal-beast.run-down (9519): at the nearest enemy, not at the weakest"
+  ],
+  "implementedBy": "monsters-10 author",
+  "auditedBy": "monsters-10 auditor",
+  "auditedHash": "db1e56b74ea6ab2b"
+ },
+ {
+  "id": "mon.skeletal-beast.multi-attack",
+  "status": "audited",
+  "tests": [
+   "mon.skeletal-beast.multi-attack (9522) and .raking-claws (9524): beside their enemy it is one Bone Jaws and one Raking Claws, without Advantage",
+   "tests/unit/audit-monsters-10.test.ts#mon.skeletal-beast.multi-attack (9522): the Jaws drop one, and the Claws go to the other"
+  ],
+  "implementedBy": "monsters-10 author",
+  "auditedBy": "monsters-10 auditor",
+  "auditedHash": "3cbc2d4e72c6371a"
+ },
+ {
+  "id": "mon.skeletal-beast.bone-jaws",
+  "status": "audited",
+  "tests": [
+   "mon.skeletal-beast (9510), .run-down (9519), and .bone-jaws (9523): the profile, and one activation: a straight run, Charge, and one Bone Jaws with Advantage",
+   "tests/unit/audit-monsters-10.test.ts#mon.corpsehound.scimitar, mon.corpsehound.bite, mon.giant-scorpion.pincers, mon.giant-scorpion.tail-sting, mon.skeletal-beast.bone-jaws, mon.skeletal-beast.raking-claws, and mon.wind-elemental.gust-slam (9431, 9432, 9465, 9466, 9523, 9524, 9542): the printed die, bonus, and type, less an AV of 2"
+  ],
+  "implementedBy": "monsters-10 author",
+  "auditedBy": "monsters-10 auditor",
+  "auditedHash": "3e9b980bda7cc271"
+ },
+ {
+  "id": "mon.skeletal-beast.raking-claws",
+  "status": "audited",
+  "tests": [
+   "mon.skeletal-beast.multi-attack (9522) and .raking-claws (9524): beside their enemy it is one Bone Jaws and one Raking Claws, without Advantage",
+   "tests/unit/audit-monsters-10.test.ts#mon.corpsehound.scimitar, mon.corpsehound.bite, mon.giant-scorpion.pincers, mon.giant-scorpion.tail-sting, mon.skeletal-beast.bone-jaws, mon.skeletal-beast.raking-claws, and mon.wind-elemental.gust-slam (9431, 9432, 9465, 9466, 9523, 9524, 9542): the printed die, bonus, and type, less an AV of 2"
+  ],
+  "implementedBy": "monsters-10 author",
+  "auditedBy": "monsters-10 auditor",
+  "auditedHash": "3cd7773ef20d8912"
+ },
+ {
+  "id": "mon.skeletal-beast.undead",
+  "status": "audited",
+  "tests": [
+   "mon.skeletal-beast.undead (9527): Immune to four conditions",
+   "tests/unit/audit-monsters-10.test.ts#mon.skeleton-warrior.undead, mon.skeleton-archer.undead, mon.mummy.undead, and mon.skeletal-beast.undead (9418, 9485, 9505, 9527): the four conditions and no fifth, where a Gnoll takes them all"
+  ],
+  "implementedBy": "monsters-10 author",
+  "auditedBy": "monsters-10 auditor",
+  "auditedHash": "917bfa0f37095515"
+ },
+ {
+  "id": "mon.skeletal-beast.charge",
+  "status": "audited",
+  "tests": [
+   "mon.skeletal-beast.charge (9528): 1d6 from 4\" of straight running, and not from 3\"",
+   "tests/unit/audit-monsters-10.test.ts#mon.skeletal-beast.charge (9528): the extra die is piercing, that of the Bone Jaws, and a run of 3\" has none"
+  ],
+  "implementedBy": "monsters-10 author",
+  "auditedBy": "monsters-10 auditor",
+  "auditedHash": "b97f2db7e362b47c"
+ },
+ {
+  "id": "mon.skeletal-beast.immune",
+  "status": "audited",
+  "tests": [
+   "mon.skeletal-beast.immune (9529) and .vulnerable (9530): no poison, and double from blunt",
+   "tests/unit/audit-monsters-10.test.ts#mon.skeleton-warrior.immune, mon.skeleton-archer.immune, mon.mummy.immune, mon.skeletal-beast.immune, and mon.wind-elemental.immune (9419, 9487, 9506, 9529, 9548): of a blow of two types only the poison is lost"
+  ],
+  "implementedBy": "monsters-10 author",
+  "auditedBy": "monsters-10 auditor",
+  "auditedHash": "d50a2fb7f21ea93a"
+ },
+ {
+  "id": "mon.skeletal-beast.vulnerable",
+  "status": "audited",
+  "tests": [
+   "mon.skeletal-beast.immune (9529) and .vulnerable (9530): no poison, and double from blunt",
+   "tests/unit/audit-monsters-10.test.ts#mon.skeleton-warrior.vulnerable (9420), mon.skeleton-archer.vulnerable (9488), and mon.skeletal-beast.vulnerable (9530): doubled after the AV (7775)"
+  ],
+  "implementedBy": "monsters-10 author",
+  "auditedBy": "monsters-10 auditor",
+  "auditedHash": "9650cffd4fe3f83b"
+ },
+ {
+  "id": "mon.wind-elemental",
+  "status": "audited",
+  "tests": [
+   "mon.wind-elemental (9532), .multi-attack (9541), .gust-slam (9542), and .buffet (9546): the profile, and one activation: two Gust Slams, and a Hero blown 2\"",
+   "tests/unit/audit-monsters-10.test.ts#the stat line of each Monster (9391, 9410, 9426, 9443, 9459, 9477, 9494, 9514, 9536)"
+  ],
+  "implementedBy": "monsters-10 author",
+  "auditedBy": "monsters-10 auditor",
+  "auditedHash": "5b29e4ed7743554c"
+ },
+ {
+  "id": "mon.wind-elemental.multi-attack",
+  "status": "audited",
+  "tests": [
+   "mon.wind-elemental (9532), .multi-attack (9541), .gust-slam (9542), and .buffet (9546): the profile, and one activation: two Gust Slams, and a Hero blown 2\"",
+   "tests/unit/audit-monsters-10.test.ts#mon.wind-elemental.buffet (9546) and .multi-attack (9541): the first blows them out of reach, and the second goes to another, or to nobody (7749)"
+  ],
+  "implementedBy": "monsters-10 author",
+  "auditedBy": "monsters-10 auditor",
+  "auditedHash": "a19e2da39125955c"
+ },
+ {
+  "id": "mon.wind-elemental.gust-slam",
+  "status": "audited",
+  "tests": [
+   "mon.wind-elemental (9532), .multi-attack (9541), .gust-slam (9542), and .buffet (9546): the profile, and one activation: two Gust Slams, and a Hero blown 2\"",
+   "tests/unit/audit-monsters-10.test.ts#mon.corpsehound.scimitar, mon.corpsehound.bite, mon.giant-scorpion.pincers, mon.giant-scorpion.tail-sting, mon.skeletal-beast.bone-jaws, mon.skeletal-beast.raking-claws, and mon.wind-elemental.gust-slam (9431, 9432, 9465, 9466, 9523, 9524, 9542): the printed die, bonus, and type, less an AV of 2"
+  ],
+  "implementedBy": "monsters-10 author",
+  "auditedBy": "monsters-10 auditor",
+  "auditedHash": "f538c9b4ab0d8faf"
+ },
+ {
+  "id": "mon.wind-elemental.fly",
+  "status": "audited",
+  "tests": [
+   "mon.wind-elemental.fly (9545): 10\" through the air, where 6\" on foot would not do, and not 11\"",
+   "tests/unit/audit-monsters-10.test.ts#mon.wind-elemental.fly (9545): Large, over Difficult Terrain and a hazard, unharmed"
+  ],
+  "implementedBy": "monsters-10 author",
+  "auditedBy": "monsters-10 auditor",
+  "auditedHash": "26ca3f8188d6641a"
+ },
+ {
+  "id": "mon.wind-elemental.buffet",
+  "status": "audited",
+  "tests": [
+   "mon.wind-elemental (9532), .multi-attack (9541), .gust-slam (9542), and .buffet (9546): the profile, and one activation: two Gust Slams, and a Hero blown 2\"",
+   "mon.wind-elemental.buffet (9546): no Check without damage",
+   "tests/unit/audit-monsters-10.test.ts#mon.wind-elemental.buffet (9546) and .multi-attack (9541): the first blows them out of reach, and the second goes to another, or to nobody (7749)",
+   "tests/unit/audit-monsters-10.test.ts#mon.wind-elemental.buffet (9546): an attack outside their activation buffets too"
+  ],
+  "implementedBy": "monsters-10 author",
+  "auditedBy": "monsters-10 auditor",
+  "auditedHash": "4337eeb412f5546a"
+ },
+ {
+  "id": "mon.wind-elemental.resistant",
+  "status": "audited",
+  "tests": [
+   "mon.wind-elemental.resistant (9547): half from a mundane weapon, and all from a magical one",
+   "tests/unit/audit-monsters-10.test.ts#mon.wind-elemental.resistant (9547): halved after the AV and rounded down, all from a magical weapon, and all from what is no attack",
+   "tests/unit/audit-monsters-10.test.ts#mon.wind-elemental.resistant (9547): every attack that is not magical, that of a Wild Shape Form included (R-47)"
+  ],
+  "implementedBy": "monsters-10 author",
+  "auditedBy": "monsters-10 auditor",
+  "auditedHash": "4e4fe3865522e4c8",
+  "ruling": "R-47: every attack that is not magical, a natural attack included."
+ },
+ {
+  "id": "mon.wind-elemental.immune",
+  "status": "audited",
+  "tests": [
+   "mon.wind-elemental.immune (9548): no poison damage, and neither Bleeding, Sleeping, nor Poisoned",
+   "tests/unit/audit-monsters-10.test.ts#mon.skeleton-warrior.immune, mon.skeleton-archer.immune, mon.mummy.immune, mon.skeletal-beast.immune, and mon.wind-elemental.immune (9419, 9487, 9506, 9529, 9548): of a blow of two types only the poison is lost",
+   "tests/unit/audit-monsters-10.test.ts#mon.wind-elemental.immune (9548): no Undead, so Frightened and Slowed take hold"
+  ],
+  "implementedBy": "monsters-10 author",
+  "auditedBy": "monsters-10 auditor",
+  "auditedHash": "3cef8579b4e7682e"
+ }
+]

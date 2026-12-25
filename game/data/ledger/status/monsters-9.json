@@ -1,0 +1,816 @@
+[
+  {
+    "id": "mon.ice-elemental",
+    "status": "audited",
+    "tests": [
+      "mon.ice-elemental (9206)",
+      "tests/unit/audit-monsters-9.test.ts#%s: the printed table"
+    ],
+    "implementedBy": "monsters-9 author",
+    "auditedBy": "monsters-9 auditor",
+    "auditedHash": "ef7d8f449a018492"
+  },
+  {
+    "id": "mon.ice-elemental.multi-attack",
+    "status": "audited",
+    "tests": [
+      "mon.ice-elemental.multi-attack (9215)",
+      "tests/unit/audit-monsters-9.test.ts#%s: the least"
+    ],
+    "implementedBy": "monsters-9 author",
+    "auditedBy": "monsters-9 auditor",
+    "auditedHash": "aa1f38d6107270bb"
+  },
+  {
+    "id": "mon.ice-elemental.ice-slam",
+    "status": "audited",
+    "tests": [
+      "mon.ice-elemental.ice-slam (9216)",
+      "tests/unit/audit-monsters-9.test.ts#%s: the least"
+    ],
+    "implementedBy": "monsters-9 author",
+    "auditedBy": "monsters-9 auditor",
+    "auditedHash": "5402f313c49ea51e"
+  },
+  {
+    "id": "mon.ice-elemental.freezing-touch",
+    "status": "audited",
+    "tests": [
+      "mon.ice-elemental.freezing-touch (9219)",
+      "tests/unit/audit-monsters-9.test.ts#freezing-touch:"
+    ],
+    "implementedBy": "monsters-9 author",
+    "auditedBy": "monsters-9 auditor",
+    "auditedHash": "a3117076dce5e99b"
+  },
+  {
+    "id": "mon.ice-elemental.ice-glide",
+    "status": "audited",
+    "tests": [
+      "mon.ice-elemental.ice-glide (9220)",
+      "tests/unit/audit-monsters-9.test.ts#ice-glide: ice is ignored"
+    ],
+    "implementedBy": "monsters-9 author",
+    "auditedBy": "monsters-9 auditor",
+    "auditedHash": "1b0b4f2b852e434d"
+  },
+  {
+    "id": "mon.ice-elemental.immune",
+    "status": "audited",
+    "tests": [
+      "mon.ice-elemental.immune (9221)",
+      "tests/unit/audit-monsters-9.test.ts#%s: every damage type",
+      "tests/unit/audit-monsters-9.test.ts#%s: the conditions"
+    ],
+    "implementedBy": "monsters-9 author",
+    "auditedBy": "monsters-9 auditor",
+    "auditedHash": "9882cfb7d15e8030"
+  },
+  {
+    "id": "mon.ice-elemental.vulnerable",
+    "status": "audited",
+    "tests": [
+      "mon.ice-elemental.vulnerable (9222)",
+      "tests/unit/audit-monsters-9.test.ts#%s: every damage type"
+    ],
+    "implementedBy": "monsters-9 author",
+    "auditedBy": "monsters-9 auditor",
+    "auditedHash": "bc4dbb58d87575a4"
+  },
+  {
+    "id": "mon.fallen-paladin",
+    "status": "audited",
+    "tests": [
+      "mon.fallen-paladin (9224)",
+      "tests/unit/audit-monsters-9.test.ts#%s: the printed table"
+    ],
+    "implementedBy": "monsters-9 author",
+    "auditedBy": "monsters-9 auditor",
+    "auditedHash": "10e35465ac0c6b67"
+  },
+  {
+    "id": "mon.fallen-paladin.oathbreakers-charge",
+    "status": "audited",
+    "tests": [
+      "mon.fallen-paladin.oathbreakers-charge (9233)",
+      "tests/unit/audit-monsters-9.test.ts#oathbreakers-charge: a Hidden",
+      "tests/unit/audit-monsters-9.test.ts#oathbreakers-charge: the nearest"
+    ],
+    "implementedBy": "monsters-9 author",
+    "ruling": "Reading: \"full Speed toward\" is the shortest legal route to where they can attack, not past it, and they make the movement even when no attack follows.",
+    "auditedBy": "monsters-9 auditor",
+    "auditedHash": "f0fc729bd19c236e"
+  },
+  {
+    "id": "mon.fallen-paladin.defiled-flamberge",
+    "status": "audited",
+    "tests": [
+      "mon.fallen-paladin.defiled-flamberge (9236)",
+      "tests/unit/audit-monsters-9.test.ts#defiled-flamberge: AV 5"
+    ],
+    "implementedBy": "monsters-9 author",
+    "auditedBy": "monsters-9 auditor",
+    "auditedHash": "477d2c077936f28e"
+  },
+  {
+    "id": "mon.fallen-paladin.undead",
+    "status": "audited",
+    "tests": [
+      "mon.fallen-paladin.undead (9239)",
+      "tests/unit/audit-monsters-9.test.ts#%s: the conditions"
+    ],
+    "implementedBy": "monsters-9 author",
+    "auditedBy": "monsters-9 auditor",
+    "auditedHash": "917bfa0f37095515"
+  },
+  {
+    "id": "mon.fallen-paladin.stalwart",
+    "status": "audited",
+    "tests": [
+      "mon.fallen-paladin.stalwart (9240)",
+      "tests/unit/audit-monsters-9.test.ts#stalwart: a melee"
+    ],
+    "implementedBy": "monsters-9 author",
+    "auditedBy": "monsters-9 auditor",
+    "auditedHash": "7259f15897b036be"
+  },
+  {
+    "id": "mon.fallen-paladin.aura-of-despair",
+    "status": "audited",
+    "tests": [
+      "mon.fallen-paladin.aura-of-despair (9241)",
+      "tests/unit/audit-monsters-9.test.ts#aura-of-despair: two",
+      "tests/unit/audit-monsters-9.test.ts#aura-of-despair: SPI"
+    ],
+    "implementedBy": "monsters-9 author",
+    "auditedBy": "monsters-9 auditor",
+    "auditedHash": "b7885cf249c0f72a"
+  },
+  {
+    "id": "mon.fallen-paladin.resistant",
+    "status": "audited",
+    "tests": [
+      "mon.fallen-paladin.resistant (9242)",
+      "tests/unit/audit-monsters-9.test.ts#%s: every damage type"
+    ],
+    "implementedBy": "monsters-9 author",
+    "auditedBy": "monsters-9 auditor",
+    "auditedHash": "22148fffdef2a4ad"
+  },
+  {
+    "id": "mon.fallen-paladin.vulnerable",
+    "status": "audited",
+    "tests": [
+      "mon.fallen-paladin.vulnerable (9243)",
+      "tests/unit/audit-monsters-9.test.ts#%s: every damage type"
+    ],
+    "implementedBy": "monsters-9 author",
+    "auditedBy": "monsters-9 auditor",
+    "auditedHash": "2e9f17a864c0cc9e"
+  },
+  {
+    "id": "mon.fallen-paladin.darkvision",
+    "status": "audited",
+    "tests": [
+      "mon.fallen-paladin.darkvision (9244)",
+      "tests/unit/audit-monsters-9.test.ts#darkvision: Darkness"
+    ],
+    "implementedBy": "monsters-9 author",
+    "auditedBy": "monsters-9 auditor",
+    "auditedHash": "6f1737e6ca71e67a"
+  },
+  {
+    "id": "mon.werebear",
+    "status": "audited",
+    "tests": [
+      "mon.werebear (9246)",
+      "tests/unit/audit-monsters-9.test.ts#%s: the printed table"
+    ],
+    "implementedBy": "monsters-9 author",
+    "auditedBy": "monsters-9 auditor",
+    "auditedHash": "06794e63e9d86eff"
+  },
+  {
+    "id": "mon.werebear.multi-attack",
+    "status": "audited",
+    "tests": [
+      "mon.werebear.multi-attack (9255)",
+      "tests/unit/audit-monsters-9.test.ts#%s: the least"
+    ],
+    "implementedBy": "monsters-9 author",
+    "auditedBy": "monsters-9 auditor",
+    "auditedHash": "cf8caae9c493d64c"
+  },
+  {
+    "id": "mon.werebear.claws",
+    "status": "audited",
+    "tests": [
+      "mon.werebear.claws (9256)",
+      "tests/unit/audit-monsters-9.test.ts#%s: the least"
+    ],
+    "implementedBy": "monsters-9 author",
+    "auditedBy": "monsters-9 auditor",
+    "auditedHash": "99746dc1ada94cd9"
+  },
+  {
+    "id": "mon.werebear.bite",
+    "status": "audited",
+    "tests": [
+      "mon.werebear.bite (9257)",
+      "tests/unit/audit-monsters-9.test.ts#bite: the Push"
+    ],
+    "implementedBy": "monsters-9 author",
+    "auditedBy": "monsters-9 auditor",
+    "auditedHash": "4ffeed17a1396005"
+  },
+  {
+    "id": "mon.werebear.lycanthrope",
+    "status": "audited",
+    "tests": [
+      "mon.werebear.lycanthrope (9260)",
+      "tests/unit/audit-monsters-9.test.ts#lycanthrope: magical"
+    ],
+    "implementedBy": "monsters-9 author",
+    "auditedBy": "monsters-9 auditor",
+    "auditedHash": "a5ba9c05fe14f771"
+  },
+  {
+    "id": "mon.werebear.keen-senses",
+    "status": "audited",
+    "tests": [
+      "mon.werebear.keen-senses (9261)",
+      "tests/unit/audit-monsters-9.test.ts#keen-senses: 9"
+    ],
+    "implementedBy": "monsters-9 author",
+    "auditedBy": "monsters-9 auditor",
+    "auditedHash": "0f0fb9db4f9b1390"
+  },
+  {
+    "id": "mon.white-court-executioner",
+    "status": "audited",
+    "tests": [
+      "mon.white-court-executioner (9263)",
+      "tests/unit/audit-monsters-9.test.ts#%s: the printed table"
+    ],
+    "implementedBy": "monsters-9 author",
+    "auditedBy": "monsters-9 auditor",
+    "auditedHash": "75bfc7a7a74075a3"
+  },
+  {
+    "id": "mon.white-court-executioner.sentence-carried",
+    "status": "audited",
+    "tests": [
+      "mon.white-court-executioner.sentence-carried (9272)",
+      "tests/unit/audit-monsters-9.test.ts#sentence-carried: no route",
+      "tests/unit/audit-monsters-9.test.ts#sentence-carried: lowest",
+      "tests/unit/audit-monsters-9.test.ts#sentence-carried, oathbreakers-charge, and stoop"
+    ],
+    "implementedBy": "monsters-9 author",
+    "auditedBy": "monsters-9 auditor",
+    "auditedHash": "e4b34ed31d711b4f"
+  },
+  {
+    "id": "mon.white-court-executioner.headsmans-axe",
+    "status": "audited",
+    "tests": [
+      "mon.white-court-executioner.headsmans-axe (9275)",
+      "tests/unit/audit-monsters-9.test.ts#%s: the least"
+    ],
+    "implementedBy": "monsters-9 author",
+    "auditedBy": "monsters-9 auditor",
+    "auditedHash": "fa5f1a06ce80444c"
+  },
+  {
+    "id": "mon.white-court-executioner.undead",
+    "status": "audited",
+    "tests": [
+      "mon.white-court-executioner.undead (9278)",
+      "tests/unit/audit-monsters-9.test.ts#%s: the conditions"
+    ],
+    "implementedBy": "monsters-9 author",
+    "auditedBy": "monsters-9 auditor",
+    "auditedHash": "917bfa0f37095515"
+  },
+  {
+    "id": "mon.white-court-executioner.ice-glide",
+    "status": "audited",
+    "tests": [
+      "mon.white-court-executioner.ice-glide (9279)",
+      "tests/unit/audit-monsters-9.test.ts#%s: the least"
+    ],
+    "implementedBy": "monsters-9 author",
+    "auditedBy": "monsters-9 auditor",
+    "auditedHash": "1b0b4f2b852e434d"
+  },
+  {
+    "id": "mon.white-court-executioner.execution",
+    "status": "audited",
+    "tests": [
+      "mon.white-court-executioner.execution (9280)",
+      "tests/unit/audit-monsters-9.test.ts#execution: both"
+    ],
+    "implementedBy": "monsters-9 author",
+    "auditedBy": "monsters-9 auditor",
+    "auditedHash": "1a5d392a1e9fda5f"
+  },
+  {
+    "id": "mon.white-court-executioner.resistant",
+    "status": "audited",
+    "tests": [
+      "mon.white-court-executioner.resistant (9281)",
+      "tests/unit/audit-monsters-9.test.ts#%s: every damage type"
+    ],
+    "implementedBy": "monsters-9 author",
+    "auditedBy": "monsters-9 auditor",
+    "auditedHash": "156077ce50321c57"
+  },
+  {
+    "id": "mon.white-court-executioner.vulnerable",
+    "status": "audited",
+    "tests": [
+      "mon.white-court-executioner.vulnerable (9282)",
+      "tests/unit/audit-monsters-9.test.ts#%s: every damage type"
+    ],
+    "implementedBy": "monsters-9 author",
+    "auditedBy": "monsters-9 auditor",
+    "auditedHash": "bc4dbb58d87575a4"
+  },
+  {
+    "id": "mon.frost-wyvern",
+    "status": "audited",
+    "tests": [
+      "mon.frost-wyvern (9284)",
+      "tests/unit/audit-monsters-9.test.ts#%s: the printed table"
+    ],
+    "implementedBy": "monsters-9 author",
+    "auditedBy": "monsters-9 auditor",
+    "auditedHash": "d73a18c3ba4f24a7"
+  },
+  {
+    "id": "mon.frost-wyvern.stoop",
+    "status": "audited",
+    "tests": [
+      "mon.frost-wyvern.stoop (9293)",
+      "tests/unit/audit-monsters-9.test.ts#stoop: when every",
+      "tests/unit/audit-monsters-9.test.ts#stoop: over a wall",
+      "tests/unit/audit-monsters-9.test.ts#stoop: already"
+    ],
+    "implementedBy": "monsters-9 author",
+    "auditedBy": "monsters-9 auditor",
+    "auditedHash": "2c3545dd98c99702"
+  },
+  {
+    "id": "mon.frost-wyvern.multi-attack",
+    "status": "audited",
+    "tests": [
+      "mon.frost-wyvern.multi-attack (9296)",
+      "tests/unit/audit-monsters-9.test.ts#%s: the least"
+    ],
+    "implementedBy": "monsters-9 author",
+    "auditedBy": "monsters-9 auditor",
+    "auditedHash": "34dc141442d4b08a"
+  },
+  {
+    "id": "mon.frost-wyvern.bite",
+    "status": "audited",
+    "tests": [
+      "mon.frost-wyvern.bite (9297)",
+      "tests/unit/audit-monsters-9.test.ts#%s: the least"
+    ],
+    "implementedBy": "monsters-9 author",
+    "auditedBy": "monsters-9 auditor",
+    "auditedHash": "bed08e9ed02902cb"
+  },
+  {
+    "id": "mon.frost-wyvern.tail-stinger",
+    "status": "audited",
+    "tests": [
+      "mon.frost-wyvern.tail-stinger (9298)",
+      "tests/unit/audit-monsters-9.test.ts#%s: the least"
+    ],
+    "implementedBy": "monsters-9 author",
+    "auditedBy": "monsters-9 auditor",
+    "auditedHash": "222ad4e8d93b6b93"
+  },
+  {
+    "id": "mon.frost-wyvern.fly",
+    "status": "audited",
+    "tests": [
+      "mon.frost-wyvern.fly (9301)",
+      "tests/unit/audit-monsters-9.test.ts#stoop: over a wall"
+    ],
+    "implementedBy": "monsters-9 author",
+    "auditedBy": "monsters-9 auditor",
+    "auditedHash": "1a28ff37ae10cd42"
+  },
+  {
+    "id": "mon.frost-wyvern.venom",
+    "status": "audited",
+    "tests": [
+      "mon.frost-wyvern.venom (9302)",
+      "tests/unit/audit-monsters-9.test.ts#venom: each"
+    ],
+    "implementedBy": "monsters-9 author",
+    "auditedBy": "monsters-9 auditor",
+    "auditedHash": "78b87acb4f833bc1"
+  },
+  {
+    "id": "mon.frost-wyvern.resistant",
+    "status": "audited",
+    "tests": [
+      "mon.frost-wyvern.resistant (9303)",
+      "tests/unit/audit-monsters-9.test.ts#%s: every damage type"
+    ],
+    "implementedBy": "monsters-9 author",
+    "auditedBy": "monsters-9 auditor",
+    "auditedHash": "156077ce50321c57"
+  },
+  {
+    "id": "mon.frost-wyvern.immune",
+    "status": "audited",
+    "tests": [
+      "mon.frost-wyvern.immune (9304)",
+      "tests/unit/audit-monsters-9.test.ts#%s: every damage type",
+      "tests/unit/audit-monsters-9.test.ts#%s: the conditions"
+    ],
+    "implementedBy": "monsters-9 author",
+    "auditedBy": "monsters-9 auditor",
+    "auditedHash": "e810b7ccd9989e0b"
+  },
+  {
+    "id": "mon.frost-wyvern.vulnerable",
+    "status": "audited",
+    "tests": [
+      "mon.frost-wyvern.vulnerable (9305)",
+      "tests/unit/audit-monsters-9.test.ts#%s: every damage type"
+    ],
+    "implementedBy": "monsters-9 author",
+    "auditedBy": "monsters-9 auditor",
+    "auditedHash": "bc4dbb58d87575a4"
+  },
+  {
+    "id": "mon.gelid-fiend",
+    "status": "audited",
+    "tests": [
+      "mon.gelid-fiend (9307)",
+      "tests/unit/audit-monsters-9.test.ts#%s: the printed table"
+    ],
+    "implementedBy": "monsters-9 author",
+    "auditedBy": "monsters-9 auditor",
+    "auditedHash": "9da9f041fede4b1b"
+  },
+  {
+    "id": "mon.gelid-fiend.wall-of-ice",
+    "status": "audited",
+    "tests": [
+      "mon.gelid-fiend.wall-of-ice (9316)",
+      "tests/unit/audit-monsters-9.test.ts#wall-of-ice: the most",
+      "tests/unit/audit-monsters-9.test.ts#wall-of-ice: one end",
+      "tests/unit/audit-monsters-9.test.ts#wall-of-ice: a Knocked Out",
+      "tests/unit/audit-monsters-9.test.ts#wall-of-ice, closer"
+    ],
+    "implementedBy": "monsters-9 author",
+    "ruling": "Reading: \"enemy combatants\" are those whom they can see, Knocked Out ones included; among placements that separate as many, the Primary Target counts, then Random Determination (7691).",
+    "note": "Corrected by the auditor: Knocked Out Heroes were left out of the enemies to separate. They are enemy combatants (461), as for an Area of Effect.",
+    "auditedBy": "monsters-9 closer",
+    "auditedHash": "d61051637e9a8e33"
+  },
+  {
+    "id": "mon.gelid-fiend.multi-attack",
+    "status": "audited",
+    "tests": [
+      "mon.gelid-fiend.multi-attack (9319)",
+      "tests/unit/audit-monsters-9.test.ts#%s: the least"
+    ],
+    "implementedBy": "monsters-9 author",
+    "auditedBy": "monsters-9 auditor",
+    "auditedHash": "20fa7607d74b7d59"
+  },
+  {
+    "id": "mon.gelid-fiend.ice-glaive",
+    "status": "audited",
+    "tests": [
+      "mon.gelid-fiend.ice-glaive (9320)",
+      "tests/unit/audit-monsters-9.test.ts#%s: the least"
+    ],
+    "implementedBy": "monsters-9 author",
+    "auditedBy": "monsters-9 auditor",
+    "auditedHash": "f8eec978bf07b38d"
+  },
+  {
+    "id": "mon.gelid-fiend.tail",
+    "status": "audited",
+    "tests": [
+      "mon.gelid-fiend.tail (9321)",
+      "tests/unit/audit-monsters-9.test.ts#tail: AV"
+    ],
+    "implementedBy": "monsters-9 author",
+    "auditedBy": "monsters-9 auditor",
+    "auditedHash": "c785b5b948c598f7"
+  },
+  {
+    "id": "mon.gelid-fiend.fiend",
+    "status": "audited",
+    "tests": [
+      "mon.gelid-fiend.fiend (9324)",
+      "tests/unit/audit-monsters-9.test.ts#%s: the conditions"
+    ],
+    "implementedBy": "monsters-9 author",
+    "auditedBy": "monsters-9 auditor",
+    "auditedHash": "6680ea5f6151e2ac"
+  },
+  {
+    "id": "mon.gelid-fiend.immune",
+    "status": "audited",
+    "tests": [
+      "mon.gelid-fiend.immune (9325)",
+      "tests/unit/audit-monsters-9.test.ts#%s: every damage type",
+      "tests/unit/audit-monsters-9.test.ts#%s: the conditions"
+    ],
+    "implementedBy": "monsters-9 author",
+    "auditedBy": "monsters-9 auditor",
+    "auditedHash": "009e6e4e02a700e4"
+  },
+  {
+    "id": "mon.frost-giant",
+    "status": "audited",
+    "tests": [
+      "mon.frost-giant (9327)",
+      "tests/unit/audit-monsters-9.test.ts#%s: the printed table"
+    ],
+    "implementedBy": "monsters-9 author",
+    "auditedBy": "monsters-9 auditor",
+    "auditedHash": "75ddd2310cf02b7b"
+  },
+  {
+    "id": "mon.frost-giant.greataxe",
+    "status": "audited",
+    "tests": [
+      "mon.frost-giant.greataxe (9336)",
+      "tests/unit/audit-monsters-9.test.ts#%s: the least"
+    ],
+    "implementedBy": "monsters-9 author",
+    "auditedBy": "monsters-9 auditor",
+    "auditedHash": "2230a977ae5e4f15"
+  },
+  {
+    "id": "mon.frost-giant.thrown-boulder",
+    "status": "audited",
+    "tests": [
+      "mon.frost-giant.thrown-boulder (9337)",
+      "tests/unit/audit-monsters-9.test.ts#thrown-boulder: 12"
+    ],
+    "implementedBy": "monsters-9 author",
+    "auditedBy": "monsters-9 auditor",
+    "auditedHash": "7e1c5229da54df4f"
+  },
+  {
+    "id": "mon.frost-giant.avalanche-throw",
+    "status": "audited",
+    "tests": [
+      "mon.frost-giant.avalanche-throw (9342)",
+      "tests/unit/audit-monsters-9.test.ts#avalanche-throw:"
+    ],
+    "implementedBy": "monsters-9 author",
+    "auditedBy": "monsters-9 auditor",
+    "auditedHash": "45d144a5448d3f46"
+  },
+  {
+    "id": "mon.frost-giant.immune",
+    "status": "audited",
+    "tests": [
+      "mon.frost-giant.immune (9340)",
+      "tests/unit/audit-monsters-9.test.ts#%s: every damage type",
+      "tests/unit/audit-monsters-9.test.ts#%s: the conditions"
+    ],
+    "implementedBy": "monsters-9 author",
+    "auditedBy": "monsters-9 auditor",
+    "auditedHash": "833eaea4a12ce71f"
+  },
+  {
+    "id": "mon.frost-giant.ice-glide",
+    "status": "audited",
+    "tests": [
+      "mon.frost-giant.ice-glide (9341)",
+      "tests/unit/audit-monsters-9.test.ts#ice-glide: they cross"
+    ],
+    "implementedBy": "monsters-9 author",
+    "auditedBy": "monsters-9 auditor",
+    "auditedHash": "1b0b4f2b852e434d"
+  },
+  {
+    "id": "mon.frost-giant.vulnerable",
+    "status": "audited",
+    "tests": [
+      "mon.frost-giant.vulnerable (9343)",
+      "tests/unit/audit-monsters-9.test.ts#%s: every damage type"
+    ],
+    "implementedBy": "monsters-9 author",
+    "auditedBy": "monsters-9 auditor",
+    "auditedHash": "bc4dbb58d87575a4"
+  },
+  {
+    "id": "mon.frost-giant.siege-monster",
+    "status": "audited",
+    "tests": [
+      "mon.frost-giant.siege-monster (9344)",
+      "tests/unit/audit-monsters-9.test.ts#siege-monster:"
+    ],
+    "implementedBy": "monsters-9 author",
+    "auditedBy": "monsters-9 auditor",
+    "auditedHash": "1009a864d9e23fe7"
+  },
+  {
+    "id": "mon.white-dragon",
+    "status": "audited",
+    "tests": [
+      "mon.white-dragon (9346)",
+      "tests/unit/audit-monsters-9.test.ts#%s: the printed table"
+    ],
+    "implementedBy": "monsters-9 author",
+    "auditedBy": "monsters-9 auditor",
+    "auditedHash": "39c7ffa250c1441a"
+  },
+  {
+    "id": "mon.white-dragon.frost-breath",
+    "status": "audited",
+    "tests": [
+      "mon.white-dragon.frost-breath (9355)",
+      "tests/unit/audit-monsters-9.test.ts#frost-breath: with no",
+      "tests/unit/audit-monsters-9.test.ts#frost-breath: an ally"
+    ],
+    "implementedBy": "monsters-9 author",
+    "auditedBy": "monsters-9 auditor",
+    "auditedHash": "16d497b2bf6ac3db"
+  },
+  {
+    "id": "mon.white-dragon.multi-attack",
+    "status": "audited",
+    "tests": [
+      "mon.white-dragon.multi-attack (9358)",
+      "tests/unit/audit-monsters-9.test.ts#multi-attack: the Claws"
+    ],
+    "implementedBy": "monsters-9 author",
+    "auditedBy": "monsters-9 auditor",
+    "auditedHash": "4f3db28088f1e2a3"
+  },
+  {
+    "id": "mon.white-dragon.bite",
+    "status": "audited",
+    "tests": [
+      "mon.white-dragon.bite (9359)",
+      "tests/unit/audit-monsters-9.test.ts#%s: the least"
+    ],
+    "implementedBy": "monsters-9 author",
+    "auditedBy": "monsters-9 auditor",
+    "auditedHash": "b866c6ea99873df8"
+  },
+  {
+    "id": "mon.white-dragon.claws",
+    "status": "audited",
+    "tests": [
+      "mon.white-dragon.claws (9360)",
+      "tests/unit/audit-monsters-9.test.ts#%s: the least"
+    ],
+    "implementedBy": "monsters-9 author",
+    "auditedBy": "monsters-9 auditor",
+    "auditedHash": "99746dc1ada94cd9"
+  },
+  {
+    "id": "mon.white-dragon.fly",
+    "status": "audited",
+    "tests": [
+      "mon.white-dragon.fly (9363)",
+      "tests/unit/audit-monsters-9.test.ts#fly: 12"
+    ],
+    "implementedBy": "monsters-9 author",
+    "auditedBy": "monsters-9 auditor",
+    "auditedHash": "1a28ff37ae10cd42"
+  },
+  {
+    "id": "mon.white-dragon.immune",
+    "status": "audited",
+    "tests": [
+      "mon.white-dragon.immune (9364)",
+      "tests/unit/audit-monsters-9.test.ts#%s: every damage type",
+      "tests/unit/audit-monsters-9.test.ts#%s: the conditions"
+    ],
+    "implementedBy": "monsters-9 author",
+    "auditedBy": "monsters-9 auditor",
+    "auditedHash": "833eaea4a12ce71f"
+  },
+  {
+    "id": "mon.white-dragon.frightful-presence",
+    "status": "audited",
+    "tests": [
+      "mon.white-dragon.frightful-presence (9365)",
+      "tests/unit/audit-monsters-9.test.ts#frightful-presence:"
+    ],
+    "implementedBy": "monsters-9 author",
+    "auditedBy": "monsters-9 auditor",
+    "auditedHash": "34d8d28dfe4b2fb1"
+  },
+  {
+    "id": "mon.white-dragon.vulnerable",
+    "status": "audited",
+    "tests": [
+      "mon.white-dragon.vulnerable (9366)",
+      "tests/unit/audit-monsters-9.test.ts#%s: every damage type"
+    ],
+    "implementedBy": "monsters-9 author",
+    "auditedBy": "monsters-9 auditor",
+    "auditedHash": "bc4dbb58d87575a4"
+  },
+  {
+    "id": "mon.fire-beetle",
+    "status": "audited",
+    "tests": [
+      "mon.fire-beetle (9370)",
+      "tests/unit/audit-monsters-9.test.ts#%s: the printed table"
+    ],
+    "implementedBy": "monsters-9 author",
+    "auditedBy": "monsters-9 auditor",
+    "auditedHash": "9e909289aac7d181"
+  },
+  {
+    "id": "mon.fire-beetle.mandibles",
+    "status": "audited",
+    "tests": [
+      "mon.fire-beetle.mandibles (9379)",
+      "tests/unit/audit-monsters-9.test.ts#%s: the least"
+    ],
+    "implementedBy": "monsters-9 author",
+    "auditedBy": "monsters-9 auditor",
+    "auditedHash": "8447c443e2149727"
+  },
+  {
+    "id": "mon.fire-beetle.small",
+    "status": "audited",
+    "tests": [
+      "mon.fire-beetle.small (9382)",
+      "tests/unit/audit-monsters-9.test.ts#burrow, small, and beast"
+    ],
+    "implementedBy": "monsters-9 author",
+    "auditedBy": "monsters-9 auditor",
+    "auditedHash": "d53a368e9cac0acd"
+  },
+  {
+    "id": "mon.fire-beetle.beast",
+    "status": "audited",
+    "tests": [
+      "mon.fire-beetle.beast (9383)",
+      "tests/unit/audit-monsters-9.test.ts#burrow, small, and beast"
+    ],
+    "implementedBy": "monsters-9 author",
+    "auditedBy": "monsters-9 auditor",
+    "auditedHash": "ed59bde1719b1c51"
+  },
+  {
+    "id": "mon.fire-beetle.burrow",
+    "status": "audited",
+    "tests": [
+      "mon.fire-beetle.burrow (9384)",
+      "tests/unit/audit-monsters-9.test.ts#burrow, small, and beast"
+    ],
+    "implementedBy": "monsters-9 author",
+    "auditedBy": "monsters-9 auditor",
+    "auditedHash": "398f2a5ccc32f020"
+  },
+  {
+    "id": "mon.fire-beetle.light-source",
+    "status": "audited",
+    "tests": [
+      "mon.fire-beetle.light-source (9385)",
+      "tests/unit/audit-monsters-9.test.ts#light-source: it takes"
+    ],
+    "implementedBy": "monsters-9 author",
+    "auditedBy": "monsters-9 auditor",
+    "auditedHash": "09086825f95fcc88"
+  },
+  {
+    "id": "mon.fire-beetle.death-flare",
+    "status": "audited",
+    "tests": [
+      "mon.fire-beetle.death-flare (9386)",
+      "tests/unit/audit-monsters-9.test.ts#death-flare: directly",
+      "tests/unit/audit-monsters-9.test.ts#death-flare: HP loss",
+      "tests/unit/audit-monsters-9.test.ts#death-flare: AV",
+      "tests/unit/audit-monsters-9.test.ts#death-flare, closer"
+    ],
+    "implementedBy": "monsters-9 author",
+    "note": "Corrected by the auditor: a Beetle that fell to the flare of another burned the first one, already at 0 HP, in place of the combatant beside it. Whoever has left play (1787) is no longer the nearest.",
+    "auditedBy": "monsters-9 closer",
+    "auditedHash": "a8114ca85f39e65f"
+  },
+  {
+    "id": "mon.fire-beetle.resistant",
+    "status": "audited",
+    "tests": [
+      "mon.fire-beetle.resistant (9387)",
+      "tests/unit/audit-monsters-9.test.ts#%s: every damage type"
+    ],
+    "implementedBy": "monsters-9 author",
+    "auditedBy": "monsters-9 auditor",
+    "auditedHash": "5c5b06acdd2b71f6"
+  }
+]

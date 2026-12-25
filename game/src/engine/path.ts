@@ -507,11 +507,32 @@ export function verifyPath(g: Grid, o: Occ, m: Mover, path: readonly PathStep[],
   }
   return { ...out('', -1), landing };
 }
-/** The longest start of a path that is legal within `max` and ends where the mover may stop. For a combatant who walks part of a long route. */
+/**
+ * The longest part of a Jump for which the movement `left` still pays, or null: "as far as their Speed allows" (7707), and "up to X"" (7763). `at` is the takeoff.
+ * It never lands in a hazard that the whole Jump would have cleared (7698). `met`: a combatant stands where the movement would have run out.
+ */
+export function shortJump(g: Grid, o: Occ, m: Mover, at: Sq, [to, how]: PathStep, left: Half): { step: PathStep; cost: Half; z: number; met: boolean } | null {
+  if (how !== 'j' || left < 2 || stepCost(g, o, m, at, to, how).cost <= left) return null;
+  const d = dirOf(g.w, at, to); const safe = m.careful ? m : { ...m, careful: true }; let met = false;
+  for (let n = bandsFlat(g.w, at, 1, to, 1) - 1; n > 0; n--) {
+    const base = n * stepHalf(d);
+    if ((base <= m.leap ? base : 2 * base) > left) continue;
+    const p = stepSq(g.w, g.h, at, m.sz, d, n); const s = stepCost(g, o, safe, at, p, how);
+    if (s.ok) return { step: [p, how], cost: s.cost, z: s.z, met };
+    met ||= cellsOf(g.w, p, m.sz).some((c) => o.who[c] >= 0 && o.who[c] !== m.u);
+  }
+  return met ? { step: [at, how], cost: 0, z: level(g, at, m.sz), met } : null;
+}
+/** The longest start of a path that is legal within `max` and ends where the mover may stop, the last Jump cut short if need be. For a combatant who walks part of a long route. */
 export function clipPath(g: Grid, o: Occ, m: Mover, path: readonly PathStep[], max: Half = m.speed): PathStep[] {
   const good = verifyPath(g, o, m, path, max);
   if (good.ok) return path.slice();
-  for (let i = Math.min(good.at, path.length - 1); i > 0; i--) { const p = path.slice(0, i); if (verifyPath(g, o, m, p, max).ok) return p; }
+  for (let i = Math.min(good.at, path.length - 1); i >= 0; i--) {
+    const p = path.slice(0, i); const v = verifyPath(g, o, m, p, max);
+    if (!v.ok) continue;
+    const j = i === good.at ? shortJump(g, o, m, i ? p[i - 1][0] : m.sq, path[i], max - v.cost) : null;
+    return j?.cost ? [...p, j.step] : p;
+  }
   return [];
 }
 
@@ -639,6 +660,7 @@ function roughNear(g: Grid, m: Mover, max: Half): boolean {
 }
 /**
  * Cheapest cost from the mover's square to every square, within `max`. Among equal costs it prefers fewer hazards and Checks (7698), and then, step by step, fewer turns.
+ * A Standing Leap costs what a walk costs, and "may" be used (7763): each square leapt counts like a turn, so that whoever can walk there does.
  * Give a large `max` for a distance field of the whole board: single Climbs and Jumps still stay within one Move.
  * With `stop`, the search ends at the cost of the first square for which it is true, and holds every square up to that cost.
  */
@@ -709,7 +731,7 @@ export function reach(g: Grid, o: Occ, m: Mover, max: Half = m.speed, stop?: (sq
             p += off; const b = bl[p];
             if (is[p] & END && !(b & ~HOT) && lvl[p] <= lim && (!(is[p] & PIT) || inPit) && !(careful && (risk[p] >= R_HAZARD || b & HOT)) && !(teth && !held(w, m, s, p))) {
               const ck = (m.noCheck || leap || k * base <= m.jumpFree ? 0 : R_CHECK << 12) + (m.strong ? 1 : 0);
-              relax(s, p, c + jc, as + (risk[p] << 12) + (b & HOT ? hotRisk : 0) + ck, d, 2);
+              relax(s, p, c + jc, as + (risk[p] << 12) + (b & HOT ? hotRisk : 0) + ck + (leap ? k : 0), d, 2);
             }
             if (clear[p] > lim || !over(p, z)) break;
           }
@@ -817,7 +839,7 @@ export function reachSlow(g: Grid, o: Occ, m: Mover, max: Half = m.speed): Reach
       const how = fly ? 3 : k; const no = step(g, o, m, s, t, HOWS[how], z);
       if (no === WHY.far) break;
       if (no) continue;
-      const spare = fly ? 0 : waiver(m.waive - l % A, m.waiveAny - ((l / A) | 0)); const e = c + R.cost - spare; const j = (fly ? R.z - z0 : l + W.a + A * W.b) * n + t; const r = lr[i] + R.risk; const u = turn[i] + (dir[i] >= 0 && dir[i] !== d ? 1 : 0) + (k === 2 && m.strong ? 1 : 0);
+      const spare = fly ? 0 : waiver(m.waive - l % A, m.waiveAny - ((l / A) | 0)); const e = c + R.cost - spare; const j = (fly ? R.z - z0 : l + W.a + A * W.b) * n + t; const r = lr[i] + R.risk; const u = turn[i] + (dir[i] >= 0 && dir[i] !== d ? 1 : 0) + (k === 2 ? (m.strong ? 1 : 0) + (q * stepHalf(d) <= m.leap ? q : 0) : 0);
       if (e > max || !better(e, r, u, j)) continue;
       if (e !== label[j]) (buckets[e] ??= []).push(j);
       label[j] = e; lr[j] = r; turn[j] = u; dir[j] = d; prev[j] = i + 1; hows[j] = how;

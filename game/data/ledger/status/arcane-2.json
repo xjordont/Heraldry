@@ -1,0 +1,22 @@
+[
+{"id":"pow.arcane.fireball","status":"tested","tests":["pow.arcane.fireball (5648):"],"implementedBy":"arcane-2 author"},
+{"id":"pow.arcane.lightning-line","status":"tested","tests":["pow.arcane.lightning-line (5655):"],"implementedBy":"arcane-2 author"},
+{"id":"pow.arcane.ice-prison","status":"tested","tests":["pow.arcane.ice-prison (5662):"],"implementedBy":"arcane-2 author"},
+{"id":"pow.arcane.web-field","status":"tested","tests":["pow.arcane.web-field (5669):"],"implementedBy":"arcane-2 author"},
+{"id":"pow.arcane.dispel","status":"tested","tests":["pow.arcane.dispel (5675):"],"implementedBy":"arcane-2 author"},
+{"id":"pow.arcane.arcane-barrier","status":"tested","tests":["pow.arcane.arcane-barrier (5682):"],"implementedBy":"arcane-2 author"},
+{"id":"pow.arcane.haste","status":"tested","tests":["pow.arcane.haste (5689):"],"implementedBy":"arcane-2 author"},
+{"id":"pow.arcane.shatter","status":"tested","tests":["pow.arcane.shatter (5696):"],"implementedBy":"arcane-2 author"},
+{"id":"pow.arcane.phantom-strike","status":"tested","tests":["pow.arcane.phantom-strike (5703):"],"implementedBy":"arcane-2 author"},
+{"id":"pow.arcane.invisibility-veil","status":"tested","tests":["pow.arcane.invisibility-veil (5709):"],"implementedBy":"arcane-2 author"},
+{"id":"pow.arcane.spellbreak","status":"tested","tests":["pow.arcane.spellbreak (5714):"],"implementedBy":"arcane-2 author"},
+{"id":"pow.arcane.arcane-aegis","status":"tested","tests":["pow.arcane.arcane-aegis (5720):"],"implementedBy":"arcane-2 author","ruling":"The +1 AV of the Empower does not count against the triggering source."},
+{"id":"pow.arcane.blink","status":"tested","tests":["pow.arcane.blink (5727):"],"implementedBy":"arcane-2 author"},
+{"id":"pow.arcane.chain-spark","status":"tested","tests":["pow.arcane.chain-spark (5733):"],"implementedBy":"arcane-2 author"},
+{"id":"pow.arcane.sleep","status":"tested","tests":["pow.arcane.sleep (5740):"],"implementedBy":"arcane-2 author"},
+{"id":"pow.arcane.mana-shield","status":"tested","tests":["pow.arcane.mana-shield (5747):"],"implementedBy":"arcane-2 author"},
+{"id":"pow.arcane.gravity-knot","status":"tested","tests":["pow.arcane.gravity-knot (5753):"],"implementedBy":"arcane-2 author"},
+{"id":"pow.arcane.elemental-conversion","status":"tested","tests":["pow.arcane.elemental-conversion (5760):"],"implementedBy":"arcane-2 author","ruling":"It changes all damage of Arcane Spells that you cast, scrolls and self-damage too."},
+{"id":"pow.arcane.arcane-overload","status":"tested","tests":["pow.arcane.arcane-overload (5765):"],"implementedBy":"arcane-2 author"},
+{"id":"pow.arcane.arcane-momentum","status":"tested","tests":["pow.arcane.arcane-momentum (5771):"],"implementedBy":"arcane-2 author"}
+]

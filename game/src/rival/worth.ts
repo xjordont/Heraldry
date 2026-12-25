@@ -47,7 +47,7 @@ export function burden(l: Look, t: Unit, c: string, d = 0): number {
     case 'knockedOut': n = t.side === l.side ? l.life(t) : l.kill(t); break;
     default: n = 1;
   }
-  return has(t, c) ? 0 : n * fresh * last;
+  return has(t, c) ? 0 : n * fresh * last * (t.side === l.side ? 1 : l.taste.hex);
 }
 
 /** What a modifier gives to its holder, for one unit of it. Dice and numbers multiply it. Flags count once. */

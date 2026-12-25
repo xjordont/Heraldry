@@ -1,0 +1,603 @@
+[
+  {
+    "id": "mon.lizardfolk-shaman",
+    "status": "tested",
+    "tests": [
+      "mon.lizardfolk-shaman (9905)"
+    ],
+    "implementedBy": "monsters-13 author"
+  },
+  {
+    "id": "mon.lizardfolk-shaman.bog-blessing",
+    "status": "tested",
+    "tests": [
+      "mon.lizardfolk-shaman.bog-blessing (9914)"
+    ],
+    "implementedBy": "monsters-13 author",
+    "ruling": "\"Allied Lizardfolk\" is another than the Shaman (461)."
+  },
+  {
+    "id": "mon.lizardfolk-shaman.staff",
+    "status": "tested",
+    "tests": [
+      "mon.lizardfolk-shaman.staff (9917)"
+    ],
+    "implementedBy": "monsters-13 author"
+  },
+  {
+    "id": "mon.lizardfolk-shaman.spirit-bolt",
+    "status": "tested",
+    "tests": [
+      "mon.lizardfolk-shaman.spirit-bolt (9918)"
+    ],
+    "implementedBy": "monsters-13 author"
+  },
+  {
+    "id": "mon.lizardfolk-shaman.swim",
+    "status": "tested",
+    "tests": [
+      "mon.lizardfolk-shaman.swim (9921)"
+    ],
+    "implementedBy": "monsters-13 author"
+  },
+  {
+    "id": "mon.lizardfolk-shaman.amphibious",
+    "status": "tested",
+    "tests": [
+      "mon.lizardfolk-shaman.amphibious (9922)"
+    ],
+    "implementedBy": "monsters-13 author"
+  },
+  {
+    "id": "mon.miasma-serpent",
+    "status": "tested",
+    "tests": [
+      "mon.miasma-serpent (9924)"
+    ],
+    "implementedBy": "monsters-13 author"
+  },
+  {
+    "id": "mon.miasma-serpent.miasma-cloud",
+    "status": "tested",
+    "tests": [
+      "mon.miasma-serpent.miasma-cloud (9933)"
+    ],
+    "implementedBy": "monsters-13 author"
+  },
+  {
+    "id": "mon.miasma-serpent.venomous-bite",
+    "status": "tested",
+    "tests": [
+      "mon.miasma-serpent.venomous-bite (9936)"
+    ],
+    "implementedBy": "monsters-13 author"
+  },
+  {
+    "id": "mon.miasma-serpent.beast",
+    "status": "tested",
+    "tests": [
+      "mon.miasma-serpent.beast (9939)"
+    ],
+    "implementedBy": "monsters-13 author"
+  },
+  {
+    "id": "mon.miasma-serpent.swim",
+    "status": "tested",
+    "tests": [
+      "mon.miasma-serpent.swim (9940)"
+    ],
+    "implementedBy": "monsters-13 author"
+  },
+  {
+    "id": "mon.miasma-serpent.amphibious",
+    "status": "tested",
+    "tests": [
+      "mon.miasma-serpent.amphibious (9941)"
+    ],
+    "implementedBy": "monsters-13 author"
+  },
+  {
+    "id": "mon.miasma-serpent.lethal-venom",
+    "status": "tested",
+    "tests": [
+      "mon.miasma-serpent.lethal-venom (9942)"
+    ],
+    "implementedBy": "monsters-13 author"
+  },
+  {
+    "id": "mon.miasma-serpent.tremorsense",
+    "status": "tested",
+    "tests": [
+      "mon.miasma-serpent.tremorsense (9943)"
+    ],
+    "implementedBy": "monsters-13 author"
+  },
+  {
+    "id": "mon.miasma-serpent.resistant",
+    "status": "tested",
+    "tests": [
+      "mon.miasma-serpent.resistant (9944)"
+    ],
+    "implementedBy": "monsters-13 author"
+  },
+  {
+    "id": "mon.swamp-naga",
+    "status": "tested",
+    "tests": [
+      "mon.swamp-naga (9946)"
+    ],
+    "implementedBy": "monsters-13 author"
+  },
+  {
+    "id": "mon.swamp-naga.hexscale",
+    "status": "tested",
+    "tests": [
+      "mon.swamp-naga.hexscale (9955)"
+    ],
+    "implementedBy": "monsters-13 author"
+  },
+  {
+    "id": "mon.swamp-naga.constricting-coils",
+    "status": "tested",
+    "tests": [
+      "mon.swamp-naga.constricting-coils (9958)"
+    ],
+    "implementedBy": "monsters-13 author"
+  },
+  {
+    "id": "mon.swamp-naga.venom-spit",
+    "status": "tested",
+    "tests": [
+      "mon.swamp-naga.venom-spit (9959)"
+    ],
+    "implementedBy": "monsters-13 author"
+  },
+  {
+    "id": "mon.swamp-naga.swim",
+    "status": "tested",
+    "tests": [
+      "mon.swamp-naga.swim (9962)"
+    ],
+    "implementedBy": "monsters-13 author"
+  },
+  {
+    "id": "mon.swamp-naga.amphibious",
+    "status": "tested",
+    "tests": [
+      "mon.swamp-naga.amphibious (9963)"
+    ],
+    "implementedBy": "monsters-13 author"
+  },
+  {
+    "id": "mon.swamp-naga.tremorsense",
+    "status": "tested",
+    "tests": [
+      "mon.swamp-naga.tremorsense (9964)"
+    ],
+    "implementedBy": "monsters-13 author"
+  },
+  {
+    "id": "mon.giant-constrictor",
+    "status": "tested",
+    "tests": [
+      "mon.giant-constrictor (9966)"
+    ],
+    "implementedBy": "monsters-13 author"
+  },
+  {
+    "id": "mon.giant-constrictor.multi-attack",
+    "status": "tested",
+    "tests": [
+      "mon.giant-constrictor.multi-attack (9975)"
+    ],
+    "implementedBy": "monsters-13 author"
+  },
+  {
+    "id": "mon.giant-constrictor.bite",
+    "status": "tested",
+    "tests": [
+      "mon.giant-constrictor.bite (9976)"
+    ],
+    "implementedBy": "monsters-13 author"
+  },
+  {
+    "id": "mon.giant-constrictor.constrict",
+    "status": "tested",
+    "tests": [
+      "mon.giant-constrictor.constrict (9977)"
+    ],
+    "implementedBy": "monsters-13 author"
+  },
+  {
+    "id": "mon.giant-constrictor.beast",
+    "status": "tested",
+    "tests": [
+      "mon.giant-constrictor.beast (9980)"
+    ],
+    "implementedBy": "monsters-13 author"
+  },
+  {
+    "id": "mon.giant-constrictor.swim",
+    "status": "tested",
+    "tests": [
+      "mon.giant-constrictor.swim (9981)"
+    ],
+    "implementedBy": "monsters-13 author"
+  },
+  {
+    "id": "mon.giant-constrictor.amphibious",
+    "status": "tested",
+    "tests": [
+      "mon.giant-constrictor.amphibious (9982)"
+    ],
+    "implementedBy": "monsters-13 author"
+  },
+  {
+    "id": "mon.giant-constrictor.crushing-coils",
+    "status": "tested",
+    "tests": [
+      "mon.giant-constrictor.crushing-coils (9983)"
+    ],
+    "implementedBy": "monsters-13 author"
+  },
+  {
+    "id": "mon.giant-constrictor.tremorsense",
+    "status": "tested",
+    "tests": [
+      "mon.giant-constrictor.tremorsense (9984)"
+    ],
+    "implementedBy": "monsters-13 author"
+  },
+  {
+    "id": "mon.shambling-mound",
+    "status": "tested",
+    "tests": [
+      "mon.shambling-mound (9986)"
+    ],
+    "implementedBy": "monsters-13 author"
+  },
+  {
+    "id": "mon.shambling-mound.multi-attack",
+    "status": "tested",
+    "tests": [
+      "mon.shambling-mound.multi-attack (9995)"
+    ],
+    "implementedBy": "monsters-13 author"
+  },
+  {
+    "id": "mon.shambling-mound.slam",
+    "status": "tested",
+    "tests": [
+      "mon.shambling-mound.slam (9996)"
+    ],
+    "implementedBy": "monsters-13 author"
+  },
+  {
+    "id": "mon.shambling-mound.swim",
+    "status": "tested",
+    "tests": [
+      "mon.shambling-mound.swim (9999)"
+    ],
+    "implementedBy": "monsters-13 author"
+  },
+  {
+    "id": "mon.shambling-mound.plant",
+    "status": "tested",
+    "tests": [
+      "mon.shambling-mound.plant (10000)"
+    ],
+    "implementedBy": "monsters-13 author"
+  },
+  {
+    "id": "mon.shambling-mound.engulf",
+    "status": "tested",
+    "tests": [
+      "mon.shambling-mound.engulf (10001)"
+    ],
+    "implementedBy": "monsters-13 author"
+  },
+  {
+    "id": "mon.shambling-mound.resistant",
+    "status": "tested",
+    "tests": [
+      "mon.shambling-mound.resistant (10002)"
+    ],
+    "implementedBy": "monsters-13 author"
+  },
+  {
+    "id": "mon.shambling-mound.immune",
+    "status": "tested",
+    "tests": [
+      "mon.shambling-mound.immune (10003)"
+    ],
+    "implementedBy": "monsters-13 author"
+  },
+  {
+    "id": "mon.shambling-mound.vulnerable",
+    "status": "tested",
+    "tests": [
+      "mon.shambling-mound.vulnerable (10004)"
+    ],
+    "implementedBy": "monsters-13 author"
+  },
+  {
+    "id": "mon.shambling-mound.tremorsense",
+    "status": "tested",
+    "tests": [
+      "mon.shambling-mound.tremorsense (10005)"
+    ],
+    "implementedBy": "monsters-13 author"
+  },
+  {
+    "id": "mon.swamp-hag",
+    "status": "tested",
+    "tests": [
+      "mon.swamp-hag (10007)"
+    ],
+    "implementedBy": "monsters-13 author"
+  },
+  {
+    "id": "mon.swamp-hag.bog-curse",
+    "status": "tested",
+    "tests": [
+      "mon.swamp-hag.bog-curse (10016)"
+    ],
+    "implementedBy": "monsters-13 author"
+  },
+  {
+    "id": "mon.swamp-hag.ethereal-step",
+    "status": "tested",
+    "tests": [
+      "mon.swamp-hag.ethereal-step (10017)"
+    ],
+    "implementedBy": "monsters-13 author"
+  },
+  {
+    "id": "mon.swamp-hag.claws",
+    "status": "tested",
+    "tests": [
+      "mon.swamp-hag.claws (10020)"
+    ],
+    "implementedBy": "monsters-13 author"
+  },
+  {
+    "id": "mon.swamp-hag.swim",
+    "status": "tested",
+    "tests": [
+      "mon.swamp-hag.swim (10023)"
+    ],
+    "implementedBy": "monsters-13 author"
+  },
+  {
+    "id": "mon.swamp-hag.amphibious",
+    "status": "tested",
+    "tests": [
+      "mon.swamp-hag.amphibious (10024)"
+    ],
+    "implementedBy": "monsters-13 author"
+  },
+  {
+    "id": "mon.banshee",
+    "status": "tested",
+    "tests": [
+      "mon.banshee (10026)"
+    ],
+    "implementedBy": "monsters-13 author"
+  },
+  {
+    "id": "mon.banshee.death-keen",
+    "status": "tested",
+    "tests": [
+      "mon.banshee.death-keen (10035)"
+    ],
+    "implementedBy": "monsters-13 author"
+  },
+  {
+    "id": "mon.banshee.wailing-touch",
+    "status": "tested",
+    "tests": [
+      "mon.banshee.wailing-touch (10038)"
+    ],
+    "implementedBy": "monsters-13 author"
+  },
+  {
+    "id": "mon.banshee.fly",
+    "status": "tested",
+    "tests": [
+      "mon.banshee.fly (10041)"
+    ],
+    "implementedBy": "monsters-13 author"
+  },
+  {
+    "id": "mon.banshee.undead",
+    "status": "tested",
+    "tests": [
+      "mon.banshee.undead (10042)"
+    ],
+    "implementedBy": "monsters-13 author"
+  },
+  {
+    "id": "mon.banshee.incorporeal",
+    "status": "tested",
+    "tests": [
+      "mon.banshee.incorporeal (10043)"
+    ],
+    "implementedBy": "monsters-13 author"
+  },
+  {
+    "id": "mon.banshee.immune",
+    "status": "tested",
+    "tests": [
+      "mon.banshee.immune (10044)"
+    ],
+    "implementedBy": "monsters-13 author"
+  },
+  {
+    "id": "mon.banshee.vulnerable",
+    "status": "tested",
+    "tests": [
+      "mon.banshee.vulnerable (10045)"
+    ],
+    "implementedBy": "monsters-13 author"
+  },
+  {
+    "id": "mon.banshee.darkvision",
+    "status": "tested",
+    "tests": [
+      "mon.banshee.darkvision (10046)"
+    ],
+    "implementedBy": "monsters-13 author"
+  },
+  {
+    "id": "mon.swamp-troll",
+    "status": "tested",
+    "tests": [
+      "mon.swamp-troll (10048)"
+    ],
+    "implementedBy": "monsters-13 author"
+  },
+  {
+    "id": "mon.swamp-troll.multi-attack",
+    "status": "tested",
+    "tests": [
+      "mon.swamp-troll.multi-attack (10057)"
+    ],
+    "implementedBy": "monsters-13 author"
+  },
+  {
+    "id": "mon.swamp-troll.rending-claws",
+    "status": "tested",
+    "tests": [
+      "mon.swamp-troll.rending-claws (10058)"
+    ],
+    "implementedBy": "monsters-13 author"
+  },
+  {
+    "id": "mon.swamp-troll.bite",
+    "status": "tested",
+    "tests": [
+      "mon.swamp-troll.bite (10059)"
+    ],
+    "implementedBy": "monsters-13 author"
+  },
+  {
+    "id": "mon.swamp-troll.swim",
+    "status": "tested",
+    "tests": [
+      "mon.swamp-troll.swim (10062)"
+    ],
+    "implementedBy": "monsters-13 author"
+  },
+  {
+    "id": "mon.swamp-troll.amphibious",
+    "status": "tested",
+    "tests": [
+      "mon.swamp-troll.amphibious (10063)"
+    ],
+    "implementedBy": "monsters-13 author"
+  },
+  {
+    "id": "mon.swamp-troll.rend",
+    "status": "tested",
+    "tests": [
+      "mon.swamp-troll.rend (10064)"
+    ],
+    "implementedBy": "monsters-13 author"
+  },
+  {
+    "id": "mon.swamp-troll.regenerate",
+    "status": "tested",
+    "tests": [
+      "mon.swamp-troll.regenerate (10065)"
+    ],
+    "implementedBy": "monsters-13 author"
+  },
+  {
+    "id": "mon.swamp-troll.vulnerable",
+    "status": "tested",
+    "tests": [
+      "mon.swamp-troll.vulnerable (10066)"
+    ],
+    "implementedBy": "monsters-13 author"
+  },
+  {
+    "id": "mon.swamp-troll.resistant",
+    "status": "tested",
+    "tests": [
+      "mon.swamp-troll.resistant (10067)"
+    ],
+    "implementedBy": "monsters-13 author"
+  },
+  {
+    "id": "mon.hydra",
+    "status": "tested",
+    "tests": [
+      "mon.hydra (10069)"
+    ],
+    "implementedBy": "monsters-13 author"
+  },
+  {
+    "id": "mon.hydra.multi-attack",
+    "status": "tested",
+    "tests": [
+      "mon.hydra.multi-attack (10078)"
+    ],
+    "implementedBy": "monsters-13 author"
+  },
+  {
+    "id": "mon.hydra.bite",
+    "status": "tested",
+    "tests": [
+      "mon.hydra.bite (10079)"
+    ],
+    "implementedBy": "monsters-13 author"
+  },
+  {
+    "id": "mon.hydra.swim",
+    "status": "tested",
+    "tests": [
+      "mon.hydra.swim (10082)"
+    ],
+    "implementedBy": "monsters-13 author"
+  },
+  {
+    "id": "mon.hydra.amphibious",
+    "status": "tested",
+    "tests": [
+      "mon.hydra.amphibious (10083)"
+    ],
+    "implementedBy": "monsters-13 author"
+  },
+  {
+    "id": "mon.hydra.many-headed",
+    "status": "tested",
+    "tests": [
+      "mon.hydra.many-headed (10084)"
+    ],
+    "implementedBy": "monsters-13 author"
+  },
+  {
+    "id": "mon.hydra.many-headed-snap",
+    "status": "tested",
+    "tests": [
+      "mon.hydra.many-headed-snap (10085)"
+    ],
+    "implementedBy": "monsters-13 author"
+  },
+  {
+    "id": "mon.hydra.immune",
+    "status": "tested",
+    "tests": [
+      "mon.hydra.immune (10086)"
+    ],
+    "implementedBy": "monsters-13 author"
+  },
+  {
+    "id": "mon.hydra.vulnerable",
+    "status": "tested",
+    "tests": [
+      "mon.hydra.vulnerable (10087)"
+    ],
+    "implementedBy": "monsters-13 author"
+  }
+]

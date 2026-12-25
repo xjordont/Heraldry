@@ -9,8 +9,9 @@ import { attacksOf, blindsees, gear, hideDistance, meleeReach, reachOf, SIZE, sp
 import { REACHES } from './flow.ts';
 
 /** `still`: the bodies of objects, and inert Monsters, which stand in nobody's way. */
-interface Spots { occ: Occ; dark: Uint8Array | null; eng: Int8Array; objs: number; still: Uid[] | null; /** Limits of LOS by square: see `dims`. */ dim?: [Uint8Array, Uint8Array] | null; /** See `mistMap`. */ mist?: Uint8Array | null }
-const spots = (s: State): Spots => { let x = SPOTS.get(s) as Spots | undefined; if (!x) SPOTS.set(s, (x = { occ: buildOcc(s, undefined, asks(s, 'noSpace') ? (u) => flag(s, 'noSpace', u) : undefined), dark: null, eng: new Int8Array(s.units.length), objs: s.objs.length, still: stills(s) })); return x; };
+interface Spots { occ: Occ; dark: Uint8Array | null; eng: Int8Array; objs: number; still: Uid[] | null; /** Those who take up no space (8669): in nobody's way, but under every area on their squares. */ over: Uid[] | null; /** Limits of LOS by square: see `dims`. */ dim?: [Uint8Array, Uint8Array] | null; /** See `mistMap`. */ mist?: Uint8Array | null }
+const spots = (s: State): Spots => { let x = SPOTS.get(s) as Spots | undefined; if (!x) { const over = overs(s); SPOTS.set(s, (x = { occ: buildOcc(s, undefined, over ? (u) => over.includes(u) : undefined), dark: null, eng: new Int8Array(s.units.length), objs: s.objs.length, still: stills(s), over })); } return x; };
+const overs = (s: State): Uid[] | null => { if (!asks(s, 'noSpace')) return null; let l: Uid[] | null = null; for (const u of s.units) if (on(u) && !u.still && !u.x?.inert && flag(s, 'noSpace', u.id)) (l ??= []).push(u.id); return l; };
 const stills = (s: State): Uid[] | null => { let l: Uid[] | null = null; for (const u of s.units) if (u.still && u.at === 'in') (l ??= []).push(u.id); return l; };
 /** What is no combatant and can be attacked all the same (15883, 14126). */
 export const stillOnes = (s: State): readonly Uid[] | null => spots(s).still;
@@ -80,8 +81,15 @@ export function squaresBeside(s: State, u: Unit, cs: readonly Sq[]): Sq[] { if (
 export const besideZone = (s: State, u: Unit, z: Zone): boolean => inZone(s, u, z) || squaresBeside(s, u, zoneCells(s, z)).length > 0;
 export const zonesAt = (s: State, u: Unit): Zone[] => s.zones.filter((z) => inZone(s, u, z));
 export const area = (s: State, shape: Shape, p: Placement): Sq[] => areaCells(grid(s), shape, p);
-/** Combatants on the board with a square among the cells. */
+/** Combatants on the board with a square among the cells, for areas: those who take up no space are there too (8669). */
 export function unitsAt(s: State, cs: readonly Sq[]): Uid[] {
+  const out = bodiesAt(s, cs), over = spots(s).over;
+  if (!over) return out;
+  for (const i of over) { const u = s.units[i]; for (const d of footprint(s.map.w, u.sz)) if (cs.includes(u.sq + d)) { out.push(i); break; } }
+  return out.sort((a, b) => a - b);
+}
+/** Who stands in the way there: without those who take up no space. */
+export function bodiesAt(s: State, cs: readonly Sq[]): Uid[] {
   const out: Uid[] = [], who = occ(s).who;
   for (const c of cs) { const u = who[c]; if (u >= 0 && !out.includes(u)) out.push(u); }
   // An object of several squares is there once, whatever part of it is in the area.

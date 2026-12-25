@@ -142,7 +142,7 @@ Integers only. `/` rounds down. An unknown name fails.
 | `uncounted` | on a Monster: `tgt` does not count where it places an Area of Effect, and is affected all the same (16094) |
 | `plainTie` | on a Monster, beside a `priority`: among those it picks out, equal distance and HP go straight to Random Determination, whoever attacked last (15865) |
 | `noWake` | they do not wake `tgt`. On a Monster, `e('why')` = `near seen noise damaged` does not wake it, or with `v: 6` only on a 6 of 1d6 |
-| `noContest noSpace` | does not count for objectives, and carries none; takes up no space (no `if`) |
+| `noContest noSpace` | does not count for objectives, and carries none; takes up no space (no `if`): in nobody's way, and a wall may be laid there, but every area on their squares reaches them |
 | `noMove noShift noTeleport noForced noJump noClimb noProne noProvoke noTerrainCheck` | what cannot happen, or need not be rolled: see Movement |
 | `ignoreTerrain waive allDifficult shun leash barred forcedOn forcedBy` | see Movement |
 | `moveThrough ignoreHazard jumpFree climbFree` | `'all'`, `'thin'`, or enemies; hazards; inches of a Jump without a Check; `'cheap' 'sure' 'any' 'all'` (in the rule of a zone: for each Climb within its squares) |
@@ -157,7 +157,7 @@ Integers only. `/` rounds down. An unknown name fails.
 
 - Damage: `noFatalDeadly offhandDice reflexPlain noSweep siege` (double damage to objects), `masterAd:chest masterAd:shield parry parryFoe returns keepThrown venom venomAdv poisonExplodes poisonOnes` (the last two are asked of whoever applied the poison).
 - Actions: `may:interact may:spot may:hide may:push may:trip may:carry may:contest` (what a Summon may do after all), `mayLeave injury readsScrolls moreScrolls castInMetal`, and `luckAdv` (a reroll paid with Luck has Advantage, `e('kind')` = `check damage`).
-- Movement: `leap jumpRise glide aloneMove noFallProne`, `hover` (may stay in the air when a Move ends), `windy` (in flight, all air is Difficult Terrain), `tether` (`v: 'own'`: never farther from its maker than now), `shiftAction` (`v` = inches of the Shift action), `noAllyMove`, and `noFallLoss` (`e('d')` = inches of the fall, `e('moved')` = no legal space below).
+- Movement: `leap jumpRise glide aloneMove noFallProne`, `leap` is Standing Leap (routes walk wherever a walk costs the same, and a route longer than the movement ends with as much of its next Jump as is paid for: 7707, 7763), `hover` (may stay in the air when a Move ends), `windy` (in flight, all air is Difficult Terrain), `tether` (`v: 'own'`: never farther from its maker than now), `shiftAction` (`v` = inches of the Shift action), `noAllyMove`, and `noFallLoss` (`e('d')` = inches of the fall, `e('moved')` = no legal space below).
 - Monsters: `stillForm keenWake`. A side (`e('side')`): `init` (a bonus), `initAdv`, `initTwice` (two rolls to choose from), and `initSkip` (no PvE Initiative: the Party Phase is first).
 
 ### Checks
@@ -269,6 +269,7 @@ Every op takes `if`, and `Op` in `types.ts` has every argument. **`until`:** `ro
 ### Conditions, Checks, and ongoing effects
 
 - `cond { to, c, d?, until? }`: without `until`, the condition's own printed duration. `uncond { to, c, n?, may?, of? }`: `c` is a name, a list, `'negative'`, or `'any'`, and `of` asks about `by`: `of: 'by.undead'`.
+  - A second copy brings no `condGained`. It only keeps the later end, and a copy without an end takes the end of the other away (1850). So an instance that ends early ("ends after it causes HP loss once", 9821) is laid `until: 'adventure'` as a mark, and at `lostHp` an `fn` asks whether the condition still has its `until`: if not, a lasting copy has come on top, and it stays. See `monsters-12.custom.ts`.
 - `check { who, ab, pass?, fail?, crit?, fumble?, adv?, dis?, tn?, against?, about?, as?, terrain? }`: `ab` is one ability, a list, `'best'`, or `'cast'`. `tn: 16` for "against 16". `against` and `about`: section 5, Checks. `as: 'x'` saves who passed in `$x` and who failed in `$xFailed`. Monsters fail every Check but a Terrain Check without rolling (9.1).
 - `reroll { adv? }` (in `checkRolled`, or the window `check`), and `pardon` (in `checkFailed`: what the failure would bring is left out).
 - `grant { to, rule, until?, v?, weapon? }`: an ongoing effect. Name the inner rule: the name is what stacks and what the player reads. `v: { n: '1d4' }` fixes numbers now, read as `v('n')`. `weapon: 't0'` (an item of the user) or `'choose'` makes it speak for that weapon alone. `to` may be `'party'` (it speaks for each of them, and its uses are counted once for all), `'rival'`, or `'scenario'` (what waits for a later moment).

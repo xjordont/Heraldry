@@ -16,6 +16,7 @@ import { TAG, type DmgType, type Half, type Obj, type Op, type Side, type Sq, ty
 import { account, J } from '../scenarios/judge.ts';
 import { DEF, SCN } from '../scenarios/registry.ts';
 import type { Goal } from '../scenarios/types.ts';
+import { PLAIN, type Taste } from './taste.ts';
 
 /** Points for one coin of the final score. */
 export const COIN = 6;
@@ -144,6 +145,12 @@ export interface Job {
   rival: number;
 }
 
+/** How the side that thinks sees things. The scripted player has no taste of its own, and neither has anybody whom it imagines. */
+export interface Mood { side: Side; taste: Taste; sees: number; /** See Skill.team. */ team: number }
+let mood: Mood | null = null;
+/** Runs `f` while one side judges by a taste of its own. Whatever looks at a state for the first time in there keeps that taste. */
+export function inMood<T>(m: Mood, f: () => T): T { const was = mood; mood = m; try { return f(); } finally { mood = was; } }
+
 const has = (u: Unit, c: string): boolean => u.cond.some((x) => x.c === c);
 export { has };
 
@@ -156,12 +163,19 @@ export class Look {
   /** Rounds after this one. */
   readonly left: number;
   readonly judge: J | null;
+  readonly taste: Taste;
+  /** How much of the danger is seen: 1 is all of it. */
+  readonly sees: number;
+  /** Is the work shared out among us, and are the enemy's plans spoiled? 1 for the scripted player: shared, and no more. */
+  readonly shares: boolean; readonly denies: number;
   private memo = new Map<string, unknown>();
   /** What it is worth to somebody whose plan has been made to be moved so many inches, along the ground or not. */
   readonly hops = new Map<Uid, (d: number, along: boolean) => number>();
 
   constructor(s: State, side: Side) {
     this.s = s; this.side = side; this.g = G2(s); this.w = s.map.w;
+    const m = mood?.side === side ? mood : null;
+    this.taste = m?.taste ?? PLAIN; this.sees = m?.sees ?? 1; this.shares = !m || m.team > 1; this.denies = m && m.team > 2 ? 1.5 : 1;
     for (const u of s.units) {
       if (!on(u) || u.still) continue;
       if (u.hp <= 0) { if (u.side === side && u.kind === 'hero' && !s.rules.koIsOut) this.fallen.push(u); continue; }
@@ -186,7 +200,8 @@ export class Look {
    * Points for so many coins. In a contest they are worth the most where they decide it: near the end, one coin that takes the lead is worth a great
    * deal, and the tenth coin of a lead is worth little.
    */
-  coins(n: number): number { return this.contest ? COIN * (0.45 * n + STAKE * (Math.tanh((this.margin() + n) / this.haze) - Math.tanh(this.margin() / this.haze))) : COIN * n; }
+  coins(n: number): number { return this.taste.coin * this.price2(n); }
+  private price2(n: number): number { return this.contest ? COIN * (0.45 * n + STAKE * (Math.tanh((this.margin() + n) / this.haze) - Math.tanh(this.margin() / this.haze))) : COIN * n; }
   /** How much the score may still change. */
   get haze(): number {
     return this.once('haze', () => { const n = this.foes.filter((f) => f.kind === 'hero').length; return n || !this.contest ? 1.5 + (0.6 + 0.6 * n) * this.left : Math.max(0.7, -0.6 * this.margin()); });
@@ -259,7 +274,7 @@ export class Look {
       if (helpless(this.s, u)) return 0;
       const vs = u.side === this.side ? this.foes : this.mine, l = vs.length ? vs : this.mine;
       let best = 0;
-      for (const a of this.arms(u)) { let n = 0; for (const t of l.slice(0, 4)) n += this.avg(a, t); n /= Math.max(1, Math.min(4, l.length)); if (a.area) n *= 1.5; best = Math.max(best, n / a.ap); }
+      for (const a of this.arms(u)) { let n = 0; for (const t of l.slice(0, 4)) n += this.avg(a, t); n /= Math.max(1, Math.min(4, l.length)); if (a.area) n *= 1.5; best = Math.max(best, n / Math.max(1, a.ap)); }
       return u.kind === 'monster' ? best * this.strikes(u) : best * (u.kind === 'hero' ? 2 : 1.6);
     });
   }
@@ -290,22 +305,28 @@ export class Look {
         return g && !g.awake ? Math.max(0, n + Math.min(0, this.group(g.n).net) * 0.4) : n;
       }
       if (t.kind !== 'hero') return 2 + this.dpr(t) * rest * 0.5 + this.wanted(t);
-      return 4 + Math.min(4, this.left + 0.6) * TUNE.foe * Math.max(0.5, Math.min(1.6, this.dpr(t) / 8)) + this.coins(this.loot(t)) * 0.8 + (t.nrg ? 1 : 0) + this.wanted(t);
+      return this.taste.blood * (4 + Math.min(4, this.left + 0.6) * TUNE.foe * Math.max(0.5, Math.min(1.6, this.dpr(t) / 8)) + (t.nrg ? 1 : 0)) + this.coins(this.loot(t)) * 0.8 + this.wanted(t) + this.taste.focus * this.eyed(t);
     });
+  }
+  /** From 0 to 1: how much this rival is everybody's target, because most of us reach them and they are hurt already. */
+  private eyed(t: Unit): number {
+    let n = 0;
+    for (const u of this.mine) if (u.kind === 'hero' && distHalf(this.w, u.sq, u.sz, t.sq, t.sz) <= this.pace(u) * 2 + 4) n++;
+    return (1.4 - Math.min(1, (t.hp + t.thp) / Math.max(1, t.hpMax))) * Math.min(1, n / 2);
   }
   /** What a goal of the scenario adds for this enemy, and for whoever stands in the way of one. */
   private wanted(t: Unit): number {
     let n = 0;
     for (const g of this.goals()) {
       if (g.k === 'kill' && g.u === t.id) n += this.coins(g.worth);
-      else if (g.k === 'deny' && g.u === t.id) n += t.carry.length ? 0 : this.coins(g.worth) * 0.5;
+      else if (g.k === 'deny' && g.u === t.id) n += t.carry.length ? this.coins(g.worth) * 0.5 * (this.denies - 1) : this.coins(g.worth) * 0.5;
       else if (g.obj !== undefined && t.side === 2) { const o = this.s.objs[g.obj]; if (o && o.held < 0 && o.sq >= 0 && gap(this.w, o.sq, 1, t.sq, t.sz) <= 2) n += Math.min(4, g.worth * 0.35); }
     }
     return n;
   }
   /** What it costs us to fall: all that this combatant could still do, and what they carry. */
   life(u: Unit): number { return this.once(`life${u.id}`, () => (u.kind === 'hero' ? (this.contest ? 2 : 8) + Math.min(4, this.left) * TUNE.life + this.coins(this.loot(u)) * 0.95 + (this.mine.length <= 1 && this.left > 0 ? 6 : 0) : 2 + Math.min(3, this.left))); }
-  hurt(u: Unit): number { return u.kind === 'hero' ? TUNE.hurt : 0.3; }
+  hurt(u: Unit): number { return (u.kind === 'hero' ? TUNE.hurt : 0.3) * this.taste.care; }
   /** A blow against an enemy, in points: most of it for the last HP. */
   blow(t: Unit, p: Pmf, sure = 1): number {
     const hp = t.hp + t.thp, k = this.kill(t);
@@ -368,8 +389,8 @@ export class Look {
   }
   /** What the enemies do to `u` if it ends up on a square: the expected damage before its next activation, the part of it that comes this round, and in how many blows. */
   danger(u: Unit, sq: Sq): Danger {
-    const m = this.once(`danger${u.id}`, () => this.dangers(u)), hit = m.at[sq];
-    return hit ?? (m.at[sq] = this.bears(m, u, sq));
+    const m = this.once(`danger${u.id}`, () => this.dangers(u)), d = m.at[sq] ??= this.bears(m, u, sq), k = this.sees;
+    return k === 1 ? d : { all: d.all * k, now: d.now * k, blows: d.blows * k };
   }
   /**
    * The same enemies bear on somebody in the same way before and after a step, so the answers are kept from one question to the next for as long as
@@ -377,7 +398,7 @@ export class Look {
    */
   private dangers(u: Unit): Dangers {
     const s = this.s, bare = (x: Unit): unknown => ({ ...x, hp: x.hp * 2 <= x.hpMax ? 1 : 2, thp: 0, dmgBy: 0, stats: 0 }), others = [...this.mine, ...this.foes].filter((x) => x !== u && x.kind !== 'monster');
-    const key = `${s.round}|${s.phase}|${this.side}|${s.global.length}|${this.once('foesKey', () => JSON.stringify(this.foes.map(bare)) + JSON.stringify(s.zones) + s.groups.map((g) => `${g.awake ? 1 : 0}${g.acted ? 1 : 0}`).join())}|${JSON.stringify([u.items, u.weapons, u.cond, u.rules, u.sz, u.hp * 2 <= u.hpMax])}|${others.map((x) => `${x.sq}.${x.hp}`).join()}`;
+    const key = `${s.round}|${s.phase}|${this.side}|${s.global.length}|${this.once('foesKey', () => JSON.stringify(this.foes.map(bare)) + JSON.stringify(s.zones) + s.groups.map((g) => `${g.awake ? 1 : 0}${g.acted ? 1 : 0}`).join())}|${JSON.stringify([u.items, u.weapons, u.cond, u.rules, u.sz, u.hp])}|${others.map((x) => `${x.sq}.${x.hp}`).join()}`;
     let g = kept.get(this.g);
     if (!g) kept.set(this.g, (g = new Map()));
     const was = g.get(u.id * 4 + this.side);
@@ -415,7 +436,7 @@ export class Look {
           if (steps >= (f.ap || 2)) continue;
           if (close <= 1) ease = 0.8; else if (see === SIGHT.cover || g.hide[sq]) ease = 0.72; else if (see < SIGHT.cover) ease = 0.6;
         }
-        const n = f.ap ? Math.floor((f.ap - steps) / a.ap) : f.hits;
+        const n = f.ap ? Math.floor((f.ap - steps) / Math.max(1, a.ap)) : f.hits;
         if (n <= 0) continue;
         const x = dmg[i] * ease * (1 + (n - 1) * 0.65);
         if (x > best) { best = x; count = Math.min(2.5, n); }
@@ -435,6 +456,22 @@ export class Look {
     }
     for (const z of this.s.zones) if (z.hazard && z.cells.includes(sq)) all += 4;
     return { all, now, blows };
+  }
+  /** What the taste of this side adds to a square: distance, Cover, and height for whoever shoots, and Monsters who have somebody else to turn to. */
+  site(u: Unit, sq: Sq): number {
+    const { far, lure } = this.taste;
+    if ((!far && !lure) || u.kind !== 'hero') return 0;
+    let n = 0;
+    if (far) {
+      const shoots = this.once(`shoots${u.id}`, () => { let a = 0, b = 0; for (const x of this.arms(u)) { const v = mean(quick(x.ds, x.flat, 0, 0, [])) * x.sure; if (x.how === 'melee') a = Math.max(a, v); else b = Math.max(b, v); } return b >= a * 0.8; });
+      if (shoots) { let near = 99, open = 0; for (const f of this.foes) { if (f.kind === 'monster' && !this.s.groups[f.group - 1]?.awake) continue; near = Math.min(near, distHalf(this.w, f.sq, f.sz, sq, u.sz)); if (sight(this.g, f.sq, sq) === SIGHT.clear) open++; } n += far * (Math.min(1, near / 14) - Math.min(1, open * 0.2) + (this.g.elev[sq] > 0 ? 0.3 : 0)); }
+    }
+    if (lure) for (const f of this.foes) if (f.kind === 'monster' && this.s.groups[f.group - 1]?.awake) {
+      const d = distHalf(this.w, f.sq, f.sz, sq, u.sz);
+      let other = 99; for (const x of this.foes) if (x.kind === 'hero') other = Math.min(other, distHalf(this.w, f.sq, f.sz, x.sq, x.sz));
+      if (other < 30) n += lure * 0.5 * Math.max(-1, Math.min(1, (d - other) / 6));
+    }
+    return n;
   }
   /** The price of being there, in points. `extra` is damage that is already on its way. */
   price(u: Unit, sq: Sq, extra = 0): number {

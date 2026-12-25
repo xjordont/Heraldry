@@ -48,7 +48,13 @@ export class Turn {
   private jobs: { j: Job; w: number; laden: Half }[] = [];
   private moveAp: number; private dodge: number;
 
-  constructor(l: Look, u: Unit) {
+  /** How many places and blows are looked at closely. */
+  readonly wide: number;
+  /** On a copy that the planner plays out: fewer targets and spots are compared, and only the most promising ground is weighed. */
+  readonly fast: boolean;
+
+  constructor(l: Look, u: Unit, wide = 6, fast = false) {
+    this.wide = wide; this.fast = fast;
     this.l = l; this.u = u; this.s = l.s; this.k = Math.min(5, Math.max(0, freeAp(u)));
     const s = this.s, g = l.g, w = l.w;
     this.spd = l.pace(u);
@@ -63,7 +69,7 @@ export class Turn {
       const x = l.group(gr.n);
       if (!x.units.length || l.up(gr.n).some((i) => i !== u.id)) continue;
       // What they do to this Hero at once is part of the danger already.
-      this.rest.push({ n: gr.n, cost: x.net < 0 ? Math.min(12, 1 - x.net * TUNE.wake) : 0.5, at: x.units });
+      this.rest.push({ n: gr.n, cost: (x.net < 0 ? Math.min(12, 1 - x.net * TUNE.wake) : 0.5) * l.taste.wake, at: x.units });
     }
     for (const t of l.foes) if (t.kind !== 'monster' && gap(w, u.sq, u.sz, t.sq, t.sz) <= 1 && freeAp(t) > 0 && canReact(s, t)) {
       let n = 0; for (const a of l.arms(t)) if (a.how === 'melee' && !a.power) n = Math.max(n, l.wound(u, l.hit(a, u, -1)));
@@ -114,6 +120,8 @@ export class Turn {
       return { out, key };
     });
     const mine = all.out.get(this.u.id);
+    // Without a common plan everybody goes for everything.
+    if (!l.shares) return l.jobs(this.u).map((j) => ({ j, w: 0.6 }));
     return l.jobs(this.u).map((j) => ({ j, w: mine?.get(all.key(j)) ?? 0.12 }));
   }
   /** What a job is worth from a square, with so many AP left now. `held`: the thing is already in our arms. */
@@ -196,7 +204,7 @@ export class Turn {
       sum = conv(sum, l.hit(a, t, adv));
       out.push(l.blow(t, sum, sure) - (a.power ? this.fee(a.power) : 0));
     }
-    if (a.area) { let more = 0; for (const x of l.foes) if (x !== t && gap(l.w, x.sq, x.sz, t.sq, t.sz) <= a.area) more += l.blow(x, l.hit(a, x, 0), a.sure) * 0.8; for (const x of l.mine) if (x !== u && gap(l.w, x.sq, x.sz, t.sq, t.sz) <= a.area) more -= l.wound(x, l.hit(a, x, 0), a.sure) * 0.6; out[1] += more; }
+    if (a.area) { let more = 0; for (const x of l.foes) if (x !== t && gap(l.w, x.sq, x.sz, t.sq, t.sz) <= a.area) more += l.blow(x, l.hit(a, x, 0), a.sure) * 0.8; for (const x of l.mine) if (x !== u && gap(l.w, x.sq, x.sz, t.sq, t.sz) <= a.area) more -= l.wound(x, l.hit(a, x, 0), a.sure) * 0.6; out[1] += more > 0 ? more * l.taste.area : more; }
     this.gains.set(key, out);
     return out;
   }
@@ -226,7 +234,7 @@ export class Turn {
   private keep(d: { now: number; blows: number }, n: number): number {
     if (n <= 0 || !d.blows || !this.dodge) return 0;
     const each = d.now / d.blows, hp = this.u.hp + this.u.thp;
-    return Math.min(n, d.blows) * each * this.dodge * this.l.hurt(this.u) * (d.now >= hp * 0.6 ? 1.5 : 1);
+    return this.l.taste.keep * Math.min(n, d.blows) * each * this.dodge * this.l.hurt(this.u) * (d.now >= hp * 0.6 ? 1.5 : 1);
   }
 
   private weigh(): void {
@@ -234,7 +242,7 @@ export class Turn {
     for (let j = 0; j <= k; j++) { this.tail.push(-1e9); this.best.push(-1e9); }
     for (const p of this.places) {
       const d = l.danger(u, p.sq), hp = u.hp + u.thp, x = falls(d.all, hp), f = this.fight(p);
-      let v = -d.all * l.hurt(u) - x * l.life(u) + this.work(p.sq, 0) + f.hope;
+      let v = -d.all * l.hurt(u) - x * l.life(u) + this.work(p.sq, 0) + f.hope + l.site(u, p.sq);
       v -= this.wake(p.sq);
       if (p.ap > 0) v -= (p.how === 'walk' ? this.leave + (risk ? risk[p.sq] * (hp <= 8 ? 2.4 : 0.9) : 0) : 0) + p.ap * 0.05;
       this.pos.push(v);
@@ -300,11 +308,11 @@ export class Turn {
     if (at('wait')) add(stay + this.keep(d0, k - at('wait')!.cost.ap) - 0.02, 'wait', () => ({ k: 'wait' }));
     // Go somewhere, and do something there.
     if (this.places.length > 1) {
-      const top: { p: Place; v: number }[] = [];
+      const top: { p: Place; v: number }[] = [], wide = this.wide;
       for (const p of this.places) {
         if (!p.ap) continue;
         const v = this.go2[p.at];
-        if (top.length < 6 || v > top[top.length - 1].v) { top.push({ p, v }); top.sort((a, b) => b.v - a.v || a.p.at - b.p.at); if (top.length > 6) top.length = 6; }
+        if (top.length < wide || v > top[top.length - 1].v) { top.push({ p, v }); top.sort((a, b) => b.v - a.v || a.p.at - b.p.at); if (top.length > wide) top.length = wide; }
       }
       for (const { p, v } of top) add(v, `${p.how} to ${p.sq}${this.aim[p.at]}`, () => this.go(p));
     }
@@ -315,7 +323,7 @@ export class Turn {
       for (const q of this.quarry) { const see = this.aims(a, u.sq, q.t); if (!see) continue; const g = this.gain(i, q.t, see === 2); let v = -1e9; for (let n = 1; n < g.length && n * a.ap <= k; n++) v = Math.max(v, g[n] + this.tail[k - n * a.ap]); shots.push({ a, i, t: q.t, see, v: v - (a.how !== 'melee' && this.beside[u.sq] ? this.shoot * 0.8 : 0) }); }
     });
     shots.sort((a, b) => b.v - a.v || a.t.id - b.t.id || a.i - b.i);
-    for (const x of shots.slice(0, 5)) this.strike(x, at(x.a.id)!, add);
+    for (const x of shots.slice(0, this.wide - 1)) this.strike(x, at(x.a.id)!, add);
     this.sweep(bs, add);
     // Everything else on the bar.
     for (const b of bs) {
@@ -549,7 +557,7 @@ export function aim(t: Turn, b: ActionButton): { v: number; act: ActionDecl; on:
       const us = x.units.filter((y) => !y.no).map((y) => y.u);
       if (!us.length) { if (n.min > 0) return null; sel[n.i] = { ...(sel[n.i] ?? {}), u: [] }; continue; }
       us.sort((a, d) => near(l, u, s.units[a]) - near(l, u, s.units[d]) || a - d);
-      const each = us.slice(0, 8).map((y) => ({ y, v: worth(at({ u: [y] })) })).sort((a, d) => d.v - a.v || a.y - d.y);
+      const each = us.slice(0, t.fast ? 3 : 8).map((y) => ({ y, v: worth(at({ u: [y] })) })).sort((a, d) => d.v - a.v || a.y - d.y);
       const take = each.filter((y, j) => j < n.min || (j < n.max && y.v > (j ? 0.1 : -1e9))).slice(0, Math.max(1, n.max));
       if (!take.length) return null;
       sel[n.i] = { ...(sel[n.i] ?? {}), u: take.map((y) => y.y) };
@@ -560,7 +568,7 @@ export function aim(t: Turn, b: ActionButton): { v: number; act: ActionDecl; on:
     if (n.k === 'pick') { const p = x.picks.find((y) => !y.no); if (!p) return null; opts.push(p.id); continue; }
     if (n.k === 'object') for (const o of x.objects.slice(0, 4)) from.push({ y: { o: [o] }, v: 0 });
     else if (n.k === 'item') for (const o of x.picks.filter((y) => !y.no).slice(0, 4)) from.push({ y: { o: [Number(o.id)] }, v: 0 });
-    else if (n.k === 'area') { for (const q of spots(l, x.squares, 5)) from.push({ y: { at: q }, v: 0 }); } else if (n.k === 'dir') { const step = Math.max(1, Math.floor(x.squares.length / 12)); for (let j = 0; j < x.squares.length; j += step) from.push({ y: { dir: x.squares[j] }, v: 0 }); } else {
+    else if (n.k === 'area') { for (const q of spots(l, x.squares, t.fast ? 2 : 5)) from.push({ y: { at: q }, v: 0 }); } else if (n.k === 'dir') { const step = Math.max(1, Math.floor(x.squares.length / (t.fast ? 6 : 12))); for (let j = 0; j < x.squares.length; j += step) from.push({ y: { dir: x.squares[j] }, v: 0 }); } else {
       // A square: where we would like to be, or where it does the enemy harm.
       const ps = new Map(t.places.map((p) => [p.sq, t.pos[p.at]] as const)), l2 = x.squares.map((q) => ({ q, v: ps.get(q) ?? -5 - Math.min(...l.foes.map((f) => distHalf(l.w, f.sq, f.sz, q, 1)), 40) * 0.05 })).sort((a, d) => d.v - a.v || a.q - d.q);
       const want = Math.max(1, n.min), y = l2.slice(0, want).map((z) => z.q);
