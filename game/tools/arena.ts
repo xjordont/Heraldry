@@ -68,6 +68,11 @@ export function deal(db: Db, seed: number): Deal {
     const bag = (l: string[], q = 1): ItemInst[] => l.map((e) => ({ e, q }));
     const special = hand(db.specialItems.all.map((x) => x.id), at, 4, 19), rest = [...hand(db.potions.all.map((x) => x.id), at, 3, 23), ...hand(db.poisons.all.map((x) => x.id), at, 3, 29), ...hand(db.scrolls.all.map((x) => x.id), at, 3, 31), ...hand(db.gear.all.map((x) => x.id), at, 1, 37)];
     const mine = bag(special), arms: ItemInst[] = [...bag(hand(db.weapons.all.map((x) => x.id), at, 1, 41)), ...(at % 2 ? bag(hand(db.shields.all.map((x) => x.id), at, 1, 43)) : [])];
+    // A material or a quality on what is not special, and one trinket each. A quality that asks for metal finds it.
+    const fine = (of: 'weapon' | 'armour'): string[] => hand(db.qualities.all.filter((x) => x.of === of && !x.plus).map((x) => x.id), at, 1, 53), wq = fine('weapon'), aq = fine('armour');
+    for (const a of arms) a.qual = a.e.startsWith('wpn.') ? wq : aq;
+    if (at % 3 === 0) { const l = db.armours.all.filter((x) => x.metal).map((x) => x.id); mine.unshift({ e: hand(l, at, 1, 59)[0], q: 1, qual: aq }); }
+    rest.push(...hand(db.trinkets.all.map((x) => x.id), at, 1, 61));
     // The starting kit stays at home, so that the special items are the ones that are worn.
     const items = [...mine, ...arms, ...bag(rest)];
     return dress(db, { ...h, items: items.map(({ slot: _, ...x }) => x) });
