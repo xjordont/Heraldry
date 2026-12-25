@@ -18,13 +18,13 @@ You turn printed entries of *Heraldry Skirmish: The Dying Lands* into data that 
 
 ## Work in few, large steps
 
-Every command costs as much as everything you have read so far. So:
+Every command costs as much as everything you have read so far, and the whole project shares one allowance. Authors who first studied the engine used three times what the work needs. So:
 
-- `node tools/pack.ts <batch>` writes your pack and prints its path. It holds each entry's text and data, the rulings about it, and the words that engine authors built for it. Read it once, whole, together with `docs/EFFECTS.md` (the vocabulary).
-- Think, then write the whole spec file in one go, and the whole test file in one go. Then run, read all failures at once, and correct them all before you run again.
-- Run several commands in one call. Print only what you need: `npx vitest run <file> 2>&1 | grep -E "FAIL|Error:|expected|Tests " | cut -c1-220 | head -60`.
-- Read engine source only when a test fails and the vocabulary does not explain why. Then search with `grep -n` and read 40 lines, not a file.
-- Run only your own test files. The computer has 4 cores for everybody.
+1. `node tools/pack.ts <batch>` writes your pack and prints its path. It holds each entry's text and data, the rulings about it, and the words that engine authors built for it. Read this page, your pack, `docs/EFFECTS.md` (the vocabulary), and the model file, and open your lane, in your first two calls.
+2. **Do not read engine source before your first test run.** `docs/EFFECTS.md` describes every word. Think each entry through, then write the whole spec file in one go, and the whole test file in one go.
+3. Typecheck, `checkspecs`, and test in one call. Read all failures at once, and correct them all before you run again. Only when a failure surprises you, and the vocabulary does not explain it: `grep -n` for the word, and read 40 lines, not a file.
+4. Print only what you need: `npx vitest run <file> 2>&1 | grep -E "FAIL|Error:|expected|Tests " | cut -c1-220 | head -60`.
+5. Run only your own test files. The computer has 4 cores for everybody. A batch should take about 20 calls.
 
 ## What you write
 
@@ -46,7 +46,14 @@ At the end: your test file passes, `node tools/checkspecs.ts <batch>` is clean, 
 
 ## If you are the auditor
 
-You did not write the batch, and you do not correct it. For each entry, list every clause of its text, and point to the place in the spec, the data, or the engine that does it. A clause without a place is a finding. Then try to break the likeliest mistake with at least one test for each entry in `tests/unit/audit-<batch>.test.ts`: Large targets, Bosses, Knocked Out allies, Resting Monsters, a second use in the round, two sources at once, the edge of the range, someone immune, and the same effect from two users. Work out the result from the text before you run it, and land the file even where a test fails, because the failure is the finding. In the status file set `"status": "audited"`, `"auditedBy"`, and `"auditedHash"` (the hash in your pack) only where every clause is accounted for and your tests pass. Finding nothing in 30 entries is unusual: look again before you say so.
+You did not write the batch. For each entry, list every clause of its text, and point to the place in the spec, the data, or the engine that does it. A clause without a place is a finding. Then try to break the likeliest mistake with at least one test for each entry in `tests/unit/audit-<batch>.test.ts`: Large targets, Bosses, Knocked Out allies, Resting Monsters, a second use in the round, two sources at once, the edge of the range, someone immune, and the same effect from two users. Work out the result from the text before you run it.
+
+- Every clause accounted for, and your tests pass: `"status": "audited"`, `"auditedBy"`, and `"auditedHash"` (the hash in your pack).
+- A mistake in the batch's own files: correct it there, keep the test that shows it, and set the row to `"tested"` with a note that begins "Corrected by the auditor:". You may not audit your own correction. The next auditor does.
+- A mistake in the engine: leave the failing test, set the row to `"implemented"` with a note, and report it with the example.
+- Never change what an existing test expects, unless the manuscript proves it wrong. Then quote the line beside it.
+
+Finding nothing in 30 entries is unusual: look again before you say so.
 
 ## The test kit
 
