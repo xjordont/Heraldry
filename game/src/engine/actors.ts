@@ -1,0 +1,96 @@
+// Making combatants from profiles, and what they hold in their hands.
+import type { G } from './core.ts';
+import { D, type ActorProfile } from './data.ts';
+import { hasTrait } from './unit.ts';
+import { touch } from './query.ts';
+import type { ItemInst, MonsterState, Side, Sq, State, Uid, Unit, WeaponInst } from './types.ts';
+
+export function blank(o: Partial<Unit> & Pick<Unit, 'key' | 'name' | 'kind' | 'side'>): Unit {
+  return {
+    id: -1, group: 0, sz: 1, sq: -1, z: 0, at: 'reserve', lvl: 1, ab: null, hp: 1, hpMax: 1, thp: 0, ap: 0, apMax: 0, apHeld: 0, nrgHeld: 0, nrg: 0, nrgMax: 0,
+    luck: 0, luckMax: 0, spd: 0, av: 0, wounds: 0, injuries: [], cond: [], lock: [], rules: [], weapons: [], items: [], nat: [], powers: [], tags: [],
+    acted: false, acting: false, acts: 0, chain: 0, spentAp: 0, used: {}, carry: [], mon: null, ...o,
+  };
+}
+/** Puts a combatant into the game. It is on the board once it has a square. */
+export function enlist(s: State, u: Unit): Unit {
+  u.id = s.units.length;
+  s.units.push(u);
+  if (u.group > 0) { const g = s.groups[u.group - 1]; if (g && !g.units.includes(u.id)) g.units.push(u.id); }
+  touch(s);
+  return u;
+}
+const innate = (r: string, s: State): { r: string; id: number; own: Uid } => ({ r, id: s.nextId++, own: -1 });
+/** A Monster, Summon, Hireling, companion, or NPC from its printed profile. */
+export function actor(s: State, p: ActorProfile, o: { side: Side; group?: number; name?: string; scale?: number; noCv?: boolean; cv?: number }): Unit {
+  const hp = p.hp + (p.hpPerScale ?? 0) * (o.scale ?? 1);
+  const mon: MonsterState | null = p.kind === 'monster' ? { m: p.id, lvl: p.lvl, cv: o.cv ?? p.cv, spent: {}, lastHit: -1, ...(p.boss ? { boss: true, bossActs: 0 } : {}), ...(o.noCv ? { noCv: true } : {}) } : null;
+  const u = blank({
+    key: p.id, name: o.name ?? p.name, kind: p.kind, side: o.side, group: o.group ?? 0, sz: p.sz, lvl: p.lvl, ab: p.ab ? [...p.ab] : null, hp, hpMax: hp,
+    apMax: p.kind === 'monster' ? 0 : p.ap, ap: p.kind === 'monster' ? 0 : p.ap, spd: p.spd * 2, av: p.av, tags: [...p.tags], nat: [...p.nat], mon,
+  });
+  for (const r of p.rules) u.rules.push(innate(r, s));
+  if (p.shieldAd) (u.x ??= {}).shieldAd = p.shieldAd;
+  return u;
+}
+
+/* ------------------------------------------------------------------- hands */
+
+export interface Hands { main?: number; off?: number; both?: number }
+const weaponInst = (it: ItemInst, i: number, hands: 1 | 2): WeaponInst | null => {
+  const p = D.weapon(it);
+  if (!p) return null;
+  const qty = p.qty ?? (hasTrait(p, 'thrown') ? 1 : undefined);
+  return { w: it.e, i, hands, ...(it.spent ? { spent: true } : {}), ...(qty !== undefined ? { qty: Math.min(qty, Math.max(1, it.q)) } : {}), ...(it.out ? { out: it.out } : {}), ...(it.coat ? { coat: it.coat } : {}) };
+};
+/** Rebuilds the list of held weapons from the item slots. */
+export function arm(u: Unit): void {
+  const old = new Map(u.weapons.map((w) => [w.i, w]));
+  u.weapons = [];
+  const at = (slot: 'both' | 'main' | 'off'): void => { const i = u.items.findIndex((x) => x.slot === slot && x.q > 0); if (i < 0) return; const w = weaponInst(u.items[i], i, slot === 'both' ? 2 : 1); if (w) u.weapons.push({ ...w, ...pickUp(old.get(i)) }); };
+  at('both'); at('main'); at('off');
+}
+const pickUp = (w: WeaponInst | undefined): Partial<WeaponInst> => (w ? { ...(w.spent ? { spent: true } : {}), ...(w.out ? { out: w.out } : {}), ...(w.coat ? { coat: w.coat } : {}), ...(w.qty !== undefined ? { qty: w.qty } : {}) } : {});
+/** Why these items cannot be held together (7.2), or null. */
+export function handsNo(u: Unit, h: Hands, max = 2): string | null {
+  const l = [h.both, h.main, h.off].filter((x): x is number => x !== undefined && x >= 0);
+  if (new Set(l).size !== l.length) return 'One item cannot be in both hands twice.';
+  if (h.both !== undefined && h.both >= 0 && l.length > 1) return 'Two hands are needed for that.';
+  if ((h.both !== undefined && h.both >= 0 ? 2 : l.length) > max) return 'Not enough hands.';
+  let shields = 0;
+  for (const i of l) {
+    const it = u.items[i];
+    if (!it || it.q <= 0) return 'No such item.';
+    const w = D.weapon(it), sh = D.shield(it);
+    if (sh) shields++;
+    if (!w && !sh && D.slotOf(it) !== 'hands') return 'That is not held in the hands.';
+    const two = i === h.both;
+    if (w && w.hands === 2 && !two) return `${w.name} needs two hands.`;
+    if (two && !(w && (w.hands === 2 || w.versatile))) return 'That is held in one hand.';
+    const req = (w ?? sh)?.req;
+    if (req && u.ab) for (const a in req) if (u.ab[{ STR: 0, DEX: 1, INT: 2, SPI: 3 }[a as 'STR']] < req[a as 'STR']!) return `Needs ${a} ${req[a as 'STR']}.`;
+    if (u.sz === 0 && w && hasTrait(w, 'heavy')) return 'Too heavy for a Small combatant.';
+  }
+  return shields > 1 ? 'Only one shield.' : null;
+}
+/** Changes what is held. Use limits, spent shots, and coatings stay with each item (7.2). */
+export function hold(g: G | null, s: State, u: Unit, h: Hands): void {
+  for (const w of u.weapons) { const it = u.items[w.i]; if (!it) continue; if (w.spent) it.spent = true; else delete it.spent; if (w.out) it.out = w.out; else delete it.out; if (w.coat) it.coat = w.coat; else delete it.coat; }
+  for (const it of u.items) if (it.slot === 'main' || it.slot === 'off' || it.slot === 'both') delete it.slot;
+  for (const k of ['both', 'main', 'off'] as const) { const i = h[k]; if (i !== undefined && i >= 0) u.items[i].slot = k; }
+  u.weapons = [];
+  arm(u);
+  if (u.x) delete u.x.primary;
+  touch(s);
+  g?.emit('item', { u: u.id, k: 'hands', held: u.items.filter((x) => x.slot === 'main' || x.slot === 'off' || x.slot === 'both').map((x) => x.name ?? x.e) });
+}
+/** An item that is gone leaves the hands (thrown away, broken, or used up). */
+export function dropItem(s: State, u: Unit, i: number): void {
+  const it = u.items[i];
+  if (!it) return;
+  delete it.slot;
+  u.weapons = u.weapons.filter((w) => w.i !== i);
+  touch(s);
+}
+export const heldItems = (u: Unit): { i: number; it: ItemInst }[] => u.items.map((it, i) => ({ i, it })).filter(({ it }) => it.slot === 'main' || it.slot === 'off' || it.slot === 'both');
+export type { Sq };

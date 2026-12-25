@@ -260,6 +260,7 @@ export function expire(g: G, m: Expiry): void {
   const s = g.s;
   for (const u of s.units) {
     if (u.at === 'dead' || u.at === 'gone') continue;
+    if (u.at === 'banished' && ends(u.x?.back as unknown as Expiry, m)) g.then('back', { u: u.id });
     if (u.rules.length) detach(g, u, (r) => ends(r.until, m));
     for (let i = u.cond.length - 1; i >= 0; i--) if (u.cond[i] && ends(u.cond[i].until, m)) endCond(g, u, u.cond[i].c, { why: 'ends' });
     if (u.lock.length) u.lock = u.lock.filter((l) => !ends(l.until, m));

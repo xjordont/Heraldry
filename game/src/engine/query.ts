@@ -233,9 +233,9 @@ export const inPlay = (u: Unit): boolean => u.at === 'in';
 export const hasRule = (s: State, id: Uid, path: string): boolean => entries(s, id).some((e) => e.r.path === path || e.r.ent === path);
 const ABI = { STR: 0, DEX: 1, INT: 2, SPI: 3 } as const;
 const ABQ = { STR: 'str', DEX: 'dex', INT: 'int', SPI: 'spi' } as const;
-/** Current ability score. Monsters have none: 0. */
+/** Current ability score. Monsters have none: 0. A Summon keeps the caster's INT and SPI for its printed attacks only (8.2). */
 export function ability(s: State, u: Unit, a: 'STR' | 'DEX' | 'INT' | 'SPI'): number {
-  return (u.ab ? u.ab[ABI[a]] : 0) + (u.ab ? sum(s, ABQ[a], u.id) : 0);
+  return u.ab ? u.ab[ABI[a]] + sum(s, ABQ[a], u.id) : Number(u.x?.[a] ?? 0);
 }
 export const maxHp = (s: State, u: Unit): number => Math.max(1, u.hpMax + sum(s, 'hpMax', u.id));
 export const maxNrg = (s: State, u: Unit): number => Math.max(0, u.nrgMax + sum(s, 'nrgMax', u.id));

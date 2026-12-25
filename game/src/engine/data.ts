@@ -98,6 +98,8 @@ export interface ActorProfile {
   rules: string[];
   nat: string[];
   boss?: boolean;
+  /** Hirelings whose profile grants shield AD (6.15). */
+  shieldAd?: number;
 }
 
 const none = (what: string) => (): never => { throw new Error(`No data loaded: ${what}`); };

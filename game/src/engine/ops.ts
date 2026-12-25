@@ -2,7 +2,7 @@
 import { C } from './content.ts';
 import { defOps, take, type G } from './core.ts';
 import { compile, dice, num, test, type ECtx } from './expr.ts';
-import { ASSAULT, affords, costOf, ctx, dodgeArgs, dodgeResult, ectx, openSrc, rerollBelow, type CheckArgs, type CheckResult, type Ctx } from './flow.ts';
+import { ASSAULT, SCAN, affords, costOf, ctx, dodgeArgs, dodgeResult, ectx, openSrc, rerollBelow, type CheckArgs, type CheckResult, type Ctx } from './flow.ts';
 import { cellsOf, terrKeyOf } from './geom.ts';
 import { AUTO_PATH, prone, teleSquares, wakeGroup } from './move.ts';
 import { ability, hasCond } from './query.ts';
@@ -525,4 +525,5 @@ export function scan(path: string): Scan {
   r.allChecked = r.harmful && r.checks && !outside;
   return r;
 }
+SCAN.of = scan;
 export { ability, attach, AUTO_PATH, lookCtx, on };

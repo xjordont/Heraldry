@@ -61,7 +61,7 @@ function checkMods(g: G, a: CheckArgs, ab: Ability): { n: number; parts: Part[];
   const s = g.s, u = s.units[a.u], parts: Part[] = [], adv = [...(a.adv ?? [])], dis = [...(a.dis ?? [])];
   const src = g.srcOpt(a.sid);
   const c = { src, tgt: a.vs ?? -1, by: src?.by ?? a.vs ?? -1, e: { ab, against: a.against ?? a.kind, kind: a.kind, ...a.e } };
-  let score = ability(s, u, ab);
+  let score = u.ab ? ability(s, u, ab) : 0;
   if (a.cap !== undefined && score > a.cap) score = a.cap;
   parts.push({ n: score, why: ab, ent: '' });
   let n = score;
@@ -242,7 +242,7 @@ export function closeSrc(g: G, src: Src): void {
 
 /** Hooks a Knocked Out holder still answers about themselves. */
 const LATE = new Set<Hook>(['zeroBefore', 'zeroAfter', 'wounded', 'died', 'attached', 'removed', 'condGained', 'condEnded', 'damaged', 'lostHp', 'healed', 'roundEnd', 'roundStart', 'battleEnd', 'attackDone', 'defeats']);
-interface Fired { path: string; own: Uid; hold: Uid; side: Side | 3; grp: number; v?: Record<string, number>; rx?: number; key: string; z?: number }
+interface Fired { path: string; own: Uid; hold: Uid; side: Side | 3; grp: number; v?: Record<string, number>; rx?: number; key: string; z?: number; /** Combatant that a round's event reaches through an Aura or a zone. */ su?: Uid }
 
 /** Did this way through the board go into (or out of) an area? */
 function crosses(s: State, h: Hook, u: Unit, trail: Sq[], inside: (x: Unit) => boolean): boolean {
@@ -253,14 +253,36 @@ function crosses(s: State, h: Hook, u: Unit, trail: Sq[], inside: (x: Unit) => b
 }
 /** Dangerous areas made during play hurt once for each movement (2.9.4). */
 const danger = (en: Entry): boolean => !!en.r.spec.tags?.includes('dangerous');
-function collect(g: G, h: Hook, c: HookCtx): Fired[] {
+/** What the core conditions do at this moment (5.9): `cond.<name>` entries, read from the conditions themselves. */
+function fromConds(g: G, h: Hook, c: HookCtx, out: Fired[]): void {
+  const s = g.s;
+  for (const u of s.units) {
+    if (!u.cond.length || (u.at !== 'in' && u.at !== 'swallowed') || (c.u >= 0 && c.u !== u.id)) continue;
+    for (const k of u.cond) {
+      const r = C.rules.get(`cond.${k.c}`);
+      if (!r?.on.length || (h === 'actEnd' && k.c === 'poisoned' && k.until?.t === 'actEnd' && k.until.n > u.acts)) continue;
+      for (const t of r.on) if (t.at === h) out.push({ path: t.path, own: k.by, hold: u.id, side: u.side, grp: u.group, v: { d: k.d ?? 0 }, key: '' });
+    }
+  }
+}
+/** An event of the round itself reaches everyone in an Aura or a zone, one by one, in the order of 3.6. */
+function reachesAll(g: G, h: Hook, c: HookCtx): Fired[] {
+  const out: Fired[] = [];
+  for (const side of sideOrder(g.s)) for (const u of g.s.units) if (u.side === side && u.at === 'in') out.push(...collect(g, h, { ...c, u: u.id }, true).map((x) => ({ ...x, su: u.id })));
+  return out;
+}
+function collect(g: G, h: Hook, c: HookCtx, only = false): Fired[] {
   const s = g.s, out: Fired[] = [];
+  if (!only) { fromConds(g, h, c, out); if (c.u < 0 && CLOCK.has(h) && hooks(s, h).some((r) => r.aura || r.en.z !== undefined)) out.push(...reachesAll(g, h, c)); }
   const subj = c.u >= 0 ? s.units[c.u] : null;
   const src = g.srcOpt(c.src);
   const crossing = (h === 'enters' || h === 'leaves') && !!c.e?.trail;
   for (const ref of hooks(s, h)) {
     const { t, en } = ref;
     const hold = en.u >= 0 ? s.units[en.u] : null;
+    if (only && !ref.aura && en.z === undefined) continue;
+    // A Boss resolves its own start-of-activation abilities once each round (10175).
+    if (h === 'actStart' && c.e?.later && en.u === c.u) continue;
     if (hold) {
       if (hold.at === 'dead' || hold.at === 'gone') continue;
       if (hold.id !== c.u && (hold.at !== 'in' || hold.hp <= 0)) continue;
@@ -278,7 +300,7 @@ function collect(g: G, h: Hook, c: HookCtx): Fired[] {
     if (t.may && hold && hold.side !== 2 && (hold.hp <= 0 && !LATE.has(h))) continue;
     out.push({ path: t.path, own: cc.own, hold: en.u, side: hold ? hold.side : 3, grp: hold ? hold.group : 999, v: en.inst?.v, key, z: en.z });
   }
-  if (src) for (const i of waiting(src, h, c.u)) out.push({ path: src.rx[i].r, own: src.rx[i].u, hold: src.rx[i].u, side: s.units[src.rx[i].u].side, grp: 0, rx: i, key: '' });
+  if (src && !only) for (const i of waiting(src, h, c.u)) out.push({ path: src.rx[i].r, own: src.rx[i].u, hold: src.rx[i].u, side: s.units[src.rx[i].u].side, grp: 0, rx: i, key: '' });
   return out;
 }
 /** Roles in a trigger: self holds the rule, `it` is the combatant the event is about, tgt the other one in it, by the one who caused it. */
@@ -291,7 +313,18 @@ const CLOCK = new Set<Hook>(['roundStart', 'roundEnd', 'actStart', 'actEnd', 'mo
 /** Is anything listening, among rules and commitments? */
 export function listens(s: State, h: Hook): boolean {
   if (hooks(s, h).length) return true;
+  if (h === 'roundEnd' || h === 'actEnd' || h === 'actStart' || h === 'roundStart') for (const u of s.units) if (u.cond.length) return true;
   for (const src of s.srcs) for (const d of src.rx) if (d.k === 'commit' && d.st === 0 && C.reacts.get(d.r)?.spec.commit === h) return true;
+  return false;
+}
+
+/** Set by ops.ts: what a program does, read without running it. */
+export const SCAN: { of: (path: string) => { harmful: boolean; heals: boolean; buffs: boolean; damaging: boolean } } = { of: () => ({ harmful: true, heals: false, buffs: false, damaging: false }) };
+/** Could the order of these effects change anything? Two of them must concern one combatant, and differ in kind. */
+function matters(l: Fired[]): boolean {
+  const kind = (x: Fired): string => { if (x.rx !== undefined) return 'rx'; const k = SCAN.of(C.trigs.get(x.path)!.prog); return k.harmful || k.damaging ? 'harm' : k.heals || k.buffs ? 'help' : 'other'; };
+  const at = new Map<string, { kind: string; path: string }>();
+  for (const x of l) { const who = String(x.su ?? x.hold), k = kind(x), y = at.get(who); if (y && y.path !== x.path && (y.kind !== k || k === 'other' || k === 'rx')) return true; at.set(who, { kind: k, path: x.path }); }
   return false;
 }
 
@@ -492,7 +525,7 @@ defOps({
     }
     // Several from one side: the leader's controller orders them, unless they are the same.
     const same = list.filter((x) => x.side === list![0].side && (x.side !== 2 || x.grp === list![0].grp));
-    if (!f.v.chosen && same.length > 1 && new Set(same.map((x) => x.path)).size > 1) {
+    if (!f.v.chosen && same.length > 1 && matters(same)) {
       if (list[0].side === 0 || list[0].side === 1) { f.v.order = 1; const lead = s.parties[list[0].side]?.leader ?? list[0].hold; return g.ask(list[0].side, 'order', lead, 'Several effects at once: which is first?', same.map((x, i): Choice => ({ id: String(i), label: nameOf(x), u: x.hold >= 0 ? x.hold : undefined })), { ent: 'rule.3-6' }); }
       if (list[0].side === 2) { const i = g.rd(same.length, 'which effect resolves first', same.map(nameOf)); const x = list.splice(i, 1)[0]; list.unshift(x); }
     }
@@ -516,7 +549,7 @@ defOps({
 
     function nameOf(y: Fired): string { return (y.rx !== undefined ? C.reacts.get(y.path)?.name : C.trigs.get(y.path)?.name) ?? y.path; }
     function start(y: Fired, tr: CTrig): void {
-      const c = f.v.c as HookCtx;
+      const c = y.su === undefined ? (f.v.c as HookCtx) : { ...(f.v.c as HookCtx), u: y.su };
       const en: Entry = { r: { ent: tr.path.split('#')[0], name: tr.name } as any, u: y.hold, inst: y.v ? ({ v: y.v } as any) : null, own: y.own, wi: -1, item: 0, z: y.z };
       const cc = trigCtx(tr, en, c);
       if (y.z !== undefined && c.u >= 0 && s.zones[y.z]) s.units[c.u].used[`mv:${s.zones[y.z].id}`] = 1;

@@ -1,0 +1,525 @@
+// The round: Initiative, the two phases, activations, universal actions, and what follows when someone leaves play (chapters 3 and 4).
+import { defOps, take, type G } from './core.ts';
+import { C } from './content.ts';
+import { dropItem, hold, type Hands } from './actors.ts';
+import { ASSAULT, SCAN, anyReact, closeSrc, costOf, ctx, openSrc, type CheckResult } from './flow.ts';
+import { LEAVE, defeat, die, leave } from './hp.ts';
+import { LOST, unhide } from './attack.ts';
+import { arrive, speedOf, wakeCheck, type Mode } from './move.ts';
+import { nearestPlaces } from './geom.ts';
+import { G2, besideObj, dist, occ, on, view } from './space.ts';
+import { ability, allied, best, entries, globals, hasCond, moved, sum, touch, zoneEntries } from './query.ts';
+import { addCond, canHeal, cond, endCond, endZone, expire, freeAp, gainAp, heal, helpless, human, isEnemy, spendAp, touchUsed } from './unit.ts';
+import type { ActionDecl, Choice, GroupState, Obj, Outcome, PartyState, Side, Sq, State, Uid, Unit, Window } from './types.ts';
+
+/* ------------------------------------------------------------------- facts */
+
+export const fielded = (u: Unit): boolean => u.at === 'in' || u.at === 'swallowed';
+export const party = (s: State, side: Side): PartyState | null => s.parties[side] ?? null;
+/** The Party Leader, or whoever takes that part while the Leader is off the board (3.2). */
+export const leaderOf = (s: State, side: Side): Unit | null => { const p = party(s, side); return p && p.leader >= 0 && on(s.units[p.leader]) ? s.units[p.leader] : null; };
+export const apMaxOf = (s: State, u: Unit): number => (u.apMax <= 0 ? 0 : Math.max(0, u.apMax + sum(s, 'apMax', u.id)));
+/** 3.3: may this combatant be chosen to activate? */
+export function eligible(s: State, u: Unit): boolean {
+  if (!fielded(u) || u.kind === 'monster' || u.acted || u.acting || u.hp <= 0) return false;
+  return u.ap >= 1 || hasCond(u, 'stunned') || hasCond(u, 'sleeping');
+}
+export const hostile = (s: State, u: Unit): Unit[] => s.units.filter((x) => x.at === 'in' && x.hp > 0 && isEnemy(s, u, x));
+/** AP for a universal action after every rule that changes it. */
+export function apFor(s: State, u: Unit, kind: string, x: { base?: number; ent?: string; tgt?: Uid } = {}): number {
+  if (kind === 'stand') { const m = best(s, 'standCost', u.id, 'min'); if (m !== null) return m; }
+  return Math.max(0, (x.base ?? 1) + sum(s, 'costAp', u.id, { tgt: x.tgt, e: { kind, ent: x.ent ?? `act.${kind}` } }));
+}
+
+/* -------------------------------------------------- what other modules add */
+
+/** Set by legal.ts: is there an action that costs nothing? */
+export const MENU: { free: (g: G, u: Unit) => boolean } = { free: () => false };
+/** Set by the scenario module: scoring and round limits (3.5, step 4), and the result when a party is finished. */
+export const JUDGE: { round: (g: G) => void; fallen: (g: G) => void } = { round: () => {}, fallen: (g) => fallen(g) };
+
+/* ---------------------------------------------------------- Relentless Assault */
+
+interface Assault { q: Uid[]; done: Uid[] }
+const boss = (s: State): Unit[] => s.units.filter((u) => u.mon?.boss && on(u));
+const ra = (s: State): Assault => (s.scen.$ra ??= { q: [], done: [] } as any) as unknown as Assault;
+ASSAULT.check = (g, u) => {
+  const s = g.s;
+  if (u.kind !== 'hero' || !boss(s).some((b) => isEnemy(s, b, u))) return;
+  const a = ra(s);
+  if (a.done.includes(u.id)) return;
+  a.done.push(u.id); a.q.push(u.id);
+};
+const nowList = (s: State): Uid[] => (s.scen.$now ??= []) as unknown as Uid[];
+/** 8.2: a Summon's activation right after the caster's. */
+export const soon = (s: State, u: Uid): void => { nowList(s).push(u); };
+
+/* ------------------------------------------------------------- leaving play */
+
+export function dropObj(g: G, u: Unit, o: Obj, sq: Sq = u.sq): void {
+  o.held = -1; o.sq = sq; o.z = u.z;
+  u.carry = u.carry.filter((x) => x !== o.id);
+  touch(g.s); moved(g.s);
+  g.emit('drop', { u: u.id, obj: o.id, sq, name: o.name });
+  g.fire('dropped', { u: u.id, e: { obj: o.id, kind: o.kind } });
+}
+export function takeObj(g: G, u: Unit, o: Obj): void {
+  o.held = u.id; o.sq = -1; delete o.z;
+  u.carry.push(o.id);
+  touch(g.s); moved(g.s);
+  g.emit('pickup', { u: u.id, obj: o.id, name: o.name });
+  g.fire('pickedUp', { u: u.id, e: { obj: o.id, kind: o.kind } });
+}
+LEAVE.gone = (g, u, how, by) => {
+  const s = g.s;
+  if (how !== 'escaped') for (const id of [...u.carry]) { const o = s.objs.find((x) => x.id === id); if (o) dropObj(g, u, o); }
+  for (const z of [...s.zones]) if (z.on === u.id) endZone(g, z, 'its bearer is gone');
+  for (const x of s.units) if (x.at === 'swallowed' && x.by === u.id) g.then('back', { u: x.id, sq: u.sq });
+  moved(s);
+  g.fire('removed', { u: u.id, by, e: { how, kind: u.kind } });
+  g.then('fallen', {});
+};
+LOST.item = (g, u, i) => dropItem(g.s, u, i);
+
+/** Is there still a way for a party whose Heroes are all down to get one back (10.5.10)? */
+export function mayRecover(s: State, side: Side): boolean {
+  const down = s.units.filter((u) => u.kind === 'hero' && u.side === side && u.at === 'in' && u.hp <= 0 && !canHeal(s, u));
+  if (!down.length) return false;
+  const heals = (prog: string): boolean => SCAN.of(prog).heals;
+  for (const u of s.units) {
+    if (u.side !== side || !fielded(u)) continue;
+    if (u.hp <= 0) { if (entries(s, u.id).some((e) => e.r.on.some((t) => (t.at === 'roundEnd' || t.at === 'roundStart') && heals(t.prog)))) return true; continue; }
+    if (u.kind === 'hero') return true;
+    if (entries(s, u.id).some((e) => e.r.acts.some((a) => heals(a.prog)) || e.r.on.some((t) => heals(t.prog))) || u.powers.some((p) => { const x = C.powers.get(p); return !!x && heals(x.prog); })) return true;
+  }
+  return [...zoneEntries(s), ...globals(s)].some((e) => e.r.on.some((t) => heals(t.prog)));
+}
+const standing = (s: State, side: Side): Unit[] => s.units.filter((u) => u.kind === 'hero' && u.side === side && u.hp > 0 && (fielded(u) || u.at === 'banished' || u.at === 'reserve'));
+/** 10.5.10, first two lines, and the same moment in competitive play. */
+export function fallen(g: G): void {
+  const s = g.s;
+  const out = [0, 1].map((side) => { const p = party(s, side as Side); return !!p && !standing(s, side as Side).length && !p.heroes.some((h) => s.units[h].at === 'escaped') && !mayRecover(s, side as Side); });
+  if (s.opts.mode === 'pve') { if (out[0]) conclude(g, { winner: -1, grade: 'catastrophe', why: 'Every Hero has fallen.', coins: [0, 0] }); return; }
+  if (out[0] && out[1]) conclude(g, { winner: -1, grade: 'draw', why: 'Both parties have fallen.', coins: [0, 0] });
+  else if (out[0] || out[1]) conclude(g, { winner: out[0] ? 1 : 0, grade: 'win', why: 'The other party has fallen.', coins: [0, 0] });
+}
+/** Ends the adventure. */
+export function conclude(g: G, o: Outcome): void { if (!g.s.scen.$over) { g.s.scen.$over = 1; g.then('finish', { o }); } }
+
+/* ------------------------------------------------------------- activations */
+
+/** A window for rules that answer the start or the end of an activation. */
+function moment(g: G, u: Unit, w: Window): number | null {
+  if (!anyReact(g.s, w)) return null;
+  const src = openSrc(g, { k: 'rule', by: u.id, ent: 'rule.3-6', name: w === 'actStart' ? 'Activation starts' : 'Activation ends', harmful: false, damaging: false, tg: [u.id], aff: [u.id] });
+  g.push('window', { sid: src.id, w, mover: u.id, e: { mover: u.id } });
+  return src.id;
+}
+const over = (u: Unit): boolean => !!u.x?.cut || !(fielded(u) || u.at === 'burrowed') || u.hp <= 0;
+
+defOps({
+  battle(g, f) {
+    const s = g.s;
+    switch (f.step) {
+      case 0: f.step = 1; s.phase = 'initiative'; g.emit('game.start', { mode: s.opts.mode, scenario: s.opts.scenario }); g.fire('battleStart', { u: -1 }); return;
+      case 1: {
+        take(f);
+        f.step = 2;
+        s.initPrev = s.round > 0 ? s.init : -1;
+        s.round++;
+        s.phase = 'initiative';
+        s.active = -1;
+        s.scen.$ra = { q: [], done: [] };
+        s.scen.$now = [];
+        for (const p of s.parties) if (p) p.passed = false;
+        for (const gr of s.groups) gr.acted = false;
+        const ap: Record<number, number> = {};
+        for (const u of s.units) {
+          u.acted = false; u.apBonus = false; u.apHeld = 0; u.nrgHeld = 0;
+          if (u.mon) u.mon.bossActs = 0;
+          for (const k in u.used) if (k.startsWith('round:')) delete u.used[k];
+          if (fielded(u)) ap[u.id] = u.ap = apMaxOf(s, u);
+        }
+        touch(s);
+        g.emit('round.start', { r: s.round, ap });
+        g.push('initiative', {});
+        return;
+      }
+      case 2: {
+        take(f);
+        f.step = 3;
+        expire(g, { t: 'roundStart', r: s.round });
+        return;
+      }
+      case 3: f.step = 4; g.fire('roundStart', { u: -1 }); return;
+      case 4: f.step = 5; g.push('queue', {}); return;
+      case 5: f.step = 6; g.push(s.monstersFirst ? 'phase.monster' : 'phase.party', {}); return;
+      case 6: take(f); f.step = 7; g.push(s.monstersFirst ? 'phase.party' : 'phase.monster', {}); return;
+      case 7: take(f); f.step = 8; s.phase = 'end'; s.active = -1; g.emit('phase', { k: 'end' }); g.fire('roundEnd', { u: -1 }); return;
+      case 8: {
+        f.step = 9;
+        for (const u of s.units) if (u.at === 'in' && u.hp <= 0 && Number(u.x?.artery ?? 1e9) <= s.round) die(g, u, 'has bled out from a Severed Artery');
+        return;
+      }
+      case 9: {
+        f.step = 10;
+        expire(g, { t: 'roundEnd', r: s.round });
+        for (const u of s.units) if (u.thp > 0) { g.emit('thp', { u: u.id, was: u.thp, now: 0, why: 'the round ends' }); u.thp = 0; }
+        return;
+      }
+      case 10: f.step = 11; g.push('queue', {}); return;
+      case 11: {
+        f.step = 12;
+        for (const u of s.units) { u.ap = 0; u.apHeld = 0; }
+        g.emit('round.end', { r: s.round });
+        JUDGE.round(g);
+        return;
+      }
+      default: take(f); f.step = 1; return;
+    }
+  },
+
+  /** 3.2, and 10.5.4 in solo and cooperative play. */
+  initiative(g, f) {
+    const s = g.s, v = f.v;
+    if (s.opts.mode === 'pve') {
+      const r = g.d(20, 'Initiative'), n = sum(s, 'custom', -1, { e: { k: 'init' } }) + s.units.reduce((m, u) => (u.side === 0 && u.at === 'in' ? m + sum(s, 'custom', u.id, { e: { k: 'init' } }) : m), 0);
+      s.monstersFirst = r + n < 12;
+      s.init = 0;
+      s.turn = 0;
+      g.emit('initiative', { mode: 'pve', r, n, total: r + n, need: 12, first: s.monstersFirst ? 'monster' : 'party', ent: 'rule.10-5-4' });
+      return g.drop();
+    }
+    s.monstersFirst = !!s.scen.$monstersFirst;
+    const sides: Side[] = [0, 1];
+    if (f.step < 2) {
+      if (f.step === 1) { v.who[v.i] = Number((take(f) as string[])[0]); v.i++; f.step = 0; }
+      v.who ??= []; v.i ??= 0;
+      while (v.i < 2) {
+        const side = sides[v.i], l = leaderOf(s, side);
+        if (l) { v.who[v.i++] = l.id; continue; }
+        const hs = s.units.filter((u) => u.kind === 'hero' && u.side === side && on(u));
+        if (hs.length <= 1) { v.who[v.i++] = hs[0]?.id ?? -1; continue; }
+        f.step = 1;
+        return g.ask(side, 'units', -1, 'Who rolls Initiative while the Party Leader is away?', hs.map((u): Choice => ({ id: String(u.id), label: `${u.name} (INT + SPI: ${ability(s, u, 'INT') + ability(s, u, 'SPI')})`, u: u.id })), { ent: 'rule.3-2' });
+      }
+      const rolls = v.who.map((w: Uid, i: number) => { const u = w >= 0 ? s.units[w] : null, r = g.d(20, `Initiative, ${party(s, sides[i])?.name ?? `side ${i + 1}`}`), n = (u ? ability(s, u, 'INT') + ability(s, u, 'SPI') : 0) + sum(s, 'custom', w, { e: { k: 'init' } }); return { u: w, r, n, total: r + n }; });
+      let win = rolls[0].total === rolls[1].total ? -1 : rolls[0].total > rolls[1].total ? 0 : 1, why = '';
+      if (win < 0 && v.who[0] >= 0 && v.who[1] >= 0) { const a = ability(s, s.units[v.who[0]], 'DEX'), b = ability(s, s.units[v.who[1]], 'DEX'); if (a !== b) { win = a > b ? 0 : 1; why = 'higher DEX'; } }
+      if (win < 0 && s.initPrev !== -1) { win = s.initPrev; why = 'won it last round'; }
+      g.emit('initiative', { mode: 'pvpve', rolls, winner: win, why, ent: 'rule.3-2' });
+      if (win < 0) { f.step = 0; return; }
+      s.init = win as Side;
+      f.step = 2;
+      return g.ask(s.init, 'initiative.order', -1, 'You win Initiative. Which party activates first?', sides.map((x): Choice => ({ id: String(x), label: party(s, x)?.name ?? `Side ${x + 1}` })), { ent: 'rule.3-2' });
+    }
+    s.turn = Number((take(f) as string[])[0]) as Side;
+    g.emit('note', { k: 'first', side: s.turn });
+    g.drop();
+  },
+
+  /** 3.3: sides alternate, one combatant at a time, until all have Passed. */
+  'phase.party'(g, f) {
+    const s = g.s;
+    switch (f.step) {
+      case 0: f.step = 1; s.phase = 'party'; g.emit('phase', { k: 'party', first: s.turn }); g.fire('partyPhaseStart', { u: -1 }); return;
+      case 1: {
+        take(f);
+        const ps = s.parties.filter((p): p is PartyState => !!p && !p.passed);
+        if (!ps.length) { f.step = 4; return; }
+        const p = ps.find((x) => x.side === s.turn) ?? ps[0];
+        s.turn = p.side;
+        const l = s.units.filter((u) => u.side === p.side && eligible(s, u));
+        if (!l.length) { p.passed = true; g.emit('pass', { side: p.side }); s.turn = (1 - p.side) as Side; return; }
+        f.step = 2;
+        if (l.length === 1) { f.v.$ = [String(l[0].id)]; return; }
+        return g.ask(p.side, 'activate', -1, 'Choose who activates', l.map((u): Choice => ({ id: String(u.id), label: u.name, u: u.id })), { ent: 'rule.3-3-1' });
+      }
+      case 2: { const u = Number((take(f) as string[])[0]); f.step = 3; g.push('activation', { u }); return; }
+      case 3: take(f); f.step = 1; s.turn = (s.parties.length > 1 && s.parties[1] ? 1 - s.turn : s.turn) as Side; return;
+      case 4: f.step = 5; g.fire('partyPhaseEnd', { u: -1 }); return;
+      default: return g.pop();
+    }
+  },
+
+  /** 3.4: Awake groups in ascending order, their Monsters in random order. */
+  'phase.monster'(g, f) {
+    const s = g.s, v = f.v;
+    switch (f.step) {
+      case 0: f.step = 1; s.phase = 'monster'; s.active = -1; g.emit('phase', { k: 'monster' }); g.fire('monsterPhaseStart', { u: -1 }); return;
+      case 1: f.step = 2; wakeCheck(g); return;
+      case 2: {
+        take(f);
+        const gr = s.groups.find((x) => x.awake && !x.acted && ready(s, x).length > 0);
+        if (!gr) { f.step = 4; return; }
+        v.n = gr.n; f.step = 3;
+        g.emit('note', { k: 'group', n: gr.n, name: gr.name });
+        return;
+      }
+      case 3: {
+        take(f);
+        const gr = s.groups[v.n - 1], l = ready(s, gr);
+        if (!l.length) { gr.acted = true; f.step = 2; return; }
+        const u = l[g.rd(l.length, `Group ${gr.n}: who activates next`, l.map((x) => x.name))];
+        g.push('activation', { u: u.id });
+        return;
+      }
+      case 4: f.step = 5; g.fire('monsterPhaseEnd', { u: -1 }); return;
+      default: return g.pop();
+    }
+  },
+
+  /** One activation of anyone (3.3.1, 3.4.3). v: { u, extra?, assault? }. */
+  activation(g, f) {
+    const s = g.s, v = f.v, u = s.units[v.u];
+    switch (f.step) {
+      case 0: {
+        if (u.x) { delete u.x.cut; delete u.x.moved; delete u.x.line; }
+        if (over(u)) return g.pop(0);
+        v.was = s.active;
+        s.active = u.id;
+        u.acting = true; u.acts++; u.chain = 0; u.spentAp = 0;
+        for (const k in u.used) if (k.startsWith('act:')) delete u.used[k];
+        for (const y of s.units) for (const k in y.used) if (k.startsWith('turn:')) delete y.used[k];
+        let back = false;
+        for (const w of u.weapons) if (w.out) { delete w.out; back = true; }
+        for (const it of u.items) if (it.out) { delete it.out; back = true; }
+        if (u.mon) { u.mon.shakenNow = !!u.mon.shaken; u.mon.shaken = false; v.later = u.mon.boss && (u.mon.bossActs ?? 0) > 0 ? 1 : 0; u.mon.bossActs = (u.mon.bossActs ?? 0) + 1; }
+        touch(s);
+        g.emit('act.start', { u: u.id, ap: u.ap, extra: !!v.extra, assault: v.assault, later: !!v.later, returns: back });
+        if (u.x?.surge) { delete u.x.surge; gainAp(g, u, 1, 'Adrenaline Surge', false); }
+        f.step = 1;
+        expire(g, { t: 'actStart', u: u.id, n: u.acts });
+        return;
+      }
+      case 1: f.step = 2; g.fire('actStart', { u: u.id, e: { later: v.later ?? 0 } }); return;
+      case 2: { f.step = 3; if (over(u)) return; const id = moment(g, u, 'actStart'); if (id !== null) v.sid = id; return; }
+      case 3: {
+        take(f);
+        if (v.sid !== undefined) { const x = g.srcOpt(v.sid); if (x) closeSrc(g, x); delete v.sid; }
+        f.step = 4;
+        if (u.kind !== 'monster') return;
+        f.step = 6;
+        if (over(u)) return;
+        if (hasCond(u, 'prone')) endCond(g, u, 'prone', { why: 'gets up' });
+        if (helpless(s, u)) { g.emit('note', { k: 'helpless', u: u.id }); return; }
+        g.push('ai', { u: u.id, later: v.later ?? 0 });
+        return;
+      }
+      case 4: {
+        // The combatant's own actions, one after the other.
+        take(f);
+        if (over(u) || helpless(s, u)) { f.step = 6; return; }
+        if (freeAp(u) <= 0 && !MENU.free(g, u)) { f.step = 6; return; }
+        f.step = 5;
+        return g.ask(u.side, 'act', u.id, u.name, [], { domain: 'act', ent: 'rule.4-2', ctx: { end: u.spentAp > 0 || freeAp(u) <= 0 } });
+      }
+      case 5: {
+        const a = take(f) as ActionDecl;
+        if (!a || Array.isArray(a) || a.k === 'end') { f.step = 6; return; }
+        f.step = 4;
+        g.push('do', { u: u.id, a });
+        return;
+      }
+      case 6: {
+        take(f);
+        f.step = 7;
+        v.cut = over(u) ? 1 : 0;
+        if (!v.cut) g.fire('actEnd', { u: u.id, e: { later: v.later ?? 0 } });
+        return;
+      }
+      case 7: { f.step = 8; if (over(u)) return; const id = moment(g, u, 'actEnd'); if (id !== null) v.sid = id; return; }
+      case 8: {
+        take(f);
+        if (v.sid !== undefined) { const x = g.srcOpt(v.sid); if (x) closeSrc(g, x); }
+        f.step = 9;
+        expire(g, { t: 'actEnd', u: u.id, n: u.acts });
+        return;
+      }
+      case 9: {
+        f.step = 10;
+        u.acting = false;
+        if (!v.extra || !u.acted) u.acted = v.extra ? u.acted : true;
+        if (u.mon) u.mon.shakenNow = false;
+        if (u.x) delete u.x.cut;
+        s.active = v.was;
+        g.emit('act.end', { u: u.id, ap: u.ap });
+        g.push('unseen', {});
+        return;
+      }
+      case 10: {
+        take(f);
+        f.step = 11;
+        if (u.kind === 'hero' && s.phase === 'party' && u.at !== 'reserve') ASSAULT.check(g, u);
+        g.push('queue', {});
+        return;
+      }
+      default: take(f); return g.pop(1);
+    }
+  },
+
+  /** What waits for the end of an activation or an effect: Summons just created, then a Boss's Relentless Assault. */
+  queue(g, f) {
+    const s = g.s;
+    take(f);
+    if (s.active >= 0) return g.drop();
+    const now = nowList(s);
+    while (now.length) { const u = s.units[now.shift()!]; if (u && on(u) && !u.acted && u.hp > 0 && !party(s, u.side)?.passed) { g.push('activation', { u: u.id }); return; } }
+    const a = ra(s);
+    while (a.q.length) {
+      const h = s.units[a.q[0]], done = (f.v.done ??= []) as Uid[];
+      const b = boss(s).find((x) => !done.includes(x.id) && isEnemy(s, x, h) && s.groups[x.group - 1]?.awake !== false);
+      if (!b) { a.q.shift(); f.v.done = []; continue; }
+      done.push(b.id);
+      if (boss(s).length === 1) { a.q.shift(); f.v.done = []; }
+      g.push('activation', { u: b.id, assault: h.id });
+      return;
+    }
+    g.drop();
+  },
+
+  /** One declared action (4.2). Legality is settled before it gets here. */
+  do(g, f) {
+    const s = g.s, a = f.v.a as ActionDecl, u = s.units[f.v.u];
+    const pay = (kind: string, x: Parameters<typeof apFor>[3] & { name: string } & Record<string, unknown>): void => {
+      const n = apFor(s, u, kind, x);
+      g.emit('action', { u: u.id, k: kind, name: x.name, ap: n, tg: x.tgt !== undefined ? [x.tgt] : [], ent: x.ent ?? `act.${kind}` });
+      spendAp(g, u, n, x.name);
+    };
+    const hush = (): void => { f.step = 90; g.push('unseen', {}); };
+    if (f.step === 0) {
+      f.step = 80;
+      switch (a.k) {
+        case 'move': pay('move', { name: 'Move' }); g.push('move', { u: u.id, mode: a.mode, path: a.path, max: speedOf(s, u, a.mode as Mode), move: 1 }); return;
+        case 'shift': pay('shift', { name: 'Shift' }); g.push('move', { u: u.id, mode: 'shift', path: a.path, max: speedOf(s, u, 'shift') }); return;
+        case 'attack': { const { k: _k, ...d } = a; void _k; pay('attack', { name: 'Attack', tgt: a.t[0] }); f.step = 90; g.push('attack', { u: u.id, ...d }); return; }
+        case 'power': f.step = 90; g.push('cast', { u: u.id, p: a.p, sel: a.sel, ...(a.emp !== undefined ? { emp: a.emp } : {}), ...(a.opts ? { opts: a.opts } : {}) }); return;
+        case 'scroll': f.step = 90; g.push('cast', { u: u.id, p: u.items[a.i].e, item: a.i, sel: a.sel, ...(a.opts ? { opts: a.opts } : {}) }); return;
+        case 'item': f.step = 90; g.push('ability', { u: u.id, r: C.uses.get(u.items[a.i].e)!.path, item: a.i, sel: a.sel, ...(a.opts ? { opts: a.opts } : {}) }); return;
+        case 'ability': f.step = 90; g.push('ability', { u: u.id, r: a.r, sel: a.sel, ...(a.opts ? { opts: a.opts } : {}) }); return;
+        case 'push': pay('push', { name: 'Push', tgt: a.t }); f.step = 10; g.push('check', { u: u.id, ab: 'STR', kind: 'push', why: 'Push', ent: 'rule.5-6-1', vs: a.t, dis: ['Push'] }); return;
+        case 'trip': pay('trip', { name: 'Trip', tgt: a.t }); f.step = 20; g.push('check', { u: u.id, ab: a.ab, kind: 'trip', why: 'Trip', ent: 'rule.5-6-2', vs: a.t, dis: ['Trip'] }); return;
+        case 'stand': pay('stand', { name: 'Stand' }); endCond(g, u, 'prone', { why: 'Stands' }); return;
+        case 'hide': pay('hide', { name: 'Hide' }); addCond(g, u, 'hidden', { by: u.id, ent: 'act.hide' }); return;
+        case 'wait': pay('wait', { name: 'Wait' }); return;
+        case 'douse': pay('douse', { name: 'Put out the flames' }); endCond(g, u, 'burning', { why: 'put out', explicit: true }); return;
+        case 'spot': pay('spot', { name: 'Spot', tgt: a.t }); f.step = 30; g.push('check', { u: u.id, ab: ['INT', 'SPI'], kind: 'spot', why: 'Spot', ent: 'act.spot', sight: true, vs: a.t }); return;
+        case 'reload': { pay('reload', { name: 'Reload' }); const w = u.weapons[a.w]; w.spent = false; const it = u.items[w.i]; if (it) delete it.spent; touch(s); g.emit('item', { u: u.id, k: 'reloaded', e: w.w }); return; }
+        case 'wake': pay('interact', { name: 'Wake an ally', tgt: a.t }); endCond(g, s.units[a.t], 'sleeping', { why: 'woken', explicit: true, by: u.id }); return;
+        case 'bandage': { pay('interact', { name: 'Treat a Severed Artery', tgt: a.t }); const it = u.items[a.i]; it.q--; g.emit('item', { u: u.id, k: 'used', e: it.e, n: 1 }); f.step = 40; g.push('check', { u: u.id, ab: 'INT', kind: 'check', why: 'Bandages', ent: 'inj.2', vs: a.t }); return; }
+        case 'gear': { const h: Hands = { main: a.main, off: a.off, both: a.both }; if (!s.rules.freeGear) pay('interact', { name: 'Change what you hold' }); hold(g, s, u, h); return; }
+        case 'drop': {
+          const it = u.items[a.i];
+          const o: Obj = { id: s.objs.length, kind: 'item', key: it.e, name: it.name ?? C.name(it.e), sq: u.sq, z: u.z, held: -1, acts: ['core.take-item#act.take'], x: { item: { ...it, slot: undefined, q: 1 } as any, pass: true } };
+          g.emit('action', { u: u.id, k: 'drop', name: 'Drop', ap: 0 });
+          it.q--; if (it.q <= 0 || it.slot) dropItem(s, u, a.i);
+          s.objs.push(o); moved(s);
+          g.emit('drop', { u: u.id, obj: o.id, sq: o.sq, name: o.name });
+          return;
+        }
+        case 'interact': f.step = 90; g.push('interact', { u: u.id, o: a.o, how: a.how, sel: a.sel ?? [] }); return;
+        default: throw new Error(`Unknown action ${(a as { k: string }).k}`);
+      }
+    }
+    switch (f.step) {
+      case 10: { const r = take(f) as CheckResult, t = (a as { t: Uid }).t; f.step = 11; if (r.ok && on(s.units[t])) g.push('forced', { u: t, k: 'push', d: 2, from: u.id, by: u.id, sid: -1 }); return; }
+      case 11: case 21: take(f); unhide(g, u); return hush();
+      case 20: { const r = take(f) as CheckResult, t = s.units[(a as { t: Uid }).t]; f.step = 21; if (r.ok && on(t)) addCond(g, t, 'prone', { by: u.id, ent: 'act.trip' }); return; }
+      case 30: { const r = take(f) as CheckResult, t = s.units[(a as { t: Uid }).t]; if (r.ok) endCond(g, t, 'hidden', { why: 'Spotted', explicit: true, by: u.id }); return hush(); }
+      case 40: { const r = take(f) as CheckResult, t = s.units[(a as { t: Uid }).t]; if (r.ok && t.x?.artery) { delete t.x.artery; g.emit('note', { k: 'artery', u: t.id, by: u.id }); } return hush(); }
+      case 80: take(f); return hush();
+      default: take(f); return g.pop(1);
+    }
+  },
+
+  /** 4.3.1: a battlefield object, by one of the ways it offers. v: { u, o, how, sel }. */
+  interact(g, f) {
+    const s = g.s, v = f.v, u = s.units[v.u], o = s.objs.find((x) => x.id === v.o)!, act = C.acts.get(v.how);
+    if (!act) throw new Error(`No way to use an object called ${v.how}`);
+    if (f.step === 0) {
+      const c = ctx({ self: u.id, tgt: u.id, by: u.id, ent: act.ent, sel: v.sel, names: { obj: o.id, okind: o.kind, okey: o.key } });
+      const k = costOf(g, u, { ap: 1, ...act.spec.cost }, c, 'interact');
+      g.emit('interact', { u: u.id, obj: o.id, how: v.how, name: act.name, ap: k.ap, ent: act.ent });
+      spendAp(g, u, k.ap, act.name);
+      if (act.spec.limit) touchUsed(u, `${act.spec.limit}:${act.path}`);
+      f.step = 1;
+      g.push('prog', { c, ps: [{ p: act.prog, i: 0 }] });
+      return;
+    }
+    if (f.step === 1) { take(f); f.step = 2; g.fire('interacted', { u: u.id, e: { obj: o.id, kind: o.kind, how: v.how } }); return; }
+    if (f.step === 2) { f.step = 3; g.push('unseen', {}); return; }
+    take(f);
+    g.pop(1);
+  },
+
+  /** Takes a combatant off the board by a rule. v: { u, how, by }. */
+  gone(g, f) {
+    const s = g.s, u = s.units[f.v.u], how = f.v.how as string, by = (f.v.by ?? -1) as Uid;
+    g.drop();
+    if (u.at === 'dead' || u.at === 'gone') return;
+    if (how === 'dead' && u.kind === 'hero') return die(g, u, f.v.why ?? 'is slain');
+    if (how === 'defeated' || how === 'dead') { u.hp = 0; if (u.kind === 'hero') return die(g, u, 'is slain'); return defeat(g, u, by, -1); }
+    leave(g, u, how === 'escaped' ? 'escaped' : 'gone', by);
+  },
+
+  /** Brings someone back to the board: after a banishment, or out of a Monster. v: { u, sq? }. */
+  back(g, f) {
+    const s = g.s, u = s.units[f.v.u], sq = (f.v.sq ?? u.fromSq ?? u.sq) as Sq;
+    g.drop();
+    if (u.at !== 'banished' && u.at !== 'swallowed') return;
+    const l = nearestPlaces(G2(s), occ(s), u.sz, { sq, sz: u.sz });
+    if (!l.length) return;
+    const was = u.at;
+    u.at = 'in'; delete u.by; delete u.fromSq; if (u.x) delete u.x.back;
+    putAt(g, u, l[g.rd(l.length, `where ${u.name} returns`)], was);
+  },
+
+  /** After someone fell or left: Hirelings without a Hero flee (6.15), and a party may be finished. */
+  fallen(g, f) {
+    const s = g.s;
+    g.drop();
+    if (s.scen.$over) return;
+    for (const side of [0, 1] as Side[]) {
+      const p = party(s, side);
+      if (!p || !p.heroes.length || p.heroes.some((h) => { const u = s.units[h]; return u.hp > 0 && u.at !== 'dead' && u.at !== 'gone'; })) continue;
+      const l = s.units.filter((u) => u.side === side && (u.kind === 'hireling' || u.kind === 'companion') && fielded(u));
+      for (const u of l) { g.emit('note', { k: 'flees', u: u.id, ent: 'rule.6-15' }); u.at = 'gone'; for (const id of [...u.carry]) { const o = s.objs.find((x) => x.id === id); if (o) dropObj(g, u, o); } g.emit('remove', { u: u.id, how: 'flees', sq: u.sq }); moved(s); touch(s); }
+    }
+    JUDGE.fallen(g);
+  },
+
+  /** The end of the adventure. */
+  finish(g, f) {
+    const s = g.s;
+    if (f.step === 0) { f.step = 1; g.fire('battleEnd', { u: -1 }); return; }
+    s.over = f.v.o as Outcome;
+    s.phase = 'over';
+    g.emit('game.over', { ...s.over });
+  },
+});
+
+/** Monsters of a group that have not activated this round. A Boss waits for Relentless Assault (10169). */
+const ready = (s: State, gr: GroupState): Unit[] => gr.units.map((i) => s.units[i]).filter((u) => (u.at === 'in' || u.at === 'burrowed') && !u.acted && u.hp > 0 && (!u.mon?.boss || !!u.x?.phased));
+
+/** Puts a combatant on a square by a rule. */
+export function putAt(g: G, u: Unit, sq: Sq, how: string): void {
+  const s = g.s, gr = G2(s);
+  u.at = 'in'; u.sq = sq;
+  let z = -99;
+  for (let dy = 0, n = u.sz < 2 ? 1 : u.sz; dy < n; dy++) for (let dx = 0; dx < n; dx++) z = Math.max(z, gr.elev[sq + dy * s.map.w + dx]);
+  u.z = z;
+  moved(s); touch(s);
+  g.emit('place', { u: u.id, sq, z, how });
+  arrive(g, u);
+  g.fire('placed', { u: u.id, e: { kind: how } });
+}
+/** Healing outside any Source: potions between rounds, scenario rules. */
+export { heal };
+
+/* ----------------------------------------------- legality of plain actions */
+
+/** Combatants that the acting combatant may reach with an ordinary helping or hostile action. */
+export const near = (s: State, u: Unit, t: Unit): boolean => on(t) && besideUnit(s, u, t);
+const besideUnit = (s: State, u: Unit, t: Unit): boolean => dist(s, u, t) <= 3 && Math.abs(u.z - t.z) < 2;
+export const seen = (s: State, u: Unit, t: Unit, max?: number): boolean => view(s, u, t, max).ok;
+export { allied, cond };
