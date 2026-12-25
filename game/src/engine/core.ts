@@ -21,12 +21,16 @@ export class G {
   ev: Ev[] = [];
   /** Events of the current step that rules may answer. The loop pushes a `trig` frame for them as soon as the handler returns. */
   pending: { h: Hook; c: HookCtx }[] = [];
+  /** Frames to push once the current handler has returned and its events have been answered. */
+  next: { op: string; v: Record<string, any> }[] = [];
   /** Set by index.ts: does anything wait for this hook? Keeps quiet events free. */
   listens: (h: Hook) => boolean = () => true;
   constructor(s: State) { this.s = s; }
 
   /** Announces an event. Whatever answers it runs after the current handler returns and before anything else goes on. */
   fire(h: Hook, c: HookCtx): void { if (this.listens(h)) this.pending.push({ h, c }); }
+  /** Runs a frame after the current handler, once its events have been answered. */
+  then(op: string, v: Record<string, any>): void { this.next.push({ op, v }); }
   /** Ends the top frame without a result: the frame beneath keeps what it was waiting for. */
   drop(): void { this.s.stack.pop(); }
 
@@ -99,6 +103,7 @@ export function run(g: G): void {
     const h = OPS[f.op];
     if (!h) throw new EngineError(`No frame op "${f.op}"`);
     h(g, f);
+    if (g.next.length) { const q = g.next; g.next = []; if (!s.over) for (let j = q.length - 1; j >= 0; j--) s.stack.push({ op: q[j].op, step: 0, v: q[j].v }); }
     if (g.pending.length) { const q = g.pending; g.pending = []; if (!s.over) s.stack.push({ op: 'trig', step: 0, v: { q } }); }
     if (++i > LIMIT) throw new EngineError(`No progress: ${s.stack.slice(-6).map((x) => `${x.op}:${x.step}`).join(' > ')}`);
   }

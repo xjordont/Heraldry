@@ -633,7 +633,9 @@ export type ActionDecl =
   | { k: 'wake'; t: Uid }
   | { k: 'bandage'; t: Uid; i: number }
   | { k: 'gear'; main?: number; off?: number; both?: number }
-  | { k: 'drop'; i: number };
+  | { k: 'drop'; i: number }
+  /** Answers to a question about targets, and to one about a path. */
+  | { k: 'sel'; sel: Sel[] };
 
 /* ------------------------------------------------------------------ events */
 

@@ -11,7 +11,7 @@ import { PHYSICAL, type Ability, type Choice, type Cost, type Declared, type Fra
 /* ------------------------------------------------------------------ context */
 
 /** Plain context of a program: what ECtx is made from. Lives in frames. */
-export interface Ctx { self: Uid; tgt: Uid; by: Uid; own: Uid; it: Uid; src: number; names?: Record<string, any>; v?: Record<string, number>; e?: Record<string, any>; sel?: any[]; ent?: string; emp?: number; opts?: string[] }
+export interface Ctx { self: Uid; tgt: Uid; by: Uid; own: Uid; it: Uid; src: number; names?: Record<string, any>; v?: Record<string, number>; e?: Record<string, any>; sel?: any[]; ent?: string; emp?: number; opts?: string[]; /** Runs as a Reaction: attacks it grants are outside the chain. */ rx?: 1 }
 export const ctx = (o: Partial<Ctx>): Ctx => ({ self: -1, tgt: -1, by: -1, own: o.self ?? -1, it: -1, src: -1, ...o });
 export const ectx = (g: G, c: Ctx): ECtx => ({ s: g.s, self: c.self, tgt: c.tgt, by: c.by, own: c.own, it: c.it, src: g.srcOpt(c.src), names: c.names, v: c.v, e: c.e });
 
@@ -179,7 +179,8 @@ export function reactOptions(g: G, src: Src, w: Window, side: Side, extra: { mov
       for (const a of as) push(u, REACT.reflex, -1, as.length > 1 ? `Reflex Attack (${a.p.name})` : 'Reflex Attack', ap, 0, { id: `${u.id}|${REACT.reflex}:${a.nat ?? a.w}|-1`, w: a.w, nat: a.nat });
     }
   }
-  for (const k of candidates(s, w)) {
+  const cand = w === 'resolve' && src.damaging && candidates(s, 'declare').length ? [...candidates(s, w), ...candidates(s, 'declare')] : candidates(s, w);
+  for (const k of cand) {
     const u = s.units[k.u];
     if (!able(u)) continue;
     const r = k.r, sp = r.spec;
@@ -531,7 +532,7 @@ export function dodgeResult(g: G, src: Src, u: Unit, r: CheckResult): void {
 /** The immediate effect of a Reaction on its source, then its own program. */
 export function runEffect(g: G, src: Src, i: number): void {
   const d = src.rx[i], r = C.reacts.get(d.r)!, sp = r.spec, u = g.s.units[d.u];
-  const c = ctx({ self: d.u, tgt: d.for >= 0 ? d.for : src.by, by: src.by, src: src.id, sel: (d.v?.sel as any[]) ?? undefined, ent: r.rule.ent });
+  const c = ctx({ self: d.u, tgt: d.for >= 0 ? d.for : src.by, by: src.by, src: src.id, sel: (d.v?.sel as any[]) ?? undefined, ent: r.rule.ent, rx: 1 });
   d.st = 1;
   const e = sp.effect;
   if (r.prog) g.push('prog', { c, ps: [{ p: r.prog, i: 0 }] });

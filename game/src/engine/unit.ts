@@ -287,11 +287,11 @@ export function condBlocked(s: State, u: Unit, c: CondName, by: Uid, src?: Src |
   return null;
 }
 /** Set by space.ts. */
-export const WATER: { swimming: (s: State, u: Unit) => boolean; any: (s: State, u: Unit) => boolean } = { swimming: () => false, any: () => false };
+export const WATER: { swimming: (s: State, u: Unit) => boolean; any: (s: State, u: Unit) => boolean; /** Stands on Slippery Terrain. */ slick: (s: State, u: Unit) => boolean } = { swimming: () => false, any: () => false, slick: () => false };
 export const swimming = (s: State, u: Unit): boolean => WATER.swimming(s, u);
 export const inWater = (s: State, u: Unit): boolean => WATER.any(s, u);
 
-export function addCond(g: G, u: Unit, c: CondName, o: { by?: Uid; d?: number; until?: Expiry; ent?: string; src?: Src | null; of?: Uid } = {}): boolean {
+export function addCond(g: G, u: Unit, c: CondName, o: { by?: Uid; d?: number; until?: Expiry; ent?: string; src?: Src | null; of?: Uid; /** Direction of travel, for Slippery Terrain (2.9.5). */ dir?: number; /** Does not slide. */ calm?: boolean } = {}): boolean {
   const s = g.s, by = o.by ?? -1;
   if (u.at === 'dead' || u.at === 'gone' || (u.hp <= 0 && u.kind !== 'hero')) return false;
   if (u.mon?.boss && by >= 0 && BOSS_SUB.has(c)) { shake(g, u, C.name(`cond.${c}`)); return false; }
@@ -316,6 +316,7 @@ export function addCond(g: G, u: Unit, c: CondName, o: { by?: Uid; d?: number; u
   g.emit('cond', { u: u.id, by, c, d: o.d, until: exp, ent: o.ent, src: o.src?.id });
   g.fire('condGained', { u: u.id, by, src: o.src?.id, e: { c } });
   if (c === 'prone' || c === 'hidden' || c === 'knockedOut') moved(s);
+  if (c === 'prone' && !o.calm && u.at === 'in' && WATER.slick(s, u)) g.then('slip', { u: u.id, by, dir: o.dir ?? -1 });
   if (c === 'sleeping' && !hasCond(u, 'prone')) addCond(g, u, 'prone', { by, ent: o.ent, src: o.src });
   if (c === 'invisible' || c === 'hidden') touch(s);
   return true;

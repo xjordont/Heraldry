@@ -18,6 +18,8 @@ export const distTo = (s: State, a: Unit, sq: Sq): Half => distHalf(s.map.w, a.s
 export const on = (u: Unit): boolean => u.at === 'in' && u.sq >= 0;
 export const adj = (s: State, a: Unit, b: Unit): boolean => on(a) && on(b) && inMelee(grid(s), a.sq, a.sz, a.z, b.sq, b.sz, b.z, 1);
 export const reaches = (s: State, a: Unit, b: Unit, r: number): boolean => on(a) && on(b) && r > 0 && inMelee(grid(s), a.sq, a.sz, a.z, b.sq, b.sz, b.z, r);
+/** The same for a combatant that would stand somewhere else. */
+export const inMeleeAt = (s: State, a: Unit, sq: Sq, sz: Unit['sz'], z: number, r: number): boolean => on(a) && r > 0 && inMelee(grid(s), a.sq, a.sz, a.z, sq, sz, z, r);
 export const higherThan = (a: Unit, b: Unit): boolean => a.z - b.z >= 2;
 
 /** Adjacent to an enemy that is not Knocked Out (5.1). */
@@ -202,6 +204,7 @@ export function nearTerrain(s: State, u: Unit, name: string, r: number): boolean
   return false;
 }
 WATER.swimming = (s, u) => on(u) && (() => { const g = grid(s); for (const d of footprint(g.w, u.sz)) if (g.tags[u.sq + d] & TAG.deep && g.elev[u.sq + d] === u.z) return true; return false; })();
+WATER.slick = (s, u) => (tagsUnder(s, u) & TAG.slippery) !== 0;
 WATER.any = (s, u) => (tagsUnder(s, u) & (TAG.shallow | TAG.deep)) !== 0;
 
 /** Height of the surface at a combatant's place. */
