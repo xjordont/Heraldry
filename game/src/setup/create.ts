@@ -46,7 +46,7 @@ export interface Built { hero: HeroRecord; coins: number; storage: ItemInst[]; d
 export interface Fault { code: string; text: string; line: number }
 
 /** The mark of a Ratkin whose ancestry was rolled (2165). Marks are rule paths: the engine gives them to the Hero. */
-export const RATKIN_MARK = 'rule.6-6.rare-ancestry-table.ratkin';
+export const RATKIN_MARK = 'rule.6-6.rare-ancestry-table';
 
 /* ----------------------------------------------------------------- equipment */
 
@@ -75,6 +75,9 @@ function quick<T>(f: (it: ItemInst) => T): (it: ItemInst) => T {
 const at = (a: Ability): number => ABILITIES.indexOf(a);
 export const isRare = (db: Db, anc: string): boolean => !!db.ancestries.find(anc)?.rare;
 export const isSmall = (db: Db, anc: string): boolean => db.ancestries.find(anc)?.sz === 0;
+/** The class with its article: 'an Assassin'. */
+export const aClass = (k: { name: string }): string => `${/^[AEIOU]/.test(k.name) ? 'an' : 'a'} ${k.name}`;
+const upper = (x: string): string => x[0].toUpperCase() + x.slice(1);
 export const and = (l: readonly string[]): string => (l.length < 3 ? l.join(' and ') : `${l.slice(0, -1).join(', ')}, and ${l[l.length - 1]}`);
 const TABLES = ['weapons', 'armours', 'shields', 'gear', 'potions', 'poisons', 'scrolls', 'specialItems', 'trinkets', 'profileItems'] as const;
 const baseOf = (db: Db, e: string): { name: string; cost?: number | null } | undefined => { for (const t of TABLES) { const x = (db[t] as { find(id: string): { name: string; cost?: number | null } | undefined }).find(e); if (x) return x; } return undefined; };
@@ -82,11 +85,28 @@ const baseOf = (db: Db, e: string): { name: string; cost?: number | null } | und
 export const isItem = (db: Db, e: string): boolean => !!baseOf(db, e);
 /** 'Masterwork Dagger'. */
 export function itemName(db: Db, it: Pick<ItemInst, 'e' | 'qual' | 'name'>): string { return it.name ?? [...(it.qual ?? []).map((q) => db.qualities.find(q)?.name ?? q), baseOf(db, it.e)?.name ?? it.e].join(' '); }
-type Holder = Pick<HeroRecord, 'anc' | 'ab'>;
-/** Why this Hero may not equip this item (2061, 3386), or null. Requirements are read against the scores on the Hero sheet. */
-export function equipNo(db: Db, h: Holder, it: ItemInst): string | null {
-  const g = gear(db), w = g.weapon(it), p = [w, g.armour(it), g.shield(it)], name = itemName(db, it);
-  for (const x of [...p, db.specialItems.find(it.e)]) for (const [a, n] of Object.entries(x?.req ?? {}) as [Ability, number][]) if (h.ab[at(a)] < n) return `The ${name} needs ${a} ${n}, and this Hero has ${a} ${h.ab[at(a)]}.`;
+/** What has to be known of somebody who wants to equip something. Without a class, a Level, or items, only the scores of the record count. */
+type Holder = Pick<HeroRecord, 'anc' | 'ab'> & Partial<Pick<HeroRecord, 'cls' | 'lvl' | 'items'>>;
+type Scores = [number, number, number, number];
+const HYBRID = 'cls.hybrid.1-primary-casting-score';
+/** The Automatic Special Abilities that a Hero has at their Level (2722). */
+const automatic = (db: Db, cls: string, lvl: number): string[] => db.classes.get(cls).abilities.filter((x) => (db.classAbilities.find(x)?.level ?? 1) <= lvl);
+const needs = (db: Db, it: ItemInst): [Ability, number][] => { const g = gear(db); return [g.weapon(it), g.armour(it), g.shield(it), db.specialItems.find(it.e)].flatMap((x) => Object.entries(x?.req ?? {}) as [Ability, number][]); };
+/** Items in their place that change a number for good. One that its bearer may not equip gives nothing (3386). */
+const working = (db: Db, h: Holder, but: readonly string[] = []): string[] => (h.items ?? []).filter((x) => x.slot && x.slot !== 'consumable' && x.q > 0 && BONUS[x.e] && !but.includes(x.e) && !equipNo(db, h, x, but)).map((x) => x.e);
+/** Of several items that change one number, the highest bonus and the worst penalty count, and nothing else (3432). */
+const ofItems = (l: readonly number[]): number => Math.max(0, ...l) + Math.min(0, ...l);
+/** The scores that count now: those of the record, the +1 of a Hybrid from Level 7 (2736), and what equipped items change (2053). Items named in `but` are left out. */
+export function scoresNow(db: Db, h: Holder, but: readonly string[] = []): Scores {
+  const out = [...h.ab] as Scores, cast = h.cls ? db.classes.find(h.cls)?.cast : null;
+  if (cast && automatic(db, h.cls!, h.lvl ?? 1).includes(HYBRID)) out[at(cast)]++;
+  if (h.items?.some((x) => x.slot && BONUS[x.e]?.(1).ab)) { const l = working(db, h, but).map((e) => BONUS[e](1).ab ?? {}); ABILITIES.forEach((a, i) => { out[i] += ofItems(l.map((x) => x[a] ?? 0)); }); }
+  return out;
+}
+/** Why this Hero may not equip this item (2061, 3386), or null. Requirements are read against the scores that count now. What the item itself does to a score is left out: its bonus never helps (3386), and its Carrying Cost never forbids it. */
+export function equipNo(db: Db, h: Holder, it: ItemInst, but: readonly string[] = []): string | null {
+  const w = gear(db).weapon(it), name = itemName(db, it), req = needs(db, it), ab = req.length ? scoresNow(db, h, [...but, it.e]) : h.ab;
+  for (const [a, n] of req) if (ab[at(a)] < n) return `The ${name} needs ${a} ${n}, and this Hero has ${a} ${ab[at(a)]}.`;
   if (isSmall(db, h.anc) && w?.traits.includes('heavy')) return `The ${name} is Heavy, and a Small Hero cannot equip it.`;
   return null;
 }
@@ -101,24 +121,28 @@ export function stopsCasting(db: Db, trad: Tradition | undefined, it: ItemInst):
   return (!!a?.castMetal && l.includes('chest')) || (!!w?.metal && !w.traits.includes('elven') && l.includes('weapon')) || (!!s?.metal && l.includes('shield'));
 }
 const WEAR: Record<string, Slot> = { chest: 'chest', head: 'head', cloak: 'cloak', gloves: 'gloves', boots: 'boots', belt: 'belt', neck: 'neck' };
-/** Named permanent items count toward the limit of 5 (3389). */
-const isPermanent = (e: string): boolean => e.startsWith('itm.');
+/** Named permanent items count toward the limit of 5, and consumable ones do not (3389). */
+const isPermanent = (db: Db, e: string): boolean => e.startsWith('itm.') && !db.specialItems.find(e)?.consumable;
+export const PERMANENT_MAX = 5;
 /** Items by index in the Hands. One index in both hands means two of a stack. */
 export interface Hands { main?: number; off?: number; both?: number }
+const HANDS = ['both', 'main', 'off'] as const;
+/** The same Hero with these items in the hands, and with everything else worn as before. It matters only when an item changes a score. */
+const holding = <T extends Holder & Pick<HeroRecord, 'items'>>(h: T, x: Hands): T => (h.items.some((it) => BONUS[it.e]?.(1).ab) ? { ...h, items: h.items.map(({ slot, ...it }, i) => { const s = HANDS.find((k) => x[k] === i) ?? (slot && !(HANDS as readonly string[]).includes(slot) ? slot : undefined); return s ? { ...it, slot: s } : it; }) } : h);
 /** Why these items cannot be held together (3396), or null. */
-export function handsNo(db: Db, h: Holder & Pick<HeroRecord, 'items'>, x: Hands): string | null {
-  const g = gear(db), l = (['both', 'main', 'off'] as const).filter((k) => x[k] !== undefined);
+export function handsNo(db: Db, was: Holder & Pick<HeroRecord, 'items'>, x: Hands): string | null {
+  const g = gear(db), h = holding(was, x), l = HANDS.filter((k) => x[k] !== undefined);
   if (x.both !== undefined && l.length > 1) return 'Two hands are all that a Hero has.';
   if (x.main !== undefined && x.main === x.off && !((h.items[x.main]?.q ?? 0) > 1)) return 'One item cannot be in both hands.';
   let shields = 0;
   for (const k of l) {
-    const it = h.items[x[k]!], w = it && g.weapon(it), no = it && equipNo(db, h, it);
+    const it = h.items[x[k]!], w = it && g.weapon(it), no = it && equipNo(db, h, it), two = it && (w ? w.hands === 2 : db.specialItems.find(it.e)?.hands === 2);
     if (!it) return 'There is no such item.';
     if (no) return no;
     if (g.shield(it)) shields++;
     if (g.slotOf(it) !== 'hands' && !w) return `The ${itemName(db, it)} is not held in the hands.`;
-    if (k !== 'both' && w?.hands === 2) return `The ${itemName(db, it)} needs both hands.`;
-    if (k === 'both' && !(w && (w.hands === 2 || w.versatile))) return `The ${itemName(db, it)} is held in one hand.`;
+    if (k !== 'both' && two) return `The ${itemName(db, it)} needs both hands.`;
+    if (k === 'both' && !two && !w?.versatile) return `The ${itemName(db, it)} is held in one hand.`;
   }
   return shields > 1 ? 'A Hero can use only one shield.' : null;
 }
@@ -162,28 +186,31 @@ export function holds(db: Db, h: Holder & Pick<HeroRecord, 'items' | 'cls'>, wan
   for (const j of sh) put({ off: j });
   return out.sort((a, b) => b.v - a.v);
 }
-/** Equips a Hero (3388): the best armour that may be worn and does not stop the casting, one item for each other place, and the best use of the hands. Slots that are taken are cleared first. `hands` settles what is held, and two of one stack become two items. */
+/** Equips a Hero (3388): the best armour that may be worn and does not stop the casting, the best use of the hands, and then one item for each other place, as long as no more than 5 Permanent Special Items are equipped in all (3389). Slots that are taken are cleared first. `hands` settles what is held, and two of one stack become two items. */
 export function dress(db: Db, h: HeroRecord, want: Want = {}, hands?: Hands): HeroRecord {
   const g = gear(db), items: ItemInst[] = h.items.map(({ slot: _, ...x }) => x), out: HeroRecord = { ...h, items }, trad = db.classes.find(h.cls)?.powers?.trad, taken = new Set<string>();
-  const chest = items.map((it, i) => ({ i, a: g.armour(it) })).filter((x) => x.a && !equipNo(db, h, items[x.i]) && !hinders(db, trad, want, items[x.i])), dex = h.ab[1];
+  const chest = items.map((it, i) => ({ i, a: g.armour(it) })).filter((x) => x.a && !equipNo(db, out, items[x.i]) && !hinders(db, trad, want, items[x.i])), dex = h.ab[1];
   // The Armour Die, less what the DEX Pen and the Max Speed take away from someone who lives by them.
   const rate = (a: NonNullable<(typeof chest)[0]['a']>): number => (a.ad + 1) / 2 + a.adFlat + a.av + a.dexPen * (dex > 2 ? 0.55 : 0.2) - Math.max(0, 6 - (a.maxSpeed ?? 9)) * 0.3 + 0.1 * a.quals.length;
   chest.sort((p, q) => rate(q.a!) - rate(p.a!));
   if (chest.length) items[chest[0].i].slot = 'chest';
-  let rings = 0, special = isPermanent(chest.length ? items[chest[0].i].e : '') ? 1 : 0;
+  const best = hands ? null : holds(db, out, want)[0], x = hands ?? (best && best.v > -8 ? best.x : {}), twin = x.main !== undefined && x.main === x.off;
+  for (const k of HANDS) { const i = x[k]; if (i !== undefined) items[i].slot = k; }
+  // Both items of a pair count, and a stack of two is a pair.
+  let rings = 0, special = items.filter((it) => it.slot && isPermanent(db, it.e)).length + (twin && isPermanent(db, items[x.main!].e) ? 1 : 0);
   items.forEach((it) => {
-    const s = g.slotOf(it);
-    if (it.slot || !s || s === 'hands' || s === 'chest' || equipNo(db, h, it) || (isPermanent(it.e) && special >= 5)) return;
-    if (s === 'ring' ? rings >= 2 : taken.has(s) || !WEAR[s]) return;
-    it.slot = s === 'ring' ? (['ring1', 'ring2'] as const)[rings++] : WEAR[s];
-    taken.add(s);
-    if (isPermanent(it.e)) special++;
+    const s = g.slotOf(it), named = isPermanent(db, it.e);
+    if (it.slot || !s || s === 'hands' || s === 'chest' || (s === 'ring' ? rings >= 2 : taken.has(s) || !WEAR[s]) || (named && special >= PERMANENT_MAX) || equipNo(db, out, it)) return;
+    it.slot = s === 'ring' ? (['ring1', 'ring2'] as const)[rings] : WEAR[s];
+    // A Carrying Cost lowers a score (4913), and nothing that is equipped already may lose its requirement by it.
+    if (BONUS[it.e]?.(1).ab && items.some((y) => y.slot && equipNo(db, out, y))) { delete it.slot; return; }
+    if (s === 'ring') rings++; else taken.add(s);
+    if (named) special++;
   });
-  const best = hands ? null : holds(db, out, want)[0], x = hands ?? (best && best.v > -8 ? best.x : {});
-  if (x.main !== undefined && x.main === x.off) {
-    const it = items[x.main], q = it.q;
-    items.splice(x.main, 1, { ...it, q: 1, slot: 'main' }, { ...it, q: 1, slot: 'off' }, ...(q > 2 ? [{ ...it, q: q - 2 }] : []));
-  } else for (const k of ['main', 'off', 'both'] as const) { const i = x[k]; if (i !== undefined) items[i].slot = k; }
+  if (twin) {
+    const { slot: _, ...it } = items[x.main!], q = it.q;
+    items.splice(x.main!, 1, { ...it, q: 1, slot: 'main' }, { ...it, q: 1, slot: 'off' }, ...(q > 2 ? [{ ...it, q: q - 2 }] : []));
+  }
   out.items = stack(items);
   return out;
 }
@@ -192,24 +219,29 @@ export function dress(db: Db, h: HeroRecord, want: Want = {}, hands?: Hands): He
 
 /** The maximums and derived values of 6.4 (2067 to 2100) that follow from the sheet alone. */
 export interface Sheet { hp: number; nrg: number; luck: number; spd: number; sz: 'S' | 'M' | 'L' | 'H'; init: number; ab: [number, number, number, number]; cast: Ability | null }
-interface Bonus { hp?: number; nrg?: number; luck?: number; spd?: number; /** Only while metal Chest armour is equipped. */ metal?: boolean }
-/** Rules of creation and advancement that change a maximum for good. The tests hold them against the printed sentences. */
+interface Bonus { hp?: number; nrg?: number; luck?: number; spd?: number; ab?: Partial<Record<Ability, number>>; /** Only while metal Chest armour is equipped. */ metal?: boolean; /** A Max Speed. */ cap?: number }
+/** Rules of creation and advancement, equipped items (7.17), and lingering injuries (5.8.1) that change a number of the sheet for as long as the Hero has them. The tests hold them against the printed sentences. */
 export const BONUS: Record<string, (lvl: number) => Bonus> = {
   'bg.farmer': () => ({ hp: 3 }), 'bg.courier': () => ({ spd: 1 }), 'bg.apprentice': () => ({ nrg: 2 }),
   'gen.bulwark': () => ({ hp: 4, metal: true }), 'gen.inner-light': () => ({ hp: 3 }), 'gen.fleet': () => ({ spd: 2 }), 'tal.paladin.aura-of-courage': () => ({ spd: 1 }),
   'tal.rogue.impossible-fortune': () => ({ luck: 3 }), 'tal.wizard.arcane-reserve': (l) => ({ nrg: 1 + l }), 'tal.sorcerer.living-conduit': () => ({ hp: 4, nrg: 4 }),
   'cls.caster.4-max-nrg': () => ({ nrg: 4 }),
+  'itm.hanged-mans-knucklebone': () => ({ luck: 1 }), 'itm.cloak-of-eternity': () => ({ hp: 4 }), 'itm.boots-of-the-infinite-gale': () => ({ spd: 4 }), 'itm.belt-of-the-titans': () => ({ ab: { STR: 1 } }), 'itm.amulet-of-immortality': () => ({ hp: 5 }), 'itm.charm-of-epic-luck': () => ({ luck: 2 }),
+  // Carrying Costs (4913, 5014).
+  'itm.the-hollow-crown': () => ({ ab: { SPI: -1 } }), 'itm.vanes-iron-cage': () => ({ ab: { SPI: -2 } }),
+  'inj.3': () => ({ hp: -4 }), 'inj.6': () => ({ spd: -2 }), 'inj.13': () => ({ nrg: -3 }), 'inj.14': () => ({ cap: 4 }), 'inj.15': () => ({ hp: -2 }), 'inj.19': () => ({ spd: -1 }),
 };
 export function sheet(db: Db, h: HeroRecord): Sheet {
-  const k = db.classes.get(h.cls), a = db.ancestries.get(h.anc), g = gear(db), ab = [...h.ab] as Sheet['ab'], cast = k.cast ?? null;
-  const own = [h.bg, ...h.talents, ...k.abilities.filter((x) => (db.classAbilities.find(x)?.level ?? 1) <= h.lvl)];
-  if (cast && own.includes('cls.hybrid.1-primary-casting-score')) ab[at(cast)]++;
+  const k = db.classes.get(h.cls), a = db.ancestries.get(h.anc), g = gear(db), ab = scoresNow(db, h), cast = k.cast ?? null, items = working(db, h).map((e) => BONUS[e](h.lvl));
+  const own = [h.bg, ...h.talents, ...automatic(db, h.cls, h.lvl), ...h.injuries.map((n) => `inj.${n}`)].flatMap((x) => BONUS[x]?.(h.lvl) ?? []);
   const chest = h.items.find((i) => i.slot === 'chest'), arm = chest ? g.armour(chest) : null, held = h.items.filter((i) => i.slot === 'main' || i.slot === 'off').map((i) => g.shield(i));
-  const sum = { hp: h.hpMax, nrg: 0, luck: h.luckMax, spd: h.fixed?.spd ?? a.spd };
-  if (k.archetype !== 'Martial' && cast) sum.nrg = Math.max(0, h.lvl + 2 * ab[at(cast)]);
-  for (const x of own) { const b = BONUS[x]?.(h.lvl); if (!b || (b.metal && !arm?.metal)) continue; sum.hp += b.hp ?? 0; sum.nrg += b.nrg ?? 0; sum.luck += b.luck ?? 0; sum.spd += b.spd ?? 0; }
-  for (const p of [arm, ...held]) if (p?.maxSpeed !== null && p?.maxSpeed !== undefined) sum.spd = Math.min(sum.spd, p.maxSpeed);
-  return { hp: Math.max(1, sum.hp), nrg: k.archetype === 'Martial' ? 0 : Math.max(0, sum.nrg), luck: Math.max(0, sum.luck), spd: sum.spd, sz: (['S', 'M', 'L', 'H'] as const)[a.sz], init: ab[2] + ab[3], ab, cast };
+  const more = (s: 'hp' | 'nrg' | 'luck' | 'spd'): number => own.reduce((n, b) => n + (b.metal && !arm?.metal ? 0 : b[s] ?? 0), 0) + ofItems(items.map((b) => b[s] ?? 0));
+  const caps = [arm?.maxSpeed, ...held.map((p) => p?.maxSpeed), ...own.map((b) => b.cap)].filter((n): n is number => n !== null && n !== undefined);
+  return {
+    hp: Math.max(1, h.hpMax + more('hp')), nrg: k.archetype === 'Martial' ? 0 : Math.max(0, (cast ? Math.max(0, h.lvl + 2 * ab[at(cast)]) : 0) + more('nrg')), luck: Math.max(0, h.luckMax + more('luck')),
+    // Fractured Leg and Pierced Thigh leave a Speed of 1" at least (5.8.1).
+    spd: Math.max(1, Math.min((h.fixed?.spd ?? a.spd) + more('spd'), ...caps)), sz: (['S', 'M', 'L', 'H'] as const)[a.sz], init: ab[2] + ab[3], ab, cast,
+  };
 }
 
 /* ----------------------------------------------------------- Talents and Powers */
@@ -232,12 +264,12 @@ export function generalNo(db: Db, cls: string, id: string, has: readonly string[
   const k = db.classes.get(cls), t = db.talents.get(id), l = listsOf(k);
   if (has.includes(id)) return `This Hero has ${t.name} already.`;
   if (!l.includes(t.list!)) return `${k.archetype} classes choose from the ${and(l)} lists, and ${t.name} is on the ${t.list} list.`;
-  return usesNrg(t) && !k.nrg ? `${t.name} uses NRG, and a ${k.name} has none.` : null;
+  return usesNrg(t) && !k.nrg ? `${t.name} uses NRG, and ${aClass(k)} has none.` : null;
 }
 /** Why a Hero may not choose this Class Talent as a Talent of this tier (2713), or null. */
 export function talentNo(db: Db, cls: string, id: string, tier: string, has: readonly string[]): string | null {
   const t = db.talents.get(id);
-  if (t.cls !== cls) return `${t.name} is not a ${db.classes.get(cls).name} Talent.`;
+  if (t.cls !== cls) return `${t.name} is not ${aClass(db.classes.get(cls))} Talent.`;
   if (t.tier !== tier) return `This choice is for ${tier[0].toUpperCase()}${tier.slice(1)} Talents.`;
   if (has.includes(id)) return `This Hero has ${t.name} already.`;
   const miss = (t.requires ?? []).filter((x) => !has.includes(x));
@@ -248,7 +280,7 @@ export const tierAt = (k: Pick<Class, 'powers'>, lvl: number): number => Math.ma
 /** Why this Hero cannot learn this Power now (5378 to 5386), or null. */
 export function powerNo(db: Db, cls: string, lvl: number, id: string, has: readonly string[]): string | null {
   const k = db.classes.get(cls), p = db.powers.get(id), top = tierAt(k, lvl);
-  if (!k.powers) return `A ${k.name} learns no Powers.`;
+  if (!k.powers) return `${upper(aClass(k))} learns no Powers.`;
   if (p.trad !== k.powers.trad) return `${p.name} belongs to another tradition.`;
   if (p.tier === 0) return 'Tier 0 Powers are not chosen: a class knows its own three.';
   if (p.tier > top) return `${p.name} is Tier ${p.tier}, and a Level ${lvl} ${k.name} can use Tier ${top} at most.`;
@@ -315,9 +347,10 @@ export function asks(db: Db, d: Draft, f: Format = {}): Ask[] {
   add('talent', 5, 'Choose a Novice Class Talent', 'rule.6-13', 2713, k ? db.talents.all.filter((t) => t.cls === cls && t.tier === 'novice').map((t) => opt(t.id, t.name, talentNo(db, cls, t.id, 'novice', []))) : [], wait);
   for (const t of [one(d, 'general'), won]) { const p = talentPicks(db, t); if (p) add(t, 5, p.title, t, db.talents.get(t).lines![0], p.options); }
   if (talent === SAVANT) add(SAVANT, 5, 'Spell Savant: learn 2 more Arcane Spells', SAVANT, db.talents.get(SAVANT).lines![0], powerOptions(db, cls, 1, powers), { need: 2 });
-  const who = k && db.ancestries.has(anc) && db.backgrounds.has(bg) ? { anc, ab: scoresOf(db, d, f) } : null, rolled = !!d.dice.pkg;
+  const who = k && db.ancestries.has(anc) && db.backgrounds.has(bg) ? { anc, ab: scoresOf(db, d, f) } : null, rolled = d.dice.pkg ? one(d, 'pkg') : undefined;
   add('pkg', 6, 'Choose a starting package', 'rule.6-3.equipment-eligibility', 2063, k ? db.packages.all.filter((p) => p.cls === cls).map((p) => {
-    const no = who && !rolled ? p.items.map(instOf).filter((it) => isKit(db, it)).map((it) => equipNo(db, who, it)).find(Boolean) : null;
+    // Only the package that the die gave is kept as it is (2063). The others cannot be chosen in its place.
+    const no = who && p.id !== rolled ? p.items.map(instOf).filter((it) => isKit(db, it)).map((it) => equipNo(db, who, it)).find(Boolean) : null;
     return opt(p.id, p.name, no ? `${no} A chosen package must hold only weapons, armour, and shields that the Hero can equip.` : null);
   }) : [], { ...(who ? {} : { wait: k ? 'Choose the ancestry and the background first: they set the ability scores.' : 'Choose a class first.' }), dice: [6] });
   if (bg === 'bg.apprentice' && k && !k.nrg) add('bg.apprentice', 6, 'Apprentice: roll 3 Tier 1 scrolls. Of which tradition?', 'bg.apprentice', 2506, [opt('arcane', 'Arcane Spells'), opt('divine', 'Divine Prayers')]);
@@ -501,7 +534,7 @@ export interface CheckOpts extends Format {
   /** Fresh from creation: Level 1 or raised for free, no Wounds, and no injuries (2067, 3336). */
   fresh?: boolean;
 }
-const tierName = (t: string): string => `${t[0].toUpperCase()}${t.slice(1)}`;
+const tierName = (t: string): string => upper(t);
 /** How many of each thing the Universal Class Progression has given by this Level (2702 to 2711). `free` choices are a General Talent or +1 to a score. */
 export function grantsBy(db: Db, lvl: number): { general: number; novice: number; adept: number; master: number; pairs: number; free: number } {
   const out = { general: 0, novice: 0, adept: 0, master: 0, pairs: 0, free: 0 };
@@ -542,11 +575,11 @@ export function check(db: Db, h: HeroRecord, o: CheckOpts = {}): Fault[] {
   }
   const off = general.filter((t) => !lists.includes(t.list!));
   if (off.length > extra) say('general.list', 2609, `${k.archetype} classes choose General Talents from the ${and(lists)} lists, and ${and(off.map((t) => t.name))} ${off.length === 1 ? 'is' : 'are'} on other lists.`);
-  for (const t of known) if (!k.nrg && usesNrg(t)) say('talent.nrg', 2615, `${t.name} uses NRG, and a ${k.name} has none.`);
+  for (const t of known) if (!k.nrg && usesNrg(t)) say('talent.nrg', 2615, `${t.name} uses NRG, and ${aClass(k)} has none.`);
   h.talents.forEach((t, i) => { if (h.talents.indexOf(t) !== i) say('talent.twice', 2615, `${db.talents.find(t)?.name ?? t} is taken twice.`); });
   // Class Talents.
   for (const t of known.filter((x) => x.cls)) {
-    if (t.cls !== k.id) say('talent.class', 2713, `${t.name} is not a ${k.name} Talent.`);
+    if (t.cls !== k.id) say('talent.class', 2713, `${t.name} is not ${aClass(k)} Talent.`);
     for (const r of t.requires ?? []) if (!h.talents.includes(r)) say('talent.requires', t.lines![0], `${t.name} requires ${db.talents.get(r).name}.`);
   }
   for (const tier of ['novice', 'adept', 'master'] as const) {
@@ -556,7 +589,7 @@ export function check(db: Db, h: HeroRecord, o: CheckOpts = {}): Fault[] {
   // Powers.
   const free = tier0(db, h.cls), taught = new Set(o.taught ?? []), top = tierAt(k, h.lvl);
   h.powers.forEach((p, i) => { if (h.powers.indexOf(p) !== i) say('power.twice', 5385, `${db.powers.find(p)?.name ?? p} is known twice.`); });
-  for (const p of free) if (!h.powers.includes(p)) say('power.tier0', 5381, `A ${k.name} knows ${db.powers.get(p).name}, and it is missing.`);
+  for (const p of free) if (!h.powers.includes(p)) say('power.tier0', 5381, `${upper(aClass(k))} knows ${db.powers.get(p).name}, and it is missing.`);
   const own = [...new Set(h.powers)].filter((p) => !free.includes(p) && !taught.has(p)), legal: Power[] = [];
   for (const p of own) { const no = !db.powers.has(p) ? `There is no Power "${p}".` : powerNo(db, h.cls, h.lvl, p, []); if (no) say('power', 5382, no); else legal.push(db.powers.get(p)); }
   for (const p of taught) if (h.powers.includes(p) && !free.includes(p)) { const no = !db.powers.has(p) ? `There is no Power "${p}".` : powerNo(db, h.cls, h.lvl, p, []); if (no) say('power', 15504, no); }
@@ -565,12 +598,16 @@ export function check(db: Db, h: HeroRecord, o: CheckOpts = {}): Fault[] {
     if (own.length + [...taught].filter((p) => h.powers.includes(p)).length < want && !o.basic) say('power.few', 5382, `A Level ${h.lvl} ${k.name}${savant ? ' with Spell Savant' : ''} has learned ${want} Powers, and this one knows ${own.length}.`);
     if (own.length > want) say('power.many', 5382, `A Level ${h.lvl} ${k.name}${savant ? ' with Spell Savant' : ''} has learned ${want} Powers, and this one knows ${own.length}.`);
     // A Power of a higher tier is learned at a Level that opens it, or replaces another one: one for each Level (5384).
-    for (let t = 2; t <= top; t++) { const from = k.powers.access[String(t)], may = Math.max(0, h.lvl - from + 1) + k.powers.learn.filter((l) => l >= from && l <= h.lvl).length + (o.fresh ? 0 : savant), n = legal.filter((p) => p.tier >= t).length; if (n > may) say('power.tier', 5384, `By Level ${h.lvl} a ${k.name} can have learned ${may} Powers of Tier ${t} or higher, and this one knows ${n}.`); }
+    for (let t = 2; t <= top; t++) { const from = k.powers.access[String(t)], may = Math.max(0, h.lvl - from + 1) + k.powers.learn.filter((l) => l >= from && l <= h.lvl).length + (o.fresh ? 0 : savant), n = legal.filter((p) => p.tier >= t).length; if (n > may) say('power.tier', 5384, `By Level ${h.lvl} ${aClass(k)} can have learned ${may} Powers of Tier ${t} or higher, and this one knows ${n}.`); }
   }
   // Maximums on the sheet. The engine and `sheet()` add what depends on Talents, background, and equipment.
   const hp = a.hp + k.hp + k.hpLevel * (h.lvl - 1), luck = a.luck + (b.luck ?? 0);
   if (h.hpMax !== hp) say('hp', 2051, `Max HP before Talents and items is ${hp}, and the sheet says ${h.hpMax}.`);
   if (h.luckMax !== luck && !(extra && luckRoll && h.luckMax === luck + 1)) say('luck', 2053, `Maximum Luck before Talents and items is ${luck}, and the sheet says ${h.luckMax}.`);
+  if (h.marks?.includes(RATKIN_MARK)) {
+    if (h.anc !== 'anc.ratkin') say('mark', 2165, 'Only a rolled Ratkin has the poisonous bite.');
+    else if (o.matched) say('mark', 2142, 'Matched play ignores Random Ancestry Bonuses, and this Ratkin has the poisonous bite of one.');
+  }
   if (!Number.isInteger(h.wounds) || h.wounds < 0 || (o.fresh && h.wounds)) say('wounds', 2067, 'A new Hero has 0 Wounds.');
   if (o.fresh && h.injuries.length) say('injuries', 2067, 'A new Hero has no injuries.');
   // Equipment.
@@ -596,11 +633,11 @@ export function check(db: Db, h: HeroRecord, o: CheckOpts = {}): Fault[] {
     if (!want || (want === 'ring' ? !it.slot.startsWith('ring') : it.slot !== want)) say('place', 3388, `The ${name} cannot be worn there.`);
     if (places.has(it.slot)) say('place', 3388, `Two items are worn in one place: the ${name} is one of them.`);
     places.set(it.slot, i);
-    if (isPermanent(it.e)) special++;
+    if (isPermanent(db, it.e)) special++;
   });
   if (Object.keys(hands).length && !out.some((x) => x.code === 'equip')) { const no = handsNo(db, h, hands); if (no) say('hands', 3396, no); }
-  for (const i of Object.values(hands)) if (isPermanent(h.items[i as number].e)) special++;
-  if (special > 5) say('special', 3389, `${special} Permanent Special Items are equipped, and 5 are the limit.`);
+  for (const i of Object.values(hands)) if (isPermanent(db, h.items[i as number].e)) special++;
+  if (special > PERMANENT_MAX) say('special', 3389, `${special} Permanent Special Items are equipped, and ${PERMANENT_MAX} are the limit.`);
   return out;
 }
 /** Goes through a made Hero again from the answers and the dice, and names what does not come out the same. */

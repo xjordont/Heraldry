@@ -5,7 +5,7 @@ import { D, type ActorProfile } from './data.ts';
 import { num } from './expr.ts';
 import { GRIP } from './flow.ts';
 import { hasTrait, primaryOf, STOW } from './unit.ts';
-import { best, flag, touch } from './query.ts';
+import { amount, best, flag, mods, touch } from './query.ts';
 import type { ItemInst, MonsterState, Side, Sq, State, Uid, Unit, WeaponInst } from './types.ts';
 
 export function blank(o: Partial<Unit> & Pick<Unit, 'key' | 'name' | 'kind' | 'side'>): Unit {
@@ -56,8 +56,21 @@ export function arm(u: Unit): void {
   at('both'); at('main'); at('off');
 }
 const pickUp = (w: WeaponInst | undefined): Partial<WeaponInst> => (w ? { ...(w.spent ? { spent: true } : {}), ...(w.out ? { out: w.out } : {}), ...(w.coat ? { coat: w.coat } : {}), ...(w.qty !== undefined ? { qty: w.qty } : {}) } : {});
+const SCORE = { STR: [0, 'str'], DEX: [1, 'dex'], INT: [2, 'int'], SPI: [3, 'spi'] } as const;
+/** The score that an item's requirement is read against (2061, 3386): with what the combatant has for good (2736) and what other equipped items change, but never with what the item itself gives, nor with a potion or another effect that passes (R-95). Of items, the highest bonus and the worst penalty count (7.4). */
+export function lasting(s: State | undefined, u: Unit, a: keyof typeof SCORE, item: string): number {
+  if (!u.ab) return Infinity;
+  const [i, q] = SCORE[a];
+  let own = 0, hi = 0, lo = 0;
+  for (const x of s ? mods(s, q, u.id) : []) {
+    if (x.en.u !== u.id || x.en.r.ent === item || (x.en.inst && (x.en.inst.until || x.en.inst.own !== -1))) continue;
+    const n = amount(x);
+    if (!x.en.item) own += n; else if (n > 0) hi = Math.max(hi, n); else lo = Math.min(lo, n);
+  }
+  return u.ab[i] + own + hi + lo;
+}
 /** Why these items cannot be held together (7.2), or null. */
-export function handsNo(u: Unit, h: Hands, max = 2, reqs = true): string | null {
+export function handsNo(u: Unit, h: Hands, max = 2, reqs = true, s?: State): string | null {
   const l = [h.both, h.main, h.off].filter((x): x is number => x !== undefined && x >= 0);
   if (new Set(l).size !== l.length) return 'One item cannot be in both hands twice.';
   if (h.both !== undefined && h.both >= 0 && l.length > 1) return 'Two hands are needed for that.';
@@ -73,7 +86,7 @@ export function handsNo(u: Unit, h: Hands, max = 2, reqs = true): string | null 
     if (w && w.hands === 2 && !two) return `${w.name} needs two hands.`;
     if (two && !(w && (w.hands === 2 || w.versatile))) return 'That is held in one hand.';
     const req = (w ?? sh)?.req;
-    if (reqs && req && u.ab) for (const a in req) if (u.ab[{ STR: 0, DEX: 1, INT: 2, SPI: 3 }[a as 'STR']] < req[a as 'STR']!) return `Needs ${a} ${req[a as 'STR']}.`;
+    if (reqs && req) for (const a in req) if (lasting(s, u, a as 'STR', it.e) < req[a as 'STR']!) return `Needs ${a} ${req[a as 'STR']}.`;
     if (u.sz === 0 && w && hasTrait(w, 'heavy')) return 'Too heavy for a Small combatant.';
   }
   return shields > 1 ? 'Only one shield.' : null;
@@ -81,7 +94,7 @@ export function handsNo(u: Unit, h: Hands, max = 2, reqs = true): string | null 
 /** How many Hands can hold anything: a lasting injury may leave one (1829). */
 export const handsMax = (s: State, u: Unit): number => best(s, 'handsMax', u.id, 'min') ?? 2;
 /** Why this combatant cannot hold these items now, by 7.2 and by the rules on it, or null. */
-export const holdNo = (s: State, u: Unit, h: Hands): string | null => handsNo(u, h, handsMax(s, u), s.rules.gearLimits) ?? (Object.values(h).some((i) => i !== undefined && i >= 0 && !!D.shield(u.items[i])) && flag(s, 'noShield', u.id) ? 'Shields cannot be used.' : null);
+export const holdNo = (s: State, u: Unit, h: Hands): string | null => handsNo(u, h, handsMax(s, u), s.rules.gearLimits, s) ?? (Object.values(h).some((i) => i !== undefined && i >= 0 && !!D.shield(u.items[i])) && flag(s, 'noShield', u.id) ? 'Shields cannot be used.' : null);
 /** 1809: items that a lingering injury makes illegal to hold are stowed at once for 0 AP. The Primary Weapon stays in hand if one can, a Versatile one in one Hand. */
 export function stow(g: G | null, s: State, u: Unit): void {
   if (handsMax(s, u) >= 2 && !flag(s, 'noShield', u.id)) return;

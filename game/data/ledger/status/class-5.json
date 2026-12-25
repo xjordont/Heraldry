@@ -1,0 +1,19 @@
+[
+{"id": "cls.wizard", "status": "tested", "tests": ["cls.wizard (3008"], "implementedBy": "class-5 author", "note": "True through the parsed data."},
+{"id": "cls.wizard.tier-0-cantrips", "status": "tested", "tests": ["cls.wizard.tier-0-cantrips (3015"], "implementedBy": "class-5 author", "note": "True through the parsed data and tier0()."},
+{"id": "cls.wizard.starting-arcane-spells", "status": "tested", "tests": ["cls.wizard.starting-arcane-spells (3016"], "implementedBy": "class-5 author", "note": "True through the parsed data and the advancement rules."},
+{"id": "pkg.wizard.a", "status": "tested", "tests": ["pkg.wizard.a (3020"], "implementedBy": "class-5 author", "note": "True through the parsed data."},
+{"id": "pkg.wizard.b", "status": "tested", "tests": ["pkg.wizard.b (3021"], "implementedBy": "class-5 author", "note": "True through the parsed data."},
+{"id": "pkg.wizard.c", "status": "tested", "tests": ["pkg.wizard.c (3022"], "implementedBy": "class-5 author", "note": "True through the parsed data."},
+{"id": "tal.wizard.arcane-reserve", "status": "tested", "tests": ["tal.wizard.arcane-reserve (3026"], "implementedBy": "class-5 author"},
+{"id": "tal.wizard.spell-savant", "status": "tested", "tests": ["tal.wizard.spell-savant (3027"], "implementedBy": "class-5 author", "note": "The 2 more spells are asked for by the rules of creation and advancement."},
+{"id": "tal.wizard.counterspell", "status": "tested", "tests": ["tal.wizard.counterspell (3028"], "implementedBy": "class-5 author", "ruling": "R-81"},
+{"id": "tal.wizard.dimensional-step", "status": "tested", "tests": ["tal.wizard.dimensional-step (3029"], "implementedBy": "class-5 author"},
+{"id": "tal.wizard.empowered-cantrip", "status": "tested", "tests": ["tal.wizard.empowered-cantrip (3033"], "implementedBy": "class-5 author", "ruling": "3033: the first damaging cantrip cast in the activation is the one use, also when its Casting Check fails."},
+{"id": "tal.wizard.spell-echo", "status": "tested", "tests": ["tal.wizard.spell-echo (3034"], "implementedBy": "class-5 author"},
+{"id": "tal.wizard.quick-cast", "status": "tested", "tests": ["tal.wizard.quick-cast (3035"], "implementedBy": "class-5 author", "ruling": "3035: in their own activation the NRG is spent on the button before the spell is chosen, and is lost if none follows. A scroll is not cast (R-81)."},
+{"id": "tal.wizard.arcane-resistance", "status": "tested", "tests": ["tal.wizard.arcane-resistance (3036"], "implementedBy": "class-5 author", "ruling": "R-78"},
+{"id": "tal.wizard.overchannel", "status": "tested", "tests": ["tal.wizard.overchannel (3040"], "implementedBy": "class-5 author", "ruling": "3040: one answer for all the 1s and 2s of a roll."},
+{"id": "tal.wizard.perfect-formula", "status": "tested", "tests": ["tal.wizard.perfect-formula (3041"], "implementedBy": "class-5 author"},
+{"id": "tal.wizard.magic-resistance", "status": "tested", "tests": ["tal.wizard.magic-resistance (3042"], "implementedBy": "class-5 author", "ruling": "R-78. 3042: a Power that an enemy casts from a scroll is an enemy Power."}
+]

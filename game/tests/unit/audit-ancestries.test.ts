@@ -242,9 +242,9 @@ describe('audit: ancestry traits (6.9)', () => {
     expect(bow(['A...BB..', '....BBC.'], { C: hero() }, true)).toBe(7);
     expect(bow(['A...B.C.'], { C: hero({ ...gear('wpn.glaive') }, [3, 3, 0, 0]) })).toBe(6);
   });
-  const MAGIC = 'ability:anc.deep-elf.deep-elf-magic#act.cast';
+  const MAGIC = 'power:pow.arcane.arcane-bolt@anc.deep-elf.deep-elf-magic#act.cast';
   it('anc.deep-elf.deep-elf-magic (2355): audit: INT for a Cleric too, and a failed casting is the use of the round', () => {
-    const t = put(['A...B...'], { A: of('deep-elf', { luck: 2, rec: { cls: 'cls.cleric', picks: { 'anc.deep-elf.deep-elf-magic': 'arcane-bolt' } } }, [0, 0, 1, 5]), B: foe() }).start('A').say('B').dice([20, 8, 'Casting']).act(MAGIC);
+    const t = put(['A...B...'], { A: of('deep-elf', { luck: 2, rec: { cls: 'cls.cleric', picks: { 'anc.deep-elf.deep-elf-magic': 'arcane-bolt' } } }, [0, 0, 1, 5]), B: foe() }).start('A').dice([20, 8, 'Casting']).act(MAGIC, 'B');
     expect(checks(t, 'A').at(-1)).toMatchObject({ ab: 'INT', total: 9 });
     expect([lost(t, 'B'), t.u('A').luck, t.u('A').ap]).toEqual([0, 1, 2]);
     expect(button(t, MAGIC)?.no).toMatch(/round/);

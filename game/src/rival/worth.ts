@@ -53,22 +53,23 @@ export function burden(l: Look, t: Unit, c: string, d = 0): number {
 /** What a modifier gives to its holder, for one unit of it. Dice and numbers multiply it. Flags count once. */
 const PER: Record<string, number> = {
   speed: 0.5, av: 1.2, ad: 0.7, shieldAv: 0.5, hpMax: 0.5, nrgMax: 0.3, apMax: 3, str: 1, dex: 1, int: 0.6, spi: 0.6, reach: 1, reachPlus: 1, range: 0.15, check: 0.35, dodge: 0.35, cast: 0.5, dmg: 1.5, bonusDice: 1.5, baseDice: 2, dieStep: 1,
-  critOn: 0.8, ignoreAv: 0.6, bumpDie: 0.8, maxDie: 1.5, defAv: -0.8, defDmg: -1.2, reduce: 1.2, forcedOn: -0.3, forcedBy: 0.3, coins: COIN, costAp: -2.5, costNrg: -0.6, venom: 1.2, dropExplode: 0.4, attackMax: 0,
+  critOn: 0.8, ignoreAv: 0.6, bumpDie: 0.8, maxDie: 1.5, defAv: -0.8, defDmg: -1.2, reduce: 1.2, forcedOn: -0.3, forcedBy: 0.3, coins: COIN, costAp: -2.5, costNrg: -0.6, venom: 1.2, dropExplode: 0.4, attackMax: 0, sureDmg: 1.2, finalDmg: 1.4, heal: 0.6, reduceLoss: 0.8, luckMax: 0.5, sight: 0.2, hideDist: -0.3,
 };
 const FLAG: Record<string, number> = {
   speedHalve: -1.5, speedMax: -1, fly: 1.2, swim: 0.3, climb: 0.3, checkAdv: 1.5, checkDis: -1.5, checkAuto: 2, castAdv: 1.5, castDis: -1.5, critCast: 2, dmgAdv: 2, dmgDis: -2.2, noAdv: -0.8, noDis: 0.8, noCrit: -1, rerollOnes: 1, ignoreCover: 0.7, ignoreResist: 0.5,
   noChain: 1.6, defAdv: -2.2, defDis: 2.6, defCrit: -1, defNoCrit: 0.8, resist: 1.4, immune: 2, vulnerable: -2.5, untargetable: 3, cover: 1.6, noCover: -0.8, maxAd: 1.4, condImmune: 0.8, noAct: -8, noReact: -1.6, noMove: -2.5, noShift: -0.7, noHeal: -1.6, noPower: -2.5, noAttack: -5,
-  noHide: -0.4, noForced: 0.4, noProne: 0.4, noReflex: 0.8, noProvoke: 0.8, canParry: 0.6, moveThrough: 0.5, ignoreTerrain: 0.4, ignoreHazard: 0.4, seeInvisible: 0.3, seeHidden: 0.4, stayHidden: 1.5, hideAnywhere: 1.2, condWard: 1.5, noAiSteps: -1.5, noUse: -0.6, noGain: -0.4, light: 0.3,
+  noHide: -0.4, noForced: 0.4, noProne: 0.4, noReflex: 0.8, noProvoke: 0.8, canParry: 0.6, moveThrough: 0.5, ignoreTerrain: 0.4, ignoreHazard: 0.4, seeInvisible: 0.3, seeHidden: 0.4, stayHidden: 1.5, hideAnywhere: 1.2, condWard: 1.5, noAiSteps: -1.5, noUse: -0.6, noGain: -0.4, light: 0.3, noRise: -1, noLose: 0.6, noRemove: 0.5, defNoRider: 0.4, noExplode: -0.8, rerollLow: 0.8, ignoreImmune: 0.3, gearOff: -2,
 };
 /** A rule that somebody gets, seen as a gain for its holder, for about one round. */
 export function gift(l: Look, t: Unit, r: CRule, e: ECtx, depth = 0): number {
   let n = 0;
-  const busy = Math.min(1, 0.35 + l.dpr(t) / 14);
+  const busy = Math.min(1, 0.35 + l.dpr(t) / 14) * (depth ? 1 : l.fights(t)), met = depth ? 1 : l.met(t);
   for (const q in r.mods) for (const m of r.mods[q as keyof typeof r.mods] ?? []) {
     const amt = m.dice ? avgDice(String(m.raw), e) : m.v ? ((): number => { try { return Number(m.v!(e)) || 0; } catch { return 1; } })() : 1;
     let v = PER[q] !== undefined ? PER[q] * amt : FLAG[q] ?? 0.2;
     // Attack modifiers pay once for each attack: about two in a round, unless they are used up by the first.
-    if (/^(dmg|bonusDice|baseDice|venom|dmgAdv|dmgDis|ignoreAv|critOn|noChain)/.test(q)) v *= busy * (m.once ? 1 : 1.7);
+    if (/^(dmg|bonusDice|baseDice|venom|dmgAdv|dmgDis|ignoreAv|critOn|noChain|sureDmg|finalDmg|rerollLow)/.test(q)) v *= busy * (m.once ? 1 : 1.7);
+    else if (/^(av|ad|shieldAv|reduce|resist|immune|def|untargetable|cover|vulnerable|dodge|maxAd|noCover)/.test(q)) v *= met;
     if (q === 'speedMax' && amt <= 0) v = -2.5;
     n += v;
   }
@@ -143,8 +144,8 @@ export function effect(l: Look, u: Unit, prog: string, c0: Ctx, src: Src): Told 
         return v * p;
       }
       case 'push': case 'pull': case 'slide': { const g2 = G2(s); let v = 0; for (const t of who(x, o.to).filter((z) => ok(x, o.if, z.id))) { let bad = 0; for (let k = 0; k < 9; k++) { const q = t.sq + ((k % 3) - 1) + (((k / 3) | 0) - 1) * l.w; if (q >= 0 && q < g2.n && g2.tags[q] & (TAG.dangerous | TAG.pit)) bad = 1; } v += t.side === l.side ? (o.op === 'slide' ? 0.6 : -0.6) : 0.9 + bad * 5 + l.loot(t) * 0.3; } return v * p; }
-      case 'shift': case 'move': { let v = 0; for (const t of who(x, o.who).filter((z) => ok(x, o.if, z.id))) v += side(t) * (t.acted && t.id !== u.id ? 0.4 : 1.1); return v * p; }
-      case 'teleport': { let v = 0; for (const t of who(x, o.who).filter((z) => ok(x, anyIf, z.id))) v += side(t) * 1.6; return v * p; }
+      case 'shift': case 'move': { let v = 0; for (const t of who(x, o.who).filter((z) => ok(x, o.if, z.id))) v += side(t) * (t.id === u.id && l.hops.has(t.id) ? Math.max(0.4, l.hops.get(t.id)!(avgDice(o.d, e(x)), true) * 0.9) : t.acted ? 0.4 : 1.1); return v * p; }
+      case 'teleport': { let v = 0; for (const t of who(x, o.who).filter((z) => ok(x, anyIf, z.id))) v += side(t) * (t.id === u.id && l.hops.has(t.id) ? Math.max(0.4, l.hops.get(t.id)!(avgDice(o.d, e(x)), false) * 0.95) : 1.6); return v * p; }
       case 'halt': return 1 * p;
       case 'attack': {
         const by = who(x, o.who)[0], n = Math.max(1, avgDice(o.count ?? 1, e(x)));
@@ -178,7 +179,7 @@ export function effect(l: Look, u: Unit, prog: string, c0: Ctx, src: Src): Told 
         let v = 0;
         for (const t of who(x, o.who).filter((z) => ok(x, o.if, z.id))) {
           let q = 0.5;
-          try { q = checkOdds(g, { u: t.id, ab: o.ab === 'cast' ? 'INT' : o.ab === 'best' ? ['STR', 'DEX', 'INT', 'SPI'] : o.ab, kind: 'check', why: '', against: o.against, ...(o.adv && ok(x, o.adv, t.id) ? { adv: ['rule'] } : {}), ...(o.dis && ok(x, o.dis, t.id) ? { dis: ['rule'] } : {}) }) / 400; } catch { /* half and half */ }
+          try { q = checkOdds(g, { u: t.id, ab: o.ab === 'cast' ? 'INT' : o.ab === 'best' ? ['STR', 'DEX', 'INT', 'SPI'] : o.ab, kind: 'check', why: '', against: o.against, ...(o.tn !== undefined ? { tn: avgDice(o.tn, e({ ...x, tgt: t.id })) } : {}), ...(o.adv && ok(x, o.adv, t.id) ? { adv: ['rule'] } : {}), ...(o.dis && ok(x, o.dis, t.id) ? { dis: ['rule'] } : {}) }) / 400; } catch { /* half and half */ }
           saves.set(t.id, q);
           const z = { ...x, tgt: t.id };
           if (o.pass) v += run(`${at}.pass`, z, p * q, depth + 1);
@@ -202,6 +203,26 @@ export function effect(l: Look, u: Unit, prog: string, c0: Ctx, src: Src): Told 
       case 'claim': return 2 * p + run(`${at}.do`, x, p, depth + 1);
       case 'hide': { let v = 0; for (const t of who(x, o.who)) v -= side(t) * burden(l, t, 'hidden'); return v * p; }
       case 'survive': return 5 * p;
+      case 'mitigate': return (o.n === 'all' ? 5 : Math.min(8, avgDice(o.n, e(x)))) * 0.8 * p;
+      case 'divert': return 3 * p;
+      case 'reroll': case 'pardon': return 2 * p;
+      case 'dispel': { let v = 0; for (const t of who(x, o.to).filter((z) => ok(x, o.if, z.id))) { let n = 0; for (const y of t.rules) { const r = C.rules.get(y.r); if (r && y.until && y.own !== t.id) n = Math.min(n, side(t) * gift(l, t, r, e({ ...x, tgt: t.id }))); else if (r && y.until && t.side !== l.side) n = Math.min(n, -gift(l, t, r, e({ ...x, tgt: t.id }))); } v -= n; } return (v + (o.within !== undefined ? 0.6 : 0)) * p; }
+      case 'form': { let v = 0; for (const t of who(x, o.to).filter((z) => ok(x, o.if, z.id))) v += side(t) * (2.5 + Math.min(3, l.left) * 1.2); return v * p; }
+      case 'cast': return ok(x, o.if) ? Math.max(1, l.dpr(u) * 0.35) * p : 0;
+      case 'wound': { let v = 0; for (const t of who(x, o.to).filter((z) => ok(x, o.if, z.id))) v -= side(t) * Math.sign(avgDice(o.n ?? 1, e({ ...x, tgt: t.id }))) * 6; return v * p; }
+      case 'raise': { let v = 0; for (const t of who(x, o.to).filter((z) => ok(x, o.if, z.id))) v += side(t) * (t.side === l.side ? l.life(t) : 12) * 0.9; return v * p; }
+      case 'nowound': return 3 * p;
+      case 'cv': { let v = 0; for (const t of who(x, o.to).filter((z) => ok(x, o.if, z.id))) v += (avgDice(o.v, e({ ...x, tgt: t.id })) - (t.mon?.cv ?? 0)) * COIN * 0.5; return v * p; }
+      case 'control': { let v = 0; for (const t of who(x, o.who).filter((z) => ok(x, o.if, z.id))) v += (o.off ? -0.5 : 1) * (l.kill(t) + l.dpr(t) * Math.min(3, l.left + 0.5) * 0.6); return v * p; }
+      case 'still': { let v = 0; for (const t of who(x, o.who).filter((z) => ok(x, o.if, z.id))) v -= side(t) * (o.off ? -1 : 1) * (t.side === l.side ? l.life(t) : l.kill(t)) * 0.4; return v * p; }
+      case 'wake': return -1 * p;
+      case 'arrive': return -2 * p;
+      case 'escort': return o.with === undefined ? -0.5 * p : 1.5 * p;
+      case 'party': return ok(x, o.if) ? run(`${at}.do`, x, p, depth + 1) * (/rival|loser|winner/.test(String(o.side)) ? 0 : 1) : 0;
+      case 'object': return o.how === 'drop' ? -1 * p : o.how === 'break' || o.how === 'remove' ? 0.3 * p : 0.8 * p;
+      case 'back': { let v = 0; for (const t of who(x, o.who)) v += side(t) * l.dpr(t) * 0.5; return v * p; }
+      case 'endZone': case 'ring': case 'tally': case 'spend': case 'place': case 'hostile': return 0.3 * p;
+      case 'approach': case 'strike': case 'ability': return 1.5 * p;
       default: return 0.4 * p;
     }
   };

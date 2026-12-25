@@ -14,7 +14,7 @@ import { BETWEEN, compile, OVER, UNDER, zoneLayer } from './overlays.ts';
 import type { Compiled, Pad } from './overlays.ts';
 import { checkSize, dropCanvas, INK, LABEL, makeCanvas, NAME, PAPER } from './pen.ts';
 import type { G2, Pt } from './pen.ts';
-import { drawBadges, drawPiece, hexagon, labelsOf, lookKey, lookOf, PortraitStore, SIDE_OF, Sprites } from './pieces.ts';
+import { drawBadges, drawPiece, hexagon, labelsOf, lookKey, lookOf, PortraitStore, SIDE_OF, Sprites, drawGrave, graves } from './pieces.ts';
 import { choreograph } from './play.ts';
 import type { Score } from './play.ts';
 import { drawSheet, lodOf, sheet } from './terrain.ts';
@@ -182,6 +182,7 @@ export function createBoard(host: HTMLElement, options: BoardOptions = {}): Boar
     // Things that lie there, then the pieces from top to bottom of the page, large ones first and the one that acts last.
     g.setTransform(1, 0, 0, 1, 0, 0);
     for (const x of objs) { if (x.gone || x.held >= 0 || x.sq < 0 || x.kind === 'door') continue; const X = ((x.sq % w) + 0.5) * Q - ox, Y = (((x.sq / w) | 0) + 0.5) * Q - oy; if (X < -Q || Y < -Q || X > W + Q || Y > H + Q) continue; const f = shapeOf(x), s = sprites.get(`o|${f}`, k, (c) => drawObject(c, f, k, d)), D = s.el.width * scale; g.drawImage(s.el, Math.round(X - D / 2), Math.round(Y - D / 2), D, D); }
+    for (const [x, y] of graves(units.values(), w)) drawGrave(g, x * Q - ox, y * Q - oy, Q);
     board(); for (const n of BETWEEN) lays.get(n)?.under?.(pad); g.setTransform(1, 0, 0, 1, 0, 0);
     const aimed = new Set<Uid>([...(data.select != null && data.select >= 0 ? [data.select] : []), ...(data.targets?.units ?? [])]);
     const list = [...units.values()].filter((u) => u.at === 'in' && u.sq >= 0).sort((a, b) => +a.acting - +b.acting || b.sz - a.sz || a.sq - b.sq), badges: { u: Uid; f: () => void }[] = [], stood = new Set<Sq>(); for (const u of list) for (let j = 0; j < SIDE_OF[u.sz]; j++) stood.add(u.sq + j);

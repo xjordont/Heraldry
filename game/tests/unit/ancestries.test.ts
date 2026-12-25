@@ -8,6 +8,8 @@ import { stand } from '../../src/engine/setup.ts';
 import { darkAt, darkMap, view } from '../../src/engine/space.ts';
 import { primaryOf } from '../../src/monsters/index.ts';
 import { addObj } from '../../src/scenarios/objects.ts';
+import { Camp } from '../../src/campaign/bench.ts';
+import { check, fallback, newCampaign, openCampaign } from '../../src/campaign/index.ts';
 import { ware } from '../../src/scenarios/treasure.ts';
 import { draft, roll, traitPicks } from '../../src/setup/create.ts';
 import { printed, record } from '../../src/setup/heroes.ts';
@@ -382,6 +384,12 @@ describe('common traits (6.8)', () => {
     t.say('reflex').decide({ n: t.ask!.n, act: { k: 'move', mode: 'walk', path: [[t.sq(3, 1), 'w']] } as never });
     expect(t.ask!.options.some((o) => o.id.includes('reflex'))).toBe(true);
   });
+  it('anc.orc.aggressive (2321): a Hidden enemy is in LOS too (1265), so that the nearest one counts, Hidden or not', () => {
+    const t = put(['..............', 'B....A.......C'], { A: of('orc'), B: foe({ cond: { hidden: true } }), C: foe() }); t.stop = true;
+    t.start('A').answer('yes');
+    if (!t.ask!.domain) t.answer(t.ask!.options.find((o) => o.u !== undefined)!.id);
+    expect(t.ask!.ctx.toward).toBe(t.id('B'));
+  });
   it('anc.orc.savage-attacks (2322): +2 on a melee Critical Hit that explodes, and it causes no other explosion', () => {
     const go = (w: string, dice: [number, number][], row = 'AB......', x: One = {}): Table => put([row], { A: of('orc', { ...gearOf(w), ...x }, [3, 3, 0, 0]), B: foe({ rec: { hpMax: 60 } }) }).start('A').dice(...dice).act('attack:0', 'B');
     const t = go('wpn.longsword', [[10, 10], [10, 8]]);
@@ -416,10 +424,10 @@ describe('common traits (6.8)', () => {
     expect([offered(t, BREATH('cone')), offered(t, BREATH('line'))]).toEqual([true, true]);
   });
 
-  const MAGIC = 'ability:anc.deep-elf.deep-elf-magic#act.cast';
+  const MAGIC = 'power:pow.arcane.arcane-bolt@anc.deep-elf.deep-elf-magic#act.cast';
   const drow = (p: string, x: One = {}, more1: One = {}): One => of('deep-elf', { luck: 2, ...x, rec: { picks: { 'anc.deep-elf.deep-elf-magic': p }, ...more1 } }, [3, 0, 2, 0]);
   it('anc.deep-elf.deep-elf-magic (2355): 1 Luck, 1 AP, and 0 NRG for the chosen spell, with INT, and no NRG pool', () => {
-    const t = put(['A...B...'], { A: drow('arcane-bolt'), B: foe() }).start('A').say('B').dice([20, 10, 'Casting'], [12, 5]).act(MAGIC);
+    const t = put(['A...B...'], { A: drow('arcane-bolt'), B: foe() }).start('A').dice([20, 10, 'Casting'], [12, 5]).act(MAGIC, 'B');
     expect(lost(t, 'B')).toBe(5 + 2);
     expect(last(t, 'A')).toMatchObject({ kind: 'cast', ab: 'INT', total: 12 });
     expect([t.u('A').ap, t.u('A').luck, t.u('A').nrg]).toEqual([2, 1, 0]);
@@ -427,7 +435,7 @@ describe('common traits (6.8)', () => {
     expect(offered(t.free().end().round().start('A'), MAGIC)).toBe(true);
   });
   it('anc.deep-elf.deep-elf-magic (2355): the Luck is spent on a failure too, metal stops it, and so do Silenced and an empty Luck pool', () => {
-    const t = put(['A...B...'], { A: drow('arcane-bolt'), B: foe() }).start('A').say('B').dice([20, 9, 'Casting']).act(MAGIC);
+    const t = put(['A...B...'], { A: drow('arcane-bolt'), B: foe() }).start('A').dice([20, 9, 'Casting']).act(MAGIC, 'B');
     expect([lost(t, 'B'), t.u('A').luck, t.u('A').ap]).toEqual([0, 1, 2]);
     const no = (x: One, y: One = {}): string | undefined => button(put(['A...B...'], { A: drow('arcane-bolt', x, y), B: foe() }).start('A'), MAGIC)?.no;
     expect(offered(put(['A...B...'], { A: drow('arcane-bolt'), B: foe() }).start('A'), MAGIC)).toBe(true);
@@ -439,11 +447,27 @@ describe('common traits (6.8)', () => {
     expect([far(20), far(21)]).toEqual([true, false]);
   });
   it('anc.deep-elf.deep-elf-magic (2355): a spell on oneself, and an Empower option only for its extra NRG', () => {
-    const t = put(['A...B...'], { A: drow('mage-armour'), B: foe() }).start('A').dice([20, 10, 'Casting']).act(MAGIC);
+    const t = put(['A...B...'], { A: drow('mage-armour'), B: foe() }).start('A').dice([20, 10, 'Casting']).act(MAGIC.replace('arcane-bolt', 'mage-armour'));
     expect(t.u('A').rules.some((r) => r.r.includes('mage-armour'))).toBe(true);
-    const e = put(['A...B...'], { A: drow('arcane-bolt', { nrg: 1 }), B: foe() }).start('A').say('emp:0', 'B').dice([20, 10, 'Casting'], [8, 3], [8, 4]).act(MAGIC);
+    const e = put(['A...B...'], { A: drow('arcane-bolt', { nrg: 1 }), B: foe() }).start('A').dice([20, 10, 'Casting'], [8, 3], [8, 4]).act(MAGIC, 'B', { opts: ['emp:0'] });
     expect([lost(e, 'B'), e.u('A').nrg]).toEqual([3 + 4 + 2, 0]);
     expect(traitPicks(db, 'anc.deep-elf')[0].options).toHaveLength(20);
+  });
+  it('anc.deep-elf.deep-elf-magic (2355): a chosen Reaction is offered at its trigger for 1 AP, 1 Luck, and 0 NRG, and shares the use of the round', () => {
+    const SHIELD = 'pow.arcane.spell-shield', was = C.powers.get(SHIELD)?.spec, bolt = C.powers.get(BOLT)!.spec;
+    C.powers.delete(SHIELD); C.powers.delete(BOLT);
+    // Stand-ins, so that the amounts do not depend on other batches.
+    C.addPower(SHIELD, { id: SHIELD, react: { on: 'declare', if: 'atk.power', effect: { k: 'reduce', roll: '2 * INT' }, protects: 'self' }, do: [] });
+    C.addPower(BOLT, { id: BOLT, target: [{ t: 'unit', who: 'enemy', range: 20 }], do: [{ op: 'damage', to: 't0', roll: '1d6', type: 'lightning' }] });
+    try {
+      const t = put(['A...B...'], { A: drow('spell-shield'), B: foe({ ap: 9, nrg: 9, rec: { powers: [BOLT] } }) }).start('A').act('wait').end().start('B').say('Deep Elf Magic');
+      const a = { ...t.u('A') };
+      t.set((s) => { s.units[t.id('B')].ap = 9; }).dice([20, 15], [20, 10], [6, 5]).act(`power:${BOLT}`, 'A');
+      // 5 less 2 x INT 2.
+      expect([t.left, a.hp - t.u('A').hp, a.ap - t.u('A').ap, a.luck - t.u('A').luck, t.u('A').nrg]).toEqual([0, 1, 1, 1, 0]);
+      t.say('Deep Elf Magic').dice([20, 15], [6, 5]).act(`power:${BOLT}`, 'A');
+      expect([t.left, a.hp - t.u('A').hp, t.u('A').luck]).toEqual([0, 6, a.luck - 1]);
+    } finally { C.powers.delete(SHIELD); C.powers.delete(BOLT); if (was) C.addPower(SHIELD, was); C.addPower(BOLT, bolt); }
   });
 });
 
@@ -484,6 +508,20 @@ describe('ancestry statlines (6.9)', () => {
     expect(db.ancestries.get(free[0]).rare).toBe(true);
     expect(db.ancestries.get(held[0]).rare ?? false).toBe(false);
     expect(held[1]).toBeGreaterThan(2);
+  });
+  it('rule.6-9.rare-ancestries (2211): a starting Roster refuses a second rare ancestry, chosen by hand, and a first one is free', () => {
+    openCampaign(db);
+    const t = new Camp(newCampaign({ seed: 3, mode: 'rival' }).state), no = (id: string): string | null => check(t.c, { draft: { set: 'anc', ids: [id] } });
+    expect(no('anc.orc')).toBeNull();
+    t.say({ draft: { quick: { anc: 'anc.goblin' } } });
+    expect(t.p().heroes.map((m) => m.hero.anc)).toEqual(['anc.goblin']);
+    expect([no('anc.orc'), no('anc.goblin')]).toEqual(['Only one Hero of a party may have a rare ancestry.', 'Only one Hero of a party may have a rare ancestry.']);
+    expect(no('anc.dwarf')).toBeNull();
+    while (t.p().heroes.length < 4) t.say(fallback(t.c));
+    expect(t.p().heroes.filter((m) => db.ancestries.get(m.hero.anc).rare)).toHaveLength(1);
+    // The other Roster has a limit of its own.
+    while (t.c.ask!.side !== 1 || t.c.ask!.k !== 'draft') t.say(fallback(t.c));
+    expect(no('anc.orc')).toBeNull();
   });
 });
 
@@ -572,6 +610,27 @@ describe('Human Trinkets (6.7)', () => {
     expect(lost(light(put(['A..HB...'], { A: hero(bag('trinket.2')), H: hero(gearOf('wpn.shortsword'), [2, 0, 0, 0]), B: foe() })).start('H').dice([6, 3]).act('attack:0', 'B'), 'B')).toBe(5);
     const their = light(put(['A..HB...'], { A: hero(bag('trinket.2')), H: { hire: 'hire.sellsword', side: 1 }, B: hero() })).start('H');
     expect(swing(their, 3)).toBe(3);
+  });
+  it('trinket.2 (2179): the first attack is the first of the round, also when it was made 13" away or before the candle was lit', () => {
+    const go = (t: Table): number => { const was = t.u('B').hp; t.dice(...Array.from({ length: t.u('H').chain ? 2 : 1 }, (): [number, number] => [6, 3])).act(legal.actions(t.s, t.s.ask!.u).find((b) => /^(nat|attack):/.test(b.id))!.id, 'B'); return was - t.u('B').hp; };
+    const far = put([`A${'.'.repeat(12)}HB`], { A: hero(bag('trinket.2')), H: { hire: 'hire.sellsword' }, B: foe({ rec: { hpMax: 60 }, hp: 60 }) }).start('A').act(USE()).end().start('H');
+    expect(go(far)).toBe(3);
+    far.set((s) => { stand(s, s.units[far.id('A')], 5); s.units[far.id('H')].ap = 2; });
+    expect(go(far)).toBe(3);
+    const late = put(['A..HB...'], { A: hero(bag('trinket.2')), H: { hire: 'hire.sellsword' }, B: foe({ rec: { hpMax: 60 }, hp: 60 }) }).start('H');
+    expect(go(late)).toBe(3);
+    late.end().start('A').act(USE()).end().set((s) => { s.units[late.id('H')].ap = 2; }).start('H');
+    expect(go(late)).toBe(3);
+  });
+  it('trinket.2 (2179): an Animal Companion counts as a Hireling (3256, R-164)', () => {
+    const go = (lit: boolean): number => { const t = put(['A..HB...'], { A: hero(bag('trinket.2')), H: { hire: 'hire.sellsword' }, B: foe() }).set((s) => { s.units[1].kind = 'companion'; }).start('A'); if (lit) t.act(USE()); t.end().start('H').dice([6, 3]); t.act(legal.actions(t.s, t.s.ask!.u).find((b) => /^(nat|attack):/.test(b.id))!.id, 'B'); return lost(t, 'B'); };
+    expect([go(false), go(true)]).toEqual([3, 4]);
+  });
+  it('trinket.1 (2178): not a death that a rule of the scenario says cannot be reversed', () => {
+    const t = slain(['AB......', '......D.', '.......C']);
+    t.set((s) => { s.units[t.id('B')].rules.push({ r: rule('Doomed', { mods: [{ q: 'noRise' }] }), id: s.nextId++, own: -1 }); }).start('A');
+    expect(t.no(USE(), 'B')).not.toBeNull();
+    expect(count(t, 'A', 'trinket.1')).toBe(1);
   });
   it('trinket.3 (2180): 1 AP, and the Hero carries the effect until the end of the round', () => {
     const t = put(['A.......W'], { A: hero(bag('trinket.3')), W: { m: 'mon.dire-wolf' } }).start('A').act(USE());

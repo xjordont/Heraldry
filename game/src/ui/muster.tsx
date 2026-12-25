@@ -6,12 +6,13 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { picker } from '../ai/random.ts';
 import { begin } from '../game/battle.ts';
 import { aim, facts, LEVEL, STYLE, type Fact } from '../game/brief.ts';
-import { adventures, alter, draftPick, draftTurn, makePlan, profileOf, roster, type Adventure, type Change, type Plan, type RivalLevel, type Wish } from '../game/plan.ts';
+import { adventures, alter, draftOrder, draftPick, draftTurn, makePlan, profileOf, roster, type Adventure, type Change, type Plan, type RivalLevel, type Wish } from '../game/plan.ts';
 import { PLAYED, styled } from '../game/rival.ts';
 import { T } from '../scenarios/index.ts';
 import type { HeroRecord } from '../engine/api.ts';
 import type { Side } from '../engine/types.ts';
 import { STYLES, type Style } from '../setup/party.ts';
+import { list } from './log.ts';
 import { Page } from './app.tsx';
 import { artFor } from './assets.ts';
 import { Blocks } from './blocks.tsx';
@@ -245,7 +246,7 @@ function Drafting({ p }: { p: Plan }) {
       <Page title="The draft" arms={13} wide>
         <div class="benches">{bench(0)}{bench(1)}</div>
         <p class="ask" role="status">{!turn ? 'Both parties are full.' : mine ? `Choose ${turn.n === 1 ? 'a Hero' : `${turn.n} Heroes, one after the other`}.` : `${names[1]} are choosing.`}</p>
-        <p class="quiet">{we === 0 ? 'The toss is yours: you choose first.' : `The toss went to the ${names[1]}: they choose first.`} The parties take 1, 2, 2, 2, and 1 in turn, until both are full.</p>
+        <p class="quiet">{we === 0 ? 'The toss is yours: you choose first.' : `The toss went to the ${names[1]}: they choose first.`} The parties take {list(draftOrder(p.size).map(String))} in turn, and then both are full.</p>
         <ul class="roster">{all.map((id) => { const by = picks.find((x) => x[1] === id); return <HeroRow key={id} id={id} on={mind === id} taken={by ? names[by[0]] : undefined} no={!mine} onClick={() => setMind(mind === id ? null : id)} />; })}</ul>
       </Page>
       <footer class="page-foot">

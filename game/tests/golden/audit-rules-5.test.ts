@@ -842,7 +842,8 @@ describe('rule.5-7: Multiple Attacks', () => {
     // Bite 1d8 + 1: 3 + 1 = 4. Then 7 and 2 keep 2, + 1 = 3.
     const t = table({ rows: ['PB'], who: { P: { m: 'pet.dire-wolf', side: 0 }, B: foe(TOUGH) } }).start('P');
     const id = legal.actions(t.s, t.id('P')).find((b) => /^nat:/.test(b.id) && !b.no)!.id;
-    t.dice([8, 3]).act(id, 'B').dice([8, 7], [8, 2]).act(id, 'B');
+    // "Knockdown: When this attack deals damage, the target must pass a STR Check or become Prone" (its profile, 11.2.6). B passes, so that nothing else changes the dice.
+    t.dice([8, 3], [20, 19]).act(id, 'B').dice([8, 7], [8, 2], [20, 19]).act(id, 'B');
     expect([t.left, hurt(t, 'B')]).toEqual([0, 7]);
   });
   it('rule.5-7 (1753): each Hero keeps an own chain, and a Reflex Attack in between changes neither', () => {

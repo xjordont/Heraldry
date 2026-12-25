@@ -23,8 +23,8 @@ export default {
     /* ----------------------------------------------------- common traits (6.8) */
     'rule.6-8.small': {},
     'rule.6-8.fey-ancestry': { mods: [{ q: 'condImmune', v: 'sleeping' }, { q: 'checkAdv', if: "resists('frightened')" }] },
-    'rule.6-8.naturally-stealthy': { mods: [{ q: 'hideDist', v: 0, if: 'cover(self, by)' }] },
-    'rule.6-8.sunlight-sensitivity': { mods: [{ q: 'dmgDis', if: 'atk.attack && atk.ranged && !dark(self)' }, { q: 'checkDis', type: 'INT', if: "about('sight') && !dark(self)" }] },
+    'rule.6-8.naturally-stealthy': { mods: [{ q: 'hideDist', v: 0, if: "fn('ancCover', self, by)" }] },
+    'rule.6-8.sunlight-sensitivity': { mods: [{ q: 'dmgDis', if: 'atk.attack && atk.ranged && !dark(self)' }, { q: 'checkDis', type: 'INT', if: "(about('sight') || kind == 'spot') && !dark(self)" }] },
     'rule.6-8.infernal-resistance': { mods: [{ q: 'resist', v: 'fire' }] },
 
     /* ------------------------------------------------------- ancestries (6.9) */
@@ -38,14 +38,17 @@ export default {
     'anc.goblin.nimble-escape': { on: [{ at: 'attackDone', who: 'any', once: 'round', if: "(atk.melee || atk.ranged) && atk.dealtTo(self) > 0 && self.hp > 0 && fn('ancEscape', self, by)", may: 'Nimble Escape: Shift 1"', do: [{ op: 'shift', who: 'self', d: 1, away: 'by', straight: true }] }] },
     'anc.goblin.vicious-opportunist': plusOne('weak', ' && enemy(self, tgt)'),
     'anc.orc.aggressive': {
+      // A Hidden or Invisible enemy is in LOS all the same (1265), and coming closer chooses no target.
       on: [{ at: 'actStart', if: "!self.engaged && count('enemies', self, 99, los(self, it)) > 0", may: 'Aggressive: move up to 2" toward the nearest enemy', do: [
-        { op: 'pickUnits', from: { t: 'unit', who: 'enemy', range: 99, if: "count('enemies', self, 99, los(self, it) && dist(self, it) < dist(self, tgt)) == 0" }, as: 'foe', title: 'Aggressive: toward whom?' },
-        { op: 'move', who: 'self', d: 2, toward: '$foe' },
+        { op: 'pickUnits', from: { t: 'unit', who: 'enemy', range: 99, unseen: true, if: "count('enemies', self, 99, los(self, it) && dist(self, it) < dist(self, tgt)) == 0" }, as: 'foe', title: 'Aggressive: toward whom?' },
+        { op: 'move', who: 'self', d: 2, toward: '$foe', steps: true },
       ] }],
     },
     'anc.orc.savage-attacks': { on: [{ at: 'attackRolled', if: "atk.attack && atk.melee && e('r') == 1 && atk.exploded > 0", do: [{ op: 'extra', to: 'targets', roll: '2' }] }] },
     'anc.ratkin.pack-hunter': plusOne('beset'),
-    'anc.deep-elf.deep-elf-magic': { acts: [{ id: 'cast', name: 'Deep Elf Magic', cost: { ap: 1, luck: 1 }, limit: 'round', if: "fn('ancSpell', self)", harmful: false, do: [{ op: 'custom', fn: 'deepElf' }] }] },
+    // The Random Ancestry Bonus of a rolled Ratkin (2165). The Hero brings it as a mark.
+    'rule.6-6.rare-ancestry-table': { name: 'Poisonous Bite', on: [{ at: 'attackDamaged', once: 'round', if: "atk.ent == 'anc.ratkin.teeth' && enemy(self, tgt)", do: [{ op: 'cond', to: 'tgt', c: 'poisoned', d: 4 }] }] },
+    'anc.deep-elf.deep-elf-magic': { acts: [{ id: 'cast', name: 'Deep Elf Magic', cost: { ap: 1, luck: 1 }, limit: 'round', power: { p: "self.x('pick:anc.deep-elf.deep-elf-magic')" }, do: [] }] },
     'anc.demonborn.fiendish-legacy': {},
     'anc.demonborn.fiendish-legacy.ash-tongue': { mods: [{ q: 'checkAdv', if: "resists('fire') || resists('smoke')" }] },
     'anc.demonborn.fiendish-legacy.cruel-insight': { mods: [{ q: 'checkAdv', type: 'SPI', if: "resists('frightened') || (enemy(self, by) && (resists('move') || resists('choice')))" }] },
@@ -57,7 +60,10 @@ export default {
     'trinket.2': {
       // `attackRolled` comes only after a roll that is not a Total Miss, so that a Total Miss leaves the first attack to come.
       mods: [{ q: 'light', v: 3, if: `has(self, '${LIT}')` }],
-      aura: [{ r: 12, who: 'ally', if: `self.hireling && has(own, '${LIT}')`, on: [{ at: 'attackRolled', once: 'round', if: 'atk.attack', do: [{ op: 'extra', to: 'targets', roll: '1' }] }] }],
+      // The first attack of the round is counted wherever it is made and whether or not the candle is lit, and two candles are one effect (500). A companion is a Hireling (R-164).
+      aura: [{ r: 99, who: 'ally', if: 'self.hireling || self.companion', on: [{ at: 'attackRolled', once: 'round', if: 'atk.attack', do: [
+        { op: 'if', if: `has(self, '${LIT}') && dist(self, it) <= 12 && it.tally('immortal-candle', 'unit round') == 0`, then: [{ op: 'tally', key: 'immortal-candle', who: 'it' }, { op: 'extra', to: 'targets', roll: '1' }] },
+      ] }] }],
     },
     'trinket.4': { mods: [{ q: 'checkAdv', if: "kind == 'interact'" }, { q: 'interactReach', v: 1, if: "e('okind') == 'hazard' || e('okind') == 'trap' || e('okind') == 'lever' || e('okind') == 'plate'" }] },
     'trinket.5': { mods: [{ q: 'custom', if: "(e('k') == 'noFallLoss' || e('k') == 'noFallProne') && e('d') <= 6 && !e('moved')" }] },
@@ -67,8 +73,8 @@ export default {
   uses: {
     'trinket.1': {
       id: 'use', name: 'Destroy', cost: { ap: 2, item: { e: 'trinket.1' } }, harmful: false,
-      target: [{ t: 'unit', who: 'corpse', los: false, unseen: true, if: "fn('ancFallen', self, tgt)", label: 'Choose the Hero to return' }],
-      do: [{ op: 'custom', fn: 'raise', a: { hp: 1, wounds: 2 } }],
+      target: [{ t: 'unit', who: 'corpse', range: 'melee', los: false, if: "ally(self, tgt) && tgt.hero && fn('ancFallen', tgt)", label: 'Choose the Hero to return' }],
+      do: [{ op: 'raise', to: 't0', hp: 1, wounds: 2 }],
     },
     'trinket.2': { id: 'use', name: 'Light or Extinguish', cost: { ap: 1 }, do: [{ op: 'if', if: `has(self, '${LIT}')`, then: [{ op: 'revoke', to: 'self', rule: LIT }], else: [{ op: 'grant', to: 'self', rule: LIT, until: 'adventure' }] }] },
     // Whoever is Awake and within 12" when they select, not when the Bell rings (R-135).
@@ -85,7 +91,7 @@ export default {
     'anc.orc.aggressive': '99: any distance, in LOS',
     'anc.human.determined-resolve': '2: with 2 Wounds the next one is the third, which the trait cannot prevent',
     'anc.drakeblood.breath-weapon': '2: half the Level',
-    'trinket.2': '3: a Light Source has Aura 3" unless a rule lists another size (781)',
+    'trinket.2': '3: a Light Source has Aura 3" unless a rule lists another size (781). 99: attacks are counted at any distance, and the 12" are tested then',
     'trinket.6': '2: only the search for objects, before the test for adjacent',
     'anc.goblin.vicious-opportunist': '2: more than one target',
     'anc.ratkin.pack-hunter': '2: more than one target',

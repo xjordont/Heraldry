@@ -95,6 +95,12 @@ export function draftTurn(have: readonly [number, number], size: number): { who:
   }
   return null;
 }
+/** How many Heroes each turn of the draft takes in a battle of this size. */
+export function draftOrder(size: number): number[] {
+  const have: [number, number] = [0, 0], out: number[] = [];
+  for (let t = draftTurn(have, size); t; t = draftTurn(have, size)) { have[t.who] += t.n; out.push(t.n); }
+  return out;
+}
 const LEARN = [{ name: 'Road Wardens', ids: ['hero.learn.edric', 'hero.learn.mara'] }, { name: 'Black Briar Raiders', ids: ['hero.learn.varek', 'hero.learn.senna'] }];
 
 /** Styles that suit a party of printed or built Heroes, weighted: a rival plays what its Heroes can do. */

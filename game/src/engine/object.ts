@@ -77,7 +77,8 @@ export function fit(g: G, o: Obj, m: ObjMake, e: ECtx, path = ''): void {
   if (m.broken !== undefined) x.wreck = m.broken ? 1 : 0;
   if (m.single) x.single = { n: num(m.single.n, c), ...(m.single.types ? { types: m.single.types } : {}) };
   if (m.light !== undefined) x.light = num(m.light, c);
-  if (m.pass) x.pass = true;
+  // A door that opens can be walked through, and one that closes cannot (879, 1238).
+  if (m.pass) x.pass = true; else if (m.pass === false) delete x.pass;
   if (m.tags) o.tags = [...m.tags];
   if (m.cv !== undefined) o.cv = num(m.cv, c);
   if (acts.size || o.acts) o.acts = [...acts];

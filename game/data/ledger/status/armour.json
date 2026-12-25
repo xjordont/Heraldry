@@ -1,0 +1,457 @@
+[
+ {
+  "id": "rule.7-10",
+  "status": "tested",
+  "tests": [
+   "rule.7-10 (3705)"
+  ],
+  "implementedBy": "armour author"
+ },
+ {
+  "id": "arm.fur-coat",
+  "status": "tested",
+  "tests": [
+   "arm.fur-coat (3719)"
+  ],
+  "implementedBy": "armour author"
+ },
+ {
+  "id": "arm.leather-coat",
+  "status": "tested",
+  "tests": [
+   "arm.leather-coat (3720)"
+  ],
+  "implementedBy": "armour author"
+ },
+ {
+  "id": "arm.gambeson",
+  "status": "tested",
+  "tests": [
+   "arm.gambeson (3721)"
+  ],
+  "implementedBy": "armour author"
+ },
+ {
+  "id": "arm.hide-cuirass",
+  "status": "tested",
+  "tests": [
+   "arm.hide-cuirass (3722)"
+  ],
+  "implementedBy": "armour author"
+ },
+ {
+  "id": "arm.leather-lamellar",
+  "status": "tested",
+  "tests": [
+   "arm.leather-lamellar (3723)"
+  ],
+  "implementedBy": "armour author"
+ },
+ {
+  "id": "arm.ring-shirt",
+  "status": "tested",
+  "tests": [
+   "arm.ring-shirt (3724)"
+  ],
+  "implementedBy": "armour author"
+ },
+ {
+  "id": "arm.mail-shirt",
+  "status": "tested",
+  "tests": [
+   "arm.mail-shirt (3725)"
+  ],
+  "implementedBy": "armour author"
+ },
+ {
+  "id": "arm.breastplate",
+  "status": "tested",
+  "tests": [
+   "arm.breastplate (3726)"
+  ],
+  "implementedBy": "armour author"
+ },
+ {
+  "id": "arm.steel-scale",
+  "status": "tested",
+  "tests": [
+   "arm.steel-scale (3727)"
+  ],
+  "implementedBy": "armour author"
+ },
+ {
+  "id": "arm.mail-suit",
+  "status": "tested",
+  "tests": [
+   "arm.mail-suit (3728)"
+  ],
+  "implementedBy": "armour author"
+ },
+ {
+  "id": "arm.brigandine",
+  "status": "tested",
+  "tests": [
+   "arm.brigandine (3729)"
+  ],
+  "implementedBy": "armour author"
+ },
+ {
+  "id": "arm.banded-armour",
+  "status": "tested",
+  "tests": [
+   "arm.banded-armour (3730)"
+  ],
+  "implementedBy": "armour author"
+ },
+ {
+  "id": "arm.splinted-mail",
+  "status": "tested",
+  "tests": [
+   "arm.splinted-mail (3731)"
+  ],
+  "implementedBy": "armour author"
+ },
+ {
+  "id": "arm.half-plate",
+  "status": "tested",
+  "tests": [
+   "arm.half-plate (3732)"
+  ],
+  "implementedBy": "armour author"
+ },
+ {
+  "id": "arm.full-plate",
+  "status": "tested",
+  "tests": [
+   "arm.full-plate (3733)"
+  ],
+  "implementedBy": "armour author"
+ },
+ {
+  "id": "arm.steel-lamellar",
+  "status": "tested",
+  "tests": [
+   "arm.steel-lamellar (3734)"
+  ],
+  "implementedBy": "armour author"
+ },
+ {
+  "id": "rule.7-11",
+  "status": "tested",
+  "tests": [
+   "rule.7-11 (3738)"
+  ],
+  "implementedBy": "armour author"
+ },
+ {
+  "id": "rule.7-11.weapon-qualities",
+  "status": "tested",
+  "tests": [
+   "rule.7-11.weapon-qualities (3746)"
+  ],
+  "implementedBy": "armour author"
+ },
+ {
+  "id": "qual.w.masterwork",
+  "status": "tested",
+  "tests": [
+   "qual.w.masterwork (3750)"
+  ],
+  "implementedBy": "armour author"
+ },
+ {
+  "id": "qual.w.silvered",
+  "status": "tested",
+  "tests": [
+   "qual.w.silvered (3751)"
+  ],
+  "implementedBy": "armour author"
+ },
+ {
+  "id": "qual.w.cold-iron",
+  "status": "tested",
+  "tests": [
+   "qual.w.cold-iron (3752)"
+  ],
+  "implementedBy": "armour author"
+ },
+ {
+  "id": "qual.w.elven",
+  "status": "tested",
+  "tests": [
+   "qual.w.elven (3753)"
+  ],
+  "implementedBy": "armour author"
+ },
+ {
+  "id": "qual.w.sacred",
+  "status": "tested",
+  "tests": [
+   "qual.w.sacred (3754)"
+  ],
+  "implementedBy": "armour author"
+ },
+ {
+  "id": "qual.w.palesteel",
+  "status": "tested",
+  "tests": [
+   "qual.w.palesteel (3755)"
+  ],
+  "implementedBy": "armour author"
+ },
+ {
+  "id": "qual.w.adamantine",
+  "status": "tested",
+  "tests": [
+   "qual.w.adamantine (3756)"
+  ],
+  "implementedBy": "armour author"
+ },
+ {
+  "id": "qual.w.enchanted-1",
+  "status": "tested",
+  "tests": [
+   "qual.w.enchanted-1 (3757)"
+  ],
+  "implementedBy": "armour author"
+ },
+ {
+  "id": "qual.w.enchanted-2",
+  "status": "tested",
+  "tests": [
+   "qual.w.enchanted-2 (3758)"
+  ],
+  "implementedBy": "armour author"
+ },
+ {
+  "id": "qual.w.enchanted-3",
+  "status": "tested",
+  "tests": [
+   "qual.w.enchanted-3 (3759)"
+  ],
+  "implementedBy": "armour author"
+ },
+ {
+  "id": "qual.w.enchanted-4",
+  "status": "tested",
+  "tests": [
+   "qual.w.enchanted-4 (3760)"
+  ],
+  "implementedBy": "armour author"
+ },
+ {
+  "id": "qual.w.enchanted-5",
+  "status": "tested",
+  "tests": [
+   "qual.w.enchanted-5 (3761)"
+  ],
+  "implementedBy": "armour author"
+ },
+ {
+  "id": "rule.7-11.armour-and-shield-qualities",
+  "status": "tested",
+  "tests": [
+   "rule.7-11.armour-and-shield-qualities (3765)"
+  ],
+  "implementedBy": "armour author"
+ },
+ {
+  "id": "qual.a.masterwork",
+  "status": "tested",
+  "tests": [
+   "qual.a.masterwork (3769)"
+  ],
+  "implementedBy": "armour author"
+ },
+ {
+  "id": "qual.a.silvered",
+  "status": "tested",
+  "tests": [
+   "qual.a.silvered (3770)"
+  ],
+  "implementedBy": "armour author"
+ },
+ {
+  "id": "qual.a.cold-iron",
+  "status": "tested",
+  "tests": [
+   "qual.a.cold-iron (3771)"
+  ],
+  "implementedBy": "armour author"
+ },
+ {
+  "id": "qual.a.elven",
+  "status": "tested",
+  "tests": [
+   "qual.a.elven (3772)"
+  ],
+  "implementedBy": "armour author"
+ },
+ {
+  "id": "qual.a.sacred",
+  "status": "tested",
+  "tests": [
+   "qual.a.sacred (3773)"
+  ],
+  "implementedBy": "armour author",
+  "ruling": "+2 to AD needs an AD die: a flat +X AV Chest item gets none (3710). \"Attacks\" means attacks, so not Area or other Powers that are not attacks."
+ },
+ {
+  "id": "qual.a.palesteel",
+  "status": "implemented",
+  "tests": [
+   "qual.a.palesteel (3774)"
+  ],
+  "implementedBy": "armour author",
+  "note": "STR Req works. Not done: \"Metal only\" is never refused, because setup/create.ts reads the metal flag of the finished item, which the quality itself sets."
+ },
+ {
+  "id": "qual.a.enchanted-1",
+  "status": "tested",
+  "tests": [
+   "qual.a.enchanted-1 (3775)"
+  ],
+  "implementedBy": "armour author"
+ },
+ {
+  "id": "qual.a.enchanted-2",
+  "status": "tested",
+  "tests": [
+   "qual.a.enchanted-2 (3776)"
+  ],
+  "implementedBy": "armour author"
+ },
+ {
+  "id": "qual.a.enchanted-3",
+  "status": "tested",
+  "tests": [
+   "qual.a.enchanted-3 (3777)"
+  ],
+  "implementedBy": "armour author"
+ },
+ {
+  "id": "qual.a.enchanted-4",
+  "status": "tested",
+  "tests": [
+   "qual.a.enchanted-4 (3778)"
+  ],
+  "implementedBy": "armour author"
+ },
+ {
+  "id": "qual.a.enchanted-5",
+  "status": "tested",
+  "tests": [
+   "qual.a.enchanted-5 (3779)"
+  ],
+  "implementedBy": "armour author"
+ },
+ {
+  "id": "qual.a.adamantine",
+  "status": "implemented",
+  "tests": [
+   "qual.a.adamantine (3780)"
+  ],
+  "implementedBy": "armour author",
+  "note": "The AD, AV, and Critical Hit clauses work. Not done: \"Metal only\" is never refused, because setup/create.ts reads the metal flag of the finished item, which the quality itself sets.",
+  "ruling": "\"When this item's AD is rolled against an attack\" is any attack with blunt, piercing, or slashing damage; on the shield, any attack that this wearer Blocks."
+ },
+ {
+  "id": "rule.7-12",
+  "status": "tested",
+  "tests": [
+   "rule.7-12 (4149)"
+  ],
+  "implementedBy": "armour author"
+ },
+ {
+  "id": "shd.buckler",
+  "status": "tested",
+  "tests": [
+   "shd.buckler (4157)"
+  ],
+  "implementedBy": "armour author"
+ },
+ {
+  "id": "shd.wooden-shield",
+  "status": "tested",
+  "tests": [
+   "shd.wooden-shield (4158)"
+  ],
+  "implementedBy": "armour author"
+ },
+ {
+  "id": "shd.targe",
+  "status": "tested",
+  "tests": [
+   "shd.targe (4159)"
+  ],
+  "implementedBy": "armour author"
+ },
+ {
+  "id": "shd.round-shield",
+  "status": "tested",
+  "tests": [
+   "shd.round-shield (4160)"
+  ],
+  "implementedBy": "armour author"
+ },
+ {
+  "id": "shd.main-gauche",
+  "status": "implemented",
+  "tests": [
+   "shd.main-gauche (4161)"
+  ],
+  "implementedBy": "armour author",
+  "note": "Block, DEX and speed values, and cost work. Not done: the adapter does not follow the shield's weapon field (wpn.main-gauche), so it is no weapon (1d4 piercing, Light, Finesse) and cannot Parry."
+ },
+ {
+  "id": "shd.spiked-targe",
+  "status": "implemented",
+  "tests": [
+   "shd.spiked-targe (4162)"
+  ],
+  "implementedBy": "armour author",
+  "note": "The +1 on a Block works. Not done: the adapter does not follow the shield's weapon field (wpn.spiked-targe), so it is no 1d4 piercing Light weapon."
+ },
+ {
+  "id": "shd.heater-shield",
+  "status": "tested",
+  "tests": [
+   "shd.heater-shield (4163)"
+  ],
+  "implementedBy": "armour author"
+ },
+ {
+  "id": "shd.kite-shield",
+  "status": "tested",
+  "tests": [
+   "shd.kite-shield (4164)"
+  ],
+  "implementedBy": "armour author",
+  "ruling": "A thrown weapon attack counts as a ranged weapon attack (16746)."
+ },
+ {
+  "id": "shd.tower-shield",
+  "status": "tested",
+  "tests": [
+   "shd.tower-shield (4165)"
+  ],
+  "implementedBy": "armour author"
+ },
+ {
+  "id": "shd.wall-shield",
+  "status": "tested",
+  "tests": [
+   "shd.wall-shield (4166)"
+  ],
+  "implementedBy": "armour author"
+ },
+ {
+  "id": "shd.pavise",
+  "status": "tested",
+  "tests": [
+   "shd.pavise (4167)"
+  ],
+  "implementedBy": "armour author"
+ }
+]

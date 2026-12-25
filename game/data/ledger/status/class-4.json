@@ -1,0 +1,19 @@
+[
+{"id": "cls.paladin", "status": "tested", "tests": ["cls.paladin (2970"], "implementedBy": "class-4 author", "note": "True through the parsed data."},
+{"id": "cls.paladin.tier-0-orisons", "status": "tested", "tests": ["cls.paladin.tier-0-orisons (2977"], "implementedBy": "class-4 author", "note": "True through the parsed data and tier0()."},
+{"id": "cls.paladin.starting-divine-prayers", "status": "tested", "tests": ["cls.paladin.starting-divine-prayers (2978"], "implementedBy": "class-4 author", "note": "True through the parsed data and the advancement rules."},
+{"id": "pkg.paladin.a", "status": "tested", "tests": ["pkg.paladin.a (2982"], "implementedBy": "class-4 author", "note": "True through the parsed data."},
+{"id": "pkg.paladin.b", "status": "tested", "tests": ["pkg.paladin.b (2983"], "implementedBy": "class-4 author", "note": "True through the parsed data."},
+{"id": "pkg.paladin.c", "status": "tested", "tests": ["pkg.paladin.c (2984"], "implementedBy": "class-4 author", "note": "True through the parsed data."},
+{"id": "tal.paladin.lay-on-hands", "status": "tested", "tests": ["tal.paladin.lay-on-hands (2988"], "implementedBy": "class-4 author"},
+{"id": "tal.paladin.oath-of-protection", "status": "tested", "tests": ["tal.paladin.oath-of-protection (2989"], "implementedBy": "class-4 author"},
+{"id": "tal.paladin.divine-challenge", "status": "tested", "tests": ["tal.paladin.divine-challenge (2990"], "implementedBy": "class-4 author"},
+{"id": "tal.paladin.sanctified-weapon", "status": "tested", "tests": ["tal.paladin.sanctified-weapon (2991"], "implementedBy": "class-4 author", "ruling": "R-68: the first melee weapon attack of the activation takes the bonus, also when it misses."},
+{"id": "tal.paladin.aura-of-courage", "status": "tested", "tests": ["tal.paladin.aura-of-courage (2995"], "implementedBy": "class-4 author", "ruling": "2995 with 18127: an ally who is Immune to Frightened and already has it is rid of it when they come within 4\"."},
+{"id": "tal.paladin.holy-retribution", "status": "tested", "tests": ["tal.paladin.holy-retribution (2996"], "implementedBy": "class-4 author", "ruling": "R-80"},
+{"id": "tal.paladin.shield-of-faith", "status": "tested", "tests": ["tal.paladin.shield-of-faith (2997"], "implementedBy": "class-4 author"},
+{"id": "tal.paladin.zealous-smite", "status": "tested", "tests": ["tal.paladin.zealous-smite (2998"], "implementedBy": "class-4 author", "ruling": "2998: \"once during each activation\" counts from one activation of the Paladin to the next (as 1753 tracks such things)."},
+{"id": "tal.paladin.crusaders-charge", "status": "tested", "tests": ["tal.paladin.crusaders-charge (3002"], "implementedBy": "class-4 author", "ruling": "3002: the first qualifying attack of the activation is the one use, and the Push goes to the enemy that was moved toward."},
+{"id": "tal.paladin.beacon-of-the-just", "status": "tested", "tests": ["tal.paladin.beacon-of-the-just (3003"], "implementedBy": "class-4 author", "ruling": "3003: \"one ally within 6\"\" asks no LOS, as the text names none."},
+{"id": "tal.paladin.avenging-step", "status": "tested", "tests": ["tal.paladin.avenging-step (3004"], "implementedBy": "class-4 author", "note": "checkspecs rejects the list form of on and the object form of commit, which the engine and docs/EFFECTS.md section 10 accept: the tool lags."}
+]

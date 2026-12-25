@@ -66,12 +66,12 @@ function spared(g: G, u: Unit, src: Src | null, by: Uid, r: Rolled): Rolled {
 export const fixed = (n: number, type: DmgType, why?: string): Rolled => ({ dice: [], flat: [{ n, type, ...(why ? { why } : {}) }], tm: false, crit: false, by: [[type, n]], total: n, nBase: 0, adv: [], dis: [] });
 
 interface AvOut { n: number; /** What it would be without the shield, and what the shield gives. */ own: number; sh: number; rolls: { d: number; r: number; why: string; was?: number }[]; parts: Part[] }
-export interface AvPlan { /** Everything that is not a die. */ n: number; /** The part of it that the shield gives. */ sh: number; dice: { d: number; why: string; item: 'chest' | 'shield'; master: boolean; /** Not rolled: it counts as its maximum. */ max?: boolean }[]; parts: Part[] }
+export interface AvPlan { /** Everything that is not a die. */ n: number; /** The part of it that the shield gives. */ sh: number; dice: { d: number; why: string; item: 'chest' | 'shield'; /** `used` counts the reroll of a Masterwork item (3769) by the item, as for a weapon (`heldAs`). */ fine: string; master: boolean; /** Not rolled: it counts as its maximum. */ max?: boolean }[]; parts: Part[] }
 /** All AV that applies against this source, before its dice are rolled (5.4.3). Previews read the same plan. */
 export function avPlan(s: State, u: Unit, src: Src | null, by: Uid, block: boolean, used?: Applied[]): AvPlan {
   const gr = gear(s, u), out: AvPlan = { n: 0, sh: 0, dice: [], parts: [] };
   const c = { src, tgt: by, by };
-  const dice = (n: number, d: number, why: string, item: 'chest' | 'shield'): void => { if (n <= 0) return; const master = flag(s, 'custom', u.id, { ...c, e: { k: `masterAd:${item}` } }) && !u.used[`round:masterwork:${item}`], max = flag(s, 'maxAd', u.id, c); for (let i = 0; i < n; i++) out.dice.push({ d, why, item, master, ...(max ? { max } : {}) }); };
+  const dice = (n: number, d: number, why: string, item: 'chest' | 'shield'): void => { if (n <= 0) return; const i = item === 'chest' ? gr.chestAt : gr.shieldAt, fine = `round:masterwork:${i}`, master = i >= 0 && !u.used[fine] && flag(s, 'custom', u.id, { ...c, e: { k: `masterAd:${item}` } }), max = flag(s, 'maxAd', u.id, c); for (let i = 0; i < n; i++) out.dice.push({ d, why, item, fine, master, ...(max ? { max } : {}) }); };
   if (u.av) { out.n += u.av; out.parts.push({ n: u.av, why: 'AV', ent: u.key }); }
   if (gr.chest) {
     // `adFlat` already holds Enchanted +X, which adds to AD rolls (3775): `plus` only repeats it.
@@ -105,7 +105,7 @@ function armourValue(g: G, u: Unit, src: Src | null, by: Uid, blk: Declared | un
   spend(g, used, src);
   for (const x of p.dice) {
     let r = x.max ? x.d : g.d(x.d, `AV (${x.why})`);
-    const y: AvOut['rolls'][0] = { d: x.d, r, why: x.why }, key = `round:masterwork:${x.item}`;
+    const y: AvOut['rolls'][0] = { d: x.d, r, why: x.why }, key = x.fine;
     if (r === 1 && x.master && !u.used[key]) { y.was = r; u.used[key] = 1; r = g.d(x.d, `AV (${x.why}, Masterwork)`); y.r = r; }
     out.rolls.push(y);
     out.n += r;

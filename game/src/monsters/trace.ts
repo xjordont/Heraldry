@@ -27,7 +27,7 @@ export function explain(s: State, e: AiNote): string[] {
     }
     if (e.by === 'engaged') out.push(e.tied ? `${list(e.tied.map(n), 'or')}: tied, chosen by Random Determination.` : e.eng.length > 1 ? `${t} has the lowest current HP${lowest(e) ? '' : ' or attacked them last'}.` : `They attack ${t}.`);
     if (e.by === 'search') out.push(`No enemy is visible. They search for ${t}, the nearest Hidden enemy within 12".`);
-    if (e.by === 'guard') out.push('No enemy is visible.');
+    if (e.by === 'guard') out.push(!e.cands.length ? 'No enemy is visible.' : e.prim < 0 ? 'No visible enemy is a valid target.' : 'No legal route leads to any visible enemy.');
     if (e.by === 'idle') out.push('Nothing to do.');
     if (e.by === 'steered') out.push('Somebody else decides how they move and attack.');
   } else if (t && e.tgt !== e.u) out.push(`Target: ${t}.`);
@@ -35,6 +35,7 @@ export function explain(s: State, e: AiNote): string[] {
     const by = e.mode && BY[e.mode] ? ` ${BY[e.mode]}` : '', far = e.steps && e.cost !== undefined && e.cost !== e.steps ? `, ${inches(e.cost)} of movement` : '';
     if (!e.steps) out.push(e.by === 'guard' ? 'They stay where they are.' : e.left ? 'No way to come closer.' : 'No need to move.');
     else if (e.by === 'guard') out.push(`They go ${plural(e.steps, 'square')}${by} toward their Guard Point.`);
+    else if (e.left && e.met) out.push(`They go ${plural(e.steps, 'square')}${by} toward ${t}, become Engaged on the way, and stop there.`);
     else if (e.left) out.push(`They cannot reach a place to attack from in this activation. They go ${plural(e.steps, 'square')}${by} on the shortest route, with ${inches(e.left)} left to go.`);
     else out.push(`Shortest route ${plural(e.steps, 'square')}${by}${far}.${e.met ? ' They become Engaged on the way and stop there.' : ''}`);
   }

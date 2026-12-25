@@ -5,7 +5,8 @@ import { defOps, take, type G } from '../engine/core.ts';
 import { D } from '../engine/data.ts';
 import { compile } from '../engine/expr.ts';
 import { bandsFlat } from '../engine/geom.ts';
-import { adj, dist } from '../engine/space.ts';
+import { hasCond, touch } from '../engine/query.ts';
+import { adj, dist, revealed } from '../engine/space.ts';
 import { attacksOf, helpless, profile, reachOf, steered } from '../engine/unit.ts';
 import type { Choice, MultiSpec, Sq, State, Uid, Unit } from '../engine/types.ts';
 import { foe, from, sees } from './sight.ts';
@@ -97,21 +98,31 @@ export function sequence(s: State, u: Unit, a: StrikeArgs): { seq: string[]; a: 
   }
   return { seq: Array.from({ length: a.n ?? 1 }, () => ''), a };
 }
+/** Runs a question about the place where a Monster will stand: Hidden enemies with whom they are Engaged there have lost Hidden by then (1909). */
+export function exposed<T>(s: State, u: Unit, f: () => T): T {
+  const near = s.units.filter((x) => x.hp > 0 && hasCond(x, 'hidden') && foe(s, u, x) && adj(s, u, x));
+  if (!near.length) return f();
+  touch(s);
+  const l = near.filter((x) => revealed(s, x)), was = l.map((x) => x.cond);
+  for (const x of l) x.cond = x.cond.filter((c) => c.c !== 'hidden');
+  touch(s);
+  try { return f(); } finally { l.forEach((x, i) => { x.cond = was[i]; }); touch(s); }
+}
 /** The attacks that the Monster would make from a place, if nobody reacts and nobody falls. Each names every target that a tie allows. */
-export interface Blow { nat?: string; w: number; how: AtkHow; name: string; tied: Uid[]; /** Chance of this way among equals, as 1 in `of`. */ of: number }
+export interface Blow { nat?: string; w: number; how: AtkHow; name: string; tied: Uid[]; /** Chance of this way among equals, as 1 in `of`. */ of: number; /** Its place in the sequence. */ i: number }
 export interface Forecast { multi?: string; blows: Blow[] }
 export function forecast(s: State, u: Unit, a: StrikeArgs, sq: Sq = u.sq, z: number = u.z): Forecast {
-  return from(u, sq, z, () => {
+  return from(u, sq, z, () => exposed(s, u, () => {
     const q = sequence(s, u, a), hit: Uid[] = [], blows: Blow[] = [];
-    for (const nat of q.seq) {
+    for (const [i, nat] of q.seq.entries()) {
       const l = forms(s, u, nat || undefined, a.how), p = victim(s, u, open(s, u, l, a.range), q.a, hit);
       if (!p.tied.length) continue;
       hit.push(p.tied[0]);
       const w = waysAt(s, u, l, s.units[p.tied[0]], q.a);
-      for (const f of w) blows.push({ ...f, tied: p.tied, of: w.length });
+      for (const f of w) blows.push({ ...f, tied: p.tied, of: w.length, i });
     }
     return { ...(q.multi ? { multi: q.multi } : {}), blows };
-  });
+  }));
 }
 /** Could the Monster attack anybody, or somebody in particular, from a place? */
 export const canStrike = (s: State, u: Unit, a: StrikeArgs, sq: Sq = u.sq, z: number = u.z): boolean => from(u, sq, z, () => {

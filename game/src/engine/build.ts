@@ -1,12 +1,12 @@
 // From a Hero's record to a combatant, and which items are in hand when nothing says otherwise.
 import type { HeroRecord, HirelingRecord } from './api.ts';
-import { actor, arm, blank, enlist, holdNo, stow } from './actors.ts';
+import { actor, arm, blank, enlist, holdNo, lasting, stow } from './actors.ts';
 import { D } from './data.ts';
 import { ability, maxHp, maxLuck, maxNrg, touch } from './query.ts';
 import type { ItemInst, Side, State, Unit } from './types.ts';
 
 const WORN = { chest: 'chest', head: 'head', cloak: 'cloak', gloves: 'gloves', boots: 'boots', belt: 'belt', neck: 'neck' } as const;
-const meets = (u: Unit, req: Record<string, number | undefined>): boolean => !u.ab || Object.entries(req).every(([a, n]) => u.ab![{ STR: 0, DEX: 1, INT: 2, SPI: 3 }[a as 'STR']] >= (n ?? 0));
+const meets = (s: State, u: Unit, it: ItemInst, req: Record<string, number | undefined>): boolean => Object.entries(req).every(([a, n]) => lasting(s, u, a as 'STR', it.e) >= (n ?? 0));
 /** Equips the first legal item for each slot, and fills the hands in the order of the list: a weapon, then a shield, then a second Light weapon. What the record has equipped already stays. */
 export function outfit(s: State, u: Unit): void {
   const items = u.items;
@@ -19,9 +19,11 @@ export function outfit(s: State, u: Unit): void {
     const w = WORN[at as 'chest'];
     if (!w || items.some((x) => x.slot === w)) return;
     const a = D.armour(it);
-    if (a && s.rules.gearLimits && !meets(u, a.req)) return;
+    if (a && s.rules.gearLimits && !meets(s, u, it, a.req)) return;
     it.slot = w;
   });
+  // What is worn may change a score that a weapon or a shield asks for.
+  touch(s);
   if (set.length) return;
   const hand = (i: number, k: 'main' | 'off' | 'both', held: { main?: number }): boolean => !holdNo(s, u, { ...held, [k]: i });
   const main = items.findIndex((it, i) => { const w = D.weapon(it); return !!w && w.hands !== 0 && (hand(i, 'main', {}) || hand(i, 'both', {})); });

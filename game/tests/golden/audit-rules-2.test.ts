@@ -362,7 +362,7 @@ describe('2.8 Cover, Light, Hidden, and Visibility', () => {
 
   it('rule.2-8-4 (816): a harmful Reaction Power has Disadvantage on its Casting Check and on its damage when whoever it answers has Cover', () => {
     // Synaptic Backlash (7248): Range 12", and the combatant who attacked suffers 1d6 + INT. A stands on Cover Terrain, 5" away. The profile gets
-    // the printed Range here, because src/data/adapter.ts does not pass on `rangeIn` of powers.json yet: without it the engine cannot see the Cover.
+    // the printed Range here. The test after this one takes it from the data.
     const id = 'pow.psychic.synaptic-backlash', x = info(id) as { range?: unknown }, was = x.range, own = C.powers.get(id);
     C.powers.delete(id);
     C.addPower(id, { id, react: { on: 'declare', protects: 'none', if: 'atk.harmful && same(tgt, self)', commit: 'damaged', after: true }, do: [{ op: 'damage', to: 'by', roll: '1d6 + INT', type: 'psychic' }] } as PowerSpec);
@@ -375,6 +375,21 @@ describe('2.8 Cover, Light, Hidden, and Visibility', () => {
       expect([open.left, open.u('A').hp]).toEqual([0, 20 - 7]);
       expect([behind.left, behind.u('A').hp]).toEqual([0, 20 - 5]);
     } finally { if (was === undefined) delete x.range; else x.range = was; C.powers.delete(id); if (own) C.powers.set(id, own); }
+  });
+
+  it('rule.2-8-4 (816): the printed Range of a Reaction Power reaches the engine, so Cover counts against it without any help', () => {
+    // 6131: Range 18". 6424 and 7248: Range 12". The Shadow Ward before 6424 prints "Self", and has none to meet Cover with.
+    expect(['pow.divine.rebuke-the-profane', 'pow.sorcery.spiteful-reprisal', 'pow.psychic.synaptic-backlash'].map((p) => (info(p) as { range?: number }).range)).toEqual([18, 12, 12]);
+    const id = 'pow.psychic.synaptic-backlash', own = C.powers.get(id);
+    C.powers.delete(id);
+    C.addPower(id, { id, react: { on: 'declare', protects: 'none', if: 'atk.harmful && same(tgt, self)', commit: 'damaged', after: true }, do: [{ op: 'damage', to: 'by', roll: '1d6 + INT', type: 'psychic' }] } as PowerSpec);
+    try {
+      const shot = (map: string[], ...d: [number, number][]): Table =>
+        field(map, { A: archer(0, 0), B: { plain: [0, 0, 2, 0], side: 1, ap: 1, nrg: 9, rec: { powers: [id] }, xy: [5, 0] } }).start('A').say(id).dice([6, 3], ...d).act('attack:0', 'B');
+      // 9 + 2 is 11 and fails: in Cover the second d20 decides, and in the open there is none. 5 and 2: the 2 counts, + 2 is 4.
+      const open = shot([], [20, 15], [6, 5]), fails = shot(['c'], [20, 15], [20, 9]), hits = shot(['c'], [20, 10], [20, 18], [6, 5], [6, 2]);
+      expect([open, fails, hits].map((t) => [t.left, t.u('A').hp])).toEqual([[0, 20 - 7], [0, 20], [0, 20 - 4]]);
+    } finally { C.powers.delete(id); if (own) C.powers.set(id, own); }
   });
 
   it('rule.2-8-5 (824): with both conditions, the combatant is still Hidden for every other rule: a talent for attacks "while Hidden" applies', () => {

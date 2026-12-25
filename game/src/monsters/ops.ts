@@ -16,7 +16,7 @@ import type { Op, PathStep, Sq, State, Uid, Unit } from '../engine/types.ts';
 import { approachGoes, charged, lookAt, speedBy, strikeArgs } from './plan.ts';
 import { pickOf, spend } from './script.ts';
 import type { Struck } from './strike.ts';
-import { anyOf } from './target.ts';
+import { anyOf, settle } from './target.ts';
 import { foe, sees } from './sight.ts';
 
 type As<K extends Op['op']> = Extract<Op, { op: K }>;
@@ -31,8 +31,10 @@ MORE.approach = (r: Run, o: As<'approach'>) => {
     setName(r.c, 'walked', 0); setName(r.c, 'passed', []);
     // Their own movement replaces the normal movement of the activation (7790), whether or not there was a way to go.
     if (!o.extra && u.acting) u.used['act:ownMove'] = 1; else if (o.extra) u.used['act:extraMove'] = 1;
-    const l = approachGoes(s, u, r.c, o);
+    let l = approachGoes(s, u, r.c, o);
     if (!l?.length) return;
+    // First whom to go to, and then one of the ways that lead there.
+    if (l.some((x) => x.to !== l![0].to)) { const t = settle(g, [...new Set(l.map((x) => x.to!))], `${u.name}, ${label(r)}: toward whom`); l = l.filter((x) => x.to === t); }
     const go = l[anyOf(g, l.length, `${u.name}, ${label(r)}: which way`, (i) => sqName(s.map.w, l[i].end))];
     if (!go.path.length) return;
     r.x.trail = [u.sq, ...go.path.map((p) => p[0])];

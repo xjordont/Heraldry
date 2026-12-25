@@ -389,14 +389,16 @@ describe('Audit of Advantage and Disadvantage (533 to 566)', () => {
   });
   it('rule.2-4-1 (547): Cover gives Disadvantage to the ranged attack of a Monster, a Hireling, and a Summon too', () => {
     // An Impassable square in between (844). The Goblin's Short Sling, the Archer's Shortbow, and the Infernal Bolt.
-    const go = (row: string): number[] => [gob(), { hire: 'hire.archer', side: 0 } as Who, pet('infernal-imp')].map((who) => {
+    // "Steady Shot: The first ranged attack this Hireling resolves each round ignores Cover" (15575): so the Archer's first shot has none, and the second has.
+    const go = (row: string, nth = 1): number[] => [gob(), { hire: 'hire.archer', side: 0 } as Who, pet('infernal-imp')].map((who) => {
       const m = who.m === 'mon.goblin', t = T([row], { S: who, W: m ? H([]) : wolf(), ...(m ? {} : { A: H([]) }) });
       if (!m) put(t, 'A', 20, 11);
-      if (m) t.start('W').free().act(ab('sic'), 'S', 'W'); else { t.start('S').free(); t.act(`nat:${t.u('S').nat.find((n) => /bolt/.test(n)) ?? t.u('S').nat[0]}`, 'W'); }
+      if (m) t.start('W').free().act(ab('sic'), 'S', 'W'); else { t.start('S').free(); for (let i = who.hire ? nth : 1; i > 0; i--) t.act(`nat:${t.u('S').nat.find((n) => /bolt/.test(n)) ?? t.u('S').nat[0]}`, 'W'); }
       return lastRoll(t).dis.filter((d: string) => d === 'Cover').length;
     });
     expect(go('S...W')).toEqual([0, 0, 0]);
-    expect(go('S.i.W')).toEqual([1, 1, 1]);
+    expect(go('S.i.W')).toEqual([1, 0, 1]);
+    expect(go('S.i.W', 2)).toEqual([1, 1, 1]);
   });
   it('rule.2-4-1 (547): several sources of one side and one of the other cancel to a normal roll of one die', () => {
     // Weakened and Blinded, against one Prone target: normal, 1d10 (5) + 3 - 1 = 7.

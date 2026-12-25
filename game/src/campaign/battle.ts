@@ -8,6 +8,7 @@ import { defOps, Illegal, inject, K, NotBuilt, WAIT, type Stepped } from './core
 import { COMMAND, crewFacts } from './crew.ts';
 import { rolloff } from './expedition.ts';
 import { perks } from './perks.ts';
+import { contractFacts } from './town.ts';
 import type { Account, Campaign, CarriedOut, From, Gear, HeroEnd, LastingFor, Next, Party, Result, SideEnd } from './types.ts';
 
 export interface Battle { opts: GameOptions; setup: BattleSetup }
@@ -106,7 +107,7 @@ export function read(c: Campaign, s: State): Result {
   });
   // Loot from chests is treasure, and no objective (14850). The names are those of EXITS.go in src/scenarios/objects.ts.
   const carried = s.objs.filter((x) => x.x?.out && x.kind !== 'loot').map((x): CarriedOut => ({ side: Number(x.owner), name: x.name, key: x.key, n: x.cv ?? 0, ent: x.x!.sec ? String(x.x!.sec) : s.opts.scenario }));
-  return { grade: o.grade, winner: o.winner, why: o.why, round: s.round, sides, facts: { ...copyData(d.facts ?? {}), ...(carried.length ? { carried: carried as unknown as Json } : {}), secondaries: copyData((d as { secondaries?: Json }).secondaries ?? []) } };
+  return { grade: o.grade, winner: o.winner, why: o.why, round: s.round, sides, facts: { ...copyData(d.facts ?? {}), contract: contractFacts(c, s) as unknown as Json, ...(carried.length ? { carried: carried as unknown as Json } : {}), secondaries: copyData((d as { secondaries?: Json }).secondaries ?? []) } };
 }
 /** Takes the finished battle back. The campaign goes on with the Aftermath. */
 export function report(c: Campaign, s: State): Stepped {

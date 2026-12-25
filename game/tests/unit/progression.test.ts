@@ -1,11 +1,13 @@
 // Making Heroes, Level gains, training, Hirelings, and party building (6.1 to 6.6, 6.10, 6.11, and 6.14 to 6.17).
 // Expected values were worked out by hand from source/Heraldry_RC529.md. Numbers in comments are its lines.
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { Unit } from '../../src/engine/types.ts';
 import type { HeroRecord, HirelingRecord } from '../../src/engine/api.ts';
 import { C, ready, table, type Table, type Who } from '../kit.ts';
 import { begin } from '../../src/engine/index.ts';
 import { cloneState } from '../../src/engine/clone.ts';
+import { holdNo } from '../../src/engine/actors.ts';
 import { ability, maxHp, maxLuck, maxNrg } from '../../src/engine/query.ts';
 import { aplOf, emptyState, parties } from '../../src/engine/setup.ts';
 import { clampPools, speed } from '../../src/engine/unit.ts';
@@ -15,6 +17,7 @@ import { apl, deployNo, dismiss, gainAsks, gainLevel, gainNo, granted, HIRELINGS
 import { bestLeader, buy, buyNo, callings, checkParty, covers, decider, leaderNo, lot, market, misfits, nameFor, PARTY_MAX, quickHero, quickParty, shop, STYLES, unknownNames, type Style } from '../../src/setup/party.ts';
 
 const db = await ready();
+const BOOK = readFileSync(new URL('../../../source/Heraldry_RC529.md', import.meta.url), 'utf8').split('\n');
 
 /* ----------------------------------------------------------------- helpers */
 
@@ -486,7 +489,9 @@ describe('6.6, 6.10, and 6.11: the tables that creation rolls on', () => {
     expect(extra(10, 'anc.drakeblood')).toEqual(['1 Hide Cuirass', '1 Masterwork Spear']);
     // 2165: the bite of a rolled Ratkin poisons. The engine finds the rule by its mark.
     expect([made(5).hero.marks, base('anc.ratkin').hero.marks]).toEqual([[RATKIN_MARK], undefined]);
-    expect(RATKIN_MARK).toBe('rule.6-6.rare-ancestry-table.ratkin');
+    // The mark is the entry of the table itself, because a rule has to belong to a printed entry.
+    expect(RATKIN_MARK).toBe('rule.6-6.rare-ancestry-table');
+    expect(C.rules.has(RATKIN_MARK)).toBe(true);
     for (let x = 1; x <= 10; x++) expect(check(db, made(x).hero, { fresh: true })).toEqual([]);
     // 2211: a second rare ancestry is over the limit. The whole ancestry result is rolled again until it is legal, and it cannot be chosen.
     const f = { rare: true }, d = roll(db, draft('h2'), 'anc', dice([10, 10], [10, 3], [10, 10], [10, 9], [10, 5]), f);
@@ -867,13 +872,19 @@ describe('the check, held against the ready-made Heroes and the printed text', (
     // Every fault is a sentence with a line of the book.
     for (const f of check(db, { ...h, ab: [9, 0, 0, 0], hpMax: 1, luckMax: 9, wounds: -1, talents: [], powers: ['x'], items: [it('wpn.great-falchion', 'main')] })) { expect(f.text).toMatch(/^[A-Z].*\.$/s); expect(f.line).toBeGreaterThan(1990); }
   });
+  const INJURIES = BOOK.slice(1823, 1845).flatMap((l) => { const m = /^\| (\d+) \| (.*) \|$/.exec(l); return m ? [[`inj.${m[1]}`, m[2]]] : []; });
   it('the rules that change a maximum say what the arithmetic of the sheet does with them', () => {
     const say: Record<string, string> = {
       'bg.farmer': 'Gain +3 Max HP.', 'bg.courier': 'Gain +1" SPD.', 'bg.apprentice': 'increase their Max NRG by 2', 'gen.bulwark': 'While you are equipped with metal Chest armour as defined in 7.2, increase your Max HP by 4.', 'gen.inner-light': 'increase your Max HP by 3', 'gen.fleet': 'Increase your Speed by 2".',
       'tal.paladin.aura-of-courage': 'You and allies within 4" are Immune to Frightened and gain +1" Speed.', 'tal.rogue.impossible-fortune': 'Increase your maximum Luck by 3.', 'tal.wizard.arcane-reserve': 'Increase your Max NRG by 1 + your Level.', 'tal.sorcerer.living-conduit': 'Increase your Max HP and Max NRG by 4 each.', 'cls.caster.4-max-nrg': 'Gain +4 to your Max NRG.',
+      // 2040, 2053, and 2092 name items as well. 4826, 4839, 4847, 4850, 4854, 4861, 4913, and 5014.
+      'itm.cloak-of-eternity': 'Gain +1 AV and +4 Max HP.', 'itm.hanged-mans-knucklebone': 'Increase your maximum Luck by 1', 'itm.boots-of-the-infinite-gale': 'Increase your Speed by 4"', 'itm.belt-of-the-titans': '+1 STR;', 'itm.amulet-of-immortality': '+5 Max HP.', 'itm.charm-of-epic-luck': 'Increase maximum Luck by 2',
+      'itm.the-hollow-crown': 'While wearing The Hollow Crown, you suffer -1 SPI.', 'itm.vanes-iron-cage': 'While holding the Cage, you suffer -2 SPI.',
+      // The Lingering Injuries, 1827, 1830, 1837 to 1839, and 1843.
+      'inj.3': '-4 Max HP.', 'inj.6': '-2" Speed (minimum 1")', 'inj.13': '-3 Max NRG (minimum 0)', 'inj.14': 'Max Speed 4"', 'inj.15': '-2 Max HP.', 'inj.19': '-1" Speed (minimum 1")',
     };
     expect(Object.keys(BONUS).sort()).toEqual(Object.keys(say).sort());
-    const all = [...db.talents.all.map((t) => [t.id, t.effect]), ...db.classAbilities.all.map((t) => [t.id, t.effect]), ...db.ancestryTraits.all.map((t) => [t.id, t.effect ?? '']), ...db.backgrounds.all.map((b) => [b.id, b.rule ?? ''])].map(([id, x]) => [id, x.replace(/\*/g, '')]), text = new Map(all as [string, string][]);
+    const all = [...db.talents.all.map((t) => [t.id, t.effect]), ...db.classAbilities.all.map((t) => [t.id, t.effect]), ...db.ancestryTraits.all.map((t) => [t.id, t.effect ?? '']), ...db.backgrounds.all.map((b) => [b.id, b.rule ?? '']), ...db.specialItems.all.map((i) => [i.id, i.effect]), ...INJURIES].map(([id, x]) => [id, x.replace(/\*/g, '')]), text = new Map(all as [string, string][]);
     for (const [id, x] of Object.entries(say)) expect(text.get(id)).toContain(x);
     // And no other rule of creation raises a maximum for good.
     expect(all.filter(([id, x]) => /\b(increase|gain)\b[^.]*(Max HP|Max NRG|maximum Luck)/i.test(x) && !/(half|25% of) their Max HP/.test(x) && !BONUS[id]).map(([id]) => id)).toEqual([]);
@@ -1043,5 +1054,60 @@ describe('the engine comes to the same numbers', () => {
       expect(u.items.map((x) => [x.e, x.slot])).toEqual(h.items.map((x) => [x.e, x.slot]));
       expect(u.weapons.map((x) => x.i).sort()).toEqual(h.items.flatMap((x, n) => (/^(main|off|both)$/.test(x.slot ?? '') && gear(db).weapon(x) ? [n] : [])));
     }
+  });
+});
+
+/* ============================================ corrections after the first audit */
+
+describe('items, requirements, and the bite of a Ratkin', () => {
+  const man = (ab: [number, number, number, number], l: string[], o: Partial<HeroRecord> = {}): HeroRecord => ({ ...hero(HUMAN_FIGHTER), ab, items: l.map((e) => ({ e, q: 1 })), ...o });
+  const on = (h: HeroRecord): string[] => h.items.filter((x) => x.slot).map((x) => x.e).sort();
+  it('rule.6-4 (2092): an item counts only while it is equipped, and a requirement never counts the bonus of the item itself (3386)', () => {
+    const h = man([8, 0, 0, 0], ['itm.belt-of-the-titans']), w = dress(db, h);
+    expect([sheet(db, h).ab[0], sheet(db, w).ab[0]]).toEqual([8, 9]);
+    // STR 7 and the Belt's own +1 do not make the 8 that it needs, not even for a Hero who has it on.
+    const weak: HeroRecord = { ...w, ab: [7, 0, 0, 0] };
+    expect(equipNo(db, weak, weak.items[0])).toMatch(/needs STR 8, and this Hero has STR 7/);
+    expect(sheet(db, weak).ab[0]).toBe(7);
+    // It helps with another item: Sirrach's Tooth needs STR 6 and DEX 1, and Sunforged Full Plate needs STR 8.
+    expect(equipNo(db, { ...w, ab: [8, 0, 0, 0] }, { e: 'itm.sunforged-full-plate', q: 1 })).toBe(null);
+  });
+  it('rule.6-4 (2092): a Carrying Cost lowers the score of the sheet, and nobody is dressed in it at the price of what they wear', () => {
+    // 4913: The Hollow Crown needs INT 7 and SPI 4, and takes 1 SPI. Saint's Chain of Glory needs STR 7 and SPI 4.
+    const both = ['itm.the-hollow-crown', 'itm.saints-chain-of-glory'], poor = dress(db, man([8, 0, 7, 4], both)), rich = dress(db, man([8, 0, 7, 5], both));
+    expect([on(poor), on(rich)]).toEqual([['itm.saints-chain-of-glory'], [...both].sort()]);
+    expect(sheet(db, rich).ab).toEqual([8, 0, 7, 4]);
+    expect(codes(rich)).not.toContain('equip');
+  });
+  it('rule.6-4 (2092): two items that raise Luck do not add up, and the highest counts (3389 and 7.4)', () => {
+    const h = man([0, 0, 0, 8], ['itm.charm-of-epic-luck', 'itm.hanged-mans-knucklebone']), n = h.luckMax, one = h.items.map((x) => ({ ...x, slot: 'neck' as const }));
+    expect(sheet(db, { ...h, items: one }).luck).toBe(n + 2);
+  });
+  it('rule.6-3.equipment-eligibility (2061): the engine reads a permanent +1 (2736), and no passing one, when a Paladin takes a weapon in hand', () => {
+    // Cael's Vigil Blade needs STR 3 and SPI 3 (4937). The rule stands for the Hybrid's +1, which the class batches bring.
+    const id = 'fx.progression.plus-one';
+    C.addRule(id, id, { name: 'Plus One', mods: [{ q: 'spi', v: 1 }] });
+    const rec = (spi: number, marks: string[]): Partial<HeroRecord> => ({ items: [{ e: 'itm.caels-vigil-blade', q: 1 }], cls: 'cls.paladin', lvl: 7, ab: [3, 0, 0, spi], marks });
+    const held = (spi: number, marks: string[]): number => table({ rows: ['A'], who: { A: { plain: [3, 0, 0, spi], rec: rec(spi, marks) } } }).u('A').weapons.filter((w) => w.i === 0).length;
+    expect([held(3, []), held(2, []), held(2, [id]), held(1, [id])]).toEqual([1, 0, 1, 0]);
+    // A bonus with an end, such as that of a potion, changes no requirement.
+    const t = table({ rows: ['A'], who: { A: { plain: [3, 0, 0, 2], rec: rec(2, []) } } });
+    t.set((s) => { s.units[0].rules.push({ r: id, id: 9999, own: 0, until: { t: 'adventure' } }); });
+    expect([ability(t.s, t.u('A'), 'SPI'), holdNo(t.s, t.u('A'), { main: 0 })]).toEqual([3, 'Needs SPI 3.']);
+  });
+  it('rule.6-6.rare-ancestry-table (2165): the bite poisons one enemy in a round, and another in the next', () => {
+    const t = table({ rows: ['BAC'], who: { A: { plain: [0, 3, 0, 0], ap: 9, rec: { anc: 'anc.ratkin', marks: [RATKIN_MARK] } }, B: foe({ hp: 90 }), C: foe({ hp: 90 }) } });
+    const bite = (who: string): void => { const n = t.u(who).hp; for (let i = 0; i < 6 && t.u(who).hp === n; i++) t.act('nat:anc.ratkin.teeth', who); expect(t.u(who).hp).toBeLessThan(n); }, sick = (): boolean[] => ['B', 'C'].map((x) => t.u(x).cond.some((c) => c.c === 'poisoned'));
+    t.start('A'); bite('B');
+    expect([sick(), t.u('B').cond.find((c) => c.c === 'poisoned')?.d]).toEqual([[true, false], 4]);
+    bite('C');
+    expect(sick()).toEqual([true, false]);
+    t.end().round().start('A'); t.set((s) => { s.units[t.id('A')].ap = 9; }); bite('C');
+    expect(sick()[1]).toBe(true);
+  });
+  it('rule.6-17 (3336): no goblin has a name with a vulgar second meaning', () => {
+    const l = Array.from({ length: 3000 }, (_, i) => nameFor(db, 'anc.goblin', seeded(i)));
+    expect(new Set(l).size).toBeGreaterThan(100);
+    expect(l.filter((x) => /snatch/i.test(x))).toEqual([]);
   });
 });

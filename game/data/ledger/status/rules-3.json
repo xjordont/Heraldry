@@ -90,7 +90,7 @@
   },
   {
     "id": "rule.3-3-1",
-    "status": "tested",
+    "status": "audited",
     "tests": [
       "rule.3-3-1 (1063): start effects, then actions, then end effects, and only then the mark",
       "rule.3-3-1 (1067): at least 1 AP must be spent before the activation can end",
@@ -105,11 +105,21 @@
       "tests/golden/audit-rules-3.test.ts#rule.3-3-1 (1069): an end effect that ended before its turn came does nothing",
       "rule.3-3-1 (1071): an activation that another one interrupts keeps its Multiple Attacks chain, and the inner one has its own",
       "rule.3-3-1 (1071): what lasts until the end of an interrupted activation waits for its own end",
-      "rule.3-3-1 (1071): a Summon that acts after an activation does not wait for the one around it"
+      "rule.3-3-1 (1071): a Summon that acts after an activation does not wait for the one around it",
+      "tests/golden/audit-rules-3.test.ts#rule.3-3-1 (1071): the rest of an activation that another one interrupted is still an activation",
+      "tests/golden/audit-rules-3.test.ts#rule.3-3-1 (1076): Poisoned remains when the activation is cut short by 0 HP",
+      "tests/golden/audit-rules-3.test.ts#rule.3-3-1 (1076): effects that last until the end of the activation still end when it is cut short",
+      "tests/golden/audit-rules-3.test.ts#rule.3-3-1 (1076): a Hero reduced to 0 HP by an effect at the start of their activation does not act, and is marked",
+      "tests/golden/audit-rules-3.test.ts#rule.3-3-1 (1076): a Hero reduced to 0 HP by a Reaction to their own Move stops there",
+      "tests/golden/audit-rules-3.test.ts#rule.3-3-1 (1076): a Hero reduced to 0 HP in an activation that they granted does not go on after it",
+      "tests/golden/audit-rules-3.test.ts#rule.3-3-1 (1076): a Hireling that falls in their own activation is gone, and the round goes on",
+      "tests/golden/audit-rules-3.test.ts#rule.3-3-1 (1078): a Hero healed after falling in their own activation does not activate again this round",
+      "tests/golden/audit-rules-3.test.ts#rule.3-3-1 (1076): a Hero whose third Wound comes in their own activation is gone at once, with no end effect, and the party goes on"
     ],
     "implementedBy": "engine lead",
     "ruling": "1067: only AP spent on actions count as the 1 AP that must be spent. An action that costs 0 AP does not. AP spent on a Reaction during one's own activation is not tested, because the text does not decide it. 1069 and 1071: the end effects still see a combatant that is not marked as having activated. 1071 and 7519: an activation of the same combatant inside this one interrupts it. This one then goes on with its own chain, spent AP, and limits, and what lasts until its end waits for its end. A fall ends both.",
-    "note": "The audit findings are fixed. Waits for the second audit."
+    "auditedBy": "closing auditor of chapters 2 to 5",
+    "auditedHash": "cf3c8870fe245157"
   },
   {
     "id": "rule.3-3-2",
@@ -202,7 +212,7 @@
   },
   {
     "id": "rule.3-5",
-    "status": "tested",
+    "status": "audited",
     "tests": [
       "rule.3-5 (1130): it begins after both phases, also when the Monster Phase came first",
       "rule.3-5 (1134): step 1 comes before step 2, so Temporary HP still absorb damage at the end of the round",
@@ -216,11 +226,16 @@
       "tests/golden/audit-rules-3.test.ts#rule.3-5 (1134): a Monster defeated by one effect of step 1 brings about no later one",
       "tests/golden/audit-rules-3.test.ts#rule.3-5 (1135): a rule for the whole battle that lasts until the end of the round ends in step 2, after it has worked in step 1",
       "rule.3-5 (1134): what a swallowed Hero wears works at the end of the round, for them alone",
-      "rule.3-5 (1134): a party with a Knocked Out Hero inside a Monster waits only for what that Hero wears"
+      "rule.3-5 (1134): a party with a Knocked Out Hero inside a Monster waits only for what that Hero wears",
+      "tests/golden/audit-rules-3.test.ts#rule.3-5 (1134): a party waits for a swallowed Hero to recover only if they can",
+      "tests/golden/audit-rules-3.test.ts#rule.3-5 (1135): Temporary HP gained in step 1 are removed in step 2 as well",
+      "tests/golden/audit-rules-3.test.ts#rule.3-5 (1134): an area effect at the end of the round reaches each combatant once, whatever their Size",
+      "tests/golden/audit-rules-3.test.ts#rule.3-5 (1134): the last of one side falling to Burning does not spare the last of the other: step 1 is finished first"
     ],
     "implementedBy": "engine lead",
     "ruling": "1132 to 1137: the game resolves the four steps by itself, in this order. 1134 with 7766: what a swallowed Hero wears or holds works for them alone at the start and the end of a round, and nothing that they would choose to use does.",
-    "note": "The audit findings are fixed. Waits for the second audit."
+    "auditedBy": "closing auditor of chapters 2 to 5",
+    "auditedHash": "f366285c0e025c99"
   },
   {
     "id": "rule.3-6",

@@ -81,9 +81,11 @@ export class Table {
         if (back) { back(); this.lines.value = this.#log.lines; }
         await this.before?.(b.evs);
         if (this.#gone) return;
+        const was = this.stage.last.peek();
         await this.stage.play(b.evs, b.view);
         this.#marks.set(b.view.turnNo, this.#log.mark());
-        if (b.evs.some((e) => e.t === 'phase' && e.k === 'monster')) { const l = this.stage.last.peek()!; this.hurt.value = hurts(l.evs, l.start); }
+        const l = this.stage.last.peek();
+        if (l && l !== was) this.hurt.value = l.over ? hurts(l.evs, l.start) : [];
       }
     } finally { this.#running = false; }
     if (this.#gone) return;

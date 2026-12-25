@@ -28,6 +28,8 @@ export interface MoveOpts {
   granted?: 1; by?: Uid;
   /** Never beside an enemy (6070, 6236). */
   clear?: boolean;
+  /** Every step ends nearer to `toward`, or farther from `away` (R-142), and not only the last one. */
+  steps?: boolean; toward?: Uid; away?: Uid;
   /** What this movement has used up of its two allowances (`waive`): natural and weather-made terrain, and any. */
   waived?: [Half, Half];
   /** Whom this movement has found in their hiding place (1892). */
@@ -85,10 +87,11 @@ export function moverOf(s: State, u: Unit, mode: Mode = 'walk', o: MoveOpts = {}
   if (u.used['turn:slip']) m.noSlip = true;
   const tethers: Tether[] = [];
   const f = cond(u, 'frightened');
-  if (f?.of !== undefined && f.of >= 0) { const x = s.units[f.of]; if (on(x) && view(s, u, x).ok) tethers.push({ sq: x.sq, sz: x.sz, hold: 'away' }); }
+  if (f?.of !== undefined && f.of >= 0) { const x = s.units[f.of]; if (on(x)) tethers.push({ sq: x.sq, sz: x.sz, hold: 'away', when: sees(s, u, x) }); }
   for (const x of mods(s, 'custom', u.id, { e: { k: 'tether' } })) { const t = s.units[amount(x)]; if (t && t.id !== u.id && on(t)) tethers.push({ sq: t.sq, sz: t.sz, hold: 'near' }); }
   if (anyHas(s, 'shun')) for (const t of s.units) if (t.id !== u.id && on(t) && flag(s, 'shun', u.id, { tgt: t.id, by: t.id, e })) tethers.push({ sq: t.sq, sz: t.sz, hold: 'away' });
   if (anyHas(s, 'leash')) for (const x of mods(s, 'leash', u.id, { e })) { const t = post(s, u, x); if (t) tethers.push({ ...t, hold: 'within', r: amount(x) * 2 }); }
+  if (o.steps) for (const [t, hold] of [[o.toward, 'nearer'], [o.away, 'farther']] as const) if (t !== undefined && t >= 0) { const x = bodyOf(s, t); if (x.sq >= 0) tethers.push({ sq: x.sq, sz: x.sz, hold }); }
   if (tethers.length) m.tethers = tethers;
   const hot = hotCells(s, u), shut: Sq[] = [];
   if (anyHas(s, 'barred')) shut.push(...barred(s, u, e, o.wary ? shut : hot));
@@ -96,6 +99,11 @@ export function moverOf(s: State, u: Unit, mode: Mode = 'walk', o: MoveOpts = {}
   if (shut.length) m.shut = shut;
   if (hot.length) m.hot = hot;
   return moverFor(s, u, { speed: o.speed ?? speedOf(s, u, mode), ...m, prone: hasCond(u, 'prone') });
+}
+/** Would the mover have LOS to somebody from this square, on the ground there or at the height at which it flies (1884)? */
+function sees(s: State, u: Unit, x: Unit): (at: Sq) => boolean {
+  const known = new Map<Sq, boolean>(), up = u.z > surface(s, u);
+  return (at) => { let k = known.get(at); if (k === undefined) known.set(at, (k = view(s, { ...u, sq: at, z: up ? u.z : levelAt(s, at, u) }, x).ok)); return k; };
 }
 /** Half inches of one Move, or the standard 1" of a Shift. */
 export const speedOf = (s: State, u: Unit, mode: Mode): Half => (mode === 'shift' ? shiftOf(s, u) : speed(s, u, mode));
@@ -183,8 +191,14 @@ export function crossed(g: G, u: Unit, trail: Sq[], x: Record<string, any> = {})
 /** Someone who stands on nothing: a flight that ended, a bridge that is gone (4.4.10). */
 export const unsupported = (s: State, u: Unit): boolean => on(u) && u.z > surface(s, u) && !flag(s, 'custom', u.id, { e: { k: 'hover' } });
 
-/** 5.9 and 4.4: Hidden ends when a loss condition holds after something has finished. */
-REVEAL.check = (g) => { for (const u of g.s.units) if (u.at === 'in' && hasCond(u, 'hidden')) { const why = revealed(g.s, u); if (why) endCond(g, u, 'hidden', { why }); } };
+/**
+ * 5.9 and 4.4: Hidden ends when a loss condition holds after something has finished. A Reaction may finish in the middle of somebody else's movement: what is
+ * true only there reveals nobody, so the check waits for the end of that movement (1916). From step 11 on the frame `move` is over.
+ */
+REVEAL.check = (g) => {
+  const way = g.s.stack.filter((f) => f.op === 'move' && f.step < 11).map((f) => f.v.u as Uid);
+  for (const u of g.s.units) if (u.at === 'in' && hasCond(u, 'hidden') && !way.some((x) => x !== u.id)) { const why = revealed(g.s, u); if (why) endCond(g, u, 'hidden', { why }); }
+};
 
 /** A new movement: every Dangerous area may hurt once more. */
 const fresh = (u: Unit): void => { for (const k in u.used) if (k.startsWith('mv:')) delete u.used[k]; };
@@ -301,10 +315,12 @@ interface MoveArgs {
   move?: 1; noReflex?: 1; through?: boolean; by?: Uid;
   /** The Move or the Shift action itself, or movement that a rule grants (`MoveOpts`). */
   act?: 1; granted?: 1; clear?: boolean;
+  /** Every step nearer or farther (`MoveOpts`). */
+  steps?: boolean; toward?: Uid; away?: Uid;
   /** Leaves the battlefield at the end, by this kind of route. */
   exit?: string;
 }
-const optsOf = (a: MoveArgs & { found?: Uid[] }): MoveOpts => ({ through: a.through, act: a.act, granted: a.granted, by: a.by, clear: a.clear, found: a.found });
+const optsOf = (a: MoveArgs & { found?: Uid[] }): MoveOpts => ({ through: a.through, act: a.act, granted: a.granted, by: a.by, clear: a.clear, found: a.found, ...(a.steps ? { steps: true, toward: a.toward, away: a.away } : {}) });
 interface MoveWork extends MoveArgs { /** Began after the mover's own activation was cut short, so that does not stop it. */ late?: 1; i: number; left: Half; trail: Sq[]; haz: number[]; hz: number[]; /** Of the action itself: the Speed when the mover came to this square, and how far `max` goes beyond the Speed at the start. */ spd?: Half; extra?: Half; sid?: number; ok?: number; stop?: string; /** Back to the square before, by the op `halt`. */ back?: 1; info?: StepInfo; from: Sq; dir: number; line: Half; spent: Half; z0: number;
   /** For whoever asks at the end: used allowances, the longest straight run and the longest Jump in half inches, and squares entered of Difficult and of Cover Terrain. */
   waived: [Half, Half]; /** Whose spaces it went through. */ pass?: Uid[]; /** Whom it found there, Hidden until then. */ found?: Uid[]; /** The step whose Terrain Check has succeeded. */ sure?: number; run: Half; jump: Half; rough: number; cover: number;
@@ -806,14 +822,14 @@ defOps({
   },
 
   /**
-   * Movement granted by a rule: asks for a path, then moves. v: { u, mode, d (half inches), by?, must?, noReflex?, through?, clear?, straight?, dir?, rnd?, toward?, away?, title?, ent? }.
+   * Movement granted by a rule: asks for a path, then moves. v: { u, mode, d (half inches), by?, must?, noReflex?, through?, clear?, straight?, steps?, dir?, rnd?, toward?, away?, title?, ent? }.
    * A straight one, or one in a given direction, is a choice among its ends. Result: the result of `move`, or null.
    */
   walk(g, f) {
     const s = g.s, a = f.v, u = s.units[a.u];
     // Somebody else may choose the path of a Move, and of movement that a rule grants (7384).
     if (f.step === 0 && a.ask === undefined) { const k = steered(s, u, 'path'); if (k) { a.ask = k.en.own; spend(g, [k]); } }
-    const side = a.ask === undefined ? u.side : s.units[a.ask].side, o: MoveOpts = { ...(a.act ? { act: 1 } : { granted: 1, by: a.by }), through: !!a.through, clear: !!a.clear, ...(a.ask === undefined ? {} : { careful: true }) };
+    const side = a.ask === undefined ? u.side : s.units[a.ask].side, o: MoveOpts = { ...(a.act ? { act: 1 } : { granted: 1, by: a.by }), through: !!a.through, clear: !!a.clear, ...(a.steps ? { steps: true, toward: a.toward, away: a.away } : {}), ...(a.ask === undefined ? {} : { careful: true }) };
     if (f.step === 0) {
       if (moveNo(s, u, a.mode, o)) return g.pop(null);
       f.step = 1;
@@ -837,7 +853,7 @@ defOps({
       delete a.ways;
       if (!path?.length) return g.pop(null);
       f.step = 2;
-      g.push('move', { u: u.id, mode: a.mode, path, max: a.d, ...(a.act ? { act: 1 } : { granted: 1, by: a.by }), ...(a.through ? { through: true } : {}), ...(a.clear ? { clear: true } : {}), ...(a.move && !a.noReflex ? { move: 1 } : {}) });
+      g.push('move', { u: u.id, mode: a.mode, path, max: a.d, ...(a.act ? { act: 1 } : { granted: 1, by: a.by }), ...(a.through ? { through: true } : {}), ...(a.clear ? { clear: true } : {}), ...(a.steps ? { steps: true, toward: a.toward, away: a.away } : {}), ...(a.move && !a.noReflex ? { move: 1 } : {}) });
       return;
     }
     g.pop(take(f));
@@ -845,7 +861,7 @@ defOps({
 });
 
 /** How combatants without a controller use movement that a rule grants. src/monsters sets it. */
-export const AUTO_PATH: { pick: (g: G, u: Unit, a: { mode: Mode; d: Half; by?: Uid; through?: boolean; clear?: boolean; toward?: Uid; away?: Uid }) => PathStep[] } = { pick: () => [] };
+export const AUTO_PATH: { pick: (g: G, u: Unit, a: { mode: Mode; d: Half; by?: Uid; through?: boolean; clear?: boolean; steps?: boolean; toward?: Uid; away?: Uid }) => PathStep[] } = { pick: () => [] };
 /** Every end of a straight way within `d`: of all eight directions, or of one (R-03). With a goal, every square of it comes closer, or goes farther away. */
 function lineWays(s: State, u: Unit, m: Mover, a: { d: Half; dir?: number; toward?: Uid; away?: Uid }): { dir: number; path: PathStep[]; end: Sq }[] {
   const g = G2(s), o = occ(s), out: { dir: number; path: PathStep[]; end: Sq }[] = [];

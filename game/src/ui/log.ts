@@ -91,7 +91,7 @@ export class Log {
         return;
       }
       case 'pass': this.#say(e, `The turn passes from ${party}.`, { fresh: true }); return;
-      case 'act.start': this.#src = -1; this.#move = null; if (!s.units[e.u!]?.mon) this.#open('act', `Activation ${++this.#act}: ${U}`, { u: e.u }); else if (e.assault) this.#say(e, `**Relentless Assault:** ${U} activates again.`, { fresh: true }); return;
+      case 'act.start': this.#src = -1; this.#move = null; if (!s.units[e.u!]?.mon) this.#open('act', `Activation ${++this.#act}: ${U}`, { u: e.u }); else if (e.assault !== undefined) this.#say(e, `**Relentless Assault:** ${U} activates again.`, { fresh: true }); return;
       case 'act.end': if (e.ap > 0 && s.units[e.u!]?.apMax) this.#say(e, `${U} keeps **${e.ap} AP** for Reactions.`, { fresh: true }); this.#src = -1; return;
       case 'action': {
         if (['move', 'shift', 'attack', 'power', 'scroll', 'interact', 'end'].includes(e.k)) return;
@@ -163,8 +163,8 @@ export class Log {
         const ok = e.ok ? (e.crit ? 'They succeed, with a natural 20.' : 'They succeed.') : e.fumble ? 'They fail, with a natural 1.' : 'They fail.';
         if (e.mon) { this.#say(e, `${U} ${e.ok ? 'resists it' : 'does not resist it'}.`); return; }
         const d = (e.d ?? []) as number[], parts = (e.parts ?? []) as { n: number; why: string; ent?: string }[], ab = e.ab ? `**${e.ab} Check**` : `**${named || 'Check'}**`;
-        const what = e.kind === 'dodge' ? '**Dodge**' : e.kind === 'cast' ? '**Casting Check**' : ab, word = d.length > 1 ? `With ${e.adv ? '**Advantage**' : '**Disadvantage**'}, ` : '';
-        const sum: Sum = { label: `${U}, ${what.replace(/\*/g, '')}`, dice: d.map((r, i) => ({ d: 20, r, kept: i === d.indexOf(e.nat) })), parts: parts.map((p) => ({ text: `${sign(p.n)} ${p.why}`, ent: p.ent })), total: `${e.total} against ${e.vs ?? 12}` };
+        const what = e.kind === 'dodge' ? '**Dodge**' : e.kind === 'cast' ? '**Casting Check**' : ab, word = d.length > 1 ? `With ${(e.adv as string[] | undefined)?.length ? '**Advantage**' : '**Disadvantage**'}, ` : '';
+        const sum: Sum = { label: `${U}, ${what.replace(/\*/g, '')}`, dice: d.map((r, i) => ({ d: 20, r, kept: i === d.indexOf(e.nat) })), parts: parts.map((p) => ({ text: `${sign(p.n)} ${p.why}`, ent: p.ent })), total: `${e.total} against ${e.tn ?? 12}` };
         this.#say(e, `${U} makes a ${what}: ${word}1d20 = ${d.length > 1 ? `${d.join(' and ')}, keep ${e.nat}` : e.nat}, ${parts.length ? parts.map((p) => `${sign(p.n)} ${p.why}`).join(', ') : sign(e.mod ?? 0)}, total ${e.total}. ${ok}`, { sum, ents: parts.map((p) => p.ent) });
         return;
       }

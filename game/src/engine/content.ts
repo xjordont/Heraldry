@@ -333,6 +333,7 @@ export class Content {
         for (const a of o.ab ?? []) word(a, ['STR', 'DEX', 'INT', 'SPI'], 'form.ab');
         if (o.dice !== undefined) compile(o.dice);
       }
+      if (o.op === 'approach' && o.full && !o.line) throw new Error('approach: full needs line');
       if (o.op === 'raise') { if (o.hp === undefined || o.wounds === undefined) throw new Error('raise: needs hp and wounds'); compile(o.hp); compile(o.wounds); }
     });
   }
@@ -357,6 +358,7 @@ function whom(o: Op, x: any): void {
   for (const k of w.who ?? []) read(k, parseWho);
   for (const k of w.place ?? []) read(k, parsePlace);
   if (o.op === 'teleport' && o.near && o.near[0] !== 'there') { parsePlace(o.near[0]); }
+  if ((o.op === 'shift' || o.op === 'move') && o.steps !== undefined) { if (o.steps !== true || o.straight || o.dir !== undefined || !o.toward === !o.away) throw new Error(`${o.op}: steps is true or left out. It needs toward or away, and a straight way or one with a dir has it already`); }
   if (o.op === 'summon') word(o.act, ['true', 'false', 'nextRound'], 'summon.act');
   if (o.op === 'summon' && o.within !== undefined) { compile(o.within); if (!o.at || o.at === 'choose' || o.at === 'near') throw new Error('summon: within is measured from a place'); }
 }
@@ -375,7 +377,7 @@ const HOWS: Partial<Record<Op['op'], string[]>> = {
   item: ['op', 'to', 'e', 'n', 'take', 'qual', 'plus', 'carried', 'if'],
   place: ['op', 'who', 'at', 'where', 'if'],
   push: ['op', 'to', 'd', 'from', 'upTo', 'if', 'collide'], pull: ['op', 'to', 'd', 'from', 'upTo', 'if', 'collide'], slide: ['op', 'to', 'd', 'dir', 'from', 'upTo', 'if', 'collide'],
-  shift: ['op', 'who', 'd', 'may', 'if', 'free', 'toward', 'away', 'noReflex', 'straight', 'must', 'through', 'clear', 'dir'], move: ['op', 'who', 'd', 'may', 'if', 'free', 'toward', 'away', 'noReflex', 'straight', 'must', 'through', 'clear', 'dir'],
+  shift: ['op', 'who', 'd', 'may', 'if', 'free', 'toward', 'away', 'noReflex', 'straight', 'steps', 'must', 'through', 'clear', 'dir'], move: ['op', 'who', 'd', 'may', 'if', 'free', 'toward', 'away', 'noReflex', 'straight', 'steps', 'must', 'through', 'clear', 'dir'],
   each: ['op', 'of', 'do', 'if', 'own', 'share'],
   cast: ['op', 'who', 'p', 'with', 'ap', 'nrg', 'may', 'tag', 'mods', 'if'], dispel: ['op', 'of', 'to', 'within', 'los', 'zones', 'n', 'all', 'may', 'bonus', 'with', 'if'],
   halt: ['op', 'who', 'back', 'if'], ring: ['op', 'kind', 'if'], back: ['op', 'who', 'at', 'if'], remove: ['op', 'who', 'how', 'rule', 'v', 'until', 'if'], nowound: ['op', 'to', 'injury', 'if'],

@@ -2,12 +2,14 @@
 // Written against the text by someone who wrote neither the engine nor rules-6.test.ts. Each test tries the mistake that an ordinary test misses.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { C, invariants, legal, ready, table, type Roll, type Table, type Who } from '../kit.ts';
-import { apFor, conclude } from '../../src/engine/battle.ts';
+import { apFor, conclude, eligible } from '../../src/engine/battle.ts';
 import { OPS } from '../../src/engine/core.ts';
 import { maxHp, maxNrg } from '../../src/engine/query.ts';
-import { engaged } from '../../src/engine/space.ts';
+import { dist, engaged } from '../../src/engine/space.ts';
 import { addCond, gear, speed } from '../../src/engine/unit.ts';
 import type { ActSpec, CondName, ItemInst, Mod, Op, RuleSpec, TargetSpec, Trigger } from '../../src/engine/types.ts';
+import { Camp } from '../../src/campaign/bench.ts';
+import { openCampaign } from '../../src/campaign/index.ts';
 
 /* ---------------------------------------------------------------- the lab */
 
@@ -27,7 +29,10 @@ const LAB_ACTS: ActSpec[] = [
   act('heal1', [{ op: 'heal', to: 't0', roll: '1' }]), act('heal3', [{ op: 'heal', to: 't0', roll: '3' }]), act('heal30', [{ op: 'heal', to: 't0', roll: '30' }]),
   act('clean', [{ op: 'uncond', to: 't0', c: 'negative' }]), act('douse', [{ op: 'uncond', to: 't0', c: 'burning' }]), act('unstun', [{ op: 'uncond', to: 't0', c: 'stunned' }]), act('reveal', [{ op: 'uncond', to: 't0', c: 'invisible' }]),
   act('shove2', [{ op: 'push', to: 't0', d: 2 }]), act('shove4', [{ op: 'push', to: 't0', d: 4 }]),
-  act('sidle', [{ op: 'shift', who: 'self', d: 1 }], []),
+  act('sidle', [{ op: 'shift', who: 'self', d: 1 }], []), act('blink', [{ op: 'teleport', who: 'self', d: 4 }], []), act('fetch', [{ op: 'teleport', who: 't0', d: 4 }]), act('drag2', [{ op: 'pull', to: 't0', d: 2 }]),
+  act('scar', [{ op: 'wound', to: 't0' }]), act('mendWound', [{ op: 'wound', to: 't0', n: -1 }]),
+  act('rise', [{ op: 'raise', to: 't0', hp: 'max(1, half(tgt.maxHp))', wounds: 1 }], [{ t: 'unit', who: 'corpse', range: 'global', los: false, if: 'ally(self, tgt) && tgt.hero' }]),
+  act('riseNew', [{ op: 'raise', to: 't0', hp: 'tgt.maxHp', wounds: 0 }], [{ t: 'unit', who: 'corpse', range: 'global', los: false }]),
   act('look', [{ op: 'note', text: 'seen' }], [FOE]), act('bless', [{ op: 'note', text: 'seen' }], [{ t: 'unit', who: 'ally', range: 24 }]),
   act('zap', [{ op: 'damage', to: 't0', roll: '1d6', type: 'fire' }], [FOE], { harmful: true }),
   act('burst', [{ op: 'damage', to: 'area', roll: '3', type: 'holy' }], [{ t: 'area', range: 24, shape: { burst: 1 }, hits: 'enemy' }], { harmful: true }),
@@ -43,7 +48,7 @@ const lend = (id: string, target: TargetSpec[], ops: Op[]): void => { if (C.powe
 /** Lends the engine the use of an item that no batch has written yet. */
 const use = (id: string, a: Omit<ActSpec, 'id'>): void => { if (C.uses.has(id)) return; C.uses.set(id, C.addAct(`${id}#use`, id, { id: 'use', ...a })); lent.push(() => C.uses.delete(id)); };
 beforeAll(async () => {
-  await ready();
+  expect(openCampaign(await ready())).toEqual([]);
   C.addRule(LAB, LAB, { name: 'Lab', acts: LAB_ACTS });
   rule('tough', [{ q: 'resist', v: 'all' }]); rule('upright', [{ q: 'noProne' }]); rule('sees', [{ q: 'seeInvisible' }]);
   rule('fly8', [{ q: 'fly', v: 8 }]); rule('plus2', [{ q: 'speed', v: 2 }]); rule('hide0', [{ q: 'hideDist', v: 0 }]);
@@ -801,6 +806,311 @@ describe('5.9, audited', () => {
     const u = turn(table({ rows: ['BA'], who: { A: BARE, B: { m: 'mon.goblin', cond: { weakened: true } } } }), 'B');
     expect(u.evs('damage.roll').length).toBeGreaterThan(0);
     expect(JSON.stringify(u.evs('damage.roll')[0])).toContain('Weakened');
+  });
+});
+
+/* ------------------------------------------------------- the second audit */
+
+describe('5.8, audited again', () => {
+  const over = (t: Table): Table => t.run((g) => conclude(g, { winner: 0, grade: 'win', why: 'test', coins: [0, 0] }));
+
+  it('rule.5-8.reduced-to-0-hp (1776): only a fall in their own activation uses that activation up', () => {
+    // Felled by A, B is back on their feet and may still activate this round. Felled by themselves, they have activated, and keep the AP for Reactions.
+    const t = fell(19).end();
+    expect([t.u('B').hp, t.u('B').acted, eligible(t.s, t.u('B'))]).toEqual([1, false, true]);
+    const u = table({ rows: ['.AB.....'], who: { A: SWORD, B: foe() } }).start('B').dice([20, 19]).act(lab('lose30'), 'B');
+    expect([idle(u), u.u('B').hp, u.u('B').ap, eligible(u.s, u.u('B'))]).toEqual([true, 1, 3, false]);
+    u.start('A').say('react.dodge').dice([10, 5], [20, 12]).act('attack:0', 'B'); // 12 + 0 passes: no damage
+    expect([u.left, u.u('B').hp, u.u('B').ap]).toEqual([0, 1, 2]);
+  });
+  it('rule.5-8.reduced-to-0-hp (1785): healed above 0 HP before they have activated, they may activate, still Prone and with their Wound and injury', () => {
+    const t = fell(4);
+    expect(eligible(t.s, t.u('B'))).toBe(false);
+    t.act(lab('heal1'), 'B').end();
+    expect([eligible(t.s, t.u('B')), has(t, 'B', 'knockedOut'), has(t, 'B', 'prone'), t.u('B').wounds, t.u('B').injuries]).toEqual([true, false, true, 1, [4]]);
+  });
+
+  it('rule.5-8.wounds (1801): only a rule that names Wounds takes one away, and never more than there are', () => {
+    const t = table({ rows: ['A..B'], who: { A: BARE, B: { ...BARE, hp: 12, rec: { wounds: 1 }, cond: { bleeding: true } } } }).start('A').act(lab('clean'), 'B').act(lab('heal30'), 'B');
+    expect([t.u('B').hp, t.u('B').wounds, has(t, 'B', 'bleeding')]).toEqual([20, 1, false]);
+    expect(t.act(lab('mendWound'), 'B').u('B').wounds).toBe(0);
+    expect(t.act(lab('mendWound'), 'B').act(lab('scar'), 'B').u('B').wounds).toBe(1);
+  });
+  /** A solo party after its first battle, in which `f` happened, on the way home. */
+  const home = (f: (u: (id: string) => Table['s']['units'][0]) => void): Camp => Camp.at('solo', [2, 1, 1]).dice([6, 2, 'Core Scenario'], [10, 5, 'Event'], [20, 6, 'Journey']).go('h1', 'h2', 'h3').say('greenmark').win(f);
+  it('rule.5-8.wounds (1803): Wounds go home with the Hero and into the next adventure, and Chirurgeon\'s Care removes them one at a time', () => {
+    const t = home((u) => { u('h1').wounds = 2; u('h2').wounds = 1; }).say('1');
+    expect(['h1', 'h2', 'h3'].map((h) => t.m(h).hero.wounds)).toEqual([2, 1, 0]);
+    t.say('town.chirurgeons-care', 'h1');
+    expect([t.m('h1').hero.wounds, t.p().coins]).toEqual([1, 8]); // 6c x Level 2, of 20c
+    t.say('end').dice([6, 3, 'Core Scenario'], [10, 5, 'Event']).go('h1', 'h2', 'h3').say('greenmark');
+    expect(t.state().units.slice(0, 3).map((u) => u.wounds)).toEqual([1, 1, 0]);
+  });
+  it('rule.5-8.lingering-injuries (1807): it goes into the next adventure of the campaign, with its modifiers, and without its conditions', () => {
+    const t = home((u) => { Object.assign(u('h1'), { hp: 1, wounds: 1, injuries: [6, 15], cond: [{ c: 'bleeding', by: -1 }] }); }).say('1', 'end').dice([6, 3, 'Core Scenario'], [10, 5, 'Event']).go('h1', 'h2', 'h3').say('greenmark');
+    const s = t.state(), u = s.units[0], v = s.units[1];
+    expect([u.injuries, u.cond]).toEqual([[6, 15], []]);
+    expect(speed(s, v, 'walk') - speed(s, u, 'walk')).toBe(4); // -2", in half inches
+    expect(maxHp(s, v) - maxHp(s, u) + (u.hpMax - v.hpMax)).toBe(2);
+  });
+  it('rule.5-8.lingering-injuries (1807): Cleanse Affliction in the Town Phase removes the one that is named, for good, and Chirurgeon\'s Care removes none', () => {
+    // 15492: "Remove one lingering injury", 3c. Of 20c, 6c x Level 2 went to the Chirurgeon first (15491).
+    const t = home((u) => { Object.assign(u('h1'), { hp: 1, wounds: 1, injuries: [6, 15] }); }).say('1', 'town.chirurgeons-care', 'h1');
+    expect([t.m('h1').hero.wounds, t.m('h1').hero.injuries]).toEqual([0, [6, 15]]);
+    const had = t.p().coins;
+    t.say('town.cleanse-affliction', 'h1|inj.6');
+    expect([t.m('h1').hero.injuries, had - t.p().coins]).toEqual([[15], 3]);
+    t.say('end').dice([6, 3, 'Core Scenario'], [10, 5, 'Event']).go('h1', 'h2', 'h3').say('greenmark');
+    const s = t.state(), u = s.units[0], v = s.units[1];
+    // The Speed is whole again (6), and the Max HP is not (15).
+    expect([u.injuries, speed(s, v, 'walk') - speed(s, u, 'walk'), maxHp(s, v) - maxHp(s, u) + (u.hpMax - v.hpMax)]).toEqual([[15], 0, 2]);
+  });
+  it('rule.5-8.death (1815), inj.1 (1825): the dead leave the Roster in the Aftermath, with a record, whether of a third Wound or Decapitated', () => {
+    const t = home((u) => { Object.assign(u('h2'), { hp: 0, wounds: 3, at: 'dead' }); Object.assign(u('h3'), { hp: 0, wounds: 1, at: 'dead' }); });
+    expect(t.p().heroes.map((m) => m.hero.id)).toEqual(['h1']);
+    expect(t.p().dead.map((d) => [d.m.hero.id, d.adv])).toEqual([['h2', 1], ['h3', 1]]);
+  });
+  it('rule.5-8.death (1817): who returns has the HP and the Wounds that the effect states, whatever they had when they died', () => {
+    const dead = (n: number, r: Roll[]): Table => table({ rows: ['A..BC...'], who: { A: BARE, B: { ...BARE, rec: { wounds: n, injuries: [15] }, cond: { bleeding: true, burning: true, poisoned: 6 } }, C: foe() } }).start('A').dice(...r).act(lab('lose30'), 'B');
+    const t = dead(2, []);
+    expect([t.u('B').at, t.u('B').wounds]).toEqual(['dead', 3]);
+    t.act(lab('rise'), 'B');
+    // Max HP 20 - 2 for Lacerated, and half of that.
+    expect([t.u('B').at, t.u('B').hp, t.u('B').wounds, t.u('B').injuries, t.u('B').cond.map((c) => c.c)]).toEqual(['in', 9, 1, [15], ['prone']]);
+    expect(t.u('B').sq).toBe(t.sq(3, 0));
+    // Decapitated at the first Wound, and returned with none at full HP.
+    const u = dead(0, [[20, 1]]).act(lab('riseNew'), 'B');
+    expect([u.left, u.u('B').hp, u.u('B').wounds]).toEqual([0, 18, 0]);
+    // The Wounds count again from there: two more falls, and the third kills.
+    u.dice([20, 4], [20, 5]).act(lab('lose30'), 'B').act(lab('heal30'), 'B').act(lab('lose30'), 'B').act(lab('heal30'), 'B');
+    expect([u.u('B').at, u.u('B').wounds]).toEqual(['in', 2]);
+    expect(u.act(lab('lose30'), 'B').u('B').at).toBe('dead');
+    expect(invariants(u.s)).toEqual([]);
+  });
+  it('rule.5-8.death (1815): someone may stand where a Hero died, and who returns then takes the nearest free place', () => {
+    const t = table({ rows: ['A..B....'], who: { A: BARE, B: { ...BARE, rec: { wounds: 2 } } } }).start('A').dice().act(lab('lose30'), 'B').move(3, 0).free().act(lab('rise'), 'B');
+    expect([t.u('A').sq, t.u('B').at, t.u('B').sq === t.sq(3, 0)]).toEqual([t.sq(3, 0), 'in', false]);
+    expect(invariants(t.s)).toEqual([]);
+  });
+
+  it('inj.2 (1826): a Cursed Hero is not restored by healing, so only the Bandages save them', () => {
+    const go = (med: boolean): Table => {
+      const t = fell(2, { hp: 5, cond: { cursed: true } }, { rows: ['.ABC....'], who: { C: { ...BARE, side: 1, rec: { items: [it1('gear.bandages')] } } } }).act(lab('heal30'), 'B').end();
+      expect(t.u('B').hp).toBe(0);
+      t.round().start('C');
+      if (med) t.dice([20, 12]).act('bandage', 'B').free();
+      return t.end().round().round();
+    };
+    const a = go(false), b = go(true);
+    expect([a.u('B').at, b.u('B').at, has(b, 'B', 'knockedOut'), b.u('B').wounds]).toEqual(['dead', 'in', true, 1]);
+  });
+  it('inj.2 (1826): saved from one, a second Severed Artery sets a new deadline: the end of the round after that one', () => {
+    const t = fell(2).act(lab('heal1'), 'B').end().round();
+    t.start('A').dice([20, 2]).act(lab('holy8'), 'B').free().end().round();
+    expect([t.u('B').at, t.u('B').wounds]).toEqual(['in', 2]);
+    expect(t.round().u('B').at).toBe('dead');
+  });
+  it('inj.3 (1827): only the adventure in which it was rolled kills: a Hero who begins with it lives, and 3 rolled again is another injury', () => {
+    expect(over(table({ rows: ['A..B'], who: { A: BARE, B: { ...BARE, rec: { injuries: [3], wounds: 1 } } } })).u('B').at).toBe('in');
+    const t = fell(3, { rec: { injuries: [3] } }, { more: [[20, 8]] }).end();
+    expect(t.u('B').injuries).toEqual([3, 8]);
+    expect(over(t).u('B').at).toBe('in');
+  });
+  it('inj.3 (1827): a Power that restores nothing, because they are Cursed or at full HP, saves nobody', () => {
+    const go = (how: 'cursed' | 'full' | 'hurt'): string => {
+      const t = fell(3, how === 'cursed' ? { cond: { cursed: true } } : {}, { rows: ['.ABC....'], who: { C: { hero: 'hero.basic.mossgrave', side: 1, nrg: 9, ap: 3, rec: { powers: [TOUCH], items: [] } } } });
+      if (how === 'full') t.act(lab('heal30'), 'B');
+      t.end().free();
+      for (let i = 0; i < 6 && !t.evs('cast.result').some((e) => e.ok); i++) { t.start('C'); if (!t.no(`power:${TOUCH}`, 'B')) t.act(`power:${TOUCH}`, 'B'); t.end(); }
+      expect(t.evs('cast.result').some((e) => e.ok)).toBe(true);
+      return over(t).u('B').at;
+    };
+    expect([go('cursed'), go('full'), go('hurt')]).toEqual(['dead', 'dead', 'in']);
+  });
+  it('inj.14 (1838): the 4" caps every mode, after bonuses and before Slowed, and with 1 AP left they cannot Stand', () => {
+    const t = table({ rows: ['A....B'], who: { A: more(hurt(BARE, 14), R.plus2, R.fly8), B: foe() } });
+    expect([inches(t, 'A'), inches(t, 'A', 'fly')]).toEqual([4, 4]);
+    expect(inches(table({ rows: ['A'], who: { A: { ...more(hurt(BARE, 14), R.plus2), cond: { slowed: true } } } }), 'A')).toBe(2);
+    const go = (ap: number): string | null => table({ rows: ['A....B'], who: { A: { ...hurt(BARE, 14), ap, cond: { prone: true } }, B: foe() } }).start('A').no('stand');
+    expect([go(1) === null, go(2) === null]).toEqual([false, true]);
+  });
+});
+
+describe('5.9, audited again', () => {
+  /** What the open question offers, in half inches from someone. */
+  const spots = (t: Table, who: string, from: string): number[] => (t.ask?.options ?? []).filter((o) => o.sq !== undefined).map((o) => dist(t.s, t.u(from), { ...t.u(who), sq: o.sq! }));
+
+  it('rule.5-9 (1852): the immunity comes although whoever applied the condition is gone, and it lasts to the end of the next activation', () => {
+    const t = table({ rows: ['H....B...A'], who: { H: { hire: 'hire.porter', hp: 1 }, B: foe(), A: BARE } });
+    t.run((g) => { addCond(g, g.s.units[t.id('B')], 'slowed', { by: t.id('H') }); }).start('A').act(lab('holy8'), 'H');
+    expect([t.u('H').at === 'in', has(t, 'B', 'slowed')]).toEqual([false, true]);
+    t.act(lab('clean'), 'B').act(lab('slowed'), 'B'); // it ended outside their activation, so the next one is the one that counts
+    expect(has(t, 'B', 'slowed')).toBe(false);
+    turn(t.end(), 'B').round().start('A').act(lab('slowed'), 'B');
+    expect(has(t, 'B', 'slowed')).toBe(true);
+  });
+  it('rule.5-9 (1852): Immune to Sleeping, they do not fall Prone from it either, and Prone itself is never kept away', () => {
+    const t = table({ rows: ['A..B'], who: { A: BARE, B: foe() } }).start('A').act(lab('sleeping'), 'B').act(lab('lose2'), 'B').act(lab('clean'), 'B').act(lab('sleeping'), 'B');
+    expect([has(t, 'B', 'sleeping'), has(t, 'B', 'prone')]).toEqual([false, false]);
+    expect(has(t.act(lab('prone'), 'B').act(lab('clean'), 'B').act(lab('prone'), 'B'), 'B', 'prone')).toBe(true);
+  });
+
+  it('cond.bleeding (1860): Knocked Out, they have no activation at whose end to bleed', () => {
+    const t = fell(4, { cond: { bleeding: true } }).end().round().round();
+    expect([t.u('B').wounds, t.u('B').at, has(t, 'B', 'bleeding')]).toEqual([1, 'in', true]);
+  });
+  it('cond.bleeding (1862): healing that Cursed forbids does not end it, and Bandages still do', () => {
+    const t = table({ rows: ['AB'], who: { A: { ...BARE, rec: { items: [it1('gear.healers-kit')] } }, B: { ...BARE, hp: 9, cond: { bleeding: true, cursed: true } } } }).start('A').act(lab('heal30'), 'B');
+    expect([t.u('B').hp, has(t, 'B', 'bleeding')]).toEqual([9, true]);
+    t.dice([20, 12]).act('bandage', 'B');
+    expect([t.left, t.u('B').hp, has(t, 'B', 'bleeding'), has(t, 'B', 'cursed')]).toEqual([0, 9, false, true]);
+  });
+
+  it('cond.burning (1872): it is damage: Resistance halves the 1 to 0, so a Hidden Hero stays Hidden and a Knocked Out one has no Wound', () => {
+    const t = table({ rows: ['A..iB'], who: { A: BARE, B: foe({ ...more(BARE, R.tough), hidden: true, cond: { burning: true } }) } }).round();
+    expect([t.u('B').hp, has(t, 'B', 'hidden'), has(t, 'B', 'burning')]).toEqual([20, true, true]);
+    const u = table({ rows: ['A..iB'], who: { A: BARE, B: foe({ hidden: true, cond: { burning: true } }) } }).round();
+    expect([u.u('B').hp, has(u, 'B', 'hidden')]).toEqual([19, false]);
+    const v = fell(4, { ...more(BARE, R.tough), hp: 4, cond: { burning: true } }).end().round();
+    expect(v.u('B').wounds).toBe(1);
+  });
+  it('cond.burning (1874): a Large combatant enters water with any part of its space, and one who flies over it does not', () => {
+    const t = table({ rows: ['A.WW......', '..WW.~....'], who: { A: BARE, W: { m: 'mon.dire-bear', cond: { burning: true } } } });
+    t.start('A').act(lab('shove4'), 'W'); // 1" on dry ground, 2" for the first in the water, and 1" is not enough for another
+    expect([t.u('W').sq, has(t, 'W', 'burning')]).toEqual([t.sq(4, 0), false]);
+    const fly = (z: number): boolean => {
+      const u = table({ rows: ['A.B.~.....'], who: { A: BARE, B: foe({ cond: { burning: true } }) } });
+      if (z) u.set((s) => { s.units[u.id('B')].z = z; });
+      return has(u.start('A').act(lab('shove4'), 'B'), 'B', 'burning');
+    };
+    expect([fly(0), fly(3)]).toEqual([false, true]);
+  });
+
+  it('cond.frightened (1884): their own teleport is willing movement too: never closer to a source in LOS, and anywhere out of its LOS', () => {
+    const go = (rows: string[], c: boolean): [number, number[]] => {
+      const t = table({ rows, who: { A: BARE, B: foe() } });
+      if (c) t.run((g) => { addCond(g, g.s.units[t.id('B')], 'frightened', { by: t.id('A'), of: t.id('A') }); });
+      const was = dist(t.s, t.u('A'), t.u('B'));
+      t.start('B'); t.stop = true; t.act(lab('blink'));
+      return [was, spots(t, 'B', 'A')];
+    };
+    const [d0, l0] = go(['A.....B'], false), [d1, l1] = go(['A.....B'], true), [d2, l2] = go(['A..#..B', '...#', '...#', '...#', '...#', '...#', '...#', '...#'], true);
+    expect(Math.min(...l0)).toBeLessThan(d0);
+    expect([l1.length > 0, Math.min(...l1) >= d1, l1.includes(d1), Math.max(...l1) > d1]).toEqual([true, true, true, true]);
+    expect(Math.min(...l2)).toBeLessThan(d2);
+  });
+  it('cond.frightened (1884): "while it is in LOS" is asked at every step: out of its sight they may come closer in the same Move, and back in it they may not', () => {
+    const rows = ['', '', 'A.......B', '', '.#########', ''], on = (at: string[]): Table => { const t = table({ rows: at, who: { A: BARE, B: foe(more(BARE, R.plus2)) } }); return t.run((g) => { addCond(g, g.s.units[t.id('B')], 'frightened', { by: t.id('A'), of: t.id('A') }); }).start('B'); };
+    // Round the end of the wall, away from A, and then closer behind it.
+    const t = on(rows).move(8, 5, [9, 3], [10, 4], [9, 5]);
+    expect(t.u('B').sq).toBe(t.sq(8, 5));
+    // From behind the wall to its other end. The step round the corner begins out of sight of A, and the one after it in sight.
+    const u = on(['', '', 'A', '', '.#########', '...B']), ok = (x: number, y: number): boolean => !!legal.path(u.s, u.id('B'), 'walk', u.sq(x, y));
+    expect([ok(1, 5), ok(0, 5), ok(0, 4), ok(0, 3)]).toEqual([true, true, true, false]);
+    expect(u.move(0, 4).u('B').sq).toBe(u.sq(0, 4));
+    expect(legal.path(u.s, u.id('B'), 'walk', u.sq(0, 3))).toBe(null);
+  });
+  it('cond.frightened (1884): a Pull and a teleport by somebody else are not willing: they do bring them closer', () => {
+    const t = table({ rows: ['A.........B', '', '', '....C'], who: { A: BARE, B: foe(), C: BARE } }).start('A').act(lab('frightened'), 'B').act(lab('drag2'), 'B');
+    expect(t.u('B').sq).toBe(t.sq(8, 0));
+    t.end().start('C'); t.stop = true; t.act(lab('fetch'), 'B');
+    expect(Math.min(...spots(t, 'B', 'A'))).toBeLessThan(16); // 8", in half inches
+  });
+  it('cond.frightened (1884): a Dodge against the source is a Check against it: Disadvantage; and against its friend, none', () => {
+    const go = (by: string, dice: Roll[]): Table => { const t = table({ rows: ['.AB', '..C'], who: { A: SWORD, B: foe(), C: SWORD } }).start('A').act(lab('frightened'), 'B').end(); return t.start(by).say('react.dodge').dice([10, 5], ...dice).act('attack:0', 'B'); };
+    const a = go('A', [[20, 12], [20, 11]]), c = go('C', [[20, 12]]);
+    expect([a.left, a.u('B').hp, c.left, c.u('B').hp]).toEqual([0, 12, 0, 20]);
+  });
+
+  it('cond.hidden (1890, 479): Hidden is Hidden from enemies: an ally may still choose them, and an enemy may not', () => {
+    const go = (side: 0 | 1): string | null => table({ rows: ['A..iB'], who: { A: BARE, B: { ...BARE, side, hidden: true }, C: foe() } }).start('A').no(lab(side ? 'look' : 'bless'), 'B');
+    expect([go(0) === null, go(1) === null]).toEqual([true, false]);
+  });
+  it('cond.hidden (1916): a Reaction in the middle of an enemy\'s Move is no moment to lose Hidden, if the line is closed again when the Move ends', () => {
+    // A walks out to where nothing covers B from them and back again. C strikes at them out there, and that Reaction resolves before the Move does.
+    const go = (c: boolean, back: boolean): [boolean, number] => {
+      const t = table({ rows: ['A...i...B', '', '', '', '.C'], who: { A: { ...more(BARE, R.plus2), hp: 15 }, B: foe({ hidden: true }), C: { ...SWORD, side: 1, ap: c ? 3 : 0 } } });
+      expect(has(t, 'B', 'hidden')).toBe(true);
+      t.start('A').say('react.reflex').dice(...(c ? [[10, 2], [10, 2]] as Roll[] : []));
+      if (back) t.move(0, 0, [0, 3]); else t.move(0, 2, [0, 3]);
+      expect(t.left).toBe(0);
+      return [has(t, 'B', 'hidden'), t.u('A').hp];
+    };
+    expect(go(false, true)).toEqual([true, 15]);
+    expect(go(true, true)).toEqual([true, 10]);
+    expect(go(true, false)).toEqual([false, 10]);
+  });
+  it('cond.hidden (1911, 1866): a Blinded enemy has LOS to 2" only, so no Cover is needed from it, until it sees again at the end of its activation', () => {
+    const t = table({ rows: ['A......B', '......i'], who: { A: { ...BARE, cond: { blinded: true } }, B: foe() } });
+    t.run((g) => { addCond(g, g.s.units[t.id('B')], 'hidden'); }).start('B').act('wait').end();
+    expect(has(t, 'B', 'hidden')).toBe(true);
+    t.start('A').act('wait');
+    expect(has(t, 'B', 'hidden')).toBe(true);
+    expect(has(t.end(), 'B', 'hidden')).toBe(false);
+  });
+  it('cond.hidden (1892): a Monster of two squares may cross them too, which ends Hidden, and it does not stop upon them', () => {
+    const t = table({ rows: ['############', 'WW...B......', 'WW..........', '############'], who: { W: { m: 'mon.forest-troll' }, B: BARE } });
+    t.run((g) => { addCond(g, g.s.units[t.id('B')], 'hidden'); });
+    const w = t.id('W'), ok = (x: number): boolean => !!legal.path(t.s, w, 'walk', t.sq(x, 1));
+    expect([has(t, 'B', 'hidden'), ok(3), ok(4), ok(5), ok(6)]).toEqual([true, true, false, false, true]);
+  });
+
+  it('cond.invisible (1928): a Trip with Reach finds nobody Invisible 2 squares away, and beside them it is legal', () => {
+    const go = (rows: string[]): boolean => table({ rows, who: { A: POLE, B: foe({ cond: { invisible: true } }) } }).start('A').no('trip:0', 'B') === null;
+    const plain = table({ rows: ['A.B'], who: { A: POLE, B: foe() } }).start('A').no('trip:0', 'B');
+    expect([plain, go(['A.B']), go(['AB'])]).toEqual([null, false, true]);
+  });
+  it('cond.invisible (1932, 1934): a hazard hurts them, damage does not end it, and neither does an ability that harms nobody', () => {
+    const t = table({ rows: ['A....B'], who: { A: { ...BARE, cond: { invisible: true, burning: true } }, B: foe() } }).round();
+    expect([t.u('A').hp, has(t, 'A', 'invisible')]).toEqual([19, true]);
+    t.start('A').act(lab('ward'), 'A').act(lab('sidle'));
+    expect(has(t, 'A', 'invisible')).toBe(true);
+    expect(has(t.dice([6, 3]).act(lab('zap'), 'B'), 'A', 'invisible')).toBe(false);
+  });
+
+  it('cond.knocked-out (1942): up again, they can use the AP they kept for a Reaction at once', () => {
+    const t = fell(4).act(lab('heal30'), 'B').end();
+    t.start('A').say('react.dodge').dice([10, 5], [10, 2], [20, 12]).act('attack:0', 'B'); // Prone: Advantage
+    expect([t.left, t.u('B').hp, t.u('B').ap]).toEqual([0, 20, 2]);
+  });
+  it('cond.knocked-out (1938): they have no Move, no Stand, and no Hide, and they threaten nobody with a Reflex Attack', () => {
+    const t = table({ rows: ['.AB.....'], who: { A: { ...SWORD, hp: 5 }, B: foe() } }).start('B').dice([20, 4]).act(lab('lose30'), 'A').say('react.reflex').dice().move(6, 0);
+    expect([t.left, t.u('B').hp, t.u('A').ap]).toEqual([0, 20, 3]);
+    expect(eligible(t.s, t.u('A'))).toBe(false);
+  });
+
+  it('cond.poisoned (1948): an Antitoxin ends it before its damage, and nothing else that is wrong', () => {
+    const id = 'pot.t1.antitoxin';
+    use(id, { cost: { ap: 1 }, target: [], do: [{ op: 'uncond', to: 'self', c: 'poisoned' }] });
+    const t = table({ rows: ['B....A'], who: { A: BARE, B: { ...BARE, side: 1, rec: { items: [it1(id)] }, cond: { poisoned: 6, bleeding: true } } } }).start('B').act('item:0').say('Bleeding').dice().end();
+    expect([t.u('B').hp, has(t, 'B', 'poisoned'), has(t, 'B', 'bleeding')]).toEqual([18, false, true]);
+  });
+  it('cond.poisoned (1946): Resistance halves the die, rounded down, and it is gone all the same', () => {
+    const t = table({ rows: ['B....A'], who: { A: BARE, B: foe({ ...more(BARE, R.tough), cond: { poisoned: 6 } }) } }).start('B').dice([6, 5]).end();
+    expect([t.left, t.u('B').hp, has(t, 'B', 'poisoned')]).toEqual([0, 18, false]);
+  });
+
+  it('cond.sleeping (1972): the extra die is for melee attacks alone: a Handaxe thrown from 2" has none, and in the hand it has one', () => {
+    const axe: Who = { plain: [3, 0, 0, 0], rec: { items: [it1('wpn.handaxe')] } }, up: Partial<Who> = { ...more(BARE, R.upright), cond: { sleeping: true } };
+    expect(hits(axe, 'A.B', 'attack:0:thrown', [[6, 5]], up)).toBe(8);
+    expect(hits(axe, 'AB', 'attack:0', [[6, 5], [6, 3]], up)).toBe(11);
+  });
+  it('cond.sleeping (1974): whoever wakes them must be able to act: an ally who is Stunned cannot, and a sleeper with 0 AP may still activate', () => {
+    const t = table({ rows: ['CB...A'], who: { A: BARE, B: { ...foe({ cond: { sleeping: true }, ap: 0 }) }, C: foe({ cond: { stunned: true } }) } });
+    expect(eligible(t.s, t.u('B'))).toBe(true);
+    t.start('C');
+    expect([idle(t), has(t, 'B', 'sleeping')]).toEqual([true, true]);
+    t.start('B');
+    expect([idle(t), has(t, 'B', 'sleeping'), has(t, 'B', 'prone'), t.u('B').ap, eligible(t.s, t.u('B'))]).toEqual([true, false, true, 0, false]);
+  });
+
+  it('cond.stunned (1988): gained in their own activation, it stops them there and lasts through the next one', () => {
+    const t = table({ rows: ['A....B'], who: { A: BARE, B: foe() } }).start('A').act(lab('stunned'), 'A');
+    expect([idle(t), t.u('A').ap, has(t, 'A', 'stunned')]).toEqual([true, 3, true]);
+    t.round();
+    expect(has(t, 'A', 'stunned')).toBe(true);
+    t.start('A');
+    expect([idle(t), t.u('A').ap, has(t, 'A', 'stunned')]).toEqual([true, 3, false]);
   });
 });
 /** Does an ability that Shifts its user get anywhere? A helpless user cannot press the button at all. */

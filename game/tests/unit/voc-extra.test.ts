@@ -1,10 +1,11 @@
 // What content authors and auditors asked for after the first batches: details of weapon attacks (7.7) that no spec or handler can reach.
-import { beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { C, legal, ready, table, type Table } from '../kit.ts';
 import { handsNo } from '../../src/engine/actors.ts';
 import { attackRoll } from '../../src/engine/attack.ts';
+import { D } from '../../src/engine/data.ts';
 import { mockSrc } from '../../src/engine/odds.ts';
-import type { RuleSpec } from '../../src/engine/types.ts';
+import type { PowerSpec, RuleSpec } from '../../src/engine/types.ts';
 
 const ID = 'fx.voc-extra.';
 const rule = (name: string, spec: RuleSpec): string => { C.addRule(ID + name, ID + name, { name, ...spec }); return ID + name; };
@@ -160,6 +161,117 @@ describe('a thrown weapon that is lost', () => {
     const t = put(['.A...B..'], { A: hero([{ e: 'wpn.throwing-knives', q: 3 }], [0, 0, 0, 0]), B: foe() }).start('A');
     t.dice([4, 1]).act('attack:0:thrown', 'B');
     expect([t.u('A').weapons.length, t.u('A').weapons[0].qty, t.no('attack:0:thrown', 'B')]).toEqual([1, 2, null]);
+  });
+});
+
+describe('a trinket that is a weapon (2187)', () => {
+  const clause = (): void => { if (!C.rules.has('trinket.10')) C.addRule('trinket.10', 'trinket.10', { mods: [{ q: 'dmg', v: 'min(self.lvl, 5)', if: 'atk.attack' }] }); };
+  const at = (items: string[], lvl: number, str = 2): Table => { clause(); return put(['AB......'], { A: { plain: [str, 0, 0, 0], rec: { lvl, items: items.map((e) => ({ e, q: 1 })) } }, B: foe() }); };
+  it('trinket.10 (2187, 2174): in the hand it is a Shortsword with + the Level, to a maximum of 5', () => {
+    const w = at(['trinket.10'], 3).u('A').weapons;
+    expect(w).toHaveLength(1);
+    const hit = (lvl: number): number => { const t = at(['trinket.10'], lvl).start('A').dice([6, 3]).act('attack:0', 'B'); expect(t.left).toBe(0); return lost(t, 'B'); };
+    expect([hit(3), hit(5), hit(9)]).toEqual([3 + 2 + 3, 3 + 2 + 5, 3 + 2 + 5]);
+    expect(D.weapon({ e: 'trinket.10', q: 1 })).toMatchObject({ id: 'wpn.shortsword', name: 'Heirloom Shortsword', hands: 1, traits: ['light', 'parrying'], magical: false });
+  });
+  it('trinket.10 (2172): it has no ability score requirement, and the mundane Shortsword has STR 2', () => {
+    const no = (e: string): string | null => handsNo(put(['A'], { A: hero([e], [0, 0, 0, 0]) }).u('A'), { main: 0 });
+    expect([no('trinket.10'), no('wpn.shortsword')]).toEqual([null, 'Needs STR 2.']);
+  });
+  it('trinket.10 (2187): "this Shortsword": another weapon in the other hand gains nothing, and no other trinket is a weapon', () => {
+    const t = at(['wpn.shortsword', 'trinket.10'], 4).start('A').dice([6, 3]).act('attack:0', 'B');
+    expect([t.left, lost(t, 'B')]).toEqual([0, 3 + 2]);
+    const u = at(['wpn.shortsword', 'trinket.10'], 4).start('A').dice([6, 3]).act('attack:1', 'B');
+    expect([u.left, lost(u, 'B')]).toEqual([0, 3 + 2 + 4]);
+    expect(['trinket.4', 'trinket.8'].map((e) => D.weapon({ e, q: 1 }))).toEqual([null, null]);
+  });
+});
+
+describe('a Power chosen at Hero creation (2355)', () => {
+  const BOLT = 'pow.arcane.arcane-bolt', SHIELD = 'pow.arcane.spell-shield';
+  const magic = (): string => rule('deep-elf-magic', { acts: [{ id: 'cast', name: 'Deep Elf Magic', cost: { ap: 1, luck: 1 }, limit: 'round', power: { p: "self.x('pick:anc.deep-elf.deep-elf-magic')" }, do: [] }] });
+  const elf = (p: string, x: One = {}): One => ({ plain: [0, 0, 2, 0], ap: 9, luck: 2, rules: [magic()], rec: { luckMax: 2, picks: { 'anc.deep-elf.deep-elf-magic': p } }, ...x });
+  const mage = (): One => ({ plain: [0, 0, 0, 0], side: 1, ap: 9, nrg: 9, hp: 60, rec: { hpMax: 60, powers: [BOLT] } });
+  // Test files share one registry: what these stand in for comes back afterwards.
+  const was = new Map<string, PowerSpec | undefined>();
+  const drop = (): void => { for (const p of [BOLT, SHIELD]) C.powers.delete(p); };
+  beforeAll(() => { for (const p of [BOLT, SHIELD]) was.set(p, C.powers.get(p)?.spec); });
+  afterAll(() => { drop(); for (const [p, x] of was) if (x) C.addPower(p, x); });
+  const at = (p: string, x: One = {}): Table => {
+    drop();
+    C.addPower(BOLT, { id: BOLT, target: [{ t: 'unit', who: 'enemy' }], do: [{ op: 'damage', to: 'tgt', roll: '1d6', type: 'arcane' }] });
+    C.addPower(SHIELD, { id: SHIELD, react: { on: 'declare', if: 'atk.power', effect: { k: 'reduce', roll: '2 * INT' }, protects: 'self' }, do: [] });
+    return put(['A...B'], { A: elf(p, { hp: 60, ...x }), B: mage() });
+  };
+  const offers = (t: Table): string[] => t.asked.flatMap((q) => q.options.map((o) => o.label)).filter((l) => l.includes('Deep Elf Magic'));
+  it('anc.deep-elf.deep-elf-magic (2355): the short name of a Reaction is offered at its trigger, for 1 AP, 1 Luck, and 0 NRG, once per round', () => {
+    const t = at('spell-shield').start('A').act('wait').end().start('B').say('Deep Elf Magic');
+    const was = { ...t.u('A') };
+    // B passes with 15, A passes with 10 + INT 2, and 5 less 2 x INT is 1.
+    t.dice([20, 15], [20, 10], [6, 5]).act(`power:${BOLT}`, 'A');
+    const a = t.u('A');
+    expect([t.left, was.ap - a.ap, was.luck - a.luck, was.nrg - a.nrg, was.hp - a.hp]).toEqual([0, 1, 1, 0, 1]);
+    expect(offers(t)).toHaveLength(1);
+    // The second Power of the round: the use is gone, although AP and Luck are left.
+    t.say('Deep Elf Magic').dice([20, 15], [6, 5]).act(`power:${BOLT}`, 'A');
+    expect([t.left, was.hp - t.u('A').hp, t.u('A').luck]).toEqual([0, 1 + 5, 1]);
+  });
+  it('anc.deep-elf.deep-elf-magic (2355): no offer without a Luck Point, for a choice that is no Reaction, or in metal armour', () => {
+    const cases: [string, One][] = [['spell-shield', { luck: 0 }], ['arcane-bolt', {}], ['spell-shield', { plain: [5, 0, 2, 0], rec: { luckMax: 2, picks: { 'anc.deep-elf.deep-elf-magic': 'spell-shield' }, items: [{ e: 'arm.mail-shirt', q: 1 }] } }]];
+    for (const [p, x] of cases) {
+      const t = at(p, x).start('A').act('wait').end().start('B').say('Deep Elf Magic').free().act(`power:${BOLT}`, 'A');
+      expect(offers(t), p).toEqual([]);
+    }
+  });
+  it('anc.deep-elf.deep-elf-magic (2355): the short name of any other spell has its button, and an unknown one has none', () => {
+    const ids = (p: string): string[] => buttons(at(p).start('A')).filter((x) => x.includes('deep-elf'));
+    expect([ids('arcane-bolt'), ids('spell-shield'), ids('no-such-spell')]).toEqual([[`power:${BOLT}@${ID}deep-elf-magic#act.cast`], [], []]);
+  });
+});
+
+describe('movement of which every step leads nearer or farther (R-142)', () => {
+  const go = (name: string, op: One, x: One = {}): string => rule(name, { acts: [{ id: 'go', name, cost: {}, do: [{ op: 'move', who: 'self', d: 2, ...op, ...x } as never] }] });
+  const at = (r: string, rows: string[], who: Record<string, One> = {}): Table => { const t = put(rows, { A: { plain: [0, 0, 0, 0], rules: [r] }, B: foe({ ap: 0 }), ...who }); t.stop = true; return t.start('A').act(`ability:${r}#act.go`); };
+  const no = (t: Table, ...path: [number, number][]): string | null => legal.check(t.s, { n: t.ask!.n, act: { k: 'move', mode: 'walk', path: path.map(([x, y]) => [t.sq(x, y), 'w']) } } as never);
+  const OPEN = ['.........', 'A.......B', '.........'], NEAR = { toward: 'nearest(enemies(self, 99, los))', steps: true };
+  it('anc.orc.aggressive (2321): a first step away is refused although the end is closer, and a way that bends is not', () => {
+    const t = at(go('Aggressive', NEAR), OPEN);
+    expect(no(t, [0, 0], [1, 0])).toMatch(/stops you/);
+    expect([no(t, [1, 0]), no(t, [1, 1], [2, 1])]).toEqual([null, null]);
+    expect(no(t, [1, 1], [1, 0])).toMatch(/stops you/);
+    // Without the word only the end counts.
+    expect(no(at(go('Loose', { toward: NEAR.toward }), OPEN), [0, 0], [1, 0])).toBeNull();
+    t.decide({ n: t.ask!.n, act: { k: 'move', mode: 'walk', path: [[t.sq(1, 1), 'w'], [t.sq(2, 1), 'w']] } as never });
+    expect(t.u('A').sq).toBe(t.sq(2, 1));
+  });
+  it('2321: a step that keeps the distance is not closer, whatever follows it', () => {
+    // B is 3" to the east and 3" to the south.
+    const t = at(go('Aggressive', NEAR), ['.....', '.A...', '.....', '.....', '....B']);
+    expect(no(t, [2, 2])).toBeNull();
+    expect([no(t, [1, 0]), no(t, [2, 0])].every((x) => x !== null)).toBe(true);
+  });
+  it('away: every step farther', () => {
+    const t = at(go('Flee', { away: 'nearest(enemies(self, 99, los))', steps: true }), ['.........', '.B.A.....', '.........']);
+    expect(no(t, [4, 1], [5, 1])).toBeNull();
+    expect(no(t, [2, 0])).not.toBeNull();
+    expect(no(t, [4, 1], [3, 1])).not.toBeNull();
+  });
+  it('without a player the way obeys it too, and nobody to go toward is no movement', () => {
+    const t = at(go('Aggressive', NEAR), OPEN), p = legal.somePath(t.s, t.u('A'), t.ask!.ctx, (n) => n - 1)!;
+    expect(legal.check(t.s, { n: t.ask!.n, act: { k: 'move', mode: 'walk', path: p } } as never)).toBeNull();
+    const u = at(go('Aggressive', NEAR), ['A.#..B..', '..#.....', '###.....']);
+    expect([u.ask!.point, u.u('A').sq]).toEqual(['act', 0]);
+  });
+  it('steps needs one goal, and does not go with straight or dir', () => {
+    for (const x of [{ steps: true }, { ...NEAR, straight: true }, { ...NEAR, dir: 'random' }, { ...NEAR, away: 'self.primary' }, { ...NEAR, steps: 1 }]) expect(() => go('bad', x)).toThrow(/steps/);
+  });
+});
+
+describe('Spot (1267)', () => {
+  it('act.spot (1267): the higher modifier, also when its Check has Disadvantage and the other has none', () => {
+    const r = rule('dim', { mods: [{ q: 'checkDis', type: 'INT' }] });
+    const roll = (ab: number[]): string => (put(['A...B...'], { A: { plain: ab, rules: [r] }, B: foe({ cond: { hidden: true } }) }).start('A').free().act('spot', 'B').evs('check').at(-1) as unknown as { ab: string }).ab;
+    expect([roll([0, 0, 1, 0]), roll([0, 0, 0, 1]), roll([0, 0, 1, 1])]).toEqual(['INT', 'SPI', 'SPI']);
   });
 });
 

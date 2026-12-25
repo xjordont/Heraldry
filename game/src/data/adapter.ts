@@ -59,9 +59,11 @@ export function adapt(raw: Raw): Adapted {
   const less = (req: Req, a: 'STR' | 'DEX'): Req => { const r = { ...req }; if (r[a]) { r[a]!--; if (r[a]! < 1) delete r[a]; } return r; };
   const cache = new Map<string, unknown>();
   const memo = <T>(kind: string, it: ItemInst, f: () => T): T => { const k = `${kind}|${it.e}|${it.qual?.join() ?? ''}|${it.plus ?? 0}`; if (cache.has(k)) return cache.get(k) as T; const v = f(); cache.set(k, v); return v; };
-  const part = (e: string, k: 'weapon' | 'armour' | 'shield'): string => (e.startsWith('itm.') ? (special.get(e)?.[k] as string | undefined) ?? '' : k === 'weapon' && e.startsWith('gear.') ? (gear.get(e)?.weapon as string | undefined) ?? '' : e);
+  /** Items outside the equipment tables that are a mundane one with a rule of their own. The Heirloom Shortsword uses the mundane profile, without requirements (2172, 2174). */
+  const BUILT: Record<string, { on: string; req: Req }> = { 'trinket.10': { on: 'wpn.shortsword', req: {} } };
+  const part = (e: string, k: 'weapon' | 'armour' | 'shield'): string => (e.startsWith('itm.') ? (special.get(e)?.[k] as string | undefined) ?? '' : k === 'weapon' && e.startsWith('gear.') ? (gear.get(e)?.weapon as string | undefined) ?? '' : BUILT[e]?.on ?? e);
   /** Its own entry, and the mundane entry it is built on when that one prints a rule (4685). */
-  const own = (e: string, id: string, base?: string): string[] => { const o: string[] = []; if (e.startsWith('itm.')) o.push(e); else o.push(id); if (base && base !== id) o.push(base); return o; };
+  const own = (e: string, id: string, base?: string): string[] => { const o: string[] = []; if (e.startsWith('itm.') || BUILT[e]) o.push(e); else o.push(id); if (base && base !== id) o.push(base); return o; };
   const plusOf = (it: ItemInst): number => Math.max(it.plus ?? 0, ...(it.qual ?? []).map((q) => quals.get(q)?.plus ?? 0));
 
   const weapon = (it: ItemInst): WeaponProfile | null => memo('w', it, () => {
@@ -69,15 +71,16 @@ export function adapt(raw: Raw): Adapted {
     if (!w) return null;
     // From its qualities, and printed among its own traits (4739).
     const mats = [...new Set([...w.traits.map((t) => t.t).filter((t) => MATS.has(t)), ...(it.qual ?? []).map((q) => (quals.get(q)?.grantsTrait ?? '').replace(/^mat\./, '')).filter(Boolean)])];
-    let req = w.req;
+    const built = BUILT[it.e];
+    let req = built?.req ?? w.req;
     if (mats.includes('elven')) req = less(req, 'DEX');
     if (mats.includes('palesteel')) req = less(req, 'STR');
     const traits = [...new Set([...w.traits.map((t) => t.t), ...mats])];
     return {
-      id: it.e.startsWith('itm.') ? it.e : w.id, name: w.name, hands: w.hands, versatile: traits.includes('versatile'), dice: terms(w.dmg), flat: flats(w.dmg), dice2: w.two ? terms(w.two) : null, flat2: w.two ? flats(w.two) : null,
+      id: it.e.startsWith('itm.') ? it.e : w.id, name: built ? names.get(it.e) ?? w.name : w.name, hands: w.hands, versatile: traits.includes('versatile'), dice: terms(w.dmg), flat: flats(w.dmg), dice2: w.two ? terms(w.two) : null, flat2: w.two ? flats(w.two) : null,
       choice: w.choice ?? null, traits, range: w.range, req, metal: w.metal || (it.qual ?? []).some((q) => quals.get(q)?.metal), magical: !!w.of || plusOf(it) > 0, plus: plusOf(it), quals: it.qual ?? [],
       ...(w.id === 'wpn.throwing-knives' || w.base === 'wpn.throwing-knives' ? { one: true } : {}), ...(w.qty !== undefined ? { qty: w.qty } : {}), ...(w.pair ? { pair: true } : {}),
-      rules: [...own(it.e, w.id, w.base), ...mats.map((m) => `mat.${m}`)],
+      rules: [...own(it.e, w.id, built ? w.id : w.base), ...mats.map((m) => `mat.${m}`)],
     };
   });
   const armourOf = (a: Armour & { of?: string; base?: string }, it: ItemInst, shield: boolean): ArmourProfile => {

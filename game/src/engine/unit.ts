@@ -10,16 +10,16 @@ import { NEGATIVE, type Ability, type CondInst, type CondName, type DmgType, typ
 
 /* -------------------------------------------------------------------- gear */
 
-export interface Gear { chest: ArmourProfile | null; shield: ArmourProfile | null; shieldAt: number; weapons: WeaponProfile[]; dexPen: number; maxSpeed: number | null; metalChest: boolean; metalAny: boolean; /** The same, for the casting restrictions of 8.2 alone, which Elven work lifts (3772). */ castChest: boolean; castAny: boolean; hands: number; /** Words of `gearOff`: what does nothing now. */ off: ReadonlySet<string> }
+export interface Gear { chest: ArmourProfile | null; shield: ArmourProfile | null; /** The items that these two are, or -1. */ chestAt: number; shieldAt: number; weapons: WeaponProfile[]; dexPen: number; maxSpeed: number | null; metalChest: boolean; metalAny: boolean; /** The same, for the casting restrictions of 8.2 alone, which Elven work lifts (3772). */ castChest: boolean; castAny: boolean; hands: number; /** Words of `gearOff`: what does nothing now. */ off: ReadonlySet<string> }
 export function gear(s: State, u: Unit): Gear {
   return memo(s, `gear${u.id}`, () => {
-    const g: Gear = { chest: null, shield: null, shieldAt: -1, weapons: [], dexPen: 0, maxSpeed: null, metalChest: false, metalAny: false, castChest: false, castAny: false, hands: 0, off: gearOff(u) };
+    const g: Gear = { chest: null, shield: null, chestAt: -1, shieldAt: -1, weapons: [], dexPen: 0, maxSpeed: null, metalChest: false, metalAny: false, castChest: false, castAny: false, hands: 0, off: gearOff(u) };
     if (u.x?.nogear) return g;
     // Learn to Play prints Speed and ability scores as they are used, and names no DEX Pen or Max Speed (16172 to 16216).
     const free = !s.rules.gearLimits, cap = (n: number | null): void => { if (n !== null && !free) g.maxSpeed = g.maxSpeed === null ? n : Math.min(g.maxSpeed, n); };
     u.items.forEach((it, i) => {
       // Armour that helps nobody still weighs (4436). What cannot be used at all does not (4273).
-      if (it.slot === 'chest' && !g.off.has('chest')) { const a = D.armour(it); if (a) { if (!g.off.has('armour')) g.chest = a; g.dexPen += Math.min(0, a.dexPen + (a.dexPen ? sum(s, 'dexPen', u.id, { e: { str: a.req.STR ?? 0 } }) : 0)); cap(a.maxSpeed); if (a.metal) g.metalChest = g.metalAny = true; if (a.castMetal) g.castChest = g.castAny = true; } }
+      if (it.slot === 'chest' && !g.off.has('chest')) { const a = D.armour(it); if (a) { if (!g.off.has('armour')) { g.chest = a; g.chestAt = i; } g.dexPen += Math.min(0, a.dexPen + (a.dexPen ? sum(s, 'dexPen', u.id, { e: { str: a.req.STR ?? 0 } }) : 0)); cap(a.maxSpeed); if (a.metal) g.metalChest = g.metalAny = true; if (a.castMetal) g.castChest = g.castAny = true; } }
       if (it.slot === 'main' || it.slot === 'off' || it.slot === 'both') {
         const sh = D.shield(it);
         if (sh && !g.off.has('shield') && !g.off.has('hands')) { if (!g.off.has('armour')) { g.shield = sh; g.shieldAt = i; } g.dexPen += sh.dexPen; cap(sh.maxSpeed); if (sh.metal) g.metalAny = true; if (sh.castMetal) g.castAny = true; }

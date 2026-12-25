@@ -1,0 +1,105 @@
+[
+ {
+  "id": "rule.6-13",
+  "status": "tested",
+  "tests": [
+   "rule.6-13 (2673): the twelve classes with their archetype, complexity, and role"
+  ],
+  "implementedBy": "class-shared author"
+ },
+ {
+  "id": "rule.6-13.class-archetypes",
+  "status": "tested",
+  "tests": [
+   "rule.6-13.class-archetypes (2692): the archetype decides the abilities at Levels 4 and 7, the General Talent lists, and whether there is a Casting Score"
+  ],
+  "implementedBy": "class-shared author"
+ },
+ {
+  "id": "rule.6-13.universal-class-progression",
+  "status": "tested",
+  "tests": [
+   "rule.6-13.universal-class-progression (2700): what each Level from 2 to 10 asks, from the pools of the class, and no Class Talent twice"
+  ],
+  "implementedBy": "class-shared author"
+ },
+ {
+  "id": "rule.6-13.resource-restrictions",
+  "status": "tested",
+  "tests": [
+   "rule.6-13.resource-restrictions (2717): a Martial Hero has Max NRG 0 and cannot gain any",
+   "rule.6-13.resource-restrictions (2717): no Martial Hero takes a talent with an NRG cost, and only Sorcerer talents list an HP cost",
+   "rule.6-13.resource-restrictions (2717): a Martial Hero may still use a scroll, which a rule allows (4458), but casts no Power of their own"
+  ],
+  "implementedBy": "class-shared author"
+ },
+ {
+  "id": "rule.6-13.automatic-special-abilities",
+  "status": "tested",
+  "tests": [
+   "rule.6-13.automatic-special-abilities (2722): the weapon in the main hand is the Primary Weapon, and the Off-Hand Weapon rolls 1 die whatever Martial Supremacy says",
+   "rule.6-13.automatic-special-abilities (2722): a two-handed weapon, or the only one, is the Primary Weapon",
+   "rule.6-13.automatic-special-abilities (2722): two Light weapons that attack together are not an Off-Hand attack: both of a Martial Hero roll 2 dice",
+   "rule.6-13.automatic-special-abilities (2722): with two base dice a maximum is a Critical Hit, and only all 1s are a Total Miss",
+   "rule.6-13.automatic-special-abilities (2722): no Level can take away or exchange an Automatic Special Ability"
+  ],
+  "implementedBy": "class-shared author",
+  "ruling": "The Primary Weapon is the one in the main hand; the choice is made and changed only by what is put in which hand (2724)."
+ },
+ {
+  "id": "cls.martial.martial-supremacy",
+  "status": "tested",
+  "tests": [
+   "cls.martial.martial-supremacy (2732): weapon attacks of a Level 4 Martial Hero roll one more base die, from Level 4 on",
+   "cls.martial.martial-supremacy (2732): the dice join a Parry (1683), and a Sweep still rolls one"
+  ],
+  "implementedBy": "class-shared author",
+  "ruling": "Unarmed Combat is a weapon attack and gets the die (3638)."
+ },
+ {
+  "id": "cls.hybrid.martial-supremacy",
+  "status": "tested",
+  "tests": [
+   "cls.hybrid.martial-supremacy (2733): only weapon attacks with the Primary Weapon, one more die for each Hybrid class",
+   "cls.hybrid.martial-supremacy (2733): of two Light weapons only the Primary Weapon gets the die (R-70)",
+   "cls.hybrid.martial-supremacy (2733): a Parry gets the die with the Primary Weapon"
+  ],
+  "implementedBy": "class-shared author",
+  "ruling": "R-70"
+ },
+ {
+  "id": "cls.martial.sunder",
+  "status": "tested",
+  "tests": [
+   "cls.martial.sunder (2734): weapon attacks ignore the first 4 AV, flat or from AD, from Level 7 on",
+   "cls.martial.sunder (2734): a Riposte is not an attack, and keeps the AV"
+  ],
+  "implementedBy": "class-shared author"
+ },
+ {
+  "id": "cls.caster.caster-supremacy",
+  "status": "tested",
+  "tests": [
+   "cls.caster.caster-supremacy (2735): a damaging Tier 0 Power rolls one more die of its own type, from Level 4 on",
+   "cls.caster.caster-supremacy (2735): not a Tier 1 Power, and not a weapon attack"
+  ],
+  "implementedBy": "class-shared author"
+ },
+ {
+  "id": "cls.hybrid.1-primary-casting-score",
+  "status": "tested",
+  "tests": [
+   "cls.hybrid.1-primary-casting-score (2736): +1 to the Casting Score from Level 7, on top of other increases, and with it 2 more Max NRG",
+   "cls.hybrid.1-primary-casting-score (2736): the Check of a Ranger is made with the higher score"
+  ],
+  "implementedBy": "class-shared author"
+ },
+ {
+  "id": "cls.caster.4-max-nrg",
+  "status": "tested",
+  "tests": [
+   "cls.caster.4-max-nrg (2737): +4 Max NRG from Level 7 for each Caster class, on top of other increases"
+  ],
+  "implementedBy": "class-shared author"
+ }
+]

@@ -9,7 +9,7 @@ import { ground, kindFor, loops, regions } from '../../src/board/cells.ts';
 import { battle, events, feats, unit } from '../../src/board/demo/scenes.ts';
 import { darkness } from '../../src/board/objects.ts';
 import { checkSize, MAX_SIDE } from '../../src/board/pen.ts';
-import { defaultLabel, labelsOf, lookKey, lookOf, WORST, worstOf } from '../../src/board/pieces.ts';
+import { defaultLabel, graves, labelsOf, lookKey, lookOf, WORST, worstOf } from '../../src/board/pieces.ts';
 import { choreograph, sumOf } from '../../src/board/play.ts';
 import type { Cue, Score } from '../../src/board/play.ts';
 import { known, sheet } from '../../src/board/terrain.ts';
@@ -132,4 +132,12 @@ describe('playback', () => {
     const side = (s: Score, k: 'word' | 'dice'): number => { const c = s.cues.find((x) => x.k === k)!; return 'side' in c ? c.side : 9; }; expect(side(run(e, v), 'word')).not.toBe(0); expect(side(run(e, v), 'dice')).toBe(0); expect(side(run(back, v), 'word')).toBe(0); expect(side(run(back, v), 'dice')).not.toBe(0);
   });
   test('unknown and empty events do no harm', () => { expect(run([]).length).toBe(0); expect(() => run([{ t: 'hold', u: 3 }, { t: 'cond', u: 999, c: 'prone' }, { t: 'forced', u: 1 }, { t: 'attack' }, { t: 'step', u: 999, sq: 4 }] as Ev[])).not.toThrow(); });
+});
+
+describe('death markers', () => {
+  test('rule.5-8.death (1815): a marker lies in the space where a Hero died, and nowhere else', () => {
+    // On a map 10 wide: square 23 is column 3 of row 2. A living Hero, a slain Hireling or Monster, and a Hero who died off the battlefield leave none.
+    const u = (kind: string, at: string, sq: number, sz = 1): never => ({ kind, at, sq, sz }) as never;
+    expect(graves([u('hero', 'dead', 23), u('hero', 'in', 24), u('hireling', 'dead', 25), u('monster', 'dead', 26), u('hero', 'dead', -1), u('hero', 'dead', 30, 2)], 10)).toEqual([[3.5, 2.5], [1, 4]]);
+  });
 });

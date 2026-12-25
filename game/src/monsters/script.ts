@@ -21,6 +21,10 @@ const fit = (g: G, u: Unit): boolean => u.at === 'in' && u.hp > 0 && !u.x?.cut &
 /** Marks a Recharge ability as used (7644). */
 export function spend(u: Unit, id: string): void { if (!u.mon || !rechargeOf(u, id)) return; u.mon.spent[id] = true; touchUsed(u, `round:recharge:${id}`); }
 
+/** Can anything that this Monster has name their Primary Target: an ability at the start, one in place of the attack (its area is placed by it, 7691), or a word of a rule? */
+const asksPrimary = (g: G, u: Unit): boolean => [...entries(g.s, u.id).map((en) => en.r), ...[multiOf(g.s, u)?.id].flatMap((id) => (id && C.rules.get(id)) || [])]
+  .some((r) => r.on.some((t) => t.at === 'actStart') || r.acts.some((a) => a.spec.id === 'use') || JSON.stringify(r.spec).includes('primary'));
+
 /** 7786 and 1960: Prone ends, spent Recharge abilities roll, and the Primary Target is determined, all before start-of-activation abilities. */
 MON.start = (g, u, later) => {
   const s = g.s;
@@ -33,8 +37,8 @@ MON.start = (g, u, later) => {
     g.emit('note', { k: 'recharge', u: u.id, ent: id, r, lo, hi, ok });
   }
   const tied = primaryOf(s, u).tied;
-  // An Engaged Monster without AI Steps and start-of-activation abilities never asks who their Primary Target is, so a tie is left open.
-  u.mon.primary = tied.length > 1 && foes(s, u).length && !stepsOf(s, u, later).list.length && !entries(s, u.id).some((en) => en.r.on.some((t) => t.at === 'actStart')) ? -1 : settle(g, tied, `Primary Target of ${u.name}`);
+  // Step 2 settles its own tie (7672). So a tie of an Engaged Monster is left open as long as nothing of theirs asks for the Primary Target.
+  u.mon.primary = tied.length > 1 && foes(s, u).length && !stepsOf(s, u, later).list.length && !asksPrimary(g, u) ? -1 : settle(g, tied, `Primary Target of ${u.name}`);
 };
 
 /** Settles which of several equal ways to take. */
@@ -119,7 +123,7 @@ defOps({
       // 2. to 5. The rest of the script.
       case 2: {
         if (!fit(g, u)) return g.drop();
-        if (!foes(s, u).length && u.mon) u.mon.primary = settle(g, primaryNow(s, u).tied, `Primary Target of ${u.name}`);
+        if (u.mon && ((u.mon.primary ?? -1) >= 0 || !foes(s, u).length)) u.mon.primary = settle(g, primaryNow(s, u).tied, `Primary Target of ${u.name}`);
         const n = legs(s, u), prim = u.mon?.primary ?? -1, d: Decision = decide(n, visible(s, u).some((x) => x.id === prim) ? prim : -1);
         if (d.by === 'engaged') { report({ by: 'engaged', ...blows(g, u, { u: u.id }, null, d.plans.map((x) => x.t)) }); f.step = 4; v.plan = null; return; }
         if (d.by === 'search') { const t = settle(g, d.seek!, `${u.name}: whom to look for`); report({ by: 'search', tgt: t }); f.step = 5; v.t = t; g.push('check', { u: t, ab: 'DEX', kind: 'search', why: `${u.name} searches`, ent: 'rule.9-5', vs: u.id }); return; }

@@ -14,10 +14,12 @@ export type { Occ } from './geom.ts';
 
 export type MoveMode = 'walk' | 'shift' | 'fly' | 'swim' | 'burrow';
 /**
- * A source that a combatant cannot willingly approach (Frightened, 1884) or leave (Kraken Venom, 4413). List only sources whose condition holds now, such as LOS.
+ * A source that a combatant cannot willingly approach (Frightened, 1884) or leave (Kraken Venom, 4413). `when` says for each square that a step begins in whether
+ * the source holds the mover there, such as "while it is in LOS". Without it, it always does.
  * within: may not go farther than `r` from it, or from the nearest of `cells`; who is farther away already may only come closer (12882, 14289).
+ * nearer, farther: every step has to lead that way (2321).
  */
-export interface Tether extends Spot { hold: 'away' | 'near' | 'within'; r?: Half; cells?: Sq[] }
+export interface Tether extends Spot { hold: 'away' | 'near' | 'within' | 'nearer' | 'farther'; r?: Half; cells?: Sq[]; when?: (at: Sq) => boolean }
 
 /** Everything about the mover that the engine works out beforehand. `moverFor` fills in the ordinary values. */
 export interface Mover extends Ease {
@@ -247,7 +249,7 @@ function crowdWhy(g: Grid, o: Occ, m: Mover, sq: Sq): number {
 export function held(w: number, m: Pick<Mover, 'tethers' | 'sz'>, a: Sq, b: Sq): boolean {
   for (const t of m.tethers) {
     const p = away(w, t, a, m.sz); const q = away(w, t, b, m.sz);
-    if (t.hold === 'away' ? q < p : t.hold === 'within' ? q > (t.r ?? 0) && q >= p : q > p) return false;
+    if ((t.hold === 'away' ? q < p : t.hold === 'within' ? q > (t.r ?? 0) && q >= p : t.hold === 'nearer' ? q >= p : t.hold === 'farther' ? q <= p : q > p) && (!t.when || t.when(a))) return false;
   }
   return true;
 }
@@ -461,10 +463,17 @@ export interface PathCheck {
   /** A flight's hazards wait for the end: Dangerous squares under the landing point (907, 1325). */
   landing: Sq[];
 }
+/** Height at which a mover starts. A flight can be judged from the middle of its way, above or through Impassable Terrain, whose top is then no ground to it (1325). */
+function feet(g: Grid, m: Mover): number {
+  if (m.mode !== 'fly') return level(g, m.sq, m.sz);
+  let e = -128;
+  for (const o of footprint(g.w, m.sz)) if (g.low[m.sq + o] > e) e = g.low[m.sq + o];
+  return m.z > e ? m.z : e;
+}
 /** Judges a submitted path with the same rules as `stepCost`. `max` is the movement available. */
 export function verifyPath(g: Grid, o: Occ, m: Mover, path: readonly PathStep[], max: Half = m.speed): PathCheck {
   const steps: StepInfo[] = []; let at = m.sq; let cost = 0; let waived = 0; let waivedAny = 0;
-  const base = level(g, m.sq, m.sz); let z = m.mode === 'fly' && m.z > base ? m.z : base;
+  let z = feet(g, m);
   const out = (why: string, i: number): PathCheck => ({ ok: why === '', why, at: i, cost, waived, waivedAny, z, steps, landing: NONE });
   for (let i = 0; i < path.length; i++) {
     const [to, how] = path[i];
@@ -774,7 +783,7 @@ function flight(g: Grid, o: Occ, m: Mover, max: Half, stop?: (sq: Sq) => boolean
  * A layer is what has been spent of both, or for a flight an altitude.
  */
 export function reachSlow(g: Grid, o: Occ, m: Mover, max: Half = m.speed): Reach {
-  const { w, h, n } = g; const fly = m.mode === 'fly'; const base = level(g, m.sq, m.sz); const z0 = fly && m.z > base ? m.z : base;
+  const { w, h, n } = g; const fly = m.mode === 'fly'; const z0 = feet(g, m);
   let hi = z0; if (fly) for (let i = 0; i < n; i++) if (g.low[i] > hi) hi = g.low[i];
   const A = m.waive + 1; const L = fly ? hi - z0 + 1 : A * (m.waiveAny + 1); const N = n * L;
   const label = new Int32Array(N).fill(-1); const lr = new Int32Array(N); const turn = new Int32Array(N); const dir = new Int8Array(N).fill(-1); const prev = new Int32Array(N); const hows = new Uint8Array(N);
@@ -878,7 +887,7 @@ export function leaves(g: Grid, sz: SizeCode, from: Sq, fz: number, to: Sq, tz: 
 }
 /** Every step of a legal path that leaves an enemy's melee distance, in order. A Shift, and movement that does not provoke, are for the caller to leave out. */
 export function provokes(g: Grid, m: Mover, v: PathCheck, threats: readonly Threat[]): { step: number; from: Sq; by: Uid[] }[] {
-  const out: { step: number; from: Sq; by: Uid[] }[] = []; const base = level(g, m.sq, m.sz); let at = m.sq; let z = m.mode === 'fly' && m.z > base ? m.z : base;
+  const out: { step: number; from: Sq; by: Uid[] }[] = []; let at = m.sq; let z = feet(g, m);
   v.steps.forEach((s, i) => { const by = leaves(g, m.sz, at, z, s.sq, s.z, threats); if (by.length) out.push({ step: i, from: at, by }); at = s.sq; z = s.z; });
   return out;
 }

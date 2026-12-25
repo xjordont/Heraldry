@@ -113,8 +113,10 @@ function checkMods(g: G, a: CheckArgs, ab: Ability, mock?: Src): { n: number; pa
 /** The ability a combatant would choose when a rule offers several. */
 export function pickAbility(g: G, a: CheckArgs, mock?: Src): Ability {
   if (!Array.isArray(a.ab)) return a.ab;
-  let bestAb = a.ab[0], v = -99;
-  for (const x of a.ab) { const m = checkMods(g, a, x, mock); const e = m.n * 2 + (m.adv.length && !m.dis.length ? 7 : 0) - (m.dis.length && !m.adv.length ? 7 : 0); if (e > v) { v = e; bestAb = x; } }
+  // Spot takes the higher modifier, and Advantage or Disadvantage decides only between equal ones (1267). Elsewhere the choice is free.
+  const w = a.kind === 'spot' ? 100 : 2;
+  let bestAb = a.ab[0], v = -Infinity;
+  for (const x of a.ab) { const m = checkMods(g, a, x, mock); const e = m.n * w + (m.adv.length && !m.dis.length ? 7 : 0) - (m.dis.length && !m.adv.length ? 7 : 0); if (e > v) { v = e; bestAb = x; } }
   return bestAb;
 }
 /** The average of a modifier in dice. */
@@ -313,7 +315,7 @@ export function reactOptions(g: G, src: Src, w: Window | 'now', side: Side, extr
   if (src.noReact || src.cancelled) return out;
   const able = (u: Unit): boolean => u.side === side && !src.reacted.includes(u.id) && canReact(s, u);
   const push = (u: Unit, path: string, forU: Uid, name: string, ap: number, nrg: number, x: Partial<RxOption> = {}): void => { out.push({ id: `${u.id}|${path}|${forU}`, u: u.id, path, for: forU, name, ap, nrg, ent: path, ...x }); };
-  const coreCost = (u: Unit, path: string, t: Uid): number => baseCost(s, u, path, src, t);
+  const coreCost = (u: Unit, path: string, t: Uid): number => (u.kind === 'monster' ? 0 : baseCost(s, u, path, src, t)); // Monsters spend no AP (1122), so one that a rule allows to react pays none (1443)
   /** The same Reaction with what a rule adds to it for a cost of its own. */
   const more = (u: Unit, k: 'dodge' | 'parry' | 'block', o: RxOption): void => {
     for (const r of addons(s, u, k)) {

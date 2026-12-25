@@ -2,12 +2,12 @@
 // modes, and the way to somebody who cannot be reached yet. Like target.ts it never rolls: tied destinations come back as a list.
 import { attacksOf, reachOf } from '../engine/unit.ts';
 import { rangeOf } from '../engine/attack.ts';
-import { bandsFlat, cellsOf, distHalf, emptyOcc, inMelee, level, type Grid, type Occ } from '../engine/geom.ts';
+import { bandsFlat, cellsOf, distHalf, emptyOcc, hardSq, inMelee, level, type Grid, type Occ } from '../engine/geom.ts';
 import { moveNo, moverOf, speedOf, type Mode } from '../engine/move.ts';
 import { anyHas } from '../engine/query.ts';
-import { clipPath, pathTo, reach, straightRuns, verifyPath, type Mover, type Reach } from '../engine/path.ts';
+import { pathTo, reach, straightRuns, verifyPath, type Mover, type Reach } from '../engine/path.ts';
 import { G2, adj, occ, unseen, view } from '../engine/space.ts';
-import type { Half, PathStep, Sq, State, Unit } from '../engine/types.ts';
+import type { Half, PathStep, Sq, State, Uid, Unit } from '../engine/types.ts';
 import { foe, from, senses, sees } from './sight.ts';
 
 /** One way to move: as far as this activation allows. */
@@ -19,6 +19,8 @@ export interface Go {
   risk: number;
   /** It was cut short because the Monster becomes Engaged there (7673). */
   met?: boolean;
+  /** Toward whom it leads, when several were tied. */
+  to?: Uid;
 }
 export type Test = (sq: Sq, z: number) => boolean;
 interface Field { mode: Mode; m: Mover; r: Reach }
@@ -139,15 +141,44 @@ export function toReach(n: Nav, test: Test, calm = false): Go[] {
   return pickBest(l);
 }
 /** The part of a long route that this activation allows. */
-function part(n: Nav, k: Nav['modes'][0], f: Field, sq: Sq): Go {
-  const path = clipPath(n.g, n.o, f.m, pathTo(f.r, sq)!, k.max), end = path.length ? path[path.length - 1][0] : n.u.sq, v = verifyPath(n.g, n.o, f.m, path, k.max);
-  return { mode: k.mode, path, end, z: path.length ? v.z : n.u.z, cost: v.cost, left: f.r.cost[sq] - v.cost, risk: path.length ? f.r.risk[end] : 0 };
+function part(n: Nav, k: Nav['modes'][0], f: Field, sq: Sq, calm = false): Go[] {
+  const { g, o, u } = n, way = pathTo(f.r, sq)!;
+  let v = verifyPath(g, o, f.m, way, k.max), i = v.ok ? way.length : Math.min(v.at, way.length - 1);
+  const paid = i;
+  for (; i > 0 && !v.ok; i--) if ((v = verifyPath(g, o, f.m, way.slice(0, i), k.max)).ok) break;
+  const path = way.slice(0, i), end = i ? path[i - 1][0] : u.sq, cost = i ? v.cost : 0;
+  const go: Go = { mode: k.mode, path, end, z: i ? v.z : u.z, cost, left: f.r.cost[sq] - cost, risk: i ? f.r.risk[end] : 0 };
+  return i < paid ? around(n, k, f, sq, calm, go) : [go];
+}
+/**
+ * The movement runs out in a space through which the Monster may only pass, such as that of an ally. They go around it (7707): to where this activation
+ * can end with the shortest route still ahead, if that is nearer than the last place to stop on the straight way.
+ */
+function around(n: Nav, k: Nav['modes'][0], f: Field, sq: Sq, calm: boolean, go: Go): Go[] {
+  const { g, o, u } = n, near = field(n, k, k.max, { calm }).r, m: Mover = { ...f.m, tethers: [], waive: 0, waiveAny: 0 }, z = (q: Sq): number => level(g, q, u.sz);
+  const back = reach(g, o, { ...m, sq, z: z(sq) }, f.r.cost[sq]), hard = (q: Sq): boolean => k.mode !== 'fly' && cellsOf(g.w, q, u.sz).some((c) => hardSq(g, c, m)), slow = hard(sq);
+  /** The way back costs as much as the way there, except for Difficult Terrain at its two ends: whoever enters it pays. */
+  const ahead = (q: Sq): Half => {
+    if (!slow && !hard(q)) return back.cost[q];
+    // The same steps, the other way around.
+    const l = pathTo(back, q)!, v = verifyPath(g, o, { ...m, sq: q, z: z(q) }, l.map((x, i): PathStep => [i ? l[i - 1][0] : sq, x[1]]).reverse(), FAR);
+    return v.ok ? v.cost : 32767;
+  };
+  let best = go.left, at: Sq[] = [];
+  for (const q of near.order) {
+    if (q === u.sq || back.cost[q] < 0 || back.cost[q] - 3 > best) continue;
+    const d = ahead(q);
+    if (d > best || (d === best && (!at.length || near.cost[q] > near.cost[at[0]] || (near.cost[q] === near.cost[at[0]] && near.risk[q] > near.risk[at[0]])))) continue;
+    if (d < best || near.cost[q] < near.cost[at[0]] || near.risk[q] < near.risk[at[0]]) at = [];
+    best = d; at.push(q);
+  }
+  return at.length ? at.map((q) => ({ mode: k.mode, path: pathTo(near, q)!, end: q, z: zAt(n, q), cost: near.cost[q], left: best, risk: near.risk[q] })) : [go];
 }
 /** As far as this activation allows along the shortest legal route to the nearest position that passes the test, wherever it is (7707), or null without such a route. */
 export function toward(n: Nav, test: Test, calm = false): Go[] | null {
   if (test(n.u.sq, n.u.z)) return [stay(n)];
   const l: Go[] = [];
-  for (const k of n.modes) for (const x of seek(n, k, test, { calm }).slice(0, 12)) l.push(part(n, k, x.f, x.sq));
+  for (const k of n.modes) for (const x of seek(n, k, test, { calm })) l.push(...part(n, k, x.f, x.sq, calm));
   if (!l.length && n.modes.some((k) => k.open)) return toward({ ...n, fields: new Map(), modes: n.modes.map((k) => ({ mode: k.mode, m: k.open ?? k.m, max: k.max })) }, test, calm);
   return l.length ? pickBest(l) : null;
 }
@@ -169,7 +200,7 @@ export function crowd(n: Nav, test: Test): Go[] | null {
       else if (f.r.risk[sq] > at[0].risk) continue;
       best = d; at.push({ f, sq, cost: c, risk: f.r.risk[sq] });
     }
-    for (const x of at.slice(0, 12)) { const p = x.sq === n.u.sq ? stay(n) : part(n, k, f, x.sq); l.push({ ...p, left: p.left + best }); }
+    for (const x of at) for (const p of x.sq === n.u.sq ? [stay(n)] : part(n, k, f, x.sq)) l.push({ ...p, left: p.left + best });
   }
   return l.length ? pickBest(l) : null;
 }
@@ -187,20 +218,24 @@ export function home(n: Nav, to: Sq[], r: Half = 0): Go[] | null {
       if (e < best || c < at[0].cost || f.r.risk[q] < at[0].risk) at = [];
       best = e; at.push({ f, sq: q, cost: c, risk: f.r.risk[q] });
     }
-    for (const x of at.slice(0, 12)) { const p = part(n, k, f, x.sq); if (p.path.length) l.push({ ...p, left: p.left + best }); }
+    for (const x of at) for (const p of part(n, k, f, x.sq)) if (p.path.length) l.push({ ...p, left: p.left + best });
   }
   return l.length ? pickBest(l) : [stay(n)];
 }
-/** Straight runs toward somebody (ruling R-03), each step closer: to the first square that passes the test, else as close as one can get. */
-export function straight(n: Nav, x: Unit, test: Test): Go[] | null {
+/**
+ * Straight runs toward somebody (ruling R-03), each step closer: to the first square that passes the test, else as close as one can get. `full`: a run
+ * that neither ends Engaged nor uses up the Speed does not count (8098). */
+export function straight(n: Nav, x: Unit, test: Test, full = false): Go[] | null {
   if (test(n.u.sq, n.u.z)) return [stay(n)];
   const l: Go[] = [];
-  for (const k of n.modes) if (k.mode === 'walk' || k.mode === 'fly') for (const r of straightRuns(n.g, n.o, k.m, k.max, { sq: x.sq, sz: x.sz })) {
+  for (const k of n.modes) if (k.mode === 'walk' || k.mode === 'fly') { let more: ReturnType<typeof straightRuns> | null = null; for (const r of straightRuns(n.g, n.o, k.m, k.max, { sq: x.sq, sz: x.sz })) {
     let path = r.path, ok = false;
     for (let i = 1; i <= path.length && !ok; i++) { const q = path[i - 1][0]; if (test(q, zAt(n, q)) && verifyPath(n.g, n.o, k.m, path.slice(0, i), k.max).ok) { path = path.slice(0, i); ok = true; } }
     const end = path[path.length - 1][0], v = verifyPath(n.g, n.o, k.m, path, k.max);
+    // Only the movement stopped them if the same run would go on with more of it.
+    if (full && !ok && !engagedAt(n, end, v.z).length && !(more ??= straightRuns(n.g, n.o, k.m, FAR, { sq: x.sq, sz: x.sz })).some((y) => y.dir === r.dir && y.path.length > path.length)) continue;
     l.push({ mode: k.mode, path, end, z: v.z, cost: v.cost, left: ok ? 0 : distHalf(n.g.w, end, n.u.sz, x.sq, x.sz), risk: 0 });
-  }
+  } }
   return l.length ? pickBest(l) : null;
 }
 /** Ends a path at the first square where the Monster is Engaged and may stop (7673). */

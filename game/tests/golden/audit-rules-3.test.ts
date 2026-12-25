@@ -878,3 +878,21 @@ describe('3.6: timing', () => {
     expect([...seen].sort()).toEqual(['world: sea, world: sky', 'world: sky, world: sea']);
   });
 });
+
+describe('Chapter 3, the closing audit', () => {
+  it('rule.3-3-1 (1076): a Hero whose third Wound comes in their own activation is gone at once, with no end effect, and the party goes on', () => {
+    // 1779: "that Hero dies immediately and is removed from play". No Injuries Roll: a script without dice would show one.
+    const t = pve({ rows: ['ABC'], who: { A: plain({ rules: ['a3.collapse', 'a3.turn'], rec: { wounds: 2 } }), B: plain(), C: plain() } });
+    choose(t, 'A').dice().act('ability:a3.collapse#act.fall');
+    expect([t.u('A').at, t.u('A').wounds, t.evs('injury').length]).toEqual(['dead', 3, 0]);
+    expect(story(t, 'A: ends')).toEqual([]);
+    expect(offered(t)).toEqual(['B', 'C']);
+    expect(invariants(t.s)).toEqual([]);
+  });
+  it('rule.3-5 (1134): the last of one side falling to Burning does not spare the last of the other: step 1 is finished first', () => {
+    const t = table({ rows: ['H....E', '..C'], who: { H: { hire: 'hire.guard', hp: 1, cond: { burning: true } }, E: { hire: 'hire.guard', side: 1, hp: 1, cond: { burning: true } }, C: plain({ thp: 3, ap: 2, cond: { burning: true } }) } }).round();
+    expect([t.u('H').hp, t.u('E').hp]).toEqual([0, 0]);
+    // C's Temporary HP is still there in step 1, and takes the 1 fire damage (1135, 1584). The kit's short round ends before step 2.
+    expect([t.u('C').hp, t.u('C').thp]).toEqual([20, 2]);
+  });
+});

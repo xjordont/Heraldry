@@ -31,6 +31,15 @@ export interface Look {
 }
 
 /** From worst to mildest. Prone and Knocked Out change the posture of the piece as well. */
+/** The middle of the space where each dead Hero fell, in squares: a death marker lies there until they return (1815). Nobody else leaves one. */
+export const graves = (units: Iterable<Pick<Unit, 'kind' | 'at' | 'sq' | 'sz'>>, w: number): [x: number, y: number][] => [...units].filter((u) => u.kind === 'hero' && u.at === 'dead' && u.sq >= 0).map((u) => [(u.sq % w) + SIDE_OF[u.sz] / 2, Math.floor(u.sq / w) + SIDE_OF[u.sz] / 2]);
+/** The death marker: a gravestone with a cross, `q` pixels to the square. */
+export function drawGrave(g: G2, x: number, y: number, q: number): void {
+  const r = q * 0.24;
+  g.beginPath(); g.moveTo(x - r, y + r * 1.3); g.lineTo(x - r, y - r * 0.3); g.arc(x, y - r * 0.3, r, Math.PI, 0); g.lineTo(x + r, y + r * 1.3); g.closePath();
+  g.fillStyle = PAPER; g.fill(); g.strokeStyle = INK; g.lineWidth = Math.max(1.5, q * 0.035); g.stroke();
+  g.beginPath(); g.moveTo(x, y - r * 0.8); g.lineTo(x, y + r * 0.8); g.moveTo(x - r * 0.5, y - r * 0.2); g.lineTo(x + r * 0.5, y - r * 0.2); g.stroke();
+}
 export const WORST: readonly CondName[] = ['knockedOut', 'sleeping', 'stunned', 'immobilized', 'frightened', 'blinded', 'burning', 'bleeding', 'poisoned', 'slowed', 'weakened', 'silenced', 'cursed', 'prone', 'invisible', 'hidden'];
 /** The rules' own words. "Knocked Out" is too long for a piece, and "KO" is common speech. */
 export const WORD: Record<CondName, string> = { knockedOut: 'KO', sleeping: 'Sleeping', stunned: 'Stunned', immobilized: 'Immobilized', frightened: 'Frightened', blinded: 'Blinded', burning: 'Burning', bleeding: 'Bleeding', poisoned: 'Poisoned', slowed: 'Slowed', weakened: 'Weakened', silenced: 'Silenced', cursed: 'Cursed', prone: 'Prone', invisible: 'Invisible', hidden: 'Hidden' };

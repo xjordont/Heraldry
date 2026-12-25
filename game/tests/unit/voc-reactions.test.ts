@@ -1,5 +1,5 @@
 // Reaction windows, commitments, Reactions to Powers and abilities, triggers that wait for the end of a Source, and secret choices.
-import { beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { C, ready, table, type Table, type TableOpts, type Who } from '../kit.ts';
 import { addCond } from '../../src/engine/unit.ts';
 import { ctx } from '../../src/engine/flow.ts';
@@ -13,7 +13,8 @@ const react = (name: string, spec: Omit<ReactSpec, 'id' | 'cost'> & { cost?: Rea
 const when = (name: string, ...on: Trigger[]): string => rule(name, { on });
 /** A printed Power, for its costs and its tradition, with the program of a test. */
 type Printed = Omit<PowerSpec, 'id'>;
-const power = (id: string, spec: Printed): string => { C.powers.delete(id); C.addPower(id, { id, ...spec }); return id; };
+const own = new Map<string, ReturnType<typeof C.powers.get>>();
+const power = (id: string, spec: Printed): string => { if (!own.has(id)) own.set(id, C.powers.get(id)); C.powers.delete(id); C.addPower(id, { id, ...spec }); return id; };
 const kit = (name: string, target: TargetSpec[] | undefined, ...ops: Op[]): string => rule(name, { acts: [{ id: 'go', name, cost: {}, ...(target ? { target } : {}), do: ops }] });
 const go = (name: string): string => `ability:${ID}${name}#act.go`;
 const FOE: TargetSpec[] = [{ t: 'unit', who: 'enemy', range: 24 }], ANY: TargetSpec[] = [{ t: 'unit', who: 'any', range: 24 }];
@@ -36,6 +37,8 @@ const badOp = (op: object, at: Trigger['at'] = 'actStart'): (() => unknown) => (
 
 const BOLT = 'pow.arcane.arcane-bolt', DART = 'pow.arcane.arcane-dart', BALL2 = 'pow.arcane.fireball', PULSE = 'pow.arcane.shield-pulse', AEGIS = 'pow.arcane.arcane-aegis', SHELTER = 'pow.druidic.storm-shelter', REVERSAL = 'pow.psychic.psychic-reversal', THRUST = 'pow.psychic.counterthrust', REBUKE = 'pow.divine.rebuke-the-profane', LASH = 'pow.sorcery.gravity-lash', BALL = 'pow.arcane.arcane-salvo', GUARD = 'pow.divine.divine-guard', BREAK = 'pow.arcane.absolute-spellbreak', DEFLECT = 'pow.psychic.deflection', SPITE = 'pow.sorcery.spite-barrier', NOVA = 'pow.arcane.chain-lightning', CENSURE = 'pow.divine.censure', MIRACLE = 'pow.divine.miraculous-intercession';
 
+/** The stand-ins of this file go with it: other files run in the same worker, and would take this Dart of 6" and 1d6 for the printed one. */
+afterAll(() => { for (const [id, was] of own) if (was) C.powers.set(id, was); else C.powers.delete(id); });
 beforeAll(async () => {
   await ready();
   rule('full', { mods: [{ q: 'nrgMax', v: 9 }] });

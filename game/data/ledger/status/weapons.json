@@ -225,12 +225,12 @@
  },
  {
   "id": "mat.masterwork",
-  "status": "implemented",
+  "status": "tested",
   "tests": [
    "mat.masterwork (3624)"
   ],
   "implementedBy": "weapons author",
-  "note": "weapons closer: every clause about base damage dice, Checks, and Parries is right and tested. Open: the reroll of AD (3624, 3769) is counted by position (round:masterwork:shield in src/engine/hp.ts), not by item, so a second Masterwork shield equipped in the same round has no reroll of its own."
+  "note": "The reroll of AD now belongs to the item, as that of a weapon does."
  },
  {
   "id": "mat.palesteel",

@@ -77,20 +77,20 @@ export class Stage {
   readonly shown: Signal<State>;
   /** True from the first event to the last. */
   readonly playing = signal(false);
-  /** Events of the last Monster Phase, and the state that it began from. */
-  readonly last = signal<{ start: State; evs: Ev[] } | null>(null);
+  /** Events of the last Monster Phase, and the state that it began from. A question in its middle cuts it into batches, so they are joined here; `over` says that the whole of it is told. */
+  readonly last = signal<{ start: State; evs: Ev[]; over: boolean } | null>(null);
   #h: StageHooks;
   constructor(first: State, h: StageHooks) { this.shown = signal(first); this.#h = h; }
   /** Shows the rest at once. */
   skip(): void { if (this.playing.peek()) this.#h.board()?.skip(); }
   async play(evs: Ev[], end: State, silent = false): Promise<void> {
-    const h = this.#h, b = h.board(), at = evs.findIndex((e) => e.t === 'phase' && e.k === 'monster');
+    const h = this.#h, b = h.board(), at = evs.findIndex((e) => e.t === 'phase' && e.k === 'monster'), on = at < 0 && this.shown.peek().phase === 'monster', from = on ? 0 : at, close = from < 0 ? -1 : evs.findIndex((e, i) => i > from && e.t === 'phase'), had = this.last.peek();
     let s = copyView(this.shown.peek()), done = 0, late: ReturnType<typeof setTimeout> | undefined;
     this.playing.value = true;
     const push = (): void => { late = undefined; this.shown.value = s; s = copyView(s); };
     const to = (i: number): void => {
       while (done <= i && done < evs.length) {
-        if (done === at && !silent) this.last.value = { start: copyView(s), evs: evs.slice(at) };
+        if (done === from && !silent) { const more = close < 0 ? evs.slice(from) : evs.slice(from, close), over = close >= 0 || end.phase !== 'monster'; this.last.value = on && had && !had.over ? { start: had.start, evs: [...had.evs, ...more], over } : { start: copyView(s), evs: more, over }; }
         apply(s, evs[done]);
         if (!silent) h.told(evs[done], s);
         done++;

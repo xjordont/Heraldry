@@ -10,15 +10,17 @@ import { TAG, type ActSpec, type Ev, type ItemInst, type Mod, type Op, type Path
 import { C, invariants, legal, ready, table, type On, type Table, type TableOpts, type Who } from '../kit.ts';
 
 /** Powers of 0 AP and 1 NRG (5771), made here because their own batch may not be loaded. The second prints a limit of its own. */
-const HUM = 'a4.hum', CHANT = 'a4.chant', ZAP = 'a4.zap';
+const HUM = 'a4.hum', CHANT = 'a4.chant', ZAP = 'a4.zap', REPLY = 'a4.reply';
 beforeAll(async () => {
   await ready();
   if (C.powers.has(HUM)) return;
   const was = C.problems.length, printed = D.power;
-  D.power = (id) => (id === ZAP ? { id, name: 'Test Zap', trad: 'arcane', tier: 1, ap: 2, nrg: 1, blood: 0, reaction: false, range: 20 } : id === HUM || id === CHANT ? { id, name: 'Test Hum', trad: 'arcane', tier: 1, ap: 0, nrg: 1, blood: 0, reaction: false } : printed(id)) as ReturnType<typeof printed>;
+  D.power = (id) => (id === ZAP ? { id, name: 'Test Zap', trad: 'arcane', tier: 1, ap: 2, nrg: 1, blood: 0, reaction: false, range: 20 } : id === REPLY ? { id, name: 'Test Reply', trad: 'arcane', tier: 1, ap: 1, nrg: 1, blood: 0, reaction: true } : id === HUM || id === CHANT ? { id, name: 'Test Hum', trad: 'arcane', tier: 1, ap: 0, nrg: 1, blood: 0, reaction: false } : printed(id)) as ReturnType<typeof printed>;
   C.addPower(HUM, { id: HUM, target: [{ t: 'self' }], do: [{ op: 'thp', to: 'self', n: 3 }] });
   C.addPower(CHANT, { id: CHANT, limit: 'round', target: [{ t: 'self' }], do: [{ op: 'thp', to: 'self', n: 3 }] });
   C.addPower(ZAP, { id: ZAP, target: [{ t: 'unit', who: 'any', range: 20 }], do: [{ op: 'damage', to: 't0', roll: '1d12', type: 'lightning' }] });
+  // It waits until its user has been damaged, as Shield Other and its like do (1433).
+  C.addPower(REPLY, { id: REPLY, react: { on: 'declare', if: 'same(tgt, self)', protects: 'none', commit: 'damaged', effect: { k: 'none' } }, do: [{ op: 'thp', to: 'self', n: 4 }] } as never);
   expect(C.problems.slice(was)).toEqual([]);
 });
 
@@ -605,5 +607,205 @@ describe('4.4 Movement (1293 to 1423)', () => {
     t.start('A').act(press('push2'), 'L');
     expect([xy(t, 'L'), t.u('L').z, hurt(t, 'L'), has(t, 'L', 'prone')]).toEqual([[4, 1], 0, 2, true]);
     fine(t);
+  });
+});
+
+/* ----------------------------------------------------------- 4.5 and 4.6 */
+
+const STRIKE = [{ op: 'attack', who: 'self', at: 'by', how: 'melee' }] as Op[];
+/** Reactions: one that costs nothing and takes 2 off, one for an ally that takes 1 off, one that strikes back at once, and one that waits for damage. */
+const soak = (): string => X('soak', { cost: {}, protects: 'self', effect: { k: 'reduce', roll: '2' } });
+const guard = (): string => X('guard', { protects: 'choose', who: 'ally', effect: { k: 'reduce', roll: '1' } });
+const counter = (): string => X('counter', { if: 'enemy(self, by)', do: STRIKE });
+const wait = (): string => X('wait', { if: 'same(tgt, self)', commit: 'damaged', effect: { k: 'none' }, do: [{ op: 'thp', to: 'self', n: 4 }] });
+const reacted = (t: Table, who: string): number => t.evs('react').filter((e) => e.u === t.id(who)).length;
+
+describe('4.5 Reactions (1425 to 1453)', () => {
+  it('rule.4-5 (1429): with 0 AP a Reaction that costs nothing is still open, and one of 1 AP is not', () => {
+    const t = T(['AE....'], { A: H({ ap: 0, rules: [soak(), guard()] }), E: E() }).say('soak').start('E').dice([4, 3]).act('attack:0', 'A');
+    expect([t.left, hurt(t, 'A'), offered(t, 'A', 'soak'), offered(t, 'A', 'react.dodge')]).toEqual([0, 1, true, false]);
+  });
+  it('rule.4-5 (1427): whoever has activated already this round still reacts with the AP that are left', () => {
+    const t = T(['AE....'], { A: H(), E: E() }).start('A').end().say('react.dodge').start('E').dice([4, 3], [20, 12]).act('attack:0', 'A');
+    expect([t.left, hurt(t, 'A'), t.u('A').ap, t.u('A').acted]).toEqual([0, 0, 1, true]); // 1 AP at least in the activation (1067), and 1 for the Dodge
+  });
+  it('rule.4-5 (1427): Knocked Out, Stunned, and Asleep, nobody reacts, not even for 0 AP (1938, 1972, 1986)', () => {
+    const t = (f: (q: Table) => void): string[] => { const q = T(['BA.E...'], { A: H(), B: H({ rules: [soak(), guard()] }), E: E({ rules: [spark(2)] }) }); f(q); q.start('E').dice([8, 1], [8, 1]).act(press('spark2'), ['A', 'B']); return offers(q, 'B'); };
+    expect(t(() => {}).length).toBeGreaterThan(2);
+    for (const c of ['stunned', 'sleeping']) expect([c, t((q) => q.run((g) => { g.s.units[q.id('B')].cond.push({ c } as never); }))]).toEqual([c, []]);
+    const down = T(['BA.E...'], { A: H(), B: H({ rules: [guard()] }), E: E({ rules: [spark()] }) }).set((s) => { s.units[1].hp = 0; }).start('E').dice([8, 1]).act(press('spark1'), 'A');
+    expect(offers(down, 'B')).toEqual([]);
+  });
+  it('rule.4-5 (1445): who has protected an ally from an effect may not also protect themselves from it', () => {
+    // One use, two targets. B takes 1 off A's 3, and then B has no Dodge left against the same use, though B is a target too.
+    const t = T(['AB.E...'], { A: H({ ap: 0 }), B: H({ rules: [guard()] }), E: E({ rules: [spark(2)] }) }).say('guard', 'react.dodge').start('E').dice([8, 3], [8, 4]).act(press('spark2'), ['A', 'B']);
+    expect([t.left, hurt(t, 'A'), hurt(t, 'B'), t.u('B').ap, reacted(t, 'B')]).toEqual([0, 2, 4, 2, 1]);
+  });
+  it('rule.4-5 (1449): the limit counts for each affected combatant: one Dodges, and an ally protects the other', () => {
+    // A Dodges with 12, so that C may not protect A any more, and C takes 1 off B's 4.
+    const t = T(['AB.E...', '.C.....'], { A: H(), B: H({ ap: 0 }), C: H({ rules: [guard()] }), E: E({ rules: [spark(2)] }) }).start('E').dice();
+    t.stop = true; t.act(press('spark2'), ['A', 'B']);
+    const pick = (f: (id: string, l: string) => boolean): void => { const o = t.s.ask!.options.find((x) => !x.no && f(x.id, x.label)); expect(o).toBeDefined(); t.answer(o!.id); };
+    pick((id) => id.includes('react.dodge'));
+    const left = t.s.ask!.options.filter((o) => o.id.includes('guard'));
+    expect(left.length).toBe(1);
+    t.dice([8, 3], [20, 12], [8, 4]);
+    t.answer(left[0].id);
+    for (let i = 0; i < 5 && t.s.ask!.point !== 'act'; i++) t.answer('no');
+    expect([t.left, hurt(t, 'A'), hurt(t, 'B'), t.u('C').ap]).toEqual([0, 0, 3, 2]);
+  });
+  it('rule.4-5.declaration-timing (1431): with several targets every Reaction is declared before the first damage die of the use', () => {
+    const u = T(['AB.E...'], { A: H(), B: H(), E: E({ rules: [spark(2)] }) }).say('react.dodge', 'react.dodge').start('E').free().act(press('spark2'), ['A', 'B']);
+    const said = u.ev.flatMap((e, i) => (e.t === 'react' ? [i] : []));
+    expect([said.length, Math.max(...said) < nth(u, 'damage.roll')]).toEqual([2, true]);
+  });
+  it('rule.4-5 (1433): NRG that a rule takes away while it is committed is gone, and the Reaction does not come', () => {
+    const sip = X('sip', { if: 'ally(self, by)', do: [{ op: 'nrg', to: 'targets', n: -1 }] } as Partial<ReactSpec>);
+    const t = T(['AEF...'], { A: H({ nrg: 1, rec: { items: [CLUB], powers: [REPLY] } }), E: E(), F: E({ rules: [sip] }) }).say(REPLY, 'sip').start('E').dice([4, 3]).act('attack:0', 'A');
+    // 3 damage, no Casting Check, and the AP come back.
+    expect([t.left, hurt(t, 'A'), t.u('A').thp, t.u('A').ap, t.u('A').nrg, t.u('A').apHeld, t.u('A').nrgHeld]).toEqual([0, 3, 0, 3, 0, 0, 0]);
+  });
+  it('rule.4-5 (1433): a Reaction that waits for damage is not legal any more for whom that damage has Knocked Out (1938)', () => {
+    const t = T(['AE....'], { A: H({ rules: [wait()] }), E: E() }).set((s) => { s.units[0].hp = 3; }).say('wait').start('E').dice([4, 3], [20, 8]).act('attack:0', 'A');
+    expect([t.left, t.u('A').hp, t.u('A').thp, t.evs('react.release').length, t.u('A').apHeld]).toEqual([0, 0, 0, 1, 0]);
+  });
+  it('rule.4-5 (1445): a Reaction that has been committed and released was still the one Reaction to that source, and a new source has its own', () => {
+    // A Total Miss releases it. The next attack may be answered.
+    const t = T(['AE....'], { A: H({ rules: [wait()] }), E: E() }).say('wait', 'react.dodge').start('E').dice([4, 1]).act('attack:0', 'A');
+    expect([t.left, reacted(t, 'A'), t.u('A').ap]).toEqual([0, 1, 3]);
+    t.say('react.dodge').dice([4, 3], [4, 3], [20, 12]).act('attack:0', 'A');
+    expect([t.left, hurt(t, 'A'), t.u('A').ap]).toEqual([0, 0, 2]);
+  });
+  it('rule.4-5 (1443): a Monster reacts when a rule allows it, and pays nothing, for it has no AP', () => {
+    const alert = M('alert', { q: 'canReact' });
+    const t = T(['GA....'], { A: H(), G: { m: 'mon.skeleton-warrior', rules: [alert] } }).say('reflex').start('A').free().move(5, 0);
+    expect([reacted(t, 'G'), t.u('G').ap, hurt(t, 'A') > 0]).toEqual([1, 0, true]);
+  });
+  it('rule.4-5 (1443): an allied Summon that is granted Reactions pays for them, and one without AP has none', () => {
+    const alert = M('alert', { q: 'canReact' });
+    const t = (ap: number): [number, number] => { const q = T(['SE....'], { S: { m: 'mon.summon.dire-wolf', side: 0, rules: [alert], ap }, E: E() }).say('reflex').start('E').free().move(5, 0); return [reacted(q, 'S'), q.u('S').ap]; };
+    expect([t(2), t(0)]).toEqual([[1, 1], [0, 0]]);
+  });
+  it('rule.4-5 (1449): a redirected attack may be answered for its new target only once: the redirection was that Reaction', () => {
+    // B takes A's place. D may not take 1 off what B suffers? B has been protected by nobody: B's own Reaction was for A.
+    const swap = X('swap', { on: 'redirect', protects: 'choose', who: 'ally', effect: { k: 'redirect', to: 'self' } } as Partial<ReactSpec>);
+    const t = T(['AE....', '.B....'], { A: H(), B: H({ rules: [swap] }), E: E() }).say('swap', 'react.dodge').start('E').dice([4, 3]).act('attack:0', 'A');
+    expect([t.left, hurt(t, 'A'), hurt(t, 'B'), offered(t, 'A', 'react.dodge'), t.u('A').ap, t.u('B').ap]).toEqual([0, 0, 3, false, 3, 2]);
+  });
+  it('rule.4-5 (1435): a Reflex Attack on a shot is paid when it is declared, also when the shot then has no effect', () => {
+    // C, the target, teleports out of range and LOS before the damage dice.
+    const away = X('away', { if: 'same(tgt, self)', do: [{ op: 'teleport', who: 'self', d: 9, los: false }] });
+    const t = T(['EA...C.#..'], { A: H(gear(SLING)), E: E(), C: E({ rules: [away] }) }).start('A').dice([4, 3], [4, 3]);
+    t.stop = true; t.act('attack:0', 'C');
+    const pick = (s: string): void => { const o = t.s.ask!.options.find((x) => !x.no && x.id.includes(s)); expect([s, o !== undefined]).toEqual([s, true]); t.answer(o!.id); };
+    pick('reflex');
+    expect(t.u('E').ap).toBe(2);
+    pick('away');
+    t.answer(String(t.sq(8, 0)));
+    expect([t.u('E').ap, hurt(t, 'C'), t.u('A').ap]).toEqual([2, 0, 2]);
+  });
+  it('rule.4-5 (1451): the attack that a Reaction grants may be Dodged by the first attacker, and it does not change whose activation it is', () => {
+    const t = T(['AE....'], { A: H({ rules: [counter()] }), E: E() }).say('counter', 'react.dodge').start('E').dice([4, 3], [20, 12], [4, 2]).act('attack:0', 'A');
+    expect([t.left, hurt(t, 'E'), hurt(t, 'A'), t.u('E').ap, t.u('A').ap, t.s.ask!.u]).toEqual([0, 0, 2, 1, 2, t.id('E')]);
+  });
+});
+
+describe('4.6 Illegal Actions (1455 to 1467)', () => {
+  it('rule.4-6 (1457, 1459): the count of targets is part of what is legal: neither fewer, nor the same one twice', () => {
+    const t = T(['A..E.F.'], { A: H({ rules: [spark(2)] }), E: E(), F: E() }).start('A');
+    expect([refused(t, press('spark2'), ['E']), refused(t, press('spark2'), ['E', 'E']), refused(t, press('spark2'), ['E', 'F'])]).toEqual([true, true, false]);
+    expect(t.u('A').ap).toBe(3);
+  });
+  it('rule.4-6 (1459): the range to a Large target is that to its nearest square (608)', () => {
+    const zap = A1('zap3', unit(3), [{ op: 'lose', to: 't0', roll: '1' }]);
+    const t = (row: string): boolean => refused(T([row, '.......'], { A: H({ rules: [zap] }), O: { m: 'mon.ogre' } }).start('A'), press('zap3'), 'O');
+    expect([t('A..O....'), t('A...O...')]).toEqual([false, true]);
+    // Seen from the other side, the nearest square is not the one that gives its place.
+    const u = T(['.......', '.......'], { A: H({ rules: [zap] }), O: { m: 'mon.ogre' } });
+    at(u, 'O', 0, 0); at(u, 'A', 4, 0);
+    expect(refused(u.start('A'), press('zap3'), 'O')).toBe(false);
+  });
+  it('rule.4-6 (1463): a Large target that moves and is still in reach is still legal, and one that is not makes the attack fail', () => {
+    const t = (x: number, y: number): [number, number, number] => {
+      const sidle = X('sidle', { if: 'same(tgt, self)', do: [{ op: 'teleport', who: 'self', d: 3, los: false }] });
+      const q = T(['E......', '.......', '.......'], { E: E(), A: H({ rules: [sidle] }) });
+      sized(q, 'A', 2); at(q, 'A', 1, 0);
+      q.start('E').dice([4, 3]);
+      q.stop = true; q.act('attack:0', 'A');
+      q.answer(q.s.ask!.options.find((o) => o.id.includes('sidle'))!.id);
+      q.answer(String(q.sq(x, y)));
+      return [hurt(q, 'A'), q.u('E').ap, q.left];
+    };
+    expect([t(1, 1), t(4, 0)]).toEqual([[3, 2, 0], [0, 2, 1]]);
+  });
+  it('rule.4-6 (1463): an attack upon somebody who has been felled by a Reaction, or by somebody who has been, has no effect', () => {
+    // B strikes the Skeleton down, for 4, when A attacks it. A's club is not rolled, and the AP stays spent.
+    const help = X('help', { if: 'ally(self, by)', do: [{ op: 'attack', who: 'self', at: 'tgt', how: 'melee' }] });
+    const t = T(['AEB...'], { A: H(), E: { m: 'mon.goblin' }, B: H({ rules: [help], plain: [6, 0, 0, 0] }) }).set((s) => { s.units[1].hp = 2; }).say('help').start('A').dice([4, 3]).act('attack:0', 'E');
+    expect([t.left, t.u('A').ap, t.u('E').hp <= 0, t.evs('damage.roll').length]).toEqual([0, 2, true, 1]);
+    // E attacks A, who strikes back at once: 3 of E's 3 HP. The first attack never comes.
+    const u = T(['AE....', '.....F'], { A: H({ rules: [counter()] }), E: E(), F: E() }).set((s) => { s.units[1].hp = 3; }).say('counter').start('E').dice([4, 3], [20, 8]).act('attack:0', 'A');
+    expect([u.left, u.u('E').hp, hurt(u, 'A')]).toEqual([0, 0, 0]);
+  });
+  it('rule.4-6 (1457): when one of two targets is gone at the resolution, the other still suffers the effect (1439)', () => {
+    const away = X('flee', { protects: 'self', if: 'same(tgt, self)', do: [{ op: 'teleport', who: 'self', d: 9, los: false }] });
+    const t = T(['A..E.F.#.'], { A: H({ rules: [A1('duo', unit(6, { n: 2 }), [{ op: 'damage', to: 'targets', roll: '1d8', type: 'fire' }])] }), E: E(), F: E({ rules: [away] }) }).start('A').dice([8, 3]);
+    t.stop = true; t.act(press('duo'), ['E', 'F']);
+    for (let i = 0; i < 6 && t.s.ask!.point !== 'act'; i++) { const o = t.s.ask!.options.find((x) => !x.no && x.id.includes('flee')); t.answer(t.s.ask!.point === 'square' ? String(t.sq(8, 0)) : o ? o.id : 'no'); }
+    expect([t.left, hurt(t, 'E'), hurt(t, 'F'), t.u('A').ap]).toEqual([0, 3, 0, 2]);
+  });
+  it('rule.4-6 (1461): a Large Hero may not try a Jump when one of the 4 squares beyond is closed, and no die is rolled', () => {
+    const t = (rows: string[]): string | null => { const q = sized(T(rows, { A: H({ spd: 9 }) }), 'A', 2).start('A').dice(); const no = goNo(q, [[3, 0, 'j']]); expect(q.evs('check').length).toBe(0); return no; };
+    expect([t(['A.o....', '..o....', '#######']) === null, t(['A.o....', '..o.#..', '#######']) === null]).toEqual([true, false]);
+  });
+  it('rule.4-6 (1465): a Large mover who is held by a Reaction stays at the trigger point, in whole squares, and the AP are gone', () => {
+    const net = X('net', { on: 'leave', do: [{ op: 'cond', to: 'by', c: 'immobilized' }] } as Partial<ReactSpec>);
+    const t = T(['EA......', '........'], { A: H(), E: E({ rules: [net] }) });
+    sized(t, 'A', 2); at(t, 'A', 1, 0);
+    t.say('net').start('A').move(5, 0);
+    expect([xy(t, 'A'), has(t, 'A', 'immobilized'), t.u('A').ap]).toEqual([[1, 0], true, 2]);
+    fine(t);
+  });
+  it('rule.4-6 (1465): a Reaction that slows a mover below the way that is left ends the Move at the trigger point (650, 1980)', () => {
+    // Speed 6", and Slowed at the trigger point after 2": 3" in all. The 4" that are left of the path are illegal then: "end the movement at the combatant's current position" (650).
+    const lame = X('lame', { on: 'leave', do: [{ op: 'cond', to: 'by', c: 'slowed' }] } as Partial<ReactSpec>);
+    const t = T(['.A.......', '..E......'], { A: H({ spd: 6 }), E: E({ rules: [lame] }) }).say('lame').start('A');
+    go(t, [[2, 0, 'w'], [3, 0, 'w'], [4, 0, 'w'], [5, 0, 'w'], [6, 0, 'w'], [7, 0, 'w']]);
+    expect([xy(t, 'A'), has(t, 'A', 'slowed'), t.u('A').ap]).toEqual([[3, 0], true, 2]);
+    // With no more than 1" to go, the path is still legal, and it is walked to its end.
+    const u = T(['.A.......', '..E......'], { A: H({ spd: 6 }), E: E({ rules: [lame] }) }).say('lame').start('A');
+    go(u, [[2, 0, 'w'], [3, 0, 'w'], [4, 0, 'w']]);
+    expect([xy(u, 'A'), has(u, 'A', 'slowed')]).toEqual([[4, 0], true]);
+  });
+  it('rule.4-6 (1465): somebody who is stopped in the space of an ally goes back to the last square where they may stand', () => {
+    // E's distance ends beyond (2,1), where B stands: A is felled by the attack while passing B. The last legal square is (1,1).
+    const t = hall('.AB.....', { A: H(), B: H(), E: E() });
+    at(t, 'E', 0, 1);
+    t.set((s) => { s.units[t.id('A')].hp = 1; }).say('reflex').start('A').dice([4, 3], [4, 2], [20, 8]);
+    go(t, [[2, 1, 'w'], [3, 1, 'w']]);
+    expect([t.left, t.u('A').hp, xy(t, 'A')]).toEqual([0, 0, [1, 1]]);
+    fine(t);
+  });
+});
+
+describe('Chapter 4, the closing audit', () => {
+  it('rule.4-5 (1433): a delayed Reaction Power whose Casting Check fails still spends its AP and NRG, and does nothing', () => {
+    // "A failed Casting Check still spends the costs and item normally." 11 + 0 fails.
+    const go = (d20: number): Table => T(['AE....'], { A: H({ nrg: 2, rec: { items: [CLUB], powers: [REPLY] } }), E: E() }).say(REPLY).start('E').dice([4, 3], [20, d20]).act('attack:0', 'A');
+    const seen = (t: Table): number[] => [t.left, hurt(t, 'A'), t.u('A').thp, t.u('A').ap, t.u('A').nrg, t.u('A').apHeld, t.u('A').nrgHeld];
+    expect([seen(go(11)), seen(go(12))]).toEqual([[0, 3, 0, 2, 1, 0, 0], [0, 3, 4, 2, 1, 0, 0]]);
+  });
+  it('rule.4-4-10 (1417): a fall that nobody controls lands at random among the nearest legal points, and nobody is asked', () => {
+    // K lies in the square below, and 3 other squares of the pit touch it on a side.
+    const land = (n: number): [number, number] => {
+      const t = T(['####oo..', '.A..oo..', '####oo..', 'K'], { A: H(), K: E() }), asked = t.asked.length;
+      at(t, 'K', 4, 1);
+      t.dice([3, n]).run((g) => { g.push('fall', { u: t.id('A'), sq: t.sq(4, 1), z: 0, by: -1 }); });
+      // The pit is 4" deep: 3 HP, and Prone (1419).
+      expect([t.left, t.asked.length - asked, t.u('A').z, hurt(t, 'A'), has(t, 'A', 'prone')]).toEqual([0, 0, -4, 3, true]);
+      fine(t);
+      return xy(t, 'A');
+    };
+    expect([1, 2, 3].map(land).sort()).toEqual([[4, 0], [4, 2], [5, 1]]);
   });
 });

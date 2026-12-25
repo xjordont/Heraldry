@@ -33,9 +33,12 @@ export const specsOf = (spec: PowerSpec, emp = -1): TargetSpec[] => (emp >= 0 &&
 /** What a rule that casts a Power puts in the place of its printed costs. */
 export interface OwnCost { ap?: number; nrg?: number }
 export const actCost = (a: CAct): OwnCost => ({ ap: a.spec.cost.ap ?? 0, nrg: a.spec.cost.nrg ?? 0 });
+const TRADS = ['arcane', 'divine', 'druidic', 'psychic', 'sorcery'];
+/** A Power by its id, or by the short name under which a Hero keeps a choice of creation ('spell-shield', 2355). No two Powers share one. */
+const powerId = (x: string): string => { if (!C.powers.has(x)) for (const t of TRADS) if (C.powers.has(`pow.${t}.${x}`)) return `pow.${t}.${x}`; return x; };
 /** The Powers that a rule can cast for somebody, whether or not anything else prevents it now. `by`: the path of the act or the op. */
 export function castable(s: State, u: Unit, k: PowerPick, by: string, x: ECtx): string[] {
-  const l = k.p === undefined ? [...new Set([...u.powers, ...Object.keys(u.used).filter((y) => y.startsWith('act:ok:')).map((y) => y.slice(7))])] : [String(compile(k.p)(x))];
+  const l = k.p === undefined ? [...new Set([...u.powers, ...Object.keys(u.used).filter((y) => y.startsWith('act:ok:')).map((y) => y.slice(7))])] : [powerId(String(compile(k.p)(x)))];
   return l.filter((p) => {
     if (!C.powers.has(p) || isScroll(p)) return false;
     if (k.with === undefined) return true;

@@ -1064,6 +1064,7 @@ export interface TargetSpec {
  * Which Power a rule casts. `p` is an expression that gives its id, and the user need not know that Power. Without `p`: any Power that they know or have cast
  * in this activation. `with` chooses among them. It reads e('ent'), e('tier'), e('trad'), e('ap') and e('nrg') as printed, e('damaging'), e('heals'),
  * e('done') = how often they have cast it successfully in this activation, and e('again') = how often this very rule has cast it in this activation.
+ * `p` names one instead: an expression for its id, or for its short name, as a choice of Hero creation is kept ("self.x('pick:<entry>')").
  */
 export interface PowerPick { p?: Expr; with?: Expr }
 export interface ActSpec {
@@ -1274,8 +1275,8 @@ export type Op =
   | { op: 'push' | 'pull'; to: Who; d: Val; from?: Who | 'point'; upTo?: boolean; if?: Expr; collide?: Op[] }
   /** `dir`: 'choose' one straight direction (default); 'random' (10.1); 'last', the direction in which they were last moved by force or fell; or an expression with a 1d8 of 10.1 rolled before. */
   | { op: 'slide'; to: Who; d: Val; dir?: 'choose' | 'random' | 'last' | Expr; /** Directly away from here, as a Push goes: a combatant, or 'point'. */ from?: Who | 'point'; upTo?: boolean; if?: Expr; collide?: Op[] }
-  /** `straight`: one direction, and with `toward` or `away` every square of it. `must`: no choice to stay, and a straight one goes as far as it can. `through`: enemy spaces too. `clear`: never beside an enemy. `dir`: a 1d8 of 10.1. It sets the names `walked` and `passed`. */
-  | { op: 'shift' | 'move'; who: Who; d: Val; may?: boolean; if?: Expr; free?: boolean; toward?: Who | 'point'; away?: Who | 'point'; noReflex?: boolean; straight?: boolean; must?: boolean; through?: boolean; clear?: boolean; dir?: 'random' | Expr; /** The user decides for them, and may not lead them into Dangerous Terrain. */ steer?: boolean }
+  /** `straight`: one direction, and with `toward` or `away` every square of it. `must`: no choice to stay, and a straight one goes as far as it can. `through`: enemy spaces too. `clear`: never beside an enemy. `steps`: a free way, of which every step ends nearer to `toward` or farther from `away`. `dir`: a 1d8 of 10.1. It sets the names `walked` and `passed`. */
+  | { op: 'shift' | 'move'; who: Who; d: Val; may?: boolean; if?: Expr; free?: boolean; toward?: Who | 'point'; away?: Who | 'point'; noReflex?: boolean; straight?: boolean; steps?: true; must?: boolean; through?: boolean; clear?: boolean; dir?: 'random' | Expr; /** The user decides for them, and may not lead them into Dangerous Terrain. */ steer?: boolean }
   | { op: 'teleport'; who: Who; d: Val; of?: Who; los?: boolean; /** Not beside an enemy of whoever is teleported. */ clear?: boolean; /** Near a combatant, or in an act of a zone 'there': beside the squares of the zone that the user is not beside. */ near?: [Who | 'there', Val | 'adj']; /** Only squares for which this is true: `$sq` is the square. */ where?: Expr; may?: boolean; if?: Expr; /** A square chosen at declaration ('t0', '$name') instead of a question now. */ to?: string }
   /** Ends the movement that somebody is making, in a trigger on `enters`, `leaves`, `moveStart`, or `moveStep`. `back`: on the square before, as if this one had not been entered. */
   | { op: 'halt'; who: Who; back?: boolean; if?: Expr }
@@ -1391,7 +1392,7 @@ export type Op =
   | { op: 'note'; text: string }
   // For Monsters, from src/monsters/ops.ts (docs/EFFECTS.md, section 13). `able` means "if able": the AI Step is valid without it.
   /** The Monster moves toward somebody, or a place: 'guard', 'edge', 'cover', 'point', or a name that holds a square. It sets the names `walked` (inches) and `passed`. */
-  | { op: 'approach'; to: Who; d?: Val; mode?: 'walk' | 'fly' | 'swim' | 'burrow' | 'shift'; line?: boolean; nat?: string; within?: Val; most?: boolean; pass?: Val; extra?: boolean; able?: boolean; if?: Expr }
+  | { op: 'approach'; to: Who; d?: Val; mode?: 'walk' | 'fly' | 'swim' | 'burrow' | 'shift'; line?: boolean; full?: boolean; nat?: string; within?: Val; most?: boolean; pass?: Val; extra?: boolean; able?: boolean; if?: Expr }
   /** The Monster makes their attacks: the Multi-Attack or a legal attack (step 2), or `n` attacks with `nat`. It sets the names `hit`, `killed`, `crit`, and `hurt`. */
   | { op: 'strike'; at?: Who; nat?: string; n?: Val; pick?: MultiSpec['pick']; prefer?: Expr; spread?: MultiSpec['spread']; how?: 'melee' | 'ranged'; adv?: Expr; dis?: Expr; free?: boolean; range?: Val; mods?: Mod[]; able?: boolean; if?: Expr }
   /** The Monster uses an ability of theirs that another rule holds, '<id>#act.<act>', with its own targets. */

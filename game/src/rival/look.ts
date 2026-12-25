@@ -22,6 +22,8 @@ export const COIN = 6;
 /** Half of what it is worth to win, in coins. */
 export const STAKE = 8;
 
+export const TUNE: Record<string, number> = { hurt: 0.85, life: 4, hope: 0.16, foe: 3.2, dmg: 0.55, near: 0.28, wake: 0.35 };
+
 /* ------------------------------------------------------------- quick dice */
 
 /** Chances of each amount from 0 up. */
@@ -126,7 +128,7 @@ interface Foe {
 export interface Danger { all: number; now: number; blows: number }
 /** `near`: others whom this enemy could turn to instead. `far`: how far away the nearest of them is that a Monster sees. `held`: the HP of the weakest who is Engaged with it. */
 interface Bearing { f: Foe; dmg: number[]; near: number; far: Half; held: number; rest: number }
-interface Dangers { key: string; foes: Bearing[]; at: (Danger | undefined)[] }
+interface Dangers { key: string; foes: Bearing[]; at: (Danger | undefined)[]; shade: (boolean | undefined)[] }
 const kept = new WeakMap<Grid, Map<number, Dangers>>(), slows = new WeakMap<Grid, Map<string, Half>>();
 
 export interface GroupSight { n: number; units: Unit[]; hp: number; dpr: number; bounty: number; net: number }
@@ -155,6 +157,8 @@ export class Look {
   readonly left: number;
   readonly judge: J | null;
   private memo = new Map<string, unknown>();
+  /** What it is worth to somebody whose plan has been made to be moved so many inches, along the ground or not. */
+  readonly hops = new Map<Uid, (d: number, along: boolean) => number>();
 
   constructor(s: State, side: Side) {
     this.s = s; this.side = side; this.g = G2(s); this.w = s.map.w;
@@ -259,6 +263,19 @@ export class Look {
       return u.kind === 'monster' ? best * this.strikes(u) : best * (u.kind === 'hero' ? 2 : 1.6);
     });
   }
+  /** Will this combatant get to attack anybody before the round is over? 1 if so, and less the farther everybody is. */
+  fights(u: Unit): number {
+    return this.once(`fights${u.id}`, () => {
+      if (u.sq < 0) return 0.2;
+      const ap = u.kind === 'monster' ? 2 : u.acted && !u.acting ? 0 : Math.max(0, freeAp(u)), l = u.side === this.side ? this.foes : this.mine, spd = this.pace(u);
+      if (ap <= 0) return 0.25;
+      let best = 99;
+      for (const a of this.arms(u)) if (!a.power || a.ready) for (const t of l) best = Math.min(best, Math.ceil(Math.max(0, a.how === 'melee' ? (gap(this.w, u.sq, u.sz, t.sq, t.sz) <= a.reach ? 0 : distHalf(this.w, u.sq, u.sz, t.sq, t.sz) - a.reach * 2) : distHalf(this.w, u.sq, u.sz, t.sq, t.sz) - a.range) / spd));
+      return best >= ap ? 0.2 : 1 - best * 0.2;
+    });
+  }
+  /** Does anybody threaten this combatant? 1 if so, and less if nobody is near. */
+  met(u: Unit): number { return u.side === this.side && u.sq >= 0 ? Math.min(1, 0.25 + this.danger(u, u.sq).blows * 0.6) : u.sq < 0 ? 0.3 : 0.8; }
   /** Attacks of a Monster in one activation. */
   strikes(u: Unit): number { return u.mon?.boss ? 3 : (u.mon?.lvl ?? 1) >= 4 ? 2 : 1; }
   /** Coins that somebody carries. */
@@ -273,7 +290,7 @@ export class Look {
         return g && !g.awake ? Math.max(0, n + Math.min(0, this.group(g.n).net) * 0.4) : n;
       }
       if (t.kind !== 'hero') return 2 + this.dpr(t) * rest * 0.5 + this.wanted(t);
-      return 7 + this.dpr(t) * rest * 0.6 + this.coins(this.loot(t)) * 0.8 + (t.nrg ? 1 : 0) + this.wanted(t);
+      return 4 + Math.min(4, this.left + 0.6) * TUNE.foe * Math.max(0.5, Math.min(1.6, this.dpr(t) / 8)) + this.coins(this.loot(t)) * 0.8 + (t.nrg ? 1 : 0) + this.wanted(t);
     });
   }
   /** What a goal of the scenario adds for this enemy, and for whoever stands in the way of one. */
@@ -287,13 +304,13 @@ export class Look {
     return n;
   }
   /** What it costs us to fall: all that this combatant could still do, and what they carry. */
-  life(u: Unit): number { return this.once(`life${u.id}`, () => (u.kind === 'hero' ? (this.contest ? 2 : 8) + Math.min(4, this.left) * 4 + this.coins(this.loot(u)) * 0.95 + (this.mine.length <= 1 && this.left > 0 ? 6 : 0) : 2 + Math.min(3, this.left))); }
-  hurt(u: Unit): number { return u.kind === 'hero' ? 0.85 : 0.3; }
+  life(u: Unit): number { return this.once(`life${u.id}`, () => (u.kind === 'hero' ? (this.contest ? 2 : 8) + Math.min(4, this.left) * TUNE.life + this.coins(this.loot(u)) * 0.95 + (this.mine.length <= 1 && this.left > 0 ? 6 : 0) : 2 + Math.min(3, this.left))); }
+  hurt(u: Unit): number { return u.kind === 'hero' ? TUNE.hurt : 0.3; }
   /** A blow against an enemy, in points: most of it for the last HP. */
   blow(t: Unit, p: Pmf, sure = 1): number {
     const hp = t.hp + t.thp, k = this.kill(t);
     let n = 0;
-    for (let i = 1; i < p.length; i++) n += p[i] * (i >= hp ? 1 : (0.55 * i) / hp);
+    for (let i = 1; i < p.length; i++) n += p[i] * (i >= hp ? 1 : (TUNE.dmg * i) / hp);
     return n * k * sure;
   }
   /** A blow against one of ours. */
@@ -374,13 +391,17 @@ export class Look {
       } else for (const x of [...this.mine, ...this.foes]) if (x !== u && x !== e.u && x.side !== e.u.side) { const z = e.from[x.sq]; if (z >= 0 && z <= e.spd * 2 + 4) near += x.kind !== 'monster' ? 1 : s.groups[x.group - 1]?.awake ? 0.8 : 0.3; }
       return { f: e, dmg: e.arms.map((a) => this.avg(a, u)), near, far, held, rest: e.rest && !this.up(e.rest).some((i) => i !== u.id) ? e.rest : 0 };
     }).filter((x) => x.dmg.some((n) => n > 0));
-    const m: Dangers = { key, foes: f, at: new Array(this.g.n) };
+    const m: Dangers = { key, foes: f, at: new Array(this.g.n), shade: new Array(this.g.n) };
     g.set(u.id * 4 + this.side, m);
     return m;
   }
+  /** Would somebody who is Hidden stay so on that square (5.9)? Nobody may see them without Cover, and nobody with LOS may be close. */
+  shade(u: Unit, sq: Sq, m = this.once(`danger${u.id}`, () => this.dangers(u))): boolean {
+    return (m.shade[sq] ??= this.foes.every((e) => { if (gap(this.w, e.sq, e.sz, sq, u.sz) <= 1) return false; const v = sight(this.g, e.sq, sq); return v < SIGHT.cover || ((v === SIGHT.cover || !!this.g.hide[sq]) && distHalf(this.w, e.sq, e.sz, sq, u.sz) > 4); }));
+  }
   private bears(m: Dangers, u: Unit, sq: Sq): Danger {
     let all = 0, now = 0, blows = 0;
-    const w = this.w, g = this.g, quiet = has(u, 'hidden'), woken: boolean[] = [];
+    const w = this.w, g = this.g, quiet = has(u, 'hidden') && this.shade(u, sq, m), woken: boolean[] = [];
     for (const { f, dmg, near, far: other, held, rest } of m.foes) {
       const walk = f.from[sq] < 0 ? 999 : f.from[sq], e = f.u, close = gap(w, e.sq, e.sz, sq, u.sz), off = distHalf(w, e.sq, e.sz, sq, u.sz), see = close <= 1 ? SIGHT.clear : sight(g, e.sq, sq);
       let best = 0, count = 0;

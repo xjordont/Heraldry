@@ -7,7 +7,7 @@ import { C } from '../engine/content.ts';
 import { D } from '../engine/data.ts';
 import type { Ctx } from '../engine/flow.ts';
 import { setName } from '../engine/ops.ts';
-import { distHalf, sight, SIGHT } from '../engine/geom.ts';
+import { canPlace, distHalf, sight, SIGHT } from '../engine/geom.ts';
 import * as legal from '../engine/legal.ts';
 import { moverOf } from '../engine/move.ts';
 import { attackOdds } from '../engine/odds.ts';
@@ -17,7 +17,7 @@ import { flag } from '../engine/query.ts';
 import { G2, occ } from '../engine/space.ts';
 import { abilityMod, canReact, freeAp, gear, speed } from '../engine/unit.ts';
 import type { ActionDecl, Half, Obj, Sel, Sq, State, TargetSpec, Uid, Unit } from '../engine/types.ts';
-import { COIN, falls, flood, gap, has, slack, STAKE, type Arm, type Job, type Look, type Pmf } from './look.ts';
+import { COIN, falls, flood, gap, has, slack, STAKE, TUNE, type Arm, type Job, type Look, type Pmf } from './look.ts';
 import { burden, effect, NRG } from './worth.ts';
 
 export interface Step { v: number; why: string; make: () => ActionDecl | null }
@@ -34,6 +34,8 @@ export class Turn {
   readonly pos: number[] = [];
   /** The best that can be had by going there, with everything that is left afterwards. */
   private go2: number[] = [];
+  /** What that would be, in a word. */
+  private aim: string[] = [];
   /** The best that moving and staying can do with so many AP, without and with attacks. */
   readonly tail: number[] = []; readonly best: number[] = [];
   private walk: Reach | null = null;
@@ -61,7 +63,7 @@ export class Turn {
       const x = l.group(gr.n);
       if (!x.units.length || l.up(gr.n).some((i) => i !== u.id)) continue;
       // What they do to this Hero at once is part of the danger already.
-      this.rest.push({ n: gr.n, cost: x.net < 0 ? Math.min(12, 1 - x.net * 0.35) : 0.5, at: x.units });
+      this.rest.push({ n: gr.n, cost: x.net < 0 ? Math.min(12, 1 - x.net * TUNE.wake) : 0.5, at: x.units });
     }
     for (const t of l.foes) if (t.kind !== 'monster' && gap(w, u.sq, u.sz, t.sq, t.sz) <= 1 && freeAp(t) > 0 && canReact(s, t)) {
       let n = 0; for (const a of l.arms(t)) if (a.how === 'melee' && !a.power) n = Math.max(n, l.wound(u, l.hit(a, u, -1)));
@@ -76,6 +78,7 @@ export class Turn {
     this.jobs = this.share().map(({ j, w: x }) => ({ j, w: x, laden: l.laden(u, j.obj && j.goal.k === 'carry' ? j.obj : null) }));
     this.roam();
     this.weigh();
+    l.hops.set(u.id, (d, along) => this.hop(d, along));
   }
 
   /* -------------------------------------------------------------- goals */
@@ -86,7 +89,13 @@ export class Turn {
       const pairs: { u: Uid; j: number; v: number; key: string }[] = [], out = new Map<Uid, Map<string, number>>();
       const key = (j: Job): string => `${j.goal.k}.${j.goal.obj ?? ''}.${j.goal.u ?? ''}.${j.goal.sq ?? ''}.${j.goal.who ?? ''}`;
       const heroes = l.mine.filter((u) => u.kind === 'hero');
-      for (const u of heroes) l.jobs(u).forEach((j, i) => { pairs.push({ u: u.id, j: i, v: this.job(j, u.sq, u, l.laden(u, j.goal.k === 'carry' ? j.obj : null), (u.acted ? 0 : Math.max(0, freeAp(u)))) + (u.carry.length && j.goal.k !== 'exit' ? -5 : 0), key: key(j) }); });
+      for (const u of heroes) l.jobs(u).forEach((j, i) => {
+        const ap = u.acted ? 0 : Math.max(0, freeAp(u)), load = l.laden(u, j.goal.k === 'carry' ? j.obj : null);
+        let v = this.job(j, u.sq, u, load, ap);
+        // Whoever is on the way now stays on it, and whoever stands beside a thing takes it.
+        if (u.acting) { if (j.goal.k === 'carry' && j.obj && ap > 0 && this.near(u.sq, j.obj, u) && !this.beside[u.sq]) v = Math.max(v, this.job(j, u.sq, u, load, ap - 1, true)); v *= 1.25; }
+        pairs.push({ u: u.id, j: i, v: v + (u.carry.length && j.goal.k !== 'exit' ? -5 : 0), key: key(j) });
+      });
       pairs.sort((a, b) => b.v - a.v || a.u - b.u || a.j - b.j);
       const taken = new Set<string>(), load = new Map<Uid, number>();
       for (const p of pairs) {
@@ -109,7 +118,7 @@ export class Turn {
     const l = this.l, spd = Math.max(1, u === this.u ? this.spd ?? l.pace(u) : l.pace(u)), k = j.goal.k, exit = l.exits(u)?.cost ?? 2, time = ap + 3 * l.left;
     if (k === 'exit' || held) {
       const d = j.out && j.out[sq] >= 0 ? j.out[sq] : 60, need = Math.ceil((d + exit) / laden);
-      return j.worth * (slack(time - need) * 0.93 - d * 0.004);
+      return j.worth * (slack(time - need) * 0.9 - d * 0.004);
     }
     const d = j.to && j.to[sq] >= 0 ? j.to[sq] : 60, legs = Math.ceil(Math.max(0, d - 3) / spd);
     if (k === 'carry') {
@@ -154,8 +163,10 @@ export class Turn {
   }
   /** Which sleepers would hear us there (9.4), and what that costs. */
   private wake(sq: Sq): number {
+    if (!this.rest.length) return 0;
     let n = 0;
-    for (const g of this.rest) if (this.l.hears(g.at, sq, this.u.sz, has(this.u, 'hidden'))) n += g.cost;
+    const quiet = has(this.u, 'hidden') && this.l.shade(this.u, sq);
+    for (const g of this.rest) if (this.l.hears(g.at, sq, this.u.sz, quiet)) n += g.cost;
     return n;
   }
 
@@ -203,7 +214,7 @@ export class Turn {
         const d = a.how === 'melee' ? (from[p.sq] < 0 ? 60 : from[p.sq]) - a.reach * 3 : distHalf(l.w, p.sq, u.sz, t.sq, t.sz) - a.range + (sight(l.g, p.sq, t.sq) < SIGHT.cover ? 6 : 0);
         near = Math.min(near, d <= 0 ? 0 : d / this.spd);
       }
-      if (near < 90) hope = Math.max(hope, k * 0.16 * Math.exp(-near * 0.28));
+      if (near < 90) hope = Math.max(hope, k * TUNE.hope * Math.exp(-near * TUNE.near));
     }
     for (let i = 1; i <= m; i++) by[i] = Math.max(by[i], by[i - 1]);
     return { by, hope: l.left > 0 || !u.acted ? hope : hope * 0.3 };
@@ -225,15 +236,16 @@ export class Turn {
       if (p.ap > 0) v -= (p.how === 'walk' ? this.leave + (risk ? risk[p.sq] * (hp <= 8 ? 2.4 : 0.9) : 0) : 0) + p.ap * 0.05;
       this.pos.push(v);
       const grab = this.grab(p);
-      let b = -1e9;
+      let b = -1e9, what = '';
       for (let j = p.ap; j <= k; j++) {
         const m = j - p.ap;
-        b = v + this.keep(d, m);
+        b = v + this.keep(d, m); what = '';
         this.tail[j] = Math.max(this.tail[j], b);
-        for (let n = 1; n <= m; n++) { if (f.by[n]) b = Math.max(b, v + f.by[n] + this.keep(d, m - n)); if (grab) b = Math.max(b, v + grab(m)); }
+        for (let n = 1; n <= m; n++) if (f.by[n]) { const x = v + f.by[n] + this.keep(d, m - n); if (x > b) { b = x; what = `, strike with ${n} AP`; } }
+        if (grab && m > 0) { const x = v + grab(m); if (x > b) { b = x; what = ', take something'; } }
         this.best[j] = Math.max(this.best[j], b);
       }
-      this.go2.push(b);
+      this.go2.push(b); this.aim.push(what);
     }
   }
   /** What it is worth to stand on any square at all, for questions that offer some. */
@@ -241,6 +253,23 @@ export class Turn {
     const { l, u } = this, d = l.danger(u, sq), x = falls(d.all, u.hp + u.thp), f = this.fight({ sq, ap: 0, how: 'stay', at: 0 });
     return -d.all * l.hurt(u) - x * l.life(u) + this.work(sq, 0) + f.hope + (this.k > 0 ? f.by[this.k] : 0) - this.wake(sq);
   }
+  /** What it gains to be moved up to `d` inches by an effect: along the ground, or straight there. */
+  hop(d: number, along: boolean): number {
+    const { l, u, s } = this;
+    return l.once(`hop${u.id}.${d}.${along ? 1 : 0}`, () => {
+      if (u.sq < 0 || d <= 0) return 0;
+      const from = along ? flood(l.g, [u.sq]) : null, o = occ(s), was = this.pos[0], n = Math.min(8, Math.floor(d)), x = u.sq % l.w, y = (u.sq / l.w) | 0;
+      let top = 0;
+      for (let j = Math.max(0, y - n); j <= Math.min(l.g.h - 1, y + n); j++) for (let i = Math.max(0, x - n); i <= Math.min(l.w - 1, x + n); i++) {
+        const q = j * l.w + i;
+        if (q === u.sq || distHalf(l.w, u.sq, 1, q, 1) > d * 2 || (from && (from[q] < 0 || from[q] > d * 2)) || !canPlace(l.g, o, q, u.sz)) continue;
+        top = Math.max(top, this.place(q) - was);
+      }
+      return top;
+    });
+  }
+  /** What it is like to end there, without anything that is still to be done. */
+  private place(sq: Sq): number { const { l, u } = this, d = l.danger(u, sq); return -d.all * l.hurt(u) - falls(d.all, u.hp + u.thp) * l.life(u) + this.work(sq, 0) + this.fight({ sq, ap: this.k, how: 'stay', at: 0 }).hope - this.wake(sq); }
   /** What picking up or using something from this square adds, by the AP that are there for it, or null. */
   private grab(p: Place): ((m: number) => number) | null {
     if (this.beside[p.sq] || this.u.kind !== 'hero') return null;
@@ -253,7 +282,7 @@ export class Turn {
     }
     return l.length ? (m) => l.reduce((n, f) => Math.max(n, f(m)), -1e9) : null;
   }
-  private near(sq: Sq, o: Obj): boolean { for (const c of o.cells ?? [o.sq]) if (gap(this.l.w, sq, this.u.sz, c, 1) <= 1) return true; return false; }
+  private near(sq: Sq, o: Obj, u = this.u): boolean { for (const c of o.cells ?? [o.sq]) if (gap(this.l.w, sq, u.sz, c, 1) <= 1) return true; return false; }
 
   /* -------------------------------------------------------------- steps */
 
@@ -274,7 +303,7 @@ export class Turn {
         const v = this.go2[p.at];
         if (top.length < 6 || v > top[top.length - 1].v) { top.push({ p, v }); top.sort((a, b) => b.v - a.v || a.p.at - b.p.at); if (top.length > 6) top.length = 6; }
       }
-      for (const { p, v } of top) add(v, `${p.how} to ${p.sq}`, () => this.go(p));
+      for (const { p, v } of top) add(v, `${p.how} to ${p.sq}${this.aim[p.at]}`, () => this.go(p));
     }
     // Strike from here, and then go or stay.
     const shots: { a: Arm; i: number; t: Unit; see: number; v: number }[] = [];
@@ -380,7 +409,7 @@ export class Turn {
     const n = this.jobs.filter((x) => x.j.goal.k === 'exit').reduce((m, x) => m + x.j.goal.worth, 0);
     // What the Hero could still do if they stayed: a little for each round, less when nothing is left to win.
     let more = 0; for (const x of this.jobs) if (x.j.goal.k !== 'exit') more = Math.max(more, x.w * this.job(x.j, u.sq, u, x.laden, this.k));
-    const stay = Math.min(l.left, 3) * 2.2 + more * 0.6;
+    const stay = Math.min(l.left, 3) * 1.2 + more * 0.6;
     add(l.coins(n) + this.gone(n) - stay, 'leave with the treasure', () => legal.declare(s, u.id, b.id, [{ sq: [this.door(spare)] }]));
   }
   private door(spare: readonly Sq[]): Sq { return spare.includes(this.u.sq) ? this.u.sq : spare[0]; }

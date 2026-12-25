@@ -710,7 +710,10 @@ function walkOp(r: Run, o: Extract<Op, { op: 'shift' | 'move' }>): number | void
   if (u === undefined) return;
   const d = num(o.d, ex(r, u)) + (r.st === 0 && bonusOnce(r, 'critMove') ? 2 : 0);
   const one = (w: string): number => resolveSpot(r.g, r.c, w, u), way = o.dir === undefined || o.dir === 'random' ? -1 : num(o.dir, ex(r, u)) - 1;
-  if (d > 0 && !halted(r, u)) r.g.push('walk', { u, mode: o.op === 'shift' ? 'shift' : 'walk', d: d * 2, ...(o.op === 'move' ? { move: 1 } : {}), ...(o.noReflex ? { noReflex: 1 } : {}), by: dealer(r.c), ...(o.must ? { must: 1 } : {}), ...(o.straight ? { straight: 1 } : {}), ...(o.through ? { through: 1 } : {}), ...(o.clear ? { clear: 1 } : {}), ...(o.dir === 'random' ? { rnd: 1 } : way >= 0 && way < 8 ? { dir: way } : {}), ...(o.toward ? { toward: one(o.toward) } : {}), ...(o.away ? { away: one(o.away) } : {}), ...(o.steer && dealer(r.c) >= 0 ? { ask: dealer(r.c) } : {}), title: `${name(r)}: ${o.op === 'shift' ? 'Shift' : 'move'} up to ${d}"`, ent: entOf(r) });
+  if (d <= 0 || halted(r, u)) return r.st + 1;
+  const to = o.toward ? one(o.toward) : undefined, off = o.away ? one(o.away) : undefined;
+  // With `steps` and nobody to measure from, no step is a legal one.
+  if (!o.steps || (to ?? off ?? -1) >= 0) r.g.push('walk', { u, mode: o.op === 'shift' ? 'shift' : 'walk', d: d * 2, ...(o.op === 'move' ? { move: 1 } : {}), ...(o.noReflex ? { noReflex: 1 } : {}), by: dealer(r.c), ...(o.must ? { must: 1 } : {}), ...(o.straight ? { straight: 1 } : {}), ...(o.through ? { through: 1 } : {}), ...(o.clear ? { clear: 1 } : {}), ...(o.dir === 'random' ? { rnd: 1 } : way >= 0 && way < 8 ? { dir: way } : {}), ...(to !== undefined ? { toward: to } : {}), ...(off !== undefined ? { away: off } : {}), ...(o.steps ? { steps: true } : {}), ...(o.steer && dealer(r.c) >= 0 ? { ask: dealer(r.c) } : {}), title: `${name(r)}: ${o.op === 'shift' ? 'Shift' : 'move'} up to ${d}"`, ent: entOf(r) });
   return r.st + 1;
 }
 /** Places next to somebody, or by the squares of a zone that its user is not beside ('there'). */

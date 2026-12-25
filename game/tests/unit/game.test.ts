@@ -3,15 +3,17 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { picker, randomAnswer } from '../../src/ai/random.ts';
 import { loadDb, type Db } from '../../src/data/load.ts';
 import type { Ask, State } from '../../src/engine/types.ts';
-import { newBattle, reopen, replayNo, type Battle, type Saved } from '../../src/game/battle.ts';
+import { begin, newBattle, reopen, replayNo, type Battle, type Saved } from '../../src/game/battle.ts';
 import { facts } from '../../src/game/brief.ts';
 import { openEngine } from '../../src/game/engine.ts';
 import { LESSONS, quote } from '../../src/game/lessons.ts';
-import { adventures, alter, draftPick, draftTurn, makePlan, planNo, roster, type Plan } from '../../src/game/plan.ts';
+import { adventures, alter, draftOrder, draftPick, draftTurn, makePlan, planNo, roster, type Plan } from '../../src/game/plan.ts';
 import { chance, rivalFor } from '../../src/game/rival.ts';
 import { suggested } from '../../src/scenarios/index.ts';
 import { decode, encode } from '../../src/save/codec.ts';
 import { checkParty } from '../../src/setup/party.ts';
+import type { Ev } from '../../src/engine/types.ts';
+import { hurts, Stage } from '../../src/ui/stage.ts';
 
 let db: Db;
 beforeAll(async () => { db = await loadDb(); expect(openEngine(db)).toEqual([]); });
@@ -54,6 +56,7 @@ describe('plans', () => {
   });
   it('drafts in the printed order: A 1, B 2, A 2, B 2, A 1', () => {
     const order = (size: number): string => { const have: [number, number] = [0, 0]; let out = ''; for (let t = draftTurn(have, size); t; t = draftTurn(have, size)) { out += 'AB'[t.who]; have[t.who]++; } return out; };
+    expect([1, 2, 3, 4].map(draftOrder)).toEqual([[1, 1], [1, 2, 1], [1, 2, 2, 1], [1, 2, 2, 2, 1]]);
     expect([4, 3, 2].map(order)).toEqual(['ABBAABBA', 'ABBAAB', 'ABBA']);
     const taken: string[] = [], own: string[] = [];
     while (own.length < 4) { const h = draftPick(db, own, taken, picker(own.length + 1)); expect(taken).not.toContain(h); own.push(h); taken.push(h); }
@@ -144,5 +147,18 @@ describe('the lessons', () => {
   it('quote sentences that the book prints, and nothing else', () => {
     for (const l of LESSONS) { const t = quote(db, l); expect(t.length, l.id).toBeGreaterThan(30); expect(t.length, l.id).toBeLessThan(620); expect(!!l.when || !!l.before).toBe(true); }
     expect(quote(db, LESSONS.find((l) => l.id === 'wolves')!)).toBe('Monsters do not choose actions the way players do. They follow AI. In practice, this means the Dire Wolves surge toward the centre fight and attack the satchel carrier first.');
+  });
+});
+describe('the end of a Monster Phase', () => {
+  it('counts the whole phase, though questions cut it into pieces', async () => {
+    const s = begin(makePlan(db, { seed: 4, scenario: 'scn.basic-1', size: 3, variants: ['auto-setup'] })).state, st = new Stage({ ...s, phase: 'party' }, { speed: () => 'instant', told: () => {}, board: () => null });
+    const hit = (n: number): Ev[] => [{ t: 'attack', u: 9, tg: [0] }, { t: 'hploss', u: 0, n, was: 14, now: 14 - n }] as unknown as Ev[], mid = { ...s, phase: 'monster' } as State;
+    await st.play([{ t: 'phase', k: 'monster' } as unknown as Ev, ...hit(2)], mid);
+    expect(st.last.peek()).toMatchObject({ over: false });
+    await st.play(hit(3), mid);
+    await st.play([...hit(4), { t: 'phase', k: 'end' } as unknown as Ev, ...hit(5)], { ...s, phase: 'initiative' } as State);
+    const l = st.last.peek()!;
+    expect(l.over).toBe(true);
+    expect(hurts(l.evs, l.start)).toMatchObject([{ u: 0, text: '3 attacks, -9 HP' }]);
   });
 });

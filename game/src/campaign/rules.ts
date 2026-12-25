@@ -31,7 +31,8 @@ const lurks = (o: Obj): boolean => !o.gone && o.secret !== undefined && !!o.know
 /** The enemies of someone on the battlefield: the other party, and Monsters. */
 const foes = (s: State, u: Unit): Unit[] => s.units.filter((x) => x.at === 'in' && x.side !== u.side && x.hp > 0 && !x.still);
 /** Every file of battle rules that a campaign brings, and its handlers. */
-const FILES: EffectFile[] = [RULES, RULES_1, RULES_2, RULES_3];
+// Read when it is needed: these files import one another in a circle.
+const files = (): EffectFile[] => [RULES, RULES_1, RULES_2, RULES_3, ...MORE.map((x) => x.file)];
 const ops: Record<string, Parameters<typeof defOps>[0][string]> = {
   /** Conditions from before the battle, once everyone has been deployed. */
   ...OPS_1,
@@ -88,6 +89,9 @@ const ops: Record<string, Parameters<typeof defOps>[0][string]> = {
     g.emit('note', { k: 'text', u: u.id, text: `${u.name} takes the gear of ${x.name}.`, ent: 'rule.11-1-5.recover-gear' });
   },
 };
+/** What other files of the campaign bring into a battle: rules, handlers (named 'x:...'), and functions for expressions. */
+const MORE: { file: EffectFile; ops: typeof ops; fns: typeof C.customFns }[] = [];
+export const bring = (file: EffectFile, own: typeof ops = {}, fns: typeof C.customFns = {}): void => { MORE.push({ file, ops: own, fns }); };
 /** Adds them to the engine. After every `init`. */
 export function loadRules(): string[] {
   for (const k in ops) if (!OPS[k]) defOps({ [k]: ops[k] });
@@ -95,8 +99,9 @@ export function loadRules(): string[] {
   for (const k in OPS_2) if (!OPS[k]) defOps({ [k]: OPS_2[k] });
   Object.assign(C.customFns, FNS_1, FNS_3);
   openInjuries();
-  for (const x of FILES) if (!C.rules.has(Object.keys(x.rules!)[0])) C.load(x);
+  for (const { ops: own, fns } of MORE) { for (const k in own) if (!OPS[k]) defOps({ [k]: own[k] }); Object.assign(C.customFns, fns); }
+  for (const x of files()) if (!C.rules.has(Object.keys(x.rules!)[0])) C.load(x);
   // 10405, until the Boss who sings it has been written.
   if (!C.rules.has(SONG)) C.load({ batch: 'camp-journey-2', source: '10405', rules: { [SONG]: { mods: [{ q: 'spi', v: -1 }] } } });
-  return C.problems.filter((x) => FILES.some((y) => x.startsWith(`${y.batch}:`)));
+  return C.problems.filter((x) => files().some((y) => x.startsWith(`${y.batch}:`)));
 }

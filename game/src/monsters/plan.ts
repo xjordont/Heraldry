@@ -42,7 +42,8 @@ export function strikePlan(n: Nav, x: Unit): Plan | null {
   const { s, u } = n, far = shotRange(s, u), near = meleeBands(s, u);
   if (far > 0) {
     const l = toReach(n, shotAt(n, x, far), true);
-    if (l.length) return { t: x.id, goes: l, hit: true, fire: true };
+    // Those whom the Monster does not see are not avoided on the way: whoever they bump into Engages them (7673).
+    if (l.length) return { t: x.id, goes: meet(n, l), hit: true, fire: true };
   }
   const l = near > 0 ? toReach(n, nearTo(n, x, near)) : far > 0 ? toReach(n, shotAt(n, x, far)) : [];
   return l.length ? { t: x.id, goes: meet(n, l), hit: true, fire: near <= 0 } : null;
@@ -85,14 +86,14 @@ export function decide(n: Nav, prim: Uid, brief = false): Decision {
     if (a) return { by: 'visible', plans: [a] };
     // Blocked Route: the nearest other visible enemy whom the Monster can attack now.
     let rest = valid(s, u, visible(s, u)).filter((x) => x.id !== p.id);
-    const order: Unit[] = [];
+    const order: Uid[][] = [];
     while (rest.length) {
       const k = choose(s, u, rest), l = k.tied.map((t) => strikePlan(n, s.units[t])).filter((x): x is Plan => !!x);
       if (l.length) return { by: 'visible', plans: l, blocked: true };
-      order.push(...k.tied.map((t) => s.units[t]));
+      order.push(k.tied);
       rest = rest.filter((x) => !k.tied.includes(x.id));
     }
-    if (n.modes.length) for (const x of [p, ...order]) { const a2 = advancePlan(n, x); if (a2) return { by: 'visible', plans: [a2], ...(x === p ? {} : { blocked: true }) }; }
+    if (n.modes.length) for (const x of [[p.id], ...order]) { const l = x.map((t) => advancePlan(n, s.units[t])).filter((y): y is Plan => !!y); if (l.length) return { by: 'visible', plans: l, ...(x[0] === p.id ? {} : { blocked: true }) }; }
     else return { by: 'visible', plans: [{ t: p.id, goes: [], hit: false, fire: false }] };
   } else {
     const h = lurkers(s, u);
@@ -124,17 +125,27 @@ export function approachGoes(s: State, u: Unit, c: Ctx, o: Approach): Go[] | nul
   if (!l.length) return null;
   if (o.within !== undefined) {
     const r = v(o.within, 0) * 2;
-    if (!o.most) { const t = l.length > 1 ? s.units[choose(s, u, l).tied[0]] : l[0], f = within(n, t.sq, t.sz, r), a = toReach(n, f); return a.length ? a : toward(n, f); }
+    if (!o.most) return each(first(s, u, l), (t) => { const f = within(n, t.sq, t.sz, r), a = toReach(n, f); return a.length ? a : toward(n, f); });
     // Within `r` of as many of them as possible, as near as possible.
     for (let k = l.length; k > 0; k--) { const f = l.map((x) => within(n, x.sq, x.sz, r)), a = toReach(n, (q, z) => { let m = 0; for (const y of f) if (y(q, z)) m++; return m >= k; }); if (a.length) return a; }
     return null;
   }
-  const t = l.length > 1 ? s.units[choose(s, u, l).tied[0]] : l[0], bands = meleeBands(s, u, o.nat) || (o.nat || u.kind === 'hero' ? 1 : 0), far = bands ? 0 : shotRange(s, u);
-  const f = far > 0 ? shotAt(n, t, far) : nearTo(n, t, Math.max(1, bands));
-  // A charge that covers no ground is no charge, so the step is not valid beside its target (7681, 7793).
-  if (o.line) { const l2 = straight(n, t, f); return l2?.some((x) => x.path.length) ? l2 : null; }
-  const a = toReach(n, f);
-  return a.length ? a : toward(n, f);
+  const bands = meleeBands(s, u, o.nat) || (o.nat || u.kind === 'hero' ? 1 : 0), far = bands ? 0 : shotRange(s, u);
+  return each(first(s, u, l), (t) => {
+    const f = far > 0 ? shotAt(n, t, far) : nearTo(n, t, Math.max(1, bands));
+    // A charge that covers no ground is no charge, so the step is not valid beside its target (7681, 7793).
+    if (o.line) { const l2 = straight(n, t, f, o.full); return l2?.some((x) => x.path.length) ? l2 : null; }
+    const a = toReach(n, f);
+    return a.length ? a : toward(n, f);
+  });
+}
+/** Whom a movement toward several combatants is for: the first by the normal priorities. Of those who are tied, the Primary Target, whom a die may have named already (7689). */
+function first(s: State, u: Unit, l: Unit[]): Unit[] { if (l.length < 2) return l; const t = choose(s, u, l).tied, p = u.mon?.primary ?? -1; return (t.includes(p) ? [p] : t).map((x) => s.units[x]); }
+/** The ways to each of several who are tied, marked with whom they lead to. */
+function each(l: Unit[], f: (x: Unit) => Go[] | null): Go[] | null {
+  if (l.length === 1) return f(l[0]);
+  const out = l.flatMap((x) => (f(x) ?? []).map((g): Go => ({ ...g, to: x.id })));
+  return out.length ? out : null;
 }
 /** The squares that `to` names, or null when it names combatants. */
 function squaresOf(n: Nav, c: Ctx, to: string): Sq[] | null {

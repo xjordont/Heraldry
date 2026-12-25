@@ -509,6 +509,18 @@ describe('closing audit', () => {
     expect(lost(duel(hero([q('wpn.rapier', 'elven')], [0, 2, 0, 0]), foe({ av: 1 })).dice([8, 4]).act('attack:0', 'B'))).toBe(4 + 2 - 1);
   });
 
+  it('mat.masterwork (3624, 3769): the reroll of AD belongs to the item: a second Chest item worn later in the round has its own, and the first has none left', () => {
+    const M = { e: 'arm.mail-shirt', qual: ['qual.a.masterwork'] }, one = rule({ name: 'Fine', mods: [{ q: 'custom', if: "e('k') == 'masterAd:chest'" }] });
+    const t = put(['.AB.....'], { A: hero([M, M], [3, 0, 0, 0], { rules: [one], hp: 60, rec: { hpMax: 60, items: [M, M].map((x) => ({ q: 1, ...x })) } }), B: foe({}, [3, 0, 0, 0], ['wpn.longsword']) });
+    const wear = (i: number): void => { t.set((s) => { const l = s.units[0].items; for (const x of l) delete x.slot; l[i].slot = 'chest'; s.units[1].ap = 3; }); };
+    const { adN, ad } = D.armour(t.u('A').items[0])!, rest = Array.from({ length: adN - 1 }, (): [number, number] => [ad, 2]);
+    // B hits, and the first AD shows 1. `again`: is it rolled again?
+    const hit = (again: boolean): void => { t.dice([10, 5], [10, 5], [ad, 1], ...(again ? [[ad, 3, 'Masterwork'] as [number, number, string]] : []), ...rest).act('attack:0', 'A'); expect(t.left).toBe(0); };
+    wear(0); t.start('B').dice([10, 5], [ad, 1], [ad, 3, 'Masterwork'], ...rest).act('attack:0', 'A');
+    expect(t.left).toBe(0);
+    wear(1); hit(true);
+    wear(0); hit(false);
+  });
   it('mat.masterwork (3624): of two base dice that show 1 one is rolled again', () => {
     const r = rule({ name: 'Two dice', mods: [{ q: 'baseDice', v: 1 }] });
     const t = duel(hero([q('wpn.longsword', 'masterwork')], [3, 0, 0, 0], { rules: [r] })).dice([10, 1], [10, 1], [10, 4, 'Masterwork']).act('attack:0', 'B');
