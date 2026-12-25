@@ -87,6 +87,8 @@ Small, closed, and integers only. `/` rounds down. An unknown name fails.
 
 `{ q, v?, type?, if?, once?, uses?, min?, may?, stack? }`. Numbers add up, flags are true if any mod says so, and same-named copies count once (2.1.2). `v` may be a number, an expression, or dice where the table says so. `if` sees the Source and the other combatant. `once`, `uses`, `min`, and `may` are explained under Limits below.
 
+**Same-named copies** (500): one instance does all that it says to a combatant, and the others nothing: its mods, and what its triggers do to that combatant, whether they come from an Aura, a zone, a `within` at a moment of the round or of a movement, or the combatant itself. An entry with an Aura or a `within` goes by its printed name, any other rule by its id: give both a `name` if two entries print one effect. What an ability does for its holder, and what somebody may choose to do, is their own. The strongest copy counts, then the one that lasts longest, then the latest. The engine compares the first number of a rule (in `v`, the mods, the Auras, or the triggers): **write `strength` when another number decides**, and `stack: true` when the text says that they add up. A `size` mod works in a `grant` only.
+
 | Keys | Meaning |
 |---|---|
 | `speed speedMax speedMin speedHalve` | inches; cap, floor, halved. They change every mode of movement (R-220). The Max Speed of armour, which is in the data, caps the ground Speed alone. |
@@ -97,7 +99,9 @@ Small, closed, and integers only. `/` rounds down. An unknown name fails.
 | `hideDist light` | Hide distance (`by` is the enemy: `{ q: 'hideDist', v: 0, if: 'cover(self, by)' }`), light radius |
 | `darkvision superDark blindsight` | inches, see Sight and Hidden below |
 | `reach reachPlus range rangeSet rangeMax` | melee distance; inches added to it; `+` to range; a new range; a cap |
-| `check` (`type` = one ability), `checkAdv checkDis checkAuto dodge cast castAdv castDis critCast` | Checks. `kind`: `cast dodge climb jump terrain slip push trip spot interact check`. What it is made against: see Checks below. |
+| `check` (`type` = one ability), `checkAdv checkDis checkAuto dodge cast castAdv castDis` | Checks. `kind`: `cast dodge climb jump terrain slip push trip spot interact check`. What it is made against: see Checks below. |
+| `critCast` | `v: 20`: a Casting Check that passes with a total of 20 or more is a Critical Cast, but never on a natural 1. No `v`: it is one whatever the die shows, and a natural 1 does no harm. "When you cast an Arcane Spell, you may treat its Casting Check as an automatic Critical Cast" is a trigger on `castDeclared` with `may` and `once`, which grants the rule `until: 'source'`. |
+| `noLose` | `v` = `ap`, `nrg`, or `ap nrg`: no effect takes them away. Costs are paid as always. |
 | `dmg` | flat or dice, with `type` or the primary type. Does not crit or explode when dice. |
 | `bonusDice` | non-exploding dice of a type |
 | `baseDice` | extra base damage dice of the weapon: they crit and explode |
@@ -125,7 +129,8 @@ Small, closed, and integers only. `/` rounds down. An unknown name fails.
 | `canParry` | may Parry melee attacks with this weapon. `v: 'ranged'`: a weapon that can Parry may do so against ranged attacks too. |
 | `canBlock` | `v` = damage types that a Block may also be used against. It reduces no more than before. |
 | `noBoon` | gets nothing out of what the ally `by` does: no mods, HP, AP, NRG, Luck, or temporary HP, and no end of a condition. `if: 'dist(self, by) <= 6'` |
-| `noUse` | `v` = actions that cannot be taken: `move shift attack push trip power scroll item ability interact gear stand hide wait douse spot reload`, or `free` for every 0 AP action. `gear` is a change of what they hold ("cannot equip items"), and `interact` covers it. |
+| `noUse` | `v` = actions that cannot be taken: `move shift attack push trip power scroll item bandage ability interact gear stand hide wait douse spot reload`, or `free` for every 0 AP action. `gear` is a change of what they hold ("cannot equip items"), and `interact` covers it, as it covers `bandage`: Bandages and a Healer's Kit, from the bag (`item`) or by hand. |
+| `noAiSteps` | a Monster uses none of its AI Steps, and its script goes on with the next instruction (5618). Usually `until: 'nextActEnd'`. "Cannot use Special Abilities" (4385) is `noUse` with `v: 'ability'`: neither AI Steps nor activated abilities, nor those at the start of its activation. What is passive goes on (R-101). |
 | `noGain` | `v` = `ap nrg luck thp`. HP is `noHeal`. |
 | `noContest` | does not count for objectives |
 | `noMove noShift noTeleport noForced noJump noClimb noProne noProvoke noTerrainCheck` | what cannot happen, or need not be rolled. The first four ask who and why: see Movement below. |
@@ -144,7 +149,7 @@ Small, closed, and integers only. `/` rounds down. An unknown name fails.
 | `noSpace` | takes up no space: blocks no movement, gives no Cover, and others may stand in its squares. No `if`. "Only a combatant directly below" is `{ q: 'noAttack', if: '!below(self, tgt)' }`. |
 | `custom` | a question that has no key: `{ q: 'custom', if: "e('k') == 'name'" }` |
 
-Questions already asked through `custom`: `noFatalDeadly masterAd:chest masterAd:shield parry parryFoe returns noSweep reflexPlain offhandDice keepThrown injury readsScrolls moreScrolls castInMetal luckAdv may:interact may:spot may:hide leap jumpRise hover windy glide aloneMove tether shiftAction noFallProne noFallLoss stillForm keenWake init venom venomAdv poisonExplodes noAllyMove`. Search for `k: '<name>'` in `src/engine/` to see when each is asked. `luckAdv`: a reroll that the holder pays with Luck has Advantage and no Disadvantage (`e('kind')` = `check damage`).
+Questions already asked through `custom`: `noFatalDeadly masterAd:chest masterAd:shield parry parryFoe returns noSweep reflexPlain offhandDice keepThrown injury readsScrolls moreScrolls castInMetal luckAdv may:interact may:spot may:hide may:push may:trip leap jumpRise hover windy glide aloneMove tether shiftAction noFallProne noFallLoss stillForm keenWake init initAdv initTwice initSkip venom venomAdv poisonExplodes noAllyMove`. Those of Initiative ask for a side with `e('side')`: `init` (a bonus), `initAdv` (Advantage on the roll), `initTwice` (two rolls to choose from), and `initSkip` (no PvE Initiative: the Party Phase is first). Search for `k: '<name>'` in `src/engine/` to see when each is asked. `luckAdv`: a reroll that the holder pays with Luck has Advantage and no Disadvantage (`e('kind')` = `check damage`).
 
 ### Checks
 
@@ -183,6 +188,7 @@ Mods and triggers about Checks see these facts. An author of the *effect* writes
 | `'act'`, `'turn'`, `'round'` | once from one activation of theirs to the next, in anybody's activation, in a round |
 | `'source'` | once for each attack, Power, or other Source: "once per attack, when you deal damage" |
 | `'adventure'` | once for as long as the rule lasts. In the rule of a zone, "the first time each enemy enters" (each zone counts for itself). |
+| `'party'` | once an adventure for the whole party, however many of its members have the rule |
 | `'next'` | the next time, and then the granted rule is over: "+3 AV the next time AV is applied" |
 | `'recharge'` | triggers of Monsters: section 13 |
 
@@ -199,7 +205,7 @@ Mods and triggers about Checks see these facts. An author of the *effect* writes
 
 | Hook | Subject (`it`), then `tgt` | Facts |
 |---|---|---|
-| `battleStart battleEnd roundStart roundEnd partyPhaseStart partyPhaseEnd monsterPhaseStart monsterPhaseEnd` | everyone | |
+| `battleStart battleEnd roundStart roundEnd partyPhaseStart partyPhaseEnd monsterPhaseStart monsterPhaseEnd` | everyone | `battleEnd` reaches the whole Active Party, also who was extracted or is Knocked Out: `e('won')` = 1 if the holder's side has won, and `e('grade')` = `major costly withdrawal catastrophe win draw conceded`. Coins that it brings are banked. "After the party wins, if a Noble survived and was not Knocked Out", once per party: `{ at: 'battleEnd', once: 'party', if: "e('won') && self.hp > 0", do: [...] }` |
 | `actStart actEnd` | who activates | |
 | `attackDeclared attackRolled attackCrit attackMissed attackDone` | attacker, first target (`e('targets')`: all of them) | `amount` = total, `e('r')` = 1 for a Critical Hit, `e('zero')` = how many were reduced to 0 HP (`attackDone`) |
 | `attackHit` | attacker, each target that did not Dodge | `amount` = damage dealt, also 0, `e('crit') e('zero') e('parried')` |
@@ -210,7 +216,10 @@ Mods and triggers about Checks see these facts. An author of the *effect* writes
 | `blocked dodged parried` | the defender, `by` the attacker | |
 | `checkRolled checkPassed checkFailed checkCrit` | who rolled, against whom | every fact of a Check, `ab`, `e('nat')`, `amount` = the total, `e('r')` = 1 if it passes. `checkPassed` and `checkFailed` come before what the result brings. |
 | `actionDone` | who, and `tgt` of a Push, Trip, Spot, or attack | `e('kind')` = `move shift attack push trip power scroll item ability interact stand hide wait douse spot reload`, `e('ok')` = 1 if it succeeded, `e('ent')`. After a declared action, and after the op `hide`. A Shift that a rule grants is none. "After you Hide, Shift 4"": `{ at: 'actionDone', if: "e('kind') == 'hide' && e('ok')", do: [...] }` |
-| `castDeclared castDone castFailed critCast bloodPrice scrollRead itemUsed` | the user | `e('tier') e('trad')`, `kind` = the Power's id |
+| `castDeclared castDone castFailed critCast bloodPrice scrollRead itemUsed` | the user | `e('tier') e('trad')`, `kind` = the Power's id. Once the die has been rolled, `e('nat')`. `castDone` comes after the effect, with `e('ok')` = 1 if the Casting Check succeeded (a Sorcery works without) and `e('r')` = 1 for a Critical Cast. |
+| `abilityUsed` | who uses an ability, a tool, or an item, of every side, before its effect | `kind` = the path of the act, `e('ent')`, `e('what')` = `ability interact item step` (`step`: an AI Step), `e('harmful')`. "Until you attack, cast a Power, or use a Special Ability" is a granted rule with `attackDeclared`, `castDeclared`, and `abilityUsed`, each with a `revoke` of it. |
+| `treasure` | who found it | for every find, with `$items` and `$potions` (entries) and `amount` = coins. It reaches the whole Active Party. "The first time each adventure your party gains potions as treasure, gain one more of one of those types": `{ at: 'treasure', who: 'allyOrSelf', once: 'adventure', if: "n('potions') > 0", do: [{ op: 'item', to: 'self', e: '$potions' }] }` |
+| `rung` | who rang a bell or a chime with the op `ring { kind? }` | `kind` = `bell` or `chime` |
 | `moveStart moveStep moveEnd enters leaves teleported` | who moves | `kind` = mode (`shift` too), `amount` = inches, `e('moved')` = squares, and `e('act')` = 1 for the Move or Shift action, against movement that a rule grants. `moveEnd`: `e('done')` = 1 if nothing cut it short ("after completing a Move"), inches of the longest `e('run')` and `e('jump')`, squares entered of `e('difficult')` and `e('cover')`, and `$left`, the last square that they left. |
 | `forcedEnd collided fell` | who was moved | `amount` = inches, `e('how')` = `push pull slide`, `e('dir')`, `e('ent')` = what moved them (`'act.push'`: the action). `collided`: `tgt` = whom they struck. `fell`: `e('moved')`. |
 | `condGained condEnded hiddenLost` | who | `cname`, and for `condGained` `by`, `e('ent')` (`'trait.entangle'`), and `e('what')`. For Prone, `e('how')` = `push pull slide` if the same Source moved them, or `fall`. |
@@ -247,17 +256,21 @@ The full list with every argument is `Op` in `types.ts`.
 - `shift move { who, d, toward?, away?, straight?, dir?, must?, through?, clear?, noReflex? }`: movement that a rule grants. Whoever moves chooses the way, and may stay. `toward` and `away`: they end nearer, or farther. `straight: true`: one line, and every step of it nearer or farther: "in a straight line toward 1 enemy", "directly away". `must: true`: no staying, and a line goes as far as it can. `dir` as in `slide`. `through: true`: enemy spaces as well, but no end in one. `clear: true`: never beside an enemy. `n('walked')` is how far they came, and `$passed` everyone whose space they entered. A Trample: `[{ op: 'move', who: 'self', d: 'self.spd', toward: 'self.primary', straight: true, must: true, through: true }, { op: 'damage', to: '$passed', roll: '1d8', type: 'blunt' }]`.
 - `teleport { who, d, of?, near?, where?, los?, clear?, may?, to? }`: `where: "nearTerrain($sq, 'cover', 'adj')"` picks the squares, and `near: ['$gate', 'adj']` is "adjacent to". LOS is that of the user, and `clear: true` is "not adjacent to an enemy". The same word stands in a `t: 'square'` whose square a `to: 't0'` uses.
 - `halt { who, back? }`, in `enters leaves moveStart moveStep`: ends the movement there, a Push too, and with `back: true` on the square before, for a threshold that is not crossed. Caltrops: `{ at: 'enters', who: 'enemy', once: 'adventure', do: [{ op: 'halt', who: 'it' }] }` in the rule of a zone. Their activation goes on unless `endAct` follows.
-- `attack { who, at, how?, with?, same?, count?, adv?, dis?, noAbility?, chain?, mods?, may? }`: a granted attack. `with: "atk.twoHanded && atk.ab == 'STR'"` says which weapons will do, and `same` allows only the one of the attack in progress. `$killed`, `n('hit')`, and `n('crit')` hold the result.
+- `divert { who }`, at `attackDeclared`: rejects these targets of the attack for good (1457). The others stay. When none is left, the attacker chooses another legal target, and without one the attack is lost and its cost with it (4566, 6000, R-200).
+- `attack { who, at, how?, with?, same?, count?, adv?, dis?, noAbility?, chain?, mods?, may? }`: a granted attack. `with: "atk.twoHanded && atk.ab == 'STR'"` says which weapons will do, and `same` allows only the one of the attack in progress. Two Light weapons in hand are offered as a pair as well (3590). `$killed`, `n('hit')`, and `n('crit')` hold the result.
 - `grant { to, rule, until?, v? }`: an ongoing effect. Name the inner rule: the name is what stacks and what the player reads. `v` fixes numbers now: `v: { n: '1d4' }`, read as `v('n')`. `weapon: 't0'` (an item of the user) or `weapon: 'choose'` (one of the target's) makes it speak for that weapon alone. `revoke { to, rule, own? }` ends one: with `own: true` only a copy that the user made, `{ op: 'revoke', to: 'all()', rule: '...', own: true }` for a mark that moves on.
 - `coat { item: 't0', to?, rule?, until?, uses? }`: puts the entry's own rule, or `rule`, on a weapon in hand, in place of what is on it. A coating with `venom` is used up by the first attack that damages. Any other stays until the end of the round (`until: 'adventure'` for longer), or for `uses` attacks. `do: [{ op: 'coat', item: 't0', until: 'adventure', uses: 3 }]`
 - `zone`, `endZone`, `area`, `pickArea`, `terrain`, `weather`: see Zones and terrain below. In a zone, `dim: 0` with `dark`: no LOS to or from its squares that lie in the dark, for whoever does not see in it. Without `dark`: LOS there ends after so many inches for everybody. `rim: true` for "touches the wall": `enters` is then every step to a square beside it, and its rule speaks for those who stand beside it. "The first time each enemy touches it this round" is `{ at: 'enters', who: 'any', if: 'enemy(own, it)', once: 'round' }`.
-- `summon { key, n?, at?, within?, range? }`: by choice within `range`, or `at` a place, and with `within: 3` each by choice within 3" of that place. `remove { who, how }`, `wake { who, r?, at? }`, `endAct { who, skip? }`, `extraAct`.
+- `summon { key, n?, at?, within?, range? }`: by choice within `range`, or `at` a place, and with `within: 3` each by choice within 3" of that place. Only the Summon of a Power or a scroll activates right away, unless you say `act: true` or `act: false`. "They cannot activate during the round they are summoned" (3148) is `act: 'nextRound'`. A Summon that a scroll describes is `'<scroll id>.summon'`. `remove { who, how }`, `wake { who, r?, at? }`, `endAct { who, skip? }`, `extraAct { who }`: an activation at once with the AP that they have, also for somebody who had theirs, and none after it this round.
 - `if`, `each { of, do }`, `repeat { n, do }`, `choose { title, opts }`, `may { label, cost?, do, else? }`, `pickUnits { from, as, title, who?, random? }`, `pickSquare` (the same, and it saves a place), `table { die, rows }`, `set { key, v }`. A `cost` may hold an item, `{ item: { e: 'gear.waterskin', q?: 1 } }`: without it nobody is asked, and it is used up. With `random: true`, or in a rule that nobody holds, a pick is a roll: "one random Hero" is `{ op: 'pickUnits', from: { t: 'unit', who: 'hero' }, random: true, as: 'x', title: '...' }`.
+- `wound { to, n? }`: marks Wounds on a Hero (1), and the third is death. A negative `n` takes them away: `n: -1`, and all of them with `n: '-tgt.wounds'`. `tgt.wounds` is how many they have.
+- `cv { to, v }`: what a Monster is worth in the final count, before or after its defeat: `{ at: 'defeats', once: 'adventure', do: [{ op: 'cv', to: 'tgt', v: 'tgt.cv + 2 + 4 * apl' }] }`. One worth no Coins stays so.
+- "They drop any carried objective": `{ op: 'object', how: 'drop', of: 'carried', to: 'tgt', if: "o('goal')" }`.
 - `shake { to }`: what a Monster suffers for lost AP (9.1): no AI Steps in their next activation, and Disadvantage on their first attack damage roll. `ap` with a negative `n` does it by itself, so write `shake` only where the text says it without AP. It does nothing to others.
 - `extra`, `survive`, `nowound`, `reroll { adv? }`, `use`: only inside the hooks that the type comments name.
-- `coins`, `treasure`, `item`, `note`.
+- `coins`, `treasure`, `item`, `note`, `ring { kind: 'bell' | 'chime' }`.
 
-`until`: `roundEnd` (default), `nextRoundEnd`, `nextRoundStart`, `actEnd` (the holder's current or next activation), `nextActEnd`, `nextActStart`, `ownActEnd`, `ownNextActEnd`, `ownNextActStart` (of the maker), `curActEnd` (of the activation in progress, whoever it is, or else of the round), `roundEnd+2` ("the end of the second round after this one"), `adventure`, `source`, `zone`.
+`until`: `roundEnd` (default), `nextRoundEnd`, `nextRoundStart`, `actEnd` (the holder's current or next activation), `nextActEnd`, `nextActStart`, `ownActEnd`, `ownNextActEnd`, `ownNextActStart` (of the maker), `curActEnd` (of the activation in progress, whoever it is, or else of the round), `roundEnd+2` ("the end of the second round after this one"), `adventure`, `source`, `zone`, and for `grant` alone `lasting`: beyond the adventure, until something in the Town Phase removes it. Give such a rule its own ledger id (`rule: 'mon.x.the-condition'`): the result of the battle names it, and the Hero record keeps it.
 
 ### Zones and terrain
 
@@ -300,7 +313,7 @@ A feature of the map may hold two programs, by the path of a trigger in a rule t
 - Windows: `redirect declare cast resolve leave shift enter check blood zero actStart actEnd defeat`.
 - `protects`: whose one protective Reaction it uses (`self`, `choose` with `who`, or `none`).
 - `effect`: `cancel`, `redirect`, `reduce { roll, types?, for? }`, `ward` (ignores the conditions and forced movement), `reroll` (`adv: true`: with Advantage), `dodge`, `block`, `parry`.
-- `commit`: the cost is held until that moment comes, and released if it does not.
+- `commit`: the cost is held until that moment comes, and released if it does not. The moment is a hook, `'baseOne'` (a retained base die shows 1), or `'force'` (the source would make them Prone or move them: Firm Stance, 2621).
 - `after`: resolves when the Source is finished.
 
 ## 11. Custom handlers
@@ -341,7 +354,7 @@ it('gen.sentinel (2661): reacts to a Shift only once each round', () => {
 ```
 
 - `who`: `hero` (printed profile id), `m` (Monster or Summon id), `plain: [STR, DEX, INT, SPI]` (20 HP, no gear), `rec` (`items`, `talents`, `powers`, `lvl`), `rules`, `side`, `cond`, `hp`, `av`, `nrg`, `group`, `asleep`.
-- Buttons: `move shift attack:<w> attack:<w>:thrown attack:0+1 nat:<id> push trip:<w> power:<id> item:<i> ability:<path> interact:<obj>:<path> stand hide wait douse spot reload:<w> bandage gear end`. The path of an ability is `<id>#act.<act id>`. Options: `{ opts: ['two', 'sweep', 'type:fire', 'emp:0'] }`.
+- Buttons: `move shift attack:<w> attack:<w>:thrown attack:0+1 nat:<id> push trip:<w> power:<id> item:<i> ability:<path> interact:<obj>:<path> stand hide wait douse spot reload:<w> bandage gear end` (`reload:-1` and lower: a natural attack). The path of an ability is `<id>#act.<act id>`. Options: `{ opts: ['two', 'sweep', 'type:fire', 'emp:0'] }`.
 - `t.no(button, ...targets)` gives the reason why something is not legal, or `null`.
 - Reactions and other questions are declined unless you line up an answer with `t.say('react.dodge')` first. `t.asked` holds what was asked, and `t.stop = true` lets you answer by hand.
 - `t.dice([10, 5, 'Longsword'], ...)` scripts the coming rolls: die, face, and a word of the reason. From then on an unscripted roll fails the test. `t.free()` goes back to seeded dice, and `t.left` is how many are unused.
@@ -349,7 +362,11 @@ it('gen.sentinel (2661): reacts to a Shift only once each round', () => {
 
 ## 13. Monsters
 
-`data/effects/monsters-basic.ts` and its test are the model. The engine does the whole script of 9.5 by itself (`src/monsters/`): movement, targets, ties, and the normal attacks. You write only what is printed beyond it. The adapter already has the statistics, the attacks, `Immune`, `Resistant`, `Vulnerable`, the tags, which abilities a Monster has, the order of the AI Steps, their `on d6 N+`, their `Recharge X-Y`, and whether they end the activation. Universal abilities (9.6) are `sa.*` rules that every Monster shares: a printed number arrives as `v('x')`. Write only those that nobody has written.
+`data/effects/monsters-basic.ts` and its test are the model. The engine does the whole script of 9.5 by itself (`src/monsters/`): movement, targets, ties, and the normal attacks. You write only what is printed beyond it. The adapter already has the statistics, the attacks, `Immune`, `Resistant`, `Vulnerable`, the tags, which abilities a Monster has, the order of the AI Steps, their `on d6 N+`, their `Recharge X-Y`, and whether they end the activation. Universal abilities (9.6) are `sa.*` rules that every Monster shares: a printed number arrives as `v('x')`. Write only those that nobody has written. An entry of its own with the name of a universal ability (10130), and one for its Multi-Attack (10309), are attached as well, as soon as you have written a rule for them.
+
+**Tags.** `it.tag('from:greenmark')` is the climate under which 9.7 lists a Monster (`greenmark ashlands undermarches pale-city sun-drowned mire`), and `it.tag('ratkin')` its family: `orc goblin bandit ratkin white-court lizardfolk vrymk vaultfang forsaken troglodyte spider`. "Allied Ratkin" is `allies(self, 6, it.tag('ratkin'))`.
+
+**Bosses (10165).** The engine replaces what an enemy effect may not do to a Boss: Stunned, Sleeping, and Immobilized, `endAct`, `remove`, less AP, and a granted rule with `noAct noMove noAttack priority` or `speedMax: 0`. The Boss is shaken, and the rest of your effect works. A zone or an Aura with such a mod does not hold a Boss either, but it shakes nobody: write the op `shake` where the text calls for it. If an entry says something of its own about Bosses, write that with `it.boss`.
 
 **Everybody is an enemy or an ally by the engine's functions.** Use `enemies(...)`, `allies(...)`, and `who: 'enemy'`. Never test `side`, because a Monster can be hostile to all.
 

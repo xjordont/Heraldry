@@ -4,7 +4,8 @@ import { D } from './data.ts';
 import { VOC, WORDS, type ECtx } from './expr.ts';
 import { carried } from './flow.ts';
 import { sqOf } from './place.ts';
-import { amount, mods } from './query.ts';
+import { amount, entries, mods, OWN_ATTACK } from './query.ts';
+import { CAUSES, causesOf } from './facts.ts';
 import { cells, distTo, on } from './space.ts';
 import { marked } from './target.ts';
 import type { ItemInst, SrcKind, State, Uid, Unit } from './types.ts';
@@ -27,6 +28,15 @@ const KIND: Partial<Record<SrcKind, string>> = { attack: 'attack', power: 'power
 const FROM = new Set(['attack', ...Object.values(ORIGIN), 'ability']);
 const originOf = (c: ECtx): string => { const x = c.src!; return KIND[x.k] ?? ORIGIN[x.ent.slice(0, x.ent.indexOf('.'))] ?? 'ability'; };
 
+/** Could the Source do this to anybody, in the form that was chosen? Of an attack: its traits, and what its user's rules do with attacks like it. */
+function causes(c: ECtx, k: string): boolean {
+  const x = c.src!, P = C.powers.get(x.ent), has = (p: string | null | undefined): boolean => { const l = p ? C.progs.get(p) : undefined; return !!l && causesOf(C, l).has(k); };
+  if (x.k !== 'attack') return [P?.prog, P?.emp[Number(x.v?.emp ?? 0) - 1]?.prog, x.v?.prog as string | undefined].some(has);
+  const tr = (x.v?.traits as string[] | undefined) ?? [];
+  if (tr.includes('entangle') && (k === 'immobilized' || k === 'condition')) return true;
+  if (tr.includes('heavy') && (k === 'prone' || k === 'condition' || k === 'force')) return true;
+  return x.by >= 0 && entries(c.s, x.by).some((en) => (en.wi < 0 && !en.nat ? true : en.nat ? en.nat === x.nat : en.wi === x.weapon) && en.r.on.some((t) => t.who === 'self' && OWN_ATTACK.has(t.at) && has(t.prog)));
+}
 const TRAD = new Set(['any', 'arcane', 'divine', 'druidic', 'sorcery', 'psychic']);
 const SPENT = new Set(['move', 'shift', 'attack', 'push', 'trip', 'power', 'scroll', 'item', 'ability', 'interact', 'stand', 'hide', 'spot', 'reload', 'wait', 'douse', 'react', 'other']);
 const unit = (s: State, u: Uid): Unit | null => (u >= 0 ? s.units[u] ?? null : null);
@@ -59,8 +69,8 @@ Object.assign(VOC.member, {
 } satisfies typeof VOC.member);
 Object.assign(VOC.atk, {
   tg: (c: ECtx) => c.src!.tg, aff: (c: ECtx) => c.src!.aff, exploded: (c: ECtx) => Number(c.src!.v?.exploded ?? 0),
-  of: ((c: ECtx, k: string) => originOf(c) === k) as never,
+  of: ((c: ECtx, k: string) => originOf(c) === k) as never, causes: ((c: ECtx, k: string) => causes(c, k)) as never,
 } satisfies typeof VOC.atk);
 /** Ids of gear and other items of the rulebook. */
 const thing = { has: (x: string): boolean => !C.names.size || C.names.has(x) } as ReadonlySet<string>;
-WORDS.item = [undefined, thing]; WORDS.wpn = [undefined, weaponWord]; WORDS.holds = [undefined, weaponWord]; WORDS.knows = [undefined, TRAD]; WORDS['.spentOn'] = [SPENT]; WORDS['atk.of'] = [FROM]; WORDS.damagedBy = [undefined, undefined, new Set(['round', 'act'])];
+WORDS.item = [undefined, thing]; WORDS.wpn = [undefined, weaponWord]; WORDS.holds = [undefined, weaponWord]; WORDS.knows = [undefined, TRAD]; WORDS['.spentOn'] = [SPENT]; WORDS['atk.of'] = [FROM]; WORDS['atk.causes'] = [CAUSES]; WORDS.damagedBy = [undefined, undefined, new Set(['round', 'act'])];

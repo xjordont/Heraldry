@@ -6,6 +6,7 @@ import { LEAVE } from '../engine/hp.ts';
 import { SETUP, begin } from '../engine/start.ts';
 import type { BattleSetup } from '../engine/api.ts';
 import { SECRETS } from '../engine/view.ts';
+import type { Coin } from './types.ts';
 import type { EffectFile, GameOptions, Json, MapData, Side, State, StepResult } from '../engine/types.ts';
 import type { CustomFile } from '../engine/content.ts';
 import type { Raw } from '../data/adapter.ts';
@@ -36,7 +37,14 @@ LEAVE.kill = (g, u, by) => {
   const s = g.s, side = by >= 0 ? s.units[by]?.side : 2;
   if (u.kind !== 'monster' || side === undefined || side === 2 || !party(s, side)) return;
   ((s.scen.$kills ??= {}) as Record<string, Side>)[u.id] = side;
-  if (u.mon && !u.mon.noCv && u.mon.cv > 0) credit(g, side, { n: u.mon.cv, why: u.name, kind: 'cv', ent: u.key });
+  if (u.mon && !u.mon.noCv && u.mon.cv > 0) credit(g, side, { n: u.mon.cv, why: u.name, kind: 'cv', ent: u.key, u: u.id });
+};
+/** 5018, 5140: the final count pays what a defeated Monster is worth then. */
+LEAVE.worth = (g, u) => {
+  const side = (g.s.scen.$kills as Record<string, Side> | undefined)?.[u.id], n = u.mon?.cv ?? 0, l = side === undefined ? undefined : party(g.s, side)?.coins as Coin[] | undefined;
+  if (!l || side === undefined) return;
+  const i = l.findIndex((c) => c.kind === 'cv' && c.u === u.id);
+  if (i < 0) { if (n > 0) credit(g, side, { n, why: u.name, kind: 'cv', ent: u.key, u: u.id }); } else if (n > 0) l[i].n = n; else l.splice(i, 1);
 };
 SETUP.build = (s) => { if (SCN.scenarios.has(s.opts.scenario)) s.stack.push({ op: 'battle', step: 0, v: {} }, { op: 'adventure', step: 0, v: {} }); };
 SETUP.map = (o: GameOptions, setup: BattleSetup): MapData => {

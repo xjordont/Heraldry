@@ -45,6 +45,8 @@ class Risk {
   out = new Set<string>();
   private C: Content;
   private who: string;
+  /** Inside a rule that is given to somebody, 'self' is they. */
+  private deep = 0;
   constructor(C: Content, who: string) { this.C = C; this.who = who; }
   /** Names of a type or a condition, also inside an expression that chooses one. */
   private word(t: unknown): void {
@@ -62,13 +64,17 @@ class Risk {
   rule(r: RuleSpec | string | undefined): void {
     const s = typeof r === 'string' ? this.C.rules.get(r)?.spec : r;
     if (!s) return;
+    this.deep++;
     this.mods(s.mods);
     for (const t of s.on ?? []) this.ops(t.do);
     for (const a of s.aura ?? []) { this.mods(a.mods); for (const t of a.on ?? []) this.ops(t.do); }
+    this.deep--;
   }
   ops(l: Op[] | undefined): void { for (const o of l ?? []) this.op(o); }
   op(o: Op): void {
     const x = o as any;
+    // Of a whole program, only what it does to others counts.
+    if (this.who === '' && !this.deep && (x.to === 'self' || x.to === 'own') && (o.op === 'cond' || o.op === 'grant')) return;
     switch (o.op) {
       case 'cond': this.word(o.c); break;
       case 'damage': this.word(o.type); for (const a of o.also ?? []) this.word(a.type); break;
@@ -89,6 +95,21 @@ class Risk {
     }
   }
 }
+const caused = new WeakMap<object, ReadonlySet<string>>();
+/** What a program may do to others: the names of conditions, 'condition' for any negative one, and 'force' for forced movement (2663). */
+export function causesOf(C: Content, ops: Op[]): ReadonlySet<string> {
+  const hit = caused.get(ops);
+  if (hit) return hit;
+  const r = new Risk(C, '');
+  r.ops(ops);
+  const out = new Set([...r.out].filter((x) => NEGATIVE.has(x as never)));
+  if (out.size) out.add('condition');
+  if (r.out.has('move')) out.add('force');
+  caused.set(ops, out);
+  return out;
+}
+/** Words of atk.causes(). */
+export const CAUSES: ReadonlySet<string> = new Set([...NEGATIVE, 'condition', 'force']);
 const known = new WeakMap<Op, readonly string[]>();
 /**
  * What the Check at `path` resists by its own program: the conditions, damage types, and forced movement of its `fail` and `fumble`, those of the

@@ -139,6 +139,7 @@ export type Expiry =
   | { t: 'actEnd'; u: Uid; n: number }        // end of u's nth activation from now (0: the current one)
   | { t: 'actStart'; u: Uid; n: number }      // start of u's nth activation from now
   | { t: 'adventure' }
+  | { t: 'lasting' }                          // never in a battle: the Hero takes it along (10405)
   | { t: 'src'; id: number }                  // ends when Source id finishes
   | { t: 'zone'; id: number };                // ends with zone id
 
@@ -620,6 +621,7 @@ export interface Outcome {
   grade: string;
   why: string;
   coins: [number, number];
+  /** As src/scenarios/judge.ts writes it, and `lasting`: { u, rule, v? } for each effect that a Hero takes along. */
   detail?: Json;
 }
 
@@ -783,7 +785,9 @@ export interface Cost { ap?: number; nrg?: number; luck?: number; hp?: Val; woun
  * How often a modifier, a trigger, or an ability works. 'act', 'turn', and 'round': once in that span. 'adventure': once for each combatant for as long as
  * the rule lasts. 'source': once for each attack, Power, or other Source. 'next': once, and then the granted rule ends. 'recharge': a Monster's Recharge.
  */
-export type Limit = 'act' | 'turn' | 'round' | 'adventure' | 'source' | 'next' | 'recharge';
+export type Limit = 'act' | 'turn' | 'round' | 'adventure' | 'source' | 'next' | 'recharge'
+  /** Once an adventure for the whole party, however many of its members have the rule (2562). */
+  | 'party';
 
 /** Questions that a rule may answer or change. The list is closed: an unknown key fails the build. */
 export type QKey =
@@ -798,7 +802,9 @@ export type QKey =
   /** Named: equipment that does nothing for the holder: 'chest', 'shield', 'hands', 'weapons', 'armour' (docs/EFFECTS.md, section 5). */
   | 'gearOff'
   // Checks made by the holder
-  | 'check' | 'checkAdv' | 'checkDis' | 'checkAuto' | 'dodge' | 'cast' | 'castAdv' | 'castDis' | 'critCast'
+  | 'check' | 'checkAdv' | 'checkDis' | 'checkAuto' | 'dodge' | 'cast' | 'castAdv' | 'castDis'
+  /** With `v`: a Casting Check that passes with this total or more is a Critical Cast, unless the die is a natural 1 (4987). Without `v` every one is, whatever the die shows, and a natural 1 does no harm (4999). */
+  | 'critCast'
   // damage rolls of the holder's attacks and effects
   | 'dmg' | 'dmgAdv' | 'dmgDis' | 'noAdv' | 'noDis' | 'baseDice' | 'bonusDice' | 'dieStep' | 'critOn' | 'noCrit' | 'noExplode'
   | 'ignoreAv' | 'ignoreCover' | 'ignoreResist' | 'ignoreElev' | 'noChain' | 'dmgType' | 'setDie' | 'rerollOnes' | 'bumpDie' | 'maxDie'
@@ -860,6 +866,14 @@ export type QKey =
   | 'costAp' | 'costNrg' | 'costBlood' | 'standCost'
   // Monsters
   | 'priority' | 'perception' | 'noAiSteps' | 'noWake'
+  /** Inches that the holder counts as closer to `tgt`, a Monster that chooses its Primary Target, and for nothing else (2180). */
+  | 'aiCloser'
+  /** Nothing that this Source does has any effect on the holder: `if: "atk.power || atk.scroll || atk.of('special')"` (12583). */
+  | 'unaffected'
+  /** Disadvantage on the Casting Check of a Power or scroll that targets the holder or includes them in its area (14365). `tgt` casts. */
+  | 'castDisOn'
+  /** A d20 of the holder that shows this number or more is rolled again, and the lower result counts (14594). */
+  | 'rerollHigh'
   // rewards and campaign numbers that a battle consults
   | 'coins' | 'treasureAdv'
   /** Named: actions the holder cannot take ('push trip', 'item', 'ability', 'free', ...). See docs/EFFECTS.md. */
@@ -928,6 +942,12 @@ export type Hook =
   | 'condGained' | 'condEnded' | 'hiddenLost' | 'dodged' | 'blocked' | 'parried' | 'reactionUsed' | 'apSpent'
   | 'interacted' | 'pickedUp' | 'dropped' | 'claimed' | 'extracted' | 'itemUsed' | 'scrollRead' | 'woke' | 'summoned' | 'placed'
   | 'attached' | 'removed'
+  /** An ability, a tool, or an item is used, and paid for: before its effect. e('kind') is the path of the act, e('ent') its entry, e('what') `ability interact item step` (`step`: an AI Step), and e('harmful'). */
+  | 'abilityUsed'
+  /** A bell or a chime rings (op `ring`). `kind` is which. */
+  | 'rung'
+  /** The party has found treasure. `self` is who found it, `$items` and `$potions` are the entries among it, and `amount` the coins. Everyone in the Active Party answers, on their feet or not. */
+  | 'treasure'
   /** An attack, Power, ability, or other Source is over. `self` is its user. A zone answers when it touched a square of the zone, and `within` measures from the nearest square that it touched. */
   | 'resolved'
   /** An action that `self` declared is finished, effect and all. `kind` says which, and e('ok') whether it did what it was for. What a rule grants does not fire it. */
@@ -1096,7 +1116,7 @@ export interface RuleSpec {
   /** Compares same-named copies. Default: the first number in `v`, the modifiers, the Auras, or the triggers, with dice by their average, and the lower one for a limit such as speedMax. */
   strength?: Val;
   /** The words of EffectTag, `ice` and `sand` for a Weather or Cavern Condition (`noWeather`), `dangerous` for the rule of dangerous ground, and `parry` for what counts as a Parry. */
-  tags?: (EffectTag | 'ice' | 'sand' | 'dangerous' | 'parry')[];
+  tags?: (EffectTag | 'ice' | 'sand' | 'dangerous' | 'parry' | 'undying')[];
   /** Unique behaviour lives in <batch>.custom.ts under this name. */
   custom?: string;
   /** Multi-Attack only: its variants, of which the first whose `if` holds is used (docs/EFFECTS.md, section 13). */
@@ -1206,8 +1226,14 @@ export type Op =
   /** A Weather Shift (5315), or with `do` the end of the adventure's Weather or a new roll for it (11931). */
   | { op: 'weather'; rule?: RuleSpec | string; until?: Until; v?: Record<string, Val | Dice>; do?: 'end' | 'roll'; if?: Expr }
   | { op: 'ap' | 'nrg' | 'luck'; to: Who; n: Val | Dice; if?: Expr; bonus?: boolean }
-  | { op: 'summon'; key: string; n?: Val; /** 'choose' (default), 'near' the user, or a place. */ at?: 'point' | 'choose' | 'near' | Place; range?: Val; /** With a place: each may stand anywhere within this many inches of it, in LOS and range of the user. */ within?: Val; monster?: boolean; /** Activates right after the current activation. Left out: only if a Power or a scroll created it (3.3, 8.2). Otherwise its side may choose it later. */ act?: boolean; if?: Expr }
-  | { op: 'remove'; who: Who; how: 'banished' | 'gone' | 'defeated' | 'dead'; until?: Until; if?: Expr }
+  | { op: 'summon'; key: string; n?: Val; /** 'choose' (default), 'near' the user, or a place. */ at?: 'point' | 'choose' | 'near' | Place; range?: Val; /** With a place: each may stand anywhere within this many inches of it, in LOS and range of the user. */ within?: Val; monster?: boolean; /** Activates right after the current activation. Left out: only if a Power or a scroll created it (3.3, 8.2). Otherwise its side may choose it later. 'nextRound': not before the next round (3148). */ act?: boolean | 'nextRound'; if?: Expr }
+  /**
+   * Off the battlefield. 'gone': for the rest of the adventure, and a Hero is Defeated but not dead (13052). 'escaped': with what they carry. Until op `back`: 'swallowed' by
+   * whose rule this is (7766), and 'burrowed', which still activates (14053). `rule` (values `v`) holds for as long as they are away like that.
+   */
+  | { op: 'remove'; who: Who; how: 'banished' | 'gone' | 'defeated' | 'dead' | 'escaped' | 'swallowed' | 'burrowed'; rule?: RuleSpec | string; v?: Record<string, Val | Dice>; until?: Until; if?: Expr }
+  /** Brings back whoever is banished, swallowed, or burrowed: to the nearest legal space to `at`, or else to where they were, or beside the Monster that they were in. Out of a Monster they come Prone. */
+  | { op: 'back'; who: Who; at?: Place; if?: Expr }
   | { op: 'if'; if: Expr; then: Op[]; else?: Op[] }
   | { op: 'each'; of: Who; do: Op[]; if?: Expr }
   | { op: 'repeat'; n: Val; do: Op[] }
@@ -1218,17 +1244,25 @@ export type Op =
   | { op: 'table'; die: number; rows: [from: number, to: number, ops: Op[]][]; adv?: boolean; dis?: boolean; as?: string }
   | { op: 'set'; key: string; v: Val | Dice }
   | { op: 'endAct'; who: Who; if?: Expr; /** Someone who has not activated yet loses this round's activation. */ skip?: boolean }
+  /** An activation at once, out of turn. Afterwards they have activated this round, whether they had before or not (1078). */
   | { op: 'extraAct'; who: Who; if?: Expr }
+  /** A bell or a chime rings: fires the hook `rung`. */
+  | { op: 'ring'; kind?: 'bell' | 'chime'; if?: Expr }
   | { op: 'wake'; who: Who | 'all' | 'group'; r?: Val; /** What `r` is measured from: 'point' if there is one, or else the user. */ at?: Place; if?: Expr }
   /** `banked` only if the text says that the coins are banked at once. `kind`: 'secondary' for the entries of 10.2, otherwise 'primary', unless you say 'loot' or 'other'. */
   | { op: 'coins'; to?: 'party' | 'rival'; n: Val | Dice; why?: string; banked?: boolean; kind?: 'primary' | 'secondary' | 'loot' | 'other' }
   | { op: 'treasure'; tier?: Val; mode?: 'adv' | 'dis' | 'normal'; n?: Val; to?: Who }
+  /** `e`: an entry, or `'$potions'`, a saved list of entries, of which the controller chooses one. */
   | { op: 'item'; to: Who; e: string; n?: Val; take?: boolean }
   | { op: 'use'; r: string; key?: Limit }
   /** Hook zeroBefore: the combatant is left on this many HP instead of being reduced to 0. */
   | { op: 'survive'; to: Who; hp: Val; if?: Expr }
-  /** Hook zeroAfter: this fall marks no Wound and makes no Injuries Roll. */
-  | { op: 'nowound'; to: Who; if?: Expr }
+  /** Marks Wounds on a Hero (default 1), and the third is death, or with a negative `n` takes them away: '-tgt.wounds' is all of them (4293, 4418). */
+  | { op: 'wound'; to: Who; n?: Val; if?: Expr }
+  /** Sets the Coin Value of a Monster for the final count, also after its defeat (5018). A Monster that is worth no Coins stays so. */
+  | { op: 'cv'; to: Who; v: Val; if?: Expr }
+  /** Hook zeroAfter: this fall marks no Wound, unless it is the third, and makes no Injuries Roll. `injury`: they make the Injuries Roll all the same (11288). */
+  | { op: 'nowound'; to: Who; injury?: boolean; if?: Expr }
   /** A Monster meets the substitute for lost AP (9.1): no AI Steps in their next activation, and Disadvantage on their next attack damage roll. Others are left alone. */
   | { op: 'shake'; to: Who; if?: Expr }
   /** Rerolls the Check that this program answers (hook checkRolled, window 'check'). The new result stands. `adv`: with Advantage. */
@@ -1248,8 +1282,8 @@ export type Op =
   /** Spends a Recharge ability, by its id. */
   | { op: 'spend'; id: string; if?: Expr }
   | ObjectOp
-  /** Counts something for the scenario or for a limit: adds `n` (default 1), or sets it `to` a number, for the user, their party, and the object at hand. `max` and `min` bound the total of what `per` picks out. */
-  | { op: 'tally'; key: string; n?: Val; to?: Val; min?: Val; max?: Val; per?: string; as?: string; if?: Expr }
+  /** Counts something for the scenario or for a limit: adds `n` (default 1), or sets it `to` a number, for `who` (default self), their party, and the object at hand. `max` and `min` bound the total of what `per` picks out. */
+  | { op: 'tally'; key: string; who?: Who; n?: Val; to?: Val; min?: Val; max?: Val; per?: string; as?: string; if?: Expr }
   /** A reward that is paid once: by default to the first party alone, with `per` once for each of these. `do` runs for whoever claims it. */
   | { op: 'claim'; key?: string; per?: string; do: Op[]; else?: Op[]; if?: Expr }
   /** An NPC follows a Hero (11029), or stops when `with` is left out. The last one to lead them leads. */
@@ -1329,5 +1363,7 @@ export type Until =
   | 'ownActEnd' | 'ownNextActEnd' | 'ownNextActStart' | 'adventure' | 'source' | 'zone'
   /** The end of the activation in progress, whoever's it is, or of the round when there is none. */
   | 'curActEnd'
+  /** Beyond the adventure, until something removes it: the result lists it for each Hero (op `grant` only). */
+  | 'lasting'
   /** The end of a later round: 'roundEnd+2' is the second round after this one. */
   | `roundEnd+${number}`;

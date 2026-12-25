@@ -24,7 +24,7 @@ export interface Entry {
   o?: number;
 }
 interface AuraRef { a: CAura; en: Entry }
-interface HookRef { t: CTrig; en: Entry; aura?: CAura }
+export interface HookRef { t: CTrig; en: Entry; aura?: CAura }
 interface Ix { units: (Entry[] | undefined)[]; /** Keys that any rule in play has, for so many combatants. */ keys?: Set<string>; n?: number; /** Zones that suppress what Powers have left on combatants, by index. */ quell?: number[]; auras: AuraRef[] | null; hooks: Map<Hook, HookRef[]> | null; global: Entry[] | null; zones: Entry[] | null; objs: Entry[] | null; memo: Map<string, any> }
 const IX = new WeakMap<State, Ix>();
 /** Call after anything that adds, removes, or suspends rules, items, or zones, and when a combatant enters or leaves 0 HP or play. */
@@ -85,7 +85,7 @@ function strength(s: State, u: Uid, e: Entry): number {
 function life(s: State, e: Entry): number {
   let x = e.z !== undefined ? s.zones[e.z]?.until : e.inst?.until;
   if (x?.t === 'zone') { const id = x.id; x = s.zones.find((z) => z.id === id)?.until; }
-  if (!x || x.t === 'adventure' || x.t === 'zone') return 1e9;
+  if (!x || x.t === 'adventure' || x.t === 'zone' || x.t === 'lasting') return 1e9;
   if (x.t === 'roundEnd' || x.t === 'roundStart') return 4 * x.r + (x.t === 'roundEnd' ? 3 : 0);
   if (x.t === 'src') return 0;
   const u = s.units[x.u];
@@ -267,6 +267,14 @@ const PER_WEAPON = new Set<QKey>(['sightFree', 'ignoreImmune', 'rerollLow', 'sur
 const OF_CHECKS: ReadonlySet<QKey> = new Set<QKey>([...CHECKS, 'checkDis', 'castDis']);
 /** Keys that hold their owner back whoever sets them. Everything else from an ally is a benefit, unless its number says otherwise (see `noBoon`). */
 const BURDEN: ReadonlySet<string> = new Set<QKey>(['dmgDis', 'noAdv', 'noCrit', 'noExplode', 'checkDis', 'castDis', 'defAdv', 'defCrit', 'vulnerable', 'noAct', 'noReact', 'noMove', 'noShift', 'noJump', 'noClimb', 'noHeal', 'noPower', 'noAttack', 'noHide', 'noUse', 'noGain', 'noBoon', 'noContest', 'noCover', 'speedMax', 'speedHalve', 'handsMax', 'noShield', 'attackMax', 'rangeMax', 'sight', 'noAiSteps', 'gearOff', 'shun', 'leash', 'barred', 'noTeleport', 'allDifficult', 'noRise']);
+/** What no enemy effect does to a Boss: it pays the penalty of 10165 instead (`shake`). A Speed that only drops, and attacks that are only limited, still count. */
+const CURBS: ReadonlySet<QKey> = new Set<QKey>(['noAct', 'noMove', 'noAttack', 'speedMax', 'priority']);
+const curbs = (m: CMod): boolean => (m.q === 'speedMax' ? !m.if && Number(m.raw) === 0 : m.q === 'noAttack' ? !m.if : CURBS.has(m.q));
+/** Does this rule hold a restriction that a Boss is spared? 'all': nothing is left of it then. */
+export function restrains(r: CRule): boolean | 'all' {
+  const l = Object.values(r.mods).flat(), n = l.filter(curbs).length;
+  return n > 0 && (n === l.length && !r.on.length && !r.acts.length && !r.reacts.length && !r.aura.length ? 'all' : true);
+}
 const LESS: ReadonlySet<string> = new Set<QKey>(['forcedOn', 'costAp', 'costNrg', 'costBlood', 'defDmg']);
 /** Does this modifier hold its owner back, as far as its text shows without a battle? */
 export const burden = (m: CMod): boolean => BURDEN.has(m.q) || (m.q !== 'dmgType' && m.q !== 'defDmg' && !NAMED.has(m.q) && (typeof m.raw === 'number' ? (LESS.has(m.q) ? m.raw > 0 : m.raw < 0) : typeof m.raw === 'string' && /^\s*-/.test(m.raw) && !LESS.has(m.q)));
@@ -294,7 +302,7 @@ export function mods(s: State, q: QKey, id: Uid, c: QCtx = {}): Applied[] {
   const u = s.units[id];
   const per = PER_WEAPON.has(q);
   let shy = false;
-  const quiet = u !== undefined && q !== 'size' && quelled(s, u);
+  const quiet = u !== undefined && q !== 'size' && quelled(s, u), boss = !!u?.mon?.boss && CURBS.has(q);
   const visit = (en: Entry, own: Uid): void => {
     const ms = en.r.mods[q];
     if (!ms || (quiet && en.z === undefined && ofPower(en))) return;
@@ -307,6 +315,7 @@ export function mods(s: State, q: QKey, id: Uid, c: QCtx = {}): Applied[] {
       if (m.may && u?.side !== 2 && !chosen(c, `${id}|${m.path}|${m.may}`)) continue;
       if (m.type && c.e?.ab !== undefined && /^(STR|DEX|INT|SPI)$/.test(m.type) && m.type !== c.e.ab) continue;
       if (m.if && !m.if(e)) continue;
+      if (boss && own >= 0 && own !== id && curbs(m) && !allied(s, s.units[own], u)) continue;
       const a: Applied = { m, en, c: e };
       if (shy && own !== id && helps(a) && spurns(s, id, own, 'bonus')) continue;
       if (wet && !helps(a)) continue;
@@ -415,7 +424,7 @@ export interface Led {
  * whoever holds the rule, the others to `who`: whom an Aura, a zone, or a rule of the battle is about, and otherwise the holder.
  */
 export function ledger(once: Limit, path: string, uses: ((c: ECtx) => any) | null, en: Entry, who: Uid, c: ECtx): Led {
-  const inst = en.inst, own = !!inst && (!!inst.until || en.z !== undefined);
+  const inst = en.inst, own = once !== 'party' && !!inst && (!!inst.until || en.z !== undefined);
   // What a carried object does once an adventure, it does once for whoever carries it.
   if (en.o !== undefined && en.u >= 0 && once === 'adventure') who = -1;
   return { o: once, k: own ? `${once}:${path}@${inst!.id}` : `${once}:${path}`, n: uses ? Math.max(1, Number(uses(c)) || 0) : 1, w: once === 'next' || once === 'recharge' ? en.u : who, i: inst?.id ?? -1, ...(en.z !== undefined ? { z: 1 as const } : {}), p: once === 'recharge' ? path.split('#')[0] : path };
@@ -426,6 +435,7 @@ const tick = (s: State, l: Led): string => (l.i <= -2 ? `~${l.k}${l.o === 'round
 function count(s: State, l: Led): number {
   const u = l.w >= 0 ? s.units[l.w] : null;
   if (l.o === 'recharge') return u?.mon?.spent[l.p] || u?.used[`round:recharge:${l.p}`] ? 1 : 0;
+  if (l.o === 'party') return Number((s.scen.$party as Record<string, number> | undefined)?.[`${u?.side}:${l.k}`] ?? 0);
   return u ? u.used[l.k] ?? 0 : l.o === 'next' || l.o === 'adventure' || l.i <= -2 ? holderOf(s, l)?.v?.[tick(s, l)] ?? 0 : 0;
 }
 /** What it changes about one attack or Power holds until that has ended. Everything else is used up at its first answer. */
@@ -453,6 +463,7 @@ export function mark(g: G, l: Led, src: Src | null | undefined, what: string, tr
     if (had) { const again = had.includes(what); if (!again) had.push(what); if (!again || !trig) return; } else all[k] = [what];
   }
   if (l.o === 'source') return;
+  if (l.o === 'party') { const k = `${u?.side}:${l.k}`, all = (s.scen.$party ??= {}) as Record<string, number>; all[k] = (all[k] ?? 0) + 1; return; }
   if (l.o === 'recharge') { if (u?.mon) { u.mon.spent[l.p] = true; u.used[`round:recharge:${l.p}`] = 1; } return; }
   const n = count(s, l) + 1;
   if (u) u.used[l.k] = n;
@@ -600,7 +611,7 @@ for (const c of condMembers) VOC.member[c] = (x, u) => hasCond(x.s.units[u], c);
 Object.assign(VOC.member, {
   hp: (c, u) => c.s.units[u].hp, maxHp: (c, u) => maxHp(c.s, c.s.units[u]), thp: (c, u) => c.s.units[u].thp,
   ap: (c, u) => c.s.units[u].ap - c.s.units[u].apHeld, nrg: (c, u) => c.s.units[u].nrg - c.s.units[u].nrgHeld, luck: (c, u) => c.s.units[u].luck,
-  lvl: (c, u) => c.s.units[u].lvl, wounds: (c, u) => c.s.units[u].wounds, sz: (c, u) => c.s.units[u].sz,
+  lvl: (c, u) => c.s.units[u].lvl, wounds: (c, u) => c.s.units[u].wounds, cv: (c, u) => (c.s.units[u].mon && !c.s.units[u].mon!.noCv ? c.s.units[u].mon!.cv : 0), sz: (c, u) => c.s.units[u].sz,
   STR: (c, u) => ability(c.s, c.s.units[u], 'STR'), DEX: (c, u) => ability(c.s, c.s.units[u], 'DEX'), INT: (c, u) => ability(c.s, c.s.units[u], 'INT'), SPI: (c, u) => ability(c.s, c.s.units[u], 'SPI'),
   hero: (c, u) => c.s.units[u].kind === 'hero', hireling: (c, u) => c.s.units[u].kind === 'hireling', summon: (c, u) => c.s.units[u].kind === 'summon', companion: (c, u) => c.s.units[u].kind === 'companion',
   monster: (c, u) => c.s.units[u].kind === 'monster', npc: (c, u) => c.s.units[u].kind === 'npc', thing: (c, u) => c.s.units[u].kind === 'thing', still: (c, u) => !!c.s.units[u].still, boss: (c, u) => !!c.s.units[u].mon?.boss,
@@ -620,7 +631,7 @@ Object.assign(VOC.atk, {
   melee: (c) => c.src!.melee, ranged: (c) => c.src!.ranged, thrown: (c) => !!c.src!.thrown, weapon: (c) => c.src!.k === 'attack' && !c.src!.v?.natural,
   attack: (c) => c.src!.k === 'attack', power: (c) => c.src!.k === 'power', scroll: (c) => c.src!.k === 'scroll', ability: (c) => c.src!.k === 'ability', item: (c) => c.src!.k === 'item', hazard: (c) => c.src!.k === 'hazard',
   spell: (c) => c.src!.k === 'power' && c.src!.trad === 'arcane', area: (c) => c.src!.area, harmful: (c) => c.src!.harmful, damaging: (c) => c.src!.damaging,
-  type: (c) => c.src!.types[0] ?? '', tier: (c) => c.src!.tier ?? 0, trad: (c) => c.src!.trad ?? '', crit: (c) => !!c.src!.crit, tm: (c) => !!c.src!.tm,
+  type: (c) => c.src!.types[0] ?? '', tier: (c) => c.src!.tier ?? 0, trad: (c) => c.src!.trad ?? '', crit: (c) => !!c.src!.crit && !(c.tgt >= 0 && (c.src!.v?.calm as Uid[] | undefined)?.includes(c.tgt)), tm: (c) => !!c.src!.tm,
   nth: (c) => Number(c.src!.v?.nth ?? 0), reflex: (c) => !!c.src!.v?.reflex, reaction: (c) => !!c.src!.viaReaction, unarmed: (c) => !!c.src!.v?.unarmed, light: (c) => !!c.src!.v?.light,
   total: (c) => Number(c.src!.v?.total ?? 0), base: (c) => Number(c.src!.v?.base ?? 0), dealt: (c) => (c.tgt >= 0 ? c.src!.dealt[c.tgt] ?? 0 : Object.values(c.src!.dealt).reduce((a, b) => a + b, 0)),
   targets: (c) => c.src!.tg.length, ent: (c) => c.src!.ent, primary: (c) => !!c.src!.v?.primary, offhand: (c) => !!c.src!.v?.offhand, twoHands: (c) => !!c.src!.v?.two,
@@ -648,7 +659,7 @@ Object.assign(VOC.fn, {
   cond: { args: 2, run: (c, u, n) => u >= 0 && hasCond(c.s.units[u], n) },
   v: { args: [1, 2], run: (c, n, d) => c.v?.[n] ?? (c.names?.[n] as number) ?? d ?? 0 },
   n: { args: [1, 2], run: (c, n, d) => (typeof c.names?.[n] === 'number' ? c.names[n] : Array.isArray(c.names?.[n]) ? (c.names![n] as unknown[]).length : d ?? 0) },
-  e: { args: 1, run: (c, k) => c.e?.[k] ?? 0 },
+  e: { args: 1, run: (c, k) => (k === 'won' && c.e?.winner !== undefined ? Number(c.e.winner === c.s.units[c.self]?.side) : c.e?.[k] ?? 0) },
   resists: { args: 1, words: RESISTS, run: (c, k) => ((c.e?.resists as string[] | undefined) ?? []).includes(k) },
   about: { args: 1, words: ABOUT, run: (c, k) => ((c.e?.about as string[] | undefined) ?? []).includes(k) },
   // Of the Source, or of the entry that gives a condition without one (4221).

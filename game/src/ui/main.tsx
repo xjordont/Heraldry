@@ -3,11 +3,13 @@ import { effect } from '@preact/signals';
 import { Component, render, type ComponentChildren } from 'preact';
 import { openStore } from '../save/store.ts';
 import { refreshSaves, register, screen, session, store, trouble, Unwritten } from './app.tsx';
-import { Battle, table } from './battle.tsx';
+import { Battle } from './battle.tsx';
 import { loadBook } from './book.ts';
 import { EntrySheet } from './card.tsx';
 import { Codex } from './codex.tsx';
 import { fakeSession } from './fake.ts';
+import { watchSaves } from './games.ts';
+import { installHook } from './hook.ts';
 import { Btn } from './kit.tsx';
 import { Settings } from './options.tsx';
 import { asking, TermSlip } from './rich.tsx';
@@ -54,10 +56,5 @@ void openStore({ trouble: (why) => { trouble.value = why; } }).then(async (st) =
   await refreshSaves();
 });
 
-/** For automated play. Not part of the game. */
-(window as unknown as { __hs: unknown }).__hs = {
-  state: () => session.peek()?.view.peek() ?? null,
-  asks: () => session.peek()?.ask.peek() ?? null,
-  decide: (json: string) => { const d = JSON.parse(json), t = table.peek(); return t ? t.decide(d) : session.peek()?.submit(d) ?? 'No battle is open.'; },
-  text: () => `${table.peek()?.text() ?? ''}\n${document.getElementById('app')!.innerText}`,
-};
+watchSaves();
+installHook();

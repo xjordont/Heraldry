@@ -7,7 +7,7 @@ import { D } from '../engine/data.ts';
 import { dice, num, test, type ECtx } from '../engine/expr.ts';
 import { cellsOf, nearestPlaces } from '../engine/geom.ts';
 import { interactNo } from '../engine/legal.ts';
-import { fit, handy, isGoal, lying, make, mayCarry, pocket, removeObj, tallied, tally, takes, unlay, unled, whose } from '../engine/object.ts';
+import { did, fit, handy, isGoal, lying, make, mayCarry, pocket, removeObj, tallied, tally, takes, unlay, unled, whose } from '../engine/object.ts';
 import { chooser, entOf, ex, MORE, name, setName, sub, targets, untilOf, type Run } from '../engine/ops.ts';
 import { bodyOf, placeAt } from '../engine/place.ts';
 import { moved, objOf, touch } from '../engine/query.ts';
@@ -170,16 +170,19 @@ function use(r: Run, o: As<'object'>): number | void {
 MORE.tally = (r: Run, o: As<'tally'>) => {
   const g = r.g, s = g.s;
   if (!says(r, o.if)) return;
-  const w = whose(s, r.c.self, handOf(r)), per = o.per ?? '', now = tallied(s, o.key, per, w);
+  const by = o.who === undefined ? r.c.self : targets(r, o.who, undefined, true)[0];
+  if (by === undefined) return;
+  const w = whose(s, by, handOf(r)), per = o.per ?? '', now = tallied(s, o.key, per, w);
   let to = o.to !== undefined ? amount(r, o.to, 0) : now + amount(r, o.n, 1);
   if (o.max !== undefined) to = Math.min(to, Math.max(now, num(o.max, ex(r))));
   if (o.min !== undefined) to = Math.max(to, Math.min(now, num(o.min, ex(r))));
   if (o.as) setName(r.c, o.as, to);
   if (to === now) return;
   tally(s, o.key, to - now, w);
+  if (to > now && by >= 0) did(s, o.key, by);
   touch(s);
   g.emit('note', { k: 'tally', key: o.key, n: to, d: to - now, side: w.side, u: w.u });
-  g.fire('tally', { u: r.c.self, ...(r.c.own >= 0 ? { by: r.c.own } : {}), e: { kind: o.key, n: to, d: to - now, ...(w.obj >= 0 ? { obj: w.obj } : {}) } });
+  g.fire('tally', { u: by, ...(r.c.own >= 0 ? { by: r.c.own } : {}), e: { kind: o.key, n: to, d: to - now, ...(w.obj >= 0 ? { obj: w.obj } : {}) } });
 };
 MORE.claim = (r: Run, o: As<'claim'>) => {
   const g = r.g, s = g.s;

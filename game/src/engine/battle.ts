@@ -8,11 +8,11 @@ import { LOST, tripSrc, unhide } from './attack.ts';
 import { HIDE } from './ops.ts';
 import { arrive, speedOf, wakeCheck, wakeGroup, type Mode } from './move.ts';
 import { canPlace, emptyOcc, nearestPlaces } from './geom.ts';
-import { mayCarry, unbody, unlay, unled, useCaps, useOne } from './object.ts';
+import { did, mayCarry, unbody, unlay, unled, useCaps, useOne } from './object.ts';
 import { G2, besideObj, dist, occ, on, view } from './space.ts';
 import { ability, allied, amount, best, entries, flag, globals, hasCond, mods, moved, paid, price, spurns, sum, touch, zoneEntries, type Applied, type Part } from './query.ts';
-import { addCond, canHeal, cond, endCond, endZone, expire, felled, firedNat, freeAp, gainAp, heal, helpless, human, isEnemy, keepPoison, sideOrder, spendAp, spendNrg, touchUsed } from './unit.ts';
-import type { ActionDecl, Choice, GroupState, Obj, Outcome, PartyState, Side, Sq, State, Uid, Unit, Window } from './types.ts';
+import { addCond, attach, canHeal, cond, detach, endCond, endZone, expire, felled, firedNat, freeAp, gainAp, heal, helpless, human, isEnemy, keepPoison, sideOrder, spendAp, spendNrg, touchUsed } from './unit.ts';
+import type { ActionDecl, Choice, GroupState, Json, Obj, Outcome, PartyState, Side, Sq, State, Uid, Unit, Window } from './types.ts';
 
 /* ------------------------------------------------------------------- facts */
 
@@ -81,10 +81,10 @@ ASSAULT.check = (g, u) => {
   a.done.push(u.id); a.q.push(u.id);
 };
 /** Summons that activate as soon as this combatant's activation has ended (-1: nobody's). */
-interface Soon { u: Uid; w: Uid }
+interface Soon { u: Uid; w: Uid; /** In which activation of theirs. */ n: number }
 const nowList = (s: State): Soon[] => (s.scen.$now ??= []) as unknown as Soon[];
 /** 5342: a Summon's activation right after that of its caster, or after the current one if the caster is not the one who acts. */
-export const soon = (s: State, u: Uid): void => { const by = Number(s.units[u].x?.own ?? -1); nowList(s).push({ u, w: by >= 0 && s.units[by].acting ? by : s.active }); };
+export const soon = (s: State, u: Uid): void => { const by = Number(s.units[u].x?.own ?? -1), w = by >= 0 && s.units[by].acting ? by : s.active; nowList(s).push({ u, w, n: s.units[w]?.acts ?? 0 }); };
 
 /* ------------------------------------------------------------- leaving play */
 
@@ -117,7 +117,7 @@ LEAVE.gone = (g, u, how, by) => {
   const s = g.s;
   if (how !== 'escaped') for (const id of [...u.carry]) { const o = s.objs.find((x) => x.id === id); if (o) dropObj(g, u, o); }
   for (const z of [...s.zones]) if (z.on === u.id) endZone(g, z, 'its bearer is gone');
-  for (const x of s.units) if (x.at === 'swallowed' && x.by === u.id) g.then('back', { u: x.id, sq: u.sq });
+  for (const x of s.units) if (x.at === 'swallowed' && x.by === u.id) g.then('back', { u: x.id, sq: u.sq, sz: u.sz });
   moved(s);
   g.fire('removed', { u: u.id, by, e: { how, kind: u.kind } });
   s.scen.$fell = 2;
@@ -129,7 +129,7 @@ LEAVE.down = (g, u) => {
   g.s.scen.$fell ??= 1;
 };
 /** 7625: a Resting Group that suffers damage wakes, unless nobody of it is left. HP loss is not damage (5.4.1). */
-LEAVE.harmed = (g, u, by) => { if (u.group > 0 && g.s.groups[u.group - 1]?.units.some((i) => g.s.units[i].at !== 'dead' && g.s.units[i].at !== 'gone')) wakeGroup(g, u.group, 'damaged', by); };
+LEAVE.harmed = (g, u, by, why = 'damaged') => { if (u.group > 0 && g.s.groups[u.group - 1]?.units.some((i) => g.s.units[i].at !== 'dead' && g.s.units[i].at !== 'gone')) wakeGroup(g, u.group, why, by); };
 /** Whether someone's fall decides the adventure is asked once the action that felled them is over, and never in the middle of it. */
 function settled(g: G): boolean {
   if (!g.s.scen.$fell) return true;
@@ -142,16 +142,18 @@ LOST.item = (g, u, i) => dropItem(g.s, u, i);
 
 /** Is there still a way for a party whose Heroes are all down to get one back (10.5.10)? */
 export function mayRecover(s: State, side: Side): boolean {
-  const down = s.units.filter((u) => u.kind === 'hero' && u.side === side && u.at === 'in' && u.hp <= 0 && !canHeal(s, u));
+  const down = s.units.filter((u) => u.kind === 'hero' && u.side === side && fielded(u) && u.hp <= 0 && !canHeal(s, u));
   if (!down.length) return false;
+  // Nobody outside reaches who has been swallowed (7766): only what they wear can help them.
+  const near = down.some(on);
   const heals = (prog: string): boolean => SCAN.of(prog).heals;
   for (const u of s.units) {
     if (u.side !== side || !fielded(u)) continue;
-    if (u.hp <= 0) { if (entries(s, u.id).some((e) => e.r.on.some((t) => (t.at === 'roundEnd' || t.at === 'roundStart') && heals(t.prog)))) return true; continue; }
+    if (u.hp <= 0) { if ((near || down.includes(u)) && entries(s, u.id).some((e) => e.r.on.some((t) => (t.at === 'roundEnd' || t.at === 'roundStart') && heals(t.prog)))) return true; continue; }
     if (u.kind === 'hero') return true;
-    if (entries(s, u.id).some((e) => e.r.acts.some((a) => heals(a.prog)) || e.r.on.some((t) => heals(t.prog))) || u.powers.some((p) => { const x = C.powers.get(p); return !!x && heals(x.prog); })) return true;
+    if (near && (entries(s, u.id).some((e) => e.r.acts.some((a) => heals(a.prog)) || e.r.on.some((t) => heals(t.prog))) || u.powers.some((p) => { const x = C.powers.get(p); return !!x && heals(x.prog); }))) return true;
   }
-  return [...zoneEntries(s), ...globals(s)].some((e) => e.r.on.some((t) => heals(t.prog)));
+  return near && [...zoneEntries(s), ...globals(s)].some((e) => e.r.on.some((t) => heals(t.prog)));
 }
 const standing = (s: State, side: Side): Unit[] => s.units.filter((u) => u.kind === 'hero' && u.side === side && u.hp > 0 && (fielded(u) || u.at === 'banished' || u.at === 'reserve'));
 /** 10.5.10, first two lines, and the same moment in competitive play. */
@@ -175,6 +177,11 @@ function moment(g: G, u: Unit, w: Window): number | null {
   return src.id;
 }
 const away = (u: Unit): boolean => !(fielded(u) || u.at === 'burrowed') || u.hp <= 0;
+/** What belongs to one activation of a combatant, set aside while they take another one inside it (1071, 7519). `n` is its number. */
+interface Outer { n: number; chain: number; spent: number; used: [string, number][]; x: Record<string, unknown> }
+const WITHIN = ['cut', 'moved', 'line', 'ldir', 'trail', 'acts', 'outer'] as const;
+const usedIn = (u: Unit, kind: string): [string, number][] => Object.entries(u.used).filter(([k]) => k.startsWith(kind));
+const forget = (u: Unit, kind: string): void => { for (const k in u.used) if (k.startsWith(kind)) delete u.used[k]; };
 /** No more actions in this activation. */
 const over = (u: Unit): boolean => !!u.x?.cut || away(u);
 /** Not even its end resolves (1776). */
@@ -377,13 +384,16 @@ defOps({
     if (!settled(g)) return;
     switch (f.step) {
       case 0: {
+        if (away(u)) return g.pop(0);
+        // An activation of the same combatant inside this one, or of somebody else: the first goes on after it with all of its limits.
+        if (u.acting) { v.outer = { n: u.acts, chain: u.chain, spent: u.spentAp, used: usedIn(u, 'act:'), x: Object.fromEntries(WITHIN.filter((k) => u.x?.[k] !== undefined).map((k) => [k, u.x![k]])) } satisfies Outer; (u.x ??= {}).outer = u.acts; }
+        if (s.active >= 0) v.turns = s.units.flatMap((y) => usedIn(y, 'turn:').map(([k, n]) => [y.id, k, n]));
         if (u.x) { delete u.x.cut; delete u.x.moved; delete u.x.line; delete u.x.trail; delete u.x.acts; }
-        if (over(u)) return g.pop(0);
         v.was = s.active;
         s.active = u.id;
         u.acting = true; u.acts++; u.chain = 0; u.spentAp = 0;
-        for (const k in u.used) if (k.startsWith('act:')) delete u.used[k];
-        for (const y of s.units) for (const k in y.used) if (k.startsWith('turn:')) delete y.used[k];
+        forget(u, 'act:');
+        for (const y of s.units) forget(y, 'turn:');
         let back = false;
         for (const w of u.weapons) if (w.out) { delete w.out; back = true; }
         for (const it of u.items) if (it.out) { delete it.out; back = true; }
@@ -440,16 +450,28 @@ defOps({
         take(f);
         if (v.sid !== undefined) { const x = g.srcOpt(v.sid); if (x) closeSrc(g, x); }
         f.step = 9;
-        expire(g, { t: 'actEnd', u: u.id, n: u.acts });
+        expire(g, { t: 'actEnd', u: u.id, n: u.acts }, (v.outer as Outer | undefined)?.n);
         return;
       }
       case 9: {
         f.step = 10;
-        u.acting = false;
+        const o = v.outer as Outer | undefined;
+        u.acting = !!o;
         // Also after an activation that a rule granted (1078, 7519): there is no second one this round.
         u.acted = true;
         if (u.mon) { if (u.mon.shakenNow && !u.mon.shaken) u.mon.shakenRoll = false; u.mon.shakenNow = false; }
-        if (u.x) delete u.x.cut;
+        if (o) {
+          // Back in the one around it, unless a fall has ended them both (1076).
+          const x = (u.x ??= {}), fell = x.cut === 1;
+          for (const k of WITHIN) delete x[k];
+          Object.assign(x, o.x);
+          if (fell) x.cut = 1;
+          u.chain = o.chain; u.spentAp = o.spent;
+          forget(u, 'act:');
+          for (const [k, n] of o.used) u.used[k] = n;
+          for (const y of nowList(s)) if (y.w === u.id && y.n > o.n) y.w = -1;
+        } else if (u.x) delete u.x.cut;
+        if (v.turns) { for (const y of s.units) forget(y, 'turn:'); for (const [i, k, n] of v.turns as [Uid, string, number][]) s.units[i].used[k] = n; }
         s.active = v.was;
         g.emit('act.end', { u: u.id, ap: u.ap });
         g.push('unseen', {});
@@ -567,6 +589,7 @@ defOps({
       spendNrg(g, u, k.nrg, act.name);
       useOne(g, u, act, ectx(g, c));
       useCaps(s, act.spec.caps, act.path, u.id, o.id);
+      for (const k of new Set([act.spec.id, o.key, o.kind])) if (k) did(s, k, u.id);
       if (act.spec.cost.ap === 0) touchUsed(u, `act:free:${act.path}@o${o.id}`);
       f.step = 1;
       if (k.hp) { f.step = 4; v.c = c; g.push('lose', { u: u.id, n: k.hp, self: 1, sid: -1, why: act.name, ent: act.ent }); return; }
@@ -580,25 +603,29 @@ defOps({
     g.pop(1);
   },
 
-  /** Takes a combatant off the board by a rule. v: { u, how, by }. */
+  /** Takes a combatant off the board by a rule. v: { u, how, by, ent?, rule? }. */
   gone(g, f) {
     const s = g.s, u = s.units[f.v.u], how = f.v.how as string, by = (f.v.by ?? -1) as Uid;
     g.drop();
     if (u.at === 'dead' || u.at === 'gone') return;
+    if (how === 'swallowed' || how === 'burrowed') { if (u.at === 'in' && (u.hp > 0 || u.kind === 'hero')) vanish(g, u, how, by, f.v.ent ?? '', f.v.rule ?? null); return; }
     if (how === 'dead' && u.kind === 'hero') return die(g, u, f.v.why ?? 'is slain');
     if (how === 'defeated' || how === 'dead') { u.hp = 0; if (u.kind === 'hero') return die(g, u, 'is slain'); return defeat(g, u, by, -1); }
     leave(g, u, how === 'escaped' ? 'escaped' : 'gone', by);
   },
 
-  /** Brings someone back to the board: after a banishment, or out of a Monster. v: { u, sq? }. */
+  /** Brings someone back to the board: after a banishment, out of a Monster, or from under the ground. v: { u, sq?, sz? }, as near as they can be to that place: where they were, or beside who swallowed them. */
   back(g, f) {
-    const s = g.s, u = s.units[f.v.u], sq = (f.v.sq ?? u.fromSq ?? u.sq) as Sq;
+    const s = g.s, u = s.units[f.v.u], host = f.v.sq === undefined && u.at === 'swallowed' && u.by !== undefined ? s.units[u.by] : undefined, sq = (f.v.sq ?? host?.sq ?? u.fromSq ?? u.sq) as Sq;
     g.drop();
-    if (u.at !== 'banished' && u.at !== 'swallowed') return;
-    const l = nearestPlaces(G2(s), occ(s), u.sz, { sq, sz: u.sz });
+    if (u.at !== 'banished' && u.at !== 'swallowed' && u.at !== 'burrowed') return;
+    const l = nearestPlaces(G2(s), occ(s), u.sz, { sq, sz: f.v.sz ?? host?.sz ?? u.sz });
     if (!l.length) return;
     const was = u.at;
     u.at = 'in'; delete u.by; delete u.fromSq; if (u.x) delete u.x.back;
+    const held = u.x?.held;
+    if (held !== undefined) { delete u.x!.held; detach(g, u, (r) => r.id === held, 'is free'); }
+    if (was === 'swallowed') addCond(g, u, 'prone', { by: -1, ent: 'sa.swallow-whole' });
     putAt(g, u, l[g.rd(l.length, `where ${u.name} returns`)], was);
   },
 
@@ -619,7 +646,8 @@ defOps({
   /** The end of the adventure. */
   finish(g, f) {
     const s = g.s;
-    if (f.step === 0) { f.step = 1; g.fire('battleEnd', { u: -1 }); return; }
+    const o = f.v.o as Outcome;
+    if (f.step === 0) { f.step = 1; f.v.n = s.parties.map((p) => p?.coins.length ?? 0); g.fire('battleEnd', { u: -1, e: { winner: o.winner, grade: o.grade } }); return; }
     if (f.step === 1) {
       f.step = 2;
       // Perforated Bowel (1827). It also takes a Hero who has left the battlefield, and leaves what they brought out where it is.
@@ -631,7 +659,12 @@ defOps({
     }
     // 2.5.1: allied Summons leave at the end of the adventure. Nothing follows from it any more.
     for (const u of s.units) if (u.kind === 'summon' && u.side !== 2 && u.at !== 'dead' && u.at !== 'gone') { const was = u.at; u.at = 'gone'; if (was === 'in') g.emit('remove', { u: u.id, how: 'gone', sq: u.sq }); touch(s); moved(s); }
-    s.over = f.v.o as Outcome;
+    // What a rule paid just now goes to the Treasury as it is (2562): the accounts of the adventure were settled before.
+    const books = (o.detail as { accounts?: ({ coins: number; lines: Json[] } | null)[] } | undefined)?.accounts;
+    s.parties.forEach((p, i) => { for (const c of p?.coins.slice(f.v.n[i]) ?? []) { c.banked = true; o.coins[i as 0] += c.n; const b = books?.[i]; if (b) { b.coins += c.n; b.lines.push({ why: c.why, n: c.n, ...(c.kind ? { kind: c.kind } : {}), ...(c.ent ? { ent: c.ent } : {}), kept: true }); } } });
+    const takes = s.units.filter((u) => u.kind === 'hero' && u.at !== 'dead').flatMap((u) => u.rules.filter((r) => r.until?.t === 'lasting' && !u.rules.some((x) => x.r === r.r && !x.until)).map((r) => ({ u: u.id, rule: r.r, ...(r.v ? { v: { ...r.v } } : {}) })));
+    if (takes.length) o.detail = { ...(o.detail as object | undefined), lasting: takes } as unknown as Json;
+    s.over = o;
     s.phase = 'over';
     g.emit('game.over', { ...s.over });
   },
@@ -640,6 +673,16 @@ defOps({
 /** Monsters of a group that have not activated this round. A Boss waits for Relentless Assault (10169). */
 const ready = (s: State, gr: GroupState): Unit[] => gr.units.map((i) => s.units[i]).filter((u) => (u.at === 'in' || u.at === 'burrowed') && !u.acted && !u.still && u.hp > 0 && (!u.mon?.boss || !!u.x?.phased));
 
+/** Takes somebody off the board who comes back (frame `back`): inside a Monster, which holds them by `rule` for as long, or under the ground. */
+function vanish(g: G, u: Unit, how: 'swallowed' | 'burrowed', by: Uid, ent: string, rule: { r: string; v?: Record<string, number> } | null): void {
+  const s = g.s;
+  u.fromSq = u.sq; u.at = how;
+  if (u.thp > 0) { g.emit('thp', { u: u.id, was: u.thp, now: 0, why: 'leaves the battlefield' }); u.thp = 0; }
+  if (how === 'swallowed') { u.by = by; for (const id of [...u.carry]) { const o = s.objs.find((x) => x.id === id); if (o) dropObj(g, u, o); } }
+  if (rule) (u.x ??= {}).held = attach(g, u, rule.r, by, { t: 'adventure' }, rule.v).id;
+  moved(s); touch(s);
+  g.emit('remove', { u: u.id, how, sq: u.sq, by, ent });
+}
 /** Puts a combatant on a square by a rule. With `later`, what arriving there does to them waits for `landed`. */
 export function putAt(g: G, u: Unit, sq: Sq, how: string, later = false): void {
   const s = g.s, gr = G2(s);

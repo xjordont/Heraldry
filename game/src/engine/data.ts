@@ -103,6 +103,8 @@ export interface ActorProfile {
   tags: string[];
   /** Rule paths, with the printed number of a universal ability in `v.x`. */
   rules: (string | { r: string; v: Record<string, number> })[];
+  /** Entries of its own with the name of a universal ability, and its Multi-Attack. Each is attached if somebody has written a rule for it (10130, 10309). */
+  own?: string[];
   nat: string[];
   boss?: boolean;
   /** Printed formulas in the expression language: they win over the numbers above (10.6). */

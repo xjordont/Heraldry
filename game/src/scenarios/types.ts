@@ -196,6 +196,8 @@ export interface Coin {
   /** 'cv' Monster Coin Value, 'loot' extracted or counted treasure, 'objective' an extracted objective, 'primary' and 'secondary' rewards, 'other'. */
   kind?: 'cv' | 'loot' | 'objective' | 'primary' | 'secondary' | 'other';
   ent?: string;
+  /** The Monster that it was paid for. */
+  u?: number;
   /** Things that came with it, counted at list price. */
   items?: { e: string; q: number; qual?: string[]; plus?: number }[];
   /** List price of those things. */

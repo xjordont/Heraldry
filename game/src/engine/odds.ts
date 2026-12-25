@@ -2,8 +2,8 @@
 // It reads the same pool, armour plan, and modifiers as the roll itself, so it cannot disagree with the rules.
 import type { AtkDecl } from './attack.ts';
 import { attackRoll } from './attack.ts';
-import { avNet, avPlan, dropOf, mult, noFatal } from './hp.ts';
-import { amount, flag, lurking, mods } from './query.ts';
+import { avNet, avPlan, dropOf, mult, noFatal, quiets } from './hp.ts';
+import { amount, asks, flag, lurking, mods, sum as total } from './query.ts';
 import { pool, stepDie, type RollSpec } from './roll.ts';
 import { facts, profile } from './unit.ts';
 import { PHYSICAL, type DmgType, type Src, type State, type Uid, type Unit } from './types.ts';
@@ -190,12 +190,14 @@ export function soak(s: State, u: Unit, d: Dist, src: Src | null, by: Uid, o: So
   const noCrit = flag(s, 'defNoCrit', u.id, { src, tgt: by, by });
   const reds = mods(s, 'reduce', u.id, { src, tgt: by, by }).map((x) => ({ n: x.m.dice ? x.m.dice.dice.reduce((a, z) => a + Number(z.n(x.c)) * (Number(z.sides(x.c)) + 1) / 2, 0) + x.m.dice.flat.reduce((a, z) => a + Number(z.f(x.c)) * z.sign, 0) : amount(x), t: x.m.type ? x.m.type.split(' ') : null })).sort((a, b) => (a.t ? 0 : 1) - (b.t ? 0 : 1));
   const halves = mods(s, 'reduce', u.id, { src, tgt: by, by, e: { k: 'half' } }).some((x) => x.m.type === 'half');
-  const body = phys.indexOf(true), quick = !reds.length && !halves && (phys.lastIndexOf(true) === body || m.every((x, i) => !phys[i] || x === 1));
+  // Of a Critical Hit, its rider may not reach them. Some damage gets past any AV, and what the attacker finally deals may change (4834, 4750, 2482).
+  const calm = asks(s, 'defNoRider') && flag(s, 'defNoRider', u.id, { src, tgt: by, by }), sure = by >= 0 && !o.plain ? total(s, 'sureDmg', by, { src, tgt: u.id }) : 0, last = by >= 0 ? total(s, 'finalDmg', by, { src, tgt: u.id }) : 0;
+  const body = phys.indexOf(true), quick = !reds.length && !halves && sure <= 0 && !last && (phys.lastIndexOf(true) === body || m.every((x, i) => !phys[i] || x === 1));
   let critP = 0;
   const pass = (map: M, crit: boolean): void => {
     // The AV total matters only through what is left of it: gather equal results first.
     const net = new Map<number, number>();
-    for (let i = 0; i < dice.length; i++) if (dice[i]) put(net, avNet(s, u, src, by, Math.max(0, plan.n + i), prim, { crit: crit && !o.plain, noAv: o.noAv }).n, dice[i]);
+    for (let i = 0; i < dice.length; i++) if (dice[i]) put(net, avNet(s, u, src, by, Math.max(0, plan.n + i), prim, { crit: crit && !o.plain && !calm, noAv: o.noAv }).n, dice[i]);
     if (quick) {
       // Most rolls: nothing but the AV against them. Only the physical damage and the rest in all matter, so equal ones are gathered first.
       const g = gathered(map, phys, m, !!o.half), l = g.l, f = body < 0 ? 1 : m[body];
@@ -207,12 +209,12 @@ export function soak(s: State, u: Unit, d: Dist, src: Src | null, by: Uid, o: So
       if (crit) critP += p;
       const v = d.types.map((_, i) => { const x = part(k, i); return o.half ? Math.floor(x / 2) : x; });
       for (const [av, q] of net) {
-        let left = av, sum = 0;
+        let left = sure > 0 ? Math.max(0, Math.min(av, v.reduce((a, x, i) => a + (phys[i] ? x : 0), 0) - sure)) : av, sum = 0;
         const w = v.slice();
         for (let i = 0; i < w.length; i++) if (phys[i] && left > 0) { const c = Math.min(w[i], left); w[i] -= c; left -= c; }
         for (const r of reds) { let l = r.n; for (let i = 0; i < w.length && l > 0; i++) if (w[i] > 0 && (!r.t || r.t.includes(d.types[i]) || (phys[i] && r.t.includes('physical')))) { const c = Math.min(w[i], l); w[i] -= c; l -= c; } }
         for (let i = 0; i < w.length; i++) { const x = Math.floor(w[i] * m[i]); sum += halves ? Math.floor(x / 2) : x; }
-        out[Math.min(255, sum)] += p * q;
+        out[Math.min(255, sum > 0 ? Math.max(0, sum + last) : 0)] += p * q;
       }
     }
   };
@@ -231,7 +233,9 @@ export function mockSrc(s: State, u: Unit, a: AtkDecl & { opts?: string[] }, w: 
 }
 /** The roll as it counts for one target, which may ignore some dice of a Critical Hit. */
 function guarded(s: State, sp: RollSpec, src: Src | null, t: Unit): RollSpec {
-  const drop = dropOf(s, t, src, sp.u), traits = sp.tgt < 0 && (sp.traits.includes('fatal') || sp.traits.includes('deadly')) && noFatal(s, t, src, sp.u) ? sp.traits.filter((x) => x !== 'fatal' && x !== 'deadly') : sp.traits;
+  const drop = dropOf(s, t, src, sp.u), one = sp.tgt >= 0 || !(sp.traits.includes('fatal') || sp.traits.includes('deadly')), traits = one ? sp.traits : noFatal(s, t, src, sp.u) ? sp.traits.filter((x) => x !== 'fatal' && x !== 'deadly') : quiets(s, t.id, src, sp.u) ? sp.traits.filter((x) => x !== 'deadly') : sp.traits;
+  const mark = sp.tgt < 0 && asks(s, 'defDmg') ? mods(s, 'defDmg', t.id, { src, tgt: sp.u, by: sp.u }) : [], type = sp.base[0]?.type ?? sp.flat[0]?.type ?? 'blunt';
+  if (mark.length) sp = { ...sp, flat: [...sp.flat, ...mark.filter((m) => !m.m.dice).map((m) => ({ n: amount(m), type: (m.m.type as DmgType | undefined) ?? type }))], bonus: [...(sp.bonus ?? []), ...mark.flatMap((m) => m.m.dice?.dice.map((d) => ({ n: Number(d.n(m.c)), sides: Number(d.sides(m.c)), type: (m.m.type as DmgType | undefined) ?? type })) ?? [])] };
   return drop || traits !== sp.traits ? { ...sp, traits, ...(drop ? { drop: { n: drop.n, first: drop.first } } : {}) } : sp;
 }
 /** Exact chances of an attack against one of its targets, if nobody reacts. */

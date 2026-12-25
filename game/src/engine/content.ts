@@ -88,9 +88,13 @@ export class Content {
 
   addRule(path: string, ent: string, spec: RuleSpec): CRule {
     const name = spec.name ?? this.names.get(ent) ?? ent;
-    const r: CRule = { path, ent, name, key: spec.name ?? path, spec, mods: {}, on: [], acts: [], reacts: [], aura: [], next: false };
+    // What reaches others is one effect with the same-named one of another profile (500), so an entry with an Aura goes by its printed name.
+    const key = spec.name ?? (path === ent && (spec.aura?.length || spec.on?.some((t) => t.within !== undefined)) ? name : path);
+    const r: CRule = { path, ent, name, key, spec, mods: {}, on: [], acts: [], reacts: [], aura: [], next: false };
     this.rules.set(path, r);
     for (const k of spec.tags ?? []) word(k, RULE_TAGS, 'tags');
+    // A Size is changed at one moment, which finds room for it (633), so only a grant or an attached rule can hold it.
+    if (spec.mods?.some((m) => m.q === 'size') && (path === ent ? /^(sa|mon|itm|wpn|arm|shd|qual|trait|inj|wea|cav)\./.test(ent) : /#aura\.\d+$/.test(path))) throw new Error('size: only the op grant can change a Size (633)');
     for (const m of spec.mods ?? []) (r.mods[m.q] ??= []).push(this.mod(m, path, name));
     (spec.on ?? []).forEach((t, i) => r.on.push(this.trig(t, `${path}#on.${i}`, ent, name)));
     for (const a of spec.acts ?? []) r.acts.push(this.addAct(`${path}#act.${a.id}`, ent, a));
@@ -128,6 +132,7 @@ export class Content {
     if (m.once === 'recharge') throw new Error('Recharge is for triggers and abilities');
     if (m.min !== undefined && !FLOORS.has(m.q)) throw new Error(`"min" means nothing for ${m.q}`);
     if (m.may !== undefined && !OPTIONAL.has(m.q)) throw new Error(`"may" means nothing for ${m.q}`);
+    if (m.q === 'size' && m.if) throw new Error('size holds as long as its grant: put the condition on the op that grants the rule');
     if (m.q === 'noSpace' && (m.if || m.v !== undefined)) throw new Error('noSpace holds always: it has no "if" and no "v"');
     if (m.q === 'gearOff' && (m.if || m.v === undefined)) throw new Error('gearOff names the equipment, and has no "if": put the condition on the op that grants the rule');
     if (VALUES[m.q] && m.v !== undefined) checkWords(String(m.v), VALUES[m.q]!, m.q);
@@ -254,19 +259,22 @@ export class Content {
       if (o.op === 'may') this.cost(o.cost);
       if (o.op === 'choose') o.opts.forEach((c, j) => { if (c.if) compile(c.if); this.addProg(`${p}.opts.${j}`, ent, c.do); });
       if (o.op === 'table') o.rows.forEach((r, j) => this.addProg(`${p}.rows.${j}`, ent, r[2]));
-      if ((o.op === 'grant' || o.op === 'zone' || o.op === 'coat' || o.op === 'weather') && o.rule !== undefined && typeof o.rule !== 'string') this.addRule(`${p}.rule`, ent, o.rule);
+      if ((o.op === 'grant' || o.op === 'zone' || o.op === 'coat' || o.op === 'weather' || o.op === 'remove') && o.rule !== undefined && typeof o.rule !== 'string') this.addRule(`${p}.rule`, ent, o.rule);
+      if ((o.op === 'zone' || o.op === 'weather') && typeof o.rule === 'object' && o.rule.mods?.some((m) => m.q === 'size')) throw new Error('size: only the op grant can change a Size (633)');
       if (o.op === 'grant' && o.weapon !== undefined && o.weapon !== 'choose') slot(o.weapon);
       if (o.op === 'coat') { slot(o.item); if (o.until && o.until !== 'roundEnd' && o.until !== 'adventure') throw new Error(`coat: until "${String(o.until)}"`); if (o.uses !== undefined) compile(o.uses); }
       if ((o.op === 'slide' || o.op === 'shift' || o.op === 'move') && o.dir !== undefined && !(o.op === 'slide' ? ['choose', 'random', 'last'] : ['random']).includes(o.dir)) compile(o.dir);
       if (HOWS[o.op]) only(o, HOWS[o.op]!, o.op);
       if (o.op === 'slide' && o.from !== undefined && o.dir !== undefined) throw new Error('slide: from and dir both name a direction');
       if (o.op === 'attack') { how(o.how); if (o.with) compile(o.with); }
+      if (o.op === 'remove') { word(o.how, REMOVE, 'remove.how'); if (o.rule !== undefined && o.how !== 'swallowed' && o.how !== 'burrowed') throw new Error(`remove: a rule belongs to swallowed and burrowed`); }
+      if (o.op === 'ring') word(o.kind, ['bell', 'chime'], 'ring.kind');
       if (o.op === 'lose') word(o.sure, ['true', 'false', 'reduce'], 'lose.sure');
       if (o.op === 'mitigate') { if (!/#on\.\d+\.do/.test(path)) throw new Error('op mitigate belongs in the hook incoming'); if (o.n !== 'all') dice(o.n); }
       if (o.op === 'check') { if (o.against !== undefined) checkWords(o.against, RESISTS, 'against'); if (o.about !== undefined) checkWords(o.about, ABOUT, 'about'); if (typeof o.tn === 'string') compile(o.tn); }
       if (THINGS[o.op]) { only(o, THINGS[o.op]!, o.op); this.thing(o, p, ent); }
       if (GROUND[o.op]) { only(o, GROUND[o.op]!, o.op); ground(o, x); if (x.shape) this.targets([{ t: 'area', shape: x.shape }]); }
-      if (typeof x.until === 'string') untilOk(x.until);
+      if (typeof x.until === 'string') { untilOk(x.until); if (x.until === 'lasting' && o.op !== 'grant') throw new Error(`${o.op}: only a granted rule is lasting`); }
       if (o.op === 'teleport' && o.where) compile(o.where);
       if (o.op === 'pickUnits' || o.op === 'pickSquare' || o.op === 'pickArea') this.targets([o.from], undefined, true);
       if ((o.op === 'attack' || o.op === 'strike') && o.mods) this.addRule(`${p}.rule`, ent, { mods: o.mods });
@@ -279,6 +287,7 @@ export class Content {
       for (const k of ['d', 'n', 'r', 'range', 'count']) if (typeof x[k] === 'string' && o.op !== 'mitigate') { if (o.op === 'ap' || o.op === 'nrg' || o.op === 'luck' || o.op === 'coins' || o.op === 'object' || o.op === 'tally') dice(x[k]); else compile(x[k]); }
       for (const k in x.v && typeof x.v === 'object' ? x.v : {}) dice(x.v[k]);
       if (o.op === 'set') dice(o.v);
+      if (o.op === 'cv') compile(o.v);
     });
   }
 }
@@ -288,9 +297,9 @@ const WHOM: Partial<Record<Op['op'], { who?: string[]; place?: string[]; /** Wor
   shift: { who: ['who'], place: ['toward', 'away'] }, move: { who: ['who'], place: ['toward', 'away'] },
   teleport: { who: ['who'], place: ['of', 'to'] }, attack: { who: ['who', 'at'], own: ['choose'] }, summon: { place: ['at'], own: ['choose', 'near'] },
   wake: { who: ['who'], place: ['at'], own: ['all', 'group'] }, approach: { place: ['to'], own: ['guard', 'edge', 'cover'] }, strike: { who: ['at'] }, each: { who: ['of'] },
-  escort: { who: ['who', 'with'] },
+  escort: { who: ['who', 'with'] }, tally: { who: ['who'] }, back: { who: ['who'], place: ['at'] },
 };
-for (const k of ['damage', 'extra', 'lose', 'heal', 'thp', 'cond', 'uncond', 'grant', 'coat', 'revoke', 'ap', 'nrg', 'luck', 'treasure', 'item', 'survive', 'nowound', 'shake'] as const) WHOM[k] = { who: ['to'] };
+for (const k of ['damage', 'extra', 'lose', 'heal', 'thp', 'cond', 'uncond', 'grant', 'coat', 'revoke', 'ap', 'nrg', 'luck', 'treasure', 'item', 'survive', 'nowound', 'shake', 'wound', 'cv'] as const) WHOM[k] = { who: ['to'] };
 for (const k of ['check', 'halt', 'divert', 'remove', 'choose', 'may', 'pickUnits', 'pickSquare', 'pickArea', 'endAct', 'extraAct', 'hide', 'still'] as const) WHOM[k] = { who: ['who'] };
 /** Refuses a word for somebody or some place that nobody knows, before it is ever asked. */
 function whom(o: Op, x: any): void {
@@ -299,6 +308,7 @@ function whom(o: Op, x: any): void {
   for (const k of w.who ?? []) read(k, parseWho);
   for (const k of w.place ?? []) read(k, parsePlace);
   if (o.op === 'teleport' && o.near && o.near[0] !== 'there') { parsePlace(o.near[0]); }
+  if (o.op === 'summon') word(o.act, ['true', 'false', 'nextRound'], 'summon.act');
   if (o.op === 'summon' && o.within !== undefined) { compile(o.within); if (!o.at || o.at === 'choose' || o.at === 'near') throw new Error('summon: within is measured from a place'); }
 }
 /** The keys of a TargetSpec. */
@@ -312,9 +322,10 @@ const OPT = ['id', 'label', 'if', 'limit'], HOW = ['how', 'with'];
 const HOWS: Partial<Record<Op['op'], string[]>> = {
   push: ['op', 'to', 'd', 'from', 'upTo', 'if', 'collide'], pull: ['op', 'to', 'd', 'from', 'upTo', 'if', 'collide'], slide: ['op', 'to', 'd', 'dir', 'from', 'upTo', 'if', 'collide'],
   shift: ['op', 'who', 'd', 'may', 'if', 'free', 'toward', 'away', 'noReflex', 'straight', 'must', 'through', 'clear', 'dir'], move: ['op', 'who', 'd', 'may', 'if', 'free', 'toward', 'away', 'noReflex', 'straight', 'must', 'through', 'clear', 'dir'],
-  halt: ['op', 'who', 'back', 'if'],
-  lose: ['op', 'to', 'roll', 'if', 'as', 'sure'], thp: ['op', 'to', 'n', 'set', 'if'], mitigate: ['op', 'n', 'if'],
+  halt: ['op', 'who', 'back', 'if'], ring: ['op', 'kind', 'if'], back: ['op', 'who', 'at', 'if'], remove: ['op', 'who', 'how', 'rule', 'v', 'until', 'if'], nowound: ['op', 'to', 'injury', 'if'],
+  lose: ['op', 'to', 'roll', 'if', 'as', 'sure'], thp: ['op', 'to', 'n', 'set', 'if'], mitigate: ['op', 'n', 'if'], wound: ['op', 'to', 'n', 'if'], cv: ['op', 'to', 'v', 'if'],
 };
+const REMOVE = ['banished', 'gone', 'defeated', 'dead', 'escaped', 'swallowed', 'burrowed'];
 /** Words of the op `object`: what it does, and what an object is made of (ObjMake). */
 const OBJECT = {
   how: ['place', 'set', 'remove', 'take', 'drop', 'move', 'reveal', 'use', 'mend', 'break'],
@@ -324,7 +335,7 @@ const DAMAGE: ReadonlySet<string> = new Set(['acid', 'arcane', 'blunt', 'fire', 
 /** The keys of the ops about objects, counts, and parties. */
 const THINGS: Partial<Record<Op['op'], string[]>> = {
   object: ['op', 'how', 'of', ...OBJECT.make, 'at', 'each', 'item', 'to', 'n', 'until', 'as', 'if'],
-  tally: ['op', 'key', 'n', 'to', 'min', 'max', 'per', 'as', 'if'], claim: ['op', 'key', 'per', 'do', 'else', 'if'], escort: ['op', 'who', 'with', 'if'],
+  tally: ['op', 'key', 'who', 'n', 'to', 'min', 'max', 'per', 'as', 'if'], claim: ['op', 'key', 'per', 'do', 'else', 'if'], escort: ['op', 'who', 'with', 'if'],
   arrive: ['op', 'group', 'units', 'at', 'near', 'mid', 'free', 'within', 'name', 'key', 'awake', 'cap', 'as', 'if'], party: ['op', 'side', 'do', 'else', 'if'], still: ['op', 'who', 'off', 'if'],
 };
 /** For whom a tally, a claim, or a limit counts (object.ts). */
@@ -359,10 +370,10 @@ function ground(o: Op, x: any): void {
   if (o.op === 'terrain') { words(o.add, TAG, 'terrain'); if (o.clear !== 'all') words(o.clear, TAG, 'terrain'); words(o.cause, CAUSE, 'cause'); word(o.type, ['0', '1', '2', '3'], 'type'); if (o.type === undefined && !o.add && !o.clear && o.h === undefined && !o.objects) throw new Error('terrain: it changes nothing'); }
   if (o.op === 'weather') { word(o.do, ['end', 'roll'], 'weather'); if ((o.do === undefined) === (o.rule === undefined)) throw new Error('weather: it needs a rule, or do'); }
 }
-const UNTIL = /^(roundEnd|nextRoundEnd|nextRoundStart|actEnd|nextActEnd|nextActStart|ownActEnd|ownNextActEnd|ownNextActStart|curActEnd|adventure|source|zone|roundEnd\+\d+)$/;
+const UNTIL = /^(roundEnd|nextRoundEnd|nextRoundStart|actEnd|nextActEnd|nextActStart|ownActEnd|ownNextActEnd|ownNextActStart|curActEnd|adventure|lasting|source|zone|roundEnd\+\d+)$/;
 const untilOk = (t: string): void => { if (!UNTIL.test(t)) throw new Error(`unknown duration "${t}"`); };
 const TAG_WORDS = ['explosion', 'sound', 'speech', 'tremor', 'stone', 'heat', 'cold', 'gas', 'smoke'];
-const RULE_TAGS = [...TAG_WORDS, 'ice', 'sand', 'dangerous', 'parry'];
+const RULE_TAGS = [...TAG_WORDS, 'ice', 'sand', 'dangerous', 'parry', 'undying'];
 /** What tagged() may ask. */
 export const TAGGED: ReadonlySet<string> = new Set(TAG_WORDS);
 const only = (o: object, keys: string[], what: string): void => { for (const k in o) if (!keys.includes(k)) throw new Error(`${what}: unknown key "${k}"`); };
@@ -370,7 +381,7 @@ const how = (h: string | undefined): void => { if (h !== undefined && !/^(melee|
 const slot = (t: string): void => { if (!/^t\d$/.test(t)) throw new Error(`"${t}" is no chosen item: write 't0'`); };
 /** Ways to rank targets that have a name (TargetSpec.rank, MultiSpec.pick, and op `strike`). Anything else is an expression about tgt. */
 const RANKS: ReadonlySet<string> = new Set(['near', 'low', 'high', 'primary', 'engaged']);
-const LIMITS: ReadonlySet<string> = new Set<Limit>(['act', 'turn', 'round', 'adventure', 'source', 'next', 'recharge']);
+const LIMITS: ReadonlySet<string> = new Set<Limit>(['act', 'turn', 'round', 'adventure', 'source', 'next', 'recharge', 'party']);
 function limitOk(once: Limit | undefined, uses: unknown): void {
   if (once !== undefined && !LIMITS.has(once)) throw new Error(`unknown limit "${once}"`);
   if (uses !== undefined && (!once || once === 'source' || once === 'recharge')) throw new Error('"uses" needs a limit that can be counted');
@@ -380,7 +391,7 @@ export const nestOf = (path: string): string => path.replace(/(#(on|aura|act|rea
 /** Costs, and the Range, whose reductions can have a printed minimum. */
 const FLOORS: ReadonlySet<QKey> = new Set<QKey>(['costAp', 'costNrg', 'costBlood', 'standCost', 'range']);
 /** Checks, damage rolls, and mitigation: what a holder can decide about before the dice (Mod.may). */
-export const CHECKS: readonly QKey[] = ['check', 'dodge', 'cast', 'checkAdv', 'castAdv', 'checkAuto', 'checkNat'];
+export const CHECKS: readonly QKey[] = ['check', 'dodge', 'cast', 'checkAdv', 'castAdv', 'checkAuto', 'checkNat', 'critCast'];
 export const ROLLS: readonly QKey[] = ['dmg', 'bonusDice', 'baseDice', 'dmgAdv', 'dieStep', 'setDie', 'critOn', 'rerollOnes', 'rerollLow', 'bumpDie', 'maxDie', 'dmgType', 'ignoreAv'];
 export const SOAKS: readonly QKey[] = ['ad', 'av', 'shieldAv', 'reduce', 'immune', 'resist'];
 const OPTIONAL: ReadonlySet<QKey> = new Set<QKey>([...CHECKS, ...ROLLS, ...SOAKS]);

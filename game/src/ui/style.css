@@ -298,6 +298,8 @@ dialog.sheet::backdrop { background: rgb(252 250 245 / .72); }
 @media (min-width: 640px) and (max-width: 899px) and (min-height: 700px) { .title-art { height: 47%; } .title-art .picture { width: 43rem; transform: translate(-50%, -5%); } .title-page { padding: 0 2rem 1rem; } .title ol { max-width: 36rem; } .title .toc { min-height: 56px; } .title .toc b { font-size: calc(21 * var(--pt)); } .title .toc.first b { font-size: calc(27 * var(--pt)); } .title .toc span { font-size: calc(11 * var(--pt)); } .title .toc .arms { height: 38px; width: 34px; } .wordmark .picture { width: 24rem; } .title header p { font-size: calc(22 * var(--pt)); } }
 @media (max-width: 899px) and (max-height: 700px) and (min-height: 521px) { .title-art { height: 27%; min-height: 130px; } .title .toc { min-height: 44px; } .title-page { padding-inline: 16px; } .wordmark .picture { width: 11.5rem; } .title header p { margin-bottom: 4px; } }
 
+.trouble-line { max-width: 30rem; margin: 10px auto 0; width: 100%; border-top: 1px solid var(--ink); padding-top: 8px; font: 400 calc(9.5 * var(--pt))/1.4 var(--sans); }
+
 /* ----------------------------------------------------------------- codex */
 .codex-front { display: grid; justify-items: center; gap: 4px; margin-bottom: 14px; }
 .codex-front .arms { height: calc(50 * var(--pt)); }

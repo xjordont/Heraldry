@@ -3,11 +3,11 @@ import { AIMS, C, ROLLS } from './content.ts';
 import { defOps, take, type G } from './core.ts';
 import type { Term } from './data.ts';
 import { choosing, closeSrc, ctx, ectx, listens, lucky, luckAdv, makeSrc, openSrc, payable, settle, waiting, type CheckArgs, type CheckResult } from './flow.ts';
-import { fixed, type DmgArgs, type DmgResult } from './hp.ts';
+import { calmed, fixed, LEAVE, type DmgArgs, type DmgResult } from './hp.ts';
 import { mockSrc } from './odds.ts';
 import { compile, type ECtx } from './expr.ts';
 import { allied, amount, asks, best, entries, flag, hasCond, ignores, inPlay, ledger, lurking, mark, mods, span, spend, spentTrig, sum, tidy, touch, type Led } from './query.ts';
-import { buildRoll, pool, terms, type Rolled, type RollSpec } from './roll.ts';
+import { buildRoll, pool, rollNumber, terms, type Rolled, type RollSpec } from './roll.ts';
 import { abilityMod, addCond, attach, attacksOf, cut, detach, endCond, facts, firedNat, FLEW, granted, hasTrait, helpless, human, isEnemy, isFoe, isOffhand, profile, reachOf, ready, swimming, touchUsed, until, WIELDS, type Prof } from './unit.ts';
 import { cond, pastBlind, UNARMED } from './unit.ts';
 import { adj, covered, dist, higherThan, ignoresInvisible, reaches, unseen, view } from './space.ts';
@@ -154,7 +154,7 @@ WAYS.no = (s, u, t, o, own) => {
 WIELDS.ways = waysOf;
 /** Does a rule that speaks for this weapon, or for its wielder, say so? */
 const says = (s: State, u: Unit, w: number, k: string): boolean => mods(s, 'custom', u.id, { src: { k: 'attack', by: u.id, weapon: w, ent: u.weapons[w]?.w ?? '', types: [], v: {} } as unknown as Src, e: { k } }).some((m) => (m.en.wi < 0 || m.en.wi === w) && (m.m.v === null || !!amount(m)));
-const typesOf = (s: State, sp: RollSpec, src: Src): DmgType[] => { const p = pool(s, sp, src); const out: DmgType[] = []; for (const x of [...p.base, ...p.flat, ...p.bonus]) if (!out.includes(x.type)) out.push(x.type); return out; };
+export const typesOf = (s: State, sp: RollSpec, src: Src): DmgType[] => { const p = pool(s, sp, src); const out: DmgType[] = []; for (const x of [...p.base, ...p.flat, ...p.bonus]) if (!out.includes(x.type)) out.push(x.type); return out; };
 
 /** Does the user of a Source gain from Hidden against all of these (1898)? One roll for several is one benefit, and a target that refuses it (8436) refuses it for the roll. */
 export const hides = (s: State, u: Unit, src: Src, tg: readonly Uid[]): boolean => !!src.v?.hid && !tg.some((t) => t !== u.id && flag(s, 'noHiddenAdv', t, { src, by: u.id, tgt: u.id }));
@@ -235,6 +235,8 @@ defOps({
     src.tg = [t]; src.aff = [t];
     g.emit('note', { k: 'redirect', src: src.id, u: src.by, to: t });
     g.pop();
+    // Whoever guards the new target answers this declaration as well (4566, 6000).
+    g.fire('attackDeclared', { u: src.by, tgt: t, src: src.id, e: { how: a.how, n: 1, targets: [t], again: 1 } });
   },
   attack(g, f) {
     const s = g.s, a = f.v as unknown as AtkArgs & Record<string, any>;
@@ -269,6 +271,8 @@ defOps({
         for (const w of p2 ? [a.w, a.w2!] : [a.w]) if (w >= 0) { const x = u.weapons[w], q = profile(s, u, w, undefined, a.how); if (a.how === 'thrown') x.out = (x.out ?? 0) + 1; else if (a.how === 'ranged' && hasTrait(q, 'reload')) { x.spent = true; const it = u.items[x.i]; if (it) it.spent = true; } }
         if (a.nat && a.how === 'ranged' && hasTrait(p, 'reload')) (u.x ??= {}).fired = [...firedNat(u), a.nat];
         g.emit('attack', { u: u.id, tg: [...a.t], src: n.id, how: a.how, name: n.name, ent: p.ent, types: n.types, nth: n.v.nth, sweep: !!a.sweep, reflex: !!a.reflex, free: !!a.free, cleave: !!a.cleave, w: a.w, w2: a.w2, from: u.sq });
+        // 7764: whoever attacks rests no longer.
+        if (u.group > 0) LEAVE.harmed(g, u, u.id, 'attacks');
         f.step = 1;
         g.fire('attackDeclared', { u: u.id, tgt: a.t[0], src: n.id, e: { how: a.how, n: a.t.length, targets: [...a.t] } });
         return;
@@ -351,6 +355,7 @@ defOps({
         src!.types = [...new Set<DmgType>([...(pick.r.by.length ? pick.r.by.map((x) => x[0]) : pick.sp.base.map((b) => b.type))])];
         src!.crit = pick.r.crit; src!.tm = pick.r.tm;
         src!.v!.total = pick.r.total; src!.v!.base = pick.r.dice.filter((d) => d.k === 'base' && d.kept).reduce((n, d) => n + d.r, 0); src!.v!.exploded = pick.r.dice.filter((d) => d.k === 'explode').length;
+        firstDie(src!, pick.r);
         a.i = 0;
         if (pick.r.tm) {
           g.emit('totalmiss', { u: u.id, tg: [...a.t], src: a.sid });
@@ -360,8 +365,7 @@ defOps({
         }
         f.step = 8;
         if (pick.r.crit) g.emit('crit', { u: u.id, tg: [...a.t], src: a.sid, type: src!.types[0] });
-        g.fire('attackRolled', { u: u.id, tgt: a.t[0], src: a.sid, e: { n: pick.r.total, r: pick.r.crit ? 1 : 0, targets: [...a.t] } });
-        if (pick.r.crit) g.fire('attackCrit', { u: u.id, tgt: a.t[0], src: a.sid, e: { n: pick.r.total, targets: [...a.t] } });
+        rolled(g, src!, u.id, pick.r, a.t);
         return;
       }
       case 7: {
@@ -378,7 +382,8 @@ defOps({
         const t = a.t[a.i++];
         if (t === undefined) { a.i = 0; f.step = 10; return; }
         if (src!.cancelled) return;
-        g.push('dmg', { u: t, sid: a.sid, by: u.id, r: a.r, ...(extraFor(src!, t) ? { plus: extraFor(src!, t)! } : {}) } satisfies DmgArgs);
+        const plus = extraFor(g, src!, t, a.r, u.id, a.t.length > 1);
+        g.push('dmg', { u: t, sid: a.sid, by: u.id, r: a.r, ...(plus ? { plus } : {}) } satisfies DmgArgs);
         return;
       }
       case 9: {
@@ -447,10 +452,10 @@ defOps({
     function after(t: Uid, r: DmgResult): void {
       if (r.dodged) return;
       const x = s.units[t];
-      const crit = src!.crit && !flag(s, 'defNoCrit', t, { src: src!, tgt: u.id, by: u.id });
+      const crit = src!.crit && !(src!.v!.calm as Uid[] | undefined)?.includes(t) && !flag(s, 'defNoCrit', t, { src: src!, tgt: u.id, by: u.id });
       g.fire('attackHit', { u: u.id, tgt: t, src: a.sid, e: { n: r.n, crit: crit ? 1 : 0, zero: r.zero ? 1 : 0, parried: r.parried ? 1 : 0, targets: [...a.t] } });
       // The rider asks for no damage, so a Parry does not stop it (1691).
-      if (crit && src!.types[0] === 'blunt') ((src!.v!.blunt ??= []) as number[]).push(t);
+      if (crit && src!.types[0] === 'blunt' && !r.calm) ((src!.v!.blunt ??= []) as number[]).push(t);
       const traits = src!.v!.traits as string[];
       if (traits.includes('entangle') && x.at === 'in') g.push('entangle', { u: u.id, t, sid: a.sid, thrown: -1 });
       if (crit && traits.includes('heavy') && x.at === 'in' && x.hp > 0) g.push('heavy', { u: u.id, t, sid: a.sid });
@@ -492,10 +497,11 @@ defOps({
    * Result: { dealt: {uid: n}, crit }.
    */
   harm(g, f) {
-    const s = g.s, a = f.v as { u: Uid; sid: number; tg: Uid[]; base: Term[]; flat: { n: number; type: DmgType; why?: string }[]; bonus?: Term[]; adv?: string[]; dis?: string[]; half?: Uid[]; sep?: boolean; noAv?: boolean; plain?: boolean; why?: string; [k: string]: any };
+    const s = g.s, a = f.v as { u: Uid; sid: number; tg: Uid[]; base: Term[]; flat: { n: number; type: DmgType; why?: string }[]; bonus?: Term[]; adv?: string[]; dis?: string[]; half?: Uid[]; sep?: boolean; noAv?: boolean; plain?: boolean; rider?: boolean; chain?: string[]; why?: string; [k: string]: any };
     const src = g.src(a.sid);
     switch (f.step) {
       case 0:
+        if (!a.rider && a.base[0]) (src.v ??= {}).die = { d: a.base[0].sides, type: a.base[0].type };
         a.q = a.sep ? a.tg.map((t) => [t]) : [a.tg];
         a.j = 0; a.dealt = {}; f.step = 1;
         if (!src.opened.includes('declare') && !src.opened.includes('resolve') && !src.noReact) {
@@ -524,7 +530,7 @@ defOps({
           // Cover is for Powers and scrolls only: 816 names no other ability or item. A shared roll meets it when one of its targets has it.
           if ((src.k === 'power' || src.k === 'scroll') && !src.area && src.ranged && covered(s, u, one ? tg : tg.filter((t) => src.tg.includes(t)), Number(src.v?.far ?? 999), src)) dis.push('Cover');
         }
-        const sp: RollSpec = { u: a.u, sid: a.sid, tgt: one ? one.id : -1, ...(one ? {} : { tgs: [...tg] }), base: a.base, flat: a.flat, bonus: a.bonus, adv, dis, noTm: true, traits: [], why: a.why ?? src.name, ...(a.plain ? { bare: true, noCrit: true } : {}), ...(a.lucky ? { lucky: a.lucky } : {}) };
+        const sp: RollSpec = { u: a.u, sid: a.sid, tgt: one ? one.id : -1, ...(one ? {} : { tgs: [...tg] }), base: a.base, flat: a.flat, bonus: a.bonus, adv, dis, noTm: true, traits: [], why: a.why ?? src.name, ...(a.plain ? { bare: true, noCrit: true } : {}), ...(a.burst ? { burst: true } : {}), ...(a.ones ? { ones: true } : {}), ...(a.lucky ? { lucky: a.lucky } : {}) };
         const r = a.base.length || a.bonus?.length ? build(g, src, sp) : (() => { const x = buildRoll(g, sp); SPENT.set(src, x.spend); return x.r; })();
         a.r = r; a.sp = sp;
         if (r.dice.length) g.emit('damage.roll', { u: a.u, src: a.sid, name: sp.why, dice: r.dice, flat: r.flat, adv: r.adv, dis: r.dis, tm: false, crit: r.crit, by: r.by, total: r.total, again: !a.first, tg });
@@ -539,20 +545,24 @@ defOps({
         const l = take(f);
         if (typeof l === 'number' && l >= 0) { a.lucky = luckAdv(s, l, src, a.u, 'damage'); f.step = 2; return; }
         commitSpend(g, src, a.sp);
+        f.step = 4; a.i = 0;
+        // The Source keeps the facts of its own roll.
+        if (a.rider) return;
         a.crit = a.crit || a.r.crit;
         src.crit = src.crit || a.r.crit;
         (src.v ??= {}).total = a.r.total; src.v.exploded = a.r.dice.filter((d: { k: string }) => d.k === 'explode').length;
+        firstDie(src, a.r);
         for (const [t] of a.r.by) if (!src.types.includes(t)) src.types.push(t);
-        f.step = 4; a.i = 0;
-        if (a.u >= 0) { g.fire('attackRolled', { u: a.u, tgt: a.now[0], src: a.sid, e: { n: a.r.total, r: a.r.crit ? 1 : 0, targets: a.now } }); if (a.r.crit) g.fire('attackCrit', { u: a.u, tgt: a.now[0], src: a.sid, e: { n: a.r.total, targets: a.now } }); }
+        if (a.u >= 0) rolled(g, src, a.u, a.r, a.now);
         return;
       }
       default: {
         const last = take(f) as DmgResult | null, tg = a.now as Uid[];
-        if (last && a.i > 0) { const t = tg[a.i - 1]; a.dealt[t] = (a.dealt[t] ?? 0) + last.n; if (last.crit && src.types[0] === 'blunt' && !last.dodged && !last.parried) ((src.v!.blunt ??= []) as number[]).push(t); }
+        if (last && a.i > 0) { const t = tg[a.i - 1]; a.dealt[t] = (a.dealt[t] ?? 0) + last.n; if (last.crit && src.types[0] === 'blunt' && !last.dodged && !last.parried && !last.calm) ((src.v!.blunt ??= []) as number[]).push(t); }
         const t = tg[a.i++];
-        if (t === undefined) { a.j++; f.step = 1; delete src.v!.extra; return; }
-        g.push('dmg', { u: t, sid: a.sid, by: a.u, r: a.r, ...(a.half?.includes(t) ? { half: true } : {}), ...(a.noAv ? { noAv: true } : {}), ...(a.plain ? { plain: true } : {}), ...(extraFor(src, t) ? { plus: extraFor(src, t)! } : {}) } satisfies DmgArgs);
+        if (t === undefined) { a.j++; f.step = 1; if (!a.rider) delete src.v!.extra; return; }
+        const plus = extraFor(g, src, t, a.r, a.u, a.sp.tgt < 0, !!a.rider);
+        g.push('dmg', { u: t, sid: a.sid, by: a.u, r: a.r, ...(a.half?.includes(t) ? { half: true } : {}), ...(a.noAv ? { noAv: true } : {}), ...(a.plain ? { plain: true } : {}), ...(a.rider ? { rider: true } : {}), ...(a.chain ? { chain: a.chain } : {}), ...(plus ? { plus } : {}) } satisfies DmgArgs);
       }
     }
   },
@@ -561,9 +571,25 @@ defOps({
   unseen(g, f) { REVEAL.check(g); f.step = 1; g.drop(); },
 });
 
+/** What answers the final roll, before mitigation. A Critical Hit is one only for those whom it does more to than exploding dice (7762). */
+function rolled(g: G, src: Src, u: Uid, r: Rolled, tg: Uid[]): void {
+  const quiet = r.crit ? calmed(g, src, tg, u) : [], hit = quiet.length ? tg.filter((t) => !quiet.includes(t)) : tg;
+  g.fire('attackRolled', { u, tgt: tg[0], src: src.id, e: { n: r.total, r: r.crit ? 1 : 0, targets: [...tg] } });
+  if (r.crit && hit.length) g.fire('attackCrit', { u, tgt: hit[0], src: src.id, e: { n: r.total, targets: [...hit] } });
+}
+/** The first base damage die of the roll, for whatever adds another one like it (3078, 7965). */
+const firstDie = (src: Src, r: Rolled): void => { const d = r.dice.find((x) => x.k === 'base'); if (d) (src.v ??= {}).die = { d: d.d, type: d.type }; };
 /** Set by cond.ts. */
 export const REVEAL: { check: (g: G) => void } = { check: () => {} };
-const extraFor = (src: Src, t: Uid): DmgArgs['plus'] => (src.v?.extra as Record<number, DmgArgs['plus']> | undefined)?.[t];
+/** What is added for this target alone: by the op `extra`, and by its own `defDmg` when it shares the roll with others (5552). */
+function extraFor(g: G, src: Src, t: Uid, r: Rolled, by: Uid, shared: boolean, rider = false): DmgArgs['plus'] {
+  const own = rider ? undefined : (src.v?.extra as Record<number, DmgArgs['plus']> | undefined)?.[t];
+  if (!shared || !asks(g.s, 'defDmg')) return own;
+  const l = mods(g.s, 'defDmg', t, { src, tgt: by, by });
+  if (!l.length) return own;
+  spend(g, l, src);
+  return [...(own ?? []), ...l.map((m) => ({ type: (m.m.type as DmgType | undefined) ?? r.by[0]?.[0] ?? src.types[0], n: m.m.dice ? rollNumber(g, String(m.m.raw), m.en.r.name, m.c, { u: t, ent: m.en.r.ent }) : amount(m), why: m.en.r.name }))];
+}
 
 /** Hidden and Invisible end after the first attack or harmful effect has resolved (5.9). */
 /** Hidden and Invisible end with an attack or another harmful effect, unless a rule holds them. */

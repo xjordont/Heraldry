@@ -1,5 +1,5 @@
-// What the battle screen needs from a game, and nothing more. The lead writes one of these over the engine and the rival's
-// worker. src/ui/fake.ts is another, with invented states, for '#demo' and the tests.
+// What the battle screen needs from a game, and nothing more. src/game/battle.ts makes one over the engine and the rival.
+// src/ui/fake.ts is another, with invented states, for '#demo' and the tests.
 import type { ReadonlySignal } from '@preact/signals';
 import type { ActionButton, EngineApi, MoveMap, PathInfo, Preview, Targets } from '../engine/api.ts';
 import type { ActionDecl, Ask, Decision, Ev, Half, PathStep, Sel, Sq, State, Uid } from '../engine/types.ts';
@@ -64,6 +64,8 @@ export interface Session {
   readonly canUndo: ReadonlySignal<boolean>;
   /** Batches not shown yet. The screen takes them from the front. */
   readonly queue: ReadonlySignal<readonly Batch[]>;
+  /** What happened before this battle was opened again, for the log. */
+  readonly history?: readonly Batch[];
   take(): Batch | undefined;
   /** Null when the decision was taken, otherwise the reason that it is not legal. */
   submit(d: Decision): string | null;
@@ -72,7 +74,7 @@ export interface Session {
   /** Objectives, limits, and clocks, worked out by the scenario's own code. */
   readonly brief: ReadonlySignal<Briefing>;
   /** What the player may give up, and what it would mean. */
-  leave?: { withdraw?: { no?: string; text: string; go: () => void }; concede: { text: string; go: () => void } };
+  leave?: { withdraw?: { no?: string; text: string; /** Absent where leaving is walked, and the text says how. */ go?: () => void }; concede: { text: string; go: () => void } };
 }
 export interface Briefing {
   /** Scenario entry, for its text and picture. */

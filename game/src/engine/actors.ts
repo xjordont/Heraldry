@@ -1,5 +1,6 @@
 // Making combatants from profiles, and what they hold in their hands.
 import type { G } from './core.ts';
+import { C } from './content.ts';
 import { D, type ActorProfile } from './data.ts';
 import { num } from './expr.ts';
 import { GRIP } from './flow.ts';
@@ -33,6 +34,7 @@ export function actor(s: State, p: ActorProfile, o: { side: Side; group?: number
     apMax: p.kind === 'monster' ? 0 : p.ap, ap: p.kind === 'monster' ? 0 : p.ap, spd: p.spd * 2, av: at(p.f?.av, p.av), tags: [...p.tags], nat: [...p.nat], mon,
   });
   for (const r of p.rules) u.rules.push(typeof r === 'string' ? innate(r, s) : { ...innate(r.r, s), v: { ...r.v } });
+  for (const r of p.own ?? []) if (C.rules.has(r)) u.rules.push(innate(r, s));
   if (p.shieldAd) (u.x ??= {}).shieldAd = p.shieldAd;
   return u;
 }

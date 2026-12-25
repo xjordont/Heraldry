@@ -1,6 +1,6 @@
 // The first page: the book's cover, then its contents. The order is settled in docs/BRIEF.md, section 19.
 import { Arms, cx, Picture } from './kit.tsx';
-import { resume, saves } from './app.tsx';
+import { resume, saves, trouble } from './app.tsx';
 import { go } from './route.ts';
 import { settings } from './settings.ts';
 
@@ -23,6 +23,7 @@ export function Title() {
             <li key={r.id}><button type="button" class={cx('toc', i === 0 && 'first')} onClick={r.run ?? (() => go(r.id))}><Arms n={r.arms} /><b>{r.name}</b><i aria-hidden="true" /><span>{r.note}</span></button></li>
           ))}</ol>
         </nav>
+        {trouble.value && <p class="trouble-line" role="alert">{trouble.value}</p>}
       </div>
     </main>
   );

@@ -36,7 +36,7 @@ export function stand(s: State, u: Unit, sq: Sq): Unit {
 /** Makes both parties from their records. Nobody is on the board yet. */
 export function parties(s: State, setup: BattleSetup): void {
   for (const p of setup.parties) {
-    const hs = p.heroes.map((r) => hero(s, r, p.side)), ps: PartyState = { side: p.side, name: p.name, heroes: hs.map((h) => h.id), leader: -1, passed: false, coins: [], x: {} };
+    const hs = p.heroes.map((r) => hero(s, r, p.side)), ps: PartyState = { side: p.side, name: p.name, heroes: hs.map((h) => h.id), leader: -1, passed: false, coins: [], x: p.owned?.length ? { owned: [...p.owned] } : {} };
     s.parties[p.side] = ps;
     const l = hs[p.leader ?? -1];
     if (l) { l.leader = true; ps.leader = l.id; }

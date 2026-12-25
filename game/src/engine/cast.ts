@@ -4,14 +4,14 @@ import { defOps, take, type G } from './core.ts';
 import { D, type PowerProfile } from './data.ts';
 import { compile, test, type ECtx } from './expr.ts';
 import { affords, ASSAULT, CAST, costOf, useItems, ctx, ectx, openSrc, runEffect, zoneNames, type CheckResult, type Ctx } from './flow.ts';
-import { unhide } from './attack.ts';
-import { PLUS, scan, setName, sqName } from './ops.ts';
+import { typesOf, unhide } from './attack.ts';
+import { DMG, PLUS, scan, setName, sqName } from './ops.ts';
 import { asks, entries, flag, gearOff, hasCond, ledger, lurking, mark, mods, named, paid, price, spentTrig, tidy, useless, type Applied, type Entry, type Led } from './query.ts';
 import { cellsOf } from './geom.ts';
-import { capNo, useCaps } from './object.ts';
+import { capNo, did, useCaps } from './object.ts';
 import { besideZone, covered, dist, inZone, on, losToSq, squaresBeside, zoneCells } from './space.ts';
 import { effectOf, lookCtx, middle, rangeOfSpec, relation, resolveWho, selCells, selHits, selNo, shapeOf, unitChoices } from './target.ts';
-import { addCond, attach, cut, endCond, freeAp, freeNrg, gear, helpless, human, isAlly, isEnemy, loseAp, spendAp, spendNrg, touchUsed } from './unit.ts';
+import { addCond, attach, cut, endCond, freeAp, freeNrg, gear, helpless, human, isAlly, isEnemy, loseAp, loseNrg, spendAp, spendNrg, touchUsed } from './unit.ts';
 import { wakeGroup } from './move.ts';
 import type { ActSpec, Choice, DmgType, Obj, Op, PowerSpec, Sel, SizeCode, Sq, Src, State, TargetSpec, Tradition, Uid, Unit } from './types.ts';
 
@@ -151,6 +151,16 @@ export function hiddenHelp(s: State, u: Unit, harmful: boolean, progs: (string |
   return l.some((x) => x.dice || x.hits) ? 1 : power || l.some((x) => x.own) ? 2 : 3;
 }
 
+/**
+ * The damage types of a Source as far as its declaration settles them: what is printed, what its user has chosen, and what their own rules change or add
+ * (2389, 4251). A type that is rolled later is still open.
+ */
+export function foretell(s: State, u: Unit, src: Src, progs: readonly (string | null | undefined)[], c: Ctx): void {
+  const e = { ...lookCtx(s, c), src };
+  for (const p of progs) if (p) for (const x of scan(p).typed) { const t = /^[a-z]+$/.test(x) ? x : String(compile(x)(e)); if (DMG.has(t) && !src.types.includes(t as DmgType)) src.types.push(t as DmgType); }
+  if ((src.k === 'power' || src.k === 'scroll') && src.types.length && (asks(s, 'dmgType') || asks(s, 'dmg') || asks(s, 'bonusDice'))) src.types = typesOf(s, { u: u.id, sid: src.id, tgt: src.aff.length === 1 ? src.aff[0] : -1, ...(src.aff.length > 1 ? { tgs: [...src.aff] } : {}), base: src.types.map((type) => ({ n: 1, sides: 4, type })), flat: [], adv: [], dis: [], traits: [], why: '' }, src);
+}
+
 interface CastWork { u: Uid; p: string; sel: Sel[]; item?: number; emp?: number; opts?: string[]; rx?: { sid: number; i: number; for: Uid }; paid?: 1; free?: 1; tag?: string; bonus?: { n: number; why: string }[]; rule?: string; sid: number; c: Ctx; r?: CheckResult; bl?: number; late?: number; [k: string]: any }
 
 defOps({
@@ -175,11 +185,12 @@ defOps({
         if (a.rx && a.rx.for >= 0 && !specs.length) r.tg = [a.rx.for];
         const foe = outer && harmful && !specs.length ? answered(s, u, x, a.c, outer.by, a.rx!.for) : null, far = foe ? foe.far : first?.t === 'unit' ? rangeOfSpec(s, u, first, a.c) : null;
         const n = openSrc(g, {
-          k: scr ? 'scroll' : 'power', by: u.id, ent: a.p, name: x.name, harmful, damaging: sc.damaging, area, melee, ranged: !area && !melee && (!!first || !!foe), tier: x.tier, trad: x.trad, types: [...sc.types], tg: [...r.tg], aff: foes(s, u, r.aff, harmful),
+          k: scr ? 'scroll' : 'power', by: u.id, ent: a.p, name: x.name, harmful, damaging: sc.damaging, area, melee, ranged: !area && !melee && (!!first || !!foe), tier: x.tier, trad: x.trad, types: [], tg: [...r.tg], aff: foes(s, u, r.aff, harmful),
           ...((P.spec.checked ?? sc.allChecked) || sc.noDodge ? { noDodge: true } : {}), ...(a.rx ? { viaReaction: true } : {}),
           v: { ...lurking(u), hb: hiddenHelp(s, u, harmful, [P.prog, P.emp[a.emp ?? -1]?.prog], true), emp: (a.emp ?? -1) + 1, ...(typeof far === 'number' ? { far } : {}), ...(foe ? { at: foe.at } : {}), ...(a.opts ? { opts: a.opts } : {}), ...(r.cells ? { cells: r.cells } : {}), ...(a.tag ? { tag: a.tag } : {}) },
         });
         a.sid = n.id; a.c.src = n.id;
+        foretell(s, u, n, [P.prog, P.emp[a.emp ?? -1]?.prog], { ...a.c, tgt: r.tg[0] ?? -1 });
         if (a.rule) { attach(g, u, a.rule, u.id, { t: 'src', id: n.id }); n.v!.tmp = 1; }
         g.emit('cast', { u: u.id, src: n.id, ent: a.p, name: x.name, tier: x.tier, trad: x.trad, ap: a.paid ? 0 : k.ap, nrg: a.paid ? 0 : k.nrg, emp: a.emp !== undefined && a.emp >= 0 ? P.spec.emp?.[a.emp]?.label ?? `Empower ${P.spec.emp?.[a.emp]?.nrg} NRG` : undefined, tg: r.tg, cells: r.cells, point: r.point, scroll: scr });
         paid(g, u, used, n);
@@ -209,20 +220,20 @@ defOps({
       case 3: {
         const r = (a.r = take(f) as CheckResult);
         const echo = s.scen.$echo as { r: number; u: Uid; q: Sq } | undefined;
-        if (echo && echo.r === s.round && dist(s, u, { ...u, sq: echo.q, sz: 0 } as Unit) <= 20) { if (r.nat === 2 && r.ok) { r.ok = false; g.emit('note', { k: 'echo', u: u.id, ent: 'rule.8-2' }); } delete s.scen.$echo; }
+        if (echo && echo.r === s.round && dist(s, u, { ...u, sq: echo.q, sz: 0 } as Unit) <= 20) { if (r.nat === 2 && r.ok && !r.auto) { r.ok = false; g.emit('note', { k: 'echo', u: u.id, ent: 'rule.8-2' }); } delete s.scen.$echo; }
         const sorc = x.trad === 'sorcery';
         g.emit('cast.result', { u: u.id, src: a.sid, ent: a.p, ok: r.ok || sorc, checked: r.ok, crit: r.crit, fumble: r.fumble, total: r.total, nat: r.nat });
-        if (r.ok && r.crit) g.fire('critCast', { u: u.id, src: a.sid, e: { tier: x.tier, trad: x.trad } });
+        if (r.ok && r.crit) g.fire('critCast', { u: u.id, src: a.sid, e: { tier: x.tier, trad: x.trad, kind: a.p, nat: r.nat } });
         const more = P.spec.blood;
         if (r.ok && !(sorc && more?.always)) { f.step = 6; return; }
-        if (!r.ok) g.fire('castFailed', { u: u.id, src: a.sid, e: { tier: x.tier, trad: x.trad, r: r.fumble ? 1 : 0 } });
+        if (!r.ok) g.fire('castFailed', { u: u.id, src: a.sid, e: { tier: x.tier, trad: x.trad, kind: a.p, r: r.fumble ? 1 : 0, nat: r.nat } });
         if (!sorc) { f.step = 19; if (r.fumble) g.push('backlash', { u: u.id, p: a.p, sid: a.sid, sel: a.sel, type: sc.types[0] ?? null }); return; }
         let n = Math.max(0, x.blood + (more?.add === undefined ? 0 : Number(compile(more.add)(ectx(g, a.c))) || 0) + Number(a.c.names?.blood ?? 0));
         if (r.fumble) { a.bl = g.roll(6, 'Sorcerous Backlash', { u: u.id, ent: 'rule.8-2' }); g.emit('backlash', { u: u.id, trad: x.trad, n: a.bl, ent: 'rule.8-2' }); if (a.bl === 2) for (let i = 0; i < x.tier; i++) n += g.roll(4, 'Physical Toll', { u: u.id, ent: 'rule.8-2' }); }
         // One Blood Price, the toll included: whatever changes it changes the whole of it.
         if (n > 0) { const less: Applied[] = []; n = price(s, 'costBlood', u.id, n, 0, { src, e: { ent: a.p, tier: x.tier, blood: n, ok: r.ok ? 1 : 0 } }, less); paid(g, u, less, src); }
         f.step = 4; a.blood = n;
-        if (n > 0) { g.emit('blood', { u: u.id, n, src: a.sid, ent: a.p }); g.push('lose', { u: u.id, n, by: -1, sid: -1, sure: 1, self: 1, why: 'Blood Price', ent: 'rule.8-5' }); }
+        if (n > 0) { g.emit('blood', { u: u.id, n, src: a.sid, ent: a.p }); g.push('lose', { u: u.id, n, by: -1, sid: -1, sure: 'reduce', self: 1, why: 'Blood Price', ent: 'rule.8-5' }); }
         return;
       }
       case 4: {
@@ -238,7 +249,7 @@ defOps({
         take(f);
         if (a.bsid !== undefined) { const b = a.bsid; delete a.bsid; g.push('srcEnd', { sid: b }); return; }
         f.step = 6;
-        if (a.bl === 3) { const k = g.roll(6, 'Energy Overload', { u: u.id, ent: 'rule.8-2' }); spendNrg(g, u, Math.min(k, u.nrg), 'Energy Overload'); }
+        if (a.bl === 3) { const k = g.roll(6, 'Energy Overload', { u: u.id, ent: 'rule.8-2' }); loseNrg(g, u, k, 'Energy Overload'); }
         if (a.bl === 4) s.scen.$echo = { r: s.round, u: u.id, q: u.sq };
         if (a.bl === 6) attach(g, u, 'core.mark-of-chaos', u.id, { t: 'roundEnd', r: s.round });
         return;
@@ -305,7 +316,7 @@ defOps({
         take(f);
         if (a.bl === 1) addCond(g, u, 'weakened', { by: -1, ent: 'rule.8-2' });
         a.ok = true; f.step = 20;
-        g.fire('castDone', { u: u.id, src: a.sid, tgt: src?.tg[0], e: { tier: x.tier, trad: x.trad, kind: a.p, harmful: src?.harmful ? 1 : 0, n: src ? Object.values(src.dealt).reduce((m, n) => m + n, 0) : 0 } });
+        g.fire('castDone', { u: u.id, src: a.sid, tgt: src?.tg[0], e: { tier: x.tier, trad: x.trad, kind: a.p, harmful: src?.harmful ? 1 : 0, n: src ? Object.values(src.dealt).reduce((m, n) => m + n, 0) : 0, nat: a.r!.nat, ok: a.r!.ok ? 1 : 0, r: a.r!.crit ? 1 : 0, scroll: scr ? 1 : 0 } });
         return;
       }
       case 19: { take(f); return end(false); }
@@ -340,7 +351,7 @@ defOps({
         f.step = 9;
         const allies = (): Uid[] => s.units.filter((y) => y.at === 'in' && y.hp > 0 && isAlly(s, u, y) && dist(s, u, y) <= 6).map((y) => y.id);
         const choose = (l: Uid[], title: string): void => { if (!l.length) return; f.step = 1; if (l.length === 1 || !human(u.side)) { f.v.$ = [String(l[0])]; return; } g.ask(u.side, 'units', u.id, title, l.map((y): Choice => ({ id: String(y), label: s.units[y].name, u: y })), { ent }); };
-        const lose = (k: number): void => { const m = Math.min(k, u.nrg); if (m > 0) spendNrg(g, u, m, table[x.trad]); };
+        const lose = (k: number): void => { loseNrg(g, u, k, table[x.trad]); };
         switch (`${x.trad}${n}`) {
           case 'arcane1': if (x.tier > 0) hurt(`${x.tier}d4`, 'arcane', [u.id]); break;
           case 'arcane2': lose(g.roll(4, 'Energy Drain', { u: u.id, ent })); break;
@@ -406,16 +417,21 @@ defOps({
         for (const o of a.opts ?? []) { const y = sp.opts?.find((q) => q.id === o)?.cost; if (y) { const m = costOf(g, u, y, c, kindOfAct(act), used, act.prog); k.ap += m.ap; k.nrg += m.nrg; k.hp += m.hp; k.items.push(...m.items); } }
         const harmful = sp.harmful ?? sc.harmful, area = specs.some((t) => t.t === 'area'), melee = !area && specs[0]?.range === 'melee', r = reached(s, u, specs, a.sel ?? [], c);
         c.sel = a.sel ?? []; place(c, r);
-        const n = openSrc(g, { k: a.item !== undefined ? 'item' : 'ability', by: u.id, ent: act.ent, name: act.name, harmful, damaging: sc.damaging, area, melee, ranged: !area && !melee && specs.some((t) => t.t === 'unit'), ...(a.item !== undefined && /^pot\.t\d/.test(act.ent) ? { tier: Number(act.ent[5]) } : {}), types: [...sc.types], tg: [...r.tg], aff: foes(s, u, extraAff(g, c, sp.affects, [...r.aff]), harmful), ...(sc.allChecked || sc.noDodge ? { noDodge: true } : {}), ...(sc.damaging && !sc.dice ? { flat: true } : {}), v: { ...lurking(u), hb: hiddenHelp(s, u, harmful, [act.prog], false), ...(a.opts ? { opts: a.opts } : {}), ...(r.cells ? { cells: r.cells } : {}), ...(sp.tags ? { tags: [...sp.tags] } : {}) } });
+        // An act that somebody offers is about them, unless it chooses a target.
+        if (!r.tg.length && !r.area.length && holderOf(a.r) >= 0) c.tgt = holderOf(a.r);
+        const n = openSrc(g, { k: a.item !== undefined ? 'item' : 'ability', by: u.id, ent: act.ent, name: act.name, harmful, damaging: sc.damaging, area, melee, ranged: !area && !melee && specs.some((t) => t.t === 'unit'), ...(a.item !== undefined && /^pot\.t\d/.test(act.ent) ? { tier: Number(act.ent[5]) } : {}), types: [], tg: [...r.tg], aff: foes(s, u, extraAff(g, c, sp.affects, [...r.aff]), harmful), ...(sc.allChecked || sc.noDodge ? { noDodge: true } : {}), ...(sc.damaging && !sc.dice ? { flat: true } : {}), v: { prog: act.prog, ...lurking(u), hb: hiddenHelp(s, u, harmful, [act.prog], false), ...(a.opts ? { opts: a.opts } : {}), ...(r.cells ? { cells: r.cells } : {}), ...(sp.tags ? { tags: [...sp.tags] } : {}) } });
         a.sid = n.id; c.src = n.id;
+        foretell(s, u, n, [act.prog], c);
         g.emit('action', { u: u.id, k: a.item !== undefined ? 'item' : 'ability', ent: act.ent, name: act.name, ap: a.free ? 0 : k.ap, nrg: k.nrg, src: n.id, tg: r.tg, cells: r.cells, point: r.point });
         spendAp(g, u, a.free ? 0 : k.ap, act.name, a.item !== undefined ? 'item' : kindOfAct(act)); useItems(g, u, k.items); spendNrg(g, u, k.nrg, act.name);
         if (k.luck) { u.luck -= k.luck; g.emit('luck', { u: u.id, was: u.luck + k.luck, now: u.luck }); }
         paid(g, u, a.free ? used.filter((x) => x.m.q !== 'costAp') : used, n);
         if (led) mark(g, led, n, a.r, true);
         useCaps(s, sp.caps, act.path, u.id, -1);
+        if (sp.interact || sp.for) did(s, sp.id, u.id);
         if (!sp.cost.ap && sp.cost.ap !== undefined) touchUsed(u, `act:free:${a.r}`);
         if (a.item !== undefined) { const it = u.items[a.item]; const full = D.usesOf(it.e); if (full) { const left = (it.charges ?? full) - 1; if (left > 0) it.charges = left; else { it.q--; delete it.charges; } g.emit('item', { u: u.id, k: 'used', e: it.e, n: 1 }); } g.fire('itemUsed', { u: u.id, src: n.id, e: { kind: it.e } }); }
+        g.fire('abilityUsed', { u: u.id, src: n.id, tgt: r.tg[0], e: { kind: act.path, ent: act.ent, what: a.item !== undefined ? 'item' : act.path.endsWith('#act.step') ? 'step' : kindOfAct(act), harmful: harmful ? 1 : 0 } });
         f.step = 1;
         if (k.hp) g.push('lose', { u: u.id, n: k.hp, self: 1, sid: -1, why: act.name, ent: act.ent });
         return;
@@ -465,7 +481,7 @@ function zoneAct(s: State, u: Unit, act: CAct, c: Ctx): void {
     return;
   }
 }
-const SPENT_WHY: Record<string, string> = { act: 'Already used this activation.', turn: 'Already used this turn.', round: 'Already used this round.', adventure: 'Already used this adventure.', recharge: 'It has not recharged.' };
+const SPENT_WHY: Record<string, string> = { act: 'Already used this activation.', turn: 'Already used this turn.', round: 'Already used this round.', adventure: 'Already used this adventure.', party: 'Your party has already used it this adventure.', recharge: 'It has not recharged.' };
 /** Where the uses of a limited ability are counted: a granted one starts afresh each time (docs/EFFECTS.md, section 5). */
 function actLed(s: State, u: Unit, act: CAct, c: Ctx, of = -1): Led {
   const sp = act.spec, en = entries(s, of >= 0 ? of : u.id).find((e) => e.r.acts.includes(act)) ?? ({ inst: null, u: u.id } as Entry), x = lookCtx(s, c);
@@ -483,6 +499,7 @@ export function actNo(g: G, u: Unit, act: CAct, opts?: string[], item?: number, 
   if (sp.cost.ap === 0 && !sp.limit && u.used[`act:free:${act.path}`]) return 'Once each activation.';
   if (hasCond(u, 'silenced') && (sp.tags?.includes('speech') || C.rules.get(act.ent)?.spec.tags?.includes('speech'))) return 'Silenced.';
   if (act.if && !act.if(lookCtx(s, c))) return 'Not now.';
+  if (asks(s, 'noRise') && C.rules.get(act.path.slice(0, act.path.lastIndexOf('#act.')))?.spec.tags?.includes('undying') && flag(s, 'noRise', u.id)) return 'A rule prevents it.';
   const k = costOf(g, u, sp.cost, c, kindOfAct(act), undefined, act.prog);
   for (const o of opts ?? []) { const y = sp.opts?.find((q) => q.id === o); if (!y) return 'No such option.'; if (y.if && !test(y.if, lookCtx(s, c))) return `${y.label}: not possible.`; if (y.cost) { const m = costOf(g, u, y.cost, c, kindOfAct(act), undefined, act.prog); k.ap += m.ap; k.nrg += m.nrg; k.hp += m.hp; k.items.push(...m.items); } }
   if (!affords(u, k)) return k.ap > freeAp(u) ? `Needs ${k.ap} AP.` : k.nrg > freeNrg(u) ? `Needs ${k.nrg} NRG.` : 'Cannot pay for it.';

@@ -6,11 +6,11 @@ import { num, type ECtx } from './expr.ts';
 import { near } from './who.ts';
 import { whatOf } from './facts.ts';
 import { cellsOf } from './geom.ts';
-import { ability, auraHas, best, flag, globals, hasCond, ignores, hooks, memo, minds, mods, ofPower, quelled, relates, sheltered, spend, sum, why as whyFlag, zoneEntries, entries, type Applied, type Entry, type Part, type QCtx } from './query.ts';
+import { ability, asks, auraHas, best, better, flag, globals, hasCond, ignores, hooks, memo, minds, mods, ofPower, oneInstance, quelled, relates, sheltered, spend, sum, why as whyFlag, zoneEntries, entries, type Applied, type Entry, type HookRef, type Part, type QCtx } from './query.ts';
 import { amount, ENDS, ledger, mark, offers, paid, price, spentTrig, waive, type Led } from './query.ts';
 import { rollNumber } from './roll.ts';
 import { named, objOf, OWN_ATTACK, SPACE } from './query.ts';
-import { addCond, FORCE, armed, attacksOf, canReact, expire, cond, felled, keepPoison, freeAp, freeNrg, gear, granted, hasTrait, helpless, human, isEnemy, ko, loseAp, onBoard, pastBlind, reachOf, ready, sideOrder, spendAp, spendNrg, swimming, touchUsed, WIELDS } from './unit.ts';
+import { addCond, FORCE, armed, attacksOf, canReact, expire, cond, felled, keepPoison, mute, freeAp, freeNrg, gear, granted, hasTrait, helpless, human, isEnemy, ko, loseAp, onBoard, pastBlind, reachOf, ready, sideOrder, spendAp, spendNrg, swimming, touchUsed, WIELDS } from './unit.ts';
 import { PHYSICAL, type Ability, type Choice, type CondName, type Cost, type Declared, type Frame, type Hook, type Obj, type Side, type Src, type Sq, type SrcKind, type State, type Uid, type Unit, type Window } from './types.ts';
 
 /* ------------------------------------------------------------------ context */
@@ -71,8 +71,14 @@ export interface CheckArgs {
 export const checkFacts = (a: CheckArgs, ab: Ability): Record<string, any> => ({ ab, against: a.against ?? a.kind, kind: a.kind, tn: a.tn ?? 12, ent: a.ent, what: whatOf(a.ent, null), ...a.e });
 export interface CheckResult { ok: boolean; nat: number; total: number; crit: boolean; fumble: boolean; auto?: boolean; mon?: boolean; ab?: Ability; /** Failed, but its consequences are ignored (op `pardon`). */ pardon?: 1 }
 
+/** One d20 of a combatant. A rule may have a high one rolled again, and then the lower result counts (14594). */
+export function d20(g: G, u: Uid, why: string): number {
+  const n = g.d(20, why), top = asks(g.s, 'rerollHigh') ? best(g.s, 'rerollHigh', u, 'min') : null;
+  return top !== null && n >= top ? Math.min(n, g.d(20, `${why} (reroll)`)) : n;
+}
+
 /** Everything that changes one Check, gathered so that previews can read it too. `lim`: what it uses up, `dice`: bonus dice, `nat`: a fixed result of the d20. */
-function checkMods(g: G, a: CheckArgs, ab: Ability): { n: number; parts: Part[]; adv: string[]; dis: string[]; auto: boolean; lim: Applied[]; dice: Applied[]; nat: number | null } {
+function checkMods(g: G, a: CheckArgs, ab: Ability): { n: number; parts: Part[]; adv: string[]; dis: string[]; auto: boolean; lim: Applied[]; dice: Applied[]; nat: number | null; /** The total from which a Casting Check is a Critical Cast, or 0: whatever the die shows. */ crit: number | null } {
   const s = g.s, u = s.units[a.u], parts: Part[] = [], adv = [...(a.adv ?? [])], dis = [...(a.dis ?? [])];
   const src = g.srcOpt(a.sid);
   const c = { src, tgt: a.vs ?? -1, by: src?.by ?? a.vs ?? -1, e: checkFacts(a, ab), may: a.may }, lim: Applied[] = [];
@@ -88,14 +94,18 @@ function checkMods(g: G, a: CheckArgs, ab: Ability): { n: number; parts: Part[];
   for (const b of a.bonus ?? []) { n += b.n; parts.push({ n: b.n, why: b.why, ent: '' }); }
   const take2 = (q: 'checkAdv' | 'checkDis' | 'castAdv' | 'castDis', to: string[]): void => { for (const m of mods(s, q, a.u, c)) { to.push(m.en.r.name); lim.push(m); } };
   take2('checkAdv', adv); take2('checkDis', dis);
-  if (a.kind === 'cast') { take2('castAdv', adv); take2('castDis', dis); }
+  if (a.kind === 'cast') {
+    take2('castAdv', adv); take2('castDis', dis);
+    // What those whom the Power is aimed at, or whom its area includes, make of it (14365).
+    if (asks(s, 'castDisOn')) for (const t of new Set([...(src?.tg ?? []), ...(src?.aff ?? a.aff ?? [])])) { const w = whyFlag(s, 'castDisOn', t, { src, tgt: a.u, by: a.u }); if (w && !dis.includes(w)) dis.push(w); }
+  }
   if (a.sight && hasCond(u, 'blinded') && !pastBlind(s, u, 'dis', a.vs)) dis.push('Blinded');
   if (a.vs !== undefined && a.vs >= 0 && cond(u, 'frightened')?.of === a.vs) dis.push('Frightened');
   if ((ab === 'STR' || ab === 'DEX') && swimming(s, u) && best(s, 'swim', u.id, 'max') === null && !ignores(s, u.id, 'water')) dis.push('Deep Water');
   if (adv.length || dis.length) waive((q) => mods(s, q, a.u, c), adv, dis, lim);
   const auto = mods(s, 'checkAuto', a.u, c).find((m) => m.m.v === null || amount(m));
   if (auto) lim.push(auto);
-  return { n, parts: parts.filter((p) => p.n || p.ent === ''), adv, dis, auto: !!auto, lim, dice, nat: best(s, 'checkNat', a.u, 'max', c, lim) };
+  return { n, parts: parts.filter((p) => p.n || p.ent === ''), adv, dis, auto: !!auto, lim, dice, nat: best(s, 'checkNat', a.u, 'max', c, lim), crit: a.kind === 'cast' ? mods(s, 'critCast', a.u, c).reduce<number | null>((n, m) => { if (m.m.once) lim.push(m); const x = m.m.v ? amount(m) : 0; return n === null ? x : Math.min(n, x); }, null) : null };
 }
 /** The ability a combatant would choose when a rule offers several. */
 export function pickAbility(g: G, a: CheckArgs): Ability {
@@ -130,7 +140,7 @@ export function checkOdds(g: G, a: CheckArgs): number {
   const u = g.s.units[a.u];
   if (u.kind === 'monster') return a.kind === 'terrain' || a.kind === 'climb' || a.kind === 'jump' || a.kind === 'slip' ? 400 : 0;
   const m = checkMods(g, a, pickAbility(g, a));
-  if (m.auto || (m.nat ?? 0) >= 20) return 400;
+  if (m.auto || m.crit === 0 || (m.nat ?? 0) >= 20) return 400;
   for (const d of m.dice) m.n += Math.floor(average(d));
   let need = (a.tn ?? 12) - m.n;
   need = Math.max(2, Math.min(20, need));
@@ -279,6 +289,7 @@ export function reactOptions(g: G, src: Src, w: Window, side: Side, extra: { mov
     const u = s.units[k.u];
     if (!able(u)) continue;
     const r = k.r, sp = r.spec;
+    if (sp.effect?.k === 'redirect' && sp.effect.to === 'self' && (src.v?.no as Uid[] | undefined)?.includes(u.id)) continue;
     if (sp.limit && spentTrig(s, rxLed(s, u, r), null, r.path)) continue;
     if ((sp.limit || k.item !== undefined) && promised(s, u, r.path, k.item)) continue;
     if (!k.power && ofPower({ r: r.rule }) && quelled(s, u)) continue;
@@ -315,8 +326,13 @@ export function waiting(src: Src, when: string, u: Uid): number[] {
   src.rx.forEach((d, i) => { if (d.k !== 'commit' || d.st !== 0) return; const r = C.reacts.get(d.r); if (r?.spec.commit !== when) return; if (u >= 0 && d.for >= 0 ? d.for !== u : u >= 0 && d.u !== u) return; out.push(i); });
   return out;
 }
-/** Is the limited use of this Reaction, or the last copy of its item, already committed to another source (1433)? */
-const promised = (s: State, u: Unit, path: string, item?: number): boolean => { let n = 0; for (const x of s.srcs) for (const d of x.rx) if (d.k === 'commit' && d.st === 0 && d.u === u.id && (item !== undefined ? d.v?.item === item : d.r === path)) n++; return n >= (item !== undefined ? u.items[item].q : 1); };
+/** Is the limited use of this Reaction, the last copy of its item, or the one scroll of the round already committed to another source (1433, 4473)? */
+function promised(s: State, u: Unit, path: string, item?: number): boolean {
+  let n = 0, read = 0;
+  const scroll = (i: unknown): boolean => i !== undefined && u.items[i as number].e.startsWith('scr.');
+  for (const x of s.srcs) for (const d of x.rx) if (d.k === 'commit' && d.st === 0 && d.u === u.id) { if (item === undefined ? d.r === path : d.v?.item === item) n++; if (scroll(d.v?.item)) read++; }
+  return n >= (item === undefined ? 1 : u.items[item].q) || (read > 0 && scroll(item) && !flag(s, 'custom', u.id, { e: { k: 'moreScrolls' } }));
+}
 /** Can this commitment still be paid at the moment its trigger comes (1433)? */
 export const payable = (s: State, src: Src, i: number): boolean => { const d = src.rx[i], u = s.units[d.u]; return u.ap >= d.ap && u.nrg >= d.nrg && canReact(s, u); };
 /** Spends a commitment. False when its AP was lost in the meantime, and it is released instead. */
@@ -352,19 +368,30 @@ export function closeSrc(g: G, src: Src): void {
 /* ------------------------------------------------------------------ triggers */
 
 /** Hooks a Knocked Out holder still answers about themselves. */
-const LATE = new Set<Hook>(['zeroBefore', 'zeroAfter', 'wounded', 'died', 'attached', 'removed', 'condGained', 'condEnded', 'damaged', 'lostHp', 'healed', 'roundEnd', 'roundStart', 'battleEnd', 'attackDone', 'defeats']);
+const LATE = new Set<Hook>(['zeroBefore', 'zeroAfter', 'wounded', 'died', 'attached', 'removed', 'condGained', 'condEnded', 'damaged', 'lostHp', 'healed', 'roundEnd', 'roundStart', 'battleEnd', 'attackDone', 'defeats', 'treasure']);
+/** What the whole Active Party answers: also who left by extraction, was banished, or is Knocked Out (2514, 2562). */
+const PARTYWIDE = new Set<Hook>(['battleEnd', 'treasure']);
 interface Fired { path: string; own: Uid; hold: Uid; side: Side | 3; grp: number; v?: Record<string, number>; rx?: number; /** Its limit, if it has one. */ led?: Led; z?: number; /** Combatant that a round's event reaches through an Aura or a zone. */ su?: Uid; /** The attached rule or the zone that it comes from. */ id?: number; fx?: number; /** The object whose rule it is. */ o?: number }
-/** May what this combatant holds answer the event? What is Knocked Out answers for itself, and still wears what works at the start or the end of a round (1039, 1134). */
-const answers = (h: Hook, u: Uid, hold: Unit, round: boolean): boolean => (hold.id === u ? hold.at !== 'dead' && hold.at !== 'gone' && (hold.hp > 0 || LATE.has(h)) : hold.at === 'in' && (hold.hp > 0 || (round && LATE.has(h))));
-/** May the holder choose to use an ability now? Not while Stunned or Sleeping (1972, 1986), and Knocked Out only what speaks of that very moment (1938). */
-const uses = (s: State, h: Hook, hold: Unit): boolean => (hold.hp <= 0 ? hold.side === 2 || LATE.has(h) : !helpless(s, hold));
+/** May what this combatant holds answer the event? What is Knocked Out answers for itself, and still wears what works at the start or the end of a round (1039, 1134). So does who has been swallowed: 1134 names item effects, and 7766 takes none away. */
+const answers = (h: Hook, u: Uid, hold: Unit, round: boolean, last = false): boolean => (PARTYWIDE.has(h) ? hold.at !== 'dead' && hold.at !== 'gone' && hold.at !== 'reserve' : hold.id === u ? last || (hold.at !== 'dead' && hold.at !== 'gone' && (hold.hp > 0 || LATE.has(h))) : (hold.at === 'in' || (round && hold.at === 'swallowed')) && (hold.hp > 0 || (round && LATE.has(h))));
+/** May the holder choose to use an ability now? Not while Stunned, Sleeping, or swallowed (1972, 1986, 7766), and Knocked Out only what speaks of that very moment (1938). */
+const uses = (s: State, h: Hook, hold: Unit): boolean => (hold.hp <= 0 ? hold.side === 2 || LATE.has(h) : hold.at !== 'swallowed' && !helpless(s, hold));
+/** What waits for an event, and the rules of a Monster that the very same harm has taken off the board: it did suffer it (7721, 8531). */
+function heard(s: State, h: Hook, c: HookCtx): HookRef[] {
+  const l = hooks(s, h);
+  return c.e?.last ? [...l, ...entries(s, c.u).flatMap((en) => en.r.on.filter((t) => t.at === h).map((t) => ({ t, en })))] : l;
+}
+/** Does a rule of somebody's own keep or bring them above 0 HP, which `noRise` forbids (5172)? What a Power gives them is no ability of theirs. */
+const barred = (s: State, t: CTrig, en: Entry): boolean => en.u >= 0 && (!!t.undying || !!en.r.spec.tags?.includes('undying')) && asks(s, 'noRise') && !ofPower(en) && flag(s, 'noRise', en.u);
 /** Is what answered the event still there when its turn comes? One before it may have ended it, or taken its holder off the board (1069, 1134, 1787). */
 function lasts(s: State, h: Hook, c: HookCtx, x: Fired): boolean {
   if (x.rx !== undefined) return true;
+  // Another member of the party has just used it.
+  if (x.led?.o === 'party' && spentTrig(s, x.led, null, x.path)) return false;
   if (x.su !== undefined && s.units[x.su].at !== 'in') return false;
   if (x.path.startsWith('cond.')) { const u = s.units[x.hold]; return (u.at === 'in' || u.at === 'swallowed') && hasCond(u, x.path.slice(5, x.path.indexOf('#')) as CondName); }
   if (x.hold >= 0 && C.trigs.get(x.path)?.may && !uses(s, h, s.units[x.hold])) return false;
-  return (x.hold < 0 || answers(h, c.u, s.units[x.hold], c.u < 0)) && hooks(s, h).some((r) => r.t.path === x.path && r.en.u === x.hold && (r.en.inst?.id === x.id || (x.hold >= 0 && !r.en.r.spec.stack)));
+  return (x.hold < 0 || answers(h, c.u, s.units[x.hold], c.u < 0, !!c.e?.last)) && heard(s, h, c).some((r) => r.t.path === x.path && r.en.u === x.hold && (r.en.inst?.id === x.id || (x.hold >= 0 && !r.en.r.spec.stack)));
 }
 
 /** Did this way through the board go into (or out of) an area? */
@@ -383,24 +410,47 @@ function fromConds(g: G, h: Hook, c: HookCtx, out: Fired[]): void {
     if (!u.cond.length || (u.at !== 'in' && u.at !== 'swallowed') || (c.u >= 0 && c.u !== u.id)) continue;
     for (const k of u.cond) {
       const r = C.rules.get(`cond.${k.c}`);
-      if (!r?.on.length || (h === 'actEnd' && k.c === 'poisoned' && k.until?.t === 'actEnd' && k.until.n > u.acts)) continue;
+      if (!r?.on.length || (h === 'actEnd' && k.c === 'poisoned' && k.until?.t === 'actEnd' && (k.until.n > u.acts || k.until.n <= Number(u.x?.outer ?? 0)))) continue;
       for (const t of r.on) if (t.at === h) out.push({ path: t.path, own: k.by, hold: u.id, side: u.side, grp: u.group, v: { d: k.d ?? 0 } });
     }
   }
 }
 /** An event of the round itself reaches everyone in an Aura or a zone, one by one, in the order of 3.6. */
-function reachesAll(g: G, h: Hook, c: HookCtx): Fired[] {
+function reachesAll(g: G, h: Hook, c: HookCtx, kin: Kin[]): Fired[] {
   const out: Fired[] = [];
-  for (const side of sideOrder(g.s)) for (const u of g.s.units) if (u.side === side && u.at === 'in' && !u.still) out.push(...collect(g, h, { ...c, u: u.id }, true).map((x) => ({ ...x, su: u.id })));
+  for (const side of sideOrder(g.s)) for (const u of g.s.units) if (u.side === side && u.at === 'in' && !u.still) for (const x of gather(g, h, { ...c, u: u.id }, true, kin)) { x.su = u.id; out.push(x); }
   return out;
 }
-function collect(g: G, h: Hook, c: HookCtx, only = false): Fired[] {
+/** One answer that does something to the combatant `u` alone, as a copy of a rule that several may have laid on them. Without `f` its uses are spent. */
+interface Kin { f: Fired | null; u: Uid; en: Entry }
+/** Does everything in this program happen to the combatant that the event is about? `own`: the program calls them `self` as well. */
+const upon = (prog: string, own: boolean, clock: boolean): boolean => SCAN.of(prog).whom.every((w) => w === 'it' || (own && w === 'self') || (!own && clock && w === 'tgt'));
+/** Same-named Auras, grounds, and abilities of several holders do not add up on one combatant: one instance does all that it does, and the others nothing (500). */
+function single(s: State, out: Fired[], kin: Kin[]): Fired[] {
+  const top = new Map<string, Entry>(), k = (x: Kin): string => `${x.u}|${x.en.r.key}|${x.en.wi}`;
+  for (const x of kin) { const b = top.get(k(x)); if (!b || (b !== x.en && !oneInstance(b, x.en) && better(s, x.u, b, x.en))) top.set(k(x), x.en); }
+  if (top.size === kin.length) return out;
+  const lost = new Set<Fired>();
+  for (const x of kin) if (x.f && !oneInstance(top.get(k(x))!, x.en)) lost.add(x.f);
+  return lost.size ? out.filter((f) => !lost.has(f)) : out;
+}
+function collect(g: G, h: Hook, c: HookCtx): Fired[] {
+  const kin: Kin[] = [], out = gather(g, h, c, false, kin);
+  return kin.length > 1 ? single(g.s, out, kin) : out;
+}
+function gather(g: G, h: Hook, c: HookCtx, only: boolean, kin: Kin[]): Fired[] {
   const s = g.s, out: Fired[] = [];
-  if (!only) { fromConds(g, h, c, out); if (c.u < 0 && CLOCK.has(h) && hooks(s, h).some((r) => r.aura || r.en.z !== undefined || nears(r))) out.push(...reachesAll(g, h, c)); }
+  if (!only) { fromConds(g, h, c, out); if (c.u < 0 && CLOCK.has(h) && hooks(s, h).some((r) => r.aura || r.en.z !== undefined || nears(r))) out.push(...reachesAll(g, h, c, kin)); }
   const subj = c.u >= 0 ? s.units[c.u] : null;
   const src = g.srcOpt(c.src);
   const crossing = (h === 'enters' || h === 'leaves') && !!c.e?.trail;
-  for (const ref of hooks(s, h)) {
+  /** A target chosen in place of a rejected one hears the declaration too, unless the rule has answered it already (1457, 6000). */
+  const anew = ({ t, en, aura }: (typeof all)[number]): boolean => {
+    const no = (src?.v?.no as Uid[] | undefined) ?? [];
+    return !aura && en.u === c.tgt && !!t.if && !t.if({ ...ectx(g, trigCtx(t, en, { ...c, tgt: no[0], e: { ...c.e, n: no.length, targets: no } })), src: { ...src!, tg: no, aff: no } });
+  };
+  const all = heard(s, h, c), chain = c.e?.chain as string[] | undefined;
+  for (const ref of all) {
     const { t, en } = ref;
     const hold = en.u >= 0 ? s.units[en.u] : null;
     if (only && !ref.aura && en.z === undefined && !nears(ref)) continue;
@@ -412,8 +462,12 @@ function collect(g: G, h: Hook, c: HookCtx, only = false): Fired[] {
     if (whole && only) continue;
     // A Boss resolves its own start-of-activation abilities once each round (10175).
     if (h === 'actStart' && c.e?.later && en.u === c.u) continue;
+    // 1972, 1986, and 4385: nor does a Monster use its own ability then that cannot use Special Abilities.
+    if (h === 'actStart' && en.u === c.u && en.u >= 0 && /^(mon|sa)\./.test(en.r.ent) && t.spec.who !== 'any' && mute(s, s.units[c.u])) continue;
     if (hold) {
-      if (!answers(h, c.u, hold, c.u < 0 || only) || (!ref.aura && ofPower(en) && quelled(s, hold))) continue;
+      // Inside a Monster what they hold still counts the rounds (7766), and reaches nobody else.
+      if (hold.at === 'swallowed' && c.u !== hold.id && (ref.aura || only)) continue;
+      if (!answers(h, c.u, hold, c.u < 0 || only, !!c.e?.last) || (!ref.aura && ofPower(en) && quelled(s, hold))) continue;
       if (ref.aura) { if (!subj || !(crossing ? crosses(s, h, subj, c.e!.trail as Sq[], (x) => auraHas(s, ref, x)) : auraHas(s, ref, subj))) continue; } else if (subj ? !relates(s, t.who, hold, subj) : t.who === 'self' && c.u >= 0) continue;
     } else if (en.o !== undefined) {
       const w = t.spec.who, own = about === en.o, i = en.o;
@@ -433,6 +487,8 @@ function collect(g: G, h: Hook, c: HookCtx, only = false): Fired[] {
       if (subj && danger(en)) { if (subj.used[`mv:${en.inst!.id}`] || flag(s, 'ignoreHazard', subj.id, { e: { kind: en.r.name } })) continue; }
     } else if (subj && ((en.inst?.wx && sheltered(s, subj.id, en.r)) || (ofPower(en) && quelled(s, subj)))) continue;
     else if (subj && t.who !== 'any' && t.who !== 'self' && en.own >= 0 && !relates(s, t.who, s.units[en.own], subj)) continue;
+    // No rule answers the damage that it has dealt itself, however long the way round.
+    if (chain?.includes(`${en.u}|${t.prog}`) || barred(s, t, en)) continue;
     // A rule printed on a weapon or a natural attack speaks for that weapon alone.
     if (OWN_ATTACK.has(h) && hold && hold.id === c.u && !ref.aura && (en.wi >= 0 || en.nat) && src && (src.k !== 'attack' || (en.nat ? src.nat !== en.nat : src.weapon !== en.wi))) continue;
     if (OWN_CHECK.has(h) && hold && hold.id === c.u && !ref.aura && en.wi >= 0 && c.e?.with !== undefined && c.e.with !== en.wi) continue;
@@ -440,11 +496,20 @@ function collect(g: G, h: Hook, c: HookCtx, only = false): Fired[] {
     const ex: ECtx = { ...ectx(g, cc), src };
     if (t.within && hold && h === 'resolved' ? SPACE.from(s, hold, (c.e?.cells as Sq[]) ?? []) > Number(t.within(ex)) : t.within && hold && subj && hold.id !== subj.id && !SPACE.near(s, hold, subj, near(t.within(ex)), false, false, src)) continue;
     const led = t.once ? ledger(t.once, t.led, t.uses, en, whole && en.o !== undefined ? -1 : (ref.aura || !hold ? subj : hold)?.id ?? -1, ex) : null;
-    if (led && spentTrig(s, led, src, t.path)) continue;
+    // Whom it is about, if it is one copy of what several may do to them. What somebody may choose to do is their own.
+    const on = t.may || en.r.spec.stack || whole ? null : hold && !ref.aura ? (!subj ? (t.who === 'self' ? hold : null) : hold.id === subj.id || (t.within && CLOCK.has(h)) ? subj : null) : subj;
+    const spent = !!led && spentTrig(s, led, src, t.path);
+    if (spent && !on) continue;
     if (t.if && !t.if(ex)) continue;
+    if (c.e?.again && !anew(ref)) continue;
+    const k: Kin | null = on && upon(t.prog, !hold || (!ref.aura && hold.id === on.id), CLOCK.has(h)) ? { f: null, u: on.id, en: ref.aura ? { ...en, r: ref.aura.rule } : en } : null;
+    if (k) kin.push(k);
+    if (spent) continue;
     if (t.may && hold && t.spec.cost && !affords(hold, costOf(g, hold, t.spec.cost, cc, 'trigger', undefined, t.prog))) continue;
     if (t.may && hold && !uses(s, h, hold)) continue;
-    out.push({ path: t.path, own: cc.own, hold: en.u, side: hold ? hold.side : 3, grp: hold ? hold.group : 999, v: en.inst?.v, ...(led ? { led } : {}), z: en.z, id: en.inst?.id, ...(en.o !== undefined ? { o: en.o } : {}), ...(en.inst?.fx ? { fx: en.inst.fx } : {}) });
+    const f: Fired = { path: t.path, own: cc.own, hold: en.u, side: hold ? hold.side : 3, grp: hold ? hold.group : 999, v: en.inst?.v, ...(led ? { led } : {}), z: en.z, id: en.inst?.id, ...(en.o !== undefined ? { o: en.o } : {}), ...(en.inst?.fx ? { fx: en.inst.fx } : {}) };
+    if (k) k.f = f;
+    out.push(f);
   }
   if (src && !only) for (const i of waiting(src, h, c.u)) out.push({ path: src.rx[i].r, own: src.rx[i].u, hold: src.rx[i].u, side: s.units[src.rx[i].u].side, grp: 0, rx: i });
   return out;
@@ -486,7 +551,7 @@ export function listens(s: State, h: Hook): boolean {
 }
 
 /** Set by ops.ts: what a program does, read without running it. */
-export const SCAN: { of: (path: string) => { harmful: boolean; heals: boolean; buffs: boolean; damaging: boolean; cures: boolean; /** It does something to the combatant that the event is about, and to anyone else than its holder. */ it: boolean; wide: boolean } } = { of: () => ({ harmful: true, heals: false, buffs: false, damaging: false, cures: false, it: false, wide: false }) };
+export const SCAN: { of: (path: string) => { harmful: boolean; heals: boolean; buffs: boolean; damaging: boolean; cures: boolean; /** It does something to the combatant that the event is about, and to anyone else than its holder. */ it: boolean; wide: boolean; /** To whom it does something, in the words of its ops. `?`: nobody can tell. */ whom: readonly string[] } } = { of: () => ({ harmful: true, heals: false, buffs: false, damaging: false, cures: false, it: false, wide: false, whom: ['?'] }) };
 /** The rule of the world that an effect belongs to: 1154 orders what one rule lists. */
 const worldRule = (x: Fired): string => `${x.path.split('#')[0]}|${x.id ?? ''}`;
 /** Could the order of these effects change anything? Two of them must be able to concern one combatant, `u` being the one the event is about, and differ in kind. */
@@ -507,8 +572,8 @@ defOps({
       const m = checkMods(g, a, ab);
       if (lucky) { m.dis.length = 0; m.adv.push(lucky); waive((q) => mods(s, q, a.u, { src: g.srcOpt(a.sid), tgt: a.vs ?? -1, by: a.vs ?? -1, e: checkFacts(a, ab) }), m.adv, []); }
       const adv = m.adv.length > 0 && !m.dis.length, dis = m.dis.length > 0 && !m.adv.length;
-      const d = [m.nat ?? g.d(20, `${a.why}: ${ab} Check`)];
-      if ((adv || dis) && m.nat === null) d.push(g.d(20, `${a.why}: ${ab} Check`));
+      const d = [m.nat ?? d20(g, a.u, `${a.why}: ${ab} Check`)];
+      if ((adv || dis) && m.nat === null) d.push(d20(g, a.u, `${a.why}: ${ab} Check`));
       // Bonus dice are rolled once: a reroll is a reroll of the d20 (2.10).
       for (const x of m.dice) { const k = `${x.en.r.path}|${x.en.inst?.id ?? ''}`, n = ((f.v.dice ??= {})[k] ??= rollNumber(g, String(x.m.raw), x.en.r.name, x.c, { u: a.u, ent: x.en.r.ent })); m.n += n; m.parts.push({ n, why: x.en.r.name, ent: x.en.r.ent }); }
       let nat = adv ? Math.max(...d) : dis ? Math.min(...d) : d[0];
@@ -516,8 +581,8 @@ defOps({
       const w = a.e?.with as number | undefined, fine = nat === 1 && m.nat === null && !m.auto && w !== undefined ? gear(s, u).weapons[w] : undefined;
       if (fine && (fine.traits.includes('masterwork') || fine.quals.includes('qual.w.masterwork')) && !u.used[`round:masterwork:${w}`]) { u.used[`round:masterwork:${w}`] = 1; nat = g.d(20, `${a.why}: ${fine.name}, Masterwork`); d.push(nat); }
       const total = nat + m.n;
-      const ok = m.auto || nat === 20 || (nat !== 1 && total >= (a.tn ?? 12));
-      a.r = { ok, nat, total, crit: nat === 20, fumble: nat === 1 && !m.auto, ab, auto: m.auto };
+      const auto = m.auto || m.crit === 0, ok = auto || nat === 20 || (nat !== 1 && total >= (a.tn ?? 12));
+      a.r = { ok, nat, total, crit: nat === 20 || m.crit === 0 || (m.crit !== null && nat !== 1 && ok && total >= m.crit), fumble: nat === 1 && !auto, ab, auto };
       g.emit('check', { u: a.u, why: a.why, kind: a.kind, ab, d, nat, mod: m.n, parts: m.parts, adv: m.adv, dis: m.dis, total, ok, crit: a.r.crit, fumble: a.r.fumble, ent: a.ent, src: a.sid, vs: a.vs, reroll: !!f.v.again, ...(a.tn !== undefined && a.tn !== 12 ? { tn: a.tn } : {}) });
     };
     switch (f.step) {
@@ -537,7 +602,7 @@ defOps({
       case 10: {
         const ab = (a.ab1 ??= pickAbility(g, a));
         f.step = 10;
-        if (choosing(g, f, a.u, CHECKS.filter((q) => (q !== 'dodge' || a.kind === 'dodge') && ((q !== 'cast' && q !== 'castAdv') || a.kind === 'cast')), { src: g.srcOpt(a.sid), tgt: a.vs ?? -1, by: g.srcOpt(a.sid)?.by ?? a.vs ?? -1, e: checkFacts(a, ab), may: a.may }, a.why, (a.may ??= []))) return;
+        if (choosing(g, f, a.u, CHECKS.filter((q) => (q !== 'dodge' || a.kind === 'dodge') && ((q !== 'cast' && q !== 'castAdv' && q !== 'critCast') || a.kind === 'cast')), { src: g.srcOpt(a.sid), tgt: a.vs ?? -1, by: g.srcOpt(a.sid)?.by ?? a.vs ?? -1, e: checkFacts(a, ab), may: a.may }, a.why, (a.may ??= []))) return;
         if (!a.may.length) delete a.may;
         roll();
         f.step = 1;

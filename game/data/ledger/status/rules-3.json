@@ -102,11 +102,14 @@
       "rule.3-3-1 (1076): the activation ends even when the Injuries Roll returns the Hero to 1 HP",
       "rule.3-3-1 (1078): nobody activates again after their activation ends, even if they gain AP",
       "tests/golden/audit-rules-3.test.ts#rule.3-3-1 (1069): a Hero whom one end effect reduces to 0 HP suffers no further end effect",
-      "tests/golden/audit-rules-3.test.ts#rule.3-3-1 (1069): an end effect that ended before its turn came does nothing"
+      "tests/golden/audit-rules-3.test.ts#rule.3-3-1 (1069): an end effect that ended before its turn came does nothing",
+      "rule.3-3-1 (1071): an activation that another one interrupts keeps its Multiple Attacks chain, and the inner one has its own",
+      "rule.3-3-1 (1071): what lasts until the end of an interrupted activation waits for its own end",
+      "rule.3-3-1 (1071): a Summon that acts after an activation does not wait for the one around it"
     ],
     "implementedBy": "engine lead",
-    "ruling": "1067: only AP spent on actions count as the 1 AP that must be spent. An action that costs 0 AP does not. AP spent on a Reaction during one's own activation is not tested, because the text does not decide it. 1069 and 1071: the end effects still see a combatant that is not marked as having activated.",
-    "note": "Audit, minor: 1071 and 1076. A grants B an activation, and B grants A one in it (7519). When the second activation of A ends, `acting` is cleared (activation, step 9), and the first goes on without it: A may fall to 0 HP and go on acting at 1 HP, provokes no Reflex Attack (1707), and has no Disadvantage on a second attack (1751). Failing tests in audit-rules-3: \"a Hero with one activation inside another who falls\" (2), and \"the rest of an activation that another one interrupted is still an activation\"."
+    "ruling": "1067: only AP spent on actions count as the 1 AP that must be spent. An action that costs 0 AP does not. AP spent on a Reaction during one's own activation is not tested, because the text does not decide it. 1069 and 1071: the end effects still see a combatant that is not marked as having activated. 1071 and 7519: an activation of the same combatant inside this one interrupts it. This one then goes on with its own chain, spent AP, and limits, and what lasts until its end waits for its end. A fall ends both.",
+    "note": "The audit findings are fixed. Waits for the second audit."
   },
   {
     "id": "rule.3-3-2",
@@ -211,11 +214,13 @@
       "tests/golden/audit-rules-3.test.ts#rule.3-5 (1134): what a Knocked Out Hero wears still works at the end of the round",
       "tests/golden/audit-rules-3.test.ts#rule.3-5 (1134): Burning that was ended first deals no damage",
       "tests/golden/audit-rules-3.test.ts#rule.3-5 (1134): a Monster defeated by one effect of step 1 brings about no later one",
-      "tests/golden/audit-rules-3.test.ts#rule.3-5 (1135): a rule for the whole battle that lasts until the end of the round ends in step 2, after it has worked in step 1"
+      "tests/golden/audit-rules-3.test.ts#rule.3-5 (1135): a rule for the whole battle that lasts until the end of the round ends in step 2, after it has worked in step 1",
+      "rule.3-5 (1134): what a swallowed Hero wears works at the end of the round, for them alone",
+      "rule.3-5 (1134): a party with a Knocked Out Hero inside a Monster waits only for what that Hero wears"
     ],
     "implementedBy": "engine lead",
-    "ruling": "1132 to 1137: the game resolves the four steps by itself, in this order.",
-    "note": "Audit, minor: 1134. What a swallowed Hero wears does nothing at the end of a round, nor at the start of one (1039): `answers` in flow.ts asks only holders on the battlefield. `mayRecover` in battle.ts counts on it all the same, so a party whose last hope is such an item neither recovers nor loses. Failing test in audit-rules-3: \"a party waits for a swallowed Hero to recover only if they can\". It holds with either ruling."
+    "ruling": "1132 to 1137: the game resolves the four steps by itself, in this order. 1134 with 7766: what a swallowed Hero wears or holds works for them alone at the start and the end of a round, and nothing that they would choose to use does.",
+    "note": "The audit findings are fixed. Waits for the second audit."
   },
   {
     "id": "rule.3-6",

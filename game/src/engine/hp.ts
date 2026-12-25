@@ -1,12 +1,13 @@
 // Damage against one combatant, HP loss, 0 HP, Wounds, Injuries, and death (5.1.1, 5.4, 5.5, 5.8).
-import { defOps, take, type G } from './core.ts';
-import { choosing, dodgeArgs, dodgeResult, limitKey, openSrc, runEffect, waiting, ctx, type CheckResult } from './flow.ts';
+import { defOps, take, type G, type HookCtx } from './core.ts';
+import { choosing, d20, dodgeArgs, dodgeResult, limitKey, openSrc, runEffect, waiting, ctx, type CheckResult } from './flow.ts';
 import { C, SOAKS } from './content.ts';
-import { ability, amount, flag, hasCond, maxHp, mods, named, spend, sum, touch, type Applied, type Part } from './query.ts';
+import { ability, amount, asks, entries, flag, hasCond, maxHp, mods, named, spend, sum, touch, type Applied, type Part } from './query.ts';
+import { whatOf } from './facts.ts';
 import { rollNumber, tally, type DieR, type Rolled } from './roll.ts';
-import { abilityMod, addCond, clampPools, endCond, gear, facts, hasTrait, profile, revive, risen, sideOrder, touchUsed } from './unit.ts';
+import { abilityMod, addCond, clampPools, endCond, gear, facts, hasTrait, noRise, profile, revive, risen, sideOrder, touchUsed } from './unit.ts';
 import { dent } from './object.ts';
-import { PHYSICAL, type Declared, type DmgType, type Src, type State, type Uid, type Unit } from './types.ts';
+import { PHYSICAL, type Declared, type DmgType, type Hook, type Src, type State, type Uid, type Unit } from './types.ts';
 
 export interface DmgArgs {
   u: Uid;
@@ -22,8 +23,21 @@ export interface DmgArgs {
   noAv?: boolean;
   /** Set for damage that is not an attack or a Power: nobody's roll, no critical rider. */
   plain?: boolean;
+  /** Dealt by a rule inside a Source that is not its own: it is no attack damage, and takes no coating along. */
+  rider?: boolean;
+  /** The triggers that led to it, by holder and program: none of them answers it. */
+  chain?: string[];
 }
-export interface DmgResult { n: number; dodged?: boolean; parried?: boolean; zero?: boolean; crit?: boolean }
+export interface DmgResult { n: number; dodged?: boolean; parried?: boolean; zero?: boolean; crit?: boolean; /** The universal rider of its Critical Hit does not reach them. */ calm?: boolean }
+
+/** Does a Critical Hit of this Source do nothing but its exploding dice to them (7762)? */
+export const quiets = (s: State, u: Uid, src: Src | null, by: Uid): boolean => asks(s, 'defNoRider') && mods(s, 'defNoRider', u, { src, tgt: by, by }).some((m) => m.m.raw === 'all');
+/** Whom a Critical Hit does nothing but its exploding dice (7762)? Asked once the roll is known, and kept on the Source: atk.crit is false about them. */
+export function calmed(g: G, src: Src, tg: Uid[], by: Uid): Uid[] {
+  const l = tg.filter((u) => quiets(g.s, u, src, by));
+  if (l.length) (src.v ??= {}).calm = [...new Set([...((src.v.calm as Uid[] | undefined) ?? []), ...l])];
+  return l;
+}
 
 /** A roll reduced to what a combatant that cannot be critically hit would suffer. */
 function uncrit(r: Rolled): Rolled { const x: Rolled = { ...r, dice: r.dice.filter((d) => d.k !== 'explode' && d.why !== 'Deadly'), crit: false, by: [], total: 0 }; tally(x); return x; }
@@ -35,9 +49,10 @@ export function dropOf(s: State, u: Unit, src: Src | null, by: Uid): { n: number
 export const noFatal = (s: State, u: Unit, src: Src | null, by: Uid): boolean => flag(s, 'custom', u.id, { src, tgt: by, by, e: { k: 'noFatalDeadly' } });
 /** A Critical Hit without the dice that this one target ignores. A roll shared with others was built with them. */
 function spared(g: G, u: Unit, src: Src | null, by: Uid, r: Rolled): Rolled {
-  const s = g.s, plain = r.dice.some((x) => x.why === 'Deadly' || x.why === 'Fatal') && noFatal(s, u, src, by), drop = r.dice.some((x) => x.k === 'explode') ? dropOf(s, u, src, by) : null;
-  if (!plain && !drop) return r;
+  const s = g.s, plain = r.dice.some((x) => x.why === 'Deadly' || x.why === 'Fatal') && noFatal(s, u, src, by), calm = r.dice.some((x) => x.why === 'Deadly') && !!(src?.v?.calm as Uid[] | undefined)?.includes(u.id), drop = r.dice.some((x) => x.k === 'explode') ? dropOf(s, u, src, by) : null;
+  if (!plain && !drop && !calm) return r;
   let ds = r.dice.slice();
+  if (calm) ds = ds.filter((x) => x.why !== 'Deadly');
   // Without Fatal an exploding die has the size of the die that earned it.
   if (plain) { const top = Math.max(0, ...ds.filter((x) => x.k === 'base' && x.kept).map((x) => x.d)); ds = ds.filter((x) => x.why !== 'Deadly').map((x) => (x.why === 'Fatal' && x.r > top ? { ...x, r: top } : x)); }
   const gone: number[] = [];
@@ -66,7 +81,7 @@ export function avPlan(s: State, u: Unit, src: Src | null, by: Uid, block: boole
     out.parts.push({ n: n + ad, why: a.name, ent: a.id }, ...more.map((p) => ({ ...p, n: 0 })));
     out.n += n + ad;
   }
-  out.n += sum(s, 'av', u.id, c, out.parts, used);
+  out.n += sum(s, 'av', u.id, c, out.parts, used) + sum(s, 'defAv', u.id, c, out.parts, used);
   if (block) {
     const a = gr.shield, was = out.n;
     if (a) {
@@ -118,7 +133,7 @@ export function avNet(s: State, u: Unit, src: Src | null, by: Uid, full: number,
 
 export const mult = (s: State, u: Unit, type: DmgType, src: Src | null, by: Uid, used?: Applied[]): { m: 0 | 0.5 | 1 | 2 | 4; why: string } => {
   const c = { src, tgt: by, by, e: { type } };
-  if (named(s, 'immune', u.id, type, c, used)) return { m: 0, why: 'Immune' };
+  if (named(s, 'immune', u.id, type, c, used) && !(by >= 0 && named(s, 'ignoreImmune', by, type, { src, tgt: u.id, e: { type } }, used))) return { m: 0, why: 'Immune' };
   const res = named(s, 'resist', u.id, type, c, used) && !(by >= 0 && named(s, 'ignoreResist', by, type, { src, tgt: u.id, e: { type } }, used));
   const vul = named(s, 'vulnerable', u.id, type, c, used);
   // 7760: some deal double damage to whatever has HP and is no combatant.
@@ -151,6 +166,8 @@ function parryRoll(g: G, u: Unit, w: number, on: Src | null, by: Uid): { total: 
 /** 5.5.3: only Martial Supremacy, or a rule that says so, adds dice to a Parry. */
 const parryCounts = (m: Applied): boolean => /martial-supremacy/.test(m.en.r.ent) || !!m.en.r.spec.tags?.includes('parry');
 
+/** What whoever applied a poison, or caused a Poisoned condition, does with its dice (2890). */
+export const poisonDice = (s: State, by: Uid, tgt: Uid, src: Src | null): { burst: boolean; ones: boolean } => { const q = (k: string): boolean => by >= 0 && flag(s, 'custom', by, { src, tgt, e: { k } }); return { burst: q('poisonExplodes'), ones: q('poisonOnes') }; };
 const venomOk = (g: G, a: Record<string, any>, u: Unit, p: string): boolean => { const t = C.trigs.get(p.slice(0, -3)); return !t?.if || !!t.if({ s: g.s, self: a.by, tgt: u.id, by: a.by, own: a.by, it: u.id, src: g.srcOpt(a.sid), e: { n: a.venom.n, poison: a.venom.poison, zero: a.zero ? 1 : 0, crit: a.crit ? 1 : 0 } }); };
 /** The coating on the attacker's weapon joins the damage of an attack that still deals at least 1 (7.14.1). */
 function coating(g: G, u: Unit, src: Src, a: Record<string, any>): void {
@@ -161,11 +178,11 @@ function coating(g: G, u: Unit, src: Src, a: Record<string, any>): void {
   const c = { src, tgt: u.id, by: a.by }, xs = mods(s, 'venom', a.by, c).filter((m) => m.en.wi === src.weapon && m.en.r.path === k.r);
   const poison = k.r.startsWith('psn.'), immune = poison && !!named(s, 'immune', u.id, 'poison', { src, tgt: a.by, by: a.by, e: { type: 'poison' } });
   g.emit('item', { u: a.by, k: 'coat', e: rule.ent, on: u.id, src: a.sid });
-  const plus = sum(s, 'custom', k.by, { src, tgt: u.id, e: { k: 'venom', ent: rule.ent } }), burst = flag(s, 'custom', k.by, { src, tgt: u.id, e: { k: 'poisonExplodes' } });
+  const plus = sum(s, 'custom', k.by, { src, tgt: u.id, e: { k: 'venom', ent: rule.ent } }), dose = poisonDice(s, k.by, u.id, src);
   const got: { type: DmgType; raw: number; av: number; red: number; mult: number; n: number }[] = [];
   xs.forEach((m, i) => {
     const type = (m.m.type ?? 'poison') as DmgType;
-    let n = m.m.dice ? rollNumber(g, String(m.m.raw), rule.name, m.c, { u: a.by, ent: rule.ent }, { ...(burst && type === 'poison' ? { explode: true } : {}), ...(mods(s, 'custom', a.by, { src, tgt: u.id, e: { k: 'venomAdv', ent: rule.ent } }).some((y) => (y.en.wi < 0 || y.en.wi === src.weapon) && (y.m.v === null || amount(y))) ? { adv: true } : {}) }) : amount(m);
+    let n = m.m.dice ? rollNumber(g, String(m.m.raw), rule.name, m.c, { u: a.by, ent: rule.ent }, { ...(type === 'poison' ? { explode: dose.burst, ones: dose.ones } : {}), ...(mods(s, 'custom', a.by, { src, tgt: u.id, e: { k: 'venomAdv', ent: rule.ent } }).some((y) => (y.en.wi < 0 || y.en.wi === src.weapon) && (y.m.v === null || amount(y))) ? { adv: true } : {}) }) : amount(m);
     if (i === 0) n += plus;
     if (n > 0) got.push({ type, raw: n, av: 0, red: 0, mult: 1, n });
   });
@@ -178,13 +195,34 @@ function coating(g: G, u: Unit, src: Src, a: Record<string, any>): void {
     if (cut(n, types, m.en.r.name) && had === undefined) spend(g, [m], src);
   }
   if (src.pool[u.id]) for (const d of src.rx) if (d.k === 'reduce' && (d.for === u.id || d.v?.area || d.for < 0)) { src.pool[u.id] -= cut(src.pool[u.id], (d.v?.types as string[] | null) ?? null, C.reacts.get(d.r)!.name); break; }
-  for (const p of got) { const lim: Applied[] = [], m = mult(s, u, p.type, src, a.by, lim); spend(g, lim, src); p.mult = m.m; p.n = Math.floor(p.n * m.m); }
+  // What halves the Source halves this part of it too (4230).
+  for (const p of got) { const lim: Applied[] = [], m = mult(s, u, p.type, src, a.by, lim); spend(g, lim, src); p.mult = m.m; p.n = Math.floor(p.n * m.m); if (a.halved) p.n = Math.floor(p.n / 2); }
   // It has done its work, so its own rules speak up to here (4439).
   w.coat = null; touch(s);
   a.parts.push(...got);
   const n = got.reduce((x, p) => x + p.n, 0);
   a.final += n; a.rawAll += got.reduce((x, p) => x + p.raw, 0);
   a.venom = { ent: rule.ent, n, poison: got.reduce((x, p) => x + (p.type === 'poison' ? p.n : 0), 0), progs: immune ? [] : rule.on.filter((t) => t.at === 'venomed').map((t) => t.prog) };
+}
+
+/** The facts that the hooks about damage share: its types, where it comes from, and a Critical Hit as this one combatant meets it. */
+function told(a: Record<string, any>): Record<string, any> {
+  const ps = (a.parts as { type: DmgType; n: number }[]).filter((p) => p.n > 0);
+  return { type: ps[0]?.type, types: ps.map((p) => p.type), crit: a.crit && !a.quiet ? 1 : 0, ...(a.chain ? { chain: a.chain } : {}) };
+}
+
+/** Tells of harm that somebody has suffered. What it took off the board still answers for itself (7721). */
+function tell(g: G, h: Hook, c: HookCtx): void {
+  const at = g.s.units[c.u].at;
+  if ((at === 'dead' || at === 'gone') && entries(g.s, c.u).some((en) => en.r.on.some((t) => t.at === h))) g.pending.push({ h, c: { ...c, e: { ...c.e, last: 1 } } }); else g.fire(h, c);
+}
+/** Op `mitigate`: so much of the damage that is about to be suffered is not. */
+export function soften(g: G, a: Record<string, any>, n: number, why: string, ent?: string): void {
+  let left = n;
+  for (const p of a.parts as { n: number; red: number }[]) { const k = Math.min(p.n, left); p.n -= k; p.red += k; left -= k; }
+  const was = a.final as number;
+  a.final = (a.parts as { n: number }[]).reduce((x, p) => x + p.n, 0);
+  if (was > a.final) g.emit('note', { k: 'reduced', u: a.u, src: a.sid, n: was - a.final, why, ent });
 }
 
 defOps({
@@ -207,6 +245,7 @@ defOps({
         }
         let r = a.r;
         if (r.crit && flag(s, 'defNoCrit', u.id, { src, tgt: a.by, by: a.by })) { r = uncrit(r); g.emit('note', { u: u.id, k: 'noCrit', src: a.sid }); }
+        if (r.crit && !a.plain && asks(s, 'defNoRider')) { const l = mods(s, 'defNoRider', u.id, { src, tgt: a.by, by: a.by }); if (l.length) { a.calm = true; if (l.some((m) => m.m.raw === 'all')) a.quiet = true; spend(g, l, src); g.emit('note', { u: u.id, k: 'noRider', src: a.sid, ent: l[0].en.r.ent, name: l[0].en.r.name }); } }
         if (r.crit) r = spared(g, u, src, a.by, r);
         const by = r.by.map((x) => [...x] as [DmgType, number]);
         for (const p of a.plus ?? []) { const y = by.find((x) => x[0] === p.type); if (y) y[1] += p.n; else by.push([p.type, p.n]); }
@@ -250,26 +289,30 @@ defOps({
         let av: AvOut | null = null;
         const past: Applied[] = [];
         if (phys.length) {
-          const how = { crit: a.crit && !a.plain, noAv: a.noAv };
+          const how = { crit: a.crit && !a.plain && !a.calm, noAv: a.noAv };
           const prim = src?.types[0] ?? by[0][0], none = avNet(s, u, src, a.by, 99, prim, how).n <= 0;
           av = armourValue(g, u, src, a.by, blk, none);
           const full = av.n;
           const { n, why } = avNet(s, u, src, a.by, full, prim, how, past);
-          let left = n;
+          // Some of it gets past any AV (4750).
+          const sure = a.by >= 0 && !a.plain && n > 0 ? sum(s, 'sureDmg', a.by, { src, tgt: u.id }, undefined, past) : 0;
+          const most = sure > 0 ? Math.max(0, Math.min(n, phys.reduce((x, p) => x + p.n, 0) - sure)) : n;
+          let left = most;
           for (const p of phys) { const k = Math.min(p.n, left); p.av = k; p.n -= k; left -= k; }
           // Armour goes first. Of the shield, as much is spent as the damage stopped has taken, with what a Critical Hit or the attacker took off it.
-          if (blk && !none) { let k = 0; while (k < av.sh && avNet(s, u, src, a.by, Math.max(0, av.own + k), prim, how).n < n - left) k++; (blk.v ??= {}).left = av.sh - k; }
+          if (blk && !none) { let k = 0; while (k < av.sh && avNet(s, u, src, a.by, Math.max(0, av.own + k), prim, how).n < most - left) k++; (blk.v ??= {}).left = av.sh - k; }
           spend(g, past, src);
-          g.emit('av', { u: u.id, src: a.sid, rolls: av.rolls, parts: av.parts, full, n, why, used: n - left });
+          g.emit('av', { u: u.id, src: a.sid, rolls: av.rolls, parts: av.parts, full, n, why, used: most - left });
           if (now) g.emit('block', { u: u.id, src: a.sid });
-          if (full) g.fire('blocked', { u: u.id, by: a.by, src: a.sid, e: { n: n - left, kind: now ? 'block' : 'av' } });
+          if (full) g.fire('blocked', { u: u.id, by: a.by, src: a.sid, e: { n: most - left, kind: now ? 'block' : 'av' } });
         } else if (now) { g.emit('block', { u: u.id, src: a.sid }); g.fire('blocked', { u: u.id, by: a.by, src: a.sid, e: { n: 0, kind: 'block' } }); }
         // Other flat reductions, of rules and of Reactions alike. The order is free (1509): what fits the fewest of these types goes first, which leaves the least damage.
         const fits = (p: { type: DmgType }, types: string[] | null): boolean => !types || types.includes(p.type) || (types.includes('physical') && PHYSICAL.has(p.type));
         const cut = (n: number, types: string[] | null, why: string): number => { let left = n; for (const p of parts) if (p.n > 0 && left > 0 && fits(p, types)) { const k = Math.min(p.n, left); p.n -= k; p.red += k; left -= k; } if (n > left) g.emit('note', { k: 'reduced', u: u.id, src: a.sid, n: n - left, why }); return n - left; };
         const width = (types: string[] | null): number => (types ? parts.filter((p) => p.n > 0 && fits(p, types)).length : 99);
         const used: Applied[] = [], kept: Record<string, number> = {}, reds: { w: number; f: () => void }[] = [];
-        for (const m of mods(s, 'reduce', u.id, { src, tgt: a.by, by: a.by })) {
+        const what = src ? whatOf(src.ent, src) : 'rule';
+        for (const m of mods(s, 'reduce', u.id, { src, tgt: a.by, by: a.by, e: { what } })) {
           const types = m.m.type ? m.m.type.split(' ') : null;
           reds.push({ w: width(types), f: () => { if (!parts.some((p) => p.n > 0)) return; const n = m.m.dice ? rollNumber(g, String(m.m.raw), m.en.r.name, m.c, { u: u.id, ent: m.en.r.ent }) + (m.en.inst?.v?.['+reduce'] ?? 0) : amount(m); const k = cut(n, types, m.en.r.name); if (k) { used.push(m); kept[m.m.path] = n - k; } } });
         }
@@ -288,16 +331,20 @@ defOps({
         for (const x of reds.sort((x, y) => x.w - y.w)) x.f();
         for (const p of parts) if (p.n > 0) { const m = mult(s, u, p.type, src, a.by, used); p.mult = m.m; p.n = Math.floor(p.n * m.m); }
         spend(g, used, src);
-        const half = mods(s, 'reduce', u.id, { src, tgt: a.by, by: a.by, e: { k: 'half' } }).filter((m) => m.m.type === 'half');
-        if (half.length) { for (const p of parts) p.n = Math.floor(p.n / 2); spend(g, half, src); }
+        const half = mods(s, 'reduce', u.id, { src, tgt: a.by, by: a.by, e: { k: 'half', what } }).filter((m) => m.m.type === 'half');
+        if (half.length) { for (const p of parts) p.n = Math.floor(p.n / 2); a.halved = true; spend(g, half, src); }
+        // What the one who deals it changes last of all, for each target (2482). It is used up when the Source ends.
+        const why: Part[] = [], last = a.by >= 0 && !a.rider && parts.some((p) => p.n > 0) ? sum(s, 'finalDmg', a.by, { src, tgt: u.id }, why) : 0;
+        if (last > 0) parts.find((p) => p.n > 0)!.n += last; else if (last < 0) cut(-last, null, why[0].why);
         a.kept = kept; a.parts = parts; a.final = parts.reduce((n, p) => n + p.n, 0); a.rawAll = raw.reduce((x, y) => x + y, 0);
         f.step = 4;
+        if (a.final > 0) g.fire('incoming', { u: u.id, by: a.by, tgt: a.by, src: a.sid, e: { ...told(a), n: a.final, amount: a.final } });
         for (const x of [...a.reds].reverse()) { const d = src!.rx[x.i], rr = C.reacts.get(d.r)!; g.push('prog', { c: ctx({ self: d.u, tgt: a.by, by: a.by, it: u.id, src: a.sid, e: { n: x.n } }), ps: [{ p: rr.prog!, i: 0 }] }); }
         return;
       }
       case 4: {
         take(f);
-        if (a.final > 0 && src?.k === 'attack' && a.by >= 0) coating(g, u, src, a);
+        if (a.final > 0 && src?.k === 'attack' && a.by >= 0 && !a.plain) coating(g, u, src, a);
         const n = a.final as number;
         if (src) src.dealt[u.id] = (src.dealt[u.id] ?? 0) + n;
         g.emit('damage', { u: u.id, by: a.by, src: a.sid, n, raw: a.rawAll, parts: a.parts, crit: a.crit, type: a.parts[0]?.type, ent: src?.ent });
@@ -310,36 +357,34 @@ defOps({
         const r = take(f);
         a.zero = !!r?.zero;
         f.step = 7;
-        const type = (a.parts as { type: DmgType; n: number }[]).find((p) => p.n > 0)?.type;
-        const types = (a.parts as { type: DmgType; n: number }[]).filter((p) => p.n > 0).map((p) => p.type);
+        const e: Record<string, any> = { ...told(a), n: a.final, was: r?.was ?? 0, zero: a.zero ? 1 : 0 }, type = e.type;
         // Universal slashing rider, then everything that waits for damage.
-        if (a.crit && !a.plain && (src?.types[0] ?? type) === 'slashing' && u.at === 'in') addCond(g, u, 'bleeding', { by: a.by, ent: 'rule.5-3', src });
-        const e = { n: a.final, type, types, zero: a.zero ? 1 : 0, crit: a.crit ? 1 : 0 };
+        if (a.crit && !a.plain && !a.calm && (src?.types[0] ?? type) === 'slashing' && u.at === 'in') addCond(g, u, 'bleeding', { by: a.by, ent: 'rule.5-3', src });
         for (const p of (a.venom?.progs as string[]) ?? []) if (venomOk(g, a, u, p)) g.then('prog', { c: ctx({ self: a.by, own: a.by, by: a.by, tgt: u.id, it: u.id, src: a.sid, ent: a.venom.ent, e: { ...e, n: a.venom.n, poison: a.venom.poison } }), ps: [{ p, i: 0 }] });
-        g.fire('damaged', { u: u.id, by: a.by, tgt: a.by, src: a.sid, e });
-        if (a.by >= 0 && u.kind !== 'thing') { g.fire('dealtDamage', { u: a.by, tgt: u.id, src: a.sid, e }); if (src?.k === 'attack') { const y = s.units[a.by]; if (y.acting) y.used[`act:hit:${u.id}`] = (y.used[`act:hit:${u.id}`] ?? 0) + 1; g.fire('attackDamaged', { u: a.by, tgt: u.id, src: a.sid, e }); } }
+        tell(g, 'damaged', { u: u.id, by: a.by, tgt: a.by, src: a.sid, e });
+        if (a.by >= 0 && u.kind !== 'thing') { g.fire('dealtDamage', { u: a.by, tgt: u.id, src: a.sid, e }); if (src?.k === 'attack' && !a.rider) { const y = s.units[a.by]; if (y.acting) y.used[`act:hit:${u.id}`] = (y.used[`act:hit:${u.id}`] ?? 0) + 1; g.fire('attackDamaged', { u: a.by, tgt: u.id, src: a.sid, e }); } }
         return;
       }
-      case 7: return g.pop({ n: a.final, zero: !!a.zero, crit: !!a.crit });
-      case 8: { take(f); if (a.rip) { f.v.sid2 = a.rip; const rid = a.rip; delete a.rip; g.push('srcEnd', { sid: rid }); return; } return g.pop({ n: 0, parried: true }); }
+      case 7: return g.pop({ n: a.final, zero: !!a.zero, crit: !!a.crit, ...(a.calm ? { calm: true } : {}) });
+      case 8: { take(f); if (a.rip) { f.v.sid2 = a.rip; const rid = a.rip; delete a.rip; g.push('srcEnd', { sid: rid }); return; } return g.pop({ n: 0, parried: true, ...(a.calm ? { calm: true } : {}) }); }
       default: take(f); if (src) (src.v ??= {}).grazed = 1; return g.pop({ n: 0, dodged: true });
     }
   },
 
   /** Takes HP off one combatant: damage after mitigation, or HP loss. Result: { n, zero }. */
   hurt(g, f) {
-    const s = g.s, a = f.v as { u: Uid; n: number; by: Uid; sid: number; kind: 'damage' | 'loss'; self?: number; type?: DmgType; zero?: boolean; sure?: number };
+    const s = g.s, a = f.v as { u: Uid; n: number; by: Uid; sid: number; kind: 'damage' | 'loss'; self?: number; type?: DmgType; zero?: boolean; sure?: 1 | 'reduce'; was?: number; e?: Record<string, any> };
     const u = s.units[a.u], src = g.srcOpt(a.sid);
     switch (f.step) {
       case 0: {
         if (a.n <= 0 || u.at === 'dead' || u.at === 'gone') return g.pop({ n: 0, zero: false });
         f.step = 1;
         const thp = a.self ? 0 : u.thp;
-        if (u.hp > 0 && a.n >= u.hp + thp && !a.sure && u.kind !== 'thing') g.fire('zeroBefore', { u: u.id, by: a.by, src: a.sid, e: { n: a.n, kind: a.kind, type: a.type } });
+        if (u.hp > 0 && a.n >= u.hp + thp && a.sure !== 1 && u.kind !== 'thing') g.fire('zeroBefore', { u: u.id, by: a.by, src: a.sid, e: { ...a.e, n: a.n, kind: a.kind, type: a.type, sure: a.sure ? 1 : 0 } });
         return;
       }
       case 1: {
-        const was = u.hp, thpWas = u.thp;
+        const was = (a.was = u.hp), thpWas = u.thp;
         let left = a.n;
         if (!a.self) { const k = Math.min(u.thp, left); u.thp -= k; left -= k; }
         let hold: number | null = null;
@@ -363,15 +408,25 @@ defOps({
           if (a.kind === 'damage') endCond(g, u, 'hidden', { why: 'damaged' });
         }
         if (a.kind === 'damage') LEAVE.harmed(g, u, a.by);
-        if (a.kind === 'loss') g.fire('lostHp', { u: u.id, by: a.by, src: a.sid, e: { n: a.n } });
-        return g.pop({ n: a.n, zero: !!a.zero });
+        if (a.kind === 'loss') tell(g, 'lostHp', { u: u.id, by: a.by, src: a.sid, e: { ...a.e, n: a.n, was: a.was, zero: a.zero ? 1 : 0 } });
+        return g.pop({ n: a.n, zero: !!a.zero, was: a.was });
       }
     }
   },
 
-  /** HP loss (5.4.1). `self`: a cost, paid from HP only. */
+  /** HP loss (5.4.1). `self`: a cost, or what its user chose to lose, paid from HP only. `sure`: nothing prevents it (1), or it is only that nothing reduces it ('reduce'). */
   lose(g, f) {
-    if (f.step === 0) { f.step = 1; g.push('hurt', { u: f.v.u, n: f.v.n, by: f.v.by ?? -1, sid: f.v.sid ?? -1, kind: 'loss', ...(f.v.self ? { self: 1 } : {}), ...(f.v.sure ? { sure: 1 } : {}) }); return; }
+    if (f.step === 0) {
+      f.step = 1;
+      const v = f.v, src = g.srcOpt(v.sid), e = { ent: v.ent, what: whatOf(v.ent, src) };
+      let n = v.n as number;
+      if (!v.self && !v.sure && n > 0 && asks(g.s, 'reduceLoss')) {
+        const used: Applied[] = [], why: Part[] = [], k = Math.min(n, sum(g.s, 'reduceLoss', v.u, { src, tgt: v.by ?? -1, by: v.by ?? -1, e: { ...e, kind: 'loss' } }, why, used));
+        if (k > 0) { n -= k; spend(g, used, src); g.emit('note', { k: 'reduced', u: v.u, src: v.sid, n: k, why: why[0].why }); }
+      }
+      g.push('hurt', { u: v.u, n, by: v.by ?? -1, sid: v.sid ?? -1, kind: 'loss', e, ...(v.self ? { self: 1 } : {}), ...(v.sure ? { sure: v.sure } : {}) });
+      return;
+    }
     g.pop(take(f));
   },
 
@@ -409,10 +464,11 @@ defOps({
         return;
       }
       case 1: {
-        const skip = !!u.x?.noWound;
+        const skip = u.wounds < 2 ? Number(u.x?.noWound ?? 0) : 0;
         if (u.x) delete u.x.noWound;
-        if (!s.rules.wounds || (skip && u.wounds < 2)) return g.pop();
-        if (wound(g, u, 1)) return g.pop();
+        if (!s.rules.wounds || skip === 1) return g.pop();
+        // 11288: the Wound is prevented, and the Injuries Roll is made all the same.
+        if (!skip && wound(g, u, 1)) return g.pop();
         if (!s.rules.injuries) return g.pop();
         f.step = 2;
         g.push('injury', { u: u.id });
@@ -433,11 +489,11 @@ defOps({
     const bonus = sum(s, 'custom', u.id, { e: { k: 'injury' } }) + Number(u.x?.injuryMod ?? 0);
     if (u.x) delete u.x.injuryMod;
     const again: number[] = [];
-    let nat = g.d(20, 'Injuries Roll'), n = Math.max(1, Math.min(20, nat + bonus));
+    let nat = d20(g, u.id, 'Injuries Roll'), n = Math.max(1, Math.min(20, nat + bonus));
     if (n >= 3 && n <= 19 && u.injuries.includes(n)) {
       // None is left for them, or none that this modifier can reach.
       if (!Array.from({ length: 20 }, (_, i) => Math.max(1, Math.min(20, i + 1 + bonus))).some((x) => x >= 3 && x <= 19 && !u.injuries.includes(x))) { g.emit('injury', { u: u.id, nat, n, again, none: true }); return g.pop(); }
-      do { again.push(n); nat = g.d(20, 'Injuries Roll (reroll)'); n = Math.max(1, Math.min(20, nat + bonus)); } while (n <= 2 || n === 20 || u.injuries.includes(n));
+      do { again.push(n); nat = d20(g, u.id, 'Injuries Roll (reroll)'); n = Math.max(1, Math.min(20, nat + bonus)); } while (n <= 2 || n === 20 || u.injuries.includes(n));
     }
     g.emit('injury', { u: u.id, nat, n, again, ent: `inj.${n}` });
     g.pop();
@@ -446,6 +502,8 @@ defOps({
     if (n === 2) { (u.x ??= {}).artery = s.round + 1; return; }
     if (n === 3) { (u.x ??= {}).bowel = 1; return; }
     if (n <= 8) return;
+    // An effect that lets nobody bring them back above 0 HP holds here too (5801).
+    if (noRise(g, u, 'an Injury')) return;
     const back = (hp: number): void => { u.hp = Math.max(1, Math.min(risen(s, u), hp)); revive(g, u, 'injury'); if (!hasCond(u, 'cursed')) endCond(g, u, 'bleeding', { why: 'HP restored' }); g.emit('heal', { u: u.id, n: u.hp, was: 0, now: u.hp, max: maxHp(s, u), ent: `inj.${n}` }); };
     if (n === 20) { back(Math.floor(risen(s, u) / 2)); endCond(g, u, 'prone', { why: 'Stands' }); (u.x ??= {}).surge = 1; return; }
     back(1);
@@ -464,7 +522,7 @@ export function wound(g: G, u: Unit, n: number): boolean {
 }
 /** Called when a combatant leaves play for good. battle.ts adds what follows: objectives, groups, coins, and the end of the battle. */
 /** Set by battle.ts and the scenario module: what follows when someone leaves play, when a Hero falls to 0 HP, when a Monster is defeated by someone, and when anyone has suffered damage. */
-export const LEAVE: { gone: (g: G, u: Unit, how: string, by: Uid) => void; down: (g: G, u: Unit) => void; kill: (g: G, u: Unit, by: Uid) => void; harmed: (g: G, u: Unit, by: Uid) => void } = { gone: () => {}, down: () => {}, kill: () => {}, harmed: () => {} };
+export const LEAVE: { gone: (g: G, u: Unit, how: string, by: Uid) => void; down: (g: G, u: Unit) => void; kill: (g: G, u: Unit, by: Uid) => void; harmed: (g: G, u: Unit, by: Uid, why?: string) => void; /** The Coin Value of a Monster has changed, and it may have been defeated already. */ worth: (g: G, u: Unit) => void } = { gone: () => {}, down: () => {}, kill: () => {}, harmed: () => {}, worth: () => {} };
 export function die(g: G, u: Unit, why: string): void {
   if (u.at === 'dead') return;
   g.emit('death', { u: u.id, why, sq: u.sq });

@@ -57,6 +57,8 @@ export class Table {
       onSquare: (q) => { if (!this.stage.playing.peek()) this.play.square(q); }, onUnit: (u) => { if (this.stage.playing.peek()) this.play.shown.value = u; else this.play.unit(u); }, onObject: (o) => { if (!this.stage.playing.peek()) this.play.object(o); },
       onCursor: (q) => { this.cursor.value = q; }, onHover: (q) => { this.hover.value = q; },
     };
+    for (const b of s.history ?? []) for (const e of b.evs) this.#log.add(e, b.view);
+    this.lines.value = this.#log.lines;
     this.#stop = [
       effect(() => { if (s.queue.value.length && !this.#running) { this.#running = true; void Promise.resolve().then(() => this.#pump()); } }),
       // Whoever acts and whatever is chosen stay in view.

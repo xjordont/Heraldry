@@ -1,11 +1,13 @@
 // The engine as everything else sees it: load the rules once, then `newGame` and `step`.
 import type { BattleSetup, EngineApi } from './api.ts';
+import { advice, bindAdvice } from './advice.ts';
 import { adapt, type Adapted, type Raw } from '../data/adapter.ts';
 import { cloneState } from './clone.ts';
 import { C, Content, setContent, type CustomFile } from './content.ts';
 import { CORE, CORE_PROGS } from './corefx.ts';
 import { defOps, G, IllegalDecision, OPS, run } from './core.ts';
 import { setDb } from './data.ts';
+import { WORDS } from './expr.ts';
 import { listens } from './flow.ts';
 import * as legal from './legal.ts';
 import { preview } from './preview.ts';
@@ -16,8 +18,10 @@ import './battle.ts';
 import './cast.ts';
 import './hp.ts';
 import './lands.ts';
+import './life.ts';
 import './move.ts';
 import './ops.ts';
+import './spells.ts';
 import './summon.ts';
 import './words.ts';
 import '../monsters/index.ts';
@@ -36,6 +40,8 @@ export function init(raw: Raw, b: Batches = {}): string[] {
   const c = new Content();
   setContent(c);
   c.names = DATA.names;
+  // What `.tag('...')` may ask of a combatant: the tags that some profile has.
+  WORDS['.tag'] = [new Set(['living', 'object', ...[...DATA.actors.values()].flatMap((p) => p.tags)])];
   const scn = loadScenarios(raw, b.scenarios ?? []);
   c.problems.push(...scn.problems);
   const customs = [...(b.customs ?? []), ...scn.customs].map(([f, x]) => [f, x as CustomFile] as const);
@@ -85,4 +91,4 @@ export const engine: EngineApi = {
   newGame, step, viewFor, filterEvents, sampleState,
   actions: legal.actions, needs: legal.needs, targets: legal.targets, moves: legal.moves, path: legal.path, declare: legal.declare, check: legal.check, preview, fallback: legal.fallback,
 };
-export { C, legal, SETUP, begin };
+export { advice, bindAdvice, C, legal, SETUP, begin };

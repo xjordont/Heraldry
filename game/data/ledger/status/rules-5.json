@@ -482,10 +482,13 @@
       "tests/golden/audit-rules-5.test.ts#rule.5-7 (1764): Agile exempts the second attack made with that weapon, also when it is the third of the chain",
       "tests/golden/audit-rules-5.test.ts#rule.5-7 (1755): the free attack of Cleave counts, and has Disadvantage",
       "tests/golden/audit-rules-5.test.ts#rule.5-7 (1749): an Animal Companion is a Hireling (3256): its second attack has Disadvantage",
-      "tests/golden/audit-rules-5.test.ts#rule.5-7 (1753): each Hero keeps an own chain, and a Reflex Attack in between changes neither"
+      "tests/golden/audit-rules-5.test.ts#rule.5-7 (1753): each Hero keeps an own chain, and a Reflex Attack in between changes neither",
+      "rule.5-7 (1762): two Light weapons make one attack, also when a rule grants \"one melee weapon attack\"",
+      "rule.5-7 (1762): and in a Reaction's attack, where each roll has what the rule gives it"
     ],
     "implementedBy": "engine lead",
     "auditedBy": "auditor rules-5",
-    "auditedHash": "ce6b2281088d3745"
+    "auditedHash": "ce6b2281088d3745",
+    "ruling": "3590 with 2624 and 2765: two Light weapons may make a granted \"one melee weapon attack\" together, as one attack."
   }
 ]

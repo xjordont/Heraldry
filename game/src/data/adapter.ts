@@ -1,7 +1,7 @@
 // Turns the generated data into the profiles that the engine reads. No rules here, and no numbers of its own.
 import type { ActorProfile, ArmourProfile, EngineDb, Flat, PowerProfile, Term, WeaponProfile } from '../engine/data.ts';
 import type { DmgType, EffectFile, ItemInst, Mod, NatAttack, RuleSpec, Slot, Tradition } from '../engine/types.ts';
-import type { Armour, DmgExpr, MonsterAttackGen, MonsterGen, Quality, Req, Shield, Weapon } from './gen.ts';
+import type { Armour, Consumable, DmgExpr, MonsterAttackGen, MonsterGen, Quality, Req, Shield, Weapon } from './gen.ts';
 
 /** Every generated file by name, as the bundle ships it. */
 export type Raw = Record<string, any>;
@@ -10,6 +10,9 @@ type Row = { id: string; name: string; [k: string]: any };
 const SLOT: Record<string, Slot | 'hands' | 'ring'> = { chest: 'chest', head: 'head', back: 'cloak', neck: 'neck', waist: 'belt', arms: 'gloves', feet: 'boots', ring: 'ring', hands: 'hands' };
 const TYPES: ReadonlySet<string> = new Set<DmgType>(['acid', 'arcane', 'blunt', 'fire', 'holy', 'ice', 'lightning', 'necrotic', 'piercing', 'poison', 'psychic', 'slashing']);
 const CONDS: ReadonlySet<string> = new Set(['bleeding', 'blinded', 'burning', 'cursed', 'frightened', 'immobilized', 'poisoned', 'prone', 'silenced', 'sleeping', 'slowed', 'stunned', 'weakened']);
+
+/** The families that rules speak of, read from the printed names (9092, 8923, 7963): "Vrymk" is Vrymk and Elder Vrymk. The spiders are those of R-183. */
+const FAMILIES: [string, RegExp][] = [...['orc', 'goblin', 'bandit', 'ratkin', 'white-court', 'lizardfolk', 'vrymk', 'vaultfang', 'forsaken', 'troglodyte'].map((k): [string, RegExp] => [k, new RegExp(`(^|-)${k}(-|$)`)]), ['spider', /(^|-)(spider|tarantula|black-widow)(-|$)/]];
 
 const terms = (d: DmgExpr[]): Term[] => d.flatMap((x) => x.dice.map(([n, sides]) => ({ n, sides, type: x.type })));
 const flats = (d: DmgExpr[]): Flat[] => d.filter((x) => x.flat).map((x) => ({ n: x.flat, type: x.type }));
@@ -117,9 +120,13 @@ export function adapt(raw: Raw): Adapted {
     for (const m of list(file) as unknown as (MonsterGen & Row)[]) {
       const rules: ActorProfile['rules'] = [];
       const recharge: Record<string, [number, number]> = {};
-      const tags = new Set<string>((m.tags as string[] | undefined) ?? []);
+      const tags = new Set<string>((m.tags as string[] | undefined) ?? []), own: string[] = [];
+      for (const [k, x] of FAMILIES) if (x.test(m.name.toLowerCase().replace(/[^a-z]+/g, '-'))) tags.add(k);
+      // "Any Greenmark bestiary entry" (5082): the climate under which 9.7 lists it.
+      if (file === 'monsters' && m.climate !== 'boss') tags.add(`from:${m.climate}`);
       for (const a of m.abilities ?? []) {
         if (a.recharge) recharge[a.id] = a.recharge;
+        if (a.sa) own.push(a.id);
         if (!a.sa) { rules.push(a.id); continue; }
         const tag = a.sa.slice(3);
         if (['beast', 'construct', 'fey', 'fiend', 'lycanthrope', 'ooze', 'plant', 'undead'].includes(tag)) tags.add(tag);
@@ -138,9 +145,16 @@ export function adapt(raw: Raw): Adapted {
         id: m.id, name: m.name, kind: (m.kind as ActorProfile['kind']) ?? kind, hp: one(m.hp), av: one(m.av), spd: m.spd ?? 0, lvl: one(m.lvl), cv: one(m.cv), sz: m.sz, ap: m.ap ?? 2, ab: m.ab ?? null, tags: [...tags], rules,
         nat: (m.attacks ?? []).map((a) => nat(a)), ...(m.climate === 'boss' ? { boss: true } : {}), ...(Object.keys(fx).length ? { f: fx } : {}),
         ...(m.ai?.length ? { ai: m.ai.map((a) => ({ id: (a as unknown as Row).id, n: a.n, name: a.name, ...(a.gate ? { gate: a.gate } : {}), ...(a.recharge ? { recharge: a.recharge } : {}), ends: (a as unknown as Row).then !== 'continues' })) } : {}),
-        ...(Object.keys(recharge).length ? { recharge } : {}), ...(ma ? { multi: { id: ma.id, text: ma.text, seq: ma.seq.map((x) => ({ nat: x.atk, n: x.n })) } } : {}),
+        ...(Object.keys(recharge).length ? { recharge } : {}), ...(own.length || ma ? { own: [...own.filter((x) => !rules.includes(x)), ...(ma ? [ma.id] : [])] } : {}), ...(ma ? { multi: { id: ma.id, text: ma.text, seq: ma.seq.map((x) => ({ nat: x.atk, n: x.n })) } } : {}),
       });
     }
+  }
+  // Combatants whose statistics stand in the text of a scroll (4598, 4602, 4622, 4625): '<scroll id>.summon', which attacks with '<scroll id>.summon.attack'.
+  for (const x of list('scrolls') as unknown as (Consumable & Row)[]) if (x.summon) {
+    const m = x.summon, id = `${x.id}.summon`, nid = `${id}.attack`;
+    attacks.set(nid, { id: nid, name: m.attack.name, kind: 'melee', reach: 1, dmg: m.attack.dmg.map((d) => ({ roll: roll(d), type: d.type })) });
+    actors.set(id, { id, name: m.name, kind: 'summon', hp: m.hp, av: m.av, spd: m.spd, lvl: 0, cv: 0, sz: m.sz, ap: m.ap, ab: null, tags: [], rules: [], nat: [nid] });
+    names.set(id, m.name); names.set(nid, m.attack.name);
   }
   // The Elite Guard takes AV and SPD from whichever Outpost Commander is in play (13190 to 13205).
   for (const m of list('scenario-monsters')) if (m.like) for (const of of m.like.of as string[]) {

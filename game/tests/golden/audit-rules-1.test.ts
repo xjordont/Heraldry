@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { D } from '../../src/engine/data.ts';
 import { areaCells, cellsOf, grid } from '../../src/engine/geom.ts';
-import { sum } from '../../src/engine/query.ts';
+import { SPACE, sum } from '../../src/engine/query.ts';
 import { rollNumber } from '../../src/engine/roll.ts';
 import { rdDie } from '../../src/engine/rng.ts';
 import { stand } from '../../src/engine/setup.ts';
@@ -42,6 +42,7 @@ const FIX = {
       act('roar', undefined, loss(1, 'enemies(self, 5, los)')), act('howl', undefined, { op: 'damage', to: 'enemies(self, 5)', roll: '3', type: 'fire' }),
       act('djinn', undefined, { op: 'summon', key: 'mon.summon.void-djinn', range: 6 }),
       act('touch', [{ t: 'object', range: 3 }] as unknown as TargetSpec[], { op: 'thp', to: 'self', n: 1 }),
+      act('pull', [{ t: 'object', range: 5 }] as unknown as TargetSpec[], { op: 'thp', to: 'self', n: 1 }),
       act('wolf', undefined, { op: 'summon', key: 'mon.summon.dire-wolf', at: 'near' }),
       act('wolves', undefined, { op: 'summon', key: 'mon.summon.dire-wolf', at: 'near', n: 2 }),
       act('grow', undefined, { op: 'grant', to: 'self', rule: { name: 'Audit Growth', mods: [{ q: 'size', v: 1 }] }, until: 'roundEnd' }),
@@ -65,6 +66,12 @@ const FIX = {
     [`${F}pride`]: { name: 'Audit Pride', mods: [{ q: 'dmg', v: 1 }], aura: [{ r: 3, who: 'ally', mods: [{ q: 'dmg', v: 1 }] }] },
     [`${F}storm`]: { name: 'Audit Storm', aura: [{ r: 3, who: 'enemy', on: [{ at: 'roundEnd', do: [loss(2, 'it')] }] }] },
     [`${F}dread`]: { name: 'Audit Dread', on: [{ at: 'actStart', who: 'enemy', within: '4', do: [{ op: 'check', who: 'it', ab: 'SPI', fail: [{ op: 'cond', to: 'it', c: 'frightened' }] }] }] },
+    // The same name with another number, one for its holder and the allies alike, one that only its holder gets something from, and one with a limit.
+    [`${F}storm3`]: { name: 'Audit Storm', aura: [{ r: 3, who: 'enemy', on: [{ at: 'roundEnd', do: [loss(3, 'it')] }] }] },
+    [`${F}squall`]: { name: 'Audit Squall', aura: [{ r: 3, who: 'enemy', on: [{ at: 'roundEnd', do: [loss(1, 'it')] }] }] },
+    [`${F}camp`]: { name: 'Audit Camp', on: [{ at: 'roundEnd', do: [loss(2)] }], aura: [{ r: 3, who: 'ally', on: [{ at: 'roundEnd', do: [loss(2, 'it')] }] }] },
+    [`${F}feast`]: { name: 'Audit Feast', on: [{ at: 'actStart', who: 'enemy', within: '4', do: [{ op: 'thp', to: 'self', n: 3 }] }] },
+    [`${F}chill`]: { name: 'Audit Chill', on: [{ at: 'enters', once: 'round', do: [loss(2)] }] },
     [`${F}pool`]: { name: 'Audit Pool', on: [{ at: 'roundEnd', do: [loss(2)] }] },
     [`${F}brand`]: { name: 'Audit Brand', on: [{ at: 'placed', do: [loss(2)] }, { at: 'enters', do: [loss(2)] }] },
   },
@@ -225,6 +232,28 @@ describe('Audit of core terms and same-named effects (447 to 502)', () => {
     const checks = (n: number): number => { const t = T(['A.W', '..X'], { A: H(), W: wolf({ rules: [`${F}dread`] }), X: wolf({ rules: n > 1 ? [`${F}dread`] : [] }) }).free().start('A'); return t.evs('check').filter((e) => e.u === t.id('A')).length; };
     expect(checks(1)).toBe(1);
     expect(checks(2)).toBe(1);
+  });
+  it('rule.2-1-2 (500): of two same-named Auras that do something, the stronger one works, and one of another name works beside it', () => {
+    // 2 or 3 HP: "Apply the instance with the strongest numerical effect", whichever of the two holders has it. Audit Squall takes 1 HP more.
+    const at = (w: string[], x: string[]): number => T(['A.W', '..X'], { A: H(), W: wolf({ rules: w.map((r) => F + r) }), X: wolf({ rules: x.map((r) => F + r) }) }).round().u('A').hp;
+    expect([at(['storm'], ['storm3']), at(['storm3'], ['storm']), at(['storm'], ['squall'])]).toEqual([17, 17, 17]);
+  });
+  it('rule.2-1-2 (500): "on the same combatant": the same two Auras do their effect once to each of two Heroes', () => {
+    const t = T(['AW.', 'BX.'], { A: H(), B: H(), W: wolf({ rules: [`${F}storm`] }), X: wolf({ rules: [`${F}storm`] }) }).round();
+    expect([t.u('A').hp, t.u('B').hp]).toEqual([18, 18]);
+  });
+  it('rule.2-1-2 (500): what a Hero has from their own rule and from the same-named Aura of an ally happens once at the end of the round', () => {
+    const at = (a: string[], b: string[]): number => T(['AB..', '...W'], { A: H([], a), B: H([], b), W: wolf() }).round().u('A').hp;
+    expect([at([], []), at(['camp'], []), at([], ['camp']), at(['camp'], ['camp'])]).toEqual([20, 18, 18, 18]);
+  });
+  it('rule.2-1-2 (500): an ability that does something for its own holder is an effect on that holder: each of two does it', () => {
+    const t = T(['A.W', '..X'], { A: H(), W: wolf({ rules: [`${F}feast`] }), X: wolf({ rules: [`${F}feast`] }) }).free().start('A');
+    expect([t.u('W').thp, t.u('X').thp]).toEqual([3, 3]);
+  });
+  it('rule.2-1-2 (500): of two same-named grounds under one combatant, the one that is spent does not make room for the other', () => {
+    // "Apply only one instance at a time": 2 HP once in the round, although each of the two grounds has a use of its own.
+    const go = (n: number): number => { let t = T(['.A...W'], { A: H(), W: wolf() }); for (let i = 0; i < n; i++) t = zone(t, 'chill', [[0, 0]]); return t.start('A').move(0, 0).move(1, 0).move(0, 0).u('A').hp; };
+    expect([go(1), go(2)]).toEqual([18, 18]);
   });
   it('rule.2-1-2 (500): of two same-named grounds with several numbers, one instance applies as a whole, and not the best of each', () => {
     // One gives +2 damage and 3 AV, the other +3 damage and 1 AV. A Hero on both deals 5 + 3 - 1 = 7, and 2 or 3 more. With +3 damage it has 1 AV.
@@ -444,6 +473,15 @@ describe('Audit of measurement and size (596 to 633)', () => {
     const o = t.s.objs.at(-1)!.id;
     expect(t.no(ab('touch'), { o: [o] })).toBeNull();
   });
+  it('rule.2-6 (596): an object 5" away is in range of a Huge combatant only if the same pair of squares has a clear line', () => {
+    // 608. The Treant on (0, 0) to (2, 2) and the altar on (7, 0): (2, 0) is 5" away and the wall on (3, 0) blinds it, and from (2, 1) it is 5.5".
+    const go = (wall: string): (string | boolean | null)[] => {
+      const t = put(T([`...${wall}....`, '........', '........'], { S: pet('treant', { rules: [`${F}kit`] }) }), 'S', 0, 0).set((s) => { s.objs.push({ id: s.nextId++, kind: 'marker', key: 'audit', name: 'Audit Altar', sq: 7, held: -1 } as never); }).start('S');
+      const o = t.s.objs.at(-1)!.id;
+      return [t.no(ab('pull'), { o: [o] }) === null, SPACE.nearObj(t.s, o, t.u('S'), 5, true), SPACE.nearObj(t.s, o, t.u('S'), 5, false)];
+    };
+    expect([go('.'), go('#')]).toEqual([[true, true, true], [false, false, true]]);
+  });
   it('rule.2-6 (596): a Large Summon is placed where one of its squares is both within 6" and in LOS', () => {
     // 5340 and 608. The wall on (5, 0) hides (6, 0), which is 6" away. (6, 1) is in sight, and 6.5" away. So the Djinn cannot stand on (6, 0) to (7, 1).
     const t = T(['A....#..', '........'], { A: H([]) }).start('A');
@@ -659,14 +697,15 @@ describe('Audit of Line of Sight and areas (668 to 752)', () => {
     const r = dice(5), wrong: string[] = [];
     let seen = 0;
     for (let i = 0; i < 60; i++) {
-      const n = r(3), t = T(Array.from({ length: 12 }, () => Array.from({ length: 24 }, () => '.........#'[r(10)]).join('')), { A: { m: NAMES[n] }, B: wolf() });
-      put(t, 'A', 4 + r(4), 4 + r(4));
-      const s = t.s, w = s.map.w, a = t.u('A'), src = cellsOf(w, a.sq, a.sz), laid = new Set(areaCells(grid(s), { aura: 3 }, { at: a.sq, self: { sq: a.sq, sz: a.sz } } as never));
+      const n = r(3), rows = Array.from({ length: 12 }, () => Array.from({ length: 24 }, () => '.........#'[r(10)])), [ax, ay] = [4 + r(4), 4 + r(4)];
+      // 846: "a combatant cannot end movement overlapping it", so there is no Blocking Terrain under the source.
+      for (let j = 0; j <= n; j++) for (let l = 0; l <= n; l++) rows[ay + j][ax + l] = '.';
+      const t = put(T(rows.map((x) => x.join('')), { A: { m: NAMES[n] }, B: wolf() }), 'A', ax, ay), s = t.s, w = s.map.w, a = t.u('A'), src = cellsOf(w, a.sq, a.sz), laid = new Set(areaCells(grid(s), { aura: 3 }, { at: a.sq, self: { sq: a.sq, sz: a.sz } } as never));
       for (let q = 0; q < w * s.map.h; q++) {
         if (src.includes(q) || s.map.type[q] === 3) continue;
         const [x, y] = [q % w, Math.floor(q / w)], near = src.some((p) => ((p % w) - x) ** 2 + (Math.floor(p / w) - y) ** 2 <= 9);
         if (!near) continue;
-        const open = src.some((p) => !BOOK.walled(s, p, q)), rule = auraReaches(s, a, { ...t.u('B'), sq: q }, 3);
+        const open = src.some((p) => !BOOK.walled(s, p, q)), rule = auraReaches(s, a, { ...t.u('B'), sq: q, at: 'in' }, 3);
         seen++;
         if (laid.has(q) !== open || rule !== open) wrong.push(JSON.stringify({ size: n + 1, at: xy(t, 'A'), square: [x, y], open, laid: laid.has(q), rule }));
       }

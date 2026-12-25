@@ -492,16 +492,27 @@ describe('Interact with a combatant', () => {
   // 11256: "A Hero adjacent to the Child uses Interact [1 AP] to begin escorting them. The Child moves with the escorting Hero, remaining within 2 inches at all times". 12367 and 12371: the escort ends, or somebody else takes over.
   it('an NPC is led by the Hero who spoke to it last, until the escort ends (11256, 12371)', () => {
     const lead = rule('child', { acts: [{ id: 'lead', name: 'Escort', for: 'any', interact: true, cost: { ap: 1 }, if: "tgt.guide != self.id", do: [{ op: 'escort', who: 'tgt', with: 'self' }] }] });
-    const t = tame(put(['AC....', '..B...'], { A: hero(), C: { m: 'mon.majestic-stag', rules: [lead] }, B: foe() }), 'C'), go = `ability:${lead}#act.lead@${t.id('C')}`;
+    const t = tame(put(['AC....', '......', '......', '......', '..B...'], { A: hero(), C: { m: 'mon.majestic-stag', rules: [lead] }, B: foe() }), 'C'), go = `ability:${lead}#act.lead@${t.id('C')}`;
     t.start('A').act(go);
     expect(t.u('C').x?.with).toBe(t.id('A'));
     expect(t.no(go)).not.toBeNull();
-    t.move(5, 0);
+    t.move(4, 0);
     const [x, y] = at(t, 'C');
-    expect(Math.max(Math.abs(x - 5), y)).toBeLessThanOrEqual(2);
+    expect(Math.max(Math.abs(x - 4), y)).toBeLessThanOrEqual(2);
+    expect(x).toBeGreaterThan(1);
     t.end();
     run(t, 'A', [{ op: 'escort', who: '$c' }], { names: { c: t.id('C') } } as never);
     expect(t.u('C').x?.with).toBeUndefined();
+  });
+  // 11029: "The Hero cannot declare movement that would leave no legal final position within 2 inches for the NPC."
+  it('a Hero cannot go where the NPC cannot follow (11029)', () => {
+    const t = tame(put(['A.....', '.###..', '.#C#..', '.###..'], { A: hero(), C: { m: 'mon.majestic-stag' } }), 'C'), walk = (x: number): string | null => { const p = legal.path(t.s, t.id('A'), 'walk', t.sq(x, 0))!; return legal.check(t.s, { n: t.s.ask!.n, act: { k: 'move', mode: 'walk', path: p.path } }); };
+    t.start('A');
+    expect(walk(5)).toBeNull();
+    t.end();
+    run(t, 'A', [{ op: 'escort', who: '$c', with: 'self' }], { names: { c: t.id('C') } } as never).start('A');
+    expect(walk(2)).toBeNull();
+    expect(walk(5)).toMatch(/cannot follow you there/);
   });
   // 12371: "If the escorting Hero is Defeated, the Emissary stops following them and stands in place until a Hero begins escorting them again."
   it('the escort ends when the Hero falls (12371)', () => {

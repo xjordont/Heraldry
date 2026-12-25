@@ -1,7 +1,7 @@
 // Chapter 3 of the rulebook, lines 989 to 1160: the round, Initiative, the Party Phase, the Monster Phase, the End of Round, and timing.
 // Every expected result was worked out by hand from source/Heraldry_RC529.md. Numbers in comments are its lines.
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { conclude, JUDGE } from '../../src/engine/battle.ts';
+import { conclude, JUDGE, mayRecover } from '../../src/engine/battle.ts';
 import { cloneState } from '../../src/engine/clone.ts';
 import { defOps, OPS } from '../../src/engine/core.ts';
 import { begin } from '../../src/engine/index.ts';
@@ -48,6 +48,10 @@ const LAB: EffectFile = {
     't3.bell': { name: 'Bell' },
     't3.second-wind': { name: 'Second wind', on: [{ at: 'actStart', who: 'enemy', if: "has(it, 't3.bell')", do: [{ op: 'ap', to: 'self', n: 2 }] }] },
     't3.again': { name: 'Again', acts: [{ id: 'again', name: 'Again', cost: { ap: 1 }, target: [{ t: 'unit', who: 'ally', range: 12 }], do: [{ op: 'extraAct', who: 'tgt' }] }] },
+    't3.call-now': { name: 'Quick call', acts: [{ id: 'call', name: 'Quick call', cost: { ap: 1 }, target: [{ t: 'square', range: 3 }], do: [{ op: 'summon', key: IMP, at: 'point', act: true }] }] },
+    't3.nurse': { name: 'Nurse', on: [{ at: 'roundEnd', do: [{ op: 'heal', to: 'allies(self, 12)', roll: '3' }] }] },
+    't3.radiance': { name: 'Radiance', aura: [{ r: 3, who: 'other', on: [{ at: 'roundEnd', do: [{ op: 'lose', to: 'it', roll: '1' }] }] }] },
+    't3.offer': { name: 'Offer', on: [{ at: 'roundEnd', may: 'Chant', do: [say('chants')] }] },
     't3.wake-early': { name: 'Wakes early', on: [{ at: 'monsterPhaseStart', do: [{ op: 'wake', who: 'self' }] }] },
     't3.wake-1': { name: 'Wakes with Group 1', on: [{ at: 'actStart', who: 'any', if: 'it.group == 1', do: [{ op: 'wake', who: 'self' }] }] },
     't3.wake-2': { name: 'Wakes with Group 2', on: [{ at: 'actStart', who: 'any', if: 'it.group == 2', do: [{ op: 'wake', who: 'self' }] }] },
@@ -579,6 +583,36 @@ describe('3.3.1: activating a combatant', () => {
     t.act('wait').end();
     expect(until(story(t), 'round 2').filter((x) => x.startsWith('+'))).toEqual(['+A', '+B']);
   });
+  /** A grants B an activation, and B grants A one inside it (7519: "even if they already activated this round"). A has 4 AP. */
+  const twice = (t: Table): Table => t.act('ability:t3.again#act.again', 'B').act('ability:t3.again#act.again', 'A');
+  const both = { A: plain({ plain: [3, 0, 0, 0], rec: armed, rules: ['t3.again', 't3.ap-up', 't3.call-now'] }), B: plain({ rules: ['t3.again'] }) };
+  it('rule.3-3-1 (1071): an activation that another one interrupts keeps its Multiple Attacks chain, and the inner one has its own', () => {
+    // 1751: "The second and each later weapon attack a Hero or Hireling makes during one activation rolls its base damage dice with Disadvantage".
+    const t = choose(duel({ rows: ['BAD'], who: { ...both, D: foe({ hp: 60 }) } }), 'A');
+    t.dice([10, 4]).act('attack:0', 'D');
+    twice(t).dice([10, 4]).act('attack:0', 'D').end();
+    expect([t.left, t.ask!.u]).toEqual([0, t.id('B')]);
+    t.act('wait').end();
+    expect([t.ask!.u, t.u('A').acting]).toEqual([t.id('A'), true]);
+    t.dice([10, 5], [10, 4]).act('attack:0', 'D');
+    expect(t.left).toBe(0);
+  });
+  it('rule.3-3-1 (1071): what lasts until the end of an interrupted activation waits for its own end', () => {
+    // 1946: "At the end of your next activation, suffer poison damage". The next activation of A is the first of the two.
+    const t = choose(pve({ rows: ['ABC'], who: { A: plain({ rules: ['t3.again', 't3.ap-up'], cond: { poisoned: 4 } }), B: plain({ rules: ['t3.again'] }), C: plain() } }), 'A');
+    effect(t, 'A', 't3.wits', { t: 'actEnd', u: t.id('A'), n: t.u('A').acts });
+    twice(t).act('wait').end().act('wait').end();
+    expect([t.ask!.u, has(t, 'A', 't3.wits'), t.u('A').hp]).toEqual([t.id('A'), true, 20]);
+    t.dice([4, 3]).end();
+    expect([t.left, has(t, 'A', 't3.wits'), t.u('A').hp, t.u('A').cond]).toEqual([0, false, 17, []]);
+  });
+  it('rule.3-3-1 (1071): a Summon that acts after an activation does not wait for the one around it', () => {
+    // 5342: "each placed Summon takes one activation immediately after the caster's activation ends".
+    const t = twice(choose(pve({ rows: ['AB'], who: both }), 'A')).act('ability:t3.call-now#act.call', [2, 2]).end();
+    expect(t.s.units[t.ask!.u].kind).toBe('summon');
+    t.act('wait').end();
+    expect(t.ask!.u).toBe(t.id('B'));
+  });
 });
 
 /** The longsword attack of `by` on `on`, who Dodges if that is offered. */
@@ -843,6 +877,19 @@ describe('3.5: the End of Round', () => {
     expect(t.evs('damage').filter((e) => e.u === t.id('A'))).toHaveLength(1);
     expect(t.u('A').hp).toBe(20);
     expect(t.u('A').thp).toBe(0);
+  });
+  it('rule.3-5 (1134): what a swallowed Hero wears works at the end of the round, for them alone', () => {
+    // 1130: "resolve all rules that occur at the end of the round". 7766 lists what a swallowed Hero cannot do, and what they wear is not on the list. They "cannot use Special Abilities".
+    const t = table({ rows: ['AB..W'], who: { A: plain({ hp: 10 }), B: plain({ hp: 10, rules: ['t3.balm', 't3.nurse', 't3.radiance', 't3.offer'] }), W: { m: 'mon.skeleton-warrior' } } });
+    const was = t.u('W').hp;
+    t.set((s) => { const u = s.units[1]; u.fromSq = u.sq; u.at = 'swallowed'; u.by = 2; }).say('Chant').round();
+    expect([t.u('B').hp, t.u('A').hp, t.u('W').hp]).toEqual([13, 10, was]);
+    expect(story(t, 'chants')).toEqual([]);
+  });
+  it('rule.3-5 (1134): a party with a Knocked Out Hero inside a Monster waits only for what that Hero wears', () => {
+    // R-44: a party has fallen when all its Heroes are down and nothing on its side can still heal them. Nobody outside can target the one inside (7766).
+    const hope = (b: string[], c: string[] = []): boolean => mayRecover(table({ rows: ['.BC.W'], who: { B: plain({ hp: 0, cond: { knockedOut: true, prone: true }, rules: b }), C: { m: IMP, side: 0, rules: c }, W: { m: 'mon.skeleton-warrior' } } }).set((s) => { const u = s.units[0]; u.at = 'swallowed'; u.by = 2; }).s, 0);
+    expect([hope(['t3.balm']), hope([]), hope([], ['t3.nurse'])]).toEqual([true, false, false]);
   });
   it('rule.3-5 (1135): an effect that lasts until the end of the round still works in step 1', () => {
     // Immune to fire until the end of the round: Burning deals nothing in Round 1, and 1 in Round 2.

@@ -382,10 +382,14 @@
       "rule.4-5 (1449): two allies cannot both protect the same combatant, and the second pays nothing",
       "rule.4-5 (1449): a Reaction to the attacker",
       "rule.4-5 (1451): another combatant may still react to the source, if they do not modify it",
-      "rule.4-5 (1453): an effect that lasts from an earlier Reaction applies to later sources, and leaves the limit free"
+      "rule.4-5 (1453): an effect that lasts from an earlier Reaction applies to later sources, and leaves the limit free",
+      "rule.4-5 (1433): a Reaction to forced movement or Prone is committed before the damage dice, and stops only that one",
+      "rule.4-5 (1433): a limited use that is committed to one source cannot be committed to another",
+      "rule.4-5 (1433): nor can the last copy of a scroll, or a second scroll in the same round (4473)",
+      "rule.4-5 (1433): a scroll whose trigger never comes is kept, and may still be read this round"
     ],
     "implementedBy": "engine lead",
-    "ruling": "When several Reactions would be possible, each side declares one at a time until it declines, and redirection comes first (R-34). The player who controls a side chooses for everyone on it, so that the choice of 1449 is made by picking one Reaction. The game asks before every roll that a Reaction must precede, because nobody can interrupt it by speaking up."
+    "ruling": "When several Reactions would be possible, each side declares one at a time until it declines, and redirection comes first (R-34). The player who controls a side chooses for everyone on it, so that the choice of 1449 is made by picking one Reaction. The game asks before every roll that a Reaction must precede, because nobody can interrupt it by speaking up. 1433 with 4473: a scroll that is committed is the one scroll of that round until it is released."
   },
   {
     "id": "rule.4-5.declaration-timing",
@@ -407,9 +411,15 @@
       "rule.4-6 (1459): distance, LOS, and the kind of target decide what is legal, and no LOS is asked where the rule asks none",
       "rule.4-6 (1461): a Climb or a Jump without a legal destination cannot be attempted, and no Check is made",
       "rule.4-6 (1465): a Move that a Reaction interrupts ends where the Reaction was triggered, and its AP is not returned",
-      "rule.4-6 (1465): a Move whose path a Reaction has closed ends where the mover is"
+      "rule.4-6 (1465): a Move whose path a Reaction has closed ends where the mover is",
+      "rule.4-6 (1457): a target rejected by a failed Check stays ineligible for that action, and another one must be chosen",
+      "rule.4-6 (1457): without another legal target the attack is lost, and its AP stays spent",
+      "rule.4-6 (1457): a Sweep that also hits others goes on without the rejected target",
+      "rule.4-6 (1457): the new target is guarded by its own ward",
+      "rule.4-6 (1457): it is still the same attack, for whoever has answered it already",
+      "rule.4-6 (1457): the rejected combatant cannot step back in with a Reaction"
     ],
     "implementedBy": "engine lead",
-    "ruling": "The game checks a declaration before it is confirmed. An illegal one cannot be made and costs nothing, which stands for the abandoned declaration of 1463. A mover who has to stop in the space of someone else goes back to the last legal position of the path (650, 1321, 1465). The op `divert` rejects a target after a failed Check, and the attacker chooses another legal one, or the attack is lost (1457)."
+    "ruling": "The game checks a declaration before it is confirmed. An illegal one cannot be made and costs nothing, which stands for the abandoned declaration of 1463. A mover who has to stop in the space of someone else goes back to the last legal position of the path (650, 1321, 1465). The op `divert` rejects a target after a failed Check, and the attacker chooses another legal one, or the attack is lost (1457). A target chosen in its place is a target of the same attack: whoever guards it answers the declaration too, once, and the rejected combatant cannot take the attack back with a Reaction (4566, 6000)."
   }
 ]

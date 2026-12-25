@@ -4,12 +4,17 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { G } from '../../src/engine/core.ts';
+import { SETUP, newGame } from '../../src/engine/index.ts';
+import { stand } from '../../src/engine/setup.ts';
 import { T, itemId, plusOf, priceOf, type Finished } from '../../src/scenarios/data.ts';
-import { account } from '../../src/scenarios/judge.ts';
+import { account, finishWith } from '../../src/scenarios/judge.ts';
 import { addObj } from '../../src/scenarios/objects.ts';
 import { column, finalGroups, rollPack, roleOf, swarm, type Pack } from '../../src/scenarios/random.ts';
 import { itemTier, listPrice, rarityOf, rollTable, tierOf, treasureRoll, ware, wares, type Haul, type Item } from '../../src/scenarios/treasure.ts';
-import { C, legal, ready, table, type Db, type Roll, type Table } from '../kit.ts';
+import { nameOf, setDb } from '../../src/ui/book.ts';
+import { Log, type Line } from '../../src/ui/log.ts';
+import { C, board, legal, ready, table, Table, type Db, type Roll } from '../kit.ts';
+import { printed } from '../../src/setup/heroes.ts';
 
 /* ------------------------------------------------------------ the manuscript */
 
@@ -60,7 +65,7 @@ const spot = (id: string, e: string): number => { const l = T.tables.get(id)!.en
 const rdDie = (n: number): number => [2, 3, 4, 6, 8, 10, 12, 20, 100].find((d) => d >= n)!;
 const dieOf = (id: string): number => { const t = T.tables.get(id)!; return t.die || rdDie(t.entries.length); };
 
-beforeAll(async () => { db = await ready(); });
+beforeAll(async () => { db = await ready(); setDb(db); });
 
 /* ------------------------------------------------------------- treasure rolls */
 
@@ -110,6 +115,11 @@ describe('Treasure rolls (7.6.1)', () => {
   it('rule.7-6-1 (3459): what else a marker holds comes in addition, in full', () => {
     const h = marker(bench(), [[100, 27]], { coins: 5, items: [{ e: 'wpn.dagger', qual: ['qual.w.silvered'], q: 1 }] });
     expect(h).toEqual({ coins: 18, items: [{ e: 'wpn.dagger', qual: ['qual.w.silvered'], q: 1 }, { e: 'pot.t1.healing-potion', q: 1 }] });
+  });
+  it('rule.7-6-1 (3453, 3459, 3460): each Treasure roll is reported with its own find, whatever else the marker holds and however many rolls find the same item', () => {
+    const t = bench(), dagger = { e: 'wpn.dagger', qual: ['qual.w.silvered'], q: 1 };
+    expect(marker(t, [[100, 27], [100, 36], [100, 30]], { n: 3, coins: 5, items: [dagger] })).toEqual({ coins: 5 + 3 * 13, items: [dagger, { e: 'pot.t1.healing-potion', q: 3 }] });
+    expect(t.evs('note').filter((e) => e.k === 'treasure').map((e) => [e.r, e.coins, e.items])).toEqual([27, 36, 30].map((r) => [r, 13, [{ e: 'pot.t1.healing-potion', q: 1 }]]));
   });
   it('rule.7-6-1 (3461): Advantage and Disadvantage do not stack, and one of each cancels any number of the other', () => {
     C.addRule('test.lucky', 'test.lucky', { name: 'Lucky find', mods: [{ q: 'treasureAdv', v: 1 }] });
@@ -163,6 +173,32 @@ describe('Treasure generation (7.6.2)', () => {
     expect(raw('special-items').find((x: { id: string }) => x.id === 'itm.bulwark-of-the-ancients').req).toEqual({ STR: 5 });
     expect(t.s.parties[0]!.coins[0].items).toEqual([{ e: 'itm.bulwark-of-the-ancients', q: 1 }]);
   });
+  it('rule.7-6-2 (3483, 14685): rewards that are banked immediately go into the account of that Hero and their party at once, and nobody carries them', () => {
+    expect(bare(MS[14685])).toContain('Their rewards and any Serpent Scale token are banked immediately by the retrieving Hero\'s party');
+    for (const duel of [false, true]) for (const side of duel ? [0, 1] : [0]) {
+      // Two rolls of 13c and a Healing Potion each, and a Serpent Scale: 2 x (2 + (4 x APL)) = 12c at APL 1.
+      const t = bench({ duel }), who = side ? 'B' : 'A';
+      rolled(t, [[100, 27], [100, 36]], (g) => g.push('treasure', { u: t.id(who), n: 2, coins: 12, banked: true, why: 'Hoard Chest', ent: 'scn.mire-6' }));
+      const potion = priceOf({ e: 'pot.t1.healing-potion' });
+      expect(potion).toBeGreaterThan(0);
+      expect(t.s.parties[side]!.coins).toEqual([{ n: 38, why: 'Hoard Chest', banked: true, kind: 'loot', ent: 'scn.mire-6', items: [{ e: 'pot.t1.healing-potion', q: 2 }], worth: 2 * potion }]);
+      expect(t.s.parties[1 - side]?.coins ?? []).toEqual([]);
+      expect([t.s.objs.length, t.s.units[t.id(who)].carry]).toEqual([0, []]);
+      expect(account(t.s, side as 0 | 1)).toBe(38 + 2 * potion);
+      expect(t.evs('coins').map((e) => [e.side, e.n, e.worth, e.why, e.banked])).toEqual([[side, 38, 2 * potion, 'Hoard Chest', true]]);
+    }
+  });
+  it('rule.7-6-2 (3483, 14855): banked rewards outlast a Catastrophe and a surrender, and the same find unbanked does not', () => {
+    for (const duel of [false, true]) for (const banked of [false, true]) {
+      const t = bench({ duel });
+      rolled(t, [[100, 27]], (g) => g.push('treasure', { u: t.id('A'), n: 1, ...(banked ? { banked } : {}) }));
+      // Unbanked, it waits: with the Hero in solo play, and in the account in competitive play (3483).
+      expect([t.s.objs.length, t.s.parties[0]!.coins.map((c) => c.banked)]).toEqual(banked ? [0, [true]] : duel ? [0, [false]] : [1, []]);
+      t.run((g) => finishWith(g, duel ? 1 : -1, duel ? 'conceded' : 'catastrophe', 'It is over.'));
+      const a = (t.s.over!.detail as any).accounts[0];
+      expect([a.coins, a.items]).toEqual(banked ? [13, [{ e: 'pot.t1.healing-potion', q: 1 }]] : [0, []]);
+    }
+  });
 });
 
 describe('Legendary Artifacts in treasure (7.6.2)', () => {
@@ -194,6 +230,32 @@ describe('Legendary Artifacts in treasure (7.6.2)', () => {
     expect(one([[100, r], face(WEAPONS, 'itm.whisper'), [100, 6]], { t: stored, tier: 5 }).coins).toBe(44);
     const duel = bench({ apl: 9, duel: true, items: [{ e: 'itm.whisper', q: 1 }] });
     expect(one([[100, r], face(WEAPONS, 'itm.whisper')], { t: duel, tier: 5, side: 1 }).items).toEqual([{ e: 'itm.whisper', q: 1 }]);
+  });
+  it('rule.7-6-2 (3475): a battle is told which artifacts a party controls and did not bring, and its rolls then know them', () => {
+    const hero = { ...printed(db, 'hero.basic.ironscar'), lvl: 9 }, r = at('Tier 5 Legendary Artifact Weapons'), dice = (e: string): Roll[] => [[100, r], face(WEAPONS, e), [100, 6]];
+    const stored = ['itm.whisper', 'itm.void-weaver'];
+    // The scenario only puts both Heroes on the board.
+    const make = (): Table => { const was = SETUP.build; try { SETUP.build = (s) => s.units.forEach((u) => stand(s, u, 4 * u.id)); return new Table(newGame({ seed: 1, mode: 'pvpve', profile: 'core', scenario: 'test', size: 1 }, { map: board(['A...B...']), parties: [{ side: 0, name: 'Wardens', heroes: [{ ...hero, id: 'a' }], owned: stored }, { side: 1, name: 'Rivals', heroes: [{ ...hero, id: 'b' }] }] }).state, { A: 0, B: 1 }); } finally { SETUP.build = was; } };
+    expect(make().s.parties.map((p) => p!.x)).toEqual([{ owned: stored }, {}]);
+    for (const e of stored) {
+      const t = make();
+      expect(one(dice(e), { t, tier: 5 })).toEqual({ coins: 44, items: [{ e: 'pot.t3.potion-of-superior-healing', q: 1 }] });
+      expect(notes(t, 'treasureAgain')).toEqual(['owned']);
+      // It is the other party's affair alone.
+      expect(ids(one(dice(e).slice(0, 2), { t, tier: 5, side: 1 }))).toEqual([`${e}||0`]);
+    }
+    // Another artifact than those is gained, and what the campaign handed over is not changed by the battle.
+    expect(ids(one([[100, r], face(WEAPONS, 'itm.maelthorns-chain')], { t: make(), tier: 5 }))).toEqual(['itm.maelthorns-chain||0']);
+    expect(stored).toEqual(['itm.whisper', 'itm.void-weaver']);
+  });
+  it('rule.7-6-2 (3475, 3483): an artifact that was banked at once is controlled, and counts as the one of this adventure', () => {
+    const t = bench({ apl: 9 }), r = at('Tier 5 Legendary Artifact Weapons');
+    rolled(t, [[100, r], face(WEAPONS, 'itm.whisper')], (g) => g.push('treasure', { u: t.id('A'), n: 1, banked: true }));
+    expect([t.s.parties[0]!.coins[0].items, t.s.parties[0]!.x.artifact]).toEqual([[{ e: 'itm.whisper', q: 1 }], 1]);
+    // Another adventure begins with the same account: only 3475 is left to say no.
+    t.set((s) => { delete s.parties[0]!.x.artifact; });
+    expect(one([[100, r], face(WEAPONS, 'itm.whisper'), [100, 6]], { t, tier: 5 }).coins).toBe(44);
+    expect(notes(t, 'treasureAgain')).toEqual(['owned']);
   });
   it('rule.7-6-2 (3476): after the first artifact of an adventure, a second one is rolled again, and an ordinary result then stands', () => {
     const t = bench({ apl: 9 });
@@ -243,6 +305,63 @@ describe('Legendary Artifacts in treasure (7.6.2)', () => {
       artifacts += l.length; again += notes(t, 'treasureAgain').length;
     }
     expect([artifacts > 20, again > 3]).toEqual([true, true]);
+  });
+});
+
+describe('What the log says of a Treasure roll', () => {
+  const told = (t: Table): Line[] => { const l = new Log({ name: (e) => nameOf(e) }); for (const e of t.ev) l.add(e, t.s); return l.lines.filter((x) => x.k === 'say'); };
+  const say = (t: Table): string => told(t).map((x) => x.text).join(' ');
+  const r = (name: string): number => faceOf(5, name), on = (id: string, e: string): Roll => [dieOf(id), spot(id, e)], W = 'tier-5-legendary-artifact-weapons', LW = 'Tier 5 Legendary Artifact Weapons';
+
+  it('rule.7-6-1 (3451, 3453, 3460): an opened chest tells every roll with its dice, and what it gives', () => {
+    const open = (duel: boolean): Table => {
+      const t = bench({ duel });
+      t.run((g) => { addObj(g, { at: t.sq(1, 0), kind: 'chest', name: 'Treasure Chest', rolls: { n: 2, mode: 'dis' } }); });
+      t.start('A').dice([100, 45], [100, 90], [20, 1], [100, 90], [100, 30]).act(legal.actions(t.s, t.id('A')).find((a) => a.id.includes('core.chest'))!.id);
+      return t;
+    };
+    const rolls = '**Treasure roll**, Tier 1: with **Disadvantage**, 1d100 = 45 and 90, keep 45. It gives 12c and **Masterwork Dagger**. **Treasure roll**, Tier 1: with **Disadvantage**, 1d100 = 90 and 30, keep 30. It gives 13c and **Healing Potion**.';
+    const t = open(false), l = told(t);
+    expect(l.map((x) => x.text)).toEqual(['The Treasure Chest is placed at B1.', `A uses **Interact** on the Treasure Chest. ${rolls} A picks up the Treasure Chest.`]);
+    expect(l[1].sums.map((x) => [x.label, x.dice, x.parts.map((p) => p.text), x.total])).toEqual([
+      ['Treasure roll, Tier 1', [{ d: 100, r: 45, kept: true }, { d: 100, r: 90, kept: false }], ['12c + roll on the Tier 1 Enhanced Weapon Table'], '12c and Masterwork Dagger'],
+      ['Treasure roll, Tier 1', [{ d: 100, r: 90, kept: false }, { d: 100, r: 30, kept: true }], ['13c + Healing Potion'], '13c and Healing Potion'],
+    ]);
+    expect(l[1].ents).toContain('rule.7-6-1');
+    expect(told(open(true))[1].text).toBe(`A uses **Interact** on the Treasure Chest. ${rolls} Party gains 25c, **Masterwork Dagger**, and **Healing Potion**: Treasure Chest.`);
+  });
+  it('rule.7-6-1 (3452): one roll without Advantage, and one with it', () => {
+    const t = bench();
+    one([[100, 27]], { t });
+    expect(say(t)).toBe('**Treasure roll**, Tier 1: 1d100 = 27. It gives 13c and **Healing Potion**.');
+    const u = bench();
+    one([[100, 1], [100, 27]], { t: u, mode: 'adv' });
+    expect(say(u)).toBe('**Treasure roll**, Tier 1: with **Advantage**, 1d100 = 1 and 27, keep 27. It gives 13c and **Healing Potion**.');
+  });
+  it('rule.7-6-2 (3475): why an artifact that the party controls is rolled again, and what half its price is for', () => {
+    const t = bench({ apl: 9, items: [{ e: 'itm.void-weaver', q: 1 }] }), n = r(LW);
+    one([[100, n], on(W, 'itm.void-weaver'), [100, n], on(W, 'itm.void-weaver')], { t, tier: 5 });
+    expect(say(t)).toBe(`**Treasure roll**, Tier 5: 1d100 = ${n}. It gives **Void-Weaver**, which Party controls already, so the whole result is rolled again. **Treasure roll**, Tier 5: 1d100 = ${n}. It gives 123c. Party controls **Void-Weaver** already, so half its list price, 61c, takes its place.`);
+    expect(told(t)[0].ents).toContain('rule.7-6-2');
+  });
+  it('rule.7-6-2 (3476): why a second artifact is rolled again, and where the item then comes from', () => {
+    const t = bench({ apl: 9 }), n = r(LW);
+    one([[100, n], on(W, 'itm.whisper')], { t, tier: 5 });
+    t.ev = [];
+    const h = one([[100, n], [100, n], [dieOf('tier-4-special-weapons'), 1]], { t, tier: 5 });
+    expect(say(t)).toBe(`**Treasure roll**, Tier 5: 1d100 = ${n}. It gives another **Legendary Artifact**, and Party may find only 1 in an adventure, so the whole result is rolled again. **Treasure roll**, Tier 5: 1d100 = ${n}. It gives 62c and **${nameOf(h.items[0].e)}**. Party may find only 1 **Legendary Artifact** in an adventure, so the item comes from the Tier 4 Special Weapons table.`);
+  });
+  it('rule.7-6-2 (3483): rewards that are banked at once are told as banked', () => {
+    const t = bench();
+    rolled(t, [[100, 27], [100, 36]], (g) => g.push('treasure', { u: t.id('A'), n: 2, banked: true, why: 'Hoard Chest' }));
+    expect(say(t)).toMatch(/ Party banks 26c and 2 × \*\*Healing Potion\*\* at once: Hoard Chest\.$/);
+  });
+  it('rule.7-6-1 (3453): the log gives every enhanced item its printed name', () => {
+    for (const x of raw('enhanced')) if (!x.item) {
+      const t = bench();
+      t.run((g) => g.emit('coins', { side: 0, n: 0, why: 'Test', items: [{ e: x.base, qual: x.qualities, plus: x.plus, q: 1 }] }));
+      expect(say(t), `line ${x.line}`).toBe(`Party gains **${x.name}**: Test.`);
+    }
   });
 });
 

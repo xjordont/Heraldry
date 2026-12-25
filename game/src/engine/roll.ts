@@ -3,7 +3,7 @@
 import type { G } from './core.ts';
 import type { Flat, Term } from './data.ts';
 import { dice, type ECtx } from './expr.ts';
-import { amount, flag, hasCond, mods, waive, type Applied, type QCtx } from './query.ts';
+import { amount, asks, flag, hasCond, mods, waive, type Applied, type QCtx } from './query.ts';
 import type { DmgType, Src, State, Uid } from './types.ts';
 
 /** A die that is subtracted (6963) stands among the bonus dice with a negative `r`. */
@@ -119,8 +119,8 @@ export function pool(s: State, sp: RollSpec, src: Src | null): { base: Term[]; f
   let low = 0;
   const lows = q('rerollLow');
   for (const m of lows) low = Math.max(low, amount(m));
-  const aegis = sp.tgt >= 0 && flag(s, 'custom', sp.tgt, { ...dq, e: { k: 'noFatalDeadly' } });
-  return { base, flat, bonus, adv, dis, mode: adv.length && !dis.length ? 1 : dis.length && !adv.length ? -1 : 0, crit, noCrit, noEx, ones: q('rerollOnes'), low, lows, minus, bump, max, spend: spent, fatal: sp.traits.includes('fatal') && !aegis, deadly: sp.traits.includes('deadly') && !aegis };
+  const aegis = sp.tgt >= 0 && flag(s, 'custom', sp.tgt, { ...dq, e: { k: 'noFatalDeadly' } }), quiet = sp.tgt >= 0 && asks(s, 'defNoRider') && mods(s, 'defNoRider', sp.tgt, dq).some((m) => m.m.raw === 'all');
+  return { base, flat, bonus, adv, dis, mode: adv.length && !dis.length ? 1 : dis.length && !adv.length ? -1 : 0, crit, noCrit, noEx, ones: q('rerollOnes'), low, lows, minus, bump, max, spend: spent, fatal: sp.traits.includes('fatal') && !aegis, deadly: sp.traits.includes('deadly') && !aegis && !quiet };
 }
 
 export function buildRoll(g: G, sp: RollSpec): BuildOut {

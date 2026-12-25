@@ -12,7 +12,7 @@ import { BANDAGE, tripFacts } from './battle.ts';
 import { flag, hasCond, lurking } from './query.ts';
 import { terms } from './roll.ts';
 import { covered, on, unitsAt } from './space.ts';
-import { hiddenHelp, place, reached } from './cast.ts';
+import { foretell, hiddenHelp, place, reached } from './cast.ts';
 import { lookCtx, rangeOfSpec, resolveWho } from './target.ts';
 import { freeAp, isAlly, isEnemy } from './unit.ts';
 import type { ActionDecl, DmgType, Op, Sel, Src, State, TargetSpec, Uid, Unit } from './types.ts';
@@ -23,7 +23,9 @@ const row = (u: Uid, o: Odds, cover?: boolean): Row => ({ u, avg: Math.round(o.a
 /** A Source for a Power, scroll, or ability that has not been declared. */
 export function mockPower(s: State, u: Unit, id: string, k: Src['k'], specs: TargetSpec[], r: { tg: Uid[]; aff: Uid[] }, prog: string, c: Ctx): Src {
   const x = k === 'power' || k === 'scroll' ? info(id) : null, sc = scan(prog), area = specs.some((t) => t.t === 'area'), first = specs.find((t) => t.t === 'unit' || t.t === 'point' || t.t === 'square'), melee = !area && first?.range === 'melee', far = first?.t === 'unit' ? rangeOfSpec(s, u, first, c) : null;
-  return { id: -9, k, by: u.id, ent: id, name: x?.name ?? C.name(id), side: u.side, harmful: sc.harmful, damaging: sc.damaging, area, melee, ranged: !area && !melee && !!first, ...(x ? { tier: x.tier, trad: x.trad } : {}), types: [...sc.types], tg: [...r.tg], aff: [...r.aff], reacted: [], protectedUnits: [], rx: [], pool: {}, dodged: {}, ward: [], opened: [], dealt: {}, ...(sc.allChecked ? { noDodge: true } : {}), v: { ...lurking(u), ...(typeof far === 'number' ? { far } : {}) } } as Src;
+  const src = { id: -9, k, by: u.id, ent: id, name: x?.name ?? C.name(id), side: u.side, harmful: sc.harmful, damaging: sc.damaging, area, melee, ranged: !area && !melee && !!first, ...(x ? { tier: x.tier, trad: x.trad } : {}), types: [], tg: [...r.tg], aff: [...r.aff], reacted: [], protectedUnits: [], rx: [], pool: {}, dodged: {}, ward: [], opened: [], dealt: {}, ...(sc.allChecked ? { noDodge: true } : {}), v: { prog, ...lurking(u), ...(c.opts ? { opts: c.opts } : {}), ...(typeof far === 'number' ? { far } : {}) } } as unknown as Src;
+  foretell(s, u, src, [prog, x ? C.powers.get(id)?.emp[c.emp ?? -1]?.prog : null], c);
+  return src;
 }
 
 /** Expected damage of a program to each combatant, followed through Checks and conditions as they stand now. */
@@ -110,7 +112,7 @@ export function preview(s: State, id: Uid, a: ActionDecl): Preview {
       if (tougher(s, u, P, emp, c, out.hits)) dis.push('Monster of a higher Level');
       if (a.k === 'scroll' && !access(u, x.trad, x.tier)) dis.push('No access to this Power');
       if ((P.spec.harmful ?? src.harmful) && castCover(s, u, specs, a.sel, c, src)) dis.push('Cover');
-      out.check = checkOdds(g, { u: u.id, ab: castAbility(x.trad), kind: 'cast', why: '', ent: pid, ...(hiddenHelp(s, u, !!(P.spec.harmful ?? src.harmful), [P.prog, P.emp[emp]?.prog], true) === 2 ? { adv: ['Hidden'] } : {}), ...(dis.length ? { dis } : {}), against: 'cast', e: { ent: pid, tier: x.tier, trad: x.trad, scroll: a.k === 'scroll' ? 1 : 0, damaging: src.damaging ? 1 : 0, harmful: src.harmful ? 1 : 0, react: 0 } }) / 400;
+      out.check = checkOdds(g, { u: u.id, ab: castAbility(x.trad), kind: 'cast', why: '', ent: pid, ...(hiddenHelp(s, u, !!(P.spec.harmful ?? src.harmful), [P.prog, P.emp[emp]?.prog], true) === 2 ? { adv: ['Hidden'] } : {}), ...(dis.length ? { dis } : {}), aff: out.hits, against: 'cast', e: { ent: pid, tier: x.tier, trad: x.trad, scroll: a.k === 'scroll' ? 1 : 0, damaging: src.damaging ? 1 : 0, harmful: src.harmful ? 1 : 0, react: 0 } }) / 400;
       for (const d of dis) warn(`${d}: Disadvantage on the Casting Check.`);
       for (const [t, h] of harmOf(s, u, P.prog, c, src)) { const v = s.units[t]; out.odds.push(row(t, summary(h.dist, v.hp > 0 ? v.hp + v.thp : 1, h.crit), src.ranged && covered(s, u, [t], Number(src.v?.far ?? 999), src))); }
       if (src.harmful) { hidden(src); answers(src, 'cast'); answers(src, 'declare'); }

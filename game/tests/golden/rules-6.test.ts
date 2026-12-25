@@ -132,7 +132,8 @@ describe('5.8 reduced to 0 HP', () => {
   it('rule.5-8.reduced-to-0-hp (1776): unspent AP is kept for Reactions', () => {
     const t = own(16); // 3 AP - 1 for the Move
     expect(t.u('A').ap).toBe(2);
-    t.start('B').say('react.dodge').dice([20, 12], [10, 5]).act('attack:0', 'A'); // 12 + 0 passes
+    // "Declare Block, Dodge, and Parry before the triggering source rolls any damage dice, pay their costs, then resolve them during Defend and mitigate" (1641).
+    t.start('B').say('react.dodge').dice([10, 5], [20, 12]).act('attack:0', 'A'); // 12 + 0 passes
     expect([t.u('A').ap, t.u('A').hp]).toEqual([1, 1]);
   });
   it('rule.5-8.reduced-to-0-hp (1776): Bleeding does not take HP at the end of that activation', () => {
@@ -412,7 +413,9 @@ describe('5.8.1 the 20 Injuries', () => {
   it('inj.3 (1827): HP from a scroll or a Tier 3 potion prevents that death, and from a Tier 2 potion or an ability it does not', () => {
     for (const [k, tier, at] of [['scroll', 1, 'in'], ['item', 3, 'in'], ['item', 4, 'in'], ['item', 2, 'dead'], ['ability', 3, 'dead']] as const) {
       const t = fell(3).run((g) => { const b = g.s.units[1]; heal(g, b, 5, { by: b.id, src: { id: 9999, k, tier, by: b.id, ent: 'test' } as unknown as Src }); }).end();
-      expect([k, tier, t.u('B').hp, over(t).u('B').at]).toEqual([k, tier, at === 'in' ? 5 : 0, at]);
+      expect(t.u('B').hp).toBe(5); // it heals in any case, until the adventure ends
+      const end = over(t).u('B');
+      expect([k, tier, end.hp, end.at]).toEqual([k, tier, at === 'in' ? 5 : 0, at]); // "Dies when the adventure ends unless" (1827)
     }
   });
   it('inj.3 (1827): it also kills a Hero who is still Knocked Out when the adventure ends', () => {

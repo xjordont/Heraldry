@@ -356,7 +356,7 @@ SPACE.nearObj = (s, i, u, r, los, area2) => {
   if (!on(u) || !o || o.gone) return false;
   if (o.held >= 0) return SPACE.near(s, s.units[o.held], u, r, los, area2);
   if (typeof r !== 'number') return besideObj(s, u, o);
-  for (const c of objCells(o)) if ((area2 ? auraReaches(s, bodyOf(s, placeAt(c)), u, r) : distTo(s, u, c) <= r * 2) && (!los || losToSq(s, u, c))) return true;
+  for (const c of objCells(o)) if ((area2 ? auraReaches(s, bodyOf(s, placeAt(c)), u, r) : distTo(s, u, c) <= r * 2) && (!los || losToSq(s, u, c, area2 ? 999 : r * 2))) return true;
   return false;
 };
 SPACE.inZone = (s, u, z) => inZone(s, u, s.zones[z]);

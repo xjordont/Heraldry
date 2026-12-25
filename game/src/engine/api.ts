@@ -101,9 +101,25 @@ export interface EngineApi {
   fallback(s: State, ask: Ask): Decision;
 }
 
+/** Questions that the interface asks before a player commits (src/engine/advice.ts). Ask them of a view, so that no number tells a secret. */
+export interface AdviceApi {
+  /** Legal answers to a question whose domain is 'sel': to the first of its choices that `sel` leaves open. `part`: what is chosen of it so far. */
+  selects(s: State, ask: Ask, sel?: Sel[], part?: Sel): Targets;
+  /** The squares that the area on the table covers when it is placed there. */
+  area(s: State, u: Uid, button: string, sel: Sel[], opts?: string[]): Sq[];
+  /** The cheapest legal Move and attack against someone out of reach, or null. The attack is judged from where the Move ends. */
+  approach(s: State, u: Uid, target: Uid): Approach | null;
+}
+/** A Move or Shift, and the button of the attack that follows it. `ap` is the cost of both. */
+export interface Approach { mode: MoveMap['mode']; path: PathInfo; button: string; label: string; ap: number }
+
 /** Everything a battle needs beyond its options. Built by src/setup, or by a campaign. */
 export interface BattleSetup {
-  parties: { side: 0 | 1; name: string; heroes: HeroRecord[]; hirelings?: HirelingRecord[]; leader?: number }[];
+  parties: {
+    side: 0 | 1; name: string; heroes: HeroRecord[]; hirelings?: HirelingRecord[]; leader?: number;
+    /** Ids of the Legendary Artifacts that the party controls and does not bring: in Storage, or with a Hero who stays behind (3475). What the Heroes and Hirelings above carry is known without it. */
+    owned?: string[];
+  }[];
   /** Fixed map for tests. Otherwise the generator makes one. */
   map?: import('./types.ts').MapData;
   carried?: Record<string, import('./types.ts').Json>;
@@ -130,7 +146,7 @@ export interface HeroRecord {
   items: import('./types.ts').ItemInst[];
   /** Choices made at creation: ancestry options, chosen forms, and so on. */
   picks?: Record<string, string>;
-  /** Permanent bonuses and marks from play. */
+  /** Permanent bonuses and marks from play: rules that the Hero brings into every battle, such as those that `Outcome.detail.lasting` named (10405). */
   marks?: string[];
   portrait?: string;
   /** Appendix profiles only: printed exceptions. */

@@ -1,7 +1,10 @@
 // The audit of 2.8 to 2.10 of the rulebook, lines 756 to 986: what an ordinary test of Cover, light, Hidden, terrain, elevation, and Luck misses.
 // Every expected result was worked out by hand from source/Heraldry_RC529.md. Numbers in comments are its lines.
 import { beforeAll, describe, expect, it } from 'vitest';
+import { darkness } from '../../src/board/objects.ts';
+import { preview } from '../../src/engine/preview.ts';
 import { stand } from '../../src/engine/setup.ts';
+import { darkAt } from '../../src/engine/space.ts';
 import { TAG, type CondName, type EffectFile, type Feature, type Op, type PathStep, type PowerSpec, type RuleSpec, type SizeCode, type TargetSpec, type Uid } from '../../src/engine/types.ts';
 import { addCond, attacksOf } from '../../src/engine/unit.ts';
 import { C, invariants, legal, ready, table, type On, type Table, type TableOpts, type Who } from '../kit.ts';
@@ -10,6 +13,7 @@ import { C, invariants, legal, ready, table, type On, type Table, type TableOpts
 
 const spot = (label: string, shape: TargetSpec['shape']): TargetSpec => ({ t: 'area', shape, range: 30, hits: 'any', label });
 const FAR: TargetSpec = { t: 'unit', who: 'any', range: 24, los: false, unseen: true } as TargetSpec;
+type Preview = ReturnType<typeof preview>;
 const one = (name: string, target: TargetSpec[], doing: Op[], harmful = false): RuleSpec =>
   ({ name, acts: [{ id: 'go', name, cost: { ap: 0 }, ...(target.length ? { target } : {}), harmful, do: doing }] });
 const LAB: EffectFile = {
@@ -61,11 +65,17 @@ const LAB: EffectFile = {
 const DART: Record<string, PowerSpec> = {
   'pow.arcane.arcane-dart': { target: [{ t: 'unit', who: 'any', range: 12 }], do: [{ op: 'damage', to: 't0', roll: '1d4', type: 'arcane' }] } as PowerSpec,
 };
+const WATER: Record<string, RuleSpec> = {
+  'sa.swim': { mods: [{ q: 'swim', v: "v('x')" }] },
+  'sa.amphibious': { mods: [{ q: 'ignoreTerrain', v: 'water' }] },
+};
 beforeAll(async () => {
   await ready();
   const was = C.problems.length;
   C.load(LAB);
   for (const p in DART) if (!C.powers.has(p)) C.addPower(p, DART[p]);
+  // The abilities of swimming Monsters (7767 and 7723) come with the batch of the universal abilities. Until they are there, these stand in.
+  for (const id in WATER) if (!C.rules.has(id)) C.load({ batch: 'audit-rules-2-water', source: '7723, 7767', rules: { [id]: WATER[id] } });
   expect(C.problems.slice(was)).toEqual([]);
 });
 
@@ -198,6 +208,17 @@ describe('2.8 Cover, Light, Hidden, and Visibility', () => {
     const t = field([], { A: archer(0, 0), B: foe(6, 0, { sz: 2 }), L: friend(10, 0, { rules: ['a2.lamp'] }) }, { dark: true }).start('A');
     plainShot(t);
   });
+  it('rule.2-8-2 (783): the board paints Darkness where the rules have it: a carried lamp, a lamp on the ground, and Magical Darkness that light removes', () => {
+    const t = field([], { L: friend(2, 2, { rules: ['a2.lamp'] }) }, { dark: true }).set((s) => {
+      s.objs.push({ id: s.objs.length, kind: 'light', key: 'lamp', name: 'Lamp', sq: 12, held: -1, acts: [], x: { r: 3 } } as never);
+      s.zones.push({ id: s.nextId++, r: '', own: -1, side: -1, name: 'Gloom', dark: 'magical', cells: [2, 3, 4, 5, 6, 7, 8], until: { t: 'roundEnd', r: 9 } } as never);
+    });
+    const d = darkness(t.s);
+    // The lamp of L reaches 3" and lights columns 0 to 4 of the first row (2.24" at most), and the one at column 12 columns 9 to 15.
+    expect([d.cells.length > 0, d.magical]).toEqual([true, [5, 6, 7, 8]]);
+    for (let q = 0; q < t.s.map.w * t.s.map.h; q++) expect(d.magical.includes(q) ? 2 : d.cells.includes(q) ? 1 : 0).toBe(darkAt(t.s, q));
+    expect([2, 9, 12, 15, 16].map((q) => d.cells.includes(q))).toEqual([false, false, false, false, true]);
+  });
   it('rule.2-8-2 (785): a combatant whom an enemy turns into a Light Source is Hidden no longer', () => {
     // As Ashmoth Dust does (4342), or Oil of Light on the weapon they hold (4196).
     const t = field(['.....c'], { A: friend(0, 0, { ap: 3, rules: ['a2.brand'] }), B: foe(5, 0, { hidden: true, ap: 3 }) }).start('A');
@@ -291,6 +312,13 @@ describe('2.8 Cover, Light, Hidden, and Visibility', () => {
     const t = field(['.....c'], { A: { plain: [0, 0, 2, 0], rec: { powers: ['pow.arcane.arcane-dart'] }, xy: [0, 0], rules: ['a2.lance'] }, B: foe(5, 0) }).start('A').dice([20, 13], [4, 3]).act('power:pow.arcane.arcane-dart', 'B');
     expect([t.left, t.u('B').hp]).toEqual([0, 17]);
   });
+  it('rule.2-8-4 (812): the preview of such an attack or Power shows no Cover, and the preview of any other one does', () => {
+    const dart = (rules: string[]): Preview => preview(field(['.....c'], { A: { plain: [0, 0, 2, 0], rec: { powers: ['pow.arcane.arcane-dart'] }, xy: [0, 0], rules }, B: foe(5, 0) }).start('A').s, 0, { k: 'power', p: 'pow.arcane.arcane-dart', sel: [{ u: [1] }] } as never);
+    const shot = (rules: string[]): Preview => preview(field(['...i'], { A: archer(0, 0, { hidden: true, rules }), B: foe(6, 0) }).start('A').s, 0, { k: 'attack', w: 0, t: [1], how: 'ranged' } as never);
+    const covered = (p: Preview): boolean[] => [!!p.odds[0].cover, p.notes.some((n) => n.includes('Cover'))];
+    expect([covered(dart(['a2.lance'])), covered(dart([]))]).toEqual([[false, false], [true, true]]);
+    expect([covered(shot(['a2.heart'])), covered(shot([]))]).toEqual([[false, false], [true, true]]);
+  });
   it('rule.2-8-4 (816): ranged attacks of Monsters and Hirelings have Disadvantage against Cover as well', () => {
     const t = field(['.....c'], { S: { m: 'mon.skeleton-archer', xy: [0, 0] }, H: { hire: 'hire.archer', ap: 3, xy: [0, 2] }, B: foe(5, 0) }).free();
     expect(strikes(t, 'S', ['B'], 'ranged').dis).toEqual(['Cover']);
@@ -312,6 +340,14 @@ describe('2.8 Cover, Light, Hidden, and Visibility', () => {
     // 1910: an enemy with LOS, and no Cover. Invisible does not depend on Cover (1934).
     const t = field([], { A: friend(0, 0, { ap: 3, cond: { hidden: true, invisible: true } }), B: foe(6, 0) }).start('A').act('wait');
     expect([has(t, 'A', 'hidden'), has(t, 'A', 'invisible')]).toEqual([false, true]);
+  });
+  it('rule.2-8-5 (826): whoever a Monster finds with Search cannot Hide again until the end of the round', () => {
+    // 7674: "On a failure, that enemy loses Hidden." The rule names the condition and takes it away, as Spot does. H holds Cover from the Goblin, 4" away.
+    const at = (d20: number): Table => field(['....c'], { W: { m: 'mon.goblin', xy: [0, 0] }, H: friend(4, 0, { ap: 3, hidden: true }) }).dice([20, d20]).start('W').start('H');
+    const found = at(5), kept = at(15);
+    expect([has(found, 'H', 'hidden'), has(kept, 'H', 'hidden')]).toEqual([false, true]);
+    expect(found.no('hide')).toBeTruthy();
+    expect(found.act('wait').end().round().start('H').no('hide')).toBeNull();
   });
   it('rule.2-8-5 (826): a condition that a rule has taken away can be regained in the next round, each by itself', () => {
     const t = field(['.....c'], { A: friend(0, 0, { ap: 3, rules: ['a2.bare'] }), B: foe(5, 0, { ap: 3, rules: ['a2.fade'], cond: { invisible: true }, hidden: true }) }).start('A').say('any');

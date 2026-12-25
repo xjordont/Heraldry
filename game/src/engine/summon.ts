@@ -44,7 +44,7 @@ const byPower = (g: G, v: Record<string, any>): boolean => (v.ent ? C.powers.has
 const allies = (s: State, side: Side): Unit[] => s.units.filter((x) => x.kind === 'summon' && x.side === side && (on(x) || x.at === 'banished' || x.at === 'swallowed'));
 
 defOps({
-  /** v: { c, key, n, at, range, sq?, monster?, now?, idle?, ent }. `now` and `idle` are what the rule says about activating at once. Result: the combatants that stay. */
+  /** v: { c, key, n, at, range, sq?, monster?, now?, idle?, rests?, ent }. `now`, `idle`, and `rests` are what the rule says about activating at once. Result: the combatants that stay. */
   summon(g, f) {
     const s = g.s, v = f.v, c = v.c as Ctx, u = s.units[c.own >= 0 ? c.own : c.self], p = D.profile(v.key), made = (v.made ??= []) as Uid[];
     if (f.step === 0) {
@@ -98,6 +98,8 @@ defOps({
       v.i++; f.step = 1;
       if (!on(x)) return;
       made.push(x.id);
+      // 3148: not at all during the round in which it appears.
+      if (v.rests) x.acted = true;
       g.fire('summoned', { u: x.id, by: u.id, e: { kind: v.key } });
       wakeCheck(g, x);
       if (x.kind === 'summon' && human(x.side) && (v.now || (!v.idle && byPower(g, v))) && s.phase !== 'setup' && !party(s, x.side)?.passed) soon(s, x.id);

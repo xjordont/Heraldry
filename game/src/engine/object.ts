@@ -174,6 +174,15 @@ export function tally(s: State, key: string, n: number, w: Whose): void {
   const l = (book(s)[key] ??= []), r = l.find((x) => x[0] === w.u && x[1] === w.side && x[2] === w.obj && x[3] === s.round);
   if (r) r[4] += n; else l.push([w.u, w.side, w.obj, s.round, n]);
 }
+/** Who did something, by its name: an Interact goes by the id of its act, and by the key and the kind of the object. Each combatant stands there once, the last one at the end, with the round. */
+const deeds = (s: State): Record<string, [Uid, number][]> | undefined => s.scen.$did as unknown as Record<string, [Uid, number][]> | undefined;
+export function did(s: State, key: string, u: Uid): void {
+  const l = ((deeds(s) ?? ((s.scen.$did = {}) as unknown as Record<string, [Uid, number][]>))[key] ??= []), i = l.findIndex((x) => x[0] === u);
+  if (i >= 0) l.splice(i, 1);
+  l.push([u, s.round]);
+}
+/** Is a combatant "opening", "harvesting", or "Interacting with" it? They are if they did, or tried to, in their latest activation. */
+export const busy = (s: State, key: string, u: Uid): boolean => !!deeds(s)?.[key]?.some((x) => x[0] === u && (x[1] === s.round || (x[1] === s.round - 1 && !s.units[u].acted && !s.units[u].acting)));
 /** Why a shared limit is used up, or null. */
 export function capNo(caps: Cap[] | undefined, path: string, c: ECtx): string | null {
   if (caps) for (const k of caps) if (tallied(c.s, k.key ?? path, k.per ?? '', whose(c.s, c.self, handy(c))) >= num(k.n, c)) return k.per?.includes('round') ? 'Not again this round.' : 'It has been done as often as it can be.';
@@ -215,11 +224,20 @@ Object.assign(VOC.fn, {
   nearObj: { args: 3, run: (c: ECtx, u: Uid, k: string, r: number) => u >= 0 && objsOf(c.s, k).some((o) => SPACE.nearObj(c.s, o.id, c.s.units[u], r, false)) },
   controls: { args: 2, run: (c: ECtx, k: string, r: number) => controls(c.s, k, r) },
   tally: { args: [1, 2], run: (c: ECtx, k: string, per?: string) => tallied(c.s, k, per ?? '', whose(c.s, c.self, handy(c))) },
+  /** The quarter of the battlefield where the middle of this combatant is: 1 north-west, 2 north-east, 3 south-west, 4 south-east (11970). */
+  quadrant: { args: 1, run: (c: ECtx, u: Uid) => { if (u < 0) return 0; const { w, h } = c.s.map, x = c.s.units[u], k = Math.max(1, x.sz); return 1 + (2 * (x.sq % w) + k > w ? 1 : 0) + (2 * Math.floor(x.sq / w) + k > h ? 2 : 0); } },
+  /** Who did it last (see `busy`), or -1. With 'round': in this round. */
+  lastTo: { args: [1, 2], run: (c: ECtx, k: string, w?: string) => { const x = deeds(c.s)?.[k]?.at(-1); return x && (w !== 'round' || x[1] === c.s.round) ? x[0] : -1; } },
 } satisfies typeof VOC.fn);
 Object.assign(VOC.member, {
   /** Does it carry the object with this key, or one of this kind? Without a word: anything. */
   bears: (c: ECtx, u: Uid, k?: string) => c.s.units[u].carry.some((i) => { const o = objOf(c.s, i); return !!o && (!k || o.key === k || o.kind === k); }),
   contests: (c: ECtx, u: Uid) => mayContest(c.s, c.s.units[u]),
   mayCarry: (c: ECtx, u: Uid) => mayCarry(c.s, c.s.units[u]),
+  busy: (c: ECtx, u: Uid, k: string) => busy(c.s, k, u),
+  /** What a tally counts for them, or with 'party' for their party. */
+  tally: (c: ECtx, u: Uid, k: string, per?: string) => tallied(c.s, k, per ?? 'unit', whose(c.s, u, -1)),
+  /** Who leads this NPC (op escort), or -1. */
+  guide: (c: ECtx, u: Uid) => Number(c.s.units[u].x?.with ?? -1),
 } satisfies typeof VOC.member);
 export { objCells };

@@ -4,7 +4,7 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { ActionButton, ActionGroup, Preview } from '../engine/api.ts';
 import { T_BLOCKING, T_COVER, T_IMPASSABLE, TAG, type Ask, type Sq, type State, type Uid } from '../engine/types.ts';
-import { Page, session, store, trouble } from './app.tsx';
+import { Page, saves, session, store, trouble } from './app.tsx';
 import { artFor } from './assets.ts';
 import { EntryBody, faceOf, show, States, UnitSheet } from './card.tsx';
 import { mountBoard } from './board.ts';
@@ -345,8 +345,7 @@ function useSteps(t: Table): void {
 
 export function Battle({ arg }: { arg: string }) {
   const s = session.value;
-  if (!s) return <Page title="Battle" arms={5}><p class="lede">No battle is open.</p><div class="row"><Btn kind="main" onClick={home}>Title screen</Btn></div></Page>;
-  void arg;
+  if (!s) return <Page title="Battle" arms={5}><p class="lede" role="status">{arg && !trouble.value && (!store.value || saves.value.some((m) => m.id === arg)) ? 'Setting the table again.' : trouble.value ?? 'No battle is open.'}</p><div class="row"><Btn kind="main" onClick={home}>Title screen</Btn></div></Page>;
   return <Open key={s.id} s={s} />;
 }
 function Open({ s }: { s: Session }) {
@@ -396,7 +395,7 @@ function Open({ s }: { s: Session }) {
       {sheet.value === 'menu' && <Menu t={t} />}
       {sheet.value === 'log' && <Sheet title="Log" cls="tall" onClose={() => { sheet.value = null; }}><LogView t={t} /></Sheet>}
       {sheet.value === 'track' && <Sheet title="Objectives" onClose={() => { sheet.value = null; }}><Track t={t} />{s.brief.value.ent && <details class="scn"><summary>The scenario, as printed</summary><EntryBody id={s.brief.value.ent} /></details>}</Sheet>}
-      {(sheet.value === 'withdraw' || sheet.value === 'concede') && s.leave && (() => { const k = sheet.value as 'withdraw' | 'concede', x = s.leave[k]!; return <Sheet title={k === 'withdraw' ? 'Withdraw?' : 'Concede?'} onClose={() => { sheet.value = null; }} foot={<><Btn onClick={() => { sheet.value = null; }}>Fight on</Btn><Btn kind="main" onClick={() => { sheet.value = null; x.go(); }}>{k === 'withdraw' ? 'Withdraw' : 'Concede'}</Btn></>}><p>{x.text}</p></Sheet>; })()}
+      {(sheet.value === 'withdraw' || sheet.value === 'concede') && s.leave && (() => { const k = sheet.value as 'withdraw' | 'concede', x = s.leave[k]!; return <Sheet title={k === 'withdraw' ? 'Withdraw?' : 'Concede?'} onClose={() => { sheet.value = null; }} foot={<><Btn kind={x.go ? 'line' : 'main'} onClick={() => { sheet.value = null; }}>Fight on</Btn>{x.go && <Btn kind="main" onClick={() => { sheet.value = null; x.go!(); }}>{k === 'withdraw' ? 'Withdraw' : 'Concede'}</Btn>}</>}><p><Rich text={x.text} /></p></Sheet>; })()}
       {shown >= 0 && <UnitSheet s={t.stage.shown.value} u={shown} note={p.said.value} onClose={() => { p.shown.value = -1; p.said.value = null; }} orders={t.stage.shown.value.units[shown].side === 0 ? (t.orders.value.get(shown) ?? t.ordersOf(shown)) : undefined} onOrders={(o) => t.setOrders(shown, o)} />}
     </div>
   );

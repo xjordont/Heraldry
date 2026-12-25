@@ -4,14 +4,18 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { newGame, step } from '../../src/engine/index.ts';
+import { SETUP, newGame, step } from '../../src/engine/index.ts';
+import { stand } from '../../src/engine/setup.ts';
 import { itemId, type Finished } from '../../src/scenarios/data.ts';
 import { SCN } from '../../src/scenarios/index.ts';
+import { finishWith } from '../../src/scenarios/judge.ts';
 import { addObj } from '../../src/scenarios/objects.ts';
 import { column, finalGroups, rollPack, type Pack } from '../../src/scenarios/random.ts';
 import { itemTier, listPrice, priceOf, rollTable, treasureRoll, ware, wares, type Item } from '../../src/scenarios/treasure.ts';
 import { printed } from '../../src/setup/heroes.ts';
-import { legal, ready, table, type Db, type Roll, type Table } from '../kit.ts';
+import { nameOf, setDb } from '../../src/ui/book.ts';
+import { Log } from '../../src/ui/log.ts';
+import { board as grid, legal, ready, table, Table, type Db, type Roll } from '../kit.ts';
 
 /* ------------------------------------------------------------ the manuscript */
 
@@ -99,7 +103,7 @@ const packs = (b: Omit<Band, 'rows'>): Pack[][][] => { const t = read(b.line); e
 const role = new Map<string, string>();
 
 beforeAll(async () => {
-  db = await ready();
+  db = await ready(); setDb(db);
   for (let n = lineOf('### 7.11 Item Qualities'); n < lineOf('#### 7.17.3 Named Special Items and Artifacts'); n++) if (BOOK[n].startsWith('#### Tier ')) chart(n);
   named(); results();
   for (const x of raw('monsters')) { const m = /^#+ (.+?) \[(\w+)\]$/.exec(BOOK[x.lines[0]]); if (m) { MONS.set(m[1], { id: x.id, role: m[2] }); role.set(x.id, m[2]); } }
@@ -120,7 +124,8 @@ const listed = (l: Item[]): string[] => l.flatMap((x) => Array.from({ length: x.
 
 /* --------------------------------------------------- the rules of 7.6, again */
 
-interface Made { dice: Roll[]; coins: number; items: string[]; again: number }
+/** `tries`: what each d100 came to, with the reason when it did not stand. `half`: artifacts paid at half their price. `lower`: tables rolled on in place of a second artifact. */
+interface Made { dice: Roll[]; coins: number; items: string[]; again: number; tries: { d: number[]; r: number; why?: 'limit' | 'owned'; e?: string }[]; half: { e: string; n: number }[]; lower: string[] }
 /** What a party has: the artifacts that it controls, and whether a Treasure roll has given it one in this adventure. */
 interface Has { own: Set<string>; full: boolean }
 const legend = (x: Printed): boolean => x.kind === 'special' && x.tier === 5;
@@ -139,7 +144,7 @@ function draw(name: string, p: Pick, dice: Roll[]): Printed {
 const lower = (name: string): string => (name.endsWith('Weapons') ? 'Tier 4 Special Weapons' : /Shield/.test(name) ? 'Tier 4 Special Armour and Shields' : 'Tier 4 Special Items');
 /** One Treasure roll by 7.6.2. `first` fixes the first d100. */
 function treasure(tier: number, mode: 'normal' | 'adv' | 'dis', has: Has, p: Pick, first?: number): Made {
-  const dice: Roll[] = [];
+  const dice: Roll[] = [], tries: Made['tries'] = [], half: Made['half'] = [], low: string[] = [];
   for (let again = 0; ; again++) {
     const a = first !== undefined && !again ? first : p(3) === 1 && tier === 5 ? 76 + p(24) : p(100);
     dice.push([100, a, `Tier ${tier}`]);
@@ -147,15 +152,17 @@ function treasure(tier: number, mode: 'normal' | 'adv' | 'dis', has: Has, p: Pic
     if (mode !== 'normal') { const b = p(100); dice.push([100, b, mode === 'adv' ? 'with Advantage' : 'with Disadvantage']); r = mode === 'adv' ? Math.max(a, b) : Math.min(a, b); }
     const row = RESULTS.get(tier)!.find((x) => r >= x.f[0] && r <= x.f[1])!, items: string[] = row.item ? [`${row.item}||0`] : [];
     let coins = row.coins, reroll = false;
+    const it: Made['tries'][number] = { d: dice.slice(mode === 'normal' ? -1 : -2).map((x) => x[1]), r };
+    tries.push(it);
     for (const name of row.refs) {
       // Nobody needs to know which artifact it would have been, where the whole table is of artifacts.
       const all = has.full && CHARTS.get(name)?.rows.every((x) => legend(x.x)), x = all ? null : draw(name, p, dice);
       if (x && !legend(x)) items.push(x.id);
-      else if (has.full) { if (!again) { reroll = true; break; } items.push(draw(lower(name), p, dice).id); }
-      else if (has.own.has(x!.item.e)) { if (!again) { reroll = true; break; } coins += Math.floor(x!.cost / 2); }
+      else if (has.full) { if (!again) { reroll = true; it.why = 'limit'; break; } items.push(draw(lower(name), p, dice).id); low.push(lower(name)); }
+      else if (has.own.has(x!.item.e)) { if (!again) { reroll = true; it.why = 'owned'; it.e = x!.item.e; break; } half.push({ e: x!.item.e, n: Math.floor(x!.cost / 2) }); coins += Math.floor(x!.cost / 2); }
       else { has.full = true; has.own.add(x!.item.e); items.push(x!.id); }
     }
-    if (!reroll) return { dice, coins, items: items.sort(), again };
+    if (!reroll) return { dice, coins, items: items.sort(), again, tries, half, lower: low };
   }
 }
 
@@ -258,6 +265,141 @@ describe('Treasure rolls (7.6.1, 7.6.2)', () => {
       const c = t.s.parties[0]!.coins[0];
       expect([c.n, c.worth, c.banked], `seed ${seed}`).toEqual([want.coins, want.items.reduce((n, x) => n + worth.get(x)!, 0), false]);
     }
+  });
+});
+
+/* ------------------------------- the second audit: what was mended after the first */
+
+describe('Treasure rolls, after the first audit (7.6.1, 7.6.2)', () => {
+  /** A battle that begins through the one door for a campaign, with artifacts wherever a party can have them. Letters: a Hero and a Hireling for each side. */
+  interface Kept { hero?: string[]; hireling?: string[]; owned?: string[] }
+  const begun = (lvl: number, own: [Kept, Kept?], other = lvl): Table => {
+    const was = SETUP.build, it = (l?: string[]): any[] => (l ?? []).map((e) => ({ e, q: 1 }));
+    try {
+      SETUP.build = (s) => s.units.forEach((u) => stand(s, u, 3 * u.id));
+      const parties = own.map((k, i) => ({ side: i as 0 | 1, name: i ? 'Rivals' : 'Wardens', heroes: [{ ...printed(db, 'hero.basic.ironscar'), id: `h${i}`, lvl: i ? other : lvl, items: it(k!.hero) }], hirelings: [{ id: `x${i}`, entry: 'hire.sellsword', name: `Sellsword ${i}`, items: it(k!.hireling) }], ...(k!.owned ? { owned: k!.owned } : {}) }));
+      return new Table(newGame({ seed: 1, mode: own[1] ? 'pvpve' : 'pve', profile: 'core', scenario: 'test', size: 1 }, { map: grid(['............']), parties }).state, { A: 0, a: 1, ...(own[1] ? { B: 2, b: 3 } : {}) });
+    } finally { SETUP.build = was; }
+  };
+  const some = (p: Pick, n: number): string[] => { const l = every().filter(legend); return Array.from({ length: n }, () => l[p(l.length) - 1].item.e); };
+  const loot = (t: Table): any[] => t.s.objs.filter((o) => o.kind === 'loot' && !o.gone);
+
+  it('rule.7-6-2 (3465 to 3470, 14920): the tables are those of the APL, and in competitive play of the average of both parties, rounded down', () => {
+    for (let a = 1; a <= 10; a++) for (const b of [0, 1, 4, 10]) {
+      const t = begun(a, b ? [{}, {}] : [{}], b), apl = b ? Math.floor((a + b) / 2) : a, tier = apl <= 2 ? 1 : apl <= 4 ? 2 : apl <= 6 ? 3 : apl <= 8 ? 4 : 5;
+      const want = treasure(tier, 'normal', { own: new Set(), full: false }, dicer(a * 100 + b), 1);
+      play(t, want.dice, (g) => g.push('treasure', { u: t.id('A'), n: 1 }));
+      expect([t.s.apl, t.evs('note').filter((e) => e.k === 'treasure').map((e) => [e.tier, e.r])], `${a} and ${b}`).toEqual([apl, [[tier, 1]]]);
+    }
+  });
+  it('rule.7-6-2 (3475): 600 battles begun with artifacts in Storage, with Hirelings, in hand, and in the account, for both parties, know exactly those of the party that rolls', () => {
+    const seen = { owned: 0, half: 0, rival: 0, stored: 0 };
+    for (let seed = 1; seed <= 600; seed++) {
+      const p = dicer(300000 + seed), duel = p(2) === 1, many = (): number => (p(3) === 1 ? 12 : p(4) - 1);
+      const mine: Kept = { hero: some(p, many()), hireling: some(p, p(3) - 1), ...(p(4) > 1 ? { owned: some(p, many()) } : {}) }, theirs: Kept = { hero: some(p, many()), hireling: some(p, 1), owned: some(p, many()) };
+      const before = JSON.stringify([mine, theirs]), t = begun(9, duel ? [mine, theirs] : [mine]), inHand = some(p, p(2) - 1), banked = some(p, p(2) - 1), unbanked = some(p, p(2) - 1), rival = duel ? some(p, 3) : [];
+      const as = (l: string[]): any[] => l.map((e) => ({ e, q: 1 }));
+      t.run((g) => { for (const [i, e] of inHand.entries()) { const o = addObj(g, { at: t.sq(1, 3), key: `l${i}`, kind: 'loot', name: 'Loot', carry: true, x: { coins: 0, items: as([e]) as never } }); o.held = t.id('a'); o.sq = -1; g.s.units[t.id('a')].carry.push(o.id); } });
+      t.set((s) => { s.parties[0]!.coins.push({ n: 0, why: 'x', banked: true, items: as(banked) }, { n: 0, why: 'x', banked: false, items: as(unbanked) }); if (duel) s.parties[1]!.coins.push({ n: 0, why: 'x', banked: true, items: as(rival) }); });
+      const has: Has = { own: new Set([...mine.hero!, ...mine.hireling!, ...(mine.owned ?? []), ...inHand, ...banked, ...unbanked]), full: false }, first = 77 + p(23);
+      const want = treasure(5, 'normal', has, p, first), got = play(t, want.dice, (g) => treasureRoll(g, 0, 5, 'normal'));
+      expect([got.coins, listed(got.items)], `seed ${seed}`).toEqual([want.coins, want.items]);
+      expect(t.evs('note').filter((e) => e.k === 'treasureAgain').map((e) => [e.why, e.e, e.side]), `seed ${seed}`).toEqual(want.tries.filter((x) => x.why).map((x) => [x.why, x.e, 0]));
+      expect(t.evs('note').filter((e) => e.k === 'treasureHalf').map((e) => ({ e: e.e, n: e.n })), `seed ${seed}`).toEqual(want.half);
+      // What the campaign handed over stays as it was.
+      expect(JSON.stringify([mine, theirs])).toBe(before);
+      seen.owned += want.again; seen.half += want.half.length;
+      const e = want.tries[0].e; if (e && mine.owned?.includes(e) && ![...mine.hero!, ...mine.hireling!, ...inHand, ...banked, ...unbanked].includes(e)) seen.stored++;
+      if (duel && want.items.some((x) => [...theirs.hero!, ...theirs.owned!, ...rival].includes(x.slice(0, -3)))) seen.rival++;
+      // The other party, on the same battlefield, knows its own and no others.
+      if (!duel) continue;
+      const other = treasure(5, 'normal', { own: new Set([...theirs.hero!, ...theirs.hireling!, ...theirs.owned!, ...rival]), full: false }, p, 77 + p(23)), theirGot = play(t, other.dice, (g) => treasureRoll(g, 1, 5, 'normal'));
+      expect([theirGot.coins, listed(theirGot.items)], `seed ${seed}, the rivals`).toEqual([other.coins, other.items]);
+    }
+    expect(Object.entries(seen).filter(([, n]) => n < 10)).toEqual([]);
+  });
+  it('rule.7-6-1 and rule.7-6-2 (3453, 3459, 3460, 3483): 500 random markers, with other contents or without, go where their rule says, and every report is that of its own roll', () => {
+    for (let seed = 1; seed <= 500; seed++) {
+      const p = dicer(400000 + seed), tier = p(2) === 1 ? 5 : p(5), duel = p(2) === 1, side = duel ? p(2) - 1 : 0, banked = p(2) === 1, n = p(4) - 1, mode = (['normal', 'adv', 'dis'] as const)[p(3) - 1], coins = p(3) === 1 ? p(40) : 0;
+      // Often what the rolls themselves give, so that finds and contents run together.
+      const more = Array.from({ length: p(3) - 1 }, () => (p(2) === 1 ? every().find((x) => x.item.e === RESULTS.get(1)!.find((r) => r.item)!.item)! : every().filter((x) => !legend(x))[p(500) - 1]));
+      const t = begun(2 * tier, duel ? [{}, {}] : [{}]), has: Has = { own: new Set(), full: false }, rolls = Array.from({ length: n }, () => treasure(tier, mode, has, p)), was: string[] = [];
+      t.set((s) => { s.apl = 2 * tier; });
+      const given = more.map((x) => ({ ...x.item, q: 1 })) as Item[], text = JSON.stringify(given);
+      play(t, rolls.flatMap((x) => x.dice), (g) => { const emit = g.emit.bind(g); g.emit = (k: string, x: any) => { was.push(JSON.stringify([k, x])); return emit(k, x); }; g.push('treasure', { u: t.id(side ? 'B' : 'A'), n, mode, coins, items: given, why: 'Marker', ent: 'rule.7-6-1', ...(banked ? { banked } : {}) }); });
+      const all = coins + rolls.reduce((m, x) => m + x.coins, 0), items = [...more.map((x) => x.id), ...rolls.flatMap((x) => x.items)].sort(), at = `seed ${seed}`, acc = t.s.parties[side]!.coins;
+      expect(JSON.stringify(given), at).toBe(text);
+      if (!all && !items.length) { expect([acc, loot(t)], at).toEqual([[], []]); continue; }
+      if (banked || duel) expect([loot(t), acc.map((c) => [c.n, listed(c.items ?? [] as any), c.banked, c.worth ?? 0]), t.evs('coins').map((e) => [e.side, e.n, listed(e.items ?? []), !!e.banked, e.worth])], at).toEqual([[], [[all, items, banked, items.reduce((m, x) => m + every().find((y) => y.id === x)!.cost, 0)]], [[side, all, items, banked, items.reduce((m, x) => m + every().find((y) => y.id === x)!.cost, 0)]]]);
+      else expect([acc, loot(t).map((o) => [o.held, o.x.coins, listed(o.x.items)])], at).toEqual([[], [[t.id('A'), all, items]]]);
+      if (duel) expect(t.s.parties[1 - side]!.coins, at).toEqual([]);
+      const told = t.evs('note').filter((e) => e.k === 'treasure');
+      expect(told.map((e) => [e.coins, listed(e.items), e.dice, e.r, e.mode, e.side, e.tier]), at).toEqual(rolls.map((x) => { const l = x.tries[x.tries.length - 1]; return [x.coins, x.items, l.d, l.r, mode, side, tier]; }));
+      // Nothing changes a report after it was made.
+      for (const e of [...told, ...t.evs('coins')]) { const { t: k, ...x } = e as any; expect(was.some((y) => { const [a, b] = JSON.parse(y); return a === k && JSON.stringify(b.items) === JSON.stringify(x.items) && (b.coins ?? b.n) === (x.coins ?? x.n); }), `${at}: ${JSON.stringify(e)}`).toBe(true); }
+    }
+  });
+  it('rule.7-6-2 (3483, 14852 to 14855): banked at once, a find is kept whatever the result, and otherwise only as the result allows', () => {
+    const potion = 'pot.t1.healing-potion';
+    for (const [grade, duel, keeps] of [['major', false, true], ['withdrawal', false, false], ['catastrophe', false, false], ['conceded', true, false], ['win', true, true]] as const) for (const banked of [true, false]) {
+      const t = begun(1, duel ? [{}, {}] : [{}]);
+      play(t, [[100, 27]], (g) => g.push('treasure', { u: t.id('A'), n: 1, ...(banked ? { banked } : {}) }));
+      // In solo play it lies in the Hero's hands until they leave, and then the account has it (14854 counts only what was extracted).
+      if (!banked && !duel && keeps) continue;
+      t.run((g) => finishWith(g, duel ? 1 : -1, grade, 'Over.'));
+      const a = (t.s.over!.detail as any).accounts[0];
+      expect([a.coins, a.items.map((x: Item) => [x.e, x.q])], `${grade}, ${banked ? 'banked' : 'not banked'}`).toEqual(banked || keeps ? [13, [[potion, 1]]] : [0, []]);
+    }
+  });
+  it('rule.7-6-1 and rule.7-6-2 (3451 to 3476): the log of 500 random rolls names every die, every find, and every reason for another roll', () => {
+    const seen = { limit: 0, owned: 0, half: 0, lower: 0 };
+    for (let seed = 1; seed <= 500; seed++) {
+      const p = dicer(500000 + seed), tier = p(3) > 1 ? 5 : p(5), mode = (['normal', 'adv', 'dis'] as const)[p(3) - 1], has: Has = { own: new Set(some(p, p(2) === 1 ? 40 : 0)), full: p(3) === 1 }, full = has.full;
+      const t = begun(9, [{ owned: [...has.own] }]);
+      if (full) t.set((s) => { s.parties[0]!.x.artifact = 1; });
+      const want = treasure(tier, mode, has, p, p(2) === 1 ? 77 + p(23) : undefined);
+      play(t, want.dice, (g) => treasureRoll(g, 0, tier, mode));
+      const l = new Log({ name: (e) => nameOf(e) });
+      for (const e of t.ev) l.add(e, t.s);
+      const text = l.lines.filter((x) => x.k === 'say').map((x) => x.text).join(' '), at = `seed ${seed}: ${text}`, last = want.tries.length - 1;
+      const heads = want.tries.map((x) => `**Treasure roll**, Tier ${tier}: ${mode === 'normal' ? '' : `with **${mode === 'adv' ? 'Advantage' : 'Disadvantage'}**, `}1d100 = ${mode === 'normal' ? x.r : `${x.d.join(' and ')}, keep ${x.r}`}. It gives `), parts = text.split(/(?=\*\*Treasure roll\*\*)/);
+      expect(parts.length, at).toBe(want.tries.length);
+      // The sums beside the sentences show the same dice, and strike out the one that was not kept.
+      expect(l.lines.flatMap((x) => x.sums).filter((x) => x.label === `Treasure roll, Tier ${tier}`).map((x) => [x.dice.map((d) => d.r), x.dice.filter((d) => d.kept).map((d) => d.r)]), at).toEqual(want.tries.map((x) => [x.d, [x.r]]));
+      heads.forEach((h, i) => { expect(parts[i].startsWith(h), at).toBe(true); expect(parts[i].includes('rolled again'), at).toBe(i < last); });
+      want.tries.slice(0, last).forEach((x, i) => { seen[x.why!]++; expect(parts[i], at).toContain(x.why === 'owned' ? `It gives **${nameOf(x.e!)}**, which Wardens controls already` : 'Wardens may find only 1 in an adventure'); });
+      for (const x of want.items) expect(parts[last], at).toContain(nameOf(x.split('|')[0]));
+      expect(parts[last].slice(heads[last].length), at).toMatch(new RegExp(`^${want.coins}c\\b`));
+      for (const h of want.half) { seen.half++; expect(parts[last], at).toContain(`Wardens controls **${nameOf(h.e)}** already, so half its list price, ${h.n}c, takes its place.`); }
+      for (const x of want.lower) { seen.lower++; expect(parts[last], at).toContain(`comes from the ${x} table`); }
+      expect([parts[last].includes('half its list price'), parts[last].includes('takes its place'), parts[last].includes(' table.')], at).toEqual([want.half.length > 0, want.half.length > 0, want.lower.length > 0]);
+      expect(text, at).not.toMatch(/[\u2014\u2013\u201c\u201d\u2018\u2019\u2026]|undefined|null|NaN|Someone| {2}/);
+    }
+    expect(Object.entries(seen).filter(([, n]) => n < 10)).toEqual([]);
+  });
+  // Open finding, which fails on purpose: the act `open` in src/scenarios/objects.ts must hand x.coins and x.items of the chest to the treasure step.
+  it('rule.7-6-1 (3459, 11325, 13437): a chest that holds more than its rolls gives all of it to the Hero who opens it', () => {
+    expect(BOOK[11325]).toContain('**1 Treasure roll with Disadvantage** and one **Silvered Dagger**');
+    const t = board(), dagger = { e: 'wpn.dagger', qual: ['qual.w.silvered'], q: 1 };
+    t.run((g) => { addObj(g, { at: t.sq(1, 0), kind: 'chest', name: 'Treasure Chest', rolls: { mode: 'dis' }, x: { coins: 5, items: [dagger] } }); });
+    t.start('A').dice([100, 27], [100, 40]).act(legal.actions(t.s, t.id('A')).find((a) => a.id.includes('core.chest'))!.id);
+    expect(t.left).toBe(0);
+    expect(loot(t).map((o) => [o.x.coins, listed(o.x.items)])).toEqual([[18, [itemId({ e: 'pot.t1.healing-potion' }), itemId(dagger)].sort()]]);
+  });
+  // Open finding, which fails on purpose: `drop` in src/engine/battle.ts must name the owner of the object, and owns() in src/scenarios/treasure.ts must look at it.
+  it('rule.7-6-2 (3475, 18151): an artifact that a Hero has only put down is still the party\'s, so that a chest does not give a second copy of it', () => {
+    expect(plain(BOOK[18151])).toContain('A party cannot hold two copies of the same named Legendary Artifact');
+    const t = board({ apl: 9, items: [{ e: 'itm.whisper', q: 1, slot: 'main' } as Item] }), c = CHARTS.get('Tier 5 Legendary Artifact Weapons')!, i = c.rows.findIndex((r) => r.x.item.e === 'itm.whisper') + 1, row = RESULTS.get(5)!.find((r) => r.refs[0] === c.name)!;
+    expect(i).toBeGreaterThan(0);
+    t.run((g) => { addObj(g, { at: t.sq(1, 0), kind: 'chest', name: 'Treasure Chest', rolls: {} }); });
+    t.start('A').decide({ n: t.s.ask!.n, act: { k: 'drop', i: 0 } });
+    // Whisper twice: the first is rolled again, and half its price takes the place of the second.
+    t.dice([100, row.f[0]], [12, i], [100, 95], [12, i]);
+    const can = (k: string): string => legal.actions(t.s, t.id('A')).find((a) => a.id.includes(k) && !a.no)!.id;
+    t.act(can('core.chest')); t.act(can('core.take-item'));
+    expect(t.evs('note').filter((e) => e.k === 'treasureAgain').map((e) => e.why)).toEqual(['owned']);
+    const copies = (t.u('A').items as Item[]).filter((x) => x.e === 'itm.whisper').reduce((n, x) => n + x.q, 0) + loot(t).flatMap((o) => o.x.items as Item[]).filter((x) => x.e === 'itm.whisper').length;
+    expect(copies).toBe(1);
   });
 });
 

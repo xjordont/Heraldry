@@ -1,5 +1,6 @@
 // Things on the board that are neither ground nor combatants: chests, objectives, lights, markers, Zones, Auras, and Darkness.
 import type { Obj, Sq, State, Zone } from '../engine/types.ts';
+import { darkMap } from '../engine/space.ts';
 import { loops } from './cells.ts';
 import { INK, makeCanvas, PAPER } from './pen.ts';
 import type { G2, Pt } from './pen.ts';
@@ -90,13 +91,10 @@ export function rim(cells: Iterable<Sq>, w: number, h: number, inset = 0, round 
   return p;
 }
 
-/** Zones of a state that have squares, and which squares lie in Darkness. */
+/** Which squares lie in Darkness: the same that the rules use, so that every Light Source on the board lights the picture as well (783). */
 export function darkness(s: State): { cells: Sq[]; magical: Sq[] } {
-  const n = s.map.w * s.map.h, a = new Uint8Array(n); if (s.map.dark) a.fill(1);
-  for (const z of s.zones) if (z.dark === 'normal') for (const c of z.cells) a[c] = 1;
-  for (const z of s.zones) if (z.light) for (const c of z.cells) a[c] = 0;
-  for (const z of s.zones) if (z.dark === 'magical') for (const c of z.cells) a[c] = 2;
-  const cells: Sq[] = [], magical: Sq[] = []; for (let i = 0; i < n; i++) if (a[i] === 1) cells.push(i); else if (a[i] === 2) magical.push(i);
+  const a = darkMap(s), cells: Sq[] = [], magical: Sq[] = [];
+  if (a) for (let i = 0; i < a.length; i++) if (a[i] === 1) cells.push(i); else if (a[i] === 2) magical.push(i);
   return { cells, magical };
 }
 export const isAura = (z: Zone): boolean => z.on !== undefined && z.on >= 0;

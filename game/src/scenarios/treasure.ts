@@ -15,11 +15,10 @@ export const LOOT: { take: (g: G, u: Unit, h: Haul, why: string, ent?: string) =
 export const tierOf = (apl: number): number => Math.min(5, Math.max(1, Math.ceil(apl / 2)));
 type Mode = 'normal' | 'adv' | 'dis';
 
-const d100 = (g: G, mode: Mode, why: string): number => {
+/** The dice of one Treasure roll, in the order thrown. */
+const d100 = (g: G, mode: Mode, why: string): number[] => {
   const a = g.roll(100, why);
-  if (mode === 'normal') return a;
-  const b = g.roll(100, `${why}, ${mode === 'adv' ? 'with Advantage' : 'with Disadvantage'}`);
-  return mode === 'adv' ? Math.max(a, b) : Math.min(a, b);
+  return mode === 'normal' ? [a] : [a, g.roll(100, `${why}, ${mode === 'adv' ? 'with Advantage' : 'with Disadvantage'}`)];
 };
 type Entry = { roll?: [number, number]; item?: Finished; table?: string };
 /** 7.5: only the Tier 4 and Tier 5 Enhanced tables may give Enchanted +4 or +5. */
@@ -37,7 +36,7 @@ export function rollTable(g: G, id: string): Item {
     if (!barred(t, it)) return { ...it, ...(it.qual ? { qual: [...it.qual] } : {}), q: 1 };
   }
 }
-/** Does this party already control this artifact: with its Heroes or Hirelings, as loot in hand or secured, or in Storage (`p.x.owned`)? */
+/** Does this party already control this artifact: with its Heroes or Hirelings, as loot in hand or secured, or away from this adventure (`p.x.owned`, from BattleSetup)? */
 const owns = (s: State, side: number, e: string): boolean => {
   const p = s.parties[side as 0], has = (l: unknown): boolean => ((l ?? []) as Item[]).some((i) => i.e === e && i.q > 0);
   return !!p && (s.units.some((u) => u.side === side && has(u.items)) || ((p.x.owned ?? []) as string[]).includes(e) || p.coins.some((c) => has(c.items)) || s.objs.some((o) => !o.gone && o.held >= 0 && s.units[o.held].side === side && has(o.x?.items)));
@@ -48,28 +47,40 @@ const owns = (s: State, side: number, e: string): boolean => {
  * beyond the first of this adventure becomes a roll on the Tier 4 Special table of its kind. The coins of the result count either way.
  */
 export function treasureRoll(g: G, side: number, tier: number, mode: Mode, again = false): Haul {
-  const s = g.s, p = s.parties[side as 0], r = d100(g, mode, `Treasure, Tier ${tier}`), full = Number(p?.x.artifact ?? 0) > 0;
+  const s = g.s, p = s.parties[side as 0], dice = d100(g, mode, `Treasure, Tier ${tier}`), r = mode === 'adv' ? Math.max(...dice) : Math.min(...dice), full = Number(p?.x.artifact ?? 0) > 0;
   const row = T.treasure.find((x) => x.tier === tier && r >= x.roll[0] && r <= x.roll[1])!;
-  const out: Haul = { coins: row.coins, items: [] };
-  const retry = (why: 'limit' | 'owned', e?: string): Haul => { g.emit('note', { k: 'treasureAgain', why, r, tier, result: row.result, side, ...(e ? { e } : {}), ent: 'rule.7-6-2' }); return treasureRoll(g, side, tier, mode, true); };
+  const out: Haul = { coins: row.coins, items: [] }, said = { r, dice, mode, tier, result: row.result, side }, after: Record<string, unknown>[] = [];
+  const retry = (why: 'limit' | 'owned', e?: string): Haul => { g.emit('note', { k: 'treasureAgain', why, ...said, ...(e ? { e } : {}), ent: 'rule.7-6-2' }); return treasureRoll(g, side, tier, mode, true); };
   for (const x of row.gains as { table?: string; item?: Finished }[]) {
     const t = x.table ? T.tables.get(x.table)! : null;
     // A table of artifacts alone can give nothing more to a party that has had one, so nobody rolls on it.
     const none = full && !!t?.instead && (t.entries as Entry[]).every((y) => y.item && isLegend(y.item.e));
     let it: Item | null = none ? null : t ? rollTable(g, t.id) : { ...x.item!, q: 1 };
-    if (full && (!it || isLegend(it.e))) { if (!again) return retry('limit', it?.e); it = rollTable(g, t!.instead); }
+    if (full && (!it || isLegend(it.e))) { if (!again) return retry('limit', it?.e); it = rollTable(g, t!.instead); after.push({ k: 'treasureInstead', name: T.tables.get(t!.instead)!.name }); }
     if (isLegend(it!.e)) {
-      if (owns(s, side, it!.e)) { if (!again) return retry('owned', it!.e); const half = Math.floor(priceOf(it!) / 2); out.coins += half; g.emit('note', { k: 'treasureHalf', e: it!.e, n: half, side, ent: 'rule.7-6-2' }); continue; }
+      if (owns(s, side, it!.e)) { if (!again) return retry('owned', it!.e); const half = Math.floor(priceOf(it!) / 2); out.coins += half; after.push({ k: 'treasureHalf', e: it!.e, n: half }); continue; }
       if (p) p.x.artifact = 1;
     }
     put(out, it!);
   }
-  g.emit('note', { k: 'treasure', r, tier, result: row.result, coins: out.coins, items: out.items, side });
+  g.emit('note', { k: 'treasure', ...said, coins: out.coins, items: out.items, ent: 'rule.7-6-1' });
+  for (const x of after) g.emit('note', { ...x, side, ent: 'rule.7-6-2' });
   return out;
 }
-const put = (h: Haul, it: Item): void => { const y = h.items.find((z) => itemId(z) === itemId(it)); if (y) y.q += it.q; else h.items.push(it); };
+const put = (h: Haul, it: Item): void => { const y = h.items.find((z) => itemId(z) === itemId(it)); if (y) y.q += it.q; else h.items.push({ ...it }); };
+/** 3483 and 14685: a find that its rule banks at once goes straight into the party's account. No Hero carries it, and the party keeps it whatever the result. */
+function bank(g: G, side: number, h: Haul, why: string, ent?: string): void {
+  const p = g.s.parties[side as 0];
+  if (!p || (!h.coins && !h.items.length)) return;
+  const c = { n: h.coins, why, kind: 'loot', ...(ent ? { ent } : {}), ...(h.items.length ? { items: h.items, worth: h.items.reduce((n, it) => n + priceOf(it) * it.q, 0) } : {}) };
+  p.coins.push({ ...c, banked: true });
+  g.emit('coins', { worth: 0, ...c, side, banked: true });
+}
 defOps({
-  /** Treasure rolls that a combatant's party makes. v: { u, n, mode, tier?, why?, ent, coins? (added to the find), items? }. Result: the find. */
+  /**
+   * Treasure rolls that a combatant's party makes. v: { u, n, mode, tier?, why?, ent, coins? and items? (what else the marker holds, 3459),
+   * banked? (only if the rule says that the rewards are banked immediately, 3483) }. Result: the find.
+   */
   treasure(g, f) {
     const s = g.s, v = f.v, u = s.units[v.u], tier = v.tier ?? tierOf(s.apl), parts: Part[] = [];
     sum(s, 'treasureAdv', u.id, {}, parts);
@@ -78,7 +89,8 @@ defOps({
     const all: Haul = { coins: Number(v.coins ?? 0), items: ((v.items ?? []) as Item[]).map((x) => ({ ...x })) };
     for (let i = 0; i < v.n; i++) { const h = treasureRoll(g, u.side, tier, mode); all.coins += h.coins; for (const it of h.items) put(all, it); }
     g.pop(all);
-    LOOT.take(g, u, all, v.why ?? 'Treasure', v.ent);
+    if (all.coins || all.items.length) { const l = all.items.map((it) => it.e); g.fire('treasure', { u: u.id, e: { n: all.coins, names: { items: l, potions: l.filter((e) => e.startsWith('pot.')) } } }); }
+    if (v.banked) bank(g, u.side, all, v.why ?? 'Treasure', v.ent); else LOOT.take(g, u, all, v.why ?? 'Treasure', v.ent);
   },
 });
 

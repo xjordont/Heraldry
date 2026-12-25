@@ -5,7 +5,7 @@ import { dirOf, terrKeyOf } from './geom.ts';
 import { D, type ArmourProfile, type Flat, type Term, type WeaponProfile } from './data.ts';
 import { dice, VOC } from './expr.ts';
 import { whatOf } from './facts.ts';
-import { ability, allied, amount, best, ENDS, entries, flag, gearOff, hasCond, inPlay, maxHp, maxLuck, maxNrg, memo, mods, moved, named, SPACE, spend, spurns, sum, touch, type QCtx } from './query.ts';
+import { ability, allied, amount, asks, best, ENDS, entries, flag, gearOff, hasCond, inPlay, maxHp, maxLuck, maxNrg, memo, mods, moved, named, SPACE, spend, spurns, sum, touch, type QCtx } from './query.ts';
 import { NEGATIVE, type CondInst, type CondName, type DmgType, type Expiry, type Obj, type RuleInst, type Side, type SizeCode, type Sq, type Src, type State, type Uid, type Unit, type Until, type Zone } from './types.ts';
 
 /* -------------------------------------------------------------------- gear */
@@ -201,6 +201,8 @@ export const felled = (u: Unit): boolean => u.acting && u.x?.cut === 1;
 export function keepPoison(u: Unit): void { const p = cond(u, 'poisoned'); if (p?.until?.t === 'actEnd' && p.until.u === u.id && p.until.n <= u.acts) p.until = { ...p.until, n: u.acts + 1 }; }
 /** Stunned, Sleeping, Knocked Out: no actions, attacks, Powers, or Reactions (5.9). */
 export const helpless = (s: State, u: Unit): boolean => u.hp <= 0 || hasCond(u, 'stunned') || hasCond(u, 'sleeping') || flag(s, 'noAct', u.id);
+/** Special Abilities that are used are closed to this Monster: AI Steps, activated ones, and those at the start of its activation. Passive ones go on (R-101, R-217). */
+export const mute = (s: State, u: Unit): boolean => u.kind === 'monster' && (helpless(s, u) || named(s, 'noUse', u.id, 'ability'));
 export function canReact(s: State, u: Unit): boolean {
   if (u.at !== 'in' || helpless(s, u) || flag(s, 'noReact', u.id)) return false;
   if (u.kind === 'hero' || u.kind === 'hireling' || u.kind === 'companion') return true;
@@ -241,26 +243,28 @@ export function until(s: State, t: Until | undefined, holder: Uid, own: Uid, src
     case 'ownActEnd': return o ? { t: 'actEnd', u: o.id, n: o.acting ? o.acts : o.acts + 1 } : { t: 'roundEnd', r: s.round };
     case 'ownNextActEnd': return o ? { t: 'actEnd', u: o.id, n: o.acts + 1 } : { t: 'roundEnd', r: s.round };
     case 'ownNextActStart': return o ? { t: 'actStart', u: o.id, n: o.acts + 1 } : { t: 'roundEnd', r: s.round };
-    case 'adventure': return { t: 'adventure' };
+    case 'adventure': case 'lasting': return { t };
     case 'source': return { t: 'src', id: srcId };
     case 'zone': return { t: 'zone', id: zone };
     default: return { t: 'roundEnd', r: s.round };
   }
 }
-/** Does expiry `e` end at moment `m`? */
-export function ends(e: Expiry | undefined, m: Expiry): boolean {
+/** Does expiry `e` end at moment `m`? `after`: what belongs to this activation of theirs, or to an earlier one, waits, because it is still going on around the one that ends (7519). */
+export function ends(e: Expiry | undefined, m: Expiry, after = 0): boolean {
   if (!e || e.t !== m.t) return false;
+  if (after && e.t === 'actEnd' && e.n <= after) return false;
   switch (e.t) {
     case 'roundEnd': return e.r <= (m as { r: number }).r;
     case 'roundStart': return e.r <= (m as { r: number }).r;
     case 'actEnd': case 'actStart': return e.u === (m as { u: Uid }).u && e.n <= (m as { n: number }).n;
     case 'src': case 'zone': return e.id === (m as { id: number }).id;
     case 'adventure': return true;
+    case 'lasting': return false;
   }
 }
 /** Where an expiry stands on its own clock: the rounds, the activations of one combatant, a Source, or a zone. */
 const clock = (e: Expiry): [string, number] => {
-  switch (e.t) { case 'roundStart': return ['r', e.r * 2]; case 'roundEnd': return ['r', e.r * 2 + 1]; case 'actStart': return [`u${e.u}`, e.n * 2]; case 'actEnd': return [`u${e.u}`, e.n * 2 + 1]; case 'src': case 'zone': return [`${e.t}${e.id}`, 0]; case 'adventure': return ['', 0]; }
+  switch (e.t) { case 'roundStart': return ['r', e.r * 2]; case 'roundEnd': return ['r', e.r * 2 + 1]; case 'actStart': return [`u${e.u}`, e.n * 2]; case 'actEnd': return [`u${e.u}`, e.n * 2 + 1]; case 'src': case 'zone': return [`${e.t}${e.id}`, 0]; case 'adventure': case 'lasting': return ['', e.t === 'lasting' ? 1 : 0]; }
 };
 /**
  * "Keep the longer duration" (1850), from the ends of both copies. On one clock the later moment counts. Between two clocks only play can tell, because nobody
@@ -270,7 +274,8 @@ export function later(a: readonly Expiry[], b: readonly Expiry[]): Expiry[] {
   if (!a.length || !b.length) return [];
   const out = [...a];
   for (const e of b) { const [k, n] = clock(e), i = out.findIndex((x) => clock(x)[0] === k); if (i < 0) out.push(e); else if (n > clock(out[i])[1]) out[i] = e; }
-  return out.find((e) => e.t === 'adventure') ? [{ t: 'adventure' }] : out;
+  const ever = out.find((e) => e.t === 'lasting') ?? out.find((e) => e.t === 'adventure');
+  return ever ? [ever] : out;
 }
 /** Everything that has to come before a condition ends by itself. Empty: it has no end. */
 const endsOf = (c: CondInst): Expiry[] => (c.until ? [c.until, ...(c.also ?? [])] : []);
@@ -330,24 +335,24 @@ export function endZone(g: G, z: Zone, why = 'ends'): void {
 /** Ends everything that lasts until moment `m`. */
 /** Set by object.ts: the time of an object is over (13781). */
 export const OBJECTS: { end: (g: G, o: Obj) => void } = { end: () => {} };
-export function expire(g: G, m: Expiry): void {
+export function expire(g: G, m: Expiry, after?: number): void {
   const s = g.s;
   for (const u of s.units) {
     if (u.at === 'dead' || u.at === 'gone') continue;
-    if (u.at === 'banished' && ends(u.x?.back as unknown as Expiry, m)) g.then('back', { u: u.id });
-    if (u.rules.length) detach(g, u, (r) => ends(r.until, m));
+    if (u.at === 'banished' && ends(u.x?.back as unknown as Expiry, m, after)) g.then('back', { u: u.id });
+    if (u.rules.length) detach(g, u, (r) => ends(r.until, m, after));
     for (let i = u.cond.length - 1; i >= 0; i--) {
       const c = u.cond[i];
-      if (c?.also) { const l = endsOf(c).filter((e) => !ends(e, m)); if (l.length) { lastTo(c, l); continue; } } else if (!c || !ends(c.until, m)) continue;
+      if (c?.also) { const l = endsOf(c).filter((e) => !ends(e, m, after)); if (l.length) { lastTo(c, l); continue; } } else if (!c || !ends(c.until, m, after)) continue;
       endCond(g, u, c.c, { why: 'ends' });
     }
-    if (u.lock.length) u.lock = u.lock.filter((l) => !ends(l.until, m));
-    for (const w of u.weapons) if (w.coat && ends(w.coat.until, m)) { w.coat = null; touch(s); }
-    for (const it of u.items) { if (it.coat && ends(it.coat.until, m)) delete it.coat; if (it.coat2 && ends(it.coat2.until, m)) delete it.coat2; }
+    if (u.lock.length) u.lock = u.lock.filter((l) => !ends(l.until, m, after));
+    for (const w of u.weapons) if (w.coat && ends(w.coat.until, m, after)) { w.coat = null; touch(s); }
+    for (const it of u.items) { if (it.coat && ends(it.coat.until, m, after)) delete it.coat; if (it.coat2 && ends(it.coat2.until, m, after)) delete it.coat2; }
   }
-  for (const z of [...s.zones]) if (ends(z.until, m)) endZone(g, z);
-  for (const o of s.objs) if (o.until && !o.gone && ends(o.until, m)) OBJECTS.end(g, o);
-  if (s.global.some((r) => ends(r.until, m))) { s.global = s.global.filter((r) => { const x = ends(r.until, m); if (x) g.emit('rule.end', { u: -1, ent: C.rules.get(r.r)?.ent, name: C.rules.get(r.r)?.name, id: r.id }); return !x; }); touch(s); }
+  for (const z of [...s.zones]) if (ends(z.until, m, after)) endZone(g, z);
+  for (const o of s.objs) if (o.until && !o.gone && ends(o.until, m, after)) OBJECTS.end(g, o);
+  if (s.global.some((r) => ends(r.until, m, after))) { s.global = s.global.filter((r) => { const x = ends(r.until, m, after); if (x) g.emit('rule.end', { u: -1, ent: C.rules.get(r.r)?.ent, name: C.rules.get(r.r)?.name, id: r.id }); return !x; }); touch(s); }
 }
 
 /** A granted rule, a zone, or a rule for everyone that has been used up. What somebody has for good stays, and its count with it. */
@@ -487,8 +492,13 @@ export function spendAp(g: G, u: Unit, n: number, why: string, kind = 'other'): 
   g.emit('ap', { u: u.id, was, now: u.ap, why });
   g.fire('apSpent', { u: u.id, e: { n: was - u.ap, kind } });
 }
+/** Is this what no effect takes from them (7298)? For a Monster it also stops what stands for a loss of AP. */
+const keeps = (g: G, u: Unit, what: 'ap' | 'nrg', why: string): boolean => { if (!asks(g.s, 'noLose') || !named(g.s, 'noLose', u.id, what)) return false; g.emit('note', { u: u.id, k: 'noLose', what, why }); return true; };
+/** No effect removes them from play while they have HP left (4854). */
+export const stays = (g: G, u: Unit, why: string): boolean => { if (u.hp <= 0 || !asks(g.s, 'noRemove') || !flag(g.s, 'noRemove', u.id)) return false; g.emit('note', { u: u.id, k: 'noRemove', why }); return true; };
 /** Forced loss reaches committed AP too (4.5). Returns what was lost. */
 export function loseAp(g: G, u: Unit, n: number, why: string): number {
+  if (n <= 0 || keeps(g, u, 'ap', why)) return 0;
   if (u.kind === 'monster') { shake(g, u, why); return 0; }
   const k = Math.min(n, u.ap);
   if (k > 0) { u.ap -= k; if (u.apHeld > u.ap) u.apHeld = u.ap; g.emit('ap', { u: u.id, was: u.ap + k, now: u.ap, why, lost: true }); }
@@ -503,6 +513,13 @@ export function gainAp(g: G, u: Unit, n: number, why: string, bonus = 0, by: Uid
   u.ap += n;
   g.emit('ap', { u: u.id, was: u.ap - n, now: u.ap, why });
   return n;
+}
+/** NRG that an effect takes away: no cost, so `noLose` forbids it. Returns what was lost. */
+export function loseNrg(g: G, u: Unit, n: number, why: string): number {
+  const k = Math.min(n, u.nrg);
+  if (k <= 0 || keeps(g, u, 'nrg', why)) return 0;
+  spendNrg(g, u, k, why);
+  return k;
 }
 export function spendNrg(g: G, u: Unit, n: number, why: string): void {
   if (n <= 0) return;
@@ -528,10 +545,17 @@ export const canHeal = (s: State, u: Unit, by: Uid = -1): string | null => {
   if (u.still) return 'is no combatant';
   if (hasCond(u, 'cursed')) return 'is Cursed';
   if (flag(s, 'noHeal', u.id, { by, tgt: by })) return 'cannot regain HP';
+  if (u.hp <= 0 && asks(s, 'noRise') && flag(s, 'noRise', u.id)) return 'cannot be brought back above 0 HP';
   if (spurns(s, u.id, by, 'hp')) return 'gains nothing from that ally';
   if (u.hp <= 0 && s.rules.koIsOut) return 'is out of the game';
   return null;
 };
+/** Does something keep them at 0 HP (5801)? */
+export function noRise(g: G, u: Unit, why: string): boolean {
+  if (!asks(g.s, 'noRise') || !flag(g.s, 'noRise', u.id)) return false;
+  g.emit('note', { u: u.id, k: 'noRise', why });
+  return true;
+}
 /** Restores HP (5.4.1, 5.8). Returns the amount. */
 export function heal(g: G, u: Unit, n: number, o: { by?: Uid; src?: Src | null; ent?: string } = {}): number {
   const s = g.s, no = canHeal(s, u, o.by);

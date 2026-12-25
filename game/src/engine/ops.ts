@@ -6,13 +6,16 @@ import { ASSAULT, SCAN, affords, costOf, useItems, ctx, dodgeArgs, dodgeResult, 
 import { aboutObj, risksOf, whatOf } from './facts.ts';
 import { cellsOf, terrKeyOf } from './geom.ts';
 import { AUTO_PATH, prone, teleSquares, wakeGroup } from './move.ts';
-import { ability, best, burden, hasCond, named, paid, spurns, type Applied } from './query.ts';
+import { D, type PowerProfile } from './data.ts';
+import { poisonDice, soften } from './hp.ts';
+import { ability, amount, asks, best, burden, flag, hasCond, mods, named, paid, restrains, spend, spurns, type Applied } from './query.ts';
 import { rollNumber, terms } from './roll.ts';
 import { adj, area, dist, moved, on, squaresBeside, zoneCells } from './space.ts';
 import { bodyOf, isPlace, placeAt, sqOf } from './place.ts';
 import { AUTO, keepsTgt, lookCtx, maxOf, resolveSpot, resolveWho, shapeOf, squareChoices, unitChoices } from './target.ts';
-import { addCond, attach, attacksOf, clampPools, coat, detach, endCond, felled, gainAp, gainNrg, giveThp, granted, heal, human, isEnemy, loseAp, negatives, shake, spendAp, spendNrg, until, weaponsOf } from './unit.ts';
+import { addCond, attach, attacksOf, canHeal, clampPools, coat, detach, endCond, felled, gainAp, gainNrg, giveThp, granted, hasTrait, heal, human, isEnemy, loseAp, loseNrg, negatives, shake, spendAp, spendNrg, stays, until, weaponsOf } from './unit.ts';
 import { attackNo, fits } from './attack.ts';
+import { wound } from './hp.ts';
 import { NEGATIVE, TAG, type Ability, type Choice, type CondName, type DmgType, type Expiry, type Op, type Sel, type Side, type Sq, type Src, type State, type TagName, type TargetSpec, type Uid, type Unit, type Zone } from './types.ts';
 
 /** One level of a running program: its path, the op it is at, and what that op remembers between frames. */
@@ -21,7 +24,7 @@ export interface Run { g: G; f: import('./types.ts').Frame; c: Ctx; lv: Level; p
 /** Returns the step at which it wants to go on, or nothing when the op is done. */
 type Exec<K extends Op['op']> = (r: Run, o: Extract<Op, { op: K }>) => number | void;
 
-const DMG = new Set<string>(['acid', 'arcane', 'blunt', 'fire', 'holy', 'ice', 'lightning', 'necrotic', 'piercing', 'poison', 'psychic', 'slashing']);
+export const DMG: ReadonlySet<string> = new Set<string>(['acid', 'arcane', 'blunt', 'fire', 'holy', 'ice', 'lightning', 'necrotic', 'piercing', 'poison', 'psychic', 'slashing']);
 const CONDS = new Set<string>([...NEGATIVE, 'hidden', 'invisible', 'knockedOut']);
 
 const ex = (r: Run, tgt?: Uid): ECtx => ectx(r.g, tgt === undefined ? r.c : { ...r.c, tgt });
@@ -33,11 +36,12 @@ const chooser = (r: Run, who?: string): Unit | null => { const x = who ? resolve
 const aim = (r: Run, w: string, ref?: Uid): Unit | undefined => { const x = resolveSpot(r.g, r.c, w, ref); return x < 0 ? undefined : bodyOf(r.g.s, x); };
 /** The combatants of an op, one by one checked against its `if`. A combatant that dodged the Source is left out, unless `apart`: what is no part of what it dodged. */
 function targets(r: Run, who: string, cond?: string, any = false, apart = false): Uid[] {
-  const s = r.g.s, src = r.g.srcOpt(r.c.src);
+  const s = r.g.s, src = r.g.srcOpt(r.c.src), hard = !!src && asks(s, 'unaffected');
   const ok = (u: Uid): boolean => {
     const x = s.units[u];
     if (!any && x.at !== 'in' && x.at !== 'swallowed') return false;
     if (!apart && src?.dodged[u] === 1 && r.c.own !== u) return false;
+    if (hard && r.c.own !== u && flag(s, 'unaffected', u, { src, by: src!.by, tgt: src!.by })) return false;
     return !cond || test(cond, ex(r, keepsTgt(who) ? undefined : u));
   };
   // The nearest of several is the nearest of those that qualify.
@@ -55,6 +59,8 @@ const entOf = (r: Run): string => r.c.ent ?? r.path.split('#')[0];
 const SPELL = /^(pow|scr)\./;
 /** The Power or scroll that this program is part of, by the id of its Source, or 0. */
 const fxOf = (r: Run): number => r.c.fx ?? (SPELL.test(entOf(r)) ? r.g.srcOpt(r.c.src)?.id ?? 0 : 0);
+/** The printed Power or scroll with this id, or null. */
+const spellOf = (ent: string): PowerProfile | null => (!SPELL.test(ent) ? null : ent.startsWith('scr.') ? D.scroll(ent) : D.power(ent));
 export const setName = (c: Ctx, k: string, v: any): void => { (c.names ??= {})[k] = v; };
 /** Takes a Critical Cast bonus of the kind, once. */
 const bonusOnce = (r: Run, k: string): boolean => { if (!r.c.names?.[k]) return false; delete r.c.names[k]; return true; };
@@ -67,7 +73,9 @@ function carrier(r: Run, tg: Uid[], types: DmgType[], o: { damaging: boolean; no
   const g = r.g, cur = g.srcOpt(r.c.src), by = dealer(r.c);
   if (cur && !cur.cancelled && !r.c.rec && !r.c.late && (cur.by === by || by < 0)) return cur;
   const k = r.c.ent?.startsWith('cond.') ? 'condition' : by < 0 ? 'hazard' : r.c.rec ? 'zone' : 'ability';
-  const src = openSrc(g, { k, by, ent: entOf(r), name: name(r), damaging: o.damaging, harmful: true, types, tg: [...tg], aff: [...tg], ...broad(r, o.to), ...(o.noDodge || r.c.rec ? { noDodge: true } : {}), ...(r.c.rx ? { viaReaction: true } : {}) });
+  // What a Power or a scroll does later, or through a zone, is still that Power's: its tier and its tradition come along (7025).
+  const p = spellOf(entOf(r));
+  const src = openSrc(g, { k, by, ent: entOf(r), name: name(r), damaging: o.damaging, harmful: true, types, tg: [...tg], aff: [...tg], ...(p ? { tier: p.tier, trad: p.trad } : {}), ...broad(r, o.to), ...(o.noDodge || r.c.rec ? { noDodge: true } : {}), ...(r.c.rx ? { viaReaction: true } : {}) });
   r.x.own = src.id;
   return src;
 }
@@ -104,9 +112,9 @@ const values = (r: Run, v: Record<string, string | number> | undefined, tgt?: Ui
   for (const k in v) out[k] = dice(v[k]).dice.length ? rollNumber(r.g, v[k], name(r), ex(r, tgt), { u: r.c.self, ent: entOf(r) }) : num(v[k], ex(r, tgt));
   return out;
 };
-const amountOf = (r: Run, roll: string | number, tgt: Uid | undefined, memo: string): number => {
+const amountOf = (r: Run, roll: string | number, tgt: Uid | undefined, memo: string, how: Parameters<typeof rollNumber>[5] = {}): number => {
   // One expression for several combatants is rolled once (8.2).
-  if (dice(roll).dice.length) return (r.x[memo] ??= rollNumber(r.g, roll, name(r), ex(r, tgt), { u: r.c.self, ent: entOf(r) }));
+  if (dice(roll).dice.length) return (r.x[memo] ??= rollNumber(r.g, roll, name(r), ex(r, tgt), { u: r.c.self, ent: entOf(r) }, how));
   return num(roll, ex(r, tgt));
 };
 
@@ -135,9 +143,9 @@ export function checkOf(g: G, c: Ctx, path: string, o: Extract<Op, { op: 'check'
   };
 }
 
-/** Ops that another module defines. src/monsters fills it: what only Monsters do. lands.ts has those that change the ground, and src/scenarios/things.ts those about objects, tallies, and parties. */
+/** Ops that another module defines. src/monsters fills it: what only Monsters do. lands.ts has those that change the ground, spells.ts those about magic, life.ts those about Wounds, death, and the body, and src/scenarios/things.ts those about objects, tallies, and parties. */
 export const MORE: Record<string, (r: Run, o: any) => number | void> = {};
-type Elsewhere = 'approach' | 'strike' | 'ability' | 'spend' | 'zone' | 'endZone' | 'area' | 'pickArea' | 'terrain' | 'weather' | 'object' | 'tally' | 'claim' | 'escort' | 'arrive' | 'party' | 'still';
+type Elsewhere = 'approach' | 'strike' | 'ability' | 'spend' | 'zone' | 'endZone' | 'area' | 'pickArea' | 'terrain' | 'weather' | 'object' | 'tally' | 'claim' | 'escort' | 'arrive' | 'party' | 'still' | 'ring' | 'wound' | 'cv';
 const EXEC: { [K in Exclude<Op['op'], Elsewhere>]: Exec<K> } = {
   damage(r, o) {
     const g = r.g;
@@ -150,11 +158,12 @@ const EXEC: { [K in Exclude<Op['op'], Elsewhere>]: Exec<K> } = {
       const t = terms(o.roll, type, ex(r, one));
       for (const a of o.also ?? []) { const y = terms(a.roll, a.type, ex(r, one)); t.base.push(...y.base); t.flat.push(...y.flat); }
       if (r.x.own !== undefined && !t.base.length) src.flat = true;
-      const spell = src.k === 'power' || src.k === 'scroll';
+      // What a rule adds inside somebody's attack, or inside a Power that is not its own, is no roll of that attack or Power (3074, 4419).
+      const ent = entOf(r), root = (r.f.v.ps as Level[])[0].p, rider = r.x.own === undefined && (src.k === 'attack' || src.k === 'riposte' || src.ent !== ent), spell = !rider && (src.k === 'power' || src.k === 'scroll' || (r.x.own !== undefined && src.trad !== undefined));
       if (spell && bonusOnce(r, 'critDie')) { if (t.base.length) t.base[0].n++; else t.base.push({ n: 1, sides: 4, type }); }
       const half = o.half ? tg.filter((u) => test(o.half, ex(r, u))) : [];
       const sep = tg.length > 1 && (o.sep ?? (!spell && !src.area));
-      g.push('harm', { u: src.by, sid: src.id, tg, base: t.base, flat: t.flat, ...(half.length ? { half } : {}), ...(sep ? { sep: true } : {}), ...(o.ignoreAv ? { noAv: true } : {}), ...(spell ? {} : { plain: true }), why: name(r) });
+      g.push('harm', { u: src.by, sid: src.id, tg, base: t.base, flat: t.flat, ...(half.length ? { half } : {}), ...(sep ? { sep: true } : {}), ...(o.ignoreAv ? { noAv: true } : {}), ...(spell ? {} : { plain: true }), ...(rider ? { rider: true } : {}), ...(/\bon\.\d+\.do$/.test(root) ? { chain: [...((r.c.e?.chain as string[] | undefined) ?? []), `${r.c.self}|${root}`] } : {}), ...(type === 'poison' && !o.also && /^(cond\.poisoned$|psn\.)/.test(ent) ? poisonDice(g.s, src.by, tg[0], src) : {}), why: name(r) });
       return 1;
     }
     if (r.st === 1) {
@@ -169,8 +178,10 @@ const EXEC: { [K in Exclude<Op['op'], Elsewhere>]: Exec<K> } = {
     const src = r.g.srcOpt(r.c.src);
     if (!src) return;
     for (const u of targets(r, o.to, o.if)) {
-      let n: number, type = o.type;
-      if (o.roll === 'baseDie') { const d = Number(src.v?.die ?? 0); if (!d) continue; n = r.g.roll(d, name(r), { u: r.c.self, ent: entOf(r), src: src.id }); type ??= src.types[0]; } else n = amountOf(r, o.roll, u, 'extra');
+      let type = o.type, roll: string = String(o.roll);
+      // Its size and its type are those of the first base damage die that the roll lists (3078, 7965).
+      if (o.roll === 'baseDie') { const d = src.v?.die as { d: number; type: DmgType } | undefined; if (!d) continue; roll = `1d${d.d}`; type ??= d.type; }
+      const low = src.by >= 0 ? best(r.g.s, 'rerollLow', src.by, 'max', { src, tgt: u }) ?? 0 : 0, n = amountOf(r, roll, u, 'extra', low ? { low } : {});
       const all = ((src.v ??= {}).extra ??= {}) as Record<number, { n: number; type: DmgType; why: string }[]>, t = (type ?? src.types[0]) as DmgType;
       if (t && !src.types.includes(t)) src.types = [...src.types, t];
       (all[u] ??= []).push({ n, type: (type ?? src.types[0]) as DmgType, why: name(r) });
@@ -182,7 +193,7 @@ const EXEC: { [K in Exclude<Op['op'], Elsewhere>]: Exec<K> } = {
     if (r.st > 0) { const x = take(r.f); r.x.sum = (r.x.sum ?? 0) + (x?.n ?? 0); }
     if (r.st < l.length) {
       const u = l[r.st], n = amountOf(r, o.roll, u, 'n');
-      if (n > 0) r.g.push('lose', { u, n, by: dealer(r.c), sid: r.c.src, ent: entOf(r), why: name(r), ...(chosen(r, u) ? { self: 1 } : {}) });
+      if (n > 0) r.g.push('lose', { u, n, by: dealer(r.c), sid: r.c.src, ent: entOf(r), why: name(r), ...(chosen(r, u) ? { self: 1 } : {}), ...(o.sure ? { sure: o.sure === 'reduce' ? 'reduce' : 1 } : {}) });
       return r.st + 1;
     }
     if (o.as) setName(r.c, o.as, r.x.sum ?? 0);
@@ -201,10 +212,17 @@ const EXEC: { [K in Exclude<Op['op'], Elsewhere>]: Exec<K> } = {
     const l = r.x.l as Uid[], pick = take(r.f);
     let plus = -1, more = 0, sum = 0;
     if (Array.isArray(pick) && bonusOnce(r, 'critHeal')) { plus = Number(pick[0]); more = r.g.roll(6, 'Critical Cast', { u: r.c.self, ent: 'rule.8-2' }); }
-    for (const u of l) sum += heal(r.g, s.units[u], amountOf(r, o.roll, u, 'n') + (u === plus ? more : 0), { by: r.c.own, src, ent: entOf(r) });
+    const used: Applied[] = [];
+    for (const u of l) sum += heal(r.g, s.units[u], amountOf(r, o.roll, u, 'n') + (u === plus ? more : 0) + healPlus(r, u, src, used), { by: r.c.own, src, ent: entOf(r) });
+    spend(r.g, used, src);
     if (o.as) setName(r.c, o.as, sum);
   },
-  thp(r, o) { for (const u of targets(r, o.to, o.if)) giveThp(r.g, r.g.s.units[u], amountOf(r, o.n, u, 'n'), entOf(r), dealer(r.c)); },
+  mitigate(r, o) {
+    if (o.if && !test(o.if, ex(r))) return;
+    // The damage that waits for the hook `incoming` is the nearest on the stack.
+    for (let i = r.g.s.stack.length - 1; i >= 0; i--) if (r.g.s.stack[i].op === 'dmg') { soften(r.g, r.g.s.stack[i].v, o.n === 'all' ? Infinity : amountOf(r, o.n, r.c.tgt, 'n'), name(r), entOf(r)); return; }
+  },
+  thp(r, o) { for (const u of targets(r, o.to, o.if)) { const x = r.g.s.units[u], n = amountOf(r, o.n, u, 'n'); if (o.set && n < x.thp) { r.g.emit('thp', { u, was: x.thp, now: Math.max(0, n), why: name(r), ent: entOf(r) }); x.thp = Math.max(0, n); } else giveThp(r.g, x, n, entOf(r), dealer(r.c)); } },
   cond(r, o) {
     const s = r.g.s, src = r.g.srcOpt(r.c.src), by = dealer(r.c), names = [] as Uid[];
     for (const u of targets(r, o.to, o.if)) {
@@ -303,7 +321,8 @@ const EXEC: { [K in Exclude<Op['op'], Elsewhere>]: Exec<K> } = {
       if (!p || p[0] === 'no') { setName(r.c, 'hit', { dealt: 0 }); return; }
       const [w, nat, how, t] = p[0].split('|');
       r.x.left--;
-      r.g.push('attack', { u: a.id, w: Number(w), ...(nat ? { nat } : {}), how, t: [Number(t)], free: 1, ...(o.chain === false ? { noChain: 1 } : {}), ...(o.noAbility ? { noAb: 1 } : {}), ...(o.adv ? { adv: [name(r)] } : {}), ...(o.dis ? { dis: [name(r)] } : {}), ...(o.mods ? { rule: `${r.path}.rule`, ruleV: r.c.v } : {}), ...(o.range !== undefined ? { range: num(o.range, ex(r)) } : {}), ...(r.c.rx ? { via: 1 } : {}), ent: entOf(r) });
+      const [w1, w2] = w.split('+').map(Number);
+      r.g.push('attack', { u: a.id, w: w1, ...(w2 === undefined ? {} : { w2 }), ...(nat ? { nat } : {}), how, t: [Number(t)], free: 1, ...(o.chain === false ? { noChain: 1 } : {}), ...(o.noAbility ? { noAb: 1 } : {}), ...(o.adv ? { adv: [name(r)] } : {}), ...(o.dis ? { dis: [name(r)] } : {}), ...(o.mods ? { rule: `${r.path}.rule`, ruleV: r.c.v } : {}), ...(o.range !== undefined ? { range: num(o.range, ex(r)) } : {}), ...(r.c.rx ? { via: 1 } : {}), ent: entOf(r) });
       return 2;
     }
     if (r.st === 2) { const k = take(r.f); r.x.sum = (r.x.sum ?? 0) + Number(k?.dealt && typeof k.dealt === 'object' ? Object.values(k.dealt as Record<string, number>).reduce((m, n) => m + n, 0) : k?.dealt ?? 0); setName(r.c, 'hit', r.x.sum); setName(r.c, 'killed', k?.killed ?? []); setName(r.c, 'crit', k?.crit ? 1 : 0); }
@@ -311,15 +330,22 @@ const EXEC: { [K in Exclude<Op['op'], Elsewhere>]: Exec<K> } = {
     const at = o.at === 'choose' ? s.units.filter((x) => x.at === 'in' && isEnemy(s, a, x)).map((x) => x.id) : resolveWho(r.g, r.c, o.at);
     const opts: Choice[] = [], seen = new Set<string>();
     const cur = o.same ? r.g.srcOpt(r.c.src) : undefined;
-    for (const k of attacksOf(s, a)) {
+    const ways = attacksOf(s, a), ranged = o.range === undefined ? {} : { range: num(o.range, ex(r)) }, via = r.c.rx ? { via: 1 as const } : {};
+    for (const k of ways) {
       if (!granted(o, k) || (o.same && (k.nat ? k.nat !== cur?.nat : k.w !== cur?.weapon))) continue;
       for (const t of at) {
         if (o.with && !fits(s, a, k, t, compile(o.with), r.c.own)) continue;
         const id = `${k.w}|${k.nat ?? ''}|${k.how}|${t}`;
-        if (seen.has(id) || attackNo(s, a, { w: k.w, nat: k.nat, how: k.how, t: [t], ...(r.c.rx ? { via: 1 as const } : {}), ...(o.range !== undefined ? { range: num(o.range, ex(r)) } : {}) })) continue;
+        if (seen.has(id) || attackNo(s, a, { w: k.w, nat: k.nat, how: k.how, t: [t], ...via, ...ranged })) continue;
         seen.add(id);
         opts.push({ id, label: `${k.p.name}${k.how === 'thrown' ? ' (thrown)' : ''}: ${s.units[t].name}`, u: t });
       }
+    }
+    // Two Light weapons attack together as one attack, a granted one too (3590). Each of them must be able to make it.
+    const two = o.same || a.weapons.length !== 2 ? [] : ways.filter((k) => k.how === 'melee' && k.w >= 0 && hasTrait(k.p, 'light'));
+    if (two.length === 2) for (const t of at) {
+      if (!two.every((k) => seen.has(`${k.w}||melee|${t}`)) || attackNo(s, a, { w: two[0].w, w2: two[1].w, how: 'melee', t: [t], ...via, ...ranged })) continue;
+      opts.push({ id: `${two[0].w}+${two[1].w}||melee|${t}`, label: `${two[0].p.name} and ${two[1].p.name}: ${s.units[t].name}`, u: t });
     }
     if (!opts.length) return;
     if (!human(a.side)) { r.f.v.$ = [AUTO.option(r.g, a, opts, name(r))]; return 1; }
@@ -343,8 +369,9 @@ const EXEC: { [K in Exclude<Op['op'], Elsewhere>]: Exec<K> } = {
         if (item === undefined || !ws.includes(item)) continue;
       }
       const v = values(r, o.v as any, u) ?? (r.c.names?.vals as Record<string, number> | undefined);
-      const plus = critPlus(r, rule);
-      attach(r.g, s.units[u], path, r.c.own, untilOf(r, o.until, u), v || plus ? { ...v, ...plus } : undefined, undefined, SPELL.test(rule.ent) ? fxOf(r) : 0, item);
+      const plus = critPlus(r, rule), x = s.units[u], held = x.mon?.boss && r.c.own >= 0 && r.c.own !== u && isEnemy(s, s.units[r.c.own], x) && restrains(rule);
+      if (held) shake(r.g, x, name(r));
+      if (held !== 'all') attach(r.g, s.units[u], path, r.c.own, untilOf(r, o.until, u), v || plus ? { ...v, ...plus } : undefined, undefined, SPELL.test(rule.ent) ? fxOf(r) : 0, item);
     }
   },
   coat(r, o) {
@@ -353,20 +380,25 @@ const EXEC: { [K in Exclude<Op['op'], Elsewhere>]: Exec<K> } = {
   },
   revoke(r, o) { for (const u of targets(r, o.to, o.if, true)) detach(r.g, r.g.s.units[u], (x) => (x.r === o.rule || C.rules.get(x.r)?.ent === o.rule || C.rules.get(x.r)?.key === o.rule) && (!o.own || x.own === r.c.own), name(r)); },
   ap: (r, o) => pools(r, o, (g, u, n, why, bonus) => (n < 0 ? -loseAp(g, u, -n, why) : gainAp(g, u, n, why, bonus, dealer(r.c)))),
-  nrg: (r, o) => pools(r, o, (g, u, n, why) => { if (n >= 0) return gainNrg(g, u, n, why, dealer(r.c)); const k = Math.min(-n, u.nrg); if (k > 0) spendNrg(g, u, k, why); return -k; }),
+  nrg: (r, o) => pools(r, o, (g, u, n, why) => { return n >= 0 ? gainNrg(g, u, n, why, dealer(r.c)) : -loseNrg(g, u, -n, why); }),
   luck: (r, o) => pools(r, o, (g, u, n) => { const was = u.luck; if (n > 0 && (named(g.s, 'noGain', u.id, 'luck') || spurns(g.s, u.id, dealer(r.c), 'luck'))) return 0; u.luck = Math.max(0, Math.min(Math.max(was, u.luckMax), was + n)); if (u.luck !== was) g.emit('luck', { u: u.id, was, now: u.luck }); return u.luck - was; }),
   summon(r, o) {
     if (o.if && !test(o.if, ex(r))) return;
-    if (r.st === 0) { r.g.push('summon', { c: r.c, key: o.key, n: o.n === undefined ? 1 : num(o.n, ex(r)), at: o.at ?? 'choose', range: o.range === undefined ? null : num(o.range, ex(r)), ...(o.at && o.at !== 'choose' && o.at !== 'near' ? { sq: squareOf(r, o.at) } : {}), ...(o.within === undefined ? {} : { within: num(o.within, ex(r)) }), ...(o.monster ? { monster: 1 } : {}), ...(o.act === undefined ? {} : o.act ? { now: 1 } : { idle: 1 }), ent: entOf(r) }); return 1; }
+    if (r.st === 0) { r.g.push('summon', { c: r.c, key: o.key, n: o.n === undefined ? 1 : num(o.n, ex(r)), at: o.at ?? 'choose', range: o.range === undefined ? null : num(o.range, ex(r)), ...(o.at && o.at !== 'choose' && o.at !== 'near' ? { sq: squareOf(r, o.at) } : {}), ...(o.within === undefined ? {} : { within: num(o.within, ex(r)) }), ...(o.monster ? { monster: 1 } : {}), ...(o.act === undefined ? {} : o.act === 'nextRound' ? { idle: 1, rests: 1 } : o.act ? { now: 1 } : { idle: 1 }), ent: entOf(r) }); return 1; }
     setName(r.c, 'summoned', take(r.f) ?? []);
   },
   remove(r, o) {
     const s = r.g.s;
     for (const u of targets(r, o.who, o.if, true)) {
       const x = s.units[u];
+      if (o.how !== 'swallowed' && o.how !== 'burrowed' && o.how !== 'escaped' && stays(r.g, x, name(r))) continue;
       if (x.mon?.boss && o.how !== 'dead' && o.how !== 'defeated' && r.c.own !== u) { shake(r.g, x, name(r)); continue; }
-      if (o.how === 'banished') { x.fromSq = x.sq; x.at = 'banished'; if (r.c.own >= 0) x.by = r.c.own; (x.x ??= {}).back = until(s, o.until, u, r.c.own) as any; if (x.thp) { r.g.emit('thp', { u, was: x.thp, now: 0, why: 'leaves the battlefield' }); x.thp = 0; } moved(s); r.g.emit('remove', { u, how: 'banished', sq: x.fromSq, ent: entOf(r) }); } else r.g.then('gone', { u, how: o.how, by: dealer(r.c) });
+      if (o.how === 'banished') { x.fromSq = x.sq; x.at = 'banished'; if (r.c.own >= 0) x.by = r.c.own; (x.x ??= {}).back = until(s, o.until, u, r.c.own) as any; if (x.thp) { r.g.emit('thp', { u, was: x.thp, now: 0, why: 'leaves the battlefield' }); x.thp = 0; } moved(s); r.g.emit('remove', { u, how: 'banished', sq: x.fromSq, ent: entOf(r) }); }
+      else r.g.then('gone', { u, how: o.how, by: dealer(r.c), ent: entOf(r), ...(o.rule === undefined ? {} : { rule: { r: typeof o.rule === 'string' ? o.rule : `${r.path}.rule`, v: values(r, o.v as any, u) } }) });
     }
+  },
+  back(r, o) {
+    for (const u of targets(r, o.who, o.if, true)) { const b = o.at === undefined ? undefined : aim(r, o.at, u); r.g.then('back', { u, ...(b ? { sq: b.sq, sz: b.sz } : {}) }); }
   },
   if(r, o) { if (r.st) return; sub(r, `${r.path}.${test(o.if, ex(r)) ? 'then' : 'else'}`); return 1; },
   each(r, o) { const l = (r.x.l ??= targets(r, o.of, o.if)) as Uid[]; if (r.st >= l.length) return; sub(r, `${r.path}.do`, l[r.st], true); return r.st + 1; },
@@ -399,7 +431,7 @@ const EXEC: { [K in Exclude<Op['op'], Elsewhere>]: Exec<K> } = {
       const yes = (take(r.f) as string[])[0] === 'yes', k = r.x.k;
       if (!yes) { sub(r, `${r.path}.else`); return 3; }
       if (k && (C.limited.has('costAp') || C.limited.has('costNrg') || SPELL.test(entOf(r)) || k.ap < (o.cost!.ap ?? 0))) { const used: Applied[] = []; costOf(g, u!, o.cost!, { ...r.c, self: u!.id }, 'may', used); paid(g, u!, used, g.srcOpt(r.c.src)); }
-      if (k) { useItems(g, u!, k.items); spendAp(g, u!, k.ap, name(r)); spendNrg(g, u!, k.nrg, name(r)); if (k.luck) { u!.luck -= k.luck; g.emit('luck', { u: u!.id, was: u!.luck + k.luck, now: u!.luck }); } if (k.ap && u!.kind === 'hero' && u!.ap <= 0 && !u!.acted && !u!.acting) ASSAULT.check(g, u!); if (o.cost?.wound) u!.wounds += o.cost.wound; if (k.hp) { g.push('lose', { u: u!.id, n: k.hp, self: 1 }); return 2; } }
+      if (k) { useItems(g, u!, k.items); spendAp(g, u!, k.ap, name(r)); spendNrg(g, u!, k.nrg, name(r)); if (k.luck) { u!.luck -= k.luck; g.emit('luck', { u: u!.id, was: u!.luck + k.luck, now: u!.luck }); } if (k.ap && u!.kind === 'hero' && u!.ap <= 0 && !u!.acted && !u!.acting) ASSAULT.check(g, u!); if (o.cost?.wound && wound(g, u!, o.cost.wound)) return; if (k.hp) { g.push('lose', { u: u!.id, n: k.hp, self: 1 }); return 2; } }
       sub(r, `${r.path}.do`); return 3;
     }
     if (r.st === 2) { take(r.f); sub(r, `${r.path}.do`); return 3; }
@@ -466,15 +498,21 @@ const EXEC: { [K in Exclude<Op['op'], Elsewhere>]: Exec<K> } = {
   },
   treasure(r, o) { if (r.st === 0) { const u = o.to ? resolveWho(r.g, r.c, o.to)[0] : r.c.self; r.g.push('treasure', { u, n: o.n === undefined ? 1 : num(o.n, ex(r)), mode: o.mode ?? 'normal', ...(o.tier !== undefined ? { tier: num(o.tier, ex(r)) } : {}), ent: entOf(r) }); return 1; } take(r.f); },
   item(r, o) {
-    for (const u of targets(r, o.to)) {
-      const x = r.g.s.units[u], n = o.n === undefined ? 1 : num(o.n, ex(r)), i = x.items.findIndex((y) => y.e === o.e && !y.slot);
-      if (o.take) { if (i >= 0) x.items[i].q = Math.max(0, x.items[i].q - n); } else if (i >= 0) x.items[i].q += n; else x.items.push({ e: o.e, q: n, ...(/^(pot|psn|scr)\./.test(o.e) ? { slot: 'consumable' as const } : {}) });
-      r.g.emit('item', { u, k: o.take ? 'used' : 'gained', e: o.e, n, ent: entOf(r) });
+    // One of a saved list of entries (2514). Someone who has left the battlefield still has their pack.
+    const l = o.e.startsWith('$') ? [...new Set((r.c.names?.[o.e.slice(1)] ?? []) as string[])] : [o.e], by = chooser(r);
+    if (!l.length) return;
+    if (r.st === 0 && l.length > 1 && by && human(by.side)) { r.g.ask(by.side, 'pick', by.id, `${name(r)}: which one?`, l.map((e): Choice => ({ id: e, label: C.name(e) })), { ent: entOf(r) }); return 1; }
+    const e = r.st === 1 ? (take(r.f) as string[])[0] : l[0];
+    for (const u of targets(r, o.to, undefined, true)) {
+      const x = r.g.s.units[u], n = o.n === undefined ? 1 : num(o.n, ex(r)), i = x.items.findIndex((y) => y.e === e && !y.slot);
+      if (x.at === 'dead' || x.at === 'gone' || x.at === 'reserve') continue;
+      if (o.take) { if (i >= 0) x.items[i].q = Math.max(0, x.items[i].q - n); } else if (i >= 0) x.items[i].q += n; else x.items.push({ e, q: n, ...(/^(pot|psn|scr)\./.test(e) ? { slot: 'consumable' as const } : {}) });
+      r.g.emit('item', { u, k: o.take ? 'used' : 'gained', e, n, ent: entOf(r) });
     }
   },
   use(r, o) { const u = r.g.s.units[r.c.self]; if (u) u.used[`${o.key ?? 'round'}:${o.r}`] = 1; },
   survive(r, o) { for (const u of targets(r, o.to, o.if)) (r.g.s.units[u].x ??= {}).survive = num(o.hp, ex(r, u)); },
-  nowound(r, o) { for (const u of targets(r, o.to, o.if)) (r.g.s.units[u].x ??= {}).noWound = 1; },
+  nowound(r, o) { for (const u of targets(r, o.to, o.if)) (r.g.s.units[u].x ??= {}).noWound = o.injury ? 2 : 1; },
   shake(r, o) { for (const u of targets(r, o.to, o.if)) if (r.g.s.units[u].kind === 'monster') shake(r.g, r.g.s.units[u], name(r)); },
   reroll(r, o) { if (!o.if || test(o.if, ex(r))) rerollBelow(r.g, o.adv ? name(r) : undefined); },
   pardon(r, o) {
@@ -504,6 +542,18 @@ const EXEC: { [K in Exclude<Op['op'], Elsewhere>]: Exec<K> } = {
   },
 };
 
+/** What rules of the healer add for one of those who are healed: dice once for the whole roll (2950, 7025). */
+function healPlus(r: Run, u: Uid, src: Src | null, used: Applied[]): number {
+  const s = r.g.s, by = r.c.own, ent = entOf(r);
+  if (by < 0 || !asks(s, 'heal') || canHeal(s, s.units[u], by)) return 0;
+  const p = spellOf(ent);
+  let n = 0;
+  for (const m of mods(s, 'heal', by, { src, tgt: u, e: { ent, what: whatOf(ent, src), trad: src?.trad ?? p?.trad ?? '', tier: src?.tier ?? p?.tier ?? 0 } })) {
+    n += m.m.dice ? (r.x[`+${m.m.path}`] ??= rollNumber(r.g, String(m.m.raw), m.en.r.name, m.c, { u: by, ent: m.en.r.ent })) : amount(m);
+    used.push(m);
+  }
+  return n;
+}
 function pools(r: Run, o: { to: string; n: string | number; if?: string; bonus?: boolean }, f: (g: G, u: Unit, n: number, why: string, bonus: number) => number): void {
   let sum = 0;
   const src = r.g.srcOpt(r.c.src);
@@ -563,7 +613,7 @@ export const sqName = (w: number, q: Sq): string => { const x = q % w; return `$
 
 export { chooser, critPlus, entOf, ex, name, sub, targets, untilOf, values };
 
-const HOSTILE = new Set<Op['op']>(['cond', 'lose', 'push', 'pull', 'slide', 'check', 'grant', 'ap', 'nrg', 'remove', 'endAct', 'teleport', 'zone', 'if', 'each']);
+const HOSTILE = new Set<Op['op']>(['cond', 'lose', 'wound', 'push', 'pull', 'slide', 'check', 'grant', 'ap', 'nrg', 'remove', 'endAct', 'teleport', 'zone', 'if', 'each']);
 
 defOps({
   /** Runs an op list. v: { c: Ctx, ps: Level[] }. Ends without a result. */
@@ -578,7 +628,7 @@ defOps({
       if (lv.st === undefined) {
         delete f.v.$;
         // A Dodge is rolled before the Source does anything to that combatant.
-        if (HOSTILE.has(o.op)) { const src = g.srcOpt(v.c.src), d = src?.rx.find((x) => x.k === 'dodge' && x.st === 0 && s.units[x.for]?.at === 'in'); if (src && d && src.by === v.c.own) { d.st = 1; g.push('dodgeNow', { sid: src.id, u: d.for }); return; } }
+        if (HOSTILE.has(o.op) || (o.op === 'thp' && o.set)) { const src = g.srcOpt(v.c.src), d = src?.rx.find((x) => x.k === 'dodge' && x.st === 0 && s.units[x.for]?.at === 'in'); if (src && d && src.by === v.c.own) { d.st = 1; g.push('dodgeNow', { sid: src.id, u: d.for }); return; } }
         lv.x = {};
       }
       const r: Run = { g, f, c: v.c, lv, path: `${lv.p}.${lv.i}`, st: lv.st ?? 0, x: lv.x! };
@@ -601,9 +651,11 @@ defOps({
 
 /* ------------------------------------------------------- what a program does */
 
-export interface Scan { damaging: boolean; types: DmgType[]; harmful: boolean; heals: boolean; /** It ends conditions. */ cures: boolean; buffs: boolean; moves: boolean; summons: boolean; checks: boolean; extends: boolean; plus: boolean; allChecked: boolean; /** It rolls damage dice. */ dice: boolean; /** Harm in it says that it cannot be Dodged. */ noDodge: boolean; /** Its user makes a Check. */ own: boolean; /** Others make one, and not only against the ground: Monsters fail it (527, 529). */ asks: boolean; /** It makes an attack, which is a source of its own. */ hits: boolean; /** It does something to the combatant that the event is about. */ it: boolean; /** It does something to anyone else than its holder. */ wide: boolean }
+export interface Scan { damaging: boolean; types: DmgType[]; /** Every type in listed order, with the expressions that choose one. */ typed: string[]; harmful: boolean; heals: boolean; /** It ends conditions. */ cures: boolean; buffs: boolean; moves: boolean; summons: boolean; checks: boolean; extends: boolean; plus: boolean; allChecked: boolean; /** It rolls damage dice. */ dice: boolean; /** Harm in it says that it cannot be Dodged. */ noDodge: boolean; /** Its user makes a Check. */ own: boolean; /** Others make one, and not only against the ground: Monsters fail it (527, 529). */ asks: boolean; /** It makes an attack, which is a source of its own. */ hits: boolean; /** It does something to the combatant that the event is about. */ it: boolean; /** It does something to anyone else than its holder. */ wide: boolean; /** To whom it does something, in the words of its ops. `?`: nobody can tell. */ whom: string[] }
 /** Choices, which are their maker's alone, and what changes nobody. */
-const QUIET = new Set<string>(['choose', 'may', 'pickUnits', 'pickSquare', 'pickArea', 'wake', 'coins', 'treasure', 'note', 'tally', 'claim', 'party']);
+const QUIET = new Set<string>(['choose', 'may', 'pickUnits', 'pickSquare', 'pickArea', 'wake', 'coins', 'treasure', 'note', 'tally', 'claim', 'party', 'ring', 'cv']);
+/** What does nothing by itself, or only to its own Source. */
+const NEUTRAL = new Set<string>(['choose', 'table', 'repeat', 'pickUnits', 'pickSquare', 'note', 'set', 'if']);
 /** What changes the board for everyone, or what nobody can tell from outside. */
 const WIDE = new Set<string>(['zone', 'area', 'terrain', 'weather', 'summon', 'strike', 'ability', 'custom', 'object', 'escort', 'arrive', 'still']);
 const scans = new WeakMap<Op[], Scan>();
@@ -619,15 +671,16 @@ export function scan(path: string): Scan {
   const ops = C.progs.get(path) ?? [];
   const hit = scans.get(ops);
   if (hit) return hit;
-  const r: Scan = { damaging: false, types: [], harmful: false, heals: false, buffs: false, cures: false, moves: false, summons: false, checks: false, extends: false, plus: false, allChecked: false, dice: false, noDodge: false, own: false, asks: false, hits: false, it: false, wide: false };
+  const r: Scan = { damaging: false, types: [], typed: [], harmful: false, heals: false, buffs: false, cures: false, moves: false, summons: false, checks: false, extends: false, plus: false, allChecked: false, dice: false, noDodge: false, own: false, asks: false, hits: false, it: false, wide: false, whom: [] };
   scans.set(ops, r);
   let outside = false;
   const walk = (p: string, foe: boolean, checked: boolean): void => {
     (C.progs.get(p) ?? []).forEach((o, i) => {
       const q = `${p}.${i}`, x = o as any, hurts = x.to !== 'self' && x.to !== 'own' && x.who !== 'self';
+      if (!NEUTRAL.has(o.op)) for (const w of WIDE.has(o.op) || QUIET.has(o.op) || (x.to ?? x.who) === undefined ? ['?'] : [x.to, x.who]) if (w !== undefined && !r.whom.includes(String(w))) r.whom.push(String(w));
       if (WIDE.has(o.op)) r.wide = true; else if (!QUIET.has(o.op)) for (const k of [x.to, x.who, x.at, x.of]) if (k === 'it') r.it = true; else if (k !== undefined && k !== 'self') r.wide = true;
       switch (o.op) {
-        case 'damage': r.damaging = true; if ([o.roll, ...(o.also ?? []).map((a) => a.roll)].some((n) => dice(n).dice.length)) r.dice = true; if (hurts && o.noDodge) r.noDodge = true; if (DMG.has(o.type) && !r.types.includes(o.type as DmgType)) r.types.push(o.type as DmgType); for (const a of o.also ?? []) if (!r.types.includes(a.type)) r.types.push(a.type); if (hurts) { r.harmful = true; if (!checked && !o.half) outside = true; } break;
+        case 'damage': r.damaging = true; if ([o.roll, ...(o.also ?? []).map((a) => a.roll)].some((n) => dice(n).dice.length)) r.dice = true; if (hurts && o.noDodge) r.noDodge = true; r.typed.push(o.type, ...(o.also ?? []).map((a) => a.type)); if (DMG.has(o.type) && !r.types.includes(o.type as DmgType)) r.types.push(o.type as DmgType); for (const a of o.also ?? []) if (!r.types.includes(a.type)) r.types.push(a.type); if (hurts) { r.harmful = true; if (!checked && !o.half) outside = true; } break;
         case 'extra': if (o.roll === 'baseDie' || dice(o.roll).dice.length) r.dice = true; break;
         case 'lose': if (hurts) { r.harmful = true; if (!checked) outside = true; } break;
         case 'cond': if (hurts && (NEGATIVE.has(o.c as CondName) || !CONDS.has(o.c))) { r.harmful = true; if (!checked) outside = true; } if (o.until === 'roundEnd') r.extends = true; if (!NEGATIVE.has(o.c as CondName)) r.buffs = true; break;
@@ -635,10 +688,11 @@ export function scan(path: string): Scan {
         case 'shift': case 'move': case 'teleport': r.moves = true; break;
         case 'heal': r.heals = true; break;
         case 'uncond': r.cures = true; break;
+        case 'wound': if (hurts && !(typeof o.n === 'number' ? o.n < 0 : /^\s*-/.test(o.n ?? ''))) { r.harmful = true; if (!checked) outside = true; } break;
         // Less AP or NRG, a lost activation, and removal from the board are harm like any other (5.5.2).
         case 'ap': case 'nrg': if (hurts && less(o)) { r.harmful = true; if (!checked) outside = true; } break;
         case 'endAct': case 'remove': case 'shake': if (hurts) { r.harmful = true; if (!checked) outside = true; } break;
-        case 'thp': r.buffs = true; break;
+        case 'thp': if (!o.set) r.buffs = true; else if (hurts) { r.harmful = true; if (!checked) outside = true; } break;
         case 'summon': r.summons = true; break;
         case 'check': r.checks = true; if (o.who === 'self' || o.who === 'own') r.own = true; else if (!o.terrain) r.asks = true; break;
         case 'attack': r.hits = true; break;

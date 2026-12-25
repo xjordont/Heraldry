@@ -1,0 +1,127 @@
+// Battles made from plans: dealing, saves, undo, giving up, and what the rival may see.
+import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { picker, randomAnswer } from '../../src/ai/random.ts';
+import { loadDb, type Db } from '../../src/data/load.ts';
+import type { Ask, State } from '../../src/engine/types.ts';
+import { newBattle, reopen, replayNo, type Battle, type Saved } from '../../src/game/battle.ts';
+import { facts } from '../../src/game/brief.ts';
+import { openEngine } from '../../src/game/engine.ts';
+import { adventures, draftPick, draftTurn, makePlan, planNo, roster, type Plan } from '../../src/game/plan.ts';
+import { chance, rivalFor } from '../../src/game/rival.ts';
+import { suggested } from '../../src/scenarios/index.ts';
+import { decode, encode } from '../../src/save/codec.ts';
+import { checkParty } from '../../src/setup/party.ts';
+
+let db: Db;
+beforeAll(async () => { db = await loadDb(); expect(openEngine(db)).toEqual([]); });
+
+const sleep = (): Promise<void> => new Promise((ok) => setTimeout(ok));
+/** Plays the player's side with legal answers until the battle is over, or `stop` says so. */
+async function play(b: Battle, stop: (b: Battle) => boolean = () => false, seed = 7): Promise<void> {
+  for (let i = 0; i < 4000 && !b.view.peek().over && !stop(b); i++) {
+    const a = b.ask.peek();
+    if (!a) { await sleep(); continue; }
+    const own = suggested(a);
+    expect(b.submit(own ? { n: a.n, pick: own } : randomAnswer(b.view.peek(), a, chance(seed, a.n)))).toBeNull();
+    while (b.take());
+  }
+}
+describe('plans', () => {
+  it('offers only what is built, and says why something else cannot be played', () => {
+    const l = adventures(db);
+    expect(l.map((a) => a.id)).toEqual(expect.arrayContaining(['scn.learn-1', 'scn.basic-1']));
+    for (const a of l) { expect(a.name).toBeTruthy(); expect(a.rounds).toBeGreaterThan(3); }
+    expect(l.find((a) => a.id === 'scn.learn-1')!.flavour).toMatch(/^A royal courier/);
+    expect(planNo(db, { scenario: 'scn.none', mode: 'pve', size: 3, level: 1 })).toMatch(/not in this build/);
+    expect(planNo(db, { scenario: 'scn.learn-1', mode: 'pvpve', size: 3, level: 1 })).toMatch(/2 Heroes/);
+    expect(planNo(db, { scenario: 'scn.basic-1', mode: 'pve', size: 3, level: 1 })).toMatch(/rival party/);
+  });
+  it('deals the same plan from the same seed, with legal parties and nobody twice', () => {
+    for (const seed of [1, 2, 3]) {
+      const p = makePlan(db, { seed, scenario: 'scn.basic-1', size: 4 });
+      expect(makePlan(db, { seed, scenario: 'scn.basic-1', size: 4 })).toEqual(p);
+      const ids = p.parties.flatMap((x) => x.heroes.map((h) => h.id));
+      expect(new Set(ids).size).toBe(8);
+      expect(p.parties[0].name).not.toBe(p.parties[1].name);
+      expect(p.rival).toMatchObject({ level: 'recruit', hidden: true });
+      for (const x of p.parties) expect(checkParty(db, x.heroes, x.leader, { basic: true, draft: true, size: 4, lvl: 1 }).filter((f) => ['size', 'level', 'twice', 'leader'].includes(f.code))).toEqual([]);
+    }
+  });
+  it('gives the learners their printed Heroes', () => {
+    const p = makePlan(db, { scenario: 'scn.learn-1', from: 'learn' });
+    expect(p.parties.map((x) => [x.name, x.heroes.map((h) => h.name)])).toEqual([['Road Wardens', ['Edric', 'Mara']], ['Black Briar Raiders', ['Varek', 'Senna']]]);
+  });
+  it('drafts in the printed order: A 1, B 2, A 2, B 2, A 1', () => {
+    const order = (size: number): string => { const have: [number, number] = [0, 0]; let out = ''; for (let t = draftTurn(have, size); t; t = draftTurn(have, size)) { out += 'AB'[t.who]; have[t.who]++; } return out; };
+    expect([4, 3, 2].map(order)).toEqual(['ABBAABBA', 'ABBAAB', 'ABBA']);
+    const taken: string[] = [], own: string[] = [];
+    while (own.length < 4) { const h = draftPick(db, own, taken, picker(own.length + 1)); expect(taken).not.toContain(h); own.push(h); taken.push(h); }
+    expect(roster(db)).toHaveLength(24);
+  });
+  it('has a briefing in the words of the book for everything that is built', () => {
+    for (const a of adventures(db)) for (const m of a.modes) {
+      const f = facts(db, a.id, m);
+      expect(f.map((x) => x.k)).toEqual(expect.arrayContaining(['win', 'rounds', 'exits']));
+      expect(f.find((x) => x.k === 'rounds')!.text).toContain(String(a.rounds));
+      if (m === 'pve') expect(f.find((x) => x.k === 'lose')!.text).toMatch(/all allied Heroes are dead/);
+    }
+  });
+});
+describe('a battle', () => {
+  const start = (p: Partial<Plan> = {}, keep?: (d: Saved) => void): Battle => newBattle(makePlan(db, { seed: 11, scenario: 'scn.learn-1', from: 'learn', variants: ['auto-setup'], ...p } as never), { db, id: 'b1', keep: (_, d) => keep?.(d) });
+  it('is kept after every decision, opens again in the middle, and ends the same from its seed', async () => {
+    let last: Saved | null = null, n = 0;
+    const b = start({}, (d) => { last = d; n++; });
+    expect(n).toBeGreaterThan(0);
+    await play(b, (x) => x.view.peek().round >= 2 && !!x.ask.peek());
+    const mid = decode<Saved>(encode(last));
+    expect(mid.moves).toHaveLength(b.moves.length);
+    expect(replayNo(mid)).toBeNull();
+    const c = reopen(mid, { db, id: 'b1', keep: (_, d) => { last = d; } });
+    expect(c.ask.peek()).toEqual(b.ask.peek());
+    expect(c.history!.length).toBe(mid.moves.length + 1);
+    await Promise.all([play(b), play(c)]);
+    expect(encode(c.state)).toBe(encode(b.state));
+    expect(replayNo(last!)).toBeNull();
+    const r = c.brief.peek().report!;
+    expect(r.grade).toMatch(/Victory|Defeat|draw/);
+    expect(r.lines.length).toBeGreaterThan(1);
+    expect(r.rival).toBeTruthy();
+  });
+  it('shows the rival its own view only', async () => {
+    const seen: [State, Ask][] = [], plan = makePlan(db, { seed: 3, scenario: 'scn.basic-1', size: 2 }), own = rivalFor(plan);
+    const b = newBattle(plan, { db, id: 'b2', rival: { decide: (v, a) => { seen.push([v, a]); return own.decide(v, a); } } });
+    await play(b, (x) => x.view.peek().round >= 2);
+    expect(seen.length).toBeGreaterThan(3);
+    for (const [v, a] of seen) { expect(a.side).toBe(1); expect(v.opts.seed).toBe(0); expect(v.rng).toEqual({ setup: 0, dice: 0, rd: 0, cos: 0 }); }
+    expect(b.view.peek().opts.seed).toBe(0);
+  });
+  it('takes back what nobody has learned from, and nothing else', async () => {
+    const b = start();
+    await play(b, (x) => x.ask.peek()?.point === 'activate' || x.ask.peek()?.point === 'act');
+    const a = b.ask.peek()!, was = encode(b.state), n = b.moves.length;
+    if (a.point === 'activate') expect(b.submit({ n: a.n, pick: [a.options.find((o) => !o.no)!.id] })).toBeNull();
+    expect(b.canUndo.peek()).toBe(true);
+    b.undo();
+    expect(encode(b.state)).toBe(was);
+    expect(b.moves).toHaveLength(n);
+  });
+  it('can be given up, with a warning that says what it costs', async () => {
+    const b = start();
+    await play(b, (x) => !!x.ask.peek());
+    expect(b.leave!.concede.text).toMatch(/Black Briar Raiders win/);
+    b.leave!.concede.go();
+    expect(b.view.peek().over).toMatchObject({ winner: 1, grade: 'conceded' });
+    expect(b.ask.peek()).toBeNull();
+    expect(b.leave).toBeUndefined();
+    expect(replayNo(b.saved())).toBeNull();
+  });
+  it('goes on with a legal answer when the rival fails', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const b = newBattle(makePlan(db, { seed: 5, scenario: 'scn.learn-1' }), { db, id: 'b3', rival: { decide: async () => { throw new Error('asleep'); } } });
+    await play(b, (x) => x.view.peek().round >= 2);
+    expect(b.view.peek().round).toBeGreaterThanOrEqual(2);
+    expect(warn).toHaveBeenCalled();
+    warn.mockRestore();
+  });
+});

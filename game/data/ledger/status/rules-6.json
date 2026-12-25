@@ -1,7 +1,7 @@
 [
   {
     "id": "rule.5-8.reduced-to-0-hp",
-    "status": "implemented",
+    "status": "tested",
     "tests": [
       "rule.5-8.reduced-to-0-hp (1771): HP cannot fall below 0",
       "rule.5-8.reduced-to-0-hp (1775): Knocked Out, Prone, no Temporary HP, 1 Wound, then the Injuries Roll, in that order",
@@ -19,7 +19,7 @@
     ],
     "implementedBy": "engine lead",
     "ruling": "What the Hero was doing stops where it is: the Move, an attack before its damage roll, a Cleave, a cast before its Casting Check, and an ability before it takes effect. Reactions go on. If Bleeding fells a Hero at the end of their activation, what has not triggered yet does not, and an untriggered Poisoned remains (1776).",
-    "note": "Audit: no defect found in the engine. The status waits for a wrong test in rules-6.test.ts, \"(1776): unspent AP is kept for Reactions\": the Dodge Check comes after the damage die (1655, 1671), so its dice should be [10, 5], [20, 12]."
+    "note": "The audit findings are fixed. Waits for the second audit."
   },
   {
     "id": "rule.5-8.damaging-a-knocked-out-hero",
@@ -109,11 +109,11 @@
       "inj.2 (1826): a failed Check, someone too far away, or no Bandages does not save them"
     ],
     "implementedBy": "engine lead",
-    "note": "Audit, major: 1826. A Severed Artery never kills a Hero who has been swallowed (or is otherwise off the board), because battle.ts asks for u.at === 'in'. The Mire Titan swallows a Hero right after the Injuries Roll (14440). See tests/golden/audit-rules-6.test.ts."
+    "note": "The audit findings are fixed. Waits for the second audit."
   },
   {
     "id": "inj.3",
-    "status": "implemented",
+    "status": "tested",
     "tests": [
       "inj.3 (1827): Perforated Bowel: -4 Max HP",
       "inj.3 (1827): it kills when the adventure ends, even after healing that is not a Power, a scroll, or a Tier 3 potion",
@@ -123,7 +123,7 @@
     ],
     "implementedBy": "engine lead",
     "ruling": "The death comes after the result of the adventure is settled, and changes nothing in it. It also takes a Hero who has escaped, or who is still Knocked Out (1827).",
-    "note": "Audit, major: 1827. A real Tier 3 or higher potion does not prevent the death: the Source of an item has no tier (cast.ts, op ability). Also, the red test \"HP from a scroll or a Tier 3 potion\" in rules-6.test.ts is wrong: it reads the HP before the adventure ends and expects 0. See tests/golden/audit-rules-6.test.ts."
+    "note": "The audit findings are fixed. Waits for the second audit."
   },
   {
     "id": "inj.4",
@@ -243,7 +243,7 @@
       "inj.14 (1838): Ruptured Hamstring: Stand costs 2 AP"
     ],
     "implementedBy": "engine lead",
-    "note": "Audit, minor: 1838 with 2632. The +1 AP is lost when a rule sets the cost of Stand (Acrobatic: 0 AP). Stand should then cost 1 AP: apFor returns standCost before costAp is added. See tests/golden/audit-rules-6.test.ts."
+    "note": "The audit findings are fixed. Waits for the second audit."
   },
   {
     "id": "inj.15",
@@ -329,11 +329,11 @@
     ],
     "implementedBy": "engine lead",
     "ruling": "A condition gained during an activation lasts to the end of the following one, the \"next activation\" (1852, 1868). A second copy that keeps the longer duration changes nothing else: Frightened keeps its first source (1850).",
-    "note": "Audit, major: 1850. \"Keep the longer duration\" compares the number of activations with the number of the round (later() in unit.ts), so the shorter one can win for Summons, Bosses, and anyone who has activated more or less often than once a round. Audit, minor: 1852. No immunity follows a Sleeping that ends because the damage took the last HP. See tests/golden/audit-rules-6.test.ts."
+    "note": "The audit findings are fixed. Waits for the second audit."
   },
   {
     "id": "cond.bleeding",
-    "status": "implemented",
+    "status": "tested",
     "tests": [
       "cond.bleeding (1860): 2 HP lost at the end of each of their activations, and not at the end of the round",
       "cond.bleeding (1860): AV, AD, Resistance, and Immune do not reduce it",
@@ -343,7 +343,7 @@
     ],
     "implementedBy": "engine lead",
     "ruling": "Healing at full HP restores nothing, so it does not end Bleeding (1862).",
-    "note": "Audit, major: 1862 and 4648. Bandages cannot end Bleeding yet: bandageNo in legal.ts accepts only a Severed Artery. The other clauses are right."
+    "note": "The audit findings are fixed. Waits for the second audit."
   },
   {
     "id": "cond.blinded",
@@ -370,7 +370,7 @@
       "cond.burning (1874): ends when a rule removes it"
     ],
     "implementedBy": "engine lead",
-    "note": "Audit, minor: 1874. A Push, Pull, or Slide across water that ends on land does not put out Burning, because move.ts calls arrive only for the last square. See tests/golden/audit-rules-6.test.ts."
+    "note": "The audit findings are fixed. Waits for the second audit."
   },
   {
     "id": "cond.cursed",
@@ -399,7 +399,7 @@
     ],
     "implementedBy": "engine lead",
     "ruling": "A Check that an ability asks of its user is \"against the source\" when the ability is aimed at the source (1884). A Casting Check is not: it is made against 12.",
-    "note": "Audit, minor: 1884. A source that is Knocked Out but still in LOS no longer holds the Frightened combatant back (x.hp > 0 in move.ts). See tests/golden/audit-rules-6.test.ts."
+    "note": "The audit findings are fixed. Waits for the second audit."
   },
   {
     "id": "cond.hidden",
@@ -430,7 +430,7 @@
     ],
     "implementedBy": "engine lead",
     "ruling": "A Casting Check is a Check that the acting combatant makes (1899), so a Hidden caster of a harmful Power without base damage dice makes it with Advantage. Only one Check is helped or hindered, whatever the number of targets, and a Dodge is a Check of the target like any other (1900).",
-    "note": "Audit, minor: 1892. Hidden ends only when an enemy moves through the space. The text says \"a combatant\", so an ally ends it as well. See tests/golden/audit-rules-6.test.ts."
+    "note": "The audit findings are fixed. Waits for the second audit."
   },
   {
     "id": "cond.immobilized",
@@ -458,7 +458,7 @@
       "cond.invisible (1934): ends after a Trip"
     ],
     "implementedBy": "engine lead",
-    "note": "Audit, major: 1934 with 1854. Invisible ends when its bearer is Knocked Out. The text ends it only after an attack, a harmful Power or Special Ability, a Push, or a Trip. See tests/golden/audit-rules-6.test.ts."
+    "note": "The audit findings are fixed. Waits for the second audit."
   },
   {
     "id": "cond.knocked-out",
@@ -472,7 +472,7 @@
       "cond.knocked-out (1942): ends when HP rises above 0, and with nothing less"
     ],
     "implementedBy": "engine lead",
-    "note": "Audit, minor: 1938. An effect that removes Prone or all negative conditions stands a Knocked Out Hero up. \"You remain Prone unless a rule prevents you from being Prone.\" See tests/golden/audit-rules-6.test.ts."
+    "note": "The audit findings are fixed. Waits for the second audit."
   },
   {
     "id": "cond.poisoned",
@@ -530,7 +530,7 @@
       "cond.sleeping (1976): Sleeping is not Resting: a Monster that sleeps or wakes leaves its Group as it was"
     ],
     "implementedBy": "engine lead",
-    "note": "Audit, major: 1972. A sleeper is still offered the optional abilities of their own rules (flow.ts, collect, asks only for HP above 0). Audit, minor: 1852. No immunity follows when the waking damage took the last HP. See tests/golden/audit-rules-6.test.ts."
+    "note": "The audit findings are fixed. Waits for the second audit."
   },
   {
     "id": "cond.slowed",
@@ -554,7 +554,7 @@
       "cond.stunned (1988): with 0 AP they may still activate to end it"
     ],
     "implementedBy": "engine lead",
-    "note": "Audit, major: 1986. A Stunned combatant is still offered the optional abilities of their own rules: the free ones always, and the ones that cost AP outside their own activation (flow.ts, collect, asks only for HP above 0). See tests/golden/audit-rules-6.test.ts."
+    "note": "The audit findings are fixed. Waits for the second audit."
   },
   {
     "id": "cond.weakened",

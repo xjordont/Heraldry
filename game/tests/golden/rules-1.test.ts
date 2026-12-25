@@ -728,8 +728,9 @@ describe('Action Points and Summon limits (570 to 592)', () => {
   });
   it('rule.2-5-1 (578): a Summon cannot Interact, Spot, or Hide where a Hero can', () => {
     const at = (who: Who): (string | null)[] => {
-      // X stands in Cover from the wolf, which is Hidden 3" away in Cover Terrain, and beside a lever.
-      const t = T(['Xi....', '......'], { X: who, W: wolf({ hidden: true }) }).set((s) => { s.objs.push({ id: s.nextId++, kind: 'marker', key: `${F}lever`, name: 'Test Lever', sq: 24, held: -1, acts: [`${F}lever#act.pull`] }); });
+      // X stands in Cover from a goblin, which is Hidden 3" away in Cover Terrain, and beside a lever. Not from a Dire Wolf, because of its
+      // Keen Senses (9") (7945): "A combatant within 9" of this Monster and in their LOS cannot become Hidden" (7746).
+      const t = T(['Xi....', '......'], { X: who, W: { m: 'mon.goblin', hidden: true } }).set((s) => { s.objs.push({ id: s.nextId++, kind: 'marker', key: `${F}lever`, name: 'Test Lever', sq: 24, held: -1, acts: [`${F}lever#act.pull`] }); });
       put(t, 'W', 3, 0).start('X');
       const o = t.s.objs[0].id;
       return [t.no(`interact:${o}:${F}lever#act.pull`), t.no('spot', 'W'), t.no('hide')];
@@ -859,9 +860,9 @@ describe('Rounding, minimum values, and sizes (612 to 633)', () => {
     expect([at(2) === null, at(3) === null]).toEqual([true, false]);
     // 5 + 3 - 1 = 7, as for anyone.
     expect(put(T(['A'], { A: H(), W: wolf() }), 'W', 2, 0).set((s) => { s.units[0].sz = 2; }).start('A').dice([10, 5]).act('attack:0', 'W').u('W').hp).toBe(8);
-    // A push of 2" moves an Ogre 2".
-    const t = put(T(['A'], { A: H(), O: { m: 'mon.ogre' } }), 'O', 1, 0).start('A').act(ab('push'), 'O');
-    expect(xy(t, 'O')).toEqual([3, 0]);
+    // A push of 2" moves a Large Gloom Hulk 2". An Ogre stays where it is by its own ability, and not by its Size: "Heavy: Immune to forced movement" (8124).
+    const push = (m: string): number[] => xy(put(T(['A'], { A: H(), O: { m } }), 'O', 1, 0).start('A').act(ab('push'), 'O'), 'O');
+    expect([push('mon.gloom-hulk'), push('mon.ogre')]).toEqual([[3, 0], [1, 0]]);
   });
   /** A corridor two squares high, filled by R at columns 2 and 3 when R is Large. */
   const tunnel = (sz: number, r: { sz: number; side?: 0 | 1 }, spd = 5): Table => T(['.A......', '........', '#'.repeat(24)], { A: H(sword, [], { spd }), R: H(sword, [], { side: r.side ?? 1 }) }).set((s) => { s.units[0].sz = sz as 0; const u = s.units[1]; u.sz = r.sz as 0; stand(s, u, 2); }).start('A');
@@ -910,6 +911,13 @@ describe('Rounding, minimum values, and sizes (612 to 633)', () => {
   it('rule.2-6.changing-size (633): from Large to Medium, the four squares of the old footprint tie', () => {
     const t = T(['.A'], { A: H() }).set((s) => { s.units[0].sz = 2; });
     expect(resizePlaces(grid(t.s), buildOcc(t.s), 1, 2, 1, 0).legal).toEqual([t.sq(1, 0), t.sq(2, 0), t.sq(1, 1), t.sq(2, 1)]);
+  });
+  it('rule.2-6.changing-size (633): a change of Size that no moment begins is refused when the rules are read: on a Monster, an item, an Aura, a zone, or with an "if"', () => {
+    // "When an effect changes a combatant's Sz" a place is found for them. Nothing would do that for a rule that is simply there.
+    const size = [{ q: 'size', v: 1 }], no = (r: unknown, id = `${F}no-size`): boolean => { const l = C.problems.length; C.load({ batch: 'rules-1.size', source: '633', rules: { [id]: r } } as unknown as EffectFile); const bad = C.problems.splice(l); C.rules.delete(id); return bad.some((x) => x.includes('size')); };
+    expect([no({ mods: size }, 'sa.test-size'), no({ mods: size }, 'itm.test-size'), no({ aura: [{ r: 2, who: 'ally', mods: size }] }), no({ mods: [{ ...size[0], if: 'self.hero' }] })]).toEqual([true, true, true, true]);
+    expect(no({ on: [{ at: 'roundEnd', do: [{ op: 'zone', at: 'self', shape: { aura: 2 }, rule: { mods: size } }] }] })).toBe(true);
+    expect(no({ on: [{ at: 'roundEnd', do: [{ op: 'grant', to: 'self', rule: { mods: size }, until: 'roundEnd' }] }] })).toBe(false);
   });
   it('rule.2-6.changing-size (633): an effect that adds a Size makes a Medium Hero Large, on a footprint that holds the old square', () => {
     const t = T(['', '', '...A'], { A: H() }).start('A').act(ab('grow'));
@@ -1269,10 +1277,13 @@ describe('Cover, light, Hidden, and visibility (756 to 766)', () => {
     expect([c.no('attack:0', 'W'), c.no(`power:${F}dart`, 'W'), c.no(ab('bolt'), 'W')]).toEqual([null, null, null]);
   });
   it('rule.2-8 (756): Hidden needs Cover from every enemy with LOS, or no LOS at all', () => {
-    const hide = (rows: string[], who: Record<string, Who> = {}): boolean => T(rows, { A: H(), W: wolf(), ...who }).start('A').no('hide') === null;
+    const goblin: Who = { m: 'mon.goblin' };
+    const hide = (rows: string[], who: Record<string, Who> = {}): boolean => T(rows, { A: H(), W: goblin, ...who }).start('A').no('hide') === null;
     expect([hide(['A...W']), hide(['A.i.W']), hide(['A.#.W'])]).toEqual([false, true, true]);
     // X at (0, 4) sees A without Cover.
-    expect(hide(['A.i.W', '', '', '', 'X'], { X: wolf() })).toBe(false);
+    expect(hide(['A.i.W', '', '', '', 'X'], { X: goblin })).toBe(false);
+    // A Dire Wolf at the same place has Keen Senses (9") (7945): "A combatant within 9" of this Monster and in their LOS cannot become Hidden" (7746).
+    expect([hide(['A.i.W'], { W: wolf() }), hide(['A.#.W'], { W: wolf() })]).toEqual([false, true]);
   });
   /** A is Hidden behind an obstacle at (1, 0), and the rival R, 6" away in the same row, activates. */
   const hunt = (): Table => { const t = T(['Ai....R'], { A: H(sword, [], { hidden: true }), R: H(bow, [], { side: 1 }) }); return t.start('R'); };

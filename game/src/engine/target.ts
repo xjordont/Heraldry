@@ -170,7 +170,7 @@ function featureSquares(s: State, u: Unit, t: TargetSpec, c: Ctx, r: Half | 'mel
     const k = g.feat[q];
     if (k < 0 || (!g.type[q] && !(g.tags[q] & ~GROUND_TAGS) && !s.map.features[k].hazard)) continue;
     if (reach ? bandsFlat(g.w, u.sq, u.sz, q, 1) > reach : r !== null && distTo(s, u, q) > (r as Half)) continue;
-    if (t.los !== false && t.range !== 'global' && !losToSq(s, u, q)) continue;
+    if (t.los !== false && t.range !== 'global' && !losToSq(s, u, q, reach || r === null ? 999 : (r as Half))) continue;
     if (!f || f({ ...e, names: { ...e.names, sq: placeAt(q) } })) out.push(q);
   }
   return out;
@@ -255,9 +255,9 @@ export function objectChoices(s: State, u: Unit, t: TargetSpec, c: Ctx): number[
   const r = rangeOfSpec(s, u, t, c), f = t.if ? compile(t.if) : null, e = lookCtx(s, c);
   return s.objs.filter((o) => {
     if (o.gone || o.sq < 0) return false;
-    // Its nearest square counts, if that one is in sight (608).
+    // One pair of squares must be both near enough and in sight (608).
     const far = r === 'melee' || r === null ? 3 : r;
-    if (!(o.cells ?? [o.sq]).some((q) => distTo(s, u, q) <= far && (t.los === false || losToSq(s, u, q)))) return false;
+    if (!(o.cells ?? [o.sq]).some((q) => distTo(s, u, q) <= far && (t.los === false || losToSq(s, u, q, r === 'melee' || r === null ? 999 : r)))) return false;
     return !f || !!f({ ...e, names: { ...e.names, obj: o.id, okind: o.kind, okey: o.key } });
   }).map((o) => o.id);
 }

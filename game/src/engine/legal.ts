@@ -18,7 +18,7 @@ import { goalNo, leavers, moveNo, moverOf, pathNo, speedOf, wakesBy, type Mode, 
 import { pathTo, reach, verifyPath, type Reach } from './path.ts';
 import { HIDE } from './ops.ts';
 import { asks, best, entries, flag, globals, hasCond, memo, mods, ofPower, quelled, relates, sum, zoneEntries } from './query.ts';
-import { dirChoices, itemChoices, lookCtx, maxOf, minOf, needsDir, objectChoices, selAny, selfOrigin, selHits, selNo, shapeOf, squareChoices, tied, unitChoices, unitNo, relation } from './target.ts';
+import { dirChoices, itemChoices, lookCtx, maxOf, minOf, needsDir, objectChoices, selAny, selCells, selfOrigin, selHits, selNo, shapeOf, squareChoices, tied, unitChoices, unitNo, relation } from './target.ts';
 import { abilityMod, attacksOf, condBlocked, firedNat, freeAp, freeNrg, gear, hasTrait, helpless, hideDistance, isAlly, isEnemy, isFoe, profile, reachOf, ready, UNARMED, type Prof } from './unit.ts';
 import { rangeOf } from './attack.ts';
 import type { ActionDecl, Ask, Choice, Decision, Half, Obj, PathStep, Sel, Sq, State, TargetSpec, Uid, Unit } from './types.ts';
@@ -109,7 +109,7 @@ const offered = (s: State): Offered[] => memo(s, 'offered', () => { const l: Off
 function offerNo(s: State, u: Unit, x: Offered): No {
   const h = s.units[x.h], f = x.a.spec.for!, r = x.a.spec.reach;
   if (h.id === u.id || h.at !== 'in' || u.kind === 'monster' || !(f === 'any' || relates(s, f, h, u))) return 'Not possible.';
-  if (!(r === undefined ? near(s, u, h) : dist(s, u, h) <= num(r, lookCtx(s, actCtx(s, u, x.a, undefined, undefined, h.id))) * 2 && view(s, u, h).ok)) return 'It is too far away.';
+  if (!(r === undefined ? near(s, u, h) : dist(s, u, h) <= num(r, lookCtx(s, actCtx(s, u, x.a, undefined, undefined, h.id))) * 2 && view(s, u, h).ok)) return r === undefined ? 'It must be adjacent.' : 'It is too far away.';
   return barred(s, u, 'interact') ?? unseen(s, u, h);
 }
 export const objCtx = (s: State, u: Unit, o: Obj, act: CAct): Ctx => ctx({ self: u.id, tgt: u.id, by: u.id, own: o.own ?? u.id, ent: act.ent, ...(o.v ? { v: o.v } : {}), names: { obj: s.objs.indexOf(o), okind: o.kind, okey: o.key } });
@@ -129,7 +129,7 @@ const gripOf = (id: string): Hands => Object.fromEntries(id.split(',').filter(Bo
 
 /* ----------------------------------------------------------------- moving */
 
-const reachFor = (s: State, u: Unit, mode: Mode): Reach => memo(s, `reach${u.id}${mode}${u.used['act:waive'] ?? 0}.${u.used['act:waiveAny'] ?? 0}`, () => { const m = moverOf(s, u, mode, { act: 1 }); return reach(G2(s), occ(s), m, speedOf(s, u, mode)); });
+export const reachFor = (s: State, u: Unit, mode: Mode): Reach => memo(s, `reach${u.id}${mode}${u.used['act:waive'] ?? 0}.${u.used['act:waiveAny'] ?? 0}`, () => { const m = moverOf(s, u, mode, { act: 1 }); return reach(G2(s), occ(s), m, speedOf(s, u, mode)); });
 export function moves(s: State, id: Uid, mode: MoveMap['mode']): MoveMap {
   const u = s.units[id], max = moveNo(s, u, mode) ? 0 : speedOf(s, u, mode);
   return { mode, max, cost: max > 0 ? reachFor(s, u, mode).cost : new Int16Array(s.map.w * s.map.h).fill(-1) };
@@ -291,16 +291,38 @@ export function targets(s: State, id: Uid, button: string, sel: Sel[] = [], opts
     case 'bandage': each((t) => bandageNo(s, u, t, bandages(u)), (t) => bandaging(u, t, bandages(u))); return out;
     case 'gear': out.picks = grips(s, u).map((x) => ({ id: x.id, label: x.label })); return out;
     case 'drop': out.picks = heldItems(u).map(({ i, it }) => ({ id: String(i), label: it.name ?? C.name(it.e) })); return out;
-    default: {
-      const x = specFor(s, u, p, opts)!, t = x.specs[n.i];
-      if (n.k === 'unit') { const chosen = sel.slice(0, n.i), own = (t.together ?? t.chain) !== undefined ? part?.u ?? [] : []; for (const y of t.who === 'corpse' ? s.units : s.units.filter((z) => z.at === 'in')) if (relation(s, u, y, t.who === 'corpse' ? 'any' : t.who)) { const no = unitNo(s, u, t, x.c, y, chosen, own.includes(y.id) ? own.slice(0, own.indexOf(y.id)) : own); if (no && t.who === 'corpse') continue; out.units.push({ u: y.id, ...(no ? { no } : {}) }); } return out; }
-      if (n.k === 'square' || n.k === 'area') { out.squares = squareChoices(s, u, t, x.c, sel.slice(0, n.i)); return out; }
-      if (n.k === 'dir') { const at = sel[n.i]?.at ?? u.sq; out.squares = dirChoices(s, at, shapeOf(s, t, x.c)!, { u, t, c: x.c, chosen: sel.slice(0, n.i) }); return out; }
-      if (n.k === 'object') out.objects = objectChoices(s, u, t, x.c);
-      if (n.k === 'item') out.picks = itemChoices(s, u, t, x.c).map((i) => ({ id: String(i), label: u.items[i].name ?? C.name(u.items[i].e) }));
-      return out;
-    }
+    default: { const x = specFor(s, u, p, opts)!; return answers(s, u, x.specs[n.i], x.c, n, sel, part, out); }
   }
+}
+/** Fills in the legal answers to one need of a target specification. */
+function answers(s: State, u: Unit, t: TargetSpec, c: Ctx, n: Need, sel: Sel[], part: Sel | undefined, out: Targets): Targets {
+  if (n.k === 'unit') { const chosen = sel.slice(0, n.i), own = (t.together ?? t.chain) !== undefined ? part?.u ?? [] : []; for (const y of t.who === 'corpse' ? s.units : s.units.filter((z) => z.at === 'in')) if (relation(s, u, y, t.who === 'corpse' ? 'any' : t.who)) { const no = unitNo(s, u, t, c, y, chosen, own.includes(y.id) ? own.slice(0, own.indexOf(y.id)) : own); if (no && t.who === 'corpse') continue; out.units.push({ u: y.id, ...(no ? { no } : {}) }); } return out; }
+  if (n.k === 'square' || n.k === 'area') { out.squares = squareChoices(s, u, t, c, sel.slice(0, n.i)); return out; }
+  if (n.k === 'dir') { const at = sel[n.i]?.at ?? u.sq; out.squares = dirChoices(s, at, shapeOf(s, t, c)!, { u, t, c, chosen: sel.slice(0, n.i) }); return out; }
+  if (n.k === 'object') out.objects = objectChoices(s, u, t, c);
+  if (n.k === 'item') out.picks = itemChoices(s, u, t, c).map((i) => ({ id: String(i), label: u.items[i].name ?? C.name(u.items[i].e) }));
+  return out;
+}
+/** Legal answers to a question whose domain is 'sel': to the first of its choices that `sel` leaves open. */
+export function selects(s: State, ask: Ask, sel: Sel[] = [], part?: Sel): Targets {
+  const u = s.units[ask.u], specs = (ask.ctx.specs ?? []) as TargetSpec[], c = ask.ctx.c as Ctx, l: Need[] = [];
+  // Its answer has to name the origin of a cone or a line as well, which is then the only square on offer.
+  for (const n of ask.domain === 'sel' && u ? specNeeds(s, u, specs, c) : []) { if (n.k === 'dir' && !l.some((x) => x.i === n.i)) l.push({ k: 'area', i: n.i, label: specs[n.i].label ?? 'Place the area', min: 1, max: 1 }); l.push(n); }
+  const n = l.find((x) => !met(x, sel)), out: Targets = { units: [], squares: [], objects: [], picks: [], min: n?.min ?? 0, max: n?.max ?? 0, ...(n ? { need: n } : {}) };
+  return n ? answers(s, u, specs[n.i], c, n, sel, part, out) : out;
+}
+/** The squares that the area on the table covers when it is placed there: the last one that `sel` places or turns. Only its origin while the direction is open. */
+export function area(s: State, id: Uid, button: string, sel: Sel[], opts?: string[]): Sq[] {
+  const u = s.units[id], x = specFor(s, u, parse(u, button), opts);
+  if (!x || !on(u)) return [];
+  for (let i = x.specs.length - 1; i >= 0; i--) {
+    const t = x.specs[i], sh = t.t === 'area' ? shapeOf(s, t, x.c) : null, own = !!sh && selfOrigin(t, sh);
+    if (!sh || (!own && sel[i]?.at === undefined) || (own && i < sel.length - 1 && sel[i]?.dir === undefined)) continue;
+    const at = sel[i]?.at ?? u.sq;
+    if (needsDir(sh) && sel[i]?.dir === undefined) return own ? [] : [at];
+    return selCells(s, u, t, { ...sel[i], at }, x.c);
+  }
+  return [];
 }
 /** Turns a button and its choices into a declaration. It may still be illegal: `check` decides. */
 export function declare(s: State, id: Uid, button: string, sel: Sel[] = [], opts?: string[]): ActionDecl {
@@ -327,6 +349,18 @@ export function declare(s: State, id: Uid, button: string, sel: Sel[] = [], opts
 const bestAb = (s: State, u: Unit): 'STR' | 'DEX' => { const g = probe(s), a = (ab: 'STR' | 'DEX'): number => checkOdds(g, { u: u.id, ab, kind: 'trip', why: '', dis: ['Trip'] }); return a('DEX') > a('STR') ? 'DEX' : 'STR'; };
 const sweepAll = (s: State, u: Unit, d: Omit<AtkDecl, 't'>): Uid[] => s.units.filter((t) => t.at === 'in' && !t.still && !targetNo(s, u, t, { ...d, t: [t.id], sweep: true })).map((t) => t.id);
 
+/** An attack that has a button: its id, its declaration without the target, and its name. */
+export interface Way { id: string; d: Omit<AtkDecl, 't'>; label: string }
+const wayOf = (a: ReturnType<typeof attacksOf>[0]): Way => ({ id: a.nat ? `nat:${a.nat}${a.how === 'melee' ? '' : `/${a.how}`}` : `attack:${a.w}${a.how === 'thrown' ? ':thrown' : ''}`, d: { w: a.w, ...(a.nat ? { nat: a.nat } : {}), how: a.how }, label: a.how === 'thrown' && a.w >= 0 && !a.p.traits.includes('ranged') ? `${a.p.name} (thrown)` : a.p.name });
+/** Two Light weapons together, in the hands or thrown. */
+function pairOf(s: State, u: Unit): Way[] {
+  const l = u.weapons.length === 2 ? [0, 1].map((i) => gear(s, u).weapons[i]) : [];
+  if (!l.length || !l.every((p) => p && hasTrait(p, 'light') && !hasTrait(p, 'ranged'))) return [];
+  const label = `${l[0].name} and ${l[1].name}`, d = { w: 0, w2: 1 };
+  return [{ id: 'attack:0+1', d: { ...d, how: 'melee' }, label }, ...(l.every((p) => hasTrait(p, 'thrown')) ? [{ id: 'attack:0+1:thrown', d: { ...d, how: 'thrown' as const }, label: `${label} (thrown)` }] : [])];
+}
+/** Every attack that has a button now. */
+export const attackWays = (s: State, u: Unit): Way[] => [...attacksOf(s, u).map(wayOf), ...pairOf(s, u)];
 function attackButtons(s: State, u: Unit): ActionButton[] {
   const out: ActionButton[] = [], ap = apFor(s, u, 'attack');
   const foes = s.units.filter((t) => t.at === 'in' && isFoe(s, u, t));
@@ -349,12 +383,10 @@ function attackButtons(s: State, u: Unit): ActionButton[] {
     if (a.how === 'melee' && a.p.traits.includes('sweep')) { const n = sweepAll(s, u, d); opts.push({ id: 'sweep', label: 'Sweep: every enemy within reach', ...(n.length ? {} : { no: 'No enemy is within reach.' }) }); }
     if (a.p.choice) for (const t of a.p.choice) opts.push({ id: `type:${t}`, label: t[0].toUpperCase() + t.slice(1) });
     opts.push(...extra(d));
-    add(a.nat ? `nat:${a.nat}${a.how === 'melee' ? '' : `/${a.how}`}` : `attack:${a.w}${a.how === 'thrown' ? ':thrown' : ''}`, d, a.how === 'thrown' && a.w >= 0 && !a.p.traits.includes('ranged') ? `${a.p.name} (thrown)` : a.p.name, a.p.ent, opts);
+    const y = wayOf(a);
+    add(y.id, d, y.label, a.p.ent, opts);
   }
-  if (u.weapons.length === 2) {
-    const l = [0, 1].map((i) => gear(s, u).weapons[i]);
-    if (l.every((p) => p && hasTrait(p, 'light') && !hasTrait(p, 'ranged'))) { add('attack:0+1', { w: 0, w2: 1, how: 'melee' }, `${l[0].name} and ${l[1].name}`, 'trait.light', extra({ w: 0, w2: 1, how: 'melee' })); if (l.every((p) => hasTrait(p, 'thrown'))) add('attack:0+1:thrown', { w: 0, w2: 1, how: 'thrown' }, `${l[0].name} and ${l[1].name} (thrown)`, 'trait.light', extra({ w: 0, w2: 1, how: 'thrown' })); }
-  }
+  for (const y of pairOf(s, u)) add(y.id, y.d, y.label, 'trait.light', extra(y.d));
   return out;
 }
 /** Activated abilities open to a combatant: its own rules, and those that the scenario gives to everyone. */
@@ -433,14 +465,14 @@ export function actions(s: State, id: Uid): ActionButton[] {
   add('wait', 'other', 'Wait', b);
   return endButton(s, u, out);
 }
-/** A rule that takes an action away (key noUse). `free` is every action that costs 0 AP. */
+/** A rule that takes an action away (key noUse). `free` is every action that costs 0 AP, `interact` covers a change of gear and Bandages, and Bandages from the bag are an item as well. */
 function useNo(s: State, u: Unit, kind: string, ap: number | undefined): No {
   if (kind === 'end' || kind === 'drop') return null;
-  for (const k of [kind, ...(kind === 'gear' ? ['interact'] : []), ...(ap === 0 ? ['free'] : [])]) for (const m of mods(s, 'noUse', u.id)) if (String(m.m.raw).split(' ').includes(k)) return `${m.en.r.name} prevents that.`;
+  for (const k of [...kind.split(' '), ...(kind === 'gear' || kind === 'bandage' ? ['interact'] : []), ...(ap === 0 ? ['free'] : [])]) for (const m of mods(s, 'noUse', u.id)) if (String(m.m.raw).split(' ').includes(k)) return `${m.en.r.name} prevents that.`;
   return null;
 }
-const KIND: Record<string, string> = { nat: 'attack', wake: 'interact', bandage: 'interact' };
-const kindOf = (u: Unit, id: string): string => { const [k, r] = id.split(':'); return k === 'item' && isScroll(u.items[Number(r)]?.e ?? '') ? 'scroll' : k === 'ability' && C.acts.get(actPath(id.slice(8)))?.spec.interact ? 'interact' : KIND[k] ?? k; };
+const KIND: Record<string, string> = { nat: 'attack', wake: 'interact' };
+const kindOf = (u: Unit, id: string): string => { const [k, r] = id.split(':'), e = k === 'item' ? u.items[Number(r)]?.e ?? '' : ''; return isScroll(e) ? 'scroll' : e === 'gear.bandages' ? 'item bandage' : k === 'ability' && C.acts.get(actPath(id.slice(8)))?.spec.interact ? 'interact' : KIND[k] ?? k; };
 /** Something to do, and one that spends AP. Dropping something does not count. */
 const real = (b: ActionButton): boolean => !b.no && b.id !== 'end' && b.id !== 'drop', paid = (b: ActionButton): boolean => real(b) && b.cost.ap > 0;
 function endButton(s: State, u: Unit, out: ActionButton[]): ActionButton[] {
@@ -484,7 +516,7 @@ export function actionNo(s: State, id: Uid, a: ActionDecl): No {
   const u = s.units[id], g = probe(s);
   if (u && mods(s, 'noUse', id).length) {
     const free = (a.k === 'ability' ? C.acts.get(actPath(a.r)) : a.k === 'interact' ? C.acts.get(a.how) : a.k === 'item' ? C.uses.get(u.items[a.i]?.e) : undefined)?.spec.cost.ap === 0;
-    const no = useNo(s, u, a.k === 'ability' ? kindOf(u, `ability:${a.r}`) : KIND[a.k] ?? a.k, free ? 0 : undefined);
+    const no = useNo(s, u, a.k === 'ability' ? kindOf(u, `ability:${a.r}`) : a.k === 'item' ? kindOf(u, `item:${a.i}`) : KIND[a.k] ?? a.k, free ? 0 : undefined);
     if (no) return no;
   }
   const T = (t: Uid): Unit | null => s.units[t] ?? null;

@@ -54,7 +54,7 @@ export function battle(map: MapData, seed = 1, heroes = 4, monsters = 24, o: { r
   const disc = (c: Sq, r: number): Sq[] => { const x = c % w, y = (c / w) | 0, out: Sq[] = []; for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) if (i * i + j * j <= r * r + r * 0.6 && x + i >= 0 && y + j >= 0 && x + i < w && y + j < h) out.push((y + j) * w + x + i); return out; };
   const zones: Zone[] = [{ id: 1, r: 'demo', own: 0, side: 0, name: 'Bless', cells: disc(units[0].sq, 3), on: units[0].id, radius: 6, until: 'game' as never }, { id: 2, r: 'demo', own: 5, side: 1, name: 'Wall of Vines', cells: disc(at(0.7, 0.55), 2).filter((s) => map.type[s] < 3), until: 'game' as never, hazard: true }];
   if (map.dark) for (const u of units.filter((x) => x.side !== 2)) zones.push({ id: 10 + u.id, r: 'demo', own: u.id, side: u.side, name: '', cells: disc(u.sq, 4), until: 'game' as never, light: true });
-  return { map, units, objs, zones, groups, patches: [], terrKey: `${map.id}:0`, round: 3, turnNo: 1 } as unknown as State;
+  return { map, units, objs, zones, groups, patches: [], terrKey: `${map.id}:0`, round: 3, turnNo: 1, global: [], scen: {} } as unknown as State;
 }
 
 /** A round of blows, walks, and bad luck for the playback. */

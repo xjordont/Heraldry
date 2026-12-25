@@ -1440,6 +1440,25 @@ describe('rule.5-7: Multiple Attacks', () => {
     t.dice([6, 5], [6, 3]).act('attack:0', 'B');
     expect([t.left, hurt(t, 'B') - was]).toEqual([0, 10]);
   });
+  it('rule.5-7 (1762): two Light weapons make one attack, also when a rule grants "one melee weapon attack"', () => {
+    // 3590: "To attack with two Light weapons, declare both weapons, their damage types, and one target ... This is one attack". Two Baselards: 5 or 2, + STR 2. A keeps 7.
+    const more = R('inside', { acts: [{ id: 'go', name: 'Again', cost: { ap: 1 }, target: [{ t: 'unit', who: 'enemy', range: 'melee' }], do: [{ op: 'attack', who: 'self', at: 't0', how: 'melee' }] }] });
+    const t = duel({ plain: [2, 2, 0, 0], ...gear(it1('wpn.baselard'), it1('wpn.baselard')), rules: [more] }, TOUGH);
+    t.dice([6, 5], [6, 2]).say('0+1|', '7').act(press('inside'), 'B');
+    expect([t.left, hurt(t, 'B'), t.u('A').ap, t.u('A').chain]).toEqual([0, 7, 2, 1]);
+    // One of them alone could make it as well.
+    const q = t.asked.find((x) => x.options.some((o) => o.id.startsWith('0+1|')))!;
+    expect(q.options.map((o) => o.id.split('|')[0])).toEqual(['0', '1', '0+1']);
+    // A club is not Light, so that there is no pair.
+    const u = duel({ plain: [2, 2, 0, 0], ...gear(it1('wpn.baselard'), CLUB), rules: [more] }, TOUGH).say('0|').dice([6, 5]).act(press('inside'), 'B');
+    expect([u.left, hurt(u, 'B'), u.asked.some((x) => x.options.some((o) => o.id.startsWith('0+1|')))]).toEqual([0, 7, false]);
+  });
+  it("rule.5-7 (1762): and in a Reaction's attack, where each roll has what the rule gives it", () => {
+    // No Escape (2765): one attack before the enemy moves, with Disadvantage: 5 and 3 keep 3, and 6 and 4 keep 4, each + STR 2.
+    const stay = R('stay', { reacts: [{ id: 'stay', name: 'Stay', on: 'declare', cost: { ap: 1 }, if: 'atk.attack && enemy(self, by)', protects: 'none', do: [{ op: 'attack', who: 'self', at: 'by', how: 'melee', dis: true, chain: false }] }] });
+    const t = table({ rows: ['AB..'], who: { A: { plain: [2, 2, 0, 0], ...gear(it1('wpn.baselard'), it1('wpn.baselard')), rules: [stay] }, B: foe({ ...SWORDSMAN, hp: 60 }) } }).say('stay', '0+1|', '6').start('B').dice([6, 5], [6, 3], [6, 6], [6, 4], [10, 1]).act('attack:0', 'A');
+    expect([t.left, hurt(t, 'B'), t.u('A').ap]).toEqual([0, 6, 2]);
+  });
   it('rule.5-7 (1762): a Sweep is one attack, however many it targets', () => {
     // Scourge (Agile, Finesse, Sweep; STR 2, DEX 3). Sweep: one die with Disadvantage, 6 and 4 keep 4: 4 + 3 = 7 to each. Then an Agile second attack with one die.
     const t = table({ rows: ['BAC'], who: { A: { plain: [2, 3, 0, 0], ...gear(it1('wpn.scourge')) }, B: foe(TOUGH), C: foe(TOUGH) } }).start('A');

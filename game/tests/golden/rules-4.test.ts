@@ -25,7 +25,7 @@ const act = (id: string, target: TargetSpec[] | undefined, ...ops: Op[]) => ({ i
 const thp = (n: number): Op => ({ op: 'thp', to: 'self', n });
 const react = (name: string, r: Partial<ReactSpec>): RuleSpec => ({ name, reacts: [{ id: name.toLowerCase().replace('test ', ''), on: 'declare', cost: { ap: 1 }, ...r } as ReactSpec] });
 const strike: Op[] = [{ op: 'attack', who: 'self', at: 'by', how: 'melee' }];
-const ECHO = `${F}echo`, BOLT = 'pow.arcane.arcane-bolt', DART = 'pow.arcane.arcane-dart', S_BOLT = 'scr.arcane.t1.scroll-of-arcane-bolt', S_SHIELD = 'scr.arcane.t1.scroll-of-shield';
+const ECHO = `${F}echo`, BOLT = 'pow.arcane.arcane-bolt', DART = 'pow.arcane.arcane-dart', S_BOLT = 'scr.arcane.t1.scroll-of-arcane-bolt', S_SHIELD = 'scr.arcane.t1.scroll-of-shield', S_WORD = 'scr.divine.t1.scroll-of-healing-word';
 
 const FIXTURE = {
   batch: 'rules-4.fixture', source: '1164-1469',
@@ -63,6 +63,17 @@ const FIXTURE = {
     [`${F}counter`]: react('Test Counter', { if: 'enemy(self, by)', protects: 'none', do: strike }), [`${F}later`]: react('Test Later', { if: 'enemy(self, by)', protects: 'none', after: true, do: strike }),
     [`${F}aegis`]: react('Test Aegis', { protects: 'self', effect: { k: 'none' }, do: [{ op: 'grant', to: 'self', rule: { name: 'Test Aegis', mods: [{ q: 'av', v: 2 }] }, until: 'roundEnd' }] }),
     [`${F}vanish`]: react('Test Vanish', { protects: 'none', if: 'same(tgt, self)', do: [{ op: 'teleport', who: 'self', d: 6 }] }), [`${F}bar`]: react('Test Bar', { on: 'leave', protects: 'none', do: [{ op: 'teleport', who: 'self', d: 6 }] }), [`${F}net`]: react('Test Net', { on: 'leave', protects: 'none', do: [{ op: 'cond', to: 'by', c: 'immobilized' }] }),
+    // Sanctuary (6000): an enemy that attacks its holder makes a SPI Check, and on a failure must choose another target. The second is any enemy's 1 HP for an attack on anybody.
+    [`${F}ward`]: { name: 'Test Ward', on: [{ at: 'attackDeclared', who: 'enemy', if: 'atk.at(self)', do: [{ op: 'check', who: 'by', ab: 'SPI', fail: [{ op: 'divert', who: 'self' }] }] }] },
+    [`${F}toll`]: { name: 'Test Toll', on: [{ at: 'attackDeclared', who: 'enemy', do: [{ op: 'lose', to: 'by', roll: '1' }] }] },
+    // Firm Stance (2621): it waits for the forced movement or the Prone of the source, and ignores that one.
+    [`${F}firm`]: react('Test Firm', { if: 'same(tgt, self)', protects: 'self', commit: 'force', effect: { k: 'none' } }),
+    [`${F}bash`]: { name: 'Test Bash', on: [{ at: 'attackDamaged', do: [{ op: 'push', to: 'tgt', d: 2 }, { op: 'cond', to: 'tgt', c: 'prone' }] }] },
+    [`${F}topple`]: { name: 'Test Topple', on: [{ at: 'attackDamaged', do: [{ op: 'cond', to: 'tgt', c: 'prone' }] }] },
+    // It waits for damage, once each round: 4 Temporary HP.
+    [`${F}oath`]: react('Test Oath', { if: 'same(tgt, self)', protects: 'none', commit: 'damaged', limit: 'round', effect: { k: 'none' }, do: [thp(4)] }),
+    // Its user strikes everybody beside them, whoever has attacked.
+    [`${F}spite`]: react('Test Spite', { if: 'enemy(self, by)', protects: 'none', do: [{ op: 'attack', who: 'self', at: 'enemies(self, adj)', how: 'melee' }] }),
     [`${F}snap`]: react('Test Snap', { protects: 'none', if: 'same(tgt, self)', after: true, do: [{ op: 'attack', who: 'self', at: 'by', how: 'ranged' }] }),
   },
 } as unknown as EffectFile;
@@ -77,6 +88,8 @@ beforeAll(async () => {
   if (!C.powers.has(BOLT)) powers[BOLT] = { id: BOLT, ...bolt(20, '1d12 + INT', 'lightning') };
   if (!C.powers.has(S_BOLT)) powers[S_BOLT] = { id: S_BOLT, ...bolt(20, '1d8', 'lightning') };
   if (!C.powers.has(S_SHIELD)) powers[S_SHIELD] = { id: S_SHIELD, react: { on: 'declare', protects: 'self', if: 'atk.attack', effect: { k: 'none' } }, do: [{ op: 'grant', to: 'self', rule: { name: 'Scroll of Shield', mods: [{ q: 'av', v: 3 }] }, until: 'roundEnd' }] };
+  // 4569, for its reader alone: 1d4 HP once the damage has come.
+  if (!C.powers.has(S_WORD)) powers[S_WORD] = { id: S_WORD, react: { on: 'declare', if: 'same(tgt, self)', protects: 'none', commit: 'damaged', effect: { k: 'none' } }, do: [{ op: 'heal', to: 'self', roll: '1d4' }] };
   // A Reaction Power of 1 AP and 1 NRG that waits until its user has been damaged, and then gives 4 Temporary HP.
   powers[ECHO] = { id: ECHO, react: { on: 'declare', if: 'same(tgt, self)', protects: 'none', commit: 'damaged', effect: { k: 'none' } }, do: [thp(4)] };
   const printed = D.power;
@@ -1215,6 +1228,64 @@ describe('4.5 Reactions (1425 to 1453)', () => {
     expect(at(t, 'held')).toBeGreaterThanOrEqual(0);
     expect([t.left, t.u('A').hp, t.u('E').hp, t.u('A').ap, reacts(t, 'A').length]).toEqual([0, 18, 17, 1, 1]);
   });
+  it('rule.4-5 (1433): a Reaction to forced movement or Prone is committed before the damage dice, and stops only that one', () => {
+    // 2621: "If responding to a damaging source, declare before its damage dice under 4.5. ... Effect: Ignore that forced movement or application of Prone."
+    const bash = (rules: string[], ...d: [number, number][]): Table => T(['AE....'], { A: H(CLUB, rules), E: E(CLUB, ['bash']) }).say('firm').start('E').dice(...d).act('attack:0', 'A');
+    // 3 damage, then a Push of 2" away from E, which is ignored, and then Prone, which is another application.
+    const t = T(['.EA...'], { A: H(CLUB, ['firm']), E: E(CLUB, ['bash']) }).say('firm').start('E').dice([4, 3]).act('attack:0', 'A');
+    expect([t.left, t.u('A').hp, xy(t, 'A'), has(t, 'A', 'prone'), t.u('A').ap, t.u('A').apHeld]).toEqual([0, 17, [2, 0], true, 2, 0]);
+    expect(at(t, 'react')).toBeLessThan(at(t, 'damage.roll'));
+    // Without it, A goes 2" and falls Prone.
+    const u = T(['.EA...'], { A: H(), E: E(CLUB, ['bash']) }).start('E').dice([4, 3]).act('attack:0', 'A');
+    expect([xy(u, 'A'), has(u, 'A', 'prone')]).toEqual([[4, 0], true]);
+    // An attack that only makes A Prone.
+    const p = T(['.EA...'], { A: H(CLUB, ['firm']), E: E(CLUB, ['topple']) }).say('firm').start('E').dice([4, 3]).act('attack:0', 'A');
+    expect([p.left, p.u('A').hp, has(p, 'A', 'prone'), p.u('A').ap, p.u('A').apHeld]).toEqual([0, 17, false, 2, 0]);
+    // A Total Miss moves nobody: "release the commitments without spending them".
+    const m = bash(['firm'], [4, 1]);
+    expect([m.left, m.u('A').hp, has(m, 'A', 'prone'), m.u('A').ap, m.u('A').apHeld, m.evs('react.release').length]).toEqual([0, 20, false, 3, 0, 1]);
+  });
+  /**
+   * E attacks A, who commits `rx`. Then A's friend C strikes E, and F, beside A, answers that by striking A before the first attack is rolled. That
+   * attack has its own window, in which `rx` is still committed to the first one. Every club rolls 2 or 3.
+   */
+  const inside = (a: Who, rx: string, ...d: [number, number][]): { t: Table; late: string[] } => {
+    const t = T(['EAF...', 'C.....'], { A: a, C: H(CLUB, ['counter']), E: E(), F: E(CLUB, ['spite']) }).start('E').dice(...d);
+    t.stop = true;
+    t.act('attack:0', 'A');
+    let late: string[] | null = null;
+    const lined = [rx, 'counter', 'spite'];
+    for (let i = 0; i < 20 && t.s.ask && t.s.ask.point !== 'act'; i++) {
+      const q = t.s.ask, o = lined.length ? q.options.find((x) => x.id.includes(lined[0])) : undefined;
+      if (o) { lined.shift(); t.answer(o.id); continue; }
+      if (!lined.length && q.point === 'react' && q.options.some((x) => x.u === t.id('A'))) late ??= q.options.filter((x) => x.u === t.id('A')).map((x) => x.id);
+      t.answer('no');
+    }
+    expect(lined).toEqual([]);
+    return { t, late: late ?? [] };
+  };
+  it('rule.4-5 (1433): a limited use that is committed to one source cannot be committed to another', () => {
+    // "Committed resources cannot be voluntarily spent or committed elsewhere". F's attack on A: 2. C's attack on E: 3. E's attack on A: 2, and now the oath gives 4.
+    const { t, late } = inside(H(CLUB, ['oath']), 'oath', [4, 2], [4, 3], [4, 2]);
+    expect(late.some((x) => x.includes('react.dodge'))).toBe(true);
+    expect(late.filter((x) => x.includes('oath'))).toEqual([]);
+    expect([t.left, t.u('A').hp, t.u('A').thp, t.u('A').ap, t.u('A').apHeld]).toEqual([0, 16, 4, 2, 0]);
+  });
+  it('rule.4-5 (1433): nor can the last copy of a scroll, or a second scroll in the same round (4473)', () => {
+    // 4473: "A Hero may use no more than 1 scroll per round." A has 20 HP, less 2 and 2. A Hero without a class reads it with Disadvantage (4468): 12 heals 3.
+    for (const items of [[{ e: 'wpn.club', q: 1 }, { e: S_WORD, q: 1 }], [{ e: 'wpn.club', q: 1 }, { e: S_WORD, q: 2 }]]) {
+      const { t, late } = inside(H(items), S_WORD, [4, 2], [4, 3], [4, 2], [20, 12], [20, 13], [4, 3]);
+      expect(late.filter((x) => x.includes('scr.'))).toEqual([]);
+      expect([t.left, t.u('A').hp, t.u('A').ap, t.u('A').items.find((x) => x.e === S_WORD)?.q ?? 0]).toEqual([0, 19, 2, items[1].q - 1]);
+    }
+  });
+  it('rule.4-5 (1433): a scroll whose trigger never comes is kept, and may still be read this round', () => {
+    // A Total Miss does no damage. Then 2 damage, a Casting Check of 12, and 1d4 = 3, of which 2 are missing.
+    const t = pair(H([{ e: 'wpn.club', q: 1 }, { e: S_WORD, q: 1 }]), [S_WORD, S_WORD]).dice([4, 1]).act('attack:0', 'A');
+    expect([t.left, t.u('A').ap, t.u('A').apHeld, t.u('A').items.find((x) => x.e === S_WORD)?.q]).toEqual([0, 3, 0, 1]);
+    t.dice([4, 2], [4, 3], [20, 12], [20, 13], [4, 3]).act('attack:0', 'A');
+    expect([t.left, t.u('A').hp, t.u('A').ap, t.u('A').items.some((x) => x.e === S_WORD && x.q > 0)]).toEqual([0, 20, 2, false]);
+  });
   it('rule.4-5 (1437): a granted attack has its own declaration window', () => {
     // E answers A's attack with one of its own, which A may Dodge: 12.
     const t = T(['AE....'], { A: H(), E: E(CLUB, ['later']) }).say('later', 'react.dodge').start('A').dice([4, 3], [4, 2], [20, 12]).act('attack:0', 'E');
@@ -1324,6 +1395,47 @@ describe('4.6 Illegal Actions (1455 to 1467)', () => {
     expect(t.no('attack:0', 'G')).not.toBeNull();
     expect(() => t.act('attack:0', 'G')).toThrow();
     expect([t.u('A').ap, t.u('G').hp]).toEqual([3, 6]);
+  });
+  /** A stands between E and F, and attacks E, who is warded. */
+  const warded = (e: string[] = ['ward'], f: string[] = []): Table => T(['.EAF..', '......'], { A: H(), E: E(CLUB, e), F: E(CLUB, f) }).start('A');
+  it('rule.4-6 (1457): a target rejected by a failed Check stays ineligible for that action, and another one must be chosen', () => {
+    // "If a failed Check forces that action to choose another target, the rejected target remains ineligible for that action." SPI 11 fails, and 3 damage goes to F.
+    const t = warded().dice([20, 11], [4, 3]);
+    t.stop = true; t.act('attack:0', 'E');
+    expect(t.s.ask?.point).toBe('units');
+    expect(t.s.ask!.options.map((o) => o.u)).toEqual([t.id('F')]);
+    t.stop = false; t.answer(String(t.id('F')));
+    expect([t.left, t.u('E').hp, t.u('F').hp, t.u('A').ap]).toEqual([0, 20, 17, 2]);
+    // The next attack is another action: E may be chosen again, and 12 passes.
+    t.dice([20, 12], [4, 2], [4, 3]).act('attack:0', 'E');
+    expect([t.left, t.u('E').hp]).toEqual([0, 18]);
+  });
+  it('rule.4-6 (1457): without another legal target the attack is lost, and its AP stays spent', () => {
+    // 6000: "If no other legal target exists, the attack is lost and its costs are not refunded."
+    const t = T(['.EA..F'], { A: H(), E: E(CLUB, ['ward']), F: E() }).start('A').dice([20, 11]).act('attack:0', 'E');
+    expect([t.left, t.u('E').hp, t.u('F').hp, t.u('A').ap, t.evs('damage.roll').length]).toEqual([0, 20, 20, 2, 0]);
+  });
+  it('rule.4-6 (1457): a Sweep that also hits others goes on without the rejected target', () => {
+    // R-200: one Check for the attack, and on a failure only the warded combatant is removed. A flail with Sweep and STR 3 has Disadvantage: 5 and 2, 2 + 3 = 5 for F.
+    const t = T(['.EAF..', '......'], { A: H(one('wpn.flail'), [], { plain: [3, 0, 0, 0] }), E: E(CLUB, ['ward']), F: E() }).start('A').dice([20, 11], [8, 5], [8, 2]).act('attack:0', { opts: ['sweep'] });
+    expect([t.left, t.u('E').hp, t.u('F').hp, t.u('A').ap]).toEqual([0, 20, 15, 2]);
+  });
+  it('rule.4-6 (1457): the new target is guarded by its own ward', () => {
+    // 6000: "whenever an enemy declares an attack against the warded ally". 11 for E, and then 12 for F: 3 damage.
+    const t = warded(['ward'], ['ward']).dice([20, 11], [20, 12], [4, 3]).act('attack:0', 'E');
+    expect([t.left, t.u('E').hp, t.u('F').hp, t.u('A').ap]).toEqual([0, 20, 17, 2]);
+    // 11 for both: E is not eligible again, and nobody else is there.
+    const u = warded(['ward'], ['ward']).dice([20, 11], [20, 11]).act('attack:0', 'E');
+    expect([u.left, u.u('E').hp, u.u('F').hp, u.u('A').ap]).toEqual([0, 20, 20, 2]);
+  });
+  it('rule.4-6 (1457): it is still the same attack, for whoever has answered it already', () => {
+    // F's rule asks for 1 HP for each attack of an enemy: once.
+    const t = warded(['ward'], ['toll']).dice([20, 11], [4, 3]).act('attack:0', 'E');
+    expect([t.left, t.u('A').hp, t.u('F').hp]).toEqual([0, 19, 17]);
+  });
+  it('rule.4-6 (1457): the rejected combatant cannot step back in with a Reaction', () => {
+    const t = warded(['ward', 'swap']).say('swap').dice([20, 11], [4, 3]).act('attack:0', 'E');
+    expect([t.left, offered(t, 'swap'), t.u('E').hp, t.u('F').hp]).toEqual([0, false, 20, 17]);
   });
   it('rule.4-6 (1463): an action whose target is no longer legal when it resolves has no effect, and its AP stays spent', () => {
     // E leaves with a Reaction to the attack. No damage die is rolled.

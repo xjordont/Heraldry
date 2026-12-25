@@ -112,7 +112,7 @@ defOps({
         } else if (normal) g.push('strike', a);
         return;
       }
-      case 5: { const r = take(f) as CheckResult | null, t = s.units[v.t as Uid]; if (r && !r.ok) endCond(g, t, 'hidden', { why: 'found', by: u.id }); return g.drop(); }
+      case 5: { const r = take(f) as CheckResult | null, t = s.units[v.t as Uid]; if (r && !r.ok) endCond(g, t, 'hidden', { why: 'found', explicit: true, by: u.id }); return g.drop(); }
       default: take(f); return g.drop();
     }
   },
