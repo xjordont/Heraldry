@@ -10,7 +10,7 @@ import { setName } from '../engine/ops.ts';
 import { canPlace, distHalf, sight, SIGHT } from '../engine/geom.ts';
 import * as legal from '../engine/legal.ts';
 import { moverOf } from '../engine/move.ts';
-import { attackOdds } from '../engine/odds.ts';
+import { attackOdds, declared } from '../engine/odds.ts';
 import { pathTo, reach, type Reach } from '../engine/path.ts';
 import { mockPower } from '../engine/preview.ts';
 import { flag } from '../engine/query.ts';
@@ -526,7 +526,9 @@ export function aim(t: Turn, b: ActionButton): { v: number; act: ActionDecl; on:
     const r = reached(s, u, specs, sel, c), x: Ctx = { ...c, names: { ...(c.names ?? {}) }, sel };
     setName(x, 'area', r.area); if (r.cells) setName(x, 'cells', r.cells); if (r.point >= 0) setName(x, 'point', r.point);
     x.tgt = r.tg[0] ?? r.area[0] ?? x.self;
-    const src = mockPower(s, u, ent, k, specs, { tg: r.tg, aff: r.aff }, prog, x), e = effect(l, u, prog, x, src);
+    const src = mockPower(s, u, ent, k, specs, { tg: r.tg, aff: r.aff }, prog, x), y = k === 'power' || k === 'scroll' ? info(ent) : null;
+    // What answers the declaration, such as Empowered Cantrip, has a say in the damage. Nearly always nothing does, and that costs nothing.
+    const ready = y && src.damaging ? declared(s, src, 'castDeclared', { tier: y.tier, trad: y.trad, kind: ent }) : null, e = effect(l, u, prog, x, ready?.src ?? src, ready?.s);
     let p = sure;
     if (k !== 'item' && k !== 'ability' && src.harmful && castCover(s, u, specs, sel, c, src)) p *= p;
     // An enemy who can still answer is hit less often.

@@ -274,3 +274,12 @@ it('bg.sailor (2438, 2443): +1 STR and the printed kit, and rubble on the same r
   const go = (rules: string[], extra: boolean): number => { const t = put(['A......'], { A: hero(rules, { spd: 12 }) }); paint(t, [[1, 0], [2, 0]], ['difficult'], ['rain']); if (extra) paint(t, [[1, 0], [2, 0]], ['difficult']); return costs(t, 2); };
   expect([go(['bg.sailor'], false), go(['bg.sailor'], true), go([], false)]).toEqual([2, 4, 4]);
 });
+
+it('bg.noble (2563): one Noble who has left the battlefield is enough while the other lies Knocked Out, it is paid once, and not to the party that lost', () => {
+  const end = (winner: 0 | 1, a: Partial<Who>, at: 'in' | 'escaped' | 'dead'): number[] => {
+    const t = put(['A..C...B'], { A: hero(['bg.noble'], a), C: hero(['bg.noble'], { hp: 0 }), B: foe() }, { apl: 3 });
+    t.set((s) => { s.units[t.id('A')].at = at; }).run((g) => conclude(g, { winner, grade: 'win', why: 'test', coins: [10, 10], detail: { accounts: [{ coins: 10, items: [], lines: [], cut: 0 }, { coins: 10, items: [], lines: [], cut: 0 }] } }));
+    return t.s.over!.coins;
+  };
+  expect([end(0, {}, 'escaped'), end(0, {}, 'in'), end(0, { hp: 0 }, 'in'), end(0, {}, 'dead'), end(1, {}, 'in')]).toEqual([[16, 10], [16, 10], [10, 10], [10, 10], [10, 10]]);
+});

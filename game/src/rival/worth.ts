@@ -12,7 +12,7 @@ import { G2 } from '../engine/space.ts';
 import { lookCtx, resolveWho } from '../engine/target.ts';
 import { split } from '../engine/who.ts';
 import { canHeal, condBlocked } from '../engine/unit.ts';
-import { NEGATIVE, TAG, type CondName, type DmgType, type Op, type Src, type Uid, type Unit, type Val } from '../engine/types.ts';
+import { NEGATIVE, TAG, type CondName, type DmgType, type Op, type Src, type State, type Uid, type Unit, type Val } from '../engine/types.ts';
 import { COIN, has, type Look } from './look.ts';
 
 /** AP, NRG, and Luck in points. */
@@ -88,8 +88,8 @@ export interface Told { v: number; /** Expected damage to enemies, and the chanc
  * Follows a program as it would run now. `src` is what the engine would make of it (mockPower). Checks count with their chances, and choices with the
  * best of what they offer.
  */
-export function effect(l: Look, u: Unit, prog: string, c0: Ctx, src: Src): Told {
-  const s = l.s, g = probe(s), out: Told = { v: 0, harm: 0, ko: 0 }, saves = new Map<Uid, number>(), spell = src.k === 'power' || src.k === 'scroll';
+export function effect(l: Look, u0: Unit, prog: string, c0: Ctx, src: Src, s: State = l.s): Told {
+  const u = s.units[u0.id], g = probe(s), out: Told = { v: 0, harm: 0, ko: 0 }, saves = new Map<Uid, number>(), spell = src.k === 'power' || src.k === 'scroll';
   const e = (x: Ctx): ECtx => ({ ...lookCtx(s, x), src });
   const who = (x: Ctx, w: string | undefined): Unit[] => { if (!w) return []; try { return resolveWho(g, x, w).map((i) => s.units[i]).filter((t) => t && (t.at === 'in' || t.at === 'swallowed')); } catch { return []; } };
   const ok = (x: Ctx, cond: string | undefined, t?: Uid): boolean => { if (!cond) return true; try { return !!test(cond, e(t === undefined ? x : { ...x, tgt: t })); } catch { return true; } };

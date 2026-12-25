@@ -8,7 +8,8 @@ import { begin } from '../game/battle.ts';
 import { aim, facts, LEVEL, STYLE, type Fact } from '../game/brief.ts';
 import { adventures, alter, draftOrder, draftPick, draftTurn, makePlan, profileOf, roster, type Adventure, type Change, type Plan, type RivalLevel, type Wish } from '../game/plan.ts';
 import { PLAYED, styled } from '../game/rival.ts';
-import { T } from '../scenarios/index.ts';
+import { chosen, flip, HAND, packsOf, placing, VARIANTS, withPacks } from '../game/variants.ts';
+import { climates, T } from '../scenarios/index.ts';
 import type { HeroRecord } from '../engine/api.ts';
 import type { Side } from '../engine/types.ts';
 import { STYLES, type Style } from '../setup/party.ts';
@@ -47,7 +48,7 @@ async function fight(lessons = true): Promise<void> {
   try { const b = await startGame(plan.peek()!); if (b.plan.from === 'learn') teach(b.id, lessons); plan.value = null; } catch (e) { wrong.value = (e as Error).message; }
   busy.value = false;
 }
-const climateName = (c: string): string => (c === 'basic' ? 'Basic Mode' : c === 'learn' ? 'Learn to Play' : nameOf(`cli.${c}`, 'Any climate'));
+const climateName = (c: string): string => (c === 'basic' ? 'Basic Mode' : c === 'learn' ? 'Learn to Play' : climates().find((x) => x.id === c)?.name ?? 'Any climate');
 /** Two rivals at either end of the same chest: the book's own picture of what the game is, for the scenario that has none. */
 const CHEST = 'ART-END-WHAT-IS-HERALDRY-SKIRMISH';
 export const pictureOf = (a: { id: string; climate: string }): string | undefined => artFor(a.id) ?? artFor(`cli.${a.climate}`) ?? CHEST;
@@ -123,7 +124,7 @@ function Troop({ p, side }: { p: Plan; side: 0 | 1 }) {
     </>
   );
 }
-type Item = 'scenario' | 'mode' | 'size' | 'level' | 'party' | 'rivals' | 'weather' | 'setup' | 'second';
+type Item = 'scenario' | 'mode' | 'size' | 'level' | 'party' | 'rivals' | 'weather' | 'setup' | 'second' | 'variants';
 function Row({ name, value, k, set, children }: { name: string; value: ComponentChildren; k?: Item; set: (k: Item) => void; children?: ComponentChildren }) {
   return <div class="item"><dt>{name}</dt><dd>{value}</dd>{k && <Btn kind="plain" small onClick={() => set(k)} aria-label={`Change: ${name}`}>Change</Btn>}{children}</div>;
 }
@@ -134,8 +135,9 @@ export function Muster() {
   const a = can.value.find((x) => x.id === p.scenario)!, core = profileOf(p.scenario) === 'core', auto = p.variants.includes('auto-setup'), learn = p.from === 'learn', f = facts(db.value!, p.scenario, p.mode), wea = p.weather && p.weather !== 'none' ? nameOf(p.weather) : null;
   const more = <>
     {core && <Row name="Weather" k="weather" set={set} value={wea ?? (p.weather === 'none' ? 'None' : 'Rolled at the start')} />}
-    {!learn && <Row name="Setup" k="setup" set={set} value={auto ? 'Everybody is placed for you' : 'You place your own Heroes'} />}
-    {core && <Row name="Secondary Objectives" k="second" set={set} value={p.variants.includes('matched') ? 'Competitive Matched Play' : p.variants.includes('draft') ? 'Drafted' : 'Rolled'} />}
+    {!learn && <Row name="Setup" k="setup" set={set} value={auto ? 'Everybody is placed for you' : p.variants.includes(HAND) ? 'You place the terrain and your own Heroes' : 'You place your own Heroes'} />}
+    {profileOf(p.scenario) === 'basic' && <Row name="Variants" k="variants" set={set} value={chosen(p.variants).length ? list(chosen(p.variants)) : 'None'} />}
+    {core && p.mode === 'pvpve' && <Row name="Secondary Objectives" k="second" set={set} value={p.variants.includes('matched') ? 'Competitive Matched Play' : p.variants.includes('draft') ? 'Drafted' : 'Rolled'} />}
   </>;
   return (
     <div class="muster">
@@ -165,7 +167,7 @@ export function Muster() {
   );
 }
 
-const TITLE: Record<Item, string> = { scenario: 'Scenario', mode: 'Against', size: 'Heroes in each party', level: 'Level', party: 'Your party', rivals: 'The rivals', weather: 'Weather', setup: 'Setup', second: 'Secondary Objectives' };
+const TITLE: Record<Item, string> = { scenario: 'Scenario', mode: 'Against', size: 'Heroes in each party', level: 'Level', party: 'Your party', rivals: 'The rivals', weather: 'Weather', setup: 'Setup', variants: 'Variants', second: 'Secondary Objectives' };
 /** One thing out of a list, each with a line about it. */
 function Options<V extends string>({ label, value, l, onChange }: { label: string; value: V; l: { v: V; name: string; note?: ComponentChildren }[]; onChange: (v: V) => void }) {
   return <div class="options picks" role="radiogroup" aria-label={label}>{l.map((x) => <button key={x.v} type="button" role="radio" aria-checked={x.v === value} class={cx('option', x.v === value && 'on')} onClick={() => onChange(x.v)}><b>{x.name}</b><i aria-hidden="true">{x.v === value && <Lozenge />}</i>{x.note && <small>{x.note}</small>}</button>)}</div>;
@@ -179,7 +181,12 @@ function Changer({ k, p, a, onClose }: { k: Item; p: Plan; a: Adventure; onClose
       case 'size': return <Choices label="Heroes in each party" value={p.size} options={Array.from({ length: a.sizes[1] - a.sizes[0] + 1 }, (_, i) => [a.sizes[0] + i, String(a.sizes[0] + i)])} onChange={(size) => change({ size })} />;
       case 'level': return <><p class="quiet">Every Hero of both parties begins at this Level.</p><div class="levels" role="radiogroup" aria-label="Level">{Array.from({ length: 10 }, (_, i) => <button key={i} type="button" role="radio" aria-checked={p.level === i + 1} onClick={() => change({ level: i + 1 })}><Num n={i + 1} /></button>)}</div></>;
       case 'weather': return <Options label="Weather" value={p.weather ?? 'roll'} l={[{ v: 'roll', name: 'Rolled at the start', note: 'One result for the whole battle, as the book has it.' }, { v: 'none', name: 'None' }, ...(T.weather.get(a.climate) ?? []).map((w) => ({ v: w.id as string, name: w.name as string, note: <Rich text={w.effect as string} links={false} /> }))]} onChange={(v) => done({ weather: v === 'roll' ? null : v })} />;
-      case 'setup': return <><Check on={p.variants.includes('auto-setup')} onChange={(on) => change({ variants: on ? [...p.variants, 'auto-setup'] : p.variants.filter((v) => v !== 'auto-setup') })}>Place everybody for me</Check><p class="quiet">Otherwise you choose your edge and a square for each of your Heroes. Every question there has a button that answers it for you.</p></>;
+      case 'setup': return <><Check on={p.variants.includes('auto-setup')} onChange={(on) => change({ variants: placing(p.variants, on) })}>Place everybody for me</Check><p class="quiet">Otherwise you choose your edge and a square for each of your Heroes. Every question there has a button that answers it for you.</p>{profileOf(p.scenario) === 'basic' && !p.variants.includes('auto-setup') && <><Check on={p.variants.includes(HAND)} onChange={(on) => change({ variants: flip(p.variants, HAND, on) })}>Place the terrain by hand</Check><p class="quiet">The parties lay the road and the terrain in turn.</p></>}</>;
+      case 'variants': return <>
+        {VARIANTS.map((v) => <div key={v.id}><Check on={p.variants.includes(v.id)} onChange={(on) => change({ variants: flip(p.variants, v.id, on) })}>{v.name}</Check><p class="quiet">{v.does}{v.needs && ` It brings the ${VARIANTS.find((x) => x.id === v.needs)!.name} with it.`}</p></div>)}
+        <Label>Random Monster Groups</Label>
+        <Options label="Random Monster Groups" value={packsOf(p.variants) ?? ''} l={[{ v: '', name: 'Off', note: 'Goblins, Skeleton Warriors, and Bandits, as the scenario has them.' }, ...[...new Set(T.random.map((x) => x.climate as string))].map((c) => ({ v: c, name: climateName(c), note: 'Three packs, rolled among the weakest Monsters of this Climate.' }))]} onChange={(c) => change({ variants: withPacks(p.variants, c || null) })} />
+      </>;
       case 'second': { const now = p.variants.includes('matched') ? 'matched' : p.variants.includes('draft') ? 'draft' : 'roll', rest = p.variants.filter((v) => v !== 'matched' && v !== 'draft'); return <Options label="Secondary Objectives" value={now} l={[{ v: 'roll', name: 'Rolled', note: 'Each party rolls one.' }, { v: 'draft', name: 'Drafted', note: 'Each party rolls two, and keeps one.' }, { v: 'matched', name: 'Competitive Matched Play', note: 'One objective for both, no weather, and as little chance as the book allows.' }]} onChange={(v) => done({ variants: v === 'roll' ? rest : [...rest, v] })} />; }
       case 'party': return core
         ? <><Label>Deal a party that plays as</Label><Options label="Style" value="" l={STYLES.map((s) => ({ v: s as string, name: STYLE[s].name, note: STYLE[s].does }))} onChange={(s) => done({ party: { style: s as Style } })} /></>

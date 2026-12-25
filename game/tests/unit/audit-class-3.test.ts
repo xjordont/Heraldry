@@ -389,6 +389,19 @@ describe('the sweep: rows that were corrected, audited by somebody else', () => 
     t.dice([6, 3]).start('B').end(); t.dice([6, 4]).start('C').end();
     expect([lost(t, 'B'), lost(t, 'C')]).toEqual([5, 6]);
   });
+  it('tal.cleric.wrath-of-faith (2951, R-77): a zone that hurts the same enemy again in a later round brings no second 2, and a new casting does', () => {
+    const g = power('pow.divine.consecrated-ground', { target: [{ t: 'area', shape: { burst: 1 }, range: 12 }], do: [{ op: 'damage', to: 'area', roll: '1d6', type: 'holy' }, { op: 'zone', at: 'area', until: 'adventure', name: 'Ground', rule: { name: 'Ground', on: [{ at: 'actStart', who: 'enemy', do: [{ op: 'damage', to: 'it', roll: '1d6', type: 'holy' }] }] } }] });
+    const t = put(['A...B...C'], { A: pc([`${S}wrath-of-faith`], has([g])), B: foe(), C: foe() }).start('A');
+    t.dice([20, 15], [6, 1]).act(`power:${g}`, { at: [4, 0] } as never).end();
+    expect(lost(t, 'B')).toBe(1 + 2);
+    // The casting has given B the 2, and so its zone has not. C comes into the zone later, and has them once.
+    t.dice([6, 3]).start('B').end(); expect(lost(t, 'B')).toBe(3 + 3);
+    t.set((s) => { s.units[t.id('C')].sq = 5; }); t.dice([6, 4]).start('C').end(); expect(lost(t, 'C')).toBe(4 + 2);
+    t.round(); t.dice([6, 4]).start('C').end(); expect(lost(t, 'C')).toBe(6 + 4);
+    // Another casting is another Power: both have the 2 again, and only the first zone and the second hurt whoever starts there.
+    t.start('A').dice([20, 15], [6, 1]).act(`power:${g}`, { at: [4, 0] } as never);
+    expect([lost(t, 'B'), lost(t, 'C')]).toEqual([6 + 3, 10 + 3]);
+  });
   it('tal.cleric.blessed-weapon (2959): "your weapon attacks" are those of a Reaction too, with the choice and the 2 against a Fiend, and a Total Miss deals nothing', () => {
     // 5.5.4: a Reflex Attack rolls with Disadvantage, so two dice.
     const row = (face: number, tags: string[], ...say: string[]): [number, unknown] => { const t = put(['.AB...'], { A: pc([`${S}blessed-weapon`], {}, ['wpn.mace'], P2), B: foe() }); t.set((s) => { s.units[t.id('B')].tags = tags; }); t.start('B').say('reflex', ...say).dice([6, face], [6, 5]).move(5, 0); expect(t.left).toBe(0); return [lost(t, 'B'), t.evs('damage').at(-1)?.type]; };
@@ -403,5 +416,30 @@ describe('the sweep: rows that were corrected, audited by somebody else', () => 
     // Not a second time in the same activation: only the two dice of the second attack.
     t.say('Sacred Champion').dice([6, 3], [6, 4]).act('attack:0', 'B');
     expect([lost(t, 'B'), t.left]).toEqual([21 + 6, 0]);
+  });
+});
+
+describe('the second sweep', () => {
+  const GROUND = 'pow.divine.consecrated-ground', at = { at: [4, 0] } as never;
+  /** A zone that hurts whoever starts there, after a first roll of this type, or without one. */
+  const lay = (first?: string, id = GROUND): string => power(id, { target: [{ t: 'area', shape: { burst: 1 }, range: 12 }], do: [...(first ? [{ op: 'damage', to: 'area', roll: '1d6', type: first } as Op] : []), { op: 'zone', at: 'area', until: 'adventure', name: id, rule: { name: id, on: [{ at: 'actStart', who: 'enemy', do: [{ op: 'damage', to: 'it', roll: '1d6', type: 'holy' }] }] } }] });
+  it('tal.cleric.wrath-of-faith (2951, R-77): two Clerics, each with a zone, have their own 2 each, and a first roll of fire does not use it up', () => {
+    const g = lay('fire'), h = lay('fire', HEAL), t = put(['A...B....', 'C........'], { A: pc([`${S}wrath-of-faith`], has([g])), C: pc([`${S}wrath-of-faith`], has([h])), B: foe() });
+    t.start('A').dice([20, 15], [6, 2]).act(`power:${g}`, at).end();
+    expect(lost(t)).toBe(2);
+    t.start('C').dice([20, 15], [6, 2]).act(`power:${h}`, at).end();
+    expect(lost(t)).toBe(4);
+    t.dice([6, 3], [6, 4]).start('B').end();
+    expect([lost(t), t.left]).toEqual([4 + 3 + 2 + 4 + 2, 0]);
+    t.round().dice([6, 3], [6, 4]).start('B').end();
+    expect([lost(t), t.left]).toEqual([15 + 7, 0]);
+  });
+  it('tal.cleric.wrath-of-faith (2951, R-77): a zone that has given its 2 leaves the next weapon attack and the next Power their own', () => {
+    const g = lay(), t = put(['A...B....'], { A: pc([`${S}wrath-of-faith`], has([g, SMITE])), B: foe() });
+    t.start('A').dice([20, 15]).act(`power:${g}`, at).end();
+    t.dice([6, 3]).start('B').end();
+    expect(lost(t)).toBe(5);
+    t.start('A').dice([20, 12], [6, 4]).act(`power:${SMITE}`, 'B');
+    expect(lost(t)).toBe(5 + 6);
   });
 });

@@ -5,7 +5,7 @@ import { D, type ActorProfile } from './data.ts';
 import { num } from './expr.ts';
 import { GRIP } from './flow.ts';
 import { hasTrait, primaryOf, STOW } from './unit.ts';
-import { amount, best, flag, mods, touch } from './query.ts';
+import { amount, best, bossScale, flag, mods, touch } from './query.ts';
 import type { ItemInst, MonsterState, Side, Sq, State, Uid, Unit, WeaponInst } from './types.ts';
 
 export function blank(o: Partial<Unit> & Pick<Unit, 'key' | 'name' | 'kind' | 'side'>): Unit {
@@ -26,9 +26,12 @@ export function enlist(s: State, u: Unit): Unit {
 const innate = (r: string, s: State): { r: string; id: number; own: Uid } => ({ r, id: s.nextId++, own: -1 });
 /** A Monster, Summon, Hireling, companion, or NPC from its printed profile. */
 export function actor(s: State, p: ActorProfile, o: { side: Side; group?: number; name?: string; noCv?: boolean; cv?: number }): Unit {
-  const at = (e: string | undefined, d: number): number => (e === undefined ? d : num(e, { s, self: -1, tgt: -1, by: -1, own: -1, it: -1, src: null }));
+  // 10163: fixed for this Boss from now on. What is no Boss's own rule reads that of the first one.
+  const scale = p.boss ? bossScale(s, o.side, o.group ?? 0) : undefined;
+  if (scale !== undefined) s.scen.bossScale ??= scale;
+  const at = (e: string | undefined, d: number): number => (e === undefined ? d : num(e, { s, self: -1, tgt: -1, by: -1, own: -1, it: -1, src: null, ...(scale !== undefined ? { names: { scale } } : {}) }));
   const hp = at(p.f?.hp, p.hp), lvl = at(p.f?.lvl, p.lvl);
-  const mon: MonsterState | null = p.kind === 'monster' ? { m: p.id, lvl, cv: o.cv ?? at(p.f?.cv, p.cv), spent: {}, lastHit: -1, ...(p.boss ? { boss: true, bossActs: 0 } : {}), ...(o.noCv ? { noCv: true } : {}) } : null;
+  const mon: MonsterState | null = p.kind === 'monster' ? { m: p.id, lvl, cv: o.cv ?? at(p.f?.cv, p.cv), spent: {}, lastHit: -1, ...(p.boss ? { boss: true, bossActs: 0, scale } : {}), ...(o.noCv ? { noCv: true } : {}) } : null;
   const u = blank({
     key: p.id, name: o.name ?? p.name, kind: p.kind, side: o.side, group: o.group ?? 0, sz: p.sz, lvl, ab: p.ab ? [...p.ab] : null, hp, hpMax: hp,
     apMax: p.kind === 'monster' ? 0 : p.ap, ap: p.kind === 'monster' ? 0 : p.ap, spd: p.spd * 2, av: at(p.f?.av, p.av), tags: [...p.tags], nat: [...p.nat], mon,

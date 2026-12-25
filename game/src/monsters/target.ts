@@ -2,7 +2,7 @@
 // as a list, which the activation settles by Random Determination and the threat view shows as uncertain.
 import { compile, type ECtx } from '../engine/expr.ts';
 import type { G } from '../engine/core.ts';
-import { amount, asks, mods } from '../engine/query.ts';
+import { amount, asks, flag, mods } from '../engine/query.ts';
 import { adj, dist } from '../engine/space.ts';
 import type { State, Uid, Unit } from '../engine/types.ts';
 import { foe, priorityRule, visible } from './sight.ts';
@@ -20,7 +20,7 @@ const least = (l: Unit[], f: (x: Unit) => number): Unit[] => { let m = Infinity,
 /** How near somebody is, for the choice of the Primary Target alone, in half inches: a rule of theirs may bring them closer (2180). */
 const seems = (s: State, u: Unit, x: Unit): number => { let d = dist(s, u, x); for (const a of mods(s, 'aiCloser', x.id, { tgt: u.id, by: u.id })) d -= amount(a) * 2; return d < 0 ? 0 : d; };
 
-export interface How { rank?: string; prefer?: string; names?: Record<string, any>; /** The choice of the Primary Target. */ main?: boolean }
+export interface How { rank?: string; prefer?: string; names?: Record<string, any>; /** The choice of the Primary Target. */ main?: boolean; /** A tie goes from HP straight to Random Determination (15865). */ plain?: boolean }
 /**
  * Orders candidates: first those that `prefer` names, then the rank (the nearest, unless it says otherwise), then the hierarchy of 7685: lowest
  * current HP, the most recent attacker, and Random Determination.
@@ -36,30 +36,31 @@ export function choose(s: State, u: Unit, list: Unit[], o: How = {}): Pick {
   else if (rank === 'high') cut(least(l, (x) => -hpOf(x)), 'high');
   else if (rank === 'low' || rank === 'engaged') cut(least(l, hpOf), 'low');
   else { const f = compile(rank); cut(least(l, (x) => -Number(f(look(s, u, x.id, o.names)))), 'rank'); }
-  if (l.length > 1 && !cut(least(l, hpOf), 'low')) cut(l.filter((x) => x.id === u.mon?.lastHit), 'lastHit');
+  if (l.length > 1 && !cut(least(l, hpOf), 'low') && !o.plain) cut(l.filter((x) => x.id === u.mon?.lastHit), 'lastHit');
   return { tied: l.map((x) => x.id), why: l.length > 1 ? 'random' : why };
 }
 
 /** What a Target Priority makes of an enemy: a rank (higher first), 0 without one, or null when it is not a valid target. */
-export function priority(s: State, u: Unit, x: Unit): number | null {
+export function priority(s: State, u: Unit, x: Unit, area = false): number | null {
   let n = 0;
   const r = priorityRule(u)?.mods.priority;
   if (r) { const e = look(s, u, x.id); for (const m of r) if (!m.if || m.if(e)) { if (m.raw === 'never') return null; n = Math.max(n, m.v ? Number(m.v(e)) : 1); } }
   if (!asks(s, 'priority')) return n;
-  for (const a of mods(s, 'priority', u.id, { tgt: x.id, by: x.id })) { if (a.m.raw === 'never') return null; n = Math.max(n, amount(a)); }
+  const e = { area: area ? 1 : 0 };
+  for (const a of mods(s, 'priority', u.id, { tgt: x.id, by: x.id, e })) { if (a.m.raw === 'never') return null; n = Math.max(n, amount(a)); }
   // What the enemy carries or stands in the Aura of draws a Monster or turns it away (2546). The rules of the battlefield have had their say as those of the Monster.
-  if (x.kind !== 'monster') for (const a of mods(s, 'priority', x.id, { tgt: u.id, by: u.id })) if (a.en.u >= 0) { if (a.m.raw === 'never') return null; n = Math.max(n, amount(a)); }
+  if (x.kind !== 'monster') for (const a of mods(s, 'priority', x.id, { tgt: u.id, by: u.id, e })) if (a.en.u >= 0) { if (a.m.raw === 'never') return null; n = Math.max(n, amount(a)); }
   return n;
 }
-/** Enemies among whom a rule lets this Monster choose. */
-export const valid = (s: State, u: Unit, l: Unit[]): Unit[] => l.filter((x) => priority(s, u, x) !== null);
+/** Enemies among whom a rule lets this Monster choose. `area`: those who count when it places an Area of Effect (7691), which a rule about attacks alone can tell by `e('area')`. */
+export const valid = (s: State, u: Unit, l: Unit[], area = false): Unit[] => l.filter((x) => priority(s, u, x, area) !== null);
 
 /** The Primary Target among these enemies (7685): a Target Priority first, then the nearest. */
 export function primaryOf(s: State, u: Unit, seen: Unit[] = visible(s, u)): Pick {
   let top = 0, l: Unit[] = [], all = 0;
   for (const x of seen) { const p = priority(s, u, x); if (p === null) continue; all++; if (p > top) { top = p; l = [x]; } else if (p === top) l.push(x); }
   if (!l.length) return NONE;
-  const k = choose(s, u, l, { main: true });
+  const k = choose(s, u, l, { main: true, plain: top > 0 && asks(s, 'plainTie') && flag(s, 'plainTie', u.id, { tgt: l[0].id, by: l[0].id }) });
   return top > 0 && l.length < all && k.why === 'only' ? { ...k, why: 'priority' } : k;
 }
 /** Enemies with whom a Monster is Engaged (1475), and whom it may choose. Hidden ones count: an Engaged combatant does not stay Hidden (1892). */

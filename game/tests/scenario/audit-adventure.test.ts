@@ -70,10 +70,15 @@ describe('10: the general rules', () => {
     const t = made({ exits: (s) => s.map.zones.A, objects: () => [rose] }, { mode: 'pvpve' }).use('A1', 'rose');
     expect(EXITS.of(t.s, t.u('A1'))).toMatchObject({ kind: 'core', cells: t.s.map.zones.A });
   });
-  it.fails('known gap, rule.10.secondary-objective-extraction (11027), rule.10-5-9 (14820): somebody of the scenario who is led out by a fallback edge does not satisfy the scenario', () => {
+  it('audit rule.10.secondary-objective-extraction (11027), rule.10-5-9 (14820): somebody of the scenario who is led out by a fallback edge does not satisfy the scenario', () => {
     const t = made({ exits: () => null, ready: (a) => { a.npc('mon.lost-child', 's1', { key: 'child', worth: 30 }); }, judge: { out: 'one', done: (j) => j.saved('child') === 0 } });
     t.put('A1', 'child').set((s) => { s.units[t.id('child')].x!.with = t.id('A1'); }).leave('A1');
     expect([t.u('A1').at, t.j.saved('child'), t.coins()]).toEqual(['escaped', -1, 0]);
+  });
+  it('audit rule.10.secondary-objective-extraction (11027), rule.10-5-9 (14820): somebody of the scenario stays behind at a fallback edge, and somebody of a Secondary Objective is saved there', () => {
+    const t = made({ exits: () => null, ready: (a) => { a.npc('mon.lost-child', 's1', { key: 'child', worth: 30 }); a.npc('mon.lost-child', 's2', { key: 'other', name: 'Other Child', worth: 7, sec: BLOOM }); } });
+    t.put('A1', 'child').put('other', 'A1').set((s) => { for (const k of ['child', 'other']) s.units[t.id(k)].x!.with = t.id('A1'); }).leave('A1');
+    expect([t.u('child').at, t.u('other').at, t.j.saved('child'), t.j.saved('other'), t.coins()]).toEqual(['in', 'escaped', -1, 0, 7]);
   });
   it('audit rule.10.escorted-npcs (11029): an NPC that cannot keep up holds the Hero back, and it does not go through a wall', () => {
     const t = made({ ready: (a) => { a.npc('mon.lost-child', 's1', { key: 'child' }); } }, { size: 1 }), at = plain(t), w = t.s.map.w;
@@ -119,12 +124,23 @@ describe('10: the general rules', () => {
   it('audit rule.10 (11037, 7600): the Monsters of one event stand within 3" of its point, and whoever has no room there waits', () => {
     for (const [d, n] of [[3, 2], [4, 1]]) { const t = made({}, { size: 1 }).put('A1', 0), at = plain(t); block(t, at, 4, [at, at + d]); send(t, { key: 'x', units: [{ m: WOLF, n: 2 }] }, at); expect([d, wolves(t)]).toEqual([d, n]); }
   });
-  it.fails('known gap, rule.10 (11037, 7600): of a random Group that comes later, whoever has no room near its point is not put down 7" away', () => {
+  it('audit rule.10 (11037, 7600): of a random Group that comes later, whoever has no room near its point is not put down 7" away', () => {
     const t = made({ finalGroups: 1, random: [{ at: 'g1', wait: true, fixed: () => [{ mon: WOLF, n: 2 }] }] }, { size: 1 }).put('A1', 0), at = plain(t);
     block(t, at, 6, [at]).run((g) => { arriveGroup(g, 1, at); });
     expect(t.s.units.filter((u) => u.key === WOLF && u.at === 'in').map((u) => t.gap(u.sq, at) <= 3)).toEqual([true]);
   });
-  it.fails('known gap, rule.10.defeated-monster-groups (11039): a Group is not defeated while one of its Monsters waits to join it', () => {
+  it('audit rule.10 (11037, 7600): whoever of a random Group had no room comes at the end of the next Monster Phase, or never', () => {
+    for (const [free, n] of [[true, 2], [false, 1]] as const) {
+      const t = made({ finalGroups: 1, random: [{ at: 'g1', wait: true, fixed: () => [{ mon: WOLF, n: 2 }] }] }, { size: 1 }).put('A1', 0), at = plain(t);
+      block(t, at, 6, [at]).fire('monsterPhaseStart').run((g) => { arriveGroup(g, 1, at); });
+      expect([wolves(t), t.s.units.filter((u) => u.key === WOLF && u.at === 'reserve').length]).toEqual([1, 1]);
+      if (free) block(t, at, 6, null);
+      t.set((s) => { s.round++; }).fire('monsterPhaseEnd');
+      expect([free, wolves(t), t.s.units.some((u) => u.key === WOLF && u.at === 'reserve'), (t.s.scen.$late as unknown[]).length]).toEqual([free, n, false, 0]);
+      expect(t.s.units.filter((u) => u.key === WOLF && u.at === 'in').every((u) => t.gap(u.sq, at) <= 3)).toBe(true);
+    }
+  });
+  it('audit rule.10.defeated-monster-groups (11039): a Group is not defeated while one of its Monsters waits to join it', () => {
     const t = made({}, { size: 1 }).put('A1', 0), at = plain(t);
     block(t, at, 4, [at]); send(t, { key: 'x', units: [{ m: WOLF, n: 2 }] }, at);
     expect([wolves(t), beaten(t.s, 1)]).toEqual([1, false]);
@@ -132,7 +148,7 @@ describe('10: the general rules', () => {
     expect(wolves(t)).toBe(0);
     expect(beaten(t.s, 1)).toBe(false);
   });
-  it.fails('known gap, rule.10.defeated-monster-groups (11039): a Group whose delayed placement has failed for good waits no longer', () => {
+  it('audit rule.10.defeated-monster-groups (11039): a Group whose delayed placement has failed for good waits no longer', () => {
     const t = made({ finalGroups: 1, random: [{ at: 'g1', wait: true, fixed: () => [{ mon: WOLF, n: 1 }] }] }, { size: 1 }).put('A1', 0), at = plain(t);
     block(t, at, 4, []).fire('monsterPhaseStart').run((g) => { arriveGroup(g, 1, at); }).set((s) => { s.round++; }).fire('monsterPhaseEnd');
     expect((t.s.scen.$late as unknown[]).length).toBe(0);
@@ -173,7 +189,7 @@ describe('10.1 to 10.3: preparation', () => {
     const t = made({ finalGroups: undefined, random: [{ at: 'g1' }] }, { mode: 'pvpve', size: 2, lvl: [1, 2], variants: ['matched'], sec: [], wea: 'roll' }), u = made({}, { mode: 'pvpve', size: 2, lvl: [1, 1] });
     expect([t.u('A1').luck - u.u('A1').luck, t.s.groups.filter((g) => g.x?.rnd).length, t.s.units[0].apMax]).toEqual([1, 4, 3]);
   });
-  it.fails('known gap, rule.10-5 (14699), rule.10-1.competitive-matched-play-variant (11167), rule.10-1.secondary-objective-draft-variant (11175): solo play has one mode, so that the variants of competitive play change nothing there', () => {
+  it('audit rule.10-5 (14699), rule.10-1.competitive-matched-play-variant (11167), rule.10-1.secondary-objective-draft-variant (11175): solo play has one mode, so that the variants of competitive play change nothing there', () => {
     for (const v of ['matched', 'draft']) { const n = (l: string[]): unknown[] => { const t = made({}, { sec: [], wea: 'roll', variants: l }); return [t.s.scen.sec, t.s.scen.wea]; }; expect(n([v]), v).toEqual(n([])); }
   });
   it('audit rule.10-1.secondary-objective-draft-variant (11175): each party is offered two of its own, and no number comes twice', () => {
@@ -347,7 +363,7 @@ describe('10.5: solo and cooperative play', () => {
     // 11 x 3/4 = 8.25. Part by part it would be 2 + 2 + 3.
     expect(t.end_!.coins[0]).toBe(8);
   });
-  it.fails('known gap, rule.10-6-10 (15015), rule.10-5-10 (14831): too few Heroes left is no defeat during play, and the last may still withdraw with what they carry', () => {
+  it('audit rule.10-6-10 (15015), rule.10-5-10 (14831): too few Heroes left is no defeat during play, and the last may still withdraw with what they carry', () => {
     const t = made({ objects: () => [idol], judge: { out: 'half', done: () => true } }, { size: 3 });
     for (const x of ['A2', 'A3']) t.fell(x).set((s) => { s.units[t.id(x)].at = 'dead'; });
     expect(t.judge().end_).toBeNull();
@@ -507,5 +523,90 @@ describe('what the sections announce', () => {
     expect(n({ mode: 'pvpve', size: 1 })).toBe(n({ size: 4 }));
     expect(n({ size: 3 })).toBe(Math.ceil((n({ size: 4 }) * 3) / 4));
     for (const mode of ['pve', 'pvpve'] as const) for (const size of [1, 4]) expect(printedOne({ mode, size }).j.objs('chest')).toHaveLength(3);
+  });
+});
+
+describe('the second sweep', () => {
+  const late = { finalGroups: 1, random: [{ at: 'g1', wait: true, fixed: () => [{ mon: WOLF, n: 2 }] }] };
+  const slay = (t: Scene): Scene => t.ops('', t.s.units.filter((u) => u.key === WOLF && u.at === 'in').map((u) => ({ op: 'lose', to: `$x${u.id}`, roll: '999', sure: true })) as unknown as Op[], Object.fromEntries(t.s.units.filter((u) => u.key === WOLF && u.at === 'in').map((u) => [`x${u.id}`, u.id])));
+  it('audit rule.10-1.competitive-matched-play-variant (11169), rule.10-1.secondary-objective-draft-variant (11175): together they are one or the other: one shared objective, the first of the list, and no Weather', () => {
+    for (const seed of [1, 2, 3]) {
+      const t = made({}, { mode: 'pvpve', sec: [], wea: 'roll', variants: ['matched', 'draft'], seed });
+      expect([t.s.scen.sec, t.laid.filter((e) => e.t === 'roll' && /Weather|Secondary/.test(String(e.why))).length]).toEqual([[T.secondary.get('greenmark')![0].id], 0]);
+      const d = made({}, { mode: 'pvpve', sec: [], wea: 'roll', variants: ['draft'], seed });
+      expect([new Set(d.s.scen.sec as string[]).size, d.laid.filter((e) => e.t === 'roll' && e.why === 'Weather').length]).toEqual([2, 1]);
+    }
+  });
+  it('audit rule.10-5 (14699): a whole setup in solo play is the same, roll for roll, with the variants of competitive play and without', () => {
+    const f = (variants: string[]): string => JSON.stringify(begun(S, { size: 3, sec: [], wea: 'roll', seed: 4, variants }).events);
+    SCN.scenarios.set(S, real!);
+    expect(f(['matched', 'draft'])).toBe(f([]));
+  });
+  it('audit rule.10.defeated-monster-groups (11039): the Group that waits is defeated only when the last of it has come and fallen, and it holds up no other Group', () => {
+    const t = made(late, { size: 1 }).put('A1', 0), at = plain(t);
+    send(t, { key: 'other', units: [{ m: ZOMBIE, n: 1 }] }, 30 * t.s.map.w + 1);
+    block(t, at, 6, [at]).fire('monsterPhaseStart').run((g) => { arriveGroup(g, 1, at); });
+    slay(t); expect([wolves(t), beaten(t.s, 1)]).toEqual([0, false]);
+    t.ops('', ops({ op: 'lose', to: '$x', roll: '999', sure: true }), { x: t.s.units.find((u) => u.key === ZOMBIE)!.id });
+    expect(beaten(t.s, 2)).toBe(true);
+    block(t, at, 6, null).set((s) => { s.round++; }).fire('monsterPhaseEnd');
+    expect([wolves(t), beaten(t.s, 1)]).toEqual([1, false]);
+    slay(t); expect(beaten(t.s, 1)).toBe(true);
+  });
+  // The second try of arriveGroup() asks for room within 2" again, although the first of the Group stands already.
+  it('audit rule.10 (11037, 7600): whoever waits for room comes to a place 3" from the point as well, for the first of the Group stands already', () => {
+    const t = made(late, { size: 1 }).put('A1', 0), at = plain(t);
+    block(t, at, 6, [at]).fire('monsterPhaseStart').run((g) => { arriveGroup(g, 1, at); });
+    expect(wolves(t)).toBe(1);
+    block(t, at, 6, null); block(t, at, 6, [at, at + 3]).set((s) => { s.round++; }).fire('monsterPhaseEnd');
+    expect(wolves(t)).toBe(2);
+  });
+  it('audit rule.10 (11037): the rest of a Group makes no seventh, and with none of it standing it does', () => {
+    for (const [alive, n] of [[true, 2], [false, 0]] as const) {
+      const t = made(late, { size: 1 }).put('A1', 0), at = plain(t), w = t.s.map.w;
+      block(t, at, 6, [at]).fire('monsterPhaseStart').run((g) => { arriveGroup(g, 1, at); });
+      if (!alive) slay(t);
+      t.set((x) => { x.phase = 'party'; });
+      for (let i = 0; i < 6 - (alive ? 1 : 0); i++) send(t, { key: `k${i}`, units: [{ m: ZOMBIE, n: 1 }] }, 34 * w + 1 + i * 5);
+      expect(groupsOn(t.s)).toBe(6);
+      block(t, at, 6, null).set((s) => { s.round++; }).fire('monsterPhaseEnd');
+      expect([alive, wolves(t), beaten(t.s, 1)]).toEqual([alive, n, !alive]);
+    }
+  });
+  it('audit rule.10.secondary-objective-extraction (11027): in competitive play the fallback edge takes the Secondary Objective out, and the Core objective and the NPC of the Core Scenario stay near it', () => {
+    const t = made({ exits: () => null, objects: () => [idol, { at: 's2', kind: 'token', key: 'rose', name: 'Rose', carry: true, cv: '6', x: { sec: BLOOM } }], ready: (a) => { a.npc('mon.lost-child', 's3', { key: 'child', worth: 30 }); } }, { mode: 'pvpve' });
+    t.use('A1', 'idol').end();
+    expect(EXITS.of(t.s, t.u('A1'))).toBeNull();
+    again(t, 'A1').use('A1', 'rose').end().put('child', 'A1').set((s) => { s.units[t.id('child')].x!.with = t.id('A1'); });
+    again(t, 'A1').leave('A1');
+    expect([t.u('A1').at, t.obj('rose').owner, t.obj('idol').held, t.obj('idol').gone ?? false, t.u('child').at, t.coins(0)]).toEqual(['escaped', 0, -1, false, 'in', 6]);
+    // Somebody else may lead the child on.
+    expect(t.u('child').x!.with).toBeUndefined();
+  });
+  it('audit rule.10-5-9 (14823): an NPC who is saved is no Hero toward the number that must extract', () => {
+    const t = made({ ready: (a) => { a.npc('mon.lost-child', 's1', { key: 'child', worth: 30 }); }, judge: { out: 'half', done: (j) => j.saved('child') === 0 } }, { size: 3 });
+    t.put('A1', 'child').set((s) => { s.units[t.id('child')].x!.with = t.id('A1'); }).leave('A1');
+    expect([t.u('child').at, t.j.saved('child'), t.j.out(0).length, t.end_]).toEqual(['escaped', 0, 1, null]);
+    expect(t.leave('A2').end_).toMatchObject({ winner: 0 });
+  });
+  it('audit rule.10-6-10 (15006): the number comes from the party at the start: 1, 1, 2, and 2, also when two of four are dead', () => {
+    expect([1, 2, 3, 4].map((size) => made({}, { size }).j.need)).toEqual([1, 1, 2, 2]);
+    const t = made({ judge: { out: 'half', done: () => true } }, { size: 4 });
+    for (const x of ['A3', 'A4']) t.fell(x).set((s) => { s.units[t.id(x)].at = 'dead'; });
+    expect([t.judge().end_, t.j.need]).toEqual([null, 2]);
+    expect(t.leave('A1').end_).toBeNull();
+    expect(t.leave('A2').end_).toMatchObject({ winner: 0 });
+  });
+  it('audit rule.10-5-10 (14829, R-55): the objective is done, one of three is out, and the others are dead: no victory, and what was carried out is kept', () => {
+    const t = made({ judge: { out: 'half', done: () => true } }, { size: 3 }).leave('A1');
+    expect(t.end_).toBeNull();
+    t.fell('A2').set((s) => { s.units[t.id('A2')].at = 'dead'; }).judge();
+    expect(t.end_).toBeNull();
+    t.fell('A3').set((s) => { s.units[t.id('A3')].at = 'dead'; }).judge();
+    expect(t.end_).toMatchObject({ winner: -1, grade: 'withdrawal' });
+  });
+  it('audit rule.10-5-5 (14775): what a rule gives to the winner of the Setup Roll-off, or takes for the party, still reaches the party in solo play', () => {
+    const give = (side: string): number => made({}).ops('', ops({ op: 'party', side, do: [{ op: 'coins', n: 9 }] })).coins(0);
+    expect([give('winner'), give('loser')]).toEqual([9, 0]);
   });
 });

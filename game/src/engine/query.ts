@@ -5,7 +5,7 @@ import { ABOUT, RESISTS } from './facts.ts';
 import { compile, dice, num, VOC, type DExpr, type ECtx } from './expr.ts';
 import type { G } from './core.ts';
 import { near as nearness, type Near } from './who.ts';
-import type { CondName, GroupState, Hook, Limit, QKey, ItemInst, Obj, RuleInst, Src, State, Uid, Unit } from './types.ts';
+import type { CondName, GroupState, Hook, Limit, QKey, ItemInst, Obj, RuleInst, Side, Src, State, Uid, Unit } from './types.ts';
 
 /** One active rule on one combatant (or zone, or the whole battle). */
 export interface Entry {
@@ -229,6 +229,11 @@ export const neutral = (s: State, a: Unit, b: Unit): boolean => {
 };
 /** Nobody is an enemy of what is no combatant (15883), nor of a Monster at peace with them. */
 export const allied = (s: State, a: Unit, b: Unit): boolean => a.still || b.still ? true : a.side !== b.side ? (a.side === 2 || b.side === 2) && neutral(s, a, b) : a.side !== 2 || a.group === b.group && !a.x?.prey && !b.x?.prey || !(a.x?.prey || b.x?.prey || s.groups[a.group - 1]?.hostileToAll || s.groups[b.group - 1]?.hostileToAll) || neutral(s, a, b);
+/** 10163: the Boss Scale for a Boss of this side and Group who is placed now: the starting Party Size, or in competitive play the starting Heroes, standing or not, of every party hostile to them. At least 1. `actor` fixes it as `mon.scale`. */
+export const bossScale = (s: State, side: Side, group: number): number => {
+  const x = { id: -1, kind: 'monster', side, group } as Unit;
+  return Math.max(1, s.opts.mode === 'pve' ? s.opts.size : s.parties.reduce((n, p) => n + (p?.heroes.filter((h) => !allied(s, x, s.units[h])).length ?? 0), 0));
+};
 const relates = (s: State, who: string, holder: Unit, other: Unit): boolean => {
   if ((holder.still || other.still) && holder.id !== other.id) return false;
   switch (who) {
@@ -679,8 +684,9 @@ Object.assign(VOC.atk, {
 } satisfies typeof VOC.atk);
 Object.assign(VOC.constant, {
   apl: (c) => c.s.apl, size: (c) => c.s.opts.size, round: (c) => c.s.round, amount: (c) => Number(c.e?.n ?? 0), kind: (c) => c.e?.kind ?? '', ab: (c) => c.e?.ab ?? '', against: (c) => c.e?.against ?? '', cname: (c) => c.e?.c ?? '', dtype: (c) => c.e?.type ?? '', result: (c) => c.e?.r ?? 0, inches: (c) => Number(c.e?.d ?? 0),
-  emp: (c) => Number(c.names?.emp ?? 0), scale: (c) => Number(c.s.scen.bossScale ?? c.s.opts.size), pve: (c) => c.s.opts.mode === 'pve', dark: (c) => (c.s.map.dark && !c.s.scen.lit) || c.s.zones.some((z) => z.dark && z.on === undefined && z.cells.length === c.s.map.w * c.s.map.h),
+  emp: (c) => Number(c.names?.emp ?? 0), scale: (c) => Number(c.names?.scale ?? c.s.units[c.self]?.mon?.scale ?? c.s.scen.bossScale ?? bossScale(c.s, 2, 0)), pve: (c) => c.s.opts.mode === 'pve', dark: (c) => (c.s.map.dark && !c.s.scen.lit) || c.s.zones.some((z) => z.dark && z.on === undefined && z.cells.length === c.s.map.w * c.s.map.h),
 } satisfies typeof VOC.constant);
+const USES: ReadonlySet<string> = new Set(['wounds', 'injuries', 'luck', 'treasury']);
 Object.assign(VOC.fn, {
   min: { args: [2, 6], run: (_c, ...a) => Math.min(...a) }, max: { args: [2, 6], run: (_c, ...a) => Math.max(...a) },
   floor: { args: 1, run: (_c, a) => Math.floor(a) }, half: { args: 1, run: (_c, a) => Math.floor(a / 2) }, ceil: { args: 2, run: (_c, a, b) => Math.ceil(a / b) }, abs: { args: 1, run: (_c, a) => Math.abs(a) },
@@ -699,6 +705,8 @@ Object.assign(VOC.fn, {
   tagged: { args: 1, words: TAGGED, run: (c, k) => !!(c.src?.v?.tags as string[] | undefined)?.includes(k) || !!(typeof c.e?.ent === 'string' && C.rules.get(c.e.ent)?.spec.tags?.includes(k as never)) },
   in: { args: 2, run: (_c, l, u) => (Array.isArray(l) ? l.includes(u) : l === u && u >= 0) },
   first: { args: [1, 2], run: (c, scope, key) => !(c.self >= 0 && c.s.units[c.self].used[`${scope}:${key ?? c.src?.ent ?? ''}`]) },
+  // Basic Mode and Learn to Play leave parts of the rules out (16759, 16875).
+  uses: { args: 1, words: USES, run: (c, k) => (k === 'treasury' ? c.s.rules.id === 'core' : !!c.s.rules[k as 'wounds' | 'injuries' | 'luck']) },
   climate: { args: 1, run: (c, k) => c.s.map.climate === k },
   scen: { args: [1, 2], run: (c, k, d) => c.s.scen[k] ?? d ?? 0 },
   damagedBy: { args: [2, 3], run: (c, a, b, t) => (b < 0 ? 0 : c.s.units[b].used[`${t ?? 'adventure'}:hurt:${a}`] ?? 0) },

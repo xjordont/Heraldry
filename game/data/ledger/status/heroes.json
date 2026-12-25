@@ -71,7 +71,7 @@
  },
  {
   "id": "hero.basic.blackknife",
-  "status": "implemented",
+  "status": "audited",
   "tests": [
    "hero.basic.blackknife (16750): Smuggler hides at 0 inches in Cover, and two Light weapons are one attack",
    "hero.basic.blackknife (16774): Finesse Strike may add 1 to a base die, and Lockpicks are there to use",
@@ -79,23 +79,29 @@
    "tests/unit/audit-heroes.test.ts#hero.basic.blackknife (16759): Determined Resolve has no effect in Basic Mode, so it never asks for a Luck Point",
    "tests/unit/audit-heroes.test.ts#hero.basic.blackknife (16769): a Hero whose sheet has no Lockpicks inspects a marker with one die",
    "tests/unit/audit-heroes.test.ts#hero.basic.blackknife (16769): Lockpicks give Advantage",
-   "tests/unit/audit-heroes.test.ts#hero.basic.blackknife (16769): without the Lockpicks"
+   "tests/unit/audit-heroes.test.ts#hero.basic.blackknife (16769): without the Lockpicks",
+   "tests/unit/audit-heroes.test.ts#hero.basic.blackknife (16774, 16775): Finesse "
   ],
   "implementedBy": "heroes author",
-  "note": "Corrected by the closer: the Advantage of the Lockpicks on the INT Check that inspects a treasure marker in the Traps variant (16769) was written nowhere, and stands in rules['hero.basic.blackknife'] now. Remove Trap has none. Still open: Determined Resolve (16759) has no effect in Basic Mode, but it is offered there and takes a Luck Point: rule anc.human.determined-resolve in data/effects/ancestries.ts has to ask whether the game uses Wounds."
+  "note": "Corrected by gaps-7: Determined Resolve is offered only where the game uses Wounds, so it asks for no Luck Point in Basic Mode (uses('wounds') in data/effects/ancestries.ts). Earlier: Corrected by the closer: the Advantage of the Lockpicks on the INT Check that inspects a treasure marker in the Traps variant (16769) was written nowhere, and stands in rules['hero.basic.blackknife'] now. Remove Trap has none.",
+  "auditedBy": "sweep auditor 2",
+  "auditedHash": "dccd6abb9b437691"
  },
  {
   "id": "hero.basic.sootfinger",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "hero.basic.sootfinger (16786): the Smokestick, two weapons, and Quick Step's 4\" Shift",
    "hero.basic.sootfinger (16800): Pauper keeps them at 1 HP on 4 or more, once an adventure",
    "tests/unit/audit-heroes.test.ts#hero.basic.sootfinger (16800): Pauper rolls once an adventure, so the second blow brings them to 0 HP without a roll",
    "tests/unit/audit-heroes.test.ts#hero.basic.sootfinger (16807): Lockpicks give Advantage",
-   "tests/unit/audit-heroes.test.ts#hero.basic.sootfinger (16807): without the Lockpicks"
+   "tests/unit/audit-heroes.test.ts#hero.basic.sootfinger (16807): without the Lockpicks",
+   "tests/unit/audit-heroes.test.ts#hero.basic.sootfinger (16796): Vicious "
   ],
   "implementedBy": "heroes author",
-  "note": "Corrected by the closer: the Advantage of the Lockpicks on the INT Check that inspects a treasure marker in the Traps variant (16807) was written nowhere, and stands in rules['hero.basic.sootfinger'] now. Remove Trap has none."
+  "note": "Corrected by the closer: the Advantage of the Lockpicks on the INT Check that inspects a treasure marker in the Traps variant (16807) was written nowhere, and stands in rules['hero.basic.sootfinger'] now. Remove Trap has none.",
+  "auditedBy": "sweep auditor 2",
+  "auditedHash": "ef1e22ae69538566"
  },
  {
   "id": "hero.basic.hearthbell",
@@ -111,16 +117,19 @@
  },
  {
   "id": "hero.basic.embervow",
-  "status": "implemented",
+  "status": "audited",
   "tests": [
    "hero.basic.embervow (16862): Hellstep Shifts 3\" for 1 AP, fire is halved, and the Rapier cannot be held for want of DEX",
    "hero.basic.embervow (16887): Wrath of Faith adds 2 holy damage to Sacred Spark, and the Quarterstaff Trips",
    "hero.basic.embervow (16886): Intercessor takes an attack meant for an ally, for 1 AP and 2 less damage",
    "tests/unit/audit-heroes.test.ts#hero.basic.embervow (16881): Holy Water is neither a Power nor a weapon attack, so Wrath of Faith adds nothing, and the living are unaffected",
-   "tests/unit/audit-heroes.test.ts#hero.basic.embervow (16875): the Noble's coin reward has no effect in Basic Mode"
+   "tests/unit/audit-heroes.test.ts#hero.basic.embervow (16875): the Noble's coin reward has no effect in Basic Mode",
+   "tests/unit/audit-heroes.test.ts#hero.basic.embervow (16888, 16873): Sacred F"
   ],
   "implementedBy": "heroes author",
-  "note": "The Noble's coins (16875) have no effect in Basic Mode, but a victory pays them there: data/effects/backgrounds.ts."
+  "note": "Corrected by gaps-7: the Noble's coins are paid only where the game has a Treasury (uses('treasury') in data/effects/backgrounds.ts).",
+  "auditedBy": "sweep auditor 2",
+  "auditedHash": "8e5f86d67af20dc2"
  },
  {
   "id": "hero.basic.graveglass",
@@ -170,13 +179,17 @@
  },
  {
   "id": "hero.basic.thornmere",
-  "status": "implemented",
+  "status": "audited",
   "tests": [
    "hero.basic.thornmere (17050): every Power at its printed cost, and Hunter's Mark adds 2 for 1 NRG and 0 AP",
-   "tests/unit/audit-heroes.test.ts#hero.basic.thornmere (17074): Hunter's Mark adds 2 to a damaging Power, once in the activation, and the Elven Sickle does not stop a Ritual"
+   "tests/unit/audit-heroes.test.ts#hero.basic.thornmere (17074): Hunter's Mark adds 2 to a damaging Power, once in the activation, and the Elven Sickle does not stop a Ritual",
+   "tests/unit/audit-heroes.test.ts#hero.basic.blackknife (16759): Determined Resolve",
+   "tests/unit/audit-heroes.test.ts#hero.basic.thornmere (17073, 17063): Keen Sho"
   ],
   "implementedBy": "heroes author",
-  "note": "Determined Resolve (17059) has no effect in Basic Mode, but it is offered there and takes a Luck Point: data/effects/ancestries.ts has to ask whether the game uses Wounds."
+  "note": "Corrected by gaps-7: Determined Resolve is offered only where the game uses Wounds, so it asks for no Luck Point in Basic Mode (uses('wounds') in data/effects/ancestries.ts).",
+  "auditedBy": "sweep auditor 2",
+  "auditedHash": "e0cb458f44e4e381"
  },
  {
   "id": "hero.basic.galefletch",
@@ -203,25 +216,33 @@
  },
  {
   "id": "hero.basic.dawnwarden",
-  "status": "implemented",
+  "status": "audited",
   "tests": [
    "hero.basic.dawnwarden (17158): every Power at its printed cost, Believer is Immune to Frightened, and the Targe and Lantern",
    "hero.basic.dawnwarden (17184): Oath of Protection takes 1d4 + SPI off the damage to an ally, for 1 AP and 1 NRG",
-   "tests/unit/audit-heroes.test.ts#hero.basic.dawnwarden (17178): the Targe Blocks for d4 + 1 against a melee attack and d4 against an arrow, and Headlong Rush wants 4\" in a straight line"
+   "tests/unit/audit-heroes.test.ts#hero.basic.dawnwarden (17178): the Targe Blocks for d4 + 1 against a melee attack and d4 against an arrow, and Headlong Rush wants 4\" in a straight line",
+   "tests/unit/audit-heroes.test.ts#hero.basic.blackknife (16759): Determined Resolve",
+   "tests/unit/audit-heroes.test.ts#hero.basic.dawnwarden (17186, 17184): Smite is"
   ],
   "implementedBy": "heroes author",
-  "note": "Determined Resolve (17167) has no effect in Basic Mode, but it is offered there and takes a Luck Point: data/effects/ancestries.ts has to ask whether the game uses Wounds."
+  "note": "Corrected by gaps-7: Determined Resolve is offered only where the game uses Wounds, so it asks for no Luck Point in Basic Mode (uses('wounds') in data/effects/ancestries.ts).",
+  "auditedBy": "sweep auditor 2",
+  "auditedHash": "f13197511e42a364"
  },
  {
   "id": "hero.basic.mossgrave",
-  "status": "implemented",
+  "status": "audited",
   "tests": [
    "hero.basic.mossgrave (17194): every Power at its printed cost",
    "hero.basic.mossgrave (17218): Wild Shape into each of the four Novice Forms, with the printed Speed and Size",
-   "tests/unit/audit-heroes.test.ts#hero.basic.mossgrave (17218): the Wolf bites for 1d6 + SPI and 2 more beside an ally, casts no Ritual, and there is no Wild Shape after a Tier 1 Ritual"
+   "tests/unit/audit-heroes.test.ts#hero.basic.mossgrave (17218): the Wolf bites for 1d6 + SPI and 2 more beside an ally, casts no Ritual, and there is no Wild Shape after a Tier 1 Ritual",
+   "tests/unit/audit-heroes.test.ts#hero.basic.blackknife (16759): Determined Resolve",
+   "tests/unit/audit-heroes.test.ts#hero.basic.mossgrave (17220): the Boar"
   ],
   "implementedBy": "heroes author",
-  "note": "Determined Resolve (17203) has no effect in Basic Mode, but it is offered there and takes a Luck Point: data/effects/ancestries.ts has to ask whether the game uses Wounds."
+  "note": "Corrected by gaps-7: Determined Resolve is offered only where the game uses Wounds, so it asks for no Luck Point in Basic Mode (uses('wounds') in data/effects/ancestries.ts).",
+  "auditedBy": "sweep auditor 2",
+  "auditedHash": "df6123d57fbe1baa"
  },
  {
   "id": "hero.basic.furrowroot",
@@ -236,18 +257,22 @@
  },
  {
   "id": "hero.basic.thoughtwake",
-  "status": "implemented",
+  "status": "audited",
   "tests": [
    "hero.basic.thoughtwake (17276): every Power at its printed cost",
    "tests/unit/audit-heroes.test.ts#hero.basic.thoughtwake (17299): Observant rolls a Spot Check with two dice, and Telekinetic Push collides for 1d8 + INT psychic damage",
-   "tests/unit/audit-heroes.test.ts#hero.basic.thoughtwake (17300): Mental Shield takes 6 from the whole psychic Power for 1 AP, and is not offered against a sword"
+   "tests/unit/audit-heroes.test.ts#hero.basic.thoughtwake (17300): Mental Shield takes 6 from the whole psychic Power for 1 AP, and is not offered against a sword",
+   "tests/unit/audit-heroes.test.ts#hero.basic.blackknife (16759): Determined Resolve",
+   "tests/unit/audit-heroes.test.ts#hero.basic.thoughtwake (17303, 17301): Mind Spi"
   ],
   "implementedBy": "heroes author",
-  "note": "Everything else on the sheet is right, Mental Shield (17300) included. Still open: Determined Resolve (17285) has no effect in Basic Mode, but it is offered there and takes a Luck Point: rule anc.human.determined-resolve in data/effects/ancestries.ts has to ask whether the game uses Wounds."
+  "note": "Corrected by gaps-7: Determined Resolve is offered only where the game uses Wounds, so it asks for no Luck Point in Basic Mode (uses('wounds') in data/effects/ancestries.ts).",
+  "auditedBy": "sweep auditor 2",
+  "auditedHash": "5111f67444ce032d"
  },
  {
   "id": "hero.basic.gnawthought",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "hero.basic.gnawthought (17312): every Power at its printed cost, Teeth of 1d4 + DEX, and the acid flask",
    "hero.basic.gnawthought (17333): a Healing Potion is drunk, or given to an adjacent ally, and each is one use",
@@ -255,10 +280,13 @@
    "tests/unit/audit-heroes.test.ts#hero.basic.gnawthought (17333): only their own sheet lets a potion be given, and another Ratkin with one may not (R-88)",
    "tests/unit/audit-heroes.test.ts#hero.basic.gnawthought (17333): no other Ratkin has the button at all, and no other Hero with a potion",
    "tests/unit/audit-heroes.test.ts#hero.basic.gnawthought (17333): a potion restores no more than Max HP, needs 1 AP, and leaves the acid flasks alone",
-   "tests/unit/audit-heroes.test.ts#hero.basic.gnawthought (17338): Mind Spear adds 3 to the psychic damage of a Power, and nothing to the Dagger or the acid"
+   "tests/unit/audit-heroes.test.ts#hero.basic.gnawthought (17338): Mind Spear adds 3 to the psychic damage of a Power, and nothing to the Dagger or the acid",
+   "tests/unit/audit-heroes.test.ts#hero.basic.gnawthought (17337, 17323): Combat A"
   ],
   "implementedBy": "heroes author",
-  "note": "Corrected by the closer: giving a Healing Potion (17333) stood in the rule of every Ratkin's Teeth, so all of them had the button. It stands in rules['hero.basic.gnawthought'] now, which that Hero alone holds."
+  "note": "Corrected by the closer: giving a Healing Potion (17333) stood in the rule of every Ratkin's Teeth, so all of them had the button. It stands in rules['hero.basic.gnawthought'] now, which that Hero alone holds.",
+  "auditedBy": "sweep auditor 2",
+  "auditedHash": "1979bc0aef4c168e"
  },
  {
   "id": "hero.basic.ashborn",
@@ -286,26 +314,33 @@
  },
  {
   "id": "hero.basic.silkshade",
-  "status": "implemented",
+  "status": "audited",
   "tests": [
    "hero.basic.silkshade (17431): Marked for Death adds 3 to the first weapon attack on the mark, and Basic Venom 1d4 poison",
-   "tests/unit/audit-heroes.test.ts#hero.basic.silkshade (17445): Performer takes 1 off the victim's next attack alone"
+   "tests/unit/audit-heroes.test.ts#hero.basic.silkshade (17445): Performer takes 1 off the victim's next attack alone",
+   "tests/unit/audit-heroes.test.ts#hero.basic.blackknife (16759): Determined Resolve",
+   "tests/unit/audit-heroes.test.ts#hero.basic.silkshade (17455, 17456): Surprise"
   ],
   "implementedBy": "heroes author",
-  "note": "Determined Resolve (17440) has no effect in Basic Mode, but it is offered there and takes a Luck Point: data/effects/ancestries.ts has to ask whether the game uses Wounds."
+  "note": "Corrected by gaps-7: Determined Resolve is offered only where the game uses Wounds, so it asks for no Luck Point in Basic Mode (uses('wounds') in data/effects/ancestries.ts).",
+  "auditedBy": "sweep auditor 2",
+  "auditedHash": "ac8c513acb543ba0"
  },
  {
   "id": "hero.basic.nightloom",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "hero.basic.nightloom (17467): Poison Hand adds 3 to the venom, and Deep Elf Magic casts Lull for 1 AP and 1 Luck, once a round",
    "hero.basic.nightloom (17475): Sunlight Sensitivity rolls a Spot Check in the Light with two dice and the lower",
    "tests/unit/audit-heroes.test.ts#hero.basic.nightloom (17477): Lull is cast with INT 2, costs the only Luck Point, and works once a round; standing up is free",
    "tests/unit/audit-heroes.test.ts#hero.basic.nightloom (17489): Lockpicks give Advantage",
-   "tests/unit/audit-heroes.test.ts#hero.basic.nightloom (17489): without the Lockpicks"
+   "tests/unit/audit-heroes.test.ts#hero.basic.nightloom (17489): without the Lockpicks",
+   "tests/unit/audit-heroes.test.ts#hero.basic.nightloom (17488, 17480, 17493): in the s"
   ],
   "implementedBy": "heroes author",
-  "note": "Corrected by the closer: the Advantage of the Lockpicks on the INT Check that inspects a treasure marker in the Traps variant (17489) was written nowhere, and stands in rules['hero.basic.nightloom'] now. Remove Trap has none."
+  "note": "Corrected by the closer: the Advantage of the Lockpicks on the INT Check that inspects a treasure marker in the Traps variant (17489) was written nowhere, and stands in rules['hero.basic.nightloom'] now. Remove Trap has none.",
+  "auditedBy": "sweep auditor 2",
+  "auditedHash": "a3ebe198aa408308"
  },
  {
   "id": "hero.basic.crowwick",

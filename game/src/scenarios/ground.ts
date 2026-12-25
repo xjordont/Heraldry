@@ -29,7 +29,8 @@ export function bareMap(s: State): MapData {
 /** Lays the board so that this edge is a zone, and says which. */
 export function takeEdge(s: State, at: SideName): 'A' | 'B' {
   s.scen.edge = at;
-  if (!s.map.zones.A || ![edgeOf(s, 'A'), edgeOf(s, 'B')].includes(at)) setMap(s, base(s).map);
+  // The Climate of the adventure stays, whatever the map says by itself.
+  if (!s.map.zones.A || ![edgeOf(s, 'A'), edgeOf(s, 'B')].includes(at)) setMap(s, { ...base(s).map, climate: s.map.climate });
   return edgeOf(s, 'A') === at ? 'A' : 'B';
 }
 /** Shows another board, such as the bare one, while a party chooses. */

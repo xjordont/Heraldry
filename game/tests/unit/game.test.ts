@@ -9,6 +9,7 @@ import { openEngine } from '../../src/game/engine.ts';
 import { LESSONS, quote } from '../../src/game/lessons.ts';
 import { adventures, alter, draftOrder, draftPick, draftTurn, makePlan, planNo, roster, type Plan } from '../../src/game/plan.ts';
 import { chance, rivalFor } from '../../src/game/rival.ts';
+import { chosen, fitting, flip, HAND, packsOf, placing, VARIANTS, withPacks } from '../../src/game/variants.ts';
 import { suggested } from '../../src/scenarios/index.ts';
 import { decode, encode } from '../../src/save/codec.ts';
 import { checkParty } from '../../src/setup/party.ts';
@@ -29,6 +30,28 @@ async function play(b: Battle, stop: (b: Battle) => boolean = () => false, seed 
     while (b.take());
   }
 }
+describe('the replay variants of Basic Mode (17659)', () => {
+  it('are the nine of the book, off by default, and go when the scenario is another', () => {
+    expect([...VARIANTS.map((v) => `variant.${v.id}`), 'variant.random-monster-groups'].sort()).toEqual((db.raw as unknown as { variants: { id: string }[] }).variants.map((v) => v.id).sort());
+    const p = makePlan(db, { scenario: 'scn.basic-1', seed: 3 });
+    expect([p.variants, chosen(p.variants)]).toEqual([[], []]);
+    const on = alter(db, p, { variants: withPacks(flip(p.variants, 'traps', true), 'mire') });
+    expect([chosen(on.variants), packsOf(on.variants)]).toEqual([['Random Monster Groups', 'Traps'], 'mire']);
+    expect(alter(db, on, { size: 2 }).variants).toEqual(on.variants);
+    expect(fitting([...on.variants, HAND, 'auto-setup', 'matched'], 'core')).toEqual(['auto-setup', 'matched']);
+    expect(fitting(['traps', 'auto-setup', 'draft'], 'basic')).toEqual(['traps', 'auto-setup']);
+  });
+  it('the Ogre Toll brings its Ogre and goes with it (17687), and nobody lays terrain by hand while everybody is placed for them', () => {
+    const l = flip([], 'ogre-toll', true);
+    expect(l).toEqual(['advanced-ogre', 'ogre-toll']);
+    expect([flip(l, 'advanced-ogre', false), flip(l, 'ogre-toll', false)]).toEqual([[], ['advanced-ogre']]);
+    expect([placing([HAND, 'traps'], true), placing(['auto-setup', 'traps'], false)]).toEqual([['traps', 'auto-setup'], ['traps']]);
+  });
+  it('each of them begins a battle, alone and all together', () => {
+    for (const v of [...VARIANTS.map((x) => flip([], x.id, true)), withPacks([], 'greenmark'), [HAND], VARIANTS.reduce((l, x) => flip(l, x.id, true), withPacks([], 'mire'))])
+      expect(() => begin(makePlan(db, { scenario: 'scn.basic-1', seed: 5, variants: v })), v.join()).not.toThrow();
+  });
+});
 describe('plans', () => {
   it('offers only what is built, and says why something else cannot be played', () => {
     const l = adventures(db);

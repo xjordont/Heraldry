@@ -39,8 +39,8 @@ const pushed = (d: number, when: string): Trigger => ({ at: 'attackDamaged', if:
 const rules: Record<string, RuleSpec> = {
   /* ------------------------------------------------------------ Sorcerer */
   'tal.sorcerer.blood-surge': { on: [{
-    at: 'attackRolled', once: 'round', may: 'Blood Surge', if: `atk.trad == 'sorcery' && atk.damaging && ${ROLL_HITS}`,
-    do: [pickFoe('Blood Surge: which enemy takes it?'), { op: 'choose', title: 'Blood Surge: how much HP do you lose?', opts: [1, 2, 3, 4, 5].map((n) => ({ label: `${n} HP`, if: `self.lvl >= ${n}`, do: surge(n) })) }],
+    at: 'attackRolled', once: 'round', may: 'Blood Surge', if: `atk.trad == 'sorcery' && atk.damaging && fn('foesRolled', self) > 0`,
+    do: [pickFoe('Blood Surge: which enemy takes it?', 'roll'), { op: 'choose', title: 'Blood Surge: how much HP do you lose?', opts: [1, 2, 3, 4, 5].map((n) => ({ label: `${n} HP`, if: `self.lvl >= ${n}`, do: surge(n) })) }],
   }] },
   'tal.sorcerer.channel-vitality': { on: [{ at: 'lostHp', if: `${BLOOD} && amount >= 2`, do: [{ op: 'nrg', to: 'self', n: 1 }] }] },
   'tal.sorcerer.infernal-grace': { mods: [{ q: 'costBlood', v: -2, once: 'round', if: "!e('ok')" }] },

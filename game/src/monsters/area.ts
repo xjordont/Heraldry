@@ -12,8 +12,8 @@ import { valid } from './target.ts';
 
 export interface Spot { sel: Sel; foes: Uid[]; allies: Uid[]; cells: Sq[] }
 
-/** An enemy that counts for a placement: one whom nothing hides from the Monster. */
-const known = (s: State, u: Unit): Unit[] => valid(s, u, s.units.filter((x) => on(x) && !x.x?.inert && isEnemy(s, u, x) && !unseen(s, u, x) && !(x.hp <= 0 && s.rules.koIsOut)));
+/** An enemy that counts for a placement: one whom nothing hides from the Monster. The Knocked Out are enemies too (461). */
+const known = (s: State, u: Unit): Unit[] => valid(s, u, s.units.filter((x) => on(x) && !x.x?.inert && isEnemy(s, u, x) && !unseen(s, u, x) && !(x.hp <= 0 && s.rules.koIsOut)), true);
 
 type Way = ReturnType<typeof areaWays>[number];
 /** The areas of one shape from one origin, and for each square those that cover it, once that has been worth finding out. */

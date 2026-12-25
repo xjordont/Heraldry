@@ -768,3 +768,18 @@ describe('the sweep: rows that were corrected, audited by somebody else', () => 
     expect(qty(t, 'A', 'gear.spikes-iron')).toBe(0);
   });
 });
+
+describe('the second sweep', () => {
+  it('gear.spikes-iron (4662): the door must be adjacent, neither act is free, and STR 4 is asked of whoever forces it, the owner too', () => {
+    const t = put(['A.#', '...'], { A: hero(['gear.spikes-iron'], { ap: 3 }, [3, 0, 0, 0]) });
+    paint(t, [[2, 0]], 3, TAG.door).start('A');
+    expect(t.no('item:0', [2, 0])).toBeTruthy();
+    t.move(1, 0).act('item:0', [2, 0]);
+    expect([t.u('A').ap, t.u('A').items[0].charges, t.u('A').items[0].q]).toEqual([1, 9, 1]);
+    const force = (): string | undefined => legal.actions(t.s, t.id('A')).filter((b) => !b.no).map((b) => b.id).find((x) => x.includes('act.force'));
+    expect(force()).toBeUndefined();
+    t.set((s) => { s.units[t.id('A')].ab = [4, 0, 0, 0] as never; });
+    t.act(force()!);
+    expect([t.u('A').ap, type(t, 2, 0)]).toEqual([0, 0]);
+  });
+});

@@ -258,3 +258,23 @@ describe('the ten objectives', () => {
     expect(placements(t.s, t.s.units[boss(t).id], { t: 'area', shape: { burst: 2 }, range: 12 } as never, ctx({ self: boss(t).id, tgt: boss(t).id, by: boss(t).id, own: boss(t).id, ent: BOSS_RULE, sel: [] }))).toEqual([]);
   });
 });
+
+describe('the second sweep', () => {
+  it('audit rule.11-5-4.triumph-setup (15833, 15836), rule.11-5-4.triumph-support (15842): with East as the South edge the Heroes stand within 3" of it, and the one support Group, Awake and number 2, comes from the middle of the West edge, 8" from the Heroes and 6" from the Boss', () => {
+    for (const n of [1, 3]) {
+      const s = fin('the-artifact-extraction', { n, south: 'E' }).raw, b = s.units.find((u) => u.x?.key === 'boss')!, l = s.groups[1].units.map((i) => s.units[i]);
+      const hs = s.parties[0]!.heroes.map((i) => s.units[i]);
+      expect(hs.every((u) => W - 1 - (u.sq % W) < 3)).toBe(true);
+      expect([s.groups.length, s.groups[0].units.includes(b.id), s.groups[0].awake, s.groups[1].awake, s.phase, s.round]).toEqual([2, true, true, true, 'party', 1]);
+      expect(l.some((u) => distHalf(W, u.sq, u.sz, 18 * W, 1) <= 6)).toBe(true);
+      for (const u of l) { expect(distHalf(W, u.sq, u.sz, b.sq, b.sz)).toBeGreaterThanOrEqual(12); for (const h of hs) expect(distHalf(W, u.sq, u.sz, h.sq, h.sz)).toBeGreaterThanOrEqual(16); }
+    }
+  });
+  // 15865: "choose the nearest, then the one with the lowest current HP, then use Random Determination". choose() in src/monsters/target.ts prefers the most recent attacker (7689) before that.
+  it('audit rule.11-5-4.triumph-boss-rules (15865): with the same distance and the same HP it is Random Determination, also when one of the two has hit the Boss last', () => {
+    const t = fin('the-artifact-extraction', { n: 3 }); only(t, 'A', 'B', 'C', boss(t).id); put(t, boss(t).id, 16, 10); put(t, 'A', 16, 16); put(t, 'B', 18, 16); put(t, 'C', 17, 25);
+    t.run((g) => { const o = addObj(g, { at: 16 * W + 16, key: 'artifact', kind: 'artifact', name: 'Artifact', carry: true, primary: true }); o.held = t.id('A'); g.s.units[t.id('A')].carry = [o.id]; g.s.scen.$did = { unseal: [[t.id('B'), g.s.round]] } as never; });
+    t.set((s) => { s.units[t.id('A')].hp = 9; s.units[t.id('B')].hp = 9; const m = s.units[boss(t).id].mon!; m.lastHit = t.id('B'); });
+    expect([...primaryOf(t.s, boss(t)).tied].sort()).toEqual([t.id('A'), t.id('B')].sort());
+  });
+});

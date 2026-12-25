@@ -822,8 +822,7 @@ describe('10.4 to 10.6: what the sections announce', () => {
     expect(made({ choices: [{ ...def.choices![0], who: 'winner' }] }).laid.some((e) => e.t === 'rd' && e.why === 'Which camp?')).toBe(false);
     expect(made({}).ops('A1', [{ op: 'coins', n: 9, to: 'rival' }]).coins(0)).toBe(0);
   });
-  // The engine pays the party that is there (partyOf in src/engine/ops.ts). When that is right, this turns red: make it a plain test, and rule.10-5-5 is tested.
-  it.fails('known gap, rule.10-5-5 (14775): Coins for the party that lost the Setup Roll-off go to nobody in solo play', () => {
+  it('audit rule.10-5-5 (14775): Coins for the party that lost the Setup Roll-off go to nobody in solo play', () => {
     expect(made({}).ops('', [{ op: 'party', side: 'loser', do: [{ op: 'coins', n: 9 }] }]).coins(0)).toBe(0);
   });
   it('rule.10-5-6 (14781): Heroes, Monsters, Groups, and objectives follow 10.6, and the clock, extraction, and grades hold as well', () => {

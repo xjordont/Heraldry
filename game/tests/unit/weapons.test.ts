@@ -400,9 +400,9 @@ describe('mechanical traits', () => {
   });
   it('trait.light (3590): only the quality and the poison of the chosen weapon apply', () => {
     const rat = (keep: string): Table => put(['.AB.....'], { A: hero([{ e: 'wpn.dagger', qual: ['qual.w.silvered'] }, 'wpn.dagger'], {}, [0, 2, 0, 0]), B: mob('mon.wererat') }).start('A').say(keep).dice([4, 3], [4, 2]).act('attack:0+1', 'B');
-    // The silvered one shows 3: 3 + 2 DEX + 2. The plain one shows 2: 2 + 2, less the Wererat's 1 AV.
+    // The silvered one shows 3: 3 + 2 DEX + 2. The plain one shows 2: 2 + 2, less the Wererat's 1 AV, is 3, and half of it 1: a Lycanthrope is Resistant to non-silvered weapon damage (7748).
     expect(lost(rat('Dagger: 7'))).toBe(7);
-    expect(lost(rat('Dagger: 4'))).toBe(3);
+    expect(lost(rat('Dagger: 4'))).toBe(1);
     const poisoned = put(['.AB.....'], { A: hero(['wpn.shortsword', 'wpn.shortsword', 'psn.t1.basic-venom'], {}, [2, 2, 0, 0]), B: foe({ hp: 60 }) }).start('A');
     poisoned.act('item:2', { o: [0] } as never).say('Shortsword: 6').dice([6, 3], [6, 4]).act('attack:0+1', 'B');
     expect(poisoned.left).toBe(0);

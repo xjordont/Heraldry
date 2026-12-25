@@ -482,7 +482,7 @@ const specs = {
   [`${ID}.triumph-setup`]: { name: 'Triumph Finale', mods: [{ q: 'custom', if: "e('k') == 'initSkip' && round <= 1" }] },
   [BOSS]: {
     name: 'Triumph Boss',
-    mods: [{ q: 'priority', v: 90, if: "fn('triPressed')" }, { q: 'priority', v: 80, if: "fn('triVexed')" }],
+    mods: [{ q: 'priority', v: 90, if: "fn('triPressed')" }, { q: 'plainTie', if: "fn('triPressed')" }, { q: 'priority', v: 80, if: "fn('triVexed')" }],
     on: [{ at: 'damaged', do: [{ op: 'custom', fn: 'triVex' }] }],
   },
   'fx.triumph.the-arcane-anchors': { name: 'The Arcane Anchors', mods: [{ q: 'immune', v: 'all', if: "objs('pillar') > 0" }, { q: 'condImmune', v: 'all', if: "objs('pillar') > 0" }] },

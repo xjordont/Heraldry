@@ -2,6 +2,7 @@
 import { copyData } from '../engine/clone.ts';
 import { cellsOf, distHalf } from '../engine/geom.ts';
 import type { State, Side, Unit } from '../engine/types.ts';
+import { awaited } from '../scenarios/arrivals.ts';
 import { gainAsks, gainLevel, MAX_LEVEL, trainingCost, trainLimit, type Answers } from '../setup/advance.ts';
 import { generalNo, itemName, powerOptions, SAVANT, talentNo, talentPicks } from '../setup/create.ts';
 import { itemId, listPrice, priceOf, setTables } from '../scenarios/data.ts';
@@ -462,8 +463,8 @@ export const routeOf = (scenario: string, rival: boolean): boolean => !rival || 
 /** What each party has done for a contract, read from the finished battle. */
 export function contractFacts(c: Campaign, s: State): Deeds[] {
   const kills = (s.scen.$kills ?? {}) as Record<string, number>, { w, h } = s.map, rim = (u: Unit): boolean => cellsOf(w, u.sq, u.sz).some((q) => q < w || q >= w * (h - 1) || q % w === 0 || q % w === w - 1);
-  // 11039: a Group is defeated while none of its Monsters is on the battlefield or waiting to join it.
-  const groups = [...new Set(s.units.filter((u) => u.kind === 'monster').map((u) => u.group))].map((n) => s.units.filter((u) => u.kind === 'monster' && u.group === n)).filter((l) => l.every((u) => u.at === 'dead' || u.at === 'gone'));
+  // 11039: a Group is defeated while none of its Monsters is on the battlefield, waiting to deploy, or waiting for room to join it (`awaited`).
+  const groups = [...new Set(s.units.filter((u) => u.kind === 'monster').map((u) => u.group))].map((n) => s.units.filter((u) => u.kind === 'monster' && u.group === n)).filter((l) => l.every((u) => u.at === 'dead' || u.at === 'gone') && !awaited(s, l[0].group));
   return c.parties.map((p) => {
     const heroes = s.units.filter((u) => u.side === p.side && u.kind === 'hero');
     return {

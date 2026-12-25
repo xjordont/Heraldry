@@ -251,7 +251,9 @@ export function table(o: TableOpts): Table {
   for (const side of [0, 1] as const) if (Object.values(o.who).some((w) => (w.side ?? (w.m ? 2 : 0)) === side)) s.parties[side] = { side, name: side ? 'Rivals' : 'Party', heroes: [], leader: -1, passed: false, coins: [], x: {} };
   const groups = Math.max(0, ...Object.values(o.who).filter((w) => w.m && (w.side ?? 2) === 2).map((w) => w.group ?? 1));
   for (let i = 0; i < groups; i++) group(s, `Group ${i + 1}`, 0, true);
-  for (const [k, w] of Object.entries(o.who)) {
+  // In competitive play a Boss counts the starting Heroes (10163), so they are made first.
+  const late = (w: Who): number => Number(s.opts.mode === 'pvpve' && !!w.m && !!D.profile(w.m).boss);
+  for (const [k, w] of Object.entries(o.who).sort((a, b) => late(a[1]) - late(b[1]))) {
     const side = w.side ?? (w.m && !w.hero ? 2 : 0);
     let u: Unit;
     if (w.m) {

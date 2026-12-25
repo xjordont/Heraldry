@@ -32,7 +32,7 @@ export default {
     'bg.hermit': { mods: [{ q: 'checkAdv', if: "ab == 'SPI' && kind != 'cast' && count('allies', self, 4) == 0" }] },
     'bg.cultist': { name: 'Dark Devotion', on: [{ at: 'defeats', who: 'allyOrSelf', within: 6, once: 'round', if: 'enemy(self, tgt)', do: [{ op: 'heal', to: 'self', roll: '2' }] }] },
     'bg.shepherd': { mods: [{ q: 'priority', v: 'never', if: `!(adj(self, by) && self.hp > 0) && !damagedBy(by, self, 'round') && count('others', self, 8, ${OTHER}) > 0` }] },
-    'bg.noble': { on: [{ at: 'battleEnd', once: 'party', if: "e('won') && self.hp > 0", do: [{ op: 'coins', n: '2 * apl' }] }] },
+    'bg.noble': { on: [{ at: 'battleEnd', once: 'party', if: "uses('treasury') && e('won') && self.hp > 0", do: [{ op: 'coins', n: '2 * apl' }] }] },
     'bg.pauper': { on: [{ at: 'zeroBefore', once: 'adventure', do: [{ op: 'set', key: 'd', v: '1d6' }, { op: 'survive', to: 'self', hp: 1, if: '$d >= 4' }] }] },
     'bg.vagabond': { on: [{ at: 'checkRolled', once: 'round', if: "e('nat') == 1 && kind != 'cast' && !e('rx')", do: [{ op: 'reroll' }] }] },
   },

@@ -144,7 +144,7 @@ export function verdict(g: G, atEnd: boolean): void {
     }
     const lost = done ? null : def.judge.lost?.(j) ?? null;
     if (lost) return finishWith(g, -1, 'catastrophe', lost);
-    if (done && out + j.left(0).length + j.heroes(0).filter((u) => u.hp <= 0 && on(u)).length < j.need) return finishWith(g, -1, 'catastrophe', 'Too few Heroes are left to meet the extraction requirement.');
+    // Too few Heroes left to meet the extraction requirement is no defeat: it is looked at when the adventure would be won, or ends (15015).
     if (j.last) return finishWith(g, -1, 'catastrophe', `Round ${def.rounds} is over, and ${done ? 'too few Heroes have been extracted' : 'the objective is not complete'}.`);
     return;
   }

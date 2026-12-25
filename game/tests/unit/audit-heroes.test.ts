@@ -79,8 +79,7 @@ describe('Basic Mode', () => {
     t.dice([10, 6], [2, 1]).act('attack:0', 'A');
     expect(['dead', 'gone']).toContain(t.u('A').at);
   });
-  // data/effects/ancestries.ts: the trigger does not ask whether the game uses Wounds.
-  it.fails('hero.basic.blackknife (16759): Determined Resolve has no effect in Basic Mode, so it never asks for a Luck Point', () => {
+  it('hero.basic.blackknife (16759): Determined Resolve has no effect in Basic Mode, so it never asks for a Luck Point', () => {
     const t = basic(['AB'], { A: H('blackknife', { hp: 2 }), B: sword() });
     t.start('B').say('yes').dice([10, 6], [2, 1]).act('attack:0', 'A');
     expect([t.u('A').hp, hasCond(t.u('A'), 'knockedOut'), t.u('A').luck, t.u('A').wounds, t.left]).toEqual([0, true, 2, 0, 0]);
@@ -105,8 +104,7 @@ describe('Basic Mode', () => {
     expect(lost(t)).toBeGreaterThan(0);
     expect([lost(t), lost(t, 'C'), t.u('A').items[2].q]).toEqual([lost(base), 0, 1]);
   });
-  // data/effects/backgrounds.ts: the coins are paid whatever the game.
-  it.fails("hero.basic.embervow (16875): the Noble's coin reward has no effect in Basic Mode", () => {
+  it("hero.basic.embervow (16875): the Noble's coin reward has no effect in Basic Mode", () => {
     const t = basic(['A...B'], { A: H('embervow'), B: foe() });
     t.run((g) => conclude(g, { winner: 0, grade: 'major', why: 'test', coins: [10, 0], detail: { accounts: [{ coins: 10, items: [], lines: [], cut: 0 }, null] } }));
     expect(t.s.over!.coins[0]).toBe(10);
@@ -494,5 +492,110 @@ describe('the closing audit', () => {
     t.start('B').dice([20, 15], [4, 2]).act(pow('divine.sacred-spark'), 'A').end();
     t.start('C').dice([6, 5], [6, 2], [2, 1]).act('attack:0:thrown', 'A');
     expect([t.left, lost(t, 'A')]).toEqual([0, 2 + 2 + 3 - 1]);
+  });
+});
+
+describe('the second sweep', () => {
+  it("hero.basic.blackknife (16774, 16775): Finesse Strike turns a 3 of the Dagger into a Critical Hit, and Backstab adds DEX to the activation's first melee attack alone", () => {
+    const t = basic(['ABC'], { A: H('blackknife'), B: foe({ hp: 40 }), C: friend() });
+    t.start('A').say('yes').dice([4, 3], [4, 2]).act('attack:0', 'B');
+    // 4 and 2 of the bonus die, +3 DEX, and +3 of Backstab.
+    expect([40 - t.u('B').hp, t.left]).toEqual([12, 0]);
+    // Agile: one die, a 2 that Finesse Strike makes a 3, which is no Critical Hit.
+    t.dice([4, 2]).act('attack:0', 'B');
+    expect([40 - t.u('B').hp, t.left]).toEqual([12 + 3 + 3, 0]);
+  });
+  it('hero.basic.sootfinger (16796): Vicious Opportunist adds 1 at exactly half of the Max HP and nothing above it, and the second attack with the Rapier is one die', () => {
+    for (const [hp, more] of [[10, 1], [11, 0]] as const) {
+      const t = basic(['AB'], { A: H('sootfinger'), B: foe({ hp }) });
+      t.start('A').dice([8, 2]).act('attack:0', 'B');
+      expect([hp, hp - t.u('B').hp]).toEqual([hp, 2 + 4 + more]);
+      const now = t.u('B').hp;
+      t.dice([8, 1], [8, 1]).free().set((s) => { s.units[t.id('B')].hp = 11; }).dice([8, 2]).act('attack:0', 'B');
+      expect([11 - t.u('B').hp, t.left, now > 0]).toEqual([6, 0, true]);
+    }
+  });
+  it("hero.basic.embervow (16888, 16873): Sacred Flame costs 2 NRG and has the 2 of Wrath of Faith once, Sign of Warding gives 1 AV once, and the Noble's Luck is 1", () => {
+    const t = basic(['A...B'], { A: H('embervow'), B: sword({ hp: 40 }) });
+    expect(t.u('A').luck).toBe(1);
+    t.start('A').dice([20, 15], [10, 5]).act(pow('divine.sacred-flame'), 'B');
+    expect([40 - t.u('B').hp, t.u('A').nrg, t.u('A').ap]).toEqual([5 + 4 + 2, 7, 2]);
+    const w = basic(['AB'], { A: H('embervow'), B: sword() });
+    w.start('A').dice([20, 15]).act(pow('divine.sign-of-warding'), 'A').end();
+    w.start('B').dice([10, 2], [3, 1]).act('attack:0', 'A');
+    expect([lost(w, 'A'), w.u('A').nrg]).toEqual([2 + 3 - 1 - 1, 9]);
+    w.dice([10, 4], [10, 4], [3, 1]).act('attack:0', 'A');
+    expect(lost(w, 'A')).toBe(3 + 4 + 3 - 1);
+  });
+  it('hero.basic.thornmere (17073, 17063): Keen Shot turns a 5 of the Shortbow into a Critical Hit, and Scout ignores the first 1" of additional cost in each Move', () => {
+    const t = basic(['A.....B'], { A: H('thornmere'), B: foe({ hp: 40 }) });
+    t.start('A').say('yes').dice([6, 5], [6, 3]).act('attack:0', 'B');
+    expect([40 - t.u('B').hp, t.left]).toEqual([6 + 3 + 3, 0]);
+    const m = basic(['Add.....B'], { A: H('thornmere'), B: foe() });
+    // Speed 5": two squares of Difficult Terrain cost 4", less 1". 2" are left, and not 3".
+    expect(() => { m.start('A').move(5, 0); }).toThrow();
+    m.move(4, 0);
+    expect(m.u('A').sq).toBe(m.sq(4, 0));
+  });
+  it('hero.basic.dawnwarden (17186, 17184): Smite is for the next melee damage alone, and Oathspark has 1d6 + SPI', () => {
+    const t = basic(['AB'], { A: H('dawnwarden'), B: foe({ hp: 40 }) });
+    t.start('A').dice([20, 15]).act(pow('divine.smite')).dice([6, 3], [8, 4]).act('attack:0', 'B');
+    expect([40 - t.u('B').hp, t.u('A').nrg]).toEqual([3 + 2 + 4 + 2, 3]);
+    t.dice([6, 3], [6, 4]).act('attack:0', 'B');
+    expect([40 - t.u('B').hp, t.left, t.u('A').ap]).toEqual([11 + 3 + 2, 0, 0]);
+    const o = basic(['AB'], { A: H('dawnwarden'), B: foe({ hp: 40 }) });
+    o.start('A').dice([20, 15], [6, 4]).act(pow('divine.oathspark'), 'B');
+    expect([40 - o.u('B').hp, o.u('A').nrg]).toEqual([6, 4]);
+  });
+  it('hero.basic.mossgrave (17220): the Boar pushes after 3" in a straight line, has AV 2 instead of the coat, and keeps the HP', () => {
+    const t = basic(['A...B.....'], { A: H('mossgrave', { hp: 9 }), B: sword({ hp: 40 }) });
+    t.start('A').act('ability:tal.druid.wild-shape#act.boar').move(3, 0).dice([6, 3]).act('nat:tal.druid.wild-shape.boar.tusks', 'B');
+    expect([40 - t.u('B').hp, t.u('B').sq, t.u('A').hp]).toEqual([3 + 4, t.sq(5, 0), 9]);
+    t.end().start('B').move(4, 0).dice([10, 4]).act('attack:0', 'A');
+    expect([9 - t.u('A').hp, t.left]).toEqual([4 + 3 - 2, 0]);
+  });
+  it('hero.basic.thoughtwake (17303, 17301): Mind Spike costs 2 AP and 1 NRG for 1d10 + INT, and Thought Barrier gives 2 on one Check against a Power', () => {
+    const t = basic(['A...B'], { A: H('thoughtwake'), B: H('gnawthought', { side: 1 }) });
+    t.start('A').dice([20, 15], [10, 1]).act(pow('psychic.mind-spike'), 'B');
+    expect([lost(t), t.u('A').nrg, t.u('A').ap]).toEqual([1 + 4, 8, 1]);
+    t.dice([20, 15]).act(pow('psychic.thought-barrier'), 'A').end();
+    // SPI +0: 10 + 2 = 12 passes, and the next Check has only its 11.
+    t.start('B').dice([20, 15], [20, 10]).act(pow('psychic.thought-snare'), 'A');
+    expect([hasCond(t.u('A'), 'immobilized'), t.left]).toEqual([false, 0]);
+    t.dice([20, 15], [20, 11]).act(pow('psychic.thought-snare'), 'A');
+    expect([hasCond(t.u('A'), 'immobilized'), t.left]).toEqual([true, 0]);
+  });
+  it('hero.basic.gnawthought (17337, 17323): Combat Assessment adds 1 to the first weapon attack of an ally in a round, and Pack Hunter 1 to their own against somebody whom an ally Engages', () => {
+    const t = basic(['A..BC'], { A: H('gnawthought'), B: foe({ hp: 40 }), C: sword({ side: 0 }) });
+    t.start('C').say('Combat Assessment').dice([10, 5]).act('attack:0', 'B');
+    expect(40 - t.u('B').hp).toBe(5 + 3 + 1);
+    t.say('Combat Assessment').dice([10, 5], [10, 6]).act('attack:0', 'B').end();
+    expect(40 - t.u('B').hp).toBe(9 + 5 + 3);
+    t.start('A').move(2, 0).dice([4, 2]).act('attack:0', 'B');
+    expect(40 - t.u('B').hp).toBe(17 + 2 + 2 + 1);
+  });
+  it('hero.basic.silkshade (17455, 17456): Surprise Attack adds 2 to each attack on somebody who had no LOS to them at the start of the activation, and the mark ends at 0 HP', () => {
+    const t = basic(['A#B', '...'], { A: H('silkshade'), B: foe({ hp: 40 }) });
+    t.start('A').move(1, 1).dice([4, 2]).act('attack:0', 'B');
+    expect(40 - t.u('B').hp).toBe(2 + 2 + 2);
+    t.dice([4, 2]).act('attack:0', 'B');
+    expect(40 - t.u('B').hp).toBe(12);
+    const m = basic(['AB'], { A: H('silkshade'), B: sword({ hp: 40 }), });
+    m.start('A').act('ability:tal.assassin.marked-for-death#act.mark', 'B').end();
+    m.set((s) => { s.units[m.id('A')].hp = 1; }).start('B').dice([10, 5], [2, 1]).act('attack:0', 'A').end();
+    expect(hasCond(m.u('A'), 'knockedOut')).toBe(true);
+    m.set((s) => { const u = s.units[m.id('A')]; u.hp = 9; u.cond = []; }).round().start('A').dice([4, 2]).act('attack:0', 'B');
+    expect(40 - m.u('B').hp).toBe(2 + 2);
+  });
+  it('hero.basic.nightloom (17488, 17480, 17493): in the smoke they are in Cover and Hide 2" from an enemy, and nothing makes them Immobilized', () => {
+    const t = basic(['A..B'], { A: H('nightloom'), B: foe() });
+    expect(t.start('A').no('hide')).toBeTruthy();
+    const i = t.u('A').items.findIndex((x) => x.e === 'pot.t1.smokestick');
+    t.act(`item:${i}`);
+    expect([t.u('A').items[i].q, t.u('A').ap, t.no('hide')]).toEqual([0, 2, null]);
+    t.act('hide');
+    expect(hasCond(t.u('A'), 'hidden')).toBe(true);
+    t.run((g) => { addCond(g, g.s.units[t.id('A')], 'immobilized', {}); });
+    expect(hasCond(t.u('A'), 'immobilized')).toBe(false);
   });
 });

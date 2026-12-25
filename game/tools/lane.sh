@@ -27,6 +27,7 @@ case "$cmd" in
     echo "$live" > "$lane/.live"
     ln -s "$live/node_modules" "$lane/game/node_modules"; ln -s "$live/.cache" "$lane/game/.cache"; ln -s "$live/../source" "$lane/source"
     ln -s "$live/../assets" "$lane/assets"; ln -s "$live/../figures" "$lane/figures"
+    for d in config fonts production docs; do ln -s "$live/../$d" "$lane/$d"; done
     echo "$lane/game" ;;
   diff) files ;;
   sync|land)

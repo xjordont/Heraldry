@@ -20,7 +20,7 @@ import { freeAp, isAlly, isEnemy } from './unit.ts';
 import type { ActionDecl, DmgType, Op, Sel, Src, State, TargetSpec, Uid, Unit } from './types.ts';
 
 type Row = Preview['odds'][0];
-const row = (u: Uid, o: Odds, cover?: boolean): Row => ({ u, avg: Math.round(o.avg * 10) / 10, lo: o.lo, hi: o.hi, ko: o.ko, none: o.none, ...(o.crit ? { crit: o.crit } : {}), ...(cover ? { cover } : {}) });
+const row = (u: Uid, o: Odds, cover?: boolean): Row => ({ u, avg: o.avg, lo: o.lo, hi: o.hi, ko: o.ko, none: o.none, ...(o.crit ? { crit: o.crit } : {}), ...(cover ? { cover } : {}) });
 
 /** A Source for a Power, scroll, or ability that has not been declared. */
 export function mockPower(s: State, u: Unit, id: string, k: Src['k'], specs: TargetSpec[], r: { tg: Uid[]; aff: Uid[] }, prog: string, c: Ctx): Src {

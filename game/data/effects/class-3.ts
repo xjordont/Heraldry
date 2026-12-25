@@ -131,12 +131,12 @@ export default {
     [PATIENT]: { name: "Predator's Patience" },
 
     'tal.cleric.healing-hands': { mods: [{ q: 'heal', v: 2, if: "ally(self, tgt) && (e('what') == 'power' || e('what') == 'scroll' || e('what') == 'item')" }] },
-    // Added once the dice are rolled, when every type of damage is known, and once for each combatant (R-77).
+    // Added once the dice are rolled, when every type of damage is known, and once for each combatant (R-77), also when a zone of the Power hurts them round after round.
     'tal.cleric.wrath-of-faith': {
       on: [{
         at: 'attackRolled', if: "(atk.weapon || atk.of('power')) && atk.hasType('holy')",
-        do: [wrath('affected', `!has(self, '${WRATHED}')`), graced(`atk.attack && !has(self, '${WRATHED}')`), now(WRATHED, 'atk.attack')],
-      }],
+        do: [wrath('affected', `!has(self, '${WRATHED}') && fn('class3Wrath', tgt) > 0`), graced(`atk.attack && !has(self, '${WRATHED}')`), now(WRATHED, 'atk.attack'), { op: 'custom', fn: 'class3Wrathed' }],
+      }, { at: 'castDone', if: "e('ok')", do: [{ op: 'custom', fn: 'class3WrathZones' }] }],
     },
     [WRATHED]: { name: 'Wrath of Faith' },
     [GRACED]: { name: 'Wrath of Faith', stack: true },

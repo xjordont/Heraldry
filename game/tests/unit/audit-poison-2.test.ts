@@ -363,3 +363,16 @@ describe('audit of Tier 3', () => {
     expect(best(none.s, 'sight', none.id('B'), 'min')).toBe(null);
   });
 });
+
+describe('the second sweep', () => {
+  it("psn.t3.hollowheart-oil (4397): Hunter's Mark is a [0 AP] Action and waits for the next round, and the Shift of Nimble Escape does not happen", () => {
+    const go = (p: string): Table => hit(open([p], foe(['wpn.shortbow'], { nrg: 6, rec: { items: bag(['wpn.shortbow']), cls: 'cls.ranger', talents: ['tal.ranger.hunters-mark'] } })), x(2, 6));
+    const mark = 'ability:tal.ranger.hunters-mark#act.mark', t = go('t3.hollowheart-oil').end().start('B');
+    expect(t.no(mark, 'A')).toBeTruthy();
+    expect(t.end().round().start('B').no(mark, 'A')).toBeNull();
+    expect(go('t3.assassins-essence').end().start('B').no(mark, 'A')).toBeNull();
+    // Struck a second time, B would Shift away.
+    const flees = (p: string): boolean => { const g = hit(open([p], foe([], { rules: ['anc.goblin.nimble-escape'], hp: 200 })), x(2, 6)).set((s) => { s.units[1].used = {}; }), n = g.asked.length; g.act('attack:0', 'B'); return offers(g, n, 'nimble escape'); };
+    expect([flees('t3.hollowheart-oil'), flees('t3.assassins-essence')]).toEqual([false, true]);
+  });
+});

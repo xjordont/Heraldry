@@ -8,6 +8,7 @@ import { SCN, T } from '../scenarios/index.ts';
 import { printed } from '../setup/heroes.ts';
 import { bestLeader, quickParty, STYLES, type Style } from '../setup/party.ts';
 import { partyName } from './names.ts';
+import { fitting } from './variants.ts';
 
 export type RivalLevel = 'recruit' | 'veteran' | 'captain' | 'warlord';
 export const LEVELS: readonly RivalLevel[] = ['recruit', 'veteran', 'captain', 'warlord'];
@@ -158,7 +159,7 @@ export function alter(db: Db, p: Plan, c: Change): Plan {
   // Heroes stay as long as they are still legal here.
   const same = profileOf(a.id) === profileOf(p.scenario) && size === p.size && level === p.level, hidden = !p.rival || p.rival.hidden, style = c.rival?.style === undefined ? (hidden ? undefined : p.rival!.style) : c.rival.style ?? undefined;
   const newStyle = c.rival?.style !== undefined && profileOf(a.id) === 'core', keep = (i: number, x: PartyWish | null | undefined): PartyWish | undefined => x ?? (same && x !== null && !(i && newStyle) ? p.parties[i] : undefined);
-  const parties = [keep(0, c.party), ...(mode === 'pvpve' ? [keep(1, c.rivals)] : [])], w: Wish = { from: p.from, scenario: a.id, mode, size, level, seed: c.seed ?? p.seed, variants: c.variants ?? p.variants, parties, rival: { level: c.rival?.level ?? p.rival?.level, ...(style ? { style } : {}) } };
+  const parties = [keep(0, c.party), ...(mode === 'pvpve' ? [keep(1, c.rivals)] : [])], w: Wish = { from: p.from, scenario: a.id, mode, size, level, seed: c.seed ?? p.seed, variants: fitting(c.variants ?? p.variants, profileOf(a.id)), parties, rival: { level: c.rival?.level ?? p.rival?.level, ...(style ? { style } : {}) } };
   const wea = c.weather === undefined ? (was?.climate === a.climate ? p.weather : undefined) : c.weather ?? undefined;
   // Two parties of printed Heroes may not share one: whoever was not chosen just now gives way.
   if (parties[0] && parties[1] && profileOf(a.id) === 'basic') { const ids = (x: PartyWish): string[] => ('ids' in x ? x.ids : 'heroes' in x ? x.heroes.map((h) => h.id) : []), mine = ids(parties[0]); if (ids(parties[1]).some((x) => mine.includes(x))) parties[c.rivals ? 0 : 1] = undefined; }

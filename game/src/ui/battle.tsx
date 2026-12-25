@@ -69,7 +69,7 @@ function Track({ t }: { t: Table }) {
   const s = t.stage.shown.value, b = t.s.brief.value, order = s.monstersFirst ? ['initiative', 'monster', 'party', 'end'] : ['initiative', 'party', 'monster', 'end'];
   return (
     <section class="track" aria-label="Round and objectives">
-      <ol class="rounds" aria-label={`Round ${s.round} of ${b.rounds}`}>{Array.from({ length: b.rounds }, (_, i) => <li key={i} class={cx(i + 1 < s.round && 'past', i + 1 === s.round && 'now')} aria-current={i + 1 === s.round ? 'step' : undefined}><svg viewBox="-1 -1 25 29.14" aria-hidden="true"><path d="M0 0L23 0L23 11.8C23 21 14.6 24 11.5 27.1C8.4 24 0 21 0 11.8Z" /></svg><b>{i + 1}</b></li>)}</ol>
+      {b.rounds > 0 && <ol class="rounds" aria-label={`Round ${s.round} of ${b.rounds}`}>{Array.from({ length: b.rounds }, (_, i) => <li key={i} class={cx(i + 1 < s.round && 'past', i + 1 === s.round && 'now')} aria-current={i + 1 === s.round ? 'step' : undefined}><svg viewBox="-1 -1 25 29.14" aria-hidden="true"><path d="M0 0L23 0L23 11.8C23 21 14.6 24 11.5 27.1C8.4 24 0 21 0 11.8Z" /></svg><b>{i + 1}</b></li>)}</ol>}
       <ol class="phases">{order.map((p) => <li key={p} aria-current={s.phase === p ? 'step' : undefined}>{{ initiative: 'Initiative', party: 'Party', monster: 'Monster', end: 'End' }[p]}</li>)}</ol>
       <button type="button" class="scene" onClick={() => show(b.ent)}><h2>{b.name}</h2></button>
       <ul class="goals">{b.goals.map((g) => <li key={g.name} class={cx(g.done && 'done', g.secondary && 'second')}><Lozenge /><span>{g.name}{g.text && <small>{g.text}</small>}</span>{g.of !== undefined && <b>{g.done ? 'Done' : `${g.now ?? 0}/${g.of}`}</b>}</li>)}</ul>
@@ -299,7 +299,7 @@ function Mirror({ t }: { t: Table }) {
 function Opening({ t, onEnd }: { t: Table; onEnd: () => void }) {
   const b = t.s.brief.peek();
   useEffect(() => { const id = setTimeout(onEnd, 2600), key = (): void => onEnd(); addEventListener('pointerdown', key, { once: true }); addEventListener('keydown', key, { once: true }); return () => { clearTimeout(id); removeEventListener('pointerdown', key); removeEventListener('keydown', key); }; }, []);
-  return <div class="opening" aria-hidden="true"><div><Brush /><b>{b.name}</b><span>{b.rounds} rounds</span><Brush /></div></div>;
+  return <div class="opening" aria-hidden="true"><div><Brush /><b>{b.name}</b>{b.rounds > 0 && <span>{b.rounds} rounds</span>}<Brush /></div></div>;
 }
 function MapArea({ t }: { t: Table }) {
   const host = useRef<HTMLDivElement>(null), cursor = t.cursor.value, [draws, set] = useState(() => !still.peek() && !t.s.history && 'plan' in t.s && t.s.view.peek().round < 2);
@@ -334,7 +334,7 @@ function Status({ t }: { t: Table }) {
   const s = t.stage.shown.value, b = t.s.brief.value, u = s.units[s.active];
   return (
     <header class="status">
-      <button type="button" class="status-line" onClick={() => { sheet.value = 'track'; }} aria-label={`Round ${s.round} of ${b.rounds}, ${PHASE[s.phase]}. Objectives`}>{s.round > 0 ? <Num n={s.round} /> : <Mark id="MARK-ARMS-10" cls="arms" />}<span><b>{PHASE[s.phase]}</b><small>{u ? `${u.name} acts` : s.round > 0 ? `of ${b.rounds} rounds` : b.name}{b.clock ? ` · ${b.clock.name} ${b.clock.now}/${b.clock.of}` : ''}</small></span></button>
+      <button type="button" class="status-line" onClick={() => { sheet.value = 'track'; }} aria-label={`Round ${s.round}${b.rounds ? ` of ${b.rounds}` : ''}, ${PHASE[s.phase]}. Objectives`}>{s.round > 0 ? <Num n={s.round} /> : <Mark id="MARK-ARMS-10" cls="arms" />}<span><b>{PHASE[s.phase]}</b><small>{u ? `${u.name} acts` : s.round > 0 && b.rounds ? `of ${b.rounds} rounds` : b.name}{b.clock ? ` · ${b.clock.name} ${b.clock.now}/${b.clock.of}` : ''}</small></span></button>
       <Btn kind="plain" small no={t.s.canUndo.value ? undefined : 'Nothing to undo.'} onClick={() => t.undo()}>Undo</Btn>
       <Btn kind="plain" small onClick={() => { sheet.value = 'menu'; }}>Menu</Btn>
     </header>

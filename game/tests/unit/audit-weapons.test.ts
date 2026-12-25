@@ -338,7 +338,8 @@ describe('audit: materials', () => {
     t.dice([6, 4]).act('attack:0:thrown', 'B');
     expect(lost(t)).toBe(4 + 1 + 2);
     t.dice([6, 4], [6, 5]).act('attack:1:thrown', 'B');
-    expect(lost(t)).toBe(7 + 4 + 1 - 2);
+    // The plain one meets 2 AV, and the Lycanthrope is Resistant to it (7748): half of 3, rounded down (1633).
+    expect(lost(t)).toBe(7 + Math.floor((4 + 1 - 2) / 2));
   });
   it('mat.sacred (3623): one d4 also on a Critical Hit, and none on a Total Miss', () => {
     const imp = (): Table => duel(hero([q('wpn.longsword', 'sacred')]), mob('mon.imp', { av: 0, hp: 60 }));
@@ -503,7 +504,7 @@ describe('closing audit', () => {
     C.addPower('pow.arcane.arcane-dart', { target: [{ t: 'unit', who: 'enemy' }], do: [{ op: 'damage', to: 't0', roll: '1d4', type: 'arcane' }] } as never);
     const go = (i: Item): string | null => put(['.A...W..'], { A: { plain: [0, 0, 3, 0], nrg: 9, rec: { items: [{ q: 1, ...(i as One) }], powers: ['pow.arcane.arcane-dart'] } }, W: mob('mon.goblin') }).start('A').no('power:pow.arcane.arcane-dart', 'W');
     expect(go(q('wpn.dagger', 'elven'))).toBeNull();
-    expect(go({ e: 'wpn.dagger' })).toMatch(/metal/i);
+    expect(go({ e: 'wpn.dagger', slot: 'main' } as Item)).toMatch(/metal/i);
   });
   it('mat.elven (3622): it changes nothing about the damage', () => {
     expect(lost(duel(hero([q('wpn.rapier', 'elven')], [0, 2, 0, 0]), foe({ av: 1 })).dice([8, 4]).act('attack:0', 'B'))).toBe(4 + 2 - 1);

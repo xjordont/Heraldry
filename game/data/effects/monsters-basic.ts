@@ -98,8 +98,8 @@ export default {
         { op: 'check', who: 'enemies(self, 3)', ab: 'STR', against: 'prone', fail: [{ op: 'push', to: 'tgt', d: 3 }, { op: 'cond', to: 'tgt', c: 'prone' }] },
       ] }],
     },
-    // Nobody at 0 HP is a target of theirs while they see an enemy who stands, not even when the others are out of reach of an attack (10194, 7749). So they go after those who stand (7705).
-    'mon.the-ancient-void-dragon.multi-attack': { multi: [{ pick: 'near' }], mods: [{ q: 'priority', v: 'never', if: "tgt.hp <= 0 && count('enemiesUp', self, 99, perceives(self, it)) > 0" }] },
+    // Nobody at 0 HP is a target of theirs while they see an enemy who stands, not even when the others are out of reach of an attack (10194, 7749). So they go after those who stand (7705). The cone of the breath counts everybody (7691).
+    'mon.the-ancient-void-dragon.multi-attack': { multi: [{ pick: 'near' }], mods: [{ q: 'priority', v: 'never', if: "!e('area') && tgt.hp <= 0 && count('enemiesUp', self, 99, perceives(self, it)) > 0" }] },
     'mon.the-ancient-void-dragon.star-devouring-presence': { on: [{ at: 'actStart', who: 'enemy', within: 12, do: [{ op: 'check', who: 'it', ab: 'SPI', against: 'frightened', fail: [{ op: 'cond', to: 'it', c: 'frightened' }] }] }] },
     'mon.the-ancient-void-dragon.unyielding-will': { mods: [{ q: 'condWard', once: 'round' }] },
   },

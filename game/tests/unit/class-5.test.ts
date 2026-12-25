@@ -6,6 +6,9 @@ import { maxHp, maxNrg } from '../../src/engine/query.ts';
 import { answered, asks, choose, draft, dueRolls, finish, roll, sheet, tierAt, type Draft } from '../../src/setup/create.ts';
 import { tier0 } from '../../src/setup/heroes.ts';
 import { gainAsks, gainLevel, type Answers } from '../../src/setup/advance.ts';
+import { actions } from '../../src/engine/legal.ts';
+import { look } from '../../src/rival/look.ts';
+import { aim } from '../../src/rival/plan.ts';
 import type { HeroRecord } from '../../src/engine/api.ts';
 import type { PowerSpec } from '../../src/engine/types.ts';
 
@@ -210,6 +213,15 @@ describe('tal.wizard.empowered-cantrip', () => {
   });
 });
 
+describe('tal.wizard.empowered-cantrip in the eyes of the rival', () => {
+  it('3033: the scripted rival counts the 2 before the cantrip is cast, and no longer after the first', () => {
+    const worth = (t: ReturnType<typeof put>): number => { const u = t.u('A'), b = actions(t.s, u.id).find((x) => x.id === P(DART))!; return aim({ s: t.s, u, l: look(t.s, 0) } as Parameters<typeof aim>[0], b)!.v; };
+    const plain = put(['A...B'], { A: wiz([]), B: foe() }).start('A'), t = put(['A...B'], { A: wiz('empowered-cantrip'), B: foe() }).start('A');
+    expect(worth(t)).toBeGreaterThan(1.3 * worth(plain));
+    for (const x of [t, plain]) x.dice(d20(15), [4, 2]).act(P(DART), 'B').set((s) => { s.units[x.id('B')].hp = s.units[x.id('B')].hpMax; });
+    expect(worth(t)).toBeCloseTo(worth(plain), 6);
+  });
+});
 describe('tal.wizard.empowered-cantrip after a failure', () => {
   it('tal.wizard.empowered-cantrip (3033): a first cantrip whose Casting Check fails was the first one cast', () => {
     const t = put(['A...B'], { A: wiz('empowered-cantrip'), B: foe() }).start('A').dice(d20(2)).act(P(DART), 'B').dice(d20(15), [4, 2]).act(P(DART), 'B');

@@ -32,5 +32,5 @@ export default {
       ],
     },
   },
-  numbers: { 'clock.pursuit': '2: the side of the Monsters.', 'fx.clock.rubble': 'The collapse marker of clock.collapse: 1d6 blunt damage.' },
+  numbers: { 'clock.pursuit': '2: the side of the Monsters.' },
 } satisfies ScenarioFile;

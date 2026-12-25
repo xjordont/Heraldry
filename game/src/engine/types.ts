@@ -266,6 +266,8 @@ export interface MonsterState {
   primary?: Uid;
   /** Bosses: activations this round, and Heroes that have triggered Relentless Assault. */
   bossActs?: number;
+  /** Bosses: Boss Scale, fixed when they are placed (10163). */
+  scale?: number;
   noCv?: boolean;
 }
 
@@ -891,6 +893,7 @@ export type QKey =
   | 'priority' | 'perception' | 'noAiSteps'
   /** `tgt` does not count where the holder, a Monster, places an Area of Effect (16094). The area affects them all the same, and an Aura, which nobody places, counts them. */
   | 'uncounted'
+  | 'plainTie'
   /**
    * The holder does not wake `tgt` by coming near or into sight. On a Monster of a Resting Group: no trigger of 9.4 wakes it, `e('why')` = 'near', 'seen', 'noise', or 'damaged'
    * ("become Awake only as described below", 11537), or with `v: 6` only when 1d6 rolls that or more (11241).

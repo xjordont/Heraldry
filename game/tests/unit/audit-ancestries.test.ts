@@ -481,3 +481,12 @@ describe('second audit: corrected Human Trinkets (6.7)', () => {
     expect(lost(heir(4, ['trinket.10', 'trinket.10']).dice([6, 3]).act('attack:0', 'B'), 'B')).toBe(3 + 2 + 4);
   });
 });
+
+it('anc.human.determined-resolve (2226): a failed Check costs the Luck Point and the Wound, and a passed one spares the Wound, the Injury, and nothing else', () => {
+  for (const [nat, wounds] of [[11, 1], [12, 0]] as const) {
+    const t = put(['AB'], { A: hero({ rules: ['anc.human.determined-resolve'], hp: 2, luck: 2 }), B: foe({ ap: 3, ...gear('wpn.longsword') }, [3, 0, 0, 0]) });
+    t.start('B').say('Determined Resolve').dice([10, 6], [20, nat], ...(wounds ? [[20, 2]] as [number, number][] : [])).act('attack:0', 'A');
+    const u = t.u('A');
+    expect([nat, u.hp, u.wounds, u.luck, u.cond.map((c) => c.c).filter((c) => c === 'knockedOut' || c === 'prone').sort(), t.left]).toEqual([nat, 0, wounds, 1, ['knockedOut', 'prone'], 0]);
+  }
+});

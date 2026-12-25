@@ -85,12 +85,12 @@ Integers only. `/` rounds down. An unknown name fails.
   - Its targets: `targets` (how many), `at(tgt)` (is it one?), `dealtTo(tgt)`, `parriedBy(tgt)`, `dodged blocked parried`, `reacts('react.parry')`, and the lists `tg aff` for `in(atk.tg, self)`.
   - `tag('sound')`: one of the `tags` of the Power, act, rule, or `area`, or a `tag` of the op `cast`. `causes('condition')`: could it do this to others? `condition` (any negative one), `force`, or the name of one.
 - **Functions**
-  - `min max floor half ceil(a,b) abs`, `in(list, a)`, `v('name', default)` (numbers fixed on the rule), `n('name', default)` (saved numbers, and the size of saved lists), `e('key')` (facts of the event), `pick('option')`, `first('round','key')`, `scen('key')`, `climate('mire')`, `fn('custom', ...)`.
+  - `min max floor half ceil(a,b) abs`, `in(list, a)`, `v('name', default)` (numbers fixed on the rule), `n('name', default)` (saved numbers, and the size of saved lists), `e('key')` (facts of the event), `pick('option')`, `first('round','key')`, `scen('key')`, `climate('mire')`, `uses('wounds')` (does this game use Wounds, `injuries`, `luck`, or the `treasury`), `fn('custom', ...)`.
   - Two combatants: `dist adj los cover hideCover higher below ally enemy allyOrSelf same`, `hideCover` is Cover that counts for Hidden, so not that of a combatant on the sight line (R-138), `sees(a,b)` (LOS, and neither Hidden nor Invisible to `a`), `inReach(a,b)`, `grounded(a,b)`, `route(a,b)`, `nearest(self,tgt)` (none of their enemies is closer), `allyOn(self,tgt)` (engaged by an ally of `self`), `pack(self,tgt)`, `damagedBy(a,b)` (what `b` did to `a` in the battle, or with `'round'` or `'act'`), `run(a,b)` (inches of the longest straight run toward `b` in this activation, and with `'act'` by the Move action alone).
   - One: `has(a,'id')` (with a third argument `self`: only a copy that `self` made), `cond(a,'prone')`, `count('enemies',a,3)` (as in a query), `item(a,'gear.lockpicks')` (how many), `canHide(a)`, `lit(a)` (its light, or `''`), `holds(a,'melee')` (a weapon in hand, by `melee`, trait, type, or id), `wpn(n('item'),'blunt')` (the same for an item), `knows(a,'divine',1)` (Powers of a Tradition or `'any'`, and of one Tier), `speedBy(a,'fly')`.
   - Ground: `terrain(a,'natural')`, `nearTerrain(a,'any',2)`, `dark(a)`, `been(a,$sq)` (this round), `inMark(a,'altar') nearMark(a,'altar',1) inZoneOf(a,'Name') quadrant(a)`.
   - Objects: `o('fact') objs('orb') nearObj(a,'orb',1) controls('altar',2) lastTo('totem','round')`. Effects: `ongoing('power scroll', 20, true)` (how many `dispel` would find). Checks: `resists about`. `tagged('heat')`: of what the Source or the condition comes from, or of a dangerous place. Monsters: `ready hits perceives`.
-- **Constants:** `apl size round scale pve dark coin amount kind result inches ab against cname dtype emp`. `size` is Party Size, `scale` Boss Scale, `coin` 2 + 4 x APL, and `dark` is true while the whole battlefield is in Darkness.
+- **Constants:** `apl size round scale pve dark coin amount kind result inches ab against cname dtype emp`. `size` is Party Size, `scale` Boss Scale (10163: fixed when the Boss is placed, and in competitive play the starting Heroes of every party hostile to it, so set `hostile` in the same `arrive`; a Boss's own rule reads its own, any other rule that of the first Boss), `coin` 2 + 4 x APL, and `dark` is true while the whole battlefield is in Darkness.
 - **Terrain words** (`terrain`, `nearTerrain`, `where`): `open cover impassable blocking`, `natural difficult dangerous slippery shallow deep pit stair door bridge climbable flammable breakable indoors`, `water ice`, a label of the map (`'rocky'`), and `any` for a terrain piece as against bare ground. Several are any of them. `nearTerrain` takes inches or `'adj'`, and a fourth argument leaves out the piece that they stand on.
 - **Dice:** `2d8 + INT`, `(self.lvl)d6`, `1d(v('d'))`. `STR DEX INT SPI LVL` alone are those of `self`.
 
@@ -105,7 +105,7 @@ Integers only. `/` rounds down. An unknown name fails.
 | `speed speedMax speedMin speedHalve` | inches; cap, floor, halved, for every mode of movement (R-220) |
 | `av ad shieldAv` | plain AV, extra Chest AD dice, shield AV |
 | `hpMax nrgMax luckMax apMax str dex int spi size` | statistics (`size` in a `grant` only) |
-| `fly swim climb burrow` | movement modes in inches (no `v`: at ground Speed) |
+| `fly swim climb burrow` | movement modes in inches (`v: 0`: at ground Speed) |
 | `sight perception` | LOS is at most so many inches; how far a Monster perceives |
 | `darkvision superDark blindsight light hideDist` | inches: see Sight and Hidden |
 | `reach reachPlus range rangeSet rangeMax rangeMult` | melee distance; inches added to it (both serve a Trip too, unless `if: 'atk.attack'`); + to range; a new range; a cap; a multiple of the listed range |
@@ -140,6 +140,7 @@ Integers only. `/` rounds down. An unknown name fails.
 | `steer` | whoever made it decides for the holder, in the holder's activation: `v` = `path`, `targets`, or `attacks` (a Monster: one movement and one attack step, in place of the script). Never into Dangerous Terrain, and never against their own friends (R-13). `until: 'nextActEnd'`, or `once: 'next'` for one movement |
 | `noAiSteps priority aiCloser` | a Monster uses none of its AI Steps; section 13; inches that they count as closer to a Monster that chooses its Primary Target |
 | `uncounted` | on a Monster: `tgt` does not count where it places an Area of Effect, and is affected all the same (16094) |
+| `plainTie` | on a Monster, beside a `priority`: among those it picks out, equal distance and HP go straight to Random Determination, whoever attacked last (15865) |
 | `noWake` | they do not wake `tgt`. On a Monster, `e('why')` = `near seen noise damaged` does not wake it, or with `v: 6` only on a 6 of 1d6 |
 | `noContest noSpace` | does not count for objectives, and carries none; takes up no space (no `if`) |
 | `noMove noShift noTeleport noForced noJump noClimb noProne noProvoke noTerrainCheck` | what cannot happen, or need not be rolled: see Movement |
@@ -428,6 +429,21 @@ The engine does the whole script of 9.5 and Relentless Assault by itself. The ad
 ```ts
 'mon.x.gout': { acts: [{ id: 'use', cost: {}, target: [{ t: 'unit', who: 'enemy', range: 6 }], do: [{ op: 'damage', to: 'tgt', roll: '2d6', type: 'fire' }] }] },
 ```
+
+### Universal abilities in a Monster's entry
+
+Every ability of 9.6 has its rule (`sa.*`, in `monsters-basic.ts`, `universal-1.ts`, and `universal-2.ts`), and a Monster that lists one has it, with the printed number, inches, or die. `Immune`, `Resistant`, and `Vulnerable` come from the printed words. **Write nothing for them**, only a test. What an entry adds stands under its own id, beside the universal rule. Where 9.6 says "the listed effect", one line fills it in, with a helper of `./universal-1.ts` (`acidSpit aura`) or `./universal-2.ts` (the others):
+
+| The entry prints | Line |
+|---|---|
+| Acid Spit (2d6, Range 8") as an ability | `'mon.x.acid-spit': acidSpit('2d6', 8)` |
+| Aura (effect, 3"): who enters or begins an activation in it, as `it` | `'mon.x.heat': { aura: aura(3, [{ op: 'damage', to: 'it', roll: '1d6', type: 'fire' }]) }` |
+| Poison, or "if this attack damages a target", as `tgt` | `'mon.x.sting': onHit([{ op: 'cond', to: 'tgt', c: 'poisoned', d: 6 }], 'mon.x.sting')`. Without the second argument: each of their attacks |
+| Rend: "if both attacks damage the same target" | `'mon.x.rend': rend([{ op: 'check', who: 'tgt', ab: 'STR', against: 'bleeding', fail: [{ op: 'cond', to: 'tgt', c: 'bleeding' }] }])`. Three attacks: `rend([...], 3)` |
+| Regenerate, "unless they suffered fire or acid damage since the end of their last activation" | `'mon.x.regenerate': smothers('fire acid')`. The healing itself is there |
+| Swallow Whole, 2d6 acid damage each round | the op `swallow('2d6')`, and `swallow()` without damage: `onHit([swallow('2d6')], 'mon.x.bite')` |
+| Trample at the start of the activation, each enemy passed through as `tgt` | `{ on: [{ at: 'actStart', if: 'self.primary >= 0 && !self.engaged', do: trample('self.primary', [{ op: 'damage', to: 'tgt', roll: '1d8', type: 'blunt' }]) }] }` |
+| Web: Immobilized until a STR or DEX Check for 1 AP | `'mon.x.web': web('mon.x.web', ['STR', 'DEX'], 1)` |
 
 ### AI Steps
 

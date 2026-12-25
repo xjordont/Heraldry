@@ -189,7 +189,7 @@
  },
  {
   "id": "town.accept-contract",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "town.accept-contract (15523): a d6 before the battle settles",
    "town.accept-contract (15523): what counts for each term, and",
@@ -204,11 +204,14 @@
    "tests/campaign/engine-gaps.test.ts#town.accept-contract (15528): Hunt",
    "tests/campaign/engine-gaps.test.ts#town.accept-contract (15528): in solo",
    "tests/campaign/engine-gaps.test.ts#town.accept-contract (15523): the board",
-   "tests/campaign/audit-camp-town.test.ts#audit town.accept-contract (15528)"
+   "tests/campaign/audit-camp-town.test.ts#audit town.accept-contract (15528)",
+   "tests/campaign/audit-camp-town.test.ts#audit town.accept-contract (15525, 11039)"
   ],
   "implementedBy": "camp-town author",
   "ruling": "A Monster Group counts when a Hero's party defeated at least one of it and the rival party none. A Hero must be extracted or meet the exception of 15528, also for the Survey Writ. 15525: treasure that counts at once in competitive play is not extracted, so that it allows no Salvage Writ.",
-  "note": "15528: boardOf() in src/campaign/battle.ts lays out the adventure, and spoils() in src/scenarios/spoils.ts looks for something to extract. While a Core Scenario is not written, or with a Secondary Objective Draft, only the route decides."
+  "note": "Corrected by gaps-7: a Group is not counted as defeated while one of its Monsters waits for room to join it (contractFacts, 11039). Earlier: 15528: boardOf() in src/campaign/battle.ts lays out the adventure, and spoils() in src/scenarios/spoils.ts looks for something to extract. While a Core Scenario is not written, or with a Secondary Objective Draft, only the route decides.",
+  "auditedBy": "sweep auditor 2",
+  "auditedHash": "79429eac99675d3f"
  },
  {
   "id": "town.map-room",

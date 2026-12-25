@@ -127,9 +127,9 @@ const amountOf = (r: Run, roll: string | number, tgt: Uid | undefined, memo: str
 
 /** Who holds a rule besides a combatant: the user's party, the other one, or the whole battle. */
 export const HELD: ReadonlySet<string> = new Set(['party', 'rival', 'scenario']);
-/** The party of whoever a program is about: its user, or else whom the event concerns, because a rule of the battle and a Monster belong to no party. */
+/** The party of whoever a program is about: its user, or else whom the event concerns, because a rule of the battle and a Monster belong to no party. `party` names the side -1 where the loser of the Setup Roll-off is not there: what it would gain goes to nobody (14775). */
 export const partyOf = (r: { g: G; c: Ctx }, word: 'party' | 'rival' | string = 'party'): Side => {
-  const u = [r.c.own, r.c.self, r.c.it, r.c.by, r.c.tgt].map((x) => r.g.s.units[x]).find((x) => x && x.side !== 2), side = u ? u.side : 0;
+  const u = [r.c.own, r.c.self, r.c.it, r.c.by, r.c.tgt].map((x) => r.g.s.units[x]).find((x) => x && x.side !== 2), side = u ? u.side : r.c.names?.side === -1 ? 1 : 0;
   return (word === 'rival' ? 1 - side : side) as Side;
 };
 /** Set by treasure.ts: the entries of the price lists that begin so. */

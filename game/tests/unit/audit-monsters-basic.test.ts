@@ -375,3 +375,26 @@ describe('The Ancient Void Dragon', () => {
     expect(t.u('A').cond.find((c) => c.c === 'frightened')!.by).toBe(t.id('W'));
   });
 });
+
+describe('The Ancient Void Dragon, the second sweep', () => {
+  const none: [number, number, string][] = [[6, 5, 'AI Step 1'], [6, 4, 'AI Step 2']], breath: [number, number, string][] = [[6, 6, 'AI Step 1'], [8, 2, 'Unmaking'], [8, 3, 'Unmaking'], [8, 4, 'Unmaking'], [8, 5, 'Unmaking']];
+  it('audit mon.the-ancient-void-dragon.multi-attack (10194): with nobody above 0 HP in sight all three go to the nearest Knocked Out enemy', () => {
+    const t = field(['WWWA....', 'WWW....B', 'WWW.....'], { W: VOID }, { A: { hp: 0 }, B: { hp: 0 } }).dice(...none).free().start('W');
+    const l = attacks(t);
+    expect(l[0]).toBe('Void Bite>A');
+    expect(l.slice(1).every((x) => x.startsWith('Claws>'))).toBe(true);
+  });
+  it('audit mon.the-ancient-void-dragon.unmaking-breath (10190): it ends the activation, a Knocked Out and a standing enemy count alike, and the lost Max HP stay lost', () => {
+    const t = field(['WWW..A', 'WWW..B', 'WWW...'], { W: VOID }, { A: { hp: 0 }, B: { hp: 40 } }).dice(...breath).start('W');
+    expect([notes(t)[0].name, attacks(t), t.left]).toEqual(['Unmaking Breath', [], 0]);
+    expect([t.u('B').hp, maxHp(t.s, t.u('A')), maxHp(t.s, t.u('B'))]).toEqual([26, 17, 37]);
+    t.round().round();
+    expect(maxHp(t.s, t.u('B'))).toBe(37);
+  });
+  it('audit mon.the-ancient-void-dragon (10183, 10185): 84 HP for each step of Boss Scale, AV 6, Speed 9" and 14" in the air, Level 10, 200c, and Huge', () => {
+    const one = (size: number): number => table({ rows: ['WWW...A', 'WWW....', 'WWW....'], who: { W: { m: VOID }, A: { plain: [0, 0, 0, 0] } }, size, mode: 'pve' }).u('W').hpMax;
+    expect([1, 2, 3, 4].map((n) => one(n) - one(1) * n)).toEqual([0, 0, 0, 0]);
+    const t = field(['WWW...A', 'WWW....', 'WWW....'], { W: VOID }), u = t.u('W');
+    expect([one(1), u.av, u.spd, u.lvl, u.mon!.cv, u.sz]).toEqual([84, 6, 18, 10, 200, 3]);
+  });
+});

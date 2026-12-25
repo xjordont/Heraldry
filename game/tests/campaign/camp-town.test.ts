@@ -445,6 +445,10 @@ describe('the Guild of Keys', () => {
     s.units[4].sq = 5;
     // Group 1 is party 0's. 2 has one left, 3 was shared, and 4 has more to come. Objects of the primary objective do not count.
     expect(contractFacts(c, s)).toEqual([{ out: false, edge: false, groups: 1, salvage: 0, survey: false }, { out: false, edge: true, groups: 0, salvage: 1, survey: false }]);
+    // 11039: nor is Group 1 defeated while one of its Monsters waits for room to join it.
+    s.scen.$late = [{ t: 'group', n: 1, sq: 0, r: 1 }];
+    expect(contractFacts(c, s)[0].groups).toBe(0);
+    delete s.scen.$late;
     // Knocked Out is not standing, and a scenario with a route needs no exception.
     s.units[4].hp = 0;
     expect(contractFacts(c, s)[1].edge).toBe(false);

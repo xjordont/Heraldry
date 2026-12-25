@@ -52,8 +52,10 @@ export function layGroup(g: G, d: Lay): GroupState {
 }
 /** Groups with a Monster on the battlefield. */
 export const groupsOn = (s: State): number => s.groups.filter((x) => x.units.some((i) => ['in', 'burrowed', 'swallowed'].includes(s.units[i].at))).length;
-/** 11041: is this Group defeated? Those that still wait to deploy are not. */
-export const beaten = (s: State, n: number): boolean => { const x = s.groups[n - 1]; return !!x && !x.x?.wait && x.units.every((i) => !['in', 'burrowed', 'swallowed', 'banished', 'reserve'].includes(s.units[i].at)); };
+/** Does a Monster wait for room, to join this Group or with all of it? */
+export const awaited = (s: State, n: number): boolean => ((s.scen.$late ?? []) as unknown as Late[]).some((y) => (y.t === 'group' ? y.n === n : y.t === 'new' && y.d!.key === s.groups[n - 1]?.x?.sent));
+/** 11041: is this Group defeated? Not while one of its Monsters still waits to deploy or to join it. */
+export const beaten = (s: State, n: number): boolean => { const x = s.groups[n - 1]; return !!x && !x.x?.wait && !awaited(s, n) && x.units.every((i) => !['in', 'burrowed', 'swallowed', 'banished', 'reserve'].includes(s.units[i].at)); };
 
 /** Sets whom a Group is hostile to. `side` is the party that 'party' means. */
 export function setHostile(g: G, gr: GroupState, to: Hostile, side: Side, spare?: Side): void {
@@ -75,17 +77,25 @@ export interface Late { t: 'group' | 'new' | 'object'; n?: number; d?: Reinforce
 export const LATE: { object: (g: G, x: Late) => void } = { object: () => {} };
 export const late = (s: State): Late[] => (s.scen.$late ??= []) as unknown as Late[];
 export const tried = (s: State): number => (s.phase === 'monster' ? s.round : 0);
-/** A Group that was held back arrives. Without room within 2", it tries once more at the end of the next Monster Phase (11039). */
+/** A Group that was held back arrives. Whoever has no room, the first within 2" and the others within 3" (7600), tries once more at the end of the next Monster Phase, and then never again (11037). */
 export function arriveGroup(g: G, n: number, sq: Sq, again = false): boolean {
   const s = g.s, gr = s.groups[n - 1], us = gr.units.map((i) => s.units[i]).filter((u) => u.at === 'reserve');
   if (!us.length) return false;
-  if (groupsOn(s) >= 6) { g.emit('reinforce', { n, ok: false, why: 'Six Monster Groups are on the battlefield' }); return false; }
-  const q0 = placesWithin(s, sq, us[0].sz, 2)[0];
-  if (q0 === undefined) { if (!again) late(s).push({ t: 'group', n, sq, r: tried(s) }); g.emit('reinforce', { n, ok: false, why: again ? 'There is no room' : 'There is no room yet' }); return false; }
+  const no = (why: string, last: boolean): boolean => {
+    if (last) { for (const u of us) u.at = 'gone'; if (gr.x) delete gr.x.wait; moved(s); touch(s); } else late(s).push({ t: 'group', n, sq, r: tried(s) });
+    g.emit('reinforce', { n, ok: false, why });
+    return false;
+  };
+  // The rest of a Group that stands already makes no seventh.
+  if (groupsOn(s) >= 6 && !gr.units.some((i) => ['in', 'burrowed', 'swallowed'].includes(s.units[i].at))) return no('Six Monster Groups are on the battlefield', true);
+  const begun = gr.units.some((i) => on(s.units[i])), q0 = placesWithin(s, sq, us[0].sz, begun ? 3 : 2)[0];
+  if (q0 === undefined) return no(again ? 'There is no room' : 'There is no room yet', again);
   if (gr.x) delete gr.x.wait;
   g.emit('reinforce', { n, ok: true, sq, name: gr.name });
-  const mates: Unit[] = [];
-  for (const u of us) { const q = roomNear(s, sq, u.sz, 3, mates) ?? nearestPlaces(G2(s), occ(s), u.sz, { sq, sz: 1 })[0]; if (q === undefined) continue; putAt(g, u, q, 'arrives'); u.acted = s.phase === 'monster'; mates.push(u); }
+  const mates: Unit[] = gr.units.map((i) => s.units[i]).filter(on);
+  let rest = 0;
+  for (const u of us) { const q = roomNear(s, sq, u.sz, 3, mates); if (q === null) { if (again) u.at = 'gone'; else rest++; continue; } putAt(g, u, q, 'arrives'); u.acted = s.phase === 'monster'; mates.push(u); }
+  if (rest) late(s).push({ t: 'group', n, sq, r: tried(s) });
   if (gr.x?.wake) wakeGroup(g, n, 'arrives');
   return true;
 }

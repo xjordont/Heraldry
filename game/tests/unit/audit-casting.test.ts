@@ -79,11 +79,11 @@ describe('8.2 general', () => {
   });
   it('rule.8-2.metal-equipment-and-traditions (5271): a metal weapon that is not equipped does not matter, and a Silvered staff is metal (3395)', () => {
     const make = (it_: Record<string, unknown>): Table => put(['A..B'], { A: mage([BOLT, THORN, CHAOS], { plain: [6, 6, 0, 0], rec: { powers: [BOLT, THORN, CHAOS], items: [{ q: 1, ...it_ } as never] } }), B: foe() }).start('A');
-    const t = make({ e: 'wpn.longsword' });
+    const t = make({ e: 'wpn.longsword', slot: 'main' });
     expect(t.no(`power:${BOLT}`, 'B')).toMatch(/Metal/);
     t.set((s) => { s.units[0].weapons = []; });
     expect([t.no(`power:${BOLT}`, 'B'), t.no(`power:${THORN}`, 'B')]).toEqual([null, null]);
-    const u = make({ e: 'wpn.quarterstaff', qual: ['qual.w.silvered'] });
+    const u = make({ e: 'wpn.quarterstaff', qual: ['qual.w.silvered'], slot: 'both' });
     expect([u.no(`power:${BOLT}`, 'B'), u.no(`power:${THORN}`, 'B'), u.no(`power:${CHAOS}`, 'B')]).toEqual(['Metal equipment prevents it.', 'Metal equipment prevents it.', null]);
   });
   it('rule.8-2.power-entry-format (5279): the Range is measured to the nearest square of a Large target', () => {

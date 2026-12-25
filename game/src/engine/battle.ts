@@ -548,6 +548,8 @@ defOps({
       if (!b) { a.q.shift(); a.now = []; continue; }
       done.push(b.id);
       if (boss(s).length === 1) { a.q.shift(); a.now = []; }
+      // 10177: a rule that keeps the Boss from activating costs them this trigger, and they do not act later for it.
+      if (flag(s, 'noAct', b.id)) { g.emit('note', { k: 'helpless', u: b.id }); continue; }
       g.push('activation', { u: b.id, assault: h.id });
       return;
     }

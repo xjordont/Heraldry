@@ -144,8 +144,10 @@ describe('the general rules of 8.2', () => {
 describe('metal equipment (5271)', () => {
   beforeAll(plain);
   const ALL = [BOLT, THORN, CHAOS, SMITE, SPIKE];
+  // In hand by the player's own choice: by itself, a caster begins with metal carried (src/engine/build.ts).
+  const HELD: Record<string, { slot: 'main' | 'off' | 'both' }> = { 'wpn.longsword': { slot: 'main' }, 'wpn.quarterstaff': { slot: 'both' }, 'shd.buckler': { slot: 'off' }, 'shd.wooden-shield': { slot: 'off' } };
   const why = (items: (string | { e: string; qual: string[] })[]): (boolean)[] => {
-    const t = put(['A..B'], { A: mage(ALL, { plain: [6, 6, 0, 0], rec: { items: items.map((i) => (typeof i === 'string' ? { e: i, q: 1 } : { ...i, q: 1 })) } }), B: foe() }).start('A');
+    const t = put(['A..B'], { A: mage(ALL, { plain: [6, 6, 0, 0], rec: { items: items.map((i) => (typeof i === 'string' ? { e: i, q: 1, ...HELD[i] } : { ...i, q: 1 })) } }), B: foe() }).start('A');
     return ALL.map((p) => t.no(`power:${p}`, 'B') === null);
   };
   it('rule.8-2.metal-equipment-and-traditions (5271): metal Chest armour stops Arcane, Druidic, and Sorceries', () => {
@@ -166,7 +168,7 @@ describe('metal equipment (5271)', () => {
   it('5274: every method of casting: a scroll of that tradition, a rule that casts, and a Reaction', () => {
     const siphon = kit('siphon', undefined, { op: 'cast', p: `'${BOLT}'` });
     power(WARD, { react: { on: 'declare', effect: { k: 'reduce', roll: '4' }, protects: 'self' }, target: [], do: [] });
-    const make = (items: string[]): Table => put(['A..B'], { A: mage([BOLT, WARD], { plain: [5, 0, 0, 0], rules: [siphon], rec: { powers: [BOLT, WARD], items: items.map((e) => ({ e, q: 1 })) } }), B: foe({ nrg: 9, rec: { powers: [SMITE] }, rules: [`${ID}full`] }) });
+    const make = (items: string[]): Table => put(['A..B'], { A: mage([BOLT, WARD], { plain: [5, 0, 0, 0], rules: [siphon], rec: { powers: [BOLT, WARD], items: items.map((e) => ({ e, q: 1, ...HELD[e] })) } }), B: foe({ nrg: 9, rec: { powers: [SMITE] }, rules: [`${ID}full`] }) });
     const t = make(['wpn.longsword', SBOLT, SHEAL]).start('A');
     expect(t.no('item:1', 'B')).toBe('Metal equipment prevents it.');
     expect(t.no('item:2')).toBeNull();

@@ -271,17 +271,21 @@
   },
   {
     "id": "tal.cleric.wrath-of-faith",
-    "status": "tested",
+    "status": "audited",
     "tests": [
       "tal.cleric.wrath-of-faith (2951): holy damage of a Power deals 2 more, and other damage does not",
       "tal.cleric.wrath-of-faith (2951): holy damage that an area of your Power deals later brings it too",
       "tal.cleric.wrath-of-faith (2951): a weapon attack that deals holy damage, once for each target (R-77)",
       "tal.cleric.wrath-of-faith (2951): holy damage that Sacred Champion adds after the roll brings the 2, once",
-      "tests/unit/audit-class-3.test.ts#tal.cleric.wrath-of-faith (2951, R-77): an area of a Power"
+      "tests/unit/audit-class-3.test.ts#tal.cleric.wrath-of-faith (2951, R-77): an area of a Power",
+      "tests/unit/audit-class-3.test.ts#tal.cleric.wrath-of-faith (2951, R-77): a zone that hurts",
+      "tests/unit/audit-class-3.test.ts#tal.cleric.wrath-of-faith (2951, R-77): two Clerics"
     ],
     "implementedBy": "class-3 author",
     "ruling": "R-77.",
-    "note": "Not signed: a zone of a Power that hurts the same combatant again in a later round brings the 2 again, and R-77 says once for each Power and combatant, on the first damage. The lead has to say whether R-77 covers zones; the same holds for 3066, 3144, and 3211. All other clauses are accounted for. Earlier: Corrected by the closer: in a mixed Sweep with Blessed Weapon and Sacred Champion, the living target went without the 2."
+    "note": "Corrected by gaps-7: a zone of a Power that hurts the same combatant again in a later round brings no second 2. 2951 speaks of the effect of a Power, and R-77 gives a flat bonus once for each Power and combatant, on the first damage, not once for each roll. A new casting brings it again. Earlier: Corrected by the closer: in a mixed Sweep with Blessed Weapon and Sacred Champion, the living target went without the 2.",
+    "auditedBy": "sweep auditor 2",
+    "auditedHash": "0328ead96fff28a9"
   },
   {
     "id": "tal.cleric.protective-prayer",

@@ -133,6 +133,8 @@ EXITS.go = (g, u, kind) => {
     const o = s.objs[id];
     if ((kind === 'withdraw' && !secObj(o) && o.kind !== 'loot') || (kind === 'secondary' && !secObj(o))) putNear(g, u, o);
   }
+  // Nor does a fallback edge save anybody whom the Core Scenario wants led out: like an objective, they stay behind (11027, 14820).
+  if (kind !== 'core') for (const x of escorts(s, u)) if (!x.x?.sec) delete x.x!.with;
   const out = u.carry.map((i) => s.objs[i]), npc = escorts(s, u).filter((x) => distHalf(s.map.w, x.sq, x.sz, u.sq, u.sz) <= 4);
   u.carry = [];
   g.emit('extract', { u: u.id, side, sq: u.sq, objs: out.map((o) => o.id), kind });

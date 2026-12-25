@@ -1,6 +1,7 @@
 // The audit of the Sorcerer and the Druid (3123 to 3236). Every expected number is worked out from the manuscript; numbers in comments are its lines.
 import { beforeAll, describe, expect, it } from 'vitest';
 import { C, legal, ready, table, type Table, type Who } from '../kit.ts';
+import { preview } from '../../src/engine/preview.ts';
 import { flag, sum } from '../../src/engine/query.ts';
 import { hideDistance, speed } from '../../src/engine/unit.ts';
 import type { Op, PowerSpec, RuleSpec, TargetSpec } from '../../src/engine/types.ts';
@@ -507,6 +508,18 @@ describe('the sweep: rows that were corrected, audited by somebody else', () => 
     t.dice(OK, [6, 6], [6, 1], [6, 2], [6, 6], [6, 1]).act(`power:${PAIR}`, 'B', 'C');
     expect([hurt(t, 'B') - 4, hurt(t, 'C') - 30, t.left]).toEqual([9, 7, 0]);
   });
+  it('tal.sorcerer.blood-surge (3141): "affected by that roll": when the Sorcery rolls for a second enemy, the first is no choice any more', () => {
+    const t = put(['A...B...', '........', '........', '....C...'], { A: mage([T('blood-surge')], [PAIR]), B: foe(), C: foe() }).start('A').say('no', 'yes', '3 HP');
+    t.dice(OK, [6, 2], [6, 4]).act(`power:${PAIR}`, 'B', 'C');
+    expect([hurt(t, 'B'), hurt(t, 'C'), t.left]).toEqual([2, 4 + 3, 0]);
+    expect(t.asked.filter((q) => /which enemy/.test(q.title))).toEqual([]);
+  });
+  it('tal.sorcerer.blood-vortex (3150): a preview promises the exact chance, Disadvantage against a Monster of a higher Level included, and does not round it', () => {
+    const p = power('pow.sorcery.hex-glare', { target: [{ t: 'unit', who: 'enemy', range: 8 }], do: [{ op: 'check', who: 't0', ab: 'SPI', fail: [{ op: 'cond', to: 'tgt', c: 'blinded' }] }] });
+    const t = put(['A.W..', '.....'], { A: mage([T('blood-vortex')], [p ?? 'pow.sorcery.hex-glare'], { plain: [0, 0, 0, 3] }, 1), W: { m: 'mon.ogre' } }).start('A');
+    // SPI 3 passes from a 9 on, 12 in 20, and twice so with Disadvantage: 1 HP in 1 - 0.36 of the castings.
+    expect(preview(t.s, t.id('A'), t.decl('power:pow.sorcery.hex-glare', ['W'])).odds[0].avg).toBeCloseTo(0.64, 9);
+  });
   it('tal.druid.stormcaller (3203): an ally in the area is no choice, the die has the type of the Ritual, and the next casting has another', () => {
     power(SHOT, { target: [{ ...AREA[0], hits: 'any' } as TargetSpec], do: [dmg('piercing', '1d6', 'area')] });
     const go = (rules: string[]): Table => put(['A...CB..'], { A: mage([D('stormcaller')], [SHOT]), B: foe({ rules }), C: pal() }).start('A').dice(OK, [6, 3], [8, 5]).act(`power:${SHOT}`, { at: [5, 0] });
@@ -518,5 +531,25 @@ describe('the sweep: rows that were corrected, audited by somebody else', () => 
     const proof = go([rule('no-piercing', { mods: [{ q: 'immune', v: 'piercing' }] })]);
     powers();
     expect([hurt(proof, 'B'), lost(proof, 'C')]).toEqual([0, 3]);
+  });
+});
+
+describe('the second sweep', () => {
+  it('tal.sorcerer.blood-surge (3141): of an area only those of that roll may be chosen, the other gets nothing more, 5 HP are the most at Level 9, and it is over for the round', () => {
+    const t = put(['A...BC..', '........', '.......D'], { A: mage([T('blood-surge')], [BURST]), B: foe(), C: foe(), D: foe() }), was = t.u('A').hp;
+    t.start('A').say('yes', String(t.id('C')), '5 HP').dice(OK, [6, 3]).act(`power:${BURST}`, { at: [4, 0] });
+    const q = t.asked.find((x) => /which enemy/.test(x.title));
+    expect(q === undefined || !q.options.some((o) => o.id === String(t.id('D')))).toBe(true);
+    expect([hurt(t, 'B') + hurt(t, 'C'), Math.abs(hurt(t, 'B') - hurt(t, 'C')), hurt(t, 'D'), was - t.u('A').hp]).toEqual([11, 5, 0, 5]);
+    expect(t.asked.some((x) => x.options.some((o) => /6 HP/.test(o.label)))).toBe(false);
+    const n = t.asked.length;
+    t.say('yes').dice(OK, [6, 2]).act(`power:${BURST}`, { at: [4, 0] });
+    expect(t.asked.slice(n).some((x) => /Blood Surge/.test(x.title))).toBe(false);
+    expect(hurt(t, 'B') + hurt(t, 'C')).toBe(15);
+  });
+  it('tal.sorcerer.volatile-gift (3149): of two enemies in an area one alone has the die', () => {
+    const t = put(['A...BC..'], { A: mage([T('volatile-gift')], [BURST]), B: foe(), C: foe() }).start('A').dice(OK, [6, 6], [6, 1], [6, 4]);
+    t.act(`power:${BURST}`, { at: [4, 0] });
+    expect([hurt(t, 'B') + hurt(t, 'C'), Math.abs(hurt(t, 'B') - hurt(t, 'C')), t.left]).toEqual([7 + 7 + 4, 4, 0]);
   });
 });

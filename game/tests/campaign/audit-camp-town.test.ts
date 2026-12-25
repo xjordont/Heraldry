@@ -177,3 +177,15 @@ describe('the Stronghold', () => {
     t.say(o('h1', 'comp.the-vault')); expect(t.p().town!.reserve).toBe(40); expect(check(t.c, o('h1', 'comp.the-vault'))).not.toBeNull();
   });
 });
+
+it('audit town.accept-contract (15525, 11039): a Group that an event has sent is not defeated while more of that event wait for room, whatever waits for another event is no matter, and nobody has the Monsters that no party felled', () => {
+  const c = Camp.at('rival').to('battle').c, look = (wait: unknown[], kills: Record<number, number> = { 8: 0 }): number => {
+    const s = structuredClone(new Camp(c).state()), mon = (id: number, at: string) => ({ ...s.units[0], id, key: 'mon.goblin', kind: 'monster', side: 2, group: 1, at }) as never;
+    s.units = [...s.units.slice(0, 8), mon(8, 'dead'), mon(9, 'gone')];
+    s.groups = [{ n: 1, name: 'Goblins', units: [8, 9], awake: true, x: { sent: 'pack' } }] as never;
+    s.scen.$late = wait as never; s.scen.$kills = kills as never;
+    return contractFacts(c, s)[0].groups;
+  };
+  const late = (key: string): unknown => ({ t: 'new', d: { key, units: [{ m: 'mon.goblin', n: 1 }], sq: 0 }, sq: 0, r: 1 });
+  expect([look([]), look([late('pack')]), look([late('other'), { t: 'object', sq: 0, r: 1 }]), look([], { 8: 0, 9: 1 }), look([], {})]).toEqual([1, 0, 1, 0, 0]);
+});

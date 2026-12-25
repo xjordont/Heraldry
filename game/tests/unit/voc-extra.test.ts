@@ -3,8 +3,10 @@ import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { C, legal, ready, table, type Table } from '../kit.ts';
-import { handsNo } from '../../src/engine/actors.ts';
+import { actor, handsNo } from '../../src/engine/actors.ts';
 import { attackRoll } from '../../src/engine/attack.ts';
+import { num } from '../../src/engine/expr.ts';
+import { maxHp } from '../../src/engine/query.ts';
 import { preview } from '../../src/engine/preview.ts';
 import { D } from '../../src/engine/data.ts';
 import { parryWith } from '../../src/engine/flow.ts';
@@ -1050,5 +1052,39 @@ describe('the ground that the parties lay (17639, 17641)', () => {
     const bad = back(files.map((d) => (d.id === B ? { ...d, deploy: { ...d.deploy, by: 'same' as const }, terrain: [{ ids: ['pc9'], who: 'turns' as const, what: 'x', kinds: ['castle'] }] } : d)));
     expect(bad).toEqual([`${B}: deploy.edges is a choice of the winner between the zones A and B`, `${B}: no kind of terrain "castle"`, `${B}: no terrain "pc9" on its map`]);
     expect(back(files)).toEqual([]);
+  });
+});
+describe('Boss Scale in competitive play (rule.9-7.bosses, 10163)', () => {
+  const VOID = 'mon.the-ancient-void-dragon', h = (side = 0): One => hero([], [0, 0, 0, 0], { side }), FAR = ['A.B.C.E..............', ...Array(11).fill('')] as string[];
+  const four = (): Record<string, One> => ({ A: h(), B: h(), C: h(1), E: h(1) });
+  const send = (t: Table, x: One = {}): Table => run(t, [{ op: 'arrive', key: `boss${nth}`, units: [{ m: VOID }], at: 'point', within: 6, ...x } as never], 18, 6);
+  const dragons = (t: Table): number[] => t.s.units.filter((u) => u.key === VOID).map((u) => u.hpMax);
+  it('two Heroes on each side are a Boss Scale of 4: 84 HP each (10187)', () => {
+    const t = table({ rows: ['A.B.C.E...........WWW', '..................WWW', '..................WWW'], who: { W: { m: VOID }, ...four() }, size: 2 } as never);
+    expect([t.u('W').hpMax, t.u('W').hp, t.u('W').mon!.scale]).toEqual([336, 336, 4]);
+  });
+  it('it counts Heroes, not twice the Party Size, and neither a Hireling nor a Summon', () => {
+    const t = send(table({ rows: ['A.B.C.H.S.'], who: { A: h(), B: h(), C: h(1), H: { hire: 'hire.torchbearer', side: 1 }, S: { m: 'mon.dire-wolf', side: 1 } }, size: 2 } as never));
+    expect(dragons(t)).toEqual([3 * 84]);
+  });
+  it('solo and cooperative play keep the starting Party Size', () => expect(dragons(send(table({ rows: FAR, who: { A: h(), B: h() }, size: 3 } as never)))).toEqual([3 * 84]));
+  it('a side that the Boss is at peace with does not count, and the least is 1', () => {
+    const of = (hostile: string): number[] => dragons(send(table({ rows: FAR, who: { A: h(), C: h(1), E: h(1) }, size: 2 } as never), { hostile }));
+    expect([of('parties'), of('party'), of('rival'), of('none')]).toEqual([[3 * 84], [84], [2 * 84], [84]]);
+  });
+  it('starting Heroes who have fallen count for a Boss who comes later, and one who falls afterwards changes nothing', () => {
+    const t = table({ rows: FAR, who: four(), size: 2 } as never).set((s) => { s.units[0].hp = 0; s.units[2].hp = 0; s.units[2].at = 'dead' as never; });
+    expect(dragons(send(t))).toEqual([336]);
+    t.set((s) => { s.units[3].hp = 0; s.units[3].at = 'dead' as never; }).round();
+    expect([maxHp(t.s, t.s.units.find((u) => u.key === VOID)!), t.s.units.find((u) => u.key === VOID)!.mon!.scale]).toEqual([336, 4]);
+  });
+  it('`scale` in a rule of the Boss is its own, and in any other rule that of the first Boss', () => {
+    const t = send(send(table({ rows: FAR, who: four(), size: 2 } as never)), { hostile: 'party' }), [x, y] = t.s.units.filter((u) => u.key === VOID).map((u) => u.id);
+    const read = (self: number): number => num('10 * scale', { s: t.s, self, tgt: -1, by: -1, own: -1, it: -1, src: null });
+    expect([read(x), read(y), read(t.id('A'))]).toEqual([40, 20, 40]);
+  });
+  it('a real battle with two parties fixes it from the Heroes that the setup made', () => {
+    const s = begin(makePlan(DB, { seed: 3, scenario: 'scn.basic-1', mode: 'pvpve', size: 3 })).state, u = actor(s, D.profile(VOID), { side: 2 });
+    expect([u.hpMax, u.mon!.scale, s.scen.bossScale]).toEqual([6 * 84, 6, 6]);
   });
 });

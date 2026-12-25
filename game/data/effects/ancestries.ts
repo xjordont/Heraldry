@@ -28,7 +28,7 @@ export default {
     'rule.6-8.infernal-resistance': { mods: [{ q: 'resist', v: 'fire' }] },
 
     /* ------------------------------------------------------- ancestries (6.9) */
-    'anc.human.determined-resolve': { on: [{ at: 'zeroAfter', if: 'self.wounds < 2', may: 'Determined Resolve: spend 1 Luck Point', cost: { luck: 1 }, do: [{ op: 'check', who: 'self', ab: 'SPI', pass: [{ op: 'nowound', to: 'self' }] }] }] },
+    'anc.human.determined-resolve': { on: [{ at: 'zeroAfter', if: "uses('wounds') && self.wounds < 2", may: 'Determined Resolve: spend 1 Luck Point', cost: { luck: 1 }, do: [{ op: 'check', who: 'self', ab: 'SPI', pass: [{ op: 'nowound', to: 'self' }] }] }] },
     'anc.halfling.brave-heart': { mods: [{ q: 'condImmune', v: 'frightened' }] },
     'anc.dwarf.dwarven-resilience': { mods: [{ q: 'checkAdv', if: "resists('poison')" }, { q: 'reduce', v: 1, type: 'poison' }] },
     'anc.dwarf.heavy-step': { mods: [{ q: 'dexPen', v: 1, if: "e('str') >= 4" }] },

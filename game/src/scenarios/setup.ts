@@ -62,7 +62,9 @@ export class Setup {
 }
 
 const auto = (s: State): boolean => !!s.opts.variants?.includes('auto-setup');
-const variant = (s: State, k: string): boolean => !!s.opts.variants?.includes(k);
+/** The two of competitive play (11167, 11175) change nothing in solo and cooperative play, which has one mode (14699). */
+const RIVALS: ReadonlySet<string> = new Set(['matched', 'draft']);
+const variant = (s: State, k: string): boolean => !!s.opts.variants?.includes(k) && !(s.opts.mode === 'pve' && RIVALS.has(k));
 const fixed = (s: State, k: string): string | undefined => s.opts.variants?.find((v) => v.startsWith(`${k}:`))?.slice(k.length + 1);
 const suggest = (s: State, n: number): number => die(s.rng, 'setup', n) - 1;
 /** What "Choose for me" answers. */

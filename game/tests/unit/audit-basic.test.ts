@@ -561,3 +561,25 @@ describe('audit, the closer: Hands, the ground, the Hordes, and the Torch', () =
     expect(distHalf(24, p.obj('torch').sq, 1, placesOf(p.s, 'centre')[0], 1)).toBeLessThanOrEqual(3);
   });
 });
+
+describe('the second sweep', () => {
+  const open = (seed: number, variants: string[], size: number): Play => { const r = begin(makePlan(db, { scenario: 'scn.basic-1', size, seed, variants } as never)); return new Play(r.state, r.events); };
+  const setting = (p: Play): boolean => !!p.s.ask && ['setup', 'deploy'].includes(p.q.point);
+  it('audit scn.basic-1.terrain (17639), scn.basic-1.deployment (17641), scn.basic-1 (17637): edge, road, terrain, Monster Entries, and Heroes come in this order, by hand and with the seed, for 2 to 4 a side', () => {
+    for (const size of [2, 3, 4]) for (const v of [[], ['by-hand']]) {
+      const p = open(40 + size, v, size), win = p.s.scen.winner as number, steps: string[] = [], by: number[] = [];
+      while (setting(p)) {
+        const k = p.q.point === 'deploy' ? 'hero' : /edge/.test(p.q.title) ? 'edge' : /road/.test(p.q.title) ? 'road' : /ruin|piece/.test(p.q.title) ? 'terrain' : /Monster Entry/.test(p.q.title) ? 'entry' : 'other';
+        if (k !== 'other' && steps.at(-1) !== k) steps.push(k);
+        if (k === 'hero') { by.push(p.q.side as number); expect(p.s.units.filter((u) => u.kind === 'monster' && u.at === 'in').length).toBe(12); }
+        p.decide({ n: p.q.n, pick: [p.q.ctx.suggest as string] });
+      }
+      expect(steps, `${size} ${v}`).toEqual(['edge', ...(v.length ? ['road', 'terrain'] : []), 'entry', 'hero']);
+      expect(by).toEqual(Array.from({ length: size * 2 }, (_, i) => (i % 2 ? win : 1 - win)));
+      const packs = p.s.groups.map((g) => [g.awake, g.units.length, new Set(g.units.map((i) => p.s.units[i].key)).size]);
+      expect(packs).toEqual([[false, 4, 1], [false, 4, 1], [false, 4, 1]]);
+      const e = p.s.objs.filter((o) => o.kind === 'entry').map((o) => o.sq).sort(), l = ['s1', 's2', 's3'].map((k) => p.obj(k).sq).sort();
+      expect(l).toEqual(e);
+    }
+  });
+});
