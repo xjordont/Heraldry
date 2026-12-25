@@ -24,7 +24,8 @@ const types = readFileSync(join(root, 'src/engine/types.ts'), 'utf8');
 const union = (name: string): Set<string> => { const at = types.indexOf(`export type ${name} =`), end = types.indexOf(';', at); return new Set([...types.slice(at, end).replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '').matchAll(/'([^']+)'/g)].map((m) => m[1])); };
 const QKEYS = union('QKey') as Set<QKey>, HOOKS = union('Hook') as Set<Hook>, UNTIL = union('Until'), WINDOWS = union('Window'), LIMITS = union('Limit');
 const OPKEYS: Record<string, string> = {};
-for (const m of types.slice(types.indexOf('export type Op =')).matchAll(/\| \{ op: ((?:'\w+'(?: \| )?)+);?([^\n]*)/g)) for (const o of m[1].matchAll(/'(\w+)'/g)) OPKEYS[o[1]] = m[2];
+for (const m of types.slice(types.indexOf('export type Op =')).matchAll(/\| \(?\{ op: ((?:'\w+'(?: \| )?)+);?([^\n]*)/g)) for (const o of m[1].matchAll(/'(\w+)'/g)) OPKEYS[o[1]] = m[2];
+OPKEYS.cast += ' p?: with?:';
 OPKEYS.object = types.slice(types.indexOf('export interface ObjMake '), types.indexOf('\n};', types.indexOf('export type ObjectOp =')));
 const keysOf = (name: string): Set<string> => { const at = types.indexOf(`export interface ${name} `); let depth = 0, i = types.indexOf('{', at); const from = i; do { if (types[i] === '{') depth++; if (types[i] === '}') depth--; i++; } while (depth); const body = types.slice(from + 1, i - 1).replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, ''); let d = 0, flat = ''; for (const ch of body) { if ('{(['.includes(ch)) d++; if (!d) flat += ch; if ('})]'.includes(ch)) d--; } return new Set([...flat.matchAll(/(\w+)\??:/g)].map((m) => m[1])); };
 const RULE = keysOf('RuleSpec'), POWER = keysOf('PowerSpec'), ACT = keysOf('ActSpec'), REACT = keysOf('ReactSpec'), MOD = keysOf('Mod'), TRIG = keysOf('Trigger'), TARGET = keysOf('TargetSpec');
@@ -104,7 +105,7 @@ for (const [file, x] of effects) {
   const mods = (ms: any[] | undefined, id: string): void => { for (const m of ms ?? []) { extra(m, MOD, id, 'a mod'); if (!QKEYS.has(m.q)) say(id, `unknown question "${m.q}"`); if (m.once && !LIMITS.has(m.once)) say(id, `unknown limit "${m.once}"`); } };
   const act = (a: any, id: string): void => { extra(a, ACT, id, 'an ability'); target(a.target, id); prog(a.do, id); if (a.limit && !LIMITS.has(a.limit)) say(id, `unknown limit "${a.limit}"`); };
   const trigs = (l: any[] | undefined, id: string): void => { for (const t of l ?? []) { extra(t, TRIG, id, 'a trigger'); if (!HOOKS.has(t.at)) say(id, `unknown hook "${t.at}"`); prog(t.do, id); } };
-  const react = (r: any, id: string): void => { extra(r, REACT, id, 'a Reaction'); if (!WINDOWS.has(r.on)) say(id, `unknown window "${r.on}"`); if (r.commit && !HOOKS.has(r.commit) && !['baseOne', 'dieMax', 'reduced', 'force'].includes(r.commit)) say(id, `unknown commitment "${r.commit}"`); target(r.target, id); prog(r.do, id); };
+  const react = (r: any, id: string): void => { extra(r, REACT, id, 'a Reaction'); if (!r.on && !r.with) say(id, 'a Reaction without a window'); for (const w of r.on ? [r.on].flat() : []) if (!WINDOWS.has(w)) say(id, `unknown window "${w}"`); for (const m of r.commit ? [typeof r.commit === 'object' && !Array.isArray(r.commit) ? r.commit.at : r.commit].flat() : []) if (!HOOKS.has(m) && !['baseOne', 'force', 'check'].includes(m)) say(id, `unknown commitment "${m}"`); target(r.target, id); prog(r.do, id); };
   const rule = (r: any, id: string): void => { extra(r, RULE, id, 'a rule'); mods(r.mods, id); trigs(r.on, id); for (const a of r.acts ?? []) act(a, id); for (const a of r.reacts ?? []) react(a, id); for (const a of r.aura ?? []) { mods(a.mods, id); trigs(a.on, id); } };
   for (const group of ['rules', 'powers', 'uses'] as const) for (const id in f[group] ?? {}) {
     entries++;
@@ -114,7 +115,7 @@ for (const [file, x] of effects) {
     if (group === 'powers') { extra(o, POWER, id, 'a Power'); target(o.target, id); prog(o.do, id); if (Array.isArray(o.crit)) prog(o.crit, id); if (o.react) react(o.react, id); for (const e of o.emp ?? []) { prog(e.do, id); target(e.target, id); } }
     strings(o, id);
     if (id.startsWith('fx.')) continue;
-    const text = textFor(id);
+    const text = textFor(id.replace(/#shield$/, ''));
     if (text === null) { say(id, 'no such entry in the rulebook (use fx.<name> for a helper)'); continue; }
     const p = printed(text), got = new Set<string>();
     numbers(o, '', got);
