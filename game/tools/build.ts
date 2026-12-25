@@ -8,7 +8,11 @@ import { spawnSync } from 'node:child_process';
 const root = join(import.meta.dirname, '..');
 const dev = process.argv.includes('--dev');
 const outFile = process.argv.find((a) => a.startsWith('--out='))?.slice(6) ?? join(root, 'dist/heraldry.html');
-spawnSync(process.execPath, [join(root, 'tools/genindex.ts')], { stdio: 'inherit' });
+const run = (...a: string[]): void => { if (spawnSync(process.execPath, a.map((x, i) => (i ? x : join(root, x))), { cwd: root, stdio: ['ignore', 'ignore', 'inherit'] }).status) { console.error(`FAIL: ${a.join(' ')}`); process.exit(1); } };
+run('tools/genindex.ts');
+// The rules data is packed for every build. Fonts and art change seldom: delete .cache/fonts.css or .cache/art.b64, or run them by hand, to renew them.
+run('extract/bundle.ts');
+for (const [file, tool] of [['.cache/fonts.css', 'tools/fonts.ts'], ['.cache/art.b64', 'tools/art/pack.ts']]) if (!existsSync(join(root, file)) && existsSync(join(root, tool))) run(tool);
 
 const common: BuildOptions = {
   bundle: true,

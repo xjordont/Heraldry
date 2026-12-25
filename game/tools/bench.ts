@@ -2,6 +2,9 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { cloneState } from '../src/engine/clone.ts';
+import { legal, step } from '../src/engine/index.ts';
+import { picker, randomAnswer } from '../src/ai/random.ts';
+import { loadAll, newGame } from './load.ts';
 import type { State, Unit } from '../src/engine/types.ts';
 
 function fakeUnit(i: number): Unit {
@@ -44,6 +47,26 @@ const result = {
   units: s.units.length,
 };
 console.log(JSON.stringify(result));
+// Real battles: The Courier's Strongbox, four Heroes a side, with random answers.
+const { db } = await loadAll(), spent: Record<string, [number, number]> = {};
+const add = (k: string, us: number): void => { const x = (spent[k] ??= [0, 0]); x[0] += us; x[1]++; };
+const us = (t: bigint): number => Number(process.hrtime.bigint() - t) / 1000;
+for (let seed = 1; seed <= 24; seed++) {
+  // The first games only warm up the compiler.
+  if (seed === 5) for (const k in spent) delete spent[k];
+  const pick = picker(seed);
+  let r = newGame(db, { seed, scenario: 'scn.basic-1', size: 4 }, pick), k = 0;
+  while (r.next && k++ < 3000) {
+    const q = r.next;
+    if (q.domain === 'act') { const t = process.hrtime.bigint(); legal.actions(r.state, q.u); add('legalActionsUs', us(t)); }
+    const d = randomAnswer(r.state, q, pick), t = process.hrtime.bigint(), ph = r.state.phase;
+    r = step(r.state, d);
+    add(q.domain === 'act' && ph === 'party' ? 'actionUs' : 'answerUs', us(t));
+  }
+}
+const battle = Object.fromEntries(Object.entries(spent).map(([k, [a, b]]) => [k, +(a / b).toFixed(1)]));
+Object.assign(result, { battle });
+console.log(JSON.stringify(battle));
 const w = process.argv.indexOf('--write');
 if (w > 0) {
   const dir = join(import.meta.dirname, '../docs/evidence');
