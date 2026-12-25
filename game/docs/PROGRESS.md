@@ -3,7 +3,7 @@
 **Read this first after a restart or a compaction.** Then `git log --oneline -20`, then the brief's section for the current phase.
 
 - **Gate reached:** G1. G2 passes every check but one (`npm run gate -- 2`, 2026-12-25 16:15 UTC): 146 of 149 entries are audited, and `rule.1-5-1`, `rule.4-5`, and `rule.5-8.death` need a second auditor, because the first one corrected them.
-- **Running:** nothing. Wave 5 has landed and is committed. Ledger: 1,205 of 3,764 audited. The full suite passes, except the odds test below.
+- **Running (wave 6, from 16:42 UTC):** `heraldry-sweep` (`wf_a7d1d3c4-681`, `wf/sweep.js`) does the first jobs below, and `heraldry-content` (`wf_63a6bae4-cbc`, `wf/content.js`) writes class-5 (Psion and Trickster: the author before had put the Wizard of class-4 there), learn, basic, heroes, poison-1, and poison-2. The wave is sized for what this usage window still holds; after 18:50 UTC comes the large one. Ledger: 1,205 of 3,764 audited. The full suite passes, except the odds test below.
 - **First jobs of the next wave:**
   1. `fix:odds`: two oracle tests in `tests/unit/advice.test.ts` fail, and they are right. They measured stand-in Powers until the real ones came. The preview (`src/engine/odds.ts`, `preview.ts`, `advice.react`) leaves out damage that a talent adds after the hit (Embervow about 2 more, Ironscar, Oathscale, Hearthbell) and what may keep a target above 0 HP (Sootfinger). The two tests take about five minutes: put them in a file of their own.
   2. One sweeping auditor for the entries that a closer or an auditor corrected: list them with status `tested` in `data/ledger/status/` (about 40, the three of G2 first), and `monsters-basic` (62).
