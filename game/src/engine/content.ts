@@ -34,7 +34,7 @@ export interface CRule {
   /** Everything it has is limited to `next`: a granted instance ends when its uses are gone. */
   next: boolean;
 }
-export interface CPower { id: string; spec: PowerSpec; prog: string; crit: string | null; emp: { prog: string | null }[]; react: CReact | null; meta?: Meta }
+export interface CPower { id: string; spec: PowerSpec; prog: string; crit: string | null; emp: { prog: string | null }[]; react: CReact | null; /** Its `mods`. */ own: CRule | null; meta?: Meta }
 
 /** Handlers and functions that a batch supplies in <batch>.custom.ts. */
 export interface CustomFile {
@@ -117,7 +117,7 @@ export class Content {
   private mod(m: Mod, path: string, name: string): CMod {
     this.limits(m);
     const isDice = typeof m.v === 'string' && /(^|[^A-Za-z0-9_$.])(\d+|\))?d(\d|\()/.test(m.v);
-    const text = typeof m.v === 'string' && /^[a-zA-Z][a-zA-Z ]*$/.test(m.v) && !/^(STR|DEX|INT|SPI|LVL)$/.test(m.v) && NAMED.has(m.q);
+    const text = typeof m.v === 'string' && /^[a-zA-Z](-?[a-zA-Z ])*$/.test(m.v) && !/^(STR|DEX|INT|SPI|LVL)$/.test(m.v) && NAMED.has(m.q);
     return { q: m.q, path, name, if: m.if ? compile(m.if) : undefined, v: m.v === undefined || text || isDice ? null : compile(m.v), dice: isDice ? dice(m.v!) : null, raw: m.v, type: m.type, once: m.once, led: m.once === 'next' ? nestOf(path) : path, uses: m.uses === undefined ? null : compile(m.uses), min: m.min === undefined ? null : compile(m.min), ...(m.may ? { may: m.may } : {}), stack: m.stack, ...(m.if && /\btgt\b/.test(m.if) ? { aimed: true } : {}) };
   }
   /** An item that is part of a cost exists, and it is no part of a Reaction, whose cost may be held and given back. */
@@ -149,6 +149,7 @@ export class Content {
     this.addProg(`${path}.do`, ent, t.do);
     if (t.at !== 'checkRolled' && holds(t.do, 'reroll')) throw new Error('op reroll belongs in the hook checkRolled, or in a Reaction to a Check');
     if (!/^(enters|leaves|moveStart|moveStep)$/.test(t.at) && holds(t.do, 'halt')) throw new Error('op halt belongs in the hooks enters, leaves, moveStart, and moveStep');
+    if (t.inside !== undefined && (t.at !== 'enters' || t.inside !== true)) throw new Error('inside is true, in the hook enters, or left out');
     if (t.at !== 'checkFailed' && holds(t.do, 'pardon')) throw new Error('op pardon belongs in the hook checkFailed');
     if (t.at !== 'incoming' && holds(t.do, 'mitigate')) throw new Error('op mitigate belongs in the hook incoming');
     if (t.at !== 'aimed' && holds(t.do, 'spare')) throw new Error('op spare belongs in the hook aimed, or in a Reaction');
@@ -161,9 +162,10 @@ export class Content {
   private powerPick(x: PowerPick): void {
     if (x.p !== undefined) { compile(x.p); const id = /^'(.*)'$/.exec(x.p)?.[1]; if (id && this.names.size && !this.names.has(id)) throw new Error(`no Power is called "${id}"`); }
     if (x.with !== undefined) compile(x.with);
+    if (x.empower !== undefined && x.empower !== true) throw new Error('empower is true, or left out');
   }
   addAct(path: string, ent: string, a: ActSpec): CAct {
-    if (a.power) { only(a.power, ['p', 'with'], 'power'); this.powerPick(a.power); if (a.do.length || a.target || a.opts || a.interact || a.for) throw new Error('power: the button does what the Power does, so the act has no do, target, or opts of its own'); }
+    if (a.power) { only(a.power, ['p', 'with', 'empower'], 'power'); this.powerPick(a.power); if (a.do.length || a.target || a.opts || a.interact || a.for) throw new Error('power: the button does what the Power does, so the act has no do, target, or opts of its own'); }
     limitOk(a.limit, a.uses); this.cost(a.cost); for (const o of a.opts ?? []) this.cost(o.cost);
     for (const k of a.tags ?? []) word(k, TAG_WORDS, 'tags');
     if (a.limit === 'source') throw new Error('An ability is a Source itself: it has no limit "source"');
@@ -233,7 +235,8 @@ export class Content {
     if (Array.isArray(p.crit)) this.addProg(`${id}#crit`, id, p.crit);
     const emp = (p.emp ?? []).map((e, i) => { this.targets(e.target); for (const k in e.set ?? {}) compile(e.set![k]); if (e.do) this.addProg(`${id}#emp.${i}`, id, e.do); return { prog: e.do ? `${id}#emp.${i}` : null }; });
     const react = p.react ? this.addReact(`${id}#react`, id, { ...p.react, id: 'power', cost: {}, power: id } as ReactSpec, null, [p.do, ...(p.emp ?? []).map((e) => e.do)]) : null;
-    this.powers.set(id, { id, spec: p, prog: `${id}#do`, crit: Array.isArray(p.crit) ? `${id}#crit` : null, emp, react, meta: p.meta });
+    for (const m of p.mods ?? []) if (!OF_POWER.has(m.q) || m.once || m.may) throw new Error(`mods of a Power: ${m.q} is not asked about one Power, or has a limit. Known are ${[...OF_POWER].join(' ')}`);
+    this.powers.set(id, { id, spec: p, prog: `${id}#do`, crit: Array.isArray(p.crit) ? `${id}#crit` : null, emp, react, own: p.mods ? this.addRule(`${id}#mods`, id, { mods: p.mods }) : null, meta: p.meta });
     if (p.meta) this.meta.set(id, p.meta);
   }
   /** The ops about objects, counts, and parties. */
@@ -352,7 +355,7 @@ for (const k of ['damage', 'extra', 'lose', 'heal', 'thp', 'cond', 'uncond', 'gr
 WHOM.hostile = { who: ['who'] }; WHOM.control = { who: ['who'] };
 for (const k of ['grant', 'revoke'] as const) WHOM[k]!.own = ['party', 'rival', 'scenario'];
 for (const k of ['check', 'halt', 'divert', 'remove', 'choose', 'may', 'pickUnits', 'pickSquare', 'pickArea', 'endAct', 'extraAct', 'hide', 'still', 'spare'] as const) WHOM[k] = { who: ['who'] };
-WHOM.cast = { who: ['who'] }; WHOM.dispel = { who: ['to'] };
+WHOM.cast = { who: ['who'] }; WHOM.spring = { place: ['at'] }; WHOM.dispel = { who: ['to'] };
 /** Refuses a word for somebody or some place that nobody knows, before it is ever asked. */
 function whom(o: Op, x: any): void {
   const w = WHOM[o.op], read = (k: string, f: (t: string) => unknown): void => { const t = x[k]; if (typeof t !== 'string' || w!.own?.includes(t) || (o.op === 'wake' && t.startsWith('group:'))) return; try { f(t); } catch (e) { throw new Error(`${o.op}.${k}: ${(e as Error).message}`); } };
@@ -375,13 +378,13 @@ const OPT = ['id', 'label', 'if', 'limit'], HOW = ['how', 'with'];
 const TABLES: readonly LootTable[] = ['potions', 'poisons', 'scrolls', 'arcane-scrolls', 'divine-scrolls', 'special-items', 'special-weapons', 'special-armour-and-shields', 'enhanced-weapon-table', 'enhanced-armour-table', 'enhanced-shield-table'];
 const HOWS: Partial<Record<Op['op'], string[]>> = {
   coins: ['op', 'to', 'n', 'why', 'banked', 'kind', 'carried', 'if'],
-  treasure: ['op', 'tier', 'mode', 'n', 'table', 'to', 'carried', 'if'],
+  treasure: ['op', 'tier', 'mode', 'n', 'table', 'to', 'carried', 'banked', 'if'],
   item: ['op', 'to', 'e', 'n', 'take', 'qual', 'plus', 'carried', 'if'],
   place: ['op', 'who', 'at', 'where', 'if'],
   push: ['op', 'to', 'd', 'from', 'upTo', 'if', 'collide'], pull: ['op', 'to', 'd', 'from', 'upTo', 'if', 'collide'], slide: ['op', 'to', 'd', 'dir', 'from', 'upTo', 'if', 'collide'],
-  shift: ['op', 'who', 'd', 'may', 'if', 'free', 'toward', 'away', 'noReflex', 'straight', 'steps', 'must', 'through', 'clear', 'dir'], move: ['op', 'who', 'd', 'may', 'if', 'free', 'toward', 'away', 'noReflex', 'straight', 'steps', 'must', 'through', 'clear', 'dir'],
-  each: ['op', 'of', 'do', 'if', 'own', 'share'],
-  cast: ['op', 'who', 'p', 'with', 'ap', 'nrg', 'may', 'tag', 'mods', 'if'], dispel: ['op', 'of', 'to', 'within', 'los', 'zones', 'n', 'all', 'may', 'bonus', 'with', 'if'],
+  shift: ['op', 'who', 'd', 'may', 'if', 'free', 'toward', 'away', 'noReflex', 'straight', 'steps', 'must', 'through', 'clear', 'dir', 'steer'], move: ['op', 'who', 'd', 'may', 'if', 'free', 'toward', 'away', 'noReflex', 'straight', 'steps', 'must', 'through', 'clear', 'dir', 'steer'],
+  each: ['op', 'of', 'do', 'if', 'own', 'share'], spring: ['op', 'at', 'r', 'as', 'if'],
+  cast: ['op', 'who', 'p', 'with', 'empower', 'ap', 'nrg', 'may', 'tag', 'mods', 'if'], dispel: ['op', 'of', 'to', 'within', 'los', 'zones', 'n', 'all', 'may', 'bonus', 'with', 'if'],
   halt: ['op', 'who', 'back', 'if'], ring: ['op', 'kind', 'if'], back: ['op', 'who', 'at', 'if'], remove: ['op', 'who', 'how', 'rule', 'v', 'until', 'if'], nowound: ['op', 'to', 'injury', 'if'],
   survive: ['op', 'to', 'hp', 'then', 'if'], later: ['op', 'do', 'if'], cancel: ['op', 'if'], spare: ['op', 'who', 'if'], secret: ['op', 'title', 'do', 'if'],
   lose: ['op', 'to', 'roll', 'if', 'as', 'sure'], thp: ['op', 'to', 'n', 'set', 'if'], mitigate: ['op', 'n', 'if'], wound: ['op', 'to', 'n', 'if'], cv: ['op', 'to', 'v', 'if'], raise: ['op', 'to', 'hp', 'wounds', 'if'], form: ['op', 'to', 'of', 'ab', 'dice', 'rule', 'v', 'until', 'if'],
@@ -395,7 +398,7 @@ const HOOKS = Object.keys({
   attached: 1, removed: 1, resolved: 1, actionDone: 1, destroyed: 1, tally: 1, venomed: 1, aimed: 1, abilityUsed: 1, rung: 1, treasure: 1,
 } satisfies Record<Hook, 1>);
 const MOMENTS = [...HOOKS, 'baseOne', 'force', 'check'];
-const WINDOWS = Object.keys({ redirect: 1, declare: 1, cast: 1, resolve: 1, leave: 1, shift: 1, left: 1, enter: 1, stop: 1, check: 1, blood: 1, loss: 1, fall: 1, use: 1, actStart: 1, actEnd: 1 } satisfies Record<Window, 1>);
+const WINDOWS = Object.keys({ redirect: 1, declare: 1, cast: 1, resolve: 1, leave: 1, shift: 1, left: 1, enter: 1, step: 1, stop: 1, check: 1, blood: 1, loss: 1, fall: 1, use: 1, actStart: 1, actEnd: 1 } satisfies Record<Window, 1>);
 /** What keeps damage from somebody: effects of a Reaction, and ops of its program that take effect before the damage does. */
 const GUARDS: ReadonlySet<string> = new Set(['cancel', 'redirect', 'reduce', 'dodge', 'block', 'parry']), STOPS = ['cancel', 'divert', 'spare', 'teleport', 'shift', 'move'];
 const REACT_KEYS = ['id', 'name', 'on', 'with', 'cost', 'limit', 'if', 'protects', 'who', 'commit', 'bars', 'effect', 'do', 'after', 'target', 'power'];
@@ -449,7 +452,7 @@ function ground(o: Op, x: any): void {
 const UNTIL = /^(roundEnd|nextRoundEnd|nextRoundStart|actEnd|nextActEnd|nextActStart|ownActEnd|ownNextActEnd|ownNextActStart|curActEnd|adventure|lasting|source|zone|roundEnd\+\d+)$/;
 const untilOk = (t: string): void => { if (!UNTIL.test(t)) throw new Error(`unknown duration "${t}"`); };
 const TAG_WORDS = ['explosion', 'sound', 'speech', 'tremor', 'stone', 'heat', 'cold', 'gas', 'smoke'];
-const RULE_TAGS = [...TAG_WORDS, 'ice', 'sand', 'climate', 'thirst', 'fatigue', 'dangerous', 'parry', 'undying', 'curse', 'control', 'form', 'disguise'];
+const RULE_TAGS = [...TAG_WORDS, 'ice', 'sand', 'climate', 'thirst', 'fatigue', 'dangerous', 'trap', 'parry', 'undying', 'curse', 'control', 'form', 'disguise'];
 /** The kinds of action that AP are spent on (spendAp). */
 export const SPENDS = ['move', 'shift', 'attack', 'push', 'trip', 'power', 'scroll', 'item', 'ability', 'interact', 'stand', 'hide', 'spot', 'reload', 'wait', 'douse', 'react', 'other'];
 /** The classes of the op `dispel`, besides the conditions. */
@@ -477,6 +480,8 @@ export const CHECKS: readonly QKey[] = ['check', 'dodge', 'cast', 'checkAdv', 'c
 export const ROLLS: readonly QKey[] = ['dmg', 'bonusDice', 'baseDice', 'dmgAdv', 'dieStep', 'setDie', 'critOn', 'rerollOnes', 'rerollLow', 'bumpDie', 'maxDie', 'dmgType', 'ignoreAv'];
 export const SOAKS: readonly QKey[] = ['ad', 'av', 'shieldAv', 'reduce', 'immune', 'resist'];
 const OPTIONAL: ReadonlySet<QKey> = new Set<QKey>([...CHECKS, ...ROLLS, ...SOAKS]);
+/** What a Power may say of itself (PowerSpec.mods): questions that are asked with its Source. */
+const OF_POWER: ReadonlySet<QKey> = new Set<QKey>(['ignoreCover', 'ignoreElev', 'ignoreAv', 'ignoreResist', 'ignoreImmune', 'noAdv', 'noDis', 'noCrit', 'noExplode', 'sureDmg', 'finalDmg', 'dmg', 'dmgAdv', 'dmgDis', 'castAdv', 'castDis', 'barRx']);
 /** What is used up when an attack or a Power ends, and when a Move ends. */
 export const AIMS: readonly QKey[] = ['range', 'rangeSet', 'rangeMax', 'reach', 'reachPlus', 'ignoreCover', 'ignoreElev', 'noChain', 'noReflex', 'finalDmg'];
 export const MOVES: readonly QKey[] = ['speed', 'speedMax', 'speedMin', 'speedHalve', 'noReflex', 'noProvoke', 'ignoreTerrain', 'ignoreHazard', 'moveThrough', 'jumpFree'];
@@ -491,7 +496,7 @@ export const NAMED: ReadonlySet<QKey> = new Set<QKey>(['resist', 'immune', 'vuln
 const KINDS: Partial<Record<QKey, ReadonlySet<string>>> = { noWeather: new Set(['speed', 'aim']), waive: new Set(['act', 'natural']), barred: new Set(['avoid']), forcedBy: new Set(['may']) };
 /** Those of them that take only these words. */
 const HARMS: ReadonlySet<string> = new Set([...DAMAGE, 'all']);
-const VALUES: Partial<Record<QKey, ReadonlySet<string>>> = { barRx: new Set(['all', 'damage', 'dodge', 'block', 'parry', 'reflex']), resist: HARMS, immune: HARMS, vulnerable: HARMS, ignoreResist: HARMS, ignoreImmune: HARMS, dmgType: DAMAGE, defNoRider: new Set(['all']), noLose: new Set(['ap', 'nrg']), noWeather: new Set(['all', 'ice', 'sand', 'heat', 'cold', 'thirst', 'fatigue']), ignoreTerrain: new Set(['all', 'natural', 'weather', 'ice', 'rain', 'wind', 'water', 'shallow', 'slippery']), gearOff: new Set(['chest', 'shield', 'hands', 'weapons', 'armour', 'wards']), ignoreBlind: new Set(['sight', 'dis', 'all']), hideAnywhere: new Set(['cover']), steer: new Set(['path', 'targets', 'attacks']) };
+const VALUES: Partial<Record<QKey, ReadonlySet<string>>> = { barRx: new Set(['all', 'damage', 'dodge', 'block', 'parry', 'reflex']), resist: HARMS, immune: HARMS, vulnerable: HARMS, ignoreResist: HARMS, ignoreImmune: HARMS, dmgType: DAMAGE, defNoRider: new Set(['all']), noLose: new Set(['ap', 'nrg']), noWeather: new Set(['all', 'ice', 'sand', 'heat', 'cold', 'thirst', 'fatigue']), ignoreTerrain: new Set(['all', 'natural', 'weather', 'ice', 'rain', 'wind', 'water', 'shallow', 'slippery', ...Object.keys(CAUSE).map((k) => `slippery-${k}`)]), gearOff: new Set(['chest', 'shield', 'hands', 'weapons', 'armour', 'wards']), ignoreBlind: new Set(['sight', 'dis', 'all']), hideAnywhere: new Set(['cover']), steer: new Set(['path', 'targets', 'attacks']) };
 
 /** The one registry of the running program. Built by index.ts, or by tests. */
 export let C: Content = new Content();

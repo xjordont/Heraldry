@@ -224,3 +224,30 @@ describe('tal.wizard.perfect-formula', () => {
     expect([offered(t, 'Perfect Formula'), offered(poor, 'Perfect Formula')]).toEqual([0, 0]);
   });
 });
+
+describe('the closer: tal.wizard.arcane-resistance', () => {
+  const SNARE = { target: [{ t: 'area', shape: { rect: [2, 2] }, range: 12, hits: 'any' }], do: [{ op: 'zone', at: 'area', until: 'nextRoundEnd', name: 'Cloud', rule: { on: [{ at: 'actStart', who: 'any', do: [{ op: 'check', who: 'self', ab: 'STR', fail: [{ op: 'cond', to: 'self', c: 'immobilized' }] }] }] } }] };
+  const ask = { target: [{ t: 'unit', who: 'any', range: 24 }], do: [{ op: 'check', who: 't0', ab: 'STR', fail: [{ op: 'cond', to: 'tgt', c: 'slowed' }] }] };
+  const PRAY = 'pow.divine.censure';
+  const at = (l: string[], face = 10, id = CLOUD) => { own(CLOUD, SNARE); own(PRAY, SNARE); return put(['A.....', '......', '......'], { A: wiz(l, { rec: { cls: 'cls.wizard', nrgMax: 9, talents: l.map(T), powers: [id] } }) }).start('A').dice(d20(15)).act(P(id), { at: [1, 1] }).move(1, 1).end().round().dice(d20(face)).start('A'); };
+  it('tal.wizard.arcane-resistance (3036): "any combatant" in the area is the caster too, and the text does not ask whose Arcane Spell it is', () => {
+    // 10 + 2 = 12 passes, and 9 + 2 does not. 3042 says "enemy Powers", and gives nothing here.
+    expect([last(at(['arcane-resistance'])), last(at(['arcane-resistance'], 9)), last(at(['magic-resistance'])), last(at([]))].map((c) => [c.total, c.ok])).toEqual([[12, true], [11, false], [10, false], [10, false]]);
+  });
+  it('tal.wizard.arcane-resistance (3036): nothing in the area of a Divine Prayer', () => {
+    expect(last(at(['arcane-resistance'], 10, PRAY)).total).toBe(10);
+  });
+  it("tal.wizard.arcane-resistance (3036): an ally's Arcane Spell counts, and the Casting Check of an Arcane Spell of their own does not", () => {
+    own(DART, ask);
+    const t = put(['A...B'], { A: wiz('arcane-resistance'), B: wiz('arcane-resistance') }).start('A').dice(d20(12), d20(7)).act(P(DART), 'B');
+    const c = t.evs('check') as unknown as { total: number }[];
+    // Casting: 12 + INT 3. Resisting: 7 + 2.
+    expect([t.left, c.map((e) => e.total)]).toEqual([0, [15, 9]]);
+  });
+  it('tal.wizard.arcane-resistance (3036): arcane damage that is no spell is halved as well, and rounds down', () => {
+    C.addRule('fx.test.arcanedge', 'fx.test.arcanedge', { name: 'Arcane Edge', mods: [{ q: 'dmgType', v: 'arcane', if: 'atk.weapon' }] });
+    const t = put(['AB'], { A: { plain: [3, 0, 0, 0], ap: 9, rules: ['fx.test.arcanedge'], rec: { items: items('wpn.longsword') } }, B: { ...wiz('arcane-resistance'), side: 1, hp: 60 } }).start('A').dice([10, 4]).act('attack:0', 'B');
+    // (4 + 3) / 2 = 3.
+    expect(lost(t, 'B')).toBe(3);
+  });
+});

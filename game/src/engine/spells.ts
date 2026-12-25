@@ -1,5 +1,5 @@
 // Ops about magic: casting by a rule, and ending what a Power, a potion, or a special item keeps up.
-import { info, castable, castCost, castCtx, castNo, foretell, settleNames, specsOf } from './cast.ts';
+import { info, castable, castCost, castCtx, castNo, empNo, foretell, settleNames, specsOf } from './cast.ts';
 import { C, DISPELS, dispelOk, type CRule } from './content.ts';
 import { defOps, take, type G } from './core.ts';
 import { D } from './data.ts';
@@ -98,12 +98,12 @@ MORE.cast = (r: Run, o: As<'cast'>) => {
   if (!u) return;
   if (r.st === 0) {
     if (halted(r, u.id) || (o.if && !test(o.if, ex(r)))) return;
-    r.x.own = { ...(o.ap === undefined ? {} : { ap: num(o.ap, ex(r)) }), ...(o.nrg === undefined ? {} : { nrg: num(o.nrg, ex(r)) }) };
+    r.x.own = { ...(o.ap === undefined ? {} : { ap: num(o.ap, ex(r)) }), ...(o.nrg === undefined ? {} : { nrg: num(o.nrg, ex(r)) }), ...(o.empower ? { emp: true } : {}) };
     const l: Choice[] = [];
     for (const p of castable(s, u, o, r.path, ex(r))) {
       if (castNo(s, u, p, undefined, false, true)) continue;
       const sp = C.powers.get(p)!.spec;
-      for (let e = -1; e < (sp.emp?.length ?? 0); e++) {
+      for (let e = -1; e < (empNo(r.x.own) ? 0 : sp.emp?.length ?? 0); e++) {
         const k = castCost(s, u, p, e, undefined, r.x.own), specs = specsOf(sp, e);
         if (k.ap > freeAp(u, 'power') || k.nrg > freeNrg(u) || (specs.length && !selAny(s, u, specs, settleNames(s, castCtx(p, u, e))))) continue;
         l.push({ id: `${p}|${e}`, label: `${info(p).name}${e < 0 ? '' : `, ${sp.emp![e].label ?? `Empower ${sp.emp![e].nrg} NRG`}`}`, ent: p, cost: { ap: k.ap, nrg: k.nrg } } as Choice);

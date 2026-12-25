@@ -1,12 +1,13 @@
 // What programs do to the ground: zones, areas laid in the middle of a program, terrain that changes, and Weather Shifts (2.7, 8.2, 10.3, 10.5).
 import { C } from './content.ts';
-import { defOps, type G } from './core.ts';
+import { defOps, take, type G } from './core.ts';
 import { compile, num, test, type ECtx } from './expr.ts';
-import { cellsOf, DX, DY, makerOf, nearestPlaces, stance, terrKeyOf } from './geom.ts';
+import { ectx, objNames, openSrc, trigCtx, zoneNames, type Ctx } from './flow.ts';
+import { cellsOf, distHalf, DX, DY, makerOf, nearestPlaces, stance, terrKeyOf } from './geom.ts';
 import { critPlus, entOf, ex, MORE, name, setName, sqName, untilOf, values, type Run } from './ops.ts';
 import { removeObj } from './object.ts';
 import { bodyOf, isPlace, placeAt } from './place.ts';
-import { touch } from './query.ts';
+import { ledger, mark, minds, objEntries, objOf, SPACE, spentTrig, touch, zoneEntries, type Entry } from './query.ts';
 import { area, G2, moved, objCells, occ, on, surface, unitsAt, view, zoneCells } from './space.ts';
 import { unsupported } from './move.ts';
 import { middle, relation, resolveSpot, resolveWho, selCells, selHits, shapeOf } from './target.ts';
@@ -108,6 +109,51 @@ MORE.endZone = (r: Run, o: As<'endZone'>) => {
   if (k === undefined) { const z = here(r); l = z ? [z] : []; } else if (k === 'mine') l = s.zones.filter((z) => z.own === r.c.own && makerOf(z) === root); else if (k.startsWith('$')) { const v = n[k.slice(1)]; l = s.zones.filter((z) => (Array.isArray(v) ? v.includes(z.id) : z.id === v)); } else l = s.zones.filter((z) => z.name === k || z.r === k || makerOf(z) === k);
   if (o.at !== undefined) { const at = lay(r, { at: o.at, still: true }), cs = new Set(at?.cells ?? []); l = l.filter((z) => zoneCells(s, z).some((q) => cs.has(q))); }
   for (const z of l) endZone(r.g, z, name(r));
+};
+
+/* ------------------------------------------------------- traps and hazards */
+
+/** What the steps of a combatant set off. */
+const STEPS: ReadonlySet<string> = new Set(['enters', 'moveStep', 'moveEnd', 'forcedEnd']);
+const SNAGS: ReadonlySet<string> = new Set(['trap', 'hazard']);
+interface Sprung { p: string; c: Ctx; ent: string; name: string }
+/** The traps and hazards within `r` inches of a place that `u` would set off, each with the first of its triggers that would answer. The uses of those are spent. */
+function springs(g: G, u: Unit, at: Unit, r: number): Sprung[] {
+  const s = g.s, out: Sprung[] = [], here = cellsOf(s.map.w, at.sq, at.sz);
+  const add = (en: Entry): void => {
+    for (const t of en.r.on) {
+      if (!STEPS.has(t.at) || !minds(s, t.spec.who ?? 'any', en.own, u)) continue;
+      const c = trigCtx(t, en, { u: u.id, e: {} }), x = ectx(g, c), led = t.once ? ledger(t.once, t.led, t.uses, en, t.spec.whole && en.o !== undefined ? -1 : u.id, x) : null;
+      if ((led && spentTrig(s, led, null, t.path)) || (t.if && !t.if(x))) continue;
+      c.key = `#${en.inst!.id}`;
+      if (en.z !== undefined) zoneNames(s, c, en.inst!.id, !!t.spec.whole); else objNames(s, c, en.o!, t);
+      if (led) mark(g, led, null, t.path, true);
+      out.push({ p: t.prog, c, ent: en.r.ent, name: en.r.name });
+      return;
+    }
+  };
+  for (const en of [...zoneEntries(s)]) { const z = s.zones[en.z!]; if ((z.hazard || en.r.spec.tags?.some((k) => k === 'trap' || k === 'dangerous')) && zoneCells(s, z).some((q) => distHalf(s.map.w, at.sq, at.sz, q, 1) <= r * 2)) add(en); }
+  for (const en of [...objEntries(s)]) { const o = objOf(s, en.o!)!; if ((SNAGS.has(o.kind) || o.tags?.some((k) => SNAGS.has(k)) || en.r.spec.tags?.includes('trap')) && SPACE.fromObj(s, en.o!, here) <= r) add(en); }
+  return out;
+}
+/** Sets off what lies in wait near a place, and spares the user: it resolves against a pole, or nobody (4658). Others whom it reaches suffer it. */
+MORE.spring = (r: Run, o: As<'spring'>) => {
+  const g = r.g, u = g.s.units[r.c.self];
+  if (r.st === 0) {
+    const x = u && says(r, o.if) ? resolveSpot(g, r.c, o.at ?? 'point') : -1, l = x < 0 ? [] : springs(g, u, bodyOf(g.s, x), o.r === undefined ? 0 : num(o.r, ex(r)));
+    setName(r.c, o.as ?? 'sprung', l.length);
+    r.x.l = l;
+  }
+  // Each is a Source of its own: its program, and then its end.
+  const l = r.x.l as Sprung[], i = r.st >> 1;
+  if (r.st > 0) take(r.f);
+  if (r.st % 2) { g.push('srcEnd', { sid: r.x.sid, told: 1 }); return r.st + 1; }
+  if (i >= l.length) return;
+  const y = l[i], src = openSrc(g, { k: 'hazard', by: -1, ent: y.ent, name: y.name, noDodge: true, tg: [], aff: [], v: { spared: [u.id] } });
+  g.emit('note', { k: 'hazard', u: u.id, name: y.name });
+  r.x.sid = src.id;
+  g.push('prog', { c: { ...y.c, src: src.id }, ps: [{ p: y.p, i: 0 }] });
+  return r.st + 1;
 };
 
 /* ------------------------------------------------------------------- areas */

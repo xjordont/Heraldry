@@ -22,7 +22,7 @@ export const COIN = 6;
 /** Half of what it is worth to win, in coins. */
 export const STAKE = 8;
 
-export const TUNE: Record<string, number> = { hurt: 0.85, life: 4, hope: 0.16, foe: 3.2, dmg: 0.55, near: 0.28, wake: 0.35 };
+export const TUNE: Record<string, number> = { hurt: 0.85, life: 4, hope: 0.16, foe: 3.2, dmg: 0.55, near: 0.28, wake: 0.35, pull: 0.004, haste: 3.4, alone: 4, first: 0.45, held: 0.9 };
 
 /* ------------------------------------------------------------- quick dice */
 
@@ -452,6 +452,8 @@ export class Look {
       return out;
     });
   }
+  /** What each half inch of the way to a goal takes off its worth. With no rival left there is nothing to wait for: the Monsters only come closer. */
+  get pull(): number { return this.once('pull', () => TUNE.pull * (this.foes.some((f) => f.kind === 'hero') ? 1 : TUNE.alone)); }
   exits(u: Unit): { cells: Sq[]; cost: Half; kind: string } | null { return this.once(`exit${u.id}`, () => EXITS.of(this.s, u) as { cells: Sq[]; cost: Half; kind: string } | null); }
 
   /** What one of ours could do for the scenario. */
@@ -505,7 +507,7 @@ export const falls = (d: number, hp: number): number => (d <= 0 ? 0 : Math.min(0
 export function slack(x: number): number {
   if (x <= -1) return 0;
   if (x < 0) return 0.45 * (1 + x);
-  return x >= 10 ? 1 : 1 - 0.55 * Math.exp(-x / 3.4);
+  return x >= 10 ? 1 : 1 - 0.55 * Math.exp(-x / TUNE.haste);
 }
 
 const looks = new WeakMap<State, { n: number; l: (Look | undefined)[] }>();

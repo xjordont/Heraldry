@@ -1,338 +1,458 @@
 [
  {
   "id": "jny.greenmark.1",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "jny.greenmark.1 (15309): Bandit Toll takes 3c, and no more than there is"
+   "jny.greenmark.1 (15309): Bandit Toll takes 3c, and no more than there is",
+   "tests/campaign/audit-camp-journeys.test.ts#audit jny.greenmark.1 ("
   ],
-  "implementedBy": "camp-journey-1 author"
+  "implementedBy": "camp-journey-1 author",
+  "auditedBy": "audit-journeys",
+  "auditedHash": "4af6872c6503a36f"
  },
  {
   "id": "jny.greenmark.2",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "jny.greenmark.2 (15310): Dire Wolf Trail costs one random Hero 1d8 + half APL HP, rounded",
    "jny.greenmark.2 (15310): only among the living of the Active Party, and lost on nobody wit",
-   "jny.greenmark.2 (15310): it is for the next adventure, and a Hero who stays at home then h"
+   "jny.greenmark.2 (15310): it is for the next adventure, and a Hero who stays at home then h",
+   "tests/campaign/audit-camp-journeys.test.ts#audit jny.greenmark.2 ("
   ],
-  "implementedBy": "camp-journey-1 author"
+  "implementedBy": "camp-journey-1 author",
+  "auditedBy": "audit-journeys",
+  "auditedHash": "839bcf2d03fd556d"
  },
  {
   "id": "jny.greenmark.3",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "jny.greenmark.3 (15311): Herbal Hollow gives one set of Bandages"
+   "jny.greenmark.3 (15311): Herbal Hollow gives one set of Bandages",
+   "tests/campaign/audit-camp-journeys.test.ts#audit jny.greenmark.3 ("
   ],
-  "implementedBy": "camp-journey-1 author"
+  "implementedBy": "camp-journey-1 author",
+  "auditedBy": "audit-journeys",
+  "auditedHash": "d2a5736a4f4bfe91"
  },
  {
   "id": "jny.greenmark.4",
-  "status": "implemented",
+  "status": "audited",
   "tests": [
-   "jny.greenmark.4 (15312): Hunter"
+   "jny.greenmark.4 (15312): Hunter",
+   "tests/campaign/audit-camp-journeys.test.ts#audit jny.greenmark.4 ("
   ],
   "implementedBy": "camp-journey-1 author",
-  "note": "The campaign passes s.scen.carried.forward = [{ side, hero, n, ent }]. src/scenarios/setup.ts does not read it yet, so it has no effect in play.",
-  "ruling": "Farther forward: up to 2\" outside the zone, and only toward the centre of the battlefield."
+  "ruling": "Farther forward: up to 2\" outside the zone, and only toward the centre of the battlefield.",
+  "auditedBy": "audit-journeys",
+  "auditedHash": "72c9ff18928fbfd3"
  },
  {
   "id": "jny.greenmark.5",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "jny.greenmark.5 (15313): Antlered Path Shrine lends 1 Luck Point to the first SPI Check, a",
    "jny.greenmark.5 (15313): or to the first Injuries Roll, whichever comes first",
-   "jny.greenmark.5 (15313): 1 above the maximum and no further, so another extra point comes"
+   "jny.greenmark.5 (15313): 1 above the maximum and no further, so another extra point comes",
+   "tests/campaign/audit-camp-journeys.test.ts#audit jny.greenmark.5 ("
   ],
   "implementedBy": "camp-journey-1 author",
-  "ruling": "The point is held back for the first SPI Check or Injuries Roll, whichever comes first, and is lost if it is not spent on that roll. It counts for the 1 above the maximum."
+  "ruling": "The point is held back for the first SPI Check or Injuries Roll, whichever comes first, and is lost if it is not spent on that roll. It counts for the 1 above the maximum.",
+  "auditedBy": "audit-journeys",
+  "auditedHash": "a401791c2f6fa441"
  },
  {
   "id": "jny.greenmark.6",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "jny.greenmark.6 (15314): Broken Cart Track leaves 3 TAP, unless the party pays 3c first"
+   "jny.greenmark.6 (15314): Broken Cart Track leaves 3 TAP, unless the party pays 3c first",
+   "tests/campaign/audit-camp-journeys.test.ts#audit jny.greenmark.6 ("
   ],
-  "implementedBy": "camp-journey-1 author"
+  "implementedBy": "camp-journey-1 author",
+  "auditedBy": "audit-journeys",
+  "auditedHash": "340d9388269d7a44"
  },
  {
   "id": "jny.greenmark.7",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "jny.greenmark.7 (15315): Greythorn Forester takes 2c off one purchase at the Grand Hall in"
+   "jny.greenmark.7 (15315): Greythorn Forester takes 2c off one purchase at the Grand Hall in",
+   "tests/campaign/audit-camp-journeys.test.ts#audit jny.greenmark.7 ("
   ],
   "implementedBy": "camp-journey-1 author",
-  "ruling": "A purchase is something bought through Buy and Sell Goods. The advance of a recruit is none."
+  "ruling": "A purchase is something bought through Buy and Sell Goods. The advance of a recruit is none.",
+  "auditedBy": "audit-journeys",
+  "auditedHash": "381e5e1b5bb1d6f2"
  },
  {
   "id": "jny.greenmark.8",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "jny.greenmark.8 (15316): Quiet Stream ignores the first Bleeding, Burning, or Poisoned of",
-   "jny.greenmark.8 (15316): what an enemy inflicts is ignored without making the Hero immune"
+   "jny.greenmark.8 (15316): what an enemy inflicts is ignored without making the Hero immune",
+   "tests/campaign/audit-camp-journeys.test.ts#audit jny.greenmark.8 (",
+   "tests/campaign/audit-camp-core.test.ts#second audit jny.greenmark.8 (15316):"
   ],
-  "implementedBy": "camp-journey-1 author"
+  "implementedBy": "camp-journey-1 author",
+  "note": "Corrected by the auditor: after the condition was taken away, the engine was not told to work out its numbers again (touch).",
+  "auditedBy": "audit-camp",
+  "auditedHash": "c4f4b764f846f5c5"
  },
  {
   "id": "jny.greenmark.9",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "jny.greenmark.9 (15317): Buried Cache is worth 1c"
+   "jny.greenmark.9 (15317): Buried Cache is worth 1c",
+   "tests/campaign/audit-camp-journeys.test.ts#audit jny.greenmark.9 ("
   ],
-  "implementedBy": "camp-journey-1 author"
+  "implementedBy": "camp-journey-1 author",
+  "auditedBy": "audit-journeys",
+  "auditedHash": "e169284d5559f8db"
  },
  {
   "id": "jny.greenmark.10",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "jny.greenmark.10 (15318): Calm Return does nothing"
+   "jny.greenmark.10 (15318): Calm Return does nothing",
+   "tests/campaign/audit-camp-journeys.test.ts#audit jny.greenmark.10 ("
   ],
-  "implementedBy": "camp-journey-1 author"
+  "implementedBy": "camp-journey-1 author",
+  "auditedBy": "audit-journeys",
+  "auditedHash": "08989e12a032545a"
  },
  {
   "id": "jny.greenmark.11",
-  "status": "implemented",
+  "status": "audited",
   "tests": [
-   "jny.greenmark.11 (15319): Game Trail tells the setup sequence that the party may reroll on"
+   "jny.greenmark.11 (15319): Game Trail tells the setup sequence that the party may reroll on",
+   "tests/campaign/audit-camp-journeys.test.ts#audit jny.greenmark.11 ("
   ],
   "implementedBy": "camp-journey-1 author",
-  "note": "The campaign passes s.scen.carried.regroup = [{ side, n, ent }]. src/scenarios/setup.ts does not read it yet, so it has no effect in play."
+  "auditedBy": "audit-journeys",
+  "auditedHash": "17391b52989feada"
  },
  {
   "id": "jny.greenmark.12",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "jny.greenmark.12 (15320): Travelling Peddler sells one Tier 1 consumable at 75%, rounded u"
+   "jny.greenmark.12 (15320): Travelling Peddler sells one Tier 1 consumable at 75%, rounded u",
+   "tests/campaign/audit-camp-journeys.test.ts#audit jny.greenmark.12 ("
   ],
-  "implementedBy": "camp-journey-1 author"
+  "implementedBy": "camp-journey-1 author",
+  "auditedBy": "audit-journeys",
+  "auditedHash": "3364aa5fa94c462b"
  },
  {
   "id": "jny.greenmark.13",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "jny.greenmark.13 (15321): Sacred Oak gives one Hero Advantage on their first SPI Check onl"
+   "jny.greenmark.13 (15321): Sacred Oak gives one Hero Advantage on their first SPI Check onl",
+   "tests/campaign/audit-camp-journeys.test.ts#audit jny.greenmark.13 ("
   ],
-  "implementedBy": "camp-journey-1 author"
+  "implementedBy": "camp-journey-1 author",
+  "auditedBy": "audit-journeys",
+  "auditedHash": "33fa468f06b0053f"
  },
  {
   "id": "jny.greenmark.14",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "jny.greenmark.14 (15322): Rope Bridge takes one random carried mundane item, or 1c"
+   "jny.greenmark.14 (15322): Rope Bridge takes one random carried mundane item, or 1c",
+   "tests/campaign/audit-camp-journeys.test.ts#audit jny.greenmark.14 ("
   ],
-  "implementedBy": "camp-journey-1 author"
+  "implementedBy": "camp-journey-1 author",
+  "auditedBy": "audit-journeys",
+  "auditedHash": "ef6ec97cd7ac05f7"
  },
  {
   "id": "jny.greenmark.15",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "jny.greenmark.15 (15323): Dry Camp gives a chosen Hero 1 more Luck Point, 1 above the maxi"
+   "jny.greenmark.15 (15323): Dry Camp gives a chosen Hero 1 more Luck Point, 1 above the maxi",
+   "tests/campaign/audit-camp-journeys.test.ts#audit jny.greenmark.15 ("
   ],
-  "implementedBy": "camp-journey-1 author"
+  "implementedBy": "camp-journey-1 author",
+  "auditedBy": "audit-journeys",
+  "auditedHash": "56de533b6cc1a502"
  },
  {
   "id": "jny.greenmark.16",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "jny.greenmark.16 (15324): Poacher"
+   "jny.greenmark.16 (15324): Poacher",
+   "tests/campaign/audit-camp-journeys.test.ts#audit jny.greenmark.16 ("
   ],
   "implementedBy": "camp-journey-1 author",
-  "ruling": "A hidden hazard is an object with a hidden face that is a hazard or a trap. It is revealed to everybody. A blank token is none."
+  "ruling": "A hidden hazard is an object with a hidden face that is a hazard or a trap. It is revealed to everybody. A blank token is none.",
+  "auditedBy": "audit-journeys",
+  "auditedHash": "5999b9862f4f3eea"
  },
  {
   "id": "jny.greenmark.17",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "jny.greenmark.17 (15325): Moonlit March adds 1 to the Round 1 Initiative roll, in solo pla"
+   "jny.greenmark.17 (15325): Moonlit March adds 1 to the Round 1 Initiative roll, in solo pla",
+   "tests/campaign/audit-camp-journeys.test.ts#audit jny.greenmark.17 ("
   ],
-  "implementedBy": "camp-journey-1 author"
+  "implementedBy": "camp-journey-1 author",
+  "auditedBy": "audit-journeys",
+  "auditedHash": "3488dfa6f5a0b551"
  },
  {
   "id": "jny.greenmark.18",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "jny.greenmark.18 (15326): Strange Tracks adds one Resting Random Monster Group, within the"
+   "jny.greenmark.18 (15326): Strange Tracks adds one Resting Random Monster Group, within the",
+   "tests/campaign/audit-camp-journeys.test.ts#audit jny.greenmark.18 ("
   ],
-  "implementedBy": "camp-journey-1 author"
+  "implementedBy": "camp-journey-1 author",
+  "auditedBy": "audit-journeys",
+  "auditedHash": "3e089f18d122c5c0"
  },
  {
   "id": "jny.greenmark.19",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "jny.greenmark.19 (15327): Woodland Pilgrims take 2c off one paid Chapel service in this To"
+   "jny.greenmark.19 (15327): Woodland Pilgrims take 2c off one paid Chapel service in this To",
+   "tests/campaign/audit-camp-journeys.test.ts#audit jny.greenmark.19 ("
   ],
-  "implementedBy": "camp-journey-1 author"
+  "implementedBy": "camp-journey-1 author",
+  "auditedBy": "audit-journeys",
+  "auditedHash": "52a0800a10c820bb"
  },
  {
   "id": "jny.greenmark.20",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "jny.greenmark.20 (15328): King"
+   "jny.greenmark.20 (15328): King",
+   "tests/campaign/audit-camp-journeys.test.ts#audit jny.greenmark.20 ("
   ],
-  "implementedBy": "camp-journey-1 author"
+  "implementedBy": "camp-journey-1 author",
+  "auditedBy": "audit-journeys",
+  "auditedHash": "c030cbc2b2dbf5b5"
  },
  {
   "id": "jny.ashlands.1",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "jny.ashlands.1 (15334): Falling Masonry costs one random Hero 1d6 HP, down to 1 HP, whatev"
+   "jny.ashlands.1 (15334): Falling Masonry costs one random Hero 1d6 HP, down to 1 HP, whatev",
+   "tests/campaign/audit-camp-journeys.test.ts#audit jny.ashlands.1 ("
   ],
-  "implementedBy": "camp-journey-1 author"
+  "implementedBy": "camp-journey-1 author",
+  "auditedBy": "audit-journeys",
+  "auditedHash": "3cd808f75fa6b04c"
  },
  {
   "id": "jny.ashlands.2",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "jny.ashlands.2 (15335): Dust-Choked Lungs weaken one random Hero until the end of their fi"
+   "jny.ashlands.2 (15335): Dust-Choked Lungs weaken one random Hero until the end of their fi",
+   "tests/campaign/audit-camp-journeys.test.ts#audit jny.ashlands.2 ("
   ],
-  "implementedBy": "camp-journey-1 author"
+  "implementedBy": "camp-journey-1 author",
+  "auditedBy": "audit-journeys",
+  "auditedHash": "08cfd590a8a07807"
  },
  {
   "id": "jny.ashlands.3",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "jny.ashlands.3 (15336): Hollow Crown"
+   "jny.ashlands.3 (15336): Hollow Crown",
+   "tests/campaign/audit-camp-journeys.test.ts#audit jny.ashlands.3 ("
   ],
   "implementedBy": "camp-journey-1 author",
-  "ruling": "One use for the whole party. A locked container has the word 'lock', and a sealed door is a door."
+  "ruling": "One use for the whole party. A locked container has the word 'lock', and a sealed door is a door.",
+  "auditedBy": "audit-journeys",
+  "auditedHash": "6804ecc000e14cc1"
  },
  {
   "id": "jny.ashlands.4",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "jny.ashlands.4 (15337): Cracked Reliquary gives one random Tier 1 Scroll"
+   "jny.ashlands.4 (15337): Cracked Reliquary gives one random Tier 1 Scroll",
+   "tests/campaign/audit-camp-journeys.test.ts#audit jny.ashlands.4 ("
   ],
-  "implementedBy": "camp-journey-1 author"
+  "implementedBy": "camp-journey-1 author",
+  "auditedBy": "audit-journeys",
+  "auditedHash": "c36a4ccb0b599ae5"
  },
  {
   "id": "jny.ashlands.5",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "jny.ashlands.5 (15338): Collapsed Causeway leaves 3 TAP, with nothing to pay"
+   "jny.ashlands.5 (15338): Collapsed Causeway leaves 3 TAP, with nothing to pay",
+   "tests/campaign/audit-camp-journeys.test.ts#audit jny.ashlands.5 ("
   ],
-  "implementedBy": "camp-journey-1 author"
+  "implementedBy": "camp-journey-1 author",
+  "auditedBy": "audit-journeys",
+  "auditedHash": "0f757b2f8919c89a"
  },
  {
   "id": "jny.ashlands.6",
-  "status": "implemented",
+  "status": "audited",
   "tests": [
-   "jny.ashlands.6 (15339): Relic Broker is on the books for one sale at 75% in this Town Phas"
+   "jny.ashlands.6 (15339): Relic Broker is on the books for one sale at 75% in this Town Phas",
+   "tests/campaign/audit-camp-journeys.test.ts#audit jny.ashlands.6 (",
+   "tests/campaign/audit-camp-journeys.test.ts#audit jny.ashlands.6 (15339): one sale"
   ],
   "implementedBy": "camp-journey-1 author",
-  "note": "The reduction waits in the Town Phase as { k: 'sale', pct: 75, uses: 1 }. Buy and Sell Goods and Appraise and Fence have to read it."
+  "auditedBy": "audit-journeys",
+  "auditedHash": "2e4d34f7b4c03f48"
  },
  {
   "id": "jny.ashlands.7",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "jny.ashlands.7 (15340): Ashen Courtyard gives 1 Antitoxin, and a chosen Hero Advantage on"
+   "jny.ashlands.7 (15340): Ashen Courtyard gives 1 Antitoxin, and a chosen Hero Advantage on",
+   "tests/campaign/audit-camp-journeys.test.ts#audit jny.ashlands.7 ("
   ],
   "implementedBy": "camp-journey-1 author",
-  "ruling": "Curse-like: a Check to resist Cursed, or one that a rule with the tag 'curse' calls for."
+  "ruling": "Curse-like: a Check to resist Cursed, or one that a rule with the tag 'curse' calls for.",
+  "auditedBy": "audit-journeys",
+  "auditedHash": "5d6e66bf6eb4174f"
  },
  {
   "id": "jny.ashlands.8",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "jny.ashlands.8 (15341): Pilfered Coin Purse takes 1c, and nothing from an empty Treasury"
+   "jny.ashlands.8 (15341): Pilfered Coin Purse takes 1c, and nothing from an empty Treasury",
+   "tests/campaign/audit-camp-journeys.test.ts#audit jny.ashlands.8 ("
   ],
-  "implementedBy": "camp-journey-1 author"
+  "implementedBy": "camp-journey-1 author",
+  "auditedBy": "audit-journeys",
+  "auditedHash": "9620c34d729c5842"
  },
  {
   "id": "jny.ashlands.9",
-  "status": "implemented",
+  "status": "audited",
   "tests": [
    "jny.ashlands.9 (15342): Surveyor",
-   "jny.ashlands.9 (15342): Surveyor"
+   "jny.ashlands.9 (15342): Surveyor",
+   "tests/campaign/audit-camp-journeys.test.ts#audit jny.ashlands.9 (",
+   "tests/campaign/audit-camp-journeys.test.ts#audit rolloff (15342"
   ],
   "implementedBy": "camp-journey-1 author",
-  "note": "Solo and cooperative play work. Against a rival the campaign passes s.scen.carried.rolloff, which src/scenarios/setup.ts does not read yet."
+  "auditedBy": "audit-journeys",
+  "auditedHash": "43ba454a63475fa7"
  },
  {
   "id": "jny.ashlands.10",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "jny.ashlands.10 (15343): Uneventful Return does nothing"
+   "jny.ashlands.10 (15343): Uneventful Return does nothing",
+   "tests/campaign/audit-camp-journeys.test.ts#audit jny.ashlands.10 ("
   ],
-  "implementedBy": "camp-journey-1 author"
+  "implementedBy": "camp-journey-1 author",
+  "auditedBy": "audit-journeys",
+  "auditedHash": "2a58e4f3dd8eb7c0"
  },
  {
   "id": "jny.ashlands.11",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "jny.ashlands.11 (15344): Broken Idol adds 1 to the first INT Check of a chosen Hero"
+   "jny.ashlands.11 (15344): Broken Idol adds 1 to the first INT Check of a chosen Hero",
+   "tests/campaign/audit-camp-journeys.test.ts#audit jny.ashlands.11 ("
   ],
-  "implementedBy": "camp-journey-1 author"
+  "implementedBy": "camp-journey-1 author",
+  "auditedBy": "audit-journeys",
+  "auditedHash": "ac60f3f340116f1e"
  },
  {
   "id": "jny.ashlands.12",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "jny.ashlands.12 (15345): Lingering Hex frightens one random Hero who fails an SPI Check"
+   "jny.ashlands.12 (15345): Lingering Hex frightens one random Hero who fails an SPI Check",
+   "tests/campaign/audit-camp-journeys.test.ts#audit jny.ashlands.12 ("
   ],
-  "implementedBy": "camp-journey-1 author"
+  "implementedBy": "camp-journey-1 author",
+  "auditedBy": "audit-journeys",
+  "auditedHash": "6dceddbb2a57a853"
  },
  {
   "id": "jny.ashlands.13",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "jny.ashlands.13 (15346): Stone-Cutter"
+   "jny.ashlands.13 (15346): Stone-Cutter",
+   "tests/campaign/audit-camp-journeys.test.ts#audit jny.ashlands.13 ("
   ],
-  "implementedBy": "camp-journey-1 author"
+  "implementedBy": "camp-journey-1 author",
+  "auditedBy": "audit-journeys",
+  "auditedHash": "ea5ab69c718c7c0b"
  },
  {
   "id": "jny.ashlands.14",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "jny.ashlands.14 (15347): Hidden Amphora holds 1 Antitoxin and 1c"
+   "jny.ashlands.14 (15347): Hidden Amphora holds 1 Antitoxin and 1c",
+   "tests/campaign/audit-camp-journeys.test.ts#audit jny.ashlands.14 ("
   ],
-  "implementedBy": "camp-journey-1 author"
+  "implementedBy": "camp-journey-1 author",
+  "auditedBy": "audit-journeys",
+  "auditedHash": "33483e009b685016"
  },
  {
   "id": "jny.ashlands.15",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "jny.ashlands.15 (15348): Old Pilgrim Road gives a chosen Hero 1 more Luck Point, 1 above t"
+   "jny.ashlands.15 (15348): Old Pilgrim Road gives a chosen Hero 1 more Luck Point, 1 above t",
+   "tests/campaign/audit-camp-journeys.test.ts#audit jny.ashlands.15 ("
   ],
-  "implementedBy": "camp-journey-1 author"
+  "implementedBy": "camp-journey-1 author",
+  "auditedBy": "audit-journeys",
+  "auditedHash": "bb0e350e00c333f0"
  },
  {
   "id": "jny.ashlands.16",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "jny.ashlands.16 (15349): Whispering Arch rolls the next Weather twice, and the players cho"
+   "jny.ashlands.16 (15349): Whispering Arch rolls the next Weather twice, and the players cho",
+   "tests/campaign/audit-camp-journeys.test.ts#audit jny.ashlands.16 ("
   ],
-  "implementedBy": "camp-journey-1 author"
+  "implementedBy": "camp-journey-1 author",
+  "auditedBy": "audit-journeys",
+  "auditedHash": "97aa801124935370"
  },
  {
   "id": "jny.ashlands.17",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "jny.ashlands.17 (15350): Looted Burial Niche is one random Tier 2 Special Item or 4c, as t"
+   "jny.ashlands.17 (15350): Looted Burial Niche is one random Tier 2 Special Item or 4c, as t",
+   "tests/campaign/audit-camp-journeys.test.ts#audit jny.ashlands.17 ("
   ],
-  "implementedBy": "camp-journey-1 author"
+  "implementedBy": "camp-journey-1 author",
+  "auditedBy": "audit-journeys",
+  "auditedHash": "25648c3ff0a139fb"
  },
  {
   "id": "jny.ashlands.18",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "jny.ashlands.18 (15351): Ruin Vermin cost one random Hero 1d4 HP and leave the same Hero P"
+   "jny.ashlands.18 (15351): Ruin Vermin cost one random Hero 1d4 HP and leave the same Hero P",
+   "tests/campaign/audit-camp-journeys.test.ts#audit jny.ashlands.18 ("
   ],
-  "implementedBy": "camp-journey-1 author"
+  "implementedBy": "camp-journey-1 author",
+  "auditedBy": "audit-journeys",
+  "auditedHash": "8a1c81b89dbd1c65"
  },
  {
   "id": "jny.ashlands.19",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "jny.ashlands.19 (15352): Scholar"
+   "jny.ashlands.19 (15352): Scholar",
+   "tests/campaign/audit-camp-journeys.test.ts#audit jny.ashlands.19 ("
   ],
-  "implementedBy": "camp-journey-1 author"
+  "implementedBy": "camp-journey-1 author",
+  "auditedBy": "audit-journeys",
+  "auditedHash": "41ff88307612bc58"
  },
  {
   "id": "jny.ashlands.20",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "jny.ashlands.20 (15353): Imperial Cache gives 4c and one random Tier 1 Scroll"
+   "jny.ashlands.20 (15353): Imperial Cache gives 4c and one random Tier 1 Scroll",
+   "tests/campaign/audit-camp-journeys.test.ts#audit jny.ashlands.20 ("
   ],
-  "implementedBy": "camp-journey-1 author"
+  "implementedBy": "camp-journey-1 author",
+  "auditedBy": "audit-journeys",
+  "auditedHash": "0dee023a083ce8b7"
  }
 ]

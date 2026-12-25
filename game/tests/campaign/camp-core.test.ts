@@ -17,7 +17,7 @@ beforeAll(async () => { db = await ready(); expect(openCampaign(db)).toEqual([])
 const restore = (): void => { for (const [o, was] of [[JOURNEYS, own.journeys], [PERKS, own.perks]] as [Record<string, unknown>, Record<string, unknown>][]) { for (const k in o) delete o[k]; Object.assign(o, was); } };
 afterAll(restore);
 /** Journeys that nobody has written yet do nothing here, so that a test can cross them. */
-const quiet = async (f: () => void | Promise<void>): Promise<void> => { for (const j of db.journeys.all) JOURNEYS[j.id] ??= []; for (const x of db.components.all) PERKS[x.id] ??= {}; try { await f(); } finally { restore(); } };
+const quiet = async (f: () => void | Promise<void>): Promise<void> => { for (const j of db.journeys.all) JOURNEYS[j.id] = []; for (const x of db.components.all) PERKS[x.id] ??= {}; try { await f(); } finally { restore(); } };
 /** Climate, Core Scenario, and event of an adventure, for a solo party that goes to Greenmark. */
 const road = (scenario: number, event: number): Roll[] => [[6, scenario, 'Core Scenario'], [10, event, 'Event']];
 /** A solo party of these Levels, with everybody in it, just before the battle. */
@@ -552,11 +552,15 @@ describe('the architecture', () => {
     expect(check(t.c, 'h1')).toMatch(/costs 12c/);
   });
   it('what is not built says so', () => {
-    expect(() => solo(5, [1], [[20, 1, 'Journey']]).win()).toThrow('jny.greenmark.1) is not built');
+    const was = JOURNEYS['jny.greenmark.1'];
+    delete JOURNEYS['jny.greenmark.1'];
+    try { expect(() => solo(5, [1], [[20, 1, 'Journey']]).win()).toThrow('jny.greenmark.1) is not built'); } finally { JOURNEYS['jny.greenmark.1'] = was; }
     const t = solo(5, [1, 1], [[20, 6, 'Journey']]).win().say('1');
     for (const o of t.q.options) if (o.id.startsWith('town.') && !ACTIONS[o.id]) expect(o.no).toMatch(/is not built/);
     expect(t.q.options.filter((o) => o.id.startsWith('comp.')).every((o) => PERKS[o.id] || /not built/.test(o.no!))).toBe(true);
-    expect(() => t.set((c) => { c.parties[0].comps = ['comp.the-vault']; }).say('end').say(['h1']).to('battle').state()).toThrow('is not built');
+    const vault = PERKS['comp.the-vault'];
+    delete PERKS['comp.the-vault'];
+    try { expect(() => t.set((c) => { c.parties[0].comps = ['comp.the-vault']; }).say('end').say(['h1']).to('battle').state()).toThrow('is not built'); } finally { if (vault) PERKS['comp.the-vault'] = vault; }
     expect(() => t.outs([{ o: 'custom', fn: 'nobody' }])).toThrow('is not built');
   });
   it('the vocabulary: coins, items, Checks with Luck, losses, and Heroes by choice', () => {

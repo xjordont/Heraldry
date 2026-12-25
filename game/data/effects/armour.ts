@@ -36,6 +36,8 @@ export default {
     'qual.a.adamantine': { name: 'Adamantine armour', mods: [{ q: 'ad', v: 2 }, ...CALM(`atk.attack && ${PHYSICAL}`)] },
 
     'shd.targe': { mods: [block(1, `${WEAPON} && atk.melee`)] },
+    // The weapon itself (Light, Finesse, 1d4 piercing) is in the data.
+    'shd.main-gauche': { mods: [{ q: 'canParry' }] },
     'shd.spiked-targe': { mods: [block(1, `${WEAPON} && atk.melee`)] },
     'shd.kite-shield': { mods: [block(1, `${WEAPON} && atk.ranged`)] },
     'shd.wall-shield': { mods: [block('1 + min(1, count(\'allies\', self, adj, it.shield && it.hp > 0))')] },

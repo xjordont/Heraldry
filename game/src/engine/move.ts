@@ -7,7 +7,7 @@ import { bands, bandsFlat, canPlace, cellsOf, DIR_NAMES, dirOf, distHalf, DX, DY
 import { held, jumpFail, moverFor, reach, verifyPath, type Mover, type StepInfo, type Tether } from './path.ts';
 import { C, MOVES } from './content.ts';
 import { bodyOf, PLACE, placeAt, sqOf } from './place.ts';
-import { anyHas, asks, best, flag, hasCond, ignores, hooks, mods, amount, spend, sum, tidy, zoneEntries, type Applied } from './query.ts';
+import { anyHas, asks, best, flag, hasCond, ignores, hooks, mods, amount, spend, sum, tidy, touch, zoneEntries, type Applied } from './query.ts';
 import { cells, dist, distTo, G2, inMeleeAt, losToSq, moved, occ, on, revealed, surface, tagsUnder, unseen, view, zoneCells } from './space.ts';
 import { terms } from './roll.ts';
 import { AUTO, PATHS, spotOf, TELE } from './target.ts';
@@ -39,7 +39,7 @@ export interface MoveOpts {
 const factsOf = (mode: Mode, o: MoveOpts): Record<string, any> => ({ how: mode, ...(o.act ? { act: 1 } : {}), ...(o.granted ? { granted: 1 } : {}) });
 const byOf = (o: MoveOpts): { by?: Uid; tgt?: Uid } => (o.by !== undefined && o.by >= 0 ? { by: o.by, tgt: o.by } : {});
 /** Causes that `ignoreTerrain` takes by name: whose Difficult Terrain costs nothing more, and whose Slippery Terrain asks for no Check (2442, 7743). */
-const EASY: Record<string, number> = { weather: CAUSE.weather, rain: CAUSE.rain, wind: CAUSE.wind, shallow: CAUSE.water }, GRIP: Record<string, number> = { rain: CAUSE.rain, wind: CAUSE.wind, shallow: CAUSE.water, water: CAUSE.water };
+const EASY: Record<string, number> = { weather: CAUSE.weather, rain: CAUSE.rain, wind: CAUSE.wind, shallow: CAUSE.water }, GRIP: Record<string, number> = { rain: CAUSE.rain, wind: CAUSE.wind, shallow: CAUSE.water, water: CAUSE.water, ...Object.fromEntries(Object.entries(CAUSE).map(([k, n]) => [`slippery-${k}`, n])) };
 
 
 /** What a combatant's rules do to its movement, for path.ts. */
@@ -58,7 +58,8 @@ export function moverOf(s: State, u: Unit, mode: Mode = 'walk', o: MoveOpts = {}
   if (best(s, 'swim', u.id, 'max') !== null) m.water = true;
   if (flag(s, 'ignoreHazard', u.id, { e })) m.noDanger = true;
   if (flag(s, 'noTerrainCheck', u.id, { e }) || u.kind === 'monster') m.noCheck = true;
-  for (const x of mods(s, 'climbFree', u.id, { e })) { const r = x.m.raw; if (r === 'cheap' || r === undefined || r === 'all') m.climbCheap = true; if (r === 'sure' || r === 'all') m.climbSure = true; if (r === 'any' || r === 'all') m.climbAny = true; }
+  for (const x of mods(s, 'climbFree', u.id, { e })) { if (x.en.z !== undefined) continue; const k = CLIMB[String(x.m.raw ?? 'cheap')]; if (k & 1) m.climbCheap = true; if (k & 2) m.climbSure = true; if (k & 4) m.climbAny = true; }
+  if (anyHas(s, 'climbFree')) { const l = lines(s, u, e); if (l.length) m.free = l; }
   if (best(s, 'climb', u.id, 'max') !== null) { m.climbCheap = true; m.climbSure = true; m.climbAny = true; }
   if (flag(s, 'noJump', u.id, { e })) m.noJump = true;
   if (flag(s, 'noClimb', u.id, { e })) m.noClimb = true;
@@ -118,6 +119,17 @@ function barred(s: State, u: Unit, e: Record<string, any>, hot: Sq[]): Sq[] {
     if (x.if && !x.if({ s, self: u.id, tgt: z.own, by: z.own, own: z.own, it: -1, src: null, v: z.v, e })) continue;
     const cs = zoneCells(s, z), mine = on(u) ? cells(s, u) : [];
     if (!cs.some((c) => mine.includes(c))) (x.type === 'avoid' ? hot : out).push(...cs);
+  }
+  return out;
+}
+/** The words of `climbFree`, as the bits of Mover.free. */
+const CLIMB: Record<string, number> = { cheap: 1, sure: 2, any: 4, all: 7 };
+/** Zones that make a Climb within them easier, such as an anchored Rope (4659). Each Climb is judged for itself, so it does not matter where the Move starts. */
+function lines(s: State, u: Unit, e: Record<string, any>): Mover['free'] {
+  const out: Mover['free'] = [];
+  for (const en of zoneEntries(s)) for (const x of en.r.mods.climbFree ?? []) {
+    const z = s.zones[en.z!];
+    if (!x.if || x.if({ s, self: u.id, tgt: z.own, by: z.own, own: z.own, it: -1, src: null, v: z.v, e })) out.push({ cells: zoneCells(s, z), k: CLIMB[String(x.raw ?? 'cheap')] });
   }
   return out;
 }
@@ -213,6 +225,15 @@ export function wakeGroup(g: G, n: number, why: string, by: Uid = -1): boolean {
   g.emit('wake', { g: n, why, by, units: gr.units.filter((x) => s.units[x].at === 'in') });
   g.fire('woke', { u: gr.units.find((x) => s.units[x].at === 'in') ?? -1, by, e: { n, kind: why } });
   return true;
+}
+/** These Monsters of a Group at peace become hostile, and the others of it stay as they are (5431: "each such Beast"). When nobody else is left, the whole Group does. */
+export function rile(g: G, gr: GroupState, l: readonly Unit[]): void {
+  const s = g.s;
+  if (!gr.mild) return;
+  if (gr.units.some((i) => !l.includes(s.units[i]) && !s.units[i].x?.riled && s.units[i].at !== 'dead' && s.units[i].at !== 'gone')) for (const m of l) (m.x ??= {}).riled = 1;
+  else { delete gr.mild; for (const i of gr.units) if (s.units[i].x?.riled) delete s.units[i].x!.riled; }
+  touch(s); moved(s);
+  g.emit('note', { k: 'text', text: `${l.map((m) => m.name).join(', ')}: now hostile.` });
 }
 /**
  * What the `noWake` rules of a Monster say about a trigger of 9.4 ('near', 'seen', 'noise', or 'damaged'): 0 when it wakes them, 7 when it does not
@@ -468,10 +489,10 @@ defOps({
         g.fire('moveStep', { u: u.id, e: { trail: [was, inf.sq], kind: a.mode, over: inf.over, act: a.act ?? 0, jump: inf.how === 'j' ? len / 2 : 0, n: Math.floor(a.spent / 2) } });
         crossed(g, u, [was, inf.sq], { done: a.haz, kind: a.mode });
         f.step = 6;
-        const near = a.mode !== 'shift' && anyReact(s, 'enter');
-        if (near) g.push('window', { sid: src(), w: 'enter', mover: u.id, e: { mover: u.id } });
+        const near = (['step', 'enter'] as const).filter((w) => (w === 'step' || a.mode !== 'shift') && anyReact(s, w));
+        for (const w of near) g.push('window', { sid: src(), w, mover: u.id, e: { mover: u.id } });
         if (gone.length) g.push('window', { sid: src(), w: 'left', mover: u.id, reactors: gone, e: { mover: u.id } });
-        if (near || gone.length) return;
+        if (near.length || gone.length) return;
         if (g.pending.length) return;
         break;
       }
@@ -654,7 +675,8 @@ defOps({
         r = { ...r, path, end, cost, z: u.z > surface(s, u) ? u.z : levelAt(s, end, u), stop: 'done', collision: false, hit: -1, over: -1 };
       }
       const trail = [was, ...r.path];
-      if (!more) { fresh(u); a.n = 0; a.felt = []; }
+      if (!more) { fresh(u); a.n = 0; a.felt = []; a.trail = [was]; }
+      a.trail.push(...r.path);
       a.n += r.cost / 2; a.rd = r.dir; a.z = u.z;
       if (!a.calm) pushed(u, r.dir, a.k, a.sid);
       if (r.path.length) {
@@ -672,7 +694,7 @@ defOps({
       if (r.path.length) { crossed(g, u, trail, { kind: 'forced', how: a.k }); if (!a.rest) ended(); wakeCheck(g, u); }
       f.step = 2;
     }
-    function ended(): void { if (a.n > 0) g.fire('forcedEnd', { u: u.id, by: a.by, src: a.sid, e: { n: a.n, kind: a.k, how: a.k, ent: a.ent, dir: a.rd + 1 } }); }
+    function ended(): void { if (a.n > 0) g.fire('forcedEnd', { u: u.id, by: a.by, src: a.sid, e: { n: a.n, kind: a.k, how: a.k, ent: a.ent, dir: a.rd + 1, trail: a.trail } }); }
   },
 
   /** 4.4.10. v: { u, sq (where it falls), z (height it falls from), by, dir?, calm? }. */
@@ -906,10 +928,10 @@ function shoved(s: State, u: Unit, a: Record<string, any>, src: Src | null): [nu
 }
 /** Steps of a forced way to the first square at which the rule of a zone could end the movement (op `halt`), or all of them. */
 function pausesAt(s: State, u: Unit, path: Sq[]): number {
-  const zs = hooks(s, 'enters').filter((x) => x.en.z !== undefined && x.t.halts).map((x) => new Set(zoneCells(s, s.zones[x.en.z!])));
+  const zs = hooks(s, 'enters').filter((x) => x.en.z !== undefined && x.t.halts).map((x) => ({ in: new Set(zoneCells(s, s.zones[x.en.z!])), any: !!x.t.spec.inside }));
   if (!zs.length) return path.length;
   const inside = (q: Sq, z: Set<Sq>): boolean => cellsOf(s.map.w, q, u.sz).some((c) => z.has(c));
-  for (let i = 0; i < path.length; i++) if (zs.some((z) => inside(path[i], z) && !inside(i ? path[i - 1] : u.sq, z))) return i + 1;
+  for (let i = 0; i < path.length; i++) if (zs.some((z) => inside(path[i], z.in) && (z.any || !inside(i ? path[i - 1] : u.sq, z.in)))) return i + 1;
   return path.length;
 }
 const levelAt = (s: State, sq: Sq, u: Unit): number => { const was = u.sq; u.sq = sq; const z = surface(s, u); u.sq = was; return z; };

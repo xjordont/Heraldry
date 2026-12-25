@@ -59,9 +59,15 @@ for (let seed = 1; seed <= 24; seed++) {
   while (r.next && k++ < 3000) {
     const q = r.next;
     if (q.domain === 'act') { const t = process.hrtime.bigint(); legal.actions(r.state, q.u); add('legalActionsUs', us(t)); }
-    const d = randomAnswer(r.state, q, pick), t = process.hrtime.bigint(), ph = r.state.phase;
+    const d = randomAnswer(r.state, q, pick), t = process.hrtime.bigint(), ph = r.state.phase, turn = r.state.turn;
     r = step(r.state, d);
-    add(q.domain === 'act' && ph === 'party' ? 'actionUs' : 'answerUs', us(t));
+    const e = us(t), n = r.next;
+    add(q.domain === 'act' && ph === 'party' ? 'actionUs' : 'answerUs', e);
+    const acts = r.events.filter((x) => x.t === 'act.start' && r.state.units[x.u!]?.kind === 'monster').length;
+    // Everything between two questions in which Monsters acted, for each of their activations.
+    if (acts) for (let i = 0; i < acts; i++) add('monsterUs', e / acts);
+    // A simple action: a Move, a Shift, or an attack that asks nothing, and leaves the same combatant to act.
+    if (q.domain === 'act' && 'act' in d && d.act && ['move', 'shift', 'attack'].includes(d.act.k) && n?.domain === 'act' && n.u === q.u && r.state.turn === turn) add('simpleUs', e);
   }
 }
 const battle = Object.fromEntries(Object.entries(spent).map(([k, [a, b]]) => [k, +(a / b).toFixed(1)]));

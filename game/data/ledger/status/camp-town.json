@@ -1,42 +1,470 @@
 [
-{"id": "rule.11-2-4", "status": "tested", "tests": ["rule.11-2-4 (15459): 4 TAP for each party, actions in any or", "rule.11-2-4 (15459): a Journey changes the number for that T"], "implementedBy": "camp-town author"},
-{"id": "town.buy-and-sell-goods", "status": "tested", "tests": ["town.buy-and-sell-goods (15482): Tier 1 and 2 at list price ", "town.buy-and-sell-goods (15482): a sale gives half of the ba", "town.buy-and-sell-goods (15482): a Merchant on the Roster he", "town.buy-and-sell-goods (15482): Relic Broker sells one item"], "implementedBy": "camp-town author", "ruling": "One Merchant price and one Journey price are never combined (15151, 15482). A sale is rounded down for each item (3401)."},
-{"id": "town.commission-rare-item", "status": "tested", "tests": ["town.commission-rare-item (15483): one reserved item, bought", "town.commission-rare-item (15483): Tier 4 and Enchanted +4 f"], "implementedBy": "camp-town author", "ruling": "Commissioning costs 1 TAP and no Coins, and the price is due at the purchase. The Merchant's 90% does not stack with the 25% surcharge of a Tier 4 commission (15482)."},
-{"id": "town.appraise-and-fence", "status": "tested", "tests": ["town.appraise-and-fence (15484): up to two items at 70%, eac"], "implementedBy": "camp-town author"},
-{"id": "town.recruit-hero", "status": "tested", "tests": ["town.recruit-hero (15485): 10c and 1 TAP for one recruit bel"], "implementedBy": "camp-town author", "ruling": "The Vault Reserve does not pay for a recruit: a Hero is no equipment, item, Hireling, or service (15674)."},
-{"id": "town.chirurgeons-care", "status": "tested", "tests": ["town.chirurgeons-care (15491): one Wound of one Hero, on the"], "implementedBy": "camp-town author"},
-{"id": "town.cleanse-affliction", "status": "tested", "tests": ["town.cleanse-affliction (15492): one lingering injury for 3c"], "implementedBy": "camp-town author"},
-{"id": "town.quiet-the-bells", "status": "tested", "tests": ["town.quiet-the-bells (15493): lifts Heard the Song from one "], "implementedBy": "camp-town author"},
-{"id": "town.resurrection", "status": "tested", "tests": ["town.resurrection (15494): 2 TAP and 8c a Level, with 1 Woun"], "implementedBy": "camp-town author"},
-{"id": "rule.11-2-4.the-arcane-spire", "status": "tested", "tests": ["rule.11-2-4.the-arcane-spire (15498): no Power above the hig"], "implementedBy": "camp-town author"},
-{"id": "town.scribe-scroll", "status": "tested", "tests": ["town.scribe-scroll (15500): a scroll of a Tier 1 or 2 spell "], "implementedBy": "camp-town author", "ruling": "Only scrolls of Arcane Spells and Divine Prayers that the book lists with a price. 60% is rounded up (15151)."},
-{"id": "town.research-power", "status": "tested", "tests": ["town.research-power (15501): 6c times the Tier times the Tie"], "implementedBy": "camp-town author"},
-{"id": "town.transcribe-lore", "status": "tested", "tests": ["town.transcribe-lore (15502): 3c times the new Tier times th"], "implementedBy": "camp-town author"},
-{"id": "town.train", "status": "tested", "tests": ["town.train (15510): one Level for the printed cost, with eve", "town.train (15510): Catch-Up Training up to the APL of this "], "implementedBy": "camp-town author"},
-{"id": "town.retrain", "status": "tested", "tests": ["town.retrain (15511): one Talent for another of the same tie", "town.retrain (15511): what another Talent requires stays, an"], "implementedBy": "camp-town author"},
-{"id": "town.masterwork-upgrade", "status": "tested", "tests": ["town.masterwork-upgrade (15517): up to 2 mundane items for t"], "implementedBy": "camp-town author", "ruling": "An upgrade that the Vault Reserve pays for is no purchase of an item: the item may be sold at its value before the upgrade."},
-{"id": "town.accept-contract", "status": "tested", "tests": ["town.accept-contract (15523): a d6 before the battle settles", "town.accept-contract (15523): what counts for each term, and", "town.accept-contract (15523): the battle is read for Groups,", "town.accept-contract (15523): a term that cannot be met is r", "town.accept-contract (15523): the Survey Writ on the field, ", "town.accept-contract (15523): never for the Triumph Finale"], "implementedBy": "camp-town author", "ruling": "A Monster Group counts when a Hero's party defeated at least one of it and the rival party none. A Hero must be extracted or meet the exception of 15528, also for the Survey Writ."},
-{"id": "town.map-room", "status": "tested", "tests": ["town.map-room (15531): a second Core Scenario to choose from", "town.map-room (15531): the Setup Roll-off in a rival campaig", "town.map-room (15531): where the adventure is fixed, Advanta"], "implementedBy": "camp-town author", "ruling": "In a solo or cooperative Finale the adventure is fixed, and the Advantage is on the first Interact Check, because there is no Setup Roll-off."},
-{"id": "rule.11-3", "status": "tested", "tests": ["rule.11-3 (15645): the cost follows the number that stand, f", "rule.11-3 (15645): the Vault Reserve is no part of the Treas"], "implementedBy": "camp-town author", "ruling": "The Component price is paid from the Treasury alone (15674)."},
-{"id": "comp.the-vault", "status": "tested", "tests": ["comp.the-vault (15666): 20c for goods and services, never fo"], "implementedBy": "camp-town author", "ruling": "The Reserve is given when the Town Phase opens. A Vault completed during a Town Phase gives its first Reserve in the next. Powers and Talents from Town actions are services."},
-{"id": "comp.the-barracks", "status": "tested", "tests": ["comp.the-barracks (15676): 10c off one Train action in each "], "implementedBy": "camp-town author"},
-{"id": "comp.the-armoury", "status": "tested", "tests": ["comp.the-armoury (15686): one equipped mundane item of one H"], "implementedBy": "camp-town author", "ruling": "Asked after the adventure is known and before deployment. Equipped means in the hands, or worn as Chest armour."},
-{"id": "comp.the-apothecary", "status": "tested", "tests": ["comp.the-apothecary (15696): the first Wound of the party in"], "implementedBy": "camp-town author", "ruling": "It cannot prevent a third Wound (1783). The Injuries Roll is still made, because only the Wound is ignored. A Wound from Journey Home comes after the adventure has ended (15275), and is not covered."},
-{"id": "comp.the-outer-walls", "status": "tested", "tests": ["comp.the-outer-walls (15706): two rolls on the Journey Table"], "implementedBy": "camp-town author"},
-{"id": "comp.the-arcanum", "status": "tested", "tests": ["comp.the-arcanum (15716): one failed Casting Check of the pa"], "implementedBy": "camp-town author"},
-{"id": "comp.the-stronghold-chapel", "status": "tested", "tests": ["comp.the-stronghold-chapel (15726): one Chirurgeon's Care wi"], "implementedBy": "camp-town author"},
-{"id": "comp.the-war-room", "status": "tested", "tests": ["comp.the-war-room (15736): +2 on the Initiative rolls of the"], "implementedBy": "camp-town author"},
-{"id": "comp.the-expedition-hall", "status": "tested", "tests": ["comp.the-expedition-hall (15746): +1\" Speed"], "implementedBy": "camp-town author"},
-{"id": "comp.the-undercroft", "status": "tested", "tests": ["comp.the-undercroft (15756): after deployment one Hero may S"], "implementedBy": "camp-town author"},
-{"id": "rule.11-4", "status": "tested", "tests": ["rule.11-4 (15768): from the Town Phase after the retirement,"], "implementedBy": "camp-town author"},
-{"id": "vet.master-of-the-treasury", "status": "tested", "tests": ["vet.master-of-the-treasury (15776): 40c in the Vault Reserve"], "implementedBy": "camp-town author", "ruling": "Assigned in a Town Phase in which the Vault was at work, it adds the difference at once."},
-{"id": "vet.drillmaster-of-the-old-guard", "status": "tested", "tests": ["vet.drillmaster-of-the-old-guard (15777): 20c off one Train ac"], "implementedBy": "camp-town author"},
-{"id": "vet.keeper-of-relics", "status": "tested", "tests": ["vet.keeper-of-relics (15778): up to 2 Heroes, each with one "], "implementedBy": "camp-town author"},
-{"id": "vet.physician-of-last-resort", "status": "tested", "tests": ["vet.physician-of-last-resort (15779): the first Wound of eac"], "implementedBy": "camp-town author", "ruling": "In addition to the Component's own use (15772), with the same limits as The Apothecary."},
-{"id": "vet.warden-of-the-threshold", "status": "tested", "tests": ["vet.warden-of-the-threshold (15780): 4 rolls instead of 2"], "implementedBy": "camp-town author"},
-{"id": "vet.archmage-of-the-arcanum", "status": "tested", "tests": ["vet.archmage-of-the-arcanum (15781): the reroll of the Arcan"], "implementedBy": "camp-town author", "ruling": "Once per round for the party, not for each Hero."},
-{"id": "vet.saint-of-the-hearth", "status": "tested", "tests": ["vet.saint-of-the-hearth (15782): no Coins for any Chirurgeon"], "implementedBy": "camp-town author"},
-{"id": "vet.marshal-of-the-campaign", "status": "tested", "tests": ["vet.marshal-of-the-campaign (15783): +4 on Initiative, and n"], "implementedBy": "camp-town author"},
-{"id": "vet.master-of-expeditions", "status": "tested", "tests": ["vet.master-of-expeditions (15784): +2\" Speed, and not +3\""], "implementedBy": "camp-town author"},
-{"id": "vet.master-of-whispers", "status": "tested", "tests": ["vet.master-of-whispers (15785): a Shift of 8\""], "implementedBy": "camp-town author"}
+ {
+  "id": "rule.11-2-4",
+  "status": "audited",
+  "tests": [
+   "rule.11-2-4 (15459): 4 TAP for each party, actions in any or",
+   "rule.11-2-4 (15459): a Journey changes the number for that T",
+   "tests/campaign/audit-camp-town.test.ts#audit rule.11-2-4 (15459):"
+  ],
+  "implementedBy": "camp-town author",
+  "auditedBy": "audit-camp",
+  "auditedHash": "f728e53e8f6ad41b"
+ },
+ {
+  "id": "town.buy-and-sell-goods",
+  "status": "audited",
+  "tests": [
+   "town.buy-and-sell-goods (15482): Tier 1 and 2 at list price ",
+   "town.buy-and-sell-goods (15482): a sale gives half of the ba",
+   "town.buy-and-sell-goods (15482): a Merchant on the Roster he",
+   "town.buy-and-sell-goods (15482): Relic Broker sells one item",
+   "tests/campaign/audit-camp-town.test.ts#audit town.buy-and-sell-goods (15482, 15151):"
+  ],
+  "implementedBy": "camp-town author",
+  "ruling": "One Merchant price and one Journey price are never combined (15151, 15482). A sale is rounded down for each item (3401).",
+  "auditedBy": "audit-camp",
+  "auditedHash": "c87b1b7b686969b0"
+ },
+ {
+  "id": "town.commission-rare-item",
+  "status": "audited",
+  "tests": [
+   "town.commission-rare-item (15483): one reserved item, bought",
+   "town.commission-rare-item (15483): Tier 4 and Enchanted +4 f",
+   "tests/campaign/audit-camp-town.test.ts#audit town.commission-rare-item (15483):"
+  ],
+  "implementedBy": "camp-town author",
+  "ruling": "Commissioning costs 1 TAP and no Coins, and the price is due at the purchase. The Merchant's 90% does not stack with the 25% surcharge of a Tier 4 commission (15482).",
+  "auditedBy": "audit-camp",
+  "auditedHash": "1c49c528ec907fc2"
+ },
+ {
+  "id": "town.appraise-and-fence",
+  "status": "audited",
+  "tests": [
+   "town.appraise-and-fence (15484): up to two items at 70%, eac",
+   "tests/campaign/audit-camp-town.test.ts#audit town.appraise-and-fence (15484):"
+  ],
+  "implementedBy": "camp-town author",
+  "auditedBy": "audit-camp",
+  "auditedHash": "73ce99ea57fbb964"
+ },
+ {
+  "id": "town.recruit-hero",
+  "status": "audited",
+  "tests": [
+   "town.recruit-hero (15485): 10c and 1 TAP for one recruit bel",
+   "tests/campaign/audit-camp-town.test.ts#audit town.recruit-hero (15485):"
+  ],
+  "implementedBy": "camp-town author",
+  "ruling": "The Vault Reserve does not pay for a recruit: a Hero is no equipment, item, Hireling, or service (15674).",
+  "auditedBy": "audit-camp",
+  "auditedHash": "f70fe844e7f29a5d"
+ },
+ {
+  "id": "town.chirurgeons-care",
+  "status": "audited",
+  "tests": [
+   "town.chirurgeons-care (15491): one Wound of one Hero, on the",
+   "tests/campaign/audit-camp-town.test.ts#audit town.chirurgeons-care (15491):"
+  ],
+  "implementedBy": "camp-town author",
+  "auditedBy": "audit-camp",
+  "auditedHash": "31d5a411933d8d49"
+ },
+ {
+  "id": "town.cleanse-affliction",
+  "status": "audited",
+  "tests": [
+   "town.cleanse-affliction (15492): one lingering injury for 3c",
+   "tests/campaign/audit-camp-town.test.ts#audit town.cleanse-affliction (15492):"
+  ],
+  "implementedBy": "camp-town author",
+  "auditedBy": "audit-camp",
+  "auditedHash": "ba508743bfb0b0b8"
+ },
+ {
+  "id": "town.quiet-the-bells",
+  "status": "audited",
+  "tests": [
+   "town.quiet-the-bells (15493): lifts Heard the Song from one ",
+   "tests/campaign/audit-camp-town.test.ts#audit town.quiet-the-bells (15493):"
+  ],
+  "implementedBy": "camp-town author",
+  "auditedBy": "audit-camp",
+  "auditedHash": "95c35086b6483623"
+ },
+ {
+  "id": "town.resurrection",
+  "status": "audited",
+  "tests": [
+   "town.resurrection (15494): 2 TAP and 8c a Level, with 1 Woun",
+   "tests/campaign/audit-camp-town.test.ts#audit town.resurrection (15494):"
+  ],
+  "implementedBy": "camp-town author",
+  "auditedBy": "audit-camp",
+  "auditedHash": "c6e4956e2f99e496"
+ },
+ {
+  "id": "rule.11-2-4.the-arcane-spire",
+  "status": "audited",
+  "tests": [
+   "rule.11-2-4.the-arcane-spire (15498): no Power above the hig",
+   "tests/campaign/audit-camp-town.test.ts#audit rule.11-2-4.the-arcane-spire, town.research-power, town.transcribe-lore, town.scribe-scroll (15498 to 15504):"
+  ],
+  "implementedBy": "camp-town author",
+  "auditedBy": "audit-camp",
+  "auditedHash": "ef37badb70b1ccd6"
+ },
+ {
+  "id": "town.scribe-scroll",
+  "status": "audited",
+  "tests": [
+   "town.scribe-scroll (15500): a scroll of a Tier 1 or 2 spell ",
+   "tests/campaign/audit-camp-town.test.ts#audit rule.11-2-4.the-arcane-spire, town.research-power, town.transcribe-lore, town.scribe-scroll (15498 to 15504):"
+  ],
+  "implementedBy": "camp-town author",
+  "ruling": "Only scrolls of Arcane Spells and Divine Prayers that the book lists with a price. 60% is rounded up (15151).",
+  "auditedBy": "audit-camp",
+  "auditedHash": "06d46ffb2861ac60"
+ },
+ {
+  "id": "town.research-power",
+  "status": "audited",
+  "tests": [
+   "town.research-power (15501): 6c times the Tier times the Tie",
+   "tests/campaign/audit-camp-town.test.ts#audit rule.11-2-4.the-arcane-spire, town.research-power, town.transcribe-lore, town.scribe-scroll (15498 to 15504):"
+  ],
+  "implementedBy": "camp-town author",
+  "auditedBy": "audit-camp",
+  "auditedHash": "e5dd5daecbd8a2af"
+ },
+ {
+  "id": "town.transcribe-lore",
+  "status": "audited",
+  "tests": [
+   "town.transcribe-lore (15502): 3c times the new Tier times th",
+   "tests/campaign/audit-camp-town.test.ts#audit rule.11-2-4.the-arcane-spire, town.research-power, town.transcribe-lore, town.scribe-scroll (15498 to 15504):"
+  ],
+  "implementedBy": "camp-town author",
+  "auditedBy": "audit-camp",
+  "auditedHash": "5e300e6bceb7df57"
+ },
+ {
+  "id": "town.train",
+  "status": "audited",
+  "tests": [
+   "town.train (15510): one Level for the printed cost, with eve",
+   "town.train (15510): Catch-Up Training up to the APL of this ",
+   "tests/campaign/audit-camp-town.test.ts#audit town.train (15510, 3309):"
+  ],
+  "implementedBy": "camp-town author",
+  "auditedBy": "audit-camp",
+  "auditedHash": "64458f566de9a69e"
+ },
+ {
+  "id": "town.retrain",
+  "status": "audited",
+  "tests": [
+   "town.retrain (15511): one Talent for another of the same tie",
+   "town.retrain (15511): what another Talent requires stays, an",
+   "tests/campaign/audit-camp-town.test.ts#audit town.retrain (15511):"
+  ],
+  "implementedBy": "camp-town author",
+  "auditedBy": "audit-camp",
+  "auditedHash": "989f17366ac5190d"
+ },
+ {
+  "id": "town.masterwork-upgrade",
+  "status": "audited",
+  "tests": [
+   "town.masterwork-upgrade (15517): up to 2 mundane items for t",
+   "tests/campaign/audit-camp-town.test.ts#audit town.masterwork-upgrade (15517):"
+  ],
+  "implementedBy": "camp-town author",
+  "ruling": "An upgrade that the Vault Reserve pays for is no purchase of an item: the item may be sold at its value before the upgrade.",
+  "auditedBy": "audit-camp",
+  "auditedHash": "9cdfe7219c6564d0"
+ },
+ {
+  "id": "town.accept-contract",
+  "status": "implemented",
+  "tests": [
+   "town.accept-contract (15523): a d6 before the battle settles",
+   "town.accept-contract (15523): what counts for each term, and",
+   "town.accept-contract (15523): the battle is read for Groups,",
+   "town.accept-contract (15523): a term that cannot be met is r",
+   "town.accept-contract (15523): the Survey Writ on the field, ",
+   "town.accept-contract (15523): never for the Triumph Finale",
+   "tests/campaign/audit-camp-town.test.ts#audit town.accept-contract (15523, 15530):"
+  ],
+  "implementedBy": "camp-town author",
+  "ruling": "A Monster Group counts when a Hero's party defeated at least one of it and the rival party none. A Hero must be extracted or meet the exception of 15528, also for the Survey Writ.",
+  "note": "Everything but one reroll of 15528: the Salvage Writ is rerolled only where Heroes have no route (TERMS in town.ts), and not where the adventure has nothing to extract besides the primary objective. It needs the objects of the Core Scenarios, most of which are not written yet."
+ },
+ {
+  "id": "town.map-room",
+  "status": "audited",
+  "tests": [
+   "town.map-room (15531): a second Core Scenario to choose from",
+   "town.map-room (15531): the Setup Roll-off in a rival campaig",
+   "town.map-room (15531): where the adventure is fixed, Advanta",
+   "tests/campaign/audit-camp-town.test.ts#audit town.map-room (15531):"
+  ],
+  "implementedBy": "camp-town author",
+  "ruling": "In a solo or cooperative Finale the adventure is fixed, and the Advantage is on the first Interact Check, because there is no Setup Roll-off.",
+  "auditedBy": "audit-camp",
+  "auditedHash": "8cb345ec39ca0f64"
+ },
+ {
+  "id": "rule.11-3",
+  "status": "audited",
+  "tests": [
+   "rule.11-3 (15645): the cost follows the number that stand, f",
+   "rule.11-3 (15645): the Vault Reserve is no part of the Treas",
+   "tests/campaign/audit-camp-town.test.ts#audit rule.11-3 (15647):"
+  ],
+  "implementedBy": "camp-town author",
+  "ruling": "The Component price is paid from the Treasury alone (15674).",
+  "auditedBy": "audit-camp",
+  "auditedHash": "70f74947fd57f7c0"
+ },
+ {
+  "id": "comp.the-vault",
+  "status": "audited",
+  "tests": [
+   "comp.the-vault (15666): 20c for goods and services, never fo",
+   "tests/campaign/audit-camp-town.test.ts#audit comp.the-vault, vet.master-of-the-treasury (15674, 15776):"
+  ],
+  "implementedBy": "camp-town author",
+  "ruling": "The Reserve is given when the Town Phase opens. A Vault completed during a Town Phase gives its first Reserve in the next. Powers and Talents from Town actions are services.",
+  "auditedBy": "audit-camp",
+  "auditedHash": "807d0a8b0011597f"
+ },
+ {
+  "id": "comp.the-barracks",
+  "status": "audited",
+  "tests": [
+   "comp.the-barracks (15676): 10c off one Train action in each ",
+   "tests/campaign/audit-camp-town.test.ts#audit comp.the-barracks, vet.drillmaster-of-the-old-guard (15684, 15777):"
+  ],
+  "implementedBy": "camp-town author",
+  "auditedBy": "audit-camp",
+  "auditedHash": "a8b52fcf3ceab435"
+ },
+ {
+  "id": "comp.the-armoury",
+  "status": "audited",
+  "tests": [
+   "comp.the-armoury (15686): one equipped mundane item of one H",
+   "tests/campaign/audit-camp-town.test.ts#audit comp.the-armoury, vet.keeper-of-relics (15694, 15778):"
+  ],
+  "implementedBy": "camp-town author",
+  "ruling": "Asked after the adventure is known and before deployment. Equipped means in the hands, or worn as Chest armour.",
+  "auditedBy": "audit-camp",
+  "auditedHash": "ba5a380b21ec78db"
+ },
+ {
+  "id": "comp.the-apothecary",
+  "status": "audited",
+  "tests": [
+   "comp.the-apothecary (15696): the first Wound of the party in",
+   "tests/campaign/audit-camp-town.test.ts#audit comp.the-apothecary, vet.physician-of-last-resort (15704, 15779):"
+  ],
+  "implementedBy": "camp-town author",
+  "ruling": "It cannot prevent a third Wound (1783). The Injuries Roll is still made, because only the Wound is ignored. A Wound from Journey Home comes after the adventure has ended (15275), and is not covered.",
+  "auditedBy": "audit-camp",
+  "auditedHash": "c6b284098a802455"
+ },
+ {
+  "id": "comp.the-outer-walls",
+  "status": "audited",
+  "tests": [
+   "comp.the-outer-walls (15706): two rolls on the Journey Table",
+   "tests/campaign/audit-camp-town.test.ts#audit comp.the-outer-walls, vet.warden-of-the-threshold (15714, 15780):"
+  ],
+  "implementedBy": "camp-town author",
+  "auditedBy": "audit-camp",
+  "auditedHash": "8fbb111d6d589281"
+ },
+ {
+  "id": "comp.the-arcanum",
+  "status": "audited",
+  "tests": [
+   "comp.the-arcanum (15716): one failed Casting Check of the pa",
+   "tests/campaign/audit-camp-town.test.ts#audit comp.the-arcanum, vet.archmage-of-the-arcanum (15724, 15781):"
+  ],
+  "implementedBy": "camp-town author",
+  "auditedBy": "audit-camp",
+  "auditedHash": "30b064133ec2a67f"
+ },
+ {
+  "id": "comp.the-stronghold-chapel",
+  "status": "audited",
+  "tests": [
+   "comp.the-stronghold-chapel (15726): one Chirurgeon's Care wi",
+   "tests/campaign/audit-camp-town.test.ts#audit comp.the-stronghold-chapel, vet.saint-of-the-hearth (15734, 15782):"
+  ],
+  "implementedBy": "camp-town author",
+  "auditedBy": "audit-camp",
+  "auditedHash": "85cfd7858f7e6111"
+ },
+ {
+  "id": "comp.the-war-room",
+  "status": "audited",
+  "tests": [
+   "comp.the-war-room (15736): +2 on the Initiative rolls of the",
+   "tests/campaign/audit-camp-town.test.ts#audit comp.the-war-room, vet.marshal-of-the-campaign, comp.the-expedition-hall, vet.master-of-expeditions (15744 to 15784):"
+  ],
+  "implementedBy": "camp-town author",
+  "auditedBy": "audit-camp",
+  "auditedHash": "43c18b708ba33069"
+ },
+ {
+  "id": "comp.the-expedition-hall",
+  "status": "audited",
+  "tests": [
+   "comp.the-expedition-hall (15746): +1\" Speed",
+   "tests/campaign/audit-camp-town.test.ts#audit comp.the-war-room, vet.marshal-of-the-campaign, comp.the-expedition-hall, vet.master-of-expeditions (15744 to 15784):"
+  ],
+  "implementedBy": "camp-town author",
+  "auditedBy": "audit-camp",
+  "auditedHash": "fc78ba2281009700"
+ },
+ {
+  "id": "comp.the-undercroft",
+  "status": "audited",
+  "tests": [
+   "comp.the-undercroft (15756): after deployment one Hero may S",
+   "tests/campaign/audit-camp-town.test.ts#audit comp.the-undercroft, vet.master-of-whispers (15764, 15785):"
+  ],
+  "implementedBy": "camp-town author",
+  "auditedBy": "audit-camp",
+  "auditedHash": "57abd80eeb099ece"
+ },
+ {
+  "id": "rule.11-4",
+  "status": "audited",
+  "tests": [
+   "rule.11-4 (15768): from the Town Phase after the retirement,",
+   "tests/campaign/audit-camp-town.test.ts#audit rule.11-4 (15768):"
+  ],
+  "implementedBy": "camp-town author",
+  "auditedBy": "audit-camp",
+  "auditedHash": "d2b3d1f95fd667cc"
+ },
+ {
+  "id": "vet.master-of-the-treasury",
+  "status": "audited",
+  "tests": [
+   "vet.master-of-the-treasury (15776): 40c in the Vault Reserve",
+   "tests/campaign/audit-camp-town.test.ts#audit comp.the-vault, vet.master-of-the-treasury (15674, 15776):"
+  ],
+  "implementedBy": "camp-town author",
+  "ruling": "Assigned in a Town Phase in which the Vault was at work, it adds the difference at once.",
+  "auditedBy": "audit-camp",
+  "auditedHash": "4f80776936756402"
+ },
+ {
+  "id": "vet.drillmaster-of-the-old-guard",
+  "status": "audited",
+  "tests": [
+   "vet.drillmaster-of-the-old-guard (15777): 20c off one Train ac",
+   "tests/campaign/audit-camp-town.test.ts#audit comp.the-barracks, vet.drillmaster-of-the-old-guard (15684, 15777):"
+  ],
+  "implementedBy": "camp-town author",
+  "auditedBy": "audit-camp",
+  "auditedHash": "63b1ddbaabb7a246"
+ },
+ {
+  "id": "vet.keeper-of-relics",
+  "status": "audited",
+  "tests": [
+   "vet.keeper-of-relics (15778): up to 2 Heroes, each with one ",
+   "tests/campaign/audit-camp-town.test.ts#audit comp.the-armoury, vet.keeper-of-relics (15694, 15778):"
+  ],
+  "implementedBy": "camp-town author",
+  "auditedBy": "audit-camp",
+  "auditedHash": "d958d7679aac3ea3"
+ },
+ {
+  "id": "vet.physician-of-last-resort",
+  "status": "audited",
+  "tests": [
+   "vet.physician-of-last-resort (15779): the first Wound of eac",
+   "tests/campaign/audit-camp-town.test.ts#audit comp.the-apothecary, vet.physician-of-last-resort (15704, 15779):"
+  ],
+  "implementedBy": "camp-town author",
+  "ruling": "In addition to the Component's own use (15772), with the same limits as The Apothecary.",
+  "auditedBy": "audit-camp",
+  "auditedHash": "093dbe2f852c1297"
+ },
+ {
+  "id": "vet.warden-of-the-threshold",
+  "status": "audited",
+  "tests": [
+   "vet.warden-of-the-threshold (15780): 4 rolls instead of 2",
+   "tests/campaign/audit-camp-town.test.ts#audit comp.the-outer-walls, vet.warden-of-the-threshold (15714, 15780):"
+  ],
+  "implementedBy": "camp-town author",
+  "auditedBy": "audit-camp",
+  "auditedHash": "3cf7276735688d77"
+ },
+ {
+  "id": "vet.archmage-of-the-arcanum",
+  "status": "audited",
+  "tests": [
+   "vet.archmage-of-the-arcanum (15781): the reroll of the Arcan",
+   "tests/campaign/audit-camp-town.test.ts#audit comp.the-arcanum, vet.archmage-of-the-arcanum (15724, 15781):"
+  ],
+  "implementedBy": "camp-town author",
+  "ruling": "Once per round for the party, not for each Hero.",
+  "auditedBy": "audit-camp",
+  "auditedHash": "82b802d709158043"
+ },
+ {
+  "id": "vet.saint-of-the-hearth",
+  "status": "audited",
+  "tests": [
+   "vet.saint-of-the-hearth (15782): no Coins for any Chirurgeon",
+   "tests/campaign/audit-camp-town.test.ts#audit comp.the-stronghold-chapel, vet.saint-of-the-hearth (15734, 15782):"
+  ],
+  "implementedBy": "camp-town author",
+  "auditedBy": "audit-camp",
+  "auditedHash": "1299e86619223e2e"
+ },
+ {
+  "id": "vet.marshal-of-the-campaign",
+  "status": "audited",
+  "tests": [
+   "vet.marshal-of-the-campaign (15783): +4 on Initiative, and n",
+   "tests/campaign/audit-camp-town.test.ts#audit comp.the-war-room, vet.marshal-of-the-campaign, comp.the-expedition-hall, vet.master-of-expeditions (15744 to 15784):"
+  ],
+  "implementedBy": "camp-town author",
+  "auditedBy": "audit-camp",
+  "auditedHash": "33ccedd460a526cb"
+ },
+ {
+  "id": "vet.master-of-expeditions",
+  "status": "audited",
+  "tests": [
+   "vet.master-of-expeditions (15784): +2\" Speed, and not +3\"",
+   "tests/campaign/audit-camp-town.test.ts#audit comp.the-war-room, vet.marshal-of-the-campaign, comp.the-expedition-hall, vet.master-of-expeditions (15744 to 15784):"
+  ],
+  "implementedBy": "camp-town author",
+  "auditedBy": "audit-camp",
+  "auditedHash": "96539fa521c7280b"
+ },
+ {
+  "id": "vet.master-of-whispers",
+  "status": "audited",
+  "tests": [
+   "vet.master-of-whispers (15785): a Shift of 8\"",
+   "tests/campaign/audit-camp-town.test.ts#audit comp.the-undercroft, vet.master-of-whispers (15764, 15785):"
+  ],
+  "implementedBy": "camp-town author",
+  "auditedBy": "audit-camp",
+  "auditedHash": "47f2d8bd8ce0570c"
+ }
 ]

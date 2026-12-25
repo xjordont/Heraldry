@@ -8,7 +8,6 @@ const give = (to: string, name: string, rule: Omit<RuleSpec, 'name'>, v?: Record
 const av = (n: string): Op => give('t0', 'Arcane Ward', { mods: [{ q: 'av', v: "v('n')" } as Mod] }, { n });
 const mark = (v: number | string, strength: number): Op => give('t0', 'Arcane Mark', { strength, mods: [{ q: 'defDmg', v, type: 'arcane', once: 'next' }] });
 const salvo = (n: number): TargetSpec[] => Array.from({ length: n }, () => one(24));
-const AIM = 'Spell Lance';
 const ids = (l: Record<string, Omit<PowerSpec, 'id'>>): Record<string, PowerSpec> => Object.fromEntries(Object.entries(l).map(([id, x]) => [id, { id, ...x }]));
 
 export default {
@@ -18,7 +17,7 @@ export default {
     'pow.arcane.arcane-dart': { target: ANY(12), do: [{ op: 'damage', to: 't0', roll: '1d4', type: 'arcane' }], crit: [{ op: 'shift', who: 'self', d: 1, may: true }] },
     'pow.arcane.mage-hand': {
       // Lifting or placing is a move of a loose object that is no objective. Everything else is an Interact from afar.
-      target: [{ t: 'object', range: 8, if: "!o('locked')" }, { t: 'square', range: 8, path: 0, upTo: true, if: "fn('arcane1.loose')", label: 'Where to set it down (only for a loose object)' }],
+      target: [{ t: 'object', range: 8, if: "!o('locked')" }, { t: 'square', range: 8, path: 0, upTo: true, if: "fn('arcane1.loose') && dist(self, $sq) <= 8 && los(self, $sq)", label: 'Where to set it down (only for a loose object)' }],
       harmful: false,
       do: [{ op: 'if', if: "at('t1') >= 0", then: [{ op: 'object', how: 'move', of: 't0', at: 't1' }], else: [{ op: 'object', how: 'use', of: 't0' }] }],
     },
@@ -109,13 +108,7 @@ export default {
       do: [give('self', 'Mage Armour', { mods: [{ q: 'av', v: 2 }] }), { op: 'thp', to: 'self', n: "n('t', 0)" }],
       emp: [{ nrg: 1, label: 'Temporary HP 5', set: { t: 5 } }],
     },
-    'pow.arcane.spell-lance': {
-      // The target spec asks for LOS itself, so that the Casting Check does not meet Cover, and the granted rule does the same for the damage roll.
-      target: [one(24, 'any', { los: false, if: 'los(self, tgt)' })],
-      do: [
-        give('self', AIM, { mods: [{ q: 'ignoreCover', if: "atk.ent == 'pow.arcane.spell-lance'" }] }),
-        { op: 'damage', to: 't0', roll: '1d12 + INT', type: 'arcane' },
-      ],
-    },
+    // Cover does not count at all, for the Casting Check and the damage roll alike. The Cover of Darkness stays (R-219).
+    'pow.arcane.spell-lance': { target: ANY(24), mods: [{ q: 'ignoreCover' }], do: [{ op: 'damage', to: 't0', roll: '1d12 + INT', type: 'arcane' }] },
   }),
 } satisfies EffectFile;

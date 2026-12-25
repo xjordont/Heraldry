@@ -16,7 +16,7 @@ import { PHYSICAL, type Ability, type Choice, type CondName, type Cost, type Dec
 /* ------------------------------------------------------------------ context */
 
 /** Plain context of a program: what ECtx is made from. Lives in frames. */
-export interface Ctx { self: Uid; tgt: Uid; by: Uid; own: Uid; it: Uid; src: number; names?: Record<string, any>; v?: Record<string, number>; e?: Record<string, any>; sel?: any[]; ent?: string; emp?: number; opts?: string[]; /** Runs as a Reaction: attacks it grants are outside the chain. */ rx?: 1; /** A recurring or delayed effect: its own Source, which nobody can Dodge (5.5.2). */ rec?: 1; /** Runs once the attack or Power has resolved: its damage is a separate Source (5.4.1). */ late?: 1; /** Runs because something happened, not because its owner chose it (5.4.2). */ ev?: 1; /** The Power or scroll whose granted rule runs this, by the id of its Source (8.2). */ fx?: number }
+export interface Ctx { self: Uid; tgt: Uid; by: Uid; own: Uid; it: Uid; src: number; names?: Record<string, any>; v?: Record<string, number>; e?: Record<string, any>; sel?: any[]; ent?: string; emp?: number; opts?: string[]; /** Runs as a Reaction: attacks it grants are outside the chain. */ rx?: 1; /** A recurring or delayed effect: its own Source, which nobody can Dodge (5.5.2). */ rec?: 1; /** Runs once the attack or Power has resolved: its damage is a separate Source (5.4.1). */ late?: 1; /** Runs because something happened, not because its owner chose it (5.4.2). */ ev?: 1; /** The Power or scroll whose granted rule runs this, by the id of its Source (8.2). */ fx?: number; /** The trigger of a zone, an object, or a rule of the battle runs this: which one it is, as nobody holds it. */ key?: string }
 export const ctx = (o: Partial<Ctx>): Ctx => ({ self: -1, tgt: -1, by: -1, own: o.self ?? -1, it: -1, src: -1, ...o });
 export const ectx = (g: G, c: Ctx): ECtx => ({ s: g.s, self: c.self, tgt: c.tgt, by: c.by, own: c.own, it: c.it, src: g.srcOpt(c.src), names: c.names, v: c.v, e: c.e, sel: c.sel });
 
@@ -225,6 +225,8 @@ function closed(s: State, src: Src, u: Unit, kinds: string[]): boolean {
 }
 
 /** Set by cast.ts: why a Power cannot be cast now, and its costs. */
+/** 5360: does this act cast a Power without spending NRG, so that it allows no Empower option? */
+export const unspent = (by: string | undefined): boolean => { const a = by === undefined ? undefined : C.acts.get(by)?.spec; return !!a?.power && !a.cost.nrg && !a.power.empower; };
 export const CAST: { blocked: (g: G, u: Unit, id: string, item?: number, by?: string) => string | null; cost: (s: State, u: Unit, p: PowerProfile, by?: string, emp?: number) => { ap: number; nrg: number }; pool: (s: State, u: Unit, a: CAct) => string[]; info: (id: string) => PowerProfile } = { blocked: () => 'not loaded', cost: () => ({ ap: 0, nrg: 0 }), pool: () => [], info: (id) => D.power(id) };
 /** Set by legal.ts: does this target specification have a legal choice for this user? */
 export const TARGETS: { any: (g: G, u: Unit, specs: any[], c: Ctx) => boolean; /** Whom a word names. */ who: (g: G, c: Ctx, w: string) => Uid[] } = { any: () => true, who: () => [] };
@@ -378,11 +380,12 @@ export function reactOptions(g: G, src: Src, w: Window | 'now', side: Side, extr
       if (sp.effect?.k === 'redirect' && (src.area || (sp.effect.to === 'self' && (src.tg.includes(u.id) || (sp.effect.legal && !swapped(g, src, forU, u.id)))))) return;
       const cost = k.power ? CAST.cost(s, u, CAST.info(k.power), k.by) : costOf(g, u, sp.cost, c, 'react', undefined, r.prog);
       if (!affords(u, cost, 'react')) return;
+      if (cost.ap > 0 && r.prog && asks(s, 'noUse') && SCAN.of(r.prog).strikes && closed(s, src, u, ['attack'])) return;
       if (sp.target && !TARGETS.any(g, u, sp.target, c)) return;
       if (r.prog && emptyHanded(s, u, r.prog)) return;
       const label = k.by === undefined ? r.name : `${C.acts.get(k.by)!.name}: ${r.name}`, key = k.by === undefined ? id : `${u.id}|${r.path}@${k.by}|${forU}`, own = { item: k.item, ent: r.rule.ent, ...(k.by === undefined ? {} : { by: k.by }) };
       push(u, r.path, forU, label, cost.ap, cost.nrg, { ...own, id: key });
-      if (k.power && k.item === undefined) C.powers.get(k.power)!.spec.emp?.forEach((y, i) => { const m = CAST.cost(s, u, CAST.info(k.power!), k.by, i); if (affords(u, m, 'react')) push(u, r.path, forU, `${label}, ${y.label ?? `Empower ${y.nrg} NRG`}`, m.ap, m.nrg, { ...own, id: `${key}|e${i}`, emp: i }); });
+      if (k.power && k.item === undefined && !unspent(k.by)) C.powers.get(k.power)!.spec.emp?.forEach((y, i) => { const m = CAST.cost(s, u, CAST.info(k.power!), k.by, i); if (affords(u, m, 'react')) push(u, r.path, forU, `${label}, ${y.label ?? `Empower ${y.nrg} NRG`}`, m.ap, m.nrg, { ...own, id: `${key}|e${i}`, emp: i }); });
     };
     if (prot === 'none') mk(-1);
     else if (prot === 'self') { if (aff.includes(u.id) && !src.protectedUnits.includes(u.id)) mk(u.id); } else for (const t of aff) { if (prot !== 'watch' && src.protectedUnits.includes(t)) continue; const x = s.units[t]; if (sp.who && !relates(s, sp.who === 'self' ? 'self' : sp.who, u, x)) continue; mk(t); }
@@ -581,28 +584,29 @@ function gather(g: G, h: Hook, c: HookCtx, only: boolean, kin: Kin[]): Fired[] {
       // Inside a Monster what they hold still counts the rounds (7766), and reaches nobody else.
       if (hold.at === 'swallowed' && c.u !== hold.id && (ref.aura || only)) continue;
       if (!answers(h, c.u, hold, c.u < 0 || only, !!c.e?.last) || (!ref.aura && ofPower(en) && quelled(s, hold))) continue;
-      if (ref.aura) { if (!subj || !(crossing ? crosses(s, h, subj, c.e!.trail as Sq[], (x) => auraHas(s, ref, x)) : auraHas(s, ref, subj))) continue; } else if (subj ? !relates(s, t.who, hold, subj) : t.who === 'self' && c.u >= 0) continue;
+      if (ref.aura) { if (!subj || !(crossing ? crosses(s, h, subj, c.e!.trail as Sq[], (x) => auraHas(s, ref, x), t.spec.inside) : auraHas(s, ref, subj))) continue; } else if (subj ? !relates(s, t.who, hold, subj) : t.who === 'self' && c.u >= 0) continue;
     } else if (en.o !== undefined) {
       const w = t.spec.who, own = about === en.o, i = en.o;
-      if (ref.aura) { if (!subj || !(crossing ? crosses(s, h, subj, c.e!.trail as Sq[], (x) => auraHas(s, ref, x)) : auraHas(s, ref, subj))) continue; }
+      if (ref.aura) { if (!subj || !(crossing ? crosses(s, h, subj, c.e!.trail as Sq[], (x) => auraHas(s, ref, x), t.spec.inside) : auraHas(s, ref, subj))) continue; }
       else if (!own) {
         if (w === 'self' || (subj?.still && !other)) continue;
         if (subj && !subj.still && w !== undefined && !minds(s, w, en.own, subj)) continue;
         if (t.within) {
           const r = Number(t.within({ ...ectx(g, trigCtx(t, en, c)), src }));
-          if (other ? SPACE.fromObj(s, i, subj?.still ? cellsOf(s.map.w, subj.sq, subj.sz) : placeOf(s, other)) > r : h === 'resolved' ? SPACE.fromObj(s, i, (c.e?.cells as Sq[]) ?? []) > r : !subj ? !whole : !(crossing ? crosses(s, h, subj, c.e!.trail as Sq[], (x) => SPACE.nearObj(s, i, x, r, false)) : SPACE.nearObj(s, i, subj, r, false))) continue;
+          if (other ? SPACE.fromObj(s, i, subj?.still ? cellsOf(s.map.w, subj.sq, subj.sz) : placeOf(s, other)) > r : h === 'resolved' ? SPACE.fromObj(s, i, (c.e?.cells as Sq[]) ?? []) > r : !subj ? !whole : !(crossing ? crosses(s, h, subj, c.e!.trail as Sq[], (x) => SPACE.nearObj(s, i, x, r, false), t.spec.inside) : SPACE.nearObj(s, i, subj, r, false))) continue;
         } else if (crossing) continue;
       }
     } else if (en.z !== undefined) {
-      const w = t.spec.who, cs = h === 'resolved' ? (c.e?.cells as Sq[] | undefined) : undefined;
-      if (cs ? !SPACE.holds(s, en.z, cs) : !subj ? !whole : !(crossing ? crosses(s, h, subj, c.e!.trail as Sq[], (x) => SPACE.inZone(s, x, en.z!), s.zones[en.z].rim) : SPACE.inZone(s, subj, en.z))) continue;
+      const w = t.spec.who, cs = h === 'resolved' ? (c.e?.cells as Sq[] | undefined) : undefined, thing = whole && HANDLED.has(h) && c.e?.obj >= 0 ? objOf(s, c.e!.obj) : undefined;
+      // What is done with an object that stands in it concerns the zone as a whole, wherever its user stands (4639).
+      if (thing && SPACE.holds(s, en.z, placeOf(s, thing))) { /* it hears that */ } else if (cs ? !SPACE.holds(s, en.z, cs) : !subj ? !whole : !(crossing ? crosses(s, h, subj, c.e!.trail as Sq[], (x) => SPACE.inZone(s, x, en.z!), s.zones[en.z].rim || t.spec.inside) : SPACE.inZone(s, subj, en.z))) continue;
       if (subj && w !== undefined && w !== 'any' && w !== 'self' && en.own >= 0 && !relates(s, w, s.units[en.own], subj)) continue;
       if (subj && sheltered(s, subj.id, en)) continue;
       if (subj && danger(en)) { if (subj.used[`mv:${en.inst!.id}`] || flag(s, 'ignoreHazard', subj.id, { e: { kind: en.r.name } })) continue; }
     } else if (subj && (sheltered(s, subj.id, en) || (ofPower(en) && quelled(s, subj)))) continue;
     else if (subj && t.who !== 'any' && t.who !== 'self' && en.own >= 0 && !relates(s, t.who, s.units[en.own], subj)) continue;
     // No rule answers the damage that it has dealt itself, however long the way round.
-    if (chain?.includes(`${en.u}|${t.prog}`) || barred(s, t, en)) continue;
+    if (chain?.includes(`${en.u >= 0 ? en.u : `#${en.inst?.id}`}|${t.prog}`) || barred(s, t, en)) continue;
     // A rule printed on a weapon or a natural attack speaks for that weapon alone.
     if (OWN_ATTACK.has(h) && hold && hold.id === c.u && !ref.aura && (en.wi >= 0 || en.nat) && src && (src.k !== 'attack' || (en.nat ? src.nat !== en.nat : src.weapon !== en.wi))) continue;
     if (OWN_CHECK.has(h) && hold && hold.id === c.u && !ref.aura && en.wi >= 0 && c.e?.with !== undefined && c.e.with !== en.wi) continue;
@@ -633,7 +637,7 @@ const placeOf = (s: State, o: Obj): Sq[] => (o.held >= 0 ? [s.units[o.held].sq] 
 /** The rule of an object that waits for whoever is near. */
 const nears = (r: { t: CTrig; en: Entry }): boolean => r.en.o !== undefined && r.en.u < 0 && !!r.t.within && !r.t.spec.whole;
 /** Roles in a trigger: self holds the rule, `it` is the combatant the event is about, tgt the other one in it, by the one who caused it. */
-function trigCtx(t: CTrig, en: Entry, c: HookCtx): Ctx {
+export function trigCtx(t: CTrig, en: Entry, c: HookCtx): Ctx {
   // An object's own end is about whoever destroyed it, as its acts are about whoever uses it.
   const zoneLike = en.u < 0, doer = en.o !== undefined && zoneLike && t.at === 'destroyed', self = en.u >= 0 ? en.u : doer && en.own < 0 ? c.by ?? -1 : en.own;
   return ctx({ self: doer ? c.by ?? -1 : zoneLike ? c.u : self, own: en.own >= 0 ? en.own : self, it: c.u, tgt: c.tgt ?? (c.u !== self ? c.u : -1), by: c.by ?? (en.u >= 0 && c.u !== self ? c.u : -1), src: c.src ?? -1, e: c.e, v: en.inst?.v, ent: en.r.ent, ...(c.e?.names || en.o !== undefined ? { names: { ...c.e?.names, ...(en.o !== undefined ? { obj: en.o } : {}) } } : {}), ...(en.inst?.fx ? { fx: en.inst.fx } : {}), ...(zoneLike || t.path.includes('#aura.') || CLOCK.has(t.at) ? { rec: 1 as const } : {}), ...(t.at === 'attackDone' || t.at === 'castDone' || t.at === 'resolved' ? { late: 1 as const } : {}), ...(t.may ? {} : { ev: 1 as const }) });
@@ -654,6 +658,7 @@ export function objNames(s: State, c: Ctx, i: number, tr?: CTrig): void {
   if (tr?.spec.whole && tr.within) { const r = Number(tr.within({ s, self: c.self, tgt: c.tgt, by: c.by, own: c.own, it: c.it, src: null, names: c.names, v: c.v, e: c.e })); setNamed(c, 'area', s.units.filter((u) => u.at === 'in' && !u.still && SPACE.nearObj(s, i, u, r, false)).map((u) => u.id)); }
 }
 const setNamed = (c: Ctx, k: string, v: unknown): void => { (c.names ??= {})[k] = v; };
+const HANDLED = new Set<Hook>(['interacted', 'pickedUp', 'dropped', 'claimed']);
 const OWN_CHECK = new Set<Hook>(['checkRolled', 'checkPassed', 'checkFailed', 'checkCrit']);
 const CLOCK = new Set<Hook>(['roundStart', 'roundEnd', 'actStart', 'actEnd', 'monsterPhaseStart', 'monsterPhaseEnd', 'partyPhaseStart', 'partyPhaseEnd', 'moveEnd', 'enters', 'leaves']);
 /** Is anything listening, among rules and commitments? */
@@ -666,7 +671,7 @@ export function listens(s: State, h: Hook): boolean {
 }
 
 /** Set by ops.ts: what a program does, read without running it. */
-export const SCAN: { of: (path: string) => { harmful: boolean; heals: boolean; buffs: boolean; damaging: boolean; cures: boolean; /** It does something to the combatant that the event is about, and to anyone else than its holder. */ it: boolean; wide: boolean; /** To whom it does something, in the words of its ops. `?`: nobody can tell. */ whom: readonly string[] } } = { of: () => ({ harmful: true, heals: false, buffs: false, damaging: false, cures: false, it: false, wide: false, whom: ['?'] }) };
+export const SCAN: { of: (path: string) => { harmful: boolean; heals: boolean; buffs: boolean; damaging: boolean; cures: boolean; /** The AP that it costs are spent on an attack of its user (7286). */ strikes: boolean; /** It does something to the combatant that the event is about, and to anyone else than its holder. */ it: boolean; wide: boolean; /** To whom it does something, in the words of its ops. `?`: nobody can tell. */ whom: readonly string[] } } = { of: () => ({ harmful: true, heals: false, buffs: false, damaging: false, cures: false, strikes: false, it: false, wide: false, whom: ['?'] }) };
 /** The rule of the world that an effect belongs to: 1154 orders what one rule lists. */
 const worldRule = (x: Fired): string => `${x.path.split('#')[0]}|${x.id ?? ''}`;
 /** Could the order of these effects change anything? Two of them must be able to concern one combatant, `u` being the one the event is about, and differ in kind. */
@@ -986,6 +991,7 @@ defOps({
       const c = y.su === undefined ? (f.v.c as HookCtx) : { ...(f.v.c as HookCtx), u: y.su };
       const en: Entry = { r: { ent: tr.path.split('#')[0], name: tr.name } as any, u: y.hold, inst: y.v || y.fx ? ({ v: y.v, fx: y.fx } as any) : null, own: y.own, wi: -1, item: 0, z: y.z, ...(y.o !== undefined ? { o: y.o } : {}) };
       const cc = trigCtx(tr, en, c);
+      if (y.hold < 0) cc.key = `#${y.id}`;
       if (y.z !== undefined && c.u >= 0) s.units[c.u].used[`mv:${y.id}`] = 1;
       if (y.z !== undefined) zoneNames(s, cc, y.id!, !!tr.spec.whole);
       if (y.o !== undefined) objNames(s, cc, y.o, tr);

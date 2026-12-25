@@ -93,7 +93,7 @@ export class Turn {
         const ap = u.acted ? 0 : Math.max(0, freeAp(u)), load = l.laden(u, j.goal.k === 'carry' ? j.obj : null);
         let v = this.job(j, u.sq, u, load, ap);
         // Whoever is on the way now stays on it, and whoever stands beside a thing takes it.
-        if (u.acting) { if (j.goal.k === 'carry' && j.obj && ap > 0 && this.near(u.sq, j.obj, u) && !this.beside[u.sq]) v = Math.max(v, this.job(j, u.sq, u, load, ap - 1, true)); v *= 1.25; }
+        if (u.acting) { if ((j.goal.k === 'carry' || j.goal.k === 'use') && j.obj && ap > 0 && this.near(u.sq, j.obj, u) && !this.beside[u.sq]) v = 1000 + (j.goal.k === 'use' ? j.worth : this.job(j, u.sq, u, load, ap - 1, true)); v *= 1.25; }
         pairs.push({ u: u.id, j: i, v: v + (u.carry.length && j.goal.k !== 'exit' ? -5 : 0), key: key(j) });
       });
       pairs.sort((a, b) => b.v - a.v || a.u - b.u || a.j - b.j);
@@ -105,7 +105,10 @@ export class Turn {
         // One thing each, as long as somebody is free.
         const free = heroes.some((h) => h.id !== p.u && !(load.get(h.id) ?? 0) && pairs.some((x) => x.u === h.id && x.key === p.key && x.v > p.v * 0.4));
         if (n > 0 && free) { m.set(p.key, 0.12); continue; }
-        taken.add(p.key); load.set(p.u, n + 1);
+        taken.add(p.key);
+        // What lies at one's feet is taken on the way, and changes nothing about who does the rest.
+        if (p.v >= 1000) { m.set(p.key, 1); continue; }
+        load.set(p.u, n + 1);
         m.set(p.key, n === 0 ? 1 : n === 1 ? 0.45 : 0.2);
       }
       return { out, key };
@@ -118,15 +121,15 @@ export class Turn {
     const l = this.l, spd = Math.max(1, u === this.u ? this.spd ?? l.pace(u) : l.pace(u)), k = j.goal.k, exit = l.exits(u)?.cost ?? 2, time = ap + 3 * l.left;
     if (k === 'exit' || held) {
       const d = j.out && j.out[sq] >= 0 ? j.out[sq] : 60, need = Math.ceil((d + exit) / laden);
-      return j.worth * (slack(time - need) * 0.9 - d * 0.004);
+      return j.worth * (slack(time - need) * TUNE.held - d * l.pull);
     }
     const d = j.to && j.to[sq] >= 0 ? j.to[sq] : 60, legs = Math.ceil(Math.max(0, d - 3) / spd);
     if (k === 'carry') {
       const need = legs + j.guard + 1 + Math.ceil((j.outFrom + exit) / laden), first = 1 / (1 + Math.exp((legs - ap * 0.5 - j.rival) / 1.6));
-      return j.worth * (slack(time - need) * (0.45 + 0.4 * first) - d * 0.004);
+      return j.worth * (slack(time - need) * (TUNE.first + 0.4 * first) - d * l.pull);
     }
-    if (k === 'hold' || k === 'guard') return j.worth * ((d <= 2 ? 1 : 0.8 * slack(time - legs)) - d * 0.004);
-    return j.worth * (slack(time - legs - j.guard - (k === 'use' ? 1 : 0)) * 0.85 - d * 0.004);
+    if (k === 'hold' || k === 'guard') return j.worth * ((d <= 2 ? 1 : 0.8 * slack(time - legs)) - d * l.pull);
+    return j.worth * (slack(time - legs - j.guard - (k === 'use' ? 1 : 0)) * 0.85 - d * l.pull);
   }
   private work(sq: Sq, ap: number): number { let n = 0; for (const x of this.jobs) n += x.w * this.job(x.j, sq, this.u, x.j.goal.k === 'exit' ? this.spd : x.laden, ap); return n; }
 
@@ -322,7 +325,7 @@ export class Turn {
       switch (kind) {
         case 'stand': { const shut = this.beside[u.sq] ? 2.5 : 0; add(then(ap) + (k - ap > 0 ? 3.2 : 1.2) + shut + d0.all * 0.25 * l.hurt(u), 'stand', () => ({ k: 'stand' })); break; }
         case 'douse': add(then(ap) + Math.min(7, burden(l, { ...u, cond: [] }, 'burning', u.cond.find((c) => c.c === 'burning')?.d ?? 0) + (u.hp <= 4 ? 6 : 0)), 'douse', () => ({ k: 'douse' })); break;
-        case 'hide': add(then(ap) + Math.min(5, d0.all * 0.45) * l.hurt(u) + (k - ap > 0 || l.left > 0 ? 1.4 : 0), 'hide', () => ({ k: 'hide' })); break;
+        case 'hide': add(this.lurk(k - ap, d0) + Math.min(5, d0.all * 0.45) * l.hurt(u) + (k - ap > 0 || l.left > 0 ? 1.4 : 0), 'hide', () => ({ k: 'hide' })); break;
         case 'spot': { const t = legal.targets(s, u.id, b.id).units.find((x) => !x.no); if (t) add(then(ap) + 1 + l.kill(s.units[t.u]) * 0.1, 'spot', () => ({ k: 'spot', t: t.u })); break; }
         case 'reload': add(then(ap) + this.idle(b.id), 'reload', () => legal.declare(s, u.id, b.id)); break;
         case 'wake': { const t = legal.targets(s, u.id, b.id).units.find((x) => !x.no); if (t) add(then(ap) + 3 + l.dpr(s.units[t.u]) * 0.9, 'wake an ally', () => ({ k: 'wake', t: t.u })); break; }
@@ -337,6 +340,13 @@ export class Turn {
     return out.sort((a, b) => b.v - a.v);
   }
 
+  /** The best that can be done from here without a step: to walk on would only give away again what Hide has gained. */
+  private lurk(ap: number, d: { now: number; blows: number }): number {
+    const by = this.fight(this.places[0]).by;
+    let n = 0;
+    for (let i = 0; i <= ap; i++) n = Math.max(n, by[i] + this.keep(d, ap - i));
+    return this.pos[0] + n;
+  }
   /** The first Move of the way to a place. */
   private go(p: Place): ActionDecl | null {
     const { s, u } = this;

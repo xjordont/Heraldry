@@ -133,7 +133,7 @@ export default {
       on: [{
         at: 'attackDeclared', if: `${BLOW} && self.acting && !has(self, 'fx.class-1.pain-spent')`,
         do: [
-          { op: 'grant', to: 'self', if: HALF, rule: 'fx.class-1.pain-die', until: 'source' },
+          { op: 'grant', to: 'self', if: HALF, rule: 'fx.class-1.pain-die', until: 'source', v: { n: 'atk.nth' } },
           { op: 'grant', to: 'self', rule: 'fx.class-1.pain-spent', until: 'curActEnd' },
         ],
       }],
@@ -153,13 +153,16 @@ export default {
     'fx.class-1.weak': mark('Half HP when attacked'),
     'fx.class-1.sound': mark('Above half HP when attacked'),
     'fx.class-1.pain-spent': mark('Pain Fuelled: spent'),
-    'fx.class-1.pain-die': { name: 'Pain Fuelled', mods: [{ q: 'baseDice', v: 1, if: BLOW }] },
+    // Its place in the chain says which attack it is: another may follow before this one is over (Hewing Strike).
+    'fx.class-1.pain-die': { name: 'Pain Fuelled', mods: [{ q: 'baseDice', v: 1, if: `${BLOW} && atk.nth == v('n')` }] },
     // Waits for the next melee weapon attack: it then holds for that attack alone, and is over.
     'fx.class-1.red-mist': {
       name: 'Red Mist',
-      mods: [{ q: 'ignoreAv', if: BLOW }],
-      on: [{ at: 'attackDeclared', if: BLOW, do: [{ op: 'revoke', to: 'self', rule: 'fx.class-1.red-mist' }, { op: 'grant', to: 'self', rule: 'fx.class-1.red-mist-now', until: 'source' }] }],
+      // Not for the attack that made the kill: once an attack has rolled, only the mark below speaks (a Sweep has more targets).
+      mods: [{ q: 'ignoreAv', if: `${BLOW} && atk.total == 0` }],
+      on: [{ at: 'attackDeclared', if: BLOW, do: [{ op: 'revoke', to: 'self', rule: 'fx.class-1.red-mist' }, { op: 'grant', to: 'self', rule: 'fx.class-1.red-mist-now', until: 'source', v: { n: 'atk.nth' } }] }],
     },
-    'fx.class-1.red-mist-now': { name: 'Red Mist', mods: [{ q: 'ignoreAv', if: BLOW }] },
+    // A name of its own: under the name of the one above, it would silence a new Red Mist that the kill of this very attack brings (500).
+    'fx.class-1.red-mist-now': { name: 'Red Mist: this attack', stack: true, mods: [{ q: 'ignoreAv', if: `${BLOW} && atk.nth == v('n')` }] },
   },
 } satisfies EffectFile;

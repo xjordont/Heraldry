@@ -1,11 +1,18 @@
 // What content authors and auditors asked for after the first batches: details of weapon attacks (7.7) that no spec or handler can reach.
+import { spawnSync } from 'node:child_process';
+import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { C, legal, ready, table, type Table } from '../kit.ts';
 import { handsNo } from '../../src/engine/actors.ts';
 import { attackRoll } from '../../src/engine/attack.ts';
+import { preview } from '../../src/engine/preview.ts';
 import { D } from '../../src/engine/data.ts';
+import { parryWith } from '../../src/engine/flow.ts';
 import { mockSrc } from '../../src/engine/odds.ts';
-import type { PowerSpec, RuleSpec } from '../../src/engine/types.ts';
+import { gear as worn, hideDistance, isEnemy } from '../../src/engine/unit.ts';
+import { qualityNo } from '../../src/setup/create.ts';
+import { addObj } from '../../src/scenarios/objects.ts';
+import { CAUSE, TAG, type CauseName, type Op, type PowerSpec, type RuleSpec } from '../../src/engine/types.ts';
 
 const ID = 'fx.voc-extra.';
 const rule = (name: string, spec: RuleSpec): string => { C.addRule(ID + name, ID + name, { name, ...spec }); return ID + name; };
@@ -275,8 +282,512 @@ describe('Spot (1267)', () => {
   });
 });
 
+describe('a shield that is a weapon too (7.12)', () => {
+  const MG = 'shd.main-gauche', ST = 'shd.spiked-targe';
+  const at = (items: (string | Item)[], ab: Abs): Table => put(['.AB.....'], { A: hero(items, ab), B: foe() }).start('A');
+  const holds = (t: Table): [string[], string | undefined, number] => { const g = worn(t.s, t.u('A')); return [g.weapons.map((w) => w.id), g.shield?.id, g.hands]; };
+  // The registry is shared with other test files: the printed rule comes back afterwards.
+  let was: ReturnType<typeof C.rules.get>;
+  beforeAll(() => { was = C.rules.get(MG); });
+  afterAll(() => { if (was) C.rules.set(MG, was); else C.rules.delete(MG); });
+  it('shd.main-gauche (4161): a Light, Finesse melee weapon of 1d4 piercing damage in the one hand that holds the shield', () => {
+    const t = at([MG], [0, 3, 0, 0]);
+    expect(holds(t)).toEqual([['wpn.main-gauche'], MG, 1]);
+    expect(D.weapon({ e: MG, q: 1 })).toMatchObject({ traits: ['light', 'finesse'], dice: [{ n: 1, sides: 4, type: 'piercing' }], metal: true, magical: false });
+    t.dice([4, 3]).act('attack:0', 'B');
+    expect([lost(t, 'B'), t.left]).toEqual([3 + 3, 0]);
+  });
+  it('shd.spiked-targe (4162): Light without Finesse, so STR counts, and its STR Req of 1 is asked once', () => {
+    const t = at([ST], [2, 5, 0, 0]);
+    t.dice([4, 3]).act('attack:0', 'B');
+    expect([D.weapon({ e: ST, q: 1 })!.traits, lost(t, 'B')]).toEqual([['light'], 3 + 2]);
+    expect(holds(at([ST], [0, 5, 0, 0]))).toEqual([[], undefined, 0]);
+  });
+  it('qual.a.palesteel (3774): takes the STR Req from the whole item, and no quality of a shield becomes one of the weapon (3837)', () => {
+    expect(holds(at([{ e: ST, q: 1, qual: ['qual.a.palesteel'] }], [0, 0, 0, 0]))).toEqual([['wpn.spiked-targe'], ST, 1]);
+    for (const q of ['masterwork', 'silvered', 'cold-iron', 'sacred', 'adamantine']) expect(D.weapon({ e: MG, q: 1, qual: [`qual.a.${q}`] })!.traits).toEqual(['light', 'finesse']);
+  });
+  it('4149: it still counts as a shield, and any other shield is no weapon', () => {
+    const t = at([MG, 'shd.targe'], [3, 3, 0, 0]);
+    expect(holds(t)).toEqual([['wpn.main-gauche'], MG, 1]);
+    expect(handsNo(t.u('A'), { main: 0, off: 1 })).toMatch(/one shield/);
+    for (const e of ['shd.targe', 'shd.buckler', 'shd.wooden-shield', 'shd.pavise']) expect(D.weapon({ e, q: 1 })).toBeNull();
+  });
+  it('3590: with another Light weapon it makes an attack with both, and with a Longsword it does not', () => {
+    expect(buttons(at([MG, 'wpn.dagger'], [3, 3, 0, 0])).some((b) => /^attack:\d\+\d/.test(b))).toBe(true);
+    const t = at([MG, 'wpn.longsword'], [3, 3, 0, 0]);
+    expect(buttons(t).some((b) => /^attack:\d\+\d/.test(b))).toBe(false);
+    // Without a choice, the other weapon is the Primary Weapon, wherever it stands in the list.
+    expect(t.u('A').items.map((i) => i.slot)).toEqual(['off', 'main']);
+  });
+  it('shd.main-gauche (4161): canParry on the shield lets that item Parry, no other weapon beside it, and no ranged attack', () => {
+    const who = (items: string[], ab: Abs = [3, 3, 0, 0]): Table => at(items, ab), may = (t: Table, ranged = false): string[] => parryWith(t.s, t.u('A'), ranged).map((x) => t.u('A').weapons[x.w].w);
+    C.addRule(MG, MG, { name: 'Main-Gauche' });
+    expect(may(who(['wpn.club', MG]))).toEqual([]);
+    C.addRule(MG, MG, { name: 'Main-Gauche', mods: [{ q: 'canParry' }] });
+    const t = who(['wpn.club', MG]);
+    expect(t.u('A').weapons).toHaveLength(2);
+    expect(may(t)).toEqual([t.u('A').weapons[1].w]);
+    expect(may(t, true)).toEqual([]);
+    expect(may(who(['wpn.club', ST]))).toEqual([]);
+    // The Parry rolls the d4 of the Main-Gauche: 3 + 3 DEX is more than 2 + 3 STR.
+    const p = put(['.AB.....'], { A: hero(['wpn.longsword'], [3, 0, 0, 0]), B: { ...hero([MG], [0, 3, 0, 0]), side: 1 } }).start('A');
+    p.say('react.parry').dice([10, 2], [4, 3]).act('attack:0', 'B');
+    expect([lost(p, 'B'), p.left]).toEqual([0, 0]);
+  });
+  it('gear.hammer (7.16): a tool that is a mundane weapon is not magical, and a Special Weapon is', () => {
+    expect([D.weapon({ e: 'gear.hammer', q: 1 })!.magical, D.weapon({ e: 'itm.brawlers-spiked-targe', q: 1 })!.magical]).toEqual([false, true]);
+  });
+});
+
+describe('which item can have which Item Quality (7.11)', () => {
+  let db: Awaited<ReturnType<typeof ready>>;
+  beforeAll(async () => { db = await ready(); });
+  const line = (e: string, q: string): number | null => qualityNo(db, { e, qual: [q] }, q)?.line ?? null;
+  it('qual.a.palesteel, qual.a.adamantine, and qual.a.elven (3774, 3780, 3772): "Metal only" asks the item, not the quality', () => {
+    for (const e of ['arm.gambeson', 'arm.fur-coat', 'shd.wooden-shield']) expect([line(e, 'qual.a.palesteel'), line(e, 'qual.a.adamantine'), line(e, 'qual.a.elven')], e).toEqual([3774, 3780, 3772]);
+    for (const e of ['arm.mail-suit', 'shd.targe', 'shd.main-gauche']) expect([line(e, 'qual.a.palesteel'), line(e, 'qual.a.adamantine')], e).toEqual([null, null]);
+    // Silvered and Cold Iron make an item metal (3395), and do not ask for a metal one.
+    expect([line('arm.gambeson', 'qual.a.silvered'), line('arm.gambeson', 'qual.a.cold-iron')]).toEqual([null, null]);
+    // The weapon tables print an Adamantine Greatbow (4098).
+    expect(line('wpn.greatbow', 'qual.w.adamantine')).toBeNull();
+  });
+  it('rule.7-11 (3740): Unarmed Combat has none, and a Club may', () => {
+    expect([line('wpn.unarmed-combat', 'qual.w.silvered'), line('wpn.unarmed-combat', 'qual.w.enchanted-1'), line('wpn.club', 'qual.w.silvered')]).toEqual([3740, 3740, null]);
+  });
+  it('3738, 3765: a shield that is a weapon too has the qualities of a shield, and none is Enchanted', () => {
+    expect([line('shd.main-gauche', 'qual.a.masterwork'), line('shd.main-gauche', 'qual.w.masterwork'), line('shd.main-gauche', 'qual.a.enchanted-1'), line('gear.rope', 'qual.a.masterwork')]).toEqual([null, 3738, 3765, 3738]);
+  });
+  it('every finished item of the enhanced tables (3782 to 4143) has a quality that it can have', () => {
+    const rows = (db.raw as unknown as { enhanced: { name: string; base: string; item?: string; qualities: string[] }[] }).enhanced.filter((x) => !x.item && x.qualities.length);
+    expect(rows.length).toBeGreaterThan(100);
+    expect(rows.flatMap((x) => x.qualities.map((q) => [x.name, line(x.base, q)] as const)).filter((x) => x[1] !== null)).toEqual([]);
+  });
+  it('3769 to 3780: the spec checker knows the Shield half of a quality by its id', () => {
+    const out = spawnSync(process.execPath, [join(import.meta.dirname, '../../tools/checkspecs.ts'), 'armour'], { encoding: 'utf8' }).stdout;
+    expect(out).toMatch(/specs checked/);
+    expect(out).not.toMatch(/#shield: no such entry/);
+  });
+});
+
 describe('a misspelt word is refused', () => {
   it('free of an attack is true or left out', () => {
     expect(() => rule('bad', { on: [{ at: 'attackDone', do: [{ op: 'attack', who: 'self', at: 'choose', free: 'yes' as never }] }] })).toThrow(/free/);
+  });
+});
+
+/* What the auditors of the casting and gear batches asked for. */
+
+/** Runs a program for A that nobody owns, at a square. */
+let nth = 0;
+const run = (t: Table, ops: Op[], x: number, y: number): Table => {
+  const id = `${ID}run${nth++}`; C.addProg(id, id, ops);
+  return t.run((g) => g.push('prog', { c: { self: t.id('A'), tgt: -1, by: -1, own: -1, it: -1, src: -1, ent: id, names: { point: t.sq(x, y) } }, ps: [{ p: id, i: 0 }] }));
+};
+const BOLT = 'pow.arcane.arcane-bolt', SPARK = 'pow.arcane.spark-ward', THORN = 'pow.druidic.thorn-dart', CHAOS = 'pow.sorcery.chaos-bolt', SPIKE = 'pow.psychic.mind-spike';
+/** Test files share one registry: the real Powers come back afterwards. */
+const standIns = (l: Record<string, Omit<PowerSpec, 'id'>>): void => {
+  const was = new Map<string, PowerSpec | undefined>();
+  beforeAll(() => { for (const p in l) { was.set(p, C.powers.get(p)?.spec); C.powers.delete(p); C.addPower(p, { id: p, ...l[p] }); } });
+  afterAll(() => { for (const [p, x] of was) { C.powers.delete(p); if (x) C.addPower(p, x); } });
+};
+const caster = (powers: string[], x: One = {}): One => ({ plain: [0, 0, 0, 0], ap: 9, nrg: 9, hp: 20, ...x, rules: [rule('pool', { mods: [{ q: 'nrgMax', v: 9 }] }), ...((x.rules as string[]) ?? [])], rec: { powers, ...(x.rec as One) } });
+
+describe('Empower of a Power that costs no NRG (5360)', () => {
+  standIns({ [BOLT]: { target: [{ t: 'unit', who: 'enemy' }], do: [{ op: 'damage', to: 'tgt', roll: "(n('dice', 1))d6", type: 'arcane' }], emp: [{ nrg: 1, set: { dice: 2 } }] } });
+  const act = (name: string, cost: One, more: One = {}): string => rule(name, { acts: [{ id: 'cast', name, cost, power: { p: `'${BOLT}'`, ...more }, do: [] }] });
+  const at = (r: string): Table => put(['A..B'], { A: caster([], { rules: [r], luck: 3, rec: { luckMax: 3 } }), B: foe() }).start('A');
+  const why = (r: string): string | null => at(r).no(`power:${BOLT}@${r}#act.cast`, 'B', { opts: ['emp:0'] });
+  it('anc.deep-elf.deep-elf-magic (2355, 5360): 0 NRG allows no Empower option, and the button says why', () => {
+    const r = act('free-magic', { ap: 1, luck: 1 }), t = at(r);
+    expect(why(r)).toMatch(/without spending NRG/);
+    expect(legal.actions(t.s, t.id('A')).find((b) => b.id.startsWith(`power:${BOLT}`))!.opts![0].no).toMatch(/without spending NRG/);
+    expect(t.no(`power:${BOLT}@${r}#act.cast`, 'B')).toBeNull();
+  });
+  it('tal.wizard.spell-echo (3034): a rule that costs NRG allows it for its own NRG, and so does one that says so', () => {
+    const r = act('echo', { ap: 1, nrg: 2 }), t = at(r).dice([20, 15], [6, 3], [6, 4]).act(`power:${BOLT}@${r}#act.cast`, 'B', { opts: ['emp:0'] });
+    expect([lost(t, 'B'), 9 - t.u('A').nrg, t.left]).toEqual([7, 3, 0]);
+    expect(why(act('generous', { ap: 1 }, { empower: true }))).toBeNull();
+  });
+  it('op cast: none with nrg: 0, unless empower: true. ap: 0 alone changes nothing', () => {
+    const ids = (name: string, x: One): string[] => {
+      const r = rule(name, { acts: [{ id: 'go', name, cost: {}, do: [{ op: 'cast', p: `'${BOLT}'`, may: true, ...x } as Op] }] });
+      const t = put(['A..B'], { A: caster([], { rules: [r] }), B: foe() }).start('A').say('no').act(`ability:${r}#act.go`);
+      return t.asked[0].options.map((o) => o.id);
+    };
+    expect([ids('c1', { nrg: 0 }), ids('c2', { nrg: 0, empower: true }), ids('c3', { ap: 0 })]).toEqual([[`${BOLT}|-1`, 'no'], [`${BOLT}|-1`, `${BOLT}|0`, 'no'], [`${BOLT}|-1`, `${BOLT}|0`, 'no']]);
+  });
+});
+
+describe('backlash (8.2)', () => {
+  standIns({
+    [BOLT]: { target: [{ t: 'unit', who: 'enemy' }], do: [{ op: 'damage', to: 'tgt', roll: '1d6', type: 'arcane' }] },
+    [SPARK]: { target: [{ t: 'self' }], do: [{ op: 'thp', to: 'self', n: 2 }] },
+    [THORN]: { target: [{ t: 'unit', who: 'enemy' }], do: [{ op: 'damage', to: 'tgt', roll: '1d6', type: 'piercing' }] },
+    [CHAOS]: { target: [{ t: 'unit', who: 'enemy', range: 4 }], do: [{ op: 'damage', to: 'tgt', roll: '1d6', type: 'fire' }] },
+    [SPIKE]: { target: [{ t: 'unit', who: 'enemy' }], do: [{ op: 'damage', to: 'tgt', roll: '1d6', type: 'psychic' }] },
+  });
+  it('rule.8-2.arcane-mishaps.arcane-rebound (5411): "Target: Self" could target the caster, and "1 enemy" could not', () => {
+    const go = (p: string, ...on: string[]): Table => put(['A..B'], { A: caster([p]), B: foe() }).start('A').dice([20, 1], [6, 6]).act(`power:${p}`, ...on);
+    expect([go(SPARK).u('A').thp, lost(go(BOLT, 'B'), 'A')]).toEqual([2, 0]);
+  });
+  it('rule.8-2.primal-backlash.wild-cry (5431): the Beast within 6" of a Group at peace becomes hostile, and the rest of the Group does not', () => {
+    const t = put(['A..W.....V', 'B.G.......'], { A: caster([THORN]), W: { m: 'mon.dire-wolf', asleep: true }, G: { m: 'mon.goblin', asleep: true }, V: { m: 'mon.dire-wolf', asleep: true }, B: foe() } as never);
+    t.set((s) => { s.groups[0].mild = ['all', 'all']; }).start('A').dice([20, 1], [6, 4]).act(`power:${THORN}`, 'B');
+    const hostile = (x: string): boolean => isEnemy(t.s, t.u(x), t.u('A'));
+    expect([t.s.groups[0].awake, hostile('W'), hostile('G'), hostile('V')]).toEqual([true, true, false, false]);
+  });
+  it('rule.8-2.primal-backlash.wild-cry (5431): a Group of nothing else is no longer at peace at all, and one 7" away sleeps on', () => {
+    const cry = (n: number): Table => put([`A${'.'.repeat(n - 1)}W....`, 'B.....'], { A: caster([THORN]), W: { m: 'mon.dire-wolf', asleep: true }, B: foe() }).set((s) => { s.groups[0].mild = ['all', 'all']; }).start('A').dice([20, 1], [6, 4]).act(`power:${THORN}`, 'B');
+    expect([cry(6), cry(7)].map((t) => [t.s.groups[0].awake, !!t.s.groups[0].mild])).toEqual([[true, false], [false, true]]);
+  });
+  it('rule.8-2.psychic-feedback.psychic-whiplash (5455, 1791): a Knocked Out ally within 3" marks a Wound, and one 4" away does not', () => {
+    const go = (row: string): number => put([row], { A: caster([SPIKE]), B: foe(), C: { plain: [0, 0, 0, 0] } }).set((s) => { s.units.find((u) => u.name === 'C')!.hp = 0; }).start('A').dice([20, 1], [6, 6]).act(`power:${SPIKE}`, 'B').u('C').wounds;
+    expect([go('C..A..B'), go('C...A..B')]).toEqual([1, 0]);
+  });
+  it('rule.8-2.sorcerous-backlash.chaotic-echo (5442): two echoes in reach are used up by one Power, and one out of reach waits', () => {
+    // N stands 6" from S and T, who are 12" from each other and so do not use up each other's echo. U is 24" from N.
+    const t = put(['S.....N.....T.................U.', '..B.......D.................E...'], { S: caster([CHAOS]), T: caster([CHAOS]), U: caster([CHAOS]), N: caster([BOLT], { plain: [0, 0, 20, 0] }), B: foe(), D: foe(), E: foe() });
+    for (const [who, on] of [['S', 'B'], ['T', 'D'], ['U', 'E']]) t.start(who).dice([20, 1], [6, 4], [6, 2]).act(`power:${CHAOS}`, on).end();
+    expect((t.s.scen.$echo as unknown[]).length).toBe(3);
+    t.start('N').dice([20, 2]).act(`power:${BOLT}`, 'B');
+    expect([(t.evs('cast.result').at(-1) as One).ok, (t.s.scen.$echo as unknown[]).length]).toEqual([false, 1]);
+    t.dice([20, 2], [6, 3]).act(`power:${BOLT}`, 'B');
+    expect((t.evs('cast.result').at(-1) as One).ok).toBe(true);
+  });
+  it('rule.8-2.sorcerous-backlash.uncontrolled-surge (5439): Weakened after the Sorcery, and only on a 1', () => {
+    const go = (n: number): string[] => put(['A..B'], { A: caster([CHAOS]), B: foe() }).start('A').dice([20, 1], [6, n], [6, 2]).act(`power:${CHAOS}`, 'B').u('A').cond.map((c) => c.c);
+    expect([go(1), go(4)]).toEqual([['weakened'], []]);
+  });
+});
+
+describe('climbFree in the rule of a zone (4659)', () => {
+  // The Rope hangs at (4, 0), 2" high. The other face, (3, 2), has handholds and no Rope.
+  const at = (spd: number, x: number, y: number): Table => {
+    const rows = ['....2', '.....', '...2.'].map((r, j) => (j === y ? `${r.slice(0, x)}A${r.slice(x + 1)}` : r));
+    const t = put([...rows, 'B....'], { A: hero([], [0, 0, 0, 0], { spd }), B: foe() }).set((s) => { const m = { ...s.map, tags: s.map.tags.slice() }; m.tags[2 * m.w + 3] |= TAG.climbable; s.map = m; });
+    return run(t, [{ op: 'zone', at: 'point', until: 'adventure', terrain: { tags: ['climbable'] } }, { op: 'zone', at: 'point', shape: { aura: 1 }, until: 'adventure', rule: { name: 'Rope', mods: [{ q: 'climbFree', v: 'all' }] } }], 4, 0).start('A');
+  };
+  const goes = (t: Table, x: number, y: number): boolean => { try { t.dice().move(x, y); return t.u('A').sq === t.sq(x, y); } catch { return false; } };
+  it('gear.rope (4659): a Move that starts away from the Rope climbs it for 1" per 1", and without a Check', () => {
+    // 2" to the foot of it, 1" across, and 2" up.
+    expect([goes(at(5, 1, 0), 4, 0), goes(at(4, 1, 0), 4, 0)]).toEqual([true, false]);
+  });
+  it('gear.rope (4659): another face climbed in the same Move from beside the Rope costs 2" per 1" and needs the STR Check', () => {
+    // (3, 1) is beside the Rope. The other face is 1" across and 2" up: 5".
+    expect(goes(at(4, 3, 1), 3, 2)).toBe(false);
+    const t = at(5, 3, 1).dice([20, 15, 'Climb']).move(3, 2);
+    expect([t.u('A').sq, t.left]).toEqual([t.sq(3, 2), 0]);
+  });
+});
+
+describe('op spring (4658)', () => {
+  const pole = (): string => rule('pole', { acts: [{ id: 'go', name: 'Pole', cost: { ap: 1 }, target: [{ t: 'point', range: 2 }], do: [{ op: 'spring', at: 't0', r: 2 }] }] });
+  const snare = (tags: RuleSpec['tags']): RuleSpec => ({ name: 'Pit trap', tags, on: [{ at: 'enters', who: 'any', once: 'adventure', whole: true, do: [{ op: 'damage', to: 'area', roll: '1d6', type: 'piercing', noDodge: true }, { op: 'cond', to: 'self', c: 'prone' }, { op: 'endZone' }] }] });
+  const at = (tags: RuleSpec['tags'], x: number, row = 'A......B'): Table => run(put([row, '........'], { A: hero([], [0, 0, 0, 0], { rules: [pole()], ap: 9 }), B: foe(), ...(row.includes('C') ? { C: hero([], [0, 0, 0, 0]) } : {}) }), [{ op: 'zone', at: 'point', shape: { aura: 1 }, until: 'adventure', rule: snare(tags) }], x, 0).start('A');
+  const go = (t: Table): Table => t.act(`ability:${pole()}#act.go`, [1, 0]);
+  it('gear.pole-10-foot (4658): a trap within 2" of the end goes off against nobody, and is spent', () => {
+    const t = go(at(['trap'], 3).dice());
+    expect([lost(t, 'A'), t.u('A').cond.length, t.s.zones.length]).toEqual([0, 0, 0]);
+    t.move(3, 0);
+    expect(lost(t, 'A')).toBe(0);
+  });
+  it('gear.pole-10-foot (4658): only the user is spared, even inside it', () => {
+    const t = go(at(['trap'], 1, 'AC.....B').dice([6, 4]));
+    expect([lost(t, 'A'), lost(t, 'C'), t.u('A').cond.length, t.left]).toEqual([0, 4, 0, 0]);
+  });
+  it('gear.pole-10-foot (4658): not a trap more than 2" away, nor what is no trap', () => {
+    // The near edge of the zone at 5 is (4, 0), 3" from the end.
+    for (const t of [at(['trap'], 5), at(undefined, 3)]) {
+      go(t.dice());
+      expect(t.s.zones).toHaveLength(1);
+      t.dice([6, 3]).move(4, 0);
+      expect([lost(t, 'A'), t.u('A').cond.map((c) => c.c)]).toEqual([3, ['prone']]);
+    }
+  });
+  it('gear.pole-10-foot (4658): an object of the kind trap too, once', () => {
+    const r = rule('plate', { name: 'Floor plate', on: [{ at: 'moveEnd', who: 'any', within: 1, once: 'adventure', do: [{ op: 'damage', to: 'self', roll: '1d4', type: 'piercing', noDodge: true }, { op: 'object', how: 'set', x: { sprung: 1 } }] }] });
+    const t = put(['A......B'], { A: hero([], [0, 0, 0, 0], { rules: [pole()], ap: 9 }), B: foe() });
+    t.run((g) => { addObj(g, { kind: 'trap', key: 'plate', name: 'Floor plate', at: t.sq(3, 0), rule: r } as never); }).start('A').dice();
+    go(t).move(2, 0);
+    expect([lost(t, 'A'), t.s.objs[0].x?.sprung]).toEqual([0, 1]);
+  });
+});
+
+describe('zones that hear', () => {
+  const OIL: RuleSpec = { name: 'Oil', on: [{ at: 'damaged', who: 'any', if: "in(e('types'), 'fire')", do: [{ op: 'damage', to: 'zone', roll: '1d4', type: 'fire', noDodge: true }] }] };
+  const burn: Op = { op: 'damage', to: 'nearest(any(point, 9))', roll: '1', type: 'fire', noDodge: true };
+  it('gear.oil (4657): the fire of its own rule does not set it off again for the others in it, and that of another area does', () => {
+    const t = put(['.AB.....'], { A: hero([], [0, 0, 0, 0]), B: foe() });
+    run(t, [{ op: 'zone', at: 'point', shape: { burst: 1 }, until: 'adventure', rule: OIL }], 1, 0).dice([4, 2]);
+    run(t, [burn], 1, 0);
+    expect([lost(t, 'A'), lost(t, 'B'), t.left]).toEqual([3, 2, 0]);
+  });
+  it('gear.oil (4657): one pool sets off another that overlaps it, and each burns once', () => {
+    const t = put(['.A......'], { A: hero([], [0, 0, 0, 0]) });
+    for (const _ of [1, 2]) run(t, [{ op: 'zone', at: 'point', shape: { burst: 1 }, until: 'adventure', rule: { name: `Oil ${_}`, on: [{ ...OIL.on![0], whole: true, do: [...OIL.on![0].do, { op: 'endZone' }] }] } }], 1, 0);
+    run(t.dice([4, 2], [4, 2]), [burn], 1, 0);
+    expect([lost(t, 'A'), t.left, t.s.zones.length]).toEqual([1 + 2 + 2, 0, 0]);
+  });
+  const LOOK = (): string => rule('look', { acts: [{ id: 'look', name: 'Look', cost: {}, interact: true, open: true, do: [] }] });
+  const bell = (whole: boolean, x: number): boolean => {
+    const t = put(['A...B'], { A: hero([], [0, 0, 0, 0]), B: foe() });
+    t.run((g) => { addObj(g, { kind: 'chest', key: 'box', name: 'Box', at: t.sq(1, 0), rule: LOOK() } as never); });
+    run(t, [{ op: 'zone', at: 'point', until: 'adventure', rule: { name: 'Bell', on: [{ at: 'interacted', who: 'any', ...(whole ? { whole: true } : {}), do: [{ op: 'endZone' }] }] } }], x, 0).start('A');
+    t.act(`interact:0:${LOOK()}#act.look`);
+    return !t.s.zones.length;
+  };
+  it('gear.bell (4639): with whole: true, a zone hears that an object in it is used from outside, but not one beside it', () => {
+    expect([bell(true, 1), bell(true, 2), bell(false, 1)]).toEqual([true, false, false]);
+  });
+});
+
+describe('five permanent special items (3389)', () => {
+  it('rule.7-2 (3389): a sixth cannot be taken in hand during an adventure, and a mundane weapon can', () => {
+    const l = ['itm.cloak-of-eternity@back', 'itm.boots-of-the-infinite-gale@feet', 'itm.belt-of-the-titans@waist', 'itm.amulet-of-immortality@neck', 'itm.hanged-mans-knucklebone@ring1'];
+    const items = [...l, 'itm.ember-dagger', 'wpn.dagger'].map((x) => { const [e, slot] = x.split('@'); return { e, q: 1, ...(slot ? { slot } : {}) }; });
+    const at = (drop: number): Table => put(['A...B'], { A: { plain: [9, 9, 9, 9], rec: { items: items.slice(drop) } }, B: foe() }).start('A');
+    expect(() => gear(at(0), { main: 5 })).toThrow(/5 permanent/);
+    expect(gear(at(0), { main: 6 }).u('A').weapons).toHaveLength(1);
+    expect(gear(at(1), { main: 4 }).u('A').weapons).toHaveLength(1);
+  });
+});
+
+/* What the auditors of gear, the classes, and Tier 1 asked for. */
+
+/** The same, as a program of this entry and against somebody. */
+const runAs = (t: Table, ent: string, ops: Op[], on = 'A'): Table => {
+  const id = `${ent}#extra${nth++}`; C.addProg(id, ent, ops);
+  return t.run((g) => g.push('prog', { c: { self: t.id('A'), tgt: t.id(on), by: t.id('A'), own: t.id('A'), it: -1, src: -1, ent, names: { point: t.sq(1, 0) } }, ps: [{ p: id, i: 0 }] }));
+};
+const at = (t: Table, who: string): number => t.u(who).sq % t.s.map.w;
+
+describe('the facts of a Check', () => {
+  const SEEK = (): string => rule('seek', { acts: [{ id: 'seek', cost: {}, interact: true, open: true, reach: 9, do: [{ op: 'check', who: 'self', ab: 'INT', about: 'search' }] }] });
+  /** Two objects of one key, at 1 and 3. How many d20 does a Check about each roll? */
+  const looks = (r: RuleSpec, v?: number): number[] => [0, 1].map((o) => {
+    const how = SEEK(), t = put(['A....B'], { A: hero([], [0, 0, 0, 0]), B: foe() });
+    t.run((g) => { for (const x of [1, 3]) addObj(g, { kind: 'marker', key: 'twin', name: 'Clue', at: t.sq(x, 0), acts: [`${how}#act.seek`] } as never); });
+    runAs(t, ID.slice(0, -1), [{ op: 'grant', to: 'self', until: 'adventure', rule: rule('glass', r), ...(v === undefined ? {} : { v: { at: `at('point')` } }) }]);
+    t.start('A').dice([20, 5], [20, 6]).act(`interact:${o}:${how}#act.seek`);
+    const n = 2 - t.left; t.free(); return n;
+  });
+  it("gear.magnifying-glass (4650): at('obj') is the very object that the Check is about, not one of its kind", () => {
+    expect(looks({ mods: [{ q: 'checkAdv', if: "kind == 'interact' && adj(self, at('obj'))" }] })).toEqual([2, 1]);
+  });
+  it('gear.chalk (4642): and so it can be compared with a place that was marked', () => {
+    expect(looks({ mods: [{ q: 'checkAdv', if: "kind == 'interact' && at('obj') == v('at')" }] }, 1)).toEqual([2, 1]);
+  });
+  /** The total of a STR Check that a zone of this Power asks for, on a roll of 12. */
+  const zoned = (ent: string): number => {
+    const t = put(['A...B'], { A: hero([], [0, 0, 0, 0]), B: foe({ rules: ['tal.wizard.arcane-resistance'] }) });
+    runAs(t, ent, [{ op: 'zone', at: 'tgt', shape: { burst: 1 }, until: 'adventure', rule: { name: 'Snare', on: [{ at: 'actStart', who: 'any', do: [{ op: 'check', who: 'self', ab: 'STR' }] }] } }], 'B');
+    t.dice([20, 12]).start('B');
+    return Number(t.evs('check').at(-1)!.total);
+  };
+  it('tal.wizard.arcane-resistance (3036): the zone of an Arcane Spell asks for a Check of that Spell, and that of another Power does not', () => {
+    expect([zoned('pow.arcane.arcane-snare'), zoned('pow.druidic.entangling-roots')]).toEqual([14, 12]);
+  });
+});
+
+describe('an item whose use is an Interact (4635)', () => {
+  it('rule.7-16 (4635): noUse interact stops it, and not one with a cost of its own', () => {
+    const t = put(['A...B'], { A: hero(['gear.holy-water', 'gear.caltrops'], [0, 0, 0, 0], { rules: [rule('hands off', { mods: [{ q: 'noUse', v: 'interact' }] })] }), B: foe() }).start('A');
+    expect([t.no('item:0', { at: [3, 0] }), t.no('item:1', [1, 0])]).toEqual(['hands off prevents that.', null]);
+  });
+});
+
+describe('PowerSpec.mods: what a Power says of itself', () => {
+  const L = 'pow.arcane.spell-lance', PLAIN = 'pow.divine.dawnbolt', one = [{ t: 'unit' as const, who: 'any' as const, range: 24 }];
+  standIns({
+    [L]: { target: one, mods: [{ q: 'ignoreCover' }], do: [{ op: 'damage', to: 't0', roll: '1d12', type: 'arcane' }] },
+    [PLAIN]: { target: one, do: [{ op: 'damage', to: 't0', roll: '1d8', type: 'holy' }] },
+  });
+  const field = (dark: boolean): Table => table({ rows: ['A.C.B'], dark, who: { A: caster([L, PLAIN]), C: hero([], [0, 0, 0, 0]), B: foe() } } as never).start('A');
+  /** How many d20 and damage dice it rolls. */
+  const dice = (p: string, sides: number, dark: boolean): number[] => {
+    for (const [c, d] of [[1, 1], [1, 2], [2, 1], [2, 2]]) {
+      const t = field(dark).dice(...Array.from({ length: c }, () => [20, 15] as [number, number]), ...Array.from({ length: d }, () => [sides, 3] as [number, number]));
+      try { t.act(`power:${p}`, 'B'); } catch { continue; }
+      if (t.left === 0) return [c, d];
+    }
+    return [];
+  };
+  it('pow.arcane.spell-lance (5636): the Cover of somebody on the line counts neither for its Casting Check nor for its damage', () => {
+    expect(dice(L, 12, false)).toEqual([1, 1]);
+  });
+  it('pow.arcane.spell-lance (5636, R-219): the Cover of Darkness counts for both', () => {
+    expect(dice(L, 12, true)).toEqual([2, 2]);
+  });
+  it('pow.divine.dawnbolt (816): another Power of the same caster meets the Cover', () => {
+    expect(dice(PLAIN, 8, false)).toEqual([2, 2]);
+  });
+  it('pow.arcane.spell-lance (5636): the forecast agrees', () => {
+    const t = field(false), look = (p: string): number => preview(t.s, t.id('A'), { k: 'power', p, sel: [{ u: [t.id('B')] }] } as never).check!;
+    // 12 or more on one d20, and on both of two.
+    expect(look(L)).toBeCloseTo(9 / 20); expect(look(PLAIN)).toBeCloseTo(81 / 400);
+  });
+  it('refuses what is not asked about one Power, and limits', () => {
+    const bad = (m: One): (() => void) => () => C.addPower('pow.arcane.nothing', { id: 'pow.arcane.nothing', do: [], mods: [m] } as never);
+    expect(bad({ q: 'range', v: 6 })).toThrow(/mods of a Power/);
+    expect(bad({ q: 'dmg', v: 1, once: 'round' })).toThrow(/mods of a Power/);
+  });
+});
+
+describe('the window step', () => {
+  const guard = (on: 'step' | 'enter'): string => rule(`grasp ${on}`, { reacts: [{ id: 'g', name: 'Grasp', on, cost: {}, protects: 'none', if: 'enemy(self, by) && dist(self, by) <= 12', do: [{ op: 'halt', who: 'by' }] }] });
+  const go = (on: 'step' | 'enter', how: (t: Table) => Table): number => at(how(put(['A.............B...'], { A: hero([], [0, 0, 0, 0], { rules: [guard(on)] }), B: foe({ ap: 3, rules: [rule('long shift', { mods: [{ q: 'custom', v: 3, if: "e('k') == 'shiftAction'" }] })] }) }).start('B').say(`${guard(on)}#react.g`, 'Grasp')), 'B');
+  it("pow.druidic.natures-grasp (6874, 6876): opens at each step of a Shift and of a Move, while 'enter' leaves a Shift alone", () => {
+    expect([go('step', (t) => t.shift(11, 0)), go('step', (t) => t.move(9, 0)), go('enter', (t) => t.shift(11, 0)), go('enter', (t) => t.move(9, 0))]).toEqual([12, 12, 11, 12]);
+  });
+  it('pow.druidic.natures-grasp (6874, R-207): not for a Push or a Pull', () => {
+    const t = put(['A.............B'], { A: hero([], [0, 0, 0, 0], { rules: [guard('step')] }), B: foe() }).say('Grasp');
+    runAs(t, ID.slice(0, -1), [{ op: 'pull', to: 'tgt', d: 4 }], 'B');
+    expect([at(t, 'B'), count(t, 'Shift') + count(t, 'Move')]).toEqual([10, 0]);
+  });
+});
+
+describe('forced movement inside an area', () => {
+  /** A marker at 1, 2" around it, and an enemy at 2 who is moved 3" away. */
+  const shoved = (x: One, d = 3, from = 2): [number, number] => {
+    const t = put([`A${'.'.repeat(from - 1)}B.......`], { A: hero([], [0, 0, 0, 0]), B: foe() });
+    runAs(t, ID.slice(0, -1), [{ op: 'zone', at: 'point', shape: { aura: 2 }, until: 'adventure', rule: { name: 'Caltrops', on: [{ at: 'enters', who: 'enemy', ...x, do: [{ op: 'halt', who: 'self' }, { op: 'endZone' }] }] } }]);
+    runAs(t, ID.slice(0, -1), [{ op: 'push', to: 'tgt', d }], 'B');
+    return [at(t, 'B'), t.s.zones.length];
+  };
+  it('gear.caltrops (4640): with inside, a push from one space within to another is stopped in the first, and without it is none that enters', () => {
+    expect([shoved({ inside: true }), shoved({})]).toEqual([[3, 0], [5, 1]]);
+  });
+  it('gear.snare (4651): with inside, a push that leaves at once enters nothing', () => {
+    expect(shoved({ inside: true }, 2, 3)).toEqual([5, 1]);
+  });
+  it('gear.caltrops (4640): with inside, a step within the area on foot counts too, and one from outside as before', () => {
+    const walk = (from: number, to: number): number => {
+      const t = put([`A${'.'.repeat(from - 1)}B.......`], { A: hero([], [0, 0, 0, 0]), B: foe({ rules: [rule('sly', { mods: [{ q: 'noProvoke' }] })] }) });
+      runAs(t, ID.slice(0, -1), [{ op: 'zone', at: 'point', shape: { aura: 2 }, until: 'adventure', rule: { name: 'Caltrops', on: [{ at: 'enters', who: 'enemy', inside: true, do: [{ op: 'halt', who: 'self' }] }] } }]);
+      return at(t.start('B').move(to, 0), 'B');
+    };
+    expect([walk(2, 5), walk(6, 2)]).toEqual([3, 3]);
+  });
+  it('inside belongs to the hook enters', () => { expect(() => rule('bad', { on: [{ at: 'leaves', inside: true, do: [] }] })).toThrow(/inside/); });
+  it('forcedEnd (4651) carries the way: passed(adj) is whom they came beside, and nobody else', () => {
+    const t = put(['AB......', '....C..D'], { A: hero([], [0, 0, 0, 0]), B: foe({ rules: [rule('trail', { on: [{ at: 'forcedEnd', do: [{ op: 'lose', to: 'passed(adj)', roll: '2' }] }] })] }), C: foe(), D: foe() });
+    runAs(t, ID.slice(0, -1), [{ op: 'push', to: 'tgt', d: 3 }], 'B');
+    expect([at(t, 'B'), lost(t, 'C'), lost(t, 'D')]).toEqual([4, 2, 0]);
+  });
+});
+
+describe('a granted attack that may be a Sweep (3595)', () => {
+  /** What A, with these weapons, is offered beside these enemies. */
+  const offer = (items: string[], rows: string[], x: Partial<Extract<Op, { op: 'attack' }>> = {}): Table => {
+    const who: Record<string, One> = { A: hero(items, [3, 0, 0, 0]), B: foe() };
+    if (rows.join('').includes('D')) who.D = foe();
+    const t = put(rows, who); t.stop = true;
+    return runAs(t, ID.slice(0, -1), [{ op: 'attack', who: 'self', at: 'choose', how: 'melee', with: 'atk.weapon', free: true, chain: false, may: true, ...x }], 'B');
+  };
+  const names = (t: Table): string[] => t.ask!.options.map((o) => o.label);
+  const TWO = ['BA......', '.D......'];
+  it('tal.fighter.commanding-presence (2778, 3595): all enemies within reach, one base die with Disadvantage, and the result to each', () => {
+    const t = offer(['wpn.great-falchion'], TWO), o = t.ask!.options.find((x) => /Sweep/.test(x.label))!;
+    expect(names(t)).toHaveLength(4);
+    t.stop = false;
+    // 1d10 slashing + STR 3 (3656), and the lower of two dice counts.
+    t.dice([10, 9], [10, 4]).answer(o.id);
+    expect([lost(t, 'B'), lost(t, 'D'), t.left]).toEqual([7, 7, 0]);
+  });
+  it('tal.fighter.commanding-presence (2778): no Sweep with a weapon without it, against one enemy, or where the rule names the target', () => {
+    for (const t of [offer(['wpn.longsword'], TWO), offer(['wpn.great-falchion'], ['BA......', '........']), offer(['wpn.great-falchion'], TWO, { at: 'tgt' })]) expect(names(t).some((x) => /Sweep/.test(x))).toBe(false);
+  });
+});
+
+describe("noUse 'attack' and the AP that an ability spends on one (7286)", () => {
+  const HIT: Op = { op: 'attack', who: 'self', at: 't0', how: 'melee' }, target = [{ t: 'unit' as const, who: 'enemy' as const, range: 'melee' as const }];
+  let arts = '', lapse = '', cheap = '', counter = '';
+  beforeAll(() => {
+    arts = rule('arts', { acts: [
+      { id: 'paid', name: 'Paid', cost: { ap: 2 }, target, do: [HIT] },
+      { id: 'after', name: 'After a Shift', cost: { ap: 1 }, target, do: [{ op: 'if', if: 'self.hp > 0', then: [HIT] }] },
+      { id: 'free', name: 'Free', cost: { ap: 1 }, target, do: [{ ...HIT, free: true }] },
+      { id: 'nothing', name: 'For nothing', cost: {}, target, do: [HIT] },
+      { id: 'either', name: 'Either', cost: { ap: 1 }, target, do: [{ op: 'choose', title: 'Attack or rest', opts: [{ label: 'Attack', do: [HIT] }, { label: 'Rest', do: [{ op: 'heal', to: 'self', roll: '1' }] }] }] },
+      { id: 'other', name: 'Other', cost: { ap: 1 }, target, do: [{ op: 'damage', to: 't0', roll: '1', type: 'fire' }] },
+    ] });
+    lapse = rule('lapse', { mods: [{ q: 'noUse', v: 'attack reflex' }] });
+    cheap = rule('cheap', { mods: [{ q: 'costAp', v: -2, if: "e('kind') == 'ability'" }] });
+    counter = rule('counter', { reacts: [{ id: 'back', name: 'Strike back', on: 'declare', cost: { ap: 1 }, limit: 'round', protects: 'none', after: true, if: 'atk.melee && enemy(self, by)', do: [{ op: 'attack', who: 'self', at: 'by', how: 'melee' }] }] });
+  });
+  const at = (...rules: string[]): Table => put(['AB'], { A: hero(['wpn.longsword'], [3, 0, 0, 0], { ap: 4, rules: [arts, ...rules] }), B: foe() }).start('A');
+  const no = (t: Table): (string | null)[] => ['paid', 'after', 'free', 'nothing', 'either', 'other'].map((x) => t.no(`ability:${arts}#act.${x}`, 'B'));
+  it('pow.psychic.lapse (7286): AP cannot be spent on an attack inside an ability, and everything else stays legal', () => {
+    expect(no(at())).toEqual([null, null, null, null, null, null]);
+    const t = at(lapse), why = 'lapse prevents that.';
+    expect(no(t)).toEqual([why, why, null, null, null, null]);
+    expect(legal.actions(t.s, t.id('A')).filter((b) => b.no === why).map((b) => b.id).filter((x) => x.startsWith('ability:'))).toEqual([`ability:${arts}#act.paid`, `ability:${arts}#act.after`]);
+  });
+  it('pow.psychic.lapse (7286): an ability that a rule makes free spends no AP', () => {
+    const t = at(lapse, cheap);
+    expect(no(t)).toEqual([null, null, null, null, null, null]);
+    expect(legal.actions(t.s, t.id('A')).find((b) => b.id === `ability:${arts}#act.paid`)?.no).toBeUndefined();
+  });
+  it('pow.psychic.lapse (7286): nor on an attack that a Reaction makes', () => {
+    const go = (...rules: string[]): number => { const t = put(['AB'], { A: hero(['wpn.longsword'], [3, 0, 0, 0]), B: foe({ plain: [3, 0, 0, 0], ap: 3, rec: { items: [{ e: 'wpn.longsword', q: 1 }] }, rules: [counter, ...rules] }) }).start('A').say('Strike back').free().act('attack:0', 'B'); return t.evs('attack').length; };
+    expect(go(lapse)).toBe(1);
+    expect(go()).toBe(2);
+  });
+});
+
+describe('a Trip is no attack, and is measured by the weapon (1719, 1727)', () => {
+  const at = (row: string, mods: RuleSpec['mods'] = []): (string | null)[] => { const t = put([row], { A: hero(['wpn.quarterstaff'], [3, 0, 0, 0], { rules: [rule(`far${row}${JSON.stringify(mods)}`, { mods })] }), B: foe() }).start('A'); return [t.no('attack:0', 'B'), t.no('trip:0', 'B')]; };
+  it('pot.t2.potion-of-growth (4225): melee attacks within 3", and the Trip as before', () => {
+    const far: RuleSpec['mods'] = [{ q: 'reach', v: 3, if: 'atk.attack' }];
+    expect(at('A..B..')).toEqual(['Out of reach.', 'Out of reach.']);
+    expect(at('A..B..', far)).toEqual([null, 'Out of reach.']);
+    expect(at('AB....', far)).toEqual([null, null]);
+    expect(at('A...B.', far)).toEqual(['Out of reach.', 'Out of reach.']);
+  });
+  it('rule.5-6 (1727): a longer melee distance of the weapon itself serves both', () => {
+    expect(at('A..B..', [{ q: 'reach', v: 3 }])).toEqual([null, null]);
+  });
+});
+
+describe('ignoreTerrain: the Checks of one cause of Slippery Terrain (2442)', () => {
+  let n = 0;
+  const at = (v: string, tag: 'slippery' | 'difficult', ...causes: CauseName[][]): Table => {
+    const t = put(['A......'], { A: hero([], [0, 0, 0, 0], { spd: 12, rules: [rule(`sure${n}`, { mods: [{ q: 'ignoreTerrain', v }] })] }) });
+    t.set((s) => { for (const c of causes) s.patches.push({ id: 900 + s.patches.length, cells: [1, 2, 3].map((x) => t.sq(x, 0)), addTags: TAG[tag], ...(c.length ? { cause: c.reduce((k, y) => k | CAUSE[y], 0) } : {}) }); s.terrKey = `voc-extra${n++}`; });
+    return t.start('A');
+  };
+  const checks = (v: string, ...causes: CauseName[][]): number => at(v, 'slippery', ...causes).free().move(4, 0).evs('check').length;
+  const SAILOR = 'wind rain ice shallow slippery-weather';
+  it('bg.sailor (2442): no Check on Slippery Terrain that the weather made, and one on any other', () => {
+    expect([checks(SAILOR, ['weather']), checks(SAILOR, ['ice']), checks(SAILOR, ['water'])]).toEqual([0, 0, 0]);
+    expect(checks('wind rain ice shallow', ['weather'])).toBeGreaterThan(0);
+    expect(checks(SAILOR, [])).toBeGreaterThan(0);
+    expect(checks('slippery-weather', ['ice'])).toBeGreaterThan(0);
+  });
+  it('bg.sailor (2442): oil on the wet ground asks for the Check all the same', () => {
+    expect(checks(SAILOR, ['weather'], [])).toBeGreaterThan(0);
+  });
+  it('bg.sailor (2442): Difficult Terrain that the weather made costs as much as ever', () => {
+    const left = (v: string): number => { const t = at(v, 'difficult', ['weather']); return legal.reachFor(t.s, t.u('A'), 'walk').cost[t.sq(3, 0)]; };
+    expect(left(SAILOR)).toBe(left('slippery'));
+    expect(left('weather')).toBeLessThan(left(SAILOR));
+  });
+  it('a cause that nobody knows is refused', () => {
+    expect(() => rule('mud', { mods: [{ q: 'ignoreTerrain', v: 'slippery-mud' }] })).toThrow(/slippery-mud/);
+  });
+});
+
+describe('hideCover: the Cover that counts for Hidden (2.8.4, R-138)', () => {
+  let n = 0;
+  const at = (row: string, word: string, bush = false): number => {
+    const t = put([row], { A: hero([], [0, 0, 0, 0], { rules: [rule(`sneak-${word}`, { mods: [{ q: 'hideDist', v: 0, if: `${word}(self, by)` }] })] }), B: foe(), ...(row.includes('C') ? { C: foe() } : {}) });
+    if (bush) t.set((s) => { s.patches.push({ id: 950, cells: [t.sq(0, 0)], type: 1 }); s.terrKey = `voc-hide${n++}`; });
+    return hideDistance(t.s, t.u('A'), t.u('B'));
+  };
+  it('rule.6-8.naturally-stealthy (2201): Cover Terrain does, and somebody on the sight line does not', () => {
+    expect([at('A....B', 'hideCover', true), at('A.C..B', 'hideCover', true)]).toEqual([0, 0]);
+    expect([at('A.C..B', 'hideCover'), at('A....B', 'hideCover')]).toEqual([2, 2]);
+    expect(at('A.C..B', 'cover')).toBe(0);
   });
 });

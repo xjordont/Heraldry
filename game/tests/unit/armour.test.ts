@@ -93,9 +93,8 @@ describe('Item Qualities (7.11)', () => {
     expect(D.armour(it1('arm.mail-shirt', 'qual.a.masterwork'))?.dexPen).toBe(-1);
     expect(itemName(db, it1('arm.mail-shirt', 'qual.a.masterwork'))).toBe('Masterwork Mail Shirt');
   });
-  // Engine gap (setup/create.ts): the finished profile counts as metal because of the quality itself, so "Metal only" never refuses these.
   for (const [name, q] of [['qual.a.palesteel (3774)', 'palesteel'], ['qual.a.adamantine (3780)', 'adamantine']] as const) {
-    it.fails(`${name}: only metal equipment can have it`, () => {
+    it(`${name}: only metal equipment can have it`, () => {
       expect(faults([it1('arm.gambeson', `qual.a.${q}`)])).toEqual(['item.quality']);
     });
   }
@@ -289,9 +288,9 @@ describe('Shields (7.12)', () => {
     expect([lost(t, 'A'), t.left]).toEqual([0, 0]);
   });
   for (const [name, id] of [['shd.main-gauche (4161)', 'shd.main-gauche'], ['shd.spiked-targe (4162)', 'shd.spiked-targe']] as const) {
-    // Engine gap: the adapter does not follow a shield's `weapon` field (wpn.main-gauche, wpn.spiked-targe), so the item arms nobody.
-    it.fails(`${name}: it is also a Light melee weapon that deals 1d4 piercing`, () => {
-      const t = table({ rows: ['.AB.....'], who: { A: hero([it1(id)], [3, 0, 0, 0]), B: foe([], [0, 0, 0, 0]) } }).start('A');
+    // 3587: a Finesse weapon uses "your **DEX** modifier instead of your **STR** modifier", and 4161 gives Finesse to the Main-Gauche alone.
+    it(`${name}: it is also a Light melee weapon that deals 1d4 piercing`, () => {
+      const t = table({ rows: ['.AB.....'], who: { A: hero([it1(id)], id === 'shd.main-gauche' ? [0, 3, 0, 0] : [3, 0, 0, 0]), B: foe([], [0, 0, 0, 0]) } }).start('A');
       expect(g(t, 'A').weapons[0]?.traits).toContain('light');
       t.dice([4, 3]).act('attack:0', 'B');
       expect(lost(t)).toBe(3 + 3);
@@ -302,8 +301,7 @@ describe('Shields (7.12)', () => {
     t.say('react.block').dice([10, 9], [4, 3, 'AV']).act('attack:0', 'B');
     expect(lost(t)).toBe(9);
   });
-  // Engine gap, as above: without a weapon in that hand there is nothing to Parry with.
-  it.fails('shd.main-gauche (4161): may Parry', () => {
+  it('shd.main-gauche (4161): may Parry', () => {
     const p = duel([it1('shd.main-gauche')]);
     p.stop = true; p.act('attack:0', 'B');
     expect(p.ask?.options.map((o) => o.label).join()).toMatch(/Parry/);

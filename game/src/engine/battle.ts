@@ -714,7 +714,7 @@ defOps({
 });
 
 /** Monsters of a group that have not activated this round. A Boss waits for Relentless Assault (10169). */
-const ready = (s: State, gr: GroupState): Unit[] => calm(gr) ? [] : gr.units.map((i) => s.units[i]).filter((u) => u.side === 2 && (u.at === 'in' || u.at === 'burrowed') && !u.acted && !u.still && u.hp > 0 && (!u.mon?.boss || !!u.x?.phased));
+const ready = (s: State, gr: GroupState): Unit[] => gr.units.map((i) => s.units[i]).filter((u) => (u.x?.riled || !calm(gr)) && u.side === 2 && (u.at === 'in' || u.at === 'burrowed') && !u.acted && !u.still && u.hp > 0 && (!u.mon?.boss || !!u.x?.phased));
 
 /** Takes somebody off the board who comes back (frame `back`): inside a Monster, which holds them by `rule` for as long, or under the ground. */
 function vanish(g: G, u: Unit, how: 'swallowed' | 'burrowed', by: Uid, ent: string, rule: { r: string; v?: Record<string, number> } | null): void {

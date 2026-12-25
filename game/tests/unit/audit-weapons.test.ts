@@ -601,3 +601,30 @@ describe('closing audit', () => {
     });
   }
 });
+
+// The second auditor's checks: the reroll of AD is counted by the item (3624, 3769).
+describe('second audit: Masterwork', () => {
+  const M = (e: string): Item => ({ e, qual: ['qual.a.masterwork'] });
+  const guard = (items: Item[]): Table => put(['.AB.....'], { A: hero(['wpn.longsword'], [6, 0, 0, 0], { ap: 3 }), B: { ...foe({ ap: 6 }, [3, 0, 0, 0], items), rec: { hpMax: 60, items: items.map((i) => (typeof i === 'string' ? { e: i, q: 1 } : { q: 1, ...i })) } } }).start('A');
+  it('mat.masterwork (3624, 3769): second audit: Chest and shield each reroll their own 1 in one Block, once in the round, and both are back in the next', () => {
+    const t = guard([M('arm.mail-shirt'), M('shd.round-shield')]), hit = (...d: [number, number, string?][]): number => { const was = t.u('B').hp; more(t).say('react.block').dice([10, 9], ...(d as [number, number][])).act('attack:0', 'B'); expect(t.left).toBe(0); return was - t.u('B').hp; };
+    // 9 + STR 6 = 15, less the AV of both dice.
+    expect(hit([6, 1], [6, 4, 'Masterwork'], [6, 1], [6, 3, 'Masterwork'])).toBe(15 - 4 - 3);
+    t.free().end().round().start('A');
+    expect(hit([6, 1], [6, 5, 'Masterwork'], [6, 1], [6, 6, 'Masterwork'])).toBe(15 - 5 - 6);
+  });
+  it('mat.masterwork (3624): second audit: the reroll of the armour does not use up that of the weapon', () => {
+    const t = guard([M('arm.mail-shirt'), q('wpn.mace', 'masterwork')]);
+    t.dice([10, 9], [6, 1], [6, 2, 'Masterwork']).act('attack:0', 'B');
+    expect(lost(t)).toBe(15 - 2);
+    t.end().start('B').dice([6, 1], [6, 4, 'Masterwork']).act('attack:0', 'A');
+    expect([t.left, lost(t, 'A')]).toEqual([0, 4 + 3]);
+  });
+  it('mat.masterwork (3624): second audit: a 1 on the exploding die is no base die, and of two 1s with Disadvantage the retained one is rolled again', () => {
+    const t = duel(hero([q('wpn.longsword', 'masterwork')])).dice([10, 10], [10, 1]).act('attack:0', 'B');
+    expect([t.left, lost(t)]).toEqual([0, 10 + 1 + 3]);
+    // The reroll is still there. The second attack has Disadvantage (5.7): both dice show 1, one 1 is retained, and it is rolled again.
+    more(t).dice([10, 1], [10, 1], [10, 6, 'Masterwork']).act('attack:0', 'B');
+    expect([t.left, lost(t)]).toEqual([0, 14 + 6 + 3]);
+  });
+});

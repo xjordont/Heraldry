@@ -1,3 +1,4 @@
+// Gunpowder (4213): the squares where a wooden object lies, which `where` needs and the vocabulary cannot name.
 // Alchemist's Tinder (4189): a whole terrain piece or a flammable object becomes a Light Source, which the vocabulary cannot say of a chosen square.
 import type { CustomFile } from '../../src/engine/custom.ts';
 import { distSq } from '../../src/engine/geom.ts';
@@ -13,6 +14,8 @@ export default {
     },
   },
   fns: {
+    /** Does an object that its scenario marked as wood lie on this square (4213)? */
+    potionWood: (c: ECtx, q: number): boolean => c.s.objs.some((o) => !o.gone && o.held < 0 && !!o.x?.wood && (o.cells ?? [o.sq]).includes(sqOf(q))),
     /** Does a flammable object stand on this square? */
     potionFlammable: (c: ECtx, q: number): boolean => c.s.objs.some((o) => !o.gone && !!o.x?.flammable && o.sq === sqOf(q)),
     /** Is square `q` within `r` inches of what was lit at `at`: the flammable object there, or else any part of the flammable piece. */

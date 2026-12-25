@@ -1,6 +1,7 @@
 // Monster Groups: placed at setup (9.2, 9.3, 10.6.6), held back for later, and sent by a scenario during play (11037).
 import { type G, type Handler } from '../engine/core.ts';
 import { C } from '../engine/content.ts';
+import type { ECtx } from '../engine/expr.ts';
 import { actor, enlist } from '../engine/actors.ts';
 import { D } from '../engine/data.ts';
 import { distHalf, nearestPlaces, canPlace } from '../engine/geom.ts';
@@ -57,6 +58,7 @@ export const beaten = (s: State, n: number): boolean => { const x = s.groups[n -
 export function setHostile(g: G, gr: GroupState, to: Hostile, side: Side, spare?: Side): void {
   const s = g.s, own = side === 1 ? 1 : 0;
   delete gr.mild; delete gr.hostileToAll;
+  for (const i of gr.units) if (s.units[i].x?.riled) delete s.units[i].x!.riled;
   if (to === 'all') gr.hostileToAll = true;
   else if (to === 'none') gr.mild = ['all', 'all'];
   else if (to !== 'parties') gr.mild = (to === 'party') === (own === 0) ? ['', 'all'] : ['all', ''];
@@ -113,9 +115,9 @@ export interface Reinforce {
 }
 const swarmed = (s: State, d: Reinforce): string[] => d.units.flatMap((x) => Array.from({ length: d.rest ? x.n : swarm(s, x.m, x.n, !!DEF.of(s)?.minionSwarm) }, () => x.m));
 /** Hidden Ferry (15452): the party that may still ignore the first reinforcement event of this adventure. */
-export function ferry(s: State): { side: Side; ent: string } | null {
+export function ferry(s: State, said: readonly number[] = []): { side: Side; ent: string } | null {
   const l = ((s.scen.carried as Record<string, unknown> | undefined)?.ferry ?? []) as { side: Side; n: number; ent: string }[], used = Number(s.scen.$ferry ?? 0);
-  return l.find((x) => used < x.n) ?? null;
+  return l.find((x) => used < x.n && !said.includes(x.side)) ?? null;
 }
 /** Why this event cannot resolve now, or null. */
 export function reinforceNo(s: State, d: Reinforce, again = false): string | null {
@@ -166,6 +168,11 @@ export function placeNpc(g: G, d: Npc): Unit | null {
   if (s.phase === 'setup') { stand(s, u, q); moved(s); touch(s); g.emit('place', { u: u.id, sq: q, z: u.z, how: 'setup' }); } else putAt(g, u, q, 'arrives');
   return u;
 }
+/** Is there anything for `core.arrivals` to do? Without it, the rule would stand in the order of simultaneous effects (3.6) for nothing. */
+export const FNS = {
+  dueNow: (c: ECtx): number => (c.s.groups.some((x) => x.x?.wait && x.x.round === c.s.round) ? 1 : 0),
+  lateNow: (c: ECtx): number => ((c.s.scen.$late as unknown as Late[] | undefined)?.some((x) => x.r !== c.s.round) ? 1 : 0),
+};
 /** The rule `core.arrivals`. */
 export const OPS: Record<string, Handler> = {
   /** End of the Monster Phase: placements that found no room try once more, in the phase after the one that failed (11039). */

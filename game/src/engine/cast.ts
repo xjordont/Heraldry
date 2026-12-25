@@ -12,8 +12,8 @@ import { capNo, did, useCaps } from './object.ts';
 import { besideZone, covered, dist, inZone, on, losToSq, squaresBeside, zoneCells } from './space.ts';
 import { effectOf, lookCtx, middle, rangeOfSpec, relation, resolveWho, selCells, selHits, selNo, shapeOf, unitChoices, unitNo } from './target.ts';
 import { addCond, attach, cut, endCond, freeAp, freeNrg, gear, helpless, human, isAlly, isEnemy, loseAp, loseNrg, spendAp, spendNrg, touchUsed } from './unit.ts';
-import { wakeGroup } from './move.ts';
-import type { ActSpec, Choice, DmgType, Obj, Op, PowerPick, PowerSpec, Sel, SizeCode, Sq, Src, State, TargetSpec, Tradition, Uid, Unit } from './types.ts';
+import { rile, wakeGroup } from './move.ts';
+import type { ActSpec, Choice, DmgType, Json, Obj, Op, PowerPick, PowerSpec, Sel, SizeCode, Sq, Src, State, TargetSpec, Tradition, Uid, Unit } from './types.ts';
 
 export const isScroll = (id: string): boolean => id.startsWith('scr.');
 export const info = (id: string): PowerProfile => (isScroll(id) ? D.scroll(id)! : D.power(id));
@@ -31,8 +31,10 @@ export function settleNames(s: State, c: Ctx): Ctx { for (const k in c.names ?? 
 export const specsOf = (spec: PowerSpec, emp = -1): TargetSpec[] => (emp >= 0 && spec.emp?.[emp]?.target) || spec.target || [];
 
 /** What a rule that casts a Power puts in the place of its printed costs. */
-export interface OwnCost { ap?: number; nrg?: number }
-export const actCost = (a: CAct): OwnCost => ({ ap: a.spec.cost.ap ?? 0, nrg: a.spec.cost.nrg ?? 0 });
+export interface OwnCost { ap?: number; nrg?: number; /** Its text allows Empower although it costs no NRG. */ emp?: boolean }
+export const actCost = (a: CAct): OwnCost => ({ ap: a.spec.cost.ap ?? 0, nrg: a.spec.cost.nrg ?? 0, ...(a.spec.power?.empower ? { emp: true } : {}) });
+/** 5360: a rule that grants a Power without spending NRG allows none of its Empower options, unless it says so. */
+export const empNo = (own: OwnCost | undefined): string | null => (own?.nrg === 0 && !own.emp ? 'It is cast without spending NRG, so it cannot be Empowered.' : null);
 const TRADS = ['arcane', 'divine', 'druidic', 'psychic', 'sorcery'];
 /** A Power by its id, or by the short name under which a Hero keeps a choice of creation ('spell-shield', 2355). No two Powers share one. */
 const powerId = (x: string): string => { if (!C.powers.has(x)) for (const t of TRADS) if (C.powers.has(`pow.${t}.${x}`)) return `pow.${t}.${x}`; return x; };
@@ -104,6 +106,7 @@ export function castDeclNo(s: State, u: Unit, d: { p: string; sel: Sel[]; emp?: 
   if (no) return no;
   const sp = C.powers.get(d.p)!.spec, emp = d.emp ?? -1;
   if (emp >= 0 && (!sp.emp?.[emp] || isScroll(d.p))) return 'No such Empower option.';
+  if (emp >= 0 && act) { const no = empNo(actCost(act)); if (no) return no; }
   const k = castCost(s, u, d.p, emp, undefined, act && actCost(act));
   if (freeAp(u, isScroll(d.p) ? 'scroll' : 'power') < k.ap) return `Needs ${k.ap} AP.`;
   if (freeNrg(u) < k.nrg) return `Needs ${k.nrg} NRG.`;
@@ -212,6 +215,9 @@ export function foretell(s: State, u: Unit, src: Src, progs: readonly (string | 
   if ((src.k === 'power' || src.k === 'scroll') && src.types.length && (asks(s, 'dmgType') || asks(s, 'dmg') || asks(s, 'bonusDice'))) src.types = typesOf(s, { u: u.id, sid: src.id, tgt: src.aff.length === 1 ? src.aff[0] : -1, ...(src.aff.length > 1 ? { tgs: [...src.aff] } : {}), base: src.types.map((type) => ({ n: 1, sides: 4, type })), flat: [], adv: [], dis: [], traits: [], why: '' }, src);
 }
 
+/** Chaotic Echoes that still wait for the next Power within 10" of where they were made (5442). */
+interface Echo { r: number; u: Uid; q: Sq }
+const echoes = (s: State): Echo[] => ([] as Echo[]).concat((s.scen.$echo ?? []) as unknown as Echo[]).filter((x) => x.r === s.round);
 interface CastWork { u: Uid; p: string; sel: Sel[]; item?: number; emp?: number; opts?: string[]; rx?: { sid: number; i: number; for: Uid }; paid?: 1; free?: 1; tag?: string; by?: string; own?: OwnCost; bonus?: { n: number; why: string }[]; rule?: string; sid: number; c: Ctx; r?: CheckResult; bl?: number; late?: number; [k: string]: any }
 
 defOps({
@@ -286,8 +292,9 @@ defOps({
       }
       case 3: {
         const r = (a.r = take(f) as CheckResult);
-        const echo = s.scen.$echo as { r: number; u: Uid; q: Sq } | undefined;
-        if (echo && echo.r === s.round && dist(s, u, { ...u, sq: echo.q, sz: 0 } as Unit) <= 20) { if (r.nat === 2 && r.ok && !r.auto) { r.ok = false; g.emit('note', { k: 'echo', u: u.id, ent: 'rule.8-2' }); } delete s.scen.$echo; }
+        const near = (x: Echo): boolean => dist(s, u, { ...u, sq: x.q, sz: 0 } as Unit) <= 20, all = echoes(s), left = all.filter((x) => !near(x));
+        // This is the next Power for every echo around it, and for no other (5442).
+        if (left.length < all.length) { if (r.nat === 2 && r.ok && !r.auto) { r.ok = r.crit = false; g.emit('note', { k: 'echo', u: u.id, ent: 'rule.8-2' }); } if (left.length) s.scen.$echo = left as unknown as Json; else delete s.scen.$echo; }
         const sorc = x.trad === 'sorcery';
         g.emit('cast.result', { u: u.id, src: a.sid, ent: a.p, ok: r.ok || sorc, checked: r.ok, crit: r.crit, fumble: r.fumble, total: r.total, nat: r.nat });
         if (r.ok && r.crit) g.fire('critCast', { u: u.id, src: a.sid, e: { tier: x.tier, trad: x.trad, kind: a.p, nat: r.nat } });
@@ -317,7 +324,7 @@ defOps({
         if (a.bsid !== undefined) { const b = a.bsid; delete a.bsid; g.push('srcEnd', { sid: b }); return; }
         f.step = 6;
         if (a.bl === 3) { const k = g.roll(6, 'Energy Overload', { u: u.id, ent: 'rule.8-2' }); loseNrg(g, u, k, 'Energy Overload'); }
-        if (a.bl === 4) s.scen.$echo = { r: s.round, u: u.id, q: u.sq };
+        if (a.bl === 4) s.scen.$echo = [...echoes(s), { r: s.round, u: u.id, q: u.sq }] as unknown as Json;
         if (a.bl === 6) attach(g, u, 'core.mark-of-chaos', u.id, { t: 'roundEnd', r: s.round });
         return;
       }
@@ -383,7 +390,6 @@ defOps({
       case 12: { take(f); f.step = 13; if (a.r!.crit && P.crit) g.push('prog', { c: a.c, ps: [{ p: P.crit, i: 0 }] }); return; }
       case 13: {
         take(f);
-        if (a.bl === 1) addCond(g, u, 'weakened', { by: -1, ent: 'rule.8-2' });
         a.ok = true; f.step = 20;
         if (a.r!.ok) touchUsed(u, `act:ok:${a.p}`);
         g.fire('castDone', { u: u.id, src: a.sid, tgt: src?.tg[0], e: { tier: x.tier, trad: x.trad, kind: a.p, harmful: src?.harmful ? 1 : 0, n: src ? Object.values(src.dealt).reduce((m, n) => m + n, 0) : 0, nat: a.r!.nat, ok: a.r!.ok ? 1 : 0, r: a.r!.crit ? 1 : 0, scroll: scr ? 1 : 0 } });
@@ -393,6 +399,8 @@ defOps({
       case 20: {
         take(f);
         f.step = 21;
+        // "After the Sorcery resolves" (5439, 5443), also when it had nobody left to affect.
+        if (a.bl === 1 && on(u)) addCond(g, u, 'weakened', { by: -1, ent: 'rule.8-2' });
         if (a.bl === 5 && on(u)) { const d = g.roll(4, 'Warped Step', { u: u.id, ent: 'rule.8-2' }); g.push('forced', { u: u.id, k: 'slide', d, rnd: 1, by: -1, sid: -1 }); }
         return;
       }
@@ -419,8 +427,9 @@ defOps({
         const n = (f.v.n = g.roll(6, table[x.trad], { u: u.id, ent }));
         g.emit('backlash', { u: u.id, trad: x.trad, n, ent });
         f.step = 9;
-        const allies = (): Uid[] => s.units.filter((y) => y.at === 'in' && y.hp > 0 && isAlly(s, u, y) && dist(s, u, y) <= 6).map((y) => y.id);
-        const choose = (l: Uid[], title: string): void => { if (!l.length) return; f.step = 1; if (l.length === 1 || !human(u.side)) { f.v.$ = [String(l[0])]; return; } g.ask(u.side, 'units', u.id, title, l.map((y): Choice => ({ id: String(y), label: s.units[y].name, u: y })), { ent }); };
+        // A Knocked Out ally is an ally still (461, 1791).
+        const allies = (): Uid[] => s.units.filter((y) => y.at === 'in' && isAlly(s, u, y) && dist(s, u, y) <= 6).map((y) => y.id);
+        const choose = (l: Uid[], title: string): void => { if (!l.length) return; f.step = 1; if (l.length === 1 || !human(u.side)) { f.v.$ = [String([...l].sort((y, z) => s.units[z].hp - s.units[y].hp)[0])]; return; } g.ask(u.side, 'units', u.id, title, l.map((y): Choice => ({ id: String(y), label: s.units[y].name, u: y })), { ent }); };
         const lose = (k: number): void => { loseNrg(g, u, k, table[x.trad]); };
         switch (`${x.trad}${n}`) {
           case 'arcane1': if (x.tier > 0) hurt(`${x.tier}d4`, 'arcane', [u.id]); break;
@@ -428,7 +437,8 @@ defOps({
           case 'arcane4': case 'psychic3': addCond(g, u, 'stunned', { by: -1, ent }); break;
           case 'arcane6': {
             const P = C.powers.get(f.v.p)!, t = P.spec.target?.[0];
-            if (t?.t !== 'unit' || !relation(s, u, u, t.who) || (t.if && !test(t.if, lookCtx(s, ctx({ self: u.id, tgt: u.id, it: u.id, by: u.id, ent: f.v.p }))))) break;
+            // "Target: Self" is a target too (5483, R-186).
+            if (!t || !(t.t === 'self' || (t.t === 'unit' && relation(s, u, u, t.who))) || (t.if && !test(t.if, lookCtx(s, ctx({ self: u.id, tgt: u.id, it: u.id, by: u.id, ent: f.v.p }))))) break;
             const src = g.src(f.v.sid);
             src.tg = [u.id]; src.aff = [u.id];
             g.push('prog', { c: ctx({ self: u.id, tgt: u.id, by: u.id, src: src.id, ent: f.v.p, sel: [{ u: [u.id] }], names: { area: [u.id] } }), ps: [{ p: P.prog, i: 0 }] });
@@ -442,7 +452,10 @@ defOps({
           case 'divine6': choose(allies(), 'Harsh Omen: which ally suffers -1 on their next Check?'); break;
           case 'druidic1': hurt('1d4', 'piercing', [u.id]); break;
           case 'druidic2': addCond(g, u, 'slowed', { by: -1, ent }); break;
-          case 'druidic4': for (const gr of s.groups) if (!gr.awake && gr.units.some((y) => { const m = s.units[y]; return m.at === 'in' && m.tags.includes('beast') && dist(s, u, m) <= 12; })) { for (const y of gr.units) if (s.units[y].tags.includes('beast') && s.units[y].x?.neutral) delete s.units[y].x!.neutral; wakeGroup(g, gr.n, 'Wild Cry', u.id); } break;
+          case 'druidic4': for (const gr of s.groups) if (!gr.awake) {
+            const l = gr.units.map((y) => s.units[y]).filter((m) => m.at === 'in' && m.tags.includes('beast') && dist(s, u, m) <= 12);
+            if (l.length) { rile(g, gr, l); wakeGroup(g, gr.n, 'Wild Cry', u.id); }
+          } break;
           case 'druidic5': attach(g, u, 'core.sapping-chill', u.id, { t: 'actStart', u: u.id, n: u.acts + 2 }); break;
           case 'druidic6': {
             const w = s.map.w, l: Sq[] = [];

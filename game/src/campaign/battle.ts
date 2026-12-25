@@ -45,13 +45,14 @@ function starts(k: K, p: Party, all: readonly Next[]): Start[] {
 /** The battle that this campaign is waiting for. The same campaign always gives the same battle. */
 export function battleOf(c: Campaign): Battle {
   if (c.ask?.k !== 'battle' || !c.adv) throw new Illegal('No battle is due.');
-  const v = c.adv, k = new K(c), all = c.parties.map((p) => effects(k, p)), more = all.flat().reduce((n, x) => n + (x.x.k === 'groups' ? x.x.n : 0), 0), facts: Record<string, Json> = {};
+  // 15842: a Finale has exactly one support Group, whatever a Journey adds elsewhere (15326). 15833: its South edge is the party's choice, and not that of a Setup Roll-off (15363).
+  const v = c.adv, k = new K(c), all = c.parties.map((p) => effects(k, p)), more = v.finale ? 0 : all.flat().reduce((n, x) => n + (x.x.k === 'groups' ? x.x.n : 0), 0), facts: Record<string, Json> = {};
   // One entry for each fact of a party: [{ side, hero?, ent, n?, v? }], or { rolloff: side }.
   const auto = rolloff(c.parties);
   if (auto >= 0) facts.rolloff = auto;
   const crew = crewFacts(k);
   if (crew.length) facts.crew = crew;
-  all.forEach((l, side) => { for (const n of l) if (n.x.k === 'fact' && !(n.hero && !c.parties[side].active.includes(n.hero))) ((facts[n.x.key] ??= []) as Json[]).push({ side, ent: n.ent, ...(n.hero ? { hero: n.hero } : {}), ...(n.x.n !== undefined ? { n: n.x.n } : {}), ...(n.x.v !== undefined ? { v: n.x.v } : {}) }); });
+  all.forEach((l, side) => { for (const n of l) if (n.x.k === 'fact' && !(v.finale && n.x.key === 'noWinner') && !(n.hero && !c.parties[side].active.includes(n.hero))) ((facts[n.x.key] ??= []) as Json[]).push({ side, ent: n.ent, ...(n.hero ? { hero: n.hero } : {}), ...(n.x.n !== undefined ? { n: n.x.n } : {}), ...(n.x.v !== undefined ? { v: n.x.v } : {}) }); });
   return {
     opts: { seed: v.seed, mode: k.rival ? 'pvpve' : 'pve', profile: 'core', scenario: v.scenario, size: v.size, variants: [...c.variants, ...finaleWords(v), ...(more ? [`groups:${more}`] : [])], ...(v.weather ? { weather: v.weather } : {}) },
     setup: {

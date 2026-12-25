@@ -575,6 +575,7 @@ export interface GroupState {
    * nor allies. With 'all' for both it does not activate, and other Monsters ignore it (11597). Replaced as a whole, never changed in place.
    */
   mild?: [Mild, Mild];
+  // A Monster with x.riled is hostile although its Group is at peace (5431).
   x?: Record<string, Json>;
 }
 
@@ -1008,6 +1009,8 @@ export interface Trigger {
   cost?: Cost;
   /** For the rule of a zone: it runs once for the whole zone, whoever is in it. 'area' is everyone inside, and damage to them is one roll. */
   whole?: boolean;
+  /** `enters` only: a step from one such square to another counts too, "enter or be moved into a space within 2\"" (4640). */
+  inside?: true;
   /** It waits until the Source that caused the event has resolved for everyone: "after the triggering effect resolves". Its `if`, limit, cost, and `may` are read then. Without a Source it runs at once. */
   after?: boolean;
   do: Op[];
@@ -1066,12 +1069,12 @@ export interface TargetSpec {
  * e('done') = how often they have cast it successfully in this activation, and e('again') = how often this very rule has cast it in this activation.
  * `p` names one instead: an expression for its id, or for its short name, as a choice of Hero creation is kept ("self.x('pick:<entry>')").
  */
-export interface PowerPick { p?: Expr; with?: Expr }
+export interface PowerPick { p?: Expr; with?: Expr; /** Its text allows Empower options although it spends no NRG. Without it, `nrg: 0` offers none (5360). */ empower?: true }
 export interface ActSpec {
   id: string;
   /**
    * The button casts a Power: it aims, previews, and resolves like that Power, and `cost` takes the place of the printed AP and NRG (2355, 3034). Empower
-   * still adds its own NRG. There is one button for each Power that fits. A Reaction Power waits for its own trigger instead. `do` is empty.
+   * still adds its own NRG, but there is none without an NRG cost, unless `empower: true` (5360). There is one button for each Power that fits. A Reaction Power waits for its own trigger instead. `do` is empty.
    */
   power?: PowerPick;
   name?: string;
@@ -1111,6 +1114,7 @@ export type Window =
   | 'shift'         // an enemy declares a Shift out of melee distance
   | 'left'          // an enemy has left melee distance during their activation, step by step
   | 'enter'         // an enemy enters a distance
+  | 'step'          // the same, at each step of a Move or a Shift
   | 'stop'          // a Move or a Shift has ended, here
   | 'check'         // a Check has been rolled (failed, or a natural 20)
   | 'blood'         // HP lost from Blood Price
@@ -1178,8 +1182,8 @@ export interface RuleSpec {
   stack?: boolean;
   /** Compares same-named copies. Default: the first number in `v`, the modifiers, the Auras, or the triggers, with dice by their average, and the lower one for a limit such as speedMax. */
   strength?: Val;
-  /** The words of EffectTag, `ice`, `sand`, `thirst` (a Waterskin negates it), and `fatigue` for a Weather or Cavern Condition (`noWeather`), `climate` for a rule of a scenario that counts as weather, `dangerous` for the rule of dangerous ground, and `parry` for what counts as a Parry. `curse`, `control` (possession and hostile control), `form` (form changes and transformations), and `disguise` are classes of the op `dispel`. */
-  tags?: (EffectTag | 'ice' | 'sand' | 'climate' | 'thirst' | 'fatigue' | 'dangerous' | 'parry' | 'undying' | 'curse' | 'control' | 'form' | 'disguise')[];
+  /** The words of EffectTag, `ice`, `sand`, `thirst` (a Waterskin negates it), and `fatigue` for a Weather or Cavern Condition (`noWeather`), `climate` for a rule of a scenario that counts as weather, `dangerous` for the rule of dangerous ground, `trap` for what the op `spring` sets off, and `parry` for what counts as a Parry. `curse`, `control` (possession and hostile control), `form` (form changes and transformations), and `disguise` are classes of the op `dispel`. */
+  tags?: (EffectTag | 'ice' | 'sand' | 'climate' | 'thirst' | 'fatigue' | 'dangerous' | 'trap' | 'parry' | 'undying' | 'curse' | 'control' | 'form' | 'disguise')[];
   /** Unique behaviour lives in <batch>.custom.ts under this name. */
   custom?: string;
   /** Multi-Attack only: its variants, of which the first whose `if` holds is used (docs/EFFECTS.md, section 13). */
@@ -1220,6 +1224,8 @@ export interface PowerSpec {
   blood?: { add?: Val; always?: boolean };
   /** Would it make a Monster roll a Check (5288)? Left out, it follows from the ops, those of the chosen Empower included. */
   monsterCheck?: boolean;
+  /** What counts for this Power alone, from its Casting Check on: "Ignore Cover" is `{ q: 'ignoreCover' }`. */
+  mods?: Mod[];
   custom?: string;
   tags?: EffectTag[];
 }
@@ -1344,6 +1350,11 @@ export type Op =
    * Price included. `mods` count for this casting alone. Afterwards `$cast` is 1 if it succeeded. No Reaction Powers. (3157, 4291, 4551)
    */
   | ({ op: 'cast'; who?: Who; ap?: Val; nrg?: Val; may?: boolean; tag?: string; mods?: Mod[]; if?: Expr } & PowerPick)
+  /**
+   * Sets off every trap and hazard within `r` inches of `at` that the user would set off, and spares the user (4658): zones with `hazard`, and rules with the tag `trap` or
+   * `dangerous`, and objects of the kind or tag `trap` or `hazard`. The first trigger of each on `enters`, `moveStep`, `moveEnd`, or `forcedEnd` runs and is used up. `$sprung` (or `as`) is how many.
+   */
+  | { op: 'spring'; at?: Place; r?: Val; as?: string; if?: Expr }
   | { op: 'ring'; kind?: 'bell' | 'chime'; if?: Expr }
   /**
    * Resting Groups become Awake: 'all', the user's own 'group', that of a Who, 'group:<name>' (as `inGroup`), or the 'nearest' one. `r`: only within so many inches of `at`, from which
@@ -1354,9 +1365,9 @@ export type Op =
   | { op: 'coins'; to?: 'party' | 'rival'; n: Val | Dice; why?: string; banked?: boolean; kind?: 'primary' | 'secondary' | 'loot' | 'other'; carried?: boolean }
   /**
    * `n` Treasure rolls (1) of the current treasure tier, or with `table` so many rolls on that table of the tier instead (or of the highest tier below it that has one). The find goes to the party at once in
-   * competitive play, and in solo play a Hero has to carry it out (10.5.9). `carried` here, in `coins`, and in `item`: the text says that it is carried loot in every mode (13454).
+   * competitive play, and in solo play a Hero has to carry it out (10.5.9). `banked`: the text says that the rewards are banked immediately (14685). `carried` here, in `coins`, and in `item`: the text says that it is carried loot in every mode (13454).
    */
-  | { op: 'treasure'; tier?: Val; mode?: 'adv' | 'dis' | 'normal'; n?: Val; table?: LootTable; to?: Who; carried?: boolean }
+  | { op: 'treasure'; tier?: Val; mode?: 'adv' | 'dis' | 'normal'; n?: Val; table?: LootTable; to?: Who; carried?: boolean; banked?: boolean }
   /**
    * `e`: an entry, or `'$potions'`, a saved list of entries, or `'wpn.*'`, every mundane weapon, of which the controller chooses one. `qual` and `plus`: its qualities ('qual.w.silvered') and its
    * enchantment. It goes into the pack of `to`, unless it is `carried`.

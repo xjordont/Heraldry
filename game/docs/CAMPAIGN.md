@@ -130,6 +130,11 @@ What has no entry in these tables throws `NotBuilt` when it is reached. An unbui
 | `shift: [{ side, n, ent }]` | The party repositions `n` random Monster Groups up to 4" before Heroes deploy (15265) |
 | `outside: [{ side, n, ent }]` | Heroes of this party may deploy up to `n` inches outside their zone (15267) |
 | `crew: [{ side, ent, hero, n, v }]` | A Hero, the SPI on their sheet, and the ids of the Hirelings under them. `data/effects/camp-crew.custom.ts` reads it, and `self.maker` of an Animal Companion is that Hero (15556, 15639) |
+| `forward: [{ side, n, ent, hero?, v? }]` | This Hero, or up to `v` Heroes chosen while deploying, may deploy `n` inches farther toward the centre (15312, 15375) |
+| `regroup: [{ side, n, ent }]` | The party may reroll `n` results of Random Monster Groups (15319) |
+| `noWinner: [{ side, ent }]` | Solo: the winner's choices of the Setup Roll-off belong to nobody (15363) |
+| `treasure: [{ side, n, ent }]` | One random treasure marker is revealed before deployment (15374) |
+| `ferry: [{ side, n, ent }]` | The party may ignore the first reinforcement event. `src/scenarios/things.ts` (`arrive`) asks (15452) |
 | any other `key` | `[{ side, ent, hero?, n?, v? }]`, from `{ k: 'fact', key, n, v }`. Add a row here |
 
 `src/scenarios/setup.ts` is the reader. Until it reads a fact, the fact has no effect: say so in your status row.

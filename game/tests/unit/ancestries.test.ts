@@ -442,15 +442,15 @@ describe('common traits (6.8)', () => {
     expect(no({}, has1('wpn.longsword'))).toBeDefined();
     expect(no({ cond: { silenced: true } })).toBeDefined();
     expect(no({ luck: 0 })).toBeDefined();
-    // The nearest target is 20" away, and then 21": the spell is offered, and then it is not.
-    const far = (d: number): boolean => { const b = button(put([`A${'.'.repeat(d - 1)}B`], { A: drow('arcane-bolt'), B: foe() }).start('A'), MAGIC); return !!b && !b.no; };
+    // B is 20" away, and then 21": the spell reaches them, and then it does not. (The button stays: its target is "1 combatant", the caster too.)
+    const far = (d: number): boolean => put([`A${'.'.repeat(d - 1)}B`], { A: drow('arcane-bolt'), B: foe() }).start('A').no(MAGIC, 'B') === null;
     expect([far(20), far(21)]).toEqual([true, false]);
   });
-  it('anc.deep-elf.deep-elf-magic (2355): a spell on oneself, and an Empower option only for its extra NRG', () => {
+  it('anc.deep-elf.deep-elf-magic (2355): a spell on oneself, and no Empower option, because it spends no NRG (5360)', () => {
     const t = put(['A...B...'], { A: drow('mage-armour'), B: foe() }).start('A').dice([20, 10, 'Casting']).act(MAGIC.replace('arcane-bolt', 'mage-armour'));
     expect(t.u('A').rules.some((r) => r.r.includes('mage-armour'))).toBe(true);
-    const e = put(['A...B...'], { A: drow('arcane-bolt', { nrg: 1 }), B: foe() }).start('A').dice([20, 10, 'Casting'], [8, 3], [8, 4]).act(MAGIC, 'B', { opts: ['emp:0'] });
-    expect([lost(e, 'B'), e.u('A').nrg]).toEqual([3 + 4 + 2, 0]);
+    // 5360: "A scroll, item, or rule that grants a Power without spending NRG does not allow that Power's Empower options unless the rule explicitly says so."
+    expect(put(['A...B...'], { A: drow('arcane-bolt', { nrg: 1 }), B: foe() }).start('A').no(MAGIC, 'B', { opts: ['emp:0'] })).toMatch(/without spending NRG/);
     expect(traitPicks(db, 'anc.deep-elf')[0].options).toHaveLength(20);
   });
   it('anc.deep-elf.deep-elf-magic (2355): a chosen Reaction is offered at its trigger for 1 AP, 1 Luck, and 0 NRG, and shares the use of the round', () => {

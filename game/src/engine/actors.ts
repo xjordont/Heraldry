@@ -82,11 +82,11 @@ export function handsNo(u: Unit, h: Hands, max = 2, reqs = true, s?: State): str
     const w = D.weapon(it), sh = D.shield(it);
     if (sh) shields++;
     if (!w && !sh && D.slotOf(it) !== 'hands') return 'That is not held in the hands.';
-    const two = i === h.both;
+    const two = i === h.both, { req, two: full } = D.asks(it);
     if (w && w.hands === 2 && !two) return `${w.name} needs two hands.`;
-    if (two && !(w && (w.hands === 2 || w.versatile))) return 'That is held in one hand.';
-    const req = (w ?? sh)?.req;
-    if (reqs && req) for (const a in req) if (lasting(s, u, a as 'STR', it.e) < req[a as 'STR']!) return `Needs ${a} ${req[a as 'STR']}.`;
+    if (!w && full && !two) return 'That needs both hands.';
+    if (two && !(w ? w.hands === 2 || w.versatile : full)) return 'That is held in one hand.';
+    if (reqs) for (const a in req) if (lasting(s, u, a as 'STR', it.e) < req[a as 'STR']!) return `Needs ${a} ${req[a as 'STR']}.`;
     if (u.sz === 0 && w && hasTrait(w, 'heavy')) return 'Too heavy for a Small combatant.';
   }
   return shields > 1 ? 'Only one shield.' : null;
@@ -94,7 +94,10 @@ export function handsNo(u: Unit, h: Hands, max = 2, reqs = true, s?: State): str
 /** How many Hands can hold anything: a lasting injury may leave one (1829). */
 export const handsMax = (s: State, u: Unit): number => best(s, 'handsMax', u.id, 'min') ?? 2;
 /** Why this combatant cannot hold these items now, by 7.2 and by the rules on it, or null. */
-export const holdNo = (s: State, u: Unit, h: Hands): string | null => handsNo(u, h, handsMax(s, u), s.rules.gearLimits, s) ?? (Object.values(h).some((i) => i !== undefined && i >= 0 && !!D.shield(u.items[i])) && flag(s, 'noShield', u.id) ? 'Shields cannot be used.' : null);
+export const holdNo = (s: State, u: Unit, h: Hands): string | null => handsNo(u, h, handsMax(s, u), s.rules.gearLimits, s) ?? (Object.values(h).some((i) => i !== undefined && i >= 0 && !!D.shield(u.items[i])) && flag(s, 'noShield', u.id) ? 'Shields cannot be used.' : tooMany(s, u, h) ? 'A Hero can have 5 permanent special items equipped.' : null);
+/** 3389: with these in hand, would more than five named permanent items be equipped? */
+const tooMany = (s: State, u: Unit, h: Hands): boolean => s.rules.gearLimits && [...u.items.filter((x) => x.slot && !HELD.has(x.slot) && x.q > 0), ...Object.values(h).flatMap((i) => (i !== undefined && i >= 0 ? [u.items[i]] : []))].filter((x) => D.permanent(x.e)).length > 5;
+const HELD: ReadonlySet<string> = new Set(['main', 'off', 'both']);
 /** 1809: items that a lingering injury makes illegal to hold are stowed at once for 0 AP. The Primary Weapon stays in hand if one can, a Versatile one in one Hand. */
 export function stow(g: G | null, s: State, u: Unit): void {
   if (handsMax(s, u) >= 2 && !flag(s, 'noShield', u.id)) return;

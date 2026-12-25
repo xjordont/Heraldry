@@ -58,10 +58,15 @@ export function adapt(raw: Raw): Adapted {
   const MATS = new Set([...quals.values()].map((q) => /^mat\.(.+)/.exec(q.grantsTrait ?? '')?.[1]).filter((x) => x !== undefined));
   const less = (req: Req, a: 'STR' | 'DEX'): Req => { const r = { ...req }; if (r[a]) { r[a]!--; if (r[a]! < 1) delete r[a]; } return r; };
   const cache = new Map<string, unknown>();
-  const memo = <T>(kind: string, it: ItemInst, f: () => T): T => { const k = `${kind}|${it.e}|${it.qual?.join() ?? ''}|${it.plus ?? 0}`; if (cache.has(k)) return cache.get(k) as T; const v = f(); cache.set(k, v); return v; };
+  /** Nearly every item is a plain one, which its id alone names. */
+  const plain: Record<string, Map<string, unknown>> = { w: new Map(), a: new Map(), s: new Map(), r: new Map() };
+  const memo = <T>(kind: string, it: ItemInst, f: () => T): T => {
+    if (!it.qual?.length && !it.plus) { const m = plain[kind]; let v = m.get(it.e); if (v === undefined && !m.has(it.e)) m.set(it.e, (v = f())); return v as T; }
+    const k = `${kind}|${it.e}|${it.qual?.join() ?? ''}|${it.plus ?? 0}`; if (cache.has(k)) return cache.get(k) as T; const v = f(); cache.set(k, v); return v;
+  };
   /** Items outside the equipment tables that are a mundane one with a rule of their own. The Heirloom Shortsword uses the mundane profile, without requirements (2172, 2174). */
   const BUILT: Record<string, { on: string; req: Req }> = { 'trinket.10': { on: 'wpn.shortsword', req: {} } };
-  const part = (e: string, k: 'weapon' | 'armour' | 'shield'): string => (e.startsWith('itm.') ? (special.get(e)?.[k] as string | undefined) ?? '' : k === 'weapon' && e.startsWith('gear.') ? (gear.get(e)?.weapon as string | undefined) ?? '' : BUILT[e]?.on ?? e);
+  const part = (e: string, k: 'weapon' | 'armour' | 'shield'): string => (e.startsWith('itm.') ? (special.get(e)?.[k] as string | undefined) ?? '' : k === 'weapon' && /^(gear|shd)\./.test(e) ? ((gear.get(e) ?? shields.get(e) as unknown as Row | undefined)?.weapon as string | undefined) ?? '' : BUILT[e]?.on ?? e);
   /** Its own entry, and the mundane entry it is built on when that one prints a rule (4685). */
   const own = (e: string, id: string, base?: string): string[] => { const o: string[] = []; if (e.startsWith('itm.') || BUILT[e]) o.push(e); else o.push(id); if (base && base !== id) o.push(base); return o; };
   const plusOf = (it: ItemInst): number => Math.max(it.plus ?? 0, ...(it.qual ?? []).map((q) => quals.get(q)?.plus ?? 0));
@@ -71,14 +76,15 @@ export function adapt(raw: Raw): Adapted {
     if (!w) return null;
     // From its qualities, and printed among its own traits (4739).
     const mats = [...new Set([...w.traits.map((t) => t.t).filter((t) => MATS.has(t)), ...(it.qual ?? []).map((q) => (quals.get(q)?.grantsTrait ?? '').replace(/^mat\./, '')).filter(Boolean)])];
-    const built = BUILT[it.e];
-    let req = built?.req ?? w.req;
+    // A shield that is a weapon too (4161) is one item: its quality is that of a shield, and it has one requirement and one metal.
+    const built = BUILT[it.e], held = shield(it);
+    let req = built?.req ?? held?.req ?? w.req;
     if (mats.includes('elven')) req = less(req, 'DEX');
     if (mats.includes('palesteel')) req = less(req, 'STR');
     const traits = [...new Set([...w.traits.map((t) => t.t), ...mats])];
     return {
       id: it.e.startsWith('itm.') ? it.e : w.id, name: built ? names.get(it.e) ?? w.name : w.name, hands: w.hands, versatile: traits.includes('versatile'), dice: terms(w.dmg), flat: flats(w.dmg), dice2: w.two ? terms(w.two) : null, flat2: w.two ? flats(w.two) : null,
-      choice: w.choice ?? null, traits, range: w.range, req, metal: w.metal || (it.qual ?? []).some((q) => quals.get(q)?.metal), magical: !!w.of || plusOf(it) > 0, plus: plusOf(it), quals: it.qual ?? [],
+      choice: w.choice ?? null, traits, range: w.range, req, metal: w.metal || (it.qual ?? []).some((q) => quals.get(q)?.metal), magical: !!w.of?.startsWith('itm.') || plusOf(it) > 0, plus: plusOf(it), quals: it.qual ?? [],
       ...(w.id === 'wpn.throwing-knives' || w.base === 'wpn.throwing-knives' ? { one: true } : {}), ...(w.qty !== undefined ? { qty: w.qty } : {}), ...(w.pair ? { pair: true } : {}),
       rules: [...own(it.e, w.id, built ? w.id : w.base), ...mats.map((m) => `mat.${m}`)],
     };
@@ -103,6 +109,8 @@ export function adapt(raw: Raw): Adapted {
     if (e.startsWith('gear.')) return SLOT[gear.get(e)?.slot as string] ?? null;
     return e === 'trinket.8' ? 'ring' : e === 'trinket.10' ? 'hands' : null;
   };
+  // The profile comes last, because an Elven weapon asks for 1 DEX less than its row says (3622).
+  const asks = (it: ItemInst): ReturnType<EngineDb['asks']> => { const x = special.get(it.e), w = weapon(it), req = { ...x?.req, ...(w ?? armour(it) ?? shield(it))?.req }; if (w?.traits.includes('elven') && !w.req.DEX) delete req.DEX; return { req, two: x?.hands === 2 }; };
   // 3400 names potions, poisons, scrolls, and Bandages. Gear that is hung, placed, thrown, or driven in is expended too (R-37).
   const LEFT_BEHIND = new Set(['gear.bell', 'gear.caltrops', 'gear.candles', 'gear.holy-water', 'gear.snare', 'gear.oil', 'gear.spikes-iron']);
   const usesOf = (e: string): number => { if (/^(pot|psn|scr)\./.test(e)) return 1; const g = gear.get(e); return g && (g.consumable || LEFT_BEHIND.has(e)) ? Number(g.qty ?? 1) : 0; };
@@ -206,7 +214,7 @@ export function adapt(raw: Raw): Adapted {
   const need = <T>(m: Map<string, T>, id: string, what: string): T => { const v = m.get(id); if (!v) throw new Error(`No ${what} "${id}"`); return v; };
 
   const db: EngineDb = {
-    weapon, armour, shield, slotOf, usesOf, itemRules,
+    weapon, armour, shield, slotOf, asks, usesOf, itemRules, permanent: (e) => e.startsWith('itm.') && !special.get(e)?.consumable,
     nat: (id) => need(attacks, id, 'natural attack'),
     power: (id) => need(pw, id, 'Power'),
     scroll: (id) => sc.get(id) ?? null,

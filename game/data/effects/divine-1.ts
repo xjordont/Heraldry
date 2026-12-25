@@ -103,11 +103,8 @@ export default {
       target: [one(12, 'ally')],
       do: [give('t0', 'Warding Sigil', { mods: [{ q: 'reduce', v: "1d6 + v('s')", once: 'next' } as Mod] }, { s: 'SPI' })],
     },
-    'pow.divine.dawnbolt': {
-      // As Spell Lance: LOS is asked for here, so that the Casting Check does not meet Cover.
-      target: [one(24, 'any', { los: false, if: 'los(self, tgt)' })],
-      do: [give('self', 'Dawnbolt', { mods: [{ q: 'ignoreCover', if: "atk.ent == 'pow.divine.dawnbolt'" }] }), holy('1d8 + SPI')],
-    },
+    // As Spell Lance: no Cover counts, but that of Darkness stays (R-219).
+    'pow.divine.dawnbolt': { target: [one(24)], mods: [{ q: 'ignoreCover' }], do: [holy('1d8 + SPI')] },
     'pow.divine.mercy': { target: [one(12, 'ally')], do: [{ op: 'uncond', to: 't0', c: 'prone' }, { op: 'shift', who: 't0', d: 2, clear: true, may: true }] },
     'pow.divine.vow-of-focus': {
       target: [{ t: 'self' }],

@@ -1,6 +1,7 @@
 // Independent audit of the casting rules and backlash (8.1 to 8.7). Every expected number is worked out from the printed text.
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { C, ready, table, type Db, type On, type Table, type TableOpts, type Who } from '../kit.ts';
+import { isEnemy } from '../../src/engine/unit.ts';
 import { speedOf } from '../../src/engine/move.ts';
 import { tier0 } from '../../src/setup/heroes.ts';
 import { check } from '../../src/setup/create.ts';
@@ -183,7 +184,7 @@ describe('Empower, tiers, and known Powers', () => {
     cast(t, BOLT, 'B', { opts: ['emp:0'] });
     expect([t.u('A').nrg, t.u('A').hp, t.left]).toEqual([6, 17, 0]);
   });
-  it.fails('5360: a rule that casts a Power for 0 NRG allows no Empower option (engine gap)', () => {
+  it('5360: a rule that casts a Power for 0 NRG allows no Empower option', () => {
     emp(BOLT);
     const free = rule('free-cast', { acts: [{ id: 'cast', name: 'Free Cast', cost: { ap: 1 }, power: { p: `'${BOLT}'` }, do: [] }] });
     const t = put(['A..B'], { A: mage([], { rules: [free] }), B: foe() }).start('A');
@@ -309,8 +310,8 @@ describe('Divine Rebuke', () => {
     cast(t, NEEDLE, 'C');
     expect([t.evs('check').at(-1)!.total, has(t, 'C', 'Harsh Omen')]).toEqual([11, false]);
   });
-  // Engine gap, reported: the choice leaves out an ally at 0 HP, who may be healed and make a Check this round.
-  it.fails('5422: a Knocked Out ally within 3" can be the one who is chosen', () => {
+  // An ally at 0 HP may be healed and make a Check this round.
+  it('5422: a Knocked Out ally within 3" can be the one who is chosen', () => {
     const t = put(['C..A..B'], { A: mage([SMITE]), B: foe(), C: hero() }).set((s) => { s.units.find((u) => u.name === 'C')!.hp = 0; }).start('A').dice(...d(20, 1), ...d(6, 6));
     cast(t, SMITE, 'B');
     expect(has(t, 'C', 'Harsh Omen')).toBe(true);
@@ -406,23 +407,20 @@ describe('Sorcerous Backlash', () => {
     s.end().start('C').dice(...d(20, 2)).act('item:0', 'B');
     expect([result(s).ok, s.left]).toEqual([false, 0]);
   });
-  // Engine gap, reported.
-  it.fails('5442: a natural 2 that the echo turns into a failure is no Critical Cast', () => {
+  it('5442: a natural 2 that the echo turns into a failure is no Critical Cast', () => {
     const sure = mods('sure-hand', { q: 'critCast', v: 20 });
     const t = duel([CHAOS], { plain: [0, 0, 0, 20], rules: [sure] }).free().dice(...d(20, 1), ...d(6, 4, 2)); cast(t, CHAOS, 'B');
     t.free(); t.dice(...d(20, 2), ...d(6, 3, 4)); cast(t, CHAOS, 'B');
     expect([result(t).checked, 60 - t.u('B').hp]).toEqual([false, 5]);
   });
-  // Engine gap, reported.
-  it.fails('5439: the caster becomes Weakened although a Reaction has moved the target out of Range before the effect', () => {
+  it('5439: the caster becomes Weakened although a Reaction has moved the target out of Range before the effect', () => {
     const flee = rule('flee', { reacts: [{ id: 'r', name: 'Flee', on: 'resolve', cost: { ap: 1 }, protects: 'self', do: [{ op: 'push', to: 'self', d: 4, from: 'by' }] }] });
     power(CHAOS, hit('1d6', 'fire', at('enemy', 4)));
     const t = duel([CHAOS], {}, { ap: 3, rules: [flee] }).say('Flee').dice(...d(20, 1), ...d(6, 1));
     cast(t, CHAOS, 'B');
     expect([t.u('B').hp, conds(t), t.left]).toEqual([60, ['weakened'], 0]);
   });
-  // Engine gap, reported.
-  it.fails('5442: the echoes of two Sorcerers far apart both wait for the next Power near them', () => {
+  it('5442: the echoes of two Sorcerers far apart both wait for the next Power near them', () => {
     const t = echo(echo(field(), 'S'), 'T');
     t.start('N').dice(...d(20, 2)); power(BOLT, hit('1d6', 'arcane', at('enemy', 'global')));
     cast(t, BOLT, 'B');
@@ -485,7 +483,7 @@ describe('Psychic Feedback', () => {
     cast(t, SPIKE, 'B');
     expect([t.u('C').hp, t.u('D').hp, t.u('B').hp]).toEqual([20, 19, 60]);
   });
-  it.fails('5455: with one ally at 0 HP and one on their feet, both can be chosen (engine gap)', () => {
+  it('5455: with one ally at 0 HP and one on their feet, both can be chosen', () => {
     const t = put(['C.A..B', 'D.....'], { A: mage([SPIKE]), B: foe(), C: hero(), D: hero() }).set((s) => { s.units.find((u) => u.name === 'C')!.hp = 0; }).start('A').say('C').dice(...d(20, 1), ...d(6, 6));
     cast(t, SPIKE, 'B');
     expect([t.u('C').wounds, t.u('D').hp]).toEqual([1, 20]);
@@ -519,5 +517,143 @@ describe('8.3 to 8.7', () => {
     const t = put(['A..B'], { A: mage([SPIKE], { plain: [9, 9, 0, 0], rec: { powers: [SPIKE], items: [{ e: 'arm.full-plate', q: 1 }, { e: 'wpn.longsword', q: 1 }] } }), B: foe() }).start('A').dice(...d(20, 12), ...d(6, 2));
     cast(t, SPIKE, 'B');
     expect(60 - t.u('B').hp).toBe(2);
+  });
+});
+
+/* The closer's tests: every correction of the engine once more, from the text. */
+describe('closing', () => {
+  const slip = (p: string, die: number, more: [number, number][] = [], x: Partial<Who> = {}, ...on: On[]): Table => cast(duel([p], x, {}, 9).dice(...d(20, 1), ...d(6, die), ...more), p, ...on);
+  const emp = (p: string, x: Partial<Printed> = {}): string => power(p, { target: FOE, do: [{ op: 'damage', to: 'tgt', roll: "(n('dice', 1))d6", type: 'arcane' }] as Op[], emp: [{ nrg: 2, set: { dice: 2 } }], ...x });
+  const act = (name: string, cost: Record<string, number>, x: Record<string, unknown> = {}): string => rule(name, { acts: [{ id: 'cast', name, cost, power: { p: `'${BOLT}'`, ...x }, do: [] } as never] });
+  const with_ = (r: string): Table => put(['A..B'], { A: mage([], { rules: [r] }), B: foe() }).start('A');
+  it('5360: a rule that costs NRG allows Empower and takes both prices, and one that says so allows it for 0 NRG', () => {
+    emp(BOLT);
+    const own = act('own-price', { ap: 1, nrg: 3 }), t = with_(own).dice(...d(20, 12), ...d(6, 2, 3));
+    t.act(`power:${BOLT}@${own}#act.cast`, 'B', { opts: ['emp:0'] });
+    expect([t.u('A').nrg, 60 - t.u('B').hp, t.left]).toEqual([4, 5, 0]);
+    const says = act('says-so', { ap: 1 }, { empower: true }), u = with_(says).dice(...d(20, 12), ...d(6, 2, 3));
+    u.act(`power:${BOLT}@${says}#act.cast`, 'B', { opts: ['emp:0'] });
+    expect([u.u('A').nrg, 60 - u.u('B').hp, u.left]).toEqual([7, 5, 0]);
+  });
+  it('5360: a rule for 0 NRG still casts the Power without an option, and takes no NRG', () => {
+    emp(BOLT);
+    const r = act('plain-gift', { ap: 1 }), t = with_(r).dice(...d(20, 12), ...d(6, 2));
+    t.act(`power:${BOLT}@${r}#act.cast`, 'B');
+    expect([t.u('A').nrg, 60 - t.u('B').hp, t.left]).toEqual([9, 2, 0]);
+  });
+  it('5360: a Reaction Power that a rule grants for 0 NRG is offered without its option, and one that is known with it', () => {
+    const S = power('pow.arcane.spell-shield', { react: { on: 'resolve', protects: 'self', if: 'atk.power && in(atk.tg, self)', effect: { k: 'reduce', roll: '3' } }, do: [], emp: [{ nrg: 1, label: 'Stronger' }] } as never);
+    const gift = rule('ward-gift', { acts: [{ id: 'cast', name: 'Ward Gift', cost: { ap: 1 }, power: { p: `'${S}'` }, do: [] } as never] });
+    const offers = (b: Partial<Who>): string[] => { const t = put(['A..B'], { A: mage([BOLT]), B: { ...mage([], b), side: 1 } }).start('A').dice(...d(20, 12), ...d(6, 2)); cast(t, BOLT, 'B'); return t.asked.flatMap((q) => q.options.map((o) => `${o.id} ${o.label}`)).filter((x) => /shield/i.test(x)); };
+    const known = offers({ rec: { powers: [S] } }), free = offers({ rules: [gift] });
+    expect([known.length, known.some((x) => x.includes('Stronger')), free.length, free.some((x) => x.includes('Stronger'))]).toEqual([2, true, 1, false]);
+  });
+  it('5360: an op that casts at the printed NRG keeps the option', () => {
+    emp(BOLT);
+    const r = kit('paid-gift', undefined, { op: 'cast', p: `'${BOLT}'`, ap: 0, may: true });
+    const t = with_(r).say('no').act(go('paid-gift'));
+    expect(t.asked[0].options.map((o) => o.id)).toContain(`${BOLT}|0`);
+  });
+  it('5411 (R-186): an empowered Target: Self Power rebounds without its option, with one die of the Mishap and no second Casting Check', () => {
+    power(WARD, { ...self({ op: 'thp', to: 'self', n: "n('x', 4)" }), emp: [{ nrg: 2, set: { x: 8 } }] });
+    const t = duel([WARD]).dice(...d(20, 1), ...d(6, 6));
+    cast(t, WARD, { opts: ['emp:0'] });
+    expect([t.u('A').thp, t.evs('cast.result').length, t.left]).toEqual([4, 1, 0]);
+  });
+  it('5411: an ally who was the target gets nothing, and "1 ally" alone does not admit the caster', () => {
+    for (const [who, thp] of [['allyOrSelf', 4], ['ally', 0]] as const) {
+      power(WARD, { target: at(who), do: [{ op: 'thp', to: 'tgt', n: 4 }] });
+      const t = put(['AC.B'], { A: mage([WARD]), C: hero(), B: foe() }).start('A').dice(...d(20, 1), ...d(6, 6));
+      cast(t, WARD, 'C');
+      expect([who, t.u('A').thp, t.u('C').thp]).toEqual([who, thp, 0]);
+    }
+  });
+  // 5516 to 5517: 1 to 3 combatants, three instances of 1d4 + 2. All of them may be assigned to one combatant, here the caster.
+  // Engine gap: the rebound fills only the first of its three target choices.
+  it.fails('5411: Arcane Salvo rebounds with all three of its damage instances', () => {
+    const p = 'pow.arcane.arcane-salvo', t = duel([p]).dice(...d(20, 1), ...d(6, 6), ...d(4, 1, 2, 3));
+    cast(t, p, 'B', 'B', 'B');
+    expect([20 - t.u('A').hp, t.u('B').hp, t.left]).toEqual([12, 60, 0]);
+  });
+  it('5422: with one ally at 0 HP and one on their feet the caster chooses, an enemy is never offered, and the next Check alone suffers', () => {
+    const t = put(['C.A..D', '...B..'], { A: mage([SMITE]), B: foe(), C: hero(), D: hero() }).set((s) => { s.units.find((u) => u.name === 'C')!.hp = 0; }).start('A').say('D').dice(...d(20, 1), ...d(6, 6));
+    cast(t, SMITE, 'B');
+    expect(t.asked.at(-1)!.options.map((o) => o.u)).toEqual([t.id('C'), t.id('D')]);
+    expect([has(t, 'C', 'Harsh Omen'), has(t, 'D', 'Harsh Omen')]).toEqual([false, true]);
+    const try_ = kit('strain', undefined, { op: 'check', who: 'self', ab: 'STR', pass: [{ op: 'thp', to: 'self', n: 1 }] });
+    t.set((s) => { s.units[t.id('D')].rules.push({ r: try_, id: 960, own: t.id('D') } as never); }).end().start('D').dice(...d(20, 12, 12));
+    t.act(go('strain')); const first = t.u('D').thp; t.act(go('strain'));
+    expect([first, t.u('D').thp]).toEqual([0, 1]);
+  });
+  const pack = (rows: string[], who: Record<string, Who>): Table => { power(THORN, self({ op: 'thp', to: 'self', n: 1 })); return put(rows, { A: mage([THORN], { hp: 20 }), ...who }).start('A').set((s) => { for (const g of s.groups) g.mild = ['all', 'all']; }).dice(...d(20, 1), ...d(6, 4)); };
+  it('5431: in a mixed Group at peace the Beast within 6" becomes hostile, and neither the goblin nor the far Beast does', () => {
+    const t = pack(['A.W.G...V..'], { W: { m: 'mon.dire-wolf', asleep: true }, G: { m: 'mon.goblin', asleep: true }, V: { m: 'mon.dire-wolf', asleep: true } });
+    const foes = (): boolean[] => ['W', 'G', 'V'].map((n) => isEnemy(t.s, t.u('A'), t.u(n)));
+    expect(foes()).toEqual([false, false, false]);
+    cast(t, THORN);
+    expect([t.s.groups[0].awake, foes(), t.left]).toEqual([true, [true, false, false], 0]);
+    // It acts on it.
+    t.free().end().start('W');
+    expect(t.last.filter((e) => e.t === 'attack').map((e) => (e as never as { tg: number[] }).tg)).toEqual([[t.id('A')]]);
+  });
+  it('5431: a Group at peace that is out of reach or already Awake stays at peace', () => {
+    const t = pack(['A......W...', '...........', '..V........'], { W: { m: 'mon.dire-wolf', group: 1, asleep: true }, V: { m: 'mon.dire-wolf', group: 2 } });
+    cast(t, THORN);
+    expect([t.s.groups[0].awake, isEnemy(t.s, t.u('A'), t.u('W')), isEnemy(t.s, t.u('A'), t.u('V'))]).toEqual([false, false, false]);
+  });
+  it('5439: a surge whose Sorcery affects someone makes the caster Weakened once, after a Blood Price of 1', () => {
+    const t = slip(CHAOS, 1, d(6, 5), {}, 'B');
+    expect([conds(t), t.u('A').hp, t.evs('cond').length]).toEqual([['weakened'], 19, 1]);
+  });
+  const ECHO = (x: Partial<Who> = {}): Table => duel([CHAOS, BOLT], { plain: [0, 0, 20, 20], ...x }, {}, 9).dice(...d(20, 1), ...d(6, 4, 2));
+  it('5442: the first Power uses the echo up whatever it rolls', () => {
+    const t = ECHO(); cast(t, CHAOS, 'B');
+    t.dice(...d(20, 9), ...d(6, 2), ...d(20, 2), ...d(6, 2)); cast(t, BOLT, 'B'); cast(t, BOLT, 'B');
+    expect([result(t).ok, t.left]).toEqual([true, 0]);
+  });
+  // D stands 8" from A and from C, who stand 16" apart: one Power is the next one for both echoes.
+  it('5442: a Power within 10" of two echoes uses both up', () => {
+    power(CHAOS, hit('1d6', 'fire', at('enemy', 'global'))); power(BOLT, hit('1d6', 'arcane', at('enemy', 'global')));
+    const t = put([`A.......D.......C`, '.................', '......B..........'], { A: mage([CHAOS]), C: mage([CHAOS]), D: mage([BOLT], { plain: [0, 0, 20, 0] }), B: foe() });
+    for (const who of ['A', 'C']) { t.start(who).dice(...d(20, 1), ...d(6, 4, 2)); cast(t, CHAOS, 'B'); t.end(); }
+    t.start('D').dice(...d(20, 2)); cast(t, BOLT, 'B');
+    expect(result(t).ok).toBe(false);
+    t.dice(...d(20, 2), ...d(6, 2)); cast(t, BOLT, 'B');
+    expect([result(t).ok, t.left]).toEqual([true, 0]);
+  });
+  it('5442: 10" from the echo is near enough, and 11" is not', () => {
+    for (const [n, ok] of [[10, false], [11, true]] as const) {
+      const t = put([`A${'.'.repeat(n - 1)}D`, '.'.repeat(n + 1), `.....B${'.'.repeat(n - 5)}`], { A: mage([CHAOS]), D: mage([BOLT], { plain: [0, 0, 20, 0] }), B: foe() }).start('A').dice(...d(20, 1), ...d(6, 4, 2));
+      cast(t, CHAOS, 'B');
+      t.end().start('D').dice(...d(20, 2), ...(ok ? d(6, 2) : [])); cast(t, BOLT, 'B');
+      expect([n, result(t).ok, t.left]).toEqual([n, ok, 0]);
+    }
+  });
+  // Perfect Formula (3041) answers an Arcane Casting Check that fails. A Check that the echo fails is one.
+  it('5442: Perfect Formula answers an ordinary failed Check (the control of the next test)', () => {
+    const PF = [...C.rules.keys()].find((k) => k.endsWith('perfect-formula'))!;
+    const t = duel([BOLT], { rules: [PF] }, {}, 9).say('Perfect Formula').dice(...d(20, 2, 9, 12), ...d(6, 2)); cast(t, BOLT, 'B');
+    expect([result(t).ok, t.u('B').hp, t.left]).toEqual([true, 58, 0]);
+  });
+  // Engine gap: cast.ts applies the echo only after the whole Check has been resolved as a success.
+  it.fails('5442: the Reaction Perfect Formula is offered when the echo fails the Check', () => {
+    const PF = [...C.rules.keys()].find((k) => k.endsWith('perfect-formula'))!;
+    const t = ECHO({ rules: [PF] }); cast(t, CHAOS, 'B');
+    t.say('Perfect Formula').dice(...d(20, 2, 9, 12), ...d(6, 2)); cast(t, BOLT, 'B');
+    expect([result(t).ok, t.u('B').hp, t.left]).toEqual([true, 56, 0]);
+  });
+  it.fails('5442: what answers a failed Check answers the natural 2 that the echo fails, and what answers a success does not', () => {
+    const l = rule('listener', { on: [{ at: 'checkFailed', if: "e('nat') == 2", do: [{ op: 'thp', to: 'self', n: 3 }] }, { at: 'checkPassed', if: "e('nat') == 2", do: [{ op: 'thp', to: 'self', n: 7 }] }] });
+    const t = ECHO({ rules: [l] }); cast(t, CHAOS, 'B');
+    t.dice(...d(20, 2)); cast(t, BOLT, 'B');
+    expect([result(t).ok, t.u('A').thp]).toEqual([false, 3]);
+  });
+  it('5455: the 1 damage is psychic, so whoever is Immune suffers none, a lone ally is not asked about, and an enemy or an ally at 4" is safe', () => {
+    const t = put(['C..A..B', '.......', '......D'], { A: mage([SPIKE]), B: foe(), C: hero({ rules: [mods('null-psychic', { q: 'immune', v: 'psychic' })] }), D: hero() }).start('A').say('C').dice(...d(20, 1), ...d(6, 6));
+    cast(t, SPIKE, 'B');
+    expect([t.u('C').hp, t.u('D').hp, t.u('B').hp]).toEqual([20, 20, 60]);
+    const far = put(['D...A..B'], { A: mage([SPIKE]), B: foe(), D: hero() }).start('A').dice(...d(20, 1), ...d(6, 6));
+    cast(far, SPIKE, 'B');
+    expect([far.u('D').hp, far.u('B').hp, far.left]).toEqual([20, 60, 0]);
   });
 });

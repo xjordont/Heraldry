@@ -63,8 +63,12 @@ export interface EngineDb {
   /** Rule paths that work while the item is equipped, or while it is carried when it has no slot (gear and trinkets). */
   itemRules(it: ItemInst): string[];
   slotOf(it: ItemInst): Slot | 'hands' | 'ring' | null;
+  /** Every score that an item asks for (3386), and whether something that is no weapon fills both hands (5005). */
+  asks(it: ItemInst): { req: Partial<Record<'STR' | 'DEX' | 'INT' | 'SPI', number>>; two: boolean };
   /** Uses in one of these: 0 for what is never expended, 5 for a pack of five Candles. */
   usesOf(e: string): number;
+  /** A named item of 7.17 that is no consumable: five of them at most are equipped at one time (3389). */
+  permanent(e: string): boolean;
   power(id: string): PowerProfile;
   scroll(id: string): PowerProfile | null;
   /** Size and footprint of a Summon, Monster, Hireling, or NPC profile. */
@@ -122,7 +126,7 @@ export interface ActorProfile {
 }
 
 const none = (what: string) => (): never => { throw new Error(`No data loaded: ${what}`); };
-export let D: EngineDb = { weapon: none('weapon'), armour: none('armour'), shield: none('shield'), nat: none('nat'), itemRules: () => [], slotOf: () => null, usesOf: () => 1, power: none('power'), scroll: none('scroll'), profile: none('profile'), name: (id) => id, hero: none('hero'), access: () => null };
+export let D: EngineDb = { weapon: none('weapon'), armour: none('armour'), shield: none('shield'), nat: none('nat'), itemRules: () => [], slotOf: () => null, asks: () => ({ req: {}, two: false }), usesOf: () => 1, permanent: () => false, power: none('power'), scroll: none('scroll'), profile: none('profile'), name: (id) => id, hero: none('hero'), access: () => null };
 export const setDb = (d: EngineDb): void => { D = d; };
 
 export const itemKey = (it: ItemInst): string => `${it.e}|${it.qual?.join() ?? ''}|${it.plus ?? 0}`;

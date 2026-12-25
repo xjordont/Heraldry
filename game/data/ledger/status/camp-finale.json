@@ -1,42 +1,483 @@
 [
-{"id": "rule.11-5", "status": "tested", "tests": ["rule.11-5 (15789):"], "implementedBy": "camp-finale author"},
-{"id": "rule.11-5-1", "status": "tested", "tests": ["rule.11-5-1 (15793):", "rule.11-5-1 (15795):"], "implementedBy": "camp-finale author"},
-{"id": "rule.11-5-2", "status": "tested", "tests": ["rule.11-5-2 (15809):", "rule.11-5-2 (15803):"], "implementedBy": "camp-finale author"},
-{"id": "rule.11-5-3", "status": "tested", "tests": ["rule.11-5-3 (15815):"], "implementedBy": "camp-finale author"},
-{"id": "rule.11-5-4", "status": "tested", "tests": ["rule.11-5-4 (15821):"], "implementedBy": "camp-finale author", "ruling": "15823 to 15828, 15875: the list is complete, so the Finale has no Pressure Clock, although 14789 rolls one for a scenario that assigns none."},
-{"id": "rule.11-5-4.triumph-setup", "status": "tested", "tests": ["rule.11-5-4.triumph-setup (15815):", "rule.11-5-4.triumph-setup (15834):", "rule.11-5-4.triumph-setup (15832):"], "implementedBy": "camp-finale author", "ruling": "15833: any edge of any ground may be chosen, so a passage is opened where rock leaves no room."},
-{"id": "rule.11-5-4.triumph-support", "status": "tested", "tests": ["rule.11-5-4.triumph-support (15842):"], "implementedBy": "camp-finale author", "ruling": "15842: where terrain leaves no room at 8\" and 6\", first the 6\" gives way, then the 8\"."},
-{"id": "rule.11-5-4.triumph-minions", "status": "tested", "tests": ["rule.11-5-4.triumph-minions (15846):"], "implementedBy": "camp-finale author"},
-{"id": "rule.11-5-4.triumph-boss-rules", "status": "tested", "tests": ["rule.11-5-4.triumph-boss-rules (15865):"], "implementedBy": "camp-finale author", "ruling": "15865: resolving counts whether or not the Check succeeds, and attacking an object is no scenario action. 15866: Vengeful Focus is looked at again after every activation."},
-{"id": "rule.11-5-4.triumph-success-and-failure", "status": "tested", "tests": ["rule.11-5-4.triumph-success-and-failure (15871):"], "implementedBy": "camp-finale author", "ruling": "15871: a Hero who leaves before the other Victory requirements are met has withdrawn and does not count. A concession is a button of the adventure layer."},
-{"id": "rule.11-5-4.victory", "status": "tested", "tests": ["rule.11-5-4.victory (15873):"], "implementedBy": "camp-finale author"},
-{"id": "rule.11-5-4.defeat", "status": "tested", "tests": ["rule.11-5-4.defeat (15875): a lost Finale ends the campaign without Journey, Aftermath, or Town", "rule.11-5-4.defeat (15875): it is lost when every Hero is dead, and no round limit ends it"], "implementedBy": "camp-finale author"},
-{"id": "rule.11-5-4.triumph-objective-table", "status": "tested", "tests": ["rule.11-5-4.triumph-objective-table (15881):"], "implementedBy": "camp-finale author", "ruling": "Objects with HP stand on the board as things of side none (body units), as everywhere in the adventure layer."},
-{"id": "tobj.the-arcane-anchors", "status": "tested", "tests": ["tobj.the-arcane-anchors (15885):"], "implementedBy": "camp-finale author", "ruling": "15904: \"then\" is kept by the Boss being Immune."},
-{"id": "tobj.the-endless-tide", "status": "tested", "tests": ["tobj.the-endless-tide (15907):", "tobj.the-endless-tide (15917):", "tobj.the-endless-tide (15919):"], "implementedBy": "camp-finale author"},
-{"id": "tobj.the-artifact-extraction", "status": "tested", "tests": ["tobj.the-artifact-extraction (15922):", "tobj.the-artifact-extraction (15941):", "tobj.the-artifact-extraction (15943):"], "implementedBy": "camp-finale author", "ruling": "15945: the extraction of the Artifact is all that is asked. Half the party is not."},
-{"id": "tobj.the-gauntlet", "status": "tested", "tests": ["tobj.the-gauntlet (15948):", "tobj.the-gauntlet (15970):"], "implementedBy": "camp-finale author"},
-{"id": "tobj.collapse-the-portal", "status": "tested", "tests": ["tobj.collapse-the-portal (15975):", "tobj.collapse-the-portal (15996):"], "implementedBy": "camp-finale author", "ruling": "15998, 16020, and 16057: the order of \"then\" is not enforced between the Boss and the objects, only before the extraction."},
-{"id": "tobj.banish-the-shadows", "status": "tested", "tests": ["tobj.banish-the-shadows (16001):"], "implementedBy": "camp-finale author"},
-{"id": "tobj.the-moving-storm", "status": "tested", "tests": ["tobj.the-moving-storm (16023):", "tobj.the-moving-storm (16033):"], "implementedBy": "camp-finale author"},
-{"id": "tobj.purge-the-altars", "status": "tested", "tests": ["tobj.purge-the-altars (16038):"], "implementedBy": "camp-finale author"},
-{"id": "tobj.the-twin-threat", "status": "tested", "tests": ["tobj.the-twin-threat (16060):", "tobj.the-twin-threat (16070):", "tobj.the-twin-threat (16072): a form that fell comes back within 2\" of the other with 8 HP for each Boss Scale, and both in one round is victory", "tobj.the-twin-threat (16068): the forms share what is spent, and a Recharge of one is a Recharge of both", "tobj.the-twin-threat (16072): at the start of the Monster Phase only the form that is due does what it does then", "tobj.the-twin-threat (16068): an odd number of HP leaves Alpha with one more"], "implementedBy": "camp-finale author"},
-{"id": "tobj.defend-the-innocent", "status": "implemented", "tests": ["tobj.defend-the-innocent (16077):", "tobj.defend-the-innocent (16094): the Boss wants the Hero nearest to a Civilian, a Civilian only without any Hero, and others want whom they like", "tobj.defend-the-innocent (16094): 4\" toward the South edge after each Party Phase, and whoever leaves there is safe"], "implementedBy": "camp-finale author", "note": "16094: the engine has no word for combatants who do not count when an Area of Effect is placed. While any Hero is a legal target they do not count, through the priority 'never'. Without one, an area of the Boss is still placed by the Civilians (known() in src/monsters/area.ts)."},
-{"id": "rule.11-5-4.triumph-boss-table", "status": "tested", "tests": ["rule.11-5-4.triumph-boss-table (16101):"], "implementedBy": "camp-finale author"},
-{"id": "tboss.the-ancient-void-dragon", "status": "tested", "tests": ["rule.11-5-4.triumph-boss-table (16101):"], "implementedBy": "camp-finale author", "note": "The row of the table, the choice, and the place on the board. The abilities belong to the batch of the Monster."},
-{"id": "tboss.the-hollow-crown-of-the-ashlands", "status": "tested", "tests": ["rule.11-5-4.triumph-boss-table (16101):"], "implementedBy": "camp-finale author", "note": "The row of the table, the choice, and the place on the board. The abilities belong to the batch of the Monster."},
-{"id": "tboss.the-last-colossus", "status": "tested", "tests": ["rule.11-5-4.triumph-boss-table (16101):"], "implementedBy": "camp-finale author", "note": "The row of the table, the choice, and the place on the board. The abilities belong to the batch of the Monster."},
-{"id": "tboss.avatar-of-the-old-growth", "status": "tested", "tests": ["rule.11-5-4.triumph-boss-table (16101):"], "implementedBy": "camp-finale author", "note": "The row of the table, the choice, and the place on the board. The abilities belong to the batch of the Monster."},
-{"id": "tboss.the-broodmother-prime", "status": "tested", "tests": ["rule.11-5-4.triumph-boss-table (16101):"], "implementedBy": "camp-finale author", "note": "The row of the table, the choice, and the place on the board. The abilities belong to the batch of the Monster."},
-{"id": "tboss.captain-veyr-of-the-forsaken", "status": "tested", "tests": ["rule.11-5-4.triumph-boss-table (16101):"], "implementedBy": "camp-finale author", "note": "The row of the table, the choice, and the place on the board. The abilities belong to the batch of the Monster."},
-{"id": "tboss.the-frost-bailiff-magistrate", "status": "tested", "tests": ["rule.11-5-4.triumph-boss-table (16101):"], "implementedBy": "camp-finale author", "note": "The row of the table, the choice, and the place on the board. The abilities belong to the batch of the Monster."},
-{"id": "tboss.the-sun-crowned-prince", "status": "tested", "tests": ["rule.11-5-4.triumph-boss-table (16101):"], "implementedBy": "camp-finale author", "note": "The row of the table, the choice, and the place on the board. The abilities belong to the batch of the Monster."},
-{"id": "tboss.the-antlered-warden-of-the-tithe", "status": "tested", "tests": ["rule.11-5-4.triumph-boss-table (16101):"], "implementedBy": "camp-finale author", "note": "The row of the table, the choice, and the place on the board. The abilities belong to the batch of the Monster."},
-{"id": "tboss.the-voice-beneath-the-bells", "status": "tested", "tests": ["rule.11-5-4.triumph-boss-table (16101):"], "implementedBy": "camp-finale author", "note": "The row of the table, the choice, and the place on the board. The abilities belong to the batch of the Monster."},
-{"id": "tboss.maelthorn-the-verdant", "status": "tested", "tests": ["rule.11-5-4.triumph-boss-table (16101):"], "implementedBy": "camp-finale author", "note": "The row of the table, the choice, and the place on the board. The abilities belong to the batch of the Monster."},
-{"id": "tboss.sirrach-the-black", "status": "tested", "tests": ["rule.11-5-4.triumph-boss-table (16101):"], "implementedBy": "camp-finale author", "note": "The row of the table, the choice, and the place on the board. The abilities belong to the batch of the Monster."},
-{"id": "tboss.visath-the-white", "status": "tested", "tests": ["rule.11-5-4.triumph-boss-table (16101):"], "implementedBy": "camp-finale author", "note": "The row of the table, the choice, and the place on the board. The abilities belong to the batch of the Monster."},
-{"id": "tboss.khorrun-the-dracolich", "status": "tested", "tests": ["rule.11-5-4.triumph-boss-table (16101):"], "implementedBy": "camp-finale author", "note": "The row of the table, the choice, and the place on the board. The abilities belong to the batch of the Monster."},
-{"id": "tboss.vossegar-of-the-flooded-cathedral", "status": "tested", "tests": ["rule.11-5-4.triumph-boss-table (16101):"], "implementedBy": "camp-finale author", "note": "The row of the table, the choice, and the place on the board. The abilities belong to the batch of the Monster."},
-{"id": "rule.11-5-4.party-choice", "status": "tested", "tests": ["rule.11-5-4.party-choice (16120):"], "implementedBy": "camp-finale author"}
+ {
+  "id": "rule.11-5",
+  "status": "audited",
+  "tests": [
+   "rule.11-5 (15789):",
+   "tests/campaign/audit-camp-finale.test.ts#audit rule.11-5, rule.11-5-4 (15797, 15819):"
+  ],
+  "implementedBy": "camp-finale author",
+  "auditedBy": "audit-camp",
+  "auditedHash": "954e1bc90988cf9f"
+ },
+ {
+  "id": "rule.11-5-1",
+  "status": "audited",
+  "tests": [
+   "rule.11-5-1 (15793):",
+   "rule.11-5-1 (15795):",
+   "tests/campaign/audit-camp-finale.test.ts#audit rule.11-5-1 (15793):"
+  ],
+  "implementedBy": "camp-finale author",
+  "auditedBy": "audit-camp",
+  "auditedHash": "ba13f291b4791afe"
+ },
+ {
+  "id": "rule.11-5-2",
+  "status": "audited",
+  "tests": [
+   "rule.11-5-2 (15809):",
+   "rule.11-5-2 (15803):",
+   "tests/campaign/audit-camp-finale.test.ts#audit rule.11-5-2 (15801):"
+  ],
+  "implementedBy": "camp-finale author",
+  "auditedBy": "audit-camp",
+  "auditedHash": "97beb6f5a634398e"
+ },
+ {
+  "id": "rule.11-5-3",
+  "status": "audited",
+  "tests": [
+   "rule.11-5-3 (15815):",
+   "tests/campaign/audit-camp-finale.test.ts#audit rule.11-5-3 (15815):"
+  ],
+  "implementedBy": "camp-finale author",
+  "auditedBy": "audit-camp",
+  "auditedHash": "1aac6f0004764550"
+ },
+ {
+  "id": "rule.11-5-4",
+  "status": "audited",
+  "tests": [
+   "rule.11-5-4 (15821):",
+   "tests/campaign/audit-camp-finale.test.ts#audit rule.11-5, rule.11-5-4 (15797, 15819):"
+  ],
+  "implementedBy": "camp-finale author",
+  "ruling": "15823 to 15828, 15875: the list is complete, so the Finale has no Pressure Clock, although 14789 rolls one for a scenario that assigns none.",
+  "auditedBy": "audit-camp",
+  "auditedHash": "25d40f3c24383b09"
+ },
+ {
+  "id": "rule.11-5-4.triumph-setup",
+  "status": "tested",
+  "tests": [
+   "rule.11-5-4.triumph-setup (15815):",
+   "rule.11-5-4.triumph-setup (15834):",
+   "rule.11-5-4.triumph-setup (15832):",
+   "tests/campaign/audit-camp-finale.test.ts#audit rule.11-5-4.triumph-setup (15833):"
+  ],
+  "implementedBy": "camp-finale author",
+  "ruling": "15833: any edge of any ground may be chosen, so a passage is opened where rock leaves no room.",
+  "note": "Corrected by the auditor: after a Stalactite Maze (15363) the party still chooses its South edge, because that is no choice of a Setup Roll-off."
+ },
+ {
+  "id": "rule.11-5-4.triumph-support",
+  "status": "tested",
+  "tests": [
+   "rule.11-5-4.triumph-support (15842):",
+   "tests/campaign/audit-camp-finale.test.ts#audit rule.11-5-4.triumph-support (15842):"
+  ],
+  "implementedBy": "camp-finale author",
+  "ruling": "15842: where terrain leaves no room at 8\" and 6\", first the 6\" gives way, then the 8\".",
+  "note": "Corrected by the auditor: Strange Tracks and its like (15326) no longer add a Monster Group to the Finale, where it also took number 2 from the support Group."
+ },
+ {
+  "id": "rule.11-5-4.triumph-minions",
+  "status": "audited",
+  "tests": [
+   "rule.11-5-4.triumph-minions (15846):",
+   "tests/campaign/audit-camp-finale.test.ts#audit rule.11-5-4.triumph-minions (15852):"
+  ],
+  "implementedBy": "camp-finale author",
+  "auditedBy": "audit-camp",
+  "auditedHash": "342af212008b2a41"
+ },
+ {
+  "id": "rule.11-5-4.triumph-boss-rules",
+  "status": "tested",
+  "tests": [
+   "rule.11-5-4.triumph-boss-rules (15865):",
+   "tests/campaign/audit-camp-finale.test.ts#audit rule.11-5-4.triumph-boss-rules (15865):"
+  ],
+  "implementedBy": "camp-finale author",
+  "ruling": "15865: resolving counts whether or not the Check succeeds, and attacking an object is no scenario action. 15866: Vengeful Focus is looked at again after every activation.",
+  "note": "Audited but for one tie: among Heroes under Objective Pressure with the same distance and HP, 15865 goes on to Random Determination, and choose() in src/monsters/target.ts prefers the one hit last."
+ },
+ {
+  "id": "rule.11-5-4.triumph-success-and-failure",
+  "status": "audited",
+  "tests": [
+   "rule.11-5-4.triumph-success-and-failure (15871):",
+   "tests/campaign/audit-camp-finale.test.ts#audit rule.11-5-4.triumph-success-and-failure (15871):"
+  ],
+  "implementedBy": "camp-finale author",
+  "ruling": "15871: a Hero who leaves before the other Victory requirements are met has withdrawn and does not count. A concession is a button of the adventure layer.",
+  "auditedBy": "audit-camp",
+  "auditedHash": "a37e93d7312d3b26"
+ },
+ {
+  "id": "rule.11-5-4.victory",
+  "status": "audited",
+  "tests": [
+   "rule.11-5-4.victory (15873):",
+   "tests/campaign/audit-camp-finale.test.ts#audit rule.11-5-4.defeat, rule.11-5-4.victory (15873 to 15877):"
+  ],
+  "implementedBy": "camp-finale author",
+  "auditedBy": "audit-camp",
+  "auditedHash": "4a6b45979548084c"
+ },
+ {
+  "id": "rule.11-5-4.defeat",
+  "status": "audited",
+  "tests": [
+   "rule.11-5-4.defeat (15875): a lost Finale ends the campaign without Journey, Aftermath, or Town",
+   "rule.11-5-4.defeat (15875): it is lost when every Hero is dead, and no round limit ends it",
+   "tests/campaign/audit-camp-finale.test.ts#audit rule.11-5-4.defeat, rule.11-5-4.victory (15873 to 15877):"
+  ],
+  "implementedBy": "camp-finale author",
+  "auditedBy": "audit-camp",
+  "auditedHash": "f0d201608e07d281"
+ },
+ {
+  "id": "rule.11-5-4.triumph-objective-table",
+  "status": "audited",
+  "tests": [
+   "rule.11-5-4.triumph-objective-table (15881):",
+   "tests/campaign/audit-camp-finale.test.ts#audit rule.11-5-4.triumph-objective-table (15881):"
+  ],
+  "implementedBy": "camp-finale author",
+  "ruling": "Objects with HP stand on the board as things of side none (body units), as everywhere in the adventure layer.",
+  "auditedBy": "audit-camp",
+  "auditedHash": "97048de3b8f17ef9"
+ },
+ {
+  "id": "tobj.the-arcane-anchors",
+  "status": "audited",
+  "tests": [
+   "tobj.the-arcane-anchors (15885):",
+   "tests/campaign/audit-camp-finale.test.ts#audit tobj.the-arcane-anchors (15902):"
+  ],
+  "implementedBy": "camp-finale author",
+  "ruling": "15904: \"then\" is kept by the Boss being Immune.",
+  "auditedBy": "audit-camp",
+  "auditedHash": "5dd43275d9d69182"
+ },
+ {
+  "id": "tobj.the-endless-tide",
+  "status": "audited",
+  "tests": [
+   "tobj.the-endless-tide (15907):",
+   "tobj.the-endless-tide (15917):",
+   "tobj.the-endless-tide (15919):",
+   "tests/campaign/audit-camp-finale.test.ts#audit tobj.the-endless-tide (15913):",
+   "tests/campaign/audit-camp-finale.test.ts#audit tobj.the-endless-tide (15917, 15452):"
+  ],
+  "implementedBy": "camp-finale author",
+  "auditedBy": "audit-camp",
+  "auditedHash": "1eccc01973ab52c8"
+ },
+ {
+  "id": "tobj.the-artifact-extraction",
+  "status": "audited",
+  "tests": [
+   "tobj.the-artifact-extraction (15922):",
+   "tobj.the-artifact-extraction (15941):",
+   "tobj.the-artifact-extraction (15943):",
+   "tests/campaign/audit-camp-finale.test.ts#audit tobj.the-artifact-extraction (15941):"
+  ],
+  "implementedBy": "camp-finale author",
+  "ruling": "15945: the extraction of the Artifact is all that is asked. Half the party is not.",
+  "auditedBy": "audit-camp",
+  "auditedHash": "06611e91099ac42f"
+ },
+ {
+  "id": "tobj.the-gauntlet",
+  "status": "audited",
+  "tests": [
+   "tobj.the-gauntlet (15948):",
+   "tobj.the-gauntlet (15970):",
+   "tests/campaign/audit-camp-finale.test.ts#audit tobj.the-gauntlet (15952):"
+  ],
+  "implementedBy": "camp-finale author",
+  "auditedBy": "audit-camp",
+  "auditedHash": "97ca2351d7d7cfc8"
+ },
+ {
+  "id": "tobj.collapse-the-portal",
+  "status": "audited",
+  "tests": [
+   "tobj.collapse-the-portal (15975):",
+   "tobj.collapse-the-portal (15996):",
+   "tests/campaign/audit-camp-finale.test.ts#audit tobj.collapse-the-portal (15990):"
+  ],
+  "implementedBy": "camp-finale author",
+  "ruling": "15998, 16020, and 16057: the order of \"then\" is not enforced between the Boss and the objects, only before the extraction.",
+  "auditedBy": "audit-camp",
+  "auditedHash": "186c4a090782db18"
+ },
+ {
+  "id": "tobj.banish-the-shadows",
+  "status": "audited",
+  "tests": [
+   "tobj.banish-the-shadows (16001):",
+   "tests/campaign/audit-camp-finale.test.ts#audit tobj.banish-the-shadows (16018):"
+  ],
+  "implementedBy": "camp-finale author",
+  "auditedBy": "audit-camp",
+  "auditedHash": "f44c314f624957c5"
+ },
+ {
+  "id": "tobj.the-moving-storm",
+  "status": "audited",
+  "tests": [
+   "tobj.the-moving-storm (16023):",
+   "tobj.the-moving-storm (16033):",
+   "tests/campaign/audit-camp-finale.test.ts#audit tobj.the-moving-storm (16033):"
+  ],
+  "implementedBy": "camp-finale author",
+  "auditedBy": "audit-camp",
+  "auditedHash": "2353bc64838209cb"
+ },
+ {
+  "id": "tobj.purge-the-altars",
+  "status": "audited",
+  "tests": [
+   "tobj.purge-the-altars (16038):",
+   "tests/campaign/audit-camp-finale.test.ts#audit tobj.purge-the-altars (16055):"
+  ],
+  "implementedBy": "camp-finale author",
+  "auditedBy": "audit-camp",
+  "auditedHash": "0c61504ee95dffd1"
+ },
+ {
+  "id": "tobj.the-twin-threat",
+  "status": "audited",
+  "tests": [
+   "tobj.the-twin-threat (16060):",
+   "tobj.the-twin-threat (16070):",
+   "tobj.the-twin-threat (16072): a form that fell comes back within 2\" of the other with 8 HP for each Boss Scale, and both in one round is victory",
+   "tobj.the-twin-threat (16068): the forms share what is spent, and a Recharge of one is a Recharge of both",
+   "tobj.the-twin-threat (16072): at the start of the Monster Phase only the form that is due does what it does then",
+   "tobj.the-twin-threat (16068): an odd number of HP leaves Alpha with one more",
+   "tests/campaign/audit-camp-finale.test.ts#audit tobj.the-twin-threat (16070):"
+  ],
+  "implementedBy": "camp-finale author",
+  "auditedBy": "audit-camp",
+  "auditedHash": "1de609e75466e0e0"
+ },
+ {
+  "id": "tobj.defend-the-innocent",
+  "status": "implemented",
+  "tests": [
+   "tobj.defend-the-innocent (16077):",
+   "tobj.defend-the-innocent (16094): the Boss wants the Hero nearest to a Civilian, a Civilian only without any Hero, and others want whom they like",
+   "tobj.defend-the-innocent (16094): 4\" toward the South edge after each Party Phase, and whoever leaves there is safe",
+   "tests/campaign/audit-camp-finale.test.ts#audit tobj.defend-the-innocent (16092, 16097):",
+   "tests/campaign/audit-camp-finale.test.ts#audit tobj.defend-the-innocent (16094):"
+  ],
+  "implementedBy": "camp-finale author",
+  "note": "16094: the engine has no word for combatants who do not count when an Area of Effect is placed. While any Hero is a legal target they do not count, through the priority 'never'. Without one, an area of the Boss is still placed by the Civilians (known() in src/monsters/area.ts)."
+ },
+ {
+  "id": "rule.11-5-4.triumph-boss-table",
+  "status": "audited",
+  "tests": [
+   "rule.11-5-4.triumph-boss-table (16101):",
+   "tests/campaign/audit-camp-finale.test.ts#audit rule.11-5-4.triumph-boss-table, rule.11-5-4.party-choice (16101, 16120):"
+  ],
+  "implementedBy": "camp-finale author",
+  "auditedBy": "audit-camp",
+  "auditedHash": "835fb55ef10f7a00"
+ },
+ {
+  "id": "tboss.the-ancient-void-dragon",
+  "status": "audited",
+  "tests": [
+   "rule.11-5-4.triumph-boss-table (16101):",
+   "tests/campaign/audit-camp-finale.test.ts#audit tboss."
+  ],
+  "implementedBy": "camp-finale author",
+  "note": "The row of the table, the choice, and the place on the board. The abilities belong to the batch of the Monster.",
+  "auditedBy": "audit-camp",
+  "auditedHash": "b491cf029d944839"
+ },
+ {
+  "id": "tboss.the-hollow-crown-of-the-ashlands",
+  "status": "audited",
+  "tests": [
+   "rule.11-5-4.triumph-boss-table (16101):",
+   "tests/campaign/audit-camp-finale.test.ts#audit tboss."
+  ],
+  "implementedBy": "camp-finale author",
+  "note": "The row of the table, the choice, and the place on the board. The abilities belong to the batch of the Monster.",
+  "auditedBy": "audit-camp",
+  "auditedHash": "1223c53a589dfeba"
+ },
+ {
+  "id": "tboss.the-last-colossus",
+  "status": "audited",
+  "tests": [
+   "rule.11-5-4.triumph-boss-table (16101):",
+   "tests/campaign/audit-camp-finale.test.ts#audit tboss."
+  ],
+  "implementedBy": "camp-finale author",
+  "note": "The row of the table, the choice, and the place on the board. The abilities belong to the batch of the Monster.",
+  "auditedBy": "audit-camp",
+  "auditedHash": "74834127c4642857"
+ },
+ {
+  "id": "tboss.avatar-of-the-old-growth",
+  "status": "audited",
+  "tests": [
+   "rule.11-5-4.triumph-boss-table (16101):",
+   "tests/campaign/audit-camp-finale.test.ts#audit tboss."
+  ],
+  "implementedBy": "camp-finale author",
+  "note": "The row of the table, the choice, and the place on the board. The abilities belong to the batch of the Monster.",
+  "auditedBy": "audit-camp",
+  "auditedHash": "f2fdf58534830d6d"
+ },
+ {
+  "id": "tboss.the-broodmother-prime",
+  "status": "audited",
+  "tests": [
+   "rule.11-5-4.triumph-boss-table (16101):",
+   "tests/campaign/audit-camp-finale.test.ts#audit tboss."
+  ],
+  "implementedBy": "camp-finale author",
+  "note": "The row of the table, the choice, and the place on the board. The abilities belong to the batch of the Monster.",
+  "auditedBy": "audit-camp",
+  "auditedHash": "29ca68e6077b80dc"
+ },
+ {
+  "id": "tboss.captain-veyr-of-the-forsaken",
+  "status": "audited",
+  "tests": [
+   "rule.11-5-4.triumph-boss-table (16101):",
+   "tests/campaign/audit-camp-finale.test.ts#audit tboss."
+  ],
+  "implementedBy": "camp-finale author",
+  "note": "The row of the table, the choice, and the place on the board. The abilities belong to the batch of the Monster.",
+  "auditedBy": "audit-camp",
+  "auditedHash": "454bcb26ba0eaff3"
+ },
+ {
+  "id": "tboss.the-frost-bailiff-magistrate",
+  "status": "audited",
+  "tests": [
+   "rule.11-5-4.triumph-boss-table (16101):",
+   "tests/campaign/audit-camp-finale.test.ts#audit tboss."
+  ],
+  "implementedBy": "camp-finale author",
+  "note": "The row of the table, the choice, and the place on the board. The abilities belong to the batch of the Monster.",
+  "auditedBy": "audit-camp",
+  "auditedHash": "877ab034e62ec8aa"
+ },
+ {
+  "id": "tboss.the-sun-crowned-prince",
+  "status": "audited",
+  "tests": [
+   "rule.11-5-4.triumph-boss-table (16101):",
+   "tests/campaign/audit-camp-finale.test.ts#audit tboss."
+  ],
+  "implementedBy": "camp-finale author",
+  "note": "The row of the table, the choice, and the place on the board. The abilities belong to the batch of the Monster.",
+  "auditedBy": "audit-camp",
+  "auditedHash": "5c859bcbf12cd354"
+ },
+ {
+  "id": "tboss.the-antlered-warden-of-the-tithe",
+  "status": "audited",
+  "tests": [
+   "rule.11-5-4.triumph-boss-table (16101):",
+   "tests/campaign/audit-camp-finale.test.ts#audit tboss."
+  ],
+  "implementedBy": "camp-finale author",
+  "note": "The row of the table, the choice, and the place on the board. The abilities belong to the batch of the Monster.",
+  "auditedBy": "audit-camp",
+  "auditedHash": "b5c1aaa775759fc3"
+ },
+ {
+  "id": "tboss.the-voice-beneath-the-bells",
+  "status": "audited",
+  "tests": [
+   "rule.11-5-4.triumph-boss-table (16101):",
+   "tests/campaign/audit-camp-finale.test.ts#audit tboss."
+  ],
+  "implementedBy": "camp-finale author",
+  "note": "The row of the table, the choice, and the place on the board. The abilities belong to the batch of the Monster.",
+  "auditedBy": "audit-camp",
+  "auditedHash": "3e8fe18f382ab42f"
+ },
+ {
+  "id": "tboss.maelthorn-the-verdant",
+  "status": "audited",
+  "tests": [
+   "rule.11-5-4.triumph-boss-table (16101):",
+   "tests/campaign/audit-camp-finale.test.ts#audit tboss."
+  ],
+  "implementedBy": "camp-finale author",
+  "note": "The row of the table, the choice, and the place on the board. The abilities belong to the batch of the Monster.",
+  "auditedBy": "audit-camp",
+  "auditedHash": "cdd50535bf2c479d"
+ },
+ {
+  "id": "tboss.sirrach-the-black",
+  "status": "audited",
+  "tests": [
+   "rule.11-5-4.triumph-boss-table (16101):",
+   "tests/campaign/audit-camp-finale.test.ts#audit tboss."
+  ],
+  "implementedBy": "camp-finale author",
+  "note": "The row of the table, the choice, and the place on the board. The abilities belong to the batch of the Monster.",
+  "auditedBy": "audit-camp",
+  "auditedHash": "8f2c00e167d444a6"
+ },
+ {
+  "id": "tboss.visath-the-white",
+  "status": "audited",
+  "tests": [
+   "rule.11-5-4.triumph-boss-table (16101):",
+   "tests/campaign/audit-camp-finale.test.ts#audit tboss."
+  ],
+  "implementedBy": "camp-finale author",
+  "note": "The row of the table, the choice, and the place on the board. The abilities belong to the batch of the Monster.",
+  "auditedBy": "audit-camp",
+  "auditedHash": "4e3834ef37cf9dda"
+ },
+ {
+  "id": "tboss.khorrun-the-dracolich",
+  "status": "audited",
+  "tests": [
+   "rule.11-5-4.triumph-boss-table (16101):",
+   "tests/campaign/audit-camp-finale.test.ts#audit tboss."
+  ],
+  "implementedBy": "camp-finale author",
+  "note": "The row of the table, the choice, and the place on the board. The abilities belong to the batch of the Monster.",
+  "auditedBy": "audit-camp",
+  "auditedHash": "dbb9b8dc70557bb8"
+ },
+ {
+  "id": "tboss.vossegar-of-the-flooded-cathedral",
+  "status": "audited",
+  "tests": [
+   "rule.11-5-4.triumph-boss-table (16101):",
+   "tests/campaign/audit-camp-finale.test.ts#audit tboss."
+  ],
+  "implementedBy": "camp-finale author",
+  "note": "The row of the table, the choice, and the place on the board. The abilities belong to the batch of the Monster.",
+  "auditedBy": "audit-camp",
+  "auditedHash": "fcecd0ac5058ced3"
+ },
+ {
+  "id": "rule.11-5-4.party-choice",
+  "status": "audited",
+  "tests": [
+   "rule.11-5-4.party-choice (16120):",
+   "tests/campaign/audit-camp-finale.test.ts#audit rule.11-5-4.triumph-boss-table, rule.11-5-4.party-choice (16101, 16120):"
+  ],
+  "implementedBy": "camp-finale author",
+  "auditedBy": "audit-camp",
+  "auditedHash": "d4f8ea246b935663"
+ }
 ]

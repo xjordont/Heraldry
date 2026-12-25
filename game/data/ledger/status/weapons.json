@@ -225,12 +225,14 @@
  },
  {
   "id": "mat.masterwork",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "mat.masterwork (3624)"
   ],
   "implementedBy": "weapons author",
-  "note": "The reroll of AD now belongs to the item, as that of a weapon does."
+  "note": "The reroll of AD now belongs to the item, as that of a weapon does.",
+  "auditedBy": "ancestries closer",
+  "auditedHash": "1f9db713dc2d621f"
  },
  {
   "id": "mat.palesteel",

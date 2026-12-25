@@ -1,0 +1,385 @@
+[
+  {
+    "id": "cls.ranger",
+    "status": "audited",
+    "tests": [
+      "cls.ranger (2894): Hybrid, DEX and SPI +1, +5 HP, +2 each Level, and SPI casts"
+    ],
+    "implementedBy": "class-3 author",
+    "auditedBy": "audit-class-2-class-3 auditor",
+    "auditedHash": "7d3af6571a8b8325"
+  },
+  {
+    "id": "cls.ranger.tier-0-ranger-minor-rituals",
+    "status": "audited",
+    "tests": [
+      "cls.ranger.tier-0-ranger-minor-rituals (2901): three Tier 0 Rituals, which do not count against the Druidic Rituals"
+    ],
+    "implementedBy": "class-3 author",
+    "auditedBy": "audit-class-2-class-3 auditor",
+    "auditedHash": "587ad3428c7cf3a2"
+  },
+  {
+    "id": "cls.ranger.starting-druidic-rituals",
+    "status": "audited",
+    "tests": [
+      "cls.ranger.starting-druidic-rituals (2902): two of Tier 1, Tier 2 at Level 7, and one more at Levels 3, 5, 7, and 9"
+    ],
+    "implementedBy": "class-3 author",
+    "auditedBy": "audit-class-2-class-3 auditor",
+    "auditedHash": "ae5bac93b3492b09"
+  },
+  {
+    "id": "pkg.ranger.a",
+    "status": "audited",
+    "tests": [
+      "pkg.ranger.a (2906): Shortbow, Elven Dagger, Leather Coat"
+    ],
+    "implementedBy": "class-3 author",
+    "auditedBy": "audit-class-2-class-3 auditor",
+    "auditedHash": "c9a0b83bb0ad9a30"
+  },
+  {
+    "id": "pkg.ranger.b",
+    "status": "audited",
+    "tests": [
+      "pkg.ranger.b (2907): Club, Leather Coat, 2 Snares, Rope, and 6c"
+    ],
+    "implementedBy": "class-3 author",
+    "auditedBy": "audit-class-2-class-3 auditor",
+    "auditedHash": "acaaed9ce7ff3454"
+  },
+  {
+    "id": "pkg.ranger.c",
+    "status": "audited",
+    "tests": [
+      "pkg.ranger.c (2908): Elven Spear, Hide Cuirass, 2 Snares"
+    ],
+    "implementedBy": "class-3 author",
+    "auditedBy": "audit-class-2-class-3 auditor",
+    "auditedHash": "6509fe6a2d8563e0"
+  },
+  {
+    "id": "cls.cleric",
+    "status": "audited",
+    "tests": [
+      "cls.cleric (2932): Caster, DEX and INT -1, SPI +3, +3 HP, +2 each Level, and SPI casts"
+    ],
+    "implementedBy": "class-3 author",
+    "auditedBy": "audit-class-2-class-3 auditor",
+    "auditedHash": "275f8fbf3079e2d9"
+  },
+  {
+    "id": "cls.cleric.tier-0-orisons",
+    "status": "audited",
+    "tests": [
+      "cls.cleric.tier-0-orisons (2939): three Tier 0 Orisons, which do not count against the Divine Prayers"
+    ],
+    "implementedBy": "class-3 author",
+    "auditedBy": "audit-class-2-class-3 auditor",
+    "auditedHash": "2f988c5cb2007000"
+  },
+  {
+    "id": "cls.cleric.starting-divine-prayers",
+    "status": "audited",
+    "tests": [
+      "cls.cleric.starting-divine-prayers (2940): three of Tier 1, Tier 2 at Level 5, Tier 3 at Level 9, and one more at Levels 3, 5, 7, and 9"
+    ],
+    "implementedBy": "class-3 author",
+    "auditedBy": "audit-class-2-class-3 auditor",
+    "auditedHash": "de84d0e8cc42d9cf"
+  },
+  {
+    "id": "pkg.cleric.a",
+    "status": "audited",
+    "tests": [
+      "pkg.cleric.a (2944): Mace, Targe, Hide Cuirass, 2 Bandages"
+    ],
+    "implementedBy": "class-3 author",
+    "auditedBy": "audit-class-2-class-3 auditor",
+    "auditedHash": "9720404bd6731a6c"
+  },
+  {
+    "id": "pkg.cleric.b",
+    "status": "audited",
+    "tests": [
+      "pkg.cleric.b (2945): Morningstar, Mail Shirt, Holy Water"
+    ],
+    "implementedBy": "class-3 author",
+    "auditedBy": "audit-class-2-class-3 auditor",
+    "auditedHash": "3273e5f975a62001"
+  },
+  {
+    "id": "pkg.cleric.c",
+    "status": "audited",
+    "tests": [
+      "pkg.cleric.c (2946): Quarterstaff, Targe, Gambeson, Holy Water, and 2c"
+    ],
+    "implementedBy": "class-3 author",
+    "auditedBy": "audit-class-2-class-3 auditor",
+    "auditedHash": "ff3e7f27d7b2d652"
+  },
+  {
+    "id": "tal.ranger.hunters-mark",
+    "status": "audited",
+    "tests": [
+      "tal.ranger.hunters-mark (2912): 0 AP and 1 NRG, and 2 more on the first attack against the mark in each activation (R-68)",
+      "tal.ranger.hunters-mark (2912): an attack that misses has used it",
+      "tal.ranger.hunters-mark (2912): the first damaging Power against the mark, once its casting succeeds",
+      "tal.ranger.hunters-mark (2912): a visible enemy within 12\", and the mark lasts until another is chosen or the target leaves play"
+    ],
+    "implementedBy": "class-3 author",
+    "ruling": "R-68, R-73. Marking is not harmful and does not end Hidden.",
+    "auditedBy": "audit-class-2-class-3 auditor",
+    "auditedHash": "63306664e2a73ab3"
+  },
+  {
+    "id": "tal.ranger.fieldcraft",
+    "status": "audited",
+    "tests": [
+      "tal.ranger.fieldcraft (2913): in Natural terrain, Interact Checks and terrain-related DEX Checks have Advantage",
+      "tal.ranger.fieldcraft (2913): the Hide distance is 0\" there"
+    ],
+    "implementedBy": "class-3 author",
+    "auditedBy": "audit-class-2-class-3 auditor",
+    "auditedHash": "edeacf0da165c4d5"
+  },
+  {
+    "id": "tal.ranger.ambush-archer",
+    "status": "audited",
+    "tests": [
+      "tal.ranger.ambush-archer (2914): +2 on ranged weapon attacks against enemies that have not yet activated this round",
+      "tal.ranger.ambush-archer (2914): not on a melee attack"
+    ],
+    "implementedBy": "class-3 author",
+    "auditedBy": "audit-class-2-class-3 auditor",
+    "auditedHash": "d7e94405dcbf6cc9"
+  },
+  {
+    "id": "tal.ranger.monster-hunter",
+    "status": "audited",
+    "tests": [
+      "tal.ranger.monster-hunter (2915): neutral Beasts ignore you, but not other Heroes",
+      "tal.ranger.monster-hunter (2915): a sleeping Group of Beasts does not wake because of you",
+      "tal.ranger.monster-hunter (2915): until you target or damage them, and then the whole Group",
+      "tal.ranger.monster-hunter (2915): only Beasts",
+      "tal.ranger.monster-hunter (2915): Interact Checks about Beast or Monster tracks, lairs, or signs have Advantage",
+      "tal.ranger.monster-hunter (2915): 2 more on the first attack against a Beast or Monster in each activation",
+      "tal.ranger.monster-hunter (2915): a damaging Power counts too, and only the Monsters that it affects get the 2"
+    ],
+    "implementedBy": "class-3 author",
+    "ruling": "Targeting or damaging one Beast ends the indifference of its whole Group. A Beast in a Group that is hostile to all is not neutral.",
+    "auditedBy": "audit-class-2-class-3 auditor",
+    "auditedHash": "83cb5ac31f90c567"
+  },
+  {
+    "id": "tal.ranger.skirmish-shot",
+    "status": "audited",
+    "tests": [
+      "tal.ranger.skirmish-shot (2919): after damage with a ranged weapon attack, you may Shift 2\"",
+      "tal.ranger.skirmish-shot (2919): not for a miss, and not for a melee attack"
+    ],
+    "implementedBy": "class-3 author",
+    "auditedBy": "audit-class-2-class-3 auditor",
+    "auditedHash": "5895bcac215abb75"
+  },
+  {
+    "id": "tal.ranger.trailblazer",
+    "status": "audited",
+    "tests": [
+      "tal.ranger.trailblazer (2920): natural and weather-made Difficult Terrain cost nothing more, made ground does",
+      "tal.ranger.trailblazer (2920): weather-made Difficult Terrain too, and no other made ground",
+      "tal.ranger.trailblazer (2920): Slippery Terrain still asks for its DEX Check (R-74)",
+      "tal.ranger.trailblazer (2920): an adjacent ally ignores the first 1\" of it, in each activation"
+    ],
+    "implementedBy": "class-3 author",
+    "ruling": "R-74.",
+    "note": "Corrected by the auditor: an ally diagonally beside the Ranger got nothing, because the Aura reached 1\" and a diagonal neighbour is at 1.5\".",
+    "auditedBy": "class-2+class-3 closer",
+    "auditedHash": "711e4a278e38738b"
+  },
+  {
+    "id": "tal.ranger.ambusher",
+    "status": "audited",
+    "tests": [
+      "tal.ranger.ambusher (2921): in the first round, 2\" more SPD and 6\" more range for ranged weapon attacks"
+    ],
+    "implementedBy": "class-3 author",
+    "auditedBy": "audit-class-2-class-3 auditor",
+    "auditedHash": "ac5a659284d3fb8d"
+  },
+  {
+    "id": "tal.ranger.hazard-setter",
+    "status": "audited",
+    "tests": [
+      "tal.ranger.hazard-setter (2922): the first enemy within 1\" of the marker takes 1d10 + SPI piercing damage and is Immobilized, and the marker goes",
+      "tal.ranger.hazard-setter (2922): an ally walks past it, and only one marker at a time",
+      "tal.ranger.hazard-setter (2922): an enemy moved within 1\" of the marker springs it too"
+    ],
+    "implementedBy": "class-3 author",
+    "auditedBy": "audit-class-2-class-3 auditor",
+    "auditedHash": "2470ce556ccc22e6"
+  },
+  {
+    "id": "tal.ranger.twin-hunt",
+    "status": "audited",
+    "tests": [
+      "tal.ranger.twin-hunt (2926): 1 AP for one more ranged attack on the mark, with no multiple-attack Disadvantage and none counted",
+      "tal.ranger.twin-hunt (2926): only the mark, and only damage",
+      "tal.ranger.twin-hunt (2926): not after a melee attack",
+      "tal.ranger.twin-hunt (2926): requires Hunter's Mark",
+      "tal.ranger.twin-hunt (2926): only during your own activation"
+    ],
+    "implementedBy": "class-3 author",
+    "ruling": "R-65.",
+    "auditedBy": "audit-class-2-class-3 auditor",
+    "auditedHash": "a9e5fd1653e80532"
+  },
+  {
+    "id": "tal.ranger.stalker",
+    "status": "audited",
+    "tests": [
+      "tal.ranger.stalker (2927): the first weapon attack of the activation from Hidden deals 1d8 more of its own type",
+      "tal.ranger.stalker (2927): not Hidden for the first attack, so the bonus is lost for that activation (R-68)"
+    ],
+    "implementedBy": "class-3 author",
+    "auditedBy": "audit-class-2-class-3 auditor",
+    "auditedHash": "c049071110512617"
+  },
+  {
+    "id": "tal.ranger.predators-patience",
+    "status": "audited",
+    "tests": [
+      "tal.ranger.predators-patience (2928): standing still, the first ranged attack of each activation deals 1d8 more",
+      "tal.ranger.predators-patience (2928): not after a Move or a Shift",
+      "tal.ranger.predators-patience (2928): nor after teleporting"
+    ],
+    "implementedBy": "class-3 author",
+    "auditedBy": "audit-class-2-class-3 auditor",
+    "auditedHash": "c7e29552ff4fda8e"
+  },
+  {
+    "id": "tal.cleric.healing-hands",
+    "status": "audited",
+    "tests": [
+      "tal.cleric.healing-hands (2950): a Power that restores HP to an ally restores 2 more, and none more to yourself (R-75)",
+      "tal.cleric.healing-hands (2950): an item does too, and a rule that is neither does not"
+    ],
+    "implementedBy": "class-3 author",
+    "auditedBy": "audit-class-2-class-3 auditor",
+    "auditedHash": "16c92d22ba3a7bf7"
+  },
+  {
+    "id": "tal.cleric.wrath-of-faith",
+    "status": "tested",
+    "tests": [
+      "tal.cleric.wrath-of-faith (2951): holy damage of a Power deals 2 more, and other damage does not",
+      "tal.cleric.wrath-of-faith (2951): holy damage that an area of your Power deals later brings it too",
+      "tal.cleric.wrath-of-faith (2951): a weapon attack that deals holy damage, once for each target (R-77)",
+      "tal.cleric.wrath-of-faith (2951): holy damage that Sacred Champion adds after the roll brings the 2, once"
+    ],
+    "implementedBy": "class-3 author",
+    "ruling": "R-77.",
+    "note": "Corrected by the closer: in a mixed Sweep with Blessed Weapon, Wrath of Faith, and Sacred Champion together, the living target went without the 2 of Wrath of Faith for the holy damage of Sacred Champion. Who has had the 2 is now noted for each target."
+  },
+  {
+    "id": "tal.cleric.protective-prayer",
+    "status": "audited",
+    "tests": [
+      "tal.cleric.protective-prayer (2952): allies within 6\" have 1 more AV, and you do not (R-75)",
+      "tal.cleric.protective-prayer (2952): 1 more on Checks made to resist Powers, and not on other Checks"
+    ],
+    "implementedBy": "class-3 author",
+    "auditedBy": "audit-class-2-class-3 auditor",
+    "auditedHash": "4d8c72eb5f71f25a"
+  },
+  {
+    "id": "tal.cleric.turn-undead",
+    "status": "audited",
+    "tests": [
+      "tal.cleric.turn-undead (2953): 1 AP and 1 NRG, once a round: an Undead that fails is moved directly away and Stunned",
+      "tal.cleric.turn-undead (2953): only one in your LOS",
+      "tal.cleric.turn-undead (2953): only an Undead or a Fiend, within 8\""
+    ],
+    "implementedBy": "class-3 author",
+    "auditedBy": "audit-class-2-class-3 auditor",
+    "auditedHash": "6fa513e8ea5e6215"
+  },
+  {
+    "id": "tal.cleric.battle-theurge",
+    "status": "audited",
+    "tests": [
+      "tal.cleric.battle-theurge (2957): SPI in place of STR for the damage of a blunt melee weapon",
+      "tal.cleric.battle-theurge (2957): once a round, one of those attacks may deal holy damage"
+    ],
+    "implementedBy": "class-3 author",
+    "auditedBy": "audit-class-2-class-3 auditor",
+    "auditedHash": "5e7f2ebe399450fe"
+  },
+  {
+    "id": "tal.cleric.cleansing-light",
+    "status": "audited",
+    "tests": [
+      "tal.cleric.cleansing-light (2958): 1 AP and 1 NRG remove one negative condition from an ally within 6\"",
+      "tal.cleric.cleansing-light (2958): not on yourself, an enemy, or an ally farther than 6\""
+    ],
+    "implementedBy": "class-3 author",
+    "auditedBy": "audit-class-2-class-3 auditor",
+    "auditedHash": "3f49b31ea6f4a5f5"
+  },
+  {
+    "id": "tal.cleric.blessed-weapon",
+    "status": "tested",
+    "tests": [
+      "tal.cleric.blessed-weapon (2959): weapon attacks may deal holy damage, with 2 more against Undead or Fiends"
+    ],
+    "implementedBy": "class-3 author",
+    "ruling": "\"they deal +2\" is read as the weapon attacks of the talent's first sentence, holy or not.",
+    "note": "Corrected by the closer: in a mixed Sweep with Blessed Weapon, Wrath of Faith, and Sacred Champion together, the living target went without the 2 of Wrath of Faith for the holy damage of Sacred Champion. Who has had the 2 is now noted for each target. Earlier: Corrected by the auditor: in a Sweep over an Undead or Fiend and another, the 2 holy damage was lost. It now goes to each Undead or Fiend, with the 2 of Wrath of Faith where that follows."
+  },
+  {
+    "id": "tal.cleric.radiant-rebuke",
+    "status": "audited",
+    "tests": [
+      "tal.cleric.radiant-rebuke (2960): 1 AP and 1 NRG when an enemy within 6\" damages an ally: 1d8 + SPI holy damage to that enemy",
+      "tal.cleric.radiant-rebuke (2960): nothing for a miss, or for an enemy farther than 6\""
+    ],
+    "implementedBy": "class-3 author",
+    "auditedBy": "audit-class-2-class-3 auditor",
+    "auditedHash": "9265ecd7ad721e87"
+  },
+  {
+    "id": "tal.cleric.miracle-worker",
+    "status": "audited",
+    "tests": [
+      "tal.cleric.miracle-worker (2964): once in each activation, a Prayer that restores HP or removes a condition costs 1 less AP, no lower than 1"
+    ],
+    "implementedBy": "class-3 author",
+    "auditedBy": "audit-class-2-class-3 auditor",
+    "auditedHash": "2a974f31336cb44a"
+  },
+  {
+    "id": "tal.cleric.final-benediction",
+    "status": "audited",
+    "tests": [
+      "tal.cleric.final-benediction (2965): 1 AP and 5 NRG: the ally stays at 1 HP, takes no other Reaction, and you are Stunned",
+      "tal.cleric.final-benediction (2965): HP loss without damage is answered too",
+      "tal.cleric.final-benediction (2965): not offered without the NRG, or for an ally farther than adjacent"
+    ],
+    "implementedBy": "class-3 author",
+    "ruling": "R-79.",
+    "auditedBy": "audit-class-2-class-3 auditor",
+    "auditedHash": "dba6cc8f38cac2c3"
+  },
+  {
+    "id": "tal.cleric.sacred-champion",
+    "status": "tested",
+    "tests": [
+      "tal.cleric.sacred-champion (2966): once in each activation, 1d6 holy damage more on a melee weapon attack",
+      "tal.cleric.sacred-champion (2966): not on a ranged attack",
+      "tal.cleric.sacred-champion (2966): 1d10 against an Undead or a Fiend, and nothing on a Total Miss"
+    ],
+    "implementedBy": "class-3 author",
+    "note": "Corrected by the closer: in a mixed Sweep with Blessed Weapon, Wrath of Faith, and Sacred Champion together, the living target went without the 2 of Wrath of Faith for the holy damage of Sacred Champion. Who has had the 2 is now noted for each target."
+  }
+]

@@ -14,7 +14,7 @@ import type { ActSpec, CondName, ItemInst, Mod, Op, Src, State, TargetSpec, Trig
 /* ---------------------------------------------------------------- the lab */
 
 // Small free abilities that harm, heal, and apply conditions, so that each test shows one rule. Everything here is made for the tests.
-const LAB = 'fx.rules-6.lab', DART = 'pow.arcane.arcane-dart', SNARE = 'pow.arcane.arcane-snare', TOUCH = 'pow.druidic.verdant-touch';
+const LAB = 'fx.rules-6.lab', DART = 'pow.arcane.arcane-dart', SNARE = 'pow.arcane.arcane-snare', TOUCH = 'pow.divine.healing-touch';
 /** Anyone, at any distance, with no need of LOS, so that Hidden and Invisible do not matter. */
 const ANY: TargetSpec = { t: 'unit', who: 'any', range: 'global', los: false, unseen: true };
 const FOE: TargetSpec = { t: 'unit', who: 'enemy', range: 24 };

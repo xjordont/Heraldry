@@ -438,6 +438,8 @@ Object.assign(VOC.fn, {
   adj: { args: 2, run: two(adj) },
   los: { args: 2, run: two(clear) },
   cover: { args: 2, run: two((s, a, b) => view(s, b, a).cover) },
+  // Cover that counts for Hidden: not that of a combatant on the sight line (2.8.4, R-138).
+  hideCover: { args: 2, run: two((s, a, b) => view(s, b, a, 999, true).cover) },
   sees: { args: 2, run: two((s, a, b) => view(s, a, b).ok && !unseen(s, a, b)) },
   higher: { args: 2, run: two((_s, a, b) => higherThan(a, b)) },
   inReach: { args: [2, 3], run: (c: ECtx, a: number, b: number, r?: number) => a >= 0 && b >= 0 && reaches(c.s, c.s.units[a], bodyOf(c.s, b), r ?? meleeReach(c.s, c.s.units[a])) },

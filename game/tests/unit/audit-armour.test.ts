@@ -7,6 +7,8 @@ import { addCond, gear, speed } from '../../src/engine/unit.ts';
 import { check } from '../../src/setup/create.ts';
 import { printed } from '../../src/setup/heroes.ts';
 import { G2 } from '../../src/engine/space.ts';
+import { listPrice, setTables } from '../../src/scenarios/data.ts';
+import { ware } from '../../src/scenarios/treasure.ts';
 import type { ItemInst } from '../../src/engine/types.ts';
 
 const db = await ready('armour');
@@ -96,8 +98,7 @@ describe('audit: Item Qualities (7.11)', () => {
     expect(faults([{ e: 'shd.targe', q: 1, qual: ['qual.a.masterwork', 'qual.a.sacred'] }])).toEqual(['item.qualities']);
     expect(faults([one('arm.mail-shirt', 'qual.w.masterwork')])).toEqual(['item.quality']);
   });
-  // Engine gap (setup/create.ts, the loop over an item's qualities): nothing there knows Unarmed Combat.
-  it.fails('rule.7-11 (3740): Unarmed Combat cannot have an Item Quality', () => {
+  it('rule.7-11 (3740): Unarmed Combat cannot have an Item Quality', () => {
     expect(all([one('wpn.unarmed-combat', 'qual.w.silvered')])).not.toEqual(all([one('wpn.unarmed-combat')]));
   });
   // 3398: Silvered, Cold Iron, Palesteel, and Adamantine make an item metal. The others do not.
@@ -317,3 +318,166 @@ describe('audit: shields (7.12)', () => {
 });
 /** The first natural attack of A that is legal now. */
 function legalNat(t: Table): string { const u = t.u('A') as unknown as { nat?: string[]; form?: { nat?: string[] } }; const l = [...(u.form?.nat ?? []), ...(u.nat ?? [])].map((n) => `nat:${n}`); return l.find((b) => t.no(b, 'B') === null) ?? l[0]; }
+
+const LUNGE = 'fx.audit-armour.lunge';
+C.addRule(LUNGE, LUNGE, { name: 'Lunge', acts: [{ id: 'go', name: 'Lunge', cost: { ap: 1 }, target: [{ t: 'unit', who: 'enemy' }], do: [{ op: 'attack', who: 'self', at: 'tgt' }] }] });
+
+describe('closing: what was corrected or built after the first audit', () => {
+  it('rule.7-11 (3740): no quality of any kind fits Unarmed Combat, and a weapon beside it is not touched', () => {
+    for (const q of ['masterwork', 'silvered', 'cold-iron', 'elven', 'sacred', 'palesteel', 'adamantine']) expect([q, faults([one('wpn.unarmed-combat', `qual.w.${q}`)])]).toEqual([q, ['item.quality']]);
+    expect(faults([one('wpn.unarmed-combat', 'qual.w.enchanted-2', 2)])).toEqual(['item.quality']);
+    expect(faults([one('wpn.unarmed-combat'), one('wpn.club', 'qual.w.silvered')])).toEqual([]);
+  });
+  it('rule.7-11 (3742): the finished price is the printed one, and an item without one cannot be bought or commissioned at any APL', () => {
+    setTables(db.raw as never);
+    // 3837: Masterwork Main-Gauche, 10c.
+    expect(ware({ e: 'shd.main-gauche', qual: ['qual.a.masterwork'] }, 1).cost).toBe(10);
+    const odd = { e: 'shd.wooden-shield', qual: ['qual.a.sacred'] };
+    expect(listPrice(odd)).toBeNull();
+    for (const apl of [1, 5, 10]) expect(ware(odd, apl)).toMatchObject({ how: null, cost: null, no: expect.any(String) });
+  });
+  for (const [q, line] of [['palesteel', 3774], ['adamantine', 3780]] as const) {
+    it(`qual.a.${q} (${line}): "Metal only" goes by the list of 7.2 for every Chest and shield`, () => {
+      // 3395 and 4158: the only Chest items that are not metal are these five, and the only shield is the Wooden Shield.
+      const soft = ['arm.fur-coat', 'arm.leather-coat', 'arm.gambeson', 'arm.hide-cuirass', 'arm.leather-lamellar', 'shd.wooden-shield'];
+      const hard = ['ring-shirt', 'mail-shirt', 'breastplate', 'steel-scale', 'mail-suit', 'brigandine', 'banded-armour', 'splinted-mail', 'half-plate', 'full-plate', 'steel-lamellar'].map((x) => `arm.${x}`)
+        .concat(['buckler', 'targe', 'round-shield', 'main-gauche', 'spiked-targe', 'heater-shield', 'kite-shield', 'tower-shield', 'wall-shield', 'pavise'].map((x) => `shd.${x}`));
+      for (const e of soft) expect([e, faults([one(e, `qual.a.${q}`)])]).toEqual([e, ['item.quality']]);
+      for (const e of hard) expect([e, faults([one(e, `qual.a.${q}`)])]).toEqual([e, []]);
+    });
+  }
+  it('qual.a.palesteel (3774): only the STR Req changes: AD, DEX Pen, Max Speed, and metal stay', () => {
+    const a = D.armour(one('arm.full-plate', 'qual.a.palesteel'))!, s = D.shield(one('shd.tower-shield', 'qual.a.palesteel'))!;
+    expect([a.req, a.ad, a.dexPen, a.maxSpeed, a.metal]).toEqual([{ STR: 5 }, 12, -5, 4, true]);
+    expect([s.req, s.ad, s.dexPen, s.maxSpeed, s.metal]).toEqual([{ STR: 3 }, 10, -3, 4, true]);
+  });
+  it('qual.a.adamantine (3780): an Adamantine Main-Gauche guards with a Block, and not with a Parry', () => {
+    const mg = [one('shd.main-gauche', 'qual.a.adamantine')];
+    // Block: 10 + 3 - (1 + 2), and no exploding die.
+    const b = duel(mg, {}, { plain: [0, 3, 0, 0] }).say('react.block').dice([10, 10], [4, 1]).act('attack:0', 'B');
+    expect([lost(b), b.left]).toEqual([10, 0]);
+    // Parry: 3 + 3 = 6 fails against 10 + 2 + 3, so the Critical Hit stands.
+    const p = duel(mg, {}, { plain: [0, 3, 0, 0] }).say('react.parry').dice([10, 10], [10, 2], [4, 3]).act('attack:0', 'B');
+    expect([lost(p), p.left]).toEqual([15, 0]);
+  });
+
+  // 4161: the Parry of 5.6. A strikes with a Longsword: 1d10 + 3.
+  const mg = (roll: number, d4: number[], x: One = {}, more: ItemInst[] = [], ad: [number, number][] = []): Table =>
+    duel([one('shd.main-gauche'), ...more], {}, { plain: [0, 3, 0, 0], ...x }).say('react.parry').dice([10, roll], ...d4.map((r) => [4, r] as [number, number]), ...ad).act('attack:0', 'B');
+  it('shd.main-gauche (4161): the Parry is 1d4 and DEX, which must equal the total, and it costs 1 AP', () => {
+    const even = mg(3, [3]); // 6 against 6
+    expect([lost(even), lost(even, 'A'), even.u('B').ap, even.left]).toEqual([0, 0, 2, 0]);
+    const short = mg(4, [3]); // 6 against 7
+    expect([lost(short), short.left]).toEqual([7, 0]);
+  });
+  it('shd.main-gauche (4161): Finesse counts DEX in the Parry although STR is higher', () => {
+    expect(lost(mg(4, [3], { plain: [5, 1, 0, 0] }))).toBe(7); // 3 + 1 against 7. With STR it would be 8.
+  });
+  it('shd.main-gauche (4161): a 4 brings a Riposte of the parry total, piercing, and unlike the Buckler a 1 is a Critical Failure', () => {
+    const r = mg(5, [4, 2]); // 4 + 2 + 3 = 9 against 8
+    expect([lost(r), lost(r, 'A'), r.left]).toEqual([0, 9, 0]);
+    expect(JSON.stringify(r.evs('damage').at(-1))).toContain('piercing');
+    // 1 + 3 = 4 is no defence, and the AV of the coat is ignored: 2 + 3.
+    expect(lost(mg(2, [1], {}, [one('arm.leather-coat')], []))).toBe(5);
+  });
+  it('shd.main-gauche (4161): both Reactions are offered in melee, no Parry against a bow, and neither from the bag', () => {
+    const offered = (t: Table): string => { t.stop = true; t.act('attack:0', 'B'); return t.ask?.options.map((o) => o.label).join() ?? ''; };
+    const melee = offered(duel([one('shd.main-gauche')]));
+    expect(melee).toMatch(/Block/); expect(melee).toMatch(/Parry/);
+    const far = offered(shot([one('shd.main-gauche')]));
+    expect(far).toMatch(/Block/); expect(far).not.toMatch(/Parry/);
+    const bag = duel([one('shd.main-gauche')]).set((s) => { for (const i of s.units.find((u) => u.side === 1)!.items) delete i.slot; });
+    expect(offered(bag)).not.toMatch(/Block|Parry/);
+  });
+  it('shd.main-gauche (4161): it lends its Parry to no weapon beside it, and is the one shield in one hand', () => {
+    const t = mg(3, [3], {}, [one('wpn.club')]);
+    expect([lost(t), t.left, g(t).hands, g(t).shield?.id]).toEqual([0, 0, 2, 'shd.main-gauche']);
+    expect(faults([{ ...one('shd.main-gauche'), slot: 'main' }, { ...one('shd.buckler'), slot: 'off' }])).toContain('hands');
+  });
+  it('shd.main-gauche (4161), shd.spiked-targe (4162): a Critical Hit explodes the d4, DEX Pen counts for Finesse alone, and both are melee only', () => {
+    for (const [id, ab, total] of [['shd.main-gauche', [1, 4, 0, 0], 4 + 2 + 4 - 2], ['shd.spiked-targe', [2, 5, 0, 0], 4 + 2 + 2]] as [string, Abs, number][]) {
+      const t = table({ rows: ['.AB....C'], who: { A: man([one(id), one('arm.hide-cuirass')], [Math.max(1, ab[0]), ab[1], 0, 0]), B: foe([], [0, 0, 0, 0]), C: foe() } }).start('A');
+      expect(t.no('attack:0', 'C')).toBeTruthy();
+      t.dice([4, 4], [4, 2]).act('attack:0', 'B');
+      expect([id, lost(t), t.left]).toEqual([id, total, 0]);
+    }
+  });
+  it('shd.spiked-targe (4162): it cannot Parry, and with another Light weapon both dice are rolled and one is chosen (3590)', () => {
+    const t = duel([one('shd.spiked-targe')]); t.stop = true; t.act('attack:0', 'B');
+    expect(t.ask?.options.map((o) => o.label).join()).not.toMatch(/Parry/);
+    const p = table({ rows: ['.AB.....'], who: { A: man([one('shd.spiked-targe'), one('wpn.dagger')], [3, 0, 0, 0]), B: foe([], [0, 0, 0, 0]) } }).start('A');
+    expect(p.no('attack:0+1', 'B')).toBeNull();
+  });
+
+  // 3221 took Wild Shape out. What must still count: Monsters (R-131), a Reflex Attack, and an attack that an ability grants.
+  it('shd.targe (4159), shd.spiked-targe (4162), shd.kite-shield (4164): a bite and a sling of a Monster still count', () => {
+    for (const [id, why, melee] of [['shd.targe', 'Targe', true], ['shd.spiked-targe', 'Spiked Targe', true], ['shd.kite-shield', 'Kite Shield', false]] as const) {
+      const run = (m: string, rows: string[]): boolean => { const t = table({ rows, who: { W: { m }, B: foe([one(id)], [6, 0, 0, 0], { hp: 60, rec: { items: [one(id)], hpMax: 60 } }) } }); t.free().say('react.block', 'react.block', 'react.block').start('W'); return t.evs('av').some((e) => (e as unknown as { parts: { why: string }[] }).parts.some((p) => p.why.startsWith(why) && !p.why.includes('AD'))); };
+      const near = run('mon.dire-wolf', ['.WB.....']), far = run('mon.forsaken-archer', ['.W....B.']);
+      expect([id, near, far]).toEqual([id, melee, !melee]);
+    }
+  });
+  it('shd.spiked-targe (4162): the bite of a Wild Shape gets no +1 (3221)', () => {
+    const t = duel([one('shd.spiked-targe')]);
+    prog(t, 'A', 'A', [{ op: 'form', to: 'self', of: 'tal.druid.wild-shape.wolf', until: 'adventure' }]);
+    t.free().say('react.block').act(legalNat(t), 'B');
+    const av = t.evs('av').at(-1) as unknown as { rolls: unknown[]; parts: { why: string }[] };
+    expect([av.rolls.length, av.parts.filter((p) => p.why === 'Spiked Targe').length]).toEqual([1, 0]);
+  });
+  it('shd.targe (4159): an attack that an ability grants is a weapon attack still', () => {
+    const t = duel([one('shd.targe')], { rules: [LUNGE] }).say('react.block').dice([10, 9], [4, 1]).act(`ability:${LUNGE}#act.go`, 'B');
+    expect([lost(t), t.left]).toEqual([12 - 1 - 1, 0]);
+  });
+  it('shd.targe (4159), shd.spiked-targe (4162): the +1 is for a Block only: a declined one gives nothing', () => {
+    for (const id of ['shd.targe', 'shd.spiked-targe']) expect([id, lost(duel([one(id)]).dice([10, 9]).act('attack:0', 'B'))]).toEqual([id, 12]);
+  });
+  it('shd.tower-shield (4165): a slinger of the Monsters from afar has Disadvantage, and at 3" it has none', () => {
+    const go = (rows: string[]): string => { const t = table({ rows, who: { W: { m: 'mon.goblin' }, B: foe([one('shd.tower-shield')]) } }); t.free(); return JSON.stringify(prog(t, 'W', 'B', [{ op: 'attack', who: 'self', at: 'tgt', how: 'ranged' }]).evs('damage.roll')); };
+    expect(go(['.W....B.'])).toMatch(/Tower Shield/);
+    expect(go(['.W..B...'])).not.toMatch(/Tower Shield/);
+  });
+  it('shd.tower-shield (4165): in a Critical Hit only the base dice have Disadvantage, and a shield in the bag does nothing', () => {
+    const t = shot([one('shd.tower-shield')]).dice([6, 6], [6, 6], [6, 5]).act('attack:0', 'B');
+    expect([lost(t), t.left]).toEqual([6 + 5 + 3, 0]);
+    const b = shot([one('shd.tower-shield')]).set((s) => { for (const i of s.units.find((u) => u.side === 1)!.items) delete i.slot; }).dice([6, 4]).act('attack:0', 'B');
+    expect([lost(b), b.left]).toEqual([7, 0]);
+  });
+  it('shd.kite-shield (4164): with no Block a ranged attack meets no +1', () => {
+    expect(lost(shot([one('shd.kite-shield')]).dice([6, 4]).act('attack:0', 'B'))).toBe(7);
+  });
+
+  const field = (rows = ['........', '.AC..B..', '........']): Table => table({ rows, who: { A: man([one('shd.pavise')]), C: man([], [0, 0, 0, 0]), B: foe([one(BOW)], [0, 3, 0, 0]) } }).start('A');
+  const DEPLOY = 'ability:shd.pavise#act.deploy';
+  const pav = (t: Table) => t.s.objs.filter((o) => o.key === 'pavise' && !(o as unknown as { gone?: boolean }).gone);
+  const takes = (t: Table): string => { const o = pav(t)[0]; return `interact:${o.id}:${o.acts!.find((x) => x.endsWith('take'))}`; };
+  it('shd.pavise (4167): an enemy may walk through its square (842), and the ground is open again once it is picked up', () => {
+    const t = field(['........', '.A...C..', '..B.....']).act(DEPLOY, [2, 1]).end().start('B');
+    expect(t.no(takes(t))).toBeTruthy();
+    t.move(2, 1).move(2, 0);
+    t.end().start('A').act(takes(t));
+    expect([G2(t.s).type[t.sq(2, 1)], pav(t).length, t.u('A').ap]).toEqual([0, 0, 1]);
+  });
+  it('shd.pavise (4167): on Cover Terrain it leaves that terrain as it was', () => {
+    const t = field(['.c......', '.AC..B..', '........']);
+    const was = G2(t.s).type[t.sq(1, 0)];
+    t.act(DEPLOY, [1, 0]).act(takes(t));
+    expect([was, G2(t.s).type[t.sq(1, 0)]]).toEqual([1, 1]);
+  });
+  it('shd.pavise (4167): Cover for its occupant against those who are not adjacent, and not against those who are (842)', () => {
+    const cov = (rows: string[], at: [number, number]): boolean => { const t = field(rows).act(DEPLOY, at).move(...at); prog(t, 'A', 'B', [{ op: 'cond', to: 'self', c: 'prone', if: 'cover(self, tgt)' }]); return conds(t, 'A').includes('prone'); };
+    expect([cov(['........', '.AC..B..', '........'], [1, 0]), cov(['..B.....', '.AC.....', '........'], [1, 0])]).toEqual([true, false]);
+  });
+  it('shd.pavise (4167): an ally who picks it up wields it only with STR 4', () => {
+    const t = field().act(DEPLOY, [1, 0]).end().start('C');
+    t.act(takes(t));
+    expect(t.u('C').items.find((i) => i.e === 'shd.pavise')?.slot).toBeUndefined();
+    expect(g(t, 'C').shield).toBeNull();
+  });
+  it('shd.pavise (4167): it needs 1 AP, and a stowed one is not deployed', () => {
+    const t = field().set((s) => { s.units[0].ap = 0; });
+    expect(t.no(DEPLOY, [1, 0])).toMatch(/AP/);
+    const b = field().set((s) => { for (const u of s.units) for (const i of u.items) delete i.slot; });
+    let no: string | null; try { no = b.no(DEPLOY, [1, 0]); } catch (e) { no = String(e); }
+    expect(no).toBeTruthy();
+  });
+});

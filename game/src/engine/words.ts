@@ -61,8 +61,8 @@ Object.assign(VOC.fn, {
   nearMark: { args: 3, run: (c: ECtx, u: Uid, k: string, r: number) => { const x = unit(c.s, u); return !!x && on(x) && marked(c.s, k).some((q) => distTo(c.s, x, q) <= r * 2); } },
 } satisfies typeof VOC.fn);
 Object.assign(VOC.member, {
-  /** Who controls it: the caster of a Summon, or the Hero of a companion. */
-  maker: (c: ECtx, u: Uid) => { const x = c.s.units[u]; return x.kind === 'summon' || x.kind === 'companion' ? Number(x.x?.own ?? -1) : -1; },
+  /** Who controls it: the caster of a Summon, or the Hero of a Hireling or a companion (15556). */
+  maker: (c: ECtx, u: Uid) => { const x = c.s.units[u]; return x.kind === 'summon' || x.kind === 'companion' || x.kind === 'hireling' ? Number(x.x?.own ?? -1) : -1; },
   /** AP that they spent during this activation, and on one kind of action. */
   spent: (c: ECtx, u: Uid) => c.s.units[u].spentAp,
   spentOn: (c: ECtx, u: Uid, k: string) => c.s.units[u].used[`act:ap:${k}`] ?? 0,

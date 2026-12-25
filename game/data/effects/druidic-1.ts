@@ -47,12 +47,13 @@ const specs: Record<string, Printed> = {
   [`${P}tanglefoot`]: { target: one(12), do: [{ op: 'check', who: 't0', ab: 'STR', fail: [bind] }] },
   // The Shift comes at once, on the declaration (R-206).
   [`${P}primal-reflex`]: {
-    react: { on: 'declare', if: 'trig.attack && in(trig.tg, self)' },
+    // AV against the attack modifies how it resolves, so it is the one protective Reaction of its caster (1449).
+    react: { on: 'declare', protects: 'self', if: 'trig.attack && in(trig.tg, self)' },
     do: [give('self', { name: 'Primal Reflex', mods: [{ q: 'av', v: 2 }] }, { until: 'source' }), { op: 'shift', who: 'self', d: 2 }],
   },
-  // A step of a Move that is within range, or a Shift that ends there; never forced movement or a teleport (R-207).
+  // A step of a Move or a Shift that ends within range; never forced movement or a teleport (R-207).
   [`${P}natures-grasp`]: {
-    react: { on: ['enter', 'stop'], if: 'enemy(self, by) && dist(self, by) <= 12 && los(self, by)' },
+    react: { on: 'step', if: 'enemy(self, by) && dist(self, by) <= 12 && los(self, by)' },
     do: [{ op: 'damage', to: 'by', roll: '1d4 + SPI', type: 'piercing' }, { op: 'halt', who: 'by', if: '!by.boss' }],
   },
   [`${P}seedbomb`]: { target: [{ t: 'area', shape: { rect: [2, 2] }, range: 18, hits: 'enemy' }], do: [{ op: 'damage', to: 'area', roll: '1d8 + SPI', type: 'poison' }] },

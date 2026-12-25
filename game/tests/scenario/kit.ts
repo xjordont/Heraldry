@@ -18,7 +18,7 @@ import { C } from '../../src/engine/index.ts';
 import { stand } from '../../src/engine/setup.ts';
 import { G2, objCells, occ } from '../../src/engine/space.ts';
 import * as E from '../../src/engine/index.ts';
-import type { GameOptions, Hook, Obj, Op, Outcome, RuleSpec, Side, Sq, State, Uid } from '../../src/engine/types.ts';
+import type { Ev, GameOptions, Hook, Obj, Op, Outcome, RuleSpec, Side, Sq, State, Uid } from '../../src/engine/types.ts';
 import { DEF, SCN } from '../../src/scenarios/registry.ts';
 import type { ScenarioDef } from '../../src/scenarios/types.ts';
 import { J, verdict } from '../../src/scenarios/judge.ts';
@@ -32,7 +32,7 @@ export interface SceneOpts {
   mode?: 'pve' | 'pvpve'; size?: number; seed?: number;
   /** Level of every Hero, and so the APL. For one of each party: [1, 3]. */
   lvl?: number | [number, number];
-  /** Default: no Secondary Objective and no Weather. */
+  /** Default: no Secondary Objective and no Weather. `sec: []` and `wea: 'roll'` roll for them. */
   sec?: string | string[]; wea?: string;
   /** Changes to the records of the Heroes, by letter: { A1: { items: [...] } }. */
   rec?: Record<string, Partial<HeroRecord>>;
@@ -44,6 +44,8 @@ export interface SceneOpts {
 let db: Awaited<ReturnType<typeof ready>>;
 
 export class Scene extends Table {
+  /** What happened while the board was laid out: rolls, placings, and Groups. */
+  laid: Ev[] = [];
   get end_(): Outcome | null { return this.s.over; }
   get j(): J { return new J(this.s, DEF.of(this.s)!); }
   obj(key: string): Obj { const o = this.s.objs.find((x) => x.key === key); if (!o) throw new Error(`No object "${key}". There are: ${this.s.objs.map((x) => x.key).join(', ')}`); return o; }
@@ -68,7 +70,9 @@ export class Scene extends Table {
   ops(who: string, ops: Op[], names: Record<string, unknown> = {}): this { const k = `fx.scene.p${n++}`, u = who ? this.id(who) : -1; C.addProg(`${k}#do`, k, ops); return this.run((g) => g.push('prog', { c: ctx({ self: u, tgt: u, by: u, own: u, ent: k, names: names as never }), ps: [{ p: `${k}#do`, i: 0 }] })); }
   /** Somebody deals so much damage to another, or with no number defeats them. AV and the rest do not count. */
   hurt(who: string, by: string, d: number): this { const u = this.id(who); return this.ops(by, [{ op: 'damage', to: '$x', roll: String(d), type: 'psychic', ignoreAv: true }], { x: u }); }
-  fell(who: string, by = ''): this { const u = this.id(who); return by ? this.hurt(who, by, 999) : this.ops('', [{ op: 'lose', to: '$x', roll: '999', sure: true }], { x: u }); }
+  /** A Hero whose own rule brings them back at once falls again. */
+  fell(who: string, by = ''): this { const u = this.id(who); this.fall(who, by, u); for (let i = 0; i < 3 && this.s.units[u].kind === 'hero' && this.s.units[u].hp > 0 && !this.s.over; i++) this.fall(who, by, u); return this; }
+  private fall(who: string, by: string, u: Uid): this { return by ? this.hurt(who, by, 999) : this.ops('', [{ op: 'lose', to: '$x', roll: '999', sure: true }], { x: u }); }
   /** A moment of the round: 'monsterPhaseStart', 'roundStart', ... */
   fire(at: Hook): this { return this.set((s) => { s.phase = at.startsWith('monster') ? 'monster' : at === 'roundEnd' ? 'end' : 'party'; }).run((g) => g.fire(at, { u: -1 })); }
   /** Beside the object, starts an activation, and uses it: the first way, or the one whose path ends in `how`. The activation goes on. */
@@ -81,6 +85,7 @@ export class Scene extends Table {
     const x = EXITS.of(this.s, this.u(who));
     if (!x) throw new Error(`${who} has no way out`);
     this.put(who, x.cells.find((q) => this.s.units.every((u) => u.at !== 'in' || distHalf(this.s.map.w, q, 1, u.sq, u.sz) > 6)) ?? x.cells[0]).set((s) => { const u = s.units[this.id(who)]; u.ap = u.apMax; u.acted = false; });
+    for (const x of this.s.units.filter((y) => y.kind === 'npc' && y.at === 'in' && y.x?.with === this.id(who))) this.put(x.name, this.u(who).sq);
     const q = this.u(who).sq, w = this.s.map.w;
     return this.start(who).act('leave', [q % w, (q / w) | 0]);
   }
@@ -96,14 +101,18 @@ export function define(id: string, def: Omit<Partial<ScenarioDef>, 'id' | 'judge
   SCN.scenarios.set(id, { rounds: 8, deploy: { zones: ['A', 'B'], word: 'edge' }, finalGroups: 0, exits: (s) => s.map.zones.x ?? null, clock: 'clock.pursuit', ...def, id, judge: { out: 'half', done: () => false, tie: () => 0, ...def.judge } });
 }
 
+/** The same adventure as it really begins: the state at the first question of Round 1, and all events so far. */
+export const begun = (id: string, o: SceneOpts = {}): { state: State; events: Ev[] } => lay(id, o, false).r;
 /** An adventure, laid out as `suggest` says, before Round 1. */
-export function scene(id: string, o: SceneOpts = {}): Scene {
+export const scene = (id: string, o: SceneOpts = {}): Scene => lay(id, o, true).t!;
+function lay(id: string, o: SceneOpts, hold: boolean): { r: { state: State; events: Ev[] }; t?: Scene } {
   const mode = o.mode ?? 'pve', size = o.size ?? 2, sides = mode === 'pve' ? 1 : 2, seed = o.seed ?? 1, was = OPS.battle, sec = o.sec === undefined ? ['none'] : [o.sec].flat();
   const parties = dealt(db, id, size, sides, picker(seed)).map((p) => ({ ...p, heroes: p.heroes.map((h, i) => ({ ...h, ...(o.lvl === undefined ? {} : { lvl: Array.isArray(o.lvl) ? o.lvl[p.side as 0] : o.lvl }), ...o.rec?.[`${p.side ? 'B' : 'A'}${i + 1}`] })) }));
   const variants = ['auto-setup', ...sec.map((x) => `sec:${x}`), ...(o.variants ?? [])];
-  let s: State;
-  OPS.battle = OPS['test:idle'];
-  try { s = E.newGame({ seed, mode, profile: profileOf(id), scenario: id, size, weather: o.wea ?? 'none', variants } as GameOptions, { parties, ...(o.carried ? { carried: o.carried } : {}) } as never).state; } finally { OPS.battle = was; }
+  let s: State, laid: Ev[] = [];
+  if (hold) OPS.battle = OPS['test:idle'];
+  try { const r = E.newGame({ seed, mode, profile: profileOf(id), scenario: id, size, ...(o.wea === 'roll' ? {} : { weather: o.wea ?? 'none' }), variants } as GameOptions, { parties, ...(o.carried ? { carried: o.carried } : {}) } as never); s = r.state; laid = r.events; } finally { OPS.battle = was; }
+  if (!hold) return { r: { state: s, events: laid } };
   s = cloneState(s);
   s.stack = [{ op: 'test:idle', step: 0, v: {} }] as never;
   s.round = 1; s.phase = 'party';
@@ -113,7 +122,8 @@ export function scene(id: string, o: SceneOpts = {}): Scene {
   for (const p of s.parties) p?.heroes.forEach((h, i) => { names[`${p.side ? 'B' : 'A'}${i + 1}`] = h; });
   for (const u of s.units) if (typeof u.x?.key === 'string') names[u.x.key] ??= u.id;
   const t = new Scene(s, names);
-  return t.fire('battleStart');
+  t.laid = laid;
+  return { r: { state: s, events: laid }, t: t.fire('battleStart') };
 }
 export const load = async (...batches: string[]): Promise<void> => { db = await ready(...batches); };
 

@@ -373,7 +373,7 @@ export function spotOf(p: Spot, c: ECtx, o: { ref?: Uid; g?: G; settle?: Settle 
     case 'v': { const v = c.v?.[p.n]; return v === undefined || v < 0 ? -1 : placeAt(sqOf(v)); }
     case 'centre': return placeAt((s.map.h >> 1) * s.map.w + (s.map.w >> 1));
     case 'obj': {
-      if (p.key === undefined) return whereObj(s, s.objs.find((x) => x.id === c.names?.obj));
+      if (p.key === undefined) return whereObj(s, s.objs.find((x) => x.id === (c.names?.obj ?? c.e?.oid ?? c.e?.obj)));
       const l = objsOf(s, p.key).filter((x) => x.held >= 0 || x.sq >= 0);
       if (l.length < 2 || !ref || !on(ref)) return whereObj(s, l[0]);
       const at = l.map((x) => whereObj(s, x)), d = at.map((x) => dist(s, ref, bodyOf(s, x))), m = Math.min(...d), t = at.filter((_, i) => d[i] === m);

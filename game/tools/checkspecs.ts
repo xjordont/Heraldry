@@ -5,6 +5,7 @@ import { loadDb } from '../src/data/load.ts';
 import { OPS } from '../src/engine/core.ts';
 import { C, init } from '../src/engine/index.ts';
 import type { CustomFile } from '../src/engine/content.ts';
+import type { ScenarioFile } from '../src/scenarios/types.ts';
 import type { EffectFile, Hook, Op, QKey } from '../src/engine/types.ts';
 
 const root = join(import.meta.dirname, '..'), dir = join(root, 'data/effects');
@@ -14,7 +15,13 @@ const db = await loadDb(), bad: string[] = [], effects: [string, unknown][] = []
 for (const f of files) {
   try { const m = (await import(join(dir, f))) as { default: unknown }; (f.endsWith('.custom.ts') ? customs : effects).push([f, m.default]); } catch (e) { bad.push(`${f.replace(/(\.custom)?\.ts$/, '')}: cannot be loaded: ${(e as Error).message}`); }
 }
-bad.push(...init(db.raw as never, { effects, customs }));
+/** Scenario files hold rules under `specs`, checked in the same way. */
+const sdir = join(root, 'src/scenarios'), scenarios: [string, unknown][] = [];
+for (const f of readdirSync(sdir).filter((x) => x.endsWith('.scn.ts')).sort()) {
+  try { scenarios.push([f, ((await import(join(sdir, f))) as { default: unknown }).default]); } catch (e) { bad.push(`${f.replace('.scn.ts', '')}: cannot be loaded: ${(e as Error).message}`); }
+}
+bad.push(...init(db.raw as never, { effects, customs, scenarios }));
+const books: [string, unknown][] = [...effects, ...scenarios.map(([f, x]): [string, unknown] => { const y = x as ScenarioFile; return [f, { batch: y.batch, source: y.source, rules: y.specs, numbers: y.numbers }]; })];
 
 /* ------------------------------------------------------------ vocabulary */
 
@@ -65,6 +72,8 @@ const ledger = new Map((JSON.parse(readFileSync(join(root, 'data/ledger/entries.
 const book = readFileSync(join(root, '../source', `${JSON.parse(readFileSync(join(root, '../source/versions.json'), 'utf8')).active_file ?? 'Heraldry_RC529.md'}`), 'utf8').split('\n');
 /** The entry's own text, or the lines that the ledger gives it. */
 function textFor(id: string): string | null {
+  // The adapter attaches '<quality>#shield' to a shield: what counts is the Shield half of that quality (7.11), if it has one.
+  if (id.endsWith('#shield')) return db.qualities.find(id.slice(0, -'#shield'.length))?.shield ?? null;
   let own = '';
   try { own = db.textOf(db.entry(id)); } catch { /* a section, or part of one */ }
   const l = ledger.get(id);
@@ -72,11 +81,11 @@ function textFor(id: string): string | null {
   return l && l[1] - l[0] < 60 ? `${own}\n${book.slice(l[0] - 1, l[1]).join('\n')}` : own || book.slice(l![0] - 1, l![1]).join('\n');
 }
 let entries = 0;
-for (const [file, x] of effects) {
+for (const [file, x] of books) {
   const f = x as EffectFile, batch = f.batch ?? file;
-  if (want.length && !want.includes(file.replace('.ts', '')) && !want.includes(batch)) continue;
+  if (want.length && !want.includes(file.replace(/(\.scn)?\.ts$/, '')) && !want.includes(batch)) continue;
   const say = (id: string, what: string): void => { bad.push(`${batch}: ${id}: ${what}`); };
-  if (`${f.batch}.ts` !== file) bad.push(`${file}: batch is "${f.batch}"`);
+  if (file !== `${f.batch}.ts` && !file.endsWith('.scn.ts')) bad.push(`${file}: batch is "${f.batch}"`);
   const extra = (o: object | undefined, keys: Set<string>, id: string, what: string): void => { for (const k in o ?? {}) if (!keys.has(k) && k !== 'meta') say(id, `unknown key "${k}" in ${what}`); };
   const strings = (o: unknown, id: string): void => {
     if (typeof o === 'string') {
@@ -114,7 +123,7 @@ for (const [file, x] of effects) {
     if (group === 'uses') act(o, id);
     if (group === 'powers') { extra(o, POWER, id, 'a Power'); target(o.target, id); prog(o.do, id); if (Array.isArray(o.crit)) prog(o.crit, id); if (o.react) react(o.react, id); for (const e of o.emp ?? []) { prog(e.do, id); target(e.target, id); } }
     strings(o, id);
-    if (id.startsWith('fx.')) continue;
+    if (/^(fx|core)\./.test(id)) continue;
     const text = textFor(id.replace(/#shield$/, ''));
     if (text === null) { say(id, 'no such entry in the rulebook (use fx.<name> for a helper)'); continue; }
     const p = printed(text), got = new Set<string>();
@@ -127,5 +136,5 @@ for (const [file, x] of effects) {
 for (const [file, x] of customs) if (!effects.some(([f]) => f === file.replace('.custom.ts', '.ts'))) bad.push(`${file}: has no effect file beside it (${Object.keys((x as CustomFile).ops ?? {}).length} ops)`);
 const shown = want.length ? bad.filter((b) => want.some((w) => b.startsWith(`${w}:`) || b.startsWith(`${w}.`))) : bad;
 for (const b of shown) console.log(b);
-console.log(`${effects.length} batches, ${entries} specs checked, ${shown.length} problems${want.length && bad.length > shown.length ? ` (${bad.length - shown.length} more in other batches)` : ''}`);
+console.log(`${books.length} batches, ${entries} specs checked, ${shown.length} problems${want.length && bad.length > shown.length ? ` (${bad.length - shown.length} more in other batches)` : ''}`);
 process.exit(shown.length ? 1 : 0);

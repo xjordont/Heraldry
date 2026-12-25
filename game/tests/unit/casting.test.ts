@@ -653,14 +653,13 @@ describe('Empower (5348)', () => {
     plain();
     expect(duel([CHAOS]).no(`power:${CHAOS}`, 'B', { opts: ['emp:0'] })).toBe('No such Empower option.');
   });
-  // Engine gap, reported: these two state what the text requires and fail today.
   const magic = (): string => rule('deep-magic', { acts: [{ id: 'cast', name: 'Deep Magic', cost: { ap: 1, luck: 1 }, power: { p: `'${BOLT}'` }, do: [] }] });
-  it.fails('5360: a rule that grants a Power without spending NRG allows no Empower option', () => {
+  it('5360: a rule that grants a Power without spending NRG allows no Empower option', () => {
     emp(BOLT);
     const t = put(['A..B'], { A: mage([], { rules: [magic()], luck: 3, rec: { luckMax: 3 } }), B: foe() }).set((s) => { s.units[0].luck = 3; }).start('A');
     expect(t.no(`power:${BOLT}@${magic()}#act.cast`, 'B', { opts: ['emp:0'] })).not.toBeNull();
   });
-  it.fails('5360: an op that casts for 0 NRG offers no Empower option', () => {
+  it('5360: an op that casts for 0 NRG offers no Empower option', () => {
     emp(BOLT);
     const gift = kit('gift', undefined, { op: 'cast', p: `'${BOLT}'`, nrg: 0, may: true });
     const t = put(['A..B'], { A: mage([], { rules: [gift] }), B: foe() }).start('A').say('no').act(go('gift'));
@@ -849,8 +848,8 @@ describe('Arcane Mishaps (5404)', () => {
     expect([t.u('A').thp, t.u('A').nrg]).toEqual([4, 6]);
     plain();
   });
-  // Engine gap, reported (R-186): a Power with Target: Self could legally target the caster.
-  it.fails('5411 (R-186): Target: Self resolves on a Rebound', () => {
+  // R-186: a Power with Target: Self could legally target the caster.
+  it('5411 (R-186): Target: Self resolves on a Rebound', () => {
     expect(mishap(6, SPARK).u('A').thp).toBe(2);
   });
 });
@@ -952,8 +951,8 @@ describe('Primal Backlash (5426)', () => {
     expect(cry(3, 'mon.goblin').s.groups[0].awake).toBe(false);
     plain();
   });
-  // Engine gap, reported: the Wild Cry deletes `x.neutral`, which nothing sets. Peace is `groups[].mild`.
-  it.fails('5431: a neutral Beast that the cry wakes becomes hostile', () => {
+  // Peace is `groups[].mild`.
+  it('5431: a neutral Beast that the cry wakes becomes hostile', () => {
     expect(cry(3, 'mon.dire-wolf', true).s.groups[0].mild ?? null).not.toEqual(['all', 'all']);
   });
   it('rule.8-2.primal-backlash.sapping-chill (5432): 1 AP less at the start of the next activation only', () => {
@@ -1132,8 +1131,8 @@ describe('Psychic Feedback (5448)', () => {
     const none = feed(6, [], {}, { D: hero() }, ['....A..B', '........', '........', '........', '....D...']);
     expect([none.u('D').hp, none.u('A').hp, none.left]).toEqual([20, 20, 0]);
   });
-  // Engine gap, reported: a Knocked Out ally is still an ally in range, and damage to them marks a Wound (1791). The engine leaves them out.
-  it.fails('5455: a Knocked Out ally within 3" is the one ally in range', () => {
+  // A Knocked Out ally is still an ally in range, and damage to them marks a Wound (1791).
+  it('5455: a Knocked Out ally within 3" is the one ally in range', () => {
     const t = put(['....A..B', '....C...'], { A: mage([SPIKE]), B: foe(), C: hero() }).set((s) => { s.units.find((u) => u.name === 'C')!.hp = 0; }).start('A').dice(...d(20, 1), ...d(6, 6));
     cast(t, SPIKE, 'B');
     expect(t.u('C').wounds).toBe(1);

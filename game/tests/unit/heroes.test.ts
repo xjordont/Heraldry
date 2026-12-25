@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { D } from '../../src/engine/data.ts';
 import { avPlan } from '../../src/engine/hp.ts';
 import { ability, best, maxHp, maxLuck, maxNrg } from '../../src/engine/query.ts';
-import { gear, profile, speed } from '../../src/engine/unit.ts';
+import { abilityMod, gear, profile, speed } from '../../src/engine/unit.ts';
 import type { Unit } from '../../src/engine/types.ts';
 import { printed } from '../../src/setup/heroes.ts';
 import { ready, table, type Table } from '../kit.ts';
@@ -39,8 +39,10 @@ describe('the ready-made Heroes compute to their printed statistics', () => {
           const w = D.weapon(u.items[i])!, held = u.weapons.findIndex((x) => x.i === i);
           expect(`${p.name}: ${w.dice.map((x) => x.type).join()}`).toBe(`${p.name}: ${p.dmg.map((x) => x.type).join()}`);
           if (held >= 0 && u.weapons[held].hands === 1) {
-            const f = profile(t.s, u, held, undefined, w.traits.includes('ranged') ? 'ranged' : 'melee');
-            expect({ who: p.name, dice: f.dice.map((x) => [x.n, x.sides]), ab: f.ab }).toEqual({ who: p.name, dice: p.dmg.flatMap((x) => x.dice), ab: p.dmg[0].add[0] ?? null });
+            const f = profile(t.s, u, held, undefined, w.one ? 'thrown' : w.traits.includes('ranged') ? 'ranged' : 'melee');
+            // The sheet names the ability score that a Thrown weapon really adds, which is the higher one (1494).
+            const adds = f.ab === 'best' ? (abilityMod(t.s, u, 'STR') >= abilityMod(t.s, u, 'DEX') ? 'STR' : 'DEX') : f.ab;
+            expect({ who: p.name, dice: f.dice.map((x) => [x.n, x.sides]), ab: adds }).toEqual({ who: p.name, dice: p.dmg.flatMap((x) => x.dice), ab: p.dmg[0].add[0] ?? null });
           }
         }
         const a = D.armour(u.items[i]) ?? D.shield(u.items[i]);

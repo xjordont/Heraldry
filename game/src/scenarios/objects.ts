@@ -43,7 +43,7 @@ export function addObj(g: G, d: ObjDef): Obj {
     id: s.objs.length, kind: d.kind, key: d.key ?? (typeof d.at === 'string' ? d.at : `${d.kind}${s.objs.length}`), name: d.name, sq, held: -1,
     ...(many.length > 1 ? { cells: [...many] } : {}), ...(acts.length ? { acts } : {}), ...(d.secret !== undefined ? { secret: d.secret, known: [...(d.known ?? [])] } : {}),
     ...(d.cv !== undefined ? { cv: value(s, d.cv) } : {}), ...(d.tags ? { tags: d.tags.flatMap((t) => checkWords(t, ABOUT, d.name)) } : {}),
-    x: { ...(d.primary ? { primary: 1 } : {}), ...(d.rolls ? { n: d.rolls.n ?? 1, mode: d.rolls.mode ?? 'normal' } : {}), ...(d.carry ? { carry: 1 } : {}), ...d.x },
+    x: { ...(d.primary ? { primary: 1 } : {}), ...(d.rolls ? { n: d.rolls.n ?? 1, mode: d.rolls.mode ?? 'normal', ...(d.rolls.banked ? { banked: true } : {}) } : {}), ...(d.carry ? { carry: 1 } : {}), ...d.x },
   };
   s.objs.push(o);
   // What else it is: a rule, a body with HP, light, or terrain (types.ts, ObjMake).
@@ -224,7 +224,7 @@ export const OPS: Record<string, Handler> = {
   /** 7.6.1: the chest's Treasure rolls, then what else it holds. */
   open(g, f) {
     const c = f.v.c as Ctx, s = g.s, u = s.units[c.self], o = s.objs[c.names?.obj];
-    if (f.step === 0) { f.step = 1; if (!o || o.gone) return g.drop(); f.v.name = o.name; f.v.n = Number(o.x?.n ?? 1); f.v.mode = o.x?.mode ?? 'normal'; removeObj(g, o, 'opened'); g.push('treasure', { u: u.id, n: f.v.n, mode: f.v.mode, ent: c.ent, why: o.name, ...(o.x?.coins ? { coins: o.x.coins } : {}), ...(o.x?.items ? { items: o.x.items } : {}) }); return; }
+    if (f.step === 0) { f.step = 1; if (!o || o.gone) return g.drop(); f.v.name = o.name; f.v.n = Number(o.x?.n ?? 1); f.v.mode = o.x?.mode ?? 'normal'; removeObj(g, o, 'opened'); g.push('treasure', { u: u.id, n: f.v.n, mode: f.v.mode, ent: c.ent, why: o.name, ...(o.x?.banked ? { banked: true } : {}), ...(o.x?.coins ? { coins: o.x.coins } : {}), ...(o.x?.items ? { items: o.x.items } : {}) }); return; }
     take(f); g.drop();
   },
 };

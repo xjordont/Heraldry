@@ -8,7 +8,9 @@ const PICK = "self.x('pick:gen.weapon-specialist')";
 const SPECIAL = ['slashing', 'blunt', 'piercing'].map((t) => `(${PICK} == '${t}' && atk.melee && atk.hasType('${t}'))`).concat(`(${PICK} == 'thrown' && atk.trait('thrown'))`, `(${PICK} == 'ranged' && atk.trait('ranged'))`).join(' || ');
 /** "When one ally ... makes a weapon attack": one more die or 1 more damage, for that attack alone. R-159: the holder may keep it for later. */
 const boost = (name: string, if_: Expr, may: string, mod: Mod): Trigger => ({ at: 'attackDeclared', who: 'ally', within: 6, once: 'round', if: if_, may, do: [{ op: 'grant', to: 'it', until: 'source', rule: { name, mods: [mod] } }] });
-const lowDie: RuleSpec['reacts'] = [{ id: 'reroll', name: 'Conviction', on: 'declare', cost: { ap: 1 }, protects: 'none', if: 'same(by, self) && atk.damaging', commit: 'baseOne' }];
+/** 2663: caused by the Power that was resisted. */
+const RESISTED = "by.id == v('c') && fn('generalPower', e('ent')) == v('p')";
+const lowDie: RuleSpec['reacts'] = [{ id: 'reroll', name: 'Conviction', on: 'declare', cost: { ap: 1 }, protects: 'none', if: 'same(by, self) && atk.attack && atk.damaging', commit: 'baseOne' }];
 
 export default {
   batch: 'general',
@@ -34,8 +36,8 @@ export default {
     'gen.headlong-rush': { mods: [{ q: 'baseDice', v: 1, once: 'act', if: "self.acting && atk.melee && atk.weapon && run(self, tgt, 'act') >= 4" }] },
     'gen.topple': {
       on: [{
-        at: 'attackDone', if: `self.acting && atk.melee && ${HEAVY} && atk.dealt > 0`, may: 'Topple [1 AP]', cost: { ap: 1 },
-        do: [{ op: 'pickUnits', from: { t: 'unit', who: 'enemy', range: 'global', if: 'atk.dealtTo(tgt) > 0' }, as: 'down', title: 'Topple: who becomes Prone?' }, { op: 'cond', to: '$down', c: 'prone' }],
+        at: 'attackDone', if: `self.acting && atk.melee && ${HEAVY} && count('enemies', self, 99, it.hp > 0 && atk.dealtTo(it) > 0) > 0`, may: 'Topple [1 AP]', cost: { ap: 1 },
+        do: [{ op: 'pickUnits', from: { t: 'unit', who: 'enemy', range: 'global', if: 'tgt.hp > 0 && atk.dealtTo(tgt) > 0' }, as: 'down', title: 'Topple: who becomes Prone?' }, { op: 'cond', to: '$down', c: 'prone' }],
       }],
     },
     'gen.weapon-specialist': { mods: [{ q: 'dmg', v: 2, once: 'act', if: `self.acting && atk.weapon && (${SPECIAL})` }] },
@@ -68,11 +70,11 @@ export default {
     /* ---------------------------------------------------------------- INT */
     // R-26: the board shows where a Hidden combatant stands, so the second sentence needs nothing.
     'gen.observant': { mods: [{ q: 'checkAdv', if: "kind == 'spot'" }] },
-    'gen.field-scholar': { mods: [{ q: 'checkAdv', if: "ab == 'INT' && (about('objective') || about('monster') || about('hazard') || resists('hazard') || by.monster)" }] },
+    'gen.field-scholar': { mods: [{ q: 'checkAdv', if: "ab == 'INT' && (about('objective') || fn('generalScores', e('oid'), 1) || about('monster') || about('hazard') || resists('hazard') || by.monster)" }] },
     'gen.tutelage': { on: [boost('Tutelage', "fn('generalMine', it, self) && atk.weapon", 'Tutelage: one more base damage die', { q: 'baseDice', v: 1 })] },
     'gen.tactician': { mods: [{ q: 'custom', v: 1, if: "e('k') == 'init'" }] },
     'gen.knowledge': { mods: [{ q: 'cast', v: 2, if: 'atk.power && atk.tier <= 1' }] },
-    'gen.savvy': { on: [{ at: 'checkFailed', once: 'round', if: "kind == 'interact' && e('nat') != 1 && !about('objective') && !about('chest') && !about('wound') && !about('beast') && !about('monster')", do: [{ op: 'pardon' }] }] },
+    'gen.savvy': { on: [{ at: 'checkFailed', once: 'round', if: "kind == 'interact' && e('nat') != 1 && !about('objective') && !fn('generalScores', e('oid')) && !about('chest') && !about('wound') && !about('beast') && !about('monster')", do: [{ op: 'pardon' }] }] },
     'gen.explorer': { aura: [{ name: 'Explorer', r: 6, who: 'ally', mods: [{ q: 'check', v: 2, if: "kind == 'interact'" }] }] },
     'gen.combat-assessment': { on: [boost('Combat Assessment', 'atk.weapon && los(self, it)', 'Combat Assessment: add 1 damage', { q: 'dmg', v: 1 })] },
     'gen.sharp-mind': {
@@ -101,7 +103,14 @@ export default {
         { at: 'checkFailed', do: [{ op: 'revoke', to: 'self', rule: 'fx.general.rallying' }] },
       ],
     },
-    'gen.resist-power': { reacts: [{ id: 'resist', name: 'Resist Power', on: 'declare', cost: { ap: 1, nrg: 3 }, protects: 'choose', who: 'allyOrSelf', if: "atk.power && dist(self, tgt) <= 6 && in(atk.aff, tgt) && (atk.causes('condition') || atk.causes('force'))", effect: { k: 'ward' } }] },
+    // 'cast': the trigger is the declaration, so it is answered before the Casting Check (5285), with damage or without.
+    // What the Power leaves behind, such as a zone, is still caused by it, until the same caster declares that Power again.
+    'gen.resist-power': { reacts: [{ id: 'resist', name: 'Resist Power', on: 'cast', cost: { ap: 1, nrg: 3 }, protects: 'choose', who: 'allyOrSelf', if: "atk.power && dist(self, tgt) <= 6 && in(atk.aff, tgt) && (atk.causes('condition') || atk.causes('force'))", effect: { k: 'ward' }, do: [{ op: 'grant', to: 'tgt', until: 'adventure', v: { p: "fn('generalPower', trig.ent)", c: 'by.id' }, rule: 'fx.general.resisted' }] }] },
+    'fx.general.resisted': {
+      name: 'Resist Power', stack: true,
+      mods: [{ q: 'condImmune', v: 'bleeding blinded burning cursed frightened immobilized poisoned prone silenced sleeping slowed stunned weakened', if: RESISTED }, { q: 'noForced', if: RESISTED }],
+      on: [{ at: 'castDeclared', who: 'any', if: "it.id == v('c') && fn('generalPower', kind) == v('p')", do: [{ op: 'revoke', to: 'self', rule: 'fx.general.resisted' }] }],
+    },
     'gen.stoicism': { mods: [{ q: 'checkAdv', if: "resists('frightened')" }, { q: 'reduce', v: 2, type: 'psychic', once: 'round' }] },
     'gen.intercessor': { reacts: [{ id: 'intercede', name: 'Intercessor', on: 'redirect', cost: { ap: 1 }, protects: 'choose', who: 'ally', if: 'dist(self, tgt) <= 2 && sees(self, by)', effect: { k: 'redirect', to: 'self', legal: true }, do: [{ op: 'grant', to: 'self', until: 'source', rule: { name: 'Intercessor', mods: [{ q: 'reduce', v: 2 }] } }] }] },
     'gen.inspiration': {
@@ -112,5 +121,5 @@ export default {
     },
     'gen.beast-keeper': { aura: [{ name: 'Beast Keeper', r: 6, who: 'ally', mods: [{ q: 'av', v: 1, if: "fn('generalMine', self, own)" }] }] },
   },
-  numbers: { 'gen.surprise-attack': '99 stands for any distance.' },
+  numbers: { 'gen.topple': '99 stands for any distance.', 'gen.surprise-attack': '99 stands for any distance.' },
 } satisfies EffectFile;

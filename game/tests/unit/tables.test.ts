@@ -89,6 +89,15 @@ describe('Treasure rolls (7.6.1)', () => {
   it('rule.7-6-1 (3451, 3453): every roll of a marker with Disadvantage has it', () => {
     expect(marker(bench(), [[100, 30], [100, 90], [100, 90], [100, 30]], { n: 2, mode: 'dis' }).items).toEqual([{ e: 'pot.t1.healing-potion', q: 2 }]);
   });
+  it('rule.7-6-1 (3483, 14685): a Hoard Chest banks its rewards at once for the party of the Hero who opens it, and nothing is left to carry', () => {
+    const t = bench();
+    t.run((g) => { addObj(g, { at: t.sq(1, 0), kind: 'chest', name: 'Hoard Chest', rolls: { n: 2, mode: 'dis', banked: true } }); });
+    t.start('A').dice([100, 30], [100, 90], [100, 30], [100, 90]).act(legal.actions(t.s, t.id('A')).find((a) => a.id.includes('core.chest') && !a.no)!.id);
+    expect(t.left).toBe(0);
+    expect(t.s.objs.filter((o) => !o.gone)).toEqual([]);
+    expect(t.s.parties[0]!.coins).toMatchObject([{ n: 26, why: 'Hoard Chest', banked: true, items: [{ e: 'pot.t1.healing-potion', q: 2 }] }]);
+    expect(t.s.parties[1]?.coins ?? []).toEqual([]);
+  });
   it('rule.7-6-1 (3456, 3457): a chest resolves its rolls when it is opened, lays the find with that Hero, and yields nothing twice', () => {
     const t = bench();
     t.run((g) => { addObj(g, { at: t.sq(1, 0), kind: 'chest', name: 'Treasure Chest', rolls: { n: 2, mode: 'dis' } }); });

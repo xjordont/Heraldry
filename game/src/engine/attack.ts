@@ -111,6 +111,9 @@ export function attackNo(s: State, u: Unit, a: AtkArgs | (AtkDecl & { u?: Uid; v
   return null;
 }
 
+/** All enemies within the melee distance of the weapon: whom a Sweep strikes (3595). */
+export const sweepAll = (s: State, u: Unit, d: Omit<AtkDecl, 't'>): Uid[] => s.units.filter((t) => t.at === 'in' && !t.still && !targetNo(s, u, t, { ...d, t: [t.id], sweep: true })).map((t) => t.id);
+
 /** Writes on the Source what the rules may ask about this attack with this weapon. */
 function describe(s: State, src: Src, u: Unit, p: Prof, a: AtkArgs): void {
   src.ent = p.ent; src.name = p.name;

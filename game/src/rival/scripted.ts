@@ -25,12 +25,16 @@ import { burden, effect, NRG } from './worth.ts';
 export interface BotOpts {
   /** Told what it thought of: the best plans for an activation with their worth, or the options of a Reaction. For tuning and for tests. */
   see?: (s: State, q: Ask, l: { v: number; why: string }[]) => void;
+  /** Told when its own answer was missing or not legal, so that something else had to be found. For tests. */
+  miss?: (q: Ask, d: Decision | null) => void;
 }
 
 /** A legal answer to any question, for whichever side is asked. The same state, `pick`, and options always give the same answer. */
 export function scripted(s: State, q: Ask, pick: Pick, opts: BotOpts = {}): Decision {
   const d = answer(s, q, pick, opts);
-  return d && legal.check(s, d) === null ? d : legal.fallback(s, q, pick);
+  if (d && legal.check(s, d) === null) return d;
+  opts.miss?.(q, d);
+  return legal.fallback(s, q, pick);
 }
 
 function answer(s: State, q: Ask, pick: Pick, opts: BotOpts): Decision | null {

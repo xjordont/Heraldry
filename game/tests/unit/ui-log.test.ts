@@ -83,6 +83,11 @@ describe('log over many real fights', () => {
     }
     expect(bad).toEqual([]);
   });
+  it('says when coins are banked at once', () => {
+    const t = scene(), say = (banked?: true): string => { const l = told([{ t: 'coins', side: 0, n: 6, why: 'Hoard Chest', ...(banked ? { banked } : {}) } as unknown as Ev], t.s); return l.lines.filter((x) => x.k === 'say').map((x) => x.text).join(' '); };
+    expect(say(true)).toMatch(/ banks .*6.* at once: Hoard Chest\.$/);
+    expect(say()).toMatch(/ gains .*6.*: Hoard Chest\.$/);
+  });
 });
 
 describe('Checks and Bosses in the log', () => {

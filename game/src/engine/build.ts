@@ -6,7 +6,7 @@ import { ability, maxHp, maxLuck, maxNrg, touch } from './query.ts';
 import type { ItemInst, Side, State, Unit } from './types.ts';
 
 const WORN = { chest: 'chest', head: 'head', cloak: 'cloak', gloves: 'gloves', boots: 'boots', belt: 'belt', neck: 'neck' } as const;
-const meets = (s: State, u: Unit, it: ItemInst, req: Record<string, number | undefined>): boolean => Object.entries(req).every(([a, n]) => lasting(s, u, a as 'STR', it.e) >= (n ?? 0));
+const meets = (s: State, u: Unit, it: ItemInst): boolean => !s.rules.gearLimits || Object.entries(D.asks(it).req).every(([a, n]) => lasting(s, u, a as 'STR', it.e) >= (n ?? 0));
 /** Equips the first legal item for each slot, and fills the hands in the order of the list: a weapon, then a shield, then a second Light weapon. What the record has equipped already stays. */
 export function outfit(s: State, u: Unit): void {
   const items = u.items;
@@ -14,19 +14,18 @@ export function outfit(s: State, u: Unit): void {
   let rings = 0;
   if (set.every((x) => HANDS.includes(x))) items.forEach((it) => {
     const at = D.slotOf(it);
-    if (at === null || at === 'hands') return;
+    if (at === null || at === 'hands' || !meets(s, u, it)) return;
     if (at === 'ring') { if (rings < 2) it.slot = rings++ ? 'ring2' : 'ring1'; return; }
     const w = WORN[at as 'chest'];
     if (!w || items.some((x) => x.slot === w)) return;
-    const a = D.armour(it);
-    if (a && s.rules.gearLimits && !meets(s, u, it, a.req)) return;
     it.slot = w;
   });
   // What is worn may change a score that a weapon or a shield asks for.
   touch(s);
   if (set.length) return;
   const hand = (i: number, k: 'main' | 'off' | 'both', held: { main?: number }): boolean => !holdNo(s, u, { ...held, [k]: i });
-  const main = items.findIndex((it, i) => { const w = D.weapon(it); return !!w && w.hands !== 0 && (hand(i, 'main', {}) || hand(i, 'both', {})); });
+  // A shield that is a weapon too comes first only when there is no other weapon.
+  const arms = (it: ItemInst, i: number): boolean => { const w = D.weapon(it); return !!w && w.hands !== 0 && (hand(i, 'main', {}) || hand(i, 'both', {})); }, pure = items.findIndex((it, i) => !D.shield(it) && arms(it, i)), main = pure < 0 ? items.findIndex(arms) : pure;
   if (main < 0) { const sh = items.findIndex((it, i) => !!D.shield(it) && hand(i, 'off', {})); if (sh >= 0) items[sh].slot = 'off'; return; }
   const p = D.weapon(items[main])!;
   if (p.hands === 2) { items[main].slot = 'both'; return; }

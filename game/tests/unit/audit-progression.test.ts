@@ -8,6 +8,7 @@ import type { ItemInst } from '../../src/engine/types.ts';
 import { C, legal, ready, table, type Table, type Who } from '../kit.ts';
 import { begin } from '../../src/engine/index.ts';
 import { cloneState } from '../../src/engine/clone.ts';
+import { holdNo } from '../../src/engine/actors.ts';
 import { mayBlock } from '../../src/engine/flow.ts';
 import { mayCarry } from '../../src/engine/object.ts';
 import { ability, maxHp } from '../../src/engine/query.ts';
@@ -583,5 +584,122 @@ describe('6.17: matched one-off play', () => {
     const items = ['itm.witchglass-lenses', 'itm.deadhand-gauntlets', 'itm.gravebell-gorget', 'itm.grave-step-anklets', 'itm.pilgrims-quilted-coat', 'itm.surestrike-sword', 'itm.vanguards-targe'].map((e) => ({ e, q: 1 })), d = dress(db, { ...h, items }, { hold: 'shield', fights: true });
     expect(d.items.filter((x) => x.slot && x.e.startsWith('itm.')).length).toBeLessThanOrEqual(5);
     expect(codes(d)).not.toContain('special');
+  });
+});
+
+/* ==================================== the second audit, of what was corrected */
+
+describe('the second audit: items, requirements, injuries, and gifts', () => {
+  const NONE = { hp: 0, nrg: 0, luck: 0, spd: 0, STR: 0, DEX: 0, INT: 0, SPI: 0 };
+  /** A Human Wizard of Level 7 with every score at 9, who has nothing on. */
+  const bareHero = (o: Partial<HeroRecord> = {}): HeroRecord => ({ ...quickHero(db, seeded(11), { lvl: 7, cls: 'cls.wizard', anc: 'anc.human' }).hero, ab: [9, 9, 9, 9], items: [], talents: [], bg: 'bg.scholar', injuries: [], ...o });
+  const nums = (h: HeroRecord): Record<string, number> => { const s = sheet(db, h); return { hp: s.hp, nrg: s.nrg, luck: s.luck, spd: s.spd, STR: s.ab[0], DEX: s.ab[1], INT: s.ab[2], SPI: s.ab[3] }; };
+  const less = (a: Record<string, number>, b: Record<string, number>): Record<string, number> => Object.fromEntries(Object.keys(a).map((k) => [k, a[k] - b[k]]));
+
+  it('rule.6-2 (2053): every permanent item of 7.17 changes the sheet by what its printed text says, and by nothing else', () => {
+    const base = nums(bareHero()), seen: string[] = [];
+    for (const x of db.specialItems.all.filter((y) => !y.consumable && y.slot !== 'hands' && y.slot !== 'chest')) {
+      // A sentence with a condition, a cost, or a limit gives nothing for good.
+      const text = (x.effect ?? '').replace(/\*\*/g, ''), want = { ...NONE };
+      const m = (r: RegExp): number => Number(r.exec(text)?.[1] ?? 0);
+      want.hp = m(/\+(\d+) Max HP/); want.luck = m(/[Ii]ncrease (?:your )?maximum Luck by (\d+)/); want.spd = m(/^Increase your Speed by (\d+)"/); want.STR = m(/^\+(\d+) STR;/); want.SPI = m(/you suffer (-\d+) SPI/);
+      const h = dress(db, bareHero({ items: [{ e: x.id, q: 1 }] }));
+      expect([x.id, h.items.some((i) => i.slot)]).toEqual([x.id, true]);
+      if (Object.values(want).some((n) => n)) seen.push(x.id);
+      // Max NRG follows the Primary Casting Score of the Wizard, INT, which none of them changes.
+      expect([x.id, less(nums(h), base)]).toEqual([x.id, want]);
+    }
+    expect(seen.length).toBe(7);
+  });
+  it('rule.6-2 (2041): a Hero who begins with an item that raises Luck begins with full Luck in battle too', () => {
+    // Gnome 9, then 8 on Tier 1 (4839). Gnome Luck 1, and 1 more.
+    const h = finish(db, fill(roll(db, draft('h', 'Quillon'), 'anc', dice([10, 9], [10, 8], [10, 8])), { bg: 'bg.scholar', cls: 'cls.wizard' })).hero, s = sheet(db, h);
+    expect([s.luck, h.luckMax, codes(h, { fresh: true })]).toEqual([2, 1, []]);
+    // In Storage or in the pack it does nothing.
+    expect(sheet(db, { ...h, items: h.items.map(({ slot: _, ...x }) => x) }).luck).toBe(1);
+  });
+  it('rule.6-3.equipment-eligibility (2061): the +1 of a Hybrid comes at Level 7, to the casting score only, and in battle as on the sheet', () => {
+    // 4937: STR 3 and SPI 3. 5003: INT 8, both hands.
+    const held = (cls: string, lvl: number, ab: [number, number, number, number], e: string): boolean[] => {
+      const rec = bareHero({ cls: `cls.${cls}`, lvl, ab, items: [{ e, q: 1 }] }), u = table({ rows: ['A'], who: { A: { rec } } });
+      return [equipNo(db, rec, rec.items[0]) === null, [{ main: 0 }, { both: 0 }].some((x) => holdNo(u.s, u.u('A'), x) === null)];
+    };
+    const V = 'itm.caels-vigil-blade';
+    expect([held('paladin', 6, [3, 0, 0, 2], V), held('paladin', 7, [3, 0, 0, 2], V), held('ranger', 7, [3, 0, 0, 2], V), held('trickster', 7, [3, 0, 0, 2], V), held('cleric', 7, [3, 0, 0, 2], V), held('paladin', 7, [2, 0, 0, 2], V)])
+      .toEqual([[false, false], [true, true], [true, true], [false, false], [false, false], [false, false]]);
+    expect([held('trickster', 7, [0, 0, 7, 0], 'itm.vanes-iron-cage'), held('trickster', 6, [0, 0, 7, 0], 'itm.vanes-iron-cage')]).toEqual([[true, true], [false, false]]);
+  });
+  it('rule.6-3.equipment-eligibility (2061): in battle, held things that are no weapon and worn things that are no armour ask for their scores as well (3386)', () => {
+    let seen = 0;
+    for (const x of db.specialItems.all.filter((y) => !y.consumable)) for (const [i, a] of AB.entries()) {
+      // 3622: an Elven weapon asks for 1 DEX less, so the Elven Bow (a Longbow, DEX 3) asks for 2.
+      const n = (x.req as Partial<Record<string, number>>)[a]! - (a === 'DEX' && /\*\*Elven\*\*/.test(BOOK[x.lines[0] - 1]) ? 1 : 0);
+      if (!(n > -9)) continue;
+      const fits = (v: number): boolean[] => {
+        const ab: [number, number, number, number] = [9, 9, 9, 9]; ab[i] = v;
+        const rec = bareHero({ cls: 'cls.fighter', ab, items: [{ e: x.id, q: 1 }] }), t = table({ rows: ['A'], who: { A: { rec } } }), u = t.u('A');
+        return [equipNo(db, rec, rec.items[0]) === null, x.slot === 'hands' ? [{ main: 0 }, { both: 0 }].some((h) => holdNo(t.s, u, h) === null) : !!u.items[0].slot];
+      };
+      seen++;
+      expect([x.id, a, fits(n), fits(n - 1)]).toEqual([x.id, a, [true, true], [false, false]]);
+    }
+    expect(seen).toBeGreaterThan(100);
+  });
+  it('rule.6-3.equipment-eligibility (2061): what fills both hands (5005) is never held in one, and leaves none for a shield', () => {
+    const t = table({ rows: ['A'], who: { A: { rec: bareHero({ items: [{ e: 'itm.vanes-iron-cage', q: 1 }, { e: 'shd.buckler', q: 1 }] }) } } }), u = t.u('A');
+    expect([holdNo(t.s, u, { both: 0 }), holdNo(t.s, u, { main: 0 }) !== null, holdNo(t.s, u, { main: 0, off: 1 }) !== null]).toEqual([null, true, true]);
+    // A Chime (3396) uses one hand.
+    const c = table({ rows: ['A'], who: { A: { rec: bareHero({ items: [{ e: 'itm.chime-of-the-quiet-hour', q: 1 }, { e: 'shd.buckler', q: 1 }] }) } } });
+    expect([holdNo(c.s, c.u('A'), { main: 0, off: 1 }), holdNo(c.s, c.u('A'), { both: 0 }) !== null]).toEqual([null, true]);
+  });
+  it('rule.6-4 (2091): each lingering injury changes the sheet as its row says (1827 to 1843), with the printed minimums, and none gives a Martial Hero NRG', () => {
+    const b = bareHero(), base = nums(b), want: Record<number, Record<string, number>> = { 3: { hp: -4 }, 6: { spd: -2 }, 13: { nrg: -3 }, 14: { spd: 4 - base.spd }, 15: { hp: -2 }, 19: { spd: -1 } };
+    expect(base.spd).toBe(5);
+    for (let n = 3; n <= 19; n++) expect([n, less(nums({ ...b, injuries: [n] }), base)]).toEqual([n, { ...NONE, ...want[n] }]);
+    // "minimum 0", "minimum 1"", and a Max HP that "cannot fall below 1" (2096).
+    const low = bareHero({ lvl: 1, ab: [0, 0, 0, 0], hpMax: 5, injuries: [3, 6, 13, 15, 19], fixed: { spd: 3 } } as Partial<HeroRecord>);
+    expect([nums(low).hp, nums(low).nrg, nums(low).spd]).toEqual([1, 0, 1]);
+    // 2092: a Martial class always has Max NRG 0, whatever its scores are.
+    expect(nums(bareHero({ cls: 'cls.fighter', bg: 'bg.apprentice' })).nrg).toBe(0);
+  });
+  it('rule.6-4 (2092): a permanent item and an injury work on the sheet together, and Max Speed is the last word', () => {
+    const boots = dress(db, bareHero({ items: [{ e: 'itm.boots-of-the-infinite-gale', q: 1 }] })), s0 = nums(bareHero()).spd;
+    expect([nums(boots).spd, nums({ ...boots, injuries: [6] }).spd, nums({ ...boots, injuries: [14] }).spd]).toEqual([s0 + 4, s0 + 2, 4]);
+    // 7.4: Cloak +4 and Amulet +5 modify the same statistic, so only the 5 counts, and the 4 lost with a bowel come off.
+    const two = dress(db, bareHero({ items: [{ e: 'itm.cloak-of-eternity', q: 1 }, { e: 'itm.amulet-of-immortality', q: 1 }] })), hp = nums(bareHero()).hp;
+    expect([nums(two).hp, nums({ ...two, injuries: [3] }).hp]).toEqual([hp + 5, hp + 1]);
+  });
+  it('rule.6-6.rare-ancestry-table (2165): only an enemy, only Teeth, only damage, and once per round for each Ratkin', () => {
+    const rat = { anc: 'anc.ratkin', marks: [RATKIN_MARK] }, sick = (t: Table, x: string): boolean => t.u(x).cond.some((c) => c.c === 'poisoned');
+    const until = (t: Table, id: string, x: string): Table => { const n = t.u(x).hp; for (let i = 0; i < 8 && t.u(x).hp === n; i++) t.act(id, x); expect(t.u(x).hp).toBeLessThan(n); return t; };
+    // A weapon in the same hands poisons nobody, and leaves the bite of the round to come.
+    const t = table({ rows: ['ABD'], who: { A: { plain: [0, 3, 0, 0], ap: 20, rec: { ...rat, items: [{ e: 'wpn.dagger', q: 1 }] } }, B: rival({ hp: 200 }), D: { plain: [0, 3, 0, 0], ap: 20, rec: rat } } }).start('A');
+    until(t, 'attack:0', 'B');
+    expect(sick(t, 'B')).toBe(false);
+    until(t, 'nat:anc.ratkin.teeth', 'B');
+    expect(sick(t, 'B')).toBe(true);
+    // The other Ratkin has a bite of their own in the same round.
+    t.end(); t.set((s) => { s.units[t.id('B')].cond = []; }).start('D'); until(t, 'nat:anc.ratkin.teeth', 'B');
+    expect(sick(t, 'B')).toBe(true);
+    // 7731: a Construct is Immune to Poisoned [dX], and takes the bite without it. Another Monster is not.
+    for (const [tag, hurt] of [['construct', false], ['beast', true]] as const) {
+      const m = db.monsters.all.find((x) => x.sz <= 1 && Number(x.av) < 3 && JSON.stringify(x.tags).toLowerCase().includes(tag))!;
+      const u = table({ rows: ['AW'], who: { A: { plain: [0, 9, 0, 0], ap: 20, rec: rat }, W: { m: m.id, hp: 90 } } }).start('A');
+      until(u, 'nat:anc.ratkin.teeth', 'W');
+      expect([m.id, sick(u, 'W')]).toEqual([m.id, hurt]);
+    }
+  });
+  it('rule.6-17 (3336): whatever twelve named items a Hero of Level 10 owns, they are dressed legally, with 5 Permanent Special Items at most (3389)', () => {
+    const l = db.specialItems.all.filter((x) => !x.consumable).map((x) => x.id), r = seeded(41);
+    let five = 0;
+    for (let i = 0; i < 150; i++) {
+      const items = Array.from({ length: 12 }, () => ({ e: l[r(l.length)], q: 1 + r(2) })), cls = db.classes.all[i % 12].id;
+      const h = { ...quickHero(db, seeded(i), { lvl: 10, cls, anc: i % 2 ? 'anc.human' : 'anc.goblin' }).hero, ab: [4 + r(6), 4 + r(6), 4 + r(6), 4 + r(6)] as [number, number, number, number], items }, d = dress(db, h, { fights: i % 3 > 0 });
+      const n = d.items.filter((x) => x.slot && x.e.startsWith('itm.')).length;
+      if (n === 5) five++;
+      expect([i, n <= 5, codes(d).filter((c) => ['equip', 'hands', 'place', 'special'].includes(c))]).toEqual([i, true, []]);
+      expect(d.items.reduce((s, x) => s + x.q, 0)).toBe(items.reduce((s, x) => s + x.q, 0));
+    }
+    expect(five).toBeGreaterThan(10);
   });
 });

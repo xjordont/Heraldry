@@ -147,8 +147,7 @@ it('bg.sailor (2443): no Check on Slippery Terrain caused by water, ice, rain, o
   expect(checks([], ['water'])).toBeGreaterThan(0);
   expect(checks(['bg.sailor'], ['stone' as CauseName])).toBeGreaterThan(0);
 });
-// Engine: GRIP in src/engine/move.ts has no 'weather', so weather-made Slippery Terrain that is not also ice, rain, or wind still asks for the Check.
-it.fails('bg.sailor (2443): Slippery Terrain made by the weather asks for no Check', () => {
+it('bg.sailor (2443): Slippery Terrain made by the weather asks for no Check', () => {
   const t = put(['A......'], { A: hero(['bg.sailor'], { spd: 12 }) });
   paint(t, ROW, ['slippery'], ['weather']).start('A').dice([20, 19], [20, 19], [20, 19]).move(4, 0);
   expect(t.evs('check')).toHaveLength(0);

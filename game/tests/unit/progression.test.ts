@@ -1043,7 +1043,9 @@ describe('the engine comes to the same numbers', () => {
       expect([u.hp, u.nrg, u.luck]).toEqual([maxHp(t.s, u), maxNrg(t.s, u), maxLuck(t.s, u)]);
       if (own.length) continue;
       whole++;
-      expect([h.cls, speed(t.s, u) / 2, u.sz]).toEqual([h.cls, s.spd, ['S', 'M', 'L', 'H'].indexOf(s.sz)]);
+      // 2921: Ambusher gives +2" "During the first round of an adventure", which is no number of the sheet, so Speed is read in the second.
+      t.set((x) => { x.round = 2; });
+      expect([h.cls, speed(t.s, t.u('A')) / 2, u.sz]).toEqual([h.cls, s.spd, ['S', 'M', 'L', 'H'].indexOf(s.sz)]);
       expect((['STR', 'DEX', 'INT', 'SPI'] as const).map((a) => ability(t.s, u, a))).toEqual(s.ab);
     }
     expect(whole).toBeGreaterThan(30);
@@ -1084,14 +1086,15 @@ describe('items, requirements, and the bite of a Ratkin', () => {
     expect(sheet(db, { ...h, items: one }).luck).toBe(n + 2);
   });
   it('rule.6-3.equipment-eligibility (2061): the engine reads a permanent +1 (2736), and no passing one, when a Paladin takes a weapon in hand', () => {
-    // Cael's Vigil Blade needs STR 3 and SPI 3 (4937). The rule stands for the Hybrid's +1, which the class batches bring.
+    // Cael's Vigil Blade needs STR 3 and SPI 3 (4937). 2736: "Gain +1 to your Primary Casting Score. This increase is permanent", from Level 7 (2729). It has its own rule now, so a Level 7 Paladin with SPI 2 meets SPI 3 without a stand-in.
     const id = 'fx.progression.plus-one';
     C.addRule(id, id, { name: 'Plus One', mods: [{ q: 'spi', v: 1 }] });
     const rec = (spi: number, marks: string[]): Partial<HeroRecord> => ({ items: [{ e: 'itm.caels-vigil-blade', q: 1 }], cls: 'cls.paladin', lvl: 7, ab: [3, 0, 0, spi], marks });
-    const held = (spi: number, marks: string[]): number => table({ rows: ['A'], who: { A: { plain: [3, 0, 0, spi], rec: rec(spi, marks) } } }).u('A').weapons.filter((w) => w.i === 0).length;
-    expect([held(3, []), held(2, []), held(2, [id]), held(1, [id])]).toEqual([1, 0, 1, 0]);
+    const held = (spi: number, marks: string[], lvl = 7): number => table({ rows: ['A'], who: { A: { plain: [3, 0, 0, spi], rec: { ...rec(spi, marks), lvl } } } }).u('A').weapons.filter((w) => w.i === 0).length;
+    expect([held(3, [], 6), held(2, [], 6), held(2, [id], 6), held(1, [id], 6)]).toEqual([1, 0, 1, 0]);
+    expect([held(2, []), held(1, []), held(1, [id])]).toEqual([1, 0, 1]);
     // A bonus with an end, such as that of a potion, changes no requirement.
-    const t = table({ rows: ['A'], who: { A: { plain: [3, 0, 0, 2], rec: rec(2, []) } } });
+    const t = table({ rows: ['A'], who: { A: { plain: [3, 0, 0, 2], rec: { ...rec(2, []), lvl: 6 } } } });
     t.set((s) => { s.units[0].rules.push({ r: id, id: 9999, own: 0, until: { t: 'adventure' } }); });
     expect([ability(t.s, t.u('A'), 'SPI'), holdNo(t.s, t.u('A'), { main: 0 })]).toEqual([3, 'Needs SPI 3.']);
   });

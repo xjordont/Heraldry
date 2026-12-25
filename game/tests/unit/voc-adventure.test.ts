@@ -641,6 +641,15 @@ describe('rewards (scenarios.33)', () => {
   const field = (o: One = {}): Table => put(['AB.......', '.........', '........F'], { A: hero(), B: hero(), F: rival() }, { apl: 3, ...o });
   const held = (t: Table): { coins: number; items: string[] }[] => t.s.objs.filter((o) => !o.gone && o.kind === 'loot' && o.held === t.id('A')).map((o) => ({ coins: Number(o.x!.coins), items: (o.x!.items as unknown as { e: string; q: number }[]).map((i) => `${i.q} ${i.e}`) }));
   const got = (t: Table, side = 0): string[] => t.s.parties[side]!.coins.flatMap((c) => (c.items ?? []) as unknown as { e: string; q: number }[]).map((i) => `${i.q} ${i.e}`);
+  // 14685: "Their rewards and any Serpent Scale token are banked immediately by the retrieving Hero's party". In solo play a Hero has to carry any other find.
+  it('banks treasure and coins at once where the text says so (14685)', () => {
+    const t = run(field({ mode: 'pve' }).dice([20, 1]), 'A', [{ op: 'treasure', table: 'potions', tier: 1, banked: true }, { op: 'coins', n: '3', banked: true }]);
+    expect(held(t)).toEqual([]);
+    expect(got(t)).toHaveLength(1);
+    expect(t.s.parties[0]!.coins.map((c) => [c.n, c.banked])).toEqual([[0, true], [3, true]]);
+    expect(t.evs('coins').map((e) => e.banked)).toEqual([true, true]);
+    expect(run(field(), 'A', [{ op: 'coins', n: '3' }]).evs('coins')[0].banked).toBeUndefined();
+  });
   // 11570: "The chest yields 1 Treasure roll and one roll on the Tier 1 Scrolls (1d2: 1 = Arcane, 2 = Divine)."
   it('a roll on a table that the text names (11570)', () => {
     const t = run(field().dice([2, 2], [20, 1]), 'A', [{ op: 'treasure', table: 'scrolls', tier: 1 }]);

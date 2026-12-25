@@ -171,12 +171,13 @@
  },
  {
   "id": "rule.7-11",
-  "status": "implemented",
+  "status": "audited",
   "tests": [
    "rule.7-11 (3738)"
   ],
   "implementedBy": "armour author",
-  "note": "Not done: an Item Quality on Unarmed Combat (3740) is not refused, because setup/create.ts does not test for it. See the it.fails test in audit-armour.test.ts."
+  "auditedBy": "armour closer",
+  "auditedHash": "f254585c0a9713c5"
  },
  {
   "id": "rule.7-11.weapon-qualities",
@@ -371,12 +372,13 @@
  },
  {
   "id": "qual.a.palesteel",
-  "status": "implemented",
+  "status": "audited",
   "tests": [
    "qual.a.palesteel (3774)"
   ],
   "implementedBy": "armour author",
-  "note": "STR Req works. Not done: \"Metal only\" is never refused, because setup/create.ts reads the metal flag of the finished item, which the quality itself sets."
+  "auditedBy": "armour closer",
+  "auditedHash": "3a87a3383bbb5386"
  },
  {
   "id": "qual.a.enchanted-1",
@@ -430,13 +432,14 @@
  },
  {
   "id": "qual.a.adamantine",
-  "status": "implemented",
+  "status": "audited",
   "tests": [
    "qual.a.adamantine (3780)"
   ],
   "implementedBy": "armour author",
-  "note": "The AD, AV, and Critical Hit clauses work. Not done: \"Metal only\" is never refused, because setup/create.ts reads the metal flag of the finished item, which the quality itself sets.",
-  "ruling": "\"When this item's AD is rolled against an attack\" is any attack with blunt, piercing, or slashing damage; on the shield, any attack that this wearer Blocks. On a Targe, a Spiked Targe, a Kite Shield, or a Wall Shield, the +2 AV and the +1 or +2 of the shield do not add up: the higher counts (3421, 3424)."
+  "ruling": "\"When this item's AD is rolled against an attack\" is any attack with blunt, piercing, or slashing damage; on the shield, any attack that this wearer Blocks. On a Targe, a Spiked Targe, a Kite Shield, or a Wall Shield, the +2 AV and the +1 or +2 of the shield do not add up: the higher counts (3421, 3424).",
+  "auditedBy": "armour closer",
+  "auditedHash": "9677e57767ca2392"
  },
  {
   "id": "rule.7-12",
@@ -470,11 +473,13 @@
  },
  {
   "id": "shd.targe",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "shd.targe (4159)"
   ],
   "implementedBy": "armour author",
+  "auditedBy": "armour closer",
+  "auditedHash": "e1565df51ab685d0",
   "note": "Corrected by the auditor: the natural attack of a Wild Shape counted as a weapon attack for this item, against 3221. The test is in audit-armour.test.ts."
  },
  {
@@ -489,21 +494,23 @@
  },
  {
   "id": "shd.main-gauche",
-  "status": "implemented",
+  "status": "tested",
   "tests": [
    "shd.main-gauche (4161)"
   ],
   "implementedBy": "armour author",
-  "note": "Block, DEX and speed values, and cost work. Not done: the adapter does not follow the shield's weapon field (wpn.main-gauche), so it is no weapon (1d4 piercing, Light, Finesse) and cannot Parry."
+  "note": "Corrected by the closer: it may Parry now ({ q: 'canParry' }), since the engine takes it as a weapon too. Every clause is tested, in armour.test.ts and audit-armour.test.ts, and the closer may not audit the correction."
  },
  {
   "id": "shd.spiked-targe",
-  "status": "implemented",
+  "status": "audited",
   "tests": [
    "shd.spiked-targe (4162)"
   ],
   "implementedBy": "armour author",
-  "note": "The +1 on a Block works. Not done: the adapter does not follow the shield's weapon field (wpn.spiked-targe), so it is no 1d4 piercing Light weapon. Corrected by the auditor: the natural attack of a Wild Shape counted as a weapon attack for this item, against 3221. The test is in audit-armour.test.ts."
+  "auditedBy": "armour closer",
+  "auditedHash": "84fa99c83f5243fc",
+  "note": "Corrected by the auditor: the natural attack of a Wild Shape counted as a weapon attack for this item, against 3221. The test is in audit-armour.test.ts."
  },
  {
   "id": "shd.heater-shield",
@@ -517,21 +524,25 @@
  },
  {
   "id": "shd.kite-shield",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "shd.kite-shield (4164)"
   ],
   "implementedBy": "armour author",
   "ruling": "A thrown weapon attack counts as a ranged weapon attack (16746).",
+  "auditedBy": "armour closer",
+  "auditedHash": "65daf330ec07bbe7",
   "note": "Corrected by the auditor: the natural attack of a Wild Shape counted as a weapon attack for this item, against 3221. The test is in audit-armour.test.ts."
  },
  {
   "id": "shd.tower-shield",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "shd.tower-shield (4165)"
   ],
   "implementedBy": "armour author",
+  "auditedBy": "armour closer",
+  "auditedHash": "25c4f481e7372f27",
   "note": "Corrected by the auditor: the natural attack of a Wild Shape counted as a weapon attack for this item, against 3221. The test is in audit-armour.test.ts."
  },
  {
@@ -546,11 +557,13 @@
  },
  {
   "id": "shd.pavise",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "shd.pavise (4167)"
   ],
   "implementedBy": "armour author",
+  "auditedBy": "armour closer",
+  "auditedHash": "451b83410290d994",
   "note": "Corrected by the auditor: a deployed Pavise is Cover Terrain, which may be entered (842), and nobody could step into its square."
  }
 ]

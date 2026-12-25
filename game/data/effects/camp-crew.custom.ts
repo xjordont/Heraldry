@@ -92,8 +92,8 @@ export default {
     crewUnseen: (c: ECtx) => { const u = c.s.units[c.self]; return u.acting && c.tgt >= 0 && Array.isArray(u.x?.seen) && !(u.x!.seen as number[]).includes(c.tgt); },
     /** Is the object that is being chosen one to pick up, and an objective? */
     crewBulky: (c: ECtx) => { const o = c.s.objs[Number(c.names?.obj ?? -1)]; return !!o && !!takeAct(c.s, c.s.units[c.self], o); },
-    /** Laden, and beside another objective to pick up. */
-    crewLaden: (c: ECtx) => { const u = c.s.units[c.self]; return u.carry.length > 0 && c.s.objs.some((o) => !o.gone && o.held < 0 && o.sq >= 0 && !!takeAct(c.s, u, o)); },
+    /** Laden, and about to pick up another objective. Any other Interact is as for a Hero (15570). */
+    crewLaden: (c: ECtx) => { const e = c.e as { obj?: number; how?: string } | undefined, a = e?.how === undefined ? undefined : C.acts.get(e.how); return c.s.units[c.self].carry.length > 0 && !!a && takes(a); },
     /** Nothing keeps this combatant from casting an Arcane Spell (as castNo in src/engine/cast.ts). */
     crewCasts: (c: ECtx) => {
       const s = c.s, u = s.units[c.self];

@@ -40,7 +40,8 @@ const specs: Record<string, Printed> = {
   [`${P}feral-surge`]: { do: [hold('self', 'Feral Surge', [{ q: 'dmg', v: '1d6', once: 'next', if: 'atk.weapon || atk.power' }])] },
   [`${P}dark-mantle`]: { do: [hold('self', 'Dark Mantle', [{ q: 'defDis', if: 'atk.attack && atk.ranged' }])] },
   [`${P}unstable-shield`]: {
-    react: { on: 'declare', if: 'trig.attack && in(trig.tg, self)' },
+    // AV against the attack modifies how it resolves, so it is the one protective Reaction of its caster (1449).
+    react: { on: 'declare', protects: 'self', if: 'trig.attack && in(trig.tg, self)' },
     do: [
       { op: 'grant', to: 'self', until: 'source', rule: { name: 'Unstable Shield', mods: [{ q: 'av', v: 2 }] } },
       { op: 'later', if: 'trig.tm', do: [{ op: 'damage', to: 'by', roll: '1d4 + SPI', type: 'arcane' }] },
@@ -53,13 +54,8 @@ const specs: Record<string, Printed> = {
   },
   [`${P}ember-net`]: { target: one(12), do: [{ op: 'cond', to: 't0', c: 'immobilized', until: 'roundEnd' }] },
   [`${P}frigid-grasp`]: bolt(12, '1d6 + SPI', 'ice', { op: 'check', who: 'hit', ab: 'STR', fail: [hold('tgt', 'Frigid Grasp', [{ q: 'noReact' }])] }),
-  // "Ignore Cover": a Power has no modifiers of its own, so the range and the LOS stand in the condition of a target whose
-  // range is Global, which the engine gives no Cover.
-  [`${P}vacuum-pop`]: {
-    target: [{ t: 'unit', who: 'any', range: 'global', if: 'dist(self, tgt) <= 18 && los(self, tgt)' }],
-    // The roll for damage takes its Cover from the modifier, and the Casting Check and the target from the range above.
-    do: [{ op: 'grant', to: 'self', until: 'source', rule: { name: 'Vacuum Pop', mods: [{ q: 'ignoreCover' }] } }, { op: 'damage', to: 't0', roll: '1d4 + SPI', type: 'arcane' }],
-  },
+  // The Cover of Darkness stays (R-219).
+  [`${P}vacuum-pop`]: { ...bolt(18, '1d4 + SPI', 'arcane'), mods: [{ q: 'ignoreCover' }] },
   [`${P}arcane-hunger`]: { target: one(12, 'any', 'tgt.nrg > 0'), do: [{ op: 'nrg', to: 't0', n: -1 }, { op: 'thp', to: 'self', n: 5 }] },
   [`${P}wild-cast`]: {
     limit: 'round',

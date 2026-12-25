@@ -152,9 +152,10 @@ export function attacksOf(s: State, u: Unit): { w: number; nat?: string; how: 'm
 export function meleeReach(s: State, u: Unit): number {
   return memo(s, `mr${u.id}${u.acting ? '+' : ''}`, () => { let r = 0; for (const a of attacksOf(s, u)) if (a.how === 'melee') r = Math.max(r, reachOf(s, u, a.p)); return r; });
 }
-export function reachOf(s: State, u: Unit, p: Prof): number {
+/** Melee distance with this profile, in inches. A Trip is measured by the weapon too, and is no attack: `k` is then 'rule', so that a rule may tell them apart (1719, 1727, 4225). */
+export function reachOf(s: State, u: Unit, p: Prof, k: 'attack' | 'rule' = 'attack'): number {
   if (!p.melee) return 0;
-  const c = { src: { k: 'attack', weapon: p.weapon, nat: p.nat, melee: true } as Src }, m = best(s, 'reach', u.id, 'max', c);
+  const c = { src: { k, weapon: p.weapon, nat: p.nat, melee: true } as Src }, m = best(s, 'reach', u.id, 'max', c);
   return Math.max(p.reach, m ?? 0) + sum(s, 'reachPlus', u.id, c);
 }
 

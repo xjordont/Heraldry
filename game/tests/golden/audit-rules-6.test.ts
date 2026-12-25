@@ -13,7 +13,7 @@ import { openCampaign } from '../../src/campaign/index.ts';
 
 /* ---------------------------------------------------------------- the lab */
 
-const LAB = 'fx.audit-6.lab', DART = 'pow.arcane.arcane-dart', TOUCH = 'pow.druidic.verdant-touch', PULSE = 'pow.arcane.shield-pulse';
+const LAB = 'fx.audit-6.lab', DART = 'pow.arcane.arcane-dart', TOUCH = 'pow.divine.healing-touch', PULSE = 'pow.arcane.shield-pulse';
 const T1 = 'pot.t1.healing-potion', T3 = 'pot.t3.potion-of-superior-healing', SCROLL = 'scr.divine.t1.scroll-of-cure-wounds';
 const ANY: TargetSpec = { t: 'unit', who: 'any', range: 'global', los: false, unseen: true };
 const FOE: TargetSpec = { t: 'unit', who: 'enemy', range: 24 };
@@ -227,7 +227,13 @@ describe('5.8.1, audited', () => {
   });
 
   const over = (t: Table): Table => t.run((g) => conclude(g, { winner: 0, grade: 'win', why: 'test', coins: [0, 0] }));
+  /** Healing Potions are for the user only (R-88), and the Knocked Out cannot drink. So the entry is lent a use that reaches an ally: what counts here is its Tier (1827). */
   const potion = (id: string): Table => {
+    const own = C.uses.get(id);
+    C.uses.delete(id); C.uses.set(id, C.addAct(`${id}#lent`, id, { id: 'use', cost: { ap: 1 }, target: [{ t: 'unit', who: 'allyOrSelf', range: 1 }], do: [{ op: 'heal', to: 't0', roll: '3' }] }));
+    try { return drunk(id); } finally { C.uses.delete(id); if (own) C.uses.set(id, own); }
+  };
+  const drunk = (id: string): Table => {
     const t = fell(3, {}, { rows: ['.ABC....'], who: { C: { ...BARE, side: 1, rec: { items: [it1(id)] } } } }).end();
     t.free().start('C').act('item:0', 'B').end();
     expect([id, t.u('B').hp > 0]).toEqual([id, true]);

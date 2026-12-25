@@ -1,306 +1,413 @@
 [
  {
   "id": "rule.11-1-2",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "rule.11-1-2 (15067): a Roster of up to 8, an Active Party of up to 4, and the Bench is eve"
+   "rule.11-1-2 (15067): a Roster of up to 8, an Active Party of up to 4, and the Bench is eve",
+   "tests/campaign/audit-camp-core.test.ts#audit rule.11-1-2, rule.11-1-5.die, rule.11-1-6 (15167, 15220, 15239):"
   ],
-  "implementedBy": "camp-core author"
+  "implementedBy": "camp-core author",
+  "auditedBy": "audit-camp",
+  "auditedHash": "1047665ccd52fa32"
  },
  {
   "id": "rule.11-1-3",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "rule.11-1-3 (15077): each party makes its Heroes, records its Treasury and Storage, and co"
+   "rule.11-1-3 (15077): each party makes its Heroes, records its Treasury and Storage, and co",
+   "tests/campaign/audit-camp-core.test.ts#audit rule.11-1-3, rule.11-1-3.starting-roster, rule.11-1-3.starting-treasury-and-storage, rule.11-1-3.starting-stronghold, rule.11-1-3.no-starting-hirelings-or-summons, rule.11-1-3.solo-and-cooperative-campaigns, rule.11-1-3.matched-play-parity (15077 to 15141):"
   ],
-  "implementedBy": "camp-core author"
+  "implementedBy": "camp-core author",
+  "auditedBy": "audit-camp",
+  "auditedHash": "b38846f8d22ce20a"
  },
  {
   "id": "rule.11-1-3.starting-roster",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "rule.11-1-3.starting-roster (15081): 4 Heroes at Level 1, one rare ancestry at most, an em"
+   "rule.11-1-3.starting-roster (15081): 4 Heroes at Level 1, one rare ancestry at most, an em",
+   "tests/campaign/audit-camp-core.test.ts#audit rule.11-1-3, rule.11-1-3.starting-roster, rule.11-1-3.starting-treasury-and-storage, rule.11-1-3.starting-stronghold, rule.11-1-3.no-starting-hirelings-or-summons, rule.11-1-3.solo-and-cooperative-campaigns, rule.11-1-3.matched-play-parity (15077 to 15141):"
   ],
-  "implementedBy": "camp-core author"
+  "implementedBy": "camp-core author",
+  "auditedBy": "audit-camp",
+  "auditedHash": "8d159fb6139c1166"
  },
  {
   "id": "rule.11-1-3.starting-treasury-and-storage",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "rule.11-1-3.starting-treasury-and-storage (15091): every starting coin with its source, an"
+   "rule.11-1-3.starting-treasury-and-storage (15091): every starting coin with its source, an",
+   "tests/campaign/audit-camp-core.test.ts#audit rule.11-1-3, rule.11-1-3.starting-roster, rule.11-1-3.starting-treasury-and-storage, rule.11-1-3.starting-stronghold, rule.11-1-3.no-starting-hirelings-or-summons, rule.11-1-3.solo-and-cooperative-campaigns, rule.11-1-3.matched-play-parity (15077 to 15141):"
   ],
   "implementedBy": "camp-core author",
-  "ruling": "2042: starting coins cannot be spent before the first Town Phase, so the builder's quick Hero keeps the starting package as printed."
+  "ruling": "2042: starting coins cannot be spent before the first Town Phase, so the builder's quick Hero keeps the starting package as printed.",
+  "auditedBy": "audit-camp",
+  "auditedHash": "279a1ace367fe371"
  },
  {
   "id": "rule.11-1-3.no-starting-hirelings-or-summons",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "rule.11-1-3.no-starting-hirelings-or-summons (15099): 0 Hirelings, and none on the field i"
+   "rule.11-1-3.no-starting-hirelings-or-summons (15099): 0 Hirelings, and none on the field i",
+   "tests/campaign/audit-camp-core.test.ts#audit rule.11-1-3, rule.11-1-3.starting-roster, rule.11-1-3.starting-treasury-and-storage, rule.11-1-3.starting-stronghold, rule.11-1-3.no-starting-hirelings-or-summons, rule.11-1-3.solo-and-cooperative-campaigns, rule.11-1-3.matched-play-parity (15077 to 15141):"
   ],
-  "implementedBy": "camp-core author"
+  "implementedBy": "camp-core author",
+  "auditedBy": "audit-camp",
+  "auditedHash": "e05f82c2aca07b93"
  },
  {
   "id": "rule.11-1-3.starting-stronghold",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "rule.11-1-3.starting-stronghold (15105): no Component at the start"
+   "rule.11-1-3.starting-stronghold (15105): no Component at the start",
+   "tests/campaign/audit-camp-core.test.ts#audit rule.11-1-3, rule.11-1-3.starting-roster, rule.11-1-3.starting-treasury-and-storage, rule.11-1-3.starting-stronghold, rule.11-1-3.no-starting-hirelings-or-summons, rule.11-1-3.solo-and-cooperative-campaigns, rule.11-1-3.matched-play-parity (15077 to 15141):"
   ],
-  "implementedBy": "camp-core author"
+  "implementedBy": "camp-core author",
+  "auditedBy": "audit-camp",
+  "auditedHash": "62bd65d4bb610a4f"
  },
  {
   "id": "rule.11-1-3.solo-and-cooperative-campaigns",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "rule.11-1-3.solo-and-cooperative-campaigns (15137): 1 to 4 Heroes at Level 1, 3 when nobod"
+   "rule.11-1-3.solo-and-cooperative-campaigns (15137): 1 to 4 Heroes at Level 1, 3 when nobod",
+   "tests/campaign/audit-camp-core.test.ts#audit rule.11-1-3, rule.11-1-3.starting-roster, rule.11-1-3.starting-treasury-and-storage, rule.11-1-3.starting-stronghold, rule.11-1-3.no-starting-hirelings-or-summons, rule.11-1-3.solo-and-cooperative-campaigns, rule.11-1-3.matched-play-parity (15077 to 15141):"
   ],
-  "implementedBy": "camp-core author"
+  "implementedBy": "camp-core author",
+  "auditedBy": "audit-camp",
+  "auditedHash": "16b917b3b84fbea7"
  },
  {
   "id": "rule.11-1-3.matched-play-parity",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "rule.11-1-3.matched-play-parity (15141): both sides begin alike, and random creation gives"
+   "rule.11-1-3.matched-play-parity (15141): both sides begin alike, and random creation gives",
+   "tests/campaign/audit-camp-core.test.ts#audit rule.11-1-3, rule.11-1-3.starting-roster, rule.11-1-3.starting-treasury-and-storage, rule.11-1-3.starting-stronghold, rule.11-1-3.no-starting-hirelings-or-summons, rule.11-1-3.solo-and-cooperative-campaigns, rule.11-1-3.matched-play-parity (15077 to 15141):"
   ],
-  "implementedBy": "camp-core author"
+  "implementedBy": "camp-core author",
+  "auditedBy": "audit-camp",
+  "auditedHash": "9d2e66fa83de7cb9"
  },
  {
   "id": "rule.11-1-3.persistent-and-per-adventure-elements",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "rule.11-1-3.persistent-and-per-adventure-elements (15109): Wounds, injuries, gear, and peo"
+   "rule.11-1-3.persistent-and-per-adventure-elements (15109): Wounds, injuries, gear, and peo",
+   "tests/campaign/audit-camp-core.test.ts#audit rule.11-1-3.persistent-and-per-adventure-elements (15109 to 15129):"
   ],
-  "implementedBy": "camp-core author"
+  "implementedBy": "camp-core author",
+  "auditedBy": "audit-camp",
+  "auditedHash": "6dae58b14addc056"
  },
  {
   "id": "rule.11-1-4",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "rule.11-1-4 (15145): secured coins and items are recorded once, losses stop at 0c, and a r"
+   "rule.11-1-4 (15145): secured coins and items are recorded once, losses stop at 0c, and a r",
+   "tests/campaign/audit-camp-core.test.ts#audit rule.11-1-4, rule.11-2, rule.11-2-3 (15145, 15151, 15243):"
   ],
-  "implementedBy": "camp-core author"
+  "implementedBy": "camp-core author",
+  "auditedBy": "audit-camp",
+  "auditedHash": "623cdbb05ce7ea03"
  },
  {
   "id": "rule.11-1-5",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "rule.11-1-5 (15157): a Hero leaves the Roster by death, by retirement, or in Triumph, and "
+   "rule.11-1-5 (15157): a Hero leaves the Roster by death, by retirement, or in Triumph, and ",
+   "tests/campaign/audit-camp-core.test.ts#audit rule.11-1-5, rule.11-1-5.retire, rule.11-1-5.retirement-payout (15177, 15191):"
   ],
-  "implementedBy": "camp-core author"
+  "implementedBy": "camp-core author",
+  "auditedBy": "audit-camp",
+  "auditedHash": "fa11dcfae46c78e9"
  },
  {
   "id": "rule.11-1-5.die",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "rule.11-1-5.die (15165): the record is kept until the next adventure begins, counts for no",
-   "rule.11-1-5.die (15165): four permanent deaths end a solo campaign, and a side with nobody"
+   "rule.11-1-5.die (15165): four permanent deaths end a solo campaign, and a side with nobody",
+   "tests/campaign/audit-camp-core.test.ts#audit rule.11-1-2, rule.11-1-5.die, rule.11-1-6 (15167, 15220, 15239):",
+   "tests/campaign/audit-camp-core.test.ts#audit rule.11-1-5.die, rule.11-2-3.step-2-resolve-the-fallen (15165, 15285):"
   ],
   "implementedBy": "camp-core author",
-  "ruling": "14877: a party with nobody on its Roster when an adventure begins has lost the campaign."
+  "ruling": "14877: a party with nobody on its Roster when an adventure begins has lost the campaign.",
+  "auditedBy": "audit-camp",
+  "auditedHash": "c8f7f95a0da069ae"
  },
  {
   "id": "rule.11-1-5.recover-gear",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "rule.11-1-5.recover-gear (15171): 1 AP beside a dead ally moves their gear into the pack, "
+   "rule.11-1-5.recover-gear (15171): 1 AP beside a dead ally moves their gear into the pack, ",
+   "tests/campaign/audit-camp-core.test.ts#audit rule.11-1-5.recover-gear (15171):"
   ],
   "implementedBy": "camp-core author",
-  "ruling": "15171: the action takes everything the dead Hero had, and the gear is secured only if the recovering Hero has left by extraction, also in a scenario without an extraction route."
+  "ruling": "15171: the action takes everything the dead Hero had, and the gear is secured only if the recovering Hero has left by extraction, also in a scenario without an extraction route.",
+  "auditedBy": "audit-camp",
+  "auditedHash": "f084373c307b04cd"
  },
  {
   "id": "rule.11-1-5.retire",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "rule.11-1-5.retire (15177): one Hero in Town, their things to Storage, and a Level 10 Hero"
+   "rule.11-1-5.retire (15177): one Hero in Town, their things to Storage, and a Level 10 Hero",
+   "tests/campaign/audit-camp-core.test.ts#audit rule.11-1-5, rule.11-1-5.retire, rule.11-1-5.retirement-payout (15177, 15191):"
   ],
   "implementedBy": "camp-core author",
-  "ruling": "15179: 'one Hero' is one in each Town Phase."
+  "ruling": "15179: 'one Hero' is one in each Town Phase.",
+  "auditedBy": "audit-camp",
+  "auditedHash": "478bd00d79cd86c2"
  },
  {
   "id": "rule.11-1-5.retirement-payout",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "rule.11-1-5.retirement-payout (15191): the printed payout for each Level"
+   "rule.11-1-5.retirement-payout (15191): the printed payout for each Level",
+   "tests/campaign/audit-camp-core.test.ts#audit rule.11-1-5, rule.11-1-5.retire, rule.11-1-5.retirement-payout (15177, 15191):"
   ],
-  "implementedBy": "camp-core author"
+  "implementedBy": "camp-core author",
+  "auditedBy": "audit-camp",
+  "auditedHash": "cdca2e410f37ff19"
  },
  {
   "id": "rule.11-1-6",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "rule.11-1-6 (15220): one recruit in each Town Phase for 1 TAP and 10c, at Level 1, with pe"
+   "rule.11-1-6 (15220): one recruit in each Town Phase for 1 TAP and 10c, at Level 1, with pe",
+   "tests/campaign/audit-camp-core.test.ts#audit rule.11-1-2, rule.11-1-5.die, rule.11-1-6 (15167, 15220, 15239):",
+   "tests/campaign/audit-camp-core.test.ts#audit rule.11-1-6 (15229, 15237):",
+   "tests/campaign/audit-camp-core.test.ts#audit rule.11-1-6 (15237):"
   ],
   "implementedBy": "camp-core author",
-  "ruling": "15235 and 15237: a starting item that the recruit cannot equip stays in their pack, because personal issue may not go to Storage."
+  "ruling": "15235 and 15237: a starting item that the recruit cannot equip stays in their pack, because personal issue may not go to Storage.",
+  "auditedBy": "audit-camp",
+  "auditedHash": "6fb4f83df3734fb5"
  },
  {
   "id": "rule.11-1-1",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "rule.11-1-1 (15063): five different Components win a rival campaign, once both Town Phases"
+   "rule.11-1-1 (15063): five different Components win a rival campaign, once both Town Phases",
+   "tests/campaign/audit-camp-core.test.ts#audit rule.11-1-1, rule.11-1-5.triumph, rule.11-1.campaign-reference (15063, 15212, 15660):"
   ],
-  "implementedBy": "camp-core author"
+  "implementedBy": "camp-core author",
+  "auditedBy": "audit-camp",
+  "auditedHash": "19e55c1f264c7f50"
  },
  {
   "id": "rule.11-1-5.triumph",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "rule.11-1-5.triumph (15208): everyone on the Roster shares in it, the retired do not, and "
+   "rule.11-1-5.triumph (15208): everyone on the Roster shares in it, the retired do not, and ",
+   "tests/campaign/audit-camp-core.test.ts#audit rule.11-1-1, rule.11-1-5.triumph, rule.11-1.campaign-reference (15063, 15212, 15660):"
   ],
-  "implementedBy": "camp-core author"
+  "implementedBy": "camp-core author",
+  "auditedBy": "audit-camp",
+  "auditedHash": "c6f47bfe59091e0c"
  },
  {
   "id": "rule.11-1.campaign-reference",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "rule.11-1.campaign-reference (15051): Expedition, Skirmish, Aftermath, and Town, in that o"
+   "rule.11-1.campaign-reference (15051): Expedition, Skirmish, Aftermath, and Town, in that o",
+   "tests/campaign/audit-camp-core.test.ts#audit rule.11-1-1, rule.11-1-5.triumph, rule.11-1.campaign-reference (15063, 15212, 15660):"
   ],
-  "implementedBy": "camp-core author"
+  "implementedBy": "camp-core author",
+  "auditedBy": "audit-camp",
+  "auditedHash": "ecade5816563fb73"
  },
  {
   "id": "rule.11-2",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "rule.11-2 (15243): after a defeat too, the Aftermath and the Town Phase follow, for each p"
+   "rule.11-2 (15243): after a defeat too, the Aftermath and the Town Phase follow, for each p",
+   "tests/campaign/audit-camp-core.test.ts#audit rule.11-1-4, rule.11-2, rule.11-2-3 (15145, 15151, 15243):"
   ],
-  "implementedBy": "camp-core author"
+  "implementedBy": "camp-core author",
+  "auditedBy": "audit-camp",
+  "auditedHash": "75bdf440072e88a8"
  },
  {
   "id": "rule.11-2-1",
   "status": "implemented",
   "tests": [
-   "rule.11-2-1 (15254): one d10 for each party, after the Active Party and before the battlef"
+   "rule.11-2-1 (15254): one d10 for each party, after the Active Party and before the battlef",
+   "tests/campaign/audit-camp-core.test.ts#audit rule.11-2-1, exp.8 (15254, 15265):"
   ],
   "implementedBy": "camp-core author",
-  "note": "The roll, its timing, and the ten events are here. Events 4, 8, and 10 take effect once src/scenarios/setup.ts reads carried, and so does the order of effects that share a timing."
+  "note": "All ten events work on a real board. When both parties bring an effect with the same timing (two Scout's Vantages), the winner of the Setup Roll-off goes first, but is not asked for the order (src/scenarios/setup.ts, step 19)."
  },
  {
   "id": "rule.11-2-2",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "rule.11-2-2 (15271): the battle is a value, made of the scenario and of what the campaign ",
    "rule.11-2-2 (15271): Hirelings go with a Hero who can command them (15543)",
-   "rule.11-2-2 (15271): a real battle on a real board, from the campaign and back"
+   "rule.11-2-2 (15271): a real battle on a real board, from the campaign and back",
+   "tests/campaign/audit-camp-core.test.ts#audit rule.11-2-2 (15271):"
   ],
-  "implementedBy": "camp-core author"
+  "implementedBy": "camp-core author",
+  "auditedBy": "audit-camp",
+  "auditedHash": "079d2448295bb32a"
  },
  {
   "id": "rule.11-2-3",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "rule.11-2-3 (15275): coins first, then the fallen, then the Journey"
+   "rule.11-2-3 (15275): coins first, then the fallen, then the Journey",
+   "tests/campaign/audit-camp-core.test.ts#audit rule.11-1-4, rule.11-2, rule.11-2-3 (15145, 15151, 15243):"
   ],
-  "implementedBy": "camp-core author"
+  "implementedBy": "camp-core author",
+  "auditedBy": "audit-camp",
+  "auditedHash": "b7ed88ae317333ea"
  },
  {
   "id": "rule.11-2-3.step-1-secure-coins-and-loot",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "rule.11-2-3.step-1-secure-coins-and-loot (15279): every secured line once, with its source"
+   "rule.11-2-3.step-1-secure-coins-and-loot (15279): every secured line once, with its source",
+   "tests/campaign/audit-camp-core.test.ts#audit rule.11-2-3.step-1-secure-coins-and-loot (15279):"
   ],
-  "implementedBy": "camp-core author"
+  "implementedBy": "camp-core author",
+  "auditedBy": "audit-camp",
+  "auditedHash": "9946f1b3b22caf89"
  },
  {
   "id": "rule.11-2-3.step-2-resolve-the-fallen",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "rule.11-2-3.step-2-resolve-the-fallen (15285): the Wounds and injuries of the battle stand"
+   "rule.11-2-3.step-2-resolve-the-fallen (15285): the Wounds and injuries of the battle stand",
+   "tests/campaign/audit-camp-core.test.ts#audit rule.11-1-5.die, rule.11-2-3.step-2-resolve-the-fallen (15165, 15285):"
   ],
   "implementedBy": "camp-core author",
-  "ruling": "15290: a Severed Artery whose time has not run out when the adventure ends does not kill."
+  "ruling": "15290: a Severed Artery whose time has not run out when the adventure ends does not kill.",
+  "auditedBy": "audit-camp",
+  "auditedHash": "69c4bb0feb35b69a"
  },
  {
   "id": "rule.11-2-3.step-3-journey-home",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "rule.11-2-3.step-3-journey-home (15295): a d20 on the table of the Climate, for living Her",
-   "rule.11-2-3.step-3-journey-home (15295): nobody begins below 1 HP, Frightened comes from t"
+   "rule.11-2-3.step-3-journey-home (15295): nobody begins below 1 HP, Frightened comes from t",
+   "tests/campaign/audit-camp-core.test.ts#audit rule.11-2-3.step-3-journey-home (15299):",
+   "tests/campaign/audit-camp-core.test.ts#audit rule.11-2-3.step-3-journey-home (15401):"
   ],
-  "implementedBy": "camp-core author"
+  "implementedBy": "camp-core author",
+  "auditedBy": "audit-camp",
+  "auditedHash": "fe321530206fb330"
  },
  {
   "id": "exp.1",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "exp.1 (15258): -1 on the Initiative roll of the party in Round 1 only"
+   "exp.1 (15258): -1 on the Initiative roll of the party in Round 1 only",
+   "tests/campaign/audit-camp-core.test.ts#audit exp.1, exp.9 (15258, 15266):"
   ],
-  "implementedBy": "camp-core author"
+  "implementedBy": "camp-core author",
+  "auditedBy": "audit-camp",
+  "auditedHash": "c5169465ba3272f9"
  },
  {
   "id": "exp.2",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "exp.2 (15259): the Weather roll counts as 1"
+   "exp.2 (15259): the Weather roll counts as 1",
+   "tests/campaign/audit-camp-core.test.ts#audit exp.2 (15259):"
   ],
-  "implementedBy": "camp-core author"
+  "implementedBy": "camp-core author",
+  "auditedBy": "audit-camp",
+  "auditedHash": "2e04c5f6b166c485"
  },
  {
   "id": "exp.3",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "exp.3 (15260): a chosen Hero has lost 1d4 HP, and keeps 1"
+   "exp.3 (15260): a chosen Hero has lost 1d4 HP, and keeps 1",
+   "tests/campaign/audit-camp-core.test.ts#audit exp.3, exp.5, exp.7 (15260, 15262, 15264):"
   ],
-  "implementedBy": "camp-core author"
+  "implementedBy": "camp-core author",
+  "auditedBy": "audit-camp",
+  "auditedHash": "17bdf69fac866d1f"
  },
  {
   "id": "exp.4",
-  "status": "implemented",
+  "status": "audited",
   "tests": [
-   "exp.4 (15261): the opposing party wins the Setup Roll-off, two such wins cancel, and nobod"
+   "exp.4 (15261): the opposing party wins the Setup Roll-off, two such wins cancel, and nobod",
+   "tests/campaign/audit-camp-core.test.ts#audit exp.4 (15261):"
   ],
   "implementedBy": "camp-core author",
-  "note": "The campaign passes the automatic win as carried.rolloff, and two cancel. src/scenarios/setup.ts (step 3) still has to read it."
+  "auditedBy": "audit-camp",
+  "auditedHash": "e5fdc90f95ed6259"
  },
  {
   "id": "exp.5",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "exp.5 (15262): no effect"
+   "exp.5 (15262): no effect",
+   "tests/campaign/audit-camp-core.test.ts#audit exp.3, exp.5, exp.7 (15260, 15262, 15264):"
   ],
-  "implementedBy": "camp-core author"
+  "implementedBy": "camp-core author",
+  "auditedBy": "audit-camp",
+  "auditedHash": "02af0fd0336dbd10"
  },
  {
   "id": "exp.6",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "exp.6 (15263): one Tier 1 or 2 consumable at half its price, for a Hero who goes along, ne"
+   "exp.6 (15263): one Tier 1 or 2 consumable at half its price, for a Hero who goes along, ne",
+   "tests/campaign/audit-camp-core.test.ts#audit exp.6 (15263):"
   ],
   "implementedBy": "camp-core author",
-  "ruling": "15263: the party may decline the purchase, and any Hero of the Active Party is eligible to carry the item."
+  "ruling": "15263: the party may decline the purchase, and any Hero of the Active Party is eligible to carry the item.",
+  "auditedBy": "audit-camp",
+  "auditedHash": "22470df3e8e91cf4"
  },
  {
   "id": "exp.7",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "exp.7 (15264): a chosen Hero has 1 more Luck Point, 1 above the maximum and no further"
+   "exp.7 (15264): a chosen Hero has 1 more Luck Point, 1 above the maximum and no further",
+   "tests/campaign/audit-camp-core.test.ts#audit exp.3, exp.5, exp.7 (15260, 15262, 15264):"
   ],
   "implementedBy": "camp-core author",
-  "ruling": "15264: two effects that give 1 Luck Point above the maximum do not reach 2 above it."
+  "ruling": "15264: two effects that give 1 Luck Point above the maximum do not reach 2 above it.",
+  "auditedBy": "audit-camp",
+  "auditedHash": "4cc6795373cab0fe"
  },
  {
   "id": "exp.8",
-  "status": "implemented",
+  "status": "audited",
   "tests": [
-   "exp.8 (15265): the setup sequence is told that one random Monster Group may be repositione"
+   "exp.8 (15265): the setup sequence is told that one random Monster Group may be repositione",
+   "tests/campaign/audit-camp-core.test.ts#audit rule.11-2-1, exp.8 (15254, 15265):"
   ],
   "implementedBy": "camp-core author",
-  "note": "The campaign passes carried.shift. src/scenarios/setup.ts still has to offer the move of up to 4 inches before Hero deployment."
+  "auditedBy": "audit-camp",
+  "auditedHash": "971bc176e1b68a59"
  },
  {
   "id": "exp.9",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "exp.9 (15266): 1c, unbanked, for the first enemy Hero or Elite that the party reduces to 0"
+   "exp.9 (15266): 1c, unbanked, for the first enemy Hero or Elite that the party reduces to 0",
+   "tests/campaign/audit-camp-core.test.ts#audit exp.1, exp.9 (15258, 15266):"
   ],
-  "implementedBy": "camp-core author"
+  "implementedBy": "camp-core author",
+  "auditedBy": "audit-camp",
+  "auditedHash": "5af4f338793e50aa"
  },
  {
   "id": "exp.10",
-  "status": "implemented",
+  "status": "audited",
   "tests": [
-   "exp.10 (15267): the setup sequence is told that Heroes may deploy up to 2\" outside their z"
+   "exp.10 (15267): the setup sequence is told that Heroes may deploy up to 2\" outside their z",
+   "tests/campaign/audit-camp-core.test.ts#audit exp.10 (15267):"
   ],
   "implementedBy": "camp-core author",
-  "note": "The campaign passes carried.outside. src/scenarios/setup.ts (deployAt) still has to widen the zone by 2 inches."
+  "auditedBy": "audit-camp",
+  "auditedHash": "199177eea7f3e8e6"
  }
 ]

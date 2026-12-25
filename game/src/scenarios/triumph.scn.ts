@@ -505,4 +505,4 @@ const specs = {
   'fx.triumph.civilian': { name: 'Civilian', mods: [{ q: 'noReact' }, { q: 'checkNat', v: 2 }, { q: 'check', v: -99 }] },
 } as unknown as Record<string, RuleSpec>;
 
-export default { batch: 'triumph', source: '15789-16120', scenarios, ops, fns, specs } satisfies ScenarioFile;
+export default { batch: 'triumph', source: '15789-16120', scenarios, ops, fns, specs, numbers: { 'rule.11-5-4.triumph-boss-rules': '90 and 80: ranks.' } } satisfies ScenarioFile;

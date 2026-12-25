@@ -301,6 +301,9 @@ MORE.arrive = (r: Run, o: As<'arrive'>) => {
   if (r.st === 2) return;
   if (r.st === 3) {
     const no = (take(r.f) as string[])[0] === 'yes', d = r.x.d as Reinforce;
+    // 15452: each party that has a ferry may ignore it. The second one is asked when the first lets them come.
+    const said = [...((r.x.said as number[] | undefined) ?? []), Number(r.x.side)], two = no ? null : ferry(s, said), q = two ? s.parties[two.side] : null;
+    if (two && q) { r.x.said = said; r.x.side = two.side; r.x.by = two.ent; g.ask(two.side, 'pick', q.leader, `${C.name(two.ent)}: ignore these reinforcements?`, [{ id: 'yes', label: 'Ignore them' }, { id: 'no', label: 'Let them come' }], { ent: two.ent, ctx: { suggest: 'yes' } }); return 3; }
     s.scen.$ferry = Number(s.scen.$ferry ?? 0) + 1;
     if (no) g.emit('reinforce', { ok: false, why: `${C.name(r.x.by)}: ignored`, key: d.key });
     return setName(r.c, o.as ?? 'arrived', no ? [] : reinforce(g, { ...d, asked: true }));
@@ -342,7 +345,7 @@ MORE.arrive = (r: Run, o: As<'arrive'>) => {
   const cap = val(o.cap), total = val(o.total), within = val(o.within);
   const d: Reinforce = { key, units, sq, awake: o.awake !== false, ...(name ? { name } : {}), ...(o.hostile ? { hostile: o.hostile, side: partyOf(r) } : {}), ...(cap === undefined ? {} : { cap }), ...(total === undefined ? {} : { total }), ...(within === undefined ? {} : { within }), ...(o.cv ? { cv: true } : {}), ...(o.ready ? { ready: true } : {}) };
   const by = units.length && !reinforceNo(s, d) ? ferry(s) : null, p = by ? s.parties[by.side] : null;
-  if (by && p) { r.x.d = d; r.x.by = by.ent; g.ask(by.side, 'pick', p.leader, `${C.name(by.ent)}: ignore these reinforcements?`, [{ id: 'yes', label: 'Ignore them' }, { id: 'no', label: 'Let them come' }], { ent: by.ent, ctx: { suggest: 'yes' } }); return 3; }
+  if (by && p) { r.x.d = d; r.x.by = by.ent; r.x.side = by.side; g.ask(by.side, 'pick', p.leader, `${C.name(by.ent)}: ignore these reinforcements?`, [{ id: 'yes', label: 'Ignore them' }, { id: 'no', label: 'Let them come' }], { ent: by.ent, ctx: { suggest: 'yes' } }); return 3; }
   setName(r.c, o.as ?? 'arrived', !units.length ? [] : reinforce(g, d));
 };
 const waiting = (s: State, k: string): GroupState[] => s.groups.filter((x) => x.x?.wait && (x.name === k || String(x.n) === k || !!x.x[k]));

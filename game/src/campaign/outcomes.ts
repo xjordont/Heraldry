@@ -16,7 +16,7 @@ const CONSUMABLE = /^(pot|psn|scr)\./;
 export const isConsumable = (e: string): boolean => CONSUMABLE.test(e) || !!DB.gear.find(e)?.consumable;
 /** Not magical, not a consumable, and not named treasure: weapons, armour, shields without a quality, and gear. */
 export const isMundane = (it: Gear): boolean => /^(wpn|arm|shd|gear)\./.test(it.e) && !it.qual?.length && !it.plus && !isConsumable(it.e);
-/** Bought at `pct` percent: rounded up (15157). */
+/** Bought at `pct` percent: rounded up (15151). */
 export const cut = (price: number, pct: number): number => Math.ceil((price * pct) / 100);
 
 /** An empty board of 24" by 24". */
@@ -64,8 +64,11 @@ const RUN: { [T in Out['o']]: (k: K, f: Frame, x: Extract<Out, { o: T }>, v: V) 
     const m = k.party(v.side).heroes.find((y) => y.hero.id === id);
     if (!m) return;
     if (f.v.ok === undefined) {
+      // 15387: +1 on the next SPI Check to resist Frightened, wherever it is made: on the way home too (15345, 15451).
+      const boons = k.party(v.side).boons, calm = x.ab === 'SPI' && x.fail?.some((y) => y.o === 'next' && y.x.k === 'cond' && y.x.c === 'frightened') ? boons.findIndex((b) => b.r === 'jny.pale-city.4' && b.hero === id) : -1;
       const c = checkOf(m, x.ab, v.ent), why = `${k.name(v.ent)}: ${x.ab} Check`;
       // 523 to 529: 12 or more passes, a natural 1 fails, and a natural 20 succeeds. 967: one Luck Point rolls it again, once.
+      if (calm >= 0) c.n += 1;
       const go = (key: string): boolean => {
         const d = c.mode === 'normal' ? [k.roll(f, key, 20, why, v.ent)] : [k.roll(f, key, 20, why, v.ent), k.roll(f, `${key}+`, 20, why, v.ent)], r = c.mode === 'dis' ? Math.min(...d) : Math.max(...d), ok = r === 20 || (r !== 1 && r + c.n >= 12);
         if (k.first(f, `say.${key}`)) k.ev.push({ t: 'check', side: v.side, hero: id, ab: x.ab, ok, d, total: r + c.n, why, ent: v.ent });
@@ -77,6 +80,7 @@ const RUN: { [T in Out['o']]: (k: K, f: Frame, x: Extract<Out, { o: T }>, v: V) 
         if (!a) return WAIT;
         if (a === 'yes') { if (k.first(f, 'paid')) m.now!.luck--; ok = go('luck'); }
       }
+      if (calm >= 0) boons.splice(calm, 1);
       f.v.ok = ok;
     }
     if (!k.outs(f, 'then', (f.v.ok ? x.pass : x.fail) ?? [], v.ent, v.from)) return WAIT;

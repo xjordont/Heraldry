@@ -1,35 +1,400 @@
 [
-{"id": "rule.11-2-5", "status": "tested", "tests": ["rule.11-2-5 (15537): recruiting costs 1 TAP and the listed price, and the Hirelin", "rule.11-2-5 (15537): with nothing to pay, with no TAP, and one Coin short, it is ", "rule.11-2-5 (15539): 8 on the roster at most, Animal Companions included, as many", "rule.11-2-5 (15539): a dismissal is only for the Town Phase, and for good", "rule.11-2-5 (15155): a reduction for this kind of action counts, and once", "rule.11-2-5 (15535): the ledger accounts for every Coin of it"], "implementedBy": "camp-crew author"},
-{"id": "rule.11-2-5.active-hirelings-and-summon-limits", "status": "tested", "tests": ["(15547): 4, 3, 4, and 3 Hirelings for 4, 3, 2, and 1 Heroes,", "(15558): Min SPI against the SPI on the sheet: equal is enou", "(15543): a Hero on the Bench commands nobody, and those who ", "(15556): the assignment goes into the battle, and is free ag", "(15562): Hirelings leave the party-wide limit of 2 allied Su"], "implementedBy": "camp-crew author"},
-{"id": "rule.11-2-5.specialist-hireling-roster", "status": "tested", "tests": ["rule.11-2-5.specialist-hireling-roster (15566): the 15 of the table are on offer at their price, whoever may"], "implementedBy": "camp-crew author"},
-{"id": "hire.porter", "status": "implemented", "tests": ["hire.porter (15570): cannot attack", "hire.porter (15570): picks up one relic, hands it over, and controls no other obj", "hire.porter (15570): Drag moves an adjacent Knocked Out Hero 2\" for 1 AP, a diago"], "implementedBy": "camp-crew author", "note": "While laden and beside a second objective, every other Interact is refused too, because noUse does not see the object. It needs the object in useNo of src/engine/legal.ts.", "ruling": "\"One\": a laden Porter may not pick up a second objective, and one that is handed over falls at once."},
-{"id": "hire.torchbearer", "status": "tested", "tests": ["hire.torchbearer (15571): a Light Source with Aura 3\": no Darkness within it, and neve"], "implementedBy": "camp-crew author"},
-{"id": "hire.squire", "status": "tested", "tests": ["hire.squire (15572): +1 AV for an adjacent Hero, once for two Squires, and nothin"], "implementedBy": "camp-crew author"},
-{"id": "hire.sellsword", "status": "tested", "tests": ["hire.sellsword (15573): Block adds d6 AD to the 1 AV, for 1 AP"], "implementedBy": "camp-crew author"},
-{"id": "hire.apothecary", "status": "tested", "tests": ["hire.apothecary (15574): Remedy costs 2 AP, heals an adjacent Hero by 2, and ends Poi"], "implementedBy": "camp-crew author", "ruling": "Any adjacent Hero, a Knocked Out one and one of the other party included, as the text says no more than \"Hero\" (15574)."},
-{"id": "hire.archer", "status": "tested", "tests": ["hire.archer (15575): Steady Shot ignores Cover for the first ranged attack of the"], "implementedBy": "camp-crew author"},
-{"id": "hire.scout", "status": "tested", "tests": ["hire.scout (15576): Advantage on Spot, on observation-based Interact Checks, and"], "implementedBy": "camp-crew author", "ruling": "Observation-based: Checks about sight, search, a clue, a track, or an inscription."},
-{"id": "hire.crossbowman", "status": "tested", "tests": ["hire.crossbowman (15577): after a shot the Heavy Crossbow needs Reload [1 AP]"], "implementedBy": "camp-crew author"},
-{"id": "hire.guard", "status": "tested", "tests": ["hire.guard (15578): Block adds d8 AD to the 2 AV, and the Mace does 1d6 + 1"], "implementedBy": "camp-crew author"},
-{"id": "hire.longbowman", "status": "tested", "tests": ["hire.longbowman (15579): 1d8 + 1 at up to 18\", and no Reload"], "implementedBy": "camp-crew author"},
-{"id": "hire.alchemist", "status": "tested", "tests": ["hire.alchemist (15580): Bomb: one roll of 1d6 fire damage for everybody within 2\" of"], "implementedBy": "camp-crew author"},
-{"id": "hire.apprentice", "status": "tested", "tests": ["hire.apprentice (15581): Arcane Dart: 2d4 arcane damage within 12\" for 2 AP, without ", "hire.apprentice (15581): it is a Tier 0 Arcane Spell: what answers, wards off, or for"], "implementedBy": "camp-crew author"},
-{"id": "hire.acolyte", "status": "tested", "tests": ["hire.acolyte (15582): Heal: a Hero within 6\" regains 1d6 + 2 HP for 2 AP, and nobo"], "implementedBy": "camp-crew author"},
-{"id": "hire.mauler", "status": "tested", "tests": ["hire.mauler (15583): the War Maul does 1d10 + 2, and nothing else is added"], "implementedBy": "camp-crew author"},
-{"id": "hire.priest", "status": "tested", "tests": ["hire.priest (15584): Heal: a Hero within 8\" regains 2d6 + 2 HP"], "implementedBy": "camp-crew author"},
-{"id": "rule.11-2-5.specialist-hireling-rules", "status": "tested", "tests": ["rule.11-2-5.specialist-hireling-rules (15592): no Hireling counts for Party Size, APL, or the size of the b", "rule.11-2-5.specialist-hireling-rules (15590): whoever falls to 0 HP is crossed off, and the others stay, t", "rule.11-2-5.specialist-hireling-rules (15591): nothing from Storage goes to a Hireling", "rule.11-2-5.specialist-hireling-rules (15588): each has the statistics of the table and 2 AP"], "implementedBy": "camp-crew author"},
-{"id": "rule.11-2-6", "status": "tested", "tests": ["rule.11-2-6 (15615): a gift joins the roster for nothing, and with a full roster ", "rule.11-2-6 (15602): all have the Beast tag, act in the Party Phase, and take no ", "rule.11-2-6 (15611): at 0 HP it leaves play at once, without a Wound or an Injury"], "implementedBy": "camp-crew author"},
-{"id": "rule.11-2-6.animal-companion-roster", "status": "tested", "tests": ["rule.11-2-6.animal-companion-roster (15619): the 11 of the table at their price, and each is worth 0 CV"], "implementedBy": "camp-crew author"},
-{"id": "pet.pack-mule", "status": "tested", "tests": ["pet.pack-mule (15623): picks up one relic with Burden Bearer, and controls, opens, ", "pet.pack-mule (15623): Difficult Terrain costs nothing more while it carries an obj"], "implementedBy": "camp-crew author"},
-{"id": "pet.war-hound", "status": "tested", "tests": ["pet.war-hound (15624): Pack Hunter with an ally beside the target", "pet.war-hound (15624): Scout: a free Move of up to 3\" before Round 1, once"], "implementedBy": "camp-crew author"},
-{"id": "pet.hawk", "status": "tested", "tests": ["pet.hawk (15625): flies 10\", and has Advantage on Spot against somebody Hidden"], "implementedBy": "camp-crew author"},
-{"id": "pet.wild-boar", "status": "tested", "tests": ["pet.wild-boar (15626): Charge: 3 more after 4\" in a straight line, and not after 3\"", "pet.wild-boar (15626): Stubborn: a Push of 1\" does nothing, one of 2\" moves it 2\", "], "implementedBy": "camp-crew author", "ruling": "Straight is one unbroken run in one of 8 directions in one Move, toward anything, and every attack after it in the activation counts (15626)."},
-{"id": "pet.venomous-snake", "status": "tested", "tests": ["pet.venomous-snake (15627): Venom poisons only when the bite does damage", "pet.venomous-snake (15627): Slither, and Low Profile against ranged attacks from more th"], "implementedBy": "camp-crew author", "ruling": "Natural attacks of Monsters count as weapon attacks (R-131)."},
-{"id": "pet.dire-wolf", "status": "tested", "tests": ["pet.dire-wolf (15628): Pack Hunter, and Knockdown: a STR Check or Prone when the bi"], "implementedBy": "camp-crew author"},
-{"id": "pet.wolverine", "status": "tested", "tests": ["pet.wolverine (15629): Stubborn, and Savage Grip: 2 more against a Prone target"], "implementedBy": "camp-crew author"},
-{"id": "pet.lynx", "status": "tested", "tests": ["pet.lynx (15630): Pounce after 4\" of any movement, also when the claws do no d"], "implementedBy": "camp-crew author", "ruling": "The Check follows any hit after 4\" of movement, with or without damage, but not a dodged attack (15630)."},
-{"id": "pet.leopard", "status": "tested", "tests": ["pet.leopard (15631): Ambush Predator against somebody who was out of LOS as its a"], "implementedBy": "camp-crew author"},
-{"id": "pet.bear", "status": "tested", "tests": ["pet.bear (15632): Durable: 1 HP instead of 0, the first time in the adventure "], "implementedBy": "camp-crew author"},
-{"id": "pet.lion", "status": "tested", "tests": ["pet.lion (15633): Charge adds 3 after 4\" in a straight line, and then a hit wi"], "implementedBy": "camp-crew author", "ruling": "As the Wild Boar. The Pounce asks only when the attack did damage (15633)."},
-{"id": "rule.11-2-6.companion-control-and-replacement", "status": "tested", "tests": ["rule.11-2-6.companion-control-and-replacement (15641): a slain companion is gone, and a replacement costs the full ", "(15639): when the controller dies, the only other Hero with ", "(15639): without a legal controller it leaves the battlefiel", "(15639): a Hero who is taken from play counts as well, a Kno", "(15637): a Specialist Hireling is not reassigned and stays"], "implementedBy": "camp-crew author", "ruling": "Per-Hero limits are not checked again at a reassignment (15554). An extracted Hero is removed from play, and a Knocked Out one is not. A Knocked Out Hero may take over."}
+ {
+  "id": "rule.11-2-5",
+  "status": "audited",
+  "tests": [
+   "rule.11-2-5 (15537): recruiting costs 1 TAP and the listed price, and the Hirelin",
+   "rule.11-2-5 (15537): with nothing to pay, with no TAP, and one Coin short, it is ",
+   "rule.11-2-5 (15539): 8 on the roster at most, Animal Companions included, as many",
+   "rule.11-2-5 (15539): a dismissal is only for the Town Phase, and for good",
+   "rule.11-2-5 (15155): a reduction for this kind of action counts, and once",
+   "rule.11-2-5 (15535): the ledger accounts for every Coin of it",
+   "tests/campaign/audit-camp-crew.test.ts#audit rule.11-2-5 (15537)"
+  ],
+  "implementedBy": "camp-crew author",
+  "auditedBy": "audit-journeys",
+  "auditedHash": "9eb37ebc1ee0ed79"
+ },
+ {
+  "id": "rule.11-2-5.active-hirelings-and-summon-limits",
+  "status": "audited",
+  "tests": [
+   "(15547): 4, 3, 4, and 3 Hirelings for 4, 3, 2, and 1 Heroes,",
+   "(15558): Min SPI against the SPI on the sheet: equal is enou",
+   "(15543): a Hero on the Bench commands nobody, and those who ",
+   "(15556): the assignment goes into the battle, and is free ag",
+   "(15562): Hirelings leave the party-wide limit of 2 allied Su",
+   "tests/campaign/audit-camp-crew.test.ts#audit rule.11-2-5.active-hirelings-and-summon-limits (15547, 15558)"
+  ],
+  "implementedBy": "camp-crew author",
+  "auditedBy": "audit-journeys",
+  "auditedHash": "26a00cb436228fd8"
+ },
+ {
+  "id": "rule.11-2-5.specialist-hireling-roster",
+  "status": "audited",
+  "tests": [
+   "rule.11-2-5.specialist-hireling-roster (15566): the 15 of the table are on offer at their price, whoever may",
+   "tests/campaign/audit-camp-crew.test.ts#the printed tables (15568, 15621)"
+  ],
+  "implementedBy": "camp-crew author",
+  "auditedBy": "audit-journeys",
+  "auditedHash": "7c678ed23fe0f303"
+ },
+ {
+  "id": "hire.porter",
+  "status": "audited",
+  "tests": [
+   "hire.porter (15570): cannot attack",
+   "hire.porter (15570): picks up one relic, hands it over, and controls no other obj",
+   "hire.porter (15570): Drag moves an adjacent Knocked Out Hero 2\" for 1 AP, a diago",
+   "tests/campaign/audit-camp-crew.test.ts#audit hire.porter (",
+   "tests/campaign/audit-camp-core.test.ts#second audit hire.porter (15570):"
+  ],
+  "implementedBy": "camp-crew author",
+  "ruling": "\"One\": a laden Porter may not pick up a second objective, and one that is handed over falls at once.",
+  "note": "Corrected by the auditor: a laden Porter beside a second objective is refused that objective only, and no other Interact.",
+  "auditedBy": "audit-camp",
+  "auditedHash": "6a1c6d8519c77306"
+ },
+ {
+  "id": "hire.torchbearer",
+  "status": "audited",
+  "tests": [
+   "hire.torchbearer (15571): a Light Source with Aura 3\": no Darkness within it, and neve",
+   "tests/campaign/audit-camp-crew.test.ts#audit hire.torchbearer ("
+  ],
+  "implementedBy": "camp-crew author",
+  "auditedBy": "audit-journeys",
+  "auditedHash": "49283750b1cfe309"
+ },
+ {
+  "id": "hire.squire",
+  "status": "audited",
+  "tests": [
+   "hire.squire (15572): +1 AV for an adjacent Hero, once for two Squires, and nothin",
+   "tests/campaign/audit-camp-crew.test.ts#audit hire.squire ("
+  ],
+  "implementedBy": "camp-crew author",
+  "auditedBy": "audit-journeys",
+  "auditedHash": "53bc220d0a7c8d32"
+ },
+ {
+  "id": "hire.sellsword",
+  "status": "audited",
+  "tests": [
+   "hire.sellsword (15573): Block adds d6 AD to the 1 AV, for 1 AP",
+   "tests/campaign/audit-camp-crew.test.ts#audit hire.sellsword ("
+  ],
+  "implementedBy": "camp-crew author",
+  "auditedBy": "audit-journeys",
+  "auditedHash": "8a4eb449a8617fe5"
+ },
+ {
+  "id": "hire.apothecary",
+  "status": "audited",
+  "tests": [
+   "hire.apothecary (15574): Remedy costs 2 AP, heals an adjacent Hero by 2, and ends Poi",
+   "tests/campaign/audit-camp-crew.test.ts#audit hire.apothecary ("
+  ],
+  "implementedBy": "camp-crew author",
+  "ruling": "Any adjacent Hero, a Knocked Out one and one of the other party included, as the text says no more than \"Hero\" (15574).",
+  "auditedBy": "audit-journeys",
+  "auditedHash": "85c501b083b1c6ba"
+ },
+ {
+  "id": "hire.archer",
+  "status": "audited",
+  "tests": [
+   "hire.archer (15575): Steady Shot ignores Cover for the first ranged attack of the",
+   "tests/campaign/audit-camp-crew.test.ts#audit hire.archer ("
+  ],
+  "implementedBy": "camp-crew author",
+  "auditedBy": "audit-journeys",
+  "auditedHash": "83efc4cc37080e5a"
+ },
+ {
+  "id": "hire.scout",
+  "status": "audited",
+  "tests": [
+   "hire.scout (15576): Advantage on Spot, on observation-based Interact Checks, and",
+   "tests/campaign/audit-camp-crew.test.ts#audit hire.scout ("
+  ],
+  "implementedBy": "camp-crew author",
+  "ruling": "Observation-based: Checks about sight, search, a clue, a track, or an inscription.",
+  "auditedBy": "audit-journeys",
+  "auditedHash": "db4f9e22e524502c"
+ },
+ {
+  "id": "hire.crossbowman",
+  "status": "audited",
+  "tests": [
+   "hire.crossbowman (15577): after a shot the Heavy Crossbow needs Reload [1 AP]",
+   "tests/campaign/audit-camp-crew.test.ts#audit hire.crossbowman ("
+  ],
+  "implementedBy": "camp-crew author",
+  "auditedBy": "audit-journeys",
+  "auditedHash": "c09e7ca4b743ea26"
+ },
+ {
+  "id": "hire.guard",
+  "status": "audited",
+  "tests": [
+   "hire.guard (15578): Block adds d8 AD to the 2 AV, and the Mace does 1d6 + 1",
+   "tests/campaign/audit-camp-crew.test.ts#audit hire.guard ("
+  ],
+  "implementedBy": "camp-crew author",
+  "auditedBy": "audit-journeys",
+  "auditedHash": "76591227e588c710"
+ },
+ {
+  "id": "hire.longbowman",
+  "status": "audited",
+  "tests": [
+   "hire.longbowman (15579): 1d8 + 1 at up to 18\", and no Reload",
+   "tests/campaign/audit-camp-crew.test.ts#audit hire.longbowman ("
+  ],
+  "implementedBy": "camp-crew author",
+  "auditedBy": "audit-journeys",
+  "auditedHash": "11646a5d8ab01965"
+ },
+ {
+  "id": "hire.alchemist",
+  "status": "audited",
+  "tests": [
+   "hire.alchemist (15580): Bomb: one roll of 1d6 fire damage for everybody within 2\" of",
+   "tests/campaign/audit-camp-crew.test.ts#audit hire.alchemist ("
+  ],
+  "implementedBy": "camp-crew author",
+  "auditedBy": "audit-journeys",
+  "auditedHash": "c6f6526378518da5"
+ },
+ {
+  "id": "hire.apprentice",
+  "status": "audited",
+  "tests": [
+   "hire.apprentice (15581): Arcane Dart: 2d4 arcane damage within 12\" for 2 AP, without ",
+   "hire.apprentice (15581): it is a Tier 0 Arcane Spell: what answers, wards off, or for",
+   "tests/campaign/audit-camp-crew.test.ts#audit hire.apprentice ("
+  ],
+  "implementedBy": "camp-crew author",
+  "auditedBy": "audit-journeys",
+  "auditedHash": "1d2da2f85e395dfc"
+ },
+ {
+  "id": "hire.acolyte",
+  "status": "audited",
+  "tests": [
+   "hire.acolyte (15582): Heal: a Hero within 6\" regains 1d6 + 2 HP for 2 AP, and nobo",
+   "tests/campaign/audit-camp-crew.test.ts#audit hire.acolyte ("
+  ],
+  "implementedBy": "camp-crew author",
+  "auditedBy": "audit-journeys",
+  "auditedHash": "ccc0419d5e31d94b"
+ },
+ {
+  "id": "hire.mauler",
+  "status": "audited",
+  "tests": [
+   "hire.mauler (15583): the War Maul does 1d10 + 2, and nothing else is added",
+   "tests/campaign/audit-camp-crew.test.ts#audit hire.mauler ("
+  ],
+  "implementedBy": "camp-crew author",
+  "auditedBy": "audit-journeys",
+  "auditedHash": "21fa3aa47191c02f"
+ },
+ {
+  "id": "hire.priest",
+  "status": "audited",
+  "tests": [
+   "hire.priest (15584): Heal: a Hero within 8\" regains 2d6 + 2 HP",
+   "tests/campaign/audit-camp-crew.test.ts#audit hire.priest ("
+  ],
+  "implementedBy": "camp-crew author",
+  "auditedBy": "audit-journeys",
+  "auditedHash": "8c6459808058d309"
+ },
+ {
+  "id": "rule.11-2-5.specialist-hireling-rules",
+  "status": "audited",
+  "tests": [
+   "rule.11-2-5.specialist-hireling-rules (15592): no Hireling counts for Party Size, APL, or the size of the b",
+   "rule.11-2-5.specialist-hireling-rules (15590): whoever falls to 0 HP is crossed off, and the others stay, t",
+   "rule.11-2-5.specialist-hireling-rules (15591): nothing from Storage goes to a Hireling",
+   "rule.11-2-5.specialist-hireling-rules (15588): each has the statistics of the table and 2 AP",
+   "tests/campaign/audit-camp-crew.test.ts#audit rule.11-2-5.specialist-hireling-rules (15590, 15592)"
+  ],
+  "implementedBy": "camp-crew author",
+  "auditedBy": "audit-journeys",
+  "auditedHash": "25fcc39890e43d3e"
+ },
+ {
+  "id": "rule.11-2-6",
+  "status": "audited",
+  "tests": [
+   "rule.11-2-6 (15615): a gift joins the roster for nothing, and with a full roster ",
+   "rule.11-2-6 (15602): all have the Beast tag, act in the Party Phase, and take no ",
+   "rule.11-2-6 (15611): at 0 HP it leaves play at once, without a Wound or an Injury",
+   "tests/campaign/audit-camp-crew.test.ts#audit rule.11-2-6 (15607, 15609)"
+  ],
+  "implementedBy": "camp-crew author",
+  "auditedBy": "audit-journeys",
+  "auditedHash": "9976ac30d7050b5a"
+ },
+ {
+  "id": "rule.11-2-6.animal-companion-roster",
+  "status": "audited",
+  "tests": [
+   "rule.11-2-6.animal-companion-roster (15619): the 11 of the table at their price, and each is worth 0 CV",
+   "tests/campaign/audit-camp-crew.test.ts#the printed tables (15568, 15621)"
+  ],
+  "implementedBy": "camp-crew author",
+  "auditedBy": "audit-journeys",
+  "auditedHash": "5ed0bcf2019ca791"
+ },
+ {
+  "id": "pet.pack-mule",
+  "status": "audited",
+  "tests": [
+   "pet.pack-mule (15623): picks up one relic with Burden Bearer, and controls, opens, ",
+   "pet.pack-mule (15623): Difficult Terrain costs nothing more while it carries an obj",
+   "tests/campaign/audit-camp-crew.test.ts#audit pet.pack-mule ("
+  ],
+  "implementedBy": "camp-crew author",
+  "auditedBy": "audit-journeys",
+  "auditedHash": "7a6ebe3873008ea1"
+ },
+ {
+  "id": "pet.war-hound",
+  "status": "audited",
+  "tests": [
+   "pet.war-hound (15624): Pack Hunter with an ally beside the target",
+   "pet.war-hound (15624): Scout: a free Move of up to 3\" before Round 1, once",
+   "tests/campaign/audit-camp-crew.test.ts#audit pet.war-hound ("
+  ],
+  "implementedBy": "camp-crew author",
+  "auditedBy": "audit-journeys",
+  "auditedHash": "f9767e812c0e13bf"
+ },
+ {
+  "id": "pet.hawk",
+  "status": "audited",
+  "tests": [
+   "pet.hawk (15625): flies 10\", and has Advantage on Spot against somebody Hidden",
+   "tests/campaign/audit-camp-crew.test.ts#audit pet.hawk ("
+  ],
+  "implementedBy": "camp-crew author",
+  "auditedBy": "audit-journeys",
+  "auditedHash": "368add3492e05b59"
+ },
+ {
+  "id": "pet.wild-boar",
+  "status": "audited",
+  "tests": [
+   "pet.wild-boar (15626): Charge: 3 more after 4\" in a straight line, and not after 3\"",
+   "pet.wild-boar (15626): Stubborn: a Push of 1\" does nothing, one of 2\" moves it 2\", ",
+   "tests/campaign/audit-camp-crew.test.ts#audit pet.wild-boar ("
+  ],
+  "implementedBy": "camp-crew author",
+  "ruling": "Straight is one unbroken run in one of 8 directions in one Move, toward anything, and every attack after it in the activation counts (15626).",
+  "auditedBy": "audit-journeys",
+  "auditedHash": "17cd82128618f8aa"
+ },
+ {
+  "id": "pet.venomous-snake",
+  "status": "audited",
+  "tests": [
+   "pet.venomous-snake (15627): Venom poisons only when the bite does damage",
+   "pet.venomous-snake (15627): Slither, and Low Profile against ranged attacks from more th",
+   "tests/campaign/audit-camp-crew.test.ts#audit pet.venomous-snake ("
+  ],
+  "implementedBy": "camp-crew author",
+  "ruling": "Natural attacks of Monsters count as weapon attacks (R-131).",
+  "auditedBy": "audit-journeys",
+  "auditedHash": "ac4c0ca409d36032"
+ },
+ {
+  "id": "pet.dire-wolf",
+  "status": "audited",
+  "tests": [
+   "pet.dire-wolf (15628): Pack Hunter, and Knockdown: a STR Check or Prone when the bi",
+   "tests/campaign/audit-camp-crew.test.ts#audit pet.dire-wolf ("
+  ],
+  "implementedBy": "camp-crew author",
+  "auditedBy": "audit-journeys",
+  "auditedHash": "c5b96ca7707b1663"
+ },
+ {
+  "id": "pet.wolverine",
+  "status": "audited",
+  "tests": [
+   "pet.wolverine (15629): Stubborn, and Savage Grip: 2 more against a Prone target",
+   "tests/campaign/audit-camp-crew.test.ts#audit pet.wolverine ("
+  ],
+  "implementedBy": "camp-crew author",
+  "auditedBy": "audit-journeys",
+  "auditedHash": "ce438e5561ab8e68"
+ },
+ {
+  "id": "pet.lynx",
+  "status": "audited",
+  "tests": [
+   "pet.lynx (15630): Pounce after 4\" of any movement, also when the claws do no d",
+   "tests/campaign/audit-camp-crew.test.ts#audit pet.lynx ("
+  ],
+  "implementedBy": "camp-crew author",
+  "ruling": "The Check follows any hit after 4\" of movement, with or without damage, but not a dodged attack (15630).",
+  "auditedBy": "audit-journeys",
+  "auditedHash": "8949e6018c6616c6"
+ },
+ {
+  "id": "pet.leopard",
+  "status": "audited",
+  "tests": [
+   "pet.leopard (15631): Ambush Predator against somebody who was out of LOS as its a",
+   "tests/campaign/audit-camp-crew.test.ts#audit pet.leopard ("
+  ],
+  "implementedBy": "camp-crew author",
+  "auditedBy": "audit-journeys",
+  "auditedHash": "582f3fa4ac47889d"
+ },
+ {
+  "id": "pet.bear",
+  "status": "audited",
+  "tests": [
+   "pet.bear (15632): Durable: 1 HP instead of 0, the first time in the adventure ",
+   "tests/campaign/audit-camp-crew.test.ts#audit pet.bear ("
+  ],
+  "implementedBy": "camp-crew author",
+  "auditedBy": "audit-journeys",
+  "auditedHash": "02212f24cea650d3"
+ },
+ {
+  "id": "pet.lion",
+  "status": "audited",
+  "tests": [
+   "pet.lion (15633): Charge adds 3 after 4\" in a straight line, and then a hit wi",
+   "tests/campaign/audit-camp-crew.test.ts#audit pet.lion ("
+  ],
+  "implementedBy": "camp-crew author",
+  "ruling": "As the Wild Boar. The Pounce asks only when the attack did damage (15633).",
+  "auditedBy": "audit-journeys",
+  "auditedHash": "c35237331a36dadc"
+ },
+ {
+  "id": "rule.11-2-6.companion-control-and-replacement",
+  "status": "audited",
+  "tests": [
+   "rule.11-2-6.companion-control-and-replacement (15641): a slain companion is gone, and a replacement costs the full ",
+   "(15639): when the controller dies, the only other Hero with ",
+   "(15639): without a legal controller it leaves the battlefiel",
+   "(15639): a Hero who is taken from play counts as well, a Kno",
+   "(15637): a Specialist Hireling is not reassigned and stays",
+   "tests/campaign/audit-camp-crew.test.ts#audit rule.11-2-6.companion-control-and-replacement (15554, 15639)"
+  ],
+  "implementedBy": "camp-crew author",
+  "ruling": "Per-Hero limits are not checked again at a reassignment (15554). An extracted Hero is removed from play, and a Knocked Out one is not. A Knocked Out Hero may take over.",
+  "auditedBy": "audit-journeys",
+  "auditedHash": "ddcc768e6b4a0473"
+ }
 ]

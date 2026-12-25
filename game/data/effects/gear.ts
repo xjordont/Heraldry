@@ -6,11 +6,8 @@ import type { ActSpec, EffectFile, Op, RuleSpec } from '../../src/engine/types.t
 const BESIDE = '(dist(self, $sq) == 0 || adj(self, $sq))';
 const NEAR = { t: 'point' as const, range: 2, if: BESIDE, label: 'Choose your space or an adjacent space' };
 
-/** The first enemy to come into any space within `r` inches of the marker: from outside, or by a step from one such space to another (4640, 4651). */
-const sprung = (r: number, act: Op[]): NonNullable<RuleSpec['on']> => [
-  { at: 'enters', who: 'enemy', do: act },
-  { at: 'moveStep', who: 'enemy', if: `fn('gearCameFrom', self, at('v:at'), ${r})`, do: act },
-];
+/** The first enemy to come into a space of the marker's area: from outside, or by a step or a push from one such space to another (4640, 4651). */
+const sprung = (act: Op[]): NonNullable<RuleSpec['on']> => [{ at: 'enters', who: 'enemy', inside: true, do: act }];
 
 /** A Torch or a Lantern in the hands: lit unless it has been put out, at 0 AP in their own activation. */
 const lamp = (r: number, out: string, on: string, off: string): RuleSpec => ({
@@ -21,9 +18,9 @@ const lamp = (r: number, out: string, on: string, off: string): RuleSpec => ({
   ],
 });
 
-/** Anchored Rope along a face: it can be climbed, at no extra cost, and without a Check. */
+/** Anchored Rope along a face: it can be climbed, at no extra cost, and without a Check. Each Rope is in one place at a time, however it was anchored. */
 const rope = (name: string): Op[] => [
-  { op: 'endZone', zone: 'mine' },
+  { op: 'custom', fn: 'gearCoil' },
   { op: 'zone', at: 't0', name, until: 'adventure', terrain: { tags: ['climbable'] } },
   { op: 'zone', at: 't0', shape: { aura: 1 }, name, until: 'adventure', rule: { name, mods: [{ q: 'climbFree', v: 'all' }] } },
 ];
@@ -38,28 +35,56 @@ const IGNITE: Op[] = [
   { op: 'cond', to: '$oil', c: 'burning', until: 'roundEnd' },
 ];
 const RING: Op[] = [{ op: 'wake', who: 'all', r: 20, at: 'v:at' }, { op: 'custom', fn: 'gearUnhang' }];
+/** What has happened to the thing on which the bell hangs: it is open, or somewhere else. */
+const STIRRED = "fn('gearStirred', at('v:at'), v('obj'), v('shut'))";
+const FAR = "(e('kind') == 'power' || e('kind') == 'scroll')";
+const hung = (at: string): Record<string, string> => ({ at, obj: `fn('gearBox', ${at})`, shut: `terrain(${at}, 'door') && !terrain(${at}, 'open')` });
 /**
- * Two zones for each bell, because a zone hears only those inside it, and only those who come from outside enter it: the whole door or feature, or the
- * container's square, which is what is moved through, and the squares beside it, where whoever opens or takes it stands.
+ * The whole door or feature, or the container's square, hears whoever moves through it, and whoever uses or takes the object that stands there.
+ * The squares beside it hear a door of the map being opened, and the last rule a Power or a scroll that opens or moves the thing from afar.
  */
-const HANG: Op[] = [
-  { op: 'zone', at: 'map', where: "fn('gearHung', $sq, at(t0), 0)", name: 'Bell', until: 'adventure', v: { at: 'at(t0)' }, rule: { name: 'Bell', on: [{ at: 'enters', who: 'any', do: RING }] } },
+const hang = (at = 'at(t0)'): Op[] => [
   {
-    op: 'zone', at: 'map', where: "fn('gearHung', $sq, at(t0), 1)", name: 'Bell', until: 'adventure',
-    v: { at: 'at(t0)', obj: "fn('gearBox', at(t0))", shut: "terrain(at(t0), 'door') && !terrain(at(t0), 'open')" },
+    op: 'zone', at: 'map', where: `fn('gearHung', $sq, ${at}, 0)`, name: 'Bell', until: 'adventure', v: hung(at),
     rule: {
-      name: 'Bell (opening)',
+      name: 'Bell',
       on: [
-        { at: 'interacted', who: 'any', if: "e('obj') + 1 == v('obj')", do: RING },
-        { at: 'pickedUp', who: 'any', if: "e('obj') + 1 == v('obj')", do: RING },
-        { at: 'actionDone', who: 'any', if: "v('shut') && terrain(at('v:at'), 'open')", do: RING },
+        { at: 'enters', who: 'any', inside: true, do: RING },
+        // An attempt that leaves it locked or shut has not opened it.
+        { at: 'interacted', who: 'any', whole: true, if: "e('obj') + 1 == v('obj') && !fn('gearShut', v('obj'))", do: RING },
+        { at: 'pickedUp', who: 'any', whole: true, if: "e('obj') + 1 == v('obj')", do: RING },
       ],
     },
   },
+  {
+    op: 'zone', at: 'map', where: `fn('gearHung', $sq, ${at}, 1)`, name: 'Bell', until: 'adventure', v: hung(at),
+    rule: { name: 'Bell (opening)', on: [{ at: 'actionDone', who: 'any', if: `!${FAR} && ${STIRRED}`, do: RING }] },
+  },
+  { op: 'grant', to: 'scenario', until: 'adventure', v: hung(at), rule: { name: 'Bell (from afar)', on: [{ at: 'actionDone', who: 'any', once: 'next', if: `${FAR} && fn('gearHangs', at('v:at')) && ${STIRRED}`, do: RING }] } },
 ];
 /** A door that is closed: an open doorway has nothing to unlock and nothing to secure. */
 const SHUT = "terrain($sq, 'door') && !terrain($sq, 'open') && !fn('gearSecured', $sq) && adj(self, $sq)";
-const CHALK: RuleSpec = { name: 'Chalk mark', mods: [{ q: 'checkAdv', if: "kind == 'interact' && about('search') && fn('gearKeyOn', e('okey'), at('v:at'))" }] };
+/** A closed door that is an object of the scenario, which is no piece of terrain. */
+const ADJACENT_DOOR = { t: 'object' as const, range: 'melee' as const, if: "fn('gearDoor', at('obj')) && !fn('gearSecured', at('obj')) && adj(self, at('obj'))", label: 'Choose an adjacent closed door' };
+/** Where the chosen object stands: `at(t0)` knows squares and combatants only. */
+const THERE = "fn('gearThere')";
+/** 4662: the door is held shut until somebody forces it. */
+const secure = (at = 'at(t0)'): Op => ({
+  op: 'zone', at: 'map', where: `fn('gearPiece', $sq, ${at})`, name: 'Secured door', until: 'adventure', terrain: { type: 3 }, v: { at },
+  rule: {
+    name: 'Secured door',
+    acts: [{
+      id: 'force', name: 'Force the secured door', cost: { ap: 1 }, interact: true, harmful: false, if: 'self.STR >= 4',
+      do: [
+        { op: 'area', at: 'v:at', shape: { aura: 0 }, as: 'door' },
+        { op: 'set', key: 'thing', v: "fn('gearBox', at('v:at')) - 1" },
+        { op: 'endZone' },
+        { op: 'if', if: "n('thing') < 0", then: [{ op: 'terrain', at: '$door', whole: true, type: 0 }], else: [{ op: 'object', how: 'set', of: '$thing', x: { open: 1 }, pass: true, terrain: { type: 0 } }] },
+      ],
+    }],
+  },
+});
+const CHALK: RuleSpec = { name: 'Chalk mark', mods: [{ q: 'checkAdv', if: "kind == 'interact' && about('search') && at('obj') == at('v:at')" }] };
 const BREAK_PICKS: Op[] = [{ op: 'item', to: 'self', e: 'gear.lockpicks', take: true }];
 const interact = (x: Omit<ActSpec, 'id' | 'cost' | 'interact'>, ap = 1): ActSpec => ({ id: 'use', cost: { ap }, interact: true, ...x });
 
@@ -72,17 +97,19 @@ export default {
       acts: [{
         id: 'solid', name: 'Hang the bell on a closed door or a wall', cost: { ap: 1 }, harmful: false,
         target: [{ t: 'feature', range: 'melee', if: "terrain($sq, 'blocking') && adj(self, $sq)", label: 'Choose an adjacent door or terrain feature' }],
-        do: [...HANG, { op: 'item', to: 'self', e: 'gear.bell', take: true }],
+        do: [...hang(), { op: 'item', to: 'self', e: 'gear.bell', take: true }],
+      }, {
+        id: 'door', name: 'Hang the bell on the door', cost: { ap: 1 }, harmful: false, if: "objs('door') > 0", target: [ADJACENT_DOOR],
+        do: [...hang(THERE), { op: 'item', to: 'self', e: 'gear.bell', take: true }],
       }],
     },
     'gear.climbing-kit': { mods: [{ q: 'check', v: 2, if: "ab == 'STR' && kind == 'climb'" }] },
     'gear.crowbar': { mods: [{ q: 'check', v: 2, if: "ab == 'STR' && about('force') && (about('door') || about('chest') || about('lock'))" }] },
-    'gear.magnifying-glass': { mods: [{ q: 'checkAdv', if: "kind == 'interact' && (about('search') || about('clue') || about('track') || about('inscription') || about('sight')) && fn('gearBeside', self, e('okey'))" }] },
+    'gear.magnifying-glass': { mods: [{ q: 'checkAdv', if: "kind == 'interact' && (about('search') || about('clue') || about('track') || about('inscription') || about('sight')) && adj(self, at('obj'))" }] },
     'gear.spyglass': { mods: [{ q: 'spotRange', v: 24 }] },
     'gear.arctic-gear': { mods: [{ q: 'immune', v: 'ice', if: "atk.weather && atk.tag('cold') && atk.total <= 1" }] },
     'gear.torch': lamp(3, 'fx.gear.torch-out', 'Light the Torch', 'Extinguish the Torch'),
     'gear.lantern': lamp(4, 'fx.gear.lantern-hooded', 'Unhood the Lantern', 'Hood the Lantern'),
-    'fx.gear.oil-there': { name: 'Stood in the oil with a light' },
     'fx.gear.torch-out': { name: 'Torch extinguished' },
     'fx.gear.lantern-hooded': { name: 'Lantern hooded' },
     'fx.gear.placed-candle': { name: 'Candle', acts: [{ id: 'out', name: 'Remove the candle', cost: { ap: 1 }, interact: true, open: true, harmful: false, do: [{ op: 'object', how: 'remove', of: 'obj' }] }] },
@@ -100,6 +127,17 @@ export default {
         do: [{ op: 'check', who: 'self', ab: 'DEX', about: 'lock door', pass: [{ op: 'terrain', at: 't0', whole: true, type: 0 }], fumble: BREAK_PICKS }],
       }],
     },
+    // 4662: spikes hold a Rope where there is no piece of terrain to tie it to, such as the bare edge of a height.
+    'gear.spikes-iron': {
+      acts: [{
+        id: 'anchor', name: 'Anchor a Rope with a spike', cost: { ap: 1 }, interact: true, harmful: false, if: "item(self, 'gear.rope') > 0",
+        target: [{ t: 'point', range: 3, if: 'dist(self, $sq) <= 3', label: 'Anchor the Rope along' }],
+        do: [...rope('Rope'), { op: 'item', to: 'self', e: 'gear.spikes-iron', take: true }],
+      }, {
+        id: 'door', name: 'Secure the door', cost: { ap: 1 }, interact: true, harmful: false, if: "objs('door') > 0", target: [ADJACENT_DOOR],
+        do: [secure(THERE), { op: 'item', to: 'self', e: 'gear.spikes-iron', take: true }],
+      }],
+    },
     'fx.gear.manacled': {
       name: 'Manacles',
       mods: [{ q: 'noAttack' }, { q: 'noUse', v: 'gear' }, { q: 'noClimb' }],
@@ -110,12 +148,12 @@ export default {
     'gear.bell': {
       id: 'use', cost: { ap: 1 }, harmful: false,
       target: [{ t: 'point', range: 2, if: "adj(self, $sq) && (terrain($sq, 'any') || fn('gearBox', $sq) > 0)", label: 'Choose an adjacent door, container, or terrain feature' }],
-      do: HANG,
+      do: hang(),
     },
     'gear.caltrops': {
       id: 'use', cost: { ap: 1 }, harmful: false, target: [NEAR],
       // R-132: only the first enemy is stopped, so the marker has nothing left to do after that.
-      do: [{ op: 'zone', at: 't0', shape: { aura: 2 }, name: 'Caltrops', until: 'roundEnd', v: { at: 'at(t0)' }, rule: { name: 'Caltrops', on: sprung(2, [{ op: 'halt', who: 'self' }, { op: 'endZone' }]) } }],
+      do: [{ op: 'zone', at: 't0', shape: { aura: 2 }, name: 'Caltrops', until: 'roundEnd', rule: { name: 'Caltrops', on: sprung([{ op: 'halt', who: 'self' }, { op: 'endZone' }]) } }],
     },
     'gear.candles': interact({ harmful: false, target: [NEAR], do: [{ op: 'object', how: 'place', kind: 'light', name: 'Candle', at: 't0', light: 2, rule: 'fx.gear.placed-candle' }] }),
     'gear.chalk': interact({
@@ -150,7 +188,7 @@ export default {
     },
     'gear.manacles': {
       id: 'use', cost: { ap: 1 }, interact: true, harmful: false,
-      target: [{ t: 'unit', who: 'other', range: 'melee', if: 'adj(self, tgt) && (tgt.hero || tgt.hireling) && (tgt.prone || tgt.hp <= 0)', label: 'Choose a Prone or Knocked Out Hero or Hireling' }],
+      target: [{ t: 'unit', who: 'other', range: 'melee', if: "adj(self, tgt) && (tgt.hero || tgt.hireling) && !tgt.beast && tgt.form == '' && (tgt.prone || tgt.hp <= 0)", label: 'Choose a Prone or Knocked Out Hero or Hireling' }],
       do: [
         { op: 'set', key: 'free', v: '0' },
         { op: 'if', if: 'tgt.hp > 0', then: [{ op: 'check', who: 't0', ab: 'STR', pass: [{ op: 'set', key: 'free', v: '1' }] }] },
@@ -164,20 +202,18 @@ export default {
         rule: {
           name: 'Oil',
           on: [
-            { at: 'enters', who: 'any', if: "self.burning || (!has(self, 'fx.gear.oil-there') && (lit(self) == 'gear.torch' || lit(self) == 'gear.lantern'))", do: IGNITE },
+            // R-119: a light that was there when the oil was poured does not enter it by moving about inside.
+            { at: 'enters', who: 'any', if: "self.burning || lit(self) == 'gear.torch' || lit(self) == 'gear.lantern'", do: IGNITE },
             { at: 'damaged', who: 'any', if: "in(e('types'), 'fire')", do: IGNITE },
-            // Whoever has left the oil enters it when they come back.
-            { at: 'leaves', who: 'any', if: "!inZoneOf(self, 'Oil')", do: [{ op: 'revoke', to: 'self', rule: 'fx.gear.oil-there' }] },
           ],
         },
-      },
-      // R-119: a light that was there when the oil was poured does not light it by moving about inside.
-      { op: 'grant', to: 'area', if: "lit(tgt) != ''", rule: 'fx.gear.oil-there', until: 'roundEnd' }],
+      }],
     },
-    // The pole's end is put on an adjacent square. The next hazard within 2" of it, before this activation ends, springs on the pole.
+    // The pole's end is put on an adjacent square. Each trap within 2" of it goes off there and then, and the hazards that the map
+    // prints on its features within 2" of it do not reach the user before this activation ends.
     'gear.pole-10-foot': interact({
       harmful: false, target: [{ t: 'point', range: 2, if: 'adj(self, $sq)', label: "Choose where the pole's end goes" }],
-      do: [{ op: 'check', who: 'self', ab: 'DEX', pass: [{ op: 'grant', to: 'self', until: 'actEnd', v: { at: 'at(t0)' }, rule: { name: 'Pole, 10-foot', mods: [{ q: 'ignoreHazard', once: 'next', if: "dist(self, at('v:at')) <= 2" }] } }] }],
+      do: [{ op: 'check', who: 'self', ab: 'DEX', pass: [{ op: 'spring', at: 't0', r: 2 }, { op: 'grant', to: 'self', until: 'actEnd', v: { at: 'at(t0)' }, rule: { name: 'Pole, 10-foot', mods: [{ q: 'ignoreHazard', if: "dist(self, at('v:at')) <= 2" }] } }] }],
     }),
     'gear.shovel': interact({
       harmful: false, target: [{ t: 'area', shape: { burst: 1 }, range: 1, hits: 'any' }],
@@ -187,22 +223,13 @@ export default {
     'gear.snare': {
       id: 'use', cost: { ap: 1 }, harmful: false, target: [NEAR],
       do: [{
-        op: 'zone', at: 't0', shape: { aura: 1 }, name: 'Snare', until: 'adventure', v: { at: 'at(t0)' },
-        rule: { name: 'Snare', on: sprung(1, [{ op: 'endZone' }, { op: 'damage', to: 'self', roll: '1d4', type: 'piercing' }, { op: 'cond', to: 'self', c: 'immobilized' }]) },
+        op: 'zone', at: 't0', shape: { aura: 1 }, name: 'Snare', until: 'adventure',
+        rule: { name: 'Snare', on: sprung([{ op: 'endZone' }, { op: 'damage', to: 'self', roll: '1d4', type: 'piercing' }, { op: 'cond', to: 'self', c: 'immobilized' }]) },
       }],
     },
     'gear.spikes-iron': interact({
       harmful: false, target: [{ t: 'feature', range: 'melee', if: SHUT, label: 'Choose an adjacent door' }],
-      do: [{
-        op: 'zone', at: 'map', where: "fn('gearPiece', $sq, at(t0))", name: 'Secured door', until: 'adventure', terrain: { type: 3 }, v: { at: 'at(t0)' },
-        rule: {
-          name: 'Secured door',
-          acts: [{
-            id: 'force', name: 'Force the secured door', cost: { ap: 1 }, interact: true, harmful: false, if: 'self.STR >= 4',
-            do: [{ op: 'area', at: 'v:at', shape: { aura: 0 }, as: 'door' }, { op: 'endZone' }, { op: 'terrain', at: '$door', whole: true, type: 0 }],
-          }],
-        },
-      }],
+      do: [secure()],
     }),
     'gear.waterskin': { id: 'use', cost: { ap: 0 }, harmful: false, do: [{ op: 'grant', to: 'self', until: 'adventure', rule: { name: 'Waterskin', mods: [{ q: 'noWeather', v: 'thirst' }] } }] },
   },
@@ -218,7 +245,7 @@ export default {
     'gear.manacles': '1 AP: Interact [1 AP] (7.16). 0 and 1 mark whether the Check kept them off',
     'gear.holy-water': '1 AP: Interact [1 AP] (7.16)',
     'gear.lantern': '1 AP: Interact [1 AP] (7.16) to set it down',
-    'gear.spikes-iron': 'STR 4 and 1 AP are printed. Type 3 is Blocking, the closed door, and aura 0 its one square',
+    'gear.spikes-iron': 'STR 4 and 1 AP are printed. 3 reaches an adjacent face that stands higher or lower, as for the Rope. Type 3 is Blocking, the closed door, and aura 0 its one square',
     'fx.gear.torch-out': '0 AP is printed on the Torch',
     'fx.gear.placed-candle': '1 AP: Interact [1 AP] (7.16)',
     'fx.gear.placed-lantern': '0 AP is printed on the Lantern, and 0 and 1 mark whether it is hooded',

@@ -2,16 +2,16 @@
 // The interface, the bots, the rival, and the engine all come here, and get the reason when something is not possible.
 import type { ActionButton, MoveMap, Need, PathInfo, Targets } from './api.ts';
 import { handsMax, heldItems, holdNo, type Hands } from './actors.ts';
-import { aimView, atkOpts, attackNo, pairsOf, targetNo, tripSrc, weaponNo, type AtkDecl, type AtkOpt } from './attack.ts';
+import { aimView, atkOpts, attackNo, pairsOf, sweepAll, targetNo, tripSrc, weaponNo, type AtkDecl, type AtkOpt } from './attack.ts';
 import { apFor, freeOnce, MENU, near } from './battle.ts';
-import { actCastNo, actCost, actCtx, actNo, actPath, actPowers, castCost, castCtx, castDeclNo, castNo, holderOf, info, isScroll, kindOfAct, probe, specsOf } from './cast.ts';
+import { actCastNo, actCost, actCtx, actNo, actPath, actPowers, castCost, castCtx, castDeclNo, castNo, empNo, holderOf, info, isScroll, kindOfAct, probe, specsOf } from './cast.ts';
 import { capNo, isGoal, mayCarry, mayContest, takes, usesNo } from './object.ts';
 import { bodyOf, placeAt } from './place.ts';
 import { C, type CAct } from './content.ts';
 import { G } from './core.ts';
 import { D } from './data.ts';
 import { compile, num, test } from './expr.ts';
-import { affords, checkOdds, costOf, ctx, type Ctx } from './flow.ts';
+import { affords, checkOdds, costOf, ctx, SCAN, type Ctx } from './flow.ts';
 import { inMelee } from './geom.ts';
 import { hideBlocked, revealed, G2, besideObj, besideZone, dist, distTo, objCells, engaged, losToSq, occ, on, reaches, unseen, view } from './space.ts';
 import { goalNo, leavers, moveNo, moverOf, pathNo, speedOf, wakesBy, type Mode, type PathArgs, EXITS, atExit, exitCost, exitNo } from './move.ts';
@@ -53,7 +53,7 @@ function tripNo(s: State, u: Unit, w: number, t: Unit): No {
   if (!on(t) || t.still || t.id === u.id) return 'Not a legal target.';
   if (t.sz > u.sz + sum(s, 'tripSize', u.id, { by: t.id, tgt: t.id })) return 'It is larger than you.';
   const m = profile(s, u, w, w < 0 ? UNARMED : undefined, 'melee'), th = hasTrait(m, 'thrown') || hasTrait(m, 'ranged');
-  if (!(m.melee && reaches(s, u, t, reachOf(s, u, m)))) {
+  if (!(m.melee && reaches(s, u, t, reachOf(s, u, m, 'rule')))) {
     if (!th) return 'Out of reach.';
     const p = profile(s, u, w, undefined, hasTrait(m, 'ranged') ? 'ranged' : 'thrown'), v = view(s, u, t, rangeOf(s, u, p));
     if (!v.ok) return v.why;
@@ -349,7 +349,6 @@ export function declare(s: State, id: Uid, button: string, sel: Sel[] = [], opts
   }
 }
 const bestAb = (s: State, u: Unit): 'STR' | 'DEX' => { const g = probe(s), a = (ab: 'STR' | 'DEX'): number => checkOdds(g, { u: u.id, ab, kind: 'trip', why: '', dis: ['Trip'] }); return a('DEX') > a('STR') ? 'DEX' : 'STR'; };
-const sweepAll = (s: State, u: Unit, d: Omit<AtkDecl, 't'>): Uid[] => s.units.filter((t) => t.at === 'in' && !t.still && !targetNo(s, u, t, { ...d, t: [t.id], sweep: true })).map((t) => t.id);
 
 /** An attack that has a button: its id, its declaration without the target, and its name. */
 export interface Way { id: string; d: Omit<AtkDecl, 't'>; label: string }
@@ -411,7 +410,7 @@ function castButton(s: State, u: Unit, id: string, btn: string, item?: number, b
   const own = by && actCost(by), k = castCost(s, u, id, -1, undefined, own), c = settled(s, castCtx(id, u)), specs = specsOf(P.spec);
   const no = (by ? actCastNo(probe(s), u, by, id) : castNo(s, u, id, item)) ?? lack(u, item === undefined ? 'power' : 'scroll', k.ap, k.nrg) ?? (specs.length && !selAny(s, u, specs, c) ? 'There is no legal target.' : null);
   const opts: NonNullable<ActionButton['opts']> = [];
-  if (item === undefined) P.spec.emp?.forEach((e, i) => { const m = castCost(s, u, id, i, undefined, own); opts.push({ id: `emp:${i}`, label: e.label ?? `Empower ${e.nrg} NRG`, cost: { nrg: m.nrg - k.nrg }, ...(freeNrg(u) < m.nrg ? { no: `Needs ${m.nrg} NRG.` } : {}) }); });
+  if (item === undefined) P.spec.emp?.forEach((e, i) => { const m = castCost(s, u, id, i, undefined, own); opts.push({ id: `emp:${i}`, label: e.label ?? `Empower ${e.nrg} NRG`, cost: { nrg: m.nrg - k.nrg }, ...((no) => (no ? { no } : {}))(empNo(own) ?? (freeNrg(u) < m.nrg ? `Needs ${m.nrg} NRG.` : null)) }); });
   for (const o of P.spec.opts ?? []) opts.push({ id: o.id, label: o.label, ...(o.if && !test(o.if, lookCtx(s, c)) ? { no: 'Not possible now.' } : {}) });
   return { id: btn, group: item === undefined ? 'power' : 'item', label: item === undefined ? x.name : u.items[item].name ?? C.name(u.items[item].e), ent: item === undefined ? id : u.items[item].e, cost: { ap: k.ap, ...(k.nrg ? { nrg: k.nrg } : {}) }, need: specNeeds(s, u, specs, c), ...(no ? { no } : {}), ...(opts.length ? { opts } : {}) };
 }
@@ -464,18 +463,22 @@ export function actions(s: State, id: Uid): ActionButton[] {
   add('wait', 'other', 'Wait', b);
   return endButton(s, u, out);
 }
-/** A rule that takes an action away (key noUse). `free` is every action that costs 0 AP, `interact` covers a change of gear and Bandages, and Bandages from the bag are an item as well. */
-function useNo(s: State, u: Unit, kind: string, ap: number | undefined): No {
+/** A rule that takes an action away (key noUse). `free` is every action that costs 0 AP, `interact` covers a change of gear and Bandages, and Bandages from the bag are an item as well. `x`: the object of an Interact and the way to use it, as e('obj') and e('how'). */
+function useNo(s: State, u: Unit, kind: string, ap: number | undefined, x: { obj?: number; how?: string } = {}): No {
   if (kind === 'end' || kind === 'drop') return null;
-  for (const k of [...kind.split(' '), ...(kind === 'gear' || kind === 'bandage' ? ['interact'] : []), ...(ap === 0 ? ['free'] : [])]) for (const m of mods(s, 'noUse', u.id)) if (String(m.m.raw).split(' ').includes(k)) return `${m.en.r.name} prevents that.`;
+  for (const k of [...kind.split(' '), ...(kind === 'gear' || kind === 'bandage' ? ['interact'] : []), ...(ap === 0 ? ['free'] : [])]) for (const m of mods(s, 'noUse', u.id, { e: x })) if (String(m.m.raw).split(' ').includes(k)) return `${m.en.r.name} prevents that.`;
   return null;
 }
 const KIND: Record<string, string> = { nat: 'attack', wake: 'interact' };
-const kindOf = (u: Unit, id: string): string => { const [k, r] = id.split(':'), e = k === 'item' ? u.items[Number(r)]?.e ?? '' : ''; return isScroll(e) ? 'scroll' : e === 'gear.bandages' ? 'item bandage' : k === 'ability' && C.acts.get(actPath(id.slice(8)))?.spec.interact ? 'interact' : KIND[k] ?? k; };
+const kindOf = (u: Unit, id: string): string => { const [k, r] = id.split(':'), e = k === 'item' ? u.items[Number(r)]?.e ?? '' : ''; return isScroll(e) ? 'scroll' : e === 'gear.bandages' ? 'item bandage' : C.uses.get(e)?.spec.interact ? 'item interact' : k === 'ability' && C.acts.get(actPath(id.slice(8)))?.spec.interact ? 'interact' : KIND[k] ?? k; };
+/** What a button's id runs, when that is an ability, an item, or an Interact with an object. */
+const actOf = (u: Unit, id: string): CAct | undefined => { const [k, o, ...how] = id.split(':'); return k === 'ability' ? C.acts.get(actPath(id.slice(8))) : k === 'item' ? C.uses.get(u.items[Number(o)]?.e ?? '') : k === 'interact' ? C.acts.get(how.join(':')) : undefined; };
+/** With AP to pay, does it spend them on an attack? Then whoever cannot attack cannot use it either (7286). */
+const strikes = (a: CAct | undefined): boolean => !!a && SCAN.of(a.prog).strikes;
 /** Something to do, and one that spends AP. Dropping something does not count. */
 const real = (b: ActionButton): boolean => !b.no && b.id !== 'end' && b.id !== 'drop', paid = (b: ActionButton): boolean => real(b) && b.cost.ap > 0;
 function endButton(s: State, u: Unit, out: ActionButton[]): ActionButton[] {
-  if (mods(s, 'noUse', u.id).length) for (const b of out) if (!b.no) { const no = useNo(s, u, kindOf(u, b.id), b.cost?.ap); if (no) b.no = no; }
+  if (asks(s, 'noUse')) for (const b of out) if (!b.no) { const [k, o, ...how] = b.id.split(':'), no = useNo(s, u, kindOf(u, b.id) + (b.cost?.ap > 0 && strikes(actOf(u, b.id)) ? ' attack' : ''), b.cost?.ap, k === 'interact' ? { obj: Number(o), how: how.join(':') } : {}); if (no) b.no = no; }
   const end = u.spentAp > 0 || freeAp(u) <= 0 || helpless(s, u) || !out.some(paid);
   out.push({ id: 'end', group: 'other', label: 'End activation', ent: 'rule.3-3-1', cost: { ap: 0 }, need: [], ...(end ? {} : { no: 'Spend at least 1 AP first. Wait is enough.' }) });
   return out;
@@ -495,7 +498,7 @@ MENU.free = (g, u) => {
 };
 /** Wait settles it at once for nearly everyone with AP. */
 MENU.left = (g, u) => {
-  if (freeAp(u) <= 0) { if (!MENU.free(g, u)) return 'none'; if (!mods(g.s, 'noUse', u.id).length) return 'free'; } else if (apFor(g.s, u, 'wait') > 0 && !actionNo(g.s, u.id, { k: 'wait' })) return 'paid';
+  if (freeAp(u) <= 0) { if (!MENU.free(g, u)) return 'none'; if (!asks(g.s, 'noUse')) return 'free'; } else if (apFor(g.s, u, 'wait') > 0 && !actionNo(g.s, u.id, { k: 'wait' })) return 'paid';
   const l = actions(g.s, u.id).filter(real);
   return l.some(paid) ? 'paid' : l.length ? 'free' : 'none';
 };
@@ -514,9 +517,10 @@ function sumsToZero(s: State, u: Unit): boolean {
 /** Why this combatant cannot take that action now, or null. */
 export function actionNo(s: State, id: Uid, a: ActionDecl): No {
   const u = s.units[id], g = probe(s);
-  if (u && mods(s, 'noUse', id).length) {
-    const free = (a.k === 'ability' ? C.acts.get(actPath(a.r)) : a.k === 'interact' ? C.acts.get(a.how) : a.k === 'item' ? C.uses.get(u.items[a.i]?.e) : undefined)?.spec.cost.ap === 0;
-    const no = useNo(s, u, a.k === 'ability' ? kindOf(u, `ability:${a.r}`) : a.k === 'item' ? kindOf(u, `item:${a.i}`) : KIND[a.k] ?? a.k, free ? 0 : undefined);
+  if (u && asks(s, 'noUse')) {
+    const id = a.k === 'ability' ? `ability:${a.r}` : a.k === 'item' ? `item:${a.i}` : a.k === 'interact' ? `interact:${a.o}:${a.how}` : '', x = id ? actOf(u, id) : undefined, free = x?.spec.cost.ap === 0;
+    const hits = strikes(x) && costOf(g, u, a.k === 'interact' ? { ap: 1, ...x!.spec.cost } : x!.spec.cost, actCtx(s, u, x!, undefined, a.k === 'item' ? a.i : undefined, a.k === 'ability' ? holderOf(a.r) : -1), kindOfAct(x!), undefined, x!.prog).ap > 0;
+    const no = useNo(s, u, (a.k === 'ability' || a.k === 'item' ? kindOf(u, id) : KIND[a.k] ?? a.k) + (hits ? ' attack' : ''), free ? 0 : undefined, a.k === 'interact' ? { obj: a.o, how: a.how } : {});
     if (no) return no;
   }
   const T = (t: Uid): Unit | null => s.units[t] ?? null;

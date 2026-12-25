@@ -7,6 +7,8 @@ const PLUS: Mod = { q: 'cast', v: 1, if: SPELL };
 const quickened = (until: 'source'): Op => ({ op: 'grant', to: 'self', until, rule: { name: 'Quick Cast', mods: [PLUS] } });
 /** A Check that the holder makes to resist: a Dodge is none (R-78). A scroll casts its Power. */
 const RESIST = "kind != 'dodge' && (resists('power') || resists('scroll'))";
+/** The same for an Arcane Spell, whoever has cast it: their own Arcane Snare asks the Wizard for a Check as well (5673), and `resists` leaves out what is one's own. No Arcane Spell asks its caster for any other Check but the Casting Check. */
+const AGAINST = "kind != 'dodge' && kind != 'cast' && kind != 'interact' && (e('what') == 'power' || e('what') == 'scroll') && e('trad') == 'arcane'";
 
 export default {
   batch: 'class-5',
@@ -43,7 +45,7 @@ export default {
       on: [{ at: 'castDeclared', once: 'turn', may: 'Quick Cast', cost: { nrg: 1 }, if: `!self.acting && ${SPELL}`, do: [quickened('source')] }],
     },
     'tal.wizard.arcane-resistance': {
-      mods: [{ q: 'resist', v: 'arcane' }, { q: 'check', v: 2, if: `${RESIST} && e('trad') == 'arcane'` }],
+      mods: [{ q: 'resist', v: 'arcane' }, { q: 'check', v: 2, if: AGAINST }],
     },
     'tal.wizard.overchannel': {
       mods: [{ q: 'rerollLow', v: 2, may: 'Overchannel: reroll each 1 and 2', if: "atk.trad == 'arcane'" }],

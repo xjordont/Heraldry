@@ -1,226 +1,277 @@
 [
  {
   "id": "pow.divine.sacred-spark",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "pow.divine.sacred-spark (5919): 1d4 holy, within 10\""
   ],
-  "implementedBy": "divine-1 author"
+  "implementedBy": "divine-1 author",
+  "auditedBy": "divine-1 auditor",
+  "auditedHash": "6abb23be5e38e29c"
  },
  {
   "id": "pow.divine.sign-of-warding",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "pow.divine.sign-of-warding (5925): +1 AV the next time AV is applied, once, for self or an ally within 6\""
   ],
-  "implementedBy": "divine-1 author"
+  "implementedBy": "divine-1 author",
+  "auditedBy": "divine-1 auditor",
+  "auditedHash": "5bdf35c8146c4639"
  },
  {
   "id": "pow.divine.lantern-of-faith",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "pow.divine.lantern-of-faith (5931): an Aura 5\" of Light until the end of the round, and enemies in it lose Hidden"
   ],
-  "implementedBy": "divine-1 author"
+  "implementedBy": "divine-1 author",
+  "auditedBy": "divine-1 auditor",
+  "auditedHash": "078982c74585738b"
  },
  {
   "id": "pow.divine.oathspark",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "pow.divine.oathspark (5939): 1d6 + SPI holy within 1\""
   ],
-  "implementedBy": "divine-1 author"
+  "implementedBy": "divine-1 author",
+  "auditedBy": "divine-1 auditor",
+  "auditedHash": "9bf42fcc46d069d9"
  },
  {
   "id": "pow.divine.steadfast-word",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "pow.divine.steadfast-word (5945): removes Frightened, and lets a Prone ally Stand for 0 AP",
    "pow.divine.steadfast-word (5945): standing is the target\\'s choice, and nobody stands whom a rule keeps down"
   ],
   "implementedBy": "divine-1 author",
-  "ruling": "5945: the Stand is the target's to take or leave, and is no Stand action for triggers."
+  "ruling": "5945: the Stand is the target's to take or leave, and is no Stand action for triggers.",
+  "auditedBy": "divine-1 auditor",
+  "auditedHash": "d869d5e28afe5bf1"
  },
  {
   "id": "pow.divine.mark-of-challenge",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "pow.divine.mark-of-challenge (5951): Disadvantage on damage against allies of the caster, not against the caster, until the end of the round"
   ],
-  "implementedBy": "divine-1 author"
+  "implementedBy": "divine-1 author",
+  "auditedBy": "divine-1 auditor",
+  "auditedHash": "6fbf2e90bf1d1114"
  },
  {
   "id": "pow.divine.sacred-flame",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "pow.divine.sacred-flame (5961): 1d10 + SPI holy within 24\""
   ],
-  "implementedBy": "divine-1 author"
+  "implementedBy": "divine-1 author",
+  "auditedBy": "divine-1 auditor",
+  "auditedHash": "5641229c614ed17a"
  },
  {
   "id": "pow.divine.guiding-light",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "pow.divine.guiding-light (5967): 1d8 + SPI holy, and Advantage on the next attack damage roll against them alone"
   ],
-  "implementedBy": "divine-1 author"
+  "implementedBy": "divine-1 author",
+  "auditedBy": "divine-1 auditor",
+  "auditedHash": "e07cb1cb8db47788"
  },
  {
   "id": "pow.divine.healing-touch",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "pow.divine.healing-touch (5973): restores 1d10 + SPI HP to self or an ally within 1\""
   ],
-  "implementedBy": "divine-1 author"
+  "implementedBy": "divine-1 author",
+  "auditedBy": "divine-1 auditor",
+  "auditedHash": "7eec3e49c17a19a9"
  },
  {
   "id": "pow.divine.blessing",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "pow.divine.blessing (5979): +1 to the next Check of up to 2 allies, not of the caster"
   ],
   "implementedBy": "divine-1 author",
-  "ruling": "461: 'allies' does not take in the caster."
+  "ruling": "461: 'allies' does not take in the caster.",
+  "auditedBy": "divine-1 auditor",
+  "auditedHash": "5244baf96cebd964"
  },
  {
   "id": "pow.divine.armour-of-faith",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "pow.divine.armour-of-faith (5985): +2 AV until the end of the round"
   ],
-  "implementedBy": "divine-1 author"
+  "implementedBy": "divine-1 author",
+  "auditedBy": "divine-1 auditor",
+  "auditedHash": "a267831bf8128964"
  },
  {
   "id": "pow.divine.smite",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "pow.divine.smite (5991): the next melee damage deals 1d8 + SPI holy more, once",
    "pow.divine.smite (5991, R-201): a Total Miss uses it up"
   ],
-  "implementedBy": "divine-1 author"
+  "implementedBy": "divine-1 author",
+  "auditedBy": "divine-1 auditor",
+  "auditedHash": "d67de14c1b7464ea"
  },
  {
   "id": "pow.divine.sanctuary",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "pow.divine.sanctuary (5996): a failed SPI Check loses the attack, and its cost, when there is no other target",
    "pow.divine.sanctuary (5996): a Monster that is no Boss fails without a roll, and must choose another target, until the end of the round",
    "pow.divine.sanctuary (5996): a Boss instead rolls the base damage dice with Disadvantage"
   ],
-  "implementedBy": "divine-1 author"
+  "implementedBy": "divine-1 author",
+  "auditedBy": "divine-1 auditor",
+  "auditedHash": "dc0de11e1a4d3aa8"
  },
  {
   "id": "pow.divine.turn-the-unholy",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "pow.divine.turn-the-unholy (6002): every Undead or Fiend within 6\" and nobody else",
    "pow.divine.turn-the-unholy (6002): a turned one cannot close in on an enemy, and cannot make melee attacks, until the end of the round",
    "pow.divine.turn-the-unholy (6002): a Boss instead uses no AI Step, and its first attack damage roll has Disadvantage"
   ],
   "implementedBy": "divine-1 author",
-  "ruling": "6002: 'All Undead and Fiend combatants in range' are targets that the caster can see, allies among them, and not the caster."
+  "ruling": "6002: 'All Undead and Fiend combatants in range' are targets that the caster can see, allies among them, and not the caster.",
+  "auditedBy": "divine-1 auditor",
+  "auditedHash": "9626b52f00bed4ff"
  },
  {
   "id": "pow.divine.censure",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "pow.divine.censure (6008): the declared Power\\'s Casting Check suffers -3"
   ],
   "implementedBy": "divine-1 author",
-  "ruling": "6008: 'declares a Power' is a Power and not a scroll, and a Critical Cast adds nothing, since -3 is no bonus."
+  "ruling": "6008: 'declares a Power' is a Power and not a scroll, and a Critical Cast adds nothing, since -3 is no bonus.",
+  "auditedBy": "divine-1 auditor",
+  "auditedHash": "03a8f250eeaeceea"
  },
  {
   "id": "pow.divine.divine-guard",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "pow.divine.divine-guard (6014): +2 AV for an ally in range, against that attack alone",
    "pow.divine.divine-guard (6014): a Critical Cast may add 1 to the AV"
   ],
-  "implementedBy": "divine-1 author"
+  "implementedBy": "divine-1 author",
+  "auditedBy": "divine-1 auditor",
+  "auditedHash": "d95f83cf06e5c4eb"
  },
  {
   "id": "pow.divine.purify",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "pow.divine.purify (6020): ends one negative condition of an ally, the one that the caster chooses"
   ],
-  "implementedBy": "divine-1 author"
+  "implementedBy": "divine-1 author",
+  "auditedBy": "divine-1 auditor",
+  "auditedHash": "16535e1a80bb43f7"
  },
  {
   "id": "pow.divine.consecrated-ground",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "pow.divine.consecrated-ground (6026): +1 AV and +1 to Checks for allies in a 2\" square, not for the caster, until the end of the round",
    "pow.divine.consecrated-ground (6026): the +1 counts for an ally\\'s Check in the square"
   ],
-  "implementedBy": "divine-1 author"
+  "implementedBy": "divine-1 author",
+  "auditedBy": "divine-1 auditor",
+  "auditedHash": "c0c5fb19fc62738a"
  },
  {
   "id": "pow.divine.radiant-step",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "pow.divine.radiant-step (6032): teleports up to 6\", never beside an enemy"
   ],
-  "implementedBy": "divine-1 author"
+  "implementedBy": "divine-1 author",
+  "auditedBy": "divine-1 auditor",
+  "auditedHash": "c2e17c7fb89bd8fd"
  },
  {
   "id": "pow.divine.hymn-of-courage",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "pow.divine.hymn-of-courage (6037): up to 4 allies lose Frightened, are Immune to it, and gain +1 to SPI Checks"
   ],
-  "implementedBy": "divine-1 author"
+  "implementedBy": "divine-1 author",
+  "auditedBy": "divine-1 auditor",
+  "auditedHash": "9ff48d746ad84086"
  },
  {
   "id": "pow.divine.judgement",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "pow.divine.judgement (6043): 1d4 + SPI, then a SPI Check or lose 1 AP if below Max HP",
    "pow.divine.judgement (6043): nobody at their Max HP makes the Check"
   ],
-  "implementedBy": "divine-1 author"
+  "implementedBy": "divine-1 author",
+  "auditedBy": "divine-1 auditor",
+  "auditedHash": "30b7e701e0b15c52"
  },
  {
   "id": "pow.divine.lightbind",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "pow.divine.lightbind (6049): Speed 4\" less until the end of the round"
   ],
-  "implementedBy": "divine-1 author"
+  "implementedBy": "divine-1 author",
+  "auditedBy": "divine-1 auditor",
+  "auditedHash": "b93e1d8cd42d6fec"
  },
  {
   "id": "pow.divine.warding-sigil",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "pow.divine.warding-sigil (6055): the first damage is reduced by 1d6 + the caster\\'s SPI, once",
    "pow.divine.warding-sigil (6055): a Critical Cast may add 1 to the reduction"
   ],
-  "implementedBy": "divine-1 author"
+  "implementedBy": "divine-1 author",
+  "auditedBy": "divine-1 auditor",
+  "auditedHash": "7aa2fb4f7af5d413"
  },
  {
   "id": "pow.divine.dawnbolt",
-  "status": "implemented",
+  "status": "tested",
   "tests": [
    "pow.divine.dawnbolt (6061): 1d8 + SPI holy, and Cover does nothing against it"
   ],
   "implementedBy": "divine-1 author",
-  "note": "Ignore Cover works for LOS targets, but the Casting Check is kept free of Cover by a workaround (the target asks for LOS itself), which also drops the Cover of Darkness from that Check (R-219). A Power cannot say ignoreCover about its own casting: engine request."
+  "note": "Corrected by the closer: Ignore Cover is now PowerSpec.mods, so the Cover of Darkness counts for the Casting Check and the damage roll, and a zone that lets no Power through stops it.",
+  "ruling": "R-219."
  },
  {
   "id": "pow.divine.mercy",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "pow.divine.mercy (6067): removes Prone, and a Shift of up to 2\" that ends beside no enemy"
   ],
-  "implementedBy": "divine-1 author"
+  "implementedBy": "divine-1 author",
+  "auditedBy": "divine-1 auditor",
+  "auditedHash": "91f3d802702175e5"
  },
  {
   "id": "pow.divine.vow-of-focus",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "pow.divine.vow-of-focus (6073): the next Tier 1 Prayer costs 1 less AP and NRG, each to no less than 1"
   ],
   "implementedBy": "divine-1 author",
-  "ruling": "6073: 'Prayer you cast' is a Power and not a scroll."
+  "ruling": "6073: 'Prayer you cast' is a Power and not a scroll.",
+  "auditedBy": "divine-1 auditor",
+  "auditedHash": "9ee8f31120041118"
  }
 ]

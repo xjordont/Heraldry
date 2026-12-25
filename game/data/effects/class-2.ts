@@ -1,6 +1,6 @@
 // Rogue and Assassin, with their packages and Class Talents (2820 to 2890). The class statistics and the packages are
 // in the generated data, and need no spec.
-import type { EffectFile, Op, ReactSpec, RuleSpec } from '../../src/engine/types.ts';
+import type { EffectFile, Mod, Op, ReactSpec, RuleSpec, Trigger } from '../../src/engine/types.ts';
 
 /** Marks that live for one attack, and the mark of Marked for Death. */
 const STAB = 'fx.class-2.backstab', MARK = 'fx.class-2.marked', STRUCK = 'fx.class-2.struck', COUP = 'fx.class-2.coup', NOTED = 'fx.class-2.noted', DEATH = 'fx.class-2.death-mark', AMBUSH = 'fx.class-2.ambush';
@@ -8,6 +8,9 @@ const STAB = 'fx.class-2.backstab', MARK = 'fx.class-2.marked', STRUCK = 'fx.cla
 const now = (rule: string): Op => ({ op: 'grant', to: 'self', rule, until: 'source' });
 /** Counts as this activation's first such attack: `first('act', k)` is false from here on. */
 const spent = (k: string): Op => ({ op: 'custom', fn: 'spendAct', a: { k } });
+/** "+3 damage" against one target: a mod, and in a shared roll (a Sweep, R-16) an addition for each target for whom it is true. */
+const most = (v: number | string, when: string): Mod => ({ q: 'dmg', v, if: `${when} && atk.targets < 2` });
+const each = (roll: string, when: string): Trigger => ({ at: 'attackRolled', if: 'atk.weapon && atk.targets > 1', do: [{ op: 'extra', to: 'targets', roll, if: when }] });
 /** Whom Backstab works against (2837). `x` is that enemy. */
 const open = (x: string): string => `(${x}.prone || ${x}.weakened || allyOn(self, ${x}) || !los(${x}, self))`;
 const melee = 'atk.weapon && atk.melee && self.acting';
@@ -47,8 +50,8 @@ export default {
   rules: {
     // The bonus shows before the attack is declared, and then holds for that one attack, hit or not (R-68).
     'tal.rogue.backstab': {
-      mods: [{ q: 'dmg', v: 'max(0, self.DEX)', if: `${melee} && enemy(self, tgt) && ${open('tgt')} && (has(self, '${STAB}') || first('act', 'backstab'))` }],
-      on: [{ at: 'attackDeclared', if: `${melee} && first('act', 'backstab') && count('enemies', self, 99, in(atk.tg, it) && ${open('it')}) > 0`, do: [now(STAB), spent('backstab')] }],
+      mods: [most('max(0, self.DEX)', `${melee} && enemy(self, tgt) && ${open('tgt')} && (has(self, '${STAB}') || first('act', 'backstab'))`)],
+      on: [{ at: 'attackDeclared', if: `${melee} && first('act', 'backstab') && count('enemies', self, 99, in(atk.tg, it) && ${open('it')}) > 0`, do: [now(STAB), spent('backstab')] }, each('max(0, self.DEX)', `has(self, '${STAB}') && enemy(self, tgt) && ${open('tgt')}`)],
     },
     [STAB]: { name: 'Backstab' },
     [UNSEEN]: unseen,
@@ -95,9 +98,10 @@ export default {
     },
 
     'tal.assassin.marked-for-death': {
-      mods: [{ q: 'dmg', v: 3, if: `${swing} && has(tgt, '${MARK}', self) && (has(self, '${STRUCK}') || first('act', 'marked'))` }],
+      mods: [most(3, `${swing} && has(tgt, '${MARK}', self) && (has(self, '${STRUCK}') || first('act', 'marked'))`)],
       on: [
         { at: 'attackDeclared', if: `${swing} && first('act', 'marked') && count('enemies', self, 99, in(atk.tg, it) && has(it, '${MARK}', self)) > 0`, do: [now(STRUCK), spent('marked')] },
+        each('3', `has(self, '${STRUCK}') && has(tgt, '${MARK}', self)`),
         { at: 'zeroAfter', do: [{ op: 'revoke', to: 'all()', rule: MARK, own: true }] },
       ],
       acts: [{
@@ -122,8 +126,8 @@ export default {
     },
     // Who is below 25% is settled when the attack is declared. Before that, the preview reads their HP as it is.
     'tal.assassin.coup-de-grace': {
-      mods: [{ q: 'dmg', v: 6, if: `atk.weapon && (has(tgt, '${COUP}', self) || (!has(self, '${NOTED}') && tgt.hp * 4 < tgt.maxHp))` }],
-      on: [{ at: 'attackDeclared', if: 'atk.weapon', do: [now(NOTED), { op: 'grant', to: 'enemies(self, 99, in(atk.tg, it) && it.hp * 4 < it.maxHp)', rule: COUP, until: 'source' }] }],
+      mods: [most(6, `atk.weapon && (has(tgt, '${COUP}', self) || (!has(self, '${NOTED}') && tgt.hp * 4 < tgt.maxHp))`)],
+      on: [{ at: 'attackDeclared', if: 'atk.weapon', do: [now(NOTED), { op: 'grant', to: 'enemies(self, 99, in(atk.tg, it) && it.hp * 4 < it.maxHp)', rule: COUP, until: 'source' }] }, each('6', `has(tgt, '${COUP}', self)`)],
     },
     [COUP]: { name: 'Coup de Grace', stack: true },
     [NOTED]: { name: 'Coup de Grace' },

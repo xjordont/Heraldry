@@ -61,7 +61,10 @@ export default {
     'pot.t2.acid': thrown(1, [hurt('1d8', 'acid')]),
     'pot.t2.gunpowder': thrown(1, [
       hurt('1d6', 'fire'),
-      { op: 'terrain', at: 'area', where: "terrain($sq, 'wood')", type: 0, h: 0, clear: 'all', objects: "o('wood')" },
+      // Carts, tables, and stakes are the wooden things that the maps name. A living tree is no such thing, and what has rules of its own (a barricade, a support beam) keeps to them.
+      { op: 'terrain', at: 'area', where: "terrain($sq, 'wood cart furniture stakes')", type: 0, h: 0, clear: ['difficult', 'climbable', 'flammable', 'breakable'] },
+      // Wooden objects have an op of their own: they seldom lie on a wooden square, and the ground beneath them does not change.
+      { op: 'terrain', at: 'area', where: "fn('potionWood', $sq)", objects: "o('wood')" },
     ]),
     'pot.t2.morning-star': self('Morning Star', [{ q: 'dmg', v: '1d6', type: 'blunt', once: 'next', if: 'atk.attack && atk.melee' }]),
     'pot.t2.oil-of-darkness': use([{ op: 'zone', at: 'self', shape: { aura: 4 }, still: true, dark: 'normal', veil: 'opaque', until: 'nextRoundEnd', name: 'Oil of Darkness' }]),
@@ -91,7 +94,7 @@ export default {
     'pot.t2.potion-of-greater-healing': use([{ op: 'heal', to: 'self', roll: '2d6' }]),
     'pot.t2.potion-of-growth': self('Potion of Growth', [
       { q: 'dmg', v: 1, if: 'atk.attack && atk.melee' },
-      { q: 'reach', v: 3 },
+      { q: 'reach', v: 3, if: 'atk.attack' },
     ]),
     'pot.t2.potion-of-hill-giants-strength': self("Potion of Hill Giant's Strength", [{ q: 'str', v: 3 }]),
     'pot.t2.potion-of-arcane-strikes': self('Potion of Arcane Strikes', [

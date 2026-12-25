@@ -91,7 +91,7 @@ type Scores = [number, number, number, number];
 const HYBRID = 'cls.hybrid.1-primary-casting-score';
 /** The Automatic Special Abilities that a Hero has at their Level (2722). */
 const automatic = (db: Db, cls: string, lvl: number): string[] => db.classes.get(cls).abilities.filter((x) => (db.classAbilities.find(x)?.level ?? 1) <= lvl);
-const needs = (db: Db, it: ItemInst): [Ability, number][] => { const g = gear(db); return [g.weapon(it), g.armour(it), g.shield(it), db.specialItems.find(it.e)].flatMap((x) => Object.entries(x?.req ?? {}) as [Ability, number][]); };
+const needs = (db: Db, it: ItemInst): [Ability, number][] => Object.entries(gear(db).asks(it).req) as [Ability, number][];
 /** Items in their place that change a number for good. One that its bearer may not equip gives nothing (3386). */
 const working = (db: Db, h: Holder, but: readonly string[] = []): string[] => (h.items ?? []).filter((x) => x.slot && x.slot !== 'consumable' && x.q > 0 && BONUS[x.e] && !but.includes(x.e) && !equipNo(db, h, x, but)).map((x) => x.e);
 /** Of several items that change one number, the highest bonus and the worst penalty count, and nothing else (3432). */
@@ -119,6 +119,15 @@ export function stopsCasting(db: Db, trad: Tradition | undefined, it: ItemInst):
   if (!trad) return false;
   const g = gear(db), w = g.weapon(it), a = g.armour(it), s = g.shield(it), l = castStop[trad];
   return (!!a?.castMetal && l.includes('chest')) || (!!w?.metal && !w.traits.includes('elven') && l.includes('weapon')) || (!!s?.metal && l.includes('shield'));
+}
+/** Why this item cannot have this Item Quality (7.11), or null. The item itself is asked, without the qualities that it has: a quality of metal makes it metal (3395), but never fit for one that is "Metal only". */
+export function qualityNo(db: Db, it: Pick<ItemInst, 'e' | 'qual' | 'name'>, q: string): { line: number; text: string } | null {
+  const g = gear(db), x = db.qualities.find(q), bare: ItemInst = { e: it.e, q: 1 }, w = g.weapon(bare), sh = g.shield(bare), p = g.armour(bare) ?? sh ?? w, name = itemName(db, it);
+  if (it.e === 'wpn.unarmed-combat') return { line: 3740, text: 'Unarmed Combat cannot have an Item Quality.' };
+  // A shield that is a weapon too takes the qualities of shields (3837, 4131).
+  if (!x || !p || (x.of === 'weapon') !== (!!w && !sh)) return { line: 3738, text: `The ${name} cannot have that Item Quality.` };
+  if (sh && x.plus) return { line: 3765, text: `A shield cannot be Enchanted, and the ${name} is.` };
+  return x.metalOnly && !p.metal ? { line: x.lines[0], text: `Only metal can have the ${x.name} quality, and the ${name} is not metal.` } : null;
 }
 const WEAR: Record<string, Slot> = { chest: 'chest', head: 'head', cloak: 'cloak', gloves: 'gloves', boots: 'boots', belt: 'belt', neck: 'neck' };
 /** Named permanent items count toward the limit of 5, and consumable ones do not (3389). */
@@ -614,17 +623,12 @@ export function check(db: Db, h: HeroRecord, o: CheckOpts = {}): Fault[] {
   const hands: Hands = {}, places = new Map<string, number>();
   let special = 0;
   h.items.forEach((it, i) => {
-    const name = itemName(db, it), w = g.weapon(it), ar = g.armour(it), sh = g.shield(it), quals = it.qual ?? [];
+    const name = itemName(db, it), quals = it.qual ?? [];
     if (!isItem(db, it.e)) { say('item.unknown', 2086, `There is no item "${it.e}".`); return; }
     if (!o.basic && db.profileItems.has(it.e)) say('item.basic', 16634, `The ${name} exists only on its Basic Mode profile.`);
     if (!Number.isInteger(it.q) || it.q < 1) say('item.count', 2086, `The Hero carries ${it.q} of ${name}.`);
     if (quals.length > 1) say('item.qualities', 3738, `The ${name} has ${quals.length} Item Qualities, and one is the limit.`);
-    for (const q of quals) {
-      const x = db.qualities.find(q);
-      if (!x || (x.of === 'weapon') !== (!!w && !sh) || (!w && !ar && !sh)) say('item.quality', 3738, `The ${name} cannot have that Item Quality.`);
-      else if (sh && x.plus) say('item.quality', 3765, `A shield cannot be Enchanted, and the ${name} is.`);
-      else if (x.metalOnly && !(ar ?? sh ?? w)!.metal) say('item.quality', x.lines[0], `Only metal can have the ${x.name} quality, and the ${name} is not metal.`);
-    }
+    for (const q of quals) { const no = qualityNo(db, it, q); if (no) say('item.quality', no.line, no.text); }
     if (!it.slot || it.slot === 'consumable') return;
     const place = g.slotOf(it), no = equipNo(db, h, it);
     if (it.slot === 'main' || it.slot === 'off' || it.slot === 'both') { if (hands[it.slot] !== undefined) say('hands', 3396, 'Two items are in the same hand.'); hands[it.slot] = i; if (no) say('equip', 2061, no); return; }

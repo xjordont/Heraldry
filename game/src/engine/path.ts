@@ -90,6 +90,8 @@ export interface Mover extends Ease {
   shut: Sq[];
   /** Hazard squares that the Grid does not know, such as a marker or an Aura that harms whoever enters. They count as hazards when routes tie. */
   hot: Sq[];
+  /** Areas in which a Climb is easier, from a square of one to a square of the same one: 1 costs 1" per 1", 2 needs no Check, 4 needs no handholds (4659). */
+  free: { cells: readonly Sq[]; k: number }[];
   tethers: Tether[];
   /** Hidden combatants whom this movement has walked into: a large mover is still in their space, and goes on through it (1892). */
   found?: readonly Uid[];
@@ -100,7 +102,7 @@ export function moverFor(s: Pick<State, 'groups'>, u: Unit, over: Partial<Mover>
   return {
     ...NO_EASE, u: u.id, team: teamFor(s, u), sq: u.sq, sz: u.sz, z: u.z, mode: 'walk', speed: u.spd, hover: false, windy: false, noDanger: false, noSlip: false,
     noCheck: u.kind === 'monster', careful: false, prone: u.cond.some((c) => c.c === 'prone'), strong: false, noClimb: false, noJump: false, climbAny: false, climbCheap: false,
-    climbSure: false, jumpFree: 0, leap: 0, jumpRise: 1, through: false, alone: false, small: u.sz === 0, phase: 'none', glide: false, waive: 0, waiveAny: 0, shut: [], hot: [], tethers: [], ...over,
+    climbSure: false, jumpFree: 0, leap: 0, jumpRise: 1, through: false, alone: false, small: u.sz === 0, phase: 'none', glide: false, waive: 0, waiveAny: 0, shut: [], hot: [], free: [], tethers: [], ...over,
   };
 }
 
@@ -204,6 +206,13 @@ function place(g: Grid, m: Mover, sq: Sq): void {
   P.hang = pits === 0 && (solid + wall ? fast === 0 : !even);
 }
 
+/** What the areas of `free` do for a Climb between these positions, in bits. */
+function along(g: Grid, m: Mover, from: Sq, to: Sq): number {
+  if (!m.free.length) return 0;
+  const f = footprint(g.w, m.sz); let k = 0;
+  for (const z of m.free) if (f.some((o) => z.cells.includes(from + o)) && f.some((o) => z.cells.includes(to + o))) k |= z.k;
+  return k;
+}
 /** How another combatant's space, a marker, or a barred square affects the mover. Bits. */
 const PASS = 1;    // may move through, but not end there
 const SHUT = 2;    // may not enter
@@ -373,14 +382,15 @@ function step(g: Grid, o: Occ, m: Mover, from: Sq, to: Sq, how: How, z: number):
     R.cost = leap ? n * base : 2 * n * base;
     R.check = m.noCheck || leap || n * base <= m.jumpFree ? 0 : 2;
   } else {
-    if (!grip) return WHY.bare;
+    const ease = along(g, m, from, to);
+    if (!grip && !(ease & 4)) return WHY.bare;
     let v = top - lvl;
     if (lvl - P.lvl > v) v = lvl - P.lvl;
     if (v < 1 && pit !== P.pit) v = 1;
     if (v < 1) return WHY.nothing;
     // 2" for each 1" climbed (1391), and the squares crossed cost what they cost on foot.
-    R.cost = n * base + (P.hard ? base : 0) + v * (m.climbCheap ? 2 : 4); R.spare = P.hard ? base : 0; R.soft = P.soft;
-    R.check = m.noCheck || m.climbSure ? 0 : 1;
+    R.cost = n * base + (P.hard ? base : 0) + v * (m.climbCheap || ease & 1 ? 2 : 4); R.spare = P.hard ? base : 0; R.soft = P.soft;
+    R.check = m.noCheck || m.climbSure || ease & 2 ? 0 : 1;
   }
   if (R.cost > m.speed) return WHY.far;
   if (m.careful && (hot || P.risk >= R_HAZARD)) return WHY.careful;
@@ -714,11 +724,12 @@ export function reach(g: Grid, o: Occ, m: Mover, max: Half = m.speed, stop?: (sq
             p += off; const b = bl[p]; const q = is[p];
             if (b & (SHUT | MARK)) break;
             grip |= q & GRIP; if (top[p] > hi) hi = top[p];
-            if (q & END && grip && !(b & ~HOT) && (!(q & PIT) || inPit)) {
+            const ease = q & END ? along(g, m, s, p) : 0;
+            if (q & END && (grip || ease & 4) && !(b & ~HOT) && (!(q & PIT) || inPit)) {
               let up = hi - z; if (z - lvl[p] > up) up = z - lvl[p];
               if (up < 1 && (q & PIT) !== inPit) up = 1;
-              const k2 = k * base + (q & HARD ? base : 0) + up * cc;
-              if (up >= 1 && k2 <= cap && c + k2 <= max && !(careful && (risk[p] >= R_HAZARD || b & HOT)) && !(teth && !held(w, m, s, p))) relax(s, p, c + k2, as + (risk[p] << 12) + (b & HOT ? hotRisk : 0) + (sure ? 0 : R_CHECK << 12), d, 1);
+              const k2 = k * base + (q & HARD ? base : 0) + up * (ease & 1 ? 2 : cc);
+              if (up >= 1 && k2 <= cap && c + k2 <= max && !(careful && (risk[p] >= R_HAZARD || b & HOT)) && !(teth && !held(w, m, s, p))) relax(s, p, c + k2, as + (risk[p] << 12) + (b & HOT ? hotRisk : 0) + (sure || ease & 2 ? 0 : R_CHECK << 12), d, 1);
             }
             if (!(q & HANG)) break;
           }

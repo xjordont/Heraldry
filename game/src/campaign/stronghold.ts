@@ -59,7 +59,7 @@ defOps({
 bring({
   batch: 'camp-stronghold', source: '15694 to 15785',
   rules: {
-    // A Wound is taken back in the moment in which it is marked, wherever it comes from. The third is never `wounded` but death, which no such rule can prevent (1793).
+    // A Wound is taken back in the moment in which it is marked, wherever it comes from. The third is never `wounded` but death, which no such rule can prevent (1783).
     'comp.the-apothecary': { name: 'The Apothecary', on: [{ at: 'wounded', do: [{ op: 'custom', fn: 'camp.apothecary' }] }] },
     'vet.physician-of-last-resort': { name: 'Physician of Last Resort' },
     'comp.the-arcanum': { name: 'The Arcanum', on: [{ at: 'checkRolled', if: "kind == 'cast' && !e('r') && fn('camp.arcanum', self)", may: 'Use the Arcanum: roll this Casting Check again', do: [{ op: 'custom', fn: 'camp.arcanum' }, { op: 'reroll' }] }] },

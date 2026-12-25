@@ -6,10 +6,14 @@ const BLOOD = "e('ent') == 'rule.8-5'";
 /** "one enemy affected by that roll": one who has dodged is affected no longer (R-84). The custom op saves the one chosen as `$foe`. */
 const ROLL_HITS = "fn('foesHit', self) > 0";
 const pickFoe = (title: string, of: 'hit' | 'hurt' = 'hit'): Op => ({ op: 'custom', fn: 'pickFoe', a: { of, title } });
-/** "Once for each Power you cast": the casting is new again, its die is due, and it has been given. */
-const RECAST: Trigger[] = (['castDeclared', 'scrollRead'] as const).map((at) => ({ at, do: [{ op: 'custom', fn: 'freshDie' }] }));
+/** "Once for each Power you cast": a new casting has worked, its die is due, and it has been given. */
+const RECAST: Trigger[] = [{ at: 'castDone', if: "e('ok') || e('trad') == 'sorcery'", do: [{ op: 'custom', fn: 'freshDie' }] }];
 const DUE = "fn('dieDue', self) > 0";
 const GIVEN: Op = { op: 'custom', fn: 'markDie' };
+
+/** R-77: a flat bonus once for each attack or Power and each combatant, also when it rolls for one after the other. */
+const FLAT_DUE = "fn('flatDue', tgt) > 0";
+const flatGiven: Trigger = { at: 'attackRolled', do: [{ op: 'custom', fn: 'markFlat', a: { k: 'rolled' } }] };
 
 /** Blood Surge: so much HP, and as much damage of a type that the Sorcery deals. Burning Soul makes fire one of them. */
 const surge = (n: number): Op[] => [
@@ -40,7 +44,7 @@ const rules: Record<string, RuleSpec> = {
   }] },
   'tal.sorcerer.channel-vitality': { on: [{ at: 'lostHp', if: `${BLOOD} && amount >= 2`, do: [{ op: 'nrg', to: 'self', n: 1 }] }] },
   'tal.sorcerer.infernal-grace': { mods: [{ q: 'costBlood', v: -2, once: 'round', if: "!e('ok')" }] },
-  'tal.sorcerer.burning-soul': { mods: [{ q: 'dmg', v: 1, type: 'fire', once: 'source', if: "atk.weapon || atk.trad == 'sorcery'" }] },
+  'tal.sorcerer.burning-soul': { mods: [{ q: 'dmg', v: 1, type: 'fire', if: `(atk.weapon || atk.trad == 'sorcery') && ${FLAT_DUE}` }], on: [flatGiven] },
   'tal.sorcerer.infernal-familiar': { acts: [{
     id: 'call', name: 'Infernal Familiar', cost: { ap: 2, nrg: 2 },
     if: "count('allies', self, 99, it.maker == self && it.x('from') == 'tal.sorcerer.infernal-familiar') == 0",
@@ -79,10 +83,10 @@ const rules: Record<string, RuleSpec> = {
     ],
   },
   'fx.class-6.ritual-cast': { name: 'Ritual cast' },
-  // 3217 to 3225: what a form forbids. Its numbers, attack, dice, and ability come with the op `form`.
+  // 3217 to 3225: what a form forbids. Its numbers, attack, dice, and ability come with the op `form`. `noPower` is there for the Powers and scrolls that are Reactions.
   'rule.6-13.wild-shape-forms': {
     name: 'Wild Shape Form',
-    mods: [{ q: 'gearOff', v: 'chest shield hands' }, { q: 'noUse', v: 'power scroll item bandage gear block parry' }],
+    mods: [{ q: 'gearOff', v: 'chest shield hands' }, { q: 'noPower' }, { q: 'noUse', v: 'power scroll item bandage gear block parry' }],
     on: [{ at: 'zeroAfter', do: [{ op: 'revoke', to: 'self', rule: 'form' }] }],
   },
   'tal.druid.verdant-ward': { reacts: [{
@@ -97,7 +101,10 @@ const rules: Record<string, RuleSpec> = {
     ],
   }] },
   // R-77: once for a casting and each who is healed, not once for each roll.
-  'tal.druid.natures-recovery': { mods: [{ q: 'heal', v: 3, once: 'source', if: "atk.trad == 'druidic'" }] },
+  'tal.druid.natures-recovery': {
+    mods: [{ q: 'heal', v: 3, if: "atk.trad == 'druidic' && fn('healDue', tgt) > 0" }],
+    on: [{ at: 'healed', who: 'any', if: "atk.trad == 'druidic' && by == self", do: [{ op: 'custom', fn: 'markFlat', a: { k: 'healed' } }] }],
+  },
   'tal.druid.stormcaller': { on: [...RECAST, {
     at: 'attackRolled', once: 'source', if: `atk.trad == 'druidic' && atk.damaging && ${ROLL_HITS} && ${DUE}`,
     do: [pickFoe('Stormcaller: which enemy takes 1d8 more?'), { op: 'extra', to: '$foe', roll: '1d8' }, GIVEN],
@@ -115,8 +122,8 @@ const rules: Record<string, RuleSpec> = {
   'tal.druid.great-shape': { mods: [{ q: 'av', v: 1, if: `self.form == '${WILD}'` }] },
   'tal.druid.wrath-of-the-wild': { mods: [
     { q: 'costNrg', v: -1, min: 1, if: "e('kind') == 'power' && e('tier') >= 1 && e('trad') == 'druidic' && e('damaging')" },
-    { q: 'dmg', v: 3, once: 'source', if: "atk.trad == 'druidic' && atk.tier >= 1" },
-  ] },
+    { q: 'dmg', v: 3, if: `atk.trad == 'druidic' && atk.tier >= 1 && ${FLAT_DUE}` },
+  ], on: [flatGiven] },
   'tal.druid.circle-renewal': { on: [{
     at: 'castDone', may: 'Circle Renewal', cost: { ap: 1, nrg: 3 }, if: "e('ok') && e('trad') == 'druidic' && self.acting",
     do: [{ op: 'thp', to: 'allies(self, 6)', n: 5 }],

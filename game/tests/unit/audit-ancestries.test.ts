@@ -11,6 +11,7 @@ import { addObj } from '../../src/scenarios/objects.ts';
 import { ware } from '../../src/scenarios/treasure.ts';
 import { printed, record } from '../../src/setup/heroes.ts';
 import { checkParty } from '../../src/setup/party.ts';
+import { draft, roll } from '../../src/setup/create.ts';
 
 type One = Record<string, unknown>;
 type Abs = [number, number, number, number];
@@ -354,5 +355,129 @@ describe('audit: Human Trinkets (6.7)', () => {
     const t = put(['AB......'], { A: hero({ rec: { lvl: 3, items: [{ e: 'trinket.10', q: 1 }] } }, [2, 0, 0, 0]), B: foe() });
     expect(t.u('A').weapons).toHaveLength(1);
     expect(lost(t.start('A').dice([6, 3]).act('attack:0', 'B'), 'B')).toBe(3 + 2 + 3);
+  });
+});
+
+// The second auditor's checks of what was corrected after the first audit.
+describe('second audit: corrected entries (6.8, 6.9)', () => {
+  const MAGIC = 'power:pow.arcane.arcane-bolt@anc.deep-elf.deep-elf-magic#act.cast';
+  const wake = (rows: string[], w: Record<string, One>, x: One = {}): Table => { const t = put(rows, { A: of('orc', x), ...w }); t.stop = true; return t.start('A'); };
+  const stealthy = (id: string, line: number): void => it(`${id} (${line}): second audit: Darkness is Cover from normal sight alone, and a combatant in between is none`, () => {
+    const far = (b: One, row: string, dark: boolean): number => { const t = put([row], { A: of('halfling'), B: b, ...(row.includes('C') ? { C: foe() } : {}) }, { dark }); return hideDistance(t.s, t.u('A'), t.u('B')); };
+    // B has Darkvision 12" (2193): no Cover from B at 12", and Cover at 13".
+    expect([far(foe(), 'A...B', true), far({ ...of('orc'), side: 1 }, 'A...B', true), far({ ...of('orc'), side: 1 }, `A${'.'.repeat(12)}B`, true)]).toEqual([0, 2, 0]);
+    expect(far(foe(), 'A.C.B', false)).toBe(2);
+    // A Human in the same Darkness has 2".
+    const h = put(['A...B'], { A: of('human'), B: foe() }, { dark: true });
+    expect(hideDistance(h.s, h.u('A'), h.u('B'))).toBe(2);
+  });
+  stealthy('rule.6-8.naturally-stealthy', 2201);
+  stealthy('anc.halfling.naturally-stealthy', 2241);
+  const sunny = (id: string, line: number): void => it(`${id} (${line}): second audit: a thrown weapon, a lit square in a dark place, and Spot by the higher modifier`, () => {
+    const dis = (w: string, act: string, row: string): string[] => damageRoll(put([row], { A: of('deep-elf', gear(w), [3, 3, 0, 0]), B: foe() }).start('A').act(act, 'B')).dis;
+    expect([dis('wpn.handaxe', 'attack:0:thrown', 'A..B....'), dis('wpn.handaxe', 'attack:0', 'AB......')]).toEqual([['Sunlight Sensitivity'], []]);
+    // It is the light on the Elf that counts, not the light on the target.
+    const lamp = (row: string): string[] => {
+      const t = put([row], { A: of('deep-elf', gear('wpn.shortbow'), [0, 3, 0, 0]), B: foe(), C: hero(gear('trinket.2')) }, { dark: true }).start('C').act(USE()).end();
+      return damageRoll(t.start('A').act('attack:0', 'B')).dis.filter((x) => x === 'Sunlight Sensitivity');
+    };
+    expect([lamp('C..A....B'), lamp('A....B..C')]).toEqual([['Sunlight Sensitivity'], []]);
+    // 1267: "whichever modifier is higher". The Deep Elf cannot dodge the Disadvantage on INT 3 with SPI 2.
+    const spot = (i: number, s: number): string => { const t = put(['A...B...'], { A: of('deep-elf', {}, [0, 0, i, s]), B: foe({ cond: { hidden: true } }) }).start('A').act('spot', 'B'); return `${checks(t, 'A').at(-1)!.ab} ${mode(t)}`; };
+    expect([spot(3, 2), spot(2, 3), spot(2, 2)]).toEqual(['INT dis', 'SPI plain', 'SPI plain']);
+  });
+  sunny('rule.6-8.sunlight-sensitivity', 2203);
+  sunny('anc.deep-elf.sunlight-sensitivity', 2354);
+  it('rule.6-9.rare-ancestries (2211): second audit: whatever the dice show, a taken place is never filled twice, and a free one may be', () => {
+    for (let a = 0; a < 10; a++) for (let b = 0; b < 10; b++) {
+      const go = (rare: boolean): string => { let i = 0; const seq = [a, b, a, b, 0, 0]; return roll(db, draft('x'), 'anc', (k) => Math.min(k - 1, seq[i++] ?? 0), rare ? { rare } : {}).a.anc[0]; };
+      expect(db.ancestries.get(go(true)).rare ?? false, `${a} ${b}`).toBe(false);
+      if (a === 9) expect(db.ancestries.get(go(false)).rare).toBe(true);
+    }
+  });
+  it('anc.orc.aggressive (2321): second audit: refused it is gone, 3" are too many, and Difficult Terrain costs its price', () => {
+    const no = wake(['A.......B'], { B: foe() }).answer('no');
+    expect([no.ask!.point, no.u('A').sq, no.u('A').ap]).toEqual(['act', 0, 3]);
+    no.act('wait');
+    expect(no.asked.filter((q) => /Aggressive/.test(q.title)).length).toBeLessThanOrEqual(1);
+    const go = (row: string, n: number): (() => Table) => { const t = wake([row], { B: foe() }).answer('yes'); return () => t.decide({ n: t.ask!.n, act: { k: 'move', mode: 'walk', path: Array.from({ length: n }, (_, i) => [i + 1, 'w']) } as never }); };
+    expect(go('A.......B', 3)).toThrow();
+    expect(go('Add.....B', 2)).toThrow();
+    expect(go('Add.....B', 1)().u('A').sq).toBe(1);
+  });
+  it('anc.orc.aggressive (2321): second audit: the nearest square of a Large enemy counts, and an ally is no enemy', () => {
+    // W fills columns 0 and 1: 4" from the Orc in column 5. B, in column 10, is 5" away.
+    const t = put(['W....A....B', '...........', '......C....'], { A: of('orc'), W: foe(), B: foe(), C: hero() });
+    t.set((s) => { s.units[t.id('W')].sz = 2; }).stop = true;
+    t.start('A').answer('yes');
+    expect(t.ask!.ctx.toward).toBe(t.id('W'));
+    expect(asked(wake(['A...C'], { C: hero() }), /Aggressive/)).toBe(false);
+  });
+  it('anc.deep-elf.deep-elf-magic (2355): second audit: a Wizard who also knows the spell casts it normally in the same round, and the last Luck is spent on the casting', () => {
+    const t = put(['A...B...'], { A: of('deep-elf', { ap: 6, nrg: 3, luck: 1, rec: { cls: 'cls.wizard', powers: [SPARK], picks: { 'anc.deep-elf.deep-elf-magic': 'arcane-bolt' } } }, [0, 0, 2, 0]), B: foe({ hp: 60, rec: { hpMax: 60 } }) }).start('A');
+    t.dice([20, 15], [12, 5]).act(MAGIC, 'B');
+    expect([t.u('A').luck, t.u('A').nrg, t.u('A').ap, lost(t, 'B')]).toEqual([0, 3, 5, 7]);
+    expect(button(t, MAGIC)!.no).toBeDefined();
+    const nrg = db.powers.get(SPARK).nrg as number;
+    t.dice([20, 15], [12, 4]).act(`power:${SPARK}`, 'B');
+    expect([t.u('A').nrg, lost(t, 'B')]).toEqual([3 - nrg, 13]);
+  });
+  it('anc.deep-elf.deep-elf-magic (2355): second audit: the trait belongs to the Deep Elf, and the spell of the choice is the only one', () => {
+    const x = (anc: string): Table => put(['A...B...'], { A: of(anc, { luck: 2, rec: { picks: { 'anc.deep-elf.deep-elf-magic': 'arcane-bolt' } } }, [0, 0, 2, 0]), B: foe() }).start('A');
+    const l = (t: Table): string[] => legal.actions(t.s, t.s.ask!.u).filter((b) => b.id.includes('deep-elf-magic')).map((b) => b.id);
+    expect([l(x('deep-elf')), l(x('elf'))]).toEqual([[MAGIC], []]);
+    const met = put(['A...B...'], { A: of('deep-elf', { luck: 2, rec: { items: [{ e: 'arm.gambeson', q: 1 }], picks: { 'anc.deep-elf.deep-elf-magic': 'arcane-bolt' } } }, [0, 0, 2, 0]), B: foe() }).start('A');
+    expect(offered(met, MAGIC)).toBe(true);
+  });
+});
+
+describe('second audit: corrected Human Trinkets (6.7)', () => {
+  const DIE: Op[] = [{ op: 'damage', to: 'tgt', roll: '9', type: 'acid' }];
+  const tomb = (rows: string[], a: One = gear('trinket.1'), x: One = {}): Table => { const t = cause(put(rows, { A: hero(a), B: hero({ hp: 3, rec: { wounds: 2 }, ...x }), D: foe() }), 'D', DIE, 'B').end(); expect(t.u('B').at).toBe('dead'); return t.start('A'); };
+  it('trinket.1 (2178): second audit: a weapon of Reach does not bring the dead closer, a corner does, and the Glyph works once', () => {
+    const long = gear('trinket.1', 'wpn.glaive');
+    expect(tomb(['A.B.....', '......D.'], long).no(USE(), 'B')).not.toBeNull();
+    const t = tomb(['A.......', '.B....D.'], long);
+    t.set((s) => { s.units[0].ap = 4; }).act(USE(), 'B');
+    expect([t.u('B').hp, t.u('B').wounds, t.u('A').ap]).toEqual([1, 2, 2]);
+    expect(button(t, USE())?.no ?? 'gone').toBeTruthy();
+    expect(t.u('A').items.filter((i) => i.e === 'trinket.1' && i.q > 0)).toHaveLength(0);
+  });
+  it('trinket.1 (2178): second audit: a death that cannot be reversed costs neither AP nor the Glyph', () => {
+    const lock = rule('Final', { mods: [{ q: 'noRise' }] });
+    const t = tomb(['AB......', '......D.'], gear('trinket.1'), { rules: [lock] });
+    expect(t.no(USE(), 'B')).not.toBeNull();
+    expect([t.u('A').ap, t.u('A').items.filter((i) => i.e === 'trinket.1')[0].q]).toEqual([3, 1]);
+  });
+  const swing = (t: Table, r: number, tgt = 'B'): number => { const was = t.u(tgt).hp, n = t.u(t.s.ask!.u).chain ? 2 : 1; t.dice(...Array.from({ length: n }, (): [number, number] => [6, r])).act(legal.actions(t.s, t.s.ask!.u).find((b) => /^(nat|attack):/.test(b.id))!.id, tgt); return was - t.u(tgt).hp; };
+  const big = (): One => foe({ hp: 60, rec: { hpMax: 60 } }), sell = { hire: 'hire.sellsword' };
+  it('trinket.2 (2179): second audit: with one Candle 13" away the near one serves, and with both far the attack is spent', () => {
+    const go = (row: string): Table => put([row], { A: hero(gear('trinket.2')), C: hero(gear('trinket.2')), H: sell, B: big() }).start('A').act(USE()).end().start('C').act(USE()).end().start('H');
+    const near = go(`A${'.'.repeat(12)}HBC`);
+    expect(swing(near, 3)).toBe(4);
+    near.end().set((s) => { stand(s, s.units[near.id('A')], 8); s.units[near.id('H')].ap = 2; }).start('H');
+    expect(swing(near, 3)).toBe(3);
+  });
+  it('trinket.2 (2179): second audit: put out it helps nobody, and the extra damage has the type of the attack', () => {
+    const t = put(['A..HB...'], { A: hero(gear('trinket.2')), H: sell, B: big() }).start('A').act(USE()).act(USE()).end().start('H');
+    expect(swing(t, 3)).toBe(3);
+    const lit = (av: One): number => { const z = put(['A..HB...'], { A: hero(gear('trinket.2')), H: sell, B: { ...big(), ...av } }).start('A').act(USE()).end().start('H'); return swing(z, 3); };
+    // 5.4.3: AV reduces slashing damage, the additional 1 as well.
+    expect([lit({}), lit({ av: 1 }), lit({ av: 4 })]).toEqual([4, 3, 0]);
+  });
+  const heir = (lvl: number, items: (string | One)[], ab: Abs = [2, 0, 0, 0]): Table => put(['AB......'], { A: hero({ rec: { lvl, ...(gear(...items).rec as object) } }, ab), B: big() }).start('A');
+  it('trinket.10 (2187): second audit: X stops at 5, a Total Miss deals nothing, and a Critical Hit does not double it', () => {
+    const hit = (lvl: number, ...d: [number, number][]): number => { const t = heir(lvl, ['trinket.10']).dice(...d).act('attack:0', 'B'); expect(t.left).toBe(0); return lost(t, 'B'); };
+    expect([hit(1, [6, 3]), hit(5, [6, 3]), hit(6, [6, 3]), hit(10, [6, 3])]).toEqual([3 + 2 + 1, 3 + 2 + 5, 3 + 2 + 5, 3 + 2 + 5]);
+    expect([hit(5, [6, 1]), hit(5, [6, 6], [6, 2])]).toEqual([0, 6 + 2 + 2 + 5]);
+  });
+  it('trinket.10 (2187): second audit: the bonus is that of this sword, not of the one in the other hand', () => {
+    const t = heir(4, ['trinket.10', 'wpn.dagger'], [2, 1, 0, 0]), l = legal.actions(t.s, t.s.ask!.u).filter((b) => /^attack:\d$/.test(b.id));
+    expect(l).toHaveLength(2);
+    const got = l.map((b) => { const z = heir(4, ['trinket.10', 'wpn.dagger'], [2, 1, 0, 0]), die = z.u('A').weapons[Number(b.id.at(-1))]; const it = z.u('A').items[die.i].e; z.dice([it === 'trinket.10' ? 6 : 4, 3]).act(b.id, 'B'); return [it, lost(z, 'B'), z.left]; });
+    // 3 on the die, STR 2, and the Level 4 for the Heirloom alone. The Dagger has Finesse (3587) and adds DEX 1.
+    expect(got).toEqual([['trinket.10', 3 + 2 + 4, 0], ['wpn.dagger', 3 + 1, 0]]);
+    // Two Heirlooms: each adds its own X once.
+    expect(lost(heir(4, ['trinket.10', 'trinket.10']).dice([6, 3]).act('attack:0', 'B'), 'B')).toBe(3 + 2 + 4);
   });
 });

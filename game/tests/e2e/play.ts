@@ -44,9 +44,13 @@ const watch = (p: Page): Promise<void> => p.evaluate(() => {
 interface Robot { p: Page; tag: string; taps: number; shot(name: string, once?: boolean): Promise<void>; seen: Set<string> }
 const robot = (p: Page, tag: string): Robot => { const seen = new Set<string>(), r: Robot = { p, tag, taps: 0, seen, async shot(name, once = true) { if (!shots || (once && seen.has(name))) return; seen.add(name); await p.screenshot({ path: join(shots, `${tag}-${name}.png`) }); } }; return r; };
 const tap = async (r: Robot, l: Locator): Promise<void> => { r.taps++; await l.click(); };
+let glides = 0;
 /** Presses the map at a square. False when it lies outside the view. */
 async function press(r: Robot, sq: number): Promise<boolean> {
-  const at = await r.p.evaluate((q) => __hs.where(q), sq); if (!at?.seen) return false;
+  // The map may still glide after a move: press only what stands still, as a player does.
+  let at = await r.p.evaluate((q) => __hs.where(q), sq), still = 0;
+  for (let i = 0; i < 60 && still < 3; i++) { await r.p.waitForTimeout(30); const b = await r.p.evaluate((q) => __hs.where(q), sq); still = JSON.stringify(b) === JSON.stringify(at) ? still + 1 : 0; if (!still && i > 0) glides++; at = b; }
+  if (!at?.seen) return false;
   const top = await r.p.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.tagName, at); if (top !== 'CANVAS') return false;
   r.taps++; await r.p.mouse.click(at.x, at.y); await r.p.waitForTimeout(60); return true;
 }
@@ -149,10 +153,11 @@ for (const name of names.length ? names : (['chromium'] as BrowserName[])) {
   for (const size of sizes) for (const [story, run] of Object.entries(STORIES)) {
     if (opt('only') && opt('only') !== story) continue;
     where = `${name} ${size.join('x')} ${story}`; const p = await open(b, size), r = robot(p, `${name}-${size[0]}-${story}`);
-    try { await run(r, name === 'chromium' || story === 'learn'); } catch (e) { check(false, 'the story stops', `${(e as Error).message.split('\n').slice(0, 3).join(' ')}\n  plan ${await p.evaluate(() => JSON.stringify(__hs.plan())).then((x) => x?.slice(0, 200), () => '')}`); await r.shot('stopped', false); }
+    try { await run(r, name === 'chromium' || story === 'learn'); } catch (e) { check(false, 'the story stops', `${(e as Error).message.split('\n').slice(0, 3).join(' ')}\n  plan ${await p.evaluate(() => JSON.stringify(__hs.plan())).then((x) => x?.slice(0, 200), () => '')}`); console.log(`  it stands at ${await p.evaluate(() => JSON.stringify(__hs.now())).catch(() => '')}, and the page says: ${(await p.locator('.foot, dialog[open]').allInnerTexts().catch(() => [])).join(' | ').replace(/\s+/g, ' ').slice(0, 500)}`); await r.shot('stopped', false); }
     await p.context().close();
   }
   await b.close();
 }
+console.log(`The map was still gliding at ${glides} looks.`);
 console.log(bad ? `${bad} of ${good + bad} checks failed.` : `All ${good} checks passed.`);
 process.exit(bad ? 1 : 0);

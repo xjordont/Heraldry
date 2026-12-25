@@ -153,7 +153,7 @@ export class K {
     this.log(side, { k: 'item', n: it.q, e: it.e, name: itemName(DB, it), why, ...(hero ? { hero } : {}), ...(ent ? { ent } : {}) });
   }
   gone(side: Side, it: Gear, why: string, ent?: string, hero?: string): void { this.log(side, { k: 'item', n: -it.q, e: it.e, name: itemName(DB, it), why, ...(hero ? { hero } : {}), ...(ent ? { ent } : {}) }); }
-  /** Marks Wounds outside of a battle. The third kills (1796). */
+  /** Marks Wounds outside of a battle. The third kills (1797). */
   wound(side: Side, id: string, n: number, why: string, ent: string): void {
     const h = this.member(side, id).hero;
     h.wounds += n;

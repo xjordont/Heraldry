@@ -10,6 +10,7 @@
 // Questions other than "what does this combatant do" are answered with what `t.say` lined up, otherwise declined.
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { expect } from 'vitest';
 import { loadDb, type Db } from '../src/data/load.ts';
 import { actor, enlist } from '../src/engine/actors.ts';
 import type { HeroRecord, HirelingRecord } from '../src/engine/api.ts';
@@ -30,14 +31,19 @@ import { invariants } from '../tools/invariants.ts';
 /* ------------------------------------------------------------------ loading */
 
 let db: Db | null = null;
+/** The test file that the content was loaded for. Files share one process, and some lend specs or change data for a moment. */
+let loadedFor: string | undefined;
 /** Batches that could not be loaded, by file name, with the reason. */
 export const broken = new Map<string, string>();
 /**
- * Loads the data and every batch in data/effects/ that can be loaded, once for each test process. Another author's broken file
+ * Loads the data and every batch in data/effects/ that can be loaded, once for each test file, so that no file meets what another left behind. Another author's broken file
  * does not stop your tests: name the batches that you need, and only those must load without a problem.
  */
 export async function ready(...need: string[]): Promise<Db> {
-  if (!db) {
+  const file = expect.getState().testPath;
+  if (!db || file !== loadedFor) {
+    loadedFor = file;
+    broken.clear();
     db = await loadDb();
     const dir = join(import.meta.dirname, '../data/effects'), b: Required<Batches> = { effects: [], customs: [], scenarios: [] };
     let files: string[] = [];

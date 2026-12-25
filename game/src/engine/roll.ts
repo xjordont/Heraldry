@@ -30,6 +30,8 @@ export interface RollSpec {
   tgs?: Uid[];
   /** For chances only: exploding dice that the target ignores. */
   drop?: { n: number; first: boolean };
+  /** For chances only: tell the rolls with an exploding die apart. */
+  mark?: boolean;
   base: Term[];
   flat: Flat[];
   bonus?: Term[];

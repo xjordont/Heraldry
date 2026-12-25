@@ -18,7 +18,7 @@ export default {
     'bg.courier': { mods: [{ q: 'speed', v: 1 }] },
     'bg.apprentice': { mods: [{ q: 'nrgMax', v: 2 }] },
     'bg.nomad': { mods: [{ q: 'reduce', v: 1, once: 'round', if: WILD }, { q: 'reduceLoss', v: 1, once: 'round', if: WILD }] },
-    'bg.sailor': { mods: [{ q: 'ignoreTerrain', v: 'wind rain ice shallow' }, { q: 'checkAdv', if: "resists('move') && (resists('wind') || resists('water'))" }] },
+    'bg.sailor': { mods: [{ q: 'ignoreTerrain', v: 'wind rain ice shallow slippery-weather' }, { q: 'checkAdv', if: "resists('move') && (resists('wind') || resists('water'))" }] },
     // The bonus is given to the whole attack, hit or miss: a `once` on the damage itself would wait for the first attack that deals some.
     'bg.soldier': { on: [{ at: 'attackDeclared', once: 'round', if: 'atk.melee', do: [{ op: 'grant', to: 'self', until: 'source', rule: { name: 'Soldier', mods: [{ q: 'dmg', v: 1 }] } }] }] },
     'bg.smuggler': { mods: [{ q: 'hideDist', v: 0, if: "fn('bgHideCover', self, by)" }] },

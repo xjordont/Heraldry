@@ -219,11 +219,12 @@ export const sheltered = (s: State, id: Uid, en: Entry, q?: QKey): boolean => id
 export const calm = (x: GroupState | undefined): boolean => x?.mild !== undefined && x.mild[0] === 'all' && x.mild[1] === 'all';
 /** Is one of them a Monster that is at peace with the other? Then they are neither enemies nor allies, and an attack may still choose either (11352, 11597). */
 export const neutral = (s: State, a: Unit, b: Unit): boolean => {
-  if (a.side === 2 && b.side === 2) return a.group !== b.group && (calm(s.groups[a.group - 1]) || calm(s.groups[b.group - 1]));
+  const mild = (u: Unit): GroupState | undefined => (u.x?.riled ? undefined : s.groups[u.group - 1]);
+  if (a.side === 2 && b.side === 2) return a.group !== b.group && (calm(mild(a)) || calm(mild(b)));
   const x = a.side === 2 ? a : b, y = x === a ? b : a;
   // An NPC of the scenario belongs to nobody: no enemy and no ally, and an attack may still choose them (11221, 11277).
   if (x.side === 2 && x.kind === 'npc') return true;
-  const m = x.side === 2 ? s.groups[x.group - 1]?.mild?.[y.side as 0] : undefined;
+  const m = x.side === 2 ? mild(x)?.mild?.[y.side as 0] : undefined;
   return m === 'all' || (m === 'heroes' && y.kind === 'hero');
 };
 /** Nobody is an enemy of what is no combatant (15883), nor of a Monster at peace with them. */
@@ -320,14 +321,16 @@ function asked(s: State): Set<string> {
 export const asks = (s: State, q: QKey): boolean => asked(s).has(q);
 export function mods(s: State, q: QKey, id: Uid, c: QCtx = {}): Applied[] {
   const out: Applied[] = [];
-  if (!asked(s).has(q)) return out;
+  // What the Power in question says of itself (PowerSpec.mods) is no rule in play.
+  const mine = c.src && c.src.by === id && id >= 0 && (c.src.k === 'power' || c.src.k === 'scroll') ? C.powers.get(c.src.ent)?.own : null, self = mine?.mods[q] ? mine : null;
+  if (!self && !asked(s).has(q)) return out;
   const u = s.units[id];
   const per = PER_WEAPON.has(q);
   let shy = false;
   const quiet = u !== undefined && q !== 'size' && quelled(s, u), boss = !!u?.mon?.boss && CURBS.has(q), bare = WARDS.has(q) && unwarded(s, u);
   const visit = (en: Entry, own: Uid): void => {
     const ms = en.r.mods[q];
-    if (!ms || (quiet && en.z === undefined && ofPower(en))) return;
+    if (!ms || (quiet && en.z === undefined && en.r !== self && ofPower(en))) return;
     const wet = q !== 'noWeather' && sheltered(s, id, en, q);
     if (per && (en.wi >= 0 || en.nat)) { if (!c.src || (en.nat ? c.src.nat !== en.nat : c.src.weapon !== en.wi)) return; }
     if (own === id && en.wi >= 0 && c.e?.with !== undefined && c.e.with !== en.wi && OF_CHECKS.has(q)) return;
@@ -350,6 +353,7 @@ export function mods(s: State, q: QKey, id: Uid, c: QCtx = {}): Applied[] {
   const near = auras(s);
   shy = q !== 'noBoon' && asked(s).has('noBoon');
   for (const en of entries(s, id)) visit(en, en.own);
+  if (self) visit({ r: self, u: id, inst: null, own: id, wi: -1, item: 0 }, id);
   if (u.still) return out;
   for (const ref of near) if (ref.a.rule.mods[q] && auraReaches(s, ref, u)) visit({ ...ref.en, r: ref.a.rule, wi: -1, nat: undefined }, ref.en.u >= 0 ? ref.en.u : ref.en.own);
   for (const en of globals(s)) visit(en, en.own);

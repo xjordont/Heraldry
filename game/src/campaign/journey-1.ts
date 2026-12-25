@@ -2,7 +2,7 @@
 import { C } from '../engine/content.ts';
 import { OPS as FRAMES, take, type G } from '../engine/core.ts';
 import type { ECtx } from '../engine/expr.ts';
-import { sum } from '../engine/query.ts';
+import { sum, touch } from '../engine/query.ts';
 import type { EffectFile, Side, Unit } from '../engine/types.ts';
 import { HOOKS, later } from './outcomes.ts';
 import type { NextIn, Out } from './types.ts';
@@ -102,6 +102,7 @@ export const OPS_1: Record<string, Op> = {
     g.pop();
     if (!u.cond.some((x) => x.c === c)) return;
     u.cond = u.cond.filter((x) => x.c !== c);
+    touch(g.s);
     g.emit('cond.end', { u: u.id, c, why: 'Quiet Stream' });
     g.emit('note', { u: u.id, c, why: 'Quiet Stream', k: 'immune' });
   },

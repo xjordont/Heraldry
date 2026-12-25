@@ -36,7 +36,7 @@ export interface ObjDef {
   /** Counts as a Primary Objective marker: for the Collapse clock, and for distances. */
   primary?: boolean;
   /** Treasure rolls that it yields when opened (7.6.1). Gives it the default act unless `acts` is set. */
-  rolls?: { n?: number; mode?: 'adv' | 'dis' };
+  rolls?: { n?: number; mode?: 'adv' | 'dis'; /** Only if the text says that its rewards are banked immediately (14685). */ banked?: boolean };
   /** Hidden face. Nobody knows it unless `known` says so. */
   secret?: Json;
   known?: Side[];

@@ -1,281 +1,394 @@
 [
  {
   "id": "cls.fighter",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "cls.fighter (2746): Martial, STR +2, DEX +1, SPI -1, +5 HP and +3 for each Level, no casting, and no NRG"
+   "cls.fighter (2746): Martial, STR +2, DEX +1, SPI -1, +5 HP and +3 for each Level, no casting, and no NRG",
+   "tests/unit/audit-class-1.test.ts#cls.fighter (2746): +3 HP for each Level up to 10, and nothing of a tradition"
   ],
-  "implementedBy": "class-1 author"
+  "implementedBy": "class-1 author",
+  "auditedBy": "class-shared and class-1 auditor",
+  "auditedHash": "c538f25c560588c8"
  },
  {
   "id": "pkg.fighter.a",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "pkg.fighter.a (2757): the Vanguard has a Shortsword, a Targe, a Ring Shirt, and a Dagger"
+   "pkg.fighter.a (2757): the Vanguard has a Shortsword, a Targe, a Ring Shirt, and a Dagger",
+   "tests/unit/audit-class-1.test.ts#pkg.fighter.a (2757): a new Hero has these four, no coins of the package, and wears and wields them"
   ],
-  "implementedBy": "class-1 author"
+  "implementedBy": "class-1 author",
+  "auditedBy": "class-shared and class-1 auditor",
+  "auditedHash": "e7086839f062ad68"
  },
  {
   "id": "pkg.fighter.b",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "pkg.fighter.b (2758): the Ravager has a Great Falchion, a Ring Shirt, a Javelin, and Bandages"
+   "pkg.fighter.b (2758): the Ravager has a Great Falchion, a Ring Shirt, a Javelin, and Bandages",
+   "tests/unit/audit-class-1.test.ts#pkg.fighter.b (2758): one Javelin and one set of Bandages"
   ],
-  "implementedBy": "class-1 author"
+  "implementedBy": "class-1 author",
+  "auditedBy": "class-shared and class-1 auditor",
+  "auditedHash": "1fd58595ca838cc1"
  },
  {
   "id": "pkg.fighter.c",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "pkg.fighter.c (2759): the Duelist has a Main-Gauche, a Leather Coat, a Healer's Kit, Bandages, a Rope, and 4c"
+   "pkg.fighter.c (2759): the Duelist has a Main-Gauche, a Leather Coat, a Healer's Kit, Bandages, a Rope, and 4c",
+   "tests/unit/audit-class-1.test.ts#pkg.fighter.c (2759): 4c more than the background gives"
   ],
-  "implementedBy": "class-1 author"
+  "implementedBy": "class-1 author",
+  "auditedBy": "class-shared and class-1 auditor",
+  "auditedHash": "91a8148163311384"
  },
  {
   "id": "tal.fighter.combat-mastery",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "tal.fighter.combat-mastery (2763): the second weapon attack has no Disadvantage, and the third has it"
+   "tal.fighter.combat-mastery (2763): the second weapon attack has no Disadvantage, and the third has it",
+   "tests/unit/audit-class-1.test.ts#tal.fighter.combat-mastery (2763): the second attack with a ranged weapon or another weapon too, but not Disadvantage from another cause, and again in the next activation"
   ],
-  "implementedBy": "class-1 author"
+  "implementedBy": "class-1 author",
+  "auditedBy": "class-shared and class-1 auditor",
+  "auditedHash": "34c0f5d22b75563f"
  },
  {
   "id": "tal.fighter.war-master",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "tal.fighter.war-master (2777): no melee weapon attack has Disadvantage from Multiple Attacks",
-   "tal.fighter.war-master (2777): a thrown attack after a melee one is not spared"
+   "tal.fighter.war-master (2777): a thrown attack after a melee one is not spared",
+   "tests/unit/audit-class-1.test.ts#tal.fighter.war-master (2777): a melee attack after a thrown one has none, two Light weapons neither, and Disadvantage from a Sweep stays"
   ],
-  "implementedBy": "class-1 author"
+  "implementedBy": "class-1 author",
+  "auditedBy": "class-shared and class-1 auditor",
+  "auditedHash": "722a87698de6b673"
  },
  {
   "id": "tal.fighter.shield-drill",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "tal.fighter.shield-drill (2764): +1 AV with a shield against melee weapon attacks, of Monsters too (R-69), and against nothing else"
+   "tal.fighter.shield-drill (2764): +1 AV with a shield against melee weapon attacks, of Monsters too (R-69), and against nothing else",
+   "tests/unit/audit-class-1.test.ts#tal.fighter.shield-drill (2764): not against a Power, and the 1 AV is part of the total that Sunder ignores"
   ],
   "implementedBy": "class-1 author",
-  "ruling": "R-69"
+  "ruling": "R-69",
+  "auditedBy": "class-shared and class-1 auditor",
+  "auditedHash": "ae3289daf2cd989e"
  },
  {
   "id": "tal.fighter.no-escape",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "tal.fighter.no-escape (2765): 1 AP, before the Shift: Disadvantage, no STR, and then the Shift is completed",
    "tal.fighter.no-escape (2765): only for a Shift that leaves the melee distance, and only with a melee weapon",
    "tal.fighter.no-escape (2765): an enemy who can no longer act does not complete the Shift",
    "tal.fighter.no-escape (2765): the attack is not part of the multi-attack chain",
-   "tal.fighter.no-escape (2765): not for a Shift outside their own activation"
+   "tal.fighter.no-escape (2765): not for a Shift outside their own activation",
+   "tests/unit/audit-class-1.test.ts#tal.fighter.no-escape (2765): the melee distance is that of a Reach weapon, 2 squares, and a second Shift may be answered too",
+   "tests/unit/audit-class-1.test.ts#tal.fighter.no-escape (2765): not without the AP"
   ],
-  "implementedBy": "class-1 author"
+  "implementedBy": "class-1 author",
+  "auditedBy": "class-shared and class-1 auditor",
+  "auditedHash": "39003d61e4751f6c"
  },
  {
   "id": "tal.fighter.duelists-riposte",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "tal.fighter.duelists-riposte (2766): 1 more AP with a Parry, and one melee weapon attack after a Parry that succeeded",
-   "tal.fighter.duelists-riposte (2766): the attack comes after the normal Riposte, and none after a failed Parry"
+   "tal.fighter.duelists-riposte (2766): the attack comes after the normal Riposte, and none after a failed Parry",
+   "tests/unit/audit-class-1.test.ts#tal.fighter.duelists-riposte (2766): not with a single AP, no attack on an attacker who is out of melee distance, and the AP is spent all the same"
   ],
-  "implementedBy": "class-1 author"
+  "implementedBy": "class-1 author",
+  "auditedBy": "class-shared and class-1 auditor",
+  "auditedHash": "f4c578047f296c04"
  },
  {
   "id": "tal.fighter.guard-break",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "tal.fighter.guard-break (2770): 1 AV less against your melee weapon attack, on top of nothing else, and not against a ranged one",
-   "tal.fighter.guard-break (2770): a Parry total against it is 1 lower"
+   "tal.fighter.guard-break (2770): a Parry total against it is 1 lower",
+   "tests/unit/audit-class-1.test.ts#tal.fighter.guard-break (2770): in a Sweep against every target, once each, and nothing against no AV",
+   "tests/unit/audit-class-1.test.ts#tal.fighter.guard-break (2770): a Parry that would be exactly equal now fails, and the Riposte of one that holds is 1 lower too"
   ],
-  "implementedBy": "class-1 author"
+  "implementedBy": "class-1 author",
+  "auditedBy": "class-shared and class-1 auditor",
+  "auditedHash": "0d0807c72a1ebe8a"
  },
  {
   "id": "tal.fighter.relentless",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "tal.fighter.relentless (2771): after a Push that succeeds, one melee weapon attack on the same target for 0 AP, in the chain",
    "tal.fighter.relentless (2771): after the Push has resolved, so an attack that is then out of reach is lost (R-63), and none after a failure",
-   "tal.fighter.relentless (2771): after a Trip too, against the Prone target"
+   "tal.fighter.relentless (2771): after a Trip too, against the Prone target",
+   "tests/unit/audit-class-1.test.ts#tal.fighter.relentless (2771): with the last AP spent on the Push, and as the second attack of the activation with Disadvantage"
   ],
   "implementedBy": "class-1 author",
-  "ruling": "R-63"
+  "ruling": "R-63",
+  "auditedBy": "class-shared and class-1 auditor",
+  "auditedHash": "69b863699c53e2f2"
  },
  {
   "id": "tal.fighter.iron-discipline",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "tal.fighter.iron-discipline (2772): 1 AP to reroll a failed STR, DEX, or SPI Check, and the new result holds",
-   "tal.fighter.iron-discipline (2772): not an INT Check, not one that passes, and not one that is part of a Reaction"
+   "tal.fighter.iron-discipline (2772): not an INT Check, not one that passes, and not one that is part of a Reaction",
+   "tests/unit/audit-class-1.test.ts#tal.fighter.iron-discipline (2772): your own failed Push in your own activation, which Relentless then follows"
   ],
   "implementedBy": "class-1 author",
-  "ruling": "A Casting Check is not a STR, DEX, or SPI Check (2772). The AP is committed when a damaging effect is declared (1433)."
+  "ruling": "A Casting Check is not a STR, DEX, or SPI Check (2772). The AP is committed when a damaging effect is declared (1433).",
+  "auditedBy": "class-shared and class-1 auditor",
+  "auditedHash": "006a6e132f9b7627"
  },
  {
   "id": "tal.fighter.spiked-armour",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "tal.fighter.spiked-armour (2773): an adjacent enemy whose attack damaged you loses 1 HP",
    "tal.fighter.spiked-armour (2773): also after a successful Parry, but not after a failed one that did no harm, nor without Chest armour",
-   "tal.fighter.spiked-armour (2773): an enemy who is not adjacent loses nothing"
+   "tal.fighter.spiked-armour (2773): an enemy who is not adjacent loses nothing",
+   "tests/unit/audit-class-1.test.ts#tal.fighter.spiked-armour (2773): two wearers in one Sweep cost 2 HP, temporary HP do not hide the damage, and a wearer at 0 HP has no armour that answers (R-115)",
+   "tests/unit/audit-class-1.test.ts#tal.fighter.spiked-armour (2773): a Monster of Size L beside the wearer loses it, and one that strikes from 2\" away does not"
   ],
-  "implementedBy": "class-1 author"
+  "implementedBy": "class-1 author",
+  "auditedBy": "class-shared and class-1 auditor",
+  "auditedHash": "b7ca0cbdfbf6c4d4"
  },
  {
   "id": "tal.fighter.commanding-presence",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "tal.fighter.commanding-presence (2778): when your melee weapon attack damages, an ally may Shift 2\" and attack for 0 AP, once per round",
-   "tal.fighter.commanding-presence (2778): not without damage, not without an ally within 6\", and not for a ranged attack"
+   "tal.fighter.commanding-presence (2778): not without damage, not without an ally within 6\", and not for a ranged attack",
+   "tests/unit/audit-class-1.test.ts#tal.fighter.commanding-presence (2778): a Knocked Out ally is no choice, declining keeps the use, and it works again in the next round",
+   "tests/unit/audit-class-1.test.ts#tal.fighter.commanding-presence (2778): also for a Reflex Attack in the activation of an enemy",
+   "tests/unit/audit-class-1.test.ts#tal.fighter.commanding-presence (2778): the ally may use Sweep, which any melee attack with such a weapon may (3595)",
+   "tests/unit/audit-class-1.test.ts#tal.fighter.commanding-presence (2778): the Sweep of the ally strikes both with one roll, costs no AP, and leaves the chain of the ally alone",
+   "tests/unit/audit-class-1.test.ts#tal.fighter.commanding-presence (2778): one use for a Sweep that damages two, none again in the round, and one more in the next round",
+   "tests/unit/audit-class-1.test.ts#tal.fighter.commanding-presence (2778): an ally at exactly 6\" may, and one at 7\" may not"
   ],
-  "implementedBy": "class-1 author"
+  "implementedBy": "class-1 author",
+  "note": "The ally is offered a Sweep (3595) since the op attack has one.",
+  "auditedBy": "class-shared+class-1 closer",
+  "auditedHash": "066adf7b34e042ff"
  },
  {
   "id": "tal.fighter.killing-pursuit",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "tal.fighter.killing-pursuit (2779): 2 AP: Shift up to 2\" after them, and one base die counts as its maximum, with its Critical Hit and explosion",
    "tal.fighter.killing-pursuit (2779): a Shift answers too (R-64), and there is no attack on one who stays out of reach",
-   "tal.fighter.killing-pursuit (2779): not outside their own activation, and not for forced movement (R-64)"
+   "tal.fighter.killing-pursuit (2779): not outside their own activation, and not for forced movement (R-64)",
+   "tests/unit/audit-class-1.test.ts#tal.fighter.killing-pursuit (2779): of two base dice, one counts as its maximum and the other as it fell, and one AP is not enough"
   ],
   "implementedBy": "class-1 author",
-  "ruling": "R-64"
+  "ruling": "R-64",
+  "auditedBy": "class-shared and class-1 auditor",
+  "auditedHash": "083b181bce5b7fd3"
  },
  {
   "id": "cls.berserker",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "cls.berserker (2783): Martial, STR +1, DEX +1, INT -1, +6 HP and +2 for each Level, no casting, and no NRG"
+   "cls.berserker (2783): Martial, STR +1, DEX +1, INT -1, +6 HP and +2 for each Level, no casting, and no NRG",
+   "tests/unit/audit-class-1.test.ts#cls.berserker (2783): +2 HP for each Level up to 10, and nothing of a tradition"
   ],
-  "implementedBy": "class-1 author"
+  "implementedBy": "class-1 author",
+  "auditedBy": "class-shared and class-1 auditor",
+  "auditedHash": "91dbdf783f339a38"
  },
  {
   "id": "pkg.berserker.a",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "pkg.berserker.a (2794): the Raging Brute has a Morningstar, a Hide Cuirass, and a Handaxe"
+   "pkg.berserker.a (2794): the Raging Brute has a Morningstar, a Hide Cuirass, and a Handaxe",
+   "tests/unit/audit-class-1.test.ts#pkg.berserker.a (2794): three items and no coins"
   ],
-  "implementedBy": "class-1 author"
+  "implementedBy": "class-1 author",
+  "auditedBy": "class-shared and class-1 auditor",
+  "auditedHash": "f0088f6585b37aa1"
  },
  {
   "id": "pkg.berserker.b",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "pkg.berserker.b (2795): the Pit Fighter has a Club, a Targe, a Leather Coat, 2 Bandages, and 3c"
+   "pkg.berserker.b (2795): the Pit Fighter has a Club, a Targe, a Leather Coat, 2 Bandages, and 3c",
+   "tests/unit/audit-class-1.test.ts#pkg.berserker.b (2795): two Bandages, and 3c"
   ],
-  "implementedBy": "class-1 author"
+  "implementedBy": "class-1 author",
+  "auditedBy": "class-shared and class-1 auditor",
+  "auditedHash": "9f654f5eeb0dd6d2"
  },
  {
   "id": "pkg.berserker.c",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "pkg.berserker.c (2796): Twin Fury has 3 Handaxes, a Leather Coat, a Targe, Bandages, and 1c"
+   "pkg.berserker.c (2796): Twin Fury has 3 Handaxes, a Leather Coat, a Targe, Bandages, and 1c",
+   "tests/unit/audit-class-1.test.ts#pkg.berserker.c (2796): three Handaxes, and 1c"
   ],
-  "implementedBy": "class-1 author"
+  "implementedBy": "class-1 author",
+  "auditedBy": "class-shared and class-1 auditor",
+  "auditedHash": "2ff8acb1a49d0b9e"
  },
  {
   "id": "tal.berserker.hewing-strike",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "tal.berserker.hewing-strike (2800): after a kill, 1 AP: Shift 1\" and attack another enemy with the same weapon, in the chain",
    "tal.berserker.hewing-strike (2800): declined it is gone, and it is not offered without a kill or after a ranged one",
-   "tal.berserker.hewing-strike (2800): the Hero who was just reduced to 0 HP is not \"another enemy\""
+   "tal.berserker.hewing-strike (2800): the Hero who was just reduced to 0 HP is not \"another enemy\"",
+   "tests/unit/audit-class-1.test.ts#tal.berserker.hewing-strike (2800): a kill with the bonus attack allows another, each for 1 AP, and without AP there is none",
+   "tests/unit/audit-class-1.test.ts#tal.berserker.hewing-strike (2800): not for a Reflex Attack in the activation of an enemy"
   ],
   "implementedBy": "class-1 author",
-  "ruling": "R-65"
+  "ruling": "R-65",
+  "auditedBy": "class-shared and class-1 auditor",
+  "auditedHash": "847ef7d79525eafc"
  },
  {
   "id": "tal.berserker.blood-frenzy",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "tal.berserker.blood-frenzy (2801): +2 damage against an enemy at half their Max HP or less, and not above",
-   "tal.berserker.blood-frenzy (2801): in a Sweep only against those who are at half"
+   "tal.berserker.blood-frenzy (2801): in a Sweep only against those who are at half",
+   "tests/unit/audit-class-1.test.ts#tal.berserker.blood-frenzy (2801): with an odd Max HP, half of 21 is reached at 10, a second attack sees the wound of the first, and with Rage it is 4"
   ],
-  "implementedBy": "class-1 author"
+  "implementedBy": "class-1 author",
+  "auditedBy": "class-shared and class-1 auditor",
+  "auditedHash": "c46bef007048972f"
  },
  {
   "id": "tal.berserker.reckless-charge",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "tal.berserker.reckless-charge (2802): 2 more damage after a Move of at least 3\" straight toward the target",
-   "tal.berserker.reckless-charge (2802): a Shift is not the Move action, and a ranged attack gets nothing"
+   "tal.berserker.reckless-charge (2802): a Shift is not the Move action, and a ranged attack gets nothing",
+   "tests/unit/audit-class-1.test.ts#tal.berserker.reckless-charge (2802): along a diagonal, not round a corner, and not after two Moves of 2\" with a bend"
   ],
   "implementedBy": "class-1 author",
-  "ruling": "In a Sweep the 2 damage is added for each target that the straight line led toward."
+  "ruling": "In a Sweep the 2 damage is added for each target that the straight line led toward.",
+  "auditedBy": "class-shared and class-1 auditor",
+  "auditedHash": "f28b93fb7c8889c3"
  },
  {
   "id": "tal.berserker.rage",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "tal.berserker.rage (2803): +2 damage with melee weapon attacks at half your Max HP or less"
+   "tal.berserker.rage (2803): +2 damage with melee weapon attacks at half your Max HP or less",
+   "tests/unit/audit-class-1.test.ts#tal.berserker.rage (2803): once in a Sweep against each target, and Max HP 21 is at half with 10"
   ],
-  "implementedBy": "class-1 author"
+  "implementedBy": "class-1 author",
+  "auditedBy": "class-shared and class-1 auditor",
+  "auditedHash": "5359fe13d2145a61"
  },
  {
   "id": "tal.berserker.deathless-rage",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "tal.berserker.deathless-rage (2807): damage in your activation leaves you on 1 HP and Stunned until the end of the round, once",
    "tal.berserker.deathless-rage (2807): it works again in the next round",
-   "tal.berserker.deathless-rage (2807): once per round, never against HP loss, and not outside your activation"
+   "tal.berserker.deathless-rage (2807): once per round, never against HP loss, and not outside your activation",
+   "tests/unit/audit-class-1.test.ts#tal.berserker.deathless-rage (2807): a Riposte in your own activation is damage too"
   ],
-  "implementedBy": "class-1 author"
+  "implementedBy": "class-1 author",
+  "auditedBy": "class-shared and class-1 auditor",
+  "auditedHash": "9cafb263478c5390"
  },
  {
   "id": "tal.berserker.bonebreaker",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "tal.berserker.bonebreaker (2808): a Critical Hit with a blunt weapon deals 4 more, and one with a slashing weapon does not"
+   "tal.berserker.bonebreaker (2808): a Critical Hit with a blunt weapon deals 4 more, and one with a slashing weapon does not",
+   "tests/unit/audit-class-1.test.ts#tal.berserker.bonebreaker (2808): a ranged blunt attack too, every target of a Sweep, and the 4 are blunt: AV reduces them"
   ],
-  "implementedBy": "class-1 author"
+  "implementedBy": "class-1 author",
+  "auditedBy": "class-shared and class-1 auditor",
+  "auditedHash": "f3aa253fc3e0b3f3"
  },
  {
   "id": "tal.berserker.smash",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "tal.berserker.smash (2809): 2 AP: move in a straight line, attack, and Push them 1\" away if it damages them",
    "tal.berserker.smash (2809): no Push without damage, and no attack when 6\" are not enough",
-   "tal.berserker.smash (2809): the movement may trigger a Reflex Attack"
+   "tal.berserker.smash (2809): the movement may trigger a Reflex Attack",
+   "tests/unit/audit-class-1.test.ts#tal.berserker.smash (2809): from beside them without a step, and a Push alone never moves a bystander",
+   "tests/unit/audit-class-1.test.ts#tal.berserker.smash (2809): it counts in the multi-attack chain, costs 2 AP, and gives nothing to Reckless Charge (R-66)"
   ],
   "implementedBy": "class-1 author",
-  "ruling": "R-66"
+  "ruling": "R-66",
+  "auditedBy": "class-shared and class-1 auditor",
+  "auditedHash": "a65911700ad3ccf7"
  },
  {
   "id": "tal.berserker.whirlwind",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "tal.berserker.whirlwind (2810): 2 AP: Shift 1\", then one attack on each of up to 2 enemies within 2\", each in the chain",
    "tal.berserker.whirlwind (2810): the Shift comes first, and its attacks cannot use Sweep, though two enemies are within 2\"",
-   "tal.berserker.whirlwind (2810): the Shift of 1\" can bring an enemy within 2\""
+   "tal.berserker.whirlwind (2810): the Shift of 1\" can bring an enemy within 2\"",
+   "tests/unit/audit-class-1.test.ts#tal.berserker.whirlwind (2810): one enemy is enough, never two attacks on the same one, and Pain Fuelled counts for the first attack alone"
   ],
   "implementedBy": "class-1 author",
-  "ruling": "R-67"
+  "ruling": "R-67",
+  "auditedBy": "class-shared and class-1 auditor",
+  "auditedHash": "2ceafd9be4c46f6c"
  },
  {
   "id": "tal.berserker.pain-fuelled",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "tal.berserker.pain-fuelled (2814): at half HP the first melee weapon attack of each activation rolls one more die, and the second does not",
    "tal.berserker.pain-fuelled (2814): nothing above half, and the bonus of that activation is lost with the first attack (R-68)",
-   "tal.berserker.pain-fuelled (2814): a thrown attack is not the first melee weapon attack"
+   "tal.berserker.pain-fuelled (2814): a thrown attack is not the first melee weapon attack",
+   "tests/unit/audit-class-1.test.ts#tal.berserker.pain-fuelled (2814): the additional attack of Hewing Strike is not the first of the activation, and rolls no additional die",
+   "tests/unit/audit-class-1.test.ts#tal.berserker.pain-fuelled (2814): the dice of a Reflex Attack in the activation of another are those of the weapon",
+   "tests/unit/audit-class-1.test.ts#tal.berserker.pain-fuelled (2814): a Sweep rolls one base die with Disadvantage whatever would add dice (3595), and it was the first attack all the same",
+   "tests/unit/audit-class-1.test.ts#tal.berserker.pain-fuelled (2814): two Light weapons are one attack (3590), so each of its two rolls has the additional die",
+   "tests/unit/audit-class-1.test.ts#tal.berserker.pain-fuelled (2814): the free attack of Cleave is not the first, and rolls no additional die",
+   "tests/unit/audit-class-1.test.ts#tal.berserker.pain-fuelled (2814): a first attack that is Dodged was the first"
   ],
   "implementedBy": "class-1 author",
-  "ruling": "R-68"
+  "ruling": "R-68",
+  "note": "Corrected by the auditor: the additional attack of Hewing Strike, made before the first attack was over, rolled the additional die too.",
+  "auditedBy": "class-shared+class-1 closer",
+  "auditedHash": "8fccfdbe004c47bb"
  },
  {
   "id": "tal.berserker.last-stand",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "tal.berserker.last-stand (2815): at half HP, +2 AV and Disadvantage on enemy weapon attacks",
-   "tal.berserker.last-stand (2815): against a Monster too (R-69)"
+   "tal.berserker.last-stand (2815): against a Monster too (R-69)",
+   "tests/unit/audit-class-1.test.ts#tal.berserker.last-stand (2815): a ranged weapon attack too, not a Power, and the attack that brings you to half still meets the AV you had"
   ],
   "implementedBy": "class-1 author",
-  "ruling": "R-69"
+  "ruling": "R-69",
+  "auditedBy": "class-shared and class-1 auditor",
+  "auditedHash": "cc4b3e304e79a9f2"
  },
  {
   "id": "tal.berserker.red-mist",
   "status": "tested",
   "tests": [
    "tal.berserker.red-mist (2816): after a kill with a slashing melee attack, the next one meets no AV, and the one after it does",
-   "tal.berserker.red-mist (2816): not after a blunt kill, not in another activation, and Parry applies normally"
+   "tal.berserker.red-mist (2816): not after a blunt kill, not in another activation, and Parry applies normally",
+   "tests/unit/audit-class-1.test.ts#tal.berserker.red-mist (2816): the kill in a Sweep does not take the AV of the other targets of that same attack",
+   "tests/unit/audit-class-1.test.ts#tal.berserker.red-mist (2816): one attack alone: Hewing Strike after a blunt kill meets the AV again",
+   "tests/unit/audit-class-1.test.ts#tal.berserker.red-mist (2816): a thrown attack in between neither uses it nor gains from it",
+   "tests/unit/audit-class-1.test.ts#tal.berserker.red-mist (2816): a kill by the attack that used it up brings a new one, and Hewing Strike inside that attack ignores the AV",
+   "tests/unit/audit-class-1.test.ts#tal.berserker.red-mist (2816): two kills in one Sweep still speak of one next attack",
+   "tests/unit/audit-class-1.test.ts#tal.berserker.red-mist (2816): neither Chest AD nor a Block helps the target, and a Dodge does, which uses it up",
+   "tests/unit/audit-class-1.test.ts#tal.berserker.red-mist (2816): if the next attack is a Sweep, none of its targets applies AV",
+   "tests/unit/audit-class-1.test.ts#tal.berserker.red-mist (2816): the free attack of Cleave is the next melee weapon attack"
   ],
-  "implementedBy": "class-1 author"
+  "implementedBy": "class-1 author",
+  "note": "Corrected by the closer: a kill by the very attack that used Red Mist up brought a new one that a Hewing Strike inside that attack did not get, because the mark of the attack under way had the same name and silenced it (500). Before that, by the auditor: the kill in a Sweep took away the AV of the later targets of that same attack, and a Hewing Strike inside the attack that used Red Mist up ignored AV again."
  }
 ]

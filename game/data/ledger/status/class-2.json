@@ -1,251 +1,314 @@
 [
   {
     "id": "cls.rogue",
-    "status": "tested",
+    "status": "audited",
     "tests": [
       "cls.rogue (2820)"
     ],
-    "implementedBy": "class-2 author"
+    "implementedBy": "class-2 author",
+    "auditedBy": "audit-class-2-class-3 auditor",
+    "auditedHash": "ccfbcd3670e28cf9"
   },
   {
     "id": "pkg.rogue.a",
-    "status": "tested",
+    "status": "audited",
     "tests": [
       "pkg.rogue.a (2831)"
     ],
-    "implementedBy": "class-2 author"
+    "implementedBy": "class-2 author",
+    "auditedBy": "audit-class-2-class-3 auditor",
+    "auditedHash": "477b219336f02164"
   },
   {
     "id": "pkg.rogue.b",
-    "status": "tested",
+    "status": "audited",
     "tests": [
       "pkg.rogue.b (2832)"
     ],
-    "implementedBy": "class-2 author"
+    "implementedBy": "class-2 author",
+    "auditedBy": "audit-class-2-class-3 auditor",
+    "auditedHash": "6636ac426e685720"
   },
   {
     "id": "pkg.rogue.c",
-    "status": "tested",
+    "status": "audited",
     "tests": [
       "pkg.rogue.c (2833)"
     ],
-    "implementedBy": "class-2 author"
+    "implementedBy": "class-2 author",
+    "auditedBy": "audit-class-2-class-3 auditor",
+    "auditedHash": "6ae9d39a7b75833f"
   },
   {
     "id": "tal.rogue.backstab",
-    "status": "tested",
+    "status": "audited",
     "tests": [
       "tal.rogue.backstab (2837)"
     ],
     "implementedBy": "class-2 author",
-    "ruling": "R-68: the first melee weapon attack against such an enemy, hit or not."
+    "ruling": "R-68: the first melee weapon attack against such an enemy, hit or not.",
+    "note": "Corrected by the auditor: in a Sweep over an open enemy and another, the DEX was lost. It now goes to each target for whom it holds.",
+    "auditedBy": "class-2+class-3 closer",
+    "auditedHash": "25c05e3c9ea1da07"
   },
   {
     "id": "tal.rogue.quick-step",
-    "status": "tested",
+    "status": "audited",
     "tests": [
       "tal.rogue.quick-step (2838)"
     ],
     "implementedBy": "class-2 author",
-    "ruling": "R-71."
+    "ruling": "R-71.",
+    "auditedBy": "audit-class-2-class-3 auditor",
+    "auditedHash": "51d333e0e612c116"
   },
   {
     "id": "tal.rogue.evasion",
-    "status": "tested",
+    "status": "audited",
     "tests": [
       "tal.rogue.evasion (2839)"
     ],
-    "implementedBy": "class-2 author"
+    "implementedBy": "class-2 author",
+    "auditedBy": "audit-class-2-class-3 auditor",
+    "auditedHash": "88758d7c22616384"
   },
   {
     "id": "tal.rogue.pickpocket",
-    "status": "tested",
+    "status": "audited",
     "tests": [
       "tal.rogue.pickpocket (2840)"
     ],
     "implementedBy": "class-2 author",
-    "ruling": "R-19 (no Monsters, and no Summons). The Shift of 2\" follows a success only. Consumables: potions, poisons, scrolls, Bandages, Waterskin, and the three special items labelled Consumable."
+    "ruling": "R-19 (no Monsters, and no Summons). The Shift of 2\" follows a success only. Consumables: potions, poisons, scrolls, Bandages, Waterskin, and the three special items labelled Consumable.",
+    "auditedBy": "audit-class-2-class-3 auditor",
+    "auditedHash": "8bfce323796bf0d6"
   },
   {
     "id": "tal.rogue.throw-sand",
-    "status": "tested",
+    "status": "audited",
     "tests": [
       "tal.rogue.throw-sand (2844)"
     ],
-    "implementedBy": "class-2 author"
+    "implementedBy": "class-2 author",
+    "auditedBy": "audit-class-2-class-3 auditor",
+    "auditedHash": "cd858274a0f38b15"
   },
   {
     "id": "tal.rogue.fade-from-sight",
-    "status": "tested",
+    "status": "audited",
     "tests": [
       "tal.rogue.fade-from-sight (2845)"
     ],
     "implementedBy": "class-2 author",
-    "ruling": "R-71."
+    "ruling": "R-71.",
+    "auditedBy": "audit-class-2-class-3 auditor",
+    "auditedHash": "4b0c0b22f1b7d20a"
   },
   {
     "id": "tal.rogue.opportunist",
-    "status": "tested",
+    "status": "audited",
     "tests": [
       "tal.rogue.opportunist (2846)"
     ],
-    "implementedBy": "class-2 author"
+    "implementedBy": "class-2 author",
+    "auditedBy": "audit-class-2-class-3 auditor",
+    "auditedHash": "dca72b471b6c6dd3"
   },
   {
     "id": "tal.rogue.scatter-caltrops",
-    "status": "tested",
+    "status": "audited",
     "tests": [
       "tal.rogue.scatter-caltrops (2847)"
     ],
-    "implementedBy": "class-2 author"
+    "implementedBy": "class-2 author",
+    "auditedBy": "audit-class-2-class-3 auditor",
+    "auditedHash": "ba540afa6305d8b1"
   },
   {
     "id": "tal.rogue.ghost",
-    "status": "tested",
+    "status": "audited",
     "tests": [
       "tal.rogue.ghost (2851)"
     ],
-    "implementedBy": "class-2 author"
+    "implementedBy": "class-2 author",
+    "auditedBy": "audit-class-2-class-3 auditor",
+    "auditedHash": "15789566dc3a6e7e"
   },
   {
     "id": "tal.rogue.impossible-fortune",
-    "status": "tested",
+    "status": "audited",
     "tests": [
       "tal.rogue.impossible-fortune (2852)"
     ],
-    "implementedBy": "class-2 author"
+    "implementedBy": "class-2 author",
+    "auditedBy": "audit-class-2-class-3 auditor",
+    "auditedHash": "4e3eff3842c1182e"
   },
   {
     "id": "tal.rogue.leap-from-shadows",
-    "status": "tested",
+    "status": "audited",
     "tests": [
       "tal.rogue.leap-from-shadows (2853)"
     ],
-    "implementedBy": "class-2 author"
+    "implementedBy": "class-2 author",
+    "auditedBy": "audit-class-2-class-3 auditor",
+    "auditedHash": "c6eb29f48dd1fe15"
   },
   {
     "id": "cls.assassin",
-    "status": "tested",
+    "status": "audited",
     "tests": [
       "cls.assassin (2857)"
     ],
-    "implementedBy": "class-2 author"
+    "implementedBy": "class-2 author",
+    "auditedBy": "audit-class-2-class-3 auditor",
+    "auditedHash": "d2e76c780a1ed098"
   },
   {
     "id": "pkg.assassin.a",
-    "status": "tested",
+    "status": "audited",
     "tests": [
       "pkg.assassin.a (2868)"
     ],
-    "implementedBy": "class-2 author"
+    "implementedBy": "class-2 author",
+    "auditedBy": "audit-class-2-class-3 auditor",
+    "auditedHash": "f5c74aa3b8d00cc4"
   },
   {
     "id": "pkg.assassin.b",
-    "status": "tested",
+    "status": "audited",
     "tests": [
       "pkg.assassin.b (2869)"
     ],
-    "implementedBy": "class-2 author"
+    "implementedBy": "class-2 author",
+    "auditedBy": "audit-class-2-class-3 auditor",
+    "auditedHash": "c737aa49501e415d"
   },
   {
     "id": "pkg.assassin.c",
-    "status": "tested",
+    "status": "audited",
     "tests": [
       "pkg.assassin.c (2870)"
     ],
-    "implementedBy": "class-2 author"
+    "implementedBy": "class-2 author",
+    "auditedBy": "audit-class-2-class-3 auditor",
+    "auditedHash": "1d48bb6e02d18e20"
   },
   {
     "id": "tal.assassin.marked-for-death",
-    "status": "tested",
+    "status": "audited",
     "tests": [
       "tal.assassin.marked-for-death (2874)"
     ],
     "implementedBy": "class-2 author",
-    "ruling": "R-68. Choosing a mark is not a harmful ability, and does not end Hidden."
+    "ruling": "R-68. Choosing a mark is not a harmful ability, and does not end Hidden.",
+    "note": "Corrected by the auditor: in a Sweep over the mark and another, the 3 was lost. It now goes to the mark alone.",
+    "auditedBy": "class-2+class-3 closer",
+    "auditedHash": "a9a6ce5007d27187"
   },
   {
     "id": "tal.assassin.poison-hand",
-    "status": "tested",
+    "status": "audited",
     "tests": [
       "tal.assassin.poison-hand (2875)"
     ],
-    "implementedBy": "class-2 author"
+    "implementedBy": "class-2 author",
+    "auditedBy": "audit-class-2-class-3 auditor",
+    "auditedHash": "034578f82ee1a27f"
   },
   {
     "id": "tal.assassin.vanish",
-    "status": "tested",
+    "status": "audited",
     "tests": [
       "tal.assassin.vanish (2876)"
     ],
-    "implementedBy": "class-2 author"
+    "implementedBy": "class-2 author",
+    "auditedBy": "audit-class-2-class-3 auditor",
+    "auditedHash": "795d32deb531aa43"
   },
   {
     "id": "tal.assassin.heartseeker",
-    "status": "tested",
+    "status": "audited",
     "tests": [
       "tal.assassin.heartseeker (2877)"
     ],
-    "implementedBy": "class-2 author"
+    "implementedBy": "class-2 author",
+    "auditedBy": "audit-class-2-class-3 auditor",
+    "auditedHash": "758e33fabfd4e6a6"
   },
   {
     "id": "tal.assassin.silent-killer",
-    "status": "tested",
+    "status": "audited",
     "tests": [
       "tal.assassin.silent-killer (2881)"
     ],
-    "implementedBy": "class-2 author"
+    "implementedBy": "class-2 author",
+    "auditedBy": "audit-class-2-class-3 auditor",
+    "auditedHash": "686607f38ea4e9a4"
   },
   {
     "id": "tal.assassin.coup-de-grace",
-    "status": "tested",
+    "status": "audited",
     "tests": [
       "tal.assassin.coup-de-grace (2882)"
     ],
-    "implementedBy": "class-2 author"
+    "implementedBy": "class-2 author",
+    "note": "Corrected by the auditor: in a Sweep, the 6 was lost unless every target was below 25%. It now goes to each target who is.",
+    "auditedBy": "class-2+class-3 closer",
+    "auditedHash": "83ab287809bdef1c"
   },
   {
     "id": "tal.assassin.shadow-jump",
-    "status": "tested",
+    "status": "audited",
     "tests": [
       "tal.assassin.shadow-jump (2883)"
     ],
     "implementedBy": "class-2 author",
-    "ruling": "R-72."
+    "ruling": "R-72.",
+    "auditedBy": "audit-class-2-class-3 auditor",
+    "auditedHash": "fdd55fdacdfa6bea"
   },
   {
     "id": "tal.assassin.cloak-killer",
-    "status": "tested",
+    "status": "audited",
     "tests": [
       "tal.assassin.cloak-killer (2884)"
     ],
     "implementedBy": "class-2 author",
-    "ruling": "One button for 1 AP: the move of up to 3\" and then the weapon attack."
+    "ruling": "One button for 1 AP: the move of up to 3\" and then the weapon attack.",
+    "auditedBy": "audit-class-2-class-3 auditor",
+    "auditedHash": "46d230c81a851cb9"
   },
   {
     "id": "tal.assassin.death-mark",
-    "status": "tested",
+    "status": "audited",
     "tests": [
       "tal.assassin.death-mark (2888)"
     ],
     "implementedBy": "class-2 author",
-    "ruling": "The first attack against the marked target in an activation: if the Assassin is not Hidden for it, nothing comes of it."
+    "ruling": "The first attack against the marked target in an activation: if the Assassin is not Hidden for it, nothing comes of it.",
+    "auditedBy": "audit-class-2-class-3 auditor",
+    "auditedHash": "7e47d868f81a8967"
   },
   {
     "id": "tal.assassin.perfect-ambush",
-    "status": "tested",
+    "status": "audited",
     "tests": [
       "tal.assassin.perfect-ambush (2889)"
     ],
     "implementedBy": "class-2 author",
-    "ruling": "R-68."
+    "ruling": "R-68.",
+    "auditedBy": "audit-class-2-class-3 auditor",
+    "auditedHash": "fab666954821c348"
   },
   {
     "id": "tal.assassin.black-formula",
-    "status": "tested",
+    "status": "audited",
     "tests": [
       "tal.assassin.black-formula (2890)"
     ],
-    "implementedBy": "class-2 author"
+    "implementedBy": "class-2 author",
+    "auditedBy": "audit-class-2-class-3 auditor",
+    "auditedHash": "a1d77158b512fba9"
   }
 ]

@@ -1,350 +1,471 @@
 [
  {
   "id": "jny.undermarches.1",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "jny.undermarches.1 (15359): one random Hero has lost 1d6 HP, and keeps 1",
-   "jny.undermarches.1 (15359): the dead and the Bench are not drawn, and who stays at home ne"
+   "jny.undermarches.1 (15359): the dead and the Bench are not drawn, and who stays at home ne",
+   "tests/campaign/audit-camp-journeys.test.ts#audit jny.undermarches.1 ("
   ],
-  "implementedBy": "camp-journey-2 author"
+  "implementedBy": "camp-journey-2 author",
+  "auditedBy": "audit-journeys",
+  "auditedHash": "6c2b991df21afb79"
  },
  {
   "id": "jny.undermarches.2",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "jny.undermarches.2 (15360): 3 TAP in the next Town Phase alone"
+   "jny.undermarches.2 (15360): 3 TAP in the next Town Phase alone",
+   "tests/campaign/audit-camp-journeys.test.ts#audit jny.undermarches.2 ("
   ],
-  "implementedBy": "camp-journey-2 author"
+  "implementedBy": "camp-journey-2 author",
+  "auditedBy": "audit-journeys",
+  "auditedHash": "f1a2933796d3916b"
  },
  {
   "id": "jny.undermarches.3",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "jny.undermarches.3 (15361): a Healing Potion and 1c"
+   "jny.undermarches.3 (15361): a Healing Potion and 1c",
+   "tests/campaign/audit-camp-journeys.test.ts#audit jny.undermarches.3 ("
   ],
-  "implementedBy": "camp-journey-2 author"
+  "implementedBy": "camp-journey-2 author",
+  "auditedBy": "audit-journeys",
+  "auditedHash": "6ec60a06848de26e"
  },
  {
   "id": "jny.undermarches.4",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "jny.undermarches.4 (15362): an Antitoxin, and a chosen Hero is Resistant to poison until t"
+   "jny.undermarches.4 (15362): an Antitoxin, and a chosen Hero is Resistant to poison until t",
+   "tests/campaign/audit-camp-journeys.test.ts#audit jny.undermarches.4 ("
   ],
   "implementedBy": "camp-journey-2 author",
-  "ruling": "15362: the party chooses now, among living Heroes of the Active Party (15299). Who stays at home next time loses it."
+  "ruling": "15362: the party chooses now, among living Heroes of the Active Party (15299). Who stays at home next time loses it.",
+  "auditedBy": "audit-journeys",
+  "auditedHash": "e6c216a8febcc12d"
  },
  {
   "id": "jny.undermarches.5",
-  "status": "implemented",
+  "status": "audited",
   "tests": [
-   "jny.undermarches.5 (15363): the other party wins the Setup Roll-off, and a solo party has "
+   "jny.undermarches.5 (15363): the other party wins the Setup Roll-off, and a solo party has ",
+   "tests/campaign/audit-camp-journeys.test.ts#audit jny.undermarches.5 (",
+   "tests/campaign/audit-camp-journeys.test.ts#audit noWinner (15363)"
   ],
   "implementedBy": "camp-journey-2 author",
-  "note": "The battle carries `rolloff` (competitive) or `noWinner` (solo), but src/scenarios/setup.ts does not read either yet: patch reported."
+  "auditedBy": "audit-journeys",
+  "auditedHash": "fa7adb74d9be77db"
  },
  {
   "id": "jny.undermarches.6",
-  "status": "implemented",
+  "status": "audited",
   "tests": [
    "jny.undermarches.6 (15364): 4c off one paid service of the Chapel",
-   "jny.undermarches.6 (15364): the Ironworks too, but no other place, and never in a later To"
+   "jny.undermarches.6 (15364): the Ironworks too, but no other place, and never in a later To",
+   "tests/campaign/audit-camp-journeys.test.ts#audit jny.undermarches.6 ("
   ],
   "implementedBy": "camp-journey-2 author",
-  "note": "Tested at the Chapel. No Ironworks action is built yet, so there only the reduction itself is checked."
+  "auditedBy": "audit-journeys",
+  "auditedHash": "2f8bdd6181530f18"
  },
  {
   "id": "jny.undermarches.7",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "jny.undermarches.7 (15365): an Antitoxin"
+   "jny.undermarches.7 (15365): an Antitoxin",
+   "tests/campaign/audit-camp-journeys.test.ts#audit jny.undermarches.7 ("
   ],
-  "implementedBy": "camp-journey-2 author"
+  "implementedBy": "camp-journey-2 author",
+  "auditedBy": "audit-journeys",
+  "auditedHash": "a0fe8b1846659985"
  },
  {
   "id": "jny.undermarches.8",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "jny.undermarches.8 (15366): one Random Monster Group more, in the next adventure only",
-   "jny.undermarches.8 (15366): the additional Group is on the board and Resting"
+   "jny.undermarches.8 (15366): the additional Group is on the board and Resting",
+   "tests/campaign/audit-camp-journeys.test.ts#audit jny.undermarches.8 ("
   ],
-  "implementedBy": "camp-journey-2 author"
+  "implementedBy": "camp-journey-2 author",
+  "auditedBy": "audit-journeys",
+  "auditedHash": "3c62913d21ef7e15"
  },
  {
   "id": "jny.undermarches.9",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "jny.undermarches.9 (15367): Advantage on the first STR or INT Check to interact with somet"
+   "jny.undermarches.9 (15367): Advantage on the first STR or INT Check to interact with somet",
+   "tests/campaign/audit-camp-journeys.test.ts#audit jny.undermarches.9 ("
   ],
   "implementedBy": "camp-journey-2 author",
-  "ruling": "15367: 'to interact with terrain' is an Interact Check on a thing on the battlefield (1238), not a Climb or a Jump, and not an item from the bag."
+  "ruling": "15367: 'to interact with terrain' is an Interact Check on a thing on the battlefield (1238), not a Climb or a Jump, and not an item from the bag.",
+  "auditedBy": "audit-journeys",
+  "auditedHash": "0b6ab0872b073706"
  },
  {
   "id": "jny.undermarches.10",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "jny.undermarches.10 (15368): no effect"
+   "jny.undermarches.10 (15368): no effect",
+   "tests/campaign/audit-camp-journeys.test.ts#audit jny.undermarches.10 ("
   ],
-  "implementedBy": "camp-journey-2 author"
+  "implementedBy": "camp-journey-2 author",
+  "auditedBy": "audit-journeys",
+  "auditedHash": "7c5d051e9a6ba39d"
  },
  {
   "id": "jny.undermarches.11",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "jny.undermarches.11 (15369): +1 on the Initiative roll of Round 1, for the party and not f"
+   "jny.undermarches.11 (15369): +1 on the Initiative roll of Round 1, for the party and not f",
+   "tests/campaign/audit-camp-journeys.test.ts#audit jny.undermarches.11 ("
   ],
-  "implementedBy": "camp-journey-2 author"
+  "implementedBy": "camp-journey-2 author",
+  "auditedBy": "audit-journeys",
+  "auditedHash": "92c09b08f976e2a7"
  },
  {
   "id": "jny.undermarches.12",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "jny.undermarches.12 (15370): 1c, and one random consumable of those that are carried",
-   "jny.undermarches.12 (15370): what was brought out of the adventure is carried, and with no"
+   "jny.undermarches.12 (15370): what was brought out of the adventure is carried, and with no",
+   "tests/campaign/audit-camp-journeys.test.ts#audit jny.undermarches.12 ("
   ],
-  "implementedBy": "camp-journey-2 author"
+  "implementedBy": "camp-journey-2 author",
+  "auditedBy": "audit-journeys",
+  "auditedHash": "aa98ff2085662551"
  },
  {
   "id": "jny.undermarches.13",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "jny.undermarches.13 (15371): a random Hero passes a STR Check, or begins Slowed until the "
+   "jny.undermarches.13 (15371): a random Hero passes a STR Check, or begins Slowed until the ",
+   "tests/campaign/audit-camp-journeys.test.ts#audit jny.undermarches.13 ("
   ],
-  "implementedBy": "camp-journey-2 author"
+  "implementedBy": "camp-journey-2 author",
+  "auditedBy": "audit-journeys",
+  "auditedHash": "6ce38a534f3f72d8"
  },
  {
   "id": "jny.undermarches.14",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "jny.undermarches.14 (15372): 2c"
+   "jny.undermarches.14 (15372): 2c",
+   "tests/campaign/audit-camp-journeys.test.ts#audit jny.undermarches.14 ("
   ],
-  "implementedBy": "camp-journey-2 author"
+  "implementedBy": "camp-journey-2 author",
+  "auditedBy": "audit-journeys",
+  "auditedHash": "d912547374d418d5"
  },
  {
   "id": "jny.undermarches.15",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "jny.undermarches.15 (15373): a Basic Venom"
+   "jny.undermarches.15 (15373): a Basic Venom",
+   "tests/campaign/audit-camp-journeys.test.ts#audit jny.undermarches.15 ("
   ],
-  "implementedBy": "camp-journey-2 author"
+  "implementedBy": "camp-journey-2 author",
+  "auditedBy": "audit-journeys",
+  "auditedHash": "964ec4578119b981"
  },
  {
   "id": "jny.undermarches.16",
-  "status": "implemented",
+  "status": "audited",
   "tests": [
-   "jny.undermarches.16 (15374): the setup sequence is told to reveal one treasure marker"
+   "jny.undermarches.16 (15374): the setup sequence is told to reveal one treasure marker",
+   "tests/campaign/audit-camp-journeys.test.ts#audit jny.undermarches.16 (",
+   "tests/campaign/audit-camp-journeys.test.ts#audit treasure (15374)"
   ],
   "implementedBy": "camp-journey-2 author",
-  "note": "The battle carries `treasure`, but src/scenarios/setup.ts does not read it yet: patch reported.",
-  "ruling": "15374: only a marker with a hidden face can be revealed, and it is revealed to everybody."
+  "ruling": "15374: only a marker with a hidden face can be revealed, and it is revealed to everybody.",
+  "auditedBy": "audit-journeys",
+  "auditedHash": "6c90193b5082b05f"
  },
  {
   "id": "jny.undermarches.17",
-  "status": "implemented",
+  "status": "audited",
   "tests": [
-   "jny.undermarches.17 (15375): the setup sequence is told that 2 Heroes may deploy 2\" farthe"
+   "jny.undermarches.17 (15375): the setup sequence is told that 2 Heroes may deploy 2\" farthe",
+   "tests/campaign/audit-camp-journeys.test.ts#audit jny.undermarches.17 (",
+   "tests/campaign/audit-camp-journeys.test.ts#audit forward (15375, 15415, 15449)"
   ],
   "implementedBy": "camp-journey-2 author",
-  "note": "The battle carries `forward`, but src/scenarios/setup.ts does not read it yet: patch reported.",
-  "ruling": "15375: the 2 Heroes are chosen while deploying, not on the way home."
+  "ruling": "15375: the 2 Heroes are chosen while deploying, not on the way home.",
+  "auditedBy": "audit-journeys",
+  "auditedHash": "62e7f547794c33d1"
  },
  {
   "id": "jny.undermarches.18",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "jny.undermarches.18 (15376): 1c is lost if no carried objective was extracted, and loot fr",
    "jny.undermarches.18 (15376): the party chooses which objective, and pays 1c or loses what ",
    "jny.undermarches.18 (15376): items granted for it leave Storage, and what the party had be",
    "jny.undermarches.18 (15376): after a costly victory only what was really paid for it is ta",
-   "jny.undermarches.18 (15376): with an empty Treasury nobody can pay, and the objective is l"
+   "jny.undermarches.18 (15376): with an empty Treasury nobody can pay, and the objective is l",
+   "tests/campaign/audit-camp-journeys.test.ts#audit jny.undermarches.18 ("
   ],
   "implementedBy": "camp-journey-2 author",
-  "ruling": "15376: loot from a chest is treasure and no carried objective (14850). After a costly victory only the share that was really paid is removed. With 0c in the Treasury nobody can pay."
+  "ruling": "15376: loot from a chest is treasure and no carried objective (14850). After a costly victory only the share that was really paid is removed. With 0c in the Treasury nobody can pay.",
+  "auditedBy": "audit-journeys",
+  "auditedHash": "446c2973f99d37a7"
  },
  {
   "id": "jny.undermarches.19",
-  "status": "implemented",
+  "status": "audited",
   "tests": [
-   "jny.undermarches.19 (15377): 4c off one action of the Arcane Spire, and nothing off the Ch"
+   "jny.undermarches.19 (15377): 4c off one action of the Arcane Spire, and nothing off the Ch",
+   "tests/campaign/audit-camp-journeys.test.ts#audit jny.undermarches.19 ("
   ],
   "implementedBy": "camp-journey-2 author",
-  "note": "No action of the Arcane Spire is built yet, so the reduction is checked by its place and not in play."
+  "auditedBy": "audit-journeys",
+  "auditedHash": "419ed1dc23a32fac"
  },
  {
   "id": "jny.undermarches.20",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "jny.undermarches.20 (15378): 3c and one roll on the Tier 1 Scrolls"
+   "jny.undermarches.20 (15378): 3c and one roll on the Tier 1 Scrolls",
+   "tests/campaign/audit-camp-journeys.test.ts#audit jny.undermarches.20 ("
   ],
-  "implementedBy": "camp-journey-2 author"
+  "implementedBy": "camp-journey-2 author",
+  "auditedBy": "audit-journeys",
+  "auditedHash": "3772830472153138"
  },
  {
   "id": "jny.pale-city.1",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "jny.pale-city.1 (15384): 3 TAP in the next Town Phase alone"
+   "jny.pale-city.1 (15384): 3 TAP in the next Town Phase alone",
+   "tests/campaign/audit-camp-journeys.test.ts#audit jny.pale-city.1 ("
   ],
-  "implementedBy": "camp-journey-2 author"
+  "implementedBy": "camp-journey-2 author",
+  "auditedBy": "audit-journeys",
+  "auditedHash": "4157520e3eb61c95"
  },
  {
   "id": "jny.pale-city.2",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "jny.pale-city.2 (15385): one random Hero has lost 1d6 HP"
+   "jny.pale-city.2 (15385): one random Hero has lost 1d6 HP",
+   "tests/campaign/audit-camp-journeys.test.ts#audit jny.pale-city.2 ("
   ],
-  "implementedBy": "camp-journey-2 author"
+  "implementedBy": "camp-journey-2 author",
+  "auditedBy": "audit-journeys",
+  "auditedHash": "b56f0d641d09a891"
  },
  {
   "id": "jny.pale-city.3",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "jny.pale-city.3 (15386): 2c and a Healing Potion"
+   "jny.pale-city.3 (15386): 2c and a Healing Potion",
+   "tests/campaign/audit-camp-journeys.test.ts#audit jny.pale-city.3 ("
   ],
-  "implementedBy": "camp-journey-2 author"
+  "implementedBy": "camp-journey-2 author",
+  "auditedBy": "audit-journeys",
+  "auditedHash": "ceca5faedd0a4cff"
  },
  {
   "id": "jny.pale-city.4",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "jny.pale-city.4 (15387): 4c off one paid Chapel service, and not at the Ironworks",
-   "jny.pale-city.4 (15387): +1 on the next SPI Check against Frightened, in whatever adventur"
+   "jny.pale-city.4 (15387): +1 on the next SPI Check against Frightened, in whatever adventur",
+   "tests/campaign/audit-camp-journeys.test.ts#audit jny.pale-city.4 (",
+   "tests/campaign/audit-camp-journeys.test.ts#audit jny.pale-city.4 (15387): the +1 counts",
+   "tests/campaign/audit-camp-core.test.ts#second audit jny.pale-city.4 (15387):"
   ],
   "implementedBy": "camp-journey-2 author",
-  "ruling": "15387: the text names no adventure for the +1, so it waits until such a Check comes."
+  "ruling": "15387: the text names no adventure for the +1, so it waits until such a Check comes.",
+  "note": "Corrected by the auditor: the +1 now counts for a SPI Check against Frightened on the way home too (Lingering Hex, Rot-God Idol).",
+  "auditedBy": "audit-camp",
+  "auditedHash": "7fad46ef54d2673b"
  },
  {
   "id": "jny.pale-city.5",
-  "status": "implemented",
+  "status": "audited",
   "tests": [
-   "jny.pale-city.5 (15388): the party wins the Setup Roll-off, and a solo party rolls two Cor"
+   "jny.pale-city.5 (15388): the party wins the Setup Roll-off, and a solo party rolls two Cor",
+   "tests/campaign/audit-camp-journeys.test.ts#audit jny.pale-city.5 (",
+   "tests/campaign/audit-camp-journeys.test.ts#audit rolloff (15342"
   ],
   "implementedBy": "camp-journey-2 author",
-  "note": "Solo play works. In competitive play the battle carries `rolloff`, but src/scenarios/setup.ts does not read it yet: patch reported."
+  "auditedBy": "audit-journeys",
+  "auditedHash": "2618823cbad60737"
  },
  {
   "id": "jny.pale-city.6",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "jny.pale-city.6 (15389): one random Hero begins Slowed until the end of their first activa"
+   "jny.pale-city.6 (15389): one random Hero begins Slowed until the end of their first activa",
+   "tests/campaign/audit-camp-journeys.test.ts#audit jny.pale-city.6 ("
   ],
-  "implementedBy": "camp-journey-2 author"
+  "implementedBy": "camp-journey-2 author",
+  "auditedBy": "audit-journeys",
+  "auditedHash": "de2cf7909e3729f5"
  },
  {
   "id": "jny.pale-city.7",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "jny.pale-city.7 (15390): a chosen Hero is Resistant to ice in Round 1"
+   "jny.pale-city.7 (15390): a chosen Hero is Resistant to ice in Round 1",
+   "tests/campaign/audit-camp-journeys.test.ts#audit jny.pale-city.7 ("
   ],
-  "implementedBy": "camp-journey-2 author"
+  "implementedBy": "camp-journey-2 author",
+  "auditedBy": "audit-journeys",
+  "auditedHash": "1e5908e18edfb6dc"
  },
  {
   "id": "jny.pale-city.8",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "jny.pale-city.8 (15391): 1c is lost, and never more than there is"
+   "jny.pale-city.8 (15391): 1c is lost, and never more than there is",
+   "tests/campaign/audit-camp-journeys.test.ts#audit jny.pale-city.8 ("
   ],
-  "implementedBy": "camp-journey-2 author"
+  "implementedBy": "camp-journey-2 author",
+  "auditedBy": "audit-journeys",
+  "auditedHash": "0a16bd46241576fd"
  },
  {
   "id": "jny.pale-city.9",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "jny.pale-city.9 (15392): a chosen Hero has 1 Luck Point more, also above the maximum"
+   "jny.pale-city.9 (15392): a chosen Hero has 1 Luck Point more, also above the maximum",
+   "tests/campaign/audit-camp-journeys.test.ts#audit jny.pale-city.9 ("
   ],
-  "implementedBy": "camp-journey-2 author"
+  "implementedBy": "camp-journey-2 author",
+  "auditedBy": "audit-journeys",
+  "auditedHash": "440eda1aa14218e0"
  },
  {
   "id": "jny.pale-city.10",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "jny.pale-city.10 (15393): no effect"
+   "jny.pale-city.10 (15393): no effect",
+   "tests/campaign/audit-camp-journeys.test.ts#audit jny.pale-city.10 ("
   ],
-  "implementedBy": "camp-journey-2 author"
+  "implementedBy": "camp-journey-2 author",
+  "auditedBy": "audit-journeys",
+  "auditedHash": "ff03ccd3f96d69ba"
  },
  {
   "id": "jny.pale-city.11",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "jny.pale-city.11 (15394): a Hero who fails the SPI Check has Heard the Song until Town rem",
    "jny.pale-city.11 (15394): a second copy changes nothing, and The Bell",
-   "jny.pale-city.11 (15394): one random hidden hazard is revealed when the battle begins, who"
+   "jny.pale-city.11 (15394): one random hidden hazard is revealed when the battle begins, who",
+   "tests/campaign/audit-camp-journeys.test.ts#audit jny.pale-city.11 ("
   ],
   "implementedBy": "camp-journey-2 author",
-  "ruling": "15394: the party chooses who listens. The hazard is revealed to everybody. The condition is held at once, and stays until Quiet the Bells."
+  "ruling": "15394: the party chooses who listens. The hazard is revealed to everybody. The condition is held at once, and stays until Quiet the Bells.",
+  "auditedBy": "audit-journeys",
+  "auditedHash": "11c8563527c9de9c"
  },
  {
   "id": "jny.pale-city.12",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "jny.pale-city.12 (15395): the first Burning, Poisoned, or Frightened is ignored, and no ot"
+   "jny.pale-city.12 (15395): the first Burning, Poisoned, or Frightened is ignored, and no ot",
+   "tests/campaign/audit-camp-journeys.test.ts#audit jny.pale-city.12 ("
   ],
   "implementedBy": "camp-journey-2 author",
-  "ruling": "15395: once for the three conditions together, and an ignored condition leaves no immunity behind."
+  "ruling": "15395: once for the three conditions together, and an ignored condition leaves no immunity behind.",
+  "auditedBy": "audit-journeys",
+  "auditedHash": "ead2713af3957f47"
  },
  {
   "id": "jny.pale-city.13",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "jny.pale-city.13 (15396): -1 on the first attack damage roll of one random Hero, and on no"
+   "jny.pale-city.13 (15396): -1 on the first attack damage roll of one random Hero, and on no",
+   "tests/campaign/audit-camp-journeys.test.ts#audit jny.pale-city.13 ("
   ],
-  "implementedBy": "camp-journey-2 author"
+  "implementedBy": "camp-journey-2 author",
+  "auditedBy": "audit-journeys",
+  "auditedHash": "ef46d96a38c5192a"
  },
  {
   "id": "jny.pale-city.14",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "jny.pale-city.14 (15397): one Tier 1 or 2 potion at half its price, which cannot be sold"
+   "jny.pale-city.14 (15397): one Tier 1 or 2 potion at half its price, which cannot be sold",
+   "tests/campaign/audit-camp-journeys.test.ts#audit jny.pale-city.14 ("
   ],
-  "implementedBy": "camp-journey-2 author"
+  "implementedBy": "camp-journey-2 author",
+  "auditedBy": "audit-journeys",
+  "auditedHash": "93435a9a0267368d"
  },
  {
   "id": "jny.pale-city.15",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "jny.pale-city.15 (15398): the first Monster of the first Group that wakes deals 1 less wit"
+   "jny.pale-city.15 (15398): the first Monster of the first Group that wakes deals 1 less wit",
+   "tests/campaign/audit-camp-journeys.test.ts#audit jny.pale-city.15 ("
   ],
   "implementedBy": "camp-journey-2 author",
-  "ruling": "15398: a Group that begins Awake does not become Awake. The first Monster is the one of that Group who first activates or attacks."
+  "ruling": "15398: a Group that begins Awake does not become Awake. The first Monster is the one of that Group who first activates or attacks.",
+  "auditedBy": "audit-journeys",
+  "auditedHash": "5787fcf18689a812"
  },
  {
   "id": "jny.pale-city.16",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "jny.pale-city.16 (15399): a Holy Water and 1c"
+   "jny.pale-city.16 (15399): a Holy Water and 1c",
+   "tests/campaign/audit-camp-journeys.test.ts#audit jny.pale-city.16 ("
   ],
-  "implementedBy": "camp-journey-2 author"
+  "implementedBy": "camp-journey-2 author",
+  "auditedBy": "audit-journeys",
+  "auditedHash": "8451de4405279e87"
  },
  {
   "id": "jny.pale-city.17",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "jny.pale-city.17 (15400): once everyone stands, up to 2 Heroes redeploy by up to 2\""
+   "jny.pale-city.17 (15400): once everyone stands, up to 2 Heroes redeploy by up to 2\"",
+   "tests/campaign/audit-camp-journeys.test.ts#audit jny.pale-city.17 ("
   ],
-  "implementedBy": "camp-journey-2 author"
+  "implementedBy": "camp-journey-2 author",
+  "auditedBy": "audit-journeys",
+  "auditedHash": "f3ae7d472372bb90"
  },
  {
   "id": "jny.pale-city.18",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "jny.pale-city.18 (15401): a random Hero passes a STR Check or has 1 Wound, which the Chape",
-   "jny.pale-city.18 (15401): the third Wound kills, the party keeps the gear, and nothing is "
+   "jny.pale-city.18 (15401): the third Wound kills, the party keeps the gear, and nothing is ",
+   "tests/campaign/audit-camp-journeys.test.ts#audit jny.pale-city.18 ("
   ],
   "implementedBy": "camp-journey-2 author",
-  "ruling": "15401: 'the next Chapel visit' is the very next Town Phase (15297). It is Chirurgeon's Care for that Hero, once."
+  "ruling": "15401: 'the next Chapel visit' is the very next Town Phase (15297). It is Chirurgeon's Care for that Hero, once.",
+  "auditedBy": "audit-journeys",
+  "auditedHash": "44ed4122d13a3f29"
  },
  {
   "id": "jny.pale-city.19",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "jny.pale-city.19 (15402): the first Guild of Keys action costs 0 TAP, the second costs 1"
+   "jny.pale-city.19 (15402): the first Guild of Keys action costs 0 TAP, the second costs 1",
+   "tests/campaign/audit-camp-journeys.test.ts#audit jny.pale-city.19 ("
   ],
-  "implementedBy": "camp-journey-2 author"
+  "implementedBy": "camp-journey-2 author",
+  "auditedBy": "audit-journeys",
+  "auditedHash": "c1e189c02d8d3775"
  },
  {
   "id": "jny.pale-city.20",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "jny.pale-city.20 (15403): 4c"
+   "jny.pale-city.20 (15403): 4c",
+   "tests/campaign/audit-camp-journeys.test.ts#audit jny.pale-city.20 ("
   ],
-  "implementedBy": "camp-journey-2 author"
+  "implementedBy": "camp-journey-2 author",
+  "auditedBy": "audit-journeys",
+  "auditedHash": "382ee2944eb84ce6"
  }
 ]

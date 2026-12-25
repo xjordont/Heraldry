@@ -2,6 +2,10 @@
 
 Newest first. Entries before 2026-11-01 are in `production/history/STATE-2026-10.md`; search it by keyword.
 
+## Video game: G1 rules core - 2026-12-25
+
+The game passes G1, and G2 waits only for three second audits. 1,205 of the 3,764 ledger entries are implemented, tested, and independently audited, among them nearly all of chapters 2 to 5, the ancestries, most class rules, the Town Phase, and the Journeys. All 24 ready-made Heroes compute to their printed statistics, and 12,028 random activations broke no rule of the state. Not yet written: most items, Powers of the higher Tiers, most Monsters, and most scenarios. Details and the next jobs are in `game/docs/PROGRESS.md`.
+
 ## Video game: G0 foundations - 2026-12-25
 
 Owner request: build the single-player video game from the attached brief (`game/docs/BRIEF.md`), straight to `main`. All of it lives in `game/`; nothing in `source/`, `assets/`, `figures/`, `typst/`, or `config/` changes, and the book build is unaffected. G0 passes (`cd game && npm run gate -- 0`): the toolchain builds one HTML file that opens from disk in Chromium, Firefox, and WebKit, and the engine contracts and types are written. Progress is in `game/docs/PROGRESS.md`; this log gets one entry for each gate.

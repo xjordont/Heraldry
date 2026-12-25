@@ -1,0 +1,15 @@
+{
+  "gate": "G2",
+  "when": "2026-12-25",
+  "source": "node tools/evidence.ts 2",
+  "results": {
+    "properties": {
+      "pass": true,
+      "detail": "12028 random activations in 372 games of scn.basic-1 and scn.learn-1, sizes 1 to 4: 0 broken invariants, stalls, or replays that differ. Endings: draw 243, win 129"
+    },
+    "activation": {
+      "pass": true,
+      "detail": "A whole activation of a Hero, every answer together: 2.05 ms in the middle, 23.50 ms at the 95th percentile (394 measured). A Monster's: 1.35 ms and 5.69 ms (76 steps). Four processes on four cores, Node v22.24.0"
+    }
+  }
+}
