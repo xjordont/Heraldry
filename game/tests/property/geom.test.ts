@@ -1,7 +1,7 @@
 // The geometry, held to slower and simpler versions of itself: sight lines by exact clipping, and routes by exhaustive search on single steps.
 import { describe, expect, it } from 'vitest';
-import { aim, bands, distHalf, distSq, emptyOcc, footprint, gridOf, isFree, los, losSq, occPut, OCC, onBoard, SIDE, sight, stance } from '../../src/engine/geom.ts';
-import type { Grid, Occ } from '../../src/engine/geom.ts';
+import { aim, areaCells, areaDirs, areaWays, bands, cellsOf, distHalf, distSq, emptyOcc, footprint, forcedRun, gridOf, isFree, level, los, losSq, NO_EASE, occPut, OCC, onBoard, SIDE, sight, stance, stepHalf, stepSq, zOf } from '../../src/engine/geom.ts';
+import type { Grid, Occ, Shape } from '../../src/engine/geom.ts';
 import { moverFor, pathTo, reach, reachSlow, verifyPath } from '../../src/engine/path.ts';
 import type { Mover } from '../../src/engine/path.ts';
 import { TAG } from '../../src/engine/types.ts';
@@ -19,11 +19,11 @@ class Rand {
 function randomMap(r: Rand, w: number, h: number, density: number, relief: boolean): MapData {
   const n = w * h;
   const m: MapData = { id: 'r', w, h, type: new Uint8Array(n), tags: new Uint16Array(n), elev: new Int8Array(n), feat: new Int16Array(n).fill(-1), features: [], marks: {}, zones: {}, dark: false, climate: 'greenmark' } as MapData;
-  const kinds: [number, number, number, number][] = [ // type, tags, elev, body
+  const kinds: [number, number, number, number][] = [ // type, tags, elev (also `Feature.h`), body
     [3, 0, 0, 0], [3, 0, 0, 0], [2, 0, 0, 0], [2, TAG.climbable, 0, 0], [1, TAG.natural, 0, 0], [1, TAG.difficult | TAG.natural, 0, 0], [0, TAG.difficult, 0, 0],
     [0, TAG.difficult | TAG.dangerous, 0, 0], [0, TAG.dangerous, 0, 0], [0, TAG.slippery | TAG.natural, 0, 0], [0, TAG.shallow | TAG.natural, 0, 0], [0, TAG.deep | TAG.natural, 0, 0], [2, TAG.climbable, 0, 0],
   ];
-  if (relief) kinds.push([2, TAG.pit, -4, 0], [2, TAG.pit | TAG.climbable, -2, 0], [0, 0, 2, 0], [0, 0, 1, 0], [0, TAG.stair, 1, 0], [0, TAG.climbable, 2, 2], [0, TAG.climbable, 3, 3], [0, 0, 2, 3], [0, TAG.stair, 1, 0]);
+  if (relief) kinds.push([2, TAG.pit, -4, 0], [2, TAG.pit | TAG.climbable, -2, 0], [0, 0, 2, 0], [0, 0, 1, 0], [0, TAG.stair, 1, 0], [0, TAG.climbable, 2, 2], [0, TAG.climbable, 3, 3], [0, 0, 2, 3], [0, TAG.stair, 1, 0], [2, TAG.climbable, 1, 0], [3, TAG.climbable, 2, 0], [2, 0, 3, 0]);
   const clumps = ((n * density) / 400) | 0;
   for (let i = 0; i < clumps; i++) {
     const [type, tags, elev, body] = kinds[r.int(kinds.length)]; const a = 1 + r.int(3); const b = 1 + r.int(4); const x0 = r.int(w); const y0 = r.int(h);
@@ -33,12 +33,13 @@ function randomMap(r: Rand, w: number, h: number, density: number, relief: boole
   }
   return m;
 }
+/** Combatants on every kind of surface, and some of them in the air. */
 function crowdBoard(r: Rand, g: Grid, count: number, big: boolean): Occ {
   const o = emptyOcc(g.w, g.h, count);
   for (let u = 0; u < count; u++) {
     const sz = (big ? r.int(4) : r.int(2)) as SizeCode;
     o.info[u] = sz | (r.chance(15) ? OCC.low : 0) | (r.chance(10) ? OCC.hidden : 0) | (r.int(3) << 8);
-    for (let t = 0; t < 40; t++) { const sq = r.int(g.n); if (onBoard(g.w, g.h, sq, sz) && stance(g, sq, sz) === 1 && isFree(g.w, o, sq, sz)) { occPut(g.w, o, u, sq); break; } }
+    for (let t = 0; t < 40; t++) { const sq = r.int(g.n); if (onBoard(g.w, g.h, sq, sz) && stance(g, sq, sz) === 1 && isFree(g.w, o, sq, sz)) { if (r.chance(75)) occPut(g.w, o, u, sq); else occPut(g.w, o, u, sq, level(g, sq, sz) + r.int(5)); break; } }
   }
   return o;
 }
@@ -148,6 +149,45 @@ describe('sight lines', () => {
   });
 });
 
+/* ------------------------------------------------------------------- areas */
+
+describe('areas and forced movement', () => {
+  it('areaWays() offers what every direction tried in turn gives, once each', () => {
+    const r = new Rand(714); let ways = 0;
+    for (let k = 0; k < 150; k++) {
+      const g = gridOf(randomMap(r, 12 + r.int(14), 12 + r.int(14), 20 + r.int(60), r.chance(60))); const shape: Shape = r.chance(40) ? { cone: 2 + r.int(6) } : { line: [3 + r.int(10), 1 + r.int(2)] };
+      const at = r.int(g.n); const sz = r.int(4) as SizeCode; const sq = Math.max(0, at - r.int(2) - g.w * r.int(2));
+      const o = { ...(r.chance(50) ? { z: r.int(6) } : {}), ...(r.chance(50) && onBoard(g.w, g.h, sq, sz) ? { self: { sq, sz } } : {}), ...(r.chance(15) ? { through: true } : {}) };
+      const want = new Set<string>(); for (const dir of areaDirs(g, at)) { const c = areaCells(g, shape, { at, dir, ...o }); if (c.length) want.add(c.join()); }
+      const got = areaWays(g, shape, at, o); ways += got.length;
+      expect(new Set(got.map((q) => q.cells.join()))).toEqual(want); expect(got.length).toBe(want.size);
+      for (const q of got) if (areaCells(g, shape, q.place).join() !== q.cells.join()) throw new Error(`${JSON.stringify([shape, q.place])} covers other squares`);
+    }
+    expect(ways).toBeGreaterThan(5000);
+  });
+  it('forced movement stops where the text says, for everyone at every height (1369 to 1385)', () => {
+    const r = new Rand(1371); const stops = new Map<string, number>();
+    for (let k = 0; k < 400; k++) {
+      const g = gridOf(randomMap(r, 14, 14, 20 + r.int(90), r.chance(80))); const o = crowdBoard(r, g, 10, r.chance(50));
+      for (let u = 0; u < 10; u++) for (let dir = 0; dir < 8; dir++) {
+        const sq = o.at[u]; const sz = (o.info[u] & 3) as SizeCode;
+        if (sq < 0) continue;
+        const z = zOf(g, o, u); const air = z > level(g, sq, sz); const max = 2 + r.int(14); const f = forcedRun(g, o, { u, sq, sz, z, ease: NO_EASE }, dir, max); const say = JSON.stringify({ k, u, sq, sz, z, dir, max, f });
+        stops.set(f.stop, (stops.get(f.stop) ?? 0) + 1);
+        // It ends in a legal place that nobody else holds, within its distance, and only a wall or someone at its own height makes a Collision.
+        if (f.end !== sq && (!isFree(14, o, f.end, sz, u) || (!air && stance(g, f.end, sz) !== 1))) throw new Error(`Illegal end: ${say}`);
+        if (f.cost > max || f.collision !== (f.stop === 'terrain' || f.stop === 'unit') || (f.hit >= 0) !== (f.stop === 'unit')) throw new Error(say);
+        if (f.z !== (air ? z : level(g, f.end, sz))) throw new Error(`Wrong height: ${say}`);
+        // Whoever is struck on the very next step is at that height, or 1" off where a stair leads. After a ledge, the target may first have gone down.
+        const next = stepSq(14, 14, f.end, sz, dir);
+        if (f.stop === 'unit' && (air || (next >= 0 && cellsOf(14, next, sz).some((c) => o.who[c] === f.hit))) && Math.abs(zOf(g, o, f.hit) - f.z) > (air ? 0 : 1)) throw new Error(`Struck someone out of reach: ${say}`);
+        if (air) { if (f.stop === 'drop' || f.cost !== f.path.length * stepHalf(dir)) throw new Error(`Ground in the air: ${say}`); for (const c of f.path) for (const d of cellsOf(14, c, sz)) if (g.type[d] === 3 || g.elev[d] > z) throw new Error(`Through something: ${say}`); }
+      }
+    }
+    for (const k of ['done', 'edge', 'terrain', 'unit', 'drop', 'rise', 'ledge']) expect(stops.get(k) ?? 0, k).toBeGreaterThan(30);
+  });
+});
+
 /* ------------------------------------------------------------------ routes */
 
 function randomMover(r: Rand, g: Grid, o: Occ, wet: boolean): Mover | null {
@@ -159,16 +199,16 @@ function randomMover(r: Rand, g: Grid, o: Occ, wet: boolean): Mover | null {
   const yes = (p: number): boolean => r.chance(p); const list = (p: number): Sq[] => (yes(p) ? Array.from({ length: 1 + r.int(4) }, () => r.int(g.n)).filter((c) => c !== sq) : []);
   const mode = wet && yes(70) ? 'swim' : (['walk', 'walk', 'walk', 'walk', 'shift', 'fly', 'fly', 'burrow'] as const)[r.int(8)];
   return moverFor({ groups: [] }, u, {
-    mode, z: mode === 'fly' ? z + (yes(20) ? r.int(4) : 0) : z, hover: yes(10), windy: yes(15), noDanger: yes(10), noSlip: yes(20), careful: yes(15), prone: yes(8), noClimb: yes(8), noJump: yes(8),
+    mode, z: mode === 'fly' ? z + (yes(20) ? r.int(4) : 0) : z, hover: yes(mode === 'fly' ? 40 : 10), windy: yes(15), noDanger: yes(10), noSlip: yes(20), careful: yes(15), prone: yes(8), noClimb: yes(8), noJump: yes(8),
     climbAny: yes(15), climbCheap: yes(20), climbSure: yes(15), strong: yes(20), jumpFree: yes(15) ? 12 : 0, leap: yes(15) ? 4 + r.int(9) : 0, jumpRise: yes(10) ? 6 : 1, through: yes(10), alone: yes(8),
-    phase: yes(8) ? 'thin' : yes(8) ? 'all' : 'none', glide: yes(30), noDifficult: yes(8), noNatural: yes(8), iceGlide: yes(8), water: yes(12), waive: yes(12) ? 2 : 0, shut: list(12), hot: list(20),
+    phase: yes(mode === 'fly' ? 15 : 8) ? 'thin' : yes(mode === 'fly' ? 15 : 8) ? 'all' : 'none', glide: yes(30), noDifficult: yes(8), noNatural: yes(8), iceGlide: yes(8), water: yes(12), waive: yes(12) ? 2 : 0, shut: list(12), hot: list(20),
     tethers: yes(12) ? [{ sq: r.int(g.n), sz: 1, hold: yes(70) ? 'away' : 'near' }] : [],
   });
 }
 
 describe('routes', () => {
   it('reach() finds what an exhaustive search finds, and verifyPath() accepts every route, on 1,000 random maps', () => {
-    const r = new Rand(Number(process.env.GEOM_SEED ?? 529)); let maps = 0; let routes = 0; const modes = new Map<string, number>(); const hows = new Map<string, number>();
+    const r = new Rand(Number(process.env.GEOM_SEED ?? 529)); let maps = 0; let routes = 0; let passed = 0; let perched = 0; const modes = new Map<string, number>(); const hows = new Map<string, number>();
     while (maps < 1000) {
       const w = 10 + r.int(8); const h = 10 + r.int(8); const map = randomMap(r, w, h, 30 + r.int(80), r.chance(60)); const wet = r.chance(10);
       if (wet) for (let i = 0; i < w * h; i++) if (map.type[i] === 0 && map.elev[i] === 0 && map.tags[i] === 0) map.tags[i] = TAG.shallow | TAG.natural;
@@ -187,6 +227,13 @@ describe('routes', () => {
           const p = pathTo(q, s)!; const v = verifyPath(g, o, m, p, max);
           if (!v.ok || v.cost !== a.cost[s] || p[p.length - 1][0] !== s) throw new Error(`${say(s)} route ${JSON.stringify(p)}: ${v.why} at ${v.at}, cost ${v.cost}`);
           for (const [, x] of p) hows.set(x, (hows.get(x) ?? 0) + 1);
+          if (q === a) {
+            // The boards must hold what the heights are for: enemies passed above or beneath, and flights that end over what nobody can stand on.
+            let at = m.sq;
+            for (const x of v.steps) { for (const c of cellsOf(w, x.sq, m.sz)) { const u = o.who[c]; if (u >= 0 && m.mode !== 'fly' && !x.over.includes(u) && Math.abs(zOf(g, o, u) - x.z) >= 1) passed++; } at = x.sq; }
+            if (at !== s) throw new Error(say(s));
+            if (m.mode === 'fly' && m.hover && stance(g, s, m.sz) !== 1) perched++;
+          }
           // Half an inch less is not enough.
           if (verifyPath(g, o, m, p, a.cost[s] - 1).ok) throw new Error(`${say(s)} is too cheap`);
         }
@@ -196,6 +243,7 @@ describe('routes', () => {
     expect(routes).toBeGreaterThan(20_000);
     for (const k of ['walk', 'shift', 'fly', 'swim', 'burrow']) expect(modes.get(k) ?? 0, k).toBeGreaterThan(20);
     for (const k of ['w', 'c', 'j', 'f']) expect(hows.get(k) ?? 0, k).toBeGreaterThan(200);
+    expect(passed).toBeGreaterThan(50); expect(perched).toBeGreaterThan(200);
   });
   it('never costs less than the grid distance on foot, and costs exactly that on open ground (604, 1329)', () => {
     const r = new Rand(3); const n = 20; const flat = gridOf(randomMap(r, n, n, 0, false)); const o = emptyOcc(n, n);

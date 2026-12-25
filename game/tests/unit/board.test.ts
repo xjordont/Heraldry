@@ -1,0 +1,129 @@
+// The parts of the board that need no canvas: the drawing of the ground as recorded strokes, the camera, the labels, and the
+// pace of the playback. What it looks like is checked on dist/board-demo.html.
+import { readFileSync } from 'node:fs';
+import { describe, expect, test } from 'vitest';
+import type { Ev, MapData, State } from '../../src/engine/types.ts';
+import { TAG } from '../../src/engine/types.ts';
+import { Camera, density, MAX_AREA, ZOOM_CHOOSE, ZOOM_MAX } from '../../src/board/camera.ts';
+import { ground, kindFor, loops, regions } from '../../src/board/cells.ts';
+import { battle, events, feats, unit } from '../../src/board/demo/scenes.ts';
+import { darkness } from '../../src/board/objects.ts';
+import { checkSize, MAX_SIDE } from '../../src/board/pen.ts';
+import { defaultLabel, lookKey, lookOf, WORST, worstOf } from '../../src/board/pieces.ts';
+import { choreograph } from '../../src/board/play.ts';
+import type { Cue, Score } from '../../src/board/play.ts';
+import { known, sheet } from '../../src/board/terrain.ts';
+import { generate } from '../../src/setup/mapgen.ts';
+import { KINDS } from '../../src/setup/terrain.ts';
+
+const specs = JSON.parse(readFileSync(new URL('../../data/generated/maps.json', import.meta.url), 'utf8')) as (Parameters<typeof generate>[0] & { id: string })[];
+const make = (id: string): MapData => generate(specs.find((x) => x.id === id)!, 3).map, maps = specs.map((x) => make(x.id)), byId = (id: string): MapData => maps.find((m) => m.id === id)!;
+const strokes = (m: MapData, lod = 2): string => JSON.stringify(sheet(ground(m), lod).ops.map((o) => [o.fill, o.line, o.w, o.pen.c.map((v) => Math.round(v * 1e4))]));
+
+describe('ground', () => {
+  test('the same map is always drawn with the same strokes', () => {
+    for (const m of [maps[0], byId('undermarches-1')]) expect(strokes(make(m.id))).toBe(strokes(m));
+    expect(strokes(maps[0])).not.toBe(strokes(maps[1]));
+  });
+  test('every kind of terrain that the map maker knows has a drawing', () => {
+    expect(Object.keys(KINDS).filter((k) => !known(k))).toEqual([]);
+    const on = new Set(maps.flatMap((m) => m.features.map((f) => f.art).filter(Boolean) as string[])); expect([...on].filter((k) => !known(k))).toEqual([]);
+  });
+  test('a kind without a drawing is drawn from its rules', () => {
+    const g = ground(maps[0]), like = { ...g, kind: g.kind.map((k, s) => (g.type[s] === 1 ? 'something new' : k)) }; expect(sheet(like, 2).ops.length).toBeGreaterThan(50); expect(JSON.stringify(sheet(like, 2).ops.map((o) => o.pen.c.length))).not.toBe(JSON.stringify(sheet({ ...g, kind: g.kind.map((k, s) => (g.type[s] === 1 ? '' : k)) }, 2).ops.map((o) => o.pen.c.length)));
+  });
+  test('strokes are real numbers and stay near the board', () => {
+    for (const m of maps) for (const o of sheet(ground(m), 3).ops) { expect(o.pen.c.every(Number.isFinite)).toBe(true); expect(o.box[0]).toBeGreaterThan(-1.5); expect(o.box[2]).toBeLessThan(m.w + 1.5); }
+  });
+  test('a patch changes the ground and leaves the map alone', () => {
+    const m = maps[0], before = m.type.slice(), s = m.type.findIndex((t, i) => t === 0 && m.tags[i] === 0), g = ground(m, [{ id: 9, cells: [s], type: 3 } as never]);
+    expect(g.type[s]).toBe(3); expect(known(g.kind[s])).toBe(true); expect(m.type).toEqual(before);
+  });
+  test('ground without a drawing of its own gets one from its rules', () => {
+    for (let type = 0; type < 4; type++) for (const tag of [0, ...Object.values(TAG)]) { const k = kindFor(type, tag); if (k) expect([type, tag, known(k)]).toEqual([type, tag, true]); else expect(type).toBe(0); }
+    for (const tag of [TAG.difficult, TAG.dangerous, TAG.slippery, TAG.shallow, TAG.deep, TAG.pit, TAG.stair, TAG.door, TAG.bridge]) expect(kindFor(0, tag)).not.toBe('');
+  });
+  test('the line round squares closes, keeps corners apart, and goes round holes', () => {
+    expect(loops(4, 4, [0]).map((l) => l.length)).toEqual([4]); expect(loops(4, 4, [0, 5])).toHaveLength(2);
+    const ringed = [0, 1, 2, 4, 6, 8, 9, 10]; expect(loops(4, 4, ringed)).toHaveLength(2); expect(loops(4, 4, [])).toEqual([]);
+    const full = Array.from({ length: 16 }, (_, i) => i); expect(loops(4, 4, full)[0].length).toBeGreaterThanOrEqual(4);
+  });
+  test('regions hold every square with a drawing once', () => {
+    for (const m of maps) { const g = ground(m), cells = regions(g, new Set()).flatMap((r) => r.cells); expect(new Set(cells).size).toBe(cells.length); expect(cells.length).toBe(g.kind.filter(Boolean).length); }
+  });
+});
+
+describe('canvas limits', () => {
+  test('no canvas grows past 4096 pixels', () => { expect(MAX_SIDE).toBe(4096); expect(() => checkSize(4096, 4096)).not.toThrow(); expect(() => checkSize(4097, 10)).toThrow(); expect(() => checkSize(10, 5000)).toThrow(); });
+  test('pixel density stays at 2 or below, and lower for very large screens', () => {
+    expect(density(390, 844, 3)).toBe(2); expect(density(1440, 900, 1)).toBe(1); expect(density(1440, 900, 1.5)).toBe(1.5);
+    for (const [w, h] of [[360, 640], [1440, 900], [2560, 1440], [3840, 2160], [5120, 1440]]) for (const r of [1, 2, 3]) { const d = density(w, h, r); expect(d).toBeLessThanOrEqual(2); expect(w * d).toBeLessThanOrEqual(MAX_SIDE + 1e-6); expect(h * d).toBeLessThanOrEqual(MAX_SIDE + 1e-6); expect(w * h * d * d).toBeLessThanOrEqual(MAX_AREA + 1); }
+  });
+});
+
+describe('camera', () => {
+  const cam = (): Camera => { const c = new Camera(); c.w = c.h = 36; c.vw = 390; c.vh = 844; c.d = 2; c.set({ x: 18, y: 18, px: 30 }); return c; };
+  test('screen and board agree both ways, also with parts of the view covered', () => {
+    const c = cam(); c.inset = { top: 60, right: 0, bottom: 200, left: 0 }; const [x, y] = c.toScreen(10.5, 12.25), [a, b] = c.toBoard(x, y); expect(a).toBeCloseTo(10.5); expect(b).toBeCloseTo(12.25); expect(c.square(x, y)).toBe(12 * 36 + 10); expect(c.square(-4000, 0)).toBe(-1); expect(c.toScreen(c.x, c.y)).toEqual([195, 352]);
+  });
+  test('a zoom keeps the square under the finger', () => { const c = cam(), at = c.toBoard(250, 300); c.set(c.zoomAt(60, 250, 300)); const now = c.toBoard(250, 300); expect(now[0]).toBeCloseTo(at[0]); expect(now[1]).toBeCloseTo(at[1]); });
+  test('the zoom has limits and the board cannot leave the view', () => {
+    const c = cam(); c.set({ x: 18, y: 18, px: 1e4 }); expect(c.px).toBe(ZOOM_MAX); c.set({ x: -500, y: 900, px: 40 }); const [x0] = c.toScreen(0, 0), [, y1] = c.toScreen(0, 36); expect(x0).toBeLessThan(390 * 0.75); expect(y1).toBeGreaterThan(844 * 0.25); c.set({ x: 18, y: 18, px: 0.1 }); expect(c.px).toBeGreaterThan(5);
+  });
+  test('squares come to rest on whole device pixels, and the whole board fits', () => { const c = cam(); for (const p of [9.13, 17.77, 33.4]) expect(Number.isInteger(c.snap(p) * c.d)).toBe(true); expect(c.snap(c.fitPx) * 37.4).toBeLessThanOrEqual(390); });
+  test('it moves no more than it must to show something', () => { const c = cam(); c.set({ x: 18, y: 18, px: ZOOM_CHOOSE }); expect(c.sees([17, 17, 19, 19])).toBe(true); const same = c.nudge([17, 17, 18, 18]); expect([same.x, same.y]).toEqual([c.x, c.y]); c.set(c.nudge([30, 5, 31, 6])); expect(c.sees([30, 5, 31, 6])).toBe(true); expect(c.px).toBe(ZOOM_CHOOSE); });
+});
+
+describe('pieces', () => {
+  const some = unit(1, { key: 'mon.goblin', name: 'Goblin 3', side: 2, sq: 0 });
+  test('labels', () => { expect(defaultLabel(some)).toBe('G3'); expect(defaultLabel({ ...some, kind: 'hero', side: 0, name: 'Edda' })).toBe('E'); });
+  test('the worst condition is the one that shows', () => { expect(worstOf([])).toBeNull(); expect(worstOf([{ c: 'slowed' }, { c: 'stunned' }])).toBe('stunned'); expect(worstOf([{ c: 'prone' }, { c: 'knockedOut' }])).toBe('knockedOut'); expect(new Set(WORST).size).toBe(16); });
+  test('the shape comes from the side that looks', () => { const s = { groups: [] }, hero = { ...some, side: 0 as const }; expect(lookOf(some, s, {}).form).toBe('monster'); expect(lookOf(hero, s, {}).form).toBe('yours'); expect(lookOf(hero, s, { side: 1 }).form).toBe('rival'); });
+  test('a new state is a new picture, a small wound is not', () => { const s = { groups: [] }, k = (o: object): string => lookKey(lookOf({ ...some, hp: 100, hpMax: 100, ...o }, s, {})); expect(k({ acted: true })).not.toBe(k({})); expect(k({ cond: [{ c: 'prone', by: -1 }] })).not.toBe(k({})); expect(k({ hp: 98 })).toBe(k({ hp: 97 })); });
+  test('darkness lies where no light reaches', () => {
+    const m = maps.find((x) => x.dark)!, s = battle(m), d = darkness(s), light = new Set(s.zones.filter((z) => z.light).flatMap((z) => z.cells)); expect(d.cells.length).toBeGreaterThan(100); expect(d.cells.some((c) => light.has(c))).toBe(false); expect(darkness(battle(maps.find((x) => !x.dark)!)).cells).toEqual([]);
+  });
+});
+
+describe('playback', () => {
+  const s0 = battle(maps[0], 1, 4, 24, { close: true }), { events: evs, after } = events(s0), run = (e: readonly Ev[], v: State = s0, o: object = {}): Score => choreograph(e, v, { speed: 'normal', ...o });
+  const kinds = (s: Score): Set<Cue['k']> => new Set(s.cues.map((c) => c.k));
+  /** The state that the board shows once every change has been made. */
+  const end = (score: Score, v: State): Map<number, { sq: number; hp: number; at: string; cond: string[] }> => {
+    const out = new Map(v.units.map((u) => [u.id, { sq: u.sq, hp: u.hp, at: u.at as string, cond: u.cond.map((c) => c.c as string) }]));
+    for (const c of score.changes) if (c.c === 'unit') { const u = out.get(c.u)!; if (c.set.sq !== undefined) u.sq = c.set.sq; if (c.set.hp !== undefined) u.hp = c.set.hp; if (c.set.at) u.at = c.set.at; } else if (c.c === 'cond') { const u = out.get(c.u)!; u.cond = u.cond.filter((x) => x !== (c.on?.c ?? c.off)); if (c.on) u.cond.push(c.on.c); } else if (c.c === 'add') out.set(c.unit.id, { sq: c.unit.sq, hp: c.unit.hp, at: 'in', cond: [] });
+    return out;
+  };
+  test('events alone lead to the state after them, at every speed', () => {
+    for (const speed of ['normal', 'fast', 'instant']) for (const reduced of [false, true]) for (const [view, e, a] of [[s0, evs, after], [s0, feats(s0).events, feats(s0).after]] as const) {
+      const got = end(run(e, view, { speed, reduced, after: a }), view); for (const u of a.units) { const g = got.get(u.id)!; expect([u.name, g.at === 'in']).toEqual([u.name, u.at === 'in']); if (u.at === 'in') expect([u.name, g.sq, g.cond.includes('knockedOut')]).toEqual([u.name, u.sq, u.cond.some((c) => c.c === 'knockedOut')]); }
+    }
+  });
+  test('every event is told once, in order, inside the playback', () => {
+    for (const speed of ['normal', 'fast', 'instant'] as const) { const s = run(evs, s0, { speed, after }); expect(s.marks).toHaveLength(evs.length); s.marks.forEach((m, i) => { expect(Number.isFinite(m)).toBe(true); if (i) expect(m).toBeGreaterThanOrEqual(s.marks[i - 1]); expect(m).toBeLessThanOrEqual(s.length + 1e-6); }); for (const c of s.cues) expect(c.t1).toBeLessThanOrEqual(s.length + 1e-6); }
+  });
+  test('each attack lands within a second, and the next follows within a second', () => {
+    let count = 0, followed = 0;
+    for (const [id, seed] of [['greenmark-1', 1], ['greenmark-3', 2], ['mire-2', 3], ['ashlands-5', 4]] as const) for (const rival of [false, true]) {
+      const v = battle(byId(id), seed, 4, 24, { close: true, rival }), { events: e, after: a } = events(v), s = run(e, v, { after: a }), blows = e.flatMap((x, i) => (x.t === 'attack' ? [i] : [])); count += blows.length;
+      for (const c of s.cues) if (c.k === 'strike') { expect(c.hit - c.t0).toBeLessThan(700); expect(c.t1 - c.t0).toBeLessThan(1000); }
+      for (let i = 1; i < blows.length; i++) if (e.slice(blows[i - 1], blows[i]).every((x) => !/^(act|move|round|phase|cast|wake|step)/.test(x.t))) { followed++; expect(s.marks[blows[i]] - s.marks[blows[i - 1]]).toBeLessThan(1000); }
+    }
+    expect(count).toBeGreaterThan(30); expect(followed).toBeGreaterThan(3);
+  });
+  const spot = (n: number): number => (n % 20) + Math.floor(n / 20) * 36 * 6, crowd = (many: number): State => ({ ...s0, units: [unit(0, { key: 'hero', name: 'Edda', kind: 'hero', side: 0, sq: 35 * 36, hp: 900, hpMax: 900 }), ...Array.from({ length: many }, (_, i) => unit(i + 1, { key: 'mon.goblin', name: `Goblin ${i + 1}`, side: 2, sq: spot(i) }))], groups: [] });
+  const phase = (many: number, strikes: number): Ev[] => [{ t: 'phase', k: 'monster' }, ...Array.from({ length: many }, (_, i): Ev[] => {
+    const u = i + 1, sq = spot(i), steps: Ev[] = [1, 2, 3, 4, 5, 6].map((n) => ({ t: 'step', u, sq: sq + n * 36, z: 0, how: 'w' }));
+    const blow: Ev[] = Array.from({ length: strikes }, () => [{ t: 'attack', u, tg: [0], src: u, how: 'melee', types: ['slashing'] }, { t: 'damage.roll', u, src: u, dice: [{ d: 6, r: 4, kept: true }], total: 4 }, { t: 'hploss', u: 0, by: u, n: 4, was: 900, now: 896 }] as Ev[]).flat();
+    return [{ t: 'act.start', u, ap: 4 }, { t: 'move.start', u, from: sq }, ...steps, { t: 'move.end', u, sq: sq + 6 * 36 }, ...blow, { t: 'act.end', u }] as Ev[];
+  }).flat()];
+  test('walks without a blow overlap', () => { const s = run(phase(20, 0), crowd(20)); expect(s.length).toBeLessThan(5000); const m = s.cues.filter((c) => c.k === 'move'); expect(m).toHaveLength(20); expect(m[1].t0).toBeLessThan(m[0].t1); });
+  test('20 Awake Monsters that all walk and strike twice are done within 20 seconds', () => { const s = run(phase(20, 2), crowd(20)); expect(s.length).toBeLessThanOrEqual(20_000); expect(run(phase(20, 2), crowd(20), { speed: 'fast' }).length).toBeLessThan(s.length * 0.5); });
+  test('instant takes no time and shows nothing in between', () => { const s = run(evs, s0, { speed: 'instant', after }); expect(s.length).toBe(0); expect(s.cues).toEqual([]); expect(s.changes.every((c) => c.t === 0)).toBe(true); });
+  test('reduced motion has no travel, rings, or splashes, and keeps words and numbers', () => { for (const e of [evs, feats(s0).events]) { const k = kinds(run(e, s0, { reduced: true, after })); for (const x of ['move', 'splash', 'ring'] as const) expect(k.has(x)).toBe(false); expect(k.has('hit')).toBe(true); expect(k.has('dice')).toBe(true); } });
+  test('words stand clear of the other side of the blow', () => {
+    const v = { ...crowd(1), units: [unit(0, { key: 'a', name: 'Edda', side: 0, sq: 36 * 5 + 5 }), unit(1, { key: 'b', name: 'Goblin 1', side: 2, sq: 36 * 6 + 5 })] }, e: Ev[] = [{ t: 'attack', u: 0, tg: [1], src: 1, how: 'melee' }, { t: 'damage.roll', u: 0, src: 1, dice: [{ d: 8, r: 1, kept: true }], total: 1 }, { t: 'totalmiss', u: 0, tg: [1] }], back: Ev[] = [{ ...e[0], u: 1, tg: [0] }, { ...e[1], u: 1 }, { ...e[2], u: 1, tg: [0] }];
+    const side = (s: Score, k: 'word' | 'dice'): number => { const c = s.cues.find((x) => x.k === k)!; return 'side' in c ? c.side : 9; }; expect(side(run(e, v), 'word')).not.toBe(0); expect(side(run(e, v), 'dice')).toBe(0); expect(side(run(back, v), 'word')).toBe(0); expect(side(run(back, v), 'dice')).not.toBe(0);
+  });
+  test('unknown and empty events do no harm', () => { expect(run([]).length).toBe(0); expect(() => run([{ t: 'hold', u: 3 }, { t: 'cond', u: 999, c: 'prone' }, { t: 'forced', u: 1 }, { t: 'attack' }, { t: 'step', u: 999, sq: 4 }] as Ev[])).not.toThrow(); });
+});

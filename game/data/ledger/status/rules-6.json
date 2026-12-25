@@ -1,0 +1,500 @@
+[
+  {
+    "id": "rule.5-8.reduced-to-0-hp",
+    "status": "implemented",
+    "tests": [
+      "rule.5-8.reduced-to-0-hp (1771): HP cannot fall below 0",
+      "rule.5-8.reduced-to-0-hp (1775): Knocked Out, Prone, no Temporary HP, 1 Wound, then the Injuries Roll, in that order",
+      "rule.5-8.reduced-to-0-hp (1776): the activation ends at once, even if the Injuries Table puts the Hero back on their feet",
+      "rule.5-8.reduced-to-0-hp (1776): unspent AP is kept for Reactions",
+      "rule.5-8.reduced-to-0-hp (1776): Bleeding does not take HP at the end of that activation",
+      "rule.5-8.reduced-to-0-hp (1776): Poisoned does not trigger, and remains for the next activation",
+      "rule.5-8.reduced-to-0-hp (1776): effects that last until the end of that activation still end",
+      "rule.5-8.reduced-to-0-hp (1778): the third Wound kills at once, with no Injuries Roll",
+      "rule.5-8.reduced-to-0-hp (1781): modifiers are added together first, then the result is kept from 1 to 20",
+      "rule.5-8.reduced-to-0-hp (1781): an Injuries Roll is not a Check, so Luck cannot reroll it (988)",
+      "rule.5-8.reduced-to-0-hp (1783): a rule can avoid the Wound and the roll, but never a third Wound or immediate death",
+      "rule.5-8.reduced-to-0-hp (1785): HP above 0 ends Knocked Out, and nothing else: Wound, injury, and Prone stay",
+      "rule.5-8.reduced-to-0-hp (1787): a Hireling, a Monster, and a Boss are removed, with no Wound and no Injuries Roll"
+    ],
+    "implementedBy": "engine lead"
+  },
+  {
+    "id": "rule.5-8.damaging-a-knocked-out-hero",
+    "status": "tested",
+    "tests": [
+      "rule.5-8.damaging-a-knocked-out-hero (1791): each source that damages them is 1 Wound with no Injuries Roll, and the third kills",
+      "rule.5-8.damaging-a-knocked-out-hero (1791): HP loss counts too",
+      "rule.5-8.damaging-a-knocked-out-hero (1791): once for each source, however many times it deals damage",
+      "rule.5-8.damaging-a-knocked-out-hero (1791): a source that fells a Hero and harms them again gives a Wound for each (ruling)",
+      "rule.5-8.damaging-a-knocked-out-hero (1793): a source reduced to 0 damage does nothing"
+    ],
+    "implementedBy": "engine lead",
+    "ruling": "A source that fells a Hero and then harms them again marks a Wound for the fall and one more for the harm: 1791 limits only how often one source counts against a Hero who is already Knocked Out."
+  },
+  {
+    "id": "rule.5-8.wounds",
+    "status": "tested",
+    "tests": [
+      "rule.5-8.wounds (1797): the maximum is 3, and a Hero who marks the third dies",
+      "rule.5-8.wounds (1799): a new Hero has 0 Wounds, and a rostered Hero brings theirs into the adventure (1803)",
+      "rule.5-8.wounds (1801): a Wound is not a condition, so a rule that removes conditions leaves it"
+    ],
+    "implementedBy": "engine lead",
+    "ruling": "Wounds between adventures and Chirurgeon's Care (1803) belong to the campaign module. A battle only carries a record's Wounds in and out."
+  },
+  {
+    "id": "rule.5-8.lingering-injuries",
+    "status": "implemented",
+    "tests": [
+      "rule.5-8.lingering-injuries (1807): results 3 to 19 linger, and results 2 and 20 do not",
+      "rule.5-8.lingering-injuries (1807): one lasts to the end of the adventure, and a rule that removes conditions leaves it (1856)",
+      "rule.5-8.lingering-injuries (1809): its modifiers do not apply while the Hero is Knocked Out",
+      "rule.5-8.lingering-injuries (1809): an item that has become illegal is stowed at once for 0 AP",
+      "rule.5-8.lingering-injuries (1809): of several Max Speeds or LOS limits, the lowest counts",
+      "rule.5-8.lingering-injuries (1809): conditions from the table end as conditions do, and the injury stays",
+      "rule.5-8.lingering-injuries (1811): one they already have is rerolled until a new one comes, ignoring 1, 2, 20, and those they have",
+      "rule.5-8.lingering-injuries (1811): 1, 2, and 20 count as rolled when they come first",
+      "rule.5-8.lingering-injuries (1811): a Hero with all 17 gains no other"
+    ],
+    "implementedBy": "engine lead",
+    "ruling": "A Hero with all 17 injuries gains none, and nothing more is rolled (1811). Cleanse Affliction (1807) belongs to the campaign module."
+  },
+  {
+    "id": "rule.5-8.death",
+    "status": "tested",
+    "tests": [
+      "rule.5-8.death (1815): a dead Hero takes no further part, and their space is marked",
+      "rule.5-8.death (1815): the marker does not block movement",
+      "rule.5-8.death (1815): the marker does not block LOS or give Cover",
+      "rule.5-8.death (1815): a dead Hero cannot be targeted or healed"
+    ],
+    "implementedBy": "engine lead",
+    "ruling": "The board shows where a Hero fell; the marker is no object that rules can touch (1815). The Three Fates and the Aftermath (1815) belong to the campaign module, and resurrection (1817) to the scroll batch."
+  },
+  {
+    "id": "rule.5-8-1",
+    "status": "implemented",
+    "tests": [
+      "rule.5-8-1 (1821): 1 kills, 2 to 8 leave them Knocked Out, 9 to 14 Prone at 1 HP, 15 to 19 standing at 1 HP, and 20 at half",
+      "rule.5-8-1 (1846): Example, a Ranger rolls 16, Split Brow"
+    ],
+    "implementedBy": "engine lead"
+  },
+  {
+    "id": "inj.1",
+    "status": "tested",
+    "tests": [
+      "inj.1 (1825): Decapitated kills at the first Wound"
+    ],
+    "implementedBy": "engine lead"
+  },
+  {
+    "id": "inj.2",
+    "status": "tested",
+    "tests": [
+      "inj.2 (1826): Severed Artery kills at the end of the following round, and not before",
+      "inj.2 (1826): 1 HP restored prevents the death",
+      "inj.2 (1826): an adjacent ally treats it with Bandages, 1 AP, and an INT Check of 12, and the Hero stays Knocked Out",
+      "inj.2 (1826): a failed Check, someone too far away, or no Bandages does not save them"
+    ],
+    "implementedBy": "engine lead"
+  },
+  {
+    "id": "inj.3",
+    "status": "implemented",
+    "tests": [
+      "inj.3 (1827): Perforated Bowel: -4 Max HP",
+      "inj.3 (1827): it kills when the adventure ends, even after healing that is not a Power, a scroll, or a Tier 3 potion",
+      "inj.3 (1827): HP from a scroll or a Tier 3 potion prevents that death, and from a Tier 2 potion or an ability it does not",
+      "inj.3 (1827): it also kills a Hero who is still Knocked Out when the adventure ends",
+      "inj.3 (1827): HP restored by a Power prevents that death"
+    ],
+    "implementedBy": "engine lead"
+  },
+  {
+    "id": "inj.4",
+    "status": "implemented",
+    "tests": [
+      "inj.4 (1828): Punctured Lung: each round begins with 2 AP"
+    ],
+    "implementedBy": "engine lead"
+  },
+  {
+    "id": "inj.5",
+    "status": "implemented",
+    "tests": [
+      "inj.5 (1829): Mangled Arm: 1 Hand of items, no shield",
+      "inj.5 (1829): Mangled Arm: a Versatile weapon goes on in one Hand, with its one-handed die",
+      "inj.5 (1829): Mangled Arm: Disadvantage on STR Checks, and on no other"
+    ],
+    "implementedBy": "engine lead",
+    "ruling": "A Versatile weapon that was in both Hands stays, in one Hand and with its one-handed die (1829), because it is still legal to hold. A two-handed weapon and a shield are stowed (1809)."
+  },
+  {
+    "id": "inj.6",
+    "status": "implemented",
+    "tests": [
+      "inj.6 (1830): Fractured Leg: -2\" Speed, minimum 1\", with no Shift and no Jump",
+      "inj.6 (1830): Fractured Leg: Disadvantage on DEX Checks, Dodge included, and on no other"
+    ],
+    "implementedBy": "engine lead"
+  },
+  {
+    "id": "inj.7",
+    "status": "implemented",
+    "tests": [
+      "inj.7 (1831): Cracked Skull: Disadvantage on INT, SPI, and Casting Checks, and on no other"
+    ],
+    "implementedBy": "engine lead"
+  },
+  {
+    "id": "inj.8",
+    "status": "implemented",
+    "tests": [
+      "inj.8 (1832): Gouged Eye: LOS 6\", and Disadvantage on ranged attack damage rolls",
+      "inj.8 (1832): Gouged Eye: a melee attack is not affected",
+      "inj.8 (1832): Gouged Eye: Disadvantage on Spot Checks"
+    ],
+    "implementedBy": "engine lead"
+  },
+  {
+    "id": "inj.9",
+    "status": "implemented",
+    "tests": [
+      "inj.9 (1833): Ruptured Eardrum: 1 HP, Prone, and Stunned until the end of their next activation",
+      "inj.9 (1833): Ruptured Eardrum: Disadvantage on Spot Checks and Dodge, and on no other DEX Check"
+    ],
+    "implementedBy": "engine lead"
+  },
+  {
+    "id": "inj.10",
+    "status": "implemented",
+    "tests": [
+      "inj.10 (1834): Concussion: 1 HP, Prone, and no Reactions"
+    ],
+    "implementedBy": "engine lead"
+  },
+  {
+    "id": "inj.11",
+    "status": "implemented",
+    "tests": [
+      "inj.11 (1835): Shattered Collarbone: 1 HP, Prone, and Disadvantage on every weapon attack damage roll"
+    ],
+    "implementedBy": "engine lead"
+  },
+  {
+    "id": "inj.12",
+    "status": "implemented",
+    "tests": [
+      "inj.12 (1836): Crushed Hand: the highest face is no Critical Hit, does not explode, and has no rider"
+    ],
+    "implementedBy": "engine lead"
+  },
+  {
+    "id": "inj.13",
+    "status": "implemented",
+    "tests": [
+      "inj.13 (1837): Crushed Windpipe: -3 Max NRG, minimum 0",
+      "inj.13 (1837): Crushed Windpipe: 1 weapon attack in each activation, and two Light weapons are one attack",
+      "inj.13 (1837): Crushed Windpipe: a Reflex Attack outside their activation is still allowed"
+    ],
+    "implementedBy": "engine lead"
+  },
+  {
+    "id": "inj.14",
+    "status": "implemented",
+    "tests": [
+      "inj.14 (1838): Ruptured Hamstring: Max Speed 4\", which never raises a lower Speed, and no Jump",
+      "inj.14 (1838): Ruptured Hamstring: Stand costs 2 AP"
+    ],
+    "implementedBy": "engine lead"
+  },
+  {
+    "id": "inj.15",
+    "status": "implemented",
+    "tests": [
+      "inj.15 (1839): Lacerated: 1 HP, standing, Bleeding, and -2 Max HP",
+      "inj.15 (1839): Lacerated: untreated, the Bleeding takes the last HP at the end of their activation"
+    ],
+    "implementedBy": "engine lead"
+  },
+  {
+    "id": "inj.16",
+    "status": "implemented",
+    "tests": [
+      "inj.16 (1840): Split Brow: 1 HP, standing, and LOS 12\""
+    ],
+    "implementedBy": "engine lead"
+  },
+  {
+    "id": "inj.17",
+    "status": "implemented",
+    "tests": [
+      "inj.17 (1841): Broken Ribs: 1 HP, standing, -1 AV with a minimum of 0, and no Push"
+    ],
+    "implementedBy": "engine lead"
+  },
+  {
+    "id": "inj.18",
+    "status": "implemented",
+    "tests": [
+      "inj.18 (1842): Slashed Wrist: -1 damage with melee and Thrown weapon attacks, and none with a bow"
+    ],
+    "implementedBy": "engine lead"
+  },
+  {
+    "id": "inj.19",
+    "status": "implemented",
+    "tests": [
+      "inj.19 (1843): Pierced Thigh: 1 HP, standing, and -1\" Speed with a minimum of 1\""
+    ],
+    "implementedBy": "engine lead"
+  },
+  {
+    "id": "inj.20",
+    "status": "tested",
+    "tests": [
+      "inj.20 (1844): Adrenaline Surge: half Max HP, rounded down, minimum 1, and standing",
+      "inj.20 (1844): Adrenaline Surge: +1 AP at the start of the next activation, once"
+    ],
+    "implementedBy": "engine lead"
+  },
+  {
+    "id": "rule.5-9",
+    "status": "implemented",
+    "tests": [
+      "rule.5-9 (1850): a second copy does not stack, and the longer duration stays, whichever came first",
+      "rule.5-9 (1850): of two numbers, the higher stays",
+      "rule.5-9 (1850): with nothing to choose between them, the existing one stays",
+      "rule.5-9 (1852): after an enemy condition ends, B is Immune to it until the end of the next activation",
+      "rule.5-9 (1852): in the same round too, from any enemy",
+      "rule.5-9 (1852): only to the condition of that name",
+      "rule.5-9 (1852): a condition removed early is followed by the immunity as well",
+      "rule.5-9 (1852): it never prevents a condition that they apply to themselves, or that an ally applies",
+      "rule.5-9 (1852): a condition from themselves, an ally, or no enemy leaves no immunity",
+      "rule.5-9 (1852): never for Hidden, Invisible, Prone, or Knocked Out",
+      "rule.5-9 (1852): Monsters gain it too",
+      "rule.5-9 (1854): no condition ends without a rule: Bleeding, Burning, Cursed, Prone, and Invisible outlast rounds and activations",
+      "rule.5-9 (1854): \"next activation\" is the one after, for a condition gained during an activation",
+      "rule.5-9 (1856): the 13 negative conditions, and not Hidden, Invisible, Knocked Out, Wounds, or injuries"
+    ],
+    "implementedBy": "engine lead",
+    "ruling": "A condition gained during an activation lasts to the end of the following one, the \"next activation\" (1852, 1868). A second copy that keeps the longer duration changes nothing else: Frightened keeps its first source (1850)."
+  },
+  {
+    "id": "cond.bleeding",
+    "status": "implemented",
+    "tests": [
+      "cond.bleeding (1860): 2 HP lost at the end of each of their activations, and not at the end of the round",
+      "cond.bleeding (1860): AV, AD, Resistance, and Immune do not reduce it",
+      "cond.bleeding (1862): ends when they regain HP",
+      "cond.bleeding (1862): ends when a rule removes it",
+      "cond.bleeding (1862): ends with successful Bandages, an INT Check for 1 AP (4648), and not with a failure"
+    ],
+    "implementedBy": "engine lead",
+    "ruling": "Healing at full HP restores nothing, so it does not end Bleeding (1862)."
+  },
+  {
+    "id": "cond.blinded",
+    "status": "tested",
+    "tests": [
+      "cond.blinded (1866): no LOS beyond 2\"",
+      "cond.blinded (1866): attack damage rolls have Disadvantage, ranged and melee",
+      "cond.blinded (1866): a Check that requires sight has Disadvantage, and one that does not is normal",
+      "cond.blinded (1868): lasts to the end of their next activation, or until a rule removes it"
+    ],
+    "implementedBy": "engine lead"
+  },
+  {
+    "id": "cond.burning",
+    "status": "tested",
+    "tests": [
+      "cond.burning (1872): 1 fire damage at the end of every round, and none at the end of an activation",
+      "cond.burning (1872): it is fire damage, so Immune applies, and AV does not",
+      "cond.burning (1872, 1791): on a Knocked Out Hero it is a Wound each round",
+      "cond.burning (1874): 1 AP during their activation puts it out",
+      "cond.burning (1874): ends when they enter water",
+      "cond.burning (1874): ends when a rule removes it"
+    ],
+    "implementedBy": "engine lead"
+  },
+  {
+    "id": "cond.cursed",
+    "status": "tested",
+    "tests": [
+      "cond.cursed (1878): no HP can be regained",
+      "cond.cursed (1878): an Injuries Table result still returns them to its HP, but does not end Bleeding",
+      "cond.cursed (1878): a rule that removes Bleeding still works",
+      "cond.cursed (1880): lasts the whole adventure, until a rule removes it"
+    ],
+    "implementedBy": "engine lead"
+  },
+  {
+    "id": "cond.frightened",
+    "status": "implemented",
+    "tests": [
+      "cond.frightened (1884): no Move or Shift closer to the source in LOS, but any other way",
+      "cond.frightened (1884): out of LOS of the source, they may move closer",
+      "cond.frightened (1884): only willing movement is limited",
+      "cond.frightened (1884): attack damage rolls against the source have Disadvantage, and against others none",
+      "cond.frightened (1884): Checks against the source have Disadvantage, and against others none",
+      "cond.frightened (1884): the Check of an ability aimed at the source has Disadvantage, and aimed at another none",
+      "cond.frightened (1886): lasts to the end of their next activation, or until a rule removes it"
+    ],
+    "implementedBy": "engine lead",
+    "ruling": "A Check that an ability asks of its user is \"against the source\" when the ability is aimed at the source (1884). A Casting Check is not: it is made against 12."
+  },
+  {
+    "id": "cond.hidden",
+    "status": "implemented",
+    "tests": [
+      "cond.hidden (1890): cannot be targeted by anything that requires LOS, although LOS is not blocked",
+      "cond.hidden (1892): an enemy may move through the space, but not end in it",
+      "cond.hidden (1892): moving through ends it at once, before any further movement",
+      "cond.hidden (1894): an Area of Effect that does not target them still reaches them",
+      "cond.hidden (1896): the first attack has Advantage on its base dice, and then Hidden is lost",
+      "cond.hidden (1899): a harmful ability without base dice makes the first Check with Advantage",
+      "cond.hidden (1899): a harmful Power without base dice makes its Casting Check with Advantage",
+      "cond.hidden (1896): a harmful Power with base dice rolls the dice with Advantage, and its Casting Check normally",
+      "cond.hidden (1900): with no dice and no Check of their own, the target makes its first Check with Disadvantage",
+      "cond.hidden (1896): only the first applicable benefit: Advantage on the dice, then a normal Check",
+      "cond.hidden (1902): an ability that harms nobody does not end it",
+      "cond.hidden (1904): the Hide distance is 2\", and a rule that changes it changes both uses",
+      "cond.hidden (1908): lost when they take damage, and not for HP loss or for damage reduced to 0",
+      "cond.hidden (1909): lost when they become Engaged, even with Cover and a Hide distance of 0\"",
+      "cond.hidden (1911): lost when an enemy has LOS and they have no Cover from that enemy",
+      "cond.hidden (1912): lost to a successful Spot, and not to a failed one",
+      "cond.hidden (1913): lost after Trip, even a failed one",
+      "cond.hidden (1914): lost when a rule removes it",
+      "cond.hidden (1916): a loss that is true only partway through a Move does not count",
+      "cond.hidden (1916): Cover given only by a combatant in the way neither allows Hide nor keeps Hidden",
+      "cond.hidden (1916): Darkness gives Cover, and a Light Source takes it away",
+      "cond.hidden (1918): Example, the Assassin at the edge of a thicket, and the Ghoul"
+    ],
+    "implementedBy": "engine lead",
+    "ruling": "A Casting Check is a Check that the acting combatant makes (1899), so a Hidden caster of a harmful Power without base damage dice makes it with Advantage."
+  },
+  {
+    "id": "cond.immobilized",
+    "status": "tested",
+    "tests": [
+      "cond.immobilized (1922): Speed 0\", with no Move, Shift, Climb, or Jump",
+      "cond.immobilized (1922): it does not stop an attack, Stand, or forced movement",
+      "cond.immobilized (1924): lasts to the end of their next activation, or until a rule removes it"
+    ],
+    "implementedBy": "engine lead"
+  },
+  {
+    "id": "cond.invisible",
+    "status": "implemented",
+    "tests": [
+      "cond.invisible (1928): not a target for LOS-based attacks or abilities, unless the attacker is adjacent or ignores it",
+      "cond.invisible (1928): Reach alone does not help at 2 squares",
+      "cond.invisible (1930): an adjacent attacker rolls base dice with Disadvantage, unless they ignore Invisible",
+      "cond.invisible (1932): areas still reach them, and damage does not end it",
+      "cond.invisible (1934): it needs no Cover or Darkness, and a Light Source does not touch it",
+      "cond.invisible (1934): ends after the first attack, harmful ability, or Push, whatever its result",
+      "cond.invisible (1934): it gives a harmful ability no Advantage: that benefit belongs to Hidden (1896)",
+      "cond.invisible (1934): ends after a Trip"
+    ],
+    "implementedBy": "engine lead"
+  },
+  {
+    "id": "cond.knocked-out",
+    "status": "tested",
+    "tests": [
+      "cond.knocked-out (1938): they cannot activate",
+      "cond.knocked-out (1938): they cannot take Reactions, although they keep their AP",
+      "cond.knocked-out (1938): never Engaged, and nobody is Engaged by them",
+      "cond.knocked-out (1938): they stay Prone until they Stand",
+      "cond.knocked-out (1940): damage to them follows 5.8",
+      "cond.knocked-out (1942): ends when HP rises above 0, and with nothing less"
+    ],
+    "implementedBy": "engine lead"
+  },
+  {
+    "id": "cond.poisoned",
+    "status": "tested",
+    "tests": [
+      "cond.poisoned (1946): the die at the end of the next activation, once, and not at the end of the round",
+      "cond.poisoned (1946): it is poison damage: AV does not reduce it, Immune does, and the condition still ends",
+      "cond.poisoned (1946): gained during an activation, it waits for the next one",
+      "cond.poisoned (1948): a rule that removes Poisoned removes it early",
+      "cond.poisoned (1954): Example, d4 and then d6: one d6 at the end of the next activation, then nothing"
+    ],
+    "implementedBy": "engine lead",
+    "ruling": "The game shows the die on the piece instead of placing one beside it (1952)."
+  },
+  {
+    "id": "cond.prone",
+    "status": "tested",
+    "tests": [
+      "cond.prone (1958): melee attacks have Advantage",
+      "cond.prone (1958): ranged weapon attacks from more than 2\" have Disadvantage, and from 2\" are normal",
+      "cond.prone (1958): no Block and no Parry, but Dodge",
+      "cond.prone (1958): 1 AP to Stand, which ends it",
+      "cond.prone (1960): a Monster is no longer Prone when its AI begins",
+      "cond.prone (1962): ends when a rule removes it"
+    ],
+    "implementedBy": "engine lead"
+  },
+  {
+    "id": "cond.silenced",
+    "status": "tested",
+    "tests": [
+      "cond.silenced (1966): no Power can be cast, but other abilities can be used",
+      "cond.silenced (1966): no ability that requires speech",
+      "cond.silenced (1968): lasts to the end of their next activation, or until a rule removes it"
+    ],
+    "implementedBy": "engine lead"
+  },
+  {
+    "id": "cond.sleeping",
+    "status": "tested",
+    "tests": [
+      "cond.sleeping (1972): they fall Prone at once, unless a rule prevents it",
+      "cond.sleeping (1972): no actions and no Reactions",
+      "cond.sleeping (1972): a melee attack rolls 1 more base die, and Advantage from Prone as well",
+      "cond.sleeping (1972): a ranged attack gets no more dice",
+      "cond.sleeping (1974): damage or HP loss wakes them, and they stay Prone; 0 damage does not",
+      "cond.sleeping (1974): an adjacent ally wakes them for 1 AP, and an enemy or a distant ally cannot",
+      "cond.sleeping (1974): lasts to the end of their next activation, in which no AP is spent",
+      "cond.sleeping (1974): with 0 AP they may still activate to end it",
+      "cond.sleeping (1976): Sleeping is not Resting: a Monster that sleeps or wakes leaves its Group as it was"
+    ],
+    "implementedBy": "engine lead"
+  },
+  {
+    "id": "cond.slowed",
+    "status": "tested",
+    "tests": [
+      "cond.slowed (1980): half Speed, rounded down, minimum 1\", and 0\" stays 0\"",
+      "cond.slowed (1980): it limits the Move itself",
+      "cond.slowed (1982): lasts to the end of their next activation, or until a rule removes it"
+    ],
+    "implementedBy": "engine lead"
+  },
+  {
+    "id": "cond.stunned",
+    "status": "tested",
+    "tests": [
+      "cond.stunned (1986): no actions and no Reactions",
+      "cond.stunned (1988): lasts to the end of their next activation, or until a rule removes it",
+      "cond.stunned (1988): that activation spends no AP, and afterward the AP pays for Reactions",
+      "cond.stunned (1988): with 0 AP they may still activate to end it"
+    ],
+    "implementedBy": "engine lead"
+  },
+  {
+    "id": "cond.weakened",
+    "status": "tested",
+    "tests": [
+      "cond.weakened (1992): attack damage rolls have Disadvantage, melee and ranged",
+      "cond.weakened (1992): Checks, and the damage of an ability that is not an attack, are normal (ruling R-04)",
+      "cond.weakened (1994): lasts to the end of their next activation, or until a rule removes it"
+    ],
+    "implementedBy": "engine lead",
+    "ruling": "A damaging Power or ability is not an attack (ruling R-04)."
+  }
+]

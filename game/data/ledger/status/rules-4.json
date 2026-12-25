@@ -1,0 +1,415 @@
+[
+  {
+    "id": "rule.4",
+    "status": "implemented",
+    "tests": [
+      "rule.4 (1164): a combatant with AP spends it on actions, and a Monster has none and no use of the list",
+      "rule.4 (1164): a Monster activates through its AI, and nobody is asked for its actions"
+    ],
+    "implementedBy": "engine lead",
+    "ruling": "A Monster has no AP and gets no button that costs AP. It acts only through Monster AI (1164)."
+  },
+  {
+    "id": "rule.4.battlefield-reference-table",
+    "status": "tested",
+    "tests": [
+      "rule.4.battlefield-reference-table (1168): each reminder is what the full rule does (1171, 1172)",
+      "rule.4.battlefield-reference-table (1173): a Knocked Out combatant is never Engaged and engages nobody, and Reach does not change Engagement",
+      "rule.4.battlefield-reference-table (1175): two sources of Cover give one Disadvantage",
+      "rule.4.battlefield-reference-table (1176): Light takes Darkness away and does nothing else",
+      "rule.4.battlefield-reference-table (1177): Darkness gives Cover against non-adjacent enemies and does not block LOS",
+      "rule.4.battlefield-reference-table (1181): a swimmer in Deep Water cannot be Prone",
+      "rule.4.battlefield-reference-table (1178): Difficult Terrain, Shallow Water, and Deep Water cost 2\" for 1\" (1180, 1181)",
+      "rule.4.battlefield-reference-table (1180): Shallow Water gives no Cover by itself",
+      "rule.4.battlefield-reference-table (1181): a swimmer in Deep Water has Disadvantage on attack damage",
+      "rule.4.battlefield-reference-table (1182): Cover Terrain is seen into near its edge, and not across its depth",
+      "rule.4.battlefield-reference-table (1183): Impassable Terrain gives Cover and leaves LOS open, and Blocking Terrain blocks LOS (1184)",
+      "rule.4.battlefield-reference-table (1186): a difference of 2\" is a higher elevation and gives Advantage, and 1\" is not",
+      "rule.4.battlefield-reference-table (1186): adjacency, Engagement, and melee distance also use the vertical separation",
+      "rule.4.battlefield-reference-table (1187): a rectangle affects exactly the squares of its size"
+    ],
+    "implementedBy": "engine lead",
+    "ruling": "1189 calls the table a navigation aid. The game keeps each row by the rule that the row names."
+  },
+  {
+    "id": "rule.4-1",
+    "status": "implemented",
+    "tests": [
+      "rule.4-1 (1193): actions come in any order, and Moves need not come together",
+      "rule.4-1 (1193): the same action may be repeated while its cost can be paid",
+      "rule.4-1 (1193): each repetition must meet the requirements again",
+      "rule.4-1 (1193): actions belong to the acting combatant, and others are only asked for Reactions",
+      "rule.4-1 (1195): the same 0 AP action only once during an activation, and again in the next",
+      "rule.4-1 (1195): a 0 AP action that prints another limit keeps that limit",
+      "rule.4-1 (1195): a 0 AP Reaction is not held to once an activation",
+      "rule.4-1 (1197): an action needs enough AP for its whole cost",
+      "rule.4-1 (1199): a Summon has no ability scores, so it cannot take Push, which needs a STR Check",
+      "rule.4-1 (1201): dropping held items costs no AP, and more than one can be dropped",
+      "rule.4-1 (1201): a dropped item lies in the space where its owner stood",
+      "rule.4-1 (1201): a carried objective marker is not dropped with the held items",
+      "rule.4-1 (1203): a Special Ability is open only to those who have it",
+      "rule.4-1 (1205): a passive and a triggered ability are no actions and cost no AP"
+    ],
+    "implementedBy": "engine lead",
+    "ruling": "Speaking and signalling need no button (1201). Dropping a held item costs 0 AP and may be repeated in one activation, because 1201 lets a combatant drop items, not one item once. A Summon without ability scores cannot take Push: no rule gives it a modifier for that action (1199), and the +0 of 506 is for a Check that it must make."
+  },
+  {
+    "id": "rule.4-2",
+    "status": "tested",
+    "tests": [
+      "rule.4-2 (1209): Move, Shift, Attack, Push, Trip, Stand, Hide, Spot, Wait, and Reload each cost 1 AP",
+      "rule.4-2 (1216): Push is a STR Check with Disadvantage that moves an adjacent combatant 2\" directly away",
+      "rule.4-2 (1216): a failed Push does nothing and its AP is spent",
+      "rule.4-2 (1216): Push takes any adjacent combatant, an ally too, and nobody 2\" away",
+      "rule.4-2 (1217): Trip is a Check with Disadvantage that makes the target Prone, at 12 and not at 11",
+      "rule.4-2 (1217): Trip uses STR or DEX",
+      "rule.4-2 (1217): Trip needs a weapon with Trip, and a target of the same Sz or smaller",
+      "rule.4-2 (1217): Trip works at the melee distance or the Range of its weapon"
+    ],
+    "implementedBy": "engine lead"
+  },
+  {
+    "id": "act.attack",
+    "status": "tested",
+    "tests": [
+      "act.attack (1215): 1 AP makes one melee attack",
+      "act.attack (1215): 1 AP makes one ranged attack"
+    ],
+    "implementedBy": "engine lead"
+  },
+  {
+    "id": "act.power",
+    "status": "tested",
+    "tests": [
+      "act.power (1218): uses one known Power for the AP and NRG that it lists",
+      "act.power (1218): a Power that is not known cannot be used"
+    ],
+    "implementedBy": "engine lead"
+  },
+  {
+    "id": "act.special-ability",
+    "status": "tested",
+    "tests": [
+      "act.special-ability (1220): costs what the ability lists, 0 AP included"
+    ],
+    "implementedBy": "engine lead"
+  },
+  {
+    "id": "act.stand",
+    "status": "tested",
+    "tests": [
+      "act.stand (1221): 1 AP removes Prone from yourself",
+      "act.stand (1221): there is nothing to do for someone who is not Prone"
+    ],
+    "implementedBy": "engine lead"
+  },
+  {
+    "id": "act.wait",
+    "status": "tested",
+    "tests": [
+      "act.wait (1225): an activation must spend at least 1 AP, and 1 AP for Wait is enough",
+      "act.wait (1225): the AP that is left waits for Reactions"
+    ],
+    "implementedBy": "engine lead"
+  },
+  {
+    "id": "rule.4-2-1",
+    "status": "tested",
+    "tests": [
+      "rule.4-2-1 (1230): an allied Summon cannot Interact, Spot, or Hide, and can Move, Shift, and attack",
+      "rule.4-2-1 (1230): an allied Summon takes no Reactions, although it keeps its AP"
+    ],
+    "implementedBy": "engine lead",
+    "ruling": "The limits of 2.5.1 hold: no Interact, Spot, Hide, or Reaction. Waking an ally is an Interact (1240), so an allied Summon cannot do that either."
+  },
+  {
+    "id": "act.interact",
+    "status": "tested",
+    "tests": [
+      "act.interact (1236): 1 AP works an adjacent and visible object, and with no Check listed it succeeds (1242)",
+      "act.interact (1236): not from 2\" away",
+      "act.interact (1236): not an object around a corner that hides it",
+      "act.interact (1242): a listed Check decides between success and failure",
+      "act.interact (1240): removes Sleeping from an adjacent ally",
+      "act.interact (1240): an enemy cannot wake a combatant this way",
+      "act.interact (1244): not a carried item"
+    ],
+    "implementedBy": "engine lead",
+    "ruling": "Every object lists what Interact does to it, and each possibility is its own button (1238)."
+  },
+  {
+    "id": "act.hide",
+    "status": "implemented",
+    "tests": [
+      "act.hide (1250): 1 AP and no Check, outside the LOS of every enemy",
+      "act.hide (1250): one enemy with LOS and no Cover in the way is enough to prevent it",
+      "act.hide (1251): with Cover from every enemy that has LOS, and nobody within 2\"",
+      "act.hide (1251): Cover from one enemy does not help against another",
+      "act.hide (1251): an enemy within 2\" prevents it, also when that enemy has no LOS but another one has",
+      "act.hide (1253): Cover from a combatant on the sight line does not count",
+      "act.hide (1255): not while Engaged, whatever the Cover and the Hide distance",
+      "act.hide (1257): not while carrying a Light Source"
+    ],
+    "implementedBy": "engine lead",
+    "ruling": "Read literally: an enemy within the Hide distance prevents the second condition even when that enemy has no LOS (1251). Losing Hidden later is different, because it needs LOS as well."
+  },
+  {
+    "id": "act.spot",
+    "status": "tested",
+    "tests": [
+      "act.spot (1263): 1 AP and a Check of 12 remove Hidden",
+      "act.spot (1267): on a failure nothing happens",
+      "act.spot (1267): uses the higher of INT and SPI",
+      "act.spot (1265): within 12\" and in LOS",
+      "act.spot (1265): only a Hidden enemy",
+      "act.spot (1269): whoever is spotted cannot become Hidden again until the end of the round",
+      "act.spot (1273): cannot be used on objects",
+      "act.spot (1275): does not remove Invisible"
+    ],
+    "implementedBy": "engine lead",
+    "ruling": "1271 is advice to whoever places the terrain. It changes nothing during play."
+  },
+  {
+    "id": "act.read-scroll",
+    "status": "tested",
+    "tests": [
+      "act.read-scroll (1279): 1 AP uses an equipped scroll, with a Casting Check and no NRG, and destroys it",
+      "act.read-scroll (1279): a Hireling and a Summon cannot",
+      "act.read-scroll (1281): a scroll marked as a Reaction is read on its trigger, and still costs 1 AP"
+    ],
+    "implementedBy": "engine lead",
+    "ruling": "A Reaction scroll is offered on its trigger and has no button during its reader's own activation (1281)."
+  },
+  {
+    "id": "act.reload",
+    "status": "implemented",
+    "tests": [
+      "act.reload (1289): the weapon begins reloaded, and after a ranged attack it cannot attack until 1 AP reloads it",
+      "act.reload (1287): only a weapon that has been fired since it was last reloaded",
+      "act.reload (1289): each weapon has its own Reload, and an empty one stays empty into the next round",
+      "act.reload (1289): a Reaction that grants a ranged attack needs the weapon reloaded",
+      "act.reload (1291): a Monster attack ignores Reload, and a Hireling whose profile lists none needs none",
+      "act.reload (1291): the Crossbowman, whose profile lists Reload, must reload"
+    ],
+    "implementedBy": "engine lead",
+    "ruling": "The button appears only for a weapon that has been fired. A Reaction that grants a ranged attack is not offered when the only weapon for it is empty (1289)."
+  },
+  {
+    "id": "rule.4-4",
+    "status": "tested",
+    "tests": [
+      "rule.4-4 (1295): Speed is the distance of one Move action"
+    ],
+    "implementedBy": "engine lead"
+  },
+  {
+    "id": "rule.4-4-1",
+    "status": "tested",
+    "tests": [
+      "rule.4-4-1 (1301): a Move that leaves an enemy melee distance triggers Reflex Attack",
+      "rule.4-4-1 (1301): a Move within the melee distance does not",
+      "rule.4-4-1 (1302): a Shift does not",
+      "rule.4-4-1 (1303): a Climb does",
+      "rule.4-4-1 (1304): a Jump does",
+      "rule.4-4-1 (1305): Push, Pull, and Slide do not (1306, 1307)",
+      "rule.4-4-1 (1308): a flying Move does",
+      "rule.4-4-1 (1309): Teleportation does not"
+    ],
+    "implementedBy": "engine lead"
+  },
+  {
+    "id": "act.move",
+    "status": "tested",
+    "tests": [
+      "act.move (1313): 1 AP moves up to Speed, and less is allowed",
+      "act.move (1317): a Prone combatant may move, and cannot Climb or Jump until they Stand",
+      "act.move (1319): through allies and not through enemies",
+      "act.move (1319): through a Hidden enemy, which ends its Hidden before the movement goes on (1892)",
+      "act.move (1319): a Small combatant passes a Large enemy, and nobody passes a Medium one",
+      "act.move (1321): cannot end on another combatant, on Impassable Terrain, or on Blocking Terrain",
+      "act.move (1321): neither ends on a marker nor crosses it, unless the marker",
+      "act.move (1323): the Reflex Attack comes at the last square within reach, before the Move goes on",
+      "act.move (1325): Fly uses the Fly Speed, not the ground Speed",
+      "act.move (1325): a flight ignores ground terrain and Impassable Terrain, and passes combatants",
+      "act.move (1325): a flight does not pass Blocking Terrain, and does not end on Impassable Terrain or in an occupied space",
+      "act.move (1325): each 1\" of height uses 1\" of Fly Speed",
+      "act.move (1325): a flight that ends without support becomes a fall"
+    ],
+    "implementedBy": "engine lead"
+  },
+  {
+    "id": "rule.4-4-3",
+    "status": "tested",
+    "tests": [
+      "rule.4-4-3 (1329): 1\" for an orthogonal square and 1.5\" for a diagonal one, without rounding",
+      "rule.4-4-3 (1331): no square that overlaps a combatant or terrain that this movement cannot cross",
+      "rule.4-4-3 (1333): no diagonal between two closed squares, whether terrain or enemies close them",
+      "rule.4-4-3 (1335): a Large combatant pays the highest cost under its footprint, and all of it must fit",
+      "rule.4-4-3 (1337): Speed 5\", one orthogonal and two diagonal squares are 4\", then an orthogonal square and not a diagonal one"
+    ],
+    "implementedBy": "engine lead",
+    "ruling": "A marker closes its square to walkers until it is picked up, claimed, or removed, unless its own rule lets combatants overlap it (1321, 1331). The game has Grid Mode only."
+  },
+  {
+    "id": "act.shift",
+    "status": "tested",
+    "tests": [
+      "act.shift (1341): 1 AP for 1\", without a Reflex Attack, out of an enemy melee distance",
+      "act.shift (1343): a diagonal square costs 1\" of the Shift, and 2 squares are too far",
+      "act.shift (1347): not into Impassable or Blocking Terrain, or an occupied space",
+      "act.shift (1347): 1\" does not pay for Difficult Terrain",
+      "act.shift (1345): a granted Shift of 2\" follows the same rules",
+      "act.shift (1347): hazards apply",
+      "act.shift (1349): no Climb, no Jump, and no change of elevation that would need one"
+    ],
+    "implementedBy": "engine lead"
+  },
+  {
+    "id": "rule.4-4-5",
+    "status": "implemented",
+    "tests": [
+      "rule.4-4-5 (1353): places a combatant past terrain and enemies, without a Reflex Attack",
+      "rule.4-4-5 (1355): the destination must be legal, supported, and within the distance",
+      "rule.4-4-5 (1355): a listed LOS requirement holds",
+      "rule.4-4-5 (1355): empty air is open to those who can fly",
+      "rule.4-4-5 (1355): the hazard of the destination applies after placement, and intervening terrain does not"
+    ],
+    "implementedBy": "engine lead",
+    "ruling": "Someone who can fly may choose empty air as the destination (1355). Nobody stays in the air after that, so a fall follows (1325)."
+  },
+  {
+    "id": "rule.4-4-6",
+    "status": "implemented",
+    "tests": [
+      "rule.4-4-6 (1361): Push X\" moves the target up to X\" away from the source",
+      "rule.4-4-6 (1363): Pull X\" moves the target up to X\" toward the source",
+      "rule.4-4-6 (1369): every square of a Push increases the distance from the source, and the controller chooses among them",
+      "rule.4-4-6 (1369): the controller chooses each square, so that a Push of 3\" may turn a corner",
+      "rule.4-4-6 (1369): every square of a Pull decreases the distance",
+      "rule.4-4-6 (1365): a Slide goes in the direction that the effect names or its controller chooses",
+      "rule.4-4-6 (1371): the target goes as far as it can and stops at the last legal position",
+      "rule.4-4-6 (1373): terrain or a combatant that stops the target early is a Collision, without damage of its own",
+      "rule.4-4-6 (1373): a rule that names Collision damage deals it, and only on a Collision",
+      "rule.4-4-6 (1373): running out of movement in Difficult Terrain is no Collision",
+      "rule.4-4-6 (1373): a rise that the target cannot be moved up stops it, and is no Collision",
+      "rule.4-4-6 (1375): the edge of the battlefield stops the target, and is neither a Collision nor a fall",
+      "rule.4-4-6 (1377): a pit does not stop the target, and falling is no Collision",
+      "rule.4-4-6 (1379): a hazard on the way resolves after the movement has ended",
+      "rule.4-4-6 (1359): never triggers Reflex Attack",
+      "rule.4-4-6 (1381): pushed 3\" toward a ledge 2\" away, a Skeleton moves 2\" and then falls"
+    ],
+    "implementedBy": "engine lead",
+    "ruling": "1367 is for Tabletop Mode, and the game has Grid Mode only. In Grid Mode the controller chooses every square, so that a path may bend while each square is farther from the source or nearer to it (1369). Coming to a stop beside whoever pulls is a Collision with that combatant (1373)."
+  },
+  {
+    "id": "rule.4-4-7",
+    "status": "tested",
+    "tests": [
+      "rule.4-4-7 (1387): Difficult Terrain costs 2\" for 1\", and 3\" for a diagonal square (901)",
+      "rule.4-4-7 (1385): Push, Pull, and Slide pay for terrain from their own distance",
+      "rule.4-4-7 (1387): only the highest cost applies to the same 1\" of movement",
+      "rule.4-4-7 (1387): a Climb onto Difficult Terrain does not pay both costs for the same 1\"",
+      "rule.4-4-7 (1389): Teleportation ignores the terrain between and applies that of the destination"
+    ],
+    "implementedBy": "engine lead"
+  },
+  {
+    "id": "rule.4-4-8",
+    "status": "tested",
+    "tests": [
+      "rule.4-4-8 (1393): each 1\" climbed costs 2\" of movement",
+      "rule.4-4-8 (1395): a STR Check of 12 takes the climber to the destination",
+      "rule.4-4-8 (1395): on a failure the climber stays, falls Prone, and the movement ends",
+      "rule.4-4-8 (1395): the cost may not exceed the movement that is left",
+      "rule.4-4-8 (1399): a surface without handholds cannot be climbed",
+      "rule.4-4-8 (1399): Terrain Type does not prevent a Climb"
+    ],
+    "implementedBy": "engine lead",
+    "ruling": "The square at the top costs its 1\" as well as the 2\" for each 1\" of height. The printed text gives only the cost of the height (1393). A Climb always starts on a surface, so that the fall in 1395 cannot happen."
+  },
+  {
+    "id": "rule.4-4-9",
+    "status": "tested",
+    "tests": [
+      "rule.4-4-9 (1403): 2\" for each 1\", so that 2 squares cost 4\" and 3 squares 6\" (1411)",
+      "rule.4-4-9 (1411): a diagonal square costs 3\"",
+      "rule.4-4-9 (1405): a DEX Check of 12 lands at the declared point, and the Move goes on with what is left",
+      "rule.4-4-9 (1405): a failure ends at the last legal point before the gap, Prone",
+      "rule.4-4-9 (1405): a failure that ends lower than the start is also a fall from the starting elevation",
+      "rule.4-4-9 (1407): a Jump gains at most 1\" of elevation",
+      "rule.4-4-9 (1409): crosses a hazard without entering it, and suffers it at the landing point",
+      "rule.4-4-9 (1409): crosses low obstacles, and never ends in an illegal position"
+    ],
+    "implementedBy": "engine lead"
+  },
+  {
+    "id": "rule.4-4-10",
+    "status": "tested",
+    "tests": [
+      "rule.4-4-10 (1419): 1 HP for every full 1\" beyond the first, and then Prone",
+      "rule.4-4-10 (1419): a fall of 1\" costs no HP, and still ends Prone",
+      "rule.4-4-10 (1421): AV does not reduce it, and it is no damage of any type",
+      "rule.4-4-10 (1417): the first surface below is used, or else the nearest legal point below",
+      "rule.4-4-10 (1417): among equally near points, the controller of the effect that caused the fall chooses",
+      "rule.4-4-10 (1423): a fall is not movement and triggers no Reflex Attack"
+    ],
+    "implementedBy": "engine lead"
+  },
+  {
+    "id": "rule.4-5",
+    "status": "implemented",
+    "tests": [
+      "rule.4-5 (1427): a Reaction may be taken in the reacting combatant",
+      "rule.4-5 (1429): a Reaction needs enough unspent AP",
+      "rule.4-5 (1435): Dodge is paid at once, also when the attack then misses",
+      "rule.4-5 (1435): Block and Parry are paid at once too",
+      "rule.4-5 (1441): Conviction commits 1 AP before the dice, and spends it when a retained base die shows 1",
+      "rule.4-5 (1441): when no base die shows 1, the committed AP is released",
+      "rule.4-5 (1433): a released commitment does not use up a limited use, and a resolved one does",
+      "rule.4-5 (1433): a delayed Reaction Power commits AP and NRG, and makes its Casting Check when its trigger occurs (1435)",
+      "rule.4-5 (1441): it cannot wait for the dice, and it cannot be changed for another Reaction",
+      "rule.4-5 (1433): committed AP can still be lost, and then the Reaction does not come",
+      "rule.4-5 (1433): committed AP cannot be spent on another Reaction",
+      "rule.4-5 (1437): a granted attack has its own declaration window",
+      "rule.4-5 (1437): neither a Total Miss nor a Luck reroll opens a new window",
+      "rule.4-5 (1439): one Reaction to an ability with two damage effects covers both, from one pool",
+      "rule.4-5 (1443): Monsters and allied Summons take no Reactions",
+      "rule.4-5 (1443): an allied Summon reacts when a rule grants it Reactions",
+      "rule.4-5 (1443): Heroes and Hirelings react whenever a rule allows it",
+      "rule.4-5 (1445): more than one Reaction in a round, each to another source",
+      "rule.4-5 (1445): only one Reaction to the same action, those that grant an action included",
+      "rule.4-5 (1447): the Cleric who Dodges an Ogre gets no other protection from that attack, and may react to another one",
+      "rule.4-5 (1449): two allies cannot both protect the same combatant, and the second pays nothing",
+      "rule.4-5 (1449): a Reaction to the attacker",
+      "rule.4-5 (1451): another combatant may still react to the source, if they do not modify it",
+      "rule.4-5 (1453): an effect that lasts from an earlier Reaction applies to later sources, and leaves the limit free"
+    ],
+    "implementedBy": "engine lead",
+    "ruling": "When several Reactions would be possible, each side declares one at a time until it declines, and redirection comes first (R-34). The player who controls a side chooses for everyone on it, so that the choice of 1449 is made by picking one Reaction. The game asks before every roll that a Reaction must precede, because nobody can interrupt it by speaking up."
+  },
+  {
+    "id": "rule.4-5.declaration-timing",
+    "status": "tested",
+    "tests": [
+      "rule.4-5.declaration-timing (1431): every Reaction is declared before the first damage die",
+      "rule.4-5.declaration-timing (1431): redirection comes first, and then the final target is confirmed",
+      "rule.4-5.declaration-timing (1431): a source without a declaration step pauses before its first damage die",
+      "rule.4-5.declaration-timing (1431): or before it applies fixed HP loss"
+    ],
+    "implementedBy": "engine lead"
+  },
+  {
+    "id": "rule.4-6",
+    "status": "implemented",
+    "tests": [
+      "rule.4-6 (1457): a target must be legal when the action is declared, and a refused action costs nothing",
+      "rule.4-6 (1463): an action whose target is no longer legal when it resolves has no effect, and its AP stays spent",
+      "rule.4-6 (1459): distance, LOS, and the kind of target decide what is legal, and no LOS is asked where the rule asks none",
+      "rule.4-6 (1461): a Climb or a Jump without a legal destination cannot be attempted, and no Check is made",
+      "rule.4-6 (1465): a Move that a Reaction interrupts ends where the Reaction was triggered, and its AP is not returned",
+      "rule.4-6 (1465): a Move whose path a Reaction has closed ends where the mover is"
+    ],
+    "implementedBy": "engine lead",
+    "ruling": "The game checks a declaration before it is confirmed. An illegal one cannot be made and costs nothing, which stands for the abandoned declaration of 1463."
+  }
+]

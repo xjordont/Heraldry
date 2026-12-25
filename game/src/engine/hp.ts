@@ -4,7 +4,7 @@ import { dodgeArgs, dodgeResult, limitKey, openSrc, runEffect, waiting, ctx, typ
 import { C } from './content.ts';
 import { ability, amount, flag, hasCond, maxHp, mods, named, spend, sum, touch, type Applied, type Part } from './query.ts';
 import { rollNumber, tally, type DieR, type Rolled } from './roll.ts';
-import { abilityMod, addCond, clampPools, endCond, gear, hasTrait, profile, sideOrder, touchUsed } from './unit.ts';
+import { abilityMod, addCond, clampPools, endCond, gear, hasTrait, profile, revive, risen, sideOrder, touchUsed } from './unit.ts';
 import { PHYSICAL, type DmgType, type Src, type State, type Uid, type Unit } from './types.ts';
 
 export interface DmgArgs {
@@ -38,7 +38,8 @@ export function avPlan(s: State, u: Unit, src: Src | null, by: Uid, block: boole
   const dice = (n: number, d: number, why: string, item: 'chest' | 'shield'): void => { if (n <= 0) return; const master = flag(s, 'custom', u.id, { ...c, e: { k: `masterAd:${item}` } }) && !u.used[`round:masterwork:${item}`]; for (let i = 0; i < n; i++) out.dice.push({ d, why, item, master }); };
   if (u.av) { out.n += u.av; out.parts.push({ n: u.av, why: 'AV', ent: u.key }); }
   if (gr.chest) {
-    const a = gr.chest, n = a.av + a.adFlat + (a.plus ?? 0), more: Part[] = [];
+    // `adFlat` already holds Enchanted +X, which adds to AD rolls (3775): `plus` only repeats it.
+    const a = gr.chest, n = a.av + (a.adN ? a.adFlat : 0), more: Part[] = [];
     dice(a.adN, a.ad, a.name, 'chest');
     const ad = a.adN ? sum(s, 'ad', u.id, c, more) : 0;
     out.parts.push({ n: n + ad, why: a.name, ent: a.id }, ...more.map((p) => ({ ...p, n: 0 })));
@@ -105,7 +106,7 @@ function parryRoll(g: G, u: Unit, w: number): { total: number; fumble: boolean; 
   if (hasTrait(p, 'masterwork') && !u.used[`round:masterwork:${w}`]) { const x = ds.find((y) => y.r === 1); if (x) { x.was = 1; x.r = g.d(x.d, `Parry (${p.name}, Masterwork)`); u.used[`round:masterwork:${w}`] = 1; } }
   const fumble = ds.every((x) => x.r === 1), max = ds.some((x) => x.r === x.d);
   if (!fumble) for (const x of ds.slice()) if (x.r === x.d) { let e = roll('explode'), k = 0; while (e.r === e.d && ++k < 60) e = roll('explode'); }
-  const mod = abilityMod(s, u, p.ab === 'DEX' ? 'DEX' : 'STR') + p.flat.reduce((a, f) => a + f.n, 0) + sum(s, 'custom', u.id, { src, e: { k: 'parry' } });
+  const mod = abilityMod(s, u, p.ab === 'DEX' ? 'DEX' : 'STR') + p.flat.reduce((a, f) => a + f.n, 0) + p.plus + sum(s, 'custom', u.id, { src, e: { k: 'parry' } });
   return { total: ds.reduce((a, x) => a + x.r, 0) + mod, fumble, max, type: t.type, dice: ds, mod, name: p.name };
 }
 /** 5.5.3: only Martial Supremacy, or a rule that says so, adds dice to a Parry. */
@@ -207,22 +208,29 @@ defOps({
           if (blk) g.emit('block', { u: u.id, src: a.sid });
           if (full) g.fire('blocked', { u: u.id, by: a.by, src: a.sid, e: { n: n - left, kind: blk ? 'block' : 'av' } });
         }
-        // Other flat reductions, the most restricted first.
-        const cut = (n: number, types: string[] | null, why: string): number => { let left = n; for (const p of parts) if (p.n > 0 && left > 0 && (!types || types.includes(p.type) || (types.includes('physical') && PHYSICAL.has(p.type)))) { const k = Math.min(p.n, left); p.n -= k; p.red += k; left -= k; } if (n > left) g.emit('note', { k: 'reduced', u: u.id, src: a.sid, n: n - left, why }); return n - left; };
-        const reds = mods(s, 'reduce', u.id, { src, tgt: a.by, by: a.by }).sort((x, y) => (x.m.type ? 0 : 1) - (y.m.type ? 0 : 1));
-        const used: Applied[] = [], kept: Record<string, number> = {};
-        for (const m of reds) { if (!parts.some((p) => p.n > 0)) break; const n = m.m.dice ? rollNumber(g, String(m.m.raw), m.en.r.name, m.c, { u: u.id, ent: m.en.r.ent }) + (m.en.inst?.v?.['+reduce'] ?? 0) : amount(m); const k = cut(n, m.m.type ? m.m.type.split(' ') : null, m.en.r.name); if (k) { used.push(m); kept[m.m.path] = n - k; } }
-        spend(s, used);
+        // Other flat reductions, of rules and of Reactions alike. The order is free (1509): what fits the fewest of these types goes first, which leaves the least damage.
+        const fits = (p: { type: DmgType }, types: string[] | null): boolean => !types || types.includes(p.type) || (types.includes('physical') && PHYSICAL.has(p.type));
+        const cut = (n: number, types: string[] | null, why: string): number => { let left = n; for (const p of parts) if (p.n > 0 && left > 0 && fits(p, types)) { const k = Math.min(p.n, left); p.n -= k; p.red += k; left -= k; } if (n > left) g.emit('note', { k: 'reduced', u: u.id, src: a.sid, n: n - left, why }); return n - left; };
+        const width = (types: string[] | null): number => (types ? parts.filter((p) => p.n > 0 && fits(p, types)).length : 99);
+        const used: Applied[] = [], kept: Record<string, number> = {}, reds: { w: number; f: () => void }[] = [];
+        for (const m of mods(s, 'reduce', u.id, { src, tgt: a.by, by: a.by })) {
+          const types = m.m.type ? m.m.type.split(' ') : null;
+          reds.push({ w: width(types), f: () => { if (!parts.some((p) => p.n > 0)) return; const n = m.m.dice ? rollNumber(g, String(m.m.raw), m.en.r.name, m.c, { u: u.id, ent: m.en.r.ent }) + (m.en.inst?.v?.['+reduce'] ?? 0) : amount(m); const k = cut(n, types, m.en.r.name); if (k) { used.push(m); kept[m.m.path] = n - k; } } });
+        }
         a.reds = [];
         if (src) src.rx.forEach((d, i) => {
           if (d.k !== 'reduce' || !(d.for === u.id || d.v?.area || d.for < 0)) return;
-          const rr = C.reacts.get(d.r)!;
-          if (src.pool[u.id] === undefined) { const c = ctx({ self: d.u, tgt: u.id, by: a.by, src: src.id }); src.pool[u.id] = rollNumber(g, String(d.v!.roll), rr.name, { s, self: c.self, tgt: c.tgt, by: c.by, own: c.own, it: -1, src, v: undefined }, { u: d.u, ent: rr.rule.ent }); }
-          const k = cut(src.pool[u.id], (d.v?.types as string[] | null) ?? null, rr.name);
-          src.pool[u.id] -= k;
-          (d.v ??= {}).cut = Number(d.v.cut ?? 0) + k;
-          if (rr.prog) a.reds.push({ i, n: k });
+          const rr = C.reacts.get(d.r)!, types = (d.v?.types as string[] | null) ?? null;
+          reds.push({ w: width(types), f: () => {
+            if (src.pool[u.id] === undefined) { const c = ctx({ self: d.u, tgt: u.id, by: a.by, src: src.id }); src.pool[u.id] = rollNumber(g, String(d.v!.roll), rr.name, { s, self: c.self, tgt: c.tgt, by: c.by, own: c.own, it: -1, src, v: undefined }, { u: d.u, ent: rr.rule.ent }); }
+            const k = cut(src.pool[u.id], types, rr.name);
+            src.pool[u.id] -= k;
+            (d.v ??= {}).cut = Number(d.v.cut ?? 0) + k;
+            if (rr.prog) a.reds.push({ i, n: k });
+          } });
         });
+        for (const x of reds.sort((x, y) => x.w - y.w)) x.f();
+        spend(s, used);
         for (const p of parts) if (p.n > 0) { const m = mult(s, u, p.type, src, a.by); p.mult = m.m; p.n = Math.floor(p.n * m.m); }
         const half = mods(s, 'reduce', u.id, { src, tgt: a.by, by: a.by, e: { k: 'half' } }).filter((m) => m.m.type === 'half');
         if (half.length) { for (const p of parts) p.n = Math.floor(p.n / 2); spend(s, half); }
@@ -336,6 +344,7 @@ defOps({
         addCond(g, u, 'knockedOut', { by });
         addCond(g, u, 'prone', { by });
         if (u.acting) (u.x ??= {}).cut = 1;
+        LEAVE.down(g, u);
         f.step = 1;
         g.fire('zeroAfter', { u: u.id, by, src: f.v.sid });
         if (by >= 0) g.fire('defeats', { u: by, tgt: u.id, src: f.v.sid });
@@ -368,7 +377,8 @@ defOps({
     const again: number[] = [];
     let nat = g.d(20, 'Injuries Roll'), n = Math.max(1, Math.min(20, nat + bonus));
     if (n >= 3 && n <= 19 && u.injuries.includes(n)) {
-      if (u.injuries.filter((x) => x >= 3 && x <= 19).length >= 17) { g.emit('injury', { u: u.id, nat, n, again, none: true }); return g.pop(); }
+      // None is left for them, or none that this modifier can reach.
+      if (!Array.from({ length: 20 }, (_, i) => Math.max(1, Math.min(20, i + 1 + bonus))).some((x) => x >= 3 && x <= 19 && !u.injuries.includes(x))) { g.emit('injury', { u: u.id, nat, n, again, none: true }); return g.pop(); }
       do { again.push(n); nat = g.d(20, 'Injuries Roll (reroll)'); n = Math.max(1, Math.min(20, nat + bonus)); } while (n <= 2 || n === 20 || u.injuries.includes(n));
     }
     g.emit('injury', { u: u.id, nat, n, again, ent: `inj.${n}` });
@@ -378,8 +388,8 @@ defOps({
     if (n === 2) { (u.x ??= {}).artery = s.round + 1; return; }
     if (n === 3) { (u.x ??= {}).bowel = 1; return; }
     if (n <= 8) return;
-    const back = (hp: number): void => { u.hp = Math.max(1, Math.min(maxHp(s, u), hp)); touch(s); endCond(g, u, 'knockedOut', { why: 'injury' }); if (!hasCond(u, 'cursed')) endCond(g, u, 'bleeding', { why: 'HP restored' }); g.emit('heal', { u: u.id, n: u.hp, was: 0, now: u.hp, max: maxHp(s, u), ent: `inj.${n}` }); };
-    if (n === 20) { back(Math.floor(maxHp(s, u) / 2)); endCond(g, u, 'prone', { why: 'Stands' }); (u.x ??= {}).surge = 1; return; }
+    const back = (hp: number): void => { u.hp = Math.max(1, Math.min(risen(s, u), hp)); revive(g, u, 'injury'); if (!hasCond(u, 'cursed')) endCond(g, u, 'bleeding', { why: 'HP restored' }); g.emit('heal', { u: u.id, n: u.hp, was: 0, now: u.hp, max: maxHp(s, u), ent: `inj.${n}` }); };
+    if (n === 20) { back(Math.floor(risen(s, u) / 2)); endCond(g, u, 'prone', { why: 'Stands' }); (u.x ??= {}).surge = 1; return; }
     back(1);
     if (n === 9) addCond(g, u, 'stunned', { by: -1, ent: 'inj.9' });
     if (n >= 15) { endCond(g, u, 'prone', { why: 'Stands' }); if (n === 15) addCond(g, u, 'bleeding', { by: -1, ent: 'inj.15' }); }
@@ -395,7 +405,8 @@ export function wound(g: G, u: Unit, n: number): boolean {
   return false;
 }
 /** Called when a combatant leaves play for good. battle.ts adds what follows: objectives, groups, coins, and the end of the battle. */
-export const LEAVE: { gone: (g: G, u: Unit, how: string, by: Uid) => void } = { gone: () => {} };
+/** Set by battle.ts and the scenario module: what follows when someone leaves play, when a Hero falls to 0 HP, and when a Monster is defeated by someone. */
+export const LEAVE: { gone: (g: G, u: Unit, how: string, by: Uid) => void; down: (g: G, u: Unit) => void; kill: (g: G, u: Unit, by: Uid) => void } = { gone: () => {}, down: () => {}, kill: () => {} };
 export function die(g: G, u: Unit, why: string): void {
   if (u.at === 'dead') return;
   g.emit('death', { u: u.id, why, sq: u.sq });
@@ -405,6 +416,7 @@ export function die(g: G, u: Unit, why: string): void {
 }
 export function defeat(g: G, u: Unit, by: Uid, sid: number): void {
   g.emit('defeat', { u: u.id, by, src: sid, cv: u.mon && !u.mon.noCv ? u.mon.cv : 0, sq: u.sq });
+  LEAVE.kill(g, u, by);
   leave(g, u, u.kind === 'monster' || u.kind === 'npc' ? 'dead' : 'gone', by);
 }
 /** Takes a combatant off the board for good. */

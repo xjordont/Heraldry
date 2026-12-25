@@ -38,11 +38,15 @@ export const broken = new Map<string, string>();
 export async function ready(...need: string[]): Promise<Db> {
   if (!db) {
     db = await loadDb();
-    const dir = join(import.meta.dirname, '../data/effects'), b: Required<Batches> = { effects: [], customs: [] };
+    const dir = join(import.meta.dirname, '../data/effects'), b: Required<Batches> = { effects: [], customs: [], scenarios: [] };
     let files: string[] = [];
     try { files = readdirSync(dir).filter((f) => f.endsWith('.ts')).sort(); } catch { /* no batches yet */ }
     for (const f of files) {
       try { const m = (await import(/* @vite-ignore */ join(dir, f))) as { default: unknown }; (f.endsWith('.custom.ts') ? b.customs : b.effects).push([f, m.default]); } catch (e) { broken.set(f.replace(/(\.custom)?\.ts$/, ''), String((e as Error).message)); }
+    }
+    const scn = join(import.meta.dirname, '../src/scenarios');
+    for (const f of readdirSync(scn).filter((x) => x.endsWith('.scn.ts')).sort()) {
+      try { b.scenarios.push([f, ((await import(/* @vite-ignore */ join(scn, f))) as { default: unknown }).default]); } catch (e) { broken.set(f.replace(/\.scn\.ts$/, ''), String((e as Error).message)); }
     }
     for (const p of init(db.raw as never, b)) broken.set(p.slice(0, p.indexOf(':')), `${broken.get(p.slice(0, p.indexOf(':'))) ?? ''}\n${p}`);
   }

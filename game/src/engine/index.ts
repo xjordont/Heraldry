@@ -18,9 +18,12 @@ import './hp.ts';
 import './move.ts';
 import './ops.ts';
 import './summon.ts';
+import '../monsters/index.ts';
+import { SETUP, begin } from './start.ts';
+import { loadScenarios } from '../scenarios/index.ts';
 import type { Decision, EffectFile, Ev, GameOptions, State, StepResult } from './types.ts';
 
-export interface Batches { effects?: [string, unknown][]; customs?: [string, unknown][] }
+export interface Batches { effects?: [string, unknown][]; customs?: [string, unknown][]; scenarios?: [string, unknown][] }
 export let DATA: Adapted;
 /** Loads the data and every batch of effects. Returns what could not be read: an empty list in a finished game. */
 export function init(raw: Raw, b: Batches = {}): string[] {
@@ -29,7 +32,9 @@ export function init(raw: Raw, b: Batches = {}): string[] {
   const c = new Content();
   setContent(c);
   c.names = DATA.names;
-  const customs = (b.customs ?? []).map(([f, x]) => [f, x as CustomFile] as const);
+  const scn = loadScenarios(raw, b.scenarios ?? []);
+  c.problems.push(...scn.problems);
+  const customs = [...(b.customs ?? []), ...scn.customs].map(([f, x]) => [f, x as CustomFile] as const);
   for (const [f, x] of customs) {
     for (const k in x.fns ?? {}) { if (c.customFns[k]) c.problems.push(`${f}: function "${k}" is defined twice`); c.customFns[k] = x.fns![k]; }
     for (const k in x.rules ?? {}) c.customRules.set(k, x.rules![k]);
@@ -38,7 +43,7 @@ export function init(raw: Raw, b: Batches = {}): string[] {
   for (const p in CORE_PROGS) c.addProg(p, 'rule.8-2', CORE_PROGS[p]);
   c.load(CORE);
   c.load(DATA.params);
-  for (const [, x] of b.effects ?? []) c.load(x as EffectFile);
+  for (const [, x] of [...(b.effects ?? []), ...scn.effects]) c.load(x as EffectFile);
   // Every poison is applied in the same way: 1 AP, and one weapon in the hands (7.14.1).
   for (const id of c.names.keys()) if (id.startsWith('psn.') && c.rules.has(id) && !c.uses.has(id)) c.uses.set(id, c.addAct(`${id}#use`, id, { id: 'use', cost: { ap: 1 }, harmful: false, target: [{ t: 'item', if: "n('held') == 1", label: 'Choose the weapon to coat' }], do: [{ op: 'custom', fn: 'coat' }] }));
   return c.problems;
@@ -63,18 +68,6 @@ export function step(s: State, d: Decision): StepResult {
   const events = advance(t, d);
   return { state: t, events, next: t.ask };
 }
-/** Runs a prepared state to its first question. */
-export function begin(s: State): StepResult {
-  if (!s.stack.length) s.stack.push({ op: 'battle', step: 0, v: {} });
-  const g = new G(s);
-  g.listens = (h) => listens(s, h);
-  run(g);
-  return { state: s, events: g.ev, next: s.ask };
-}
-/** Set by the scenario module: maps, objects, Monsters, roles, and deployment (10.5). */
-export const SETUP: { build: (s: State, setup: BattleSetup) => void; map: (o: GameOptions, setup: BattleSetup) => import('./types.ts').MapData } = {
-  build: () => {}, map: (o) => { throw new Error(`No map for "${o.scenario}"`); },
-};
 export function newGame(opts: GameOptions, setup: BattleSetup): StepResult {
   const s = emptyState(opts, setup.map ?? SETUP.map(opts, setup));
   parties(s, setup);
@@ -86,4 +79,4 @@ export const engine: EngineApi = {
   newGame, step, viewFor, filterEvents, sampleState,
   actions: legal.actions, needs: legal.needs, targets: legal.targets, moves: legal.moves, path: legal.path, declare: legal.declare, check: legal.check, preview, fallback: legal.fallback,
 };
-export { C, legal };
+export { C, legal, SETUP, begin };

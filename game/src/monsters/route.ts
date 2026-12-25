@@ -1,0 +1,218 @@
+// Where a Monster goes (9.5, part F): the shortest legal route, hazards last among equals, the nearest attack or firing position, several movement
+// modes, and the way to somebody who cannot be reached yet. Like target.ts it never rolls: tied destinations come back as a list.
+import { attacksOf, reachOf } from '../engine/unit.ts';
+import { rangeOf } from '../engine/attack.ts';
+import { bandsFlat, cellsOf, distHalf, emptyOcc, inMelee, level, type Grid, type Occ } from '../engine/geom.ts';
+import { moveNo, moverOf, speedOf, type Mode } from '../engine/move.ts';
+import { clipPath, pathTo, reach, straightRuns, verifyPath, type Mover, type Reach } from '../engine/path.ts';
+import { G2, adj, occ, unseen, view } from '../engine/space.ts';
+import type { Half, PathStep, Sq, State, Unit } from '../engine/types.ts';
+import { foe, from, senses, sees } from './sight.ts';
+
+/** One way to move: as far as this activation allows. */
+export interface Go {
+  mode: Mode; path: PathStep[]; end: Sq; z: number;
+  /** Movement that the path costs, and what remains to the destination after it, in half inches. */
+  cost: Half; left: Half;
+  /** Hazards and Terrain Checks on it (path.ts, `Reach.risk`). */
+  risk: number;
+  /** It was cut short because the Monster becomes Engaged there (7662). */
+  met?: boolean;
+}
+export type Test = (sq: Sq, z: number) => boolean;
+interface Field { mode: Mode; m: Mover; r: Reach }
+/** The whole battlefield, as a limit for a field of distances. */
+const FAR: Half = 2000;
+const MODES: Mode[] = ['walk', 'fly', 'swim', 'burrow'];
+
+/** What one Monster can do about moving, worked out once for each question. */
+export interface Nav {
+  s: State; u: Unit; g: Grid; o: Occ;
+  /** Movement modes with the movement available, walking first. Empty when the Monster cannot move, or has moved already. */
+  modes: { mode: Mode; m: Mover; max: Half }[];
+  fields: Map<string, Reach>;
+  shut?: Sq[];
+}
+export interface NavOpts { still?: boolean; modes?: Mode[]; max?: Half; careful?: boolean }
+export function nav(s: State, u: Unit, q: NavOpts = {}): Nav {
+  const n: Nav = { s, u, g: G2(s), o: occ(s), modes: [], fields: new Map() };
+  if (q.still) return n;
+  for (const mode of q.modes ?? MODES) if (!moveNo(s, u, mode)) {
+    const max = Math.min(q.max ?? 9999, speedOf(s, u, mode));
+    if (max > 0) n.modes.push({ mode, m: moverOf(s, u, mode, q.careful ? { careful: true } : {}), max });
+  }
+  return n;
+}
+/** Squares in which the Monster would become Engaged with an enemy whom it sees. */
+function shutOf(n: Nav): Sq[] {
+  if (n.shut) return n.shut;
+  const { s, u, g } = n, out = new Set<Sq>();
+  for (const x of s.units) if (x.hp > 0 && foe(s, u, x) && sees(s, u, x)) for (const c of ring(g, x, 1)) if (inMelee(g, c, 1, g.elev[c], x.sq, x.sz, x.z, 1)) out.add(c);
+  return (n.shut = [...out]);
+}
+/** Squares within `r` bands of somebody's space, their own included. */
+function ring(g: Grid, x: Unit, r: number, sz: Unit['sz'] = 1): Sq[] {
+  const { w, h } = g, side = sz < 2 ? 1 : sz, own = x.sz < 2 ? 1 : x.sz, x0 = x.sq % w, y0 = (x.sq / w) | 0, out: Sq[] = [];
+  for (let y = Math.max(0, y0 - r - side + 1); y <= Math.min(h - side, y0 + own - 1 + r); y++) for (let q = Math.max(0, x0 - r - side + 1); q <= Math.min(w - side, x0 + own - 1 + r); q++) out.push(y * w + q);
+  return out;
+}
+/** Distances from the Monster by one mode. `free` leaves everyone else out, and `calm` avoids becoming Engaged. */
+function field(n: Nav, k: Nav['modes'][0], max: Half, x: { free?: boolean; calm?: boolean } = {}): Field {
+  const key = `${k.mode}|${max}|${x.free ? 1 : 0}|${x.calm ? 1 : 0}`, m = x.calm ? { ...k.m, shut: [...(k.m.shut ?? []), ...shutOf(n)] } : k.m;
+  let r = n.fields.get(key);
+  if (!r) n.fields.set(key, (r = reach(n.g, x.free ? emptyOcc(n.g.w, n.g.h) : n.o, m, max)));
+  return { mode: k.mode, m, r };
+}
+
+/* ------------------------------------------------------ positions to act from */
+
+/** The melee distance of the Monster's melee attacks, or of one of them (0: it has none). */
+export function meleeBands(s: State, u: Unit, nat?: string): number { let r = 0; for (const a of attacksOf(s, u)) if (a.how === 'melee' && (!nat || a.nat === nat)) r = Math.max(r, reachOf(s, u, a.p)); return r; }
+/** The farthest range of the Monster's ranged attacks, or of one of them, in half inches (0: it has none). */
+export function shotRange(s: State, u: Unit, nat?: string, add?: Half): Half { let r = 0; for (const a of attacksOf(s, u)) if (a.how !== 'melee' && (!nat || a.nat === nat)) r = Math.max(r, add ?? rangeOf(s, u, a.p)); return r; }
+/** From here, `x` is within `r` square bands (1477). */
+export const nearTo = (n: Nav, x: Unit, r: number): Test => (sq, z) => bandsFlat(n.g.w, sq, n.u.sz, x.sq, x.sz) <= r && inMelee(n.g, sq, n.u.sz, z, x.sq, x.sz, x.z, r);
+/** From here, `x` can be shot at: range and LOS (7646, 7708). */
+export const shotAt = (n: Nav, x: Unit, r: Half): Test => {
+  if (r <= 0) return () => false;
+  return (sq, z) => distHalf(n.g.w, sq, n.u.sz, x.sq, x.sz) <= r && from(n.u, sq, z, () => (senses(n.s, n.u, x) || !unseen(n.s, n.u, x)) && view(n.s, n.u, x, r, true).ok);
+};
+export const within = (n: Nav, sq: Sq, sz: Unit['sz'], r: Half): Test => (q) => distHalf(n.g.w, q, n.u.sz, sq, sz) <= r;
+
+/* ------------------------------------------------------------------ routes */
+
+const zAt = (n: Nav, sq: Sq): number => (sq === n.u.sq ? n.u.z : level(n.g, sq, n.u.sz));
+const stay = (n: Nav): Go => ({ mode: 'walk', path: [], end: n.u.sq, z: n.u.z, cost: 0, left: 0, risk: 0 });
+interface Hit { f: Field; sq: Sq; cost: Half; risk: number }
+/** The cheapest squares of a field that pass the test, those with the least risk among equals. */
+function nearest(n: Nav, f: Field, test: Test): Hit[] {
+  let best = 32767, risk = 255, out: Hit[] = [];
+  for (const sq of f.r.order) {
+    const c = f.r.cost[sq];
+    if (c > best) break;
+    if (c < 0 || (c === best && f.r.risk[sq] > risk) || !test(sq, zAt(n, sq))) continue;
+    if (c < best || f.r.risk[sq] < risk) out = [];
+    best = c; risk = f.r.risk[sq]; out.push({ f, sq, cost: c, risk });
+  }
+  return out;
+}
+/** One entry for each end square, walking first. Two routes to one square count as one option. */
+function distinct(l: Go[]): Go[] { const seen = new Set<Sq>(); return l.filter((x) => !seen.has(x.end) && seen.add(x.end)); }
+/** Among equally close options, the shortest route, and then the safest (7699). */
+function pickBest(l: Go[]): Go[] {
+  if (l.length < 2) return l;
+  const left = Math.min(...l.map((x) => x.left)), a = l.filter((x) => x.left === left), cost = Math.min(...a.map((x) => x.cost)), b = a.filter((x) => x.cost === cost), risk = Math.min(...b.map((x) => x.risk));
+  return distinct(b.filter((x) => x.risk === risk));
+}
+/**
+ * The nearest positions that pass a test and can be reached in this activation. Staying put is an option. `calm` avoids becoming Engaged on the way.
+ */
+export function toReach(n: Nav, test: Test, calm = false): Go[] {
+  if (test(n.u.sq, n.u.z)) return [stay(n)];
+  const l: Go[] = [];
+  for (const k of n.modes) for (const x of nearest(n, field(n, k, k.max, { calm }), test)) l.push({ mode: k.mode, path: pathTo(x.f.r, x.sq)!, end: x.sq, z: zAt(n, x.sq), cost: x.cost, left: 0, risk: x.risk });
+  return pickBest(l);
+}
+/** The part of a long route that this activation allows. */
+function part(n: Nav, k: Nav['modes'][0], f: Field, sq: Sq): Go {
+  const path = clipPath(n.g, n.o, f.m, pathTo(f.r, sq)!, k.max), end = path.length ? path[path.length - 1][0] : n.u.sq, v = verifyPath(n.g, n.o, f.m, path, k.max);
+  return { mode: k.mode, path, end, z: path.length ? v.z : n.u.z, cost: v.cost, left: f.r.cost[sq] - v.cost, risk: path.length ? f.r.risk[end] : 0 };
+}
+/** As far as this activation allows along the shortest legal route to the nearest position that passes the test, wherever it is (7707), or null without such a route. */
+export function toward(n: Nav, test: Test, calm = false): Go[] | null {
+  if (test(n.u.sq, n.u.z)) return [stay(n)];
+  const l: Go[] = [];
+  for (const k of n.modes) for (const max of [48, 96, FAR]) {
+    if (max < k.max) continue;
+    const f = field(n, k, max, { calm }), hits = nearest(n, f, test);
+    if (hits.length) { for (const x of hits.slice(0, 12)) l.push(part(n, k, f, x.sq)); break; }
+  }
+  return l.length ? pickBest(l) : null;
+}
+/**
+ * When other combatants hold every position from which the target could be attacked: the place from which the route over open terrain would be the
+ * shortest, among all that the Monster can get to (7707). Null when terrain alone keeps it away.
+ */
+export function crowd(n: Nav, test: Test): Go[] | null {
+  const l: Go[] = [];
+  for (const k of n.modes) {
+    const goal = nearest(n, field(n, k, FAR, { free: true }), test)[0];
+    if (!goal) continue;
+    const back = reach(n.g, emptyOcc(n.g.w, n.g.h), { ...k.m, sq: goal.sq, z: level(n.g, goal.sq, n.u.sz), tethers: [] }, FAR), f = field(n, k, FAR);
+    let best = back.cost[n.u.sq] < 0 ? 32767 : back.cost[n.u.sq], at: Hit[] = [{ f, sq: n.u.sq, cost: 0, risk: 0 }];
+    for (const sq of f.r.order) {
+      const d = back.cost[sq], c = f.r.cost[sq];
+      if (d < 0 || c < 0 || d > best || (d === best && (at.length === 0 || c > at[0].cost))) continue;
+      if (d < best || c < at[0].cost || f.r.risk[sq] < at[0].risk) at = [];
+      else if (f.r.risk[sq] > at[0].risk) continue;
+      best = d; at.push({ f, sq, cost: c, risk: f.r.risk[sq] });
+    }
+    for (const x of at.slice(0, 12)) { const p = x.sq === n.u.sq ? stay(n) : part(n, k, f, x.sq); l.push({ ...p, left: p.left + best }); }
+  }
+  return l.length ? pickBest(l) : null;
+}
+/** Toward a place that need not be reachable: the reachable position nearest to it, and as far as this activation allows (7664). */
+export function home(n: Nav, sq: Sq, r: Half = 0): Go[] | null {
+  if (sq < 0) return null;
+  const near = within(n, sq, 1, r);
+  if (near(n.u.sq, n.u.z)) return [stay(n)];
+  const d = (q: Sq): Half => distHalf(n.g.w, q, n.u.sz, sq, 1), own = d(n.u.sq), l: Go[] = [];
+  for (const k of n.modes) for (const max of [48, 96, FAR]) {
+    if (max < k.max) continue;
+    const f = field(n, k, max);
+    let best = own, at: Hit[] = [];
+    for (const q of f.r.order) {
+      const c = f.r.cost[q], e = d(q);
+      if (c < 0 || e > best || (at.length && e === best && c > at[0].cost) || (!at.length && e === best)) continue;
+      if (e < best || c < at[0].cost) at = []; else if (f.r.risk[q] !== at[0].risk) { if (f.r.risk[q] > at[0].risk) continue; at = []; }
+      best = e; at.push({ f, sq: q, cost: c, risk: f.r.risk[q] });
+    }
+    // The place itself, or the whole battlefield looked through.
+    if (best > r && max < FAR) continue;
+    for (const x of at.slice(0, 12)) { const p = part(n, k, f, x.sq); if (p.path.length) l.push({ ...p, left: p.left + best }); }
+    break;
+  }
+  return l.length ? pickBest(l) : [stay(n)];
+}
+/** Straight runs toward somebody (ruling R-03), each step closer: to the first square that passes the test, else as close as one can get. */
+export function straight(n: Nav, x: Unit, test: Test): Go[] | null {
+  if (test(n.u.sq, n.u.z)) return [stay(n)];
+  const l: Go[] = [];
+  for (const k of n.modes) if (k.mode === 'walk' || k.mode === 'fly') for (const r of straightRuns(n.g, n.o, k.m, k.max, { sq: x.sq, sz: x.sz })) {
+    let path = r.path, ok = false;
+    for (let i = 1; i <= path.length && !ok; i++) { const q = path[i - 1][0]; if (test(q, zAt(n, q)) && verifyPath(n.g, n.o, k.m, path.slice(0, i), k.max).ok) { path = path.slice(0, i); ok = true; } }
+    const end = path[path.length - 1][0], v = verifyPath(n.g, n.o, k.m, path, k.max);
+    l.push({ mode: k.mode, path, end, z: v.z, cost: v.cost, left: ok ? 0 : distHalf(n.g.w, end, n.u.sz, x.sq, x.sz), risk: 0 });
+  }
+  return l.length ? pickBest(l) : null;
+}
+/** Ends a path at the first square where the Monster is Engaged and may stop (7662). */
+export function untilMet(n: Nav, go: Go): Go {
+  const { s, u, g } = n;
+  if (!go.path.length) return go;
+  const k = n.modes.find((y) => y.mode === go.mode), es = s.units.filter((x) => x.hp > 0 && foe(s, u, x) && !adj(s, u, x));
+  if (!k || !es.length) return go;
+  // Most routes pass nobody but the target. Only then is the path looked at step by step.
+  const w = g.w, close = (q: Sq): Unit[] => es.filter((x) => bandsFlat(w, q, u.sz, x.sq, x.sz) <= 1);
+  let v: ReturnType<typeof verifyPath> | null = null;
+  for (let i = 0; i < go.path.length - 1; i++) {
+    const q = go.path[i][0], l = close(q);
+    if (!l.length || !l.some((x) => inMelee(g, q, u.sz, level(g, q, u.sz), x.sq, x.sz, x.z, 1))) continue;
+    v ??= verifyPath(g, n.o, k.m, go.path, k.max);
+    const path = go.path.slice(0, i + 1), c = verifyPath(g, n.o, k.m, path, k.max);
+    if (!v.steps[i]?.stop || !c.ok) continue;
+    return { ...go, path, end: q, z: c.z, cost: c.cost, met: true };
+  }
+  return go;
+}
+/** Would the Monster be Engaged there? */
+export const engagedAt = (n: Nav, sq: Sq, z: number): Unit[] => n.s.units.filter((x) => x.hp > 0 && foe(n.s, n.u, x) && bandsFlat(n.g.w, sq, n.u.sz, x.sq, x.sz) <= 1 && inMelee(n.g, sq, n.u.sz, z, x.sq, x.sz, x.z, 1));
+/** Squares of the battlefield's edge, and of Cover Terrain, for steps that send a Monster there. */
+export function places(n: Nav, k: 'edge' | 'cover'): Sq[] {
+  const { w, h, type } = n.g, out: Sq[] = [];
+  for (let q = 0; q < w * h; q++) if (k === 'cover' ? type[q] === 1 : q % w === 0 || q % w === w - 1 || q < w || q >= w * (h - 1)) out.push(q);
+  return out;
+}
+/** Grid distance from a position to the nearest of some squares. */
+export const toNearest = (n: Nav, q: Sq, l: Sq[]): Half => { let m = 999; for (const c of l) m = Math.min(m, distHalf(n.g.w, q, n.u.sz, c, 1)); return m; };
+export { cellsOf, distHalf };

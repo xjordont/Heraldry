@@ -2,8 +2,8 @@
 import type { G } from './core.ts';
 import { D, type ActorProfile } from './data.ts';
 import { num } from './expr.ts';
-import { hasTrait } from './unit.ts';
-import { touch } from './query.ts';
+import { hasTrait, primaryOf, STOW } from './unit.ts';
+import { best, flag, touch } from './query.ts';
 import type { ItemInst, MonsterState, Side, Sq, State, Uid, Unit, WeaponInst } from './types.ts';
 
 export function blank(o: Partial<Unit> & Pick<Unit, 'key' | 'name' | 'kind' | 'side'>): Unit {
@@ -75,6 +75,20 @@ export function handsNo(u: Unit, h: Hands, max = 2): string | null {
   }
   return shields > 1 ? 'Only one shield.' : null;
 }
+/** How many Hands can hold anything: a lasting injury may leave one (1829). */
+export const handsMax = (s: State, u: Unit): number => best(s, 'handsMax', u.id, 'min') ?? 2;
+/** Why this combatant cannot hold these items now, by 7.2 and by the rules on it, or null. */
+export const holdNo = (s: State, u: Unit, h: Hands): string | null => handsNo(u, h, handsMax(s, u)) ?? (Object.values(h).some((i) => i !== undefined && i >= 0 && !!D.shield(u.items[i])) && flag(s, 'noShield', u.id) ? 'Shields cannot be used.' : null);
+/** 1809: items that a lingering injury makes illegal to hold are stowed at once for 0 AP. The Primary Weapon stays in hand if one can, a Versatile one in one Hand. */
+export function stow(g: G | null, s: State, u: Unit): void {
+  if (handsMax(s, u) >= 2 && !flag(s, 'noShield', u.id)) return;
+  const l = u.items.map((_, i) => i).filter((i) => ['both', 'main', 'off'].includes(u.items[i].slot ?? '')), first = u.weapons[primaryOf(u)]?.i;
+  if (!l.length || !holdNo(s, u, Object.fromEntries(l.map((i) => [u.items[i].slot, i])))) return;
+  l.sort((a, b) => Number(b === first) - Number(a === first));
+  const i = l.find((x) => !holdNo(s, u, { main: x }));
+  hold(g, s, u, i === undefined ? {} : { main: i });
+}
+STOW.check = stow;
 /** Changes what is held. Use limits, spent shots, and coatings stay with each item (7.2). */
 export function hold(g: G | null, s: State, u: Unit, h: Hands): void {
   for (const w of u.weapons) { const it = u.items[w.i]; if (!it) continue; if (w.spent) it.spent = true; else delete it.spent; if (w.out) it.out = w.out; else delete it.out; if (w.coat) it.coat = w.coat; else delete it.coat; }

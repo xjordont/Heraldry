@@ -1,28 +1,30 @@
 // The printed numbers and examples of movement: 4.4.2 to 4.4.10, 2.9.3 to 2.9.7, 5.5.4, and the movers of 9.6. Each test names its lines in the manuscript.
 import { describe, expect, it } from 'vitest';
-import { cellsOf, emptyOcc, gridOf, occPut, OCC } from '../../src/engine/geom.ts';
+import { cellsOf, emptyOcc, gridOf, inMelee, occPut, OCC } from '../../src/engine/geom.ts';
 import type { Grid, Occ } from '../../src/engine/geom.ts';
 import * as X from '../../src/engine/path.ts';
 import type { Mover } from '../../src/engine/path.ts';
 import { TAG } from '../../src/engine/types.ts';
 import type { Feature, MapData, PathStep, SizeCode, Sq, Unit } from '../../src/engine/types.ts';
 
-const KEY: Record<string, [number, number, number, number]> = {
+/** Type, tags, height, the type of the body beneath a raised surface, and `Feature.h` where the generator states it. */
+const KEY: Record<string, [number, number, number, number, number?]> = {
   '.': [0, 0, 0, 0], c: [1, 0, 0, 0], i: [2, 0, 0, 0], '#': [3, 0, 0, 0], o: [2, TAG.pit, -4, 0], v: [2, TAG.pit | TAG.climbable, -2, 0], b: [2, TAG.climbable, 0, 0],
   d: [0, TAG.difficult, 0, 0], n: [0, TAG.difficult | TAG.natural, 0, 0], '~': [0, TAG.shallow | TAG.natural, 0, 0], '=': [0, TAG.deep | TAG.natural, 0, 0],
   s: [0, TAG.slippery | TAG.natural, 0, 0], '!': [0, TAG.dangerous, 0, 0], '%': [0, TAG.dangerous | TAG.difficult, 0, 0], '/': [0, TAG.stair, 1, 0],
   1: [0, 0, 1, 0], 2: [0, 0, 2, 0], 3: [0, 0, 3, 0], P: [0, TAG.climbable, 2, 2], Q: [0, TAG.climbable, 3, 2], R: [0, 0, 3, 3], f: [0, TAG.indoors, 0, 0],
+  B: [2, TAG.climbable, 1, 0, 1], T: [2, 0, 3, 0, 3], W: [3, TAG.climbable, 2, 0, 2], V: [3, 0, 2, 0, 2], U: [3, TAG.climbable, 0, 0],
 };
 const board = (...rows: string[]): { g: Grid; xy: (x: number, y: number) => Sq } => {
   const w = rows[0].length; const h = rows.length; const n = w * h;
   const m = { id: 't', w, h, type: new Uint8Array(n), tags: new Uint16Array(n), elev: new Int8Array(n), feat: new Int16Array(n).fill(-1), features: [] as Feature[], marks: {}, zones: {}, dark: false, climate: 'greenmark' } as unknown as MapData;
-  rows.join('').split('').forEach((ch, i) => { const [type, tags, elev, body] = KEY[ch] ?? KEY['.']; m.type[i] = type; m.tags[i] = tags; m.elev[i] = elev; if (type || body) { m.feat[i] = m.features.length; m.features.push({ id: `f${i}`, name: ch, type: body || type, tags: [], cells: [i] } as unknown as Feature); } });
+  rows.join('').split('').forEach((ch, i) => { const [type, tags, elev, body, tall] = KEY[ch] ?? KEY['.']; m.type[i] = type; m.tags[i] = tags; m.elev[i] = elev; if (type || body) { m.feat[i] = m.features.length; m.features.push({ id: `f${i}`, name: ch, type: body || type, tags: [], cells: [i], ...(tall ? { h: tall } : {}) } as unknown as Feature); } });
   return { g: gridOf(m), xy: (x, y) => y * w + x };
 };
 const open = (n = 20): ReturnType<typeof board> => board(...Array.from({ length: n }, () => '.'.repeat(n)));
 const nobody = (g: Grid): Occ => emptyOcc(g.w, g.h, 1);
-/** Others start at uid 1: [square, Size, team, bits]. The mover is uid 0, on team 0. */
-const with_ = (g: Grid, ...us: [Sq, SizeCode, number, number?][]): Occ => { const o = emptyOcc(g.w, g.h, us.length + 1); us.forEach(([sq, sz, team, bits], i) => { o.info[i + 1] = sz | (bits ?? 0) | (team << 8); occPut(g.w, o, i + 1, sq); }); return o; };
+/** Others start at uid 1: [square, Size, team, bits, height]. The mover is uid 0, on team 0. */
+const with_ = (g: Grid, ...us: [Sq, SizeCode, number, number?, number?][]): Occ => { const o = emptyOcc(g.w, g.h, us.length + 1); us.forEach(([sq, sz, team, bits, z], i) => { o.info[i + 1] = sz | (bits ?? 0) | (team << 8); occPut(g.w, o, i + 1, sq, z); }); return o; };
 /** Speed is given in inches. */
 const mover = (sq: Sq, speed = 6, over: Partial<Mover> = {}): Mover => X.moverFor({ groups: [] }, { id: 0, kind: 'hero', side: 0, group: 0, sz: over.sz ?? 1, sq, z: 0, spd: speed * 2, cond: [] } as unknown as Unit, over);
 const walk = (...sqs: Sq[]): PathStep[] => sqs.map((s) => [s, 'w']);
@@ -91,6 +93,30 @@ describe('walking (1311 to 1337)', () => {
   });
 });
 
+describe('combatants at other heights (882, 961, 1377)', () => {
+  it('lets a walker pass beneath an enemy in the air, but not end there (R-32)', () => {
+    const { g } = board('....'); const high = with_(g, [1, 1, 1, 0, 3]); const s = X.stepCost(g, high, mover(0), 0, 1); expect([s.ok, s.over, s.stop]).toEqual([true, [], false]);
+    expect([...X.reach(g, high, mover(0)).cost]).toEqual([0, -1, 4, 6]); expect(X.verifyPath(g, high, mover(0), walk(1))).toMatchObject({ ok: false, at: 1, why: 'You cannot stop there.' });
+    // A Hidden one is passed in the same way, without its space being entered (1892).
+    expect(X.stepCost(g, with_(g, [1, 1, 1, OCC.hidden, 3]), mover(0), 0, 1).over).toEqual([]); expect(X.stepCost(g, with_(g, [1, 1, 1, OCC.hidden]), mover(0), 0, 1).over).toEqual([1]);
+    // On the ground, the same enemy is in the way.
+    expect([...X.reach(g, with_(g, [1, 1, 1]), mover(0)).cost]).toEqual([0, -1, -1, -1]);
+  });
+  it('lets a Jump from roof to roof pass over an enemy in the alley, and not one who stands as high (1409)', () => {
+    const { g } = board('3.3'); const low = with_(g, [1, 1, 1]); expect(X.stepCost(g, low, mover(0, 8), 0, 2, 'j')).toMatchObject({ ok: true, cost: 8, z: 3, over: [] }); expect(X.reach(g, low, mover(0, 8)).cost[2]).toBe(8);
+    for (const z of [3, 4]) { const o = with_(g, [1, 1, 1, 0, z]); expect(X.stepCost(g, o, mover(0, 8), 0, 2, 'j').why, `${z}`).toBe('An enemy is in the way.'); expect(X.reach(g, o, mover(0, 8)).cost[2]).toBe(-1); }
+    // A Jump rises at most 1", so it passes beneath whoever is 2" up.
+    expect(X.stepCost(g, with_(g, [1, 1, 1, 0, 5]), mover(0, 8), 0, 2, 'j').ok).toBe(true);
+    const pit = board('.o.'); expect(X.stepCost(pit.g, with_(pit.g, [1, 1, 1]), mover(0), 0, 2, 'j').ok).toBe(true);
+  });
+  it('lets nobody climb onto a roof that someone holds, or climb down onto somebody', () => {
+    const { g } = board('P.'); expect(X.stepCost(g, with_(g, [1, 1, 1]), mover(0, 8), 0, 1, 'c').ok).toBe(false); expect(X.stepCost(g, with_(g, [0, 1, 1]), mover(1, 8), 1, 0, 'c').ok).toBe(false);
+  });
+  it('a flyer enters the space of those at its own height only', () => {
+    const { g } = board('...'); const m = mover(0, 6, { mode: 'fly', z: 2 }); expect(X.stepCost(g, with_(g, [1, 1, 1]), m, 0, 1, 'f', 2).over).toEqual([]); expect(X.stepCost(g, with_(g, [1, 1, 1, 0, 2]), m, 0, 1, 'f', 2).over).toEqual([1]);
+  });
+});
+
 describe('what a step sets off', () => {
   it('Dangerous Terrain, Slippery Terrain, and Deep Water (907, 915, 927)', () => {
     const { g } = board('.!s=.'); const o = nobody(g); const s = X.verifyPath(g, o, mover(0), walk(1, 2, 3, 4)).steps;
@@ -137,6 +163,18 @@ describe('Climb (1391 to 1399)', () => {
     // A Jump over it costs the same. The route takes the Climb for someone whose STR is better.
     const how = (strong: boolean): unknown => { const r = X.reach(g, o, mover(0, 6, { strong })); return [r.cost[2], X.pathTo(r, 2)]; }; expect([how(false), how(true)]).toEqual([[8, [[2, 'j']]], [8, [[2, 'c']]]]);
   });
+  it('crosses the Barricade as the generator builds it, with its height in the map too, at the same cost (12221)', () => {
+    const { g } = board('.B.', '###'); const o = nobody(g); expect(X.stepCost(g, o, mover(0), 0, 2, 'c')).toMatchObject({ ok: true, cost: 8, check: 'STR', z: 0 }); expect(X.stepCost(g, o, mover(0), 0, 1, 'c').ok).toBe(false);
+    expect(X.reach(g, o, mover(0)).cost[2]).toBe(8); expect(X.reach(g, o, mover(0, 6, { mode: 'fly' })).cost[2]).toBe(4);
+  });
+  it('crosses Blocking Terrain that has handholds and a stated height, because Terrain Type does not prevent a Climb (1399)', () => {
+    const { g } = board('.W.', '###'); const o = nobody(g); expect(X.stepCost(g, o, mover(0), 0, 2, 'c')).toMatchObject({ ok: true, cost: 12, check: 'STR', z: 0 }); expect(X.reach(g, o, mover(0)).cost[2]).toBe(12); expect(X.stepCost(g, o, mover(0), 0, 1, 'c').ok).toBe(false);
+    // No handholds, unless the climber needs none. A Jump never crosses it (848).
+    const v = board('.V.', '###'); expect(X.stepCost(v.g, o, mover(0), 0, 2, 'c').why).toBe('Blocking Terrain is in the way.'); expect(X.stepCost(v.g, o, mover(0, 6, { climbAny: true }), 0, 2, 'c')).toMatchObject({ ok: true, cost: 12 });
+    expect(X.stepCost(g, o, mover(0, 9), 0, 2, 'j').why).toBe('Blocking Terrain is in the way.'); expect(X.reach(v.g, o, mover(0, 9)).cost[2]).toBe(-1);
+    // Nobody knows how high this one is.
+    const u = board('.U.', '###'); expect(X.stepCost(u.g, o, mover(0, 20, { climbAny: true }), 0, 2, 'c').why).toBe('Blocking Terrain is in the way.'); expect(X.reach(u.g, o, mover(0, 20, { climbAny: true })).cost[2]).toBe(-1);
+  });
   it('takes a Large combatant onto a platform, across its edge', () => { const { g } = board('..PP', '..PP'); const m = mover(0, 6, { sz: 2 }); expect(X.stepCost(g, nobody(g), m, 0, 1, 'c').ok).toBe(false); expect(X.stepCost(g, nobody(g), m, 0, 2, 'c')).toMatchObject({ ok: true, cost: 12, z: 2 }); });
   it('leaves a pit by a climbable side', () => { const { g } = board('v.', '##'); expect(X.reach(g, nobody(g), mover(0)).cost[1]).toBe(10); const b = board('o.', '##'); expect(X.reach(b.g, nobody(b.g), mover(0, 20)).cost[1]).toBe(-1); });
 });
@@ -157,6 +195,19 @@ describe('Jump (1401 to 1411)', () => {
     expect([j(['.o1'], 2), j(['.o2'], 2), j(['.o2'], 2, undefined, { jumpRise: 6 }), j(['.i.'], 2), j(['2o.'], 2)]).toEqual(['ok 1', 'A Jump cannot gain that much elevation.', 'ok 2', 'ok 0', 'ok 0']);
     expect([j(['.#.'], 2), j(['.R.'], 2)]).toEqual(['Blocking Terrain is in the way.', 'Impassable Terrain is in the way.']); const { g } = board('...'); expect(j(['...'], 2, with_(g, [1, 1, 1]))).toBe('An enemy is in the way.'); expect(j(['...'], 2, with_(g, [1, 1, 0]))).toBe('ok 0');
     const m = nobody(g); m.marks.push(1); expect(j(['...'], 2, m)).toBe('ok 0');
+  });
+  it('crosses Impassable Terrain of any height, because the jumper does not enter it (844, 1409)', () => {
+    const { g } = board('.T.', '###'); const o = nobody(g); expect(X.stepCost(g, o, mover(0), 0, 2, 'j')).toMatchObject({ ok: true, cost: 8, z: 0, entered: [2] }); expect(X.reach(g, o, mover(0)).cost[2]).toBe(8); expect(X.stepCost(g, o, mover(0), 0, 1, 'j').why).toBe('The landing point is not legal.');
+    // Raised ground is a surface, and a Jump gains at most 1" (1407).
+    const r = board('.3.', '###'); expect(X.reach(r.g, o, mover(0)).cost[2]).toBe(-1);
+  });
+  it('a failed Jump between two roofs or two banks stays before the gap, floor or no floor (1405, 13050)', () => {
+    const f = (row: string, from: number, to: number, o?: Occ): unknown => { const { g } = board(row); return X.jumpFail(g, o ?? nobody(g), mover(from), from, to); };
+    expect(f('3.3', 0, 2)).toEqual({ sq: 0, fall: 0 }); expect(f('1.1', 0, 2)).toEqual({ sq: 0, fall: 0 }); expect(f('33..3', 0, 4)).toEqual({ sq: 1, fall: 0 }); expect(f('3..2', 0, 3)).toEqual({ sq: 0, fall: 0 });
+    // Down from a roof to the ground, the ground before the landing point is no gap.
+    expect(f('3...', 0, 3)).toEqual({ sq: 2, fall: 3 }); expect(f('3.o.', 0, 3)).toEqual({ sq: 1, fall: 3 });
+    // Nobody is placed in a square that someone holds, and someone below the jumper does not end the search.
+    const { g } = board('3...'); expect(f('3...', 0, 3, with_(g, [1, 1, 1]))).toEqual({ sq: 2, fall: 3 }); expect(f('3...', 0, 3, with_(g, [2, 1, 1]))).toEqual({ sq: 1, fall: 3 });
   });
   it('a failed Jump ends at the last legal point before the gap, and may fall (1407)', () => {
     const { g } = board('...o.'); const o = nobody(g); expect(X.jumpFail(g, o, mover(0), 0, 4)).toEqual({ sq: 2, fall: 0 }); expect(X.jumpFail(g, o, mover(2), 2, 4)).toEqual({ sq: 2, fall: 0 }); expect(X.jumpFail(g, with_(g, [2, 1, 0]), mover(0), 0, 4)).toEqual({ sq: 1, fall: 0 });
@@ -180,6 +231,32 @@ describe('Fly (1325)', () => {
     expect(X.reach(g, o, fly(0, 10, { z: 3 })).cost[1]).toBe(2); expect(X.reach(g, o, fly(0, 10, { hover: true })).cost[2]).toBe(10); expect(X.reach(g, o, fly(0, 10, { windy: true })).cost[1]).toBe(16);
   });
   it('goes around a tower when that is shorter than over it', () => { const { g, xy } = board('.....', '..R..', '.....'); const r = X.reach(g, nobody(g), fly(xy(0, 1), 12)); expect(r.cost[xy(4, 1)]).toBe(10); });
+  it('passes the Barricade and the pillar without rising above them, but does not land there (937, 1325)', () => { const { g } = board('.BT.', '####'); const r = X.reach(g, nobody(g), fly(0, 6)); expect([...r.cost].slice(0, 4)).toEqual([0, -1, -1, 6]); });
+  it('hovers above pits, obstacles, and broken ground, at the height it has paid for (4289)', () => {
+    const { g, xy } = board('.oBT#..', '#######'); const o = nobody(g); const m = fly(0, 8, { hover: true }); const r = X.reach(g, o, m);
+    // Above the pit at no cost, 1" up over the Barricade, 3" up over the pillar, and never in a wall.
+    expect([...r.cost].slice(0, 7)).toEqual([0, 2, 6, 12, -1, -1, -1]);
+    const v = X.verifyPath(g, o, m, X.pathTo(r, 3)!); expect(v).toMatchObject({ ok: true, cost: 12, z: 3 }); expect(X.verifyPath(g, o, m, [[1, 'f'], [2, 'f']])).toMatchObject({ ok: false, at: 2, why: 'You cannot stop there.' });
+    // Without hovering, only a surface will do.
+    expect([...X.reach(g, o, fly(0, 8)).cost].slice(0, 4)).toEqual([0, -1, -1, -1]); expect(X.cannotEnd(g, o, m, 1)).toBe(''); expect(X.cannotEnd(g, o, m, 4)).not.toBe(''); expect(X.cannotEnd(g, o, m, 3, 2)).not.toBe(''); expect(X.cannotEnd(g, o, m, xy(0, 1))).not.toBe('');
+    // A Large flyer with one half beyond an edge.
+    const e = board('...22.', '...22.'); expect(X.reach(e.g, nobody(e.g), fly(0, 8, { hover: true, sz: 2 })).cost[2]).toBe(8); expect(X.reach(e.g, nobody(e.g), fly(0, 8, { sz: 2 })).cost[2]).toBe(-1);
+    // Nobody hovers above or beneath someone else (R-32).
+    expect(X.reach(g, with_(g, [1, 1, 1]), m).cost[1]).toBe(-1);
+  });
+  it('rises and sinks in place, 1" for each 1", with a step to its own square (1325)', () => {
+    const { g } = board('.2.'); const o = nobody(g); const m = fly(0, 6, { hover: true }); const up = (n: number): PathStep[] => Array.from({ length: n }, () => [0, 'f'] as PathStep);
+    expect(X.verifyPath(g, o, m, up(4))).toMatchObject({ ok: true, cost: 8, z: 4 }); expect(X.verifyPath(g, o, m, [...up(3), [1, 'f'], [2, 'f']])).toMatchObject({ ok: true, cost: 10, z: 3 }); expect(X.verifyPath(g, o, m, up(7))).toMatchObject({ ok: false, at: 6, why: 'There is not enough movement left.' });
+    expect(X.verifyPath(g, o, fly(0, 6, { hover: true, windy: true }), up(1)).cost).toBe(4);
+    const high = fly(0, 6, { hover: true, z: 3 }); expect(X.verifyPath(g, o, high, [[0, 'w'], [1, 'f']])).toMatchObject({ ok: true, cost: 4, z: 2 }); expect(X.verifyPath(g, o, high, [[1, 'f'], [1, 'w'], [1, 'w']])).toMatchObject({ ok: false, at: 2, why: 'There is no air below to sink into.' });
+    expect(X.stepCost(g, o, mover(0), 0, 0, 'f').ok).toBe(false); expect(X.straightRun(g.w, 0, [[1, 'f'], [1, 'f'], [2, 'f']])!.len).toBe(4);
+  });
+  it('an Incorporeal flyer goes through walls and hills at its own height (7745), and an Ethereal one through walls 1" thick (7735)', () => {
+    const { g } = board('.#.##.', '######'); const o = nobody(g); const all = fly(0, 8, { phase: 'all' }); expect([...X.reach(g, o, all).cost].slice(0, 6)).toEqual([0, -1, 4, -1, -1, 10]); expect(X.verifyPath(g, o, all, [[1, 'f'], [2, 'f']])).toMatchObject({ ok: true, cost: 4, z: 0 });
+    // It rises only to land on the hill, and drops only to land below it.
+    const h = board('.3.', '###'); expect([...X.reach(h.g, o, all).cost].slice(0, 3)).toEqual([0, 8, 4]); expect(X.verifyPath(h.g, o, all, [[1, 'f']])).toMatchObject({ ok: true, cost: 8, z: 3 }); expect(X.reach(h.g, o, fly(0, 10)).cost[2]).toBe(16);
+    const t = board('.#.##.', '.#.##.', '.#.##.'); expect([...X.reach(t.g, nobody(t.g), fly(6, 8, { phase: 'thin' })).cost].slice(6, 12)).toEqual([0, -1, 4, -1, -1, -1]);
+  });
   it('does not Climb or Jump, and walkers do not fly', () => { const { g } = board('.P'); expect(X.stepCost(g, nobody(g), fly(0, 6), 0, 1, 'c').ok).toBe(false); expect(X.stepCost(g, nobody(g), mover(0), 0, 1, 'f').why).toBe('Only a flying Move goes through the air.'); });
 });
 
@@ -211,6 +288,12 @@ describe('straight lines, and what they set off', () => {
     const { g, xy } = open(); const m = mover(xy(5, 5)); const o = with_(g, [xy(6, 5), 1, 1]); const p = X.verifyPath(g, o, m, walk(xy(5, 4), xy(4, 4), xy(3, 4), xy(2, 4))); const foe = (reach: number, z = 0): X.Threat[] => [{ u: 1, sq: xy(6, 5), sz: 1, z, reach }];
     // Circling an enemy does not leave its melee distance.
     expect(X.provokes(g, m, p, foe(1))).toEqual([{ step: 1, from: xy(5, 4), by: [1] }]); expect(X.provokes(g, m, p, foe(2))).toEqual([{ step: 2, from: xy(4, 4), by: [1] }]); expect(X.provokes(g, m, p, foe(1, 2))).toEqual([]);
+  });
+  it('does not count a step that loses LOS inside the melee distance, nor an enemy who had no LOS before it (1707, 961)', () => {
+    // An enemy with Reach at (0, 0), and Cover Terrain at (1, 1): the step from (2, 0) to (2, 1) stays 2 bands away, out of sight.
+    const { g, xy } = board('...', '.c.', '...', '...'); const foe: X.Threat[] = [{ u: 1, sq: 0, sz: 1, z: 0, reach: 2 }]; const see = (c: Sq): boolean => inMelee(g, 0, 1, 0, c, 1, 0, 2); const { leaves } = X;
+    expect([see(xy(2, 0)), see(xy(2, 2))]).toEqual([true, false]); expect(leaves(g, 1, xy(2, 0), 0, xy(2, 1), 0, foe)).toEqual([]); expect(leaves(g, 1, xy(2, 1), 0, xy(2, 2), 0, foe)).toEqual([]);
+    expect(leaves(g, 1, xy(0, 2), 0, xy(0, 3), 0, foe)).toEqual([1]); expect(leaves(g, 1, xy(2, 2), 0, xy(2, 3), 0, foe)).toEqual([]);
   });
   it('clips a long route to what one Move allows, ending where the mover may stop', () => {
     const { g, xy } = open(); const o = with_(g, [xy(6, 2), 1, 0]); const m = mover(xy(2, 2), 4); const long = X.pathTo(X.reach(g, o, m, 200), xy(12, 2))!; expect(long).toHaveLength(10); const p = X.clipPath(g, o, m, long); expect(p.length).toBeGreaterThanOrEqual(3); expect(X.verifyPath(g, o, m, p).ok).toBe(true);

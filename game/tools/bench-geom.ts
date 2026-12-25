@@ -1,7 +1,7 @@
 // Times the geometry against its limits: LOS under 50 ns cached and 3 microseconds uncached, reach() for Speed 6" under 40 microseconds, and a distance
 // field of a whole 36x36 board under 400. Run: node tools/bench-geom.ts. It prints JSON, and exits with 1 when a limit is missed.
 import { cpus } from 'node:os';
-import { buildOcc, emptyOcc, grid, gridOf, isFree, los, occPut, onBoard, stance, terrKeyOf } from '../src/engine/geom.ts';
+import { areaWays, buildOcc, emptyOcc, grid, gridOf, isFree, los, occPut, onBoard, stance, terrKeyOf } from '../src/engine/geom.ts';
 import type { Grid, Occ } from '../src/engine/geom.ts';
 import { moverFor, pathTo, reach, verifyPath } from '../src/engine/path.ts';
 import type { Mover } from '../src/engine/path.ts';
@@ -52,6 +52,12 @@ for (const relief of [false, true]) {
   const routes = movers.map((q) => { const r = reach(g, o, q); return pathTo(r, r.order[r.order.length - 1]) ?? []; }); row(`verifyPath, ${where}`, time((i) => verifyPath(g, o, movers[i & 31], routes[i & 31]).ok, 6400));
   row(`movement tables for one kind of mover, ${where}`, time(() => { g.fields.clear(); return reach(g, o, { ...movers[0], speed: 0 }).order.length; }, 400));
   const units = movers.map((q) => ({ id: q.u, side: o.info[q.u] >> 8, group: 0, sz: q.sz, sq: q.sq, at: 'in', hp: 5, cond: [], z: 0 })); const s = { map: m, units, objs: [], groups: [] } as unknown as State; row(`buildOcc, 32 combatants, ${where}`, time(() => buildOcc(s).marks, 20_000));
+  // Every way to lay a cone or a line from one square. The first call for each shape builds its table of patterns.
+  for (const shape of [{ cone: 6 }, { line: [6, 1] as [number, number] }, { line: [12, 1] as [number, number] }]) {
+    const at = (i: number): number => pairs[i & 4095][0]; const ways = (i: number): number => areaWays(g, shape, at(i), { self: { sq: at(i), sz: 1 } }).length; const name = 'cone' in shape ? 'Cone 6"' : `Line ${shape.line[0]}"`;
+    if (!relief) { const t = process.hrtime.bigint(); ways(0); row(`areaWays ${name}, first call`, Number(process.hrtime.bigint() - t)); }
+    row(`areaWays ${name}, ${where}`, time(ways, 200));
+  }
   let k = 0; row(`Grid after a change of terrain, ${where}`, time(() => { k = (k + 1) % 1000; const q = { map: m, patches: [{ id: 1, cells: [k, k + 1, k + 2], type: 3 }], zones: [], terrKey: '' } as unknown as State; q.terrKey = `${terrKeyOf(q)}/${k}/${int(1e9)}`; return grid(q).flat; }, 300));
 }
 const slow = rows.filter((r) => r.limit !== null && r.ns > r.limit);

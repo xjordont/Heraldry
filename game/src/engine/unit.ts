@@ -163,6 +163,12 @@ export const hideDistance = (s: State, u: Unit): number => { const m = best(s, '
 
 export const ko = (u: Unit): boolean => u.hp <= 0;
 export const onBoard = (u: Unit): boolean => u.at === 'in';
+/** Its own activation has ended under it, and only what is under way still has to come to rest (5.8 step 1). It may be back on its feet by now. */
+export const cut = (u: Unit): boolean => u.acting && !!u.x?.cut;
+/** It ended because this combatant fell or left, so that nothing triggers at its end (1776). An activation that a rule ends (2) still resolves its end (3.3.1). */
+export const felled = (u: Unit): boolean => u.acting && u.x?.cut === 1;
+/** 1776: a Poisoned that would have triggered at the end of an activation that was cut short remains, and waits for the next one. */
+export function keepPoison(u: Unit): void { const p = cond(u, 'poisoned'); if (p?.until?.t === 'actEnd' && p.until.u === u.id && p.until.n <= u.acts) p.until = { ...p.until, n: u.acts + 1 }; }
 /** Stunned, Sleeping, Knocked Out: no actions, attacks, Powers, or Reactions (5.9). */
 export const helpless = (s: State, u: Unit): boolean => u.hp <= 0 || hasCond(u, 'stunned') || hasCond(u, 'sleeping') || flag(s, 'noAct', u.id);
 export function canReact(s: State, u: Unit): boolean {
@@ -306,7 +312,6 @@ export function addCond(g: G, u: Unit, c: CondName, o: { by?: Uid; d?: number; u
     old.until = later(old.until, exp);
     if (!old.until) delete old.until;
     if (o.d !== undefined && o.d > (old.d ?? 0)) old.d = o.d;
-    if (c === 'frightened' && o.of !== undefined) { old.of = o.of; old.by = by; }
     return false;
   }
   if (c === 'burning' && inWater(s, u)) return false;
@@ -343,8 +348,9 @@ export const negatives = (u: Unit): CondName[] => u.cond.filter((x) => NEGATIVE.
 /** 9.1 and 10164: the substitute for AP changes and for restrictions that a Boss ignores. */
 export function shake(g: G, u: Unit, why: string): void {
   if (!u.mon) return;
-  if (u.acting) u.mon.shakenNow = true;
   u.mon.shaken = true;
+  // 10165: a Boss pays from now to the end of their next activation. 9.1 speaks of the next activation only.
+  if (u.mon.boss) { if (u.acting) u.mon.shakenNow = true; u.mon.shakenRoll = true; }
   g.emit('note', { u: u.id, k: 'shaken', why });
 }
 
@@ -405,7 +411,7 @@ export const canHeal = (s: State, u: Unit): string | null => {
 export function heal(g: G, u: Unit, n: number, o: { by?: Uid; src?: Src | null; ent?: string } = {}): number {
   const s = g.s, no = canHeal(s, u);
   if (no) { g.emit('note', { u: u.id, k: 'noheal', why: no }); return 0; }
-  const was = u.hp, max = maxHp(s, u);
+  const was = u.hp, max = risen(s, u);
   u.hp = Math.max(was, Math.min(max, was + Math.max(0, n)));
   const got = u.hp - was;
   if (got <= 0) return 0;
@@ -417,7 +423,19 @@ export function heal(g: G, u: Unit, n: number, o: { by?: Uid; src?: Src | null; 
   g.fire('healed', { u: u.id, by: o.by ?? -1, src: o.src?.id, e: { n: got } });
   return got;
 }
-export function revive(g: G, u: Unit): void { touch(g.s); endCond(g, u, 'knockedOut', { why: 'healed' }); }
+/** Max HP as it is once this combatant stands: lingering injuries do not count while it is Knocked Out (1809). */
+export function risen(s: State, u: Unit): number {
+  if (u.hp > 0) return maxHp(s, u);
+  const was = u.hp;
+  u.hp = 1; touch(s);
+  const n = maxHp(s, u);
+  u.hp = was; touch(s);
+  return n;
+}
+/** Above 0 HP again: lingering injuries count once more, with the lower maximums (2100) and the items that they make illegal to hold (1809). */
+export function revive(g: G, u: Unit, why = 'healed'): void { touch(g.s); endCond(g, u, 'knockedOut', { why }); clampPools(g, u); STOW.check(g, g.s, u); }
+/** Set by actors.ts: stows what a lingering injury makes illegal to hold. */
+export const STOW: { check: (g: G | null, s: State, u: Unit) => void } = { check: () => {} };
 
 /** A numeric answer with its parts, for the log and the previews. */
 export function sumParts(s: State, q: Parameters<typeof sum>[1], u: Uid, c?: QCtx): { n: number; parts: { n: number; why: string; ent: string }[] } {

@@ -16,5 +16,5 @@ for (const id of ids) {
   if (e) console.log(`== ${id}  [${e.gate} ${e.kind}] lines ${e.lines.join('-')}  ${e.status}${e.batch ? ` (${e.batch})` : ''}`); else console.log(`== ${id}  (not in the ledger)`);
   if (short) continue;
   console.log(text || (e ? book.slice(e.lines[0] - 1, e.lines[1]).join('\n') : 'no such entry'));
-  if (x) { const { text: _t, hash: _h, lines: _l, id: _i, name: _n, effect: _e, flavour: _f, ...rest } = x; if (Object.keys(rest).length) console.log(`   data: ${JSON.stringify(rest)}`); }
+  if (x) { const rest = Object.fromEntries(Object.entries(x as Record<string, unknown>).filter(([k]) => !['text', 'hash', 'lines', 'id', 'name', 'effect', 'flavour'].includes(k))); if (Object.keys(rest).length) console.log(`   data: ${JSON.stringify(rest)}`); }
 }

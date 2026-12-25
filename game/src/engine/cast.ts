@@ -1,5 +1,5 @@
 // Casting Powers and reading scrolls (8.2, 7.15), activated abilities and items, and tradition backlash.
-import { C, type CAct } from './content.ts';
+import { C, type CAct, type CPower } from './content.ts';
 import { defOps, take, type G } from './core.ts';
 import { D, type PowerProfile } from './data.ts';
 import { compile, test } from './expr.ts';
@@ -7,9 +7,9 @@ import { affords, ASSAULT, CAST, costOf, ctx, ectx, limitKey, openSrc, runEffect
 import { unhide } from './attack.ts';
 import { PLUS, scan, setName, sqName } from './ops.ts';
 import { flag, hasCond, mods, named, sum } from './query.ts';
-import { dist, on, losToSq } from './space.ts';
-import { lookCtx, relation, resolveWho, selCells, selHits, selNo, shapeOf, unitChoices } from './target.ts';
-import { addCond, attach, endCond, freeAp, freeNrg, gear, helpless, human, isAlly, isEnemy, loseAp, spendAp, spendNrg, touchUsed } from './unit.ts';
+import { covered, dist, on, losToSq } from './space.ts';
+import { lookCtx, rangeOfSpec, relation, resolveWho, selCells, selHits, selNo, shapeOf, unitChoices } from './target.ts';
+import { addCond, attach, cut, endCond, freeAp, freeNrg, gear, helpless, human, isAlly, isEnemy, loseAp, spendAp, spendNrg, touchUsed } from './unit.ts';
 import { wakeGroup } from './move.ts';
 import type { ActSpec, Choice, DmgType, Op, PowerSpec, Sel, Sq, Src, State, TargetSpec, Tradition, Uid, Unit } from './types.ts';
 
@@ -100,6 +100,12 @@ const extraAff = (g: G, c: Ctx, who: string[] | undefined, aff: Uid[]): Uid[] =>
 /** Heroes who suffer a harmful effect, for the Reaction list: a helpful Power concerns nobody. */
 const foes = (s: State, u: Unit, l: Uid[], harmful: boolean): Uid[] => (harmful ? l.filter((x) => x !== u.id || l.length === 1) : l).filter((x) => s.units[x].at === 'in' || s.units[x].at === 'swallowed');
 
+/** Does the Casting Check of a harmful Power meet Cover (816)? Only targets that must be in LOS count (5281), and areas ignore it (818). */
+export const castCover = (s: State, u: Unit, specs: TargetSpec[], sels: Sel[], c: Ctx): boolean => !specs.some((t) => t.t === 'area') && specs.some((t, i) => { if (t.t !== 'unit' || t.los === false || t.range === 'global') return false; const r = rangeOfSpec(s, u, t, c); return covered(s, u, sels[i]?.u ?? [], typeof r === 'number' ? r : 999); });
+
+/** Does this Power roll damage dice, its Empower, Critical Cast, and modifiers included (1641)? */
+const rollsDice = (s: State, u: Unit, src: Src, P: CPower, a: CastWork): boolean => scan(P.prog).dice || !!a.c.names?.critDie || [(a.emp ?? -1) >= 0 ? P.emp[a.emp!]?.prog : null, a.r?.crit ? P.crit : null].some((p) => p && scan(p).dice) || (['dmg', 'bonusDice'] as const).some((k) => mods(s, k, u.id, { src }).some((m) => m.m.dice));
+
 interface CastWork { u: Uid; p: string; sel: Sel[]; item?: number; emp?: number; opts?: string[]; rx?: { sid: number; i: number; for: Uid }; paid?: 1; free?: 1; tag?: string; bonus?: { n: number; why: string }[]; rule?: string; sid: number; c: Ctx; r?: CheckResult; bl?: number; late?: number; [k: string]: any }
 
 defOps({
@@ -122,10 +128,11 @@ defOps({
         if (outer) { a.c.by = outer.by; setName(a.c, 'outer', outer.id); }
         const r = reached(s, u, specs, a.sel, a.c);
         if (a.rx && a.rx.for >= 0 && !specs.length) r.tg = [a.rx.for];
+        const far = first?.t === 'unit' ? rangeOfSpec(s, u, first, a.c) : null;
         const n = openSrc(g, {
           k: scr ? 'scroll' : 'power', by: u.id, ent: a.p, name: x.name, harmful, damaging: sc.damaging, area, melee, ranged: !area && !melee && !!first, tier: x.tier, trad: x.trad, types: [...sc.types], tg: [...r.tg], aff: foes(s, u, r.aff, harmful),
-          ...(P.spec.checked ?? sc.allChecked ? { noDodge: true } : {}), ...(a.rx ? { viaReaction: true } : {}),
-          v: { hid: hasCond(u, 'hidden') || hasCond(u, 'invisible') ? 1 : 0, emp: (a.emp ?? -1) + 1, ...(a.opts ? { opts: a.opts } : {}), ...(a.tag ? { tag: a.tag } : {}) },
+          ...((P.spec.checked ?? sc.allChecked) || sc.noDodge ? { noDodge: true } : {}), ...(a.rx ? { viaReaction: true } : {}),
+          v: { hid: hasCond(u, 'hidden') && !hasCond(u, 'invisible') ? 1 : 0, emp: (a.emp ?? -1) + 1, ...(typeof far === 'number' ? { far } : {}), ...(a.opts ? { opts: a.opts } : {}), ...(a.tag ? { tag: a.tag } : {}) },
         });
         a.sid = n.id; a.c.src = n.id;
         if (a.rule) { attach(g, u, a.rule, u.id, { t: 'src', id: n.id }); n.v!.tmp = 1; }
@@ -140,7 +147,7 @@ defOps({
       case 1: f.step = 2; g.push('window', { sid: a.sid, w: 'cast' }); return;
       case 2: {
         take(f);
-        if (!src || src.cancelled || u.at !== 'in' || (u.hp <= 0 && !a.rx)) { g.emit('cast.result', { u: u.id, src: a.sid, ent: a.p, ok: false, cancelled: true }); return end(false); }
+        if (!src || src.cancelled || u.at !== 'in' || ((u.hp <= 0 || cut(u)) && !a.rx)) { g.emit('cast.result', { u: u.id, src: a.sid, ent: a.p, ok: false, cancelled: true }); return end(false); }
         // Declared State: the target must still be legal (4.6).
         const no = a.rx ? null : selNo(s, u, specs, a.sel, a.c);
         if (no) { g.emit('cast.result', { u: u.id, src: a.sid, ent: a.p, ok: false, illegal: no }); return end(false); }
@@ -148,6 +155,7 @@ defOps({
         const r = reached(s, u, specs, a.sel, a.c);
         if (sc.checks && r.aff.some((t) => s.units[t].kind === 'monster' && s.units[t].lvl > u.lvl && isEnemy(s, u, s.units[t]))) dis.push('Monster of a higher Level');
         if (scr && !access(u, x.trad, x.tier)) dis.push('No access to this Power');
+        if (src.harmful && castCover(s, u, specs, a.sel, a.c)) dis.push('Cover');
         f.step = 3;
         g.push('check', { u: u.id, ab: castAbility(x.trad), kind: 'cast', why: `Casting Check (${x.name})`, ent: a.p, sid: a.sid, ...(dis.length ? { dis } : {}), ...(a.bonus ? { bonus: a.bonus } : {}), aff: src.aff.filter((t) => t !== u.id), against: 'cast', e: { ent: a.p, tier: x.tier, trad: x.trad, scroll: scr ? 1 : 0, damaging: sc.damaging ? 1 : 0, harmful: src.harmful ? 1 : 0, react: a.rx ? 1 : 0 } });
         return;
@@ -225,7 +233,7 @@ defOps({
         g.push('window', { sid: a.sid, w: 'redirect' });
         return;
       }
-      case 9: { take(f); f.step = 10; a.tg0 = [...src!.tg]; g.push('window', { sid: a.sid, w: 'resolve' }); return; }
+      case 9: { take(f); f.step = 10; a.tg0 = [...src!.tg]; if (sc.damaging && !rollsDice(s, u, src!, P, a)) src!.flat = true; g.push('window', { sid: a.sid, w: 'resolve' }); return; }
       case 10: {
         take(f);
         if (!src || src.cancelled) return end(false);
@@ -347,7 +355,7 @@ defOps({
         for (const o of a.opts ?? []) { const y = sp.opts?.find((q) => q.id === o)?.cost; if (y) { const m = costOf(g, u, y, c, 'ability'); k.ap += m.ap; k.nrg += m.nrg; k.hp += m.hp; } }
         const harmful = sp.harmful ?? sc.harmful, area = specs.some((t) => t.t === 'area'), melee = !area && specs[0]?.range === 'melee', r = reached(s, u, specs, a.sel ?? [], c);
         c.sel = a.sel ?? []; place(c, r);
-        const n = openSrc(g, { k: a.item !== undefined ? 'item' : 'ability', by: u.id, ent: act.ent, name: act.name, harmful, damaging: sc.damaging, area, melee, ranged: !area && !melee && specs.some((t) => t.t === 'unit'), types: [...sc.types], tg: [...r.tg], aff: foes(s, u, extraAff(g, c, sp.affects, [...r.aff]), harmful), ...(sc.allChecked ? { noDodge: true } : {}), v: { hid: hasCond(u, 'hidden') || hasCond(u, 'invisible') ? 1 : 0, ...(a.opts ? { opts: a.opts } : {}) } });
+        const n = openSrc(g, { k: a.item !== undefined ? 'item' : 'ability', by: u.id, ent: act.ent, name: act.name, harmful, damaging: sc.damaging, area, melee, ranged: !area && !melee && specs.some((t) => t.t === 'unit'), types: [...sc.types], tg: [...r.tg], aff: foes(s, u, extraAff(g, c, sp.affects, [...r.aff]), harmful), ...(sc.allChecked || sc.noDodge ? { noDodge: true } : {}), ...(sc.damaging && !sc.dice ? { flat: true } : {}), v: { hid: hasCond(u, 'hidden') && !hasCond(u, 'invisible') ? 1 : 0, ...(a.opts ? { opts: a.opts } : {}) } });
         a.sid = n.id; c.src = n.id;
         g.emit('action', { u: u.id, k: a.item !== undefined ? 'item' : 'ability', ent: act.ent, name: act.name, ap: a.free ? 0 : k.ap, nrg: k.nrg, src: n.id, tg: r.tg, cells: r.cells, point: r.point });
         spendAp(g, u, a.free ? 0 : k.ap, act.name); spendNrg(g, u, k.nrg, act.name);

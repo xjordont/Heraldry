@@ -86,6 +86,7 @@ export class Content {
       r.aura.push({ r: compile(a.r), who: a.who, los: a.los ?? false, area: a.area ?? false, if: a.if ? compile(a.if) : undefined, rule: inner });
     });
     if (spec.strength !== undefined) r.strength = compile(spec.strength);
+    for (const v of spec.multi ?? []) { if (v.if) compile(v.if); if (v.prefer) compile(v.prefer); if (v.pick && !RANKS.has(v.pick)) compile(v.pick); }
     return r;
   }
   private mod(m: Mod, path: string, name: string): CMod {
@@ -122,6 +123,8 @@ export class Content {
       if (t.n !== undefined) compile(t.n);
       if (t.range !== undefined && t.range !== 'melee' && t.range !== 'global') compile(t.range);
       if (t.near) compile(t.near[1]);
+      if (t.rank && !RANKS.has(t.rank)) compile(t.rank);
+      if (t.prefer) compile(t.prefer);
       const sh = t.shape as Record<string, any> | undefined;
       if (sh) for (const k in sh) for (const x of Array.isArray(sh[k]) ? sh[k] : [sh[k]]) compile(x);
     }
@@ -147,8 +150,10 @@ export class Content {
       if (o.op === 'table') o.rows.forEach((r, j) => this.addProg(`${p}.rows.${j}`, ent, r[2]));
       if ((o.op === 'grant' || o.op === 'zone') && typeof o.rule !== 'string') this.addRule(`${p}.rule`, ent, o.rule);
       if (o.op === 'pickUnits' || o.op === 'pickSquare') this.targets([o.from]);
-      if (o.op === 'attack' && o.mods) this.addRule(`${p}.rule`, ent, { mods: o.mods });
+      if ((o.op === 'attack' || o.op === 'strike') && o.mods) this.addRule(`${p}.rule`, ent, { mods: o.mods });
       if (x.if) compile(x.if);
+      if (typeof x.within === 'string') compile(x.within);
+      if (o.op === 'strike') { if (o.pick && !RANKS.has(o.pick)) compile(o.pick); if (o.prefer) compile(o.prefer); }
       for (const k of ['adv', 'dis', 'half']) if (typeof x[k] === 'string') compile(x[k]);
       if (typeof x.roll === 'string') dice(x.roll);
       for (const a of x.also ?? []) dice(a.roll);
@@ -159,6 +164,8 @@ export class Content {
     });
   }
 }
+/** Ways to rank targets that have a name (TargetSpec.rank, MultiSpec.pick, and op `strike`). Anything else is an expression about tgt. */
+const RANKS: ReadonlySet<string> = new Set(['near', 'low', 'high', 'primary', 'engaged']);
 /** Mods whose value is a name, not a number. */
 export const NAMED: ReadonlySet<QKey> = new Set<QKey>(['resist', 'immune', 'vulnerable', 'condImmune', 'dmgType', 'ignoreResist', 'moveThrough', 'ignoreTerrain', 'ignoreHazard', 'priority', 'ignoreCover', 'noPower', 'climbFree', 'noUse', 'noGain']);
 

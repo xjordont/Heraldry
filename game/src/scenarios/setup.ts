@@ -1,0 +1,354 @@
+// Preparation for an adventure, step by step (10.1, 10.5.2), as a frame that asks only for what the rules leave to a party.
+import { defOps, take, type G } from '../engine/core.ts';
+import { C } from '../engine/content.ts';
+import { party } from '../engine/battle.ts';
+import { gear } from '../engine/unit.ts';
+import { canPlace, distHalf } from '../engine/geom.ts';
+import { die } from '../engine/rng.ts';
+import { moved, touch } from '../engine/query.ts';
+import { aplOf, stand } from '../engine/setup.ts';
+import { G2, objCells, occ } from '../engine/space.ts';
+import { squareName } from '../engine/summon.ts';
+import type { Ask, AskPoint, Choice, Json, Obj, Side, Sq, State, Unit } from '../engine/types.ts';
+import { layGroup, type Lay } from './arrivals.ts';
+import { T } from './data.ts';
+import { addObj, coin, lies, markOf, value } from './objects.ts';
+import { markSpots, spots, spotsOrNear } from './placing.ts';
+import { finalGroups, packName, rollPack, swarm, type Pack } from './random.ts';
+import { DEF, SCN } from './registry.ts';
+import type { GroupDef, ObjDef, RandomDef, ScenarioDef, SecondaryDef, SpotSpec } from './types.ts';
+
+/** What a scenario's own functions see while the board is laid out. */
+export class Setup {
+  g: G; s: State; def: ScenarioDef; pve: boolean; size: number; apl: number;
+  constructor(g: G, def: ScenarioDef) { this.g = g; this.s = g.s; this.def = def; this.pve = g.s.opts.mode === 'pve'; this.size = g.s.opts.size; this.apl = g.s.apl; }
+  get winner(): Side { return Number(this.s.scen.winner ?? 0) as Side; }
+  get loser(): Side { return (1 - this.winner) as Side; }
+  get coin(): number { return coin(this.s); }
+  mark(id: string): Sq { return markOf(this.s, id); }
+  has(id: string): boolean { return !!this.s.map.marks[id]?.length; }
+  /** Marks c1, c2, c3, ... in order. */
+  marks(prefix: string): string[] { return Object.keys(this.s.map.marks).filter((k) => k.startsWith(prefix) && /^\d+$/.test(k.slice(prefix.length))).sort((a, b) => Number(a.slice(prefix.length)) - Number(b.slice(prefix.length))); }
+  /** 10.6.9: how many identical required markers stand, out of the printed number. */
+  scaled(printed: number): number { return this.pve ? Math.max(1, Math.ceil((printed * this.size) / 4)) : printed; }
+  /** The first of these marks, as many as 10.6.9 leaves. */
+  scaledMarks(prefix: string): string[] { const l = this.marks(prefix); return l.slice(0, this.scaled(l.length)); }
+  /** n Monsters of a kind around a mark, with Minion Swarm. */
+  monsters(m: string, n: number, at: string | Sq, x: { name?: string; key?: string } = {}): GroupDef['units'] { return Array.from({ length: swarm(this.s, m, n, !!this.def.minionSwarm) }, () => ({ m, at, ...x })); }
+  role(side: Side): string { return String((this.s.scen.roles as string[] | undefined)?.[side] ?? ''); }
+  /** The party with this role, or -1. */
+  who(role: string): Side | -1 { return ([0, 1] as Side[]).find((x) => party(this.s, x) && this.role(x) === role) ?? -1; }
+  zoneOf(side: Side): Sq[] { return this.s.map.zones[String((this.s.scen.zone as string[] | undefined)?.[side] ?? '')] ?? []; }
+  /** Random Determination among several things. */
+  rd<X>(l: readonly X[], why: string, name?: (x: X) => string): X { return l[this.g.rd(l.length, why, name ? l.map(name) : undefined)]; }
+  /** Values in a random order, for tokens laid face down. */
+  shuffle<X>(l: readonly X[]): X[] { const a = [...l]; for (let i = a.length - 1; i > 0; i--) { const j = die(this.s.rng, 'setup', i + 1) - 1; [a[i], a[j]] = [a[j], a[i]]; } return a; }
+  add(d: ObjDef): Obj { return addObj(this.g, d); }
+  value(e: string | number): number { return value(this.s, e); }
+}
+
+const auto = (s: State): boolean => !!s.opts.variants?.includes('auto-setup');
+const variant = (s: State, k: string): boolean => !!s.opts.variants?.includes(k);
+const fixed = (s: State, k: string): string | undefined => s.opts.variants?.find((v) => v.startsWith(`${k}:`))?.slice(k.length + 1);
+const suggest = (s: State, n: number): number => die(s.rng, 'setup', n) - 1;
+/** What "Choose for me" answers. */
+export const suggested = (q: Ask): string[] | null => { const x = q.ctx.suggest; return typeof x === 'string' ? [x] : Array.isArray(x) ? x : null; };
+
+/** Asks a party for a setup choice, unless nobody is there to answer or there is nothing to choose. The answer is in f.v.$ either way. */
+function put(g: G, f: { v: Record<string, any> }, side: Side, point: AskPoint, u: number, title: string, options: Choice[], hint: string, ctx: Record<string, any> = {}): boolean {
+  if (!party(g.s, side)) { f.v.$ = [options[g.rd(options.length, title, options.map((o) => o.label))].id]; return false; }
+  if (options.length === 1 || auto(g.s)) { f.v.$ = [hint]; return false; }
+  g.ask(side, point, u, title, options, { ent: 'rule.10-1', ctx: { ...ctx, suggest: hint } });
+  return true;
+}
+const squares = (s: State, l: readonly Sq[]): Choice[] => l.map((q) => ({ id: `sq:${q}`, label: squareName(s.map.w, q), sq: q }));
+const sqOf = (x: unknown): Sq => Number(String((x as string[])[0]).split(':')[1]);
+
+/* ------------------------------------------------- what the climate brings */
+
+/** 10.2: one Secondary Objective for each party, all different. */
+function rollSecondaries(g: G): void {
+  const s = g.s, l = T.secondary.get(s.map.climate) ?? [], own = s.opts.variants?.filter((v) => v.startsWith('sec:')).map((v) => v.slice(4)) ?? [], out: string[] = [];
+  if (own.includes('none') || !l.length) { s.scen.sec = []; return; }
+  if (own.length) out.push(...own);
+  else if (variant(s, 'matched')) out.push(l[0].id);
+  else for (const p of s.parties) {
+    if (!p) continue;
+    let r: number;
+    do r = g.roll(20, `Secondary Objective for ${p.name}`, { side: p.side }); while (out.includes(l[r - 1].id));
+    out.push(l[r - 1].id);
+  }
+  s.scen.sec = out;
+  // Whose objective is it to place? The first is that of the first party. A shared one belongs to the winner.
+  g.emit('scenario', { k: 'secondary', ids: out });
+}
+/** 10.3: one Weather result for the adventure. */
+function rollWeather(g: G): void {
+  const s = g.s, l = T.weather.get(s.map.climate) ?? [];
+  if (!l.length || variant(s, 'matched') || s.opts.weather === 'none') return;
+  const id = s.opts.weather ?? (() => { const r = g.roll(6, 'Weather'); return l.find((x) => r >= x.roll[0] && r <= x.roll[1])!.id as string; })();
+  s.scen.wea = id;
+  g.emit('weather', { id });
+}
+
+/* ------------------------------------------------------------ Guard Points */
+
+const LAND = new Set(['chest', 'objective', 'marker', 'altar', 'portal', 'exit', 'shrine', 'relic', 'wagon', 'prisoner', 'ritual', 'hoard', 'stone']);
+/** 9.3: the nearest landmark of the scenario, then the nearest major terrain feature, then where the Group starts. */
+function guardFor(g: G, at: Sq): Sq {
+  const s = g.s, w = s.map.w, near = (l: { sq: Sq; name: string }[]): Sq | null => {
+    if (!l.length) return null;
+    let d = 1e9; for (const x of l) d = Math.min(d, distHalf(w, at, 1, x.sq, 1));
+    const t = l.filter((x) => distHalf(w, at, 1, x.sq, 1) === d);
+    return t[g.rd(t.length, 'Guard Point', t.map((x) => x.name))].sq;
+  };
+  const marks = s.objs.filter((o) => lies(o) && !o.x?.wea && o.x?.guard !== 0 && (LAND.has(o.kind) || !!o.x?.primary || !!o.x?.landmark)).map((o) => ({ sq: objCells(o)[0], name: o.name }));
+  return near(marks) ?? near(s.map.features.filter((x) => x.sem?.length && x.cells.length >= 4).map((x) => ({ sq: x.cells.reduce((a, b) => (distHalf(w, at, 1, b, 1) < distHalf(w, at, 1, a, 1) ? b : a)), name: x.name }))) ?? at;
+}
+
+/* -------------------------------------------------------------- deployment */
+
+/** Squares of a party's zone where this combatant may start. */
+function deployAt(s: State, def: ScenarioDef, u: Unit, k: number): Sq[] {
+  const zone = s.map.zones[String((s.scen.zone as string[])[u.side])] ?? [], own = u.kind === 'hero' ? def.deploy.slot?.(s, u.side, k) ?? null : null;
+  const g = G2(s), o = occ(s), foes = def.deploy.gap ? s.units.filter((x) => x.at === 'in' && x.kind === 'hero' && x.side !== u.side) : [];
+  const set = new Set(zone), ok = (q: Sq, z: Set<Sq>): boolean => z.has(q) && canPlace(g, o, q, u.sz) && !foes.some((x) => distHalf(s.map.w, q, u.sz, x.sq, x.sz) < def.deploy.gap! * 2);
+  if (own) { const l = own.filter((q) => ok(q, set)); if (l.length) return l; }
+  const l = zone.filter((q) => ok(q, set));
+  return l.length ? l : zone.filter((q) => canPlace(g, o, q, u.sz));
+}
+/** A sound place: near the objective for those who fight at arm's length, behind them for the rest, and close to friends. */
+function goodSpot(s: State, u: Unit, l: readonly Sq[]): Sq {
+  const w = s.map.w, h = s.map.h, goals = s.objs.filter((o) => lies(o) && (o.x?.primary || o.kind === 'chest')).flatMap(objCells), mid = ((h >> 1) * w) + (w >> 1);
+  const far = u.powers.length > 2 || gear(s, u).weapons.some((x) => x && !!x.range && !x.traits.includes('thrown')), mates = s.units.filter((x) => x.side === u.side && x.at === 'in');
+  const g = G2(s), cover = (q: Sq): number => { let n = 0; for (const [a, b] of [[0, -1], [1, 0], [0, 1], [-1, 0]]) { const x = (q % w) + a, y = ((q / w) | 0) + b; if (x >= 0 && y >= 0 && x < w && y < h && g.type[y * w + x] > 0) n++; } return Math.min(2, n); };
+  let best = l[0], top = 1e9;
+  for (const q of l) {
+    const to = goals.length ? Math.min(...goals.map((x) => distHalf(w, q, u.sz, x, 1))) : distHalf(w, q, u.sz, mid, 1);
+    const near = mates.length ? Math.min(...mates.map((m) => distHalf(w, q, u.sz, m.sq, m.sz))) : 4, v = Math.abs(to - (far ? 4 : 0)) + distHalf(w, q, u.sz, mid, 1) / 4 + Math.abs(near - 4) * 2 - cover(q) * (far ? 3 : 1);
+    if (v < top) { top = v; best = q; }
+  }
+  return best;
+}
+const waiting = (s: State, side: Side, kind: string): Unit[] => s.units.filter((u) => u.side === side && u.kind === kind && u.at === 'reserve' && !u.x?.late);
+
+/* --------------------------------------------------------------- the frame */
+
+interface Spot { side: Side; k: 'mark' | 'sec' | 'wea' | 'group'; id: string; i: number; what: string; ent?: string }
+defOps({
+  /** Everything between the choice of a scenario and Round 1. */
+  adventure(g, f) {
+    const s = g.s, v = f.v as Record<string, any>, def = DEF.of(s)!, a = new Setup(g, def), sides = ([0, 1] as Side[]).filter((x) => party(s, x)), core = s.rules.id === 'core';
+    for (;;) switch (f.step) {
+      case 0: {
+        g.emit('scenario', { k: 'start', id: def.id, apl: s.apl, size: s.opts.size });
+        // 10.6.3: Luck for the party with the lower APL.
+        if (sides.length === 2) {
+          const l = sides.map((x) => aplOf(party(s, x)!.heroes.map((h) => s.units[h].lvl))), d = Math.abs(l[0] - l[1]), low: Side = l[0] < l[1] ? 0 : 1;
+          if (d && s.rules.luck) { for (const h of party(s, low)!.heroes) s.units[h].luck += d; g.emit('note', { k: 'lowerApl', side: low, n: d, ent: 'rule.10-6-3.lower-apl-party-bonus' }); }
+        }
+        if (core) { if (variant(s, 'draft') && !variant(s, 'matched')) { f.step = 1; break; } rollSecondaries(g); }
+        f.step = 3;
+        break;
+      }
+      case 1: {
+        // Secondary Objective Draft: two results for each party, one kept.
+        const l = T.secondary.get(s.map.climate) ?? [], seen = (v.seen ??= []) as number[], kept = (v.kept ??= []) as string[], side = sides[kept.length];
+        if (side === undefined) { s.scen.sec = kept; g.emit('scenario', { k: 'secondary', ids: kept }); f.step = 3; break; }
+        const two: string[] = [];
+        while (two.length < 2) { const r = g.roll(20, `Secondary Objective for ${party(s, side)!.name}`, { side }); if (seen.includes(r)) continue; seen.push(r); two.push(l[r - 1].id); }
+        v.two = two; f.step = 2;
+        if (put(g, f, side, 'setup', -1, 'Keep which Secondary Objective?', two.map((id) => ({ id, label: C.name(id), ent: id })), two[0])) return;
+        break;
+      }
+      case 2: { (v.kept as string[]).push((take(f) as string[])[0]); f.step = 1; break; }
+      case 3: {
+        if (core) rollWeather(g);
+        // The Setup Roll-off (11076).
+        let win: Side = 0;
+        if (sides.length === 2) for (;;) { const r = sides.map((x) => g.roll(20, `Setup Roll-off for ${party(s, x)!.name}`, { side: x })); if (r[0] !== r[1]) { win = r[0] > r[1] ? 0 : 1; break; } }
+        s.scen.winner = win;
+        g.emit('scenario', { k: 'rolloff', side: win });
+        f.step = 4;
+        break;
+      }
+      case 4: {
+        // Roles come before zones where the role decides the zone.
+        const r = def.roles;
+        if (!r) { f.step = 7; break; }
+        if (a.pve) { s.scen.roles = [r.pve, '']; f.step = 7; break; }
+        const own = fixed(s, 'role');
+        if (own) { s.scen.roles = own.split(',') as unknown as Json; f.step = 7; break; }
+        if (r.how === 'd2') { const n = g.roll(2, 'Role assignment'), first = a.winner; s.scen.roles = [0, 1].map((x) => ((x === first) === (n === 1) ? r.names[0] : r.names[1])); g.emit('scenario', { k: 'roles', roles: s.scen.roles }); f.step = 7; break; }
+        f.step = 5;
+        break;
+      }
+      case 5: {
+        const r = def.roles!, side = sides.find((x) => party(s, x)!.secret === undefined);
+        if (side === undefined) { s.scen.roles = [0, 1].map((x) => String((party(s, x as Side)!.secret as { role: string }).role)); for (const x of sides) delete party(s, x)!.secret; g.emit('scenario', { k: 'roles', roles: s.scen.roles }); f.step = 7; break; }
+        v.side = side; f.step = 6;
+        if (put(g, f, side, 'setup', -1, 'Choose your role in secret.', r.names.map((n) => ({ id: n, label: n })), r.names[suggest(s, 2)], { secret: 1 })) return;
+        break;
+      }
+      case 6: { party(s, v.side)!.secret = { role: (take(f) as string[])[0] }; f.step = 5; break; }
+      case 7: {
+        const z = def.deploy.zones, by = def.deploy.by ?? 'choice';
+        if (by === 'same') { s.scen.zone = [z[0], z[0]]; s.scen.zones = [z[0]]; f.step = 9; break; }
+        if (by === 'roles') { const n = def.roles!.names; s.scen.zone = [0, 1].map((x) => z[a.role(x as Side) === n[1] ? 1 : 0]); s.scen.zones = sides.map((x) => (s.scen.zone as string[])[x]); f.step = 9; break; }
+        f.step = 8;
+        if (put(g, f, a.winner, 'setup', -1, `Choose your ${def.deploy.word}.`, z.map((id) => { const c = s.map.zones[id]; return { id, label: zoneName(s, c), sq: c[c.length >> 1] }; }), z[suggest(s, z.length)], { zones: z })) return;
+        break;
+      }
+      case 8: {
+        const z = def.deploy.zones, own = (take(f) as string[])[0], other = z.find((x) => x !== own) ?? own;
+        s.scen.zone = a.winner === 0 ? [own, other] : [other, own];
+        s.scen.zones = sides.map((x) => (s.scen.zone as string[])[x]);
+        g.emit('scenario', { k: 'zones', zone: s.scen.zone });
+        f.step = 9;
+        break;
+      }
+      case 9: {
+        // Objects first, on the squares that the map gives. The parties may move those that are theirs to place.
+        s.scen.marks = {};
+        for (const d of def.objects?.(a) ?? []) a.add(d);
+        const q: Spot[] = [], both = (first: Side, n: number): Side => ((n % 2 === 0) === (first === 0) ? 0 : 1);
+        for (const p of def.placing ?? []) p.marks.filter((m) => a.has(m) && s.objs.some((o) => o.key === m)).forEach((m, i) => q.push({ side: both(p.first === 'winner' ? a.winner : a.loser, i), k: 'mark', id: m, i: (def.placing ?? []).indexOf(p), what: p.what }));
+        // 11092: each party places what its own Secondary Objective needs, turn about, the winner first.
+        const sec = (s.scen.sec ?? []) as string[], own = sides.map((x): Spot[] => sec.filter((_, i) => (sides.length === 1 || (sec.length === 1 ? a.winner === x : i === x))).flatMap((id) => (SCN.secondaries.get(id)?.place ?? []).map((p, i) => ({ side: x, k: 'sec' as const, id, i, what: p.what, ent: id }))));
+        const turn = sides.length === 2 && a.winner === 1 ? [1, 0] : [0, 1];
+        while (own.some((l) => l.length)) for (const x of turn) { const y = own[x]?.shift(); if (y) q.push(y); }
+        const w = SCN.weathers.get(String(s.scen.wea ?? ''));
+        let n = 0;
+        w?.place?.forEach((p, i) => { for (let k = 0; k < a.value(p.n); k++) q.push({ side: both(a.loser, n++), k: 'wea', id: w.id, i, what: p.what, ent: w.id }); });
+        v.q = q; v.at = 0; v.sec = {}; v.wea = [];
+        f.step = 10;
+        break;
+      }
+      case 10: {
+        const q = v.q as Spot[], x = q[v.at as number];
+        if (!x) { f.step = 12; break; }
+        const own = x.k === 'mark' ? def.placing![x.i].spot : null, l = x.k !== 'mark' ? spotsOrNear(s, spec(x)) : own ? spots(s, own, s.objs.find((o) => o.key === x.id)?.id) : markSpots(s, x.id);
+        if (!l.length) { g.emit('note', { k: 'noRoom', what: x.what }); v.at++; break; }
+        const hint = x.k === 'mark' ? `sq:${markOf(s, x.id)}` : `sq:${l[suggest(s, l.length)]}`;
+        f.step = 11;
+        // A mark that the map has placed is as random as any choice of a missing opponent.
+        if (x.k === 'mark' && !party(s, x.side)) { v.$ = [hint]; break; }
+        if (put(g, f, x.side, 'setup', -1, `Place ${x.what}.`, squares(s, l), hint, { what: x.what, k: x.k, id: x.id })) return;
+        break;
+      }
+      case 11: {
+        const x = (v.q as Spot[])[v.at as number], at = sqOf(take(f));
+        v.at++; f.step = 10;
+        if (x.k === 'mark') { (s.scen.marks as Record<string, Sq>)[x.id] = at; const o = s.objs.find((y) => y.key === x.id); if (o) { o.sq = at; g.emit('place', { obj: o.id, sq: at, kind: o.kind, name: o.name, how: 'object' }); moved(s); touch(s); } break; }
+        const p = x.k === 'sec' ? SCN.secondaries.get(x.id)!.place![x.i] : SCN.weathers.get(x.id)!.place![x.i];
+        if (p.obj) a.add({ ...p.obj, at, key: x.k === 'sec' ? p.key : `${p.key}${(v.wea as Sq[]).length + 1}`, x: { pass: true, ...p.obj.x, ...(x.k === 'sec' ? { sec: x.id } : { wea: x.id }) } });
+        if (x.k === 'sec') { ((v.sec as Record<string, Record<string, Sq>>)[x.id] ??= {})[p.key] = at; const gd = (p as NonNullable<SecondaryDef['place']>[number]).group; if (gd) (v.late ??= []).push({ id: x.id, i: x.i, at }); } else (v.wea as Sq[]).push(at);
+        break;
+      }
+      case 12: {
+        def.prepare?.(a);
+        for (const id of (s.scen.sec ?? []) as string[]) SCN.secondaries.get(id)?.prepare?.(a, (v.sec as Record<string, Record<string, Sq>>)[id] ?? {});
+        SCN.weathers.get(String(s.scen.wea ?? ''))?.prepare?.(a, v.wea as Sq[]);
+        // Random Monster Groups are rolled and numbered first (11035).
+        const own = (v.groups = def.groups?.(a) ?? []) as GroupDef[], late = (v.late ?? []) as { id: string }[], keep = own.length + (def.reserve ?? 0) + late.length + ((s.scen.sec ?? []) as string[]).reduce<number>((n, id) => n + (SCN.secondaries.get(id)?.reserve ?? 0), 0);
+        const heroes = sides.reduce<number>((n, x) => n + party(s, x)!.heroes.length, 0), list = def.random ?? [];
+        const n = core || def.finalGroups !== undefined ? finalGroups(heroes, keep, def.finalGroups === undefined ? undefined : def.finalGroups) + (core && def.finalGroups === undefined ? Number(fixed(s, 'groups') ?? 0) : 0) : list.length;
+        const made: Pack[][] = [], lay: (Lay & { spot?: SpotSpec; def: RandomDef; i: number })[] = [];
+        for (let i = 0; i < Math.max(0, Math.min(n, 6 - keep)); i++) {
+          const d: RandomDef = list.length ? { ...list[i % list.length] } : {}, again = i >= list.length && list.length > 0;
+          if (again) { delete d.round; delete d.edge; delete d.wait; delete d.awake; delete d.x; }
+          const p = d.fixed?.(s) ?? rollPack(g, s, s.map.climate, made, s.opts.size);
+          made.push(p);
+          const mark = !again && d.at ? d.at : `g${i + 1}`, at = s.map.marks[mark]?.[0] ?? farSpot(s, s.map.marks[d.at ?? 'g1']?.[0] ?? 0, lay.map((y) => y.at));
+          lay.push({ name: packName(p), at, units: p.flatMap((y) => Array.from({ length: swarm(s, y.mon, y.n, !!def.minionSwarm) }, () => ({ m: y.mon }))), awake: d.awake, wait: !!d.round || !!d.wait, x: { ...(d.x ?? {}), rnd: 1, ...(d.round ? { round: d.round } : {}) }, ...(d.guard ? { guard: a.mark(d.guard) } : {}), def: d, i, ...(d.place ? { spot: d.place } : {}) });
+        }
+        v.lay = lay.map(({ def: _d, spot: _s, ...y }) => y); v.i = 0;
+        f.step = 13;
+        break;
+      }
+      case 13: {
+        // Groups that the parties place themselves.
+        const lay = v.lay as (Lay & { i: number })[], x = lay[v.i as number];
+        if (!x) { f.step = 15; break; }
+        const d = def.random?.[x.i];
+        if (!d?.place) { v.i++; break; }
+        const l = spots(s, d.place), hint = `sq:${l.includes(x.at) || !l.length ? x.at : l[suggest(s, l.length)]}`, side = ((x.i % 2 === 0) === (a.loser === 0) ? 0 : 1) as Side;
+        f.step = 14;
+        if (!l.length) { v.$ = [hint]; break; }
+        if (put(g, f, side, 'setup', -1, `Place Monster Group ${x.i + 1}: ${x.name}.`, squares(s, l), hint, { what: x.name, k: 'group' })) return;
+        break;
+      }
+      case 14: { (v.lay as Lay[])[v.i as number].at = sqOf(take(f)); v.i++; f.step = 13; break; }
+      case 15: {
+        const lay = v.lay as Lay[];
+        for (const x of lay) layGroup(g, { ...x, guard: x.guard ?? guardFor(g, x.at) });
+        for (const x of v.groups as GroupDef[]) {
+          const us = x.units.map((y) => ({ ...y, at: typeof y.at === 'number' ? y.at : a.mark(y.at) })), at = us[0].at;
+          layGroup(g, { name: x.name, at, units: us, awake: x.awake, hostileToAll: x.hostileToAll, x: x.x, guard: x.guard ? a.mark(x.guard) : guardFor(g, at) });
+        }
+        for (const x of (v.late ?? []) as { id: string; i: number; at: Sq }[]) {
+          const d = SCN.secondaries.get(x.id)!.place![x.i].group!;
+          layGroup(g, { name: d.name, at: x.at, units: d.units.flatMap((y) => Array.from({ length: a.value(y.n) }, () => ({ m: y.m }))), awake: d.awake, hostileToAll: d.hostileToAll, noCv: d.noCv, x: { ...(d.x ?? {}), sec: x.id }, guard: x.at });
+        }
+        const rules = [...(def.rules ?? []), ...((s.scen.sec ?? []) as string[]).flatMap((id) => SCN.secondaries.get(id)?.rules ?? []), ...(SCN.weathers.get(String(s.scen.wea ?? ''))?.rules ?? []), 'core.bearer'];
+        if (a.pve && def.clock) { rules.push(def.clock); s.scen.clock = def.clock; CLOCK.start(a, def.clock); }
+        for (const r of rules) if (C.rules.has(r)) s.global.push({ r, id: g.id(), own: -1 });
+        moved(s); touch(s);
+        v.turn = sides.length === 2 ? a.loser : 0; v.placed = [0, 0]; f.step = 16;
+        break;
+      }
+      case 16: {
+        // Heroes one at a time, the loser first, then whoever the parties hired.
+        const kind = ['hero', 'hireling', 'companion'].find((k) => sides.some((x) => waiting(s, x, k).length));
+        if (!kind) { f.step = 18; break; }
+        let side = v.turn as Side;
+        if (!waiting(s, side, kind).length) side = (1 - side) as Side;
+        const l = waiting(s, side, kind), u = l.find((x) => x.id === v.u) ?? l[0], at = deployAt(s, def, u, (v.placed as number[])[side]);
+        v.side = side; v.u = u.id; f.step = 17;
+        if (!at.length) throw new Error(`No room to deploy ${u.name}`);
+        if (put(g, f, side, 'deploy', u.id, `Place ${u.name}.`, [...squares(s, at), ...l.filter((x) => x !== u).map((x) => ({ id: `u:${x.id}`, label: `Place ${x.name} first`, u: x.id }))], `sq:${goodSpot(s, u, at)}`)) return;
+        break;
+      }
+      case 17: {
+        const x = (take(f) as string[])[0];
+        f.step = 16;
+        if (x.startsWith('u:')) { v.u = Number(x.slice(2)); break; }
+        const u = s.units[v.u as number], q = Number(x.slice(3));
+        stand(s, u, q); (v.placed as number[])[u.side as 0]++; v.u = -1; v.turn = 1 - (v.side as number);
+        g.emit('place', { u: u.id, sq: q, z: u.z, how: 'deploy' });
+        break;
+      }
+      case 18: {
+        def.ready?.(a);
+        g.emit('scenario', { k: 'ready', id: def.id });
+        return g.pop();
+      }
+      default: throw new Error(`adventure: step ${f.step}`);
+    }
+
+    function spec(x: Spot): SpotSpec { const p = x.k === 'sec' ? SCN.secondaries.get(x.id)!.place![x.i] : SCN.weathers.get(x.id)!.place![x.i]; return x.k === 'wea' ? { ...p.spot, size: p.spot.size ?? 1 } : p.spot; }
+  },
+});
+/** Set by clock.ts: what a Pressure Clock puts on the board. */
+export const CLOCK: { start: (a: Setup, id: string) => void } = { start: () => {} };
+
+/** Repeated placement patterns: the nearest place that is not within 6" of another random Group (10.6.5). */
+function farSpot(s: State, at: Sq, others: Sq[]): Sq {
+  const g = G2(s), o = occ(s), w = s.map.w;
+  let best = -1, d = 1e9, any = -1, e = 1e9;
+  for (let q = 0; q < g.n; q++) {
+    if (!canPlace(g, o, q, 1)) continue;
+    const n = distHalf(w, at, 1, q, 1);
+    if (n < e) { e = n; any = q; }
+    if (n < d && others.every((x) => distHalf(w, x, 1, q, 1) > 12)) { d = n; best = q; }
+  }
+  return best >= 0 ? best : any;
+}
+/** Where a zone lies: 'North edge', 'South-west corner', ... */
+export function zoneName(s: State, c: readonly Sq[]): string {
+  const { w, h } = s.map; let x = 0, y = 0;
+  for (const q of c) { x += q % w; y += (q / w) | 0; }
+  x /= c.length; y /= c.length;
+  const ns = y < h * 0.4 ? 'North' : y > h * 0.6 ? 'South' : '', ew = x < w * 0.4 ? 'west' : x > w * 0.6 ? 'east' : '';
+  return ns && ew ? `${ns}${ew} corner` : ns ? `${ns} edge` : ew ? `${ew[0].toUpperCase()}${ew.slice(1)} edge` : 'Centre';
+}

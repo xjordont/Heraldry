@@ -1,5 +1,5 @@
 // A player who does anything legal. It finds broken states, and measures how often a rule comes up. It never plays well.
-import { needs, targets, declare, check, actions, fallback, someSel, somePath, path } from '../engine/legal.ts';
+import { needs, targets, declare, check, actions, fallback, someSel, somePath } from '../engine/legal.ts';
 import type { ActionButton } from '../engine/api.ts';
 import type { ActionDecl, Ask, Decision, Sel, State, Uid } from '../engine/types.ts';
 
@@ -19,9 +19,7 @@ export function useOf(s: State, u: Uid, b: ActionButton, pick: Pick): ActionDecl
     if (!n || !left) break;
     if (n.k === 'path') {
       if (!t.squares.length) return null;
-      const p = path(s, u, b.id === 'shift' ? 'shift' : ((b.id.split(':')[1] ?? 'walk') as 'walk'), t.squares[pick(t.squares.length)]);
-      if (!p) return null;
-      return b.id === 'shift' ? { k: 'shift', path: p.path } : { k: 'move', mode: (b.id.split(':')[1] ?? 'walk') as 'walk', path: p.path };
+      return declare(s, u, b.id, [{ sq: [t.squares[pick(t.squares.length)]] }], opts);
     }
     const x: Sel = sel[n.i] ?? {};
     while (sel.length < n.i) sel.push({});

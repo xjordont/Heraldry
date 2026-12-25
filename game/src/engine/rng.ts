@@ -25,5 +25,5 @@ export function makeRng(seed: number): Rng {
   };
   return { setup: mix(1), dice: mix(2), rd: mix(3), cos: mix(4) };
 }
-/** Smallest listed die that can number every option (2.6.3). */
+/** Smallest listed die that can number every option, for 100 options or fewer (2.6.3). `G.rd` rolls digits for more. */
 export const rdDie = (n: number): number => [2, 3, 4, 6, 8, 10, 12, 20, 100].find((d) => d >= n) ?? 100;

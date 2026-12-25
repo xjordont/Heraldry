@@ -142,12 +142,14 @@ export function mods(s: State, q: QKey, id: Uid, c: QCtx = {}): Applied[] {
     if (per && (en.wi >= 0 || en.nat)) { if (!c.src || (en.nat ? c.src.nat !== en.nat : c.src.weapon !== en.wi)) return; }
     for (const m of ms) {
       const e: ECtx = { s, self: id, tgt: c.tgt ?? -1, by: c.by ?? -1, own, it: -1, src: c.src ?? null, v: en.inst?.v, e: c.e, names: c.names };
-      if (m.once && u.used[usedKey(m.once, m.path)]) continue;
+      if (m.once && u?.used[usedKey(m.once, m.path)]) continue;
       if (m.type && c.e?.ab !== undefined && /^(STR|DEX|INT|SPI)$/.test(m.type) && m.type !== c.e.ab) continue;
       if (m.if && !m.if(e)) continue;
       out.push({ m, en, c: e });
     }
   };
+  // Nobody in particular (id -1): only the rules of the whole battle speak.
+  if (id < 0) { for (const en of globals(s)) visit(en, en.own); return out.length > 1 ? dedupeApplied(out) : out; }
   for (const en of entries(s, id)) visit(en, en.own);
   for (const ref of auras(s)) if (ref.a.rule.mods[q] && auraReaches(s, ref, u)) visit({ ...ref.en, r: ref.a.rule, wi: -1, nat: undefined }, ref.en.u);
   for (const en of globals(s)) visit(en, en.own);

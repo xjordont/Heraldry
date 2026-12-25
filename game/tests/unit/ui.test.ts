@@ -1,0 +1,130 @@
+// The look, the words, the reader, and the settings: everything on the page that needs no page.
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { beforeAll, describe, expect, it } from 'vitest';
+import type { CodexBlock } from '../../src/data/gen.ts';
+import { loadDb } from '../../src/data/load.ts';
+import { all, codex, entry, findSection, findTerm, flavourOf, meaning, setDb } from '../../src/ui/book.ts';
+import { headParts, inline, plain, titleTag } from '../../src/ui/inline.ts';
+import { blockText, index, paginate, parseText, search } from '../../src/ui/pages.ts';
+import { href, parse } from '../../src/ui/route.ts';
+
+const root = join(import.meta.dirname, '../..'), read = (f: string): string => readFileSync(join(root, f), 'utf8');
+const css = read('src/ui/style.css'), tok = JSON.parse(read('../config/design_tokens.json'));
+beforeAll(async () => { setDb(await loadDb()); });
+
+describe('design tokens', () => {
+  const at = (scope: string): Record<string, string> => { const b = css.slice(css.indexOf(scope)); return Object.fromEntries([...b.slice(0, b.indexOf('\n}') > 0 && scope === ':root {' ? b.indexOf('\n}') : b.indexOf('}')).matchAll(/(--[\w-]+):\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()])); };
+  const base = at(':root {'), more = { ...base, ...at(':root[data-contrast=more] {') };
+  const grey = (v: string): number => (v === '#000' ? 0 : Number(/^rgb\((\d+)%/.exec(v)![1]) / 100), alpha = (v: string): number => Number(/\/ (\.\d+)\)/.exec(v)![1]), pts = (v: string): number => Number(/calc\(([\d.]+) \* var\(--pt\)\)/.exec(v)![1]);
+  it('are the ones of the book', () => {
+    expect(base['--paper']).toBe(tok.substrate.warm_cream_hex);
+    expect([grey(base['--ink']), grey(base['--ink-2']), grey(base['--ink-3'])]).toEqual([tok.ink.essential_text_gray, tok.ink.secondary_text_gray, tok.ink.furniture_gray]);
+    expect([alpha(base['--hair']), alpha(base['--band']), alpha(base['--roll'])]).toEqual([tok.ink.hairline_alpha, tok.ink.band_alpha, tok.ink.roll_band_alpha]);
+    expect([pts(base['--body']), pts(base['--lead']), pts(base['--tag']), pts(base['--stat']), pts(base['--unit'])]).toEqual([tok.type_pt.body, tok.type_pt.body_leading_additive, tok.type_pt.tag, tok.type_pt.stat_value, tok.spacing_pt.unit]);
+    expect([base['--serif'], base['--sans'], base['--goth'], base['--fell']].map((f) => f.split(',')[0].replace(/'/g, '').toLowerCase())).toEqual([tok.fonts.body, tok.fonts.table_label, tok.fonts.display, tok.fonts.flavour].map((f: string) => f.toLowerCase()));
+  });
+  it('keep every ink readable on every ground: 4.5 to 1, and 7 to 1 in high contrast', () => {
+    const lin = (c: number): number => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4), lum = (r: number[]): number => 0.2126 * lin(r[0]) + 0.7152 * lin(r[1]) + 0.0722 * lin(r[2]);
+    for (const [t, want] of [[base, 4.5], [more, 7]] as const) {
+      const hex = t['--paper'] === '#FFF' ? '#FFFFFF' : t['--paper'], paper = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+      for (const g of [0, alpha(t['--band']), alpha(t['--roll'])]) for (const ink of ['--ink', '--ink-2', '--ink-3']) {
+        // The furniture grey of the book is too light on its roll band, so nothing puts it there: the next test sees to that.
+        if (ink === '--ink-3' && g === alpha(t['--roll'])) continue;
+        const under = lum(paper.map((c) => c * (1 - g))), v = grey(t[ink]), over = lum([v, v, v]);
+        expect((under + 0.05) / (over + 0.05), `${ink} on ${g}`).toBeGreaterThanOrEqual(want);
+      }
+    }
+  });
+  it('put no grey words on the roll band', () => { for (const [rule] of css.matchAll(/[^{}]+\{[^{}]*var\(--roll\)[^{}]*\}/g)) if (!rule.includes('--roll:')) expect(rule).not.toMatch(/ink-3/); expect(css).not.toMatch(/\.ledger[^{]*\{[^}]*var\(--roll\)/); });
+  it('allow no shadow, glass, rounded card, or colour', () => {
+    const rules = css.replace(/\/\*[\s\S]*?\*\//g, '');
+    expect(rules).not.toMatch(/box-shadow|text-shadow|backdrop-filter|border-radius:(?!\s*0\b)/);
+    for (const [x] of rules.matchAll(/#[0-9a-f]{3,8}\b(?=[\s;,)])/gi)) expect(['#000', '#FFF', '#FCFAF5'], x).toContain(x);
+    for (const [x, r, g, b] of rules.matchAll(/rgba?\((\d+)%? (\d+)%? (\d+)%?/g)) expect((r === g && g === b) || [r, g, b].join(' ') === '252 250 245', x).toBe(true);
+  });
+});
+
+describe('words', () => {
+  it('use straight quotes, hyphens, Canadian spelling, and no emoji', () => {
+    const bad: string[] = [];
+    for (const d of ['src/ui', 'src/save']) for (const f of readdirSync(join(root, d))) {
+      if (!/\.(tsx?|html)$/.test(f) || f === 'assets.ts') continue;
+      read(`${d}/${f}`).split('\n').forEach((l, i) => {
+        const code = l.replace(/\/\/.*$/, '');
+        // An en dash stands between two numbers only: `{lo}–{hi}`.
+        if (/[—…“”‘’]|\p{Extended_Pictographic}/u.test(l) || /–/.test(l.replace(/\}–[{$]/g, '').replace(/\[[^\]]*–[^\]]*\]/g, '')) || /\b(gray|defense|honor|armor|center(ed)?|color)\b/.test(code.replace(/['"`{:. (]*(center|color|gray)\b(?=['"`:,)}])/g, ''))) bad.push(`${f}:${i + 1} ${l.trim().slice(0, 120)}`);
+      });
+    }
+    expect(bad).toEqual([]);
+  });
+});
+
+describe('inline text', () => {
+  it('reads bold, italics, links, and breaks', () => {
+    expect(inline('a **b *c*** d')).toEqual([{ k: 't', s: 'a ' }, { k: 'b', c: [{ k: 't', s: 'b ' }, { k: 'i', c: [{ k: 't', s: 'c' }] }] }, { k: 't', s: ' d' }]);
+    expect(inline('[x](#y)<br>z')).toEqual([{ k: 'a', href: '#y', c: [{ k: 't', s: 'x' }] }, { k: 'br' }, { k: 't', s: 'z' }]);
+    expect(plain('**Dodge [1 AP]:** 2 * 3')).toBe('Dodge [1 AP]: 2 * 3');
+  });
+  it('takes headings apart', () => {
+    expect(headParts('5.2 The Attack Sequence')).toMatchObject({ num: '5.2', title: 'The Attack Sequence' });
+    expect(titleTag('Dire Wolf [Skirmisher]')).toEqual(['Dire Wolf', 'Skirmisher']);
+  });
+});
+
+describe('the reader', () => {
+  const book = (): { c: readonly CodexBlock[] } & ReturnType<typeof paginate> => { const c = JSON.parse(read('data/generated/codex.json')) as CodexBlock[]; return { c, ...paginate(c) }; };
+  it('puts every block on one page, and every anchor on its page', () => {
+    const { c, pages, at, chapters } = book(), seen = new Uint8Array(c.length);
+    for (const p of pages) for (let i = p.from; i < p.to; i++) seen[i]++;
+    const first = pages[0].from;
+    expect([...seen.slice(first)].every((n) => n === 1)).toBe(true);
+    expect(chapters).toHaveLength(14);
+    c.forEach((b, i) => { if (b.t === 'h' && i >= first) { const p = pages[at.get(b.id)!]; expect(p.from <= i && i < p.to, b.id).toBe(true); } });
+  });
+  it('has no page too long to find a place on', () => { const { c, pages } = book(); for (const p of pages) expect(c.slice(p.from, p.to).reduce((n, b) => n + blockText(b).length, 0), p.title).toBeLessThan(60000); });
+  it('finds a rule by its name first, and a word inside a table', () => {
+    const { c, pages } = book(), rows = index(c, pages), titles = (q: string): string[] => search(c, pages, rows, q).map((h) => h.title);
+    for (const [q, want] of [['conditions', 'Conditions'], ['dire wolf', 'Dire Wolf'], ['5.2', 'The Attack Sequence'], ['burning hands', 'Burning Hands'], ['whispering grove', 'Whispering Grove'], ['heater shield', 'Shields'], ['knocked out', 'Knocked Out'], ['goblin', 'Goblin']]) expect(titles(q).slice(0, 4).join('|'), q).toContain(want);
+    expect(titles('zzzzqq')).toEqual([]);
+    const h = search(c, pages, rows, 'dire wolf');
+    expect(h[0]).toMatchObject({ title: 'Dire Wolf', where: 'Greenmark Bestiary' });
+    expect(h[0].snip).toContain('Bigger than a pony');
+    expect(new Set(h.map((x) => x.anchor)).size).toBe(h.length);
+  });
+  it('searches fast enough to follow typing', () => {
+    const { c, pages } = book(), rows = index(c, pages), t = performance.now();
+    for (const q of ['r', 're', 'rea', 'reac', 'react', 'reaction', 'the', 'damage', 'knocked out', 'move 1 ap']) search(c, pages, rows, q);
+    expect((performance.now() - t) / 10).toBeLessThan(60);
+  });
+  it('reads the text of an entry with the same blocks', () => {
+    expect(parseText('Intro\n\n- a\n- b\n\n| A | B |\n| --- | --- |\n| 1 | 2 |').map((b) => b.t)).toEqual(['p', 'ul', 'table']);
+  });
+});
+
+describe('the book', () => {
+  it('knows bold terms in the forms that the rules use', () => {
+    for (const w of ['Prone', 'Knocked Out', 'AP', 'Total Miss', 'Reactions', 'Interact [1 AP]:', 'STR Check', 'Pushed', 'Dodge']) { const t = findTerm(w); expect(t, w).toBeDefined(); expect(meaning(t!).length, w).toBeGreaterThan(20); }
+    expect(findTerm('the')).toBeUndefined();
+    expect(findSection('5.2')).toBe('52-the-attack-sequence');
+    expect(findSection('8.2 Casting Powers')).toBe('82-casting-powers');
+    expect(findSection('99.9')).toBeUndefined();
+  });
+  it('has a name for every entry, and the book\'s own words for every Monster', () => {
+    for (const k of ['monster', 'power', 'item', 'condition', 'reaction'] as const) { expect(all(k).length, k).toBeGreaterThan(3); for (const e of all(k)) expect(entry(e.id)?.e.name, e.id).toBeTruthy(); }
+    // Those of 9.7. Monsters printed inside one scenario or appendix have a stat line and no words of their own.
+    const c = JSON.parse(read('data/generated/codex.json')) as CodexBlock[], line = (id: string): number => c.find((b) => b.t === 'h' && b.id === id)!.n;
+    const own = all('monster').filter((x) => x.lines![0] > line('97-the-bestiary') && x.lines![0] < line('98-random-monster-generation-tables'));
+    expect(own.length).toBeGreaterThan(130);
+    for (const e of own) expect(flavourOf(e)?.length ?? 0, e.id).toBeGreaterThan(40);
+  });
+  it('has a shared codex signal that starts empty until the book is read', () => { expect(Array.isArray(codex.value)).toBe(true); });
+});
+
+describe('addresses', () => {
+  it('go there and back', () => {
+    expect(parse('#/codex/5-combat')).toEqual({ name: 'codex', arg: '5-combat' });
+    expect(parse('')).toEqual({ name: 'title', arg: '' });
+    for (const [n, a] of [['codex', 'a b/c'], ['settings', ''], ['title', '']]) expect(parse(href(n, a))).toEqual({ name: n, arg: a });
+  });
+});

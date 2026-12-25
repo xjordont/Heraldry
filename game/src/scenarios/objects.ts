@@ -1,0 +1,219 @@
+// Things on the battlefield that are not combatants: markers, chests, carried objectives, loot, and the way out (10, 10.5.9, 7.6).
+import { take, type G, type Handler } from '../engine/core.ts';
+import type { Ctx } from '../engine/flow.ts';
+import { dropObj, freeNear, party, takeObj } from '../engine/battle.ts';
+import { compile, type ECtx } from '../engine/expr.ts';
+import { cellsOf, distHalf } from '../engine/geom.ts';
+import { leave } from '../engine/hp.ts';
+import { EXITS, arrive, moverOf, speedOf } from '../engine/move.ts';
+import { pathTo, reach } from '../engine/path.ts';
+import { flag, moved, touch } from '../engine/query.ts';
+import { G2, occ, on } from '../engine/space.ts';
+import type { Choice, Json, Obj, RuleSpec, Side, Sq, State, Uid, Unit } from '../engine/types.ts';
+import { DEF } from './registry.ts';
+import { LOOT, priceOf, type Haul } from './treasure.ts';
+import type { Coin, ObjDef } from './types.ts';
+
+/** 2 + (4 x APL), the unit in which scenarios pay. */
+export const coin = (s: State): number => 2 + 4 * s.apl;
+const look = (s: State, u: Uid = -1): ECtx => ({ s, self: u, tgt: u, by: u, own: u, it: u, src: null });
+/** An expression of a scenario: `coin`, `apl`, `size`, and `n('name')` for its counters. */
+export const value = (s: State, e: string | number, u: Uid = -1): number => (typeof e === 'number' ? e : Number(compile(e)({ ...look(s, u), names: { coin: coin(s) } } as unknown as ECtx)));
+
+/* ----------------------------------------------------------------- finding */
+
+export const obj = (s: State, key: string): Obj | undefined => s.objs.find((o) => o.key === key);
+export const objs = (s: State, kind: string): Obj[] => s.objs.filter((o) => o.kind === kind);
+export const lies = (o: Obj | undefined): o is Obj => !!o && !o.gone && o.held < 0 && o.sq >= 0;
+/** Where it is now: on the ground, or with whoever carries it. */
+export const whereIs = (s: State, o: Obj): Sq => (o.held >= 0 ? s.units[o.held].sq : o.sq);
+export const markOf = (s: State, id: string): Sq => { const at = (s.scen.marks as Record<string, Sq> | undefined)?.[id]; if (at !== undefined) return at; const m = s.map.marks[id]; if (!m?.length) throw new Error(`The map has no mark "${id}"`); return m[0]; };
+
+/** Puts an object on the board. */
+export function addObj(g: G, d: ObjDef): Obj {
+  const s = g.s, sq = typeof d.at === 'number' ? d.at : markOf(s, d.at), many = typeof d.at === 'string' ? s.map.marks[d.at] : [];
+  const acts = [...(d.acts ?? [])];
+  if (d.rolls && !d.acts) acts.push('core.chest#act.open');
+  if (d.carry) acts.unshift(typeof d.carry === 'string' ? d.carry : 'core.carry#act.take');
+  const o: Obj = {
+    id: s.objs.length, kind: d.kind, key: d.key ?? (typeof d.at === 'string' ? d.at : `${d.kind}${s.objs.length}`), name: d.name, sq, held: -1,
+    ...(many.length > 1 ? { cells: [...many] } : {}), ...(acts.length ? { acts } : {}), ...(d.secret !== undefined ? { secret: d.secret, known: [...(d.known ?? [])] } : {}),
+    ...(d.cv !== undefined ? { cv: value(s, d.cv) } : {}),
+    x: { ...(d.primary ? { primary: 1 } : {}), ...(d.rolls ? { n: d.rolls.n ?? 1, mode: d.rolls.mode ?? 'normal' } : {}), ...(d.carry ? { carry: 1 } : {}), ...d.x },
+  };
+  s.objs.push(o);
+  moved(s); touch(s);
+  g.emit('place', { obj: o.id, sq, kind: o.kind, name: o.name, how: 'object' });
+  return o;
+}
+/** Takes an object out of play. */
+export function removeObj(g: G, o: Obj, why = ''): void {
+  if (o.gone) return;
+  if (o.held >= 0) { const u = g.s.units[o.held]; u.carry = u.carry.filter((x) => x !== o.id); }
+  o.gone = true; o.held = -1;
+  moved(g.s); touch(g.s);
+  g.emit('remove', { obj: o.id, how: why || 'spent', name: o.name });
+}
+/** Shows a hidden face to one side, or to everybody. */
+export function reveal(g: G, o: Obj, to?: Side): void {
+  if (o.secret === undefined || !o.known) return;
+  if (to === undefined) { delete o.known; g.emit('secret', { obj: o.id, name: o.name, face: o.secret }); return; }
+  if (!o.known.includes(to)) o.known.push(to);
+  g.emit('secret', { obj: o.id, name: o.name, face: o.secret, only: to });
+}
+
+/* ----------------------------------------------------------------- accounts */
+
+/** Adds to a party's account. Nothing is safe before it is banked (10.5.11). */
+export function credit(g: G, side: Side, c: Omit<Coin, 'banked'> & { banked?: boolean }): void {
+  const p = party(g.s, side);
+  if (!p || (!c.n && !c.items?.length)) return;
+  const x: Coin = { banked: false, ...c };
+  if (x.items?.length) x.worth = x.items.reduce((n, it) => n + priceOf(it) * it.q, 0);
+  (p.coins as Coin[]).push(x);
+  g.emit('coins', { side, n: x.n, worth: x.worth ?? 0, why: x.why, ent: x.ent, kind: x.kind, items: x.items });
+}
+/** Has this reward been claimed? Each is paid once across all parties unless its text says otherwise (11189). */
+export const claimed = (s: State, key: string): Side | -1 => { const c = (s.scen.$claims ?? {}) as Record<string, Side>; return c[key] ?? -1; };
+export function claim(g: G, side: Side, key: string): boolean {
+  if (claimed(g.s, key) >= 0) return false;
+  ((g.s.scen.$claims ??= {}) as Record<string, Side>)[key] = side;
+  g.emit('claim', { side, key });
+  g.fire('claimed', { u: -1, e: { key, side } });
+  return true;
+}
+
+/* ------------------------------------------------------------------- loot */
+
+/** 10.5.9 and 3456: what a Hero took. In solo play, and where the scenario says so, it must be carried out. Otherwise it counts at once. */
+export function takeLoot(g: G, u: Unit, h: Haul, why: string, ent?: string): void {
+  const s = g.s, def = DEF.of(s);
+  if (!h.coins && !h.items.length) return;
+  if (s.opts.mode !== 'pve' && !def?.carryLoot) return credit(g, u.side, { n: h.coins, items: h.items, why, kind: 'loot', ent });
+  const o = addObj(g, { at: u.sq, key: `loot${s.objs.length}`, kind: 'loot', name: why, carry: true, x: { pass: true, coins: h.coins, items: h.items as unknown as Json, ...(ent ? { ent } : {}) } });
+  takeObj(g, u, o);
+}
+LOOT.take = takeLoot;
+/** List price of what a bundle of loot holds. */
+export const lootWorth = (o: Obj): number => Number(o.x?.coins ?? 0) + ((o.x?.items ?? []) as unknown as Haul['items']).reduce((n, it) => n + priceOf(it) * it.q, 0);
+
+/* ---------------------------------------------------------------- the way out */
+
+/** Every square on an edge of the battlefield: 'N', 'E', 'S', 'W', or several. */
+export function edgeCells(s: State, which = 'NESW'): Sq[] {
+  const { w, h } = s.map, out: Sq[] = [];
+  for (let q = 0; q < w * h; q++) { const x = q % w, y = (q / w) | 0; if ((which.includes('N') && y === 0) || (which.includes('S') && y === h - 1) || (which.includes('W') && x === 0) || (which.includes('E') && x === w - 1)) out.push(q); }
+  return out;
+}
+/** The edges that a set of squares touches. */
+export function edgesOf(s: State, qs: readonly Sq[]): string {
+  const { w, h } = s.map;
+  return ['N', 'E', 'S', 'W'].filter((e) => qs.some((q) => (e === 'N' ? q < w : e === 'S' ? q >= w * (h - 1) : e === 'W' ? q % w === 0 : q % w === w - 1))).join('');
+}
+const secObj = (o: Obj): boolean => !!o.x?.sec;
+EXITS.of = (s, u) => {
+  const def = DEF.of(s);
+  if (!def || !on(u) || u.hp <= 0 || !(u.kind === 'hero' || flag(s, 'custom', u.id, { e: { k: 'mayLeave' } }))) return null;
+  const core = def.exits?.(s, u) ?? null;
+  // An exit that is a place, and not an edge, needs no movement beyond it.
+  if (core) { const { w, h } = s.map, edge = (q: Sq): boolean => q < w || q >= w * (h - 1) || q % w === 0 || q % w === w - 1; return { kind: 'core', cells: core, cost: core.every(edge) ? 2 : 0 }; }
+  if (s.opts.mode === 'pve' && s.rules.id === 'core') return { kind: 'withdraw', cells: edgeCells(s), cost: 2 };
+  // 11029: only for what a Secondary Objective wants carried or led away.
+  if (u.carry.some((i) => secObj(s.objs[i])) || escorts(s, u).some((x) => x.x?.sec)) return { kind: 'secondary', cells: edgeCells(s), cost: 2 };
+  return null;
+};
+EXITS.go = (g, u, kind) => {
+  const s = g.s, side = u.side;
+  for (const id of [...u.carry]) {
+    const o = s.objs[id];
+    if ((kind === 'withdraw' && !secObj(o) && o.kind !== 'loot') || (kind === 'secondary' && !secObj(o))) putNear(g, u, o);
+  }
+  const out = u.carry.map((i) => s.objs[i]), npc = escorts(s, u).filter((x) => distHalf(s.map.w, x.sq, x.sz, u.sq, u.sz) <= 4);
+  u.carry = [];
+  g.emit('extract', { u: u.id, side, sq: u.sq, objs: out.map((o) => o.id), kind });
+  for (const o of out) {
+    o.held = -1; o.gone = true; o.owner = side; (o.x ??= {}).out = 1; o.x.by = u.id;
+    if (o.kind === 'loot') credit(g, side, { n: Number(o.x.coins ?? 0), items: (o.x.items ?? []) as unknown as Coin['items'], why: o.name, kind: 'loot', ent: o.x.ent as string });
+    else if (o.cv) credit(g, side, { n: o.cv, why: o.name, kind: secObj(o) ? 'secondary' : 'objective', ent: secObj(o) ? String(o.x.sec) : s.opts.scenario });
+  }
+  for (const x of npc) { (x.x ??= {}).saved = side + 1; g.emit('extract', { u: x.id, side, sq: x.sq, objs: [], kind }); leave(g, x, 'escaped', u.id); }
+  (u.x ??= {}).out = kind;
+  leave(g, u, 'escaped', -1);
+  g.fire('extracted', { u: u.id, e: { kind, objs: out.map((o) => o.id) } });
+};
+/** NPCs that follow this Hero (11031). */
+export const escorts = (s: State, u: Unit): Unit[] => s.units.filter((x) => x.kind === 'npc' && on(x) && Number(x.x?.with ?? -1) === u.id);
+/** Places where an escorted NPC could end within 2" of a Hero who stands at `end`, cheapest first. */
+function beside(s: State, x: Unit, u: Unit, end: Sq): { r: ReturnType<typeof reach>; l: Sq[] } {
+  const w = s.map.w, r = reach(G2(s), occ(s), moverOf(s, x, 'walk'), speedOf(s, x, 'walk')), at = new Set(cellsOf(w, end, u.sz));
+  const l: Sq[] = [];
+  r.cost.forEach((c, q) => { if ((c >= 0 || q === x.sq) && distHalf(w, q, x.sz, end, u.sz) <= 4 && !cellsOf(w, q, x.sz).some((y) => at.has(y))) l.push(q); });
+  return { r, l: l.sort((p, q) => Math.max(0, r.cost[p]) - Math.max(0, r.cost[q]) || distHalf(w, p, x.sz, end, u.sz) - distHalf(w, q, x.sz, end, u.sz) || p - q) };
+}
+EXITS.heldNo = (s, u, end) => { for (const x of escorts(s, u)) if (!beside(s, x, u, end).l.length) return `${x.name} cannot follow you there.`; return null; };
+EXITS.follow = (g, u) => {
+  const s = g.s;
+  for (const x of escorts(s, u)) {
+    const { r, l } = beside(s, x, u, u.sq), to = l[0];
+    if (to === undefined || to === x.sq) continue;
+    for (const [q] of pathTo(r, to) ?? []) { const was = x.sq; x.sq = q; x.z = G2(s).elev[q]; g.emit('step', { u: x.id, from: was, sq: q, z: x.z, how: 'w', cost: 0, mode: 'walk' }); }
+    arrive(g, x);
+  }
+};
+
+/** Puts a carried object in the nearest legal space (11027). */
+export function putNear(g: G, u: Unit, o: Obj, own = false): void {
+  dropObj(g, u, o, own ? u.sq : freeNear(g.s, u.sq, o));
+}
+
+/* ------------------------------------------------------------ rules and acts */
+
+const carried = (c: ECtx): Obj[] => { const u = c.s.units[c.self]; return u ? u.carry.map((i) => c.s.objs[i]).filter((o) => o && !o.x?.stuck) : []; };
+export const FNS: Record<string, (c: ECtx, ...a: any[]) => any> = {
+  /** 11027 and 11028: a Hero who may contest objectives. */
+  mayTake: (c) => { const u = c.s.units[c.self]; return u?.kind === 'hero' && !flag(c.s, 'custom', u.id, { e: { k: 'noContest' } }) ? 1 : 0; },
+  bears: (c) => (carried(c).length ? 1 : 0),
+  /** Does this combatant carry the object with this name? */
+  bearsKey: (c, k: string) => { const u = c.s.units[c.self]; return u?.carry.some((i) => c.s.objs[i]?.key === k) ? 1 : 0; },
+  coin: (c) => coin(c.s),
+  /** A counter of the scenario. */
+  tally: (c, k: string) => Number(c.s.scen[k] ?? 0),
+  objx: (c, k: string) => { const id = (c as any).names?.obj; const o = id === undefined ? undefined : c.s.objs[id]; return Number(o?.x?.[k] ?? 0); },
+};
+export const RULES: Record<string, RuleSpec> = {
+  'core.carry': { name: 'Carried objective', acts: [{ id: 'take', name: 'Pick up', cost: { ap: 1 }, harmful: false, if: "fn('mayTake')", do: [{ op: 'custom', fn: 'pickUp' }] }] },
+  'core.chest': { name: 'Treasure Chest', acts: [{ id: 'open', name: 'Open', cost: { ap: 1 }, harmful: false, if: "fn('mayTake')", do: [{ op: 'custom', fn: 'open' }] }] },
+  'core.bearer': {
+    name: 'Carried objectives',
+    acts: [
+      { id: 'place', name: 'Put down', cost: { ap: 1 }, harmful: false, if: "fn('bears')", do: [{ op: 'custom', fn: 'putDown' }] },
+      { id: 'give', name: 'Hand over', cost: { ap: 1 }, harmful: false, if: "fn('bears')", target: [{ t: 'unit', who: 'ally', range: 'melee', if: 'tgt.hero && !tgt.knockedOut', label: 'Choose an adjacent ally' }], do: [{ op: 'custom', fn: 'handOver' }] },
+    ],
+  },
+};
+/** Which carried thing: a question only when there are several. */
+function which(g: G, f: { step: number; v: Record<string, any> }, u: Unit, title: string): Obj | null {
+  const s = g.s, l = u.carry.map((i) => s.objs[i]).filter((o) => !o.x?.stuck);
+  if (f.step === 0) { if (l.length <= 1) return l[0] ?? null; f.step = 1; g.ask(u.side, 'pick', u.id, title, l.map((o): Choice => ({ id: String(o.id), label: o.name })), { ent: 'rule.10' }); return null; }
+  return s.objs[Number((take(f as any) as string[])[0])];
+}
+export const OPS: Record<string, Handler> = {
+  /** The object in use leaves play. */
+  takeAway(g, f) { const o = g.s.objs[(f.v.c as Ctx).names?.obj]; g.drop(); if (o) removeObj(g, o); },
+  pickUp(g, f) { const c = f.v.c as Ctx, u = g.s.units[c.self], o = g.s.objs[c.names?.obj]; g.drop(); if (lies(o) && on(u)) takeObj(g, u, o); },
+  putDown(g, f) { const u = g.s.units[(f.v.c as Ctx).self], o = which(g, f, u, 'Put down what?'); if (!o) { if (!g.s.ask) g.drop(); return; } g.drop(); putNear(g, u, o); },
+  handOver(g, f) {
+    const c = f.v.c as Ctx, u = g.s.units[c.self], t = g.s.units[c.tgt], o = which(g, f, u, `Hand over what to ${t?.name}?`);
+    if (!o) { if (!g.s.ask) g.drop(); return; }
+    g.drop();
+    if (!t) return;
+    u.carry = u.carry.filter((x) => x !== o.id);
+    takeObj(g, t, o);
+  },
+  /** 7.6.1: the chest's Treasure rolls, then what else it holds. */
+  open(g, f) {
+    const c = f.v.c as Ctx, s = g.s, u = s.units[c.self], o = s.objs[c.names?.obj];
+    if (f.step === 0) { f.step = 1; if (!o || o.gone) return g.drop(); f.v.name = o.name; f.v.n = Number(o.x?.n ?? 1); f.v.mode = o.x?.mode ?? 'normal'; removeObj(g, o, 'opened'); g.push('treasure', { u: u.id, n: f.v.n, mode: f.v.mode, ent: c.ent, why: o.name }); return; }
+    take(f); g.drop();
+  },
+};

@@ -6,9 +6,9 @@ import { closeSrc, ctx, ectx, listens, lucky, openSrc, settle, waiting, type Che
 import { fixed, type DmgArgs, type DmgResult } from './hp.ts';
 import { allied, amount, best, flag, hasCond, inPlay, mods, spend, sum } from './query.ts';
 import { buildRoll, pool, terms, type Rolled, type RollSpec } from './roll.ts';
-import { abilityMod, addCond, attach, detach, endCond, hasTrait, helpless, human, isEnemy, isOffhand, profile, reachOf, ready, swimming, touchUsed, until, type Prof } from './unit.ts';
+import { abilityMod, addCond, attach, cut, detach, endCond, hasTrait, helpless, human, isEnemy, isOffhand, profile, reachOf, ready, swimming, touchUsed, until, type Prof } from './unit.ts';
 import { cond } from './unit.ts';
-import { adj, dist, higherThan, ignoresInvisible, reaches, unseen, view } from './space.ts';
+import { adj, covered, dist, higherThan, ignoresInvisible, reaches, unseen, view } from './space.ts';
 import { AUTO } from './target.ts';
 import type { Choice, DmgType, Src, State, Uid, Unit } from './types.ts';
 
@@ -27,6 +27,8 @@ export interface AtkArgs extends AtkDecl {
   free?: 1;
   noChain?: 1;
   cleave?: 1;
+  /** Began after the attacker's own activation was cut short, so that does not stop it. */
+  late?: 1;
   /** Does not add STR or DEX. */
   noAb?: 1;
   /** Rule that applies to this attack only. */
@@ -117,6 +119,7 @@ export function attackRoll(s: State, u: Unit, a: AtkArgs, src: Src, w: number): 
   }
   if (a.reflex && !flag(s, 'custom', u.id, { src, tgt: one?.id, e: { k: 'reflexPlain' } })) dis.push('Reflex Attack');
   if (a.sweep) dis.push('Sweep');
+  if (u.mon?.shakenRoll) dis.push('Shaken');
   if (src.v?.hid) adv.push('Hidden');
   if (hasCond(u, 'blinded')) dis.push('Blinded');
   if (hasCond(u, 'weakened')) dis.push('Weakened');
@@ -126,7 +129,7 @@ export function attackRoll(s: State, u: Unit, a: AtkArgs, src: Src, w: number): 
     if (cond(u, 'frightened')?.of === one.id) dis.push('Frightened');
     if (hasCond(one, 'prone')) { if (p.melee) adv.push('Prone target'); else if (dist(s, u, one) > 4) dis.push('Prone target'); }
     if (hasCond(one, 'invisible') && !ignoresInvisible(s, u, one)) dis.push('Invisible target');
-    if (p.ranged && view(s, u, one).cover) dis.push('Cover');
+    if (p.ranged && covered(s, u, [one.id], a.range === undefined ? rangeOf(s, u, p) : a.range * 2)) dis.push('Cover');
   }
   const type = p.dice[0]?.type ?? p.flat[0]?.type ?? 'blunt';
   const flat = p.flat.map((f) => ({ ...f }));
@@ -159,19 +162,22 @@ function build(g: G, src: Src, sp: RollSpec, first: boolean): Rolled {
 }
 /** Limited modifiers that the latest roll used: marked as used once the roll is final. Never outlives one step chain: rebuilt from the pool when missing. */
 const SPENT = new WeakMap<Src, ReturnType<typeof buildRoll>['spend']>();
-function commitSpend(s: State, src: Src, sp: RollSpec): void { spend(s, SPENT.get(src) ?? pool(s, sp, src).spend); SPENT.delete(src); }
+function commitSpend(s: State, src: Src, sp: RollSpec): void { const m = s.units[sp.u]?.mon; if (m?.shakenRoll) m.shakenRoll = false; spend(s, SPENT.get(src) ?? pool(s, sp, src).spend); SPENT.delete(src); }
 
 defOps({
   attack(g, f) {
     const s = g.s, a = f.v as unknown as AtkArgs & Record<string, any>;
     const u = s.units[a.u];
     const src = f.step > 0 && a.sid !== undefined ? g.srcOpt(a.sid) : null;
+    /** Felled in its own activation while the attack is under way: the activation is over, on its feet again or not (5.8 step 1). */
+    const halted = (): boolean => cut(u) && !a.via && !a.late;
     const lost = (why: string): void => { g.emit('note', { k: 'fails', u: u.id, src: a.sid, why }); f.step = 10; };
     switch (f.step) {
       case 0: {
         const no = attackNo(s, u, a);
         if (no) { g.emit('note', { k: 'illegal', u: u.id, why: no }); return g.pop(null); }
         const p = profile(s, u, a.w, a.nat, a.how, a.two), p2 = a.w2 === undefined ? null : profile(s, u, a.w2, undefined, a.how);
+        if (cut(u)) a.late = 1;
         const chained = !a.via && !a.noChain && u.acting && (u.kind === 'hero' || u.kind === 'hireling' || u.kind === 'companion');
         if (chained) u.chain++;
         if (u.acting && !a.via) { u.used['act:attacks'] = (u.used['act:attacks'] ?? 0) + 1; if (a.w >= 0) touchUsed(u, `act:with:${a.w}`); if (a.w2 !== undefined) touchUsed(u, `act:with:${a.w2}`); }
@@ -199,10 +205,12 @@ defOps({
         take(f);
         a.t = [...src!.tg];
         if (src!.cancelled) return lost('It is lost.');
-        if (helpless(s, u) || !inPlay(u)) return lost('The attacker cannot attack any more.');
+        if (helpless(s, u) || halted() || !inPlay(u)) return lost('The attacker cannot attack any more.');
         a.t = a.t.filter((t) => !targetNo(s, u, s.units[t], a));
         src!.tg = [...a.t]; src!.aff = [...a.t];
         if (!a.t.length) return lost('No legal target is left.');
+        // An attack without a single damage die: a Dodge against it is rolled when it is declared (1641).
+        if (src!.damaging && [a.w, a.w2].every((w) => w === undefined || (!profile(s, u, w, a.nat, a.how, a.two).dice.length && !pool(s, attackRoll(s, u, a, src!, w), src!).bonus.length))) src!.flat = true;
         f.step = 3;
         g.push('window', { sid: a.sid, w: 'declare' });
         return;
@@ -210,7 +218,7 @@ defOps({
       case 3: {
         take(f);
         if (src!.cancelled) return lost('It is lost.');
-        if (helpless(s, u) || !inPlay(u)) return lost('The attacker cannot attack any more.');
+        if (helpless(s, u) || halted() || !inPlay(u)) return lost('The attacker cannot attack any more.');
         a.t = src!.tg.filter((t) => !targetNo(s, u, s.units[t], a));
         if (!a.t.length) return lost('No legal target is left.');
         src!.tg = [...a.t]; src!.aff = [...a.t];
@@ -325,7 +333,7 @@ defOps({
         take(f);
         // Cleave: a free attack for reducing a target to 0 HP (7.7).
         const killed = (a.out?.killed as number[] | undefined)?.filter((k) => a.t.includes(k)) ?? [];
-        if (a.cleaver && killed.length && !helpless(s, u) && inPlay(u) && !weaponNo(s, u, { ...a, t: [] } as AtkDecl)) {
+        if (a.cleaver && killed.length && !helpless(s, u) && !halted() && inPlay(u) && !weaponNo(s, u, { ...a, t: [] } as AtkDecl)) {
           const c = s.units.filter((x) => x.at === 'in' && x.hp > 0 && !killed.includes(x.id) && !targetNo(s, u, x, { ...a, w2: undefined, t: [x.id] }));
           if (c.length) {
             f.step = 14;
@@ -353,7 +361,8 @@ defOps({
       if (r.dodged) return;
       const x = s.units[t];
       const crit = src!.crit && !flag(s, 'defNoCrit', t, { src: src!, tgt: u.id, by: u.id });
-      if (crit && src!.types[0] === 'blunt' && !r.parried) ((src!.v!.blunt ??= []) as number[]).push(t);
+      // The rider asks for no damage, so a Parry does not stop it (1691).
+      if (crit && src!.types[0] === 'blunt') ((src!.v!.blunt ??= []) as number[]).push(t);
       const traits = src!.v!.traits as string[];
       if (traits.includes('entangle') && x.at === 'in') g.push('entangle', { u: u.id, t, sid: a.sid, thrown: -1 });
       if (crit && traits.includes('heavy') && x.at === 'in' && x.hp > 0) g.push('heavy', { u: u.id, t, sid: a.sid });
@@ -423,7 +432,8 @@ defOps({
         if (power && u) {
           if (src.v?.hid) adv.push('Hidden');
           // 5.9 speaks of attack damage rolls: a Power's own roll has no Disadvantage from Blinded or Weakened, but Cover counts (2.8.4).
-          if (!src.area && src.ranged && one && isEnemy(s, u, one) && view(s, u, one).cover) dis.push('Cover');
+          // Cover is for Powers and scrolls only: 816 names no other ability or item. A shared roll meets it when one of its targets has it.
+          if ((src.k === 'power' || src.k === 'scroll') && !src.area && src.ranged && covered(s, u, one ? tg : tg.filter((t) => src.tg.includes(t)), Number(src.v?.far ?? 999))) dis.push('Cover');
         }
         const sp: RollSpec = { u: a.u, sid: a.sid, tgt: one ? one.id : -1, base: a.base, flat: a.flat, bonus: a.bonus, adv, dis, noTm: true, traits: [], why: a.why ?? src.name, ...(a.plain ? { bare: true, noCrit: true } : {}) };
         const r = a.base.length || a.bonus?.length ? build(g, src, sp, a.first) : (() => { const x = buildRoll(g, sp); SPENT.set(src, x.spend); return x.r; })();

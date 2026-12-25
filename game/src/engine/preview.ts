@@ -1,6 +1,6 @@
 // What a declaration would do, before anyone commits to it: squares, combatants, exact chances, and plain warnings.
 import type { Preview } from './api.ts';
-import { castAbility, castCost, castCtx, access, info, isScroll, specsOf, actCtx } from './cast.ts';
+import { castAbility, castCost, castCover, castCtx, access, info, isScroll, specsOf, actCtx } from './cast.ts';
 import { C } from './content.ts';
 import { compile, test, type ECtx } from './expr.ts';
 import { ctx, reactOptions, checkOdds, type Ctx, type CheckArgs } from './flow.ts';
@@ -9,9 +9,9 @@ import { attackOdds, harmOdds, mockSrc, summary, type Odds } from './odds.ts';
 import { scan, setName } from './ops.ts';
 import { flag, hasCond } from './query.ts';
 import { terms } from './roll.ts';
-import { on, unitsAt, view } from './space.ts';
+import { covered, on, unitsAt, view } from './space.ts';
 import { reached } from './cast.ts';
-import { lookCtx, resolveWho } from './target.ts';
+import { lookCtx, rangeOfSpec, resolveWho } from './target.ts';
 import { freeAp, isAlly, isEnemy } from './unit.ts';
 import type { ActionDecl, DmgType, Op, Sel, Src, State, TargetSpec, Uid, Unit } from './types.ts';
 
@@ -19,10 +19,9 @@ type Row = Preview['odds'][0];
 const row = (u: Uid, o: Odds, cover?: boolean): Row => ({ u, avg: Math.round(o.avg * 10) / 10, lo: o.lo, hi: o.hi, ko: o.ko, none: o.none, ...(o.crit ? { crit: o.crit } : {}), ...(cover ? { cover } : {}) });
 
 /** A Source for a Power, scroll, or ability that has not been declared. */
-function mockPower(s: State, u: Unit, id: string, k: Src['k'], specs: TargetSpec[], r: { tg: Uid[]; aff: Uid[] }, prog: string): Src {
-  const x = k === 'power' || k === 'scroll' ? info(id) : null, sc = scan(prog), area = specs.some((t) => t.t === 'area'), first = specs.find((t) => t.t === 'unit' || t.t === 'point' || t.t === 'square'), melee = !area && first?.range === 'melee';
-  void s;
-  return { id: -9, k, by: u.id, ent: id, name: x?.name ?? C.name(id), side: u.side, harmful: sc.harmful, damaging: sc.damaging, area, melee, ranged: !area && !melee && !!first, ...(x ? { tier: x.tier, trad: x.trad } : {}), types: [...sc.types], tg: [...r.tg], aff: [...r.aff], reacted: [], protectedUnits: [], rx: [], pool: {}, dodged: {}, ward: [], opened: [], dealt: {}, ...(sc.allChecked ? { noDodge: true } : {}), v: { hid: hasCond(u, 'hidden') || hasCond(u, 'invisible') ? 1 : 0 } } as Src;
+function mockPower(s: State, u: Unit, id: string, k: Src['k'], specs: TargetSpec[], r: { tg: Uid[]; aff: Uid[] }, prog: string, c: Ctx): Src {
+  const x = k === 'power' || k === 'scroll' ? info(id) : null, sc = scan(prog), area = specs.some((t) => t.t === 'area'), first = specs.find((t) => t.t === 'unit' || t.t === 'point' || t.t === 'square'), melee = !area && first?.range === 'melee', far = first?.t === 'unit' ? rangeOfSpec(s, u, first, c) : null;
+  return { id: -9, k, by: u.id, ent: id, name: x?.name ?? C.name(id), side: u.side, harmful: sc.harmful, damaging: sc.damaging, area, melee, ranged: !area && !melee && !!first, ...(x ? { tier: x.tier, trad: x.trad } : {}), types: [...sc.types], tg: [...r.tg], aff: [...r.aff], reacted: [], protectedUnits: [], rx: [], pool: {}, dodged: {}, ward: [], opened: [], dealt: {}, ...(sc.allChecked ? { noDodge: true } : {}), v: { hid: hasCond(u, 'hidden') && !hasCond(u, 'invisible') ? 1 : 0, ...(typeof far === 'number' ? { far } : {}) } } as Src;
 }
 
 /** Expected damage of a program to each combatant, followed through Checks and conditions as they stand now. */
@@ -47,7 +46,7 @@ function harmOf(s: State, u: Unit, prog: string, c: Ctx, src: Src): Map<Uid, { d
             let type: DmgType; try { type = (/^[a-z]+$/.test(op.type) ? op.type : String(compile(op.type)(y))) as DmgType; } catch { type = src.types[0] ?? 'blunt'; }
             const r = terms(op.roll, type, y);
             for (const a of op.also ?? []) { const z = terms(a.roll, a.type, y); r.base.push(...z.base); r.flat.push(...z.flat); }
-            const v = s.units[t], cover = !src.area && src.ranged && l.length === 1 && isEnemy(s, u, v) && view(s, u, v).cover;
+            const v = s.units[t], cover = spell && !src.area && src.ranged && covered(s, u, l.length === 1 ? l : l.filter((z) => src.tg.includes(z)), Number(src.v?.far ?? 999));
             add(t, harmOdds(s, { u: src.by, sid: -1, tgt: l.length === 1 ? t : -1, base: r.base, flat: r.flat, adv: src.v?.hid ? ['Hidden'] : [], dis: cover ? ['Cover'] : [], noTm: true, traits: [], why: '', ...(spell ? {} : { bare: true, noCrit: true }) }, src, v, { ...(op.half ? { save: saves.get(t) ?? 0.5 } : {}), ...(op.ignoreAv ? { noAv: true } : {}), ...(spell ? {} : { plain: true }) }), p);
           }
           return;
@@ -105,13 +104,14 @@ export function preview(s: State, id: Uid, a: ActionDecl): Preview {
       const emp = a.k === 'power' ? a.emp ?? -1 : -1, c = castCtx(pid, u, emp, a.opts), specs = specsOf(P.spec, emp), x = info(pid);
       for (const k in c.names ?? {}) if (typeof c.names![k] === 'string') c.names![k] = compile(c.names![k])(lookCtx(s, c));
       spread(s, u, specs, a.sel, c, out, danger);
-      const src = mockPower(s, u, pid, isScroll(pid) ? 'scroll' : 'power', specs, { tg: out.tg ?? [], aff: out.hits }, P.prog);
+      const src = mockPower(s, u, pid, isScroll(pid) ? 'scroll' : 'power', specs, { tg: out.tg ?? [], aff: out.hits }, P.prog, c);
       const dis: string[] = [];
       if (src.harmful && scan(P.prog).checks && out.hits.some((t) => s.units[t].kind === 'monster' && s.units[t].lvl > u.lvl && isEnemy(s, u, s.units[t]))) dis.push('Monster of a higher Level');
       if (a.k === 'scroll' && !access(u, x.trad, x.tier)) dis.push('No access to this Power');
+      if ((P.spec.harmful ?? src.harmful) && castCover(s, u, specs, a.sel, c)) dis.push('Cover');
       out.check = checkOdds(g, { u: u.id, ab: castAbility(x.trad), kind: 'cast', why: '', ent: pid, ...(dis.length ? { dis } : {}), against: 'cast', e: { ent: pid, tier: x.tier, trad: x.trad, scroll: a.k === 'scroll' ? 1 : 0, damaging: src.damaging ? 1 : 0, harmful: src.harmful ? 1 : 0, react: 0 } }) / 400;
       for (const d of dis) warn(`${d}: Disadvantage on the Casting Check.`);
-      for (const [t, h] of harmOf(s, u, P.prog, c, src)) { const v = s.units[t]; out.odds.push(row(t, summary(h.dist, v.hp > 0 ? v.hp + v.thp : 1, h.crit), src.ranged && view(s, u, v).cover)); }
+      for (const [t, h] of harmOf(s, u, P.prog, c, src)) { const v = s.units[t]; out.odds.push(row(t, summary(h.dist, v.hp > 0 ? v.hp + v.thp : 1, h.crit), src.ranged && covered(s, u, [t], Number(src.v?.far ?? 999)))); }
       if (src.harmful) { hidden(); answers(src, 'cast'); answers(src, 'declare'); }
       void castCost;
       break;
@@ -121,7 +121,7 @@ export function preview(s: State, id: Uid, a: ActionDecl): Preview {
       if (!act) break;
       const c = actCtx(s, u, act, a.opts, a.k === 'item' ? a.i : undefined), specs = act.spec.target ?? [];
       spread(s, u, specs, a.sel, c, out, danger);
-      const src = mockPower(s, u, act.ent, a.k, specs, { tg: out.tg ?? [], aff: out.hits }, act.prog);
+      const src = mockPower(s, u, act.ent, a.k, specs, { tg: out.tg ?? [], aff: out.hits }, act.prog, c);
       for (const [t, h] of harmOf(s, u, act.prog, c, src)) { const v = s.units[t]; out.odds.push(row(t, summary(h.dist, v.hp > 0 ? v.hp + v.thp : 1, h.crit))); }
       if (src.harmful) { hidden(); answers(src, 'declare'); }
       break;

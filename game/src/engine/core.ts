@@ -84,10 +84,11 @@ export class G {
   /** Random Determination (2.6.3) among n options: 0 to n - 1. One option needs no roll. */
   rd(n: number, why: string, labels?: string[], x: Partial<Ev> = {}): number {
     if (n <= 1) return 0;
-    const d = rdDie(n);
+    // More than 100 options: one d10 for each digit of the highest number, with 10 read as 0, and 0 rolled again.
+    const long = n > 100, d = long ? 10 : rdDie(n), one = (): number => this.scripted(d, why) ?? die(this.s.rng, 'rd', d);
     let r: number;
-    do r = this.scripted(d, why) ?? die(this.s.rng, 'rd', d); while (r > n);
-    this.emit('rd', { d, r, n, why, pick: labels?.[r - 1], labels, ...x });
+    do { r = long ? 0 : one(); if (long) for (let k = n; k > 0; k = Math.floor(k / 10)) r = r * 10 + (one() % 10); } while (r < 1 || r > n);
+    this.emit('rd', { d, ...(long ? { digits: String(n).length } : {}), r, n, why, pick: labels?.[r - 1], labels, ...x });
     return r - 1;
   }
 }

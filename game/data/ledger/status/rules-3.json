@@ -1,0 +1,194 @@
+[
+  {
+    "id": "rule.3",
+    "status": "tested",
+    "tests": [
+      "rule.3 (989): a round is the Initiative Phase, Party Phase, Monster Phase, and End of Round, in that order"
+    ],
+    "implementedBy": "engine lead"
+  },
+  {
+    "id": "rule.3-1",
+    "status": "tested",
+    "tests": [
+      "rule.3-1 (993): the Initiative Phase refreshes AP, then determines Initiative, then resolves start-of-round effects",
+      "rule.3-1 (1004): Heroes, Hirelings, and allied Summons act in the Party Phase, and Monsters do not",
+      "rule.3-1 (1005): each allied combatant activates once per round, even with AP left",
+      "rule.3-1 (1019): a new round begins after the previous round ends",
+      "rule.3-1 (1019): no new round begins when the scenario ends first",
+      "rule.3-1 (1021): with the Monster Phase first, both phases still resolve once before the End of Round"
+    ],
+    "implementedBy": "engine lead",
+    "ruling": "1021: the only rule in this batch that puts the Monster Phase first is PvE Initiative (14754). A scenario that does so sets it for its own rounds."
+  },
+  {
+    "id": "rule.3-2",
+    "status": "tested",
+    "tests": [
+      "rule.3-2 (1025): AP are refreshed to the maximum, not added to what is left",
+      "rule.3-2 (1025): only combatants on the battlefield with an AP maximum are refreshed",
+      "rule.3-2 (1025): another rule can change how many AP are refreshed",
+      "rule.3-2 (1027): each side rolls 1d20 and adds the INT and SPI of its Party Leader, and the higher total wins",
+      "rule.3-2 (1027): solo and cooperative play uses PvE Initiative, without the Party Leader",
+      "rule.3-2 (1029): a side whose Party Leader is off the battlefield chooses another of its Heroes there",
+      "rule.3-2 (1029): a Knocked Out Party Leader who lies on the battlefield still provides the modifier",
+      "rule.3-2 (1029): a side with no Hero on the battlefield rolls 1d20 with no modifiers",
+      "rule.3-2 (1033): a tie goes to the higher DEX of the two Heroes used for the roll",
+      "rule.3-2 (1033): DEX does not break a tie when one side used no Hero",
+      "rule.3-2 (1035): in Round 1 an unbroken tie is rolled off again, as often as it takes",
+      "rule.3-2 (1035): the new roll of a tie adds the INT and SPI of the same Heroes again",
+      "rule.3-2 (1027): a bonus that a Hero other than the Party Leader grants to the side counts",
+      "rule.3-2 (1027): a same-named bonus to PvE Initiative counts once, whoever has it",
+      "rule.3-2 (1027): a bonus that belongs to the whole battle is added to PvE Initiative once, not once for each combatant",
+      "rule.3-2 (1034): from Round 2 a tie with equal DEX goes to the side that won the previous round",
+      "rule.3-2 (1033): higher DEX comes before the winner of the previous round",
+      "rule.3-2 (1037): the winner chooses which side activates first, and may choose the other side",
+      "rule.3-2 (1039): an effect that ends at the start of the round still counts in the Initiative roll",
+      "rule.3-2 (1041): the example of Round 3"
+    ],
+    "implementedBy": "engine lead",
+    "ruling": "1035: rolling off again repeats the whole roll of both sides, with INT, SPI, and the DEX tie-breaker. 1029: a Knocked Out Party Leader who still lies on the battlefield is on the battlefield, and provides the modifier. 1029: a side without a Hero on the battlefield adds no ability modifiers, but keeps other bonuses to its Initiative roll. 1039: what lasts until the start of a round still counts in the AP refresh and the Initiative roll of that round, and ends after them. 1027 and 2648: a bonus to the roll of a side counts once for each rule name, whichever of its combatants on the battlefield has it, in both modes."
+  },
+  {
+    "id": "rule.3-3",
+    "status": "tested",
+    "tests": [
+      "rule.3-3 (1045): sides alternate one combatant at a time, beginning with the side that was chosen",
+      "rule.3-3 (1049): only combatants on the battlefield, of that side, with at least 1 AP, are eligible",
+      "rule.3-3 (1053): someone whom another rule prevents from activating is not eligible",
+      "rule.3-3 (1055): a combatant with 0 AP who is",
+      "rule.3-3 (1055): a Stunned combatant spends no AP during the activation",
+      "rule.3-3 (1055): a Stunned combatant must meet every other requirement",
+      "rule.3-3 (1057): start and end effects trigger once for an activation, however many actions it has",
+      "rule.3-3 (1059): a Summon created by a Power activates right after the current activation, before the other side",
+      "rule.3-3 (1059): a Summon not created by a Power waits until its side can next activate someone (",
+      "rule.3-3 (1059): once a side has Passed, its new Summon waits until the next round"
+    ],
+    "implementedBy": "engine lead",
+    "ruling": "1059: a Summon that a Power did not create becomes one of the eligible combatants of its side. It is offered at the next opportunity of that side, and it is never activated out of turn. The engine takes this from the rule that creates the Summon: a Power or a scroll makes it act at once, and anything else does not, unless its rule says so (act: true or act: false)."
+  },
+  {
+    "id": "rule.3-3-1",
+    "status": "tested",
+    "tests": [
+      "rule.3-3-1 (1063): start effects, then actions, then end effects, and only then the mark",
+      "rule.3-3-1 (1067): at least 1 AP must be spent before the activation can end",
+      "rule.3-3-1 (1067): further AP may be spent, in any order, until none are left",
+      "rule.3-3-1 (1067): a combatant that cannot perform any action spends no AP and goes on to its end effects",
+      "rule.3-3-1 (1067): the same holds for a combatant that a rule keeps from acting",
+      "rule.3-3-1 (1075): the controller may end the activation after 1 AP, and the rest is kept",
+      "rule.3-3-1 (1076): a Hero reduced to 0 HP during their own activation stops at once, skips the end effects, and is marked",
+      "rule.3-3-1 (1076): the activation ends even when the Injuries Roll returns the Hero to 1 HP",
+      "rule.3-3-1 (1078): nobody activates again after their activation ends, even if they gain AP"
+    ],
+    "implementedBy": "engine lead",
+    "ruling": "1067: only AP spent on actions count as the 1 AP that must be spent. An action that costs 0 AP does not. AP spent on a Reaction during one's own activation is not tested, because the text does not decide it. 1069 and 1071: the end effects still see a combatant that is not marked as having activated."
+  },
+  {
+    "id": "rule.3-3-2",
+    "status": "tested",
+    "tests": [
+      "rule.3-3-2 (1082): a Hero keeps unspent AP after an activation and may spend it on a Reaction",
+      "rule.3-3-2 (1082): a Hireling may do the same",
+      "rule.3-3-2 (1082): an allied Summon keeps unspent AP but takes no Reactions unless a rule grants them",
+      "rule.3-3-2 (1084): unspent AP never carries into the next round",
+      "rule.3-3-2 (1086): a Reaction before activating does not count as activating",
+      "rule.3-3-2 (1086): a combatant reduced below 1 AP by Reactions can no longer activate"
+    ],
+    "implementedBy": "engine lead"
+  },
+  {
+    "id": "rule.3-3-3",
+    "status": "tested",
+    "tests": [
+      "rule.3-3-3 (1090): a side cannot Pass while it has an eligible combatant",
+      "rule.3-3-3 (1090): a side with nobody eligible must Pass, and the other side goes on alone",
+      "rule.3-3-3 (1090): a side Passes at its own opportunity, not when its last eligible combatant finishes",
+      "rule.3-3-3 (1092): after a Pass nobody on that side activates, even if a later rule gives one of them AP",
+      "rule.3-3-3 (1094): AP left after a Pass may still be spent on Reactions",
+      "rule.3-3-3 (1096): the Party Phase ends when all sides have Passed"
+    ],
+    "implementedBy": "engine lead",
+    "ruling": "1090: the game Passes for a side that has no eligible combatant, at that side's own opportunity, and offers no Pass while there is one."
+  },
+  {
+    "id": "rule.3-4",
+    "status": "tested",
+    "tests": [
+      "rule.3-4 (1100): neutral and hostile Monster Groups resolve in the Monster Phase"
+    ],
+    "implementedBy": "engine lead"
+  },
+  {
+    "id": "rule.3-4-1",
+    "status": "tested",
+    "tests": [
+      "rule.3-4-1 (1106): a Resting Group does not activate, and an Awake Group does",
+      "rule.3-4-1 (1104): Groups that wake at the start of the Monster Phase activate in it, in their normal place",
+      "rule.3-4-1 (1104): the waking rules of 9.4 decide whether a Group activates"
+    ],
+    "implementedBy": "engine lead"
+  },
+  {
+    "id": "rule.3-4-2",
+    "status": "implemented",
+    "tests": [
+      "rule.3-4-2 (1110): Groups activate in ascending number order, whatever the order in which they were placed",
+      "rule.3-4-2 (1112): players are asked nothing about the order of Groups or Monsters",
+      "rule.3-4-2 (1114): a Group that wakes after its place has passed activates next, once the current Group has finished",
+      "rule.3-4-2 (1114): a Group that wakes before its place has passed activates in its normal place",
+      "rule.3-4-2 (1114): Groups that wake together are added in ascending number order",
+      "rule.3-4-2 (1114): a Group that has activated is not added again",
+      "rule.3-4-2 (1116): each Monster of a Group activates once, in an order found by Random Determination",
+      "rule.3-4-2 (1116): one Monster finishes its activation before the next is chosen",
+      "rule.3-4-2 (1118): a true tie after the AI tie-breakers is settled by Random Determination"
+    ],
+    "implementedBy": "engine lead",
+    "ruling": "1112 and 1116: the game activates Groups and Monsters by itself, and rolls the Random Determination in the log. Nobody is asked."
+  },
+  {
+    "id": "rule.3-4-3",
+    "status": "implemented",
+    "tests": [
+      "rule.3-4-3 (1122): a Monster spends no AP and carries out only the first valid instruction",
+      "rule.3-4-3 (1124): a Monster cannot save movement for a later round",
+      "rule.3-4-3 (1126): after the last Group comes the next phase that has not been resolved"
+    ],
+    "implementedBy": "engine lead"
+  },
+  {
+    "id": "rule.3-5",
+    "status": "tested",
+    "tests": [
+      "rule.3-5 (1130): it begins after both phases, also when the Monster Phase came first",
+      "rule.3-5 (1134): step 1 comes before step 2, so Temporary HP still absorb damage at the end of the round",
+      "rule.3-5 (1135): an effect that lasts until the end of the round still works in step 1",
+      "rule.3-5 (1135): step 2 ends what lasts until the end of this round, and nothing that lasts longer",
+      "rule.3-5 (1135): all remaining Temporary HP are removed",
+      "rule.3-5 (1136): unspent AP are removed in step 3, after the effects of step 1",
+      "rule.3-5 (1137): victory and round limits are judged last"
+    ],
+    "implementedBy": "engine lead",
+    "ruling": "1132 to 1137: the game resolves the four steps by itself, in this order."
+  },
+  {
+    "id": "rule.3-6",
+    "status": "tested",
+    "tests": [
+      "rule.3-6 (1143): the start of the round is after the AP refresh and Initiative, and before the first activation",
+      "rule.3-6 (1144): the start and the end of an activation come each time a combatant activates",
+      "rule.3-6 (1144): start effects come after the choice and before any action, and end effects after the last action",
+      "rule.3-6 (1151): Initiative",
+      "rule.3-6 (1151): the winner of Initiative is first, even if it chose to act second",
+      "rule.3-6 (1151): the winner of this round is first at the start of the round too",
+      "rule.3-6 (1154): effects of one scenario or weather rule resolve in the order in which it lists them",
+      "rule.3-6 (1156): in solo and cooperative play the phase order of the round replaces the Initiative winner",
+      "rule.3-6 (1156): the same order holds at the start of the round",
+      "rule.3-6 (1158): the controller of the Party Leader orders two effects of the same side",
+      "rule.3-6 (1160): effects of one Monster Group that are still tied are ordered by Random Determination",
+      "rule.3-6 (1149): the state stays legal through three whole rounds"
+    ],
+    "implementedBy": "engine lead",
+    "ruling": "1149: there is no general test of which rule is more specific. Each entry that sets its own time or order must be tested with that entry. 1151: an effect belongs to the side of the combatant that holds it, and an effect that nobody holds belongs to step 4. 1154: the text gives no order between two separate world rules, such as weather and a scenario. The game may ask nobody, and uses Random Determination (1160)."
+  }
+]

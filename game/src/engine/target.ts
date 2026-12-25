@@ -196,7 +196,7 @@ export const keepsTgt = (who: string): boolean => who === 'self' || who === 'own
 /** How Monsters, and anyone without a controller, choose. src/monsters replaces these with the printed priorities. */
 export const AUTO = {
   units: (g: G, _u: Unit, list: Uid[], n: number, why: string): Uid[] => { const l = [...list], out: Uid[] = []; while (out.length < n && l.length) out.push(l.splice(g.rd(l.length, why, l.map((x) => g.s.units[x].name)), 1)[0]); return out; },
-  square: (g: G, _u: Unit, list: Sq[], why: string): Sq => (list.length ? list[g.rd(Math.min(list.length, 100), why)] : -1),
+  square: (g: G, _u: Unit, list: Sq[], why: string): Sq => (list.length ? list[g.rd(list.length, why)] : -1),
   option: (g: G, _u: Unit, opts: Choice[], why: string): string => opts[g.rd(opts.length, why, opts.map((o) => o.label))].id,
   sel: (g: G, u: Unit, specs: TargetSpec[], c: Ctx, why: string): Sel[] | null => {
     const out: Sel[] = [];

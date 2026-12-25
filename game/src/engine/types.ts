@@ -221,8 +221,12 @@ export interface MonsterState {
   /** Set by an AP change (9.1): no AI Steps and Disadvantage on the first attack roll of the next activation. */
   shaken?: boolean;
   shakenNow?: boolean;
+  /** The next attack damage roll has Disadvantage for that reason. */
+  shakenRoll?: boolean;
   /** Most recent attacker, for tie-breaks. */
   lastHit: Uid;
+  /** Primary Target of the current activation (9.5), chosen before its start-of-activation abilities. */
+  primary?: Uid;
   /** Bosses: activations this round, and Heroes that have triggered Relentless Assault. */
   bossActs?: number;
   noCv?: boolean;
@@ -402,6 +406,8 @@ export interface Src {
   /** Rule limits that apply to it. */
   noDodge?: boolean;
   noReact?: boolean;
+  /** Deals damage without rolling any damage dice: a Dodge is rolled when it is declared (5.5). */
+  flat?: boolean;
   /** Granted by a Reaction: does not provoke a ranged Reflex Attack, does not join the chain. */
   viaReaction?: boolean;
   /** Reaction ledgers. */
@@ -466,8 +472,8 @@ export interface PartyState {
   heroes: Uid[];
   leader: Uid;
   passed: boolean;
-  /** Coins banked during the adventure, with their source. */
-  coins: { n: number; why: string; banked: boolean }[];
+  /** The party's account. `kind`, `ent`, `items`, and `worth` as in src/scenarios/types.ts. */
+  coins: { n: number; why: string; banked: boolean; kind?: string; ent?: string; items?: { e: string; q: number; qual?: string[]; plus?: number }[]; worth?: number }[];
   /** Setup choices, secret roles, face-down tokens. */
   secret?: Json;
   x: Record<string, Json>;
@@ -617,8 +623,9 @@ export interface Sel {
 }
 
 export type ActionDecl =
-  | { k: 'move'; mode: 'walk' | 'fly' | 'swim'; path: PathStep[] }
-  | { k: 'shift'; path: PathStep[] }
+  /** `exit`: the movement ends beyond the battlefield, by this kind of route (10.5.9). The path may then be empty. */
+  | { k: 'move'; mode: 'walk' | 'fly' | 'swim'; path: PathStep[]; exit?: string }
+  | { k: 'shift'; path: PathStep[]; exit?: string }
   | { k: 'attack'; w: number; w2?: number; nat?: string; how: 'melee' | 'ranged' | 'thrown'; t: Uid[]; sweep?: boolean; two?: boolean; opts?: string[] }
   | { k: 'push'; t: Uid }
   | { k: 'trip'; w: number; t: Uid; ab: 'STR' | 'DEX' }
@@ -779,6 +786,10 @@ export interface TargetSpec {
   /** The target may not be Hidden or Invisible unless this is set. */
   unseen?: boolean;
   label?: string;
+  /** Which one a Monster takes (docs/EFFECTS.md, section 13). Left out: the nearest. An expression about tgt takes the highest value. */
+  rank?: 'near' | 'low' | 'high' | 'primary' | Expr;
+  /** Those for whom this is true come first. The others count only when there are none. */
+  prefer?: Expr;
 }
 
 /** An activated ability: a button on the action bar. */
@@ -860,6 +871,20 @@ export interface RuleSpec {
   tags?: string[];
   /** Unique behaviour lives in <batch>.custom.ts under this name. */
   custom?: string;
+  /** Multi-Attack only: its variants, of which the first whose `if` holds is used (docs/EFFECTS.md, section 13). */
+  multi?: MultiSpec[];
+}
+/** One way to make a Multi-Attack. What it leaves out is as the generated data and the normal target priorities have it. */
+export interface MultiSpec {
+  if?: Expr;
+  /** Attacks in order, by natural attack id. Left out: those of the generated data. */
+  seq?: { nat: string; n?: number }[];
+  /** 'engaged' is step 2 of the script and the default. 'near' is the nearest visible enemy, whether Engaged or not. */
+  pick?: 'engaged' | 'near' | 'low' | 'high' | Expr;
+  /** Those for whom this is true come first. */
+  prefer?: Expr;
+  /** Every target once before anyone is attacked twice, or never twice. */
+  spread?: 'first' | 'only';
 }
 
 export interface PowerSpec {
@@ -924,7 +949,7 @@ export type Op =
   | { op: 'revoke'; to: Who; rule: string; if?: Expr }
   | { op: 'zone'; at: 'area' | 'point' | Who; shape?: TargetSpec['shape']; rule: RuleSpec | string; until?: Until; name?: string; on?: Who; light?: boolean; dark?: 'normal' | 'magical'; cover?: boolean; hazard?: boolean; terrain?: { type?: 0 | 1 | 2 | 3; tags?: TagName[]; h?: number }; v?: Record<string, Val | Dice> }
   | { op: 'ap' | 'nrg' | 'luck'; to: Who; n: Val | Dice; if?: Expr; bonus?: boolean }
-  | { op: 'summon'; key: string; n?: Val; at?: 'point' | 'choose' | 'near'; range?: Val; monster?: boolean; act?: boolean; if?: Expr }
+  | { op: 'summon'; key: string; n?: Val; at?: 'point' | 'choose' | 'near'; range?: Val; monster?: boolean; /** Activates right after the current activation. Left out: only if a Power or a scroll created it (3.3, 8.2). Otherwise its side may choose it later. */ act?: boolean; if?: Expr }
   | { op: 'remove'; who: Who; how: 'banished' | 'gone' | 'defeated' | 'dead'; until?: Until; if?: Expr }
   | { op: 'if'; if: Expr; then: Op[]; else?: Op[] }
   | { op: 'each'; of: Who; do: Op[]; if?: Expr }
@@ -938,7 +963,8 @@ export type Op =
   | { op: 'endAct'; who: Who; if?: Expr; /** Someone who has not activated yet loses this round's activation. */ skip?: boolean }
   | { op: 'extraAct'; who: Who; if?: Expr }
   | { op: 'wake'; who: Who | 'all' | 'group'; r?: Val; if?: Expr }
-  | { op: 'coins'; to?: 'party' | 'rival'; n: Val | Dice; why?: string; banked?: boolean }
+  /** `banked` only if the text says that the coins are banked at once. `kind`: 'secondary' for the entries of 10.2, otherwise 'primary', unless you say 'loot' or 'other'. */
+  | { op: 'coins'; to?: 'party' | 'rival'; n: Val | Dice; why?: string; banked?: boolean; kind?: 'primary' | 'secondary' | 'loot' | 'other' }
   | { op: 'treasure'; tier?: Val; mode?: 'adv' | 'dis' | 'normal'; n?: Val; to?: Who }
   | { op: 'item'; to: Who; e: string; n?: Val; take?: boolean }
   | { op: 'use'; r: string; key?: Limit }
@@ -949,6 +975,15 @@ export type Op =
   /** Rerolls the Check that this program answers (hook checkRolled, window 'check'). The new result stands. */
   | { op: 'reroll'; if?: Expr }
   | { op: 'note'; text: string }
+  // For Monsters, from src/monsters/ops.ts (docs/EFFECTS.md, section 13). `able` means "if able": the AI Step is valid without it.
+  /** The Monster moves toward somebody, or a place: 'guard', 'edge', or '$name' of a square. It sets the names `walked` (inches) and `passed`. */
+  | { op: 'approach'; to: Who; d?: Val; mode?: 'walk' | 'fly' | 'swim' | 'burrow'; line?: boolean; nat?: string; within?: Val; most?: boolean; extra?: boolean; able?: boolean; if?: Expr }
+  /** The Monster makes their attacks: the Multi-Attack or a legal attack (step 2), or `n` attacks with `nat`. It sets the names `hit`, `killed`, `crit`, and `hurt`. */
+  | { op: 'strike'; at?: Who; nat?: string; n?: Val; pick?: MultiSpec['pick']; prefer?: Expr; spread?: MultiSpec['spread']; how?: 'melee' | 'ranged'; adv?: Expr; dis?: Expr; free?: boolean; range?: Val; mods?: Mod[]; able?: boolean; if?: Expr }
+  /** The Monster uses an ability of theirs that another rule holds, '<id>#act.<act>', with its own targets. */
+  | { op: 'ability'; r: string; able?: boolean; if?: Expr }
+  /** Spends a Recharge ability, by its id. */
+  | { op: 'spend'; r: string; if?: Expr }
   | { op: 'custom'; fn: string; a?: Record<string, Json> };
 
 /**

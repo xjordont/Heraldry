@@ -6,10 +6,10 @@ import { ASSAULT, SCAN, anyReact, closeSrc, costOf, ctx, openSrc, type CheckResu
 import { LEAVE, defeat, die, leave } from './hp.ts';
 import { LOST, unhide } from './attack.ts';
 import { arrive, speedOf, wakeCheck, type Mode } from './move.ts';
-import { nearestPlaces } from './geom.ts';
+import { canPlace, emptyOcc, nearestPlaces } from './geom.ts';
 import { G2, besideObj, dist, occ, on, view } from './space.ts';
-import { ability, allied, best, entries, globals, hasCond, moved, sum, touch, zoneEntries } from './query.ts';
-import { addCond, canHeal, cond, endCond, endZone, expire, freeAp, gainAp, heal, helpless, human, isEnemy, spendAp, touchUsed } from './unit.ts';
+import { ability, allied, amount, best, entries, flag, globals, hasCond, mods, moved, sum, touch, zoneEntries, type Applied, type Part } from './query.ts';
+import { addCond, canHeal, cond, endCond, endZone, expire, felled, freeAp, gainAp, heal, helpless, human, isEnemy, keepPoison, spendAp, touchUsed } from './unit.ts';
 import type { ActionDecl, Choice, GroupState, Obj, Outcome, PartyState, Side, Sq, State, Uid, Unit, Window } from './types.ts';
 
 /* ------------------------------------------------------------------- facts */
@@ -33,10 +33,15 @@ export function apFor(s: State, u: Unit, kind: string, x: { base?: number; ent?:
 
 /* -------------------------------------------------- what other modules add */
 
-/** Set by legal.ts: is there an action that costs nothing? */
-export const MENU: { free: (g: G, u: Unit) => boolean } = { free: () => false };
-/** Set by the scenario module: scoring and round limits (3.5, step 4), and the result when a party is finished. */
-export const JUDGE: { round: (g: G) => void; fallen: (g: G) => void } = { round: () => {}, fallen: (g) => fallen(g) };
+/** Set by legal.ts: is there an action that costs nothing, and what is the most that is still possible: an action that costs AP, only free ones, or none? */
+export const MENU: { free: (g: G, u: Unit) => boolean; left: (g: G, u: Unit) => 'paid' | 'free' | 'none' } = { free: () => false, left: () => 'paid' };
+/** Set by src/monsters: what a Monster does before their start-of-activation abilities (7786, 1960): Prone ends, spent Recharge abilities roll, and the Primary Target is chosen. */
+export const MON: { start: (g: G, u: Unit, later: boolean) => void } = { start: () => {} };
+/**
+ * Set by the scenario module: scoring and round limits (3.5, step 4), the result when a party is finished, and the look at the objective after
+ * every action and every activation.
+ */
+export const JUDGE: { round: (g: G) => void; fallen: (g: G) => void; check: (g: G) => void } = { round: () => {}, fallen: (g) => fallen(g), check: () => {} };
 
 /* ---------------------------------------------------------- Relentless Assault */
 
@@ -56,7 +61,13 @@ export const soon = (s: State, u: Uid): void => { nowList(s).push(u); };
 
 /* ------------------------------------------------------------- leaving play */
 
-export function dropObj(g: G, u: Unit, o: Obj, sq: Sq = u.sq): void {
+/** The nearest square to `at` where an object can lie: no terrain that stops everyone, and no other object. Combatants do not matter (11027). */
+export function freeNear(s: State, at: Sq, but?: Obj): Sq {
+  const g = G2(s), taken = new Set(s.objs.filter((o) => o !== but && !o.gone && o.held < 0 && o.sq >= 0).map((o) => o.sq)), none = emptyOcc(g.w, g.h);
+  if (canPlace(g, none, at, 1) && !taken.has(at)) return at;
+  return nearestPlaces(g, none, 1, { sq: at, sz: 1 }, { ok: (q) => !taken.has(q) })[0] ?? at;
+}
+export function dropObj(g: G, u: Unit, o: Obj, sq: Sq = o.x?.here || o.kind === 'item' ? u.sq : freeNear(g.s, u.sq, o)): void {
   o.held = -1; o.sq = sq; o.z = u.z;
   u.carry = u.carry.filter((x) => x !== o.id);
   touch(g.s); moved(g.s);
@@ -66,6 +77,8 @@ export function dropObj(g: G, u: Unit, o: Obj, sq: Sq = u.sq): void {
 export function takeObj(g: G, u: Unit, o: Obj): void {
   o.held = u.id; o.sq = -1; delete o.z;
   u.carry.push(o.id);
+  // 2.5.1: an allied Summon drops at once, in its space, what no rule lets it carry. It has not picked it up.
+  if (u.kind === 'summon' && u.side !== 2 && !flag(g.s, 'custom', u.id, { e: { k: 'may:carry' } })) return dropObj(g, u, o);
   touch(g.s); moved(g.s);
   g.emit('pickup', { u: u.id, obj: o.id, name: o.name });
   g.fire('pickedUp', { u: u.id, e: { obj: o.id, kind: o.kind } });
@@ -77,6 +90,10 @@ LEAVE.gone = (g, u, how, by) => {
   for (const x of s.units) if (x.at === 'swallowed' && x.by === u.id) g.then('back', { u: x.id, sq: u.sq });
   moved(s);
   g.fire('removed', { u: u.id, by, e: { how, kind: u.kind } });
+  g.then('fallen', {});
+};
+LEAVE.down = (g, u) => {
+  for (const id of [...u.carry]) { const o = g.s.objs.find((x) => x.id === id); if (o && !o.x?.stuck) dropObj(g, u, o); }
   g.then('fallen', {});
 };
 LOST.item = (g, u, i) => dropItem(g.s, u, i);
@@ -115,7 +132,24 @@ function moment(g: G, u: Unit, w: Window): number | null {
   g.push('window', { sid: src.id, w, mover: u.id, e: { mover: u.id } });
   return src.id;
 }
-const over = (u: Unit): boolean => !!u.x?.cut || !(fielded(u) || u.at === 'burrowed') || u.hp <= 0;
+const away = (u: Unit): boolean => !(fielded(u) || u.at === 'burrowed') || u.hp <= 0;
+/** No more actions in this activation. */
+const over = (u: Unit): boolean => !!u.x?.cut || away(u);
+/** Not even its end resolves (1776). */
+const ended = (u: Unit): boolean => felled(u) || away(u);
+/**
+ * What the rules of a side add to its Initiative roll besides INT and SPI, in both modes: those of its combatants on the battlefield, and
+ * those of the whole battle, which can ask with e('side') whose roll it is. A name counts once, whoever has it (500, 2648, 14751).
+ */
+function initBonus(s: State, side: Side): Part[] {
+  const q = { e: { k: 'init', side } }, l = s.units.filter((u) => u.side === side && on(u)), by = new Map<string, Applied>();
+  for (const a of l.length ? l.flatMap((u) => mods(s, 'custom', u.id, q)) : mods(s, 'custom', -1, q)) {
+    const r = a.en.r, k = `${r.key}|${r.mods.custom!.indexOf(a.m)}${r.spec.stack ? `|${a.en.u}|${a.en.inst?.id ?? ''}` : ''}`, b = by.get(k);
+    if (!b || Math.abs(amount(a)) > Math.abs(amount(b))) by.set(k, a);
+  }
+  return [...by.values()].map((a): Part => ({ n: amount(a), why: a.en.r.name, ent: a.en.r.ent })).filter((p) => p.n);
+}
+const total = (l: Part[]): number => l.reduce((m, p) => m + p.n, 0);
 
 defOps({
   battle(g, f) {
@@ -183,11 +217,11 @@ defOps({
   initiative(g, f) {
     const s = g.s, v = f.v;
     if (s.opts.mode === 'pve') {
-      const r = g.d(20, 'Initiative'), n = sum(s, 'custom', -1, { e: { k: 'init' } }) + s.units.reduce((m, u) => (u.side === 0 && u.at === 'in' ? m + sum(s, 'custom', u.id, { e: { k: 'init' } }) : m), 0);
+      const r = g.d(20, 'Initiative'), parts = initBonus(s, 0), n = total(parts);
       s.monstersFirst = r + n < 12;
       s.init = 0;
       s.turn = 0;
-      g.emit('initiative', { mode: 'pve', r, n, total: r + n, need: 12, first: s.monstersFirst ? 'monster' : 'party', ent: 'rule.10-5-4' });
+      g.emit('initiative', { mode: 'pve', r, n, parts, total: r + n, need: 12, first: s.monstersFirst ? 'monster' : 'party', ent: 'rule.10-5-4' });
       return g.drop();
     }
     s.monstersFirst = !!s.scen.$monstersFirst;
@@ -203,7 +237,7 @@ defOps({
         f.step = 1;
         return g.ask(side, 'units', -1, 'Who rolls Initiative while the Party Leader is away?', hs.map((u): Choice => ({ id: String(u.id), label: `${u.name} (INT + SPI: ${ability(s, u, 'INT') + ability(s, u, 'SPI')})`, u: u.id })), { ent: 'rule.3-2' });
       }
-      const rolls = v.who.map((w: Uid, i: number) => { const u = w >= 0 ? s.units[w] : null, r = g.d(20, `Initiative, ${party(s, sides[i])?.name ?? `side ${i + 1}`}`), n = (u ? ability(s, u, 'INT') + ability(s, u, 'SPI') : 0) + sum(s, 'custom', w, { e: { k: 'init' } }); return { u: w, r, n, total: r + n }; });
+      const rolls = v.who.map((w: Uid, i: number) => { const u = w >= 0 ? s.units[w] : null, r = g.d(20, `Initiative, ${party(s, sides[i])?.name ?? `side ${i + 1}`}`), parts = [...(u ? (['INT', 'SPI'] as const).map((k): Part => ({ n: ability(s, u, k), why: k, ent: '' })) : []), ...initBonus(s, sides[i])], n = total(parts); return { u: w, side: sides[i], r, n, parts, total: r + n }; });
       let win = rolls[0].total === rolls[1].total ? -1 : rolls[0].total > rolls[1].total ? 0 : 1, why = '';
       if (win < 0 && v.who[0] >= 0 && v.who[1] >= 0) { const a = ability(s, s.units[v.who[0]], 'DEX'), b = ability(s, s.units[v.who[1]], 'DEX'); if (a !== b) { win = a > b ? 0 : 1; why = 'higher DEX'; } }
       if (win < 0 && s.initPrev !== -1) { win = s.initPrev; why = 'won it last round'; }
@@ -284,7 +318,7 @@ defOps({
         let back = false;
         for (const w of u.weapons) if (w.out) { delete w.out; back = true; }
         for (const it of u.items) if (it.out) { delete it.out; back = true; }
-        if (u.mon) { u.mon.shakenNow = !!u.mon.shaken; u.mon.shaken = false; v.later = u.mon.boss && (u.mon.bossActs ?? 0) > 0 ? 1 : 0; u.mon.bossActs = (u.mon.bossActs ?? 0) + 1; }
+        if (u.mon) { u.mon.shakenNow = !!u.mon.shaken; if (u.mon.shaken && !u.mon.boss) u.mon.shakenRoll = true; u.mon.shaken = false; v.later = u.mon.boss && (u.mon.bossActs ?? 0) > 0 ? 1 : 0; u.mon.bossActs = (u.mon.bossActs ?? 0) + 1; }
         touch(s);
         g.emit('act.start', { u: u.id, ap: u.ap, extra: !!v.extra, assault: v.assault, later: !!v.later, returns: back });
         if (u.x?.surge) { delete u.x.surge; gainAp(g, u, 1, 'Adrenaline Surge', false); }
@@ -292,7 +326,7 @@ defOps({
         expire(g, { t: 'actStart', u: u.id, n: u.acts });
         return;
       }
-      case 1: f.step = 2; g.fire('actStart', { u: u.id, e: { later: v.later ?? 0 } }); return;
+      case 1: f.step = 2; if (u.kind === 'monster') MON.start(g, u, !!v.later); g.fire('actStart', { u: u.id, e: { later: v.later ?? 0 } }); return;
       case 2: { f.step = 3; if (over(u)) return; const id = moment(g, u, 'actStart'); if (id !== null) v.sid = id; return; }
       case 3: {
         take(f);
@@ -309,10 +343,14 @@ defOps({
       case 4: {
         // The combatant's own actions, one after the other.
         take(f);
+        JUDGE.check(g);
+        if (s.scen.$over) return;
         if (over(u) || helpless(s, u)) { f.step = 6; return; }
-        if (freeAp(u) <= 0 && !MENU.free(g, u)) { f.step = 6; return; }
+        // 3.3.1: whoever can perform no action goes on to the end. At least 1 AP must be spent only while an action that costs AP is possible.
+        const left = MENU.left(g, u);
+        if (left === 'none') { f.step = 6; return; }
         f.step = 5;
-        return g.ask(u.side, 'act', u.id, u.name, [], { domain: 'act', ent: 'rule.4-2', ctx: { end: u.spentAp > 0 || freeAp(u) <= 0 } });
+        return g.ask(u.side, 'act', u.id, u.name, [], { domain: 'act', ent: 'rule.4-2', ctx: { end: u.spentAp > 0 || left !== 'paid' } });
       }
       case 5: {
         const a = take(f) as ActionDecl;
@@ -324,11 +362,11 @@ defOps({
       case 6: {
         take(f);
         f.step = 7;
-        v.cut = over(u) ? 1 : 0;
-        if (!v.cut) g.fire('actEnd', { u: u.id, e: { later: v.later ?? 0 } });
+        v.cut = ended(u) ? 1 : 0;
+        if (v.cut) keepPoison(u); else g.fire('actEnd', { u: u.id, e: { later: v.later ?? 0 } });
         return;
       }
-      case 7: { f.step = 8; if (over(u)) return; const id = moment(g, u, 'actEnd'); if (id !== null) v.sid = id; return; }
+      case 7: { f.step = 8; if (ended(u)) return; const id = moment(g, u, 'actEnd'); if (id !== null) v.sid = id; return; }
       case 8: {
         take(f);
         if (v.sid !== undefined) { const x = g.srcOpt(v.sid); if (x) closeSrc(g, x); }
@@ -340,7 +378,7 @@ defOps({
         f.step = 10;
         u.acting = false;
         if (!v.extra || !u.acted) u.acted = v.extra ? u.acted : true;
-        if (u.mon) u.mon.shakenNow = false;
+        if (u.mon) { if (u.mon.shakenNow && !u.mon.shaken) u.mon.shakenRoll = false; u.mon.shakenNow = false; }
         if (u.x) delete u.x.cut;
         s.active = v.was;
         g.emit('act.end', { u: u.id, ap: u.ap });
@@ -350,6 +388,8 @@ defOps({
       case 10: {
         take(f);
         f.step = 11;
+        JUDGE.check(g);
+        if (s.scen.$over) return;
         if (u.kind === 'hero' && s.phase === 'party' && u.at !== 'reserve') ASSAULT.check(g, u);
         g.push('queue', {});
         return;
@@ -390,8 +430,8 @@ defOps({
     if (f.step === 0) {
       f.step = 80;
       switch (a.k) {
-        case 'move': pay('move', { name: 'Move' }); g.push('move', { u: u.id, mode: a.mode, path: a.path, max: speedOf(s, u, a.mode as Mode), move: 1 }); return;
-        case 'shift': pay('shift', { name: 'Shift' }); g.push('move', { u: u.id, mode: 'shift', path: a.path, max: speedOf(s, u, 'shift') }); return;
+        case 'move': pay('move', { name: 'Move' }); g.push('move', { u: u.id, mode: a.mode, path: a.path, max: speedOf(s, u, a.mode as Mode), move: 1, ...(a.exit ? { exit: a.exit } : {}) }); return;
+        case 'shift': pay('shift', { name: 'Shift' }); g.push('move', { u: u.id, mode: 'shift', path: a.path, max: speedOf(s, u, 'shift'), ...(a.exit ? { exit: a.exit } : {}) }); return;
         case 'attack': { const { k: _k, ...d } = a; void _k; pay('attack', { name: 'Attack', tgt: a.t[0] }); f.step = 90; g.push('attack', { u: u.id, ...d }); return; }
         case 'power': f.step = 90; g.push('cast', { u: u.id, p: a.p, sel: a.sel, ...(a.emp !== undefined ? { emp: a.emp } : {}), ...(a.opts ? { opts: a.opts } : {}) }); return;
         case 'scroll': f.step = 90; g.push('cast', { u: u.id, p: u.items[a.i].e, item: a.i, sel: a.sel, ...(a.opts ? { opts: a.opts } : {}) }); return;
@@ -492,6 +532,17 @@ defOps({
   finish(g, f) {
     const s = g.s;
     if (f.step === 0) { f.step = 1; g.fire('battleEnd', { u: -1 }); return; }
+    if (f.step === 1) {
+      f.step = 2;
+      // Perforated Bowel (1827). It also takes a Hero who has left the battlefield, and leaves what they brought out where it is.
+      for (const u of s.units) if (u.x?.bowel && u.at !== 'dead') {
+        const why = 'dies of a Perforated Bowel';
+        if (on(u)) die(g, u, why); else { g.emit('death', { u: u.id, why, sq: -1 }); u.hp = 0; u.at = 'dead'; touch(s); }
+      }
+      return;
+    }
+    // 2.5.1: allied Summons leave at the end of the adventure. Nothing follows from it any more.
+    for (const u of s.units) if (u.kind === 'summon' && u.side !== 2 && u.at !== 'dead' && u.at !== 'gone') { const was = u.at; u.at = 'gone'; if (was === 'in') g.emit('remove', { u: u.id, how: 'gone', sq: u.sq }); touch(s); moved(s); }
     s.over = f.v.o as Outcome;
     s.phase = 'over';
     g.emit('game.over', { ...s.over });

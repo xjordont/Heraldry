@@ -1,0 +1,112 @@
+// Pressure Clocks (10.5.7): solo and cooperative play only. They advance at the end of a round, before the scenario looks at its own ending.
+import { type G, type Handler } from '../engine/core.ts';
+import type { ECtx } from '../engine/expr.ts';
+import { DIR_NAMES, distHalf, terrKeyOf } from '../engine/geom.ts';
+import { freeNear } from '../engine/battle.ts';
+import { wakeGroup } from '../engine/move.ts';
+import { moved, touch } from '../engine/query.ts';
+import { G2, objCells, on } from '../engine/space.ts';
+import { TAG, type Obj, type Sq, type State, type Zone } from '../engine/types.ts';
+import { touchUsed } from '../engine/unit.ts';
+import type { Ctx } from '../engine/flow.ts';
+import { addObj, lies } from './objects.ts';
+import { DEF } from './registry.ts';
+import { J } from './judge.ts';
+import { CLOCK } from './setup.ts';
+
+const fail = (s: State, why: string): void => { s.scen.$fail ??= why; };
+const primaries = (s: State): Obj[] => s.objs.filter((o) => lies(o) && !!o.x?.primary);
+const mid = (s: State): Sq => (s.map.h >> 1) * s.map.w + (s.map.w >> 1);
+CLOCK.start = (a, id) => {
+  if (id === 'clock.ritual') { a.s.scen.ritual = 0; a.add({ at: freeNear(a.s, mid(a.s)), key: 'pressure-ritual', kind: 'token', name: 'Pressure Ritual', acts: ['clock.ritual#act.calm'], x: { pass: true, guard: 0, clock: 1 } }); }
+  if (id === 'clock.pursuit') a.s.scen.pursuit = 0;
+};
+
+/* ---------------------------------------------------------------- Collapse */
+
+const marks = (s: State): Zone[] => s.zones.filter((z) => z.r === 'fx.clock.rubble');
+const AURA = 3;
+/** A square of a marker's Aura: within 3" of the marker, in Grid Mode. */
+const under = (s: State, at: Sq): Sq[] => { const out: Sq[] = []; for (let q = 0; q < s.map.w * s.map.h; q++) if (distHalf(s.map.w, at, 1, q, 1) <= AURA * 2) out.push(q); return out; };
+const spotOf = (z: Zone): Sq => z.v!.at;
+function rubble(g: G, at: Sq): void {
+  const s = g.s, cs = under(s, at), z: Zone = { id: g.id(), r: 'fx.clock.rubble', own: -1, side: -1, name: 'Collapse', cells: cs, until: { t: 'adventure' }, hazard: true, v: { at } };
+  s.zones.push(z);
+  s.patches.push({ id: g.id(), cells: cs, name: 'Collapse', zone: z.id, addTags: TAG.dangerous });
+  s.terrKey = terrKeyOf(s); moved(s); touch(s);
+  g.emit('zone', { id: z.id, name: 'Collapse', by: -1, ent: 'clock.collapse', cells: cs, hazard: true, sq: at });
+}
+/** Squares beside a marker where another may be placed: on the board, on ground that can hold one, and not on a marker. */
+function beside(s: State, at: Sq): { q: Sq; dir: number }[] {
+  const { w, h } = s.map, x = at % w, y = (at / w) | 0, have = new Set(marks(s).map(spotOf)), g = G2(s), out: { q: Sq; dir: number }[] = [];
+  [[0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1]].forEach(([a, b], dir) => { const p = x + a, r = y + b, q = r * w + p; if (p >= 0 && r >= 0 && p < w && r < h && !have.has(q) && g.type[q] < 2) out.push({ q, dir }); });
+  return out;
+}
+function collapse(g: G): void {
+  const s = g.s, w = s.map.w;
+  if (s.round < 4) return;
+  const m = marks(s), goals = primaries(s), gap = (a: Sq, o: Obj): number => Math.min(...objCells(o).map((c) => distHalf(w, a, 1, c, 1)));
+  if (!m.length) rubble(g, mid(s));
+  else if (goals.length) {
+    let d = 1e9; const all: { z: Zone; o: Obj }[] = [];
+    for (const z of m) for (const o of goals) { const n = gap(spotOf(z), o); if (n < d) { d = n; all.length = 0; } if (n === d) all.push({ z, o }); }
+    // The new marker stands beside the nearest one that has room. With no room there, the next pair is no nearer and nothing is said: the same pair, elsewhere beside it.
+    const p = all[g.rd(all.length, 'Collapse: which marker and objective', all.map((x) => `${x.o.name}`))], l = beside(s, spotOf(p.z));
+    if (l.length) { const n = Math.min(...l.map((x) => gap(x.q, p.o))), t = l.filter((x) => gap(x.q, p.o) === n); rubble(g, t[g.rd(t.length, 'Collapse: next marker', t.map((x) => DIR_NAMES[x.dir]))].q); }
+  } else {
+    const l = m.filter((z) => beside(s, spotOf(z)).length);
+    if (l.length) { const z = l[g.rd(l.length, 'Collapse: next to which marker')], open = beside(s, spotOf(z)); for (;;) { const r = g.roll(8, 'Collapse: Random Direction') - 1, x = open.find((y) => y.dir === r); if (x) { rubble(g, x.q); break; } } }
+  }
+  g.emit('clock', { id: 'clock.collapse', n: marks(s).length });
+  const cover = new Set(marks(s).flatMap((z) => z.cells));
+  if (goals.length && goals.every((o) => objCells(o).every((c) => cover.has(c)))) fail(s, 'The Collapse has buried every Primary Objective that was left.');
+}
+
+/* ------------------------------------------------------------------- Swarm */
+
+const alive = (s: State, n: number): boolean => s.groups[n - 1].units.some((i) => on(s.units[i]));
+function swarm(g: G): void {
+  const s = g.s;
+  if (s.round >= 3) {
+    const rest = s.groups.filter((x) => !x.awake && alive(s, x.n)), hot = (s.scen.swarmed ??= []) as number[];
+    if (rest.length) {
+      // Which one is not said: Random Determination (2.6.3).
+      const x = rest[g.rd(rest.length, 'Swarm: which Resting Group wakes', rest.map((y) => y.name))];
+      wakeGroup(g, x.n, 'clock.swarm');
+      g.emit('clock', { id: 'clock.swarm', group: x.n, k: 'wakes' });
+    } else {
+      const l = s.groups.filter((x) => x.awake && alive(s, x.n) && !hot.includes(x.n)), hs = s.units.filter((u) => u.kind === 'hero' && on(u) && u.hp > 0);
+      const near = (n: number): number => Math.min(1e9, ...s.groups[n - 1].units.map((i) => s.units[i]).filter(on).flatMap((m) => hs.map((h) => distHalf(s.map.w, m.sq, m.sz, h.sq, h.sz))));
+      if (l.length) { const d = Math.min(...l.map((x) => near(x.n))), t = l.filter((x) => near(x.n) === d), x = t[g.rd(t.length, 'Swarm: which Awake Group', t.map((y) => y.name))]; hot.push(x.n); touch(s); g.emit('clock', { id: 'clock.swarm', group: x.n, k: 'bonus' }); }
+    }
+  }
+  const def = DEF.of(s);
+  if (s.round >= 8 && def && !s.groups.some((x) => !x.awake && alive(s, x.n)) && !def.judge.done(new J(s, def, true))) fail(s, 'Every Monster Group is Awake, and the objective is not complete.');
+}
+/** The first attack each round that damages a target: marked when the damage has been dealt, for the Group (Swarm) or the enemy (Pursuit). */
+const mark = (key: string, whole: boolean): Handler => (g, f) => {
+  const s = g.s, c = f.v.c as Ctx, u = s.units[c.self];
+  g.drop();
+  if (!u) return;
+  const l = whole && u.group ? s.groups[u.group - 1].units.map((i) => s.units[i]) : [u];
+  for (const x of l) if (!x.used[key]) touchUsed(x, key);
+};
+
+export const OPS: Record<string, Handler> = {
+  clockCollapse(g) { g.drop(); collapse(g); },
+  clockSwarm(g) { g.drop(); swarm(g); },
+  clockRitual(g) { const s = g.s, n = Number(s.scen.ritual ?? 0) + 1; g.drop(); s.scen.ritual = n; g.emit('clock', { id: 'clock.ritual', n, of: 6 }); if (n >= 6) fail(s, 'The Pressure Ritual has reached 6.'); },
+  clockCalm(g) { const s = g.s, n = Math.max(0, Number(s.scen.ritual ?? 0) - 1); g.drop(); s.scen.ritual = n; g.emit('clock', { id: 'clock.ritual', n, of: 6 }); },
+  clockPursuit(g) {
+    const s = g.s;
+    g.drop();
+    if (s.round >= 4) { const n = Number(s.scen.pursuit ?? 0) + 1; s.scen.pursuit = n; touch(s); g.emit('clock', { id: 'clock.pursuit', n }); }
+    if (s.round >= 8 && !s.units.some((u) => u.kind === 'hero' && u.at === 'escaped')) fail(s, 'No Hero has been extracted by the end of Round 8.');
+  },
+  clockSwarmHit: mark('round:swarm', true),
+  clockPursuitHit: mark('round:pursuit', false),
+};
+export const FNS: Record<string, (c: ECtx, ...a: any[]) => any> = {
+  /** Has this combatant's Group gained the Swarm bonus? */
+  swarmed: (c) => (((c.s.scen.swarmed ?? []) as number[]).includes(c.s.units[c.self]?.group ?? -1) ? 1 : 0),
+};

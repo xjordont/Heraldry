@@ -34,7 +34,7 @@ export function engaged(s: State, u: Unit): boolean {
 
 /* ------------------------------------------------------------ light and dark */
 
-/** 0 lit, 1 Darkness, 2 Magical Darkness, for each square. Null while nothing is dark. */
+/** 0 lit, 1 Darkness, 2 Magical Darkness, for each square. Null while nothing is dark. A Light Source removes either: Magical Darkness is Darkness (783, 793). */
 export function darkMap(s: State): Uint8Array | null {
   const x = spots(s);
   if (x.dark) return x.dark.length ? x.dark : null;
@@ -42,8 +42,8 @@ export function darkMap(s: State): Uint8Array | null {
   if (!any) { x.dark = new Uint8Array(0); return null; }
   const g = grid(s), m = new Uint8Array(g.n).fill(s.map.dark && !s.scen.lit ? 1 : 0);
   for (const z of s.zones) if (z.dark) for (const c of zoneCells(s, z)) m[c] = Math.max(m[c], z.dark === 'magical' ? 2 : 1);
-  const lamp = (cs: Sq[], deep = false): void => { for (const c of cs) if (m[c] === 1 || (m[c] === 2 && deep)) m[c] = 0; };
-  for (const z of s.zones) if (z.light) lamp(zoneCells(s, z), !!z.v?.deep);
+  const lamp = (cs: Sq[]): void => { for (const c of cs) m[c] = 0; };
+  for (const z of s.zones) if (z.light) lamp(zoneCells(s, z));
   for (const u of s.units) if (on(u)) { const r = lightOf(s, u); if (r > 0) lamp(areaCells(g, { aura: r }, { at: u.sq, self: { sq: u.sq, sz: u.sz }, z: u.z })); }
   for (const o of s.objs) if (o.kind === 'light' && !o.gone && o.held < 0 && o.sq >= 0 && !o.x?.out) lamp(areaCells(g, { burst: Number(o.x?.r ?? 3) }, { at: o.sq }));
   x.dark = m;
@@ -127,6 +127,8 @@ export function seesInDark(s: State, u: Unit, kind: 1 | 2, d: Half): boolean {
   return false;
 }
 export const hasLos = (s: State, a: Unit, b: Unit): boolean => view(s, a, b).ok;
+/** Is one roll of a Power made against Cover (816)? One enemy in Cover among its targets is enough. `far` is its range: a pair of squares beyond it does not count (608). */
+export const covered = (s: State, a: Unit, l: readonly Uid[], far: Half = 999): boolean => l.some((t) => { const b = s.units[t]; if (a.id === t || allied(s, a, b)) return false; const v = view(s, a, b, far); return (v.ok ? v : view(s, a, b)).cover; });
 export function losToSq(s: State, a: Unit, sq: Sq, max: Half = 999): boolean {
   if (!on(a)) return false;
   const g = grid(s), far = Math.min(max, sightMax(s, a));
@@ -135,8 +137,8 @@ export function losToSq(s: State, a: Unit, sq: Sq, max: Half = 999): boolean {
 /** Why `a` cannot choose `b` for something that requires LOS, although the line is clear: Hidden, Invisible, or a rule (5.9). */
 export function unseen(s: State, a: Unit, b: Unit): string | null {
   if (a.id === b.id || allied(s, a, b)) return null;
-  if (hasCond(b, 'invisible') && !adj(s, a, b) && !ignoresInvisible(s, a, b)) return `${b.name} is Invisible.`;
-  if (hasCond(b, 'hidden') && !flag(s, 'seeHidden', a.id, { tgt: b.id })) return `${b.name} is Hidden.`;
+  // With both conditions, only Invisible counts here (824).
+  if (hasCond(b, 'invisible')) { if (!adj(s, a, b) && !ignoresInvisible(s, a, b)) return `${b.name} is Invisible.`; } else if (hasCond(b, 'hidden') && !flag(s, 'seeHidden', a.id, { tgt: b.id })) return `${b.name} is Hidden.`;
   for (const m of mods(s, 'untargetable', b.id, { by: a.id, tgt: a.id })) return `${m.en.r.name} protects ${b.name}.`;
   return null;
 }

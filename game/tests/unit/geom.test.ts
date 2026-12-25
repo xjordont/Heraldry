@@ -6,19 +6,19 @@ import type { Forced, Grid, Occ } from '../../src/engine/geom.ts';
 import { TAG } from '../../src/engine/types.ts';
 import type { Feature, MapData, SizeCode, Sq, State, TerrainPatch, Unit, Zone } from '../../src/engine/types.ts';
 
-/** What each letter puts on its square: type, tags, height, and the type of the body beneath a raised surface. */
-const KEY: Record<string, [number, number, number, number]> = {
+/** What each letter puts on its square: type, tags, height, the type of the body beneath a raised surface, and `Feature.h` where the generator states it. */
+const KEY: Record<string, [number, number, number, number, number?]> = {
   '.': [0, 0, 0, 0], c: [1, 0, 0, 0], i: [2, 0, 0, 0], '#': [3, 0, 0, 0], o: [2, TAG.pit, -4, 0], d: [0, TAG.difficult, 0, 0], n: [0, TAG.difficult | TAG.natural, 0, 0],
   '~': [0, TAG.shallow | TAG.natural, 0, 0], '=': [0, TAG.deep | TAG.natural, 0, 0], '/': [0, TAG.stair, 1, 0], 1: [0, 0, 1, 0], 2: [0, 0, 2, 0], 3: [0, 0, 3, 0],
-  P: [0, TAG.climbable, 2, 2], R: [0, 0, 3, 3],
+  P: [0, TAG.climbable, 2, 2], R: [0, 0, 3, 3], w: [2, TAG.climbable, 1, 0, 1], W: [3, TAG.climbable, 2, 0, 2],
 };
 const mapOf = (rows: string[]): MapData => {
   const w = rows[0].length; const h = rows.length; const n = w * h;
   const m = { id: 't', w, h, type: new Uint8Array(n), tags: new Uint16Array(n), elev: new Int8Array(n), feat: new Int16Array(n).fill(-1), features: [] as Feature[], marks: {}, zones: {}, dark: false, climate: 'greenmark' } as unknown as MapData;
   rows.join('').split('').forEach((ch, i) => {
-    const [type, tags, elev, body] = KEY[/[A-Oa-b]/.test(ch) && !KEY[ch] ? '.' : ch] ?? KEY['.'];
+    const [type, tags, elev, body, tall] = KEY[/[A-Oa-b]/.test(ch) && !KEY[ch] ? '.' : ch] ?? KEY['.'];
     m.type[i] = type; m.tags[i] = tags; m.elev[i] = elev;
-    if (type || body) { m.feat[i] = m.features.length; m.features.push({ id: `f${i}`, name: ch, type: body || type, tags: [], cells: [i] } as unknown as Feature); }
+    if (type || body) { m.feat[i] = m.features.length; m.features.push({ id: `f${i}`, name: ch, type: body || type, tags: [], cells: [i], ...(tall ? { h: tall } : {}) } as unknown as Feature); }
   });
   return m;
 };
@@ -28,6 +28,7 @@ const board = (...rows: string[]): { g: Grid; at: (ch: string) => Sq; xy: (x: nu
   return { g, at: (ch) => { const i = all.indexOf(ch); if (i < 0) throw new Error(`No ${ch}`); return i; }, xy: (x, y) => y * g.w + x };
 };
 const open = (n = 24): ReturnType<typeof board> => board(...Array.from({ length: n }, () => '.'.repeat(n)));
+/** Everyone at a square, by uid from 0: [square, Size, bits]. They stand on the ground. */
 const people = (g: Grid, ...us: [Sq, SizeCode, number?][]): Occ => { const o = X.emptyOcc(g.w, g.h, us.length); us.forEach(([sq, sz, bits], i) => { o.info[i] = sz | (bits ?? 0) | (i << 8); X.occPut(g.w, o, i, sq); }); return o; };
 /** The squares of an area as rows of # and . around what it covers. */
 const draw = (g: Grid, cells: Sq[]): string[] => {
@@ -260,6 +261,21 @@ describe('areas (704 to 745)', () => {
     expect(X.areaDirs(g, o, 1)).toHaveLength(8); expect(X.areaDirs(g, o, 2)).toHaveLength(16);
     const ways = X.areaWays(g, { cone: 3 }, o, { self: { sq: o, sz: 1 } }); expect(new Set(ways.map((w) => w.cells.join())).size).toBe(ways.length); expect(ways.length).toBeGreaterThanOrEqual(8);
   });
+  it('takes a centreline through any square of the battlefield, however far beyond the area (714, 715)', () => {
+    const at = xy(4, 10); const self = { sq: at, sz: 1 as SizeCode };
+    // Relative to the origin: a line of 6" toward (9, 1) covers (4, 0) and (5, 1), and none toward a square within 6" covers both.
+    const both = (cells: Sq[]): boolean => cells.includes(xy(8, 10)) && cells.includes(xy(9, 11));
+    expect(both(X.areaCells(g, { line: [6, 1] }, { at, dir: xy(13, 11), self }))).toBe(true);
+    expect(X.areaDirs(g, at, 6).some((dir) => both(X.areaCells(g, { line: [6, 1] }, { at, dir, self })))).toBe(false);
+    expect(X.areaDirs(g, at)).toContain(xy(13, 11)); expect(X.areaWays(g, { line: [6, 1] }, at, { self }).some((q) => both(q.cells))).toBe(true);
+  });
+  it('lists the same areas as every direction tried in turn, beside walls, edges, and a Large source', () => {
+    const b = board('.....#....', '..#.......', '......##..', '..........', '.#....i...', '....R.....', '..........', '...##.....', '..........', '#.........');
+    for (const shape of [{ cone: 3 }, { cone: 6 }, { line: [6, 1] as [number, number] }, { line: [5, 2] as [number, number] }, { line: [12, 1] as [number, number] }]) for (const at of [0, b.xy(4, 4), b.xy(9, 5)]) for (const o2 of [{}, { through: true }, { self: { sq: at, sz: 1 as SizeCode }, z: 3 }]) {
+      const want = new Set(X.areaDirs(b.g, at).map((dir) => X.areaCells(b.g, shape, { at, dir, ...o2 }).join()).filter((k) => k)); const got = X.areaWays(b.g, shape, at, o2);
+      expect(new Set(got.map((q) => q.cells.join()))).toEqual(want); expect(got).toHaveLength(want.size); for (const q of got) expect(X.areaCells(b.g, shape, q.place)).toEqual(q.cells);
+    }
+  });
   it('walls run straight, and block a line that crosses them (ruling R-33)', () => {
     expect(X.runCells(24, 24, xy(3, 3), 2, 6)).toHaveLength(6); expect(X.runCells(24, 24, xy(20, 3), 2, 6)).toBeNull();
     const wall = X.runCells(24, 24, xy(5, 5), 3, 4)!;
@@ -328,6 +344,36 @@ describe('forced movement (1357 to 1385)', () => {
     const b = board('2222...', '2222...', '.......'); const r = X.forcedRun(b.g, people(b.g, [0, 2]), body(0, 2, 2), 2, 6); expect([r.path, r.stop]).toEqual([[1, 2], 'ledge']);
     const far = X.forcedRun(b.g, people(b.g, [0, 2]), body(0, 2, 2), 2, 10); expect([far.end, far.stop, far.over]).toEqual([2, 'drop', 4]);
   });
+  const go = (rows: string[], max: number, other?: [Sq, number?], z?: number): X.ForcedRun => {
+    const { g } = board(...rows); const o = people(g, [0, 1], ...(other ? [[other[0], 1] as [Sq, SizeCode]] : [])); const at = z ?? g.elev[0];
+    if (other) { X.occLift(g.w, o, 1); X.occPut(g.w, o, 1, other[0], other[1]); }
+    X.occLift(g.w, o, 0); X.occPut(g.w, o, 0, 0, at); return X.forcedRun(g, o, body(0, 1, at), 2, max);
+  };
+  it('goes over an edge although someone stands below it (1377), and ends below an edge although someone stands on it', () => {
+    // From a roof 3" up: the one on the ground is not in the way, and the target falls (1417).
+    expect(go(['33.'], 6, [2])).toMatchObject({ end: 1, stop: 'drop', collision: false, hit: -1, over: 2 }); expect(go(['..o'], 6, [2])).toMatchObject({ end: 1, stop: 'drop', collision: false });
+    // Someone on the same roof, on the same ground, or up one stair is in the way.
+    expect(go(['333'], 6, [2])).toMatchObject({ end: 1, stop: 'unit', collision: true, hit: 1 }); expect(go(['./1'], 6, [1])).toMatchObject({ end: 0, stop: 'unit', hit: 1 });
+    // At the foot of a bank the bank stops the target, not whoever stands on it.
+    expect(go(['..2'], 6, [2])).toMatchObject({ end: 1, stop: 'rise', collision: false, hit: -1 }); expect(go(['..R'], 6, [2])).toMatchObject({ end: 1, stop: 'terrain', hit: -1 });
+  });
+  it('passes beneath a flyer, and never stops there, because a square of the map holds one combatant (R-32)', () => {
+    expect(go(['....'], 6, [1, 4])).toMatchObject({ path: [1, 2, 3], end: 3, stop: 'done' }); expect(go(['....'], 6, [3, 4])).toMatchObject({ path: [1, 2], end: 2, cost: 4, stop: 'ledge', collision: false, hit: -1 });
+    // Whoever is at the height that a stair leads to is in the way.
+    expect(go(['./2.'], 6, [2, 2])).toMatchObject({ end: 1, stop: 'unit', hit: 1 });
+  });
+  it('carries a target along a stair to the floor above and below (1349)', () => {
+    expect(go(['./22'], 6)).toMatchObject({ path: [1, 2, 3], z: 2, stop: 'done' }); expect(go(['2/..'], 6)).toMatchObject({ path: [1, 2, 3], z: 0, stop: 'done' }); expect(go(['.22'], 6)).toMatchObject({ path: [], stop: 'rise' });
+  });
+  it('keeps a target in the air at its height, over whatever does not reach it, at no cost for the ground (4289, 11946)', () => {
+    expect(go(['.dd.'], 6, undefined, 5)).toMatchObject({ path: [1, 2, 3], end: 3, z: 5, cost: 6, stop: 'done' }); expect(go(['.d'], 2, undefined, 5)).toMatchObject({ path: [1], z: 5 });
+    // Over a pit, a drop, a stair, a low obstacle, a marker, a platform, and a combatant.
+    expect(go(['2o./w2P.'], 14, undefined, 4)).toMatchObject({ end: 7, z: 4, stop: 'done', cost: 14 }); expect(go(['...'], 4, [1], 5)).toMatchObject({ end: 2, z: 5, stop: 'done', hit: -1 });
+    const m = board('...').g; const mo = people(m, [0, 1]); mo.marks.push(1); expect(X.forcedRun(m, mo, body(0, 1, 3), 2, 4)).toMatchObject({ end: 2, z: 3 });
+    // A low obstacle 1" high does not reach a target 1" up. A wall of any height, a tower, higher ground, and someone else at the same height do.
+    expect(go(['..#'], 6, undefined, 9)).toMatchObject({ end: 1, stop: 'terrain', collision: true, z: 9 }); expect(go(['...i'], 6, undefined, 1)).toMatchObject({ end: 3 });
+    expect(go(['.R'], 6, undefined, 2)).toMatchObject({ stop: 'terrain', collision: true }); expect(go(['.3'], 6, undefined, 2)).toMatchObject({ stop: 'rise', collision: false }); expect(go(['..'], 6, [1, 3], 3)).toMatchObject({ stop: 'unit', hit: 1 });
+  });
 });
 
 describe('placement', () => {
@@ -366,7 +412,26 @@ describe('the Grid', () => {
   it('ignores Auras, and zones that change no terrain', () => { expect(X.terrKeyOf(st([], [{ id: 1, name: 'a', own: 0, on: 0, cells: [1], cover: true }, { id: 2, name: 'b', own: 0, cells: [1] }] as unknown as Zone[]))).toBe(''); });
 });
 
+describe('heights of what stands on a square', () => {
+  it('knows how high a Climb must go, and what a flight or a Jump may pass (844, 1399, 12221)', () => {
+    const { g } = board('.i#owWPR2'); const no = X.NO_TOP;
+    // Open ground, a low obstacle, a wall of unknown height, a pit, the Barricade as the generator states it, a wall 2" high, and raised surfaces.
+    expect([...g.top]).toEqual([0, 1, no, -4, 1, 2, 2, 3, 2]); expect([...g.low]).toEqual([0, 0, 0, -4, 0, 0, 2, 3, 2]);
+  });
+  it('takes the height of terrain that a rule creates from its patch', () => {
+    const m = mapOf(['.2..']); const s = { map: m, patches: [{ id: 1, cells: [0, 1], type: 3, elev: 5 }, { id: 2, cells: [2], type: 2 }, { id: 3, cells: [3], elev: 1 }], zones: [], terrKey: '' } as unknown as State; s.terrKey = X.terrKeyOf(s); const g = X.grid(s);
+    expect([...g.top]).toEqual([5, 5, 1, 1]); expect([...g.low]).toEqual([0, 2, 0, 1]);
+  });
+});
+
 describe('occupancy', () => {
+  it('knows the height of everyone (882, 961)', () => {
+    const map = mapOf(['.3o..']); const unit = (id: number, sq: Sq, z: number): Unit => ({ id, side: 0, group: 0, sz: 1, sq, z, at: 'in', hp: 5, cond: [] }) as unknown as Unit;
+    const s = { map, groups: [{ n: 1 }], units: [unit(0, 0, 0), unit(1, 1, 3), unit(2, 2, -4), unit(3, 3, 6), unit(4, 4, 0)], objs: [], patches: [], zones: [], terrKey: '' } as unknown as State; const o = X.buildOcc(s); const g = X.gridOf(map);
+    expect([0, 1, 2, 3, 4].map((u) => X.zOf(g, o, u))).toEqual([0, 3, -4, 6, 0]);
+    // Without a height, a combatant stands on the surface, and nobody is ever beneath it.
+    X.occLift(5, o, 4); X.occLift(5, o, 1); X.occPut(5, o, 4, 1); expect(X.zOf(g, o, 4)).toBe(3); X.occLift(5, o, 4); X.occPut(5, o, 4, 1, 1); expect(X.zOf(g, o, 4)).toBe(3);
+  });
   it('holds everyone on the board, their Size, their team, and markers (1331, 7612)', () => {
     const map = mapOf(Array.from({ length: 6 }, () => '......')); const unit = (id: number, x: Partial<Unit>): Unit => ({ id, side: 0, group: 0, sz: 1, sq: 0, z: 0, at: 'in', hp: 5, cond: [], ...x }) as unknown as Unit;
     const s = {

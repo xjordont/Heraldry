@@ -1,0 +1,199 @@
+// What a scenario, a Secondary Objective, or a Weather result says about itself. Data plus a few small functions of the state.
+import type { G } from '../engine/core.ts';
+import type { CustomFile } from '../engine/content.ts';
+import type { Json, Mode, Obj, RuleSpec, Side, Sq, State, Uid, Unit } from '../engine/types.ts';
+import type { J } from './judge.ts';
+import type { Setup } from './setup.ts';
+
+/** A file `src/scenarios/<name>.scn.ts`: definitions, the rules they use, and handlers that the vocabulary cannot say. */
+export interface ScenarioFile extends CustomFile {
+  batch: string;
+  /** Manuscript lines. */
+  source: string;
+  scenarios?: ScenarioDef[];
+  secondaries?: SecondaryDef[];
+  weathers?: WeatherDef[];
+  /** Compiled like a batch of effects. Keys are ledger ids, or `fx.<batch>.<name>` for helpers. */
+  specs?: Record<string, RuleSpec>;
+  numbers?: Record<string, string>;
+}
+
+/** Something on the board that is not a combatant. */
+export interface ObjDef {
+  /** The mark on the map where it stands, or a square. */
+  at: string | Sq;
+  /** Its name in the state. Default: the mark. */
+  key?: string;
+  /** 'chest', 'objective', 'marker', 'token', ... The picture follows from it. */
+  kind: string;
+  name: string;
+  /** Ways to use it, as paths of acts: `<rule>#act.<id>`. */
+  acts?: string[];
+  /** It can be picked up, carried, given, and placed as 11027 says. A path replaces the default way to pick it up. */
+  carry?: boolean | string;
+  /** Coin Value when extracted, as an expression, such as `5 * coin`. `coin` is 2 + 4 x APL. */
+  cv?: string;
+  /** Counts as a Primary Objective marker: for the Collapse clock, and for distances. */
+  primary?: boolean;
+  /** Treasure rolls that it yields when opened (7.6.1). Gives it the default act unless `acts` is set. */
+  rolls?: { n?: number; mode?: 'adv' | 'dis' };
+  /** Hidden face. Nobody knows it unless `known` says so. */
+  secret?: Json;
+  known?: Side[];
+  /** Blocks nothing by itself. Extra facts for rules. */
+  x?: Record<string, Json>;
+}
+
+/** A Monster Group that belongs to the scenario. */
+export interface GroupDef {
+  name: string;
+  /** Each Monster: its profile, and the mark where it starts. */
+  units: { m: string; at: string | Sq; name?: string; key?: string }[];
+  awake?: boolean;
+  /** Mark of the Guard Point. Default: 9.3. */
+  guard?: string;
+  hostileToAll?: boolean;
+  /** Facts for the scenario's rules. */
+  x?: Record<string, Json>;
+}
+/** Where a Random Monster Group goes: one for each printed instruction (10.6.5). */
+export interface RandomDef {
+  /** Mark of its start. Default: g1, g2, ... */
+  at?: string;
+  awake?: boolean;
+  /** A fixed Group in place of a roll. */
+  fixed?: (s: State) => { mon: string; n: number }[];
+  /** Not on the board at first: arrives at the start of this round, by this route. */
+  round?: number;
+  edge?: (a: G) => Sq;
+  /** Not on the board until a rule calls `arriveGroup`. */
+  wait?: boolean;
+  /** Parties alternate placing it, at least so far from these (`placing.ts`). */
+  place?: SpotSpec;
+  guard?: string;
+  x?: Record<string, Json>;
+}
+
+/** Where a marker may be placed. Distances in inches, in Grid Mode. */
+export interface SpotSpec {
+  /** [what, inches]: 'edge', 'primary', 'zone' (any deployment zone), 'centre', 'monsters', 'markers', 'objects', a mark, or a tag of the terrain. */
+  min?: [string, number][];
+  max?: [string, number][];
+  /** Which side of the board: only squares where this holds. */
+  on?: 'open' | 'cover' | 'difficult' | 'water' | 'deep' | 'shallow' | 'high' | 'low' | 'tree' | string;
+  /** Beside terrain of this kind or tag. */
+  by?: string;
+  /** Footprint in squares. Default 1. */
+  size?: number;
+  test?: (s: State, q: Sq) => boolean;
+}
+
+export interface JudgeDef {
+  /** Competitive play: what ends the adventure now, in the book's words, or null. */
+  ends?: (j: J) => string | null;
+  /** Solo and cooperative play: is the printed objective met, apart from getting Heroes out? */
+  done: (j: J) => boolean;
+  /** Why the objective cannot be completed any more, or null. Heroes who are gone are counted already. */
+  lost?: (j: J) => string | null;
+  /** How many Heroes must be extracted in solo and cooperative play: 1, or at least half (10.6.10). */
+  out: 'one' | 'half';
+  /** Pays what is only known at the end. Runs once, before Coin Values are compared. */
+  pay?: (j: J) => void;
+  /** The party that the Victory Conditions name, or null when Coin Value decides. */
+  winner?: (j: J) => Side | null;
+  /** The Coin Value that is compared, if it is narrower than everything (18033). */
+  total?: (j: J, side: Side) => number;
+  /** Printed Tiebreaker: the higher number wins, and equal numbers are a draw. */
+  tie: (j: J, side: Side) => number;
+  /** Lines for the progress panel. */
+  progress?: (j: J) => { label: string; n: number; of?: number; side?: Side }[];
+}
+
+/** What the rival AI should want, given afresh for every state. Weights are in coins. */
+export interface Goal {
+  /** 'use' an object, 'hold' a place, 'kill' a Monster, 'carry' an object out, 'guard' something, 'exit'. */
+  k: 'use' | 'hold' | 'kill' | 'carry' | 'guard' | 'exit' | 'deny';
+  obj?: number; u?: Uid; sq?: Sq;
+  worth: number;
+  /** For whom only. */
+  who?: Uid;
+}
+
+export interface ScenarioDef {
+  id: string;
+  /** Last round. */
+  rounds: number;
+  /** Rules that hold during the whole adventure (ids in `specs`). */
+  rules?: string[];
+  roles?: { how: 'secret' | 'd2'; names: [string, string]; pve: string };
+  /** `zones` on the map, the first for the winner's choice. 'roles': the role decides. 'same': both parties use one. */
+  deploy: {
+    zones: string[]; by?: 'choice' | 'roles' | 'same';
+    /** What the zone is called in the question: 'corner', 'short edge', 'long edge'. */
+    word: string;
+    /** Inches that must lie between opposing Heroes. */
+    gap?: number;
+    /** Squares for the k-th Hero that a party places, when only some of the zone will do. */
+    slot?: (s: State, side: Side, k: number) => Sq[] | null;
+  };
+  /** Squares from which this combatant may leave by the scenario's own route, or null when it gives none. */
+  exits?: (s: State, u: Unit) => Sq[] | null;
+  /** Treasure must be carried off the battlefield in competitive play too. */
+  carryLoot?: boolean;
+  /** Identical objective markers that 10.6.9 scales: name in the state, and the marks in order. */
+  scaled?: { key: string; marks: string[] }[];
+  /** Who places what: marks that the parties alternate placing, and where they may go. */
+  placing?: { marks: string[]; first: 'winner' | 'loser'; what: string; /** Default: whatever the printed distances of the map allow. */ spot?: SpotSpec }[];
+  objects?: (a: Setup) => ObjDef[];
+  groups?: (a: Setup) => GroupDef[];
+  /** Groups kept free for a later deployment that happens once (10.6.4). */
+  reserve?: number;
+  random?: RandomDef[];
+  /** A different number of Random Monster Groups. */
+  finalGroups?: number;
+  minionSwarm?: boolean;
+  clock?: 'clock.collapse' | 'clock.swarm' | 'clock.ritual' | 'clock.pursuit';
+  /** Anything else: once every marker stands and before the Monsters are placed, and after the parties have deployed. */
+  prepare?: (a: Setup) => void;
+  ready?: (a: Setup) => void;
+  judge: JudgeDef;
+  goals?: (j: J, side: Side) => Goal[];
+}
+
+export interface SecondaryDef {
+  id: string;
+  /** Rules while it is in play. */
+  rules?: string[];
+  /** Its markers, in the order they are placed. */
+  place?: { key: string; what: string; spot: SpotSpec; obj?: Omit<ObjDef, 'at' | 'key'>; group?: Omit<GroupDef, 'units'> & { units: { m: string; n: string | number }[]; /** Worth no CV. */ noCv?: boolean } }[];
+  /** Groups that it may bring later, once each: they keep room under the limit of six (10.6.4). */
+  reserve?: number;
+  /** Runs after its markers stand. */
+  prepare?: (a: Setup, sq: Record<string, Sq>) => void;
+  /** It prints no Reward: a pure hazard, which counts as completed (14841). */
+  hazard?: boolean;
+  goals?: (j: J, side: Side) => Goal[];
+}
+
+export interface WeatherDef {
+  id: string;
+  rules?: string[];
+  /** Markers that the parties alternate placing, loser first. */
+  place?: { key: string; n: string | number; what: string; spot: SpotSpec; obj?: Omit<ObjDef, 'at' | 'key'> }[];
+  prepare?: (a: Setup, sq: Sq[]) => void;
+}
+
+/** One reward or one carried thing in a party's account. */
+export interface Coin {
+  n: number;
+  why: string;
+  banked: boolean;
+  /** 'cv' Monster Coin Value, 'loot' extracted or counted treasure, 'objective' an extracted objective, 'primary' and 'secondary' rewards, 'other'. */
+  kind?: 'cv' | 'loot' | 'objective' | 'primary' | 'secondary' | 'other';
+  ent?: string;
+  /** Things that came with it, counted at list price. */
+  items?: { e: string; q: number; qual?: string[]; plus?: number }[];
+  /** List price of those things. */
+  worth?: number;
+}
+export type { Mode, Obj };

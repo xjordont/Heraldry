@@ -5,13 +5,13 @@ import { D, type PowerProfile } from './data.ts';
 import { num, type ECtx } from './expr.ts';
 import { ability, auraHas, best, flag, globals, hasCond, hooks, memo, mods, relates, spend, sum, why as whyFlag, zoneEntries, entries, type Entry, type Part } from './query.ts';
 import { SPACE } from './query.ts';
-import { addCond, attacksOf, canReact, expire, cond, freeAp, freeNrg, gear, hasTrait, human, isEnemy, ko, loseAp, onBoard, reachOf, ready, sideOrder, spendAp, spendNrg, swimming, touchUsed } from './unit.ts';
+import { addCond, attacksOf, canReact, expire, cond, felled, keepPoison, freeAp, freeNrg, gear, hasTrait, human, isEnemy, ko, loseAp, onBoard, reachOf, ready, sideOrder, spendAp, spendNrg, swimming, touchUsed } from './unit.ts';
 import { PHYSICAL, type Ability, type Choice, type Cost, type Declared, type Frame, type Hook, type Side, type Src, type Sq, type SrcKind, type State, type Uid, type Unit, type Window } from './types.ts';
 
 /* ------------------------------------------------------------------ context */
 
 /** Plain context of a program: what ECtx is made from. Lives in frames. */
-export interface Ctx { self: Uid; tgt: Uid; by: Uid; own: Uid; it: Uid; src: number; names?: Record<string, any>; v?: Record<string, number>; e?: Record<string, any>; sel?: any[]; ent?: string; emp?: number; opts?: string[]; /** Runs as a Reaction: attacks it grants are outside the chain. */ rx?: 1; /** A recurring or delayed effect: its own Source, which nobody can Dodge (5.5.2). */ rec?: 1 }
+export interface Ctx { self: Uid; tgt: Uid; by: Uid; own: Uid; it: Uid; src: number; names?: Record<string, any>; v?: Record<string, number>; e?: Record<string, any>; sel?: any[]; ent?: string; emp?: number; opts?: string[]; /** Runs as a Reaction: attacks it grants are outside the chain. */ rx?: 1; /** A recurring or delayed effect: its own Source, which nobody can Dodge (5.5.2). */ rec?: 1; /** Runs once the attack or Power has resolved: its damage is a separate Source (5.4.1). */ late?: 1; /** Runs because something happened, not because its owner chose it (5.4.2). */ ev?: 1 }
 export const ctx = (o: Partial<Ctx>): Ctx => ({ self: -1, tgt: -1, by: -1, own: o.self ?? -1, it: -1, src: -1, ...o });
 export const ectx = (g: G, c: Ctx): ECtx => ({ s: g.s, self: c.self, tgt: c.tgt, by: c.by, own: c.own, it: c.it, src: g.srcOpt(c.src), names: c.names, v: c.v, e: c.e });
 
@@ -135,7 +135,7 @@ export function costOf(g: G, u: Unit, cost: Cost, c: Ctx, kind: string): { ap: n
   const e = { src: g.srcOpt(c.src), tgt: c.tgt, e: { kind, ent: c.ent } };
   return { ap: Math.max(0, (cost.ap ?? 0) + sum(g.s, 'costAp', u.id, e)), nrg: cost.nrg ? Math.max(1, cost.nrg + sum(g.s, 'costNrg', u.id, e)) : 0, hp: cost.hp === undefined ? 0 : num(cost.hp, ectx(g, c)), luck: cost.luck ?? 0 };
 }
-export const affords = (u: Unit, c: { ap: number; nrg: number; hp?: number; luck?: number }): boolean => freeAp(u) >= c.ap && freeNrg(u) >= c.nrg && (!c.hp || u.hp > c.hp) && (!c.luck || u.luck >= c.luck);
+export const affords = (u: Unit, c: { ap: number; nrg: number; hp?: number; luck?: number }): boolean => freeAp(u) >= c.ap && freeNrg(u) >= c.nrg && (!c.hp || u.hp >= c.hp) && (!c.luck || u.luck >= c.luck);
 
 /** Can this melee attack of `u` reach `t` now, ignoring who may react? Set by space.ts. */
 export const REACHES: { melee: (s: State, a: Unit, b: Unit, r: number) => boolean; targetable: (s: State, a: Unit, b: Unit, melee: boolean) => string | null } = { melee: () => false, targetable: () => null };
@@ -309,7 +309,7 @@ function collect(g: G, h: Hook, c: HookCtx, only = false): Fired[] {
 function trigCtx(t: CTrig, en: Entry, c: HookCtx): Ctx {
   const self = en.u >= 0 ? en.u : en.own;
   const zoneLike = en.u < 0;
-  return ctx({ self: zoneLike ? c.u : self, own: en.own >= 0 ? en.own : self, it: c.u, tgt: c.tgt ?? (c.u !== self ? c.u : -1), by: c.by ?? (en.u >= 0 && c.u !== self ? c.u : -1), src: c.src ?? -1, e: c.e, v: en.inst?.v, ent: en.r.ent, ...(zoneLike || t.path.includes('#aura.') || CLOCK.has(t.at) ? { rec: 1 as const } : {}) });
+  return ctx({ self: zoneLike ? c.u : self, own: en.own >= 0 ? en.own : self, it: c.u, tgt: c.tgt ?? (c.u !== self ? c.u : -1), by: c.by ?? (en.u >= 0 && c.u !== self ? c.u : -1), src: c.src ?? -1, e: c.e, v: en.inst?.v, ent: en.r.ent, ...(zoneLike || t.path.includes('#aura.') || CLOCK.has(t.at) ? { rec: 1 as const } : {}), ...(t.at === 'attackDone' || t.at === 'castDone' ? { late: 1 as const } : {}), ...(t.may ? {} : { ev: 1 as const }) });
 }
 const OWN_ATTACK = new Set<Hook>(['attackDeclared', 'attackRolled', 'attackCrit', 'attackMissed', 'attackDamaged', 'attackDone', 'dealtDamage', 'defeats']);
 const CLOCK = new Set<Hook>(['roundStart', 'roundEnd', 'actStart', 'actEnd', 'monsterPhaseStart', 'monsterPhaseEnd', 'partyPhaseStart', 'partyPhaseEnd', 'moveEnd', 'enters', 'leaves']);
@@ -461,7 +461,7 @@ defOps({
         if (sp?.after) { d.k = 'after'; afterSrc(src, i); return g.pop(1); }
         if (base) {
           if (base === REACT.reflex) { d.k = 'reflex'; d.v = { w: o.w ?? -1, nat: o.nat ?? null }; if (f.v.w === 'leave') { d.st = 1; f.step = 9; g.push('attack', { u: u.id, w: o.w ?? -1, nat: o.nat, how: 'melee', t: [f.v.e?.mover ?? src.by], reflex: 1, via: 1 }); return; } afterSrc(src, i); return g.pop(1); }
-          if (base === REACT.dodge) { d.k = 'dodge'; if (!src.damaging) { d.st = 1; f.step = 6; g.push('check', dodgeArgs(src, u) as any); return; } return g.pop(1); }
+          if (base === REACT.dodge) { d.k = 'dodge'; if (!src.damaging || src.flat) { d.st = 1; f.step = 6; g.push('check', dodgeArgs(src, u) as any); return; } return g.pop(1); }
           if (base === REACT.block) { d.k = 'block'; g.fire('blocked', { u: u.id, by: src.by, src: src.id }); return g.pop(1); }
           if (base === REACT.parry) { d.k = 'parry'; d.v = { w: o.w ?? 0 }; return g.pop(1); }
         }
@@ -514,6 +514,9 @@ defOps({
       if (Array.isArray(ans) && ans[0] === 'yes') return start(x, t);
       return;
     }
+    // Felled at the end of its own activation: whatever else would trigger there does not (1776).
+    const lost = f.v.h === 'actEnd' && f.v.c.u >= 0 ? s.units[f.v.c.u] : null;
+    if (lost && felled(lost)) { if (list!.some((x) => x.hold === lost.id && x.path.startsWith('cond.poisoned'))) keepPoison(lost); list = f.v.list = []; }
     if (f.v.order) { delete f.v.order; const i = Number((ans as string[])[0]); const x = list!.splice(i, 1)[0]; list!.unshift(x); f.v.chosen = 1; }
     while (!list || !list.length) {
       const q = f.v.q as { h: Hook; c: HookCtx }[];
@@ -581,7 +584,7 @@ export function dodgeResult(g: G, src: Src, u: Unit, r: CheckResult): void {
 /** The immediate effect of a Reaction on its source, then its own program. */
 export function runEffect(g: G, src: Src, i: number): void {
   const d = src.rx[i], r = C.reacts.get(d.r)!, sp = r.spec, u = g.s.units[d.u];
-  const c = ctx({ self: d.u, tgt: d.for >= 0 ? d.for : src.by, by: src.by, src: src.id, sel: (d.v?.sel as any[]) ?? undefined, ent: r.rule.ent, rx: 1 });
+  const c = ctx({ self: d.u, tgt: d.for >= 0 ? d.for : src.by, by: src.by, src: src.id, sel: (d.v?.sel as any[]) ?? undefined, ent: r.rule.ent, rx: 1, ...(sp.after ? { late: 1 as const } : {}) });
   d.st = 1;
   const e = sp.effect;
   if (r.prog) g.push('prog', { c, ps: [{ p: r.prog, i: 0 }] });

@@ -8,7 +8,7 @@ import { moverFor, stepCost, verifyPath, type Mover, type StepInfo, type Tether 
 import { best, flag, hasCond, mods, amount } from './query.ts';
 import { cells, dist, G2, inMeleeAt, losToSq, moved, occ, on, revealed, sightMax, surface, tagsUnder, unseen, view, zoneCells } from './space.ts';
 import { terms } from './roll.ts';
-import { addCond, attacksOf, canReact, cond, endCond, freeAp, helpless, hideDistance, human, inWater, isEnemy, ko, reachOf, speed, swimming } from './unit.ts';
+import { addCond, attacksOf, canReact, cond, cut, endCond, freeAp, helpless, hideDistance, human, inWater, isEnemy, ko, reachOf, speed, swimming } from './unit.ts';
 import { TAG, type Choice, type Half, type PathStep, type Sq, type State, type Uid, type Unit } from './types.ts';
 
 /* --------------------------------------------------------------- the mover */
@@ -86,7 +86,8 @@ export function pathNo(s: State, u: Unit, a: PathArgs): string | null {
   const m = moverOf(s, u, a.mode, { through: a.through, speed: a.max });
   const r = verifyPath(G2(s), occ(s), m, a.path, a.max ?? m.speed);
   if (!r.ok) return r.why;
-  return goalNo(s, u, a, a.path[a.path.length - 1][0]);
+  const end = a.path[a.path.length - 1][0];
+  return goalNo(s, u, a, end) ?? EXITS.heldNo(s, u, end);
 }
 /** Movement that must end closer to, or farther from, someone. */
 export function goalNo(s: State, u: Unit, a: { toward?: Uid; away?: Uid }, end: Sq): string | null {
@@ -151,15 +152,36 @@ export function wakeCheck(g: G, u?: Unit): void {
   for (const x of u ? [u] : s.units) if (x.at === 'in' && x.hp > 0) for (const gr of s.groups) if (!gr.awake) { const why = wakesBy(s, x, gr.n); if (why) wakeGroup(g, gr.n, why, x.id); }
 }
 
+/* ----------------------------------------------------------- the way out */
+
+export interface Exit { kind: string; cells: Sq[]; /** Half inches to go beyond the last square: 2 for an edge, 0 for a zone. */ cost: Half }
+/** Set by the scenario module: where a combatant may leave the battlefield, what follows when it does, and who walks along (10, 10.5.9). */
+export const EXITS: {
+  of: (s: State, u: Unit) => Exit | null; go: (g: G, u: Unit, kind: string) => void;
+  /** Escorted NPCs: may the Hero end here, and their walk once it has. */
+  heldNo: (s: State, u: Unit, end: Sq) => string | null; follow: (g: G, u: Unit) => void;
+} = { of: () => null, go: () => {}, heldNo: () => null, follow: () => {} };
+/** Does a combatant that stands with its first square on `sq` touch the way out? */
+export const atExit = (s: State, u: Unit, x: Exit, sq: Sq): boolean => cellsOf(s.map.w, sq, u.sz).some((c) => x.cells.includes(c));
+/** Why a declared path does not lead out, or null. */
+export function exitNo(s: State, u: Unit, a: PathArgs, kind: string): string | null {
+  const x = EXITS.of(s, u);
+  if (!x || x.kind !== kind) return 'There is no way out here.';
+  const m = moverOf(s, u, a.mode, { through: a.through, speed: a.max }), r = a.path.length ? verifyPath(G2(s), occ(s), m, a.path, a.max ?? m.speed) : null;
+  if (r && !r.ok) return r.why;
+  if (!atExit(s, u, x, a.path.length ? a.path[a.path.length - 1][0] : u.sq)) return 'That is not a way out.';
+  return (r?.cost ?? 0) + x.cost > (a.max ?? m.speed) ? 'Too far.' : null;
+}
+
 /* ----------------------------------------------------------------- leaving */
 
-/** Enemies that a step takes the mover away from: those who may use Reflex Attack or a rule like it (5.5.4). */
+/** Enemies that a step takes the mover away from: those who may use Reflex Attack or a rule like it (5.5.4). A square of -1 is beyond the battlefield. */
 export function leavers(s: State, u: Unit, sq: Sq, z: number, all = false): Uid[] {
   const out: Uid[] = [];
   for (const e of s.units) {
     if (e.at !== 'in' || e.hp <= 0 || e.side === u.side || !isEnemy(s, u, e)) continue;
     if (!all && (!canReact(s, e) || (e.kind !== 'monster' && freeAp(e) <= 0 && !flag(s, 'costAp', e.id, { e: { kind: 'react.reflex-attack' } })))) continue;
-    if (attacksOf(s, e).some((a) => { if (a.how !== 'melee') return false; const r = reachOf(s, e, a.p); return inMeleeAt(s, e, u.sq, u.sz, u.z, r) && !inMeleeAt(s, e, sq, u.sz, z, r); })) out.push(e.id);
+    if (attacksOf(s, e).some((a) => { if (a.how !== 'melee') return false; const r = reachOf(s, e, a.p); return inMeleeAt(s, e, u.sq, u.sz, u.z, r) && (sq < 0 || !inMeleeAt(s, e, sq, u.sz, z, r)); })) out.push(e.id);
   }
   return out;
 }
@@ -170,8 +192,10 @@ interface MoveArgs {
   max: Half;
   /** The Move action itself, which provokes Reflex Attacks (5.5.4). */
   move?: 1; noReflex?: 1; through?: boolean; by?: Uid;
+  /** Leaves the battlefield at the end, by this kind of route. */
+  exit?: string;
 }
-interface MoveWork extends MoveArgs { i: number; left: Half; trail: Sq[]; haz: number[]; hz: number[]; sid?: number; ok?: number; stop?: string; info?: StepInfo; from: Sq; dir: number; line: Half; spent: Half; z0: number }
+interface MoveWork extends MoveArgs { /** Began after the mover's own activation was cut short, so that does not stop it. */ late?: 1; i: number; left: Half; trail: Sq[]; haz: number[]; hz: number[]; sid?: number; ok?: number; stop?: string; info?: StepInfo; from: Sq; dir: number; line: Half; spent: Half; z0: number }
 
 defOps({
   /** Voluntary movement along a declared path (4.4.2 to 4.4.4, 4.4.8, 4.4.9, 2.6.1). Result: { moved: inches, from, done }. */
@@ -180,12 +204,12 @@ defOps({
     const src = (): number => (a.sid ??= openSrc(g, { k: 'move', by: u.id, ent: a.mode === 'shift' ? 'act.shift' : 'act.move', name: a.mode === 'shift' ? 'Shift' : 'Move', harmful: false, damaging: false, aff: [], tg: [] }).id);
     for (;;) switch (f.step) {
       case 0: {
-        fresh(u); a.i = 0; a.left = a.max; a.trail = [u.sq]; a.haz = []; a.hz = []; a.from = u.sq; a.dir = -1; a.line = 0; a.spent = 0; a.z0 = u.z;
+        fresh(u); a.i = 0; a.left = a.max; a.trail = [u.sq]; a.haz = []; a.hz = []; a.from = u.sq; a.dir = -1; a.line = 0; a.spent = 0; a.z0 = u.z; if (cut(u)) a.late = 1;
         g.emit('move.start', { u: u.id, mode: a.mode, from: u.sq, path: a.path, z: u.z });
         if (a.move || a.mode === 'shift') g.fire('moveStart', { u: u.id, e: { kind: a.mode } });
         f.step = 1;
-        if (a.mode === 'shift' && anyReact(s, 'shift') && a.path.length) {
-          const end = a.path[a.path.length - 1][0], who = leavers(s, u, end, u.z);
+        if (a.mode === 'shift' && anyReact(s, 'shift') && (a.path.length || a.exit)) {
+          const end = a.exit ? -1 : a.path[a.path.length - 1][0], who = leavers(s, u, end, u.z);
           if (who.length) { g.push('window', { sid: src(), w: 'shift', mover: u.id, reactors: who, e: { mover: u.id } }); return; }
         }
         if (g.pending.length) return;
@@ -194,8 +218,9 @@ defOps({
       case 1: {
         take(f);
         const [to, how] = a.path[a.i] ?? [-1, 'w'];
+        if (to < 0 && !a.stop && a.exit) { f.step = 12; break; }
         if (to < 0 || a.stop) { f.step = 8; break; }
-        if (u.sq !== a.trail[a.trail.length - 1] || !on(u) || helpless(s, u) || hasCond(u, 'immobilized') || flag(s, 'noMove', u.id)) { a.stop = 'cannot go on'; f.step = 8; break; }
+        if (u.sq !== a.trail[a.trail.length - 1] || !on(u) || helpless(s, u) || (cut(u) && !a.late) || hasCond(u, 'immobilized') || flag(s, 'noMove', u.id)) { a.stop = 'cannot go on'; f.step = 8; break; }
         const m = moverOf(s, u, a.mode, { through: a.through, speed: Math.max(a.max, a.left) });
         const inf = stepCost(G2(s), occ(s), m, u.sq, to, how, u.z);
         const waive = m.waive > 0 && inf.ok ? Math.min(m.waive, inf.cost - baseCost(s, u.sq, to, a.mode)) : 0;
@@ -209,6 +234,21 @@ defOps({
         }
         f.step = 3;
         break;
+      }
+      case 12: {
+        // The last inch goes over the edge, or the last step ends in the zone.
+        take(f);
+        const x = on(u) && !helpless(s, u) && (!cut(u) || a.late) ? EXITS.of(s, u) : null;
+        if (!x || x.kind !== a.exit || !atExit(s, u, x, u.sq) || a.left < x.cost) { a.stop = 'cannot leave here'; f.step = 8; break; }
+        if (a.move && !a.noReflex && a.ok !== a.i && u.acting && !flag(s, 'noProvoke', u.id)) {
+          a.ok = a.i;
+          const who = leavers(s, u, -1, u.z);
+          if (who.length) { g.push('window', { sid: src(), w: 'leave', mover: u.id, reactors: who, e: { mover: u.id } }); return; }
+        }
+        a.spent += x.cost; a.left -= x.cost;
+        f.step = 10;
+        EXITS.go(g, u, x.kind);
+        return;
       }
       case 3: {
         const inf = a.info!;
@@ -296,6 +336,7 @@ defOps({
         f.step = 11;
         g.emit('move.end', { u: u.id, sq: u.sq, z: u.z, from: a.from, why: a.stop, mode: a.mode });
         if (a.sid !== undefined) { const x = g.srcOpt(a.sid); if (x) closeSrc(g, x); }
+        if (a.trail.length > 1 && on(u)) EXITS.follow(g, u);
         if (a.trail.length > 1) g.fire('moveEnd', { u: u.id, e: { trail: a.trail, n: Math.floor(a.spent / 2), kind: a.mode, moved: a.trail.length - 1 } });
         g.push('unseen', {});
         return;

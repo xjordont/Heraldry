@@ -37,16 +37,18 @@ export function spawn(g: G, key: string, o: Arrival): Unit {
   putAt(g, u, o.sq, o.how ?? 'summon');
   return u;
 }
+/** Made by a Power, or by a scroll that casts one. Only then does the Summon Power Standard apply (8.2), and with it the activation at once (3.3). */
+const byPower = (g: G, v: Record<string, any>): boolean => (v.ent ? C.powers.has(v.ent) : /^(power|scroll)$/.test(g.srcOpt((v.c as Ctx).src)?.k ?? ''));
 const allies = (s: State, side: Side): Unit[] => s.units.filter((x) => x.kind === 'summon' && x.side === side && (on(x) || x.at === 'banished' || x.at === 'swallowed'));
 
 defOps({
-  /** v: { c, key, n, at, range, sq?, monster?, idle?, ent }. Result: the combatants that stay. */
+  /** v: { c, key, n, at, range, sq?, monster?, now?, idle?, ent }. `now` and `idle` are what the rule says about activating at once. Result: the combatants that stay. */
   summon(g, f) {
     const s = g.s, v = f.v, c = v.c as Ctx, u = s.units[c.own >= 0 ? c.own : c.self], p = D.profile(v.key), made = (v.made ??= []) as Uid[];
     if (f.step === 0) {
       f.step = 1; v.i = 0;
       // Earlier Summons of the same Power go first (8.2).
-      if (!v.monster && v.ent) for (const x of allies(s, u.side)) if (x.x?.from === v.ent && x.x?.own === u.id) { g.emit('note', { k: 'dispelled', u: x.id }); leave(g, x, 'gone', u.id); }
+      if (!v.monster && v.ent && byPower(g, v)) for (const x of allies(s, u.side)) if (x.x?.from === v.ent && x.x?.own === u.id) { g.emit('note', { k: 'dispelled', u: x.id }); leave(g, x, 'gone', u.id); }
       return;
     }
     if (f.step === 1) {
@@ -88,7 +90,7 @@ defOps({
       made.push(x.id);
       g.fire('summoned', { u: x.id, by: u.id, e: { kind: v.key } });
       wakeCheck(g, x);
-      if (x.kind === 'summon' && human(x.side) && !v.idle && s.phase !== 'setup' && !party(s, x.side)?.passed) soon(s, x.id);
+      if (x.kind === 'summon' && human(x.side) && (v.now || (!v.idle && byPower(g, v))) && s.phase !== 'setup' && !party(s, x.side)?.passed) soon(s, x.id);
       return;
     }
     g.pop(made);

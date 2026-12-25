@@ -1,0 +1,97 @@
+// Where a marker may stand: the printed distances of the board (10.4), and the terms of Secondary Objectives and Weather (10.2, 10.3).
+import { distHalf, distSq, emptyOcc, canPlace } from '../engine/geom.ts';
+import { G2, objCells } from '../engine/space.ts';
+import { TAG, type SizeCode, type Sq, type State, type TagName } from '../engine/types.ts';
+import { flood, failures, foot, type Constraint } from '../setup/terrain.ts';
+import { T } from './data.ts';
+import type { SpotSpec } from './types.ts';
+
+const TYPES: Record<string, number> = { open: 0, cover: 1, impassable: 2, blocking: 3 };
+/** Squares of a kind of terrain: a type, a tag, what a feature is called in the layout ('tree', 'ruin', 'doorway'), or a zone. */
+export function kindCells(s: State, kind: string): Sq[] {
+  const m = s.map, g = G2(s), out: Sq[] = [];
+  if (kind in TYPES) { g.type.forEach((t, q) => { if (t === TYPES[kind]) out.push(q); }); return out; }
+  if (kind in TAG) { const b = TAG[kind as TagName]; g.tags.forEach((t, q) => { if (t & b) out.push(q); }); return out; }
+  if (m.zones[kind]) return m.zones[kind];
+  for (const f of m.features) if (f.sem?.includes(kind) || f.art === kind || f.id === kind) out.push(...f.cells);
+  return out;
+}
+export const featuresOf = (s: State, kind: string): { id: string; name: string; cells: Sq[] }[] => s.map.features.filter((f) => (f.sem?.includes(kind) || f.art === kind) && f.cells.length > 0);
+/** Squares that a distance is measured to. */
+export function placesOf(s: State, what: string, but = -1): Sq[] {
+  const { w, h } = s.map, on = (f: (o: State['objs'][number]) => boolean): Sq[] => s.objs.filter((o) => o.id !== but && !o.gone && o.held < 0 && o.sq >= 0 && f(o)).flatMap(objCells);
+  switch (what) {
+    case 'centre': { const x = w >> 1, y = h >> 1; return [(y - 1) * w + x - 1, (y - 1) * w + x, y * w + x - 1, y * w + x]; }
+    case 'primary': return [...on((o) => !!o.x?.primary), ...s.units.filter((u) => u.at === 'in' && u.x?.primaryTarget).map((u) => u.sq)];
+    case 'zone': return [...new Set(((s.scen.zones ?? []) as string[]).flatMap((z) => s.map.zones[z] ?? []))];
+    case 'monsters': return s.units.filter((u) => u.at === 'in' && u.kind === 'monster').map((u) => u.sq);
+    case 'heroes': return s.units.filter((u) => u.at === 'in' && u.kind === 'hero').map((u) => u.sq);
+    case 'markers': return on((o) => !!o.x?.sec || !!o.x?.wea);
+    case 'chests': return on((o) => o.kind === 'chest');
+    case 'objects': return on(() => true);
+    default: { const o = on((x) => x.key === what || x.kind === what); return o.length ? o : s.map.marks[what] ?? kindCells(s, what); }
+  }
+}
+const walked = new WeakMap<object, Uint8Array>();
+/** Squares that a combatant could walk, climb, or jump to from a deployment zone. */
+export function walkable(s: State): Uint8Array {
+  let x = walked.get(s.map);
+  if (!x) { const z = Object.entries(s.map.zones).filter(([k]) => k === 'A' || k === 'B' || k === 's').flatMap(([, c]) => c); walked.set(s.map, (x = flood(s.map, z.length ? z : [0], 1, { climb: true, jump: 2, doors: true }))); }
+  return x;
+}
+/** Every square (north-west square of the footprint) where these terms allow a marker. `but`: the object that is being moved. */
+export function spots(s: State, c: SpotSpec, but = -1): Sq[] {
+  const g = G2(s), { w, h } = g, n = c.size ?? 1, free = emptyOcc(w, h), walk = walkable(s), out: Sq[] = [];
+  const full = new Set([...placesOf(s, 'objects', but), ...s.units.filter((u) => u.at === 'in').map((u) => u.sq)]);
+  const zone = c.min?.some(([k]) => k === 'zone') ? null : new Set(placesOf(s, 'zone'));
+  const on = c.on ? new Set(kindCells(s, c.on)) : null, by = c.by ? new Set(kindCells(s, c.by)) : null;
+  const lim = (l: [string, number][] | undefined): [Sq[], number][] => (l ?? []).filter(([k]) => k !== 'edge').map(([k, d]): [Sq[], number] => [placesOf(s, k, but), d * 2]).filter(([p]) => p.length > 0);
+  const min = lim(c.min), max = lim(c.max), edgeMin = c.min?.find(([k]) => k === 'edge')?.[1] ?? 0, edgeMax = c.max?.find(([k]) => k === 'edge')?.[1] ?? 1e9;
+  for (let q = 0; q < g.n; q++) {
+    const cs = n === 1 ? [q] : foot(w, h, q, n);
+    if (!cs || cs.some((x) => full.has(x) || zone?.has(x))) continue;
+    if (!cs.every((x) => (on ? on.has(x) : canPlace(g, free, x, 1)))) continue;
+    if (!cs.some((x) => walk[x] || (on && near4(w, h, x).some((y) => walk[y])))) continue;
+    const edge = Math.min(...cs.map((x) => Math.min(x % w, w - 1 - (x % w), (x / w) | 0, h - 1 - ((x / w) | 0))));
+    if (edge < edgeMin || edge > edgeMax) continue;
+    if (by && !cs.some((x) => near4(w, h, x).some((y) => by.has(y)))) continue;
+    if (min.some(([p, d]) => p.some((x) => cs.some((y) => distSq(w, x, y) < d)))) continue;
+    if (max.some(([p, d]) => !p.some((x) => cs.some((y) => distSq(w, x, y) <= d)))) continue;
+    if (c.test && !c.test(s, q)) continue;
+    out.push(q);
+  }
+  return out;
+}
+/** The same, giving up one term after another when nothing meets them all: first how far, then how near. */
+export function spotsOrNear(s: State, c: SpotSpec): Sq[] {
+  let l = spots(s, c);
+  if (l.length) return l;
+  const { test: _, ...x } = c;
+  for (const y of [x, { ...x, by: undefined }, { ...x, by: undefined, on: undefined }]) { l = spots(s, y); if (l.length) return l; }
+  for (let k = 3; k >= 0; k--) { const cut = (a?: [string, number][]): [string, number][] | undefined => a?.map(([w, d]) => [w, (d * k) >> 2]); l = spots(s, { size: c.size, min: cut(c.min) }); if (l.length) return l; }
+  return [];
+}
+const near4 = (w: number, h: number, q: Sq): Sq[] => { const x = q % w, y = (q / w) | 0, out: Sq[] = []; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) if ((a || b) && x + a >= 0 && x + a < w && y + b >= 0 && y + b < h) out.push(q + b * w + a); return out; };
+
+/** Every square where the printed distances of this board let one of its own marks stand, the others being where they are. */
+export function markSpots(s: State, mark: string): Sq[] {
+  const spec = T.maps.get(`scn.${s.map.id}`), own = markCells(s, mark);
+  if (!spec || !own.length) return own.slice(0, 1);
+  const placed: Record<string, Sq[]> = {};
+  for (const f of s.map.features) placed[f.id] = f.cells;
+  for (const k in s.map.marks) placed[k] = markCells(s, k);
+  for (const k in s.map.zones) placed[k === 'A' || k === 'B' ? `z${k}` : k] = s.map.zones[k];
+  const names = (r: string | undefined): boolean => !!r && r.split('|').some((p) => p === mark || (p.endsWith('*') && mark.startsWith(p.slice(0, -1)) && /^\d+$/.test(mark.slice(p.length - 1))));
+  const cs = (spec.constraints as Constraint[]).filter((c) => c.kind !== 'count' && (names(c.a) || names(c.b)) && failures(c, placed, s.map).length === 0);
+  const g = G2(s), free = emptyOcc(g.w, g.h), walk = walkable(s), others = new Set(Object.keys(s.map.marks).filter((k) => k !== mark && !/^g\d+$/.test(k)).flatMap((k) => markCells(s, k)));
+  const zone = new Set([...(s.map.zones.A ?? []), ...(s.map.zones.B ?? [])]), out: Sq[] = [];
+  for (let q = 0; q < g.n; q++) {
+    if (q !== own[0] && (others.has(q) || zone.has(q) || !walk[q] || !canPlace(g, free, q, 1))) continue;
+    placed[mark] = [q];
+    if (q === own[0] || cs.every((c) => failures(c, placed, s.map).length === 0)) out.push(q);
+  }
+  return out;
+}
+const markCells = (s: State, k: string): Sq[] => { const at = (s.scen.marks as Record<string, Sq> | undefined)?.[k]; return at !== undefined ? [at] : s.map.marks[k] ?? []; };
+/** Distance in half inches between a square and a combatant of this size that stands on another. */
+export const gapTo = (s: State, a: Sq, sz: SizeCode, b: Sq): number => distHalf(s.map.w, a, sz, b, 1);

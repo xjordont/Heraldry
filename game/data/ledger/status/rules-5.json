@@ -1,0 +1,356 @@
+[
+  {
+    "id": "rule.5",
+    "status": "tested",
+    "tests": [
+      "rule.5 (1471): a legal weapon attack rolls its damage at once, with no d20 and no Check"
+    ],
+    "implementedBy": "engine lead"
+  },
+  {
+    "id": "rule.5-1",
+    "status": "tested",
+    "tests": [
+      "rule.5-1 (1475): a combatant is Engaged while adjacent, diagonals included, to an enemy that is not Knocked Out",
+      "rule.5-1 (1475): a Knocked Out combatant is never Engaged, and does not make an enemy Engaged",
+      "rule.5-1 (1475): an adjacent ally does not make a combatant Engaged",
+      "rule.5-1 (1477): a normal melee attack reaches the eight surrounding squares, diagonals included, and nothing beyond",
+      "rule.5-1 (1477): a melee attack targets an enemy, never an ally",
+      "rule.5-1 (1479): Reach attacks within 2 squares, diagonals included, instead of the 1.5\" diagonal count",
+      "rule.5-1 (1479): a rule that grants a longer melee distance reaches exactly the distance that it states",
+      "rule.5-1 (1483): melee distance also limits the difference in elevation, 1\" for a normal attack and 2\" with Reach",
+      "rule.5-1 (1485): Reach does not change Engagement",
+      "rule.5-1 (1487): a ranged attack needs range and LOS",
+      "rule.5-1 (1487): a ranged attack is legal beside an enemy, and each enemy whose melee attack could target the shooter may answer with Reflex Attack",
+      "rule.5-1 (1491): melee and ranged weapon attacks cost 1 AP",
+      "rule.5-1 (1492): a Finesse weapon adds DEX instead of STR, even when STR is higher",
+      "rule.5-1 (1493): any other melee weapon adds STR, even when DEX is higher or STR is negative",
+      "rule.5-1 (1494): a Thrown weapon without Finesse adds the higher of STR or DEX at range, and STR in melee",
+      "rule.5-1 (1495): other ranged weapon attacks add DEX, even when STR is higher",
+      "rule.5-1 (1497): a Monster adds no ability score to its printed damage",
+      "rule.5-1 (1501): additional base dice are base dice, and the ability modifier is added once",
+      "rule.5-1 (1503): different sources of additional damage all count",
+      "rule.5-1 (1503): two ongoing effects with the same name do not add up, and the strongest counts"
+    ],
+    "implementedBy": "engine lead",
+    "ruling": "Tabletop Mode is not used: the game always measures in Grid Mode."
+  },
+  {
+    "id": "rule.5-1-1",
+    "status": "implemented",
+    "tests": [
+      "rule.5-1-1 (1509): AV is applied first, then other flat mitigation, each type to a minimum of 0",
+      "rule.5-1-1 (1509): AV is one value that is spent across the physical types in the order listed",
+      "rule.5-1-1 (1509): one reduction that fits several types reduces them in the order the source lists them",
+      "rule.5-1-1 (1509): the affected combatant",
+      "rule.5-1-1 (1509): the order is free among a passive reduction and the reduction of a Reaction too",
+      "rule.5-1-1 (1510): Resistant and Vulnerable apply to what is left after AV",
+      "rule.5-1-1 (1510): each type is halved and rounded separately",
+      "rule.5-1-1 (1510): Immune to one type leaves the others",
+      "rule.5-1-1 (1515): the example: 6 slashing and 4 fire against 5 AV from a Block give 1 + 4 = 5 damage",
+      "rule.5-1-1 (1517): a final total of 0 does not damage, so nothing that waits for damage happens",
+      "rule.5-1-1 (1519): Dodge may be declared against damage of any type, and reductions apply to any type"
+    ],
+    "implementedBy": "engine lead",
+    "ruling": "Whoever controls the affected combatant is not asked for an order. The engine must apply the order that leaves the least damage."
+  },
+  {
+    "id": "rule.5-1-2",
+    "status": "tested",
+    "tests": [
+      "rule.5-1-2 (1525): Block costs 1 AP",
+      "rule.5-1-2 (1526): Dodge costs 1 AP",
+      "rule.5-1-2 (1527): Parry costs 1 AP",
+      "rule.5-1-2 (1528): Reflex Attack costs 1 AP, and answers a Move out of melee distance or a ranged attack within it"
+    ],
+    "implementedBy": "engine lead",
+    "ruling": "The column \"Best Use\" is advice and has no rules effect. The table gives only the costs."
+  },
+  {
+    "id": "rule.5-2",
+    "status": "tested",
+    "tests": [
+      "rule.5-2 (1534): an attack whose target is not legal cannot be declared, and costs nothing",
+      "rule.5-2 (1534): visibility and Cover are settled at declaration",
+      "rule.5-2 (1535): redirection comes first, and the attack then goes against the new target",
+      "rule.5-2 (1535): an attack that is no longer legal after redirection fails, and its AP stays spent",
+      "rule.5-2 (1535): every Reaction is declared before any damage die, and none after",
+      "rule.5-2 (1535): the AP of a Block, Dodge, or Parry stays spent when the attack is a Total Miss",
+      "rule.5-2 (1535): a result-dependent Reaction commits its cost, and gets it back when the result does not come",
+      "rule.5-2 (1536): a retained base die is rerolled before Total Miss is determined",
+      "rule.5-2 (1536): a reroll of a retained die can make a Critical Hit",
+      "rule.5-2 (1536): Luck rebuilds the whole roll, so that a Total Miss can become a success",
+      "rule.5-2 (1536): after a Luck reroll only the new result counts: no Critical Hit is left from the old one",
+      "rule.5-2 (1536): the total of each damage type is announced",
+      "rule.5-2 (1537): the defensive Reaction resolves before armour: a Dodge that succeeds rolls no AD",
+      "rule.5-2 (1538): damage comes off HP before Critical Hit effects that depend on it",
+      "rule.5-2 (1540): flat damage without base dice is never a Total Miss or a Critical Hit"
+    ],
+    "implementedBy": "engine lead",
+    "ruling": "The announcement of step 3 is the damage event, which lists the total of each type before mitigation."
+  },
+  {
+    "id": "rule.5-3",
+    "status": "tested",
+    "tests": [
+      "rule.5-3 (1547): a maximum base die is a Critical Hit, and each maximum bonus die explodes again",
+      "rule.5-3 (1546): any one retained die at its maximum is enough, and only that die explodes",
+      "rule.5-3 (1547): every retained maximum die rolls its own bonus die",
+      "rule.5-3 (1548): a Total Miss deals no damage at all and ends the attack",
+      "rule.5-3 (1548): only all retained base dice at 1 make a Total Miss",
+      "rule.5-3 (1550): a die that Disadvantage drops cannot score a Critical Hit, and the die that is kept can be a Total Miss",
+      "rule.5-3 (1550): Advantage drops a 1 before Total Miss, and keeps a maximum die",
+      "rule.5-3 (1550): bonus damage dice do not score a Critical Hit, and do not explode",
+      "rule.5-3 (1552): only the rider of the primary damage type applies",
+      "rule.5-3 (1558): a piercing Critical Hit ignores AV, for every type of that attack",
+      "rule.5-3 (1558): a piercing Critical Hit also ignores AV from Chest AD and from a Block",
+      "rule.5-3 (1559): a blunt Critical Hit halves AV, rounded down, and takes 1 AP",
+      "rule.5-3 (1559): it is the total AV that is halved, with Chest AD, shield AD, and flat AV together",
+      "rule.5-3 (1559): a target with no AP becomes Prone instead",
+      "rule.5-3 (1559): AP is counted after the attack: a last AP spent on Block leaves the target Prone",
+      "rule.5-3 (1559): a Monster becomes Prone, and the substitute for AP loss in 9.1 does not apply",
+      "rule.5-3 (1559): the blunt rider needs no damage",
+      "rule.5-3 (1560): a slashing Critical Hit causes Bleeding only if the target suffers at least 1 damage of any type",
+      "rule.5-3 (1562): other damage types explode but have no universal rider",
+      "rule.5-3 (1562): a wider critical range is followed, but only a die at its maximum explodes",
+      "rule.5-3 (1564): a Critical Hit that deals normal damage neither explodes nor applies its rider"
+    ],
+    "implementedBy": "engine lead",
+    "ruling": "With a wider critical range, a die below its maximum scores a Critical Hit with its riders but does not explode, because 1547 speaks only of the maximum value."
+  },
+  {
+    "id": "rule.5-4-1",
+    "status": "implemented",
+    "tests": [
+      "rule.5-4-1 (1570): HP loss ignores AV, AD, reductions, Resistant, and Immune, and is not damage",
+      "rule.5-4-1 (1572): HP cannot rise above Max HP, and the excess is lost",
+      "rule.5-4-1 (1572): current HP drops with a lowered Max HP",
+      "rule.5-4-1 (1574): a modifier that names no type joins the primary type",
+      "rule.5-4-1 (1576): additional damage joins the triggering source before mitigation",
+      "rule.5-4-1 (1576): damage after the attack resolves is a separate source, with its own mitigation and Reactions"
+    ],
+    "implementedBy": "engine lead",
+    "ruling": "Damage \"after the attack resolves\" is its own source, so it opens its own Reaction window."
+  },
+  {
+    "id": "rule.5-4-2",
+    "status": "implemented",
+    "tests": [
+      "rule.5-4-2 (1580): Temporary HP is not healing and raises neither HP nor Max HP",
+      "rule.5-4-2 (1582): an HP cost is paid from HP, never from Temporary HP",
+      "rule.5-4-2 (1582): an HP cost above current HP cannot be paid, whatever the Temporary HP",
+      "rule.5-4-2 (1582): a combatant with exactly the HP of the cost has enough to pay it, and 0 HP ends all Temporary HP",
+      "rule.5-4-2 (1582): an amount that a combatant chooses to lose is not absorbed either",
+      "rule.5-4-2 (1584): the HP loss of a condition comes off Temporary HP too",
+      "rule.5-4-2 (1584): damage and HP loss come off Temporary HP first, and the excess off HP",
+      "rule.5-4-2 (1584): damage that Temporary HP absorbs was still suffered",
+      "rule.5-4-2 (1586): Temporary HP does not stack, and the higher value stays",
+      "rule.5-4-2 (1588): Temporary HP lasts through step 1 of the End of Round and expires in step 2",
+      "rule.5-4-2 (1588): leaving the battlefield ends Temporary HP",
+      "rule.5-4-2 (1590): the example: 5, then 4 left, a new 3 is ignored, and 6 damage takes 2 HP"
+    ],
+    "implementedBy": "engine lead",
+    "ruling": "An HP cost equal to current HP is payable: 1582 asks only for enough current HP. The rule that Temporary HP needs a fixed value (1588) binds the author of an effect, not the player."
+  },
+  {
+    "id": "rule.5-4-3",
+    "status": "implemented",
+    "tests": [
+      "rule.5-4-3 (1596): every printed attack uses only the twelve damage types",
+      "rule.5-4-3 (1598): the letters in the weapon tables stand for the printed damage types",
+      "rule.5-4-3 (1615): AV reduces blunt, piercing, and slashing damage, and no other type",
+      "rule.5-4-3 (1615): AV works against physical damage that is no attack: an ability, and Dangerous Terrain",
+      "rule.5-4-3 (1622): Chest AD and every flat AV add up",
+      "rule.5-4-3 (1622): an enchantment that adds to an AD roll is counted once",
+      "rule.5-4-3 (1622): AD is automatic: no AP, no Reaction, and it works while Stunned",
+      "rule.5-4-3 (1622): AD is rolled only against physical damage, and once for each source",
+      "rule.5-4-3 (1624): a shield gives nothing without Block",
+      "rule.5-4-3 (1624): a Monster, a Hireling, and a Summon apply their listed AV without a die",
+      "rule.5-4-3 (1626): a rule that ignores part of AV takes it from the total",
+      "rule.5-4-3 (1628): the example: 9 slashing, AD 3: 6 damage, or 4 with a Block worth +2 AV, or 9 if AV is ignored"
+    ],
+    "implementedBy": "engine lead",
+    "ruling": "The abbreviations are read when the tables are extracted, and the interface shows full names."
+  },
+  {
+    "id": "rule.5-4-4",
+    "status": "tested",
+    "tests": [
+      "rule.5-4-4 (1632): Immune takes 0 damage",
+      "rule.5-4-4 (1633): Resistant takes half, rounded down, which can be 0",
+      "rule.5-4-4 (1634): a rule that ignores Resistance ignores Resistant, and not Immune",
+      "rule.5-4-4 (1635): Vulnerable takes double",
+      "rule.5-4-4 (1636): Resistant and Vulnerable to the same damage cancel, however many there are of each",
+      "rule.5-4-4 (1637): several instances do not stack"
+    ],
+    "implementedBy": "engine lead"
+  },
+  {
+    "id": "rule.5-5",
+    "status": "implemented",
+    "tests": [
+      "rule.5-5 (1641): the cost is paid when the Reaction is declared, before the dice",
+      "rule.5-5 (1641): a Dodge against a source without damage dice resolves when declared",
+      "rule.5-5 (1641): with damage dice, the Dodge waits for the defence step",
+      "rule.5-5 (1641): the example: Block with Adamantine Wall prevents the bonus damage and the effects of a Critical Hit"
+    ],
+    "implementedBy": "engine lead"
+  },
+  {
+    "id": "react.block",
+    "status": "tested",
+    "tests": [
+      "react.block (1645): needs physical damage, an equipped shield, and AP",
+      "react.block (1645): answers a physical effect that is no attack, and a ranged attack",
+      "react.block (1645): not while Reactions are impossible, nor while Prone (5.9)",
+      "react.block (1647): works against one source only, and the next needs another AP",
+      "react.block (1649): shield AD and flat AV join the AV that already applies",
+      "react.block (1651): a rule that ignores part of AV applies to the combined total",
+      "react.block (1645): a combatant declares one Reaction to one attack"
+    ],
+    "implementedBy": "engine lead"
+  },
+  {
+    "id": "react.dodge",
+    "status": "implemented",
+    "tests": [
+      "react.dodge (1657): a DEX Check of 12 or more avoids all of it",
+      "react.dodge (1660): on a failure the source resolves normally, and the Hero stays on their feet",
+      "react.dodge (1661): a natural 1 resolves the source normally, and then the Hero is Prone",
+      "react.dodge (1657): at most +5 of the Hero",
+      "react.dodge (1657): other modifiers count in full, on top of the +5",
+      "react.dodge (1657): Advantage and Disadvantage apply normally",
+      "react.dodge (1659): a success also avoids conditions, HP loss, forced movement, and Critical Hit effects",
+      "react.dodge (1655): against a Power it is declared after the Casting Check succeeds and before the damage dice",
+      "react.dodge (1655): a Power that fails leaves nothing to Dodge, but a Sorcery resolves and can be Dodged",
+      "react.dodge (1655): against a scroll it is declared after the Casting Check succeeds, too",
+      "react.dodge (1655): the source must come from another combatant, who may be an ally",
+      "react.dodge (1663): a delayed part of the source still resolves after a successful Dodge",
+      "react.dodge (1667): not against a source whose Check covers every part of its effect, but against one whose Check covers a part",
+      "react.dodge (1668): not against the recurring effect of an Aura or a condition",
+      "react.dodge (1669): not against Dangerous Terrain or Falling",
+      "react.dodge (1670): not against HP loss that you inflict on yourself",
+      "react.dodge (1671): not against a source that says it cannot be Dodged",
+      "react.dodge (1655): not without AP or while Stunned, but Prone does not prevent it",
+      "react.dodge (1673): the example: 7 fire damage from a Power, a failed Dodge, and no help from armour"
+    ],
+    "implementedBy": "engine lead",
+    "ruling": "Harm from an ally may be Dodged, because 1655 says \"another combatant\". A success does not cancel a part that resolves later (1663)."
+  },
+  {
+    "id": "react.parry",
+    "status": "implemented",
+    "tests": [
+      "react.parry (1677): needs a melee attack with physical damage and a Parrying weapon",
+      "react.parry (1677): a rule may allow another weapon to Parry",
+      "react.parry (1677): not against a ranged attack or an effect that is no attack",
+      "react.parry (1677): not while Reactions are impossible, nor while Prone (5.9)",
+      "react.parry (1681): the total is the weapon",
+      "react.parry (1681): Enchanted +X counts toward the parry total",
+      "react.parry (1683): additional base dice count only from Martial Supremacy",
+      "react.parry (1683): Martial Supremacy adds a base die to the Parry",
+      "react.parry (1685): incoming damage is the total of every type before any mitigation",
+      "react.parry (1689): all retained dice at 1 are a Critical Failure, and the attack ignores all of your AV",
+      "react.parry (1690): a maximum base die explodes",
+      "react.parry (1691): a lower total fails and the attack resolves normally, and an equal total succeeds",
+      "react.parry (1691): after a success, effects that need no damage still resolve",
+      "react.parry (1692): a success with a maximum die is a Riposte equal to the parry total",
+      "react.parry (1692): no Riposte after a Parry that fails, even with a maximum die",
+      "react.parry (1694): a Riposte has the weapon",
+      "react.parry (1694): a Riposte is not an attack",
+      "react.parry (1703): the example: 5 slashing and 2 fire, parried with a Shortsword for 10, and a Riposte of 10"
+    ],
+    "implementedBy": "engine lead",
+    "ruling": "The Critical Hit rider of a blunt attack needs no damage (1559), so it still takes 1 AP after a successful Parry (1691)."
+  },
+  {
+    "id": "react.reflex-attack",
+    "status": "tested",
+    "tests": [
+      "react.reflex-attack (1709): a Move out of melee distance is answered before the enemy leaves, with Disadvantage",
+      "react.reflex-attack (1707): movement that stays within melee distance does not trigger it",
+      "react.reflex-attack (1707): with Reach the distance is 2\", so leaving means a third square",
+      "react.reflex-attack (1707): Shift, forced movement, and movement that says so do not trigger it",
+      "react.reflex-attack (1709): a ranged attack within melee distance is answered after it resolves and before anything else",
+      "react.reflex-attack (1707): a ranged attack made two squares from a Reach weapon triggers it, and three squares away it does not",
+      "react.reflex-attack (1707): at different elevations melee distance follows 2.9.9",
+      "react.reflex-attack (1707): a ranged attack made as a Reaction does not trigger it",
+      "react.reflex-attack (1713): needs 1 AP, and Reactions must be possible",
+      "react.reflex-attack (1707): a Move outside the enemy",
+      "react.reflex-attack (1707): the Move of a Monster triggers it, and a Monster makes none",
+      "react.reflex-attack (1709): Advantage cancels its Disadvantage",
+      "react.reflex-attack (1709): it is a separate attack that the mover may answer, and it can stop the mover on the spot",
+      "react.reflex-attack (1709): a reactor that the ranged attack removes makes no attack",
+      "react.reflex-attack (1711): a combatant may make several in one round, for 1 AP each",
+      "react.reflex-attack (1713): it is a Reaction: whoever answers a ranged attack with it cannot also Dodge that attack",
+      "react.reflex-attack (1715): the example: a Ranger shoots beside a Fighter, who pays 1 AP first and strikes back afterward with Disadvantage"
+    ],
+    "implementedBy": "engine lead",
+    "ruling": "A Monster's voluntary movement up to its Speed is a Move (R-01), and movement outside the enemy's own activation never triggers it."
+  },
+  {
+    "id": "rule.5-6",
+    "status": "implemented",
+    "tests": [
+      "rule.5-6 (1719): Push needs no weapon, and Trip needs a weapon with the Trip trait",
+      "rule.5-6 (1719): Unarmed Combat has the Trip trait, so bare hands can Trip",
+      "rule.5-6 (1719): neither rolls damage nor counts toward the Disadvantage of Multiple Attacks",
+      "rule.5-6 (1719): they do not reset the chain either",
+      "rule.5-6 (1721): a Monster has no Push or Trip of its own",
+      "rule.5-6 (1723): they do not trigger Block, Dodge, Parry, or rules about being attacked",
+      "rule.5-6 (1723): each costs 1 AP during the combatant",
+      "rule.5-6 (1725): a Hidden combatant loses Hidden after the action, even when it fails",
+      "rule.5-6 (1727): a Push target is adjacent, and a Trip target is within the Range or melee distance of the weapon"
+    ],
+    "implementedBy": "engine lead",
+    "ruling": "Unarmed Combat lists the Trip trait (3638), so a Hero with both hands free may Trip."
+  },
+  {
+    "id": "act.push",
+    "status": "tested",
+    "tests": [
+      "act.push (1731): a STR Check with Disadvantage moves the target 2\" directly away",
+      "act.push (1731): on a failure nothing happens",
+      "act.push (1731): the target may be any legal combatant, an ally or a Monster too",
+      "act.push (1733): over an edge, Falling resolves after the forced movement",
+      "act.push (1733): hazardous terrain resolves after the forced movement",
+      "act.push (1735): never triggers Reflex Attack"
+    ],
+    "implementedBy": "engine lead"
+  },
+  {
+    "id": "act.trip",
+    "status": "tested",
+    "tests": [
+      "act.trip (1739): the target is of your Size or smaller",
+      "act.trip (1741): a STR or DEX Check with Disadvantage makes the target Prone",
+      "act.trip (1741): on a failure nothing happens, and a Monster rolls nothing",
+      "act.trip (1743): no additional effect on a target that is already Prone",
+      "act.trip (1745): a rule may make a target immune"
+    ],
+    "implementedBy": "engine lead",
+    "ruling": "The game may refuse Trip against an immune target at declaration, at no cost, because it could have no effect."
+  },
+  {
+    "id": "rule.5-7",
+    "status": "tested",
+    "tests": [
+      "rule.5-7 (1751): the second and each later weapon attack of a Hero has Disadvantage, and each costs 1 AP",
+      "rule.5-7 (1751): the rule applies to Hirelings",
+      "rule.5-7 (1753): the chain starts again with each activation",
+      "rule.5-7 (1757): Push and Trip do not count",
+      "rule.5-7 (1758): an attack granted by a Reaction does not count, even in the middle of one",
+      "rule.5-7 (1759): a Riposte does not count",
+      "rule.5-7 (1760): an attack whose own rule keeps it out of the chain does not count",
+      "rule.5-7 (1755): any other granted attack counts",
+      "rule.5-7 (1762): two Light weapons make one attack",
+      "rule.5-7 (1762): a Sweep is one attack, however many it targets",
+      "rule.5-7 (1764): a rule may exempt an attack from the Disadvantage without taking it out of the chain",
+      "rule.5-7 (1764): Agile exempts the second attack from Disadvantage, but leaves it in the chain",
+      "rule.5-7 (1751): Advantage cancels the Disadvantage of the chain",
+      "rule.5-7 (1766): a Summon makes each attack that its AP allows, without Disadvantage",
+      "rule.5-7 (1766): a Monster that makes several attacks has no Disadvantage"
+    ],
+    "implementedBy": "engine lead"
+  }
+]

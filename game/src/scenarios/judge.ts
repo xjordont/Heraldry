@@ -1,0 +1,155 @@
+// When an adventure ends, and what each party takes home (10, 10.4, 10.5.9 to 10.5.11).
+import { JUDGE, conclude, mayRecover, party } from '../engine/battle.ts';
+import type { G } from '../engine/core.ts';
+import { on } from '../engine/space.ts';
+import type { Json, Obj, Outcome, Side, Sq, State, Uid, Unit } from '../engine/types.ts';
+import { obj, objs, whereIs } from './objects.ts';
+import { DEF, SCN } from './registry.ts';
+import { priceOf } from './treasure.ts';
+import type { Coin, ScenarioDef } from './types.ts';
+
+const SIDES: Side[] = [0, 1];
+/** 10.6.10: "at least half", from the starting size. */
+export const half = (n: number): number => Math.max(1, Math.ceil(n / 2));
+
+/** Everything that a scenario's conditions look at. Made afresh for every look. */
+export class J {
+  s: State; def: ScenarioDef; pve: boolean;
+  /** The round is over: only true for the check at its end. */
+  roundOver: boolean;
+  constructor(s: State, def: ScenarioDef, roundOver = false) { this.s = s; this.def = def; this.pve = s.opts.mode === 'pve'; this.roundOver = roundOver; }
+  get round(): number { return this.s.round; }
+  /** The last round is over. */
+  get last(): boolean { return this.roundOver && this.s.round >= this.def.rounds; }
+  get size(): number { return this.s.opts.size; }
+  /** Heroes that must be extracted in solo and cooperative play. */
+  get need(): number { return this.def.judge.out === 'one' ? 1 : half(party(this.s, 0)!.heroes.length); }
+
+  sides(): Side[] { return SIDES.filter((x) => !!party(this.s, x)); }
+  heroes(side: Side): Unit[] { return party(this.s, side)?.heroes.map((h) => this.s.units[h]) ?? []; }
+  /** Heroes who are neither Defeated nor gone from the battlefield. */
+  left(side: Side): Unit[] { return this.heroes(side).filter((u) => u.hp > 0 && (on(u) || u.at === 'swallowed' || u.at === 'banished' || u.at === 'burrowed' || u.at === 'reserve')); }
+  escaped(side: Side): Unit[] { return this.heroes(side).filter((u) => u.at === 'escaped'); }
+  /** Heroes who left by the scenario's own route. */
+  out(side: Side): Unit[] { return this.escaped(side).filter((u) => u.x?.out === 'core'); }
+  /** Every Hero of the party is Defeated or has escaped (11021). */
+  gone(side: Side): boolean { return this.left(side).length === 0 && !(this.escaped(side).length === 0 && mayRecover(this.s, side)); }
+  /** "All surviving Heroes of the party have escaped": at least one of them has. */
+  fled(side: Side): boolean { return this.left(side).length === 0 && this.escaped(side).length > 0; }
+  anyFled(): boolean { return this.sides().some((x) => this.fled(x)); }
+  role(side: Side): string { return String((this.s.scen.roles as string[] | undefined)?.[side] ?? ''); }
+  /** The parties that have this role. */
+  of(role: string): Side[] { return this.sides().filter((x) => this.role(x) === role); }
+
+  obj(key: string): Obj | undefined { return obj(this.s, key); }
+  objs(kind: string): Obj[] { return objs(this.s, kind); }
+  at(o: Obj): Sq { return whereIs(this.s, o); }
+  /** Who extracted this object, or -1. */
+  took(key: string): Side | -1 { const o = this.obj(key); return o?.x?.out ? (o.owner as Side) : -1; }
+  /** The Hero who carries it, or null. */
+  bearer(key: string): Unit | null { const o = this.obj(key); return o && !o.gone && o.held >= 0 ? this.s.units[o.held] : null; }
+  /** Objects of a kind that a party extracted. */
+  extracted(kind: string, side: Side): Obj[] { return this.objs(kind).filter((o) => o.x?.out && o.owner === side); }
+  /** It is out of play, and nobody extracted it. */
+  lostObj(key: string): boolean { const o = this.obj(key); return !o || (!!o.gone && !o.x?.out); }
+
+  /** Monsters with this profile, or this name in the scenario. */
+  foes(key: string): Unit[] { return this.s.units.filter((u) => u.kind === 'monster' && (u.key === key || u.x?.key === key)); }
+  /** Every Monster of the kind has fallen. */
+  slain(key: string): boolean { const l = this.foes(key); return l.length > 0 && l.every((u) => u.at === 'dead'); }
+  /** The party that defeated it, or -1. */
+  killer(key: string): Side | -1 { const u = this.foes(key).find((x) => x.at === 'dead'); return u ? ((this.s.scen.$kills as Record<string, Side> | undefined)?.[u.id] ?? -1) : -1; }
+  /** Total HP that a party took from one combatant. */
+  dealt(side: Side, key: string): number { let n = 0; const ids = new Set<Uid>(this.foes(key).map((u) => u.id)); for (const k in this.s.damage) { const [by, to] = k.split('>').map(Number); if (ids.has(to) && this.s.units[by]?.side === side) n += this.s.damage[k]; } return n; }
+  /** A number that the scenario's rules keep. */
+  n(key: string): number { return Number(this.s.scen[key] ?? 0); }
+  /** Coin Value of a party so far: coins and list prices, of these kinds only if any are named. */
+  worth(side: Side, ...kinds: string[]): number { return account(this.s, side, kinds); }
+  /** Total HP left to a party. */
+  hp(side: Side): number { return this.heroes(side).reduce((n, u) => n + (on(u) || u.at === 'escaped' ? Math.max(0, u.hp) : 0), 0); }
+}
+export const account = (s: State, side: Side, kinds: string[] = []): number => ((party(s, side)?.coins ?? []) as Coin[]).reduce((n, c) => n + (!kinds.length || kinds.includes(c.kind ?? 'other') ? c.n + (c.worth ?? 0) : 0), 0);
+const pays = (c: Coin): number => c.n;
+
+/* ------------------------------------------------------------- the reckoning */
+
+/** Which Secondary Objectives has the party completed? One is when the party first gains any of its Reward (14841). */
+export function secondaryDone(s: State, id: string): boolean {
+  if ((s.scen.$sec as Record<string, Json> | undefined)?.[id] !== undefined || SCN.secondaries.get(id)?.hazard) return true;
+  return s.parties.some((p) => ((p?.coins ?? []) as Coin[]).some((c) => c.ent === id));
+}
+export interface Line { why: string; n: number; worth?: number; items?: Coin['items']; kind?: string; ent?: string; kept: boolean }
+/** 10.5.11: what is banked, line by line. */
+function settle(s: State, side: Side, keep: (c: Coin) => boolean, part = 1): { coins: number; items: NonNullable<Coin['items']>; lines: Line[]; cut: number } {
+  const lines: Line[] = [], items: NonNullable<Coin['items']> = [];
+  let n = 0;
+  for (const c of (party(s, side)?.coins ?? []) as Coin[]) {
+    const kept = c.banked || keep(c);
+    c.banked = kept;
+    if (kept) { n += pays(c); items.push(...(c.items ?? []).map((x) => ({ ...x }))); }
+    lines.push({ why: c.why, n: c.n, ...(c.worth ? { worth: c.worth } : {}), ...(c.items ? { items: c.items } : {}), ...(c.kind ? { kind: c.kind } : {}), ...(c.ent ? { ent: c.ent } : {}), kept });
+  }
+  const all = part === 1 ? n : Math.floor(n * part);
+  return { coins: all, items, lines, cut: n - all };
+}
+const OUT = ['loot', 'objective'];
+/** Writes the result: grade, why, and each party's account. */
+export function finishWith(g: G, winner: Side | -1, grade: string, why: string): void {
+  const s = g.s;
+  if (s.scen.$over) return;
+  const pve = s.opts.mode === 'pve';
+  const acc = SIDES.map((x) => {
+    if (!party(s, x)) return null;
+    if (!pve) return settle(s, x, () => grade !== 'conceded' || x === winner);
+    return settle(s, x, (c) => (grade === 'major' || grade === 'costly' ? true : grade === 'withdrawal' ? OUT.includes(c.kind ?? '') : false), grade === 'costly' ? 3 / 4 : 1);
+  });
+  const o: Outcome = { winner, grade, why, coins: [acc[0]?.coins ?? 0, acc[1]?.coins ?? 0], detail: { accounts: acc as unknown as Json, secondaries: ((s.scen.sec ?? []) as string[]).map((id) => ({ id, done: secondaryDone(s, id) })) as unknown as Json, round: s.round } };
+  conclude(g, o);
+}
+/** The whole look at the adventure: does it end now, and how? */
+export function verdict(g: G, atEnd: boolean): void {
+  const s = g.s, def = DEF.of(s);
+  if (!def || s.scen.$over || s.phase === 'setup' || !s.parties[0]) return;
+  const j = new J(s, def, atEnd), fail = s.scen.$fail as string | undefined;
+  if (j.pve) {
+    if (fail) return finishWith(g, -1, 'catastrophe', fail);
+    const done = def.judge.done(j), out = j.out(0).length;
+    if (done && out >= j.need) { def.judge.pay?.(j); s.scen.$paid = 1; const all = ((s.scen.sec ?? []) as string[]).every((id) => secondaryDone(s, id)); return finishWith(g, 0, all ? 'major' : 'costly', all ? 'The objective is complete, and so is every Secondary Objective.' : 'The objective is complete, and a Secondary Objective is not.'); }
+    if (j.left(0).length === 0) {
+      if (j.escaped(0).length > 0) return finishWith(g, -1, 'withdrawal', done ? 'Too few Heroes left by the scenario\'s own route.' : 'Every Hero who still stood has left the battlefield.');
+      if (!mayRecover(s, 0)) return finishWith(g, -1, 'catastrophe', 'Every Hero has fallen.');
+      return;
+    }
+    const lost = done ? null : def.judge.lost?.(j) ?? null;
+    if (lost) return finishWith(g, -1, 'catastrophe', lost);
+    if (done && out + j.left(0).length + j.heroes(0).filter((u) => u.hp <= 0 && on(u)).length < j.need) return finishWith(g, -1, 'catastrophe', 'Too few Heroes are left to meet the extraction requirement.');
+    if (j.last) return finishWith(g, -1, 'catastrophe', `Round ${def.rounds} is over, and ${done ? 'too few Heroes have been extracted' : 'the objective is not complete'}.`);
+    return;
+  }
+  const why = def.judge.ends?.(j) ?? (j.sides().every((x) => j.gone(x)) ? 'No Hero is left on the battlefield.' : j.last ? `Round ${def.rounds} is over.` : null);
+  if (why === null) return;
+  def.judge.pay?.(j);
+  const w = def.judge.winner?.(j) ?? null;
+  if (w === 0 || w === 1) return finishWith(g, w, 'win', why);
+  const total = SIDES.map((x) => (party(s, x) ? def.judge.total?.(j, x) ?? j.worth(x) : -1));
+  if (total[0] !== total[1]) return finishWith(g, total[0] > total[1] ? 0 : 1, 'win', why);
+  const t = SIDES.map((x) => (party(s, x) ? def.judge.tie(j, x) : -1));
+  finishWith(g, t[0] === t[1] ? -1 : t[0] > t[1] ? 0 : 1, t[0] === t[1] ? 'draw' : 'win', why);
+}
+const plain = JUDGE.fallen;
+JUDGE.check = (g) => verdict(g, false);
+JUDGE.fallen = (g) => { if (DEF.of(g.s)) verdict(g, false); else plain(g); };
+JUDGE.round = (g) => verdict(g, true);
+/** What a scenario's progress panel shows. */
+export function progress(s: State): { label: string; n: number; of?: number; side?: Side }[] {
+  const def = DEF.of(s);
+  return def?.judge.progress?.(new J(s, def)) ?? [];
+}
+/** What would happen if this Hero left now: for the warning on the button. */
+export function leavingEnds(s: State, u: Uid): string | null {
+  const def = DEF.of(s);
+  if (!def || s.opts.mode !== 'pve') return null;
+  const j = new J(s, def), rest = j.left(0).filter((x) => x.id !== u);
+  if (!rest.length) return def.judge.done(j) ? null : 'The adventure ends as a Withdrawal.';
+  return def.judge.done(j) && j.out(0).length + 1 >= j.need ? 'The adventure ends with your victory. Whatever the others still carry is lost.' : null;
+}
