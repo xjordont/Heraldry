@@ -317,7 +317,7 @@ defOps({
       const src = openSrc(g, { k: 'hazard', by: -1, ent: 'rule.2-9-4', name: h.name ?? ft.name, noDodge: true, tg: [u.id], aff: [u.id] });
       f.v.sid = src.id; f.step = 2;
       const t = terms(h.roll, h.type ?? 'blunt', ectx(g, ctx({ self: u.id })));
-      g.push('harm', { u: -1, sid: src.id, tg: [u.id], base: t.base, flat: t.flat });
+      g.push('harm', { u: -1, sid: src.id, tg: [u.id], base: t.base, flat: t.flat, plain: true });
       return;
     }
     take(f);

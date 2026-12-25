@@ -9,6 +9,7 @@ import { buildRoll, pool, terms, type Rolled, type RollSpec } from './roll.ts';
 import { abilityMod, addCond, attach, detach, endCond, hasTrait, helpless, human, isEnemy, isOffhand, profile, reachOf, ready, swimming, touchUsed, until, type Prof } from './unit.ts';
 import { cond } from './unit.ts';
 import { adj, dist, higherThan, ignoresInvisible, reaches, unseen, view } from './space.ts';
+import { AUTO } from './target.ts';
 import type { Choice, DmgType, Src, State, Uid, Unit } from './types.ts';
 
 export type How = 'melee' | 'ranged' | 'thrown';
@@ -215,6 +216,13 @@ defOps({
         src!.tg = [...a.t]; src!.aff = [...a.t];
         if (!src!.damaging) { f.step = 9; a.i = 0; return; }
         f.step = 4; a.k = 0; a.first = true; a.rolls = [];
+        // One target of several suffers the poison, chosen before the roll (7.14.1).
+        if (a.t.length > 1 && !a.nat && [a.w, a.w2].some((w: number | undefined) => w !== undefined && u.weapons[w]?.coat)) {
+          f.step = 20;
+          if (human(u.side)) return g.ask(u.side, 'units', u.id, 'Which target does the coating affect?', a.t.map((t: Uid): Choice => ({ id: String(t), label: s.units[t].name, u: t })), { ent: 'rule.7-14-1', ctx: { sid: a.sid } });
+          f.v.$ = AUTO.units(g, u, a.t, 1, 'Coating').map(String);
+          return;
+        }
       }
       // falls through
       case 4: {
@@ -231,6 +239,7 @@ defOps({
         g.push('luck', { who, title: `${src!.name}: ${a.rolls.map((x: any) => roman(x.r)).join(' or ')}`, k: 'damage', r: a.rolls.map((x: any) => x.r), u: u.id, sid: a.sid });
         return;
       }
+      case 20: { (src!.v ??= {}).coatOn = Number((take(f) as string[])[0]); f.step = 4; return; }
       case 5: {
         const l = take(f);
         if (typeof l === 'number' && l >= 0) { src!.luck = true; f.step = 4; return; }

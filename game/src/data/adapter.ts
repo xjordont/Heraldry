@@ -94,6 +94,9 @@ export function adapt(raw: Raw): Adapted {
     if (e.startsWith('gear.')) return SLOT[gear.get(e)?.slot as string] ?? null;
     return e === 'trinket.8' ? 'ring' : e === 'trinket.10' ? 'hands' : null;
   };
+  // 3400 names potions, poisons, scrolls, and Bandages. Gear that is hung, placed, thrown, or driven in is expended too (R-37).
+  const LEFT_BEHIND = new Set(['gear.bell', 'gear.caltrops', 'gear.candles', 'gear.holy-water', 'gear.snare', 'gear.oil', 'gear.spikes-iron']);
+  const usesOf = (e: string): number => { if (/^(pot|psn|scr)\./.test(e)) return 1; const g = gear.get(e); return g && (g.consumable || LEFT_BEHIND.has(e)) ? Number(g.qty ?? 1) : 0; };
   const itemRules = (it: ItemInst): string[] => memo('r', it, () => {
     const out = new Set<string>();
     for (const p of [weapon(it), armour(it), shield(it)]) if (p) for (const r of p.rules) out.add(r);
@@ -176,7 +179,7 @@ export function adapt(raw: Raw): Adapted {
   const need = <T>(m: Map<string, T>, id: string, what: string): T => { const v = m.get(id); if (!v) throw new Error(`No ${what} "${id}"`); return v; };
 
   const db: EngineDb = {
-    weapon, armour, shield, slotOf, itemRules,
+    weapon, armour, shield, slotOf, usesOf, itemRules,
     nat: (id) => need(attacks, id, 'natural attack'),
     power: (id) => need(pw, id, 'Power'),
     scroll: (id) => sc.get(id) ?? null,

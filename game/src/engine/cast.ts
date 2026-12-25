@@ -354,7 +354,7 @@ defOps({
         if (k.luck) { u.luck -= k.luck; g.emit('luck', { u: u.id, was: u.luck + k.luck, now: u.luck }); }
         if (sp.limit) touchUsed(u, limitKey(sp.limit, a.r));
         if (!sp.cost.ap && sp.cost.ap !== undefined) touchUsed(u, `act:free:${a.r}`);
-        if (a.item !== undefined) { const it = u.items[a.item]; if (/^(pot|psn|gear)\./.test(it.e) || it.slot === 'consumable') { it.q--; g.emit('item', { u: u.id, k: 'used', e: it.e, n: 1 }); } g.fire('itemUsed', { u: u.id, src: n.id, e: { kind: it.e } }); }
+        if (a.item !== undefined) { const it = u.items[a.item]; const full = D.usesOf(it.e); if (full) { const left = (it.charges ?? full) - 1; if (left > 0) it.charges = left; else { it.q--; delete it.charges; } g.emit('item', { u: u.id, k: 'used', e: it.e, n: 1 }); } g.fire('itemUsed', { u: u.id, src: n.id, e: { kind: it.e } }); }
         f.step = 1;
         if (k.hp) g.push('lose', { u: u.id, n: k.hp, self: 1, sid: -1, why: act.name, ent: act.ent });
         return;

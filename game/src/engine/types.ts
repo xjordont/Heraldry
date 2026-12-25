@@ -619,7 +619,7 @@ export interface Sel {
 export type ActionDecl =
   | { k: 'move'; mode: 'walk' | 'fly' | 'swim'; path: PathStep[] }
   | { k: 'shift'; path: PathStep[] }
-  | { k: 'attack'; w: number; w2?: number; nat?: string; how: 'melee' | 'ranged' | 'thrown'; t: Uid[]; sweep?: boolean; two?: boolean; opts?: string[]; coatOn?: Uid }
+  | { k: 'attack'; w: number; w2?: number; nat?: string; how: 'melee' | 'ranged' | 'thrown'; t: Uid[]; sweep?: boolean; two?: boolean; opts?: string[] }
   | { k: 'push'; t: Uid }
   | { k: 'trip'; w: number; t: Uid; ab: 'STR' | 'DEX' }
   | { k: 'power'; p: string; sel: Sel[]; emp?: number; opts?: string[] }
@@ -707,7 +707,16 @@ export type QKey =
   // Monsters
   | 'priority' | 'perception' | 'noAiSteps' | 'noWake'
   // rewards and campaign numbers that a battle consults
-  | 'coins' | 'treasureAdv' | 'custom';
+  | 'coins' | 'treasureAdv'
+  /** Named: actions the holder cannot take ('push trip', 'item', 'ability', 'free', ...). See docs/EFFECTS.md. */
+  | 'noUse'
+  /** Named: what the holder cannot gain ('ap', 'nrg', 'luck', 'thp'). HP is noHeal. */
+  | 'noGain'
+  /** The holder does not count for objectives: contesting, claiming, and holding (10.5). */
+  | 'noContest'
+  // the coating on a weapon (7.14): damage that joins the attack after mitigation
+  | 'venom'
+  | 'custom';
 
 export interface Mod {
   q: QKey;
@@ -732,7 +741,9 @@ export type Hook =
   | 'moveStart' | 'moveStep' | 'moveEnd' | 'enters' | 'leaves' | 'forcedEnd' | 'collided' | 'fell' | 'teleported'
   | 'condGained' | 'condEnded' | 'hiddenLost' | 'dodged' | 'blocked' | 'parried' | 'reactionUsed' | 'apSpent'
   | 'interacted' | 'pickedUp' | 'dropped' | 'claimed' | 'extracted' | 'itemUsed' | 'scrollRead' | 'woke' | 'summoned' | 'placed'
-  | 'attached' | 'removed';
+  | 'attached' | 'removed'
+  /** The coating of a weapon has taken effect on a target (7.14). `self` is the attacker. */
+  | 'venomed';
 
 export interface Trigger {
   at: Hook;

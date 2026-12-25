@@ -61,6 +61,8 @@ export interface EngineDb {
   /** Rule paths that work while the item is equipped, or while it is carried when it has no slot (gear and trinkets). */
   itemRules(it: ItemInst): string[];
   slotOf(it: ItemInst): Slot | 'hands' | 'ring' | null;
+  /** Uses in one of these: 0 for what is never expended, 5 for a pack of five Candles. */
+  usesOf(e: string): number;
   power(id: string): PowerProfile;
   scroll(id: string): PowerProfile | null;
   /** Size and footprint of a Summon, Monster, Hireling, or NPC profile. */
@@ -112,7 +114,7 @@ export interface ActorProfile {
 }
 
 const none = (what: string) => (): never => { throw new Error(`No data loaded: ${what}`); };
-export let D: EngineDb = { weapon: none('weapon'), armour: none('armour'), shield: none('shield'), nat: none('nat'), itemRules: () => [], slotOf: () => null, power: none('power'), scroll: none('scroll'), profile: none('profile'), name: (id) => id, hero: none('hero'), access: () => null };
+export let D: EngineDb = { weapon: none('weapon'), armour: none('armour'), shield: none('shield'), nat: none('nat'), itemRules: () => [], slotOf: () => null, usesOf: () => 1, power: none('power'), scroll: none('scroll'), profile: none('profile'), name: (id) => id, hero: none('hero'), access: () => null };
 export const setDb = (d: EngineDb): void => { D = d; };
 
 export const itemKey = (it: ItemInst): string => `${it.e}|${it.qual?.join() ?? ''}|${it.plus ?? 0}`;

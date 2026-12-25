@@ -139,7 +139,7 @@ export class Table {
   }
   private took(s: State, ev: Ev[]): void { this.s = s; this.last = ev; this.ev.push(...ev); this.settle(); }
   /** Events of a kind, from all so far. */
-  evs(k: string): Ev[] { return this.ev.filter((e) => e.k === k); }
+  evs(k: string): Ev[] { return this.ev.filter((e) => e.t === k); }
 
   /** Starts an activation. Everyone else keeps their AP. */
   start(who: string | Uid, x: Record<string, unknown> = {}): this {

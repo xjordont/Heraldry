@@ -145,7 +145,7 @@ export function objectChoices(s: State, u: Unit, t: TargetSpec, c: Ctx): number[
 }
 export function itemChoices(s: State, u: Unit, t: TargetSpec, c: Ctx): number[] {
   const f = t.if ? compile(t.if) : null, e = lookCtx(s, c);
-  return u.items.map((_, i) => i).filter((i) => { const it = u.items[i]; return it.q > 0 && (!f || !!f({ ...e, names: { ...e.names, item: i, ikey: it.e, slot: it.slot ?? '' } })); });
+  return u.items.map((_, i) => i).filter((i) => { const it = u.items[i]; return it.q > 0 && (!f || !!f({ ...e, names: { ...e.names, item: i, ikey: it.e, slot: it.slot ?? '', held: u.weapons.some((w) => w.i === i) ? 1 : 0 } })); });
 }
 /** Is there any legal way to make every choice? */
 export function selAny(s: State, u: Unit, specs: TargetSpec[], c: Ctx, sels: Sel[] = []): boolean {

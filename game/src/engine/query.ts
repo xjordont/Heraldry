@@ -129,7 +129,7 @@ export interface QCtx { src?: Src | null; tgt?: Uid; by?: Uid; e?: Record<string
 export interface Applied { m: CMod; en: Entry; c: ECtx }
 
 /** Keys that describe one attack: a weapon's own rules only speak for attacks with that weapon. */
-const PER_WEAPON = new Set<QKey>(['dmg', 'dmgAdv', 'dmgDis', 'noAdv', 'noDis', 'baseDice', 'bonusDice', 'dieStep', 'critOn', 'noCrit', 'noExplode', 'ignoreAv', 'ignoreCover', 'ignoreResist', 'ignoreElev', 'noChain', 'dmgType', 'setDie', 'rerollOnes', 'bumpDie', 'maxDie', 'range', 'rangeSet', 'reach']);
+const PER_WEAPON = new Set<QKey>(['venom', 'dmg', 'dmgAdv', 'dmgDis', 'noAdv', 'noDis', 'baseDice', 'bonusDice', 'dieStep', 'critOn', 'noCrit', 'noExplode', 'ignoreAv', 'ignoreCover', 'ignoreResist', 'ignoreElev', 'noChain', 'dmgType', 'setDie', 'rerollOnes', 'bumpDie', 'maxDie', 'range', 'rangeSet', 'reach']);
 const usedKey = (once: string, path: string): string => `${once}:${path}`;
 
 export function mods(s: State, q: QKey, id: Uid, c: QCtx = {}): Applied[] {

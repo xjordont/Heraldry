@@ -289,7 +289,9 @@ function collect(g: G, h: Hook, c: HookCtx, only = false): Fired[] {
       if (hold.id === c.u && hold.hp <= 0 && !LATE.has(h)) continue;
       if (ref.aura) { if (!subj || !(crossing ? crosses(s, h, subj, c.e!.trail as Sq[], (x) => auraHas(s, ref, x)) : auraHas(s, ref, subj))) continue; } else if (subj ? !relates(s, t.who, hold, subj) : t.who === 'self' && c.u >= 0) continue;
     } else if (en.z !== undefined) { if (!subj || !(crossing ? crosses(s, h, subj, c.e!.trail as Sq[], (x) => SPACE.inZone(s, x, en.z!)) : SPACE.inZone(s, subj, en.z))) continue; if (danger(en)) { if (subj.used[`mv:${en.inst!.id}`] || flag(s, 'ignoreHazard', subj.id, { e: { kind: en.r.name } })) continue; } } else if (subj && t.who !== 'any' && t.who !== 'self' && en.own >= 0 && !relates(s, t.who, s.units[en.own], subj)) continue;
-    const cc = trigCtx(t, en, c);
+    // A rule printed on a weapon or a natural attack speaks for that weapon alone.
+    if (OWN_ATTACK.has(h) && hold && hold.id === c.u && !ref.aura && (en.wi >= 0 || en.nat) && src && (src.k !== 'attack' || (en.nat ? src.nat !== en.nat : src.weapon !== en.wi))) continue;
+    const cc = trigCtx(t, en, en.wi >= 0 ? { ...c, e: { ...c.e, wi: en.wi } } : c);
     const ex: ECtx = { ...ectx(g, cc), src };
     if (t.within && hold && subj && hold.id !== subj.id && !SPACE.near(s, hold, subj, Number(t.within(ex)), false)) continue;
     const key = t.once ? limitKey(t.once, t.path) : '';
@@ -309,6 +311,7 @@ function trigCtx(t: CTrig, en: Entry, c: HookCtx): Ctx {
   const zoneLike = en.u < 0;
   return ctx({ self: zoneLike ? c.u : self, own: en.own >= 0 ? en.own : self, it: c.u, tgt: c.tgt ?? (c.u !== self ? c.u : -1), by: c.by ?? (en.u >= 0 && c.u !== self ? c.u : -1), src: c.src ?? -1, e: c.e, v: en.inst?.v, ent: en.r.ent, ...(zoneLike || t.path.includes('#aura.') || CLOCK.has(t.at) ? { rec: 1 as const } : {}) });
 }
+const OWN_ATTACK = new Set<Hook>(['attackDeclared', 'attackRolled', 'attackCrit', 'attackMissed', 'attackDamaged', 'attackDone', 'dealtDamage', 'defeats']);
 const CLOCK = new Set<Hook>(['roundStart', 'roundEnd', 'actStart', 'actEnd', 'monsterPhaseStart', 'monsterPhaseEnd', 'partyPhaseStart', 'partyPhaseEnd', 'moveEnd', 'enters', 'leaves']);
 /** Is anything listening, among rules and commitments? */
 export function listens(s: State, h: Hook): boolean {

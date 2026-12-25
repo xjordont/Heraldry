@@ -7,7 +7,7 @@ import { party, putAt, soon } from './battle.ts';
 import { canPlace, footprint, nearestPlaces } from './geom.ts';
 import { G2, dist, distTo, losToSq, occ, on } from './space.ts';
 import { leave } from './hp.ts';
-import { ability } from './query.ts';
+import { ability, touch } from './query.ts';
 import { human } from './unit.ts';
 import { wakeCheck, wakeGroup } from './move.ts';
 import type { Ctx } from './flow.ts';
@@ -93,6 +93,12 @@ defOps({
     }
     g.pop(made);
   },
+  /** Coats a weapon in the hands with the item being used, or with the rule named in `a.rule` (7.14.1). The new coating replaces the old one. */
+  'x:coat'(g, f) {
+    const s = g.s, c = f.v.c as Ctx, a = f.v.a as { rule?: string }, u = s.units[c.self], i = c.sel?.[0]?.o?.[0] ?? -1;
+    g.drop();
+    coat(g, u, i, a.rule ?? c.ent ?? '', c.own);
+  },
   'x:takeItem'(g, f) {
     const s = g.s, c = f.v.c as Ctx, u = s.units[c.self], o = s.objs.find((x) => x.id === c.names?.obj);
     g.drop();
@@ -102,4 +108,13 @@ defOps({
     g.emit('pickup', { u: u.id, obj: o.id, name: o.name });
   },
 });
+/** Puts a coating on the weapon that is item `i` of a combatant. It expires at the end of the round (7.14.1). */
+export function coat(g: G, u: Unit, i: number, rule: string, by: Uid): boolean {
+  const w = u.weapons.find((x) => x.i === i);
+  if (!w || !C.rules.has(rule)) return false;
+  w.coat = { r: rule, by, until: { t: 'roundEnd', r: g.s.round } };
+  touch(g.s);
+  g.emit('item', { u: u.id, k: 'coated', e: C.rule(rule).ent, on: w.w });
+  return true;
+}
 export { C };

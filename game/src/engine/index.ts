@@ -39,6 +39,8 @@ export function init(raw: Raw, b: Batches = {}): string[] {
   c.load(CORE);
   c.load(DATA.params);
   for (const [, x] of b.effects ?? []) c.load(x as EffectFile);
+  // Every poison is applied in the same way: 1 AP, and one weapon in the hands (7.14.1).
+  for (const id of c.names.keys()) if (id.startsWith('psn.') && c.rules.has(id) && !c.uses.has(id)) c.uses.set(id, c.addAct(`${id}#use`, id, { id: 'use', cost: { ap: 1 }, harmful: false, target: [{ t: 'item', if: "n('held') == 1", label: 'Choose the weapon to coat' }], do: [{ op: 'custom', fn: 'coat' }] }));
   return c.problems;
 }
 

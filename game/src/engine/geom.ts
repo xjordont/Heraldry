@@ -335,7 +335,10 @@ export const fits = (g: Grid, sq: Sq, sz: SizeCode): boolean => stance(g, sq, sz
 
 /* --------------------------------------------------------------- occupancy */
 
-/** Who stands where. Built once for a position, and patched with `occLift` and `occPut` while someone moves. One combatant for each square of the map (R-32). */
+/**
+ * Who stands where. Built once for a position, and patched with `occLift` and `occPut` while someone moves.
+ * Each square of the map holds one combatant at most, whatever the heights, as it has one standing surface (R-32).
+ */
 export interface Occ {
   /** Combatant on each square, or -1. */
   who: Int16Array;

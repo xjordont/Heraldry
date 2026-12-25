@@ -406,7 +406,7 @@ defOps({
         case 'spot': pay('spot', { name: 'Spot', tgt: a.t }); f.step = 30; g.push('check', { u: u.id, ab: ['INT', 'SPI'], kind: 'spot', why: 'Spot', ent: 'act.spot', sight: true, vs: a.t }); return;
         case 'reload': { pay('reload', { name: 'Reload' }); const w = u.weapons[a.w]; w.spent = false; const it = u.items[w.i]; if (it) delete it.spent; touch(s); g.emit('item', { u: u.id, k: 'reloaded', e: w.w }); return; }
         case 'wake': pay('interact', { name: 'Wake an ally', tgt: a.t }); endCond(g, s.units[a.t], 'sleeping', { why: 'woken', explicit: true, by: u.id }); return;
-        case 'bandage': { pay('interact', { name: 'Treat a Severed Artery', tgt: a.t }); const it = u.items[a.i]; it.q--; g.emit('item', { u: u.id, k: 'used', e: it.e, n: 1 }); f.step = 40; g.push('check', { u: u.id, ab: 'INT', kind: 'check', why: 'Bandages', ent: 'inj.2', vs: a.t }); return; }
+        case 'bandage': { pay('interact', { name: 'Treat a Severed Artery', tgt: a.t }); const it = u.items[a.i]; if (it.e === 'gear.bandages') it.q--; g.emit('item', { u: u.id, k: 'used', e: it.e, n: 1 }); f.step = 40; g.push('check', { u: u.id, ab: 'INT', kind: 'check', why: 'Bandages', ent: 'inj.2', vs: a.t }); return; }
         case 'gear': { const h: Hands = { main: a.main, off: a.off, both: a.both }; if (!s.rules.freeGear) pay('interact', { name: 'Change what you hold' }); hold(g, s, u, h); return; }
         case 'drop': {
           const it = u.items[a.i];

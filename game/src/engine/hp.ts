@@ -111,6 +111,41 @@ function parryRoll(g: G, u: Unit, w: number): { total: number; fumble: boolean; 
 /** 5.5.3: only Martial Supremacy, or a rule that says so, adds dice to a Parry. */
 const parryCounts = (m: Applied): boolean => /martial-supremacy/.test(m.en.r.ent) || !!m.en.r.spec.tags?.includes('parry');
 
+const venomOk = (g: G, a: Record<string, any>, u: Unit, p: string): boolean => { const t = C.trigs.get(p.slice(0, -3)); return !t?.if || !!t.if({ s: g.s, self: a.by, tgt: u.id, by: a.by, own: a.by, it: u.id, src: g.srcOpt(a.sid), e: { n: a.venom.n, poison: a.venom.poison, zero: a.zero ? 1 : 0, crit: a.crit ? 1 : 0 } }); };
+/** The coating on the attacker's weapon joins the damage of an attack that still deals at least 1 (7.14.1). */
+function coating(g: G, u: Unit, src: Src, a: Record<string, any>): void {
+  const s = g.s, by = s.units[a.by], w = src.weapon === undefined ? undefined : by.weapons[src.weapon], k = w?.coat;
+  if (!w || !k || (src.v?.coatOn !== undefined && src.v.coatOn !== u.id)) return;
+  const rule = C.rules.get(k.r);
+  if (!rule) return;
+  const c = { src, tgt: u.id, by: a.by }, xs = mods(s, 'venom', a.by, c).filter((m) => m.en.wi === src.weapon && m.en.r.path === k.r);
+  const poison = k.r.startsWith('psn.'), immune = poison && !!named(s, 'immune', u.id, 'poison', { src, tgt: a.by, by: a.by, e: { type: 'poison' } });
+  w.coat = null; touch(s);
+  g.emit('item', { u: a.by, k: 'coat', e: rule.ent, on: u.id, src: a.sid });
+  const plus = sum(s, 'custom', k.by, { src, tgt: u.id, e: { k: 'venom', ent: rule.ent } }), burst = flag(s, 'custom', k.by, { src, tgt: u.id, e: { k: 'poisonExplodes' } });
+  const got: { type: DmgType; raw: number; av: number; red: number; mult: number; n: number }[] = [];
+  xs.forEach((m, i) => {
+    const type = (m.m.type ?? 'poison') as DmgType;
+    let n = m.m.dice ? rollNumber(g, String(m.m.raw), rule.name, m.c, { u: a.by, ent: rule.ent }, { ...(burst && type === 'poison' ? { explode: true } : {}), ...(flag(s, 'custom', a.by, { src, tgt: u.id, e: { k: 'venomAdv', ent: rule.ent } }) ? { adv: true } : {}) }) : amount(m);
+    if (i === 0) n += plus;
+    if (n > 0) got.push({ type, raw: n, av: 0, red: 0, mult: 1, n });
+  });
+  // Flat reduction that this attack has not used up yet, the most restricted first; then Immune, Resistant, and Vulnerable.
+  const cut = (n: number, types: string[] | null, why: string): number => { let left = n; for (const p of got) if (p.n > 0 && left > 0 && (!types || types.includes(p.type))) { const x = Math.min(p.n, left); p.n -= x; p.red += x; left -= x; } if (n > left) g.emit('note', { k: 'reduced', u: u.id, src: a.sid, n: n - left, why }); return n - left; };
+  for (const m of mods(s, 'reduce', u.id, c).filter((x) => x.m.type !== 'half').sort((x, y) => (x.m.type ? 0 : 1) - (y.m.type ? 0 : 1))) {
+    const types = m.m.type ? m.m.type.split(' ') : null;
+    if (!got.some((p) => p.n > 0 && (!types || types.includes(p.type)))) continue;
+    const had = a.kept?.[m.m.path], n = had !== undefined ? had : m.m.dice ? rollNumber(g, String(m.m.raw), m.en.r.name, m.c, { u: u.id, ent: m.en.r.ent }) : amount(m);
+    if (cut(n, types, m.en.r.name) && had === undefined) spend(s, [m]);
+  }
+  if (src.pool[u.id]) for (const d of src.rx) if (d.k === 'reduce' && (d.for === u.id || d.v?.area || d.for < 0)) { src.pool[u.id] -= cut(src.pool[u.id], (d.v?.types as string[] | null) ?? null, C.reacts.get(d.r)!.name); break; }
+  for (const p of got) { const m = mult(s, u, p.type, src, a.by); p.mult = m.m; p.n = Math.floor(p.n * m.m); }
+  a.parts.push(...got);
+  const n = got.reduce((x, p) => x + p.n, 0);
+  a.final += n; a.rawAll += got.reduce((x, p) => x + p.raw, 0);
+  a.venom = { ent: rule.ent, n, poison: got.reduce((x, p) => x + (p.type === 'poison' ? p.n : 0), 0), progs: immune ? [] : rule.on.filter((t) => t.at === 'venomed').map((t) => t.prog) };
+}
+
 defOps({
   /** One combatant defends against, mitigates, and suffers damage from one roll. Result: DmgResult. */
   dmg(g, f) {
@@ -175,8 +210,8 @@ defOps({
         // Other flat reductions, the most restricted first.
         const cut = (n: number, types: string[] | null, why: string): number => { let left = n; for (const p of parts) if (p.n > 0 && left > 0 && (!types || types.includes(p.type) || (types.includes('physical') && PHYSICAL.has(p.type)))) { const k = Math.min(p.n, left); p.n -= k; p.red += k; left -= k; } if (n > left) g.emit('note', { k: 'reduced', u: u.id, src: a.sid, n: n - left, why }); return n - left; };
         const reds = mods(s, 'reduce', u.id, { src, tgt: a.by, by: a.by }).sort((x, y) => (x.m.type ? 0 : 1) - (y.m.type ? 0 : 1));
-        const used: Applied[] = [];
-        for (const m of reds) { if (!parts.some((p) => p.n > 0)) break; const n = m.m.dice ? rollNumber(g, String(m.m.raw), m.en.r.name, m.c, { u: u.id, ent: m.en.r.ent }) + (m.en.inst?.v?.['+reduce'] ?? 0) : amount(m); if (cut(n, m.m.type ? m.m.type.split(' ') : null, m.en.r.name)) used.push(m); }
+        const used: Applied[] = [], kept: Record<string, number> = {};
+        for (const m of reds) { if (!parts.some((p) => p.n > 0)) break; const n = m.m.dice ? rollNumber(g, String(m.m.raw), m.en.r.name, m.c, { u: u.id, ent: m.en.r.ent }) + (m.en.inst?.v?.['+reduce'] ?? 0) : amount(m); const k = cut(n, m.m.type ? m.m.type.split(' ') : null, m.en.r.name); if (k) { used.push(m); kept[m.m.path] = n - k; } }
         spend(s, used);
         a.reds = [];
         if (src) src.rx.forEach((d, i) => {
@@ -191,13 +226,14 @@ defOps({
         for (const p of parts) if (p.n > 0) { const m = mult(s, u, p.type, src, a.by); p.mult = m.m; p.n = Math.floor(p.n * m.m); }
         const half = mods(s, 'reduce', u.id, { src, tgt: a.by, by: a.by, e: { k: 'half' } }).filter((m) => m.m.type === 'half');
         if (half.length) { for (const p of parts) p.n = Math.floor(p.n / 2); spend(s, half); }
-        a.parts = parts; a.final = parts.reduce((n, p) => n + p.n, 0); a.rawAll = raw.reduce((x, y) => x + y, 0);
+        a.kept = kept; a.parts = parts; a.final = parts.reduce((n, p) => n + p.n, 0); a.rawAll = raw.reduce((x, y) => x + y, 0);
         f.step = 4;
         for (const x of [...a.reds].reverse()) { const d = src!.rx[x.i], rr = C.reacts.get(d.r)!; g.push('prog', { c: ctx({ self: d.u, tgt: a.by, by: a.by, it: u.id, src: a.sid, e: { n: x.n } }), ps: [{ p: rr.prog!, i: 0 }] }); }
         return;
       }
       case 4: {
         take(f);
+        if (a.final > 0 && src?.k === 'attack' && a.by >= 0) coating(g, u, src, a);
         const n = a.final as number;
         if (src) src.dealt[u.id] = (src.dealt[u.id] ?? 0) + n;
         g.emit('damage', { u: u.id, by: a.by, src: a.sid, n, raw: a.rawAll, parts: a.parts, crit: a.crit, type: a.parts[0]?.type, ent: src?.ent });
@@ -215,6 +251,7 @@ defOps({
         // Universal slashing rider, then everything that waits for damage.
         if (a.crit && !a.plain && (src?.types[0] ?? type) === 'slashing' && u.at === 'in') addCond(g, u, 'bleeding', { by: a.by, ent: 'rule.5-3', src });
         const e = { n: a.final, type, types, zero: a.zero ? 1 : 0, crit: a.crit ? 1 : 0 };
+        for (const p of (a.venom?.progs as string[]) ?? []) if (venomOk(g, a, u, p)) g.then('prog', { c: ctx({ self: a.by, own: a.by, by: a.by, tgt: u.id, it: u.id, src: a.sid, ent: a.venom.ent, e: { ...e, n: a.venom.n, poison: a.venom.poison } }), ps: [{ p, i: 0 }] });
         g.fire('damaged', { u: u.id, by: a.by, tgt: a.by, src: a.sid, e });
         if (a.by >= 0) { g.fire('dealtDamage', { u: a.by, tgt: u.id, src: a.sid, e }); if (src?.k === 'attack') g.fire('attackDamaged', { u: a.by, tgt: u.id, src: a.sid, e }); }
         return;

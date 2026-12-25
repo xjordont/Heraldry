@@ -1,0 +1,22 @@
+[
+{"id": "psn.t1.basic-venom", "status": "implemented", "implementedBy": "lead"},
+{"id": "psn.t1.bitterroot-sap", "status": "implemented", "implementedBy": "lead"},
+{"id": "psn.t1.nerve-oil", "status": "implemented", "implementedBy": "lead"},
+{"id": "psn.t1.spidermilk-venom", "status": "implemented", "implementedBy": "lead"},
+{"id": "psn.t1.cloudcap-extract", "status": "implemented", "implementedBy": "lead"},
+{"id": "psn.t1.sicklethorn-resin", "status": "implemented", "implementedBy": "lead"},
+{"id": "psn.t1.carrion-kiss", "status": "implemented", "implementedBy": "lead"},
+{"id": "psn.t1.crowshade-oil", "status": "implemented", "implementedBy": "lead"},
+{"id": "psn.t1.feverleaf-essence", "status": "implemented", "implementedBy": "lead"},
+{"id": "psn.t1.mire-newt-venom", "status": "implemented", "implementedBy": "lead"},
+{"id": "psn.t1.rotgut-toxin", "status": "implemented", "implementedBy": "lead"},
+{"id": "psn.t1.salt-widow-venom", "status": "implemented", "implementedBy": "lead"},
+{"id": "psn.t1.ashmoth-dust", "status": "implemented", "implementedBy": "lead"},
+{"id": "psn.t1.blackbriar-sap", "status": "implemented", "implementedBy": "lead"},
+{"id": "psn.t1.toadspit-extract", "status": "implemented", "implementedBy": "lead"},
+{"id": "psn.t1.hookvine-milk", "status": "implemented", "implementedBy": "lead"},
+{"id": "psn.t1.pale-ichor", "status": "implemented", "implementedBy": "lead"},
+{"id": "psn.t1.grave-eel-slime", "status": "implemented", "implementedBy": "lead"},
+{"id": "psn.t1.hagthorn-resin", "status": "implemented", "implementedBy": "lead"},
+{"id": "psn.t1.greenadder-venom", "status": "implemented", "implementedBy": "lead"}
+]

@@ -14,7 +14,7 @@ import { inMelee } from './geom.ts';
 import { hideBlocked, G2, besideObj, dist, engaged, losToSq, occ, on, reaches, unseen, view } from './space.ts';
 import { goalNo, leavers, moveNo, moverOf, pathNo, speedOf, wakesBy, type Mode } from './move.ts';
 import { pathTo, reach, verifyPath, type Reach } from './path.ts';
-import { entries, flag, globals, hasCond, memo } from './query.ts';
+import { entries, flag, globals, hasCond, memo, mods } from './query.ts';
 import { dirChoices, itemChoices, lookCtx, maxOf, minOf, needsDir, objectChoices, selAny, selfOrigin, selHits, selNo, shapeOf, squareChoices, unitChoices, unitNo, relation } from './target.ts';
 import { abilityMod, attacksOf, condBlocked, freeAp, freeNrg, gear, hasTrait, helpless, isAlly, isEnemy, profile, reachOf, UNARMED } from './unit.ts';
 import { rangeOf } from './attack.ts';
@@ -365,7 +365,16 @@ export function actions(s: State, id: Uid): ActionButton[] {
   add('wait', 'other', 'Wait', b);
   return endButton(s, u, out);
 }
+/** A rule that takes an action away (key noUse). `free` is every action that costs 0 AP. */
+function useNo(s: State, u: Unit, kind: string, ap: number | undefined): No {
+  if (kind === 'end' || kind === 'drop') return null;
+  for (const k of ap === 0 ? [kind, 'free'] : [kind]) for (const m of mods(s, 'noUse', u.id)) if (String(m.m.raw).split(' ').includes(k)) return `${m.en.r.name} prevents that.`;
+  return null;
+}
+const KIND: Record<string, string> = { nat: 'attack', wake: 'interact', bandage: 'interact', gear: 'interact' };
+const kindOf = (u: Unit, id: string): string => { const [k, r] = id.split(':'); return k === 'item' && isScroll(u.items[Number(r)]?.e ?? '') ? 'scroll' : KIND[k] ?? k; };
 function endButton(s: State, u: Unit, out: ActionButton[]): ActionButton[] {
+  if (mods(s, 'noUse', u.id).length) for (const b of out) if (!b.no) { const no = useNo(s, u, kindOf(u, b.id), b.cost?.ap); if (no) b.no = no; }
   const end = u.spentAp > 0 || freeAp(u) <= 0 || helpless(s, u);
   out.push({ id: 'end', group: 'other', label: 'End activation', ent: 'rule.3-3-1', cost: { ap: 0 }, need: [], ...(end ? {} : { no: 'Spend at least 1 AP first. Wait is enough.' }) });
   return out;
@@ -395,6 +404,11 @@ function sumsToZero(s: State, u: Unit): boolean {
 /** Why this combatant cannot take that action now, or null. */
 export function actionNo(s: State, id: Uid, a: ActionDecl): No {
   const u = s.units[id], g = probe(s);
+  if (u && mods(s, 'noUse', id).length) {
+    const free = (a.k === 'ability' ? C.acts.get(a.r) : a.k === 'item' ? C.uses.get(u.items[a.i]?.e) : undefined)?.spec.cost.ap === 0;
+    const no = useNo(s, u, KIND[a.k] ?? a.k, free ? 0 : undefined);
+    if (no) return no;
+  }
   const T = (t: Uid): Unit | null => s.units[t] ?? null;
   if (a.k === 'end') return null;
   if (u.at === 'swallowed') { if (a.k === 'wait') return lack(u, apFor(s, u, 'wait')); if (a.k !== 'ability') return 'Not on the board.'; } else { const b = base(s, u); if (b) return b; }

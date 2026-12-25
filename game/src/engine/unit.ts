@@ -366,10 +366,11 @@ export function loseAp(g: G, u: Unit, n: number, why: string): number {
   if (k > 0) { u.ap -= k; if (u.apHeld > u.ap) u.apHeld = u.ap; g.emit('ap', { u: u.id, was: u.ap + k, now: u.ap, why, lost: true }); }
   return k;
 }
+const barsGain = (g: G, u: Unit, what: string, why: string): boolean => { if (!named(g.s, 'noGain', u.id, what)) return false; g.emit('note', { u: u.id, k: 'noGain', what, why }); return true; };
 export function gainAp(g: G, u: Unit, n: number, why: string, bonus: boolean): number {
   if (u.kind === 'monster') { shake(g, u, why); return 0; }
   if (bonus) { if (u.apBonus) { g.emit('note', { u: u.id, k: 'apBonus', why }); return 0; } u.apBonus = true; }
-  if (n <= 0) return 0;
+  if (n <= 0 || barsGain(g, u, 'ap', why)) return 0;
   u.ap += n;
   g.emit('ap', { u: u.id, was: u.ap - n, now: u.ap, why });
   return n;
@@ -383,12 +384,13 @@ export function spendNrg(g: G, u: Unit, n: number, why: string): void {
 }
 export function gainNrg(g: G, u: Unit, n: number, why: string): number {
   const was = u.nrg;
+  if (n > 0 && barsGain(g, u, 'nrg', why)) return 0;
   u.nrg = Math.max(was, Math.min(maxNrg(g.s, u), was + n));
   if (u.nrg !== was) g.emit('nrg', { u: u.id, was, now: u.nrg, why });
   return u.nrg - was;
 }
 export function giveThp(g: G, u: Unit, n: number, ent?: string): void {
-  if (n <= u.thp || u.hp <= 0 || u.at !== 'in') return;
+  if (n <= u.thp || u.hp <= 0 || u.at !== 'in' || barsGain(g, u, 'thp', ent ?? '')) return;
   g.emit('thp', { u: u.id, was: u.thp, now: n, ent });
   u.thp = n;
 }

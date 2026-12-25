@@ -169,13 +169,19 @@ export function terms(roll: string, type: DmgType, c: ECtx): { base: Term[]; fla
 }
 
 /** A plain rolled number: healing, HP loss, coins, Temporary HP. Logged as one roll. */
-export function rollNumber(g: G, roll: string | number, why: string, c: ECtx, x: Record<string, unknown> = {}): number {
+export function rollNumber(g: G, roll: string | number, why: string, c: ECtx, x: Record<string, unknown> = {}, how: { explode?: boolean; adv?: boolean } = {}): number {
   if (typeof roll === 'number') return roll;
   const e = dice(roll);
   let n = 0;
-  const ds: { d: number; r: number }[] = [];
+  const ds: { d: number; r: number; out?: boolean }[] = [];
   let mod = 0;
-  for (const d of e.dice) { const k = Math.max(0, Number(d.n(c))), sides = Number(d.sides(c)); for (let i = 0; i < k; i++) { const r = g.d(sides, why); ds.push({ d: sides, r }); n += r * d.sign; } }
+  for (const d of e.dice) { const k = Math.max(0, Number(d.n(c))), sides = Number(d.sides(c)); 
+    const got: number[] = [];
+    for (let i = 0; i < k + (how.adv && k ? 1 : 0); i++) got.push(g.d(sides, why));
+    if (how.adv && k) { const lo = got.indexOf(Math.min(...got)); ds.push({ d: sides, r: got[lo], out: true }); got.splice(lo, 1); }
+    for (const r of got) { ds.push({ d: sides, r }); n += r * d.sign; }
+    if (how.explode && sides > 1) for (let i = 0; i < got.length && got.length < 60; i++) if (got[i] === sides) { const r = g.d(sides, `${why} (explodes)`); got.push(r); ds.push({ d: sides, r }); n += r * d.sign; }
+  }
   for (const f of e.flat) mod += (Number(f.f(c)) || 0) * f.sign;
   n += mod;
   if (ds.length) g.emit('roll', { why, dice: ds, mod, total: n, expr: roll, ...x });

@@ -5,7 +5,7 @@ import { compile, dice, num, test, type ECtx } from './expr.ts';
 import { ASSAULT, SCAN, affords, costOf, ctx, dodgeArgs, dodgeResult, ectx, openSrc, rerollBelow, type CheckArgs, type CheckResult, type Ctx } from './flow.ts';
 import { cellsOf, terrKeyOf } from './geom.ts';
 import { AUTO_PATH, prone, teleSquares, wakeGroup } from './move.ts';
-import { ability, hasCond } from './query.ts';
+import { ability, hasCond, named } from './query.ts';
 import { rollNumber, terms } from './roll.ts';
 import { area, dist, moved, on, zoneCells } from './space.ts';
 import { AUTO, keepsTgt, lookCtx, maxOf, resolveWho, shapeOf, squareChoices, unitChoices } from './target.ts';
@@ -280,7 +280,7 @@ const EXEC: { [K in Op['op']]: Exec<K> } = {
   },
   ap: (r, o) => pools(r, o, (g, u, n, why, bonus) => (n < 0 ? -loseAp(g, u, -n, why) : gainAp(g, u, n, why, bonus))),
   nrg: (r, o) => pools(r, o, (g, u, n, why) => { if (n >= 0) return gainNrg(g, u, n, why); const k = Math.min(-n, u.nrg); if (k > 0) spendNrg(g, u, k, why); return -k; }),
-  luck: (r, o) => pools(r, o, (g, u, n) => { const was = u.luck; u.luck = Math.max(0, Math.min(Math.max(was, u.luckMax), was + n)); if (u.luck !== was) g.emit('luck', { u: u.id, was, now: u.luck }); return u.luck - was; }),
+  luck: (r, o) => pools(r, o, (g, u, n) => { const was = u.luck; if (n > 0 && named(g.s, 'noGain', u.id, 'luck')) return 0; u.luck = Math.max(0, Math.min(Math.max(was, u.luckMax), was + n)); if (u.luck !== was) g.emit('luck', { u: u.id, was, now: u.luck }); return u.luck - was; }),
   summon(r, o) {
     if (o.if && !test(o.if, ex(r))) return;
     if (r.st === 0) { r.g.push('summon', { c: r.c, key: o.key, n: o.n === undefined ? 1 : num(o.n, ex(r)), at: o.at ?? 'choose', range: o.range === undefined ? null : num(o.range, ex(r)), ...(o.at === 'point' ? { sq: squareOf(r, 'point') } : {}), ...(o.monster ? { monster: 1 } : {}), ...(o.act === false ? { idle: 1 } : {}), ent: entOf(r) }); return 1; }
