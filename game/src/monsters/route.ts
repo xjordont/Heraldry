@@ -38,8 +38,8 @@ export function nav(s: State, u: Unit, q: NavOpts = {}): Nav {
   const n: Nav = { s, u, g: G2(s), o: occ(s), modes: [], fields: new Map() };
   if (q.still) return n;
   for (const mode of q.modes ?? MODES) if (!moveNo(s, u, mode)) {
-    const max = Math.min(q.max ?? 9999, speedOf(s, u, mode));
-    if (max > 0) n.modes.push({ mode, m: moverOf(s, u, mode, q.careful ? { careful: true } : {}), max });
+    const max = mode === 'shift' ? q.max ?? speedOf(s, u, mode) : Math.min(q.max ?? 9999, speedOf(s, u, mode));
+    if (max > 0) n.modes.push({ mode, m: moverOf(s, u, mode, { ...(q.careful ? { careful: true } : {}), ...(mode === 'shift' ? { speed: max } : {}) }), max });
   }
   return n;
 }
@@ -151,20 +151,19 @@ export function crowd(n: Nav, test: Test): Go[] | null {
   }
   return l.length ? pickBest(l) : null;
 }
-/** Toward a place that need not be reachable: the reachable position nearest to it, and as far as this activation allows (7664). */
-export function home(n: Nav, sq: Sq, r: Half = 0): Go[] | null {
-  if (sq < 0) return null;
-  const near = within(n, sq, 1, r);
-  if (near(n.u.sq, n.u.z)) return [stay(n)];
-  const d = (q: Sq): Half => distHalf(n.g.w, q, n.u.sz, sq, 1), own = d(n.u.sq), l: Go[] = [];
+/** Toward a place that need not be reachable: the reachable position nearest to one of its squares, and as far as this activation allows (7664). */
+export function home(n: Nav, to: Sq[], r: Half = 0): Go[] | null {
+  if (!to.length) return null;
+  const d = (q: Sq): Half => toNearest(n, q, to), own = d(n.u.sq), l: Go[] = [];
+  if (own <= r) return [stay(n)];
   for (const k of n.modes) for (const max of [48, 96, FAR]) {
     if (max < k.max) continue;
     const f = field(n, k, max);
     let best = own, at: Hit[] = [];
     for (const q of f.r.order) {
-      const c = f.r.cost[q], e = d(q);
-      if (c < 0 || e > best || (at.length && e === best && c > at[0].cost) || (!at.length && e === best)) continue;
-      if (e < best || c < at[0].cost) at = []; else if (f.r.risk[q] !== at[0].risk) { if (f.r.risk[q] > at[0].risk) continue; at = []; }
+      const c = f.r.cost[q], e = Math.max(r, d(q));
+      if (c < 0 || e > best || (at.length ? e === best && (c > at[0].cost || (c === at[0].cost && f.r.risk[q] > at[0].risk)) : e === best)) continue;
+      if (e < best || c < at[0].cost || f.r.risk[q] < at[0].risk) at = [];
       best = e; at.push({ f, sq: q, cost: c, risk: f.r.risk[q] });
     }
     // The place itself, or the whole battlefield looked through.

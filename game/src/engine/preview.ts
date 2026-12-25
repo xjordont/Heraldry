@@ -19,13 +19,13 @@ type Row = Preview['odds'][0];
 const row = (u: Uid, o: Odds, cover?: boolean): Row => ({ u, avg: Math.round(o.avg * 10) / 10, lo: o.lo, hi: o.hi, ko: o.ko, none: o.none, ...(o.crit ? { crit: o.crit } : {}), ...(cover ? { cover } : {}) });
 
 /** A Source for a Power, scroll, or ability that has not been declared. */
-function mockPower(s: State, u: Unit, id: string, k: Src['k'], specs: TargetSpec[], r: { tg: Uid[]; aff: Uid[] }, prog: string, c: Ctx): Src {
+export function mockPower(s: State, u: Unit, id: string, k: Src['k'], specs: TargetSpec[], r: { tg: Uid[]; aff: Uid[] }, prog: string, c: Ctx): Src {
   const x = k === 'power' || k === 'scroll' ? info(id) : null, sc = scan(prog), area = specs.some((t) => t.t === 'area'), first = specs.find((t) => t.t === 'unit' || t.t === 'point' || t.t === 'square'), melee = !area && first?.range === 'melee', far = first?.t === 'unit' ? rangeOfSpec(s, u, first, c) : null;
   return { id: -9, k, by: u.id, ent: id, name: x?.name ?? C.name(id), side: u.side, harmful: sc.harmful, damaging: sc.damaging, area, melee, ranged: !area && !melee && !!first, ...(x ? { tier: x.tier, trad: x.trad } : {}), types: [...sc.types], tg: [...r.tg], aff: [...r.aff], reacted: [], protectedUnits: [], rx: [], pool: {}, dodged: {}, ward: [], opened: [], dealt: {}, ...(sc.allChecked ? { noDodge: true } : {}), v: { hid: hasCond(u, 'hidden') && !hasCond(u, 'invisible') ? 1 : 0, ...(typeof far === 'number' ? { far } : {}) } } as Src;
 }
 
 /** Expected damage of a program to each combatant, followed through Checks and conditions as they stand now. */
-function harmOf(s: State, u: Unit, prog: string, c: Ctx, src: Src): Map<Uid, { dist: Float64Array; crit: number }> {
+export function harmOf(s: State, u: Unit, prog: string, c: Ctx, src: Src): Map<Uid, { dist: Float64Array; crit: number }> {
   const out = new Map<Uid, { dist: Float64Array; crit: number }>(), g = probe(s), saves = new Map<Uid, number>();
   const e = (x: Ctx): ECtx => ({ ...lookCtx(s, x), src });
   const add = (t: Uid, o: Odds, p: number): void => {

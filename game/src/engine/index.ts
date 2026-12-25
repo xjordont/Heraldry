@@ -28,6 +28,8 @@ export let DATA: Adapted;
 /** Loads the data and every batch of effects. Returns what could not be read: an empty list in a finished game. */
 export function init(raw: Raw, b: Batches = {}): string[] {
   DATA = adapt(raw);
+  // A Hireling or companion reloads its own weapon only if its profile lists Reload (1291).
+  for (const f of ['hirelings', 'companions']) for (const h of (raw[f] ?? []) as { id: string; abilities?: { name: string }[] }[]) if (h.abilities?.some((a) => a.name === 'Reload')) { const n = DATA.attacks.get(`${h.id}.attack`); if (n?.range) n.reload = true; }
   setDb(DATA.db);
   const c = new Content();
   setContent(c);

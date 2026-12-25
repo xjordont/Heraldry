@@ -58,8 +58,10 @@ export function avPlan(s: State, u: Unit, src: Src | null, by: Uid, block: boole
   }
   return out;
 }
-function armourValue(g: G, u: Unit, src: Src | null, by: Uid, block: boolean): AvOut {
+/** `none`: this damage ignores all AV, so its dice are not rolled (1558, and 16532 in the printed example). */
+function armourValue(g: G, u: Unit, src: Src | null, by: Uid, block: boolean, none = false): AvOut {
   const p = avPlan(g.s, u, src, by, block), out: AvOut = { n: p.n, rolls: [], parts: p.parts };
+  if (none) return { ...out, n: 0 };
   for (const x of p.dice) {
     let r = g.d(x.d, `AV (${x.why})`);
     const y: AvOut['rolls'][0] = { d: x.d, r, why: x.why }, key = `round:masterwork:${x.item}`;
@@ -199,9 +201,10 @@ defOps({
         const phys = parts.filter((p) => PHYSICAL.has(p.type) && p.n > 0);
         let av: AvOut | null = null;
         if (phys.length) {
-          av = armourValue(g, u, src, a.by, !!blk);
+          const how = { crit: a.crit && !a.plain, noAv: a.noAv };
+          av = armourValue(g, u, src, a.by, !!blk, avNet(s, u, src, a.by, 99, src?.types[0] ?? by[0][0], how).n <= 0);
           const full = av.n;
-          const { n, why } = avNet(s, u, src, a.by, full, src?.types[0] ?? by[0][0], { crit: a.crit && !a.plain, noAv: a.noAv });
+          const { n, why } = avNet(s, u, src, a.by, full, src?.types[0] ?? by[0][0], how);
           let left = n;
           for (const p of phys) { const k = Math.min(p.n, left); p.av = k; p.n -= k; left -= k; }
           g.emit('av', { u: u.id, src: a.sid, rolls: av.rolls, parts: av.parts, full, n, why, used: n - left });
@@ -261,7 +264,7 @@ defOps({
         const e = { n: a.final, type, types, zero: a.zero ? 1 : 0, crit: a.crit ? 1 : 0 };
         for (const p of (a.venom?.progs as string[]) ?? []) if (venomOk(g, a, u, p)) g.then('prog', { c: ctx({ self: a.by, own: a.by, by: a.by, tgt: u.id, it: u.id, src: a.sid, ent: a.venom.ent, e: { ...e, n: a.venom.n, poison: a.venom.poison } }), ps: [{ p, i: 0 }] });
         g.fire('damaged', { u: u.id, by: a.by, tgt: a.by, src: a.sid, e });
-        if (a.by >= 0) { g.fire('dealtDamage', { u: a.by, tgt: u.id, src: a.sid, e }); if (src?.k === 'attack') g.fire('attackDamaged', { u: a.by, tgt: u.id, src: a.sid, e }); }
+        if (a.by >= 0) { g.fire('dealtDamage', { u: a.by, tgt: u.id, src: a.sid, e }); if (src?.k === 'attack') { const y = s.units[a.by]; if (y.acting) y.used[`act:hit:${u.id}`] = (y.used[`act:hit:${u.id}`] ?? 0) + 1; g.fire('attackDamaged', { u: a.by, tgt: u.id, src: a.sid, e }); } }
         return;
       }
       case 7: return g.pop({ n: a.final, zero: !!a.zero, crit: !!a.crit });
@@ -305,6 +308,7 @@ defOps({
           endCond(g, u, 'sleeping', { why: 'woken by harm' });
           if (a.kind === 'damage') endCond(g, u, 'hidden', { why: 'damaged' });
         }
+        if (a.kind === 'damage') LEAVE.harmed(g, u, a.by);
         if (a.kind === 'loss') g.fire('lostHp', { u: u.id, by: a.by, src: a.sid, e: { n: a.n } });
         return g.pop({ n: a.n, zero: !!a.zero });
       }
@@ -405,8 +409,8 @@ export function wound(g: G, u: Unit, n: number): boolean {
   return false;
 }
 /** Called when a combatant leaves play for good. battle.ts adds what follows: objectives, groups, coins, and the end of the battle. */
-/** Set by battle.ts and the scenario module: what follows when someone leaves play, when a Hero falls to 0 HP, and when a Monster is defeated by someone. */
-export const LEAVE: { gone: (g: G, u: Unit, how: string, by: Uid) => void; down: (g: G, u: Unit) => void; kill: (g: G, u: Unit, by: Uid) => void } = { gone: () => {}, down: () => {}, kill: () => {} };
+/** Set by battle.ts and the scenario module: what follows when someone leaves play, when a Hero falls to 0 HP, when a Monster is defeated by someone, and when anyone has suffered damage. */
+export const LEAVE: { gone: (g: G, u: Unit, how: string, by: Uid) => void; down: (g: G, u: Unit) => void; kill: (g: G, u: Unit, by: Uid) => void; harmed: (g: G, u: Unit, by: Uid) => void } = { gone: () => {}, down: () => {}, kill: () => {}, harmed: () => {} };
 export function die(g: G, u: Unit, why: string): void {
   if (u.at === 'dead') return;
   g.emit('death', { u: u.id, why, sq: u.sq });

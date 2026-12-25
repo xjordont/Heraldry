@@ -1,0 +1,61 @@
+// Puts src/board on the battle screen: the choices of the interface become its overlays, and its taps become choices.
+import { effect } from '@preact/signals';
+import { createBoard, type Overlays } from '../board/index.ts';
+import type { Sq, Uid, Unit } from '../engine/types.ts';
+import { art, artFor, crop } from './assets.ts';
+import { faceOf } from './card.tsx';
+import type { Board, BoardPort, MountBoard } from './session.ts';
+
+const side = (u: Unit): number => (u.sz < 2 ? 1 : u.sz);
+const inches = (half: number): string => `${half % 2 ? (half / 2).toFixed(1) : half / 2}"`;
+export const mountBoard: MountBoard = (el, port: BoardPort): Board => {
+  let told: (i: number) => void = () => {};
+  let last: { shown: Uid; sq: Sq } = { shown: -1, sq: -1 };
+  const b = createBoard(el, {
+    art: { entry: artFor, crop, load: art }, picture: faceOf, side: 0, reducedMotion: port.still.peek(), onEvent: (_, i) => told(i),
+    onTap(t) { if (t.unit >= 0) port.onUnit(t.unit); else if (t.obj >= 0 && port.marks.peek().objects?.some((o) => o.o === t.obj)) port.onObject(t.obj); else if (t.sq >= 0) port.onSquare(t.sq); return true; },
+    onCursor: (t) => port.onCursor?.(t.sq),
+    onHover: (t) => port.onHover?.(t.unit >= 0 ? -1 : t.sq),
+  });
+  const w = (): number => port.view.peek().map.w;
+  const cells = (u: Uid, r = 0): Sq[] => { const s = port.view.peek(), x = s.units[u], q: Sq[] = [], n = side(x), a = x.sq % w(), c = Math.floor(x.sq / w()); if (x.sq < 0) return q; for (const [i, j] of [[a - r, c - r], [a + n - 1 + r, c + n - 1 + r]]) q.push(Math.min(s.map.h - 1, Math.max(0, j)) * w() + Math.min(w() - 1, Math.max(0, i))); return q; };
+  const put = <K extends keyof Overlays>(k: K, d: Overlays[K] | null | undefined | false): void => b.setOverlay(k, d || null);
+  const stops = [
+    effect(() => { const v = port.view.value; if (!port.playing.value) b.setState(v); }),
+    effect(() => { b.setInsets(port.inset.value); }),
+    effect(() => { b.setOptions({ reducedMotion: port.still.value }); }),
+    effect(() => {
+      const m = port.marks.value, of = (as: string): Uid[] => (m.units ?? []).filter((x) => x.as === as).map((x) => x.u), s = port.view.peek();
+      put('reach', m.reach && { cost: m.reach.cost, max: m.reach.max });
+      put('path', m.path && { cells: [m.path.from, ...m.path.path.map((p) => p[0])], cost: inches(m.path.cost), size: m.active === undefined || m.active < 0 ? 1 : side(s.units[m.active]) });
+      put('area', !!m.area?.length && { cells: m.area, sure: !m.loose });
+      put('los', m.line && [{ from: m.line.from, to: m.line.to, cover: m.line.cover }]);
+      put('threat', !!m.path?.provokes.length && m.active !== undefined && m.path.provokes.map((u) => ({ from: u, to: m.active! })));
+      put('cover', !!of('cover').length && { units: of('cover') });
+      put('forbid', !!of('no').length && { units: of('no') });
+      const units = [...of('legal'), ...of('cover'), ...of('hit')], objects = m.objects?.map((o) => o.o), picked = [...of('chosen')];
+      put('targets', !!(units.length || objects?.length || m.squares?.length || picked.length) && { units: [...units, ...picked], cells: m.squares, objects, picked });
+      const shown = m.shown !== undefined && m.shown >= 0 ? m.shown : m.active !== undefined && m.active >= 0 && !s.units[m.active].acting ? m.active : null;
+      put('select', shown as never);
+    }),
+  ];
+  return {
+    play: (evs, o) => b.play(evs, { after: o.after, speed: o.speed }),
+    skip: () => b.skip(),
+    look(q) {
+      const all = [...(q.units ?? []).flatMap((u) => { const x = port.view.peek().units[u]; return x?.at === 'in' ? cells(u, q.move ? Math.min(5, Math.round(x.spd / 2)) : 1) : []; }), ...(q.squares ?? [])];
+      if (!all.length) return;
+      const i = port.inset.peek(), W = el.clientWidth, H = el.clientHeight, near = q.units?.length ? q.units.flatMap((u) => cells(u)) : all;
+      // The player holds the camera: leave it alone while what matters can be seen.
+      const seen = near.every((c) => { const r = b.toScreen({ sq: c }); return r.x >= i.left && r.y >= i.top && r.x + r.w <= W - i.right && r.y + r.h <= H - i.bottom; });
+      if (q.lost) { if (!seen) { b.follow(true); b.frame(all, { min: 14, max: b.camera.px }); } return; }
+      const key = { shown: q.units?.[0] ?? -1, sq: q.squares?.[0] ?? -1 }, same = key.shown === last.shown && key.sq === last.sq && !!q.move;
+      last = key;
+      if (seen && b.camera.px >= 28 && (b.camera.taken || same)) return;
+      b.follow(true);
+      b.frame(all, { min: 28, max: q.move ? 46 : 52 });
+    },
+    destroy() { for (const f of stops) f(); b.destroy(); },
+    onEvent(f) { told = f; },
+  };
+};

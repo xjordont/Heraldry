@@ -1,4 +1,7 @@
 // The Broken Courier (A.4): the first game.
+import { distHalf } from '../engine/geom.ts';
+import { adj, on } from '../engine/space.ts';
+import { placesOf } from './placing.ts';
 import type { ScenarioFile } from './types.ts';
 
 const L = 'scn.learn-1';
@@ -8,6 +11,7 @@ export default {
   scenarios: [{
     id: L,
     rounds: 4,
+    rules: ['rule.a-9'],
     deploy: { zones: ['A', 'B'], word: 'short edge' },
     exits: (s) => s.map.zones.x,
     objects: () => [
@@ -32,7 +36,18 @@ export default {
       ];
     },
   }],
+  fns: {
+    /** 16378 and 16385: the bearer of the Satchel, then whoever is within 6" of the centre. An Engaged wolf looks only for the bearer, and then at HP. */
+    wolfRank: (c) => {
+      const s = c.s, t = s.units[c.tgt], u = s.units[c.self];
+      if (!t) return 0;
+      if (t.carry.some((i) => s.objs[i]?.key === 'sat')) return 2;
+      if (s.units.some((x) => on(x) && x.hp > 0 && x.kind === 'hero' && adj(s, u, x))) return 0;
+      return placesOf(s, 'centre').some((q) => distHalf(s.map.w, q, 1, t.sq, t.sz) <= 12) ? 1 : 0;
+    },
+  },
   specs: {
+    'rule.a-9': { name: 'The Dire Wolves', mods: [{ q: 'priority', v: "fn('wolfRank')", if: "self.side == 2" }] },
     [`${L}.dispatch-satchel`]: { name: 'Dispatch Satchel', acts: [{ id: 'take', name: 'Pick up the Satchel', cost: { ap: 1 }, harmful: false, if: "fn('mayTake') && !self.engaged", do: [{ op: 'custom', fn: 'pickUp' }] }] },
     [`${L}.treasure-chest`]: { name: 'Treasure Chest', acts: [{ id: 'open', name: 'Open the Chest', cost: { ap: 1 }, harmful: false, if: 'self.hero && !self.engaged', do: [{ op: 'coins', n: 1, why: 'Treasure Chest', kind: 'loot' }, { op: 'custom', fn: 'takeAway' }] }] },
   },

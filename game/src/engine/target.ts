@@ -4,7 +4,7 @@ import { defOps, take, type G } from './core.ts';
 import { compile, num, type ECtx } from './expr.ts';
 import { TARGETS, type Ctx } from './flow.ts';
 import { areaDirs, areaOrigins, canPlace, cellsOf, inMelee, type Placement, type Shape } from './geom.ts';
-import { flag, hasCond, sum } from './query.ts';
+import { best, flag, hasCond, sum } from './query.ts';
 import { cells, count, dist, distTo, G2, losToSq, occ, on, reaches, unitsAt, unseen, view, area } from './space.ts';
 import { human, isAlly, isEnemy, meleeReach } from './unit.ts';
 import { T_BLOCKING, T_IMPASSABLE, type Choice, type Half, type Sel, type Sq, type State, type TargetSpec, type Uid, type Unit } from './types.ts';
@@ -63,21 +63,25 @@ export function squareChoices(s: State, u: Unit, t: TargetSpec, c: Ctx, chosen: 
   if (t.t === 'area' && sh && selfOrigin(t, sh)) return cells(s, u);
   const max = r === 'melee' ? 3 : r;
   let out = areaOrigins(g, u.sq, u.sz, u.z, max, t.los === false || t.range === 'global').filter((q) => t.los === false || t.range === 'global' || losToSq(s, u, q, max ?? 999));
-  if (t.t === 'square') { const o = occ(s); out = out.filter((q) => canPlace(g, o, q, 1)); } else out = out.filter((q) => g.type[q] !== T_BLOCKING);
+  if (t.t === 'square') { const o = occ(s), air = !!t.air && human(u.side) && best(s, 'fly', u.id, 'max') !== null; out = out.filter((q) => canPlace(g, o, q, 1, -1, air)); } else out = out.filter((q) => g.type[q] !== T_BLOCKING);
   if (r === 'melee') out = out.filter((q) => inMelee(g, u.sq, u.sz, u.z, q, 1, g.type[q] === T_IMPASSABLE ? u.z : g.elev[q], 1));
   if (t.near) { const k = chosen[t.near[0]], o = k?.sq?.[0] ?? (k?.u ? s.units[k.u[0]].sq : k?.at); if (o !== undefined) { const m = num(t.near[1], lookCtx(s, c)) * 2; out = out.filter((q) => { const dx = Math.abs((q % g.w) - (o % g.w)), dy = Math.abs(((q / g.w) | 0) - ((o / g.w) | 0)); return 2 * Math.max(dx, dy) + Math.min(dx, dy) <= m && q !== o; }); } }
   if (t.if) { const f = compile(t.if), e = lookCtx(s, c); out = out.filter((q) => f({ ...e, names: { ...e.names, sq: q } })); }
   return out;
 }
+/** A line without a printed length: it is as long as the Range, and starts at the user (718). */
+const rangeLine = (t: { shape?: TargetSpec['shape'] }): boolean => !!t.shape && 'line' in t.shape && t.shape.line[0] === 'range';
 export function shapeOf(s: State, t: { shape?: TargetSpec['shape'] }, c: Ctx): Shape | null {
   if (!t.shape) return null;
-  const e = lookCtx(s, c), sh = t.shape as Record<string, any>, out: Record<string, any> = {};
+  const e = lookCtx(s, c), out: Record<string, any> = {};
+  let sh = t.shape as Record<string, any>;
+  if (rangeLine(t)) { const u = s.units[c.self], r = u ? rangeOfSpec(s, u, t as TargetSpec, c) : null; sh = { line: [typeof r === 'number' ? r / 2 : 1, sh.line[1]] }; }
   for (const k in sh) out[k] = Array.isArray(sh[k]) ? sh[k].map((x: any) => num(x, e)) : num(sh[k], e);
   if ('burst' in out && (t as TargetSpec).range === undefined) return { aura: out.burst };
   return out as Shape;
 }
 /** Does this area start at its user? Cones, lines, and Auras do, unless the entry gives a range for the origin. */
-export const selfOrigin = (t: TargetSpec, sh: Shape): boolean => 'aura' in sh || (t.range === undefined && ('cone' in sh || 'line' in sh));
+export const selfOrigin = (t: TargetSpec, sh: Shape): boolean => 'aura' in sh || ((t.range === undefined || rangeLine(t)) && ('cone' in sh || 'line' in sh));
 export const needsDir = (sh: Shape): boolean => 'cone' in sh || 'line' in sh;
 
 /** Squares of a chosen area. */

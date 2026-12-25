@@ -2,6 +2,7 @@
 import type { G } from './core.ts';
 import { D, type ActorProfile } from './data.ts';
 import { num } from './expr.ts';
+import { GRIP } from './flow.ts';
 import { hasTrait, primaryOf, STOW } from './unit.ts';
 import { best, flag, touch } from './query.ts';
 import type { ItemInst, MonsterState, Side, Sq, State, Uid, Unit, WeaponInst } from './types.ts';
@@ -54,7 +55,7 @@ export function arm(u: Unit): void {
 }
 const pickUp = (w: WeaponInst | undefined): Partial<WeaponInst> => (w ? { ...(w.spent ? { spent: true } : {}), ...(w.out ? { out: w.out } : {}), ...(w.coat ? { coat: w.coat } : {}), ...(w.qty !== undefined ? { qty: w.qty } : {}) } : {});
 /** Why these items cannot be held together (7.2), or null. */
-export function handsNo(u: Unit, h: Hands, max = 2): string | null {
+export function handsNo(u: Unit, h: Hands, max = 2, reqs = true): string | null {
   const l = [h.both, h.main, h.off].filter((x): x is number => x !== undefined && x >= 0);
   if (new Set(l).size !== l.length) return 'One item cannot be in both hands twice.';
   if (h.both !== undefined && h.both >= 0 && l.length > 1) return 'Two hands are needed for that.';
@@ -70,7 +71,7 @@ export function handsNo(u: Unit, h: Hands, max = 2): string | null {
     if (w && w.hands === 2 && !two) return `${w.name} needs two hands.`;
     if (two && !(w && (w.hands === 2 || w.versatile))) return 'That is held in one hand.';
     const req = (w ?? sh)?.req;
-    if (req && u.ab) for (const a in req) if (u.ab[{ STR: 0, DEX: 1, INT: 2, SPI: 3 }[a as 'STR']] < req[a as 'STR']!) return `Needs ${a} ${req[a as 'STR']}.`;
+    if (reqs && req && u.ab) for (const a in req) if (u.ab[{ STR: 0, DEX: 1, INT: 2, SPI: 3 }[a as 'STR']] < req[a as 'STR']!) return `Needs ${a} ${req[a as 'STR']}.`;
     if (u.sz === 0 && w && hasTrait(w, 'heavy')) return 'Too heavy for a Small combatant.';
   }
   return shields > 1 ? 'Only one shield.' : null;
@@ -78,7 +79,7 @@ export function handsNo(u: Unit, h: Hands, max = 2): string | null {
 /** How many Hands can hold anything: a lasting injury may leave one (1829). */
 export const handsMax = (s: State, u: Unit): number => best(s, 'handsMax', u.id, 'min') ?? 2;
 /** Why this combatant cannot hold these items now, by 7.2 and by the rules on it, or null. */
-export const holdNo = (s: State, u: Unit, h: Hands): string | null => handsNo(u, h, handsMax(s, u)) ?? (Object.values(h).some((i) => i !== undefined && i >= 0 && !!D.shield(u.items[i])) && flag(s, 'noShield', u.id) ? 'Shields cannot be used.' : null);
+export const holdNo = (s: State, u: Unit, h: Hands): string | null => handsNo(u, h, handsMax(s, u), s.rules.gearLimits) ?? (Object.values(h).some((i) => i !== undefined && i >= 0 && !!D.shield(u.items[i])) && flag(s, 'noShield', u.id) ? 'Shields cannot be used.' : null);
 /** 1809: items that a lingering injury makes illegal to hold are stowed at once for 0 AP. The Primary Weapon stays in hand if one can, a Versatile one in one Hand. */
 export function stow(g: G | null, s: State, u: Unit): void {
   if (handsMax(s, u) >= 2 && !flag(s, 'noShield', u.id)) return;
@@ -89,6 +90,9 @@ export function stow(g: G | null, s: State, u: Unit): void {
   hold(g, s, u, i === undefined ? {} : { main: i });
 }
 STOW.check = stow;
+const gripFor = (s: State, u: Unit, i: number): Hands | null => [{ main: i }, { both: i }].find((h) => !holdNo(s, u, h)) ?? null;
+GRIP.melee = (s, u) => u.items.map((_, i) => i).filter((i) => { const w = D.weapon(u.items[i]); return !!w && !w.traits.includes('ranged') && u.items[i].q > 0 && !!gripFor(s, u, i); });
+GRIP.take = (g, u, i) => { const h = gripFor(g.s, u, i); if (h) hold(g, g.s, u, h); };
 /** Changes what is held. Use limits, spent shots, and coatings stay with each item (7.2). */
 export function hold(g: G | null, s: State, u: Unit, h: Hands): void {
   for (const w of u.weapons) { const it = u.items[w.i]; if (!it) continue; if (w.spent) it.spent = true; else delete it.spent; if (w.out) it.out = w.out; else delete it.out; if (w.coat) it.coat = w.coat; else delete it.coat; }

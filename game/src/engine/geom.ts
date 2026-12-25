@@ -188,6 +188,8 @@ export interface Grid {
   ice: Uint8Array;
   /** No relief and no pits: every step stays level. */
   flat: boolean;
+  /** Squares to and from which nobody has LOS (4215), or null when there are none. */
+  murk: Uint8Array | null;
   /** Distinct heights of bodies, ascending. */
   bodies: number[];
   /** Sight-line bits of each square, and cached results, by how many bodies rise above the lower end of the line. */
@@ -204,6 +206,14 @@ export const NO_TOP = 127;
 const mix = (h: number, v: number): number => Math.imul(h ^ v, 0x01000193);
 /** Whether a zone changes terrain for everyone: it stays where it is, and gives Cover, is a hazard, or blocks sight (`v.noLos`). */
 const shapes = (z: State['zones'][number]): boolean => z.on === undefined && !!(z.cover || z.hazard || z.v?.noLos);
+/** Whose area it is, for areas that suppress others: 1 a Power's or a scroll's, 2 a special item's, 0 anything else (4552, 5813). */
+export const wards = (z: State['zones'][number]): number => (z.quell ? 0 : /^(pow|scr)\./.test(z.r) ? 1 : z.r.startsWith('itm.') ? 2 : 0);
+/** The squares where areas are suppressed, with the bits of `wards`, or null when nothing suppresses any. */
+export function quietMask(zones: State['zones'], n: number): Uint8Array | null {
+  let m: Uint8Array | null = null;
+  for (const z of zones) if (z.quell) { m ??= new Uint8Array(n); for (const c of z.cells) m[c] |= z.quell === 'areas' ? 3 : 1; }
+  return m;
+}
 /**
  * Name for the terrain of a state, made from the content of its patches and zones. The engine stores it in `State.terrKey` whenever they change.
  * It depends on content and not on ids, so two branches of a search can never share a Grid by accident.
@@ -216,8 +226,14 @@ export function terrKeyOf(s: Pick<State, 'patches' | 'zones'>): string {
     for (const c of p.cells) add(c);
   }
   for (const z of s.zones) if (shapes(z)) {
-    add(-2); add((z.cover ? 1 : 0) | (z.hazard ? 2 : 0) | (z.v?.noLos ? 4 : 0));
+    add(-2); add((z.cover ? 1 : 0) | (z.hazard ? 2 : 0) | 4 * (z.v?.noLos ?? 0));
     for (const c of z.cells) add(c);
+  }
+  // An area without magic takes away from the terrain that Powers have made, so whose terrain it is counts there.
+  if (s.zones.some((z) => z.quell)) for (const z of s.zones) {
+    add(-3); add(z.quell === 'areas' ? 2 : z.quell ? 1 : 0); add(wards(z));
+    if (z.quell) for (const c of z.cells) add(c);
+    else s.patches.forEach((p, i) => { if (p.zone === z.id) add(i); });
   }
   return n ? `${n}.${(a >>> 0).toString(36)}.${(b >>> 0).toString(36)}` : '';
 }
@@ -245,21 +261,24 @@ export function grid(s: Pick<State, 'map' | 'terrKey' | 'patches' | 'zones'>): G
 function makeGrid(s: Pick<State, 'map' | 'terrKey' | 'patches' | 'zones'>): Grid {
   const { map } = s; const { w, h } = map; const n = w * h;
   const type = map.type.slice(); const tags = map.tags.slice(); const elev = map.elev.slice();
-  const veil = new Uint8Array(n); const raised = new Int8Array(n);
-  for (const p of s.patches) for (const c of p.cells) {
-    if (c < 0 || c >= n) continue;
+  const veil = new Uint8Array(n); const raised = new Int8Array(n); const quiet = quietMask(s.zones, n);
+  const still = (z: State['zones'][number] | undefined): number => (quiet && z ? wards(z) : 0);
+  for (const p of s.patches) { const hush = still(quiet && p.zone !== undefined ? s.zones.find((z) => z.id === p.zone) : undefined); for (const c of p.cells) {
+    if (c < 0 || c >= n || (hush && quiet![c] & hush)) continue;
     // Type 0 opens the square, as a door does. Any other type obstructs, and the most obstructive type stands (882, 941).
     if (p.type !== undefined) type[c] = p.type === T_OPEN ? T_OPEN : Math.max(type[c], p.type);
     if (p.clearTags) tags[c] &= ~p.clearTags;
     if (p.addTags) tags[c] |= p.addTags;
     if (p.elev !== undefined) { elev[c] = p.elev; if (p.type !== undefined && p.type >= T_IMPASSABLE) raised[c] = p.elev; }
-  }
-  for (const z of s.zones) if (shapes(z)) for (const c of z.cells) {
-    if (c < 0 || c >= n) continue;
+  } }
+  let murk: Uint8Array | null = null;
+  for (const z of s.zones) if (shapes(z)) { const hush = still(z); for (const c of z.cells) {
+    if (c < 0 || c >= n || (hush && quiet![c] & hush)) continue;
     if (z.cover) tags[c] |= TAG.cover;
     if (z.hazard) tags[c] |= TAG.dangerous;
-    if (z.v?.noLos) veil[c] = 1;
-  }
+    if (z.v?.noLos) veil[c] |= z.v.noLos === 3 ? SOLID | GIVES : VEIL;
+    if (z.v?.noLos === 2) (murk ??= new Uint8Array(n))[c] = 1;
+  } }
   const low = elev.slice(); const top = elev.slice();
   const body = new Uint8Array(n); const hide = new Uint8Array(n); const ice = new Uint8Array(n); const base = new Uint8Array(n);
   const heights = new Set<number>(); let flat = true;
@@ -276,7 +295,7 @@ function makeGrid(s: Pick<State, 'map' | 'terrKey' | 'patches' | 'zones'>): Grid
     }
     if (t === T_COVER || g & TAG.cover) hide[i] = 1;
     if ((g & (TAG.natural | TAG.slippery)) === (TAG.natural | TAG.slippery) || f?.sem?.includes('ice')) ice[i] = 1;
-    base[i] = (t === T_BLOCKING ? SOLID | GIVES : t === T_IMPASSABLE ? (g & TAG.pit ? 0 : GIVES) : t === T_COVER ? DEPTH | GIVES : 0) | (veil[i] ? VEIL : 0);
+    base[i] = (t === T_BLOCKING ? SOLID | GIVES : t === T_IMPASSABLE ? (g & TAG.pit ? 0 : GIVES) : t === T_COVER ? DEPTH | GIVES : 0) | veil[i];
   }
   const bodies = [...heights].sort((p, q) => p - q);
   const lk = [base];
@@ -286,7 +305,7 @@ function makeGrid(s: Pick<State, 'map' | 'terrKey' | 'patches' | 'zones'>): Grid
     for (let i = 0; i < n; i++) if (body[i] && elev[i] >= from) a[i] |= body[i] === T_BLOCKING ? SOLID | GIVES : GIVES;
     lk.push(a);
   }
-  return { map, key: s.terrKey, w, h, n, type, tags, elev, feat: map.feat, low, top, body, hide, ice, flat, bodies, lk, seen: lk.map(() => null), lines: linesFor(w, h), fields: new Map() };
+  return { map, key: s.terrKey, w, h, n, type, tags, elev, feat: map.feat, low, top, body, hide, ice, murk, flat, bodies, lk, seen: lk.map(() => null), lines: linesFor(w, h), fields: new Map() };
 }
 /** A Grid for a bare map, for setup and tests. */
 export const gridOf = (map: MapData): Grid => grid({ map, terrKey: '', patches: [], zones: [] });
@@ -438,8 +457,12 @@ export const EYES = {
 } as const;
 
 const verdict = (m: number): number => (m & SOLID ? 1 : m & VEIL ? 2 : m & DEPTH ? 3 : m & GIVES ? 4 : 5);
-/** One line, worked out in full. The two ends are never counted. */
+/** One line, worked out in full. The two ends are never counted, except where an effect takes all sight away. */
 function trace(g: Grid, lk: Uint8Array, a: Sq, b: Sq): number {
+  const v = traced(g, lk, a, b);
+  return v > 2 && g.murk !== null && g.murk[a] | g.murk[b] ? 2 : v;
+}
+function traced(g: Grid, lk: Uint8Array, a: Sq, b: Sq): number {
   const L = g.lines; const id = lineId(L, a, b); let m = 0; let t = 0;
   for (let i = L.at[id], e = L.at[id + 1]; i < e; i++) m |= lk[a + L.cells[i]];
   if (m & SOLID) return 1;
@@ -462,6 +485,7 @@ function traceOwn(g: Grid, lk: Uint8Array, a: Sq, b: Sq, pa: Sq, na: number, pb:
   };
   for (let i = L.at[id], e = L.at[id + 1]; i < e; i++) m |= at(a + L.cells[i]);
   for (let i = L.cat[id], e = L.cat[id + 1]; i < e; i += 2) { const p = at(a + L.corners[i]); const q = at(a + L.corners[i + 1]); if (p & q & SOLID) return 1; m |= (p | q) & GIVES; }
+  if (g.murk !== null && !(eyes & EYES.noVeil) && g.murk[a] | g.murk[b]) m |= VEIL;
   return verdict(m);
 }
 /** How many bodies rise above height `low`. */
@@ -854,10 +878,21 @@ function carry(g: Grid, o: Occ, t: Forced, at: Sq, to: Sq, z: number, air: boole
   return '';
 }
 const stairUnder = (g: Grid, sq: Sq, sz: SizeCode): boolean => { for (const d of footprint(g.w, sz)) if (g.tags[sq + d] & TAG.stair) return true; return false; };
+/** The same for one step in a direction. A diagonal needs one open side, as any movement does (1333). */
+function shut(g: Grid, o: Occ, t: Forced, at: Sq, to: Sq, dir: number, z: number, air: boolean): ForcedStop | '' {
+  if (!(dir & 1)) return carry(g, o, t, at, to, z, air);
+  const p = carry(g, o, t, at, stepSq(g.w, g.h, at, t.sz, dir - 1), z, air); const ph = C.hit; const q = carry(g, o, t, at, stepSq(g.w, g.h, at, t.sz, (dir + 1) & 7), z, air); const qh = C.hit;
+  const b = carry(g, o, t, at, to, z, air);
+  if (b || !p || !q) return b;
+  const first = p === 'unit' || p === 'terrain';
+  C.hit = first ? ph : qh;
+  return first ? p : q;
+}
+const free = (g: Grid, o: Occ, t: Forced, sq: Sq): boolean => { for (const d of footprint(g.w, t.sz)) { const u = o.who[sq + d]; if (u >= 0 && u !== t.u) return false; } return true; };
 
 /**
  * One straight run of forced movement (1359 to 1381, ruling R-03). With `src`, every square must increase the distance from it (`away`), or decrease it.
- * Without one it is a Slide. A diagonal needs one open side, as any movement does (1333). Hazards on the way are for the caller to resolve after the run ends (1379).
+ * Without one it is a Slide. Hazards on the way are for the caller to resolve after the run ends (1379).
  */
 export function forcedRun(g: Grid, o: Occ, t: Forced, dir: number, max: Half, src: Spot | null = null, away = true): ForcedRun {
   const { w, h } = g; const path: Sq[] = []; const floor = level(g, t.sq, t.sz); const air = t.z > floor; let at = t.sq; let z = air ? t.z : floor; let cost = 0; let safe = 0; let safeCost = 0; let safeZ = z;
@@ -873,28 +908,60 @@ export function forcedRun(g: Grid, o: Occ, t: Forced, dir: number, max: Half, sr
     if (cost + base > max) return end('done');
     if (to < 0) return end('edge');
     if (src) { const f = farther(w, src, at, to, t.sz); if (away ? f <= 0 : f >= 0) return end('done'); }
-    if (dir & 1) {
-      const p = carry(g, o, t, at, stepSq(w, h, at, t.sz, dir - 1), z, air); const ph = C.hit; const q = carry(g, o, t, at, stepSq(w, h, at, t.sz, (dir + 1) & 7), z, air); const qh = C.hit;
-      const b = carry(g, o, t, at, to, z, air);
-      if (b) return end(b, C.hit);
-      if (p && q) return p === 'unit' || p === 'terrain' ? end(p, ph) : end(q, qh);
-    } else {
-      const b = carry(g, o, t, at, to, z, air);
-      if (b) return end(b, C.hit);
-    }
+    const b = shut(g, o, t, at, to, dir, z, air);
+    if (b) return end(b, C.hit);
     if (!C.held) return end('drop', -1, to);
     const c = !air && hard(g, to, t.sz, t.ease) ? base * 2 : base;
     if (cost + c > max) return end('done');
     cost += c; at = to; z = C.z; path.push(to);
-    if (air || stance(g, to, t.sz) === 1) {
-      let free = true; for (const d of footprint(w, t.sz)) { const u = o.who[to + d]; if (u >= 0 && u !== t.u) free = false; }
-      if (free) { safe = path.length; safeCost = cost; safeZ = z; }
-    }
+    if ((air || stance(g, to, t.sz) === 1) && free(g, o, t, to)) { safe = path.length; safeCost = cost; safeZ = z; }
   }
 }
 /** Every run that a Push (`away`) or a Pull may take, the most direct first. The controller of the effect chooses among them (1369). */
 export function forcedRuns(g: Grid, o: Occ, t: Forced, src: Spot, max: Half, away: boolean): ForcedRun[] {
   return lineDirs(g.w, g.h, t, src, away).map((d) => ({ ...forcedRun(g, o, t, d.dir, max, src, away), direct: d.direct }));
+}
+/**
+ * Every way of a Push or a Pull whose controller picks each square (1369): the straight runs first, and then the ways that bend. A bent way may turn at
+ * any square toward another legal square that leads farther away (or nearer), or over an edge (1377). It ends when the distance is used up, where it runs
+ * straight on into terrain or a combatant (1371, 1373), or where no legal square is left. `note` names what a square enters, so that two ways to the same
+ * end stay apart when only one of them goes through a hazard.
+ */
+export function forcedWays(g: Grid, o: Occ, t: Forced, src: Spot, max: Half, away: boolean, note: (sq: Sq) => string = () => ''): ForcedRun[] {
+  const { w, h } = g; const floor = level(g, t.sq, t.sz); const air = t.z > floor; const seen = new Set<string>(); const out: ForcedRun[] = [];
+  const via = (path: Sq[]): string => [...new Set(path.map(note).filter((x) => x))].sort().join();
+  const keep = (r: ForcedRun): void => { const k = `${r.end}|${r.stop}|${r.over}|${r.hit}|${via(r.path)}`; if ((r.path.length || r.stop === 'drop') && !seen.has(k)) { seen.add(k); out.push(r); } };
+  const runs = forcedRuns(g, o, t, src, max, away);
+  runs.forEach(keep);
+  if (max < 4) return out.length ? out : runs;
+  interface At { at: Sq; z: number; cost: Half; path: Sq[]; dir: number; bent: boolean; safe: number; safeCost: Half; safeZ: number }
+  const been = new Set<string>();
+  const go = (p: At): void => {
+    const k = `${p.at}|${p.z}|${p.cost}|${p.bent ? 'b' : p.dir}|${p.safe === p.path.length ? '' : `${p.path[p.safe - 1]}/${p.safeCost}`}|${via(p.path)}`;
+    if (been.has(k)) return;
+    been.add(k);
+    const end = (stop: ForcedStop, dir: number, hit: Uid = -1, over: Sq = -1): void => {
+      const back = p.safe < p.path.length; const path = p.path.slice(0, p.safe);
+      keep({ dir, direct: false, path, end: path.length ? path[path.length - 1] : t.sq, z: p.safeZ, cost: p.safeCost, stop: back && stop === 'done' ? 'ledge' : stop, collision: stop === 'terrain' || stop === 'unit', hit, over });
+    };
+    let on = false; let far = false; let why: ForcedStop = 'done'; let hit = -1;
+    for (const { dir } of lineDirs(w, h, { sq: p.at, sz: t.sz }, src, away)) {
+      const base = stepHalf(dir); const to = stepSq(w, h, p.at, t.sz, dir); const bent = p.bent || (p.dir >= 0 && dir !== p.dir);
+      if (p.cost + base > max) continue;
+      if (to < 0) { if (why === 'done') why = 'edge'; continue; }
+      const b = shut(g, o, t, p.at, to, dir, p.z, air); const x = C.hit;
+      if (b) { if (p.bent && dir === p.dir && (b === 'terrain' || b === 'unit')) end(b, dir, x); if (why !== 'terrain' && why !== 'unit' && (why === 'done' || b === 'terrain' || b === 'unit')) { why = b; hit = x; } continue; }
+      if (!C.held) { on = true; if (bent) end('drop', dir, -1, to); continue; }
+      const cost = p.cost + (!air && hard(g, to, t.sz, t.ease) ? base * 2 : base); const z = C.z;
+      if (cost > max) { far = true; continue; }
+      on = true;
+      const path = [...p.path, to]; const safe = (air || stance(g, to, t.sz) === 1) && free(g, o, t, to);
+      go({ at: to, z, cost, path, dir, bent, safe: safe ? path.length : p.safe, safeCost: safe ? cost : p.safeCost, safeZ: safe ? z : p.safeZ });
+    }
+    if (!on && p.bent) end(far ? 'done' : why, p.dir, far ? -1 : hit);
+  };
+  go({ at: t.sq, z: air ? t.z : floor, cost: 0, path: [], dir: -1, bent: false, safe: 0, safeCost: 0, safeZ: air ? t.z : floor });
+  return out.length ? out : runs;
 }
 
 /* --------------------------------------------------------------- placement */

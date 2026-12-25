@@ -5,8 +5,8 @@ import { JUDGE } from '../../src/engine/battle.ts';
 import { cloneState } from '../../src/engine/clone.ts';
 import { defOps, OPS } from '../../src/engine/core.ts';
 import { begin } from '../../src/engine/index.ts';
-import type { EffectFile, Ev, Expiry, Op, Side, State } from '../../src/engine/types.ts';
-import { attach } from '../../src/engine/unit.ts';
+import type { EffectFile, Ev, Expiry, Op, Side } from '../../src/engine/types.ts';
+import { addCond, attach } from '../../src/engine/unit.ts';
 import { C, invariants, ready, table, Table, type TableOpts, type Who } from '../kit.ts';
 
 /* ------------------------------------------------------------ small effects */
@@ -40,14 +40,19 @@ const LAB: EffectFile = {
     'a3.mend': { name: 'Mend', acts: [{ id: 'mend', name: 'Mend', cost: { ap: 1 }, target: [{ t: 'unit', who: 'ally', range: 12 }], do: [{ op: 'heal', to: 'tgt', roll: '5' }] }] },
     'a3.shot': { name: 'Shot', acts: [{ id: 'shot', name: 'Shot', cost: { ap: 1 }, target: [{ t: 'unit', who: 'enemy', range: 40 }], do: [{ op: 'damage', to: 'tgt', roll: '3', type: 'arcane', ignoreAv: true, noDodge: true }] }] },
     'a3.ignite': { name: 'Ignite', acts: [{ id: 'ignite', name: 'Ignite', cost: { ap: 1 }, target: [{ t: 'unit', who: 'enemy', range: 40 }], do: [{ op: 'cond', to: 'tgt', c: 'burning' }] }] },
+    'a3.betray': { name: 'Betray', acts: [{ id: 'betray', name: 'Betray', cost: { ap: 1 }, target: [{ t: 'unit', who: 'ally', range: 12 }], do: [{ op: 'lose', to: 'tgt', roll: '40' }] }] },
+    'a3.dawn': { name: 'Dawn', on: [{ at: 'roundStart', do: [{ op: 'heal', to: 'self', roll: '3' }] }] },
     'a3.offer': { name: 'Offer', on: [{ at: 'actStart', may: 'Pay for it', cost: { ap: 1 }, do: [say('paid at the start')] }, { at: 'actEnd', may: 'Pay for it again', cost: { ap: 1 }, do: [say('paid at the end')] }] },
+    'a3.swat': { name: 'Swarm', on: [{ at: 'actStart', do: [{ op: 'may', label: 'Swat', cost: { ap: 1 }, do: [say('swats')], else: [{ op: 'lose', to: 'self', roll: '1' }] }] }] },
+    'a3.pair': { name: 'Pair', acts: [{ id: 'pair', name: 'Pair', cost: { ap: 1 }, do: [{ op: 'summon', key: IMP, n: 2, at: 'near', range: 3, act: true }] }] },
     'a3.slay-kin': { name: 'Slays kin', on: [{ at: 'actEnd', do: [{ op: 'lose', to: 'allies(self, 12)', roll: '99', if: "has(tgt, 'a3.ward')" }] }] },
     'a3.brood': { name: 'Brood', on: [{ at: 'actStart', once: 'adventure', do: [{ op: 'summon', key: 'mon.skeleton-warrior', at: 'near', range: 3, monster: true }] }] },
     'a3.watch': { name: 'Watch', on: [{ at: 'actEnd', who: 'enemy', do: [say('answers the end')] }] },
+    'a3.lash': { name: 'Lash', on: [{ at: 'actStart', do: [{ op: 'attack', who: 'self', at: 'enemies(self, 1)', how: 'melee' }] }] },
+    'a3.chill': { name: 'Chill', aura: [{ r: 3, who: 'other', on: [{ at: 'roundEnd', do: [{ op: 'lose', to: 'it', roll: '1' }] }] }] },
     // World rules, held by nobody.
     'a3.sky': { name: 'Sky', on: [{ at: 'roundEnd', do: [say('sky')] }] },
     'a3.sea': { name: 'Sea', on: [{ at: 'roundEnd', do: [say('sea')] }] },
-    'a3.tide': { name: 'Tide', on: [{ at: 'roundEnd', who: 'any', do: [{ op: 'lose', to: 'everyone', roll: '1' }] }] },
   },
 };
 
@@ -125,7 +130,7 @@ const plain = (o: Partial<Who> = {}): Who => ({ plain: [0, 0, 0, 0], ...o });
 const foe = (o: Partial<Who> = {}): Who => ({ plain: [0, 0, 0, 0], side: 1, ...o });
 const armed = { items: [{ e: 'wpn.longsword', q: 1 }] };
 const down = (o: Partial<Who> = {}): Who => plain({ hp: 0, cond: { knockedOut: true, prone: true }, ...o });
-/** 28 squares are 14": beyond the perception of Monsters (7661). */
+/** 28 squares are 28": beyond the 12" at which a Resting Group wakes (7624). */
 const GAP = '.'.repeat(28);
 const bones = (o: Partial<Who> = {}): Who => ({ m: 'mon.skeleton-warrior', ...o });
 /** A PvE table: 12 or higher puts the Party Phase first (14753). */
@@ -136,7 +141,6 @@ const totals = (t: Table, i = 0): number[] => t.evs('initiative')[i].rolls.map((
 const effect = (t: Table, who: string, r: string, exp: Expiry): Table => t.run((g) => { attach(g, g.s.units[t.id(who)], r, t.id(who), exp); });
 const world = (t: Table, ...rs: string[]): Table => t.set((s) => { for (const r of rs) s.global.push({ r, id: s.nextId++, own: -1 }); });
 const has = (t: Table, who: string, c: string): boolean => t.u(who).cond.some((x) => x.c === c);
-const lost = (t: Table, who: string, evs = t.ev): Ev[] => evs.filter((e) => (e.t === 'damage' || e.t === 'hp' || e.t === 'lose') && e.u === t.id(who));
 
 /* ==================================================================== tests */
 
@@ -152,6 +156,40 @@ describe('3 and 3.1: the round', () => {
     expect(l.slice(0, 10)).toEqual(['round 1', 'phase party', 'pass 0', 'phase monster', 'phase end', 'round 2', 'phase monster', 'phase party', 'pass 0', 'phase end']);
     expect(l.filter((x) => x.startsWith('+'))).toEqual([]);
   });
+  it.each([1, 2, 3, 4, 5, 6])('rule.3-1 (1005): in a whole fight nobody activates twice in a round, sides alternate, and Groups go in ascending order (seed %i)', (seed) => {
+    // Heroes, Hirelings, Summons, and Monsters of one, four, and nine squares, all of whom strike whom they can.
+    const t = table({ seed, mode: 'pvpve', rows: ['A.H.S......', '', '...W......V', '', '', 'B.K.D......', '', '', '......G'], who: {
+      A: { plain: [3, 1, 0, 0], rec: armed }, H: { hire: 'hire.squire' }, S: { m: IMP, side: 0 },
+      B: { plain: [3, 1, 0, 0], side: 1, rec: armed }, K: { hire: 'hire.squire', side: 1 }, D: { plain: [3, 1, 0, 0], side: 1, rec: armed },
+      W: { m: 'mon.ogre', group: 2 }, V: bones({ group: 1 }), G: { m: 'mon.frost-giant', group: 3, asleep: true },
+    } });
+    play(t);
+    for (let i = 0; t.s.round < 5 && !t.s.over && i < 400; i++) {
+      if (t.ask?.point === 'activate') t.answer(t.ask.options[i % t.ask.options.length].id);
+      else if (t.ask?.point === 'act') {
+        const me = t.s.units[t.ask.u], hit = t.s.units.find((x) => x.side !== me.side && x.at === 'in' && x.hp > 0 && me.weapons.length > 0 && t.no('attack:0', x.id) === null);
+        if (hit && i % 3) t.act('attack:0', hit.id); else if (t.no('wait') === null && !t.ask.ctx.end) t.act('wait'); else t.end();
+      } else throw new Error(`Unexpected question: ${t.ask?.title}`);
+      expect(invariants(t.s)).toEqual([]);
+    }
+    expect(t.s.over || t.s.round >= 5).toBeTruthy();
+    expect(t.evs('attack').length).toBeGreaterThan(5);
+    let round: string[] = [], turns: number[] = [], groups: number[] = [], passed = new Set<number>(), phases: string[] = [];
+    for (const e of t.ev) {
+      if (e.t === 'round.start') { if (e.r > 1) expect(phases).toEqual(['party', 'monster', 'end']); round = []; turns = []; groups = []; passed = new Set(); phases = []; }
+      if (e.t === 'phase') phases.push(e.k);
+      if (e.t === 'pass') { expect(passed.has(e.side)).toBe(false); passed.add(e.side); }
+      if (e.t !== 'act.start') continue;
+      const u = t.s.units[e.u!];
+      expect(round).not.toContain(u.name);
+      round.push(u.name);
+      if (u.side === 2) { expect(phases.at(-1)).toBe('monster'); groups.push(u.group); expect(groups).toEqual([...groups].sort((a, b) => a - b)); continue; }
+      expect(phases.at(-1)).toBe('party');
+      expect(passed.has(u.side)).toBe(false);
+      if (turns.length && !passed.size) expect(u.side).toBe(1 - turns[turns.length - 1]);
+      turns.push(u.side);
+    }
+  });
   it('rule.3-1 (1005): a combatant whose activation came early, by a rule, has had their activation of the round', () => {
     // 7519, Command the Moment: "The target immediately takes an activation ... mark the target as having activated this round. They cannot activate again this round."
     const t = pve({ rows: ['ABC'], who: { A: plain({ rules: ['a3.again'] }), B: plain(), C: plain() } });
@@ -166,13 +204,17 @@ describe('3 and 3.1: the round', () => {
     expect(acted(t)).toEqual(['A', 'B', 'C']);
   });
   it('rule.3-1 (1021): with the Monster Phase first, AP spent on Reactions in it are gone in the Party Phase', () => {
-    // Both phases belong to one round, so there is no refresh between them. A has 3 - 2 = 1 AP, and loses it in the Monster Phase.
-    const t = table({ rows: [`AB${GAP}W`], who: { A: plain({ rules: ['a3.drain-2'] }), B: plain(), W: bones({ rules: ['a3.turn'] }) } }).dice([20, 11]);
-    play(t).free();
+    // Both phases belong to one round, so there is no refresh between them. A has 3 - 2 = 1 AP and pays it for a Dodge (1653) in the Monster Phase.
+    const t = table({ rows: ['WA....B'], who: { A: plain({ hp: 90, rules: ['a3.drain-2'] }), B: plain(), W: bones({ rules: ['a3.lash'] }) } }).dice([20, 11]);
+    t.stop = true;
+    play(t).free().stop = false;
+    t.say('react.dodge');
+    settle(t);
     expect(story(t).slice(0, 3)).toEqual(['round 1', 'phase monster', '+W']);
-    expect(t.u('A').ap).toBe(1);
+    expect(t.evs('react').filter((e) => e.u === t.id('A'))).toHaveLength(1);
     expect(t.evs('round.start')).toHaveLength(1);
-    expect(offered(t)).toEqual(['A', 'B']);
+    expect(t.u('A').ap).toBe(0);
+    expect(offered(t)).toEqual(['B']);
   });
 });
 
@@ -202,6 +244,17 @@ describe('3.2: the Initiative Phase', () => {
     const t = duel({ rows: [`A...B${GAP}W`], who: { A: plain(), B: foe(), W: bones() } }, 1);
     rest(t);
     expect(story(t, 'phase').slice(0, 3)).toEqual(['phase party', 'phase monster', 'phase end']);
+  });
+  it('rule.3-2 (1029): when the Party Leader has died, any other Hero on the battlefield may roll, Knocked Out or not', () => {
+    // "that side chooses one allied Hero on the battlefield". C is Knocked Out (INT 5) and lies there. R was never placed. With C: 8 + 5 = 13 against 12.
+    const t = lead(table({ mode: 'pvpve', rows: ['L.CD...B'], who: { L: plain(), C: { plain: [0, 0, 5, 0], hp: 0, cond: { knockedOut: true, prone: true } }, D: plain(), R: plain(), B: foe() } }), 'L', 'B').dice([20, 8], [20, 12]);
+    t.set((s) => { const u = s.units[t.id('L')]; u.at = 'dead'; u.hp = 0; });
+    t.stop = true;
+    play(t);
+    expect(t.ask!.side).toBe(0);
+    expect(t.ask!.options.map((o) => t.s.units[o.u!].name).sort()).toEqual(['C', 'D']);
+    t.answer(String(t.id('C')));
+    expect(totals(t)).toEqual([13, 12]);
   });
   it('rule.3-2 (1033): DEX is that of the Hero who made the roll, not of the Party Leader who is away', () => {
     // L (DEX 5) is off the battlefield, and C (DEX 0) rolls for side 0. 10 to 10, and B has DEX 1: side 1 wins.
@@ -241,6 +294,11 @@ describe('3.2: the Initiative Phase', () => {
     play(t);
     expect(t.u('A').rules.some((r) => r.r === 'a3.dull')).toBe(false);
   });
+  it('rule.3-2 (1039): what a Knocked Out Hero wears works at the start of the round too, and then they may activate in it', () => {
+    const t = pve({ rows: ['AB'], who: { A: plain(), B: down({ rules: ['a3.dawn'] }) } });
+    expect(t.u('B').hp).toBe(3);
+    expect(offered(t)).toEqual(['A', 'B']);
+  });
 });
 
 describe('3.3: the Party Phase', () => {
@@ -259,9 +317,8 @@ describe('3.3: the Party Phase', () => {
     // 1090: B is eligible (1055), so side 1 cannot Pass at its first opportunity.
     const t = duel({ rows: ['AC...B'], who: { A: plain(), C: plain(), B: foe({ rules: ['a3.drain-3'], cond: { stunned: true } }) } });
     go(t, 'A');
-    pickOne(t, 'B');
-    if (t.ask?.point === 'act' && t.ask.u === t.id('B')) t.end();
-    expect(story(t, '+', 'pass')).toEqual(['+A', '+B']);
+    // Then C is the only one of side 0, and activates without a question.
+    expect(story(t, '+', 'pass')).toEqual(['+A', '+B', '+C']);
     expect(has(t, 'B', 'stunned')).toBe(false);
     expect(offered(t)).toEqual(['C']);
   });
@@ -275,11 +332,28 @@ describe('3.3: the Party Phase', () => {
     expect(story(t, 'A: paid')).toEqual([]);
     expect(t.u('A').ap).toBe(3);
   });
+  it('rule.3-3 (1055): a Stunned Hero who must pay 1 AP or lose 1 HP at the start of an activation cannot pay', () => {
+    // As the Plague of Biting Insects (12002): "either spend 1 AP to "Swat" the insects away, or lose 1 HP". 20 - 1 = 19, and 3 AP are kept.
+    const t = pve({ rows: ['AB'], who: { A: plain({ rules: ['a3.swat'], cond: { stunned: true } }), B: plain() } });
+    t.say('Swat');
+    pickOne(t, 'A');
+    if (t.ask?.point === 'act' && t.ask.u === t.id('A')) t.end();
+    expect(t.u('A').acted).toBe(true);
+    expect([t.u('A').hp, t.u('A').ap]).toEqual([19, 3]);
+  });
   it('rule.3-3 (1057): an activation inside another keeps the start and the end of both, once each', () => {
     const turn = { rules: ['a3.turn'] };
     const t = pve({ rows: ['ABC'], who: { A: plain({ rules: ['a3.turn', 'a3.again'] }), B: plain(turn), C: plain() } });
     choose(t, 'A').act('ability:a3.again#act.again', 'B').act('wait').end().act('wait').end();
     expect(story(t, 'A', 'B').filter((x) => /^[+-]|:/.test(x))).toEqual(['+A', 'A: starts', '+B', 'B: starts', 'B: ends', '-B', 'A: ends', '-A']);
+  });
+  it('rule.3-3 (1059): when two Summons are to activate at once, their controller chooses which is first', () => {
+    // 5342: "If the Power creates multiple Summons, the caster's controller chooses their activation order".
+    const t = pve({ rows: ['A.....B'], who: { A: plain({ rules: ['a3.pair'] }), B: plain() } });
+    choose(t, 'A').act('ability:a3.pair#act.pair').end();
+    const two = t.s.units.filter((u) => u.kind === 'summon').map((u) => u.id);
+    expect(two).toHaveLength(2);
+    expect([...t.asked, t.ask!].some((q) => two.every((id) => q.options.some((o) => o.u === id)))).toBe(true);
   });
   it('rule.3-3 (1059): a Summon made inside a granted activation activates when the activation of its caster ends', () => {
     // 5342: "each placed Summon takes one activation immediately after the caster's activation ends." The caster is B, not A.
@@ -296,8 +370,7 @@ describe('3.3.1: one activation', () => {
     // 1776: the activation ends at once, and "Effects that would trigger at the end of that activation, such as Bleeding HP loss or
     // Poisoned [dX] damage, do not trigger; a Poisoned [dX] condition skipped this way remains". Bleeding (2 HP) comes first here.
     const t = pve({ rows: ['AB'], who: { A: plain({ hp: 2, cond: { bleeding: true, poisoned: 6 } }), B: plain() } });
-    choose(t, 'A').say('Bleeding').act('wait');
-    t.end();
+    choose(t, 'A').say('Bleeding').act('wait').dice([20, 5]).end().free();
     expect(t.u('A').hp).toBe(0);
     expect(t.evs('roll').filter((e) => /poison/i.test(JSON.stringify(e)))).toEqual([]);
     expect(t.u('A').wounds).toBe(1);
@@ -320,7 +393,7 @@ describe('3.3.1: one activation', () => {
     expect(has(t, 'A', 'poisoned')).toBe(true);
   });
   it('rule.3-3-1 (1076): effects that last until the end of the activation still end when it is cut short', () => {
-    // 1776: "Effects that last until the end of that activation still end." 1925: so does Immobilized at the end of the next activation.
+    // 1776: "Effects that last until the end of that activation still end." 1982: so does Slowed, at the end of the next activation.
     const t = pve({ rows: ['AB'], who: { A: plain({ rules: ['a3.collapse'], cond: { slowed: true } }), B: plain() } });
     choose(t, 'A').dice([20, 5]).act('ability:a3.collapse#act.fall').free();
     expect(t.u('A').hp).toBe(0);
@@ -337,18 +410,26 @@ describe('3.3.1: one activation', () => {
     expect(offered(t)).toEqual(['B']);
   });
   it('rule.3-3-1 (1076): a Hero reduced to 0 HP by a Reaction to their own Move stops there', () => {
-    // A leaves the melee distance of B, whose Reflex Attack (1d8 + STR 3) takes the last HP of A. A keeps 3 - 1 = 2 AP.
-    const t = duel({ rows: ['.AB', 'C'], who: { A: plain({ hp: 1, rules: ['a3.turn'] }), C: plain(), B: foe({ plain: [3, 0, 0, 0], rec: armed }) } });
-    choose(t, 'A').say('react.reflex').move(0, 0, [0, 0]);
-    expect(t.u('A').hp).toBe(0);
-    expect(t.u('A').acted).toBe(true);
-    expect(t.u('A').ap).toBe(2);
+    // A leaves the melee distance of B, whose Reflex Attack (at least 1 + STR 3) takes the last HP of A. A keeps 3 - 1 = 2 AP, whatever the Injuries Roll says.
+    const t = duel({ rows: ['.....AB', 'C'], who: { A: plain({ hp: 1, rules: ['a3.turn'] }), C: plain(), B: foe({ plain: [3, 0, 0, 0], rec: armed }) } });
+    choose(t, 'A').say('react.reflex').move(0, 0);
+    expect(t.evs('ko').map((e) => e.u)).toEqual([t.id('A')]);
+    expect(t.u('A')).toMatchObject({ acted: true, ap: 2, sq: t.sq(5, 0) });
     expect(story(t, 'A: ends')).toEqual([]);
+    // Side 1 is next, and only B can activate.
     expect(offered(t)).toEqual(['B']);
     expect(invariants(t.s)).toEqual([]);
   });
+  it('rule.3-3-1 (1076): a Hero reduced to 0 HP in an activation that they granted does not go on after it', () => {
+    // A grants B an activation, and B takes all HP of A in it. It is still the activation of A (1057), so it ends at once, with no end effect.
+    const t = pve({ rows: ['ABC'], who: { A: plain({ rules: ['a3.again', 'a3.turn'] }), B: plain({ rules: ['a3.betray', 'a3.turn'] }), C: plain() } });
+    choose(t, 'A').act('ability:a3.again#act.again', 'B').act('ability:a3.betray#act.betray', 'A').end();
+    expect(t.evs('ko').map((e) => e.u)).toEqual([t.id('A')]);
+    expect(story(t, '+', '-', ': ').filter((x) => !x.startsWith('+C'))).toEqual(['+A', 'A: starts', '+B', 'B: starts', 'B: ends', '-B', '-A']);
+    expect(t.u('A').acted).toBe(true);
+  });
   it('rule.3-3-1 (1076): a Hireling that falls in their own activation is gone, and the round goes on', () => {
-    // 1784: removed from play, with no Wound and no Injuries Roll.
+    // 1787: removed from play, with no Wound and no Injuries Roll.
     const t = pve({ rows: ['AH'], who: { A: plain(), H: { hire: 'hire.squire', rules: ['a3.collapse', 'a3.turn'] } } });
     choose(t, 'H').act('ability:a3.collapse#act.fall');
     expect(t.u('H').at).not.toBe('in');
@@ -378,29 +459,28 @@ describe('3.3.2: unspent AP and Reactions', () => {
     expect(left).toBe(0);
     expect(t.u('A').ap).toBe(3);
   });
-  it('rule.3-3-2 (1086): a combatant that never activated keeps every AP for Reactions, also after the side has Passed', () => {
-    // C has 3 - 2 = 1 AP and is Knocked Out when A Passes. B strikes A twice in a later activation: each Dodge costs 1 AP (1653).
-    const t = duel({ rows: ['AB...D'], who: { A: plain({ hp: 40 }), B: foe({ plain: [0, 0, 0, 0], rec: armed }), D: foe() } });
+  it('rule.3-3-2 (1086): a combatant that never activated may spend every AP on Reactions, also after the side has Passed', () => {
+    // C is Knocked Out while side 0 Passes, and gets HP back in the activation of B. C has 3 AP, and each Dodge costs 1 (1653).
+    const t = duel({ rows: ['A.CB..D'], who: { A: plain(), C: down({ hp: 0 }), B: foe({ plain: [3, 0, 0, 0], rec: armed }), D: foe() } });
     go(t, 'A', 'D');
     expect(story(t, 'pass')).toEqual(['pass 0']);
-    choose(t, 'B').say('react.dodge').act('attack:0', 'A');
-    expect(t.u('A').ap).toBe(1);
-    t.say('react.dodge').act('attack:0', 'A');
-    expect(t.u('A').ap).toBe(0);
-    t.say('react.dodge').act('attack:0', 'A');
-    expect(t.evs('react').filter((e) => e.u === t.id('A'))).toHaveLength(2);
-    expect(t.u('A').ap).toBe(0);
+    choose(t, 'B');
+    t.set((s) => { const u = s.units[t.id('C')]; u.hpMax = 90; u.hp = 90; u.cond = []; });
+    for (let i = 0; i < 3; i++) t.say('react.dodge').act('attack:0', 'C');
+    expect(before(t, 2).filter((e) => e.t === 'react' && e.u === t.id('C'))).toHaveLength(3);
+    expect(before(t, 2).filter((e) => e.t === 'ap' && e.u === t.id('C')).map((e) => e.now)).toEqual([2, 1, 0]);
+    expect(acted(t)).toEqual(['A', 'D', 'B']);
   });
 });
 
 describe('3.3.3: Passing', () => {
-  it('rule.3-3-3 (1092): after the Pass a Stunned Hero, a healed Hero, and a new Summon all wait for the next round', () => {
-    // C is Knocked Out with 3 AP, so side 0 Passes after A. When C has HP again, side 0 has nobody to activate any more.
-    const t = duel({ rows: ['AC...B.D'], who: { A: plain(), C: down(), B: foe(), D: foe() } });
+  it('rule.3-3-3 (1092): after the Pass neither a Hero who has HP again nor one who is Stunned now activates this round', () => {
+    // At the Pass, C is Knocked Out with 3 AP, and E has 3 - 3 = 0 AP and no condition. Later both would be eligible (1049 to 1055).
+    const t = duel({ rows: ['ACE...B.D'], who: { A: plain(), C: down(), E: plain({ rules: ['a3.drain-3'] }), B: foe(), D: foe() } });
     go(t, 'A', 'B');
-    expect(offered(t)).toEqual(['D']);
     choose(t, 'D');
     t.set((s) => { const u = s.units[t.id('C')]; u.hp = 5; u.cond = []; });
+    t.run((g) => { addCond(g, g.s.units[t.id('E')], 'stunned'); });
     t.act('wait').end();
     expect(t.s.round).toBe(2);
     expect(acted(t)).toEqual(['A', 'B', 'D']);
@@ -444,20 +524,25 @@ describe('3.4: the Monster Phase', () => {
     expect(t.u('W').hp).toBe(t.u('W').hpMax - 1);
     expect(t.s.groups[0].awake).toBe(true);
   });
-  it('rule.3-4-1 (1104): the distance to a large Monster is measured from their nearest side', () => {
-    // 7614: "from any Monster in that Group". A Hill Giant or any combatant of 2 to 4 squares: the first of its squares is at column 26, and A ends at column 2.
-    const big = 'mon.dire-wolf';
-    const t = pve({ rows: [`A${'.'.repeat(26)}W`], who: { A: plain(), W: { m: big, asleep: true } } });
-    const near = t.u('W').sq % t.s.map.w;
-    expect(near).toBe(27);
-    // 24 squares are 12". From column 2 to column 27 there are 25 steps, and from column 3 there are 24.
-    choose(t, 'A').move(2, 0);
+  it('rule.3-4-1 (1104): an enemy that only passes within 6" during a Move wakes the Group, also without LOS', () => {
+    // 7623 and 7629. A wall hides A from W all the way. A starts 12 columns to the left, passes 5" below W, and stops 11 columns to the right.
+    const t = pve({ rows: ['............W...........', '', '#'.repeat(24), '', '', 'A.......................'], who: { A: plain({ spd: 24 }), W: bones({ asleep: true }) } });
     expect(t.s.groups[0].awake).toBe(false);
-    t.move(3, 0);
+    choose(t, 'A').move(23, 5, [12, 5]);
+    expect(t.u('A').sq).toBe(t.sq(23, 5));
+    expect(t.s.groups[0].awake).toBe(true);
+  });
+  it.each([['mon.dire-bear', 2], ['mon.frost-giant', 3]] as const)('rule.3-4-1 (1104): the 12" to %s are measured from their nearest square', (m, n) => {
+    // 7616 and 7624. The Monster covers columns 0 to n - 1. A visible enemy wakes the Group at n - 1 + 12, and not one square farther away.
+    const t = pve({ rows: [`W${'.'.repeat(n + 13)}A`, '', '', 'B'].map((r, y) => (y === 3 ? `${GAP}${GAP}B` : r)), who: { A: plain(), B: plain(), W: { m, asleep: true } } });
+    expect(t.u('W').sz).toBe(n);
+    choose(t, 'A').move(n + 12, 0);
+    expect(t.s.groups[0].awake).toBe(false);
+    t.move(n + 11, 0);
     expect(t.s.groups[0].awake).toBe(true);
   });
   it('rule.3-4-2 (1116): a Monster defeated before their turn in the Group is not chosen, and the last one needs no roll', () => {
-    // K defeats V at the end of their own activation. Two of three remain only when V was already active.
+    // K defeats V at the end of K's own activation, so V activates only when the dice put V before K.
     for (let seed = 1; seed <= 12; seed++) {
       const t = pve({ seed, rows: [`A${GAP}KV.W`], who: { A: plain(), K: bones({ rules: ['a3.slay-kin'] }), V: bones({ rules: ['a3.ward'] }), W: bones() } });
       go(t, 'A');
@@ -465,8 +550,9 @@ describe('3.4: the Monster Phase', () => {
       expect(new Set(l).size).toBe(l.length);
       expect(l.includes('K') && l.includes('W')).toBe(true);
       expect(l.includes('V')).toBe(l.indexOf('V') >= 0 && l.indexOf('V') < l.indexOf('K'));
-      const rd = t.ev.slice(at((e) => e.t === 'phase' && e.k === 'monster', t), at((e) => e.t === 'phase' && e.k === 'end', t)).filter((e) => e.t === 'rd' && /activates next/.test(String(e.why ?? '')));
-      expect(rd.map((e) => e.n)).toEqual(l[0] === 'K' ? [3] .concat([2]).slice(0, l.length === 2 ? 1 + 0 : 2).concat(l.length === 2 ? [2].slice(0, 0) : []).length ? rd.map((e) => e.n) : [] : rd.map((e) => e.n));
+      // K first: 3 to choose from, then only W. Otherwise 3, then 2.
+      const rd = t.ev.slice(at((e) => e.t === 'phase' && e.k === 'monster', t), at((e) => e.t === 'phase' && e.k === 'end', t)).filter((e) => e.t === 'rd' && JSON.stringify(e).includes('activates next'));
+      expect(rd.map((e) => e.n)).toEqual(l[0] === 'K' ? [3] : [3, 2]);
       expect(t.s.round).toBe(2);
     }
   });
@@ -480,6 +566,61 @@ describe('3.4: the Monster Phase', () => {
     const l = story(t), two = l.slice(l.indexOf('round 2'), l.indexOf('round 3')).filter((x) => x.startsWith('+'));
     expect(two).toHaveLength(3);
   });
+  it('rule.3-4-2 (1116): where a rule sets the order of the Monsters in a Group, no dice choose it', () => {
+    // 16374, Learn to Play: "the 4 Dire Wolves form a single Monster Group and activate in number order, from Dire Wolf 1 to Dire Wolf 4."
+    for (let seed = 1; seed <= 4; seed++) {
+      const wolf: Who = { m: 'mon.learn.dire-wolf' };
+      const t = pve({ seed, profile: 'learn', rows: [`A${GAP}KLMN`], who: { A: plain(), K: { ...wolf, name: 'Wolf 1' }, L: { ...wolf, name: 'Wolf 2' }, M: { ...wolf, name: 'Wolf 3' }, N: { ...wolf, name: 'Wolf 4' } } });
+      go(t, 'A');
+      expect(acted(t)).toEqual(['A', 'Wolf 1', 'Wolf 2', 'Wolf 3', 'Wolf 4']);
+    }
+  });
+  it('rule.3-4-2 (1118): dice settle only a true tie: lowest HP comes first, then the most recent attacker', () => {
+    // 7672, 7687, and 7688. The Ogre W (four squares) is Engaged with A and C. `hp` is that of C, and `hit` says who shot W before.
+    const target = (seed: number, hp: number, hit: string): string => {
+      const shot = { rules: ['a3.shot'] };
+      const t = pve({ seed, rows: ['AWW', '.WW', '.C'], who: { A: plain({ hp: 20, ...shot }), C: plain({ hp, ...shot }), W: { m: 'mon.ogre', hp: 90 } } });
+      for (const k of ['A', 'C']) { choose(t, k); if (hit === k) t.act('ability:a3.shot#act.shot', 'W'); else t.act('wait'); t.end(); }
+      const l = before(t, 2).filter((e) => e.t === 'src.start' && e.k === 'attack' && e.by === t.id('W'));
+      expect(l, noAi ? 'the Monster AI is missing' : '').not.toHaveLength(0);
+      return t.s.units[(l[0].tg as number[])[0]].name;
+    };
+    for (let seed = 1; seed <= 6; seed++) {
+      expect(target(seed, 20, 'A')).toBe('A');
+      expect(target(seed, 20, 'C')).toBe('C');
+      expect(target(seed, 19, 'A')).toBe('C');
+    }
+  });
+  it('rule.3-4-3 (1122): an Engaged Monster attacks and stays, although an easier enemy stands nearby', () => {
+    // 7672: step 2 is valid, so step 3 is ignored. B has 1 HP and is 3" away.
+    const t = pve({ rows: ['AW..B'], who: { A: plain(), B: plain({ hp: 1 }), W: bones() } });
+    go(t, 'A', 'B');
+    const l = before(t, 2).filter((e) => e.by === t.id('W') && e.t === 'src.start' && e.k === 'attack');
+    expect(l.map((e) => e.tg), noAi ? 'the Monster AI is missing' : '').toEqual([[t.id('A')]]);
+    expect(t.u('W').sq).toBe(t.sq(1, 0));
+    expect(acted(t)).toEqual(['A', 'B', 'W']);
+  });
+  it('rule.3-4-3 (1124): a Monster that could not act in one round makes no second attack in the next', () => {
+    // W is Stunned in Round 1 and does nothing (1986). In Round 2 it makes its one Burial Blade attack (9415).
+    const t = pve({ rows: ['AW'], who: { A: plain({ hp: 90 }), W: bones({ cond: { stunned: true } }) } });
+    const blows = (l: Ev[]): number => l.filter((e) => e.by === t.id('W') && e.t === 'src.start' && e.k === 'attack').length;
+    rest(t);
+    expect(blows(before(t, 2))).toBe(0);
+    expect(before(t, 2).filter((e) => e.t === 'cond.end' && e.u === t.id('W') && e.c === 'stunned')).toHaveLength(1);
+    rest(t, 3);
+    expect(blows(before(t, 3)), noAi ? 'the Monster AI is missing' : '').toBe(1);
+  });
+  it('rule.3-4-3 (1126): a Group that wakes after the Monster Phase of the round waits for the next one', () => {
+    // 14754: with 11 the Monster Phase comes first. A then comes into view at 11", so W is Awake, but there is no second Monster Phase in Round 1.
+    const t = pve({ rows: ['A.............W'], who: { A: plain(), W: bones({ asleep: true }) } }, 11);
+    choose(t, 'A').move(3, 0);
+    expect(t.s.groups[0].awake).toBe(true);
+    t.end();
+    expect(acted(t)).toEqual(['A']);
+    rest(t, 3);
+    const l = story(t);
+    expect(l.slice(l.indexOf('round 2'), l.indexOf('round 3')).filter((x) => x === '+W')).toHaveLength(1);
+  });
   it('rule.3-4-3 (1122): a Monster has no AP and gains none, whatever a rule gives them', () => {
     const t = pve({ rows: [`A${GAP}W`], who: { A: plain(), W: bones({ rules: ['a3.gift'] }) } });
     go(t, 'A');
@@ -490,7 +631,7 @@ describe('3.4: the Monster Phase', () => {
 
 describe('3.5: the End of Round', () => {
   it('rule.3-5 (1134): what a Knocked Out Hero wears still works at the end of the round', () => {
-    // As the Mantle of the Phoenix (4821): "At the end of each round, restore 1 HP." 1782: Knocked Out ends above 0 HP.
+    // As the Mantle of the Phoenix (4821): "At the end of each round, restore 1 HP." 1785: Knocked Out ends above 0 HP.
     const t = pve({ rows: ['AB'], who: { A: plain(), B: down({ rules: ['a3.balm'] }) } });
     go(t, 'A');
     expect(t.u('B').hp).toBe(3);
@@ -512,7 +653,7 @@ describe('3.5: the End of Round', () => {
       const t = pve({ seed, rows: [`A${GAP}V`], who: { A: plain(), V: bones({ hp: 1, rules: ['a3.end-mark'], cond: { burning: true } }) } });
       go(t, 'A');
       expect(t.u('V').at).not.toBe('in');
-      const l = t.ev, dead = l.findIndex((e) => e.u === t.id('V') && (e.t === 'defeat' || e.t === 'leave' || e.t === 'down' || e.t === 'gone'));
+      const l = t.ev, dead = l.findIndex((e) => e.u === t.id('V') && e.t === 'defeat');
       expect(dead).toBeGreaterThan(0);
       expect(l.slice(dead).filter((e) => e.t === 'note' && e.k === 'text' && e.u === t.id('V'))).toEqual([]);
     }
@@ -523,11 +664,15 @@ describe('3.5: the End of Round', () => {
     expect(t.evs('thp').some((e) => e.now === 5)).toBe(true);
     expect(t.u('A').thp).toBe(0);
   });
-  it('rule.3-5 (1134): two sides hurt by one world effect both suffer it, whatever their number and Size', () => {
-    const t = duel({ rows: [`A...B${GAP}W`], who: { A: plain(), B: foe(), W: { m: 'mon.dire-wolf' } } });
-    world(t, 'a3.tide');
+  it('rule.3-5 (1134): an area effect at the end of the round reaches each combatant once, whatever their Size', () => {
+    // A radiates 3". B is one square, and the Frost Giant W has nine, of which several lie within 3". D is 9" away.
+    const t = pve({ rows: ['BA.W........D'], who: { A: plain({ rules: ['a3.chill'] }), B: plain(), D: plain(), W: { m: 'mon.frost-giant', asleep: true, hp: 60 } } });
+    const was = t.u('W').hp;
+    t.set((s) => { s.groups[0].awake = false; });
     rest(t);
-    expect([t.u('A').hp, t.u('B').hp, t.u('W').hp]).toEqual([19, 19, t.u('W').hpMax - 1]);
+    const n = (k: string): number => before(t, 2).filter((e) => e.t === 'hploss' && e.u === t.id(k) && e.by === t.id('A')).length;
+    expect(['A', 'B', 'W', 'D'].map(n)).toEqual([0, 1, 1, 0]);
+    expect(t.u('W').hp).toBe(was - 1);
   });
 });
 
@@ -557,6 +702,14 @@ describe('3.6: timing', () => {
     expect(t.asked.filter((q) => q.point === 'order')).toHaveLength(2);
     expect(t.u('A').hp).toBe(20);
   });
+  it('rule.3-6 (1158): the controller orders two harmful effects when their order changes what happens', () => {
+    // 2 HP, Bleeding (2 HP) and Poisoned [d6]. Bleeding first: 0 HP, no poison damage, and Poisoned remains (1776). Poisoned first with a 1: 1 HP, Poisoned ends, then 0 HP.
+    const t = pve({ rows: ['AB'], who: { A: plain({ hp: 2, cond: { bleeding: true, poisoned: 6 } }), B: plain() } });
+    choose(t, 'A').say('Poisoned').act('wait').dice([6, 1], [20, 5]).end().free();
+    expect(t.asked.filter((q) => q.point === 'order')).toHaveLength(1);
+    expect(t.u('A').hp).toBe(0);
+    expect(has(t, 'A', 'poisoned')).toBe(false);
+  });
   it('rule.3-6 (1160): the effects of two Monsters of one Group on a third are ordered by Random Determination', () => {
     // V has 2 HP. Nurse first: 5, then 3. Leech first: V is defeated. Both must happen over many games.
     const seen = new Set<string>();
@@ -579,4 +732,3 @@ describe('3.6: timing', () => {
     expect([...seen].sort()).toEqual(['world: sea, world: sky', 'world: sky, world: sea']);
   });
 });
-export type { State };

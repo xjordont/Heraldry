@@ -61,8 +61,5 @@ export const foes = (s: State, u: Unit): Unit[] => valid(s, u, s.units.filter((x
 
 /** Settles a tie by Random Determination. */
 export function settle(g: G, l: Uid[], why: string): Uid { return l.length ? l[g.rd(l.length, why, l.map((x) => g.s.units[x].name))] : -1; }
-/** Random Determination among any number of options. One die has at most 100 faces, so a longer list is numbered in blocks of 100. */
-export function anyOf(g: G, n: number, why: string, labels?: (i: number) => string): number {
-  if (n <= 100) return g.rd(n, why, labels ? Array.from({ length: n }, (_, i) => labels(i)) : undefined);
-  for (;;) { const i = g.rd(Math.ceil(n / 100), `${why}, by hundreds`) * 100 + g.rd(100, why); if (i < n) return i; }
-}
+/** Random Determination among any number of options, with their names made only when a die is needed. */
+export const anyOf = (g: G, n: number, why: string, labels?: (i: number) => string): number => (n <= 1 ? 0 : g.rd(n, why, labels ? Array.from({ length: n }, (_, i) => labels(i)) : undefined));

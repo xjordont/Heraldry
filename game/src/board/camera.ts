@@ -1,0 +1,77 @@
+// Where the view stands. Pure numbers: the middle of the view in squares, and how large a square is.
+import { MAX_SIDE } from './pen.ts';
+import type { Pt } from './pen.ts';
+
+/** Largest canvas in pixels: more than this is slow to fill on a phone, and no eye can tell. */
+export const MAX_AREA = 9_000_000;
+/** CSS pixels a square. Below ZOOM_TAP a finger cannot choose a square. */
+export const ZOOM_TAP = 24, ZOOM_MAX = 96, ZOOM_CHOOSE = 32;
+/** Room round the board for its frame, in squares. */
+export const MARGIN = 0.7;
+
+export interface Insets { top: number; right: number; bottom: number; left: number }
+export interface Spot { x: number; y: number; px: number }
+
+/** Device pixels for each CSS pixel: at most 2, and less when the canvas would grow too large. */
+export function density(w: number, h: number, dpr: number): number {
+  return Math.min(Math.max(1, Math.min(dpr || 1, 2)), MAX_SIDE / Math.max(1, w), MAX_SIDE / Math.max(1, h), Math.sqrt(MAX_AREA / Math.max(1, w * h)));
+}
+
+export class Camera implements Spot {
+  x = 0; y = 0; px = 20;
+  /** Board in squares. */
+  w = 1; h = 1;
+  /** View in CSS pixels. */
+  vw = 1; vh = 1;
+  d = 1;
+  inset: Insets = { top: 0, right: 0, bottom: 0, left: 0 };
+
+  /** Middle of the part of the view that nothing covers, in CSS pixels. */
+  get mid(): Pt { const i = this.inset; return [(i.left + this.vw - i.right) / 2, (i.top + this.vh - i.bottom) / 2]; }
+  get #room(): Pt { const i = this.inset; return [Math.max(40, this.vw - i.left - i.right), Math.max(40, this.vh - i.top - i.bottom)]; }
+  /** The zoom that shows the whole board. */
+  get fitPx(): number { const [w, h] = this.#room; return Math.min(w / (this.w + 2 * MARGIN), h / (this.h + 2 * MARGIN), ZOOM_MAX); }
+  get minPx(): number { return Math.min(this.fitPx, 14); }
+  /** The nearest zoom at which a square is a whole number of device pixels. */
+  snap(px: number): number { const k = Math.max(1, px * this.d); return Math.max(1, px <= this.fitPx * 1.001 ? Math.floor(k + 1e-6) : Math.round(k)) / this.d; }
+  clampPx(px: number): number { return Math.min(ZOOM_MAX, Math.max(this.minPx, px)); }
+
+  /** Keeps the board in the view: its edges may come to the middle third, no further. */
+  clamp(s: Spot = this): Spot {
+    const px = this.clampPx(s.px), [rw, rh] = this.#room, one = (v: number, size: number, room: number): number => {
+      const half = room / px / 2, slack = Math.min(half * 0.55, 4), a = half - MARGIN, b = size + MARGIN - half;
+      return Math.min(Math.max(a, b) + slack, Math.max(Math.min(a, b) - slack, v));
+    };
+    return { x: one(s.x, this.w, rw), y: one(s.y, this.h, rh), px };
+  }
+  /** True when the whole board shows, or as good as. */
+  get whole(): boolean { return this.px <= this.fitPx * 1.02; }
+  set(s: Spot): void { const c = this.clamp(s); this.x = c.x; this.y = c.y; this.px = c.px; }
+
+  toScreen(x: number, y: number): Pt { const [mx, my] = this.mid; return [mx + (x - this.x) * this.px, my + (y - this.y) * this.px]; }
+  toBoard(x: number, y: number): Pt { const [mx, my] = this.mid; return [this.x + (x - mx) / this.px, this.y + (y - my) / this.px]; }
+  /** Square under a point in CSS pixels, or -1. */
+  square(x: number, y: number): number { const [a, b] = this.toBoard(x, y), i = Math.floor(a), j = Math.floor(b); return i < 0 || j < 0 || i >= this.w || j >= this.h ? -1 : j * this.w + i; }
+
+  /** The same point of the board stays under (x, y). */
+  zoomAt(px: number, x: number, y: number): Spot {
+    const p = this.clampPx(px), [a, b] = this.toBoard(x, y), [mx, my] = this.mid;
+    return this.clamp({ x: a - (x - mx) / p, y: b - (y - my) / p, px: p });
+  }
+  /** The view that holds a box of squares. */
+  hold(box: readonly [number, number, number, number], min = 0, max = ZOOM_MAX, pad = 1): Spot {
+    const [rw, rh] = this.#room, w = box[2] - box[0] + 2 * pad, h = box[3] - box[1] + 2 * pad;
+    return this.clamp({ x: (box[0] + box[2]) / 2, y: (box[1] + box[3]) / 2, px: Math.max(min, Math.min(max, rw / w, rh / h)) });
+  }
+  /** True when a box is in the clear part of the view. */
+  sees(box: readonly [number, number, number, number], pad = 0.5): boolean {
+    const [x0, y0] = this.toScreen(box[0] - pad, box[1] - pad), [x1, y1] = this.toScreen(box[2] + pad, box[3] + pad), i = this.inset;
+    return x0 >= i.left && y0 >= i.top && x1 <= this.vw - i.right && y1 <= this.vh - i.bottom;
+  }
+  /** The smallest move that brings a box into view, without a change of zoom unless the box is larger than the view. */
+  nudge(box: readonly [number, number, number, number], pad = 1.5): Spot {
+    const [rw, rh] = this.#room, w = box[2] - box[0] + 2 * pad, h = box[3] - box[1] + 2 * pad, px = Math.min(this.px, rw / w, rh / h);
+    const one = (v: number, a: number, b: number, room: number): number => { const half = room / px / 2; return Math.min(Math.max(v, b + pad - half), a - pad + half); };
+    return this.clamp({ x: one(this.x, box[0], box[2], rw), y: one(this.y, box[1], box[3], rh), px });
+  }
+}

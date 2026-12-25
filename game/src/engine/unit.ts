@@ -14,7 +14,8 @@ export function gear(s: State, u: Unit): Gear {
   return memo(s, `gear${u.id}`, () => {
     const g: Gear = { chest: null, shield: null, shieldAt: -1, weapons: [], dexPen: 0, maxSpeed: null, metalChest: false, metalAny: false, hands: 0 };
     if (u.x?.nogear) return g;
-    const cap = (n: number | null): void => { if (n !== null) g.maxSpeed = g.maxSpeed === null ? n : Math.min(g.maxSpeed, n); };
+    // Learn to Play prints Speed and ability scores as they are used, and names no DEX Pen or Max Speed (16172 to 16216).
+    const free = !s.rules.gearLimits, cap = (n: number | null): void => { if (n !== null && !free) g.maxSpeed = g.maxSpeed === null ? n : Math.min(g.maxSpeed, n); };
     u.items.forEach((it, i) => {
       if (it.slot === 'chest') { const a = D.armour(it); if (a) { g.chest = a; g.dexPen += a.dexPen; cap(a.maxSpeed); if (a.castMetal) { g.metalChest = true; g.metalAny = true; } } }
       if (it.slot === 'main' || it.slot === 'off' || it.slot === 'both') {
@@ -24,6 +25,7 @@ export function gear(s: State, u: Unit): Gear {
       }
     });
     g.weapons = u.weapons.map((w) => { const p = D.weapon(u.items[w.i] ?? { e: w.w, q: 1 }); if (!p) throw new Error(`No weapon profile for ${w.w}`); if (p.metal && !p.traits.includes('elven')) g.metalAny = true; return p; });
+    if (free) g.dexPen = 0;
     return g;
   });
 }
@@ -73,7 +75,7 @@ export function profile(s: State, u: Unit, w: number, nat: string | undefined, h
     });
     const flat = parsed.more.length ? [...parsed.flat, ...parsed.more.map((m) => ({ n: m.f({ s, self: u.id, tgt: -1, by: -1, own: u.id, it: -1, src: null }) * m.sign, type: m.type }))] : parsed.flat;
     const melee = n.kind !== 'ranged' && how === 'melee';
-    return { ent: nat, name: n.name, weapon: -1, nat, dice: parsed.terms, flat, traits: NAT_TRAITS(n.thrown), choice: null, reach: melee ? n.reach : 0, range: melee ? 0 : n.range ?? 0, melee, ranged: !melee, thrown: !!n.thrown && !melee, metal: false, magical: false, plus: 0, quals: [], ab: null, one: false, two: false, unarmed: false, offhand: false };
+    return { ent: nat, name: n.name, weapon: -1, nat, dice: parsed.terms, flat, traits: n.thrown ? THROWN : n.reload ? RELOAD : NONE, choice: null, reach: melee ? n.reach : 0, range: melee ? 0 : n.range ?? 0, melee, ranged: !melee, thrown: !!n.thrown && !melee, metal: false, magical: false, plus: 0, quals: [], ab: null, one: false, two: false, unarmed: false, offhand: false };
   }
   const gr = gear(s, u);
   if (nat === UNARMED) {
@@ -93,8 +95,7 @@ export function profile(s: State, u: Unit, w: number, nat: string | undefined, h
   const thrown = how === 'thrown';
   return { ...base, reach: 0, range: thrown ? (p.traits.includes('thrown') ? p.range ?? 6 : 0) : shooter ? p.range ?? 0 : 0, melee: false, ranged: true, thrown, ab: thrown ? (fin ? 'DEX' : 'best') : 'DEX' };
 }
-const NAT_TRAITS = (thrown?: boolean): string[] => (thrown ? THROWN : NONE);
-const THROWN = ['thrown'], NONE: string[] = [];
+const THROWN = ['thrown'], RELOAD = ['reload'], NONE: string[] = [];
 /** The second of two one-handed weapons (6.13). u.x.primary holds the index of the Primary Weapon when it is not the first. */
 export const primaryOf = (u: Unit): number => { const p = u.x?.primary as number | undefined; return p !== undefined && p < u.weapons.length ? p : 0; };
 export const isOffhand = (u: Unit, w: number): boolean => u.weapons.length > 1 && u.weapons[w]?.hands === 1 && w !== primaryOf(u);
@@ -106,6 +107,13 @@ export function ready(u: Unit, w: number, how: 'melee' | 'ranged' | 'thrown' | '
   if (x.qty !== undefined && x.qty - (x.out ?? 0) <= 0) return 'It has been thrown, and returns at the start of your next activation.';
   return x.spent && how === 'ranged' ? 'It must be reloaded.' : null;
 }
+/** Attacks of its own profile that a combatant has fired and not reloaded (1291). Held weapons keep that themselves. */
+export const firedNat = (u: Unit): string[] => (u.x?.fired as string[] | undefined) ?? NONE;
+type Way = { w: number; nat?: string; how: 'melee' | 'ranged' | 'thrown' };
+/** Is this attack ready to be made: in hand, not thrown away, and loaded? */
+export const armed = (u: Unit, k: Way): boolean => (k.nat ? k.how !== 'ranged' || !firedNat(u).includes(k.nat) : !ready(u, k.w, k.how === 'thrown' ? 'melee' : k.how));
+/** Is it one of the attacks that a rule grants: that natural attack, or that kind of attack? */
+export const granted = (o: { nat?: string; how?: string }, k: Way): boolean => (!o.nat || k.nat === o.nat) && (o.how !== 'melee' || k.how === 'melee') && (o.how !== 'ranged' || k.how !== 'melee') && (o.how !== 'weapon' || !k.nat);
 
 /** Every way this combatant could attack, ignoring targets. */
 export function attacksOf(s: State, u: Unit): { w: number; nat?: string; how: 'melee' | 'ranged' | 'thrown'; p: Prof }[] {

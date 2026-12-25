@@ -1,0 +1,69 @@
+// Rules text as the book sets it. Bold game terms open their glossary entry, wherever they stand.
+import { signal } from '@preact/signals';
+import { createPortal, type ComponentChildren } from 'preact';
+import { useLayoutEffect, useRef } from 'preact/hooks';
+import { db, entry, findSection, findTerm, meaning, type Term } from './book.ts';
+import { inline, plain, type Node } from './inline.ts';
+import { Btn, Tag } from './kit.tsx';
+import { closeAll, go, overlay } from './route.ts';
+
+/** The term being explained, and where the word stands. Terms are links, so that they break over lines like any other word. */
+export const asking = signal<{ t: Term; at: DOMRect } | null>(null);
+const ask = (t: Term) => (e: MouseEvent): void => { e.preventDefault(); e.stopPropagation(); asking.value = { t, at: (e.currentTarget as HTMLElement).getBoundingClientRect() }; };
+
+/** Opens a place in the Codex, and leaves any sheet that is in the way. */
+export const openCodex = (anchor: string): void => { asking.value = null; closeAll(); go('codex', anchor.replace(/^#/, '')); };
+
+function draw(nodes: Node[], links: boolean): ComponentChildren[] {
+  return nodes.map((n, i) => {
+    if (n.k === 't') return n.s;
+    if (n.k === 'br') return <br key={i} />;
+    if (n.k === 'i') return <em key={i}>{draw(n.c, links)}</em>;
+    if (n.k === 'a') return links ? <a key={i} href={`#/codex/${n.href.slice(1)}`} onClick={(e) => { e.preventDefault(); openCodex(n.href); }}>{draw(n.c, false)}</a> : <>{draw(n.c, false)}</>;
+    const words = plain(n.c);
+    if (links) {
+      const sec = findSection(words);
+      if (sec) return <a key={i} class="ref" href={`#/codex/${sec}`} onClick={(e) => { e.preventDefault(); openCodex(sec); }}>{words}</a>;
+      const t = findTerm(words);
+      if (t) return <a key={i} class="term" href={`#/codex/${t.anchor ?? ''}`} aria-haspopup="dialog" draggable={false} onClick={ask(t)}>{draw(n.c, false)}</a>;
+    }
+    return <strong key={i}>{draw(n.c, links)}</strong>;
+  });
+}
+/** One run of text. `links={false}` inside anything that is itself a button. */
+export function Rich({ text, links = true }: { text: string; links?: boolean }) { void db.value; return <>{draw(inline(text), links)}</>; }
+
+/** 'What does this mean?' A slip of paper beside the word. */
+export function TermSlip() {
+  const a = asking.value, ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (!a) return;
+    const d = ref.current!, was = document.activeElement as HTMLElement | null, off = overlay(() => { asking.value = null; });
+    // Beside the word, inside the screen, above it when there is no room below.
+    const w = d.offsetWidth, h = d.offsetHeight, x = Math.min(Math.max(8, a.at.left + a.at.width / 2 - w / 2), innerWidth - w - 8), below = a.at.bottom + 8;
+    d.style.left = `${x}px`;
+    d.style.top = `${below + h > innerHeight - 8 && a.at.top - h - 8 > 0 ? a.at.top - h - 8 : Math.min(below, Math.max(8, innerHeight - h - 8))}px`;
+    d.focus({ preventScroll: true });
+    const out = (e: Event): void => { if (!d.contains(e.target as globalThis.Node)) asking.value = null; };
+    const key = (e: KeyboardEvent): void => { if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); asking.value = null; } };
+    addEventListener('pointerdown', out, true);
+    d.addEventListener('keydown', key);
+    return () => { removeEventListener('pointerdown', out, true); off(); was?.isConnected && was.focus({ preventScroll: true }); };
+  }, [a]);
+  if (!a) return null;
+  const { t } = a, x = t.ent ? entry(t.ent) : undefined, text = meaning(t), kind = x && ['condition', 'reaction', 'action', 'trait', 'quality'].includes(x.kind) ? x.kind : null;
+  // An open sheet makes everything outside it unreachable, so the slip lies inside the topmost one.
+  const sheets = document.querySelectorAll('dialog[open]'), host = sheets[sheets.length - 1] ?? document.getElementById('app')!;
+  return createPortal(
+    <div class="slip" ref={ref} role="dialog" aria-label={t.term} tabIndex={-1}>
+      {kind && <Tag>{kind}</Tag>}
+      <h2>{t.term}</h2>
+      {text.split('\n\n').map((p, i) => <p key={i}><Rich text={p.replace(/^\|.*\|$/gm, '')} /></p>)}
+      <div class="slip-foot">
+        {t.anchor && <Btn kind="line" small onClick={() => openCodex(t.anchor!)}>Read it in the Codex</Btn>}
+        <Btn kind="plain" small onClick={() => { asking.value = null; }}>Close</Btn>
+      </div>
+    </div>,
+    host,
+  );
+}

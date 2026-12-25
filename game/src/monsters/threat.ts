@@ -1,0 +1,182 @@
+// The threat view: what every Awake Monster would do if they acted now, before any die is rolled. It asks plan.ts and strike.ts, which the real
+// activation uses as well, on a copy whose Monsters stand at the start of an activation. Where a die or Random Determination decides, every outcome
+// that it allows counts with its share.
+import { actCtx } from '../engine/cast.ts';
+import { C } from '../engine/content.ts';
+import type { Ctx } from '../engine/flow.ts';
+import type { Mode } from '../engine/move.ts';
+import { attackOdds } from '../engine/odds.ts';
+import { harmOf, mockPower } from '../engine/preview.ts';
+import { shareIx, touch } from '../engine/query.ts';
+import { level } from '../engine/geom.ts';
+import { G2 } from '../engine/space.ts';
+import { lookCtx, resolveWho } from '../engine/target.ts';
+import { num, test } from '../engine/expr.ts';
+import { G } from '../engine/core.ts';
+import { helpless } from '../engine/unit.ts';
+import type { PathStep, Sq, State, Uid, Unit } from '../engine/types.ts';
+import { charged, decide, legs, lookAt, named, rechargeOf, stepsOf, strikeArgs, swing, uses, approachGoes } from './plan.ts';
+import { engagedAt, type Go } from './route.ts';
+import { from, visible } from './sight.ts';
+import { canStrike, forecast, type StrikeArgs } from './strike.ts';
+import { foes, primaryOf } from './target.ts';
+
+export interface Intent {
+  u: Uid;
+  /** The likeliest instruction, the AI Step or ability by id, and its name. */
+  by: 'step' | 'use' | 'engaged' | 'visible' | 'search' | 'guard' | 'idle'; step?: string; name?: string;
+  /** Primary Target (-1: none), and everyone who could be. */
+  primary: Uid; primaries: Uid[];
+  /** The target of the likeliest outcome (-1: nobody), and everyone who could be harmed. */
+  t: Uid; all: Uid[];
+  /** False when a die or Random Determination decides between outcomes that differ. */
+  sure: boolean;
+  /** The way of the likeliest outcome. `cost` and `left` are in inches. */
+  mode: Mode; path: PathStep[]; end: Sq; cost: number; left: number;
+  atk: string[]; multi?: string;
+  /** Expected damage to each combatant, and in all. */
+  dmg: Record<Uid, number>; avg: number;
+}
+export interface ThreatView { list: Intent[]; /** For each combatant who could be attacked: by how many, and the expected damage. */ on: Record<Uid, { n: number; maybe: number; avg: number }> }
+
+/** One way in which the activation could go, and how likely it is. */
+interface Way { w: number; by: Intent['by']; step?: string; name?: string; t: Uid; prim: Uid; go: Go | null; atk: string[]; multi?: string }
+
+/** A copy for looking, in which one combatant may stand elsewhere. The original is not touched, and Monsters are ready for a new activation. */
+export function peek(s: State, moved?: { u: Uid; sq: Sq; z?: number }): State {
+  const g = G2(s), t: State = { ...s, units: s.units.map((x): Unit => {
+    if (moved && x.id === moved.u) return { ...x, sq: moved.sq, z: moved.z ?? level(g, moved.sq, x.sz) };
+    if (!x.mon) return x;
+    const used: Unit['used'] = {};
+    for (const k in x.used) if (!k.startsWith('act:')) used[k] = x.used[k];
+    const own = { ...x.x };
+    delete own.moved; delete own.cut;
+    return { ...x, used, x: own, cond: x.cond.filter((c) => c.c !== 'prone'), mon: { ...x.mon, spent: { ...x.mon.spent }, shakenNow: !!x.mon.shaken, shakenRoll: !!x.mon.shakenRoll || !!x.mon.shaken } };
+  }) };
+  shareIx(s, t);
+  return t;
+}
+
+/** What every Awake Monster would do now. `moved` puts one combatant somewhere else first, for a move that is only being considered. */
+export function threat(s: State, moved?: { u: Uid; sq: Sq; z?: number }): ThreatView {
+  const t = peek(s, moved), list: Intent[] = [], on: ThreatView['on'] = {};
+  for (const u of t.units) if (u.kind === 'monster' && u.at === 'in' && u.hp > 0 && u.mon && t.groups[u.group - 1]?.awake !== false && !helpless(t, u)) list.push(intent(t, u));
+  for (const i of list) for (const k of i.all) {
+    const x = (on[k] ??= { n: 0, maybe: 0, avg: 0 });
+    if (i.sure) x.n++; else x.maybe++;
+    x.avg += i.dmg[k] ?? 0;
+  }
+  return { list, on };
+}
+
+function intent(s: State, u: Unit): Intent {
+  const ways: Way[] = [], dmg: Record<Uid, number> = {}, all: Uid[] = [], home = u.sq, up = u.z, was = u.mon!.primary, seen = visible(s, u), p = primaryOf(s, u, seen), gx = new G(s);
+  gx.listens = () => false;
+  let dice = p.tied.length > 1;
+  u.acting = true;
+  const hurt = (t: Uid, n: number): void => { if (!all.includes(t)) all.push(t); dmg[t] = (dmg[t] ?? 0) + n; };
+  /** The Monster as it will stand after moving, with the way it came for abilities such as Charge. */
+  const walk = (go: Go): void => { u.sq = go.end; u.z = go.z; u.x!.trail = [-1, home, ...go.path.map((x) => x[0])]; };
+  /** Counts the attacks from a place, and says what they are called. */
+  const strikes = (a: StrikeArgs, go: Go | null, w: number): { atk: string[]; multi?: string; t: Uid; tied: Uid[] } => {
+    const sq = go?.end ?? u.sq, z = go?.z ?? u.z, k = forecast(s, u, a, sq, z), atk: string[] = [];
+    let t = -1; const tied: Uid[] = [], was = u.x!.trail;
+    if (go) u.x!.trail = [-1, home, ...go.path.map((x) => x[0])];
+    from(u, sq, z, () => { for (const b of k.blows) { if (b.tied.length > 1 || b.of > 1) dice = true; if (!atk.includes(b.name)) atk.push(b.name); if (t < 0) t = b.tied[0]; for (const x of b.tied) { if (!tied.includes(x)) tied.push(x); hurt(x, (w / b.tied.length / b.of) * attackOdds(s, u, { w: b.w, ...(b.nat ? { nat: b.nat } : {}), how: b.how, t: [x], ...(a.adv ? { adv: a.adv } : {}), ...(a.dis ? { dis: a.dis } : {}) } as Parameters<typeof attackOdds>[2], s.units[x]).avg); } } });
+    if (was) u.x!.trail = was; else delete u.x!.trail;
+    return { atk, ...(k.multi ? { multi: k.multi } : {}), t, tied };
+  };
+  /** The harm of an ability: its own damage, and the attacks that it makes. */
+  const ability = (path: string, c: Ctx, w: number): { atk: string[]; go: Go | null; tied: Uid[] } => {
+    const act = C.acts.get(path)!, out = { atk: [] as string[], go: null as Go | null, tied: [] as Uid[] }, src = mockPower(s, u, act.ent, 'ability', act.spec.target ?? [], { tg: c.tgt >= 0 && c.tgt !== u.id ? [c.tgt] : [], aff: (c.names?.area as Uid[]) ?? [] }, act.prog, c);
+    for (const [t, h] of harmOf(s, u, act.prog, c, src)) { let n = 0; for (let i = 1; i < h.dist.length; i++) n += h.dist[i] * i; hurt(t, n * w); if (!out.tied.includes(t)) out.tied.push(t); }
+    const run = (q: string): void => { (C.progs.get(q) ?? []).forEach((o, i) => {
+      const cond = (o as { if?: string }).if;
+      if (o.op === 'if') { run(`${q}.${i}.${test(cond, lookCtx(s, c)) ? 'then' : 'else'}`); return; }
+      if (cond && !test(cond, lookCtx(s, c))) return;
+      if (o.op === 'approach') { out.go = approachGoes(s, u, c, o)?.[0] ?? out.go; if (out.go) walk(out.go); }
+      else if (o.op === 'strike' || (o.op === 'attack' && o.who === 'self')) {
+        const a: StrikeArgs = o.op === 'strike' ? strikeArgs(s, c, o, 'rule') : { u: u.id, only: 1, ...(o.at === 'choose' ? {} : { at: resolveWho(gx, c, o.at) }), ...(o.nat ? { nat: o.nat } : {}), ...(o.how === 'melee' || o.how === 'ranged' ? { how: o.how } : {}), ...(o.range === undefined ? {} : { range: num(o.range, lookCtx(s, c)) }) };
+        // Modifiers that the step gives to its own attacks.
+        const own = u.rules;
+        if (o.mods) { u.rules = [...own, { r: `${q}.${i}.rule`, id: -1, own: u.id }]; touch(s); }
+        const k = strikes(a, out.go, w); out.atk.push(...k.atk); out.tied.push(...k.tied);
+        if (o.mods) { u.rules = own; touch(s); }
+      } else if (o.op === 'ability') { const l = lookAt(s, u, o.id); if (l.ok) { const k = ability(o.id, named(s, u, l.act!.spec.target ?? [], l.sels[0], actCtx(s, u, l.act!)), w); out.atk.push(...k.atk); out.tied.push(...k.tied); } }
+    }); };
+    run(act.prog);
+    u.sq = home; u.z = up; delete u.x!.trail;
+    return out;
+  };
+  const step = (path: string, by: 'step' | 'use', w: number, prim: Uid): Go | null => {
+    const l = lookAt(s, u, path), act = l.act!;
+    let go: Go | null = null;
+    // Many tied placements count alike: the first dozen stand for all.
+    const n = Math.min(12, l.sels.length);
+    if (n > 1) dice = true;
+    for (let i = 0; i < n; i++) {
+      const c = named(s, u, act.spec.target ?? [], l.sels[i], actCtx(s, u, act)), k = ability(path, c, w / n), t = l.via[i].t >= 0 && l.via[i].t !== u.id ? l.via[i].t : k.tied[0] ?? -1;
+      go ??= k.go; ways.push({ w: w / n, by, step: act.ent, name: act.name, t, prim, go: k.go, atk: k.atk.length ? k.atk : [act.name] });
+      if (t >= 0 && !all.includes(t)) all.push(t);
+    }
+    return go;
+  };
+  /** Steps 2 to 5 of the script. */
+  const rest = (w: number, prim: Uid): void => {
+    const nv = legs(s, u), d = decide(nv, prim), n = Math.max(1, d.plans.length);
+    if (d.plans.length > 1) dice = true;
+    if (!d.plans.length) { ways.push({ w, by: d.by, t: d.seek?.[0] ?? -1, prim, go: null, atk: [] }); return; }
+    if (d.by === 'engaged') { attack(w, prim, { u: u.id }, null, d.by); return; }
+    for (const q of d.plans) {
+      // Equal ways count as one while they end beside the same enemies.
+      const ends = new Map<string, Go | null>();
+      for (const go of q.goes.length ? q.goes : [null]) { const k = go ? engagedAt(nv, go.end, go.z).map((x) => x.id).join() : ''; if (!ends.has(k)) ends.set(k, go); }
+      if (ends.size > 1) dice = true;
+      for (const go of ends.values()) { const a = d.by === 'visible' ? swing(s, u, q, go) : null, m = w / n / ends.size; if (a) attack(m, prim, a, go, d.by); else ways.push({ w: m, by: d.by, t: q.t, prim, go, atk: [] }); }
+    }
+  };
+  const attack = (w: number, prim: Uid, a: StrikeArgs, go: Go | null, by: Intent['by']): void => {
+    const x = from(u, go?.end ?? u.sq, go?.z ?? u.z, () => uses(s, u)), ok = canStrike(s, u, a, go?.end, go?.z), n = x.length + (ok ? 1 : 0);
+    if (n > 1) dice = true;
+    for (const y of x) from(u, go?.end ?? u.sq, go?.z ?? u.z, () => step(y.path, 'use', w / n, prim));
+    if (ok) { const k = strikes(a, go, w / n); ways.push({ w: w / n, by, t: k.t, prim, go, atk: k.atk, ...(k.multi ? { multi: k.multi } : {}) }); }
+    if (!n) ways.push({ w, by, t: a.at?.[0] ?? -1, prim, go, atk: [] });
+  };
+  const prims = p.tied.length ? p.tied : [-1], st = stepsOf(s, u, !!u.mon!.boss && (u.mon!.bossActs ?? 0) > 0);
+  for (const prim of prims) {
+    let w = 1 / prims.length;
+    u.mon!.primary = prim;
+    for (const a of st.list) {
+      // A spent Recharge ability may come back first, and a gate may fail: both are dice.
+      const re = rechargeOf(u, a.id), spent = !!u.mon!.spent[a.id], back = !re || !spent ? 1 : u.used[`round:recharge:${a.id}`] ? 0 : (re[1] - re[0] + 1) / 6;
+      if (!back) continue;
+      if (spent) u.mon!.spent[a.id] = false;
+      const path = `${a.id}#act.step`, on = (!re || charged(u, a.id)) && lookAt(s, u, path).ok, q = w * back * (a.gate ? (7 - a.gate) / 6 : 1);
+      if (on) {
+        if (back < 1 || a.gate) dice = true;
+        const go = step(path, 'step', q, prim);
+        if (!a.ends) {
+          const did = u.used['act:ownMove'];
+          if (go) { u.sq = go.end; u.z = go.z; u.used['act:ownMove'] = 1; }
+          rest(q, foes(s, u).length ? -1 : prim);
+          u.sq = home; u.z = up;
+          if (did === undefined) delete u.used['act:ownMove'];
+        }
+        w -= q;
+      }
+      if (spent) u.mon!.spent[a.id] = true;
+      if (w < 1e-9) break;
+    }
+    if (w > 1e-9) rest(w, prim);
+  }
+  u.mon!.primary = was; u.acting = false;
+  // A step that goes on is one way together with what follows it: the later entry has the same share, so the first one speaks for both.
+  let best = ways[0];
+  for (const x of ways) if (x.w > best.w + 1e-9) best = x;
+  let avg = 0; for (const k in dmg) avg += dmg[k];
+  const go = best.go;
+  return {
+    u: u.id, by: best.by, ...(best.step ? { step: best.step } : {}), ...(best.name ? { name: best.name } : {}), primary: best.prim, primaries: p.tied, t: best.t, all, sure: !dice,
+    mode: go?.mode ?? 'walk', path: go?.path ?? [], end: go?.end ?? u.sq, cost: (go?.cost ?? 0) / 2, left: (go?.left ?? 0) / 2, atk: best.atk, ...(best.multi ? { multi: best.multi } : {}), dmg, avg,
+  };
+}

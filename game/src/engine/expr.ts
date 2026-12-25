@@ -16,6 +16,8 @@ export interface ECtx {
   v?: Record<string, number>;
   /** Extra facts of the moment: the event's amount, condition, ability, item, ... */
   e?: Record<string, unknown>;
+  /** Choices made for the TargetSpecs, those before this one while a choice is being made: `at('t0')`. */
+  sel?: import('./types.ts').Sel[];
 }
 export type Fn = (c: ECtx) => any;
 
@@ -23,12 +25,14 @@ export type Fn = (c: ECtx) => any;
 export interface Vocabulary {
   member: Record<string, (c: ECtx, u: number, ...a: any[]) => any>;
   atk: Record<string, (c: ECtx) => any>;
-  fn: Record<string, { args: number | [number, number]; run: (c: ECtx, ...a: any[]) => any }>;
+  /** Arguments from the index `lazy` on arrive as closures: `count('allies', self, 'adj', it.undead)` asks the last one for each combatant. */
+  fn: Record<string, { args: number | [number, number]; lazy?: number; run: (c: ECtx, ...a: any[]) => any }>;
   constant: Record<string, (c: ECtx) => any>;
 }
 export const VOC: Vocabulary = { member: {}, atk: {}, fn: {}, constant: {} };
 
-const ROLES = new Set(['self', 'tgt', 'by', 'own', 'it']);
+/** The names of combatants that every rule knows. */
+export const ROLES: ReadonlySet<string> = new Set(['self', 'tgt', 'by', 'own', 'it']);
 const ABIL: Record<string, 0 | 1 | 2 | 3> = { STR: 0, DEX: 1, INT: 2, SPI: 3 };
 
 type Tok = { t: 'num'; v: number } | { t: 'str'; v: string } | { t: 'id'; v: string } | { t: 'op'; v: string };
@@ -106,6 +110,7 @@ export function compile(src: string | number): Fn {
       const m = toks[p++];
       if (!m || m.t !== 'id' || !VOC.atk[m.v]) throw new Error(`Expression "${src}": unknown fact "atk.${m && m.v}"`);
       const f = VOC.atk[m.v];
+      if (f.length > 1 && !peek('(')) throw new Error(`Expression "${src}": atk.${m.v} needs an argument in brackets`);
       if (peek('(')) { p++; const a = args(); return (c) => (c.src ? (f as any)(c, ...a.map((x) => x(c))) : 0); }
       return (c) => (c.src ? f(c) : 0);
     }
@@ -117,6 +122,7 @@ export function compile(src: string | number): Fn {
       const [lo, hi] = Array.isArray(f.args) ? f.args : [f.args, f.args];
       if (a.length < lo || a.length > hi) throw new Error(`Expression "${src}": ${id} takes ${lo}${hi > lo ? ` to ${hi}` : ''} arguments`);
       const run = f.run;
+      if (f.lazy !== undefined) for (let i = f.lazy; i < a.length; i++) { const x = a[i]; a[i] = () => x; }
       if (a.length === 1) { const x = a[0]; return (c) => run(c, x(c)); }
       if (a.length === 2) { const [x, y] = a; return (c) => run(c, x(c), y(c)); }
       return (c) => run(c, ...a.map((x) => x(c)));

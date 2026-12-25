@@ -5,8 +5,8 @@ import { D, type PowerProfile } from './data.ts';
 import { num, type ECtx } from './expr.ts';
 import { ability, auraHas, best, flag, globals, hasCond, hooks, memo, mods, relates, spend, sum, why as whyFlag, zoneEntries, entries, type Entry, type Part } from './query.ts';
 import { SPACE } from './query.ts';
-import { addCond, attacksOf, canReact, expire, cond, felled, keepPoison, freeAp, freeNrg, gear, hasTrait, human, isEnemy, ko, loseAp, onBoard, reachOf, ready, sideOrder, spendAp, spendNrg, swimming, touchUsed } from './unit.ts';
-import { PHYSICAL, type Ability, type Choice, type Cost, type Declared, type Frame, type Hook, type Side, type Src, type Sq, type SrcKind, type State, type Uid, type Unit, type Window } from './types.ts';
+import { addCond, armed, attacksOf, canReact, expire, cond, felled, keepPoison, freeAp, freeNrg, gear, granted, hasTrait, human, isEnemy, ko, loseAp, onBoard, reachOf, ready, sideOrder, spendAp, spendNrg, swimming, touchUsed } from './unit.ts';
+import { PHYSICAL, type Ability, type Choice, type CondName, type Cost, type Declared, type Frame, type Hook, type Side, type Src, type Sq, type SrcKind, type State, type Uid, type Unit, type Window } from './types.ts';
 
 /* ------------------------------------------------------------------ context */
 
@@ -107,7 +107,9 @@ export const lucky = (s: State, ids: Uid[]): Uid[] => (s.rules.luck ? [...new Se
 /* ------------------------------------------------------------------- windows */
 
 export const REACT = { dodge: 'react.dodge', block: 'react.block', parry: 'react.parry', reflex: 'react.reflex-attack' } as const;
-export interface RxOption { id: string; u: Uid; path: string; for: Uid; name: string; ap: number; nrg: number; w?: number; nat?: string; item?: number; ent: string }
+export interface RxOption { id: string; u: Uid; path: string; for: Uid; name: string; ap: number; nrg: number; w?: number; nat?: string; item?: number; ent: string;
+  /** Learn to Play only (16172): the item taken in hand for 0 AP just before this Reaction. */
+  grip?: number }
 
 interface RxCand { u: Uid; r: CReact; power?: string; item?: number }
 /** Every combatant that has a Reaction for a window. */
@@ -135,10 +137,15 @@ export function costOf(g: G, u: Unit, cost: Cost, c: Ctx, kind: string): { ap: n
   const e = { src: g.srcOpt(c.src), tgt: c.tgt, e: { kind, ent: c.ent } };
   return { ap: Math.max(0, (cost.ap ?? 0) + sum(g.s, 'costAp', u.id, e)), nrg: cost.nrg ? Math.max(1, cost.nrg + sum(g.s, 'costNrg', u.id, e)) : 0, hp: cost.hp === undefined ? 0 : num(cost.hp, ectx(g, c)), luck: cost.luck ?? 0 };
 }
-export const affords = (u: Unit, c: { ap: number; nrg: number; hp?: number; luck?: number }): boolean => freeAp(u) >= c.ap && freeNrg(u) >= c.nrg && (!c.hp || u.hp >= c.hp) && (!c.luck || u.luck >= c.luck);
+/** 1055: in their own activation, nobody who is Stunned or Sleeping can spend AP. */
+const dazed = (u: Unit): boolean => u.acting && (hasCond(u, 'stunned') || hasCond(u, 'sleeping'));
+export const affords = (u: Unit, c: { ap: number; nrg: number; hp?: number; luck?: number }): boolean => freeAp(u) >= c.ap && (c.ap <= 0 || !dazed(u)) && freeNrg(u) >= c.nrg && (!c.hp || u.hp >= c.hp) && (!c.luck || u.luck >= c.luck);
 
 /** Can this melee attack of `u` reach `t` now, ignoring who may react? Set by space.ts. */
 export const REACHES: { melee: (s: State, a: Unit, b: Unit, r: number) => boolean; targetable: (s: State, a: Unit, b: Unit, melee: boolean) => string | null } = { melee: () => false, targetable: () => null };
+
+/** Set by actors.ts: melee weapons that a Hero could take in hand at once, and taking one. */
+export const GRIP: { melee: (s: State, u: Unit) => number[]; take: (g: G, u: Unit, i: number) => void } = { melee: () => [], take: () => {} };
 
 export function parryWith(s: State, u: Unit): { w: number; shield?: boolean }[] {
   const out: { w: number; shield?: boolean }[] = [];
@@ -149,6 +156,12 @@ export function parryWith(s: State, u: Unit): { w: number; shield?: boolean }[] 
 }
 export const mayBlock = (s: State, u: Unit): boolean => !!gear(s, u).shield && !flag(s, 'noShield', u.id) || (u.kind === 'hireling' && !!u.x?.shieldAd);
 
+/** A Reaction that grants an attack needs a weapon for it that is in hand and loaded (1289). True when it has none, unless the attack is only a part of it that no weapon of theirs could ever make. */
+function emptyHanded(s: State, u: Unit, prog: string): boolean {
+  const ops = C.progs.get(prog) ?? [];
+  for (const o of ops) if (o.op === 'attack' && o.who === 'self' && !o.if) { const l = attacksOf(s, u).filter((k) => granted(o, k)); if (l.length ? !l.some((k) => armed(u, k)) : ops.length === 1) return true; }
+  return false;
+}
 /** Every legal Reaction of one side to a source, for one window. */
 export function reactOptions(g: G, src: Src, w: Window, side: Side, extra: { mover?: Uid; reactors?: Uid[]; e?: Record<string, any> } = {}): RxOption[] {
   const s = g.s, out: RxOption[] = [];
@@ -177,6 +190,7 @@ export function reactOptions(g: G, src: Src, w: Window, side: Side, extra: { mov
       if (freeAp(u) < ap) continue;
       const as = attacksOf(s, u).filter((a) => a.how === 'melee' && !(a.w >= 0 && ready(u, a.w)) && REACHES.melee(s, u, foe, reachOf(s, u, a.p)));
       for (const a of as) push(u, REACT.reflex, -1, as.length > 1 ? `Reflex Attack (${a.p.name})` : 'Reflex Attack', ap, 0, { id: `${u.id}|${REACT.reflex}:${a.nat ?? a.w}|-1`, w: a.w, nat: a.nat });
+      if (s.rules.freeGear && !as.length && u.kind === 'hero') for (const i of GRIP.melee(s, u)) if (REACHES.melee(s, u, foe, 2)) push(u, REACT.reflex, -1, `Reflex Attack (${u.items[i].name ?? C.name(u.items[i].e)})`, ap, 0, { id: `${u.id}|${REACT.reflex}:g${i}|-1`, grip: i });
     }
   }
   const cand = w === 'resolve' && src.damaging && candidates(s, 'declare').length ? [...candidates(s, w), ...candidates(s, 'declare')] : candidates(s, w);
@@ -192,6 +206,7 @@ export function reactOptions(g: G, src: Src, w: Window, side: Side, extra: { mov
       const cost = k.power ? CAST.cost(s, u, CAST.info(k.power), k.item) : costOf(g, u, sp.cost, c, 'react');
       if (!affords(u, cost)) return;
       if (sp.target && !TARGETS.any(g, u, sp.target, c)) return;
+      if (r.prog && emptyHanded(s, u, r.prog)) return;
       push(u, r.path, forU, r.name, cost.ap, cost.nrg, { item: k.item, ent: r.rule.ent });
     };
     const prot = sp.protects ?? (sp.effect && (sp.effect.k === 'cancel' || sp.effect.k === 'reroll' || sp.effect.k === 'none') ? 'none' : sp.effect ? 'self' : 'none');
@@ -217,11 +232,13 @@ export function waiting(src: Src, when: string, u: Uid): number[] {
   src.rx.forEach((d, i) => { if (d.k !== 'commit' || d.st !== 0) return; const r = C.reacts.get(d.r); if (r?.spec.commit !== when) return; if (u >= 0 && d.for >= 0 ? d.for !== u : u >= 0 && d.u !== u) return; out.push(i); });
   return out;
 }
+/** Can this commitment still be paid at the moment its trigger comes (1433)? */
+export const payable = (s: State, src: Src, i: number): boolean => { const d = src.rx[i], u = s.units[d.u]; return u.ap >= d.ap && u.nrg >= d.nrg && canReact(s, u); };
 /** Spends a commitment. False when its AP was lost in the meantime, and it is released instead. */
 export function settle(g: G, src: Src, i: number): boolean {
-  const d = src.rx[i], u = g.s.units[d.u];
+  const d = src.rx[i], u = g.s.units[d.u], can = payable(g.s, src, i);
   u.apHeld = Math.max(0, u.apHeld - d.ap); u.nrgHeld = Math.max(0, u.nrgHeld - d.nrg);
-  if (u.ap < d.ap || u.nrg < d.nrg || !canReact(g.s, u)) { d.st = 2; g.emit('react.release', { u: d.u, src: src.id, ent: C.reacts.get(d.r)?.rule.ent, why: 'cannot be paid' }); return false; }
+  if (!can) { d.st = 2; g.emit('react.release', { u: d.u, src: src.id, ent: C.reacts.get(d.r)?.rule.ent, why: 'cannot be paid' }); return false; }
   d.st = 1;
   const r = C.reacts.get(d.r)!;
   if (r.spec.limit) touchUsed(u, limitKey(r.spec.limit, d.r));
@@ -242,7 +259,15 @@ export function closeSrc(g: G, src: Src): void {
 
 /** Hooks a Knocked Out holder still answers about themselves. */
 const LATE = new Set<Hook>(['zeroBefore', 'zeroAfter', 'wounded', 'died', 'attached', 'removed', 'condGained', 'condEnded', 'damaged', 'lostHp', 'healed', 'roundEnd', 'roundStart', 'battleEnd', 'attackDone', 'defeats']);
-interface Fired { path: string; own: Uid; hold: Uid; side: Side | 3; grp: number; v?: Record<string, number>; rx?: number; key: string; z?: number; /** Combatant that a round's event reaches through an Aura or a zone. */ su?: Uid }
+interface Fired { path: string; own: Uid; hold: Uid; side: Side | 3; grp: number; v?: Record<string, number>; rx?: number; key: string; z?: number; /** Combatant that a round's event reaches through an Aura or a zone. */ su?: Uid; /** The attached rule or the zone that it comes from. */ id?: number }
+/** May what this combatant holds answer the event? What is Knocked Out answers for itself, and still wears what works at the start or the end of a round (1039, 1134). */
+const answers = (h: Hook, u: Uid, hold: Unit, round: boolean): boolean => (hold.id === u ? hold.at !== 'dead' && hold.at !== 'gone' && (hold.hp > 0 || LATE.has(h)) : hold.at === 'in' && (hold.hp > 0 || (round && LATE.has(h))));
+/** Is what answered the event still there when its turn comes? One before it may have ended it, or taken its holder off the board (1069, 1134, 1787). */
+function lasts(s: State, h: Hook, c: HookCtx, x: Fired): boolean {
+  if (x.rx !== undefined) return true;
+  if (x.path.startsWith('cond.')) { const u = s.units[x.hold]; return (u.at === 'in' || u.at === 'swallowed') && hasCond(u, x.path.slice(5, x.path.indexOf('#')) as CondName); }
+  return (x.hold < 0 || answers(h, c.u, s.units[x.hold], c.u < 0)) && hooks(s, h).some((r) => r.t.path === x.path && r.en.u === x.hold && (r.en.inst?.id === x.id || (x.hold >= 0 && !r.en.r.spec.stack)));
+}
 
 /** Did this way through the board go into (or out of) an area? */
 function crosses(s: State, h: Hook, u: Unit, trail: Sq[], inside: (x: Unit) => boolean): boolean {
@@ -284,9 +309,7 @@ function collect(g: G, h: Hook, c: HookCtx, only = false): Fired[] {
     // A Boss resolves its own start-of-activation abilities once each round (10175).
     if (h === 'actStart' && c.e?.later && en.u === c.u) continue;
     if (hold) {
-      if (hold.at === 'dead' || hold.at === 'gone') continue;
-      if (hold.id !== c.u && (hold.at !== 'in' || hold.hp <= 0)) continue;
-      if (hold.id === c.u && hold.hp <= 0 && !LATE.has(h)) continue;
+      if (!answers(h, c.u, hold, c.u < 0 || only)) continue;
       if (ref.aura) { if (!subj || !(crossing ? crosses(s, h, subj, c.e!.trail as Sq[], (x) => auraHas(s, ref, x)) : auraHas(s, ref, subj))) continue; } else if (subj ? !relates(s, t.who, hold, subj) : t.who === 'self' && c.u >= 0) continue;
     } else if (en.z !== undefined) { if (!subj || !(crossing ? crosses(s, h, subj, c.e!.trail as Sq[], (x) => SPACE.inZone(s, x, en.z!)) : SPACE.inZone(s, subj, en.z))) continue; if (danger(en)) { if (subj.used[`mv:${en.inst!.id}`] || flag(s, 'ignoreHazard', subj.id, { e: { kind: en.r.name } })) continue; } } else if (subj && t.who !== 'any' && t.who !== 'self' && en.own >= 0 && !relates(s, t.who, s.units[en.own], subj)) continue;
     // A rule printed on a weapon or a natural attack speaks for that weapon alone.
@@ -300,7 +323,7 @@ function collect(g: G, h: Hook, c: HookCtx, only = false): Fired[] {
     if (t.if && !t.if(ex)) continue;
     if (t.may && hold && t.spec.cost && !affords(hold, costOf(g, hold, t.spec.cost, cc, 'trigger'))) continue;
     if (t.may && hold && hold.side !== 2 && (hold.hp <= 0 && !LATE.has(h))) continue;
-    out.push({ path: t.path, own: cc.own, hold: en.u, side: hold ? hold.side : 3, grp: hold ? hold.group : 999, v: en.inst?.v, key, z: en.z });
+    out.push({ path: t.path, own: cc.own, hold: en.u, side: hold ? hold.side : 3, grp: hold ? hold.group : 999, v: en.inst?.v, key, z: en.z, id: en.inst?.id });
   }
   if (src && !only) for (const i of waiting(src, h, c.u)) out.push({ path: src.rx[i].r, own: src.rx[i].u, hold: src.rx[i].u, side: s.units[src.rx[i].u].side, grp: 0, rx: i, key: '' });
   return out;
@@ -462,6 +485,7 @@ defOps({
         if (hold) { d.k = 'commit'; pay(g, u, o.ap, o.nrg, true, o.name); return g.pop(1); }
         // A Reaction Power pays through the casting sequence; everything else pays now.
         if (sp?.power && !sp.after) { d.k = 'mark'; d.st = 1; f.step = 9; g.push('cast', { u: u.id, p: sp.power, sel: f.v.sel ?? [], item: o.item, rx: { sid: src.id, i, for: o.for } }); return; }
+        if (o.grip !== undefined) { GRIP.take(g, u, o.grip); o.w = u.weapons.findIndex((x) => x.i === o.grip); }
         pay(g, u, o.ap, o.nrg, false, o.name);
         g.fire('reactionUsed', { u: u.id, src: src.id, e: { r: o.path } });
         if (sp?.after) { d.k = 'after'; afterSrc(src, i); return g.pop(1); }
@@ -523,6 +547,7 @@ defOps({
     // Felled at the end of its own activation: whatever else would trigger there does not (1776).
     const lost = f.v.h === 'actEnd' && f.v.c.u >= 0 ? s.units[f.v.c.u] : null;
     if (lost && felled(lost)) { if (list!.some((x) => x.hold === lost.id && x.path.startsWith('cond.poisoned'))) keepPoison(lost); list = f.v.list = []; }
+    if (list?.length) list = f.v.list = list.filter((x) => lasts(s, f.v.h, f.v.c, x));
     if (f.v.order) { delete f.v.order; const i = Number((ans as string[])[0]); const x = list!.splice(i, 1)[0]; list!.unshift(x); f.v.chosen = 1; }
     while (!list || !list.length) {
       const q = f.v.q as { h: Hook; c: HookCtx }[];
@@ -564,7 +589,7 @@ defOps({
       const c = y.su === undefined ? (f.v.c as HookCtx) : { ...(f.v.c as HookCtx), u: y.su };
       const en: Entry = { r: { ent: tr.path.split('#')[0], name: tr.name } as any, u: y.hold, inst: y.v ? ({ v: y.v } as any) : null, own: y.own, wi: -1, item: 0, z: y.z };
       const cc = trigCtx(tr, en, c);
-      if (y.z !== undefined && c.u >= 0 && s.zones[y.z]) s.units[c.u].used[`mv:${s.zones[y.z].id}`] = 1;
+      if (y.z !== undefined && c.u >= 0) s.units[c.u].used[`mv:${y.id}`] = 1;
       const led = y.hold >= 0 && !tr.path.includes('#aura.') ? s.units[y.hold] : c.u >= 0 ? s.units[c.u] : null;
       if (y.key && led) touchUsed(led, y.key);
       if (tr.spec.cost && y.hold >= 0) { const u = s.units[y.hold], k = costOf(g, u, tr.spec.cost, cc, 'trigger'); if (!affords(u, k)) return; pay(g, u, k.ap, k.nrg, false, tr.name); if (k.hp) g.push('lose', { u: u.id, n: k.hp, self: 1 }); if (k.luck) u.luck -= k.luck; }

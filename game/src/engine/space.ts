@@ -151,6 +151,8 @@ export function revealed(s: State, u: Unit): string | null {
   if (!on(u)) return null;
   if (lightOf(s, u) > 0 && !flag(s, 'stayHidden', u.id, { e: { kind: 'light' } })) return 'carries a Light Source';
   if (engaged(s, u)) return 'is Engaged';
+  // 7743: who cannot be Hidden loses it, whoever moved.
+  if (named(s, 'condImmune', u.id, 'hidden')) return 'cannot be Hidden here';
   const h = hideDistance(s, u) * 2;
   for (const e of s.units) {
     if (e.at !== 'in' || e.hp <= 0 || allied(s, u, e)) continue;
@@ -169,14 +171,17 @@ export function hideBlocked(s: State, u: Unit): string | null {
   if (flag(s, 'noHide', u.id)) return 'A rule prevents it.';
   if (flag(s, 'hideAnywhere', u.id)) return null;
   const h = hideDistance(s, u) * 2;
+  // Out of LOS of every enemy is enough by itself (1250). Once one of them has LOS, nobody may be within the Hide distance, with LOS or without it (1251).
+  let seen = false, close = '';
   for (const e of s.units) {
     if (e.at !== 'in' || e.hp <= 0 || allied(s, u, e)) continue;
     const v = view(s, e, u, 999, true);
+    if (dist(s, e, u) <= h) close ||= e.name;
     if (!v.ok) continue;
-    if (dist(s, e, u) <= h) return `${e.name} is within your Hide distance.`;
+    seen = true;
     if (!v.cover) return `You have no Cover from ${e.name}.`;
   }
-  return null;
+  return seen && close ? `${close} is within your Hide distance.` : null;
 }
 
 /* ---------------------------------------------------------------- terrain */

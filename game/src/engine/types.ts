@@ -105,6 +105,8 @@ export interface TerrainPatch {
   name?: string;
   /** Uses the zone's own expiry when it belongs to one. */
   zone?: number;
+  /** The terrain feature that stood here is gone, and with it its name, its hazard, and its labels. */
+  raze?: boolean;
 }
 
 /* ------------------------------------------------------------------- dice */
@@ -157,6 +159,12 @@ export interface RuleInst {
   /** Item slot that supplies it, so that unequipping removes it. */
   slot?: string;
   off?: boolean;
+  /** 1: the adventure's Weather or Cavern Condition. 2: a Weather Shift, which suppresses it while it lasts (5315). */
+  wx?: 1 | 2;
+  /** The Power, scroll, or other effect that made it, by the id of its Source: all it does about AP is one bonus AP effect (8.2). */
+  fx?: number;
+  /** Inventory index of the one weapon it speaks for: a weapon under a Power or a scroll. */
+  item?: number;
 }
 
 export interface WeaponInst {
@@ -171,8 +179,12 @@ export interface WeaponInst {
   qty?: number;
   out?: number;
   /** Poison or oil on it. */
-  coat?: { r: string; by: Uid; until: Expiry } | null;
+  coat?: Coat | null;
+  /** One of two weapons that are a single item (4766). */
+  pair?: boolean;
 }
+/** What is on a weapon. Replaced, never edited. `uses` is how many attacks it still lasts, when it counts them. */
+export interface Coat { r: string; by: Uid; until: Expiry; uses?: number }
 
 export interface ItemInst {
   /** Entry id: weapon, armour, shield, potion, scroll, gear, or special item. */
@@ -186,7 +198,7 @@ export interface ItemInst {
   charges?: number;
   name?: string;
   spent?: boolean;
-  coat?: { r: string; by: Uid; until: Expiry } | null;
+  coat?: Coat | null;
   out?: number;
 }
 export type Slot =
@@ -206,8 +218,16 @@ export interface NatAttack {
   /** Extra text rules, by RuleSpec path. */
   rules?: string[];
   thrown?: boolean;
+  /** Its weapon traits: 'finesse'. */
+  traits?: string[];
+  /** The ability score that joins its damage. */
+  ab?: 'STR' | 'DEX' | 'best';
+  /** True: it counts as a melee weapon for rules (2338). False: it is no weapon at all, and rules about weapons pass it by (3221). Left out: a Monster's own attack. */
+  weapon?: boolean;
   /** Not part of the normal attack choice (used only by an ability). */
   special?: boolean;
+  /** Its owner's profile lists Reload, so it needs one after each ranged attack (1291). */
+  reload?: boolean;
 }
 
 export interface MonsterState {
@@ -305,8 +325,8 @@ export interface Unit {
   carry: number[];
   mon: MonsterState | null;
   leader?: boolean;
-  /** Bonus-AP effect already used this round (8.2). */
-  apBonus?: boolean;
+  /** The one Power or scroll effect that has given, refunded, or saved this combatant AP this round (8.2), by the id of its Source. */
+  apBonus?: number;
   /** Small per-unit scratch for custom rules. */
   x?: Record<string, Json>;
 }
@@ -335,6 +355,8 @@ export interface Obj {
   secret?: Json;
   /** Objective markers can be carried, claimed, or opened by these interactions (scenario paths). */
   acts?: string[];
+  /** What it is, for the Checks of an Interact with it: words of ABOUT in content.ts ('trap', 'magical'), besides its kind. */
+  tags?: string[];
   x?: Record<string, Json>;
 }
 
@@ -353,9 +375,19 @@ export interface Zone {
   until: Expiry;
   light?: boolean;
   dark?: 'normal' | 'magical';
+  /** LOS to and from its squares ends after this many inches (12980, 13259, 14306). With `dark`, light and Darkvision lift it. */
+  dim?: number;
   cover?: boolean;
   hazard?: boolean;
+  /** `noLos`: it blocks LOS. 1 through it, 2 also to and from it, 3 as Blocking Terrain does, for areas too. */
   v?: Record<string, number>;
+  /** Centre of the area: its square, and the size of the block of squares when the centre lies on a corner (2). */
+  at?: Sq;
+  asz?: SizeCode;
+  /** Suppresses inside it what Powers have left on combatants and on the ground ('powers'), or only the areas of Powers and of special items ('areas'). */
+  quell?: 'powers' | 'areas';
+  /** No Power or scroll is declared by a caster inside, at anything inside, or along a sight line that crosses it (8944). */
+  seal?: boolean;
 }
 
 /* ----------------------------------------------------------------- sources */
@@ -638,6 +670,7 @@ export type ActionDecl =
   | { k: 'ability'; r: string; sel: Sel[]; opts?: string[] }
   | { k: 'stand' } | { k: 'hide' } | { k: 'wait' } | { k: 'end' } | { k: 'douse' }
   | { k: 'spot'; t: Uid }
+  /** `w` is a held weapon, or -1 - n for attack n of the combatant's own profile. */
   | { k: 'reload'; w: number }
   | { k: 'interact'; o: number; how: string; sel?: Sel[] }
   | { k: 'wake'; t: Uid }
@@ -679,7 +712,7 @@ export interface AiNote {
   /** The Primary Target that the Monster gave up for a Blocked Route. */
   blocked?: Uid;
   /** Whom this decision concerns (-1: nobody), and everyone who is tied for it. */
-  t: Uid; tied?: Uid[];
+  tgt: Uid; tied?: Uid[];
   /** The route: end square, cost, squares, movement mode, distance still to go, and whether it ends early because of an enemy on the way. */
   to?: Sq; cost?: number; steps?: number; mode?: string; left?: number; met?: boolean;
   /** Names of the attacks, whether Random Determination picks one of them, and the name of the Multi-Attack. */
@@ -714,14 +747,24 @@ export type Val = number | Expr;
 export type Dice = string;
 
 export interface Cost { ap?: number; nrg?: number; luck?: number; hp?: Val; wound?: number }
-export type Limit = 'act' | 'turn' | 'round' | 'adventure';
+/**
+ * How often a modifier, a trigger, or an ability works. 'act', 'turn', and 'round': once in that span. 'adventure': once for each combatant for as long as
+ * the rule lasts. 'source': once for each attack, Power, or other Source. 'next': once, and then the granted rule ends. 'recharge': a Monster's Recharge.
+ */
+export type Limit = 'act' | 'turn' | 'round' | 'adventure' | 'source' | 'next' | 'recharge';
 
 /** Questions that a rule may answer or change. The list is closed: an unknown key fails the build. */
 export type QKey =
   // statistics of the rule's holder (or of combatants in its aura)
   | 'speed' | 'speedMax' | 'speedMin' | 'speedHalve' | 'av' | 'ad' | 'shieldAv' | 'hpMax' | 'nrgMax' | 'luckMax' | 'apMax'
   | 'str' | 'dex' | 'int' | 'spi' | 'size' | 'fly' | 'swim' | 'climb' | 'burrow' | 'sight' | 'hideDist' | 'reach'
+  /** Inches added to the melee distance of the holder's melee attacks, on top of Reach and of `reach`. */
+  | 'reachPlus'
   | 'range' | 'rangeSet' | 'rangeMax' | 'darkvision' | 'superDark' | 'light'
+  /** Added to the DEX Pen of Chest armour, never past 0. e('str') is its printed STR Req. */
+  | 'dexPen'
+  /** Named: equipment that does nothing for the holder: 'chest', 'shield', 'hands', 'weapons', 'armour' (docs/EFFECTS.md, section 5). */
+  | 'gearOff'
   // Checks made by the holder
   | 'check' | 'checkAdv' | 'checkDis' | 'checkAuto' | 'dodge' | 'cast' | 'castAdv' | 'castDis' | 'critCast'
   // damage rolls of the holder's attacks and effects
@@ -730,11 +773,21 @@ export type QKey =
   // attacks and effects against the holder
   | 'defAdv' | 'defDis' | 'defAv' | 'defAvMult' | 'defCrit' | 'defNoCrit' | 'reduce' | 'resist' | 'immune' | 'vulnerable'
   | 'defDmg' | 'untargetable' | 'cover' | 'noCover'
+  /** The number of exploding dice of a damage roll against the holder that do not count: the best, or the first with `type: 'first'` (3733, 4725). */
+  | 'dropExplode'
+  /** Each AD die and each Parry base die of the holder counts as its maximum instead of being rolled (4953). */
+  | 'maxAd'
   // permissions
   | 'condImmune' | 'noAct' | 'noReact' | 'noMove' | 'noShift' | 'noJump' | 'noClimb' | 'noHeal' | 'noPower' | 'noAttack'
   | 'noHide' | 'noForced' | 'noProne' | 'noReflex' | 'noProvoke' | 'canParry' | 'canReact' | 'canInteract' | 'handsMax' | 'noShield'
   | 'moveThrough' | 'ignoreTerrain' | 'ignoreHazard' | 'jumpFree' | 'climbFree' | 'seeInvisible' | 'seeHidden' | 'blindsight'
   | 'hideAnywhere' | 'stayHidden' | 'attackMax' | 'noTerrainCheck'
+  /** Named: which part of Blinded the holder ignores: 'sight' (LOS of 1"), 'dis' (Disadvantage), or 'all'. */
+  | 'ignoreBlind'
+  /** Weather and zones do not limit the holder's LOS (`sight` mods and `dim` zones). */
+  | 'sightFree'
+  /** Who is Hidden gains no benefit from it against the holder. */
+  | 'noHiddenAdv'
   // costs
   | 'costAp' | 'costNrg' | 'costBlood' | 'standCost'
   // Monsters
@@ -745,10 +798,22 @@ export type QKey =
   | 'noUse'
   /** Named: what the holder cannot gain ('ap', 'nrg', 'luck', 'thp'). HP is noHeal. */
   | 'noGain'
+  /** Named: types of damage that the holder may Block besides physical damage, or 'all'. */
+  | 'canBlock'
+  /** The holder gets nothing out of what an ally does: `by` is the ally, and e('kind') says what (docs/EFFECTS.md, section 5). */
+  | 'noBoon'
   /** The holder does not count for objectives: contesting, claiming, and holding (10.5). */
   | 'noContest'
+  /** An enemy effect gives the holder none of its conditions. With `once`, spent on the first effect that would give one. */
+  | 'condWard'
+  /** The d20 of a Check counts as this natural number. */
+  | 'checkNat'
   // the coating on a weapon (7.14): damage that joins the attack after mitigation
   | 'venom'
+  /** The Weather and the Cavern Condition do nothing to the holder. */
+  | 'noWeather'
+  /** Multiplies the listed range of an attack, Power, or ability of the holder. */
+  | 'rangeMult'
   | 'custom';
 
 export interface Mod {
@@ -758,8 +823,14 @@ export interface Mod {
   /** Damage type for dmg, bonusDice; ability for check mods; condition for condImmune. */
   type?: string;
   if?: Expr;
-  /** Printed limit: first attack each round, once per activation, and so on. */
+  /** Printed limit: first attack each round, once per activation, and so on. One attack or Power is one use, whatever else the rule changes about it. */
   once?: Limit;
+  /** How many uses the limit gives (default 1): "your next two weapon attacks". */
+  uses?: Val;
+  /** The lowest that a reduction of a cost or a Range goes: "to a minimum of 1 AP". It never raises what is lower already. */
+  min?: Val;
+  /** The holder decides before the roll whether to use it. The text labels the button. */
+  may?: string;
   /** Item, enhancement, or untyped: decides stacking under 7.4. */
   stack?: 'item' | 'slot' | 'none';
 }
@@ -769,12 +840,18 @@ export type Hook =
   | 'roundStart' | 'roundEnd' | 'monsterPhaseStart' | 'monsterPhaseEnd' | 'partyPhaseStart' | 'partyPhaseEnd'
   | 'actStart' | 'actEnd' | 'battleStart' | 'battleEnd'
   | 'attackDeclared' | 'attackRolled' | 'attackCrit' | 'attackMissed' | 'attackDamaged' | 'attackDone'
+  /** Once for each target of an attack that was neither dodged nor a Total Miss, when its damage is known. `self` is the attacker, `tgt` that target, and `amount` the damage, which may be 0. */
+  | 'attackHit'
   | 'damaged' | 'dealtDamage' | 'lostHp' | 'healed' | 'defeats' | 'zeroBefore' | 'zeroAfter' | 'wounded' | 'died'
   | 'checkRolled' | 'checkFailed' | 'checkPassed' | 'checkCrit' | 'castDeclared' | 'castDone' | 'castFailed' | 'critCast' | 'bloodPrice'
   | 'moveStart' | 'moveStep' | 'moveEnd' | 'enters' | 'leaves' | 'forcedEnd' | 'collided' | 'fell' | 'teleported'
   | 'condGained' | 'condEnded' | 'hiddenLost' | 'dodged' | 'blocked' | 'parried' | 'reactionUsed' | 'apSpent'
   | 'interacted' | 'pickedUp' | 'dropped' | 'claimed' | 'extracted' | 'itemUsed' | 'scrollRead' | 'woke' | 'summoned' | 'placed'
   | 'attached' | 'removed'
+  /** An attack, Power, ability, or other Source is over. `self` is its user. A zone answers when it touched a square of the zone, and `within` measures from the nearest square that it touched. */
+  | 'resolved'
+  /** An action that `self` declared is finished, effect and all. `kind` says which, and e('ok') whether it did what it was for. What a rule grants does not fire it. */
+  | 'actionDone'
   /** The coating of a weapon has taken effect on a target (7.14). `self` is the attacker. */
   | 'venomed';
 
@@ -786,14 +863,19 @@ export interface Trigger {
   within?: Val;
   if?: Expr;
   once?: Limit;
+  /** How many uses the limit gives (default 1). */
+  uses?: Val;
   /** Ask the holder's controller first. The text labels the button. */
   may?: string;
   cost?: Cost;
+  /** For the rule of a zone: it runs once for the whole zone, whoever is in it. 'area' is everyone inside, and damage to them is one roll. */
+  whole?: boolean;
   do: Op[];
 }
 
 export interface TargetSpec {
-  t: 'unit' | 'point' | 'square' | 'area' | 'self' | 'object' | 'item';
+  /** 'feature' is a square of a terrain piece, a door, or a wall. The op `terrain` with `whole` then takes all of it. */
+  t: 'unit' | 'point' | 'square' | 'area' | 'self' | 'object' | 'item' | 'feature';
   /** Up to n choices (default 1). */
   n?: Val;
   /** Fewer than n is allowed when true ("up to"). */
@@ -806,11 +888,16 @@ export interface TargetSpec {
   if?: Expr;
   /** Distance limits between this choice and another, by TargetSpec index. */
   near?: [index: number, inches: Val];
+  /** Set by the loader: the user teleports to this square, so whoever can fly may choose empty air (1355). */
+  air?: boolean;
+  /** A line as long as the effect's Range, for an entry that prints a width alone (718): `line: ['range', 1]` with `range`. It starts at the user. */
   shape?: { cone: Val } | { line: [length: Val, width: Val] } | { burst: Val } | { aura: Val } | { rect: [Val, Val] };
   /** Whom an area affects. */
   hits?: 'enemy' | 'ally' | 'allyOrSelf' | 'any' | 'other';
   /** The target may not be Hidden or Invisible unless this is set. */
   unseen?: boolean;
+  /** For t: 'unit': only somebody whom the user could attack now, in this way. Give the op `attack` of the entry the same words. */
+  attack?: { how?: 'melee' | 'ranged' | 'weapon' | 'any'; with?: Expr };
   label?: string;
   /** Which one a Monster takes (docs/EFFECTS.md, section 13). Left out: the nearest. An expression about tgt takes the highest value. */
   rank?: 'near' | 'low' | 'high' | 'primary' | Expr;
@@ -832,9 +919,14 @@ export interface ActSpec {
   do: Op[];
   /** Others it will affect besides its targets, so that they can react: 'enemies(tgt, 2)'. */
   affects?: Who[];
+  /** Using it is an Interact action: its Checks have the kind 'interact', and it ends with an `actionDone` of that kind. */
+  interact?: boolean;
   /** Options chosen at declaration. */
   opts?: { id: string; label: string; cost?: Cost; if?: Expr }[];
+  tags?: EffectTag[];
 }
+/** What the rules text says of an effect. Other rules ask `tagged('sound')`. */
+export type EffectTag = 'explosion' | 'sound' | 'speech' | 'tremor' | 'stone';
 
 export type Window =
   | 'redirect'      // target redirection, first
@@ -867,7 +959,7 @@ export interface ReactSpec {
   effect?:
     | { k: 'cancel' } | { k: 'redirect'; to: 'self' | 'choose'; if?: Expr }
     | { k: 'reduce'; roll: Dice; types?: string[]; for?: 'tgt' | 'area' }
-    | { k: 'ward' } | { k: 'reroll' } | { k: 'dodge' } | { k: 'block' } | { k: 'parry' } | { k: 'none' };
+    | { k: 'ward' } | { k: 'reroll'; adv?: boolean } | { k: 'dodge' } | { k: 'block' } | { k: 'parry' } | { k: 'none' };
   do?: Op[];
   /** Resolves after the source finishes instead of at once. */
   after?: boolean;
@@ -890,9 +982,11 @@ export interface RuleSpec {
   reacts?: ReactSpec[];
   /** Modifiers and triggers that apply to others near the holder. */
   aura?: { r: Val; who: 'ally' | 'allyOrSelf' | 'enemy' | 'any' | 'other'; los?: boolean; /** True for a printed "Aura X" (2.7.3 geometry). Otherwise "within X" (grid distance). */ area?: boolean; if?: Expr; mods?: Mod[]; on?: Trigger[]; name?: string }[];
+  /** Choices that the holder makes when an attack is declared. The other parts of the entry ask pick('id'). */
+  atkOpts?: { id: string; label: string; if?: Expr; limit?: Limit }[];
   /** Same-named copies: keep the strongest (default), or stack. */
   stack?: boolean;
-  /** Compares same-named copies. Default: the first numeric modifier. */
+  /** Compares same-named copies. Default: the first number in `v`, the modifiers, the Auras, or the triggers, with dice by their average, and the lower one for a limit such as speedMax. */
   strength?: Val;
   tags?: string[];
   /** Unique behaviour lives in <batch>.custom.ts under this name. */
@@ -929,7 +1023,12 @@ export interface PowerSpec {
   opts?: ActSpec['opts'];
   /** Dodge is refused because a Check covers the whole effect. */
   checked?: boolean;
+  /** Blood Price beyond the printed number (8.4): `add` HP more, and `always` also after a Casting Check that succeeds. */
+  blood?: { add?: Val; always?: boolean };
+  /** Would it make a Monster roll a Check (5288)? Left out, it follows from the ops, those of the chosen Empower included. */
+  monsterCheck?: boolean;
   custom?: string;
+  tags?: EffectTag[];
 }
 
 /** AI and interface metadata. Authored, never printed as rules text. */
@@ -965,15 +1064,27 @@ export type Op =
   | { op: 'thp'; to: Who; n: Val; if?: Expr }
   | { op: 'cond'; to: Who; c: CondName | Expr; d?: number; until?: Until; if?: Expr }
   | { op: 'uncond'; to: Who; c: CondName | CondName[] | 'negative' | 'any'; n?: Val; may?: boolean; if?: Expr }
-  | { op: 'check'; who: Who; ab: Ability | 'cast' | 'best' | Ability[]; adv?: Expr; dis?: Expr; against?: string; pass?: Op[]; fail?: Op[]; crit?: Op[]; fumble?: Op[]; if?: Expr; as?: string; terrain?: boolean }
+  | { op: 'check'; who: Who; ab: Ability | 'cast' | 'best' | Ability[]; adv?: Expr; dis?: Expr; against?: string; pass?: Op[]; fail?: Op[]; crit?: Op[]; fumble?: Op[]; if?: Expr; as?: string; terrain?: boolean; /** The total that passes, if the entry prints one. Otherwise 12. */ tn?: Val; /** What the Check is about, in words of ABOUT (content.ts): 'mechanical lock'. Read with about('lock'). */ about?: string }
   | { op: 'push' | 'pull'; to: Who; d: Val; from?: Who | 'point'; if?: Expr; collide?: Op[] }
-  | { op: 'slide'; to: Who; d: Val; dir?: 'choose' | 'random'; if?: Expr; collide?: Op[] }
+  | { op: 'slide'; to: Who; d: Val; dir?: 'choose' | 'random'; /** Directly away from here, as a Push goes: a combatant, or 'point'. */ from?: Who | 'point'; if?: Expr; collide?: Op[] }
   | { op: 'shift' | 'move'; who: Who; d: Val; may?: boolean; if?: Expr; free?: boolean; toward?: Who; away?: Who; noReflex?: boolean }
-  | { op: 'teleport'; who: Who; d: Val; of?: Who; los?: boolean; near?: [Who, Val]; may?: boolean; if?: Expr; /** A square chosen at declaration ('t0', '$name') instead of a question now. */ to?: string }
-  | { op: 'attack'; who: Who; at: Who | 'choose'; how?: 'melee' | 'ranged' | 'any' | 'weapon'; count?: Val; dis?: boolean; adv?: boolean; noAbility?: boolean; chain?: boolean; mods?: Mod[]; may?: boolean; range?: Val; if?: Expr; /** Only this natural attack. */ nat?: string }
-  | { op: 'grant'; to: Who; rule: RuleSpec | string; until?: Until; v?: Record<string, Val | Dice>; if?: Expr }
+  | { op: 'teleport'; who: Who; d: Val; of?: Who; los?: boolean; /** Near a combatant, or in an act of a zone 'there': beside the squares of the zone that the user is not beside. */ near?: [Who | 'there', Val | 'adj']; /** Only squares for which this is true: `sq` is the square. */ where?: Expr; may?: boolean; if?: Expr; /** A square chosen at declaration ('t0', '$name') instead of a question now. */ to?: string }
+  | { op: 'attack'; who: Who; at: Who | 'choose'; how?: 'melee' | 'ranged' | 'any' | 'weapon'; count?: Val; dis?: boolean; adv?: boolean; noAbility?: boolean; chain?: boolean; mods?: Mod[]; may?: boolean; range?: Val; if?: Expr; /** Only this natural attack. */ nat?: string; /** Only with an attack for which this is true: "atk.ab == 'STR'". */ with?: Expr; /** Only with the weapon or the natural attack of the current attack. */ same?: boolean }
+  | { op: 'grant'; to: Who; rule: RuleSpec | string; until?: Until; v?: Record<string, Val | Dice>; if?: Expr; /** The rule speaks for one weapon alone: a chosen item, or one that the user chooses among those of the target. */ weapon?: `t${number}` | 'choose' }
+  /** Puts oil, poison, or another coating on a weapon (7.14). Its rule is this entry's own, unless `rule` gives another. One on a weapon at a time. */
+  | { op: 'coat'; item: `t${number}`; to?: Who; rule?: RuleSpec | string; until?: 'roundEnd' | 'adventure'; /** Gone after this many attacks with the weapon. */ uses?: Val; if?: Expr }
   | { op: 'revoke'; to: Who; rule: string; if?: Expr }
-  | { op: 'zone'; at: 'area' | 'point' | Who; shape?: TargetSpec['shape']; rule: RuleSpec | string; until?: Until; name?: string; on?: Who; light?: boolean; dark?: 'normal' | 'magical'; cover?: boolean; hazard?: boolean; terrain?: { type?: 0 | 1 | 2 | 3; tags?: TagName[]; h?: number }; v?: Record<string, Val | Dice> }
+  | { op: 'zone'; at: 'area' | 'point' | 'map' | `t${number}` | Who; shape?: TargetSpec['shape']; /** Only the squares for which this is true: `sq` is the square. */ where?: Expr; rule?: RuleSpec | string; until?: Until; name?: string; on?: Who; /** An Aura is laid around the combatant where they stand now, and stays there. */ still?: boolean; light?: boolean; dark?: 'normal' | 'magical'; /** Inches after which LOS to and from its squares ends (0: none). With `dark`, light and Darkvision lift it. */ dim?: Val; cover?: boolean; hazard?: boolean; /** Blocks LOS through it, also to and from it ('opaque'), or as Blocking Terrain does, for areas too ('wall'). */ veil?: 'through' | 'opaque' | 'wall'; quell?: Zone['quell']; seal?: boolean; terrain?: { type?: 0 | 1 | 2 | 3; tags?: TagName[]; clear?: TagName[]; h?: number }; v?: Record<string, Val | Dice> }
+  /** Ends the zone whose rule is running or that this program made, the one that a name holds, every zone of that name or rule, or with 'mine' every zone that the user has made with this entry. */
+  | { op: 'endZone'; zone?: 'mine' | string; if?: Expr }
+  /** Lays an area at a place in the middle of a program, and sets `area`, `cells`, and `point` as a chosen area does. A cone or a line needs `toward` or `dir` (0 is north, 1 northeast, and so on), and `both` runs a line to both sides. */
+  | { op: 'area'; at: Who; shape: NonNullable<TargetSpec['shape']>; toward?: Who; dir?: 'random' | Expr; both?: boolean; hits?: TargetSpec['hits']; where?: Expr; as?: string; if?: Expr }
+  /** Somebody chooses an area now, and it sets the same names. */
+  | { op: 'pickArea'; who?: Who; from: TargetSpec; title: string; as?: string; if?: Expr }
+  /** Changes terrain, for good unless `until` is there. Whoever then stands on nothing falls, and whoever stands in solid terrain is moved to the nearest legal space. */
+  | { op: 'terrain'; at: 'area' | 'point' | 'map' | 'zone' | `t${number}` | Who; shape?: TargetSpec['shape']; where?: Expr; /** All of the terrain piece that stands there. */ whole?: boolean; type?: 0 | 1 | 2 | 3; add?: TagName[]; clear?: TagName[] | 'all'; h?: number; /** Objects there are destroyed when this is true. */ objects?: Expr; until?: Until; name?: string; if?: Expr }
+  /** A Weather Shift (5315), or with `do` the end of the adventure's Weather or a new roll for it (11931). */
+  | { op: 'weather'; rule?: RuleSpec | string; until?: Until; v?: Record<string, Val | Dice>; do?: 'end' | 'roll'; if?: Expr }
   | { op: 'ap' | 'nrg' | 'luck'; to: Who; n: Val | Dice; if?: Expr; bonus?: boolean }
   | { op: 'summon'; key: string; n?: Val; at?: 'point' | 'choose' | 'near'; range?: Val; monster?: boolean; /** Activates right after the current activation. Left out: only if a Power or a scroll created it (3.3, 8.2). Otherwise its side may choose it later. */ act?: boolean; if?: Expr }
   | { op: 'remove'; who: Who; how: 'banished' | 'gone' | 'defeated' | 'dead'; until?: Until; if?: Expr }
@@ -998,8 +1109,14 @@ export type Op =
   | { op: 'survive'; to: Who; hp: Val; if?: Expr }
   /** Hook zeroAfter: this fall marks no Wound and makes no Injuries Roll. */
   | { op: 'nowound'; to: Who; if?: Expr }
-  /** Rerolls the Check that this program answers (hook checkRolled, window 'check'). The new result stands. */
-  | { op: 'reroll'; if?: Expr }
+  /** A Monster meets the substitute for lost AP (9.1): no AI Steps in their next activation, and Disadvantage on their next attack damage roll. Others are left alone. */
+  | { op: 'shake'; to: Who; if?: Expr }
+  /** Rerolls the Check that this program answers (hook checkRolled, window 'check'). The new result stands. `adv`: with Advantage. */
+  | { op: 'reroll'; adv?: boolean; if?: Expr }
+  /** Hook checkFailed: the Check stays failed, and its consequences are ignored. */
+  | { op: 'pardon'; if?: Expr }
+  /** They take the Hide action at no cost, if they could take it now (4.3.2). `may` asks. */
+  | { op: 'hide'; who: Who; may?: boolean; if?: Expr }
   | { op: 'note'; text: string }
   // For Monsters, from src/monsters/ops.ts (docs/EFFECTS.md, section 13). `able` means "if able": the AI Step is valid without it.
   /** The Monster moves toward somebody, or a place: 'guard', 'edge', 'cover', 'point', or a name that holds a square. It sets the names `walked` (inches) and `passed`. */
@@ -1007,9 +1124,9 @@ export type Op =
   /** The Monster makes their attacks: the Multi-Attack or a legal attack (step 2), or `n` attacks with `nat`. It sets the names `hit`, `killed`, `crit`, and `hurt`. */
   | { op: 'strike'; at?: Who; nat?: string; n?: Val; pick?: MultiSpec['pick']; prefer?: Expr; spread?: MultiSpec['spread']; how?: 'melee' | 'ranged'; adv?: Expr; dis?: Expr; free?: boolean; range?: Val; mods?: Mod[]; able?: boolean; if?: Expr }
   /** The Monster uses an ability of theirs that another rule holds, '<id>#act.<act>', with its own targets. */
-  | { op: 'ability'; r: string; able?: boolean; if?: Expr }
+  | { op: 'ability'; id: string; able?: boolean; if?: Expr }
   /** Spends a Recharge ability, by its id. */
-  | { op: 'spend'; r: string; if?: Expr }
+  | { op: 'spend'; id: string; if?: Expr }
   | { op: 'custom'; fn: string; a?: Record<string, Json> };
 
 /**
@@ -1020,4 +1137,8 @@ export type Who = string;
 
 export type Until =
   | 'roundEnd' | 'nextRoundEnd' | 'nextRoundStart' | 'actEnd' | 'nextActEnd' | 'nextActStart'
-  | 'ownActEnd' | 'ownNextActEnd' | 'ownNextActStart' | 'adventure' | 'source' | 'zone';
+  | 'ownActEnd' | 'ownNextActEnd' | 'ownNextActStart' | 'adventure' | 'source' | 'zone'
+  /** The end of the activation in progress, whoever's it is, or of the round when there is none. */
+  | 'curActEnd'
+  /** The end of a later round: 'roundEnd+2' is the second round after this one. */
+  | `roundEnd+${number}`;

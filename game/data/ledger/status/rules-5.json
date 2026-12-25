@@ -37,12 +37,12 @@
   },
   {
     "id": "rule.5-1-1",
-    "status": "implemented",
+    "status": "tested",
     "tests": [
       "rule.5-1-1 (1509): AV is applied first, then other flat mitigation, each type to a minimum of 0",
       "rule.5-1-1 (1509): AV is one value that is spent across the physical types in the order listed",
       "rule.5-1-1 (1509): one reduction that fits several types reduces them in the order the source lists them",
-      "rule.5-1-1 (1509): the affected combatant",
+      "rule.5-1-1 (1509): the affected combatant's controller chooses the order of other flat mitigation",
       "rule.5-1-1 (1509): the order is free among a passive reduction and the reduction of a Reaction too",
       "rule.5-1-1 (1510): Resistant and Vulnerable apply to what is left after AV",
       "rule.5-1-1 (1510): each type is halved and rounded separately",
@@ -52,7 +52,7 @@
       "rule.5-1-1 (1519): Dodge may be declared against damage of any type, and reductions apply to any type"
     ],
     "implementedBy": "engine lead",
-    "ruling": "Whoever controls the affected combatant is not asked for an order. The engine must apply the order that leaves the least damage."
+    "ruling": "Whoever controls the affected combatant is not asked for an order. The engine applies the order that leaves the least damage."
   },
   {
     "id": "rule.5-1-2",
@@ -120,7 +120,7 @@
   },
   {
     "id": "rule.5-4-1",
-    "status": "implemented",
+    "status": "tested",
     "tests": [
       "rule.5-4-1 (1570): HP loss ignores AV, AD, reductions, Resistant, and Immune, and is not damage",
       "rule.5-4-1 (1572): HP cannot rise above Max HP, and the excess is lost",
@@ -130,11 +130,11 @@
       "rule.5-4-1 (1576): damage after the attack resolves is a separate source, with its own mitigation and Reactions"
     ],
     "implementedBy": "engine lead",
-    "ruling": "Damage \"after the attack resolves\" is its own source, so it opens its own Reaction window."
+    "ruling": "Damage \"after the attack resolves\" is its own source, so it opens its own Reaction window. It never resolves inside the source that a combatant Dodged, and Dodge may answer it as an effect of its own."
   },
   {
     "id": "rule.5-4-2",
-    "status": "implemented",
+    "status": "tested",
     "tests": [
       "rule.5-4-2 (1580): Temporary HP is not healing and raises neither HP nor Max HP",
       "rule.5-4-2 (1582): an HP cost is paid from HP, never from Temporary HP",
@@ -150,11 +150,11 @@
       "rule.5-4-2 (1590): the example: 5, then 4 left, a new 3 is ignored, and 6 damage takes 2 HP"
     ],
     "implementedBy": "engine lead",
-    "ruling": "An HP cost equal to current HP is payable: 1582 asks only for enough current HP. The rule that Temporary HP needs a fixed value (1588) binds the author of an effect, not the player."
+    "ruling": "An HP cost equal to current HP is payable: 1582 asks only for enough current HP. The rule that Temporary HP needs a fixed value (1588) binds the author of an effect, not the player. A loss that a combatant did not choose, as from a condition, a trigger, or a failed Check, comes off Temporary HP."
   },
   {
     "id": "rule.5-4-3",
-    "status": "implemented",
+    "status": "tested",
     "tests": [
       "rule.5-4-3 (1596): every printed attack uses only the twelve damage types",
       "rule.5-4-3 (1598): the letters in the weapon tables stand for the printed damage types",
@@ -187,14 +187,15 @@
   },
   {
     "id": "rule.5-5",
-    "status": "implemented",
+    "status": "tested",
     "tests": [
       "rule.5-5 (1641): the cost is paid when the Reaction is declared, before the dice",
       "rule.5-5 (1641): a Dodge against a source without damage dice resolves when declared",
       "rule.5-5 (1641): with damage dice, the Dodge waits for the defence step",
       "rule.5-5 (1641): the example: Block with Adamantine Wall prevents the bonus damage and the effects of a Critical Hit"
     ],
-    "implementedBy": "engine lead"
+    "implementedBy": "engine lead",
+    "ruling": "An attack or effect counts as rolling no damage dice when nothing known at the declaration gives it a die."
   },
   {
     "id": "react.block",
@@ -212,12 +213,12 @@
   },
   {
     "id": "react.dodge",
-    "status": "implemented",
+    "status": "tested",
     "tests": [
       "react.dodge (1657): a DEX Check of 12 or more avoids all of it",
       "react.dodge (1660): on a failure the source resolves normally, and the Hero stays on their feet",
       "react.dodge (1661): a natural 1 resolves the source normally, and then the Hero is Prone",
-      "react.dodge (1657): at most +5 of the Hero",
+      "react.dodge (1657): at most +5 of the Hero's own DEX counts",
       "react.dodge (1657): other modifiers count in full, on top of the +5",
       "react.dodge (1657): Advantage and Disadvantage apply normally",
       "react.dodge (1659): a success also avoids conditions, HP loss, forced movement, and Critical Hit effects",
@@ -235,17 +236,17 @@
       "react.dodge (1673): the example: 7 fire damage from a Power, a failed Dodge, and no help from armour"
     ],
     "implementedBy": "engine lead",
-    "ruling": "Harm from an ally may be Dodged, because 1655 says \"another combatant\". A success does not cancel a part that resolves later (1663)."
+    "ruling": "Harm from an ally may be Dodged, because 1655 says \"another combatant\". A success does not cancel a part that resolves later (1663). A granted rule that only waits for a moment of the round is such a part."
   },
   {
     "id": "react.parry",
-    "status": "implemented",
+    "status": "tested",
     "tests": [
       "react.parry (1677): needs a melee attack with physical damage and a Parrying weapon",
       "react.parry (1677): a rule may allow another weapon to Parry",
       "react.parry (1677): not against a ranged attack or an effect that is no attack",
       "react.parry (1677): not while Reactions are impossible, nor while Prone (5.9)",
-      "react.parry (1681): the total is the weapon",
+      "react.parry (1681): the total is the weapon's dice with STR or DEX, and listed damage, and no temporary bonus",
       "react.parry (1681): Enchanted +X counts toward the parry total",
       "react.parry (1683): additional base dice count only from Martial Supremacy",
       "react.parry (1683): Martial Supremacy adds a base die to the Parry",
@@ -256,7 +257,7 @@
       "react.parry (1691): after a success, effects that need no damage still resolve",
       "react.parry (1692): a success with a maximum die is a Riposte equal to the parry total",
       "react.parry (1692): no Riposte after a Parry that fails, even with a maximum die",
-      "react.parry (1694): a Riposte has the weapon",
+      "react.parry (1694): a Riposte has the weapon's damage type, no Critical Hit rider, and allows no Reaction",
       "react.parry (1694): a Riposte is not an attack",
       "react.parry (1703): the example: 5 slashing and 2 fire, parried with a Shortsword for 10, and a Riposte of 10"
     ],
@@ -276,7 +277,7 @@
       "react.reflex-attack (1707): at different elevations melee distance follows 2.9.9",
       "react.reflex-attack (1707): a ranged attack made as a Reaction does not trigger it",
       "react.reflex-attack (1713): needs 1 AP, and Reactions must be possible",
-      "react.reflex-attack (1707): a Move outside the enemy",
+      "react.reflex-attack (1707): a Move outside the enemy's own activation does not trigger it",
       "react.reflex-attack (1707): the Move of a Monster triggers it, and a Monster makes none",
       "react.reflex-attack (1709): Advantage cancels its Disadvantage",
       "react.reflex-attack (1709): it is a separate attack that the mover may answer, and it can stop the mover on the spot",
@@ -290,7 +291,7 @@
   },
   {
     "id": "rule.5-6",
-    "status": "implemented",
+    "status": "tested",
     "tests": [
       "rule.5-6 (1719): Push needs no weapon, and Trip needs a weapon with the Trip trait",
       "rule.5-6 (1719): Unarmed Combat has the Trip trait, so bare hands can Trip",
@@ -298,7 +299,7 @@
       "rule.5-6 (1719): they do not reset the chain either",
       "rule.5-6 (1721): a Monster has no Push or Trip of its own",
       "rule.5-6 (1723): they do not trigger Block, Dodge, Parry, or rules about being attacked",
-      "rule.5-6 (1723): each costs 1 AP during the combatant",
+      "rule.5-6 (1723): each costs 1 AP during the combatant's own activation",
       "rule.5-6 (1725): a Hidden combatant loses Hidden after the action, even when it fails",
       "rule.5-6 (1727): a Push target is adjacent, and a Trip target is within the Range or melee distance of the weapon"
     ],
@@ -339,7 +340,7 @@
       "rule.5-7 (1751): the rule applies to Hirelings",
       "rule.5-7 (1753): the chain starts again with each activation",
       "rule.5-7 (1757): Push and Trip do not count",
-      "rule.5-7 (1758): an attack granted by a Reaction does not count, even in the middle of one",
+      "rule.5-7 (1758): an attack granted by a Reaction does not count, even in the middle of one's own activation",
       "rule.5-7 (1759): a Riposte does not count",
       "rule.5-7 (1760): an attack whose own rule keeps it out of the chain does not count",
       "rule.5-7 (1755): any other granted attack counts",

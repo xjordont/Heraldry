@@ -1,0 +1,86 @@
+// The model batch for Monsters: the five profiles of the learning and Basic Mode scenarios, the universal abilities that they use, and four Monsters
+// of the Bestiary whose AI Steps are of different kinds. docs/EFFECTS.md, section 13, explains every form used here.
+import type { EffectFile, Op, RuleSpec } from '../../src/engine/types.ts';
+
+/** A Special Ability that is only a tag or a statistic: the profile already carries it. */
+const plain: RuleSpec = {};
+const falls = (c: 'prone' | 'immobilized'): Op[] => [{ op: 'check', who: 'tgt', ab: 'STR', against: c, fail: [{ op: 'cond', to: 'tgt', c }] }];
+
+export default {
+  batch: 'monsters-basic',
+  source: '7726-7774, 7895-7912, 8089-8109, 8375-8394, 13687-13708, 16220-16225, 17585-17633',
+  rules: {
+    /* --------------------------------------------------- universal abilities */
+    'sa.charge': { mods: [{ q: 'dmg', v: '1d6', if: 'atk.attack && self.acting && run(self, tgt) >= 4', once: 'act' }] },
+    'sa.fey': plain,
+    'sa.fly': { mods: [{ q: 'fly', v: "v('x')" }] },
+    'sa.heavy': { mods: [{ q: 'noForced' }] },
+    'sa.ice-glide': { mods: [{ q: 'ignoreTerrain', v: 'ice' }] },
+    'sa.keen-senses': { mods: [{ q: 'custom', if: "e('k') == 'keenWake'" }], aura: [{ r: "v('x')", who: 'other', los: true, mods: [{ q: 'condImmune', v: 'hidden' }] }] },
+    'sa.nimble': { on: [{ at: 'attackDone', do: [{ op: 'approach', to: 'cover', mode: 'shift', d: 1 }] }] },
+    'sa.pack-tactics': { mods: [{ q: 'dmgAdv', if: 'atk.attack && pack(self, tgt)' }] },
+    'sa.pounce': {
+      mods: [{ q: 'dmgAdv', if: "atk.attack && self.acting && run(self, tgt) >= 4", once: 'act' }],
+      on: [{ at: 'attackDone', once: 'act', if: 'self.acting && run(self, tgt) >= 4', do: [{ op: 'if', if: 'atk.dealt > 0', then: falls('prone') }] }],
+    },
+    'sa.small': plain,
+    'sa.still-form': {
+      mods: [{ q: 'custom', if: "e('k') == 'stillForm'" }],
+      on: [{ at: 'actEnd', who: 'enemy', within: 3, if: '!self.awake && los(self, it)', do: [{ op: 'wake', who: 'group' }] }],
+    },
+    'sa.terror-aura': { on: [{ at: 'actStart', who: 'enemy', within: "v('x')", if: '!it.monster', do: [{ op: 'check', who: 'it', ab: 'SPI', against: 'frightened', fail: [{ op: 'cond', to: 'it', c: 'frightened' }] }] }] },
+    'sa.undead': { mods: [{ q: 'condImmune', v: 'poisoned bleeding frightened sleeping' }] },
+
+    /* ------------------------------------------ learning and Basic Mode profiles */
+    'mon.learn.dire-wolf.takedown': { on: [{ at: 'attackDamaged', if: "atk.ent == 'mon.learn.dire-wolf.bite'", do: falls('prone') }] },
+    'mon.basic.bandit.dirty-fighting': { mods: [{ q: 'dmg', v: 2, if: 'atk.attack && (tgt.prone || tgt.stunned || tgt.immobilized)' }] },
+    'mon.basic.ogre.sweeping-blow': {
+      on: [{ at: 'attackCrit', do: [
+        { op: 'set', key: 'struck', v: 'tgt' },
+        { op: 'pickUnits', from: { t: 'unit', who: 'other', range: 'melee', los: false, unseen: true, if: "tgt != n('struck')" }, as: 'swept', title: 'Sweeping Blow' },
+        { op: 'damage', to: '$swept', roll: '1d8', type: 'blunt' },
+      ] }],
+    },
+
+    /* ------------------------------ Satyr Reveler: a gate, a Check, and an ending */
+    'mon.satyr-reveler.lulling-pipes': {
+      acts: [{
+        id: 'step', cost: {}, if: '!self.engaged', target: [{ t: 'unit', who: 'enemy', range: 8 }],
+        do: [{ op: 'check', who: 'tgt', ab: 'SPI', against: 'sleeping', fail: [{ op: 'cond', to: 'tgt', c: 'sleeping' }] }, { op: 'ability', id: 'mon.satyr-reveler.fleet#act.shift', able: true }],
+      }],
+    },
+    'mon.satyr-reveler.fleet': {
+      on: [{ at: 'attackDone', do: [{ op: 'ability', id: 'mon.satyr-reveler.fleet#act.shift' }] }],
+      acts: [{ id: 'shift', cost: {}, do: [{ op: 'approach', to: 'cover', mode: 'shift', d: 2 }] }],
+    },
+
+    /* -------------- Gorebeak Bear: a charge in a straight line, and a Multi-Attack */
+    'mon.gorebeak-bear.charging-gore': {
+      acts: [{
+        id: 'step', cost: {}, target: [{ t: 'unit', who: 'enemy' }],
+        do: [{ op: 'approach', to: 'tgt', line: true }, { op: 'strike', if: 'self.engaged', able: true, at: 'tgt', nat: 'mon.gorebeak-bear.goring-beak', mods: [{ q: 'dmg', v: '1d8', type: 'piercing' }] }],
+      }],
+    },
+    'mon.gorebeak-bear.multi-attack': plain,
+    'mon.gorebeak-bear.pin': { on: [{ at: 'attackDamaged', if: 'self.acting && hits(self, tgt) == 2', do: falls('immobilized') }] },
+
+    /* ----------------- Gargoyle: movement by Fly to somebody chosen by another rule */
+    'mon.gargoyle.dive': {
+      acts: [{ id: 'step', cost: {}, target: [{ t: 'unit', who: 'enemy', if: '!allyOn(self, tgt)' }], do: [{ op: 'approach', to: 'tgt', mode: 'fly' }, { op: 'strike', at: 'tgt' }] }],
+    },
+    'mon.gargoyle.multi-attack': plain,
+
+    /* ------------------- Ice Wyrm: a Recharge, an area, and the start of an activation */
+    'mon.ice-wyrm.frost-breath': {
+      acts: [{ id: 'step', cost: {}, target: [{ t: 'area', shape: { cone: 8 }, hits: 'enemy' }], do: [{ op: 'damage', to: 'area', roll: '2d6 + apl', type: 'ice' }, { op: 'cond', to: 'area', c: 'slowed' }] }],
+    },
+    'mon.ice-wyrm.multi-attack': plain,
+    'mon.ice-wyrm.tail-sweep': {
+      on: [{ at: 'actStart', do: [
+        { op: 'damage', to: 'enemies(self, 2)', if: 'tgt != self.primary', roll: '1d8 + apl / 2', type: 'blunt', also: [{ roll: 'max(1, apl / 2)', type: 'ice' }] },
+        { op: 'cond', to: 'enemies(self, 2)', if: 'tgt != self.primary', c: 'prone' },
+      ] }],
+    },
+  },
+  numbers: { 'mon.gorebeak-bear.pin': '2: both attacks' },
+} satisfies EffectFile;

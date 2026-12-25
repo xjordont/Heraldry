@@ -1,0 +1,106 @@
+// Shows what happened. The board plays the events, the numbers on the page follow each one, and both arrive at the engine's
+// own state at the end. The first half is pure.
+import { signal, type Signal } from '@preact/signals';
+import type { CondInst, Ev, State, Uid, Unit } from '../engine/types.ts';
+import type { Board, Speed } from './session.ts';
+
+/* --------------------------------------------------------- the shown state */
+
+/** A copy that events may change. The map and everything that events do not touch stay shared. */
+export function copyView(s: State): State {
+  return { ...s, units: s.units.map((u) => ({ ...u, cond: u.cond.slice() })), objs: s.objs.map((o) => ({ ...o })), groups: s.groups.map((g) => ({ ...g })), parties: s.parties.map((p) => p && { ...p }), zones: s.zones.slice() };
+}
+/** Moves the shown state past one event. Unknown events change nothing: the batch's own view puts all right at its end. */
+export function apply(s: State, e: Ev): void {
+  const u: Unit | undefined = e.u !== undefined && e.u >= 0 ? s.units[e.u] : undefined;
+  switch (e.t) {
+    case 'round.start': s.round = e.r; s.phase = 'initiative'; for (const x of s.units) { x.acted = false; if (x.apMax && x.hp > 0) x.ap = x.apMax; } for (const g of s.groups) g.acted = false; break;
+    case 'phase': s.phase = e.k; break;
+    case 'act.start': s.active = e.u!; if (u) { u.acting = true; if (typeof e.ap === 'number' && u.apMax) u.ap = e.ap; } break;
+    case 'act.end': s.active = -1; if (u) { u.acting = false; u.acted = true; } break;
+    case 'ap': if (u) u.ap = e.now; break;
+    case 'nrg': if (u) u.nrg = e.now; break;
+    case 'luck': if (u) u.luck = e.now; break;
+    case 'hploss': case 'heal': if (u && typeof e.now === 'number') u.hp = e.now; break;
+    case 'thp': if (u) u.thp = e.now; break;
+    case 'step': case 'place': case 'teleport': case 'forced': case 'move.end': if (u && typeof e.sq === 'number') { u.sq = e.sq; if (typeof e.z === 'number') u.z = e.z; if (e.sq >= 0 && u.at === 'reserve') u.at = 'in'; } break;
+    case 'fall': if (u) { u.z = e.to as number; if (typeof e.sq === 'number') u.sq = e.sq; } break;
+    case 'cond': if (u) u.cond = [...u.cond.filter((c) => c.c !== e.c), { c: e.c, by: e.by ?? -1, ...(e.d ? { d: e.d } : {}) } as CondInst]; break;
+    case 'cond.end': if (u) u.cond = u.cond.filter((c) => c.c !== e.c); break;
+    case 'ko': if (u) { u.hp = 0; if (!u.cond.some((c) => c.c === 'knockedOut')) u.cond = [...u.cond, { c: 'knockedOut', by: e.by ?? -1 }]; } break;
+    case 'wound': if (u && typeof e.n === 'number') u.wounds = e.n; break;
+    case 'death': if (u) u.at = 'dead'; break;
+    case 'defeat': if (u) { u.hp = 0; u.at = 'dead'; } break;
+    case 'remove': if (u) u.at = 'gone'; break;
+    case 'wake': { const g = s.groups.find((x) => x.n === e.g); if (g) g.awake = true; break; }
+    case 'pickup': { const o = s.objs.find((x) => x.id === e.obj); if (o) o.held = e.u!; break; }
+    case 'drop': { const o = s.objs.find((x) => x.id === e.obj); if (o) { o.held = -1; o.sq = e.sq; } break; }
+    default:
+  }
+}
+
+/* ------------------------------------------------------- the end of a phase */
+
+export interface Hurt { u: Uid; text: string; /** Where its story starts and ends in the events, to show it again. */ from: number; to: number }
+const COND: Record<string, string> = { knockedOut: 'Knocked Out' };
+export const condName = (c: string): string => COND[c] ?? c[0].toUpperCase() + c.slice(1);
+/** One line for each Hero that a Monster Phase hurt: 'Edric: 3 attacks, -9 HP, Prone'. */
+export function hurts(evs: Ev[], s: State): Hurt[] {
+  const by = new Map<Uid, { n: number; hp: number; c: Set<string>; from: number; to: number }>();
+  const of = (u: Uid, i: number) => { let h = by.get(u); if (!h) by.set(u, (h = { n: 0, hp: 0, c: new Set(), from: i, to: i })); h.to = i; return h; };
+  evs.forEach((e, i) => {
+    const mine = (u: Uid | undefined): u is Uid => u !== undefined && s.units[u]?.side === 0 && s.units[u].kind !== 'monster';
+    if (e.t === 'attack') for (const u of (Array.isArray(e.tg) ? e.tg : [e.tg]) as Uid[]) { if (mine(u)) of(u, i).n++; }
+    if (!mine(e.u)) return;
+    if (e.t === 'hploss') of(e.u, i).hp -= e.n;
+    else if (e.t === 'heal') { if (by.has(e.u)) of(e.u, i).hp += e.n; } else if (e.t === 'cond') of(e.u, i).c.add(e.c);
+    else if (e.t === 'cond.end') by.get(e.u)?.c.delete(e.c);
+    else if (e.t === 'ko') of(e.u, i).c.add('knockedOut');
+    else if (e.t === 'death') of(e.u, i).c.add('dead');
+  });
+  return [...by].filter(([, h]) => h.n || h.hp || h.c.size).map(([u, h]) => ({
+    u, from: h.from, to: h.to,
+    text: [...(h.n ? [`${h.n} attack${h.n > 1 ? 's' : ''}`] : []), h.hp ? `${h.hp < 0 ? '-' : '+'}${Math.abs(h.hp)} HP` : 'no HP lost', ...[...h.c].map(condName)].join(', '),
+  }));
+}
+
+/* ------------------------------------------------------------------ playing */
+
+export interface StageHooks {
+  speed(): Speed;
+  /** The event is on the screen now. In the engine's order. */
+  told(e: Ev, s: State): void;
+  board(): Pick<Board, 'play' | 'onEvent' | 'skip'> | null;
+}
+/** Plays batches one after another. The board keeps the time, and the numbers on the page follow it. */
+export class Stage {
+  readonly shown: Signal<State>;
+  /** True from the first event to the last. */
+  readonly playing = signal(false);
+  /** Events of the last Monster Phase, and the state that it began from. */
+  readonly last = signal<{ start: State; evs: Ev[] } | null>(null);
+  #h: StageHooks;
+  constructor(first: State, h: StageHooks) { this.shown = signal(first); this.#h = h; }
+  /** Shows the rest at once. */
+  skip(): void { if (this.playing.peek()) this.#h.board()?.skip(); }
+  async play(evs: Ev[], end: State, silent = false): Promise<void> {
+    const h = this.#h, b = h.board(), at = evs.findIndex((e) => e.t === 'phase' && e.k === 'monster');
+    let s = copyView(this.shown.peek()), done = 0, late: ReturnType<typeof setTimeout> | undefined;
+    this.playing.value = true;
+    const push = (): void => { late = undefined; this.shown.value = s; s = copyView(s); };
+    const to = (i: number): void => {
+      while (done <= i && done < evs.length) {
+        if (done === at && !silent) this.last.value = { start: copyView(s), evs: evs.slice(at) };
+        apply(s, evs[done]);
+        if (!silent) h.told(evs[done], s);
+        done++;
+      }
+      late ??= setTimeout(push, 30);
+    };
+    if (b) { b.onEvent(to); await b.play(evs, { after: end, speed: h.speed() }); }
+    to(evs.length - 1);
+    clearTimeout(late);
+    this.shown.value = end;
+    this.playing.value = false;
+  }
+}

@@ -7,21 +7,22 @@ import type { ItemInst, Side, State, Unit } from './types.ts';
 
 const WORN = { chest: 'chest', head: 'head', cloak: 'cloak', gloves: 'gloves', boots: 'boots', belt: 'belt', neck: 'neck' } as const;
 const meets = (u: Unit, req: Record<string, number | undefined>): boolean => !u.ab || Object.entries(req).every(([a, n]) => u.ab![{ STR: 0, DEX: 1, INT: 2, SPI: 3 }[a as 'STR']] >= (n ?? 0));
-/** Equips the first legal item for each slot, and fills the hands in the order of the list: a weapon, then a shield, then a second Light weapon. */
+/** Equips the first legal item for each slot, and fills the hands in the order of the list: a weapon, then a shield, then a second Light weapon. What the record has equipped already stays. */
 export function outfit(s: State, u: Unit): void {
   const items = u.items;
-  if (items.some((i) => i.slot)) return;
+  const HANDS = ['main', 'off', 'both'], set = items.filter((i) => i.slot && i.slot !== 'consumable').map((i) => i.slot!);
   let rings = 0;
-  items.forEach((it) => {
+  if (set.every((x) => HANDS.includes(x))) items.forEach((it) => {
     const at = D.slotOf(it);
     if (at === null || at === 'hands') return;
     if (at === 'ring') { if (rings < 2) it.slot = rings++ ? 'ring2' : 'ring1'; return; }
     const w = WORN[at as 'chest'];
     if (!w || items.some((x) => x.slot === w)) return;
     const a = D.armour(it);
-    if (a && !meets(u, a.req)) return;
+    if (a && s.rules.gearLimits && !meets(u, a.req)) return;
     it.slot = w;
   });
+  if (set.length) return;
   const hand = (i: number, k: 'main' | 'off' | 'both', held: { main?: number }): boolean => !holdNo(s, u, { ...held, [k]: i });
   const main = items.findIndex((it, i) => { const w = D.weapon(it); return !!w && w.hands !== 0 && (hand(i, 'main', {}) || hand(i, 'both', {})); });
   if (main < 0) { const sh = items.findIndex((it, i) => !!D.shield(it) && hand(i, 'off', {})); if (sh >= 0) items[sh].slot = 'off'; return; }

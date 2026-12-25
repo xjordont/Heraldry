@@ -14,7 +14,7 @@ const GROUND: Record<string, string> = {
   trail: '#ece0c2', road: '#e5d8b8', clearing: '#eef0d8', court: '#efe9da', floor: '#f3eee2', hall: '#f3eee2', flagstone: '#efe9da', doorway: '#e8d49a', archway: '#e8d49a', gateway: '#e8c46a', stair: '#d9cfe8', slope: '#dcd3ea', platform: '#e6c9e6', tower: '#dcb0dc', highground: '#efe2c8', bank: '#e9e2c4', island: '#e4dfb0', hummock: '#e4dfb0', ledge: '#f0d9a8',
   mud: '#c9ad83', muck: '#bda37a', fen: '#cdb48c', sand: '#efd79a', crumble: '#cbb593', ice: '#d7ecf5', frost: '#eaf3f7', icefloor: '#cfe6f2', water: '#a8d3e6', flooded: '#a8d3e6', ford: '#b8dcea', deep: '#5f9cc4', web: '#d8d8d8', ravine: '#d8c8a4',
   brush: '#a9bf72', rockshelf: '#cdb79a', dais: '#8d86a0', colleg: '#b8a68a', colback: '#a8947a', coltop: '#97836a', colchest: '#c9a94a', gallery: '#e6c9e6', oasis: '#dcebb8', desert: '#f3e2b0', shifting: '#e8c98a', scorched: '#d8cdc2', heated: '#eeb79a', duneside: '#e8cf8f', dunecrest: '#d9b868', stakes: '#cdb68a',
-  sanctum: '#8fc2d6', mudside: '#c9ad83', mudcrest: '#b3946a', reedscreen: '#cdbb7a', frozendebris: '#c3d3dc', throne: '#c8b8ea', unstable: '#e6c4a0', circle: '#cfa8d8', weakledge: '#e6b088', cavern: '#ece9f0', tunnel: '#e4e0ea', walkway: '#dcc08a',
+  sanctum: '#8fc2d6', mudside: '#c9ad83', mudcrest: '#b3946a', reedscreen: '#cdbb7a', frozendebris: '#c3d3dc', icerubble: '#c3d3dc', icedoor: '#e8d49a', throne: '#c8b8ea', unstable: '#e6c4a0', circle: '#cfa8d8', weakledge: '#e6b088', cavern: '#ece9f0', tunnel: '#e4e0ea', walkway: '#dcc08a',
 };
 const esc = (s: string): string => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 const base = (climate: string): string => ({ greenmark: '#f4f3e4', ashlands: '#efece6', undermarches: '#e9e6ea', 'pale-city': '#f2f6f8', 'sun-drowned': '#f8efd8', mire: '#eef0e2' } as Record<string, string>)[climate] ?? '#f6f3ea';
@@ -35,6 +35,9 @@ export function boardSvg(g: Generated, px: number, title: string): string {
     if (tag & TAG.dangerous) o.push(`<circle cx="${x + px / 2}" cy="${y + px / 2}" r="${px / 4}" fill="none" stroke="#c0392b" stroke-width="1"/>`);
     if (map.elev[s]) o.push(`<text x="${x + 1}" y="${y + px - 2}" font-size="${px * 0.55}" fill="#6a3d8a">${map.elev[s]}</text>`);
   }
+  // Deep Darkness and Deep Shadow, and the squares by which the board can be left
+  for (const s of map.zones.dark ?? map.zones.shadow ?? []) o.push(cell(s, '#2b1d4a', 'fill-opacity="0.16"'));
+  for (const p of g.pieces) if (p.kind === 'edge' && !/^(g\d|rf)$/.test(p.id)) for (const s of p.cells) { const x = (s % w) * px; const y = ((s / w) | 0) * px; o.push(`<rect x="${s % w === w - 1 ? x + px - 3 : x}" y="${s >= w * (h - 1) ? y + px - 3 : y}" width="${s % w === 0 || s % w === w - 1 ? 3 : px}" height="${s < w || s >= w * (h - 1) ? 3 : px}" fill="#2e9e5b"/>`); }
   for (const [id, c] of Object.entries(map.zones)) {
     if (id !== 'A' && id !== 'B') continue;
     const set = new Set(c); const col = id === 'A' ? '#1f5fbf' : '#b03030'; let d = '';

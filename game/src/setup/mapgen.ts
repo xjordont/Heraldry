@@ -40,7 +40,7 @@ export interface SetupChoice {
   who: 'winner' | 'loser' | 'alternate';
   /** Who begins, when the parties alternate and the text says so. */
   first?: 'winner' | 'loser';
-  /** 'before': `generate` takes it as `choose` (and `turned` moves a zone or an exit on a finished board). 'after': the party moves `marks` on the finished board, within the constraints that name them. 'none': the generator still decides. */
+  /** 'before': `generate` takes it as `choose` (and `turned` moves a zone or an exit on a finished board). 'after': the party moves `marks` on the finished board, within the constraints that name them (13210 prints none) and the general rules of placing. 'none': the generator still decides. */
   when: 'before' | 'after' | 'none';
   options?: SideName[];
   /** Legal north-west squares of the Camp. */
@@ -796,7 +796,7 @@ const LAYOUTS: Record<string, Def> = {
     wilds(b, [2, 4], [0, 0]);
   } },
   // Spider's Silk Route: a webbed ravine with slopes down to it, and high banks above.
-  'greenmark-4': { big: { boss: 2 }, climb: true, run(b) {
+  'greenmark-4': { snug: 3, big: { boss: 2 }, climb: true, run(b) {
     b.zones('SE'); b.edge('x');
     const wide = b.int(6, 8, 7); let top = 18 - (wide >> 1); const rav: Sq[] = []; const tops: number[] = []; const bots: number[] = [];
     let bot = top + wide - 1; const lo = b.int(6, wide, wide);
@@ -910,7 +910,7 @@ const LAYOUTS: Record<string, Def> = {
     b.scatter('ru', 'rubble', [2, 4], { w: [3, 4], h: [2, 4], same: 4 }); b.scatter('sc', 'scrub', [3, 5], { w: [3, 5], h: [2, 4], same: 4 });
   } },
   // Sealed Archive: two galleries, two reading rooms, and the hall in the heart of the stacks.
-  'ashlands-4': { run(b) {
+  'ashlands-4': { snug: 3, run(b) {
     b.zones('SE'); b.edge('x');
     const F: Sq[] = []; const fl = (id: string, kind: string, c: Sq[], name: string): void => { F.push(...b.put(id, kind, c, { name })); };
     fl('hall', 'hall', b.rect(14, 16, 8, 4), 'Archive Hall');
@@ -945,7 +945,7 @@ const LAYOUTS: Record<string, Def> = {
     b.scatter('ru', 'rubble', [4, 6], { w: [3, 5], h: [2, 3], gap: 0, same: 3 }); b.scatter('fp', 'column', [2, 4], { w: [1, 2], h: [1, 1], shape: 'rect', clear: true, same: 5 });
   } },
   // Reliquary of Broken Saints: a roofless church that lies across the way between the parties.
-  'ashlands-5': { climb: true, run(b) {
+  'ashlands-5': { snug: 3, climb: true, run(b) {
     b.zones('LE'); b.edge('x');
     const top = b.int(2, 4, 3); const end = b.int(30, 32, 32); const nave = b.put('nave', 'hall', b.rect(13, top, 10, end - top + 1), { name: 'Nave', lock: false }); const a0 = top + b.int(2, 4, 3); const a1 = end - b.int(1, 3, 2);
     b.put('ai1', 'hall', b.rect(9, a0, 4, a1 - a0 + 1), { name: 'Side aisle', lock: false }); b.put('ai2', 'hall', b.rect(23, a0, 4, a1 - a0 + 1), { name: 'Side aisle', lock: false });
@@ -987,7 +987,7 @@ const LAYOUTS: Record<string, Def> = {
   } },
   /* ---------------------------------------------------------- Undermarches */
   // Crystal Harvest: two caverns, a crystal between them, and a ring of narrow ways.
-  'undermarches-1': { turn: 'swap', dark: true, exitMin: 2, zoneMin: 40, run(b) {
+  'undermarches-1': { snug: 3, turn: 'swap', dark: true, exitMin: 2, zoneMin: 40, run(b) {
     b.zones('corner'); b.edge('x'); b.edge('g3', 'NESW', 'Random Monster Group 3 arrives here'); b.solid();
     b.cavern('caveA', b.rect(0, 0, 8, 8).filter((s) => s % b.w + ((s / b.w) | 0) < 13), 'Entrance cave'); b.cavern('caveB', b.rect(28, 28, 8, 8).filter((s) => s % b.w + ((s / b.w) | 0) > 57), 'Entrance cave');
     const m1x = b.int(3, 4, 3); const m1y = b.int(13, 16, 14); const m2x = b.int(24, 25, 25); const m2y = b.int(12, 15, 14);
@@ -1012,7 +1012,7 @@ const LAYOUTS: Record<string, Def> = {
     const fu = b.int(2, 3, 2); for (let i = 1; i <= fu; i++) b.spot(`fu${i}`, { in: b.cells('mc1|mc2|nn|ns|tu3|tu4|tu5|tu6').filter((s) => b.type[s] === T_OPEN), at: [['fu*', 9, null], ['n0', 5, null]], keep: 0, name: 'Glowing Fungi Patch', sem: ['light-source'] });
   } },
   // Chasm Crossing: one broken path over the drop, and nothing else to hide behind.
-  'undermarches-2': { jump: 2, foot: [], routes: 0, together: true, exitMin: 12, run(b) {
+  'undermarches-2': { snug: 3, jump: 2, foot: [], routes: 0, together: true, exitMin: 12, run(b) {
     b.area('zs', b.rect(0, 0, b.w, 8), 'zone', 'Both parties'); const y0 = b.int(14, 14, 14);
     const chasm = b.put('chasm', 'chasm', b.rect(0, y0, b.w, 8), { name: 'Chasm' }); void chasm;
     // Rows of the Chasm: rim gap, ledge, gap, ledge, and so on. Each ledge is one square wide and may turn aside.
@@ -1032,7 +1032,7 @@ const LAYOUTS: Record<string, Def> = {
     b.group('g1', { in: far, at: [['stn', 1, 3]] });
   } },
   // The Quake: everyone begins in the middle, and only one edge is open.
-  'undermarches-3': { together: true, turn: 'swap', routes: 0, zoneMin: 40, exitMin: 6, closed: 'NEW', run(b) {
+  'undermarches-3': { snug: 3, together: true, turn: 'swap', routes: 0, zoneMin: 40, exitMin: 6, run(b) {
     b.area('zs', b.rect(14, 14, 8, 8), 'zone', 'Both parties'); b.edge('mx', 'S', 'Main Exit'); b.solid();
     b.cavern('safe', b.rect(14, 14, 8, 8), 'Safe Zone cavern');
     const spots: [number, number][] = [[b.int(7, 10, 9), b.int(8, 11, 10)], [b.int(25, 28, 27), b.int(23, 26, 26)], b.chance(50, true) ? [b.int(25, 28, 27), b.int(7, 10, 8)] : [b.int(7, 10, 8), b.int(24, 27, 25)]]; const n = b.int(2, 3, 3); const pk = b.printed ? spots : b.shuffle(spots);
@@ -1107,7 +1107,7 @@ const LAYOUTS: Record<string, Def> = {
     const rim = b.rect(0, 0, 36, 36).filter((s) => { const d = b.dist('bc')[s]; return d >= 2 && d <= 4 && b.type[s] === T_OPEN; }); triangle(b, ['o1', 'o2', 'o3'], rim, 5, 9, { keep: 0, name: 'Shadow Orb', sem: ['orb'] }, 3);
     b.monster('sc', { in: b.rect(17, 17, 2, 2), name: 'Shadow Caller' }); b.group('g1', { at: [['bc', 1, 3]] }); b.group('g2', { in: 'tu3|tu4', room: 5, at: [['cav', 1, null]] });
     b.spot('c1', { in: 'sc1', name: 'Treasure Chest', sem: ['chest'] }); b.spot('c2', { in: 'sc2', name: 'Treasure Chest', sem: ['chest'] });
-    b.scatter('sg', 'stalagmite', [4, 7], { w: [2, 3], h: [1, 2], shape: 'blob', gap: 0, same: 3, name: 'Stalagmite Cluster', clear: false }); b.scatter('ru', 'rubble', [1, 4], { w: [2, 4], h: [2, 3], gap: 0, same: 3 });
+    b.scatter('sg', 'stalagmite', [4, 7], { w: [2, 3], h: [1, 2], shape: 'blob', gap: 0, same: 3, name: 'Stalagmite Cluster', clear: false }); b.scatter('ru', 'rubble', [0, 4], { w: [2, 4], h: [2, 3], gap: 0, same: 3 });
   } },
   /* ------------------------------------------------------------- Pale City */
   // Plunder of the Frozen Ruins: city blocks, broken streets, and five Chests that no party starts near.
@@ -1144,7 +1144,7 @@ const LAYOUTS: Record<string, Def> = {
     const n = b.int(4, 6, 4); const ib = b.int(2, 3, 2); b.scatter('ib', 'icebar', [ib, ib], { w: [2, 4], h: [1, 1], shape: 'line', gap: 1, same: 5, clear: true, from: ['ib1', 'ib2'] }); b.scatter('fd', 'frozendebris', [n - ib, n - ib], { w: [3, 5], h: [3, 4], gap: 0, same: 5, from: ['fd'] });
   } },
   // Haunted Mausoleum: a hall with five stone coffins about it, and a door to each side.
-  'pale-city-3': { run(b) {
+  'pale-city-3': { snug: 3, run(b) {
     b.zones('SE'); b.edge('x');
     const F: Sq[] = []; const fl = (id: string, c: Sq[], name: string, sem: string[] = []): Sq[] => { const p = b.put(id, 'floor', c, { name, sem }); F.push(...p); return p; };
     const hw = b.int(12, 14, 12); const hx = 18 - (hw >> 1) + b.int(-1, 1, 0); const hy = b.int(15, 16, 15); fl('hall', b.rect(hx, hy, hw, 6), 'Grand Hall');
@@ -1201,7 +1201,7 @@ const LAYOUTS: Record<string, Def> = {
     b.scatter('dr', 'outcrop', [2, 4], { w: [2, 3], h: [2, 3], gap: 0, same: 5, zone: true, name: 'Broken ice' });
   } },
   // Icebound Court: a corridor runs right round the throne, and there are always two ways at it.
-  'pale-city-6': { run(b) {
+  'pale-city-6': { snug: 3, run(b) {
     b.zones('SE'); b.edge('x'); b.ground('frost', 'Frozen ground');
     const F: Sq[] = []; const fl = (id: string, c: Sq[], name: string, sem: string[] = []): Sq[] => { const p = b.put(id, 'icefloor', c, { name, sem }); F.push(...p); return p; };
     const tw = b.int(10, 12, 12); const th = b.int(8, 10, 10); const tx = 18 - (tw >> 1); const ty = 18 - (th >> 1); fl('tc', b.rect(tx, ty, tw, th), 'Throne chamber');
@@ -1241,7 +1241,7 @@ const LAYOUTS: Record<string, Def> = {
     b.scatter('wl', 'wall', [3, 5], { w: [3, 5], h: [1, 3], shape: 'ell', walls: 3, same: 5, at: [['alt', 4, null]], from: ['wl1', 'wl2'], name: 'Fire-blasted wall' }); b.scatter('ru', 'rubble', [4, 6], { w: [3, 5], h: [3, 4], gap: 0, same: 4, at: [['alt', 3, null]], from: ['ru1', 'ru2'], name: 'Obsidian rubble' }); b.scatter('co', 'column', [3, 5], { w: [1, 2], h: [1, 1], shape: 'rect', same: 4, clear: true });
   } },
   // Tomb of the Sunken Kings: a hall, two corridors into it, and three chambers half buried around it.
-  'sun-drowned-3': { turn: 'swap', run(b) {
+  'sun-drowned-3': { snug: 3, turn: 'swap', run(b) {
     b.zones('corner'); b.edge('x');
     const hy = b.int(15, 16, 15); const hx = b.int(12, 14, 13); const hall = b.put('hall', 'hall', b.rect(hx, hy, 10, 5), { name: 'Grand Hall' }); b.shell('wl1', 'wall', hall, 'Hall wall');
     const lane = (id: string, x: number, up: boolean, len: number, wall: string): void => { const y = up ? hy - 1 - len : hy + 6; const f = b.put(id, 'tunnel', b.rect(x, y, 2, len), { name: 'Corridor', sem: ['corridor'] }); b.put(wall, 'wall', [...b.rect(x - 1, y, 1, len), ...b.rect(x + 2, y, 1, len)], { name: 'Corridor wall' }); b.put(`dw${id}`, 'doorway', b.rect(x, up ? hy - 1 : hy + 5, 2, 1)); b.protect(b.rect(x, up ? y - 2 : y + len, 2, 2)); void f; };
@@ -1266,7 +1266,7 @@ const LAYOUTS: Record<string, Def> = {
     b.scatter('sk', 'stakes', [3, 4], { w: [2, 4], h: [1, 1], shape: 'line', same: 4 }); b.scatter('oc', 'outcrop', [2, 3], { w: [3, 4], h: [2, 4], same: 5 });
   } },
   // Cursed Colossus: a giant sits in the sand. Its legs, back, shoulders, and chest are 1", 2", and 3" up.
-  'sun-drowned-5': { turn: 'swap', climb: true, run(b) {
+  'sun-drowned-5': { snug: 3, turn: 'swap', climb: true, run(b) {
     b.zones('LE'); b.edge('x'); const hw = b.int(3, 4, 4); const x0 = 18 - hw; const w = 2 * hw; const lw = hw - 1; const d = b.int(2, 3, 2); const top = 18 - ((3 + 1 + d) >> 1);
     const back = b.put('colb', 'colback', b.rect(x0 + 1, top, w - 2, 1)); const sh = b.put('cols', 'coltop', b.rect(x0, top + 1, w, 3)); const chest = b.put('colc', 'colchest', b.rect(17, top + 3, 2, 1)); const legs = b.put('coll', 'colleg', [...b.rect(x0, top + 4, lw, d), ...b.rect(x0 + w - lw, top + 4, lw, d)], { name: 'Colossus: legs' });
     const col = b.area('col', [...back, ...sh, ...chest, ...legs], 'area', 'Cursed Colossus'); b.protect(b.rect(17, top + 4, 2, d)); b.protect(b.ring(col, 2), KEEP);
@@ -1291,7 +1291,7 @@ const LAYOUTS: Record<string, Def> = {
     b.zones('SE'); b.edge('x'); const bar = b.put('bar', 'barrow', b.disc(36, 36, b.int(11, 12, 12)), { name: 'Sunken Barrow' }); const o = b.int(16, 17, 16);
     b.put('san', 'sanctum', b.rect(15, 15, 6, 6), { name: 'Sanctum' }); const south = b.chance(0, true); const en = b.put('entry', 'sanctum', (south ? b.rect(o, 21, 3, 3) : b.rect(21, o, 3, 3)).filter((s) => bar.includes(s)), { name: 'Barrow entrance', sem: ['doorway', 'threshold', 'entrance'] });
     b.put('sw1', 'water', b.ring(en, 4).filter((s) => !bar.includes(s) && (south ? ((s / 36) | 0) >= 24 : s % 36 >= 23) && b.dist(en)[s] <= b.int(7, 9, 8)), { name: 'Floodwater', lock: false }); b.protect(b.ring(en), KEEP);
-    b.spot('rel', { in: b.rect(17, 17, 2, 2), kind: 'pedestal', name: 'Reliquary pedestal', sem: ['objective'] }); b.monster('lch', { in: 'san', at: [['rel', 1.5, null]], name: 'Giant Leech Swarm' }); b.monster('lch2', { on: ['water'], at: [['entry', 1, 4]], name: 'Second Giant Leech Swarm', sem: ['if-1d2-is-2'] });
+    b.spot('rel', { in: b.rect(17, 17, 2, 2), kind: 'pedestal', name: 'Reliquary pedestal', sem: ['objective'] }); b.monster('lch', { in: 'san', at: [['rel', 1.5, null]], name: 'Giant Leech Swarm' }); b.monster('lch2', { on: ['water'], at: [['entry', 1, 4]], name: 'Giant Leech Swarm', sem: ['second', 'if-1d2-is-2'] });
     b.isles(['bi1', 'bi2', 'bi3'], [3, 5], [3, 4], { at: [['bar', 2, null]], apart: 9, pool: 'sw', name: 'Bog Island', water: 'Shallow Water' }); if (b.chance(40, false)) b.maybe(() => b.isles(['bi4'], [3, 4], [2, 3], { at: [['bar', 2, null], ['bi1|bi2|bi3', 7, null]], pool: 'sw', name: 'Bog Island', water: 'Shallow Water' }));
     b.scatter('rd', 'reeds', [4, 5], { w: [4, 6], h: [3, 4], at: [['bar', 1, null]], gap: 0, same: 4, from: ['rd1', 'rd2'], name: 'Dense Reeds' });
     b.spot('c1', { in: 'bi1', keep: 0, name: 'Treasure Chest', sem: ['chest'] }); b.spot('c2', { in: 'bi2', keep: 0, name: 'Treasure Chest', sem: ['chest'] }); b.spot('c3', { in: 'rd*', cover: 'only', at: [['c1|c2', 7, null]], name: 'Treasure Chest', sem: ['chest'] });
@@ -1309,7 +1309,7 @@ const LAYOUTS: Record<string, Def> = {
     b.scatter('plb', 'water', [2, 3], { w: [5, 8], h: [4, 6], gap: 0, same: 2, on: [''], clear: true, from: ['pl1', 'pl2', 'pl3'], name: 'Shallow Water' }); b.rename('plb', 'pl', n);
     b.scatter('hut', 'hut', [2, 3], { w: [2, 3], h: [2, 3], shape: 'rect', in: b.rect(13, 13, 10, 10), on: ['highground'], gap: 1, same: 3, walls: 3, name: 'Reed hut' });
     for (let i = 1; i <= 3; i++) b.spot(`of${i}`, { in: 'enc', on: ['highground'], at: [['of*', 5, null]], name: 'Offering Pile', sem: ['offering'] });
-    b.monster('sha', { in: 'enc', on: ['highground'], at: [['@centre', null, 4]], room: 9, name: 'Lizardfolk Shaman' }); for (let i = 1; i <= 6; i++) b.monster(`sgo${i}`, { in: 'enc', at: [['sha', 1, 4]], from: i === 1 ? 'sgo' : undefined, name: 'Swamp Goblin' });
+    b.monster('sha', { in: 'enc', on: ['highground'], at: [['@centre', null, 4]], room: 9, name: 'Lizardfolk Scale-Shaman' }); for (let i = 1; i <= 6; i++) b.monster(`sgo${i}`, { in: 'enc', at: [['sha', 1, 4]], from: i === 1 ? 'sgo' : undefined, name: 'Swamp Goblin' });
     const mk = b.spot('mk1', { at: [['enc', 1, 1.5]], keep: 0, name: 'Reeds marker 1', sem: ['numbered', 'reeds'] }); b.mark('g1', mk, 'monster', { name: 'Random Monster Group 1', sem: ['group', 'off-board'], keep: 0 }); b.groups.push({ id: 'g1', q: { at: [['enc', 1, 3]] } });
     b.scatter('rsa', 'reedscreen', [2, 3], { w: [3, 5], h: [1, 1], shape: 'line', in: 'enc', on: ['highground'], gap: 0, same: 3, name: 'Reed screen' }); b.base.delete('highground'); b.scatter('rsb', 'reedscreen', [2, 3], { w: [3, 6], h: [1, 1], shape: 'line', at: [['enc', 1, 5]], gap: 0, same: 4, from: ['rs'], name: 'Reed screen' }); b.rename('rsa', 'rs', 0); b.rename('rsb', 'rs', Object.keys(b.placed).filter((i) => /^rs\d/.test(i)).length);
     b.scatter('rd', 'reeds', [2, 4], { w: [3, 5], h: [2, 4], gap: 0, same: 4 }); b.scatter('tr', 'mangrove', [2, 4], { w: [2, 4], h: [2, 3], gap: 0, same: 4, name: 'Swamp trees' });
@@ -1331,7 +1331,7 @@ const LAYOUTS: Record<string, Def> = {
     b.scatter('mu', 'muck', [2, 3], { w: [4, 6], h: [4, 5], at: [['gro', 1.5, 9]], gap: 0, same: 8, clear: true, from: ['mu1', 'mu2'], name: 'Corrupted Muck', sem: ['corrupted-muck'] });
     b.spot('c1', { in: 'mu1', name: 'Treasure Chest', sem: ['chest'] }); b.spot('c2', { in: 'mu2', name: 'Treasure Chest', sem: ['chest'] });
     b.monster('trt', { n: 3, cover: true, at: [['hw', 1, 3]], name: 'Blighted Treant Guardian' }); b.monster('th1', { cover: true, at: [['hw', 1, 5], ['trt', 1, 3]], room: 4, name: 'Thornling Sprouts' });
-    const mk = b.spot('mk1', { at: [['hw', 4, 8], ['th1', 6, null], ['c1|c2', 2, null]], keep: 0, name: 'Vine marker 1', sem: ['numbered', 'vines'] }); b.mark('th2', mk, 'monster', { name: 'Second group of Thornling Sprouts', sem: ['off-board'], keep: 0 });
+    const mk = b.spot('mk1', { at: [['hw', 4, 8], ['th1', 6, null], ['c1|c2', 2, null]], keep: 0, name: 'Vine marker 1', sem: ['numbered', 'vines'] }); b.mark('th2', mk, 'monster', { name: 'Thornling Sprouts', sem: ['second', 'off-board'], keep: 0 });
     b.group('g1', { at: [['c1|c2', 1, 3], ['gro', 1.5, null]] });
     b.scatter('wa', 'water', [3, 4], { w: [5, 8], h: [4, 6], gap: 0, same: 2, from: ['wa'], name: 'Shallow Water' }); b.base.add('water'); b.scatter('mg', 'mangrove', [4, 6], { w: [3, 5], h: [2, 4], gap: 0, same: 4, from: ['mg'], name: 'Twisted Mangroves' }); b.scatter('fl', 'fallen', [2, 3], { w: [3, 4], h: [1, 1], shape: 'line', clear: true, same: 5, name: 'Fallen trunk' }); b.scatter('un', 'undergrowth', [2, 3], { w: [3, 4], h: [2, 4], gap: 0, same: 5, name: 'Brambles' });
   } },
@@ -1463,7 +1463,7 @@ export interface Def {
   zoneMin?: number; exitMin?: number;
   /** Ids where nothing may be placed later, such as a sealed vault. */
   sealed?: string[];
-  /** Edges that the text itself closes: the Passage has walls on both sides (13258), and the Quake leaves one Main Exit (13082). */
+  /** Edges that the text itself closes, whichever way the board is turned: the Under Passage has walls on both sides (13258). */
   closed?: string;
   /** Smallest footprint that this board's rooms, tunnels, or Monsters never leave room for everywhere, so that more tries are of no use. */
   snug?: number;
@@ -1478,7 +1478,7 @@ function reachFailures(map: MapData, placed: Record<string, Sq[]>, pieces: reado
   const marks = pieces.filter((p) => (p.kind === 'marker' || p.kind === 'monster' || p.mark) && !def.free?.includes(p.id));
   for (const p of marks) if (!near(p.cells, seen)) bad.push(`${p.id} cannot be reached`);
   for (const p of pieces) if (p.kind === 'edge' && !def.free?.includes(p.id)) {
-    for (const e of 'NESW') { const c = p.cells.filter((s) => edgeGap(w, h, [s], e) === 0); if (c.length < w) continue; const got = c.filter((s) => seen[s]).length; if (got < (def.exitMin ?? Math.trunc(c.length / 3)) && !(got === 0 && def.closed)) bad.push(`${p.id}: only ${got} squares of edge ${e} can be reached`); }
+    for (const e of 'NESW') { const c = p.cells.filter((s) => edgeGap(w, h, [s], e) === 0); if (c.length < w) continue; const got = c.filter((s) => seen[s]).length; if (got < (def.exitMin ?? Math.trunc(c.length / 3)) && !(got === 0 && def.closed?.includes(e))) bad.push(`${p.id}: only ${got} squares of edge ${e} can be reached`); }
   }
   for (const n of feet) {
     const st = standMap(map, n, o); const comps: Uint8Array[] = []; let cov: Uint8Array | null = null;
@@ -1540,7 +1540,8 @@ function measure(map: MapData, placed: Record<string, Sq[]>, pieces: readonly Pi
 
 const BUDGET = 60;
 const KEEPERS = 3;
-const PATIENCE = 12;
+/** Tries spent on room for a footprint that the board does not promise. */
+const PATIENCE = 7;
 type Turn = { name: string; f: (s: Sq) => Sq };
 function turns(w: number, h: number, kind: Def['turn']): Turn[] {
   const t = (name: string, g: (x: number, y: number) => [number, number]): Turn => ({ name, f: (s) => { const [x, y] = g(s % w, (s / w) | 0); return y * w + x; } });

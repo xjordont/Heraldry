@@ -5,11 +5,11 @@ import { dropItem, hold, type Hands } from './actors.ts';
 import { ASSAULT, SCAN, anyReact, closeSrc, costOf, ctx, openSrc, type CheckResult } from './flow.ts';
 import { LEAVE, defeat, die, leave } from './hp.ts';
 import { LOST, unhide } from './attack.ts';
-import { arrive, speedOf, wakeCheck, type Mode } from './move.ts';
+import { arrive, speedOf, wakeCheck, wakeGroup, type Mode } from './move.ts';
 import { canPlace, emptyOcc, nearestPlaces } from './geom.ts';
 import { G2, besideObj, dist, occ, on, view } from './space.ts';
 import { ability, allied, amount, best, entries, flag, globals, hasCond, mods, moved, sum, touch, zoneEntries, type Applied, type Part } from './query.ts';
-import { addCond, canHeal, cond, endCond, endZone, expire, felled, freeAp, gainAp, heal, helpless, human, isEnemy, keepPoison, spendAp, touchUsed } from './unit.ts';
+import { addCond, canHeal, cond, endCond, endZone, expire, felled, firedNat, freeAp, gainAp, heal, helpless, human, isEnemy, keepPoison, spendAp, touchUsed } from './unit.ts';
 import type { ActionDecl, Choice, GroupState, Obj, Outcome, PartyState, Side, Sq, State, Uid, Unit, Window } from './types.ts';
 
 /* ------------------------------------------------------------------- facts */
@@ -45,7 +45,7 @@ export const JUDGE: { round: (g: G) => void; /** `gone`: somebody has left the b
 
 /* ---------------------------------------------------------- Relentless Assault */
 
-interface Assault { q: Uid[]; done: Uid[] }
+interface Assault { q: Uid[]; done: Uid[]; /** Bosses who have already answered the first trigger in `q`: every end of an activation opens a new queue. */ now?: Uid[] }
 const boss = (s: State): Unit[] => s.units.filter((u) => u.mon?.boss && on(u));
 const ra = (s: State): Assault => (s.scen.$ra ??= { q: [], done: [] } as any) as unknown as Assault;
 ASSAULT.check = (g, u) => {
@@ -96,6 +96,8 @@ LEAVE.down = (g, u) => {
   for (const id of [...u.carry]) { const o = g.s.objs.find((x) => x.id === id); if (o && !o.x?.stuck) dropObj(g, u, o); }
   g.s.scen.$fell ??= 1;
 };
+/** 7625: a Resting Group that suffers damage wakes, unless nobody of it is left. HP loss is not damage (5.4.1). */
+LEAVE.harmed = (g, u, by) => { if (u.group > 0 && g.s.groups[u.group - 1]?.units.some((i) => g.s.units[i].at !== 'dead' && g.s.units[i].at !== 'gone')) wakeGroup(g, u.group, 'damaged', by); };
 /** Whether someone's fall decides the adventure is asked once the action that felled them is over, and never in the middle of it. */
 function settled(g: G): boolean {
   if (!g.s.scen.$fell) return true;
@@ -303,7 +305,8 @@ defOps({
         take(f);
         const gr = s.groups[v.n - 1], l = ready(s, gr);
         if (!l.length) { gr.acted = true; f.step = 2; return; }
-        const u = l[g.rd(l.length, `Group ${gr.n}: who activates next`, l.map((x) => x.name))];
+        // 16376: the wolves of the teaching game go in number order.
+        const u = s.rules.monsterAi === 'learn' ? l[0] : l[g.rd(l.length, `Group ${gr.n}: who activates next`, l.map((x) => x.name))];
         g.push('activation', { u: u.id });
         return;
       }
@@ -318,7 +321,7 @@ defOps({
     if (!settled(g)) return;
     switch (f.step) {
       case 0: {
-        if (u.x) { delete u.x.cut; delete u.x.moved; delete u.x.line; }
+        if (u.x) { delete u.x.cut; delete u.x.moved; delete u.x.line; delete u.x.trail; }
         if (over(u)) return g.pop(0);
         v.was = s.active;
         s.active = u.id;
@@ -387,7 +390,8 @@ defOps({
       case 9: {
         f.step = 10;
         u.acting = false;
-        if (!v.extra || !u.acted) u.acted = v.extra ? u.acted : true;
+        // Also after an activation that a rule granted (1078, 7519): there is no second one this round.
+        u.acted = true;
         if (u.mon) { if (u.mon.shakenNow && !u.mon.shaken) u.mon.shakenRoll = false; u.mon.shakenNow = false; }
         if (u.x) delete u.x.cut;
         s.active = v.was;
@@ -417,11 +421,11 @@ defOps({
     while (now.length) { const u = s.units[now.shift()!]; if (u && on(u) && !u.acted && u.hp > 0 && !party(s, u.side)?.passed) { g.push('activation', { u: u.id }); return; } }
     const a = ra(s);
     while (a.q.length) {
-      const h = s.units[a.q[0]], done = (f.v.done ??= []) as Uid[];
+      const h = s.units[a.q[0]], done = (a.now ??= []);
       const b = boss(s).find((x) => !done.includes(x.id) && isEnemy(s, x, h) && s.groups[x.group - 1]?.awake !== false);
-      if (!b) { a.q.shift(); f.v.done = []; continue; }
+      if (!b) { a.q.shift(); a.now = []; continue; }
       done.push(b.id);
-      if (boss(s).length === 1) { a.q.shift(); f.v.done = []; }
+      if (boss(s).length === 1) { a.q.shift(); a.now = []; }
       g.push('activation', { u: b.id, assault: h.id });
       return;
     }
@@ -454,7 +458,7 @@ defOps({
         case 'wait': pay('wait', { name: 'Wait' }); return;
         case 'douse': pay('douse', { name: 'Put out the flames' }); endCond(g, u, 'burning', { why: 'put out', explicit: true }); return;
         case 'spot': pay('spot', { name: 'Spot', tgt: a.t }); f.step = 30; g.push('check', { u: u.id, ab: ['INT', 'SPI'], kind: 'spot', why: 'Spot', ent: 'act.spot', sight: true, vs: a.t }); return;
-        case 'reload': { pay('reload', { name: 'Reload' }); const w = u.weapons[a.w]; w.spent = false; const it = u.items[w.i]; if (it) delete it.spent; touch(s); g.emit('item', { u: u.id, k: 'reloaded', e: w.w }); return; }
+        case 'reload': { pay('reload', { name: 'Reload' }); if (a.w < 0) { const n = u.nat[-1 - a.w]; (u.x ??= {}).fired = firedNat(u).filter((x) => x !== n); g.emit('item', { u: u.id, k: 'reloaded', e: n }); return; } const w = u.weapons[a.w]; w.spent = false; const it = u.items[w.i]; if (it) delete it.spent; touch(s); g.emit('item', { u: u.id, k: 'reloaded', e: w.w }); return; }
         case 'wake': pay('interact', { name: 'Wake an ally', tgt: a.t }); endCond(g, s.units[a.t], 'sleeping', { why: 'woken', explicit: true, by: u.id }); return;
         case 'bandage': { pay('interact', { name: 'Treat a Severed Artery', tgt: a.t }); const it = u.items[a.i]; if (it.e === 'gear.bandages') it.q--; g.emit('item', { u: u.id, k: 'used', e: it.e, n: 1 }); f.step = 40; g.push('check', { u: u.id, ab: 'INT', kind: 'check', why: 'Bandages', ent: 'inj.2', vs: a.t }); return; }
         case 'gear': { const h: Hands = { main: a.main, off: a.off, both: a.both }; if (!s.rules.freeGear) pay('interact', { name: 'Change what you hold' }); hold(g, s, u, h); return; }

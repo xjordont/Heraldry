@@ -8,9 +8,9 @@ import { gridOf, SIDE } from '../../src/engine/geom.ts';
 import { emptyOcc, moverFor, reach } from '../../src/engine/path.ts';
 import { T_BLOCKING, T_IMPASSABLE, TAG } from '../../src/engine/types.ts';
 import type { MapData, SizeCode, Sq, Unit } from '../../src/engine/types.ts';
-import { assemble, demandsOf, generate, piecesOf } from '../../src/setup/mapgen.ts';
+import { assemble, demandsOf, generate, piecesOf, setupChoices, sideOf, turned, verify } from '../../src/setup/mapgen.ts';
 import type { Generated } from '../../src/setup/mapgen.ts';
-import { failures, neighbours, setDist } from '../../src/setup/terrain.ts';
+import { edgeGap, failures, neighbours, setDist } from '../../src/setup/terrain.ts';
 
 const SPECS = JSON.parse(readFileSync(new URL('../../data/generated/maps.json', import.meta.url), 'utf8')) as MapSpec[];
 const SEEDS = Array.from({ length: 50 }, (_, i) => i + 1);
@@ -61,9 +61,43 @@ describe.each(SPECS.map((s) => [s.id, s] as const))('%s', (id, spec) => {
       for (const p of spec.elements) if (p.kind === 'edge' && !need.free?.includes(p.id)) expect(placed[p.id].some((s) => seen[s]), say(`exit ${p.id}`)).toBe(true);
       for (const n of need.foot ?? [2]) if (n > 1) { const cov = covers(open, start, n as SizeCode, how); for (const [k, cells] of Object.entries(map.marks)) if (!need.tight?.includes(k) && !(need.big?.[k] && need.big[k] !== n)) expect(near(cells, cov, 2), say(`a footprint of ${n} cannot reach ${k}`)).toBe(true); }
 
+      // Nobody is sent to leave by a solid square, and every edge that the text leaves open has a way out
+      for (const p of g.pieces) if (p.kind === 'edge') {
+        for (const s of p.cells) expect(map.type[s] < T_IMPASSABLE || !!(map.tags[s] & TAG.door) || map.features[map.feat[s]].art === 'collapse', say(`${p.id} is solid at ${s}`)).toBe(true);
+        const el = spec.elements.find((e) => e.id === p.id)!; if (need.free?.includes(p.id) || el.shape !== 'runs' && el.geom.length < 4) continue; const whole = p.id === 'x' && id !== 'undermarches-2';
+        if (whole) for (const e of 'NESW') { const out = p.cells.filter((s) => edgeGap(w, h, [s], e) === 0 && seen[s]).length; if (need.closed?.includes(e)) expect(out, say(`edge ${e} is walled`)).toBe(0); else expect(out, say(`exits by edge ${e}`)).toBeGreaterThanOrEqual(need.exitMin ?? 4); }
+      }
+      // The central cavern and every tunnel are in Deep Darkness (13331): all but the parties' caves and the side caverns
+      if (id === 'undermarches-6') { const lit = new Set(['enA', 'enB', 'sc1', 'sc1r', 'sc2', 'sc2r'].flatMap((k) => placed[k] ?? [])); const dark = new Set(map.zones.dark); for (let s = 0; s < w * h; s++) if (map.type[s] < T_IMPASSABLE && !lit.has(s)) expect(dark.has(s), say(`${s} is a tunnel in the light`)).toBe(true); }
+
       const b = bytes(g); expect(bytes(generate(structuredClone(spec), seed)), say('a second run differs')).toBe(b); maps.add(bytes({ ...g, report: { ...report, seed: 0 } }));
     }
     expect(maps.size, `${id} repeats a map`).toBe(SEEDS.length);
+  });
+});
+
+describe('what the parties choose', () => {
+  const opposite: Record<string, string> = { N: 'S', S: 'N', E: 'W', W: 'E', NW: 'SE', SE: 'NW', NE: 'SW', SW: 'NE' };
+  it.each(SPECS.map((s) => [s.id, s] as const))('%s: puts the zone, or the exit, on every side that the text offers, before or after the board is made', (id, spec) => {
+    const { w, h } = spec; const key = id === 'undermarches-3' ? 'exit' : 'zone'; const options = setupChoices(spec).find((c) => c.id === key)!.options!;
+    for (const seed of [1, 2, 3]) {
+      const plain = generate(spec, seed); const type = (g: Generated): number[] => [...g.map.type].sort();
+      for (const to of options) for (const g of [generate(spec, seed, { choose: { [key]: to } }), turned(spec, plain, { [key]: to })]) {
+        const say = `${id}, seed ${seed}, ${key} ${to}`; expect(g.report.fallback, say).toBe(false); expect(sideOf(w, h, g.pieces.find((p) => p.id === (key === 'exit' ? 'mx' : g.placed.zA ? 'zA' : 'zs'))!.cells), say).toBe(to);
+        if (g.placed.zB) expect(sideOf(w, h, g.placed.zB), say).toBe(opposite[to]);
+        expect(verify(spec, g.map, g.placed, g.pieces), say).toEqual([]); expect(type(g), say).toEqual(type(plain)); expect(Object.keys(g.map.marks), say).toEqual(Object.keys(plain.map.marks));
+      }
+    }
+  });
+  it('puts the Bandit Camp in the quadrant, or on the square, that the winner names (12327)', () => {
+    const spec = SPECS.find((s) => s.id === 'greenmark-5')!; const c = setupChoices(spec).find((x) => x.id === 'camp')!; const at = (g: Generated): Sq => Math.min(...g.placed.camp);
+    for (const sq of c.squares!) { const x = sq % spec.w; const y = (sq / spec.w) | 0; for (const v of [x, y]) expect((v >= 8 && v <= 14) || (v >= 18 && v <= 24)).toBe(true); }
+    expect(c.squares!.length).toBe(4 * 7 * 7);
+    for (const camp of c.squares!) { const g = generate(spec, camp, { choose: { camp } }); expect([at(g), g.report.fallback, g.report.failed], `camp ${camp}`).toEqual([camp, false, []]); expect(verify(spec, g.map, g.placed, g.pieces), `camp ${camp}`).toEqual([]); }
+    for (const q of c.options!) for (const zone of ['NW', 'NE', 'SE', 'SW'] as const) for (const seed of [1, 2, 3]) {
+      const g = generate(spec, seed, { choose: { camp: q as 'NW', zone } }); const s = at(g); expect([`${s < 18 * 36 ? 'N' : 'S'}${s % 36 < 18 ? 'W' : 'E'}`, sideOf(36, 36, g.placed.zA), g.report.fallback], `${q} ${zone} ${seed}`).toEqual([q, zone, false]);
+      expect(bytes(generate(spec, seed, { choose: { camp: q as 'NW', zone } }))).toBe(bytes(g));
+    }
   });
 });
 

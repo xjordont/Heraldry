@@ -102,7 +102,7 @@ export class Content {
   }
   addAct(path: string, ent: string, a: ActSpec): CAct {
     this.addProg(`${path}.do`, ent, a.do);
-    this.targets(a.target);
+    this.targets(a.target, a.do);
     for (const o of a.opts ?? []) if (o.if) compile(o.if);
     const c: CAct = { path, name: a.name ?? this.names.get(ent) ?? a.id, spec: a, if: a.if ? compile(a.if) : undefined, prog: `${path}.do`, ent };
     this.acts.set(path, c);
@@ -110,14 +110,15 @@ export class Content {
   }
   addReact(path: string, ent: string, a: ReactSpec, rule: CRule | null): CReact {
     if (a.do) this.addProg(`${path}.do`, ent, a.do);
-    this.targets(a.target);
+    this.targets(a.target, a.do);
     if (a.effect?.k === 'reduce') dice(a.effect.roll);
     if (a.effect?.k === 'redirect' && a.effect.if) compile(a.effect.if);
     const c: CReact = { path, name: a.name ?? rule?.name ?? this.names.get(ent) ?? a.id, on: a.on, spec: a, if: a.if ? compile(a.if) : undefined, prog: a.do ? `${path}.do` : null, rule: rule ?? ({ path, ent, name: this.names.get(ent) ?? ent, key: path, spec: {}, mods: {}, on: [], acts: [], reacts: [], aura: [] } as CRule) };
     this.reacts.set(path, c);
     return c;
   }
-  private targets(ts: TargetSpec[] | undefined): void {
+  private targets(ts: TargetSpec[] | undefined, ops?: Op[]): void {
+    ts?.forEach((t, i) => { if (t.t === 'square' && jumpsTo(ops, `t${i}`)) t.air = true; });
     for (const t of ts ?? []) {
       if (t.if) compile(t.if);
       if (t.n !== undefined) compile(t.n);
@@ -126,12 +127,12 @@ export class Content {
       if (t.rank && !RANKS.has(t.rank)) compile(t.rank);
       if (t.prefer) compile(t.prefer);
       const sh = t.shape as Record<string, any> | undefined;
-      if (sh) for (const k in sh) for (const x of Array.isArray(sh[k]) ? sh[k] : [sh[k]]) compile(x);
+      if (sh) for (const k in sh) (Array.isArray(sh[k]) ? sh[k] : [sh[k]]).forEach((x: string | number, i: number) => { if (!(k === 'line' && i === 0 && x === 'range' && t.range !== undefined)) compile(x); });
     }
   }
   addPower(id: string, p: PowerSpec & { meta?: Meta }): void {
     this.addProg(`${id}#do`, id, p.do);
-    this.targets(p.target);
+    this.targets(p.target, p.do);
     if (p.if) compile(p.if);
     if (Array.isArray(p.crit)) this.addProg(`${id}#crit`, id, p.crit);
     const emp = (p.emp ?? []).map((e, i) => { this.targets(e.target); for (const k in e.set ?? {}) compile(e.set![k]); if (e.do) this.addProg(`${id}#emp.${i}`, id, e.do); return { prog: e.do ? `${id}#emp.${i}` : null }; });
@@ -164,6 +165,8 @@ export class Content {
     });
   }
 }
+/** Does the user of these ops teleport to the square of that choice? */
+const jumpsTo = (x: unknown, to: string): boolean => Array.isArray(x) ? x.some((y) => jumpsTo(y, to)) : !!x && typeof x === 'object' && (((x as { op?: string }).op === 'teleport' && (x as { who?: string }).who === 'self' && (x as { to?: string }).to === to) || Object.values(x).some((y) => jumpsTo(y, to)));
 /** Ways to rank targets that have a name (TargetSpec.rank, MultiSpec.pick, and op `strike`). Anything else is an expression about tgt. */
 const RANKS: ReadonlySet<string> = new Set(['near', 'low', 'high', 'primary', 'engaged']);
 /** Mods whose value is a name, not a number. */

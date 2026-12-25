@@ -11,7 +11,7 @@ import type { GameOptions, GroupState, MapData, PartyState, Profile, RuleProfile
 export const PROFILES: Record<Profile, RuleProfile> = {
   core: { id: 'core', wounds: true, injuries: true, luck: true, koDamageRemoves: false, koIsOut: false, freeGear: false, gearLimits: true, monsterAi: 'core' },
   basic: { id: 'basic', wounds: false, injuries: false, luck: true, koDamageRemoves: true, koIsOut: false, freeGear: false, gearLimits: true, monsterAi: 'core' },
-  learn: { id: 'learn', wounds: false, injuries: false, luck: false, koDamageRemoves: false, koIsOut: true, freeGear: true, gearLimits: false, monsterAi: 'learn', rounds: 2 },
+  learn: { id: 'learn', wounds: false, injuries: false, luck: false, koDamageRemoves: false, koIsOut: true, freeGear: true, gearLimits: false, monsterAi: 'learn', rounds: 4 },
 };
 
 export function emptyState(opts: GameOptions, map: MapData): State {

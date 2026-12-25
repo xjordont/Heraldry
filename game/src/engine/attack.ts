@@ -2,11 +2,11 @@
 import { C } from './content.ts';
 import { defOps, take, type G } from './core.ts';
 import type { Term } from './data.ts';
-import { closeSrc, ctx, ectx, listens, lucky, openSrc, settle, waiting, type CheckArgs, type CheckResult } from './flow.ts';
+import { closeSrc, ctx, ectx, listens, lucky, openSrc, payable, settle, waiting, type CheckArgs, type CheckResult } from './flow.ts';
 import { fixed, type DmgArgs, type DmgResult } from './hp.ts';
 import { allied, amount, best, flag, hasCond, inPlay, mods, spend, sum } from './query.ts';
 import { buildRoll, pool, terms, type Rolled, type RollSpec } from './roll.ts';
-import { abilityMod, addCond, attach, cut, detach, endCond, hasTrait, helpless, human, isEnemy, isOffhand, profile, reachOf, ready, swimming, touchUsed, until, type Prof } from './unit.ts';
+import { abilityMod, addCond, attach, cut, detach, endCond, firedNat, hasTrait, helpless, human, isEnemy, isOffhand, profile, reachOf, ready, swimming, touchUsed, until, type Prof } from './unit.ts';
 import { cond } from './unit.ts';
 import { adj, covered, dist, higherThan, ignoresInvisible, reaches, unseen, view } from './space.ts';
 import { AUTO } from './target.ts';
@@ -58,7 +58,7 @@ export function weaponNo(s: State, u: Unit, a: AtkDecl & { via?: 1 }): string | 
   if (u.at !== 'in') return 'Not on the board.';
   if (helpless(s, u)) return 'Cannot attack now.';
   if (flag(s, 'noAttack', u.id)) return 'A rule prevents attacks.';
-  if (!a.nat) { const r = ready(u, a.w, a.how === 'thrown' ? 'melee' : a.how); if (r) return r; }
+  if (!a.nat) { const r = ready(u, a.w, a.how === 'thrown' ? 'melee' : a.how); if (r) return r; } else if (a.how === 'ranged' && firedNat(u).includes(a.nat)) return 'It must be reloaded.';
   if (a.w2 !== undefined) {
     const r = ready(u, a.w2, a.how === 'thrown' ? 'melee' : a.how);
     if (r) return r;
@@ -152,7 +152,8 @@ const roman = (r: Rolled): string => (r.tm ? 'Total Miss' : `${r.total}${r.crit 
 /** Builds a roll, paying for what it used. `first` is false for a Luck rebuild. */
 function build(g: G, src: Src, sp: RollSpec, first: boolean): Rolled {
   const u = sp.u >= 0 ? g.s.units[sp.u] : null;
-  const conv = first && u ? waiting(src, 'baseOne', -1).filter((i) => src.rx[i].u === u.id) : [];
+  // Only a commitment that can still be paid rerolls the 1 (1433). One that no 1 has called on yet may answer a roll rebuilt with Luck.
+  const conv = u ? waiting(src, 'baseOne', -1).filter((i) => src.rx[i].u === u.id && payable(g.s, src, i)) : [];
   const o = buildRoll(g, { ...sp, one1: conv.length > 0, ...(first ? {} : { master: undefined }) });
   if (o.usedOne) settle(g, src, conv[0]);
   if (o.usedMaster && sp.master && u) u.used[sp.master] = 1;
@@ -191,6 +192,7 @@ defOps({
         if (p2) { describe(n, u, p2, a); for (const t of typesOf(s, attackRoll(s, u, a, n, a.w2!), n)) if (!n.types.includes(t)) n.types.push(t); describe(n, u, p, a); n.name = `${p.name} and ${p2.name}`; }
         n.damaging = r1.base.length > 0 || r1.flat.length > 0;
         for (const w of p2 ? [a.w, a.w2!] : [a.w]) if (w >= 0) { const x = u.weapons[w], q = profile(s, u, w, undefined, a.how); if (a.how === 'thrown') x.out = (x.out ?? 0) + 1; else if (a.how === 'ranged' && hasTrait(q, 'reload')) { x.spent = true; const it = u.items[x.i]; if (it) it.spent = true; } }
+        if (a.nat && a.how === 'ranged' && hasTrait(p, 'reload')) (u.x ??= {}).fired = [...firedNat(u), a.nat];
         g.emit('attack', { u: u.id, tg: [...a.t], src: n.id, how: a.how, name: n.name, ent: p.ent, types: n.types, nth: n.v.nth, sweep: !!a.sweep, reflex: !!a.reflex, free: !!a.free, cleave: !!a.cleave, w: a.w, w2: a.w2, from: u.sq });
         f.step = 1;
         g.fire('attackDeclared', { u: u.id, tgt: a.t[0], src: n.id, e: { how: a.how, n: a.t.length } });

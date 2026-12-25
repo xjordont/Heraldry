@@ -38,7 +38,7 @@ export function multiOf(s: State, u: Unit): { id: string; name: string; seq: str
   if (!m) return null;
   const e = look(s, u, u.mon!.primary ?? -1), v = C.rules.get(m.id)?.spec.multi?.find((x) => !x.if || !!compile(x.if)(e)), l = v?.seq ?? m.seq, seq: string[] = [];
   for (const x of l) for (let i = 0; i < (x.n ?? 1); i++) seq.push(x.nat);
-  return seq.length ? { id: m.id, name: C.name(m.id), seq, ...(v?.pick ? { pick: v.pick } : {}), ...(v?.prefer ? { prefer: v.prefer } : {}), ...(v?.spread ? { spread: v.spread } : {}) } : null;
+  return seq.length ? { id: m.id, name: C.names.get(m.id) ?? 'Multi-Attack', seq, ...(v?.pick ? { pick: v.pick } : {}), ...(v?.prefer ? { prefer: v.prefer } : {}), ...(v?.spread ? { spread: v.spread } : {}) } : null;
 }
 /** The ways to use one natural attack, or every attack that the Monster can use without a rule that names it. */
 export function forms(s: State, u: Unit, nat?: string, how?: StrikeArgs['how']): Form[] {
@@ -85,7 +85,7 @@ export function sequence(s: State, u: Unit, a: StrikeArgs): { seq: string[]; a: 
     const b = { ...a, ...(a.pick || a.at ? {} : m.pick ? { pick: m.pick } : {}), ...(a.prefer ? {} : m.prefer ? { prefer: m.prefer } : {}), ...(a.spread ? {} : m.spread ? { spread: m.spread } : {}) };
     // It counts only if at least one of its attacks is legal. From a firing position, one of those must be ranged (7662).
     const near = a.fire && forms(s, u, undefined, 'ranged').length ? 'ranged' : a.how;
-    if (m.seq.some((n) => victim(s, u, open(s, u, forms(s, u, n, near), a.range), b, []).tied.length)) return { seq: m.seq, a: b, multi: m.id };
+    if (m.seq.some((n) => victim(s, u, open(s, u, forms(s, u, n, near), a.range), b, []).tied.length)) return { seq: m.seq, a: b, multi: m.name };
   }
   return { seq: Array.from({ length: a.n ?? 1 }, () => ''), a };
 }

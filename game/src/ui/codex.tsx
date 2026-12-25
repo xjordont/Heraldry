@@ -1,0 +1,105 @@
+// The rulebook, whole: chapters, sections, and search as you type.
+import { computed, signal } from '@preact/signals';
+import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
+import { codex, db, missing } from './book.ts';
+import { Blocks } from './blocks.tsx';
+import { Page } from './app.tsx';
+import { Arms, Brush, Btn, cx, Num, Sheet } from './kit.tsx';
+import { blockText, index, paginate, search, type Hit, type Page as BookPage } from './pages.ts';
+import { go, route, turn } from './route.ts';
+
+const book = computed(() => paginate(codex.value));
+/** Built when the search is first used, since it reads the whole book. */
+const rows = computed(() => index(codex.value, book.value.pages));
+export const query = signal('');
+const hits = computed<Hit[]>(() => (query.value.trim().length < 2 ? [] : search(codex.value, book.value.pages, rows.value, query.value)));
+const contents = signal(false);
+/** Chapter opened in the contents. */
+const open = signal(-1);
+
+const Marked = ({ h }: { h: Hit }) => {
+  const out = [];
+  let at = 0;
+  for (const [a, b] of h.marks) { if (a < at) continue; out.push(h.snip.slice(at, a), <mark key={a}>{h.snip.slice(a, b)}</mark>); at = b; }
+  return <>{out}{h.snip.slice(at)}</>;
+};
+function Search({ onPick }: { onPick?: () => void }) {
+  const ref = useRef<HTMLInputElement>(null), q = query.value.trim(), list = hits.value;
+  useEffect(() => {
+    const key = (e: KeyboardEvent): void => { if (e.key === '/' && !(e.target as HTMLElement).closest('input, textarea')) { e.preventDefault(); ref.current?.focus(); ref.current?.select(); } };
+    addEventListener('keydown', key);
+    return () => removeEventListener('keydown', key);
+  }, []);
+  const pick = (h: Hit): void => { onPick?.(); query.value = ''; if (route.value.name === 'codex' && route.value.arg) turn(h.anchor); else go('codex', h.anchor); };
+  return (
+    <div class="search" role="search">
+      <label><span class="sr">Search the rulebook</span><input ref={ref} type="search" placeholder="Search the rulebook" value={query.value} autocomplete="off" autocapitalize="off" spellcheck={false} enterkeyhint="search" onInput={(e) => { query.value = e.currentTarget.value; }} onKeyDown={(e) => { if (e.key === 'Enter' && list[0]) { e.preventDefault(); pick(list[0]); } else if (e.key === 'Escape') query.value = ''; else if (e.key === 'ArrowDown') { e.preventDefault(); document.querySelector<HTMLElement>('.hits button')?.focus(); } }} /></label>
+      {query.value && <Btn kind="plain" small onClick={() => { query.value = ''; ref.current?.focus(); }}>Clear</Btn>}
+      {q.length > 1 && (
+        <ol class="hits" aria-label="Results" onKeyDown={(e) => { const d = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0; if (!d) return; e.preventDefault(); const l = [...e.currentTarget.querySelectorAll('button')], n = l.indexOf(document.activeElement as HTMLButtonElement) + d; if (n < 0) ref.current?.focus(); else l[n]?.focus(); }}>
+          {list.map((h) => { const p = book.value.pages[h.page]; return <li key={h.block}><button type="button" onClick={() => pick(h)}><b>{h.where ? '' : p.num && <small>{p.num}</small>}{h.title}{h.where && <small class="in">{h.where}</small>}</b><span><Marked h={h} /></span></button></li>; })}
+          {!list.length && <li class="quiet none">The rulebook does not have these words together.</li>}
+        </ol>
+      )}
+    </div>
+  );
+}
+function Contents({ at, onPick }: { at?: BookPage; onPick?: () => void }) {
+  const { chapters, pages } = book.value, now = open.value >= 0 ? open.value : at?.ch ?? -1;
+  const to = (id: string): void => { onPick?.(); if (route.value.arg) turn(id); else go('codex', id); };
+  return (
+    <nav class="contents" aria-label="Contents">
+      <ol>{chapters.map((c, i) => (
+        <li key={c.id}>
+          <button type="button" class="toc" aria-expanded={now === i} onClick={() => { open.value = now === i ? 999 : i; }}><Arms n={c.arms} /><b>{c.title}</b><i aria-hidden="true" /><span>{c.num}</span></button>
+          {now === i && <ol>{pages.filter((p) => p.ch === i).map((p) => { const inside = p.l > 3; if (inside && at?.in !== p.in && at?.id !== p.in) return null; return <li key={p.id} class={`l${p.l}`}><button type="button" aria-current={at?.id === p.id ? 'page' : undefined} onClick={() => to(p.id)}><span>{p.l === 2 ? 'Opening' : p.num}</span>{p.l === 2 ? c.label : p.title}</button></li>; })}</ol>}
+        </li>
+      ))}</ol>
+    </nav>
+  );
+}
+
+export function Codex({ arg }: { arg: string }) {
+  const { chapters, pages, at } = book.value, i = arg ? at.get(arg) ?? -1 : -1, p = pages[i], ref = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const box = ref.current;
+    if (!box || !p) return;
+    const el = arg !== p.id ? document.getElementById(arg) : null;
+    if (el) { box.scrollTop += el.getBoundingClientRect().top - box.getBoundingClientRect().top; el.classList.add('target-flash'); const t = setTimeout(() => el.classList.remove('target-flash'), 1700); return () => clearTimeout(t); }
+    box.scrollTop = 0;
+    return undefined;
+  }, [arg, p?.id]);
+  useEffect(() => { open.value = -1; }, [p?.id]);
+  if (!db.value) return <Page title="Codex" arms={1}><p class="lede" role="status">Opening the book.</p></Page>;
+  if (!p) return (
+    <Page title="Codex" arms={1}>
+      <header class="codex-front"><Arms n={1} /><h2>Contents</h2><Brush /></header>
+      {missing.value && <p class="panel">This build does not hold the rulebook, only a page of it.</p>}
+      <Search />
+      <Contents />
+    </Page>
+  );
+  const c = chapters[p.ch], prev = pages[i - 1], next = pages[i + 1], after = pages.slice(i + 1), end = after.findIndex((x) => x.l <= p.l), kids = p.l > 2 ? after.slice(0, end < 0 ? undefined : end) : [], up = p.in ? pages.find((x) => x.id === p.in) : undefined;
+  // Two columns, as printed, while both of them fit on about one screen. A longer page is one column, so that nobody scrolls back up.
+  const size = codex.value.slice(p.from, p.to).reduce((n, b) => n + blockText(b).length, 0), long = p.l === 3 && !kids.length && size > 700 && size < 4000;
+  return (
+    <Page title={`${c.num.length > 1 || /\d/.test(c.num) ? c.num : `Appendix ${c.num}`} · ${c.title}`} short={`${c.num} · ${c.tab}`} arms={c.arms} plain right={<Btn kind="plain" cls="only-narrow" onClick={() => { contents.value = true; }}>Contents</Btn>}>
+      <div class="codex">
+        <aside class="codex-side"><Search /><Contents at={p} /></aside>
+        <main ref={ref} class="codex-text" tabIndex={-1} key={p.id}>
+          <article class={cx('text', long && 'long')}>
+            {up && <button type="button" class="up" onClick={() => turn(up.id)}><Num n={up.num ?? ''} /> {up.title}</button>}
+            <Blocks list={codex.value.slice(p.from, p.to)} ch={c} lead />
+            {kids.length > 0 && <ol class="kids">{kids.map((k) => <li key={k.id} class={`l${k.l}`}><button type="button" class="toc" onClick={() => go('codex', k.id)}><b>{k.title}</b><i aria-hidden="true" /><span>{k.tag ?? ''}</span></button></li>)}</ol>}
+          </article>
+          <footer class="turns">
+            {prev ? <button type="button" onClick={() => turn(prev.id)}><small>Before</small>{prev.title}</button> : <span />}
+            {next && <button type="button" onClick={() => turn(next.id)}><small>Next</small>{next.title}</button>}
+          </footer>
+        </main>
+        <nav class="thumbs" aria-label="Chapters">{chapters.map((x, k) => <button key={x.id} type="button" aria-current={k === p.ch ? 'true' : undefined} aria-label={`${x.label}: ${x.title}`} onClick={() => turn(x.id)}><span>{x.tab}</span></button>)}</nav>
+      </div>
+      {contents.value && <Sheet title="Contents" cls="tall" onClose={() => { contents.value = false; }}><Search onPick={() => { contents.value = false; }} /><Contents at={p} onPick={() => { contents.value = false; }} /></Sheet>}
+    </Page>
+  );
+}

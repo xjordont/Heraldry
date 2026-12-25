@@ -1,0 +1,63 @@
+// Standing orders: what a Hero does about Reactions and Luck without asking. They only choose among the options that the engine
+// lists, and only by the chances that it works out. The rival never sees them.
+import type { Ask, Decision } from '../engine/types.ts';
+
+export interface ReactOrder {
+  /** ask: always. above: only when the attack is dangerous enough. auto: take `name` when it is. never: no Reactions. */
+  mode: 'ask' | 'above' | 'auto' | 'never';
+  /** Dangerous enough: this chance to be Knocked Out, or this much damage on average. */
+  ko: number;
+  dmg: number;
+  /** For `auto`: 'Dodge', 'Block', 'Parry', or 'best'. */
+  name?: string;
+}
+/** useful: only when a roll matters and Luck may well mend it. */
+export interface LuckOrder { mode: 'ask' | 'useful' | 'never' }
+export interface Orders { react: ReactOrder; luck: LuckOrder }
+export const ORDERS: Orders = { react: { mode: 'above', ko: 0.15, dmg: 5 }, luck: { mode: 'useful' } };
+
+/** What the engine can say about one Reaction prompt. All chances run from 0 to 1. */
+export interface ReactOdds {
+  /** The Hero under attack, or -1. */
+  u: number;
+  /** Without a Reaction. */
+  ko: number;
+  avg: number;
+  lo?: number;
+  hi?: number;
+  /** AP left now, and how many enemies may still attack this Hero this round. */
+  ap: number;
+  enemies?: number;
+  /** The Hero has not activated yet, and would have nothing left to do it with at 0 AP. */
+  waits?: boolean;
+  options: { id: string; /** Chance that it works. */ works?: number; ko: number; avg: number; ap: number; note?: string }[];
+}
+export interface LuckOdds { /** Chance that a new roll is better, and what is at stake, in plain words. */ better: number; matters: boolean; stake?: string }
+
+/** Answers a Reaction prompt by the Hero's standing orders, or null to ask. Unknown chances always ask. */
+export function autoReact(o: ReactOrder, ask: Ask, odds: ReactOdds | null): Decision | null {
+  const no: Decision = { n: ask.n, pick: ['no'] };
+  if (o.mode === 'never') return no;
+  if (o.mode === 'ask' || !odds) return null;
+  if (odds.ko < o.ko && odds.avg < o.dmg) return no;
+  if (o.mode === 'above') return null;
+  const legal = ask.options.filter((c) => c.id !== 'no' && !c.no), of = (id: string) => odds.options.find((x) => x.id === id);
+  const named = o.name && o.name !== 'best' ? legal.filter((c) => c.label.toLowerCase().startsWith(o.name!.toLowerCase())) : legal;
+  let best = null as string | null, score = Infinity;
+  for (const c of named) { const x = of(c.id); if (!x) continue; const v = x.ko * 100 + x.avg; if (v < score) { score = v; best = c.id; } }
+  // The named Reaction is not legal here, or cannot help: ask rather than choose something else.
+  if (best === null) return null;
+  return { n: ask.n, pick: [best] };
+}
+export function autoLuck(o: LuckOrder, ask: Ask, odds: LuckOdds | null): Decision | null {
+  if (o.mode === 'never') return { n: ask.n, pick: ['no'] };
+  if (o.mode === 'ask' || !odds) return null;
+  return odds.matters && odds.better >= 0.25 ? null : { n: ask.n, pick: ['no'] };
+}
+/** The orders in one plain line, for the Hero sheet. */
+export function say(o: Orders): string {
+  const p = Math.round(o.react.ko * 100), when = `at ${p}% to be Knocked Out, or ${o.react.dmg} damage on average`;
+  const r = o.react.mode === 'ask' ? 'Always ask about Reactions.' : o.react.mode === 'never' ? 'Never use a Reaction.' : o.react.mode === 'above' ? `Ask about Reactions ${when}.` : `Use ${o.react.name === 'best' || !o.react.name ? 'the best Reaction' : o.react.name} ${when}.`;
+  const l = o.luck.mode === 'ask' ? 'Always ask about Luck.' : o.luck.mode === 'never' ? 'Never spend Luck.' : 'Ask about Luck when it matters.';
+  return `${r} ${l}`;
+}

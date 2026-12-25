@@ -1,0 +1,136 @@
+// What the battle screen needs from a game, and nothing more. The lead writes one of these over the engine and the rival's
+// worker. src/ui/fake.ts is another, with invented states, for '#demo' and the tests.
+import type { ReadonlySignal } from '@preact/signals';
+import type { ActionButton, EngineApi, MoveMap, PathInfo, Preview, Targets } from '../engine/api.ts';
+import type { ActionDecl, Ask, Decision, Ev, Half, PathStep, Sel, Sq, State, Uid } from '../engine/types.ts';
+import type { LuckOdds, ReactOdds } from './orders.ts';
+
+/** What one decision led to: the events in order, and how things stand after them. */
+export interface Batch { evs: Ev[]; view: State }
+
+/** The engine's questions, bound to the newest view. All of them answer at once. */
+export interface Query {
+  actions(u: Uid): ActionButton[];
+  /** Answers to the first choice that `sel` and `opts` leave open, as EngineApi.targets gives them. */
+  targets(u: Uid, button: string, sel: Sel[], opts?: string[]): Targets;
+  moves(u: Uid, mode: MoveMap['mode']): MoveMap;
+  path(u: Uid, mode: MoveMap['mode'], to: Sq, via?: Sq[]): PathInfo | null;
+  declare(u: Uid, button: string, sel: Sel[], opts?: string[]): ActionDecl;
+  check(d: Decision): string | null;
+  preview(u: Uid, act: ActionDecl): Preview;
+  fallback(ask: Ask): Decision;
+  /** What an area need covers when it is placed there. Without it, only the origin is shown until the preview. */
+  area?(u: Uid, button: string, sel: Sel[], opts?: string[]): Sq[];
+  /** The cheapest legal Move and attack against someone out of reach (brief, section 13). Without it, walkUpTo() is used. */
+  approach?(u: Uid, target: Uid): Approach | null;
+  /** What a Reaction or a Luck Point is worth. May take a moment. */
+  react?(ask: Ask): ReactOdds | null | Promise<ReactOdds | null>;
+  luck?(ask: Ask): LuckOdds | null | Promise<LuckOdds | null>;
+  /** Legal answers for a question whose `domain` is 'sel'. */
+  selects?(ask: Ask, sel: Sel[]): Targets;
+}
+/** Binds the engine's queries to the newest view. */
+export function bindQuery(api: Pick<EngineApi, 'actions' | 'targets' | 'moves' | 'path' | 'declare' | 'check' | 'preview' | 'fallback'>, now: () => State): Query {
+  return {
+    actions: (u) => api.actions(now(), u), targets: (u, b, sel, o) => api.targets(now(), u, b, sel, o), moves: (u, m) => api.moves(now(), u, m), path: (u, m, to, via) => api.path(now(), u, m, to, via),
+    declare: (u, b, sel, o) => api.declare(now(), u, b, sel, o), check: (d) => api.check(now(), d), preview: (u, a) => api.preview(now(), u, a), fallback: (a) => api.fallback(now(), a),
+  };
+}
+/**
+ * The cheapest Move that ends next to someone, and the first melee attack to follow it. Whether that attack is legal from
+ * there is for the engine to say when the Move is over, so this promises nothing about it.
+ */
+export function walkUpTo(q: Query, s: State, u: Uid, target: Uid): Approach | null {
+  const me = s.units[u], t = s.units[target], all = q.actions(u), move = all.find((b) => b.id === 'move' && !b.no), hit = all.find((b) => /^(attack|nat)\b/.test(b.id) && b.need[0]?.k === 'unit' && !/:thrown$|\/(ranged|thrown)$/.test(b.id) && (!b.no || /reach|range/i.test(b.no)));
+  if (!move || !hit || t.sq < 0) return null;
+  const m = q.moves(u, 'walk'), w = s.map.w, a = me.sz < 2 ? 1 : me.sz, b = t.sz < 2 ? 1 : t.sz, tx = t.sq % w, ty = Math.floor(t.sq / w);
+  let best = -1;
+  for (let y = Math.max(0, ty - a); y <= Math.min(s.map.h - 1, ty + b); y++) for (let x = Math.max(0, tx - a); x <= Math.min(w - 1, tx + b); x++) { const c = m.cost[y * w + x]; if (c > 0 && (best < 0 || c < m.cost[best])) best = y * w + x; }
+  const path = best < 0 ? null : q.path(u, 'walk', best);
+  return path && { mode: 'walk', path, button: hit.id, label: hit.label, ap: move.cost.ap + hit.cost.ap };
+}
+export interface Approach { mode: MoveMap['mode']; path: PathInfo; button: string; label: string; ap: number }
+
+export interface Session {
+  /** Names this game in the list of saves. */
+  readonly id: string;
+  readonly title: string;
+  /** The newest state, as the player may know it. The screen shows the events first, and arrives here after them. */
+  readonly view: ReadonlySignal<State>;
+  /** The question for the player, or null while the rival decides or when the game is over. */
+  readonly ask: ReadonlySignal<Ask | null>;
+  /** A plain line while something else is deciding: 'The rival is thinking.' */
+  readonly busy: ReadonlySignal<string | null>;
+  readonly canUndo: ReadonlySignal<boolean>;
+  /** Batches not shown yet. The screen takes them from the front. */
+  readonly queue: ReadonlySignal<readonly Batch[]>;
+  take(): Batch | undefined;
+  /** Null when the decision was taken, otherwise the reason that it is not legal. */
+  submit(d: Decision): string | null;
+  undo(): void;
+  readonly q: Query;
+  /** Objectives, limits, and clocks, worked out by the scenario's own code. */
+  readonly brief: ReadonlySignal<Briefing>;
+  /** What the player may give up, and what it would mean. */
+  leave?: { withdraw?: { no?: string; text: string; go: () => void }; concede: { text: string; go: () => void } };
+}
+export interface Briefing {
+  /** Scenario entry, for its text and picture. */
+  ent?: string;
+  name: string;
+  rounds: number;
+  goals: { name: string; text?: string; /** 0 to 1, or a count. */ now?: number; of?: number; done?: boolean; side?: 0 | 1; secondary?: boolean }[];
+  clock?: { name: string; now: number; of: number; text?: string; ent?: string };
+  weather?: { name: string; text?: string; ent?: string };
+  coins?: [ours: number, theirs?: number];
+  /** After the battle: what happened and why, one paragraph for each. */
+  report?: { grade: string; lines: string[]; coins: { n: number; why: string }[]; rival?: string };
+}
+
+/* ------------------------------------------------------------- the board */
+
+/** What the board draws on top of the map. Everything is optional, and nothing here is a rule. */
+export interface Marks {
+  active?: Uid;
+  /** The combatant whose card is open. */
+  shown?: Uid;
+  reach?: MoveMap;
+  path?: { path: PathStep[]; from: Sq; cost: Half; provokes: Uid[]; wakes: number[] };
+  /** Squares or origins that may be chosen. */
+  squares?: Sq[];
+  /** Squares that the chosen area covers. */
+  area?: Sq[];
+  /** The area can still be moved or turned. */
+  loose?: boolean;
+  units?: { u: Uid; as: 'legal' | 'cover' | 'no' | 'chosen' | 'hit' }[];
+  objects?: { o: number; chosen?: boolean }[];
+  /** Line of attack from the active combatant. */
+  line?: { from: Uid; to: Uid; cover?: boolean };
+}
+export interface BoardPort {
+  /** What to draw now. While `playing`, the board shows the events itself, and this follows it. */
+  readonly view: ReadonlySignal<State>;
+  readonly playing: ReadonlySignal<boolean>;
+  readonly marks: ReadonlySignal<Marks>;
+  /** Pixels at each edge that sheets and bars cover. Keep the acting combatant and the target out of them. */
+  readonly inset: ReadonlySignal<{ top: number; right: number; bottom: number; left: number }>;
+  readonly still: ReadonlySignal<boolean>;
+  onSquare(sq: Sq): void;
+  onUnit(u: Uid): void;
+  onObject(o: number): void;
+  /** The keyboard's cursor moved, or the mouse did. -1: off the map. */
+  onCursor?(sq: Sq): void;
+  onHover?(sq: Sq): void;
+}
+export type Speed = 'normal' | 'fast' | 'instant';
+export interface Board {
+  /** Shows events, and ends at `after`. */
+  play(evs: readonly Ev[], o: { after: State; speed: Speed }): Promise<void>;
+  /** Called with the place of each event as it appears, in order. */
+  onEvent(f: (i: number) => void): void;
+  skip(): void;
+  /** Brings these into view. `move`: also one Move around the combatant, at 28 pixels a square or more. `lost`: only if one of them is out of view. */
+  look(at: { units?: Uid[]; squares?: Sq[]; move?: boolean; lost?: boolean }): void;
+  destroy(): void;
+}
+export type MountBoard = (el: HTMLElement, port: BoardPort) => Board;

@@ -16,7 +16,7 @@ import { goalNo, leavers, moveNo, moverOf, pathNo, speedOf, wakesBy, type Mode, 
 import { pathTo, reach, verifyPath, type Reach } from './path.ts';
 import { entries, flag, globals, hasCond, memo, mods } from './query.ts';
 import { dirChoices, itemChoices, lookCtx, maxOf, minOf, needsDir, objectChoices, selAny, selfOrigin, selHits, selNo, shapeOf, squareChoices, unitChoices, unitNo, relation } from './target.ts';
-import { abilityMod, attacksOf, condBlocked, freeAp, freeNrg, gear, hasTrait, helpless, isAlly, isEnemy, profile, reachOf, UNARMED, type Prof } from './unit.ts';
+import { abilityMod, attacksOf, condBlocked, firedNat, freeAp, freeNrg, gear, hasTrait, helpless, isAlly, isEnemy, profile, reachOf, UNARMED, type Prof } from './unit.ts';
 import { rangeOf } from './attack.ts';
 import type { ActionDecl, Ask, Choice, Decision, Half, Obj, PathStep, Sel, Sq, State, TargetSpec, Uid, Unit } from './types.ts';
 
@@ -31,11 +31,15 @@ const lack = (u: Unit, ap: number, nrg = 0): No => (freeAp(u) < ap ? `Needs ${ap
 const barred = (s: State, u: Unit, what: string): No => (u.kind === 'summon' && !flag(s, 'custom', u.id, { e: { k: `may:${what}` } }) ? 'A Summon cannot do that.' : null);
 const base = (s: State, u: Unit): No => (!on(u) ? 'Not on the board.' : helpless(s, u) ? 'Cannot act.' : null);
 
-const pushNo = (s: State, u: Unit, t: Unit): No => (!on(t) || t.id === u.id ? 'Not a legal target.' : !reaches(s, u, t, 1) ? 'It must be adjacent.' : unseen(s, u, t));
+/** 1199: without ability scores, no action that needs a Check, unless a rule allows it. The +0 of 506 is for a Check that has to be made. */
+const scoreless = (s: State, u: Unit, what: string): No => (!u.ab && !flag(s, 'custom', u.id, { e: { k: `may:${what}` } }) ? 'It has no ability scores for the Check.' : null);
+const pushNo = (s: State, u: Unit, t: Unit): No => scoreless(s, u, 'push') ?? (!on(t) || t.id === u.id ? 'Not a legal target.' : !reaches(s, u, t, 1) ? 'It must be adjacent.' : unseen(s, u, t));
 /** What it would Trip with: a weapon, or its bare hands at -1 (3638). */
 const tripWith = (s: State, u: Unit, w: number): Pick<Prof, 'name' | 'traits'> | undefined => (w === -1 ? attacksOf(s, u).find((a) => a.nat === UNARMED)?.p : u.weapons[w] && gear(s, u).weapons[w]);
 export const tripWeapons = (s: State, u: Unit): number[] => [...u.weapons.map((_, i) => i), -1].filter((i) => { const p = tripWith(s, u, i); return !!p && hasTrait(p, 'trip'); });
 function tripNo(s: State, u: Unit, w: number, t: Unit): No {
+  const no = scoreless(s, u, 'trip');
+  if (no) return no;
   if (!tripWeapons(s, u).includes(w)) return 'That weapon has no Trip.';
   if (!on(t) || t.id === u.id) return 'Not a legal target.';
   if (t.sz > u.sz) return 'It is larger than you.';
@@ -347,8 +351,8 @@ export function actions(s: State, id: Uid): ActionButton[] {
   if (!b) for (const m of ['walk', 'shift', 'fly', 'swim'] as const) if (outs(s, u, m).length) add(m === 'walk' ? 'leave' : `leave:${m}`, 'move', m === 'shift' ? 'Shift off the battlefield' : 'Leave the battlefield', null, { need: [{ ...go[0], label: 'Choose where to leave' }], ent: 'rule.10-5-9' }, apFor(s, u, m === 'shift' ? 'shift' : 'move'));
   out.push(...attackButtons(s, u));
   const any = (f: (t: Unit) => No): boolean => s.units.some((t) => t.at === 'in' && f(t) === null);
-  add('push', 'fight', 'Push', b ?? (any((t) => pushNo(s, u, t)) ? null : 'Nobody is adjacent.'), { need: unitNeed('Choose whom to push') });
-  for (const w of tripWeapons(s, u)) add(`trip:${w}`, 'fight', `Trip (${tripWith(s, u, w)!.name})`, b ?? (any((t) => tripNo(s, u, w, t)) ? null : 'Nobody can be tripped.'), { need: unitNeed('Choose whom to trip'), ent: 'act.trip' }, apFor(s, u, 'trip'));
+  add('push', 'fight', 'Push', b ?? scoreless(s, u, 'push') ?? (any((t) => pushNo(s, u, t)) ? null : 'Nobody is adjacent.'), { need: unitNeed('Choose whom to push') });
+  for (const w of tripWeapons(s, u)) add(`trip:${w}`, 'fight', `Trip (${tripWith(s, u, w)!.name})`, b ?? scoreless(s, u, 'trip') ?? (any((t) => tripNo(s, u, w, t)) ? null : 'Nobody can be tripped.'), { need: unitNeed('Choose whom to trip'), ent: 'act.trip' }, apFor(s, u, 'trip'));
   for (const p of u.powers) if (!C.powers.get(p)?.spec.react) out.push(castButton(s, u, p, `power:${p}`));
   for (const a of abilitiesOf(s, u)) out.push(abilityButton(g, u, a, `ability:${a.path}`, 'other', a.name));
   u.items.forEach((it, i) => {
@@ -371,6 +375,7 @@ export function actions(s: State, id: Uid): ActionButton[] {
   if (s.units.some((t) => t.at === 'in' && isEnemy(s, u, t) && hasCond(t, 'hidden'))) add('spot', 'other', 'Spot', b ?? barred(s, u, 'spot') ?? (any((t) => spotNo(s, u, t)) ? null : 'No Hidden enemy is in LOS within 12".'), { need: unitNeed('Choose a Hidden enemy') });
   if (hasCond(u, 'burning')) add('douse', 'other', 'Put out the flames', b, { ent: 'cond.burning' });
   u.weapons.forEach((w, i) => { if (w.spent) add(`reload:${i}`, 'fight', `Reload ${gear(s, u).weapons[i].name}`, b, { ent: 'act.reload' }, apFor(s, u, 'reload')); });
+  for (const n of firedNat(u)) if (u.nat.includes(n)) add(`reload:${-1 - u.nat.indexOf(n)}`, 'fight', `Reload ${D.nat(n).name}`, b, { ent: 'act.reload' }, apFor(s, u, 'reload'));
   if (u.kind === 'hero') {
     const pick = (label: string): Need[] => [{ k: 'pick', i: 0, label, min: 1, max: 1 }];
     if (u.items.length > 1 && grips(s, u).length) add('gear', 'item', 'Change what you hold', b, { need: pick('Choose what to hold'), ent: 'rule.7-2' }, s.rules.freeGear ? 0 : it);
@@ -456,7 +461,7 @@ export function actionNo(s: State, id: Uid, a: ActionDecl): No {
     case 'wait': return pay('wait');
     case 'douse': return hasCond(u, 'burning') ? pay('douse') : 'You are not Burning.';
     case 'spot': return pay('spot', a.t) ?? barred(s, u, 'spot') ?? (T(a.t) ? spotNo(s, u, T(a.t)!) : 'Nobody there.');
-    case 'reload': return !u.weapons[a.w] ? 'No such weapon.' : !u.weapons[a.w].spent ? 'It is loaded.' : pay('reload');
+    case 'reload': if (a.w < 0) { const n = u.nat[-1 - a.w]; return !n ? 'No such weapon.' : !firedNat(u).includes(n) ? 'It is loaded.' : pay('reload'); } return !u.weapons[a.w] ? 'No such weapon.' : !u.weapons[a.w].spent ? 'It is loaded.' : pay('reload');
     case 'wake': return pay('interact', a.t) ?? barred(s, u, 'interact') ?? (T(a.t) ? wakeNo(s, u, T(a.t)!) : 'Nobody there.');
     case 'bandage': return pay('interact', a.t) ?? (T(a.t) ? bandageNo(s, u, T(a.t)!, a.i) : 'Nobody there.');
     case 'interact': { const o = s.objs.find((x) => x.id === a.o), no = interactNo(g, u, o, a.how); return no ?? selNo(s, u, C.acts.get(a.how)!.spec.target ?? [], a.sel ?? [], objCtx(u, o!, C.acts.get(a.how)!)); }

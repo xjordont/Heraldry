@@ -5,11 +5,11 @@ import { compile, dice, num, test, type ECtx } from './expr.ts';
 import { ASSAULT, SCAN, affords, costOf, ctx, dodgeArgs, dodgeResult, ectx, openSrc, rerollBelow, type CheckArgs, type CheckResult, type Ctx } from './flow.ts';
 import { cellsOf, terrKeyOf } from './geom.ts';
 import { AUTO_PATH, prone, teleSquares, wakeGroup } from './move.ts';
-import { ability, hasCond, named } from './query.ts';
+import { ability, best, hasCond, named } from './query.ts';
 import { rollNumber, terms } from './roll.ts';
 import { area, dist, moved, on, zoneCells } from './space.ts';
 import { AUTO, keepsTgt, lookCtx, maxOf, resolveWho, shapeOf, squareChoices, unitChoices } from './target.ts';
-import { addCond, attach, attacksOf, clampPools, detach, endCond, felled, gainAp, gainNrg, giveThp, heal, human, isEnemy, loseAp, negatives, shake, spendAp, spendNrg, until } from './unit.ts';
+import { addCond, attach, attacksOf, clampPools, detach, endCond, felled, gainAp, gainNrg, giveThp, granted, heal, human, isEnemy, loseAp, negatives, shake, spendAp, spendNrg, until } from './unit.ts';
 import { attackNo } from './attack.ts';
 import { NEGATIVE, TAG, type Choice, type CondName, type DmgType, type Expiry, type Op, type Sel, type Side, type Sq, type Src, type TagName, type TargetSpec, type Uid, type Unit, type Zone } from './types.ts';
 
@@ -223,8 +223,9 @@ const EXEC: { [K in Exclude<Op['op'], Elsewhere>]: Exec<K> } = {
       let to = -1;
       if (o.to) { to = squareOf(r, o.to); if (to < 0) return r.st + 2; r.f.v.$ = [String(to)]; return r.st + 1; }
       const near = o.near ? { u: s.units[resolveWho(r.g, r.c, o.near[0])[0]], d: num(o.near[1], ex(r, u.id)) * 2 } : undefined;
-      const qs = teleSquares(s, u, { d: d * 2, of, los: o.los, near });
       const by = chooser(r);
+      // Only a player sends a flyer into empty air (1355): whoever has no controller takes a place that holds them.
+      const qs = teleSquares(s, u, { d: d * 2, of, los: o.los, near, air: !!by && human(by.side) && best(s, 'fly', u.id, 'max') !== null });
       if (!qs.length) { r.f.v.$ = ['no']; return r.st + 1; }
       if (!by || !human(by.side)) { r.f.v.$ = [String(AUTO.square(r.g, u, qs, name(r)))]; return r.st + 1; }
       r.g.ask(by.side, 'square', u.id, `${name(r)}: teleport ${u.id === by.id ? '' : `${u.name} `}where?`, [...qs.map((q): Choice => ({ id: String(q), label: sqName(s.map.w, q), sq: q })), ...(o.may ? [{ id: 'no', label: 'Do not' }] : [])], { ent: entOf(r) });
@@ -251,10 +252,7 @@ const EXEC: { [K in Exclude<Op['op'], Elsewhere>]: Exec<K> } = {
     const at = o.at === 'choose' ? s.units.filter((x) => x.at === 'in' && isEnemy(s, a, x)).map((x) => x.id) : resolveWho(r.g, r.c, o.at);
     const opts: Choice[] = [], seen = new Set<string>();
     for (const k of attacksOf(s, a)) {
-      if (o.nat ? k.nat !== o.nat : false) continue;
-      if (o.how === 'melee' && k.how !== 'melee') continue;
-      if (o.how === 'ranged' && k.how === 'melee') continue;
-      if (o.how === 'weapon' && k.nat) continue;
+      if (!granted(o, k)) continue;
       for (const t of at) {
         const id = `${k.w}|${k.nat ?? ''}|${k.how}|${t}`;
         if (seen.has(id) || attackNo(s, a, { w: k.w, nat: k.nat, how: k.how, t: [t], ...(r.c.rx ? { via: 1 as const } : {}), ...(o.range !== undefined ? { range: num(o.range, ex(r)) } : {}) })) continue;

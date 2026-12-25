@@ -400,7 +400,7 @@ export function edgeGap(w: number, h: number, cells: readonly Sq[], which = 'NES
  * - hidden: terrain keeps every `a` out of sight of every square of `b`.
  * - quarters: one `a` in each quarter of the board. walk, shut: `a` can, or cannot, be reached from `b` on foot.
  * - corners: the two `a` lie at diagonally opposite corners of `b`; without `b`, each holds a corner of the board, and the corners are opposite.
- * - sides: at least `min` of `a` on each side of `b`, which crosses the board. spread: along the longer side of `b`, one `a` lies in each equal part,
+ * - edges: every `a` lies near a battlefield edge of its own, with `max` squares at most between. sides: at least `min` of `a` on each side of `b`, which crosses the board. spread: along the longer side of `b`, one `a` lies in each equal part,
  *   and the gaps between them differ by `max` inches at most. ground: every square of the board that can be stood on has the tags of `b`.
  */
 export function failures(c: Constraint, placed: Record<string, Sq[]>, m: MapData): string[] {
@@ -473,6 +473,12 @@ export function failures(c: Constraint, placed: Record<string, Sq[]>, m: MapData
         const r = bounds(w, [...union(B)]); const at = A.map(([, p]) => { const q = bounds(w, p); return [Math.sign(2 * q.x + q.w - 2 * r.x - r.w), Math.sign(2 * q.y + q.h - 2 * r.y - r.h)]; });
         if (!at[0][0] || !at[0][1] || at[0][0] !== -at[1][0] || at[0][1] !== -at[1][1]) say(`${A[0][0]} and ${A[1][0]} are not at opposite corners of ${c.b}`);
       } else { const ends = [0, w - 1, w * (h - 1), w * h - 1]; const at = A.map(([, p]) => ends.findIndex((s) => p.includes(s))); if (at[0] < 0 || at[0] + at[1] !== 3) say(`${A[0][0]} and ${A[1][0]} are not in opposite corners`); }
+      break;
+    }
+    case 'edges': {
+      const near = A.map(([, p]) => [...'NESW'].filter((e) => edgeGap(w, h, p, e) <= (hi ?? 0))); const used = new Set<string>();
+      const seat = (i: number): boolean => i === near.length || near[i].some((e) => { if (used.has(e)) return false; used.add(e); if (seat(i + 1)) return true; used.delete(e); return false; });
+      if (!seat(0)) say(`${c.a} are near ${near.map((x) => x.join('') || 'no edge').join(' and ')}`);
       break;
     }
     case 'sides': {

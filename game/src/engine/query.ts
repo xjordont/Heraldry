@@ -20,7 +20,7 @@ export interface Entry {
 }
 interface AuraRef { a: CAura; en: Entry }
 interface HookRef { t: CTrig; en: Entry; aura?: CAura }
-interface Ix { units: (Entry[] | undefined)[]; auras: AuraRef[] | null; hooks: Map<Hook, HookRef[]> | null; global: Entry[] | null; zones: Entry[] | null; memo: Map<string, any> }
+interface Ix { units: (Entry[] | undefined)[]; auras: AuraRef[] | null; /** Somebody has a rule that refuses what allies give. Known once `auras` is. */ shy?: boolean; hooks: Map<Hook, HookRef[]> | null; global: Entry[] | null; zones: Entry[] | null; memo: Map<string, any> }
 const IX = new WeakMap<State, Ix>();
 /** Call after anything that adds, removes, or suspends rules, items, or zones, and when a combatant enters or leaves 0 HP or play. */
 export const touch = (s: State): void => { IX.delete(s); SPOTS.delete(s); };
@@ -81,12 +81,14 @@ export function entries(s: State, id: Uid): Entry[] {
     const r = C.rules.get(path);
     if (r) out.push({ r, u: id, inst, own: inst ? inst.own : id, wi, nat, item: kindOf(r.ent) });
   };
-  for (const r of u.rules) if (!r.off) add(r.r, r);
+  // A rule on one weapon speaks while that weapon is in the hands, and only for it (6170).
+  for (const r of u.rules) if (!r.off) { if (r.item === undefined) add(r.r, r); else { const wi = u.x?.nogear ? -1 : u.weapons.findIndex((w) => w.i === r.item); if (wi >= 0) for (let i = wi; i < u.weapons.length; i++) if (u.weapons[i].i === r.item) add(r.r, r, i); } }
   if (!u.x?.nogear) {
     for (let i = 0; i < u.items.length; i++) {
       const it = u.items[i];
       if (!it.slot && D.slotOf(it) !== null) continue;
-      if (it.q <= 0) continue;
+      // What a coating does begins on the weapon, not in the bag (7.14.1).
+      if (it.q <= 0 || it.e.startsWith('psn.') || it.e.startsWith('pot.')) continue;
       const wi = u.weapons.findIndex((w) => w.i === i);
       for (const p of D.itemRules(it)) add(p, null, wi);
     }
@@ -112,7 +114,7 @@ function auras(s: State): AuraRef[] {
   const x = ix(s);
   if (x.auras) return x.auras;
   const out: AuraRef[] = [];
-  for (const u of s.units) if (u.at === 'in') for (const en of entries(s, u.id)) for (const a of en.r.aura) out.push({ a, en });
+  for (const u of s.units) if (u.at === 'in') for (const en of entries(s, u.id)) { if (en.r.mods.noBoon) x.shy = true; for (const a of en.r.aura) { if (a.rule.mods.noBoon) x.shy = true; out.push({ a, en }); } }
   return (x.auras = out);
 }
 /** Set by space.ts, to avoid a cycle. */
@@ -141,13 +143,20 @@ export interface QCtx { src?: Src | null; tgt?: Uid; by?: Uid; e?: Record<string
 export interface Applied { m: CMod; en: Entry; c: ECtx }
 
 /** Keys that describe one attack: a weapon's own rules only speak for attacks with that weapon. */
-const PER_WEAPON = new Set<QKey>(['venom', 'dmg', 'dmgAdv', 'dmgDis', 'noAdv', 'noDis', 'baseDice', 'bonusDice', 'dieStep', 'critOn', 'noCrit', 'noExplode', 'ignoreAv', 'ignoreCover', 'ignoreResist', 'ignoreElev', 'noChain', 'dmgType', 'setDie', 'rerollOnes', 'bumpDie', 'maxDie', 'range', 'rangeSet', 'reach']);
+const PER_WEAPON = new Set<QKey>(['venom', 'dmg', 'dmgAdv', 'dmgDis', 'noAdv', 'noDis', 'baseDice', 'bonusDice', 'dieStep', 'critOn', 'noCrit', 'noExplode', 'ignoreAv', 'ignoreCover', 'ignoreResist', 'ignoreElev', 'noChain', 'dmgType', 'setDie', 'rerollOnes', 'bumpDie', 'maxDie', 'range', 'rangeSet', 'reach', 'reachPlus', 'canParry']);
+/** Keys that hold their owner back whoever sets them. Everything else from an ally is a benefit, unless its number says otherwise (see `noBoon`). */
+const BURDEN: ReadonlySet<string> = new Set<QKey>(['dmgDis', 'noAdv', 'noCrit', 'noExplode', 'checkDis', 'castDis', 'defAdv', 'defCrit', 'vulnerable', 'noAct', 'noReact', 'noMove', 'noShift', 'noJump', 'noClimb', 'noHeal', 'noPower', 'noAttack', 'noHide', 'noUse', 'noGain', 'noBoon', 'noContest', 'noCover', 'speedMax', 'speedHalve', 'handsMax', 'noShield', 'attackMax', 'rangeMax', 'sight', 'noAiSteps']);
+const LESS: ReadonlySet<string> = new Set<QKey>(['costAp', 'costNrg', 'costBlood', 'defDmg']);
+const helps = (a: Applied): boolean => !BURDEN.has(a.m.q) && (a.m.v === null || (LESS.has(a.m.q) ? amount(a) < 0 : amount(a) >= 0));
+/** Does `id` get nothing out of what this ally gives (4398, 4444)? `kind`: 'hp', 'thp', 'ap', 'nrg', 'luck', 'cond' for the end of a condition, or 'bonus'. */
+export const spurns = (s: State, id: Uid, by: Uid, kind: string): boolean => by >= 0 && id >= 0 && by !== id && (auras(s), !!ix(s).shy) && allied(s, s.units[by], s.units[id]) && flag(s, 'noBoon', id, { by, tgt: by, e: { kind } });
 const usedKey = (once: string, path: string): string => `${once}:${path}`;
 
 export function mods(s: State, q: QKey, id: Uid, c: QCtx = {}): Applied[] {
   const out: Applied[] = [];
   const u = s.units[id];
   const per = PER_WEAPON.has(q);
+  let shy = false;
   const visit = (en: Entry, own: Uid): void => {
     const ms = en.r.mods[q];
     if (!ms) return;
@@ -157,13 +166,17 @@ export function mods(s: State, q: QKey, id: Uid, c: QCtx = {}): Applied[] {
       if (m.once && u?.used[usedKey(m.once, m.path)]) continue;
       if (m.type && c.e?.ab !== undefined && /^(STR|DEX|INT|SPI)$/.test(m.type) && m.type !== c.e.ab) continue;
       if (m.if && !m.if(e)) continue;
-      out.push({ m, en, c: e });
+      const a: Applied = { m, en, c: e };
+      if (shy && own !== id && helps(a) && spurns(s, id, own, 'bonus')) continue;
+      out.push(a);
     }
   };
   // Nobody in particular (id -1): only the rules of the whole battle speak.
   if (id < 0) { for (const en of globals(s)) visit(en, en.own); return out.length > 1 ? dedupeApplied(out) : out; }
+  const near = auras(s);
+  shy = q !== 'noBoon' && !!ix(s).shy;
   for (const en of entries(s, id)) visit(en, en.own);
-  for (const ref of auras(s)) if (ref.a.rule.mods[q] && auraReaches(s, ref, u)) visit({ ...ref.en, r: ref.a.rule, wi: -1, nat: undefined }, ref.en.u);
+  for (const ref of near) if (ref.a.rule.mods[q] && auraReaches(s, ref, u)) visit({ ...ref.en, r: ref.a.rule, wi: -1, nat: undefined }, ref.en.u);
   for (const en of globals(s)) visit(en, en.own);
   for (const en of zoneEntries(s)) if (en.r.mods[q] && SPACE.inZone(s, u, en.z!)) visit(en, en.own);
   if (out.length > 1) return dedupeApplied(out);
@@ -280,13 +293,16 @@ Object.assign(VOC.member, {
   z: (c, u) => c.s.units[u].z, inPlay: (c, u) => c.s.units[u].at === 'in', id: (_c, u) => u,
 } satisfies typeof VOC.member);
 Object.assign(VOC.atk, {
-  melee: (c) => c.src!.melee, ranged: (c) => c.src!.ranged, thrown: (c) => !!c.src!.thrown, weapon: (c) => c.src!.k === 'attack',
+  melee: (c) => c.src!.melee, ranged: (c) => c.src!.ranged, thrown: (c) => !!c.src!.thrown, weapon: (c) => c.src!.k === 'attack' && !c.src!.v?.natural,
   attack: (c) => c.src!.k === 'attack', power: (c) => c.src!.k === 'power', scroll: (c) => c.src!.k === 'scroll', ability: (c) => c.src!.k === 'ability', item: (c) => c.src!.k === 'item', hazard: (c) => c.src!.k === 'hazard',
   spell: (c) => c.src!.k === 'power' && c.src!.trad === 'arcane', area: (c) => c.src!.area, harmful: (c) => c.src!.harmful, damaging: (c) => c.src!.damaging,
   type: (c) => c.src!.types[0] ?? '', tier: (c) => c.src!.tier ?? 0, trad: (c) => c.src!.trad ?? '', crit: (c) => !!c.src!.crit, tm: (c) => !!c.src!.tm,
   nth: (c) => Number(c.src!.v?.nth ?? 0), reflex: (c) => !!c.src!.v?.reflex, reaction: (c) => !!c.src!.viaReaction, unarmed: (c) => !!c.src!.v?.unarmed, light: (c) => !!c.src!.v?.light,
   total: (c) => Number(c.src!.v?.total ?? 0), base: (c) => Number(c.src!.v?.base ?? 0), dealt: (c) => (c.tgt >= 0 ? c.src!.dealt[c.tgt] ?? 0 : Object.values(c.src!.dealt).reduce((a, b) => a + b, 0)),
-  targets: (c) => c.src!.tg.length, ent: (c) => c.src!.ent, primary: (c) => (c.src!.weapon ?? -1) >= 0 && !c.src!.v?.offhand, offhand: (c) => !!c.src!.v?.offhand, twoHands: (c) => !!c.src!.v?.two,
+  targets: (c) => c.src!.tg.length, ent: (c) => c.src!.ent, primary: (c) => !!c.src!.v?.primary, offhand: (c) => !!c.src!.v?.offhand, twoHands: (c) => !!c.src!.v?.two,
+  twoHanded: (c) => !!c.src!.v?.twoHanded, ab: (c) => c.src!.v?.ab ?? '',
+  at: ((c: ECtx, u: number) => c.src!.tg.includes(u)) as never, dealtTo: ((c: ECtx, u: number) => c.src!.dealt[u] ?? 0) as never, parriedBy: ((c: ECtx, u: number) => ((c.src!.v?.parriedBy as number[] | undefined) ?? []).includes(u)) as never,
+  reacts: ((c: ECtx, id: string) => c.src!.rx.filter((d) => d.r === id || C.reacts.get(d.r)?.rule.ent === id).length) as never,
   physical: (c) => c.src!.types.some((t) => t === 'blunt' || t === 'piercing' || t === 'slashing'), hasType: ((c: ECtx, t: string) => c.src!.types.includes(t as never)) as never,
   trait: ((c: ECtx, t: string) => ((c.src!.v?.traits as string[]) ?? []).includes(t)) as never, metal: (c) => !!c.src!.v?.metal, magical: (c) => !!c.src!.v?.magical, free: (c) => !!c.src!.v?.free, dodged: (c) => (c.tgt >= 0 ? c.src!.dodged[c.tgt] === 1 : false),
   blocked: (c) => c.src!.rx.some((d) => d.k === 'block' && d.for === c.self), parried: (c) => c.src!.rx.some((d) => d.k === 'parry' && d.for === c.self),

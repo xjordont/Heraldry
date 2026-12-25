@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import type { MapSpec, Oddity } from '../../src/data/gen.ts';
 import { TAG } from '../../src/engine/types.ts';
 import type { Sq } from '../../src/engine/types.ts';
-import { assemble, boardIds, isFail, lay, pack, Rnd, verify } from '../../src/setup/mapgen.ts';
+import { assemble, boardIds, isFail, lay, pack, Rnd, setupChoices, verify } from '../../src/setup/mapgen.ts';
 import type { Piece } from '../../src/setup/mapgen.ts';
 import { discCells, KINDS, rectCells, TYPE_NAMES } from '../../src/setup/terrain.ts';
 import { fail, GAME, loadCtx, REPO, writeJson } from '../lib/index.ts';
@@ -87,11 +87,14 @@ const edges = (t: Reader, line: number, re: RegExp, which: 'long' | 'short' | 'a
   if (which === 'any') t.say(line, re, 'long', 'zA|zB', undefined, n, n).say(line, re, 'dist', 'zA', 'zB', n === 24 ? 17 : 25, n === 24 ? 17 : 25); else t.say(line, re, 'span', 'zA|zB', which === 'long' ? 'NS' : 'WE');
 };
 
+/** "Near", with no distance, is within 3" (ruling R-23). A thing 3" or less from an edge has two squares at most between. */
+const NEAR = 3;
+
 const TEXTS: Text[] = [
   { key: 'Greenmark 1', id: 'greenmark-1', climate: 'greenmark', lines: [12021, 12087], read: (t) => {
     t.say(12041, /several Game Trails/, 'count', 't*', undefined, 3).num(12041, /Game Trails \(clear paths, (\d)–(\d)" wide\)/, 'thin', 't*')
       .num(12041, /(\d)–(\d) Tree area/, 'count', 'tree*').num(12041, /(\d)–(\d) Thickets/, 'count', 'thicket*')
-      .num(12041, /\*\*Mud Wallow\*\* marker \((\d)"×(\d)"\)/, 'box', 'wal').say(12041, /near the centre of the battlefield/, 'dist', 'wal', '@centre', undefined, 3)
+      .num(12041, /\*\*Mud Wallow\*\* marker \((\d)"×(\d)"\)/, 'box', 'wal').say(12041, /near the centre of the battlefield/, 'dist', 'wal', '@centre', undefined, NEAR)
       .num(12043, /Boar starts within (\d)" of the Mud Wallow/, 'dist', 'boar', 'wal', 'max').num(12065, /within \*?\*?(\d)"\*?\*? of the Mud Wallow/, 'dist', 'boar', 'wal', 'max')
       .num(12043, /Place (\d) Treasure Chests/, 'count', 'c*', undefined, 'eq').say(12043, /along game trails/, 'near', 'c*', 't*', undefined, 1.5).num(12043, /at least (\d)" apart/, 'dist', 'c*', undefined, 'min')
       .num(12069, /within \*?\*?(\d+)"\*?\*? of a/i, 'near', 'g1', 't*', 'max').num(12069, /at least \*?\*?(\d+)"\*?\*?/, 'dist', 'g1', 'wal', 'min')
@@ -103,9 +106,9 @@ const TEXTS: Text[] = [
       .num(12109, /about (\d+)–(\d+)" diameter/, 'long', 'clr').say(12109, /at the battlefield's centre/, 'dist', 'clr', '@centre', undefined, 0)
       .num(12109, /place (\d) \*\*Standing Stone\*\*/, 'count', 's*', undefined, 'eq').num(12109, /\*\*Standing Stone\*\* markers \((\d)"×(\d)"\)/, 'box', 's*').say(12109, /Within the Clearing/, 'inside', 's*', 'clr')
       .num(12109, /each (\d)–(\d)" apart/, 'dist', 's*').say(12109, /rough triangle/, 'even', 's*', undefined, undefined, 2)
-      .num(12111, /Place (\d) Treasure Chests/, 'count', 'c*', undefined, 'eq').say(12111, /within dense forest sections/, 'inside', 'c*', 'tree*').say(12111, /near different battlefield edges/, 'edge', 'c*', undefined, undefined, 11).num(12111, /at least (\d+)" from any Stone/, 'dist', 'c*', 's*', 'min')
+      .num(12111, /Place (\d) Treasure Chests/, 'count', 'c*', undefined, 'eq').say(12111, /within dense forest sections/, 'inside', 'c*', 'tree*').say(12111, /near different battlefield edges/, 'edges', 'c*', undefined, undefined, NEAR - 1).num(12111, /at least (\d+)" from any Stone/, 'dist', 'c*', 's*', 'min')
       .num(12139, /within \*?\*?(\d+)"/, 'near', 'g1', 's*', 'max').say(12140, /Clearing/, 'inside', 'g2', 'clr').num(12140, /(\d+)"/, 'dist', 'g2', 'rim', 'eq').num(12141, /within \*?\*?(\d+)"/, 'near', 'g3', 'c*', 'max')
-      .num(12143, /(\d)"×(\d)"/, 'box', 'zA|zB');
+      .num(12143, /(\d)"×(\d)"/, 'box', 'zA|zB').say(12143, /the diagonally opposite corner/, 'corners', 'zA|zB');
   } },
   { key: 'Greenmark 3', id: 'greenmark-3', climate: 'greenmark', lines: [12159, 12234], read: (t) => {
     t.num(12179, /about (\d)–(\d)" wide/, 'band', 'trail').say(12179, /full length of the battlefield from one short edge to the other/, 'span', 'trail', 'NS')
@@ -124,18 +127,18 @@ const TEXTS: Text[] = [
       .num(12256, /(\d)–(\d) Tree area/, 'count', 'tree*').say(12256, /along the ravine edges on higher ground/, 'dist', 'tree*', 'rav', 1, 4)
       .num(12258, /the printed number is \*\*(\d)\*\*/, 'count', 'b*', undefined, 'eq').say(12258, /inside different Webbed Sections within the Ravine/, 'split', 'b*', 'w*').num(12258, /at least \*\*(\d)"\*\* apart/, 'dist', 'b*', undefined, 'min').say(12258, /first Bundle in the central Webbed Section/, 'inside', 'b1', 'w1')
       .num(12258, /Place (\d) Treasure Chests/, 'count', 'c*', undefined, 'eq').say(12258, /on higher ground overlooking the Ravine/, 'dist', 'c*', 'rav', 1, 3).num(12258, /at least (\d)" from any battlefield edge/, 'edge', 'c*', undefined, 'min')
-      .num(12279, /within (\d)" of the central Silk Bundle/, 'dist', 'boss', 'b1', 'max').num(12279, /within (\d)" of the Broodmother/, 'dist', 't1|t2', 'boss', 'max').say(12279, /in a Webbed Section near a second Silk Bundle/, 'inside', 't3|t4', 'w2').say(12283, /on high ground overlooking the Ravine/, 'dist', 'g1', 'rav', 1, 3);
+      .num(12279, /within (\d)" of the central Silk Bundle/, 'dist', 'boss', 'b1', 'max').num(12279, /within (\d)" of the Broodmother/, 'dist', 't1|t2', 'boss', 'max').say(12279, /in a Webbed Section near a second Silk Bundle/, 'inside', 't3|t4', 'w2').say(12279, /near a second Silk Bundle/, 'dist', 't3|t4', 'b2', undefined, NEAR).say(12283, /on high ground overlooking the Ravine/, 'dist', 'g1', 'rav', 1, 3);
     edges(t, 12285, /short battlefield edge/, 'short', /within \*?\*?(\d)"/);
   } },
   { key: 'Greenmark 5', id: 'greenmark-5', climate: 'greenmark', lines: [12307, 12383], read: (t) => {
     t.num(12327, /(\d)–(\d) Tree area/, 'count', 'tree*').num(12327, /(\d)–(\d) Undergrowth patches/, 'count', 'ug*').num(12327, /\(about (\d)"×(\d)", \*\*Cover Terrain\*\*\)/, 'box', 'camp').say(12327, /\*\*Cover Terrain\*\*/, 'terrain', 'camp', 'cover')
       .num(12327, /at least (\d)" from any battlefield edge/, 'edge', 'camp', undefined, 'min').num(12329, /Place (\d) \*\*Clue\*\*/, 'count', 'k*', undefined, 'eq').say(12329, /in open areas/, 'terrain', 'k*', 'open').num(12329, /at least (\d)" from each other/, 'dist', 'k*', undefined, 'min').num(12329, /at least (\d)" from the Bandit Camp/, 'dist', 'k*', 'camp', 'min')
       .num(12329, /Place (\d) Treasure Chests/, 'count', 'c*', undefined, 'eq').say(12329, /hidden/, 'terrain', 'c*', 'cover').num(12329, /at least (\d)" from any Clue/, 'dist', 'c*', 'k*', 'min')
-      .num(12357, /within \*?\*?(\d+)"/, 'dist', 'g1', 'k1', 'max').num(12358, /within \*?\*?(\d+)"/, 'dist', 'g2', 'k2', 'max').num(12359, /(\d+)"/, 'dist', 'g3', 'campc', 'eq').num(12361, /(\d)"×(\d)"/, 'box', 'zA|zB');
+      .num(12357, /within \*?\*?(\d+)"/, 'dist', 'g1', 'k1', 'max').num(12358, /within \*?\*?(\d+)"/, 'dist', 'g2', 'k2', 'max').num(12359, /(\d+)"/, 'dist', 'g3', 'campc', 'eq').num(12361, /(\d)"×(\d)"/, 'box', 'zA|zB').say(12361, /opposite corner zones/, 'corners', 'zA|zB');
   } },
   { key: 'Greenmark 6', id: 'greenmark-6', climate: 'greenmark', lines: [12385, 12470], read: (t) => {
     t.num(12410, /\((\d)–(\d)" diameter/, 'long', 'tree').say(12410, /\*\*Blocking Terrain\*\*/, 'terrain', 'tree', 'blocking').say(12410, /at the battlefield's centre/, 'dist', 'tree', '@centre', undefined, 0)
-      .num(12410, /within \*\*(\d)"\*\* of the Mother Tree is the "Sacred Grove"/, 'dist', 'grove', 'tree', 'max').say(12410, /\*\*Cover Terrain\*\*, \*\*Natural\*\*/, 'terrain', 'c*|tot|ent', 'cover+natural')
+      .num(12410, /within \*\*(\d)"\*\* of the Mother Tree is the "Sacred Grove"/, 'dist', 'grove', 'tree', 'max').say(12410, /\*\*Cover Terrain\*\*, \*\*Natural\*\*/, 'terrain', 'c*|tot|ent', 'cover+natural').say(12410, /\*\*Cover Terrain\*\*, \*\*Natural\*\*/, 'terrain', 'grove', 'cover+natural')
       .num(12410, /(\d)–(\d) Tree area/, 'count', 'trees*').num(12410, /(\d)–(\d) Undergrowth patches/, 'count', 'ug*').say(12410, /on the rest of the battlefield/, 'outside', 'trees*|ug*', 'grove')
       .say(12412, /adjacent to the Old Growth Treant/, 'touch', 'tot', 'ent').say(12412, /at the Mother Tree/, 'touch', 'tot', 'tree').say(12437, /at the Mother Tree/, 'touch', 'ent', 'tree')
       .num(12412, /Place (\d) Treasure Chests/, 'count', 'c*', undefined, 'eq').say(12412, /at the outer edge of the Sacred Grove/, 'dist', 'c*', 'tree', 5.5, 6).say(12412, /evenly spaced/, 'even', 'c*', undefined, undefined, 2)
@@ -144,7 +147,7 @@ const TEXTS: Text[] = [
   } },
   { key: 'Ashlands 1', id: 'ashlands-1', climate: 'ashlands', lines: [12474, 12540], read: (t) => {
     t.num(12494, /\*\*Collapsed Dome\*\* ruin \((\d)"×(\d)"\)/, 'box', 'dome').say(12494, /at the battlefield's centre/, 'dist', 'dome', '@centre', undefined, 0).num(12494, /(\d)–(\d) broken wall sections/, 'count', 'w*').num(12494, /(\d)–(\d) rubble fields/, 'count', 'ru*').say(12494, /surrounding it/, 'dist', 'w*|ru*', 'dome', 1, 10)
-      .num(12494, /Place (\d) raised "Observation Platforms"/, 'count', 'p*', undefined, 'eq').num(12494, /"Observation Platforms" \((\d)"×(\d)"/, 'box', 'p*').num(12494, /(\d)" high/, 'elev', 'p*', undefined, 'eq').say(12494, /near opposite corners of the central ruin/, 'dist', 'p*', 'dome', 1, 6).num(12494, /at least (\d+)" from each other/, 'dist', 'p*', undefined, 'min')
+      .num(12494, /Place (\d) raised "Observation Platforms"/, 'count', 'p*', undefined, 'eq').num(12494, /"Observation Platforms" \((\d)"×(\d)"/, 'box', 'p*').num(12494, /(\d)" high/, 'elev', 'p*', undefined, 'eq').say(12494, /near opposite corners of the central ruin/, 'dist', 'p*', 'dome', 1, NEAR).say(12494, /opposite corners of the central ruin/, 'corners', 'p*', 'dome').num(12494, /at least (\d+)" from each other/, 'dist', 'p*', undefined, 'min')
       .num(12494, /Mark (\d) \*\*Unstable Floor\*\*/, 'count', 'u*', undefined, 'eq').say(12494, /on the floor inside the dome/, 'inside', 'u*', 'dome').num(12494, /each at least (\d)" apart/, 'dist', 'u*', undefined, 'min')
       .say(12498, /on a central pedestal inside the dome/, 'inside', 'lens', 'dome').say(12498, /central pedestal/, 'dist', 'lens', '@centre', undefined, 0).num(12499, /Place (\d) \*\*Bronze Orrery Fragment\*\*/, 'count', 'or*', undefined, 'eq').say(12499, /in separate ruin alcoves outside the dome/, 'each', 'or*', 'al*', 1, 1).say(12499, /outside the dome/, 'outside', 'or*', 'dome')
       .say(12500, /one on each raised Observation Platform/, 'each', 'pc*', 'p*', 1, 1).num(12500, /Place (\d) Treasure Chests/, 'count', 'pc*', undefined, 'eq').say(12521, /inside the Collapsed Dome/, 'inside', 'sen', 'dome').num(12521, /within \*\*(\d)"\*\* of the Star Lens pedestal/, 'dist', 'sen', 'lens', 'max')
@@ -160,8 +163,8 @@ const TEXTS: Text[] = [
   } },
   { key: 'Ashlands 3', id: 'ashlands-3', climate: 'ashlands', lines: [12616, 12669], read: (t) => {
     t.num(12636, /(\d)–(\d) ruined wall sections/, 'count', 'wl*').num(12636, /(\d)–(\d) rocky outcrops/, 'count', 'oc*').num(12636, /\((\d)"×(\d)" flat area/, 'box', 'ruin').say(12636, /flat area, \*\*Open Terrain\*\*/, 'terrain', 'ruin', 'open').say(12636, /near the battlefield centre/, 'dist', 'ruin', '@centre', undefined, 1)
-      .num(12636, /Mark (\d) separate \*\*Unstable Ground\*\*/, 'count', 'uz*', undefined, 'eq').num(12636, /zones \((\d)"×(\d)" each\)/, 'box', 'uz*').say(12636, /near the Central Ruin/, 'dist', 'uz*', 'ruin', 1, 12).num(12636, /at least (\d)" apart/, 'dist', 'uz*', undefined, 'min')
-      .num(12646, /within (\d)" of one Unstable Ground zone/, 'dist', 'g1', 'uz1', 'max').num(12647, /within (\d)" of a different Unstable Ground zone/, 'dist', 'g2', 'uz3', 'max').say(12648, /patrolling the Central Ruin footprint/, 'inside', 'g3', 'ruin').num(12651, /\((\d)"×(\d)"\)/, 'box', 'zA|zB').say(12665, /either battlefield edge that does not touch their party's deployment corner/, 'outside', 'xa', 'zA', undefined, undefined).say(12665, /either battlefield edge that does not touch their party's deployment corner/, 'outside', 'xb', 'zB');
+      .num(12636, /Mark (\d) separate \*\*Unstable Ground\*\*/, 'count', 'uz*', undefined, 'eq').num(12636, /zones \((\d)"×(\d)" each\)/, 'box', 'uz*').say(12636, /near the Central Ruin/, 'dist', 'uz*', 'ruin', 1, NEAR).num(12636, /at least (\d)" apart/, 'dist', 'uz*', undefined, 'min')
+      .num(12646, /within (\d)" of one Unstable Ground zone/, 'dist', 'g1', 'uz1', 'max').num(12647, /within (\d)" of a different Unstable Ground zone/, 'dist', 'g2', 'uz3', 'max').say(12648, /patrolling the Central Ruin footprint/, 'inside', 'g3', 'ruin').num(12651, /\((\d)"×(\d)"\)/, 'box', 'zA|zB').say(12651, /opposite corner zones/, 'corners', 'zA|zB').say(12665, /either battlefield edge that does not touch their party's deployment corner/, 'outside', 'xa', 'zA', undefined, undefined).say(12665, /either battlefield edge that does not touch their party's deployment corner/, 'outside', 'xb', 'zB');
   } },
   { key: 'Ashlands 4', id: 'ashlands-4', climate: 'ashlands', lines: [12671, 12749], read: (t) => {
     t.num(12691, /"Archive Hall" \(\d"×(\d)"\)/, 'short', 'hall', undefined, 'eq').num(12691, /"Archive Hall" \((\d)"×\d"\)/, 'long', 'hall', undefined, 'eq').say(12691, /Place a central "Archive Hall"/, 'dist', 'hall', '@centre', undefined, 0).num(12691, /with (two) side chambers/, 'count', 'ch*', undefined, 'eq').num(12691, /(\d)–(\d) book stacks/, 'count', 'sh*').num(12691, /Place (\d) \*\*Dust Hazard\*\*/, 'count', 'dh*', undefined, 'eq').say(12691, /in separate corridors leading to the central hall/, 'split', 'dh*', 'co1|co2|co3|co4')
@@ -171,7 +174,7 @@ const TEXTS: Text[] = [
   } },
   { key: 'Ashlands 5', id: 'ashlands-5', climate: 'ashlands', lines: [12751, 12823], read: (t) => {
     t.num(12776, /(\d)–(\d) broken statue bases/, 'count', 'st*').say(12776, /central nave with 4–6 broken statue bases/, 'inside', 'st*', 'nave').num(12776, /(\d) side aisles/, 'count', 'ai*', undefined, 'eq').say(12776, /raised altar platform/, 'elev', 'alt', undefined, 2, 2).say(12776, /at the far end of the nave/, 'inside', 'alt', 'nave').num(12776, /(\d)–(\d) rubble fields/, 'count', 'ru*').num(12776, /(\d) hanging curtain/, 'count', 'cu*', undefined, 'eq').say(12776, /\*\*Cover Terrain\*\*/, 'terrain', 'cu*', 'cover')
-      .say(12780, /on the altar platform/, 'inside', 'rel', 'alt').num(12781, /Place (\d) \*\*Saintly Bone Fragment\*\*/, 'count', 'bf*', undefined, 'eq').say(12781, /in separate side aisles/, 'each', 'bf*', 'ai*', 1, 1).num(12782, /Place (\d) Treasure Chests/, 'count', 'c*', undefined, 'eq').say(12782, /near the rear of the nave/, 'inside', 'c*', 'nave').say(12782, /near the rear of the nave/, 'dist', 'c*', 'alt', 15)
+      .say(12780, /on the altar platform/, 'inside', 'rel', 'alt').num(12781, /Place (\d) \*\*Saintly Bone Fragment\*\*/, 'count', 'bf*', undefined, 'eq').say(12781, /in separate side aisles/, 'each', 'bf*', 'ai*', 1, 1).num(12782, /Place (\d) Treasure Chests/, 'count', 'c*', undefined, 'eq').say(12782, /near the rear of the nave/, 'inside', 'c*', 'nave').say(12782, /near the rear of the nave/, 'dist', 'c*', 'rear', undefined, NEAR)
       .say(12799, /adjacent to the altar/, 'touch', 'rv1|rv2', 'alt').say(12803, /in the left side aisle/, 'inside', 'g1', 'ai1').say(12804, /in the right side aisle/, 'inside', 'g2', 'ai2');
     edges(t, 12806, /opposite long battlefield edges/, 'long', /within \*\*(\d)"\*\*/);
   } },
@@ -185,37 +188,38 @@ const TEXTS: Text[] = [
   { key: 'Undermarches 1', id: 'undermarches-1', climate: 'undermarches', lines: [12926, 12990], read: (t) => {
     t.num(12946, /formed by (\d)–(\d) Cave Wall sections/, 'count', 'cw*').num(12946, /Create (two) "Main Caverns"/, 'count', 'mc*', undefined, 'eq').num(12946, /"Main Caverns" \((\d)"×(\d)" each\)/, 'box', 'mc*').num(12946, /narrow passages \((\d)–(\d)" wide\)/, 'thin', 'pas*|tu*').say(12946, /connected by narrow passages/, 'touch', 'pas*', 'mid')
       .num(12946, /(\d)–(\d) Stalagmite Cluster/, 'count', 'sg*').num(12946, /(\d)–(\d) \*\*Glowing Fungi Patch\*\*/, 'count', 'fu*').num(12948, /Place (\d) \*\*Crystal Node\*\*/, 'count', 'n*', undefined, 'eq').say(12948, /one in each Main Cavern/, 'each', 'n*', 'mc*', 1, 1).say(12948, /one at the midpoint between the two Main Caverns/, 'dist', 'n0', 'mc1|mc2', 5.5, 9).say(12948, /remaining two in tunnels or alcoves/, 'outside', 'n3|n4', 'mc1|mc2|mid')
-      .num(12948, /Place (\d) Treasure Chests/, 'count', 'c*', undefined, 'eq').say(12948, /in separate alcoves/, 'each', 'c*', 'al*', 1, 1).num(12968, /within (\d)" of the central Crystal Node/, 'dist', 'boss', 'n0', 'max').num(12972, /within (\d)" of one Crystal Node/, 'near', 'g1', 'n1|n2|n3|n4', 'max').say(12973, /at a narrow tunnel chokepoint/, 'inside', 'g2', 'pas*|tu*').num(12976, /\((\d)"×(\d)"\)/, 'box', 'zA|zB');
+      .num(12948, /Place (\d) Treasure Chests/, 'count', 'c*', undefined, 'eq').say(12948, /in separate alcoves/, 'each', 'c*', 'al*', 1, 1).num(12968, /within (\d)" of the central Crystal Node/, 'dist', 'boss', 'n0', 'max').num(12972, /within (\d)" of one Crystal Node/, 'near', 'g1', 'n1|n2|n3|n4', 'max').say(12973, /at a narrow tunnel chokepoint/, 'inside', 'g2', 'pas*|tu*').num(12976, /\((\d)"×(\d)"\)/, 'box', 'zA|zB').say(12976, /opposite corner zones/, 'corners', 'zA|zB');
   } },
   { key: 'Undermarches 2', id: 'undermarches-2', climate: 'undermarches', lines: [12992, 13060], read: (t) => {
     t.num(13012, /A large "Chasm" \((\d)" wide\)/, 'short', 'chasm', undefined, 'eq').say(13012, /bisects the battlefield from one long edge to the other/, 'span', 'chasm', 'WE').say(13012, /bisects the battlefield/, 'dist', 'chasm', '@centre', undefined, 0).num(13012, /(\d)–(\d) narrow \(1" wide\)/, 'count', 'l*').num(13012, /narrow \((\d)" wide\)/, 'thin', 'l*', undefined, 'max').num(13014, /each gap is (\d)–(\d) empty squares/, 'gaps', 'l*').num(13012, /Mark (\d)–(\d) of these ledges as "Crumbling"/, 'kind', 'l*', 'weakledge')
-      .num(13016, /(\d)" from the first ledge/, 'dist', 'map', 'l1', 'eq').num(13016, /(\d)" from the last ledge/, 'near', 'stn', 'l*', 'eq').num(13016, /Place (\d) Treasure Chests/, 'count', 'c*', undefined, 'eq').say(13016, /in alcoves on both sides of the Chasm/, 'each', 'c*', 'al*', 1, 1)
-      .say(13038, /near the first half of the Ledges/, 'dist', 'w1', 'l1', undefined, 3).say(13038, /one near the second half/, 'near', 'w2', 'l*', undefined, 3).say(13042, /near the Cartographer's Stone/, 'dist', 'g1', 'stn', undefined, 3).num(13044, /within (\d)" of that edge/, 'short', 'zs', undefined, 'eq').say(13044, /along the same short battlefield edge/, 'span', 'zs', 'WE');
+      .num(13016, /(\d)" from the first ledge/, 'dist', 'map', 'l1', 'eq').num(13016, /(\d)" from the last ledge/, 'near', 'stn', 'l*', 'eq').num(13016, /Place (\d) Treasure Chests/, 'count', 'c*', undefined, 'eq').say(13016, /in alcoves on both sides of the Chasm/, 'each', 'c*', 'al*', 1, 1).say(13016, /at least one on each side/, 'sides', 'c*', 'chasm', 1)
+      .say(13038, /near the first half of the Ledges/, 'dist', 'w1', 'l1', undefined, NEAR).say(13038, /one near the second half/, 'near', 'w2', 'l*', undefined, NEAR).say(13042, /near the Cartographer's Stone/, 'dist', 'g1', 'stn', undefined, NEAR).num(13044, /within (\d)" of that edge/, 'short', 'zs', undefined, 'eq').say(13044, /along the same short battlefield edge/, 'span', 'zs', 'WE');
   } },
   { key: 'Undermarches 3', id: 'undermarches-3', climate: 'undermarches', lines: [13062, 13125], read: (t) => {
     t.num(13082, /(\d)–(\d) Cavern Pockets/, 'count', 'po*').num(13082, /Cavern Pockets \((\d)–(\d)" across\)/, 'long', 'po*').num(13082, /(\d)–(\d) Unstable Support Beam markers/, 'count', 'bm*').say(13082, /\*\*Impassable Terrain\*\*/, 'terrain', 'bm*', 'impassable').num(13082, /(\d)–(\d) Loose Rubble patches/, 'count', 'ru*').say(13082, /perpendicular to the Main Exit are \*\*Collapsed Tunnel\*\* edges and are \*\*Blocking Terrain\*\*/, 'terrain', 'cw|ce', 'blocking').say(13082, /perpendicular to the Main Exit are \*\*Collapsed Tunnel\*\* edges/, 'edge', 'cw|ce', undefined, undefined, 0)
-      .num(13084, /Place (\d) Gemstone Vein/, 'count', 'v*', undefined, 'eq').say(13084, /in separate Cavern Pockets or at dead ends of side tunnels/, 'split', 'v*', 'po*|de*').say(13084, /near a Loose Rubble patch/, 'near', 'c1', 'ru*', undefined, 3).say(13106, /near one Gemstone Vein/, 'near', 'g1', 'v*', undefined, 3).say(13107, /in a tunnel leading toward the Main Exit/, 'inside', 'g2', 'ts1|ts2')
+      .num(13084, /Place (\d) Gemstone Vein/, 'count', 'v*', undefined, 'eq').say(13084, /in separate Cavern Pockets or at dead ends of side tunnels/, 'split', 'v*', 'po*|de*').say(13084, /near a Loose Rubble patch/, 'near', 'c1', 'ru*', undefined, NEAR).say(13106, /near one Gemstone Vein/, 'near', 'g1', 'v*', undefined, NEAR).say(13107, /in a tunnel leading toward the Main Exit/, 'inside', 'g2', 'ts1|ts2')
       .num(13109, /central (\d)"×(\d)" Safe Zone/, 'box', 'zs').say(13109, /within a central 8"×8" Safe Zone/, 'dist', 'zs', '@centre', undefined, 0);
   } },
   { key: 'Undermarches 4', id: 'undermarches-4', climate: 'undermarches', lines: [13127, 13231], read: (t) => {
     t.num(13151, /Place (\d)–(\d) Guard Towers/, 'count', 't*').num(13151, /Guard Towers \((\d)" high/, 'elev', 't*', undefined, 'eq').say(13151, /connected by low defensive walls/, 'terrain', 'lw*', 'impassable').num(13151, /Command Tent \((\d)"×(\d)"\)/, 'box', 'tent').say(13151, /one central Command Tent/, 'dist', 'tent', '@centre', undefined, 1).say(13151, /\*\*Blocking Terrain\*\* walls/, 'terrain', 'tentw', 'blocking').say(13151, /an \*\*Open Terrain\*\* floor/, 'terrain', 'tent', 'open').say(13151, /an open entrance/, 'touch', 'tentd', 'tent').say(13151, /around the battlefield centre/, 'dist', 't*', '@centre', undefined, 12)
-      .say(13153, /inside the Command Tent/, 'inside', 'pl', 'tent').num(13153, /Place (\d) Treasure Chests/, 'count', 'c*', undefined, 'eq').say(13153, /inside two different Guard Towers/, 'split', 'c*', 't*').say(13205, /in the Command Tent/, 'inside', 'cmd', 'tent').say(13205, /one on each of two different Guard Towers/, 'split', 'gd*', 't*').say(13209, /in a dark passage leading to the outpost/, 'inside', 'g1', 'da*').num(13212, /\((\d)"×(\d)"\)/, 'box', 'zA|zB');
+      .say(13153, /inside the Command Tent/, 'inside', 'pl', 'tent').num(13153, /Place (\d) Treasure Chests/, 'count', 'c*', undefined, 'eq').say(13153, /inside two different Guard Towers/, 'split', 'c*', 't*').say(13205, /in the Command Tent/, 'inside', 'cmd', 'tent').say(13205, /one on each of two different Guard Towers/, 'split', 'gd*', 't*').say(13209, /in a dark passage leading to the outpost/, 'inside', 'g1', 'da*').num(13212, /\((\d)"×(\d)"\)/, 'box', 'zA|zB').say(13212, /opposite corner zones/, 'corners', 'zA|zB');
   } },
   { key: 'Undermarches 5', id: 'undermarches-5', climate: 'undermarches', lines: [13233, 13304], read: (t) => {
-    t.num(13258, /(\d)–(\d)" wide\)/, 'band', 'pas').say(13258, /runs from one short battlefield edge to the other/, 'span', 'pas', 'NS').say(13258, /walled on both sides by \*\*Blocking Terrain\*\*/, 'terrain', 'wl*', 'blocking').num(13258, /Place (\d) \*\*Font of Light\*\*/, 'count', 'f*', undefined, 'eq').say(13258, /in separate side alcoves/, 'split', 'f*', 'al*').say(13258, /distributed as evenly as possible along the length/, 'dist', 'f*', undefined, 7, 26)
+    t.num(13258, /(\d)–(\d)" wide\)/, 'band', 'pas').say(13258, /runs from one short battlefield edge to the other/, 'span', 'pas', 'NS').say(13258, /walled on both sides by \*\*Blocking Terrain\*\*/, 'terrain', 'wl*', 'blocking').num(13258, /Place (\d) \*\*Font of Light\*\*/, 'count', 'f*', undefined, 'eq').say(13258, /in separate side alcoves/, 'split', 'f*', 'al*').say(13258, /distributed as evenly as possible along the length/, 'spread', 'f*', 'pas', undefined, 1)
       .num(13260, /at least (\d+)" from Party A's deployment edge/, 'edge', 'hs', 'NS', 'min').num(13260, /at least (\d+)" from Party A's deployment edge/, 'dist', 'hs', 'zA', 'min').num(13260, /Place (\d) Treasure Chests/, 'count', 'c*', undefined, 'eq').say(13260, /in side alcoves that do not contain a Font of Light/, 'inside', 'c*', 'al4|al5').num(13278, /within (\d)" of the Heart of Shadow/, 'dist', 'sh', 'hs', 'max')
       .say(13282, /in a Deep Shadow section of the Under Passage/, 'inside', 'g1', 'pas').num(13283, /within (\d)" of one Font of Light/, 'near', 'g2', 'f*', 'max').say(13285, /the end of the Under Passage farther from the Heart/, 'nearer', 'hs', 'zB|zA');
     edges(t, 13285, /one short battlefield edge/, 'short', /within \*\*(\d)"\*\*/);
   } },
   { key: 'Undermarches 6', id: 'undermarches-6', climate: 'undermarches', lines: [13306, 13408], read: (t) => {
     t.num(13331, /\*\*Binding Circle\*\* \((\d)" diameter/, 'long', 'bc', undefined, 'eq').say(13331, /central cavern containing/, 'dist', 'bc', '@centre', undefined, 0).num(13331, /Place (\d) \*\*Shadow Orb\*\*/, 'count', 'o*', undefined, 'eq').num(13331, /each within (\d)" of its edge/, 'dist', 'o*', 'bc', 'max').say(13331, /evenly spaced/, 'even', 'o*', undefined, undefined, 1.5).say(13331, /around the \*\*Binding Circle\*\*/, 'outside', 'o*', 'bc').say(13331, /to smaller side caverns via tunnels/, 'count', 'sc*', undefined, 2)
-      .num(13335, /Place (\d) Treasure Chests/, 'count', 'c*', undefined, 'eq').say(13335, /in side caverns/, 'each', 'c*', 'sc*', 1, 1).say(13357, /in the \*\*Binding Circle\*\*/, 'inside', 'sc', 'bc').num(13361, /within (\d)" of the \*\*Binding Circle\*\*/, 'dist', 'g1', 'bc', 'max').say(13362, /in an approach tunnel to the central cavern/, 'inside', 'g2', 'tu*');
+      .num(13335, /Place (\d) Treasure Chests/, 'count', 'c*', undefined, 'eq').say(13335, /in side caverns/, 'each', 'c*', 'sc*', 1, 1).say(13357, /in the \*\*Binding Circle\*\*/, 'inside', 'sc', 'bc').num(13361, /within (\d)" of the \*\*Binding Circle\*\*/, 'dist', 'g1', 'bc', 'max').say(13362, /in an approach tunnel to the central cavern/, 'inside', 'g2', 'tu*')
+      .say(13331, /The central cavern and tunnels are in \*\*Deep Darkness\*\*/, 'inside', 'cav|cavr|bc|tu*|ex*', 'dark').say(13331, /The central cavern and tunnels are in \*\*Deep Darkness\*\*/, 'outside', 'dark', 'enA|enB|sc1|sc2');
     edges(t, 13364, /one short battlefield edge/, 'short', /within \*\*(\d)"\*\*/);
   } },
   { key: 'Pale City 1', id: 'pale-city-1', climate: 'pale-city', lines: [13412, 13462], read: (t) => {
     t.num(13432, /(\d+)–(\d+) wall sections/, 'count', 'wl*').num(13432, /(\d)–(\d) larger building footprints/, 'count', 'bd*').say(13432, /scattered rubble/, 'count', 'ru*', undefined, 2).say(13432, /rubble and ice/, 'count', 'ic*', undefined, 2).say(13432, /elevated positions/, 'elev', 'up*', undefined, 2, 2)
       .num(13434, /the printed number is \*\*(\d)\*\*/, 'count', 'c*', undefined, 'eq').num(13434, /at least (\d)" apart/, 'dist', 'c*', undefined, 'min').num(13434, /at least (\d)" from any deployment zone/, 'dist', 'c*', 'zA|zB', 'min')
-      .num(13448, /at least \*\*(\d)"\*\* from every Chest/, 'dist', 'g*', 'c*', 'min').num(13448, /at least \*\*(\d)"\*\* from any Hero deployment zone/, 'dist', 'g*', 'zA|zB', 'min').num(13450, /\((\d)"×(\d)"\)/, 'box', 'zA|zB');
+      .num(13448, /at least \*\*(\d)"\*\* from every Chest/, 'dist', 'g*', 'c*', 'min').num(13448, /at least \*\*(\d)"\*\* from any Hero deployment zone/, 'dist', 'g*', 'zA|zB', 'min').num(13450, /\((\d)"×(\d)"\)/, 'box', 'zA|zB').say(13450, /opposite corner zones/, 'corners', 'zA|zB');
   } },
   { key: 'Pale City 2', id: 'pale-city-2', climate: 'pale-city', lines: [13464, 13532], read: (t) => {
     t.num(13484, /(\d)–(\d) ruined, ice-covered building footprints/, 'count', 'bd*|lab').num(13484, /the Laboratory \(about (\d)"×(\d)"\)/, 'box', 'lab').num(13484, /Scatter (\d)–(\d) Ice Barricades/, 'count', 'ib*|fd*').say(13484, /The exposed ground is \*\*Slippery Terrain\*\*/, 'terrain', 'g1', 'open+slippery')
@@ -225,7 +229,7 @@ const TEXTS: Text[] = [
   } },
   { key: 'Pale City 3', id: 'pale-city-3', climate: 'pale-city', lines: [13534, 13601], read: (t) => {
     t.num(13554, /with (one) Grand Hall/, 'count', 'hall', undefined, 'eq').num(13554, /(\d) Burial Crypts/, 'count', 'cr1|cr2|gc', undefined, 'eq').num(13554, /exactly \*\*(\d) Stone Sarcophagus\*\*/, 'count', 'sa*', undefined, 'eq').say(13554, /patches of Cracked Icy Floor \(\*\*Slippery Terrain\*\*\)/, 'terrain', 'ic*', 'open+slippery').say(13554, /the noticeably larger Grand Crypt/, 'long', 'gc', undefined, 10).say(13554, /3 Burial Crypts, one of which is the noticeably larger/, 'long', 'cr1|cr2', undefined, undefined, 8)
-      .say(13556, /in the Grand Hall/, 'inside', 'tc', 'hall').say(13585, /near the entrance/, 'near', 'g1', 'dw*', undefined, 4).say(13587, /outside the mausoleum/, 'outside', 'zA|zB', 'mau');
+      .say(13556, /in the Grand Hall/, 'inside', 'tc', 'hall').say(13585, /near the entrance/, 'near', 'g1', 'dw*', undefined, NEAR).say(13587, /outside the mausoleum/, 'outside', 'zA|zB', 'mau');
     edges(t, 13587, /opposite short battlefield edges/, 'short', /within \*\*(\d)"\*\*/);
   } },
   { key: 'Pale City 4', id: 'pale-city-4', climate: 'pale-city', lines: [13603, 13661], read: (t) => {
@@ -235,11 +239,11 @@ const TEXTS: Text[] = [
   } },
   { key: 'Pale City 5', id: 'pale-city-5', climate: 'pale-city', lines: [13663, 13737], read: (t) => {
     t.num(13683, /\(about (\d+)"×(\d+)"\)/, 'box', 'lair').say(13683, /central Ice Cavern Lair/, 'dist', 'lair', '@centre', undefined, 0).say(13683, /whose floor is \*\*Slippery Terrain\*\*/, 'terrain', 'hd', 'open+slippery').say(13683, /several large Ice Pillars/, 'count', 'pl*', undefined, 3).say(13683, /Ice Pillars \(\*\*Blocking Terrain\*\*\)/, 'terrain', 'pl*', 'blocking').say(13683, /Frozen tunnel approaches connect the lair/, 'touch', 'tn1|tn2|tn3|tn4', 'lair')
-      .say(13685, /in the centre of the lair/, 'dist', 'wyr', '@centre', undefined, 0).num(13685, /within (\d)" of the Wyrm/, 'dist', 'hd', 'wyr', 'max').num(13685, /Place (\d) Treasure Chests/, 'count', 'c*', undefined, 'eq').say(13685, /in tunnel side chambers/, 'each', 'c*', 'sc*', 1, 1).say(13714, /in a tunnel approach/, 'inside', 'g1', 'tn*').say(13715, /near one Treasure Chest/, 'near', 'g2', 'c*', undefined, 3);
+      .say(13685, /in the centre of the lair/, 'dist', 'wyr', '@centre', undefined, 0).num(13685, /within (\d)" of the Wyrm/, 'dist', 'hd', 'wyr', 'max').num(13685, /Place (\d) Treasure Chests/, 'count', 'c*', undefined, 'eq').say(13685, /in tunnel side chambers/, 'each', 'c*', 'sc*', 1, 1).say(13714, /in a tunnel approach/, 'inside', 'g1', 'tn*').say(13715, /near one Treasure Chest/, 'near', 'g2', 'c*', undefined, NEAR);
     edges(t, 13717, /opposite battlefield edges/, 'any', /within \*\*(\d)"\*\*/);
   } },
   { key: 'Pale City 6', id: 'pale-city-6', climate: 'pale-city', lines: [13739, 13813], read: (t) => {
-    t.num(13764, /with (one) central throne chamber/, 'count', 'tc', undefined, 'eq').say(13764, /central throne chamber/, 'dist', 'tc', '@centre', undefined, 0).num(13764, /(\d) side chambers/, 'count', 'sc*', undefined, 'eq').num(13764, /Place (\d)–(\d) ice walls or frozen pillars/, 'count', 'iw*|ip*').say(13764, /The ground is \*\*Slippery Terrain\*\*/, 'terrain', 'g1|c1|c2', 'open+slippery')
+    t.num(13764, /with (one) central throne chamber/, 'count', 'tc', undefined, 'eq').say(13764, /central throne chamber/, 'dist', 'tc', '@centre', undefined, 0).num(13764, /(\d) side chambers/, 'count', 'sc*', undefined, 'eq').num(13764, /Place (\d)–(\d) ice walls or frozen pillars/, 'count', 'iw*|ip*').say(13764, /The ground is \*\*Slippery Terrain\*\*/, 'ground', undefined, 'slippery')
       .say(13766, /begins on the Ice Throne/, 'inside', 'mag', 'thr').num(13766, /Place (\d) Treasure Chests/, 'count', 'c*', undefined, 'eq').say(13766, /in side chambers/, 'each', 'c*', 'sc*', 1, 1).num(13785, /maximum (\d) total/, 'count', 'mep*', undefined, 'eq').num(13785, /within (\d)" of them/, 'dist', 'mep*', 'mag', 'max').say(13789, /in the outer corridors/, 'inside', 'g1', 'co');
     edges(t, 13791, /opposite short battlefield edges/, 'short', /within \*\*(\d)"\*\*/);
   } },
@@ -256,28 +260,28 @@ const TEXTS: Text[] = [
   } },
   { key: 'Sun-Drowned 3', id: 'sun-drowned-3', climate: 'sun-drowned', lines: [13949, 14015], read: (t) => {
     t.num(13969, /(\d)–(\d) wall sections forming small chambers/, 'count', 'cb1w|cb2w|cb3w|al1w|wl*').num(13969, /Grand Hall \(about (\d)"×(\d+)"\)/, 'box', 'hall').num(13969, /Scatter (\d)–(\d) Fallen Pillars/, 'count', 'fp*').say(13969, /patches of Deep Sand/, 'terrain', 'ds*', 'open+difficult')
-      .num(13971, /Place (\d) Royal Sarcophagus/, 'count', 'sa*', undefined, 'eq').say(13971, /in separate chambers/, 'each', 'sa*', 'cb*', 1, 1).say(13971, /in an alcove/, 'inside', 'tc', 'al1').say(13994, /guarding the Royal Sarcophagus nearest the battlefield centre/, 'near', 'th', 'sa*', undefined, 2).say(13998, /in a side chamber near one Sarcophagus/, 'inside', 'g1', 'cb*').say(13998, /near one Sarcophagus/, 'near', 'g1', 'sa*', undefined, 3).say(13999, /in a corridor leading to the Grand Hall/, 'inside', 'g2', 'co*')
-      .say(14001, /opposite corner zones/, 'box', 'zA|zB', undefined, 8, 8).num(14005, /roll \*\*1d(\d) once\*\*/, 'count', 'pp*', undefined, 'eq').say(14005, /in corridors, not in Deep Sand/, 'inside', 'pp*', 'co*').say(14005, /not in Deep Sand/, 'outside', 'pp*', 'ds*');
+      .num(13971, /Place (\d) Royal Sarcophagus/, 'count', 'sa*', undefined, 'eq').say(13971, /in separate chambers/, 'each', 'sa*', 'cb*', 1, 1).say(13971, /in an alcove/, 'inside', 'tc', 'al1').say(13994, /guarding the Royal Sarcophagus nearest the battlefield centre/, 'near', 'th', 'sa*', undefined, 2).say(13998, /in a side chamber near one Sarcophagus/, 'inside', 'g1', 'cb*').say(13998, /near one Sarcophagus/, 'near', 'g1', 'sa*', undefined, NEAR).say(13999, /in a corridor leading to the Grand Hall/, 'inside', 'g2', 'co*')
+      .say(14001, /opposite corner zones/, 'box', 'zA|zB', undefined, 8, 8).say(14001, /opposite corner zones/, 'corners', 'zA|zB').num(14005, /roll \*\*1d(\d) once\*\*/, 'count', 'pp*', undefined, 'eq').say(14005, /in corridors, not in Deep Sand/, 'inside', 'pp*', 'co*').say(14005, /not in Deep Sand/, 'outside', 'pp*', 'ds*');
   } },
   { key: 'Sun-Drowned 4', id: 'sun-drowned-4', climate: 'sun-drowned', lines: [14017, 14077], read: (t) => {
-    t.say(14037, /with a central Shifting Sands Zone/, 'inside', 'sz', 'bas').say(14037, /a central Shifting Sands Zone/, 'dist', 'sz', '@centre', undefined, 0).say(14053, /place them within the Shifting Sands Zone/, 'short', 'sz', undefined, 5).say(14037, /a few rock shelves/, 'count', 'rk*', undefined, 2).say(14037, /ruined stakes/, 'count', 'sk*', undefined, 2).say(14037, /dune ridges/, 'count', 'dr*', undefined, 2).num(14039, /Place (\d) Treasure Chests/, 'count', 'c*', undefined, 'eq').say(14039, /near the edge of the basin/, 'near', 'c*', 'rim', undefined, 3)
-      .say(14061, /near a dune ridge/, 'near', 'g1', 'dr*', undefined, 3).say(14062, /near a Treasure Chest/, 'near', 'g2', 'c*', undefined, 3);
+    t.say(14037, /with a central Shifting Sands Zone/, 'inside', 'sz', 'bas').say(14037, /a central Shifting Sands Zone/, 'dist', 'sz', '@centre', undefined, 0).say(14053, /place them within the Shifting Sands Zone/, 'short', 'sz', undefined, 5).say(14037, /a few rock shelves/, 'count', 'rk*', undefined, 2).say(14037, /ruined stakes/, 'count', 'sk*', undefined, 2).say(14037, /dune ridges/, 'count', 'dr*', undefined, 2).num(14039, /Place (\d) Treasure Chests/, 'count', 'c*', undefined, 'eq').say(14039, /near the edge of the basin/, 'near', 'c*', 'rim', undefined, NEAR)
+      .say(14061, /near a dune ridge/, 'near', 'g1', 'dr*', undefined, NEAR).say(14062, /near a Treasure Chest/, 'near', 'g2', 'c*', undefined, NEAR);
     edges(t, 14064, /opposite battlefield edges/, 'any', /within \*\*(\d)"\*\*/);
   } },
   { key: 'Sun-Drowned 5', id: 'sun-drowned-5', climate: 'sun-drowned', lines: [14079, 14154], read: (t) => {
     t.say(14099, /a large central terrain feature/, 'dist', 'col', '@centre', undefined, 0).num(14101, /legs are \*\*(\d)"\*\* above ground level/, 'elev', 'coll', undefined, 'eq').num(14101, /marker is \*\*(\d)"\*\* above ground level/, 'elev', 'run', undefined, 'eq').num(14101, /shoulders and chest cavity are \*\*(\d)"\*\*/, 'elev', 'cols|colc|hs', undefined, 'eq').say(14099, /marker on its back/, 'inside', 'run', 'colb').say(14099, /Surround it with dunes/, 'count', 'dn*', undefined, 3)
-      .say(14103, /inside the Colossus's chest cavity/, 'inside', 'hs', 'colc').num(14103, /Place (\d) Treasure Chests/, 'count', 'c*', undefined, 'eq').say(14103, /in the surrounding dunes or broken chambers at the statue's base/, 'split', 'c*', 'dn*|al1').say(14134, /near the statue's base/, 'dist', 'g1', 'col', undefined, 3).say(14135, /on an outer dune approach/, 'near', 'g2', 'dn*', undefined, 2);
+      .say(14103, /inside the Colossus's chest cavity/, 'inside', 'hs', 'colc').num(14103, /Place (\d) Treasure Chests/, 'count', 'c*', undefined, 'eq').say(14103, /in the surrounding dunes or broken chambers at the statue's base/, 'split', 'c*', 'dn*|al1').say(14134, /near the statue's base/, 'dist', 'g1', 'col', undefined, NEAR).say(14135, /on an outer dune approach/, 'near', 'g2', 'dn*', undefined, 2);
     edges(t, 14137, /opposite battlefield edges/, 'any', /within \*\*(\d)"\*\*/);
   } },
   { key: 'Sun-Drowned 6', id: 'sun-drowned-6', climate: 'sun-drowned', lines: [14156, 14241], read: (t) => {
     t.say(14181, /a central Obsidian Dais/, 'dist', 'dais', '@centre', undefined, 0).say(14181, /an \*\*Open Terrain\*\* upper surface/, 'terrain', 'dais', 'open+climbable').num(14181, /with (\d) Glyphic Stones/, 'count', 'gs*', undefined, 'eq').say(14181, /Glyphic Stones \(\*\*Impassable Terrain\*\*\)/, 'terrain', 'gs*', 'impassable').say(14181, /arranged evenly around it/, 'even', 'gs*', undefined, undefined, 3).say(14181, /around it/, 'dist', 'gs*', 'dais', 1, 6).say(14181, /zones of heated ground/, 'terrain', 'ht*', 'open+difficult')
-      .num(14183, /Place (\d) Treasure Chests/, 'count', 'c*', undefined, 'eq').say(14183, /near the battlefield edges/, 'edge', 'c*', 'NESW', undefined, 4).say(14207, /Two Flame Mephits start \*\*Awake\*\* guarding the Dais/, 'dist', 'mp*', 'dais', 1, 3).say(14207, /Two Flame Mephits/, 'count', 'mp*', undefined, 2, 2).say(14213, /near one Chest/, 'near', 'g1', 'c*', undefined, 3).say(14214, /on an outer approach/, 'dist', 'g2', 'dais', 6);
+      .num(14183, /Place (\d) Treasure Chests/, 'count', 'c*', undefined, 'eq').say(14183, /near the battlefield edges/, 'edge', 'c*', 'NESW', undefined, NEAR - 1).say(14207, /Two Flame Mephits start \*\*Awake\*\* guarding the Dais/, 'dist', 'mp*', 'dais', 1, 3).say(14207, /Two Flame Mephits/, 'count', 'mp*', undefined, 2, 2).say(14213, /near one Chest/, 'near', 'g1', 'c*', undefined, NEAR).say(14214, /on an outer approach/, 'dist', 'g2', 'dais', 6);
     edges(t, 14216, /opposite short battlefield edges/, 'short', /within \*\*(\d)"\*\*/);
   } },
   { key: 'The Mire 1', id: 'mire-1', climate: 'mire', lines: [14245, 14314], read: (t) => {
     t.say(14265, /Place a central Sunken Barrow mound/, 'dist', 'bar', '@centre', undefined, 0).say(14265, /flooded interior sanctum: \*\*Open Terrain\*\* tagged \*\*Shallow Water\*\*/, 'terrain', 'entry|lch', 'open+shallow').say(14265, /accessible through an open entrance/, 'walk', 'rel', 'zA|zB').say(14265, /Bog Islands/, 'count', 'bi*', undefined, 2).say(14265, /Dense Reeds/, 'count', 'rd*', undefined, 2).say(14265, /areas of \*\*Shallow Water\*\*/, 'count', 'sw*', undefined, 2)
       .say(14267, /on a pedestal inside the Sanctum/, 'inside', 'rel', 'san').num(14267, /Place (\d) Treasure Chests/, 'count', 'c*', undefined, 'eq').say(14267, /on outer islands or in reeds/, 'inside', 'c*', 'bi*|rd*').say(14293, /in the Barrow water/, 'inside', 'lch', 'san').say(14293, /in adjacent floodwater outside the Sanctum/, 'outside', 'lch2', 'san|entry').say(14293, /in adjacent floodwater/, 'terrain', 'lch2', 'open+shallow')
-      .say(14299, /on a Bog Island near one Chest/, 'inside', 'g1', 'bi*').say(14299, /near one Chest/, 'near', 'g1', 'c*', undefined, 3).say(14300, /patrolling murky water/, 'terrain', 'g2', 'open+shallow');
+      .say(14299, /on a Bog Island near one Chest/, 'inside', 'g1', 'bi*').say(14299, /near one Chest/, 'near', 'g1', 'c*', undefined, NEAR).say(14300, /patrolling murky water/, 'terrain', 'g2', 'open+shallow');
     edges(t, 14302, /opposite short battlefield edges/, 'short', /within \*\*(\d)"\*\*/);
   } },
   { key: 'The Mire 2', id: 'mire-2', climate: 'mire', lines: [14316, 14389], read: (t) => {
@@ -287,11 +291,11 @@ const TEXTS: Text[] = [
   } },
   { key: 'The Mire 3', id: 'mire-3', climate: 'mire', lines: [14391, 14464], read: (t) => {
     t.say(14416, /a central Bubbling Fen/, 'dist', 'fen', '@centre', undefined, 0).say(14416, /shallow pools/, 'inside', 'pool*', 'fen').say(14416, /ringed by muddy banks/, 'touch', 'bk', 'fen').say(14416, /Razor Reeds/, 'count', 'rr*', undefined, 2).say(14416, /ringed by muddy banks and Razor Reeds/, 'dist', 'rr*', 'fen', 1, 6).say(14416, /several small islands or raised hummocks/, 'count', 'hu*', undefined, 3).say(14416, /within the fen/, 'inside', 'hu*', 'fen')
-      .num(14418, /Place (\d) Glimmering Geode/, 'count', 'ge*', undefined, 'eq').say(14418, /in or near the Fen/, 'dist', 'ge*', 'fen', undefined, 3).say(14443, /in the Fen/, 'inside', 'tit', 'fen').say(14447, /near one Geode/, 'near', 'mk1', 'ge*', undefined, 3).say(14448, /on a muddy bank overlooking the Fen/, 'elev', 'g2', undefined, 2, 2).say(14448, /overlooking the Fen/, 'dist', 'ov1', 'fen', undefined, 6).say(14450, /opposite corner zones on the outer banks/, 'box', 'zA|zB', undefined, 8, 8);
+      .num(14418, /Place (\d) Glimmering Geode/, 'count', 'ge*', undefined, 'eq').say(14418, /in or near the Fen/, 'dist', 'ge*', 'fen', undefined, NEAR).say(14443, /in the Fen/, 'inside', 'tit', 'fen').say(14447, /near one Geode/, 'near', 'mk1', 'ge*', undefined, NEAR).say(14448, /on a muddy bank overlooking the Fen/, 'elev', 'g2', undefined, 2, 2).say(14448, /overlooking the Fen/, 'dist', 'ov1', 'fen', undefined, 6).say(14450, /opposite corner zones on the outer banks/, 'box', 'zA|zB', undefined, 8, 8).say(14450, /opposite corner zones on the outer banks/, 'corners', 'zA|zB');
   } },
   { key: 'The Mire 4', id: 'mire-4', climate: 'mire', lines: [14466, 14543], read: (t) => {
     t.num(14491, /central Blighted Grove \(about (\d)"×(\d)"\)/, 'box', 'gro').say(14491, /with the Heartwood at its centre/, 'dist', 'hw', '@centre', undefined, 0).say(14491, /Fill the Grove with Thorny Vines/, 'inside', 'hw', 'gro').say(14491, /Surround it with \*\*Shallow Water\*\*/, 'count', 'wa*', undefined, 2).say(14491, /Twisted Mangroves/, 'count', 'mg*', undefined, 2).say(14491, /Corrupted Muck/, 'terrain', 'c1|c2|mu*', 'open+difficult').num(14493, /Place (\d) Treasure Chests/, 'count', 'c*', undefined, 'eq').say(14493, /in Corrupted Muck areas/, 'inside', 'c*', 'mu*')
-      .say(14517, /near the Heartwood/, 'dist', 'trt', 'hw', undefined, 3).say(14517, /accompanied by 2 Thornling Sprout groups/, 'dist', 'th1', 'trt', undefined, 3).say(14523, /near one Chest/, 'near', 'g1', 'c*', undefined, 3);
+      .say(14517, /near the Heartwood/, 'dist', 'trt', 'hw', undefined, NEAR).say(14517, /accompanied by 2 Thornling Sprout groups/, 'dist', 'th1', 'trt', undefined, 3).say(14523, /near one Chest/, 'near', 'g1', 'c*', undefined, NEAR);
     edges(t, 14525, /opposite short battlefield edges/, 'short', /within \*\*(\d)"\*\*/);
   } },
   { key: 'The Mire 5', id: 'mire-5', climate: 'mire', lines: [14545, 14625], read: (t) => {
@@ -301,7 +305,7 @@ const TEXTS: Text[] = [
   } },
   { key: 'The Mire 6', id: 'mire-6', climate: 'mire', lines: [14627, 14695], read: (t) => {
     t.num(14647, /\((\d+)–(\d+)" across\)/, 'long', 'pool').num(14647, /\((\d+)–(\d+)" across\)/, 'short', 'pool').say(14647, /central Sinkhole Pool/, 'dist', 'pool', '@centre', undefined, 0).say(14647, /of \*\*Deep Water\*\*/, 'terrain', 'pool', 'open+deep').say(14647, /The edges are Crumbling Banks/, 'touch', 'bk', 'pool').say(14647, /small islands/, 'count', 'bi*', undefined, 2).say(14647, /reeds, and muddy approaches/, 'count', 'rd*', undefined, 2).say(14647, /muddy approaches/, 'count', 'mu*', undefined, 2)
-      .num(14649, /Place (\d) Hoard Chest/, 'count', 'hc*', undefined, 'eq').say(14649, /in the Sinkhole Pool/, 'inside', 'hc*', 'pool').say(14678, /on a Bog Island/, 'inside', 'g1', 'bi*').say(14679, /on muddy banks near the Sinkhole/, 'dist', 'g2', 'pool', 1, 3).say(14679, /muddy banks/, 'terrain', 'g2', 'open+difficult').say(14681, /outside the immediate Sinkhole area/, 'dist', 'zA|zB', 'pool', 4);
+      .num(14649, /Place (\d) Hoard Chest/, 'count', 'hc*', undefined, 'eq').say(14649, /in the Sinkhole Pool/, 'inside', 'hc*', 'pool').say(14678, /on a Bog Island/, 'inside', 'g1', 'bi*').say(14679, /on muddy banks near the Sinkhole/, 'dist', 'g2', 'pool', 1, NEAR).say(14679, /muddy banks/, 'terrain', 'g2', 'open+difficult').say(14681, /outside the immediate Sinkhole area/, 'dist', 'zA|zB', 'pool', 4);
     edges(t, 14681, /opposite short battlefield edges/, 'short');
   } },
   { key: 'A', id: 'learn-1', climate: 'none', lines: [16124, 16545], read: (t) => {
@@ -324,24 +328,27 @@ const ODDITIES: [number, RegExp, string, string][] = [
   [12139, /one outer Standing Stone/, 'Group 1 starts near one "outer" Standing Stone, but the three Stones form a triangle.', 'Any of the three Stones.'],
   [12179, /Makeshift Barricade/, 'A Barricade 2 to 3" long lies across a Trail 3 to 4" wide.', 'The Barricade is as long as its range allows, and the rest of the Trail stays open beside it.'],
   [12209, /behind the central Barricade/, 'The side of the Barricade that is "behind" is not stated.', 'The side that holds Wagon 2 (12190). The generator mirrors the board, so neither party always has it.'],
-  [12410, /the "Sacred Grove", which is \*\*Cover Terrain\*\*/, 'The Grove is measured from a round marker and is Cover all over.', 'Every square within 6" of the Mother Tree by Grid measurement is Cover, Difficult, and Natural ground.'],
-  [12494, /Mark 3 \*\*Unstable Floor\*\* sections/, 'The size of an Unstable Floor section and the walls of the Dome are not printed.', 'A section is 1 to 2 squares, and the Dome is a broken ring of wall around a floor.'],
-  [12562, /archway of \*\*Open Terrain\*\*/, 'The Gateway is "Sealed", but its archway is Open Terrain.', 'The archway is tagged as a door and a gate, and a rule must open it before anyone goes through.'],
+  [12410, /the "Sacred Grove", which is \*\*Cover Terrain\*\*, \*\*Natural\*\*, and also \*\*Difficult Terrain\*\* for Heroes without the Druid or Ranger class/, 'The Grove is Difficult Terrain only for Heroes without the Druid or Ranger class who fail a SPI Check on entering, and a terrain tag holds for everybody.', 'Every square within 6" of the Mother Tree by Grid measurement is Cover and Natural. None is tagged Difficult. The label difficult-by-class tells the scenario to ask for the Check.'],
+  [12494, /Mark 3 \*\*Unstable Floor\*\* sections/, 'The size of an Unstable Floor section and the walls of the Dome are not printed.', 'A section is 2 squares by 2. The Dome is an open floor of 6" by 6", as drawn, and the 4 to 6 broken wall sections around it are what is left of its walls.'],
+  [12534, /counts as a \*\*Light Source\*\*/, 'Only a Hero who carries the Star Lens counts as a Light Source.', 'The pedestal itself carries no light-source label.'],
+  [12562, /archway of \*\*Open Terrain\*\*/, 'The Gateway is "Sealed", but its archway is Open Terrain.', 'The archway is Open, as printed, and labelled gate, archway, and threshold. "Sealed" is a state that the scenario keeps: nobody leaves through it until 12608 opens it. It stands on the board edge, so nothing lies beyond it.'],
+  [12636, /near the Central Ruin/, 'The figure draws the four zones 8 to 9" from the Ruin, and "near" with no distance is within 3" (R-23).', 'The ruling wins. The zones stand off the corners and sides of the Ruin, 6" or more apart, and the board says how far each lies from its place in the figure.'],
   [12691, /"Archive Hall" \(8"×4"\)/, 'A room\'s printed size does not say whether it includes the walls.', 'It is the floor. The walls stand outside it. The same reading holds at 13484 for the Laboratory.'],
   [12803, /left side aisle/, 'Left and right side aisles have no stated viewpoint.', 'One group stands in each aisle. The generator mirrors the board.'],
   [12946, /narrow passages \(1–2" wide\)/, 'Some passages are 1" wide.', 'A Large combatant can go from cavern to cavern, but not through every passage.'],
   [13012, /Path of Ledges/, 'Ledges are 1" wide, so a Large combatant cannot cross.', 'The board asks only one-square footprints to cross. Gaps count the empty squares between ledges.'],
   [13016, /in alcoves/, 'The rest of the board is Open Terrain (13012), but the Chests lie in alcoves.', 'Only the alcoves have rock around them.'],
-  [13044, /the "start" side of the Chasm/, 'Nobody is said to choose the short edge at the start side.', 'Drawn at the top. The generator may turn the board, so the edge comes from the seed.'],
-  [13082, /\*\*Collapsed Tunnel\*\* edges/, 'A battlefield edge has no depth, but a Collapsed Tunnel edge is Blocking Terrain.', 'A strip one square deep along each of the two edges.'],
+  [13044, /the "start" side of the Chasm/, 'Nobody is said to choose the short edge at the start side.', 'The Setup Roll-off winner chooses it, as line 11111 says of any choice that a scenario leaves. Drawn at the top.'],
+  [13082, /\*\*Collapsed Tunnel\*\* edges/, 'A battlefield edge has no depth, but a Collapsed Tunnel edge is Blocking Terrain. The text gives the fourth edge, opposite the Main Exit, no role.', 'A strip one square deep along each of the two edges. The fourth edge is solid rock and no Exit.'],
   [13151, /Guard Towers \(2" high, \*\*Impassable Terrain\*\*\)/, 'Towers are Impassable, but Chests and Elite Guards stand on them (13153, 13205).', 'The body is Impassable, and the top is Open Terrain at 2" (2.9.8). The sides are climbable.'],
   [13210, /normal alternating scenario placement/, 'No rule has this name.', 'The generator puts Group 2 on a legal square more than 6" from other groups and at least 8" from both zones where it can.'],
   [13258, /about 18" long/, 'The Under Passage is about 18" long, but it runs between short edges that are 36" apart.', 'It runs from edge to edge. The 18" is kept as text and not checked.'],
+  [13295, /must escape via any battlefield edge/, 'The Hero may leave by any battlefield edge, but Blocking Terrain walls the Under Passage on both sides (13258).', 'Only the two short edges, where the Passage ends, have squares to leave by. The exit zone lists those squares.'],
   [13285, /farther from the Heart/, 'Party A\'s edge depends on the Heart, and the Heart\'s place depends on Party A\'s edge (13260).', 'The Heart goes in the half away from Party A, and at least 12" from Party A\'s edge.'],
   [13484, /ice-covered building footprints/, 'A building footprint is Blocking Terrain in the table of 2.9.1, but Heroes enter these.', 'Walls are Blocking. Floors are Open Terrain tagged as indoors, which is what Intense Cold (13526) reads.'],
   [13554, /\*\*5 Stone Sarcophagus\*\* markers/, 'A Sarcophagus has no size and no terrain type here.', 'One square of Impassable Terrain.'],
   [13785, /on the Ice Throne/, 'The Ice Throne has no terrain type.', 'Open Terrain that the Boss can stand on.'],
-  [13717, /opposite battlefield edges/, 'The text does not say long or short edges. So do 13649, 14064, 14137, and 14373.', 'Either pair. The seed turns the board.'],
+  [13717, /opposite battlefield edges/, 'The text does not say long or short edges. So do 14064, 14137, and 14373.', 'Either pair. The Setup Roll-off winner chooses the edge, as line 11111 says of any choice that a scenario leaves.'],
   [14037, /central Shifting Sands Zone/, 'The size of the Zone is not printed.', 'About 10" across as drawn, and always room for a Huge footprint, because the Sandwyrm emerges in it (14053).'],
   [14099, /a chest cavity that combatants may \*\*Climb\*\*/, 'The Colossus is Blocking Terrain that combatants stand on.', 'A Blocking body with Open upper surfaces at 1, 2, and 3" (14101). All of it is climbable.'],
   [14181, /central Obsidian Dais/, 'The size and the height of the Dais are not printed.', '6" by 6" as drawn, and 2" high, the height that 2.9.9 gives raised terrain.'],
@@ -422,6 +429,24 @@ function checkKinds(ctx: Ctx): void {
   if (bad.length) fail(bad[0][0], bad.map((b) => b[1]).join('\n'));
 }
 
+/** Checks that every Monster, objective, and marker carries the name that its scenario prints. */
+function checkNames(ctx: Ctx, specs: readonly MapSpec[]): void {
+  const bad: [number, string][] = [];
+  for (const s of specs) {
+    let text = ''; for (let n = s.lines[0]; n <= s.lines[1]; n++) text += `${ctx.ms.line(n)}\n`; text = text.replace(/\*+/g, '').toLowerCase();
+    for (const e of s.elements) if (e.kind === 'monster' || e.kind === 'marker' || e.sem?.includes('mark')) {
+      if (e.sem?.includes('group')) continue;
+      // What the boards add to a printed name: a number, a word in brackets or after a colon, and the furniture that holds the thing
+      const name = e.name.replace(/ \(.*\)$/, '').replace(/:.*$/, '').replace(/ \d+$/, '').replace(/ (lectern|pedestal)$/, ''); if (!text.includes(name.toLowerCase())) bad.push([s.lines[0], `${s.id}: the text never says "${name}" (${e.id})`]);
+    }
+  }
+  if (bad.length) fail(bad[0][0], bad.map((b) => b[1]).join('\n'));
+}
+/** Checks that every choice of a party in mapgen.ts is still in the text. */
+function checkChoices(ctx: Ctx, specs: readonly MapSpec[]): void {
+  for (const s of specs) for (const c of setupChoices(s)) if (!ctx.ms.line(c.line).replace(/\*+/g, '').includes(c.quote)) fail(c.line, `${s.id}: the text does not say "${c.quote}"`);
+}
+
 const maps: ExtractModule = {
   name: 'maps',
   run(ctx) {
@@ -436,6 +461,7 @@ const maps: ExtractModule = {
       const p = printed(spec, fig); spec.elements = p.elements;
       return spec;
     });
+    checkNames(ctx, specs); checkChoices(ctx, specs);
     const oddities = ODDITIES.map(([line, re, what, reading]): Oddity => (re.test(ctx.ms.line(line)) ? { line, what, reading } : fail(line, `the text does not match ${String(re)}`)));
     for (const id of boardIds()) if (!only && !specs.some((s) => s.id === id)) fail(1, `mapgen.ts lays out ${id}, but maps.ts has no text for it`);
     return { files: { 'maps.json': specs }, ledger: [], oddities, counts: { boards: specs.length, constraints: specs.reduce((a, s) => a + s.constraints.length, 0), elements: specs.reduce((a, s) => a + s.elements.length, 0) } };
