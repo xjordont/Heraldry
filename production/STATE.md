@@ -2,6 +2,10 @@
 
 Newest first. Entries before 2026-11-01 are in `production/history/STATE-2026-10.md`; search it by keyword.
 
+## Video game: G0 foundations - 2026-12-25
+
+Owner request: build the single-player video game from the attached brief (`game/docs/BRIEF.md`), straight to `main`. All of it lives in `game/`; nothing in `source/`, `assets/`, `figures/`, `typst/`, or `config/` changes, and the book build is unaffected. G0 passes (`cd game && npm run gate -- 0`): the toolchain builds one HTML file that opens from disk in Chromium, Firefox, and WebKit, and the engine contracts and types are written. Progress is in `game/docs/PROGRESS.md`; this log gets one entry for each gate.
+
 ## Final product: RC529-build-46 released - 2026-12-14
 
 Owner request: "Perfect everything and push it to publication".

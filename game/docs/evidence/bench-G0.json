@@ -1,0 +1,8 @@
+{
+  "when": "2026-12-25",
+  "node": "v22.24.0",
+  "cloneStateUs": 10.2,
+  "structuredCloneUs": 238.1,
+  "jsonUs": 279.6,
+  "units": 32
+}

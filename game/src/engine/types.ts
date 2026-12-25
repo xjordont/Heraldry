@@ -1,0 +1,937 @@
+// The engine's contract: every type that crosses a module boundary.
+// Only the lead changes this file. See docs/CONTRACTS.md for how the pieces work together.
+
+/* ------------------------------------------------------------------ basics */
+
+/** Index into State.units. Never reused. -1 means "nobody". */
+export type Uid = number;
+/** Board square: y * map.w + x. -1 means "off the board". */
+export type Sq = number;
+/** A distance or movement cost in half inches. 1" is 2, a diagonal step is 3. */
+export type Half = number;
+/** 0: the player's party. 1: the rival party. 2: Monsters and neutral combatants. */
+export type Side = 0 | 1 | 2;
+export const MONSTERS: Side = 2;
+/** S, M, L, H. */
+export type SizeCode = 0 | 1 | 2 | 3;
+export type Ability = 'STR' | 'DEX' | 'INT' | 'SPI';
+export const ABILITIES: Ability[] = ['STR', 'DEX', 'INT', 'SPI'];
+
+export type DmgType =
+  | 'acid' | 'arcane' | 'blunt' | 'fire' | 'holy' | 'ice'
+  | 'lightning' | 'necrotic' | 'piercing' | 'poison' | 'psychic' | 'slashing';
+export const PHYSICAL: ReadonlySet<DmgType> = new Set<DmgType>(['blunt', 'piercing', 'slashing']);
+
+export type CondName =
+  | 'bleeding' | 'blinded' | 'burning' | 'cursed' | 'frightened' | 'hidden' | 'immobilized' | 'invisible'
+  | 'knockedOut' | 'poisoned' | 'prone' | 'silenced' | 'sleeping' | 'slowed' | 'stunned' | 'weakened';
+export const NEGATIVE: ReadonlySet<CondName> = new Set<CondName>([
+  'bleeding', 'blinded', 'burning', 'cursed', 'frightened', 'immobilized', 'poisoned', 'prone',
+  'silenced', 'sleeping', 'slowed', 'stunned', 'weakened',
+]);
+
+export type Tradition = 'arcane' | 'divine' | 'druidic' | 'sorcery' | 'psychic';
+export type Climate = 'greenmark' | 'ashlands' | 'undermarches' | 'pale-city' | 'sun-drowned' | 'mire';
+
+/** Any plain JSON value. Frame variables and scenario state hold nothing else. */
+export type Json = null | boolean | number | string | Json[] | { [k: string]: Json | undefined };
+
+/* --------------------------------------------------------------------- map */
+
+export const T_OPEN = 0;
+export const T_COVER = 1;
+export const T_IMPASSABLE = 2;
+export const T_BLOCKING = 3;
+
+/** Terrain tag bits, one Uint16 per square. */
+export const TAG = {
+  natural: 1, difficult: 2, dangerous: 4, slippery: 8, shallow: 16, deep: 32,
+  /** Chasm or pit: Impassable, gives no Cover, and forced movement over its edge falls. */
+  pit: 64,
+  /** Stairs, ramps, and slopes: a level change of 1" is walked, not climbed. */
+  stair: 128,
+  door: 256, bridge: 512,
+  /** Gives Cover to its occupant without changing its type (smoke, some hazards). */
+  cover: 1024,
+  climbable: 2048, flammable: 4096, breakable: 8192, indoors: 16384,
+} as const;
+export type TagName = keyof typeof TAG;
+
+export interface Feature {
+  id: string;
+  name: string;
+  type: 0 | 1 | 2 | 3;
+  tags: number;
+  cells: Sq[];
+  /** Height of its top surface above the ground, in inches. */
+  h?: number;
+  /** Dangerous Terrain effect: damage roll and type, or a rule path. */
+  hazard?: { roll?: string; type?: DmgType; rule?: string; name?: string };
+  /** Free semantic labels a scenario can ask for: 'doorway', 'ford', 'gate', 'standing-stone', ... */
+  sem?: string[];
+  /** Drawing hint for the board: pattern key from the figures' symbol set. */
+  art?: string;
+}
+
+/** Immutable once a battle starts. Shared by reference between copies of the state. */
+export interface MapData {
+  id: string;
+  w: number;
+  h: number;
+  /** Terrain type per square. */
+  type: Uint8Array;
+  tags: Uint16Array;
+  /** Surface height per square, in inches. Pits hold a negative depth. */
+  elev: Int8Array;
+  /** Index into features of the feature that names the square, or -1. */
+  feat: Int16Array;
+  features: Feature[];
+  /** Named squares, rectangles, and points a scenario refers to. */
+  marks: Record<string, Sq[]>;
+  /** Deployment zones by side, exits by name. */
+  zones: Record<string, Sq[]>;
+  dark: boolean;
+  climate: Climate | 'none';
+}
+
+/** A change to terrain during play: a conjured wall, an opened door, a collapsed floor. */
+export interface TerrainPatch {
+  id: number;
+  cells: Sq[];
+  type?: 0 | 1 | 2 | 3;
+  addTags?: number;
+  clearTags?: number;
+  elev?: number;
+  name?: string;
+  /** Uses the zone's own expiry when it belongs to one. */
+  zone?: number;
+}
+
+/* ------------------------------------------------------------------- dice */
+
+/** Four independent integer streams. 32-bit state each. */
+export interface Rng { setup: number; dice: number; rd: number; cos: number }
+export type Stream = keyof Rng;
+
+/** One scripted roll for tests: the die size, the face, and a word the reason must contain. */
+export interface ScriptRoll { d: number; r: number; why?: string }
+
+/* ------------------------------------------------------------------- units */
+
+export type UnitKind = 'hero' | 'hireling' | 'companion' | 'summon' | 'monster' | 'npc';
+
+/** When something stops. Every ongoing thing has one. */
+export type Expiry =
+  | { t: 'roundEnd'; r: number }              // End of Round step 2 of round r
+  | { t: 'roundStart'; r: number }            // after Initiative of round r
+  | { t: 'actEnd'; u: Uid; n: number }        // end of u's nth activation from now (0: the current one)
+  | { t: 'actStart'; u: Uid; n: number }      // start of u's nth activation from now
+  | { t: 'adventure' }
+  | { t: 'src'; id: number }                  // ends when Source id finishes
+  | { t: 'zone'; id: number };                // ends with zone id
+
+export interface CondInst {
+  c: CondName;
+  /** Who applied it (-1: nobody). Decides the immunity that follows it. */
+  by: Uid;
+  /** Poisoned die size. */
+  d?: number;
+  until?: Expiry;
+  /** Entry that applied it, for the log. */
+  ent?: string;
+  /** Free data (Frightened: the source unit). */
+  of?: Uid;
+}
+
+/** A rule attached to a unit, a zone, a party, or the scenario. */
+export interface RuleInst {
+  /** Path of the RuleSpec: an entry id, or a nested rule such as 'pow.arcane.blur#do.0.rule'. */
+  r: string;
+  /** Instance id, unique in the game. */
+  id: number;
+  /** Who made it (-1: innate). */
+  own: Uid;
+  until?: Expiry;
+  /** Numbers fixed when the rule was attached (rolled values, caster scores). */
+  v?: Record<string, number>;
+  /** Item slot that supplies it, so that unequipping removes it. */
+  slot?: string;
+  off?: boolean;
+}
+
+export interface WeaponInst {
+  /** Weapon entry id. */
+  w: string;
+  /** Inventory index that this weapon came from. */
+  i: number;
+  hands: 1 | 2;
+  /** Reload weapons: true when fired. */
+  spent?: boolean;
+  /** Thrown weapons: how many remain, and how many are out this activation. */
+  qty?: number;
+  out?: number;
+  /** Poison or oil on it. */
+  coat?: { r: string; by: Uid; until: Expiry } | null;
+}
+
+export interface ItemInst {
+  /** Entry id: weapon, armour, shield, potion, scroll, gear, or special item. */
+  e: string;
+  q: number;
+  /** Quality entry ids and enchantment. */
+  qual?: string[];
+  plus?: number;
+  /** equipped slot, or undefined when carried in the Inventory or Consumables. */
+  slot?: Slot;
+  charges?: number;
+  name?: string;
+  spent?: boolean;
+  coat?: { r: string; by: Uid; until: Expiry } | null;
+  out?: number;
+}
+export type Slot =
+  | 'main' | 'off' | 'both' | 'chest' | 'head' | 'cloak' | 'gloves' | 'boots' | 'belt'
+  | 'neck' | 'ring1' | 'ring2' | 'relic' | 'worn' | 'consumable';
+
+/** Natural attacks: Monsters, Summons, Hirelings, companions, and Wild Shape forms. */
+export interface NatAttack {
+  id: string;
+  name: string;
+  kind: 'melee' | 'ranged' | 'both';
+  /** Melee distance in inches (1 normal, 2 Reach) and range in inches. */
+  reach: number;
+  range?: number;
+  /** Damage expression, first type primary: '1d8+1 piercing + 1d6 fire'. */
+  dmg: { roll: string; type: DmgType }[];
+  /** Extra text rules, by RuleSpec path. */
+  rules?: string[];
+  thrown?: boolean;
+  /** Not part of the normal attack choice (used only by an ability). */
+  special?: boolean;
+}
+
+export interface MonsterState {
+  /** Monster entry id. */
+  m: string;
+  lvl: number;
+  cv: number;
+  boss?: boolean;
+  /** Spent Recharge abilities by rule path. */
+  spent: Record<string, boolean>;
+  /** Set by an AP change (9.1): no AI Steps and Disadvantage on the first attack roll of the next activation. */
+  shaken?: boolean;
+  shakenNow?: boolean;
+  /** Most recent attacker, for tie-breaks. */
+  lastHit: Uid;
+  /** Bosses: activations this round, and Heroes that have triggered Relentless Assault. */
+  bossActs?: number;
+  noCv?: boolean;
+}
+
+export interface Unit {
+  id: Uid;
+  /** Profile key: 'hero:<rosterId>', 'mon.dire-wolf', 'summon.<entry>', ... */
+  key: string;
+  name: string;
+  kind: UnitKind;
+  side: Side;
+  /** Monster Group number; 0 for party combatants. */
+  group: number;
+  sz: SizeCode;
+  /** Top-left square of the footprint. -1 when off the board. */
+  sq: Sq;
+  /** Elevation in inches. */
+  z: number;
+  /** 'in': on the board. Everything else is off the board but may still exist. */
+  at: 'in' | 'swallowed' | 'burrowed' | 'banished' | 'reserve' | 'escaped' | 'dead' | 'gone';
+  /** Who swallowed or banished it, and the square it left. */
+  by?: Uid;
+  fromSq?: Sq;
+
+  lvl: number;
+  /** Ability scores, or null for Monsters. */
+  ab: [number, number, number, number] | null;
+  hp: number;
+  /** Base Max HP before modifiers. */
+  hpMax: number;
+  thp: number;
+  ap: number;
+  /** Normal AP maximum; 0 for Monsters. */
+  apMax: number;
+  /** AP and NRG committed to a pending Reaction. */
+  apHeld: number;
+  nrgHeld: number;
+  nrg: number;
+  nrgMax: number;
+  luck: number;
+  luckMax: number;
+  spd: Half;
+  av: number;
+  wounds: number;
+  injuries: number[];
+
+  cond: CondInst[];
+  /** Immunity after a condition ends: until the end of the next activation. */
+  lock: { c: CondName; until: Expiry }[];
+  rules: RuleInst[];
+
+  weapons: WeaponInst[];
+  items: ItemInst[];
+  nat: string[];
+  powers: string[];
+  tags: string[];
+  cls?: string;
+  anc?: string;
+  bg?: string;
+
+  /** Activation ledger. */
+  acted: boolean;
+  acting: boolean;
+  /** Activations started so far in the game; the clock behind actStart and actEnd expiries. */
+  acts: number;
+  /** Weapon attacks that count toward the Multiple Attacks chain this activation. */
+  chain: number;
+  spentAp: number;
+  /** Once-only ledgers: key is '<scope>:<rule path>', scope one of act, turn, round, adv. */
+  used: Record<string, number>;
+  /** Objective indices carried. */
+  carry: number[];
+  mon: MonsterState | null;
+  leader?: boolean;
+  /** Bonus-AP effect already used this round (8.2). */
+  apBonus?: boolean;
+  /** Small per-unit scratch for custom rules. */
+  x?: Record<string, Json>;
+}
+
+/* ----------------------------------------------------------------- objects */
+
+/** Anything on the board that is not a combatant: objectives, chests, markers, light sources, doors. */
+export interface Obj {
+  id: number;
+  /** 'chest', 'satchel', 'marker', 'token', 'door', 'light', 'guard', ... */
+  kind: string;
+  key: string;
+  name: string;
+  sq: Sq;
+  cells?: Sq[];
+  z?: number;
+  /** Carrier, or -1. */
+  held: Uid;
+  /** Coin Value when extracted, and who has claimed it. */
+  cv?: number;
+  owner?: Side | -1;
+  gone?: boolean;
+  /** Which sides know the hidden face. Undefined: open to all. */
+  known?: Side[];
+  /** Hidden face, removed by viewFor when the side does not know it. */
+  secret?: Json;
+  /** Objective markers can be carried, claimed, or opened by these interactions (scenario paths). */
+  acts?: string[];
+  x?: Record<string, Json>;
+}
+
+/** An area that stays: an Aura on the ground, a wall, a gate, Magical Darkness, a hazard. */
+export interface Zone {
+  id: number;
+  /** RuleSpec path that gives it its modifiers and triggers. */
+  r: string;
+  own: Uid;
+  side: Side | -1;
+  name: string;
+  cells: Sq[];
+  /** Moves with this unit when set (Aura on a combatant). */
+  on?: Uid;
+  radius?: number;
+  until: Expiry;
+  light?: boolean;
+  dark?: 'normal' | 'magical';
+  cover?: boolean;
+  hazard?: boolean;
+  v?: Record<string, number>;
+}
+
+/* ----------------------------------------------------------------- sources */
+
+export type SrcKind =
+  | 'attack' | 'power' | 'scroll' | 'ability' | 'item' | 'hazard' | 'condition' | 'zone'
+  | 'riposte' | 'check' | 'move' | 'loss' | 'rule';
+
+/** A Reaction declared against a Source and waiting for its moment. */
+export interface Declared {
+  /** ReactSpec path. */
+  r: string;
+  u: Uid;
+  /** Combatant it protects, or -1. */
+  for: Uid;
+  k: 'dodge' | 'block' | 'parry' | 'reflex' | 'reduce' | 'commit' | 'after' | 'mark';
+  /** pending, done, or released. */
+  st: 0 | 1 | 2;
+  ap: number;
+  nrg: number;
+  v?: Record<string, Json>;
+}
+
+/**
+ * One attack, Power, hazard, or other effect while it resolves. Every limit that the rules set "per source"
+ * lives here: who reacted, who is protected, and the reduction left in each pool.
+ */
+export interface Src {
+  id: number;
+  k: SrcKind;
+  by: Uid;
+  /** Entry id that the log and the rules link to. */
+  ent: string;
+  name: string;
+  side: Side | -1;
+  harmful: boolean;
+  damaging: boolean;
+  area: boolean;
+  melee: boolean;
+  ranged: boolean;
+  thrown?: boolean;
+  /** Weapon attack: index into the attacker's weapons, or a natural attack id. */
+  weapon?: number;
+  nat?: string;
+  tier?: number;
+  trad?: Tradition;
+  types: DmgType[];
+  /** Chosen targets, and everyone it would affect. */
+  tg: Uid[];
+  aff: Uid[];
+  /** Rule limits that apply to it. */
+  noDodge?: boolean;
+  noReact?: boolean;
+  /** Granted by a Reaction: does not provoke a ranged Reflex Attack, does not join the chain. */
+  viaReaction?: boolean;
+  /** Reaction ledgers. */
+  reacted: Uid[];
+  protectedUnits: Uid[];
+  rx: Declared[];
+  /** Damage reduction left for each protected combatant. */
+  pool: Record<number, number>;
+  /** Dodge results: 1 avoided, 0 failed. */
+  dodged: Record<number, 0 | 1>;
+  /** Combatants that ignore its conditions and forced movement (Resist Power). */
+  ward: Uid[];
+  cancelled?: boolean;
+  /** Its declaration windows that have closed. */
+  opened: string[];
+  crit?: boolean;
+  tm?: boolean;
+  /** Final damage each combatant suffered from it. */
+  dealt: Record<number, number>;
+  /** Luck has been spent on its damage roll. */
+  luck?: boolean;
+  v?: Record<string, Json>;
+}
+
+/* ------------------------------------------------------------------ frames */
+
+/**
+ * One pending piece of rules. The stack is the whole of what is unfinished, so a state can be saved,
+ * copied, and searched at any decision. `v` holds plain data only.
+ */
+export interface Frame {
+  op: string;
+  step: number;
+  v: Record<string, any>;
+}
+
+/* ------------------------------------------------------------------- state */
+
+export type Phase = 'setup' | 'initiative' | 'party' | 'monster' | 'end' | 'over';
+export type Mode = 'pve' | 'pvpve';
+export type Profile = 'core' | 'learn' | 'basic';
+
+/** Rule switches for the appendices. Data the engine consults, never a fork of it. */
+export interface RuleProfile {
+  id: Profile;
+  wounds: boolean;
+  injuries: boolean;
+  luck: boolean;
+  /** Basic Mode: damage or HP loss while Knocked Out removes the Hero from the game. */
+  koDamageRemoves: boolean;
+  /** Learn to Play: Knocked Out Heroes cannot be healed back or targeted by Monsters. */
+  koIsOut: boolean;
+  freeGear: boolean;
+  gearLimits: boolean;
+  monsterAi: 'core' | 'learn';
+  rounds?: number;
+}
+
+export interface PartyState {
+  side: Side;
+  name: string;
+  heroes: Uid[];
+  leader: Uid;
+  passed: boolean;
+  /** Coins banked during the adventure, with their source. */
+  coins: { n: number; why: string; banked: boolean }[];
+  /** Setup choices, secret roles, face-down tokens. */
+  secret?: Json;
+  x: Record<string, Json>;
+}
+
+export interface GroupState {
+  n: number;
+  name: string;
+  units: Uid[];
+  awake: boolean;
+  acted: boolean;
+  guard: Sq;
+  /** Groups that treat every other combatant as an enemy. */
+  hostileToAll?: boolean;
+  x?: Record<string, Json>;
+}
+
+export interface GameOptions {
+  seed: number;
+  mode: Mode;
+  profile: Profile;
+  scenario: string;
+  size: number;
+  /** Tests: fail on any roll that is not in the list. */
+  script?: ScriptRoll[];
+  variants?: string[];
+  weather?: string;
+}
+
+export interface State {
+  v: 1;
+  rules: RuleProfile;
+  opts: GameOptions;
+  map: MapData;
+  patches: TerrainPatch[];
+  /** Changes whenever patches or zones that alter terrain change. */
+  terrKey: string;
+  rng: Rng;
+  scriptAt: number;
+  /** Next id for rules, zones, sources, and patches. */
+  nextId: number;
+
+  round: number;
+  phase: Phase;
+  /** True while the Monster Phase comes first this round. */
+  monstersFirst: boolean;
+  /** Initiative winner this round and last round. */
+  init: Side;
+  initPrev: Side | -1;
+  /** Side whose turn it is to activate. */
+  turn: Side;
+  active: Uid;
+
+  units: Unit[];
+  objs: Obj[];
+  zones: Zone[];
+  groups: GroupState[];
+  parties: (PartyState | null)[];
+  srcs: Src[];
+  stack: Frame[];
+  /** Rules that belong to the battle: weather, scenario rules, Pressure Clock. */
+  global: RuleInst[];
+  /** Who damaged whom: key 'by>to', total HP. */
+  damage: Record<string, number>;
+  apl: number;
+  scen: Record<string, Json>;
+  /** The question the engine is waiting on. */
+  ask: Ask | null;
+  over: Outcome | null;
+  /** Decisions taken so far. */
+  turnNo: number;
+}
+
+export interface Outcome {
+  winner: Side | -1;
+  /** 'major', 'costly', 'withdrawal', 'catastrophe' in PvE; 'win', 'loss', 'draw' in PvPvE. */
+  grade: string;
+  why: string;
+  coins: [number, number];
+  detail?: Json;
+}
+
+/* --------------------------------------------------------------- decisions */
+
+export type AskPoint =
+  | 'initiative.order'   // which side activates first
+  | 'activate'           // choose a combatant to activate
+  | 'act'                // choose an action, or end the activation
+  | 'react'              // declare one Reaction, or none
+  | 'luck'               // spend Luck on this roll, or not
+  | 'pick'               // choose among listed options
+  | 'units'              // choose combatants from a list
+  | 'square'             // choose a square from a list
+  | 'order'              // order simultaneous effects
+  | 'deploy'             // place a combatant
+  | 'setup';             // a scenario or preparation choice
+
+export interface Choice {
+  id: string;
+  label: string;
+  /** Why it is not available. Absent when legal. */
+  no?: string;
+  u?: Uid;
+  sq?: Sq;
+  cost?: { ap?: number; nrg?: number; hp?: number; luck?: number };
+  data?: Json;
+}
+
+export interface Ask {
+  n: number;
+  side: Side;
+  point: AskPoint;
+  /** The combatant that decides, or -1 for the party. */
+  u: Uid;
+  title: string;
+  /** Rule reference: an entry id for the Codex. */
+  ent?: string;
+  /** Complete list, unless `domain` is set. */
+  options: Choice[];
+  min?: number;
+  max?: number;
+  /** Described domain that legal.ts can enumerate and check. */
+  domain?: 'act' | 'path' | 'sel';
+  ctx: Record<string, any>;
+}
+
+/** Answer to an Ask. `pick` holds option ids; `act` a full action. */
+export interface Decision {
+  n: number;
+  pick?: string[];
+  act?: ActionDecl;
+}
+
+/** A path step: the square entered, the elevation there, and how. */
+export type PathStep = [sq: Sq, how: 'w' | 'c' | 'j' | 'f'];
+
+/** One chosen target, point, or area for one TargetSpec. */
+export interface Sel {
+  u?: Uid[];
+  sq?: Sq[];
+  o?: number[];
+  /** Area placement: origin square and, for cones and lines, a direction square. */
+  at?: Sq;
+  dir?: Sq;
+  /** Placement of an even-sized rectangle around its origin (0 to 3). */
+  rot?: number;
+}
+
+export type ActionDecl =
+  | { k: 'move'; mode: 'walk' | 'fly' | 'swim'; path: PathStep[] }
+  | { k: 'shift'; path: PathStep[] }
+  | { k: 'attack'; w: number; w2?: number; nat?: string; how: 'melee' | 'ranged' | 'thrown'; t: Uid[]; sweep?: boolean; two?: boolean; opts?: string[]; coatOn?: Uid }
+  | { k: 'push'; t: Uid }
+  | { k: 'trip'; w: number; t: Uid; ab: 'STR' | 'DEX' }
+  | { k: 'power'; p: string; sel: Sel[]; emp?: number; opts?: string[] }
+  | { k: 'scroll'; i: number; sel: Sel[]; opts?: string[] }
+  | { k: 'item'; i: number; sel: Sel[]; opts?: string[] }
+  | { k: 'ability'; r: string; sel: Sel[]; opts?: string[] }
+  | { k: 'stand' } | { k: 'hide' } | { k: 'wait' } | { k: 'end' } | { k: 'douse' }
+  | { k: 'spot'; t: Uid }
+  | { k: 'reload'; w: number }
+  | { k: 'interact'; o: number; how: string; sel?: Sel[] }
+  | { k: 'wake'; t: Uid }
+  | { k: 'bandage'; t: Uid; i: number }
+  | { k: 'gear'; main?: number; off?: number; both?: number }
+  | { k: 'drop'; i: number };
+
+/* ------------------------------------------------------------------ events */
+
+/**
+ * Everything that happens, in order. The board, the log, sound, and prompts are views of this list.
+ * If the interface has to work something out, the event is missing a field.
+ */
+export interface Ev {
+  t: EvType;
+  u?: Uid;
+  by?: Uid;
+  to?: Uid;
+  src?: number;
+  ent?: string;
+  [k: string]: any;
+}
+
+export type EvType =
+  | 'game.start' | 'game.over' | 'round.start' | 'round.end' | 'phase' | 'initiative' | 'pass'
+  | 'act.start' | 'act.end' | 'action' | 'ap' | 'nrg' | 'luck' | 'held'
+  | 'roll' | 'check' | 'damage.roll' | 'av' | 'damage' | 'hploss' | 'heal' | 'thp'
+  | 'src.start' | 'src.end' | 'react.window' | 'react' | 'react.release' | 'dodge' | 'block' | 'parry' | 'riposte'
+  | 'attack' | 'totalmiss' | 'crit' | 'cast' | 'cast.result' | 'backlash' | 'blood'
+  | 'move.start' | 'step' | 'move.stop' | 'move.end' | 'teleport' | 'forced' | 'collision' | 'fall' | 'place' | 'remove'
+  | 'cond' | 'cond.end' | 'rule' | 'rule.end' | 'zone' | 'zone.end' | 'terrain'
+  | 'ko' | 'wound' | 'injury' | 'death' | 'defeat' | 'summon' | 'wake' | 'ai' | 'rd'
+  | 'interact' | 'pickup' | 'drop' | 'claim' | 'coins' | 'extract' | 'item' | 'secret' | 'question'
+  | 'scenario' | 'clock' | 'weather' | 'reinforce' | 'note';
+
+export interface StepResult {
+  state: State;
+  events: Ev[];
+  next: Ask | null;
+}
+
+/* ------------------------------------------------------------ effect specs */
+
+/** Expression text: 'self.lvl + 1', 'tgt.prone && dist(self, tgt) <= 2'. See docs/CONTRACTS.md, section 6. */
+export type Expr = string;
+/** A number or an expression that gives one. */
+export type Val = number | Expr;
+/** Dice expression: '2d8 + INT', '(self.lvl)d6'. */
+export type Dice = string;
+
+export interface Cost { ap?: number; nrg?: number; luck?: number; hp?: Val; wound?: number }
+export type Limit = 'act' | 'turn' | 'round' | 'adventure';
+
+/** Questions that a rule may answer or change. The list is closed: an unknown key fails the build. */
+export type QKey =
+  // statistics of the rule's holder (or of combatants in its aura)
+  | 'speed' | 'speedMax' | 'speedMin' | 'speedHalve' | 'av' | 'shieldAv' | 'hpMax' | 'nrgMax' | 'luckMax' | 'apMax'
+  | 'str' | 'dex' | 'int' | 'spi' | 'size' | 'fly' | 'swim' | 'climb' | 'burrow' | 'sight' | 'hideDist' | 'reach'
+  | 'range' | 'rangeSet' | 'darkvision' | 'superDark' | 'light'
+  // Checks made by the holder
+  | 'check' | 'checkAdv' | 'checkDis' | 'checkAuto' | 'dodge' | 'cast' | 'castAdv' | 'castDis' | 'critCast'
+  // damage rolls of the holder's attacks and effects
+  | 'dmg' | 'dmgAdv' | 'dmgDis' | 'noAdv' | 'noDis' | 'baseDice' | 'bonusDice' | 'dieStep' | 'critOn' | 'noCrit' | 'noExplode'
+  | 'ignoreAv' | 'ignoreCover' | 'ignoreResist' | 'ignoreElev' | 'noChain' | 'dmgType' | 'setDie' | 'rerollOnes'
+  // attacks and effects against the holder
+  | 'defAdv' | 'defDis' | 'defAv' | 'defAvMult' | 'defCrit' | 'defNoCrit' | 'reduce' | 'resist' | 'immune' | 'vulnerable'
+  | 'defDmg' | 'untargetable' | 'cover' | 'noCover'
+  // permissions
+  | 'condImmune' | 'noAct' | 'noReact' | 'noMove' | 'noShift' | 'noJump' | 'noClimb' | 'noHeal' | 'noPower' | 'noAttack'
+  | 'noHide' | 'noForced' | 'noProne' | 'noReflex' | 'noProvoke' | 'canParry' | 'canReact' | 'canInteract' | 'handsMax' | 'noShield'
+  | 'moveThrough' | 'ignoreTerrain' | 'ignoreHazard' | 'jumpFree' | 'climbFree' | 'seeInvisible' | 'seeHidden' | 'blindsight'
+  | 'hideAnywhere' | 'stayHidden' | 'attackMax' | 'noTerrainCheck'
+  // costs
+  | 'costAp' | 'costNrg' | 'costBlood' | 'standCost'
+  // Monsters
+  | 'priority' | 'perception' | 'noAiSteps' | 'noWake'
+  // rewards and campaign numbers that a battle consults
+  | 'coins' | 'treasureAdv' | 'custom';
+
+export interface Mod {
+  q: QKey;
+  /** Amount, dice (dmg, bonusDice, reduce), or a name (resist: 'fire'). Default 1 for flags. */
+  v?: Val | Dice;
+  /** Damage type for dmg, bonusDice; ability for check mods; condition for condImmune. */
+  type?: string;
+  if?: Expr;
+  /** Printed limit: first attack each round, once per activation, and so on. */
+  once?: Limit;
+  /** Item, enhancement, or untyped: decides stacking under 7.4. */
+  stack?: 'item' | 'slot' | 'none';
+}
+
+/** Moments a rule can wait for. Closed list. */
+export type Hook =
+  | 'roundStart' | 'roundEnd' | 'monsterPhaseStart' | 'monsterPhaseEnd' | 'partyPhaseStart' | 'partyPhaseEnd'
+  | 'actStart' | 'actEnd' | 'battleStart' | 'battleEnd'
+  | 'attackDeclared' | 'attackRolled' | 'attackCrit' | 'attackMissed' | 'attackDamaged' | 'attackDone'
+  | 'damaged' | 'dealtDamage' | 'lostHp' | 'healed' | 'defeats' | 'zeroBefore' | 'zeroAfter' | 'wounded' | 'died'
+  | 'checkFailed' | 'checkPassed' | 'checkCrit' | 'castDeclared' | 'castDone' | 'castFailed' | 'critCast' | 'bloodPrice'
+  | 'moveStart' | 'moveStep' | 'moveEnd' | 'enters' | 'leaves' | 'forcedEnd' | 'collided' | 'fell' | 'teleported'
+  | 'condGained' | 'condEnded' | 'hiddenLost' | 'dodged' | 'blocked' | 'parried' | 'reactionUsed' | 'apSpent'
+  | 'interacted' | 'pickedUp' | 'dropped' | 'claimed' | 'extracted' | 'itemUsed' | 'scrollRead' | 'woke' | 'summoned' | 'placed'
+  | 'attached' | 'removed';
+
+export interface Trigger {
+  at: Hook;
+  /** Whose event: the holder's own (default), or that of others the holder can care about. */
+  who?: 'self' | 'ally' | 'enemy' | 'any' | 'allyOrSelf';
+  /** Within this many inches of the holder. */
+  within?: Val;
+  if?: Expr;
+  once?: Limit;
+  /** Ask the holder's controller first. The text labels the button. */
+  may?: string;
+  cost?: Cost;
+  do: Op[];
+}
+
+export interface TargetSpec {
+  t: 'unit' | 'point' | 'square' | 'area' | 'self' | 'object' | 'item';
+  /** Up to n choices (default 1). */
+  n?: Val;
+  /** Fewer than n is allowed when true ("up to"). */
+  upTo?: boolean;
+  who?: 'enemy' | 'ally' | 'allyOrSelf' | 'any' | 'other' | 'monster' | 'hero' | 'corpse';
+  /** Range in inches from the user. 'melee' uses the melee band. */
+  range?: Val | 'melee' | 'global';
+  /** False when the entry ignores LOS. */
+  los?: boolean;
+  if?: Expr;
+  /** Distance limits between this choice and another, by TargetSpec index. */
+  near?: [index: number, inches: Val];
+  shape?: { cone: Val } | { line: [length: Val, width: Val] } | { burst: Val } | { aura: Val } | { rect: [Val, Val] };
+  /** Whom an area affects. */
+  hits?: 'enemy' | 'ally' | 'allyOrSelf' | 'any' | 'other';
+  /** The target may not be Hidden or Invisible unless this is set. */
+  unseen?: boolean;
+  label?: string;
+}
+
+/** An activated ability: a button on the action bar. */
+export interface ActSpec {
+  id: string;
+  name?: string;
+  cost: Cost;
+  limit?: Limit;
+  uses?: Val;
+  if?: Expr;
+  target?: TargetSpec[];
+  harmful?: boolean;
+  /** Ends Hidden and Invisible when it resolves (harmful abilities do this without being told). */
+  do: Op[];
+  /** Options chosen at declaration. */
+  opts?: { id: string; label: string; cost?: Cost; if?: Expr }[];
+}
+
+export type Window =
+  | 'redirect'      // target redirection, first
+  | 'declare'       // an attack or damaging effect, before its dice
+  | 'cast'          // a Power is declared, before the Casting Check
+  | 'resolve'       // a Power will resolve, before its dice or effects
+  | 'leave'         // an enemy leaves melee distance with a Move
+  | 'shift'         // an enemy declares a Shift out of melee distance
+  | 'enter'         // an enemy enters a distance
+  | 'check'         // a Check has been rolled (failed, or a natural 20)
+  | 'blood'         // HP lost from Blood Price
+  | 'zero'          // a combatant would be reduced to 0 HP
+  | 'actStart' | 'actEnd' | 'defeat' | 'custom';
+
+export interface ReactSpec {
+  id: string;
+  name?: string;
+  on: Window;
+  cost: Cost;
+  limit?: Limit;
+  /** Legal when true. `self` is the reacting combatant, `atk` the source, `by` its user, `tgt` the affected combatant. */
+  if?: Expr;
+  /** The combatant it protects: uses that combatant's one protective Reaction. */
+  protects?: 'self' | 'tgt' | 'choose' | 'none';
+  /** Choose one affected combatant for `tgt` when `protects` is 'choose'. */
+  who?: 'ally' | 'allyOrSelf' | 'self';
+  /** Waits for a result: the cost is committed and released if the moment never comes. */
+  commit?: Hook | 'baseOne' | 'dieMax' | 'reduced';
+  /** What it does to the source at once. */
+  effect?:
+    | { k: 'cancel' } | { k: 'redirect'; to: 'self' | 'choose'; if?: Expr }
+    | { k: 'reduce'; roll: Dice; types?: string[]; for?: 'tgt' | 'area' }
+    | { k: 'ward' } | { k: 'reroll' } | { k: 'dodge' } | { k: 'block' } | { k: 'parry' } | { k: 'none' };
+  do?: Op[];
+  /** Resolves after the source finishes instead of at once. */
+  after?: boolean;
+  target?: TargetSpec[];
+  /** True when the Reaction is itself a Power or scroll that can be countered. */
+  power?: string;
+}
+
+/**
+ * A rule: passive modifiers, triggers, abilities, and Reactions. Talents, traits, items, conditions, zones,
+ * weather, Monster abilities, and ongoing effects are all RuleSpecs.
+ */
+export interface RuleSpec {
+  /** Ledger id. Nested rules leave it out. */
+  id?: string;
+  name?: string;
+  mods?: Mod[];
+  on?: Trigger[];
+  acts?: ActSpec[];
+  reacts?: ReactSpec[];
+  /** Modifiers and triggers that apply to others near the holder. */
+  aura?: { r: Val; who: 'ally' | 'allyOrSelf' | 'enemy' | 'any' | 'other'; los?: boolean; if?: Expr; mods?: Mod[]; on?: Trigger[]; name?: string }[];
+  /** Same-named copies: keep the strongest (default), or stack. */
+  stack?: boolean;
+  /** Compares same-named copies. Default: the first numeric modifier. */
+  strength?: Val;
+  tags?: string[];
+  /** Unique behaviour lives in <batch>.custom.ts under this name. */
+  custom?: string;
+}
+
+export interface PowerSpec {
+  id: string;
+  target?: TargetSpec[];
+  /** Overrides who counts as harmed; default follows the ops. */
+  harmful?: boolean;
+  react?: Omit<ReactSpec, 'cost' | 'id'>;
+  do: Op[];
+  /** Critical Cast group (8.2), or the Power's own rider. */
+  crit?: 'damage' | 'heal' | 'buff' | 'control' | 'none' | Op[];
+  emp?: { nrg: number; label?: string; do?: Op[]; set?: Record<string, Val>; target?: TargetSpec[] }[];
+  if?: Expr;
+  opts?: ActSpec['opts'];
+  /** Dodge is refused because a Check covers the whole effect. */
+  checked?: boolean;
+  custom?: string;
+}
+
+/** AI and interface metadata. Authored, never printed as rules text. */
+export interface Meta {
+  role?: ('damage' | 'control' | 'heal' | 'buff' | 'move' | 'protect' | 'summon' | 'utility' | 'economy' | 'debuff')[];
+  /** Rough worth of one use in HP-equivalents, for the rival's first pass. */
+  worth?: Val;
+  /** When to think of it: 'open', 'focus', 'escape', 'hurt', 'objective', 'crowd'. */
+  when?: string[];
+  risk?: 'none' | 'self' | 'allies';
+}
+
+/** What each data/effects/<batch>.ts file exports. */
+export interface EffectFile {
+  batch: string;
+  /** Line ranges the author worked from. */
+  source: string;
+  rules?: Record<string, RuleSpec & { meta?: Meta }>;
+  powers?: Record<string, PowerSpec & { meta?: Meta }>;
+  /** Items used from the action bar: potions, poisons, gear, scrolls that share no Power. */
+  uses?: Record<string, ActSpec & { meta?: Meta }>;
+  /** Numbers in a spec that do not appear in the entry's text, each with its reason. */
+  numbers?: Record<string, string>;
+}
+
+/** One instruction. The vocabulary is closed; `custom` calls a named handler. */
+export type Op =
+  | { op: 'damage'; to: Who; roll: Dice; type: DmgType | Expr; also?: { roll: Dice; type: DmgType }[]; half?: Expr; if?: Expr; ignoreAv?: boolean; as?: string; sep?: boolean; noDodge?: boolean }
+  | { op: 'lose'; to: Who; roll: Dice; if?: Expr; as?: string }
+  | { op: 'heal'; to: Who; roll: Dice; if?: Expr; as?: string }
+  | { op: 'thp'; to: Who; n: Val; if?: Expr }
+  | { op: 'cond'; to: Who; c: CondName | Expr; d?: number; until?: Until; if?: Expr }
+  | { op: 'uncond'; to: Who; c: CondName | CondName[] | 'negative' | 'any'; n?: Val; may?: boolean; if?: Expr }
+  | { op: 'check'; who: Who; ab: Ability | 'cast' | 'best' | Ability[]; adv?: Expr; dis?: Expr; against?: string; pass?: Op[]; fail?: Op[]; crit?: Op[]; fumble?: Op[]; if?: Expr; as?: string; terrain?: boolean }
+  | { op: 'push' | 'pull'; to: Who; d: Val; from?: Who | 'point'; if?: Expr; collide?: Op[] }
+  | { op: 'slide'; to: Who; d: Val; dir?: 'choose' | 'random'; if?: Expr; collide?: Op[] }
+  | { op: 'shift' | 'move'; who: Who; d: Val; may?: boolean; if?: Expr; free?: boolean; toward?: Who; away?: Who; noReflex?: boolean }
+  | { op: 'teleport'; who: Who; d: Val; of?: Who; los?: boolean; near?: [Who, Val]; may?: boolean; if?: Expr }
+  | { op: 'attack'; who: Who; at: Who | 'choose'; how?: 'melee' | 'ranged' | 'any' | 'weapon'; count?: Val; dis?: boolean; adv?: boolean; noAbility?: boolean; chain?: boolean; mods?: Mod[]; may?: boolean; range?: Val; if?: Expr }
+  | { op: 'grant'; to: Who; rule: RuleSpec | string; until?: Until; v?: Record<string, Val | Dice>; if?: Expr }
+  | { op: 'revoke'; to: Who; rule: string; if?: Expr }
+  | { op: 'zone'; at: 'area' | 'point' | Who; shape?: TargetSpec['shape']; rule: RuleSpec | string; until?: Until; name?: string; on?: Who; light?: boolean; dark?: 'normal' | 'magical'; cover?: boolean; hazard?: boolean; terrain?: { type?: 0 | 1 | 2 | 3; tags?: TagName[]; h?: number }; v?: Record<string, Val | Dice> }
+  | { op: 'ap' | 'nrg' | 'luck'; to: Who; n: Val | Dice; if?: Expr; bonus?: boolean }
+  | { op: 'summon'; key: string; n?: Val; at?: 'point' | 'choose' | 'near'; range?: Val; monster?: boolean; act?: boolean; if?: Expr }
+  | { op: 'remove'; who: Who; how: 'banished' | 'gone' | 'defeated' | 'dead'; until?: Until; if?: Expr }
+  | { op: 'if'; if: Expr; then: Op[]; else?: Op[] }
+  | { op: 'each'; of: Who; do: Op[]; if?: Expr }
+  | { op: 'repeat'; n: Val; do: Op[] }
+  | { op: 'choose'; who?: Who; title: string; opts: { label: string; if?: Expr; do: Op[] }[]; random?: boolean }
+  | { op: 'may'; who?: Who; label: string; cost?: Cost; do: Op[]; else?: Op[]; if?: Expr }
+  | { op: 'pickUnits'; who?: Who; from: TargetSpec; as: string; title: string; random?: boolean }
+  | { op: 'pickSquare'; who?: Who; from: TargetSpec; as: string; title: string; random?: boolean }
+  | { op: 'table'; die: number; rows: [from: number, to: number, ops: Op[]][]; adv?: boolean; dis?: boolean; as?: string }
+  | { op: 'set'; key: string; v: Val | Dice }
+  | { op: 'endAct'; who: Who; if?: Expr }
+  | { op: 'extraAct'; who: Who; if?: Expr }
+  | { op: 'wake'; who: Who | 'all' | 'group'; r?: Val; if?: Expr }
+  | { op: 'coins'; to?: 'party' | 'rival'; n: Val | Dice; why?: string; banked?: boolean }
+  | { op: 'treasure'; tier?: Val; mode?: 'adv' | 'dis' | 'normal'; n?: Val; to?: Who }
+  | { op: 'item'; to: Who; e: string; n?: Val; take?: boolean }
+  | { op: 'use'; r: string; key?: Limit }
+  | { op: 'note'; text: string }
+  | { op: 'custom'; fn: string; a?: Record<string, Json> };
+
+/**
+ * Who an op applies to: a role ('self', 'tgt', 'by', 'own', 'it'), a target list ('t0', 't1', 'area'),
+ * a saved name ('$name'), or a query ('enemies(self, 3)', 'allies(tgt, 6)', 'others(tgt, 2)').
+ */
+export type Who = string;
+
+export type Until =
+  | 'roundEnd' | 'nextRoundEnd' | 'nextRoundStart' | 'actEnd' | 'nextActEnd' | 'nextActStart'
+  | 'ownActEnd' | 'ownNextActEnd' | 'ownNextActStart' | 'adventure' | 'source' | 'zone';

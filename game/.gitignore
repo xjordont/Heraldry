@@ -1,0 +1,6 @@
+node_modules/
+dist/
+.cache/
+*.log
+src/gen/
+test-results/

@@ -1,0 +1,8 @@
+{
+  "gate": "G0",
+  "when": "2026-12-25",
+  "source": "first commit of game/",
+  "results": {
+    "state-copy": { "pass": true, "detail": "cloneState takes 10.2 microseconds for 32 combatants (budget 60). structuredClone takes 238 and JSON 280. See bench-G0.json" }
+  }
+}

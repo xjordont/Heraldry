@@ -1,0 +1,43 @@
+{
+  "name": "heraldry-skirmish-game",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Heraldry Skirmish: The Dying Lands, the single-player digital edition of the tabletop rulebook.",
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "setup": "bash tools/setup.sh",
+    "extract": "node extract/run.ts",
+    "index": "node tools/genindex.ts",
+    "typecheck": "node tools/genindex.ts && tsc -p tsconfig.json",
+    "test": "node tools/genindex.ts && vitest run",
+    "coverage": "node tools/coverage.ts",
+    "specs": "node tools/checkspecs.ts",
+    "art": "node tools/art/pack.ts",
+    "fonts": "node tools/fonts.ts",
+    "build": "node tools/build.ts",
+    "smoke": "node tools/smoke.ts",
+    "bench": "node tools/bench.ts",
+    "e2e": "node tools/e2e.ts",
+    "sim": "node tools/sim.ts",
+    "gate": "node tools/gate.ts",
+    "accept": "node tools/accept.ts"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.8",
+    "esbuild": "0.28.2",
+    "fast-check": "5.0.1",
+    "playwright": "1.66.1",
+    "sharp": "0.35.6",
+    "subset-font": "2.10.0",
+    "typescript": "7.1.2",
+    "vitest": "5.1.2"
+  },
+  "dependencies": {
+    "@preact/signals": "2.12.0",
+    "preact": "11.3.0"
+  }
+}
