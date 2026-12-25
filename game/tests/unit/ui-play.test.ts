@@ -4,6 +4,7 @@ import { randomAnswer } from '../../src/ai/random.ts';
 import { loadDb, type Db } from '../../src/data/load.ts';
 import { EXITS } from '../../src/engine/move.ts';
 import { newBattle, type Battle } from '../../src/game/battle.ts';
+import { exits } from '../../src/game/ground.ts';
 import { makePlan, type Wish } from '../../src/game/plan.ts';
 import { chance } from '../../src/game/rival.ts';
 import { suggested } from '../../src/scenarios/index.ts';
@@ -213,6 +214,56 @@ describe('a real battle on the table', () => {
   it('counts the most HP with what traits and gear add', () => {
     const b = fight({ scenario: 'scn.basic-1', seed: 5, size: 4, parties: [{ ids: ['hero.basic.ironscar', 'hero.basic.hearthbell', 'hero.basic.furrowroot', 'hero.basic.redhand'] }] }), s = b.view.peek();
     for (const u of s.units.filter((x) => x.side === 0)) expect([u.name, hpOf(s, u)]).toEqual([u.name, u.hp]);
+  });
+});
+
+describe('one question where the rules ask two', () => {
+  /** Plays on until a question with a path stands there, asked together with the yes or no before it. */
+  const until = async (): Promise<{ b: Battle; p: Play }> => {
+    for (let seed = 1; seed < 12; seed++) {
+      const b = newBattle(makePlan(db, { scenario: 'scn.basic-1', seed, size: 4, variants: ['auto-setup'], parties: [{ ids: ['hero.basic.starcinder', 'hero.basic.gallowtusk', 'hero.basic.oathscale', 'hero.basic.ironscar'] }] }), { db, id: 'b' });
+      for (let i = 0; i < 400 && !b.view.peek().over; i++) {
+        const a = b.ask.peek();
+        if (!a) { await wait(); continue; }
+        const p = seat(b);
+        if (p.ahead.value && p.ask.value?.domain === 'path') return { b, p };
+        const own = suggested(a);
+        if (b.submit(own ? { n: a.n, pick: own } : randomAnswer(b.view.peek(), a, chance(seed, a.n), 0.2)) !== null) break;
+      }
+    }
+    throw new Error('Nobody was asked for a path.');
+  };
+  it('marks only squares that the rule allows, says why another is not, and sends both answers', async () => {
+    const { b, p } = await until(), a = p.ask.value!, max = Number(a.ctx.max), l = [...p.reach.value!.cost.entries()].filter(([, c]) => c > 0), w = b.view.peek().map.w, from = b.view.peek().units[a.u].sq;
+    expect(a.title).toContain(p.ahead.value!.title);
+    expect(a.options[0]).toEqual({ id: 'no', label: 'No' });
+    expect(l.length).toBeGreaterThan(0);
+    expect(Math.max(...l.map(([, c]) => c))).toBeLessThanOrEqual(max);
+    // `max` counts half inches: two of them to a square.
+    for (const [q] of l) expect(Math.max(Math.abs((q % w) - (from % w)), Math.abs(Math.floor(q / w) - Math.floor(from / w))) * 2).toBeLessThanOrEqual(max);
+    const off = from % w > w / 2 ? from - 9 : from + 9;
+    expect(p.square(off)).toBe(false);
+    expect(p.said.value).toBe('That square is not legal here. Choose one of the marked squares.');
+    p.square(l[0][0]);
+    expect(p.path.value).not.toBeNull();
+    p.confirm();
+    expect(b.ask.peek()?.n).not.toBe(a.n);
+    p.arrive(b.ask.peek());
+    expect(b.view.peek().units[a.u].sq).toBe(l[0][0]);
+  }, 60_000);
+});
+
+describe('whoever carries the prize', () => {
+  it('sees where the way out is, and finds the button for it, with what is missing', () => {
+    let st = newBattle(makePlan(db, { scenario: 'scn.learn-1', seed: 4 }), { db, id: 'b' }).state;
+    for (let i = 0; i < 80 && !(st.ask?.point === 'act' && st.ask.side === 0); i++) { const own = suggested(st.ask!); st = engine.step(st, own ? { n: st.ask!.n, pick: own } : engine.fallback(st, st.ask!)).state; }
+    st = structuredClone(st);
+    const u = st.ask!.u, me = st.units[u], w = st.map.w, i = st.objs.findIndex((o) => o.name === 'Dispatch Satchel'), out = EXITS.of(st, me)!.cells, far = (q: number): number => Math.min(...out.map((c) => Math.max(Math.abs((c % w) - (q % w)), Math.abs(Math.floor(c / w) - Math.floor(q / w)))));
+    st.objs[i].held = u; me.carry = [i];
+    me.sq = [...Array(w * st.map.h).keys()].filter((q) => !st.units.some((x) => x.at === 'in' && x.sq === q) && st.map.type[q] === 0).sort((a, b) => far(b) - far(a))[0];
+    const now = { ...real({ s: st } as Kit) }, p = seat({ ...now, q: { ...now.q, exits: (id) => exits(st, id) } } as Session);
+    expect(p.marks.value.exits?.[0]).toMatchObject({ label: 'The way out', cells: out });
+    expect(p.buttons.value.find((x) => x.id === 'leave')?.no).toBe('The way out is too far for one Move.');
   });
 });
 

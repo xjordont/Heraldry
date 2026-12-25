@@ -1,0 +1,197 @@
+// The audit of weather-1 (11939-11976). Every expected value is worked out from the text.
+import { beforeAll, describe, expect, it } from 'vitest';
+import { ready } from './kit.ts';
+import { C, legal, table, type Table } from '../kit.ts';
+import { SCN } from '../../src/scenarios/registry.ts';
+import { avPlan } from '../../src/engine/hp.ts';
+import { ctx } from '../../src/engine/flow.ts';
+import { TAG, type Op, type State } from '../../src/engine/types.ts';
+
+const G = 'wea.greenmark.', A = 'wea.ashlands.', U = 'wea.undermarches.';
+beforeAll(async () => {
+  await ready('weather-1');
+  const add = (id: string, spec: object): void => { if (!C.rules.has(id)) C.addRule(id, id, spec as never); };
+  add('fx.aw1.sand', { name: 'Sand Cloak', mods: [{ q: 'noWeather', v: 'sand' }] });
+  add('fx.aw1.wings', { name: 'Wings', mods: [{ q: 'fly', v: 6 }, { q: 'custom', if: "e('k') == 'hover'" }] });
+  add('fx.aw1.eyes', { name: 'Eyes', mods: [{ q: 'darkvision', v: 6 }] });
+  add('fx.aw1.roar', { name: 'Roar', tags: ['sound'], acts: [{ id: 'roar', name: 'Roar', cost: { ap: 1 }, harmful: false, tags: ['sound'], do: [] }] });
+});
+
+type Who = Record<string, unknown>;
+function sky(id: string, rows: string[], who: Who, set?: (s: State) => void): Table {
+  const t = table({ rows, who: who as never });
+  t.set((s) => { set?.(s); for (const r of SCN.weathers.get(id)!.rules ?? []) s.global.push({ r, id: 900, own: -1, wx: 1 }); });
+  return t.run((g) => g.fire('battleStart', { u: -1 }));
+}
+const hero = (x: object = {}): object => ({ plain: [0, 0, 0, 0], ...x });
+const pair = (x: object = {}, y: object = {}): Who => ({ A: hero(x), B: hero({ side: 1, ...y }) });
+const items = (...e: [string, string?][]): object => ({ rec: { items: e.map(([x, slot]) => ({ e: x, q: 1, ...(slot ? { slot } : {}) })) } });
+const bow = items(['wpn.longbow', 'both']);
+const DART = 'pow.arcane.arcane-dart';   // Range 12", 1d4 arcane (5470)
+const mage = { plain: [0, 0, 2, 0], nrg: 9, rec: { cls: 'cls.wizard', powers: [DART] } };
+const difficult = (t: Table, x: number, y: number): boolean => t.s.patches.some((p) => p.cells.includes(t.sq(x, y)) && !!((p.addTags ?? 0) & TAG.difficult));
+const has = (t: Table, who: string, c: string): boolean => t.u(who).cond.some((x) => x.c === c);
+const dis = (t: Table): string[] => (t.evs('damage.roll' as never).at(-1) as never as { dis: string[] }).dis;
+const shift = (t: Table): Table => t.run((g) => {
+  const ops: Op[] = [{ op: 'weather', until: 'roundEnd', rule: { name: 'Blue Skies' } }];
+  if (!C.progs.has('fx.aw1.shift#do')) C.addProg('fx.aw1.shift#do', 'fx.aw1.shift', ops);
+  g.push('prog', { c: ctx({ self: 0, tgt: 0, by: 0, own: 0, ent: 'fx.aw1.shift' }), ps: [{ p: 'fx.aw1.shift#do', i: 0 }] });
+});
+
+describe('audit: the Greenmark', () => {
+  it('audit wea.greenmark.blackwater-deluge (11943): Indoors and Rocky ground stays as it is', () => {
+    const t = sky(G + 'blackwater-deluge', ['A.c....B'], pair(), (s) => {
+      s.map.tags[3] |= TAG.indoors; s.terrKey += '!';
+      s.map.features.push({ id: 'rock', name: 'Rocks', type: 0, tags: 0, cells: [4], sem: ['rocky'] }); s.map.feat[4] = s.map.features.length - 1;
+    });
+    expect([1, 2, 3, 4, 5].map((x) => difficult(t, x, 0))).toEqual([true, true, false, false, true]);
+  });
+  it('audit wea.greenmark.blackwater-deluge (11943): a shot reaches 6" and not 7"', () => {
+    const at = (row: string): string | null => { const t = sky(G + 'blackwater-deluge', [row], pair(bow)); return t.start('A').no('attack:0', 'B'); };
+    expect(at('A.....B')).toBeNull();
+    expect(at('A......B')).toBeTruthy();
+  });
+  it('audit wea.greenmark.heavy-rain-and-mud (11944): "ranged attacks" are no Powers', () => {
+    const t = sky(G + 'heavy-rain-and-mud', ['A..........B'], pair(mage));
+    t.dice([20, 15], [4, 2]).start('A').act(`power:${DART}`, 'B');
+    expect([dis(t), t.u('B').hp]).toEqual([[], 18]);
+  });
+  it('audit wea.greenmark.thick-morning-fog (11945): Light, and Cover against a Power as well', () => {
+    const t = sky(G + 'thick-morning-fog', ['A...B'], pair(mage));
+    expect(t.s.zones.some((z) => z.dark)).toBe(false);
+    t.dice([20, 15], [20, 16], [4, 4], [4, 1]).start('A').act(`power:${DART}`, 'B');
+    expect([(t.evs('check' as never)[0] as never as { dis: string[] }).dis, t.left]).toEqual([['Cover'], 0]);
+  });
+  it('audit wea.greenmark.strong-gusting-winds (11946): Powers are unaffected, and 1 HP of a thrown weapon is lost', () => {
+    const t = sky(G + 'strong-gusting-winds', ['A...B'], pair(mage));
+    t.dice([20, 15], [4, 3]).start('A').act(`power:${DART}`, 'B');
+    expect(t.u('B').hp).toBe(17);
+    const k = items(['wpn.throwing-knives', 'main']), row = ['A...B'];
+    const w = sky(G + 'strong-gusting-winds', row, pair(k)), d = table({ rows: row, who: pair(k) as never });
+    for (const x of [w, d]) x.dice([4, 3]).start('A').act('attack:0:thrown', 'B');
+    expect(w.u('B').hp - d.u('B').hp).toBe(1);
+  });
+  it('audit wea.greenmark.strong-gusting-winds (11946): the air is Difficult Terrain for a flier, so 6" reach 3"', () => {
+    const who = pair({ rules: ['fx.aw1.wings'], spd: 6 }), rows = ['A..........B'];
+    const t = sky(G + 'strong-gusting-winds', rows, who).start('A'), d = table({ rows, who: who as never }).start('A');
+    const fly = (x: Table, to: number): boolean => !!legal.path(x.s, x.id('A'), 'fly', to, []);
+    expect([fly(d, 6), fly(t, 3), fly(t, 4)]).toEqual([true, true, false]);
+  });
+  it('audit wea.greenmark.strong-gusting-winds (11946): nobody on the ground is rolled for, though they can fly', () => {
+    const t = sky(G + 'strong-gusting-winds', ['A...B'], pair({ rules: ['fx.aw1.wings'] }));
+    t.dice().round();
+    expect([t.u('A').sq, t.left]).toEqual([0, 0]);
+  });
+  it('audit wea.greenmark.intermittent-showers (11947): rain beyond 10" is at an end under a Weather Shift, mud and aim alike', () => {
+    const wet = sky(G + 'intermittent-showers', ['A..........B'], pair(bow));
+    wet.dice([6, 1]).round().free().start('A').act('attack:0', 'B');
+    expect(dis(wet)).toEqual(['Heavy Rain and Mud']);
+    const t = sky(G + 'intermittent-showers', ['A..........B'], pair(bow));
+    t.dice([6, 1]).round().free(); shift(t);
+    t.start('A').act('attack:0', 'B');
+    expect(dis(t)).toEqual([]);
+  });
+  it('audit wea.greenmark.dappled-sunlight (11948): Light, and nothing on the ground', () => {
+    const t = sky(G + 'dappled-sunlight', ['A..B'], pair());
+    expect([t.s.zones, t.s.patches, t.s.global.filter((x) => x.wx)]).toEqual([[], [], []]);
+  });
+});
+
+describe('audit: the Ashlands', () => {
+  it('audit wea.ashlands.ashfall-blackout (11954): Monsters and companions breathe ash too, and walls stay walls', () => {
+    const t = sky(A + 'ashfall-blackout', ['W.#...P'], { W: { m: 'mon.dire-wolf', asleep: true }, P: { hire: 'pet.bear' }, A: hero() });
+    const [w, p] = [t.u('W').hp, t.u('P').hp];
+    expect(difficult(t, 2, 0)).toBe(false);
+    t.start('W').end().start('P').end();
+    expect([t.u('W').hp, t.u('P').hp]).toEqual([w - 1, p - 1]);
+  });
+  it('audit wea.ashlands.dust-haze (11955): Cover against a Power beyond 10" as well, and AV is no help against the HP loss', () => {
+    const t = sky(A + 'dust-haze', ['A..........B'], pair(mage, { av: 5 }));
+    t.dice([20, 15], [20, 16], [4, 4], [4, 1]).start('A').act(`power:${DART}`, 'B');
+    expect([(t.evs('check' as never)[0] as never as { dis: string[] }).dis, t.left]).toEqual([['Cover'], 0]);
+    const u = sky(A + 'dust-haze', ['A..B'], pair({}, { av: 5 }));
+    u.dice([20, 19], [20, 2]).round();
+    expect([u.u('A').hp, u.u('B').hp]).toEqual([20, 19]);
+  });
+  it('audit wea.ashlands.blistering-sun (11956): 1 AP of Move and a Shift are not enough, and a Monster never suffers', () => {
+    const t = sky(A + 'blistering-sun', ['A...........B'], pair());
+    t.start('A').move(3, 0).shift(4, 0).end();
+    expect(t.u('A').hp).toBe(20);
+    const m = sky(A + 'blistering-sun', ['W.A'], { W: { m: 'mon.dire-wolf' }, A: hero({ hp: 90 }) }), hp = m.u('W').hp;
+    m.start('W').end();
+    expect(m.u('W').hp).toBe(hp);
+  });
+  it('audit wea.ashlands.blistering-sun (11956): declining the Waterskin keeps it, and it can be declared in a later round', () => {
+    const t = sky(A + 'blistering-sun', ['A.............B'], pair(items(['gear.waterskin'])));
+    const skins = (): number => t.u('A').items.reduce((n, i) => n + (i.e === 'gear.waterskin' ? i.q : 0), 0);
+    t.start('A').move(5, 0).move(8, 0).end();
+    expect([t.u('A').hp, skins()]).toEqual([19, 1]);
+    t.round().say('Declare a Waterskin', 'yes').start('A').move(5, 0).move(2, 0).end();
+    expect([t.u('A').hp, skins()]).toEqual([19, 0]);
+  });
+  it('audit wea.ashlands.unsettling-stillness (11957): the Checks of others stay plain', () => {
+    const t = sky(A + 'unsettling-stillness', ['A..B'], pair());
+    C.addProg('fx.aw1.str#do', 'fx.aw1.str', [{ op: 'check', who: 'self', ab: 'STR' }]);
+    t.dice([20, 9]).run((g) => g.push('prog', { c: ctx({ self: 0, tgt: 0, by: 0, own: 0, ent: 'fx.aw1.str' }), ps: [{ p: 'fx.aw1.str#do', i: 0 }] }));
+    expect(t.left).toBe(0);
+  });
+  it('audit wea.ashlands.sudden-sand-gusts (11958): the Hero is drawn from the whole party, and one who ignores sand is spared', () => {
+    const t = sky(A + 'sudden-sand-gusts', ['.......', '.A...C.', '.......'], { A: hero({ rules: ['fx.aw1.sand'] }), C: hero() });
+    t.set((s) => { s.parties[0]!.leader = t.id('A'); });
+    const [a, c] = [t.u('A').sq, t.u('C').sq];
+    t.dice([6, 1], [2, 1]).run((g) => g.fire('monsterPhaseStart', { u: -1 }));
+    expect([t.u('A').sq, t.u('C').sq, has(t, 'A', 'blinded'), t.left]).toEqual([a, c, false, 0]);
+    t.dice([6, 1], [2, 2], [8, 3], [20, 2]).run((g) => g.fire('monsterPhaseStart', { u: -1 }));
+    expect([t.u('A').sq, t.u('C').sq, has(t, 'C', 'blinded'), t.left]).toEqual([a, c + 1, true, 0]);
+  });
+  it('audit wea.ashlands.clear-skies-hot-air (11959): Light, and nothing on the ground', () => {
+    const t = sky(A + 'clear-skies-hot-air', ['A..B'], pair());
+    expect([t.s.zones, t.s.patches]).toEqual([[], []]);
+  });
+});
+
+describe('audit: the Undermarches', () => {
+  const gloom = U + 'deep-gloom-and-condensation';
+  it('audit wea.undermarches.deep-gloom-and-condensation (11967): Darkvision 6" is no help at 7", and Powers are no attacks', () => {
+    const own = (s: State): void => { s.scen.ownLight = 1; };
+    const t = sky(gloom, ['A......B'], pair({ ...bow, rules: ['fx.aw1.eyes'] }), own);
+    t.free().start('A').act('attack:0', 'B');
+    expect(dis(t)).toEqual(['Deep Gloom and Condensation']);
+    const p = sky(gloom, ['A......B'], pair(mage), own);
+    p.dice([20, 15], [4, 2]).start('A').act(`power:${DART}`, 'B');
+    expect(dis(p)).toEqual([]);
+  });
+  it('audit wea.undermarches.deep-gloom-and-condensation (11967): no Chest armour, no loss for a Hero with other AV', () => {
+    const t = sky(gloom, ['A..B'], pair({ av: 3 }));
+    expect(avPlan(t.s, t.u('A'), null, t.id('B'), false).n).toBe(3);
+  });
+  it('audit wea.undermarches.quiet-still-and-dark (11968): a scenario with its own lighting keeps it', () => {
+    expect(sky(U + 'quiet-still-and-dark', ['A..B'], pair(), (s) => { s.scen.ownLight = 1; }).s.zones).toEqual([]);
+  });
+  it('audit wea.undermarches.disorienting-echoes (11969): an Animal Companion is a Hireling (3256), and wakes at 12" but not at 13"', () => {
+    for (const [row, awake] of [['P...........W', true], ['P............W', false]] as const) {
+      const t = sky(U + 'disorienting-echoes', [row], { P: { hire: 'pet.bear', ap: 3, rules: ['fx.aw1.roar'] }, W: { m: 'mon.dire-wolf', asleep: true } });
+      t.start('P').act('ability:fx.aw1.roar#act.roar');
+      expect(t.s.groups[0].awake, row).toBe(awake);
+    }
+  });
+  it('audit wea.undermarches.minor-cave-tremors (11970): a Monster fails without a roll, and each who fails has a direction of their own', () => {
+    const rows = ['A......................B', ...Array(10).fill('.'), '..................W...C.'];
+    const t = sky(U + 'minor-cave-tremors', rows, { A: hero(), B: hero(), C: hero(), W: { m: 'mon.dire-wolf', asleep: true } });
+    const [a, b, c, w] = ['A', 'B', 'C', 'W'].map((x) => t.u(x).sq);
+    // Quadrant 4 is the lower right one. C fails and goes West, the wolf goes North.
+    t.dice([4, 4], [20, 2], [8, 7], [8, 1]).round();
+    expect([t.u('A').sq, t.u('B').sq, t.u('C').sq, t.u('W').sq, t.left]).toEqual([a, b, c - 1, w - 24, 0]);
+  });
+  it('audit wea.undermarches.stagnant-foul-air (11971): AP of different actions add up, a pass is free, and Monsters are spared', () => {
+    const t = sky(U + 'stagnant-foul-air', ['A.....B'], pair({ ...bow, ap: 4 }));
+    t.dice([8, 3], [20, 19]).start('A').move(1, 0).shift(2, 0).act('attack:0', 'B').end();
+    expect([has(t, 'A', 'weakened'), t.left]).toEqual([false, 0]);
+    const m = sky(U + 'stagnant-foul-air', ['W......A'], { W: { m: 'mon.dire-wolf' }, A: hero({ hp: 90 }) });
+    m.start('W').end();
+    expect(has(m, 'W', 'weakened')).toBe(false);
+  });
+  it('audit wea.undermarches.phosphorescent-bloom (11972): Light', () => {
+    expect(sky(U + 'phosphorescent-bloom', ['A..B'], pair()).s.zones).toEqual([]);
+  });
+});

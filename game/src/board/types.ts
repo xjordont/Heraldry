@@ -27,6 +27,8 @@ export interface Tap {
 }
 
 export interface BoardOptions {
+  /** The letters and numbers of the squares at the edge of the map. On, unless it is false. */
+  names?: boolean;
   /** The most HP somebody can have now. Without it, the base number of the profile counts. */
   maxHp?: (u: Unit) => number;
   art?: ArtSource;

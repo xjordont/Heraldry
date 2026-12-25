@@ -281,6 +281,11 @@ function makeGrid(s: Pick<State, 'map' | 'terrKey' | 'patches' | 'zones'>): Grid
     const icy = (tags[i] & (TAG.natural | TAG.slippery)) === (TAG.natural | TAG.slippery) || (map.feat[i] >= 0 && map.features[map.feat[i]].sem?.includes('ice')), m = (tags[i] & TAG.natural ? CAUSE.natural : 0) | (icy ? CAUSE.ice : 0);
     cause[i] = cause[i + n] = m;
   }
+  // A Webbed Section of the map, and what is Difficult Terrain under it as well: the floor of the Ravine (12256, 12277).
+  for (const [k, f] of map.features.entries()) if (f.sem?.includes('web')) for (const c of f.cells) if (map.feat[c] === k && tags[c] & TAG.difficult) {
+    made(c, cause[c] | CAUSE.web, true);
+    for (const [j, x] of map.features.entries()) if (j < k && x.tags & TAG.difficult && !x.sem?.includes('web') && x.cells.includes(c)) made(c, x.tags & TAG.natural ? CAUSE.natural : 0, false);
+  }
   for (const p of s.patches) { const hush = still(quiet && p.zone !== undefined ? s.zones.find((z) => z.id === p.zone) : undefined); const why = (p.cause ?? 0) | ((p.addTags ?? 0) & TAG.natural ? CAUSE.natural : 0) | (((p.addTags ?? 0) & (TAG.natural | TAG.slippery)) === (TAG.natural | TAG.slippery) ? CAUSE.ice : 0); for (const c of p.cells) {
     if (c < 0 || c >= n || (hush && quiet![c] & hush)) continue;
     if (causes && p.clearTags) { if (p.clearTags & TAG.difficult) (causes as Map<number, number[]>).delete(c); if (p.clearTags & TAG.slippery) (causes as Map<number, number[]>).delete(c + n); }

@@ -86,8 +86,11 @@ export interface Mover extends Ease {
   waive: Half;
   /** The same for Difficult Terrain of any kind: the first 1" of each Move (2474, 4695). Both count the same inch. */
   waiveAny: Half;
-  /** Placements of this combatant from which every step goes over Difficult Terrain, 1 for each: within the Aura of an enemy who has all terrain treated so (10337, 10482). It sets `rough` anew for every step. */
-  mud?: Uint8Array;
+  /**
+   * What the ground is to this combatant depends on where a step begins, when an Aura that changes it covers a part of the board (5084, 10337, 10482):
+   * `at` gives the place in `kinds` for each placement. `stand` puts that into the Mover before every step.
+   */
+  lands?: { at: Uint8Array; kinds: Land[] };
   /** Squares that a rule bars this combatant from entering (4603, 4965, 5114). */
   shut: Sq[];
   /** Hazard squares that the Grid does not know, such as a marker or an Aura that harms whoever enters. They count as hazards when routes tie. */
@@ -98,6 +101,12 @@ export interface Mover extends Ease {
   /** Hidden combatants whom this movement has walked into: a large mover is still in their space, and goes on through it (1892). */
   found?: readonly Uid[];
 }
+
+/** The part of a Mover that an Aura may change from one place to another. */
+export type Land = Pick<Mover, 'noDifficult' | 'noNatural' | 'iceGlide' | 'water' | 'wade' | 'easy' | 'grip' | 'rough' | 'noSlip'>;
+export const landOf = (m: Mover): Land => ({ noDifficult: m.noDifficult, noNatural: m.noNatural, iceGlide: m.iceGlide, water: m.water, wade: m.wade, easy: m.easy, grip: m.grip, rough: m.rough, noSlip: m.noSlip });
+/** The Mover as it is at `sq`. */
+function stand(m: Mover, sq: Sq): void { if (m.lands) Object.assign(m, m.lands.kinds[m.lands.at[sq]]); }
 
 /** A Mover with ordinary values: no special movement, on foot, at the printed Speed. The engine passes what the combatant's rules change. */
 export function moverFor(s: Pick<State, 'groups'>, u: Unit, over: Partial<Mover> = {}): Mover {
@@ -304,7 +313,7 @@ function step(g: Grid, o: Occ, m: Mover, from: Sq, to: Sq, how: How, z: number):
     R.check = 0; R.n = 0; R.spare = 0; R.risk = 0; R.cost = m.windy ? 4 : 2; R.z = how === 'f' ? z + 1 : z - 1;
     return 0;
   }
-  if (m.mud) m.rough = m.mud[from] === 1;
+  stand(m, from);
   const d = dirOf(w, from, to);
   if (d < 0) return WHY.step;
   const n = bandsFlat(w, from, 1, to, 1); const diag = d & 1;
@@ -487,7 +496,7 @@ function feet(g: Grid, m: Mover): number {
 export function verifyPath(g: Grid, o: Occ, m: Mover, path: readonly PathStep[], max: Half = m.speed): PathCheck {
   const steps: StepInfo[] = []; let at = m.sq; let cost = 0; let waived = 0; let waivedAny = 0;
   let z = feet(g, m);
-  const out = (why: string, i: number): PathCheck => ({ ok: why === '', why, at: i, cost, waived, waivedAny, z, steps, landing: NONE });
+  const out = (why: string, i: number): PathCheck => { stand(m, m.sq); return { ok: why === '', why, at: i, cost, waived, waivedAny, z, steps, landing: NONE }; };
   for (let i = 0; i < path.length; i++) {
     const [to, how] = path[i];
     const no = step(g, o, m, at, to, how, z); const spare = no ? 0 : waiver(m.waive - waived, m.waiveAny - waivedAny); const { a, b } = W;
@@ -586,7 +595,7 @@ const MODES: MoveMode[] = ['walk', 'shift', 'fly', 'swim', 'burrow'];
 function field(g: Grid, m: Mover): Field {
   const key = m.sz | (m.mode === 'shift' ? 0 : MODES.indexOf(m.mode)) << 2 | (m.noDifficult ? 32 : 0) | (m.noNatural ? 64 : 0) | (m.iceGlide ? 128 : 0) | (m.water ? 256 : 0)
     | (m.noDanger ? 512 : 0) | (m.noSlip || m.noCheck ? 1024 : 0) | (m.phase === 'none' ? 0 : m.phase === 'thin' ? 2048 : 4096) | (m.climbAny ? 8192 : 0) | (m.glide ? 16384 : 0)
-    | (m.wade ? 32768 : 0) | (m.rough ? 65536 : 0) | m.easy << 17 | m.grip << 23;
+    | (m.wade ? 32768 : 0) | (m.rough ? 65536 : 0) | m.easy << 17 | m.grip << 24;
   const hit = g.fields.get(key) as Field | undefined;
   if (hit) return hit;
   const { w, h, n } = g; const side = SIDE[m.sz]; const v = vertical(m);
@@ -669,7 +678,7 @@ function roughNear(g: Grid, m: Mover, max: Half): boolean {
  */
 export function reach(g: Grid, o: Occ, m: Mover, max: Half = m.speed, stop?: (sq: Sq) => boolean): Reach {
   // What a step costs depends on where it begins: the tables know only where it ends.
-  if (m.mode !== 'fly' && (m.mud || ((m.waive > 0 || m.waiveAny > 0) && roughNear(g, m, max)))) return reachSlow(g, o, m, max);
+  if (m.mode !== 'fly' && (m.lands || ((m.waive > 0 || m.waiveAny > 0) && roughNear(g, m, max)))) return reachSlow(g, o, m, max);
   if (m.mode === 'fly') return flight(g, o, m, max, stop);
   const { w, h, n } = g; const F = field(g, m); const { lvl, top, hop: clear, risk, is, nb, xb } = F; const start = m.sq;
   ready(n); const tiers = stamp(g, o, m, top);
@@ -849,6 +858,7 @@ export function reachSlow(g: Grid, o: Occ, m: Mover, max: Half = m.speed): Reach
       label[j] = e; lr[j] = r; turn[j] = u; dir[j] = d; prev[j] = i + 1; hows[j] = how;
     }
   }
+  stand(m, m.sq);
   cost[m.sq] = 0;
   found.sort((a, b) => cost[a] - cost[b] || a - b);
   return { from: m.sq, cost, risk: outRisk, prev, how: hows, last, rise, order: [m.sq, ...found] };

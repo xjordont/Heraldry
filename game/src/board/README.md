@@ -61,7 +61,7 @@ All may show at once. Each has its own ink pattern, and none depends on colour.
 
 ## Pieces
 
-Side is shape, never picture: yours has a thick black ring, the rival's a thin double ring, and a Monster a hatched hexagon. Below 40 device pixels or 26 CSS pixels a piece holds only its letter or number; above that, its picture. A Resting Monster is pale, with an empty border and `z` or the word. A combatant that has acted is pale with a tick. The one that acts has rays. One condition shows, the worst (`WORST` in `pieces.ts`). Prone lies flat, and Knocked Out has an X. The numeral on the right is height, and the diamond on the left is something carried.
+Side is shape, never picture: yours has a thick black ring, the rival's a thin double ring, and a Monster a hatched hexagon. Below 40 device pixels or 28 CSS pixels (26 for a large one) a piece holds only its letter or number; above that, its picture. A Resting Monster is pale, with an empty border and `z` or the word. A combatant that has acted is pale with a tick. The one that acts has rays. One condition shows, the worst (`WORST` in `pieces.ts`). Prone lies flat, and Knocked Out has an X. The numeral on the right is height, and the diamond on the left is something carried.
 
 ## Input
 

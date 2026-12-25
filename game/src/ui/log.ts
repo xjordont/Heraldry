@@ -171,12 +171,12 @@ export class Log {
         return;
       }
       case 'av': {
-        const rolls = (e.rolls ?? []) as { d: number; r: number; why?: string; was?: number }[], parts = (e.parts ?? []) as { n: number; why: string; ent?: string }[];
-        const sum: Sum = { label: `${U}, AV`, dice: rolls.map((r) => ({ d: r.d, r: r.r, kept: true, ...(r.was !== undefined ? { was: r.was } : {}), word: r.why })), parts: parts.map((p) => { const own = rolls.filter((r) => (r.why ?? '') === p.why).reduce((n, r) => n + r.r, 0); return { text: `${sign(p.n)} ${p.why}`, ent: p.ent, ...(own ? { shown: p.n === own ? p.why : `${sign(p.n - own)} ${p.why}` } : {}) }; }), total: `${e.n}` };
+        const all = (e.rolls ?? []) as { d: number; r: number; why?: string; was?: number; kept?: boolean }[], rolls = all.filter((r) => r.kept !== false), parts = (e.parts ?? []) as { n: number; why: string; ent?: string }[];
+        const sum: Sum = { label: `${U}, AV`, dice: all.map((r) => ({ d: r.d, r: r.r, kept: r.kept !== false, ...(r.was !== undefined ? { was: r.was } : {}), word: r.why })), parts: parts.map((p) => { const own = rolls.filter((r) => (r.why ?? '') === p.why).reduce((n, r) => n + r.r, 0); return { text: `${sign(p.n)} ${p.why}`, ent: p.ent, ...(own ? { shown: p.n === own ? p.why : `${sign(p.n - own)} ${p.why}` } : {}) }; }), total: `${e.n}` };
         this.#av.set(e.u!, typeof e.used === 'number' ? e.used : e.n);
         if (!e.full && !rolls.length) return;
         const by = list((e.why ?? []) as string[]), cut = e.n < e.full ? ` ${!by ? 'The attack' : /^[a-z]/.test(by) ? `A ${by}` : by} leaves AV ${e.n}.` : '';
-        this.#say(e, rolls.length ? `${poss(U)} ${rolls[0].why || 'armour'} rolls ${rolls.map((r) => `d${r.d} = ${r.r}`).join(', ')}${rolls.reduce((n, r) => n + r.r, 0) === e.full ? '' : `, for AV ${e.full}`}.${cut}` : `${U} has **AV** ${e.full}.${cut}`, { sum, ents: parts.map((p) => p.ent) });
+        this.#say(e, rolls.length ? `${poss(U)} ${rolls[0].why || 'armour'} rolls ${all.map((r) => `d${r.d} = ${r.r}${r.kept === false ? ' (ignored, with **Advantage**)' : ''}`).join(', ')}${rolls.reduce((n, r) => n + r.r, 0) === e.full ? '' : `, for AV ${e.full}`}.${cut}` : `${U} has **AV** ${e.full}.${cut}`, { sum, ents: parts.map((p) => p.ent) });
         return;
       }
       case 'damage': {
@@ -327,3 +327,12 @@ export function heading(a: Ask, s: State): string {
 }
 /** The whole log as plain text, for a screen reader's live region, the clipboard, and the test hook. */
 export const plainLine = (l: Line): string => l.text.replace(/\*\*/g, '');
+/** The end of an entry, because that is where it says what came of it, with the name of the one it is about. What Initiative came to stands first. */
+export function outcome(l: Line, name = ''): string {
+  const x = plainLine(l).split(/(?<=[.!?])\s+/).filter(Boolean);
+  if (!x.length) return '';
+  if (/^Initiative\b/.test(x[0])) return x[0];
+  let i = x.length - 1, out = x[i];
+  for (; i > 0 && out.length + x[i - 1].length < 84; i--) out = `${x[i - 1]} ${out}`;
+  return i > 0 && name && !out.includes(name) ? `${name}: ${out}` : out;
+}

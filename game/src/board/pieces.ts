@@ -118,12 +118,10 @@ export function frame(g: G2, form: Form, r: number, d: number, quiet = false): n
 
 export interface Portraits { get(pic: string, px: number): HTMLCanvasElement | null }
 
-/** Below this many device pixels a piece is a shape and a letter. A picture on a single square needs 38 CSS pixels under its tags; on a Large or Huge piece it reads at any size. */
-export const small = (p: number, d: number, size = 1): boolean => p < (size > 1 ? Math.max(40, 26 * d) : 38 * d);
+/** Below this many device pixels a piece is a shape and a letter: 40, or 26 CSS pixels a square. Above it, its picture. */
+export const small = (p: number, d: number, size = 1): boolean => p < Math.max(40, (size > 1 ? 26 : 28) * d);
 /** Text on a piece in device pixels: the book's 9 points from 46 CSS pixels a square, and never under 10 CSS pixels. */
 const words = (p: number, d: number): number => (p >= 46 * d ? Math.max(12 * d, Math.min(p * 0.17, 14 * d)) : 10 * d);
-/** The number of a name alone, where there is no room for its letter. */
-const short = (t: string): string => /\d+$/.exec(t)?.[0] ?? t.slice(0, 1);
 
 /** Draws a piece with its middle at the origin. `p` is the side of its footprint in device pixels, `d` device pixels for each CSS pixel. */
 export function drawPiece(g: G2, l: Look, p: number, d: number, art: Portraits): void {
@@ -147,7 +145,7 @@ export function drawPiece(g: G2, l: Look, p: number, d: number, art: Portraits):
   }
   if (!drawn && room > 0) {
     // A shape with its letter or number, as in the book's diagrams.
-    const t = tiny && p < 15 * d ? '' : tiny && p < 20 * d ? short(l.label) : l.label, long = t.length > 1, size = tiny ? room * (t.length > 2 ? 0.9 : long ? 1.08 : 1.42) : room * (long ? 0.92 : 1.25);
+    const t = tiny && p < (l.label.length > 2 ? 20 : 15) * d ? '' : l.label, long = t.length > 1, size = tiny ? room * (t.length > 2 ? 0.9 : long ? 1.08 : 1.42) : room * (long ? 0.92 : 1.25);
     g.save(); if (down) g.scale(1, 1.25); g.font = tiny ? `700 ${size.toFixed(1)}px ${LABEL}` : `600 ${size.toFixed(1)}px ${/\d/.test(t) ? LABEL : NAME}`;
     if (solid && l.acted && !l.ko && p < 24) { g.beginPath(); g.moveTo(-r * 0.45, 0); g.lineTo(-r * 0.1, r * 0.36); g.lineTo(r * 0.5, -r * 0.36); g.lineWidth = Math.max(1.3 * d, r * 0.24); g.strokeStyle = PAPER; g.stroke(); g.restore(); g.restore(); return; }
     if (solid && l.acted && !l.ko) g.globalAlpha *= 0.6;
@@ -167,14 +165,14 @@ export function drawBadges(g: G2, l: Look, p: number, d: number, pictured: boole
     if (l.acted && !l.ko && l.form !== 'monster') tick(g, r * 0.82, -r * 0.74, Math.max(4 * d, p * 0.15), d);
     if (l.resting) sign(g, 'z', r * 0.8, -r * 0.66, Math.max(6.5 * d, p * 0.36), d);
     // The word itself, as far as there is room for it. A piece that is smaller still has only the sign.
-    const ail = l.ko ? 'KO' : l.worst ? BRIEF[l.worst] ?? l.worst : l.prone ? 'Prone' : '', roomy = p >= 24 * d;
-    if (ail && roomy) ribbon(g, ail, 0, l.tight ? r * 0.5 : r + (l.hp < 1 && !l.ko ? 6.5 : 2) * d, 8.5 * d, d, p * 1.25); else if (l.worst && !l.ko) tag(g, '!', -r * 0.8, -r * 0.74, Math.max(7.5 * d, p * 0.32), d, true);
+    const ail = l.ko ? 'KO' : l.worst ? `${BRIEF[l.worst] ?? l.worst}${l.more ? ` +${l.more}` : ''}` : l.prone ? 'Prone' : '', roomy = p >= 24 * d;
+    if (ail && roomy) ribbon(g, ail, 0, l.tight ? r * 0.5 : r + (l.hp < 1 && !l.ko ? 6.5 : 2) * d, l.ko || !l.more ? 8.5 * d : 8 * d, d, p * (l.more ? 1.1 : 1.25)); else if (l.worst && !l.ko) tag(g, '!', -r * 0.8, -r * 0.74, Math.max(7.5 * d, p * 0.32), d, true);
     if (l.carry) gem(g, -r * 0.86, r * 0.36, Math.max(5 * d, p * 0.2), d);
     if (l.z && roomy) tag(g, `${l.z}"`, r * 0.96, r * 0.24, 8.5 * d, d, false);
     return;
   }
   // Tag at the top left, state at the top right, HP and the worst condition below, height on the right.
-  const big = p >= 46 * d, word = l.ko ? (p > 90 * d ? 'Knocked Out' : 'KO') : (big ? l.worst : BRIEF[l.worst] ?? l.worst) || (l.prone ? 'Prone' : ''), h = Math.max(2.6 * d, p * 0.08), low = r * 0.92, more = l.more && word && !l.ko ? ` +${l.more}` : '', top = -p / 2 + 5.4 * d;
+  const big = p >= 46 * d, word = l.ko ? (p > 90 * d ? 'Knocked Out' : 'KO') : (big ? l.worst : BRIEF[l.worst] ?? l.worst) || (l.prone ? 'Prone' : ''), h = Math.max(2.6 * d, p * 0.08), low = r * 0.92, more = l.more && word && !l.ko ? (p >= 56 * d * l.size ** 0.5 ? ` +${l.more} more` : ` +${l.more}`) : '', top = -p / 2 + 5.4 * d;
   const mark = l.form === 'monster' ? l.label : p >= 56 * d * l.size ? l.name : l.label;
   if (pictured) { const long = mark.length > 3; tag(g, mark, long ? 0 : -r * 0.8, long ? -p / 2 + d : big ? -r * 0.8 : top, long ? 12 * d : big ? text : 10 * d, d, true); }
   if (l.resting) { const room = p >= 88 * d || (l.size > 1 && big); tag(g, room ? 'Resting' : 'z', room ? r * 0.6 : r * 0.8, big ? -r * 0.8 : top, big ? text : 9 * d, d, false); }

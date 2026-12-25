@@ -117,7 +117,7 @@ export class Table {
         const l = this.stage.last.peek();
         // What the Monsters did stands there until somebody of ours or of the rivals acts again.
         if (l && l !== was) this.hurt.value = l.over ? hurts(l.evs, l.start) : [];
-        else if (this.hurt.peek().length && b.evs.some((e) => e.t === 'act.start')) this.hurt.value = [];
+        else if (this.hurt.peek().length && b.evs.some((e) => e.t === 'act.start' && b.view.units[e.u as number]?.side === 0)) this.hurt.value = [];
       }
     } catch (x) { console.error('These events could not be shown.', x); this.stage.shown.value = this.s.view.peek(); this.stage.playing.value = false; } finally { this.#running = false; }
     if (this.#gone) return;

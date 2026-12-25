@@ -2,16 +2,17 @@
 import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { C, legal, ready, table, type Table } from '../kit.ts';
+import { C, invariants, legal, ready, table, type Table } from '../kit.ts';
 import { actor, handsNo } from '../../src/engine/actors.ts';
-import { attackRoll } from '../../src/engine/attack.ts';
+import { aimView, attackRoll } from '../../src/engine/attack.ts';
 import { num } from '../../src/engine/expr.ts';
 import { maxHp, SPACE, sum } from '../../src/engine/query.ts';
 import { preview } from '../../src/engine/preview.ts';
 import { D, setDb, type ActorProfile } from '../../src/engine/data.ts';
 import { parryWith } from '../../src/engine/flow.ts';
-import { mockSrc } from '../../src/engine/odds.ts';
-import { gear as worn, hideDistance, isEnemy } from '../../src/engine/unit.ts';
+import { known, mockSrc, soak } from '../../src/engine/odds.ts';
+import { fixed } from '../../src/engine/hp.ts';
+import { attach, gear as worn, hideDistance, isEnemy } from '../../src/engine/unit.ts';
 import { qualityNo } from '../../src/setup/create.ts';
 import { addObj } from '../../src/scenarios/objects.ts';
 import { causesOf } from '../../src/engine/facts.ts';
@@ -19,17 +20,18 @@ import { distSq, emptyOcc, grid } from '../../src/engine/geom.ts';
 import { clipPath, moverFor } from '../../src/engine/path.ts';
 import { react } from '../../src/engine/advice.ts';
 import { step } from '../../src/engine/index.ts';
-import { ctx } from '../../src/engine/flow.ts';
+import { ctx, openSrc } from '../../src/engine/flow.ts';
 import { placeAt } from '../../src/engine/place.ts';
-import { hasLos, occ, unitsAt } from '../../src/engine/space.ts';
+import { hasLos, occ, unitsAt, view } from '../../src/engine/space.ts';
 import { objectChoices, squareChoices, unitChoices } from '../../src/engine/target.ts';
 import { placements } from '../../src/monsters/area.ts';
 import { visible } from '../../src/monsters/sight.ts';
 import { begin } from '../../src/game/battle.ts';
 import { makePlan } from '../../src/game/plan.ts';
 import { register, SCN } from '../../src/scenarios/registry.ts';
-import type { ScenarioDef, ScenarioFile } from '../../src/scenarios/types.ts';
+import type { ScenarioDef, ScenarioFile, SecondaryDef } from '../../src/scenarios/types.ts';
 import { printed } from '../../src/setup/heroes.ts';
+import { load, scene, type Scene } from '../scenario/kit.ts';
 import { CAUSE, TAG, type Ask, type CauseName, type NatAttack, type Op, type PowerSpec, type RuleSpec, type State } from '../../src/engine/types.ts';
 
 const ID = 'fx.voc-extra.';
@@ -794,6 +796,40 @@ describe('ignoreTerrain: the Checks of one cause of Slippery Terrain (2442)', ()
   });
   it('a cause that nobody knows is refused', () => {
     expect(() => rule('mud', { mods: [{ q: 'ignoreTerrain', v: 'slippery-mud' }] })).toThrow(/slippery-mud/);
+  });
+
+  // On foot all the way: 3" are 6 halves, and 12 where every square costs double. A Jump would be cheaper than some of it.
+  const cost = (t: Table): number => legal.pathInfo(t.s, t.u('A'), 'walk', [1, 2, 3].map((x) => [t.sq(x, 0), 'w']))!.cost;
+  const web = (v: string, ...causes: CauseName[][]): number => cost(at(v, 'difficult', ...causes));
+  it('mon.broodmother-spider.web-walker (12277): a Webbed Section costs nothing more to who ignores webs, and as much as ever to who ignores rain', () => {
+    expect([web('web', ['web']), web('slippery', ['web']), web(SAILOR, ['web']), web('natural weather ice rain wind water', ['web'])]).toEqual([6, 12, 12, 12]);
+  });
+  it('mon.broodmother-spider.web-walker (12277): other Difficult Terrain, and other ground under the web, costs double all the same', () => {
+    expect([web('web', []), web('web', ['rain']), web('web', ['web'], []), web('web', [], ['web']), web('web', ['web'], ['web'])]).toEqual([12, 12, 12, 12, 6]);
+  });
+  it('mon.broodmother-spider.web-walker (12277): webs and natural Checks are told apart, whoever asks first', () => {
+    // The two once shared a bit in the key of the terrain fields in path.ts.
+    const rules = (v: string) => [rule(`key${n++}`, { mods: [{ q: 'ignoreTerrain', v }] })];
+    const t = put(['A......', 'B......'], { A: hero([], [0, 0, 0, 0], { spd: 12, rules: rules('slippery-natural') }), B: hero([], [0, 0, 0, 0], { spd: 12, rules: rules('web') }) });
+    t.set((s) => { s.patches.push({ id: 900, cells: [0, 1].flatMap((y) => [1, 2, 3].map((x) => t.sq(x, y))), addTags: TAG.difficult, cause: CAUSE.web }); s.terrKey = `voc-extra${n++}`; });
+    const to = (u: string, y: number): number => legal.reachFor(t.s, t.u(u), 'walk').cost[t.sq(3, y)];
+    expect([to('A', 0), to('B', 1), to('A', 0)]).toEqual([12, 6, 12]);
+  });
+  it('mon.broodmother-spider.web-walker (12256, 12277): a printed Webbed Section is one too, but the Ravine floor under it is Difficult Terrain itself', () => {
+    const on = (v: string, under: number | null): number => {
+      const t = at(v, 'difficult'), m = t.s.map, cells = [1, 2, 3].map((x) => t.sq(x, 0)), tags = new Uint16Array(m.tags), feat = new Int16Array(m.feat);
+      const layer = (id: string, sem: string, bits: number) => ({ id, name: id, type: 0 as const, tags: bits, cells, sem: [sem] });
+      const features = [...m.features, ...(under === null ? [] : [layer('rav', 'ravine', under)]), layer('w1', 'web', TAG.difficult | TAG.flammable)];
+      for (const c of cells) { tags[c] = TAG.difficult | TAG.flammable; feat[c] = features.length - 1; }
+      t.set((s) => { s.map = { ...m, tags, feat, features }; s.terrKey = `voc-extra${n++}`; });
+      return cost(t);
+    };
+    expect([on('web', null), on('web', 0), on('web', TAG.difficult), on(SAILOR, null)]).toEqual([6, 6, 12, 12]);
+  });
+  it('mon.broodmother-spider.web-barrage (12276): the area of a zone can be a web, and a cause that nobody knows is refused', () => {
+    const zone = (cause: string) => ({ op: 'zone', at: 'area', name: 'Webbed Section', until: 'adventure', terrain: { tags: ['difficult', 'flammable'], cause } }) as unknown as Op;
+    expect(() => rule('zweb', { on: [{ at: 'actStart', do: [zone('web')] }] })).not.toThrow();
+    expect(() => rule('zcob', { on: [{ at: 'actStart', do: [zone('cobweb')] }] })).toThrow(/cobweb/);
   });
 });
 
@@ -1563,5 +1599,256 @@ describe('harm as a fact of noUse, and zones that nobody aims past or destroys',
     const open = at(['.AB#....', '........']), shut = at(['.AB#....', '..##....']);
     expect([open.u('B').sq === open.sq(2, 0), open.u('B').cond.some((c) => c.c === 'prone')]).toEqual([false, false]);
     expect([shut.u('B').sq === shut.sq(2, 0), shut.u('B').cond.some((c) => c.c === 'prone')]).toEqual([true, true]);
+  });
+});
+
+describe('unaffected, by what a trigger does as an entry of its own', () => {
+  // 12583: "When a Power, scroll, or special item effect targets the Guardian, that effect has no effect on the Guardian. Resolve it against every other target normally."
+  const of = (...k: string[]): string => rule(`null-${k.join('-')}`, { mods: [{ q: 'unaffected', if: k.map((x) => `atk.of('${x}')`).join(' || ') }] });
+  /** What felled them. 1559: any blunt Critical Hit makes a Monster Prone "after the attack resolves", which is the weapon's damage type and no special item effect. */
+  const down = (t: Table): string | undefined => t.u('M').cond.find((c) => c.c === 'prone')?.ent;
+  // 4793: "On a Critical Hit, the target immediately loses 1 AP and is knocked Prone."
+  const crit = (rules: string[], more: string[] = []): Table =>
+    put(['AM'], { A: hero([], [3, 0, 0, 0], { rec: { items: [{ e: 'itm.mordains-hammer', q: 1, slot: 'main' }] }, rules: more }), M: { m: 'mon.swamp-troll', rules } }).start('A').dice([12, 12], [20, 2]).act('attack:0', 'M');
+  it("itm.mordains-hammer (4793, 12583): the rider of a special weapon neither shakes nor fells, and its attack, Fatal, and blunt Critical Hit (1559) still count", () => {
+    const t = crit([of('power', 'scroll', 'special')]), u = crit([]);
+    expect([!!u.u('M').mon!.shaken, down(u)]).toEqual([true, 'itm.mordains-hammer']);
+    expect([!!t.u('M').mon!.shaken, down(t)]).toEqual([false, 'rule.5-3']);
+    expect(lost(t, 'M')).toBe(lost(u, 'M'));
+    expect(lost(t, 'M')).toBeGreaterThan(0);
+    expect(t.left).toBe(0);
+  });
+  it('itm.mordains-hammer (4793, 12583): Powers and scrolls alone leave the hammer its rider, and a talent keeps its own inside such an attack', () => {
+    expect(!!crit([of('power', 'scroll')]).u('M').mon!.shaken).toBe(true);
+    const daze = rule('daze', { on: [{ at: 'attackHit', do: [{ op: 'ap', to: 'tgt', n: -1 }] }] });
+    const t = crit([of('power', 'scroll', 'special')], [daze]);
+    expect([!!t.u('M').mon!.shaken, down(t)]).toEqual([true, 'rule.5-3']);
+  });
+  // 4822: "After a non-Total Miss melee attack against you resolves, the attacker suffers 4 fire damage."
+  it('itm.cloak-of-infernal-embers (4822, 12583): the answer of a special item to an attack is asked about too', () => {
+    const at = (rules: string[]): Table => put(['AB'], { A: hero(['wpn.longsword'], [3, 0, 0, 0], { rules }), B: foe({ rec: { items: [{ e: 'itm.cloak-of-infernal-embers', q: 1, slot: 'back' }] } }) }).start('A').free().dice([10, 7]).act('attack:0', 'B');
+    expect(lost(at([]), 'A')).toBe(4);
+    expect(lost(at([of('special')]), 'A')).toBe(0);
+    expect(lost(at([of('power', 'scroll')]), 'A')).toBe(4);
+  });
+  it('every op asks, inside an attack and without a Source, and the user is never kept from their own item (12583)', () => {
+    let n = 0;
+    const go = (ent: string, op: One, inside: boolean, rules: string[], to = 'M'): Table => {
+      const p = `${ent}#voc${n++}`; C.addProg(p, ent, [op] as never);
+      const t = put(['AM....', '......'], { A: hero(['wpn.longsword'], [0, 0, 0, 0], { rules: to === 'A' ? rules : [] }), M: { m: 'mon.swamp-troll', rules: to === 'A' ? [] : rules } }).free();
+      return t.run((g) => {
+        const src = inside ? openSrc(g, { k: 'attack', by: t.id('A'), ent: 'wpn.longsword', name: 'Longsword', tg: [t.id('M')], aff: [t.id('M')] }).id : -1;
+        g.push('prog', { c: ctx({ self: t.id('A'), own: t.id('A'), by: t.id('A'), tgt: t.id(to), src }), ps: [{ p, i: 0 }] });
+      });
+    };
+    const ops: [One, (t: Table) => unknown][] = [
+      [{ op: 'shake', to: 'tgt' }, (t) => !!t.u('M').mon!.shaken],
+      [{ op: 'lose', to: 'tgt', roll: '3', sure: true }, (t) => lost(t, 'M') === 3],
+      [{ op: 'remove', who: 'tgt', how: 'escaped' }, (t) => t.u('M').at !== 'in'],
+      [{ op: 'teleport', who: 'tgt', d: 2 }, (t) => t.u('M').sq !== t.sq(1, 0)],
+      [{ op: 'grant', to: 'tgt', until: 'roundEnd', rule: { name: 'Mark', mods: [{ q: 'av', v: -1 }] } }, (t) => t.u('M').rules.some((r) => r.r.includes('#voc'))],
+    ];
+    const guard = [of('power', 'scroll', 'special')];
+    for (const [op, did] of ops) for (const inside of [true, false]) {
+      const res = (ent: string, rules: string[]): unknown => did(go(ent, op, inside, rules));
+      expect([op.op, inside, res('itm.mordains-hammer', []), res('itm.mordains-hammer', guard), res('pow.arcane.arcane-bolt', guard), res('trait.fatal', guard), res(`${ID}talent`, guard)]).toEqual([op.op, inside, true, false, false, true, true]);
+    }
+    expect(lost(go('itm.mordains-hammer', { op: 'lose', to: 'tgt', roll: '3', sure: true }, true, guard, 'A'), 'A')).toBe(3);
+  });
+  it('a trait of the weapon that attacks is part of the attack, and no ability of its own (12583)', () => {
+    const p = 'trait.fatal#voc-part'; C.addProg(p, 'trait.fatal', [{ op: 'shake', to: 'tgt' }] as never);
+    const at = (kind: string): boolean => {
+      const t = put(['AM'], { A: hero(['wpn.longsword'], [0, 0, 0, 0]), M: { m: 'mon.swamp-troll', rules: [of(kind)] } });
+      t.run((g) => { const x = openSrc(g, { k: 'attack', by: t.id('A'), ent: 'wpn.longsword', name: 'Longsword', tg: [t.id('M')], aff: [t.id('M')] }); g.push('prog', { c: ctx({ self: t.id('A'), own: t.id('A'), by: t.id('A'), tgt: t.id('M'), src: x.id }), ps: [{ p, i: 0 }] }); });
+      return !!t.u('M').mon!.shaken;
+    };
+    expect([at('ability'), at('attack')]).toEqual([true, false]);
+  });
+});
+
+describe('the round limit while every Hero is Knocked Out and might yet rise (scn-greenmark-1)', () => {
+  // 12155: "The adventure ends immediately when one party claims a majority of the Standing Stones placed after scaling, after Round 7, or when all Heroes are defeated."
+  // 14831: "The allied side immediately loses if: [...] all allied Heroes are Knocked Out with no legal recovery remaining, [...] the primary objective becomes impossible".
+  const S1 = 'scn.greenmark-1', S2 = 'scn.greenmark-2', HOPE = `${ID}hope`;
+  let was: ScenarioDef;
+  beforeAll(async () => {
+    await load();
+    // Something that could still bring a fallen Hero back, and never does.
+    rule('hope', { on: [{ at: 'roundStart', do: [{ op: 'heal', to: 'heroes()', roll: '1', if: 'round > 90' }] }] });
+    // Without the batch's own rule for the same line, so that only the layer is looked at.
+    was = SCN.scenarios.get(S2)!;
+    SCN.scenarios.set(S2, { ...was, rules: was.rules!.filter((r) => !r.endsWith('.last-round')) });
+  });
+  afterAll(() => { SCN.scenarios.set(S2, was); });
+  const down = (t: Scene, hope: boolean, ...who: string[]): Scene => t.set((s) => { if (hope) s.global.push({ r: HOPE, id: s.nextId++, own: -1 }); for (const w of who) { const u = s.units[t.id(w)]; u.hp = 0; u.luck = 0; } });
+  it('scn.greenmark-2 (12155): the end of Round 7 ends it, and the end of Round 6 does not', () => {
+    const t = down(scene(S2).clear(true).until(6), true, 'A1', 'A2').round();
+    expect([t.end_, t.s.round]).toEqual([null, 7]);
+    expect(t.judge().end_).toBeNull();
+    expect(t.round().end_).toMatchObject({ winner: -1, grade: 'catastrophe', why: 'Round 7 is over, and the objective is not complete.' });
+    expect(t.s.round).toBe(7);
+  });
+  it('scn.greenmark-1 (12080, 12039): after Round 8 there, where the Pursuit clock has its own word for it', () => {
+    const t = down(scene(S1).clear().until(7), true, 'A1', 'A2').round();
+    expect([t.end_, t.s.round]).toEqual([null, 8]);
+    expect(t.round().end_).toMatchObject({ winner: -1, grade: 'catastrophe', why: 'No Hero has been extracted by the end of Round 8.' });
+  });
+  it('scn.greenmark-2 (12155): with nothing that could bring them back it is over at once', () => {
+    expect(down(scene(S2).clear(true).until(3), false, 'A1', 'A2').judge().end_).toMatchObject({ grade: 'catastrophe', why: 'Every Hero has fallen.' });
+  });
+  it('scn.greenmark-2.groves-boon (12149): the boon of whoever activates a Stone is no hope for a party that is down, and a rule that heals others for the same deed is', () => {
+    // 12149: "Each time a Hero successfully activates a Standing Stone, that Hero immediately chooses one: heal 1d6 HP, or regain 1d4 NRG. This boon applies only to the activating Hero."
+    const heal = (name: string, at: string, to: string): string => rule(name, { on: [{ at, who: 'any', do: [{ op: 'heal', to, roll: '1', if: 'round > 90' }] }] } as never);
+    const over = (r: string): boolean => { const t = scene(S2).clear(true).until(3); t.set((s) => { if (r) s.global.push({ r, id: s.nextId++, own: -1 }); }); return !!down(t, false, 'A1', 'A2').judge().end_; };
+    expect(scene(S2).s.global.some((x) => x.r === `${S2}.groves-boon`)).toBe(true);
+    expect([over(''), over(heal('deed-self', 'tally', 'self')), over(heal('deed-all', 'tally', 'heroes()')), over(heal('clock-all', 'roundEnd', 'heroes()'))]).toEqual([true, true, false, false]);
+  });
+  it('scn.greenmark-1 (12080, 14831): an objective that is lost does not wait for them, and one that lies on the ground is not lost', () => {
+    const at = (gone: boolean): Scene => { const t = scene(S1).clear().fell('boar', 'A1'); return down(t, true, 'A1', 'A2').set((s) => { if (gone) s.objs.find((o) => o.key === 'pelt')!.gone = 1 as never; }).judge(); };
+    expect(at(false).end_).toBeNull();
+    expect(at(true).end_).toMatchObject({ winner: -1, grade: 'catastrophe', why: 'The Pristine Boar Pelt is lost.' });
+  });
+  it('scn.greenmark-2 (12155): in competitive play Round 7 was the last already', () => {
+    const t = down(scene(S2, { mode: 'pvpve', size: 1 }).clear(true).until(6), true, 'A1', 'B1').round();
+    expect(t.end_).toBeNull();
+    expect(t.round().end_).toMatchObject({ winner: -1, grade: 'draw' });
+  });
+});
+
+describe('Cover that a rule gives to some attacks only (weather-2)', () => {
+  // 11992: "Ranged attacks made at targets more than 10" away treat the target as having **Cover** (their base damage dice roll with **Disadvantage**)."
+  const MIRAGE = 'atk.attack && atk.ranged && dist(self, tgt) > 10';
+  const field = (gap: number, who: One, b: One = {}): Table => {
+    const r = rule('mirage', { mods: [{ q: 'cover', if: MIRAGE }] });
+    return put([`A${'.'.repeat(gap - 1)}B..`], { A: who, B: foe({ ap: 0, ...b }) }).set((s) => { s.global.push({ r, id: s.nextId++, own: -1 }); }).start('A');
+  };
+  const BOW = hero(['wpn.shortbow'], [0, 2, 0, 0]);
+  it('wea.sun-drowned.shimmering-heat-mirage (11992): a ranged attack from 11" has Disadvantage, and one from 10" has not', () => {
+    const t = field(11, BOW).dice([6, 5], [6, 3]).act('attack:0', 'B');
+    expect([t.evs('damage.roll')[0].dis, lost(t, 'B'), t.left]).toEqual([['Cover'], 5, 0]);
+    const u = field(10, BOW).dice([6, 5]).act('attack:0', 'B');
+    expect([u.evs('damage.roll')[0].dis, lost(u, 'B'), u.left]).toEqual([[], 7, 0]);
+  });
+  it('wea.sun-drowned.shimmering-heat-mirage (11992): the picture of the aim says so before the attack, and nobody is in Cover from anything else', () => {
+    const seen = (gap: number): boolean => { const t = field(gap, BOW); return aimView(t.s, t.u('A'), t.u('B'), { u: t.id('A'), w: 0, how: 'ranged', t: [t.id('B')] } as never).cover; };
+    expect([seen(11), seen(10)]).toEqual([true, false]);
+    const t = field(11, BOW);
+    expect(view(t.s, t.u('A'), t.u('B')).cover).toBe(false);
+    // A spear in the hand is no ranged attack, whatever the distance would be.
+    expect(field(1, hero(['wpn.great-falchion'], [3, 0, 0, 0])).dice([10, 5]).act('attack:0', 'B').evs('damage.roll')[0].dis).toEqual([]);
+  });
+  it('wea.sun-drowned.shimmering-heat-mirage (11992): a rule that asks cover(a, b) about that attack knows of it, and at 10" does not', () => {
+    const r = rule('sheltered', { mods: [{ q: 'av', v: 2, if: 'cover(self, by)' }] });
+    expect([lost(field(11, BOW, { rules: [r] }).dice([6, 5], [6, 3]).act('attack:0', 'B'), 'B'), lost(field(10, BOW, { rules: [r] }).dice([6, 5]).act('attack:0', 'B'), 'B')]).toEqual([5 - 2, 7]);
+  });
+});
+
+describe('Advantage on a roll of AD (sec-greenmark)', () => {
+  // 11200: "Once per adventure, before that Hero rolls one defensive Check or one AD, they may consume the token to gain Advantage on that roll or add +2 to that AD result."
+  // 17967: "Add one extra die of the same type to the affected roll, then ignore the lowest single die result among the affected dice."
+  const ADV = 'Consume it: Advantage on the AD', TWO = 'Consume it: +2 to the AD';
+  const charm = (): string => rule('charm', { mods: [
+    { q: 'checkAdv', once: 'next', may: 'Consume it: Advantage on the Check' },
+    { q: 'adAdv', once: 'next', may: ADV }, { q: 'ad', v: 2, once: 'next', may: TWO }, { q: 'shieldAdv', once: 'next', may: 'Consume it: Advantage on the Block' },
+  ] });
+  const MAIL = 'arm.mail-shirt', SLASH = hero(['wpn.great-falchion'], [3, 0, 0, 0], { ap: 9 });
+  const duel = (items: (string | Item)[], x: One = {}): Table => put(['AB'], { A: SLASH, B: { ...hero(items, [2, 0, 0, 0], { side: 1, hp: 99, ap: 0, ...x }) } }).run((g) => attach(g, g.s.units[1], charm(), 1, { t: 'adventure' })).start('A');
+  const hit = (t: Table): Table => t.act('attack:0', 'B');
+  const offered = (t: Table): string[] => t.asked.flatMap((q) => q.options.map((o) => o.label)).filter((l) => l.startsWith('Consume it'));
+  const kept = (t: Table, i = 0): unknown => (t.evs('av')[i] as never as { rolls: { r: number; kept?: boolean }[] }).rolls.map((r) => [r.r, r.kept !== false]);
+  it('sec.greenmark.altar-of-the-antlered-path (11200): one more d6 for the Mail Shirt, the lowest ignored, and the token is gone', () => {
+    // 1d10 = 7, +3 STR: 10 slashing. AD 2 and 5, keep 5.
+    const t = hit(duel([MAIL]).say(ADV).dice([10, 7], [6, 2], [6, 5]));
+    expect([lost(t, 'B'), kept(t), t.left]).toEqual([5, [[2, false], [5, true]], 0]);
+    expect(offered(t)).toEqual([TWO, ADV]);
+    // The second attack of the activation rolls with Disadvantage, and one AD die.
+    hit(t.dice([10, 7], [10, 8], [6, 4]));
+    expect([lost(t, 'B'), offered(t).length, t.left]).toEqual([5 + 6, 2, 0]);
+  });
+  it('sec.greenmark.altar-of-the-antlered-path (11200): one or the other: whoever adds 2 rolls one die, and is not asked about Advantage', () => {
+    const t = hit(duel([MAIL]).say(TWO, ADV).dice([10, 7], [6, 2]));
+    expect([lost(t, 'B'), offered(t), t.left]).toEqual([10 - 4, [TWO], 0]);
+  });
+  it('sec.greenmark.altar-of-the-antlered-path (11200): no AD, no offer: without Chest armour, and against damage that AV does not reduce', () => {
+    expect(offered(hit(duel([]).dice([10, 7])))).toEqual([]);
+    const t = duel([MAIL]).run((g) => g.push('dmg', { u: 1, sid: openSrc(g, { k: 'rule', by: 0, ent: 'rule.fire', name: 'Fire', types: ['fire'], tg: [1], aff: [1] }).id, by: 0, r: fixed(6, 'fire') }));
+    expect([lost(t, 'B'), offered(t)]).toEqual([6, []]);
+  });
+  it('sec.greenmark.altar-of-the-antlered-path (11200): one roll: a token that went into the Dodge is not there for the AD of the same attack', () => {
+    const t = hit(duel([MAIL], { ap: 1 }).say('react.dodge', 'Advantage on the Check').dice([10, 7], [20, 2], [20, 3], [6, 4]));
+    expect([lost(t, 'B'), offered(t), t.left]).toEqual([6, ['Consume it: Advantage on the Check'], 0]);
+  });
+  it('sec.greenmark.altar-of-the-antlered-path (11200): the AD of a Block is a roll of its own, and the Chest die beside it stays one', () => {
+    // Chest d6 = 1. Block with the Round Shield: d6 = 3 and 4, keep 4.
+    const t = hit(duel([MAIL, 'shd.round-shield'], { ap: 1 }).say('block', 'Advantage on the Block').dice([10, 7], [6, 1], [6, 3], [6, 4]));
+    expect([lost(t, 'B'), kept(t), t.left]).toEqual([10 - 5, [[1, true], [3, false], [4, true]], 0]);
+  });
+  it('qual.a.masterwork (3769): with Advantage a natural 1 is rolled again only if it is the die that counts', () => {
+    const t = hit(duel([{ e: MAIL, q: 1, qual: ['qual.a.masterwork'] }]).say(ADV).dice([10, 7], [6, 1], [6, 4]));
+    expect([lost(t, 'B'), t.left]).toEqual([6, 0]);
+    const u = hit(duel([{ e: MAIL, q: 1, qual: ['qual.a.masterwork'] }]).say(ADV).dice([10, 7], [6, 1], [6, 1], [6, 3]));
+    expect([lost(u, 'B'), u.left]).toEqual([7, 0]);
+  });
+  it('sec.greenmark.altar-of-the-antlered-path (11200): the forecast knows it: the better of two d6', () => {
+    const at = (r: string[], qual?: string[]): number => { const t = put(['AB'], { A: SLASH, B: hero([{ e: MAIL, q: 1, ...(qual ? { qual } : {}) }], [2, 0, 0, 0], { side: 1, hp: 99, ap: 0, rules: r }) }).start('A'); return soak(t.s, t.u('B'), known(fixed(20, 'slashing')), null, t.id('A')).dist.reduce((n, p, i) => n + p * i, 0); };
+    const always = rule('always', { mods: [{ q: 'adAdv' }] });
+    expect(at([])).toBeCloseTo(20 - 21 / 6, 9);
+    expect(at([always])).toBeCloseTo(20 - 161 / 36, 9);
+    // Masterwork: only two 1s leave a 1, which then is 3.5 on average.
+    expect(at([always], ['qual.a.masterwork'])).toBeCloseTo(20 - (161 + 2.5) / 36, 9);
+  });
+  it('the log says which die was ignored', () => {
+    const t = hit(duel([MAIL]).say(ADV).dice([10, 7], [6, 2], [6, 5])), e = t.evs('av')[0] as never as { adv: string[]; n: number };
+    expect([e.adv, e.n]).toEqual([[expect.stringMatching(/charm/)], 5]);
+  });
+});
+
+describe('what the end of the adventure decides, NPCs that arrive, and bodies in nobody\'s way (sec-greenmark)', () => {
+  const S1 = 'scn.greenmark-1', GUARD = 'sec.greenmark.sleeping-forest-guardian', CHILD = 'sec.greenmark.lost-childs-trail', SPIDER = 'sec.greenmark.spider-nest-infestation';
+  let was: SecondaryDef;
+  beforeAll(async () => {
+    await load('scn-greenmark-1', 'sec-greenmark');
+    was = SCN.secondaries.get(GUARD)!;
+    SCN.secondaries.set(GUARD, { ...was, late: (j) => !j.s.scen.guardianWoke });
+  });
+  afterAll(() => { SCN.secondaries.set(GUARD, was); });
+  const guard = (t: Scene) => t.s.units.find((u) => t.s.groups[u.group - 1]?.x?.sec === GUARD)!;
+  const away = (t: Scene): Scene => t.set((s) => { guard(t).sq = s.map.w * 2 + 2; });
+  const win = (t: Scene): Scene => t.fell('boar', 'A1').use('A1', 'pelt').leave('A1');
+  const done = (t: Scene): boolean => (t.end_!.detail as never as { secondaries: { done: boolean }[] }).secondaries[0].done;
+  // 11242: "If the party whose objective this is completes the Core Scenario's Primary Objective without waking the Guardian, that party gains 4 x (2 + (4 x APL)) Coins."
+  it('sec.greenmark.sleeping-forest-guardian (11242): a Reward that only the end decides counts for the grade, and nothing is cut', () => {
+    const none = win(scene(S1, { size: 2, sec: [] as never, variants: ['sec:none'] }).clear()), t = win(away(scene(S1, { size: 2, sec: GUARD }).clear()));
+    expect([t.end_!.grade, done(t), t.end_!.coins[0]]).toEqual(['major', true, none.end_!.coins[0] + 24]);
+  });
+  it('sec.greenmark.sleeping-forest-guardian (11242): not once it has been woken, and not in a defeat', () => {
+    const t = scene(S1, { size: 2, sec: GUARD }).clear();
+    t.hurt(guard(t).id as never, 'A1', 1).fell(guard(t).id as never);
+    expect([win(t).end_!.grade, done(t)]).toEqual(['costly', false]);
+    const l = scene(S1, { size: 2, sec: GUARD }).clear().fell('A1').fell('A2').judge();
+    if (!l.end_) l.until(9);
+    expect([l.end_!.grade, done(l)]).toEqual(['catastrophe', false]);
+  });
+  it('sec.greenmark.lost-childs-trail (11260): `arrive` brings an NPC of the objective, with what it is worth to its escort', () => {
+    const t = scene(S1, { size: 2, sec: CHILD }).clear(true), ops: Op[] = [{ op: 'arrive', npc: true, key: 'child', units: [{ m: 'mon.lost-child' }], at: 'self', within: 2, worth: '6 * coin' }];
+    C.addProg(`${CHILD}#voc`, CHILD, ops);
+    t.run((g) => g.push('prog', { c: ctx({ self: t.id('A1'), tgt: t.id('A1'), by: t.id('A1'), own: t.id('A1'), ent: CHILD }), ps: [{ p: `${CHILD}#voc`, i: 0 }] }));
+    const c = t.s.units.find((u) => u.key === 'mon.lost-child')!;
+    // APL 1: 6 x (2 + 4) = 36.
+    expect([c.kind, c.group, c.x!.worth, c.x!.sec]).toEqual(['npc', 0, 36, CHILD]);
+    const bad = (o: One): string => { try { C.addProg(`${ID}npc`, `${ID}npc`, [{ op: 'arrive', at: 'self', ...o }] as never); return ''; } catch (e) { return (e as Error).message; } };
+    const units = [{ m: 'mon.lost-child' }];
+    expect(bad({ units, npc: 'prey', worth: 3 })).toBe('');
+    expect([bad({ units, worth: 3 }), bad({ units, npc: 'friend' }), bad({ units, npc: true, cap: 2 }), bad({ random: true, npc: true })]).toEqual([expect.stringMatching(/worth/), expect.stringMatching(/friend/), expect.stringMatching(/cap/), expect.stringMatching(/units/)]);
+  });
+  it('sec.greenmark.spider-nest-infestation (11252): an Egg Sac is a marker that may be stood on, and two combatants in one space are still a fault', () => {
+    const t = scene(S1, { size: 2, sec: SPIDER }).clear(true), o = t.s.objs.find((x) => x.name === 'Egg Sac')!, body = o.body![0];
+    t.set((s) => { s.units[t.id('A1')].sq = o.sq; });
+    expect(invariants(t.s)).toEqual([]);
+    // A body that nobody may share: the marker does not give way (1321).
+    expect(invariants(t.set((s) => { delete s.objs[o.id].x!.pass; }).s).join()).toMatch(/Egg Sac/);
+    t.set((s) => { s.objs[o.id].x!.pass = true; s.units[t.id('A2')].sq = o.sq; });
+    expect(invariants(t.s)).toHaveLength(1);
+    expect([invariants(t.s)[0].includes('Egg Sac'), t.s.units[body].hp]).toEqual([false, 1]);
   });
 });

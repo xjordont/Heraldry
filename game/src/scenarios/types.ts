@@ -204,6 +204,11 @@ export interface SecondaryDef {
   prepare?: (a: Setup, sq: Record<string, Sq>) => void;
   /** As in ScenarioDef: a handler written in code brings something that a party can carry or lead out. */
   spoils?: boolean;
+  /**
+   * Its Reward is known only when the adventure is over (11242): asked once somebody has won, before the grade, whether it is completed. Say here what the
+   * `battleEnd` that pays it asks. It only looks: `j.s`, and who won.
+   */
+  late?: (j: J, winner: Side) => boolean;
   /** It prints no Reward: a pure hazard, which counts as completed (14841). */
   hazard?: boolean;
   goals?: (j: J, side: Side) => Goal[];

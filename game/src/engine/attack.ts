@@ -76,7 +76,7 @@ export function weaponNo(s: State, u: Unit, a: AtkDecl & { via?: 1 }): string | 
   return null;
 }
 /** Rules that may speak for some attacks only, and are asked before one is declared. */
-const PICKY = ['ignoreCover', 'sightFree', 'noCover', 'seeHidden', 'seeInvisible', 'untargetable', 'noAttack'] as const;
+const PICKY = ['ignoreCover', 'sightFree', 'cover', 'noCover', 'seeHidden', 'seeInvisible', 'untargetable', 'noAttack'] as const;
 /** What they are told about it, or null while there is no such rule. */
 const aimed = (s: State, u: Unit, a: AtkDecl, t: Uid, w: number): Src | null => (PICKY.some((q) => asks(s, q)) ? mockSrc(s, u, { ...a, t: [t] }, w, { via: true }) : null);
 /** What an attack sees of its target, with the rules for this attack. For lists and previews. */

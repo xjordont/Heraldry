@@ -1,0 +1,255 @@
+[
+ {
+  "id": "scn.ashlands-1",
+  "status": "audited",
+  "tests": [
+   "scn.ashlands-1 (12474): laid out",
+   "scn.ashlands-1 (12490): solo, the Lens and one",
+   "scn.ashlands-1 (12490): solo, lost",
+   "scn.ashlands-1 (12492)",
+   "scn.ashlands-1 (12536)",
+   "scn.ashlands-1 (12538): competitive, it ends when",
+   "scn.ashlands-1 (12538): competitive, it ends after",
+   "scn.ashlands-1 (12540)",
+   "scn.ashlands-1 (12476)",
+   "tests/scenario/audit-scn-ashlands-1.test.ts#scn.ashlands-1 (12494)"
+  ],
+  "implementedBy": "scn-ashlands-1 author",
+  "auditedBy": "scn-ashlands-1 auditor",
+  "auditedHash": "e9197b21bc8cfa72"
+ },
+ {
+  "id": "mon.observatory-sentinel",
+  "status": "audited",
+  "tests": [
+   "mon.observatory-sentinel (12502)"
+  ],
+  "implementedBy": "scn-ashlands-1 author",
+  "auditedBy": "scn-ashlands-1 auditor",
+  "auditedHash": "4843cec244b0c382"
+ },
+ {
+  "id": "mon.observatory-sentinel.target-priority",
+  "status": "audited",
+  "tests": [
+   "mon.observatory-sentinel.target-priority (12510)"
+  ],
+  "implementedBy": "scn-ashlands-1 author",
+  "auditedBy": "scn-ashlands-1 auditor",
+  "auditedHash": "ecf274d331d9d212"
+ },
+ {
+  "id": "mon.observatory-sentinel.arcane-beam",
+  "status": "audited",
+  "tests": [
+   "mon.observatory-sentinel.arcane-beam (12513)"
+  ],
+  "implementedBy": "scn-ashlands-1 author",
+  "auditedBy": "scn-ashlands-1 auditor",
+  "auditedHash": "2d95cbefbbe3fba3"
+ },
+ {
+  "id": "mon.observatory-sentinel.stone-fist",
+  "status": "audited",
+  "tests": [
+   "mon.observatory-sentinel.stone-fist (12514)"
+  ],
+  "implementedBy": "scn-ashlands-1 author",
+  "auditedBy": "scn-ashlands-1 auditor",
+  "auditedHash": "0ce1ff38eb185d1e"
+ },
+ {
+  "id": "mon.observatory-sentinel.construct",
+  "status": "audited",
+  "tests": [
+   "mon.observatory-sentinel.construct (12518)"
+  ],
+  "implementedBy": "scn-ashlands-1 author",
+  "auditedBy": "scn-ashlands-1 auditor",
+  "auditedHash": "3fce34653cc3a7cb"
+ },
+ {
+  "id": "mon.observatory-sentinel.rotating-lens",
+  "status": "audited",
+  "tests": [
+   "mon.observatory-sentinel.rotating-lens (12519): the loser",
+   "mon.observatory-sentinel.rotating-lens (12519): no damage",
+   "mon.observatory-sentinel.rotating-lens (12519): in solo",
+   "tests/scenario/audit-scn-ashlands-1.test.ts#mon.observatory-sentinel.rotating-lens (12519): the choice",
+   "tests/scenario/audit-scn-ashlands-1.test.ts#mon.observatory-sentinel.rotating-lens (12519): a Knocked",
+   "tests/scenario/audit-scn-ashlands-1.test.ts#mon.observatory-sentinel.rotating-lens (12519): on every"
+  ],
+  "implementedBy": "scn-ashlands-1 author",
+  "ruling": "The platform is chosen in the first Monster Phase and alternates every phase, also while Engaged; one damage roll for all (745).",
+  "note": "Corrected by the auditor: the choice called the platforms north-western and south-eastern on boards that are mirrored.",
+  "auditedBy": "scn-ashlands-1 closer",
+  "auditedHash": "d38116214f916759"
+ },
+ {
+  "id": "scn.ashlands-1.unstable-floors",
+  "status": "audited",
+  "tests": [
+   "scn.ashlands-1.unstable-floors (12532): on a 1",
+   "scn.ashlands-1.unstable-floors (12532): on a 3",
+   "scn.ashlands-1.unstable-floors (12532): another",
+   "scn.ashlands-1.unstable-floors (12532): a Push",
+   "tests/scenario/audit-scn-ashlands-1.test.ts#scn.ashlands-1.unstable-floors (12532): the first",
+   "tests/scenario/audit-scn-ashlands-1.test.ts#scn.ashlands-1.unstable-floors (12532): passing"
+  ],
+  "implementedBy": "scn-ashlands-1 author",
+  "ruling": "Ends movement is a Move, Shift, or forced movement (R-227); a teleport is not movement.",
+  "auditedBy": "scn-ashlands-1 auditor",
+  "auditedHash": "5ec419e0e200d4f3"
+ },
+ {
+  "id": "scn.ashlands-1.star-lens",
+  "status": "audited",
+  "tests": [
+   "scn.ashlands-1.star-lens (12534): whoever",
+   "tests/scenario/audit-scn-ashlands-1.test.ts#scn.ashlands-1.star-lens (12534): the light"
+  ],
+  "implementedBy": "scn-ashlands-1 author",
+  "auditedBy": "scn-ashlands-1 auditor",
+  "auditedHash": "8ade25333fe22153"
+ },
+ {
+  "id": "scn.ashlands-2",
+  "status": "audited",
+  "tests": [
+   "scn.ashlands-2 (12542): laid out",
+   "scn.ashlands-2 (12591)",
+   "scn.ashlands-2 (12590): Group 1",
+   "scn.ashlands-2 (12612)",
+   "scn.ashlands-2 (12558): solo, 3",
+   "scn.ashlands-2 (12558): solo, with 2",
+   "scn.ashlands-2 (12542): the goals",
+   "tests/scenario/audit-scn-ashlands-1.test.ts#scn.ashlands-2 (12590): an attack",
+   "tests/scenario/audit-scn-ashlands-1.test.ts#scn.ashlands-2 (12562): on every"
+  ],
+  "implementedBy": "scn-ashlands-1 author",
+  "note": "Corrected by the auditor: the Sealed Gateway covers its whole wall section (12562).",
+  "auditedBy": "scn-ashlands-1 closer",
+  "auditedHash": "18ace1ff373ff752"
+ },
+ {
+  "id": "mon.guardian-construct",
+  "status": "audited",
+  "tests": [
+   "mon.guardian-construct (12566)"
+  ],
+  "implementedBy": "scn-ashlands-1 author",
+  "auditedBy": "scn-ashlands-1 auditor",
+  "auditedHash": "649583749dbce99b"
+ },
+ {
+  "id": "mon.guardian-construct.target-priority",
+  "status": "audited",
+  "tests": [
+   "mon.guardian-construct.target-priority (12574): whoever is",
+   "tests/scenario/audit-scn-ashlands-1.test.ts#mon.guardian-construct.target-priority (12574): whoever has"
+  ],
+  "implementedBy": "scn-ashlands-1 author",
+  "auditedBy": "scn-ashlands-1 auditor",
+  "auditedHash": "49fe9566a3668511"
+ },
+ {
+  "id": "mon.guardian-construct.energy-bolt",
+  "status": "audited",
+  "tests": [
+   "mon.guardian-construct.energy-bolt (12577)"
+  ],
+  "implementedBy": "scn-ashlands-1 author",
+  "auditedBy": "scn-ashlands-1 auditor",
+  "auditedHash": "5f472a18502c1206"
+ },
+ {
+  "id": "mon.guardian-construct.arcane-slam",
+  "status": "audited",
+  "tests": [
+   "mon.guardian-construct.arcane-slam (12578)"
+  ],
+  "implementedBy": "scn-ashlands-1 author",
+  "ruling": "The Push follows any hit that was not Dodged, also one that AV stops.",
+  "auditedBy": "scn-ashlands-1 auditor",
+  "auditedHash": "3905eb3ca5806526"
+ },
+ {
+  "id": "mon.guardian-construct.construct",
+  "status": "audited",
+  "tests": [
+   "mon.guardian-construct.construct (12582)"
+  ],
+  "implementedBy": "scn-ashlands-1 author",
+  "auditedBy": "scn-ashlands-1 auditor",
+  "auditedHash": "3fce34653cc3a7cb"
+ },
+ {
+  "id": "mon.guardian-construct.nullification-protocol",
+  "status": "audited",
+  "tests": [
+   "mon.guardian-construct.nullification-protocol (12583): a Power",
+   "mon.guardian-construct.nullification-protocol (12583): a special item",
+   "tests/scenario/audit-scn-ashlands-1.test.ts#mon.guardian-construct.nullification-protocol (12583): what pow.druidic",
+   "tests/scenario/audit-scn-ashlands-1.test.ts#mon.guardian-construct.nullification-protocol (12583): what pow.psychic",
+   "tests/scenario/audit-scn-ashlands-1.test.ts#mon.guardian-construct.nullification-protocol (12583): a special weapon's",
+   "tests/scenario/audit-scn-ashlands-1.test.ts#mon.guardian-construct.nullification-protocol (12583): the AP loss",
+   "tests/scenario/audit-scn-ashlands-1.test.ts#mon.guardian-construct.nullification-protocol (12583): the blunt rider",
+   "tests/scenario/audit-scn-ashlands-1.test.ts#mon.guardian-construct.nullification-protocol (12583): an area resolves",
+   "tests/scenario/audit-scn-ashlands-1.test.ts#mon.guardian-construct.nullification-protocol (12583): Quicksand",
+   "tests/scenario/audit-scn-ashlands-1.test.ts#mon.guardian-construct.nullification-protocol (12583): pow.arcane.force-push",
+   "tests/scenario/audit-scn-ashlands-1.test.ts#mon.guardian-construct.nullification-protocol (12583): pow.arcane.sleep",
+   "tests/scenario/audit-scn-ashlands-1.test.ts#mon.guardian-construct.nullification-protocol (12583): pow.psychic.telekinetic-slam",
+   "tests/scenario/audit-scn-ashlands-1.test.ts#mon.guardian-construct.nullification-protocol (12583): pow.psychic.mind-control",
+   "tests/scenario/audit-scn-ashlands-1.test.ts#mon.guardian-construct.nullification-protocol (12583): scr.arcane.t3.scroll-of-maze",
+   "tests/scenario/audit-scn-ashlands-1.test.ts#mon.guardian-construct.nullification-protocol (12583): scr.divine.t1.scroll-of-bane",
+   "tests/scenario/audit-scn-ashlands-1.test.ts#mon.guardian-construct.nullification-protocol (12583): pow.sorcery.final-reprisal",
+   "tests/scenario/audit-scn-ashlands-1.test.ts#mon.guardian-construct.nullification-protocol (12583): pow.druidic.roots-of-retaliation",
+   "tests/scenario/audit-scn-ashlands-1.test.ts#mon.guardian-construct.nullification-protocol (12583): itm.gorgons-glaive",
+   "tests/scenario/audit-scn-ashlands-1.test.ts#mon.guardian-construct.nullification-protocol (12583): itm.flametongue-shortsword"
+  ],
+  "implementedBy": "scn-ashlands-1 author",
+  "note": "Corrected by the auditor: what a Power or special item does or lays from its own trigger is stopped too. The engine now asks about such a trigger as a Source of its own, so the hammer no longer shakes the Guardian.",
+  "auditedBy": "scn-ashlands-1 closer",
+  "auditedHash": "ad3cf5168452daba",
+  "ruling": "The damage of a special weapon's attack counts, and so does the universal rider of its damage type (1559), as with a mundane weapon; whatever the item adds does not. Terrain that a Power leaves behind is terrain, and does not target the Guardian."
+ },
+ {
+  "id": "mon.guardian-construct.awaken-protocol",
+  "status": "audited",
+  "tests": [
+   "mon.guardian-construct.awaken-protocol (12584): the first",
+   "tests/scenario/audit-scn-ashlands-1.test.ts#mon.guardian-construct.awaken-protocol (12584): only",
+   "tests/scenario/audit-scn-ashlands-1.test.ts#mon.guardian-construct.awaken-protocol (12584): with"
+  ],
+  "implementedBy": "scn-ashlands-1 author",
+  "auditedBy": "scn-ashlands-1 auditor",
+  "auditedHash": "946cbc32ae00bf16"
+ },
+ {
+  "id": "scn.ashlands-2.the-trials",
+  "status": "audited",
+  "tests": [
+   "scn.ashlands-2.the-trials (12597)",
+   "scn.ashlands-2 (12599)"
+  ],
+  "implementedBy": "scn-ashlands-1 author",
+  "auditedBy": "scn-ashlands-1 auditor",
+  "auditedHash": "347ecc3c8360be42"
+ },
+ {
+  "id": "scn.ashlands-2.opening-the-gateway",
+  "status": "audited",
+  "tests": [
+   "scn.ashlands-2.opening-the-gateway (12608): 2",
+   "scn.ashlands-2.opening-the-gateway (12608): not",
+   "tests/scenario/audit-scn-ashlands-1.test.ts#scn.ashlands-2.opening-the-gateway (12608): the Sealed",
+   "tests/scenario/audit-scn-ashlands-1.test.ts#scn.ashlands-2.opening-the-gateway (12608): Blocking",
+   "tests/scenario/audit-scn-ashlands-1.test.ts#scn.ashlands-2.opening-the-gateway (12608): a rival's",
+   "tests/scenario/audit-scn-ashlands-1.test.ts#scn.ashlands-2.opening-the-gateway (12608): exactly"
+  ],
+  "implementedBy": "scn-ashlands-1 author",
+  "note": "Corrected by the auditor: a Hero beside any part of the 4 to 6\" wall section is adjacent to the Sealed Gateway (12562), not only one beside the archway.",
+  "auditedBy": "scn-ashlands-1 closer",
+  "auditedHash": "47a44c76578f1d64"
+ }
+]

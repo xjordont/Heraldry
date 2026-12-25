@@ -1,0 +1,320 @@
+[
+ {
+  "id": "sec.greenmark.altar-of-the-antlered-path",
+  "status": "implemented",
+  "tests": [
+   "sec.greenmark.altar-of-the-antlered-path (11197)",
+   "sec.greenmark.altar-of-the-antlered-path (11200)",
+   "sec.greenmark.altar-of-the-antlered-path (11201)"
+  ],
+  "implementedBy": "sec-greenmark author",
+  "ruling": "A defensive Check is a Dodge or a Check against harm. The token gives Advantage to a Check, or +2 to an AD result. After a failure the Altar may be tried again.",
+  "note": "Corrected by the auditor: one token gave +2 twice, to the Chest AD and to a Block. Still open: the bearer cannot choose Advantage on an AD roll, because the engine has no such modifier. The failing test is in audit-sec-greenmark."
+ },
+ {
+  "id": "sec.greenmark.lost-hunters-secure-cache",
+  "status": "audited",
+  "tests": [
+   "sec.greenmark.lost-hunters-secure-cache (11203)",
+   "sec.greenmark.lost-hunters-secure-cache (11207)"
+  ],
+  "implementedBy": "sec-greenmark author",
+  "ruling": "R-233. Looting without the procedure springs the Snare and then gives the contents.",
+  "auditedBy": "audit-sec-greenmark",
+  "auditedHash": "85e47f869b518c9c"
+ },
+ {
+  "id": "sec.greenmark.sunpetal-bloom",
+  "status": "audited",
+  "tests": [
+   "sec.greenmark.sunpetal-bloom (11209)",
+   "sec.greenmark.sunpetal-bloom (11212)",
+   "sec.greenmark.sunpetal-bloom (11213)"
+  ],
+  "implementedBy": "sec-greenmark author",
+  "ruling": "An Engaged ally is any ally who is Engaged, at any distance.",
+  "auditedBy": "audit-sec-greenmark",
+  "auditedHash": "8b27492a92dd2a1b"
+ },
+ {
+  "id": "sec.greenmark.goblin-ambush-signposts",
+  "status": "audited",
+  "tests": [
+   "sec.greenmark.goblin-ambush-signposts (11215)",
+   "sec.greenmark.goblin-ambush-signposts (11219)"
+  ],
+  "implementedBy": "sec-greenmark author",
+  "auditedBy": "audit-sec-greenmark",
+  "auditedHash": "f3a768d098ce2441"
+ },
+ {
+  "id": "sec.greenmark.sacred-deer-of-the-grove",
+  "status": "audited",
+  "tests": [
+   "sec.greenmark.sacred-deer-of-the-grove (11222)",
+   "sec.greenmark.sacred-deer-of-the-grove (11223)",
+   "sec.greenmark.sacred-deer-of-the-grove (11224)"
+  ],
+  "implementedBy": "sec-greenmark author",
+  "ruling": "The Hero closest to the token bears the Antler. A Hero never damaged keeps it unharmed.",
+  "auditedBy": "audit-sec-greenmark",
+  "auditedHash": "000476b3280e6f01"
+ },
+ {
+  "id": "mon.majestic-stag",
+  "status": "audited",
+  "tests": [
+   "sec.greenmark.sacred-deer-of-the-grove (11222)",
+   "sec.greenmark.sacred-deer-of-the-grove (11224)"
+  ],
+  "implementedBy": "sec-greenmark author",
+  "auditedBy": "audit-sec-greenmark",
+  "auditedHash": "f571879340a6a391"
+ },
+ {
+  "id": "sec.greenmark.entangling-bramble-patch",
+  "status": "audited",
+  "tests": [
+   "sec.greenmark.entangling-bramble-patch (11227)",
+   "sec.greenmark.entangling-bramble-patch (11230)",
+   "sec.greenmark.entangling-bramble-patch (11231)",
+   "sec.greenmark.entangling-bramble-patch (11232)"
+  ],
+  "implementedBy": "sec-greenmark author",
+  "ruling": "The 1 piercing damage of a failed retrieval comes at once. Forced movement and flight do not test.",
+  "auditedBy": "audit-sec-greenmark",
+  "auditedHash": "7f9c14bf5777ef75"
+ },
+ {
+  "id": "sec.greenmark.abandoned-hunters-lean-to",
+  "status": "tested",
+  "tests": [
+   "sec.greenmark.abandoned-hunters-lean-to (11237)",
+   "sec.greenmark.abandoned-hunters-lean-to (11238)"
+  ],
+  "implementedBy": "sec-greenmark author",
+  "ruling": "Paid once. After a failure the Lean-To may be searched again.",
+  "note": "Corrected by the auditor: the marker covers 2\" x 1\", and stands on the edge itself, not 1\" away from it."
+ },
+ {
+  "id": "sec.greenmark.sleeping-forest-guardian",
+  "status": "implemented",
+  "tests": [
+   "sec.greenmark.sleeping-forest-guardian (11241)",
+   "sec.greenmark.sleeping-forest-guardian (11242)",
+   "sec.greenmark.sleeping-forest-guardian (11243)"
+  ],
+  "implementedBy": "sec-greenmark author",
+  "note": "The Reward is paid at battleEnd, after the outcome grade has been judged, so an unwoken Guardian leaves a Costly Victory, with its 3/4 cut, in place of a Major one. The failing test is in audit-sec-greenmark.",
+  "ruling": "Touched is a Push, a Trip, or a harmful Source aimed at it. In competitive play the Primary Objective is completed by the winner."
+ },
+ {
+  "id": "sec.greenmark.runestone-of-shifting-paths",
+  "status": "tested",
+  "tests": [
+   "sec.greenmark.runestone-of-shifting-paths (11248)",
+   "sec.greenmark.runestone-of-shifting-paths (11249)"
+  ],
+  "implementedBy": "sec-greenmark author",
+  "ruling": "Fit entirely means the same footprint. A piece with a hazard or a fall of its own, or under an objective, does not move.",
+  "note": "Corrected by the auditor: a raised piece is not swapped while somebody stands on either of the two."
+ },
+ {
+  "id": "sec.greenmark.spider-nest-infestation",
+  "status": "audited",
+  "tests": [
+   "sec.greenmark.spider-nest-infestation (11252)",
+   "sec.greenmark.spider-nest-infestation (11253)",
+   "sec.greenmark.spider-nest-infestation (11254)"
+  ],
+  "implementedBy": "sec-greenmark author",
+  "auditedBy": "audit-sec-greenmark",
+  "auditedHash": "a5642fd1e91aa73a"
+ },
+ {
+  "id": "sec.greenmark.lost-childs-trail",
+  "status": "tested",
+  "tests": [
+   "sec.greenmark.lost-childs-trail (11258)",
+   "sec.greenmark.lost-childs-trail (11260)"
+  ],
+  "implementedBy": "sec-greenmark author",
+  "note": "Corrected by the auditor: `spoils`, so that the adventure is known to have somebody to lead out (15525) before the Child is found."
+ },
+ {
+  "id": "mon.lost-child",
+  "status": "audited",
+  "tests": [
+   "mon.lost-child (11260)"
+  ],
+  "implementedBy": "sec-greenmark author",
+  "auditedBy": "audit-sec-greenmark",
+  "auditedHash": "12177e548a66c7dc"
+ },
+ {
+  "id": "mon.lost-child.small",
+  "status": "audited",
+  "tests": [
+   "mon.lost-child.small (11260)"
+  ],
+  "implementedBy": "sec-greenmark author",
+  "auditedBy": "audit-sec-greenmark",
+  "auditedHash": "12177e548a66c7dc"
+ },
+ {
+  "id": "sec.greenmark.wind-chime-warning-system",
+  "status": "audited",
+  "tests": [
+   "sec.greenmark.wind-chime-warning-system (11263)",
+   "sec.greenmark.wind-chime-warning-system (11265)",
+   "sec.greenmark.wind-chime-warning-system (11267)",
+   "sec.greenmark.wind-chime-warning-system (11268)"
+  ],
+  "implementedBy": "sec-greenmark author",
+  "auditedBy": "audit-sec-greenmark",
+  "auditedHash": "c6c12717a805cf68"
+ },
+ {
+  "id": "sec.greenmark.desperate-poachers-last-stand",
+  "status": "tested",
+  "tests": [
+   "sec.greenmark.desperate-poachers-last-stand (11271)",
+   "sec.greenmark.desperate-poachers-last-stand (11272)",
+   "sec.greenmark.desperate-poachers-last-stand (11273)"
+  ],
+  "implementedBy": "sec-greenmark author",
+  "ruling": "The bearer of the Guide is a Hero whom the party chooses. A simple hazard is a thing tagged trap or hazard.",
+  "note": "Corrected by the auditor: A Hunter's Guide was also offered for the DEX Check of a hazard that is sprung already, which is no part of its Interact procedure."
+ },
+ {
+  "id": "mon.wounded-poacher",
+  "status": "audited",
+  "tests": [
+   "mon.wounded-poacher (11271)"
+  ],
+  "implementedBy": "sec-greenmark author",
+  "auditedBy": "audit-sec-greenmark",
+  "auditedHash": "ae2c59cf9841ae55"
+ },
+ {
+  "id": "sec.greenmark.fey-circle-of-illusions",
+  "status": "audited",
+  "tests": [
+   "sec.greenmark.fey-circle-of-illusions (11276)",
+   "sec.greenmark.fey-circle-of-illusions (11278)",
+   "sec.greenmark.fey-circle-of-illusions (11279)"
+  ],
+  "implementedBy": "sec-greenmark author",
+  "ruling": "The ally is attacked by a button of its own, with a weapon or a natural attack, and no other target may be attacked while that one can be. The ring vanishes on a failure only.",
+  "auditedBy": "audit-sec-greenmark",
+  "auditedHash": "4f61edb57c1bacc5"
+ },
+ {
+  "id": "sec.greenmark.alpha-predators-territory",
+  "status": "audited",
+  "tests": [
+   "sec.greenmark.alpha-predators-territory (11282)",
+   "sec.greenmark.alpha-predators-territory (11283)"
+  ],
+  "implementedBy": "sec-greenmark author",
+  "ruling": "A Hero who is deployed in the quadrant has entered it.",
+  "auditedBy": "audit-sec-greenmark",
+  "auditedHash": "3df82f44383c3ef6"
+ },
+ {
+  "id": "sec.greenmark.ancient-tree-of-wisdom",
+  "status": "audited",
+  "tests": [
+   "sec.greenmark.ancient-tree-of-wisdom (11287)",
+   "sec.greenmark.ancient-tree-of-wisdom (11289)"
+  ],
+  "implementedBy": "sec-greenmark author",
+  "ruling": "One Reward across all parties (11193).",
+  "auditedBy": "audit-sec-greenmark",
+  "auditedHash": "80a9238e13e60b4a"
+ },
+ {
+  "id": "sec.greenmark.blighted-effigy",
+  "status": "tested",
+  "tests": [
+   "sec.greenmark.blighted-effigy (11292)",
+   "sec.greenmark.blighted-effigy (11293)"
+  ],
+  "implementedBy": "sec-greenmark author",
+  "note": "Corrected by the auditor: the Aura reached through Blocking Terrain (706)."
+ },
+ {
+  "id": "mon.thornling-sprout-sec-greenmark-17",
+  "status": "audited",
+  "tests": [
+   "mon.thornling-sprout-sec-greenmark-17 (11293)"
+  ],
+  "implementedBy": "sec-greenmark author",
+  "auditedBy": "audit-sec-greenmark",
+  "auditedHash": "8975a4f53cb76686"
+ },
+ {
+  "id": "mon.thornling-sprout-sec-greenmark-17.claw",
+  "status": "audited",
+  "tests": [
+   "mon.thornling-sprout-sec-greenmark-17.claw (11293)"
+  ],
+  "implementedBy": "sec-greenmark author",
+  "auditedBy": "audit-sec-greenmark",
+  "auditedHash": "8975a4f53cb76686"
+ },
+ {
+  "id": "mon.thornling-sprout-sec-greenmark-17.plant",
+  "status": "audited",
+  "tests": [
+   "mon.thornling-sprout-sec-greenmark-17.plant (11293)"
+  ],
+  "implementedBy": "sec-greenmark author",
+  "auditedBy": "audit-sec-greenmark",
+  "auditedHash": "8975a4f53cb76686"
+ },
+ {
+  "id": "mon.thornling-sprout-sec-greenmark-17.small",
+  "status": "audited",
+  "tests": [
+   "mon.thornling-sprout-sec-greenmark-17.small (11293)"
+  ],
+  "implementedBy": "sec-greenmark author",
+  "auditedBy": "audit-sec-greenmark",
+  "auditedHash": "8975a4f53cb76686"
+ },
+ {
+  "id": "sec.greenmark.nymphs-hidden-pool",
+  "status": "audited",
+  "tests": [
+   "sec.greenmark.nymphs-hidden-pool (11297)",
+   "sec.greenmark.nymphs-hidden-pool (11298)"
+  ],
+  "implementedBy": "sec-greenmark author",
+  "auditedBy": "audit-sec-greenmark",
+  "auditedHash": "f3a225938438ec04"
+ },
+ {
+  "id": "sec.greenmark.contested-grove-of-offerings",
+  "status": "tested",
+  "tests": [
+   "sec.greenmark.contested-grove-of-offerings (11301)",
+   "sec.greenmark.contested-grove-of-offerings (11302)",
+   "sec.greenmark.contested-grove-of-offerings (11303)"
+  ],
+  "implementedBy": "sec-greenmark author",
+  "note": "Corrected by the auditor: a Large combatant counted as inside the Grove only with its north-west square."
+ },
+ {
+  "id": "sec.greenmark.ritual-of-the-antlered-lord",
+  "status": "tested",
+  "tests": [
+   "sec.greenmark.ritual-of-the-antlered-lord (11307)",
+   "sec.greenmark.ritual-of-the-antlered-lord (11309)",
+   "sec.greenmark.ritual-of-the-antlered-lord (11310)"
+  ],
+  "implementedBy": "sec-greenmark author",
+  "ruling": "The ritual is complete the moment it has 3 net successes. The Boon Wolf appears beside the Hero who calls it. No Disruptor gain if the adventure ends before Round 6.",
+  "note": "Corrected by the auditor: the Ritual Site covers 2\" x 2\", not one square."
+ }
+]

@@ -171,6 +171,8 @@ function settled(g: G): boolean {
 }
 LOST.item = (g, u, i) => dropItem(g.s, u, i);
 
+/** What only somebody on their feet brings about: a rule that heals `self` for it brings back nobody who is down (12149). */
+const DEED = new Set<string>(['tally', 'claimed', 'interacted', 'pickedUp', 'abilityUsed', 'actionDone', 'itemUsed', 'scrollRead', 'castDeclared', 'castDone', 'attackDeclared', 'attackDone']);
 /** Is there still a way for a party whose Heroes are all down to get one back (10.5.10)? */
 export function mayRecover(s: State, side: Side): boolean {
   const down = s.units.filter((u) => u.kind === 'hero' && u.side === side && fielded(u) && u.hp <= 0 && !canHeal(s, u));
@@ -184,7 +186,7 @@ export function mayRecover(s: State, side: Side): boolean {
     if (u.kind === 'hero') return true;
     if (near && (entries(s, u.id).some((e) => e.r.acts.some((a) => heals(a.prog)) || e.r.on.some((t) => heals(t.prog))) || u.powers.some((p) => { const x = C.powers.get(p); return !!x && heals(x.prog); }))) return true;
   }
-  return near && [...zoneEntries(s), ...globals(s)].some((e) => e.r.on.some((t) => heals(t.prog)));
+  return near && [...zoneEntries(s), ...globals(s)].some((e) => e.r.on.some((t) => heals(t.prog) && (SCAN.of(t.prog).wide || !DEED.has(t.at))));
 }
 const standing = (s: State, side: Side): Unit[] => s.units.filter((u) => u.kind === 'hero' && u.side === side && u.hp > 0 && (fielded(u) || u.at === 'banished' || u.at === 'reserve'));
 /** 10.5.10, first two lines, and the same moment in competitive play. */

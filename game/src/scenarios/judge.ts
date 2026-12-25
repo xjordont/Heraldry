@@ -90,6 +90,8 @@ export function secondaryDone(s: State, id: string): boolean {
   if ((s.scen.$sec as Record<string, Json> | undefined)?.[id] !== undefined || SCN.secondaries.get(id)?.hazard) return true;
   return s.parties.some((p) => ((p?.coins ?? []) as Coin[]).some((c) => c.ent === id));
 }
+/** The same once `winner` has won: a Reward that only the end decides (`SecondaryDef.late`) is paid after the grade, and counts for it. */
+export const completed = (s: State, id: string, winner: Side | -1): boolean => secondaryDone(s, id) || (winner >= 0 && !!SCN.secondaries.get(id)?.late?.(new J(s, DEF.of(s)!, true), winner as Side));
 export interface Line { why: string; n: number; worth?: number; items?: Coin['items']; kind?: string; ent?: string; kept: boolean }
 /** 10.5.11: what is banked, line by line. */
 function settle(s: State, side: Side, keep: (c: Coin) => boolean, part = 1): { coins: number; items: NonNullable<Coin['items']>; lines: Line[]; cut: number } {
@@ -115,7 +117,7 @@ export function finishWith(g: G, winner: Side | -1, grade: string, why: string):
     if (!pve) return settle(s, x, () => grade !== 'conceded' || x === winner);
     return settle(s, x, (c) => (grade === 'major' || grade === 'costly' ? true : grade === 'withdrawal' ? OUT.includes(c.kind ?? '') : false), grade === 'costly' ? 3 / 4 : 1);
   });
-  const o: Outcome = { winner, grade, why, coins: [acc[0]?.coins ?? 0, acc[1]?.coins ?? 0], detail: { accounts: acc as unknown as Json, secondaries: ((s.scen.sec ?? []) as string[]).map((id) => ({ id, done: secondaryDone(s, id) })) as unknown as Json, round: s.round } };
+  const o: Outcome = { winner, grade, why, coins: [acc[0]?.coins ?? 0, acc[1]?.coins ?? 0], detail: { accounts: acc as unknown as Json, secondaries: ((s.scen.sec ?? []) as string[]).map((id) => ({ id, done: completed(s, id, winner) })) as unknown as Json, round: s.round } };
   conclude(g, o);
 }
 /** 14818: whoever stands in a legal extraction zone at the moment the scenario ends is extracted, with what they carry. */
@@ -136,11 +138,11 @@ export function verdict(g: G, atEnd: boolean): void {
     if (j.last) evacuate(g);
     const done = def.judge.done(j), out = j.out(0).length;
     if (done && out >= j.need) {
-      evacuate(g); def.judge.pay?.(j); def.judge.prize?.(j, 0); s.scen.$paid = 1; const all = ((s.scen.sec ?? []) as string[]).every((id) => secondaryDone(s, id)); return finishWith(g, 0, all ? 'major' : 'costly', all ? 'The objective is complete, and so is every Secondary Objective.' : 'The objective is complete, and a Secondary Objective is not.'); }
+      evacuate(g); def.judge.pay?.(j); def.judge.prize?.(j, 0); s.scen.$paid = 1; const all = ((s.scen.sec ?? []) as string[]).every((id) => completed(s, id, 0)); return finishWith(g, 0, all ? 'major' : 'costly', all ? 'The objective is complete, and so is every Secondary Objective.' : 'The objective is complete, and a Secondary Objective is not.'); }
     if (j.left(0).length === 0) {
       if (j.escaped(0).length > 0) return finishWith(g, -1, 'withdrawal', done ? 'Too few Heroes left by the scenario\'s own route.' : 'Every Hero who still stood has left the battlefield.');
       if (!mayRecover(s, 0)) return finishWith(g, -1, 'catastrophe', 'Every Hero has fallen.');
-      return;
+      // Whoever may still rise keeps the adventure going, but neither a lost objective nor the round limit waits for them (14831, 12155).
     }
     const lost = done ? null : def.judge.lost?.(j) ?? null;
     if (lost) return finishWith(g, -1, 'catastrophe', lost);

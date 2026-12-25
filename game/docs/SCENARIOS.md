@@ -118,11 +118,11 @@ Later Monsters: the op `arrive` (EFFECTS.md, section 8). It keeps every limit, j
 ```
 
 - `place`: its markers in printed order. With `n` they are `chime1`, `chime2`, .... `group: { name, units: [{ m, n }], awake, noCv }` lays guardians with it. `what` completes "Place ...".
-- `rules`: while it is in play. `prepare: (a, sq) => {}` runs afterwards, with the squares by key. `reserve`: Groups that it may bring. `hazard: true`: it prints no Reward, and so counts as completed (14841).
+- `rules`: while it is in play. `prepare: (a, sq) => {}` runs afterwards, with the squares by key. `reserve`: Groups that it may bring. `hazard: true`: it prints no Reward, and so counts as completed (14841). `late: (j, winner) => !j.s.scen.woken`: a Reward that is known only at the end (11242). Pay it at `battleEnd`, and say here what that asks: it is looked at once somebody has won, and counts for the grade.
 - The Reward stands in `{ op: 'claim', do: [{ op: 'coins', n: '2 * coin' }] }`: once for all parties. `per: 'party'`, `'object'`, `'unit'`, or `'round'` for a printed other limit, and `key` when two rules share one reward. The first reward completes the objective for the outcome grade.
 - "The party that rolled it", or placed it: `fn('rolled', '<id>')`, as in `{ op: 'party', side: "fn('rolled', '<id>')", do: [...] }`. In solo play this is 0.
 - A scenario reward item or token is a rule that you `grant` to the bearer `until: 'adventure'`, never an `item`: so it takes no equipment location, and is gone with the adventure (11031).
-- An objective that must leave the board needs no exit of the scenario: the layer opens any edge for it alone (11027). For an NPC, give `sec: '<id>'` with `worth`.
+- An objective that must leave the board needs no exit of the scenario: the layer opens any edge for it alone (11027). For an NPC, give `sec: '<id>'` with `worth`, or write `{ op: 'arrive', npc: true, units, worth }` in the rule of the objective, which knows its `sec`.
 - "Ends a Move within 2"": `{ at: 'moveEnd', who: 'any', within: 2, if: "e('act') && kind != 'shift'" }` on the rule of the object.
 
 ## 6. A Weather result: `WeatherDef`
@@ -137,7 +137,7 @@ Solo and cooperative play uses `done`, `lost`, and `out`. Competitive play uses 
 |---|---|---|
 | `done(j)` | the printed objective is met, apart from getting out | `j.took('pelt') === 0` |
 | `out` | `'one'` Hero or at least `'half'` must be extracted | `'half'` |
-| `lost(j)` | why it can never be met any more, else `null`. Too few Heroes, the clock, and the last round are counted already | `j.slain('elder') ? 'The Elder is dead.' : null` |
+| `lost(j)` | why it can never be met any more, else `null`. Too few Heroes, the clock, and the last round are counted already, also while every Hero is Knocked Out and might yet rise: write no rule for it | `j.slain('elder') ? 'The Elder is dead.' : null` |
 | `ends(j)` | competitive: the printed reason to stop now, else `null`. The round limit and "all Heroes defeated" are there already | `j.took('pelt') >= 0 ? 'The Pelt is gone.' : null` |
 | `pay(j)` | Coins known only at the end that count in the comparison | `j.pay(0, 2 * j.coin, 'Two seals')` |
 | `winner(j)` | the party that the Victory Conditions name, or `null`: then the higher Coin Value | `j.took('pelt') === -1 ? null : j.took('pelt')` |
@@ -221,3 +221,18 @@ For every scenario: the board at each size (places, distances, numbers of Groups
 - In solo play nobody is party 1. Test `pve` before you name an "enemy Hero".
 - The opposing party's choices in solo play are Random Determination (14775): `choices` and `place` do so by themselves.
 - Player text: Canadian spelling, the Oxford comma, and straight quotes. Use the printed names.
+
+## 11. What the auditors of the first six batches found
+
+Check these before you hand over. Each was a real mistake, and most were made more than once.
+
+- **Attack or damage?** "Ranged attack" does not mean a ranged Power (ask `atk.attack`). "Takes damage" does not mean a loss of HP, and only an enemy counts as whoever damaged a Monster last.
+- **Who counts.** Animal Companions and Hirelings are combatants, and most are allies. A named Monster is that Monster: a Bandit Captain is no Bandit. A Hero who is Knocked Out is a target only where the text allows it.
+- **Size of things.** A site, section, or gateway covers every square that the text gives it (2" x 2" is four squares, a wall section is all of it), and adjacency is measured from any of them. A Large combatant is inside when any of its squares is.
+- **Every way in.** What happens "when a combatant enters", "becomes Engaged", or "arrives" also happens after a teleport, forced movement, a delayed arrival, a return above 0 HP, and at the start of the battle. Whoever is in the air does not enter the ground below.
+- **Late and blocked arrivals.** No room at the printed place means the nearest legal space (11037), not a second try at the same squares. A rule for an arriving Monster is given whenever it is placed.
+- **Small parties.** Run solo scaling with several seeds: with fewer objects, a Resting Group must still stand where the text puts it.
+- **Auras and areas** stop at Blocking Terrain (`area: true`), and a bonus to AD is given once, although Chest and shield both ask.
+- **Names on the screen** must follow the board: the layout is turned and mirrored by the seed, so never write "north-western" as a fixed word.
+- **A choice stays a choice.** Where the text gives the player two uses, offer both. Record every reading that you chose as a ruling.
+- **Tests that wait for you.** A test elsewhere may use an unwritten scenario or Secondary Objective as an example of one that does not exist. Run `tests/campaign` and `tests/scenario/layer.test.ts` before you land, and name in your report what your content has turned red.

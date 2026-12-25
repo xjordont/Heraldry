@@ -116,8 +116,8 @@ export interface TerrainPatch {
   /** Goes with this object: a deployed Pavise, a Barricade. */
   obj?: number;
 }
-/** Causes of Difficult and Slippery Terrain that a rule may ignore by name (`ignoreTerrain`). Ice stands for ice, snow, and frost (7743). */
-export const CAUSE = { natural: 1, weather: 2, ice: 4, rain: 8, wind: 16, water: 32 } as const;
+/** Causes of Difficult and Slippery Terrain that a rule may ignore by name (`ignoreTerrain`). Ice stands for ice, snow, and frost (7743), and web for a Webbed Section (12277). path.ts packs them into a key that has room for seven. */
+export const CAUSE = { natural: 1, weather: 2, ice: 4, rain: 8, wind: 16, water: 32, web: 64 } as const;
 export type CauseName = keyof typeof CAUSE;
 
 /* ------------------------------------------------------------------- dice */
@@ -862,6 +862,8 @@ export type QKey =
   | 'noLose'
   /** The number of exploding dice of a damage roll against the holder that do not count: the best, or the first with `type: 'first'` (3733, 4725). */
   | 'dropExplode'
+  /** Advantage on the holder's roll of Chest AD, and of shield AD in a Block (11200): one more die, and the lowest is ignored (17967). */
+  | 'adAdv' | 'shieldAdv'
   /** Each AD die and each Parry base die of the holder counts as its maximum instead of being rolled (4953). */
   | 'maxAd'
   // permissions
@@ -909,7 +911,7 @@ export type QKey =
   | 'noWake'
   /** Inches that the holder counts as closer to `tgt`, a Monster that chooses its Primary Target, and for nothing else (2180). */
   | 'aiCloser'
-  /** Nothing that this Source does has any effect on the holder: `if: "atk.power || atk.scroll || atk.of('special')"` (12583). */
+  /** Nothing that this Source does has any effect on the holder, nor what a trigger does inside it or on its own: `if: "atk.of('power') || atk.of('scroll') || atk.of('special')"` (12583). */
   | 'unaffected'
   /** Disadvantage on the Casting Check of a Power or scroll that targets the holder or includes them in its area (14365). `tgt` casts. */
   | 'castDisOn'

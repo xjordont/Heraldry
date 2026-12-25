@@ -1,7 +1,7 @@
 // The log speaks as the worked example does (A.11, lines 16403 to 16545), from the engine's real events.
 import { beforeAll, describe, expect, it } from 'vitest';
 import { nameOf, setDb } from '../../src/ui/book.ts';
-import { heading, list, Log, plainLine, squareName } from '../../src/ui/log.ts';
+import { heading, list, Log, outcome, plainLine, squareName, type Line } from '../../src/ui/log.ts';
 import { backlash } from '../../src/ui/table.ts';
 import type { Ev, State } from '../../src/engine/types.ts';
 import { ready, table, type Table } from '../kit.ts';
@@ -140,5 +140,17 @@ describe('Checks and Bosses in the log', () => {
     expect(ev(0)).toContain('**Relentless Assault:**');
     expect(ev(3)).toContain('**Relentless Assault:**');
     expect(ev()).not.toContain('Relentless');
+  });
+});
+
+describe('the last line of the log on a phone', () => {
+  const l = (text: string): Line => ({ id: 1, k: 'say', text, ents: [], sums: [] }) as unknown as Line;
+  it('says whom it is about, when its end alone does not', () => {
+    const far = 'Goblin 2 attacks Ironscar with the **Jagged Blade**. The attack is rolled with Disadvantage, because Ironscar stands in Cover. It is a Total Miss, and deals no damage to anybody at all.';
+    expect(outcome(l(far), 'Goblin 2')).toMatch(/^Goblin 2: .*Total Miss/);
+    expect(outcome(l('Edric moves 2" to C4.'), 'Edric')).toBe('Edric moves 2" to C4.');
+  });
+  it('begins with who won Initiative, not with the last roll', () => {
+    expect(outcome(l('**Initiative** goes to the Tollgate Company. Tollgate Company: 1d20 = 17, +5, total 22. Cold Hearth Raiders: 1d20 = 12, +6, total 18.'))).toBe('Initiative goes to the Tollgate Company.');
   });
 });

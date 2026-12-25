@@ -1,8 +1,10 @@
 // What must be true of every state, whatever has happened. Tests, simulations, and the acceptance run all ask here.
-import { footprint, grid } from '../src/engine/geom.ts';
+import { footprint, grid, markerBlocks } from '../src/engine/geom.ts';
 import { flag, maxHp } from '../src/engine/query.ts';
-import type { Sq, State, Uid } from '../src/engine/types.ts';
+import type { Sq, State, Uid, Unit } from '../src/engine/types.ts';
 
+/** Does it stand in nobody's way (`buildOcc`)? An inert Monster (14126), and the body of an object that may be stood on, such as an Egg Sac. The body of any other marker may not be shared (1321). */
+const yields = (s: State, u: Unit): boolean => (u.kind === 'thing' && u.x?.obj !== undefined ? !s.objs[Number(u.x.obj)] || !markerBlocks(s.objs[Number(u.x.obj)]) : !!(u.still || u.x?.nospace || u.x?.inert));
 /** Plain facts of numbers and places. An empty list means that all is well. */
 export function invariants(s: State): string[] {
   const out: string[] = [], seen = new Map<Sq, Uid>(), moving = s.stack.some((f) => f.op === 'move' || f.op === 'forced' || f.op === 'fall');
@@ -16,8 +18,8 @@ export function invariants(s: State): string[] {
       for (let dy = 0; dy < n; dy++) for (let dx = 0; dx < n; dx++) {
         const q = u.sq + dy * w + dx, v = seen.get(q);
         if ((u.sq % w) + dx >= w || q >= w * s.map.h) out.push(`${u.name} is over the edge`);
-        if (v !== undefined && !moving && u.hp > 0 && s.units[v].hp > 0 && !flag(s, 'noSpace', u.id) && !flag(s, 'noSpace', v)) out.push(`${u.name} and ${s.units[v].name} share a square`);
-        if (u.hp > 0) seen.set(q, u.id);
+        if (v !== undefined && !moving && u.hp > 0 && !yields(s, u) && s.units[v].hp > 0 && !flag(s, 'noSpace', u.id) && !flag(s, 'noSpace', v)) out.push(`${u.name} and ${s.units[v].name} share a square`);
+        if (u.hp > 0 && !yields(s, u)) seen.set(q, u.id);
       }
     }
   }

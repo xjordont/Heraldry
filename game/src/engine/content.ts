@@ -275,7 +275,8 @@ export class Content {
         if ([o.group, o.units, o.random].filter((y) => y !== undefined).length !== 1) throw new Error('arrive: it brings a group that waits, or units, or a random encounter');
         if (typeof o.random === 'object') { only(o.random, ['maxLvl', 'types'], 'random'); if (o.random.maxLvl !== undefined) compile(o.random.maxLvl); }
         if (o.else && !o.random) throw new Error('arrive: "else" belongs to a random encounter');
-        if (o.npc && !o.units) throw new Error('arrive: npc needs units');
+        if (o.npc !== undefined && o.npc !== true) word(o.npc, ['prey'], 'arrive.npc');
+        if (o.npc) { if (!o.units) throw new Error('arrive: npc needs units'); for (const k of ['awake', 'hostile', 'cap', 'total', 'cv', 'ready'] as const) if (o[k] !== undefined) throw new Error(`arrive: "${k}" belongs to Monsters, not to an npc`); }
         if (o.worth !== undefined) { if (!o.npc) throw new Error('arrive: worth belongs to an npc'); compile(o.worth); }
         if (o.total !== undefined) compile(o.total);
         for (const u of o.units ?? []) { only(u, ['m', 'n'], 'units'); if (u.n !== undefined) dice(u.n); }
@@ -423,7 +424,7 @@ const THINGS: Partial<Record<Op['op'], string[]>> = {
   wake: ['op', 'who', 'r', 'at', 'maxLvl', 'as', 'else', 'if'],
   object: ['op', 'how', 'of', ...OBJECT.make, 'at', 'each', 'item', 'to', 'n', 'until', 'as', 'if'],
   tally: ['op', 'key', 'who', 'n', 'to', 'min', 'max', 'per', 'as', 'if'], claim: ['op', 'key', 'per', 'do', 'else', 'if'], escort: ['op', 'who', 'with', 'if'],
-  arrive: ['op', 'group', 'units', 'random', 'total', 'cv', 'ready', 'else', 'at', 'near', 'mid', 'free', 'within', 'name', 'key', 'awake', 'hostile', 'cap', 'as', 'if'], hostile: ['op', 'who', 'to', 'spare', 'if'], control: ['op', 'who', 'to', 'ap', 'off', 'if'], party: ['op', 'side', 'do', 'else', 'if'], still: ['op', 'who', 'off', 'if'],
+  arrive: ['op', 'npc', 'worth', 'group', 'units', 'random', 'total', 'cv', 'ready', 'else', 'at', 'near', 'mid', 'free', 'within', 'name', 'key', 'awake', 'hostile', 'cap', 'as', 'if'], hostile: ['op', 'who', 'to', 'spare', 'if'], control: ['op', 'who', 'to', 'ap', 'off', 'if'], party: ['op', 'side', 'do', 'else', 'if'], still: ['op', 'who', 'off', 'if'],
 };
 const HOSTILE = ['all', 'parties', 'party', 'rival', 'none'];
 /** For whom a tally, a claim, or a limit counts (object.ts). */
@@ -489,7 +490,7 @@ const FLOORS: ReadonlySet<QKey> = new Set<QKey>(['costAp', 'costNrg', 'costBlood
 /** Checks, damage rolls, and mitigation: what a holder can decide about before the dice (Mod.may). */
 export const CHECKS: readonly QKey[] = ['check', 'dodge', 'cast', 'checkAdv', 'castAdv', 'checkAuto', 'checkNat', 'critCast'];
 export const ROLLS: readonly QKey[] = ['dmg', 'bonusDice', 'baseDice', 'dmgAdv', 'dieStep', 'setDie', 'critOn', 'rerollOnes', 'rerollLow', 'bumpDie', 'maxDie', 'dmgType', 'ignoreAv'];
-export const SOAKS: readonly QKey[] = ['ad', 'av', 'shieldAv', 'reduce', 'immune', 'resist'];
+export const SOAKS: readonly QKey[] = ['ad', 'av', 'shieldAv', 'adAdv', 'shieldAdv', 'reduce', 'immune', 'resist'];
 const OPTIONAL: ReadonlySet<QKey> = new Set<QKey>([...CHECKS, ...ROLLS, ...SOAKS]);
 /** What a Power may say of itself (PowerSpec.mods): questions that are asked with its Source. */
 const OF_POWER: ReadonlySet<QKey> = new Set<QKey>(['ignoreCover', 'ignoreElev', 'ignoreAv', 'ignoreResist', 'ignoreImmune', 'noAdv', 'noDis', 'noCrit', 'noExplode', 'sureDmg', 'finalDmg', 'dmg', 'dmgAdv', 'dmgDis', 'castAdv', 'castDis', 'barRx']);
@@ -509,7 +510,7 @@ const KINDS: Partial<Record<QKey, ReadonlySet<string>>> = { noWeather: new Set([
 const ZONAL: ReadonlySet<QKey> = new Set<QKey>(['noPast', 'noRaze']);
 /** Those of them that take only these words. */
 const HARMS: ReadonlySet<string> = new Set([...DAMAGE, 'all']);
-const VALUES: Partial<Record<QKey, ReadonlySet<string>>> = { barRx: new Set(['all', 'damage', 'dodge', 'block', 'parry', 'reflex']), resist: HARMS, immune: HARMS, vulnerable: HARMS, ignoreResist: HARMS, ignoreImmune: HARMS, dmgType: DAMAGE, defNoRider: new Set(['all']), noLose: new Set(['ap', 'nrg']), noWeather: new Set(['all', 'ice', 'sand', 'heat', 'cold', 'thirst', 'fatigue']), ignoreTerrain: new Set(['all', 'natural', 'weather', 'ice', 'rain', 'wind', 'water', 'shallow', 'slippery', ...Object.keys(CAUSE).map((k) => `slippery-${k}`)]), gearOff: new Set(['chest', 'shield', 'hands', 'weapons', 'armour', 'wards']), ignoreBlind: new Set(['sight', 'dis', 'all']), hideAnywhere: new Set(['cover']), steer: new Set(['path', 'targets', 'attacks']) };
+const VALUES: Partial<Record<QKey, ReadonlySet<string>>> = { barRx: new Set(['all', 'damage', 'dodge', 'block', 'parry', 'reflex']), resist: HARMS, immune: HARMS, vulnerable: HARMS, ignoreResist: HARMS, ignoreImmune: HARMS, dmgType: DAMAGE, defNoRider: new Set(['all']), noLose: new Set(['ap', 'nrg']), noWeather: new Set(['all', 'ice', 'sand', 'heat', 'cold', 'thirst', 'fatigue']), ignoreTerrain: new Set(['all', 'natural', 'weather', 'ice', 'rain', 'wind', 'water', 'shallow', 'web', 'slippery', ...Object.keys(CAUSE).map((k) => `slippery-${k}`)]), gearOff: new Set(['chest', 'shield', 'hands', 'weapons', 'armour', 'wards']), ignoreBlind: new Set(['sight', 'dis', 'all']), hideAnywhere: new Set(['cover']), steer: new Set(['path', 'targets', 'attacks']) };
 
 /** The one registry of the running program. Built by index.ts, or by tests. */
 export let C: Content = new Content();

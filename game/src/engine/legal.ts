@@ -427,6 +427,8 @@ export function actions(s: State, id: Uid): ActionButton[] {
   for (const m of ['fly', 'swim'] as const) if (!moveNo(s, u, m)) add(`move:${m}`, 'move', m === 'fly' ? 'Fly' : 'Swim', canGo(s, u, m), { need: go, ent: 'act.move' }, apFor(s, u, 'move'));
   add('shift', 'move', 'Shift', b ?? canGo(s, u, 'shift'), { need: go });
   if (!b) for (const m of ['walk', 'shift', 'fly', 'swim'] as const) if (outs(s, u, m).length) add(m === 'walk' ? 'leave' : `leave:${m}`, 'move', m === 'shift' ? 'Shift off the battlefield' : 'Leave the battlefield', null, { need: [{ ...go[0], label: 'Choose where to leave' }], ent: 'rule.10-5-9' }, apFor(s, u, m === 'shift' ? 'shift' : 'move'));
+  // Whoever carries something looks for this button. It says what is missing.
+  if (!b && u.carry.length && EXITS.of(s, u) && !out.some((x) => /^leave/.test(x.id))) add('leave', 'move', 'Leave the battlefield', 'The way out is too far for one Move.', { ent: 'rule.10-5-9' }, apFor(s, u, 'move'));
   out.push(...attackButtons(s, u));
   const any = (f: (t: Unit) => No): boolean => s.units.some((t) => t.at === 'in' && f(t) === null);
   add('push', 'fight', 'Push', b ?? scoreless(s, u, 'push') ?? (any((t) => pushNo(s, u, t)) ? null : 'Nobody is adjacent.'), { need: unitNeed('Choose whom to push') });

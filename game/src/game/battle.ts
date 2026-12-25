@@ -11,7 +11,7 @@ import { learned, localSession, type LocalSession, type Move } from '../ui/local
 import { briefing, leaving, printedOf, roundsOf } from './brief.ts';
 import { deedsOf, type Deed } from './deeds.ts';
 import { openEngine } from './engine.ts';
-import { exits, range, risky, zones } from './ground.ts';
+import { exits, keeps, range, risky, zones } from './ground.ts';
 import { askMoves, askPath } from '../engine/legal.ts';
 import { foresee } from './ahead.ts';
 import { optionsOf, type Plan } from './plan.ts';
@@ -74,7 +74,7 @@ function open(o: BattleOptions, plan: Plan, first: StepResult, was: Pick<Saved, 
   let x: LocalSession;
   const kept = (s: State, moves: readonly Move[]): void => o.keep?.({ id: o.id, kind: 'battle', name, note: noteOf(s, plan), at: Date.now(), ...(s.over ? { done: true } : {}) }, { v: 1, plan, state: s, moves: [...moves], deeds });
   x = localSession(engine, {
-    id: o.id, title: name, first, moves: was.moves, past, extra: (now) => ({ ...bindAdvice(now), whole: (a) => advice.react(now(), a), exits: (u) => exits(now(), u), range: (u, b) => range(now(), u, b), zones: () => zones(now()), askMoves: (a) => askMoves(now(), a), askPath: (a, to, via) => askPath(now(), a, to, via), foresee: (a) => foresee(now(), a), risky: (u, p) => risky(now(), u, p), suggest: (a) => { const pick = suggested(a); return pick && { n: a.n, pick }; }, ...o.extra }),
+    id: o.id, title: name, first, moves: was.moves, past, extra: (now) => ({ ...bindAdvice(now), whole: (a) => advice.react(now(), a), exits: (u) => exits(now(), u), keeps: (u) => keeps(now(), u), range: (u, b) => range(now(), u, b), zones: () => zones(now()), askMoves: (a) => askMoves(now(), a), askPath: (a, to, via) => askPath(now(), a, to, via), foresee: (a) => foresee(now(), a), risky: (u, p) => risky(now(), u, p), suggest: (a) => { const pick = suggested(a); return pick && { n: a.n, pick }; }, ...o.extra }),
     others: (view, ask) => rival.decide(view, ask),
     told: (evs, s) => { deeds = [...deeds.filter((d) => d.n <= s.turnNo), ...deedsOf(evs, s, s.turnNo)]; },
     brief: (view) => briefing(o.db, view, plan, deeds),

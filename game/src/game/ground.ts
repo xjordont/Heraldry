@@ -4,6 +4,9 @@ import { rangeOf } from '../engine/attack.ts';
 import { bandsFlat, distHalf } from '../engine/geom.ts';
 import { attackWays } from '../engine/legal.ts';
 import { EXITS } from '../engine/move.ts';
+import { holds } from '../engine/odds.ts';
+import { hooks } from '../engine/query.ts';
+import { C } from '../engine/content.ts';
 import { on } from '../engine/space.ts';
 import { profile, reachOf } from '../engine/unit.ts';
 import { SCN } from '../scenarios/index.ts';
@@ -20,6 +23,12 @@ export function exits(s: State, id: Uid): Cells[] {
   if (!goal && !last) return [];
   const x = EXITS.of(s, u);
   return x?.cells.length ? [{ cells: x.cells, label: 'The way out' }] : [];
+}
+/** Rules that may keep them from falling to 0 HP this time, by name (the Pauper's, 16800). */
+export function keeps(s: State, id: Uid): string[] {
+  const u = s.units[id];
+  if (!u || holds(s, u, null, -1).p <= 0) return [];
+  return [...new Set(hooks(s, 'zeroBefore').filter((x) => x.en.u === id && JSON.stringify(x.t.spec.do).includes('"op":"survive"')).map((x) => C.name(x.en.r.ent) || x.en.r.name || '').filter(Boolean))];
 }
 /** Every square that this attack could reach from where the combatant stands. */
 export function range(s: State, id: Uid, button: string): Cells | null {

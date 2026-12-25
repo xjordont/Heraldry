@@ -354,6 +354,18 @@ describe('Salttide and Wode', () => {
     expect(lost(t, 'A')).toBe(0);
     expect(q(t, 'untargetable', 'A', { by: t.id('M'), tgt: t.id('M'), e: { what: 'attack', kind: 'enemy' } })).toBe(true);
   });
+  it('itm.the-antlered-path-seal (5088): an ally who walks out of the 3" pays for the ground from there on, and every path that is offered is walked to its end', () => {
+    // Found by the arena: the whole path was priced as if the Seal went along.
+    let far = 0;
+    for (let to = 2; to <= 11; to++) {
+      const t = put(['AB..........', '............'], { A: hero(['itm.the-antlered-path-seal']), B: hero([]) });
+      const paint = (): void => { t.set((s) => { s.patches.push({ id: 900, cells: Array.from({ length: 24 }, (_, i) => t.sq(i % 12, (i / 12) | 0)), addTags: TAG.difficult | TAG.natural }); s.terrKey = 'seal'; }); };
+      paint(); t.start('B');
+      if (t.no('move', [to, 0]) !== null) { expect(to).toBeGreaterThan(3); continue; }
+      t.move(to, 0); expect(t.u('B').sq, `to ${to}`).toBe(t.sq(to, 0)); far = to;
+    }
+    expect(far).toBeGreaterThan(3); expect(far).toBeLessThan(7);
+  });
   it('itm.the-antlered-path-seal (5082): for an adjacent ally too, and allies within 3" ignore natural Difficult Terrain', () => {
     const t = put(['ABM.....'], { A: hero(['itm.the-antlered-path-seal']), B: hero([], { hp: 5 }), M: mon('mon.dire-wolf') });
     t.say('display').start('M');

@@ -7,7 +7,7 @@ import { C, type CTrig } from './content.ts';
 import { defOps, G, run } from './core.ts';
 import { compile, dice, num, test, type DExpr, type ECtx } from './expr.ts';
 import { isSpared, listens, payable, trigCtx, type Ctx } from './flow.ts';
-import { avNet, avPlan, dropOf, mult, noFatal, quiets } from './hp.ts';
+import { avNet, avPlan, dropOf, mult, noFatal, quiets, type AvPlan } from './hp.ts';
 import { amount, asks, auraHas, best, flag, hooks, ledger, lurking, mods, ofPower, OWN_ATTACK, quelled, relates, shareIx, SPACE, spentTrig, sum, type HookRef } from './query.ts';
 import { makeRng } from './rng.ts';
 import { pool, stepDie, type Rolled, type RollSpec } from './roll.ts';
@@ -150,14 +150,29 @@ export function summary(dist: Float64Array, need: number, crit: number, falls?: 
   return { avg, lo: Math.max(0, lo), hi: Math.max(0, hi), ko: Math.min(1, falls ?? ko), none: Math.min(1, dist[0] ?? 0), crit, dist };
 }
 const armour = new Map<string, Float64Array>();
-/** Chances of every total of the AV dice. */
-function avDice(dice: { d: number; master: boolean; max?: boolean }[]): Float64Array {
-  const key = dice.map((x) => `${x.d}${x.max ? 'x' : x.master ? 'm' : ''}`).join();
+/** Chances of every total of the AV dice. `adv`: the items whose roll has Advantage. */
+function avDice(dice: AvPlan['dice'], adv?: AvPlan['adv']): Float64Array {
+  const twice = (x: AvPlan['dice'][0]): boolean => !x.max && !!adv?.some((y) => y.item === x.item), key = dice.map((x) => `${x.d}${x.max ? 'x' : x.master ? 'm' : ''}${twice(x) ? x.item : ''}`).join();
   const hit = armour.get(key);
   if (hit) return hit;
   let r: Float64Array = new Float64Array([1]);
-  const used = new Set<string>();
+  const used = new Set<string>(), done = new Set<string>();
   for (const x of dice) {
+    if (twice(x)) {
+      if (done.has(x.item)) continue;
+      done.add(x.item);
+      // One die more than the item has: every way they can fall, without the lowest, and then the Masterwork reroll of a 1 that is left.
+      const n = dice.filter((y) => y.item === x.item).length, o: Float64Array = new Float64Array(r.length + n * x.d), again = x.master && !used.has('m');
+      if (again) used.add('m');
+      const put = (sum: number, p: number): void => { for (let i = 0; i < r.length; i++) o[i + sum] += r[i] * p; };
+      const roll = (k: number, sum: number, low: number, ones: number, p: number): void => {
+        if (k > n) { if (again && ones > 1) for (let f = 1; f <= x.d; f++) put(sum - low - 1 + f, p / x.d); else put(sum - low, p); return; }
+        for (let f = 1; f <= x.d; f++) roll(k + 1, sum + f, Math.min(low, f), ones + (f === 1 ? 1 : 0), p / x.d);
+      };
+      roll(0, 0, x.d, 0, 1);
+      r = o;
+      continue;
+    }
     const o: Float64Array = new Float64Array(r.length + x.d), m = x.master && !used.has('m');
     if (x.max) { for (let i = 0; i < r.length; i++) o[i + x.d] = r[i]; r = o; continue; }
     if (m) used.add('m');
@@ -505,7 +520,7 @@ export function soak(s: State, u: Unit, d0: Dist, src: Src | null, by: Uid, o: S
   const sum0 = new Float64Array(256), d = o.plus?.length ? joined(d0, sure(o.plus)) : d0;
   let out = sum0;
   out[grazes(src, u.id)] += d.tm;
-  const plan = avPlan(s, u, src, by, !!o.block), dice = avDice(plan.dice), prim = (src?.k === 'attack' ? d.types[0] : null) ?? src?.types[0] ?? d.types[0] ?? 'blunt';
+  const plan = avPlan(s, u, src, by, !!o.block), dice = avDice(plan.dice, plan.adv), prim = (src?.k === 'attack' ? d.types[0] : null) ?? src?.types[0] ?? d.types[0] ?? 'blunt';
   const m = d.types.map((t) => mult(s, u, t, src, by).m), phys = d.types.map((t) => PHYSICAL.has(t));
   const noCrit = flag(s, 'defNoCrit', u.id, { src, tgt: by, by });
   const cuts: Cut[] = [...mods(s, 'reduce', u.id, { src, tgt: by, by }).filter((x) => x.m.type !== 'half').map((x): Cut => ({ d: x.m.dice ? rolled(x.m.dice, x.c, Number(x.en.inst?.v?.['+reduce'] ?? 0)) : exactly(amount(x)), types: x.m.type ? x.m.type.split(' ') : null })), ...(o.cuts ?? [])].filter((c) => d.types.some((t) => fits(c.types, t)));

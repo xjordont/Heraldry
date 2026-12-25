@@ -40,6 +40,8 @@ export interface Query {
   range?(u: Uid, button: string): { cells: Sq[]; label?: string } | null;
   zones?(): { yours?: Sq[]; rival?: Sq[] } | null;
   /** A sound answer to a question of the setup, or null: 'Choose for me'. */
+  /** Rules that may keep this combatant from falling to 0 HP, by name: the odds count them in without a word. */
+  keeps?(u: Uid): string[];
   suggest?(ask: Ask): Decision | null;
   risky?(u: Uid, p: Pick<PathInfo, 'path' | 'provokes' | 'wakes'>): number[];
 }

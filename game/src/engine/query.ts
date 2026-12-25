@@ -319,7 +319,7 @@ const LESS: ReadonlySet<string> = new Set<QKey>(['forcedOn', 'costAp', 'costNrg'
 export const burden = (m: CMod): boolean => BURDEN.has(m.q) || (m.q !== 'dmgType' && m.q !== 'defDmg' && !NAMED.has(m.q) && (typeof m.raw === 'number' ? (LESS.has(m.q) ? m.raw > 0 : m.raw < 0) : typeof m.raw === 'string' && /^\s*-/.test(m.raw) && !LESS.has(m.q)));
 const helps = (a: Applied): boolean => !BURDEN.has(a.m.q) && (a.m.v === null || (LESS.has(a.m.q) ? amount(a) < 0 : amount(a) >= 0));
 /** What keeps damage away. `gearOff: 'wards'` takes from the holder as much of it as Powers and scrolls give them (4436). */
-const WARDS: ReadonlySet<QKey> = new Set<QKey>(['av', 'ad', 'shieldAv', 'reduce', 'resist', 'immune', 'defAv', 'defAvMult', 'defDis', 'defDmg', 'defNoCrit', 'dropExplode']);
+const WARDS: ReadonlySet<QKey> = new Set<QKey>(['av', 'ad', 'shieldAv', 'adAdv', 'shieldAdv', 'reduce', 'resist', 'immune', 'defAv', 'defAvMult', 'defDis', 'defDmg', 'defNoCrit', 'dropExplode']);
 /** Does Power-based protection do nothing for them now? */
 export const unwarded = (s: State, u: Unit | undefined): boolean => !!u && asked(s).has('gearOff') && gearOff(u).has('wards');
 /** Does `id` get nothing out of what this ally gives (4398, 4444)? `kind`: 'hp', 'thp', 'ap', 'nrg', 'luck', 'cond' for the end of a condition, or 'bonus'. */
@@ -551,12 +551,19 @@ export function tidy(g: G, id: Uid, keys: readonly QKey[], c: QCtx): boolean {
 /** An optional modifier that its holder can decide about now. */
 export interface Offer { id: string; label: string; name: string; ent: string }
 const chosen = (c: QCtx, k: string): boolean => c.may === 'all' || !!c.may?.includes(k) || !!(c.src?.v?.may as string[] | undefined)?.includes(k);
+/** Has the one use that this choice shares with others of its rule gone to another of them? "Advantage on that roll or +2" (11200) is one or the other, and one roll. */
+function forgone(a: Applied, id: Uid, c: QCtx): boolean {
+  if (!a.m.once) return false;
+  const had = marks(c.src, ledger(a.m.once, a.m.led, a.m.uses, a.en, id, a.c)), all = a.en.r.mods;
+  for (const q in all) for (const o of all[q as QKey]!) if (o.may && o.once === a.m.once && o.led === a.m.led && (had?.includes(q) || (o.may !== a.m.may && chosen(c, `${id}|${o.path}|${o.may}`)))) return true;
+  return false;
+}
 export function offers(s: State, keys: readonly QKey[], id: Uid, c: QCtx): Offer[] {
   const out: Offer[] = [];
   if (!C.optional.size || id < 0 || s.units[id].side === 2) return out;
   for (const q of keys) if (C.optional.has(q)) for (const a of mods(s, q, id, { ...c, may: 'all' })) {
     const k = `${id}|${a.m.path}|${a.m.may}`;
-    if (a.m.may && !chosen(c, k) && !out.some((o) => o.id === k)) out.push({ id: k, label: a.m.may, name: a.en.r.name, ent: a.en.r.ent });
+    if (a.m.may && !chosen(c, k) && !out.some((o) => o.id === k) && !forgone(a, id, c)) out.push({ id: k, label: a.m.may, name: a.en.r.name, ent: a.en.r.ent });
   }
   return out;
 }

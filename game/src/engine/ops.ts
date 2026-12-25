@@ -2,7 +2,7 @@
 import { C, type CAct, type CRule } from './content.ts';
 import { defOps, take, type G } from './core.ts';
 import { compile, dice, num, test, type ECtx } from './expr.ts';
-import { afterSrc, ASSAULT, SCAN, affords, costOf, isSpared, useItems, ctx, dodgeArgs, dodgeResult, checkBelow, ectx, openSrc, rerollBelow, type CheckArgs, type CheckResult, type Ctx } from './flow.ts';
+import { afterSrc, ASSAULT, SCAN, affords, costOf, isSpared, useItems, ctx, dodgeArgs, dodgeResult, checkBelow, ectx, makeSrc, openSrc, rerollBelow, type CheckArgs, type CheckResult, type Ctx } from './flow.ts';
 import { aboutObj, risksOf, whatOf } from './facts.ts';
 import { copyData } from './clone.ts';
 import { cellsOf, nearestPlaces, terrKeyOf } from './geom.ts';
@@ -40,12 +40,12 @@ const aim = (r: Run, w: string, ref?: Uid): Unit | undefined => { const x = reso
 const answeredSrc = (r: Run): Src | null => r.g.srcOpt(r.c.names?.outer) ?? r.g.srcOpt(r.c.src);
 /** The combatants of an op, one by one checked against its `if`. A combatant that dodged the Source is left out, unless `apart`: what is no part of what it dodged. */
 function targets(r: Run, who: string, cond?: string, any = false, apart = false): Uid[] {
-  const s = r.g.s, src = r.g.srcOpt(r.c.src), hard = !!src && asks(s, 'unaffected');
+  const s = r.g.s, src = r.g.srcOpt(r.c.src), hard = asks(s, 'unaffected'), mine = hard && !partOf(src, entOf(r)) ? apartSrc(r) : null;
   const ok = (u: Uid): boolean => {
     const x = s.units[u];
     if (!any && x.at !== 'in' && x.at !== 'swallowed') return false;
     if (!apart && src && (src.dodged[u] === 1 || isSpared(src, u)) && r.c.own !== u) return false;
-    if (hard && r.c.own !== u && flag(s, 'unaffected', u, { src, by: src!.by, tgt: src!.by })) return false;
+    if (hard && r.c.own !== u && [src, mine].some((x) => x && flag(s, 'unaffected', u, { src: x, by: x.by, tgt: x.by }))) return false;
     return !cond || test(cond, ex(r, keepsTgt(who) ? undefined : u));
   };
   // The nearest of several is the nearest of those that qualify.
@@ -77,6 +77,22 @@ function keptDie(r: Run): boolean {
 /** Takes a Critical Cast bonus of the kind, once. */
 const bonusOnce = (r: Run, k: string): boolean => { if (!r.c.names?.[k]) return false; delete r.c.names[k]; return true; };
 
+/** What a program does for its own entry, as the facts of a Source. */
+function face(r: Run): Pick<Src, 'k' | 'by' | 'ent' | 'name' | 'tier' | 'trad'> {
+  // What a Power or a scroll does later, or through a zone, is still that Power's: its tier and its tradition come along (7025).
+  const by = dealer(r.c), ent = entOf(r), p = spellOf(ent);
+  return { k: r.c.ent?.startsWith('cond.') ? 'condition' : by < 0 ? 'hazard' : r.c.rec ? 'zone' : 'ability', by, ent, name: name(r), ...(p ? { tier: p.tier, trad: p.trad } : {}) };
+}
+/** The tags of the rule whose trigger runs. */
+const rootTags = (r: Run): readonly string[] | undefined => { const root = (r.f.v.ps as Level[])[0].p; return C.rules.get(root.slice(0, Math.max(0, root.lastIndexOf('#on.'))))?.spec.tags; };
+/** Is an entry the Source itself? Of an attack: the plain weapon, and its traits, material, and qualities, but not what a special item adds to the attack that is made with it. */
+const partOf = (src: Src | null, ent: string): boolean => !src ? false : src.k !== 'attack' && src.k !== 'riposte' ? src.ent === ent : src.nat === ent || /^(wpn|trait|mat|qual\.w)\./.test(ent) || (src.ent === ent && !ent.startsWith('itm.'));
+/** The Source that a trigger is by itself, while it runs inside somebody else's or none at all. It is only asked about, and never opened. */
+function apartSrc(r: Run): Src {
+  const x = face(r), tags = C.powers.get(x.ent)?.spec.tags ?? C.rules.get(x.ent)?.spec.tags ?? rootTags(r);
+  return makeSrc({ ...x, ...(tags ? { v: { tags: [...tags] } } : {}) });
+}
+
 /**
  * The Source that carries what this op does to others. A program inherits its own; what it does on somebody else's behalf,
  * or later than the effect that made it, is a Source of its own (4.5), and so is damage once the attack or Power has resolved (5.4.1).
@@ -84,12 +100,9 @@ const bonusOnce = (r: Run, k: string): boolean => { if (!r.c.names?.[k]) return 
 function carrier(r: Run, tg: Uid[], types: DmgType[], o: { damaging: boolean; noDodge?: boolean; to?: string }): Src {
   const g = r.g, cur = g.srcOpt(r.c.src), by = dealer(r.c);
   if (cur && !cur.cancelled && !r.c.rec && !r.c.late && (cur.by === by || by < 0)) return cur;
-  const k = r.c.ent?.startsWith('cond.') ? 'condition' : by < 0 ? 'hazard' : r.c.rec ? 'zone' : 'ability';
-  // What a Power or a scroll does later, or through a zone, is still that Power's: its tier and its tradition come along (7025).
-  const p = spellOf(entOf(r));
-  const src = openSrc(g, { k, by, ent: entOf(r), name: name(r), damaging: o.damaging, harmful: true, types, tg: [...tg], aff: [...tg], ...(p ? { tier: p.tier, trad: p.trad } : {}), ...broad(r, o.to), ...(o.noDodge || r.c.rec ? { noDodge: true } : {}), ...(r.c.rx ? { viaReaction: true } : {}) });
+  const src = openSrc(g, { ...face(r), damaging: o.damaging, harmful: true, types, tg: [...tg], aff: [...tg], ...broad(r, o.to), ...(o.noDodge || r.c.rec ? { noDodge: true } : {}), ...(r.c.rx ? { viaReaction: true } : {}) });
   // The tags of the rule at work, which may be one of several of its entry.
-  const root = (r.f.v.ps as Level[])[0].p, tags = src.v?.tags ? undefined : C.rules.get(root.slice(0, Math.max(0, root.lastIndexOf('#on.'))))?.spec.tags;
+  const tags = src.v?.tags ? undefined : rootTags(r);
   if (tags) (src.v ??= {}).tags = [...tags];
   r.x.own = src.id;
   return src;

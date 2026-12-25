@@ -4,7 +4,8 @@ import { REVEAL } from './attack.ts';
 import { defOps, take, type G } from './core.ts';
 import { closeSrc, ctx, anyReact, ectx, endSrc, NOISE, openSrc, type CheckResult } from './flow.ts';
 import { adjacent, bands, bandsFlat, canPlace, cellsOf, DIR_NAMES, dirOf, distHalf, DX, DY, slipSq, fallLoss, fallPlaces, forcedRun, forcedRuns, forcedWays, inPit, level, nearestPlaces, resizePlaces, stepSq, unitsIn, type Forced, type ForcedRun, type Spot } from './geom.ts';
-import { held, jumpFail, moverFor, reach, verifyPath, type Mover, type StepInfo, type Tether } from './path.ts';
+import { cloneState } from './clone.ts';
+import { held, jumpFail, landOf, moverFor, reach, verifyPath, type Land, type Mover, type StepInfo, type Tether } from './path.ts';
 import { C, MOVES } from './content.ts';
 import { bodyOf, PLACE, placeAt, sqOf } from './place.ts';
 import { auraHas, aurasWith, anyHas, asks, best, flag, hasCond, ignores, hooks, mods, amount, spend, sum, tidy, touch, zoneEntries, type Applied } from './query.ts';
@@ -24,6 +25,8 @@ export interface MoveOpts {
   wary?: boolean;
   /** The Move or the Shift action itself: e('act') for the rules that speak of it alone. */
   act?: 1;
+  /** Only for the place where the combatant stands: `landsOf` asks so. */
+  flat?: 1;
   /** A rule grants the movement: e('granted'). `by` is who made that rule, or -1. */
   granted?: 1; by?: Uid;
   /** A Monster's AI Step or Special Ability directs it: e('ability'), beside e('act') or e('granted'). Their normal movement has e('act') alone (4397, 7790). */
@@ -41,7 +44,7 @@ export interface MoveOpts {
 const factsOf = (mode: Mode, o: MoveOpts): Record<string, any> => ({ how: mode, ...(o.act ? { act: 1 } : {}), ...(o.granted ? { granted: 1 } : {}), ...(o.ability ? { ability: 1 } : {}) });
 const byOf = (o: MoveOpts): { by?: Uid; tgt?: Uid } => (o.by !== undefined && o.by >= 0 ? { by: o.by, tgt: o.by } : {});
 /** Causes that `ignoreTerrain` takes by name: whose Difficult Terrain costs nothing more, and whose Slippery Terrain asks for no Check (2442, 7743). */
-const EASY: Record<string, number> = { weather: CAUSE.weather, rain: CAUSE.rain, wind: CAUSE.wind, shallow: CAUSE.water }, GRIP: Record<string, number> = { rain: CAUSE.rain, wind: CAUSE.wind, shallow: CAUSE.water, water: CAUSE.water, ...Object.fromEntries(Object.entries(CAUSE).map(([k, n]) => [`slippery-${k}`, n])) };
+const EASY: Record<string, number> = { weather: CAUSE.weather, rain: CAUSE.rain, wind: CAUSE.wind, shallow: CAUSE.water, web: CAUSE.web }, GRIP: Record<string, number> = { rain: CAUSE.rain, wind: CAUSE.wind, shallow: CAUSE.water, water: CAUSE.water, ...Object.fromEntries(Object.entries(CAUSE).map(([k, n]) => [`slippery-${k}`, n])) };
 
 
 /** What a combatant's rules do to its movement, for path.ts. */
@@ -56,7 +59,7 @@ export function moverOf(s: State, u: Unit, mode: Mode = 'walk', o: MoveOpts = {}
     if (k in GRIP) m.grip = (m.grip ?? 0) | GRIP[k];
     switch (k) { case 'all': m.noDifficult = true; break; case 'natural': m.noNatural = true; break; case 'ice': m.iceGlide = true; break; case 'water': m.water = true; break; case 'shallow': m.wade = true; break; case 'slippery': m.noSlip = true; break; case 'wind': case 'weather': calm = true; }
   }
-  if (mode !== 'fly' && anyHas(s, 'allDifficult')) { m.rough = flag(s, 'allDifficult', u.id, { e }); const l = mired(s, u); if (l) m.mud = l; }
+  if (mode !== 'fly' && anyHas(s, 'allDifficult') && flag(s, 'allDifficult', u.id, { e })) m.rough = true;
   if (best(s, 'swim', u.id, 'max') !== null) m.water = true;
   if (flag(s, 'ignoreHazard', u.id, { e })) m.noDanger = true;
   if (flag(s, 'noTerrainCheck', u.id, { e }) || u.kind === 'monster') m.noCheck = true;
@@ -101,7 +104,9 @@ export function moverOf(s: State, u: Unit, mode: Mode = 'walk', o: MoveOpts = {}
   if (o.clear) for (const t of s.units) if (on(t) && t.hp > 0 && isEnemy(s, u, t)) shut.push(...ring(s, t));
   if (shut.length) m.shut = shut;
   if (hot.length) m.hot = hot;
-  return moverFor(s, u, { speed: o.speed ?? speedOf(s, u, mode), ...m, prone: hasCond(u, 'prone') });
+  const all = moverFor(s, u, { speed: o.speed ?? speedOf(s, u, mode), ...m, prone: hasCond(u, 'prone') });
+  if (mode !== 'fly' && !o.flat && (anyHas(s, 'allDifficult') || anyHas(s, 'ignoreTerrain'))) { const l = landsOf(s, u, mode, o); if (l) all.lands = l; }
+  return all;
 }
 /** Would the mover have LOS to somebody from this square, on the ground there or at the height at which it flies (1884)? */
 function sees(s: State, u: Unit, x: Unit): (at: Sq) => boolean {
@@ -113,13 +118,33 @@ export const speedOf = (s: State, u: Unit, mode: Mode): Half => (mode === 'shift
 /** Distance of the universal Shift action (Tumble makes it 2"). */
 export const shiftOf = (s: State, u: Unit): Half => { let n = 1; for (const x of mods(s, 'custom', u.id, { e: { k: 'shiftAction' } })) n = Math.max(n, amount(x)); return n * 2; };
 
-/** Where this combatant would treat all terrain as Difficult Terrain, by placement, when that depends on the place: an enemy's Aura (10337, 10482). */
-function mired(s: State, u: Unit): Uint8Array | null {
-  const l = aurasWith(s, 'allDifficult');
-  if (!l.length || !on(u)) return null;
-  const out = new Uint8Array(s.map.w * s.map.h), side = Math.max(1, u.sz);
-  for (let y = 0; y + side <= s.map.h; y++) for (let x = 0; x + side <= s.map.w; x++) { const sq = y * s.map.w + x, at = { ...u, sq, z: levelAt(s, sq, u) }; if (l.some((a) => auraHas(s, { aura: a.a, en: a.en }, at))) out[sq] = 1; }
-  return out;
+/**
+ * The ground as it is to this combatant from place to place, when the Aura of somebody else changes it and covers only a part of the board:
+ * all terrain is Difficult Terrain near one (10337, 10482), and natural terrain is easy near another (5084).
+ */
+function landsOf(s: State, u: Unit, mode: Mode, o: MoveOpts): Mover['lands'] {
+  const l = [...aurasWith(s, 'allDifficult'), ...aurasWith(s, 'ignoreTerrain')].filter((a) => a.en.u !== u.id);
+  if (!l.length || !on(u)) return undefined;
+  const { w, h } = s.map, at = new Uint8Array(w * h), side = Math.max(1, u.sz), mask = new Map<number, number>();
+  const seen = l.slice(0, 16).map((a) => {
+    // Only the places near the source are asked about.
+    const r = Number(a.a.r({ s, self: u.id, tgt: u.id, by: a.en.u, own: a.en.u >= 0 ? a.en.u : a.en.own, it: -1, src: null, v: a.en.inst?.v } as never)), c = a.en.u >= 0 ? s.units[a.en.u].sq : s.objs.find((x) => x.id === a.en.o)?.sq ?? -1;
+    return Number.isFinite(r) && c >= 0 ? { a, x: c % w, y: (c / w) | 0, r: Math.ceil(r) + 5 } : { a, x: 0, y: 0, r: w + h };
+  });
+  const bits = new Int32Array(w * h);
+  seen.forEach((q, i) => { for (let y = Math.max(0, q.y - q.r); y <= Math.min(h - side, q.y + q.r); y++) for (let x = Math.max(0, q.x - q.r); x <= Math.min(w - side, q.x + q.r); x++) { const sq = y * w + x; if (auraHas(s, { aura: q.a.a, en: q.a.en }, { ...u, sq, z: levelAt(s, sq, u) })) bits[sq] |= 1 << i; } });
+  for (let q = 0; q < bits.length; q++) if (!mask.has(bits[q])) mask.set(bits[q], q);
+  if (mask.size < 2) return undefined;
+  const kinds: Land[] = [], place = new Map<number, number>();
+  for (const [b, q] of mask) {
+    const c = cloneState(s), v = c.units[u.id];
+    v.sq = q; v.z = levelAt(c, q, v); touch(c); moved(c);
+    const k = landOf(moverOf(c, v, mode, { ...o, flat: 1 })), n = kinds.findIndex((x) => JSON.stringify(x) === JSON.stringify(k));
+    place.set(b, n < 0 ? kinds.push(k) - 1 : n);
+  }
+  if (kinds.length < 2) return undefined;
+  for (let q = 0; q < bits.length; q++) at[q] = place.get(bits[q])!;
+  return { at, kinds };
 }
 /** Zones whose rule keeps a combatant out (4965, 5114). Its `if` is asked about whoever would enter. What is only to be avoided goes to `hot`. Someone inside may move about in it. */
 function barred(s: State, u: Unit, e: Record<string, any>, hot: Sq[]): Sq[] {

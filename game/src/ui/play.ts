@@ -274,7 +274,17 @@ export class Play {
       const avg = this.s.q.preview(a.u, this.s.q.declare(a.u, b.id, [{ u: [u] }], [])).odds.find((o) => o.u === u)?.avg ?? 0;
       if (!best || avg > best.avg) best = { b, avg };
     }
+    // Without a weapon that reaches, a Power that does. Nothing is cast before the player has seen what it would do.
+    let spell: { b: ActionButton; avg: number } | null = null;
+    if (!best) for (const b of this.buttons.value) {
+      if (b.group !== 'power' || b.no || b.need.length !== 1 || b.need[0].k !== 'unit') continue;
+      const x = this.s.q.targets(a.u, b.id, [], []).units.find((y) => y.u === u);
+      if (!x || x.no) { why = x?.no ?? why; continue; }
+      const pre = this.s.q.preview(a.u, this.s.q.declare(a.u, b.id, [{ u: [u] }], [])), avg = (pre.odds.find((o) => o.u === u)?.avg ?? 0) * (pre.check ?? 1);
+      if (avg > 0 && (!spell || avg > spell.avg)) spell = { b, avg };
+    }
     const far = best ? null : this.s.q.approach ? this.s.q.approach(a.u, u) : walkUpTo(this.s.q, this.view, a.u, u);
+    if (spell && (!far?.odds || spell.avg > far.odds.avg)) best = spell;
     batch(() => {
       this.clear();
       if (best) { this.button.value = best.b; this.part.value = { u: [u] }; } else if (far) this.far.value = { u, a: far };

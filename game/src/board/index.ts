@@ -12,7 +12,7 @@ import { listen } from './input.ts';
 import { cellPath, darkness, drawObject, Patterns, shapeOf } from './objects.ts';
 import { BETWEEN, compile, OVER, UNDER, zoneLayer } from './overlays.ts';
 import type { Compiled, Pad } from './overlays.ts';
-import { checkSize, dropCanvas, INK, LABEL, makeCanvas, NAME, PAPER } from './pen.ts';
+import { checkSize, dropCanvas, haloText, INK, LABEL, makeCanvas, NAME, PAPER } from './pen.ts';
 import type { G2, Pt } from './pen.ts';
 import { drawBadges, drawPiece, hexagon, labelsOf, lookKey, lookOf, PortraitStore, SIDE_OF, Sprites, drawGrave, graves } from './pieces.ts';
 import { choreograph } from './play.ts';
@@ -160,10 +160,10 @@ export function createBoard(host: HTMLElement, options: BoardOptions = {}): Boar
     const S = cam.px * d; if (moving && (S / k > 1.7 || S / k < 0.6)) retile(Math.max(1, Math.round(S)));
     const scale = moving ? S / k : 1, Q = k * scale, [ox, oy] = origin(Q), until = t0 + (moving ? 5 : 9); let more = false;
     // While only the view moves, the scene comes from pictures of it, which cost the same whatever lies on the board.
-    if (!run && !moving) { const m = RIM * k, lack = plates.need(k, ox + m, oy + m, W, H); if (lack <= 2) { if (ox < -m || oy < -m || ox + W > cam.w * k + m || oy + H > cam.h * k + m) { g.fillStyle = PAPER; g.fillRect(0, 0, W, H); } g.imageSmoothingEnabled = false; plates.draw(g, k, ox + m, oy + m, W, H, 1, Infinity); g.imageSmoothingEnabled = true; mini(d); g.setTransform(1, 0, 0, 1, 0, 0); return done(false); } }
+    if (!run && !moving) { const m = RIM * k, lack = plates.need(k, ox + m, oy + m, W, H); if (lack <= 2) { if (ox < -m || oy < -m || ox + W > cam.w * k + m || oy + H > cam.h * k + m) { g.fillStyle = PAPER; g.fillRect(0, 0, W, H); } g.imageSmoothingEnabled = false; plates.draw(g, k, ox + m, oy + m, W, H, 1, Infinity); g.imageSmoothingEnabled = true; names(d); mini(d); g.setTransform(1, 0, 0, 1, 0, 0); return done(false); } }
     g.fillStyle = PAPER; g.fillRect(0, 0, W, H); g.imageSmoothingEnabled = scale !== 1; g.imageSmoothingQuality = 'low';
     const missing = tiles.draw(g, k, ox, oy, W, H, scale, until, prev && prev !== k ? prev : 0); if (missing) more = true; else if (!moving) prev = 0;
-    g.imageSmoothingEnabled = true; compose(g, Q, scale, ox, oy, W, H, d); mini(d); g.setTransform(1, 0, 0, 1, 0, 0); return done(more);
+    g.imageSmoothingEnabled = true; compose(g, Q, scale, ox, oy, W, H, d); names(d); mini(d); g.setTransform(1, 0, 0, 1, 0, 0); return done(more);
   }
   /** One picture of the scene at rest, for panning. Its squares count from the rim. */
   function scene(c: G2, K: number, x0: number, y0: number, x1: number, y1: number): void {
@@ -188,7 +188,7 @@ export function createBoard(host: HTMLElement, options: BoardOptions = {}): Boar
     const list = [...units.values()].filter((u) => u.at === 'in' && u.sq >= 0).sort((a, b) => +a.acting - +b.acting || b.sz - a.sz || a.sq - b.sq), badges: { u: Uid; f: () => void }[] = [], stood = new Set<Sq>(); for (const u of list) for (let j = 0; j < SIDE_OF[u.sz]; j++) stood.add(u.sq + j);
     // Height counts against whoever acts, or is looked at: everyone on another level says how high they stand.
     const from = [...units.values()].find((u) => u.acting && u.at === 'in') ?? (data.select != null ? units.get(data.select) : undefined), level = from ? from.z : null;
-    const below = (u: Unit): boolean => { const n = SIDE_OF[u.sz]; for (let i = 0; i < n; i++) if (stood.has(u.sq + n * w + i)) return true; return false; };
+    const below = (u: Unit): boolean => { const n = SIDE_OF[u.sz]; for (let i = 0; i <= n; i++) if ((i < n || (u.sq % w) + n < w) && stood.has(u.sq + n * w + i)) return true; return false; };
     for (const u of list) {
       const s0 = seat(u.id)!, p = poses.get(u.id), X = s0.x * Q - ox, Y = s0.y * Q - oy, R = s0.r * Q * 1.7 + 30 * d; if (X < -R || Y < -R || X > W + R || Y > H + R) continue;
       const l = lookOf(p?.z != null ? { ...u, z: p.z } : u, { groups }, o, { label: labels.get(u.id), ground: land?.elev[u.sq], chosen: aimed.has(u.id) || (level !== null && u.z !== level) }), key = lookKey(Object.assign(l, { tight: below(u) })), side = l.size * k, a = p?.a ?? 1;
@@ -209,6 +209,33 @@ export function createBoard(host: HTMLElement, options: BoardOptions = {}): Boar
     const w = cam.w * Q, h = cam.h * Q, a = Math.max(2, Math.round(2.4 * d)), gap = Math.round(3.2 * d), b = Math.max(1, Math.round(d)); g.fillStyle = INK;
     const box = (o1: number, t: number): void => { g.fillRect(-ox - o1 - t, -oy - o1 - t, w + 2 * (o1 + t), t); g.fillRect(-ox - o1 - t, -oy + h + o1, w + 2 * (o1 + t), t); g.fillRect(-ox - o1 - t, -oy - o1, t, h + 2 * o1); g.fillRect(-ox + w + o1, -oy - o1, t, h + 2 * o1); };
     box(0, b); box(b + gap, a); for (let i = 6; i < cam.w; i += 6) { const x = Math.round(i * Q) - ox; g.fillRect(x, -oy - b - gap, b, gap); g.fillRect(x, -oy + h + b, b, gap); } for (let i = 6; i < cam.h; i += 6) { const y = Math.round(i * Q) - oy; g.fillRect(-ox - b - gap, y, gap, b); g.fillRect(-ox + w + b, y, gap, b); }
+  }
+
+  /** The letters and numbers of the squares, as the log and the questions name them. They stand beside the frame, or at the edge of the view when the frame is out of it, so that any square can be found at any zoom. */
+  function names(d: number): void {
+    if (o.names === false || !state) return;
+    const i = cam.inset, px = cam.px, size = Math.max(9, Math.min(12, px * 0.36)), step = [1, 2, 3, 6].find((n) => n * px >= size * 1.75) ?? 6, w = cam.w, h = cam.h;
+    const [x0, y0] = cam.toScreen(0, 0), top = Math.max(i.top + size * 0.62 + 1, y0 - 7.5 - size * 0.55), left = Math.max(i.left + size * 0.72 + 1, x0 - 7.5 - size * 0.7), low = cam.vh - i.bottom, right = cam.vw - i.right;
+    g.setTransform(1, 0, 0, 1, 0, 0); g.font = `700 ${(size * d).toFixed(1)}px ${LABEL}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    // A name never hides who stands at the edge of the view.
+    const seats = [...units.keys()].flatMap((u) => { const s = seat(u); if (!s) return []; const [a, b] = cam.toScreen(s.x, s.y), r = s.r * px * 0.92; return [[a - r, b - r, a + r, b + r]]; }), free = (x: number, y: number): boolean => !seats.some(([a, b, c, e]) => x > a - size * 0.4 && x < c + size * 0.4 && y > b - size * 0.4 && y < e + size * 0.4);
+    const put = (t: string, x: number, y: number): void => { if (free(x, y)) haloText(g, t, Math.round(x * d), Math.round(y * d), 2 * d); };
+    for (let c = 0; c < w; c += step) { const x = x0 + (c + 0.5) * px; if (x > left + size * 1.1 && x < right - size * 0.5) put(`${c < 26 ? '' : 'A'}${String.fromCharCode(65 + (c % 26))}`, x, top); }
+    for (let r = 0; r < h; r += step) { const y = y0 + (r + 0.5) * px; if (y > top + size * 1.1 && y < low - size * 0.5) put(String(r + 1), left, y); }
+    yonder(d, i.left, i.top, right, low);
+  }
+  /** The way out lies beyond the view: an arrow at its edge says where. */
+  function yonder(d: number, x0: number, y0: number, x1: number, y1: number): void {
+    const from = [...units.values()].find((u) => u.id === data.select || u.acting), s = from && seat(from.id);
+    if (!s || !data.exits?.length) return;
+    let best: Pt | null = null, far = Infinity;
+    for (const e of data.exits) for (const c of e.cells) { const [a, b] = cam.toScreen((c % cam.w) + 0.5, ((c / cam.w) | 0) + 0.5); if (a > x0 && b > y0 && a < x1 && b < y1) return; const q = Math.hypot((c % cam.w) + 0.5 - s.x, ((c / cam.w) | 0) + 0.5 - s.y); if (q < far) { far = q; best = [a, b]; } }
+    if (!best) return;
+    const [mx, my] = cam.toScreen(s.x, s.y), dx = best[0] - mx, dy = best[1] - my, t = 'The way out'; g.font = `700 ${11.5 * d}px ${LABEL}`;
+    const wide = g.measureText(t).width / d + 34, high = 24, pad = 20, f = Math.min(...[dx > 0 ? (x1 - 6 - wide / 2 - mx) / dx : dx < 0 ? (x0 + pad + wide / 2 - mx) / dx : Infinity, dy > 0 ? (y1 - 6 - high / 2 - my) / dy : dy < 0 ? (y0 + pad + high / 2 - my) / dy : Infinity].map((v) => Math.max(0, v)));
+    const x = mx + dx * f, y = my + dy * f, a = Math.atan2(dy, dx), X = (n: number): number => Math.round(n * d);
+    g.fillStyle = PAPER; g.fillRect(X(x - wide / 2 - 2), X(y - high / 2 - 2), X(wide + 4), X(high + 4)); g.fillStyle = INK; g.fillRect(X(x - wide / 2), X(y - high / 2), X(wide), X(high));
+    g.fillStyle = PAPER; g.textAlign = 'left'; g.fillText(t, X(x - wide / 2 + 26), X(y + 0.5)); g.save(); g.translate(X(x - wide / 2 + 13), X(y)); g.rotate(a); g.scale(d, d); g.beginPath(); g.moveTo(7, 0); g.lineTo(-1, -6); g.lineTo(-1, -2); g.lineTo(-7, -2); g.lineTo(-7, 2); g.lineTo(-1, 2); g.lineTo(-1, 6); g.closePath(); g.fill(); g.restore();
   }
 
   /* ------------------------------------------------------------ the small map */

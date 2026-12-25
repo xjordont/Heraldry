@@ -65,18 +65,23 @@ function spared(g: G, u: Unit, src: Src | null, by: Uid, r: Rolled): Rolled {
 /** One plain amount as a Rolled, for fixed damage. */
 export const fixed = (n: number, type: DmgType, why?: string): Rolled => ({ dice: [], flat: [{ n, type, ...(why ? { why } : {}) }], tm: false, crit: false, by: [[type, n]], total: n, nBase: 0, adv: [], dis: [] });
 
-interface AvOut { n: number; /** What it would be without the shield, and what the shield gives. */ own: number; sh: number; rolls: { d: number; r: number; why: string; was?: number }[]; parts: Part[] }
-export interface AvPlan { /** Everything that is not a die. */ n: number; /** The part of it that the shield gives. */ sh: number; dice: { d: number; why: string; item: 'chest' | 'shield'; /** `used` counts the reroll of a Masterwork item (3769) by the item, as for a weapon (`heldAs`). */ fine: string; master: boolean; /** Not rolled: it counts as its maximum. */ max?: boolean }[]; parts: Part[] }
+interface AvOut { n: number; /** What it would be without the shield, and what the shield gives. */ own: number; sh: number; rolls: { d: number; r: number; why: string; was?: number; /** Ignored, with Advantage. */ kept?: false }[]; parts: Part[]; adv?: string[] }
+export interface AvPlan { /** Everything that is not a die. */ n: number; /** The part of it that the shield gives. */ sh: number; dice: { d: number; why: string; item: 'chest' | 'shield'; /** `used` counts the reroll of a Masterwork item (3769) by the item, as for a weapon (`heldAs`). */ fine: string; master: boolean; /** Not rolled: it counts as its maximum. */ max?: boolean }[]; parts: Part[]; /** The rolls with Advantage, and the rule that gives it: one more die of that item, and the lowest is ignored (17967). */ adv?: { item: 'chest' | 'shield'; why: string }[] }
 /** All AV that applies against this source, before its dice are rolled (5.4.3). Previews read the same plan. */
 export function avPlan(s: State, u: Unit, src: Src | null, by: Uid, block: boolean, used?: Applied[]): AvPlan {
   const gr = gear(s, u), out: AvPlan = { n: 0, sh: 0, dice: [], parts: [] };
   const c = { src, tgt: by, by };
   const dice = (n: number, d: number, why: string, item: 'chest' | 'shield'): void => { if (n <= 0) return; const i = item === 'chest' ? gr.chestAt : gr.shieldAt, fine = `round:masterwork:${i}`, master = i >= 0 && !u.used[fine] && flag(s, 'custom', u.id, { ...c, e: { k: `masterAd:${item}` } }), max = flag(s, 'maxAd', u.id, c); for (let i = 0; i < n; i++) out.dice.push({ d, why, item, fine, master, ...(max ? { max } : {}) }); };
+  const twice = (item: 'chest' | 'shield'): void => {
+    if (!out.dice.some((x) => x.item === item && !x.max)) return;
+    const l = mods(s, item === 'chest' ? 'adAdv' : 'shieldAdv', u.id, c).filter((m) => m.m.v === null || amount(m));
+    if (l.length) { (out.adv ??= []).push({ item, why: l[0].en.r.name }); used?.push(...l.filter((m) => m.m.once)); }
+  };
   if (u.av) { out.n += u.av; out.parts.push({ n: u.av, why: 'AV', ent: u.key }); }
   if (gr.chest) {
     // `adFlat` already holds Enchanted +X, which adds to AD rolls (3775): `plus` only repeats it.
     const a = gr.chest, n = a.av + (a.adN ? a.adFlat : 0), more: Part[] = [];
-    dice(a.adN, a.ad, a.name, 'chest');
+    dice(a.adN, a.ad, a.name, 'chest'); twice('chest');
     const ad = a.adN ? sum(s, 'ad', u.id, c, more, used) : 0;
     out.parts.push({ n: n + ad, why: a.name, ent: a.id }, ...more.map((p) => ({ ...p, n: 0 })));
     out.n += n + ad;
@@ -90,6 +95,7 @@ export function avPlan(s: State, u: Unit, src: Src | null, by: Uid, block: boole
       out.parts.push({ n, why: `Block (${a.name})`, ent: a.id });
       out.n += n;
     } else if (u.x?.shieldAd) dice(1, Number(u.x.shieldAd), 'Block', 'shield');
+    twice('shield');
     out.n += sum(s, 'shieldAv', u.id, c, out.parts, used);
     out.sh = out.n - was;
   }
@@ -103,8 +109,15 @@ function armourValue(g: G, u: Unit, src: Src | null, by: Uid, blk: Declared | un
   if (p.dice.some((x) => x.max)) used.push(...mods(g.s, 'maxAd', u.id, { src, tgt: by, by }));
   // AV that is applied is used, whatever is left of it.
   spend(g, used, src);
+  if (p.adv) out.adv = p.adv.map((x) => x.why);
+  const left: Partial<Record<'chest' | 'shield', number[]>> = {};
+  /** With Advantage all dice of the item are rolled first, and the lowest goes. */
+  const best = (x: AvPlan['dice'][0]): number => {
+    const l = (left[x.item] ??= ((): number[] => { const y = Array.from({ length: p.dice.filter((z) => z.item === x.item).length + 1 }, () => g.d(x.d, `AV (${x.why})`)), low = Math.min(...y); y.splice(y.indexOf(low), 1); out.rolls.push({ d: x.d, r: low, why: x.why, kept: false }); return y; })());
+    return l.shift()!;
+  };
   for (const x of p.dice) {
-    let r = x.max ? x.d : g.d(x.d, `AV (${x.why})`);
+    let r = x.max ? x.d : p.adv?.some((y) => y.item === x.item) ? best(x) : g.d(x.d, `AV (${x.why})`);
     const y: AvOut['rolls'][0] = { d: x.d, r, why: x.why }, key = x.fine;
     if (r === 1 && x.master && !u.used[key]) { y.was = r; u.used[key] = 1; r = g.d(x.d, `AV (${x.why}, Masterwork)`); y.r = r; }
     out.rolls.push(y);
@@ -282,8 +295,8 @@ defOps({
       case 3: {
         // What its holder may use in this mitigation comes before the dice.
         if (src && C.optional.size) {
-          const hit = (a.by1 as [DmgType, number][]).some((x) => x[1] > 0 && PHYSICAL.has(x[0])) && !a.noAv, ad = !!gear(s, u).chest?.adN;
-          if (choosing(g, f, u.id, SOAKS.filter((q) => (q === 'ad' ? hit && ad : q === 'av' ? hit : q === 'shieldAv' ? hit && src.rx.some((x) => x.k === 'block' && x.v?.left === undefined && x.for === u.id) : true)), { src, tgt: a.by, by: a.by }, `${src.name}: mitigation`)) return;
+          const hit = (a.by1 as [DmgType, number][]).some((x) => x[1] > 0 && PHYSICAL.has(x[0])) && !a.noAv, gr = gear(s, u), ad = !!gr.chest?.adN, blocks = hit && src.rx.some((x) => x.k === 'block' && x.v?.left === undefined && x.for === u.id), sh = gr.shield;
+          if (choosing(g, f, u.id, SOAKS.filter((q) => (q === 'ad' || q === 'adAdv' ? hit && ad : q === 'av' ? hit : q === 'shieldAv' ? blocks : q === 'shieldAdv' ? blocks && (sh ? !!sh.adN && !(sh.meleeOnly && !src.melee) : !!u.x?.shieldAd) : true)), { src, tgt: a.by, by: a.by }, `${src.name}: mitigation`)) return;
         }
         // Mitigation (5.1.1).
         const by = a.by1 as [DmgType, number][], raw = by.map((x) => x[1]);
@@ -308,7 +321,7 @@ defOps({
           // Armour goes first. Of the shield, as much is spent as the damage stopped has taken, with what a Critical Hit or the attacker took off it.
           if (blk && !none) { let k = 0; while (k < av.sh && avNet(s, u, src, a.by, Math.max(0, av.own + k), prim, how).n < most - left) k++; (blk.v ??= {}).left = av.sh - k; }
           spend(g, past, src);
-          g.emit('av', { u: u.id, src: a.sid, rolls: av.rolls, parts: av.parts, full, n, why, used: most - left });
+          g.emit('av', { u: u.id, src: a.sid, rolls: av.rolls, parts: av.parts, ...(av.adv ? { adv: av.adv } : {}), full, n, why, used: most - left });
           if (now) g.emit('block', { u: u.id, src: a.sid });
           if (full) g.fire('blocked', { u: u.id, by: a.by, src: a.sid, e: { n: most - left, kind: now ? 'block' : 'av' } });
         } else if (now) { g.emit('block', { u: u.id, src: a.sid }); g.fire('blocked', { u: u.id, by: a.by, src: a.sid, e: { n: 0, kind: 'block' } }); }

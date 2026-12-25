@@ -1,0 +1,291 @@
+[
+{
+"id": "scn.greenmark-3",
+"status": "audited",
+"tests": [
+"scn.greenmark-3 (12181): ",
+"scn.greenmark-3 (12181): with 2",
+"scn.greenmark-3 (12213)",
+"scn.greenmark-3 (12229)",
+"scn.greenmark-3 (12232)",
+"scn.greenmark-3 (12234)",
+"scn.greenmark-3 (12227)",
+"scn.greenmark-3 (12175): solo victory",
+"scn.greenmark-3 (12175): solo is lost",
+"scn.greenmark-3 (12163)",
+"tests/scenario/audit-scn-greenmark-2.test.ts#scn.greenmark-3 (12179"
+],
+"implementedBy": "scn-greenmark-2 author",
+"ruling": "12225: 'immediately' gains the Coins at once but does not bank them (10.5.11). 12232: the Trade Route bonus is also paid to a solo party that meets its terms.",
+"auditedBy": "scn-greenmark-2 auditor",
+"auditedHash": "a7c35e3411ca3b30"
+},
+{
+"id": "mon.toll-captain",
+"status": "audited",
+"tests": [
+"mon.toll-captain (12197)"
+],
+"implementedBy": "scn-greenmark-2 author",
+"ruling": "Not a Boss (10159: a Boss is LVL 10), although the scenario heads its line Boss Deployment.",
+"auditedBy": "scn-greenmark-2 auditor",
+"auditedHash": "61d6d792de006838"
+},
+{
+"id": "mon.toll-captain.scimitar",
+"status": "audited",
+"tests": [
+"mon.toll-captain.scimitar (12200)"
+],
+"implementedBy": "scn-greenmark-2 author",
+"auditedBy": "scn-greenmark-2 auditor",
+"auditedHash": "a98c5e9e7e002a98"
+},
+{
+"id": "mon.toll-captain.shortbow",
+"status": "audited",
+"tests": [
+"mon.toll-captain.shortbow (12201)"
+],
+"implementedBy": "scn-greenmark-2 author",
+"auditedBy": "scn-greenmark-2 auditor",
+"auditedHash": "4fbfde5a0bc948e7"
+},
+{
+"id": "mon.toll-captain.command-raiders",
+"status": "audited",
+"tests": [
+"mon.toll-captain.command-raiders (12205): a Bandit",
+"mon.toll-captain.command-raiders (12205): an ally",
+"mon.toll-captain.command-raiders (12205): not a Bandit",
+"tests/scenario/audit-scn-greenmark-2.test.ts#mon.toll-captain.command-raiders (12205): the Bandit",
+"tests/scenario/audit-scn-greenmark-2.test.ts#mon.toll-captain.command-raiders (12205): one Bandit",
+"tests/scenario/audit-scn-greenmark-2.test.ts#mon.toll-captain.command-raiders (12205): only the commanded",
+"tests/scenario/audit-scn-greenmark-2.test.ts#mon.toll-captain.command-raiders (12205): at 6\" exactly",
+"tests/scenario/audit-scn-greenmark-2.test.ts#mon.toll-captain.command-raiders (12205): a Shift of"
+],
+"implementedBy": "scn-greenmark-2 author",
+"ruling": "Only an Awake Bandit is commanded (R-08); which one is Random Determination; one that is Engaged does not Shift.",
+"note": "Corrected by the auditor: a Bandit Captain was commanded as a Bandit, and the Shift went toward a Knocked Out Hero when one was nearest.",
+"auditedBy": "scn-greenmark-2 closer",
+"auditedHash": "a27f7cfd4178af21"
+},
+{
+"id": "mon.toll-captain.parry",
+"status": "audited",
+"tests": [
+"mon.toll-captain.parry (12206): a parry total",
+"mon.toll-captain.parry (12206): APL",
+"mon.toll-captain.parry (12206): a die",
+"mon.toll-captain.parry (12206): a natural 1",
+"mon.toll-captain.parry (12206): each melee",
+"mon.toll-captain.parry (12206): no parry",
+"mon.toll-captain.parry (12206): an attack that cannot"
+],
+"implementedBy": "scn-greenmark-2 author",
+"ruling": "Every melee attack is parried, of any damage type; not while Prone (1958) nor against what cannot be Parried. The dice explode and fumble as in a core Parry.",
+"auditedBy": "scn-greenmark-2 auditor",
+"auditedHash": "0ed3b0b098dbf523"
+},
+{
+"id": "mon.toll-captain.take-hostage",
+"status": "tested",
+"tests": [
+"mon.toll-captain.take-hostage (12207): at 25%",
+"mon.toll-captain.take-hostage (12207): it ends",
+"mon.toll-captain.take-hostage (12207): a Hero who",
+"mon.toll-captain.take-hostage (12207): no Hero",
+"tests/scenario/audit-scn-greenmark-2.test.ts#mon.toll-captain.take-hostage (12207): it begins as well",
+"tests/scenario/audit-scn-greenmark-2.test.ts#mon.toll-captain.take-hostage (12207): a Hero high",
+"tests/scenario/audit-scn-greenmark-2.test.ts#mon.toll-captain.take-hostage (12207): a Knocked Out",
+"tests/scenario/audit-scn-greenmark-2.test.ts#mon.toll-captain.take-hostage (12207): healed above"
+],
+"implementedBy": "scn-greenmark-2 author",
+"note": "Corrected by the closer: being Engaged was measured on the flat grid, so a Hero high above the Captain, or behind blocked LOS, made him seize the Wagon (935, 1475). Before that, the auditor corrected this: a Hero who came next to the Captain by a teleport, or by coming back above 0 HP there, did not begin it."
+},
+{
+"id": "scn.greenmark-3.the-barricade",
+"status": "audited",
+"tests": [
+"scn.greenmark-3.the-barricade (12221): each",
+"scn.greenmark-3.the-barricade (12221): it is"
+],
+"implementedBy": "scn-greenmark-2 author",
+"auditedBy": "scn-greenmark-2 auditor",
+"auditedHash": "ab74fd7bf15e5646"
+},
+{
+"id": "scn.greenmark-3.bandit-reinforcements",
+"status": "audited",
+"tests": [
+"scn.greenmark-3.bandit-reinforcements (12223): after",
+"scn.greenmark-3.bandit-reinforcements (12223): none",
+"scn.greenmark-3.bandit-reinforcements (12223): between"
+],
+"implementedBy": "scn-greenmark-2 author",
+"auditedBy": "scn-greenmark-2 auditor",
+"auditedHash": "f78d57f2abbb1bae"
+},
+{
+"id": "scn.greenmark-3.looting-wagons",
+"status": "audited",
+"tests": [
+"scn.greenmark-3.looting-wagons (12225)",
+"mon.toll-captain.take-hostage (12207): at 25%"
+],
+"implementedBy": "scn-greenmark-2 author",
+"auditedBy": "scn-greenmark-2 auditor",
+"auditedHash": "7d2652236da2c3b0"
+},
+{
+"id": "scn.greenmark-4",
+"status": "audited",
+"tests": [
+"scn.greenmark-4 (12258)",
+"scn.greenmark-4 (12279): the Broodmother",
+"scn.greenmark-4 (12279): with one",
+"scn.greenmark-4 (12303): the party",
+"scn.greenmark-4 (12303): it ends",
+"scn.greenmark-4 (12303): the killer",
+"scn.greenmark-4 (12305)",
+"scn.greenmark-4 (12252): solo victory",
+"scn.greenmark-4 (12252): solo is lost",
+"scn.greenmark-4 (12240)",
+"tests/scenario/audit-scn-greenmark-2.test.ts#scn.greenmark-4 (12279): the resting pair",
+"tests/scenario/audit-scn-greenmark-2.test.ts#scn.greenmark-4 (12256",
+"tests/scenario/audit-scn-greenmark-2.test.ts#scn.greenmark-4 (12256, 12279)",
+"tests/scenario/audit-scn-greenmark-2.test.ts#scn.greenmark-4 (12303): one whole"
+],
+"implementedBy": "scn-greenmark-2 author",
+"ruling": "12301 and 12303: every Hero may leave by any edge, not the carriers alone. 12303: the reward for the killing blow is also paid in solo play.",
+"note": "Corrected by the auditor: with one Bundle, the resting pair of Giant Tarantulas could start outside the Webbed Section (12279).",
+"auditedBy": "scn-greenmark-2 closer",
+"auditedHash": "4b453d0f1514e6fd"
+},
+{
+"id": "mon.broodmother-spider",
+"status": "audited",
+"tests": [
+"mon.broodmother-spider (12264)"
+],
+"implementedBy": "scn-greenmark-2 author",
+"ruling": "Not a Boss (10159).",
+"auditedBy": "scn-greenmark-2 auditor",
+"auditedHash": "0540af84ae0273da"
+},
+{
+"id": "mon.broodmother-spider.target-priority",
+"status": "audited",
+"tests": [
+"mon.broodmother-spider.target-priority (12268): a Hero",
+"mon.broodmother-spider.target-priority (12268): the preferred"
+],
+"implementedBy": "scn-greenmark-2 author",
+"ruling": "An accompanying Tarantula is one of the two that start Awake beside her.",
+"auditedBy": "scn-greenmark-2 auditor",
+"auditedHash": "7258b5f8c476a6eb"
+},
+{
+"id": "mon.broodmother-spider.venomous-fangs",
+"status": "audited",
+"tests": [
+"mon.broodmother-spider.venomous-fangs (12271)"
+],
+"implementedBy": "scn-greenmark-2 author",
+"auditedBy": "scn-greenmark-2 auditor",
+"auditedHash": "be7cd4b868a0167a"
+},
+{
+"id": "mon.broodmother-spider.potent-poison",
+"status": "audited",
+"tests": [
+"mon.broodmother-spider.potent-poison (12275)"
+],
+"implementedBy": "scn-greenmark-2 author",
+"auditedBy": "scn-greenmark-2 auditor",
+"auditedHash": "fa128f753b529759"
+},
+{
+"id": "mon.broodmother-spider.web-barrage",
+"status": "tested",
+"tests": [
+"mon.broodmother-spider.web-barrage (12276): a Primary",
+"mon.broodmother-spider.web-barrage (12276): none",
+"mon.broodmother-spider.web-barrage (12276): at 8",
+"mon.broodmother-spider.web-barrage (12276): the area",
+"tests/scenario/audit-scn-greenmark-2.test.ts#mon.broodmother-spider.web-barrage (12276): each combatant",
+"tests/scenario/audit-scn-greenmark-2.test.ts#mon.broodmother-spider.web-barrage (12276): the 2\"",
+"tests/scenario/audit-scn-greenmark-2.test.ts#mon.broodmother-spider.web-barrage (12276): its ground"
+],
+"implementedBy": "scn-greenmark-2 author",
+"ruling": "R-239. The Broodmother is never caught in her own Barrage (Web Walker).",
+"note": " The closer made the last edit and audited it: needs an independent auditor."
+},
+{
+"id": "mon.broodmother-spider.web-walker",
+"status": "tested",
+"tests": [
+"mon.broodmother-spider.web-walker (12277)",
+"scn.greenmark-4.webbed-sections-movement-penalty (12289): a Monster",
+"tests/scenario/audit-scn-greenmark-2.test.ts#mon.broodmother-spider.web-walker (12277): a combatant",
+"tests/scenario/audit-scn-greenmark-2.test.ts#mon.broodmother-spider.web-walker (12277): the web costs",
+"tests/scenario/audit-scn-greenmark-2.test.ts#mon.broodmother-spider.web-walker (12277): pushed into"
+],
+"implementedBy": "scn-greenmark-2 author",
+"note": " The closer made the last edit and audited it: needs an independent auditor."
+},
+{
+"id": "scn.greenmark-4.webbed-sections-movement-penalty",
+"status": "audited",
+"tests": [
+"scn.greenmark-4.webbed-sections-movement-penalty (12289): entering",
+"scn.greenmark-4.webbed-sections-movement-penalty (12289): a failure",
+"scn.greenmark-4.webbed-sections-movement-penalty (12289): ending",
+"scn.greenmark-4.webbed-sections-movement-penalty (12289): a Monster",
+"scn.greenmark-4.webbed-sections-movement-penalty (12289): the one",
+"scn.greenmark-4.webbed-sections-movement-penalty (12289): an adjacent"
+],
+"implementedBy": "scn-greenmark-2 author",
+"ruling": "The DEX Check is a Terrain Check (529): a Monster succeeds.",
+"auditedBy": "scn-greenmark-2 auditor",
+"auditedHash": "a4862f842a666bf2"
+},
+{
+"id": "scn.greenmark-4.harvesting-silk",
+"status": "audited",
+"tests": [
+"scn.greenmark-4.harvesting-silk (12293)",
+"scn.greenmark-4.harvesting-silk (12294)",
+"scn.greenmark-4.harvesting-silk (12295)",
+"scn.greenmark-4.harvesting-silk (12291)"
+],
+"implementedBy": "scn-greenmark-2 author",
+"auditedBy": "scn-greenmark-2 auditor",
+"auditedHash": "854aa6416b203425",
+"ruling": "12294: a failed INT Check damages the Bundle, and the Hero collects it all the same, because the text goes on to its worth if later escaped with."
+},
+{
+"id": "scn.greenmark-4.ruined-bundles",
+"status": "audited",
+"tests": [
+"scn.greenmark-4.ruined-bundles (12297)"
+],
+"implementedBy": "scn-greenmark-2 author",
+"auditedBy": "scn-greenmark-2 auditor",
+"auditedHash": "8da6d82c2eb9f3a4"
+},
+{
+"id": "scn.greenmark-4.flammable-webs",
+"status": "audited",
+"tests": [
+"scn.greenmark-4.flammable-webs (12299): fire",
+"scn.greenmark-4.flammable-webs (12299): damage",
+"mon.broodmother-spider.web-barrage (12276): the area",
+"tests/scenario/audit-scn-greenmark-2.test.ts#scn.greenmark-4.flammable-webs (12299): an area"
+],
+"implementedBy": "scn-greenmark-2 author",
+"ruling": "A section takes fire damage when fire damage is dealt to a combatant in it, or an area of fire covers its squares.",
+"auditedBy": "scn-greenmark-2 auditor",
+"auditedHash": "38e26282886d2c20"
+}
+]

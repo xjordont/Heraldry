@@ -44,7 +44,7 @@ class Guard extends Component<{ children: ComponentChildren }, { why: string | n
 }
 function App() {
   const r = route.value, s = screen(r.name), View = s?.view;
-  return <Guard key={r.name}>{View ? <View arg={r.arg} /> : <Unwritten title={NAMES[r.name] ?? 'Not found'} />}<svg class="sr" width="0" height="0" aria-hidden="true"><filter id="soft-ink"><feGaussianBlur stdDeviation="0.55" /><feComponentTransfer><feFuncA type="linear" slope="2.4" intercept="-0.7" /></feComponentTransfer></filter></svg><EntrySheet /><TermSlip /></Guard>;
+  return <Guard key={r.name}>{View ? <View arg={r.arg} /> : <Unwritten title={NAMES[r.name] ?? 'Not found'} />}<svg class="sr" width="0" height="0" aria-hidden="true"><filter id="soft-ink"><feGaussianBlur stdDeviation="0.3" /><feComponentTransfer><feFuncA type="linear" slope="1.5" intercept="-0.25" /></feComponentTransfer></filter></svg><EntrySheet /><TermSlip /></Guard>;
 }
 
 effect(() => { void route.value; asking.value = null; });

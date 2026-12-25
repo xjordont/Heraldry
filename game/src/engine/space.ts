@@ -184,7 +184,7 @@ export function view(s: State, a: Unit, b: Unit, max: Half = 999, hide = false, 
   if (!r.ok) return { ok: false, cover: false, by: r.by, why: r.why === 'Out of range.' && far < max ? 'It is beyond how far you can see.' : r.why, dist: r.dist, from: -1, to: -1 };
   // Each source of Cover may be ignored by itself (812). "Ignore Cover" leaves the Cover of Darkness (R-219).
   const kept: Partial<Record<string, boolean>> = {}, holds = (k: string): boolean => (kept[k] ??= !flag(s, 'noCover', b.id, { by: a.id, tgt: a.id, src, e: { from: k } }) && !mods(s, 'ignoreCover', a.id, { tgt: b.id, src }).some((x) => wordsOf(x).includes(k === 'dark' ? 'dark' : 'all')));
-  const m = darkMap(s), mist = mistMap(s), c = { by: a.id, tgt: a.id };
+  const m = darkMap(s), mist = mistMap(s), c = { by: a.id, tgt: a.id, src };
   let close: boolean | undefined;
   const beside = (): boolean => (close ??= adj(s, a, b));
   /** What gives Cover on one line: what lies on it, or else what the target square itself is in (801). */
@@ -473,7 +473,8 @@ Object.assign(VOC.fn, {
   dist: { args: 2, run: two((s, a, b) => (on(a) && on(b) ? dist(s, a, b) / 2 : 99), 99) },
   adj: { args: 2, run: two(adj) },
   los: { args: 2, run: two(clear) },
-  cover: { args: 2, run: two((s, a, b) => view(s, b, a).cover) },
+  // While `b` attacks, or uses a Power, it is the Cover from that: some rules give it, or ignore it, for some attacks only (11992).
+  cover: { args: 2, run: (c: ECtx, a: number, b: number) => a >= 0 && b >= 0 && view(c.s, bodyOf(c.s, b), bodyOf(c.s, a), 999, false, c.src && c.src.by === b ? c.src : null).cover },
   // Cover that counts for Hidden: not that of a combatant on the sight line (2.8.4, R-138).
   hideCover: { args: 2, run: two((s, a, b) => view(s, b, a, 999, true).cover) },
   sees: { args: 2, run: two((s, a, b, ent) => view(s, a, b, 999, false, null, ent).ok && !unseen(s, a, b)) },

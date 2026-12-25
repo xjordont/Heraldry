@@ -117,7 +117,9 @@ function report(s: State, plan: Plan, deeds: readonly Deed[]): NonNullable<Brief
   if (out.length && !(tells && o.winner === 0)) lines.push(`${list(out)}.`);
   const fell = (l: Deed[]): string[] => l.filter((d) => d.k === 'fell').map((d) => `${nm(d.u)} was Knocked Out${inRound(d.r)}${d.by !== undefined && d.by >= 0 && d.by !== d.u ? ` by ${nm(d.by)}` : ''}`);
   // A Hero who is struck at 0 HP in Basic Mode leaves the game (16570). In the full game that Hero is dead.
-  const went = [...new Map(mine.filter((d) => d.k === 'died' && s.units[d.u!]?.kind === 'hero' && s.units[d.u!].at === 'dead').map((d) => [d.u, d])).values()], lost = [...fell(mine), ...went.map((d) => `${nm(d.u)} ${s.rules.wounds ? 'died' : 'was removed from the game'}${inRound(d.r)}`)];
+  const went = [...new Map(mine.filter((d) => d.k === 'died' && s.units[d.u!]?.kind === 'hero' && s.units[d.u!].at === 'dead').map((d) => [d.u, d])).values()], gone1 = went.map((d) => `${nm(d.u)} ${s.rules.wounds ? 'died' : 'was removed from the game'}${inRound(d.r)}`);
+  // In the order in which it happened.
+  const at = (x: string): number => Number(/ in Round (\d+)/.exec(x)?.[1] ?? 0), lost = [...fell(mine), ...gone1].sort((x, y) => at(x) - at(y));
   lines.push(lost.length ? `${lost.slice(0, 8).join('. ')}.` : 'None of your Heroes was Knocked Out.');
   // Why this counts as it does: the coins that were kept, and who left with them.
   if (tells) lines.splice(1, 0, `${s.parties[o.winner as 0 | 1]?.name} ${o.coins[0] === o.coins[1] ? 'came out ahead on the tiebreaker' : `took home ${Math.abs(o.coins[0] - o.coins[1])}c more`}. ${took1(o.winner === 0 ? mine : theirs).length ? `${list(took1(o.winner === 0 ? mine : theirs))}.` : 'Only what is carried off the battlefield, or banked at once, counts.'}`);
@@ -130,7 +132,7 @@ function report(s: State, plan: Plan, deeds: readonly Deed[]): NonNullable<Brief
   const them = (o.detail as { accounts?: ({ lines: Line[]; cut: number } | null)[] } | undefined)?.accounts?.[1], sums = new Map<string, { n: number; q: number; cv: boolean }>();
   for (const l of them?.lines ?? []) if (l.kept && l.n) { const k = l.why.replace(/ \d+$/, ''), x = sums.get(k) ?? { n: 0, q: 0, cv: l.kind === 'cv' }; x.n += l.n; x.q++; sums.set(k, x); }
   const purse = sums.size ? ` Their ${o.coins[1]}c: ${list([...sums].map(([k, x]) => `${x.n}c for ${x.cv ? `${x.q} × ${k} defeated` : k}`))}.` : '';
-  return { grade, lines, coins: [...by].map(([why, n]) => ({ n, why: why.startsWith('cv:') ? `${many.get(why)} × ${why.slice(3)}, defeated` : why })), ...(pve ? {} : { theirs: [...sums].map(([k, x]) => ({ n: x.n, why: x.cv ? `${x.q} × ${k}, defeated` : k })), rival: `${rivalDid(s, plan, theirs, took1(theirs), fell(theirs))}${purse}` }) };
+  return { grade, lines, coins: [...by].map(([why, n]) => ({ n, why: why.startsWith('cv:') ? `${many.get(why)} × ${why.slice(3)}, defeated` : why })), ...(pve ? {} : { theirs: [...sums].map(([k, x]) => ({ n: x.n, why: x.cv ? `${x.q} × ${k}, defeated` : k })), rival: `${rivalDid(s, plan, theirs, tells && o.winner === 1 ? [] : took1(theirs), fell(theirs))}${purse}` }) };
 }
 function rivalDid(s: State, plan: Plan, l: Deed[], out: string[], fell: string[]): string {
   const nm = (u: number | undefined): string => (u !== undefined && u >= 0 ? s.units[u]?.name ?? 'Someone' : 'Someone'), say: string[] = [], r = plan.rival, taken = l.filter((d) => d.k === 'took'), slew = l.filter((d) => d.k === 'slew');
