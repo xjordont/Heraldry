@@ -243,9 +243,9 @@ defOps({
       }
       case 6: {
         const pick = a.rolls[Number((take(f) as string[])[0])] as { w: number; r: Rolled; sp: RollSpec };
-        // Every thrown weapon whose own dice were all 1s is lost, chosen or not (7.7).
-        if (a.how === 'thrown' && u.kind === 'hero') for (const x of a.rolls as (typeof pick)[]) if (x.r.tm) loseThrown(g, u, x.w);
         describe(src!, u, profile(s, u, pick.w, a.nat, a.how, a.two), a);
+        // Every thrown weapon whose own dice were all 1s is lost, chosen or not (7.7).
+        if (a.how === 'thrown' && u.kind === 'hero') a.lose = (a.rolls as (typeof pick)[]).filter((x) => x.r.tm && x.w >= 0).map((x) => x.w).sort((x, y) => y - x);
         a.w = pick.w; a.r = pick.r;
         src!.types = [...new Set<DmgType>([...(pick.r.by.length ? pick.r.by.map((x) => x[0]) : pick.sp.base.map((b) => b.type))])];
         commitSpend(s, src!, pick.sp);
@@ -308,6 +308,7 @@ defOps({
       }
       case 12: {
         f.step = 13;
+        for (const w of (a.lose as number[] | undefined) ?? []) loseThrown(g, u, w);
         g.push('unseen', {});
         return;
       }
@@ -344,9 +345,9 @@ defOps({
       const x = s.units[t];
       const crit = src!.crit && !flag(s, 'defNoCrit', t, { src: src!, tgt: u.id, by: u.id });
       if (crit && src!.types[0] === 'blunt' && !r.parried) ((src!.v!.blunt ??= []) as number[]).push(t);
-      const p = profile(s, u, a.w, a.nat, a.how);
-      if (hasTrait(p, 'entangle') && x.at === 'in') g.push('entangle', { u: u.id, t, sid: a.sid, thrown: -1 });
-      if (crit && hasTrait(p, 'heavy') && x.at === 'in' && x.hp > 0) g.push('heavy', { u: u.id, t, sid: a.sid });
+      const traits = src!.v!.traits as string[];
+      if (traits.includes('entangle') && x.at === 'in') g.push('entangle', { u: u.id, t, sid: a.sid, thrown: -1 });
+      if (crit && traits.includes('heavy') && x.at === 'in' && x.hp > 0) g.push('heavy', { u: u.id, t, sid: a.sid });
     }
   },
 

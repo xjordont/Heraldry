@@ -67,7 +67,11 @@ export interface Preview {
   cells: Sq[];
   hits: Uid[];
   /** For each affected combatant: exact odds without Reactions. */
-  odds: { u: Uid; avg: number; lo: number; hi: number; ko: number; none: number; cover?: boolean }[];
+  odds: { u: Uid; avg: number; lo: number; hi: number; ko: number; none: number; crit?: number; cover?: boolean }[];
+  /** Chosen targets, without those that are only in the area. */
+  tg?: Uid[];
+  /** For a Move or Shift. */
+  path?: PathInfo;
   /** Chance that a Casting Check or other Check passes, from 0 to 1. */
   check?: number;
   /** Plain warnings: friendly fire, provokes, loses Hidden, cannot pay for a Reaction. */

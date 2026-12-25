@@ -1,0 +1,87 @@
+// The engine as everything else sees it: load the rules once, then `newGame` and `step`.
+import type { BattleSetup, EngineApi } from './api.ts';
+import { adapt, type Adapted, type Raw } from '../data/adapter.ts';
+import { cloneState } from './clone.ts';
+import { C, Content, setContent, type CustomFile } from './content.ts';
+import { CORE, CORE_PROGS } from './corefx.ts';
+import { defOps, G, IllegalDecision, OPS, run } from './core.ts';
+import { setDb } from './data.ts';
+import { listens } from './flow.ts';
+import * as legal from './legal.ts';
+import { preview } from './preview.ts';
+import { emptyState, parties } from './setup.ts';
+import { filterEvents, sampleState, viewFor } from './view.ts';
+import './attack.ts';
+import './battle.ts';
+import './cast.ts';
+import './hp.ts';
+import './move.ts';
+import './ops.ts';
+import './summon.ts';
+import type { Decision, EffectFile, Ev, GameOptions, State, StepResult } from './types.ts';
+
+export interface Batches { effects?: [string, unknown][]; customs?: [string, unknown][] }
+export let DATA: Adapted;
+/** Loads the data and every batch of effects. Returns what could not be read: an empty list in a finished game. */
+export function init(raw: Raw, b: Batches = {}): string[] {
+  DATA = adapt(raw);
+  setDb(DATA.db);
+  const c = new Content();
+  setContent(c);
+  c.names = DATA.names;
+  const customs = (b.customs ?? []).map(([f, x]) => [f, x as CustomFile] as const);
+  for (const [f, x] of customs) {
+    for (const k in x.fns ?? {}) { if (c.customFns[k]) c.problems.push(`${f}: function "${k}" is defined twice`); c.customFns[k] = x.fns![k]; }
+    for (const k in x.rules ?? {}) c.customRules.set(k, x.rules![k]);
+    for (const k in x.ops ?? {}) { delete OPS[`x:${k}`]; defOps({ [`x:${k}`]: x.ops![k] }); }
+  }
+  for (const p in CORE_PROGS) c.addProg(p, 'rule.8-2', CORE_PROGS[p]);
+  c.load(CORE);
+  c.load(DATA.params);
+  for (const [, x] of b.effects ?? []) c.load(x as EffectFile);
+  return c.problems;
+}
+
+/** Runs a copy of nothing: changes the state it is given. For searches that own their copy. */
+export function advance(s: State, d: Decision): Ev[] {
+  const no = legal.check(s, d);
+  if (no) throw new IllegalDecision(no);
+  const f = s.stack[s.stack.length - 1];
+  f.v.$ = d.act ?? d.pick ?? null;
+  s.ask = null;
+  s.turnNo++;
+  const g = new G(s);
+  g.listens = (h) => listens(s, h);
+  run(g);
+  return g.ev;
+}
+/** The one door into the engine: an answer goes in, and the next question comes out. The state given is never changed. */
+export function step(s: State, d: Decision): StepResult {
+  const t = cloneState(s);
+  const events = advance(t, d);
+  return { state: t, events, next: t.ask };
+}
+/** Runs a prepared state to its first question. */
+export function begin(s: State): StepResult {
+  if (!s.stack.length) s.stack.push({ op: 'battle', step: 0, v: {} });
+  const g = new G(s);
+  g.listens = (h) => listens(s, h);
+  run(g);
+  return { state: s, events: g.ev, next: s.ask };
+}
+/** Set by the scenario module: maps, objects, Monsters, roles, and deployment (10.5). */
+export const SETUP: { build: (s: State, setup: BattleSetup) => void; map: (o: GameOptions, setup: BattleSetup) => import('./types.ts').MapData } = {
+  build: () => {}, map: (o) => { throw new Error(`No map for "${o.scenario}"`); },
+};
+export function newGame(opts: GameOptions, setup: BattleSetup): StepResult {
+  const s = emptyState(opts, setup.map ?? SETUP.map(opts, setup));
+  parties(s, setup);
+  SETUP.build(s, setup);
+  return begin(s);
+}
+
+export const engine: EngineApi = {
+  newGame, step, viewFor, filterEvents, sampleState,
+  actions: legal.actions, needs: legal.needs, targets: legal.targets, moves: legal.moves, path: legal.path, declare: legal.declare, check: legal.check, preview, fallback: legal.fallback,
+};
+export { C, legal };
