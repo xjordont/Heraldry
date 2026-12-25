@@ -8,9 +8,12 @@ import { Page, saves, session, store, trouble } from './app.tsx';
 import { artFor } from './assets.ts';
 import { EntryBody, faceOf, show, States, UnitSheet } from './card.tsx';
 import { mountBoard } from './board.ts';
+import { Coach, hush, lessonFor, teaching, useCoach } from './coach.tsx';
 import { arrows, Band, Brush, Btn, Coins, cx, Die, Face, inches, Label, Lozenge, Mark, Num, pct, Picture, Pips, Ruler, Sheet, StatBar, Tag } from './kit.tsx';
 import { heading, list, plainLine, squareName, type Line } from './log.ts';
 import { DIRS, unitOf, type Play } from './play.ts';
+import { battle } from './games.ts';
+import { again, Facts, pictureOf } from './muster.tsx';
 import { exportSave } from './options.tsx';
 import { Rich } from './rich.tsx';
 import { back, go, home, overlay } from './route.ts';
@@ -99,7 +102,7 @@ function Entry({ l, s }: { l: Line; s: State }) {
   );
 }
 const Ref = ({ id }: { id: string }) => { const n = nameFor(id); return n ? <button type="button" onClick={() => show(id)}>{n}</button> : null; };
-import { nameOf } from './book.ts';
+import { entry, nameOf, textOf } from './book.ts';
 const nameFor = (id: string): string => nameOf(id);
 function LogView({ t }: { t: Table }) {
   const ref = useRef<HTMLDivElement>(null), lines = t.lines.value, s = t.stage.shown.peek(), low = useRef(true);
@@ -132,7 +135,7 @@ function Way({ t }: { t: Table }) {
   const p = t.play, w = p.far.value?.a.path ?? p.path.value, s = t.s.view.value;
   if (!w) return null;
   const max = p.far.value ? s.units[p.ask.value!.u].spd : p.reach.value?.max;
-  const bad = [...(w.provokes.length ? [`Provokes ${list(w.provokes.map((u) => s.units[u].name))}.`] : []), ...w.wakes.map((g) => `Wakes ${s.groups.find((x) => x.n === g)?.name ?? `Monster Group ${g}`}.`), ...w.risks.map((r) => (/[.!?]$/.test(r) ? r : `${r}.`)), ...(w.staysHidden === false ? ['Loses Hidden.'] : [])];
+  const bad = [...(w.provokes.length ? [`Provokes ${list(w.provokes.map((u) => s.units[u].name))}.`] : []), ...(w.wakes.length ? [`Wakes ${list([...new Set(w.wakes.map((g) => s.groups.find((x) => x.n === g)?.name ?? `Monster Group ${g}`))])}.`] : []), ...w.risks.map((r) => (/[.!?]$/.test(r) ? r : `${r}.`)), ...(w.staysHidden === false ? ['Loses Hidden.'] : [])];
   return <><p class="way"><b>{inches(w.cost)}</b>{max ? ` of ${inches(max)}` : ''} to {squareName(s.map.w, w.path[w.path.length - 1][0])}{w.staysHidden ? ', still Hidden' : ''}</p>{bad.length > 0 ? <ul class="warn">{bad.map((x) => <li key={x}>{x}</li>)}</ul> : <p class="quiet">Provokes nobody, and wakes nothing.</p>}</>;
 }
 const Nudge = ({ p }: { p: Play }) => <div class="nudge" role="group" aria-label="Move the square one step">{DIRS.slice(0, 4).map(arrow(p))}<span aria-hidden="true"><Lozenge /></span>{DIRS.slice(4).map(arrow(p))}</div>;
@@ -146,6 +149,8 @@ function Choosing({ t }: { t: Table }) {
   const picked = p.part.value.u ?? p.sels.value[0]?.u ?? [], who = far ? [far.u] : picked, name = far ? `Move, then ${far.a.label}` : b ? b.label : p.walk.value ? 'Move' : a.title;
   const total = far ? { ap: far.a.ap } : b?.cost ?? (p.path.value && p.acting.value >= 0 ? p.buttons.value.find((x) => x.id === 'move')?.cost : undefined);
   const moving = (p.loose.value >= 0) && (narrow.value || matchMedia('(pointer: coarse)').matches);
+  // The way says for itself whom it provokes and what it wakes.
+  const notes = [...new Set(plan?.pre.notes ?? [])].filter((x) => !(far || p.path.value) || !/^(Provokes|Wakes) /.test(x));
   const multi = n && n.max > 1, count = (p.part.value.u ?? p.part.value.sq ?? p.part.value.o ?? []).length;
   return (
     <div class={cx('choosing', moving && 'has-nudge')}>
@@ -156,7 +161,7 @@ function Choosing({ t }: { t: Table }) {
           {plan?.pre.check !== undefined && <p class="way"><b>{pct(plan.pre.check)}</b> to {b?.group === 'power' ? 'cast it' : 'succeed'}</p>}
           {plan && <Odds t={t} p={plan.pre} />}
           <Way t={t} />
-          {plan && plan.pre.notes.length > 0 && <ul class="warn">{plan.pre.notes.map((x) => <li key={x}>{x}</li>)}</ul>}
+          {notes.length > 0 && <ul class="warn">{notes.map((x) => <li key={x}>{x}</li>)}</ul>}
           {n && !p.filled.value && !far && <p class="ask">{n.label}{multi ? `, ${n.min === n.max ? n.max : `up to ${n.max}`}` : ''}.</p>}
           {multi && count > 0 && <p class="quiet">{count} of {n.max} chosen.</p>}
           {n?.k === 'unit' && tg && (!plan || tg.units.filter((x) => !x.no).length > 1) && <div class="targets" role="group" aria-label="Targets">{[...tg.units].sort((x, y) => Number(!!x.no) - Number(!!y.no)).slice(0, 14).map((x) => <button key={x.u} type="button" class={cx('target', x.no && 'no', p.part.value.u?.includes(x.u) && 'chosen')} aria-pressed={!!p.part.value.u?.includes(x.u)} onClick={() => p.unit(x.u)}><Face of={faceOf(s.units[x.u])} name={s.units[x.u].name} side={s.units[x.u].side} /><span>{s.units[x.u].name}<small>{s.units[x.u].hp} HP{x.cover ? ', Cover' : ''}</small></span></button>)}</div>}
@@ -200,8 +205,9 @@ function Prompt({ a, t, children }: { a: Ask; t: Table; children: ComponentChild
   return <div class="prompt" role="group" aria-label={heading(a, t.s.view.value)}><header>{u && <Face of={faceOf(u)} name={u.name} side={u.side} />}<h2>{heading(a, t.s.view.value)}</h2>{a.ent && <button type="button" class="card-link" onClick={() => show(a.ent)}>Rule</button>}</header>{children}<Said p={t.play} /></div>;
 }
 function ListPrompt({ t, a }: { t: Table; a: Ask }) {
-  const p = t.play, multi = (a.max ?? 1) > 1, squares = a.options.some((o) => o.sq !== undefined), units = a.options.some((o) => unitOf(a, o) >= 0), quick = !multi && !squares && !units, s = t.s.view.value;
-  const free = squares || units ? a.options.filter((o) => o.sq === undefined && unitOf(a, o) < 0) : a.options, chosen = a.options.filter((o) => p.chosen.value.includes(o.id));
+  // Edges of the map have a name as well as a place, so they stand here as buttons too.
+  const w = t.s.view.value.map.w, named = (o: Ask['options'][number]): boolean => o.sq !== undefined && o.label !== squareName(w, o.sq), p = t.play, multi = (a.max ?? 1) > 1, squares = a.options.some((o) => o.sq !== undefined && !named(o)), units = a.options.some((o) => unitOf(a, o) >= 0), quick = !multi && !squares && !units, s = t.s.view.value;
+  const free = squares || units ? a.options.filter((o) => (o.sq === undefined || named(o)) && unitOf(a, o) < 0) : a.options, chosen = a.options.filter((o) => p.chosen.value.includes(o.id));
   return (
     <Prompt a={a} t={t}>
       {a.point === 'luck' && t.luck.value && <p class="way"><b>{pct(t.luck.value.better)}</b> that a new roll is better. {t.luck.value.stake}</p>}
@@ -209,6 +215,7 @@ function ListPrompt({ t, a }: { t: Table; a: Ask }) {
       {units && a.point !== 'activate' && <div class="targets">{a.options.filter((o) => unitOf(a, o) >= 0).map((o) => { const x = s.units[unitOf(a, o)]; return <button key={o.id} type="button" class={cx('target', o.no && 'no', p.chosen.value.includes(o.id) && 'chosen')} aria-pressed={p.chosen.value.includes(o.id)} onClick={() => p.choose(o)}><Face of={faceOf(x)} name={x.name} side={x.side} /><span>{o.label}<small>{x.hp} HP</small></span></button>; })}</div>}
       {squares && settings.value.list && <div class="squares">{a.options.filter((o) => o.sq !== undefined).slice(0, 80).map((o) => <button key={o.id} type="button" class={cx('option', p.chosen.value.includes(o.id) && 'chosen')} onClick={() => p.choose(o)}>{o.label}</button>)}</div>}
       {free.length > 0 && <div class={cx('options', quick && 'quick')}>{free.map((o, i) => <button key={o.id} type="button" class={cx('option', o.no && 'no', o.id === 'no' && 'decline', p.chosen.value.includes(o.id) && 'chosen')} aria-pressed={quick ? undefined : p.chosen.value.includes(o.id)} onClick={() => (o.no ? (p.said.value = o.no) : quick || !multi ? p.answer(o.id) : p.choose(o))}><b>{quick && <kbd>{i + 1}</kbd>}{o.label}</b>{!/\d (Luck|AP|NRG)\b/.test(o.label) && <Cost c={o.cost} />}{o.no && <small>{o.no}</small>}</button>)}</div>}
+      {t.s.view.value.phase === 'setup' && t.s.q.suggest?.(a) && !chosen.length && <div class="row for-me"><Btn small onClick={() => t.chooseForMe()}>Choose for me</Btn><Btn small kind="plain" onClick={() => t.chooseForMe(true)}>And everything after this</Btn></div>}
       {!quick && <footer>{chosen.length > 0 && <Btn onClick={() => p.back()}>Back</Btn>}{squares && p.loose.value >= 0 && narrow.value && <Nudge p={p} />}{(p.pick.value || multi) && <Btn kind="main" no={p.pick.value ? undefined : `Choose ${a.min}.`} onClick={() => p.confirm()}>{a.point === 'activate' ? `Activate ${chosen[0]?.label ?? ''}` : 'Confirm'}</Btn>}</footer>}
     </Prompt>
   );
@@ -234,6 +241,8 @@ function Bar({ t }: { t: Table }) {
 function Dock({ t }: { t: Table }) {
   const p = t.play, a = p.ask.value, playing = t.stage.playing.value, busy = t.s.busy.value, choosing = !!a && (p.button.value || p.far.value || p.to.value >= 0 || a.domain === 'sel' || a.domain === 'path');
   if (t.s.view.value.over && !playing) return <Report t={t} />;
+  const lesson = lessonFor(t);
+  if (lesson) return <Coach key={lesson.id} t={t} l={lesson} />;
   if (playing || !a) return <div class="dock slim"><p>{t.replaying.value ? 'Showing it again.' : playing ? doing(t) : busy ?? 'One moment.'}</p>{playing && <Btn kind="main" onClick={() => t.stage.skip()}>Skip</Btn>}</div>;
   if (choosing && !(a.domain === 'path' && p.to.value < 0)) return <div class="dock"><Choosing t={t} /></div>;
   if (a.point === 'act') {
@@ -246,18 +255,20 @@ function doing(t: Table): string { const s = t.stage.shown.value, u = s.units[s.
 
 function Report({ t }: { t: Table }) {
   const o = t.s.view.value.over!, r = t.s.brief.value.report, m = { id: t.s.id, kind: 'battle' as const, name: t.s.title, note: '', at: Date.now() };
-  const [open, set] = useState(true);
+  const [open, set] = useState(true), b = battle();
   const body = (
     <>
-      <p class="lede">{o.why}.</p>
-      {r?.lines.slice(r.lines[0] === `${o.why}.` ? 1 : 0).map((l) => <p key={l}><Rich text={l} /></p>)}
+      <p class="lede">{o.why.replace(/[.]?$/, '.')}</p>
+      {r?.lines.slice(r.lines[0].replace(/[.]$/, '') === o.why.replace(/[.]$/, '') ? 1 : 0).map((l) => <p key={l}><Rich text={l} /></p>)}
       {r?.coins.length ? <><Label>Coins</Label><table class="tally"><tbody>{r.coins.map((c) => <tr key={c.why}><td>{c.why}</td><td><Coins n={c.n} /></td></tr>)}<tr class="sum-row"><td>Total</td><td><Coins n={r.coins.reduce((n, c) => n + c.n, 0)} /></td></tr></tbody></table></> : null}
-      {r?.rival && <><Label>The rivals</Label><p>{r.rival}</p></>}
+      {r?.rival && <><Label>The rivals</Label><p><Rich text={r.rival} /></p></>}
+      {b?.plan.from === 'learn' && <><Label>After your first game</Label>{(textOf(entry('rule.a-12')?.e) ?? '').split('\n\n').slice(-2).map((x) => <p key={x}><Rich text={x} /></p>)}</>}
+      {store.value && <Btn kind="plain" small onClick={() => void exportSave([t.s.id], m)}>Export this battle</Btn>}
     </>
   );
   return <>
     <div class="dock slim"><p>{r?.grade ?? 'The battle is over'}.</p><Btn onClick={() => set(true)}>Report</Btn><Btn kind="main" onClick={home}>Leave</Btn></div>
-    {open && <Sheet title={r?.grade ?? 'The battle is over'} cls="card report" bare onClose={() => set(false)} foot={<>{store.value && <Btn onClick={() => void exportSave([t.s.id], m)}>Export</Btn>}<Btn onClick={() => set(false)}>See the map</Btn><Btn kind="main" onClick={home}>Title screen</Btn></>}><Picture id={artFor(t.s.brief.value.ent ?? '')} cls="entry-art scenario" alt="" /><header class="report-head"><Tag>{t.s.brief.value.name}</Tag><h2>{r?.grade ?? 'The battle is over'}</h2><Brush /></header>{body}</Sheet>}
+    {open && <Sheet title={r?.grade ?? 'The battle is over'} cls="card report" bare onClose={() => set(false)} foot={<><Btn onClick={() => set(false)}>See the map</Btn>{b && <Btn onClick={() => { home(); b.plan.from === 'learn' ? go('play') : again(b.plan); }}>{b.plan.from === 'learn' ? 'Play Now' : 'Play again'}</Btn>}<Btn kind="main" onClick={home}>Title screen</Btn></>}><Picture id={pictureOf({ id: t.s.brief.value.ent ?? '', climate: '' })} cls="entry-art scenario" alt="" /><header class="report-head"><Tag>{t.s.brief.value.name}</Tag><h2>{r?.grade ?? 'The battle is over'}</h2><Brush /></header>{body}</Sheet>}
   </>;
 }
 
@@ -282,12 +293,19 @@ function Mirror({ t }: { t: Table }) {
     </section>
   );
 }
+/** A new battle opens as its map is drawn, under the name of the place. A tap ends it, and it holds nothing up. */
+function Opening({ t, onEnd }: { t: Table; onEnd: () => void }) {
+  const b = t.s.brief.peek();
+  useEffect(() => { const id = setTimeout(onEnd, 2600), key = (): void => onEnd(); addEventListener('pointerdown', key, { once: true }); addEventListener('keydown', key, { once: true }); return () => { clearTimeout(id); removeEventListener('pointerdown', key); removeEventListener('keydown', key); }; }, []);
+  return <div class="opening" aria-hidden="true"><div><Brush /><b>{b.name}</b><span>{b.rounds} rounds</span><Brush /></div></div>;
+}
 function MapArea({ t }: { t: Table }) {
-  const host = useRef<HTMLDivElement>(null), cursor = t.cursor.value;
+  const host = useRef<HTMLDivElement>(null), cursor = t.cursor.value, [draws, set] = useState(() => !still.peek() && !t.s.history && 'plan' in t.s && t.s.view.peek().round < 2);
   useLayoutEffect(() => { const b = mountBoard(host.current!, t.port); t.board = b; requestAnimationFrame(() => t.frame()); return () => { b.destroy(); if (t.board === b) t.board = null; }; }, [t]);
   return (
-    <section class="map" aria-label="Battlefield">
+    <section class={cx('map', draws && 'draws')} aria-label="Battlefield">
       <div class="board" ref={host} />
+      {draws && <Opening t={t} onEnd={() => set(false)} />}
       <p class="sr" aria-live="assertive">{cursor >= 0 ? describe(t, cursor) : ''}</p>
       <Mirror t={t} />
       <Aftermath t={t} />
@@ -314,7 +332,7 @@ function Status({ t }: { t: Table }) {
   const s = t.stage.shown.value, b = t.s.brief.value, u = s.units[s.active];
   return (
     <header class="status">
-      <button type="button" class="status-line" onClick={() => { sheet.value = 'track'; }} aria-label={`Round ${s.round} of ${b.rounds}, ${PHASE[s.phase]}. Objectives`}><Num n={s.round} /><span><b>{PHASE[s.phase]}</b><small>{u ? `${u.name} acts` : `of ${b.rounds} rounds`}{b.clock ? ` · ${b.clock.name} ${b.clock.now}/${b.clock.of}` : ''}</small></span></button>
+      <button type="button" class="status-line" onClick={() => { sheet.value = 'track'; }} aria-label={`Round ${s.round} of ${b.rounds}, ${PHASE[s.phase]}. Objectives`}>{s.round > 0 ? <Num n={s.round} /> : <Mark id="MARK-ARMS-10" cls="arms" />}<span><b>{PHASE[s.phase]}</b><small>{u ? `${u.name} acts` : s.round > 0 ? `of ${b.rounds} rounds` : b.name}{b.clock ? ` · ${b.clock.name} ${b.clock.now}/${b.clock.of}` : ''}</small></span></button>
       <Btn kind="plain" small no={t.s.canUndo.value ? undefined : 'Nothing to undo.'} onClick={() => t.undo()}>Undo</Btn>
       <Btn kind="plain" small onClick={() => { sheet.value = 'menu'; }}>Menu</Btn>
     </header>
@@ -328,6 +346,7 @@ function Menu({ t }: { t: Table }) {
         {row('Undo', 'Until a die is rolled', () => { close(); t.undo(); }, t.s.canUndo.value ? undefined : 'Nothing to undo')}
         {row('Objectives', t.s.brief.value.name, () => { sheet.value = 'track'; })}
         {row('Log', 'Everything so far', () => { sheet.value = 'log'; })}
+        {teaching.value && row('Stop the lessons', 'Play on without them', () => { close(); hush(); })}
         {row('Codex', 'The whole rulebook', () => { close(); go('codex'); })}
         {row('Settings', 'Pace, text, and orders', () => { close(); go('settings'); })}
         {l?.withdraw && row('Withdraw', 'Leave with what you have', () => { sheet.value = 'withdraw'; }, l.withdraw.no)}
@@ -360,6 +379,7 @@ function Open({ s }: { s: Session }) {
     return () => { mo.disconnect(); ro.disconnect(); };
   }, [t]);
   useSteps(t);
+  useCoach(t);
   useEffect(() => {
     const key = (e: KeyboardEvent): void => {
       const el = e.target as HTMLElement;
@@ -394,7 +414,7 @@ function Open({ s }: { s: Session }) {
       {trouble.value && <p class="trouble" role="alert">{trouble.value}</p>}
       {sheet.value === 'menu' && <Menu t={t} />}
       {sheet.value === 'log' && <Sheet title="Log" cls="tall" onClose={() => { sheet.value = null; }}><LogView t={t} /></Sheet>}
-      {sheet.value === 'track' && <Sheet title="Objectives" onClose={() => { sheet.value = null; }}><Track t={t} />{s.brief.value.ent && <details class="scn"><summary>The scenario, as printed</summary><EntryBody id={s.brief.value.ent} /></details>}</Sheet>}
+      {sheet.value === 'track' && <Sheet title="Objectives" onClose={() => { sheet.value = null; }}><Track t={t} />{s.brief.value.facts && <><Label>The terms</Label><Facts l={s.brief.value.facts} small /></>}{s.brief.value.ent && <details class="scn"><summary>The scenario, as printed</summary><EntryBody id={s.brief.value.ent} /></details>}</Sheet>}
       {(sheet.value === 'withdraw' || sheet.value === 'concede') && s.leave && (() => { const k = sheet.value as 'withdraw' | 'concede', x = s.leave[k]!; return <Sheet title={k === 'withdraw' ? 'Withdraw?' : 'Concede?'} onClose={() => { sheet.value = null; }} foot={<><Btn kind={x.go ? 'line' : 'main'} onClick={() => { sheet.value = null; }}>Fight on</Btn>{x.go && <Btn kind="main" onClick={() => { sheet.value = null; x.go!(); }}>{k === 'withdraw' ? 'Withdraw' : 'Concede'}</Btn>}</>}><p><Rich text={x.text} /></p></Sheet>; })()}
       {shown >= 0 && <UnitSheet s={t.stage.shown.value} u={shown} note={p.said.value} onClose={() => { p.shown.value = -1; p.said.value = null; }} orders={t.stage.shown.value.units[shown].side === 0 ? (t.orders.value.get(shown) ?? t.ordersOf(shown)) : undefined} onOrders={(o) => t.setOrders(shown, o)} />}
     </div>

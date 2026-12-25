@@ -7,7 +7,7 @@ import type { G } from './core.ts';
 import { cellsOf, terrKeyOf } from './geom.ts';
 import { G2, objCells, on } from './space.ts';
 import { OBJECTS } from './unit.ts';
-import { TAG, type Cap, type Expiry, type Json, type Obj, type ObjMake, type SizeCode, type Sq, type State, type Uid, type Unit } from './types.ts';
+import { TAG, type Cap, type Expiry, type GroupState, type Json, type Obj, type ObjMake, type SizeCode, type Sq, type State, type Uid, type Unit } from './types.ts';
 
 /** The object at hand: the one in use, the one whose rule runs, the one that is being chosen, or the one that the event is about. */
 export const handy = (c: { names?: Record<string, unknown>; e?: Record<string, unknown> }): number => { const x = c.names?.obj ?? c.e?.obj; return typeof x === 'number' ? x : -1; };
@@ -204,6 +204,8 @@ export function useCaps(s: State, caps: Cap[] | undefined, path: string, u: Uid,
 
 /* ------------------------------------------------------------- vocabulary */
 
+/** Is this the Monster Group that a rule means: by its name, its number, one of its facts, the secondary objective that placed it, or the key of the op `arrive`? */
+export const inGroup = (g: GroupState, k: string): boolean => g.name === k || String(g.n) === k || !!g.x?.[k] || g.x?.sec === k || g.x?.sent === k;
 /** 13869 and 11025: the one party with Heroes who count within `r` inches of these objects, while no Monster is there, or -1. Nobody who is down counts. */
 export function controls(s: State, k: string, r: number): number {
   let side = -1;
@@ -237,6 +239,8 @@ Object.assign(VOC.member, {
   busy: (c: ECtx, u: Uid, k: string) => busy(c.s, k, u),
   /** What a tally counts for them, or with 'party' for their party. */
   tally: (c: ECtx, u: Uid, k: string, per?: string) => tallied(c.s, k, per ?? 'unit', whose(c.s, u, -1)),
+  /** Is it in the Monster Group with this name, this fact, or this key of the op `arrive`? */
+  inGroup: (c: ECtx, u: Uid, k: string) => { const g = c.s.groups[c.s.units[u].group - 1]; return !!g && inGroup(g, k); },
   /** Who leads this NPC (op escort), or -1. */
   guide: (c: ECtx, u: Uid) => Number(c.s.units[u].x?.with ?? -1),
 } satisfies typeof VOC.member);

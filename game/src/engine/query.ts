@@ -5,7 +5,7 @@ import { ABOUT, RESISTS } from './facts.ts';
 import { compile, dice, num, VOC, type DExpr, type ECtx } from './expr.ts';
 import type { G } from './core.ts';
 import { near as nearness, type Near } from './who.ts';
-import type { CondName, Hook, Limit, QKey, ItemInst, Obj, RuleInst, Src, State, Uid, Unit } from './types.ts';
+import type { CondName, GroupState, Hook, Limit, QKey, ItemInst, Obj, RuleInst, Src, State, Uid, Unit } from './types.ts';
 
 /** One active rule on one combatant (or zone, or the whole battle). */
 export interface Entry {
@@ -22,6 +22,8 @@ export interface Entry {
   z?: number;
   /** The object that holds it (then `u` is -1), or that its holder carries. */
   o?: number;
+  /** Their party holds it, and each of them has it. */
+  p?: 1;
 }
 interface AuraRef { a: CAura; en: Entry }
 export interface HookRef { t: CTrig; en: Entry; aura?: CAura }
@@ -151,6 +153,9 @@ export function entries(s: State, id: Uid): Entry[] {
   }
   if (u.injuries.length && u.hp > 0) for (const n of u.injuries) add(`inj.${n}`, null);
   for (const n of u.nat) for (const p of D.nat(n).rules ?? []) add(p, null, -1, n);
+  // What a party holds speaks for each of them.
+  const held = u.side === 2 ? undefined : s.parties[u.side]?.rules;
+  if (held?.length) for (const r of held) { const n = out.length; add(r.r, r); if (out[n]) out[n].p = 1; }
   // A carried object works for whoever carries it.
   if (u.carry.length) for (const i of u.carry) { const y = objOf(s, i), b = y?.bear; if (b) { const n = out.length; add(b, { r: b, id: -2 - i, own: id, v: y!.v, until: { t: 'adventure' } }); if (out[n]) out[n].o = i; } }
   return (x.units[id] = out.length > 1 ? dedupe(s, id, out) : out);
@@ -187,7 +192,7 @@ export function zoneEntries(s: State): Entry[] {
   const x = ix(s);
   if (x.zones) return x.zones;
   const out: Entry[] = [];
-  s.zones.forEach((z, i) => { const r = z.r ? C.rules.get(z.r) : undefined; if (r) out.push({ r, u: -1, inst: { r: z.r, id: z.id, own: z.own, v: z.v }, own: z.own, wi: -1, item: kindOf(r.ent), z: i }); });
+  s.zones.forEach((z, i) => { const r = z.r && !z.off ? C.rules.get(z.r) : undefined; if (r) out.push({ r, u: -1, inst: { r: z.r, id: z.id, own: z.own, v: z.v, ...(z.wx ? { wx: z.wx } : {}) }, own: z.own, wi: -1, item: kindOf(r.ent), z: i }); });
   return (x.zones = out);
 }
 function auras(s: State): AuraRef[] {
@@ -205,18 +210,28 @@ const quells = (s: State): number[] => { const x = ix(s); if (!x.quell) { x.quel
 /** Does this combatant stand where the effects of Powers are suppressed (5813)? */
 export const quelled = (s: State, u: Unit | null | undefined): boolean => { const l = quells(s); return l.length > 0 && !!u && l.some((i) => SPACE.inZone(s, u, i)); };
 /** Is this rule what a Power or a scroll has left, so that such a place suppresses it? */
-export const ofPower = (en: { r: CRule }): boolean => /^(pow|scr)\./.test(en.r.ent);
-/** Is the combatant exempt from the Weather or the Cavern Condition that this rule is? */
-export const sheltered = (s: State, id: Uid, r: CRule): boolean => id >= 0 && mods(s, 'noWeather', id).some((a) => a.m.raw === undefined || a.m.raw === 'all' || !!r.spec.tags?.some((k) => String(a.m.raw).split(' ').includes(k)));
-/** Nobody is an enemy of what is no combatant (15883). */
-export const allied = (s: State, a: Unit, b: Unit): boolean => a.still || b.still ? true : a.side === b.side && !(a.side === 2 && a.group !== b.group && (s.groups[a.group - 1]?.hostileToAll || s.groups[b.group - 1]?.hostileToAll));
+export const ofPower = (en: { r: Pick<CRule, 'ent'> }): boolean => /^(pow|scr)\./.test(en.r.ent);
+/** What `noWeather` spares when it speaks of a part of the Weather alone. */
+const PARTS: Record<string, ReadonlySet<QKey>> = { speed: new Set<QKey>(['speed', 'speedMax', 'speedHalve']), aim: new Set<QKey>(['dmgDis']) };
+/** Is the combatant exempt from this rule, as a Weather, a Cavern Condition, or a climate rule of the scenario? `q`: from what it does to this question. */
+export const sheltered = (s: State, id: Uid, en: Entry, q?: QKey): boolean => id >= 0 && asks(s, 'noWeather') && (!!en.inst?.wx || !!en.r.spec.tags?.includes('climate')) && mods(s, 'noWeather', id).some((a) => (a.m.type === undefined || (q !== undefined && a.m.type.split(' ').some((k) => PARTS[k].has(q)))) && (a.m.raw === undefined || a.m.raw === 'all' || !!en.r.spec.tags?.some((k) => String(a.m.raw).split(' ').includes(k))));
+/** A Group at peace with everybody: it does not activate, and nobody is its enemy (11597). */
+export const calm = (x: GroupState | undefined): boolean => x?.mild !== undefined && x.mild[0] === 'all' && x.mild[1] === 'all';
+/** Is one of them a Monster that is at peace with the other? Then they are neither enemies nor allies, and an attack may still choose either (11352, 11597). */
+export const neutral = (s: State, a: Unit, b: Unit): boolean => {
+  if (a.side === 2 && b.side === 2) return a.group !== b.group && (calm(s.groups[a.group - 1]) || calm(s.groups[b.group - 1]));
+  const x = a.side === 2 ? a : b, y = x === a ? b : a, m = x.side === 2 ? s.groups[x.group - 1]?.mild?.[y.side as 0] : undefined;
+  return m === 'all' || (m === 'heroes' && y.kind === 'hero');
+};
+/** Nobody is an enemy of what is no combatant (15883), nor of a Monster at peace with them. */
+export const allied = (s: State, a: Unit, b: Unit): boolean => a.still || b.still ? true : a.side !== b.side ? (a.side === 2 || b.side === 2) && neutral(s, a, b) : a.side !== 2 || a.group === b.group || !(s.groups[a.group - 1]?.hostileToAll || s.groups[b.group - 1]?.hostileToAll) || neutral(s, a, b);
 const relates = (s: State, who: string, holder: Unit, other: Unit): boolean => {
   if ((holder.still || other.still) && holder.id !== other.id) return false;
   switch (who) {
     case 'any': return true;
     case 'other': return holder.id !== other.id;
-    case 'ally': return holder.id !== other.id && allied(s, holder, other);
-    case 'allyOrSelf': return allied(s, holder, other);
+    case 'ally': return holder.id !== other.id && allied(s, holder, other) && !neutral(s, holder, other);
+    case 'allyOrSelf': return allied(s, holder, other) && !neutral(s, holder, other);
     case 'enemy': return !allied(s, holder, other);
     default: return holder.id === other.id;
   }
@@ -266,9 +281,9 @@ const PER_WEAPON = new Set<QKey>(['sightFree', 'ignoreImmune', 'rerollLow', 'sur
 /** Keys that describe one Check: when it is made with a weapon (Trip, Entangle, and what a weapon asks for), a rule on another weapon keeps silent. */
 const OF_CHECKS: ReadonlySet<QKey> = new Set<QKey>([...CHECKS, 'checkDis', 'castDis']);
 /** Keys that hold their owner back whoever sets them. Everything else from an ally is a benefit, unless its number says otherwise (see `noBoon`). */
-const BURDEN: ReadonlySet<string> = new Set<QKey>(['dmgDis', 'noAdv', 'noCrit', 'noExplode', 'checkDis', 'castDis', 'defAdv', 'defCrit', 'vulnerable', 'noAct', 'noReact', 'noMove', 'noShift', 'noJump', 'noClimb', 'noHeal', 'noPower', 'noAttack', 'noHide', 'noUse', 'noGain', 'noBoon', 'noContest', 'noCover', 'speedMax', 'speedHalve', 'handsMax', 'noShield', 'attackMax', 'rangeMax', 'sight', 'noAiSteps', 'gearOff', 'shun', 'leash', 'barred', 'noTeleport', 'allDifficult', 'noRise']);
+const BURDEN: ReadonlySet<string> = new Set<QKey>(['dmgDis', 'noAdv', 'noCrit', 'noExplode', 'checkDis', 'castDis', 'defAdv', 'defCrit', 'vulnerable', 'noAct', 'noReact', 'noMove', 'noShift', 'noJump', 'noClimb', 'noHeal', 'noPower', 'noAttack', 'noHide', 'noUse', 'noGain', 'noBoon', 'noContest', 'noCover', 'speedMax', 'speedHalve', 'handsMax', 'noShield', 'attackMax', 'rangeMax', 'sight', 'noAiSteps', 'gearOff', 'shun', 'leash', 'barred', 'noTeleport', 'allDifficult', 'noRise', 'steer']);
 /** What no enemy effect does to a Boss: it pays the penalty of 10165 instead (`shake`). A Speed that only drops, and attacks that are only limited, still count. */
-const CURBS: ReadonlySet<QKey> = new Set<QKey>(['noAct', 'noMove', 'noAttack', 'speedMax', 'priority']);
+const CURBS: ReadonlySet<QKey> = new Set<QKey>(['noAct', 'noMove', 'noAttack', 'speedMax', 'priority', 'steer']);
 const curbs = (m: CMod): boolean => (m.q === 'speedMax' ? !m.if && Number(m.raw) === 0 : m.q === 'noAttack' ? !m.if : CURBS.has(m.q));
 /** Does this rule hold a restriction that a Boss is spared? 'all': nothing is left of it then. */
 export function restrains(r: CRule): boolean | 'all' {
@@ -279,6 +294,10 @@ const LESS: ReadonlySet<string> = new Set<QKey>(['forcedOn', 'costAp', 'costNrg'
 /** Does this modifier hold its owner back, as far as its text shows without a battle? */
 export const burden = (m: CMod): boolean => BURDEN.has(m.q) || (m.q !== 'dmgType' && m.q !== 'defDmg' && !NAMED.has(m.q) && (typeof m.raw === 'number' ? (LESS.has(m.q) ? m.raw > 0 : m.raw < 0) : typeof m.raw === 'string' && /^\s*-/.test(m.raw) && !LESS.has(m.q)));
 const helps = (a: Applied): boolean => !BURDEN.has(a.m.q) && (a.m.v === null || (LESS.has(a.m.q) ? amount(a) < 0 : amount(a) >= 0));
+/** What keeps damage away. `gearOff: 'wards'` takes from the holder as much of it as Powers and scrolls give them (4436). */
+const WARDS: ReadonlySet<QKey> = new Set<QKey>(['av', 'ad', 'shieldAv', 'reduce', 'resist', 'immune', 'defAv', 'defAvMult', 'defDis', 'defDmg', 'defNoCrit', 'dropExplode']);
+/** Does Power-based protection do nothing for them now? */
+export const unwarded = (s: State, u: Unit | undefined): boolean => !!u && asked(s).has('gearOff') && gearOff(u).has('wards');
 /** Does `id` get nothing out of what this ally gives (4398, 4444)? `kind`: 'hp', 'thp', 'ap', 'nrg', 'luck', 'cond' for the end of a condition, or 'bonus'. */
 export const spurns = (s: State, id: Uid, by: Uid, kind: string): boolean => by >= 0 && id >= 0 && by !== id && asked(s).has('noBoon') && allied(s, s.units[by], s.units[id]) && flag(s, 'noBoon', id, { by, tgt: by, e: { kind } });
 
@@ -302,11 +321,11 @@ export function mods(s: State, q: QKey, id: Uid, c: QCtx = {}): Applied[] {
   const u = s.units[id];
   const per = PER_WEAPON.has(q);
   let shy = false;
-  const quiet = u !== undefined && q !== 'size' && quelled(s, u), boss = !!u?.mon?.boss && CURBS.has(q);
+  const quiet = u !== undefined && q !== 'size' && quelled(s, u), boss = !!u?.mon?.boss && CURBS.has(q), bare = WARDS.has(q) && unwarded(s, u);
   const visit = (en: Entry, own: Uid): void => {
     const ms = en.r.mods[q];
     if (!ms || (quiet && en.z === undefined && ofPower(en))) return;
-    const wet = !!en.inst?.wx && q !== 'noWeather' && sheltered(s, id, en.r);
+    const wet = q !== 'noWeather' && sheltered(s, id, en, q);
     if (per && (en.wi >= 0 || en.nat)) { if (!c.src || (en.nat ? c.src.nat !== en.nat : c.src.weapon !== en.wi)) return; }
     if (own === id && en.wi >= 0 && c.e?.with !== undefined && c.e.with !== en.wi && OF_CHECKS.has(q)) return;
     for (const m of ms) {
@@ -319,6 +338,7 @@ export function mods(s: State, q: QKey, id: Uid, c: QCtx = {}): Applied[] {
       const a: Applied = { m, en, c: e };
       if (shy && own !== id && helps(a) && spurns(s, id, own, 'bonus')) continue;
       if (wet && !helps(a)) continue;
+      if (bare && ofPower(en) && helps(a) && (q !== 'defAvMult' || amount(a) > 1)) continue;
       out.push(a);
     }
   };
@@ -427,16 +447,20 @@ export function ledger(once: Limit, path: string, uses: ((c: ECtx) => any) | nul
   const inst = en.inst, own = once !== 'party' && !!inst && (!!inst.until || en.z !== undefined);
   // What a carried object does once an adventure, it does once for whoever carries it.
   if (en.o !== undefined && en.u >= 0 && once === 'adventure') who = -1;
+  // What a party holds is used up for all of them at once (11584).
+  if (en.p && once !== 'party') return { o: once, k: `${once}:${path}@${inst!.id}`, n: uses ? Math.max(1, Number(uses(c)) || 0) : 1, w: -1, i: inst!.id, p: path };
   return { o: once, k: own ? `${once}:${path}@${inst!.id}` : `${once}:${path}`, n: uses ? Math.max(1, Number(uses(c)) || 0) : 1, w: once === 'next' || once === 'recharge' ? en.u : who, i: inst?.id ?? -1, ...(en.z !== undefined ? { z: 1 as const } : {}), p: once === 'recharge' ? path.split('#')[0] : path };
 }
-const holderOf = (s: State, l: Led): { v?: Record<string, number> } | undefined => (l.i <= -2 ? objOf(s, -2 - l.i) : (l.z ? s.zones : s.global).find((x) => x.id === l.i));
+const holderOf = (s: State, l: Led): { v?: Record<string, number> } | undefined => (l.i <= -2 ? objOf(s, -2 - l.i) : l.z ? s.zones.find((x) => x.id === l.i) : s.global.find((x) => x.id === l.i) ?? partyRule(s, l.i));
+/** A rule that a party holds. */
+export const partyRule = (s: State, id: number): RuleInst | undefined => { for (const p of s.parties) { const r = p?.rules?.find((x) => x.id === id); if (r) return r; } return undefined; };
 /** Where the uses of an object itself are counted. */
-const tick = (s: State, l: Led): string => (l.i <= -2 ? `~${l.k}${l.o === 'round' ? s.round : l.o === 'adventure' || l.o === 'next' ? '' : `${s.round}.${s.active}`}` : `~${l.o}`);
+const tick = (s: State, l: Led): string => { const ever = l.o === 'adventure' || l.o === 'next'; return l.i > -2 && ever ? `~${l.o}` : `~${l.k}${l.o === 'round' ? s.round : ever ? '' : `${s.round}.${s.active}`}`; };
 function count(s: State, l: Led): number {
   const u = l.w >= 0 ? s.units[l.w] : null;
   if (l.o === 'recharge') return u?.mon?.spent[l.p] || u?.used[`round:recharge:${l.p}`] ? 1 : 0;
   if (l.o === 'party') return Number((s.scen.$party as Record<string, number> | undefined)?.[`${u?.side}:${l.k}`] ?? 0);
-  return u ? u.used[l.k] ?? 0 : l.o === 'next' || l.o === 'adventure' || l.i <= -2 ? holderOf(s, l)?.v?.[tick(s, l)] ?? 0 : 0;
+  return u ? u.used[l.k] ?? 0 : holderOf(s, l)?.v?.[tick(s, l)] ?? 0;
 }
 /** What it changes about one attack or Power holds until that has ended. Everything else is used up at its first answer. */
 const STANDING: ReadonlySet<string> = new Set<QKey>(['ignoreAv', 'ignoreCover', 'ignoreResist', 'ignoreElev', 'noAdv', 'noDis', 'noCrit', 'noExplode', 'noChain', 'dmgType', 'range', 'rangeSet', 'rangeMax', 'reach', 'reachPlus', 'noReflex', 'defNoCrit', 'resist', 'immune', 'vulnerable', 'stayHidden', 'condWard', 'ignoreImmune', 'sureDmg', 'finalDmg', 'defNoRider']);
@@ -472,6 +496,7 @@ export function mark(g: G, l: Led, src: Src | null | undefined, what: string, tr
   const gone = [l.i].filter(() => n >= l.n);
   // The next one is the next one for every copy of the rule: same-named effects do not add up (2.1.2).
   if (u && l.i >= 0) for (const r of u.rules) if (r.id !== l.i && r.r === l.p && r.until) { const k = `next:${l.p}@${r.id}`; u.used[k] = (u.used[k] ?? 0) + 1; if (u.used[k] >= l.n) gone.push(r.id); }
+  if (!u && !l.z && l.i >= 0) { const of = s.parties.find((p) => p?.rules?.some((r) => r.id === l.i)), k = tick(s, l); for (const r of of?.rules ?? []) if (r.id !== l.i && r.r === l.p) { r.v = { ...r.v, [k]: (r.v?.[k] ?? 0) + 1 }; if (r.v[k] >= l.n) gone.push(r.id); } }
   if (C.rules.get(l.p)?.next) for (const i of gone) if (src) ((src.v ??= {}).gone ??= [] as any, (src.v.gone as any[]).push([l.w, i, l.z ?? 0])); else ENDS.inst(g, l.w, i, !!l.z);
 }
 /** Uses up limited modifiers that have just had their effect, on this Source or on their own. */
@@ -611,7 +636,7 @@ for (const c of condMembers) VOC.member[c] = (x, u) => hasCond(x.s.units[u], c);
 Object.assign(VOC.member, {
   hp: (c, u) => c.s.units[u].hp, maxHp: (c, u) => maxHp(c.s, c.s.units[u]), thp: (c, u) => c.s.units[u].thp,
   ap: (c, u) => c.s.units[u].ap - c.s.units[u].apHeld, nrg: (c, u) => c.s.units[u].nrg - c.s.units[u].nrgHeld, luck: (c, u) => c.s.units[u].luck,
-  lvl: (c, u) => c.s.units[u].lvl, wounds: (c, u) => c.s.units[u].wounds, cv: (c, u) => (c.s.units[u].mon && !c.s.units[u].mon!.noCv ? c.s.units[u].mon!.cv : 0), sz: (c, u) => c.s.units[u].sz,
+  lvl: (c, u) => c.s.units[u].lvl, died: (c, u) => (c.s.units[u].at === 'dead' ? Number(c.s.units[u].x?.died ?? 0) : 0), wounds: (c, u) => c.s.units[u].wounds, cv: (c, u) => (c.s.units[u].mon && !c.s.units[u].mon!.noCv ? c.s.units[u].mon!.cv : 0), sz: (c, u) => c.s.units[u].sz,
   STR: (c, u) => ability(c.s, c.s.units[u], 'STR'), DEX: (c, u) => ability(c.s, c.s.units[u], 'DEX'), INT: (c, u) => ability(c.s, c.s.units[u], 'INT'), SPI: (c, u) => ability(c.s, c.s.units[u], 'SPI'),
   hero: (c, u) => c.s.units[u].kind === 'hero', hireling: (c, u) => c.s.units[u].kind === 'hireling', summon: (c, u) => c.s.units[u].kind === 'summon', companion: (c, u) => c.s.units[u].kind === 'companion',
   monster: (c, u) => c.s.units[u].kind === 'monster', npc: (c, u) => c.s.units[u].kind === 'npc', thing: (c, u) => c.s.units[u].kind === 'thing', still: (c, u) => !!c.s.units[u].still, boss: (c, u) => !!c.s.units[u].mon?.boss,
@@ -625,7 +650,7 @@ Object.assign(VOC.member, {
   used: (c: ECtx, u: number, k: string) => c.s.units[u].used[k] ?? 0,
   x: (c: ECtx, u: number, k: string) => c.s.units[u].x?.[k] ?? 0,
   cls: (c, u) => c.s.units[u].cls ?? '', key: (c, u) => c.s.units[u].key, group: (c, u) => c.s.units[u].group, side: (c, u) => c.s.units[u].side,
-  z: (c, u) => c.s.units[u].z, inPlay: (c, u) => c.s.units[u].at === 'in', id: (_c, u) => u,
+  z: (c, u) => c.s.units[u].z, form: (c, u) => c.s.units[u].form?.ent ?? '', inPlay: (c, u) => c.s.units[u].at === 'in', id: (_c, u) => u,
 } satisfies typeof VOC.member);
 Object.assign(VOC.atk, {
   melee: (c) => c.src!.melee, ranged: (c) => c.src!.ranged, thrown: (c) => !!c.src!.thrown, weapon: (c) => c.src!.k === 'attack' && !c.src!.v?.natural,
@@ -639,9 +664,10 @@ Object.assign(VOC.atk, {
   at: ((c: ECtx, u: number) => c.src!.tg.includes(u)) as never, dealtTo: ((c: ECtx, u: number) => c.src!.dealt[u] ?? 0) as never, parriedBy: ((c: ECtx, u: number) => ((c.src!.v?.parriedBy as number[] | undefined) ?? []).includes(u)) as never,
   reacts: ((c: ECtx, id: string) => c.src!.rx.filter((d) => d.r === id || C.reacts.get(d.r)?.rule.ent === id).length) as never,
   physical: (c) => c.src!.types.some((t) => t === 'blunt' || t === 'piercing' || t === 'slashing'), hasType: ((c: ECtx, t: string) => c.src!.types.includes(t as never)) as never,
-  weather: (c) => c.src!.ent.startsWith('wea.'), tag: ((c: ECtx, t: string) => ((c.src!.v?.tags as string[]) ?? []).includes(t)) as never,
+  weather: (c) => c.src!.ent.startsWith('wea.') || !!(c.src!.v?.tags as string[] | undefined)?.includes('climate'), tag: ((c: ECtx, t: string) => ((c.src!.v?.tags as string[]) ?? []).includes(t)) as never,
   trait: ((c: ECtx, t: string) => ((c.src!.v?.traits as string[]) ?? []).includes(t)) as never, metal: (c) => !!c.src!.v?.metal, magical: (c) => !!c.src!.v?.magical, free: (c) => !!c.src!.v?.free, dodged: (c) => (c.tgt >= 0 ? c.src!.dodged[c.tgt] === 1 : false),
   blocked: (c) => c.src!.rx.some((d) => d.k === 'block' && d.for === c.self), parried: (c) => c.src!.rx.some((d) => d.k === 'parry' && d.for === c.self),
+  ap: (c) => Number(c.src!.v?.ap ?? 0), nrg: (c) => Number(c.src!.v?.nrg ?? 0), loss: (c) => c.src!.k === 'loss' || !!c.src!.v?.loss,
   hiddenAtStart: (c) => !!c.src!.v?.hidden, moved: (c) => Number(c.src!.v?.moved ?? 0),
 } satisfies typeof VOC.atk);
 Object.assign(VOC.constant, {

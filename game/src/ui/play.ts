@@ -120,7 +120,11 @@ export class Play {
     const units = new Map<Uid, NonNullable<Marks['units']>[number]['as']>();
     if (this.walk.value && !far) m.reach = this.reach.value ?? undefined;
     const route = far?.a.path ?? p;
-    if (route && a.u >= 0) m.path = { path: route.path, from: view.units[a.u].sq, cost: route.cost, provokes: route.provokes, wakes: route.wakes };
+    if (route && a.u >= 0) m.path = { path: route.path, from: view.units[a.u].sq, cost: route.cost, provokes: route.provokes, wakes: route.wakes, bad: this.s.q.risky?.(a.u, route) };
+    // The way out for whoever carries the prize, the edges while Heroes are placed, and how far the chosen attack reaches.
+    if (a.point === 'act' && a.u >= 0) { const x = this.s.q.exits?.(a.u); if (x?.length) m.exits = x; }
+    if (a.point === 'deploy' || a.point === 'setup') { const z = a.ctx.zones as string[] | undefined; m.deploy = Array.isArray(z) ? { both: z.flatMap((k) => view.map.zones[k] ?? []) } : this.s.q.zones?.() ?? undefined; }
+    if (b && a.u >= 0 && b.group === 'fight' && this.need.value?.k === 'unit') m.range = this.s.q.range?.(a.u, b.id) ?? undefined;
     if (t && this.need.value?.k !== 'path') {
       for (const x of t.units) units.set(x.u, x.no ? 'no' : x.cover ? 'cover' : 'legal');
       if (t.squares.length) m.squares = t.squares;
@@ -130,6 +134,7 @@ export class Play {
       const q = a.options.filter((o) => o.sq !== undefined && !o.no).map((o) => o.sq!), at = a.options.filter((o) => o.sq !== undefined && this.chosen.value.includes(o.id)).map((o) => o.sq!);
       if (q.length) m.squares = q;
       if (at.length) m.area = at;
+      if (at.length > 1) m.words = at.map((sq, i) => ({ sq, text: String(i + 1) }));
     }
     for (const x of this.sels.value) for (const u of x.u ?? []) units.set(u, 'chosen');
     for (const u of this.part.value.u ?? []) units.set(u, 'chosen');
@@ -143,7 +148,7 @@ export class Play {
       const at = this.part.value.at ?? this.sels.value[this.need.value!.i]?.at;
       m.loose = true;
       m.area = (b && this.s.q.area?.(a.u, b.id, this.#merged().sels, this.opts.value)) || (at === undefined ? undefined : [at]);
-    } else if (this.part.value.sq?.length) m.area = this.part.value.sq;
+    } else if (this.part.value.sq?.length) { m.area = this.part.value.sq; if (m.area.length > 1) m.words = m.area.map((sq, i) => ({ sq, text: String(i + 1) })); }
     if (units.size) m.units = [...units].map(([u, as]) => ({ u, as }));
     return m;
   });
@@ -231,28 +236,30 @@ export class Play {
       else { this.shown.value = u; this.said.value = why ?? `${name} is out of reach.`; }
     });
   }
-  square(sq: Sq): void {
+  /** A tap on a square. True when it was used for something. */
+  square(sq: Sq): boolean {
     const a = this.ask.value;
-    if (!a) return;
+    if (!a) return false;
     this.said.value = null;
-    if (a.point !== 'act' && !a.domain) { const c = a.options.find((o) => o.sq === sq); if (c) this.choose(c); return; }
+    if (a.point !== 'act' && !a.domain) { const c = a.options.find((o) => o.sq === sq); if (c) this.choose(c); return !!c; }
     if (this.walk.value) {
-      if (this.to.value === sq && !this.far.value) { if (this.path.value && this.twice.value) this.confirm(); return; }
+      if (this.to.value === sq && !this.far.value) { if (this.path.value && this.twice.value) this.confirm(); return true; }
       batch(() => { this.far.value = null; this.shown.value = -1; this.to.value = sq; });
       if (!this.path.value) { batch(() => { this.via.value = []; this.to.value = sq; }); }
-      if (!this.path.value) { this.to.value = -1; this.said.value = 'That square is out of reach.'; }
-      return;
+      if (!this.path.value) { this.to.value = -1; this.said.value = 'That square is out of reach.'; return false; }
+      return true;
     }
     const n = this.need.value, t = this.targets.value;
-    if (!n || !t) return;
-    if (n.k === 'dir') { const d = this.#aim(sq, t.squares, n.i); if (d < 0) return; if (this.part.value.dir === d) { if (sq === d && this.twice.value) this.confirm(); } else this.part.value = { dir: d }; return; }
-    if (n.k !== 'square' && n.k !== 'area') return;
-    if (!t.squares.includes(sq)) { this.said.value = 'That square is not legal.'; return; }
-    if (n.k === 'area') { if (this.part.value.at === sq) { if (this.twice.value) this.confirm(); return; } this.part.value = { at: sq, rot: this.part.value.rot }; if (this.part.value.rot === undefined) this.part.value = { at: sq }; } else {
-      if (n.max === 1 && this.part.value.sq?.[0] === sq) { if (this.twice.value) this.confirm(); return; }
+    if (!n || !t) return false;
+    if (n.k === 'dir') { const d = this.#aim(sq, t.squares, n.i); if (d < 0) return false; if (this.part.value.dir === d) { if (sq === d && this.twice.value) this.confirm(); } else this.part.value = { dir: d }; return true; }
+    if (n.k !== 'square' && n.k !== 'area') return false;
+    if (!t.squares.includes(sq)) { this.said.value = 'That square is not legal.'; return false; }
+    if (n.k === 'area') { if (this.part.value.at === sq) { if (this.twice.value) this.confirm(); return true; } this.part.value = { at: sq, rot: this.part.value.rot }; if (this.part.value.rot === undefined) this.part.value = { at: sq }; } else {
+      if (n.max === 1 && this.part.value.sq?.[0] === sq) { if (this.twice.value) this.confirm(); return true; }
       this.part.value = { sq: toggled(this.part.value.sq ?? [], sq, n.max) };
     }
     if (n.max === 1 && this.more.value && this.#follows() === 'dir') this.confirm();
+    return true;
   }
   #follows(): Need['k'] | undefined { const a = this.ask.value, b = this.button.value, m = this.#merged(); return (a?.domain === 'sel' ? this.s.q.selects?.(a, m.sels) : b && this.s.q.targets(this.acting.value, b.id, m.sels, m.opts))?.need?.k; }
   /** A tap anywhere turns a cone or line towards it: the legal direction nearest to that angle. */

@@ -10,7 +10,7 @@ import { touch } from './query.ts';
 import { area, G2, moved, objCells, occ, on, surface, unitsAt, view, zoneCells } from './space.ts';
 import { unsupported } from './move.ts';
 import { middle, relation, resolveSpot, resolveWho, selCells, selHits, shapeOf } from './target.ts';
-import { endZone } from './unit.ts';
+import { endZone, shifted } from './unit.ts';
 import { CAUSE, TAG, type CauseName, type Obj, type Op, type Sel, type SizeCode, type Sq, type State, type TagName, type TargetSpec, type Unit, type Zone } from './types.ts';
 
 type As<K extends Op['op']> = Extract<Op, { op: K }>;
@@ -82,6 +82,7 @@ MORE.zone = (r: Run, o: As<'zone'>) => {
   if (!l) return;
   const path = o.rule === undefined ? '' : typeof o.rule === 'string' ? o.rule : `${r.path}.rule`, rule = C.rules.get(path), cs = sift(r, l.cells, o.where);
   const z: Zone = { id: r.g.id(), r: path, ...signed(r, path), own: r.c.own, side: r.c.own >= 0 ? s.units[r.c.own].side : -1, name: o.name ?? rule?.name ?? name(r), cells: cs, until: untilOf(r, o.until, l.on?.id ?? r.c.self) };
+  if (z.own < 0 && isWeather(s, entOf(r))) { z.wx = 1; if (s.global.some((x) => x.wx === 2)) z.off = true; }
   if (l.on) { z.on = l.on.id; z.radius = l.radius ?? 0; }
   if (l.mid && !l.on) { z.at = l.mid[1]; if (l.mid[2] > 1) z.asz = l.mid[2]; }
   for (const k of ['light', 'cover', 'hazard', 'seal', 'rim'] as const) if (o[k]) z[k] = true;
@@ -245,7 +246,7 @@ MORE.weather = (r: Run, o: As<'weather'>) => {
   endShift(g);
   const v = { ...values(r, o.v as Record<string, string | number> | undefined), ...critPlus(r, x) };
   s.global.push({ r: path, id: g.id(), own: r.c.own, wx: 2, until: untilOf(r, o.until, r.c.self), ...(Object.keys(v).length ? { v } : {}) });
-  touch(s); moved(s);
+  touch(s); moved(s); shifted(s);
   g.emit('weather', { id: x?.ent ?? path, name: x?.name ?? name(r), by: r.c.own, ent: entOf(r), shift: 1 });
 };
 

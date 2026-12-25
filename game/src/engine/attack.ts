@@ -2,13 +2,13 @@
 import { AIMS, C, ROLLS } from './content.ts';
 import { defOps, take, type G } from './core.ts';
 import type { Term } from './data.ts';
-import { choosing, closeSrc, ctx, ectx, listens, lucky, luckAdv, makeSrc, openSrc, payable, settle, waiting, type CheckArgs, type CheckResult } from './flow.ts';
+import { aim, choosing, closeSrc, ctx, ectx, isSpared, listens, lucky, luckAdv, makeSrc, openSrc, payable, settle, SWAP, waiting, type CheckArgs, type CheckResult } from './flow.ts';
 import { calmed, fixed, LEAVE, type DmgArgs, type DmgResult } from './hp.ts';
 import { mockSrc } from './odds.ts';
 import { compile, type ECtx } from './expr.ts';
 import { allied, amount, asks, best, entries, flag, hasCond, ignores, inPlay, ledger, lurking, mark, mods, span, spend, spentTrig, sum, tidy, touch, type Led } from './query.ts';
 import { buildRoll, pool, rollNumber, terms, type Rolled, type RollSpec } from './roll.ts';
-import { abilityMod, addCond, attach, attacksOf, cut, detach, endCond, facts, firedNat, FLEW, granted, hasTrait, helpless, human, isEnemy, isFoe, isOffhand, profile, reachOf, ready, swimming, touchUsed, until, WIELDS, type Prof } from './unit.ts';
+import { abilityMod, addCond, attach, attacksOf, cut, detach, endCond, facts, firedNat, FLEW, granted, hasTrait, helpless, human, isEnemy, isFoe, isOffhand, profile, reachOf, ready, swimming, heldAs, touchUsed, until, WIELDS, type Prof } from './unit.ts';
 import { cond, pastBlind, UNARMED } from './unit.ts';
 import { adj, covered, dist, higherThan, ignoresInvisible, reaches, unseen, view } from './space.ts';
 import { AUTO, WAYS } from './target.ts';
@@ -25,14 +25,18 @@ export interface AtkArgs extends AtkDecl {
   reflex?: 1;
   /** Granted by a Reaction: outside the Multiple Attacks chain. */
   via?: 1;
-  /** Costs nothing, and by default still counts in the chain. */
+  /** A free attack (3405): it creates no other free attack, unless Cleave made it. It counts in the chain by default. */
   free?: 1;
+  /** Granted by a rule, so that it had no button, whatever was paid for it. */
+  granted?: 1;
   noChain?: 1;
   cleave?: 1;
   /** Began after the attacker's own activation was cut short, so that does not stop it. */
   late?: 1;
   /** Does not add STR or DEX. */
   noAb?: 1;
+  /** Against an ally too (8977). */
+  any?: 1;
   /** Rule that applies to this attack only. */
   rule?: string;
   ruleV?: Record<string, number>;
@@ -81,9 +85,9 @@ export const aimView = (s: State, u: Unit, t: Unit, a: AtkDecl): ReturnType<type
   return v.ok ? v : view(s, u, t, 999, false, src);
 };
 /** Why `t` is not a legal target for it, or null. */
-export function targetNo(s: State, u: Unit, t: Unit, a: AtkDecl & { range?: number }): string | null {
+export function targetNo(s: State, u: Unit, t: Unit, a: AtkDecl & { range?: number; any?: 1 }): string | null {
   if (t.at !== 'in') return 'It is not on the board.';
-  if (!isFoe(s, u, t)) return 'It is not an enemy.';
+  if (!a.any && !isFoe(s, u, t)) return 'It is not an enemy.';
   if (t.x?.inert) return 'It cannot be attacked.';
   const src = aimed(s, u, a, t.id, a.w), hid = unseen(s, u, t, src, { what: 'attack' });
   if (hid) return hid;
@@ -94,7 +98,7 @@ export function targetNo(s: State, u: Unit, t: Unit, a: AtkDecl & { range?: numb
   }
   return null;
 }
-export function attackNo(s: State, u: Unit, a: AtkArgs | (AtkDecl & { u?: Uid; via?: 1; range?: number })): string | null {
+export function attackNo(s: State, u: Unit, a: AtkArgs | (AtkDecl & { u?: Uid; via?: 1; range?: number; any?: 1 })): string | null {
   const no = weaponNo(s, u, a);
   if (no) return no;
   if (!a.t.length) return 'No target.';
@@ -152,6 +156,12 @@ WAYS.no = (s, u, t, o, own) => {
   return why;
 };
 WIELDS.ways = waysOf;
+/** Two Light weapons in hand that can attack together (3590), and how: both of them in melee, thrown, or shot. */
+export function pairsOf(s: State, u: Unit): { how: How; two: ReturnType<typeof attacksOf> }[] {
+  if (u.weapons.length !== 2) return [];
+  const l = attacksOf(s, u).filter((k) => k.w >= 0 && hasTrait(k.p, 'light'));
+  return (['melee', 'thrown', 'ranged'] as const).map((how) => ({ how, two: l.filter((k) => k.how === how) })).filter((x) => x.two.length === 2);
+}
 /** Does a rule that speaks for this weapon, or for its wielder, say so? */
 const says = (s: State, u: Unit, w: number, k: string): boolean => mods(s, 'custom', u.id, { src: { k: 'attack', by: u.id, weapon: w, ent: u.weapons[w]?.w ?? '', types: [], v: {} } as unknown as Src, e: { k } }).some((m) => (m.en.wi < 0 || m.en.wi === w) && (m.m.v === null || !!amount(m)));
 export const typesOf = (s: State, sp: RollSpec, src: Src): DmgType[] => { const p = pool(s, sp, src); const out: DmgType[] = []; for (const x of [...p.base, ...p.flat, ...p.bonus]) if (!out.includes(x.type)) out.push(x.type); return out; };
@@ -165,7 +175,8 @@ export function attackRoll(s: State, u: Unit, a: AtkArgs, src: Src, w: number): 
   const adv = [...(a.adv ?? [])], dis = [...(a.dis ?? [])];
   const nth = Number(src.v?.nth ?? 0);
   if (nth >= 2) {
-    const agile = hasTrait(p, 'agile') && !a.nat && (u.used[`act:with:${w}`] ?? 0) === 2;
+    // An attack that is only looked at has not been counted yet.
+    const agile = hasTrait(p, 'agile') && !a.nat && (u.used[`act:with:${heldAs(u, w)}`] ?? 0) + (src.id < 0 ? 1 : 0) === 2;
     if (!agile && !flag(s, 'noChain', u.id, { src, tgt: one?.id })) dis.push('Multiple Attacks');
   }
   if (a.reflex && !flag(s, 'custom', u.id, { src, tgt: one?.id, e: { k: 'reflexPlain' } })) dis.push('Reflex Attack');
@@ -186,17 +197,21 @@ export function attackRoll(s: State, u: Unit, a: AtkArgs, src: Src, w: number): 
   }
   const type = p.dice[0]?.type ?? p.flat[0]?.type ?? 'blunt';
   const flat = p.flat.map((f) => ({ ...f }));
-  if (p.plus) flat.push({ n: p.plus, type, why: `Enchanted +${p.plus}` });
-  if (p.ab && !a.noAb) {
+  // A weapon whose Damage is "-" deals none, so nothing is added to it (3690).
+  const deals = p.dice.length > 0 || p.flat.length > 0;
+  if (p.plus && deals) flat.push({ n: p.plus, type, why: `Enchanted +${p.plus}` });
+  if (p.ab && !a.noAb && deals) {
     const n = p.ab === 'best' ? Math.max(abilityMod(s, u, 'STR'), abilityMod(s, u, 'DEX')) : abilityMod(s, u, p.ab);
     if (n) flat.push({ n, type, why: p.ab === 'best' ? (abilityMod(s, u, 'STR') >= abilityMod(s, u, 'DEX') ? 'STR' : 'DEX') : p.ab });
   }
   const choice = src.v?.dtype as DmgType | undefined;
   const base: Term[] = p.dice.map((d, i) => (i === 0 && choice ? { ...d, type: choice } : { ...d }));
   if (choice) for (const f of flat) if (f.type === type) f.type = choice;
-  const mw = hasTrait(p, 'masterwork') || p.quals.includes('qual.w.masterwork');
-  return { u: u.id, sid: src.id, tgt: one ? one.id : -1, ...(one ? {} : { tgs: [...a.t] }), base, flat, adv, dis, traits: p.traits, why: p.name, ...(p.one || a.sweep || (p.offhand && a.w2 === undefined && !flag(s, 'custom', u.id, { src, e: { k: 'offhandDice' } })) ? { one: true } : {}), ...(mw && !u.used[`round:masterwork:${w}`] ? { master: `round:masterwork:${w}` } : {}) };
+  const mw = hasTrait(p, 'masterwork') || p.quals.includes('qual.w.masterwork'), fine = `round:masterwork:${heldAs(u, w)}`;
+  return { u: u.id, sid: src.id, tgt: one ? one.id : -1, ...(one ? {} : { tgs: [...a.t] }), base, flat, adv, dis, traits: p.traits, why: p.name, ...(p.one || a.sweep || (p.offhand && a.w2 === undefined && !flag(s, 'custom', u.id, { src, e: { k: 'offhandDice' } })) ? { one: true } : {}), ...(mw && !u.used[fine] ? { master: fine } : {}) };
 }
+
+SWAP.attack = (g, v: AtkArgs, _from, to) => !targetNo(g.s, g.s.units[v.u], g.s.units[to], v);
 
 /** Heroes who may spend Luck on a damage roll: its source, and those it directly affects (2.10). */
 const luckFor = (s: State, src: Src, tg: Uid[]): Uid[] => lucky(s, [src.by, ...tg.filter((t) => src.dodged[t] !== 1)]);
@@ -206,7 +221,7 @@ const roman = (r: Rolled): string => (r.tm ? 'Total Miss' : `${r.total}${r.crit 
 function build(g: G, src: Src, sp: RollSpec): Rolled {
   const u = sp.u >= 0 ? g.s.units[sp.u] : null;
   // Only a commitment that can still be paid rerolls the 1 (1433). One that no 1 has called on yet may answer a roll rebuilt with Luck.
-  const conv = u ? waiting(src, 'baseOne', -1).filter((i) => src.rx[i].u === u.id && payable(g.s, src, i)) : [];
+  const conv = u ? waiting(g, src, 'baseOne', { u: -1 }).filter((i) => src.rx[i].u === u.id && payable(g.s, src, i)) : [];
   const o = buildRoll(g, { ...sp, one1: conv.length > 0 });
   if (o.usedOne) settle(g, src, conv[0]);
   if (o.usedMaster && sp.master && u) u.used[sp.master] = 1;
@@ -216,7 +231,7 @@ function build(g: G, src: Src, sp: RollSpec): Rolled {
 }
 /** Limited modifiers that the latest roll used: marked as used once the roll is final. Never outlives one step chain: rebuilt from the pool when missing. */
 const SPENT = new WeakMap<Src, ReturnType<typeof buildRoll>['spend']>();
-function commitSpend(g: G, src: Src, sp: RollSpec): void { const s = g.s, m = s.units[sp.u]?.mon; if (m?.shakenRoll) m.shakenRoll = false; spend(g, SPENT.get(src) ?? pool(s, sp, src).spend, src); SPENT.delete(src); }
+function commitSpend(g: G, src: Src, sp: RollSpec): void { const s = g.s, m = s.units[sp.u]?.mon; if (m?.shakenRoll && (src.k === 'attack' || src.k === 'riposte')) m.shakenRoll = false; spend(g, SPENT.get(src) ?? pool(s, sp, src).spend, src); SPENT.delete(src); }
 
 defOps({
   /** Every target of this attack was rejected: its attacker must choose another legal one, or the attack is lost and its cost with it (1457, 4566, 6000). */
@@ -252,11 +267,11 @@ defOps({
         const p = profile(s, u, a.w, a.nat, a.how, a.two), p2 = a.w2 === undefined ? null : profile(s, u, a.w2, undefined, a.how);
         const can = atkOpts(s, u, a);
         // An attack that a rule grants has no button of its own: its choices are made here.
-        if (can.length && a.opts === undefined && (a.free || a.via) && human(u.side)) { f.step = 21; return g.ask(u.side, 'pick', u.id, `${p.name}: use anything with this attack?`, [...can.map((o): Choice => ({ id: o.id, label: o.label })), { id: 'no', label: 'Nothing' }], { max: can.length, ent: can[0].ent }); }
+        if (can.length && a.opts === undefined && (a.granted || a.free || a.via) && human(u.side)) { f.step = 21; return g.ask(u.side, 'pick', u.id, `${p.name}: use anything with this attack?`, [...can.map((o): Choice => ({ id: o.id, label: o.label })), { id: 'no', label: 'Nothing' }], { max: can.length, ent: can[0].ent }); }
         if (cut(u)) a.late = 1;
         const chained = !a.via && !a.noChain && u.acting && (u.kind === 'hero' || u.kind === 'hireling' || u.kind === 'companion');
         if (chained) u.chain++;
-        if (u.acting && !a.via) { u.used['act:attacks'] = (u.used['act:attacks'] ?? 0) + 1; if (a.w >= 0) touchUsed(u, `act:with:${a.w}`); if (a.w2 !== undefined) touchUsed(u, `act:with:${a.w2}`); }
+        if (u.acting && !a.via) { u.used['act:attacks'] = (u.used['act:attacks'] ?? 0) + 1; if (a.w >= 0) touchUsed(u, `act:with:${heldAs(u, a.w)}`); if (a.w2 !== undefined) touchUsed(u, `act:with:${heldAs(u, a.w2)}`); }
         const n = openSrc(g, { k: 'attack', by: u.id, ent: p.ent, name: p2 ? `${p.name} and ${p2.name}` : p.name, melee: p.melee, ranged: p.ranged, thrown: p.thrown, tg: [...a.t], aff: [...a.t], viaReaction: !!a.via });
         a.sid = n.id;
         a.ws = p2 ? [a.w, a.w2!] : [a.w];
@@ -266,8 +281,8 @@ defOps({
         describe(s, n, u, p, a);
         const r1 = attackRoll(s, u, a, n, a.w);
         if (p2) n.name = `${p.name} and ${p2.name}`;
-        n.types = kinds(s, u, a, n);
         n.damaging = r1.base.length > 0 || r1.flat.length > 0;
+        n.types = n.damaging ? kinds(s, u, a, n) : [];
         for (const w of p2 ? [a.w, a.w2!] : [a.w]) if (w >= 0) { const x = u.weapons[w], q = profile(s, u, w, undefined, a.how); if (a.how === 'thrown') x.out = (x.out ?? 0) + 1; else if (a.how === 'ranged' && hasTrait(q, 'reload')) { x.spent = true; const it = u.items[x.i]; if (it) it.spent = true; } }
         if (a.nat && a.how === 'ranged' && hasTrait(p, 'reload')) (u.x ??= {}).fired = [...firedNat(u), a.nat];
         g.emit('attack', { u: u.id, tg: [...a.t], src: n.id, how: a.how, name: n.name, ent: p.ent, types: n.types, nth: n.v.nth, sweep: !!a.sweep, reflex: !!a.reflex, free: !!a.free, cleave: !!a.cleave, w: a.w, w2: a.w2, from: u.sq });
@@ -293,6 +308,7 @@ defOps({
         a.t = a.t.filter((t) => !targetNo(s, u, s.units[t], a));
         src!.tg = [...a.t]; src!.aff = [...a.t];
         if (!a.t.length) return lost('No legal target is left.');
+        if (aim(g, src!)) return;
         // An attack without a single damage die: a Dodge against it is rolled when it is declared (1641).
         if (src!.damaging && [a.w, a.w2].every((w) => w === undefined || (!profile(s, u, w, a.nat, a.how, a.two).dice.length && !pool(s, attackRoll(s, u, a, src!, w), src!).bonus.length))) src!.flat = true;
         f.step = 3;
@@ -378,7 +394,8 @@ defOps({
       }
       case 8: {
         const last = take(f) as DmgResult | null;
-        if (last && a.i > 0) after(a.t[a.i - 1], last);
+        // What follows a hit is settled before the roll goes on to the next target (3595).
+        if (last && a.i > 0) { const n = s.stack.length; after(a.t[a.i - 1], last); if (s.stack.length > n) return; }
         const t = a.t[a.i++];
         if (t === undefined) { a.i = 0; f.step = 10; return; }
         if (src!.cancelled) return;
@@ -406,7 +423,8 @@ defOps({
         f.step = 12;
         if (!src) return;
         a.out = { sid: a.sid, tm: !!src.tm, crit: !!src.crit, dealt: { ...src.dealt }, killed: [...((src.v?.killed as number[]) ?? [])], dodged: { ...src.dodged }, t: [...a.t], types: [...src.types] };
-        a.cleaver = !src.tm && src.melee && (src.v?.traits as string[]).includes('cleave') && !a.t.some((t) => flag(s, 'custom', t, { by: u.id, tgt: u.id, e: { k: 'noSweep' } }));
+        // A free attack creates no other one, but Cleave says that its own may (3405, 3583). A Total Miss whose Graze reduces the target to 0 HP counts (3588).
+        a.cleaver = (!a.free || !!a.cleave) && src.melee && (src.v?.traits as string[]).includes('cleave') && !a.t.some((t) => flag(s, 'custom', t, { by: u.id, tgt: u.id, e: { k: 'noSweep' } }));
         unhide(g, u, src);
         tidy(g, u.id, AIMS.filter((q) => (src.melee ? !q.startsWith('range') : !q.startsWith('reach'))), { src, tgt: a.t[0] ?? -1, e: { kind: 'attack' } });
         wear(s, u, a.rolls ?? []);
@@ -500,16 +518,22 @@ defOps({
     const s = g.s, a = f.v as { u: Uid; sid: number; tg: Uid[]; base: Term[]; flat: { n: number; type: DmgType; why?: string }[]; bonus?: Term[]; adv?: string[]; dis?: string[]; half?: Uid[]; sep?: boolean; noAv?: boolean; plain?: boolean; rider?: boolean; chain?: string[]; why?: string; [k: string]: any };
     const src = g.src(a.sid);
     switch (f.step) {
-      case 0:
+      case 0: {
         if (!a.rider && a.base[0]) (src.v ??= {}).die = { d: a.base[0].sides, type: a.base[0].type };
-        a.q = a.sep ? a.tg.map((t) => [t]) : [a.tg];
-        a.j = 0; a.dealt = {}; f.step = 1;
-        if (!src.opened.includes('declare') && !src.opened.includes('resolve') && !src.noReact) {
-          for (const t of a.tg) if (!src.aff.includes(t)) src.aff.push(t);
-          for (const x of [...a.base, ...a.flat]) if (!src.types.includes(x.type)) src.types.push(x.type);
-          g.push('window', { sid: a.sid, w: 'declare' });
+        const open = !src.opened.includes('declare') && !src.opened.includes('resolve');
+        if (!src.noReact) {
+          a.more ??= a.tg.filter((t) => !src.aff.includes(t) && !isSpared(src, t));
+          for (const t of a.more as Uid[]) if (!src.aff.includes(t)) src.aff.push(t);
+          if (open) for (const x of [...a.base, ...a.flat]) if (!src.types.includes(x.type)) src.types.push(x.type);
+          if (aim(g, src)) return;
         }
+        const tg = a.tg.filter((t) => !isSpared(src, t));
+        a.q = a.sep ? tg.map((t) => [t]) : [tg];
+        a.j = 0; a.dealt = {}; f.step = 1;
+        // Whom nobody could know of when the window for the whole use was open reacts now, before the dice (4.5).
+        if (!src.noReact && (open || a.more.length)) g.push('window', { sid: a.sid, w: 'declare', ...(open ? {} : { only: a.more }) });
         return;
+      }
       case 1: {
         take(f);
         const tg = (a.q as Uid[][])[a.j]?.filter((t) => s.units[t].at === 'in' || s.units[t].at === 'swallowed');
@@ -615,7 +639,13 @@ export function loseThrown(g: G, u: Unit, w: number): void {
   g.emit('item', { u: u.id, k: 'lost', e: x.w, name: it?.name });
   if (x.qty !== undefined) x.qty = Math.max(0, x.qty - 1);
   if (x.out) x.out--;
-  if (it) { it.q = Math.max(0, it.q - 1); if (it.q === 0) LOST.item(g, u, x.i); }
+  if (!it) return;
+  it.q = Math.max(0, it.q - 1);
+  if (it.q > 0 && x.qty !== 0) return;
+  const k = heldAs(u, w);
+  LOST.item(g, u, x.i);
+  // The others of its kind are still carried, and nothing that happened to the lost one has happened to them.
+  if (it.q > 0) { delete it.out; delete it.spent; delete it.coat; delete it.coat2; for (const y of [`round:masterwork:${k}`, `act:with:${k}`, FLEW + x.i]) delete u.used[y]; }
 }
 /** An attack with the weapon has used up one of the few that its coating lasts (4197). */
 function wear(s: State, u: Unit, rolls: { w: number }[]): void {

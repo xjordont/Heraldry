@@ -5,6 +5,7 @@ import type { Sq, Uid, Unit } from '../engine/types.ts';
 import { art, artFor, crop } from './assets.ts';
 import { faceOf } from './card.tsx';
 import type { Board, BoardPort, MountBoard } from './session.ts';
+import { sound } from './sound.ts';
 
 const side = (u: Unit): number => (u.sz < 2 ? 1 : u.sz);
 const inches = (half: number): string => `${half % 2 ? (half / 2).toFixed(1) : half / 2}"`;
@@ -13,7 +14,8 @@ export const mountBoard: MountBoard = (el, port: BoardPort): Board => {
   let last: { shown: Uid; sq: Sq } = { shown: -1, sq: -1 };
   const b = createBoard(el, {
     art: { entry: artFor, crop, load: art }, picture: faceOf, side: 0, reducedMotion: port.still.peek(), onEvent: (_, i) => told(i),
-    onTap(t) { if (t.unit >= 0) port.onUnit(t.unit); else if (t.obj >= 0 && port.marks.peek().objects?.some((o) => o.o === t.obj)) port.onObject(t.obj); else if (t.sq >= 0) port.onSquare(t.sq); return true; },
+    onTap(t) { if (t.unit >= 0) { port.onUnit(t.unit); return true; } if (t.obj >= 0 && port.marks.peek().objects?.some((o) => o.o === t.obj)) { port.onObject(t.obj); return true; } return t.sq >= 0 && port.onSquare(t.sq); },
+    onCue: sound,
     onCursor: (t) => port.onCursor?.(t.sq),
     onHover: (t) => port.onHover?.(t.unit >= 0 ? -1 : t.sq),
   });
@@ -26,15 +28,21 @@ export const mountBoard: MountBoard = (el, port: BoardPort): Board => {
     effect(() => { b.setOptions({ reducedMotion: port.still.value }); }),
     effect(() => {
       const m = port.marks.value, of = (as: string): Uid[] => (m.units ?? []).filter((x) => x.as === as).map((x) => x.u), s = port.view.peek();
-      put('reach', m.reach && { cost: m.reach.cost, max: m.reach.max });
-      put('path', m.path && { cells: [m.path.from, ...m.path.path.map((p) => p[0])], cost: inches(m.path.cost), size: m.active === undefined || m.active < 0 ? 1 : side(s.units[m.active]) });
-      put('area', !!m.area?.length && { cells: m.area, sure: !m.loose });
+      put('reach', m.reach && { cost: m.reach.cost, max: m.reach.max, steps: m.active !== undefined && m.active >= 0 && m.reach.max > s.units[m.active].spd ? [s.units[m.active].spd] : undefined });
+      put('path', m.path && { cells: [m.path.from, ...m.path.path.map((p) => p[0])], cost: inches(m.path.cost), size: m.active === undefined || m.active < 0 ? 1 : side(s.units[m.active]), bad: m.path.bad });
+      put('exits', !!m.exits?.length && m.exits);
+      put('range', m.range);
+      put('deploy', m.deploy);
+      put('marks', !!m.words?.length && m.words);
+      put('area', !!m.area?.length && { cells: m.area, sure: !m.loose, units: of('hit'), ...(of('hit').length ? { label: `${of('hit').length} inside` } : {}) });
       put('los', m.line && [{ from: m.line.from, to: m.line.to, cover: m.line.cover }]);
       put('threat', !!m.path?.provokes.length && m.active !== undefined && m.path.provokes.map((u) => ({ from: u, to: m.active! })));
       put('cover', !!of('cover').length && { units: of('cover') });
       put('forbid', !!of('no').length && { units: of('no') });
-      const units = [...of('legal'), ...of('cover'), ...of('hit')], objects = m.objects?.map((o) => o.o), picked = [...of('chosen')];
-      put('targets', !!(units.length || objects?.length || m.squares?.length || picked.length) && { units: [...units, ...picked], cells: m.squares, objects, picked });
+      const units = [...of('legal'), ...of('cover'), ...(m.area?.length ? [] : of('hit'))], objects = m.objects?.map((o) => o.o), picked = [...of('chosen')];
+      // Where a whole zone is open, its own ground says so. Brackets on every square would only hide the map.
+      const cells = m.deploy && (m.squares?.length ?? 0) > 24 ? undefined : m.squares;
+      put('targets', !!(units.length || objects?.length || cells?.length || picked.length) && { units: [...units, ...picked], cells, objects, picked });
       const shown = m.shown !== undefined && m.shown >= 0 ? m.shown : m.active !== undefined && m.active >= 0 && !s.units[m.active].acting ? m.active : null;
       put('select', shown as never);
     }),
@@ -55,6 +63,7 @@ export const mountBoard: MountBoard = (el, port: BoardPort): Board => {
       b.follow(true);
       b.frame(all, { min: 28, max: q.move ? 46 : 52 });
     },
+    where(sq) { const r = b.toScreen({ sq }), h = el.getBoundingClientRect(), i = port.inset.peek(), x = r.x + r.w / 2, y = r.y + r.h / 2; return { x: h.left + x, y: h.top + y, seen: x > i.left + 4 && y > i.top + 4 && x < h.width - i.right - 4 && y < h.height - i.bottom - 4 }; },
     destroy() { for (const f of stops) f(); b.destroy(); },
     onEvent(f) { told = f; },
   };

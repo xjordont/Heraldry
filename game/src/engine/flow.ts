@@ -1,17 +1,17 @@
 // Checks, Luck, Reaction windows, declared Reactions, and triggers: the parts that every attack and Power share.
-import { C, CHECKS, nestOf, type CReact, type CTrig } from './content.ts';
+import { C, CHECKS, nestOf, type CAct, type CReact, type CTrig } from './content.ts';
 import { defOps, take, type G, type HookCtx } from './core.ts';
 import { D, type PowerProfile } from './data.ts';
-import { num, type ECtx } from './expr.ts';
+import { compile, num, type ECtx } from './expr.ts';
 import { near } from './who.ts';
 import { whatOf } from './facts.ts';
 import { cellsOf } from './geom.ts';
 import { ability, asks, auraHas, best, better, flag, globals, hasCond, ignores, hooks, memo, minds, mods, ofPower, oneInstance, quelled, relates, sheltered, spend, sum, why as whyFlag, zoneEntries, entries, type Applied, type Entry, type HookRef, type Part, type QCtx } from './query.ts';
 import { amount, ENDS, ledger, mark, offers, paid, price, spentTrig, waive, type Led } from './query.ts';
 import { rollNumber } from './roll.ts';
-import { named, objOf, OWN_ATTACK, SPACE } from './query.ts';
-import { addCond, FORCE, armed, attacksOf, canReact, expire, cond, felled, keepPoison, mute, freeAp, freeNrg, gear, granted, hasTrait, helpless, human, isEnemy, ko, loseAp, onBoard, pastBlind, reachOf, ready, sideOrder, spendAp, spendNrg, swimming, touchUsed, WIELDS } from './unit.ts';
-import { PHYSICAL, type Ability, type Choice, type CondName, type Cost, type Declared, type Frame, type Hook, type Obj, type Side, type Src, type Sq, type SrcKind, type State, type Uid, type Unit, type Window } from './types.ts';
+import { calm, moved, named, objOf, OWN_ATTACK, SPACE, touch } from './query.ts';
+import { addCond, FORCE, armed, attacksOf, canReact, expire, cond, felled, keepPoison, mute, freeAp, freeNrg, gear, granted, hasTrait, heldAs, helpless, human, isEnemy, ko, loseAp, onBoard, pastBlind, reachOf, ready, sideOrder, spendAp, spendNrg, swimming, touchUsed, WIELDS } from './unit.ts';
+import { PHYSICAL, type Ability, type Choice, type CondName, type Cost, type Declared, type Frame, type GroupState, type Hook, type Mild, type Obj, type Side, type Src, type Sq, type SrcKind, type State, type Uid, type Unit, type Window } from './types.ts';
 
 /* ------------------------------------------------------------------ context */
 
@@ -35,8 +35,9 @@ export function openSrc(g: G, o: Partial<Src> & { k: SrcKind; by: Uid; ent: stri
   g.emit('src.start', { src: src.id, by: src.by, k: src.k, ent: src.ent, name: src.name, tg: [...src.tg], aff: [...src.aff] });
   return src;
 }
-/** Things that wait until the source has finished: a ranged Reflex Attack, Counter Attack, and the like. */
-export const afterSrc = (src: Src, i: number): void => { const v = (src.v ??= {}); ((v.after ??= []) as number[]).push(i); };
+/** Things that wait until the source has finished: a ranged Reflex Attack, Counter Attack, and the like, by their place in `rx`; a second part of an entry (op `later`); and a trigger with `after`. */
+type Late = number | { p: string; c: Ctx; if?: string } | { h: Hook; hc: HookCtx; x: Fired };
+export const afterSrc = (src: Src, i: Late): void => { const v = (src.v ??= {}); ((v.after ??= []) as Late[]).push(i); };
 
 /* ------------------------------------------------------------------- checks */
 
@@ -64,6 +65,8 @@ export interface CheckArgs {
   tn?: number;
   /** Optional modifiers that its maker chose to use (Mod.may). */
   may?: string[];
+  /** Bought with a Dodge (2839): it is rolled once more when it fails. The name of the rule. */
+  twice?: string;
   /** Facts for modifiers and events (`factsOf` in ops.ts): what, resists, about, ent, trad, tier, rx, okind, ... `with` is the weapon it is made with. */
   e?: Record<string, any>;
 }
@@ -78,9 +81,9 @@ export function d20(g: G, u: Uid, why: string): number {
 }
 
 /** Everything that changes one Check, gathered so that previews can read it too. `lim`: what it uses up, `dice`: bonus dice, `nat`: a fixed result of the d20. */
-function checkMods(g: G, a: CheckArgs, ab: Ability): { n: number; parts: Part[]; adv: string[]; dis: string[]; auto: boolean; lim: Applied[]; dice: Applied[]; nat: number | null; /** The total from which a Casting Check is a Critical Cast, or 0: whatever the die shows. */ crit: number | null } {
+function checkMods(g: G, a: CheckArgs, ab: Ability, mock?: Src): { n: number; parts: Part[]; adv: string[]; dis: string[]; auto: boolean; lim: Applied[]; dice: Applied[]; nat: number | null; /** The total from which a Casting Check is a Critical Cast, or 0: whatever the die shows. */ crit: number | null } {
   const s = g.s, u = s.units[a.u], parts: Part[] = [], adv = [...(a.adv ?? [])], dis = [...(a.dis ?? [])];
-  const src = g.srcOpt(a.sid);
+  const src = mock ?? g.srcOpt(a.sid);
   const c = { src, tgt: a.vs ?? -1, by: src?.by ?? a.vs ?? -1, e: checkFacts(a, ab), may: a.may }, lim: Applied[] = [];
   let score = u.ab ? ability(s, u, ab) : 0;
   if (a.cap !== undefined && score > a.cap) score = a.cap;
@@ -108,10 +111,10 @@ function checkMods(g: G, a: CheckArgs, ab: Ability): { n: number; parts: Part[];
   return { n, parts: parts.filter((p) => p.n || p.ent === ''), adv, dis, auto: !!auto, lim, dice, nat: best(s, 'checkNat', a.u, 'max', c, lim), crit: a.kind === 'cast' ? mods(s, 'critCast', a.u, c).reduce<number | null>((n, m) => { if (m.m.once) lim.push(m); const x = m.m.v ? amount(m) : 0; return n === null ? x : Math.min(n, x); }, null) : null };
 }
 /** The ability a combatant would choose when a rule offers several. */
-export function pickAbility(g: G, a: CheckArgs): Ability {
+export function pickAbility(g: G, a: CheckArgs, mock?: Src): Ability {
   if (!Array.isArray(a.ab)) return a.ab;
   let bestAb = a.ab[0], v = -99;
-  for (const x of a.ab) { const m = checkMods(g, a, x); const e = m.n * 2 + (m.adv.length && !m.dis.length ? 7 : 0) - (m.dis.length && !m.adv.length ? 7 : 0); if (e > v) { v = e; bestAb = x; } }
+  for (const x of a.ab) { const m = checkMods(g, a, x, mock); const e = m.n * 2 + (m.adv.length && !m.dis.length ? 7 : 0) - (m.dis.length && !m.adv.length ? 7 : 0); if (e > v) { v = e; bestAb = x; } }
   return bestAb;
 }
 /** The average of a modifier in dice. */
@@ -135,11 +138,11 @@ export function choosing(g: G, f: Frame, id: Uid, keys: Parameters<typeof offers
   g.ask(g.s.units[id].side as Side, 'pick', id, `${title}: ${o.name}`, [{ id: 'yes', label: o.label, u: id }, { id: 'no', label: 'No' }], { ent: o.ent, ctx: { k: 'may', ...(c.src && c.src.id >= 0 ? { sid: c.src.id } : {}) } });
   return true;
 }
-/** Chance out of 400 that a Check passes, for previews and bots. */
-export function checkOdds(g: G, a: CheckArgs): number {
+/** Chance out of 400 that a Check passes, for previews and bots. `mock`: the Source that there would be, for rules that ask `atk.` */
+export function checkOdds(g: G, a: CheckArgs, mock?: Src): number {
   const u = g.s.units[a.u];
   if (u.kind === 'monster') return a.kind === 'terrain' || a.kind === 'climb' || a.kind === 'jump' || a.kind === 'slip' ? 400 : 0;
-  const m = checkMods(g, a, pickAbility(g, a));
+  const m = checkMods(g, a, pickAbility(g, a, mock), mock);
   if (m.auto || m.crit === 0 || (m.nat ?? 0) >= 20) return 400;
   for (const d of m.dice) m.n += Math.floor(average(d));
   let need = (a.tn ?? 12) - m.n;
@@ -163,28 +166,79 @@ export const luckAdv = (s: State, u: Uid, src: Src | null, tgt: Uid, kind: 'chec
 export const REACT = { dodge: 'react.dodge', block: 'react.block', parry: 'react.parry', reflex: 'react.reflex-attack' } as const;
 export interface RxOption { id: string; u: Uid; path: string; for: Uid; name: string; ap: number; nrg: number; w?: number; w2?: number; nat?: string; item?: number; ent: string;
   /** Learn to Play only (16172): the item taken in hand for 0 AP just before this Reaction. */
-  grip?: number }
+  grip?: number;
+  /** The Empower with which a Reaction Power is cast. */
+  emp?: number;
+  /** The rule bought together with a core Reaction (ReactSpec.with). */
+  plus?: string;
+  /** The act through which a Reaction Power is cast (ActSpec.power). */
+  by?: string }
 
-interface RxCand { u: Uid; r: CReact; power?: string; item?: number }
-/** Every combatant that has a Reaction for a window. */
-function candidates(s: State, w: Window): RxCand[] {
-  return memo(s, `rx:${w}`, () => {
+interface RxCand { u: Uid; r: CReact; power?: string; item?: number; by?: string }
+/** Every combatant that has such a Reaction, looked up once under this name. */
+function reactors(s: State, key: string, is: (r: CReact) => boolean): RxCand[] {
+  return memo(s, `rx:${key}`, () => {
     const out: RxCand[] = [];
     for (const u of s.units) {
       if (u.at === 'dead' || u.at === 'gone') continue;
-      for (const en of entries(s, u.id)) for (const r of en.r.reacts) if (r.on === w) out.push({ u: u.id, r });
-      for (const p of u.powers) { const r = C.powers.get(p)?.react; if (r && r.on === w) out.push({ u: u.id, r, power: p }); }
-      u.items.forEach((it, i) => { if (it.q > 0 && it.e.startsWith('scr.')) { const r = C.powers.get(it.e)?.react; if (r && r.on === w) out.push({ u: u.id, r, power: it.e, item: i }); } });
+      for (const en of entries(s, u.id)) {
+        for (const r of en.r.reacts) if (is(r)) out.push({ u: u.id, r });
+        for (const a of en.r.acts) if (a.spec.power) for (const p of CAST.pool(s, u, a)) { const r = C.powers.get(p)?.react; if (r && is(r)) out.push({ u: u.id, r, power: p, by: a.path }); }
+      }
+      for (const p of u.powers) { const r = C.powers.get(p)?.react; if (r && is(r)) out.push({ u: u.id, r, power: p }); }
+      u.items.forEach((it, i) => { if (it.q > 0 && it.e.startsWith('scr.')) { const r = C.powers.get(it.e)?.react; if (r && is(r)) out.push({ u: u.id, r, power: it.e, item: i }); } });
     }
     return out;
   });
 }
+/** Those with a Reaction for a window. One that waits for a Check is for the window of the Check itself, too. */
+const candidates = (s: State, w: Window): RxCand[] => reactors(s, w, (r) => r.on.includes(w) || (w === 'check' && !!r.commit?.at.includes('check')));
 export const anyReact = (s: State, w: Window): boolean => candidates(s, w).length > 0;
+const BEFORE = (w: Window): boolean => w === 'declare' || w === 'resolve';
+/** Those with a Reaction that a damaging Source makes them commit to this moment. */
+const atMoment = (s: State, h: string): RxCand[] => (C.moments.has(h) ? reactors(s, `@${h}`, (r) => r.on.some(BEFORE) && !!r.commit?.at.includes(h as Hook)) : []);
+/** Rules that somebody may buy together with a core Reaction. */
+const addons = (s: State, u: Unit, k: 'dodge' | 'parry' | 'block'): CReact[] => reactors(s, `+${k}`, (r) => r.spec.with === k).filter((x) => x.u === u.id).map((x) => x.r);
+
+/** Is this the event that such a Reaction of `u` waits for, when it protects `forU` (or nobody)? */
+function called(g: G, src: Src | null, r: CReact, u: Unit, forU: Uid, h: string, c: HookCtx): boolean {
+  const s = g.s, k = r.commit;
+  if (!k?.at.includes(h as Hook)) return false;
+  const x: ECtx = { ...ectx(g, evCtx(u.id, c)), src };
+  if (k.who === undefined) { if (c.u >= 0 && c.u !== (forU >= 0 ? forU : u.id)) return false; }
+  else if (c.u < 0 || !relates(s, k.who, u, s.units[c.u]) || (k.within && c.u !== u.id && !SPACE.near(s, u, s.units[c.u], near(k.within(x)), false, false, src))) return false;
+  return !k.if || !!k.if(x);
+}
+/** Could this Source bring the moment to somebody of whom the commitment speaks: its user for what a user does, and those whom it affects for the rest? */
+const concerns = (s: State, src: Src, aff: Uid[], k: NonNullable<CReact['commit']>, u: Unit): boolean => k.at.some((h) => {
+  const own = h === 'baseOne' || /^(attack|dealt|defeat|cast|crit|check)/.test(h), l = own && src.by >= 0 ? [src.by, ...(h.startsWith('check') ? aff : [])] : aff;
+  return l.some((x) => (k.who === undefined ? x === u.id : relates(s, k.who, u, s.units[x])));
+});
+/** The roles in an event, for a Reaction to it: `it` is whom it is about, and `tgt` too unless that is the reacting one, and `by` who caused it. */
+const evCtx = (u: Uid, c: HookCtx): Ctx => ctx({ self: u, it: c.u, tgt: c.u >= 0 && c.u !== u ? c.u : c.tgt ?? c.by ?? -1, by: c.by ?? c.tgt ?? (c.u !== u ? c.u : -1), src: c.src ?? -1, e: c.e });
+/** Does something close this Reaction to them: a rule on themselves (`noUse`), or the attack or effect itself (`barRx`)? */
+function closed(s: State, src: Src, u: Unit, kinds: string[]): boolean {
+  if (asks(s, 'noUse') && mods(s, 'noUse', u.id, { src, tgt: src.by, by: src.by }).some((m) => String(m.m.raw).split(' ').some((k) => k !== 'damage' && kinds.includes(k)))) return true;
+  return src.by >= 0 && asks(s, 'barRx') && mods(s, 'barRx', src.by, { src, tgt: u.id, by: u.id }).some((m) => String(m.m.raw ?? 'all').split(' ').some((k) => k === 'all' || kinds.includes(k)));
+}
 
 /** Set by cast.ts: why a Power cannot be cast now, and its costs. */
-export const CAST: { blocked: (g: G, u: Unit, id: string, item?: number) => string | null; cost: (s: State, u: Unit, p: PowerProfile, item?: number, emp?: number) => { ap: number; nrg: number }; info: (id: string) => PowerProfile } = { blocked: () => 'not loaded', cost: () => ({ ap: 0, nrg: 0 }), info: (id) => D.power(id) };
+export const CAST: { blocked: (g: G, u: Unit, id: string, item?: number, by?: string) => string | null; cost: (s: State, u: Unit, p: PowerProfile, by?: string, emp?: number) => { ap: number; nrg: number }; pool: (s: State, u: Unit, a: CAct) => string[]; info: (id: string) => PowerProfile } = { blocked: () => 'not loaded', cost: () => ({ ap: 0, nrg: 0 }), pool: () => [], info: (id) => D.power(id) };
 /** Set by legal.ts: does this target specification have a legal choice for this user? */
-export const TARGETS: { any: (g: G, u: Unit, specs: any[], c: Ctx) => boolean } = { any: () => true };
+export const TARGETS: { any: (g: G, u: Unit, specs: any[], c: Ctx) => boolean; /** Whom a word names. */ who: (g: G, c: Ctx, w: string) => Uid[] } = { any: () => true, who: () => [] };
+/** Set by attack.ts and cast.ts, by the frame that carries a Source: could it be aimed at `to` in the place of `from` (4.6)? */
+export const SWAP: Record<string, (g: G, v: any, from: Uid, to: Uid) => boolean> = {};
+const swapped = (g: G, src: Src, from: Uid, to: Uid): boolean => { const f = g.s.stack.find((x) => x.v.sid === src.id && SWAP[x.op]); return !f || SWAP[f.op](g, f.v, from, to); };
+/** A rule has kept the Source from this combatant (op `spare`). */
+export const isSpared = (src: Src | null | undefined, u: Uid): boolean => !!(src?.v?.spared as Uid[] | undefined)?.includes(u);
+/** Fires `aimed`, once for everybody whom the Source has chosen or reaches. True when somebody listens: call it again at the same step. */
+export function aim(g: G, src: Src): boolean {
+  if (!g.listens('aimed')) return false;
+  const had = ((src.v ??= {}).aimed ??= [] as any) as Uid[], l = src.aff.filter((x) => !had.includes(x));
+  had.push(...l);
+  for (const u of l) g.fire('aimed', { u, by: src.by, tgt: src.by, src: src.id, e: { kind: src.k } });
+  return l.length > 0;
+}
 
 export const limitKey = (limit: string, path: string): string => `${limit}:${path}`;
 /** What an ability, a Reaction, or an action costs now. `used` collects the modifiers that paying it uses up (`paid`), and `prog` tells them what it does. */
@@ -210,7 +264,7 @@ export function useItems(g: G, u: Unit, l: readonly Item[]): void {
 }
 /** 1055: in their own activation, nobody who is Stunned or Sleeping can spend AP. */
 const dazed = (u: Unit): boolean => u.acting && (hasCond(u, 'stunned') || hasCond(u, 'sleeping'));
-export const affords = (u: Unit, c: { ap: number; nrg: number; hp?: number; luck?: number; items?: readonly Item[] }): boolean => (!c.items?.length || c.items.every((x) => carried(u, x.e) >= (x.q ?? 1))) && freeAp(u) >= c.ap && (c.ap <= 0 || !dazed(u)) && freeNrg(u) >= c.nrg && (!c.hp || u.hp >= c.hp) && (!c.luck || u.luck >= c.luck);
+export const affords = (u: Unit, c: { ap: number; nrg: number; hp?: number; luck?: number; items?: readonly Item[] }, kind = 'other'): boolean => (!c.items?.length || c.items.every((x) => carried(u, x.e) >= (x.q ?? 1))) && freeAp(u, kind) >= c.ap && (c.ap <= 0 || !dazed(u)) && freeNrg(u) >= c.nrg && (!c.hp || u.hp >= c.hp) && (!c.luck || u.luck >= c.luck);
 
 /** Can this melee attack of `u` reach `t` now, ignoring who may react? Set by space.ts. */
 export const REACHES: { melee: (s: State, a: Unit, b: Unit, r: number) => boolean; targetable: (s: State, a: Unit, b: Unit, melee: boolean) => string | null } = { melee: () => false, targetable: () => null };
@@ -245,37 +299,51 @@ function rxLed(s: State, u: Unit, r: CReact): Led {
 /** Uses up what made a Reaction cheaper or dearer: called when it is paid. */
 function payRx(g: G, src: Src, d: Declared): void {
   if (!C.limited.has('costAp') && !C.limited.has('costNrg') && d.ap >= 1) return;
-  const u = g.s.units[d.u], r = C.reacts.get(d.r), used: Applied[] = [];
+  const u = g.s.units[d.u], r = C.reacts.get(d.r), used: Applied[] = [], y = d.v?.plus ? C.reacts.get(String(d.v.plus)) : undefined;
+  if (y) costOf(g, u, y.spec.cost, ctx({ self: u.id, tgt: d.for, by: src.by, src: src.id, ent: y.rule.ent }), 'react', used, y.prog);
   if (!r) baseCost(g.s, u, d.r, src, d.k === 'reflex' ? src.by : d.for, used);
   else if (!r.spec.power) costOf(g, u, r.spec.cost, ctx({ self: u.id, tgt: d.for >= 0 ? d.for : src.aff[0] ?? -1, by: src.by, src: src.id, ent: r.rule.ent }), 'react', used, r.prog);
   paid(g, u, used, src);
 }
+/** What a window asks: `only` narrows whom it concerns, and `now` is the moment that no damaging Source has brought. */
+interface WinArgs { mover?: Uid; reactors?: Uid[]; e?: Record<string, any>; only?: Uid[]; now?: { h: string; c: HookCtx } }
 /** Every legal Reaction of one side to a source, for one window. */
-export function reactOptions(g: G, src: Src, w: Window, side: Side, extra: { mover?: Uid; reactors?: Uid[]; e?: Record<string, any> } = {}): RxOption[] {
-  const s = g.s, out: RxOption[] = [];
+export function reactOptions(g: G, src: Src, w: Window | 'now', side: Side, extra: WinArgs = {}): RxOption[] {
+  const s = g.s, out: RxOption[] = [], aff = extra.only ?? src.aff;
   if (src.noReact || src.cancelled) return out;
   const able = (u: Unit): boolean => u.side === side && !src.reacted.includes(u.id) && canReact(s, u);
   const push = (u: Unit, path: string, forU: Uid, name: string, ap: number, nrg: number, x: Partial<RxOption> = {}): void => { out.push({ id: `${u.id}|${path}|${forU}`, u: u.id, path, for: forU, name, ap, nrg, ent: path, ...x }); };
   const coreCost = (u: Unit, path: string, t: Uid): number => baseCost(s, u, path, src, t);
+  /** The same Reaction with what a rule adds to it for a cost of its own. */
+  const more = (u: Unit, k: 'dodge' | 'parry' | 'block', o: RxOption): void => {
+    for (const r of addons(s, u, k)) {
+      const c = ctx({ self: u.id, tgt: u.id, by: src.by, src: src.id, ent: r.rule.ent });
+      if ((r.spec.limit && spentTrig(s, rxLed(s, u, r), null, r.path)) || (r.if && !r.if({ ...ectx(g, c), src })) || (ofPower({ r: r.rule }) && quelled(s, u))) continue;
+      const x = costOf(g, u, r.spec.cost, c, 'react', undefined, r.prog);
+      if (affords(u, { ...x, ap: x.ap + o.ap }, 'react') && !(r.prog && emptyHanded(s, u, r.prog))) out.push({ ...o, id: `${o.id}+${r.path}`, name: `${o.name}, ${r.name}`, ap: o.ap + x.ap, nrg: x.nrg, plus: r.path });
+    }
+  };
   if (w === 'declare' || w === 'resolve') {
-    for (const id of src.aff) {
+    // Of a use with several separate effects, each is Dodged or Blocked by itself (4487). A forecast has no Source for them yet.
+    if (!src.v?.apart || src.id < 0) for (const id of aff) {
       const u = s.units[id];
       if (!able(u) || src.protectedUnits.includes(id)) continue;
+      const one = (k: 'dodge' | 'parry' | 'block', name: string, ap: number, x: Partial<RxOption> = {}): void => { if (freeAp(u, 'react') < ap) return; push(u, REACT[k], id, name, ap, 0, x); more(u, k, out[out.length - 1]); };
       const physical = src.damaging && src.types.some((t) => PHYSICAL.has(t));
-      if ((physical || (src.damaging && src.types.some((t) => named(s, 'canBlock', id, t, { src, tgt: src.by, by: src.by })))) && mayBlock(s, u) && !hasCond(u, 'prone')) { const ap = coreCost(u, REACT.block, id); if (freeAp(u) >= ap) push(u, REACT.block, id, 'Block', ap, 0); }
-      if (src.harmful && !src.noDodge && src.by >= 0 && src.by !== id && (src.k === 'attack' || src.k === 'power' || src.k === 'scroll' || src.k === 'ability' || src.k === 'item')) { const ap = coreCost(u, REACT.dodge, id); if (freeAp(u) >= ap) push(u, REACT.dodge, id, 'Dodge', ap, 0); }
-      if (physical && src.k === 'attack' && !hasCond(u, 'prone')) for (const p of parryWith(s, u, !src.melee)) { const ap = coreCost(u, REACT.parry, id); if (freeAp(u) >= ap) push(u, REACT.parry, id, p.shield ? 'Parry (Buckler)' : gear(s, u).weapons.length > 1 ? `Parry (${gear(s, u).weapons[p.w].name})` : 'Parry', ap, 0, { id: `${id}|${REACT.parry}:${p.w}|${id}`, w: p.w }); }
+      if ((physical || (src.damaging && src.types.some((t) => named(s, 'canBlock', id, t, { src, tgt: src.by, by: src.by })))) && mayBlock(s, u) && !hasCond(u, 'prone') && !closed(s, src, u, ['block', 'damage'])) one('block', 'Block', coreCost(u, REACT.block, id));
+      if (src.harmful && !src.noDodge && src.by >= 0 && src.by !== id && (src.k === 'attack' || src.k === 'power' || src.k === 'scroll' || src.k === 'ability' || src.k === 'item') && !closed(s, src, u, ['dodge', 'damage'])) one('dodge', 'Dodge', coreCost(u, REACT.dodge, id));
+      if (physical && src.k === 'attack' && !hasCond(u, 'prone') && !closed(s, src, u, ['parry', 'damage'])) for (const p of parryWith(s, u, !src.melee)) one('parry', p.shield ? 'Parry (Buckler)' : gear(s, u).weapons.length > 1 ? `Parry (${gear(s, u).weapons[p.w].name})` : 'Parry', coreCost(u, REACT.parry, id), { id: `${id}|${REACT.parry}:${p.w}|${id}`, w: p.w });
     }
-    if (src.k === 'attack' && src.ranged && !src.viaReaction && src.by >= 0 && s.units[src.by].acting) reflex(s.units[src.by]);
+    if (!extra.only && src.k === 'attack' && src.ranged && !src.viaReaction && src.by >= 0 && s.units[src.by].acting) reflex(s.units[src.by]);
   }
   if (w === 'leave' && extra.mover !== undefined) reflex(s.units[extra.mover]);
   function reflex(foe: Unit): void {
     for (const u of s.units) {
       if (!able(u) || !isEnemy(s, u, foe) || (extra.reactors && !extra.reactors.includes(u.id))) continue;
       if (flag(s, 'noReflex', foe.id, { src, by: u.id }) || flag(s, 'noAttack', u.id, { tgt: foe.id, e: { how: 'melee' } })) continue;
-      if (REACHES.targetable(s, u, foe, true)) continue;
+      if (REACHES.targetable(s, u, foe, true) || closed(s, src, u, ['reflex'])) continue;
       const ap = coreCost(u, REACT.reflex, foe.id);
-      if (freeAp(u) < ap) continue;
+      if (freeAp(u, 'react') < ap) continue;
       const as = attacksOf(s, u).filter((a) => a.how === 'melee' && !(a.w >= 0 && ready(u, a.w)) && REACHES.melee(s, u, foe, reachOf(s, u, a.p)));
       for (const a of as) push(u, REACT.reflex, -1, as.length > 1 ? `Reflex Attack (${a.p.name})` : 'Reflex Attack', ap, 0, { id: `${u.id}|${REACT.reflex}:${a.nat ?? a.w}|-1`, w: a.w, nat: a.nat });
       // Two Light weapons attack together as one attack, for Reactions too (3594).
@@ -284,31 +352,42 @@ export function reactOptions(g: G, src: Src, w: Window, side: Side, extra: { mov
       if (s.rules.freeGear && !as.length && u.kind === 'hero') for (const i of GRIP.melee(s, u)) if (REACHES.melee(s, u, foe, 2)) push(u, REACT.reflex, -1, `Reflex Attack (${u.items[i].name ?? C.name(u.items[i].e)})`, ap, 0, { id: `${u.id}|${REACT.reflex}:g${i}|-1`, grip: i });
     }
   }
-  const cand = w === 'resolve' && src.damaging && candidates(s, 'declare').length ? [...candidates(s, w), ...candidates(s, 'declare')] : candidates(s, w);
+  const cand = w === 'now' ? atMoment(s, extra.now!.h) : w === 'resolve' && src.damaging && candidates(s, 'declare').length ? [...candidates(s, w), ...candidates(s, 'declare').filter((k) => !k.r.on.includes(w))] : candidates(s, w);
+  const seen = src.v?.seen as string[] | undefined;
   for (const k of cand) {
     const u = s.units[k.u];
-    if (!able(u)) continue;
-    const r = k.r, sp = r.spec;
+    if (!able(u) || (extra.reactors && !extra.reactors.includes(k.u))) continue;
+    const r = k.r, sp = r.spec, prot = protects(sp), waits = r.commit;
     if (sp.effect?.k === 'redirect' && sp.effect.to === 'self' && (src.v?.no as Uid[] | undefined)?.includes(u.id)) continue;
-    if (sp.limit && spentTrig(s, rxLed(s, u, r), null, r.path)) continue;
-    if ((sp.limit || k.item !== undefined) && promised(s, u, r.path, k.item)) continue;
+    // Before a Source without damage nobody commits to what may come of it: they answer when it comes (1433, 1435).
+    if (waits && w !== 'now' && BEFORE(w)) { if (!src.damaging || (prot === 'none' && !concerns(s, src, aff, waits, u))) continue; }
+    if (sp.limit === 'source' ? src.rx.some((d) => d.r === r.path) : sp.limit && spentTrig(s, rxLed(s, u, r), null, r.path)) continue;
+    if (closed(s, src, u, [...(r.guards ? ['damage'] : []), ...(sp.effect && /^(dodge|block|parry)$/.test(sp.effect.k) ? [sp.effect.k] : [])])) continue;
+    if ((sp.limit || k.item !== undefined || k.by !== undefined) && promised(s, u, r.path, k.item)) continue;
     if (!k.power && ofPower({ r: r.rule }) && quelled(s, u)) continue;
-    if (k.power && CAST.blocked(g, u, k.power, k.item)) continue;
+    if (k.power && CAST.blocked(g, u, k.power, k.item, k.by)) continue;
     const mk = (forU: Uid): void => {
-      const c = ctx({ self: u.id, tgt: forU >= 0 ? forU : src.aff[0] ?? -1, by: src.by, src: src.id, ent: r.rule.ent, e: extra.e });
+      const id = `${u.id}|${r.path}|${forU}`;
+      if (seen?.some((x) => x.endsWith(`~${id}`) && !x.startsWith(`${w}~`))) return;
+      if (sp.bars && src.reacted.includes(forU)) return;
+      const c = w === 'now' ? evCtx(u.id, extra.now!.c) : ctx({ self: u.id, tgt: forU >= 0 ? forU : aff[0] ?? -1, by: src.by, src: src.id, ent: r.rule.ent, e: extra.e });
       if (r.if && !r.if({ ...ectx(g, c), src })) return;
-      const cost = k.power ? CAST.cost(s, u, CAST.info(k.power), k.item) : costOf(g, u, sp.cost, c, 'react', undefined, r.prog);
-      if (!affords(u, cost)) return;
+      if (w === 'now' ? !called(g, src, r, u, forU, extra.now!.h, extra.now!.c) : w === 'check' && waits?.at.includes('check') && !called(g, src, r, u, forU, 'check', { u: src.by, tgt: src.v?.vs as Uid | undefined, src: src.id, e: extra.e })) return;
+      if (sp.effect?.k === 'redirect' && (src.area || (sp.effect.to === 'self' && (src.tg.includes(u.id) || (sp.effect.legal && !swapped(g, src, forU, u.id)))))) return;
+      const cost = k.power ? CAST.cost(s, u, CAST.info(k.power), k.by) : costOf(g, u, sp.cost, c, 'react', undefined, r.prog);
+      if (!affords(u, cost, 'react')) return;
       if (sp.target && !TARGETS.any(g, u, sp.target, c)) return;
       if (r.prog && emptyHanded(s, u, r.prog)) return;
-      push(u, r.path, forU, r.name, cost.ap, cost.nrg, { item: k.item, ent: r.rule.ent });
+      const label = k.by === undefined ? r.name : `${C.acts.get(k.by)!.name}: ${r.name}`, key = k.by === undefined ? id : `${u.id}|${r.path}@${k.by}|${forU}`, own = { item: k.item, ent: r.rule.ent, ...(k.by === undefined ? {} : { by: k.by }) };
+      push(u, r.path, forU, label, cost.ap, cost.nrg, { ...own, id: key });
+      if (k.power) C.powers.get(k.power)!.spec.emp?.forEach((y, i) => { const m = CAST.cost(s, u, CAST.info(k.power!), k.by, i); if (affords(u, m, 'react')) push(u, r.path, forU, `${label}, ${y.label ?? `Empower ${y.nrg} NRG`}`, m.ap, m.nrg, { ...own, id: `${key}|e${i}`, emp: i }); });
     };
-    const prot = sp.protects ?? (sp.effect && (sp.effect.k === 'cancel' || sp.effect.k === 'reroll' || sp.effect.k === 'none') ? 'none' : sp.effect ? 'self' : 'none');
     if (prot === 'none') mk(-1);
-    else if (prot === 'self') { if (src.aff.includes(u.id) && !src.protectedUnits.includes(u.id)) mk(u.id); } else for (const t of src.aff) { if (src.protectedUnits.includes(t)) continue; const x = s.units[t]; if (sp.who && !relates(s, sp.who === 'self' ? 'self' : sp.who, u, x)) continue; mk(t); }
+    else if (prot === 'self') { if (aff.includes(u.id) && !src.protectedUnits.includes(u.id)) mk(u.id); } else for (const t of aff) { if (prot !== 'watch' && src.protectedUnits.includes(t)) continue; const x = s.units[t]; if (sp.who && !relates(s, sp.who === 'self' ? 'self' : sp.who, u, x)) continue; mk(t); }
   }
   return out;
 }
+const protects = (sp: CReact['spec']): NonNullable<CReact['spec']['protects']> => sp.protects ?? (!sp.effect || sp.effect.k === 'cancel' || sp.effect.k === 'reroll' || sp.effect.k === 'none' ? 'none' : 'self');
 
 /** Pays for a Reaction, or commits its cost. */
 function pay(g: G, u: Unit, ap: number, nrg: number, hold: boolean, why: string): void {
@@ -320,12 +399,14 @@ function pay(g: G, u: Unit, ap: number, nrg: number, hold: boolean, why: string)
 export const ASSAULT: { check: (g: G, u: Unit) => void } = { check: () => {} };
 const assault = (g: G, u: Unit): void => { if (u.kind === 'hero' && u.ap <= 0 && !u.acted && !u.acting) ASSAULT.check(g, u); };
 
-/** The committed Reactions of a source that wait for `when` and concern combatant `u` (any when u is -1). */
-export function waiting(src: Src, when: string, u: Uid): number[] {
+/** The committed Reactions of a source that wait for `when` and for this event (any when it is about nobody). */
+export function waiting(g: G, src: Src, when: string, c: HookCtx): number[] {
   const out: number[] = [];
-  src.rx.forEach((d, i) => { if (d.k !== 'commit' || d.st !== 0) return; const r = C.reacts.get(d.r); if (r?.spec.commit !== when) return; if (u >= 0 && d.for >= 0 ? d.for !== u : u >= 0 && d.u !== u) return; out.push(i); });
+  src.rx.forEach((d, i) => { if (d.k === 'commit' && d.st === 0 && called(g, src, C.reacts.get(d.r)!, g.s.units[d.u], d.for, when, { ...c, src: src.id })) out.push(i); });
   return out;
 }
+/** Keeps for its program what a commitment has waited for. */
+const met = (d: Declared, c: HookCtx): void => { (d.v ??= {}).ev = { u: c.u, tgt: c.tgt ?? null, by: c.by ?? null, e: (c.e ?? null) as any }; };
 /** Is the limited use of this Reaction, the last copy of its item, or the one scroll of the round already committed to another source (1433, 4473)? */
 function promised(s: State, u: Unit, path: string, item?: number): boolean {
   let n = 0, read = 0;
@@ -342,20 +423,32 @@ export function settle(g: G, src: Src, i: number): boolean {
   if (!can) { d.st = 2; g.emit('react.release', { u: d.u, src: src.id, ent: C.reacts.get(d.r)?.rule.ent, why: 'cannot be paid' }); return false; }
   d.st = 1;
   const r = C.reacts.get(d.r)!;
-  if (r.spec.limit) mark(g, rxLed(g.s, u, r), src, d.r, true);
+  if (r.spec.limit && r.spec.limit !== 'source') mark(g, rxLed(g.s, u, r), src, d.r, true);
   payRx(g, src, d);
   pay(g, u, d.ap, d.nrg, false, r.name);
   g.fire('reactionUsed', { u: d.u, src: src.id, e: { r: d.r } });
   return true;
 }
-FORCE.ignored = (g, src, u) => {
-  const i = waiting(src, 'force', u.id).find((x) => settle(g, src, x));
+FORCE.ignored = (g, src, u, e) => {
+  const c = { u: u.id, by: src.by, e }, i = src.rx.length ? waiting(g, src, 'force', c).find((x) => settle(g, src, x)) : undefined;
   if (i === undefined) return false;
+  met(src.rx[i], c);
   g.emit('note', { u: u.id, k: 'immune', why: C.reacts.get(src.rx[i].r)!.name, src: src.id });
+  if (C.reacts.get(src.rx[i].r)!.prog) afterSrc(src, i);
   return true;
 };
+FORCE.due = (g, c) => due(g, 'force', c);
+/** Could somebody answer this moment now, because no damaging Source has made them commit to it before? */
+function due(g: G, h: string, c: HookCtx): boolean {
+  const l = atMoment(g.s, h);
+  if (!l.length) return false;
+  const src = g.srcOpt(c.src);
+  if (src?.damaging || src?.noReact) return false;
+  return l.some((k) => { const u = g.s.units[k.u], p = protects(k.r.spec); return canReact(g.s, u) && (p === 'none' || p === 'self' ? called(g, src, k.r, u, -1, h, c) : c.u >= 0 && called(g, src, k.r, u, c.u, h, c)); });
+}
 /** Releases what was never spent and takes the source off the table. */
 export function closeSrc(g: G, src: Src): void {
+  if (src.by >= 0 && (src.k === 'attack' || src.harmful)) for (const x of g.s.groups) if (x.mild) provoked(g, src, x);
   for (const d of src.rx) if (d.k === 'commit' && d.st === 0) { const u = g.s.units[d.u]; u.apHeld = Math.max(0, u.apHeld - d.ap); u.nrgHeld = Math.max(0, u.nrgHeld - d.nrg); d.st = 2; g.emit('react.release', { u: d.u, src: src.id, ent: C.reacts.get(d.r)?.rule.ent, ap: d.ap, nrg: d.nrg }); }
   const i = g.s.srcs.indexOf(src);
   if (i >= 0) g.s.srcs.splice(i, 1);
@@ -365,10 +458,20 @@ export function closeSrc(g: G, src: Src): void {
   g.emit('src.end', { src: src.id, by: src.by, ent: src.ent });
 }
 
+/** A Monster Group that is at peace with one party becomes hostile to it when the party attacks it (R-237). One that is at peace with everybody waits for its own rule. */
+function provoked(g: G, src: Src, x: GroupState): void {
+  const s = g.s, side = s.units[src.by].side;
+  if (side === 2 || !x.mild![side] || calm(x) || !x.units.some((i) => src.tg.includes(i) || src.aff.includes(i))) return;
+  const m: [Mild, Mild] = side ? [x.mild![0], ''] : ['', x.mild![1]];
+  if (m[0] || m[1]) x.mild = m; else delete x.mild;
+  touch(s); moved(s);
+  g.emit('note', { k: 'text', text: `${x.name}: now hostile to ${s.parties[side]?.name ?? 'the party'}.` });
+}
+
 /* ------------------------------------------------------------------ triggers */
 
 /** Hooks a Knocked Out holder still answers about themselves. */
-const LATE = new Set<Hook>(['zeroBefore', 'zeroAfter', 'wounded', 'died', 'attached', 'removed', 'condGained', 'condEnded', 'damaged', 'lostHp', 'healed', 'roundEnd', 'roundStart', 'battleEnd', 'attackDone', 'defeats', 'treasure']);
+const LATE: ReadonlySet<Hook> = new Set<Hook>(['zeroBefore', 'zeroAfter', 'wounded', 'died', 'attached', 'removed', 'condGained', 'condEnded', 'damaged', 'lostHp', 'healed', 'roundEnd', 'roundStart', 'battleEnd', 'attackDone', 'defeats', 'treasure']);
 /** What the whole Active Party answers: also who left by extraction, was banished, or is Knocked Out (2514, 2562). */
 const PARTYWIDE = new Set<Hook>(['battleEnd', 'treasure']);
 interface Fired { path: string; own: Uid; hold: Uid; side: Side | 3; grp: number; v?: Record<string, number>; rx?: number; /** Its limit, if it has one. */ led?: Led; z?: number; /** Combatant that a round's event reaches through an Aura or a zone. */ su?: Uid; /** The attached rule or the zone that it comes from. */ id?: number; fx?: number; /** The object whose rule it is. */ o?: number }
@@ -484,8 +587,9 @@ function gather(g: G, h: Hook, c: HookCtx, only: boolean, kin: Kin[]): Fired[] {
       const w = t.spec.who, cs = h === 'resolved' ? (c.e?.cells as Sq[] | undefined) : undefined;
       if (cs ? !SPACE.holds(s, en.z, cs) : !subj ? !whole : !(crossing ? crosses(s, h, subj, c.e!.trail as Sq[], (x) => SPACE.inZone(s, x, en.z!), s.zones[en.z].rim) : SPACE.inZone(s, subj, en.z))) continue;
       if (subj && w !== undefined && w !== 'any' && w !== 'self' && en.own >= 0 && !relates(s, w, s.units[en.own], subj)) continue;
+      if (subj && sheltered(s, subj.id, en)) continue;
       if (subj && danger(en)) { if (subj.used[`mv:${en.inst!.id}`] || flag(s, 'ignoreHazard', subj.id, { e: { kind: en.r.name } })) continue; }
-    } else if (subj && ((en.inst?.wx && sheltered(s, subj.id, en.r)) || (ofPower(en) && quelled(s, subj)))) continue;
+    } else if (subj && (sheltered(s, subj.id, en) || (ofPower(en) && quelled(s, subj)))) continue;
     else if (subj && t.who !== 'any' && t.who !== 'self' && en.own >= 0 && !relates(s, t.who, s.units[en.own], subj)) continue;
     // No rule answers the damage that it has dealt itself, however long the way round.
     if (chain?.includes(`${en.u}|${t.prog}`) || barred(s, t, en)) continue;
@@ -511,7 +615,7 @@ function gather(g: G, h: Hook, c: HookCtx, only: boolean, kin: Kin[]): Fired[] {
     if (k) k.f = f;
     out.push(f);
   }
-  if (src && !only) for (const i of waiting(src, h, c.u)) out.push({ path: src.rx[i].r, own: src.rx[i].u, hold: src.rx[i].u, side: s.units[src.rx[i].u].side, grp: 0, rx: i });
+  if (src?.rx.length && !only) for (const i of waiting(g, src, h, c)) out.push({ path: src.rx[i].r, own: src.rx[i].u, hold: src.rx[i].u, side: s.units[src.rx[i].u].side, grp: 0, rx: i });
   return out;
 }
 /** Where an object is: its squares, or that of whoever carries it. */
@@ -546,8 +650,9 @@ const CLOCK = new Set<Hook>(['roundStart', 'roundEnd', 'actStart', 'actEnd', 'mo
 export function listens(s: State, h: Hook): boolean {
   if (hooks(s, h).length) return true;
   if (h === 'roundEnd' || h === 'actEnd' || h === 'actStart' || h === 'roundStart') for (const u of s.units) if (u.cond.length) return true;
-  for (const src of s.srcs) for (const d of src.rx) if (d.k === 'commit' && d.st === 0 && C.reacts.get(d.r)?.spec.commit === h) return true;
-  return false;
+  if (!C.moments.has(h)) return false;
+  for (const src of s.srcs) for (const d of src.rx) if (d.k === 'commit' && d.st === 0 && C.reacts.get(d.r)?.commit?.at.includes(h)) return true;
+  return atMoment(s, h).length > 0;
 }
 
 /** Set by ops.ts: what a program does, read without running it. */
@@ -579,7 +684,7 @@ defOps({
       let nat = adv ? Math.max(...d) : dis ? Math.min(...d) : d[0];
       // Masterwork (3624): once per round, a natural 1 of a Check that the weapon's own rule requires.
       const w = a.e?.with as number | undefined, fine = nat === 1 && m.nat === null && !m.auto && w !== undefined ? gear(s, u).weapons[w] : undefined;
-      if (fine && (fine.traits.includes('masterwork') || fine.quals.includes('qual.w.masterwork')) && !u.used[`round:masterwork:${w}`]) { u.used[`round:masterwork:${w}`] = 1; nat = g.d(20, `${a.why}: ${fine.name}, Masterwork`); d.push(nat); }
+      if (fine && (fine.traits.includes('masterwork') || fine.quals.includes('qual.w.masterwork')) && !u.used[`round:masterwork:${heldAs(u, w!)}`]) { u.used[`round:masterwork:${heldAs(u, w!)}`] = 1; nat = g.d(20, `${a.why}: ${fine.name}, Masterwork`); d.push(nat); }
       const total = nat + m.n;
       const auto = m.auto || m.crit === 0, ok = auto || nat === 20 || (nat !== 1 && total >= (a.tn ?? 12));
       a.r = { ok, nat, total, crit: nat === 20 || m.crit === 0 || (m.crit !== null && nat !== 1 && ok && total >= m.crit), fumble: nat === 1 && !auto, ab, auto };
@@ -611,7 +716,14 @@ defOps({
       }
       case 1:
         if (a.re) { delete a.re; f.v.again = 1; roll(); f.step = 3; return; }
+        if (a.twice && !a.r!.ok) { g.emit('note', { u: a.u, k: 'reroll', why: a.twice, src: a.sid }); delete a.twice; f.v.again = 1; roll(); }
         f.step = 2;
+        // A Check that follows from a damage roll opens nothing: whoever answers it has committed to that before the dice (1433).
+        if (C.moments.has('check') && a.kind !== 'dodge' && a.kind !== 'cast' && g.srcOpt(a.sid)?.damaging && g.srcOpt(a.sid)!.v?.total !== undefined) {
+          const own = g.src(a.sid!), c: HookCtx = { u: a.u, tgt: a.vs, src: own.id, e: { ...checkFacts(a, a.r!.ab!), r: a.r!.ok ? 1 : 0, nat: a.r!.nat, n: a.r!.total } }, i = waiting(g, own, 'check', c).find((x) => settle(g, own, x));
+          if (i !== undefined) { met(own.rx[i], c); g.push('rxrun', { sid: own.id, i }); }
+          return;
+        }
         if (anyReact(s, 'check') && (!a.r!.ok || a.r!.nat === 20)) {
           const src = openSrc(g, { k: 'check', by: a.u, ent: a.ent ?? 'rule.2-3', name: a.why, harmful: false, damaging: false, aff: [a.u, ...(a.vs !== undefined && a.vs >= 0 ? [a.vs] : []), ...(a.aff ?? [])], v: { nat: a.r!.nat, ok: a.r!.ok, kind: a.kind } });
           f.v.csid = src.id;
@@ -670,21 +782,21 @@ defOps({
   window(g, f) {
     const s = g.s, src = g.srcOpt(f.v.sid), ans = take(f);
     if (!src || src.cancelled) return g.pop(0);
-    const w = f.v.w as Window;
-    if (f.step === 0) { src.opened.push(w); f.step = 1; f.v.i = 0; f.v.any = 0; }
+    const w = f.v.w as Window | 'now';
+    if (f.step === 0) { if (w !== 'now' && !f.v.only) src.opened.push(w); f.step = 1; f.v.i = 0; f.v.any = 0; }
     if (Array.isArray(ans)) {
-      if (ans[0] === 'no') f.v.i++;
-      else { f.v.any++; const o = (f.v.last as RxOption[]).find((x) => x.id === ans[0])!; delete f.v.last; g.push('react', { sid: src.id, o, w, e: f.v.e }); return; }
+      if (ans[0] === 'no') { f.v.i++; for (const o of f.v.last as RxOption[]) if ((C.reacts.get(o.path)?.on.length ?? 1) > 1) ((src.v ??= {}).seen ??= [] as any, (src.v.seen as string[]).push(`${w}~${o.u}|${o.path}|${o.for}`)); }
+      else { f.v.any++; const o = (f.v.last as RxOption[]).find((x) => x.id === ans[0])!; delete f.v.last; g.push('react', { sid: src.id, o, w, e: f.v.e, now: f.v.now }); return; }
     }
     const order = sideOrder(s);
     while (f.v.i < order.length) {
       const side = order[f.v.i];
-      const opts = reactOptions(g, src, w, side, { mover: f.v.mover, reactors: f.v.reactors, e: f.v.e });
+      const opts = reactOptions(g, src, w, side, { mover: f.v.mover, reactors: f.v.reactors, e: f.v.e, only: f.v.only, now: f.v.now });
       if (!opts.length) { f.v.i++; continue; }
-      if (!human(side)) { f.v.any++; g.push('react', { sid: src.id, o: opts[g.rd(opts.length, 'which Reaction', opts.map((o) => o.name))], w, e: f.v.e }); return; }
+      if (!human(side)) { f.v.any++; g.push('react', { sid: src.id, o: opts[g.rd(opts.length, 'which Reaction', opts.map((o) => o.name))], w, e: f.v.e, now: f.v.now }); return; }
       f.v.last = opts;
       if (!f.v.told) { f.v.told = 1; g.emit('react.window', { src: src.id, w }); }
-      return g.ask(side, 'react', opts[0].u, src.name, [...opts.map((o): Choice => ({ id: o.id, label: `${o.name}`, u: o.u, cost: { ap: o.ap, nrg: o.nrg }, data: { for: o.for, ent: o.ent } })), { id: 'no', label: 'No Reaction' }], { ent: src.ent, ctx: { sid: src.id, w, by: src.by, aff: [...src.aff], mover: f.v.mover } });
+      return g.ask(side, 'react', opts[0].u, src.name, [...opts.map((o): Choice => ({ id: o.id, label: `${o.name}`, u: o.u, cost: { ap: o.ap, nrg: o.nrg }, data: { for: o.for, ent: o.ent } })), { id: 'no', label: 'No Reaction' }], { ent: src.ent, ctx: { sid: src.id, w, by: src.by, aff: [...((f.v.only as Uid[] | undefined) ?? src.aff)], mover: f.v.mover } });
     }
     g.pop(f.v.any);
   },
@@ -700,17 +812,24 @@ defOps({
         // Choices first: they belong to the declaration.
         if (sp?.target && !f.v.sel) { f.step = 5; g.push('sel', { u: u.id, specs: sp.target, c: ctx({ self: u.id, tgt: o.for, by: src.by, src: src.id, e: f.v.e }), title: o.name, ent: o.ent }); return; }
         src.reacted.push(u.id);
-        if (o.for >= 0 && !src.protectedUnits.includes(o.for)) src.protectedUnits.push(o.for);
-        const hold = !!sp?.commit;
-        if (sp?.limit && !hold) mark(g, rxLed(s, u, r!), src, o.path, true);
+        if (o.for >= 0 && !src.protectedUnits.includes(o.for) && !(sp && protects(sp) === 'watch')) src.protectedUnits.push(o.for);
+        if (sp?.bars && !src.reacted.includes(o.for)) src.reacted.push(o.for);
+        const here = f.v.now as { h: string; c: HookCtx } | undefined, hold = !!r?.commit && !here && !(f.v.w === 'check' && r.commit.at.includes('check')), y = o.plus ? C.reacts.get(o.plus)! : null;
+        if (sp?.limit && sp.limit !== 'source' && !hold) mark(g, rxLed(s, u, r!), src, o.path, true);
+        if (y?.spec.limit && y.spec.limit !== 'source') mark(g, rxLed(s, u, y), src, y.path, true);
         g.emit('react', { u: u.id, src: src.id, ent: o.ent, name: o.name, for: o.for, ap: o.ap, nrg: o.nrg, held: hold });
         const d: Declared = { r: o.path, u: u.id, for: o.for, k: 'mark', st: 0, ap: o.ap, nrg: o.nrg, v: { sel: f.v.sel ?? null } };
         if (o.item !== undefined) d.v!.item = o.item;
+        if (o.emp !== undefined) d.v!.emp = o.emp;
+        if (o.by !== undefined) d.v!.by = o.by;
+        if (o.plus) d.v!.plus = o.plus;
+        if (here) met(d, here.c);
+        if (sp?.effect?.k === 'reduce' && sp.effect.who) { const l = TARGETS.who(g, ctx({ self: u.id, tgt: o.for >= 0 ? o.for : u.id, it: u.id, by: src.by, src: src.id, sel: f.v.sel, ent: o.ent, names: pointOf(f.v.sel) }), sp.effect.who).filter((x) => src.aff.includes(x) && !src.protectedUnits.includes(x)); src.protectedUnits.push(...l); d.v!.list = l; }
         src.rx.push(d);
         const i = src.rx.length - 1;
         if (hold) { d.k = 'commit'; pay(g, u, o.ap, o.nrg, true, o.name); return g.pop(1); }
         // A Reaction Power pays through the casting sequence; everything else pays now.
-        if (sp?.power && !sp.after) { d.k = 'mark'; d.st = 1; f.step = 9; g.push('cast', { u: u.id, p: sp.power, sel: f.v.sel ?? [], item: o.item, rx: { sid: src.id, i, for: o.for } }); return; }
+        if (sp?.power && !sp.after) { d.k = 'mark'; d.st = 1; f.step = 9; g.push('cast', { u: u.id, p: sp.power, sel: f.v.sel ?? [], item: o.item, ...(o.emp !== undefined ? { emp: o.emp } : {}), ...(o.by === undefined ? {} : { by: o.by }), rx: { sid: src.id, i, for: o.for } }); return; }
         if (o.grip !== undefined) { GRIP.take(g, u, o.grip); o.w = u.weapons.findIndex((x) => x.i === o.grip); }
         if (base === REACT.reflex) d.k = 'reflex';
         payRx(g, src, d);
@@ -718,10 +837,10 @@ defOps({
         g.fire('reactionUsed', { u: u.id, src: src.id, e: { r: o.path } });
         if (sp?.after) { d.k = 'after'; afterSrc(src, i); return g.pop(1); }
         if (base) {
-          if (base === REACT.reflex) { d.k = 'reflex'; d.v = { w: o.w ?? -1, nat: o.nat ?? null, ...(o.w2 !== undefined ? { w2: o.w2 } : {}) }; if (f.v.w === 'leave') { d.st = 1; f.step = 9; g.push('attack', { u: u.id, w: o.w ?? -1, ...(o.w2 !== undefined ? { w2: o.w2 } : {}), nat: o.nat, how: 'melee', t: [f.v.e?.mover ?? src.by], reflex: 1, via: 1 }); return; } afterSrc(src, i); return g.pop(1); }
-          if (base === REACT.dodge) { d.k = 'dodge'; if (!src.damaging || src.flat) { d.st = 1; f.step = 6; g.push('check', dodgeArgs(src, u) as any); return; } return g.pop(1); }
-          if (base === REACT.block) { d.k = 'block'; g.fire('blocked', { u: u.id, by: src.by, src: src.id }); return g.pop(1); }
-          if (base === REACT.parry) { d.k = 'parry'; d.v = { w: o.w ?? 0 }; return g.pop(1); }
+          if (base === REACT.reflex) { d.k = 'reflex'; d.v = { ...d.v, w: o.w ?? -1, nat: o.nat ?? null, ...(o.w2 !== undefined ? { w2: o.w2 } : {}) }; if (f.v.w === 'leave') { d.st = 1; f.step = 9; g.push('attack', { u: u.id, w: o.w ?? -1, ...(o.w2 !== undefined ? { w2: o.w2 } : {}), nat: o.nat, how: 'melee', t: [f.v.e?.mover ?? src.by], reflex: 1, via: 1 }); return; } afterSrc(src, i); return g.pop(1); }
+          if (base === REACT.dodge) { d.k = 'dodge'; if (y?.prog && !y.spec.effect) d.v!.then = 1; if (!src.damaging || src.flat) { d.st = 1; f.step = 6; g.push('check', dodgeArgs(src, u) as any); return; } return g.pop(1); }
+          if (base === REACT.block) { d.k = 'block'; if (y?.prog) afterSrc(src, plusProg(src, d)); g.fire('blocked', { u: u.id, by: src.by, src: src.id }); return g.pop(1); }
+          if (base === REACT.parry) { d.k = 'parry'; d.v!.w = o.w ?? 0; return g.pop(1); }
         }
         f.step = 9;
         g.push('rxrun', { sid: src.id, i });
@@ -743,7 +862,7 @@ defOps({
       // It has been paid for, and a Knocked Out Hero is still a legal target (1791).
       if (d.k === 'reflex') { const foe = g.s.units[src.by]; d.st = 1; if (canReact(g.s, u) && onBoard(foe)) g.push('attack', { u: d.u, w: d.v!.w, ...(d.v!.w2 !== undefined ? { w2: d.v!.w2 } : {}), nat: d.v!.nat ?? undefined, how: 'melee', t: [src.by], reflex: 1, via: 1 }); return; }
       const r = C.reacts.get(d.r)!, sp = r.spec;
-      if (sp.power && (d.k === 'commit' || d.k === 'after')) { g.push('cast', { u: d.u, p: sp.power, sel: d.v?.sel ?? [], item: d.v?.item, paid: 1, rx: { sid: src.id, i: f.v.i, for: d.for } }); return; }
+      if (sp.power && (d.k === 'commit' || d.k === 'after')) { g.push('cast', { u: d.u, p: sp.power, sel: d.v?.sel ?? [], item: d.v?.item, ...(d.v?.emp !== undefined ? { emp: d.v.emp } : {}), ...(d.v?.by === undefined ? {} : { by: d.v.by }), paid: 1, rx: { sid: src.id, i: f.v.i, for: d.for } }); return; }
       runEffect(g, src, f.v.i);
       return;
     }
@@ -755,11 +874,43 @@ defOps({
     const src = g.srcOpt(f.v.sid);
     if (!src) return g.drop();
     if (!f.v.r) { f.v.r = 1; riders(g, src); if (g.pending.length) return; }
-    const after = (src.v?.after as number[] | undefined) ?? [];
-    if (f.step < after.length) { g.push('rxrun', { sid: src.id, i: after[f.step++] }); return; }
-    if (!f.v.told && !src.cancelled && src.k !== 'loss' && src.k !== 'check') { f.v.told = 1; if (g.listens('resolved')) { g.fire('resolved', { u: src.by, src: src.id, e: { kind: src.k, cells: touched(g.s, src) } }); return; } }
+    // A Reaction whose Source did no damage that it could reduce does the rest now (1433).
+    const due = src.rx.findIndex((d) => d.v?.todo && d.st < 2);
+    if (due >= 0) { reduced(g, src, due, Number(src.rx[due].v!.cut ?? 0), src.rx[due].for >= 0 ? src.dealt[src.rx[due].for] ?? 0 : 0); return; }
+    const after = (src.v?.after as Late[] | undefined) ?? [];
+    if (f.step < after.length) {
+      const x = after[f.step++];
+      if (typeof x === 'number') g.push('rxrun', { sid: src.id, i: x });
+      else if ('x' in x) g.push('trig', { q: [], h: x.h, c: x.hc, list: [x.x], late: 1 });
+      else if (!x.if || compile(x.if)(ectx(g, x.c))) g.push('prog', { c: x.c, ps: [{ p: x.p, i: 0 }] });
+      return;
+    }
+    if (!f.v.told && !src.cancelled && src.k !== 'loss' && src.k !== 'check') {
+      f.v.told = 1;
+      const loud = g.s.groups.some((x) => !x.awake) && !!(src.v?.tags as string[] | undefined)?.some((t) => t === 'explosion' || t === 'sound'), hook = g.listens('resolved');
+      if (loud || hook) {
+        const cells = touched(g.s, src);
+        if (loud) NOISE.heard(g, cells, src.by);
+        if (hook) g.fire('resolved', { u: src.by, src: src.id, e: { kind: src.k, cells } });
+        return;
+      }
+    }
     closeSrc(g, src);
     g.drop();
+  },
+
+  /** Asks now about what waits for a moment that no damaging Source has brought (1435). Result: how many Reactions were taken. */
+  moment(g, f) {
+    const { h, c } = f.v as { h: string; c: HookCtx };
+    if (f.step === 0) {
+      f.step = 1;
+      let src = g.srcOpt(c.src);
+      if (!src) { src = openSrc(g, { k: 'rule', by: c.by ?? -1, ent: 'rule.4-5', name: c.e?.c ? C.name(`cond.${c.e.c}`) : h === 'force' ? 'Forced movement' : h === 'damaged' || h === 'lostHp' ? 'Damage' : C.name('rule.4-5'), harmful: false, damaging: false, tg: c.u >= 0 ? [c.u] : [], aff: c.u >= 0 ? [c.u] : [] }); f.v.own = src.id; }
+      g.push('window', { sid: src.id, w: 'now', now: { h, c }, only: c.u >= 0 ? [c.u] : [], e: c.e });
+      return;
+    }
+    if (f.step === 1) { f.step = 2; f.v.n = take(f) ?? 0; if (f.v.own !== undefined) { g.push('srcEnd', { sid: f.v.own }); return; } }
+    g.pop(f.v.n);
   },
 
   /** Orders and runs what answers an event (3.6). */
@@ -782,9 +933,13 @@ defOps({
     while (!list || !list.length) {
       const q = f.v.q as { h: Hook; c: HookCtx }[];
       if (!q.length) return g.drop();
-      const e = q.shift()!;
+      const e = q[0] as { h: Hook; c: HookCtx; now?: 1 };
+      if (!e.now && C.moments.has(e.h) && due(g, e.h, e.c)) { e.now = 1; f.v.list = []; g.push('moment', { h: e.h, c: e.c }); return; }
+      q.shift();
       f.v.h = e.h; f.v.c = e.c;
       list = collect(g, e.h, e.c);
+      const own = g.srcOpt(e.c.src);
+      if (own && list.some((x) => C.trigs.get(x.path)?.spec.after)) list = list.filter((x) => { if (x.rx !== undefined || !C.trigs.get(x.path)?.spec.after) return true; afterSrc(own, { h: e.h, hc: e.c, x }); return false; });
       const order = sideOrder(s);
       const rank = (x: Fired): number => (x.side === 3 ? 9999 : order.indexOf(x.side) * 1000 + (x.side === 2 ? x.grp : 0));
       list.sort((a, b) => rank(a) - rank(b));
@@ -803,6 +958,7 @@ defOps({
       list.shift();
       const src = g.srcOpt((f.v.c as HookCtx).src);
       if (!src || !settle(g, src, x.rx)) return;
+      met(src.rx[x.rx], f.v.c);
       if (C.reacts.get(x.path)!.spec.after) afterSrc(src, x.rx); else g.push('rxrun', { sid: src.id, i: x.rx });
       return;
     }
@@ -823,6 +979,7 @@ defOps({
       if (y.z !== undefined && c.u >= 0) s.units[c.u].used[`mv:${y.id}`] = 1;
       if (y.z !== undefined) zoneNames(s, cc, y.id!, !!tr.spec.whole);
       if (y.o !== undefined) objNames(s, cc, y.o, tr);
+      if (f.v.late) { if (y.led && spentTrig(s, y.led, g.srcOpt(c.src), tr.path)) return; cc.late = 1; }
       if (y.led) mark(g, y.led, g.srcOpt(c.src), tr.path, true);
       if (tr.spec.cost && y.hold >= 0) { const u = s.units[y.hold], used: Applied[] = [], k = costOf(g, u, tr.spec.cost, cc, 'trigger', used, tr.prog); if (!affords(u, k)) return; paid(g, u, used, g.srcOpt(c.src)); pay(g, u, k.ap, k.nrg, false, tr.name); useItems(g, u, k.items); if (k.hp) g.push('lose', { u: u.id, n: k.hp, self: 1 }); if (k.luck) u.luck -= k.luck; }
       g.push('prog', { c: cc, ps: [{ p: tr.prog, i: 0 }] });
@@ -830,6 +987,8 @@ defOps({
   },
 });
 
+/** Set by move.ts: an Explosion or a loud effect at these squares wakes the Resting groups within 6" (7626). */
+export const NOISE: { heard: (g: G, cells: Sq[], by: Uid) => void } = { heard: () => {} };
 /** The squares that a Source touched: its area, or else those of everyone it reached, or else its user's. A sound also comes from its user. */
 function touched(s: State, src: Src): Sq[] {
   const cs = [...((src.v?.cells as Sq[] | undefined) ?? [])], loud = !!(src.v?.tags as string[] | undefined)?.some((t) => t === 'sound' || t === 'speech');
@@ -844,21 +1003,43 @@ function riders(g: G, src: Src): void {
   for (const id of (src.v?.blunt as number[] | undefined) ?? []) { const u = s.units[id]; if (!onBoard(u)) continue; if (u.kind !== 'monster' && u.ap > 0) loseAp(g, u, 1, 'blunt Critical Hit'); else if (!ko(u)) addCond(g, u, 'prone', { by: src.by, src, ent: 'rule.5-3' }); }
   for (const id of (src.v?.dodgeFall as number[] | undefined) ?? []) { const u = s.units[id]; if (onBoard(u) && !ko(u)) addCond(g, u, 'prone', { by: -1, ent: REACT.dodge }); }
 }
-export const dodgeArgs = (src: Src, u: Unit): CheckArgs => ({ u: u.id, ab: 'DEX', kind: 'dodge', why: `Dodge (${src.name})`, ent: REACT.dodge, sid: src.id, vs: src.by, cap: 5, against: 'dodge', e: { ent: REACT.dodge, what: whatOf(src.ent, src), resists: src.area ? ['area'] : [], rx: 1 } });
+export const dodgeArgs = (src: Src, u: Unit): CheckArgs => ({ u: u.id, ab: 'DEX', kind: 'dodge', why: `Dodge (${src.name})`, ent: REACT.dodge, sid: src.id, vs: src.by, cap: 5, against: 'dodge', ...twice(src, u), e: { ent: REACT.dodge, what: whatOf(src.ent, src), resists: src.area ? ['area'] : [], rx: 1 } });
+const plusOf = (src: Src, k: Declared['k'], u: Uid): Declared | undefined => src.rx.find((d) => d.k === k && d.u === u && d.v?.plus);
+const twice = (src: Src, u: Unit): { twice?: string } => { const r = C.reacts.get(String(plusOf(src, 'dodge', u.id)?.v!.plus)); return r?.spec.effect?.k === 'reroll' ? { twice: r.name } : {}; };
+/** The program of a rule that was bought together with a core Reaction (ReactSpec.with). */
+export function plusProg(src: Src, d: Declared): { p: string; c: Ctx } { const r = C.reacts.get(String(d.v!.plus))!; return { p: r.prog!, c: ctx({ self: d.u, tgt: src.by, by: src.by, src: src.id, ent: r.rule.ent, rx: 1 }) }; }
+/** What a Parry that has succeeded brings besides its Riposte. */
+export const parryPlus = (src: Src | null, u: Uid): { p: string; c: Ctx } | null => { const d = src && plusOf(src, 'parry', u); return d && C.reacts.get(String(d.v!.plus))?.prog ? plusProg(src, d) : null; };
 export function dodgeResult(g: G, src: Src, u: Unit, r: CheckResult): void {
   src.dodged[u.id] = r.ok ? 1 : 0;
   g.emit('dodge', { u: u.id, by: src.by, src: src.id, ok: r.ok, nat: r.nat });
+  const d = r.ok ? plusOf(src, 'dodge', u.id) : undefined;
+  if (d && C.reacts.get(String(d.v!.plus))?.prog) afterSrc(src, plusProg(src, d));
   if (r.ok) g.fire('dodged', { u: u.id, by: src.by, src: src.id, e: { k: src.k } });
   else if (r.fumble) ((src.v ??= {}).dodgeFall ??= [] as any, (src.v.dodgeFall as number[]).push(u.id));
 }
 
-/** The immediate effect of a Reaction on its source, then its own program. */
-export function runEffect(g: G, src: Src, i: number): void {
+/** The name `point` of a Reaction that chose a place. */
+const pointOf = (sel: any): Record<string, any> => { const at = (sel as { at?: Sq; sq?: Sq[] }[] | undefined)?.map((x) => x.at ?? x.sq?.[0]).find((x) => x !== undefined); return at === undefined ? {} : { point: at }; };
+/** The roles in the program of a Reaction. What it has waited for is `it`, and `tgt` too when it protects nobody. */
+function rxCtx(src: Src, d: Declared, r: CReact, x: Partial<Ctx> = {}): Ctx {
+  const v = d.v ?? {}, ev = v.ev as { u: Uid; tgt: Uid | null; by: Uid | null; e: Record<string, any> | null } | undefined, on = ev && ev.u >= 0 && ev.u !== d.u ? ev.u : -1;
+  return ctx({ self: d.u, tgt: d.for >= 0 && (d.for !== d.u || on < 0) ? d.for : on >= 0 ? on : src.by, by: ev?.by ?? src.by, it: ev ? ev.u : d.for, src: src.id, sel: (v.sel as any[]) ?? undefined, ent: r.rule.ent, rx: 1, names: { ...pointOf(v.sel), ...((v.names as any) ?? {}) }, ...(ev?.e ? { e: ev.e } : {}), ...(v.emp !== undefined ? { emp: Number(v.emp) } : {}), ...(v.fx !== undefined ? { fx: Number(v.fx) } : {}), ...(r.spec.after ? { late: 1 as const } : {}), ...x });
+}
+/** What a Reaction that reduces damage does once the amount is known (1433). */
+export function reduced(g: G, src: Src, i: number, n: number, left: number): void {
+  const d = src.rx[i], r = C.reacts.get(d.r)!;
+  delete d.v!.todo;
+  g.push('prog', { c: rxCtx(src, d, r, { e: { n, left } }), ps: [{ p: r.prog!, i: 0 }] });
+}
+/** The immediate effect of a Reaction on its source, then its own program. `cast`: what the casting of its Power has settled. */
+export function runEffect(g: G, src: Src, i: number, cast?: { names?: Record<string, any>; fx?: number; emp?: number }): void {
   const d = src.rx[i], r = C.reacts.get(d.r)!, sp = r.spec, u = g.s.units[d.u];
-  const c = ctx({ self: d.u, tgt: d.for >= 0 ? d.for : src.by, by: src.by, src: src.id, sel: (d.v?.sel as any[]) ?? undefined, ent: r.rule.ent, rx: 1, ...(sp.after ? { late: 1 as const } : {}) });
   d.st = 1;
+  if (cast) Object.assign((d.v ??= {}), cast);
   const e = sp.effect;
-  if (r.prog) g.push('prog', { c, ps: [{ p: r.prog, i: 0 }] });
+  if (r.prog && e?.k === 'reduce') (d.v ??= {}).todo = 1;
+  else if (r.prog) g.push('prog', { c: rxCtx(src, d, r), ps: [{ p: r.prog, i: 0 }] });
   switch (e?.k) {
     case 'cancel': src.cancelled = true; g.emit('note', { k: 'cancelled', src: src.id, u: d.u, ent: r.rule.ent }); break;
     case 'redirect': {
@@ -866,6 +1047,7 @@ export function runEffect(g: G, src: Src, i: number): void {
       if (to < 0) break;
       const swap = (l: Uid[]): void => { const k = l.indexOf(d.for); if (k >= 0) l[k] = to; else l.push(to); };
       swap(src.tg); swap(src.aff);
+      (src.v ??= {}).redirected = 1;
       if (!src.protectedUnits.includes(to)) src.protectedUnits.push(to);
       g.emit('note', { k: 'redirect', src: src.id, u: d.for, to, ent: r.rule.ent });
       break;

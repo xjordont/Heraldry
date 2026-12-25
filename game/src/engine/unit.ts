@@ -1,12 +1,12 @@
 // One combatant: gear, statistics, permissions, conditions, resources, and attached rules. Nothing here asks a question.
 import { C } from './content.ts';
-import type { G } from './core.ts';
+import type { G, HookCtx } from './core.ts';
 import { dirOf, terrKeyOf } from './geom.ts';
 import { D, type ArmourProfile, type Flat, type Term, type WeaponProfile } from './data.ts';
 import { dice, VOC } from './expr.ts';
 import { whatOf } from './facts.ts';
-import { ability, allied, amount, asks, best, ENDS, entries, flag, gearOff, hasCond, inPlay, maxHp, maxLuck, maxNrg, memo, mods, moved, named, SPACE, spend, spurns, sum, touch, type QCtx } from './query.ts';
-import { NEGATIVE, type CondInst, type CondName, type DmgType, type Expiry, type Obj, type RuleInst, type Side, type SizeCode, type Sq, type Src, type State, type Uid, type Unit, type Until, type Zone } from './types.ts';
+import { ability, allied, amount, asks, best, ENDS, entries, flag, gearOff, hasCond, inPlay, maxHp, maxLuck, maxNrg, memo, mods, moved, named, neutral, SPACE, spend, spurns, sum, touch, type Applied, type QCtx } from './query.ts';
+import { NEGATIVE, type Ability, type CondInst, type CondName, type DmgType, type Expiry, type Obj, type RuleInst, type Side, type SizeCode, type Sq, type Src, type State, type Uid, type Unit, type Until, type Zone } from './types.ts';
 
 /* -------------------------------------------------------------------- gear */
 
@@ -53,7 +53,7 @@ export interface Prof {
   plus: number;
   quals: string[];
   /** Ability added to damage, 'best' for the higher of STR and DEX, or null when the printed damage is complete. */
-  ab: 'STR' | 'DEX' | 'best' | null;
+  ab: Ability | 'best' | null;
   one: boolean;
   two: boolean;
   unarmed: boolean;
@@ -62,9 +62,11 @@ export interface Prof {
 export const UNARMED = 'wpn.unarmed-combat';
 export const hasTrait = (p: { traits: string[] }, t: string): boolean => p.traits.includes(t);
 
+/** Of several abilities the one that adds most, the first among equals. */
+const highest = (s: State, u: Unit, l: readonly Ability[]): Ability => l.reduce((a, b) => (abilityMod(s, u, b) > abilityMod(s, u, a) ? b : a));
 export function profile(s: State, u: Unit, w: number, nat: string | undefined, how: 'melee' | 'ranged' | 'thrown', two = false): Prof {
   if (nat && nat !== UNARMED) {
-    const n = D.nat(nat);
+    const n = D.nat(nat), form = u.form?.id !== undefined && u.nat.includes(nat) ? u.form : undefined;
     const key = `nat|${nat}`;
     const parsed = memo(s, key, () => {
       const terms: Term[] = [], flat: Flat[] = [], more: { f: (c: any) => number; type: DmgType; sign: number }[] = [];
@@ -77,7 +79,7 @@ export function profile(s: State, u: Unit, w: number, nat: string | undefined, h
     });
     const flat = parsed.more.length ? [...parsed.flat, ...parsed.more.map((m) => ({ n: m.f({ s, self: u.id, tgt: -1, by: -1, own: u.id, it: -1, src: null }) * m.sign, type: m.type }))] : parsed.flat;
     const melee = n.kind !== 'ranged' && how === 'melee';
-    return { ent: nat, name: n.name, weapon: -1, nat, dice: parsed.terms, flat, traits: parsed.traits, choice: null, reach: melee ? n.reach : 0, range: melee ? 0 : n.range ?? 0, melee, ranged: !melee, thrown: !!n.thrown && !melee, metal: false, magical: false, plus: 0, quals: [], ab: n.ab ?? null, one: false, two: false, unarmed: false, offhand: false };
+    return { ent: nat, name: n.name, weapon: -1, nat, dice: form?.dice ? parsed.terms.map((t) => ({ ...t, n: t.n * form.dice! })) : parsed.terms, flat, traits: parsed.traits, choice: null, reach: melee ? n.reach : 0, range: melee ? 0 : n.range ?? 0, melee, ranged: !melee, thrown: !!n.thrown && !melee, metal: false, magical: false, plus: 0, quals: [], ab: form?.ab ? highest(s, u, form.ab) : n.ab ?? null, one: false, two: false, unarmed: false, offhand: false };
   }
   const gr = gear(s, u);
   if (nat === UNARMED) {
@@ -110,6 +112,8 @@ export function facts(s: State, u: Unit, p: Prof, light = false): NonNullable<Sr
 export const primaryOf = (u: Unit): number => { const p = u.x?.primary as number | undefined; return p !== undefined && p < u.weapons.length ? p : 0; };
 export const isOffhand = (u: Unit, w: number): boolean => u.weapons.length > 1 && u.weapons[w]?.hands === 1 && w !== primaryOf(u);
 
+/** Under what the uses of a held weapon are counted: its item, wherever it is held, and which half of a pair. */
+export const heldAs = (u: Unit, w: number): string => { const x = u.weapons[w]; return !x ? `w${w}` : x.pair && u.weapons[w - 1]?.i === x.i ? `${x.i}b` : String(x.i); };
 /** Marks an item that has been thrown in this activation and has come back already (4797). */
 export const FLEW = 'turn:flew:';
 /** A thrown weapon is out until its wielder's next activation starts (7.7), and a Reload weapon needs reloading. */
@@ -208,13 +212,26 @@ export function canReact(s: State, u: Unit): boolean {
   if (u.kind === 'hero' || u.kind === 'hireling' || u.kind === 'companion') return true;
   return flag(s, 'canReact', u.id);
 }
-export const freeAp = (u: Unit): number => u.ap - u.apHeld;
+/** AP that nothing holds back. For one kind of action, without those that are meant for others (4539). */
+export const freeAp = (u: Unit, kind?: string): number => u.ap - u.apHeld - (u.purse && kind !== undefined ? u.purse.reduce((n, p) => (p.for && !p.for.split(' ').includes(kind) ? n + p.n : n), 0) : 0);
+/** Takes AP out of the purses first (R-195): those for a few kinds of action before those for all. */
+function unpurse(u: Unit, n: number, kind: string): void {
+  for (const own of [true, false]) u.purse = u.purse!.map((p) => { if (!!p.for !== own || (p.for && !p.for.split(' ').includes(kind))) return p; const k = Math.min(n, p.n); n -= k; return { ...p, n: p.n - k }; });
+  u.purse = u.purse!.filter((p) => p.n > 0);
+  if (!u.purse.length) delete u.purse;
+}
 export const freeNrg = (u: Unit): number => u.nrg - u.nrgHeld;
 export const tags = (u: Unit, t: string): boolean => u.tags.includes(t);
 export const isEnemy = (s: State, a: Unit, b: Unit): boolean => a.id !== b.id && !allied(s, a, b);
-/** An enemy, or something that is no combatant and has HP (15883): what an attack may choose. */
-export const isFoe = (s: State, a: Unit, b: Unit): boolean => a.id !== b.id && (!!b.still || !allied(s, a, b));
-export const isAlly = (s: State, a: Unit, b: Unit): boolean => a.id !== b.id && !a.still && !b.still && allied(s, a, b);
+/** The rule by which somebody of another party decides in place of `u` in this activation of theirs (`soon`: or in the next), about their path, their targets, or the whole of it (mod `steer`). Null: their own side does. */
+export function steered(s: State, u: Unit, what: 'path' | 'targets' | 'attacks', soon = false): Applied | null {
+  if (!(soon || u.acting) || !asks(s, 'steer')) return null;
+  for (const a of mods(s, 'steer', u.id)) { const by = s.units[a.en.own]; if (by && human(by.side) && by.side !== u.side && String(a.m.raw).split(' ').includes(what)) return a; }
+  return null;
+}
+/** An enemy, a Monster that is at peace with them, or something that is no combatant and has HP (15883): what an attack may choose. */
+export const isFoe = (s: State, a: Unit, b: Unit): boolean => a.id !== b.id && (!!b.still || !allied(s, a, b) || neutral(s, a, b));
+export const isAlly = (s: State, a: Unit, b: Unit): boolean => a.id !== b.id && !a.still && !b.still && allied(s, a, b) && !neutral(s, a, b);
 export const units = (s: State, f: (u: Unit) => boolean): Unit[] => s.units.filter((u) => u.at === 'in' && f(u));
 export const enemiesOf = (s: State, u: Unit): Unit[] => units(s, (x) => isEnemy(s, u, x));
 /** Sides in the order of 3.6: Initiative winner, the other party, Monsters; in PvE the resolved phase order. */
@@ -284,7 +301,7 @@ function lastTo(c: CondInst, l: readonly Expiry[]): void {
   if (l.length > 1) c.also = l.slice(1); else delete c.also;
 }
 /** Size with everything that changes it now (633). `u.sz` follows in the frame `resize`. */
-export const sizeNow = (s: State, u: Unit): SizeCode => Math.max(0, Math.min(3, (u.sz0 ?? u.sz) + sum(s, 'size', u.id))) as SizeCode;
+export const sizeNow = (s: State, u: Unit): SizeCode => Math.max(0, Math.min(3, (u.form?.sz ?? u.sz0 ?? u.sz) + sum(s, 'size', u.id))) as SizeCode;
 /** Set by space.ts: the legal footprints among those nearest to the same centre, for this combatant at another Size (633). */
 export const SIZE: { room: (s: State, u: Unit, to: SizeCode) => Sq[] } = { room: (_s, u) => [u.sq] };
 const resizes = (r: string): boolean => !!C.rules.get(r)?.mods.size;
@@ -308,7 +325,10 @@ export function attach(g: G, u: Unit, r: string, own: Uid, exp: Expiry | undefin
 export function detach(g: G, u: Unit, f: (r: RuleInst) => boolean, why = 'ends'): number {
   let n = 0, size = false, air = false;
   for (let i = u.rules.length - 1; i >= 0; i--) if (f(u.rules[i])) { const [r] = u.rules.splice(i, 1); n++; size ||= resizes(r.r); air ||= lifts(r.r); for (const k in u.used) if (k.endsWith(`@${r.id}`)) delete u.used[k]; touch(g.s); g.emit('rule.end', { u: u.id, ent: C.rules.get(r.r)?.ent, name: C.rules.get(r.r)?.name, id: r.id, why }); }
-  if (size && sizeNow(g.s, u) !== u.sz) g.then('resize', { u: u.id });
+  // The form is over: their own body is back, and what came with the form goes.
+  const old = u.form && !u.rules.some((r) => r.id === u.form!.id) ? u.form : undefined;
+  if (old) { Object.assign(u, old.was); delete u.form; u.used['act:unform'] = 1; touch(g.s); detach(g, u, (r) => old.also.includes(r.id), why); }
+  if ((size || old) && sizeNow(g.s, u) !== u.sz) g.then('resize', { u: u.id });
   if (air && u.at === 'in') g.then('ground', { cells: [u.sq] });
   if (n) clampPools(g, u);
   return n;
@@ -332,6 +352,14 @@ export function endZone(g: G, z: Zone, why = 'ends'): void {
   g.emit('zone.end', { id: z.id, name: z.name, why });
   expire(g, { t: 'zone', id: z.id });
 }
+/** A Weather Shift has begun or is over: the areas of the Weather rest as long as it lasts (5315). */
+export function shifted(s: State): void {
+  const off = s.global.some((r) => r.wx === 2);
+  if (!s.zones.some((z) => z.wx && !!z.off !== off)) return;
+  for (const z of s.zones) if (z.wx) { if (off) z.off = true; else delete z.off; }
+  s.terrKey = terrKeyOf(s);
+  touch(s); moved(s);
+}
 /** Ends everything that lasts until moment `m`. */
 /** Set by object.ts: the time of an object is over (13781). */
 export const OBJECTS: { end: (g: G, o: Obj) => void } = { end: () => {} };
@@ -347,12 +375,27 @@ export function expire(g: G, m: Expiry, after?: number): void {
       endCond(g, u, c.c, { why: 'ends' });
     }
     if (u.lock.length) u.lock = u.lock.filter((l) => !ends(l.until, m, after));
+    if (u.purse?.some((p) => ends(p.until, m, after))) {
+      const k = Math.min(u.ap, u.purse.reduce((n, p) => (ends(p.until, m, after) ? n + p.n : n), 0)), l = u.purse.filter((p) => !ends(p.until, m, after));
+      if (l.length) u.purse = l; else delete u.purse;
+      if (k > 0) { u.ap -= k; u.apHeld = Math.min(u.apHeld, u.ap); g.emit('ap', { u: u.id, was: u.ap + k, now: u.ap, why: 'Not spent in time', lost: true }); }
+    }
     for (const w of u.weapons) if (w.coat && ends(w.coat.until, m, after)) { w.coat = null; touch(s); }
     for (const it of u.items) { if (it.coat && ends(it.coat.until, m, after)) delete it.coat; if (it.coat2 && ends(it.coat2.until, m, after)) delete it.coat2; }
   }
   for (const z of [...s.zones]) if (ends(z.until, m, after)) endZone(g, z);
   for (const o of s.objs) if (o.until && !o.gone && ends(o.until, m, after)) OBJECTS.end(g, o);
-  if (s.global.some((r) => ends(r.until, m, after))) { s.global = s.global.filter((r) => { const x = ends(r.until, m, after); if (x) g.emit('rule.end', { u: -1, ent: C.rules.get(r.r)?.ent, name: C.rules.get(r.r)?.name, id: r.id }); return !x; }); touch(s); }
+  if (s.global.some((r) => ends(r.until, m, after))) { s.global = s.global.filter((r) => { const x = ends(r.until, m, after); if (x) g.emit('rule.end', { u: -1, ent: C.rules.get(r.r)?.ent, name: C.rules.get(r.r)?.name, id: r.id }); return !x; }); touch(s); shifted(s); }
+  for (const p of s.parties) if (p?.rules?.some((r) => ends(r.until, m, after))) unhold(g, p.side, (r) => ends(r.until, m, after));
+}
+/** Ends rules that a party holds, or, without a side, rules of the whole battle. The Weather is not for this. */
+export function unhold(g: G, side: Side | null, f: (r: RuleInst) => boolean, why?: string): void {
+  const s = g.s, p = side === null ? null : s.parties[side], keep: RuleInst[] = [], out: RuleInst[] = [];
+  for (const r of p ? p.rules ?? [] : s.global) (r.wx === undefined && f(r) ? out : keep).push(r);
+  if (!out.length) return;
+  if (p) p.rules = keep; else s.global = keep;
+  touch(s);
+  for (const r of out) g.emit('rule.end', { u: -1, ...(p ? { side: p.side } : {}), ent: C.rules.get(r.r)?.ent, name: C.rules.get(r.r)?.name, id: r.id, ...(why ? { why } : {}) });
 }
 
 /** A granted rule, a zone, or a rule for everyone that has been used up. What somebody has for good stays, and its count with it. */
@@ -361,7 +404,8 @@ ENDS.inst = (g, w, id, zone) => {
   if (zone) { const z = s.zones.find((x) => x.id === id); if (z) endZone(g, z, 'used up'); return; }
   if (w >= 0) { detach(g, s.units[w], (r) => r.id === id && !!r.until, 'used up'); return; }
   const r = s.global.find((x) => x.id === id && x.until);
-  if (r) { s.global = s.global.filter((x) => x !== r); touch(s); g.emit('rule.end', { u: -1, ent: C.rules.get(r.r)?.ent, name: C.rules.get(r.r)?.name, id, why: 'used up' }); }
+  if (r) { s.global = s.global.filter((x) => x !== r); touch(s); shifted(s); g.emit('rule.end', { u: -1, ent: C.rules.get(r.r)?.ent, name: C.rules.get(r.r)?.name, id, why: 'used up' }); }
+  else for (const p of s.parties) if (p?.rules?.some((x) => x.id === id && x.until)) unhold(g, p.side, (x) => x.id === id, 'used up');
 };
 
 /** Puts a coating on the weapon that is item `i` of a combatant, in place of an older one. It lasts to the end of the round, unless `o` says otherwise (7.14.1). Of a pair, the weapon that has none is coated first. */
@@ -389,12 +433,17 @@ const BOSS_SUB: ReadonlySet<CondName> = new Set<CondName>(['stunned', 'sleeping'
 const BOSS_IMMUNE: ReadonlySet<CondName> = new Set<CondName>([...BOSS_SUB, 'silenced', 'frightened']);
 export const cond = (u: Unit, c: CondName): CondInst | undefined => u.cond.find((x) => x.c === c);
 
+/** The forced movement that a condition comes with: `fall`, or `push`, `pull`, or `slide` when the same Source moved them (915, 4859, 11981). */
+const swept = (u: Unit, ent: string | undefined, src: Src | null | undefined): string => {
+  const mv = u.x?.force as { k: string; sid: number } | undefined;
+  return mv && (mv.k === 'fall' ? ent === 'rule.4-4-10' : !!src && src.id >= 0 && mv.sid === src.id) ? mv.k : '';
+};
 /** Why a condition would not take hold, or null. */
 export function condBlocked(s: State, u: Unit, c: CondName, by: Uid, src?: Src | null, ent?: string): string | null {
   if (c === 'knockedOut') return null;
   if (u.still) return 'It is no combatant';
   if (u.mon?.boss && BOSS_IMMUNE.has(c)) return 'Immune';
-  const e = { c, ent, what: whatOf(ent, src ?? null) };
+  const e = { c, ent, what: whatOf(ent, src ?? null), how: swept(u, ent, src) };
   if (src?.ward.includes(u.id) && c !== 'hidden' && c !== 'invisible') return 'Resist Power';
   if (named(s, 'condImmune', u.id, c, { src, by, e })) return 'Immune';
   if (c === 'prone' && (flag(s, 'noProne', u.id, { src, by, e }) || (swimming(s, u)))) return 'cannot be Prone';
@@ -408,7 +457,7 @@ export const swimming = (s: State, u: Unit): boolean => WATER.swimming(s, u);
 export const inWater = (s: State, u: Unit): boolean => WATER.any(s, u);
 
 /** Set by flow.ts: does a Reaction committed against forced movement and Prone answer this source now (1433)? It is paid for with the question. */
-export const FORCE: { ignored: (g: G, src: Src, u: Unit) => boolean } = { ignored: () => false };
+export const FORCE: { ignored: (g: G, src: Src, u: Unit, e?: Record<string, any>) => boolean; /** Would somebody answer it at this very moment, because no damaging Source has made them commit to it (1435)? `moment` then asks. */ due: (g: G, c: HookCtx) => boolean } = { ignored: () => false, due: () => false };
 /** The way a combatant goes in the middle of a movement of its own (915): that of the step which something has interrupted, or else of the last one. -1 when it goes nowhere. */
 function heading(s: State, u: Unit): number {
   for (let i = s.stack.length - 1; i >= 0; i--) {
@@ -432,7 +481,7 @@ export function addCond(g: G, u: Unit, c: CondName, o: { by?: Uid; d?: number; u
   if (no) { g.emit('note', { u: u.id, c, why: no, k: 'immune', src: o.src?.id }); return false; }
   const exp = o.until ?? (TIMED.has(c) ? ({ t: 'actEnd', u: u.id, n: u.acts + 1 } as Expiry) : undefined);
   const old = cond(u, c);
-  if (c === 'prone' && !old && o.src && FORCE.ignored(g, o.src, u)) return false;
+  if (c === 'prone' && !old && o.src && FORCE.ignored(g, o.src, u, { kind: 'prone', ent: o.ent })) return false;
   if (old) {
     lastTo(old, later(endsOf(old), exp ? [exp] : []));
     if (o.d !== undefined && o.d > (old.d ?? 0)) old.d = o.d;
@@ -446,12 +495,10 @@ export function addCond(g: G, u: Unit, c: CondName, o: { by?: Uid; d?: number; u
   if (o.of !== undefined) inst.of = o.of;
   u.cond.push(inst);
   g.emit('cond', { u: u.id, by, c, d: o.d, until: exp, ent: o.ent, src: o.src?.id });
-  // Prone because of a fall, or because the same Source pushed, pulled, or slid them (915, 11981).
-  const mv = c === 'prone' ? (u.x?.force as { dir: number; k: string; sid: number } | undefined) : undefined;
-  const how = mv && (mv.k === 'fall' ? o.ent === 'rule.4-4-10' : !!o.src && mv.sid === o.src.id) ? mv.k : '';
+  const how = swept(u, o.ent, o.src);
   g.fire('condGained', { u: u.id, by, src: o.src?.id, e: { c, ent: o.ent, what: whatOf(o.ent, o.src ?? null), how } });
   if (c === 'prone' || c === 'hidden' || c === 'knockedOut') moved(s);
-  if (c === 'prone' && !o.calm && u.at === 'in' && WATER.slick(s, u)) g.then('slip', { u: u.id, by, dir: o.dir !== undefined && o.dir >= 0 ? o.dir : how && how !== 'fall' ? mv!.dir : heading(s, u) });
+  if (c === 'prone' && !o.calm && u.at === 'in' && WATER.slick(s, u)) g.then('slip', { u: u.id, by, dir: o.dir !== undefined && o.dir >= 0 ? o.dir : how && how !== 'fall' ? (u.x!.force as { dir: number }).dir : heading(s, u) });
   if (c === 'sleeping' && !hasCond(u, 'prone')) addCond(g, u, 'prone', { by, ent: o.ent, src: o.src });
   if (c === 'invisible' || c === 'hidden') touch(s);
   return true;
@@ -488,6 +535,7 @@ export function spendAp(g: G, u: Unit, n: number, why: string, kind = 'other'): 
   if (n <= 0) return;
   const was = u.ap;
   u.ap = Math.max(0, u.ap - n);
+  if (u.purse) unpurse(u, was - u.ap, kind);
   if (u.acting) { u.spentAp += was - u.ap; const k = `act:ap:${kind}`; u.used[k] = (u.used[k] ?? 0) + was - u.ap; }
   g.emit('ap', { u: u.id, was, now: u.ap, why });
   g.fire('apSpent', { u: u.id, e: { n: was - u.ap, kind } });

@@ -8,7 +8,7 @@ import { lookCtx } from '../../src/engine/target.ts';
 import { moverOf } from '../../src/engine/move.ts';
 import { verifyPath, type Mover } from '../../src/engine/path.ts';
 import { placeAt } from '../../src/engine/place.ts';
-import { G2, occ } from '../../src/engine/space.ts';
+import { G2, losToSq, occ } from '../../src/engine/space.ts';
 import { speed } from '../../src/engine/unit.ts';
 import { nav, toward } from '../../src/monsters/route.ts';
 import { CAUSE, TAG, type ActSpec, type CauseName, type Op, type PowerSpec, type RuleSpec, type TagName, type TerrainPatch } from '../../src/engine/types.ts';
@@ -52,6 +52,7 @@ beforeAll(async () => { await ready(); });
 describe('runs toward a target, and which movement it was', () => {
   // 2802: a melee attack after using Move to move at least 3" in a straight line toward the target deals 2 more damage.
   const CHARGE: RuleSpec = { mods: [{ q: 'dmg', v: 2, if: "atk.melee && run(self, tgt, 'act') >= 3" }] };
+  // classes.12, heroes.10, monsters.3, monsters.4 (e('run'))
   it("run(self, tgt, 'act') is the longest straight run toward the target with the Move action (2802, 3002, 3231, 3235, 2626)", () => {
     const t = put(['A.....B', '', '', '....C'], { A: hero({ ap: 3, spd: 12, rules: [rule('Reckless Charge', CHARGE)] }), B: foe(), C: foe() }).start('A').move(5, 0);
     expect(says(t, "run(self, tgt, 'act')", 'A', 'B')).toBe(5);
@@ -71,6 +72,7 @@ describe('runs toward a target, and which movement it was', () => {
     const s = put(['A.B'], { A: hero({ ap: 3 }), B: foe() }).start('A').shift(1, 0);
     expect(says(s, 'run(self, tgt)', 'A', 'B')).toBe(0);
   });
+  // heroes.9
   it('moveStart, moveStep, and moveEnd tell the action from granted movement, and a finished path from one that was cut short (2273)', () => {
     // 2273: once per round, after completing a Move, Shift 1".
     const grace = rule('Elven Grace', { on: [{ at: 'moveEnd', if: "e('act') && e('done') && kind != 'shift'", once: 'round', do: [{ op: 'shift', who: 'self', d: 1 }] }] });
@@ -111,6 +113,7 @@ describe('runs toward a target, and which movement it was', () => {
     expect(go(['A.c....'], 4)).toBe(1);
     expect(go(['A......'], 4)).toBe(0);
   });
+  // monsters.4
   it("moveEnd gives the longest straight run and the last square left, and counts per movement (9163, R-175)", () => {
     // 9163: moving at least 4" in a straight line leaves a hazard on the last square that the Monster leaves.
     const ember = rule('Ember Trail', { on: [{ at: 'moveEnd', if: "e('run') >= 4", do: [{ op: 'zone', at: '$left', name: 'Embers', hazard: true, rule: { on: [{ at: 'enters', who: 'any', do: [{ op: 'damage', to: 'self', roll: '1d4', type: 'fire' }] }] }, until: 'roundEnd' }] }] });
@@ -121,6 +124,7 @@ describe('runs toward a target, and which movement it was', () => {
     // 3" east and then 3" south: no run of 4".
     expect(go(3, 3, [3, 0]).s.zones).toEqual([]);
   });
+  // gear.32
   it("e('jump') is the longest jump of the movement (4865)", () => {
     // 4865: jump up to 10" without a Check. After jumping at least 4", the next melee attack this round deals 3 more damage.
     const boots = rule('Boots of the Limitless Leap', { mods: [{ q: 'jumpFree', v: 10 }], on: [{ at: 'moveEnd', if: "e('jump') >= 4", do: [{ op: 'grant', to: 'self', until: 'roundEnd', rule: { name: 'Limitless Leap', mods: [{ q: 'dmg', v: 3, if: 'atk.melee', once: 'next' }] } }] }] });
@@ -134,6 +138,7 @@ describe('runs toward a target, and which movement it was', () => {
 describe('forced movement', () => {
   const PUSH = (d: number, x: One = {}): Op[] => [{ op: 'push', to: 'tgt', d, ...x } as Op];
   const line = (a: One = {}, b: One = {}, rows = ['.....AB..........']): Table => put(rows, { A: hero(a), B: foe(b) });
+  // gear.9
   it('forcedOn changes the distance for whoever is moved, never below 0 (4717, 4726, 4850)', () => {
     const less = rule('Stormwrack Plate', { mods: [{ q: 'forcedOn', v: -1, if: 'enemy(self, by)' }] });
     expect(at(on(line({}, { rules: [less] }), 'A', 'B', PUSH(3)), 'B')).toEqual([8, 0]);
@@ -144,6 +149,7 @@ describe('forced movement', () => {
     // "Enemy forced movement": what an ally does goes the whole way.
     expect(at(on(put(['.....AB...'], { A: hero(), B: hero({ rules: [less] }) }), 'A', 'B', PUSH(3)), 'B')).toEqual([9, 0]);
   });
+  // gear.9
   it('forcedBy changes it for whoever moves somebody, and e(ent) names the universal Push (4833)', () => {
     const gloves = rule('Deadhand Gauntlets', { mods: [{ q: 'forcedBy', v: 1, if: "e('ent') == 'act.push'" }, { q: 'tripSize', v: 1 }] });
     const go = (r: string[]): [number, number] => at(line({ ap: 3, plain: [2, 0, 0, 0], rules: r }).start('A').dice([20, 19], [20, 18]).act('push', 'B'), 'B');
@@ -152,6 +158,7 @@ describe('forced movement', () => {
     // A Push of an ability is not the universal action.
     expect(at(on(line({ rules: [gloves] }), 'A', 'B', PUSH(3)), 'B')).toEqual([9, 0]);
   });
+  // classes.27
   it("forcedBy with type 'may' lets its maker choose up to so much more (3079)", () => {
     const tk = rule('Master Telekinetic', { mods: [{ q: 'forcedBy', v: 4, type: 'may' }] });
     const t = line({ rules: [tk] }), u = line({ rules: [tk] }), v = line({ rules: [tk] });
@@ -164,12 +171,14 @@ describe('forced movement', () => {
     expect(at(on(u.say('East, 5'), 'A', 'B', PUSH(2)), 'B')).toEqual([11, 0]);
     expect(at(on(v.say('East, 2'), 'A', 'B', PUSH(2)), 'B')).toEqual([8, 0]);
   });
+  // powers-2.18
   it('a global forcedOn reaches everybody (7112)', () => {
     const wind = rule('Galefront', { mods: [{ q: 'forcedOn', v: 2, if: "kind == 'push'" }] });
     const go = (k: 'push' | 'slide'): [number, number] => { const t = line().set((s) => { s.global.push({ id: s.nextId++, r: wind, own: -1, d: { k: 'forever' } } as never); }); return at(on(t.say('East,'), 'A', 'B', [{ op: k, to: 'tgt', d: 2 }]), 'B'); };
     expect(go('push')).toEqual([10, 0]);
     expect(go('slide')).toEqual([8, 0]);
   });
+  // consumables.28
   it('upTo: the controller chooses how far, or not at all, in one straight run (4395, 4443, 4541, 4577, R-108)', () => {
     const t = line();
     t.stop = true;
@@ -187,6 +196,7 @@ describe('forced movement', () => {
     on(all, 'A', 'B', [{ op: 'slide', to: 'tgt', d: 3 }]);
     expect(all.ask!.options.filter((o) => o.label.startsWith('East,'))).toHaveLength(1);
   });
+  // heroes.29
   it("collided says how, by what, and in which direction (2622, R-153)", () => {
     const vicious = rule('Vicious', { on: [{ at: 'collided', who: 'any', if: "same(by, self) && e('ent') == 'act.push'", do: [{ op: 'lose', to: 'it', roll: '1' }] }] });
     const rows = ['.....AB#...', '#######'];
@@ -197,6 +207,7 @@ describe('forced movement', () => {
     expect(other.evs('collision')).toHaveLength(1);
     expect(other.evs('hploss').filter((e) => e.u === 1 && e.asked === 1)).toHaveLength(0);
   });
+  // scenarios.36
   it("slide { dir: '$d' } takes a 1d8 rolled once for everybody (11991)", () => {
     const t = put(['.....', '..A.B..'], { A: foe(), B: foe() }).dice([8, 5], [3, 2], [3, 1]);
     run(t, '', [{ op: 'set', key: 'd', v: '1d8' }, { op: 'each', of: 'any', do: [{ op: 'set', key: 'far', v: '1d3' }, { op: 'slide', to: 'it', d: '$far', dir: '$d' }] }]);
@@ -221,6 +232,7 @@ describe('forced movement', () => {
 
 describe('what a mover may ignore', () => {
   const one = (r: string[], rows: string[], x: One = {}): Table => put(rows, { A: hero({ ap: 3, spd: 16, rules: r, ...x }) }).start('A');
+  // classes.40, heroes.19, monsters.37
   it('ignoreTerrain takes several words, each for what it names (2920, 2442, 7743, 7727, 7751, 8492, 10382)', () => {
     const trail = rule('Trailblazer', { mods: [{ q: 'ignoreTerrain', v: 'natural weather' }] }), storm = rule('Stormbound', { mods: [{ q: 'ignoreTerrain', v: 'wind rain ice shallow' }] });
     const ice = rule('Ice Glide', { mods: [{ q: 'ignoreTerrain', v: 'ice' }] }), stride = rule('Forest Stride', { mods: [{ q: 'ignoreTerrain' }] });
@@ -232,16 +244,23 @@ describe('what a mover may ignore', () => {
     expect([go([ice], 'n'), go([ice], '.', 'ice'), go([ice], '.', 'rain')]).toEqual([5, 3, 5]);
     expect([go([stride], 'd'), go([stride], 'n'), go([stride], '.', 'rain')]).toEqual([3, 3, 3]);
   });
+  it('natural ground on which a Power has laid Difficult Terrain is magical, and is not ignored (2920, classes.40)', () => {
+    const trail = rule('Trailblazer', { mods: [{ q: 'ignoreTerrain', v: 'natural weather' }] });
+    const go = (cell: string, ent: string): number | string => { const t = one([trail], [`A${cell}${cell}..`]); if (ent) run(t, '', [{ op: 'zone', at: 'map', name: 'Laid', until: 'adventure', terrain: { tags: ['difficult'] } }], {}, ent); return costs(t, 'A', row(0, 3)); };
+    expect([go('n', ''), go('n', 'pow.druidic.voc-movement-1'), go('.', 'pow.druidic.voc-movement-2'), go('.', 'wea.voc-movement.mud')]).toEqual([3, 6, 6, 3]);
+  });
   it("Ice Glide takes away the Checks on ice, and on no other Slippery Terrain (7743)", () => {
     const ice = rule('Ice Glide', { mods: [{ q: 'ignoreTerrain', v: 'ice' }] });
     const go = (r: string[], cause: CauseName[]): number => { const t = one(r, ['A....']); paint(t, box(1, 0, 3, 3), ['slippery'], cause).dice([20, 19], [20, 19], [20, 19]).move(4, 0); return t.evs('check').length; };
     expect([go([], ['ice']), go([ice], ['ice']), go([ice], [])]).toEqual([1, 0, 1]);
   });
+  // heroes.19
   it('Slippery Terrain made by rain, ice, or water is nothing to a Stormbound, and any other is (2442)', () => {
     const storm = rule('Stormbound', { mods: [{ q: 'ignoreTerrain', v: 'wind rain ice shallow' }] });
     const go = (cause: CauseName[]): number => { const t = one([storm], ['A....']); paint(t, box(1, 0, 3, 3), ['slippery'], cause).dice([20, 19], [20, 19], [20, 19]).move(4, 0); return t.evs('check').length; };
     expect([go(['rain']), go(['ice']), go(['water']), go([])]).toEqual([0, 0, 0, 1]);
   });
+  // heroes.20, gear.11
   it('waive: the first inches of additional cost in each Move, and none in a Shift or a granted movement (2474, 4695, 4847, 2622)', () => {
     const targe = rule('Vanguard\'s Targe', { mods: [{ q: 'waive', v: 1 }] }), boots = rule('Boots of the Infinite Gale', { mods: [{ q: 'waive', v: 2 }] });
     const rows = ['Addd..'];
@@ -256,6 +275,7 @@ describe('what a mover may ignore', () => {
     run(g, 'A', [{ op: 'move', who: 'self', d: 2, dir: '3', must: true }]);
     expect(at(g, 'A')).toEqual([1, 0]);
   });
+  // classes.40
   it("waive with 'natural act' counts natural and weather-made terrain, once in an activation (2920)", () => {
     const aura = rule('Trailblazer beside', { aura: [{ r: 1, who: 'ally', mods: [{ q: 'waive', v: 1, type: 'natural act', if: 'adj(self, own)' }] }] });
     const T = (cell: string): Table => put([`A${cell}${cell}.....`, 'B.......'], { A: hero({ ap: 3, spd: 16 }), B: hero({ rules: [aura] }) }).start('A');
@@ -264,6 +284,7 @@ describe('what a mover may ignore', () => {
     expect(t.u('A').used['act:waive']).toBe(2);
     expect(costs(t, 'A', [[2, 0], [3, 0]])).toBe(3);
   });
+  // monsters.17
   it('allDifficult: every square costs 1" more, and no more than that, on the ground (10337, 10482, R-180)', () => {
     const law = rule('Aura of Frozen Law', { aura: [{ r: 4, who: 'enemy', area: true, mods: [{ q: 'allDifficult' }] }] });
     const T = (x: One = {}): Table => put(['A..d....', '........', '...B....'], { A: hero({ ap: 3, spd: 16, ...x }), B: foe({ rules: [law] }) }).start('A');
@@ -281,6 +302,7 @@ describe('what a mover may ignore', () => {
 });
 
 describe('who may not move, and where', () => {
+  // consumables.9, gear.23
   it('noMove and noTeleport ask whether something granted the movement (4345, 4397, 4763)', () => {
     // 4397: no movement or teleport through a Talent, Power, or item. The Move and Shift actions, and forced movement, are unaffected.
     const oil = rule('Hollowheart Oil', { mods: [{ q: 'noMove', if: "e('granted')" }, { q: 'noTeleport' }] });
@@ -299,6 +321,7 @@ describe('who may not move, and where', () => {
     expect(run(u, 'A', jump).ask?.point).toBe('square');
     expect(at(run(T([oil]), 'A', [{ op: 'slide', to: 'self', d: 2, dir: '3' }]), 'A')).toEqual([2, 0]);
   });
+  // consumables.9
   it('noShift, noForced, and noMove can turn away what an ally does (4345, 4361)', () => {
     const venom = rule('Seastrider Venom', { mods: [{ q: 'noShift' }, { q: 'noForced', if: 'ally(self, by)' }, { q: 'custom', if: "e('k') == 'noAllyMove'" }] });
     const T = (r: string[], side = 0): Table => put(['AB........'], { A: hero(side ? { side } : {}), B: hero({ ap: 3, rules: r }) });
@@ -311,6 +334,7 @@ describe('who may not move, and where', () => {
     expect(buttons(t)).toContain('move');
     expect(buttons(t)).not.toContain('shift');
   });
+  // powers-2.8
   it('noTeleport asks who teleports them (7274, 7381)', () => {
     const chain = rule('Chain Anchor', { mods: [{ q: 'noTeleport' }, { q: 'noForced' }] }), t = put(['A.B.......'], { A: hero(), B: foe({ rules: [chain] }) });
     t.stop = true;
@@ -320,6 +344,7 @@ describe('who may not move, and where', () => {
     u.stop = true;
     expect(on(u, 'A', 'B', [{ op: 'teleport', who: 'tgt', d: 6 }]).ask?.point).toBe('square');
   });
+  // consumables.10, powers-1.20
   it('shun: no step ends closer to those whom it names (4501, 6006, R-109)', () => {
     const scroll = rule('Expeditious Retreat', { mods: [{ q: 'speed', v: 3 }, { q: 'shun', if: 'enemy(self, tgt)' }] });
     const t = put(['C...A....B', '..........', '..........', '..........'], { A: hero({ ap: 3, rules: [scroll] }), B: foe(), C: hero() }).start('A');
@@ -335,6 +360,7 @@ describe('who may not move, and where', () => {
     expect(l).toContain(t.sq(2, 0));
     expect(l).not.toContain(t.sq(6, 0));
   });
+  // monsters.25
   it("shun with same(tgt, own): not closer to whoever made the rule (8860)", () => {
     const word: Op[] = [{ op: 'shift', who: 'tgt', d: 3, away: 'self', straight: true, must: true }, { op: 'grant', to: 'tgt', until: 'roundEnd', rule: { name: 'Compelling Word', mods: [{ q: 'shun', if: 'same(tgt, own)' }] } }];
     const t = on(put(['.....AB.......', '..............', 'C.............'], { A: foe(), B: hero({ ap: 3 }), C: foe() }), 'A', 'B', word).start('B');
@@ -343,6 +369,7 @@ describe('who may not move, and where', () => {
     // It says nothing of C, who is as far away on the same side.
     expect(costs(put(['.....AB.......', '..............', 'C.............'], { A: foe(), B: hero({ ap: 3 }), C: foe() }).start('B'), 'B', [[6, 1]])).toBe(1);
   });
+  // scenarios.34
   it('leash: not farther than so many inches from its maker, an object, a mark, or a saved place (12882, 13276, 13921, 14289)', () => {
     const heart = rule('Bound to Heart', { mods: [{ q: 'leash', v: 3, type: 'obj:heart' }] });
     const T = (r: string[], x = 0): Table => { const t = put(['A.........'], { A: hero({ ap: 3, spd: 12, rules: r }) }); t.set((s) => { s.objs.push({ id: 0, kind: 'site', key: 'heart', name: 'Heart of Shadow', sq: t.sq(x, 0), z: 0, held: -1, acts: [], x: { pass: true } } as never); }); return t.start('A'); };
@@ -363,6 +390,13 @@ describe('who may not move, and where', () => {
     const b = put(['A.B.......'], { A: hero({ rules: [near.r] }), B: foe({ ap: 3 }) }).start('A').act(near.go, 'B');
     expect([costs(b, 'B', [[1, 1], [0, 1]]), typeof costs(b, 'B', [[3, 0]])]).toEqual([2.5, 'string']);
   });
+  it('leash to an object goes by the Hero who carries it (14289, scenarios.34)', () => {
+    const bound = rule('Bound to Reliquary', { mods: [{ q: 'leash', v: 3, type: 'obj:reliquary' }] });
+    const t = put(['A.B.......'], { A: foe({ ap: 3, spd: 24, rules: [bound] }), B: hero() });
+    t.set((s) => { s.objs.push({ id: 0, kind: 'goal', key: 'reliquary', name: 'Reliquary', sq: 0, z: 0, held: 1, acts: [], x: { pass: true } } as never); s.units[1].carry.push(0); }).start('A');
+    expect([5, 6].map((x) => legal.path(t.s, 0, 'walk', x) !== null)).toEqual([true, false]);
+  });
+  // classes.35
   it('tether: neither may move farther from the other, whatever the distance (2990)', () => {
     const duelists = rule('Divine Challenge', { mods: [{ q: 'custom', v: 'own', if: "e('k') == 'tether'" }] });
     const T = (): Table => put(['..AB......'], { A: hero(), B: foe({ ap: 3 }) }).run((g) => attach(g, g.s.units[1], duelists, 0, undefined)).start('B');
@@ -372,6 +406,10 @@ describe('who may not move, and where', () => {
     run(t, 'B', [{ op: 'teleport', who: 'self', d: 4 }]);
     const l = t.ask!.options.map((o) => Number(o.id));
     expect([l.includes(t.sq(1, 0)), l.includes(t.sq(6, 0))]).toEqual([true, false]);
+    // The same for a square that is chosen in advance (classes.35).
+    const step = act('Tethered Step', { cost: { ap: 1 }, target: [{ t: 'square', range: 9 }], do: [{ op: 'teleport', who: 'self', d: 9, to: 't0' }] });
+    const u = put(['..AB......'], { A: hero(), B: foe({ ap: 3, rules: [step.r] }) }).run((g) => attach(g, g.s.units[1], duelists, 0, undefined)).start('B');
+    expect([u.no(step.go, [1, 0]), u.no(step.go, [6, 0]) === null]).toEqual([null, false]);
   });
 });
 
@@ -379,6 +417,7 @@ describe('movement that something ends, and places that are closed', () => {
   // 4640: the first enemy to enter or be moved into a space within 2" of the marker must immediately end their movement.
   const TRAP: RuleSpec = { on: [{ at: 'enters', who: 'enemy', once: 'adventure', do: [{ op: 'halt', who: 'it' }] }] };
   const lay = (t: Table, who: string, cells: [number, number][], spec: RuleSpec, x: One = {}): Table => run(t, who, [{ op: 'zone', at: 'self', shape: { aura: 1 }, still: true, rule: spec, name: 'Laid', until: 'roundEnd', ...x } as Op]).set((s) => { s.zones[s.zones.length - 1].cells = cells.map(([a, b]) => t.sq(a, b)); s.terrKey = `lay${n++}`; });
+  // gear.18
   it('halt ends a Move where it is, and only for whoever is named (4640)', () => {
     const T = (): Table => lay(put(['K...A.........'], { A: foe({ ap: 3, spd: 20 }), K: hero() }), 'K', box(7, 0, 2, 3), TRAP).start('A');
     const t = T().move(12, 0);
@@ -397,6 +436,7 @@ describe('movement that something ends, and places that are closed', () => {
     expect(at(t, 'B')).toEqual([8, 0]);
     expect(t.evs('forced').map((e) => (e.path as number[]).length)).toEqual([2]);
   });
+  // gear.18
   it('halt { back } stops before the threshold, and endAct ends the activation of a non-Boss (4965)', () => {
     const undead = "it.undead || it.fiend";
     const bridge: RuleSpec = { on: [{ at: 'enters', who: 'any', if: `(${undead}) && it.monster`, do: [{ op: 'halt', who: 'it', back: true }, { op: 'if', if: '!it.boss', then: [{ op: 'endAct', who: 'it' }] }] }, { at: 'enters', who: 'any', if: `(${undead}) && !it.monster`, do: [{ op: 'check', who: 'it', ab: 'SPI', fail: [{ op: 'halt', who: 'it', back: true }, { op: 'endAct', who: 'it' }] }] }] };
@@ -439,6 +479,7 @@ describe('movement that something ends, and places that are closed', () => {
 });
 
 describe('movement that a rule makes somebody take', () => {
+  // heroes.12, monsters.24
   it('straight and away: one straight run directly away, and no other way (2305, 8860, 8977)', () => {
     const go = (rows: string[], o: One): Table => on(put(rows, { A: hero({ side: 1 }), B: hero() }), 'A', 'B', [{ op: 'shift', who: 'tgt', d: 3, away: 'self', straight: true, ...o } as Op]);
     const back = go(['.....AB.......'], { must: true });
@@ -458,6 +499,7 @@ describe('movement that a rule makes somebody take', () => {
     const t = on(put(['.....AB.......'], { A: hero({ side: 1 }), B: hero({ cond: { immobilized: true } }) }), 'A', 'B', [{ op: 'shift', who: 'tgt', d: 3, away: 'self', straight: true, must: true }]);
     expect(at(t, 'B')).toEqual([6, 0]);
   });
+  // scenarios.36, classes.12
   it('straight, toward, and through: a Trample passes everybody on the line and $passed holds them (12061)', () => {
     const trample: Op[] = [{ op: 'move', who: 'self', d: 'self.spd', toward: 'tgt', straight: true, must: true, through: true }, { op: 'damage', to: '$passed', roll: '1d8', type: 'blunt' }, { op: 'cond', to: '$passed', c: 'prone' }];
     // Every step comes closer to the target (R-03), so that the line ends before them. C is passed, and D stands beside the line.
@@ -485,6 +527,7 @@ describe('movement that a rule makes somebody take', () => {
     expect(run(put(['A.....'], { A: hero() }), 'A', ops).u('A').thp).toBe(1);
     expect(run(put(['A.#...', '###...', '......'], { A: hero() }), 'A', ops).u('A').thp).toBe(0);
   });
+  // monsters.5
   it("approach { to: 'cover' } is the Shift of a Monster that ends in Cover Terrain (7750, 7911)", () => {
     const sly = rule('Sly', { on: [{ at: 'actEnd', do: [{ op: 'approach', to: 'cover', d: 1, mode: 'shift', extra: true }] }] });
     const go = (rows: string[]): [number, number] => { const t = put(rows, { M: { m: 'mon.goblin', group: 'g', rules: [sly] }, H: hero() }).run((g) => g.fire('actEnd', { u: 0, by: 0 })); return at(t, 'M'); };
@@ -497,6 +540,7 @@ describe('falls, and what holds somebody up', () => {
   // The three squares in the middle are a ledge, `h` inches high.
   const ledge = (h: number, r: string[] = [], x: One = {}): Table => paint(put(['...AB......'], { A: hero(), B: foe({ rules: r, ...x }) }), box(2, 0, 3, 3), [], [], { elev: h }).set((s) => { for (const u of s.units) u.z = h; });
   const off = (t: Table): Table => on(t.say('East,').dice([4, 3], [4, 3], [4, 3]), 'A', 'B', [{ op: 'push', to: 'tgt', d: 1 }]);
+  // heroes.3
   it('noFallLoss and noFallProne ask how far the fall is, and whether the landing had to be moved (2182, R-136)', () => {
     const slippers = rule('Strange Slippers', { mods: ['noFallLoss', 'noFallProne'].map((k) => ({ q: 'custom' as const, if: `e('k') == '${k}' && e('d') <= 6 && !e('moved')` })) });
     const go = (h: number, r: string[]): [number, boolean] => { const t = off(ledge(h, r)); expect(at(t, 'B')).toEqual([5, 0]); return [lost(t, 'B'), has(t, 'B', 'prone')]; };
@@ -510,6 +554,7 @@ describe('falls, and what holds somebody up', () => {
     const thud = rule('Thud', { on: [{ at: 'fell', if: '!e(\'moved\')', do: [{ op: 'thp', to: 'self', n: 'amount' }] }] });
     expect(off(ledge(5, [thud])).evs('thp')[0]).toMatchObject({ u: 1, was: 0, now: 5 });
   });
+  // scenarios.37
   it('a feature with a program of its own for falls replaces the loss and Prone (11521: 2" into soft guano, no damage, and Prone)', () => {
     C.addProg(`${ID}guano#fall`, ID, [{ op: 'cond', to: 'self', c: 'prone' }]);
     const T = (x: One): Table => put(['.AB.oo...'], { A: hero(), B: foe() }, x);
@@ -518,6 +563,35 @@ describe('falls, and what holds somebody up', () => {
     expect([lost(plain, 'B') > 0, has(plain, 'B', 'prone')]).toEqual([true, true]);
     expect([lost(soft, 'B'), has(soft, 'B', 'prone')]).toEqual([0, true]);
   });
+  it('a Chasm Fall: 0 HP with its Wound, and gone, unless a Hero with a Fly or Climb Speed pays 1 AP and is put on the nearest Ledge (13052, 13054, scenarios.37)', () => {
+    C.addProg(`${ID}chasm#fall`, ID, [
+      { op: 'if', if: 'self.flies || self.climbs', then: [{ op: 'may', who: 'self', label: 'Catch yourself', cost: { ap: 1 }, do: [{ op: 'set', key: 'caught', v: 1 }] }] },
+      { op: 'if', if: "n('caught') > 0", then: [{ op: 'place', who: 'self', where: "terrain($sq, 'ledge')" }, { op: 'cond', to: 'self', c: 'prone' }], else: [{ op: 'lose', to: 'self', roll: 'self.hp' }, { op: 'remove', who: 'self', how: 'gone' }] },
+    ]);
+    const climber = rule('Climb Speed', { mods: [{ q: 'climb', v: 6 }] });
+    const T = (x: One, ...say: string[]): Table => {
+      const t = put(['..AB.ood', '....dood'], { A: foe(), B: hero({ ap: 1, ...x }) }, { feature: { o: { fall: `${ID}chasm#fall` }, d: { sem: ['ledge'] } } });
+      return on(t.say('East,', ...say).dice([20, 20], [20, 20], [20, 20]), 'A', 'B', [{ op: 'push', to: 'tgt', d: 2 }]);
+    };
+    // Gone even when the Injuries Roll, a natural 20, restores HP.
+    const t = T({});
+    expect([t.u('B').at, t.u('B').hp > 0, t.u('B').wounds]).toEqual(['gone', true, 1]);
+    const c = T({ rules: [climber] }, 'yes');
+    expect([c.u('B').at, at(c, 'B'), c.u('B').z, c.u('B').ap, has(c, 'B', 'prone'), lost(c, 'B')]).toEqual(['in', [4, 1], 0, 0, true, 0]);
+    // Without the AP, or without such a Speed, nobody is asked.
+    expect([T({ rules: [climber], ap: 0 }, 'yes').u('B').at, T({}, 'yes').u('B').at]).toEqual(['gone', 'gone']);
+  });
+  it('place: the nearest legal space, outside an area or on some terrain, and whoever is there already stays (11826, 12289)', () => {
+    const T = (): Table => put(['B...X....', '.........', '...ddd...', '...ddd...', '...ddd...'], { X: hero(), B: hero() }, { feature: { d: { sem: ['tar'] } } }).set((s) => { s.units[1].sq = 3 * s.map.w + 4; });
+    const free: Op[] = [{ op: 'place', who: 'tgt', where: "!terrain($sq, 'tar')" }], t = on(T(), 'X', 'B', free);
+    const [x, y] = at(t, 'B');
+    expect([Math.max(Math.abs(x - 4), Math.abs(y - 3)), t.evs('place').length, t.evs('teleport').length]).toEqual([2, 1, 0]);
+    expect(on(T(), 'B', 'X', free).evs('place')).toEqual([]);
+    // Round some other place, and never on somebody.
+    const [p, q] = at(on(T(), 'X', 'B', [{ op: 'place', who: 'tgt', at: 'self' }]), 'B');
+    expect(Math.abs(p - 4) + q).toBe(1);
+  });
+  // consumables.53
   it('whoever is in the air falls when the last rule that held them up ends (1325, 4269, 4289, 4515)', () => {
     const wings: Op[] = [{ op: 'grant', to: 'self', until: 'actEnd', rule: { name: 'Potion of Levitation', mods: [{ q: 'fly', v: 14 }, { q: 'custom', if: "e('k') == 'hover'" }] } }];
     const T = (r: string[] = []): Table => run(put(['A.....'], { A: hero({ ap: 3, rules: r }) }), 'A', wings).start('A').set((s) => { s.units[0].z = 6; });
@@ -531,7 +605,28 @@ describe('falls, and what holds somebody up', () => {
   });
 });
 
+describe('where the geometry decides', () => {
+  it('a failed Jump over lower ground stays before the gap, and falls nowhere (1405, 13050, R-258)', () => {
+    // Two ledges 3" high with 2" of lower ground between them.
+    const T = (h: number): Table => paint(paint(put(['A...........', '############'], { A: hero({ ap: 3, spd: 16 }) }), [...box(0, 0, 3), ...box(5, 0, 3)], [], [], { elev: 3 }), box(3, 0, 2), [], [], { elev: h }).set((s) => { s.units[0].z = 3; }).start('A');
+    const over = (t: Table): Table => t.decide({ n: t.s.ask!.n, act: { k: 'move', mode: 'walk', path: [[1, 'w'], [2, 'w'], [5, 'j']] } });
+    const t = over(T(0).dice([20, 2, 'Jump']));
+    expect([at(t, 'A'), t.u('A').z, has(t, 'A', 'prone'), lost(t, 'A'), t.evs('fall')]).toEqual([[2, 0], 3, true, 0, []]);
+    // Level ground up to the landing point is no gap: the last legal point lies beside it.
+    expect(at(over(T(3).dice([20, 2, 'Jump'])), 'A')).toEqual([4, 0]);
+    expect(at(over(T(0).dice([20, 19, 'Jump'])), 'A')).toEqual([5, 0]);
+  });
+  it('losing sight of an enemy inside their melee distance sets off no Reflex Attack, and leaving it does (961, 1707, R-259)', () => {
+    const T = (): Table => put(['E.A....', '.#.....', '.......'], { A: hero({ ap: 3 }), E: foe({ ap: 2, plain: [1, 1, 0, 0], rec: { items: [{ e: 'wpn.spear', q: 1 }] } }) }).start('A');
+    const t = T();
+    expect(losToSq(t.s, t.u('E'), t.sq(2, 1))).toBe(false);
+    expect([legal.path(t.s, 0, 'walk', t.sq(2, 1))!.provokes, legal.path(t.s, 0, 'walk', t.sq(3, 0))!.provokes]).toEqual([[], [1]]);
+    expect([t.move(2, 1).asked.length, T().move(3, 0).asked.length]).toEqual([0, 1]);
+  });
+});
+
 describe('Speeds', () => {
+  // powers-2.20
   it('a change of Speed reaches Fly, Climb, Swim, and Burrow, down to 0 and up (6937, 6943, 6577, 6955, 7074, R-220)', () => {
     const drake = rule('Wings and claws', { mods: [{ q: 'fly', v: 8 }, { q: 'climb', v: 4 }, { q: 'swim', v: 0 }] });
     const T = (...r: RuleSpec['mods'][]): number[] => { const t = put(['A.....'], { A: hero({ spd: 6, rules: [drake, ...r.map((m) => rule(`speed ${JSON.stringify(m)}`, { mods: m }))] }) }); return (['walk', 'fly', 'climb', 'swim'] as const).map((m) => speed(t.s, t.u('A'), m) / 2); };
@@ -543,7 +638,19 @@ describe('Speeds', () => {
   });
 });
 
+describe('Speeds in the statistics', () => {
+  it('a Fly, Climb, Swim, or Burrow Speed counts from the stat line as well as from an ability (13691, 12264)', () => {
+    const of = (m: string): number[] => { const t = put(['M.....', '......', '......'], { M: { m } }); return (['walk', 'fly', 'swim', 'climb', 'burrow'] as const).map((k) => speed(t.s, t.u('M'), k) / 2); };
+    // The Ice Wyrm prints 6" (Fly 8"), and the Dire Wolf no other Speed.
+    expect([of('mon.ice-wyrm'), of('mon.broodmother-spider'), of('mon.rock-elemental-guardian'), of('mon.great-swamp-serpent')]).toEqual([[6, 8, 0, 0, 0], [6, 0, 0, 6, 0], [4, 0, 0, 0, 3], [4, 0, 8, 0, 0]]);
+    expect(of('mon.dire-wolf').slice(1)).toEqual([0, 0, 0, 0]);
+    // Not twice for one that has the ability.
+    expect(put(['M'], { M: { m: 'mon.gargoyle' } }).u('M').rules.filter((r) => r.r === 'sa.fly' || r.r.endsWith('.move'))).toHaveLength(1);
+  });
+});
+
 describe('small keys of actions', () => {
+  // gear.10
   it('tripSize: Trip a combatant one Size larger than otherwise (4833)', () => {
     const gloves = rule('Deadhand Gauntlets', { mods: [{ q: 'forcedBy', v: 1, if: "e('ent') == 'act.push'" }, { q: 'tripSize', v: 1 }] });
     const sizes = (r: string[]): boolean[] => ([1, 2, 3] as const).map((sz) => put(['AB....', '......', '......', '......'], { A: hero({ ap: 3, rec: {}, rules: r }), B: foe() }).set((s) => { s.units[1].sz = sz; }).start('A').no('trip:-1', 'B') === null);
@@ -562,10 +669,22 @@ describe('small keys of actions', () => {
     expect([free.some((x) => x.startsWith('gear')), bound.some((x) => x.startsWith('gear'))]).toEqual([true, false]);
     expect(bound).toContain('move');
   });
+  // powers-1.15, powers-2.7
   it('clear: no place beside an enemy, seen from whoever teleports them (5612, 6408, 6473)', () => {
     const T = (o: One): number[] => { const t = put(['A.......B...'], { A: hero(), B: foe() }); t.stop = true; run(t, 'A', [{ op: 'teleport', who: 'self', d: 9, ...o } as Op]); return t.ask!.options.map((x) => Number(x.id)); };
     const all = T({}), l = T({ clear: true });
     expect([all.includes(7), all.includes(9), l.includes(7), l.includes(9), l.includes(6)]).toEqual([true, true, false, false, true]);
+    // A Shift or a movement that is granted never leads beside an enemy, not even on its way (6071, 6236, 6473; powers-1.15, powers-2.7).
+    for (const op of ['shift', 'move'] as const) {
+      const g = put(['A.B....E'], { A: hero(), B: hero(), E: foe() }); g.stop = true;
+      on(g, 'A', 'B', [{ op, who: 'tgt', d: 6, clear: true }]);
+      const no = (l: [number, number][]): string | null => legal.check(g.s, { n: g.ask!.n, act: { k: op, ...(op === 'move' ? { mode: 'walk' } : {}), path: l.map(([x, y]) => [g.sq(x, y), 'w']) } } as never);
+      expect([no(row(2, 5)), no(row(2, 6)) === null, no([...row(2, 5), [6, 1], [6, 2]]) === null]).toEqual([null, false, false]);
+    }
+    // Whoever is teleported by somebody else goes to a place in the LOS of that one (6402, 5281, R-198; powers-2.7).
+    const w = put(['A.#B....'], { A: hero(), B: hero() }); w.stop = true;
+    const seen = on(w, 'A', 'B', [{ op: 'teleport', who: 'tgt', d: 6 }]).ask!.options.map((x) => Number(x.id));
+    expect([seen.includes(w.sq(1, 0)), seen.includes(w.sq(4, 0))]).toEqual([true, false]);
     // The same word for a square chosen in advance.
     const step = act('Phase Step', { cost: { ap: 1 }, target: [{ t: 'square', range: 9, los: true, clear: true, air: true }], do: [{ op: 'teleport', who: 'self', d: 9, to: 't0' }] });
     const t = put(['A.......B...'], { A: hero({ ap: 3, rules: [step.r] }), B: foe() }).start('A');
@@ -574,6 +693,7 @@ describe('small keys of actions', () => {
 });
 
 describe('around somebody who has fallen, and what the surroundings do', () => {
+  // consumables.46
   it('enemies(sq:tgt, n) goes round the last square of whoever was reduced to 0 HP (4419, 4438)', () => {
     const kill = (name: string, ops: Op[], hp: number): Table => {
       const poison = rule(name, { on: [{ at: 'attackDone', if: "e('zero')", do: ops }] });
@@ -590,6 +710,7 @@ describe('around somebody who has fallen, and what the surroundings do', () => {
     // Not when the target is still on their feet.
     expect(hit(kill('Grave Orchid', orchid, 5))).toEqual([]);
   });
+  // consumables.51
   it("tagged('heat') knows a rule or a feature of the surroundings, and not a Power (4221)", () => {
     const words = ['heat', 'cold', 'gas', 'smoke'].map((w) => `tagged('${w}')`).join(' || '), env = `atk.hazard && (atk.weather || ${words})`;
     const potion = rule('Potion of Adaptation', { mods: [{ q: 'immune', v: 'all', if: env }, { q: 'condImmune', v: 'burning poisoned stunned', if: `by < 0 && (e('what') == 'weather' || ${words})` }] });
@@ -616,5 +737,7 @@ describe('what the content checker refuses', () => {
     expect(badOp({ op: 'slide', to: 'self', d: 3, dir: '2', from: 'own' })).toThrow();
     expect(badOp({ op: 'push', to: 'self', d: 3, upto: true })).toThrow(/upto/);
     expect(badOp({ op: 'halt', whom: 'self' })).toThrow();
+    expect(badOp({ op: 'place', who: 'self', were: 'round > 1' })).toThrow(/were/);
+    expect(badOp({ op: 'place', who: 'self', where: 'terrain($sq' })).toThrow();
   });
 });

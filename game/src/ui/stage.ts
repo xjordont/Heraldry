@@ -23,7 +23,7 @@ export function apply(s: State, e: Ev): void {
     case 'luck': if (u) u.luck = e.now; break;
     case 'hploss': case 'heal': if (u && typeof e.now === 'number') u.hp = e.now; break;
     case 'thp': if (u) u.thp = e.now; break;
-    case 'step': case 'place': case 'teleport': case 'forced': case 'move.end': if (u && typeof e.sq === 'number') { u.sq = e.sq; if (typeof e.z === 'number') u.z = e.z; if (e.sq >= 0 && u.at === 'reserve') u.at = 'in'; } break;
+    case 'step': case 'place': case 'teleport': case 'forced': case 'move.end': if (u && typeof e.sq === 'number') { u.sq = e.sq; if (typeof e.z === 'number') u.z = e.z; if (e.sq >= 0 && (u.at === 'reserve' || e.t === 'place')) u.at = 'in'; } break;
     case 'fall': if (u) { u.z = e.to as number; if (typeof e.sq === 'number') u.sq = e.sq; } break;
     case 'cond': if (u) u.cond = [...u.cond.filter((c) => c.c !== e.c), { c: e.c, by: e.by ?? -1, ...(e.d ? { d: e.d } : {}) } as CondInst]; break;
     case 'cond.end': if (u) u.cond = u.cond.filter((c) => c.c !== e.c); break;

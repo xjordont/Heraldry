@@ -77,7 +77,8 @@ export interface Overlays {
   /** Combatants or squares that have Cover. */
   cover: { units?: Uid[]; cells?: Sq[] };
   /** Squares of an area. `from`: where it starts. `sure` false while it can still be moved. */
-  area: { cells: Sq[]; from?: Sq; label?: string; sure?: boolean };
+  /** `units`: who stands in it. */
+  area: { cells: Sq[]; from?: Sq; label?: string; sure?: boolean; units?: Uid[] };
   /** Who threatens whom. */
   threat: { from: Uid; to: Uid }[];
   /** What can be chosen, and what has been. */

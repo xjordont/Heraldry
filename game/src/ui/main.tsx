@@ -11,21 +11,28 @@ import { fakeSession } from './fake.ts';
 import { watchSaves } from './games.ts';
 import { installHook } from './hook.ts';
 import { Btn } from './kit.tsx';
+import { Draft, Learn, Muster, PlayNow, Skirmish } from './muster.tsx';
 import { Settings } from './options.tsx';
 import { asking, TermSlip } from './rich.tsx';
 import { home, route } from './route.ts';
 import { applySettings, cleanSettings, settings } from './settings.ts';
+import { startSound } from './sound.ts';
 import { Title } from './title.tsx';
 
 register('title', { title: 'Heraldry Skirmish', view: Title });
 register('codex', { title: 'Codex', arms: 1, view: Codex });
+register('play', { title: 'Play Now', arms: 5, view: PlayNow });
+register('skirmish', { title: 'Skirmish', arms: 10, view: Skirmish });
+register('learn', { title: 'Learn to Play', arms: 12, view: Learn });
+register('muster', { title: 'Briefing', arms: 10, view: Muster });
+register('draft', { title: 'The draft', arms: 13, view: Draft });
 register('settings', { title: 'Settings', arms: 2, view: Settings });
 register('battle', { title: 'Battle', arms: 5, view: Battle });
 /** '#demo', or '#demo/react' for one of the questions in fake.ts. */
 const demos = new Map<string, ReturnType<typeof fakeSession>>();
 register('demo', { title: 'Battle', arms: 5, view: ({ arg }) => { if (!demos.has(arg)) demos.set(arg, fakeSession(arg)); if (session.peek() !== demos.get(arg)) session.value = demos.get(arg)!; return <Battle key={arg} arg={arg} />; } });
 
-const NAMES: Record<string, string> = { learn: 'Learn to Play', play: 'Play Now', skirmish: 'Skirmish', campaign: 'Campaign', heroes: 'Heroes' };
+const NAMES: Record<string, string> = { campaign: 'Campaign', heroes: 'Heroes' };
 class Guard extends Component<{ children: ComponentChildren }, { why: string | null }> {
   override state = { why: null as string | null };
   static override getDerivedStateFromError(e: unknown): { why: string } { return { why: e instanceof Error ? e.message : String(e) }; }
@@ -56,5 +63,6 @@ void openStore({ trouble: (why) => { trouble.value = why; } }).then(async (st) =
   await refreshSaves();
 });
 
+startSound();
 watchSaves();
 installHook();

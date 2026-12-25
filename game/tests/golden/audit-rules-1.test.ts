@@ -6,9 +6,12 @@
 // LVL 6, 1d12 + 2 blunt. The Dire Bear (8043): Large, 33 HP, AV 2, LVL 4. The Demon (9712): Huge. Summons: a Dire Wolf (6844) has 7 HP, and a Treant (7054) is Huge.
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { Camp } from '../../src/campaign/bench.ts';
+import { check as campCheck, JOURNEYS, openCampaign, PERKS, type Campaign } from '../../src/campaign/index.ts';
 import { D } from '../../src/engine/data.ts';
 import { areaCells, cellsOf, grid } from '../../src/engine/geom.ts';
+import { EXITS } from '../../src/engine/move.ts';
 import { SPACE, sum } from '../../src/engine/query.ts';
 import { rollNumber } from '../../src/engine/roll.ts';
 import { rdDie } from '../../src/engine/rng.ts';
@@ -16,7 +19,7 @@ import { stand } from '../../src/engine/setup.ts';
 import { auraReaches, dist, view } from '../../src/engine/space.ts';
 import type { EffectFile, Ev, Op, State, TargetSpec, Zone } from '../../src/engine/types.ts';
 import { speed } from '../../src/engine/unit.ts';
-import { C, invariants, ready, table, type Table, type TableOpts, type Who } from '../kit.ts';
+import { C, invariants, legal, ready, table, type Table, type TableOpts, type Who } from '../kit.ts';
 
 /* ---------------------------------------------------------------- fixtures */
 
@@ -46,6 +49,13 @@ const FIX = {
       act('wolf', undefined, { op: 'summon', key: 'mon.summon.dire-wolf', at: 'near' }),
       act('wolves', undefined, { op: 'summon', key: 'mon.summon.dire-wolf', at: 'near', n: 2 }),
       act('grow', undefined, { op: 'grant', to: 'self', rule: { name: 'Audit Growth', mods: [{ q: 'size', v: 1 }] }, until: 'roundEnd' }),
+      // The closing audit: a second growth of another name that lasts, a help for every ally, an edge for one weapon in hand, and areas of fixed shapes.
+      act('swell', undefined, { op: 'grant', to: 'self', rule: { name: 'Audit Swelling', mods: [{ q: 'size', v: 1 }] }, until: 'adventure' }),
+      act('bless', undefined, { op: 'heal', to: 'allies(self, 5)', roll: '4' }),
+      act('edge', [{ t: 'item', if: "n('held') == 1", label: 'Choose the weapon' }] as unknown as TargetSpec[], { op: 'grant', to: 'self', weapon: 't0', rule: { name: 'Audit Edge', mods: [{ q: 'dmg', v: 2 }] }, until: 'roundEnd' }),
+      act('mud', [{ t: 'area', shape: { burst: 1 }, range: 12 }] as unknown as TargetSpec[], { op: 'zone', at: 'area', rule: { name: 'Audit Mud' }, terrain: { tags: ['difficult'] }, until: 'roundEnd' }),
+      act('ray', [{ t: 'area', shape: { line: [4, 1] }, hits: 'any' }] as unknown as TargetSpec[], { op: 'damage', to: 'area', roll: '1d8', type: 'fire' }),
+      act('fan', [{ t: 'area', shape: { cone: 4 }, hits: 'any' }] as unknown as TargetSpec[], { op: 'damage', to: 'area', roll: '1d8', type: 'fire' }),
     ] },
     // What a Reaction does to a mover, or beside one.
     [`${F}snare`]: { name: 'Audit Snare', on: [{ at: 'attackDamaged', do: [{ op: 'cond', to: 'tgt', c: 'immobilized' }] }] },
@@ -74,6 +84,12 @@ const FIX = {
     [`${F}chill`]: { name: 'Audit Chill', on: [{ at: 'enters', once: 'round', do: [loss(2)] }] },
     [`${F}pool`]: { name: 'Audit Pool', on: [{ at: 'roundEnd', do: [loss(2)] }] },
     [`${F}brand`]: { name: 'Audit Brand', on: [{ at: 'placed', do: [loss(2)] }, { at: 'enters', do: [loss(2)] }] },
+    // The closing audit: what a Reaction does to the way, ground that makes Slowed, a haste that ends with the first damage, and the right to pull a lever.
+    [`${F}bar`]: { name: 'Audit Bar', on: [{ at: 'attackDone', do: [{ op: 'zone', at: 'map', where: 'dist($sq, self) <= 3 && dist($sq, self) > 0 && dist($sq, tgt) > 0', rule: { name: 'Audit Bars' }, terrain: { type: 2 } }] }] },
+    [`${F}mire`]: { name: 'Audit Mire', on: [{ at: 'enters', do: [{ op: 'cond', to: 'self', c: 'slowed' }] }] },
+    [`${F}haste`]: { name: 'Audit Haste', mods: [{ q: 'speed', v: 4 }], on: [{ at: 'damaged', do: [{ op: 'revoke', to: 'self', rule: `${F}haste` }] }] },
+    [`${F}lever`]: { name: 'Audit Lever', acts: [act('pull', undefined, { op: 'thp', to: 'self', n: 1 })] }, [`${F}eyes`]: { name: 'Audit Eyes', mods: [{ q: 'darkvision', v: 12 }] },
+    [`${F}hands`]: { name: 'Audit Hands', mods: [{ q: 'custom', if: "e('k') == 'may:interact'" }] },
   },
   powers: {
     [`${F}plain`]: { id: `${F}plain`, target: foe(12), do: [burn] },
@@ -728,5 +744,291 @@ describe('Audit of Line of Sight and areas (668 to 752)', () => {
     // The burst of 2" on (4, 0) reaches (6, 0), the first square of a rival Treant (12 HP), and the Goblin beside the centre. Fire ignores AV.
     const t = put(T(['A..G....'], { A: H([]), G: gob({ hp: 20 }), X: pet('treant', { side: 1 }) }), 'X', 6, 0).start('A').dice([8, 5]).act(ab('burst2'), { at: [4, 0] });
     expect([t.left, t.u('G').hp, t.u('X').hp]).toEqual([0, 15, 7]);
+  });
+});
+
+/* ---------------------------------------------- the closing audit: 447 to 752 */
+
+describe('Closing audit of core terms, same-named effects, and rolls (447 to 543)', () => {
+  /** A lever that anybody beside it can pull, on square (x, y). */
+  const lever = (t: Table, x: number, y: number): Table => t.set((s) => { s.objs.push({ id: s.nextId++, kind: 'marker', key: 'audit.lever', name: 'Audit Lever', sq: t.sq(x, y), held: -1, acts: [`${F}lever#act.pull`] } as never); });
+  const pull = (t: Table): boolean => { const b = `interact:${t.s.objs.at(-1)!.id}:${F}lever#act.pull`; return legal.actions(t.s, t.s.ask!.u).some((a) => a.id === b && !a.no); };
+  it('rule.2-1 (447): a marker is adjacent up to 1" of height away, and not 2" above', () => {
+    // 469: "horizontal distance and vertical separation [...] each 1" or less", for a marker as for a combatant.
+    const go = (row: string): boolean => pull(lever(T([row], { A: H() }), 1, 0).start('A'));
+    expect([go('A.'), go('A1'), go('A2')]).toEqual([true, true, false]);
+  });
+  it('rule.2-1 (447): a combatant who grows is adjacent to what touches the new footprint, by its corner too', () => {
+    // 471: the space is the footprint. From (0, 0) the lever on (2, 2) is 2 squares away, and from (0, 0) to (1, 1) it is one diagonal square away.
+    const t = lever(T(['A....', '.....', '.....'], { A: H([]) }), 2, 2).start('A');
+    expect(pull(t)).toBe(false);
+    t.act(ab('grow'));
+    expect([xy(t, 'A'), t.u('A').sz, pull(t)]).toEqual([[0, 0], 2, true]);
+  });
+  it('rule.2-1 (447): an Invisible enemy in LOS is not visible either: nobody shoots at it from afar, and a Monster does not choose it', () => {
+    // 479: "no other rule prevents you from seeing it". 7665: "not chosen as a Primary Target". The Wolf goes to the Hero 7" away, past the nearer one.
+    const t = T(['A...W'], { A: H(bow), W: wolf({ cond: { invisible: true } }) }).start('A');
+    expect([view(t.s, t.u('A'), t.u('W')).ok, t.no('attack:0', 'W') === null]).toEqual([true, false]);
+    const m = T(['W......A', '........', '........', '...B....'], { W: wolf(), A: H([]), B: H([], [], { cond: { invisible: true } }) }).free().start('W');
+    expect(m.evs('attack').map((e) => e.tg)).toEqual([[m.id('A')]]);
+  });
+  it('rule.2-1 (447): "each ally within 5"" holds a Knocked Out ally, a Hireling, and a Summon, and not the user, a rival, or a Monster', () => {
+    // 461 with 1791: a Knocked Out Hero is a combatant of that side still, and HP bring them back.
+    const t = T(['A.B.C.D', 'E.F....'], { A: H([], [], { hp: 9 }), B: H(), C: { hire: 'hire.sellsword', hp: 1 }, D: pet('dire-wolf', { hp: 1 }), E: rival([], [], { hp: 9 }), F: wolf({ hp: 9 }) }).set((s) => { s.units[1].hp = 0; }).start('A').free();
+    // D stands 6" away, one more than 5". Moved to 5" it counts.
+    put(t, 'D', 5, 0).act(ab('bless'));
+    expect(['A', 'B', 'C', 'D', 'E', 'F'].map((n) => t.u(n).hp)).toEqual([9, 4, 5, 5, 9, 9]);
+  });
+  it('rule.2-1-2 (500): "on the same item": one effect on two weapons works on each, and twice on one weapon it counts once', () => {
+    // Beside the dice, against AV 1: the Dagger adds DEX 2 (Finesse, 3645), and the Shortsword STR 3. The edge adds 2.
+    const two = [{ e: 'wpn.dagger', q: 1 }, { e: 'wpn.shortsword', q: 1 }];
+    const hit = (edges: number[], at: number): number => {
+      const t = T(['AW'], { A: H(two as never, [], { ap: 9 }), W: wolf({ hp: 40 }) }).start('A');
+      for (const i of edges) t.act(ab('edge'), { o: [i] });
+      t.free().act(`attack:${at}`, 'W');
+      const e = lastRoll(t);
+      return 40 - t.u('W').hp - (e.dice as { r: number }[]).reduce((n, d) => n + d.r, 0);
+    };
+    expect([hit([], 0), hit([0], 0), hit([1], 0), hit([0, 0], 0), hit([0, 1], 0), hit([0, 1], 1)]).toEqual([1, 3, 1, 3, 3, 4]);
+  });
+  it('rule.2-1-2 (500): of two same-named Auras that do something each round, the weaker one goes on when the holder of the stronger falls', () => {
+    // 3 HP in the first round, then 2.
+    const t = T(['A.W', '..X'], { A: H(), W: wolf({ rules: [`${F}storm`] }), X: wolf({ rules: [`${F}storm3`] }) }).round();
+    expect(t.u('A').hp).toBe(17);
+    expect(t.set((s) => { s.units[2].hp = 0; s.units[2].at = 'dead'; }).round().u('A').hp).toBe(15);
+  });
+  it('rule.2-1-2 (500): two same-named difficult areas on one square cost what one of them costs', () => {
+    // A square of Difficult Terrain costs 2" (18071). The mud on (1, 0), (0, 1), (1, 1), (2, 1), and (1, 2): (4, 0) costs 1" more than its 4", and (5, 0) is out of reach.
+    const go = (n: number, x: number): boolean => { const t = T(['A......'], { A: H() }).start('A'); for (let i = 0; i < n; i++) t.act(ab('mud'), { at: [1, 1] }); try { t.move(x, 0); return true; } catch { return false; } };
+    expect([go(0, 5), go(1, 4), go(1, 5), go(2, 4), go(2, 5)]).toEqual([true, true, false, true, false]);
+  });
+  const swing = (rules: string[], ...d: [number, number][]): Table => { const t = T(['AW..'], { A: H(sword, rules), W: wolf() }).start('A').dice(...d).act('attack:0', 'W'); expect(t.left).toBe(0); return t; };
+  it('rule.2-4 (533): with two equal highest or lowest dice only one of them is ignored', () => {
+    // Disadvantage with 10 and 10 keeps one 10, which is a Critical Hit: 10, one explosion (4), + 3 - 1 = 16, and the Wolf has 15.
+    expect(swing(['dis'], [10, 10], [10, 10], [10, 4]).u('W').hp).toBe(0);
+    // Disadvantage with 1 and 1 keeps a 1: a Total Miss. 5 and 5: 5 + 3 - 1 = 7 with either.
+    expect(swing(['dis'], [10, 1], [10, 1]).u('W').hp).toBe(15);
+    expect([swing(['adv'], [10, 5], [10, 5]).u('W').hp, swing(['dis'], [10, 5], [10, 5]).u('W').hp]).toEqual([8, 8]);
+  });
+  it('rule.2-4 (533): the dice of a Monster and of a Summon are doubled in the same way: Advantage on 1d8 + 2 keeps the higher d8', () => {
+    // The Bite of the Dire Wolf (7932) at a Prone Hero (553) without armour: 3 and 6, so 6 + 2 = 8. Against one who is not Prone, 3 + 2 = 5.
+    const go = (prone: boolean, ...d: [number, number][]): number => { const t = T(['AW..'], { A: H([], [], { ...(prone ? { cond: { prone: true } } : {}) }), W: wolf() }).start('A').dice(...d).act(ab('sic'), 'W', 'A'); expect(t.left).toBe(0); return t.u('A').hp; };
+    expect([go(true, [8, 3], [8, 6]), go(false, [8, 3])]).toEqual([12, 15]);
+  });
+});
+
+describe('Closing audit of Summon limits (578 to 592)', () => {
+  const inPlay = (t: Table, side: number): number => t.s.units.filter((u) => u.kind === 'summon' && u.at === 'in' && u.side === side).length;
+  it("rule.2-5-1 (578): each party has its own limit of 2: with 2 in play on each side, a third for one party costs that party's own choice", () => {
+    const t = T(['A......', 'S.Z....', 'B......', 'X.Y....'], { A: H(), S: pet('sprite'), Z: pet('sprite'), B: rival(), X: pet('sprite', { side: 1 }), Y: pet('sprite', { side: 1 }) }).start('B').act(ab('wolf'));
+    const q = t.asked.filter((x) => x.ent === 'rule.2-5-1');
+    expect(q.map((x) => [x.side, x.options.length])).toEqual([[1, 3]]);
+    expect([inPlay(t, 0), inPlay(t, 1)]).toEqual([2, 2]);
+  });
+  it('rule.2-5-1 (578): a Summon whose HP reach 0 makes room for another, and nobody is asked', () => {
+    const t = T(['A......', 'S.Z....', '.W.....'], { A: H(), S: pet('sprite', { hp: 1 }), Z: pet('sprite'), W: wolf() }).start('A').free().act(ab('sic'), 'W', 'S');
+    // The Bite is 1d8 + 2, and a Sprite with 1 HP falls unless it is a Total Miss.
+    expect([t.u('S').hp, t.u('S').at === 'in']).toEqual([0, false]);
+    t.act(ab('wolf'));
+    expect([t.asked.filter((x) => x.ent === 'rule.2-5-1').length, inPlay(t, 0)]).toEqual([0, 2]);
+  });
+  it('rule.2-5-1 (578): a rule that explicitly says so lets a Summon Interact', () => {
+    // 590: "Unless a rule explicitly says otherwise".
+    const go = (rules: string[]): boolean => { const t = T(['S...', 'A...'], { S: pet('dire-wolf', { rules: rules.map((r) => F + r) }), A: H() }).set((s) => { s.objs.push({ id: s.nextId++, kind: 'marker', key: 'audit.lever', name: 'Audit Lever', sq: 1, held: -1, acts: [`${F}lever#act.pull`] } as never); }).start('S'); const b = `interact:${t.s.objs[0].id}:${F}lever#act.pull`; return legal.actions(t.s, t.id('S')).some((a) => a.id === b && !a.no); };
+    expect([go([]), go(['hands'])]).toEqual([false, true]);
+  });
+  it('rule.2-5-1 (578): a Summon on an exit has none, where a Hero of the same party leaves the battlefield', () => {
+    // 590: it "cannot satisfy extraction requirements".
+    const t = T(['AS..', '....'], { A: H(), S: pet('dire-wolf') }).set((s) => { s.opts.scenario = 'scn.learn-1'; s.map.zones.x = [0, 1]; }).start('A');
+    expect([EXITS.of(t.s, t.u('A')) !== null, EXITS.of(t.s, t.u('S'))]).toEqual([true, null]);
+  });
+});
+
+describe('Closing audit of size, movement, and areas (596 to 752)', () => {
+  it('rule.2-6 (596): Darkvision within 12" goes by the closest square of the target, and Darkness beyond it gives Cover', () => {
+    // 2195: "against a combatant [...] within 12" of this Hero", and 608: for that distance, the closest occupied squares. The Ogre fills two columns.
+    const go = (x: number): boolean => { const t = zone(put(T(['A'], { A: H(bow, ['eyes']), O: { m: 'mon.ogre' } }), 'O', x, 0), '', [[12, 0], [12, 1], [13, 0], [13, 1], [14, 0], [14, 1]], { dark: 'normal' }); return view(t.s, t.u('A'), t.u('O')).cover; };
+    expect([go(12), go(13)]).toEqual([false, true]);
+  });
+  it('rule.2-6.size-and-footprints (618): a Huge combatant without Reach attacks what is adjacent to its footprint, and nothing 2 squares away', () => {
+    // The Treant on (0, 0) to (2, 2). The Wolf on (3, 3) touches its corner, on (4, 1) it does not.
+    const go = (x: number, y: number): boolean => { const t = put(put(T(['.'], { S: pet('treant'), W: wolf() }), 'S', 0, 0), 'W', x, y).start('S'); return t.no(`nat:${t.u('S').nat[0]}`, 'W') === null; };
+    expect([go(3, 3), go(4, 1), go(1, 4)]).toEqual([true, false, false]);
+  });
+  it('rule.2-6.size-and-footprints (618): every Monster and Summon stands on the footprint of the Size that the rulebook prints for them', () => {
+    // Read here from the source: the column Sz of the table under a Monster's heading, and "**Sz H**" or "**Sz:** S" in the lines of a Summon.
+    const text = readFileSync(join(import.meta.dirname, '../../../source/Heraldry_RC529.md'), 'utf8').split('\n'), wrong: string[] = [], seen: Record<string, number> = {};
+    const check = (id: string, letter: string): void => { const p = D.profile(id), n = 'SMLH'.indexOf(letter); seen[letter] = (seen[letter] ?? 0) + 1; if (p.sz !== n || cellsOf(24, 0, p.sz).length !== [1, 1, 4, 9][n]) wrong.push(`${id} ${letter}`); };
+    for (const m of generated('monsters.json') as { id: string; lines: [number, number] }[]) {
+      const from = text.slice(m.lines[0] - 1, m.lines[1]), h = from.findIndex((l) => /^\|.*\| Sz \|/.test(l));
+      if (h >= 0) check(m.id, from[h + 2].split('|').map((x) => x.trim())[from[h].split('|').map((x) => x.trim()).indexOf('Sz')]);
+    }
+    for (const m of generated('summons.json') as { id: string; lines: [number, number] }[]) { const l = text.slice(m.lines[0] - 1, m.lines[1]).find((x) => /\*\*Sz(?: [SMLH]\*\*|:\*\* [SMLH]$)/.test(x)); if (l) check(m.id, /\*\*Sz(?: |:\*\* )([SMLH])/.exec(l)![1]); }
+    expect(wrong).toEqual([]);
+    expect(Object.values(seen).reduce((a, b) => a + b, 0)).toBe(135 + 12);
+    expect(Object.keys(seen).sort()).toEqual(['H', 'L', 'M', 'S']);
+  });
+  it('rule.2-6.changing-size (633): from Large to Huge four footprints are equally near, and the controller chooses among those that fit', () => {
+    // The Hero on (4, 4) becomes Large on (4, 4) to (5, 5). The centre of a Huge footprint is half a square off on each axis: corners (3, 3), (4, 3), (3, 4), and (4, 4).
+    const go = (wall: boolean): number[] => {
+      const t = T(['', '', '', wall ? '...#' : '', '....A'], { A: H([]) }).start('A').say(`${4 * 24 + 4}`).act(ab('grow'));
+      expect([xy(t, 'A'), t.u('A').sz]).toEqual([[4, 4], 2]);
+      t.stop = true;
+      return t.act(ab('swell')).ask!.options.map((o) => o.sq!).sort((a, b) => a - b);
+    };
+    const at = (x: number, y: number): number => y * 24 + x;
+    expect(go(false)).toEqual([at(3, 3), at(4, 3), at(3, 4), at(4, 4)]);
+    // A wall on (3, 3) is in one of the four.
+    expect(go(true)).toEqual([at(4, 3), at(3, 4), at(4, 4)]);
+  });
+  it('rule.2-6.changing-size (633): when one of two growths ends, the other stays, and the new footprint is one of the nearest to the old centre', () => {
+    const t = T(['', '', '', '', '....A'], { A: H([]) }).start('A').act(ab('grow')).act(ab('swell'));
+    expect(t.u('A').sz).toBe(3);
+    const [x, y] = xy(t, 'A');
+    t.end().round();
+    // "Audit Growth" ends with the round. Huge on (x, y): its centre is that of the square (x + 1, y + 1), and the Large footprints that hold it are the nearest.
+    expect(t.u('A').sz).toBe(2);
+    expect([[x, y], [x + 1, y], [x, y + 1], [x + 1, y + 1]]).toContainEqual(xy(t, 'A'));
+    expect(invariants(t.s)).toEqual([]);
+  });
+  it('rule.2-6.changing-size (633): two growths of one name are one effect, so a second one changes nothing', () => {
+    // 500.
+    const t = T(['', '', '', '', '....A'], { A: H([]) }).start('A').act(ab('grow')).act(ab('grow'));
+    expect(t.u('A').sz).toBe(2);
+    expect(t.end().round().u('A').sz).toBe(1);
+  });
+  it('rule.2-6.changing-size (633): on 150 random boards, a Hero who grows twice stands on one of the nearest free footprints, or does not grow, and shrinks back inside them', () => {
+    // Worked out here from the text: doubled coordinates, so that the centre of a footprint of n squares from x is 2x + n. The map edge, walls, Impassable Terrain, and other combatants rule a footprint out.
+    const r = dice(23), seen = { no: 0, some: 0, all: 0 };
+    for (let i = 0; i < 150; i++) {
+      const rows = Array.from({ length: 12 }, () => Array.from({ length: 24 }, () => '..............#i'[r(16)])), [ax, ay] = [r(12), r(12)], [wx, wy] = [r(12), r(12)];
+      if (ax === wx && ay === wy) continue;
+      rows[ay][ax] = rows[wy][wx] = '.';
+      const t = put(put(T(rows.map((x) => x.join('')), { A: H([]), W: wolf() }), 'A', ax, ay), 'W', wx, wy).start('A').free();
+      const step = (n: number, m: number, press: () => void): void => {
+        const [x, y] = xy(t, 'A'), all: { x: number; y: number; d: number }[] = [];
+        for (let b = -3; b < 13; b++) for (let a = -3; a < 25; a++) all.push({ x: a, y: b, d: (2 * a + m - 2 * x - n) ** 2 + (2 * b + m - 2 * y - n) ** 2 });
+        const near = all.filter((p) => p.d === Math.min(...all.map((q) => q.d))), free = near.filter((p) => { for (let b = p.y; b < p.y + m; b++) for (let a = p.x; a < p.x + m; a++) if (a < 0 || b < 0 || a >= 24 || b >= 12 || rows[b][a] !== '.' || (a === wx && b === wy)) return false; return true; });
+        press();
+        const now = xy(t, 'A');
+        seen[!free.length ? 'no' : free.length < near.length ? 'some' : 'all']++;
+        if (!free.length) expect([now, t.u('A').sz]).toEqual([[x, y], n === 1 ? 1 : 2]);
+        else { expect(t.u('A').sz).toBe(m === 2 ? 2 : 3); expect(free.map((p) => [p.x, p.y])).toContainEqual(now); }
+        expect([xy(t, 'W'), invariants(t.s)]).toEqual([[wx, wy], []]);
+      };
+      step(1, 2, () => { t.act(ab('grow')); });
+      if (t.u('A').sz === 2) step(2, 3, () => { t.act(ab('swell')); });
+      const was = xy(t, 'A'), n = [1, 1, 2, 3][t.u('A').sz], back = n === 3 ? 2 : 1;
+      t.end().round();
+      // "Audit Growth" is over. What is left is inside the space that the Hero had.
+      const [x, y] = xy(t, 'A');
+      expect(t.u('A').sz).toBe(back);
+      expect(x >= was[0] && y >= was[1] && x + back <= was[0] + n && y + back <= was[1] + n).toBe(true);
+    }
+    expect(Math.min(seen.no, seen.some, seen.all)).toBeGreaterThan(5);
+  });
+  /** A walks along row 0 and leaves the reach of B, on (1, 1), after column 2. B's Reflex Attack hits. */
+  const run = (mine: string[], rules: string[], to: number, spd: number): Table => T(['A.........', '.B........'], { A: H(sword, mine, { spd, hp: 60 }), B: rival(sword, rules) }).start('A').say('react.reflex').free().move(to, 0);
+  it('rule.2-6-1 (637): a Reaction that closes the way ends the movement at the point of the trigger, and no AP comes back', () => {
+    // 650: the free squares within 3" of B become Impassable Terrain, column 3 of row 0 among them (2.5" away).
+    const t = run([], ['bar'], 8, 8);
+    expect([t.evs('attack').length, xy(t, 'A'), t.u('A').ap]).toEqual([1, [2, 0], 2]);
+  });
+  it('rule.2-6-1 (637): a bonus to Speed that the damage of a Reaction ends no longer carries the mover', () => {
+    // 650 and 1313. Speed 4" and 4" more: column 8 is in reach until the hit ends the haste. 2" are gone, and column 8 is beyond 4". Column 4 is not.
+    expect(xy(run(['haste'], [], 8, 4), 'A')).toEqual([2, 0]);
+    expect(xy(run(['haste'], [], 4, 4), 'A')).toEqual([4, 0]);
+  });
+  it('rule.2-6-1 (637): an effect of the ground that halves the Speed ends the movement on the square where it happens', () => {
+    // "After each Reaction or other effect that interrupts movement". Speed 8" becomes 4" (1980) on column 3.
+    const go = (x: number): [number, number] => xy(zone(T(['A.........'], { A: H([], [], { spd: 8 }) }), 'mire', [[3, 0], [3, 1], [3, 2], [3, 3], [3, 4], [3, 5], [3, 6]]).start('A').free().move(x, 0), 'A');
+    expect([go(8), go(4)]).toEqual([[3, 0], [4, 0]]);
+  });
+  it('rule.2-6-1 (637): the normal movement of a Monster goes by the same rule: ground that halves its Speed stops it there, and it does not reach its target', () => {
+    // The Wolf has Speed 8" (7936), and A is on (9, 0), with walls under the row. Slowed on column 4, it has a Speed of 4" (1980), and all of it is gone (650).
+    const go = (mire: boolean): [number, number][] => { const t = T(['W........A', '##########'], { A: H([]), W: wolf() }); if (mire) zone(t, 'mire', [[4, 0]]); t.free().start('W'); return [xy(t, 'W'), [t.evs('attack').length, t.u('W').cond.length]]; };
+    expect(go(false)).toEqual([[8, 0], [1, 0]]);
+    expect(go(true)[0]).toEqual([4, 0]);
+    expect(go(true)[1][0]).toBe(0);
+  });
+  it('rule.2-7-3 (706): a line and a cone of a Large combatant that cross its own space leave it out', () => {
+    // 714: "does not affect the combatant it originates from". The Djinn on (0, 0) to (1, 1), from its square (0, 0) to the right: 4" reaches column 4.
+    for (const what of ['ray', 'fan']) {
+      const t = put(put(put(T(['.'], { S: pet('void-djinn', { rules: [`${F}kit`] }), W: wolf(), X: wolf(), A: H() }), 'S', 0, 0), 'W', 4, 0), 'X', 5, 0);
+      put(t, 'A', 20, 10).start('S').free().act(ab(what), { at: [0, 0], dir: 1 });
+      expect([what, t.u('S').hp === t.u('S').hpMax, t.u('W').hp < 15, t.u('X').hp]).toEqual([what, true, true, 15]);
+    }
+  });
+  it('rule.2-7-3 (706): from another square of a Large source the same line reaches one square further', () => {
+    // 726: "choose one legal occupied square". From (1, 0) the 4" end on column 5.
+    const t = put(put(T(['.'], { S: pet('void-djinn', { rules: [`${F}kit`] }), X: wolf(), A: H() }), 'S', 0, 0), 'X', 5, 0);
+    put(t, 'A', 20, 10).start('S').free();
+    expect(t.no(ab('ray'), { at: [2, 0], dir: 3 })).not.toBeNull();
+    expect(t.act(ab('ray'), { at: [1, 0], dir: 2 }).u('X').hp).toBeLessThan(15);
+  });
+});
+
+/* ------------------------------------------------------- 1.5.1 (425 to 433) */
+
+describe('Audit of the goal of a campaign and the three Fates (425 to 433)', () => {
+  const was = { j: { ...JOURNEYS }, p: { ...PERKS } }, comps: string[] = [];
+  // What a Journey or a Component does by itself belongs to its own entry: here each of them does nothing if nobody has written it yet.
+  beforeAll(async () => {
+    const db = await ready();
+    expect(openCampaign(db)).toEqual([]);
+    comps.push(...db.components.all.map((x) => x.id));
+    for (const x of db.journeys.all) JOURNEYS[x.id] ??= [];
+    for (const x of [...db.components.all, ...db.veterans.all]) PERKS[x.id] ??= {};
+  });
+  afterAll(() => { for (const [o, w] of [[JOURNEYS, was.j], [PERKS, was.p]] as [Record<string, unknown>, Record<string, unknown>][]) { for (const k in o) delete o[k]; Object.assign(o, w); } });
+  const fates = (t: Camp): (string | undefined)[] => t.c.log.filter((e) => e.k === 'fate').map((e) => e.hero);
+  /** After a Town Phase of both parties, with these Components for the first of them, and what its player does in Town. */
+  const rivals = (mine: string[], theirs: string[], lvl = [1, 1, 1, 1], f: (c: Campaign) => void = () => {}, ...say: Parameters<Camp['say']>): Camp => Camp.at('rival', lvl, (c) => { c.parties[0].comps = mine; c.parties[1].comps = theirs; f(c); }).to('town.act', 0).say(...say, 'end').to('town.act', 1).say('end');
+  it('rule.1-5-1 (425): five different Components bring Triumph to a party in a competitive campaign, and four with one of them twice do not', () => {
+    // 427: "completes any 5 different Stronghold Components".
+    expect(rivals(comps.slice(0, 4), []).c.over).toBeNull();
+    expect(rivals([...comps.slice(0, 4), comps[0]], []).c.over).toBeNull();
+    // Any five: the last five of the list as well as the first.
+    expect(rivals(comps.slice(0, 5), comps.slice(0, 4)).c.over).toMatchObject({ winners: [0] });
+    expect(rivals(comps.slice(0, 4), comps.slice(-5)).c.over).toMatchObject({ winners: [1] });
+  });
+  it('rule.1-5-1 (425): in a solo campaign the Components alone are no Triumph', () => {
+    // 427: there it takes the Triumph Finale.
+    const t = Camp.at('solo', [1, 1, 1], (c) => { c.parties[0].comps = comps.slice(0, 6); }).to('town.act').say('end');
+    expect([t.c.over, t.c.n]).toEqual([null, 2]);
+  });
+  it('rule.1-5-1 (425): a solo party that wins the Triumph Finale achieves Triumph, one that loses it does not, and only living Heroes of the Roster share in it', () => {
+    // 427 and 433. The Finale itself, with its rolled objective and extraction, is 11.5.4: here only what follows from its result.
+    const go = (winner: 0 | -1): Camp => Camp.at('solo', [9, 9, 9], (c) => { c.parties[0].comps = comps.slice(0, 5); }).go('h1', 'h2', 'h3').to('battle').set((c) => { c.adv!.finale = {}; }).win((u) => { u('h2').at = 'dead'; }, { winner });
+    expect([go(0).c.over!.winners, fates(go(0))]).toEqual([[0], ['h1', 'h3']]);
+    expect([go(-1).c.over!.winners, fates(go(-1))]).toEqual([[], []]);
+  });
+  it('rule.1-5-1 (425): a dead Hero can come back until the next adventure begins, and is then gone for good', () => {
+    // 431. The Roster of three loses one. In Town the record still stands, after it nothing brings the Hero back.
+    const town = Camp.at('solo', [1, 1, 1]).go('h1', 'h2', 'h3').to('battle').win((u) => { u('h3').at = 'dead'; u('h3').wounds = 3; }).to('town.act');
+    expect(town.p().heroes.map((m) => m.hero.id)).toEqual(['h1', 'h2']);
+    const back = new Camp(town.c).run((k) => { expect(k.raiseNo(0, 'h3')).toBeNull(); k.raise(0, 'h3', 'rule.11-1-5.die'); }).say('end');
+    expect([back.c.n, back.p().heroes.map((m) => m.hero.id)]).toEqual([2, ['h1', 'h2', 'h3']]);
+    const gone = new Camp(town.c).say('end');
+    expect([gone.c.n, gone.p().heroes.map((m) => m.hero.id)]).toEqual([2, ['h1', 'h2']]);
+    gone.run((k) => { expect(k.raiseNo(0, 'h3')).toMatch(/no death record/); });
+  });
+  it('rule.1-5-1 (425): retiring is for the Town Phase: the Hero leaves for good, the items go to Storage, the payout to the Treasury, and only Level 10 makes a Legendary Veteran', () => {
+    // 432, with the payouts of 15191: 216c at Level 10, and 176c at Level 9.
+    const at = (lvl: number): Camp => Camp.at('solo', [lvl, 1, 1], (c) => { c.parties[0].heroes[0].hero.items = [{ e: 'wpn.longsword', q: 1, slot: 'main' }, { e: 'pot.t1.acid', q: 2 }]; });
+    const order = { order: 'retire', hero: 'h1' } as const;
+    expect(campCheck(at(10).to('battle').c, order as never)).not.toBeNull();
+    const go = (lvl: number): Camp => { const t = at(lvl).to('town.act'), had = t.p().coins; t.say(order as never); expect(t.p().coins - had).toBe(lvl === 10 ? 216 : 176); return t; };
+    const old = go(10), young = go(9);
+    expect(old.p().storage.map((x) => [x.e, x.q])).toEqual([['wpn.longsword', 1], ['pot.t1.acid', 2]]);
+    expect([old.p().vets.map((v) => v.id), young.p().vets]).toEqual([['h1'], []]);
+    // Nobody fields them again.
+    for (const t of [old, young]) { t.say('end'); expect(t.p().heroes.map((m) => m.hero.id)).toEqual(['h2', 'h3']); expect(t.p().active).not.toContain('h1'); }
+  });
+  it('rule.1-5-1 (425): the Bench shares in Triumph, and a Hero who retired or died in the same round of the campaign does not', () => {
+    // 433: "A Hero who remains on the Roster when their party achieves Triumph". Six Heroes: h5 and h6 stay at home, h2 retires, and h3 falls in the battle.
+    const t = Camp.at('rival', [1, 1, 1, 1, 1, 1], (c) => { c.parties[0].comps = comps.slice(0, 5); }).to('party', 0).say(['h1', 'h2', 'h3', 'h4']).to('battle').win((u) => { u('h3').at = 'dead'; u('h3').wounds = 3; }).to('town.act', 0).say({ order: 'retire', hero: 'h2' } as never, 'end').to('town.act', 1).say('end');
+    expect(t.c.over).toMatchObject({ winners: [0] });
+    expect(fates(t)).toEqual(['h1', 'h4', 'h5', 'h6']);
   });
 });

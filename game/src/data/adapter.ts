@@ -54,6 +54,8 @@ export function adapt(raw: Raw): Adapted {
   for (const f in raw) if (Array.isArray(raw[f])) for (const r of raw[f]) { if (r && typeof r.id === 'string' && r.name) names.set(r.id, r.name); for (const k of ['attacks', 'abilities', 'ai', 'options']) if (Array.isArray(r?.[k])) for (const a of r[k]) if (a?.id && a.name) names.set(a.id, a.name); }
   for (const k in sp) for (const r of sp[k]) names.set(r.id, r.name);
 
+  /** The materials and workmanship that a weapon can have as a trait (7.7): 'elven', 'silvered', ... */
+  const MATS = new Set([...quals.values()].map((q) => /^mat\.(.+)/.exec(q.grantsTrait ?? '')?.[1]).filter((x) => x !== undefined));
   const less = (req: Req, a: 'STR' | 'DEX'): Req => { const r = { ...req }; if (r[a]) { r[a]!--; if (r[a]! < 1) delete r[a]; } return r; };
   const cache = new Map<string, unknown>();
   const memo = <T>(kind: string, it: ItemInst, f: () => T): T => { const k = `${kind}|${it.e}|${it.qual?.join() ?? ''}|${it.plus ?? 0}`; if (cache.has(k)) return cache.get(k) as T; const v = f(); cache.set(k, v); return v; };
@@ -65,7 +67,8 @@ export function adapt(raw: Raw): Adapted {
   const weapon = (it: ItemInst): WeaponProfile | null => memo('w', it, () => {
     const w = weapons.get(part(it.e, 'weapon'));
     if (!w) return null;
-    const mats = (it.qual ?? []).map((q) => (quals.get(q)?.grantsTrait ?? '').replace(/^mat\./, '')).filter(Boolean);
+    // From its qualities, and printed among its own traits (4739).
+    const mats = [...new Set([...w.traits.map((t) => t.t).filter((t) => MATS.has(t)), ...(it.qual ?? []).map((q) => (quals.get(q)?.grantsTrait ?? '').replace(/^mat\./, '')).filter(Boolean)])];
     let req = w.req;
     if (mats.includes('elven')) req = less(req, 'DEX');
     if (mats.includes('palesteel')) req = less(req, 'STR');
@@ -137,6 +140,9 @@ export function adapt(raw: Raw): Adapted {
           else { const w = worded(a.sa, a.x); if (w) { params[a.id] = { name: a.name, ...w }; rules.push(a.id); } else rules.push(a.id); }
         } else rules.push(a.sa);
       }
+      // A Speed that stands in the statistics alone: "6" (Fly 8")" (13691).
+      const modes = (['fly', 'swim', 'climb', 'burrow'] as const).filter((k) => m.move?.[k] && !m.abilities?.some((a) => a.sa === `sa.${k}`));
+      if (modes.length) { params[`${m.id}.move`] = { name: 'Speed', mods: modes.map((q) => ({ q, v: m.move![q]! })) }; rules.push(`${m.id}.move`); }
       const one = (v: unknown): number => (typeof v === 'number' ? v : 0);
       const fx: Record<string, string> = {};
       for (const k in m.f ?? {}) fx[k] = m.f[k].expr;
@@ -149,6 +155,8 @@ export function adapt(raw: Raw): Adapted {
       });
     }
   }
+  // The forms of 3230 to 3236, for the op `form`. Nobody fields one.
+  for (const w of list('wild-shape')) actors.set(w.id, { id: w.id, name: w.name, kind: 'npc', hp: 1, av: w.av, spd: w.spd, lvl: 1, cv: 0, sz: w.sz, ap: 0, ab: null, tags: ['beast'], rules: w.fly ? [{ r: 'sa.fly', v: { x: w.fly } }] : [], nat: [(w.attack as MonsterAttackGen).id] });
   // Combatants whose statistics stand in the text of a scroll (4598, 4602, 4622, 4625): '<scroll id>.summon', which attacks with '<scroll id>.summon.attack'.
   for (const x of list('scrolls') as unknown as (Consumable & Row)[]) if (x.summon) {
     const m = x.summon, id = `${x.id}.summon`, nid = `${id}.attack`;
@@ -199,7 +207,7 @@ export function adapt(raw: Raw): Adapted {
     nat: (id) => need(attacks, id, 'natural attack'),
     power: (id) => need(pw, id, 'Power'),
     scroll: (id) => sc.get(id) ?? null,
-    profile: (id) => need(actors, id, 'profile'),
+    profile: (id) => need(actors, id, 'profile'), bestiary: list('monsters').map((m) => m.id as string),
     name: (id) => names.get(id) ?? id,
     hero: (h) => {
       const a = ancestries.get(h.anc), c = classes.get(h.cls);

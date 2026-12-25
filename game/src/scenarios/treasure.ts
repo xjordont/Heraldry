@@ -1,6 +1,7 @@
 // Treasure rolls (7.6), and what a shop says of a finished item: its price, its Tier, and how it can be had (7.5).
 import { C } from '../engine/content.ts';
 import { defOps, type G } from '../engine/core.ts';
+import { STOCK } from '../engine/ops.ts';
 import { sum, type Part } from '../engine/query.ts';
 import type { State, Unit } from '../engine/types.ts';
 import { T, isLegend, itemId, listPrice, plusOf, priceOf, type Finished } from './data.ts';
@@ -9,7 +10,7 @@ export interface Item { e: string; q: number; qual?: string[]; plus?: number }
 export interface Haul { coins: number; items: Item[] }
 export { listPrice, priceOf };
 /** What happens to what was found: objects.ts decides whether it must be carried out. */
-export const LOOT: { take: (g: G, u: Unit, h: Haul, why: string, ent?: string) => void } = { take: () => {} };
+export const LOOT: { take: (g: G, u: Unit, h: Haul, why: string, ent?: string, carried?: boolean) => void } = { take: () => {} };
 
 /** Treasure tier of an APL (7.6.2). */
 export const tierOf = (apl: number): number => Math.min(5, Math.max(1, Math.ceil(apl / 2)));
@@ -36,10 +37,13 @@ export function rollTable(g: G, id: string): Item {
     if (!barred(t, it)) return { ...it, ...(it.qual ? { qual: [...it.qual] } : {}), q: 1 };
   }
 }
+/** The id of a table in this tier, or in the highest tier below it that has one (14068). */
+const tableAt = (name: string, tier: number): string => { for (let n = tier; n > 0; n--) if (T.tables.has(`tier-${n}-${name}`)) return `tier-${n}-${name}`; return `tier-1-${name}`; };
+STOCK.of = (start) => [...T.cost.keys()].filter((e) => e.startsWith(start) && T.cost.get(e)! > 0).sort((a, b) => T.cost.get(b)! - T.cost.get(a)! || (a < b ? -1 : 1));
 /** Does this party already control this artifact: with its Heroes or Hirelings, as loot in hand or secured, or away from this adventure (`p.x.owned`, from BattleSetup)? */
 const owns = (s: State, side: number, e: string): boolean => {
   const p = s.parties[side as 0], has = (l: unknown): boolean => ((l ?? []) as Item[]).some((i) => i.e === e && i.q > 0);
-  return !!p && (s.units.some((u) => u.side === side && has(u.items)) || ((p.x.owned ?? []) as string[]).includes(e) || p.coins.some((c) => has(c.items)) || s.objs.some((o) => !o.gone && o.held >= 0 && s.units[o.held].side === side && has(o.x?.items)));
+  return !!p && (s.units.some((u) => u.side === side && has(u.items)) || ((p.x.owned ?? []) as string[]).includes(e) || p.coins.some((c) => has(c.items)) || s.objs.some((o) => !o.gone && (o.held >= 0 ? s.units[o.held].side : o.owner) === side && (has(o.x?.items) || has(o.x?.item ? [o.x.item] : []))));
 };
 /**
  * One Treasure roll for one party, with both rules about Legendary Artifacts (3475 and 3476). A result that breaks either one is rolled
@@ -78,7 +82,7 @@ function bank(g: G, side: number, h: Haul, why: string, ent?: string): void {
 }
 defOps({
   /**
-   * Treasure rolls that a combatant's party makes. v: { u, n, mode, tier?, why?, ent, coins? and items? (what else the marker holds, 3459),
+   * Treasure rolls that a combatant's party makes. v: { u, n, mode, tier?, table? (rolls on this one instead), why?, ent, coins? and items? (what else the marker holds, 3459), carried?,
    * banked? (only if the rule says that the rewards are banked immediately, 3483) }. Result: the find.
    */
   treasure(g, f) {
@@ -87,10 +91,11 @@ defOps({
     // 2.4: any number of one kind counts once, and one of each cancels.
     const adv = v.mode === 'adv' || parts.some((x) => x.n > 0), dis = v.mode === 'dis' || parts.some((x) => x.n < 0), mode: Mode = adv === dis ? 'normal' : adv ? 'adv' : 'dis';
     const all: Haul = { coins: Number(v.coins ?? 0), items: ((v.items ?? []) as Item[]).map((x) => ({ ...x })) };
-    for (let i = 0; i < v.n; i++) { const h = treasureRoll(g, u.side, tier, mode); all.coins += h.coins; for (const it of h.items) put(all, it); }
+    for (let i = 0; v.table && i < v.n; i++) { const it = rollTable(g, tableAt(v.table, tier)); put(all, it); g.emit('note', { k: 'text', text: `${T.tables.get(tableAt(v.table, tier))!.name}: ${C.name(it.e)}.`, side: u.side, ent: v.ent }); }
+    for (let i = 0; !v.table && i < v.n; i++) { const h = treasureRoll(g, u.side, tier, mode); all.coins += h.coins; for (const it of h.items) put(all, it); }
     g.pop(all);
     if (all.coins || all.items.length) { const l = all.items.map((it) => it.e); g.fire('treasure', { u: u.id, e: { n: all.coins, names: { items: l, potions: l.filter((e) => e.startsWith('pot.')) } } }); }
-    if (v.banked) bank(g, u.side, all, v.why ?? 'Treasure', v.ent); else LOOT.take(g, u, all, v.why ?? 'Treasure', v.ent);
+    if (v.banked) bank(g, u.side, all, v.why ?? 'Treasure', v.ent); else LOOT.take(g, u, all, v.why ?? 'Treasure', v.ent, v.carried);
   },
 });
 

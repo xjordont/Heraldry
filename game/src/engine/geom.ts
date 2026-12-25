@@ -208,7 +208,7 @@ export const NO_TOP = 127;
 
 const mix = (h: number, v: number): number => Math.imul(h ^ v, 0x01000193);
 /** Whether a zone changes terrain for everyone: it stays where it is, and gives Cover, is a hazard, or blocks sight (`v.noLos`). */
-const shapes = (z: State['zones'][number]): boolean => z.on === undefined && !!(z.cover || z.hazard || z.v?.noLos);
+const shapes = (z: State['zones'][number]): boolean => z.on === undefined && !!(z.hazard || (!z.off && (z.cover || z.v?.noLos)));
 /** Whose area it is, for areas that suppress others: 1 a Power's or a scroll's, 2 a special item's, 0 anything else (4552, 5813). */
 export const wards = (z: State['zones'][number]): number => (z.quell ? 0 : /^(pow|scr)\./.test(z.ent ?? z.r) ? 1 : (z.ent ?? z.r).startsWith('itm.') ? 2 : 0);
 /** The entry that made a zone. */
@@ -231,7 +231,7 @@ export function terrKeyOf(s: Pick<State, 'patches' | 'zones'>): string {
     for (const c of p.cells) add(c);
   }
   for (const z of s.zones) if (shapes(z)) {
-    add(-2); add((z.cover ? 1 : 0) | (z.hazard ? 2 : 0) | 4 * (z.v?.noLos ?? 0));
+    add(-2); add((z.cover && !z.off ? 1 : 0) | (z.hazard ? 2 : 0) | (z.off ? 0 : 4 * (z.v?.noLos ?? 0)));
     for (const c of z.cells) add(c);
   }
   // An area without magic takes away from the terrain that Powers have made, so whose terrain it is counts there.
@@ -290,8 +290,9 @@ function makeGrid(s: Pick<State, 'map' | 'terrKey' | 'patches' | 'zones'>): Grid
   for (const p of s.patches) if (p.raze) { if (feat === map.feat) feat = map.feat.slice(); for (const c of p.cells) feat[c] = -1; }
   for (const z of s.zones) if (shapes(z)) { const hush = still(z); for (const c of z.cells) {
     if (c < 0 || c >= n || (hush && quiet![c] & hush)) continue;
-    if (z.cover) tags[c] |= TAG.cover;
     if (z.hazard) tags[c] |= TAG.dangerous;
+    if (z.off) continue;
+    if (z.cover) tags[c] |= TAG.cover;
     if (z.v?.noLos) veil[c] |= z.v.noLos === 3 ? SOLID | GIVES : VEIL;
     if (z.v?.noLos === 2) (murk ??= new Uint8Array(n))[c] = 1;
   } }

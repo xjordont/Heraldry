@@ -23,6 +23,8 @@ export const CORE: EffectFile = {
     'core.harsh-omen': { name: 'Harsh Omen', mods: [{ q: 'check', v: -1, once: 'next' }] },
     'core.mark-of-chaos': { name: 'Mark of Chaos', mods: [{ q: 'castDis', once: 'next' }] },
     'core.sapping-chill': { name: 'Sapping Chill', on: [{ at: 'actStart', do: [{ op: 'ap', to: 'self', n: -1 }, { op: 'revoke', to: 'self', rule: 'core.sapping-chill' }] }] },
+    'core.form': { name: 'Form' },
+    'core.swallowed': { name: 'Swallowed', acts: [{ id: 'escape', name: 'Escape', cost: { ap: 1 }, do: [{ op: 'check', who: 'self', ab: ['STR', 'DEX'], pass: [{ op: 'back', who: 'self' }] }] }] },
     // Lingering injuries that last (5.8, 1827 to 1843). The others act once, in the frame `injury`. A Mangled Arm also stows what is illegal: unit.ts `stow`.
     'inj.3': { name: 'Perforated Bowel', mods: [{ q: 'hpMax', v: -4 }] },
     'inj.4': { name: 'Punctured Lung', mods: [{ q: 'apMax', v: -1 }] },

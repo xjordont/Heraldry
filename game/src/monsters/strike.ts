@@ -6,8 +6,8 @@ import { D } from '../engine/data.ts';
 import { compile } from '../engine/expr.ts';
 import { bandsFlat } from '../engine/geom.ts';
 import { adj, dist } from '../engine/space.ts';
-import { attacksOf, helpless, profile, reachOf } from '../engine/unit.ts';
-import type { MultiSpec, Sq, State, Uid, Unit } from '../engine/types.ts';
+import { attacksOf, helpless, profile, reachOf, steered } from '../engine/unit.ts';
+import type { Choice, MultiSpec, Sq, State, Uid, Unit } from '../engine/types.ts';
 import { foe, from, sees } from './sight.ts';
 import { choose, look, settle, valid, type Pick } from './target.ts';
 
@@ -123,7 +123,7 @@ const fit = (s: State, u: Unit): boolean => u.at === 'in' && u.hp > 0 && !u.x?.c
 defOps({
   /** The attack step of a Monster. v: StrikeArgs. Result: Struck, or null when nothing was attacked. */
   strike(g: G, f) {
-    const s = g.s, v = f.v as StrikeArgs & { seq?: string[]; i: number; hit: Uid[]; r: Struck; a: StrikeArgs }, u = s.units[v.u];
+    const s = g.s, v = f.v as StrikeArgs & { seq?: string[]; i: number; hit: Uid[]; r: Struck; a: StrikeArgs; l?: Form[] }, u = s.units[v.u];
     if (f.step === 0) { const q = sequence(s, u, v as StrikeArgs); v.seq = q.seq; v.a = { ...q.a }; delete (v.a as { seq?: unknown }).seq; v.i = 0; v.hit = []; v.r = { dealt: 0, hurt: [], killed: [], crit: 0, n: 0, t: -1 }; f.step = 1; }
     if (f.step === 2) {
       const k = take(f) as { crit?: boolean; dealt?: Record<string, number>; killed?: Uid[] } | null;
@@ -134,15 +134,30 @@ defOps({
       }
       f.step = 1;
     }
-    while (v.i < v.seq!.length && fit(s, u) && !s.over) {
-      const nat = v.seq![v.i++] || undefined, l = forms(s, u, nat, v.how), p = victim(s, u, open(s, u, l, v.range), v.a, v.hit);
-      if (!p.tied.length) continue;
-      const t = settle(g, p.tied, `${u.name}: whom to attack`), w = waysAt(s, u, l, s.units[t], v.a), k = w[g.rd(w.length, `${u.name}: which attack`, w.map((x) => x.name))];
-      if (!k) continue;
+    const go = (k: Form, t: Uid): void => {
       v.hit.push(t); v.r.t = t;
       f.step = 2;
       g.push('attack', { u: u.id, w: k.w, ...(k.nat ? { nat: k.nat } : {}), how: k.how, t: [t], ...(v.free ? { free: 1 } : {}), ...(v.adv?.length ? { adv: [...v.adv] } : {}), ...(v.dis?.length ? { dis: [...v.dis] } : {}), ...(v.rule ? { rule: v.rule, ...(v.ruleV ? { ruleV: v.ruleV } : {}) } : {}), ...(v.range !== undefined ? { range: v.range } : {}) });
-      return;
+    };
+    // Whoever steers them names each target and the attack (5832, 7443).
+    if (f.step === 3) { const [i, t] = (take(f) as string[])[0].split('|').map(Number), l = v.l!; delete v.l; f.step = 1; if (t >= 0) return go(l[i], t); }
+    const boss = steered(s, u, 'targets');
+    while (v.i < v.seq!.length && fit(s, u) && !s.over) {
+      const nat = v.seq![v.i++] || undefined, l = forms(s, u, nat, v.how);
+      if (boss) {
+        const can1 = open(s, u, l, v.range).filter((x) => v.a.spread !== 'only' || !v.hit.includes(x.id)), own = can1.filter((x) => v.at?.includes(x.id)), at = own.length || v.only ? own : can1;
+        const opts = at.flatMap((x) => l.flatMap((k, i): Choice[] => (can(s, u, k, x, v.range) ? [{ id: `${i}|${x.id}`, label: `${k.name}${k.how === 'thrown' ? ' (thrown)' : ''}: ${x.name}`, u: x.id }] : [])));
+        if (!opts.length) continue;
+        const all = !!steered(s, u, 'attacks');
+        if (opts.length === 1 && !all) return go(l[Number(opts[0].id.split('|')[0])], opts[0].u!);
+        v.l = l; f.step = 3;
+        return g.ask(s.units[boss.en.own].side, 'pick', u.id, `${u.name}: whom to attack`, [...opts, ...(all ? [{ id: 'no|-1', label: 'No attack' }] : [])], { ent: C.rules.get(boss.en.r.path)?.ent, ctx: { atk: 1 } });
+      }
+      const p = victim(s, u, open(s, u, l, v.range), v.a, v.hit);
+      if (!p.tied.length) continue;
+      const t = settle(g, p.tied, `${u.name}: whom to attack`), w = waysAt(s, u, l, s.units[t], v.a), k = w[g.rd(w.length, `${u.name}: which attack`, w.map((x) => x.name))];
+      if (!k) continue;
+      return go(k, t);
     }
     return g.pop(v.r.n || v.hit.length ? v.r : null);
   },

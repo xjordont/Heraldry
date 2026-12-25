@@ -2,7 +2,7 @@
 import type { Obj, Sq, State, Zone } from '../engine/types.ts';
 import { darkMap } from '../engine/space.ts';
 import { loops } from './cells.ts';
-import { INK, makeCanvas, PAPER } from './pen.ts';
+import { INK, LABEL, makeCanvas, PAPER } from './pen.ts';
 import type { G2, Pt } from './pen.ts';
 import { gem } from './pieces.ts';
 
@@ -41,7 +41,7 @@ export function drawObject(g: G2, shape: Shape, p: number, d: number): void {
 
 /* -------------------------------------------------------------- patterns */
 
-export type PatternName = 'reach' | 'reach2' | 'area' | 'areaSure' | 'zone' | 'aura' | 'dark' | 'magic' | 'deploy' | 'light';
+export type PatternName = 'reach' | 'reach2' | 'area' | 'areaSure' | 'hazard' | 'dark' | 'magic' | 'deploy' | 'light';
 /** Patterns that repeat with each square (use them where one unit is one square), so that filling the board with one costs the same as filling a square. */
 export class Patterns {
   #have = new Map<string, CanvasPattern>();
@@ -59,8 +59,7 @@ export class Patterns {
       }
       case 'area': lines(count(9 * d), Math.max(2.2 * d, size * 0.05), 'rgba(0,0,0,.5)', -1); break;
       case 'areaSure': lines(count(8 * d), Math.max(3 * d, size * 0.07), 'rgba(0,0,0,.72)', -1); break;
-      case 'zone': lines(count(11 * d), Math.max(1 * d, size * 0.022), 'rgba(0,0,0,.42)', -1); lines(1, Math.max(1 * d, size * 0.022), 'rgba(0,0,0,.42)', 1); break;
-      case 'aura': c.fillStyle = 'rgba(0,0,0,.05)'; c.fillRect(0, 0, size, size); break;
+      case 'hazard': c.fillStyle = 'rgba(0,0,0,.13)'; c.fillRect(0, 0, size, size); if (size >= 12 * d) { c.font = `700 ${Math.max(10 * d, size * 0.36).toFixed(1)}px ${LABEL}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = 'rgba(0,0,0,.6)'; c.fillText('!', size * 0.5, size * 0.52); } break;
       case 'light': c.fillStyle = 'rgba(0,0,0,.03)'; c.fillRect(0, 0, size, size); break;
       case 'deploy': c.fillStyle = 'rgba(0,0,0,.07)'; c.fillRect(0, 0, size, size); break;
       case 'dark': c.fillStyle = 'rgba(0,0,0,.4)'; c.fillRect(0, 0, size, size); lines(count(7 * d), Math.max(1.5 * d, size * 0.045), 'rgba(252,250,245,.62)', 1); break;

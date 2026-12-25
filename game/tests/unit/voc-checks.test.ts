@@ -1,4 +1,10 @@
 // The words with which rules speak about Checks, about Hidden, Invisible, Cover, and special sight, and about the universal actions.
+// Requests of the survey, by the line in a test's name: classes.3 and monsters.32 (2845, 7977), classes.4 (2853, 2851, 3117), classes.5 and gear.31 (2838, 2845),
+// classes.21 (3041), classes.23 and heroes.0 (2289, 2257, 3073), classes.24 and heroes.1 (2290, 2913, 2915), classes.43 (3232), consumables.8 (4415),
+// consumables.12 (4420, 4436), consumables.24 (4271), consumables.25 (4245, 4277, 4302, 4303), gear.0 (4965), gear.13 (4726, 4798, 4859), gear.14 (4740, 3585, 3624),
+// gear.15 (4710, 4693, 4644, and the refused words), heroes.8 (2258), heroes.25 (2578), heroes.26 (2650), heroes.37 (2458, 2201), heroes.38 (2197), heroes.39 (2619),
+// monsters.7 (7726, 10084), monsters.8 (8436), monsters.9 (7746), monsters.10 (8807), monsters.31 (7771, and tests/golden/monster-ai.test.ts), monsters.35 (10165),
+// powers-1.19 (6006), powers-1.32 (5935), powers-2.28 (2.3), powers-2.37 (7228), scenarios.14 (11957, 11762), scenarios.27 (12980, 13259).
 import { beforeAll, describe, expect, it } from 'vitest';
 import { C, legal, ready, table, type Table } from '../kit.ts';
 import type { ActSpec, Obj, Op, PowerSpec, RuleSpec } from '../../src/engine/types.ts';
@@ -7,6 +13,7 @@ import { G } from '../../src/engine/core.ts';
 import { D } from '../../src/engine/data.ts';
 import { condBlocked, gear, hideDistance } from '../../src/engine/unit.ts';
 import { losToSq, unseen, view } from '../../src/engine/space.ts';
+import { preview } from '../../src/engine/preview.ts';
 
 const ID = 'fx.voc-checks.';
 /** A rule under a name of this file, for `rules` of a combatant. */
@@ -519,5 +526,130 @@ describe('equipment that does not count', () => {
     expect([g.metalChest, g.castChest]).toEqual([true, false]);
     const u = put(['A..'], { A: hero({ rec: { items: [{ e: 'arm.brigandine', q: 1 }] } }, strong) }), h = gear(u.s, u.u('A'));
     expect([h.metalChest, h.castChest]).toEqual([true, true]);
+  });
+});
+
+describe('clauses that the tests above leave out, by request', () => {
+  const DART = 'pow.arcane.arcane-dart';
+  const dart = (o: Op[], x: Partial<PowerSpec> = {}): string => { C.addPower(DART, { target: [{ t: 'unit', who: 'enemy' }], do: o, ...x } as PowerSpec); return `power:${DART}`; };
+  const texts = (t: Table): string[] => (t.evs('note') as unknown as { k: string; text: string }[]).filter((e) => e.k === 'text').map((e) => e.text);
+  const harm = (t: Table): { adv: string[]; dis: string[] } => t.evs('damage.roll').at(-1) as never;
+  const bow: Abs = [0, 2, 0, 0];
+
+  it('consumables.15 (4220): Disadvantage on attack damage rolls and on the Checks of harmful Powers and Special Abilities against the holder, and against nobody else', () => {
+    const pom = rule('pomander', { aura: [{ r: 99, who: 'enemy', mods: [{ q: 'dmgDis', if: 'atk.attack && atk.at(own)' }, { q: 'checkDis', if: '(atk.power || atk.ability) && atk.harmful && atk.at(own)' }] }] });
+    const hex = act('burn', { do: [{ op: 'check', who: 'self', ab: 'INT', pass: [{ op: 'damage', to: 't0', roll: '1', type: 'fire' }] }] });
+    const cast = dart([{ op: 'damage', to: 't0', roll: '1d4', type: 'arcane' }]);
+    const t = (): Table => put(['A..B', '....', '....', 'C...'], { A: hero({ ap: 6, nrg: 9, rules: [hex], rec: { powers: [DART], items: [{ e: 'wpn.shortbow', q: 1 }] } }, bow), B: foe({ ap: 0, hp: 40, rules: [pom] }), C: foe({ ap: 0, hp: 40 }) }).start('A');
+    expect(['B', 'C'].map((k) => mode(t().act(cast, k), 'A'))).toEqual(['dis', 'normal']);
+    expect(['B', 'C'].map((k) => mode(t().act(press(hex), k), 'A'))).toEqual(['dis', 'normal']);
+    // The forecast knows it: 9 of 20 faces, twice.
+    expect(['B', 'C'].map((k) => { const x = t(); return preview(x.s, 0, x.decl(cast, [k])).check; })).toEqual([81 / 400, 180 / 400]);
+    expect(['B', 'C'].map((k) => harm(t().act('attack:0', k)).dis)).toEqual([['pomander'], []]);
+  });
+  it("classes.5 and gear.31 (4.3): actionDone for a Trip, a Spot, an Interact of every sort, Stand, Reload, and Douse, with e('ok')", () => {
+    const all = ['trip', 'spot', 'interact', 'stand', 'reload', 'douse', 'item'];
+    const ear = rule('ear', { on: all.flatMap((k) => [0, 1].map((ok) => ({ at: 'actionDone' as const, if: `e('kind') == '${k}' && e('ok') == ${ok}`, do: [{ op: 'note', text: `${k} ${ok}` } as Op] }))) });
+    const at = (rows: string[], a: One, b: One = foe(), more: Record<string, One> = {}): Table => put(rows, { A: hero({ ap: 6, rules: [ear], ...a }, [0, 3, 0, 0]), B: b, ...more }).start('A');
+    const trip = (n: number): string[] => texts(at(['AB'], {}).dice([20, n], [20, n]).act('trip:-1', 'B', { opts: ['STR'] }));
+    const spot = (n: number): string[] => texts(at(['A..i.B'], {}, foe({ hidden: true })).dice([20, n], [20, n]).act('spot', 'B'));
+    expect([trip(18), trip(2), spot(18), spot(2)]).toEqual([['trip 1'], ['trip 0'], ['spot 1'], ['spot 0']]);
+    expect(texts(at(['A...B'], { cond: { prone: true } }).act('stand'))).toEqual(['stand 1']);
+    expect(texts(at(['A...B'], { cond: { burning: 2 } }).act('douse'))).toEqual(['douse 1']);
+    expect(texts(at(['A....B'], items('wpn.hand-crossbow')).act('attack:0', 'B').act('reload:0'))).toEqual(['reload 1']);
+    // Waking an ally, Bandages, and a change of gear are Interacts (4.3.1).
+    const help = at(['AC..B'], items('gear.bandages', 'wpn.dagger'), foe(), { C: hero({ cond: { sleeping: true } }) }).act('wake', 'C');
+    expect(texts(help)).toEqual(['interact 1']);
+    const cut = (n: number): string[] => { const t = at(['AC..B'], items('gear.bandages'), foe(), { C: hero() }).set((s) => { (s.units[2].x ??= {}).artery = 1; }).dice([20, n]); return texts(t.act(legal.actions(t.s, 0).find((x) => x.id.startsWith('bandage'))!.id, 'C')); };
+    expect([cut(18), cut(2)]).toEqual([['interact 1'], ['interact 0']]);
+  });
+  it('heroes.37 (2201, 9.4): a Hidden Hero whose Hide distance is 0" in Cover does not wake a Resting group 2" away, and the preview knows it', () => {
+    const smug = rule('smug2', { mods: [{ q: 'hideDist', v: 0, if: 'cover(self, by)' }] });
+    const at = (rules: string[]): Table => put(['A..iM', '.....'], { A: hero({ ap: 3, hidden: true, rules }), M: { m: 'mon.goblin', asleep: true } }).start('A');
+    const wakes = (t: Table): [number, boolean] => { const p = legal.path(t.s, 0, 'walk', t.sq(2, 0))!; return [p.wakes.length, t.move(2, 0).s.groups[0].awake]; };
+    expect([wakes(at([smug])), wakes(at([]))]).toEqual([[0, false], [1, true]]);
+  });
+  it('monsters.8 (8436, 1899, 1900): noHiddenAdv takes the benefit from Powers and Special Abilities as well', () => {
+    const maze = rule('maze2', { mods: [{ q: 'noHiddenAdv' }] });
+    const own = act('own', { do: [{ op: 'check', who: 'self', ab: 'INT', pass: [{ op: 'cond', to: 't0', c: 'slowed' }] }], harmful: true } as never), theirs = act('theirs', { do: [{ op: 'check', who: 't0', ab: 'INT', fail: [{ op: 'cond', to: 'tgt', c: 'slowed' }] }] });
+    const at = (rules: string[]): Table => put(['A..i.B'], { A: hero({ ap: 6, nrg: 9, hidden: true, rules: [own, theirs], rec: { powers: [DART] } }), B: foe({ ap: 0, hp: 40, rules }) }).start('A');
+    const cast = dart([{ op: 'cond', to: 't0', c: 'slowed' }]);
+    const three = (rules: string[]): string[][] => [last(at(rules).act(press(own), 'B'), 'A').adv, last(at(rules).act(press(theirs), 'B'), 'B').dis, last(at(rules).act(cast, 'B'), 'A').adv];
+    expect(three([])).toEqual([['Hidden'], ['Hidden'], ['Hidden']]);
+    expect(three([maze])).toEqual([[], [], []]);
+  });
+  it('consumables.25 (4302): whom Tremorsense detects gains no benefit from Hidden, which noHiddenAdv says beside the sense, and who is farther away does', () => {
+    const feel = rule('tremor3', { mods: [{ q: 'perception', v: 14, type: 'sense' }, { q: 'noHiddenAdv', if: 'dist(self, tgt) <= 14' }] });
+    const adv = (row: string): string[] => harm(put([row], { A: hero({ ap: 3, hidden: true, ...items('wpn.longbow') }, [2, 3, 0, 0]), B: foe({ ap: 0, rules: [feel] }) }).start('A').act('attack:0', 'B')).adv;
+    expect([adv('A.i.......B'), adv('A.i............B')]).toEqual([[], ['Hidden']]);
+  });
+  it("gear.13 (4859): no Prone from a Push into somebody or from a fall, which e('how') and e('what') tell, and still from a blow", () => {
+    const anklet = rule('anklet2', { mods: ['condImmune', 'noProne'].map((q) => ({ q, ...(q === 'condImmune' ? { v: 'immobilized' } : {}), if: "e('how') != '' || e('what') == 'terrain' || e('what') == 'weather' || e('what') == 'fall'" }) as never) });
+    const shove = act('shove', { do: [{ op: 'push', to: 't0', d: 2, collide: [{ op: 'cond', to: 'tgt', c: 'prone' }, { op: 'cond', to: 'tgt', c: 'immobilized' }] }] }), floor = act('floor', { do: [{ op: 'cond', to: 't0', c: 'prone' }, { op: 'cond', to: 't0', c: 'immobilized' }] });
+    const at = (row: string, rules: string[], r: string): string[] => put([row, '#####'], { A: hero({ ap: 3, rules: [shove, floor] }), B: foe({ hp: 40, rules }), C: foe({ hp: 40 }) }).start('A').act(press(r), 'B').u('B').cond.map((c) => c.c).sort();
+    expect([at('AB#C', [], shove), at('AB#C', [anklet], shove), at('AB#C', [anklet], floor)]).toEqual([['immobilized', 'prone'], [], ['immobilized', 'prone']]);
+    // Over the edge of a pit.
+    const pit = (rules: string[]): boolean => has(put(['ABooC', '#####'], { A: hero({ ap: 3, rules: [shove] }), B: foe({ hp: 40, rules }), C: foe() }).start('A').act(press(shove), 'B'), 'B', 'prone');
+    expect([pit([]), pit([anklet])]).toEqual([true, false]);
+  });
+  it("gear.14 (3585, 3624): the Check of Entangle belongs to the weapon: its own rule and its Masterwork count, and a rule of the other weapon does not", () => {
+    C.addRule('wpn.hook-and-chain', 'wpn.hook-and-chain', { name: 'Hook-and-Chain', mods: [{ q: 'check', v: 2, if: "against == 'entangle'" }] });
+    C.addRule('wpn.dagger', 'wpn.dagger', { name: 'Dagger', mods: [{ q: 'check', v: 5 }] });
+    const at = (qual: string[]): Table => put(['AB'], { A: hero({ ap: 3, ...items({ e: 'wpn.hook-and-chain', qual }, 'wpn.dagger') }, [2, 4, 0, 0]), B: foe({ ap: 0, hp: 40 }) }).start('A');
+    const t = at([]).dice([6, 2], [20, 9], [20, 8]).act('attack:0', 'B');
+    expect([last(t).why, last(t).dis, plus(t), last(t).ok]).toEqual(['Entangle', ['Entangle'], 4 + 2, true]);
+    const u = at(['qual.w.masterwork']).dice([6, 2], [20, 1], [20, 9], [20, 15]).act('attack:0', 'B');
+    expect([u.left, last(u).nat, last(u).ok]).toEqual([0, 15, true]);
+    for (const w of ['wpn.hook-and-chain', 'wpn.dagger']) C.addRule(w, w, { name: C.name(w) });
+  });
+  it('heroes.0 and classes.23 (2289, 3073): a forced attack and a steered target are a `choice`, in a program and in a rule that it grants', () => {
+    const mind = rule('ironMind', { mods: [{ q: 'checkAdv', if: "resists('choice')" }] });
+    const at = (fail: Op[]): string => { const r = act('steer', { do: [{ op: 'check', who: 't0', ab: 'SPI', fail }] }); return mode(put(['AC.B'], { A: hero({ ap: 3, rules: [mind] }), B: foe({ ap: 3, rules: [r] }), C: hero() }).start('B').act(press(r), 'A'), 'A'); };
+    expect(at([{ op: 'attack', who: 'tgt', at: 'nearest(allies(tgt))' }])).toBe('adv');
+    expect(at([{ op: 'grant', to: 'tgt', rule: { name: 'Taunted', mods: [{ q: 'priority', v: 1, if: 'same(tgt, own)' }] } }])).toBe('adv');
+    expect(at([{ op: 'grant', to: 'tgt', rule: { name: 'Marked', mods: [{ q: 'defAdv' }] } }])).toBe('normal');
+  });
+  it('gear.0 (4957): the forecast of the player shows the chance against 16', () => {
+    // With SPI 0, 5 of 20 faces are 16 or more. An Interact shows its chance before anybody presses it.
+    const show = (tn?: number): number | undefined => { const r = act(`gate${tn ?? 12}`, { target: [], interact: true, do: [{ op: 'check', who: 'self', ab: 'SPI', ...(tn ? { tn } : {}) } as Op] }), t = put(['A'], { A: hero({ ap: 3, rules: [r] }) }).start('A'); return preview(t.s, 0, t.decl(press(r))).check; };
+    expect([show(16), show(14), show()]).toEqual([5 / 20, 7 / 20, 9 / 20]);
+  });
+  it('classes.24 (2913, 2915): Interact Checks and Terrain Checks on Natural ground, and Interact Checks about the tracks of a Beast', () => {
+    const craft = rule('fieldcraft', { mods: [{ q: 'checkAdv', if: "terrain(self, 'natural') && (kind == 'interact' || (kind == 'climb' || kind == 'jump' || kind == 'terrain' || kind == 'slip') && (ab == 'DEX' || ab == 'INT'))" }] });
+    const hunter = rule('hunter', { mods: [{ q: 'checkAdv', if: "kind == 'interact' && about('track') && (about('beast') || about('monster'))" }] });
+    const look = (name: string, about?: string): string => act(name, { target: [], interact: true, do: [{ op: 'check', who: 'self', ab: 'INT', ...(about ? { about } : {}) } as Op] });
+    const spoor = look('spoor', 'track beast'), trail = look('trail', 'track'), stone = look('stone'), ponder = act('ponder2', { target: [], do: [{ op: 'check', who: 'self', ab: 'INT' }] });
+    const at = (rules: string[], r: string, row = 'A..'): string => mode(put([row], { A: hero({ ap: 3, rules: [...rules, r] }) }).start('A').act(press(r)));
+    expect([at([hunter], spoor), at([hunter], trail), at([hunter], stone)]).toEqual(['adv', 'normal', 'normal']);
+    // A Hero stands on Natural ground after one step.
+    const wild = (r: string): string => mode(put(['An.'], { A: hero({ ap: 3, rules: [craft, r] }) }).start('A').move(1, 0).act(press(r)));
+    expect([wild(stone), wild(ponder), at([craft], stone)]).toEqual(['adv', 'normal', 'normal']);
+  });
+  it('monsters.32 (7977): Lurk makes a Monster Hidden where 4.3.2 lets them, and they go on with their activation', () => {
+    C.addRule('mon.bugbear.lurk', 'mon.bugbear.lurk', { name: 'Lurk', acts: [{ id: 'step', name: 'Lurk', cost: {}, if: 'canHide(self)', do: [{ op: 'hide', who: 'self' }] }] });
+    const at = (row: string): [boolean, boolean] => { const t = put([row], { A: hero({ ap: 0, hp: 60 }), M: { m: 'mon.bugbear' } }).start('M'); return [t.evs('cond').some((e) => e.c === 'hidden' && e.u === t.id('M')), t.evs('move').length + t.evs('attack').length > 0]; };
+    expect([at('A...iM'), at('A....M'), at('AiM')]).toEqual([[true, true], [false, true], [false, true]]);
+  });
+  it("consumables.12 (4436): gearOff `armour wards` takes away armour, shields, and the protection of Powers, and leaves that of anything else", () => {
+    C.addRule('pow.arcane.arcane-dart#ward', 'pow.arcane.arcane-dart', { name: 'Ward', mods: [{ q: 'av', v: 2 }, { q: 'reduce', v: 1 }, { q: 'resist', v: 'piercing' }], on: [{ at: 'incoming', do: [{ op: 'mitigate', n: 1 }] }] });
+    C.addRule('pow.arcane.arcane-dart#curse', 'pow.arcane.arcane-dart', { name: 'Curse', mods: [{ q: 'av', v: -1 }] });
+    const venom = rule('widow', { mods: [{ q: 'gearOff', v: 'armour wards' }] }), stone = rule('stoneSkin', { mods: [{ q: 'av', v: 2 }] });
+    const shot = (rules: string[]): number => { const t = put(['A...B'], { A: hero({ ap: 3, ...items('wpn.shortbow') }, bow), B: foe({ ap: 0, hp: 40, rules }) }).start('A').dice([6, 5]).act('attack:0', 'B'); return lost(t, 'B'); };
+    // 1d6 and DEX 2: 7 piercing damage. AV 2, the reduction of 1, half, and 1 more at the end.
+    expect([shot([]), shot(['pow.arcane.arcane-dart#ward']), shot([venom, 'pow.arcane.arcane-dart#ward']), shot([venom])]).toEqual([7, 1, 7, 7]);
+    // A trait still protects, and the curse of a Power is no protection.
+    expect([shot([venom, stone]), shot([venom, stone, 'pow.arcane.arcane-dart#curse'])]).toEqual([5, 6]);
+    expect(refused({ mods: [{ q: 'gearOff', v: 'ward' }] })).toMatch(/ward/);
+  });
+  it("consumables.8 (4415): untargetable knows an item and an ability from a Power by e('what'), and heroes.25: checkCrit knows the Power", () => {
+    const closed = (w: string): string => rule(`closed-${w}`, { mods: [{ q: 'untargetable', if: `e('what') == '${w}' && !e('harmful')` }] });
+    const aid = 'tal.vc.aid';
+    C.addRule(aid, aid, { name: 'Aid', acts: [{ id: 'use', name: 'Aid', cost: { ap: 1 }, target: [{ t: 'unit', who: 'allyOrSelf', range: 6 }], do: [{ op: 'heal', to: 't0', roll: '1' }] }] });
+    const no = (w: string): boolean => put(['A.C'], { A: hero({ ap: 3, rules: [aid] }), C: hero({ rules: [closed(w)] }) }).start('A').no(press(aid), 'C') !== null;
+    expect([no('ability'), no('power'), no('item')]).toEqual([true, false, false]);
+    const cast = dart([{ op: 'damage', to: 't0', roll: '1d4', type: 'arcane' }]);
+    const joy = rule('joy', { on: [{ at: 'checkCrit', if: "kind == 'cast' && e('trad') == 'arcane' && e('nat') == 20 && !e('rx')", do: [{ op: 'thp', to: 'self', n: 3 }] }] });
+    const at = (n: number): number => put(['A..B'], { A: hero({ ap: 3, nrg: 5, rules: [joy], rec: { powers: [DART] } }), B: foe({ hp: 40 }) }).start('A').dice([20, n], [4, 2], [4, 2]).act(cast, 'B').u('A').thp;
+    expect([at(20), at(15)]).toEqual([3, 0]);
   });
 });

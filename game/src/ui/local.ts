@@ -26,7 +26,8 @@ export interface LocalOptions {
   told?(evs: readonly Ev[], after: State): void;
   /** After every decision that was taken, and after every undo: autosave here. */
   kept?(s: State, moves: readonly Move[]): void;
-  extra?: Partial<Query>;
+  /** Questions that EngineApi has no answer for. A function gets the player's view as it is now. */
+  extra?: Partial<Query> | ((now: () => State) => Partial<Query>);
   leave?: (view: State) => Session['leave'];
   /** A question that the player's settings answer without asking. */
   waits?: string;
@@ -88,6 +89,6 @@ export function localSession(api: EngineApi, o: LocalOptions): LocalSession {
       o.kept?.(s, moves);
     },
     force(r, m) { run++; past.length = 0; moves = [...moves, m]; settle(r); },
-    q: { ...bindQuery(api, () => view.peek()), ...o.extra },
+    q: { ...bindQuery(api, () => view.peek()), ...(typeof o.extra === 'function' ? o.extra(() => view.peek()) : o.extra) },
   };
 }

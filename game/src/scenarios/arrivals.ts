@@ -7,7 +7,8 @@ import { putAt } from '../engine/battle.ts';
 import { wakeGroup } from '../engine/move.ts';
 import { group, stand } from '../engine/setup.ts';
 import { G2, occ, on } from '../engine/space.ts';
-import type { GroupState, Json, SizeCode, Sq, State, Uid, Unit } from '../engine/types.ts';
+import { moved, touch } from '../engine/query.ts';
+import type { GroupState, Hostile, Json, Side, SizeCode, Sq, State, Uid, Unit } from '../engine/types.ts';
 import { T } from './data.ts';
 import { DEF } from './registry.ts';
 import { roleOf, swarm } from './random.ts';
@@ -49,6 +50,19 @@ export const groupsOn = (s: State): number => s.groups.filter((x) => x.units.som
 /** 11041: is this Group defeated? Those that still wait to deploy are not. */
 export const beaten = (s: State, n: number): boolean => { const x = s.groups[n - 1]; return !!x && !x.x?.wait && x.units.every((i) => !['in', 'burrowed', 'swallowed', 'banished', 'reserve'].includes(s.units[i].at)); };
 
+/** Sets whom a Group is hostile to. `side` is the party that 'party' means. */
+export function setHostile(g: G, gr: GroupState, to: Hostile, side: Side, spare?: Side): void {
+  const s = g.s, own = side === 1 ? 1 : 0;
+  delete gr.mild; delete gr.hostileToAll;
+  if (to === 'all') gr.hostileToAll = true;
+  else if (to === 'none') gr.mild = ['all', 'all'];
+  else if (to !== 'parties') gr.mild = (to === 'party') === (own === 0) ? ['', 'all'] : ['all', ''];
+  if (spare !== undefined) gr.mild = spare ? ['', 'heroes'] : ['heroes', ''];
+  touch(s); moved(s);
+  const p = (i: number): string => s.parties[i]?.name ?? 'nobody', who = to === 'all' ? 'everyone' : to === 'none' ? 'nobody' : to === 'parties' ? (s.parties[1] ? 'both parties' : p(0)) : p(to === 'party' ? own : 1 - own);
+  g.emit('note', { k: 'text', text: `${gr.name}: now hostile to ${who}${spare === undefined ? '' : `, but not to the Heroes of ${p(spare)}`}.` });
+}
+
 interface Late { t: 'group' | 'new'; n?: number; d?: Reinforce; sq: Sq; tried?: number }
 const late = (s: State): Late[] => (s.scen.$late ??= []) as unknown as Late[];
 /** A Group that was held back arrives. Without room within 2", it tries once more at the end of the next Monster Phase (11039). */
@@ -74,8 +88,13 @@ export interface Reinforce {
   awake?: boolean;
   guard?: Sq;
   hostileToAll?: boolean;
-  /** Most Minions of this rule on the board at once (10.6.8). */
+  /** Whom they are hostile to, and what 'party' means there. */
+  hostile?: Hostile;
+  side?: Side;
+  /** Most of this rule on the board at once: 6 Minions when nothing is said (10.6.8), and else so many of any kind. */
   cap?: number;
+  /** Most of this rule in the whole adventure. */
+  total?: number;
   /** Not within 3" of the point but exactly beside it, or anywhere within so many inches. */
   within?: number;
   /** May activate in the Monster Phase that is going on. */
@@ -92,11 +111,12 @@ export function reinforce(g: G, d: Reinforce, again = false): Uid[] {
   if (!live && groupsOn(s) >= 6) return no('Six Monster Groups are on the battlefield');
   const list = d.units.flatMap((x) => Array.from({ length: swarm(s, x.m, x.n, !!DEF.of(s)?.minionSwarm) }, () => x.m));
   if (list.length && placesWithin(s, d.sq, D.profile(list[0]).sz, 2)[0] === undefined) { if (!again) late(s).push({ t: 'new', d, sq: d.sq }); return no(again ? 'There is no room' : 'There is no room yet'); }
-  if (!gr) { gr = group(s, d.name ?? D.profile(list[0]).name, d.guard ?? d.sq, d.awake !== false); gr.x = { sent: d.key }; if (d.hostileToAll) gr.hostileToAll = true; }
+  if (!gr) { gr = group(s, d.name ?? D.profile(list[0]).name, d.guard ?? d.sq, d.awake !== false); gr.x = { sent: d.key }; if (d.hostileToAll) gr.hostileToAll = true; if (d.hostile) setHostile(g, gr, d.hostile, d.side ?? 0); }
   const out: Uid[] = [], mates = gr.units.map((i) => s.units[i]).filter(on);
   g.emit('reinforce', { ok: true, n: gr.n, sq: d.sq, name: gr.name, key: d.key });
   for (const m of list) {
-    if (roleOf(m) === 'Minion' && gr.units.filter((i) => on(s.units[i]) && roleOf(s.units[i].key) === 'Minion').length >= (d.cap ?? 6)) break;
+    if ((d.cap !== undefined || roleOf(m) === 'Minion') && gr.units.filter((i) => on(s.units[i]) && (d.cap !== undefined || roleOf(s.units[i].key) === 'Minion')).length >= (d.cap ?? 6)) break;
+    if (d.total !== undefined && gr.units.length >= d.total) break;
     const p = D.profile(m), q = d.within !== undefined ? placesWithin(s, d.sq, p.sz, d.within)[0] : roomNear(s, d.sq, p.sz, 3, mates) ?? undefined;
     if (q === undefined) continue;
     // 11039: a bestiary Monster that a rule sends is worth nothing. The scenario's own Monsters keep their printed CV.

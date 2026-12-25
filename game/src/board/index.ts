@@ -1,19 +1,20 @@
 // The board: a Canvas 2D map with pieces, overlays, and the strokes of a fight. See README.md. It has no interface of its own
 // and knows no rules: the game tells it what to show.
+import { T_BLOCKING } from '../engine/types.ts';
 import type { Ev, Obj, Sq, State, Uid, Unit } from '../engine/types.ts';
 import { Camera, density, MARGIN, ZOOM_CHOOSE, ZOOM_TAP } from './camera.ts';
 import type { Spot } from './camera.ts';
 import { ground } from './cells.ts';
 import type { Ground } from './cells.ts';
-import { banner, over, pose, speak, still as frozen, under } from './effects.ts';
-import type { Pose } from './effects.ts';
+import { banner, over, pose, speak, splash, still as frozen, under } from './effects.ts';
+import type { Box as Patch, Placed, Pose } from './effects.ts';
 import { listen } from './input.ts';
 import { cellPath, darkness, drawObject, Patterns, shapeOf } from './objects.ts';
 import { BETWEEN, compile, OVER, UNDER, zoneLayer } from './overlays.ts';
 import type { Compiled, Pad } from './overlays.ts';
 import { checkSize, dropCanvas, INK, LABEL, makeCanvas, NAME, PAPER } from './pen.ts';
 import type { G2, Pt } from './pen.ts';
-import { drawBadges, drawPiece, hexagon, lookKey, lookOf, PortraitStore, SIDE_OF, Sprites } from './pieces.ts';
+import { drawBadges, drawPiece, hexagon, labelsOf, lookKey, lookOf, PortraitStore, SIDE_OF, Sprites } from './pieces.ts';
 import { choreograph } from './play.ts';
 import type { Score } from './play.ts';
 import { drawSheet, lodOf, sheet } from './terrain.ts';
@@ -43,7 +44,7 @@ export function createBoard(host: HTMLElement, options: BoardOptions = {}): Boar
   const cam = new Camera(), pats = new Patterns(), sprites = new Sprites(); let store = new PortraitStore(o.art, () => { sprites.clear(); touch(); });
   let state: State | null = null, waiting: State | null = null, land: Ground | null = null, tiles: Tiles | null = null, plates: Tiles | null = null, sheets: (Sheet | null)[] = [null, null, null, null];
   const units = new Map<Uid, Unit>(); let groups: State['groups'] = [], objs: Obj[] = [];
-  let zones: ((p: Pad) => void) | null = null, dark: { a: Path2D | null; b: Path2D | null } = { a: null, b: null };
+  let labels = new Map<Uid, string>(), zones: ReturnType<typeof zoneLayer> | null = null, dark: { a: Path2D | null; b: Path2D | null } = { a: null, b: null };
   const lays = new Map<OverlayName, Compiled>(), data: Partial<Overlays> = {};
   let k = 20, prev = 0, dirty = false, raf = 0, cursor = -1, hover = -2, lastSeen = '', taken = false, moving = false, idle: ReturnType<typeof setTimeout> | undefined;
   let tween: { from: Spot; to: Spot; t0: number; ms: number } | null = null, glide: { vx: number; vy: number; t: number } | null = null;
@@ -69,10 +70,14 @@ export function createBoard(host: HTMLElement, options: BoardOptions = {}): Boar
         else { state = s; const b = cellBox(cells); tiles!.dirty([b[0] - 2, b[1] - 2, b[2] + 2, b[3] + 2]); }
       }
     }
-    const fresh = !same; state = s; zones = s.zones.some((z) => z.cells.length) ? zoneLayer(s) : null; objs = s.objs.map((x) => ({ ...x })); dim();
+    const fresh = !same; state = s; labels = labelsOf(s.units); zones = s.zones.some((z) => z.cells.length) ? zoneLayer(s, rock) : null; objs = s.objs.map((x) => ({ ...x })); dim();
     for (const n of Object.keys(data) as OverlayName[]) if (fresh) relay(n);
   }
-  function dim(): void { if (!state) return; const d = data.dark ? { cells: data.dark.cells, magical: data.dark.magical ?? [] } : darkness(state), w = state.map.w; dark = { a: d.cells.length ? cellPath(d.cells, w) : null, b: d.magical.length ? cellPath(d.magical, w) : null }; }
+  /** Where the words of the present events were put, so that they stay there. */
+  let spoken: Placed = new WeakMap();
+  const rock = (sq: Sq): boolean => land?.type[sq] === T_BLOCKING;
+  /** Darkness lies on open ground. Rock looks the same lit or not, so that the lit floor is the bright shape. */
+  function dim(): void { if (!state) return; const d = data.dark ? { cells: data.dark.cells, magical: data.dark.magical ?? [] } : darkness(state), w = state.map.w, a = d.cells.filter((c) => !rock(c)), b = d.magical.filter((c) => !rock(c)); dark = { a: a.length ? cellPath(a, w) : null, b: b.length ? cellPath(b, w) : null }; }
   function show(s: State): void {
     const first = !state || state.map.id !== s.map.id; world(s); units.clear(); for (const u of s.units) units.set(u.id, { ...u }); groups = s.groups.map((x) => ({ ...x })); left.clear();
     if (first) { cam.set({ x: s.map.w / 2, y: s.map.h / 2, px: cam.fitPx }); rest(); } touch();
@@ -167,28 +172,32 @@ export function createBoard(host: HTMLElement, options: BoardOptions = {}): Boar
   /** Everything over the ground. (ox, oy) is the board's pixel at the top left of the picture, and `Q` pixels a square. */
   function compose(g: G2, Q: number, scale: number, ox: number, oy: number, W: number, H: number, d: number): void {
     const { w, h } = state!.map; edge(g, ox, oy, Q, d);
-    const pad: Pad = { g, S: Q, d, w, h, k, pats, spot: seat, obj(id) { const x = objs.find((q) => q.id === id); return x && !x.gone && x.sq >= 0 ? { x: (x.sq % w) + 0.5, y: ((x.sq / w) | 0) + 0.5, r: 0.42 } : null; }, px(f) { g.setTransform(1, 0, 0, 1, -ox, -oy); f((n) => n * Q); g.setTransform(Q, 0, 0, Q, -ox, -oy); } };
+    let everyone: { x: number; y: number; r: number }[] | null = null;
+    const pad: Pad = { g, S: Q, d, w, h, k, pats, spot: seat, obj(id) { const x = objs.find((q) => q.id === id); return x && !x.gone && x.sq >= 0 ? { x: (x.sq % w) + 0.5, y: ((x.sq / w) | 0) + 0.5, r: 0.42 } : null; }, all: () => (everyone ??= [...units.keys()].flatMap((u) => seat(u) ?? [])), hex: (u) => units.get(u)?.side === 2, own: (u) => units.get(u)?.side === (o.side ?? 0), px(f) { g.setTransform(1, 0, 0, 1, -ox, -oy); f((n) => n * Q); g.setTransform(Q, 0, 0, Q, -ox, -oy); } };
     const board = (): void => g.setTransform(Q, 0, 0, Q, -ox, -oy); board();
     if (dark.a) { g.fillStyle = pats.get(g, 'dark', k, d); g.fill(dark.a); } if (dark.b) { g.fillStyle = pats.get(g, 'magic', k, d); g.fill(dark.b); }
-    zones?.(pad); for (const n of UNDER) lays.get(n)?.under?.(pad);
+    zones?.under(pad); for (const n of UNDER) lays.get(n)?.under?.(pad);
     const t = run?.t ?? 0, live = run ? run.score.cues.filter((c) => c.t0 <= t && c.t1 >= t) : []; if (run) { poses.clear(); const flat = (u: Uid): Pt | null => { const x = units.get(u); if (!x || x.sq < 0) return null; const n = SIDE_OF[x.sz]; return [(x.sq % w) + n / 2, ((x.sq / w) | 0) + n / 2]; }; for (const c of live) if ('u' in c && c.k !== 'word' && c.k !== 'dice' && !poses.has(c.u)) { const p = flat(c.u); if (p) poses.set(c.u, pose(c.u, p[0], p[1], live, t, flat, calm())); } }
     lays.get('targets')?.under?.(pad); for (const c of live) under(pad, c, calm() ? frozen(c, t) : t); g.globalAlpha = 1;
     // Things that lie there, then the pieces from top to bottom of the page, large ones first and the one that acts last.
     g.setTransform(1, 0, 0, 1, 0, 0);
     for (const x of objs) { if (x.gone || x.held >= 0 || x.sq < 0 || x.kind === 'door') continue; const X = ((x.sq % w) + 0.5) * Q - ox, Y = (((x.sq / w) | 0) + 0.5) * Q - oy; if (X < -Q || Y < -Q || X > W + Q || Y > H + Q) continue; const f = shapeOf(x), s = sprites.get(`o|${f}`, k, (c) => drawObject(c, f, k, d)), D = s.el.width * scale; g.drawImage(s.el, Math.round(X - D / 2), Math.round(Y - D / 2), D, D); }
     board(); for (const n of BETWEEN) lays.get(n)?.under?.(pad); g.setTransform(1, 0, 0, 1, 0, 0);
-    const list = [...units.values()].filter((u) => u.at === 'in' && u.sq >= 0).sort((a, b) => +a.acting - +b.acting || b.sz - a.sz || a.sq - b.sq), badges: (() => void)[] = [];
+    const aimed = new Set<Uid>([...(data.select != null && data.select >= 0 ? [data.select] : []), ...(data.targets?.units ?? [])]);
+    const list = [...units.values()].filter((u) => u.at === 'in' && u.sq >= 0).sort((a, b) => +a.acting - +b.acting || b.sz - a.sz || a.sq - b.sq), badges: { u: Uid; f: () => void }[] = [], stood = new Set<Sq>(); for (const u of list) for (let j = 0; j < SIDE_OF[u.sz]; j++) stood.add(u.sq + j);
+    const below = (u: Unit): boolean => { const n = SIDE_OF[u.sz]; for (let i = 0; i < n; i++) if (stood.has(u.sq + n * w + i)) return true; return false; };
     for (const u of list) {
       const s0 = seat(u.id)!, p = poses.get(u.id), X = s0.x * Q - ox, Y = s0.y * Q - oy, R = s0.r * Q * 1.7 + 30 * d; if (X < -R || Y < -R || X > W + R || Y > H + R) continue;
-      const l = lookOf(p?.z != null ? { ...u, z: p.z } : u, { groups }, o), key = lookKey(l), side = l.size * k, a = p?.a ?? 1;
+      const l = lookOf(p?.z != null ? { ...u, z: p.z } : u, { groups }, o, { label: labels.get(u.id), ground: land?.elev[u.sq], chosen: aimed.has(u.id) }), key = lookKey(Object.assign(l, { tight: below(u) })), side = l.size * k, a = p?.a ?? 1;
       const lay = (s: { el: HTMLCanvasElement }): void => { const D = s.el.width * scale * (p?.s ?? 1); if (a < 1) g.globalAlpha = a; if (D === s.el.width) g.drawImage(s.el, Math.round(X - D / 2), Math.round(Y - D / 2)); else g.drawImage(s.el, X - D / 2, Y - D / 2, D, D); g.globalAlpha = 1; };
-      lay(sprites.get(key, side, (c) => drawPiece(c, l, side, d, store))); badges.push(() => lay(sprites.get(`b|${key}`, side, (c) => drawBadges(c, l, side, d, !l.pic || !!store.get(l.pic, side)))));
+      lay(sprites.get(key, side, (c) => drawPiece(c, l, side, d, store))); badges.push({ u: u.id, f: () => lay(sprites.get(`b|${key}`, side, (c) => drawBadges(c, l, side, d, !l.pic || !!store.get(l.pic, side)))) });
     }
-    // Names and states lie over the marks round a target.
-    board(); lays.get('targets')?.over?.(pad); g.setTransform(1, 0, 0, 1, 0, 0); for (const f of badges) f();
-    board(); for (const c of live) over(pad, c, calm() ? frozen(c, t) : t); for (const n of [...UNDER, ...BETWEEN, ...OVER]) if (n !== 'targets') lays.get(n)?.over?.(pad); g.setTransform(1, 0, 0, 1, 0, 0);
+    // The names of places and the brackets of the chosen piece lie over bodies, and under everyone's tags. What can be hit lies over all.
+    board(); zones?.over(pad); for (const n of [...UNDER, 'select'] as const) if (n !== 'area') lays.get(n)?.over?.(pad); g.setTransform(1, 0, 0, 1, 0, 0); for (const b of badges) b.f();
+    board(); for (const c of live) over(pad, c, calm() ? frozen(c, t) : t); for (const n of ['area', ...BETWEEN, ...OVER] as const) if (n !== 'select') { lays.get(n)?.over?.(pad); if (n === 'targets' || n === 'area') { const named = new Set(n === 'area' ? data.area?.units : [...(data.targets?.units ?? []), ...(data.targets?.picked ?? [])]); if (named.size) { g.setTransform(1, 0, 0, 1, 0, 0); for (const b of badges) if (named.has(b.u)) b.f(); board(); } } } g.setTransform(1, 0, 0, 1, 0, 0);
     if (!live.length) return; const at = (u: Uid): { x: number; y: number; r: number } | null => { const s = seat(u) ?? left.get(u); return s ? { x: s.x * Q - ox, y: s.y * Q - oy, r: s.r * Q } : null; }, i = cam.inset;
-    for (const blots of [true, false]) for (const c of live) if ((c.k === 'hit') === blots) speak(g, c, t, d, Q, W, at, calm(), null); for (const c of live) banner(g, c, t, d, { x: i.left * d, y: i.top * d, w: W - (i.left + i.right) * d, h: H - (i.top + i.bottom) * d }, calm());
+    const seats: Patch[] = [...units.keys()].flatMap((u) => { const s = at(u); return s ? [[s.x - s.r, s.y - s.r, s.x + s.r, s.y + s.r] as Patch] : []; }), view: Patch = [i.left * d, i.top * d, W - i.right * d, H - i.bottom * d];
+    for (const c of live) if (c.k === 'hit') splash(g, c, t, d, Q, at, calm()); speak(g, live, t, d, Q, at, calm(), seats, view, spoken); for (const c of live) banner(g, c, t, d, { x: i.left * d, y: i.top * d, w: W - (i.left + i.right) * d, h: H - (i.top + i.bottom) * d }, calm());
   }
   /** The frame of the map: the book's thick and thin rule, with a mark every 6 inches. */
   function edge(g: G2, ox: number, oy: number, Q: number, d: number): void {
@@ -271,7 +280,7 @@ export function createBoard(host: HTMLElement, options: BoardOptions = {}): Boar
     frame(cells, f = {}) { if (cells.length && state) go(cam.hold(cellBox(cells), f.min ?? 0, f.max ?? 56), f.animate ?? true); },
     zoom(f, x, y) { const [mx, my] = cam.mid; go(cam.zoomAt(cam.px * f, x ?? mx, y ?? my), true, 160); },
     follow(on) { taken = !on; tell(); },
-    setInsets(i) { const n = { top: 0, right: 0, bottom: 0, left: 0, ...i }, c = cam.inset; if (n.top === c.top && n.right === c.right && n.bottom === c.bottom && n.left === c.left) return; const whole = Math.abs(cam.px - cam.snap(cam.fitPx)) < 0.02; cam.inset = n; if (state) { cam.set(whole ? { x: cam.w / 2, y: cam.h / 2, px: cam.fitPx } : cam); rest(); } },
+    setInsets(i) { const n = { top: 0, right: 0, bottom: 0, left: 0, ...i }, c = cam.inset; if (n.top === c.top && n.right === c.right && n.bottom === c.bottom && n.left === c.left) return; const whole = Math.abs(cam.px - cam.snap(cam.fitPx)) < 0.02; cam.inset = n; if (state) { cam.set(whole ? { x: cam.w / 2, y: cam.h / 2, px: cam.fitPx } : taken ? cam : cam.clamp(cam, 0.3)); rest(); } },
     hitTest: (x, y, touch = false) => hit(x, y, touch ? 'touch' : 'mouse'),
     toScreen(at) { const b = boxAt(at); if (!b) return { x: 0, y: 0, w: 0, h: 0 }; const [x, y] = cam.toScreen(b[0], b[1]); return { x, y, w: (b[2] - b[0]) * cam.px, h: (b[3] - b[1]) * cam.px }; },
     setOptions(n) { const art = n.art !== undefined && n.art !== o.art; o = { ...o, ...n }; if (art) { store.clear(); store = new PortraitStore(o.art, () => { sprites.clear(); touch(); }); } if (n.name) el.setAttribute('aria-label', n.name); sprites.clear(); touch(); },

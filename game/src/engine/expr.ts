@@ -31,6 +31,8 @@ export interface Vocabulary {
   /** `at(t0)`, `at('mark:camp')`: a place word as a value (target.ts). */
   place: (word: string) => Fn;
 }
+/** The same moment, seen from the Source that a Reaction Power answers. */
+const answered = (c: ECtx): ECtx => { const o = c.names?.outer; return o === undefined ? c : { ...c, src: c.s.srcs.find((x) => x.id === o) ?? null }; };
 export const VOC: Vocabulary = { member: {}, atk: {}, fn: {}, constant: {}, place: (w) => { throw new Error(`No places yet: "${w}"`); } };
 
 /** The names of combatants that every rule knows. */
@@ -112,14 +114,16 @@ export function compile(src: string | number): Fn {
       const none = IDS.has(m.v) ? -1 : 0;
       return (c) => { const u = b(c); return typeof u === 'number' && u >= 0 ? f(c, u) : none; };
     }
-    if (id === 'atk') {
+    // `trig` is the Source that a Reaction answers: every fact of `atk`, in the program of a Reaction Power too, whose own Source `atk` is.
+    if (id === 'atk' || id === 'trig') {
       need('.');
       const m = toks[p++];
-      if (!m || m.t !== 'id' || !VOC.atk[m.v]) throw new Error(`Expression "${src}": unknown fact "atk.${m && m.v}"`);
+      if (!m || m.t !== 'id' || !VOC.atk[m.v]) throw new Error(`Expression "${src}": unknown fact "${id}.${m && m.v}"`);
       const f = VOC.atk[m.v];
       if (f.length > 1 && !peek('(')) throw new Error(`Expression "${src}": atk.${m.v} needs an argument in brackets`);
-      if (peek('(')) { p++; const a = args(`atk.${m.v}`); return (c) => (c.src ? (f as any)(c, ...a.map((x) => x(c))) : 0); }
-      return (c) => (c.src ? f(c) : 0);
+      const at = id === 'atk' ? (c: ECtx): ECtx => c : answered;
+      if (peek('(')) { p++; const a = args(`atk.${m.v}`); return (c) => { const k = at(c); return k.src ? (f as any)(k, ...a.map((x) => x(c))) : 0; }; }
+      return (c) => { const k = at(c); return k.src ? f(k) : 0; };
     }
     if (peek('(')) {
       p++;

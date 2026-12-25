@@ -1,0 +1,824 @@
+[
+ {
+  "id": "trait.agile",
+  "status": "tested",
+  "tests": [
+   "trait.agile (3582)"
+  ],
+  "implementedBy": "weapons author",
+  "ruling": "3582/3608: separate items of one kind are separate weapons, each with its own count. The knives of one set of Throwing Knives count together as \"this weapon\", because the set is one entry with one row of traits (3688), and each knife can be thrown only once in an activation: counted singly, Agile could never help a thrown knife."
+ },
+ {
+  "id": "trait.cleave",
+  "status": "tested",
+  "tests": [
+   "trait.cleave (3583)"
+  ],
+  "implementedBy": "weapons author",
+  "ruling": "3583/3588: a Graze that reduces the target to 0 HP, after a Total Miss or a Dodge, has reduced it to 0 HP, so Cleave follows. 3405: only a free attack that Cleave itself made may Cleave again."
+ },
+ {
+  "id": "trait.deadly",
+  "status": "audited",
+  "tests": [
+   "trait.deadly (3584)"
+  ],
+  "implementedBy": "weapons author",
+  "auditedBy": "auditor weapons",
+  "auditedHash": "d378e10a884abab2"
+ },
+ {
+  "id": "trait.entangle",
+  "status": "audited",
+  "tests": [
+   "trait.entangle (3585)"
+  ],
+  "implementedBy": "weapons author",
+  "auditedBy": "auditor weapons",
+  "auditedHash": "818f6556d65b4fd8"
+ },
+ {
+  "id": "trait.fatal",
+  "status": "audited",
+  "tests": [
+   "trait.fatal (3586)"
+  ],
+  "implementedBy": "weapons author",
+  "auditedBy": "auditor weapons",
+  "auditedHash": "9a4a11c1a5b10dc0"
+ },
+ {
+  "id": "trait.finesse",
+  "status": "audited",
+  "tests": [
+   "trait.finesse (3587)"
+  ],
+  "implementedBy": "weapons author",
+  "auditedBy": "auditor weapons",
+  "auditedHash": "8fa5abd0854a2620"
+ },
+ {
+  "id": "trait.graze",
+  "status": "tested",
+  "tests": [
+   "trait.graze (3588)"
+  ],
+  "implementedBy": "weapons author"
+ },
+ {
+  "id": "trait.heavy",
+  "status": "tested",
+  "tests": [
+   "trait.heavy (3589)"
+  ],
+  "implementedBy": "weapons author"
+ },
+ {
+  "id": "trait.light",
+  "status": "tested",
+  "tests": [
+   "trait.light (3590)"
+  ],
+  "implementedBy": "weapons author",
+  "ruling": "3590: both weapons must be legal for that attack, and one declaration has one way of attacking, so two Light weapons attack together only when both strike in melee, both are thrown, or both shoot."
+ },
+ {
+  "id": "trait.parrying",
+  "status": "audited",
+  "tests": [
+   "trait.parrying (3591)"
+  ],
+  "implementedBy": "weapons author",
+  "auditedBy": "auditor weapons",
+  "auditedHash": "e57f28f75c7f0470"
+ },
+ {
+  "id": "trait.ranged",
+  "status": "audited",
+  "tests": [
+   "trait.ranged (3592)"
+  ],
+  "implementedBy": "weapons author",
+  "auditedBy": "auditor weapons",
+  "auditedHash": "eb3b47e819575692"
+ },
+ {
+  "id": "trait.reach",
+  "status": "audited",
+  "tests": [
+   "trait.reach (3593)"
+  ],
+  "implementedBy": "weapons author",
+  "auditedBy": "auditor weapons",
+  "auditedHash": "ac2a7b40b2c125bb"
+ },
+ {
+  "id": "trait.reload",
+  "status": "audited",
+  "tests": [
+   "trait.reload (3594)"
+  ],
+  "implementedBy": "weapons author",
+  "auditedBy": "auditor weapons",
+  "auditedHash": "04ef4f69ca51e44e"
+ },
+ {
+  "id": "trait.sweep",
+  "status": "audited",
+  "tests": [
+   "trait.sweep (3595)"
+  ],
+  "implementedBy": "weapons author",
+  "auditedBy": "auditor weapons",
+  "auditedHash": "51b77667268f38c2"
+ },
+ {
+  "id": "trait.thrown",
+  "status": "audited",
+  "tests": [
+   "trait.thrown (3596)"
+  ],
+  "implementedBy": "weapons author",
+  "auditedBy": "auditor weapons",
+  "auditedHash": "f5bbe76b4c1fbd0e"
+ },
+ {
+  "id": "trait.trip",
+  "status": "audited",
+  "tests": [
+   "trait.trip (3597)"
+  ],
+  "implementedBy": "weapons author",
+  "auditedBy": "auditor weapons",
+  "auditedHash": "94366b7fb8b33bfb"
+ },
+ {
+  "id": "trait.versatile",
+  "status": "audited",
+  "tests": [
+   "trait.versatile (3598)"
+  ],
+  "implementedBy": "weapons author",
+  "auditedBy": "auditor weapons",
+  "auditedHash": "b1085dc7b7c6a849"
+ },
+ {
+  "id": "rule.7-7.thrown-weapons",
+  "status": "tested",
+  "tests": [
+   "rule.7-7.thrown-weapons (3604)"
+  ],
+  "implementedBy": "weapons author",
+  "ruling": "3609: when the held one of several weapons carried as one entry is lost, the next one is not in hand by itself: the Hero equips it."
+ },
+ {
+  "id": "mat.adamantine",
+  "status": "audited",
+  "tests": [
+   "mat.adamantine (3620)"
+  ],
+  "implementedBy": "weapons author",
+  "auditedBy": "auditor weapons",
+  "auditedHash": "9e839bf4e9ca4d60"
+ },
+ {
+  "id": "mat.cold-iron",
+  "status": "audited",
+  "tests": [
+   "mat.cold-iron (3621)"
+  ],
+  "implementedBy": "weapons author",
+  "auditedBy": "auditor weapons",
+  "auditedHash": "03d9eadcc281816e"
+ },
+ {
+  "id": "mat.elven",
+  "status": "tested",
+  "tests": [
+   "mat.elven (3622)"
+  ],
+  "implementedBy": "weapons author"
+ },
+ {
+  "id": "mat.sacred",
+  "status": "audited",
+  "tests": [
+   "mat.sacred (3623)"
+  ],
+  "implementedBy": "weapons author",
+  "auditedBy": "auditor weapons",
+  "auditedHash": "78da6c1a9da0f231"
+ },
+ {
+  "id": "mat.masterwork",
+  "status": "tested",
+  "tests": [
+   "mat.masterwork (3624)"
+  ],
+  "implementedBy": "weapons author"
+ },
+ {
+  "id": "mat.palesteel",
+  "status": "audited",
+  "tests": [
+   "mat.palesteel (3625)"
+  ],
+  "implementedBy": "weapons author",
+  "auditedBy": "auditor weapons",
+  "auditedHash": "e99b8daf55aaeae7"
+ },
+ {
+  "id": "mat.silvered",
+  "status": "audited",
+  "tests": [
+   "mat.silvered (3626)"
+  ],
+  "implementedBy": "weapons author",
+  "auditedBy": "auditor weapons",
+  "auditedHash": "fd74afdbd1d77430"
+ },
+ {
+  "id": "rule.7-8",
+  "status": "audited",
+  "tests": [
+   "rule.7-8 (3630)"
+  ],
+  "implementedBy": "weapons author",
+  "auditedBy": "auditor weapons",
+  "auditedHash": "9260b442a1f43e03"
+ },
+ {
+  "id": "wpn.unarmed-combat",
+  "status": "audited",
+  "tests": [
+   "wpn.unarmed-combat (3638)"
+  ],
+  "implementedBy": "weapons author",
+  "auditedBy": "auditor weapons",
+  "auditedHash": "e96b4c8cebdac76a"
+ },
+ {
+  "id": "wpn.club",
+  "status": "audited",
+  "tests": [
+   "wpn.club (3639)"
+  ],
+  "implementedBy": "weapons author",
+  "auditedBy": "auditor weapons",
+  "auditedHash": "b2adca8deaa8fd08"
+ },
+ {
+  "id": "wpn.mace",
+  "status": "audited",
+  "tests": [
+   "wpn.mace (3640)"
+  ],
+  "implementedBy": "weapons author",
+  "auditedBy": "auditor weapons",
+  "auditedHash": "46619b7542cc0093"
+ },
+ {
+  "id": "wpn.morningstar",
+  "status": "audited",
+  "tests": [
+   "wpn.morningstar (3641)"
+  ],
+  "implementedBy": "weapons author",
+  "auditedBy": "auditor weapons",
+  "auditedHash": "558de6031b59b5b8"
+ },
+ {
+  "id": "wpn.flail",
+  "status": "audited",
+  "tests": [
+   "wpn.flail (3642)"
+  ],
+  "implementedBy": "weapons author",
+  "auditedBy": "auditor weapons",
+  "auditedHash": "222c33b1f460c8d8"
+ },
+ {
+  "id": "wpn.war-maul",
+  "status": "audited",
+  "tests": [
+   "wpn.war-maul (3643)"
+  ],
+  "implementedBy": "weapons author",
+  "auditedBy": "auditor weapons",
+  "auditedHash": "1b4863c888e81e1f"
+ },
+ {
+  "id": "wpn.greathammer",
+  "status": "audited",
+  "tests": [
+   "wpn.greathammer (3644)"
+  ],
+  "implementedBy": "weapons author",
+  "auditedBy": "auditor weapons",
+  "auditedHash": "fec5ea4684dbf7ed"
+ },
+ {
+  "id": "wpn.dagger",
+  "status": "audited",
+  "tests": [
+   "wpn.dagger (3645)"
+  ],
+  "implementedBy": "weapons author",
+  "auditedBy": "auditor weapons",
+  "auditedHash": "0b0a101dbdd286b5"
+ },
+ {
+  "id": "wpn.stiletto",
+  "status": "audited",
+  "tests": [
+   "wpn.stiletto (3646)"
+  ],
+  "implementedBy": "weapons author",
+  "auditedBy": "auditor weapons",
+  "auditedHash": "0d674ad6a69d4406"
+ },
+ {
+  "id": "wpn.shortsword",
+  "status": "audited",
+  "tests": [
+   "wpn.shortsword (3647)"
+  ],
+  "implementedBy": "weapons author",
+  "auditedBy": "auditor weapons",
+  "auditedHash": "34f944a5419ded73"
+ },
+ {
+  "id": "wpn.rapier",
+  "status": "audited",
+  "tests": [
+   "wpn.rapier (3648)"
+  ],
+  "implementedBy": "weapons author",
+  "auditedBy": "auditor weapons",
+  "auditedHash": "f04b4ab34d8be768"
+ },
+ {
+  "id": "wpn.estoc",
+  "status": "audited",
+  "tests": [
+   "wpn.estoc (3649)"
+  ],
+  "implementedBy": "weapons author",
+  "auditedBy": "auditor weapons",
+  "auditedHash": "6052e7a065a5e5f9"
+ },
+ {
+  "id": "wpn.baselard",
+  "status": "audited",
+  "tests": [
+   "wpn.baselard (3650)"
+  ],
+  "implementedBy": "weapons author",
+  "auditedBy": "auditor weapons",
+  "auditedHash": "27b4e5fad6645c7a"
+ },
+ {
+  "id": "wpn.sabre",
+  "status": "audited",
+  "tests": [
+   "wpn.sabre (3651)"
+  ],
+  "implementedBy": "weapons author",
+  "auditedBy": "auditor weapons",
+  "auditedHash": "142d65a835378582"
+ },
+ {
+  "id": "wpn.scimitar",
+  "status": "audited",
+  "tests": [
+   "wpn.scimitar (3652)"
+  ],
+  "implementedBy": "weapons author",
+  "auditedBy": "auditor weapons",
+  "auditedHash": "e22444ff48862832"
+ },
+ {
+  "id": "wpn.longsword",
+  "status": "audited",
+  "tests": [
+   "wpn.longsword (3653)"
+  ],
+  "implementedBy": "weapons author",
+  "auditedBy": "auditor weapons",
+  "auditedHash": "db0b992daf14a6ec"
+ },
+ {
+  "id": "wpn.bastard-sword",
+  "status": "audited",
+  "tests": [
+   "wpn.bastard-sword (3654)"
+  ],
+  "implementedBy": "weapons author",
+  "auditedBy": "auditor weapons",
+  "auditedHash": "36fdb445f08ee974"
+ },
+ {
+  "id": "wpn.langes-messer",
+  "status": "audited",
+  "tests": [
+   "wpn.langes-messer (3655)"
+  ],
+  "implementedBy": "weapons author",
+  "auditedBy": "auditor weapons",
+  "auditedHash": "1de74de8c5e7d864"
+ },
+ {
+  "id": "wpn.great-falchion",
+  "status": "audited",
+  "tests": [
+   "wpn.great-falchion (3656)"
+  ],
+  "implementedBy": "weapons author",
+  "auditedBy": "auditor weapons",
+  "auditedHash": "35276ea408c68df6"
+ },
+ {
+  "id": "wpn.flamberge",
+  "status": "audited",
+  "tests": [
+   "wpn.flamberge (3657)"
+  ],
+  "implementedBy": "weapons author",
+  "auditedBy": "auditor weapons",
+  "auditedHash": "457a192fc571c5fc"
+ },
+ {
+  "id": "wpn.zweihander",
+  "status": "audited",
+  "tests": [
+   "wpn.zweihander (3658)"
+  ],
+  "implementedBy": "weapons author",
+  "auditedBy": "auditor weapons",
+  "auditedHash": "ae9686d177bab26e"
+ },
+ {
+  "id": "wpn.claymore",
+  "status": "tested",
+  "tests": [
+   "wpn.claymore (3659)"
+  ],
+  "implementedBy": "weapons author"
+ },
+ {
+  "id": "wpn.battleaxe",
+  "status": "audited",
+  "tests": [
+   "wpn.battleaxe (3660)"
+  ],
+  "implementedBy": "weapons author",
+  "auditedBy": "auditor weapons",
+  "auditedHash": "19c816b9a313341b"
+ },
+ {
+  "id": "wpn.greataxe",
+  "status": "audited",
+  "tests": [
+   "wpn.greataxe (3661)"
+  ],
+  "implementedBy": "weapons author",
+  "auditedBy": "auditor weapons",
+  "auditedHash": "5a3baa372fdf6985"
+ },
+ {
+  "id": "wpn.handaxe",
+  "status": "audited",
+  "tests": [
+   "wpn.handaxe (3662)"
+  ],
+  "implementedBy": "weapons author",
+  "auditedBy": "auditor weapons",
+  "auditedHash": "b3e5bd24c08656a7"
+ },
+ {
+  "id": "wpn.throwing-cross",
+  "status": "audited",
+  "tests": [
+   "wpn.throwing-cross (3663)"
+  ],
+  "implementedBy": "weapons author",
+  "auditedBy": "auditor weapons",
+  "auditedHash": "0d4938f3e0f542c0"
+ },
+ {
+  "id": "wpn.billhook",
+  "status": "audited",
+  "tests": [
+   "wpn.billhook (3664)"
+  ],
+  "implementedBy": "weapons author",
+  "auditedBy": "auditor weapons",
+  "auditedHash": "0518b62c393481b4"
+ },
+ {
+  "id": "wpn.war-pick",
+  "status": "audited",
+  "tests": [
+   "wpn.war-pick (3665)"
+  ],
+  "implementedBy": "weapons author",
+  "auditedBy": "auditor weapons",
+  "auditedHash": "120264d040ebde18"
+ },
+ {
+  "id": "wpn.glaive",
+  "status": "audited",
+  "tests": [
+   "wpn.glaive (3666)"
+  ],
+  "implementedBy": "weapons author",
+  "auditedBy": "auditor weapons",
+  "auditedHash": "8b1d6a92c8ca2896"
+ },
+ {
+  "id": "wpn.halberd",
+  "status": "audited",
+  "tests": [
+   "wpn.halberd (3667)"
+  ],
+  "implementedBy": "weapons author",
+  "auditedBy": "auditor weapons",
+  "auditedHash": "2d89f82df3424245"
+ },
+ {
+  "id": "wpn.poleaxe",
+  "status": "audited",
+  "tests": [
+   "wpn.poleaxe (3668)"
+  ],
+  "implementedBy": "weapons author",
+  "auditedBy": "auditor weapons",
+  "auditedHash": "a53d0dcc91e4f56a"
+ },
+ {
+  "id": "wpn.pike",
+  "status": "audited",
+  "tests": [
+   "wpn.pike (3669)"
+  ],
+  "implementedBy": "weapons author",
+  "auditedBy": "auditor weapons",
+  "auditedHash": "d733bc5a84d00199"
+ },
+ {
+  "id": "wpn.trident",
+  "status": "audited",
+  "tests": [
+   "wpn.trident (3670)"
+  ],
+  "implementedBy": "weapons author",
+  "auditedBy": "auditor weapons",
+  "auditedHash": "30275d945155dab4"
+ },
+ {
+  "id": "wpn.spear",
+  "status": "audited",
+  "tests": [
+   "wpn.spear (3671)"
+  ],
+  "implementedBy": "weapons author",
+  "auditedBy": "auditor weapons",
+  "auditedHash": "cb54344ace68c89c"
+ },
+ {
+  "id": "wpn.partisan",
+  "status": "audited",
+  "tests": [
+   "wpn.partisan (3672)"
+  ],
+  "implementedBy": "weapons author",
+  "auditedBy": "auditor weapons",
+  "auditedHash": "adc75c8234a34e3e"
+ },
+ {
+  "id": "wpn.sickle",
+  "status": "audited",
+  "tests": [
+   "wpn.sickle (3673)"
+  ],
+  "implementedBy": "weapons author",
+  "auditedBy": "auditor weapons",
+  "auditedHash": "7b98ac4cc36aab98"
+ },
+ {
+  "id": "wpn.scythe",
+  "status": "audited",
+  "tests": [
+   "wpn.scythe (3674)"
+  ],
+  "implementedBy": "weapons author",
+  "auditedBy": "auditor weapons",
+  "auditedHash": "d71900ffdac93631"
+ },
+ {
+  "id": "wpn.greatscythe",
+  "status": "tested",
+  "tests": [
+   "wpn.greatscythe (3675)"
+  ],
+  "implementedBy": "weapons author"
+ },
+ {
+  "id": "wpn.scourge",
+  "status": "audited",
+  "tests": [
+   "wpn.scourge (3676)"
+  ],
+  "implementedBy": "weapons author",
+  "auditedBy": "auditor weapons",
+  "auditedHash": "d4cf71525ea38fdb"
+ },
+ {
+  "id": "wpn.hook-and-chain",
+  "status": "audited",
+  "tests": [
+   "wpn.hook-and-chain (3677)"
+  ],
+  "implementedBy": "weapons author",
+  "auditedBy": "auditor weapons",
+  "auditedHash": "3ea541e9731b09f9"
+ },
+ {
+  "id": "wpn.swordbreaker",
+  "status": "audited",
+  "tests": [
+   "wpn.swordbreaker (3678)"
+  ],
+  "implementedBy": "weapons author",
+  "auditedBy": "auditor weapons",
+  "auditedHash": "acaf7a27d2162c57"
+ },
+ {
+  "id": "wpn.quarterstaff",
+  "status": "audited",
+  "tests": [
+   "wpn.quarterstaff (3679)"
+  ],
+  "implementedBy": "weapons author",
+  "auditedBy": "auditor weapons",
+  "auditedHash": "b36388ef50f1f038"
+ },
+ {
+  "id": "wpn.weighted-cord",
+  "status": "audited",
+  "tests": [
+   "wpn.weighted-cord (3680)"
+  ],
+  "implementedBy": "weapons author",
+  "auditedBy": "auditor weapons",
+  "auditedHash": "3cd7c3639f4aa8fd"
+ },
+ {
+  "id": "wpn.throwing-knives",
+  "status": "audited",
+  "tests": [
+   "wpn.throwing-knives (3688)"
+  ],
+  "implementedBy": "weapons author",
+  "ruling": "3592: without the Ranged trait it may also be used for melee attacks.",
+  "auditedBy": "auditor weapons",
+  "auditedHash": "b8704dfbafd821e2"
+ },
+ {
+  "id": "wpn.javelin",
+  "status": "audited",
+  "tests": [
+   "wpn.javelin (3689)"
+  ],
+  "implementedBy": "weapons author",
+  "ruling": "3592: without the Ranged trait it may also be used for melee attacks.",
+  "auditedBy": "auditor weapons",
+  "auditedHash": "d4efead1c82e4231"
+ },
+ {
+  "id": "wpn.net",
+  "status": "tested",
+  "tests": [
+   "wpn.net (3690)"
+  ],
+  "implementedBy": "weapons author"
+ },
+ {
+  "id": "wpn.lasso",
+  "status": "tested",
+  "tests": [
+   "wpn.lasso (3691)"
+  ],
+  "implementedBy": "weapons author"
+ },
+ {
+  "id": "wpn.sling",
+  "status": "audited",
+  "tests": [
+   "wpn.sling (3692)"
+  ],
+  "implementedBy": "weapons author",
+  "auditedBy": "auditor weapons",
+  "auditedHash": "dfe01d45586a2a42"
+ },
+ {
+  "id": "wpn.shortbow",
+  "status": "audited",
+  "tests": [
+   "wpn.shortbow (3693)"
+  ],
+  "implementedBy": "weapons author",
+  "auditedBy": "auditor weapons",
+  "auditedHash": "d89a714ce4a64003"
+ },
+ {
+  "id": "wpn.longbow",
+  "status": "audited",
+  "tests": [
+   "wpn.longbow (3694)"
+  ],
+  "implementedBy": "weapons author",
+  "auditedBy": "auditor weapons",
+  "auditedHash": "78db2efd8f93a44f"
+ },
+ {
+  "id": "wpn.composite-bow",
+  "status": "audited",
+  "tests": [
+   "wpn.composite-bow (3695)"
+  ],
+  "implementedBy": "weapons author",
+  "auditedBy": "auditor weapons",
+  "auditedHash": "41ce2adbbcb475e5"
+ },
+ {
+  "id": "wpn.greatbow",
+  "status": "audited",
+  "tests": [
+   "wpn.greatbow (3696)"
+  ],
+  "implementedBy": "weapons author",
+  "auditedBy": "auditor weapons",
+  "auditedHash": "bd5c26dbdaf98a83"
+ },
+ {
+  "id": "wpn.hand-crossbow",
+  "status": "audited",
+  "tests": [
+   "wpn.hand-crossbow (3697)"
+  ],
+  "implementedBy": "weapons author",
+  "auditedBy": "auditor weapons",
+  "auditedHash": "cd5ed4cfaa9c2bdb"
+ },
+ {
+  "id": "wpn.light-crossbow",
+  "status": "audited",
+  "tests": [
+   "wpn.light-crossbow (3698)"
+  ],
+  "implementedBy": "weapons author",
+  "auditedBy": "auditor weapons",
+  "auditedHash": "18ea13da71376129"
+ },
+ {
+  "id": "wpn.heavy-crossbow",
+  "status": "audited",
+  "tests": [
+   "wpn.heavy-crossbow (3699)"
+  ],
+  "implementedBy": "weapons author",
+  "auditedBy": "auditor weapons",
+  "auditedHash": "e9ffde89555cc238"
+ },
+ {
+  "id": "wpn.repeating-crossbow",
+  "status": "audited",
+  "tests": [
+   "wpn.repeating-crossbow (3700)"
+  ],
+  "implementedBy": "weapons author",
+  "auditedBy": "auditor weapons",
+  "auditedHash": "f6754ee1c4131e98"
+ },
+ {
+  "id": "wpn.blowgun",
+  "status": "audited",
+  "tests": [
+   "wpn.blowgun (3701)"
+  ],
+  "implementedBy": "weapons author",
+  "auditedBy": "auditor weapons",
+  "auditedHash": "89cf98463b0f05c1"
+ },
+ {
+  "id": "rule.7-9.throwing-knives",
+  "status": "audited",
+  "tests": [
+   "rule.7-9.throwing-knives (3684)"
+  ],
+  "implementedBy": "weapons author",
+  "auditedBy": "auditor weapons",
+  "auditedHash": "7edfcfecdcab28f5"
+ }
+]

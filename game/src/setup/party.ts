@@ -3,7 +3,7 @@
 import type { Db } from '../data/load.ts';
 import type { HeroRecord } from '../engine/api.ts';
 import type { Ability, ItemInst } from '../engine/types.ts';
-import { answered, asks, check, choose, draft, dress, equipNo, finish, gear, holds, isMelee, isRare, isSmall, itemName, SAVANT, sheet, stack, stopsCasting, worth, type Ask, type Built, type Chance, type CheckOpts, type Fault, type Hands, type Want } from './create.ts';
+import { answered, asks, check, choose, draft, dress, equipNo, finish, gear, holds, isMelee, isRare, isSmall, itemName, SAVANT, scoresOf, sheet, stack, starting, stopsCasting, worth, type Ask, type Built, type Chance, type CheckOpts, type Fault, type Hands, type Want } from './create.ts';
 import { gainAsks, gainLevel, type Answers } from './advance.ts';
 import { ABILITIES, scores } from './heroes.ts';
 import { itemId, setTables, type Finished } from '../scenarios/data.ts';
@@ -23,13 +23,13 @@ export function checkParty(db: Db, l: readonly HeroRecord[], leader: number, o: 
   const rare = l.filter((h) => isRare(db, h.anc));
   if (!o.draft && !o.basic && rare.length > 1) say('rare', 2211, `A party may have only one Hero with a rare ancestry, and this one has ${rare.length}: ${rare.map((h) => h.name).join(', ')}.`);
   if (new Set(l.map((h) => h.id)).size !== l.length) say('twice', 2010, 'One Hero is in the party twice.');
-  if (l.length && !l[leader]) say('leader', 2018, 'The party has no Party Leader.');
+  if (l.length && !l[leader]) say('leader', 2016, 'The party has no Party Leader.');
   if (o.hirelings && !o.hires) say('hirelings', 3339, 'One-off play uses no Hirelings unless the scenario allows them.');
   for (const h of l) for (const f of check(db, h, o)) out.push({ ...f, text: `${h.name || 'A Hero'}: ${f.text}` });
   return out;
 }
 export type Fate = 'die' | 'retire' | 'triumph';
-/** Why this combatant may not become Party Leader, or null. The first nomination has no `now` (2018 to 2028). */
+/** Why this combatant may not become Party Leader, or null. The first nomination has no `now` (2016 to 2028). */
 export function leaderNo(roster: readonly { id: string; entry?: string }[], id: string, now?: { id: string; fate?: Fate }): string | null {
   const x = roster.find((h) => h.id === id);
   if (now && !now.fate && now.id !== id) return 'Party Leader status cannot be changed voluntarily.';
@@ -381,7 +381,13 @@ export function quickHero(db: Db, pick: Chance, o: HeroWish): Made {
   answer('anc.drakeblood.draconic-resistance', (q) => [q.options[pick(q.options.length)].id]);
   answer('powers', (q) => powersFor(pick, c, 1, q, q.need, likes));
   // The package that the calling is after, if its scores allow it, and otherwise the next.
-  answer('pkg', (q) => { const ok = q.options.filter((x) => !x.no), l = [...c.pkg].map((y) => ok.find((x) => x.id.endsWith(`.${y}`))).filter((x) => !!x); return [(l[0] ?? ok[0]).id]; });
+  answer('pkg', (q) => {
+    const ok = q.options.filter((x) => !x.no), l = [...c.pkg].map((y) => ok.find((x) => x.id.endsWith(`.${y}`))).filter((x) => !!x);
+    // Whoever fights beside their Powers would rather have another package than a weapon that their scores do not carry.
+    const hand = (id: string): number => holds(db, { anc, cls: c.cls, ab: scoresOf(db, d), items: starting(db, { ...d, a: { ...d.a, pkg: [id] } }) }, want)[0]?.v ?? -9;
+    if (c.want.fights && k.cast === c.pri[0]) l.sort((x, y) => hand(y.id) - c.pkg.indexOf(y.id.slice(-1)) - hand(x.id) + c.pkg.indexOf(x.id.slice(-1)));
+    return [(l[0] ?? ok[0]).id];
+  });
   if (asks(db, d).some((x) => x.id === 'bg.apprentice')) { d = choose(db, d, 'bg.apprentice', pick(2) ? 'arcane' : 'divine'); const l = db.scrolls.all.filter((x) => x.tier === 1 && x.id.startsWith(`scr.${d.a['bg.apprentice'][0]}.`)); const x = [pick(l.length), pick(l.length), pick(l.length)]; d = { ...d, a: { ...d.a, scrolls: x.map((n) => l[n].id) }, dice: { ...d.dice, scrolls: x.map((n) => n + 1) } }; }
   const ab = scores(db, { anc, bg: d.a.bg[0], cls: c.cls, picks: { 'anc.human.versatile': d.a['anc.human.versatile']?.[0] ?? '' } });
   answer('bg.artisan', (q) => { const v = (x: string): number => { const e = x.slice(x.indexOf(':') + 1), it: ItemInst = { e, q: 1 }; return equipNo(db, { anc, ab }, it) ? -20 : e.startsWith('wpn.') ? worth(db, { ab }, it, true) + (c.want.fights ? 5 : 0) : 6; }; return [[...q.options].sort((x, y) => v(y.id) - v(x.id))[0].id]; });
@@ -429,28 +435,34 @@ function wishes(db: Db, m: Made, style: Style | undefined, healer: boolean): { e
 }
 /** Buys the weapons, armour, and shields that help most for their price, as long as something helps. What a better purchase replaces is never bought at all. Changes the Heroes in place, and gives back what is left. */
 function fitOut(db: Db, l: Pick<Made, 'hero' | 'want'>[], coins: number, bought: Sale[]): number {
-  const kit = market(db).filter((x) => /^(wpn|arm|shd)\./.test(x.it.e)), mine: { m: (typeof l)[number]; it: ItemInst; price: number; sale: Sale }[] = [];
+  const kit = market(db).filter((x) => /^(wpn|arm|shd)\./.test(x.it.e)).map((x) => ({ ...x, id: itemId(x.it) })), mine: { m: (typeof l)[number]; it: ItemInst; price: number; sale: Sale }[] = [];
+  type Offer = { m: (typeof l)[number]; it: ItemInst; v: number; hero: HeroRecord; price: number };
+  // What each thing would do for a Hero stays true until that Hero gets something else.
+  const offers = new Map<(typeof l)[number], Offer[]>();
+  const look = (m: (typeof l)[number]): Offer[] => {
+    const now = suit(db, m.hero, m.want), own = new Set(m.hero.items.map(itemId));
+    return kit.flatMap((x): Offer[] => {
+      if (x.price > left || equipNo(db, m.hero, x.it) || own.has(x.id)) return [];
+      const y = suit(db, { ...m.hero, items: [...m.hero.items, structuredClone(x.it)] }, m.want), gain = y.v - now.v + 3 * (now.bad - y.bad);
+      return gain < 0.75 || y.bad > now.bad ? [] : [{ m, it: x.it, v: gain / Math.sqrt(Math.max(1, x.price)), hero: y.hero, price: x.price }];
+    });
+  };
   let left = coins;
   for (let n = 0; n < 40; n++) {
-    let best: { m: (typeof l)[number]; it: ItemInst; v: number; hero: HeroRecord; price: number } | null = null;
+    let best: Offer | null = null;
     for (const m of l) {
-      const now = suit(db, m.hero, m.want);
-      for (const x of kit) {
-        if (x.price > left || equipNo(db, m.hero, x.it) || m.hero.items.some((i) => itemId(i) === itemId(x.it))) continue;
-        const y = suit(db, { ...m.hero, items: [...m.hero.items, structuredClone(x.it)] }, m.want), gain = y.v - now.v + 3 * (now.bad - y.bad);
-        if (gain < 0.75 || y.bad > now.bad) continue;
-        const v = gain / Math.sqrt(Math.max(1, x.price));
-        if (!best || v > best.v) best = { m, it: x.it, v, hero: y.hero, price: x.price };
-      }
+      if (!offers.has(m)) offers.set(m, look(m));
+      for (const x of offers.get(m)!) if (x.price <= left && (!best || x.v > best.v)) best = x;
     }
     if (!best) break;
     const { m, it, price } = best, sale = { hero: m.hero.id, name: itemName(db, it), price };
-    m.hero = best.hero; left -= price; bought.push(sale); mine.push({ m, it, price, sale });
+    m.hero = best.hero; left -= price; offers.delete(m); bought.push(sale); mine.push({ m, it, price, sale });
     for (const b of [...mine]) {
       const i = b.m.hero.items.findIndex((x) => itemId(x) === itemId(b.it));
       if (b.m !== m || b.m.hero.items[i].slot) continue;
       m.hero = { ...m.hero, items: m.hero.items.filter((_, k) => k !== i) };
-      left += b.price; mine.splice(mine.indexOf(b), 1); bought.splice(bought.indexOf(b.sale), 1);
+      // Coins that come back may pay for what was too dear before.
+      left += b.price; offers.clear(); mine.splice(mine.indexOf(b), 1); bought.splice(bought.indexOf(b.sale), 1);
     }
   }
   return left;
@@ -486,16 +498,16 @@ export function covers(l: readonly { roles: Roles }[]): { melee: boolean; ranged
 export function quickParty(db: Db, pick: Chance, o: PartyWish): MadeParty {
   if (!Number.isInteger(o.size) || o.size < 1 || o.size > PARTY_MAX) throw new Error(`A party has 1 to ${PARTY_MAX} Heroes.`);
   const not = [...(o.not ?? [])], fixed = o.cls ?? [], free = CALLINGS.filter((c) => !not.includes(c.cls));
-  // Several mixes are drawn, and the one that covers the most and suits the style best is taken.
-  let best: { l: Calling[]; v: number } | null = null;
-  for (let n = 0; n < 24; n++) {
+  // Several mixes are drawn, and the one that covers the most and suits the style best is taken. Three or four Heroes can cover everything, so they are drawn until they do.
+  let best: { l: Calling[]; v: number; whole: boolean } | null = null;
+  for (let n = 0; n < 24 || (o.size > 2 && n < 400 && !best?.whole); n++) {
     const l: Calling[] = [];
     for (let i = 0; i < o.size; i++) {
       const open = (fixed[i] ? CALLINGS.filter((c) => c.cls === fixed[i]) : free.filter((c) => !l.some((x) => x.cls === c.cls) && !fixed.includes(c.cls))), from = open.length ? open : free.length ? free : CALLINGS;
       l.push(draw(pick, from, (c) => 4 + fitOf(c, o.style) ** 2)!);
     }
     const c = covers(l), v = 1000 * Object.values(c).filter(Boolean).length + l.reduce((s, x) => s + fitOf(x, o.style), 0) * (o.style ? 2 : 0) + 6 * new Set(l.map((x) => x.cls)).size + pick(40);
-    if (!best || v > best.v) best = { l, v };
+    if (!best || v > best.v) best = { l, v, whole: Object.values(c).every(Boolean) };
   }
   const made: Made[] = [], names = [...not];
   let rare = false;

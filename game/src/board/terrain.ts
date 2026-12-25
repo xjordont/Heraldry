@@ -236,8 +236,8 @@ function treads(g: Ground, r: Region, lod: number, steps: Pen, slopes: Pen): voi
     for (let i = 0; i < n; i++) {
       const t = (i + 0.5) / n;
       if (stairs) { if (ux) steps.line(x + t, y + 0.04, x + t, y + 0.96); else steps.line(x + 0.04, y + t, x + 0.96, y + t); } else {
-        // Strokes that taper as they run down.
-        const l = 0.62 + 0.2 * rnd(7, s, i), b = 0.045, o = 0.1; const ax = ux ? (ux > 0 ? x + 1 - o : x + o) : x + t, ay = uy ? (uy > 0 ? y + 1 - o : y + o) : y + t;
+        // Long thin strokes that taper as they run down, so that nobody takes a way up for a cliff.
+        if (rnd(9, s, i) < 0.3) continue; const l = 0.95 + 0.55 * rnd(7, s, i), b = 0.022, o = 0.08 + 0.3 * rnd(8, s, i); const ax = ux ? (ux > 0 ? x + 1 - o : x + o) : x + t, ay = uy ? (uy > 0 ? y + 1 - o : y + o) : y + t;
         slopes.poly([[ax - uy * b, ay - ux * b], [ax - ux * l, ay - uy * l], [ax + uy * b, ay + ux * b]]);
       }
     }

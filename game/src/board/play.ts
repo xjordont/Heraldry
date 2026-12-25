@@ -45,6 +45,9 @@ const LOUD: ReadonlySet<string> = new Set(['attack', 'cast', 'damage', 'hploss',
 const list = (x: unknown): number[] => (Array.isArray(x) ? (x.filter((v) => typeof v === 'number') as number[]) : typeof x === 'number' ? [x] : []);
 const str = (x: unknown): string => (typeof x === 'string' ? x : '');
 const shapeFor = (ev: Ev): 'slash' | 'thrust' | 'crush' | 'shot' => { const t = Array.isArray(ev.types) ? str(ev.types[0]) : str(ev.type); return ev.how === 'ranged' || ev.how === 'thrown' ? 'shot' : t === 'piercing' ? 'thrust' : t === 'blunt' ? 'crush' : 'slash'; };
+const kept = (dice: readonly Die[]): number => dice.reduce((n, x) => n + (x.off ? 0 : x.r), 0);
+/** What stands after the dice, so that the sum is right for the eye: "+ 3 = 17". */
+export function sumOf(shown: number, total: number, many: boolean): string { const more = total - shown; return more ? `${more > 0 ? '+' : '-'} ${Math.abs(more)} = ${total}` : many ? `= ${total}` : ''; }
 /** Dice of an event, whether it carries them as {d, r}, as rolls, or in a list. */
 function diceOf(ev: Ev): Die[] {
   const raw: any[] = Array.isArray(ev.dice) ? ev.dice : Array.isArray(ev.rolls) ? ev.rolls : ev.d ? [{ d: 20, r: Array.isArray(ev.d) ? ev.d[0] : ev.nat ?? ev.r }] : [], out: Die[] = [];
@@ -128,10 +131,10 @@ export function choreograph(events: readonly Ev[], view: State, o: PlayInput): S
       case 'check': case 'roll': {
         const dice = diceOf(ev); if (!dice.length || u < 0 || ev.t === 'roll') { when = Math.max(t, land - BLOW); break; }
         const inBlow = struck >= 0 && land >= t; when = inBlow ? Math.max(t, land - 240) : t; land = inBlow ? Math.max(land, when + 240) : land; if (inBlow) blow = Math.max(blow, land + NEXT - BLOW);
-        const total = ev.total ?? ev.nat; add({ k: 'dice', u, dice, bone: true, note: total !== undefined && total !== dice[0].r ? `= ${total}` : '', land: when + 200, side: beside(u, false), t0: when, t1: when + 900 }); sound('dice', when);
+        const total = ev.total ?? ev.nat; add({ k: 'dice', u, dice, bone: true, note: total === undefined ? '' : sumOf(typeof ev.nat === 'number' ? ev.nat : kept(dice), Number(total), false), land: when + 200, side: beside(u, false), t0: when, t1: when + 900 }); sound('dice', when);
         const sv = /dodge|parry|cast/i.test(str(ev.kind)) ? null : ev.ok === true ? 'Passed' : ev.ok === false ? 'Failed' : null; if (sv) say(u, sv, when + 240); if (!inBlow) { t = when + 420; high = Math.max(high, t); } break;
       }
-      case 'damage.roll': { const x = list(ev.tg)[0] ?? list(events[Math.max(0, struck)]?.tg)[0] ?? u, dice = diceOf(ev); when = Math.max(t, land - 200); if (dice.length && ev.by === undefined) { add({ k: 'dice', u: x, dice, bone: false, note: ev.total !== undefined && (dice.length > 1 || ev.flat) ? `= ${ev.total}` : '', land, side: beside(x, false), t0: when, t1: land + 560 }); sound('dice', when); } break; }
+      case 'damage.roll': { const x = list(ev.tg)[0] ?? list(events[Math.max(0, struck)]?.tg)[0] ?? u, dice = diceOf(ev); when = Math.max(t, land - 200); if (dice.length && ev.by === undefined) { add({ k: 'dice', u: x, dice, bone: false, note: ev.total === undefined ? '' : sumOf(kept(dice), Number(ev.total), dice.length > 1), land, side: beside(x, false), t0: when, t1: land + 560 }); sound('dice', when); } break; }
       case 'totalmiss': when = land; for (const x of list(ev.tg).slice(0, 1)) say(x, 'Total Miss', land, true); break;
       case 'crit': when = land; for (const x of list(ev.tg).slice(0, 1)) say(x, 'Critical Hit', land, true); sound('crit', land); break;
       case 'dodge': when = Math.max(t, land); say(u, ev.ok ? 'Dodged' : 'Dodge fails', land - 40, !!ev.ok); break;

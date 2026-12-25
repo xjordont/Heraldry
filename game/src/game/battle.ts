@@ -1,15 +1,17 @@
 // A battle from its first roll to its report: made from a plan, kept after every decision, opened again, and checked by playing it a
 // second time from the seed and the decisions.
+import { bindAdvice } from '../engine/advice.ts';
 import { engine } from '../engine/index.ts';
 import type { Batch, Query } from '../ui/session.ts';
 import type { State, StepResult } from '../engine/types.ts';
 import type { Db } from '../data/load.ts';
-import { concede, SCN } from '../scenarios/index.ts';
+import { concede, SCN, suggested } from '../scenarios/index.ts';
 import { decode, encode, type Meta } from '../save/codec.ts';
 import { localSession, type LocalSession, type Move } from '../ui/local.ts';
 import { briefing, leaving, printedOf } from './brief.ts';
 import { deedsOf, type Deed } from './deeds.ts';
 import { openEngine } from './engine.ts';
+import { exits, range, risky, zones } from './ground.ts';
 import { optionsOf, type Plan } from './plan.ts';
 import { rivalFor, type Rival } from './rival.ts';
 
@@ -64,7 +66,7 @@ function open(o: BattleOptions, plan: Plan, first: StepResult, was: Pick<Saved, 
   let x: LocalSession;
   const kept = (s: State, moves: readonly Move[]): void => o.keep?.({ id: o.id, kind: 'battle', name, note: noteOf(s, plan), at: Date.now(), ...(s.over ? { done: true } : {}) }, { v: 1, plan, state: s, moves: [...moves], deeds });
   x = localSession(engine, {
-    id: o.id, title: name, first, moves: was.moves, extra: o.extra,
+    id: o.id, title: name, first, moves: was.moves, extra: (now) => ({ ...bindAdvice(now), exits: (u) => exits(now(), u), range: (u, b) => range(now(), u, b), zones: () => zones(now()), risky: (u, p) => risky(now(), u, p), suggest: (a) => { const pick = suggested(a); return pick && { n: a.n, pick }; }, ...o.extra }),
     others: (view, ask) => rival.decide(view, ask),
     told: (evs, s) => { deeds = [...deeds.filter((d) => d.n <= s.turnNo), ...deedsOf(evs, s, s.turnNo)]; },
     brief: (view) => briefing(o.db, view, plan, deeds),

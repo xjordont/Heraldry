@@ -35,6 +35,7 @@ const at = (t: Table, who: string): [number, number] => { const { sq } = t.u(who
 const pt = (t: Table, x: number, y: number): number => placeAt(t.sq(x, y));
 const says = (t: Table, e: string, who: string, x: Partial<Ctx> = {}): unknown => compile(e)(lookCtx(t.s, ctx({ self: t.id(who), own: t.id(who), ...x })));
 const buttons = (t: Table): string[] => legal.actions(t.s, t.s.ask!.u).filter((x) => !x.no).map((x) => x.id);
+const cloneOf = (t: Table): Table => { t.s = cloneState(t.s); return t; };
 const tag = (t: Table, x: number, y: number, k: keyof typeof TAG): boolean => (G2(t.s).tags[t.sq(x, y)] & TAG[k]) !== 0;
 const type = (t: Table, x: number, y: number): number => G2(t.s).type[t.sq(x, y)];
 
@@ -47,6 +48,7 @@ describe('zones that end, and who sets them off', () => {
     { op: 'zone', at: 't0', shape: { aura: 2 }, name: 'Caltrops', until: 'adventure', rule: { name: 'Caltrops', on: [{ at: 'enters', who: 'enemy', do: [{ op: 'damage', to: 'self', roll: '1d6', type: 'piercing' }, { op: 'cond', to: 'self', c: 'slowed' }, { op: 'endZone' }] }] } },
   ];
   const lay = once(() => act('scatter', { cost: { ap: 1 }, target: [{ t: 'square', range: 1 }], do: CALTROPS }));
+  // classes.28, gear.16, powers-1.24
   it('a trigger of a zone answers only for `who`, and endZone ends the zone that it belongs to (2847, 4640, 4651)', () => {
     const t = put(['..A.....C', '', '', '.........B..'], { A: hero({ rules: [lay().r], ap: 3 }), B: foe({ ap: 3 }), C: hero({ ap: 3 }) }).start('A');
     t.act(lay().go, [3, 0]).end();
@@ -76,6 +78,7 @@ describe('zones that end, and who sets them off', () => {
     run(t, 'A', [{ op: 'endZone', zone: 'Oil' }]);
     expect(t.s.zones.map((z) => z.name)).toEqual(['Web']);
   });
+  // gear.16, consumables.30
   it("the who-word `zone` is everyone inside (4657): 1d4 fire damage and Burning for each, then the area is gone", () => {
     // Oil, ignited by an act that the zone itself offers.
     const t = put(['.AB..C.'], { A: hero(), B: foe(), C: foe() });
@@ -85,6 +88,7 @@ describe('zones that end, and who sets them off', () => {
     expect([lost(t, 'A'), lost(t, 'B'), lost(t, 'C')]).toEqual([3, 3, 0]);
     expect(t.s.zones).toEqual([]);
   });
+  // consumables.31
   it('whole: a marker acts once at the end of the round, with one roll and without its owner (4238)', () => {
     const egg = act('egg', { cost: { ap: 1 }, target: [{ t: 'square', range: 1 }], do: [{ op: 'zone', at: 't0', shape: { aura: 3 }, name: 'Dragon Egg', rule: { on: [{ at: 'roundEnd', whole: true, do: [{ op: 'damage', to: 'area', roll: '2d6', type: 'fire' }] }] } }] });
     const t = put(['A......D', '...B....', '...C....'], { A: hero({ rules: [egg.r], ap: 3 }), B: foe({ hp: 20 }), C: foe(), D: foe() }).start('A').act(egg.go, [1, 0]).end();
@@ -103,6 +107,7 @@ describe('zones that end, and who sets them off', () => {
 });
 
 describe('the centre of an area', () => {
+  // consumables.27
   it('a square of even width has a centre of four squares, and everyone goes directly away from it (4499)', () => {
     const wave = act('wave', { cost: { ap: 1 }, target: [{ t: 'area', range: 12, shape: { rect: [2, 2] } }], do: [{ op: 'damage', to: 'area', roll: '1d8', type: 'arcane' }, { op: 'push', to: 'area', d: 2, from: 'point' }] });
     const t = put(['A', '', '', '', '....BC', '....D.', ''], { A: hero({ rules: [wave.r], ap: 3 }), B: foe(), C: foe(), D: foe() }).start('A');
@@ -114,6 +119,7 @@ describe('the centre of an area', () => {
   });
   // 4497: a 3"x3" square of Difficult and Slippery Terrain. Slide a combatant entering it 2" directly away from the centre of that area.
   const grease = once(() => act('grease', { cost: { ap: 1 }, target: [{ t: 'area', range: 12, shape: { rect: [3, 3] } }], do: [{ op: 'zone', at: 'area', name: 'Grease', terrain: { tags: ['difficult', 'slippery'] }, rule: { on: [{ at: 'enters', do: [{ op: 'slide', to: 'self', d: 2, from: 'point' }] }] } }] }));
+  // consumables.27
   it('a trigger of a zone knows its centre, and slide { from } goes directly away from it (4497, 4219)', () => {
     const t = put(['A', '', '', '', '..........B'], { A: hero({ rules: [grease().r], ap: 3 }), B: foe({ ap: 3 }) }).start('A').act(grease().go, { at: [6, 4] }).end();
     expect([tag(t, 5, 3, 'slippery'), tag(t, 7, 5, 'difficult'), tag(t, 8, 4, 'slippery')]).toEqual([true, true, false]);
@@ -130,6 +136,7 @@ describe('the centre of an area', () => {
 
 const inside = (t: Table, k = 'x'): [number, number][] => ((t.s.scen[k] as number[]) ?? []).map((q) => [q % t.s.map.w, (q / t.s.map.w) | 0]);
 describe('areas in the middle of a program', () => {
+  // scenarios.3
   it('area at a marker: everyone in Aura 2" makes a DEX Check for half of one roll of 1d8 fire damage (11908)', () => {
     const t = put(['A.....', '..B...', '....C.'], { A: hero(), B: hero(), C: foe() });
     t.dice([20, 1], [20, 19], [8, 6]);
@@ -170,6 +177,7 @@ describe('areas in the middle of a program', () => {
     run(t, 'A', [{ op: 'area', at: 'self', shape: { line: [6, 1] }, dir: 'random' }, { op: 'lose', to: 'area', roll: '$dir' }]);
     expect([lost(t, 'A'), lost(t, 'B')]).toEqual([0, 3]);
   });
+  // monsters.19
   it('pickArea: a player chooses an area in the middle of a program, and a Monster takes the one that 9.6 gives (10292)', () => {
     const web: Op[] = [{ op: 'pickArea', from: { t: 'area', range: 10, shape: { burst: 3 }, hits: 'enemy' }, title: 'Entombing Web' }, { op: 'cond', to: 'area', c: 'immobilized' }];
     const t = put(['W...........', '........A...', '.........B..', '', '.C..........'], { W: { m: 'mon.dire-wolf' }, A: hero(), B: hero(), C: hero() });
@@ -182,6 +190,7 @@ describe('areas in the middle of a program', () => {
     p.decide({ n: p.s.ask!.n, act: { k: 'sel', sel: [{ at: p.sq(6, 1) }] } });
     expect(has(p, 'B', 'immobilized')).toBe(true);
   });
+  // monsters.20
   it('zone still: the Aura of a Monster is laid down where they stand, and stays there (9933, 10259)', () => {
     const t = put(['.M......'], { M: { m: 'mon.dire-wolf', ap: 0 } });
     run(t, 'M', [{ op: 'zone', at: 'self', shape: { aura: 3 }, still: true, name: 'Miasma Cloud', until: 'nextActStart' }, { op: 'zone', at: 'self', shape: { aura: 3 }, name: 'Aura' }]);
@@ -200,13 +209,33 @@ describe('areas in the middle of a program', () => {
   });
 });
 
+describe('which way an area may be laid', () => {
+  it('a cone or a line may run through the centre of any other square, and each way to lay it is offered once (714, 715, R-251)', () => {
+    const cone = act('breath', { cost: { ap: 1 }, target: [{ t: 'area', shape: { cone: 4 } }], do: [{ op: 'damage', to: 'area', roll: '1d6', type: 'fire' }] }), line = act('ray', { cost: { ap: 1 }, target: [{ t: 'area', shape: { line: [6, 1] } }], do: [{ op: 'damage', to: 'area', roll: '1d6', type: 'fire' }] });
+    const t = put(['A.......', '........', '........', '...B....', '........', '........', '........', '..............C'], { A: hero({ rules: [cone.r, line.r], ap: 3 }), B: foe(), C: foe() }).set((s) => { s.units[0].sq = 5 * s.map.w + 5; }).start('A');
+    const ways = (b: string): number[][] => { const l = legal.targets(t.s, 0, b).squares.map((dir) => legal.area(t.s, 0, b, [{ dir }])); return l; };
+    for (const b of [cone.go, line.go]) {
+      const l = ways(b), all = new Set<string>();
+      expect(l.length).toBe(new Set(l.map((x) => x.join())).size);
+      // Every square of the battlefield as a direction: nothing that it covers is missing from the offer.
+      for (let q = 0; q < t.s.map.w * t.s.map.h; q++) if (q !== t.u('A').sq) all.add(legal.area(t.s, 0, b, [{ dir: q }]).join());
+      expect(new Set(l.map((x) => x.join()))).toEqual(all);
+    }
+    // A corner with walls all round: nothing can be covered, and the direction can still be chosen.
+    const shut = put(['A#', '##'], { A: hero({ rules: [cone.r], ap: 3 }) }).start('A');
+    expect(legal.targets(shut.s, 0, cone.go).squares.length).toBeGreaterThan(0);
+  });
+});
+
 describe('what a zone hides', () => {
   const sees = (t: Table, a: string, b: string): boolean => hasLos(t.s, t.u(a), t.u(b));
   const veil = (v: 'through' | 'opaque' | 'wall', x: One = {}): Table => { const t = put(['A.I...B', '......C'], { A: hero(x), B: foe(), C: foe(), I: foe() }); return run(t, 'A', [{ op: 'zone', at: '$p', shape: { aura: 1 }, veil: v }], { names: { p: pt(t, 3, 0) } }); };
+  // powers-1.37, powers-2.12
   it('through: LOS through the area is blocked. Whoever stands at its edge is seen from that side (6177, 6811)', () => {
     const t = veil('through');
     expect([sees(t, 'A', 'B'), sees(t, 'A', 'I'), sees(t, 'I', 'B')]).toEqual([false, true, false]);
   });
+  // consumables.26
   it('opaque: no LOS to, from, or through any point, whatever special sight (4215)', () => {
     const t = veil('opaque', { rules: [rule('truesight', { mods: [{ q: 'superDark' }, { q: 'blindsight', v: 12 }] })] });
     expect([sees(t, 'A', 'B'), sees(t, 'A', 'I'), sees(t, 'I', 'B'), sees(t, 'B', 'C')]).toEqual([false, false, false, true]);
@@ -222,8 +251,27 @@ describe('what a zone hides', () => {
   });
 });
 
+describe('fields of light and Darkness', () => {
+  const field = (x: Record<string, unknown>): Op => ({ op: 'zone', at: '$p', shape: { aura: 3 }, until: 'roundEnd', name: 'Field', ...x }) as unknown as Op;
+  const T = (ops: Op[], r: string[] = []): Table => { const t = put(['A..........B', '...C'], { A: hero({ rules: r }), B: foe(), C: foe() }); return run(t, 'A', ops, { names: { p: pt(t, 11, 0) } }); };
+  const cover = (t: Table, who = 'B'): boolean => view(t.s, t.u('A'), t.u(who)).cover;
+  it('dark gives Cover inside the field alone, and a field of light takes it away (791, 783)', () => {
+    expect([cover(T([])), cover(T([field({ dark: 'normal' })])), cover(T([field({ dark: 'normal' })]), 'C'), cover(T([field({ dark: 'normal' }), field({ light: true })]))]).toEqual([false, true, false, false]);
+    const t = T([field({ dark: 'normal' })]).round();
+    expect(cover(t)).toBe(false);
+  });
+  it("dark: 'magical' stops Darkvision too, and with a veil nobody sees through it (793, 8859)", () => {
+    const eyes = rule('Night Eyes', { mods: [{ q: 'darkvision', v: 12 }] });
+    expect([cover(T([field({ dark: 'normal' })], [eyes])), cover(T([field({ dark: 'magical' })], [eyes]))]).toEqual([false, true]);
+    const t = put(['A.....x.....B'], { A: hero(), B: foe() });
+    run(t, 'A', [field({ dark: 'magical', veil: 'through' })], { names: { p: pt(t, 6, 0) } });
+    expect([hasLos(t.s, t.u('A'), t.u('B')), hasLos(t.round().s, t.u('A'), t.u('B'))]).toEqual([false, true]);
+  });
+});
+
 describe('places where no magic works', () => {
   // 5813: Powers cannot be cast from within the zone, and ongoing Power effects are suppressed while inside.
+  // powers-1.22
   it('quell powers: what a Power has left counts for nothing inside, and again outside; other effects stay (5813)', () => {
     const boon = rule('boon', { name: 'Boon', mods: [{ q: 'speed', v: 2 }] }, 'pow.arcane.voc-zones-boon'), drill = rule('drill', { name: 'Drill', mods: [{ q: 'speed', v: 1 }] });
     const t = put(['.A......', '........'], { A: hero({ rules: [boon, drill] }), B: foe() });
@@ -235,6 +283,7 @@ describe('places where no magic works', () => {
     expect(speed()).toBe(was);
     expect(flag(t.s, 'noPower', t.id('A'), {})).toBe(false);
   });
+  // consumables.32
   it('quell areas: only the areas of Powers and special items lose the squares they share with it (4552)', () => {
     const t = put(['.A......', '........'], { A: hero(), B: foe() }), boon = rule('boon2', { name: 'Boon', mods: [{ q: 'speed', v: 2 }] }, 'pow.arcane.voc-zones-boon2');
     t.set((s) => { s.units[t.id('A')].rules.push({ r: boon, id: 900, own: t.id('A'), until: { t: 'adventure' } } as never); });
@@ -248,6 +297,7 @@ describe('places where no magic works', () => {
     expect(says(t, 'self.spd', 'A')).toBe(was);
   });
   // 8944: at the start of its activation it projects a Cone 10" along the straight line to the nearest visible enemy, until the end of the round.
+  // monsters.27, monsters.19
   it('seal, laid with area { toward }: no Power by a caster in the cone, at anything in it, or along a sight line that crosses it (8944)', () => {
     if (!C.powers.has(DART)) C.addPower(DART, { id: DART, target: [{ t: 'unit', who: 'any', range: 12 }], do: [{ op: 'damage', to: 't0', roll: '1d4', type: 'arcane' }] });
     const eye = rule('eye', { on: [{ at: 'actStart', if: "count('enemies', self, 99, 'los(self, tgt)') > 0", do: [{ op: 'area', at: 'self', shape: { cone: 10 }, toward: 'nearest(enemies(self, 99, los))' }, { op: 'zone', at: 'area', name: 'Antimagic Cone', seal: true }] }] });
@@ -270,6 +320,7 @@ describe('things that anyone near can use', () => {
   const gates: Op[] = [{ op: 'zone', at: 't0', name: 'Gate', rule: { name: 'Gate', acts: [{ id: 'step', name: 'Step Through', cost: { ap: 0 }, limit: 'act', do: [{ op: 'teleport', who: 'self', d: 99, near: ['there', 'adj'] }] }] } }];
   const open = once(() => act('gate', { cost: { ap: 1 }, target: [{ t: 'square', range: 24, n: 2 }], do: gates }));
   const step = (t: Table): string[] => buttons(t).filter((x) => x.includes('#act.step'));
+  // powers-1.35, consumables.33
   it('an act of a zone is offered to whoever stands in or beside it, once in each activation (5870)', () => {
     const t = put(['A.............', '', '.B..C.........', '.M'], { A: hero({ rules: [open().r], ap: 3 }), B: hero({ ap: 3 }), C: hero({ ap: 3 }), M: { m: 'mon.goblin' } });
     t.start('A').act(open().go, { sq: [t.sq(1, 1), t.sq(12, 1)] });
@@ -292,6 +343,7 @@ describe('things that anyone near can use', () => {
 
 describe('terrain that changes', () => {
   const change = (t: Table, op: Record<string, unknown>, p?: [number, number]): Table => run(t, 'A', [{ op: 'terrain', ...op } as unknown as Op], p ? { names: { p: pt(t, ...p) } } : {});
+  // gear.19
   it('clears Difficult Terrain round a point for good, and no more than that: not what a Power keeps there (4660)', () => {
     const t = put(['A.nnnnn', '..nxnnn'], { A: hero() });
     run(t, 'A', [{ op: 'zone', at: '$p', name: 'Briars', until: 'adventure', terrain: { tags: ['difficult'] } }], { names: { p: pt(t, 4, 0) } }, 'pow.druidic.voc-zones-briars');
@@ -311,6 +363,7 @@ describe('terrain that changes', () => {
   });
   // 4796: Destroy one terrain piece, door, or wall segment within your melee distance, leaving its area as Difficult Terrain.
   const breaker = once(() => act('breaker', { cost: { ap: 1 }, target: [{ t: 'feature', range: 'melee' }], do: [{ op: 'terrain', at: 't0', whole: true, type: 0, clear: 'all', add: ['difficult'], h: 0 }] }));
+  // gear.19, consumables.34
   it("t: 'feature' and whole: a whole piece becomes Difficult Terrain (4796)", () => {
     const t = put(['.Aii...', '..ii...', '......c'], { A: hero({ rules: [breaker().r], ap: 3 }) }).start('A');
     expect(t.no(breaker().go, [6, 2])).not.toBeNull();
@@ -324,6 +377,7 @@ describe('terrain that changes', () => {
     const t = put(['.A.....', '#######'], { A: hero({ rules: [breaker().r], ap: 3 }) }).start('A').act(breaker().go, [1, 1]);
     expect([0, 1, 2, 3, 4, 6].map((x) => type(t, x, 1))).toEqual([0, 0, 0, 3, 3, 3]);
   });
+  // scenarios.28
   it('who stands where terrain becomes solid goes to the nearest legal space (13117, 11322)', () => {
     const t = put(['A....', '..B..', '.....'], { A: hero(), B: hero() });
     t.dice([2, 1]);
@@ -349,6 +403,7 @@ describe('terrain that changes', () => {
     t.round();
     expect(type(t, 2, 0)).toBe(0);
   });
+  // consumables.34
   it('objects: destroys what fits in the area, and nothing else (4213)', () => {
     const t = put(['A......'], { A: hero() });
     run(t, 'A', [{ op: 'object', how: 'place', kind: 'crate', at: '$p', x: { wood: 1 } }, { op: 'object', how: 'place', kind: 'statue', at: '$q' }, { op: 'object', how: 'place', kind: 'crate', at: '$r', x: { wood: 1 } }] as Op[], { names: { p: pt(t, 2, 0), q: pt(t, 3, 0), r: pt(t, 6, 0) } });
@@ -377,6 +432,7 @@ describe('Weather', () => {
   // 10.3 with a -1" Speed for the test, and the Shifts of 6823, 6963, and 7048.
   const storm = once(() => rule('storm', { name: 'Test Storm', tags: ['ice'], mods: [{ q: 'speed', v: -1 }, { q: 'sight', v: 6 }], on: [{ at: 'actEnd', who: 'any', do: [{ op: 'damage', to: 'self', roll: '1', type: 'ice' }] }] }, 'wea.voc-zones.storm'));
   const speed = (t: Table, who: string): unknown => says(t, 'self.spd', who);
+  // powers-1.34, powers-2.16
   it('a Weather Shift holds the Weather back for a time, and it comes back; a later Shift takes the place of an earlier one (5315, 7048)', () => {
     const t = wea(put(['A.B'], { A: hero(), B: foe() }), storm()), dry = speed(put(['A'], { A: hero() }), 'A') as number;
     expect(speed(t, 'A')).toBe(dry - 1);
@@ -390,6 +446,13 @@ describe('Weather', () => {
     expect(speed(t, 'A')).toBe(dry - 1);
     expect(t.s.global.map((x) => x.wx)).toEqual([1]);
   });
+  // powers-1.34, powers-2.16
+  it('a Critical Cast that extends a Weather Shift keeps it for one round more, and a Shift without one ends with its round (5315, 17892)', () => {
+    const dry = speed(put(['A'], { A: hero() }), 'A') as number;
+    const after = (names: Record<string, number>): number[] => { const t = wea(put(['A.B'], { A: hero(), B: foe() }), storm()); run(t, 'A', [{ op: 'weather', rule: { name: 'Blue Skies' } }], { names } as never, 'pow.druidic.voc-zones-long'); return [0, 1, 2].map((k) => { if (k) t.round(); return (speed(t, 'A') as number) - dry; }); };
+    expect(after({})).toEqual([0, -1, -1]);
+    expect(after({ critExtend: 1 })).toEqual([0, 0, -1]);
+  });
   it('what the Weather has laid on the ground stays during a Shift, and only a rule of the Weather itself is held back (5315)', () => {
     const plain = rule('scn', { name: 'Scenario Rule', mods: [{ q: 'speed', v: -3 }] }), t = put(['A..'], { A: hero() });
     t.set((s) => { s.global.push({ r: plain, id: 700, own: -1 } as never); });
@@ -398,6 +461,20 @@ describe('Weather', () => {
     run(t, 'A', [{ op: 'weather', rule: { name: 'Blue Skies' } }], {}, 'pow.druidic.voc-zones-blue');
     expect([speed(t, 'A'), tag(t, 5, 5, 'difficult')]).toEqual([was, true]);
   });
+  it('an area that the Weather has laid rests during a Shift with its Cover and its rule, and does nothing to whoever has noWeather (5315, 6826, 11945, 11980, 11647; powers-1.34, scenarios.26)', () => {
+    const bank: Op = { op: 'zone', at: '$p', shape: { rect: [6, 6] }, until: 'adventure', name: 'Freezing Fog', cover: true, rule: { name: 'Freezing Fog', on: [{ at: 'actEnd', who: 'any', do: [{ op: 'damage', to: 'self', roll: '1', type: 'ice' }] }] } };
+    const T = (ent: string): Table => { const t = put(['A.......B', '........C'], { A: hero(), B: foe({ ap: 3 }), C: foe({ ap: 3, rules: [rule('snug tent', { mods: [{ q: 'noWeather' }] })] }) }); return run(t, '', [bank], { names: { p: pt(t, 8, 1) } }, ent); };
+    const now = (t: Table): [boolean, number, number] => { const l = [lost(t, 'B'), lost(t, 'C')]; t.start('B').end(); t.start('C').end(); return [view(t.s, t.u('A'), t.u('B')).cover, lost(t, 'B') - l[0], lost(t, 'C') - l[1]]; };
+    const blue = (t: Table): Table => run(t, 'A', [{ op: 'weather', rule: { name: 'Blue Skies' } }], {}, 'pow.druidic.voc-zones-blue');
+    const t = T('wea.voc-zones.fog');
+    expect(now(t)).toEqual([true, 1, 0]);
+    expect(now(blue(t))).toEqual([false, 0, 0]);
+    expect(now(cloneOf(t))).toEqual([false, 0, 0]);
+    expect(now(t.round())).toEqual([true, 1, 0]);
+    // Fog that something else has made is not the Weather.
+    expect(now(blue(T('sec.voc-zones.fog')))).toEqual([true, 1, 1]);
+  });
+  // scenarios.4
   it('a field over the whole map leaves out squares by type and by label: Open and Cover Terrain that is not Indoors or Rocky (11944)', () => {
     const t = put(['A.c#in', '......'], { A: hero() }, { feature: { n: { sem: ['rocky'], tags: 0 } } });
     t.set((s) => { s.map = { ...s.map, tags: s.map.tags.slice() }; s.map.tags[t.sq(3, 1)] |= TAG.indoors; s.map.tags[t.sq(5, 0)] = 0; });
@@ -405,6 +482,7 @@ describe('Weather', () => {
     expect([1, 2, 3, 4, 5].map((x) => [type(t, x, 0), tag(t, x, 0, 'difficult')])).toEqual([[0, true], [1, true], [3, false], [2, false], [0, false]]);
     expect([tag(t, 3, 1, 'difficult'), tag(t, 4, 1, 'difficult')]).toEqual([false, true]);
   });
+  // scenarios.26
   it("weather { do: 'end' }: the rules, the areas, and the objects of the Weather go, and nothing else (11427)", () => {
     const t = wea(put(['A..'], { A: hero() }), storm()), dry = speed(put(['A'], { A: hero() }), 'A');
     run(t, '', [{ op: 'zone', at: 'map', until: 'adventure', name: 'Snow', terrain: { tags: ['difficult'] } }], {}, 'wea.voc-zones.storm');
@@ -421,6 +499,7 @@ describe('Weather', () => {
     for (const x of ['A', 'B', 'C']) t.start(x).end();
     expect(['A', 'B', 'C'].map((x) => lost(t, x))).toEqual([1, 0, 1]);
   });
+  // powers-2.16
   it('a mod of the Weather reaches every damage roll of its type, a hazard included, and no other type (6963)', () => {
     const t = put(['A.B'], { A: hero(), B: foe() });
     run(t, 'A', [{ op: 'weather', rule: { name: 'Downpour', mods: [{ q: 'dmg', v: '1d4', type: 'lightning', if: "atk.hasType('lightning')" }] } }], {}, 'pow.druidic.voc-zones-downpour');
@@ -431,6 +510,7 @@ describe('Weather', () => {
     run(t, '', [{ op: 'damage', to: '$b', roll: '1d8', type: 'acid' }], { names: { b: t.id('B') } });
     expect([lost(t, 'B'), t.left]).toEqual([13, 0]);
   });
+  // powers-2.19
   it('flies, and nearTerrain that leaves out the ground and what they stand on (7048, 7112)', () => {
     const t = put(['A.c.d..', '...F.B.', '.......', '.......', '..11...', 'C.11..D'], { A: hero(), B: hero(), C: hero(), D: hero(), F: hero({ rules: [rule('wings', { mods: [{ q: 'fly', v: 6 }] })] }) });
     const by = (who: string): unknown => says(t, "nearTerrain(self, 'any', 'adj', 1)", who);
@@ -449,6 +529,7 @@ describe('Weather', () => {
 });
 
 describe('durations', () => {
+  // powers-2.23
   it('curActEnd: to the end of the activation in progress, whoever it is, or of the round (6973)', () => {
     const t = put(['A.B'], { A: hero({ ap: 3 }), B: foe({ ap: 3 }) });
     t.start('B');
@@ -462,6 +543,7 @@ describe('durations', () => {
     t.round();
     expect(flag(t.s, 'noMove', t.id('B'))).toBe(false);
   });
+  // scenarios.35
   it('roundEnd+2: at the end of the second round after this one (13781)', () => {
     const t = put(['A......'], { A: hero() });
     run(t, 'A', [{ op: 'zone', at: '$p', shape: { rect: [1, 6] }, name: 'Wall of Ice', until: 'roundEnd+2', terrain: { type: 3, h: 3 } }], { names: { p: pt(t, 4, 5) } });
@@ -480,6 +562,7 @@ describe('when an effect has resolved, and loud ones', () => {
   const heard = (t: Table): number => t.u('L').thp;
   const boom = once(() => act('boom', { cost: { ap: 1 }, tags: ['explosion'], target: [{ t: 'area', range: 24, shape: { burst: 1 } }], do: [{ op: 'damage', to: 'area', roll: '1', type: 'fire' }] }));
   const quiet = once(() => act('quiet', { cost: { ap: 1 }, target: [{ t: 'area', range: 24, shape: { burst: 1 } }], do: [{ op: 'damage', to: 'area', roll: '1', type: 'fire' }] }));
+  // scenarios.29
   it('resolved goes by the squares that were affected, and atk.tag names what the text says that it is (11476, 9.4)', () => {
     const t = put(['L.....................A'], { L: hero({ rules: [near()] }), A: hero({ rules: [boom().r, quiet().r], ap: 9 }) }).start('A');
     t.act(boom().go, { at: [9, 0] });
@@ -507,6 +590,11 @@ describe('when an effect has resolved, and loud ones', () => {
     const blast = (tags: EffectTag[]): number => { run(t, '', [{ op: 'area', at: '$q', shape: { aura: 2 }, tags }, { op: 'damage', to: 'area', roll: '1', type: 'fire' }], { names: { q: pt(t, 1, 0) } }); return t.s.zones.length; };
     expect([blast([]), blast(['explosion'])]).toEqual([1, 0]);
   });
+  it('an Explosion or a loud effect within 6" wakes a Resting group, and nothing else does from afar (7626, scenarios.29)', () => {
+    const horn = act('horn3', { cost: { ap: 1 }, tags: ['sound'], target: [{ t: 'area', range: 24, shape: { burst: 1 } }], do: [{ op: 'lose', to: 'area', roll: '1' }] });
+    const T = (b: string, x: number): boolean => put([`A${'.'.repeat(26)}M`, ''], { A: hero({ ap: 3, rules: [boom().r, quiet().r, horn.r] }), M: { m: 'mon.goblin', asleep: true } }).start('A').act(b, { at: [x, 0] }).s.groups[0].awake;
+    expect([T(boom().go, 20), T(horn.go, 20), T(quiet().go, 20), T(boom().go, 19)]).toEqual([true, true, false, false]);
+  });
   it('rangeMult doubles the listed range of what makes a sound (11969)', () => {
     const horn = act('horn2', { cost: { ap: 1 }, tags: ['sound'], target: [{ t: 'unit', who: 'enemy', range: 6 }], do: [{ op: 'lose', to: 't0', roll: '1' }] }), dart = act('dart2', { cost: { ap: 1 }, target: [{ t: 'unit', who: 'enemy', range: 6 }], do: [{ op: 'lose', to: 't0', roll: '1' }] });
     const t = put(['A...........B.C'], { A: hero({ rules: [horn.r, dart.r], ap: 3 }), B: foe(), C: foe() }).start('A');
@@ -520,6 +608,7 @@ describe('overhead', () => {
   // 8662 to 8669
   const roof = once(() => rule('roof', { mods: [{ q: 'noSpace' }, { q: 'noAttack', if: '!below(self, tgt)' }] }));
   const at2 = (t: Table, who: string, x: number, y: number): Table => t.set((s) => { s.units[t.id(who)].sq = t.sq(x, y); });
+  // monsters.28
   it('noSpace: nobody is in the way of it or by it, and below(a, b) is a shared square (8669)', () => {
     const t = put(['A.V..B', '######'], { A: hero({ ap: 3 }), V: foe({ m: 'mon.goblin', plain: undefined, rules: [roof()] }), B: foe() }).start('A');
     expect(occ(t.s).who[t.sq(2, 0)]).toBe(-1);
@@ -544,6 +633,7 @@ describe('the rest of it', () => {
     run(t, 'A', [{ op: 'weather', do: 'roll' }]);
     expect([t.s.scen.wea, t.left]).toEqual([mud, 0]);
   });
+  // scenarios.40
   it('acts of a stretch of water, for those who swim in it (14685)', () => {
     const t = put(['A==B.'], { A: hero({ ap: 3 }), B: hero({ ap: 3 }) });
     run(t, '', [{ op: 'zone', at: 'map', where: "terrain($sq, 'deep')", name: 'Sinkhole Pool', until: 'adventure', rule: { acts: [{ id: 'chest', name: 'Retrieve a Hoard Chest', cost: { ap: 3 }, if: "terrain(self, 'deep')", do: [{ op: 'check', who: 'self', ab: 'STR', pass: [{ op: 'thp', to: 'self', n: 1 }] }] }] } }]);

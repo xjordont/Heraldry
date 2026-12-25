@@ -242,6 +242,15 @@ describe('Places: squares, markers, marks, and edges', () => {
     expect([t.no(go(jump), [4, 0]), t.no(go(jump), [3, 0]) === null, t.no(go(jump), [9, 0]) === null]).toEqual([null, false, false]);
     expect(xy(t.act(go(jump), [4, 0]), 'A')).toEqual([4, 0]);
   });
+  it('classes.41: a teleport that asks for the squares when it happens, for a combatant of four squares', () => {
+    // Whoever has a square in it is in Cover Terrain. The thicket hides what lies deeper in the first row, and from the third row they see its edge.
+    const leap = act([], [{ op: 'teleport', who: 'self', d: 8, where: "terrain($sq, 'cover')" }]);
+    const t = size(T(['A...ccc', '....ccc'], { A: H([leap]) }), 'A', 2).start('A');
+    t.stop = true;
+    t.act(go(leap));
+    expect(t.s.ask!.options.filter((o) => o.sq !== undefined).map((o) => [o.sq! % 24, Math.floor(o.sq! / 24)])).toEqual([[3, 0], [4, 0], [3, 1], [4, 1], [5, 1], [6, 1]]);
+    expect(xy(t.answer(String(t.sq(4, 0))), 'A')).toEqual([4, 0]);
+  });
   it('scenarios.2: Pull toward a marker, and an area where somebody stands', () => {
     // 11529: "Pull every combatant within 4" of the Lodestone 1" directly toward it".
     const pull: Op[] = [{ op: 'pull', to: 'any(obj:lodestone, 4)', d: 1, from: 'obj:lodestone' }];
@@ -286,6 +295,25 @@ describe('Places: squares, markers, marks, and edges', () => {
     expect(['A', 'B'].map((k) => ask(t, "self.bears('codex')", k))).toEqual([false, true]);
     expect([ask(t, "objs('shadow-orb') == 1", 'A'), ask(t, "objs('lever') == 0", 'A')]).toEqual([true, true]);
   });
+  it('scenarios.22 (12432): the round in which somebody touched or carried an object', () => {
+    // Guardian's Fury begins when the Totem is touched, and ends with a round in which nobody touched or carried it, beside the Treant.
+    C.addRule('vq.totem', 'rule.5', { name: 'Totem', acts: [{ id: 'touch', name: 'Touch', cost: { ap: 1 }, do: [{ op: 'note', text: 'touched' }] }] });
+    const fury = R({ mods: [{ q: 'dmg', v: 1 }] }, 'vq.fury');
+    const guard = R({ on: [
+      { at: 'interacted', who: 'any', if: "lastTo('totem', 'round') >= 0 && !has(self, 'vq.fury')", do: [{ op: 'grant', to: 'self', rule: fury, until: 'adventure' }] },
+      { at: 'roundEnd', if: "lastTo('totem', 'round') < 0 && count('heroes', self, 99, it.bears('totem')) == 0 && adj(self, at('obj:totem'))", do: [{ op: 'revoke', to: 'self', rule: fury }] },
+    ] });
+    const t = T(['A..', '..W'], { A: H(), W: mon('mon.goblin', { rules: [guard] }) }).set((s) => orb(s, 1, { key: 'totem', acts: ['vq.totem#act.touch'] })).start('A');
+    const angry = (): boolean => ask(t, "has(self, 'vq.fury')", 'W');
+    expect(angry()).toBe(false);
+    t.act(`interact:${t.s.objs[0].id}:vq.totem#act.touch`).end();
+    expect([angry(), ask(t, "lastTo('totem') == tgt", 'W', 'A')]).toEqual([true, true]);
+    // It was touched in this round, and in the next one nobody did.
+    t.round();
+    expect(angry()).toBe(true);
+    t.round();
+    expect(angry()).toBe(false);
+  });
   it('scenarios.1: queries, choices, and random picks without a holder', () => {
     // 11958: "Slide one random Hero from each party 1" using Random Direction".
     const gust = (side: 0 | 1): Op[] => [{ op: 'pickUnits', from: { t: 'unit', who: 'hero', if: `tgt.side == ${side}` }, random: true, as: `h${side}`, title: 'Gust' }, { op: 'slide', to: `$h${side}`, d: 1, dir: 'random' }];
@@ -299,6 +327,15 @@ describe('Places: squares, markers, marks, and edges', () => {
     // 14145: "within 3" of a randomly determined Hero".
     const near = does(T(mid, who), null, [{ op: 'pickUnits', from: { t: 'unit', who: 'hero' }, random: true, as: 'h', title: 'Who' }, { op: 'pickSquare', from: { t: 'square', if: 'dist($sq, $h) <= 3' }, random: true, as: 'q', title: 'Where' }, { op: 'cond', to: 'any($q, 3)', c: 'slowed' }]);
     expect(near.s.units.some((u) => u.cond.some((c) => c.c === 'slowed'))).toBe(true);
+  });
+  it('scenarios.1 (11433, 11080): the party that lost the Setup Roll-off chooses one Hero from each party, and without a rival it is a roll', () => {
+    const sand: Op[] = [{ op: 'party', side: 'loser', do: [0, 1].flatMap((side): Op[] => [{ op: 'pickUnits', from: { t: 'unit', who: 'hero', if: `tgt.side == ${side}` }, as: `h${side}`, title: `Bury ${side}` }, { op: 'cond', to: `$h${side}`, c: 'slowed' }]) }];
+    const who = { A: H(), B: H(), C: foe(), D: foe() }, rows = ['A..B', '', 'C..D'];
+    const asked = (winner: number): [number[], string[]] => { const t = does(T(rows, who).set((s) => { s.scen.winner = winner as never; s.parties[0]!.leader = 0; s.parties[1]!.leader = 2; }).say('B', 'D'), null, sand); return [t.asked.map((q) => q.side), ['A', 'B', 'C', 'D'].filter((k) => has(t, k, 'slowed'))]; };
+    expect(asked(0)).toEqual([[1, 1], ['B', 'D']]);
+    expect(asked(1)).toEqual([[0, 0], ['B', 'D']]);
+    const solo = [1, 2, 3, 4, 5, 6].map((seed) => { const t = does(T(['A..B', '', '...W'], { A: H(), B: H(), W: mon('mon.goblin') }, { seed }), null, sand); return `${t.asked.length}${['A', 'B'].filter((k) => has(t, k, 'slowed')).join('')}`; });
+    expect([...new Set(solo)].sort()).toEqual(['0A', '0B']);
   });
 });
 
@@ -322,6 +359,11 @@ describe('Areas: walls, free squares, and areas that do not overlap', () => {
     const free = act([{ t: 'area', shape: { rect: [2, 2] }, range: 12, empty: true }], [{ op: 'zone', at: 'area', name: 'X' }]);
     const u = T(['A....B'], { A: H([free]), B: foe() }).start('A');
     expect([u.no(go(free), { at: [8, 0] }), u.no(go(free), { at: [5, 0] }) === null]).toEqual([null, false]);
+  });
+  it('powers-1.23 (R-10): no wall over a marker that lies on the ground, and one over the squares beside it', () => {
+    const id = act([wall(6, 18)], [{ op: 'zone', at: 'area', name: 'Arcane Barrier', veil: 'wall' } as Op]);
+    const t = T(['A..........', ''], { A: H([id]) }).set((s) => { s.objs.push({ id: s.nextId++, kind: 'marker', key: 'm', name: 'Marker', sq: 5, held: -1, acts: [] } as never); }).start('A');
+    expect([t.no(go(id), to([3, 0], [4, 0])) === null, t.no(go(id), to([3, 1], [4, 1]))]).toEqual([false, null]);
   });
   it('powers-2.22: the first time each enemy touches the wall in a round', () => {
     // 6931: 1d6 + SPI slashing damage, and "touches" is entering a square beside it (R-10). Whoever stands beside it already does not (R-214).
@@ -417,6 +459,11 @@ describe('Facts: marks, sources, gear, Powers, and what happened', () => {
     const ward = on({ at: 'attackDeclared', who: 'enemy', if: "in(atk.tg, own) || in(atk.tg, self)", do: [{ op: 'lose', to: 'by', roll: '1' }] });
     const at = (who: string): number => { const u = T(['AC', '.B'], { A: H([ward]), B: H(), C: foe([], { plain: [3, 0, 0, 0], rec: { items: [it1('wpn.longsword')] } }) }).start('C').act('attack:0', who); return hurt(u, 'C'); };
     expect([at('A'), at('B')]).toEqual([1, 0]);
+  });
+  it("powers-1.10 (6000): e('targets') of attackDeclared holds every target of a Sweep, where tgt is only the first", () => {
+    const mine = on({ at: 'attackDeclared', who: 'enemy', if: "in(e('targets'), self)", do: [{ op: 'lose', to: 'by', roll: '1' }] }), first = on({ at: 'attackDeclared', who: 'enemy', if: 'tgt == self', do: [{ op: 'lose', to: 'by', roll: '1' }] });
+    const cost = (r: string, sweep: boolean): number => { const t = T(['BC', 'A.'], { A: { plain: [4, 0, 0, 0], ap: 3, rec: { items: [it1('wpn.great-falchion')] } }, B: foe([], { hp: 60 }), C: foe([r], { hp: 60 }) }).start('A'); if (sweep) t.act('attack:0', { opts: ['sweep'] }); else t.act('attack:0', 'B'); return hurt(t, 'A'); };
+    expect([cost(mine, true), cost(first, true), cost(mine, false)]).toEqual([1, 0, 0]);
   });
   it('consumables.49: Powers that somebody knows', () => {
     // 4424: "knows one or more Divine Prayers". 4437: "knows at least one Power". A Monster knows none.

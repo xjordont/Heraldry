@@ -109,9 +109,42 @@ export interface AdviceApi {
   area(s: State, u: Uid, button: string, sel: Sel[], opts?: string[]): Sq[];
   /** The cheapest legal Move and attack against someone out of reach, or null. The attack is judged from where the Move ends. */
   approach(s: State, u: Uid, target: Uid): Approach | null;
+  /** What a Reaction prompt is about, and what each of its options leaves of it. Null when the state does not say. */
+  react(s: State, ask: Ask): ReactOdds | null;
+  /** Is a Luck Point worth it here? */
+  luck(s: State, ask: Ask): LuckOdds | null;
 }
 /** A Move or Shift, and the button of the attack that follows it. `ap` is the cost of both. */
 export interface Approach { mode: MoveMap['mode']; path: PathInfo; button: string; label: string; ap: number }
+/** Chances run from 0 to 1. `ko`: to reach 0 HP. `lo` to `hi` is the 10th to the 90th percentile. */
+export interface ReactOdds {
+  /** Whom it is about: of those under attack, the one in the greatest danger. -1 when nobody of this side is. */
+  u: Uid;
+  /** Without a Reaction. */
+  ko: number; avg: number; lo: number; hi: number;
+  /** AP that the combatant who is asked can still spend, and how many enemies can still attack them this round. */
+  ap: number; enemies: number;
+  /** They have not activated yet, and could not any more at 0 AP (3.3.2). */
+  waits: boolean;
+  /** More is at stake than damage, or something else altogether: `ko` and `avg` alone cannot tell whether a Reaction is worth it. */
+  vague?: boolean;
+  options: ReactChance[];
+}
+export interface ReactChance {
+  id: string;
+  /** The chance that it works, when that is left to dice. */
+  works?: number;
+  /** What is left after it for the one whom it protects. */
+  ko: number; avg: number;
+  ap: number;
+  note?: string;
+  /** Whom it protects, if that is not `u` of the prompt, and what they face without it. */
+  for?: Uid; was?: { ko: number; avg: number };
+  /** It costs the last AP of somebody who has not activated yet. */
+  last?: boolean;
+}
+/** `better`: the chance that a new roll is better for the side that is asked. */
+export interface LuckOdds { better: number; matters: boolean; stake?: string }
 
 /** Everything a battle needs beyond its options. Built by src/setup, or by a campaign. */
 export interface BattleSetup {
@@ -119,10 +152,43 @@ export interface BattleSetup {
     side: 0 | 1; name: string; heroes: HeroRecord[]; hirelings?: HirelingRecord[]; leader?: number;
     /** Ids of the Legendary Artifacts that the party controls and does not bring: in Storage, or with a Hero who stays behind (3475). What the Heroes and Hirelings above carry is known without it. */
     owned?: string[];
+    /** What earlier adventures and the road left behind, applied in this order after HP, NRG, and Luck are full (15299). */
+    start?: Start[];
   }[];
   /** Fixed map for tests. Otherwise the generator makes one. */
   map?: import('./types.ts').MapData;
+  /** Facts of the campaign that the setup sequence and scenarios read as `s.scen.carried` (docs/CAMPAIGN.md). */
   carried?: Record<string, import('./types.ts').Json>;
+}
+/** One thing that a Hero (`u`: index in `heroes`) or a party begins an adventure with. */
+export type Start =
+  /** Lost already, never below 1 HP. */
+  | { k: 'hp'; u: number; n: number }
+  /** Luck above or below full: 1 above the maximum at most. */
+  | { k: 'luck'; u: number; n: number }
+  /** A condition from the start, applied after deployment: until the end of their first activation, or with `own` for as long as the condition says. Frightened comes from the nearest enemy. */
+  | { k: 'cond'; u: number; c: import('./types.ts').CondName; d?: number; until?: 'act' | 'own'; ent?: string }
+  /** A RuleSpec for the whole adventure, for one Hero, or for every Hero of the party. */
+  | { k: 'rule'; u?: number; r: string; v?: Record<string, number> }
+  /** A RuleSpec of the battle itself. `s.parties[side].x[r]` counts how often the party brought it. */
+  | { k: 'global'; r: string }
+  /** Modifier of the next Injuries Roll (11748). */
+  | { k: 'injury'; u: number; n: number };
+/** What a scenario leaves to the campaign besides Coins and items (chapter 10). A scenario calls `lasting` in setup.ts, and the campaign reads the list when the battle is over. */
+export interface Lasting {
+  side: 0 | 1;
+  /** The Hero whom it belongs to. Without one, `who` says it: every Hero of the party, or one whom the party chooses. Without either, it is the party's. */
+  u?: Uid;
+  who?: 'each' | 'choose';
+  ent: string; name: string;
+  /** Kept or lost with the rewards of this kind (14848 to 14853), as in `credit`. 'mark' stays whatever the result. */
+  kind?: 'primary' | 'secondary' | 'objective' | 'loot' | 'other' | 'mark';
+  /** In the next adventure only: Luck, a RuleSpec for the Hero (or for every Hero of the party), or one of the battle itself. */
+  next?: { k: 'luck'; n: number } | { k: 'rule'; r: string; v?: Record<string, number> } | { k: 'global'; r: string };
+  /** A RuleSpec that goes into every adventure until something with the limit 'adventure' or 'party' in it has been used. */
+  boon?: string;
+  /** Sold in Town for n Coins, and two of them together for `pair` on top of that (11792). `luck`: whoever carries it into an adventure has that much more (14007). */
+  goods?: { n: number; pair?: number; luck?: number };
 }
 
 /** A Hero as plain data: what a roster stores and the builder makes. */

@@ -14,7 +14,7 @@ import { itemChoices, lookCtx, maxOf, minOf, needsChoice, objectChoices, rangeOf
 import { bodyOf, sqOf } from '../engine/place.ts';
 import { parsePlace } from '../engine/who.ts';
 import { bandsFlat } from '../engine/geom.ts';
-import { isEnemy, speed } from '../engine/unit.ts';
+import { isEnemy, speed, steered } from '../engine/unit.ts';
 import type { Op, Sel, Sq, State, TargetSpec, Uid, Unit } from '../engine/types.ts';
 import { placements } from './area.ts';
 import { crowd, home, meleeBands, nav, nearTo, places, shotAt, shotRange, straight, toNearest, toReach, toward, untilMet, within, type Go, type Nav } from './route.ts';
@@ -129,7 +129,7 @@ export function approachGoes(s: State, u: Unit, c: Ctx, o: Approach): Go[] | nul
     for (let k = l.length; k > 0; k--) { const f = l.map((x) => within(n, x.sq, x.sz, r)), a = toReach(n, (q, z) => { let m = 0; for (const y of f) if (y(q, z)) m++; return m >= k; }); if (a.length) return a; }
     return null;
   }
-  const t = l.length > 1 ? s.units[choose(s, u, l).tied[0]] : l[0], bands = meleeBands(s, u, o.nat) || (o.nat ? 1 : 0), far = bands ? 0 : shotRange(s, u);
+  const t = l.length > 1 ? s.units[choose(s, u, l).tied[0]] : l[0], bands = meleeBands(s, u, o.nat) || (o.nat || u.kind === 'hero' ? 1 : 0), far = bands ? 0 : shotRange(s, u);
   const f = far > 0 ? shotAt(n, t, far) : nearTo(n, t, Math.max(1, bands));
   // A charge that covers no ground is no charge, so the step is not valid beside its target (7681, 7793).
   if (o.line) { const l2 = straight(n, t, f); return l2?.some((x) => x.path.length) ? l2 : null; }
@@ -164,7 +164,7 @@ export function selections(s: State, u: Unit, specs: TargetSpec[], c: Ctx, cells
 }
 function options(s: State, u: Unit, t: TargetSpec, c: Ctx, chosen: Sel[], i: number, cellsMatter: boolean): Sel[] {
   if (t.t === 'self') return [{}];
-  const need = minOf(s, t, c, i) > 0, most = maxOf(s, t, c);
+  const need = minOf(s, t, c, i) > 0, most = maxOf(s, t, c), free = !!steered(s, u, 'targets');
   if (t.t === 'unit') {
     const fit = (own: Uid[]): Unit[] => {
       let l = unitChoices(s, u, t, c, chosen, own).filter((x) => !own.includes(x)).map((x) => s.units[x]);
@@ -176,16 +176,17 @@ function options(s: State, u: Unit, t: TargetSpec, c: Ctx, chosen: Sel[], i: num
     if (!l.length) return need ? [] : [{}];
     if (most > 1 && (t.chain ?? t.together) !== undefined) {
       // One after the other, because each one bounds the next.
-      const grow = (own: Uid[], from: Unit[]): Uid[][] => (own.length >= most || !from.length ? [own] : choose(s, u, from, { ...(t.rank ? { rank: t.rank } : {}), ...(t.prefer ? { prefer: t.prefer } : {}) }).tied.flatMap((x) => grow([...own, x], fit([...own, x]))));
+      const grow = (own: Uid[], from: Unit[]): Uid[][] => (own.length >= most || !from.length ? [own] : (free ? { tied: from.map((x) => x.id) } : choose(s, u, from, { ...(t.rank ? { rank: t.rank } : {}), ...(t.prefer ? { prefer: t.prefer } : {}) })).tied.flatMap((x) => grow([...own, x], fit([...own, x]))));
       return grow([], l).slice(0, CAP).map((x) => ({ u: x }));
     }
-    return groups(s, u, l, Math.min(most, l.length), t).map((x) => ({ u: x }));
+    // Whoever steers them is not bound by the priorities (7443).
+    return (free ? subsets(l.map((x) => x.id), Math.min(most, l.length)) : groups(s, u, l, Math.min(most, l.length), t)).map((x) => ({ u: x }));
   }
   if (t.t === 'area') {
     if (!needsChoice(s, t, c)) { const harm = t.hits === undefined || t.hits === 'enemy' || t.hits === 'any' || t.hits === 'other'; return !harm || !need || placements(s, u, t, c).length ? [{}] : []; }
     return placements(s, u, t, c, chosen, cellsMatter).map((x) => x.sel);
   }
-  if (t.t === 'object') { const l = objectChoices(s, u, t, c), d = (x: number): number => distTo(s, u, s.objs.find((o) => o.id === x)!.sq), m = Math.min(...l.map(d)); return l.length ? l.filter((x) => d(x) === m).map((x) => ({ o: [x] })) : need ? [] : [{}]; }
+  if (t.t === 'object') { const l = objectChoices(s, u, t, c), d = (x: number): number => distTo(s, u, s.objs.find((o) => o.id === x)!.sq), m = Math.min(...l.map(d)); return l.length ? l.filter((x) => free || d(x) === m).map((x) => ({ o: [x] })) : need ? [] : [{}]; }
   if (t.t === 'item') { const l = itemChoices(s, u, t, c); return l.length ? l.map((x) => ({ o: [x] })) : need ? [] : [{}]; }
   const l = squareChoices(s, u, t, c, chosen);
   return l.length ? l.map((q) => ({ sq: [q] })) : need ? [] : [{}];

@@ -10,7 +10,7 @@ export const MAX_LEVEL = 10;
 /** The answers for one Level, by question. */
 export type Answers = Record<string, string[]>;
 const row = (db: Db, lvl: number): Db['heroTables']['progression'][number] => db.heroTables.progression.find((x) => x.level === lvl)!;
-/** What the next Level gives without a choice: Max HP by class, and the Automatic Special Ability of Levels 4 and 7 (2741). */
+/** What the next Level gives without a choice: Max HP by class, and the Automatic Special Ability of Levels 4 and 7 (2722). */
 export function granted(db: Db, h: HeroRecord): { lvl: number; hp: number; abilities: string[] } {
   const k = db.classes.get(h.cls), lvl = h.lvl + 1;
   return { lvl, hp: k.hpLevel, abilities: k.abilities.filter((x) => db.classAbilities.get(x).level === lvl) };
@@ -126,7 +126,7 @@ export interface Hired { id: string; name: string; kind: 'specialist' | 'compani
 /** Everyone who can be hired, Animal Companions included (15568, 15612). */
 export const hireList = (db: Db): Hired[] => [...db.hirelings.all, ...db.companions.all].map((x) => ({ id: x.id, name: x.name, kind: x.kind, minSpi: x.minSpi, cost: x.cost }));
 const hired = (db: Db, id: string): Hired => { const x = db.hirelings.find(id) ?? db.companions.find(id); if (!x) throw new Error(`No Hireling "${id}"`); return x; };
-/** Why this Hireling cannot be recruited in this Town Phase, or null (15534). */
+/** Why this Hireling cannot be recruited in this Town Phase, or null (15537). */
 export function hireNo(db: Db, entry: string, roster: readonly HirelingRecord[], p: Purse): string | null {
   const x = hired(db, entry);
   if (roster.length >= HIRELINGS_MAX) return `The Stronghold roster holds ${HIRELINGS_MAX} Hirelings, Animal Companions included, and it is full.`;
@@ -138,7 +138,7 @@ export function hire(db: Db, entry: string, id: string, roster: readonly Hirelin
   if (no) throw new Error(no);
   return { roster: [...roster, { id, entry, name: name ?? x.name }], coins: p.coins - x.cost, tap: p.tap - HIRE_TAP };
 }
-/** Dismissal costs no TAP and gives nothing back (15540). */
+/** Dismissal costs no TAP and gives nothing back (15539). */
 export const dismiss = (roster: readonly HirelingRecord[], id: string): HirelingRecord[] => roster.filter((x) => x.id !== id);
 /** Active Hirelings for a party of this many Heroes at the start of an adventure (15547). */
 export const hirelingLimit = (db: Db, heroes: number): { max: number; perHero: number } => { const r = db.campaignTables.hirelingLimits.find((x) => x.heroes === heroes); return { max: r?.max ?? 0, perHero: r?.perHero ?? 0 }; };

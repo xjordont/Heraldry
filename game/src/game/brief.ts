@@ -9,6 +9,7 @@ import type { Briefing } from '../ui/session.ts';
 import { squareName } from '../ui/log.ts';
 import type { Deed } from './deeds.ts';
 import { profileOf, type Plan, type RivalLevel } from './plan.ts';
+import { styled, STYLED } from './rival.ts';
 
 type Block = { label: string; text: string; line: number };
 type Printed = { id: string; name: string; blocks: Block[]; monsters?: unknown[]; size?: [number, number]; solo?: { text?: string; clock?: string } };
@@ -74,7 +75,7 @@ export function briefing(db: Db, s: State, plan: Plan, deeds: readonly Deed[]): 
   for (const id of sec) { const e = (T.secondary.get(s.map.climate) ?? []).find((x) => x.id === id); goals.push({ name: e?.name ?? 'Secondary Objective', now: secondaryDone(s, id) ? 1 : 0, of: 1, done: secondaryDone(s, id), secondary: true }); }
   const w = (T.weather.get(s.map.climate) ?? []).find((x) => x.id === s.scen.wea);
   return {
-    ent: plan.scenario, name: p?.name ?? 'Battle', rounds: SCN.scenarios.get(plan.scenario)?.rounds ?? 8, goals, clock: clockOf(db, s), ...(w ? { weather: { name: w.name, text: plain(w.effect), ent: w.id } } : {}),
+    ent: plan.scenario, facts: facts(db, plan.scenario, plan.mode), name: p?.name ?? 'Battle', rounds: SCN.scenarios.get(plan.scenario)?.rounds ?? 8, goals, clock: clockOf(db, s), ...(w ? { weather: { name: w.name, text: plain(w.effect), ent: w.id } } : {}),
     coins: pve ? [account(s, 0)] : [account(s, 0), account(s, 1)], ...(s.over ? { report: report(s, plan, deeds) } : {}),
   };
 }
@@ -118,7 +119,7 @@ function report(s: State, plan: Plan, deeds: readonly Deed[]): NonNullable<Brief
 }
 function rivalDid(s: State, plan: Plan, l: Deed[], out: string[], fell: string[]): string {
   const nm = (u: number | undefined): string => (u !== undefined && u >= 0 ? s.units[u]?.name ?? 'Someone' : 'Someone'), say: string[] = [], r = plan.rival, taken = l.filter((d) => d.k === 'took'), slew = l.filter((d) => d.k === 'slew');
-  if (r && plan.scenario !== 'scn.learn-1') say.push(`They played as **${STYLE[r.style].name}**, ${LEVEL[r.level]}. ${STYLE[r.style].does}`);
+  if (r && plan.scenario !== 'scn.learn-1') say.push(!styled(plan) ? `They played at the level of a ${LEVEL[r.level]}.` : `${STYLED ? 'They played as' : 'Their party was built to play as'} **${STYLE[r.style].name}**, ${LEVEL[r.level]}. ${STYLE[r.style].does}`);
   if (taken.length) say.push(`${nm(taken[0].u)} picked up the ${taken[0].name}${inRound(taken[0].r)}${taken.length > 1 ? `, and they picked something up ${taken.length} times in all` : ''}.`);
   if (out.length) say.push(`${list(out)}.`);
   if (slew.length) say.push(`They defeated ${slew.length} ${slew.length === 1 ? 'Monster' : 'Monsters'}.`);

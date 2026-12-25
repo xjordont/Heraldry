@@ -7,6 +7,7 @@ import { autoLuck, autoReact, ORDERS, type LuckOdds, type Orders, type ReactOdds
 import { Play } from './play.ts';
 import type { Board, BoardPort, Marks, Session } from './session.ts';
 import { settings, still } from './settings.ts';
+import { soundOf } from './sound.ts';
 import { apply, copyView, hurts, Stage, type Hurt } from './stage.ts';
 
 export interface Voice { ent: string; name: string; text: string }
@@ -27,6 +28,8 @@ export class Table {
   readonly cursor = signal<Sq>(-1);
   readonly hover = signal<Sq>(-1);
   board: Board | null = null;
+  /** Asked before events are played: what it returns is waited for. */
+  before: ((evs: readonly Ev[]) => Promise<void> | undefined) | null = null;
   readonly port: BoardPort;
   #log = new Log({ name: (e) => nameOf(e) });
   #seen = new Set<string>();
@@ -41,7 +44,7 @@ export class Table {
     this.play = new Play(s, computed(() => settings.value.confirm === 'once'));
     this.stage = new Stage(s.view.peek(), {
       speed: () => settings.peek().speed,
-      told: (e, v) => { if (this.#log.add(e, v)) this.lines.value = this.#log.lines; this.#follow(e, v); },
+      told: (e, v) => { if (this.#log.add(e, v)) this.lines.value = this.#log.lines; this.#follow(e, v); soundOf(e); },
       board: () => this.board,
     });
     const marks = computed<Marks>(() => {
@@ -50,11 +53,11 @@ export class Table {
       // The mouse shows the way before anything is chosen. A finger gets the same by tapping once.
       if (q < 0 || !w || m.path || !((m.reach?.cost[q] ?? -1) > 0)) return m;
       const p = s.q.path(w.u, w.mode, q);
-      return p ? { ...m, path: { path: p.path, from: s.view.peek().units[w.u].sq, cost: p.cost, provokes: p.provokes, wakes: p.wakes } } : m;
+      return p ? { ...m, path: { path: p.path, from: s.view.peek().units[w.u].sq, cost: p.cost, provokes: p.provokes, wakes: p.wakes, bad: s.q.risky?.(w.u, p) } } : m;
     });
     this.port = {
       view: this.stage.shown, playing: this.stage.playing, marks, inset: this.inset, still,
-      onSquare: (q) => { if (!this.stage.playing.peek()) this.play.square(q); }, onUnit: (u) => { if (this.stage.playing.peek()) this.play.shown.value = u; else this.play.unit(u); }, onObject: (o) => { if (!this.stage.playing.peek()) this.play.object(o); },
+      onSquare: (q) => !this.stage.playing.peek() && this.play.square(q), onUnit: (u) => { if (this.stage.playing.peek()) this.play.shown.value = u; else this.play.unit(u); }, onObject: (o) => { if (!this.stage.playing.peek()) this.play.object(o); },
       onCursor: (q) => { this.cursor.value = q; }, onHover: (q) => { this.hover.value = q; },
     };
     for (const b of s.history ?? []) for (const e of b.evs) this.#log.add(e, b.view);
@@ -76,6 +79,8 @@ export class Table {
       for (let b = this.s.take(); b && !this.#gone; b = this.s.take()) {
         const back = b.view.turnNo < this.stage.shown.peek().turnNo && this.#marks.get(b.view.turnNo);
         if (back) { back(); this.lines.value = this.#log.lines; }
+        await this.before?.(b.evs);
+        if (this.#gone) return;
         await this.stage.play(b.evs, b.view);
         this.#marks.set(b.view.turnNo, this.#log.mark());
         if (b.evs.some((e) => e.t === 'phase' && e.k === 'monster')) { const l = this.stage.last.peek()!; this.hurt.value = hurts(l.evs, l.start); }
@@ -85,7 +90,17 @@ export class Table {
     if (this.s.queue.peek().length) { this.#running = true; return this.#pump(); }
     await this.#arrive(this.s.ask.peek());
   }
+  /** The player leaves the rest of the setup to the game. */
+  #rest = false;
+  /** Answers a question of the setup for the player, or this one and all that follow. */
+  chooseForMe(rest = false): void {
+    const a = this.play.ask.peek(), d = a && this.s.q.suggest?.(a);
+    if (!d) return;
+    this.#rest = rest;
+    if (this.s.submit(d) === null) batch(() => { this.play.clear(); this.play.ask.value = null; });
+  }
   async #arrive(a: Ask | null): Promise<void> {
+    if (a && this.#rest) { const d = this.s.view.peek().phase === 'setup' ? this.s.q.suggest?.(a) : null; if (d && this.s.submit(d) === null) return; this.#rest = false; }
     if (a?.point === 'react' || a?.point === 'luck') {
       const o = this.ordersOf(a.u), q = this.s.q;
       let d: Decision | null = null;

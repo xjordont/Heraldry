@@ -4,15 +4,16 @@ import { C } from './content.ts';
 import { dropItem, hold, type Hands } from './actors.ts';
 import { ASSAULT, SCAN, anyReact, closeSrc, costOf, useItems, ctx, ectx, openSrc, type CheckResult, type Ctx } from './flow.ts';
 import { LEAVE, defeat, die, leave } from './hp.ts';
-import { LOST, tripSrc, unhide } from './attack.ts';
+import { atkOpts, LOST, targetNo, tripSrc, unhide } from './attack.ts';
+import { actCtx, actPath, castCtx, holderOf, settleNames, specsOf } from './cast.ts';
 import { HIDE } from './ops.ts';
-import { arrive, speedOf, wakeCheck, wakeGroup, type Mode } from './move.ts';
-import { canPlace, emptyOcc, nearestPlaces } from './geom.ts';
-import { did, mayCarry, unbody, unlay, unled, useCaps, useOne } from './object.ts';
+import { arrive, speedOf, stir, wakeCheck, wakeGroup, type Mode } from './move.ts';
+import { bandsFlat, canPlace, emptyOcc, nearestPlaces } from './geom.ts';
+import { did, isGoal, mayCarry, unbody, unlay, unled, useCaps, useOne } from './object.ts';
 import { G2, besideObj, dist, occ, on, view } from './space.ts';
-import { ability, allied, amount, best, entries, flag, globals, hasCond, mods, moved, paid, price, spurns, sum, touch, zoneEntries, type Applied, type Part } from './query.ts';
-import { addCond, attach, canHeal, cond, detach, endCond, endZone, expire, felled, firedNat, freeAp, gainAp, heal, helpless, human, isEnemy, keepPoison, sideOrder, spendAp, spendNrg, touchUsed } from './unit.ts';
-import type { ActionDecl, Choice, GroupState, Json, Obj, Outcome, PartyState, Side, Sq, State, Uid, Unit, Window } from './types.ts';
+import { ability, allied, amount, best, calm, entries, flag, globals, hasCond, mods, moved, paid, price, spurns, sum, tidy, touch, zoneEntries, type Applied, type Part } from './query.ts';
+import { addCond, attach, canHeal, cond, detach, endCond, endZone, expire, felled, firedNat, freeAp, gainAp, heal, helpless, human, isEnemy, keepPoison, sideOrder, spendAp, spendNrg, steered, touchUsed } from './unit.ts';
+import type { ActionDecl, Choice, GroupState, Json, Obj, Outcome, PartyState, Sel, Side, Sq, State, TargetSpec, Uid, Unit, Window } from './types.ts';
 
 /* ------------------------------------------------------------------- facts */
 
@@ -27,6 +28,33 @@ export function eligible(s: State, u: Unit): boolean {
   return u.ap >= 1 || hasCond(u, 'stunned') || hasCond(u, 'sleeping');
 }
 export const hostile = (s: State, u: Unit): Unit[] => s.units.filter((x) => x.at === 'in' && x.hp > 0 && isEnemy(s, u, x));
+/** Somebody else chooses the targets of what `u` has declared (7443). True: they are being asked, and `redone` takes their answer. */
+function retarget(g: G, f: { step: number; v: Record<string, any> }, u: Unit): boolean {
+  const s = g.s, k = steered(s, u, 'targets'), a = f.v.a as ActionDecl;
+  if (!k) return false;
+  const by = s.units[k.en.own], title = `${u.name}: choose their target`;
+  if (a.k === 'attack') {
+    if (a.sweep) return false;
+    const l = s.units.filter((t) => !targetNo(s, u, t, { ...a, t: [t.id] }) && apFor(s, u, 'attack', { tgt: t.id }) <= freeAp(u));
+    if (l.length < 2) return false;
+    f.step = 5;
+    g.ask(by.side, 'units', u.id, title, l.map((t): Choice => ({ id: String(t.id), label: t.name, u: t.id })), { ent: C.rules.get(k.en.r.path)?.ent });
+    return true;
+  }
+  let specs: TargetSpec[] = [], c: Ctx;
+  if (a.k === 'power') { specs = specsOf(C.powers.get(a.p)!.spec, a.emp ?? -1); c = settleNames(s, castCtx(a.p, u, a.emp ?? -1, a.opts)); }
+  else if (a.k === 'ability') { const x = C.acts.get(actPath(a.r))!; specs = x.spec.target ?? []; c = actCtx(s, u, x, a.opts, undefined, holderOf(a.r)); } else return false;
+  if (!specs.some((t) => t.t !== 'self' && t.t !== 'item')) return false;
+  f.step = 5;
+  g.push('sel', { u: u.id, specs, c, title, ask: by.id, ent: C.rules.get(k.en.r.path)?.ent });
+  return true;
+}
+function redone(s: State, u: Unit, f: { v: Record<string, any> }, x: string[] | Sel[] | null): void {
+  const a = f.v.a as ActionDecl;
+  if (!x) return;
+  if (a.k === 'attack') { const t = x.map(Number), can = atkOpts(s, u, { ...a, t }).map((o) => o.id); f.v.a = { ...a, t, ...(a.opts ? { opts: a.opts.filter((o) => o.startsWith('type:') || can.includes(o)) } : {}) }; } else f.v.a = { ...a, sel: x };
+}
+
 /** AP for a universal action after every rule that changes it. */
 export function apFor(s: State, u: Unit, kind: string, x: { base?: number; ent?: string; tgt?: Uid } = {}, used?: Applied[]): number {
   const ap = (kind === 'stand' ? best(s, 'standCost', u.id, 'min', {}, used) : null) ?? x.base ?? 1;
@@ -96,6 +124,7 @@ export function freeNear(s: State, at: Sq, but?: Obj): Sq {
 }
 export function dropObj(g: G, u: Unit, o: Obj, sq: Sq = o.x?.here || o.kind === 'item' ? u.sq : freeNear(g.s, u.sq, o)): void {
   o.held = -1; o.sq = sq; o.z = u.z;
+  if (u.side < 2) o.owner = u.side;
   u.carry = u.carry.filter((x) => x !== o.id);
   touch(g.s); moved(g.s);
   g.emit('drop', { u: u.id, obj: o.id, sq, name: o.name });
@@ -129,7 +158,7 @@ LEAVE.down = (g, u) => {
   g.s.scen.$fell ??= 1;
 };
 /** 7625: a Resting Group that suffers damage wakes, unless nobody of it is left. HP loss is not damage (5.4.1). */
-LEAVE.harmed = (g, u, by, why = 'damaged') => { if (u.group > 0 && g.s.groups[u.group - 1]?.units.some((i) => g.s.units[i].at !== 'dead' && g.s.units[i].at !== 'gone')) wakeGroup(g, u.group, why, by); };
+LEAVE.harmed = (g, u, by, why = 'damaged') => { if (u.group > 0 && g.s.groups[u.group - 1]?.units.some((i) => g.s.units[i].at !== 'dead' && g.s.units[i].at !== 'gone')) { if (why === 'damaged') stir(g, u, why, by); else wakeGroup(g, u.group, why, by); } };
 /** Whether someone's fall decides the adventure is asked once the action that felled them is over, and never in the middle of it. */
 function settled(g: G): boolean {
   if (!g.s.scen.$fell) return true;
@@ -203,6 +232,11 @@ const total = (l: Part[]): number => l.reduce((m, p) => m + p.n, 0);
 function initHas(s: State, side: Side, k: 'initAdv' | 'initTwice' | 'initSkip'): boolean {
   const l = s.units.filter((u) => u.side === side && on(u)).map((u) => u.id);
   return (l.length ? l : [-1]).some((u) => mods(s, 'custom', u, { e: { k, side } }).length > 0);
+}
+/** "Advantage on its next Initiative roll" (11418) is used up by that roll. */
+function initDone(g: G, side: Side): void {
+  if (!C.limited.has('custom')) return;
+  for (const k of ['initAdv', 'initTwice', 'initSkip']) for (const u of [-1, ...g.s.units.filter((x) => x.side === side && on(x)).map((x) => x.id)]) tidy(g, u, ['custom'], { e: { k, side } });
 }
 /** The dice of one Initiative roll, or of the two that a side may choose from. The highest die of each counts. */
 const initDice = (g: G, side: Side, why: string): number[][] => Array.from({ length: initHas(g.s, side, 'initTwice') ? 2 : 1 }, () => Array.from({ length: initHas(g.s, side, 'initAdv') ? 2 : 1 }, () => g.d(20, why)));
@@ -282,7 +316,7 @@ defOps({
     if (s.opts.mode === 'pve') {
       s.init = 0;
       s.turn = 0;
-      if (f.step === 0 && initHas(s, 0, 'initSkip')) { s.monstersFirst = false; g.emit('note', { k: 'first', side: 0 }); return g.drop(); }
+      if (f.step === 0 && initHas(s, 0, 'initSkip')) { s.monstersFirst = false; initDone(g, 0); g.emit('note', { k: 'first', side: 0 }); return g.drop(); }
       const parts = initBonus(s, 0), n = total(parts);
       if (f.step === 0) {
         f.step = 1;
@@ -295,6 +329,7 @@ defOps({
       if (Array.isArray(kept)) v.r = Math.max(...v.d[Number(kept[0])]);
       const r = v.r as number;
       s.monstersFirst = r + n < 12;
+      initDone(g, 0);
       g.emit('initiative', { mode: 'pve', r, d: v.d.flat(), n, parts, total: r + n, need: 12, first: s.monstersFirst ? 'monster' : 'party', ent: 'rule.10-5-4' });
       return g.drop();
     }
@@ -317,6 +352,7 @@ defOps({
       if (win < 0 && s.initPrev !== -1) { win = s.initPrev; why = 'won it last round'; }
       g.emit('initiative', { mode: 'pvpve', rolls, winner: win, why, ent: 'rule.3-2' });
       if (win < 0) { f.step = 0; return; }
+      for (const x of sides) initDone(g, x);
       s.init = win as Side;
       f.step = 2;
       return g.ask(s.init, 'initiative.order', -1, 'You win Initiative. Which party activates first?', sides.map((x): Choice => ({ id: String(x), label: party(s, x)?.name ?? `Side ${x + 1}` })), { ent: 'rule.3-2' });
@@ -518,7 +554,9 @@ defOps({
 
   /** One declared action (4.2). Legality is settled before it gets here. */
   do(g, f) {
-    const s = g.s, a = f.v.a as ActionDecl, u = s.units[f.v.u];
+    const s = g.s, u = s.units[f.v.u];
+    if (f.step === 5) { redone(s, u, f, take(f)); f.step = 0; } else if (f.step === 0 && retarget(g, f, u)) return;
+    const a = f.v.a as ActionDecl;
     const pay = (kind: string, x: Parameters<typeof apFor>[3] & { name: string } & Record<string, unknown>): void => {
       const used: Applied[] = [], n = apFor(s, u, kind, x, used);
       paid(g, u, used);
@@ -531,10 +569,10 @@ defOps({
     if (f.step === 0) {
       f.step = 80;
       switch (a.k) {
-        case 'move': pay('move', { name: 'Move' }); g.push('move', { u: u.id, mode: a.mode, path: a.path, max: speedOf(s, u, a.mode as Mode), move: 1, act: 1, ...(a.exit ? { exit: a.exit } : {}) }); return;
-        case 'shift': pay('shift', { name: 'Shift' }); g.push('move', { u: u.id, mode: 'shift', path: a.path, max: speedOf(s, u, 'shift'), act: 1, ...(a.exit ? { exit: a.exit } : {}) }); return;
+        case 'move': pay('move', { name: 'Move' }); if (steered(s, u, 'path')) return g.push('walk', { u: u.id, mode: a.mode, d: speedOf(s, u, a.mode as Mode), move: 1, act: 1, must: 1, by: -1, ...(a.exit ? {} : { fall: a.path }) }); g.push('move', { u: u.id, mode: a.mode, path: a.path, max: speedOf(s, u, a.mode as Mode), move: 1, act: 1, ...(a.exit ? { exit: a.exit } : {}) }); return;
+        case 'shift': pay('shift', { name: 'Shift' }); if (steered(s, u, 'path')) return g.push('walk', { u: u.id, mode: 'shift', d: speedOf(s, u, 'shift'), act: 1, must: 1, by: -1, ...(a.exit ? {} : { fall: a.path }) }); g.push('move', { u: u.id, mode: 'shift', path: a.path, max: speedOf(s, u, 'shift'), act: 1, ...(a.exit ? { exit: a.exit } : {}) }); return;
         case 'attack': { const { k: _k, ...d } = a; void _k; pay('attack', { name: 'Attack', tgt: a.t[0] }); f.step = 90; g.push('attack', { u: u.id, ...d }); return; }
-        case 'power': f.step = 90; g.push('cast', { u: u.id, p: a.p, sel: a.sel, ...(a.emp !== undefined ? { emp: a.emp } : {}), ...(a.opts ? { opts: a.opts } : {}) }); return;
+        case 'power': f.step = 90; g.push('cast', { u: u.id, p: a.p, sel: a.sel, ...(a.by !== undefined ? { by: a.by } : {}), ...(a.emp !== undefined ? { emp: a.emp } : {}), ...(a.opts ? { opts: a.opts } : {}) }); return;
         case 'scroll': f.step = 90; g.push('cast', { u: u.id, p: u.items[a.i].e, item: a.i, sel: a.sel, ...(a.opts ? { opts: a.opts } : {}) }); return;
         case 'item': f.step = 90; g.push('ability', { u: u.id, r: C.uses.get(u.items[a.i].e)!.path, item: a.i, sel: a.sel, ...(a.opts ? { opts: a.opts } : {}) }); return;
         case 'ability': f.step = 90; g.push('ability', { u: u.id, r: a.r, sel: a.sel, ...(a.opts ? { opts: a.opts } : {}) }); return;
@@ -551,7 +589,7 @@ defOps({
         case 'gear': { const h: Hands = { main: a.main, off: a.off, both: a.both }; if (!s.rules.freeGear) pay('interact', { name: 'Change what you hold' }); hold(g, s, u, h); return; }
         case 'drop': {
           const it = u.items[a.i];
-          const o: Obj = { id: s.objs.length, kind: 'item', key: it.e, name: it.name ?? C.name(it.e), sq: u.sq, z: u.z, held: -1, acts: ['core.take-item#act.take'], x: { item: { ...it, slot: undefined, q: 1 } as any, pass: true } };
+          const o: Obj = { id: s.objs.length, kind: 'item', key: it.e, name: it.name ?? C.name(it.e), sq: u.sq, z: u.z, held: -1, ...(u.side < 2 ? { owner: u.side } : {}), acts: ['core.take-item#act.take'], x: { item: { ...it, slot: undefined, q: 1 } as any, pass: true } };
           g.emit('action', { u: u.id, k: 'drop', name: 'Drop', ap: 0 });
           it.q--; if (it.q <= 0 || it.slot) dropItem(s, u, a.i);
           s.objs.push(o); moved(s);
@@ -619,13 +657,15 @@ defOps({
     const s = g.s, u = s.units[f.v.u], host = f.v.sq === undefined && u.at === 'swallowed' && u.by !== undefined ? s.units[u.by] : undefined, sq = (f.v.sq ?? host?.sq ?? u.fromSq ?? u.sq) as Sq;
     g.drop();
     if (u.at !== 'banished' && u.at !== 'swallowed' && u.at !== 'burrowed') return;
-    const l = nearestPlaces(G2(s), occ(s), u.sz, { sq, sz: f.v.sz ?? host?.sz ?? u.sz });
+    // 7766: beside the Monster that swallowed them, and never where it stands or has just stood.
+    const gr = G2(s), m = u.at === 'swallowed' ? s.units[u.by ?? -1] : undefined, sz = f.v.sz ?? host?.sz ?? u.sz;
+    const l = nearestPlaces(gr, occ(s), u.sz, { sq, sz }, m ? { by: 'space', ok: (q) => bandsFlat(gr.w, q, u.sz, m.sq, m.sz) > 0 } : {});
     if (!l.length) return;
     const was = u.at;
     u.at = 'in'; delete u.by; delete u.fromSq; if (u.x) delete u.x.back;
     const held = u.x?.held;
     if (held !== undefined) { delete u.x!.held; detach(g, u, (r) => r.id === held, 'is free'); }
-    if (was === 'swallowed') addCond(g, u, 'prone', { by: -1, ent: 'sa.swallow-whole' });
+    if (was === 'swallowed') { detach(g, u, (r) => r.r === 'core.swallowed', 'is free'); addCond(g, u, 'prone', { by: -1, ent: 'sa.swallow-whole' }); }
     putAt(g, u, l[g.rd(l.length, `where ${u.name} returns`)], was);
   },
 
@@ -671,14 +711,16 @@ defOps({
 });
 
 /** Monsters of a group that have not activated this round. A Boss waits for Relentless Assault (10169). */
-const ready = (s: State, gr: GroupState): Unit[] => gr.units.map((i) => s.units[i]).filter((u) => (u.at === 'in' || u.at === 'burrowed') && !u.acted && !u.still && u.hp > 0 && (!u.mon?.boss || !!u.x?.phased));
+const ready = (s: State, gr: GroupState): Unit[] => calm(gr) ? [] : gr.units.map((i) => s.units[i]).filter((u) => u.side === 2 && (u.at === 'in' || u.at === 'burrowed') && !u.acted && !u.still && u.hp > 0 && (!u.mon?.boss || !!u.x?.phased));
 
 /** Takes somebody off the board who comes back (frame `back`): inside a Monster, which holds them by `rule` for as long, or under the ground. */
 function vanish(g: G, u: Unit, how: 'swallowed' | 'burrowed', by: Uid, ent: string, rule: { r: string; v?: Record<string, number> } | null): void {
   const s = g.s;
   u.fromSq = u.sq; u.at = how;
   if (u.thp > 0) { g.emit('thp', { u: u.id, was: u.thp, now: 0, why: 'leaves the battlefield' }); u.thp = 0; }
-  if (how === 'swallowed') { u.by = by; for (const id of [...u.carry]) { const o = s.objs.find((x) => x.id === id); if (o) dropObj(g, u, o); } }
+  if (how === 'swallowed') { u.by = by; for (const id of [...u.carry]) { const o = s.objs.find((x) => x.id === id); if (o && isGoal(o)) dropObj(g, u, o); } endCond(g, u, 'hidden', { why: 'swallowed' }); }
+  // The escape that 7766 prints, unless the Monster gives a rule of its own for it.
+  if (how === 'swallowed' && !(rule && C.rules.get(rule.r)?.acts.some((a) => a.spec.id === 'escape'))) attach(g, u, 'core.swallowed', by, { t: 'adventure' });
   if (rule) (u.x ??= {}).held = attach(g, u, rule.r, by, { t: 'adventure' }, rule.v).id;
   moved(s); touch(s);
   g.emit('remove', { u: u.id, how, sq: u.sq, by, ent });

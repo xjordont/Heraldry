@@ -124,7 +124,7 @@ export function makePlan(db: Db, w: Wish = {}): Plan {
     const wish = p ?? {}, name = wish.name ?? (profile === 'learn' ? LEARN[side].name : partyName(side as 0 | 1, pick, parties[0]?.name));
     if ('heroes' in wish) { parties.push({ ...wish, name }); used.push(...wish.heroes.map((h) => h.id)); continue; }
     let ids = 'ids' in wish ? wish.ids : profile === 'learn' ? LEARN[side].ids : null;
-    if (profile === 'basic' && !ids) { ids = []; const other = w.parties?.[1 - side], taken = [...used, ...(other && 'ids' in other ? other.ids : [])]; while (ids.length < size) { const h = draftPick(db, ids, [...taken, ...ids], pick); ids.push(h); } }
+    if (profile === 'basic' && !ids) { ids = []; const other = w.parties?.[1 - side], taken = [...used, ...(other && 'ids' in other ? other.ids : other && 'heroes' in other ? other.heroes.map((h) => h.id) : [])]; while (ids.length < size) { const h = draftPick(db, ids, [...taken, ...ids], pick); ids.push(h); } }
     if (ids) { const heroes = ids.map((h) => printed(db, h)); parties.push({ name, heroes, leader: ('leader' in wish ? wish.leader : undefined) ?? (profile === 'learn' ? 0 : bestLeader(db, heroes)) }); used.push(...ids); continue; }
     // The rival draws its style first, and builds toward it.
     const own = 'style' in wish ? wish.style : side ? (style ??= STYLES[pick(STYLES.length)]) : undefined;
@@ -139,3 +139,25 @@ export function makePlan(db: Db, w: Wish = {}): Plan {
   };
 }
 export const optionsOf = (p: Plan): GameOptions => ({ seed: p.seed, mode: p.mode, profile: profileOf(p.scenario), scenario: p.scenario, size: p.size, variants: p.variants, ...(p.weather ? { weather: p.weather } : {}) });
+
+/* ---------------------------------------------------------------- changing */
+
+/** What the player may change. A null takes back an own choice: the item is dealt or rolled again. */
+export interface Change { scenario?: string; mode?: Plan['mode']; size?: number; level?: number; party?: PartyWish | null; rivals?: PartyWish | null; weather?: string | null; variants?: string[]; rival?: { level?: RivalLevel; style?: Style | null }; seed?: number }
+/** The same plan with something changed. Whatever the change does not touch stays as it was, down to the last Hero. */
+export function alter(db: Db, p: Plan, c: Change): Plan {
+  const a = adventures(db).find((x) => x.id === (c.scenario ?? p.scenario)), was = adventures(db).find((x) => x.id === p.scenario);
+  if (!a) throw new Error('That scenario is not in this build.');
+  const want = c.mode ?? p.mode, mode = a.modes.includes(want) ? want : a.modes[0], size = Math.min(a.sizes[1], Math.max(a.sizes[0], c.size ?? p.size)), level = profileOf(a.id) === 'core' ? c.level ?? p.level : 1;
+  // Heroes stay as long as they are still legal here.
+  const same = profileOf(a.id) === profileOf(p.scenario) && size === p.size && level === p.level, hidden = !p.rival || p.rival.hidden, style = c.rival?.style === undefined ? (hidden ? undefined : p.rival!.style) : c.rival.style ?? undefined;
+  const newStyle = c.rival?.style !== undefined && profileOf(a.id) === 'core', keep = (i: number, x: PartyWish | null | undefined): PartyWish | undefined => x ?? (same && x !== null && !(i && newStyle) ? p.parties[i] : undefined);
+  const parties = [keep(0, c.party), ...(mode === 'pvpve' ? [keep(1, c.rivals)] : [])], w: Wish = { from: p.from, scenario: a.id, mode, size, level, seed: c.seed ?? p.seed, variants: c.variants ?? p.variants, parties, rival: { level: c.rival?.level ?? p.rival?.level, ...(style ? { style } : {}) } };
+  const wea = c.weather === undefined ? (was?.climate === a.climate ? p.weather : undefined) : c.weather ?? undefined;
+  // Two parties of printed Heroes may not share one: whoever was not chosen just now gives way.
+  if (parties[0] && parties[1] && profileOf(a.id) === 'basic') { const ids = (x: PartyWish): string[] => ('ids' in x ? x.ids : 'heroes' in x ? x.heroes.map((h) => h.id) : []), mine = ids(parties[0]); if (ids(parties[1]).some((x) => mine.includes(x))) parties[c.rivals ? 0 : 1] = undefined; }
+  const out = makePlan(db, { ...w, ...(wea ? { weather: wea } : {}) });
+  // A rival whose party stays keeps its secret style too.
+  if (out.rival?.hidden && p.rival?.hidden && out.parties[1] && out.parties[1].heroes === p.parties[1]?.heroes) out.rival.style = p.rival.style;
+  return out;
+}

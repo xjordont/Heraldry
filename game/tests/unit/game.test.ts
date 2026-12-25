@@ -6,7 +6,8 @@ import type { Ask, State } from '../../src/engine/types.ts';
 import { newBattle, reopen, replayNo, type Battle, type Saved } from '../../src/game/battle.ts';
 import { facts } from '../../src/game/brief.ts';
 import { openEngine } from '../../src/game/engine.ts';
-import { adventures, draftPick, draftTurn, makePlan, planNo, roster, type Plan } from '../../src/game/plan.ts';
+import { LESSONS, quote } from '../../src/game/lessons.ts';
+import { adventures, alter, draftPick, draftTurn, makePlan, planNo, roster, type Plan } from '../../src/game/plan.ts';
 import { chance, rivalFor } from '../../src/game/rival.ts';
 import { suggested } from '../../src/scenarios/index.ts';
 import { decode, encode } from '../../src/save/codec.ts';
@@ -123,5 +124,25 @@ describe('a battle', () => {
     expect(b.view.peek().round).toBeGreaterThanOrEqual(2);
     expect(warn).toHaveBeenCalled();
     warn.mockRestore();
+  });
+});
+describe('changing a plan', () => {
+  it('keeps whatever the change does not touch', () => {
+    const p = makePlan(db, { seed: 4, scenario: 'scn.basic-1', size: 3 }), ids = (x: Plan, i: number): string[] => x.parties[i].heroes.map((h) => h.id);
+    const q = alter(db, p, { rival: { level: 'captain' } });
+    expect([ids(q, 0), ids(q, 1), q.rival]).toEqual([ids(p, 0), ids(p, 1), { ...p.rival, level: 'captain' }]);
+    expect(alter(db, p, { rival: { style: 'hexers' } }).rival).toEqual({ level: 'recruit', style: 'hexers' });
+    expect(alter(db, alter(db, p, { rival: { style: 'hexers' } }), { rival: { style: null } }).rival!.hidden).toBe(true);
+    expect(alter(db, p, { size: 4 }).parties.map((x) => x.heroes.length)).toEqual([4, 4]);
+    expect(alter(db, p, { size: 9 }).size).toBe(4);
+    const own = ids(p, 1), r = alter(db, p, { party: { ids: own } });
+    expect(ids(r, 0)).toEqual(own);
+    expect(ids(r, 1).some((x) => own.includes(x))).toBe(false);
+  });
+});
+describe('the lessons', () => {
+  it('quote sentences that the book prints, and nothing else', () => {
+    for (const l of LESSONS) { const t = quote(db, l); expect(t.length, l.id).toBeGreaterThan(30); expect(t.length, l.id).toBeLessThan(620); expect(!!l.when || !!l.before).toBe(true); }
+    expect(quote(db, LESSONS.find((l) => l.id === 'wolves')!)).toBe('Monsters do not choose actions the way players do. They follow AI. In practice, this means the Dire Wolves surge toward the centre fight and attack the satchel carrier first.');
   });
 });

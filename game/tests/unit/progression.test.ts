@@ -8,10 +8,9 @@ import { begin } from '../../src/engine/index.ts';
 import { cloneState } from '../../src/engine/clone.ts';
 import { ability, maxHp, maxLuck, maxNrg } from '../../src/engine/query.ts';
 import { aplOf, emptyState, parties } from '../../src/engine/setup.ts';
-import { spawn } from '../../src/engine/summon.ts';
 import { clampPools, speed } from '../../src/engine/unit.ts';
 import { printed } from '../../src/setup/heroes.ts';
-import { answered, asks, BONUS, check, choose, draft, dress, dueRolls, equipNo, finish, gear, grantsBy, handsNo, isRare, itemName, missing, randomHero, RATKIN_MARK, retrace, roll, SAVANT, scoresOf, sheet, starting, stopsCasting, usesNrg, type Built, type Chance, type Draft, type Format } from '../../src/setup/create.ts';
+import { answered, asks, BONUS, check, choose, draft, dress, dueRolls, equipNo, finish, gear, handsNo, isRare, itemName, missing, randomHero, RATKIN_MARK, retrace, roll, SAVANT, scoresOf, sheet, starting, stopsCasting, usesNrg, type Built, type Chance, type Draft, type Format } from '../../src/setup/create.ts';
 import { apl, deployNo, dismiss, gainAsks, gainLevel, gainNo, granted, HIRELINGS_MAX, hire, hireList, hirelingLimit, hireNo, MAX_LEVEL, randomGain, train, trainingCost, trainLimit, trainNo, type Answers } from '../../src/setup/advance.ts';
 import { bestLeader, buy, buyNo, callings, checkParty, covers, decider, leaderNo, lot, market, misfits, nameFor, PARTY_MAX, quickHero, quickParty, shop, STYLES, unknownNames, type Style } from '../../src/setup/party.ts';
 
@@ -27,9 +26,9 @@ function dice(...l: [number, number][]): Chance & { left(): number } {
   const f = (n: number): number => { const x = l[i++]; if (!x) throw new Error(`Roll ${i}, a d${n}, is not expected`); if (x[0] !== n) throw new Error(`Roll ${i} is a d${n}, not a d${x[0]}`); return x[1] - 1; };
   return Object.assign(f, { left: () => l.length - i });
 }
-type Set = Record<string, string | string[]>;
+type Picks = Record<string, string | string[]>;
 /** Answers every open question: as `set` says, and otherwise with the first options that are allowed. */
-function fill(d: Draft, set: Set = {}, f: Format = {}): Draft {
+function fill(d: Draft, set: Picks = {}, f: Format = {}): Draft {
   for (let n = 0; n < 40; n++) {
     for (const x of dueRolls(d, f)) d = roll(db, d, x, seeded(1), f);
     const q = asks(db, d, f).find((x) => !answered(x) && !x.wait);
@@ -39,10 +38,10 @@ function fill(d: Draft, set: Set = {}, f: Format = {}): Draft {
   }
   return d;
 }
-const build = (set: Set, f: Format = {}): Built => finish(db, fill(draft('h1', 'Testwick'), set, f), f);
-const hero = (set: Set): HeroRecord => build(set).hero;
+const build = (set: Picks, f: Format = {}): Built => finish(db, fill(draft('h1', 'Testwick'), set, f), f);
+const hero = (set: Picks): HeroRecord => build(set).hero;
 /** Answers one Level: as `set` says, and otherwise with the first options that are allowed. */
-function gain(h: HeroRecord, set: Set = {}): HeroRecord {
+function gain(h: HeroRecord, set: Picks = {}): HeroRecord {
   const a: Answers = {};
   for (let n = 0; n < 20; n++) {
     const q = gainAsks(db, h, a).find((x) => (a[x.id] === undefined && set[x.id] !== undefined) || !answered(x));
@@ -52,7 +51,7 @@ function gain(h: HeroRecord, set: Set = {}): HeroRecord {
   }
   return gainLevel(db, h, a);
 }
-const to = (h: HeroRecord, lvl: number, set: Record<number, Set> = {}): HeroRecord => { while (h.lvl < lvl) h = gain(h, set[h.lvl + 1]); return h; };
+const to = (h: HeroRecord, lvl: number, set: Record<number, Picks> = {}): HeroRecord => { while (h.lvl < lvl) h = gain(h, set[h.lvl + 1]); return h; };
 const codes = (h: HeroRecord, o = {}): string[] => check(db, h, o).map((f) => f.code);
 const no = (f: () => unknown): string => { try { f(); } catch (e) { return (e as Error).message; } return ''; };
 const optionNo = (d: Draft, ask: string, id: string, f: Format = {}): string | undefined => asks(db, d, f).find((x) => x.id === ask)!.options.find((x) => x.id === id)!.no;
@@ -73,9 +72,9 @@ function play(t: Table): Table {
 const totals = (t: Table): number[] => t.evs('initiative')[0].rolls.map((x: { total: number }) => x.total);
 const foe = (o: Partial<Who> = {}): Who => ({ plain: [0, 0, 0, 0], side: 1, ...o });
 
-const ELF_RANGER: Set = { anc: 'anc.elf', bg: 'bg.scout', cls: 'cls.ranger', pkg: 'pkg.ranger.a', general: 'gen.keen-shot', talent: 'tal.ranger.hunters-mark', powers: ['pow.druidic.regrowth', 'pow.druidic.entangling-roots'] };
-const HUMAN_FIGHTER: Set = { anc: 'anc.human', bg: 'bg.soldier', cls: 'cls.fighter', 'anc.human.versatile': 'STR', pkg: 'pkg.fighter.a', general: 'gen.shield-master', talent: 'tal.fighter.shield-drill' };
-const GNOME_WIZARD: Set = { anc: 'anc.gnome', bg: 'bg.scholar', cls: 'cls.wizard', pkg: 'pkg.wizard.a', general: 'gen.knowledge', talent: 'tal.wizard.dimensional-step' };
+const ELF_RANGER: Picks = { anc: 'anc.elf', bg: 'bg.scout', cls: 'cls.ranger', pkg: 'pkg.ranger.a', general: 'gen.keen-shot', talent: 'tal.ranger.hunters-mark', powers: ['pow.druidic.regrowth', 'pow.druidic.entangling-roots'] };
+const HUMAN_FIGHTER: Picks = { anc: 'anc.human', bg: 'bg.soldier', cls: 'cls.fighter', 'anc.human.versatile': 'STR', pkg: 'pkg.fighter.a', general: 'gen.shield-master', talent: 'tal.fighter.shield-drill' };
+const GNOME_WIZARD: Picks = { anc: 'anc.gnome', bg: 'bg.scholar', cls: 'cls.wizard', pkg: 'pkg.wizard.a', general: 'gen.knowledge', talent: 'tal.wizard.dimensional-step' };
 
 /* ==================================================================== 6, 6.1 */
 
@@ -226,7 +225,7 @@ describe('6.2 to 6.4: a Hero step by step', () => {
   });
   it('rule.6-3.equipment-eligibility (2059): a chosen package must be legal, a rolled one is kept, and what cannot be equipped goes to Storage', () => {
     // Elf Paladin, Scholar: STR -1 + 1 = 0. 2972: Package A has a Mace (STR 1) and a Ring Shirt (STR 2). C has a Quarterstaff, a Targe, and a Gambeson.
-    const set: Set = { anc: 'anc.elf', bg: 'bg.scholar', cls: 'cls.paladin' }, d = [...Object.entries(set)].reduce((x, [k, v]) => choose(db, x, k, v), draft('h1', 'Testwick'));
+    const set: Picks = { anc: 'anc.elf', bg: 'bg.scholar', cls: 'cls.paladin' }, d = [...Object.entries(set)].reduce((x, [k, v]) => choose(db, x, k, v), draft('h1', 'Testwick'));
     expect(scoresOf(db, d)).toEqual([0, 0, 2, 1]);
     expect(optionNo(d, 'pkg', 'pkg.paladin.a')).toBe('The Mace needs STR 1, and this Hero has STR 0. A chosen package must hold only weapons, armour, and shields that the Hero can equip.');
     expect(optionNo(d, 'pkg', 'pkg.paladin.b')).toMatch(/Longsword needs STR 3/);
@@ -271,7 +270,7 @@ describe('6.2 to 6.4: a Hero step by step', () => {
     expect(Object.keys(h).sort()).toEqual(['ab', 'anc', 'bg', 'cls', 'hpMax', 'id', 'injuries', 'items', 'luckMax', 'lvl', 'name', 'nrgMax', 'powers', 'talents', 'wounds']);
     // Gnome Wizard, Scholar: INT 6, SPI 0. NRG 1 + 12. HP 7 + 2. Speed 5", and no armour. Size S.
     expect(sheet(db, h)).toEqual({ hp: 9, nrg: 13, luck: 1, spd: 5, sz: 'S', init: 6, ab: [-2, -1, 6, 0], cast: 'INT' });
-    // Level 7 with INT 6: 7 + 12, and 4 more of the Automatic Ability (2741).
+    // Level 7 with INT 6: 7 + 12, and 4 more of the Automatic Ability (2737).
     expect(sheet(db, { ...h, lvl: 7 }).nrg).toBe(23);
     // Dwarf Trickster, Pauper: INT 0 + 1 is 1, so 3. Orc Trickster: INT -2 + 1 = -1, and 1 - 2 is less than 0.
     expect(sheet(db, hero({ anc: 'anc.dwarf', bg: 'bg.pauper', cls: 'cls.trickster' })).nrg).toBe(3);
@@ -306,9 +305,9 @@ const LISTS: Record<string, string[]> = {
   INT: ['Observant', 'Field Scholar', 'Tutelage', 'Tactician', 'Knowledge', 'Savvy', 'Explorer', 'Combat Assessment', 'Sharp Mind', 'Channel Energy'],
   SPI: ['Conviction', 'Courageous', 'Guiding Presence', 'Inner Light', 'Indomitable Spirit', 'Resist Power', 'Stoicism', 'Intercessor', 'Inspiration', 'Beast Keeper'],
 };
-const HALFLING: Set = { anc: 'anc.halfling', bg: 'bg.soldier', cls: 'cls.fighter', pkg: 'pkg.fighter.c', general: 'gen.crusher', talent: 'tal.fighter.no-escape' };
+const HALFLING: Picks = { anc: 'anc.halfling', bg: 'bg.soldier', cls: 'cls.fighter', pkg: 'pkg.fighter.c', general: 'gen.crusher', talent: 'tal.fighter.no-escape' };
 /** The same answers, with the given categories rolled. */
-function rolled(set: Set, what: string[], pick: Chance, f: Format & { die?: number } = {}): Built {
+function rolled(set: Picks, what: string[], pick: Chance, f: Format & { die?: number } = {}): Built {
   let d = draft('h1', 'Testwick');
   for (const k of ['anc', 'bg', 'cls', 'pkg'] as const) d = what.includes(k) ? roll(db, d, k, pick, f) : choose(db, d, k, set[k], f);
   if (set['cls.list'] && what.includes('cls') && !f.matched) d = roll(db, choose(db, d, 'cls.list', set['cls.list']), 'cls.talent', pick);
@@ -340,7 +339,7 @@ describe('6.5: random creation and its bonuses', () => {
     expect(finish(db, d).hero.luckMax).toBe(2);
   });
   it('rule.6-5.random-ancestry-bonus (2117): only the roll gives the bonus of the table, and the choice gives none', () => {
-    const set = (anc: string): Set => ({ ...HALFLING, anc, pkg: 'pkg.fighter.c' });
+    const set = (anc: string): Picks => ({ ...HALFLING, anc, pkg: 'pkg.fighter.c' });
     for (const [face, second, anc] of [[1, 9, 'anc.human'], [5, 0, 'anc.halfling'], [7, 0, 'anc.dwarf'], [8, 0, 'anc.elf']] as const) {
       const r = rolled(set(anc), ['anc'], dice([10, face], ...(second ? [[10, second] as [number, number]] : []))), c = build(set(anc));
       expect(r.hero.anc).toBe(anc);
@@ -398,7 +397,7 @@ describe('6.5: random creation and its bonuses', () => {
     for (const k of db.classes.all) for (const [x, letter] of [[1, 'a'], [2, 'a'], [3, 'b'], [4, 'b'], [5, 'c'], [6, 'c']] as const) {
       const b = rolled({ anc: 'anc.human', bg: 'bg.farmer', cls: k.id }, ['pkg'], dice([6, x]));
       expect(b.draft.a.pkg).toEqual([`pkg.${last(k.id)}.${letter}`]);
-      // 2134: +4c, on top of the coins of the package and 1c of the Farmer.
+      // 2138: +4c, on top of the coins of the package and 1c of the Farmer.
       expect(b.coins).toBe(db.packages.get(b.draft.a.pkg[0]).coins + 1 + 4);
     }
     expect(no(() => roll(db, draft('h'), 'pkg', dice([6, 1])))).toBe('Choose a class first.');
@@ -421,7 +420,7 @@ describe('6.6, 6.10, and 6.11: the tables that creation rolls on', () => {
   const anc = (...l: [number, number][]): Draft => roll(db, draft('h1', 'Testwick'), 'anc', dice(...l));
   it('rule.6-6.random-ancestry-table (2148): 1 to 4 Human, 5 and 6 Halfling, 7 Dwarf, 8 Elf, 9 Gnome, and 10 a rare ancestry', () => {
     expect([1, 2, 3, 4, 5, 6, 7, 8].map((x) => last(anc([10, x], ...(x < 5 ? [[10, 1] as [number, number]] : [])).a.anc[0]))).toEqual(['human', 'human', 'human', 'human', 'halfling', 'halfling', 'dwarf', 'elf']);
-    // Human: the trinket of 6.7. Holy Wafers come five at a time (2185), and the Simple Ring is worn at once (2186).
+    // Human: the trinket of 6.7. Holy Wafers come five at a time (2184), and the Simple Ring is worn at once (2185).
     const trinkets = ['Glyph of Resurrection', 'Immortal Candle', 'Awakening Bell', 'Telescoping Pole', 'Strange Slippers', 'Mysterious Key', 'Holy Wafer', 'A Simple Ring', "Demon's Horn", 'Heirloom Shortsword'];
     trinkets.forEach((name, i) => {
       const b = finish(db, fill(anc([10, 2], [10, i + 1]), { ...HUMAN_FIGHTER, anc: 'anc.human' })), it = b.hero.items.find((x) => x.e.startsWith('trinket.'))!;
@@ -477,7 +476,7 @@ describe('6.6, 6.10, and 6.11: the tables that creation rolls on', () => {
   it('rule.6-6.rare-ancestry-table (2161): a second d10 for Goblin, Orc, Ratkin, Deep Elf, Demonborn, and Drakeblood, each with a gift', () => {
     const who = ['goblin', 'goblin', 'orc', 'orc', 'ratkin', 'ratkin', 'deep-elf', 'deep-elf', 'demonborn', 'drakeblood'];
     who.forEach((x, i) => { const d = anc([10, 10], [10, i + 1]); expect([last(d.a.anc[0]), d.dice.anc]).toEqual([x, [10, i + 1]]); });
-    const made = (face: number, set: Set = {}): Built => finish(db, fill(choose(db, choose(db, anc([10, 10], [10, face]), 'bg', 'bg.pauper'), 'cls', 'cls.fighter'), { pkg: 'pkg.fighter.c', ...set })), base = (a: string): Built => build({ anc: a, bg: 'bg.pauper', cls: 'cls.fighter', pkg: 'pkg.fighter.c' });
+    const made = (face: number, set: Picks = {}): Built => finish(db, fill(choose(db, choose(db, anc([10, 10], [10, face]), 'bg', 'bg.pauper'), 'cls', 'cls.fighter'), { pkg: 'pkg.fighter.c', ...set })), base = (a: string): Built => build({ anc: a, bg: 'bg.pauper', cls: 'cls.fighter', pkg: 'pkg.fighter.c' });
     const extra = (face: number, a: string): string[] => { const l = items(base(a).hero); return items(made(face).hero).filter((x) => !l.includes(x)).sort(); };
     // 2163: Goblin Luck 2, the Pauper 1, and 1 for the roll.
     expect([base('anc.goblin').hero.luckMax, made(1).hero.luckMax]).toEqual([3, 4]);
@@ -534,29 +533,29 @@ describe('6.14 and 6.15: party Level and Hirelings', () => {
     expect(trainLimit({ lvl: 1 }, 4)).toBe(4);
   });
   it('rule.6-15 (3252): Hirelings are hired by SPI and coin, 8 in the Stronghold, and by the number of Heroes in the field', () => {
-    // 15568 to 15582 and 15612: 15 Specialists and 11 Animal Companions, which are a subtype of Hireling (3256).
+    // 15570 to 15584 and 15623 to 15633: 15 Specialists and 11 Animal Companions, which are a subtype of Hireling (3256).
     const all = hireList(db), of = (id: string): unknown => { const x = all.find((y) => y.id === id)!; return [x.minSpi, x.cost, x.kind]; };
     expect([all.length, all.filter((x) => x.kind === 'companion').length]).toEqual([26, 11]);
     expect([of('hire.porter'), of('hire.squire'), of('hire.archer'), of('hire.priest'), of('pet.war-hound')]).toEqual([[2, 12, 'specialist'], [3, 32, 'specialist'], [4, 48, 'specialist'], [7, 96, 'specialist'], [3, 32, 'companion']]);
-    // 15536: 1 TAP and the listed cost.
+    // 15537: 1 TAP and the listed cost.
     const got = hire(db, 'hire.squire', 's1', [], { coins: 40, tap: 2 });
     expect(got).toEqual({ roster: [{ id: 's1', entry: 'hire.squire', name: 'Squire' }], coins: 8, tap: 1 });
     expect(hireNo(db, 'hire.squire', [], { coins: 31, tap: 1 })).toBe('Squire costs 32c, and the Treasury holds 31c.');
     expect(hireNo(db, 'hire.squire', [], { coins: 99, tap: 0 })).toBe('Recruiting a Hireling costs 1 TAP, and none is left.');
-    // 15540: 8 in the roster, Animal Companions included. Dismissal makes room, and gives nothing back.
+    // 15539: 8 in the roster, Animal Companions included. Dismissal makes room, and gives nothing back.
     const eight: HirelingRecord[] = Array.from({ length: 8 }, (_, i) => ({ id: `x${i}`, entry: i % 2 ? 'pet.war-hound' : 'hire.porter', name: `X${i}` }));
     expect(HIRELINGS_MAX).toBe(8);
     expect(hireNo(db, 'hire.porter', eight, { coins: 99, tap: 9 })).toMatch(/holds 8 Hirelings, Animal Companions included, and it is full/);
     expect(no(() => hire(db, 'hire.porter', 'y', eight, { coins: 99, tap: 9 }))).toMatch(/full/);
     expect(hireNo(db, 'hire.porter', dismiss(eight, 'x3'), { coins: 99, tap: 9 })).toBe(null);
-    // 15550 to 15555: 4 Heroes take 4, one each. 3 take 3, one each. 2 take 4, two each. 1 takes 3.
+    // 15549 to 15552: 4 Heroes take 4, one each. 3 take 3, one each. 2 take 4, two each. 1 takes 3.
     expect([4, 3, 2, 1].map((n) => hirelingLimit(db, n))).toEqual([{ max: 4, perHero: 1 }, { max: 3, perHero: 1 }, { max: 4, perHero: 2 }, { max: 3, perHero: 3 }]);
     const h = [5, 5, 3, 1].map((spi, i): HeroRecord => ({ ...hero(ELF_RANGER), id: `h${i}`, name: `Hero ${i}`, ab: [0, 0, 0, spi] })), n = (k: number, entry = 'hire.squire'): HirelingRecord[] => Array.from({ length: k }, (_, i) => ({ id: `s${i}`, entry, name: `S${i}` }));
     expect(deployNo(db, h.slice(0, 2), n(4), { s0: 'h0', s1: 'h0', s2: 'h1', s3: 'h1' })).toBe(null);
     expect(deployNo(db, h.slice(0, 2), n(4), { s0: 'h0', s1: 'h0', s2: 'h0', s3: 'h1' })).toBe('In a party of 2, one Hero commands 2 Hirelings at most, and Hero 0 has 3.');
     expect(deployNo(db, h.slice(0, 3), n(4), { s0: 'h0', s1: 'h1', s2: 'h2', s3: 'h0' })).toBe('A party of 3 may take 3 Hirelings, and this one takes 4.');
     expect(deployNo(db, h.slice(0, 1), n(3), { s0: 'h0', s1: 'h0', s2: 'h0' })).toBe(null);
-    // 15561: the SPI on the Hero sheet has to reach the Min SPI. The Squire asks for 3, and the Sellsword for 4.
+    // 15558 and 15560: the SPI on the Hero sheet has to reach the Min SPI. The Squire asks for 3, and the Sellsword for 4.
     expect(deployNo(db, h, n(1), { s0: 'h3' })).toBe('S0 follows a Hero with SPI 3 or higher, and Hero 3 has SPI 1.');
     expect(deployNo(db, h, n(1), { s0: 'h2' })).toBe(null);
     expect(deployNo(db, h, n(1, 'hire.sellsword'), { s0: 'h2' })).toMatch(/SPI 4 or higher/);
@@ -566,12 +565,12 @@ describe('6.14 and 6.15: party Level and Hirelings', () => {
   });
   it('rule.6-15 (3252): in battle a Hireling has 2 AP and a flat AV, is never the Party Leader, and flees when every Hero of its party is down', () => {
     const t = table({ rows: ['AB..HG'], who: { A: { plain: [0, 0, 0, 0], hp: 1 }, H: { hire: 'hire.squire' }, G: { hire: 'hire.guard' }, B: foe({ plain: [9, 0, 0, 0], rec: { items: [{ e: 'wpn.longsword', q: 1 }] } }) } }), h = t.u('H'), g = t.u('G');
-    // 3261 and 3262: the Squire has 2 AP, 10 HP, and AV 1. The Guard has AV 2 and a Heater Shield (d8 AD) for Block. 3273: scores that are not printed are 0.
+    // 3263 and 3264: the Squire has 2 AP, 10 HP, and AV 1. The Guard has AV 2 and a Heater Shield (d8 AD) for Block. 3273: scores that are not printed are 0.
     expect([h.kind, h.apMax, h.hp, h.av]).toEqual(['hireling', 2, 10, 1]);
     expect([g.av, g.x?.shieldAd, h.x?.shieldAd]).toEqual([2, 8, undefined]);
     expect((['STR', 'DEX', 'INT', 'SPI'] as const).map((a) => ability(t.s, h, a))).toEqual([0, 0, 0, 0]);
     expect(t.s.parties[0]!.heroes).toEqual([t.id('A')]);
-    // 3270: the last Hero falls. Both Hirelings leave with HP above 0, and nobody counts them as reduced to 0 HP.
+    // 3271: the last Hero falls. Both Hirelings leave with HP above 0, and nobody counts them as reduced to 0 HP.
     t.start('B').dice([10, 5, 'Longsword'], [20, 5]).act('attack:0', 'A');
     expect(t.u('A').hp).toBe(0);
     expect([t.u('H').at, t.u('H').hp, t.u('G').at, t.u('G').hp]).toEqual(['gone', 10, 'gone', 12]);
@@ -598,7 +597,7 @@ describe('6.13 and 6.16: gaining Levels', () => {
     expect(gainAsks(db, h)).toEqual([]);
     expect(gainNo(db, h, {})).toBe('Testwick is of Level 10, the highest there is.');
     expect(no(() => gainLevel(db, h, {}))).toMatch(/highest/);
-    // 3305: no Level above 10, not even with the coins for it.
+    // 3303: no Level above 10, not even with the coins for it.
     expect(trainNo(db, h, 11, 10, { coins: 999, tap: 9 })).toMatch(/highest/);
     expect(trainNo(db, to(h.lvl === 10 ? hero(HUMAN_FIGHTER) : h, 9), 11, 10, { coins: 999, tap: 9 })).toBe('No Hero can be trained above Level 10.');
   });
@@ -610,7 +609,7 @@ describe('6.13 and 6.16: gaining Levels', () => {
       for (let lvl = 1; lvl <= 10; lvl++) {
         if (lvl > 1) {
           const g = granted(db, h);
-          // 2741 to 2743: one Automatic Ability at Level 4 and one at Level 7. Nobody chooses it.
+          // 2722: one Automatic Ability at Level 4 and one at Level 7. Nobody chooses it.
           expect([g.lvl, g.hp, g.abilities.length]).toEqual([lvl, more, lvl === 4 || lvl === 7 ? 1 : 0]);
           const asked = gainAsks(db, h).map((x) => [x.id, x.step, x.need]), want: unknown[] = [];
           // 2702 to 2711 for step 3, and 5382 with the class entries for step 4.
@@ -629,7 +628,7 @@ describe('6.13 and 6.16: gaining Levels', () => {
         // Two points at Level 2, one here at Level 6, and two at Level 10.
         expect(h.ab.reduce((a, b) => a + b, 0) - start.reduce((a, b) => a + b, 0)).toBe((lvl >= 2 ? 2 : 0) + (lvl >= 6 ? 1 : 0) + (lvl >= 10 ? 2 : 0));
         expect(h.powers.length).toBe(cast ? 3 + cast[0] + [3, 5, 7, 9].filter((x) => x <= lvl).length + (h.talents.includes(SAVANT) ? 2 : 0) : 0);
-        // 3291 and 2085: NRG is worked out again. 2737: 4 more for Casters from Level 7. 2736: a Hybrid's casting score is 1 higher from Level 7.
+        // 3291 and 2092: NRG is worked out again. 2737: 4 more for Casters from Level 7. 2736: a Hybrid's casting score is 1 higher from Level 7.
         const s = sheet(db, h), score = k.cast ? h.ab[['STR', 'DEX', 'INT', 'SPI'].indexOf(k.cast)] : 0;
         if (k.archetype === 'Martial') expect(s.nrg).toBe(0);
         else if (!h.talents.some((t) => BONUS[t]?.(lvl).nrg)) expect(s.nrg).toBe(k.archetype === 'Caster' ? Math.max(0, lvl + 2 * score) + (lvl >= 7 ? 4 : 0) : Math.max(0, lvl + 2 * (score + (lvl >= 7 ? 1 : 0))));
@@ -647,7 +646,7 @@ describe('6.13 and 6.16: gaining Levels', () => {
     h = gain(h, { scores: ['STR', 'DEX'] });
     // Soldier +1, Fighter 2/1/0/-1, Human +1 STR, and the gain.
     expect(h.ab).toEqual([5, 2, 0, -1]);
-    // 2712: at Level 3 a Novice Talent, of the own class, and not twice. Adept Talents wait for Level 5, and Master Talents for Level 9.
+    // 2713: at Level 3 a Novice Talent, of the own class, and not twice. Adept Talents wait for Level 5, and Master Talents for Level 9.
     expect(gainNo(db, h, { talent: ['tal.fighter.shield-drill'] })).toBe('This Hero has Shield Drill already.');
     expect(gainNo(db, h, { talent: ['tal.fighter.guard-break'] })).toMatch(/not an option/);
     expect(gainNo(db, h, { talent: ['tal.rogue.backstab'] })).toMatch(/not an option/);
@@ -695,7 +694,7 @@ describe('6.13 and 6.16: gaining Levels', () => {
     // Hybrids reach Tier 2 at Level 7 and never Tier 3. Casters reach Tier 3 at Level 9.
     const r = to(hero(ELF_RANGER), 6), c = to(two, 8);
     expect([tiers(at(to(hero(ELF_RANGER), 4), {}, 'learn')), tiers(at(r, {}, 'learn')), tiers(at(to(r, 8), {}, 'learn')), tiers(at(c, {}, 'learn'))]).toEqual([[1], [1, 2], [1, 2], [1, 2, 3]]);
-    // Spell Savant (3020): two more Spells, at whichever Level the Talent is taken.
+    // Spell Savant (3027): two more Spells, at whichever Level the Talent is taken.
     const v = gain(gain(hero(GNOME_WIZARD)), { talent: 'tal.wizard.spell-savant' });
     expect(v.powers).toHaveLength(3 + 4 + 2 + 1);
     expect(check(db, v, { fresh: true })).toEqual([]);
@@ -707,13 +706,13 @@ describe('6.13 and 6.16: gaining Levels', () => {
     expect([r.hero.lvl, r.coins, r.tap]).toEqual([2, 4, 2]);
     expect(trainNo(db, h, 2, 1, { coins: 15, tap: 3 })).toBe('The training costs 16c, and the Treasury holds 15c.');
     expect(trainNo(db, h, 2, 1, { coins: 16, tap: 0 })).toBe('Train costs 1 TAP, and none is left.');
-    // 3303: not two Levels, unless the Hero is below the APL.
+    // 3301: not two Levels, unless the Hero is below the APL.
     expect(trainNo(db, h, 3, 1, { coins: 99, tap: 3 })).toMatch(/one Train action gives Testwick one Level/i);
     expect(trainNo(db, to(h, 4), 6, 4, { coins: 999, tap: 3 })).toMatch(/one Level/);
     expect(trainNo(db, h, 1, 3, { coins: 99, tap: 3 })).toBe('Testwick is of Level 1 already.');
     // A Hero at or above the APL still gains one.
     expect(trainNo(db, to(h, 4), 5, 2, { coins: 40, tap: 1 })).toBe(null);
-    // 3301 asks for the choices of the Level too, and nothing is paid when one is missing.
+    // 3285 asks for the choices of the Level too, and nothing is paid when one is missing.
     expect(no(() => train(db, h, 2, 1, { coins: 20, tap: 3 }, []))).toBe('Choose 2 different ability scores that gain +1.');
     expect(no(() => train(db, h, 3, 1, { coins: 99, tap: 3 }, [a, a]))).toMatch(/one Level/);
   });
@@ -737,5 +736,312 @@ describe('6.13 and 6.16: gaining Levels', () => {
     // All nine together: 16 + 24 + 32 + 40 + 48 + 56 + 64 + 72 + 80.
     expect(trainingCost(db, 1, 10)).toBe(432);
     expect(trainingCost(db, 4, 4)).toBe(0);
+  });
+});
+
+/* ====================================================================== 6.17 */
+
+/** What a built Hero should own: starting items without those in Storage, a Club that costs nothing, and what was bought. */
+const count = (l: readonly { e: string; q: number; qual?: readonly string[] }[]): Record<string, number> => { const out: Record<string, number> = {}; for (const i of l) { const k = itemName(db, i as never); out[k] = (out[k] ?? 0) + i.q; } return out; };
+const priceOf = new Map(market(db).map((x) => [x.name, x]));
+
+describe('6.17: party building for one-off play', () => {
+  it('rule.6-17 (3331): equal numbers and Levels, free Level gains, pooled coins, no Hirelings, and one rare ancestry', () => {
+    const o = { size: 4, lvl: 6 }, a = quickParty(db, seeded(11), o), b = quickParty(db, seeded(12), o), say = (l: HeroRecord[], x = {}): string[] => checkParty(db, l, 0, { fresh: true, ...x }).map((f) => f.code);
+    // 3333 and 3334: as many Heroes as the other side, all at the agreed Level.
+    expect(say(a.heroes, { other: b.heroes })).toEqual([]);
+    expect(say(a.heroes.slice(1), { other: b.heroes })).toEqual(['size']);
+    expect(say(a.heroes, { lvl: 5 })).toEqual(['level', 'level', 'level', 'level']);
+    expect(a.heroes.map((h) => h.lvl)).toEqual([6, 6, 6, 6]);
+    // 3335: Level 1 first, and then one gain for each Level, without a Training Cost: the pool holds starting coins alone.
+    for (const m of a.made) { expect(m.gains).toHaveLength(5); expect(retrace(db, m, gainLevel)).toEqual([]); }
+    expect(a.pool).toBe(a.made.reduce((n, m) => n + db.packages.get(m.draft.a.pkg[0]).coins + (db.backgrounds.get(m.hero.bg).coins ?? 0), 0));
+    // 3336: spent at list price, and what is left is discarded. No Hero carries coins into the adventure.
+    expect(a.bought.reduce((n, x) => n + x.price, 0) + a.left).toBe(a.pool);
+    expect(a.made.every((m) => m.coins === 0)).toBe(true);
+    // 3339: no Hirelings, unless the scenario allows them.
+    expect(say(a.heroes, { hirelings: 1 })).toEqual(['hirelings']);
+    expect(say(a.heroes, { hirelings: 1, hires: true })).toEqual([]);
+    // 3341 and 2211: one rare ancestry at most. The draft of Basic Mode has no such limit (16630).
+    const rare = [1, 2].map((n) => ({ ...hero({ anc: n > 1 ? 'anc.orc' : 'anc.goblin', bg: 'bg.pauper', cls: 'cls.fighter' }), id: `r${n}` }));
+    expect(checkParty(db, rare, 0)).toEqual([{ code: 'rare', line: 2211, text: 'A party may have only one Hero with a rare ancestry, and this one has 2: Testwick, Testwick.' }]);
+    expect(checkParty(db, rare, 0, { draft: true })).toEqual([]);
+    // 3342 and 2142: no bonus of random creation in matched play.
+    expect(say(a.heroes, { matched: true })).toEqual([]);
+    expect(say([{ ...a.heroes[0], luckMax: a.heroes[0].luckMax + 1 }], { matched: true })).toEqual(['luck']);
+    // 3337: after all choices, current HP, NRG, and Luck are the final maximums.
+    for (const h of a.heroes) { const [t, u] = unit(h); expect([h.hp, u.hp, u.nrg, u.luck]).toEqual([undefined, maxHp(t.s, u), maxNrg(t.s, u), maxLuck(t.s, u)]); }
+  });
+  it('rule.6-17 (3336): only what Buy and Sell Goods normally has is for sale, at its list price', () => {
+    const l = market(db), h = hero(ELF_RANGER);
+    // 15482: Tier 1 and 2 consumables, mundane equipment, gear, and enhanced items below Rare. No named special items, and no trinkets.
+    expect(new Set(l.map((x) => x.it.e.split('.')[0]))).toEqual(new Set(['wpn', 'arm', 'shd', 'pot', 'psn', 'scr', 'gear']));
+    for (const x of l) { if (/^(pot|psn|scr)\./.test(x.it.e)) expect(x.tier).toBeLessThan(3); expect(x.price).toBeGreaterThanOrEqual(0); expect(x.it.qual?.some((q) => /enchanted-[345]/.test(q)) ?? false).toBe(false); }
+    // 3653: a Longsword is 12c. 3720: a Leather Coat 1c. 3688: Throwing Knives come three at a time. 3639: a Club is free.
+    const price = (e: string): unknown[] => { const x = lot(db, { e })!; return [x.price, x.it.q]; };
+    expect([price('wpn.longsword'), price('arm.leather-coat'), price('wpn.throwing-knives')[1], price('wpn.club'), price('pot.t1.healing-potion')]).toEqual([[12, 1], [1, 1], 3, [0, 1], [1, 1]]);
+    const r = buy(db, h, { e: 'wpn.longsword' }, 15);
+    expect([r.coins, r.hero.items.find((i) => i.e === 'wpn.longsword')?.slot, h.items.some((i) => i.e === 'wpn.longsword')]).toEqual([3, undefined, false]);
+    expect(buyNo(db, { e: 'wpn.longsword' }, 11)).toBe('Longsword costs 12c, and 11c are left.');
+    expect(no(() => buy(db, h, { e: 'wpn.longsword' }, 11))).toMatch(/costs 12c/);
+    for (const e of ['itm.gravebell-gorget', 'pot.t3.acid', 'pot.t5.acid', 'trinket.9']) expect(buyNo(db, { e }, 9999)).toBeTruthy();
+    expect(buyNo(db, { e: 'wpn.longsword', qual: ['qual.w.enchanted-3'], plus: 3 }, 9999)).toBeTruthy();
+  });
+});
+
+/* ========================================================== ready-made Heroes */
+
+/** Heroes with fewer Powers on their profile than 6.13 gives at Level 1. Gildmirror, the other Trickster, has both. */
+const FEW = ['Ashborn', 'Crowwick', 'Dawnwarden', 'Embervow', 'Furrowroot', 'Galefletch', 'Gnawthought', 'Graveglass', 'Hearthbell', 'Mossgrave', 'Oathscale', 'Starcinder', 'Stormcrook', 'Thornmere', 'Thoughtwake'];
+describe('the check, held against the ready-made Heroes and the printed text', () => {
+  const l = db.heroes.all.filter((h) => h.profile !== 'learn').map((h) => printed(db, h.id));
+  it('appendix B: the 24 Heroes are legal as Basic Mode uses them, and they hang together', () => {
+    expect(l).toHaveLength(24);
+    for (const h of l) {
+      const x = dress(db, h);
+      expect([h.name, check(db, x, { basic: true, fresh: true }).map((f) => f.text)]).toEqual([h.name, []]);
+      expect([h.name, misfits(db, x).filter((y) => !/cannot cast/.test(y))]).toEqual([h.name, []]);
+    }
+  });
+  it('appendix B (16634): outside of Basic Mode the only differences are Powers that a profile leaves out, and one scroll that is only on a profile', () => {
+    // "Powers listed on a Hero profile are that Hero's known Powers for Basic Mode."
+    const few = l.filter((h) => codes(dress(db, h)).includes('power.few')).map((h) => h.name).sort();
+    expect(few).toEqual(FEW);
+    for (const h of l) {
+      const f = check(db, dress(db, h), { fresh: true });
+      for (const x of f) expect(['power.few', 'item.basic']).toContain(x.code);
+      expect(f.filter((x) => x.code === 'item.basic').map((x) => x.text)).toEqual(h.name === 'Crowwick' ? ['The Scroll of Minor Illusion exists only on its Basic Mode profile.'] : []);
+    }
+  });
+  it('names every broken rule of a Hero in a sentence with its line', () => {
+    const h = hero(HUMAN_FIGHTER), w = hero(GNOME_WIZARD), bad = (x: Partial<HeroRecord>, of = h): string[] => codes({ ...of, ...x }), it = (e: string, slot?: string, qual?: string[]) => ({ e, q: 1, ...(slot ? { slot } : {}), ...(qual ? { qual } : {}) }) as HeroRecord['items'][number];
+    expect(bad({})).toEqual([]);
+    expect(bad({ name: ' ' })).toEqual(['name']);
+    expect(bad({ anc: '', bg: '', cls: '' })).toEqual(['anc', 'bg', 'cls']);
+    expect(bad({ ab: [4, 2, 0, -1] })).toEqual([]); // one point more is a Random Background Bonus
+    expect(bad({ ab: [5, 2, 0, -1] })).toEqual(['ability.many']);
+    expect(bad({ ab: [4, 1, -1, -1] })).toEqual(['ability']);
+    expect(bad({ picks: {} })).toEqual(expect.arrayContaining(['pick']));
+    expect(bad({ hpMax: 14 })).toEqual(['hp']);
+    expect(bad({ luckMax: 3 })).toEqual(['luck']);
+    expect(bad({ talents: ['gen.shield-master'] })).toEqual(['talent.few']);
+    expect(bad({ talents: ['tal.fighter.shield-drill'] })).toEqual(['general.few']);
+    expect(bad({ talents: ['gen.shield-master', 'tal.fighter.shield-drill', 'tal.fighter.no-escape'] })).toEqual(['talent.many']);
+    expect(bad({ talents: ['gen.shield-master', 'tal.fighter.guard-break'] })).toEqual(['talent.few', 'talent.many']);
+    expect(bad({ talents: ['gen.shield-master', 'tal.rogue.backstab'] })).toEqual(['talent.class', 'talent.few']);
+    expect(bad({ talents: ['gen.shield-master', 'tal.fighter.shield-drill', 'gen.nonsense'] })).toEqual(['talent.unknown']);
+    expect(bad({ talents: ['gen.shield-master', 'gen.channel-energy', 'tal.fighter.shield-drill'] })).toEqual(['talent.nrg']);
+    expect(bad({ talents: ['gen.shield-master', 'gen.shield-master', 'tal.fighter.shield-drill'] })).toEqual(['talent.twice']);
+    expect(bad({ talents: ['gen.fleet', 'gen.crusher', 'gen.vicious', 'tal.fighter.shield-drill'] })).toEqual(['general.many']);
+    expect(bad({ talents: ['gen.inner-light', 'gen.stoicism', 'tal.fighter.shield-drill'] })).toEqual(['general.list']);
+    expect(bad({ powers: ['pow.arcane.arcane-bolt'] })).toEqual(['power']);
+    const one = w.powers.slice(0, -1);
+    expect(bad({ powers: one }, w)).toEqual(['power.few']);
+    expect(bad({ powers: [...one, one[one.length - 1]] }, w)).toEqual(['power.twice', 'power.few']);
+    expect(bad({ powers: w.powers.slice(1) }, w)).toEqual(['power.tier0']);
+    expect(bad({ powers: [...w.powers, 'pow.arcane.arcane-snare'] }, w)).toEqual(['power.many']);
+    expect(bad({ powers: [...one, 'pow.arcane.fireball'] }, w)).toEqual(['power']);
+    expect(bad({ powers: [...one, 'pow.divine.smite'] }, w)).toEqual(['power']);
+    // 5386: what a tome or Transcribe Lore taught stands on top.
+    const more1 = (p: string): string[] => codes({ ...w, powers: [...w.powers, p] }, { taught: [p] });
+    expect(more1('pow.arcane.arcane-snare')).toEqual([]);
+    // 15504 and 15501: the tier has to be open, and the tradition is their own. A Fighter has none.
+    expect([more1('pow.arcane.fireball'), more1('pow.divine.smite'), more1('pow.arcane.no-such-thing')]).toEqual([['power'], ['power'], ['power']]);
+    expect(codes({ ...h, powers: ['pow.arcane.arcane-bolt'] }, { taught: ['pow.arcane.arcane-bolt'] })).toEqual(['power']);
+    // Equipment: 3396 hands, 3388 places, 3389 five Permanent Special Items, and 3738 one Item Quality.
+    expect(bad({ items: [it('wpn.shortsword', 'main'), it('wpn.dagger', 'main')] })).toEqual(['hands']);
+    expect(bad({ items: [it('shd.targe', 'main'), it('shd.buckler', 'off')] })).toEqual(['hands']);
+    expect(bad({ items: [it('wpn.great-falchion', 'main')] })).toEqual(['hands']);
+    expect(bad({ items: [it('arm.ring-shirt', 'chest'), it('arm.leather-coat', 'chest')] })).toEqual(['place']);
+    expect(bad({ items: [it('arm.ring-shirt', 'head')] })).toEqual(['place']);
+    expect(bad({ items: [it('wpn.dagger', 'main', ['qual.w.masterwork', 'qual.w.elven'])] })).toEqual(['item.qualities']);
+    expect(bad({ items: [it('wpn.dagger', 'main', ['qual.a.masterwork'])] })).toEqual(['item.quality']);
+    expect(bad({ items: [it('shd.targe', 'off', ['qual.a.enchanted-1'])] })).toEqual(['item.quality']);
+    expect(bad({ items: [it('nothing.at-all')] })).toEqual(['item.unknown']);
+    expect(bad({ items: [{ e: 'wpn.dagger', q: 0 }] })).toEqual(['item.count']);
+    const worn = db.specialItems.all.filter((x) => gear(db).slotOf({ e: x.id, q: 1 }) === 'ring').slice(0, 2).map((x, i) => it(x.id, `ring${i + 1}`)), more = (['head', 'cloak', 'gloves', 'boots', 'belt', 'neck'] as const).flatMap((p) => { const x = db.specialItems.all.find((y) => gear(db).slotOf({ e: y.id, q: 1 }) === p); return x ? [it(x.id, p)] : []; });
+    expect(worn.length + more.length).toBeGreaterThan(5);
+    expect(bad({ ab: [9, 9, 9, 9], items: [...worn, ...more].slice(0, 5) })).toEqual(['ability.many']);
+    expect(bad({ ab: [9, 9, 9, 9], items: [...worn, ...more] }).filter((x) => x === 'special')).toEqual(['special']);
+    expect(handsNo(db, { ...h, items: [it('wpn.dagger')] }, { main: 0, off: 0 })).toBe('One item cannot be in both hands.');
+    // Every fault is a sentence with a line of the book.
+    for (const f of check(db, { ...h, ab: [9, 0, 0, 0], hpMax: 1, luckMax: 9, wounds: -1, talents: [], powers: ['x'], items: [it('wpn.great-falchion', 'main')] })) { expect(f.text).toMatch(/^[A-Z].*\.$/s); expect(f.line).toBeGreaterThan(1990); }
+  });
+  it('the rules that change a maximum say what the arithmetic of the sheet does with them', () => {
+    const say: Record<string, string> = {
+      'bg.farmer': 'Gain +3 Max HP.', 'bg.courier': 'Gain +1" SPD.', 'bg.apprentice': 'increase their Max NRG by 2', 'gen.bulwark': 'While you are equipped with metal Chest armour as defined in 7.2, increase your Max HP by 4.', 'gen.inner-light': 'increase your Max HP by 3', 'gen.fleet': 'Increase your Speed by 2".',
+      'tal.paladin.aura-of-courage': 'You and allies within 4" are Immune to Frightened and gain +1" Speed.', 'tal.rogue.impossible-fortune': 'Increase your maximum Luck by 3.', 'tal.wizard.arcane-reserve': 'Increase your Max NRG by 1 + your Level.', 'tal.sorcerer.living-conduit': 'Increase your Max HP and Max NRG by 4 each.', 'cls.caster.4-max-nrg': 'Gain +4 to your Max NRG.',
+    };
+    expect(Object.keys(BONUS).sort()).toEqual(Object.keys(say).sort());
+    const all = [...db.talents.all.map((t) => [t.id, t.effect]), ...db.classAbilities.all.map((t) => [t.id, t.effect]), ...db.ancestryTraits.all.map((t) => [t.id, t.effect ?? '']), ...db.backgrounds.all.map((b) => [b.id, b.rule ?? ''])].map(([id, x]) => [id, x.replace(/\*/g, '')]), text = new Map(all as [string, string][]);
+    for (const [id, x] of Object.entries(say)) expect(text.get(id)).toContain(x);
+    // And no other rule of creation raises a maximum for good.
+    expect(all.filter(([id, x]) => /\b(increase|gain)\b[^.]*(Max HP|Max NRG|maximum Luck)/i.test(x) && !/(half|25% of) their Max HP/.test(x) && !BONUS[id]).map(([id]) => id)).toEqual([]);
+  });
+});
+
+/* =================================================================== building */
+
+describe('the automatic builder', () => {
+  it('knows only names that the data has, and plays every class', () => {
+    expect(unknownNames(db)).toEqual([]);
+    expect(new Set(callings().map((c) => c.cls)).size).toBe(12);
+    for (const k of db.classes.all) expect(callings(k.id).length).toBeGreaterThan(1);
+  });
+  it('builds 660 Heroes of every Level, class, ancestry, background, and style that pass the check and hang together', () => {
+    const seen = new Set<string>(), bad: string[] = [], styles = [undefined, ...STYLES], bgs = db.backgrounds.all, ancs = db.ancestries.all, cls = db.classes.all;
+    for (let i = 0; i < 660; i++) {
+      const lvl = 1 + (i % 10), k = cls[i % 12], anc = ancs[i % 11].id, style = styles[i % 7], bg = i % 3 ? undefined : bgs[(i / 3) % 20].id;
+      const m = quickHero(db, seeded(1000 + i), { id: `h${i}`, lvl, cls: k.id, anc, style, ...(bg ? { bg } : {}) }), h = m.hero, say = (x: string): void => { bad.push(`${i} ${m.calling} ${anc} ${lvl}: ${x}`); };
+      for (const x of [`lvl ${h.lvl}`, h.cls, h.anc, h.bg, style ?? 'no style', m.calling]) seen.add(x);
+      if (h.lvl !== lvl || h.cls !== k.id || h.anc !== anc || (bg && h.bg !== bg)) say('not what was asked for');
+      for (const f of check(db, h, { fresh: true, matched: true })) say(f.text);
+      for (const x of misfits(db, h)) say(x);
+      for (const x of retrace(db, m, gainLevel)) say(`${x} does not come out the same from the answers`);
+      // What `misfits` would say, looked at from outside. The score that the class lives by is high, and it rose with the Levels.
+      const cast = k.cast ? ['STR', 'DEX', 'INT', 'SPI'].indexOf(k.cast) : -1, first = finish(db, m.draft).hero, use = h.items.filter((x) => x.slot), g = gear(db);
+      const main = use.map((x) => g.weapon(x)).find((x) => !!x), hits = main ? (main.traits.includes('ranged') || main.traits.includes('finesse') ? h.ab[1] : h.ab[0]) : -9;
+      if (!main) say('no weapon in hand');
+      if (m.want.fights && hits < (lvl > 1 && Math.max(m.roles.melee, m.roles.ranged) > 2 ? 1 : 0)) say(`fights with ${main?.id} at ${hits}`);
+      if (cast >= 0 && h.ab[cast] < 0) say(`casts at ${h.ab[cast]}`);
+      if (lvl > 1 && Math.max(...h.ab.map((x, n) => x - first.ab[n])) < 1) say('no score was raised');
+      if (lvl > 1 && k.archetype === 'Caster' && h.ab[cast] <= first.ab[cast]) say('the casting score did not rise');
+      if (use.some((x) => stopsCasting(db, k.powers?.trad, x))) say('metal stops the casting');
+      for (const x of use) if (equipNo(db, h, x)) say(`cannot equip ${x.e}`);
+      if (h.talents.includes('gen.shield-master') && !use.some((x) => g.shield(x))) say('Shield Master without a shield');
+      if (h.talents.includes('gen.heavy-strike') && !use.some((x) => x.slot === 'both')) say('Heavy Strike without a two-handed weapon');
+      if (h.picks?.['gen.weapon-specialist'] === 'ranged' && !main?.traits.includes('ranged')) say('Weapon Specialist for another weapon');
+      if (!use.some((x) => x.slot === 'chest') && h.items.some((x) => g.armour(x) && !equipNo(db, h, x) && !stopsCasting(db, k.powers?.trad, x)) && anc !== 'anc.deep-elf') say('armour that could be worn is carried');
+      // The coins: nothing is spent twice, and everything that the Hero has was in the package, came with the background, or was bought at list price.
+      const spent = m.bought.reduce((n, x) => n + x.price, 0), own = count(h.items), had = count([...starting(db, m.draft), ...m.bought.map((x) => priceOf.get(x.name)!.it)]);
+      if (spent + m.coins !== m.purse || m.coins < 0) say(`${m.purse}c do not make ${spent}c spent and ${m.coins}c left`);
+      for (const x of m.bought) if (priceOf.get(x.name)?.price !== x.price) say(`${x.name} for ${x.price}c`);
+      for (const n in own) if (n !== 'Club' && !/^(Masterwork|Elven)/.test(n) && own[n] > (had[n] ?? 0)) say(`${own[n]} ${n}, and only ${had[n] ?? 0} were given or bought`);
+      if (!/^[A-Z][a-z]+$/.test(h.name) || db.heroes.all.some((x) => x.name === h.name)) say(`the name ${h.name}`);
+    }
+    expect(bad).toEqual([]);
+    for (const x of [...cls, ...ancs, ...bgs]) expect(seen).toContain(x.id);
+    for (const x of STYLES) expect(seen).toContain(x);
+    for (const c of callings()) expect(seen).toContain(c.id);
+  }, 120_000);
+  it('writes questions, refusals, faults, and wares in plain signs', () => {
+    const bad = new Set<string>(), look = (x: unknown): void => { if (typeof x === 'string') { if (/[\u2013\u2014\u2018\u2019\u201c\u201d\u2026]|\*\*|undefined|NaN/.test(x)) bad.add(x); } else if (x && typeof x === 'object') Object.values(x).forEach(look); };
+    for (let i = 0; i < 48; i++) {
+      const m = quickHero(db, seeded(i), { lvl: 1 + (i % 9), cls: db.classes.all[i % 12].id });
+      look([asks(db, m.draft), gainAsks(db, m.hero), check(db, { ...m.hero, talents: [], powers: ['a'], ab: [9, 9, 9, 9], hpMax: 1, luckMax: 9 })]);
+    }
+    look(market(db).map((x) => [x.name, buyNo(db, x.it, -1)]));
+    expect([...bad]).toEqual([]);
+  });
+  it('gives the same Hero and the same party for the same dice', () => {
+    const o = { lvl: 7, style: 'hexers' as const };
+    expect(quickHero(db, seeded(5), o)).toEqual(quickHero(db, seeded(5), o));
+    expect(quickParty(db, seeded(5), { size: 4, ...o, coins: 60 })).toEqual(quickParty(db, seeded(5), { size: 4, ...o, coins: 60 }));
+    expect(quickHero(db, seeded(5), o).hero).not.toEqual(quickHero(db, seeded(6), o).hero);
+  });
+  it('builds parties of 1 to 4 that are legal, cover what a party needs, and spend their pool at list price', () => {
+    const names = new Set<string>();
+    let n = 0;
+    for (const size of [1, 2, 3, 4]) for (const style of [undefined, ...STYLES]) for (const lvl of [1, 4, 7, 10]) {
+      const coins = [0, 0, 25, 101][n % 4], p = quickParty(db, seeded(77 + n++), { size, lvl, style, coins });
+      expect(checkParty(db, p.heroes, p.leader, { fresh: true, matched: true, size, lvl })).toEqual([]);
+      expect(p.heroes.flatMap((h) => misfits(db, h))).toEqual([]);
+      // Melee, ranged, protection, and healing or control. One or two Heroes cannot always do everything, and three or four can.
+      const c = Object.values(covers(p.made)).filter(Boolean).length;
+      expect(c).toBeGreaterThanOrEqual(size > 2 ? 4 : size + 1);
+      expect(new Set(p.heroes.map((h) => h.cls)).size).toBe(size);
+      expect(new Set(p.heroes.map((h) => h.name)).size).toBe(size);
+      expect(p.heroes.filter((h) => isRare(db, h.anc)).length).toBeLessThanOrEqual(1);
+      expect(sheet(db, p.heroes[p.leader]).init).toBe(Math.max(...p.heroes.map((h) => sheet(db, h).init)));
+      expect(p.bought.reduce((a, x) => a + x.price, 0) + p.left).toBe(p.pool);
+      expect(p.left).toBeGreaterThanOrEqual(0);
+      for (const x of p.bought) expect([x.name, priceOf.get(x.name)?.price]).toEqual([x.name, x.price]);
+      // Everybody who can have one carries a Healing Potion, as long as the pool lasts.
+      if (p.pool >= size) expect(p.heroes.every((h) => h.items.some((i) => i.e === 'pot.t1.healing-potion'))).toBe(true);
+      p.heroes.forEach((h) => names.add(h.name));
+    }
+    expect(names.size).toBeGreaterThan(200);
+    // Styles that care little for protection: with these dice none of the first 24 mixes had any, so the builder has to go on looking.
+    for (const [seed, size, lvl, style] of [[146, 3, 7, 'hexers'], [186, 3, 7, 'skirmishers'], [319, 3, 10, 'skirmishers'], [319, 4, 10, 'skirmishers'], [412, 3, 3, 'hexers']] as const) expect([seed, size, covers(quickParty(db, seeded(seed), { size, lvl, style }).made)]).toEqual([seed, size, { melee: true, ranged: true, guard: true, support: true }]);
+    expect(no(() => quickParty(db, seeded(1), { size: 5, lvl: 1 }))).toMatch(/1 to 4/);
+    expect(no(() => quickParty(db, seeded(1), { size: 0, lvl: 1 }))).toMatch(/1 to 4/);
+    expect(no(() => quickHero(db, seeded(1), { lvl: 11 }))).toMatch(/Level 1 to 10/);
+  }, 120_000);
+  it('follows the wish: classes in their order, and nothing that is not wanted', () => {
+    const p = quickParty(db, seeded(8), { size: 4, lvl: 3, cls: ['cls.druid', 'cls.fighter'], not: ['cls.wizard', 'cls.rogue', 'anc.human', 'bg.farmer', 'bg.soldier'] });
+    expect(p.heroes.slice(0, 2).map((h) => h.cls)).toEqual(['cls.druid', 'cls.fighter']);
+    for (let i = 0; i < 20; i++) {
+      const q = quickParty(db, seeded(i), { size: 3, lvl: 1, not: ['cls.wizard', 'cls.rogue', 'cls.cleric', 'anc.human', 'bg.farmer', 'Hearthbell'] });
+      for (const h of q.heroes) expect([h.cls, h.anc, h.bg, h.name].filter((x) => ['cls.wizard', 'cls.rogue', 'cls.cleric', 'anc.human', 'bg.farmer'].includes(x))).toEqual([]);
+    }
+    expect(quickHero(db, seeded(2), { lvl: 1, name: 'Ossa', calling: 'cleric.healer', anc: 'anc.dwarf' }).hero).toMatchObject({ name: 'Ossa', cls: 'cls.cleric', anc: 'anc.dwarf' });
+  });
+  it('makes each style play its own way', () => {
+    // What a style looks for (brief, section 10) appears more often in its parties than in parties without one.
+    const made = new Map([undefined, ...STYLES].map((style) => [style, Array.from({ length: 24 }, (_, i) => quickParty(db, seeded(500 + i), { size: 4, lvl: 5, style }))])), mean = (style: Style | undefined, f: (p: ReturnType<typeof quickParty>) => number): number => made.get(style)!.reduce((n, p) => n + f(p), 0) / 24;
+    const sum = (k: 'melee' | 'ranged' | 'guard' | 'control' | 'speed') => (p: ReturnType<typeof quickParty>): number => p.made.reduce((a, m) => a + m.roles[k], 0);
+    for (const [style, k] of [['coinhounds', 'speed'], ['wolf-pack', 'melee'], ['shieldwall', 'guard'], ['skirmishers', 'ranged'], ['carrion-crows', 'speed'], ['hexers', 'control']] as const) expect([style, mean(style, sum(k)) - mean(undefined, sum(k)) > 0.5]).toEqual([style, true]);
+    const shields = (p: ReturnType<typeof quickParty>): number => p.heroes.filter((h) => h.items.some((i) => i.slot === 'off' && gear(db).shield(i))).length;
+    expect(mean('shieldwall', shields)).toBeGreaterThan(mean('skirmishers', shields));
+  }, 120_000);
+  it('names people after their ancestry, in plain words, and never after somebody in the book', () => {
+    const used = new Set(db.heroes.all.map((h) => h.name.toLowerCase())), seen = new Map<string, Set<string>>();
+    for (const a of db.ancestries.all) {
+      const l = new Set(Array.from({ length: 60 }, (_, i) => nameFor(db, a.id, seeded(i))));
+      expect(l.size).toBeGreaterThan(40);
+      for (const x of l) { expect(x).toMatch(/^[A-Z][a-z]{4,13}$/); expect(used.has(x.toLowerCase())).toBe(false); }
+      seen.set(a.id, l);
+    }
+    expect([...seen.get('anc.elf')!].filter((x) => seen.get('anc.goblin')!.has(x))).toEqual([]);
+    const l: string[] = [];
+    for (let i = 0; i < 100; i++) l.push(nameFor(db, 'anc.dwarf', seeded(3), l));
+    expect(new Set(l).size).toBe(100);
+  });
+  it('spends spare coins on equipment that helps, and then on useful consumables', () => {
+    const poor = quickParty(db, seeded(21), { size: 4, lvl: 5 }), rich = quickParty(db, seeded(21), { size: 4, lvl: 5, coins: 200 }), use = (p: typeof poor): number => p.heroes.reduce((n, h) => n + h.items.filter((i) => /^(pot|psn|scr)\./.test(i.e)).reduce((a, i) => a + i.q, 0), 0);
+    expect(rich.pool - poor.pool).toBeGreaterThan(150);
+    expect(use(rich)).toBeGreaterThan(use(poor));
+    expect(rich.heroes.flatMap((h) => h.items).filter((i) => i.slot && i.qual?.length).length).toBeGreaterThan(poor.heroes.flatMap((h) => h.items).filter((i) => i.slot && i.qual?.length).length);
+    // Shopping again with nothing left buys nothing.
+    expect(shop(db, rich.made, 0, seeded(1))).toEqual({ coins: 0, bought: [] });
+  });
+  it('random Heroes keep the rules as well, whatever is rolled', () => {
+    for (let i = 0; i < 120; i++) {
+      const matched = i % 4 === 0, pick = seeded(9000 + i), what = (['anc', 'bg', 'cls', 'pkg'] as const).filter((_, n) => (i >> n) & 1), f = { matched, rare: i % 5 === 0 }, b = randomHero(db, pick, { id: `r${i}`, name: 'Random', roll: what, die: [4, 6, 8, 10, 12][i % 5], ...f });
+      let h = b.hero;
+      expect([i, check(db, h, { ...f, fresh: true }).map((x) => x.text)]).toEqual([i, []]);
+      if (f.rare) expect(isRare(db, h.anc)).toBe(false);
+      while (h.lvl < 1 + (i % 10)) { const a = randomGain(db, h, pick); h = gainLevel(db, h, a); b.gains.push(a); }
+      expect([i, check(db, h, { ...f, fresh: true }).map((x) => x.text)]).toEqual([i, []]);
+      expect(retrace(db, { ...b, hero: h }, gainLevel, f)).toEqual([]);
+    }
+  }, 60_000);
+});
+
+/* ================================================================= the engine */
+
+describe('the engine comes to the same numbers', () => {
+  it('HP, NRG, Luck, Speed, and ability scores of built Heroes are those of the sheet', () => {
+    // A rule whose content is not written yet cannot count in the engine, so its share is taken off. Nothing else may differ.
+    let whole = 0;
+    for (let i = 0; i < 120; i++) {
+      const h = quickHero(db, seeded(300 + i), { id: `h${i}`, lvl: 1 + (i % 10), cls: db.classes.all[i % 12].id }).hero, k = db.classes.get(h.cls), s = sheet(db, h), [t, u] = unit(h);
+      const own = [h.bg, ...h.talents, ...k.abilities.filter((x) => db.classAbilities.get(x).level <= h.lvl)].filter((x) => (BONUS[x] || x === 'cls.hybrid.1-primary-casting-score') && !C.rules.has(x)), off = { hp: 0, nrg: 0, luck: 0, spd: 0 };
+      for (const x of own) { const b = BONUS[x]?.(h.lvl) ?? { nrg: 2 }; if (b.metal && !gear(db).armour(h.items.find((y) => y.slot === 'chest') ?? { e: 'x', q: 1 })?.metal) continue; off.hp += b.hp ?? 0; off.nrg += b.nrg ?? 0; off.luck += b.luck ?? 0; off.spd += b.spd ?? 0; }
+      expect([h.cls, h.lvl, maxHp(t.s, u), maxNrg(t.s, u), maxLuck(t.s, u)]).toEqual([h.cls, h.lvl, s.hp - off.hp, k.archetype === 'Martial' ? 0 : s.nrg - off.nrg, s.luck - off.luck]);
+      expect([u.hp, u.nrg, u.luck]).toEqual([maxHp(t.s, u), maxNrg(t.s, u), maxLuck(t.s, u)]);
+      if (own.length) continue;
+      whole++;
+      expect([h.cls, speed(t.s, u) / 2, u.sz]).toEqual([h.cls, s.spd, ['S', 'M', 'L', 'H'].indexOf(s.sz)]);
+      expect((['STR', 'DEX', 'INT', 'SPI'] as const).map((a) => ability(t.s, u, a))).toEqual(s.ab);
+    }
+    expect(whole).toBeGreaterThan(30);
+  });
+  it('what the builder equips is what the engine holds', () => {
+    for (let i = 0; i < 60; i++) {
+      const h = quickHero(db, seeded(700 + i), { id: `h${i}`, lvl: 1 + (i % 10), cls: db.classes.all[i % 12].id, coins: (i % 3) * 40 }).hero, [, u] = unit(h);
+      expect(u.items.map((x) => [x.e, x.slot])).toEqual(h.items.map((x) => [x.e, x.slot]));
+      expect(u.weapons.map((x) => x.i).sort()).toEqual(h.items.flatMap((x, n) => (/^(main|off|both)$/.test(x.slot ?? '') && gear(db).weapon(x) ? [n] : [])));
+    }
   });
 });

@@ -1,9 +1,10 @@
 // The rival's seat at the table. Whoever sits there sees one side's view and one question, and answers in their own time. The answer
 // depends only on the plan's seed and the number of the question, so a battle that is opened again goes on as it would have.
-import { picker, randomAnswer, type Pick } from '../ai/random.ts';
+import { picker, type Pick } from '../ai/random.ts';
 import type { Ask, Decision, State } from '../engine/types.ts';
-import { suggested } from '../scenarios/index.ts';
-import type { Plan } from './plan.ts';
+import { beginner } from '../rival/beginner.ts';
+import { scripted } from '../rival/scripted.ts';
+import type { Plan, RivalLevel } from './plan.ts';
 
 export interface Rival {
   /** `view` is what the rival may know, and nothing else. */
@@ -17,11 +18,17 @@ export function chance(seed: number, n: number): Pick {
   p(2); p(2);
   return p;
 }
+/** The levels of skill that differ from one another in this build. The planner of section 10 of the brief brings the others. */
+export const PLAYED: readonly RivalLevel[] = ['recruit'];
+/** Whether a style changes how the rival plays, and not only how its party is built. */
+export const STYLED: boolean = false;
+/** Does the style of this plan's rival mean anything? A party of printed Heroes is not built toward one. */
+export const styled = (p: { scenario: string }): boolean => STYLED || !/^scn\.(basic|learn)/.test(p.scenario);
 export function rivalFor(plan: Plan): Rival {
+  // The first game is against an easy rival (section 4 of the brief): it walks up and strikes, and it answers nothing.
+  const bot = plan.from === 'learn' ? beginner : scripted;
   return {
-    async decide(view, ask) {
-      const own = ask.point === 'setup' || ask.point === 'deploy' ? suggested(ask) : null;
-      return own ? { n: ask.n, pick: own } : randomAnswer(view, ask, chance(plan.seed, ask.n));
-    },
+    // One breath for the page first, so that the last answer is drawn before the next is thought of.
+    async decide(view, ask) { await new Promise<void>((ok) => { setTimeout(ok); }); return bot(view, ask, chance(plan.seed, ask.n)); },
   };
 }

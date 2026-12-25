@@ -29,6 +29,7 @@ export function explain(s: State, e: AiNote): string[] {
     if (e.by === 'search') out.push(`No enemy is visible. They search for ${t}, the nearest Hidden enemy within 12".`);
     if (e.by === 'guard') out.push('No enemy is visible.');
     if (e.by === 'idle') out.push('Nothing to do.');
+    if (e.by === 'steered') out.push('Somebody else decides how they move and attack.');
   } else if (t && e.tgt !== e.u) out.push(`Target: ${t}.`);
   if (e.to !== undefined) {
     const by = e.mode && BY[e.mode] ? ` ${BY[e.mode]}` : '', far = e.steps && e.cost !== undefined && e.cost !== e.steps ? `, ${inches(e.cost)} of movement` : '';

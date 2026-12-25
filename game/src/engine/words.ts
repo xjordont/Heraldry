@@ -1,5 +1,5 @@
 // Facts that rules ask about gear, Powers, marks, and earlier events, for the expression language. Geometry is in space.ts, and objects are in object.ts.
-import { C } from './content.ts';
+import { C, SPENDS } from './content.ts';
 import { D } from './data.ts';
 import { VOC, WORDS, type ECtx } from './expr.ts';
 import { carried } from './flow.ts';
@@ -38,7 +38,7 @@ function causes(c: ECtx, k: string): boolean {
   return x.by >= 0 && entries(c.s, x.by).some((en) => (en.wi < 0 && !en.nat ? true : en.nat ? en.nat === x.nat : en.wi === x.weapon) && en.r.on.some((t) => t.who === 'self' && OWN_ATTACK.has(t.at) && has(t.prog)));
 }
 const TRAD = new Set(['any', 'arcane', 'divine', 'druidic', 'sorcery', 'psychic']);
-const SPENT = new Set(['move', 'shift', 'attack', 'push', 'trip', 'power', 'scroll', 'item', 'ability', 'interact', 'stand', 'hide', 'spot', 'reload', 'wait', 'douse', 'react', 'other']);
+const SPENT = new Set(SPENDS);
 const unit = (s: State, u: Uid): Unit | null => (u >= 0 ? s.units[u] ?? null : null);
 /** What gives its bearer light, if it is something carried and not a Power: 'gear.torch'. */
 const litBy = (s: State, u: Unit): string => { for (const m of mods(s, 'light', u.id)) { const e = m.en.r.ent; if (amount(m) > 0 && /^(gear|trinket|itm)\./.test(e)) return e; } return ''; };

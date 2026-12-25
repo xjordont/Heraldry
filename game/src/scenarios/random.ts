@@ -1,6 +1,7 @@
 // Random Monster Groups: how many (10.6.4), and which (9.8).
 import type { G } from '../engine/core.ts';
 import { C } from '../engine/content.ts';
+import { D } from '../engine/data.ts';
 import type { State } from '../engine/types.ts';
 import { T } from './data.ts';
 
@@ -33,6 +34,13 @@ export function rollPack(g: G, s: State, climate: string, made: Pack[][], heroes
   // 10551: one more roll for a second Cannon or Controller, and then whatever comes, the same Group included.
   if (['Cannon', 'Controller'].some((r) => counts([p], r) > 0 && counts([...made, p], r) > 1)) p = roll();
   return p.map((x) => ({ ...x }));
+}
+/** One encounter of the table that fits, by chance: with this total LVL at most, and only Monsters of these kinds (11268, 11926). Null when there is none. Without a limit it is a roll. */
+export function anyPack(g: G, s: State, climate: string, heroes: number, max?: number, types?: string[]): Pack[] | null {
+  const cells = column(climate, s.apl, heroes), is = (m: string, t: string): boolean => D.profile(m).tags.includes(t) || m.slice(4).split('-').includes(t);
+  if (max === undefined && !types) return cells[g.roll(10, 'Random Monsters') - 1].map((x) => ({ ...x }));
+  const l = cells.filter((p) => (max === undefined || p.reduce((n, x) => n + x.n * D.profile(x.mon).lvl, 0) <= max) && (!types || p.every((x) => types.some((t) => is(x.mon, t)))));
+  return l.length ? l[g.rd(l.length, 'encounter', l.map(packName))].map((x) => ({ ...x })) : null;
 }
 /** 10.6.8: one more Minion in a Group of them, for parties of 4 Heroes. No printed Group has two kinds of Minion. */
 export const swarm = (s: State, m: string, n: number, on: boolean): number => n + (on && s.opts.size === 4 && roleOf(m) === 'Minion' ? 1 : 0);

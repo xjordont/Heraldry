@@ -2,18 +2,18 @@
 // and what follows from it: Reflex Attacks, hazards, slipping, waking, and losing Hidden.
 import { REVEAL } from './attack.ts';
 import { defOps, take, type G } from './core.ts';
-import { closeSrc, ctx, anyReact, ectx, openSrc, type CheckResult } from './flow.ts';
-import { bandsFlat, canPlace, cellsOf, DIR_NAMES, dirOf, distHalf, DX, DY, slipSq, fallLoss, fallPlaces, forcedRun, forcedRuns, forcedWays, inPit, isFree, nearestPlaces, resizePlaces, stance, stepSq, unitsIn, type Forced, type ForcedRun, type Spot } from './geom.ts';
-import { held, moverFor, reach, verifyPath, type Mover, type StepInfo, type Tether } from './path.ts';
+import { closeSrc, ctx, anyReact, ectx, NOISE, openSrc, type CheckResult } from './flow.ts';
+import { bands, bandsFlat, canPlace, cellsOf, DIR_NAMES, dirOf, distHalf, DX, DY, slipSq, fallLoss, fallPlaces, forcedRun, forcedRuns, forcedWays, inPit, nearestPlaces, resizePlaces, stepSq, unitsIn, type Forced, type ForcedRun, type Spot } from './geom.ts';
+import { held, jumpFail, moverFor, reach, verifyPath, type Mover, type StepInfo, type Tether } from './path.ts';
 import { C, MOVES } from './content.ts';
 import { bodyOf, PLACE, placeAt, sqOf } from './place.ts';
-import { anyHas, best, flag, hasCond, ignores, hooks, mods, amount, sum, tidy, zoneEntries, type Applied } from './query.ts';
-import { cells, dist, G2, inMeleeAt, losToSq, moved, occ, on, revealed, surface, tagsUnder, unseen, view, zoneCells } from './space.ts';
+import { anyHas, asks, best, flag, hasCond, ignores, hooks, mods, amount, spend, sum, tidy, zoneEntries, type Applied } from './query.ts';
+import { cells, dist, distTo, G2, inMeleeAt, losToSq, moved, occ, on, revealed, surface, tagsUnder, unseen, view, zoneCells } from './space.ts';
 import { terms } from './roll.ts';
 import { AUTO, PATHS, spotOf, TELE } from './target.ts';
 import { parsePlace } from './who.ts';
-import { addCond, FORCE, attacksOf, canReact, cond, cut, detach, endCond, freeAp, helpless, hideDistance, human, inWater, isEnemy, ko, reachOf, SIZE, sizeNow, speed, swimming } from './unit.ts';
-import { CAUSE, T_COVER, TAG, type Choice, type Half, type PathStep, type Sq, type Src, type State, type Uid, type Unit } from './types.ts';
+import { addCond, FORCE, attacksOf, canReact, cond, cut, detach, endCond, freeAp, helpless, hideDistance, human, inWater, isEnemy, ko, reachOf, SIZE, sizeNow, speed, steered, swimming } from './unit.ts';
+import { CAUSE, T_COVER, TAG, type Choice, type GroupState, type Half, type PathStep, type Sq, type Src, type State, type Uid, type Unit } from './types.ts';
 
 /* --------------------------------------------------------------- the mover */
 
@@ -188,6 +188,7 @@ const fresh = (u: Unit): void => { for (const k in u.used) if (k.startsWith('mv:
 
 /* ------------------------------------------------------------------ waking */
 
+
 export function wakeGroup(g: G, n: number, why: string, by: Uid = -1): boolean {
   const s = g.s, gr = s.groups[n - 1];
   if (!gr || gr.awake) return false;
@@ -195,6 +196,22 @@ export function wakeGroup(g: G, n: number, why: string, by: Uid = -1): boolean {
   g.emit('wake', { g: n, why, by, units: gr.units.filter((x) => s.units[x].at === 'in') });
   g.fire('woke', { u: gr.units.find((x) => s.units[x].at === 'in') ?? -1, by, e: { n, kind: why } });
   return true;
+}
+/**
+ * What the `noWake` rules of a Monster say about a trigger of 9.4 ('near', 'seen', 'noise', or 'damaged'): 0 when it wakes them, 7 when it does not
+ * ("become Awake only as described below", 11537), and otherwise the least 1d6 that does (11241).
+ */
+export function deaf(s: State, m: Uid, why: string, by: Uid): number {
+  let n = 0;
+  if (asks(s, 'noWake')) for (const a of mods(s, 'noWake', m, { tgt: by, by, e: { why } })) n = Math.max(n, a.m.raw === undefined ? 7 : amount(a));
+  return n;
+}
+/** A Resting Group hears a trigger of 9.4 other than coming near, through this Monster. */
+export function stir(g: G, m: Unit, why: string, by: Uid): void {
+  const gr = g.s.groups[m.group - 1];
+  if (!gr || gr.awake) return;
+  const n = deaf(g.s, m.id, why, by);
+  if (n < 7 && (!n || g.roll(6, `${gr.name}: ${n}${n < 6 ? ' or higher' : ''} wakes them`, { u: m.id }) >= n)) wakeGroup(g, gr.n, why, by);
 }
 /** Would `u`, where it stands, wake this Resting group (9.4)? */
 export function wakesBy(s: State, u: Unit, n: number): string | null {
@@ -206,16 +223,34 @@ export function wakesBy(s: State, u: Unit, n: number): string | null {
     if (!on(m) || !isEnemy(s, m, u) || flag(s, 'custom', m.id, { e: { k: 'stillForm' } })) continue;
     const d = dist(s, m, u);
     if (d > 24 || flag(s, 'noWake', u.id, { tgt: m.id, by: m.id, e: { d: d / 2 } })) continue;
-    if (d <= 12 && (!hid || d <= hideDistance(s, u, m) * 2 || flag(s, 'custom', m.id, { e: { k: 'keenWake' } }))) return 'near';
-    if (!hid && !unseen(s, m, u) && view(s, m, u, 24).ok) return 'seen';
+    if (d <= 12 && (!hid || d <= hideDistance(s, u, m) * 2 || flag(s, 'custom', m.id, { e: { k: 'keenWake' } }))) { if (deaf(s, m.id, 'near', u.id) < 7) return 'near'; continue; }
+    if (!hid && deaf(s, m.id, 'seen', u.id) < 7 && !unseen(s, m, u) && view(s, m, u, 24).ok) return 'seen';
   }
   return null;
 }
 export function wakeCheck(g: G, u?: Unit): void {
   const s = g.s;
   if (s.groups.every((x) => x.awake)) return;
-  for (const x of u ? [u] : s.units) if (x.at === 'in' && x.hp > 0) for (const gr of s.groups) if (!gr.awake) { const why = wakesBy(s, x, gr.n); if (why) wakeGroup(g, gr.n, why, x.id); }
+  for (const x of u ? [u] : s.units) if (x.at === 'in' && x.hp > 0) for (const gr of s.groups) if (!gr.awake) {
+    const why = wakesBy(s, x, gr.n), need = asks(s, 'noWake') ? Math.max(...gr.units.map((i) => (on(s.units[i]) ? deaf(s, i, why ?? 'near', x.id) % 7 : 0))) : 0;
+    if (need ? again(g, gr, x.id, why, !!u) && g.roll(6, `${gr.name}: ${need}${need < 6 ? ' or higher' : ''} wakes them`, { u: gr.units[0] }) >= need : why) wakeGroup(g, gr.n, why!, x.id);
+  }
 }
+/** R-236: a die for each separate event: one for each movement that comes near, and one for each combatant that newly comes into sight. Never for standing still. */
+function again(g: G, gr: GroupState, u: Uid, why: string | null, moves: boolean): boolean {
+  const l = (gr.x?.seen ?? []) as Uid[], had = l.includes(u);
+  if (!!why !== had) gr.x = { ...gr.x, seen: why ? [...l, u] : l.filter((i) => i !== u) };
+  if (why !== 'near') return !!why && !had;
+  if (!moves) return !had;
+  const v = g.s.stack[g.s.stack.length - 1].v, near = (v.near ??= []) as number[];
+  if (near.includes(gr.n)) return false;
+  near.push(gr.n);
+  return true;
+}
+NOISE.heard = (g, l, by) => {
+  const s = g.s;
+  for (const gr of s.groups) if (!gr.awake) { const m = gr.units.find((i) => on(s.units[i]) && l.some((c) => distTo(s, s.units[i], c) <= 12)); if (m !== undefined) stir(g, s.units[m], 'noise', by); }
+};
 
 /* ----------------------------------------------------------- the way out */
 
@@ -248,8 +283,9 @@ export function leavers(s: State, u: Unit, sq: Sq, z: number, all = false): Uid[
   const out: Uid[] = [];
   for (const e of s.units) {
     if (e.at !== 'in' || e.hp <= 0 || e.side === u.side || !isEnemy(s, u, e)) continue;
-    if (!all && (!canReact(s, e) || (e.kind !== 'monster' && freeAp(e) <= 0 && !flag(s, 'costAp', e.id, { e: { kind: 'react.reflex-attack' } })))) continue;
-    if (attacksOf(s, e).some((a) => { if (a.how !== 'melee') return false; const r = reachOf(s, e, a.p); return inMeleeAt(s, e, u.sq, u.sz, u.z, r) && (sq < 0 || !inMeleeAt(s, e, sq, u.sz, z, r)); })) out.push(e.id);
+    if (!all && (!canReact(s, e) || (e.kind !== 'monster' && freeAp(e, 'react') <= 0 && !flag(s, 'costAp', e.id, { e: { kind: 'react.reflex-attack' } })))) continue;
+    // Within that distance the step may take the mover out of sight without leaving it (R-259).
+    if (attacksOf(s, e).some((a) => { if (a.how !== 'melee') return false; const r = reachOf(s, e, a.p); return inMeleeAt(s, e, u.sq, u.sz, u.z, r) && (sq < 0 || bands(s.map.w, e.sq, e.sz, e.z, sq, u.sz, z) > r); })) out.push(e.id);
   }
   return out;
 }
@@ -350,7 +386,8 @@ defOps({
         a.stop = a.info!.how === 'c' ? 'Climb failed' : 'Jump failed';
         f.step = 8;
         if (a.info!.how === 'j') {
-          const at = shortOf(s, u, a.info!.sq);
+          // The last legal point before the gap, obstacle, hazard, or landing point (4.4.9). Lower ground between two higher points is the gap itself (R-258).
+          const at = jumpFail(G2(s), occ(s), moverOf(s, u, a.mode, optsOf(a)), u.sq, a.info!.sq).sq;
           if (at !== u.sq) {
             const z = u.z, low = levelAt(s, at, u);
             u.sq = at; u.z = low; a.trail.push(at); arrive(g, u);
@@ -719,30 +756,34 @@ defOps({
    * A straight one, or one in a given direction, is a choice among its ends. Result: the result of `move`, or null.
    */
   walk(g, f) {
-    const s = g.s, a = f.v, u = s.units[a.u], o: MoveOpts = { granted: 1, by: a.by, through: !!a.through, clear: !!a.clear };
+    const s = g.s, a = f.v, u = s.units[a.u];
+    // Somebody else may choose the path of a Move, and of movement that a rule grants (7384).
+    if (f.step === 0 && a.ask === undefined) { const k = steered(s, u, 'path'); if (k) { a.ask = k.en.own; spend(g, [k]); } }
+    const side = a.ask === undefined ? u.side : s.units[a.ask].side, o: MoveOpts = { ...(a.act ? { act: 1 } : { granted: 1, by: a.by }), through: !!a.through, clear: !!a.clear, ...(a.ask === undefined ? {} : { careful: true }) };
     if (f.step === 0) {
       if (moveNo(s, u, a.mode, o)) return g.pop(null);
       f.step = 1;
+      const title = (t: string): string => (a.title ?? (a.ask === undefined ? t : `${u.name}: ${t}`)) as string;
       if (a.straight || a.rnd || a.dir !== undefined) {
         let l = lineWays(s, u, moverOf(s, u, a.mode, { ...o, speed: a.d }), a as any);
         if (a.rnd && l.length) { let d: number; do d = g.roll(8, 'Random Direction', { u: u.id, dir: 1 }) - 1; while (!l.some((w) => w.dir === d)); l = l.filter((w) => w.dir === d); }
-        if (a.must || !human(u.side)) { const m = Math.max(...l.map((w) => w.path.length)); l = l.filter((w) => w.path.length === m); }
+        if (a.must || !human(side)) { const m = Math.max(...l.map((w) => w.path.length)); l = l.filter((w) => w.path.length === m); }
         if (!l.length) return g.pop(null);
-        if (!human(u.side)) { const safe = l.filter((w) => !dangers(s, u, w.path.map((p) => p[0]), true)), x = safe.length ? safe : l; f.v.$ = { path: x[g.rd(x.length, 'direction', x.map((w) => DIR_NAMES[w.dir]))].path }; return; }
+        if (!human(side)) { const safe = l.filter((w) => !dangers(s, u, w.path.map((p) => p[0]), true)), x = safe.length ? safe : l; f.v.$ = { path: x[g.rd(x.length, 'direction', x.map((w) => DIR_NAMES[w.dir]))].path }; return; }
         if (a.must && l.length === 1) { f.v.$ = { path: l[0].path }; return; }
         a.ways = l.map((w) => w.path);
-        return g.ask(u.side, 'pick', u.id, a.title ?? 'Move', [...(a.must ? [] : [{ id: 'no', label: 'Stay' }]), ...l.map((w, i): Choice => ({ id: String(i), label: `${DIR_NAMES[w.dir]}, ${inches(s, [u.sq, ...w.path.map((p) => p[0])])}"${dangers(s, u, w.path.map((p) => p[0]), true)}`, sq: w.end }))], { ent: a.ent, ctx: { u: u.id } });
+        return g.ask(side, 'pick', u.id, title('Move'), [...(a.must ? [] : [{ id: 'no', label: 'Stay' }]), ...l.map((w, i): Choice => ({ id: String(i), label: `${DIR_NAMES[w.dir]}, ${inches(s, [u.sq, ...w.path.map((p) => p[0])])}"${dangers(s, u, w.path.map((p) => p[0]), true)}`, sq: w.end }))], { ent: a.ent, ctx: { u: u.id } });
       }
-      if (a.must && !reach(G2(s), occ(s), moverOf(s, u, a.mode, { ...o, speed: a.d }), a.d).order.some((q) => q !== u.sq && !goalNo(s, u, a as any, q))) return g.pop(null);
-      if (!human(u.side)) { const p = AUTO_PATH.pick(g, u, a as any); if (!p.length) return g.pop(null); f.v.$ = { path: p }; return; }
-      return g.ask(u.side, 'pick', u.id, a.title ?? (a.mode === 'shift' ? 'Shift' : 'Move'), a.must ? [] : [{ id: 'no', label: 'Stay' }], { domain: 'path', ent: a.ent, ctx: { mode: a.mode, max: a.d, ...o, toward: a.toward, away: a.away } });
+      if (a.must && !reach(G2(s), occ(s), moverOf(s, u, a.mode, { ...o, speed: a.d }), a.d).order.some((q) => q !== u.sq && !goalNo(s, u, a as any, q))) { if (a.fall) { f.v.$ = { path: a.fall }; return; } return g.pop(null); }
+      if (!human(side)) { const p = AUTO_PATH.pick(g, u, a as any); if (!p.length) return g.pop(null); f.v.$ = { path: p }; return; }
+      return g.ask(side, 'pick', u.id, title(a.mode === 'shift' ? 'Shift' : 'Move'), a.must ? [] : [{ id: 'no', label: 'Stay' }], { domain: 'path', ent: a.ent, ctx: { mode: a.mode, max: a.d, ...o, toward: a.toward, away: a.away } });
     }
     if (f.step === 1) {
       const r = take(f), path = Array.isArray(r) ? a.ways?.[Number(r[0])] : r?.path;
       delete a.ways;
       if (!path?.length) return g.pop(null);
       f.step = 2;
-      g.push('move', { u: u.id, mode: a.mode, path, max: a.d, granted: 1, by: a.by, ...(a.through ? { through: true } : {}), ...(a.clear ? { clear: true } : {}), ...(a.move && !a.noReflex ? { move: 1 } : {}) });
+      g.push('move', { u: u.id, mode: a.mode, path, max: a.d, ...(a.act ? { act: 1 } : { granted: 1, by: a.by }), ...(a.through ? { through: true } : {}), ...(a.clear ? { clear: true } : {}), ...(a.move && !a.noReflex ? { move: 1 } : {}) });
       return;
     }
     g.pop(take(f));
@@ -826,17 +867,6 @@ export function hazardUnder(s: State, u: Unit): number[] {
   const g = G2(s), out: number[] = [];
   if (on(u)) for (const c of cells(s, u)) { const k = g.feat[c]; if (k >= 0 && g.tags[c] & TAG.dangerous && s.map.features[k].hazard && !out.includes(k)) out.push(k); }
   return out;
-}
-/** Where a failed Jump leaves someone: the last legal point before the gap, obstacle, hazard, or landing point (4.4.9). */
-function shortOf(s: State, u: Unit, to: Sq): Sq {
-  const g = G2(s), o = occ(s), d = dirOf(g.w, u.sq, to);
-  let at = u.sq;
-  for (let k = 1; ; k++) {
-    const q = stepSq(g.w, g.h, u.sq, u.sz, d, k);
-    if (q < 0 || q === to || stance(g, q, u.sz) !== 1 || !isFree(g.w, o, q, u.sz, u.id) || levelAt(s, q, u) > u.z) return at;
-    if (cellsOf(g.w, q, u.sz).some((c) => g.tags[c] & (TAG.dangerous | TAG.pit))) return at;
-    at = q;
-  }
 }
 /** Legal squares for a teleport or a placement by a rule (4.4.5). `of` is the centre of the distance, and `air` adds the empty air above a pit, for those who can fly (1355). */
 export function teleSquares(s: State, u: Unit, o: { d: Half; of?: Unit; los?: boolean; /** Who makes the teleport and must see the place (R-198). */ by?: Unit; /** Not beside an enemy (6070). */ clear?: boolean; near?: { u: Unit; d: Half }; air?: boolean }): Sq[] {

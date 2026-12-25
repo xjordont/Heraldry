@@ -1,12 +1,17 @@
 // The adventure layer: Monsters that a rule places or wakes, whom they choose, allegiance that changes, rules held by a party or by the
 // battlefield, rewards, and the ways off the board. Every number is a line of the manuscript.
-import { beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { C, legal, ready, table, type Table } from '../kit.ts';
+import { cloneState } from '../../src/engine/clone.ts';
 import { compile } from '../../src/engine/expr.ts';
 import { ctx, openSrc, type Ctx } from '../../src/engine/flow.ts';
 import { lookCtx } from '../../src/engine/target.ts';
+import { wakeCheck } from '../../src/engine/move.ts';
+import { D } from '../../src/engine/data.ts';
 import { foes, primaryOf } from '../../src/monsters/target.ts';
-import type { ActSpec, Obj, Op, RuleSpec } from '../../src/engine/types.ts';
+import type { ActSpec, Climate, Obj, Op, RuleSpec, Uid, Unit } from '../../src/engine/types.ts';
+import { SCN } from '../../src/scenarios/registry.ts';
+import type { ScenarioDef } from '../../src/scenarios/types.ts';
 
 const ID = 'fx.voc-adventure.';
 let n = 0;
@@ -312,5 +317,454 @@ describe('a clock hook of a global rule for each combatant (scenarios.0)', () =>
     run(t, '', [{ op: 'object', how: 'place', at: 't0', key: 'effigy', hp: 5, rule: { on: [{ at: 'roundStart', who: 'any', within: 4, if: 'it.hero', do: [{ op: 'cond', to: 'it', c: 'cursed' }] }] } }], { sel: [{ sq: [t.sq(3, 0)] }] });
     t.round();
     expect(['A', 'B', 'W'].map((x) => has(t, x, 'cursed'))).toEqual([true, false, false]);
+  });
+});
+
+/* -------------------------------------------- rules that a party holds */
+
+describe('rules held by a party, and effects that wait (scenarios.19)', () => {
+  const ICE: Op = { op: 'grant', to: 'party', until: 'adventure', rule: { name: 'Glacial Prophecy', mods: [{ q: 'immune', type: 'ice', once: 'next', if: 'self.hero' }] } };
+  const cold = (t: Table, who: string): number => { const was = t.u(who).hp; run(t, 'W', [{ op: 'damage', to: '$x', roll: '3', type: 'ice' }], { names: { x: [t.id(who)] } }); return was - t.u(who).hp; };
+  const phase = (t: Table): Table => t.run((g) => g.fire('monsterPhaseStart', { u: -1 }));
+  const four = (): Table => put(['A..B..W', '.......', '......E'], { A: hero(), B: hero(), W: wolf(), E: rival() }, { mode: 'pvpve' });
+  // 11587: "The next time a Hero in that party would suffer ice damage, that damage is negated."
+  it('one instance helps one Hero of the party once (11587)', () => {
+    const t = run(four(), 'A', [ICE]);
+    // The other party has nothing of it.
+    expect(cold(t, 'E')).toBe(3);
+    expect(cold(t, 'B')).toBe(0);
+    expect(cold(t, 'B')).toBe(3);
+    expect(cold(t, 'A')).toBe(3);
+    expect(t.s.parties[0]!.rules).toEqual([]);
+  });
+  it('lasts for the adventure, reads as a rule of each of them, and copies with the state', () => {
+    const t = run(four(), 'A', [ICE]);
+    t.round(); t.round();
+    expect(says(t, "count('allies', self, 9)", 'A')).toBe(1);
+    const was = cloneState(t.s);
+    expect(cold(t, 'A')).toBe(0);
+    expect(t.s.parties[0]!.rules).toHaveLength(0);
+    expect(was.parties[0]!.rules).toHaveLength(1);
+  });
+  it("'rival' is the other party, and a rule with an end leaves both of them", () => {
+    const t = run(four(), 'A', [{ op: 'grant', to: 'rival', until: 'roundEnd', rule: { name: 'Mocked', mods: [{ q: 'str', v: -1 }] } }]);
+    expect([says(t, 'self.STR', 'E'), says(t, 'self.STR', 'B')]).toEqual([-1, 0]);
+    t.round();
+    expect(says(t, 'self.STR', 'E')).toBe(0);
+    expect(t.s.parties[1]!.rules).toEqual([]);
+  });
+  it('is counted for each round, once for them all', () => {
+    const t = run(four(), 'A', [{ op: 'grant', to: 'party', until: 'adventure', rule: { name: 'Ward', mods: [{ q: 'immune', type: 'ice', once: 'round' }] } }]);
+    expect([cold(t, 'A'), cold(t, 'B')]).toEqual([0, 3]);
+    t.round();
+    expect([cold(t, 'B'), cold(t, 'A')]).toEqual([0, 3]);
+    run(t, 'B', [{ op: 'revoke', to: 'party', rule: 'Ward' }]);
+    t.round();
+    expect(cold(t, 'B')).toBe(3);
+  });
+  // 11418: "that party gains 3 x (2 + (4 x APL)) Coins and Advantage on its next Initiative roll."
+  it('Advantage on the next Initiative roll, and on no other (11418)', () => {
+    const t = run(put(['A..B..W'], { A: hero(), B: hero(), W: wolf() }), 'A', [{ op: 'grant', to: 'party', until: 'adventure', rule: { name: 'Tomb Guardian', mods: [{ q: 'custom', v: 1, if: "e('k') == 'initAdv'", once: 'next' }] } }]);
+    const roll = (...d: [number, number][]): unknown => { t.dice(...d).run((g) => g.push('initiative', {})); return t.evs('initiative').at(-1); };
+    expect(roll([20, 5], [20, 14])).toMatchObject({ r: 14, first: 'party' });
+    expect(roll([20, 5])).toMatchObject({ r: 5, first: 'monster' });
+    expect(t.left).toBe(0);
+  });
+  // 13216: "All Resting Monster groups become Awake at the start of the next Monster Phase."
+  const ALARM: Op[] = [{ op: 'grant', to: 'scenario', until: 'adventure', rule: { name: 'Alarm', on: [{ at: 'monsterPhaseStart', once: 'next', do: [{ op: 'wake', who: 'all' }] }] } }];
+  it('an effect waits for the start of the next Monster Phase (13216)', () => {
+    const t = put(['A..............................W'], { A: hero(), W: wolf({ asleep: true }) });
+    run(t, 'A', ALARM);
+    expect(t.s.groups[0].awake).toBe(false);
+    phase(t);
+    expect(t.s.groups[0].awake).toBe(true);
+    expect(t.s.global).toHaveLength(0);
+  });
+  // 11268: "On a 1, place one encounter within 1" of that chime at the start of the next Monster Phase."
+  it('it remembers a place and a number (11268)', () => {
+    const t = put(['A.....', '......', '......', '......', '......', '.....W'], { A: hero(), W: wolf() });
+    run(t, 'A', [{ op: 'object', how: 'place', kind: 'custom', key: 'chime', at: 't0' }], { sel: [{ sq: [t.sq(3, 3)] }] });
+    run(t, 'A', [{ op: 'grant', to: 'scenario', until: 'adventure', v: { at: "at('obj:chime')", n: 2 }, rule: { name: 'Jingle', on: [{ at: 'monsterPhaseStart', once: 'next', do: [{ op: 'arrive', key: 'chime', units: [{ m: 'mon.dire-wolf', n: "v('n')" }], at: 'v:at', within: 1 }] }] } }]);
+    run(t, 'A', [{ op: 'object', how: 'remove', of: 'obj:chime' }]);
+    phase(t);
+    const l = t.s.units.filter((u) => u.key === 'mon.dire-wolf' && u.at === 'in').slice(1);
+    expect(l).toHaveLength(2);
+  });
+  it('a misspelt holder is refused', () => {
+    expect(refused([{ op: 'grant', to: 'partty', rule: { name: 'X' } }])).toMatch(/partty/);
+    expect(refused([{ op: 'grant', to: 'scenario', rule: { name: 'X' } }])).toBeNull();
+  });
+});
+
+/* ------------------------------------------------- allegiance that changes */
+
+describe('allegiance that changes (scenarios.18)', () => {
+  const blow = (t: Table): string => buttons(t).find((x) => /^(attack|nat):/.test(x)) ?? 'no attack';
+  const rel = (t: Table, a: string, b: string): unknown[] => ['enemy', 'ally'].map((f) => says(t, `${f}(self, tgt)`, a, { tgt: t.id(b) }));
+  const phase = (t: Table): Table => t.run((g) => g.push('phase.monster', {}));
+  const starts = (t: Table): string[] => t.evs('act.start').map((e) => t.s.units[e.u!].name);
+  // 11597: "Until they become hostile, they do not activate, are not an enemy, and are ignored by other Monsters."
+  it('a peaceful Monster does not activate, does not wake, and is nobody\'s enemy (11597)', () => {
+    const t = put(['A.W....', '.......', '...V...'], { A: hero({ ap: 3, nat: [] }), W: wolf(), V: wolf({ group: 2, asleep: true }) });
+    run(t, 'A', [{ op: 'hostile', who: 'monsters()', to: 'none' }]);
+    run(t, 'A', [{ op: 'hostile', who: '$x', to: 'all' }], { names: { x: [t.id('W')] } });
+    expect([rel(t, 'A', 'V'), rel(t, 'W', 'V'), rel(t, 'W', 'A')]).toEqual([[false, false], [false, false], [true, false]]);
+    // Nobody wakes them by coming near.
+    t.start('A').move(3, 0).end();
+    expect(t.s.groups[1].awake).toBe(false);
+    run(t, 'A', [{ op: 'wake', who: 'all' }]);
+    phase(t);
+    expect(starts(t)).toEqual(['A', 'W']);
+  });
+  // "If any combatant attacks the Ice Wraith before they are pacified, then after that attack resolves the Ice Wraith becomes Awake and hostile and immediately makes one listed attack."
+  it('it may be attacked, and then its own rule answers (11597)', () => {
+    const r = rule('Frozen Watch', { on: [{ at: 'attackDone', who: 'any', if: 'atk.at(self) && !enemy(self, it)', once: 'adventure', do: [{ op: 'hostile', who: 'self', to: 'parties' }, { op: 'wake', who: 'self' }, { op: 'attack', who: 'self', at: 'nearest(enemies(self, 9))' }] }] });
+    const t = put(['AW.....'], { A: hero({ hp: 30 }), W: wolf({ hp: 40, asleep: true, rules: [r] }) });
+    run(t, 'A', [{ op: 'hostile', who: 'monsters()', to: 'none' }]);
+    t.start('A'); t.act(blow(t), 'W');
+    expect([t.s.groups[0].awake, rel(t, 'W', 'A')]).toEqual([true, [true, false]]);
+    expect(t.evs('attack').map((e) => t.s.units[e.u!].name)).toEqual(['A', 'W']);
+  });
+  // 11352: "The placed combatants are Awake and hostile to that party." R-237: neutral to the other, until it attacks them.
+  it('hostile to one party, and neutral to the other until it attacks them (11352, R-237)', () => {
+    const t = put(['A......', '.......', '.....E.'], { A: hero(), E: rival({ hp: 30 }) }, { mode: 'pvpve' });
+    run(t, 'A', [{ op: 'arrive', key: 'spirit', units: [{ m: 'mon.dire-wolf' }], at: 'self', within: 4, hostile: 'party' }], { sel: [] });
+    const w = t.s.units.find((u) => u.key === 'mon.dire-wolf')!;
+    const list = (): string[] => foes(t.s, t.s.units[w.id]).map((u) => u.name);
+    expect(w.at).toBe('in');
+    t.set((s) => { s.units[w.id].sq = t.sq(4, 2); });
+    // Beside the rival, and nobody is their enemy there.
+    expect(list()).toEqual([]);
+    expect(picks(t, w.name)).toEqual(['A']);
+    t.start('E'); t.act(blow(t), w.id);
+    expect(list()).toEqual(['E']);
+    expect(t.s.groups[0].mild).toBeUndefined();
+  });
+  // 14228: "the Cinder Lord becomes hostile to every combatant that is not a Party B Hero", and to all when a Party B Hero attacks them.
+  it('hostile to all except the Heroes of one party (14228, R-244)', () => {
+    const t = put(['A.W....', '..V....', '.E.....'], { A: hero(), E: rival({ hp: 30 }), W: wolf({ hp: 60 }), V: wolf({ group: 2 }) }, { mode: 'pvpve' });
+    run(t, 'A', [{ op: 'hostile', who: '$x', to: 'all', spare: 'rival' }], { names: { x: [t.id('W')] } });
+    expect([rel(t, 'W', 'A'), rel(t, 'W', 'V'), rel(t, 'W', 'E')]).toEqual([[true, false], [true, false], [false, false]]);
+    t.set((s) => { s.units[t.id('E')].kind = 'summon'; });
+    expect(rel(t, 'W', 'E')).toEqual([true, false]);
+    t.set((s) => { s.units[t.id('E')].kind = 'hero'; s.units[t.id('E')].sq = t.sq(3, 0); });
+    t.start('E'); t.act(blow(t), 'W');
+    expect(rel(t, 'W', 'E')).toEqual([true, false]);
+  });
+  // 13655: "the repairing party controls the Guardian for 2 full rounds ... the Guardian has 2 AP, activates during that party's Party Phase, retains their printed profile, and cannot carry, control, or score objectives.
+  // At the end of the second full round, the Guardian becomes hostile to all."
+  it('a party controls a Monster for two full rounds (13655)', () => {
+    const REPAIR: Op[] = [{ op: 'grant', to: '$x', until: 'adventure', v: { r: 'round + 2' }, rule: { name: 'Repaired', on: [
+      { at: 'roundStart', once: 'next', if: 'self.monster', do: [{ op: 'control', who: 'self', ap: 2 }] },
+      { at: 'roundEnd', if: "round == v('r')", do: [{ op: 'control', who: 'self', off: true }, { op: 'hostile', who: 'self', to: 'all' }] },
+    ] } }];
+    const t = put(['AW...V.'], { A: hero(), W: wolf(), V: wolf({ group: 2, hp: 50 }) });
+    run(t, 'A', REPAIR, { names: { x: [t.id('W')] } });
+    expect(rel(t, 'W', 'A')).toEqual([true, false]);
+    t.round();
+    expect([t.u('W').side, t.u('W').ap, rel(t, 'W', 'A'), rel(t, 'W', 'V')]).toEqual([0, 2, [false, true], [true, false]]);
+    t.start('W').move(4, 0);
+    expect(buttons(t).filter((x) => x.startsWith('interact'))).toEqual([]);
+    t.act(blow(t), 'V').end();
+    expect(t.evs('attack').at(-1)).toMatchObject({ u: t.id('W') });
+    t.round();
+    expect([t.u('W').side, t.u('W').ap]).toEqual([0, 2]);
+    t.round();
+    expect([t.u('W').side, t.u('W').kind, t.u('W').ap, rel(t, 'W', 'A'), rel(t, 'W', 'V')]).toEqual([2, 'monster', 0, [true, false], [true, false]]);
+  });
+  it('misspelt words are refused', () => {
+    expect(refused([{ op: 'hostile', who: 'self', to: 'nobody' }])).toMatch(/nobody/);
+    expect(refused([{ op: 'hostile', who: 'self', to: 'all', but: 'party' }])).toMatch(/but/);
+    expect(refused([{ op: 'arrive', units: [], hostile: 'us' }])).toMatch(/us/);
+    expect(refused([{ op: 'control', who: 'self', rounds: 2 }])).toMatch(/rounds/);
+    expect(refused([{ op: 'hostile', who: 'self', to: 'all', spare: 'rival' }, { op: 'control', who: 'self', off: true }])).toBeNull();
+  });
+});
+
+/* ------------------------------------------------------------------ waking */
+
+describe('waking Monster Groups (scenarios.17)', () => {
+  const up = (t: Table): boolean[] => t.s.groups.map((x) => x.awake);
+  const cave = (x: One = {}): Table => put(['.......W', 'A.......', '...V...U'], { A: hero(), W: wolf({ asleep: true, ...x }), V: wolf({ group: 2, asleep: true, lvl: 3, ...x }), U: wolf({ group: 3, asleep: true, ...x }) }, { apl: 5 });
+  // 11333: "All Resting Monster Groups within 10" immediately become Awake."
+  it('all within so many inches of a place (11333)', () => {
+    const t = cave();
+    run(t, 'A', [{ op: 'wake', who: 'all', r: 6, at: 'self' }]);
+    expect(up(t)).toEqual([false, true, false]);
+    run(t, 'A', [{ op: 'wake', who: 'all' }]);
+    expect(up(t)).toEqual([true, true, true]);
+  });
+  // 11451: "choose the nearest Resting Monster Group whose total LVL is no greater than half APL, minimum 1. That group becomes Awake. If no such group exists, place 1 Giant Centipede ... within 3" of the Geode."
+  const GEODE = (n: number): Op[] => [{ op: 'wake', who: 'nearest', at: 'self', maxLvl: 'max(1, apl / 2)', else: [{ op: 'arrive', key: 'geode', units: [{ m: 'mon.giant-centipede', n: `${n}` }], at: 'self', within: 3 }] }];
+  it('the nearest that is weak enough, and else something new (11451)', () => {
+    const lvl = D.profile('mon.dire-wolf').lvl;
+    const t = cave();
+    t.set((s) => { s.apl = 2 * lvl; });
+    // V is nearest and too strong. W and U: 7" away, both.
+    t.dice([2, 2]);
+    run(t, 'A', GEODE(1));
+    expect([up(t), t.left]).toEqual([[false, false, true], 0]);
+    run(t, 'A', GEODE(1)); run(t, 'A', GEODE(1));
+    expect(up(t)).toEqual([true, false, true, true]);
+    expect(t.s.units.filter((u) => u.key === 'mon.giant-centipede')).toHaveLength(1);
+  });
+  // 12812: "This wakes the Broken Saint Revenants if they are still Resting."
+  it('a Group by its name, and what a filter says of it (12812)', () => {
+    const t = cave();
+    t.set((s) => { s.groups[1].name = 'Revenants'; });
+    expect(['W', 'V'].map((x) => says(t, "self.inGroup('Revenants')", x))).toEqual([false, true]);
+    run(t, 'A', [{ op: 'wake', who: 'group:Revenants' }, { op: 'thp', to: '$woken', n: 2 }]);
+    expect(up(t)).toEqual([false, true, false]);
+    expect(['W', 'V'].map((x) => t.u(x).thp)).toEqual([0, 2]);
+  });
+  // 11537: "The Guardians begin Resting and become Awake only as described below." 11541: "They treat the combatant that caused the disturbance as their Primary Target until that target is no longer legal."
+  it('Guardians that only their own rule wakes (11537)', () => {
+    const r = rule('Ember Guardians', { mods: [{ q: 'noWake', if: "self.inGroup('Group 1')" }], on: [{ at: 'resolved', who: 'any', if: "atk.tag('explosion')", do: [{ op: 'wake', who: 'group:Group 1' }, { op: 'grant', to: '$woken', until: 'adventure', v: { u: 'it' }, rule: { name: 'Disturbed', mods: [{ q: 'priority', v: 9, if: "same(tgt, v('u'))" }] } }] }] });
+    const t = world(put(['A.....W', '.......', '....B.V'], { A: hero(), B: hero(), W: wolf({ asleep: true }), V: wolf({ group: 2, asleep: true }) }), r);
+    t.start('A').move(5, 0).end();
+    expect(up(t)).toEqual([false, true]);
+    // 7625: damage does not wake them either.
+    run(t, 'A', [{ op: 'damage', to: '$x', roll: '1', type: 'fire' }], { names: { x: [t.id('W')] } });
+    expect(up(t)).toEqual([false, true]);
+    t.run((g) => { const s = openSrc(g, { k: 'power', by: t.id('A'), ent: BLAST, name: 'Blast', harmful: true, tg: [], aff: [], v: { tags: ['explosion'], cells: [t.sq(0, 2)] } } as never); g.push('srcEnd', { sid: s.id }); });
+    expect(up(t)).toEqual([true, true]);
+    // B is nearer to V, and A made the noise.
+    expect(picks(t, 'W')).toEqual(['A']);
+  });
+  // 7626: "an Explosion ... occurs within 6""
+  it('an Explosion within 6" wakes a Resting Group, and a quiet Power does not (7626)', () => {
+    const t = put(['A............W......V'], { A: hero(), W: wolf({ asleep: true }), V: wolf({ group: 2, asleep: true }) });
+    const bang = (tags: string[]): void => { t.run((g) => { const s = openSrc(g, { k: 'power', by: t.id('A'), ent: BLAST, name: 'Blast', harmful: true, tg: [], aff: [], v: { tags, cells: [t.sq(10, 0)] } } as never); g.push('srcEnd', { sid: s.id }); }); };
+    bang(['heat']);
+    expect(up(t)).toEqual([false, false]);
+    bang(['explosion']);
+    expect(up(t)).toEqual([true, false]);
+  });
+  // 11241: "Each time a wake trigger from 9.4 other than suffering damage occurs, roll 1d6: the Guardian becomes Awake only on a 6. The Guardian becomes Awake immediately if they are touched, attacked, or damaged."
+  it('a sleeping Guardian wakes on a 6, once for each movement (11241, R-236)', () => {
+    const r = rule('Sleeping Guardian', { mods: [{ q: 'noWake', v: 6, if: "e('why') != 'damaged'" }] });
+    const den = (): Table => put(['A...............W', '................B'], { A: hero(), B: hero(), W: wolf({ asleep: true, rules: [r] }) }).set((s) => { s.units[1].sq = -1; s.units[1].at = 'reserve'; });
+    const t = den();
+    // Into sight within 12" (one die), and on to within 6" (another one). Then standing there costs no die.
+    t.start('A').dice([6, 5]).move(5, 0);
+    expect([up(t), t.left]).toEqual([[false], 0]);
+    t.dice([6, 3]).move(10, 0).end();
+    t.run((g) => { wakeCheck(g); });
+    expect([up(t), t.left]).toEqual([[false], 0]);
+    t.start('A').dice([6, 6]).move(11, 0);
+    expect(up(t)).toEqual([true]);
+    const x = den();
+    run(x, 'A', [{ op: 'damage', to: '$x', roll: '1', type: 'fire' }], { names: { x: [x.id('W')] } });
+    expect(up(x)).toEqual([true]);
+  });
+  it('misspelt words are refused', () => {
+    expect(refused([{ op: 'wake', who: 'nearst' }])).toMatch(/nearst/);
+    expect(refused([{ op: 'wake', who: 'nearest', maxLvl: '1', orElse: [] }])).toMatch(/orElse/);
+    expect(refused([{ op: 'wake', who: 'nearest', maxLvl: 'lvll' }])).toMatch(/lvll/);
+  });
+});
+
+/* ------------------------------------------ Monsters that a rule places */
+
+describe('Monsters that a rule places (scenarios.16)', () => {
+  const all = (t: Table, m: string): Unit[] => t.s.units.filter((u) => u.key === m && u.at === 'in');
+  const land = (climate: Climate, x: One = {}): Table => put(['A........', '.........', '.........', '.........', '.........'], { A: hero(), ...((x.who ?? {}) as Record<string, One>) }, { size: 1, apl: 2, ...x }).set((s) => { s.map = { ...s.map, climate }; });
+  // 11035: "Monsters placed by the same resolution form one Monster Group; when that Group is first formed, assign it the next available group number. Later Monsters placed by the same repeated scenario rule join that Group."
+  // "A named bestiary Monster placed this way yields 0 CV and no defeat reward unless the scenario explicitly grants one."
+  it('one Group for one rule, Awake, worth nothing unless the rule says so (11035)', () => {
+    const t = put(['A......W'], { A: hero(), W: wolf() });
+    const SEND = (key: string, x: Partial<Extract<Op, { op: 'arrive' }>> = {}): Op[] => [{ op: 'arrive', key, units: [{ m: 'mon.goblin', n: 2 }], at: 'self', within: 4, ...x }];
+    run(t, 'A', SEND('one')); run(t, 'A', SEND('one')); run(t, 'A', SEND('two', { awake: false, cv: true }));
+    expect(t.s.groups.map((x) => [x.n, x.units.length, x.awake])).toEqual([[1, 1, true], [2, 4, true], [3, 2, false]]);
+    expect(t.s.groups[1].units.map((i) => says(t, 'tgt.cv', 'A', { tgt: i }))).toEqual([0, 0, 0, 0]);
+    expect(says(t, 'tgt.cv', 'A', { tgt: t.s.groups[2].units[0] })).toBe(1);
+  });
+  // "If placed during or after a Monster Phase, it cannot activate until the next Monster Phase unless the placing rule explicitly says otherwise."
+  it('it waits for the next Monster Phase, unless the rule lets it act (11035)', () => {
+    for (const ready of [false, true]) {
+      const t = put(['A......W'], { A: hero({ hp: 90 }), W: wolf() }).set((s) => { s.phase = 'monster'; });
+      run(t, 'A', [{ op: 'arrive', units: [{ m: 'mon.goblin' }], at: 'self', within: 2, ...(ready ? { ready: true } : {}) }]);
+      expect(t.s.units.at(-1)!.acted).toBe(!ready);
+    }
+  });
+  // 11734: "The Ambushers are Awake and roll the base damage dice of their first attack with Advantage." 11838: "Their Blood Drain also inflicts Poisoned [d4] on a target that suffers damage from them."
+  it('what else the text says of them is granted to $arrived (11734, 11838)', () => {
+    const t = put(['A......'], { A: hero({ hp: 90 }) });
+    run(t, 'A', [{ op: 'arrive', units: [{ m: 'mon.goblin' }], at: 'self', within: 1 }, { op: 'grant', to: '$arrived', until: 'adventure', rule: { name: 'Ambush', mods: [{ q: 'dmgAdv', once: 'next' }] } }]);
+    const m = t.s.units.at(-1)!.id, hit = (): unknown => { t.run((g) => { g.push('activation', { u: m }); }); return t.evs('damage.roll').at(-1)!.adv; };
+    expect([hit(), hit()]).toEqual([['Ambush'], []]);
+  });
+  // 14593: "No more than 6 Minions placed by this ability may be on the battlefield at the same time, and this ability can place no more than 8 Minions during the adventure."
+  it('so many at once, and so many in all (14593)', () => {
+    const t = put(['A.........', '..........', '..........', '..........'], { A: hero() });
+    const MORE: Op[] = [{ op: 'arrive', key: 'bog', units: [{ m: 'mon.zombie', n: 4 }], at: 'self', within: 4, cap: 6, total: 8 }];
+    run(t, 'A', MORE); run(t, 'A', MORE);
+    expect(all(t, 'mon.zombie')).toHaveLength(6);
+    t.set((s) => { for (const u of s.units.filter((x) => x.key === 'mon.zombie').slice(0, 5)) u.at = 'dead'; });
+    run(t, 'A', MORE);
+    expect(all(t, 'mon.zombie')).toHaveLength(3);
+    // 13780 counts Monsters that are no Minions as well.
+    const x = run(put(['A.........', '..........', '..........', '..........'], { A: hero() }), 'A', [{ op: 'arrive', units: [{ m: 'mon.dire-wolf', n: 5 }], at: 'self', within: 4, cap: 4 }]);
+    expect(all(x, 'mon.dire-wolf')).toHaveLength(4);
+  });
+  // 12459, 13220, and 13456: "one additional Random Monster Group, generated by rolling once on the Greenmark Random Monster Table"
+  it('a Random Monster Group by one roll, and a new Group each time (12459, 13456)', () => {
+    const t = land('greenmark', { size: 2 }), ONE: Op[] = [{ op: 'arrive', random: true, at: 'self', within: 4, hostile: 'all' }];
+    // APL 2 with 2 Heroes: a 5 is 1 Satyr Reveler and 2 Goblins.
+    run(t.dice([10, 5]), 'A', ONE);
+    expect([all(t, 'mon.satyr-reveler').length, all(t, 'mon.goblin').length, t.left]).toEqual([1, 2, 0]);
+    run(t.dice([10, 5]), 'A', ONE);
+    expect(t.s.groups.map((x) => [x.units.length, x.hostileToAll])).toEqual([[3, true], [3, true]]);
+  });
+  // 11268: "place one Beast or Goblin encounter from the Greenmark Random Monster Table ... Use an encounter whose total LVL is no greater than half APL, minimum 1. If no such encounter is available, place 1 Dire Wolf instead."
+  it('an encounter that fits, and else what the rule names (11268, 11926)', () => {
+    const PLACE = (max: string): Op[] => [{ op: 'arrive', random: { types: 'beast goblin', maxLvl: max }, at: 'self', within: 4, else: [{ op: 'arrive', units: [{ m: 'mon.dire-wolf' }], at: 'self', within: 1, name: 'Else' }] }];
+    // APL 2 and 1 Hero: four of the ten encounters fit LVL 3, and the first of them is 3 Goblins.
+    const t = run(land('greenmark').dice([4, 1]), 'A', PLACE('3'));
+    expect([all(t, 'mon.goblin').length, t.s.units.length, t.left]).toEqual([3, 4, 0]);
+    const x = run(land('greenmark'), 'A', PLACE('max(1, apl / 2)'));
+    expect([x.s.groups.map((y) => y.name), x.s.units.length]).toEqual([['Else'], 2]);
+  });
+  it('a place that is not there places nothing, and misspelt words are refused', () => {
+    const t = run(put(['A......'], { A: hero() }), 'A', [{ op: 'arrive', units: [{ m: 'mon.goblin' }], at: 'obj:chime' }]);
+    expect(t.s.units).toHaveLength(1);
+    expect(refused([{ op: 'arrive', at: 'self' }])).toMatch(/brings/);
+    expect(refused([{ op: 'arrive', random: { lvl: 3 }, at: 'self' }])).toMatch(/lvl/);
+    expect(refused([{ op: 'arrive', units: [{ m: 'mon.goblin' }], at: 'self', else: [] }])).toMatch(/else/);
+  });
+});
+
+/* -------------------------------------------------------------- rewards */
+
+describe('rewards (scenarios.33)', () => {
+  const field = (o: One = {}): Table => put(['AB.......', '.........', '........F'], { A: hero(), B: hero(), F: rival() }, { apl: 3, ...o });
+  const held = (t: Table): { coins: number; items: string[] }[] => t.s.objs.filter((o) => !o.gone && o.kind === 'loot' && o.held === t.id('A')).map((o) => ({ coins: Number(o.x!.coins), items: (o.x!.items as unknown as { e: string; q: number }[]).map((i) => `${i.q} ${i.e}`) }));
+  const got = (t: Table, side = 0): string[] => t.s.parties[side]!.coins.flatMap((c) => (c.items ?? []) as unknown as { e: string; q: number }[]).map((i) => `${i.q} ${i.e}`);
+  // 11570: "The chest yields 1 Treasure roll and one roll on the Tier 1 Scrolls (1d2: 1 = Arcane, 2 = Divine)."
+  it('a roll on a table that the text names (11570)', () => {
+    const t = run(field().dice([2, 2], [20, 1]), 'A', [{ op: 'treasure', table: 'scrolls', tier: 1 }]);
+    expect(t.left).toBe(0);
+    expect(got(t)).toHaveLength(1);
+    expect(got(t)[0]).toMatch(/^1 scr\./);
+    expect(t.s.parties[0]!.coins[0].n).toBe(0);
+  });
+  // 14068: "On a 2, roll once on the Special Items group matching the current treasure tier. At Tier 1, use Tier 2 Special Items; at Tier 5, use Tier 4 Special Items."
+  it('the tier of the adventure, and the highest one that has such a table (14068)', () => {
+    const HOARD: Op[] = [{ op: 'treasure', table: 'special-items', tier: 'max(2, (apl + 1) / 2)' }];
+    for (const apl of [1, 3, 5, 8, 10]) {
+      const t = run(field({ apl }).dice([6, 1]), 'A', HOARD);
+      expect([apl, got(t).length, t.left]).toEqual([apl, 1, 0]);
+    }
+    // APL 9 is Tier 5, and there are no Tier 5 Scrolls: those of Tier 3 are the last.
+    expect(run(field({ apl: 9 }).dice([2, 1], [20, 1]), 'A', [{ op: 'treasure', table: 'scrolls' }]).evs('note').some((e) => /^Tier 3 Scrolls/.test(e.text))).toBe(true);
+  });
+  // 13454: "resolve its Treasure rolls and place their rewards, together with any other revealed contents, with the Hero as carried loot. Coins, Potions, and Scrolls from these Chests are not banked until that Hero escapes."
+  it('carried loot, in competitive play too, and otherwise the party has it at once (13454, 13726)', () => {
+    const LOOT = (carried?: boolean): Op[] => [{ op: 'treasure', table: 'potions', tier: 1, ...(carried ? { carried } : {}) }, { op: 'coins', n: '3 * coin', ...(carried ? { carried } : {}) }];
+    const t = run(field().dice([20, 1]), 'A', LOOT(true)), at = run(field().dice([20, 1]), 'A', LOOT());
+    expect(held(t)).toEqual([{ coins: 0, items: [expect.stringMatching(/^1 pot\./)] }, { coins: 3 * (2 + 4 * 3), items: [] }]);
+    expect(coins(t)).toBe(0);
+    expect([held(at), coins(at), got(at).length]).toEqual([[], 3 * (2 + 4 * 3), 1]);
+    // In solo play a Treasure roll has to be carried out (3456), whatever the rule says.
+    expect(held(run(field({ mode: 'pve' }).dice([20, 1]), 'A', [{ op: 'treasure', table: 'potions', tier: 1 }]))).toHaveLength(1);
+    // The Hero leaves with it, or falls and drops it.
+    t.set((s) => { s.units[t.id('A')].hp = 1; });
+    t.dice([20, 20]);
+    run(t, 'F', [{ op: 'damage', to: '$x', roll: '30', type: 'fire' }], { names: { x: [t.id('A')] } });
+    expect(held(t)).toEqual([]);
+    expect(coins(t)).toBe(0);
+  });
+  // A rule of the whole battle belongs to nobody, so the finder is whom the event concerns.
+  it('a rule of the battle gives to the Hero that the event is about (13454)', () => {
+    const r = rule('Chest', { on: [{ at: 'castDone', who: 'any', do: [{ op: 'treasure', table: 'potions', tier: 1 }, { op: 'coins', n: '1 * coin', carried: true }] }] });
+    const t = world(field(), r).dice([20, 4]);
+    t.run((g) => { g.fire('castDone', { u: t.id('F'), e: {} }); });
+    expect([got(t, 0).length, got(t, 1).length]).toEqual([0, 1]);
+    expect(t.s.objs.find((o) => o.kind === 'loot')!.held).toBe(t.id('F'));
+  });
+  // 11326 (Sealed Sarcophagus Chamber) and 11609: a Silvered Dagger, a Masterwork Dagger. 11917: "and one mundane weapon."
+  it('an item with a quality, and a weapon of the Hero\'s choice (11322, 11609, 11917)', () => {
+    const SILVER: Op[] = [{ op: 'item', to: 'self', e: 'wpn.dagger', qual: ['qual.w.silvered'] }];
+    const t = run(run(run(field(), 'A', [{ op: 'item', to: 'self', e: 'wpn.dagger' }]), 'A', SILVER), 'A', SILVER);
+    expect(t.u('A').items.filter((i) => i.e === 'wpn.dagger').map((i) => [i.q, i.qual])).toEqual([[1, undefined], [2, ['qual.w.silvered']]]);
+    t.stop = true;
+    run(t, 'A', [{ op: 'item', to: 'self', e: 'wpn.*' }]);
+    const l = t.ask!.options.map((x) => x.id);
+    expect([l.includes('wpn.mace'), l.includes('wpn.unarmed-combat'), l.every((x) => x.startsWith('wpn.'))]).toEqual([true, false, true]);
+    t.answer('wpn.mace');
+    expect(t.u('A').items.some((i) => i.e === 'wpn.mace')).toBe(true);
+    // A second Potion joins the first, and one that is used up is gone.
+    const p = field(), HEAL = 'pot.t1.healing-potion', n = (): number => p.u('A').items.filter((i) => i.e === HEAL).reduce((m, i) => m + i.q, 0);
+    for (let i = 0; i < 2; i++) run(p, 'A', [{ op: 'item', to: 'self', e: HEAL }]);
+    expect(p.u('A').items.filter((i) => i.e === HEAL)).toHaveLength(1);
+    run(p, 'A', [{ op: 'item', to: 'self', e: HEAL, take: true }]);
+    expect(n()).toBe(1);
+  });
+  it('misspelt words are refused', () => {
+    expect(refused([{ op: 'treasure', table: 'scroll' }])).toMatch(/scroll/);
+    expect(refused([{ op: 'treasure', carry: true }])).toMatch(/carry/);
+    expect(refused([{ op: 'coins', n: 1, carried: true, banked: true }])).toMatch(/banked/);
+    expect(refused([{ op: 'item', to: 'self', e: 'wpn.dagger', quality: 'silvered' }])).toMatch(/quality/);
+  });
+});
+
+/* ------------------------------------------ the battle of a scenario */
+
+describe('the battle of a scenario (scenarios.10, .41, .42)', () => {
+  const field = (def: Partial<ScenarioDef> = {}, x: One = {}): Table => {
+    const d: ScenarioDef = { id: 'scn.voc', rounds: 8, deploy: { zones: ['a', 'b'], word: 'edge' }, judge: { done: () => false, out: 'one', tie: () => 0 }, ...def };
+    SCN.scenarios.set(d.id, d);
+    return put(['.........', 'A..B.....', '.........', '....F...G', '.........'], { A: hero(), B: hero(), F: rival({ hp: 1 }), G: rival({ hp: 1 }) }, x).set((s) => { s.opts.scenario = d.id; s.map = { ...s.map, id: 'voc' }; });
+  };
+  afterEach(() => { SCN.scenarios.delete('scn.voc'); });
+  const fell = (t: Table, ...l: string[]): Table => t.set((s) => { for (const k of l) { s.units[t.id(k)].hp = 0; s.units[t.id(k)].at = 'dead'; } });
+  const leave = (t: Table, who: string): string[] => legal.actions(t.s, t.id(who)).filter((a) => a.id.startsWith('leave') && !a.no).map((a) => a.id);
+  // 12616: "The adventure ends after Round 8, when all surviving Heroes from at least one party have escaped, or when all Heroes are defeated."
+  it('one fallen party does not end it: the other goes on, unless the scenario says otherwise (11019, scenarios.41, R-222)', () => {
+    const fall = (def?: Partial<ScenarioDef>): string => { const t = fell(field(def), 'F', 'G'); t.run((g) => { g.push('fallen', { gone: true }); }); return t.s.phase; };
+    expect(fall()).not.toBe('over');
+    expect(fall({ judge: { done: () => false, out: 'one', tie: () => 0, ends: (j) => (j.gone(1) ? 'The other party has fallen.' : null) } })).toBe('over');
+    // 14762: a battle without a scenario of its own does end.
+    const t = fell(put(['A...F'], { A: hero(), F: rival() }), 'F');
+    t.run((g) => { g.push('fallen', { gone: true }); });
+    expect(t.s.phase).toBe('over');
+  });
+  // 11023: "A Hero carrying it extracts it by leaving through a legal extraction edge ..." 11481: "Place a Tunnel Exit (1") on a battlefield edge."
+  it('an exit is an object that a rule opens, closes, and gives to one party (11023, 13117, scenarios.10)', () => {
+    const t = field();
+    expect(leave(t.start('A'), 'A')).toEqual([]);
+    run(t, 'A', [{ op: 'object', how: 'place', key: 'tunnel', kind: 'exit', name: 'Tunnel Exit', at: 'self', x: { exit: 1 }, pass: true }]);
+    expect(leave(t, 'A')).toContain('leave');
+    // Shut, and then open to the other party alone.
+    run(t, 'A', [{ op: 'object', how: 'set', of: 'obj:tunnel', x: { exit: 0 } }]);
+    expect(leave(t, 'A')).toEqual([]);
+    run(t, 'A', [{ op: 'object', how: 'set', of: 'obj:tunnel', x: { exit: 1, side: 1 } }]);
+    expect(leave(t, 'A')).toEqual([]);
+    run(t, 'A', [{ op: 'object', how: 'set', of: 'obj:tunnel', x: { side: 0 } }]);
+    // What the Hero carries is extracted with them, and the hook tells which.
+    run(t, 'A', [{ op: 'object', how: 'place', key: 'idol', kind: 'objective', name: 'Idol', at: 'self', carry: true, cv: 5 }, { op: 'object', how: 'take', of: 'obj:idol' }]);
+    t.act('leave', { sq: [t.sq(0, 1)] });
+    expect(t.u('A').at).toBe('escaped');
+    const o = t.s.objs.find((x) => x.key === 'idol')!;
+    expect([o.gone, o.owner, t.evs('extract').length]).toEqual([true, 0, 1]);
+  });
+  // 14762: "Treat any choice or roll a scenario assigns to the party that lost the Setup Roll-off as an opposing-party choice or roll."
+  it('the party that won or lost the Setup Roll-off, both in turn, or nobody (scenarios.42)', () => {
+    const t0 = (x: string): Uid => field().id(x), who = (side: string): Uid[] => {
+      const t = field().set((s) => { s.scen.winner = 1; s.parties[0]!.leader = t0('A'); s.parties[1]!.leader = t0('F'); });
+      run(t, '', [{ op: 'party', side, do: [{ op: 'thp', to: 'self', n: 2 }], else: [{ op: 'thp', to: 'heroes()', n: 1 }] }]);
+      return t.s.units.filter((u) => u.thp === 2).map((u) => u.id);
+    };
+    expect([who('winner'), who('loser'), who('each'), who('-1')]).toEqual([[t0('F')], [t0('A')], [t0('A'), t0('F')], []]);
+  });
+  // 11496: "When the hidden Monster is defeated, place a Chest yielding 1 Treasure roll in their space." 11325: "1 Treasure roll with Disadvantage and one Silvered Dagger".
+  it('a Chest that a rule places is opened like any other (11496, scenarios.42)', () => {
+    const r = rule('False Coins', { on: [{ at: 'zeroAfter', who: 'any', do: [{ op: 'object', how: 'place', key: 'coins', kind: 'chest', name: 'Chest', at: 'it', rule: 'core.chest', x: { n: 1 } }] }] });
+    const t = world(field(), r);
+    t.run((g) => { g.fire('zeroAfter', { u: t.id('B'), e: {} }); });
+    fell(t, 'B').start('A').move(2, 1);
+    t.act(on(t, 'coins'));
+    expect(t.evs('note').filter((e) => e.k === 'treasure')).toHaveLength(1);
+    expect(t.s.objs.find((o) => o.key === 'coins')!.gone).toBe(true);
   });
 });

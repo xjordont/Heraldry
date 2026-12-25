@@ -10,7 +10,7 @@ import { whatOf } from './facts.ts';
 import { areaDirs, areaOrigins, areaWays, bandsFlat, canPlace, cellsOf, inMelee, lineCells, type Placement, type Shape } from './geom.ts';
 import { objsOf } from './object.ts';
 import { asks, best, flag, hasCond, span } from './query.ts';
-import { asker, cells, count, dist, distTo, G2, lineTo, losToSq, occ, on, reaches, terrainCells, unitsAt, unseen, view, within, area, zoneCells } from './space.ts';
+import { adj, asker, cells, count, dist, distTo, fallen, G2, lineTo, losToSq, occ, on, reaches, terrainCells, unitsAt, unseen, view, within, area, zoneCells } from './space.ts';
 import { human, isAlly, isEnemy, isFoe, meleeReach } from './unit.ts';
 import { TAG, T_BLOCKING, T_IMPASSABLE, type Choice, type Half, type Obj, type Sel, type SizeCode, type Sq, type Src, type State, type TargetSpec, type Uid, type Unit } from './types.ts';
 
@@ -80,24 +80,26 @@ function whoNo(s: State, u: Unit | undefined, t: TargetSpec, c: Ctx, x: Unit, ch
   if (!relation(s, u, x, t.who)) return t.who === 'enemy' ? 'Not an enemy.' : t.who === 'ally' || t.who === 'allyOrSelf' ? 'Not an ally.' : 'Not a legal target.';
   if (x.x?.inert || (x.still && !hurts(t, c))) return 'It cannot be chosen.';
   const c1 = { ...after(c, chosen), tgt: x.id, it: x.id };
-  const about = asks(s, 'untargetable') ? effectOf(c.ent) : undefined;
-  if (t.t === 'unit' && !t.unseen) { const no = unseen(s, u, x, null, about); if (no) return no; }
+  // Who has died is measured by the space where they fell. Nothing hides them there.
+  const dead = t.who === 'corpse', b = dead ? fallen(s, x) : x;
+  const about = !dead && asks(s, 'untargetable') ? effectOf(c.ent) : undefined;
+  if (t.t === 'unit' && !t.unseen && !dead) { const no = unseen(s, u, x, null, about); if (no) return no; }
   if (about && !isEnemy(s, u, x) && flag(s, 'untargetable', x.id, { by: u.id, tgt: u.id, e: { kind: x.id === u.id ? 'self' : 'ally', ...about } })) return x.id === u.id ? 'You cannot be chosen for it.' : 'Allies cannot choose them.';
   if (x.id !== u.id) {
     const r = rangeOfSpec(s, u, t, c);
-    if (r === 'melee') { if (!reaches(s, u, x, Math.max(1, meleeReach(s, u)))) return 'Out of reach.'; } else if (r !== null || t.los !== false) {
-      if (r !== null && dist(s, u, x) > r) return 'Out of range.';
-      if (t.los !== false && t.range !== 'global') { const v = view(s, u, x, r ?? 999); if (!v.ok) return v.why; }
+    if (r === 'melee') { if (dead ? !adj(s, u, b) : !reaches(s, u, x, Math.max(1, meleeReach(s, u)))) return 'Out of reach.'; } else if (r !== null || t.los !== false) {
+      if (r !== null && dist(s, u, b) > r) return 'Out of range.';
+      if (dead) { if (t.los !== false && t.range !== 'global' && !losToSq(s, u, x.sq, r ?? 999)) return 'No Line of Sight.'; } else if (t.los !== false && t.range !== 'global') { const v = view(s, u, x, r ?? 999); if (!v.ok) return v.why; }
     }
     const seal = sealed(s, c);
-    if (seal) { const v = t.los === false || t.range === 'global' ? null : view(s, u, x, typeof r === 'number' ? r : 999); if (barred(s, seal, cells(s, x), v ? [v.from, v.to] : null)) return 'No magic works there.'; }
+    if (seal) { const v = dead || t.los === false || t.range === 'global' ? null : view(s, u, x, typeof r === 'number' ? r : 999); if (barred(s, seal, cells(s, x), v ? [v.from, v.to] : null)) return 'No magic works there.'; }
   }
   if (t.attack) { const no = WAYS.no(s, u, x, t.attack, c.own); if (no) return no; }
   if (t.near && t.near[0] < chosen.length) {
-    const k = chosen[t.near[0]], b = spotAt(s, k);
-    if (!b) return EARLIER;
+    const k = chosen[t.near[0]], a = spotAt(s, k);
+    if (!a) return EARLIER;
     if (k.u?.includes(x.id)) return 'Already chosen.';
-    if (dist(s, b, x) > num(t.near[1], lookCtx(s, c)) * 2) return 'Too far from the first choice.';
+    if (dist(s, a, b) > num(t.near[1], lookCtx(s, c)) * 2) return 'Too far from the first choice.';
   }
   if (t.if && !compile(t.if)(lookCtx(s, c1))) return 'It does not qualify.';
   return null;
@@ -210,8 +212,12 @@ export function middle(s: State, sh: Shape | null, at: Sq, rot = 0): [Sq, Sq, Si
   if (sh && 'rect' in sh && sh.rect[0] % 2 === 0 && sh.rect[1] % 2 === 0) { const w = s.map.w, x = (at % w) - (rot & 1), y = ((at / w) | 0) - ((rot >> 1) & 1); if (x >= 0 && y >= 0 && x + 1 < w && y + 1 < s.map.h) return [at, y * w + x, 2]; }
   return [at, at, 1];
 }
-/** Squares that give an area its direction from `at`. A wall runs in one of 8, and it must fit. */
-export const dirChoices = (s: State, at: Sq, sh: Shape, o?: { u: Unit; t: TargetSpec; c: Ctx; chosen: Sel[] }): Sq[] => ('wall' in sh || (o && bound(o.t)) ? areaWays(G2(s), sh, at).filter((w) => !o || layNo(s, o.u, o.t, w.cells, o.c, o.chosen) === null).map((w) => w.place.dir!) : areaDirs(G2(s), at, 'cone' in sh ? Math.max(3, sh.cone) : 'line' in sh ? Math.min(12, Math.max(3, sh.line[0])) : 3));
+/** Squares that give an area its direction from `at`: one for each different way to lay it (R-251). A wall runs in one of 8, and it must fit. Where nothing can be covered, one way is as good as another. */
+export function dirChoices(s: State, at: Sq, sh: Shape, o?: { u: Unit; t: TargetSpec; c: Ctx; chosen: Sel[] }): Sq[] {
+  const g = G2(s), fast = !!o && bound(o.t), own = !!o && selfOrigin(o.t, sh) && on(o.u);
+  const l = areaWays(g, sh, at, own ? { self: { sq: o.u.sq, sz: o.u.sz }, z: o.u.z } : {}).filter((w) => !fast || layNo(s, o.u, o.t, w.cells, o.c, o.chosen) === null).map((w) => w.place.dir!);
+  return l.length || fast || 'wall' in sh ? l : areaDirs(g, at, 1);
+}
 
 /** Why a set of choices is not legal, or null. */
 export function selNo(s: State, u: Unit, specs: TargetSpec[], sels: Sel[], c: Ctx): string | null {
@@ -285,6 +291,7 @@ export function selAny(s: State, u: Unit, specs: TargetSpec[], c: Ctx, sels: Sel
   }
 }
 TARGETS.any = (g, u, specs, c) => selAny(g.s, u, specs as TargetSpec[], c);
+TARGETS.who = resolveWho;
 
 /* ------------------------------------------------------------------- who */
 
@@ -358,6 +365,7 @@ export function spotOf(p: Spot, c: ECtx, o: { ref?: Uid; g?: G; settle?: Settle 
       for (const x of c.sel ?? []) { if (x?.sq?.length) return placeAt(x.sq[0]); if (x?.at !== undefined) return placeAt(x.at); }
       return -1;
     }
+    case 'v': { const v = c.v?.[p.n]; return v === undefined || v < 0 ? -1 : placeAt(sqOf(v)); }
     case 'centre': return placeAt((s.map.h >> 1) * s.map.w + (s.map.w >> 1));
     case 'obj': {
       if (p.key === undefined) return whereObj(s, s.objs.find((x) => x.id === c.names?.obj));
@@ -419,7 +427,7 @@ export const AUTO = {
       if (!l.length) return null;
       const q = AUTO.square(g, u, l, why), sh = shapeOf(g.s, t, c);
       if (t.t !== 'area') out.push({ sq: [q] });
-      else if (sh && needsDir(sh)) { const d = dirChoices(g.s, q, sh); out.push({ at: q, dir: AUTO.square(g, u, d, why) }); } else out.push({ at: q });
+      else if (sh && needsDir(sh)) { const d = dirChoices(g.s, q, sh, { u, t, c, chosen: out }); out.push({ at: q, dir: AUTO.square(g, u, d, why) }); } else out.push({ at: q });
     }
     return out;
   },
@@ -432,9 +440,10 @@ defOps({
     if (f.step === 1) { const a = take(f); return g.pop(a && !Array.isArray(a) && a.k === 'sel' ? a.sel : null); }
     if (!specs.some((t) => needsChoice(s, t, c))) return g.pop(specs.map(() => ({})));
     if (!selAny(s, u, specs, c)) return g.pop(null);
-    if (!human(u.side)) return g.pop(AUTO.sel(g, u, specs, c, f.v.title ?? 'choice'));
+    const side = f.v.ask === undefined ? u.side : s.units[f.v.ask].side;
+    if (!human(side)) return g.pop(AUTO.sel(g, u, specs, c, f.v.title ?? 'choice'));
     f.step = 1;
-    g.ask(u.side, 'pick', u.id, f.v.title ?? 'Choose', f.v.may ? [{ id: 'no', label: 'Do not' }] : [], { domain: 'sel', ent: f.v.ent, min: 0, ctx: { specs, c, sid: c.src } });
+    g.ask(side, 'pick', u.id, f.v.title ?? 'Choose', f.v.may ? [{ id: 'no', label: 'Do not' }] : [], { domain: 'sel', ent: f.v.ent, min: 0, ctx: { specs, c, sid: c.src } });
   },
 });
 export const needsChoice = (s: State, t: TargetSpec, c: Ctx): boolean => !(t.t === 'self' || (t.t === 'area' && !!t.shape && 'aura' in shapeOf(s, t, c)!));

@@ -13,17 +13,18 @@ export type Term =
 export interface Whom { text: string; l: Term[] }
 export type Spot =
   | { k: 'who'; w: Whom } | { k: 'here'; w: Whom } | { k: 'point' } | { k: 'centre' } | { k: 'edge'; random: boolean }
-  | { k: 'obj'; key?: string } | { k: 'mark'; id: string } | { k: 'terrain'; name: string };
+  | { k: 'obj'; key?: string } | { k: 'mark'; id: string } | { k: 'terrain'; name: string } | { k: 'v'; n: string };
 
 /**
  * Who counts in a query. Those of EVERYONE can also be asked without a centre. A Knocked Out Hero is still an enemy, an ally, and a Hero (461, 1791).
  * `enemiesUp`, `alliesUp`, and `heroesUp` leave them out, for a text that asks for somebody who can fight, such as one who engages.
+ * Two groups are not on the battlefield: `held(self)`, whom a Monster has swallowed, and `deadAllies(self)`, the Heroes of that side who have died, measured to where they fell.
  */
-export const KINDS: ReadonlySet<string> = new Set(['enemies', 'enemiesUp', 'allies', 'alliesUp', 'alliesOrSelf', 'others', 'koAllies', 'heroes', 'heroesUp', 'monsters', 'any', 'all']);
+export const KINDS: ReadonlySet<string> = new Set(['enemies', 'enemiesUp', 'allies', 'alliesUp', 'alliesOrSelf', 'others', 'koAllies', 'heroes', 'heroesUp', 'monsters', 'any', 'all', 'held', 'deadAllies']);
 const EVERYONE: ReadonlySet<string> = new Set(['heroes', 'heroesUp', 'monsters', 'any', 'all']);
 
 /** Splits at a sign that is in no bracket and no quotation. */
-function split(text: string, at: string): string[] {
+export function split(text: string, at: string): string[] {
   const out: string[] = [];
   let depth = 0, quote = false, cur = '';
   for (const ch of text) {
@@ -90,13 +91,14 @@ function spot(text: string): Spot {
   if (text === 'point' || text === 'sq') return { k: 'point' };
   if (text === 'centre') return { k: text };
   if (text === 'obj') return { k: 'obj' };
-  const m = /^(obj|mark|edge|terrain|sq):(.+)$/.exec(text);
+  const m = /^(obj|mark|edge|terrain|sq|v):(.+)$/.exec(text);
   if (!m) return { k: 'who', w: parseWho(text) };
   switch (m[1]) {
     case 'obj': return { k: 'obj', key: m[2] };
     case 'mark': return { k: 'mark', id: m[2] };
     case 'terrain': return { k: 'terrain', name: m[2] };
     case 'sq': return { k: 'here', w: parseWho(m[2]) };
+    case 'v': return { k: 'v', n: m[2] };
     default: if (m[2] !== 'nearest' && m[2] !== 'random') throw new Error(`Unknown edge "${text}"`); return { k: 'edge', random: m[2] === 'random' };
   }
 }

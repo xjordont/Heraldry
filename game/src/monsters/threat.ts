@@ -13,7 +13,7 @@ import { adj, G2 } from '../engine/space.ts';
 import { lookCtx, resolveWho } from '../engine/target.ts';
 import { num, test } from '../engine/expr.ts';
 import { G } from '../engine/core.ts';
-import { helpless } from '../engine/unit.ts';
+import { helpless, steered } from '../engine/unit.ts';
 import type { PathStep, Sq, State, Uid, Unit } from '../engine/types.ts';
 import { charged, decide, legs, lookAt, named, rechargeOf, stepsOf, strikeArgs, swing, uses, approachGoes, type Look } from './plan.ts';
 import { engagedAt, type Go } from './route.ts';
@@ -63,7 +63,7 @@ export function peek(s: State, moved?: { u: Uid; sq: Sq; z?: number }): State {
  */
 export function threat(s: State, moved?: { u: Uid; sq: Sq; z?: number }, full = false): ThreatView {
   const t = peek(s, moved), list: Intent[] = [], on: ThreatView['on'] = {};
-  for (const u of t.units) if (u.kind === 'monster' && u.at === 'in' && u.hp > 0 && u.mon && t.groups[u.group - 1]?.awake !== false && !helpless(t, u)) list.push(intent(t, u, full));
+  for (const u of t.units) if (u.kind === 'monster' && u.at === 'in' && u.hp > 0 && u.mon && t.groups[u.group - 1]?.awake !== false && !helpless(t, u) && !steered(t, u, 'attacks', true)) list.push(intent(t, u, full));
   for (const i of list) for (const k of i.all) {
     const x = (on[k] ??= { n: 0, maybe: 0, avg: 0 });
     if (i.sure) x.n++; else x.maybe++;

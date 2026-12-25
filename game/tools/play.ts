@@ -4,19 +4,27 @@ import type { Db } from '../src/data/load.ts';
 import { cloneState } from '../src/engine/clone.ts';
 import { step } from '../src/engine/index.ts';
 import type { Ask, Decision, GameOptions, State } from '../src/engine/types.ts';
+import { beginner } from '../src/rival/beginner.ts';
+import { scripted } from '../src/rival/scripted.ts';
 import { fingerprint, invariants, soundness } from './invariants.ts';
 import { newGame } from './load.ts';
 
 export type Bot = (s: State, q: Ask, pick: (n: number) => number) => Decision;
 /** Anything legal, but it often follows what the scenario suggests. */
 export const randomBot: Bot = (s, q, pick) => (q.ctx.suggest !== undefined && pick(2) ? { n: q.n, pick: [q.ctx.suggest] } : randomAnswer(s, q, pick));
+/** The players by name. 'scripted' plays both sides, and 'scripted:beginner' the first party against the second. */
+export const BOTS: Record<string, Bot> = { random: randomBot, beginner, scripted };
+export function botOf(name: string): Bot {
+  const l = name.split(':').map((x) => { const b = BOTS[x]; if (!b) throw new Error(`No player is called "${x}". There are: ${Object.keys(BOTS).join(', ')}`); return b; });
+  return l.length < 2 ? l[0] : (s, q, pick) => l[q.side === 1 ? 1 : 0](s, q, pick);
+}
 export interface Game { seed: number; scenario: string; mode?: GameOptions['mode']; size?: number; variants?: string[]; bot?: string }
 export interface Result { seed: number; scenario: string; mode: string; size: number; ok: boolean; steps: number; acts: number; rounds: number; ms: number; end?: string; winner?: number; grade?: string; print?: string; bad?: string[] }
 export interface Watch { every?: number; replay?: boolean; most?: number; bot?: Bot; see?: (s: State, d: Decision, next: State) => void }
 
 /** Plays to the end. A crash, a stall, an illegal state, or a replay that differs comes back as `bad`. */
 export function play(db: Db, o: Game, w: Watch = {}): Result {
-  const t0 = performance.now(), pick = picker(o.seed * 2654435761), bot = w.bot ?? randomBot, every = w.every ?? 1, log: Decision[] = [];
+  const t0 = performance.now(), pick = picker(o.seed * 2654435761), bot = w.bot ?? (o.bot ? botOf(o.bot) : randomBot), every = w.every ?? 1, log: Decision[] = [];
   const out: Result = { seed: o.seed, scenario: o.scenario, mode: o.mode ?? 'pvpve', size: o.size ?? 2, ok: false, steps: 0, acts: 0, rounds: 0, ms: 0 };
   let s: State | null = null;
   const bad = (l: string[]): Result => { out.bad = l.slice(0, 5); out.ms = Math.round(performance.now() - t0); if (s) { out.steps = log.length; out.rounds = s.round; } return out; };

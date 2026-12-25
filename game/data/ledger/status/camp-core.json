@@ -1,0 +1,306 @@
+[
+ {
+  "id": "rule.11-1-2",
+  "status": "tested",
+  "tests": [
+   "rule.11-1-2 (15067): a Roster of up to 8, an Active Party of up to 4, and the Bench is eve"
+  ],
+  "implementedBy": "camp-core author"
+ },
+ {
+  "id": "rule.11-1-3",
+  "status": "tested",
+  "tests": [
+   "rule.11-1-3 (15077): each party makes its Heroes, records its Treasury and Storage, and co"
+  ],
+  "implementedBy": "camp-core author"
+ },
+ {
+  "id": "rule.11-1-3.starting-roster",
+  "status": "tested",
+  "tests": [
+   "rule.11-1-3.starting-roster (15081): 4 Heroes at Level 1, one rare ancestry at most, an em"
+  ],
+  "implementedBy": "camp-core author"
+ },
+ {
+  "id": "rule.11-1-3.starting-treasury-and-storage",
+  "status": "tested",
+  "tests": [
+   "rule.11-1-3.starting-treasury-and-storage (15091): every starting coin with its source, an"
+  ],
+  "implementedBy": "camp-core author",
+  "ruling": "2042: starting coins cannot be spent before the first Town Phase, so the builder's quick Hero keeps the starting package as printed."
+ },
+ {
+  "id": "rule.11-1-3.no-starting-hirelings-or-summons",
+  "status": "tested",
+  "tests": [
+   "rule.11-1-3.no-starting-hirelings-or-summons (15099): 0 Hirelings, and none on the field i"
+  ],
+  "implementedBy": "camp-core author"
+ },
+ {
+  "id": "rule.11-1-3.starting-stronghold",
+  "status": "tested",
+  "tests": [
+   "rule.11-1-3.starting-stronghold (15105): no Component at the start"
+  ],
+  "implementedBy": "camp-core author"
+ },
+ {
+  "id": "rule.11-1-3.solo-and-cooperative-campaigns",
+  "status": "tested",
+  "tests": [
+   "rule.11-1-3.solo-and-cooperative-campaigns (15137): 1 to 4 Heroes at Level 1, 3 when nobod"
+  ],
+  "implementedBy": "camp-core author"
+ },
+ {
+  "id": "rule.11-1-3.matched-play-parity",
+  "status": "tested",
+  "tests": [
+   "rule.11-1-3.matched-play-parity (15141): both sides begin alike, and random creation gives"
+  ],
+  "implementedBy": "camp-core author"
+ },
+ {
+  "id": "rule.11-1-3.persistent-and-per-adventure-elements",
+  "status": "tested",
+  "tests": [
+   "rule.11-1-3.persistent-and-per-adventure-elements (15109): Wounds, injuries, gear, and peo"
+  ],
+  "implementedBy": "camp-core author"
+ },
+ {
+  "id": "rule.11-1-4",
+  "status": "tested",
+  "tests": [
+   "rule.11-1-4 (15145): secured coins and items are recorded once, losses stop at 0c, and a r"
+  ],
+  "implementedBy": "camp-core author"
+ },
+ {
+  "id": "rule.11-1-5",
+  "status": "tested",
+  "tests": [
+   "rule.11-1-5 (15157): a Hero leaves the Roster by death, by retirement, or in Triumph, and "
+  ],
+  "implementedBy": "camp-core author"
+ },
+ {
+  "id": "rule.11-1-5.die",
+  "status": "tested",
+  "tests": [
+   "rule.11-1-5.die (15165): the record is kept until the next adventure begins, counts for no",
+   "rule.11-1-5.die (15165): four permanent deaths end a solo campaign, and a side with nobody"
+  ],
+  "implementedBy": "camp-core author",
+  "ruling": "14877: a party with nobody on its Roster when an adventure begins has lost the campaign."
+ },
+ {
+  "id": "rule.11-1-5.recover-gear",
+  "status": "tested",
+  "tests": [
+   "rule.11-1-5.recover-gear (15171): 1 AP beside a dead ally moves their gear into the pack, "
+  ],
+  "implementedBy": "camp-core author",
+  "ruling": "15171: the action takes everything the dead Hero had, and the gear is secured only if the recovering Hero has left by extraction, also in a scenario without an extraction route."
+ },
+ {
+  "id": "rule.11-1-5.retire",
+  "status": "tested",
+  "tests": [
+   "rule.11-1-5.retire (15177): one Hero in Town, their things to Storage, and a Level 10 Hero"
+  ],
+  "implementedBy": "camp-core author",
+  "ruling": "15179: 'one Hero' is one in each Town Phase."
+ },
+ {
+  "id": "rule.11-1-5.retirement-payout",
+  "status": "tested",
+  "tests": [
+   "rule.11-1-5.retirement-payout (15191): the printed payout for each Level"
+  ],
+  "implementedBy": "camp-core author"
+ },
+ {
+  "id": "rule.11-1-6",
+  "status": "tested",
+  "tests": [
+   "rule.11-1-6 (15220): one recruit in each Town Phase for 1 TAP and 10c, at Level 1, with pe"
+  ],
+  "implementedBy": "camp-core author",
+  "ruling": "15235 and 15237: a starting item that the recruit cannot equip stays in their pack, because personal issue may not go to Storage."
+ },
+ {
+  "id": "rule.11-1-1",
+  "status": "tested",
+  "tests": [
+   "rule.11-1-1 (15063): five different Components win a rival campaign, once both Town Phases"
+  ],
+  "implementedBy": "camp-core author"
+ },
+ {
+  "id": "rule.11-1-5.triumph",
+  "status": "tested",
+  "tests": [
+   "rule.11-1-5.triumph (15208): everyone on the Roster shares in it, the retired do not, and "
+  ],
+  "implementedBy": "camp-core author"
+ },
+ {
+  "id": "rule.11-1.campaign-reference",
+  "status": "tested",
+  "tests": [
+   "rule.11-1.campaign-reference (15051): Expedition, Skirmish, Aftermath, and Town, in that o"
+  ],
+  "implementedBy": "camp-core author"
+ },
+ {
+  "id": "rule.11-2",
+  "status": "tested",
+  "tests": [
+   "rule.11-2 (15243): after a defeat too, the Aftermath and the Town Phase follow, for each p"
+  ],
+  "implementedBy": "camp-core author"
+ },
+ {
+  "id": "rule.11-2-1",
+  "status": "implemented",
+  "tests": [
+   "rule.11-2-1 (15254): one d10 for each party, after the Active Party and before the battlef"
+  ],
+  "implementedBy": "camp-core author",
+  "note": "The roll, its timing, and the ten events are here. Events 4, 8, and 10 take effect once src/scenarios/setup.ts reads carried, and so does the order of effects that share a timing."
+ },
+ {
+  "id": "rule.11-2-2",
+  "status": "tested",
+  "tests": [
+   "rule.11-2-2 (15271): the battle is a value, made of the scenario and of what the campaign ",
+   "rule.11-2-2 (15271): Hirelings go with a Hero who can command them (15543)",
+   "rule.11-2-2 (15271): a real battle on a real board, from the campaign and back"
+  ],
+  "implementedBy": "camp-core author"
+ },
+ {
+  "id": "rule.11-2-3",
+  "status": "tested",
+  "tests": [
+   "rule.11-2-3 (15275): coins first, then the fallen, then the Journey"
+  ],
+  "implementedBy": "camp-core author"
+ },
+ {
+  "id": "rule.11-2-3.step-1-secure-coins-and-loot",
+  "status": "tested",
+  "tests": [
+   "rule.11-2-3.step-1-secure-coins-and-loot (15279): every secured line once, with its source"
+  ],
+  "implementedBy": "camp-core author"
+ },
+ {
+  "id": "rule.11-2-3.step-2-resolve-the-fallen",
+  "status": "tested",
+  "tests": [
+   "rule.11-2-3.step-2-resolve-the-fallen (15285): the Wounds and injuries of the battle stand"
+  ],
+  "implementedBy": "camp-core author",
+  "ruling": "15290: a Severed Artery whose time has not run out when the adventure ends does not kill."
+ },
+ {
+  "id": "rule.11-2-3.step-3-journey-home",
+  "status": "tested",
+  "tests": [
+   "rule.11-2-3.step-3-journey-home (15295): a d20 on the table of the Climate, for living Her",
+   "rule.11-2-3.step-3-journey-home (15295): nobody begins below 1 HP, Frightened comes from t"
+  ],
+  "implementedBy": "camp-core author"
+ },
+ {
+  "id": "exp.1",
+  "status": "tested",
+  "tests": [
+   "exp.1 (15258): -1 on the Initiative roll of the party in Round 1 only"
+  ],
+  "implementedBy": "camp-core author"
+ },
+ {
+  "id": "exp.2",
+  "status": "tested",
+  "tests": [
+   "exp.2 (15259): the Weather roll counts as 1"
+  ],
+  "implementedBy": "camp-core author"
+ },
+ {
+  "id": "exp.3",
+  "status": "tested",
+  "tests": [
+   "exp.3 (15260): a chosen Hero has lost 1d4 HP, and keeps 1"
+  ],
+  "implementedBy": "camp-core author"
+ },
+ {
+  "id": "exp.4",
+  "status": "implemented",
+  "tests": [
+   "exp.4 (15261): the opposing party wins the Setup Roll-off, two such wins cancel, and nobod"
+  ],
+  "implementedBy": "camp-core author",
+  "note": "The campaign passes the automatic win as carried.rolloff, and two cancel. src/scenarios/setup.ts (step 3) still has to read it."
+ },
+ {
+  "id": "exp.5",
+  "status": "tested",
+  "tests": [
+   "exp.5 (15262): no effect"
+  ],
+  "implementedBy": "camp-core author"
+ },
+ {
+  "id": "exp.6",
+  "status": "tested",
+  "tests": [
+   "exp.6 (15263): one Tier 1 or 2 consumable at half its price, for a Hero who goes along, ne"
+  ],
+  "implementedBy": "camp-core author",
+  "ruling": "15263: the party may decline the purchase, and any Hero of the Active Party is eligible to carry the item."
+ },
+ {
+  "id": "exp.7",
+  "status": "tested",
+  "tests": [
+   "exp.7 (15264): a chosen Hero has 1 more Luck Point, 1 above the maximum and no further"
+  ],
+  "implementedBy": "camp-core author",
+  "ruling": "15264: two effects that give 1 Luck Point above the maximum do not reach 2 above it."
+ },
+ {
+  "id": "exp.8",
+  "status": "implemented",
+  "tests": [
+   "exp.8 (15265): the setup sequence is told that one random Monster Group may be repositione"
+  ],
+  "implementedBy": "camp-core author",
+  "note": "The campaign passes carried.shift. src/scenarios/setup.ts still has to offer the move of up to 4 inches before Hero deployment."
+ },
+ {
+  "id": "exp.9",
+  "status": "tested",
+  "tests": [
+   "exp.9 (15266): 1c, unbanked, for the first enemy Hero or Elite that the party reduces to 0"
+  ],
+  "implementedBy": "camp-core author"
+ },
+ {
+  "id": "exp.10",
+  "status": "implemented",
+  "tests": [
+   "exp.10 (15267): the setup sequence is told that Heroes may deploy up to 2\" outside their z"
+  ],
+  "implementedBy": "camp-core author",
+  "note": "The campaign passes carried.outside. src/scenarios/setup.ts (deployAt) still has to widen the zone by 2 inches."
+ }
+]

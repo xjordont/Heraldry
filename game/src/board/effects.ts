@@ -96,26 +96,50 @@ export function drawDie(g: G2, die: Die, x: number, y: number, r: number, d: num
   if (die.off) { g.beginPath(); g.moveTo(-r, r * 0.7); g.lineTo(r, -r * 0.7); for (const [ink, q] of [[bone ? PAPER : INK, w + 2 * d], [bone ? INK : PAPER, w]] as const) { g.strokeStyle = ink; g.lineWidth = q; g.stroke(); } } g.restore();
 }
 
-/** Words, numbers, and dice of a cue. `at` gives the middle top of a piece in device pixels, `W` the width of the canvas. */
-export function speak(g: G2, c: Cue, t: number, d: number, S: number, W: number, at: (u: Uid) => { x: number; y: number; r: number } | null, calm: boolean, last: { x: number; y: number; r: number } | null): void {
-  if (c.k !== 'word' && c.k !== 'hit' && c.k !== 'dice') return;
-  const a = at(c.u) ?? last; if (!a) return; const k = share(t, c.t0, c.t1), size = Math.max(13 * d, Math.min(S * 0.42, 24 * d)), fade = 1 - share(k, 0.78, 1);
-  g.save(); g.globalAlpha = fade; g.textAlign = 'center'; g.textBaseline = 'middle';
-  const keep = (x: number, half: number): number => Math.max(half + 4 * d, Math.min(W - half - 4 * d, x));
-  // Beside a piece: on the side asked for, or on the other when there is no room.
-  const aside = (x: number, gap: number, half: number, side: number): number => { if (!side) return keep(x, half); const q = x + side * (gap + half); return keep(q, half) === q ? q : keep(x - side * (gap + half), half); };
-  if (c.k === 'word') {
-    const f = c.loud ? size * 1.12 : size * 0.94, pop = calm ? 1 : 0.6 + 0.4 * out(Math.min(1, k * 7)), y = (c.side ? a.y - size * c.row * 1.32 : a.y - a.r - size * (1 + c.row * 1.32)) - (calm ? 0 : S * 0.12 * out(k)); g.font = `700 ${(f * pop).toFixed(1)}px ${LABEL}`;
-    const w = g.measureText(c.text).width / 2, x = aside(a.x, a.r + 5 * d + (c.loud ? size * 0.8 : 0), w, c.side); haloText(g, c.text, x, Math.max(f, y), 3 * d);
-  } else if (c.k === 'hit') {
-    // The number stands in a blot of ink.
-    const text = `-${c.n}`, f = size * (c.crit ? 1.7 : c.many ? 1.05 : 1.32), pop = calm ? 1 : 0.55 + 0.6 * out(Math.min(1, k * 9)) - 0.15 * share(k, 0.11, 0.24), y = a.y - (calm ? 0 : S * 0.1 * out(k)); g.font = `700 ${(f * pop).toFixed(1)}px ${LABEL}`; const w = g.measureText(text).width / 2;
-    blot(g, a.x, y, Math.max(w, f * 0.6) * (c.many ? 1.35 : 1.75), c.t0 | 0, pop); g.lineWidth = 3 * d; g.lineJoin = 'round'; g.strokeStyle = PAPER; g.stroke(); g.fillStyle = INK; g.fill(); g.fillStyle = PAPER; g.fillText(text, a.x - f * 0.04, y + f * 0.05);
-  } else {
-    const n = c.dice.length, r = Math.max(12 * d, Math.min(S * 0.33, 20 * d)) * (n > 6 ? 0.8 : 1), gap = r * 2.35, note = size * 0.95, y0 = c.side ? a.y + a.r * 0.5 : a.y + a.r + r * 1.5; g.font = `700 ${note.toFixed(1)}px ${LABEL}`;
-    const nw = c.note ? g.measureText(c.note).width + r * 0.4 : 0, w = (n * gap + nw) / 2, x = aside(a.x, a.r + 5 * d, w, c.side), landed = calm ? 1 : share(t, c.t0, c.land);
-    c.dice.forEach((die, i) => { const q = clamp(landed * 1.15 - i * 0.03), roll = q < 1 && !calm, hop = roll ? Math.abs(Math.sin(q * Math.PI * 2.4)) * (1 - q) * r * 2 : 0; drawDie(g, die, x - w + gap * (i + 0.5) + (roll ? (1 - q) * r * rnd1(i, 4) * 2 : 0), y0 - hop, r, d, c.bone, roll ? (1 - q) * (5 + i) * (i % 2 ? 1 : -1) : 0, roll ? 1 + Math.floor(rnd(i, Math.floor(t / 45)) * die.d) : die.r); });
-    if (c.note && landed >= 1) { g.font = `700 ${note.toFixed(1)}px ${LABEL}`; g.textAlign = 'left'; haloText(g, c.note, x - w + n * gap + r * 0.2, y0, 2.6 * d); }
+/** Left, top, right, and bottom in device pixels of the view. */
+export type Box = [number, number, number, number];
+type Seat = { x: number; y: number; r: number };
+/** Where the words or dice of a cue have been put, from the middle of its piece: they stay there until they are over. */
+export type Placed = WeakMap<Cue, { x: number; y: number }>;
+/** The number of HP that a blow takes, in a blot of ink on the piece. */
+export function splash(g: G2, c: Cue, t: number, d: number, S: number, at: (u: Uid) => Seat | null, calm: boolean): void {
+  if (c.k !== 'hit') return; const a = at(c.u); if (!a) return; const k = share(t, c.t0, c.t1), size = Math.max(13 * d, Math.min(S * 0.42, 24 * d));
+  g.save(); g.globalAlpha = 1 - share(k, 0.78, 1); g.textAlign = 'center'; g.textBaseline = 'middle';
+  const text = `-${c.n}`, f = size * (c.crit ? 1.7 : c.many ? 1.05 : 1.32), pop = calm ? 1 : 0.55 + 0.6 * out(Math.min(1, k * 9)) - 0.15 * share(k, 0.11, 0.24), y = a.y - (calm ? 0 : S * 0.1 * out(k)); g.font = `700 ${(f * pop).toFixed(1)}px ${LABEL}`; const w = g.measureText(text).width / 2;
+  blot(g, a.x, y, Math.max(w, f * 0.6) * (c.many ? 1.35 : 1.75), c.t0 | 0, pop); g.lineWidth = 3 * d; g.lineJoin = 'round'; g.strokeStyle = PAPER; g.stroke(); g.fillStyle = INK; g.fill(); g.fillStyle = PAPER; g.fillText(text, a.x - f * 0.04, y + f * 0.05); g.restore();
+}
+/** Words and dice. Like the names on a map, each touches its own piece on the side where it covers the fewest others. At most two words a piece, the older on top. */
+export function speak(g: G2, cues: readonly Cue[], t: number, d: number, S: number, at: (u: Uid) => Seat | null, calm: boolean, seats: readonly Box[], view: Box, placed: Placed): void {
+  const size = Math.max(13 * d, Math.min(S * 0.42, 24 * d)), used: Box[] = [], lap = (a: Box, b: Box): number => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
+  /** Middle of a block of this size near a piece. `first`: the side to take when all are free, 0 above, 1 below, 2 left, 3 right. */
+  const find = (c: Cue, a: Seat, w: number, h: number, first: number[]): Pt => {
+    const old = placed.get(c), gap = 5 * d; let best: Pt = [a.x, a.y], least = Infinity;
+    if (old) best = [a.x + old.x, a.y + old.y]; else {
+      const spots: Pt[] = []; for (const far of [0, 1.1, 2.3]) for (const s of first) { const q = far * S; spots.push(s === 0 ? [a.x, a.y - a.r - gap - h / 2 - q] : s === 1 ? [a.x, a.y + a.r + gap + h / 2 + q] : [a.x + (s === 2 ? -1 : 1) * (a.r + gap + w / 2 + q), a.y]); }
+      spots.forEach(([X, Y], n) => {
+        const x = Math.max(view[0] + w / 2 + 3 * d, Math.min(view[2] - w / 2 - 3 * d, X)), y = Math.max(view[1] + h / 2 + 3 * d, Math.min(view[3] - h / 2 - 3 * d, Y)), b: Box = [x - w / 2, y - h / 2, x + w / 2, y + h / 2];
+        let cost = n * S * S * 0.09 + (Math.abs(X - x) + Math.abs(Y - y)) * S * 0.3; for (const s of seats) cost += lap(b, s); for (const s of used) cost += lap(b, s) * 3; if (cost < least) { least = cost; best = [x, y]; }
+      });
+      placed.set(c, { x: best[0] - a.x, y: best[1] - a.y });
+    }
+    used.push([best[0] - w / 2, best[1] - h / 2, best[0] + w / 2, best[1] + h / 2]); return best;
+  };
+  /** A short pointer from what stands apart to its piece. */
+  const point = (a: Seat, x: number, y: number, w: number, h: number): void => { const X = Math.max(x - w / 2, Math.min(x + w / 2, a.x)), Y = Math.max(y - h / 2, Math.min(y + h / 2, a.y)), l = Math.hypot(a.x - X, a.y - Y), k = 1 - (a.r * 1.04) / l; if (l < a.r * 1.04 + 9 * d) return; for (const [ink, m] of [[PAPER, 4.5], [INK, 1.6]] as const) { g.beginPath(); g.moveTo(X, Y); g.lineTo(X + (a.x - X) * k, Y + (a.y - Y) * k); g.lineWidth = m * d; g.strokeStyle = ink; g.stroke(); } };
+  g.save(); g.textBaseline = 'middle';
+  const words = new Map<Uid, Extract<Cue, { k: 'word' }>[]>(); for (const c of cues) if (c.k === 'word' && at(c.u)) words.set(c.u, [...(words.get(c.u) ?? []), c]);
+  for (const [u, all] of words) {
+    const a = at(u)!, two = all.sort((x, y) => x.t0 - y.t0).slice(-2), sizes = two.map((c) => (c.loud ? size * 1.12 : size * 0.94)), wide = Math.max(...two.map((c, i) => { g.font = `700 ${sizes[i].toFixed(1)}px ${LABEL}`; return g.measureText(c.text).width; })), line = size * 1.24, side = two[0].side;
+    const [x, y] = find(two[0], a, wide, line, side < 0 ? [2, 0, 1, 3] : side > 0 ? [3, 0, 1, 2] : [0, 2, 3, 1]), up = y <= a.y; if (two[1]) placed.set(two[1], { x: x - a.x, y: y - a.y });
+    point(a, x, y, wide, line); g.textAlign = 'center';
+    two.forEach((c, i) => { const k = share(t, c.t0, c.t1), pop = calm ? 1 : 0.6 + 0.4 * out(Math.min(1, k * 7)), row = up ? i - (two.length - 1) : i; g.globalAlpha = 1 - share(k, 0.78, 1); g.font = `700 ${(sizes[i] * pop).toFixed(1)}px ${LABEL}`; haloText(g, c.text, x, y + row * line, 3 * d); });
+  }
+  for (const c of cues) {
+    if (c.k !== 'dice') continue; const a = at(c.u); if (!a) continue;
+    const n = c.dice.length, r = Math.max(12 * d, Math.min(S * 0.33, 20 * d)) * (n > 6 ? 0.8 : 1), gap = r * 2.35, note = size * 0.95; g.font = `700 ${note.toFixed(1)}px ${LABEL}`;
+    const w = n * gap + (c.note ? g.measureText(c.note).width + r * 0.4 : 0), [x, y] = find(c, a, w, r * 2.3, c.side < 0 ? [2, 1, 3, 0] : c.side > 0 ? [3, 1, 2, 0] : [1, 2, 3, 0]), landed = calm ? 1 : share(t, c.t0, c.land); g.globalAlpha = 1 - share(share(t, c.t0, c.t1), 0.78, 1); point(a, x, y, w, r * 2.3);
+    c.dice.forEach((die, i) => { const q = clamp(landed * 1.15 - i * 0.03), roll = q < 1 && !calm, hop = roll ? Math.abs(Math.sin(q * Math.PI * 2.4)) * (1 - q) * r * 2 : 0; drawDie(g, die, x - w / 2 + gap * (i + 0.5) + (roll ? (1 - q) * r * rnd1(i, 4) * 2 : 0), y - hop, r, d, c.bone, roll ? (1 - q) * (5 + i) * (i % 2 ? 1 : -1) : 0, roll ? 1 + Math.floor(rnd(i, Math.floor(t / 45)) * die.d) : die.r); });
+    if (c.note && landed >= 1) { g.font = `700 ${note.toFixed(1)}px ${LABEL}`; g.textAlign = 'left'; haloText(g, c.note, x - w / 2 + n * gap + r * 0.2, y, 2.6 * d); }
   }
   g.restore();
 }

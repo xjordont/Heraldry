@@ -3,6 +3,7 @@
 //   __hs.state()   what the player may know, as an object      __hs.asks()   the open question, or null
 //   __hs.options() every legal answer as JSON, with a line about each: send one back to __hs.decide()
 //   __hs.decide(json)   null when it was taken, otherwise why not      __hs.text()   the log and the page as text
+//   __hs.now()     what the screen shows of it                 __hs.where(sq)  the middle of a square on the page
 //   __hs.auto(n)   answers up to n questions with anything legal       __hs.check()   plays the battle again from its seed
 import { randomAnswer } from '../ai/random.ts';
 import type { ActionDecl, Ask, Decision, State } from '../engine/types.ts';
@@ -12,6 +13,7 @@ import { chance } from '../game/rival.ts';
 import { suggested } from '../scenarios/index.ts';
 import { session } from './app.tsx';
 import { table } from './battle.tsx';
+import { lessonFor } from './coach.tsx';
 import { db } from './book.ts';
 import { battle, ready, startGame } from './games.ts';
 import { squareName } from './log.ts';
@@ -46,6 +48,10 @@ export function installHook(): void {
   (window as unknown as { __hs: unknown }).__hs = {
     state: () => session.peek()?.view.peek() ?? null,
     asks: () => session.peek()?.ask.peek() ?? null,
+    /** What stands on the screen: the question that has been put, whether events are playing, and the phase that the page shows. */
+    now: () => { const t = table.peek(), s = t?.stage.shown.peek(); return t ? { ask: t.play.ask.peek()?.point ?? null, n: t.play.ask.peek()?.n ?? -1, playing: t.stage.playing.peek(), phase: s!.phase, round: s!.round, over: !!t.s.view.peek().over && !t.stage.playing.peek(), lesson: lessonFor(t)?.id ?? null } : null; },
+    /** Where a square lies on the page. */
+    where: (sq: number) => table.peek()?.board?.where?.(sq) ?? null,
     decide: (json: string) => decide(JSON.parse(json) as Decision),
     text: () => `${table.peek()?.text() ?? ''}\n${document.getElementById('app')!.innerText}`,
     /** What can be started. */

@@ -1,16 +1,27 @@
 // What a player wants to know before committing: whom a question about targets allows, what an area covers, the way to somebody out of reach, and what
 // a Reaction or a Luck Point is worth. Every number comes from the same functions as the rules. Ask with a view (viewFor), and nothing hidden shows.
-import type { AdviceApi, Approach, MoveMap } from './api.ts';
-import { aimView, rangeOf, targetNo, weaponNo } from './attack.ts';
+import type { AdviceApi, Approach, LuckOdds, MoveMap, ReactChance, ReactOdds } from './api.ts';
+import { aimView, hides, rangeOf, targetNo, weaponNo } from './attack.ts';
 import { apFor } from './battle.ts';
+import { actPath, castCtx, info, place, reached, specsOf } from './cast.ts';
+import { cloneState } from './clone.ts';
+import { C } from './content.ts';
+import { defOps, G, run } from './core.ts';
+import { dice, type ECtx } from './expr.ts';
+import { checkOdds, dodgeArgs, luckAdv, runEffect, type CheckArgs, type CheckResult, type Ctx, type RxOption } from './flow.ts';
 import { bandsFlat, distHalf, level } from './geom.ts';
-import { actionNo, area, attackWays, path, reachFor, selects, type Way } from './legal.ts';
-import { EXITS, moveNo } from './move.ts';
-import { attackOdds } from './odds.ts';
-import { moved, shareIx } from './query.ts';
+import { avPlan } from './hp.ts';
+import { actionNo, area, attackWays, path, probe, reachFor, selects, type Way } from './legal.ts';
+import { EXITS, moveNo, speedOf } from './move.ts';
+import { attackOdds, foilOf, grazes, guarded, harmOdds, known, rollDist, rolled, rollsOf, soak, summary, type Cut, type Odds, type SoakOpts } from './odds.ts';
+import { scan } from './ops.ts';
+import { castOdds, harmOf, mockPower, powerHarm } from './preview.ts';
+import { flag, moved, shareIx } from './query.ts';
+import { makeRng } from './rng.ts';
+import type { Rolled, RollSpec } from './roll.ts';
 import { G2, on } from './space.ts';
-import { freeAp, helpless, isFoe, profile, reachOf } from './unit.ts';
-import type { Half, Sq, State, Uid, Unit } from './types.ts';
+import { attacksOf, freeAp, gear, helpless, isEnemy, isFoe, profile, reachOf } from './unit.ts';
+import { NEGATIVE, type Ask, type CondName, type DmgType, type Frame, type Half, type Sq, type Src, type State, type Uid, type Unit } from './types.ts';
 
 /** A copy for looking, in which one combatant is another object, free to be put somewhere else. */
 export function ghostOf(s: State, id: Uid): { g: State; me: Unit; at: (sq: Sq, z?: number) => void } {
@@ -83,8 +94,260 @@ export function approach(s: State, id: Uid, target: Uid): Approach | null {
   return best && best.a;
 }
 
-export const advice: AdviceApi = { selects, area, approach };
-/** The same questions about whatever `now` returns, in the form in which the interface asks them (Query in src/ui/session.ts). */
-export function bindAdvice(now: () => State): { [K in keyof AdviceApi]: AdviceApi[K] extends (s: State, ...a: infer A) => infer R ? (...a: A) => R : never } {
-  return { selects: (ask, sel, part) => advice.selects(now(), ask, sel, part), area: (u, button, sel, opts) => advice.area(now(), u, button, sel, opts), approach: (u, target) => advice.approach(now(), u, target) };
+/* ------------------------------------------------- what a Reaction is worth */
+
+const CORE = { dodge: 'react.dodge', block: 'react.block', parry: 'react.parry', reflex: 'react.reflex-attack' } as const;
+const pct = (p: number): string => (p > 0 && p < 0.01 ? 'under 1%' : p < 1 && p > 0.99 ? 'over 99%' : `${Math.round(p * 100)}%`);
+const dec = (n: number): string => String(Math.round(n * 10) / 10);
+const needOf = (u: Unit): number => (u.hp > 0 ? u.hp + u.thp : 1);
+const NOTHING = Float64Array.of(1);
+/** Chance that this Dodge succeeds. A Hidden user of a Power or ability gives it Disadvantage, once (1900). */
+const dodges = (s: State, src: Src, u: Unit): number => checkOdds(probe(s), { ...dodgeArgs(src, u), ...(src.v?.hb === 3 && src.by !== u.id && !flag(s, 'noHiddenAdv', u.id, { src, by: src.by, tgt: src.by }) ? { dis: ['Hidden'] } : {}) }, src) / 400;
+
+/** What stands between a Source and one combatant: the Reactions that have been declared, and what rules have added to the damage. */
+function stand(s: State, src: Src, u: Unit): { guard: SoakOpts; dodge: number } {
+  const guard: SoakOpts = {}, cuts: Cut[] = [], plus = (src.v?.extra as Record<number, { n: number; type: DmgType }[]> | undefined)?.[u.id];
+  let dodge = src.dodged[u.id] === 1 ? 1 : 0;
+  for (const d of src.rx) {
+    if (d.k === 'dodge' && d.st === 0 && d.for === u.id) dodge = dodges(s, src, u);
+    else if (d.k === 'block' && d.for === u.id) guard.block = true;
+    else if (d.k === 'parry' && d.st === 0 && d.for === u.id) guard.foil = foilOf(s, u, Number(d.v?.w ?? 0), src, src.by);
+    else if (d.k === 'reduce' && (d.for === u.id || d.v?.area || d.for < 0)) cuts.push({ d: src.pool[u.id] === undefined ? rolled(dice(String(d.v?.roll ?? 0)), { s, self: d.u, tgt: u.id, by: src.by, own: d.u, it: -1, src, v: undefined }) : rolled(dice(src.pool[u.id]), { s, self: -1, tgt: -1, by: -1, own: -1, it: -1, src: null }), types: (d.v?.types as string[] | null | undefined) ?? null });
+  }
+  if (cuts.length) guard.cuts = cuts;
+  if (plus?.length) guard.plus = plus;
+  return { guard, dodge };
+}
+/** The frame that makes the roll of a Source, or null when it does no damage by itself. */
+const maker = (s: State, src: Src): Frame | null => { for (let i = s.stack.length - 1; i >= 0; i--) { const f = s.stack[i]; if (f.v.sid === src.id && (f.op === 'attack' || f.op === 'cast' || f.op === 'ability' || f.op === 'harm') || (f.op === 'apart' && f.v.ids.includes(src.id))) return f; } return null; };
+interface Fate { dist: Float64Array; foiled: number; /** Chance that a Dodge succeeds, if one has been declared. */ dodge: number }
+/** What a Source under way will do to one combatant, with everything that has been declared against it. Null when that cannot be told. */
+function fate(s: State, src: Src, u: Unit): Fate | null {
+  if (src.cancelled || !src.aff.includes(u.id)) return { dist: NOTHING, foiled: 0, dodge: 0 };
+  const f = maker(s, src);
+  if (!f) return null;
+  const st = stand(s, src, u), v = f.v, by = src.by >= 0 ? s.units[src.by] : null, guards = (t: Uid): SoakOpts => (t === u.id ? st.guard : {});
+  let dist: Float64Array = NOTHING, foiled = 0;
+  if (f.op === 'attack') { if (src.damaging) { const o = attackOdds(s, by!, { ...(v as unknown as Parameters<typeof attackOdds>[2]), t: src.tg }, u, { ...st.guard, src }); dist = o.dist; foiled = o.foiled ?? 0; } }
+  else if (f.op === 'harm') { if (v.tg.includes(u.id)) { const power = by && ['power', 'scroll', 'ability', 'item'].includes(src.k), one = v.tg.length === 1 || v.sep, o = harmOdds(s, { u: v.u, sid: -1, tgt: one ? u.id : -1, ...(one ? {} : { tgs: v.tg }), base: v.base, flat: v.flat, ...(v.bonus ? { bonus: v.bonus } : {}), adv: [...(v.adv ?? []), ...(power && hides(s, by, src, one ? [u.id] : v.tg) ? ['Hidden'] : [])], dis: v.dis ?? [], noTm: true, traits: [], why: '', ...(v.plain ? { bare: true, noCrit: true } : {}) }, src, u, { ...st.guard, ...(v.noAv ? { noAv: true } : {}), ...(v.plain ? { plain: true } : {}), save: v.half?.includes(u.id) ? 1 : 0 }); dist = o.dist; foiled = o.foiled ?? 0; } }
+  else if (f.op === 'apart') { const i = v.ids.indexOf(src.id), c: Ctx = { ...v.c, tgt: src.tg[0], it: src.tg[0], names: { ...v.c.names, i: i + 1, share: v.pts[i] } }; if (by) dist = harmOf(s, by, v.p, c, src, { guard: guards, crit: i === v.i && v.c.names?.critDie ? 1 : 0 }).get(u.id)?.dist ?? NOTHING; }
+  else if (f.op === 'ability') { const a = C.acts.get(actPath(v.r)); if (a && by) dist = harmOf(s, by, a.prog, v.c, src, { guard: guards }).get(u.id)?.dist ?? NOTHING; }
+  else if (by) {
+    const P = C.powers.get(v.p)!, emp = v.emp ?? -1, specs = specsOf(P.spec, emp), sorcery = src.trad === 'sorcery';
+    const c: Ctx = { ...v.c, names: { ...v.c.names } };
+    let pass = 1, crit = v.r?.crit ? 1 : 0;
+    if (!v.r) {
+      const r = reached(s, by, specs, v.sel, c);
+      place(c, r); c.sel = v.sel;
+      if (v.rx && !specs.length) c.tgt = v.rx.for >= 0 ? v.rx.for : s.srcs.find((x) => x.id === v.rx.sid)?.by ?? by.id;
+      const k = castOdds(s, by, v.p, src, { emp, c, specs, sel: v.sel, aff: r.aff, hidden: src.v?.hb === 2, react: !!v.rx });
+      pass = sorcery ? 1 : k.pass; crit = pass ? k.crit / pass : 0;
+    }
+    dist = mixed(powerHarm(s, by, v.p, emp, c, src, crit, guards).get(u.id)?.dist ?? NOTHING, 1 - pass, 0);
+  }
+  return { dist: st.dodge ? mixed(dist, st.dodge, grazes(src, u.id)) : dist, foiled, dodge: st.dodge };
+}
+/** With this chance only `n` is lost instead. */
+function mixed(d: Float64Array, p: number, n: number): Float64Array { if (!p) return d; const o = new Float64Array(256); for (let i = 0; i < d.length; i++) o[i] = d[i] * (1 - p); o[n] += p; return o; }
+
+/** How a dice expression reads once its numbers are known: "2d6 + 3". */
+function read(roll: string, c: ECtx): string {
+  const e = dice(roll), out = e.dice.filter((d) => Number(d.n(c)) > 0).map((d) => `${d.sign < 0 ? '-' : ''}${Number(d.n(c))}d${Number(d.sides(c))}`), n = e.flat.reduce((a, f) => a + (Number(f.f(c)) || 0) * f.sign, 0);
+  return `${out.join(' + ')}${n || !out.length ? (out.length ? (n < 0 ? ` - ${-n}` : ` + ${n}`) : n) : ''}`;
+}
+/** Stops the engine at this point of a copy. */
+const HALT = 'advice.halt';
+defOps({ [HALT]: (g) => { g.s.ask = { n: -1, side: 0, point: 'pick', u: -1, title: '', domain: 'options', min: 0, max: 0, options: [], ctx: {} } as unknown as Ask; } });
+/** The state after a Reaction has done what it does at once, as if its Casting Check had passed. Null when that takes a decision or more than a look. */
+function after(s: State, src: Src, o: RxOption): { s: State; src: Src } | null {
+  const r = C.reacts.get(o.path), t = cloneState(s), y = t.srcs.find((x) => x.id === src.id);
+  if (!r || !y) return null;
+  if (r.spec.commit || r.spec.after) return { s: t, src: y };
+  if (r.spec.target?.length) return null;
+  const g = new G(t), u = t.units[o.u];
+  try {
+    y.reacted.push(o.u);
+    if (o.for >= 0 && !y.protectedUnits.includes(o.for)) y.protectedUnits.push(o.for);
+    y.rx.push({ r: o.path, u: o.u, for: o.for, k: 'mark', st: 1, ap: o.ap, nrg: o.nrg, v: { sel: null } });
+    t.rng = makeRng(1); t.ask = null; t.stack.push({ op: HALT, step: 0, v: {} });
+    runEffect(g, y, y.rx.length - 1);
+    const P = r.spec.power ? C.powers.get(r.spec.power) : null, sc = P ? scan(P.prog) : null;
+    if (P && !P.spec.target?.length && sc && !sc.damaging && !sc.harmful) { const c = castCtx(P.id, u, -1); c.by = y.by; c.tgt = o.for >= 0 ? o.for : y.by; c.names = { ...c.names, outer: y.id }; g.push('prog', { c, ps: [{ p: P.prog, i: 0 }] }); }
+    if (t.stack[t.stack.length - 1].op !== HALT) run(g);
+    if (t.stack[t.stack.length - 1]?.op !== HALT) return null;
+    t.stack.pop();
+    return { s: t, src: y };
+  } catch { return null; }
+}
+
+/** Could this enemy attack them before the round is over? Judged by its Speed, its reach, and its range, and not by what it would choose. */
+function menaces(s: State, x: Unit, u: Unit): boolean {
+  if (x.id === u.id || !on(x) || x.hp <= 0 || x.still || !isEnemy(s, x, u)) return false;
+  if (x.kind !== 'monster') return x.side < 2 && (!x.acted || x.acting) && freeAp(x) > 0;
+  if (s.groups[x.group - 1]?.awake === false || helpless(s, x)) return false;
+  // A Boss answers the activation of every enemy Hero (Relentless Assault).
+  if (x.mon?.boss ? !s.units.some((h) => h.kind === 'hero' && h.hp > 0 && !h.acted && isEnemy(s, x, h)) : x.acted || x.acting) return false;
+  const w = s.map.w;
+  let near = 0, far = 0;
+  for (const a of attacksOf(s, x)) if (a.p.melee) near = Math.max(near, reachOf(s, x, a.p)); else far = Math.max(far, rangeOf(s, x, a.p));
+  if (near && bandsFlat(w, x.sq, x.sz, u.sq, u.sz) <= near) return true;
+  for (const mode of ['walk', 'fly', 'swim'] as const) {
+    if (moveNo(s, x, mode)) continue;
+    const go = speedOf(s, x, mode), d = distHalf(w, x.sq, x.sz, u.sq, u.sz);
+    if (far && d <= far + go) return true;
+    if (near && d <= go + 2 * near + 2 && reachFor(s, x, mode).order.some((q) => bandsFlat(w, q, x.sz, u.sq, u.sz) <= near)) return true;
+  }
+  return false;
+}
+
+/** Everything about one Reaction prompt. Null when the state no longer holds its Source. */
+export function react(s: State, ask: Ask): ReactOdds | null {
+  const sid = Number(ask.ctx?.sid ?? -1), src = s.srcs.find((x) => x.id === sid), me = s.units[ask.u];
+  if (!src || !me) return null;
+  const f = s.stack[s.stack.length - 1], last = (f?.op === 'window' && f.v.sid === sid ? f.v.last : null) as RxOption[] | null;
+  const opts = ask.options.filter((c) => c.id !== 'no').map((c): RxOption => last?.find((o) => o.id === c.id) ?? { id: c.id, u: c.u ?? ask.u, path: c.id.split('|')[1]?.replace(/^(react\.[a-z-]+):.*$/, '$1') ?? '', for: Number((c.data as { for?: number } | undefined)?.for ?? -1), name: c.label, ap: c.cost?.ap ?? 0, nrg: c.cost?.nrg ?? 0, ent: '' });
+  const base = new Map<Uid, { o: Odds; f: Fate } | null>(), faces = (id: Uid): { o: Odds; f: Fate } | null => { if (!base.has(id)) { const x = fate(s, src, s.units[id]); base.set(id, x && { o: summary(x.dist, needOf(s.units[id]), 0), f: x }); } return base.get(id)!; };
+  const danger = (o: { ko: number; avg: number }): number => o.ko * 100 + o.avg;
+  // Whom the prompt is about: of those whom an option protects, or else of everyone on this side, the one in the greatest danger.
+  let u = -1;
+  const mine = src.harmful ? src.aff.filter((i) => s.units[i].side === ask.side) : [], helped = mine.filter((i) => opts.some((o) => o.for === i));
+  for (const i of helped.length ? helped : mine) { const x = faces(i); if (x && (u < 0 || danger(x.o) > danger(faces(u)!.o))) u = i; }
+  const main = u < 0 ? null : faces(u)!.o, waits = me.kind === 'hero' && !me.acted && !me.acting;
+  const boss = s.units.some((b) => b.mon?.boss && on(b) && !b.still && isEnemy(s, b, me)), foe = Number(ask.ctx?.mover ?? src.by);
+  const options = opts.map((o): ReactChance => {
+    const x = s.units[o.u], t = o.for >= 0 && src.aff.includes(o.for) ? o.for : u, was = t < 0 ? null : faces(t), notes: string[] = [];
+    let left: { ko: number; avg: number } = was?.o ?? { ko: 0, avg: 0 }, works: number | undefined;
+    const see = (d: Fate | null): void => { if (d && t >= 0) left = summary(d.dist, needOf(s.units[t]), 0); };
+    /** The same Source with one more Reaction declared against it. */
+    const plus = (d: Partial<Src['rx'][0]>): Fate | null => (t < 0 ? null : fate(s, { ...src, rx: [...src.rx, { r: o.path, u: o.u, for: t, k: 'mark', st: 0, ap: o.ap, nrg: o.nrg, ...d } as Src['rx'][0]] }, s.units[t]));
+    if (o.path === CORE.dodge) { const d = plus({ k: 'dodge' }); works = d ? d.dodge : dodges(s, src, x); see(d); if (grazes(src, o.for >= 0 ? o.for : u)) notes.push('Graze costs 2 HP even then.'); }
+    else if (o.path === CORE.block) { see(plus({ k: 'block' })); notes.push(shielded(s, x, src)); }
+    else if (o.path === CORE.parry) { const d = plus({ k: 'parry', v: { w: o.w ?? 0 } }); works = d?.foiled; see(d); }
+    else if (o.path === CORE.reflex) {
+      const e = s.units[foe], k = e && o.grip === undefined ? attackOdds(s, x, { w: o.w ?? -1, ...(o.w2 === undefined ? {} : { w2: o.w2 }), ...(o.nat ? { nat: o.nat } : {}), how: 'melee', t: [foe], reflex: 1, via: 1 }, e) : null;
+      if (k) notes.push(`${dec(k.avg)} damage to ${e.name} on average, and ${pct(k.ko)} to reduce it to 0 HP.`);
+      if (t >= 0) notes.push('It comes after the attack, and does not prevent it.');
+    } else {
+      const r = C.reacts.get(o.path), sp = r?.spec;
+      if (sp?.power) { const P = C.powers.get(sp.power)!, c = castCtx(P.id, x, -1), q = info(P.id), y = { ...mockPower(s, x, P.id, o.item === undefined ? 'power' : 'scroll', [], { tg: [], aff: [] }, P.prog, c), viaReaction: true } as Src; works = q.trad === 'sorcery' ? 1 : castOdds(s, x, P.id, y, { emp: -1, c, specs: [], sel: [], aff: [], hidden: false, react: true }).pass; }
+      const z = r && after(s, src, o);
+      if (z && t >= 0) {
+        const d = fate(z.s, z.src, z.s.units[t]);
+        if (d && d.dodge && works === undefined) works = d.dodge;
+        if (d && was) left = summary(works === undefined || !sp?.power ? d.dist : Float64Array.from({ length: 256 }, (_, i) => (d.dist[i] ?? 0) * works! + (was.f.dist[i] ?? 0) * (1 - works!)), needOf(s.units[t]), 0);
+        for (const i of z.src.aff) if (!src.aff.includes(i)) { const y = fate(z.s, z.src, z.s.units[i]), k = y && summary(y.dist, needOf(z.s.units[i]), 0); if (k) notes.push(`${s.units[i].name} takes it instead: ${pct(k.ko)} to be Knocked Out, and ${dec(k.avg)} damage on average.`); }
+      }
+      const e = sp?.effect;
+      if (e?.k === 'reduce') notes.push(`It takes ${read(String(e.roll), { s, self: o.u, tgt: t, by: src.by, own: o.u, it: -1, src })} from the damage.`);
+      if (sp?.after) notes.push('It comes after the attack, and does not prevent it.');
+    }
+    const end = freeAp(x) - o.ap <= 0 && o.ap > 0 && x.kind === 'hero' && !x.acted && !x.acting;
+    if (end && !(o.u === ask.u && freeAp(x) <= 1)) notes.push(`${x.name} would have no AP left to activate with.`);
+    if (end && boss && !((s.scen.$ra as { done?: Uid[] } | undefined)?.done ?? []).includes(o.u)) notes.push('That triggers Relentless Assault.');
+    const other = t >= 0 && t !== u && was;
+    if (other) notes.unshift(`Without it, ${s.units[t].name} faces ${pct(was.o.ko)} to be Knocked Out, and ${dec(was.o.avg)} damage on average.`);
+    return { id: o.id, ...(works === undefined ? {} : { works }), ko: left.ko, avg: left.avg, ap: o.ap, ...(notes.length ? { note: notes.join(' ') } : {}), ...(other ? { for: t, was: { ko: was.o.ko, avg: was.o.avg } } : {}), ...(end ? { last: true } : {}) };
+  });
+  return { u, ko: main?.ko ?? 0, avg: main?.avg ?? 0, lo: main?.lo ?? 0, hi: main?.hi ?? 0, ap: freeAp(me), enemies: s.units.filter((x) => menaces(s, x, me)).length, waits, ...(u < 0 || !src.damaging ? { vague: true } : {}), options };
+}
+/** What Block adds: the AV of the shield in hand. */
+function shielded(s: State, u: Unit, src: Src): string {
+  const p = avPlan(s, u, src, src.by, true), n = p.sh, d = p.dice.filter((x) => x.item === 'shield'), name = gear(s, u).shield?.name;
+  const av = [...(d.length ? [`${d.length}d${d[0].d}`] : []), ...(n || !d.length ? [String(n)] : [])].join(' + ');
+  return `${name ? `The ${name}` : 'The shield'} adds ${av} AV.`;
+}
+
+/* ---------------------------------------------- what a Luck Point is worth */
+
+/** From this chance to be Knocked Out, a roll is one to worry about. */
+const GRAVE = 0.1;
+const list = (l: string[]): string => (l.length < 3 ? l.join(' and ') : `${l.slice(0, -1).join(', ')}, and ${l[l.length - 1]}`);
+/** What a program does, in a few plain words. */
+function tells(path: string, out: string[] = []): string[] {
+  const add = (x: string): void => { if (x && !out.includes(x)) out.push(x); };
+  (C.progs.get(path) ?? []).forEach((o, i) => {
+    switch (o.op) {
+      case 'cond': add(NEGATIVE.has(o.c as CondName) ? o.c[0].toUpperCase() + o.c.slice(1) : ''); break;
+      case 'damage': add('damage'); break;
+      case 'lose': add('HP loss'); break;
+      case 'push': case 'pull': case 'slide': add('forced movement'); break;
+      case 'remove': add('removal from the battlefield'); break;
+      case 'endAct': add('the end of the activation'); break;
+      case 'heal': add('healing'); break;
+      default: for (const k of ['then', 'do']) if (Array.isArray((o as unknown as Record<string, unknown>)[k])) tells(`${path}.${i}.${k}`, out);
+    }
+  });
+  return out;
+}
+/** What hangs on a Check, in one sentence. `mine`: it is a Check of the side that is asked, which would like it to pass. */
+function hangs(s: State, f: Frame, beneath: Frame | undefined, r: CheckResult, mine: boolean): { stake: string; matters: boolean } {
+  const a = f.v as unknown as CheckArgs, u = s.units[a.u], src = s.srcs.find((x) => x.id === a.sid), who = mine ? '' : ` for ${u.name}`, fail = mine ? 'Failing means' : 'Failing would mean';
+  if (a.kind === 'cast' && beneath?.op === 'cast') {
+    const x = info(String(beneath.v.p)), one = r.nat === 1 ? ' The natural 1 also brings a backlash.' : '';
+    return { matters: true, stake: `${x.trad === 'sorcery' ? `${fail} a Blood Price for ${x.name}.` : `${fail} that ${x.name} has no effect.`}${mine ? one : ''}` };
+  }
+  if (a.kind === 'dodge' && src) {
+    const fall = r.nat === 1 ? ' The natural 1 also means Prone.' : '';
+    let d: Float64Array | null = null;
+    if (beneath?.op === 'dmg') { const { guard } = stand(s, src, u), v = beneath.v; d = soak(s, u, known(v.r), src, Number(v.by), { ...guard, ...(v.plus ? { plus: v.plus } : {}), ...(v.half ? { half: true } : {}), ...(v.noAv ? { noAv: true } : {}), ...(v.plain ? { plain: true } : {}) }).dist; }
+    else if (src.damaging) d = fate(s, { ...src, rx: src.rx.filter((x) => x.k !== 'dodge' || x.for !== u.id) }, u)?.dist ?? null;
+    if (!d) return { matters: true, stake: `${fail} the full effect of ${src.name}${who}.${fall}` };
+    const o = summary(d, needOf(u), 0);
+    return { matters: o.avg > 0 || !!fall, stake: `${fail} ${pct(o.ko)} to be Knocked Out, and ${dec(o.avg)} damage on average${who}.${fall}` };
+  }
+  if (a.kind === 'slip') return { matters: true, stake: `${fail} Prone${who}.` };
+  const lv = beneath?.op === 'prog' ? (beneath.v.ps as { p: string; i: number }[]).at(-1) : undefined;
+  if (lv) {
+    const ops = C.progs.get(lv.p) ?? [], bad = tells(`${lv.p}.${lv.i}.fail`), good = tells(`${lv.p}.${lv.i}.pass`);
+    if (ops.slice(lv.i + 1).some((o) => o.op === 'damage' && o.half)) bad.unshift('full damage');
+    if (bad.length) return { matters: true, stake: `${fail} ${list(bad)}${who}.` };
+    if (good.length) return { matters: true, stake: `${mine ? 'Failing means no' : 'Failing would mean no'} ${list(good).replace(/ and /, ' or ')}${who}.` };
+  }
+  return { matters: true, stake: `${fail} that ${a.why || 'it'} has no effect${who}.` };
+}
+/** Everything about one offer to spend Luck. Null when the state no longer holds the roll. */
+export function luck(s: State, ask: Ask): LuckOdds | null {
+  const at = s.stack.map((f) => f.op).lastIndexOf('luck'), f = s.stack[at - 1], x = ask.ctx as { k?: string; r?: unknown; u?: Uid; sid?: number };
+  if (at < 1 || !f) return null;
+  const pay = ask.options.filter((o) => o.id !== 'no' && !o.no).map((o) => o.u ?? Number(o.id)), src = s.srcs.find((y) => y.id === Number(f.v.sid)) ?? null;
+  if (x.k === 'check' && f.op === 'check') {
+    const a = f.v as unknown as CheckArgs & { ab1?: CheckArgs['ab'] }, r = x.r as CheckResult, mine = s.units[a.u].side === ask.side, h = hangs(s, f, s.stack[at - 2], r, mine);
+    // Its modifiers have been counted already, bonus dice included, and only the d20 is rolled again (2.10). The chance of a 20 tells whether there are two of them.
+    const args: CheckArgs = { ...a, ab: a.ab1 ?? a.ab }, g = probe(s), top = checkOdds(g, { ...args, tn: 999 }), sure = top >= 400, one = (21 - Math.max(2, Math.min(20, (a.tn ?? 12) - (r.total - r.nat)))) / 20;
+    const two = pay.some((p) => luckAdv(s, p, src, a.u, 'check')) ? 1 : top > 20 ? 1 : top < 20 ? -1 : 0, of = (p: number): number => (sure ? 1 : two > 0 ? 1 - (1 - p) ** 2 : two < 0 ? p * p : p);
+    if (mine) return r.ok ? { better: a.kind === 'cast' && !r.crit ? of(1 / 20) : 0, matters: false, stake: 'The Check passes already.' } : { better: of(one), ...h };
+    return r.ok ? { better: 1 - of(one), ...h } : { better: 0, matters: false, stake: `${s.units[a.u].name} fails already.` };
+  }
+  if (x.k !== 'damage' || !src || (f.op !== 'attack' && f.op !== 'harm')) return null;
+  const by = src.by >= 0 ? s.units[src.by] : null, ours = by?.side === ask.side, had = x.r as Rolled[], cur = had.reduce((m, r) => (r.total > m.total ? r : m)), adv = pay.map((p) => luckAdv(s, p, src, src.by, 'damage')).find(Boolean) ?? null;
+  const all = ((f.op === 'attack' ? f.v.t : f.v.now) as Uid[]).filter((t) => src.dodged[t] !== 1), foes = ours ? all : all.filter((t) => s.units[t].side === ask.side);
+  /** What the roll that lies there would do to one of them. */
+  const now = (t: Uid): Odds => { const u = s.units[t], st = stand(s, src, u), d = soak(s, u, known(cur), src, src.by, { ...st.guard, ...extras(t) }); return { ...summary(mixed(d.dist, st.dodge, grazes(src, u.id)), needOf(u), 0), dist: d.dist }; };
+  const extras = (t: Uid): SoakOpts => (f.op === 'harm' ? { ...(f.v.half?.includes(t) ? { half: true } : {}), ...(f.v.noAv ? { noAv: true } : {}), ...(f.v.plain ? { plain: true } : {}) } : {});
+  let t = -1, face: Odds | null = null;
+  for (const i of foes) { const o = now(i); if (!face || o.ko * 100 + o.avg > face.ko * 100 + face.avg) { face = o; t = i; } }
+  if (!face) return { better: 0, matters: false };
+  const u = s.units[t], need = needOf(u), worth = (d: Float64Array): number => { let n = 0; for (let i = 1; i < d.length; i++) n += d[i] * Math.min(i, need); return n; };
+  const rolls = f.op === 'attack' ? rollsOf(s, by!, { ...(f.v as unknown as Parameters<typeof attackOdds>[2]), t: all }, u, src, adv) : [{ src, d: rollDist(s, guarded(s, { ...(f.v.sp as RollSpec), sid: -1, ...(adv ? { lucky: adv } : {}) }, src, u), src) }];
+  // What a roll is worth is what it leaves of the one in the greatest danger, or of the one who is hit hardest.
+  const was = worth(face.dist), guard = { ...stand(s, src, u).guard, ...extras(t) };
+  let better = 0;
+  for (const y of rolls) soak(s, u, y.d, y.src, src.by, { ...guard, each: (p, d) => { const n = worth(d); if (ours ? n > was + 1e-9 : n < was - 1e-9) better += p; } });
+  better = Math.max(0, Math.min(1, better));
+  const what = `${pct(face.ko)} to ${u.kind === 'hero' ? 'be Knocked Out' : 'reach 0 HP'}, and ${dec(face.avg)} damage on average, for ${u.name}`;
+  if (ours && cur.tm) return { better, matters: true, stake: `A Total Miss deals no damage${grazes(src, u.id) ? ', and Graze costs only 2 HP' : ''}.` };
+  return { better, matters: !ours && face.ko >= GRAVE, stake: `This roll means ${what}.` };
+}
+
+export const advice: AdviceApi = { selects, area, approach, react, luck };
+/**
+ * The same questions about whatever `now` returns, in the form in which the interface asks them (Query in src/ui/session.ts). A Reaction prompt whose
+ * numbers do not tell the whole story has no answer there, because a standing order goes by the numbers alone, and what it cannot judge it has to ask.
+ */
+export function bindAdvice(now: () => State): { [K in keyof typeof advice]: (typeof advice)[K] extends (s: State, ...a: infer A) => infer R ? (...a: A) => R : never } {
+  return {
+    selects: (ask, sel, part) => advice.selects(now(), ask, sel, part), area: (u, button, sel, opts) => advice.area(now(), u, button, sel, opts), approach: (u, target) => advice.approach(now(), u, target),
+    luck: (ask) => advice.luck(now(), ask),
+    react: (ask) => { const o = advice.react(now(), ask); return o?.vague ? null : o; },
+  };
 }

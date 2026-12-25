@@ -301,7 +301,13 @@ const flags = (even: boolean): Mark => (c) => {
     if (rnd(c.seed, s, 2) < 0.09) c.k.fine.m(x + 0.2, y + 0.15).l(x + 0.38, y + 0.4).l(x + 0.34, y + 0.6).l(x + 0.62, y + 0.86);
   }
 };
-const ruts: Mark = (c) => { const [x0, y0, x1, y1] = c.r.box, up = y1 - y0 >= x1 - x0; for (const s of c.r.cells) { const x = X(c, s), y = Y(c, s); if (rnd(c.seed, s) < 0.3) continue; if (up) c.k.fine.hand(x + 0.3, y + 0.05, x + 0.3, y + 0.8, 0.08, c.seed); else c.k.fine.hand(x + 0.05, y + 0.3, x + 0.8, y + 0.3, 0.08, c.seed); if (rnd(c.seed, s, 1) < 0.5) c.k.ink.o(x + 0.7, y + 0.6, 0.02); } };
+/** Two wheel ruts that follow the way from end to end, and break now and then. */
+const ruts: Mark = (c) => {
+  const [x0, y0, x1, y1] = c.r.box, up = y1 - y0 >= x1 - x0, rows = new Map<number, number[]>(); for (const s of c.r.cells) { const [a, b] = up ? [Y(c, s), X(c, s)] : [X(c, s), Y(c, s)]; rows.set(a, [...(rows.get(a) ?? []), b]); }
+  const at = [...rows].sort((p, q) => p[0] - q[0]).map(([a, b]): [number, number, number] => [a, (Math.min(...b) + Math.max(...b) + 1) / 2, Math.min(0.55, (Math.max(...b) - Math.min(...b) + 1) * 0.24)]);
+  for (const side of [-1, 1]) for (let i = 0; i + 1 < at.length; i++) { const p = at[i], q = at[i + 1]; if (q[0] !== p[0] + 1 || Math.abs(q[1] - p[1]) > 1.5 || rnd(c.seed, i >> 1, side + 2) < 0.2) continue; const u = p[1] + side * p[2], v = q[1] + side * q[2]; if (up) c.k.fine.hand(u, p[0] + 0.5, v, q[0] + 0.5, 0.04, c.seed + i); else c.k.fine.hand(p[0] + 0.5, u, q[0] + 0.5, v, 0.04, c.seed + i); }
+  for (const s of c.r.cells) if (rnd(c.seed, s, 1) < 0.16) c.k.ink.o(X(c, s) + 0.2 + 0.6 * rnd(c.seed, s, 2), Y(c, s) + 0.2 + 0.6 * rnd(c.seed, s, 3), 0.02);
+};
 const boards: Mark = (c) => { const [x0, y0, x1, y1] = c.r.box, along = x1 - x0 >= y1 - y0; for (const s of c.r.cells) { const x = X(c, s), y = Y(c, s), n = c.lod ? 4 : 2; for (let i = 0; i < n; i++) { const t = i / n; if (along) c.k.line.line(x + t, y + 0.06, x + t, y + 0.94); else c.k.line.line(x + 0.06, y + t, x + 0.94, y + t); if (c.lod > 1) c.k.ink.o(along ? x + t + 0.12 : x + 0.12, along ? y + 0.12 : y + t + 0.12, 0.018); } } };
 const web: Mark = (c) => {
   const [x0, y0, x1, y1] = c.r.box, x = (x0 + x1) / 2, y = (y0 + y1) / 2, rx = (x1 - x0) / 2, ry = (y1 - y0) / 2, n = 9, m = Math.max(3, Math.round(Math.min(rx, ry) * 2.4));
@@ -349,7 +355,8 @@ type Tuft = (k: { line: Pen; ink: Pen }, x: number, y: number, seed: number, s: 
 const grass: Tuft = (k, x, y, seed, s) => { for (let i = 0; i < 4; i++) { const t = (i - 1.5) * 0.06; k.line.m(x + t * 0.5, y).q(x + t, y - 0.12, x + t * 2.4 + rnd1(seed, s, i) * 0.03, y - 0.2 - 0.08 * rnd(seed, s, i, 1)); } };
 const leaf: Tuft = (k, x, y, seed, s) => { const a = rnd(seed, s, 1) * TAU, l = 0.1; k.line.m(x, y).q(x + Math.cos(a + 0.7) * l, y + Math.sin(a + 0.7) * l, x + Math.cos(a) * l * 1.8, y + Math.sin(a) * l * 1.8).q(x + Math.cos(a - 0.7) * l, y + Math.sin(a - 0.7) * l, x, y); };
 const flecks: Tuft = (k, x, y, seed, s) => { for (let i = 0; i < 4; i++) k.ink.o(x + rnd1(seed, s, i) * 0.22, y + rnd1(seed, s, i, 1) * 0.2, 0.014 + 0.018 * rnd(seed, s, i, 2)); };
-const crack: Tuft = (k, x, y, seed, s) => { const f = rnd(seed, s, 1) < 0.5 ? 1 : -1; k.line.m(x - 0.25 * f, y - 0.1).l(x - 0.07 * f, y + 0.02).l(x + 0.04 * f, y - 0.04).l(x + 0.26 * f, y + 0.14); k.line.line(x - 0.07 * f, y + 0.02, x - 0.1 * f, y + 0.17); };
+/** Each crack has its own length, turn, and bend. */
+const crack: Tuft = (k, x, y, seed, s) => { const a = rnd(seed, s, 1) * TAU, l = 0.6 + 0.6 * rnd(seed, s, 2), f = rnd(seed, s, 3) < 0.5 ? 1 : -1, c = Math.cos(a) * l, d = Math.sin(a) * l, p = (u: number, v: number): [number, number] => [x + u * c - v * f * d, y + u * d + v * f * c], v = 0.03 + 0.07 * rnd(seed, s, 4); k.line.m(...p(-0.27, -0.06)).l(...p(-0.08, v)).l(...p(0.05, -v * 0.7)).l(...p(0.28, 0.1)); if (rnd(seed, s, 5) < 0.6) k.line.m(...p(-0.08, v)).l(...p(-0.13, v + 0.15)); };
 const pebbles: Tuft = (k, x, y, seed, s) => { for (let i = 0; i < 3; i++) k.line.e(x + (i - 1) * 0.13 + rnd1(seed, s, i) * 0.04, y + rnd1(seed, s, i, 1) * 0.09, 0.05 + 0.02 * rnd(seed, s, i, 2), 0.035, rnd1(seed, s, i, 3)); };
 const scratch: Tuft = (k, x, y, seed, s) => { for (let i = 0; i < 3; i++) k.line.line(x - 0.12 + i * 0.09, y - 0.1 + rnd1(seed, s, i) * 0.03, x - 0.06 + i * 0.09, y + 0.12); };
 const drift: Tuft = (k, x, y, seed, s) => { const l = 0.32 + 0.16 * rnd(seed, s, 1); k.line.m(x - l, y + 0.03).q(x - l * 0.2, y - 0.16, x + l, y + 0.05); k.line.m(x - l * 0.4, y + 0.1).q(x, y, x + l * 0.6, y + 0.12); };
@@ -360,7 +367,7 @@ const puddle: Tuft = (k, x, y) => { k.line.m(x - 0.24, y).q(x, y - 0.1, x + 0.24
 const bone: Tuft = (k, x, y, seed, s) => { const a = rnd(seed, s, 1) * Math.PI, dx = Math.cos(a) * 0.13, dy = Math.sin(a) * 0.13; k.line.line(x - dx, y - dy, x + dx, y + dy); for (const q of [-1, 1]) for (const w of [-0.6, 0.6]) k.line.o(x + dx * q + Math.cos(a + w * q) * 0.035 * q, y + dy * q + Math.sin(a + w * q) * 0.035 * q, 0.026); };
 /** Marks of open ground, with the weight of each. */
 export const CLIMATE: Record<string, [Tuft, number][]> = {
-  greenmark: [[grass, 6], [leaf, 2], [flecks, 1]], ashlands: [[flecks, 4], [crack, 4], [bone, 1]], undermarches: [[pebbles, 4], [scratch, 2], [flecks, 2]],
+  greenmark: [[grass, 6], [leaf, 2], [flecks, 1]], ashlands: [[flecks, 5], [crack, 2], [bone, 1]], undermarches: [[pebbles, 4], [scratch, 2], [flecks, 2]],
   'pale-city': [[drift, 5], [flake, 3]], 'sun-drowned': [[sands, 6], [flecks, 2], [bone, 1]], mire: [[sedge, 5], [puddle, 4]], none: [[grass, 2], [flecks, 2]],
 };
 /** Kinds of floor that keep the Climate's marks off, because they are built or have marks of their own. */

@@ -1,4 +1,5 @@
 // Unattended games in shards that can stop and go on: `npm run sim -- --name g3 --from 1 --to 2000 --scenarios scn.basic-1 --workers 3`.
+// `--bot scripted` lets the scripted player play both sides, and `--bot scripted:beginner` one side each. Without it, everything legal is played.
 // Each finished game is one line of .cache/sim/<name>.jsonl. Running the same command again plays only the games that are missing.
 import { fork } from 'node:child_process';
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
@@ -12,10 +13,10 @@ const file = join(root, '.cache/sim', `${name}.jsonl`);
 const list = (k: string, d: string): string[] => arg(k, d).split(',').filter(Boolean);
 
 /** What is played with a seed: every scenario, mode, and size comes up in turn. */
-function gameOf(seed: number, scenarios: string[]): { seed: number; scenario: string; mode: 'pve' | 'pvpve'; size: number; variants: string[] } {
+function gameOf(seed: number, scenarios: string[]): { seed: number; scenario: string; mode: 'pve' | 'pvpve'; size: number; variants: string[]; bot?: string } {
   const modes = list('modes', 'pvpve,pve') as ('pve' | 'pvpve')[], sizes = list('sizes', '1,2,3,4').map(Number), at = seed - 1, scenario = scenarios[at % scenarios.length], n = Math.floor(at / scenarios.length);
-  const learn = scenario === 'scn.learn-1', basic = scenario === 'scn.basic-1';
-  return { seed, scenario, mode: learn || basic ? 'pvpve' : modes[n % modes.length], size: learn ? 2 : sizes[Math.floor(n / (learn || basic ? 1 : modes.length)) % sizes.length], variants: list('variants', '') };
+  const learn = scenario === 'scn.learn-1', basic = scenario === 'scn.basic-1', bot = arg('bot');
+  return { seed, scenario, mode: learn || basic ? 'pvpve' : modes[n % modes.length], size: learn ? 2 : sizes[Math.floor(n / (learn || basic ? 1 : modes.length)) % sizes.length], variants: list('variants', ''), ...(bot ? { bot } : {}) };
 }
 export function read(path: string): Result[] { return existsSync(path) ? readFileSync(path, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l) as Result) : []; }
 /** Counts and times of a file of results. */

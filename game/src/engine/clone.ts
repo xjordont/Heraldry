@@ -78,7 +78,7 @@ export function cloneState(s: State): State {
   c.objs = s.objs.map(cloneObj);
   c.zones = s.zones.map(cloneZone);
   c.groups = s.groups.map((g) => ({ ...g, units: g.units.slice(), x: copyData(g.x) }));
-  c.parties = s.parties.map((p) => (p ? { ...p, heroes: p.heroes.slice(), coins: flat(p.coins), secret: copyData(p.secret), x: copyData(p.x) } : null));
+  c.parties = s.parties.map((p) => (p ? { ...p, heroes: p.heroes.slice(), coins: flat(p.coins), ...(p.rules ? { rules: cloneRules(p.rules) } : {}), secret: copyData(p.secret), x: copyData(p.x) } : null));
   c.srcs = s.srcs.map(cloneSrc);
   c.stack = s.stack.map(cloneFrame);
   c.global = cloneRules(s.global);

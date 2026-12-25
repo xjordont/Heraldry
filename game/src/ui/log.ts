@@ -90,7 +90,7 @@ export class Log {
         }
         return;
       }
-      case 'pass': this.#say(e, `${party} passes.`, { fresh: true }); return;
+      case 'pass': this.#say(e, `The turn passes from ${party}.`, { fresh: true }); return;
       case 'act.start': this.#src = -1; this.#move = null; if (!s.units[e.u!]?.mon) this.#open('act', `Activation ${++this.#act}: ${U}`, { u: e.u }); else if (e.assault) this.#say(e, `**Relentless Assault:** ${U} activates again.`, { fresh: true }); return;
       case 'act.end': if (e.ap > 0 && s.units[e.u!]?.apMax) this.#say(e, `${U} keeps **${e.ap} AP** for Reactions.`, { fresh: true }); this.#src = -1; return;
       case 'action': {
@@ -108,7 +108,7 @@ export class Log {
         this.#say(e, `${U} ${({ shift: '**Shifts**', fly: 'flies', swim: 'swims' } as Record<string, string>)[m.mode] ?? 'moves'} ${HALF(m.cost)} to ${at(e.sq)}.${e.why && e.why !== 'done' ? ` They stop there: ${e.why}.` : ''}`, { fresh: true });
         return;
       }
-      case 'teleport': case 'place': if (e.obj !== undefined) { if (e.sq >= 0 && e.kind !== 'loot') this.#say(e, `The ${named} is placed at ${at(e.sq)}.`); return; } if (e.sq >= 0) this.#say(e, e.t === 'teleport' ? `${U} **Teleports** to ${at(e.sq)}.` : `${U} is placed at ${at(e.sq)}.`); return;
+      case 'teleport': case 'place': if (e.obj !== undefined) { if (e.sq >= 0 && e.kind !== 'loot' && e.kind !== 'entry') this.#say(e, `The ${named} is placed at ${at(e.sq)}.`); return; } if (e.how === 'setup' || (e.how === 'deploy' && s.units[e.u as number]?.side === 2)) return; if (e.sq >= 0) this.#say(e, e.t === 'teleport' ? `${U} **Teleports** to ${at(e.sq)}.` : e.how === 'raised' ? `${U} returns to life at ${at(e.sq)}.` : e.how === 'swallowed' ? `${U} comes free at ${at(e.sq)}.` : `${U} is placed at ${at(e.sq)}.`); return;
       case 'forced': if (e.path?.length) this.#say(e, `${U} is ${({ push: 'pushed', pull: 'pulled', slide: 'moved' } as Record<string, string>)[e.k] ?? 'moved'} ${e.path.length}" to ${at(e.sq)}.`); return;
       case 'collision': this.#say(e, `${U} hits ${typeof e.with === 'number' && e.with >= 0 ? nm(e.with) : 'something solid'}: a **Collision**.`); return;
       case 'fall': this.#say(e, `${U} falls ${e.n}".`); return;
@@ -191,10 +191,11 @@ export class Log {
       case 'zone': if (named) this.#say(e, `**${named}** covers ${e.cells?.length ?? 0} square${e.cells?.length === 1 ? '' : 's'}.`); return;
       case 'zone.end': case 'rule.end': if (named) this.#say(e, `**${named}** ends.`); return;
       case 'ko': this.#say(e, `${U} is **Knocked Out**.`, { strong: true }); return;
-      case 'wound': this.#say(e, `${U} suffers a **Wound**, and has ${e.n}.`, { strong: true }); return;
+      case 'wound': this.#say(e, e.was > e.n ? `${U} loses ${e.was - e.n === 1 ? 'a **Wound**' : `${e.was - e.n} **Wounds**`}, and has ${e.n}.` : `${U} suffers a **Wound**, and has ${e.n}.`, { strong: true }); return;
       case 'injury': this.#say(e, `**Lingering Injury:** 1d20 = ${e.nat}, ${named || 'no lasting harm'}.`, { strong: true }); return;
       case 'death': this.#say(e, `${U} dies.`, { strong: true }); return;
       case 'defeat': this.#say(e, `${U} is defeated${e.cv ? `, worth ${e.cv}c` : ''}.`, { strong: true }); return;
+      case 'remove': if (e.how === 'swallowed') this.#say(e, `${U} is swallowed by ${nm(e.by!)}.`, { strong: true }); return;
       case 'summon': this.#say(e, `**${named}** appears at ${at(e.sq)}.`); return;
       case 'wake': this.#say(e, `${list(uids(e.units).map(nm)) || `Monster Group ${e.g}`} ${uids(e.units).length === 1 ? 'wakes' : 'wake'}${e.why ? `: ${e.why}` : ''}.`, { fresh: true, u: uids(e.units)[0], strong: true }); return;
       case 'interact': this.#say(e, `${U} uses **Interact** on the ${s.objs[e.obj]?.name ?? named}.`, { fresh: true }); return;

@@ -28,7 +28,7 @@ const SHOW: { [K in keyof Overlays]?: () => Overlays[K] } = {
   range: () => ({ cells: disc(me().sq, 6), label: '6"' }),
   los: () => { const f = foes(), n = f.length; return [{ from: pick, to: f[n >> 1].id }, { from: pick, to: f[Math.floor(n * 0.7)].id, cover: true }, { from: pick, to: f[n - 1].id, blocked: true }]; },
   cover: () => ({ units: foes().slice(1, 4).map((u) => u.id) }),
-  area: () => ({ cells: disc(foes()[1].sq, 3), from: foes()[1].sq, label: 'Fireball' }),
+  area: () => { const cells = disc(foes()[1].sq, 3), units = state.units.filter((u) => u.at === 'in' && cells.includes(u.sq)).map((u) => u.id); return { cells, from: foes()[1].sq, units, label: `Fireball: ${units.length}` }; },
   threat: () => { const f = foes(), n = f.length; return [0, n >> 2, n >> 1, (n * 3) >> 2, n - 1].map((i) => ({ from: f[i].id, to: pick })); },
   targets: () => { const f = foes().filter((_, i) => i % 4 === 0); return { units: f.slice(0, 6).map((u) => u.id), picked: [f[0].id], cells: disc(me().sq, 1).filter((s) => state.map.type[s] < 2) }; },
   forbid: () => ({ units: foes().slice(6, 8).map((u) => u.id), cells: disc(foes()[4].sq, 2) }),

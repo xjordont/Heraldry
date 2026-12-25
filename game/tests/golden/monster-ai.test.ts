@@ -12,6 +12,7 @@ import { stand } from '../../src/engine/setup.ts';
 import { TAG } from '../../src/engine/types.ts';
 import type { AiNote, NatAttack, RuleSpec } from '../../src/engine/types.ts';
 import { addCond, gainAp, loseAp } from '../../src/engine/unit.ts';
+import { explain, threat } from '../../src/monsters/index.ts';
 import { ready, table, type Roll, type Table, type TableOpts, type Who } from '../kit.ts';
 
 /* ---------------------------------------------------------------- fixtures */
@@ -140,7 +141,7 @@ describe('9.5 E: the Primary Target and its tie-breakers (7683 to 7689)', () => 
 
 /* -------------------------------------------------------- C. the script, 2: Engaged */
 
-describe('9.5 C 2: Engaged (7674)', () => {
+describe('9.5 C 2: Engaged (7672)', () => {
   it('attacks the Engaged enemy and does not move, whoever else is near', () => {
     // A stands diagonally adjacent, which is Engaged in Grid Mode (1477). B has 1 HP and is 3" away.
     const t = go(field(['W..B', '.A'], { W: 'brute' }, { B: { hp: 1 } }), [8, 5]);
@@ -167,7 +168,7 @@ describe('9.5 C 2: Engaged (7674)', () => {
     const got = [1, 2].map((r) => attacks(go(field(['AWB'], { W: 'brute' }), [2, r], [8, 5]))[0]);
     expect(got.sort()).toEqual(['Maul>A', 'Maul>B']);
   });
-  it('1475, 1932: a Knocked Out Hero is not Engaged, so 0 HP is not the lowest HP here', () => {
+  it('1475, 1938: a Knocked Out Hero is not Engaged, so 0 HP is not the lowest HP here', () => {
     // A lies at 0 HP beside W. Only B is Engaged with W.
     const t = go(field(['AWB'], { W: 'brute' }, { A: KO }), [8, 5]);
     expect(attacks(t)).toEqual(['Maul>B']);
@@ -194,7 +195,7 @@ describe('9.5 C 2: Engaged (7674)', () => {
     expect(route(t, 'W')).toEqual([]);
     expect(hp(t, 'A')).toEqual([14]);
   });
-  it('1924: an adjacent Invisible enemy is Engaged and may be attacked, with Disadvantage', () => {
+  it('1930: an adjacent Invisible enemy is Engaged and may be attacked, with Disadvantage', () => {
     // Two d8, and the higher is dropped: 3.
     const t = go(field(['AW...B'], { W: 'brute' }, { A: { cond: { invisible: true } } }), [8, 6], [8, 3]);
     expect(attacks(t)).toEqual(['Maul>A']);
@@ -211,8 +212,8 @@ describe('9.5 C 2: Engaged (7674)', () => {
 
 /* ------------------------------------------------- C 3: a visible target, in melee */
 
-describe('9.5 C 3: a visible target (7675), and F: movement (7692 to 7698)', () => {
-  it('7696: ends in the nearest legal position from which they can attack', () => {
+describe('9.5 C 3: a visible target (7673), and F: movement (7693 to 7701)', () => {
+  it('7699: ends in the nearest legal position from which they can attack', () => {
     // A (3,1). Beside A, (2,0) costs 2", (2,1) 2.5", and everything else more.
     const t = go(field(['W...', '...A'], { W: 'brute' }), [8, 5]);
     expect(xy(t, 'W')).toEqual([2, 0]);
@@ -228,13 +229,13 @@ describe('9.5 C 3: a visible target (7675), and F: movement (7692 to 7698)', () 
     expect(route(d, 'W')).toEqual([]);
     expect(attacks(d)).toEqual(['Pike>A']);
   });
-  it('7704: nobody can be reached: as far as Speed allows by the shortest route, and no attack', () => {
+  it('7707: nobody can be reached: as far as Speed allows by the shortest route, and no attack', () => {
     const t = go(field(['W.........A'], { W: 'brute' }));
     expect(prim(t)).toBe('A');
     expect(xy(t, 'W')).toEqual([4, 0]);
     expect(attacks(t)).toEqual([]);
   });
-  it('7675: Engaged with another enemy as well at the end of the route: then step 2, the lowest HP', () => {
+  it('7673: Engaged with another enemy as well at the end of the route: then step 2, the lowest HP', () => {
     // A (4,0) at 4" is the Primary Target. B (4,1) is at 4.5". (3,0) is adjacent to both, and B has 7 HP.
     const t = go(field(['W...A', '....B'], { W: 'brute' }, { B: { hp: 7 } }), [8, 5]);
     expect(prim(t)).toBe('A');
@@ -242,7 +243,7 @@ describe('9.5 C 3: a visible target (7675), and F: movement (7692 to 7698)', () 
     expect(attacks(t)).toEqual(['Maul>B']);
     expect(hp(t, 'A', 'B')).toEqual([20, 2]);
   });
-  it('7675: they become Engaged on the way with an enemy who stands beside the route, and attack them there', () => {
+  it('7673: they become Engaged on the way with an enemy who stands beside the route, and attack them there', () => {
     // A (5,1) at 5" behind a bank of Impassable Terrain. The way round it, 8.5", is shorter than the Jump over it (1.5 + 8 = 9.5"). It passes B (3,5),
     // who is 5.5" from W. "If they become Engaged during that movement, they attack as described in step 2": in (2,4), after 4".
     const t = go(field(['..iii', 'W.iiiA', '..iii', '..iii', '', '...B'], { W: 'swift' }), [8, 5]);
@@ -250,7 +251,7 @@ describe('9.5 C 3: a visible target (7675), and F: movement (7692 to 7698)', () 
     expect(xy(t, 'W')).toEqual([2, 4]);
     expect(attacks(t)).toEqual(['Maul>B']);
   });
-  it('1911: a Hidden enemy beside the end of the route becomes Engaged and loses Hidden, and is then the lowest HP', () => {
+  it('1909: a Hidden enemy beside the end of the route becomes Engaged and loses Hidden, and is then the lowest HP', () => {
     // B hides in Cover Terrain at (4,1) with 7 HP. W ends its movement in (3,0), adjacent to A and B.
     const t = hide(field(['W...A', '....B'], { W: 'brute' }, { B: { hp: 7 } }), 'B');
     go(t, [8, 5]);
@@ -281,14 +282,14 @@ describe('9.5 C 3: a visible target (7675), and F: movement (7692 to 7698)', () 
     expect(attacks(c)).toEqual([]);
   });
   it('951: an enemy 2" higher on a surface that nobody can climb is not Engaged, and cannot be reached', () => {
-    // A stands on a block 2" high without handholds (1399), so no route leads to them: No Visible Target, and the Guard Point is here (7706).
+    // A stands on a block 2" high without handholds (1399), so no route leads to them: No Visible Target, and the Guard Point is here (7709).
     const t = put(field(['W..', '...', '.....A'], { W: 'brute' }), 'A', 1, 0);
     patch(t, { elev: 2 }, [1, 0]); put(t, 'A', 1, 0);
     go(t);
     expect(attacks(t)).toEqual([]);
     expect(xy(t, 'W')).toEqual([0, 0]);
   });
-  it('1916: conditions count: Slowed halves the way, and Immobilized allows an attack but no step', () => {
+  it('1922, 1980: conditions count: Slowed halves the way, and Immobilized allows an attack but no step', () => {
     const s = go(field(['W.....A'], { W: { m: 'brute', cond: { slowed: true } } }));
     expect(xy(s, 'W')).toEqual([2, 0]);
     const i = go(field(['W..A'], { W: { m: 'brute', cond: { immobilized: true } } }));
@@ -305,9 +306,9 @@ describe('9.5 C 3: a visible target (7675), and F: movement (7692 to 7698)', () 
   });
 });
 
-describe('7675: a Knocked Out Primary Target', () => {
+describe('7673: a Knocked Out Primary Target', () => {
   it('is legal: adjacent, not Engaged, and attacked although somebody else is up', () => {
-    // A lies beside W (1"), B stands 5" away. Melee against a Prone target has Advantage (1956): of 3 and 5 the 5 counts. A marks a Wound (1786),
+    // A lies beside W (1"), B stands 5" away. Melee against a Prone target has Advantage (1958): of 3 and 5 the 5 counts. A marks a Wound (1791),
     // and makes no Injuries Roll for it.
     const t = go(field(['AW....B'], { W: 'brute' }, { A: KO }), [8, 3], [8, 5]);
     expect(prim(t)).toBe('A');
@@ -329,7 +330,7 @@ describe('7675: a Knocked Out Primary Target', () => {
     expect(attacks(t)).toEqual(['Maul>B']);
     expect(t.u('A').wounds).toBe(0);
   });
-  it('a ranged Monster shoots them from where it can, with Disadvantage beyond 2" (1956)', () => {
+  it('a ranged Monster shoots them from where it can, with Disadvantage beyond 2" (1958)', () => {
     const t = go(field(['W.....A'], { W: 'archer' }, { A: KO }), [10, 7], [10, 2]);
     expect(attacks(t)).toEqual(['Bow>A']);
     expect(route(t, 'W')).toEqual([]);
@@ -339,7 +340,7 @@ describe('7675: a Knocked Out Primary Target', () => {
 
 /* ------------------------------------------------------------------ ranged */
 
-describe('9.5 C 3: ranged Monsters (7675, 7704, 7708)', () => {
+describe('9.5 C 3: ranged Monsters (7673, 7707, 7711)', () => {
   it('in range and in LOS, they fire from where they stand, whatever else would be better', () => {
     const t = go(field(['W.....A'], { W: 'archer' }), [10, 4, 'Bow']);
     expect(route(t, 'W')).toEqual([]);
@@ -359,7 +360,7 @@ describe('9.5 C 3: ranged Monsters (7675, 7704, 7708)', () => {
     expect(xy(t, 'W')).toEqual([3, 2]);
     expect(attacks(t)).toEqual(['Dart>A']);
   });
-  it('7704: no firing position this activation: as far as Speed allows toward the nearest, and no attack', () => {
+  it('7707: no firing position this activation: as far as Speed allows toward the nearest, and no attack', () => {
     // Range 4", so the nearest is (6,0), 6" away. A Knife in the belt changes nothing.
     const t = go(field(['W.........A'], { W: 'darter' }));
     expect(xy(t, 'W')).toEqual([4, 0]);
@@ -391,7 +392,7 @@ describe('9.5 C 3: ranged Monsters (7675, 7704, 7708)', () => {
 
 /* ------------------------------------------------ Blocked Route and no route */
 
-describe('9.5 F: Blocked Route (7702 to 7706)', () => {
+describe('9.5 F: Blocked Route (7705 to 7709)', () => {
   const isle = ['..iii', 'W.iAi', '..iii'];
   it('the Primary Target cannot be reached, but another visible enemy can: the nearest such enemy', () => {
     // A stands on an islet: every square beside them is Impassable. C (5,6), 7.5" away, stands on another. B (0,9), 8" away, can be attacked from (0,8), for 7".
@@ -401,20 +402,20 @@ describe('9.5 F: Blocked Route (7702 to 7706)', () => {
     expect(xy(t, 'W')).toEqual([0, 8]);
     expect(attacks(t)).toEqual(['Maul>B']);
   });
-  it('7702: only "this activation" counts: a nearer enemy who is too far by the only way is given up too', () => {
+  it('7705: only "this activation" counts: a nearer enemy who is too far by the only way is given up too', () => {
     // A (3,1) is 3" away, behind a bank that leaves only a long way round or a Jump of 5 squares (10"). Speed 8 does neither. B (0,8) is 7" away.
     const t = go(field([...Array<string>(7).fill('.iiii.').map((r, y) => (y === 1 ? 'Wiiii A'.replace(' ', '') : r)), '.iiii', 'B'], { W: 'hound' }), [8, 5]);
     expect(prim(t)).toBe('B');
     expect(xy(t, 'W')).toEqual([0, 7]);
   });
-  it('7706: nobody can be reached at all: the No Visible Target instruction, toward the Guard Point', () => {
+  it('7709: nobody can be reached at all: the No Visible Target instruction, toward the Guard Point', () => {
     const t = guard(field(isle, { W: 'brute' }), 1, 0, 9);
     go(t);
     expect(xy(t, 'W')).toEqual([0, 5]);
     expect(attacks(t)).toEqual([]);
     expect(notes(t).at(-1)!.by).toBe('guard');
   });
-  it('1879: a Frightened Monster does not go nearer to what it fears, so the route to them is blocked', () => {
+  it('1884: a Frightened Monster does not go nearer to what it fears, so the route to them is blocked', () => {
     // A (0,0), 4" away, is the source. B (9,0) is 5" away: every step there leads away from A.
     const t = field(['A...W....B'], { W: 'brute' });
     t.run((g) => { addCond(g, g.s.units[t.id('W')], 'frightened', { by: t.id('A'), of: t.id('A') }); });
@@ -427,14 +428,14 @@ describe('9.5 F: Blocked Route (7702 to 7706)', () => {
 
 /* ------------------------------------------------- hazards, modes, footprints */
 
-describe('9.5 F: routes (7694 to 7700)', () => {
-  it('7694: the shortest route comes first, even through fire', () => {
+describe('9.5 F: routes (7697 to 7703)', () => {
+  it('7697: the shortest route comes first, even through fire', () => {
     // To (3,0) beside A (4,0) the straight way costs 3" and crosses the fire in (2,0). Any way round it costs 4" with Speed 4.
     const t = go(field(['W.x.A'], { W: 'brute' }, {}, FIRE), [6, 4], [8, 5]);
     expect(xy(t, 'W')).toEqual([3, 0]);
     expect(hp(t, 'W', 'A')).toEqual([36, 15]);
   });
-  it('7695: among equally short routes, the one without the hazard', () => {
+  it('7698: among equally short routes, the one without the hazard', () => {
     // A (4,2). The nearest place beside them is (3,1), for 1 diagonal and 2 straight squares: 3.5". The diagonal can come first, second, or last.
     const a = go(field(['Wx', '', '....A'], { W: 'brute' }, {}, FIRE), [8, 5]);
     expect(route(a, 'W')).toEqual([[1, 1], [2, 1], [3, 1]]);
@@ -443,7 +444,7 @@ describe('9.5 F: routes (7694 to 7700)', () => {
     expect(hp(a, 'W')).toEqual([40]);
     expect(hp(b, 'W')).toEqual([40]);
   });
-  it('7700, 529: a target that only a Climb reaches: the Terrain Check succeeds without a roll', () => {
+  it('7703, 529: a target that only a Climb reaches: the Terrain Check succeeds without a roll', () => {
     // A (5,1) stands on a block 2" high with handholds, x 4 to 6 and y 0 to 2. Beside A, at the same height, is only the block itself.
     // From (3,1), 3" away, up to (4,1): 2" of height for 4" (1393), within Speed 10.
     const make = (kind: string): Table => { const t = field(['', 'W.......A'], { W: kind }); patch(t, { elev: 2, addTags: TAG.climbable }, [4, 0], [5, 0], [6, 0], [4, 1], [5, 1], [6, 1], [4, 2], [5, 2], [6, 2]); return put(t, 'A', 5, 1); };
@@ -455,7 +456,7 @@ describe('9.5 F: routes (7694 to 7700)', () => {
     expect(xy(s, 'W')).toEqual([3, 1]);
     expect(attacks(s)).toEqual([]);
   });
-  it('7700, 529: a target that only a Jump reaches', () => {
+  it('7703, 529: a target that only a Jump reaches', () => {
     // A pit crosses the whole board in column 2. From (1,0) to (3,0) are 2 squares of Jump: 4" (1411), and 1" before it. A is at (4,0).
     const t = go(field(below('W.o.A', '..o'), { W: 'hound' }), [8, 5]);
     expect(xy(t, 'W')).toEqual([3, 0]);
@@ -465,14 +466,14 @@ describe('9.5 F: routes (7694 to 7700)', () => {
     expect(xy(s, 'W')).toEqual([1, 0]);
     expect(attacks(s)).toEqual([]);
   });
-  it('7698: with two movement modes, the one that brings them closest', () => {
+  it('7701: with two movement modes, the one that brings them closest', () => {
     // A is 8" away. On foot (4") W ends 4" short. In flight (8") it reaches (7,0).
     const wings = (): string => rule('wings', { mods: [{ q: 'fly', v: 8 }] });
     const t = go(field(['W.......A'], { W: { m: 'brute', rules: [wings()] } }), [8, 5]);
     expect(xy(t, 'W')).toEqual([7, 0]);
     expect(attacks(t)).toEqual(['Maul>A']);
   });
-  it('7698: both reach the same place: then the shortest route', () => {
+  it('7701: both reach the same place: then the shortest route', () => {
     // Over the Impassable column 2 in flight: 3" to (3,1). On foot 1", and a Jump of 2 squares for 4": 5".
     const t = go(field(['..i', 'W.i.A', '..i', '..i'], { W: { m: 'hound', rules: [rule('wings', { mods: [{ q: 'fly', v: 8 }] })] } }), [8, 5]);
     expect(route(t, 'W')).toEqual([[1, 1], [2, 1], [3, 1]]);
@@ -485,7 +486,7 @@ describe('9.5 F: routes (7694 to 7700)', () => {
     expect(xy(t, 'W')).toEqual([4, 0]);
   });
   it('1331: a Large Monster does not fit through a gap 1 square wide, and a Medium one does', () => {
-    // The wall in column 3 has one gap, at (3,0). A (6,0) is seen through it. For the ox there is no legal route: Guard Point, where it stands (7706).
+    // The wall in column 3 has one gap, at (3,0). A (6,0) is seen through it. For the ox there is no legal route: Guard Point, where it stands (7709).
     const rows = below('W.....A', '...#');
     const o = go(field(rows, { W: 'ox' }));
     expect(xy(o, 'W')).toEqual([0, 0]);
@@ -501,7 +502,7 @@ describe('9.5 F: routes (7694 to 7700)', () => {
 
 /* --------------------------------------------- 4 and 5: Search and Guard Point */
 
-describe('9.5 C 4: Search (7676)', () => {
+describe('9.5 C 4: Search (7674)', () => {
   it('only Hidden enemies: the nearest makes a DEX Check, a failure ends Hidden, and the activation is over', () => {
     // W (0,0). A (5,0) is 5" away, and B (6,3) 7.5". Both stand in Cover Terrain. d20 = 11 against 12.
     const make = (): Table => hide(field(['W....A', '', '', '......B'], { W: 'hound' }), 'A', 'B');
@@ -544,7 +545,7 @@ describe('9.5 C 4: Search (7676)', () => {
     expect(prim(b)).toBe('B');
     expect(xy(b, 'W')).toEqual([4, 0]);
   });
-  it('1924: but whom they bump into on the way to somebody else they are Engaged with, and attack with Disadvantage', () => {
+  it('1930: but whom they bump into on the way to somebody else they are Engaged with, and attack with Disadvantage', () => {
     // The straight way to B passes A (4,0). In (3,0) W is adjacent to A, and Engagement asks for no sight (1475). The lower of 6 and 3.
     const t = go(field(['W...A...B', '#########'], { W: 'brute' }, { A: { cond: { invisible: true } } }), [8, 6], [8, 3]);
     expect(prim(t)).toBe('B');
@@ -554,7 +555,7 @@ describe('9.5 C 4: Search (7676)', () => {
   });
 });
 
-describe('9.5 C 5: No Visible Target (7677)', () => {
+describe('9.5 C 5: No Visible Target (7675)', () => {
   it('moves toward the Guard Point, up to it, and then stays', () => {
     // The Guard Point is (9,0). Speed 4: 4, 8, 9, 9.
     const t = guard(field(['W......................A'], { W: 'brute' }), 1, 9, 0);
@@ -576,7 +577,7 @@ describe('9.5 B and 9.6: special senses (7665, 7726, 7770)', () => {
     const t = hide(field(['W', '', '', 'A.......B'.replace('A', '.'), '', '', 'A'], { W: { m: 'hound', rules: [blind()] } }), 'A');
     go(t, [8, 5]);
     expect(prim(t)).toBe('A');
-    // Invisible, 9" away: visible for it. The attack has no Disadvantage, because it ignores the condition (1924).
+    // Invisible, 9" away: visible for it. The attack has no Disadvantage, because it ignores the condition (1930).
     const i = go(field(['W........A'], { W: { m: 'hound', rules: [blind()] } }, { A: { cond: { invisible: true } } }), [8, 5]);
     expect(prim(i)).toBe('A');
     expect(attacks(i)).toEqual(['Maul>A']);
@@ -661,7 +662,7 @@ describe('9.5 D: AI Steps (7681)', () => {
     expect(attacks(t)).toEqual([]);
   });
   it('7671: the Primary Target is chosen again if a step has removed them', () => {
-    // The step deals 6 to A, a Torchbearer with 5 HP, who is removed at 0 HP (1782). W then goes to B, 5" away.
+    // The step deals 6 to A, a Torchbearer with 5 HP, who is removed at 0 HP (1787). W then goes to B, 5" away.
     mon('killer', 4, ['gold.maul'], ai(['blast', { target: near(3), do: burn(6) }, { ends: false }]));
     const t = field(['...W....B', '..', '...A'], { W: 'killer' }, { A: { plain: undefined, hire: 'hire.torchbearer', hp: 5 } });
     go(t, [8, 5]);
@@ -815,7 +816,7 @@ describe('3.4: the Monster Phase (1100 to 1128)', () => {
 
 /* ------------------------------------------------- Reflex Attacks on the way */
 
-describe('R-01 (1301, 1707, 645): Reflex Attacks against a moving Monster', () => {
+describe('R-01 (1301, 1707, 646): Reflex Attacks against a moving Monster', () => {
   // B (0,0) holds a halberd: melee distance 2 squares, and W (2,2) stands at its edge. A (4,3), 2.5" away, is nearer than B, 3" away. The nearest
   // place beside A is (3,2), for 1", 3 bands from B: W leaves B's melee distance with that step, and is struck while still in (2,2) (639).
   const make = (more: Partial<Who> = {}, w: Partial<Who> = {}): Table => field(['B', '', '..W', '....A'], { W: { m: 'brute', ...w } }, { B: { plain: [4, 1, 0, 0], ap: 1, rec: { items: [{ e: 'wpn.halberd', q: 1 }] }, ...more } });
@@ -842,5 +843,89 @@ describe('R-01 (1301, 1707, 645): Reflex Attacks against a moving Monster', () =
     go(t);
     expect(xy(t, 'W')).toEqual([2, 2]);
     expect(attacks(t)).toEqual([]);
+  });
+});
+
+/* ------------------------------------------- what the first look had missed */
+
+describe('9.5, second look', () => {
+  it('7673, 7749: a Hero who falls in the middle of a Multi-Attack stays a legal target when nobody else is Engaged', () => {
+    // A has 3 HP. The Maul takes them to 0 HP: Wound 1, and an Injuries Roll of 7, which leaves them Knocked Out. The Knives go on against the nearest enemy, who is Prone now
+    // (Advantage, 1958). Each marks a Wound and rolls no Injury (1791), and the third Wound kills.
+    const t = go(field(['AW....B'], { W: 'multi' }, { A: { hp: 3 } }), [8, 5, 'Maul'], [20, 7], [6, 3, 'Knife'], [6, 2, 'Knife'], [6, 3, 'Knife'], [6, 2, 'Knife']);
+    expect(attacks(t)).toEqual(['Maul>A', 'Knife>A', 'Knife>A']);
+    expect(t.u('A').wounds).toBe(3);
+    expect(t.u('A').at).not.toBe('in');
+    expect(hp(t, 'B')).toEqual([20]);
+  });
+  it('7672: and with somebody else Engaged, the rest goes to them', () => {
+    // The same, but B is up and Engaged, and step 2 names Engaged enemies only. One die for each Knife: B is not Prone.
+    const t = go(field(['AWB'], { W: 'multi' }, { A: { hp: 3 } }), [8, 5, 'Maul'], [20, 7], [6, 3, 'Knife'], [6, 2, 'Knife']);
+    expect(attacks(t)).toEqual(['Maul>A', 'Knife>B', 'Knife>B']);
+    expect(t.u('A').wounds).toBe(1);
+    expect(hp(t, 'B')).toEqual([15]);
+  });
+  it('1325: a flight over a low wall costs no more than its squares', () => {
+    // The wall in column 2 is Impassable, 1" high, and has handholds. "A flying Move ignores ground-based terrain and Impassable Terrain." W stays at
+    // ground level and does not climb, so (3,0), beside A (4,0), costs exactly the 3" that W can fly. On foot nobody gets anywhere (Speed 0).
+    mon('kite', 0, ['gold.maul'], { rules: [rule('kite', { mods: [{ q: 'fly', v: 3 }] })] });
+    const t = go(field(below('W.w.A', '..w'), { W: 'kite' }), [8, 5]);
+    expect(route(t, 'W')).toEqual([[1, 0], [2, 0], [3, 0]]);
+    expect(xy(t, 'W')).toEqual([3, 0]);
+    expect(attacks(t)).toEqual(['Maul>A']);
+  });
+  it('7689 with 7707: when only others can be approached, a tie among them is settled at random, not by their order', () => {
+    // A (13,5), 3" away, stands on an islet, and no route leads to them. B (0,5) and C (10,15) are both 10" away, with 20 HP: too far for this activation.
+    const rows = ['', '', '', '', '............iii', 'B.........W.iAi', '............iii', '', '', '', '', '', '', '', '', '..........C'];
+    const got = [1, 2].map((r) => xy(go(field(rows, { W: 'brute' }), [2, r]), 'W'));
+    expect(got).toEqual(expect.arrayContaining([[6, 5], [10, 9]]));
+  });
+  it('7707: a large ally in the way does not hold them up: the route goes around a space in which they cannot stop', () => {
+    // M covers (1,0) to (2,1). Straight through M's space W (0,1) would need 3" to come out at (3,1), and it has 2". "The Monster moves as far as their
+    // Speed allows ... routing around ... any other space they cannot legally enter or occupy": below M, first to (1,2) for 1.5". Another 1" is too much.
+    mon('shambler', 2, ['gold.maul']);
+    const t = go(field(['.M', 'W........A'], { W: 'shambler', M: 'ox' }));
+    expect(prim(t)).toBe('A');
+    expect(xy(t, 'W')).toEqual([1, 2]);
+  });
+  it('7691 with 7669: the Primary Target is known before an area is laid, also when the Monster is Engaged', () => {
+    // A (4,4) and B (6,6) are both diagonally adjacent to W (5,5), 1.5" away, with 20 HP: Random Determination names one of them the Primary Target.
+    // C (5,9) is 4" away. No burst of 1" covers two of the three, so the one over the Primary Target is chosen: never the one over C.
+    mon('spitter', 0, ['gold.maul'], { rules: [rule('spit', { name: 'Spit', acts: [{ id: 'use', cost: {}, target: [{ t: 'area', shape: { burst: 1 }, range: 8, hits: 'enemy' }], do: burn(4, 'area') }] } as RuleSpec)] });
+    let used = 0, onC = 0;
+    for (let seed = 1; seed <= 60; seed++) {
+      const t = field(['', '', '', '', '....A', '.....W', '......B', '', '', '.....C'], { W: 'spitter' }, {}, { seed }).start('W');
+      if (note(t).by !== 'use' && !notes(t).some((n) => n.by === 'use')) continue;
+      used++;
+      if (t.u('C').hp < 20) onC++;
+    }
+    expect(used).toBeGreaterThan(10);
+    expect(onC).toBe(0);
+  });
+});
+
+describe('what the player is told', () => {
+  it('7641, 7709: with a visible enemy and no way to them, the trace does not say that nobody is visible', () => {
+    // A is 3" away, in the open, and in LOS. They stand on an islet, so W follows the No Visible Target instruction, but not because it sees nobody.
+    const t = guard(field(['..iii', 'W.iAi', '..iii'], { W: 'brute' }), 1, 0, 9);
+    go(t);
+    expect(note(t).cands.map((c) => c.u)).toEqual([t.id('A')]);
+    expect(explain(t.s, notes(t).at(-1)!).join(' ')).not.toMatch(/No enemy is visible/);
+  });
+  it('7673 with 1909: the threat view names a Hidden enemy whom the Monster will bump into and attack', () => {
+    // As in the test above: A (4,0), 4" away, is the Primary Target, and W ends in (3,0). B, Hidden in (4,1) with 7 HP, is Engaged by then, loses Hidden,
+    // and is attacked as the one with the lowest HP.
+    const t = hide(field(['W...A', '....B'], { W: 'brute' }, { B: { hp: 7 } }), 'B');
+    const i = threat(t.s).list.find((x) => x.u === t.id('W'))!;
+    go(t, [8, 5]);
+    expect(attacks(t)).toEqual(['Maul>B']);
+    expect(i.t).toBe(t.id('B'));
+    expect(i.all).toEqual([t.id('B')]);
+  });
+  it('and it agrees with the activation about whom an Engaged Monster attacks, where one goes, and with what', () => {
+    const t = field(['W...A', '....B'], { W: 'brute' }, { B: { hp: 7 } });
+    const i = threat(t.s).list.find((x) => x.u === t.id('W'))!;
+    go(t, [8, 5]);
+    expect([i.by, i.primary, i.t, i.end, i.atk, i.sure]).toEqual(['visible', t.id('A'), t.id('B'), t.sq(3, 0), ['Maul'], true]);
   });
 });

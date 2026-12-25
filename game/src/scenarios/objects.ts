@@ -83,11 +83,11 @@ export function claim(g: G, side: Side, key: string): boolean {
 
 /* ------------------------------------------------------------------- loot */
 
-/** 10.5.9 and 3456: what a Hero took. In solo play, and where the scenario says so, it must be carried out. Otherwise it counts at once. */
-export function takeLoot(g: G, u: Unit, h: Haul, why: string, ent?: string): void {
+/** 10.5.9 and 3456: what a Hero took. In solo play, and where the scenario or the rule says so, it must be carried out. Otherwise it counts at once. */
+export function takeLoot(g: G, u: Unit, h: Haul, why: string, ent?: string, carried = false): void {
   const s = g.s, def = DEF.of(s);
   if (!h.coins && !h.items.length) return;
-  if (s.opts.mode !== 'pve' && !def?.carryLoot) return credit(g, u.side, { n: h.coins, items: h.items, why, kind: 'loot', ent });
+  if (s.opts.mode !== 'pve' && !def?.carryLoot && !carried) return credit(g, u.side, { n: h.coins, items: h.items, why, kind: 'loot', ent });
   const o = addObj(g, { at: u.sq, key: `loot${s.objs.length}`, kind: 'loot', name: why, carry: true, x: { pass: true, coins: h.coins, items: h.items as unknown as Json, ...(ent ? { ent } : {}) } });
   takeObj(g, u, o);
 }
@@ -216,7 +216,7 @@ export const OPS: Record<string, Handler> = {
   /** 7.6.1: the chest's Treasure rolls, then what else it holds. */
   open(g, f) {
     const c = f.v.c as Ctx, s = g.s, u = s.units[c.self], o = s.objs[c.names?.obj];
-    if (f.step === 0) { f.step = 1; if (!o || o.gone) return g.drop(); f.v.name = o.name; f.v.n = Number(o.x?.n ?? 1); f.v.mode = o.x?.mode ?? 'normal'; removeObj(g, o, 'opened'); g.push('treasure', { u: u.id, n: f.v.n, mode: f.v.mode, ent: c.ent, why: o.name }); return; }
+    if (f.step === 0) { f.step = 1; if (!o || o.gone) return g.drop(); f.v.name = o.name; f.v.n = Number(o.x?.n ?? 1); f.v.mode = o.x?.mode ?? 'normal'; removeObj(g, o, 'opened'); g.push('treasure', { u: u.id, n: f.v.n, mode: f.v.mode, ent: c.ent, why: o.name, ...(o.x?.coins ? { coins: o.x.coins } : {}), ...(o.x?.items ? { items: o.x.items } : {}) }); return; }
     take(f); g.drop();
   },
 };

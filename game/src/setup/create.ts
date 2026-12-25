@@ -52,7 +52,25 @@ export const RATKIN_MARK = 'rule.6-6.rare-ancestry-table.ratkin';
 
 const ENGINE = new WeakMap<Db, EngineDb>();
 /** Weapon, armour, and shield profiles with their qualities worked in, as the engine has them. */
-export function gear(db: Db): EngineDb { let d = ENGINE.get(db); if (!d) ENGINE.set(db, d = adapt(db.raw as unknown as Parameters<typeof adapt>[0]).db); return d; }
+export function gear(db: Db): EngineDb {
+  let d = ENGINE.get(db);
+  if (!d) { const x = adapt(db.raw as unknown as Parameters<typeof adapt>[0]).db; ENGINE.set(db, d = { ...x, weapon: quick(x.weapon), armour: quick(x.armour), shield: quick(x.shield) }); }
+  return d;
+}
+/** The builder compares thousands of ways to equip a Hero: this finds a profile again without putting a key together. */
+function quick<T>(f: (it: ItemInst) => T): (it: ItemInst) => T {
+  const seen = new Map<string, { q: string | undefined; plus: number; v: T }[]>();
+  return (it) => {
+    if (it.qual && it.qual.length > 1) return f(it);
+    const q = it.qual?.[0], plus = it.plus ?? 0;
+    let l = seen.get(it.e);
+    if (!l) seen.set(it.e, l = []);
+    for (const x of l) if (x.q === q && x.plus === plus) return x.v;
+    const v = f(it);
+    l.push({ q, plus, v });
+    return v;
+  };
+}
 
 const at = (a: Ability): number => ABILITIES.indexOf(a);
 export const isRare = (db: Db, anc: string): boolean => !!db.ancestries.find(anc)?.rare;
@@ -216,7 +234,7 @@ export function generalNo(db: Db, cls: string, id: string, has: readonly string[
   if (!l.includes(t.list!)) return `${k.archetype} classes choose from the ${and(l)} lists, and ${t.name} is on the ${t.list} list.`;
   return usesNrg(t) && !k.nrg ? `${t.name} uses NRG, and a ${k.name} has none.` : null;
 }
-/** Why a Hero may not choose this Class Talent as a Talent of this tier (2712), or null. */
+/** Why a Hero may not choose this Class Talent as a Talent of this tier (2713), or null. */
 export function talentNo(db: Db, cls: string, id: string, tier: string, has: readonly string[]): string | null {
   const t = db.talents.get(id);
   if (t.cls !== cls) return `${t.name} is not a ${db.classes.get(cls).name} Talent.`;
@@ -294,7 +312,7 @@ export function asks(db: Db, d: Draft, f: Format = {}): Ask[] {
   const powers = got(d, 'powers'), talent = one(d, 'talent'), won = counts(d, 'cls', f) ? one(d, 'cls.talent') : '';
   if (!k || k.powers) { const need = k?.powers?.start ?? 0; add('powers', 4, need ? `Choose ${need} Tier 1 Powers` : 'Choose the starting Powers', 'rule.8-2.known-powers', 5378, k ? powerOptions(db, cls, 1, []) : [], { need: Math.max(need, k ? 0 : 1), ...wait }); }
   add('general', 5, 'Choose a General Talent', 'rule.6-12.general-talent-rules-and-archetype-restrictions', 2605, k ? db.talents.all.filter((t) => !t.cls).map((t) => opt(t.id, t.name, generalNo(db, cls, t.id, won ? [won] : []))) : [], wait);
-  add('talent', 5, 'Choose a Novice Class Talent', 'rule.6-13', 2712, k ? db.talents.all.filter((t) => t.cls === cls && t.tier === 'novice').map((t) => opt(t.id, t.name, talentNo(db, cls, t.id, 'novice', []))) : [], wait);
+  add('talent', 5, 'Choose a Novice Class Talent', 'rule.6-13', 2713, k ? db.talents.all.filter((t) => t.cls === cls && t.tier === 'novice').map((t) => opt(t.id, t.name, talentNo(db, cls, t.id, 'novice', []))) : [], wait);
   for (const t of [one(d, 'general'), won]) { const p = talentPicks(db, t); if (p) add(t, 5, p.title, t, db.talents.get(t).lines![0], p.options); }
   if (talent === SAVANT) add(SAVANT, 5, 'Spell Savant: learn 2 more Arcane Spells', SAVANT, db.talents.get(SAVANT).lines![0], powerOptions(db, cls, 1, powers), { need: 2 });
   const who = k && db.ancestries.has(anc) && db.backgrounds.has(bg) ? { anc, ab: scoresOf(db, d, f) } : null, rolled = !!d.dice.pkg;
@@ -476,9 +494,9 @@ export function randomHero(db: Db, pick: Chance, o: Format & { id: string; name:
 /* --------------------------------------------------------------------- check */
 
 export interface CheckOpts extends Format {
-  /** A ready-made profile of Basic Mode or Learn to Play: its Powers and equipment stand as printed (16636). */
+  /** A ready-made profile of Basic Mode or Learn to Play: its Powers and equipment stand as printed (16634). */
   basic?: boolean;
-  /** Powers that a Town Phase action or an item taught or exchanged (5386, 15503, 15504): they need no Level that opens them. */
+  /** Powers that a Town Phase action or an item taught or exchanged (5386, 15501, 15502). They come on top of what the Levels give, but their tradition and tier have to be open all the same (15504). */
   taught?: readonly string[];
   /** Fresh from creation: Level 1 or raised for free, no Wounds, and no injuries (2067, 3336). */
   fresh?: boolean;
@@ -496,10 +514,10 @@ export function grantsBy(db: Db, lvl: number): { general: number; novice: number
 export function check(db: Db, h: HeroRecord, o: CheckOpts = {}): Fault[] {
   const out: Fault[] = [], say = (code: string, line: number, text: string): void => { out.push({ code, text, line }); };
   const a = db.ancestries.find(h.anc), b = db.backgrounds.find(h.bg), k = db.classes.find(h.cls), g = gear(db);
-  if (!h.name.trim()) say('name', 2075, 'The Hero has no name.');
-  if (!a) say('anc', 2037, 'The Hero has no ancestry.');
-  if (!b) say('bg', 2037, 'The Hero has no background.');
-  if (!k) say('cls', 2037, 'The Hero has no class.');
+  if (!h.name.trim()) say('name', 2073, 'The Hero has no name.');
+  if (!a) say('anc', 2035, 'The Hero has no ancestry.');
+  if (!b) say('bg', 2035, 'The Hero has no background.');
+  if (!k) say('cls', 2035, 'The Hero has no class.');
   if (!Number.isInteger(h.lvl) || h.lvl < 1 || h.lvl > 10) say('level', 3281, 'A Hero is of Level 1 to 10.');
   if (!a || !b || !k || out.some((x) => x.code === 'level')) return out;
   const due = grantsBy(db, h.lvl), luckRoll = h.anc === 'anc.halfling' || h.anc === 'anc.goblin', extra = o.matched ? 0 : 1;
@@ -517,9 +535,9 @@ export function check(db: Db, h: HeroRecord, o: CheckOpts = {}): Fault[] {
     else if (due.pairs && Math.max(...up) > due.pairs + (plus - must)) say('ability.twice', 2703, 'One gain gives +1 to two different ability scores, not +2 to one.');
     const have = plus - must + general.length - due.general, want = due.free;
     if (plus >= must && plus <= must + due.free + extra) {
-      if (have < want) say('general.few', 2705, `${want - have} of the choices between a General Talent and +1 to an ability score ${want - have === 1 ? 'is' : 'are'} still open.`);
-      if (general.length > due.general + due.free + extra || have > want + 2 * extra) say('general.many', 2605, `This Hero has ${general.length} General Talents and ${plus} points of ability gains, which is more than Level ${h.lvl} gives.`);
-      else if (general.length < due.general) say('general.few', 2702, 'A General Talent of Level 1 is missing.');
+      if (general.length < due.general) say('general.few', 2702, 'The General Talent of Level 1 is missing.');
+      else if (have < want) say('general.few', 2705, `${want - have} of the choices between a General Talent and +1 to an ability score ${want - have === 1 ? 'is' : 'are'} still open.`);
+      if (general.length > due.general + due.free + extra || have > want + 2 * extra) say('general.many', 2700, `This Hero has ${general.length} General Talents and ${plus} points of ability gains, which is more than Level ${h.lvl} gives.`);
     }
   }
   const off = general.filter((t) => !lists.includes(t.list!));
@@ -528,12 +546,12 @@ export function check(db: Db, h: HeroRecord, o: CheckOpts = {}): Fault[] {
   h.talents.forEach((t, i) => { if (h.talents.indexOf(t) !== i) say('talent.twice', 2615, `${db.talents.find(t)?.name ?? t} is taken twice.`); });
   // Class Talents.
   for (const t of known.filter((x) => x.cls)) {
-    if (t.cls !== k.id) say('talent.class', 2712, `${t.name} is not a ${k.name} Talent.`);
+    if (t.cls !== k.id) say('talent.class', 2713, `${t.name} is not a ${k.name} Talent.`);
     for (const r of t.requires ?? []) if (!h.talents.includes(r)) say('talent.requires', t.lines![0], `${t.name} requires ${db.talents.get(r).name}.`);
   }
   for (const tier of ['novice', 'adept', 'master'] as const) {
     const n = new Set(known.filter((t) => t.cls === k.id && t.tier === tier).map((t) => t.id)).size;
-    if (n !== due[tier]) say(n < due[tier] ? 'talent.few' : 'talent.many', 2712, `A Level ${h.lvl} Hero has ${due[tier]} ${tierName(tier)} Class Talent${due[tier] === 1 ? '' : 's'}, and this one has ${n}.`);
+    if (n !== due[tier]) say(n < due[tier] ? 'talent.few' : 'talent.many', 2713, `A Level ${h.lvl} Hero has ${due[tier]} ${tierName(tier)} Class Talent${due[tier] === 1 ? '' : 's'}, and this one has ${n}.`);
   }
   // Powers.
   const free = tier0(db, h.cls), taught = new Set(o.taught ?? []), top = tierAt(k, h.lvl);
@@ -541,6 +559,7 @@ export function check(db: Db, h: HeroRecord, o: CheckOpts = {}): Fault[] {
   for (const p of free) if (!h.powers.includes(p)) say('power.tier0', 5381, `A ${k.name} knows ${db.powers.get(p).name}, and it is missing.`);
   const own = [...new Set(h.powers)].filter((p) => !free.includes(p) && !taught.has(p)), legal: Power[] = [];
   for (const p of own) { const no = !db.powers.has(p) ? `There is no Power "${p}".` : powerNo(db, h.cls, h.lvl, p, []); if (no) say('power', 5382, no); else legal.push(db.powers.get(p)); }
+  for (const p of taught) if (h.powers.includes(p) && !free.includes(p)) { const no = !db.powers.has(p) ? `There is no Power "${p}".` : powerNo(db, h.cls, h.lvl, p, []); if (no) say('power', 15504, no); }
   if (k.powers) {
     const savant = h.talents.includes(SAVANT) ? 2 : 0, want = k.powers.start + k.powers.learn.filter((l) => l <= h.lvl).length + savant;
     if (own.length + [...taught].filter((p) => h.powers.includes(p)).length < want && !o.basic) say('power.few', 5382, `A Level ${h.lvl} ${k.name}${savant ? ' with Spell Savant' : ''} has learned ${want} Powers, and this one knows ${own.length}.`);
@@ -551,7 +570,7 @@ export function check(db: Db, h: HeroRecord, o: CheckOpts = {}): Fault[] {
   // Maximums on the sheet. The engine and `sheet()` add what depends on Talents, background, and equipment.
   const hp = a.hp + k.hp + k.hpLevel * (h.lvl - 1), luck = a.luck + (b.luck ?? 0);
   if (h.hpMax !== hp) say('hp', 2051, `Max HP before Talents and items is ${hp}, and the sheet says ${h.hpMax}.`);
-  if (h.luckMax !== luck && !(extra && luckRoll && h.luckMax === luck + 1)) say('luck', 2117, `Maximum Luck before Talents and items is ${luck}, and the sheet says ${h.luckMax}.`);
+  if (h.luckMax !== luck && !(extra && luckRoll && h.luckMax === luck + 1)) say('luck', 2053, `Maximum Luck before Talents and items is ${luck}, and the sheet says ${h.luckMax}.`);
   if (!Number.isInteger(h.wounds) || h.wounds < 0 || (o.fresh && h.wounds)) say('wounds', 2067, 'A new Hero has 0 Wounds.');
   if (o.fresh && h.injuries.length) say('injuries', 2067, 'A new Hero has no injuries.');
   // Equipment.
@@ -559,15 +578,15 @@ export function check(db: Db, h: HeroRecord, o: CheckOpts = {}): Fault[] {
   let special = 0;
   h.items.forEach((it, i) => {
     const name = itemName(db, it), w = g.weapon(it), ar = g.armour(it), sh = g.shield(it), quals = it.qual ?? [];
-    if (!isItem(db, it.e)) { say('item.unknown', 2091, `There is no item "${it.e}".`); return; }
-    if (!o.basic && db.profileItems.has(it.e)) say('item.basic', 16636, `The ${name} exists only on its Basic Mode profile.`);
-    if (!Number.isInteger(it.q) || it.q < 1) say('item.count', 2091, `The Hero carries ${it.q} of ${name}.`);
+    if (!isItem(db, it.e)) { say('item.unknown', 2086, `There is no item "${it.e}".`); return; }
+    if (!o.basic && db.profileItems.has(it.e)) say('item.basic', 16634, `The ${name} exists only on its Basic Mode profile.`);
+    if (!Number.isInteger(it.q) || it.q < 1) say('item.count', 2086, `The Hero carries ${it.q} of ${name}.`);
     if (quals.length > 1) say('item.qualities', 3738, `The ${name} has ${quals.length} Item Qualities, and one is the limit.`);
     for (const q of quals) {
       const x = db.qualities.find(q);
       if (!x || (x.of === 'weapon') !== (!!w && !sh) || (!w && !ar && !sh)) say('item.quality', 3738, `The ${name} cannot have that Item Quality.`);
-      else if (sh && x.plus) say('item.quality', 3777, `A shield cannot be Enchanted, and the ${name} is.`);
-      else if (x.metalOnly && !(ar ?? sh ?? w)!.metal) say('item.quality', 3773, `Only metal can have the ${x.name} quality, and the ${name} is not metal.`);
+      else if (sh && x.plus) say('item.quality', 3765, `A shield cannot be Enchanted, and the ${name} is.`);
+      else if (x.metalOnly && !(ar ?? sh ?? w)!.metal) say('item.quality', x.lines[0], `Only metal can have the ${x.name} quality, and the ${name} is not metal.`);
     }
     if (!it.slot || it.slot === 'consumable') return;
     const place = g.slotOf(it), no = equipNo(db, h, it);

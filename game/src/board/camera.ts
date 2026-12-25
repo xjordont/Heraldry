@@ -36,10 +36,10 @@ export class Camera implements Spot {
   snap(px: number): number { const k = Math.max(1, px * this.d); return Math.max(1, px <= this.fitPx * 1.001 ? Math.floor(k + 1e-6) : Math.round(k)) / this.d; }
   clampPx(px: number): number { return Math.min(ZOOM_MAX, Math.max(this.minPx, px)); }
 
-  /** Keeps the board in the view: its edges may come to the middle third, no further. */
-  clamp(s: Spot = this): Spot {
+  /** Keeps the board in the view: its edges may come to the middle third, no further. `loose` is for a hand that drags; a view that the game chooses shows no empty table. */
+  clamp(s: Spot = this, loose = 4): Spot {
     const px = this.clampPx(s.px), [rw, rh] = this.#room, one = (v: number, size: number, room: number): number => {
-      const half = room / px / 2, slack = Math.min(half * 0.55, 4), a = half - MARGIN, b = size + MARGIN - half;
+      const half = room / px / 2, slack = Math.min(half * 0.55, loose), a = half - MARGIN, b = size + MARGIN - half;
       return Math.min(Math.max(a, b) + slack, Math.max(Math.min(a, b) - slack, v));
     };
     return { x: one(s.x, this.w, rw), y: one(s.y, this.h, rh), px };
@@ -61,7 +61,7 @@ export class Camera implements Spot {
   /** The view that holds a box of squares. */
   hold(box: readonly [number, number, number, number], min = 0, max = ZOOM_MAX, pad = 1): Spot {
     const [rw, rh] = this.#room, w = box[2] - box[0] + 2 * pad, h = box[3] - box[1] + 2 * pad;
-    return this.clamp({ x: (box[0] + box[2]) / 2, y: (box[1] + box[3]) / 2, px: Math.max(min, Math.min(max, rw / w, rh / h)) });
+    return this.clamp({ x: (box[0] + box[2]) / 2, y: (box[1] + box[3]) / 2, px: Math.max(min, Math.min(max, rw / w, rh / h)) }, 0.3);
   }
   /** True when a box is in the clear part of the view. */
   sees(box: readonly [number, number, number, number], pad = 0.5): boolean {
@@ -72,6 +72,6 @@ export class Camera implements Spot {
   nudge(box: readonly [number, number, number, number], pad = 1.5): Spot {
     const [rw, rh] = this.#room, w = box[2] - box[0] + 2 * pad, h = box[3] - box[1] + 2 * pad, px = Math.min(this.px, rw / w, rh / h);
     const one = (v: number, a: number, b: number, room: number): number => { const half = room / px / 2; return Math.min(Math.max(v, b + pad - half), a - pad + half); };
-    return this.clamp({ x: one(this.x, box[0], box[2], rw), y: one(this.y, box[1], box[3], rh), px });
+    return this.clamp({ x: one(this.x, box[0], box[2], rw), y: one(this.y, box[1], box[3], rh), px }, 0.3);
   }
 }

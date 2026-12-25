@@ -124,7 +124,7 @@ function dims(s: State): [Uint8Array, Uint8Array] | null {
   if (x.dim !== undefined) return x.dim;
   if (!s.zones.some((z) => z.dim !== undefined)) return (x.dim = null);
   const n = s.map.w * s.map.h, out: [Uint8Array, Uint8Array] = [new Uint8Array(n).fill(255), new Uint8Array(n).fill(255)], m = darkMap(s);
-  for (const z of s.zones) if (z.dim !== undefined) { const l = out[z.dark ? 0 : 1]; for (const c of zoneCells(s, z)) if (!z.dark || m?.[c]) l[c] = Math.min(l[c], z.dim * 2); }
+  for (const z of s.zones) if (z.dim !== undefined && !z.off) { const l = out[z.dark ? 0 : 1]; for (const c of zoneCells(s, z)) if (!z.dark || m?.[c]) l[c] = Math.min(l[c], z.dim * 2); }
   return (x.dim = out);
 }
 /** The limit of LOS between two footprints that `dim` zones set, in half inches: that of the best square of each. */
@@ -151,7 +151,7 @@ function mistMap(s: State): Uint8Array | null {
   return (x.mist = m);
 }
 /** Is the Cover of a square one that a cloud or another area gives, and not the terrain? */
-const misty = (s: State, sq: Sq): boolean => grid(s).type[sq] !== T_COVER && s.zones.some((z) => z.cover && zoneCells(s, z).includes(sq));
+const misty = (s: State, sq: Sq): boolean => grid(s).type[sq] !== T_COVER && s.zones.some((z) => z.cover && !z.off && zoneCells(s, z).includes(sq));
 export interface View { ok: boolean; cover: boolean; by: string; why: string; dist: Half; from: Sq; to: Sq }
 const NOWHERE: View = { ok: false, cover: false, by: '', why: 'It is not on the board.', dist: 999, from: -1, to: -1 };
 
@@ -379,11 +379,16 @@ const reachNow = (s: State, src: Src | null): number | null => {
 };
 /** Is `x` within `r` of `a`: inches on the grid, 'adj' for adjacent, or 'melee' for the melee distance `reach`? */
 export const within = (s: State, a: Unit, x: Unit, r: Near, reach = 0): boolean => (typeof r === 'number' ? on(a) && on(x) && dist(s, a, x) <= r * 2 : r === 'adj' ? adj(s, a, x) : reaches(s, x, a, reach));
+/** Where somebody died, as something to measure to. */
+export const fallen = (s: State, x: Unit): Unit => bodyOf(s, placeAt(x.sq, x.sz));
 /** What narrows a query: whose side it is when the centre is a place, LOS from the centre, a filter, and what 'melee' means. */
 export interface Ask { ref?: Uid; los?: boolean; f?: (x: Uid) => boolean; reach?: number }
 /** Everyone of a kind around a combatant or a place. Sides are those of the combatant, or of `ref` around a place. */
 export function count(s: State, kind: string, of: number, r?: Near, o: Ask = {}): Uid[] {
-  const c = bodyOf(s, of), u = isPlace(of) ? s.units[o.ref ?? -1] : c, sided = kind !== 'heroes' && kind !== 'heroesUp' && kind !== 'monsters' && kind !== 'any';
+  const c = bodyOf(s, of), u = isPlace(of) ? s.units[o.ref ?? -1] : c;
+  if (kind === 'held') return s.units.filter((x) => x.at === 'swallowed' && x.by === of && (!o.f || o.f(x.id))).map((x) => x.id);
+  if (kind === 'deadAllies') return s.units.filter((x) => x.at === 'dead' && x.kind === 'hero' && !!u && allied(s, u, x) && (r === undefined || within(s, c, fallen(s, x), r, o.reach)) && (!o.los || losToSq(s, c, x.sq)) && (!o.f || o.f(x.id))).map((x) => x.id);
+  const sided = kind !== 'heroes' && kind !== 'heroesUp' && kind !== 'monsters' && kind !== 'any';
   if (!c || !on(c) || (!u && sided)) { if (!KINDS.has(kind)) throw new Error(`count: unknown group "${kind}"`); return []; }
   return s.units.filter((x) => {
     if (x.at !== 'in' || x.still) return false;
@@ -453,6 +458,7 @@ Object.assign(VOC.member, {
   shield: (c, u) => !!gear(c.s, c.s.units[u]).shield, metal: (c, u) => gear(c.s, c.s.units[u]).metalAny, metalChest: (c, u) => gear(c.s, c.s.units[u]).metalChest, chest: (c, u) => !!gear(c.s, c.s.units[u]).chest,
   light: (c, u) => lightOf(c.s, c.s.units[u]) > 0, hiddenOrInvisible: (c, u) => hasCond(c.s.units[u], 'hidden') || hasCond(c.s.units[u], 'invisible'),
   flies: (c, u) => best(c.s, 'fly', u, 'max') !== null || c.s.units[u].z > surface(c.s, c.s.units[u]),
+  climbs: (c, u) => best(c.s, 'climb', u, 'max') !== null, swims: (c, u) => best(c.s, 'swim', u, 'max') !== null,
   // While a Move with Fly is under way (3232).
   flying: (c, u) => c.s.stack.some((f) => f.op === 'move' && f.v.u === u && f.v.mode === 'fly'),
   swimming: (c, u) => WATER.swimming(c.s, c.s.units[u]), water: (c, u) => WATER.any(c.s, c.s.units[u]),

@@ -1,0 +1,546 @@
+// The plan for one activation: every square that the Hero can still reach, what they could do from there with the AP that are left, and what it is like
+// to end there. All plans are worth points on one scale, and the bot takes the first step of the best one. It thinks again before every step.
+import type { ActionButton, Need } from '../engine/api.ts';
+import { apFor } from '../engine/battle.ts';
+import { actCtx, castCtx, castCover, info, isScroll, reached, specsOf, access } from '../engine/cast.ts';
+import { C } from '../engine/content.ts';
+import { D } from '../engine/data.ts';
+import type { Ctx } from '../engine/flow.ts';
+import { setName } from '../engine/ops.ts';
+import { distHalf, sight, SIGHT } from '../engine/geom.ts';
+import * as legal from '../engine/legal.ts';
+import { moverOf } from '../engine/move.ts';
+import { attackOdds } from '../engine/odds.ts';
+import { pathTo, reach, type Reach } from '../engine/path.ts';
+import { mockPower } from '../engine/preview.ts';
+import { flag } from '../engine/query.ts';
+import { G2, occ } from '../engine/space.ts';
+import { abilityMod, canReact, freeAp, gear, speed } from '../engine/unit.ts';
+import type { ActionDecl, Half, Obj, Sel, Sq, State, TargetSpec, Uid, Unit } from '../engine/types.ts';
+import { COIN, falls, flood, gap, has, slack, STAKE, type Arm, type Job, type Look, type Pmf } from './look.ts';
+import { burden, effect, NRG } from './worth.ts';
+
+export interface Step { v: number; why: string; make: () => ActionDecl | null }
+/** A place to go: what it costs, and in which way of moving. */
+interface Place { sq: Sq; ap: number; how: 'stay' | 'walk' | 'fly' | 'shift'; at: number }
+
+const conv = (a: Pmf, b: Pmf): Pmf => { const o = new Array<number>(Math.min(160, a.length + b.length - 1)).fill(0); for (let i = 0; i < a.length; i++) if (a[i]) for (let j = 0; j < b.length; j++) o[Math.min(159, i + j)] += a[i] * b[j]; return o; };
+
+export class Turn {
+  readonly l: Look; readonly u: Unit; readonly s: State; readonly k: number;
+  readonly arms: Arm[]; readonly spd: Half;
+  readonly places: Place[] = [];
+  /** What it is worth to end on each of the places with nothing left. */
+  readonly pos: number[] = [];
+  /** The best that can be had by going there, with everything that is left afterwards. */
+  private go2: number[] = [];
+  /** The best that moving and staying can do with so many AP, without and with attacks. */
+  readonly tail: number[] = []; readonly best: number[] = [];
+  private walk: Reach | null = null;
+  private gains = new Map<number, number[]>();
+  private beside: Uint8Array;
+  private quarry: { t: Unit; k: number; from: Int16Array }[] = [];
+  private rest: { n: number; cost: number; at: Unit[] }[] = [];
+  /** Loss of HP to the Reflex Attacks of those beside us, if we walk away. */
+  private leave = 0; private shoot = 0;
+  private jobs: { j: Job; w: number; laden: Half }[] = [];
+  private moveAp: number; private dodge: number;
+
+  constructor(l: Look, u: Unit) {
+    this.l = l; this.u = u; this.s = l.s; this.k = Math.min(5, Math.max(0, freeAp(u)));
+    const s = this.s, g = l.g, w = l.w;
+    this.spd = l.pace(u);
+    this.arms = l.arms(u).filter((a) => a.ready && a.ap <= this.k);
+    this.moveAp = Math.max(1, apFor(s, u, 'move'));
+    this.beside = l.once('beside', () => { const b = new Uint8Array(g.n); for (const t of l.foes) { const n = t.sz < 2 ? 1 : t.sz, x = t.sq % w, y = (t.sq / w) | 0; for (let j = Math.max(0, y - 1); j <= Math.min(g.h - 1, y + n); j++) for (let i = Math.max(0, x - 1); i <= Math.min(w - 1, x + n); i++) b[j * w + i] = 1; } return b; });
+    for (const t of l.foes) { const k = l.kill(t); if (k > 0.2) this.quarry.push({ t, k, from: flood(g, [t.sq]) }); }
+    // Too many to look at each one from every square: those that are worth the most for their distance.
+    if (this.quarry.length > 9) { this.quarry.sort((a, b) => b.k / (6 + distHalf(w, u.sq, u.sz, b.t.sq, b.t.sz)) - a.k / (6 + distHalf(w, u.sq, u.sz, a.t.sq, a.t.sz)) || a.t.id - b.t.id); this.quarry.length = 9; }
+    // Sleepers whom somebody else wakes in any case cost us nothing more (9.4: they look around at the start of the Monster Phase as well).
+    for (const gr of s.groups) if (!gr.awake) {
+      const x = l.group(gr.n);
+      if (!x.units.length || l.up(gr.n).some((i) => i !== u.id)) continue;
+      // What they do to this Hero at once is part of the danger already.
+      this.rest.push({ n: gr.n, cost: x.net < 0 ? Math.min(12, 1 - x.net * 0.35) : 0.5, at: x.units });
+    }
+    for (const t of l.foes) if (t.kind !== 'monster' && gap(w, u.sq, u.sz, t.sq, t.sz) <= 1 && freeAp(t) > 0 && canReact(s, t)) {
+      let n = 0; for (const a of l.arms(t)) if (a.how === 'melee' && !a.power) n = Math.max(n, l.wound(u, l.hit(a, u, -1)));
+      this.leave += n * 0.7;
+    }
+    if (flag(s, 'noProvoke', u.id)) this.leave = 0;
+    this.shoot = this.leave;
+    const dex = Math.min(5, abilityMod(s, u, 'DEX'));
+    this.dodge = canReact(s, u) ? Math.max(0.05, Math.min(0.9, (9 + dex) / 20)) : 0;
+    const gr = gear(s, u);
+    if (canReact(s, u) && gr.shield && gr.shield.ad) this.dodge = Math.max(this.dodge, Math.min(0.75, ((gr.shield.adN * (gr.shield.ad + 1)) / 2 + gr.shield.av) / 7));
+    this.jobs = this.share().map(({ j, w: x }) => ({ j, w: x, laden: l.laden(u, j.obj && j.goal.k === 'carry' ? j.obj : null) }));
+    this.roam();
+    this.weigh();
+  }
+
+  /* -------------------------------------------------------------- goals */
+
+  /** Who does what: each thing to be done belongs to whoever is best placed for it, and the others only help. */
+  private share(): { j: Job; w: number }[] {
+    const l = this.l, all = l.once('assign', () => {
+      const pairs: { u: Uid; j: number; v: number; key: string }[] = [], out = new Map<Uid, Map<string, number>>();
+      const key = (j: Job): string => `${j.goal.k}.${j.goal.obj ?? ''}.${j.goal.u ?? ''}.${j.goal.sq ?? ''}.${j.goal.who ?? ''}`;
+      const heroes = l.mine.filter((u) => u.kind === 'hero');
+      for (const u of heroes) l.jobs(u).forEach((j, i) => { pairs.push({ u: u.id, j: i, v: this.job(j, u.sq, u, l.laden(u, j.goal.k === 'carry' ? j.obj : null), (u.acted ? 0 : Math.max(0, freeAp(u)))) + (u.carry.length && j.goal.k !== 'exit' ? -5 : 0), key: key(j) }); });
+      pairs.sort((a, b) => b.v - a.v || a.u - b.u || a.j - b.j);
+      const taken = new Set<string>(), load = new Map<Uid, number>();
+      for (const p of pairs) {
+        const m = out.get(p.u) ?? new Map<string, number>(), n = load.get(p.u) ?? 0;
+        out.set(p.u, m);
+        if (taken.has(p.key)) { if (!m.has(p.key)) m.set(p.key, 0.12); continue; }
+        // One thing each, as long as somebody is free.
+        const free = heroes.some((h) => h.id !== p.u && !(load.get(h.id) ?? 0) && pairs.some((x) => x.u === h.id && x.key === p.key && x.v > p.v * 0.4));
+        if (n > 0 && free) { m.set(p.key, 0.12); continue; }
+        taken.add(p.key); load.set(p.u, n + 1);
+        m.set(p.key, n === 0 ? 1 : n === 1 ? 0.45 : 0.2);
+      }
+      return { out, key };
+    });
+    const mine = all.out.get(this.u.id);
+    return l.jobs(this.u).map((j) => ({ j, w: mine?.get(all.key(j)) ?? 0.12 }));
+  }
+  /** What a job is worth from a square, with so many AP left now. `held`: the thing is already in our arms. */
+  private job(j: Job, sq: Sq, u: Unit, laden: Half, ap: number, held = false): number {
+    const l = this.l, spd = Math.max(1, u === this.u ? this.spd ?? l.pace(u) : l.pace(u)), k = j.goal.k, exit = l.exits(u)?.cost ?? 2, time = ap + 3 * l.left;
+    if (k === 'exit' || held) {
+      const d = j.out && j.out[sq] >= 0 ? j.out[sq] : 60, need = Math.ceil((d + exit) / laden);
+      return j.worth * (slack(time - need) * 0.93 - d * 0.004);
+    }
+    const d = j.to && j.to[sq] >= 0 ? j.to[sq] : 60, legs = Math.ceil(Math.max(0, d - 3) / spd);
+    if (k === 'carry') {
+      const need = legs + j.guard + 1 + Math.ceil((j.outFrom + exit) / laden), first = 1 / (1 + Math.exp((legs - ap * 0.5 - j.rival) / 1.6));
+      return j.worth * (slack(time - need) * (0.45 + 0.4 * first) - d * 0.004);
+    }
+    if (k === 'hold' || k === 'guard') return j.worth * ((d <= 2 ? 1 : 0.8 * slack(time - legs)) - d * 0.004);
+    return j.worth * (slack(time - legs - j.guard - (k === 'use' ? 1 : 0)) * 0.85 - d * 0.004);
+  }
+  private work(sq: Sq, ap: number): number { let n = 0; for (const x of this.jobs) n += x.w * this.job(x.j, sq, this.u, x.j.goal.k === 'exit' ? this.spd : x.laden, ap); return n; }
+
+  /* ------------------------------------------------------------- places */
+
+  private roam(): void {
+    const { s, u, l } = this, seen = new Set<Sq>([u.sq]);
+    this.places.push({ sq: u.sq, ap: 0, how: 'stay', at: 0 });
+    if (u.sq < 0) return;
+    const hop = legal.moves(s, u.id, 'walk'), far = Math.min(3, Math.floor(this.k / this.moveAp));
+    if (hop.max > 0 && far > 0) {
+      const r = (this.walk = reach(G2(s), occ(s), moverOf(s, u, 'walk', { act: 1 }), hop.max * far));
+      // Each Move has to end on a square where one may stand, so a long way can take one more than its length says.
+      const legs = new Uint8Array(l.g.n), used = new Int16Array(l.g.n);
+      for (const q of r.order) if (q !== u.sq && !seen.has(q)) {
+        seen.add(q);
+        let n = Math.ceil(r.cost[q] / hop.max);
+        if (!r.last) {
+          let a = r.prev[q] - 1;
+          while (a >= 0 && a !== u.sq && r.cost[a] < 0) a = r.prev[a] - 1;
+          const root = a < 0 || a === u.sq, c = r.cost[q] - (root ? 0 : r.cost[a]), sp = root ? 0 : used[a], k = root ? 1 : legs[a];
+          if (sp + c <= hop.max) { n = k; used[q] = sp + c; } else { n = k + 1; used[q] = c; }
+          legs[q] = n;
+        }
+        if (n <= far) this.places.push({ sq: q, ap: n * this.moveAp, how: 'walk', at: this.places.length });
+      }
+    }
+    if (this.k >= 1) {
+      const sh = legal.moves(s, u.id, 'shift'), cost = apFor(s, u, 'shift');
+      if (this.leave > 0 || !this.walk) for (let i = 0; i < 25; i++) { const x = (u.sq % l.w) + (i % 5) - 2, y = ((u.sq / l.w) | 0) + ((i / 5) | 0) - 2, q = y * l.w + x; if (x >= 0 && y >= 0 && x < l.w && y < l.g.h && q !== u.sq && sh.cost[q] > 0) this.places.push({ sq: q, ap: Math.max(1, cost), how: 'shift', at: this.places.length }); }
+      const fly = legal.moves(s, u.id, 'fly');
+      if (fly.max > 0) fly.cost.forEach((c, q) => { if (c > 0 && !seen.has(q)) this.places.push({ sq: q, ap: this.moveAp, how: 'fly', at: this.places.length }); });
+    }
+  }
+  /** Which sleepers would hear us there (9.4), and what that costs. */
+  private wake(sq: Sq): number {
+    let n = 0;
+    for (const g of this.rest) if (this.l.hears(g.at, sq, this.u.sz, has(this.u, 'hidden'))) n += g.cost;
+    return n;
+  }
+
+  /* -------------------------------------------------------------- blows */
+
+  /** Is that enemy in reach of this arm from there? 0 no, 1 yes, 2 with Cover. */
+  private aims(a: Arm, sq: Sq, t: Unit): 0 | 1 | 2 {
+    const { l, u } = this, near = gap(l.w, sq, u.sz, t.sq, t.sz);
+    if (a.how === 'melee') return near <= a.reach ? 1 : 0;
+    if (distHalf(l.w, sq, u.sz, t.sq, t.sz) > a.range) return 0;
+    const v = sight(l.g, sq, t.sq);
+    return v < SIGHT.cover ? 0 : near > 1 && (v === SIGHT.cover || l.g.hide[t.sq]) ? 2 : 1;
+  }
+  /** Points for 1, 2, and 3 uses of an arm against one enemy. */
+  private gain(i: number, t: Unit, cover: boolean): number[] {
+    const key = i * 4096 + t.id * 2 + (cover ? 1 : 0), hit = this.gains.get(key);
+    if (hit) return hit;
+    const { l, u } = this, a = this.arms[i], out = [0], chained = u.kind !== 'monster' && u.kind !== 'summon' && !a.power;
+    let sum: Pmf = [1];
+    const up = (has(u, 'hidden') || has(u, 'invisible') ? 1 : 0) + (has(t, 'prone') && a.how === 'melee' ? 1 : 0), down = (cover && !a.power ? 1 : 0) + (has(u, 'weakened') || has(u, 'blinded') ? 1 : 0) + (has(t, 'prone') && a.how !== 'melee' ? 1 : 0);
+    const dodge = t.kind !== 'monster' && freeAp(t) > 0 && canReact(this.s, t) ? 0.88 : 1, sure = a.sure * (cover && a.power ? 0.7 : 1) * dodge;
+    for (let n = 1; n <= (a.power ? 1 : 3); n++) {
+      const nth = u.chain + n, dis = down + (chained && nth >= 2 && !(a.agile && nth === 2) ? 1 : 0), adv = (n === 1 ? up : has(t, 'prone') && a.how === 'melee' ? 1 : 0) > 0 ? (dis ? 0 : 1) : dis ? -1 : 0;
+      sum = conv(sum, l.hit(a, t, adv));
+      out.push(l.blow(t, sum, sure) - (a.power ? this.fee(a.power) : 0));
+    }
+    if (a.area) { let more = 0; for (const x of l.foes) if (x !== t && gap(l.w, x.sq, x.sz, t.sq, t.sz) <= a.area) more += l.blow(x, l.hit(a, x, 0), a.sure) * 0.8; for (const x of l.mine) if (x !== u && gap(l.w, x.sq, x.sz, t.sq, t.sz) <= a.area) more -= l.wound(x, l.hit(a, x, 0), a.sure) * 0.6; out[1] += more; }
+    this.gains.set(key, out);
+    return out;
+  }
+  private fee(p: string): number { const x = info(p); return (x.nrg ?? 0) * NRG * (this.l.left > 0 ? 1 : 0.2); }
+
+  /** The best use of 0 to k AP from a square, and what else there is to look forward to. */
+  private fight(p: Place): { by: number[]; hope: number } {
+    const { l, u } = this, m = this.k - p.ap, by = new Array<number>(m + 1).fill(0), hot = this.beside[p.sq] && this.shoot > 0;
+    let hope = 0;
+    for (const { t, k, from } of this.quarry) {
+      let near = 99;
+      for (let i = 0; i < this.arms.length; i++) {
+        const a = this.arms[i], see = m >= a.ap ? this.aims(a, p.sq, t) : 0;
+        if (see) {
+          const g = this.gain(i, t, see === 2), less = a.how !== 'melee' && hot ? this.shoot * 0.8 : 0;
+          for (let n = 1; n < g.length && n * a.ap <= m; n++) by[n * a.ap] = Math.max(by[n * a.ap], g[n] - less * n);
+        }
+        const d = a.how === 'melee' ? (from[p.sq] < 0 ? 60 : from[p.sq]) - a.reach * 3 : distHalf(l.w, p.sq, u.sz, t.sq, t.sz) - a.range + (sight(l.g, p.sq, t.sq) < SIGHT.cover ? 6 : 0);
+        near = Math.min(near, d <= 0 ? 0 : d / this.spd);
+      }
+      if (near < 90) hope = Math.max(hope, k * 0.16 * Math.exp(-near * 0.28));
+    }
+    for (let i = 1; i <= m; i++) by[i] = Math.max(by[i], by[i - 1]);
+    return { by, hope: l.left > 0 || !u.acted ? hope : hope * 0.3 };
+  }
+  /** AP that are kept for a Reaction. */
+  private keep(d: { now: number; blows: number }, n: number): number {
+    if (n <= 0 || !d.blows || !this.dodge) return 0;
+    const each = d.now / d.blows, hp = this.u.hp + this.u.thp;
+    return Math.min(n, d.blows) * each * this.dodge * this.l.hurt(this.u) * (d.now >= hp * 0.6 ? 1.5 : 1);
+  }
+
+  private weigh(): void {
+    const { l, u, k } = this, risk = this.walk?.risk;
+    for (let j = 0; j <= k; j++) { this.tail.push(-1e9); this.best.push(-1e9); }
+    for (const p of this.places) {
+      const d = l.danger(u, p.sq), hp = u.hp + u.thp, x = falls(d.all, hp), f = this.fight(p);
+      let v = -d.all * l.hurt(u) - x * l.life(u) + this.work(p.sq, 0) + f.hope;
+      v -= this.wake(p.sq);
+      if (p.ap > 0) v -= (p.how === 'walk' ? this.leave + (risk ? risk[p.sq] * (hp <= 8 ? 2.4 : 0.9) : 0) : 0) + p.ap * 0.05;
+      this.pos.push(v);
+      const grab = this.grab(p);
+      let b = -1e9;
+      for (let j = p.ap; j <= k; j++) {
+        const m = j - p.ap;
+        b = v + this.keep(d, m);
+        this.tail[j] = Math.max(this.tail[j], b);
+        for (let n = 1; n <= m; n++) { if (f.by[n]) b = Math.max(b, v + f.by[n] + this.keep(d, m - n)); if (grab) b = Math.max(b, v + grab(m)); }
+        this.best[j] = Math.max(this.best[j], b);
+      }
+      this.go2.push(b);
+    }
+  }
+  /** What it is worth to stand on any square at all, for questions that offer some. */
+  at(sq: Sq): number {
+    const { l, u } = this, d = l.danger(u, sq), x = falls(d.all, u.hp + u.thp), f = this.fight({ sq, ap: 0, how: 'stay', at: 0 });
+    return -d.all * l.hurt(u) - x * l.life(u) + this.work(sq, 0) + f.hope + (this.k > 0 ? f.by[this.k] : 0) - this.wake(sq);
+  }
+  /** What picking up or using something from this square adds, by the AP that are there for it, or null. */
+  private grab(p: Place): ((m: number) => number) | null {
+    if (this.beside[p.sq] || this.u.kind !== 'hero') return null;
+    const l: ((m: number) => number)[] = [];
+    for (const x of this.jobs) {
+      const o = x.j.obj, k = x.j.goal.k;
+      if (!o || (k !== 'carry' && k !== 'use') || o.held >= 0 || !this.near(p.sq, o)) continue;
+      const was = x.w * this.job(x.j, p.sq, this.u, x.laden, 0);
+      l.push((m) => (k === 'use' ? x.j.worth : this.job(x.j, p.sq, this.u, x.laden, m - 1, true)) - was);
+    }
+    return l.length ? (m) => l.reduce((n, f) => Math.max(n, f(m)), -1e9) : null;
+  }
+  private near(sq: Sq, o: Obj): boolean { for (const c of o.cells ?? [o.sq]) if (gap(this.l.w, sq, this.u.sz, c, 1) <= 1) return true; return false; }
+
+  /* -------------------------------------------------------------- steps */
+
+  /** Everything that could be done first, with its worth. */
+  steps(bs: ActionButton[]): Step[] {
+    const { s, u, l, k } = this, out: Step[] = [], d0 = l.danger(u, u.sq), at = (id: string): ActionButton | undefined => bs.find((b) => b.id === id && !b.no);
+    const add = (v: number, why: string, make: Step['make']): void => { if (Number.isFinite(v)) out.push({ v, why, make }); };
+    const then = (ap: number): number => (k - ap >= 0 ? this.best[k - ap] : -1e9);
+    // Stay, and keep what is left for Reactions.
+    const stay = this.pos[0];
+    if (at('end')) add(stay + this.keep(d0, k), 'end', () => ({ k: 'end' }));
+    if (at('wait')) add(stay + this.keep(d0, k - at('wait')!.cost.ap) - 0.02, 'wait', () => ({ k: 'wait' }));
+    // Go somewhere, and do something there.
+    if (this.places.length > 1) {
+      const top: { p: Place; v: number }[] = [];
+      for (const p of this.places) {
+        if (!p.ap) continue;
+        const v = this.go2[p.at];
+        if (top.length < 6 || v > top[top.length - 1].v) { top.push({ p, v }); top.sort((a, b) => b.v - a.v || a.p.at - b.p.at); if (top.length > 6) top.length = 6; }
+      }
+      for (const { p, v } of top) add(v, `${p.how} to ${p.sq}`, () => this.go(p));
+    }
+    // Strike from here, and then go or stay.
+    const shots: { a: Arm; i: number; t: Unit; see: number; v: number }[] = [];
+    this.arms.forEach((a, i) => {
+      if (a.power || !at(a.id)) return;
+      for (const q of this.quarry) { const see = this.aims(a, u.sq, q.t); if (!see) continue; const g = this.gain(i, q.t, see === 2); let v = -1e9; for (let n = 1; n < g.length && n * a.ap <= k; n++) v = Math.max(v, g[n] + this.tail[k - n * a.ap]); shots.push({ a, i, t: q.t, see, v: v - (a.how !== 'melee' && this.beside[u.sq] ? this.shoot * 0.8 : 0) }); }
+    });
+    shots.sort((a, b) => b.v - a.v || a.t.id - b.t.id || a.i - b.i);
+    for (const x of shots.slice(0, 5)) this.strike(x, at(x.a.id)!, add);
+    this.sweep(bs, add);
+    // Everything else on the bar.
+    for (const b of bs) {
+      if (b.no) continue;
+      const [kind] = b.id.split(':'), ap = b.cost.ap;
+      if (ap > k) continue;
+      switch (kind) {
+        case 'stand': { const shut = this.beside[u.sq] ? 2.5 : 0; add(then(ap) + (k - ap > 0 ? 3.2 : 1.2) + shut + d0.all * 0.25 * l.hurt(u), 'stand', () => ({ k: 'stand' })); break; }
+        case 'douse': add(then(ap) + Math.min(7, burden(l, { ...u, cond: [] }, 'burning', u.cond.find((c) => c.c === 'burning')?.d ?? 0) + (u.hp <= 4 ? 6 : 0)), 'douse', () => ({ k: 'douse' })); break;
+        case 'hide': add(then(ap) + Math.min(5, d0.all * 0.45) * l.hurt(u) + (k - ap > 0 || l.left > 0 ? 1.4 : 0), 'hide', () => ({ k: 'hide' })); break;
+        case 'spot': { const t = legal.targets(s, u.id, b.id).units.find((x) => !x.no); if (t) add(then(ap) + 1 + l.kill(s.units[t.u]) * 0.1, 'spot', () => ({ k: 'spot', t: t.u })); break; }
+        case 'reload': add(then(ap) + this.idle(b.id), 'reload', () => legal.declare(s, u.id, b.id)); break;
+        case 'wake': { const t = legal.targets(s, u.id, b.id).units.find((x) => !x.no); if (t) add(then(ap) + 3 + l.dpr(s.units[t.u]) * 0.9, 'wake an ally', () => ({ k: 'wake', t: t.u })); break; }
+        case 'bandage': { const t = legal.targets(s, u.id, b.id).units.find((x) => !x.no); if (t) add(then(ap) + 9, 'bandage', () => legal.declare(s, u.id, b.id, [{ u: [t.u] }])); break; }
+        case 'trip': case 'push': this.shove(b, add, then(ap)); break;
+        case 'leave': if (!this.jobs.some((x) => x.j.goal.k === 'exit')) this.flee(b, add); else this.out(b, add); break;
+        case 'gear': this.regear(b, add, then(ap)); break;
+        case 'power': case 'ability': case 'item': case 'interact': this.use(b, add); break;
+        default:
+      }
+    }
+    return out.sort((a, b) => b.v - a.v);
+  }
+
+  /** The first Move of the way to a place. */
+  private go(p: Place): ActionDecl | null {
+    const { s, u } = this;
+    if (p.how === 'shift') { const x = legal.path(s, u.id, 'shift', p.sq); return x ? { k: 'shift', path: x.path } : null; }
+    if (p.how === 'fly') { const x = legal.path(s, u.id, 'fly', p.sq); return x ? { k: 'move', mode: 'fly', path: x.path } : null; }
+    const one = legal.moves(s, u.id, 'walk');
+    let to = p.sq;
+    if (one.cost[to] <= 0) { const w = pathTo(this.walk!, to) ?? []; to = -1; for (const [q] of w) if (one.cost[q] > 0 && this.walk!.cost[q] >= 0 && this.walk!.cost[q] <= one.max) to = q; }
+    if (to < 0) return null;
+    const x = legal.path(s, u.id, 'walk', to);
+    return x ? { k: 'move', mode: 'walk', path: x.path } : null;
+  }
+
+  /** An attack from here, by the exact odds and with the best of its options. */
+  private strike(x: { a: Arm; i: number; t: Unit; see: number; v: number }, b: ActionButton, add: (v: number, why: string, make: Step['make']) => void): void {
+    const { s, u, l } = this, { a, t } = x, base = { w: a.w, ...(a.w2 !== undefined ? { w2: a.w2 } : {}), ...(a.nat ? { nat: a.nat } : {}), how: a.how, t: [t.id] };
+    const worth = (o: object, opts?: string[]): number => { const odds = attackOdds(s, u, { ...base, ...o, ...(opts?.length ? { opts } : {}) }, t); return l.blow(t, odds.dist as unknown as Pmf); };
+    let top = worth({}), pick: { two?: boolean; opts?: string[] } = {};
+    for (const o of b.opts ?? []) {
+      if (o.no || o.id === 'sweep') continue;
+      try { const v = o.id === 'two' ? worth({ two: true }) : worth({}, [o.id]) + (o.id.startsWith('type:') ? 0 : 0.4); if (v > top + 0.05) { top = v; pick = o.id === 'two' ? { two: true } : { opts: [o.id] }; } } catch { /* An option that needs more to be known first. */ }
+    }
+    const dodge = t.kind !== 'monster' && freeAp(t) > 0 && canReact(s, t) ? 0.88 : 1, first = this.gain(x.i, t, x.see === 2)[1];
+    add(x.v + top * dodge - first, `${a.id} at ${t.name}`, () => ({ k: 'attack', ...base, ...pick }));
+  }
+  /** One roll against everybody within reach. */
+  private sweep(bs: ActionButton[], add: (v: number, why: string, make: Step['make']) => void): void {
+    const { s, u, l } = this;
+    for (const b of bs) {
+      if (b.no || !b.opts?.some((o) => o.id === 'sweep' && !o.no)) continue;
+      const d = legal.declare(s, u.id, b.id, [], ['sweep']);
+      if (d.k !== 'attack' || d.t.length < 2) continue;
+      let v = 0;
+      for (const t of d.t) { const p = attackOdds(s, u, d, s.units[t]).dist as unknown as Pmf; v += s.units[t].side === l.side ? -l.wound(s.units[t], p) : l.blow(s.units[t], p); }
+      add(v + this.tail[this.k - b.cost.ap], 'sweep', () => d);
+    }
+  }
+  /** A weapon that has to be loaded or taken out first is worth part of a shot. */
+  private idle(id: string): number {
+    const l = this.l, w = Number(id.split(':')[1]);
+    let n = 0;
+    for (const a of l.arms(this.u)) if (a.w === w && a.how !== 'melee') for (const t of l.foes.slice(0, 8)) n = Math.max(n, l.blow(t, l.hit(a, t, 0)));
+    return n * (this.k > 1 ? 0.8 : 0.45);
+  }
+  /** Push and Trip: a Check, and then somebody who is down or out of the way. */
+  private shove(b: ActionButton, add: (v: number, why: string, make: Step['make']) => void, then: number): void {
+    const { s, u, l, k } = this, trip = b.id.startsWith('trip');
+    for (const x of legal.targets(s, u.id, b.id).units) {
+      const t = s.units[x.u];
+      if (x.no || t.side === l.side || (trip && has(t, 'prone'))) continue;
+      const d = legal.declare(s, u.id, b.id, [{ u: [t.id] }]), p = legalOdds(s, u, d);
+      if (p <= 0) continue;
+      let v: number;
+      if (trip) {
+        let mine = 0; for (const a of this.arms) if (a.how === 'melee' && !a.power && this.aims(a, u.sq, t)) mine = Math.max(mine, l.blow(t, l.hit(a, t, 0)) - l.blow(t, l.hit(a, t, -1)));
+        v = p * (burden(l, t, 'prone') + mine * Math.min(2, k - 1));
+      } else {
+        const x1 = u.sq % l.w, y1 = (u.sq / l.w) | 0, x2 = t.sq % l.w, y2 = (t.sq / l.w) | 0, dx = Math.sign(x2 - x1), dy = Math.sign(y2 - y1), X = x2 + dx, Y = y2 + dy, q = X < 0 || Y < 0 || X >= l.w || Y >= l.g.h ? -1 : Y * l.w + X;
+        const bad = q < 0 ? 0 : l.g.tags[q] & 4 ? 6 : l.g.tags[q] & 64 || l.g.elev[q] < l.g.elev[t.sq] - 1 ? 5 : 0;
+        // It frees us from somebody who hits harder than we do up close.
+        v = p * (0.5 + bad + (this.arms.some((a) => a.how !== 'melee') ? l.dpr(t) * 0.12 : 0));
+      }
+      add(then + v, `${b.id} ${t.name}`, () => d);
+    }
+  }
+  /** Leaves with what we carry. */
+  private out(b: ActionButton, add: (v: number, why: string, make: Step['make']) => void): void {
+    const { s, u, l } = this, spare = legal.targets(s, u.id, b.id).squares;
+    if (!spare.length) return;
+    const n = this.jobs.filter((x) => x.j.goal.k === 'exit').reduce((m, x) => m + x.j.goal.worth, 0);
+    // What the Hero could still do if they stayed: a little for each round, less when nothing is left to win.
+    let more = 0; for (const x of this.jobs) if (x.j.goal.k !== 'exit') more = Math.max(more, x.w * this.job(x.j, u.sq, u, x.laden, this.k));
+    const stay = Math.min(l.left, 3) * 2.2 + more * 0.6;
+    add(l.coins(n) + this.gone(n) - stay, 'leave with the treasure', () => legal.declare(s, u.id, b.id, [{ sq: [this.door(spare)] }]));
+  }
+  private door(spare: readonly Sq[]): Sq { return spare.includes(this.u.sq) ? this.u.sq : spare[0]; }
+  /** What it adds or costs that nobody of ours is left to change the score, if this Hero is the last. The others go on without us, as long as there are any. */
+  private gone(n: number): number {
+    const { s, u, l } = this;
+    if (!l.contest || l.mine.some((x) => x !== u && x.kind === 'hero') || l.fallen.length) return 0;
+    const rivals = l.foes.filter((x) => x.kind === 'hero').length, m = l.margin(), end = rivals ? (m + n - rivals * (l.left + 0.5) * 0.8) / l.haze : (m + n) / 0.4;
+    return COIN * STAKE * (Math.tanh(end) - Math.tanh((m + n) / l.haze)) - (s.over ? 0 : 0.5);
+  }
+  /** Runs away when staying means to fall for nothing, or when leaving settles it. */
+  private flee(b: ActionButton, add: (v: number, why: string, make: Step['make']) => void): void {
+    const { s, u, l } = this, spare = legal.targets(s, u.id, b.id).squares;
+    if (!spare.length || u.carry.length) return;
+    if (l.contest) add(this.gone(0) - l.life(u) * 0.95, 'leave', () => legal.declare(s, u.id, b.id, [{ sq: [this.door(spare)] }]));
+    else if (l.danger(u, u.sq).all > (u.hp + u.thp) * 1.2) add(-l.life(u) * 0.6 - (this.k > 0 ? 2 : 0), 'flee', () => legal.declare(s, u.id, b.id, [{ sq: [this.door(spare)] }]));
+  }
+  /** What a set of weapons is good for from where we stand. It depends on the set alone, so nobody ever changes back and forth. */
+  private holds(set: readonly { i: number; both: boolean }[], ap: number): number {
+    const { u, l } = this;
+    let now = 0, soon = 0;
+    for (const x of set) {
+      if (u.items[x.i] && D.shield(u.items[x.i])) { soon += 1.2; continue; }
+      for (const a of l.unpacked(u, x.i, x.both)) for (const q of this.quarry) {
+        const v = l.blow(q.t, l.hit(a, q.t, u.chain > 0 ? -1 : 0));
+        if (this.aims(a, u.sq, q.t)) now = Math.max(now, v * (a.how !== 'melee' && this.beside[u.sq] ? 0.6 : 1) * Math.max(0, Math.min(1.6, ap)));
+        else { const d = a.how === 'melee' ? q.from[u.sq] - 3 : distHalf(l.w, u.sq, u.sz, q.t.sq, q.t.sz) - a.range; if (d >= 0) now = Math.max(now, (v * Math.max(0, Math.min(1.5, ap - 1)) * 0.9) / (1 + Math.max(0, d / this.spd - 1))); soon = Math.max(soon, v * 0.15); }
+      }
+    }
+    return now + soon;
+  }
+  /** Changes weapons when others serve better here. */
+  private regear(b: ActionButton, add: (v: number, why: string, make: Step['make']) => void, then: number): void {
+    const { s, u } = this, held = u.items.flatMap((x, i) => (x.slot === 'main' || x.slot === 'off' || x.slot === 'both' ? [{ i, both: x.slot === 'both' }] : [])), was = this.holds(held, this.k);
+    let best = 0, how = '';
+    for (const x of legal.targets(s, u.id, b.id).picks) {
+      if (x.no) continue;
+      const v = this.holds(x.id.split(',').filter(Boolean).map((part) => { const [slot, i] = part.split(':'); return { i: Number(i), both: slot === 'both' }; }), this.k - b.cost.ap) - was;
+      if (v > best) { best = v; how = x.id; }
+    }
+    if (how && best > 0.6) add(then + best, `take ${how}`, () => legal.declare(s, u.id, b.id, [], [how]));
+  }
+
+  /** Hands on what we carry to somebody who will get it out sooner. */
+  private relay(b: ActionButton, add: (v: number, why: string, make: Step['make']) => void): void {
+    const { s, u, l, k } = this, own = this.jobs.find((x) => x.j.goal.k === 'exit' && x.j.out);
+    if (!own) return;
+    const job = { ...own.j, goal: { ...own.j.goal, k: 'exit' as const } }, out = own.j.out!, was = this.best[k];
+    for (const x of legal.targets(s, u.id, b.id).units) {
+      const t = s.units[x.u];
+      if (x.no || t.kind !== 'hero' || t.side !== l.side) continue;
+      const cost = l.exits(t)?.cost ?? 2, time = (t.acted ? 0 : Math.max(0, freeAp(t))) + 3 * l.left, need = (sq: Sq, spd: Half): number => Math.ceil(((out[sq] >= 0 ? out[sq] : 60) + cost) / Math.max(1, spd));
+      const theirs = slack(time - need(t.sq, l.laden(t, s.objs[u.carry[0]] ?? null))) * (1 - falls(l.danger(t, t.sq).all, t.hp + t.thp)), ours = slack(k + 3 * l.left - need(u.sq, this.spd)) * (1 - falls(l.danger(u, u.sq).all, u.hp + u.thp));
+      if (theirs > ours + 0.12) add(was + job.worth * (theirs - ours) - b.cost.ap, `hand it to ${t.name}`, () => legal.declare(s, u.id, b.id, [{ u: [t.id] }]));
+    }
+  }
+  /** A Power, an ability, something from the pack, or something on the board. */
+  private use(b: ActionButton, add: (v: number, why: string, make: Step['make']) => void): void {
+    const { s, u, l, k } = this, [kind] = b.id.split(':');
+    const goal = kind === 'interact' ? this.jobs.find((x) => x.j.obj?.id === Number(b.id.split(':')[1])) : undefined;
+    if (goal && (goal.j.goal.k === 'carry' || goal.j.goal.k === 'use')) {
+      const g = this.grab(this.places[0]);
+      if (g) { add(this.pos[0] + g(k), `take ${goal.j.obj!.name}`, () => legal.declare(s, u.id, b.id)); return; }
+    }
+    // What is put down has to be picked up again, and what is handed over is gone.
+    const does = kind === 'interact' || kind === 'ability' ? C.acts.get((kind === 'interact' ? b.id.split(':').slice(2) : b.id.split(':').slice(1)).join(':').replace(/@\d+$/, ''))?.spec.do ?? [] : [];
+    if (does.some((o) => (o.op === 'custom' && o.fn === 'putDown') || (o.op === 'object' && o.how === 'drop'))) return;
+    if (does.some((o) => o.op === 'custom' && o.fn === 'handOver')) { this.relay(b, add); return; }
+    const t = aim(this, b);
+    if (!t) return;
+    const ap = b.cost.ap, after = k - ap >= 0 ? Math.max(this.best[k - ap], this.pos[0]) : -1e9;
+    let price = (b.cost.nrg ?? 0) * NRG * (l.left > 0 ? 1 : 0.25) + (b.cost.hp ?? 0) * l.hurt(u) + ((b.cost.hp ?? 0) >= u.hp ? 40 : 0);
+    // Things that are used up are for the moment that needs them, and there are fewer of those near the end.
+    if (kind === 'item') price += 0.5 + 0.35 * l.left;
+    add(after + t.v - price, `${b.label}${t.on}`, () => t.act);
+  }
+}
+
+const legalOdds = (s: State, u: Unit, d: ActionDecl): number => {
+  if (d.k !== 'push' && d.k !== 'trip') return 0;
+  const n = (d.k === 'push' ? abilityMod(s, u, 'STR') : abilityMod(s, u, d.ab)) + 9, p = Math.max(1, Math.min(19, n)) / 20;
+  // Push and Trip are made with Disadvantage.
+  return p * p;
+};
+/** The best targets for a button, and what they are worth. */
+export function aim(t: Turn, b: ActionButton): { v: number; act: ActionDecl; on: string } | null {
+  const { s, u, l } = t, [kind, ...rest] = b.id.split(':'), id = rest.join(':');
+  let prog: string, specs: TargetSpec[], c: Ctx, ent: string, k: 'power' | 'scroll' | 'item' | 'ability', sure = 1;
+  const opts: string[] = [];
+  if (kind === 'power' || (kind === 'item' && isScroll(u.items[Number(id)].e))) {
+    ent = kind === 'power' ? id : u.items[Number(id)].e; k = kind === 'power' ? 'power' : 'scroll';
+    const P = C.powers.get(ent);
+    if (!P) return null;
+    prog = P.prog; specs = specsOf(P.spec); c = castCtx(ent, u);
+    const x = info(ent);
+    sure = l.casts(u, ent);
+    if (k === 'scroll' && !access(u, x.trad, x.tier)) sure *= sure;
+  } else {
+    const a = kind === 'item' ? C.uses.get(u.items[Number(id)].e) : C.acts.get(kind === 'interact' ? rest.slice(1).join(':') : id.replace(/@\d+$/, ''));
+    if (!a) return null;
+    ent = a.ent; k = kind === 'item' ? 'item' : 'ability'; prog = a.prog; specs = a.spec.target ?? []; c = actCtx(s, u, a, undefined, kind === 'item' ? Number(id) : undefined);
+  }
+  const worth = (sel: Sel[]): number => {
+    const r = reached(s, u, specs, sel, c), x: Ctx = { ...c, names: { ...(c.names ?? {}) }, sel };
+    setName(x, 'area', r.area); if (r.cells) setName(x, 'cells', r.cells); if (r.point >= 0) setName(x, 'point', r.point);
+    x.tgt = r.tg[0] ?? r.area[0] ?? x.self;
+    const src = mockPower(s, u, ent, k, specs, { tg: r.tg, aff: r.aff }, prog, x), e = effect(l, u, prog, x, src);
+    let p = sure;
+    if (k !== 'item' && k !== 'ability' && src.harmful && castCover(s, u, specs, sel, c, src)) p *= p;
+    // An enemy who can still answer is hit less often.
+    if (src.harmful && !src.noDodge && r.aff.some((i) => s.units[i].side !== l.side && s.units[i].kind !== 'monster' && freeAp(s.units[i]) > 0)) p *= 0.9;
+    let v = e.v * p;
+    // Whoever is woken by it, or left Hidden to do it, counts as well.
+    if (src.harmful) for (const i of r.aff) { const m = s.units[i]; if (m.kind === 'monster' && !s.groups[m.group - 1]?.awake) { const n = l.group(m.group).net; if (n < 0) v += n * 0.8; } }
+    return v;
+  };
+  const sel: Sel[] = [];
+  let v = -1e9, on = '';
+  for (let i = 0; i < 6; i++) {
+    const n: Need | undefined = legal.targets(s, u.id, b.id, sel, opts).need;
+    if (!n) break;
+    const x = legal.targets(s, u.id, b.id, sel, opts), at = (y: Sel): Sel[] => { const z = sel.slice(); while (z.length < n.i) z.push({}); z[n.i] = { ...(z[n.i] ?? {}), ...y }; return z; };
+    const from: { y: Sel; v: number }[] = [];
+    if (n.k === 'unit') {
+      const us = x.units.filter((y) => !y.no).map((y) => y.u);
+      if (!us.length) { if (n.min > 0) return null; sel[n.i] = { ...(sel[n.i] ?? {}), u: [] }; continue; }
+      us.sort((a, d) => near(l, u, s.units[a]) - near(l, u, s.units[d]) || a - d);
+      const each = us.slice(0, 8).map((y) => ({ y, v: worth(at({ u: [y] })) })).sort((a, d) => d.v - a.v || a.y - d.y);
+      const take = each.filter((y, j) => j < n.min || (j < n.max && y.v > (j ? 0.1 : -1e9))).slice(0, Math.max(1, n.max));
+      if (!take.length) return null;
+      sel[n.i] = { ...(sel[n.i] ?? {}), u: take.map((y) => y.y) };
+      while (sel.length < n.i) sel.push({});
+      v = take.length > 1 ? worth(sel) : take[0].v; on = ` on ${take.map((y) => s.units[y.y].name).join(', ')}`;
+      continue;
+    }
+    if (n.k === 'pick') { const p = x.picks.find((y) => !y.no); if (!p) return null; opts.push(p.id); continue; }
+    if (n.k === 'object') for (const o of x.objects.slice(0, 4)) from.push({ y: { o: [o] }, v: 0 });
+    else if (n.k === 'item') for (const o of x.picks.filter((y) => !y.no).slice(0, 4)) from.push({ y: { o: [Number(o.id)] }, v: 0 });
+    else if (n.k === 'area') { for (const q of spots(l, x.squares, 5)) from.push({ y: { at: q }, v: 0 }); } else if (n.k === 'dir') { const step = Math.max(1, Math.floor(x.squares.length / 12)); for (let j = 0; j < x.squares.length; j += step) from.push({ y: { dir: x.squares[j] }, v: 0 }); } else {
+      // A square: where we would like to be, or where it does the enemy harm.
+      const ps = new Map(t.places.map((p) => [p.sq, t.pos[p.at]] as const)), l2 = x.squares.map((q) => ({ q, v: ps.get(q) ?? -5 - Math.min(...l.foes.map((f) => distHalf(l.w, f.sq, f.sz, q, 1)), 40) * 0.05 })).sort((a, d) => d.v - a.v || a.q - d.q);
+      const want = Math.max(1, n.min), y = l2.slice(0, want).map((z) => z.q);
+      if (y.length < n.min) return null;
+      from.push({ y: { sq: y }, v: 0 });
+    }
+    if (!from.length) return null;
+    if (from.length > 1 || i === 0) for (const y of from) y.v = worth(at(y.y));
+    from.sort((a, d) => d.v - a.v);
+    const z = at(from[0].y); sel.length = 0; sel.push(...z); v = Math.max(from[0].v, -1e8);
+  }
+  if (v < -1e8) v = worth(sel);
+  // Options that cost no more are taken when they add something.
+  const act = legal.declare(s, u.id, b.id, sel, opts.length ? opts : undefined);
+  return { v, act, on };
+}
+const near = (l: Look, u: Unit, t: Unit): number => distHalf(l.w, u.sq, u.sz, t.sq, t.sz) - (t.side === l.side ? (1 - t.hp / Math.max(1, t.hpMax)) * 20 : l.kill(t) * 0.5);
+/** The most promising centres of an area: those with enemies close by. */
+function spots(l: Look, qs: Sq[], n: number): Sq[] {
+  const out: { q: Sq; v: number }[] = [];
+  for (const q of qs) { let v = 0; for (const f of l.foes) { const d = gap(l.w, q, 1, f.sq, f.sz); if (d <= 3) v += l.kill(f) * (d <= 1 ? 1 : d === 2 ? 0.7 : 0.35); } for (const f of l.mine) { const d = gap(l.w, q, 1, f.sq, f.sz); if (d <= 3) v -= 6 * (d <= 1 ? 1 : 0.6); } out.push({ q, v }); }
+  out.sort((a, b) => b.v - a.v || a.q - b.q);
+  return out.slice(0, n).map((x) => x.q);
+}

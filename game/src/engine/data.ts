@@ -69,6 +69,8 @@ export interface EngineDb {
   scroll(id: string): PowerProfile | null;
   /** Size and footprint of a Summon, Monster, Hireling, or NPC profile. */
   profile(id: string): ActorProfile;
+  /** The Monsters of the bestiary (9.7), by id. */
+  bestiary?: readonly string[];
   name(id: string): string;
   /** What a Hero is made of: rule paths of ancestry, background, class, and Talents, size, base Speed, and casting score. */
   hero(h: { anc: string; bg: string; cls: string; lvl: number; talents: string[]; picks?: Record<string, string> }): { rules: string[]; nat: string[]; sz: 0 | 1 | 2 | 3; spd: number; cast: Ability | null; martial: boolean };

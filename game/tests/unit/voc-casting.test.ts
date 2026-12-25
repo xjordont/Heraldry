@@ -3,7 +3,10 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { C, legal, ready, table, type Table, type TableOpts, type Who } from '../kit.ts';
 import { conclude } from '../../src/engine/battle.ts';
 import { ability } from '../../src/engine/query.ts';
-import { attach, loseAp } from '../../src/engine/unit.ts';
+import { speedOf } from '../../src/engine/move.ts';
+import { ctx } from '../../src/engine/flow.ts';
+import { preview } from '../../src/engine/preview.ts';
+import { addCond, attach, freeAp, loseAp } from '../../src/engine/unit.ts';
 import type { Mod, Op, PowerSpec, RuleSpec, TargetSpec } from '../../src/engine/types.ts';
 
 const ID = 'fx.voc-casting.';
@@ -261,5 +264,409 @@ describe('beyond the adventure: lasting (monsters.22)', () => {
     const later = over(put(['A.B'], { A: hero({ rec: { marks: [song] } }), B: foe() }), 0, 'win');
     expect([ability(later.s, later.u('A'), 'SPI'), 'lasting' in (later.s.over!.detail as object)]).toEqual([-1, false]);
     expect(bad(() => kit('forever', FOE, { op: 'cond', to: 'tgt', c: 'cursed', until: 'lasting' }))).toContain('lasting');
+  });
+});
+
+/* ------------------------------------------------------- casting by a rule */
+
+describe('an act whose button casts a Power (classes.20, heroes.16)', () => {
+  const FIREBALL = 'pow.arcane.fireball', SHIELD = 'pow.arcane.spell-shield';
+  const echo = (): string => rule('spell-echo', { acts: [{ id: 'cast', name: 'Spell Echo', cost: { ap: 1, nrg: 2 }, power: { with: "e('tier') == 1 && e('trad') == 'arcane' && e('done') > 0 && !e('again')" }, do: [] }] });
+  const E = (p: string): string => `power:${p}@${ID}spell-echo#act.cast`;
+  const buttons = (t: Table, part: string): string[] => legal.actions(t.s, t.s.ask!.u).filter((b) => b.id.includes(part)).map((b) => `${b.label} ${b.cost.ap}/${b.cost.nrg ?? 0}${b.no ? ` ${b.no}` : ''}`);
+  it('tal.wizard.spell-echo (3034): once more for 1 AP and 2 NRG, with a new Casting Check, and only what was cast', () => {
+    const t = put(['A...B'], { A: mage([BOLT, DART, SMITE], { rules: [echo()] }), B: foe() }).start('A');
+    expect(buttons(t, 'spell-echo')).toEqual([]);
+    // A failed casting is not one that was successfully cast, and a Tier 0 or a divine Power is not one either.
+    t.dice([20, 3]).act(`power:${BOLT}`, 'B').dice([20, 15], [6, 2]).act(`power:${DART}`, 'B').dice([20, 15], [6, 2]).act(`power:${SMITE}`, 'B');
+    expect(buttons(t, 'spell-echo')).toEqual([]);
+    t.dice([20, 15], [6, 2]).act(`power:${BOLT}`, 'B');
+    expect(buttons(t, 'spell-echo')).toEqual(['Spell Echo: Arcane Bolt 1/2']);
+    const { ap, nrg, hp } = { ...t.u('A'), hp: t.u('B').hp };
+    t.dice([20, 14], [6, 5]).act(E(BOLT), 'B');
+    expect([ap - t.u('A').ap, nrg - t.u('A').nrg, hp - t.u('B').hp, ...cost(t, BOLT)]).toEqual([1, 2, 5, 1, 2]);
+    expect(t.last.some((e) => e.t === 'cast.result')).toBe(true);
+    // Not a second time in this activation, and not before it is cast again in the next one.
+    expect([buttons(t, 'spell-echo'), t.no(E(BOLT), 'B')]).toEqual([[], 'Not with this.']);
+    t.free().end().round().start('A');
+    expect(buttons(t, 'spell-echo')).toEqual([]);
+  });
+  const magic = (): string => rule('deep-elf-magic', { acts: [{ id: 'cast', name: 'Deep Elf Magic', cost: { ap: 1, luck: 1 }, limit: 'round', power: { p: "self.x('pick:deep-elf-magic')" }, do: [] }] });
+  const D = (p: string): string => `power:${p}@${ID}deep-elf-magic#act.cast`;
+  const elf = (p: string, x: Partial<Who> = {}, items: string[] = []): Who => ({ plain: [0, 0, 2, 0], ap: 9, luck: 2, ...x, rules: [magic()], rec: { luckMax: 2, picks: { 'deep-elf-magic': p }, items: items.map((e) => ({ e, q: 1 })) } });
+  it('anc.deep-elf.deep-elf-magic (2355): 1 AP, 0 NRG, and 1 Luck once per round, by a Hero who knows no Power', () => {
+    const t = put(['A...B'], { A: elf(BOLT), B: foe() }).start('A');
+    expect(buttons(t, 'deep-elf')).toEqual(['Deep Elf Magic: Arcane Bolt 1/0']);
+    expect(legal.needs(t.s, t.id('A'), D(BOLT)).map((n) => n.k)).toEqual(['unit']);
+    // 10 + INT 2 = 12. The Luck is spent, whatever the Check says.
+    t.dice([20, 10], [6, 4]).act(D(BOLT), 'B');
+    expect([t.u('B').hp, t.u('A').luck, t.u('A').ap, result(t).ok]).toEqual([56, 1, 8, true]);
+    expect(t.no(D(BOLT), 'B')).toBe('Already used this round.');
+    t.free().end().round().start('A').dice([20, 9]).act(D(BOLT), 'B');
+    expect([result(t).ok, t.u('A').luck]).toEqual([false, 0]);
+    t.free().end().round().start('A');
+    expect(t.no(D(BOLT), 'B')).toContain('Cannot pay');
+    // The Power itself is still not known.
+    expect(t.no(`power:${BOLT}`, 'B')).toBe('Power not known.');
+  });
+  it('2355: metal equipment still prevents it, and a Reaction spell waits for its trigger (R-145)', () => {
+    expect(put(['A...B'], { A: elf(BOLT, { plain: [5, 0, 2, 0] }, ['arm.mail-shirt']), B: foe() }).start('A').no(D(BOLT), 'B')).toContain('Metal');
+    power(SHIELD, { react: { on: 'declare', effect: { k: 'reduce', roll: '4' }, protects: 'self' } as never, target: [], do: [] });
+    const t = put(['A...B'], { A: elf(SHIELD), B: { plain: [0, 0, 0, 0], side: 1, ap: 9, nrg: 9, rules: [`${ID}full`], rec: { powers: [BOLT] } } }).start('A');
+    expect(buttons(t, 'deep-elf')).toEqual([]);
+    t.act('wait').end().start('B').say('Deep Elf Magic');
+    const { ap, hp } = t.u('A');
+    t.dice([20, 15], [20, 10], [6, 5]).act(`power:${BOLT}`, 'A');
+    expect([ap - t.u('A').ap, t.u('A').luck, cost(t, SHIELD), hp - t.u('A').hp]).toEqual([1, 1, [1, 0], 5 - 4]);
+  });
+  it('an act with a Power has nothing else to do, and a misspelt Power is refused', () => {
+    expect(bad(() => rule('both', { acts: [{ id: 'x', cost: {}, power: {}, do: [{ op: 'thp', to: 'self', n: 1 }] }] }))).toContain('power');
+    expect(bad(() => rule('typo', { acts: [{ id: 'x', cost: {}, power: { p: "'pow.arcane.no-such-power'" }, do: [] }] }))).toContain('no-such-power');
+  });
+  it('the cost of a Power that everybody knows is not changed by any of it', () => {
+    const t = put(['A...B'], { A: mage([BOLT, FIREBALL]), B: foe() }).start('A').free().act(`power:${BOLT}`, 'B');
+    expect(cost(t, BOLT)).toEqual([2, 1]);
+  });
+});
+
+describe('op cast (classes.20, consumables.22)', () => {
+  const FIREBALL = 'pow.arcane.fireball', JOLT = 'pow.sorcery.crackling-jolt', LINE = 'pow.arcane.spellbreak';
+  it('scr.arcane.t3.scroll-of-spell-siphon (4551): an Arcane Spell of Tier 2 or lower that you know, without its AP', () => {
+    for (const p of [FIREBALL, LINE, JOLT]) power(p, { target: FOE, do: [{ op: 'damage', to: 'tgt', roll: '1d6', type: 'fire' }] });
+    const siphon = kit('siphon', undefined, { op: 'cast', with: "e('trad') == 'arcane' && e('tier') <= 2", ap: 0 }, { op: 'thp', to: 'self', n: 2, if: "n('cast')" });
+    const t = put(['A...B'], { A: mage([BOLT, FIREBALL, SMITE, 'pow.arcane.meteor'], { rules: [siphon] }), B: foe() }).start('A').say('Fireball').dice([20, 15], [6, 3]).act(go('siphon'));
+    expect(t.asked[0].options.map((o) => o.label)).toEqual(['Arcane Bolt', 'Fireball']);
+    // Fireball prints 2 AP and 5 NRG.
+    expect([t.u('A').ap, t.u('A').nrg, t.u('B').hp, t.u('A').thp]).toEqual([9, 9 - 5, 57, 2]);
+    // With 4 NRG left there is only the Bolt, which needs no question, and its target is the one enemy.
+    t.dice([20, 2]).act(go('siphon'));
+    expect([t.u('A').nrg, t.u('A').thp, result(t).ok]).toEqual([3, 2, false]);
+    const none = put(['A...B'], { A: mage([SMITE], { rules: [siphon] }), B: foe() }).start('A').act(go('siphon'));
+    expect(none.evs('cast')).toEqual([]);
+  });
+  it('pot.t5.potion-of-recall (4291): one free attack or one [1 AP] Power, or neither', () => {
+    const recall = kit('recall', undefined, { op: 'choose', title: 'Recall', opts: [{ id: 'hit', label: 'Attack', do: [{ op: 'attack', who: 'self', at: 'choose', may: true }] }, { id: 'spell', label: 'A Power', do: [{ op: 'cast', with: "e('ap') == 1", ap: 0, may: true }] }] });
+    const who = { A: mage([BOLT, DART], { rules: [recall] }), B: foe() };
+    const t = put(['A...B'], who).start('A').say('A Power', 'Arcane Dart').dice([20, 15], [6, 3]).act(go('recall'));
+    expect([t.u('A').ap, t.u('B').hp, t.asked.find((q) => q.title.includes('which Power'))!.options.map((o) => o.id)]).toEqual([9, 57, [`${DART}|-1`, 'no']]);
+    expect(put(['A...B'], who).start('A').say('A Power', 'no').act(go('recall')).evs('cast')).toEqual([]);
+  });
+  it('tal.sorcerer.searing-blood (3157): on Blood Price, for its own NRG, with 3 more damage, and never by itself', () => {
+    power(CHAOS, { target: FOE, do: [{ op: 'damage', to: 'tgt', roll: '1d6', type: 'fire' }] });
+    const searing = rule('searing-blood', { reacts: [{ id: 'cast', name: 'Searing Blood', on: 'blood', cost: { ap: 1 }, if: "!atk.tag('searing')", do: [{ op: 'cast', with: "e('trad') == 'sorcery' && e('tier') <= 1", ap: 0, tag: 'searing', mods: [{ q: 'dmg', v: 3, if: 'atk.damaging' }] }] }] });
+    const t = put(['A...B'], { A: mage([CHAOS, JOLT], { rules: [searing], hp: 20 }), B: foe() }).start('A').say('Searing Blood', 'Crackling Jolt');
+    // Chaos Bolt fails (Blood Price 1), then the Jolt for 2 NRG fails as well, and its Blood Price asks nothing.
+    t.dice([20, 5], [20, 5], [6, 2], [6, 4]).act(`power:${CHAOS}`, 'B');
+    expect(t.evs('cast').map((e) => [e.ent, e.ap, e.nrg])).toEqual([[CHAOS, 2, 1], [JOLT, 0, 2]]);
+    expect([t.u('A').ap, t.u('A').nrg, t.u('A').hp]).toEqual([9 - 2 - 1, 9 - 1 - 2, 20 - 2]);
+    // The Jolt does 2 + 3, and the Bolt that called for it no more than its 4.
+    expect(60 - t.u('B').hp).toBe(2 + 3 + 4);
+    expect(t.asked.filter((q) => q.point === 'react' && q.options.some((o) => o.label === 'Searing Blood')).length).toBe(1);
+  });
+  it('a misspelt key is refused', () => {
+    expect(bad(() => kit('typo', undefined, { op: 'cast', free: true }))).toContain('free');
+  });
+});
+
+/* ------------------------------------------------------- ending effects */
+
+describe('op dispel: ongoing effects by class (consumables.6, gear.20, powers-1.21, powers-2.32)', () => {
+  /** Rules of a Power, a potion, a scroll, an item, an ability, and a poison: 2 AV each, but the poison takes 1 Speed. */
+  const made = (ent: string, name: string, spec: RuleSpec = { mods: [{ q: 'av', v: 2 }] }): string => { const id = `${ent}#voc-casting.${name.toLowerCase().replaceAll(' ', '-')}`; C.addRule(id, ent, { name, ...spec }); return id; };
+  let WARD = '', WARD2 = '', BRACE = '', SKIN = '', RING = '', ROAR = '', VENOM = '', HEX = '', SAP = '';
+  beforeAll(() => {
+    WARD = made('pow.arcane.arcane-ward', 'Arcane Ward'); WARD2 = made('pow.arcane.arcane-ward', 'Arcane Ward Edge', { mods: [{ q: 'check', v: 1 }] }); BRACE = made('pow.divine.divine-guard', 'Divine Guard');
+    SKIN = made('pot.t2.potion-of-stoneskin', 'Stoneskin'); RING = made('itm.ring-of-shielding', 'Ring'); ROAR = made('tal.fighter.rally', 'Rally'); VENOM = made('psn.t1.sable-mucus', 'Sable Mucus', { mods: [{ q: 'speed', v: -1 }] });
+    HEX = made('mon.hag', 'Hex', { mods: [{ q: 'check', v: -1 }], tags: ['curse'] }); SAP = made('pow.psychic.lull', 'Lull', { mods: [{ q: 'speed', v: -2 }] });
+  });
+  const names = (t: Table, who: string): string[] => t.u(who).rules.map((r) => C.rules.get(r.r)!.name).filter((n) => /Ward|Guard|Stoneskin|Ring|Rally|Mucus|Hex|Lull/.test(n)).sort();
+  const zone = (t: Table, ent: string, q: [number, number][], by = 'B'): Table => t.run((g) => { g.push('prog', { c: { ...ctx({ self: t.id(by), own: t.id(by), ent }), names: { cells: q.map((x) => t.sq(...x)), point: t.sq(...q[0]) } }, ps: [{ p: `${ID}lay.do`, i: 0 }] }); });
+  beforeAll(() => { C.addProg(`${ID}lay.do`, ID + 'lay', [{ op: 'zone', at: 'area', rule: { name: 'Haze', mods: [{ q: 'check', v: -1 }] }, until: 'roundEnd', name: 'Haze' }] as Op[]); });
+
+  it('pow.arcane.null-lance (5898): one ongoing Power effect on the target, whole, and only one of a Power', () => {
+    const lance = kit('null-lance', FOE, { op: 'dispel', of: 'power scroll', to: 'tgt' });
+    const t = put(['AB.C'], { A: hero({ rules: [lance] }), B: foe(), C: foe() }).start('A');
+    for (const r of [WARD, WARD2]) give(t, 'B', r, undefined, 'B', 71);
+    for (const r of [SKIN, RING]) give(t, 'B', r); give(t, 'C', WARD);
+    // Both rules of the one Power are one effect, and there is nothing to ask.
+    t.act(go('null-lance'), 'B');
+    expect([names(t, 'B'), names(t, 'C'), t.asked.length]).toEqual([['Ring', 'Stoneskin'], ['Arcane Ward'], 0]);
+    // "If any": nothing more happens. A passive benefit has no end that it waits for.
+    t.act(go('null-lance'), 'B');
+    expect(names(t, 'B')).toEqual(['Ring', 'Stoneskin']);
+    const worn = put(['AB'], { A: hero({ rules: [lance] }), B: foe({ rules: [WARD] }) }).start('A').act(go('null-lance'), 'B');
+    expect(names(worn, 'B')).toEqual(['Arcane Ward']);
+  });
+  it('pow.arcane.dispel (5675): one, or two with Empower, within 20" and in LOS, zones and walls included', () => {
+    power('pow.arcane.dispel', { if: "ongoing('power scroll', 20, true) > 0", target: [], do: [{ op: 'dispel', of: 'power scroll', within: 20, los: true, n: "max(1, n('two'))" }], emp: [{ nrg: 1, set: { two: 2 } }] });
+    const P = 'power:pow.arcane.dispel';
+    const base = (): Table => put(['A.B..#C'], { A: mage(['pow.arcane.dispel']), B: foe(), C: foe() }).start('A');
+    expect(base().no(P)).toBe('Its conditions are not met.');
+    // Not through a wall, and no potion.
+    expect(give(give(base(), 'C', WARD), 'B', SKIN).no(P)).toBe('Its conditions are not met.');
+    const t = zone(give(give(give(base(), 'B', WARD), 'B', BRACE), 'C', WARD), 'pow.arcane.fog', [[3, 0], [4, 0]]).say('Haze').dice([20, 15]).act(P);
+    expect(t.asked[0].options.map((o) => o.label)).toEqual(['Arcane Ward: B', 'Divine Guard: B', 'Haze']);
+    expect([t.s.zones.length, names(t, 'B')]).toEqual([0, ['Arcane Ward', 'Divine Guard']]);
+    t.dice([20, 15]).act(P, { opts: ['emp:0'] });
+    expect([names(t, 'B'), names(t, 'C')]).toEqual([[], ['Arcane Ward']]);
+  });
+  it('pow.psychic.astral-sever (7521) and scr.arcane.t2.scroll-of-dispel-magic (4524): what affects the target, and special items', () => {
+    const sever = kit('astral-sever', FOE, { op: 'dispel', of: 'power item', to: 'tgt', zones: true });
+    const t = zone(put(['A.B..C'], { A: hero({ rules: [sever] }), B: foe(), C: foe() }).start('A'), 'pow.arcane.fog', [[2, 0]]);
+    t.act(go('astral-sever'), 'C');
+    expect(t.s.zones.length).toBe(1);
+    t.act(go('astral-sever'), 'B');
+    expect(t.s.zones.length).toBe(0);
+    give(give(t, 'B', RING), 'B', SKIN).act(go('astral-sever'), 'B');
+    expect(names(t, 'B')).toEqual(['Stoneskin']);
+  });
+  it('itm.lantern-of-ultimate-nullification (4856): an effect within 18", then Hidden and Invisible within 8"', () => {
+    const lantern = kit('lantern', undefined, { op: 'dispel', of: 'power item', within: 18 }, { op: 'uncond', to: 'enemies(self, 8)', c: ['hidden', 'invisible'] });
+    const t = put(['A.B...........C'], { A: hero({ rules: [lantern] }), B: foe({ cond: { invisible: 1 } }), C: foe({ cond: { invisible: 1 } }) }).start('A');
+    give(t, 'C', WARD).act(go('lantern'));
+    expect([names(t, 'C'), t.u('B').cond.length, t.u('C').cond.length]).toEqual([[], 0, 1]);
+    t.run((g) => { addCond(g, g.s.units[t.id('B')], 'invisible', { by: -1 }); });
+    expect(t.u('B').cond.length).toBe(0);
+  });
+  it('psn.t3.hexblood-distillate (4393) and psn.t4.moonwell-corruption (4421): what grants a bonus, one or all', () => {
+    const of = 'power potion scroll ability item', one = kit('hexblood', FOE, { op: 'dispel', of, bonus: true, to: 'tgt' }), all = kit('moonwell', FOE, { op: 'dispel', of, bonus: true, to: 'tgt', all: true });
+    const t = put(['AB'], { A: hero({ rules: [one, all] }), B: foe({ cond: { invisible: 1 } }) }).start('A').say('Rally');
+    give(give(give(give(t, 'B', SAP, undefined, 'A'), 'B', WARD), 'B', SKIN), 'B', ROAR).act(go('hexblood'), 'B');
+    expect([t.asked.length, names(t, 'B')]).toEqual([1, ['Arcane Ward', 'Lull', 'Stoneskin']]);
+    t.act(go('moonwell'), 'B');
+    // Lull holds them back, and a condition is not ended.
+    expect([names(t, 'B'), t.u('B').cond.length]).toEqual([['Lull'], 1]);
+  });
+  it('pot.t1.antitoxin (4190): all poison effects, the condition and those that a poison gave included', () => {
+    const antitoxin = kit('antitoxin', undefined, { op: 'dispel', of: 'poison', to: 'self', all: true });
+    const t = put(['AB'], { A: hero({ rules: [antitoxin], cond: { poisoned: 4 } }), B: foe() }).start('A');
+    t.run((g) => { addCond(g, g.s.units[0], 'weakened', { by: 1, ent: 'psn.t1.sable-mucus' }); addCond(g, g.s.units[0], 'slowed', { by: 1, ent: 'pow.arcane.ice-ray' }); });
+    give(give(t, 'A', VENOM, undefined, 'B'), 'A', SAP, undefined, 'B').act(go('antitoxin'));
+    expect([names(t, 'A'), t.u('A').cond.map((c) => c.c)]).toEqual([['Lull'], ['slowed']]);
+  });
+  it('pot.t5.potion-of-remove-curse (4292) and scr.divine.t2.scroll-of-dispel-evil-and-good (4595)', () => {
+    const all = kit('remove-curse', ANY, { op: 'dispel', of: 'curse cursed', to: 'tgt', all: true });
+    const evil = kit('dispel-evil', undefined, { op: 'dispel', of: 'curse control cursed', within: 10 }, { op: 'uncond', to: 'any(self, 10)', c: 'frightened', of: 'by.undead && dist(self, by) <= 10' });
+    const who = { A: hero({ rules: [all, evil] }), C: hero({ cond: { cursed: 1 } }), D: hero(), B: foe(), Z: { m: 'mon.skeleton-warrior', side: 1 as const } };
+    const t = put(['AC.D.B..Z'], who).start('A');
+    give(give(t, 'C', HEX, undefined, 'B'), 'C', SAP, undefined, 'B').act(go('remove-curse'), 'C');
+    expect([names(t, 'C'), t.u('C').cond.length]).toEqual([['Lull'], 0]);
+    t.run((g) => { for (const [x, by] of [['C', 'B'], ['D', 'Z']] as const) addCond(g, g.s.units[t.id(x)], 'frightened', { by: t.id(by), of: t.id(by) }); addCond(g, g.s.units[t.id('D')], 'cursed', { by: t.id('B') }); });
+    give(t, 'C', HEX, undefined, 'B').say('Cursed').act(go('dispel-evil'));
+    expect(t.asked.at(-1)!.options.map((o) => o.label)).toEqual(['Hex: C', 'Cursed: D']);
+    // Only the fear of the Undead goes, and one of the two curses.
+    expect([t.u('C').cond.map((c) => c.c), t.u('D').cond, names(t, 'C')]).toEqual([['frightened'], [], ['Hex', 'Lull']]);
+  });
+  it('psn.t5.oblivion-sap (4447) and scr.divine.t2.scroll-of-zone-of-truth (4594): Summons, forms, and disguises', () => {
+    const beast = made('pow.druidic.wild-form', 'Hex form', { mods: [{ q: 'av', v: 1 }], tags: ['form'] }), mask = made('pot.t2.mask', 'Hex mask', { tags: ['disguise'] });
+    const sap = kit('oblivion', FOE, { op: 'dispel', of: 'summon form', to: 'tgt' }), truth = kit('truth', [{ t: 'area', shape: { rect: [10, 10] }, range: 6 }], { op: 'dispel', of: 'disguise', to: 'area', all: true });
+    const t = put(['A.B..#...S'], { A: hero({ rules: [sap, truth] }), B: foe(), S: { m: 'mon.summon.cinder-imp', side: 1 } }).start('A');
+    t.set((s) => { const x = s.units[t.id('S')]; x.kind = 'summon'; (x.x ??= {}).own = t.id('B'); });
+    give(give(t, 'B', beast), 'B', mask).say('Hex form').act(go('oblivion'), 'B');
+    expect(t.asked[0].options.length).toBe(2);
+    expect([names(t, 'B'), t.u('S').at]).toEqual([['Hex mask'], 'in']);
+    t.act(go('oblivion'), 'B');
+    expect(t.u('S').at).toBe('gone');
+    t.act(go('truth'), { at: [3, 0] });
+    expect(names(t, 'B')).toEqual([]);
+  });
+  it('a misspelt class is refused, and so is a dispel without a place', () => {
+    expect(bad(() => kit('typo', undefined, { op: 'dispel', of: 'powers', within: 3 }))).toContain('powers');
+    expect(bad(() => kit('nowhere', undefined, { op: 'dispel', of: 'power' }))).toContain('within');
+  });
+});
+
+/* ------------------------------------------------------------- earmarked AP */
+
+describe('AP that must be spent (consumables.21)', () => {
+  const pool = (t: Table, who = 'A'): number => t.u(who).ap;
+  it('pot.t4.potion-of-rage (4276): +1 AP, spent first, and what is left ends with the activation', () => {
+    const rage = kit('rage', undefined, { op: 'ap', to: 'self', n: 1, until: 'curActEnd' });
+    const t = put(['A...B'], { A: hero({ rules: [rage], ap: 3 }), B: foe() }).start('A').act(go('rage'));
+    expect(pool(t)).toBe(4);
+    // The Shift takes the new one, so that the three of before are left.
+    t.act('shift', [1, 0]).end();
+    expect(pool(t)).toBe(3);
+    const u = put(['A...B'], { A: hero({ rules: [rage], ap: 3 }), B: foe() }).start('A').act('shift', [1, 0]).act(go('rage'));
+    expect(pool(u)).toBe(3);
+    u.end();
+    expect(pool(u)).toBe(2);
+    // It is no loss to be protected from, and somebody else's AP are not touched.
+    const v = put(['A...B'], { A: hero({ rules: [rage, mods('sworn', { q: 'noLose', v: 'ap' })], ap: 3 }), B: foe({ ap: 3 }) }).start('A').act('shift', [1, 0]).act(go('rage')).end();
+    expect([pool(v), pool(v, 'B')]).toEqual([2, 3]);
+  });
+  it('scr.arcane.t3.scroll-of-time-stop (4539): 2 AP for Move, Shift, Interact, Hide, Spot, or Attack alone, and no other scroll', () => {
+    power('scr.arcane.t1.scroll-of-arcane-bolt', { target: FOE, do: [{ op: 'damage', to: 'tgt', roll: '1d6', type: 'arcane' }] });
+    const stop = kit('time-stop', undefined, { op: 'ap', to: 'self', n: 2, until: 'curActEnd', for: 'move shift interact hide spot attack' }, { op: 'grant', to: 'self', until: 'curActEnd', rule: { name: 'Time Stop', mods: [{ q: 'noUse', v: 'scroll' }] } });
+    const t = put(['AB'], { A: mage([BOLT], { rules: [stop], ap: 1, rec: { powers: [BOLT], items: [{ e: 'wpn.longsword', q: 1 }, { e: 'scr.arcane.t1.scroll-of-arcane-bolt', q: 1 }, { e: 'pot.t1.potion-of-healing', q: 1 }] } }), B: foe({ ap: 9 }) }).start('A').act(go('time-stop'));
+    const why = (id: string): string | undefined => { const l = legal.actions(t.s, 0), b = l.find((y) => y.id === id); if (!b) throw new Error(id + ': ' + l.map((y) => y.id).join(' ')); return b.no; };
+    expect(pool(t)).toBe(3);
+    // One AP is free for anything: a 2 AP Power is too much for it, and Wait is not.
+    expect([why(`power:${BOLT}`), why('wait'), why('nat:wpn.unarmed-combat'), why('item:1')]).toEqual(['Needs 2 AP.', undefined, undefined, 'Time Stop prevents that.']);
+    expect(t.no(`power:${BOLT}`, 'B')).toBe('Needs 2 AP.');
+    t.act('wait');
+    expect([pool(t), why('wait'), why('hide') === 'Needs 1 AP.', t.s.active]).toEqual([2, 'Needs 1 AP.', false, 0]);
+    t.act('nat:wpn.unarmed-combat', 'B');
+    expect(pool(t)).toBe(1);
+    // It pays for no Reaction, and it is gone afterwards.
+    expect([freeAp(t.u('A')), freeAp(t.u('A'), 'react'), freeAp(t.u('A'), 'move')]).toEqual([1, 0, 1]);
+    t.end();
+    expect([pool(t), t.u('A').purse]).toEqual([0, undefined]);
+  });
+  it('pow.arcane.time-break (5803): 2 AP now, 1 AP less at the start of the next activation, once per round', () => {
+    const TB = 'pow.arcane.time-break';
+    power(TB, { target: [], limit: 'round', do: [{ op: 'ap', to: 'self', n: 2, until: 'curActEnd' }, { op: 'grant', to: 'self', until: 'adventure', rule: { name: 'Time Break', on: [{ at: 'actStart', once: 'next', do: [{ op: 'ap', to: 'self', n: -1 }] }] } }] });
+    const t = put(['A...B'], { A: mage([TB], { ap: 2 }), B: foe() }).start('A').dice([20, 15]).act(`power:${TB}`);
+    expect([pool(t), t.no(`power:${TB}`)]).toEqual([3, 'Already used this round.']);
+    t.free().act('wait').act('wait').end();
+    expect(pool(t)).toBe(1);
+    t.round();
+    const full = pool(t);
+    t.start('A');
+    expect([full - pool(t), t.no(`power:${TB}`)]).toEqual([1, null]);
+  });
+  it('a misspelt kind is refused, and so is a purse of NRG', () => {
+    expect(bad(() => kit('typo', undefined, { op: 'ap', to: 'self', n: 1, until: 'curActEnd', for: 'moves' }))).toContain('moves');
+    expect(bad(() => kit('nrg', undefined, { op: 'nrg', to: 'self', n: 1, until: 'curActEnd' }))).toContain('nrg');
+  });
+});
+
+/* ------------------------------------------------ several effects in one use */
+
+describe('separate effects of one Power (consumables.40)', () => {
+  const S = 'pow.arcane.arcane-salvo', one: TargetSpec = { t: 'unit', who: 'any', range: 24 };
+  const salvo = (own = true): string => power(S, { target: [one, one, one], do: [{ op: 'each', of: 't0 + t1 + t2', ...(own ? { own: true } : {}), do: [{ op: 'damage', to: 'tgt', roll: '1d4 + 1', type: 'arcane' }] }] });
+  const d4 = (...n: number[]): [number, number][] => n.map((x) => [4, x]);
+  const at = (t: Table, k: string): number[] => t.ev.map((e, i) => (e.t === k ? i : -1)).filter((i) => i >= 0);
+  const PASS: [number, number] = [20, 15];
+  it('scr.arcane.t1.scroll-of-arcane-salvo (4487): three rolls, in the order of the declaration, each mitigated by itself', () => {
+    salvo();
+    const t = put(['A...B', '....C'], { A: mage([S]), B: foe({ rules: [mods('hide', { q: 'reduce', v: 1 })] }), C: foe() }).start('A').dice(PASS, ...d4(2, 3, 2)).act(`power:${S}`, 'B', 'C', 'B');
+    // B: 3 - 1 and 3 - 1. C: 4.
+    expect([t.left, 60 - t.u('B').hp, 60 - t.u('C').hp]).toEqual([0, 4, 4]);
+    expect(t.evs('damage').map((e) => e.u)).toEqual([t.id('B'), t.id('C'), t.id('B')]);
+    // The Power itself is one: one Casting Check, and its cost once.
+    expect([t.evs('cast').length, t.u('A').ap, t.u('A').nrg, t.s.srcs.length]).toEqual([1, 7, 7, 0]);
+  });
+  it('4487: each roll is one effect for Reactions, and all of them are declared before the first damage die', () => {
+    salvo();
+    const go3 = (...say: string[]): Table => put(['A...B'], { A: mage([S]), B: foe({ ap: 3 }) }).start('A').say(...say).dice(PASS, ...d4(2), [20, 12], ...d4(3, 2)).act(`power:${S}`, 'B', 'B', 'B');
+    const t = go3('react.dodge');
+    // The first is Dodged, and the other two hit: 4 + 3.
+    expect([t.left, 60 - t.u('B').hp, t.u('B').ap]).toEqual([0, 7, 2]);
+    expect(t.asked.filter((q) => q.point === 'react').length).toBe(3);
+    expect(Math.max(...at(t, 'react'))).toBeLessThan(at(t, 'damage.roll')[0]);
+    const u = put(['A...B'], { A: mage([S]), B: foe({ ap: 3 }) }).start('A').say('react.dodge', 'react.dodge', 'react.dodge').dice(PASS, ...d4(2), [20, 12], ...d4(3), [20, 2], ...d4(2), [20, 12]).act(`power:${S}`, 'B', 'B', 'B');
+    expect([60 - u.u('B').hp, u.u('B').ap]).toEqual([4, 0]);
+    // Without `own` it stays one effect: one question, and one Dodge covers everything.
+    salvo(false);
+    const v = put(['A...B'], { A: mage([S]), B: foe({ ap: 3 }) }).start('A').say('react.dodge').dice(PASS, [20, 12], ...d4(2, 3, 2)).act(`power:${S}`, 'B', 'B', 'B');
+    expect([60 - v.u('B').hp, v.u('B').ap, v.asked.filter((q) => q.point === 'react').length]).toEqual([0, 2, 1]);
+  });
+  it('1439: a Reaction to the whole use resolves once, protects from one pool, and takes the place of any other', () => {
+    salvo();
+    const ward = rule('mental-shield', { reacts: [{ id: 'r', name: 'Mental Shield', on: 'declare', cost: { ap: 1 }, protects: 'self', effect: { k: 'reduce', roll: '6' } }] });
+    const t = put(['A...B', '....C'], { A: mage([S]), B: foe({ ap: 3, rules: [ward] }), C: foe({ ap: 3 }) }).start('A').say('mental-shield').dice(PASS, ...d4(3, 2, 3)).act(`power:${S}`, 'B', 'C', 'B');
+    // 4 of the 6 go to the first, 2 are left for the third: 4 - 2 = 2.
+    expect([t.left, 60 - t.u('B').hp, 60 - t.u('C').hp, t.u('B').ap]).toEqual([0, 2, 3, 2]);
+    expect(t.asked.filter((q) => q.point === 'react').map((q) => q.u)).toEqual([t.id('B'), t.id('C')]);
+  });
+  it('4.5 (1439): a target that is no longer legal is skipped, and its die is not rolled', () => {
+    salvo();
+    const t = put(['A...B', '....C'], { A: mage([S]), B: { m: 'mon.skeleton-warrior' }, C: foe() }).set((s) => { s.units[1].hp = 2; }).start('A').dice(PASS, ...d4(3, 2)).act(`power:${S}`, 'B', 'B', 'C');
+    expect([t.left, t.u('B').at === 'in', 60 - t.u('C').hp]).toEqual([0, false, 3]);
+  });
+  it('4487: Luck rerolls one of the rolls, and a Critical Cast adds its die to the first', () => {
+    salvo();
+    const rerolls = (own: boolean): number => {
+      salvo(own);
+      const t = put(['A...B'], { A: mage([S], { luck: 5, rec: { powers: [S], luckMax: 5 } }), B: foe() }).start('A').set((x) => { x.units[0].luck = 5; });
+      t.stop = true;
+      t.dice(PASS, ...d4(2, 3, 2, 3, 2, 3, 2, 3)).act(`power:${S}`, 'B', 'B', 'B');
+      let n = 0;
+      for (let i = 0; i < 20 && t.ask?.point !== 'act'; i++) if (t.ask!.point !== 'luck' || t.ask!.ctx.k === 'check') t.answer('no'); else { n++; t.answer(t.ask!.options[0].id); }
+      return n;
+    };
+    expect([rerolls(true), rerolls(false)]).toEqual([3, 1]);
+    salvo();
+    const c = put(['A...B'], { A: mage([S]), B: foe() }).start('A').dice([20, 20], ...d4(2, 3, 3, 2)).act(`power:${S}`, 'B', 'B', 'B');
+    expect([c.left, 60 - c.u('B').hp]).toEqual([0, 2 + 3 + 3 + 2 + 3]);
+  });
+  it('pow.arcane.arcane-salvo (5517): the points of INT are shared out, and Empower adds a fourth', () => {
+    power(S, { target: [one, one, one], do: [{ op: 'each', of: 't0 + t1 + t2 + t3', own: true, share: 'self.INT', do: [{ op: 'damage', to: 'tgt', roll: "1d4 + 2 + n('share')", type: 'arcane' }] }], emp: [{ nrg: 1, target: [one, one, one, one] }] });
+    const A = mage([S], { plain: [0, 0, 2, 0] });
+    const t = put(['A...B', '....C'], { A, B: foe(), C: foe() }).start('A').say('B +0, C +2, B +0').dice(PASS, ...d4(2, 2, 2)).act(`power:${S}`, 'B', 'C', 'B');
+    expect([60 - t.u('B').hp, 60 - t.u('C').hp]).toEqual([8, 6]);
+    const e = put(['A...B', '....C'], { A, B: foe(), C: foe() }).start('A').dice(PASS, ...d4(2, 2, 2, 2)).act(`power:${S}`, 'B', 'C', 'B', 'C', { opts: ['emp:0'] });
+    expect([e.left, 120 - e.u('B').hp - e.u('C').hp, e.u('A').nrg]).toEqual([0, 4 * 4 + 2, 6]);
+    // An INT of -1 takes one point from one of them, and gives nothing to another.
+    const w = put(['A...B'], { A: mage([S], { plain: [0, 0, -1, 0] }), B: foe() }).start('A').dice(PASS, ...d4(2, 2, 2)).act(`power:${S}`, 'B', 'B', 'B');
+    expect(60 - w.u('B').hp).toBe(11);
+  });
+  it('the forecast counts every roll', () => {
+    salvo();
+    const t = put(['A...B', '....C'], { A: mage([S]), B: foe({ ap: 3 }), C: foe() }).start('A'), p = preview(t.s, t.id('A'), t.decl(`power:${S}`, ['B', 'C', 'B']));
+    const avg = (id: number): number => Math.round(p.odds.find((o) => o.u === id)!.avg / p.odds.find((o) => o.u === t.id('C'))!.avg);
+    expect([avg(t.id('B')), p.reactions.some((r) => r.name === 'Dodge')]).toEqual([2, true]);
+  });
+  it('points without separate effects are refused', () => {
+    expect(bad(() => kit('typo', FOE, { op: 'each', of: 'targets', share: 2, do: [] }))).toContain('share');
+  });
+});
+
+/* ------------------------------------------------- where a rule comes from */
+
+describe('weather, thirst, cold, and fatigue, and who ignores them (gear.12)', () => {
+  /** A Weather by its id, or a rule of the scenario. */
+  const world = (t: Table, r: string): Table => t.set((s) => { s.global.push({ r, id: 900 + s.global.length, own: -1, ...(r.startsWith('wea.') ? { wx: 1 } : {}) } as never); });
+  const law = (id: string, spec: RuleSpec): string => { C.addRule(id, id, { name: id, ...spec }); return id; };
+  const each = (...ops: unknown[]): RuleSpec['on'] => [{ at: 'actEnd', who: 'any', do: ops as Op[] }];
+  const lost = (t: Table, who = 'A'): number => 20 - t.u(who).hp;
+  const turn = (r: string, own: string[]): Table => world(put(['A...B'], { A: hero({ hp: 20, rules: own }), B: foe() }), r).start('A').end();
+  let blizzard = '', sun = '', cold = '', fever = '', wind = '', rain = '';
+  beforeAll(() => {
+    blizzard = law('wea.voc.blizzard', { tags: ['cold', 'ice'], on: each({ op: 'damage', to: 'self', roll: '1', type: 'ice' }) });
+    sun = law('wea.voc.sun', { tags: ['heat', 'thirst'], on: each({ op: 'lose', to: 'self', roll: '1' }) });
+    cold = law('scn.voc.cold', { tags: ['climate', 'cold'], on: each({ op: 'damage', to: 'self', roll: '1', type: 'ice' }) });
+    fever = law('scn.voc.fever', { tags: ['climate', 'fatigue'], mods: [{ q: 'speed', v: -2 }], on: each({ op: 'ap', to: 'self', n: -1 }, { op: 'lose', to: 'self', roll: '1' }) });
+    wind = law('wea.voc.wind', { mods: [{ q: 'speed', v: -1 }, { q: 'checkDis', type: 'STR' }], on: each({ op: 'lose', to: 'self', roll: '1' }) });
+    rain = law('wea.voc.rain', { mods: [{ q: 'dmgDis', if: 'atk.attack' }, { q: 'speed', v: -1 }] });
+  });
+  it('itm.amulet-of-perfect-endurance (4864): the weather and the fatigue of a scenario do nothing, and any other rule of it does', () => {
+    const amulet = mods('amulet', { q: 'noWeather' }), trap = law('scn.voc.trap', { mods: [{ q: 'speed', v: -2 }], on: each({ op: 'lose', to: 'self', roll: '3' }) });
+    expect([blizzard, sun, cold, fever, wind].map((r) => lost(turn(r, [amulet])))).toEqual([0, 0, 0, 0, 0]);
+    expect([blizzard, sun, cold, fever, wind, trap].map((r) => lost(turn(r, [])))).toEqual([1, 1, 1, 1, 1, 3]);
+    expect(lost(turn(trap, [amulet]))).toBe(3);
+    const pace = (r: string, own: string[]): number => { const t = world(put(['A...B'], { A: hero({ rules: own }), B: foe() }), r); return speedOf(t.s, t.u('A'), 'walk') / 2; };
+    const free = pace(sun, []);
+    expect([pace(fever, []), pace(fever, [amulet]), pace(trap, [amulet])]).toEqual([free - 2, free, free - 2]);
+  });
+  it('gear.waterskin (4664): only what a Waterskin negates, for the rest of the adventure', () => {
+    const skin = kit('waterskin', undefined, { op: 'grant', to: 'self', until: 'adventure', rule: { name: 'Waterskin', mods: [{ q: 'noWeather', v: 'thirst' }] } });
+    const drink = (r: string): number => lost(world(put(['A...B'], { A: hero({ hp: 20, rules: [skin] }), B: foe() }), r).start('A').act(go('waterskin')).end().round().start('A').end());
+    expect([drink(sun), drink(blizzard), drink(cold)]).toEqual([0, 2, 2]);
+  });
+  it('gear.arctic-gear (4665): Immune to 1 ice damage of a cold climate, not to more, nor to an attack or a Power', () => {
+    const gear = mods('arctic-gear', { q: 'immune', v: 'ice', if: "atk.weather && atk.tag('cold') && atk.total <= 1" });
+    const hard = law('scn.voc.hard', { tags: ['climate', 'cold'], on: each({ op: 'damage', to: 'self', roll: '2', type: 'ice' }) }), trap = law('scn.voc.icy', { on: each({ op: 'damage', to: 'self', roll: '1', type: 'ice' }) });
+    expect([blizzard, cold, hard, trap].map((r) => lost(turn(r, [gear])))).toEqual([0, 0, 2, 1]);
+    power(BOLT, { target: FOE, do: [{ op: 'damage', to: 'tgt', roll: '1', type: 'ice' }] });
+    const t = put(['A...B'], { A: mage([BOLT]), B: foe({ rules: [gear] }) }).start('A').dice([20, 15]).act(`power:${BOLT}`, 'B');
+    expect(60 - t.u('B').hp).toBe(1);
+  });
+  it('itm.anklet-of-true-freedom (4859) and itm.lenses-of-apex-mastery (4860): a part of the weather alone', () => {
+    const anklet = mods('anklet', { q: 'noWeather', type: 'speed' }), lenses = mods('lenses', { q: 'noWeather', type: 'aim' });
+    const t = (r: string, own: string[]): Table => world(put(['AB'], { A: hero({ hp: 20, rules: own }), B: foe() }), r);
+    const pace = (x: Table): number => speedOf(x.s, x.u('A'), 'walk') / 2, free = pace(t(sun, []));
+    expect([pace(t(wind, [])), pace(t(wind, [anklet])), pace(t(wind, [lenses]))]).toEqual([free - 1, free, free - 1]);
+    // It does not prevent the other effects.
+    expect([lost(turn(wind, [anklet])), lost(turn(wind, [lenses]))]).toEqual([1, 1]);
+    const dis = (own: string[]): unknown => { const x = t(rain, own).start('A').free().act('attack:0', 'B'); return (x.evs('damage.roll')[0].dis as string[]).length; };
+    expect([dis([]), dis([lenses]), dis([anklet])]).toEqual([1, 0, 1]);
+  });
+  it('misspelt words are refused', () => {
+    expect(bad(() => mods('typo-1', { q: 'noWeather', v: 'thirsty' }))).toContain('thirsty');
+    expect(bad(() => mods('typo-2', { q: 'noWeather', type: 'sight' }))).toContain('sight');
+    expect(bad(() => rule('typo-3', { tags: ['climat' as never] }))).toContain('climat');
   });
 });

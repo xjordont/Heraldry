@@ -28,6 +28,13 @@ export interface Query {
   luck?(ask: Ask): LuckOdds | null | Promise<LuckOdds | null>;
   /** Legal answers for a question whose `domain` is 'sel'. */
   selects?(ask: Ask, sel: Sel[]): Targets;
+  /** What the map points out beside the choices (src/game/ground.ts): the way out, how far an attack reaches, both edges at the start, and the steps of a path that carry a risk. */
+  exits?(u: Uid): { cells: Sq[]; label?: string }[];
+  range?(u: Uid, button: string): { cells: Sq[]; label?: string } | null;
+  zones?(): { yours?: Sq[]; rival?: Sq[] } | null;
+  /** A sound answer to a question of the setup, or null: 'Choose for me'. */
+  suggest?(ask: Ask): Decision | null;
+  risky?(u: Uid, p: Pick<PathInfo, 'path' | 'provokes' | 'wakes'>): number[];
 }
 /** Binds the engine's queries to the newest view. */
 export function bindQuery(api: Pick<EngineApi, 'actions' | 'targets' | 'moves' | 'path' | 'declare' | 'check' | 'preview' | 'fallback'>, now: () => State): Query {
@@ -86,6 +93,8 @@ export interface Briefing {
   weather?: { name: string; text?: string; ent?: string };
   coins?: [ours: number, theirs?: number];
   /** After the battle: what happened and why, one paragraph for each. */
+  /** What wins, what loses, the round limit, and the way out, in the words of the book. */
+  facts?: { head: string; text: string }[];
   report?: { grade: string; lines: string[]; coins: { n: number; why: string }[]; rival?: string };
 }
 
@@ -97,7 +106,13 @@ export interface Marks {
   /** The combatant whose card is open. */
   shown?: Uid;
   reach?: MoveMap;
-  path?: { path: PathStep[]; from: Sq; cost: Half; provokes: Uid[]; wakes: number[] };
+  /** `bad`: steps that carry a risk, counted from the start as 0. */
+  path?: { path: PathStep[]; from: Sq; cost: Half; provokes: Uid[]; wakes: number[]; bad?: number[] };
+  exits?: { cells: Sq[]; label?: string }[];
+  range?: { cells: Sq[]; label?: string };
+  deploy?: { yours?: Sq[]; rival?: Sq[]; both?: Sq[] };
+  /** Words or numbers on squares. */
+  words?: { sq: Sq; text: string }[];
   /** Squares or origins that may be chosen. */
   squares?: Sq[];
   /** Squares that the chosen area covers. */
@@ -117,7 +132,8 @@ export interface BoardPort {
   /** Pixels at each edge that sheets and bars cover. Keep the acting combatant and the target out of them. */
   readonly inset: ReadonlySignal<{ top: number; right: number; bottom: number; left: number }>;
   readonly still: ReadonlySignal<boolean>;
-  onSquare(sq: Sq): void;
+  /** True when the tap was used. */
+  onSquare(sq: Sq): boolean;
   onUnit(u: Uid): void;
   onObject(o: number): void;
   /** The keyboard's cursor moved, or the mouse did. -1: off the map. */
@@ -133,6 +149,8 @@ export interface Board {
   skip(): void;
   /** Brings these into view. `move`: also one Move around the combatant, at 28 pixels a square or more. `lost`: only if one of them is out of view. */
   look(at: { units?: Uid[]; squares?: Sq[]; move?: boolean; lost?: boolean }): void;
+  /** Middle of a square on the page, and whether it can be seen there. For the test hook. */
+  where?(sq: Sq): { x: number; y: number; seen: boolean };
   destroy(): void;
 }
 export type MountBoard = (el: HTMLElement, port: BoardPort) => Board;

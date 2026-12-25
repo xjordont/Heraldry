@@ -11,7 +11,7 @@ import { seal, toFile, type Meta } from '../../src/save/codec.ts';
 const args = process.argv.slice(2), file = args.find((a) => a.startsWith('--file='))?.slice(7) ?? join(import.meta.dirname, '../../dist/heraldry.html');
 const url = pathToFileURL(file).href, names = args.filter((a): a is BrowserName => (ALL as string[]).includes(a));
 const SIZES = [[360, 640], [390, 844], [820, 1180], [1180, 820], [1440, 900], [740, 360]] as const;
-const SCREENS = ['', '#codex', '#codex/52-the-attack-sequence', '#codex/78-melee-weapons', '#codex/greenmark-bestiary', '#codex/8-powers-and-traditions', '#settings', '#campaign',
+const SCREENS = ['', '#codex', '#codex/52-the-attack-sequence', '#codex/78-melee-weapons', '#codex/greenmark-bestiary', '#codex/8-powers-and-traditions', '#settings', '#campaign', '#play', '#skirmish', '#learn', '#muster', '#draft',
   ...['act', 'caster', 'activate', 'react', 'luck', 'order', 'pick', 'units', 'square', 'first', 'crowd', 'over'].map((s) => `#demo/${s}`)];
 
 let bad = 0, good = 0, where = '';

@@ -8,7 +8,7 @@ import { dice, num, test, type ECtx } from '../engine/expr.ts';
 import { cellsOf, nearestPlaces } from '../engine/geom.ts';
 import { interactNo } from '../engine/legal.ts';
 import { did, fit, handy, isGoal, lying, make, mayCarry, pocket, removeObj, tallied, tally, takes, unlay, unled, whose } from '../engine/object.ts';
-import { chooser, entOf, ex, MORE, name, setName, sub, targets, untilOf, type Run } from '../engine/ops.ts';
+import { chooser, entOf, ex, MORE, name, partyOf, setName, sub, targets, untilOf, type Run } from '../engine/ops.ts';
 import { bodyOf, placeAt } from '../engine/place.ts';
 import { moved, objOf, touch } from '../engine/query.ts';
 import { rollNumber } from '../engine/roll.ts';
@@ -16,8 +16,9 @@ import { distTo, G2, objCells, occ, on } from '../engine/space.ts';
 import { marked, resolveSpot } from '../engine/target.ts';
 import { human } from '../engine/unit.ts';
 import type { Choice, GroupState, Json, Obj, Op, Side, Sq, State, Uid, Unit } from '../engine/types.ts';
-import { arriveGroup, reinforce } from './arrivals.ts';
+import { arriveGroup, reinforce, setHostile } from './arrivals.ts';
 import { claim, reveal } from './objects.ts';
+import { anyPack, packName } from './random.ts';
 
 type As<K extends Op['op']> = Extract<Op, { op: K }>;
 const says = (r: Run, e: string | undefined): boolean => !e || test(e, ex(r));
@@ -253,6 +254,24 @@ MORE.still = (r: Run, o: As<'still'>) => {
   }
 };
 
+/** The Groups of these combatants, once each. */
+const groupsOf = (r: Run, who: string): GroupState[] => { const s = r.g.s, out = new Set<GroupState>(); for (const i of targets(r, who, undefined, true)) { const x = s.groups[s.units[i].group - 1]; if (x) out.add(x); } return [...out]; };
+MORE.hostile = (r: Run, o: As<'hostile'>) => {
+  if (says(r, o.if)) for (const x of groupsOf(r, o.who)) setHostile(r.g, x, o.to, partyOf(r), ...(o.spare ? [partyOf(r, o.spare)] : []));
+};
+MORE.control = (r: Run, o: As<'control'>) => {
+  const g = r.g, s = g.s;
+  if (!says(r, o.if)) return;
+  for (const i of targets(r, o.who)) {
+    const u = s.units[i], was = u.x?.led;
+    if (!u.mon || (was !== undefined) !== !!o.off) continue;
+    if (o.off) { const { led: _, ...x } = u.x!; Object.assign(u, { x, kind: 'monster', side: 2, group: was, apMax: 0, ap: 0, apHeld: 0 }); }
+    else { const n = num(o.ap ?? 2, ex(r)); Object.assign(u, { x: { ...u.x, led: u.group }, kind: 'npc', side: partyOf(r, o.to), group: 0, apMax: n, ap: n }); }
+    touch(s); moved(s);
+    g.emit('note', { k: 'text', u: u.id, text: o.off ? `${u.name} is no longer under control.` : `${s.parties[u.side]?.name ?? 'The party'} now controls ${u.name}.` });
+  }
+};
+
 defOps({
   /** Whoever stands in the space of this combatant goes to the nearest legal ground, and falls there from the height where they were (14126). v: { u }. */
   roomFor(g, f) {
@@ -279,6 +298,7 @@ const taken = (s: State): Set<string> => new Set(((s.scen.zones ?? []) as string
 MORE.arrive = (r: Run, o: As<'arrive'>) => {
   const g = r.g, s = g.s;
   let e: string | undefined;
+  if (r.st === 2) return;
   if (r.st === 0) {
     if (!says(r, o.if)) return;
     if (o.group !== undefined && !waiting(s, o.group).length) return;
@@ -298,12 +318,21 @@ MORE.arrive = (r: Run, o: As<'arrive'>) => {
       }
     }
   } else e = (take(r.f) as string[])[0];
-  const sq = e !== undefined ? middleOf(s, e) : bodyOf(s, Math.max(0, resolveSpot(g, r.c, o.at ?? 'point'))).sq;
+  const x = e !== undefined ? 0 : resolveSpot(g, r.c, o.at ?? 'point'), sq = e !== undefined ? middleOf(s, e) : x < 0 ? -1 : bodyOf(s, x).sq;
   if (sq < 0) return;
-  if (o.group !== undefined) for (const x of waiting(s, o.group)) arriveGroup(g, x.n, sq);
-  if (o.units) {
-    const units = o.units.map((x) => ({ m: x.m, n: Math.max(0, amount(r, x.n, 1)) })).filter((x) => x.n > 0);
-    if (units.length) setName(r.c, o.as ?? 'arrived', reinforce(g, { key: o.key ?? r.path, units, sq, ...(o.name ? { name: o.name } : {}), awake: o.awake !== false, ...(o.cap !== undefined ? { cap: num(o.cap, ex(r)) } : {}), ...(o.within !== undefined ? { within: num(o.within, ex(r)) } : {}) }));
+  const val = (y: string | number | undefined): number | undefined => (y === undefined ? undefined : num(y, ex(r)));
+  if (o.group !== undefined) {
+    const l = waiting(s, o.group);
+    for (const y of l) if (arriveGroup(g, y.n, sq) && o.hostile) setHostile(g, y, o.hostile, partyOf(r));
+    return setName(r.c, o.as ?? 'arrived', l.flatMap((y) => y.units.filter((i) => on(s.units[i]))));
   }
+  let units = (o.units ?? []).map((y) => ({ m: y.m, n: Math.max(0, amount(r, y.n, 1)) })).filter((y) => y.n > 0), key = o.key ?? r.path, name = o.name;
+  if (o.random) {
+    const w = o.random === true ? {} : o.random, p = anyPack(g, s, s.map.climate, s.opts.size, val(w.maxLvl), w.types?.split(' '));
+    if (!p) { setName(r.c, o.as ?? 'arrived', []); return sub(r, `${r.path}.else`) ? 2 : undefined; }
+    units = p.map((y) => ({ m: y.mon, n: y.n })); key += `:${s.groups.length + 1}`; name ??= packName(p);
+  }
+  const cap = val(o.cap), total = val(o.total), within = val(o.within);
+  setName(r.c, o.as ?? 'arrived', !units.length ? [] : reinforce(g, { key, units, sq, awake: o.awake !== false, ...(name ? { name } : {}), ...(o.hostile ? { hostile: o.hostile, side: partyOf(r) } : {}), ...(cap === undefined ? {} : { cap }), ...(total === undefined ? {} : { total }), ...(within === undefined ? {} : { within }), ...(o.cv ? { cv: true } : {}), ...(o.ready ? { ready: true } : {}) }));
 };
 const waiting = (s: State, k: string): GroupState[] => s.groups.filter((x) => x.x?.wait && (x.name === k || String(x.n) === k || !!x.x[k]));

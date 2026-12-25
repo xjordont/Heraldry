@@ -9,8 +9,8 @@ import { ground, kindFor, loops, regions } from '../../src/board/cells.ts';
 import { battle, events, feats, unit } from '../../src/board/demo/scenes.ts';
 import { darkness } from '../../src/board/objects.ts';
 import { checkSize, MAX_SIDE } from '../../src/board/pen.ts';
-import { defaultLabel, lookKey, lookOf, WORST, worstOf } from '../../src/board/pieces.ts';
-import { choreograph } from '../../src/board/play.ts';
+import { defaultLabel, labelsOf, lookKey, lookOf, WORST, worstOf } from '../../src/board/pieces.ts';
+import { choreograph, sumOf } from '../../src/board/play.ts';
 import type { Cue, Score } from '../../src/board/play.ts';
 import { known, sheet } from '../../src/board/terrain.ts';
 import { generate } from '../../src/setup/mapgen.ts';
@@ -77,6 +77,12 @@ describe('camera', () => {
 describe('pieces', () => {
   const some = unit(1, { key: 'mon.goblin', name: 'Goblin 3', side: 2, sq: 0 });
   test('labels', () => { expect(defaultLabel(some)).toBe('G3'); expect(defaultLabel({ ...some, kind: 'hero', side: 0, name: 'Edda' })).toBe('E'); });
+  test('labels are unique for a battle, and a newcomer changes none', () => {
+    const at = (id: number, name: string, side: 0 | 1 | 2 = 2): State['units'][number] => unit(id, { key: 'x', name, side, sq: id }), all = [at(0, 'Edda', 0), at(1, 'Edric', 0), at(2, 'Giant Bat 1'), at(3, 'Gloom Hulk 1'), at(4, 'Goblin 1'), at(5, 'Goblin 2'), at(6, 'Wolf 1'), at(7, 'White Court Guard 1')], l = labelsOf(all);
+    expect([...l.values()]).toEqual(['E', 'Ed', 'Gb1', 'Gh1', 'Go1', 'Go2', 'W1', 'Wc1']); expect(new Set(l.values()).size).toBe(8); expect([...labelsOf([...all, at(8, 'Edwin', 1)])].slice(0, 8)).toEqual([...l]);
+  });
+  test('the sum beside the dice adds up', () => { expect([sumOf(3, 4, false), sumOf(14, 12, false), sumOf(7, 7, true), sumOf(5, 5, false)]).toEqual(['+ 1 = 4', '- 2 = 12', '= 7', '']); });
+  test('height shows on a piece only when it is not the height of its ground, or when the piece is chosen', () => { const s = { groups: [] }, high = { ...some, z: 2 }; expect([lookOf(high, s, {}, { ground: 2 }).z, lookOf(high, s, {}, { ground: 0 }).z, lookOf(high, s, {}, { ground: 2, chosen: true }).z]).toEqual([0, 2, 2]); });
   test('the worst condition is the one that shows', () => { expect(worstOf([])).toBeNull(); expect(worstOf([{ c: 'slowed' }, { c: 'stunned' }])).toBe('stunned'); expect(worstOf([{ c: 'prone' }, { c: 'knockedOut' }])).toBe('knockedOut'); expect(new Set(WORST).size).toBe(16); });
   test('the shape comes from the side that looks', () => { const s = { groups: [] }, hero = { ...some, side: 0 as const }; expect(lookOf(some, s, {}).form).toBe('monster'); expect(lookOf(hero, s, {}).form).toBe('yours'); expect(lookOf(hero, s, { side: 1 }).form).toBe('rival'); });
   test('a new state is a new picture, a small wound is not', () => { const s = { groups: [] }, k = (o: object): string => lookKey(lookOf({ ...some, hp: 100, hpMax: 100, ...o }, s, {})); expect(k({ acted: true })).not.toBe(k({})); expect(k({ cond: [{ c: 'prone', by: -1 }] })).not.toBe(k({})); expect(k({ hp: 98 })).toBe(k({ hp: 97 })); });

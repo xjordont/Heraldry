@@ -8,7 +8,8 @@ import { bandsFlat, distHalf } from '../engine/geom.ts';
 import { MORE, setName, sqName, type Run } from '../engine/ops.ts';
 import { allied } from '../engine/query.ts';
 import { adj, hideBlocked, reaches } from '../engine/space.ts';
-import { meleeReach } from '../engine/unit.ts';
+import { speedOf } from '../engine/move.ts';
+import { meleeReach, steered } from '../engine/unit.ts';
 import { lookCtx } from '../engine/target.ts';
 import { straightRun } from '../engine/path.ts';
 import type { Op, PathStep, Sq, State, Uid, Unit } from '../engine/types.ts';
@@ -35,11 +36,14 @@ MORE.approach = (r: Run, o: As<'approach'>) => {
     const go = l[anyOf(g, l.length, `${u.name}, ${label(r)}: which way`, (i) => sqName(s.map.w, l[i].end))];
     if (!go.path.length) return;
     r.x.trail = [u.sq, ...go.path.map((p) => p[0])];
+    // Whoever steers them chooses the way, unless it is a straight run at somebody.
+    if (!o.line && steered(s, u, 'path')) { r.x.free = 1; g.push('walk', { u: u.id, mode: go.mode, d: Math.min(speedOf(s, u, go.mode), o.d === undefined ? 9999 : num(o.d, lookCtx(s, r.c)) * 2), by: u.id, must: 1, fall: go.path, ...(o.extra ? {} : { act: 1 }), ...(go.mode === 'shift' ? {} : { move: 1 }) }); return 1; }
     g.push('move', { u: u.id, mode: go.mode, path: go.path, max: go.cost, ...(o.extra ? { granted: 1, by: u.id } : { act: 1 }), ...(go.mode === 'shift' ? {} : { move: 1 }) });
     return 1;
   }
-  const k = take(r.f) as { moved?: number } | null, all = r.x.trail as Sq[], end = all.lastIndexOf(u.sq), trail = end < 0 ? all : all.slice(0, end + 1);
+  const k = take(r.f) as { moved?: number; passed?: Uid[] } | null, all = r.x.trail as Sq[], end = all.lastIndexOf(u.sq), trail = end < 0 ? all : all.slice(0, end + 1);
   setName(r.c, 'walked', k?.moved ?? 0);
+  if (r.x.free) { setName(r.c, 'passed', k?.passed ?? []); return; }
   // Whoever was near while the Monster was on their way, not only where they started or stopped.
   const near = o.pass === undefined ? null : num(o.pass, lookCtx(s, r.c)) * 2, mid = trail.slice(1, -1), w = s.map.w;
   setName(r.c, 'passed', s.units.filter((x) => x.at === 'in' && x.id !== u.id && mid.some((q) => (near === null ? bandsFlat(w, q, u.sz, x.sq, x.sz) <= 1 : distHalf(w, q, u.sz, x.sq, x.sz) <= near))).map((x) => x.id));

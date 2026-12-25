@@ -1,19 +1,19 @@
 // Casting Powers and reading scrolls (8.2, 7.15), activated abilities and items, and tradition backlash.
 import { AIMS, C, nestOf, type CAct, type CPower } from './content.ts';
-import { defOps, take, type G } from './core.ts';
+import { defOps, G, take } from './core.ts';
 import { D, type PowerProfile } from './data.ts';
 import { compile, test, type ECtx } from './expr.ts';
-import { affords, ASSAULT, CAST, costOf, useItems, ctx, ectx, openSrc, runEffect, zoneNames, type CheckResult, type Ctx } from './flow.ts';
+import { affords, aim, ASSAULT, CAST, SWAP, costOf, useItems, ctx, ectx, openSrc, runEffect, zoneNames, type CheckResult, type Ctx } from './flow.ts';
 import { typesOf, unhide } from './attack.ts';
 import { DMG, PLUS, scan, setName, sqName } from './ops.ts';
 import { asks, entries, flag, gearOff, hasCond, ledger, lurking, mark, mods, named, paid, price, spentTrig, tidy, useless, type Applied, type Entry, type Led } from './query.ts';
 import { cellsOf } from './geom.ts';
 import { capNo, did, useCaps } from './object.ts';
 import { besideZone, covered, dist, inZone, on, losToSq, squaresBeside, zoneCells } from './space.ts';
-import { effectOf, lookCtx, middle, rangeOfSpec, relation, resolveWho, selCells, selHits, selNo, shapeOf, unitChoices } from './target.ts';
+import { effectOf, lookCtx, middle, rangeOfSpec, relation, resolveWho, selCells, selHits, selNo, shapeOf, unitChoices, unitNo } from './target.ts';
 import { addCond, attach, cut, endCond, freeAp, freeNrg, gear, helpless, human, isAlly, isEnemy, loseAp, loseNrg, spendAp, spendNrg, touchUsed } from './unit.ts';
 import { wakeGroup } from './move.ts';
-import type { ActSpec, Choice, DmgType, Obj, Op, PowerSpec, Sel, SizeCode, Sq, Src, State, TargetSpec, Tradition, Uid, Unit } from './types.ts';
+import type { ActSpec, Choice, DmgType, Obj, Op, PowerPick, PowerSpec, Sel, SizeCode, Sq, Src, State, TargetSpec, Tradition, Uid, Unit } from './types.ts';
 
 export const isScroll = (id: string): boolean => id.startsWith('scr.');
 export const info = (id: string): PowerProfile => (isScroll(id) ? D.scroll(id)! : D.power(id));
@@ -27,11 +27,29 @@ export function castCtx(id: string, u: Unit, emp = -1, opts?: string[]): Ctx {
   return c;
 }
 /** Empower values may be expressions: they are worked out for the caster. */
-function settleNames(s: State, c: Ctx): Ctx { for (const k in c.names ?? {}) if (typeof c.names![k] === 'string') c.names![k] = compile(c.names![k])(lookCtx(s, c)); return c; }
+export function settleNames(s: State, c: Ctx): Ctx { for (const k in c.names ?? {}) if (typeof c.names![k] === 'string') c.names![k] = compile(c.names![k])(lookCtx(s, c)); return c; }
 export const specsOf = (spec: PowerSpec, emp = -1): TargetSpec[] => (emp >= 0 && spec.emp?.[emp]?.target) || spec.target || [];
 
-/** Why a Power or scroll cannot be cast now, whatever its target, or null. */
-export function castNo(s: State, u: Unit, id: string, item?: number, react = false): string | null {
+/** What a rule that casts a Power puts in the place of its printed costs. */
+export interface OwnCost { ap?: number; nrg?: number }
+export const actCost = (a: CAct): OwnCost => ({ ap: a.spec.cost.ap ?? 0, nrg: a.spec.cost.nrg ?? 0 });
+/** The Powers that a rule can cast for somebody, whether or not anything else prevents it now. `by`: the path of the act or the op. */
+export function castable(s: State, u: Unit, k: PowerPick, by: string, x: ECtx): string[] {
+  const l = k.p === undefined ? [...new Set([...u.powers, ...Object.keys(u.used).filter((y) => y.startsWith('act:ok:')).map((y) => y.slice(7))])] : [String(compile(k.p)(x))];
+  return l.filter((p) => {
+    if (!C.powers.has(p) || isScroll(p)) return false;
+    if (k.with === undefined) return true;
+    const y = info(p);
+    return !!compile(k.with)({ ...x, e: { ...x.e, ...effectOf(p), ent: p, tier: y.tier, trad: y.trad, ap: y.ap, nrg: y.nrg, done: u.used[`act:ok:${p}`] ?? 0, again: u.used[`act:by:${by}:${p}`] ?? 0 } });
+  });
+}
+/** The Powers behind an act with `power`. */
+export const actPowers = (s: State, u: Unit, a: CAct): string[] => castable(s, u, a.spec.power!, a.path, lookCtx(s, actCtx(s, u, a)));
+/** Why an act cannot cast this Power now, whatever its target, or null. */
+export const actCastNo = (g: G, u: Unit, a: CAct | undefined, id: string, react = false): string | null => (!a?.spec.power || !actPowers(g.s, u, a).includes(id) ? 'Not with this.' : actNo(g, u, a) ?? castNo(g.s, u, id, undefined, react, true));
+
+/** Why a Power or scroll cannot be cast now, whatever its target, or null. `any`: a rule casts it, so it need not be known. */
+export function castNo(s: State, u: Unit, id: string, item?: number, react = false, any = false): string | null {
   const p = C.powers.get(id);
   if (!p) return 'This Power is not in the game.';
   if (!on(u)) return 'Not on the board.';
@@ -44,7 +62,7 @@ export function castNo(s: State, u: Unit, id: string, item?: number, react = fal
     if (item === undefined || !u.items[item] || u.items[item].q <= 0) return 'No such scroll.';
     if (u.used['round:scroll'] && !flag(s, 'custom', u.id, { e: { k: 'moreScrolls' } })) return 'One scroll each round.';
   } else {
-    if (!u.powers.includes(id) && item === undefined) return 'Power not known.';
+    if (!any && !u.powers.includes(id) && item === undefined) return 'Power not known.';
     if (hasCond(u, 'silenced')) return 'Silenced.';
   }
   const g = gear(s, u), metal = !flag(s, 'custom', u.id, { e: { k: 'castInMetal', trad: x.trad } });
@@ -53,30 +71,36 @@ export function castNo(s: State, u: Unit, id: string, item?: number, react = fal
   if (s.zones.some((z) => z.seal && inZone(s, u, z))) return 'No magic works here.';
   if (asks(s, 'noPower') && named(s, 'noPower', u.id, x.trad, { e: { ...effectOf(id), scroll: scr } })) return 'A rule prevents it.';
   if (u.x?.[`no:${x.trad}`] === s.round || u.x?.[`no:${id}`] === s.round) return 'Not again this round.';
+  if (p.spec.limit && u.used[`${p.spec.limit}:cast:${id}`]) return SPENT_WHY[p.spec.limit];
   if (p.spec.if && !compile(p.spec.if)(lookCtx(s, castCtx(id, u)))) return 'Its conditions are not met.';
   return null;
 }
 /** What a Power or a scroll costs now. `used` collects the modifiers that a real casting uses up. */
-export function castCost(s: State, u: Unit, id: string, emp = -1, used?: Applied[]): { ap: number; nrg: number } {
+export function castCost(s: State, u: Unit, id: string, emp = -1, used?: Applied[], own?: OwnCost): { ap: number; nrg: number } {
   const p = info(id), P = C.powers.get(id), sp = P?.spec, sc = scan(P?.prog ?? ''), se = emp >= 0 && P?.emp[emp]?.prog ? scan(P.emp[emp].prog!) : sc, scr = isScroll(id);
   const c = { e: { kind: scr ? 'scroll' : 'power', ent: id, tier: p.tier, trad: p.trad, react: !!sp?.react, ap: scr ? 1 : p.ap, nrg: scr ? 0 : p.nrg, damaging: sc.damaging || se.damaging, heals: sc.heals || se.heals, cures: sc.cures || se.cures, harmful: sp?.harmful ?? sc.harmful } };
   if (scr) return { ap: price(s, 'costAp', u.id, 1, 0, c, used), nrg: 0 };
   const more = emp >= 0 ? sp?.emp?.[emp]?.nrg ?? 0 : 0;
-  const nrg = price(s, 'costNrg', u.id, p.nrg, p.nrg ? 1 : 0, c, used);
-  return { ap: price(s, 'costAp', u.id, p.ap, 0, c, used), nrg: nrg + (more ? price(s, 'costNrg', u.id, more, 0, { e: { ...c.e, kind: 'empower' } }, used) : 0) };
+  // "0 AP" and "0 NRG" are what they say, whatever else changes the costs of Powers.
+  const base = own?.nrg ?? p.nrg, nrg = own?.nrg === 0 ? 0 : price(s, 'costNrg', u.id, base, base ? 1 : 0, c, used);
+  return { ap: own?.ap === 0 ? 0 : price(s, 'costAp', u.id, own?.ap ?? p.ap, 0, c, used), nrg: nrg + (more ? price(s, 'costNrg', u.id, more, 0, { e: { ...c.e, kind: 'empower' } }, used) : 0) };
 }
 CAST.info = info;
-CAST.blocked = (g, u, id, item) => castNo(g.s, u, id, item, true);
-CAST.cost = (s, u, p) => castCost(s, u, p.id);
+CAST.blocked = (g, u, id, item, by) => (by === undefined ? castNo(g.s, u, id, item, true) : actCastNo(g, u, C.acts.get(by), id, true));
+CAST.cost = (s, u, p, by, emp) => castCost(s, u, p.id, emp, undefined, by === undefined ? undefined : actCost(C.acts.get(by)!));
+
+CAST.pool = (s, u, a) => actPowers(s, u, a);
+/** Reads the state for a question, and nothing hears of it. */
+export const probe = (s: State): G => { const g = new G(s); g.listens = () => false; return g; };
 
 /** Everything about one declaration of a Power, or why it is not legal. */
-export function castDeclNo(s: State, u: Unit, d: { p: string; sel: Sel[]; emp?: number; opts?: string[]; item?: number }): string | null {
-  const no = castNo(s, u, d.p, d.item);
+export function castDeclNo(s: State, u: Unit, d: { p: string; sel: Sel[]; emp?: number; opts?: string[]; item?: number; by?: string }): string | null {
+  const act = d.by === undefined ? undefined : C.acts.get(d.by), no = d.by === undefined ? castNo(s, u, d.p, d.item) : actCastNo(probe(s), u, act, d.p);
   if (no) return no;
   const sp = C.powers.get(d.p)!.spec, emp = d.emp ?? -1;
   if (emp >= 0 && (!sp.emp?.[emp] || isScroll(d.p))) return 'No such Empower option.';
-  const k = castCost(s, u, d.p, emp);
-  if (freeAp(u) < k.ap) return `Needs ${k.ap} AP.`;
+  const k = castCost(s, u, d.p, emp, undefined, act && actCost(act));
+  if (freeAp(u, isScroll(d.p) ? 'scroll' : 'power') < k.ap) return `Needs ${k.ap} AP.`;
   if (freeNrg(u) < k.nrg) return `Needs ${k.nrg} NRG.`;
   const c = settleNames(s, castCtx(d.p, u, emp, d.opts));
   for (const o of d.opts ?? []) { const x = sp.opts?.find((y) => y.id === o); if (!x) return 'No such option.'; if (x.if && !test(x.if, lookCtx(s, c))) return `${x.label}: not possible.`; }
@@ -151,21 +175,43 @@ export function hiddenHelp(s: State, u: Unit, harmful: boolean, progs: (string |
   return l.some((x) => x.dice || x.hits) ? 1 : power || l.some((x) => x.own) ? 2 : 3;
 }
 
+/** One combatant in the place of another, for this one choice: what the choice asks for, without what ties it to the other ones. */
+const fitsIn = (s: State, u: Unit, t: TargetSpec, c: Ctx, x: Uid, before: Sel[]): boolean => !!s.units[x] && !unitNo(s, u, { ...t, chain: undefined, together: undefined, distinct: undefined }, c, s.units[x], before);
+SWAP.cast = (g, v: CastWork, from, to) => { const P = C.powers.get(v.p)!, l = specsOf(P.spec, v.emp ?? -1), i = l.findIndex((t, k) => t.t === 'unit' && v.sel[k]?.u?.includes(from)); return i >= 0 && fitsIn(g.s, g.s.units[v.u], l[i], v.c, to, v.sel.slice(0, i)); };
+SWAP.ability = (g, v, from, to) => { const l = C.acts.get(actPath(v.r))!.spec.target ?? [], i = l.findIndex((t, k) => t.t === 'unit' && v.sel?.[k]?.u?.includes(from)); return i >= 0 && fitsIn(g.s, g.s.units[v.u], l[i], v.c, to, v.sel.slice(0, i)); };
+/**
+ * The choices once its windows have closed: whoever was put in the place of another, and nobody who is no legal target any more (4.6). False when everybody at whom
+ * it was aimed is gone. Its names and its Source follow.
+ */
+function confirmed(g: G, u: Unit, specs: TargetSpec[], a: { sel?: Sel[]; c: Ctx; [k: string]: any }, src: Src): boolean {
+  const s = g.s, was = specs.flatMap((t, i) => (t.t === 'unit' ? a.sel?.[i]?.u ?? [] : [])), had = [...was, ...((a.c.names?.area as Uid[] | undefined) ?? [])], sel = [...(a.sel ?? [])];
+  specs.forEach((t, i) => {
+    if (t.t !== 'unit' || !sel[i]?.u) return;
+    const l = sel[i].u!.map((x) => (src.tg.includes(x) || !src.v?.redirected ? x : src.tg.find((y) => !was.includes(y)) ?? x));
+    sel[i] = { ...sel[i], u: l.filter((x) => (s.units[x].at === 'in' || t.who === 'corpse') && (!src.rx.length || t.who === 'corpse' || fitsIn(s, u, t, a.c, x, sel.slice(0, i)))) };
+  });
+  a.sel = sel;
+  const r = reached(s, u, specs, sel, a.c), out = had.filter((x) => !r.aff.includes(x));
+  a.c.sel = sel; place(a.c, r);
+  if (out.length) { src.tg = src.tg.filter((x) => !out.includes(x)); src.aff = src.aff.filter((x) => !out.includes(x)); }
+  return !was.length || r.tg.length > 0 || r.cells !== null;
+}
 /**
  * The damage types of a Source as far as its declaration settles them: what is printed, what its user has chosen, and what their own rules change or add
  * (2389, 4251). A type that is rolled later is still open.
  */
 export function foretell(s: State, u: Unit, src: Src, progs: readonly (string | null | undefined)[], c: Ctx): void {
   const e = { ...lookCtx(s, c), src };
+  if (progs.some((p) => p && scan(p).apart)) (src.v ??= {}).apart = 1;
   for (const p of progs) if (p) for (const x of scan(p).typed) { const t = /^[a-z]+$/.test(x) ? x : String(compile(x)(e)); if (DMG.has(t) && !src.types.includes(t as DmgType)) src.types.push(t as DmgType); }
   if ((src.k === 'power' || src.k === 'scroll') && src.types.length && (asks(s, 'dmgType') || asks(s, 'dmg') || asks(s, 'bonusDice'))) src.types = typesOf(s, { u: u.id, sid: src.id, tgt: src.aff.length === 1 ? src.aff[0] : -1, ...(src.aff.length > 1 ? { tgs: [...src.aff] } : {}), base: src.types.map((type) => ({ n: 1, sides: 4, type })), flat: [], adv: [], dis: [], traits: [], why: '' }, src);
 }
 
-interface CastWork { u: Uid; p: string; sel: Sel[]; item?: number; emp?: number; opts?: string[]; rx?: { sid: number; i: number; for: Uid }; paid?: 1; free?: 1; tag?: string; bonus?: { n: number; why: string }[]; rule?: string; sid: number; c: Ctx; r?: CheckResult; bl?: number; late?: number; [k: string]: any }
+interface CastWork { u: Uid; p: string; sel: Sel[]; item?: number; emp?: number; opts?: string[]; rx?: { sid: number; i: number; for: Uid }; paid?: 1; free?: 1; tag?: string; by?: string; own?: OwnCost; bonus?: { n: number; why: string }[]; rule?: string; sid: number; c: Ctx; r?: CheckResult; bl?: number; late?: number; [k: string]: any }
 
 defOps({
   /**
-   * The Universal Casting Sequence (8.2). v: { u, p, sel, item?, emp?, opts?, rx?, paid?, free? (no AP), tag? (a fact on the Source), rule? (rule for this Source only) }.
+   * The Universal Casting Sequence (8.2). v: { u, p, sel, item?, emp?, opts?, rx?, paid?, free? (no AP), tag? (a fact on the Source), rule? (rule for this Source only), by? (path of the act or the op that casts it), own? (costs in the place of the printed ones) }.
    * Result: { ok, crit }.
    */
   cast(g, f) {
@@ -176,7 +222,7 @@ defOps({
     switch (f.step) {
       case 0: {
         a.c = settleNames(s, castCtx(a.p, u, a.emp ?? -1, a.opts));
-        const used: Applied[] = [], k = castCost(s, u, a.p, a.emp ?? -1, used);
+        const act = a.by === undefined ? undefined : C.acts.get(a.by), used: Applied[] = [], k = castCost(s, u, a.p, a.emp ?? -1, used, act ? actCost(act) : a.own);
         if (a.free) { k.ap = 0; for (const x of used) x.fx = undefined; }
         const harmful = P.spec.harmful ?? sc.harmful, area = specs.some((t) => t.t === 'area'), first = specs.find((t) => t.t === 'unit' || t.t === 'point' || t.t === 'square');
         const melee = !area && first?.range === 'melee', outer = a.rx ? g.srcOpt(a.rx.sid) : null;
@@ -187,7 +233,7 @@ defOps({
         const n = openSrc(g, {
           k: scr ? 'scroll' : 'power', by: u.id, ent: a.p, name: x.name, harmful, damaging: sc.damaging, area, melee, ranged: !area && !melee && (!!first || !!foe), tier: x.tier, trad: x.trad, types: [], tg: [...r.tg], aff: foes(s, u, r.aff, harmful),
           ...((P.spec.checked ?? sc.allChecked) || sc.noDodge ? { noDodge: true } : {}), ...(a.rx ? { viaReaction: true } : {}),
-          v: { ...lurking(u), hb: hiddenHelp(s, u, harmful, [P.prog, P.emp[a.emp ?? -1]?.prog], true), emp: (a.emp ?? -1) + 1, ...(typeof far === 'number' ? { far } : {}), ...(foe ? { at: foe.at } : {}), ...(a.opts ? { opts: a.opts } : {}), ...(r.cells ? { cells: r.cells } : {}), ...(a.tag ? { tag: a.tag } : {}) },
+          v: { ...lurking(u), hb: hiddenHelp(s, u, harmful, [P.prog, P.emp[a.emp ?? -1]?.prog], true), emp: (a.emp ?? -1) + 1, ap: a.paid ? outer?.rx[a.rx!.i]?.ap ?? 0 : k.ap, nrg: a.paid ? outer?.rx[a.rx!.i]?.nrg ?? 0 : k.nrg, ...(typeof far === 'number' ? { far } : {}), ...(foe ? { at: foe.at } : {}), ...(a.opts ? { opts: a.opts } : {}), ...(r.cells ? { cells: r.cells } : {}), ...(a.tag ? { tags: [a.tag] } : {}) },
         });
         a.sid = n.id; a.c.src = n.id;
         foretell(s, u, n, [P.prog, P.emp[a.emp ?? -1]?.prog], { ...a.c, tgt: r.tg[0] ?? -1 });
@@ -197,6 +243,18 @@ defOps({
         if (!a.paid) { spendAp(g, u, k.ap, x.name, scr ? 'scroll' : 'power'); spendNrg(g, u, k.nrg, x.name); if (a.rx) { g.fire('reactionUsed', { u: u.id, src: a.rx.sid, e: { r: a.p } }); if (u.kind === 'hero' && u.ap <= 0 && !u.acted && !u.acting) ASSAULT.check(g, u); } }
         if (scr) { const it = u.items[a.item!]; it.q--; touchUsed(u, 'round:scroll'); g.emit('item', { u: u.id, k: 'used', e: it.e, n: 1 }); g.fire('scrollRead', { u: u.id, src: n.id }); }
         touchUsed(u, `round:cast:${a.p}`); touchUsed(u, 'act:cast');
+        if (P.spec.limit && P.spec.limit !== 'round') touchUsed(u, `${P.spec.limit}:cast:${a.p}`);
+        if (a.by !== undefined) touchUsed(u, `act:by:${a.by}:${a.p}`);
+        if (act) {
+          const c = actCtx(s, u, act), y = costOf(g, u, act.spec.cost, c, 'ability');
+          useItems(g, u, y.items);
+          if (y.luck) { u.luck -= y.luck; g.emit('luck', { u: u.id, was: u.luck + y.luck, now: u.luck }); }
+          if (act.spec.limit) mark(g, actLed(s, u, act, c), n, act.path, true);
+          useCaps(s, act.spec.caps, act.path, u.id, -1);
+          if (!act.spec.cost.ap) touchUsed(u, `act:free:${act.path}`);
+          g.fire('abilityUsed', { u: u.id, src: n.id, tgt: r.tg[0], e: { kind: act.path, ent: act.ent, what: 'ability', harmful: harmful ? 1 : 0 } });
+          if (y.hp) g.push('lose', { u: u.id, n: y.hp, self: 1, sid: -1, why: act.name, ent: act.ent });
+        }
         f.step = 1;
         g.fire('castDeclared', { u: u.id, src: n.id, tgt: r.tg[0], e: { tier: x.tier, trad: x.trad, kind: a.p } });
         return;
@@ -241,7 +299,7 @@ defOps({
         f.step = 5;
         if (a.blood > 0) {
           g.fire('bloodPrice', { u: u.id, src: a.sid, e: { n: a.blood, tier: x.tier } });
-          if (u.hp > 0 && !src!.v?.searing) { const b = openSrc(g, { k: 'loss', by: u.id, ent: 'rule.8-5', name: 'Blood Price', harmful: false, damaging: false, aff: [u.id] }); a.bsid = b.id; g.push('window', { sid: b.id, w: 'blood', e: { n: a.blood } }); }
+          if (u.hp > 0) { const b = openSrc(g, { k: 'loss', by: u.id, ent: 'rule.8-5', name: 'Blood Price', harmful: false, damaging: false, aff: [u.id], ...(a.tag ? { v: { tags: [a.tag] } } : {}) }); a.bsid = b.id; g.push('window', { sid: b.id, w: 'blood', e: { n: a.blood } }); }
         }
         return;
       }
@@ -264,7 +322,7 @@ defOps({
         if (k === 'damage') { setName(a.c, 'critDie', 1); return; }
         if (k === 'heal') { setName(a.c, 'critHeal', 1); return; }
         const opts: Choice[] = [];
-        if (k === 'buff' && sc.plus) opts.push({ id: 'critPlus', label: '+1 to its AV, mitigation, Check, or Speed bonus' });
+        if (k === 'buff' && (sc.plus || P.react?.spec.effect?.k === 'reduce')) opts.push({ id: 'critPlus', label: '+1 to its AV, mitigation, Check, or Speed bonus' });
         if (k === 'control' && sc.moves) opts.push({ id: 'critMove', label: 'Movement +2"' });
         if (k === 'control' && specs[0]?.t === 'unit' && moreTargets(s, u, specs, a).length) opts.push({ id: 'target', label: 'One more target' });
         if (sc.extends) opts.push({ id: 'critExtend', label: 'Lasts until the end of the next round' });
@@ -294,19 +352,21 @@ defOps({
         g.push('window', { sid: a.sid, w: 'redirect' });
         return;
       }
-      case 9: { take(f); f.step = 10; a.tg0 = [...src!.tg]; if (sc.damaging && !rollsDice(s, u, src!, P, a)) src!.flat = true; g.push('window', { sid: a.sid, w: 'resolve' }); return; }
+      case 9: { take(f); if (src && !src.cancelled && aim(g, src)) return; f.step = 10; a.tg0 = [...src!.tg]; if (sc.damaging && !rollsDice(s, u, src!, P, a)) src!.flat = true; g.push('window', { sid: a.sid, w: 'resolve' }); return; }
       case 10: {
         take(f);
         if (!src || src.cancelled) return end(false);
         f.step = 11;
         // Everyone is verified once more: a Reaction may have moved them.
-        if (specs.length) {
-          const was = specs.flatMap((t, i) => (t.t === 'unit' ? a.sel[i]?.u ?? [] : []));
-          for (let i = 0; i < specs.length; i++) if (specs[i].t === 'unit' && a.sel[i]?.u) { const l = a.sel[i].u!.map((t) => (src.tg.includes(t) || !src.v?.redirected ? t : src.tg.find((y) => !was.includes(y)) ?? t)); a.sel[i] = { ...a.sel[i], u: l.filter((t) => s.units[t].at === 'in' || specs[i].who === 'corpse') }; }
-          const r = reached(s, u, specs, a.sel, a.c);
-          a.c.sel = a.sel; place(a.c, r);
+        if (specs.length && !confirmed(g, u, specs, a, src)) { g.emit('note', { k: 'fails', u: u.id, src: a.sid, why: 'No legal target is left.' }); return end(false); }
+        if (a.rx) {
+          const o = g.srcOpt(a.rx.sid);
+          if (o && !o.cancelled) {
+            // The +1 of a Critical Cast is for the reduction (8.2).
+            if (a.c.names?.critPlus && P.react?.spec.effect?.k === 'reduce') { delete a.c.names.critPlus; (o.rx[a.rx.i].v ??= {}).more = 1; }
+            runEffect(g, o, a.rx.i, { names: { ...a.c.names }, fx: a.sid, ...(a.emp !== undefined ? { emp: a.emp } : {}) });
+          }
         }
-        if (a.rx) { const o = g.srcOpt(a.rx.sid); if (o && !o.cancelled) runEffect(g, o, a.rx.i); }
         g.push('prog', { c: a.c, ps: [{ p: P.prog, i: 0 }] });
         return;
       }
@@ -316,6 +376,7 @@ defOps({
         take(f);
         if (a.bl === 1) addCond(g, u, 'weakened', { by: -1, ent: 'rule.8-2' });
         a.ok = true; f.step = 20;
+        if (a.r!.ok) touchUsed(u, `act:ok:${a.p}`);
         g.fire('castDone', { u: u.id, src: a.sid, tgt: src?.tg[0], e: { tier: x.tier, trad: x.trad, kind: a.p, harmful: src?.harmful ? 1 : 0, n: src ? Object.values(src.dealt).reduce((m, n) => m + n, 0) : 0, nat: a.r!.nat, ok: a.r!.ok ? 1 : 0, r: a.r!.crit ? 1 : 0, scroll: scr ? 1 : 0 } });
         return;
       }
@@ -419,7 +480,7 @@ defOps({
         c.sel = a.sel ?? []; place(c, r);
         // An act that somebody offers is about them, unless it chooses a target.
         if (!r.tg.length && !r.area.length && holderOf(a.r) >= 0) c.tgt = holderOf(a.r);
-        const n = openSrc(g, { k: a.item !== undefined ? 'item' : 'ability', by: u.id, ent: act.ent, name: act.name, harmful, damaging: sc.damaging, area, melee, ranged: !area && !melee && specs.some((t) => t.t === 'unit'), ...(a.item !== undefined && /^pot\.t\d/.test(act.ent) ? { tier: Number(act.ent[5]) } : {}), types: [], tg: [...r.tg], aff: foes(s, u, extraAff(g, c, sp.affects, [...r.aff]), harmful), ...(sc.allChecked || sc.noDodge ? { noDodge: true } : {}), ...(sc.damaging && !sc.dice ? { flat: true } : {}), v: { prog: act.prog, ...lurking(u), hb: hiddenHelp(s, u, harmful, [act.prog], false), ...(a.opts ? { opts: a.opts } : {}), ...(r.cells ? { cells: r.cells } : {}), ...(sp.tags ? { tags: [...sp.tags] } : {}) } });
+        const n = openSrc(g, { k: a.item !== undefined ? 'item' : 'ability', by: u.id, ent: act.ent, name: act.name, harmful, damaging: sc.damaging, area, melee, ranged: !area && !melee && specs.some((t) => t.t === 'unit'), ...(a.item !== undefined && /^pot\.t\d/.test(act.ent) ? { tier: Number(act.ent[5]) } : {}), types: [], tg: [...r.tg], aff: foes(s, u, extraAff(g, c, sp.affects, [...r.aff]), harmful), ...(sc.allChecked || sc.noDodge ? { noDodge: true } : {}), ...(sc.damaging && !sc.dice ? { flat: true } : {}), v: { prog: act.prog, ...lurking(u), hb: hiddenHelp(s, u, harmful, [act.prog], false), ...(a.opts ? { opts: a.opts } : {}), ...(r.cells ? { cells: r.cells } : {}), ...(sp.tags ? { tags: [...sp.tags] } : {}), ap: a.free ? 0 : k.ap, nrg: k.nrg } });
         a.sid = n.id; c.src = n.id;
         foretell(s, u, n, [act.prog], c);
         g.emit('action', { u: u.id, k: a.item !== undefined ? 'item' : 'ability', ent: act.ent, name: act.name, ap: a.free ? 0 : k.ap, nrg: k.nrg, src: n.id, tg: r.tg, cells: r.cells, point: r.point });
@@ -437,14 +498,14 @@ defOps({
         return;
       }
       case 1: take(f); f.step = 2; if (src && src.harmful && src.aff.length) g.push('window', { sid: a.sid, w: 'redirect' }); return;
-      case 2: take(f); f.step = 3; if (src && src.harmful && src.aff.length) g.push('window', { sid: a.sid, w: 'declare' }); return;
+      case 2: take(f); if (src && !src.cancelled && aim(g, src)) return; f.step = 3; if (src && src.harmful && src.aff.length) g.push('window', { sid: a.sid, w: 'declare' }); return;
       case 3: {
         take(f);
         f.step = 4;
         if (!src || src.cancelled) return;
         // A Reaction felled its user, whose activation is over (5.8 step 1).
         if (cut(u)) { g.emit('note', { k: 'fails', u: u.id, src: a.sid, why: 'The activation has ended.' }); return; }
-        if (specs.some((t) => t.t === 'area')) place(a.c, reached(s, u, specs, a.sel ?? [], a.c));
+        if ((src.rx.length || specs.some((t) => t.t === 'area')) && !confirmed(g, u, specs, a as any, src)) { g.emit('note', { k: 'fails', u: u.id, src: a.sid, why: 'No legal target is left.' }); return; }
         g.push('prog', { c: a.c, ps: [{ p: act.prog, i: 0 }] });
         return;
       }
@@ -502,7 +563,10 @@ export function actNo(g: G, u: Unit, act: CAct, opts?: string[], item?: number, 
   if (asks(s, 'noRise') && C.rules.get(act.path.slice(0, act.path.lastIndexOf('#act.')))?.spec.tags?.includes('undying') && flag(s, 'noRise', u.id)) return 'A rule prevents it.';
   const k = costOf(g, u, sp.cost, c, kindOfAct(act), undefined, act.prog);
   for (const o of opts ?? []) { const y = sp.opts?.find((q) => q.id === o); if (!y) return 'No such option.'; if (y.if && !test(y.if, lookCtx(s, c))) return `${y.label}: not possible.`; if (y.cost) { const m = costOf(g, u, y.cost, c, kindOfAct(act), undefined, act.prog); k.ap += m.ap; k.nrg += m.nrg; k.hp += m.hp; k.items.push(...m.items); } }
-  if (!affords(u, k)) return k.ap > freeAp(u) ? `Needs ${k.ap} AP.` : k.nrg > freeNrg(u) ? `Needs ${k.nrg} NRG.` : 'Cannot pay for it.';
+  // The Power's own cost rules decide what it takes in AP and NRG (castCost).
+  if (sp.power) k.ap = k.nrg = 0;
+  const kind = item !== undefined ? 'item' : kindOfAct(act);
+  if (!affords(u, k, kind)) return k.ap > freeAp(u, kind) ? `Needs ${k.ap} AP.` : k.nrg > freeNrg(u) ? `Needs ${k.nrg} NRG.` : 'Cannot pay for it.';
   return null;
 }
 export { loseAp, mods, PLUS, shapeOf, ectx };
