@@ -1,12 +1,13 @@
 // Positions and rules together: who can see, reach, and stand near whom. Pure geometry lives in geom.ts and path.ts.
 import { TAG, T_COVER, type Obj, type SizeCode, type Sq, type Src, type State, type Uid, type Unit, type Zone, type Half, type TagName } from './types.ts';
-import { aim, areaCells, auraCovers, buildOcc, cellsOf, distHalf, EYES, footprint, grid, inMelee, inPit, level, los as losGeom, LOS, makerOf, quietMask, resizePlaces, sight, SIGHT, wards, type Aim, type Grid, type Los, type Occ, type Placement, type Shape, type Weigh } from './geom.ts';
-import { allied, amount, asks, best, flag, hasCond, memo, mods, moved, named, objOf, SPACE, SPOTS } from './query.ts';
+import { aim, areaCells, auraCovers, buildOcc, cellsOf, distHalf, EYES, footprint, grid, inMelee, inPit, level, lineCrosses, los as losGeom, LOS, makerOf, quietMask, resizePlaces, sight, SIGHT, walled, wards, type Aim, type Grid, type Los, type Occ, type Placement, type Shape, type Weigh } from './geom.ts';
+import { allied, amount, asks, best, flag, hasCond, memo, mods, moved, named, objOf, SPACE, SPOTS, zoneEntries } from './query.ts';
 import { VOC, WORDS, type ECtx, type Fn } from './expr.ts';
 import { bodyOf, isPlace, placeAt } from './place.ts';
 import { KINDS, type Near } from './who.ts';
 import { attacksOf, blindsees, gear, hideDistance, meleeReach, reachOf, SIZE, speed, WATER } from './unit.ts';
 import { REACHES } from './flow.ts';
+import { D } from './data.ts';
 
 /** `still`: the bodies of objects, and inert Monsters, which stand in nobody's way. */
 interface Spots { occ: Occ; dark: Uint8Array | null; eng: Int8Array; objs: number; still: Uid[] | null; /** Those who take up no space (8669): in nobody's way, but under every area on their squares. */ over: Uid[] | null; /** Limits of LOS by square: see `dims`. */ dim?: [Uint8Array, Uint8Array] | null; /** See `mistMap`. */ mist?: Uint8Array | null }
@@ -17,6 +18,10 @@ const stills = (s: State): Uid[] | null => { let l: Uid[] | null = null; for (co
 export const stillOnes = (s: State): readonly Uid[] | null => spots(s).still;
 export const occ = (s: State): Occ => spots(s).occ;
 export const G2 = (s: State): Grid => grid(s);
+/** Of which Tier is the Power or scroll that asks: an entry, or a Source? -1 for everything else. */
+const tierOf = (by: string | Src | null | undefined): number => (!by ? -1 : typeof by !== 'string' ? (by.k === 'power' || by.k === 'scroll' ? by.tier ?? -1 : -1) : by.startsWith('pow.') ? D.power(by)?.tier ?? -1 : by.startsWith('scr.') ? D.scroll(by)?.tier ?? -1 : -1);
+/** The board for the LOS and the areas of whatever asks. It is another one only for a Power of a Tier for which something there is a wall (4726). */
+export const board = (s: State, by?: string | Src | null): Grid => { const g = grid(s); return g.wards ? walled(g, tierOf(by)) : g; };
 export const cells = (s: State, u: Unit): Sq[] => cellsOf(s.map.w, u.sq, u.sz);
 
 /** Grid distance in half inches between two combatants' closest squares (2.6). */
@@ -73,14 +78,14 @@ export function zoneCells(s: State, z: Zone): Sq[] {
   if (z.on === undefined) return cut(z.cells);
   const u = s.units[z.on];
   if (!u || !on(u)) return [];
-  return cut(areaCells(grid(s), { aura: z.radius ?? 0 }, { at: u.sq, self: { sq: u.sq, sz: u.sz }, z: u.z }));
+  return cut(areaCells(board(s, z.ent), { aura: z.radius ?? 0 }, { at: u.sq, self: { sq: u.sq, sz: u.sz }, z: u.z }));
 }
 export const inZone = (s: State, u: Unit, z: Zone): boolean => { if (!on(u)) return false; const cs = zoneCells(s, z); for (const d of footprint(s.map.w, u.sz)) if (cs.includes(u.sq + d)) return true; return !!z.rim && squaresBeside(s, u, cs).length > 0; };
 /** The squares of a zone that a combatant stands on, or is adjacent to. */
 export function squaresBeside(s: State, u: Unit, cs: readonly Sq[]): Sq[] { if (!on(u)) return []; const g = grid(s); return cs.filter((c) => inMelee(g, u.sq, u.sz, u.z, c, 1, g.elev[c], 1)); }
 export const besideZone = (s: State, u: Unit, z: Zone): boolean => inZone(s, u, z) || squaresBeside(s, u, zoneCells(s, z)).length > 0;
 export const zonesAt = (s: State, u: Unit): Zone[] => s.zones.filter((z) => inZone(s, u, z));
-export const area = (s: State, shape: Shape, p: Placement): Sq[] => areaCells(grid(s), shape, p);
+export const area = (s: State, shape: Shape, p: Placement, by?: string): Sq[] => areaCells(board(s, by), shape, p);
 /** Combatants on the board with a square among the cells, for areas: those who take up no space are there too (8669). */
 export function unitsAt(s: State, cs: readonly Sq[]): Uid[] {
   const out = bodiesAt(s, cs), over = spots(s).over;
@@ -98,9 +103,9 @@ export function bodiesAt(s: State, cs: readonly Sq[]): Uid[] {
   return out.sort((a, b) => a - b);
 }
 /** Does an Aura of `r` inches around `a` reach `b` (2.7.3)? */
-export function auraReaches(s: State, a: Unit, b: Unit, r: number): boolean {
+export function auraReaches(s: State, a: Unit, b: Unit, r: number, by?: string): boolean {
   if (!on(a) || !on(b)) return false;
-  const g = grid(s);
+  const g = board(s, by);
   for (const d of footprint(g.w, b.sz)) if (auraCovers(g, a.sq, a.sz, a.z, b.sq + d, r)) return true;
   return false;
 }
@@ -166,12 +171,12 @@ const NOWHERE: View = { ok: false, cover: false, by: '', why: 'It is not on the 
 /**
  * What `a` sees of `b`, with range, LOS, and Cover from one pair of squares (2.6, 2.7, 2.8). `hide` leaves out combatants on the line, which never
  * count for Hidden (2.8.4). Hidden and Invisible are not considered here: see `unseen`. `src` is the attack or the Power that asks, for rules that
- * speak for some only.
+ * speak for some only, and `ent` the Power when there is no Source yet.
  */
-export function view(s: State, a: Unit, b: Unit, max: Half = 999, hide = false, src: Src | null = null): View {
+export function view(s: State, a: Unit, b: Unit, max: Half = 999, hide = false, src: Src | null = null, ent?: string): View {
   if (!on(a) || !on(b)) return NOWHERE;
   if (a.id === b.id) return { ok: true, cover: false, by: '', why: '', dist: 0, from: a.sq, to: a.sq };
-  const g = grid(s), sonar = sense(s, a, BLINDSIGHT, b.id) >= dist(s, a, b), far = Math.min(max, sightMax(s, a, b.id, src), dimTo(s, a, b.sq, b.sz, b.id, src)), e = eyes(s, a, b, sonar, src);
+  const g = board(s, src ?? ent), sonar = sense(s, a, BLINDSIGHT, b.id) >= dist(s, a, b), far = Math.min(max, sightMax(s, a, b.id, src), dimTo(s, a, b.sq, b.sz, b.id, src)), e = eyes(s, a, b, sonar, src);
   const pick = (weigh: Weigh | null): Aim => aim(g, a.sq, a.sz, a.z, b.sq, b.sz, b.z, far, hide ? null : occ(s), a.id, b.id, e, weigh);
   let r = pick(null);
   if (!r.ok) return { ok: false, cover: false, by: r.by, why: r.why === 'Out of range.' && far < max ? 'It is beyond how far you can see.' : r.why, dist: r.dist, from: -1, to: -1 };
@@ -192,20 +197,20 @@ export function view(s: State, a: Unit, b: Unit, max: Half = 999, hide = false, 
 }
 /** Ordinary Darkvision ignores Darkness, but not Magical Darkness (2.8.3). A number is a distance in inches. */
 export const seesInDark = (s: State, u: Unit, kind: 1 | 2, d: Half, t: Uid = -1): boolean => d <= sense(s, u, kind === 2 ? IN_MAGIC : IN_DARK, t);
-export const hasLos = (s: State, a: Unit, b: Unit): boolean => view(s, a, b).ok;
+export const hasLos = (s: State, a: Unit, b: Unit, ent?: string): boolean => view(s, a, b, 999, false, null, ent).ok;
 /** Is one roll of a Power made against Cover (816)? One enemy in Cover among its targets is enough. `far` is its range: a pair of squares beyond it does not count (608). */
 export const covered = (s: State, a: Unit, l: readonly Uid[], far: Half = 999, src: Src | null = null): boolean => l.some((t) => { const b = s.units[t]; if (a.id === t || allied(s, a, b)) return false; const v = view(s, a, b, far, false, src); return (v.ok ? v : view(s, a, b, 999, false, src)).cover; });
 /** What limits and helps LOS to a square. */
 const toSq = (s: State, a: Unit, sq: Sq, max: Half): [far: Half, eyes: number] => [Math.min(max, sightMax(s, a), dimTo(s, a, sq, 0, -1, null)), eyes(s, a, null, sense(s, a, BLINDSIGHT, -1) >= distTo(s, a, sq))];
-export function losToSq(s: State, a: Unit, sq: Sq, max: Half = 999): boolean {
+export function losToSq(s: State, a: Unit, sq: Sq, max: Half = 999, ent?: string): boolean {
   if (!on(a)) return false;
-  const g = grid(s), [far, e] = toSq(s, a, sq, max);
+  const g = board(s, ent), [far, e] = toSq(s, a, sq, max);
   return aim(g, a.sq, a.sz, a.z, sq, 1, g.elev[sq], far, null, a.id, -1, e).ok;
 }
 /** The two ends of the sight line from a combatant to a square, or null. */
-export function lineTo(s: State, a: Unit, sq: Sq, max: Half = 999): [Sq, Sq] | null {
+export function lineTo(s: State, a: Unit, sq: Sq, max: Half = 999, ent?: string): [Sq, Sq] | null {
   if (!on(a)) return null;
-  const g = grid(s), [far, e] = toSq(s, a, sq, max), v = aim(g, a.sq, a.sz, a.z, sq, 1, g.elev[sq], far, null, a.id, -1, e);
+  const g = board(s, ent), [far, e] = toSq(s, a, sq, max), v = aim(g, a.sq, a.sz, a.z, sq, 1, g.elev[sq], far, null, a.id, -1, e);
   return v.ok ? [v.from, v.to] : null;
 }
 /**
@@ -217,8 +222,29 @@ export function unseen(s: State, a: Unit, b: Unit, src: Src | null = null, e?: R
   // With both conditions, only Invisible counts here (824).
   if (hasCond(b, 'invisible')) { if (!adj(s, a, b) && !ignoresInvisible(s, a, b, src)) return `${b.name} is Invisible.`; } else if (hasCond(b, 'hidden') && !flag(s, 'seeHidden', a.id, { by: b.id, tgt: b.id, src }) && !blindsees(s, a, b) && !feels(s, a, b)) return `${b.name} is Hidden.`;
   for (const m of mods(s, 'untargetable', b.id, { by: a.id, tgt: a.id, src, e: { kind: 'enemy', ...e } })) return `${m.en.r.name} protects ${b.name}.`;
-  return null;
+  return pastNo(s, a, b, src, e?.ent as string | undefined);
 }
+/** The zones whose rule holds something against this combatant (`noPast`, `noRaze`), with their squares. The `if` is asked about them, as with `barred`. */
+function against(s: State, q: 'noPast' | 'noRaze', u: Uid): { name: string; cells: Sq[] }[] {
+  if (u < 0 || !asks(s, q)) return NIL;
+  const out: { name: string; cells: Sq[] }[] = [];
+  for (const en of zoneEntries(s)) for (const m of en.r.mods[q] ?? []) { const z = s.zones[en.z!]; if (!m.if || m.if({ s, self: u, tgt: z.own, by: z.own, own: z.own, it: -1, src: null, v: z.v, e: {} })) out.push({ name: en.r.name, cells: zoneCells(s, z) }); }
+  return out;
+}
+const NIL: never[] = [];
+/**
+ * Why `a` cannot target a combatant or a square past a zone with `noPast`, or null: the line that is used for LOS crosses it (R-125), or without
+ * LOS, for what needs none, the straight line between them. What stands in the zone is neither through nor past its own square.
+ */
+export function pastNo(s: State, a: Unit, b: Unit | Sq, src: Src | null = null, ent?: string): string | null {
+  const l = against(s, 'noPast', a.id);
+  if (!l.length || !on(a) || (typeof b !== 'number' && !on(b))) return null;
+  const v = typeof b === 'number' ? null : view(s, a, b, 999, false, src, ent), line = (typeof b === 'number' ? lineTo(s, a, b, 999, ent) : v!.ok ? [v!.from, v!.to] : null) ?? [a.sq, typeof b === 'number' ? b : b.sq];
+  const own = [...cells(s, a), ...(typeof b === 'number' ? [b] : cells(s, b))], z = l.find((x) => lineCrosses(s.map.w, s.map.h, line[0], line[1], x.cells.filter((q) => !own.includes(q))));
+  return z ? `${z.name} is in the way.` : null;
+}
+/** Those of these squares whose terrain and objects this combatant cannot open or destroy (`noRaze`). */
+export const kept = (s: State, by: Uid, cs: readonly Sq[]): Sq[] => { const l = against(s, 'noRaze', by); return l.length ? cs.filter((q) => l.some((z) => z.cells.includes(q))) : NIL; };
 export const ignoresInvisible = (s: State, a: Unit, b: Unit, src: Src | null = null): boolean => flag(s, 'seeInvisible', a.id, { by: b.id, tgt: b.id, src }) || blindsees(s, a, b) || feels(s, a, b);
 
 /**
@@ -357,7 +383,7 @@ export type { Los };
 
 /* ------------------------------------------------------------- vocabulary */
 
-SPACE.near = (s, a, b, r, los, area2, src) => { if (!on(a) || !on(b)) return false; if (area2 && typeof r === 'number') return auraReaches(s, a, b, r); return within(s, a, b, r, r === 'melee' ? reachNow(s, src ?? null) ?? meleeReach(s, a) : 0) && (!los || view(s, a, b, typeof r === 'number' ? r * 2 : 999).ok); };
+SPACE.near = (s, a, b, r, los, area2, src, ent) => { if (!on(a) || !on(b)) return false; if (area2 && typeof r === 'number') return auraReaches(s, a, b, r, ent); return within(s, a, b, r, r === 'melee' ? reachNow(s, src ?? null) ?? meleeReach(s, a) : 0) && (!los || view(s, a, b, typeof r === 'number' ? r * 2 : 999, false, null, ent).ok); };
 SPACE.fromObj = (s, i, cs) => { let d = 999; const o = objOf(s, i); if (o && !o.gone) for (const a of o.held >= 0 ? [s.units[o.held].sq] : objCells(o)) for (const c of cs) d = Math.min(d, distHalf(s.map.w, a, 1, c, 1)); return d / 2; };
 SPACE.nearObj = (s, i, u, r, los, area2) => {
   const o = objOf(s, i);
@@ -377,7 +403,7 @@ REACHES.targetable = (s, a, b, melee) => {
   if (no) return no;
   return melee ? null : view(s, a, b).ok ? null : 'No Line of Sight.';
 };
-const two = (f: (s: State, a: Unit, b: Unit) => any, miss: any = false) => (c: ECtx, a: number, b: number): any => (a >= 0 && b >= 0 ? f(c.s, bodyOf(c.s, a), bodyOf(c.s, b)) : miss);
+const two = (f: (s: State, a: Unit, b: Unit, ent?: string) => any, miss: any = false) => (c: ECtx, a: number, b: number): any => (a >= 0 && b >= 0 ? f(c.s, bodyOf(c.s, a), bodyOf(c.s, b), c.ent) : miss);
 /** Melee distance of the attack in progress, 0 for one at range, or null when there is no attack. */
 const reachNow = (s: State, src: Src | null): number | null => {
   if (src?.k !== 'attack' || src.by < 0) return null;
@@ -390,12 +416,12 @@ export const within = (s: State, a: Unit, x: Unit, r: Near, reach = 0): boolean 
 /** Where somebody died, as something to measure to. */
 export const fallen = (s: State, x: Unit): Unit => bodyOf(s, placeAt(x.sq, x.sz));
 /** What narrows a query: whose side it is when the centre is a place, LOS from the centre, a filter, and what 'melee' means. */
-export interface Ask { ref?: Uid; los?: boolean; f?: (x: Uid) => boolean; reach?: number }
+export interface Ask { ref?: Uid; los?: boolean; /** The entry that asks: LOS of a Power is its own (4726). */ ent?: string; f?: (x: Uid) => boolean; reach?: number }
 /** Everyone of a kind around a combatant or a place. Sides are those of the combatant, or of `ref` around a place. */
 export function count(s: State, kind: string, of: number, r?: Near, o: Ask = {}): Uid[] {
   const c = bodyOf(s, of), u = isPlace(of) ? s.units[o.ref ?? -1] : c;
   if (kind === 'held') return s.units.filter((x) => x.at === 'swallowed' && x.by === of && (!o.f || o.f(x.id))).map((x) => x.id);
-  if (kind === 'deadAllies') return s.units.filter((x) => x.at === 'dead' && x.kind === 'hero' && !!u && allied(s, u, x) && (r === undefined || within(s, c, fallen(s, x), r, o.reach)) && (!o.los || losToSq(s, c, x.sq)) && (!o.f || o.f(x.id))).map((x) => x.id);
+  if (kind === 'deadAllies') return s.units.filter((x) => x.at === 'dead' && x.kind === 'hero' && !!u && allied(s, u, x) && (r === undefined || within(s, c, fallen(s, x), r, o.reach)) && (!o.los || losToSq(s, c, x.sq, 999, o.ent)) && (!o.f || o.f(x.id))).map((x) => x.id);
   const sided = kind !== 'heroes' && kind !== 'heroesUp' && kind !== 'monsters' && kind !== 'any';
   if (!c || !on(c) || (!u && sided)) { if (!KINDS.has(kind)) throw new Error(`count: unknown group "${kind}"`); return []; }
   return s.units.filter((x) => {
@@ -416,21 +442,21 @@ export function count(s: State, kind: string, of: number, r?: Near, o: Ask = {})
       case 'any': break;
       default: throw new Error(`count: unknown group "${kind}"`);
     }
-    if (x.id !== of && ((r !== undefined && !within(s, c, x, r, o.reach)) || (o.los && !(clear(s, c, x) && onePair(s, c, x, r))))) return false;
+    if (x.id !== of && ((r !== undefined && !within(s, c, x, r, o.reach)) || (o.los && !(clear(s, c, x, o.ent) && onePair(s, c, x, r, o.ent))))) return false;
     return !o.f || o.f(x.id);
   }).map((x) => x.id);
 }
 /** With LOS, too, a distance is that of one pair of squares: the pair that is in sight is also the one within reach (608). */
-const onePair = (s: State, a: Unit, b: Unit, r?: Near): boolean => typeof r !== 'number' || (a.sz < 2 && b.sz < 2) || isPlace(a.id) || isPlace(b.id) || view(s, a, b, r * 2).ok;
+const onePair = (s: State, a: Unit, b: Unit, r?: Near, ent?: string): boolean => typeof r !== 'number' || (a.sz < 2 && b.sz < 2) || isPlace(a.id) || isPlace(b.id) || view(s, a, b, r * 2, false, null, ent).ok;
 /** LOS between a combatant or a place and another. A place sees as far as the line goes. */
-function clear(s: State, a: Unit, b: Unit): boolean {
-  if (!isPlace(b.id)) return isPlace(a.id) ? losToSq(s, b, a.sq) : hasLos(s, a, b);
-  if (!isPlace(a.id)) return losToSq(s, a, b.sq);
-  return aim(grid(s), a.sq, a.sz, a.z, b.sq, b.sz, b.z, 999, null, -1, -1, 0).ok;
+function clear(s: State, a: Unit, b: Unit, ent?: string): boolean {
+  if (!isPlace(b.id)) return isPlace(a.id) ? losToSq(s, b, a.sq, 999, ent) : hasLos(s, a, b, ent);
+  if (!isPlace(a.id)) return losToSq(s, a, b.sq, 999, ent);
+  return aim(board(s, ent), a.sq, a.sz, a.z, b.sq, b.sz, b.z, 999, null, -1, -1, 0).ok;
 }
 /** What a query of an expression goes by: whoever holds the rule, the distance of the attack, and a filter that sees each candidate as `it`. */
 export function asker(c: ECtx, of: Uid, f?: Fn | null, r?: Near, los = false): Ask {
-  const ref = c.self >= 0 ? c.self : c.own, o: Ask = { ref, los };
+  const ref = c.self >= 0 ? c.self : c.own, o: Ask = { ref, los, ...(c.ent === undefined ? {} : { ent: c.ent }) };
   if (r === 'melee') { const h = isPlace(of) || c.self >= 0 ? ref : of; o.reach = reachNow(c.s, c.src) ?? (h >= 0 ? meleeReach(c.s, c.s.units[h]) : 0); }
   if (f) { const e = { ...c }; o.f = (x) => { e.it = x; return !!f(e); }; }
   return o;
@@ -448,7 +474,7 @@ Object.assign(VOC.fn, {
   cover: { args: 2, run: two((s, a, b) => view(s, b, a).cover) },
   // Cover that counts for Hidden: not that of a combatant on the sight line (2.8.4, R-138).
   hideCover: { args: 2, run: two((s, a, b) => view(s, b, a, 999, true).cover) },
-  sees: { args: 2, run: two((s, a, b) => view(s, a, b).ok && !unseen(s, a, b)) },
+  sees: { args: 2, run: two((s, a, b, ent) => view(s, a, b, 999, false, null, ent).ok && !unseen(s, a, b)) },
   higher: { args: 2, run: two((_s, a, b) => higherThan(a, b)) },
   inReach: { args: [2, 3], run: (c: ECtx, a: number, b: number, r?: number) => a >= 0 && b >= 0 && reaches(c.s, c.s.units[a], bodyOf(c.s, b), r ?? meleeReach(c.s, c.s.units[a])) },
   count: { args: [2, 4], lazy: 3, run: (c: ECtx, k: string, u: number, r?: Near, f?: Fn) => (u < 0 ? 0 : count(c.s, k, u, r, asker(c, u, f, r)).length) },

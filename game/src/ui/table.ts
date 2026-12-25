@@ -1,7 +1,8 @@
 // One battle on the screen: the session, what is shown of it, the log, the choices being made, and the standing orders.
 import { batch, computed, effect, signal } from '@preact/signals';
 import type { Ask, Decision, Ev, Sq, State, Uid } from '../engine/types.ts';
-import { entry, flavourOf, nameOf } from './book.ts';
+import { ability } from '../engine/query.ts';
+import { all, db, entry, flavourOf, nameOf, textOf } from './book.ts';
 import { Log, plainLine, type Line } from './log.ts';
 import { autoLuck, autoReact, ORDERS, type LuckOdds, type Orders, type ReactOdds } from './orders.ts';
 import { Play } from './play.ts';
@@ -11,11 +12,31 @@ import { soundOf } from './sound.ts';
 import { apply, copyView, hurts, Stage, type Hurt } from './stage.ts';
 
 export interface Voice { ent: string; name: string; text: string }
+/** The screen that showed a battle last. The next one goes on from it. */
+const before = new WeakMap<Session, Table>();
+const TABLES: Record<string, string> = { arcane: 'Arcane Mishap', divine: 'Divine Rebuke', druidic: 'Primal Backlash', sorcery: 'Sorcerous Backlash', psychic: 'Psychic Feedback' };
+export function backlash(trad: string, n: number): { table: string; name: string; text: string; ent: string } | null {
+  const e = (db.peek()?.raw as unknown as { backlash?: { id: string; name: string; trad: string; roll: [number, number]; effect: string }[] } | undefined)?.backlash?.find((x) => x.trad === trad && n >= x.roll[0] && n <= x.roll[1]);
+  return e ? { table: TABLES[trad] ?? 'Backlash', name: e.name, text: e.effect, ent: e.id } : null;
+}
+/** What a rule does, in the book's own words: the Effect of a Power, or the sentence of a talent or trait. Nothing when that would be a page. */
+export function tells(ent: string, name: string): string | null {
+  const own = entry(ent)?.e, x = own && (own.id === ent || own.name === name) ? own : all('talent').find((e) => e.name === name) ?? all('power').find((e) => e.name === name);
+  if (!x || x.name !== name) return null;
+  const t = textOf(x), m = /\*\*Effect:\*\*\s*(.+)/.exec(t)?.[1] ?? (typeof x.effect === 'string' ? x.effect : /^[-\s]*\*\*[^*]+:\*\*\s*(.+)$/.exec(t.trim())?.[1]);
+  if (!m) return null;
+  // What a Power that has struck does besides its damage: the damage itself has just been told.
+  const rest = /^Deal .*? damage\*{0,2} and (.*)$/.exec(m.trim())?.[1], s = (rest ? rest[0].toUpperCase() + rest.slice(1) : m.trim()).split(/(?<=[.!?])\s+/);
+  let out = s[0];
+  for (let i = 1; i < s.length && out.length + s[i].length < 190; i++) out += ` ${s[i]}`;
+  return out.length <= 230 ? out : null;
+}
 export class Table {
   readonly s: Session;
   readonly play: Play;
   readonly stage: Stage;
   readonly lines = signal<Line[]>([]);
+  /** What a Reaction is worth. `vague`: the numbers do not tell the whole of it, so no standing order answers. */
   readonly react = signal<ReactOdds | null>(null);
   readonly luck = signal<LuckOdds | null>(null);
   readonly orders = signal<ReadonlyMap<Uid, Orders>>(new Map());
@@ -31,10 +52,11 @@ export class Table {
   /** Asked before events are played: what it returns is waited for. */
   before: ((evs: readonly Ev[]) => Promise<void> | undefined) | null = null;
   readonly port: BoardPort;
-  #log = new Log({ name: (e) => nameOf(e) });
-  #seen = new Set<string>();
+  // The log and what has been said belong to the battle, not to the screen: another page may open and close in between.
+  #log: Log;
+  #seen: Set<string>;
   /** The log after each decision, by its number, for undo. */
-  #marks = new Map<number, () => void>();
+  #marks: Map<number, () => void>;
   #running = false;
   #stop: (() => void)[];
   #gone = false;
@@ -42,7 +64,11 @@ export class Table {
   constructor(s: Session) {
     this.s = s;
     this.play = new Play(s, computed(() => settings.value.confirm === 'once'));
-    this.stage = new Stage(s.view.peek(), {
+    const had = before.get(s);
+    before.set(s, this);
+    this.#log = had ? had.#log : new Log({ name: (e) => nameOf(e), backlash, tells }); this.#seen = had ? had.#seen : new Set(); this.#marks = had ? had.#marks : new Map();
+    if (had) { this.orders.value = had.orders.peek(); this.hurt.value = had.hurt.peek(); }
+    this.stage = new Stage(had && s.queue.peek().length ? had.stage.shown.peek() : s.view.peek(), {
       speed: () => settings.peek().speed,
       told: (e, v) => { if (this.#log.add(e, v)) this.lines.value = this.#log.lines; this.#follow(e, v); soundOf(e); },
       board: () => this.board,
@@ -60,8 +86,12 @@ export class Table {
       onSquare: (q) => !this.stage.playing.peek() && this.play.square(q), onUnit: (u) => { if (this.stage.playing.peek()) this.play.shown.value = u; else this.play.unit(u); }, onObject: (o) => { if (!this.stage.playing.peek()) this.play.object(o); },
       onCursor: (q) => { this.cursor.value = q; }, onHover: (q) => { this.hover.value = q; },
     };
-    for (const b of s.history ?? []) for (const e of b.evs) this.#log.add(e, b.view);
+    if (!had) for (const b of s.history ?? []) for (const e of b.evs) this.#log.add(e, b.view);
+    if (had) this.stage.last.value = had.stage.last.peek();
     this.lines.value = this.#log.lines;
+    // A battle that was open already has nothing in its queue, and its question waits.
+    this.#running = true;
+    void Promise.resolve().then(() => this.#pump());
     this.#stop = [
       effect(() => { if (s.queue.value.length && !this.#running) { this.#running = true; void Promise.resolve().then(() => this.#pump()); } }),
       // Whoever acts and whatever is chosen stay in view.
@@ -85,9 +115,11 @@ export class Table {
         await this.stage.play(b.evs, b.view);
         this.#marks.set(b.view.turnNo, this.#log.mark());
         const l = this.stage.last.peek();
+        // What the Monsters did stands there until somebody of ours or of the rivals acts again.
         if (l && l !== was) this.hurt.value = l.over ? hurts(l.evs, l.start) : [];
+        else if (this.hurt.peek().length && b.evs.some((e) => e.t === 'act.start')) this.hurt.value = [];
       }
-    } finally { this.#running = false; }
+    } catch (x) { console.error('These events could not be shown.', x); this.stage.shown.value = this.s.view.peek(); this.stage.playing.value = false; } finally { this.#running = false; }
     if (this.#gone) return;
     if (this.s.queue.peek().length) { this.#running = true; return this.#pump(); }
     await this.#arrive(this.s.ask.peek());
@@ -106,12 +138,17 @@ export class Table {
     if (a?.point === 'react' || a?.point === 'luck') {
       const o = this.ordersOf(a.u), q = this.s.q;
       let d: Decision | null = null;
-      if (a.point === 'react') { const x = (await q.react?.(a)) ?? null; this.react.value = x; d = autoReact(o.react, a, x); } else { const x = (await q.luck?.(a)) ?? null; this.luck.value = x; d = autoLuck(o.luck, a, x); }
+      if (a.point === 'react') { const x = (await q.react?.(a)) ?? null; this.react.value = x ?? q.whole?.(a) ?? null; d = autoReact(o.react, a, x); } else { const x = (await q.luck?.(a)) ?? null; this.luck.value = x; d = autoLuck(o.luck, a, x); }
       if (this.#gone || this.s.ask.peek() !== a) return;
       if (d && this.s.submit(d) === null) return;
     }
+    // Who rolls Initiative while the Party Leader is gone: the highest INT and SPI together, and at equal sums the highest DEX, which breaks a tie (3.2). No other answer can be better, so it is no question.
+    if (a?.point === 'units' && /rolls Initiative/.test(a.title)) {
+      const v = this.s.view.peek(), n = (o: { u?: Uid }): number => { if (o.u === undefined) return -99; const u = v.units[o.u]; return ability(v, u, 'INT') + ability(v, u, 'SPI') + ability(v, u, 'DEX') / 100; }, top = a.options.filter((o) => !o.no).sort((x, y) => n(y) - n(x))[0];
+      if (top && this.s.submit({ n: a.n, pick: [top.id] }) === null) return;
+    }
     this.play.arrive(a);
-    if (this.play.ask.peek() !== a) return;
+    if (!this.play.ask.peek() || this.play.ask.peek()!.n !== a?.n) return;
     this.frame();
   }
   /** Brings what the question is about into view. */
@@ -120,12 +157,14 @@ export class Table {
     if (!a || !b) return;
     const v = this.stage.shown.peek(), src = v.srcs.find((x) => x.id === a.ctx.sid), squares = a.options.flatMap((o) => (o.sq !== undefined ? [o.sq] : []));
     if (a.point === 'act' || a.domain === 'path') b.look({ units: [a.u], move: true });
+    // An edge or a marker of the setup is chosen from the whole map.
+    else if (v.phase === 'setup' && a.point === 'setup' && squares.length) b.look({ squares, whole: true });
     else if (squares.length) b.look({ squares, units: a.u >= 0 ? [a.u] : [] });
     else if (a.point === 'react' || a.point === 'luck') b.look({ units: [a.u, src?.by ?? a.ctx.by, ...(src?.tg ?? [])].filter((u): u is Uid => typeof u === 'number' && u >= 0 && v.units[u]?.at === 'in') });
     else { const units = a.options.flatMap((o) => (o.u !== undefined && o.u >= 0 ? [o.u] : a.point === 'activate' && /^\d+$/.test(o.id) ? [Number(o.id)] : [])); if (units.length) b.look({ units }); else if (a.u >= 0) b.look({ units: [a.u] }); }
   }
   #follow(e: Ev, v: State): void {
-    if (e.t === 'wake') for (const u of (e.units ?? []) as Uid[]) this.#speak(v.units[u].mon?.m);
+    if (e.t === 'wake') for (const u of (e.units ?? []) as Uid[]) this.#speak(v.units[u]?.mon?.m);
     if (e.t === 'phase' && e.k === 'monster') { const m = v.units.find((u) => u.mon && u.at === 'in' && v.groups.find((g) => g.n === u.group)?.awake && !this.#seen.has(u.mon.m)); if (m) this.#speak(m.mon!.m); }
     if (e.t === 'weather' || e.t === 'reinforce') this.#speak(e.ent);
   }
@@ -140,7 +179,8 @@ export class Table {
     this.voice.value = { ent: x.e.id, name: x.e.name, text: t };
   }
 
-  ordersOf(u: Uid): Orders { return this.orders.peek().get(u) ?? settings.peek().orders ?? ORDERS; }
+  /** In the teaching game every Reaction is asked about, because the book teaches them there (A.8). */
+  ordersOf(u: Uid): Orders { const usual = settings.peek().orders ?? ORDERS; return this.orders.peek().get(u) ?? (this.s.view.peek().rules.id === 'learn' ? { ...usual, react: { ...usual.react, mode: 'ask' } } : usual); }
   setOrders(u: Uid, o: Orders): void { this.orders.value = new Map([...this.orders.peek(), [u, o]]); }
   undo(): void { if (this.s.canUndo.peek()) { this.stage.skip(); this.s.undo(); } }
   /** Shows the last Monster Phase again, or one Hero's part of it. The game itself does not move. */

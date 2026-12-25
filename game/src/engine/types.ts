@@ -111,6 +111,8 @@ export interface TerrainPatch {
   raze?: boolean;
   /** What made it, for whoever ignores terrain of that cause: bits of `CAUSE`. */
   cause?: number;
+  /** Blocking Terrain for the LOS and the areas of Powers of these Tiers alone (4726): bit t for Tier t. */
+  wall?: number;
   /** Goes with this object: a deployed Pavise, a Barricade. */
   obj?: number;
 }
@@ -425,6 +427,8 @@ export interface Zone {
   /** Centre of the area: its square, and the size of the block of squares when the centre lies on a corner (2). */
   at?: Sq;
   asz?: SizeCode;
+  /** The origin square of an area with even sides, one of the four in its middle (R-193). */
+  org?: Sq;
   /** Suppresses inside it what Powers have left on combatants and on the ground ('powers'), or only the areas of Powers and of special items ('areas'). */
   quell?: 'powers' | 'areas';
   /** No Power or scroll is declared by a caster inside, at anything inside, or along a sight line that crosses it (8944). */
@@ -873,6 +877,10 @@ export type QKey =
   | 'leash'
   /** In the rule of a zone: whoever makes it true cannot willingly enter. `self` is who would enter. `type: 'avoid'`: a route without a player goes around it if it can. */
   | 'barred'
+  /** In the rule of a zone: whoever makes it true (`self`) cannot target anything along a sight line that crosses its squares: combatants, objects, squares, and the origins of areas (5114, R-125). Nobody else's LOS changes. */
+  | 'noPast'
+  /** In the rule of a zone: whoever makes it true (`self`) neither opens nor destroys the terrain and the objects there (5114). */
+  | 'noRaze'
   /** Treats all ground as Difficult Terrain. */
   | 'allDifficult'
   /** Inches of the additional cost of Difficult Terrain that each Move action ignores. `type`: 'act' (all movement of an activation, counted together), 'natural' (natural and weather-made terrain only), or both words. */
@@ -931,7 +939,7 @@ export type QKey =
    * The Weather, the Cavern Condition, and every rule of the scenario with the tag 'climate' do nothing to the holder (4864). `v`: only one with this word in its
    * `tags`. `type`: only this part of it, 'speed' (what it does to Speed, 4859) or 'aim' (its Disadvantage on damage rolls, 4860).
    */
-  | 'noWeather'
+  | 'noWeather' | 'powerWall'
   /** Asked of an attacker or the user of an effect: Reactions against this Source that nobody may use. `v`: 'all', 'damage' (what would reduce, prevent, redirect, or negate it), 'dodge', 'block', 'parry', or 'reflex'. */
   | 'barRx'
   /** The holder takes up no space: it blocks no movement and gives no Cover, and others may stand in its squares (8669). It has no `if`. */
@@ -955,6 +963,8 @@ export interface Mod {
   min?: Val;
   /** The holder decides before the roll whether to use it. The text labels the button. */
   may?: string;
+  /** `dmg` only: the text speaks of damage, not of damage rolls, so that it adds to a fixed amount as well (op `damage` with `fixed`). */
+  fixed?: true;
   /** Item, enhancement, or untyped: decides stacking under 7.4. */
   stack?: 'item' | 'slot' | 'none';
 }
@@ -1260,7 +1270,7 @@ export interface EffectFile {
 
 /** One instruction. The vocabulary is closed; `custom` calls a named handler. */
 export type Op =
-  | { op: 'damage'; to: Who; roll: Dice; type: DmgType | Expr; also?: { roll: Dice; type: DmgType }[]; half?: Expr; if?: Expr; ignoreAv?: boolean; as?: string; sep?: boolean; noDodge?: boolean }
+  | { op: 'damage'; /** The amount is known, and no damage roll of the Power: only what speaks of its damage in general (`fixed` on a mod) adds to it. */ fixed?: true; to: Who; roll: Dice; type: DmgType | Expr; also?: { roll: Dice; type: DmgType }[]; half?: Expr; if?: Expr; ignoreAv?: boolean; as?: string; sep?: boolean; noDodge?: boolean }
   /** Adds dice to what the current Source's damage roll does to one combatant, before mitigation (hook attackRolled). */
   | { op: 'extra'; to: Who; roll: Dice | 'baseDie'; type?: DmgType; if?: Expr }
   /** `sure`: the text says that the loss cannot be prevented, or with 'reduce' only that it cannot be reduced. */
@@ -1283,9 +1293,9 @@ export type Op =
   | { op: 'dispel'; of: string; to?: Who; within?: Val; los?: boolean; zones?: boolean; n?: Val; all?: boolean; may?: boolean; bonus?: boolean; with?: Expr; if?: Expr }
   | { op: 'check'; who: Who; ab: Ability | 'cast' | 'best' | Ability[]; adv?: Expr; dis?: Expr; against?: string; pass?: Op[]; fail?: Op[]; crit?: Op[]; fumble?: Op[]; if?: Expr; as?: string; terrain?: boolean; /** The total that passes, if the entry prints one. Otherwise 12. */ tn?: Val; /** What the Check is about, in words of ABOUT (content.ts): 'mechanical lock'. Read with about('lock'). */ about?: string }
   /** `upTo`: the controller also chooses how far, and may leave the target where it is. */
-  | { op: 'push' | 'pull'; to: Who; d: Val; from?: Who | 'point'; upTo?: boolean; if?: Expr; collide?: Op[] }
+  | { op: 'push' | 'pull'; to: Who; d: Val; from?: Who | 'point'; /** Straight in this direction in place of `from`: as for a Slide. */ dir?: 'random' | 'last' | Expr; upTo?: boolean; if?: Expr; collide?: Op[] }
   /** `dir`: 'choose' one straight direction (default); 'random' (10.1); 'last', the direction in which they were last moved by force or fell; or an expression with a 1d8 of 10.1 rolled before. */
-  | { op: 'slide'; to: Who; d: Val; dir?: 'choose' | 'random' | 'last' | Expr; /** Directly away from here, as a Push goes: a combatant, or 'point'. */ from?: Who | 'point'; upTo?: boolean; if?: Expr; collide?: Op[] }
+  | { op: 'slide'; to: Who; d: Val; dir?: 'choose' | 'random' | 'last' | Expr; /** Directly away from here, as a Push goes: a combatant, or 'point'. */ from?: Who | 'point'; /** Toward this place, each square nearer to it, as a Pull goes. `clear`: it stops before it would be adjacent to it. */ toward?: Who | 'point'; clear?: true; upTo?: boolean; if?: Expr; collide?: Op[] }
   /** `straight`: one direction, and with `toward` or `away` every square of it. `must`: no choice to stay, and a straight one goes as far as it can. `through`: enemy spaces too. `clear`: never beside an enemy. `steps`: a free way, of which every step ends nearer to `toward` or farther from `away`. `dir`: a 1d8 of 10.1. It sets the names `walked` and `passed`. */
   | { op: 'shift' | 'move'; who: Who; d: Val; may?: boolean; if?: Expr; free?: boolean; toward?: Who | 'point'; away?: Who | 'point'; noReflex?: boolean; straight?: boolean; steps?: true; must?: boolean; through?: boolean; clear?: boolean; dir?: 'random' | Expr; /** The user decides for them, and may not lead them into Dangerous Terrain. */ steer?: boolean }
   | { op: 'teleport'; who: Who; d: Val; of?: Who; los?: boolean; /** Not beside an enemy of whoever is teleported. */ clear?: boolean; /** Near a combatant, or in an act of a zone 'there': beside the squares of the zone that the user is not beside. */ near?: [Who | 'there', Val | 'adj']; /** Only squares for which this is true: `$sq` is the square. */ where?: Expr; may?: boolean; if?: Expr; /** A square chosen at declaration ('t0', '$name') instead of a question now. */ to?: string }
@@ -1294,7 +1304,7 @@ export type Op =
   /** This attack may not affect them. When no target is left, its attacker chooses another legal one that was not rejected before, and without one the attack is lost (1457). */
   | { op: 'divert'; who: Who; if?: Expr }
   | { op: 'attack'; who: Who; at: Who | 'choose'; how?: 'melee' | 'ranged' | 'any' | 'weapon'; count?: Val; dis?: boolean; adv?: boolean; /** The text calls it a free attack, or gives it for 0 AP: it creates no other free attack (3405). */ free?: boolean; noAbility?: boolean; chain?: boolean; mods?: Mod[]; may?: boolean; range?: Val; if?: Expr; /** Only this natural attack. */ nat?: string; /** Only with an attack for which this is true: "atk.ab == 'STR'". */ with?: Expr; /** Only with the weapon or the natural attack of the current attack. */ same?: boolean; /** An ally of theirs too. */ any?: boolean; /** Random Determination among everything that is legal. */ pick?: 'random'; /** The user decides for them. */ steer?: boolean }
-  | { op: 'grant'; /** Or who holds it instead of a combatant: 'party' (the user's: it speaks for each of them, and its uses are counted once for all), 'rival', or 'scenario' (a rule of the whole battle, for what waits for a later moment). */ to: Who | 'party' | 'rival' | 'scenario'; rule: RuleSpec | string; until?: Until; v?: Record<string, Val | Dice>; if?: Expr; /** The rule speaks for one weapon alone: a chosen item, or one that the user chooses among those of the target. */ weapon?: `t${number}` | 'choose' }
+  | { op: 'grant'; /** The die of a Critical Cast goes to the first damage roll of this rule (8.2). */ crit?: true; /** Or who holds it instead of a combatant: 'party' (the user's: it speaks for each of them, and its uses are counted once for all), 'rival', or 'scenario' (a rule of the whole battle, for what waits for a later moment). */ to: Who | 'party' | 'rival' | 'scenario'; rule: RuleSpec | string; until?: Until; v?: Record<string, Val | Dice>; if?: Expr; /** The rule speaks for one weapon alone: a chosen item, or one that the user chooses among those of the target. */ weapon?: `t${number}` | 'choose' }
   /** Puts oil, poison, or another coating on a weapon (7.14). Its rule is this entry's own, unless `rule` gives another. One on a weapon at a time. */
   | { op: 'coat'; item: `t${number}`; to?: Who; rule?: RuleSpec | string; until?: 'roundEnd' | 'adventure'; /** Gone after this many attacks with the weapon. */ uses?: Val; if?: Expr }
   /**
@@ -1305,7 +1315,7 @@ export type Op =
   | { op: 'form'; to: Who; of: string | { tag: string; lvl: number }; ab?: Ability[]; dice?: Val; rule?: RuleSpec | string; v?: Record<string, Val | Dice>; until?: Until; if?: Expr }
   /** `own`: only those that the user made, for a mark on somebody. `rule: 'form'`: the form that they have taken, or else one effect that changes their Size. */
   | { op: 'revoke'; to: Who; rule: string; own?: boolean; if?: Expr }
-  | { op: 'zone'; at: 'area' | 'point' | 'map' | Place; shape?: TargetSpec['shape']; /** Its rule reaches those beside its squares too. `enters` then means every step to a square beside it: "touches the wall" (R-10). */ rim?: boolean; /** Only the squares for which this is true: `$sq` is the square. */ where?: Expr; rule?: RuleSpec | string; until?: Until; name?: string; on?: Who; /** An Aura is laid around the combatant where they stand now, and stays there. */ still?: boolean; light?: boolean; dark?: 'normal' | 'magical'; /** Inches after which LOS to and from its squares ends (0: none). With `dark`, light and Darkvision lift it. */ dim?: Val; cover?: boolean; hazard?: boolean; /** Blocks LOS through it, also to and from it ('opaque'), or as Blocking Terrain does, for areas too ('wall'). */ veil?: 'through' | 'opaque' | 'wall'; quell?: Zone['quell']; seal?: boolean; terrain?: { type?: 0 | 1 | 2 | 3; tags?: TagName[]; clear?: TagName[]; h?: number; /** What made it, for `ignoreTerrain`: 'weather ice rain wind water'. What a Weather makes counts as weather by itself. */ cause?: string }; v?: Record<string, Val | Dice>; if?: Expr }
+  | { op: 'zone'; at: 'area' | 'point' | 'map' | Place; shape?: TargetSpec['shape']; /** Its rule reaches those beside its squares too. `enters` then means every step to a square beside it: "touches the wall" (R-10). */ rim?: boolean; /** Only the squares for which this is true: `$sq` is the square. */ where?: Expr; rule?: RuleSpec | string; until?: Until; name?: string; on?: Who; /** An Aura is laid around the combatant where they stand now, and stays there. */ still?: boolean; light?: boolean; dark?: 'normal' | 'magical'; /** Inches after which LOS to and from its squares ends (0: none). With `dark`, light and Darkvision lift it. */ dim?: Val; cover?: boolean; hazard?: boolean; /** Blocks LOS through it, also to and from it ('opaque'), or as Blocking Terrain does, for areas too ('wall'). */ veil?: 'through' | 'opaque' | 'wall'; quell?: Zone['quell']; seal?: boolean; terrain?: { type?: 0 | 1 | 2 | 3; tags?: TagName[]; clear?: TagName[]; h?: number; /** What made it, for `ignoreTerrain`: 'weather ice rain wind water'. What a Weather makes counts as weather by itself. */ cause?: string; /** Tiers of Powers, '1 2', for whose LOS and areas it is Blocking Terrain (4726). */ powerWall?: string }; /** The die of a Critical Cast goes to the first damage roll of its rule (8.2). */ crit?: true; v?: Record<string, Val | Dice>; if?: Expr }
   /** Ends the zone whose rule is running or that this program made, the one that a name holds, every zone of that name or rule, or with 'mine' every zone that the user has made with this entry. `at`: only those that share a square with that place. */
   | { op: 'endZone'; zone?: 'mine' | string; at?: Who | 'area' | 'point'; if?: Expr }
   /** Lays an area at a place in the middle of a program, and sets `area`, `cells`, and `point` as a chosen area does. A cone or a line needs `toward` or `dir` (a 1d8 of 10.1, kept as the name `dir`), and `both` runs a line to both sides. */
@@ -1460,7 +1470,7 @@ export interface ObjMake {
   /** Inches of its light. It can be put out: fact `out`. */
   light?: Val;
   /** The terrain that it is while it stands. */
-  terrain?: { type?: 0 | 1 | 2 | 3; tags?: TagName[]; h?: number };
+  terrain?: { type?: 0 | 1 | 2 | 3; tags?: TagName[]; h?: number; /** Tiers of Powers, '1 2', for whose LOS and areas it is Blocking Terrain (4726). */ powerWall?: string };
   /** Combatants may stand on it. */
   pass?: boolean;
   /** Words for its Checks (`about`). */

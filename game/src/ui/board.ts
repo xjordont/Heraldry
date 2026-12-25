@@ -6,14 +6,15 @@ import { art, artFor, crop } from './assets.ts';
 import { faceOf } from './card.tsx';
 import type { Board, BoardPort, MountBoard } from './session.ts';
 import { sound } from './sound.ts';
+import { hpOf } from './stage.ts';
 
 const side = (u: Unit): number => (u.sz < 2 ? 1 : u.sz);
 const inches = (half: number): string => `${half % 2 ? (half / 2).toFixed(1) : half / 2}"`;
 export const mountBoard: MountBoard = (el, port: BoardPort): Board => {
   let told: (i: number) => void = () => {};
-  let last: { shown: Uid; sq: Sq } = { shown: -1, sq: -1 };
+  let last = { shown: -1, sq: -1, move: false };
   const b = createBoard(el, {
-    art: { entry: artFor, crop, load: art }, picture: faceOf, side: 0, reducedMotion: port.still.peek(), onEvent: (_, i) => told(i),
+    art: { entry: artFor, crop, load: art }, picture: faceOf, maxHp: (u) => hpOf(port.view.peek(), u), side: 0, reducedMotion: port.still.peek(), onEvent: (_, i) => told(i),
     onTap(t) { if (t.unit >= 0) { port.onUnit(t.unit); return true; } if (t.obj >= 0 && port.marks.peek().objects?.some((o) => o.o === t.obj)) { port.onObject(t.obj); return true; } return t.sq >= 0 && port.onSquare(t.sq); },
     onCue: sound,
     onCursor: (t) => port.onCursor?.(t.sq),
@@ -41,7 +42,7 @@ export const mountBoard: MountBoard = (el, port: BoardPort): Board => {
       put('forbid', !!of('no').length && { units: of('no') });
       const units = [...of('legal'), ...of('cover'), ...(m.area?.length ? [] : of('hit'))], objects = m.objects?.map((o) => o.o), picked = [...of('chosen')];
       // Where a whole zone is open, its own ground says so. Brackets on every square would only hide the map.
-      const cells = m.deploy && (m.squares?.length ?? 0) > 24 ? undefined : m.squares;
+      const zone = m.deploy && new Set([...(m.deploy.yours ?? []), ...(m.deploy.rival ?? []), ...(m.deploy.both ?? [])]), cells = zone && (m.squares?.length ?? 0) > 24 && m.squares!.every((q) => zone.has(q)) ? undefined : m.squares;
       put('targets', !!(units.length || objects?.length || cells?.length || picked.length) && { units: [...units, ...picked], cells, objects, picked });
       const shown = m.shown !== undefined && m.shown >= 0 ? m.shown : m.active !== undefined && m.active >= 0 && !s.units[m.active].acting ? m.active : null;
       put('select', shown as never);
@@ -51,17 +52,19 @@ export const mountBoard: MountBoard = (el, port: BoardPort): Board => {
     play: (evs, o) => b.play(evs, { after: o.after, speed: o.speed }),
     skip: () => b.skip(),
     look(q) {
+      if (q.whole) { b.follow(true); b.fit(); return; }
       const all = [...(q.units ?? []).flatMap((u) => { const x = port.view.peek().units[u]; return x?.at === 'in' ? cells(u, q.move ? Math.min(5, Math.round(x.spd / 2)) : 1) : []; }), ...(q.squares ?? [])];
       if (!all.length) return;
       const i = port.inset.peek(), W = el.clientWidth, H = el.clientHeight, near = q.units?.length ? q.units.flatMap((u) => cells(u)) : all;
       // The player holds the camera: leave it alone while what matters can be seen.
       const seen = near.every((c) => { const r = b.toScreen({ sq: c }); return r.x >= i.left && r.y >= i.top && r.x + r.w <= W - i.right && r.y + r.h <= H - i.bottom; });
       if (q.lost) { if (!seen) { b.follow(true); b.frame(all, { min: 14, max: b.camera.px }); } return; }
-      const key = { shown: q.units?.[0] ?? -1, sq: q.squares?.[0] ?? -1 }, same = key.shown === last.shown && key.sq === last.sq && !!q.move;
+      const key = { shown: q.units?.[0] ?? -1, sq: q.squares?.[0] ?? -1, move: !!q.move }, same = key.shown === last.shown && key.sq === last.sq && key.move && last.move;
       last = key;
       if (seen && b.camera.px >= 28 && (b.camera.taken || same)) return;
       b.follow(true);
-      b.frame(all, { min: 28, max: q.move ? 46 : 52 });
+      // Two who are far apart are both worth more than a large square.
+      b.frame(all, { min: q.move || all.length <= 2 ? 28 : 16, max: q.move ? 46 : 52 });
     },
     where(sq) { const r = b.toScreen({ sq }), h = el.getBoundingClientRect(), i = port.inset.peek(), x = r.x + r.w / 2, y = r.y + r.h / 2; return { x: h.left + x, y: h.top + y, seen: x > i.left + 4 && y > i.top + 4 && x < h.width - i.right - 4 && y < h.height - i.bottom - 4 }; },
     destroy() { for (const f of stops) f(); b.destroy(); },

@@ -2,6 +2,7 @@
 // Every legal answer, reason, and chance comes from the session. No page is needed, so tests drive it directly.
 import { batch, computed, signal, type ReadonlySignal } from '@preact/signals';
 import type { ActionButton, MoveMap, Need, PathInfo, Preview, Targets } from '../engine/api.ts';
+import { T_BLOCKING } from '../engine/types.ts';
 import type { ActionDecl, Ask, Choice, Decision, Sel, Sq, State, Uid } from '../engine/types.ts';
 import { walkUpTo, type Approach, type Marks, type Session } from './session.ts';
 
@@ -39,6 +40,11 @@ export class Play {
   /** A second tap on the same thing confirms. Off: only the button does. */
   readonly twice: ReadonlySignal<boolean>;
   #next: { u: Uid; button: string; target: Uid; at: Sq } | null = null;
+  /** The question on the table is the one that a 'yes' leads to, and the session still asks the first (session.ts, foresee). */
+  readonly ahead = signal<Ask | null>(null);
+  #then: { title: string; d: Decision } | null = null;
+  /** What a tap wanted when the Move on the table leads only to it, or toward it. */
+  readonly aimed = signal<{ name: string; beside: boolean } | null>(null);
 
   constructor(s: Session, twice: ReadonlySignal<boolean> = signal(true)) { this.s = s; this.twice = twice; }
 
@@ -60,15 +66,40 @@ export class Play {
     const m = b ? (this.need.value?.k === 'path' ? b : undefined) : this.buttons.value.find((x) => x.group === 'move' && !x.no && x.need[0]?.k === 'path');
     return m ? { u: a!.u, mode: m.id === 'shift' ? 'shift' : ((m.id.split(':')[1] as MoveMap['mode'] | undefined) ?? 'walk') } : null;
   });
-  readonly reach = computed<MoveMap | null>(() => { const w = this.walk.value; return w ? (void this.s.view.value, this.s.q.moves(w.u, w.mode)) : null; });
-  readonly path = computed<PathInfo | null>(() => { const w = this.walk.value; return w && this.to.value >= 0 ? this.s.q.path(w.u, w.mode, this.to.value, this.via.value) : null; });
+  /** The path that is chosen goes on over the edge: the Hero leaves the battlefield. */
+  readonly leaving = computed(() => /^leave\b/.test(this.button.value?.id ?? ''));
+  /** The way off the battlefield that goes with the Move on the table: its button, when leaving from the chosen square is legal. */
+  readonly off = computed<ActionButton | null>(() => {
+    const w = this.walk.value, to = this.to.value;
+    if (!w || to < 0 || this.leaving.value || this.far.value || this.acting.value < 0) return null;
+    const b = this.buttons.value.find((x) => x.id === (w.mode === 'walk' ? 'leave' : `leave:${w.mode}`) && !x.no);
+    return b && this.s.q.targets(this.acting.value, b.id, [], []).squares.includes(to) ? b : null;
+  });
+  readonly reach = computed<MoveMap | null>(() => { const w = this.walk.value; 
+    if (!w) return null;
+    void this.s.view.value;
+    const a = this.ask.value;
+    if (a?.domain !== 'path') return this.s.q.moves(w.u, w.mode);
+    if (this.s.q.askMoves) return this.s.q.askMoves(a);
+    // A question about a short Move lets nobody go further than it says. Its limit counts in half inches, as every length in the engine does.
+    const m = this.s.q.moves(w.u, w.mode), max = typeof a.ctx.max === 'number' ? Math.min(a.ctx.max, m.max) : m.max;
+    return { ...m, max, cost: m.cost.map((c) => (c > max ? -1 : c)) };
+  });
+  readonly path = computed<PathInfo | null>(() => {
+    const w = this.walk.value, a = this.ask.value, to = this.to.value;
+    if (!w || to < 0) return null;
+    if (a?.domain !== 'path') return this.s.q.path(w.u, w.mode, to, this.via.value);
+    if (this.s.q.askPath) return this.s.q.askPath(a, to, this.via.value);
+    const p = this.s.q.path(w.u, w.mode, to, this.via.value);
+    return p && p.cost <= this.reach.value!.max ? p : null;
+  });
 
   /** Is the need on the table answered? */
   readonly filled = computed(() => {
     const n = this.need.value, p = this.part.value;
     if (!n) return true;
     switch (n.k) {
-      case 'path': return !!this.path.value;
+      case 'path': return !!this.path.value || (this.leaving.value && this.to.value >= 0);
       case 'area': return p.at !== undefined;
       case 'dir': return p.dir !== undefined;
       case 'pick': return (p.ids?.length ?? 0) >= Math.max(1, n.min);
@@ -95,9 +126,11 @@ export class Play {
   readonly plan = computed<Plan | null>(() => {
     const a = this.ask.value, b = this.button.value;
     if (!a) return null;
-    const make = (act: ActionDecl): Plan => { const no = this.s.q.check({ n: a.n, act }); return { act, no, pre: act.k === 'sel' ? none : this.s.q.preview(a.u, act) }; };
+    const make = (act: ActionDecl): Plan => { const no = this.ahead.value ? null : this.s.q.check({ n: a.n, act }); return { act, no, pre: act.k === 'sel' ? none : this.s.q.preview(a.u, act) }; };
     const p = this.path.value, w = this.walk.value;
     if (this.far.value) return make(this.#walkAct(this.far.value.a.mode, this.far.value.a.path));
+    // Whoever leaves may stand on the edge already: then there is no path, and the engine still names the exit.
+    if (w && this.leaving.value) return this.to.value >= 0 ? make(this.s.q.declare(a.u, b!.id, [{ sq: [this.to.value, ...this.via.value] }], this.opts.value)) : null;
     if (w) return p ? make(this.#walkAct(w.mode, p)) : null;
     if ((!b && a.domain !== 'sel') || !this.filled.value || this.more.value) return null;
     const m = this.#merged();
@@ -118,16 +151,18 @@ export class Play {
     m.active = a.u >= 0 ? a.u : view.active;
     const p = this.path.value, plan = this.plan.value, t = this.targets.value, far = this.far.value, b = this.button.value;
     const units = new Map<Uid, NonNullable<Marks['units']>[number]['as']>();
-    if (this.walk.value && !far) m.reach = this.reach.value ?? undefined;
+    const leaving = this.leaving.value;
+    if (this.walk.value && !far && !leaving) m.reach = this.reach.value ?? undefined;
+    if (leaving && t) { m.squares = t.squares; m.exits = [{ cells: t.squares, label: 'Leave here' }]; if (this.to.value >= 0 && !p) m.area = [this.to.value]; }
     const route = far?.a.path ?? p;
     if (route && a.u >= 0) m.path = { path: route.path, from: view.units[a.u].sq, cost: route.cost, provokes: route.provokes, wakes: route.wakes, bad: this.s.q.risky?.(a.u, route) };
     // The way out for whoever carries the prize, the edges while Heroes are placed, and how far the chosen attack reaches.
-    if (a.point === 'act' && a.u >= 0) { const x = this.s.q.exits?.(a.u); if (x?.length) m.exits = x; }
+    if (a.point === 'act' && a.u >= 0 && !leaving) { const x = this.s.q.exits?.(a.u); if (x?.length) m.exits = x; }
     if (a.point === 'deploy' || a.point === 'setup') { const z = a.ctx.zones as string[] | undefined; m.deploy = Array.isArray(z) ? { both: z.flatMap((k) => view.map.zones[k] ?? []) } : this.s.q.zones?.() ?? undefined; }
     if (b && a.u >= 0 && b.group === 'fight' && this.need.value?.k === 'unit') m.range = this.s.q.range?.(a.u, b.id) ?? undefined;
     if (t && this.need.value?.k !== 'path') {
       for (const x of t.units) units.set(x.u, x.no ? 'no' : x.cover ? 'cover' : 'legal');
-      if (t.squares.length) m.squares = t.squares;
+      if (t.squares.length) m.squares = this.need.value?.k === 'dir' ? t.squares.filter((q) => view.map.type[q] !== T_BLOCKING) : t.squares;
       if (t.objects.length) m.objects = t.objects.map((o) => ({ o, chosen: this.part.value.o?.includes(o) }));
     } else if (a.point !== 'act' && !a.domain) {
       for (const o of a.options) { const u = unitOf(a, o); if (u >= 0 && !(o.no && a.point === 'activate')) units.set(u, o.no ? 'no' : this.chosen.value.includes(o.id) ? 'chosen' : 'legal'); }
@@ -155,13 +190,16 @@ export class Play {
 
   /* ------------------------------------------------------------- choosing */
 
-  clear(): void { batch(() => { this.button.value = null; this.opts.value = []; this.sels.value = []; this.past.value = []; this.part.value = {}; this.via.value = []; this.to.value = -1; this.far.value = null; this.said.value = null; this.chosen.value = []; }); }
+  clear(): void { batch(() => { this.button.value = null; this.opts.value = []; this.sels.value = []; this.past.value = []; this.part.value = {}; this.via.value = []; this.to.value = -1; this.far.value = null; this.said.value = null; this.chosen.value = []; this.aimed.value = null; }); }
   /** A new question arrives. The second half of "move there and attack" goes on only if nothing changed on the way. */
   arrive(a: Ask | null): void {
-    batch(() => { this.clear(); this.ask.value = a; });
-    const n = this.#next;
-    this.#next = null;
-    if (!a || !n || a.point !== 'act' || a.u !== n.u || this.view.units[n.u].sq !== n.at) return;
+    const n = this.#next, then = this.#then;
+    this.#next = null; this.#then = null;
+    // The answer to the second of two questions was given with the first.
+    if (a && then && a.title === then.title && this.s.submit({ ...then.d, n: a.n }) === null) { batch(() => { this.clear(); this.ask.value = null; this.ahead.value = null; }); return; }
+    const next = (a && this.s.q.foresee?.(a)) ?? null;
+    batch(() => { this.clear(); this.ahead.value = next && a; this.ask.value = next && a ? { ...next, n: a.n, title: next.title.startsWith(a.title) ? next.title : `${a.title}: ${next.title}`, options: [{ id: 'no', label: 'No' }, ...next.options.filter((o) => o.id !== 'no')] } : a; });
+    if (!a || next || !n || a.point !== 'act' || a.u !== n.u || this.view.units[n.u].sq !== n.at) return;
     const b = this.buttons.value.find((x) => x.id === n.button);
     if (!b || b.no) { this.said.value = b?.no ?? null; return; }
     const t = this.s.q.targets(n.u, b.id, [], []).units.find((x) => x.u === n.target);
@@ -177,6 +215,7 @@ export class Play {
   /** One legal answer: take it, and go straight on to the preview. */
   #obvious(): void {
     const t = this.targets.value, n = t?.need;
+    if (t && this.leaving.value) { const own = this.view.units[this.acting.value].sq; if (t.squares.includes(own)) this.to.value = own; else if (t.squares.length === 1) this.to.value = t.squares[0]; return; }
     if (!t || !n || n.min !== 1 || n.max !== 1) return;
     const units = t.units.filter((x) => !x.no);
     if (n.k === 'unit' && units.length === 1) this.part.value = { u: [units[0].u] };
@@ -207,6 +246,12 @@ export class Play {
       const c = a.options.find((o) => unitOf(a, o) === u);
       if (c) { if (a.point === 'activate') this.shown.value = -1; this.choose(c); } else this.shown.value = u;
       return;
+    }
+    if (this.leaving.value) { this.square(this.view.units[u].sq); return; }
+    // Whoever stands at the way out, and has a reason to go, leaves by a tap on their own piece.
+    if (u === a.u && a.point === 'act' && !this.button.value && this.s.q.exits?.(u)?.length) {
+      const b = this.buttons.value.find((x) => x.id === 'leave' && !x.no);
+      if (b && this.s.q.targets(u, b.id, [], []).squares.includes(this.view.units[u].sq)) { this.press(b); return; }
     }
     const n = this.need.value, t = this.targets.value;
     if (n?.k === 'unit') {
@@ -242,11 +287,18 @@ export class Play {
     if (!a) return false;
     this.said.value = null;
     if (a.point !== 'act' && !a.domain) { const c = a.options.find((o) => o.sq === sq); if (c) this.choose(c); return !!c; }
+    if (this.leaving.value) {
+      if (this.to.value === sq) { if (this.twice.value) this.confirm(); return true; }
+      if (!this.targets.value?.squares.includes(sq)) { this.said.value = 'Nobody can leave the battlefield from that square now. Choose one of the marked squares.'; return false; }
+      batch(() => { this.shown.value = -1; this.via.value = []; this.to.value = sq; });
+      return true;
+    }
+    if (a.point === 'act' && !this.button.value && this.to.value < 0 && this.#thing(sq)) return true;
     if (this.walk.value) {
       if (this.to.value === sq && !this.far.value) { if (this.path.value && this.twice.value) this.confirm(); return true; }
-      batch(() => { this.far.value = null; this.shown.value = -1; this.to.value = sq; });
+      batch(() => { this.far.value = null; this.shown.value = -1; this.to.value = sq; this.aimed.value = null; });
       if (!this.path.value) { batch(() => { this.via.value = []; this.to.value = sq; }); }
-      if (!this.path.value) { this.to.value = -1; this.said.value = 'That square is out of reach.'; return false; }
+      if (!this.path.value) { this.to.value = -1; if (this.#toward(sq)) return true; this.said.value = a.domain === 'path' ? `That square is not legal here. Choose one of the marked squares.` : 'That square is out of reach.'; return false; }
       return true;
     }
     const n = this.need.value, t = this.targets.value;
@@ -260,6 +312,29 @@ export class Play {
     }
     if (n.max === 1 && this.more.value && this.#follows() === 'dir') this.confirm();
     return true;
+  }
+  /** Something to fetch lies there, out of reach for now: the Move that ends beside it, or as near as one Move comes. */
+  #toward(sq: Sq): boolean {
+    const o = this.ask.value?.point === 'act' ? this.view.objs.find((x) => !x.gone && x.held < 0 && !!x.acts?.length && (x.sq === sq || x.cells?.includes(sq))) : undefined, r = this.reach.value, w = this.view.map.w;
+    if (!o || !r) return false;
+    const spots = o.cells?.length ? o.cells : [o.sq], far = (q: Sq): number => Math.min(...spots.map((c) => { const x = Math.abs((q % w) - (c % w)), y = Math.abs(Math.floor(q / w) - Math.floor(c / w)); return Math.max(x, y) + Math.min(x, y) / 2; })), own = far(this.view.units[this.ask.value!.u].sq);
+    let best = -1, score = Infinity;
+    r.cost.forEach((c, q) => { if (c <= 0) return; const d = far(q), v = (d < 2 ? 0 : d) * 1000 + c; if (v < score) { score = v; best = q; } });
+    if (best < 0 || far(best) >= own) return false;
+    batch(() => { this.via.value = []; this.to.value = best; this.aimed.value = { name: o.name, beside: far(best) < 2 }; });
+    if (this.path.value) return true;
+    batch(() => { this.to.value = -1; this.aimed.value = null; });
+    return false;
+  }
+  /** Something lies there that the one who acts can reach from here: offer to use it. */
+  #thing(sq: Sq): boolean {
+    const l = this.view.objs.filter((o) => !o.gone && o.held < 0 && (o.sq === sq || o.cells?.includes(sq))), of = (no: boolean): ActionButton | undefined => this.buttons.value.find((b) => !!b.no === no && l.some((o) => b.id.startsWith(`interact:${o.id}:`)));
+    const b = l.length ? of(false) : undefined;
+    if (b) { this.press(b); return true; }
+    // Too far to touch is no refusal: the Move beside it comes next.
+    const no = l.length && this.path.value === null && !((this.reach.value?.cost[sq] ?? -1) > 0) && l.every((o) => besideOf(this.view, this.acting.value, o)) ? of(true) : undefined;
+    if (no) { this.said.value = `${no.label}: ${no.no}`; return true; }
+    return false;
   }
   #follows(): Need['k'] | undefined { const a = this.ask.value, b = this.button.value, m = this.#merged(); return (a?.domain === 'sel' ? this.s.q.selects?.(a, m.sels) : b && this.s.q.targets(this.acting.value, b.id, m.sels, m.opts))?.need?.k; }
   /** A tap anywhere turns a cone or line towards it: the legal direction nearest to that angle. */
@@ -302,6 +377,7 @@ export class Play {
     const now = this.loose.value, q = now < 0 ? -1 : this.#step(now, dx, dy);
     if (q < 0) return;
     this.said.value = null;
+    if (this.leaving.value) { this.square(q); return; }
     if (this.to.value >= 0) { this.to.value = q; if (!this.path.value) { this.to.value = now; this.said.value = 'That square is out of reach.'; } return; }
     const legal = this.targets.value?.squares ?? this.ask.value?.options.flatMap((o) => (o.sq !== undefined && !o.no ? [o.sq] : [])) ?? [];
     if (!legal.includes(q)) { this.said.value = 'That square is not legal.'; return; }
@@ -310,6 +386,11 @@ export class Play {
     else this.square(q);
   }
   /** Keeps the chosen square as a point that the path has to pass, so that the player shapes the way. */
+  /** The Move on the table goes on, off the battlefield. */
+  leaveHere(): void {
+    const b = this.off.value, to = this.to.value, via = this.via.value;
+    if (b) batch(() => { this.clear(); this.button.value = b; this.to.value = to; this.via.value = via; });
+  }
   bend(): void { if (this.to.value >= 0 && this.path.value && this.via.value.at(-1) !== this.to.value) this.via.value = [...this.via.value, this.to.value]; }
 
   /* ----------------------------------------------------------- answering */
@@ -317,7 +398,8 @@ export class Play {
   /** One step back. False when there is nothing to go back to here. */
   back(): boolean {
     if (this.said.value) { this.said.value = null; return true; }
-    if (this.far.value || this.to.value >= 0) { batch(() => { this.far.value = null; this.via.value = []; this.to.value = -1; }); return true; }
+    if (this.leaving.value && (this.targets.value?.squares.length ?? 0) <= 1) { this.clear(); return true; }
+    if (this.far.value || this.to.value >= 0) { batch(() => { this.far.value = null; this.via.value = []; this.to.value = -1; this.aimed.value = null; }); return true; }
     const p = this.part.value, some = (p.u?.length ?? 0) + (p.sq?.length ?? 0) + (p.o?.length ?? 0) + (p.ids?.length ?? 0) > 0 || p.at !== undefined || p.dir !== undefined;
     const only = this.targets.value && this.targets.value.units.filter((x) => !x.no).length + this.targets.value.objects.length + this.targets.value.squares.length + this.targets.value.picks.length === 1;
     if (some && !(only && !this.past.value.length)) { this.part.value = {}; return true; }
@@ -351,11 +433,20 @@ export class Play {
   /** Sends any decision, as the test hook does. */
   send(d: Decision): string | null { return this.#send(d); }
   #send(d: Decision): string | null {
-    const no = this.s.submit(d);
+    const first = this.ahead.value, both = !!first && d.pick?.[0] !== 'no';
+    // 'Yes' now, and where to when the engine asks it.
+    if (first && both) this.#then = { title: this.s.q.foresee?.(first)?.title ?? '', d };
+    const no = this.s.submit(both ? { n: first!.n, pick: ['yes'] } : d);
+    if (no) this.#then = null;
     if (no) { this.#next = null; this.said.value = no; return no; }
-    batch(() => { this.clear(); this.ask.value = null; this.shown.value = -1; });
+    batch(() => { this.clear(); this.ask.value = null; this.ahead.value = null; this.shown.value = -1; });
     return null;
   }
+}
+/** Does this combatant stand beside it, or on it? */
+function besideOf(s: State, u: Uid, o: State['objs'][number]): boolean {
+  const x = s.units[u], w = s.map.w, n = x.sz < 2 ? 1 : x.sz, a = x.sq % w, b = Math.floor(x.sq / w);
+  return (o.cells?.length ? o.cells : [o.sq]).some((c) => { const p = c % w, q = Math.floor(c / w); return p >= a - 1 && p <= a + n && q >= b - 1 && q <= b + n; });
 }
 /** The combatant that an option stands for, or -1. Activation options carry it in their id. */
 export function unitOf(a: Ask, o: Choice): Uid { return o.u ?? ((a.point === 'activate' || a.point === 'units') && /^\d+$/.test(o.id) ? Number(o.id) : -1); }

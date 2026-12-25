@@ -27,6 +27,8 @@ export interface Tap {
 }
 
 export interface BoardOptions {
+  /** The most HP somebody can have now. Without it, the base number of the profile counts. */
+  maxHp?: (u: Unit) => number;
   art?: ArtSource;
   /** The side whose pieces are "yours". Default 0. */
   side?: Side;

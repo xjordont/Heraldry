@@ -1,0 +1,396 @@
+[
+  {
+    "id": "itm.hollow-crowns-seal",
+    "status": "audited",
+    "tests": [
+      "itm.hollow-crowns-seal (4872): negates an attack of a Construct, once, and ends their activation unless a Boss",
+      "itm.hollow-crowns-seal (4872): not offered against an Undead Monster",
+      "itm.hollow-crowns-seal (4872): Advantage on a Check against a Construct Special Ability only",
+      "itm.hollow-crowns-seal (4872): a Boss is negated but goes on",
+      "tests/unit/audit-items-5.test.ts#itm.hollow-crowns-seal (4872): only when you are the target, not for an attack on an adjacent ally"
+    ],
+    "implementedBy": "items-5 author",
+    "auditedBy": "audit-items-5 auditor",
+    "auditedHash": "2a7f25fcc88917e8"
+  },
+  {
+    "id": "itm.hollow-crowns-sigil",
+    "status": "audited",
+    "tests": [
+      "itm.hollow-crowns-sigil (4882): a Monster that has not acted does not activate this round, and cannot target you",
+      "itm.hollow-crowns-sigil (4882): only an Ashlands Construct, and a Boss acts without AI Steps and strikes once with Disadvantage",
+      "tests/unit/audit-items-5.test.ts#itm.hollow-crowns-sigil (4882): adjacent, from the Ashlands, and not yet activated"
+    ],
+    "implementedBy": "items-5 author",
+    "ruling": "The last sentence (no targeting you this round) holds for a Boss too.",
+    "auditedBy": "audit-items-5 auditor",
+    "auditedHash": "d307d6c109a453cf"
+  },
+  {
+    "id": "itm.the-hollow-crowns-writ",
+    "status": "audited",
+    "tests": [
+      "itm.the-hollow-crowns-writ (4892): any Construct, 2 AP, no AI Step, and no attacks on you until your next activation",
+      "tests/unit/audit-items-5.test.ts#itm.the-hollow-crowns-writ (4892): the Construct turns on your ally, and leaves you alone, a Boss too"
+    ],
+    "implementedBy": "items-5 author",
+    "auditedBy": "audit-items-5 auditor",
+    "auditedHash": "96e6d4da10a42a0b"
+  },
+  {
+    "id": "itm.the-hollow-crown",
+    "status": "tested",
+    "tests": [
+      "itm.the-hollow-crown (4902): -1 SPI, Resistant to necrotic, and an Undead starting within 6",
+      "itm.the-hollow-crown (4902): Imperial Command drives non-Boss Undead away, and they cannot attack until the round ends",
+      "itm.the-hollow-crown (4902): a Decree stuns the Monster that damages you, once per round",
+      "itm.the-hollow-crown (4902): Imperial Command leaves a Boss its attacks, and takes its AI Steps",
+      "tests/unit/audit-items-5.test.ts#itm.the-hollow-crown (4902): \"each\" Construct and Undead Monster, one on your own side too, and up to 6\" exactly",
+      "tests/unit/audit-items-5.test.ts#itm.the-hollow-crown (4902): a Decree on an Undead who is no Monster is an INT Check",
+      "tests/unit/audit-items-5.test.ts#itm.the-hollow-crown (4902): Imperial Command reaches 8\", not 9\", and spares the living",
+      "tests/unit/audit-items-5.test.ts#itm.the-hollow-crown (4909): under Imperial Command an Undead Hero keeps harmless abilities and Powers, and no attack, harmful Power, or harmful ability",
+      "tests/unit/audit-items-5.test.ts#itm.the-hollow-crown (4909): a Boss under it keeps harmful abilities, and has no AI Step through its next activation"
+    ],
+    "implementedBy": "items-5 author",
+    "note": "Corrected by the closer: Imperial Command closes only harmful Special Abilities now (4909), with the fact harmful that noUse has since. Every clause works. It waits for another auditor.",
+    "ruling": "Imperial Command moves each as far as it can in a straight line away, and \"each\" includes allied Undead and Constructs."
+  },
+  {
+    "id": "itm.kests-iron-reliquary",
+    "status": "audited",
+    "tests": [
+      "itm.kests-iron-reliquary (4917): 2d8 necrotic and a SPI Check against 12, once",
+      "itm.kests-iron-reliquary (4917): 1 AP ends Cursed within 2",
+      "tests/unit/audit-items-5.test.ts#itm.kests-iron-reliquary (4917): 12 passes, and Cursed is lifted within 2\", not at 3\""
+    ],
+    "implementedBy": "items-5 author",
+    "auditedBy": "audit-items-5 auditor",
+    "auditedHash": "a581e8b3ef576f86"
+  },
+  {
+    "id": "itm.caels-brand",
+    "status": "audited",
+    "tests": [
+      "itm.caels-brand (4927): an Undead attacker in a chokepoint suffers 1d4 holy",
+      "itm.caels-brand (4927): not in the open, not with one wall, and not against a living attacker",
+      "itm.caels-brand (4927): a bridge or a doorway is a chokepoint too",
+      "tests/unit/audit-items-5.test.ts#itm.caels-brand (4927): attacked in a chokepoint, and the attack drives you out of it: the attacker suffers all the same",
+      "tests/unit/audit-items-5.test.ts#itm.caels-brand (4933): a Fiend who shoots from afar suffers it, an ability is no attack, and a Brand in the bag does nothing"
+    ],
+    "implementedBy": "items-5 author",
+    "ruling": "Opposing pieces are north and south, or east and west.",
+    "note": "Corrected by the auditor: the chokepoint is that of the attack, so an attack that drives the holder out of it is answered too.",
+    "auditedBy": "items-5 closer",
+    "auditedHash": "89d4b54b0bcaed56"
+  },
+  {
+    "id": "itm.caels-vigil-blade",
+    "status": "audited",
+    "tests": [
+      "itm.caels-vigil-blade (4937): nothing in the first activation, then 1d8 holy against Undead on the first attack alone",
+      "itm.caels-vigil-blade (4937): 1d6 against others, and nothing after you moved",
+      "tests/unit/audit-items-5.test.ts#itm.caels-vigil-blade (4937): a Shift is voluntary movement"
+    ],
+    "implementedBy": "items-5 author",
+    "ruling": "The bonus is for the first attack of the activation, and only if the blade makes it.",
+    "auditedBy": "audit-items-5 auditor",
+    "auditedHash": "adca75cf03ccd8d6",
+    "note": "Movement is only followed while the blade is wielded: what somebody did in an activation after they put it away is not known."
+  },
+  {
+    "id": "itm.saint-caels-burning-seal",
+    "status": "audited",
+    "tests": [
+      "itm.saint-caels-burning-seal (4947): Undead that attack near a gate suffer 1d6 holy, and your AD count as their maximum once",
+      "itm.saint-caels-burning-seal (4947): silent far from any threshold, and it lifts Cursed",
+      "itm.saint-caels-burning-seal (4947): taken at the declaration, each AD die counts as its maximum without a roll, once",
+      "tests/unit/audit-items-5.test.ts#itm.saint-caels-burning-seal (4947): the retained Parry die is its maximum, and the Riposte follows",
+      "tests/unit/audit-items-5.test.ts#itm.saint-caels-burning-seal (4947): not spent by an attack to which neither AV nor a Parry was applied",
+      "tests/unit/audit-items-5.test.ts#itm.saint-caels-burning-seal (4953): AV against a damaging Special Ability is at its maximum too, once, and only an attack is answered",
+      "tests/unit/audit-items-5.test.ts#itm.saint-caels-burning-seal (4953): an attack that drives you out of the 2\" is answered, and one at 3\" is not"
+    ],
+    "implementedBy": "items-5 author",
+    "note": "Corrected by the auditor: maximum AD and Parry dice also against damaging Special Abilities, and the use is spent only when AV or a Parry has used it (1433). The retaliation goes by the place of the attack.",
+    "auditedBy": "items-5 closer",
+    "auditedHash": "41303768607d8805",
+    "ruling": "A door on the map counts as a threshold."
+  },
+  {
+    "id": "itm.the-burning-bridge",
+    "status": "tested",
+    "tests": [
+      "itm.the-burning-bridge (4957): 2d6 more holy against Undead, and a Critical Hit stuns",
+      "itm.the-burning-bridge (4957): an Undead cannot cross the invoked threshold, and you suffer 1d6 holy",
+      "itm.the-burning-bridge (4957): the 1d6 to yourself is never less than 1",
+      "tests/unit/audit-items-5.test.ts#itm.the-burning-bridge (4957): a threshold three squares wide is closed in its whole width, and the activation ends",
+      "tests/unit/audit-items-5.test.ts#itm.the-burning-bridge (4957): a ford that only a mark of the scenario names will do, and an Undead who is no Monster passes on a 16",
+      "tests/unit/audit-items-5.test.ts#itm.the-burning-bridge (4957): Stunned through the whole of their next activation, and no 2d6 against the living",
+      "tests/unit/audit-items-5.test.ts#itm.the-burning-bridge (4965): who is pushed over the threshold does not attempt to move through it",
+      "tests/unit/audit-items-5.test.ts#itm.the-burning-bridge (4965, 1353): a teleport passes nothing, and the living walk through",
+      "tests/unit/audit-items-5.test.ts#itm.the-burning-bridge (4965): a Fiend Monster that is made to walk over it stops before it and is done, and a Boss stops but goes on"
+    ],
+    "implementedBy": "items-5 author",
+    "note": "Corrected by the closer: an Undead or Fiend who is pushed, falls, or teleports onto the threshold does not attempt to move through it, so nothing stops them or ends their activation. Before that, by the auditor: the whole threshold is closed, not one square of it, and a threshold that only a mark names will do."
+  },
+  {
+    "id": "itm.vanes-marginal-notes",
+    "status": "audited",
+    "tests": [
+      "itm.vanes-marginal-notes (4971): +2 on the chosen Arcane Scroll, and consumed with it",
+      "tests/unit/audit-items-5.test.ts#itm.vanes-marginal-notes (4971): one Scroll only, not a second one of the same name"
+    ],
+    "implementedBy": "items-5 author",
+    "ruling": "Applied by a free action from the bag in the first round, which stands for before the adventure.",
+    "auditedBy": "audit-items-5 auditor",
+    "auditedHash": "ae94e5bd217ca97f"
+  },
+  {
+    "id": "itm.vanes-annotated-grimoire",
+    "status": "audited",
+    "tests": [
+      "itm.vanes-annotated-grimoire (4981): +4, Critical at 20, and then 1d4 HP lost",
+      "itm.vanes-annotated-grimoire (4981): a natural 20 costs no HP, and only one casting is altered",
+      "itm.vanes-annotated-grimoire (4981): the HP is lost after a failed casting too",
+      "tests/unit/audit-items-5.test.ts#itm.vanes-annotated-grimoire (4981): 20 in all is a Critical Cast, 19 is not, and the HP goes in either case"
+    ],
+    "implementedBy": "items-5 author",
+    "auditedBy": "audit-items-5 auditor",
+    "auditedHash": "a5ea565f30d302af"
+  },
+  {
+    "id": "itm.vanes-blood-written-tome",
+    "status": "audited",
+    "tests": [
+      "itm.vanes-blood-written-tome (4991): +2, and 2d4 HP for a sure Critical Cast, even on a natural 1",
+      "itm.vanes-blood-written-tome (4991): not offered when the cost could reach 0 HP",
+      "tests/unit/audit-items-5.test.ts#itm.vanes-blood-written-tome (4991): once an adventure, and no +2 for a scroll"
+    ],
+    "implementedBy": "items-5 author",
+    "ruling": "Offered only with more than 8 HP, the most that 2d4 can take.",
+    "auditedBy": "audit-items-5 auditor",
+    "auditedHash": "5128dfd60eb9b00b"
+  },
+  {
+    "id": "itm.vanes-iron-cage",
+    "status": "audited",
+    "tests": [
+      "itm.vanes-iron-cage (5003): 2 less NRG, +3 to cast, and -2 SPI",
+      "itm.vanes-iron-cage (5003): Vane's Formula lengthens one Arcane effect by a round for each 2 HP",
+      "tests/unit/audit-items-5.test.ts#itm.vanes-iron-cage (5003): Vane's Formula adds 3 rounds at most to one spell, whatever is spent"
+    ],
+    "implementedBy": "items-5 author",
+    "ruling": "Vane's Formula never takes the last HP, and lengthens effects and conditions that end at a counted moment.",
+    "auditedBy": "audit-items-5 auditor",
+    "auditedHash": "96b164cf0300c696"
+  },
+  {
+    "id": "itm.salttides-toll-token",
+    "status": "audited",
+    "tests": [
+      "itm.salttides-toll-token (5018): a Toll adds 2 + 4 x APL to the Coin Value",
+      "tests/unit/audit-items-5.test.ts#itm.salttides-toll-token (5018): for damage that reduces a Monster to 0 HP, not for HP loss",
+      "tests/unit/audit-items-5.test.ts#itm.salttides-toll-token (5024): one Toll an adventure, for a Monster and not for a Hero, and for your own damage"
+    ],
+    "implementedBy": "items-5 author",
+    "note": "Corrected by the auditor: offered for damage that reduces a Monster to 0 HP, not for HP loss.",
+    "auditedBy": "items-5 closer",
+    "auditedHash": "b5218ff90125665b"
+  },
+  {
+    "id": "itm.salttides-ledger",
+    "status": "audited",
+    "tests": [
+      "itm.salttides-ledger (5028): the marked enemy is worth double when first defeated",
+      "tests/unit/audit-items-5.test.ts#itm.salttides-ledger (5028): the marked enemy alone"
+    ],
+    "implementedBy": "items-5 author",
+    "auditedBy": "audit-items-5 auditor",
+    "auditedHash": "29fb9476da24e4d1"
+  },
+  {
+    "id": "itm.salttides-tide-curse",
+    "status": "audited",
+    "tests": [
+      "itm.salttides-tide-curse (5038): a STR Check against 12, a Push of 3",
+      "itm.salttides-tide-curse (5038): Prone on a Collision",
+      "itm.salttides-tide-curse (5038): offered once in a round",
+      "tests/unit/audit-items-5.test.ts#itm.salttides-tide-curse (5038): any damage will do, and 12 passes",
+      "tests/unit/audit-items-5.test.ts#itm.salttides-tide-curse (5038, 1368): in a corridor the Push ends at the wall in a Collision"
+    ],
+    "implementedBy": "items-5 author",
+    "auditedBy": "audit-items-5 auditor",
+    "auditedHash": "a9a617c7496e5069"
+  },
+  {
+    "id": "itm.salttides-counting-stone",
+    "status": "audited",
+    "tests": [
+      "itm.salttides-counting-stone (5048): +1 for each 5 defeats, to the next damage roll only",
+      "itm.salttides-counting-stone (5048): The Counting raises marked Coin Values by half",
+      "itm.salttides-counting-stone (5048): The Tide's Price deals the HP you had as necrotic",
+      "tests/unit/audit-items-5.test.ts#itm.salttides-counting-stone (5048): 4 are none, 9 are +1, 30 are +5, and the next Check has nothing",
+      "tests/unit/audit-items-5.test.ts#itm.salttides-counting-stone (5048): a Casting Check has the bonus once, and uses it up"
+    ],
+    "implementedBy": "items-5 author",
+    "ruling": "50% rounds down. Each five defeats give their +1 once: after the reset to 0 the same defeats are not counted again.",
+    "auditedBy": "audit-items-5 auditor",
+    "auditedHash": "33c9550ec334aaa3"
+  },
+  {
+    "id": "itm.old-wodes-tithe-bundle",
+    "status": "tested",
+    "tests": [
+      "itm.old-wodes-tithe-bundle (5062): Monsters do not target you until you attack one, and it is used up",
+      "itm.old-wodes-tithe-bundle (5062): a damaging Power lets only that Monster target you again",
+      "tests/unit/audit-items-5.test.ts#itm.old-wodes-tithe-bundle (5062, R-134): a Power of one user does not open another user of a Bundle to that Monster",
+      "tests/unit/audit-items-5.test.ts#itm.old-wodes-tithe-bundle (5068): a Sweep that takes in a Monster ends it, whoever is its first target, and an attack on a Hero does not",
+      "tests/unit/audit-items-5.test.ts#itm.old-wodes-tithe-bundle (5068, R-134): it hinders no Hero, and the mark of a Power is gone with the round"
+    ],
+    "implementedBy": "items-5 author",
+    "note": "Corrected by the closer: a Sweep ends it if any of its targets is a Monster, not the first target alone. Before that, by the auditor: a damaging Power of one user no longer opens another user to that Monster."
+  },
+  {
+    "id": "itm.old-wodes-iron-shod-staff",
+    "status": "audited",
+    "tests": [
+      "itm.old-wodes-iron-shod-staff (5072): on a success, allies heal 1d6 and add +1 to the next SPI Check",
+      "tests/unit/audit-items-5.test.ts#itm.old-wodes-iron-shod-staff (5072): allies at 6\", not at 7\", and +1 to one SPI Check only",
+      "tests/unit/audit-items-5.test.ts#itm.old-wodes-iron-shod-staff (5078): a STR Check does not spend the +1, a failure gives nothing and is the one use, and a constructed wall is no landmark"
+    ],
+    "implementedBy": "items-5 author",
+    "note": "Corrected by the auditor: you are not your own ally (461), so the user is neither healed nor given +1, as for Circle Renewal (3212).",
+    "auditedBy": "items-5 closer",
+    "auditedHash": "673a73c72ecf016d"
+  },
+  {
+    "id": "itm.the-antlered-path-seal",
+    "status": "audited",
+    "tests": [
+      "itm.the-antlered-path-seal (5082): negates a Forest creature and ends their activation",
+      "itm.the-antlered-path-seal (5082): for an adjacent ally too, and allies within 3",
+      "tests/unit/audit-items-5.test.ts#itm.the-antlered-path-seal (5082): the Monster leaves adjacent allies alone too this round, and nobody farther off"
+    ],
+    "implementedBy": "items-5 author",
+    "auditedBy": "audit-items-5 auditor",
+    "auditedHash": "6512bf4b770a3b96"
+  },
+  {
+    "id": "itm.the-three-strike-staff",
+    "status": "tested",
+    "tests": [
+      "itm.the-three-strike-staff (5095): a Beast that you attack is Frightened, unless it is a Total Miss",
+      "itm.the-three-strike-staff (5095): Strike the Ground stuns Beasts within 12",
+      "itm.the-three-strike-staff (5095): not while Engaged, and nothing on a failed Check",
+      "tests/unit/audit-items-5.test.ts#itm.the-three-strike-staff (5095): the Undead are not Frightened, and only natural Difficult Terrain is cleared",
+      "tests/unit/audit-items-5.test.ts#itm.the-three-strike-staff (5103): natural Shallow Water is Difficult Terrain (921) and is cleared too, a constructed channel is not",
+      "tests/unit/audit-items-5.test.ts#itm.the-three-strike-staff (5102): another attack of the holder frightens nobody, 12\" is the edge, and an ally at 7\" is not healed"
+    ],
+    "implementedBy": "items-5 author",
+    "note": "Corrected by the closer: natural Shallow Water is Difficult Terrain too (921), and is cleared as well. Before that, by the auditor: you are not your own ally (461), so the user is not healed.",
+    "ruling": "Cleared natural Shallow Water is dry Open or Cover Terrain for the rest of the adventure (5103 with 921). Deep Water stays, because it is Difficult Terrain only for whoever swims in it (927)."
+  },
+  {
+    "id": "itm.vial-of-iron-vein-blood",
+    "status": "tested",
+    "tests": [
+      "itm.vial-of-iron-vein-blood (5108): a sealed door hides you from a Monster, and the vial is spent",
+      "itm.vial-of-iron-vein-blood (5108): a Boss sees and walks through",
+      "tests/unit/audit-items-5.test.ts#itm.vial-of-iron-vein-blood (5108): the whole door, for everybody behind it, and not for one who stands in it",
+      "tests/unit/audit-items-5.test.ts#itm.vial-of-iron-vein-blood (5114): no area begins past it, a later arrival is covered, and a Boss and the Heroes aim as before",
+      "tests/unit/audit-items-5.test.ts#itm.vial-of-iron-vein-blood (5114): a Monster cannot destroy the sealed feature, and a Boss can",
+      "tests/unit/audit-items-5.test.ts#itm.vial-of-iron-vein-blood (5114): \"cannot willingly\": a Monster can be pulled through, and the Difficult Terrain of the doorway costs 2\" of the 3\" (1385)"
+    ],
+    "implementedBy": "items-5 author",
+    "note": "Corrected by the closer: with the engine's words noPast and noRaze, no combatant, object, square, or origin of an area is targeted past the sealed feature, and no non-Boss Monster destroys it. Every clause works. It waits for another auditor. Before that, by the auditor: the whole feature is sealed, not one square of it.",
+    "ruling": "An area is targeted by its origin: one placed in front of the feature may still spread past it. Whoever stands in the sealed place is neither through nor past it."
+  },
+  {
+    "id": "itm.karnessas-iron-seal",
+    "status": "audited",
+    "tests": [
+      "itm.karnessas-iron-seal (5118): +1 against Undead Special Abilities, and a Summon that would fall stays at 1 HP",
+      "itm.karnessas-iron-seal (5118): +1 on a SPI Check against an Undead Special Ability, and none against others",
+      "tests/unit/audit-items-5.test.ts#itm.karnessas-iron-seal (5118): once an adventure, and only for your own Summon"
+    ],
+    "implementedBy": "items-5 author",
+    "auditedBy": "audit-items-5 auditor",
+    "auditedHash": "1b7d2b161198066f"
+  },
+  {
+    "id": "itm.the-iron-vein-blade",
+    "status": "audited",
+    "tests": [
+      "itm.the-iron-vein-blade (5128): 1d6 more necrotic to Undead, and the Sealing once",
+      "itm.the-iron-vein-blade (5128): a non-Monster Undead passes SPI against 14 or cannot use Special Abilities",
+      "tests/unit/audit-items-5.test.ts#itm.the-iron-vein-blade (5128): the Sealing lasts through the next activation, and is offered once"
+    ],
+    "implementedBy": "items-5 author",
+    "auditedBy": "audit-items-5 auditor",
+    "auditedHash": "2f5a977c4d9a4812"
+  },
+  {
+    "id": "itm.karnessas-binding",
+    "status": "audited",
+    "tests": [
+      "itm.karnessas-binding (5140): The Iron-Vein Seal ends an Undead's worth and powers for good",
+      "itm.karnessas-binding (5140): Immune to necrotic, Resistant to psychic",
+      "itm.karnessas-binding (5140): a Binding negates the Special Ability of an Undead within 6",
+      "itm.karnessas-binding (5140): on a Boss The Iron-Vein Seal only takes AI Steps and weakens a blow",
+      "tests/unit/audit-items-5.test.ts#itm.karnessas-binding (5140): necrotic does nothing, and psychic half",
+      "tests/unit/audit-items-5.test.ts#itm.karnessas-binding (5140): the sealed Undead has no Special Ability for the rest of the adventure, and never returns"
+    ],
+    "implementedBy": "items-5 author",
+    "auditedBy": "audit-items-5 auditor",
+    "auditedHash": "6dab4bf827295eef"
+  },
+  {
+    "id": "itm.bell-shard-charm",
+    "status": "audited",
+    "tests": [
+      "itm.bell-shard-charm (5154): an Undead waking within 12",
+      "tests/unit/audit-items-5.test.ts#itm.bell-shard-charm (5154): 12\" and not 13\", the Undead alone, and 11 leaves it Hidden"
+    ],
+    "implementedBy": "items-5 author",
+    "auditedBy": "audit-items-5 auditor",
+    "auditedHash": "3f6bf58e812a7457"
+  },
+  {
+    "id": "itm.the-iron-knell-maul",
+    "status": "audited",
+    "tests": [
+      "itm.the-iron-knell-maul (5164): 1d6 holy to Undead, and a Critical Hit stops their return",
+      "tests/unit/audit-items-5.test.ts#itm.the-iron-knell-maul (5164): a Critical Hit that fells an Undead keeps it down, and any other hit does not"
+    ],
+    "implementedBy": "items-5 author",
+    "auditedBy": "audit-items-5 auditor",
+    "auditedHash": "3b9e1207dd345008"
+  },
+  {
+    "id": "itm.the-echoing-aegis",
+    "status": "audited",
+    "tests": [
+      "itm.the-echoing-aegis (5176): 1 HP instead of 0, and every Undead is Stunned and cannot return",
+      "itm.the-echoing-aegis (5176): an attack that would not reduce you to 0 HP spends nothing",
+      "tests/unit/audit-items-5.test.ts#itm.the-echoing-aegis (5176): the whole battlefield, a Resting Undead too, and once an adventure"
+    ],
+    "implementedBy": "items-5 author",
+    "auditedBy": "audit-items-5 auditor",
+    "auditedHash": "c40dae999cdd19f6"
+  },
+  {
+    "id": "itm.the-bells-tongue",
+    "status": "tested",
+    "tests": [
+      "itm.the-bells-tongue (5189): never Frightened, and Undead within 6",
+      "itm.the-bells-tongue (5189): ringing it fells non-Boss Undead, then it is silent",
+      "itm.the-bells-tongue (5189): the Bell rings, and an Undead does not stay in play",
+      "itm.the-bells-tongue (5189): a Boss is not reduced to 0 HP, and Heard the Song does not stay",
+      "tests/unit/audit-items-5.test.ts#itm.the-bells-tongue (5189): Temporary HP do not save an Undead, and silent it protects from nothing",
+      "tests/unit/audit-items-5.test.ts#itm.the-bells-tongue (5201): once it is silent, the protection of this round is over too",
+      "tests/unit/audit-items-5.test.ts#itm.the-bells-tongue (5198): the start of the Monster Phase counts, not a later step nearer, for the round alone",
+      "tests/unit/audit-items-5.test.ts#itm.the-bells-tongue (5200): the full ring leaves the living alone, however hurt, and works on Resting Undead with a survival of their own"
+    ],
+    "implementedBy": "items-5 author",
+    "note": "Corrected by the closer: when it goes silent, the protection that it gave in this round ends too (5201). Before that, by the auditor: Temporary HP no longer save an Undead from being reduced to 0 HP."
+  }
+]

@@ -1,17 +1,19 @@
 // A battle from its first roll to its report: made from a plan, kept after every decision, opened again, and checked by playing it a
 // second time from the seed and the decisions.
-import { bindAdvice } from '../engine/advice.ts';
+import { advice, bindAdvice } from '../engine/advice.ts';
 import { engine } from '../engine/index.ts';
 import type { Batch, Query } from '../ui/session.ts';
 import type { State, StepResult } from '../engine/types.ts';
 import type { Db } from '../data/load.ts';
 import { concede, SCN, suggested } from '../scenarios/index.ts';
 import { decode, encode, type Meta } from '../save/codec.ts';
-import { localSession, type LocalSession, type Move } from '../ui/local.ts';
+import { learned, localSession, type LocalSession, type Move } from '../ui/local.ts';
 import { briefing, leaving, printedOf, roundsOf } from './brief.ts';
 import { deedsOf, type Deed } from './deeds.ts';
 import { openEngine } from './engine.ts';
 import { exits, range, risky, zones } from './ground.ts';
+import { askMoves, askPath } from '../engine/legal.ts';
+import { foresee } from './ahead.ts';
 import { optionsOf, type Plan } from './plan.ts';
 import { rivalFor, type Rival } from './rival.ts';
 
@@ -37,13 +39,19 @@ export function replay(plan: Plan, moves: readonly Move[]): State {
   for (const m of moves) s = turn(s, m).state;
   return s;
 }
+type Past = { s: State; n: number }[];
 /** Everything the player has seen so far, step by step: what the log is written from when a battle is opened again. */
-export function retold(plan: Plan, moves: readonly Move[]): Batch[] {
+export function retold(plan: Plan, moves: readonly Move[], past: Past = []): Batch[] {
   const out: Batch[] = [];
   let r = begin(plan);
   const see = (): void => { out.push({ evs: engine.filterEvents(r.events, 0), view: r.state }); };
   see();
-  for (const m of moves) { r = turn(r.state, m); see(); }
+  moves.forEach((m, n) => {
+    const s = r.state, mine = !('give' in m) && s.ask?.side === 0;
+    r = turn(s, m); see();
+    // As in the session itself: a decision can be taken back until something is learned, or somebody else decides.
+    if (mine && !learned(out[out.length - 1].evs)) past.push({ s, n }); else past.length = 0;
+  });
   return out;
 }
 /** Does the seed, with the same decisions, lead to the same battle? Null when it does, otherwise what differs. */
@@ -59,14 +67,14 @@ export function noteOf(s: State, plan: Plan): string {
   const rounds = roundsOf(plan.scenario), who = plan.mode === 'pve' ? 'against the wilds' : `against ${s.parties[1]?.name ?? 'rivals'}`;
   return s.over ? `Finished in Round ${s.round}, ${who}` : s.phase === 'setup' ? `Setup, ${who}` : `Round ${s.round}${rounds ? ` of ${rounds}` : ''}, ${who}`;
 }
-function open(o: BattleOptions, plan: Plan, first: StepResult, was: Pick<Saved, 'moves' | 'deeds'>, history?: Batch[]): Battle {
+function open(o: BattleOptions, plan: Plan, first: StepResult, was: Pick<Saved, 'moves' | 'deeds'>, history?: Batch[], past?: Past): Battle {
   const rival = o.rival ?? rivalFor(plan), name = printedOf(o.db, plan.scenario)?.name ?? 'Battle';
   let deeds: Deed[] = [...was.deeds];
   const saved = (): Saved => ({ v: 1, plan, state: x.state, moves: [...x.moves], deeds });
   let x: LocalSession;
   const kept = (s: State, moves: readonly Move[]): void => o.keep?.({ id: o.id, kind: 'battle', name, note: noteOf(s, plan), at: Date.now(), ...(s.over ? { done: true } : {}) }, { v: 1, plan, state: s, moves: [...moves], deeds });
   x = localSession(engine, {
-    id: o.id, title: name, first, moves: was.moves, extra: (now) => ({ ...bindAdvice(now), exits: (u) => exits(now(), u), range: (u, b) => range(now(), u, b), zones: () => zones(now()), risky: (u, p) => risky(now(), u, p), suggest: (a) => { const pick = suggested(a); return pick && { n: a.n, pick }; }, ...o.extra }),
+    id: o.id, title: name, first, moves: was.moves, past, extra: (now) => ({ ...bindAdvice(now), whole: (a) => advice.react(now(), a), exits: (u) => exits(now(), u), range: (u, b) => range(now(), u, b), zones: () => zones(now()), askMoves: (a) => askMoves(now(), a), askPath: (a, to, via) => askPath(now(), a, to, via), foresee: (a) => foresee(now(), a), risky: (u, p) => risky(now(), u, p), suggest: (a) => { const pick = suggested(a); return pick && { n: a.n, pick }; }, ...o.extra }),
     others: (view, ask) => rival.decide(view, ask),
     told: (evs, s) => { deeds = [...deeds.filter((d) => d.n <= s.turnNo), ...deedsOf(evs, s, s.turnNo)]; },
     brief: (view) => briefing(o.db, view, plan, deeds),
@@ -88,8 +96,8 @@ export function reopen(data: unknown, o: BattleOptions): Battle {
   if (!SCN.scenarios.has(x.plan.scenario)) throw new Error('The scenario of this battle is not in this build.');
   // A copy: the save's own objects stay as they were read.
   const state = decode<State>(encode(x.state));
-  let history: Batch[] = [];
+  let history: Batch[] = [], past: Past = [];
   // The log is told again from the seed. If the rules have changed since, the battle goes on, and its log starts here.
-  try { history = retold(x.plan, x.moves); } catch (e) { console.warn('This battle was kept by another version, so its log starts here.', e); }
-  return open(o, x.plan, { state, events: [], next: state.ask }, x, history);
+  try { history = retold(x.plan, x.moves, past); if (encode(history[history.length - 1].view) !== encode(state)) past = []; } catch (e) { console.warn('This battle was kept by another version, so its log starts here.', e); }
+  return open(o, x.plan, { state, events: [], next: state.ask }, x, history, past);
 }

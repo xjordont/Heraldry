@@ -468,7 +468,11 @@ describe('the closing audit: what was corrected, and what waited for the engine'
     for (const [id, text, x] of l) {
       const thrown = /Thrown (\d+)" \(Aura (\d+)"\)/.exec(text), t = x.target?.[0], all = JSON.stringify(x);
       if (thrown) expect([t?.t, t?.shape, t?.range, t?.los], id).toEqual(['area', { burst: Number(thrown[2]) }, Number(thrown[1]), undefined]);
+      // The Dragon Egg's Aura has a centre of its own, the marker "in an adjacent space" (4238), so 4179 does not move it to the user.
+      else if (/Place a marker in an adjacent space\b/.test(text)) expect([t?.t, all.includes('"at":"t0"')], id).toEqual(['point', true]);
       else if (/^(?!.*(Light Source|Fear|within)).*\bAura \d+"/.test(text)) expect(all, id).toMatch(/"at":"self","shape":\{"aura":\d+\},"still":true/);
+      // "You cannot be chosen as the target of" (4250, 4294) names no target of the potion: "explicit self-only wording remains self-only".
+      else if (/\bas the target of\b/.test(text)) expect(t, id).toBeUndefined();
       // "The target" without a range is the user or one adjacent ally.
       else if (/\b[Tt]he target\b/.test(text) && !/within|Range/.test(text)) expect(t, id).toMatchObject({ t: 'unit', who: 'allyOrSelf' });
     }

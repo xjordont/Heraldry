@@ -7,7 +7,7 @@ import type { ECtx } from './expr.ts';
 import { CAUSE, NEGATIVE, TAG } from './types.ts';
 import { distance, parsePlace, parseWho } from './who.ts';
 
-export interface CMod { q: QKey; path: string; name: string; if?: Fn; v: Fn | null; dice: DExpr | null; raw: string | number | undefined; type?: string; once?: Limit; /** Rule whose uses it shares when it has a limit. */ led: string; uses: Fn | null; min: Fn | null; may?: string; stack?: 'item' | 'slot' | 'none'; /** Its `if` speaks of a target, so it says nothing before there is one. */ aimed?: boolean }
+export interface CMod { q: QKey; path: string; name: string; if?: Fn; v: Fn | null; dice: DExpr | null; raw: string | number | undefined; type?: string; once?: Limit; /** Rule whose uses it shares when it has a limit. */ led: string; uses: Fn | null; min: Fn | null; may?: string; /** It adds to fixed damage too. */ fixed?: true; stack?: 'item' | 'slot' | 'none'; /** Its `if` speaks of a target, so it says nothing before there is one. */ aimed?: boolean }
 export interface CTrig { path: string; name: string; at: Hook; who: NonNullable<Trigger['who']>; within?: Fn; if?: Fn; once?: Limit; led: string; uses: Fn | null; may?: string; spec: Trigger; prog: string; /** It may end a movement (op `halt`). */ halts?: true; /** It keeps somebody above 0 HP (op `survive`), which `noRise` stops. */ undying?: true }
 export interface CReact { path: string; name: string; on: Window[]; spec: ReactSpec; if?: Fn; prog: string | null; rule: CRule; /** It would keep damage of the Source from somebody (3111). */ guards: boolean; /** What a commitment waits for. */ commit: { at: Moment[]; who?: NonNullable<Trigger['who']>; within?: Fn; if?: Fn } | null }
 export interface CAct { path: string; name: string; spec: ActSpec; if?: Fn; prog: string; ent: string }
@@ -118,8 +118,9 @@ export class Content {
   private mod(m: Mod, path: string, name: string): CMod {
     this.limits(m);
     const isDice = typeof m.v === 'string' && /(^|[^A-Za-z0-9_$.])(\d+|\))?d(\d|\()/.test(m.v);
-    const text = typeof m.v === 'string' && /^[a-zA-Z](-?[a-zA-Z ])*$/.test(m.v) && !/^(STR|DEX|INT|SPI|LVL)$/.test(m.v) && NAMED.has(m.q);
-    return { q: m.q, path, name, if: m.if ? compile(m.if) : undefined, v: m.v === undefined || text || isDice ? null : compile(m.v), dice: isDice ? dice(m.v!) : null, raw: m.v, type: m.type, once: m.once, led: m.once === 'next' ? nestOf(path) : path, uses: m.uses === undefined ? null : compile(m.uses), min: m.min === undefined ? null : compile(m.min), ...(m.may ? { may: m.may } : {}), stack: m.stack, ...(m.if && /\btgt\b/.test(m.if) ? { aimed: true } : {}) };
+    // Words that no expression has, for keys whose values are otherwise numbers.
+    const text = (m.q === 'rerollOnes' && m.v === 'all') || m.q === 'powerWall' || typeof m.v === 'string' && /^[a-zA-Z](-?[a-zA-Z ])*$/.test(m.v) && !/^(STR|DEX|INT|SPI|LVL)$/.test(m.v) && NAMED.has(m.q);
+    return { q: m.q, path, name, if: m.if ? compile(m.if) : undefined, v: m.v === undefined || text || isDice ? null : compile(m.v), dice: isDice ? dice(m.v!) : null, raw: m.v, type: m.type, once: m.once, led: m.once === 'next' ? nestOf(path) : path, uses: m.uses === undefined ? null : compile(m.uses), min: m.min === undefined ? null : compile(m.min), ...(m.may ? { may: m.may } : {}), ...(m.fixed ? { fixed: true as const } : {}), stack: m.stack, ...(m.if && /\btgt\b/.test(m.if) ? { aimed: true } : {}) };
   }
   /** An item that is part of a cost exists, and it is no part of a Reaction, whose cost may be held and given back. */
   private cost(c: Cost | undefined, react = false): void {
@@ -132,13 +133,16 @@ export class Content {
     limitOk(m.once, m.uses);
     if (m.once && !LIMITED.has(m.q) && !(m.q === 'custom' && /'init(Adv|Twice|Skip)'/.test(m.if ?? ''))) throw new Error(`"once" means nothing for ${m.q}`);
     if ((m.q === 'noAdv' || m.q === 'noDis') && m.v !== undefined) for (const w of String(m.v).split(' ')) if (!CAUSE_WORDS.has(w)) throw new Error(`${m.q}: "${w}" is no cause`);
+    if (m.q === 'powerWall') { if (m.v === undefined || m.if) throw new Error('powerWall: v is a list of Tiers, and it has no "if"'); tiersOk(String(m.v)); }
     if (m.once === 'recharge') throw new Error('Recharge is for triggers and abilities');
     if (m.min !== undefined && !FLOORS.has(m.q)) throw new Error(`"min" means nothing for ${m.q}`);
     if (m.may !== undefined && !OPTIONAL.has(m.q)) throw new Error(`"may" means nothing for ${m.q}`);
+    if (m.fixed !== undefined && (m.q !== 'dmg' || m.may !== undefined)) throw new Error('"fixed" belongs to dmg without "may"');
     if (m.q === 'size' && m.if) throw new Error('size holds as long as its grant: put the condition on the op that grants the rule');
     if (m.q === 'noSpace' && (m.if || m.v !== undefined)) throw new Error('noSpace holds always: it has no "if" and no "v"');
     if (m.q === 'gearOff' && (m.if || m.v === undefined)) throw new Error('gearOff names the equipment, and has no "if": put the condition on the op that grants the rule');
     if (m.q === 'steer' && m.v === undefined) throw new Error('steer says what the maker decides: path, targets, attacks');
+    if (ZONAL.has(m.q) && (m.v !== undefined || m.type !== undefined)) throw new Error(`${m.q} takes no "v" and no "type": its "if" says for whom`);
     if (VALUES[m.q] && m.v !== undefined) checkWords(String(m.v), VALUES[m.q]!, m.q);
     if (KINDS[m.q] && m.type !== undefined) checkWords(m.type, KINDS[m.q]!, `type of ${m.q}`);
     if (m.q === 'leash') { if (m.v === undefined) throw new Error('leash: v is the distance in inches'); if (m.type !== undefined && !/^v:\w+$/.test(m.type)) parsePlace(m.type); }
@@ -259,7 +263,7 @@ export class Content {
         if (o.bear !== undefined && typeof o.bear !== 'string') this.addRule(`${p}.bear`, ent, o.bear);
         for (const v of [o.cv, o.hp, o.av, o.light, o.single?.n, ...Object.values(o.x ?? {})]) if (v !== undefined) compile(v);
         if (o.single) { only(o.single, ['n', 'types'], 'single'); for (const t of o.single.types?.split(' ') ?? []) if (t !== 'explosion' && !DAMAGE.has(t)) throw new Error(`single: unknown type "${t}"`); }
-        if (o.terrain) { only(o.terrain, ['type', 'tags', 'h'], 'terrain of an object'); words(o.terrain.tags, TAG, 'terrain'); word(o.terrain.type, ['0', '1', '2', '3'], 'type'); }
+        if (o.terrain) { only(o.terrain, ['type', 'tags', 'h', 'powerWall'], 'terrain of an object'); tiersOk(o.terrain.powerWall); words(o.terrain.tags, TAG, 'terrain'); word(o.terrain.type, ['0', '1', '2', '3'], 'type'); }
         for (const t of o.tags ?? []) checkWords(t, ABOUT, 'tags');
         return;
       }
@@ -297,11 +301,15 @@ export class Content {
       if (o.op === 'table') o.rows.forEach((r, j) => this.addProg(`${p}.rows.${j}`, ent, r[2]));
       if ((o.op === 'grant' || o.op === 'zone' || o.op === 'coat' || o.op === 'weather' || o.op === 'remove' || o.op === 'form') && o.rule !== undefined && typeof o.rule !== 'string') this.addRule(`${p}.rule`, ent, o.rule);
       if ((o.op === 'zone' || o.op === 'weather') && typeof o.rule === 'object' && o.rule.mods?.some((m) => m.q === 'size')) throw new Error('size: only the op grant can change a Size (633)');
+      if (o.op === 'grant' && o.rule !== undefined && typeof o.rule !== 'string') for (const m of o.rule.mods ?? []) if (ZONAL.has(m.q)) throw new Error(`grant: ${m.q} belongs in the rule of a zone`);
       if (o.op === 'grant' && o.weapon !== undefined && o.weapon !== 'choose') slot(o.weapon);
       if (o.op === 'coat') { slot(o.item); if (o.until && o.until !== 'roundEnd' && o.until !== 'adventure') throw new Error(`coat: until "${String(o.until)}"`); if (o.uses !== undefined) compile(o.uses); }
-      if ((o.op === 'slide' || o.op === 'shift' || o.op === 'move') && o.dir !== undefined && !(o.op === 'slide' ? ['choose', 'random', 'last'] : ['random']).includes(o.dir)) compile(o.dir);
+      if ((o.op === 'slide' || o.op === 'push' || o.op === 'pull' || o.op === 'shift' || o.op === 'move') && o.dir !== undefined && !(o.op === 'slide' ? ['choose', 'random', 'last'] : o.op === 'push' || o.op === 'pull' ? ['random', 'last'] : ['random']).includes(o.dir)) compile(o.dir);
+      if ((o.op === 'grant' || o.op === 'zone') && o.crit !== undefined && (o.crit as unknown !== true || o.rule === undefined || (typeof o.rule !== 'string' && !JSON.stringify(o.rule).includes('"op":"damage"')))) throw new Error(`${o.op}: crit is true, or left out, and its rule deals damage`);
+      if (o.op === 'damage' && o.fixed && [o.roll, ...(o.also ?? []).map((a) => a.roll)].some((n) => dice(n).dice.length)) throw new Error('damage: a fixed amount has no dice');
       if (HOWS[o.op]) only(o, HOWS[o.op]!, o.op);
-      if (o.op === 'slide' && o.from !== undefined && o.dir !== undefined) throw new Error('slide: from and dir both name a direction');
+      if ((o.op === 'slide' || o.op === 'push' || o.op === 'pull') && [o.from, o.dir, o.op === 'slide' ? o.toward : undefined].filter((y) => y !== undefined).length > 1) throw new Error(`${o.op}: from, dir, and toward each name a direction`);
+      if (o.op === 'slide' && o.clear !== undefined && (o.clear !== true || o.toward === undefined)) throw new Error('slide: clear is true, and belongs to toward');
       if (o.op === 'attack') { if (o.free !== undefined && o.free !== true) throw new Error('attack: free is true, or left out'); how(o.how); if (o.with) compile(o.with); }
       if (o.op === 'remove') { word(o.how, REMOVE, 'remove.how'); if (o.rule !== undefined && o.how !== 'swallowed' && o.how !== 'burrowed') throw new Error(`remove: a rule belongs to swallowed and burrowed`); }
       if (o.op === 'ring') word(o.kind, ['bell', 'chime'], 'ring.kind');
@@ -346,7 +354,7 @@ export class Content {
 }
 /** Arguments of an op that name combatants, and those that may name a place as well. */
 const WHOM: Partial<Record<Op['op'], { who?: string[]; place?: string[]; /** Words of its own. */ own?: string[] }>> = {
-  push: { who: ['to'], place: ['from'] }, pull: { who: ['to'], place: ['from'] }, slide: { who: ['to'], place: ['from'] },
+  push: { who: ['to'], place: ['from'] }, pull: { who: ['to'], place: ['from'] }, slide: { who: ['to'], place: ['from', 'toward'] },
   shift: { who: ['who'], place: ['toward', 'away'] }, move: { who: ['who'], place: ['toward', 'away'] },
   teleport: { who: ['who'], place: ['of', 'to'] }, attack: { who: ['who', 'at'], own: ['choose'] }, summon: { place: ['at'], own: ['choose', 'near'] },
   wake: { who: ['who'], place: ['at'], own: ['all', 'group', 'nearest'] }, approach: { place: ['to'], own: ['guard', 'edge', 'cover'] }, strike: { who: ['at'] }, each: { who: ['of'] },
@@ -382,7 +390,7 @@ const HOWS: Partial<Record<Op['op'], string[]>> = {
   treasure: ['op', 'tier', 'mode', 'n', 'table', 'to', 'carried', 'banked', 'if'],
   item: ['op', 'to', 'e', 'n', 'take', 'qual', 'plus', 'carried', 'if'],
   place: ['op', 'who', 'at', 'where', 'if'],
-  push: ['op', 'to', 'd', 'from', 'upTo', 'if', 'collide'], pull: ['op', 'to', 'd', 'from', 'upTo', 'if', 'collide'], slide: ['op', 'to', 'd', 'dir', 'from', 'upTo', 'if', 'collide'],
+  push: ['op', 'to', 'd', 'dir', 'from', 'upTo', 'if', 'collide'], pull: ['op', 'to', 'd', 'dir', 'from', 'upTo', 'if', 'collide'], slide: ['op', 'to', 'd', 'dir', 'from', 'toward', 'clear', 'upTo', 'if', 'collide'],
   shift: ['op', 'who', 'd', 'may', 'if', 'free', 'toward', 'away', 'noReflex', 'straight', 'steps', 'must', 'through', 'clear', 'dir', 'steer'], move: ['op', 'who', 'd', 'may', 'if', 'free', 'toward', 'away', 'noReflex', 'straight', 'steps', 'must', 'through', 'clear', 'dir', 'steer'],
   each: ['op', 'of', 'do', 'if', 'own', 'share'], spring: ['op', 'at', 'r', 'as', 'if'],
   cast: ['op', 'who', 'p', 'with', 'empower', 'ap', 'nrg', 'may', 'tag', 'mods', 'if'], dispel: ['op', 'of', 'to', 'within', 'los', 'zones', 'n', 'all', 'may', 'bonus', 'with', 'if'],
@@ -421,9 +429,11 @@ const HOSTILE = ['all', 'parties', 'party', 'rival', 'none'];
 /** For whom a tally, a claim, or a limit counts (object.ts). */
 export const PER: ReadonlySet<string> = new Set(['unit', 'party', 'rival', 'object', 'round']);
 const perOk = (t: string | undefined): void => { for (const w of t?.split(' ') ?? []) if (!PER.has(w)) throw new Error(`per: unknown word "${w}". It is one of: ${[...PER].join(' ')}`); };
+/** Tiers of Powers: '1 2'. */
+function tiersOk(t: string | undefined): void { if (t !== undefined && !/^[0-3]( [0-3])*$/.test(t)) throw new Error(`powerWall: "${t}" is no list of Tiers`); }
 /** The keys of each op that lays or changes ground. */
 const GROUND: Partial<Record<Op['op'], string[]>> = {
-  zone: ['op', 'at', 'shape', 'where', 'rule', 'until', 'name', 'on', 'still', 'light', 'dark', 'dim', 'cover', 'hazard', 'veil', 'quell', 'seal', 'rim', 'terrain', 'v', 'if'], endZone: ['op', 'zone', 'at', 'if'],
+  zone: ['op', 'at', 'shape', 'where', 'rule', 'until', 'name', 'on', 'still', 'light', 'dark', 'dim', 'cover', 'hazard', 'veil', 'quell', 'seal', 'rim', 'terrain', 'v', 'crit', 'if'], endZone: ['op', 'zone', 'at', 'if'],
   area: ['op', 'at', 'shape', 'toward', 'dir', 'both', 'hits', 'where', 'tags', 'as', 'if'], pickArea: ['op', 'who', 'from', 'title', 'tags', 'as', 'if'],
   terrain: ['op', 'at', 'shape', 'where', 'whole', 'type', 'add', 'clear', 'cause', 'h', 'objects', 'until', 'name', 'if'], weather: ['op', 'rule', 'until', 'v', 'do', 'if'],
 };
@@ -439,7 +449,7 @@ function ground(o: Op, x: any): void {
   if (o.op === 'zone') {
     place(o.on, []); word(o.dark, ['normal', 'magical'], 'dark'); word(o.veil, ['through', 'opaque', 'wall'], 'veil'); word(o.quell, ['powers', 'areas'], 'quell');
     if (o.dim !== undefined) compile(o.dim);
-    if (o.terrain) { only(o.terrain, ['type', 'tags', 'clear', 'h', 'cause'], 'terrain of a zone'); words(o.terrain.tags, TAG, 'terrain'); words(o.terrain.clear, TAG, 'terrain'); words(o.terrain.cause, CAUSE, 'cause'); }
+    if (o.terrain) { only(o.terrain, ['type', 'tags', 'clear', 'h', 'cause', 'powerWall'], 'terrain of a zone'); tiersOk(o.terrain.powerWall); words(o.terrain.tags, TAG, 'terrain'); words(o.terrain.clear, TAG, 'terrain'); words(o.terrain.cause, CAUSE, 'cause'); }
     if (o.on && o.shape && !('aura' in o.shape)) throw new Error('zone: only an Aura goes with a combatant (on)');
     const goes = !!o.on || (!!x.shape && 'aura' in x.shape && !o.still && !/^(area|point|map|zone|t\d|\$.*)$/.test(o.at) && parsePlace(o.at).k === 'who');
     if (goes && (o.terrain || o.hazard || o.veil)) throw new Error('zone: terrain, a hazard, and a veil do not go with a combatant. Write still: true to lay them where they stand now');
@@ -494,7 +504,9 @@ const CAUSE_WORDS: ReadonlySet<string> = new Set([...Object.values(CAUSES), 'pus
 /** Mods whose value is a name, not a number. */
 export const NAMED: ReadonlySet<QKey> = new Set<QKey>(['resist', 'immune', 'vulnerable', 'condImmune', 'dmgType', 'ignoreResist', 'moveThrough', 'ignoreTerrain', 'ignoreHazard', 'priority', 'ignoreCover', 'noPower', 'climbFree', 'noUse', 'noGain', 'noAdv', 'noDis', 'canBlock', 'canParry', 'gearOff', 'ignoreBlind', 'hideAnywhere', 'noWeather', 'ignoreImmune', 'defNoRider', 'noLose', 'steer', 'barRx']);
 /** The words that a mod of this key takes as its type. */
-const KINDS: Partial<Record<QKey, ReadonlySet<string>>> = { noWeather: new Set(['speed', 'aim']), waive: new Set(['act', 'natural']), barred: new Set(['avoid']), forcedBy: new Set(['may']) };
+const KINDS: Partial<Record<QKey, ReadonlySet<string>>> = { noWeather: new Set(['speed', 'aim']), waive: new Set(['act', 'natural']), barred: new Set(['avoid']), forcedBy: new Set(['may']), dmgType: new Set(['all']) };
+/** They speak for the squares of a zone, so they mean nothing in a rule that somebody carries. */
+const ZONAL: ReadonlySet<QKey> = new Set<QKey>(['noPast', 'noRaze']);
 /** Those of them that take only these words. */
 const HARMS: ReadonlySet<string> = new Set([...DAMAGE, 'all']);
 const VALUES: Partial<Record<QKey, ReadonlySet<string>>> = { barRx: new Set(['all', 'damage', 'dodge', 'block', 'parry', 'reflex']), resist: HARMS, immune: HARMS, vulnerable: HARMS, ignoreResist: HARMS, ignoreImmune: HARMS, dmgType: DAMAGE, defNoRider: new Set(['all']), noLose: new Set(['ap', 'nrg']), noWeather: new Set(['all', 'ice', 'sand', 'heat', 'cold', 'thirst', 'fatigue']), ignoreTerrain: new Set(['all', 'natural', 'weather', 'ice', 'rain', 'wind', 'water', 'shallow', 'slippery', ...Object.keys(CAUSE).map((k) => `slippery-${k}`)]), gearOff: new Set(['chest', 'shield', 'hands', 'weapons', 'armour', 'wards']), ignoreBlind: new Set(['sight', 'dis', 'all']), hideAnywhere: new Set(['cover']), steer: new Set(['path', 'targets', 'attacks']) };

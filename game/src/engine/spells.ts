@@ -161,15 +161,15 @@ export function effects(x: ECtx, o: Which, to: readonly Uid[] | null, within: Ha
     out.set(e.id, e);
   };
   for (const y of s.units) {
-    if (y.at !== 'in' || (to && !to.includes(y.id)) || (within !== null && y !== me && (dist(s, me, y) > within || (o.los && !view(s, me, y).ok)))) continue;
+    if (y.at !== 'in' || (to && !to.includes(y.id)) || (within !== null && y !== me && (dist(s, me, y) > within || (o.los && !view(s, me, y, 999, false, null, x.ent).ok)))) continue;
     for (const i of y.rules) { const r = rule(i.r); if (r && timed(i.until) && fits(r.ent, r)) add({ id: `rule|${y.id}|${r.ent}|${i.fx ?? 0}|${i.own}`, ent: r.ent, name: r.name, u: y.id, by: i.own, boon: boon(s, r, y.id, i.own) }); }
     // A coating on a weapon in hand. The poison there is no effect on whoever holds it.
     y.weapons.forEach((w, n) => { const r = rule(w.coat?.r); if (r && !r.ent.startsWith('psn.') && fits(r.ent, r)) add({ id: `coat|${y.id}|${n}`, ent: r.ent, name: r.name, u: y.id, by: w.coat!.by, boon: true }); });
     for (const c of y.cond) if (words.has(c.c) || (words.has('poison') && (c.c === 'poisoned' || c.ent?.startsWith('psn.')))) add({ id: `cond|${y.id}|${c.c}`, ent: `cond.${c.c}`, name: C.name(`cond.${c.c}`), u: y.id, by: c.by, boon: false });
   }
-  if (words.has('summon')) for (const y of s.units) if (y.kind === 'summon' && y.at === 'in' && (!to || to.includes(y.id) || to.includes(Number(y.x?.own ?? -1))) && (within === null || (dist(s, me, y) <= within && !(o.los && y !== me && !view(s, me, y).ok)))) add({ id: `summon|${y.id}`, ent: String(y.x?.from ?? ''), name: y.name, u: y.id, by: Number(y.x?.own ?? -1), boon: true });
+  if (words.has('summon')) for (const y of s.units) if (y.kind === 'summon' && y.at === 'in' && (!to || to.includes(y.id) || to.includes(Number(y.x?.own ?? -1))) && (within === null || (dist(s, me, y) <= within && !(o.los && y !== me && !view(s, me, y, 999, false, null, x.ent).ok)))) add({ id: `summon|${y.id}`, ent: String(y.x?.from ?? ''), name: y.name, u: y.id, by: Number(y.x?.own ?? -1), boon: true });
   if (within === null && !o.zones) return [...out.values()];
-  const near = (cs: readonly number[]): boolean => (!to || !!o.zones) && (within === null || cs.some((q) => distTo(s, me, q) <= within && (!o.los || losToSq(s, me, q))));
+  const near = (cs: readonly number[]): boolean => (!to || !!o.zones) && (within === null || cs.some((q) => distTo(s, me, q) <= within && (!o.los || losToSq(s, me, q, 999, x.ent))));
   for (const z of s.zones) { const r = rule(z.r), ent = z.ent ?? r?.ent ?? ''; if (timed(z.until) && fits(ent, r) && near(zoneCells(s, z)) && (!to || to.some((t) => inZone(s, s.units[t], z)))) add({ id: `zone|${z.id}`, ent, name: z.name, u: -1, by: z.own, boon: false }); }
   if (to) return [...out.values()];
   for (const b of s.objs) { const r = rule(b.r ?? b.bear); if (r && !b.gone && timed(b.until) && fits(r.ent, r) && near(b.cells ?? [b.sq])) add({ id: `object|${b.id}`, ent: r.ent, name: b.name, u: -1, by: b.own ?? -1, boon: false }); }

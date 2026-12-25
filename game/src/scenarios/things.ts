@@ -58,17 +58,18 @@ function squares(r: Run, at: string, aim: { sq?: Sq } = {}): Sq[] {
   aim.sq = bodyOf(s, x).sq;
   return [freeNear(s, aim.sq)];
 }
-/** The item that the user is placing: the one in use, or the one whose rule this is, in hand before the bag. */
+/** The item that the user is placing: the one in use, or the one whose rule this is, in hand before the bag. A named shield has the rule of the mundane one that it is, too (4685). */
 function itemOf(r: Run, u: Unit): number {
   const i = r.c.names?.item as number | undefined;
   if (typeof i === 'number') return i;
-  const e = entOf(r).split('#')[0], l = u.items.map((it, k) => ({ it, k })).filter(({ it }) => it.e === e && it.q > 0);
+  const e = entOf(r).split('#')[0], l = u.items.map((it, k) => ({ it, k })).filter(({ it }) => it.q > 0 && (it.e === e || D.itemRules(it).includes(e)));
   return (l.find(({ it }) => it.slot) ?? l[0])?.k ?? -1;
 }
 const PICK_UP = 'core.take-item#act.take';
 
 /** `to`: where one that had to wait has found room. */
-function place(r: Run, o: As<'object'>, to?: Sq): void {
+function place(r: Run, p: As<'object'>, to?: Sq): void {
+  let o = p;
   const g = r.g, s = g.s, u = r.c.self >= 0 ? s.units[r.c.self] : undefined, aim: { sq?: Sq } = {}, cs = to === undefined ? squares(r, o.at ?? 'point', aim) : [to];
   if (!cs.length) return;
   // 11037: a marker or an objective without a legal space within 2" waits for the end of the next Monster Phase.
@@ -84,6 +85,9 @@ function place(r: Run, o: As<'object'>, to?: Sq): void {
     entry = it.e;
     const { slot: _, q: __, charges: ___, ...rest } = it;
     item = { ...rest, q: 1 } as unknown as Json;
+    // What the item says of itself while it stands there: Wall of the World (4726).
+    const wall = o.terrain && D.itemRules(it).flatMap((p) => C.rules.get(p)?.mods.powerWall ?? [])[0]?.raw;
+    if (wall !== undefined) o = { ...o, terrain: { ...o.terrain, powerWall: String(wall) } };
     // An item with uses has been paid for by using it.
     if (r.c.names?.item === undefined || !D.usesOf(it.e)) { it.q--; if (it.q <= 0 || it.slot) dropItem(s, u, i); }
   }
@@ -110,7 +114,7 @@ function shiftTo(r: Run, x: Obj, to: Sq): void {
   for (const i of x.body ?? []) { const q = go(s.units[i].sq); if (q >= 0) s.units[i].sq = q; }
   moved(s); touch(s);
   if (own.length) fit(r.g, x, { terrain: { ...(own[0].type !== undefined ? { type: own[0].type } : {}), ...(own[0].elev !== undefined ? { h: own[0].elev } : {}) } }, ex(r));
-  for (const p of s.patches) if (p.obj === x.id && own[0]?.addTags) p.addTags = own[0].addTags;
+  for (const p of s.patches) if (p.obj === x.id) { if (own[0]?.addTags) p.addTags = own[0].addTags; if (own[0]?.wall) p.wall = own[0].wall; }
   r.g.emit('place', { obj: x.id, sq: to, kind: x.kind, name: x.name, how: 'moved' });
 }
 /** Puts an object into somebody's hands, or an item into their bag. */

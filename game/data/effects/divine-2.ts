@@ -22,11 +22,13 @@ export default {
       do: [give('self', 'Divine Smite', { mods: [{ q: 'dmg', v: "2d6 + v('s')", type: 'holy', once: 'next', if: 'atk.melee' }] }, { s: 'SPI' })],
     },
     // A natural attack of a Monster or Summon is a weapon attack (1766), and that of a Hero in a form is not (3221).
+    // AV reduces only blunt, piercing, and slashing damage (1615), so the bonus needs no word about types: a Power may deal them beside another primary type.
+    // 'of' takes in what the zone of a Power, or its lasting effect, deals later. Scrolls are named apart from Powers wherever both are meant (4268).
     'pow.divine.circle-of-protection': {
       target: [{ t: 'area', shape: { rect: [4, 4] }, range: 12 }], harmful: false,
       do: [{
         op: 'zone', at: 'area', name: 'Circle of Protection', until: 'roundEnd',
-        rule: { mods: [{ q: 'av', v: 2, if: "ally(own, self) && (atk.ranged && (atk.weapon || atk.attack && !by.hero) || atk.power && (atk.type == 'blunt' || atk.type == 'piercing' || atk.type == 'slashing'))" }] },
+        rule: { mods: [{ q: 'av', v: 2, if: "ally(own, self) && (atk.ranged && (atk.weapon || atk.attack && !by.hero) || atk.of('power') && !atk.scroll)" }] },
       }],
     },
     'pow.divine.blinding-radiance': {
@@ -61,10 +63,11 @@ export default {
     },
     // "Passes through": it goes off on entering, a Push too. Nobody is under a wall when it is laid (R-10).
     'pow.divine.luminous-wall': {
-      target: [{ t: 'area', shape: { wall: 6 }, range: 18 }],
+      target: [{ t: 'area', shape: { wall: 6 }, range: 18 }], crit: 'damage',
       do: [{
-        op: 'zone', at: 'area', name: 'Luminous Wall', veil: 'through', until: 'roundEnd',
-        rule: { on: [{ at: 'enters', who: 'enemy', once: 'adventure', do: [{ op: 'damage', to: 'self', roll: '1d6 + own.SPI', type: 'holy' }] }] },
+        op: 'zone', at: 'area', name: 'Luminous Wall', veil: 'through', until: 'roundEnd', v: { die: "n('critDie')" },
+        // The die of a Critical Cast joins the first of these damage rolls, and no other (5324).
+        rule: { on: [{ at: 'enters', who: 'enemy', once: 'adventure', do: [{ op: 'custom', fn: 'divine2.zoneDie' }, { op: 'damage', to: 'self', roll: "(1 + n('die'))d6 + own.SPI", type: 'holy' }] }] },
       }],
     },
     'pow.divine.guardian-angel': {

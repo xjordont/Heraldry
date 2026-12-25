@@ -28,6 +28,8 @@ export function player(name: string, seed: number, tell?: (nodes: number) => voi
   return (s, q) => { const t = think(viewFor(s, q.side), q, { level: level as Level, seed, way: one ? { first: one as Style, ...(two ? { second: two as Style } : {}) } : null, skill }); tell?.(t.nodes); return t.decision; };
 }
 const arg = (k: string, d: string): string => { const i = process.argv.indexOf(`--${k}`); return i < 0 ? d : process.argv[i + 1]; };
+/** Milliseconds of work, which a busy computer does not stretch as it does the clock. */
+const cpu = (): number => { const c = process.cpuUsage(); return (c.user + c.system) / 1000; };
 const rows = (f: string): Row[] => (existsSync(f) ? readFileSync(f, 'utf8').split('\n').filter(Boolean).map((x) => JSON.parse(x) as Row) : []);
 
 /** The share of A with its 95% interval, from the results of whole pairs. */
@@ -54,7 +56,7 @@ async function shard(a: string, b: string, file: string, i: number, n: number): 
     if (performance.now() > until) return;
     const ms: [number, number] = [0, 0], asks: [number, number] = [0, 0], nodes: [number, number] = [0, 0], two = [a, b].map((x, j) => player(x, seed * 7919 + j, (y) => { nodes[j] += y; }));
     let end: State | null = null;
-    const r = play(db, { seed, scenario, size }, { every: 1000, bot: (s, q, pick) => { const j = q.side ^ flip, t = performance.now(), d = two[j](s, q, pick); if (q.point === 'act' || q.point === 'activate') { ms[j] += performance.now() - t; asks[j]++; } return d; }, see: (_s, _d, x) => { if (x.over) end = x; } }), o = (end as State | null)?.over;
+    const r = play(db, { seed, scenario, size }, { every: 1000, bot: (s, q, pick) => { const j = q.side ^ flip, t = cpu(), d = two[j](s, q, pick); if (q.point === 'act' || q.point === 'activate') { ms[j] += cpu() - t; asks[j]++; } return d; }, see: (_s, _d, x) => { if (x.over) end = x; } }), o = (end as State | null)?.over;
     const row: Row = { a, b, seed, size, flip, scenario, w: r.winner === -1 || r.winner === undefined ? 0.5 : r.winner === flip ? 1 : 0, coins: o ? [o.coins[flip], o.coins[1 - flip]] : [0, 0], rounds: r.rounds, ms: r.ms, think: [Math.round(ms[0]), Math.round(ms[1])], asks, nodes, ...(r.bad ? { bad: r.bad.join(' | ').slice(0, 600) } : {}) };
     appendFileSync(file, `${JSON.stringify(row)}\n`);
   }

@@ -1,603 +1,77 @@
 [
-  {
-    "id": "mon.lizardfolk-shaman",
-    "status": "tested",
-    "tests": [
-      "mon.lizardfolk-shaman (9905)"
-    ],
-    "implementedBy": "monsters-13 author"
-  },
-  {
-    "id": "mon.lizardfolk-shaman.bog-blessing",
-    "status": "tested",
-    "tests": [
-      "mon.lizardfolk-shaman.bog-blessing (9914)"
-    ],
-    "implementedBy": "monsters-13 author",
-    "ruling": "\"Allied Lizardfolk\" is another than the Shaman (461)."
-  },
-  {
-    "id": "mon.lizardfolk-shaman.staff",
-    "status": "tested",
-    "tests": [
-      "mon.lizardfolk-shaman.staff (9917)"
-    ],
-    "implementedBy": "monsters-13 author"
-  },
-  {
-    "id": "mon.lizardfolk-shaman.spirit-bolt",
-    "status": "tested",
-    "tests": [
-      "mon.lizardfolk-shaman.spirit-bolt (9918)"
-    ],
-    "implementedBy": "monsters-13 author"
-  },
-  {
-    "id": "mon.lizardfolk-shaman.swim",
-    "status": "tested",
-    "tests": [
-      "mon.lizardfolk-shaman.swim (9921)"
-    ],
-    "implementedBy": "monsters-13 author"
-  },
-  {
-    "id": "mon.lizardfolk-shaman.amphibious",
-    "status": "tested",
-    "tests": [
-      "mon.lizardfolk-shaman.amphibious (9922)"
-    ],
-    "implementedBy": "monsters-13 author"
-  },
-  {
-    "id": "mon.miasma-serpent",
-    "status": "tested",
-    "tests": [
-      "mon.miasma-serpent (9924)"
-    ],
-    "implementedBy": "monsters-13 author"
-  },
-  {
-    "id": "mon.miasma-serpent.miasma-cloud",
-    "status": "tested",
-    "tests": [
-      "mon.miasma-serpent.miasma-cloud (9933)"
-    ],
-    "implementedBy": "monsters-13 author"
-  },
-  {
-    "id": "mon.miasma-serpent.venomous-bite",
-    "status": "tested",
-    "tests": [
-      "mon.miasma-serpent.venomous-bite (9936)"
-    ],
-    "implementedBy": "monsters-13 author"
-  },
-  {
-    "id": "mon.miasma-serpent.beast",
-    "status": "tested",
-    "tests": [
-      "mon.miasma-serpent.beast (9939)"
-    ],
-    "implementedBy": "monsters-13 author"
-  },
-  {
-    "id": "mon.miasma-serpent.swim",
-    "status": "tested",
-    "tests": [
-      "mon.miasma-serpent.swim (9940)"
-    ],
-    "implementedBy": "monsters-13 author"
-  },
-  {
-    "id": "mon.miasma-serpent.amphibious",
-    "status": "tested",
-    "tests": [
-      "mon.miasma-serpent.amphibious (9941)"
-    ],
-    "implementedBy": "monsters-13 author"
-  },
-  {
-    "id": "mon.miasma-serpent.lethal-venom",
-    "status": "tested",
-    "tests": [
-      "mon.miasma-serpent.lethal-venom (9942)"
-    ],
-    "implementedBy": "monsters-13 author"
-  },
-  {
-    "id": "mon.miasma-serpent.tremorsense",
-    "status": "tested",
-    "tests": [
-      "mon.miasma-serpent.tremorsense (9943)"
-    ],
-    "implementedBy": "monsters-13 author"
-  },
-  {
-    "id": "mon.miasma-serpent.resistant",
-    "status": "tested",
-    "tests": [
-      "mon.miasma-serpent.resistant (9944)"
-    ],
-    "implementedBy": "monsters-13 author"
-  },
-  {
-    "id": "mon.swamp-naga",
-    "status": "tested",
-    "tests": [
-      "mon.swamp-naga (9946)"
-    ],
-    "implementedBy": "monsters-13 author"
-  },
-  {
-    "id": "mon.swamp-naga.hexscale",
-    "status": "tested",
-    "tests": [
-      "mon.swamp-naga.hexscale (9955)"
-    ],
-    "implementedBy": "monsters-13 author"
-  },
-  {
-    "id": "mon.swamp-naga.constricting-coils",
-    "status": "tested",
-    "tests": [
-      "mon.swamp-naga.constricting-coils (9958)"
-    ],
-    "implementedBy": "monsters-13 author"
-  },
-  {
-    "id": "mon.swamp-naga.venom-spit",
-    "status": "tested",
-    "tests": [
-      "mon.swamp-naga.venom-spit (9959)"
-    ],
-    "implementedBy": "monsters-13 author"
-  },
-  {
-    "id": "mon.swamp-naga.swim",
-    "status": "tested",
-    "tests": [
-      "mon.swamp-naga.swim (9962)"
-    ],
-    "implementedBy": "monsters-13 author"
-  },
-  {
-    "id": "mon.swamp-naga.amphibious",
-    "status": "tested",
-    "tests": [
-      "mon.swamp-naga.amphibious (9963)"
-    ],
-    "implementedBy": "monsters-13 author"
-  },
-  {
-    "id": "mon.swamp-naga.tremorsense",
-    "status": "tested",
-    "tests": [
-      "mon.swamp-naga.tremorsense (9964)"
-    ],
-    "implementedBy": "monsters-13 author"
-  },
-  {
-    "id": "mon.giant-constrictor",
-    "status": "tested",
-    "tests": [
-      "mon.giant-constrictor (9966)"
-    ],
-    "implementedBy": "monsters-13 author"
-  },
-  {
-    "id": "mon.giant-constrictor.multi-attack",
-    "status": "tested",
-    "tests": [
-      "mon.giant-constrictor.multi-attack (9975)"
-    ],
-    "implementedBy": "monsters-13 author"
-  },
-  {
-    "id": "mon.giant-constrictor.bite",
-    "status": "tested",
-    "tests": [
-      "mon.giant-constrictor.bite (9976)"
-    ],
-    "implementedBy": "monsters-13 author"
-  },
-  {
-    "id": "mon.giant-constrictor.constrict",
-    "status": "tested",
-    "tests": [
-      "mon.giant-constrictor.constrict (9977)"
-    ],
-    "implementedBy": "monsters-13 author"
-  },
-  {
-    "id": "mon.giant-constrictor.beast",
-    "status": "tested",
-    "tests": [
-      "mon.giant-constrictor.beast (9980)"
-    ],
-    "implementedBy": "monsters-13 author"
-  },
-  {
-    "id": "mon.giant-constrictor.swim",
-    "status": "tested",
-    "tests": [
-      "mon.giant-constrictor.swim (9981)"
-    ],
-    "implementedBy": "monsters-13 author"
-  },
-  {
-    "id": "mon.giant-constrictor.amphibious",
-    "status": "tested",
-    "tests": [
-      "mon.giant-constrictor.amphibious (9982)"
-    ],
-    "implementedBy": "monsters-13 author"
-  },
-  {
-    "id": "mon.giant-constrictor.crushing-coils",
-    "status": "tested",
-    "tests": [
-      "mon.giant-constrictor.crushing-coils (9983)"
-    ],
-    "implementedBy": "monsters-13 author"
-  },
-  {
-    "id": "mon.giant-constrictor.tremorsense",
-    "status": "tested",
-    "tests": [
-      "mon.giant-constrictor.tremorsense (9984)"
-    ],
-    "implementedBy": "monsters-13 author"
-  },
-  {
-    "id": "mon.shambling-mound",
-    "status": "tested",
-    "tests": [
-      "mon.shambling-mound (9986)"
-    ],
-    "implementedBy": "monsters-13 author"
-  },
-  {
-    "id": "mon.shambling-mound.multi-attack",
-    "status": "tested",
-    "tests": [
-      "mon.shambling-mound.multi-attack (9995)"
-    ],
-    "implementedBy": "monsters-13 author"
-  },
-  {
-    "id": "mon.shambling-mound.slam",
-    "status": "tested",
-    "tests": [
-      "mon.shambling-mound.slam (9996)"
-    ],
-    "implementedBy": "monsters-13 author"
-  },
-  {
-    "id": "mon.shambling-mound.swim",
-    "status": "tested",
-    "tests": [
-      "mon.shambling-mound.swim (9999)"
-    ],
-    "implementedBy": "monsters-13 author"
-  },
-  {
-    "id": "mon.shambling-mound.plant",
-    "status": "tested",
-    "tests": [
-      "mon.shambling-mound.plant (10000)"
-    ],
-    "implementedBy": "monsters-13 author"
-  },
-  {
-    "id": "mon.shambling-mound.engulf",
-    "status": "tested",
-    "tests": [
-      "mon.shambling-mound.engulf (10001)"
-    ],
-    "implementedBy": "monsters-13 author"
-  },
-  {
-    "id": "mon.shambling-mound.resistant",
-    "status": "tested",
-    "tests": [
-      "mon.shambling-mound.resistant (10002)"
-    ],
-    "implementedBy": "monsters-13 author"
-  },
-  {
-    "id": "mon.shambling-mound.immune",
-    "status": "tested",
-    "tests": [
-      "mon.shambling-mound.immune (10003)"
-    ],
-    "implementedBy": "monsters-13 author"
-  },
-  {
-    "id": "mon.shambling-mound.vulnerable",
-    "status": "tested",
-    "tests": [
-      "mon.shambling-mound.vulnerable (10004)"
-    ],
-    "implementedBy": "monsters-13 author"
-  },
-  {
-    "id": "mon.shambling-mound.tremorsense",
-    "status": "tested",
-    "tests": [
-      "mon.shambling-mound.tremorsense (10005)"
-    ],
-    "implementedBy": "monsters-13 author"
-  },
-  {
-    "id": "mon.swamp-hag",
-    "status": "tested",
-    "tests": [
-      "mon.swamp-hag (10007)"
-    ],
-    "implementedBy": "monsters-13 author"
-  },
-  {
-    "id": "mon.swamp-hag.bog-curse",
-    "status": "tested",
-    "tests": [
-      "mon.swamp-hag.bog-curse (10016)"
-    ],
-    "implementedBy": "monsters-13 author"
-  },
-  {
-    "id": "mon.swamp-hag.ethereal-step",
-    "status": "tested",
-    "tests": [
-      "mon.swamp-hag.ethereal-step (10017)"
-    ],
-    "implementedBy": "monsters-13 author"
-  },
-  {
-    "id": "mon.swamp-hag.claws",
-    "status": "tested",
-    "tests": [
-      "mon.swamp-hag.claws (10020)"
-    ],
-    "implementedBy": "monsters-13 author"
-  },
-  {
-    "id": "mon.swamp-hag.swim",
-    "status": "tested",
-    "tests": [
-      "mon.swamp-hag.swim (10023)"
-    ],
-    "implementedBy": "monsters-13 author"
-  },
-  {
-    "id": "mon.swamp-hag.amphibious",
-    "status": "tested",
-    "tests": [
-      "mon.swamp-hag.amphibious (10024)"
-    ],
-    "implementedBy": "monsters-13 author"
-  },
-  {
-    "id": "mon.banshee",
-    "status": "tested",
-    "tests": [
-      "mon.banshee (10026)"
-    ],
-    "implementedBy": "monsters-13 author"
-  },
-  {
-    "id": "mon.banshee.death-keen",
-    "status": "tested",
-    "tests": [
-      "mon.banshee.death-keen (10035)"
-    ],
-    "implementedBy": "monsters-13 author"
-  },
-  {
-    "id": "mon.banshee.wailing-touch",
-    "status": "tested",
-    "tests": [
-      "mon.banshee.wailing-touch (10038)"
-    ],
-    "implementedBy": "monsters-13 author"
-  },
-  {
-    "id": "mon.banshee.fly",
-    "status": "tested",
-    "tests": [
-      "mon.banshee.fly (10041)"
-    ],
-    "implementedBy": "monsters-13 author"
-  },
-  {
-    "id": "mon.banshee.undead",
-    "status": "tested",
-    "tests": [
-      "mon.banshee.undead (10042)"
-    ],
-    "implementedBy": "monsters-13 author"
-  },
-  {
-    "id": "mon.banshee.incorporeal",
-    "status": "tested",
-    "tests": [
-      "mon.banshee.incorporeal (10043)"
-    ],
-    "implementedBy": "monsters-13 author"
-  },
-  {
-    "id": "mon.banshee.immune",
-    "status": "tested",
-    "tests": [
-      "mon.banshee.immune (10044)"
-    ],
-    "implementedBy": "monsters-13 author"
-  },
-  {
-    "id": "mon.banshee.vulnerable",
-    "status": "tested",
-    "tests": [
-      "mon.banshee.vulnerable (10045)"
-    ],
-    "implementedBy": "monsters-13 author"
-  },
-  {
-    "id": "mon.banshee.darkvision",
-    "status": "tested",
-    "tests": [
-      "mon.banshee.darkvision (10046)"
-    ],
-    "implementedBy": "monsters-13 author"
-  },
-  {
-    "id": "mon.swamp-troll",
-    "status": "tested",
-    "tests": [
-      "mon.swamp-troll (10048)"
-    ],
-    "implementedBy": "monsters-13 author"
-  },
-  {
-    "id": "mon.swamp-troll.multi-attack",
-    "status": "tested",
-    "tests": [
-      "mon.swamp-troll.multi-attack (10057)"
-    ],
-    "implementedBy": "monsters-13 author"
-  },
-  {
-    "id": "mon.swamp-troll.rending-claws",
-    "status": "tested",
-    "tests": [
-      "mon.swamp-troll.rending-claws (10058)"
-    ],
-    "implementedBy": "monsters-13 author"
-  },
-  {
-    "id": "mon.swamp-troll.bite",
-    "status": "tested",
-    "tests": [
-      "mon.swamp-troll.bite (10059)"
-    ],
-    "implementedBy": "monsters-13 author"
-  },
-  {
-    "id": "mon.swamp-troll.swim",
-    "status": "tested",
-    "tests": [
-      "mon.swamp-troll.swim (10062)"
-    ],
-    "implementedBy": "monsters-13 author"
-  },
-  {
-    "id": "mon.swamp-troll.amphibious",
-    "status": "tested",
-    "tests": [
-      "mon.swamp-troll.amphibious (10063)"
-    ],
-    "implementedBy": "monsters-13 author"
-  },
-  {
-    "id": "mon.swamp-troll.rend",
-    "status": "tested",
-    "tests": [
-      "mon.swamp-troll.rend (10064)"
-    ],
-    "implementedBy": "monsters-13 author"
-  },
-  {
-    "id": "mon.swamp-troll.regenerate",
-    "status": "tested",
-    "tests": [
-      "mon.swamp-troll.regenerate (10065)"
-    ],
-    "implementedBy": "monsters-13 author"
-  },
-  {
-    "id": "mon.swamp-troll.vulnerable",
-    "status": "tested",
-    "tests": [
-      "mon.swamp-troll.vulnerable (10066)"
-    ],
-    "implementedBy": "monsters-13 author"
-  },
-  {
-    "id": "mon.swamp-troll.resistant",
-    "status": "tested",
-    "tests": [
-      "mon.swamp-troll.resistant (10067)"
-    ],
-    "implementedBy": "monsters-13 author"
-  },
-  {
-    "id": "mon.hydra",
-    "status": "tested",
-    "tests": [
-      "mon.hydra (10069)"
-    ],
-    "implementedBy": "monsters-13 author"
-  },
-  {
-    "id": "mon.hydra.multi-attack",
-    "status": "tested",
-    "tests": [
-      "mon.hydra.multi-attack (10078)"
-    ],
-    "implementedBy": "monsters-13 author"
-  },
-  {
-    "id": "mon.hydra.bite",
-    "status": "tested",
-    "tests": [
-      "mon.hydra.bite (10079)"
-    ],
-    "implementedBy": "monsters-13 author"
-  },
-  {
-    "id": "mon.hydra.swim",
-    "status": "tested",
-    "tests": [
-      "mon.hydra.swim (10082)"
-    ],
-    "implementedBy": "monsters-13 author"
-  },
-  {
-    "id": "mon.hydra.amphibious",
-    "status": "tested",
-    "tests": [
-      "mon.hydra.amphibious (10083)"
-    ],
-    "implementedBy": "monsters-13 author"
-  },
-  {
-    "id": "mon.hydra.many-headed",
-    "status": "tested",
-    "tests": [
-      "mon.hydra.many-headed (10084)"
-    ],
-    "implementedBy": "monsters-13 author"
-  },
-  {
-    "id": "mon.hydra.many-headed-snap",
-    "status": "tested",
-    "tests": [
-      "mon.hydra.many-headed-snap (10085)"
-    ],
-    "implementedBy": "monsters-13 author"
-  },
-  {
-    "id": "mon.hydra.immune",
-    "status": "tested",
-    "tests": [
-      "mon.hydra.immune (10086)"
-    ],
-    "implementedBy": "monsters-13 author"
-  },
-  {
-    "id": "mon.hydra.vulnerable",
-    "status": "tested",
-    "tests": [
-      "mon.hydra.vulnerable (10087)"
-    ],
-    "implementedBy": "monsters-13 author"
-  }
+{"id": "mon.lizardfolk-shaman", "status": "audited", "tests": ["mon.lizardfolk-shaman (9905)", "tests/unit/audit-monsters-13.test.ts#audit mon.lizardfolk-shaman (9905): the whole profile"], "implementedBy": "monsters-13 author", "auditedBy": "audit-monsters-13", "auditedHash": "1b0ddf23ac41fb5a"},
+{"id": "mon.lizardfolk-shaman.bog-blessing", "status": "audited", "tests": ["mon.lizardfolk-shaman.bog-blessing (9914)", "tests/unit/audit-monsters-13.test.ts#audit mon.lizardfolk-shaman.bog-blessing (9914): the most HP missing, not the lowest HP; up to Max HP and no more; no attack although an enemy is adjacent", "tests/unit/audit-monsters-13.test.ts#audit mon.lizardfolk-shaman.bog-blessing (9914): 6\" and not 7\", through a wall (healing asks for no LOS)", "tests/unit/audit-monsters-13.test.ts#audit mon.lizardfolk-shaman.bog-blessing (9914): two missing as much: one of them, at random", "tests/unit/audit-monsters-13.test.ts#audit mon.lizardfolk-shaman.bog-blessing (9914): the nearest whom they see, not an Invisible one nearer by, and they do not move"], "implementedBy": "monsters-13 author", "ruling": "\"Allied Lizardfolk\" is another than the Shaman (461).", "auditedBy": "audit-monsters-13", "auditedHash": "a7198b6e7fc780ca"},
+{"id": "mon.lizardfolk-shaman.staff", "status": "audited", "tests": ["mon.lizardfolk-shaman.staff (9917)", "tests/unit/audit-monsters-13.test.ts#audit mon.lizardfolk-shaman.staff (9917): it is melee, and next to an enemy the step still throws the Spirit Bolt"], "implementedBy": "monsters-13 author", "auditedBy": "audit-monsters-13", "auditedHash": "e8814a48c92ac2f7"},
+{"id": "mon.lizardfolk-shaman.spirit-bolt", "status": "audited", "tests": ["mon.lizardfolk-shaman.spirit-bolt (9918)", "tests/unit/audit-monsters-13.test.ts#audit mon.lizardfolk-shaman.spirit-bolt (9918): AV does nothing against lightning"], "implementedBy": "monsters-13 author", "auditedBy": "audit-monsters-13", "auditedHash": "88eaab231ed54ce0"},
+{"id": "mon.lizardfolk-shaman.swim", "status": "audited", "tests": ["mon.lizardfolk-shaman.swim (9921)", "tests/unit/audit-monsters-13.test.ts#audit mon.lizardfolk-shaman.swim (9921) and mon.lizardfolk-shaman.amphibious (9922): 5\" of Deep Water, and no Disadvantage in it"], "implementedBy": "monsters-13 author", "auditedBy": "audit-monsters-13", "auditedHash": "e609bf42aed41c0e"},
+{"id": "mon.lizardfolk-shaman.amphibious", "status": "audited", "tests": ["mon.lizardfolk-shaman.amphibious (9922)", "tests/unit/audit-monsters-13.test.ts#audit mon.lizardfolk-shaman.swim (9921) and mon.lizardfolk-shaman.amphibious (9922): 5\" of Deep Water, and no Disadvantage in it"], "implementedBy": "monsters-13 author", "auditedBy": "audit-monsters-13", "auditedHash": "aa18efd85fef4678"},
+{"id": "mon.miasma-serpent", "status": "audited", "tests": ["mon.miasma-serpent (9924)", "tests/unit/audit-monsters-13.test.ts#audit mon.miasma-serpent (9924): the whole profile"], "implementedBy": "monsters-13 author", "auditedBy": "audit-monsters-13", "auditedHash": "8ee7c93ef9fffc92"},
+{"id": "mon.miasma-serpent.miasma-cloud", "status": "audited", "tests": ["mon.miasma-serpent.miasma-cloud (9933)", "tests/unit/audit-monsters-13.test.ts#audit mon.miasma-serpent.miasma-cloud (9933): 3\" and not 4\", the start and not the end of an activation, no Monster, and again for whoever starts there again", "tests/unit/audit-monsters-13.test.ts#audit mon.miasma-serpent.miasma-cloud (9933): it lasts over the end of the round, and a new roll of 4+ lays a new one in its place"], "implementedBy": "monsters-13 author", "auditedBy": "audit-monsters-13", "auditedHash": "a756201f2984a3ba"},
+{"id": "mon.miasma-serpent.venomous-bite", "status": "audited", "tests": ["mon.miasma-serpent.venomous-bite (9936)", "tests/unit/audit-monsters-13.test.ts#audit mon.miasma-serpent.venomous-bite (9936): piercing, stopped by AV"], "implementedBy": "monsters-13 author", "auditedBy": "audit-monsters-13", "auditedHash": "2899e6fa67c1d702"},
+{"id": "mon.miasma-serpent.beast", "status": "audited", "tests": ["mon.miasma-serpent.beast (9939)", "tests/unit/audit-monsters-13.test.ts#audit mon.miasma-serpent.beast (9939) and mon.giant-constrictor.beast (9980): natural animals, and the others of the batch are not"], "implementedBy": "monsters-13 author", "auditedBy": "audit-monsters-13", "auditedHash": "ed59bde1719b1c51"},
+{"id": "mon.miasma-serpent.swim", "status": "audited", "tests": ["mon.miasma-serpent.swim (9940)", "tests/unit/audit-monsters-13.test.ts#audit mon.miasma-serpent.swim (9940) and mon.miasma-serpent.amphibious (9941): 6\" of Deep Water, not 5\", and no Disadvantage in it"], "implementedBy": "monsters-13 author", "auditedBy": "audit-monsters-13", "auditedHash": "277b848afce70764"},
+{"id": "mon.miasma-serpent.amphibious", "status": "audited", "tests": ["mon.miasma-serpent.amphibious (9941)", "tests/unit/audit-monsters-13.test.ts#audit mon.miasma-serpent.swim (9940) and mon.miasma-serpent.amphibious (9941): 6\" of Deep Water, not 5\", and no Disadvantage in it"], "implementedBy": "monsters-13 author", "auditedBy": "audit-monsters-13", "auditedHash": "aa18efd85fef4678"},
+{"id": "mon.miasma-serpent.lethal-venom", "status": "audited", "tests": ["mon.miasma-serpent.lethal-venom (9942)", "tests/unit/audit-monsters-13.test.ts#audit mon.miasma-serpent.lethal-venom (9942): whoever is Immune to Poisoned is only hurt"], "implementedBy": "monsters-13 author", "auditedBy": "audit-monsters-13", "auditedHash": "da8db736ce1988b2"},
+{"id": "mon.miasma-serpent.tremorsense", "status": "audited", "tests": ["mon.miasma-serpent.tremorsense (9943)", "tests/unit/audit-monsters-13.test.ts#audit mon.miasma-serpent.tremorsense (9943), mon.swamp-naga.tremorsense (9964), mon.giant-constrictor.tremorsense (9984), mon.shambling-mound.tremorsense (10005): an Invisible enemy at 9\" and not at 10\""], "implementedBy": "monsters-13 author", "auditedBy": "audit-monsters-13", "auditedHash": "54fe0a05c3e08042"},
+{"id": "mon.miasma-serpent.resistant", "status": "audited", "tests": ["mon.miasma-serpent.resistant (9944)", "tests/unit/audit-monsters-13.test.ts#audit mon.miasma-serpent.resistant (9944): 5 poison damage becomes 2, and the condition is not barred"], "implementedBy": "monsters-13 author", "auditedBy": "audit-monsters-13", "auditedHash": "557573685082f610"},
+{"id": "mon.swamp-naga", "status": "audited", "tests": ["mon.swamp-naga (9946)", "tests/unit/audit-monsters-13.test.ts#audit mon.swamp-naga (9946): the whole profile"], "implementedBy": "monsters-13 author", "auditedBy": "audit-monsters-13", "auditedHash": "5c80dab50222742f"},
+{"id": "mon.swamp-naga.hexscale", "status": "audited", "tests": ["mon.swamp-naga.hexscale (9955)", "tests/unit/audit-monsters-13.test.ts#audit mon.swamp-naga.hexscale (9955): an Invisible enemy within the Tremorsense is a visible one (7771), and the nearest", "tests/unit/audit-monsters-13.test.ts#audit mon.swamp-naga.hexscale (9955): 10\" from the edge of a Large body and not 11\"", "tests/unit/audit-monsters-13.test.ts#audit mon.swamp-naga.hexscale (9955): the nearest, though another has less HP"], "implementedBy": "monsters-13 author", "auditedBy": "audit-monsters-13", "auditedHash": "d7bf8ad6e2426d9b"},
+{"id": "mon.swamp-naga.constricting-coils", "status": "audited", "tests": ["mon.swamp-naga.constricting-coils (9958)", "tests/unit/audit-monsters-13.test.ts#audit mon.swamp-naga.constricting-coils (9958): without damage no Check"], "implementedBy": "monsters-13 author", "auditedBy": "audit-monsters-13", "auditedHash": "0d784cef1831b248"},
+{"id": "mon.swamp-naga.venom-spit", "status": "audited", "tests": ["mon.swamp-naga.venom-spit (9959)", "tests/unit/audit-monsters-13.test.ts#audit mon.swamp-naga.venom-spit (9959): poison, which AV does not stop"], "implementedBy": "monsters-13 author", "auditedBy": "audit-monsters-13", "auditedHash": "6523fe3ea32b434e"},
+{"id": "mon.swamp-naga.swim", "status": "audited", "tests": ["mon.swamp-naga.swim (9962)", "tests/unit/audit-monsters-13.test.ts#audit mon.swamp-naga.swim (9962) and mon.swamp-naga.amphibious (9963): 6\" of Deep Water with a Large body, and no Disadvantage in it"], "implementedBy": "monsters-13 author", "auditedBy": "audit-monsters-13", "auditedHash": "277b848afce70764"},
+{"id": "mon.swamp-naga.amphibious", "status": "audited", "tests": ["mon.swamp-naga.amphibious (9963)", "tests/unit/audit-monsters-13.test.ts#audit mon.swamp-naga.swim (9962) and mon.swamp-naga.amphibious (9963): 6\" of Deep Water with a Large body, and no Disadvantage in it"], "implementedBy": "monsters-13 author", "auditedBy": "audit-monsters-13", "auditedHash": "aa18efd85fef4678"},
+{"id": "mon.swamp-naga.tremorsense", "status": "audited", "tests": ["mon.swamp-naga.tremorsense (9964)", "tests/unit/audit-monsters-13.test.ts#audit mon.miasma-serpent.tremorsense (9943), mon.swamp-naga.tremorsense (9964), mon.giant-constrictor.tremorsense (9984), mon.shambling-mound.tremorsense (10005): an Invisible enemy at 9\" and not at 10\""], "implementedBy": "monsters-13 author", "auditedBy": "audit-monsters-13", "auditedHash": "54fe0a05c3e08042"},
+{"id": "mon.giant-constrictor", "status": "audited", "tests": ["mon.giant-constrictor (9966)", "tests/unit/audit-monsters-13.test.ts#audit mon.giant-constrictor (9966): the whole profile"], "implementedBy": "monsters-13 author", "auditedBy": "audit-monsters-13", "auditedHash": "a2cc01cb44fd55ae"},
+{"id": "mon.giant-constrictor.multi-attack", "status": "audited", "tests": ["mon.giant-constrictor.multi-attack (9975)", "tests/unit/audit-monsters-13.test.ts#audit mon.giant-constrictor.multi-attack (9975): when the Bite fells one, the Constrict goes to the next"], "implementedBy": "monsters-13 author", "auditedBy": "audit-monsters-13", "auditedHash": "22ba97fd52ab79d4"},
+{"id": "mon.giant-constrictor.bite", "status": "audited", "tests": ["mon.giant-constrictor.bite (9976)", "tests/unit/audit-monsters-13.test.ts#audit mon.giant-constrictor.bite (9976): AV stops piercing, and the Bite holds nobody"], "implementedBy": "monsters-13 author", "auditedBy": "audit-monsters-13", "auditedHash": "f417a3ee670e871e"},
+{"id": "mon.giant-constrictor.constrict", "status": "audited", "tests": ["mon.giant-constrictor.constrict (9977)", "tests/unit/audit-monsters-13.test.ts#audit mon.giant-constrictor.constrict (9977): held until the round ends, over the end of the activation, and a pass is free"], "implementedBy": "monsters-13 author", "auditedBy": "audit-monsters-13", "auditedHash": "6965e9e4a9d9e1a9"},
+{"id": "mon.giant-constrictor.beast", "status": "audited", "tests": ["mon.giant-constrictor.beast (9980)", "tests/unit/audit-monsters-13.test.ts#audit mon.miasma-serpent.beast (9939) and mon.giant-constrictor.beast (9980): natural animals, and the others of the batch are not"], "implementedBy": "monsters-13 author", "auditedBy": "audit-monsters-13", "auditedHash": "ed59bde1719b1c51"},
+{"id": "mon.giant-constrictor.swim", "status": "audited", "tests": ["mon.giant-constrictor.swim (9981)", "tests/unit/audit-monsters-13.test.ts#audit mon.giant-constrictor.swim (9981) and mon.giant-constrictor.amphibious (9982): 7\" of Deep Water, not 5\", and no Disadvantage in it"], "implementedBy": "monsters-13 author", "auditedBy": "audit-monsters-13", "auditedHash": "b676d49503511ece"},
+{"id": "mon.giant-constrictor.amphibious", "status": "audited", "tests": ["mon.giant-constrictor.amphibious (9982)", "tests/unit/audit-monsters-13.test.ts#audit mon.giant-constrictor.swim (9981) and mon.giant-constrictor.amphibious (9982): 7\" of Deep Water, not 5\", and no Disadvantage in it"], "implementedBy": "monsters-13 author", "auditedBy": "audit-monsters-13", "auditedHash": "aa18efd85fef4678"},
+{"id": "mon.giant-constrictor.crushing-coils", "status": "audited", "tests": ["mon.giant-constrictor.crushing-coils (9983)", "tests/unit/audit-monsters-13.test.ts#audit mon.giant-constrictor.crushing-coils (9983): the better of the two dice counts, whichever comes first, and Slowed is not enough"], "implementedBy": "monsters-13 author", "auditedBy": "audit-monsters-13", "auditedHash": "41649f5125289c01"},
+{"id": "mon.giant-constrictor.tremorsense", "status": "audited", "tests": ["mon.giant-constrictor.tremorsense (9984)", "tests/unit/audit-monsters-13.test.ts#audit mon.miasma-serpent.tremorsense (9943), mon.swamp-naga.tremorsense (9964), mon.giant-constrictor.tremorsense (9984), mon.shambling-mound.tremorsense (10005): an Invisible enemy at 9\" and not at 10\""], "implementedBy": "monsters-13 author", "auditedBy": "audit-monsters-13", "auditedHash": "54fe0a05c3e08042"},
+{"id": "mon.shambling-mound", "status": "audited", "tests": ["mon.shambling-mound (9986)", "tests/unit/audit-monsters-13.test.ts#audit mon.shambling-mound (9986): the whole profile"], "implementedBy": "monsters-13 author", "auditedBy": "audit-monsters-13", "auditedHash": "f096b92da09e1349"},
+{"id": "mon.shambling-mound.multi-attack", "status": "audited", "tests": ["mon.shambling-mound.multi-attack (9995)", "tests/unit/audit-monsters-13.test.ts#audit mon.shambling-mound.multi-attack (9995) and mon.shambling-mound.engulf (10001): a Slam for each of two enemies engulfs nobody"], "implementedBy": "monsters-13 author", "auditedBy": "audit-monsters-13", "auditedHash": "d3e01be26521e591"},
+{"id": "mon.shambling-mound.slam", "status": "audited", "tests": ["mon.shambling-mound.slam (9996)", "tests/unit/audit-monsters-13.test.ts#audit mon.shambling-mound.slam (9996): blunt, stopped by AV, once for each Slam"], "implementedBy": "monsters-13 author", "auditedBy": "audit-monsters-13", "auditedHash": "dcf58febe52fdd15"},
+{"id": "mon.shambling-mound.swim", "status": "audited", "tests": ["mon.shambling-mound.swim (9999)", "tests/unit/audit-monsters-13.test.ts#audit mon.shambling-mound.swim (9999): 4\" of Deep Water and no farther"], "implementedBy": "monsters-13 author", "auditedBy": "audit-monsters-13", "auditedHash": "2460c048c316b4b1"},
+{"id": "mon.shambling-mound.plant", "status": "audited", "tests": ["mon.shambling-mound.plant (10000)", "tests/unit/audit-monsters-13.test.ts#audit mon.shambling-mound.plant (10000) and mon.shambling-mound.immune (10003): Frightened is not among their immunities, and they have the tag of a plant"], "implementedBy": "monsters-13 author", "auditedBy": "audit-monsters-13", "auditedHash": "c35e82428c732f54"},
+{"id": "mon.shambling-mound.engulf", "status": "audited", "tests": ["mon.shambling-mound.engulf (10001)", "tests/unit/audit-monsters-13.test.ts#audit mon.shambling-mound.multi-attack (9995) and mon.shambling-mound.engulf (10001): a Slam for each of two enemies engulfs nobody", "tests/unit/audit-monsters-13.test.ts#audit mon.shambling-mound.engulf (10001): a pass holds nobody, and two Slams in two rounds are not \"both\""], "implementedBy": "monsters-13 author", "auditedBy": "audit-monsters-13", "auditedHash": "73668595e9904426"},
+{"id": "mon.shambling-mound.resistant", "status": "audited", "tests": ["mon.shambling-mound.resistant (10002)", "tests/unit/audit-monsters-13.test.ts#audit mon.shambling-mound.resistant (10002) and mon.shambling-mound.vulnerable (10004): 5 lightning is 2, 5 fire is 10, 5 cold is 5"], "implementedBy": "monsters-13 author", "auditedBy": "audit-monsters-13", "auditedHash": "08d5d33e3308a2ae"},
+{"id": "mon.shambling-mound.immune", "status": "audited", "tests": ["mon.shambling-mound.immune (10003)", "tests/unit/audit-monsters-13.test.ts#audit mon.shambling-mound.plant (10000) and mon.shambling-mound.immune (10003): Frightened is not among their immunities, and they have the tag of a plant"], "implementedBy": "monsters-13 author", "auditedBy": "audit-monsters-13", "auditedHash": "a54f279294355dc2"},
+{"id": "mon.shambling-mound.vulnerable", "status": "audited", "tests": ["mon.shambling-mound.vulnerable (10004)", "tests/unit/audit-monsters-13.test.ts#audit mon.shambling-mound.resistant (10002) and mon.shambling-mound.vulnerable (10004): 5 lightning is 2, 5 fire is 10, 5 cold is 5"], "implementedBy": "monsters-13 author", "auditedBy": "audit-monsters-13", "auditedHash": "bc4dbb58d87575a4"},
+{"id": "mon.shambling-mound.tremorsense", "status": "audited", "tests": ["mon.shambling-mound.tremorsense (10005)", "tests/unit/audit-monsters-13.test.ts#audit mon.miasma-serpent.tremorsense (9943), mon.swamp-naga.tremorsense (9964), mon.giant-constrictor.tremorsense (9984), mon.shambling-mound.tremorsense (10005): an Invisible enemy at 9\" and not at 10\""], "implementedBy": "monsters-13 author", "auditedBy": "audit-monsters-13", "auditedHash": "54fe0a05c3e08042"},
+{"id": "mon.swamp-hag", "status": "audited", "tests": ["mon.swamp-hag (10007)", "tests/unit/audit-monsters-13.test.ts#audit mon.swamp-hag (10007): the whole profile"], "implementedBy": "monsters-13 author", "auditedBy": "audit-monsters-13", "auditedHash": "79fdaa2910d37b88"},
+{"id": "mon.swamp-hag.bog-curse", "status": "audited", "tests": ["mon.swamp-hag.bog-curse (10016)", "tests/unit/audit-monsters-13.test.ts#audit mon.swamp-hag.bog-curse (10016): 12\" and not 13\", and the nearest whom they see, not an Invisible one"], "implementedBy": "monsters-13 author", "auditedBy": "audit-monsters-13", "auditedHash": "ddeee1f6246fb3f9"},
+{"id": "mon.swamp-hag.ethereal-step", "status": "audited", "tests": ["mon.swamp-hag.ethereal-step (10017)", "tests/unit/audit-monsters-13.test.ts#audit mon.swamp-hag.ethereal-step (10017): not Engaged, with nobody to curse, the second step is rolled for; Incorporeal until the round ends", "tests/unit/audit-monsters-13.test.ts#audit mon.swamp-hag.ethereal-step (10017): walled in by Heroes and stone, they pass through both to the edge, 3\" away"], "implementedBy": "monsters-13 author", "auditedBy": "audit-monsters-13", "auditedHash": "cc7fbd97597245cf"},
+{"id": "mon.swamp-hag.claws", "status": "audited", "tests": ["mon.swamp-hag.claws (10020)", "tests/unit/audit-monsters-13.test.ts#audit mon.swamp-hag.claws (10020): no Check against the curse, and AV against the slashing"], "implementedBy": "monsters-13 author", "auditedBy": "audit-monsters-13", "auditedHash": "36a76244b872fcac"},
+{"id": "mon.swamp-hag.swim", "status": "audited", "tests": ["mon.swamp-hag.swim (10023)", "tests/unit/audit-monsters-13.test.ts#audit mon.swamp-hag.swim (10023) and mon.swamp-hag.amphibious (10024): 6\" of Deep Water, and no Disadvantage in it"], "implementedBy": "monsters-13 author", "auditedBy": "audit-monsters-13", "auditedHash": "277b848afce70764"},
+{"id": "mon.swamp-hag.amphibious", "status": "audited", "tests": ["mon.swamp-hag.amphibious (10024)", "tests/unit/audit-monsters-13.test.ts#audit mon.swamp-hag.swim (10023) and mon.swamp-hag.amphibious (10024): 6\" of Deep Water, and no Disadvantage in it"], "implementedBy": "monsters-13 author", "auditedBy": "audit-monsters-13", "auditedHash": "aa18efd85fef4678"},
+{"id": "mon.banshee", "status": "audited", "tests": ["mon.banshee (10026)", "tests/unit/audit-monsters-13.test.ts#audit mon.banshee (10026): the whole profile"], "implementedBy": "monsters-13 author", "auditedBy": "audit-monsters-13", "auditedHash": "610e6cf64c010657"},
+{"id": "mon.banshee.death-keen", "status": "audited", "tests": ["mon.banshee.death-keen (10035)", "tests/unit/audit-monsters-13.test.ts#audit mon.banshee.death-keen (10035): each who fails has a roll of their own (17855: \"Roll non-area multi-target or repeated damage separately\"), AV is no help, an Undead is hurt and not Frightened, an Invisible one is heard, and a Monster is spared", "tests/unit/audit-monsters-13.test.ts#audit mon.banshee.death-keen (10035): 8\" and not 9\", also when Engaged"], "implementedBy": "monsters-13 author", "auditedBy": "audit-monsters-13", "auditedHash": "e795f9e9da6b074c"},
+{"id": "mon.banshee.wailing-touch", "status": "audited", "tests": ["mon.banshee.wailing-touch (10038)", "tests/unit/audit-monsters-13.test.ts#audit mon.banshee.wailing-touch (10038): no AV against necrotic, and a pass is not Frightened"], "implementedBy": "monsters-13 author", "auditedBy": "audit-monsters-13", "auditedHash": "9f0d7af7a4b7add0"},
+{"id": "mon.banshee.fly", "status": "audited", "tests": ["mon.banshee.fly (10041)", "tests/unit/audit-monsters-13.test.ts#audit mon.banshee.fly (10041) and mon.banshee.incorporeal (10043): 8\" and not 9\", through a wall, and never ending in it"], "implementedBy": "monsters-13 author", "auditedBy": "audit-monsters-13", "auditedHash": "eb4d0956be2bf7f9"},
+{"id": "mon.banshee.undead", "status": "audited", "tests": ["mon.banshee.undead (10042)", "tests/unit/audit-monsters-13.test.ts#audit mon.banshee.undead (10042) and mon.banshee.immune (10044) and mon.banshee.vulnerable (10045): Undead; no other condition is barred; 5 holy is 10, 5 poison is 0, 5 psychic is 5"], "implementedBy": "monsters-13 author", "auditedBy": "audit-monsters-13", "auditedHash": "917bfa0f37095515"},
+{"id": "mon.banshee.incorporeal", "status": "audited", "tests": ["mon.banshee.incorporeal (10043)", "tests/unit/audit-monsters-13.test.ts#audit mon.banshee.fly (10041) and mon.banshee.incorporeal (10043): 8\" and not 9\", through a wall, and never ending in it", "tests/unit/audit-monsters-13.test.ts#audit mon.banshee.incorporeal (10043): silver is not magic"], "implementedBy": "monsters-13 author", "auditedBy": "audit-monsters-13", "auditedHash": "828d015f42bf400c"},
+{"id": "mon.banshee.immune", "status": "audited", "tests": ["mon.banshee.immune (10044)", "tests/unit/audit-monsters-13.test.ts#audit mon.banshee.undead (10042) and mon.banshee.immune (10044) and mon.banshee.vulnerable (10045): Undead; no other condition is barred; 5 holy is 10, 5 poison is 0, 5 psychic is 5"], "implementedBy": "monsters-13 author", "auditedBy": "audit-monsters-13", "auditedHash": "d50a2fb7f21ea93a"},
+{"id": "mon.banshee.vulnerable", "status": "audited", "tests": ["mon.banshee.vulnerable (10045)", "tests/unit/audit-monsters-13.test.ts#audit mon.banshee.undead (10042) and mon.banshee.immune (10044) and mon.banshee.vulnerable (10045): Undead; no other condition is barred; 5 holy is 10, 5 poison is 0, 5 psychic is 5"], "implementedBy": "monsters-13 author", "auditedBy": "audit-monsters-13", "auditedHash": "2e9f17a864c0cc9e"},
+{"id": "mon.banshee.darkvision", "status": "audited", "tests": ["mon.banshee.darkvision (10046)", "tests/unit/audit-monsters-13.test.ts#audit mon.banshee.darkvision (10046): Darkness is no Cover for Hide within 9\", and is at 10\""], "implementedBy": "monsters-13 author", "auditedBy": "audit-monsters-13", "auditedHash": "6f1737e6ca71e67a"},
+{"id": "mon.swamp-troll", "status": "audited", "tests": ["mon.swamp-troll (10048)", "tests/unit/audit-monsters-13.test.ts#audit mon.swamp-troll (10048): the whole profile"], "implementedBy": "monsters-13 author", "auditedBy": "audit-monsters-13", "auditedHash": "7886cbe920222784"},
+{"id": "mon.swamp-troll.multi-attack", "status": "audited", "tests": ["mon.swamp-troll.multi-attack (10057)", "tests/unit/audit-monsters-13.test.ts#audit mon.swamp-troll.multi-attack (10057) and mon.swamp-troll.rend (10064): the Claws fell one, the Bite goes to the next, and nobody Bleeds"], "implementedBy": "monsters-13 author", "auditedBy": "audit-monsters-13", "auditedHash": "bb5b2dcd3e966a58"},
+{"id": "mon.swamp-troll.rending-claws", "status": "audited", "tests": ["mon.swamp-troll.rending-claws (10058)", "tests/unit/audit-monsters-13.test.ts#audit mon.swamp-troll.rending-claws (10058) and mon.swamp-troll.bite (10059): AV against each, and a pass does not Bleed"], "implementedBy": "monsters-13 author", "auditedBy": "audit-monsters-13", "auditedHash": "7f55aff9027d3adc"},
+{"id": "mon.swamp-troll.bite", "status": "audited", "tests": ["mon.swamp-troll.bite (10059)", "tests/unit/audit-monsters-13.test.ts#audit mon.swamp-troll.rending-claws (10058) and mon.swamp-troll.bite (10059): AV against each, and a pass does not Bleed"], "implementedBy": "monsters-13 author", "auditedBy": "audit-monsters-13", "auditedHash": "74df48b6be86baa2"},
+{"id": "mon.swamp-troll.swim", "status": "audited", "tests": ["mon.swamp-troll.swim (10062)", "tests/unit/audit-monsters-13.test.ts#audit mon.swamp-troll.swim (10062) and mon.swamp-troll.amphibious (10063): 6\" of Deep Water, and no Disadvantage in it"], "implementedBy": "monsters-13 author", "auditedBy": "audit-monsters-13", "auditedHash": "277b848afce70764"},
+{"id": "mon.swamp-troll.amphibious", "status": "audited", "tests": ["mon.swamp-troll.amphibious (10063)", "tests/unit/audit-monsters-13.test.ts#audit mon.swamp-troll.swim (10062) and mon.swamp-troll.amphibious (10063): 6\" of Deep Water, and no Disadvantage in it"], "implementedBy": "monsters-13 author", "auditedBy": "audit-monsters-13", "auditedHash": "aa18efd85fef4678"},
+{"id": "mon.swamp-troll.rend", "status": "audited", "tests": ["mon.swamp-troll.rend (10064)", "tests/unit/audit-monsters-13.test.ts#audit mon.swamp-troll.multi-attack (10057) and mon.swamp-troll.rend (10064): the Claws fell one, the Bite goes to the next, and nobody Bleeds"], "implementedBy": "monsters-13 author", "auditedBy": "audit-monsters-13", "auditedHash": "401649741afbda88"},
+{"id": "mon.swamp-troll.regenerate", "status": "audited", "tests": ["mon.swamp-troll.regenerate (10065)", "tests/unit/audit-monsters-13.test.ts#audit mon.swamp-troll.regenerate (10065): fire stops the healing only until the end of their next activation; never above Max HP"], "implementedBy": "monsters-13 author", "auditedBy": "audit-monsters-13", "auditedHash": "9914c9abe95cc0e9"},
+{"id": "mon.swamp-troll.vulnerable", "status": "audited", "tests": ["mon.swamp-troll.vulnerable (10066)", "tests/unit/audit-monsters-13.test.ts#audit mon.swamp-troll.vulnerable (10066) and mon.swamp-troll.resistant (10067): 5 fire is 10, 5 poison is 2, 5 acid is 5"], "implementedBy": "monsters-13 author", "auditedBy": "audit-monsters-13", "auditedHash": "bc4dbb58d87575a4"},
+{"id": "mon.swamp-troll.resistant", "status": "audited", "tests": ["mon.swamp-troll.resistant (10067)", "tests/unit/audit-monsters-13.test.ts#audit mon.swamp-troll.vulnerable (10066) and mon.swamp-troll.resistant (10067): 5 fire is 10, 5 poison is 2, 5 acid is 5"], "implementedBy": "monsters-13 author", "auditedBy": "audit-monsters-13", "auditedHash": "557573685082f610"},
+{"id": "mon.hydra", "status": "audited", "tests": ["mon.hydra (10069)", "tests/unit/audit-monsters-13.test.ts#audit mon.hydra (10069): the whole profile"], "implementedBy": "monsters-13 author", "auditedBy": "audit-monsters-13", "auditedHash": "0c76eecc2b8a3db5"},
+{"id": "mon.hydra.multi-attack", "status": "audited", "tests": ["mon.hydra.multi-attack (10078)", "tests/unit/audit-monsters-13.test.ts#audit mon.hydra.multi-attack (10078): one Bite for each of three; the third for the nearest of two, though the other has less HP; a Knocked Out one stays legal (7673), and is the tied one with the lowest HP"], "implementedBy": "monsters-13 author", "auditedBy": "audit-monsters-13", "auditedHash": "7327ea1fb6e7e4aa"},
+{"id": "mon.hydra.bite", "status": "audited", "tests": ["mon.hydra.bite (10079)", "tests/unit/audit-monsters-13.test.ts#audit mon.hydra.bite (10079): AV against each Bite"], "implementedBy": "monsters-13 author", "auditedBy": "audit-monsters-13", "auditedHash": "74df48b6be86baa2"},
+{"id": "mon.hydra.swim", "status": "audited", "tests": ["mon.hydra.swim (10082)", "tests/unit/audit-monsters-13.test.ts#audit mon.hydra.swim (10082) and mon.hydra.amphibious (10083): 6\" of Deep Water for a Huge body, and no Disadvantage in it"], "implementedBy": "monsters-13 author", "auditedBy": "audit-monsters-13", "auditedHash": "277b848afce70764"},
+{"id": "mon.hydra.amphibious", "status": "audited", "tests": ["mon.hydra.amphibious (10083)", "tests/unit/audit-monsters-13.test.ts#audit mon.hydra.swim (10082) and mon.hydra.amphibious (10083): 6\" of Deep Water for a Huge body, and no Disadvantage in it"], "implementedBy": "monsters-13 author", "auditedBy": "audit-monsters-13", "auditedHash": "aa18efd85fef4678"},
+{"id": "mon.hydra.many-headed", "status": "audited", "tests": ["mon.hydra.many-headed (10084)", "tests/unit/audit-monsters-13.test.ts#audit mon.hydra.many-headed (10084): Blinded alone; another Disadvantage still counts"], "implementedBy": "monsters-13 author", "auditedBy": "audit-monsters-13", "auditedHash": "b277f9902c829fba"},
+{"id": "mon.hydra.many-headed-snap", "status": "audited", "tests": ["mon.hydra.many-headed-snap (10085)", "tests/unit/audit-monsters-13.test.ts#audit mon.hydra.many-headed-snap (10085): a Shift counts, passing by does not, and neither does an ally of the Hydra", "tests/unit/audit-monsters-13.test.ts#audit mon.hydra.many-headed-snap (10085): two Hydras snap once each, and one Blinded without Disadvantage"], "implementedBy": "monsters-13 author", "auditedBy": "audit-monsters-13", "auditedHash": "0506f2de795843e4"},
+{"id": "mon.hydra.immune", "status": "audited", "tests": ["mon.hydra.immune (10086)", "tests/unit/audit-monsters-13.test.ts#audit mon.hydra.immune (10086) and mon.hydra.vulnerable (10087): 5 fire is 10, and Blinded is possible"], "implementedBy": "monsters-13 author", "auditedBy": "audit-monsters-13", "auditedHash": "6ed5fd60a8fc89cf"},
+{"id": "mon.hydra.vulnerable", "status": "audited", "tests": ["mon.hydra.vulnerable (10087)", "tests/unit/audit-monsters-13.test.ts#audit mon.hydra.immune (10086) and mon.hydra.vulnerable (10087): 5 fire is 10, and Blinded is possible"], "implementedBy": "monsters-13 author", "auditedBy": "audit-monsters-13", "auditedHash": "bc4dbb58d87575a4"}
 ]

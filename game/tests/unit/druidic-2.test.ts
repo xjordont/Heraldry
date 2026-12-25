@@ -229,15 +229,15 @@ describe('reactions', () => {
   const roots = (side: Who) => put(['AB'], { A: mage(['roots-of-retaliation']), B: side });
   it('pow.druidic.roots-of-retaliation (6973): a melee attacker who damages the caster is Immobilized until its activation ends', () => {
     const t = roots(armed()).start('B');
-    t.say('roots-of-retaliation').dice(PASS, [10, 6]).act('attack:0', 'A');
+    t.say('roots-of-retaliation').dice([10, 6], PASS).act('attack:0', 'A');
     expect([dmg(t, 'A') > 0, conds(t, 'B').includes('immobilized'), ...cost(t)]).toEqual([true, true, 8, 7]);
     t.end();
     expect(conds(t, 'B')).not.toContain('immobilized');
   });
   it('pow.druidic.roots-of-retaliation (6973): nothing when the attack does no damage, and no offer against a ranged attack', () => {
     const t = roots(armed()).set((s) => { s.units[0].av = 20; }).start('B');
-    t.say('roots-of-retaliation').dice(PASS, [10, 2]).act('attack:0', 'A');
-    expect(conds(t, 'B')).not.toContain('immobilized');
+    t.say('roots-of-retaliation').dice([10, 2]).act('attack:0', 'A');
+    expect([conds(t, 'B').includes('immobilized'), ...cost(t)]).toEqual([false, 9, 9]);
     const r = put(['A....B'], { A: mage(['roots-of-retaliation']), B: armed(1, 'wpn.shortbow') }).start('B');
     r.say('roots-of-retaliation').free().act('attack:0', 'A');
     expect(cost(r)).toEqual([9, 9]);
@@ -245,7 +245,7 @@ describe('reactions', () => {
   it('pow.druidic.roots-of-retaliation (6973): with no activation in progress, the Immobilized lasts until the round ends', () => {
     C.addRule('fx.druidic-2-test.late', 'fx.druidic-2-test.late', { name: 'late', on: [{ at: 'roundStart', do: [{ op: 'attack', who: 'self', at: 'enemies(self, melee)' }] }] });
     const t = roots(armed(1, 'wpn.longsword', { rules: ['fx.druidic-2-test.late'] }));
-    t.say('roots-of-retaliation').dice(PASS, [10, 6]).round();
+    t.say('roots-of-retaliation').dice([10, 6], PASS).round();
     expect([dmg(t, 'A') > 0, conds(t, 'B').includes('immobilized')]).toEqual([true, true]);
     t.free().round();
     expect(conds(t, 'B')).not.toContain('immobilized');

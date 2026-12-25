@@ -8,7 +8,7 @@ const ids = (l: Record<string, Omit<PowerSpec, 'id'>>): Record<string, PowerSpec
 const wall = (n: number): TargetSpec => ({ t: 'area', shape: { wall: n }, range: 18 });
 /** The secondary targets of Chain Spark: each within 4" of the one before, and within Range (R-189). */
 const chain = (n: number): TargetSpec[] => [one(18), one(18, 'any', { n, upTo: true, chain: 4, distinct: true })];
-const convert = (label: string, type: string): { label: string; do: Op[] } => ({ label, do: [give('self', 'Elemental Conversion', { mods: [{ q: 'dmgType', v: type, if: "atk.trad == 'arcane'" }] })] });
+const convert = (label: string, type: string): { label: string; do: Op[] } => ({ label, do: [give('self', 'Elemental Conversion', { mods: [{ q: 'dmgType', v: type, type: 'all', if: "atk.trad == 'arcane'" }] })] });
 /** The next Tier 1 Arcane Spell that they cast, which a scroll is not. */
 const SPELL = "e('kind') == 'power' && e('tier') == 1 && e('trad') == 'arcane'";
 
@@ -46,7 +46,9 @@ export default {
     },
     // R-192: what a Power or a scroll of a Power made and that still lasts.
     'pow.arcane.dispel': {
-      if: "ongoing('power scroll', 20, true) > 0", target: [], harmful: false, crit: 'none',
+      if: "ongoing('power scroll', 20, true) > 0", target: [], harmful: false,
+      // A Critical Cast affects one more legal target (5326): it ends one more effect.
+      crit: [{ op: 'dispel', of: 'power scroll', within: 20, los: true }],
       do: [{ op: 'dispel', of: 'power scroll', within: 20, los: true, n: "n('two', 1)" }],
       emp: [{ nrg: 1, label: 'End 2 effects', set: { two: 2 } }],
     },
@@ -67,6 +69,8 @@ export default {
       do: [
         { op: 'damage', to: 'area', if: '!tgt.thing', roll: '2d8 + INT', type: 'lightning' },
         { op: 'damage', to: 'area', if: 'tgt.thing', roll: '3d8 + INT', type: 'lightning' },
+        // R-193: the origin square itself, not the middle block of an area with even sides.
+        { op: 'custom', fn: 'arcane2.originSquare' },
         { op: 'push', to: 'area', if: "n('push') > 0 && !tgt.thing", d: 2, from: 'point' },
       ],
       emp: [{ nrg: 1, label: 'Push 2"', set: { push: 1 } }],
@@ -78,7 +82,8 @@ export default {
     // The core condition ends after the first attack and the like (1934).
     'pow.arcane.invisibility-veil': { target: [{ t: 'self' }], do: [{ op: 'cond', to: 'self', c: 'invisible', until: 'roundEnd' }] },
     'pow.arcane.spellbreak': {
-      react: { on: 'cast', if: "dist(self, by) <= 18 && los(self, by) && trig.tier <= 2 && (trig.trad == 'arcane' || trig.trad == 'sorcery')", effect: { k: 'cancel' } },
+      // Reading a scroll declares no Power (R-81, R-110).
+      react: { on: 'cast', if: "!trig.scroll && dist(self, by) <= 18 && los(self, by) && trig.tier <= 2 && (trig.trad == 'arcane' || trig.trad == 'sorcery')", effect: { k: 'cancel' } },
       do: [],
     },
     'pow.arcane.arcane-aegis': {

@@ -32,20 +32,20 @@ export interface Skill {
   look: number;
   /** Points by which it may misjudge a plan. */
   noise: number;
-  /** 0 every Hero for themselves, 1 one target for all, 2 who does what is shared out, 3 and the enemy's plans are spoiled as well. */
+  /** 0 every Hero for themselves, 1 one target for all, 2 who does what is shared out, 3 and the enemy's plans are spoiled as well (no level does: together with `react` 3 it seemed to lose games). */
   team: number;
   /** 0 only what is obvious, 1 a simple price, 2 what the AP would really do, 3 and AP are kept on purpose. */
   react: number;
   /** How much of the danger it sees: a short-sighted player walks into the open. */
   sees: number;
-  /** Answers on copies of the battle that one question may cost before the best plan so far is taken. */
+  /** Positions that one question may judge on copies of the battle before the best plan so far is taken. */
   nodes: number;
 }
 export const LEVELS: Record<Level, Skill> = {
-  recruit: { squares: 6, beam: 0, plans: 0, samples: 0, look: 0, noise: 9, team: 0, react: 0, sees: 0.1, nodes: 0 },
+  recruit: { squares: 6, beam: 0, plans: 0, samples: 0, look: 0, noise: 11, team: 0, react: 0, sees: 0.1, nodes: 0 },
   veteran: { squares: 6, beam: 0, plans: 0, samples: 0, look: 0, noise: 1.5, team: 1, react: 1, sees: 0.9, nodes: 0 },
-  captain: { squares: 8, beam: 2, plans: 4, samples: 3, look: 1, noise: 0.5, team: 2, react: 2, sees: 1, nodes: 60 },
-  warlord: { squares: 12, beam: 4, plans: 8, samples: 6, look: 1, noise: 0, team: 3, react: 3, sees: 1, nodes: 160 },
+  captain: { squares: 8, beam: 1, plans: 3, samples: 3, look: 1, noise: 1.4, team: 2, react: 1, sees: 1, nodes: 14 },
+  warlord: { squares: 8, beam: 2, plans: 5, samples: 10, look: 1, noise: 0, team: 2, react: 2, sees: 1, nodes: 70 },
 };
 
 /** What a Hero is good at, each from 0 to 1. */

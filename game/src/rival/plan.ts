@@ -20,6 +20,7 @@ import type { ActionDecl, Half, Obj, Sel, Sq, State, TargetSpec, Uid, Unit } fro
 import { COIN, falls, flood, gap, has, slack, STAKE, TUNE, type Arm, type Job, type Look, type Pmf } from './look.ts';
 import { burden, effect, NRG } from './worth.ts';
 
+export type Dull = Map<string, { n: number; best: number }>;
 export interface Step { v: number; why: string; make: () => ActionDecl | null }
 /** A place to go: what it costs, and in which way of moving. */
 interface Place { sq: Sq; ap: number; how: 'stay' | 'walk' | 'fly' | 'shift'; at: number }
@@ -52,9 +53,13 @@ export class Turn {
   readonly wide: number;
   /** On a copy that the planner plays out: fewer targets and spots are compared, and only the most promising ground is weighed. */
   readonly fast: boolean;
+  /** Powers, abilities, and items that have never been worth while in this search, by Hero and button, so that a copy need not look at them again. */
+  readonly dull: Dull | null;
+  /** What each of them was worth this time. */
+  readonly tried: { id: string; v: number }[] = [];
 
-  constructor(l: Look, u: Unit, wide = 6, fast = false) {
-    this.wide = wide; this.fast = fast;
+  constructor(l: Look, u: Unit, wide = 6, fast = false, dull: Dull | null = null) {
+    this.wide = wide; this.fast = fast; this.dull = dull;
     this.l = l; this.u = u; this.s = l.s; this.k = Math.min(5, Math.max(0, freeAp(u)));
     const s = this.s, g = l.g, w = l.w;
     this.spd = l.pace(u);
@@ -496,12 +501,14 @@ export class Turn {
     const does = kind === 'interact' || kind === 'ability' ? C.acts.get((kind === 'interact' ? b.id.split(':').slice(2) : b.id.split(':').slice(1)).join(':').replace(/@\d+$/, ''))?.spec.do ?? [] : [];
     if (does.some((o) => (o.op === 'custom' && o.fn === 'putDown') || (o.op === 'object' && o.how === 'drop'))) return;
     if (does.some((o) => o.op === 'custom' && o.fn === 'handOver')) { this.relay(b, add); return; }
+    if (this.dull) { const x = this.dull.get(`${u.id}|${b.id}`); if (x && x.n > 1 && x.best < -5) return; }
     const t = aim(this, b);
-    if (!t) return;
+    if (!t) { this.tried.push({ id: b.id, v: -99 }); return; }
     const ap = b.cost.ap, after = k - ap >= 0 ? Math.max(this.best[k - ap], this.pos[0]) : -1e9;
     let price = (b.cost.nrg ?? 0) * NRG * (l.left > 0 ? 1 : 0.25) + (b.cost.hp ?? 0) * l.hurt(u) + ((b.cost.hp ?? 0) >= u.hp ? 40 : 0);
     // Things that are used up are for the moment that needs them, and there are fewer of those near the end.
     if (kind === 'item') price += 0.5 + 0.35 * l.left;
+    this.tried.push({ id: b.id, v: after + t.v - price });
     add(after + t.v - price, `${b.label}${t.on}`, () => t.act);
   }
 }

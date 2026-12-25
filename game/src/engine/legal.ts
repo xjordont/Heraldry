@@ -14,9 +14,9 @@ import { compile, num, test } from './expr.ts';
 import { affords, checkOdds, costOf, ctx, SCAN, type Ctx } from './flow.ts';
 import { inMelee } from './geom.ts';
 import { hideBlocked, revealed, G2, besideObj, besideZone, dist, distTo, objCells, engaged, losToSq, occ, on, reaches, unseen, view } from './space.ts';
-import { goalNo, leavers, moveNo, moverOf, pathNo, speedOf, wakesBy, type Mode, type PathArgs, EXITS, atExit, exitCost, exitNo } from './move.ts';
+import { goalNo, leavers, moveNo, moverOf, pathNo, speedOf, wakesBy, type Mode, type MoveOpts, type PathArgs, EXITS, atExit, exitCost, exitNo } from './move.ts';
 import { pathTo, reach, verifyPath, type Reach } from './path.ts';
-import { HIDE } from './ops.ts';
+import { harms, HIDE } from './ops.ts';
 import { asks, best, entries, flag, globals, hasCond, memo, mods, ofPower, quelled, relates, sum, zoneEntries } from './query.ts';
 import { dirChoices, itemChoices, lookCtx, maxOf, minOf, needsDir, objectChoices, selAny, selCells, selfOrigin, selHits, selNo, shapeOf, squareChoices, tied, unitChoices, unitNo, relation } from './target.ts';
 import { abilityMod, attacksOf, condBlocked, firedNat, freeAp, freeNrg, gear, hasTrait, helpless, hideDistance, isAlly, isEnemy, isFoe, profile, reachOf, ready, UNARMED, type Prof } from './unit.ts';
@@ -161,8 +161,8 @@ export function path(s: State, id: Uid, mode: MoveMap['mode'], to: Sq, via: Sq[]
   }
   return steps.length ? pathInfo(s, u, mode, steps) : null;
 }
-export function pathInfo(s: State, u: Unit, mode: Mode, steps: PathStep[], max: Half = speedOf(s, u, mode)): PathInfo | null {
-  const m = moverOf(s, u, mode, { speed: max, act: 1 }), v = verifyPath(G2(s), occ(s), m, steps, max);
+export function pathInfo(s: State, u: Unit, mode: Mode, steps: PathStep[], max: Half = speedOf(s, u, mode), granted?: MoveOpts): PathInfo | null {
+  const m = moverOf(s, u, mode, { ...(granted ?? { act: 1 }), speed: max }), v = verifyPath(G2(s), occ(s), m, steps, max);
   if (!v.ok) return null;
   const provokes: Uid[] = [], wakes: number[] = [], risks: string[] = [], was = { sq: u.sq, z: u.z };
   const say = (x: string): void => { if (!risks.includes(x)) risks.push(x); };
@@ -463,8 +463,8 @@ export function actions(s: State, id: Uid): ActionButton[] {
   add('wait', 'other', 'Wait', b);
   return endButton(s, u, out);
 }
-/** A rule that takes an action away (key noUse). `free` is every action that costs 0 AP, `interact` covers a change of gear and Bandages, and Bandages from the bag are an item as well. `x`: the object of an Interact and the way to use it, as e('obj') and e('how'). */
-function useNo(s: State, u: Unit, kind: string, ap: number | undefined, x: { obj?: number; how?: string } = {}): No {
+/** A rule that takes an action away (key noUse). `free` is every action that costs 0 AP, `interact` covers a change of gear and Bandages, and Bandages from the bag are an item as well. `x`: the object of an Interact and the way to use it, as e('obj') and e('how'), and e('harmful') of whatever it is. */
+function useNo(s: State, u: Unit, kind: string, ap: number | undefined, x: { obj?: number; how?: string; harmful: boolean }): No {
   if (kind === 'end' || kind === 'drop') return null;
   for (const k of [...kind.split(' '), ...(kind === 'gear' || kind === 'bandage' ? ['interact'] : []), ...(ap === 0 ? ['free'] : [])]) for (const m of mods(s, 'noUse', u.id, { e: x })) if (String(m.m.raw).split(' ').includes(k)) return `${m.en.r.name} prevents that.`;
   return null;
@@ -473,12 +473,20 @@ const KIND: Record<string, string> = { nat: 'attack', wake: 'interact' };
 const kindOf = (u: Unit, id: string): string => { const [k, r] = id.split(':'), e = k === 'item' ? u.items[Number(r)]?.e ?? '' : ''; return isScroll(e) ? 'scroll' : e === 'gear.bandages' ? 'item bandage' : C.uses.get(e)?.spec.interact ? 'item interact' : k === 'ability' && C.acts.get(actPath(id.slice(8)))?.spec.interact ? 'interact' : KIND[k] ?? k; };
 /** What a button's id runs, when that is an ability, an item, or an Interact with an object. */
 const actOf = (u: Unit, id: string): CAct | undefined => { const [k, o, ...how] = id.split(':'); return k === 'ability' ? C.acts.get(actPath(id.slice(8))) : k === 'item' ? C.uses.get(u.items[Number(o)]?.e ?? '') : k === 'interact' ? C.acts.get(how.join(':')) : undefined; };
+/** Is what a button's id does harmful: an act, a Power, a scroll, or an attack? */
+function harmOf(u: Unit, id: string): boolean {
+  const a = actOf(u, id), [k, r = ''] = id.split(':'), P = a ? undefined : C.powers.get(k === 'power' ? r.split('@')[0] : k === 'item' || k === 'scroll' ? u.items[Number(r)]?.e ?? '' : '');
+  return a ? harms(a) : P ? P.spec.harmful ?? SCAN.of(P.prog).harmful : HOSTILE.has(k);
+}
+const HOSTILE: ReadonlySet<string> = new Set(['attack', 'nat', 'push', 'trip']);
 /** With AP to pay, does it spend them on an attack? Then whoever cannot attack cannot use it either (7286). */
 const strikes = (a: CAct | undefined): boolean => !!a && SCAN.of(a.prog).strikes;
 /** Something to do, and one that spends AP. Dropping something does not count. */
 const real = (b: ActionButton): boolean => !b.no && b.id !== 'end' && b.id !== 'drop', paid = (b: ActionButton): boolean => real(b) && b.cost.ap > 0;
 function endButton(s: State, u: Unit, out: ActionButton[]): ActionButton[] {
-  if (asks(s, 'noUse')) for (const b of out) if (!b.no) { const [k, o, ...how] = b.id.split(':'), no = useNo(s, u, kindOf(u, b.id) + (b.cost?.ap > 0 && strikes(actOf(u, b.id)) ? ' attack' : ''), b.cost?.ap, k === 'interact' ? { obj: Number(o), how: how.join(':') } : {}); if (no) b.no = no; }
+  if (asks(s, 'noUse')) for (const b of out) if (!b.no) { const [k, o, ...how] = b.id.split(':'), no = useNo(s, u, kindOf(u, b.id) + (b.cost?.ap > 0 && strikes(actOf(u, b.id)) ? ' attack' : ''), b.cost?.ap, { harmful: harmOf(u, b.id), ...(k === 'interact' ? { obj: Number(o), how: how.join(':') } : {}) }); if (no) b.no = no; }
+  // Buttons for what is carried say what is missing, in place of a bare refusal.
+  for (const b of out) if (b.no === 'Not now.') b.no = /^ability:.*core\.bearer/.test(b.id) ? 'Nothing is carried that could be passed on.' : /Wild Shape/.test(b.label) ? (/^End/.test(b.label) ? 'Not in Wild Shape.' : 'This form cannot be taken now.') : b.id.startsWith('interact:') && u.carry.length ? 'Something is carried already.' : b.id.startsWith('interact:') && s.units.some((x) => on(x) && x.hp > 0 && isFoe(s, u, x) && near(s, u, x)) ? 'Not while **Engaged**.'.replace(/\*/g, '') : b.no;
   const end = u.spentAp > 0 || freeAp(u) <= 0 || helpless(s, u) || !out.some(paid);
   out.push({ id: 'end', group: 'other', label: 'End activation', ent: 'rule.3-3-1', cost: { ap: 0 }, need: [], ...(end ? {} : { no: 'Spend at least 1 AP first. Wait is enough.' }) });
   return out;
@@ -520,7 +528,7 @@ export function actionNo(s: State, id: Uid, a: ActionDecl): No {
   if (u && asks(s, 'noUse')) {
     const id = a.k === 'ability' ? `ability:${a.r}` : a.k === 'item' ? `item:${a.i}` : a.k === 'interact' ? `interact:${a.o}:${a.how}` : '', x = id ? actOf(u, id) : undefined, free = x?.spec.cost.ap === 0;
     const hits = strikes(x) && costOf(g, u, a.k === 'interact' ? { ap: 1, ...x!.spec.cost } : x!.spec.cost, actCtx(s, u, x!, undefined, a.k === 'item' ? a.i : undefined, a.k === 'ability' ? holderOf(a.r) : -1), kindOfAct(x!), undefined, x!.prog).ap > 0;
-    const no = useNo(s, u, (a.k === 'ability' || a.k === 'item' ? kindOf(u, id) : KIND[a.k] ?? a.k) + (hits ? ' attack' : ''), free ? 0 : undefined, a.k === 'interact' ? { obj: a.o, how: a.how } : {});
+    const no = useNo(s, u, (a.k === 'ability' || a.k === 'item' ? kindOf(u, id) : KIND[a.k] ?? a.k) + (hits ? ' attack' : ''), free ? 0 : undefined, { harmful: harmOf(u, id || (a.k === 'power' ? `power:${a.p}` : a.k === 'scroll' ? `scroll:${a.i}` : a.k)), ...(a.k === 'interact' ? { obj: a.o, how: a.how } : {}) });
     if (no) return no;
   }
   const T = (t: Uid): Unit | null => s.units[t] ?? null;
@@ -620,6 +628,24 @@ export function someSel(s: State, u: Unit, specs: TargetSpec[], c: Ctx, pick: (n
     case 'object': return from(objectChoices(s, u, t, c), (o) => ({ o: [o] }));
     case 'item': return from(itemChoices(s, u, t, c), (o) => ({ o: [o] }));
   }
+}
+/** Where a question about a path lets its combatant go: `moves` with the limits of the rule that asks. A square that the rule refuses as the end has no cost here. */
+export function askMoves(s: State, q: Ask): MoveMap {
+  const u = s.units[q.u], x = q.ctx as PathArgs, max = x.max ?? speedOf(s, u, x.mode), r = reach(G2(s), occ(s), moverOf(s, u, x.mode, { ...x, speed: max }), max), cost = new Int16Array(s.map.w * s.map.h).fill(-1);
+  for (const to of r.order) if (to === u.sq || (!goalNo(s, u, x, to) && !EXITS.heldNo(s, u, to))) cost[to] = r.cost[to];
+  return { mode: x.mode as MoveMap['mode'], max, cost };
+}
+/** The cheapest path that answers such a question, by way of the squares in `via`, or null. */
+export function askPath(s: State, q: Ask, to: Sq, via: Sq[] = []): PathInfo | null {
+  const u = s.units[q.u], x = q.ctx as PathArgs, max = x.max ?? speedOf(s, u, x.mode), m = moverOf(s, u, x.mode, { ...x, speed: max }), steps: PathStep[] = [];
+  let left = max, at = u.sq;
+  for (const y of [...via, to]) {
+    if (y === at) continue;
+    const r = reach(G2(s), occ(s), { ...m, sq: at }, left), p = pathTo(r, y);
+    if (!p) return null;
+    steps.push(...p); left -= r.cost[y]; at = y;
+  }
+  return !steps.length || pathNo(s, u, { ...x, path: steps }) ? null : pathInfo(s, u, x.mode, steps, max, x);
 }
 /** Any legal path for a question about one, or null. */
 export function somePath(s: State, u: Unit, x: Record<string, any>, pick: (n: number) => number): PathStep[] | null {

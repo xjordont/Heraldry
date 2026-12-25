@@ -6,9 +6,9 @@ import { C, legal, ready, table, type Table } from '../kit.ts';
 import { actor, handsNo } from '../../src/engine/actors.ts';
 import { attackRoll } from '../../src/engine/attack.ts';
 import { num } from '../../src/engine/expr.ts';
-import { maxHp, SPACE } from '../../src/engine/query.ts';
+import { maxHp, SPACE, sum } from '../../src/engine/query.ts';
 import { preview } from '../../src/engine/preview.ts';
-import { D } from '../../src/engine/data.ts';
+import { D, setDb, type ActorProfile } from '../../src/engine/data.ts';
 import { parryWith } from '../../src/engine/flow.ts';
 import { mockSrc } from '../../src/engine/odds.ts';
 import { gear as worn, hideDistance, isEnemy } from '../../src/engine/unit.ts';
@@ -20,14 +20,17 @@ import { clipPath, moverFor } from '../../src/engine/path.ts';
 import { react } from '../../src/engine/advice.ts';
 import { step } from '../../src/engine/index.ts';
 import { ctx } from '../../src/engine/flow.ts';
-import { occ, unitsAt } from '../../src/engine/space.ts';
+import { placeAt } from '../../src/engine/place.ts';
+import { hasLos, occ, unitsAt } from '../../src/engine/space.ts';
+import { objectChoices, squareChoices, unitChoices } from '../../src/engine/target.ts';
 import { placements } from '../../src/monsters/area.ts';
+import { visible } from '../../src/monsters/sight.ts';
 import { begin } from '../../src/game/battle.ts';
 import { makePlan } from '../../src/game/plan.ts';
 import { register, SCN } from '../../src/scenarios/registry.ts';
 import type { ScenarioDef, ScenarioFile } from '../../src/scenarios/types.ts';
 import { printed } from '../../src/setup/heroes.ts';
-import { CAUSE, TAG, type Ask, type CauseName, type Op, type PowerSpec, type RuleSpec, type State } from '../../src/engine/types.ts';
+import { CAUSE, TAG, type Ask, type CauseName, type NatAttack, type Op, type PowerSpec, type RuleSpec, type State } from '../../src/engine/types.ts';
 
 const ID = 'fx.voc-extra.';
 const rule = (name: string, spec: RuleSpec): string => { C.addRule(ID + name, ID + name, { name, ...spec }); return ID + name; };
@@ -1174,5 +1177,391 @@ describe('an instance of a condition that ends early, and a lasting copy on top 
     const t = bitten(19);
     expect([60 - t.u('A').hp, t.left]).toEqual([10, 0]);
     expect([after(t), after(t)]).toEqual([[12, false], [12, false]]);
+  });
+});
+
+describe('a Slide in a direction that is shut at once', () => {
+  // 7316: "Slide the target 4" in a direction you choose. On a Collision, they suffer 2d8 + INT arcane damage." 1373: Blocking or Impassable Terrain, or another combatant, makes it a Collision.
+  const SLAM = 'pow.psychic.telekinetic-slam', hurt: Op[] = [{ op: 'damage', to: 'tgt', roll: '5', type: 'arcane' }];
+  standIns({ [SLAM]: { target: [{ t: 'unit', who: 'any', range: 12 }], do: [{ op: 'slide', to: 't0', d: 4, collide: [{ op: 'damage', to: 'tgt', roll: '2d8 + INT', type: 'arcane' }] }] } });
+  const which = (t: Table): string[] => t.asked.filter((q) => /^(Slide|Push)/.test(q.title)).at(-1)?.options.map((o) => o.label) ?? [];
+  const force = (t: Table, op: One, who = 'A'): Table => {
+    const id = `${ID}force${nth++}`; C.addProg(id, id, [{ to: 'tgt', collide: hurt, ...op }] as never);
+    return t.run((g) => g.push('prog', { c: { self: t.id(who), tgt: t.id('B'), by: t.id(who), own: t.id(who), it: -1, src: -1, ent: id }, ps: [{ p: id, i: 0 }] }));
+  };
+  const pair = (rows: string[]): Table => put(rows, { A: hero([], [0, 0, 0, 0]), B: foe() });
+  it('pow.psychic.telekinetic-slam (7316): East into the adjacent wall is on offer among the open ways, and is a Collision after 0" (1373)', () => {
+    const t = put(['A...B#......'], { A: hero([], [0, 0, 2, 0], { ap: 9, nrg: 9, rec: { powers: [SLAM] } }), B: foe() }).start('A');
+    t.say('East, 0"').dice([20, 15], [8, 5], [8, 6]).act(`power:${SLAM}`, 'B');
+    expect(which(t)).toContain('West, 3", Collision with A');
+    // North of the first row is the edge of the battlefield, which is no Collision (1375).
+    expect(which(t).filter((x) => x.includes(' 0"'))).toEqual(['East, 0", Collision']);
+    expect([t.u('B').sq, lost(t, 'B'), t.left]).toEqual([t.sq(4, 0), 13, 0]);
+  });
+  it('each shut direction is its own, and names whoever stands there, who suffers nothing', () => {
+    const t = force(put(['A..#', '..BC', '....'], { A: hero([], [0, 0, 0, 0]), B: foe(), C: foe() }).say('with C'), { op: 'slide', d: 2 });
+    expect(which(t).filter((x) => x.includes(' 0"'))).toEqual(['Northeast, 0", Collision', 'East, 0", Collision with C']);
+    expect([lost(t, 'B'), lost(t, 'C')]).toEqual([5, 0]);
+  });
+  it('psn.t3.black-gale-toxin (4395): "may Slide the target up to 3"" has it once, and can still be declined', () => {
+    const at = (say: string): Table => force(pair(['A.B#']).say(say), { op: 'slide', d: 3, upTo: true });
+    expect(which(at('East, 0"')).filter((x) => x.includes(' 0"'))).toEqual(['East, 0", Collision']);
+    expect([lost(at('Do not move'), 'B'), lost(at('East, 0"'), 'B')]).toEqual([0, 5]);
+  });
+  it('a Push goes on to legal squares only (1369), a given direction is no choice, and a Monster takes an open one', () => {
+    const t = force(pair(['..#.', 'AB..', '..#.']), { op: 'push', d: 1 });
+    expect([which(t).some((x) => x.includes(' 0"')), t.u('B').sq, lost(t, 'B')]).toEqual([false, t.sq(2, 1), 0]);
+    const u = force(pair(['A.B#']), { op: 'slide', d: 1, dir: '3' });
+    expect([which(u), u.u('B').sq, lost(u, 'B')]).toEqual([[], u.sq(2, 0), 5]);
+    const w = force(put(['W..B#', '...##'], { W: { m: 'mon.dire-wolf' }, B: foe() }), { op: 'slide', d: 1 }, 'W');
+    expect([which(w), w.u('B').sq !== w.sq(3, 0), lost(w, 'B')]).toEqual([[], true, 0]);
+  });
+  it('rule.2-9-5 (915): Slippery Terrain wants a direction that allows a Slide, so a shut one is not on offer there', () => {
+    const t = pair(['A...', '..B#', '....']);
+    t.set((s) => { s.patches.push({ id: 990, cells: [t.sq(2, 1)], addTags: TAG.slippery }); s.terrKey = `voc-extra-slip${nth++}`; });
+    const id = `${ID}force${nth++}`; C.addProg(id, id, [{ op: 'cond', to: 'tgt', c: 'prone' }] as never);
+    t.run((g) => g.push('prog', { c: { self: t.id('A'), tgt: t.id('B'), by: t.id('A'), own: t.id('A'), it: -1, src: -1, ent: id }, ps: [{ p: id, i: 0 }] }));
+    expect([which(t).length > 1, which(t).some((x) => x.includes(' 0"'))]).toEqual([true, false]);
+  });
+});
+
+describe('fixed damage of a Power', () => {
+  // 7495: "The source combatant then suffers psychic damage equal to the amount reduced, to a maximum of 12."
+  const BACK = 'pow.psychic.psychic-reversal', LANCE = 'pow.psychic.psychic-lance', SEEN = 'fx.voc-extra.seen';
+  const answer = (fixed: boolean): Omit<PowerSpec, 'id'> => ({ crit: 'damage', react: { on: 'declare', if: 'trig.damaging && in(trig.aff, tgt) && dist(self, tgt) <= 12', protects: 'choose', who: 'any', effect: { k: 'reduce', roll: '3d6 + INT' }, do: [{ op: 'damage', ...(fixed ? { fixed: true as const } : {}), to: 'by', roll: 'min(amount, 12)', type: 'psychic', if: 'amount > 0' }] }, do: [] });
+  standIns({ [BACK]: answer(true), [LANCE]: { target: [{ t: 'unit', who: 'any', range: 24 }], do: [{ op: 'damage', to: 't0', roll: '3d8 + INT', type: 'psychic' }] } });
+  // 7399: "your psychic damage rolls deal an additional 1d6 psychic damage". 3066: "Add +3 damage when you deal psychic damage with a Power."
+  const surge = (): string => rule('surge', { mods: [{ q: 'dmg', v: '1d6', type: 'psychic', if: "atk.hasType('psychic')" }] });
+  const spear = (): string => rule('spear', { mods: [{ q: 'dmg', v: 3, type: 'psychic', once: 'source', fixed: true, if: "atk.of('power') && atk.hasType('psychic')" }] });
+  const duel = (rules: string[]): Table => put(['AB...', '.E...'], { A: hero([], [0, 0, 2, 0], { ap: 9, nrg: 20, rules, rec: { powers: [BACK, LANCE] } }), B: foe({ side: 0 }), E: hero(['wpn.longsword'], [3, 0, 0, 0], { side: 1, hp: 90, ap: 3 }) });
+  const back = (rules: string[], cast = 15, ...more: [number, number, string?][]): Table => duel(rules).start('E').say(BACK).dice([20, cast], [10, 9], [6, 1], [6, 1], [6, 1], ...(more as never[])).act('attack:0', 'B');
+  it('pow.psychic.psychic-reversal (7495): what adds to psychic damage rolls (7399) adds nothing to it, and is there for the next roll', () => {
+    const t = back([surge()]);
+    expect([lost(t, 'B'), lost(t, 'E'), t.left]).toEqual([7, 5, 0]);
+    t.end().start('A').dice([20, 15], [8, 1], [8, 1], [8, 1], [6, 4]).act(`power:${LANCE}`, 'E');
+    expect([lost(t, 'E'), t.left]).toEqual([5 + 3 + 2 + 4, 0]);
+  });
+  it('tal.psion.mind-spear (3066): speaks of damage and not of rolls, so a dmg with `fixed` adds to it, and to a roll as ever', () => {
+    const t = back([spear(), surge()]);
+    expect([lost(t, 'E'), t.left]).toEqual([5 + 3, 0]);
+    t.end().start('A').dice([20, 15], [8, 1], [8, 1], [8, 1], [6, 4]).act(`power:${LANCE}`, 'E');
+    expect([lost(t, 'E'), t.left]).toEqual([8 + 3 + 2 + 4 + 3, 0]);
+  });
+  it('a Critical Cast adds its 1d4 (5323), which neither explodes nor makes a Critical Hit, and the damage stays that of the Power', () => {
+    const seen = C.rules.has(SEEN) ? SEEN : rule('seen', { on: [{ at: 'attackRolled', if: "atk.of('power') && e('fixed') == 1", do: [{ op: 'thp', to: 'self', n: 1 }] }] });
+    const t = back([seen, surge()], 20, [4, 4]);
+    expect([lost(t, 'E'), t.left, t.u('A').thp]).toEqual([5 + 4, 0, 1]);
+    expect(t.evs('damage').find((e) => (e as One).u === t.id('E'))).toMatchObject({ u: t.id('E'), by: t.id('A'), type: 'psychic' });
+  });
+  it('the preview of a Power with a fixed amount counts Mind Spear (3066) and the 1d4 of a Critical Cast, and not Psychometric Surge (7399)', () => {
+    const avg = (rules: string[]): number => {
+      const was = C.powers.get(LANCE)!.spec;
+      C.powers.delete(LANCE); C.addPower(LANCE, { id: LANCE, target: [{ t: 'unit', who: 'any', range: 24 }], do: [{ op: 'damage', fixed: true, to: 't0', roll: '6', type: 'psychic' }] });
+      try { const t = duel(rules).start('A'); return preview(t.s, t.id('A'), t.decl(`power:${LANCE}`, ['E'])).odds[0].avg; } finally { C.powers.delete(LANCE); C.addPower(LANCE, was); }
+    };
+    const base = avg([]);
+    expect([base > 0, avg([surge()]) - base]).toEqual([true, 0]);
+    expect(avg([spear()])).toBeGreaterThan(base);
+  });
+  it('the words are refused where they mean nothing', () => {
+    expect(() => rule('dice', { on: [{ at: 'damaged', do: [{ op: 'damage', to: 'by', roll: '1d6', type: 'psychic', fixed: true }] }] })).toThrow(/no dice/);
+    expect(() => rule('other', { mods: [{ q: 'bonusDice', v: '1d6', fixed: true }] })).toThrow(/belongs to dmg/);
+  });
+});
+
+describe('forced movement that names its way', () => {
+  const run = (t: Table, op: One, names: One = {}, who = 'A'): Table => { const id = `${ID}way${nth++}`; C.addProg(id, id, [{ to: 'tgt', ...op }] as never); return t.run((g) => g.push('prog', { c: { self: t.id(who), tgt: t.id('B'), by: t.id(who), own: t.id(who), it: -1, src: -1, ent: id, names }, ps: [{ p: id, i: 0 }] })); };
+  const hook = { op: 'slide', d: 3, toward: '$foe', clear: true };
+  const lane = (row: string, rules: string[] = []): Table => put([row], { A: hero([], [0, 0, 0, 0]), B: foe({ rules }), C: hero([], [0, 0, 0, 0]) });
+  // 6590: "Slide them 3" toward their nearest enemy, stopping before they would become adjacent to that enemy."
+  it('pow.sorcery.mindhook (6590): slides 3" toward the enemy, and stops short of being adjacent, which is no Collision', () => {
+    const at = (row: string, op: One = hook): [number, number] => { const t = lane(row); run(t, op, { foe: t.id('C') }); return [t.u('B').sq, t.evs('collision').length]; };
+    expect(at('AB......C')).toEqual([4, 0]);
+    expect(at('AB...C')).toEqual([3, 0]);
+    expect(at('ABC')).toEqual([1, 0]);
+    // Without `clear` it goes on into the enemy (1373).
+    expect(at('AB..C', { op: 'slide', d: 3, toward: '$foe' })).toEqual([3, 1]);
+  });
+  it('pow.sorcery.mindhook (6590): it is a Slide, so what bars a Push and a Pull alone does not stop it, and what bars a Slide does', () => {
+    const at = (kinds: string): number => { const t = lane('AB......C', [rule(`bar${nth++}`, { mods: [{ q: 'noForced', if: kinds }] })]); run(t, hook, { foe: t.id('C') }); return t.u('B').sq; };
+    expect([at("e('kind') == 'push' || e('kind') == 'pull'"), at("e('kind') == 'slide'")]).toEqual([4, 1]);
+  });
+  // 5851: "Each enemy damaged by the Power is also Pushed 2" directly away from the line's centreline."
+  it('pow.arcane.storm-of-annihilation (5851): a Push in a given direction is no choice, and whoever pushed is known', () => {
+    const t = put(['A......', '...B...', '.......', '.......'], { A: hero([], [0, 0, 0, 0]), B: foe() });
+    run(t, { op: 'push', d: 2, dir: '5' });
+    expect([t.asked.length, t.u('B').sq]).toEqual([0, t.sq(3, 3)]);
+    expect(t.evs('forced')[0]).toMatchObject({ k: 'push', by: t.id('A') });
+    const u = put(['A......', '...B...', '.......', '.......'], { A: hero([], [0, 0, 0, 0]), B: foe({ rules: [rule(`nopush${nth++}`, { mods: [{ q: 'noForced', if: "e('kind') == 'push'" }] })] }) });
+    expect(run(u, { op: 'push', d: 2, dir: '5' }).u('B').sq).toBe(u.sq(3, 1));
+  });
+  it('a direction is named once', () => {
+    const bad = (op: One): (() => void) => () => C.addProg(`${ID}bad${nth++}`, ID, [{ to: 'tgt', d: 2, ...op }] as never);
+    expect(bad({ op: 'push', from: 'self', dir: '5' })).toThrow(/each name a direction/);
+    expect(bad({ op: 'slide', from: 'self', toward: 'by' })).toThrow(/each name a direction/);
+    expect(bad({ op: 'slide', clear: true })).toThrow(/belongs to toward/);
+    expect(bad({ op: 'push', toward: 'by' })).toThrow();
+  });
+});
+
+describe('the origin square of an area with even sides (R-193)', () => {
+  const WELL = 'pow.arcane.gravity-well', VAC = 'pow.arcane.shatter';
+  const spec = (from: string): Omit<PowerSpec, 'id'> => ({ target: [{ t: 'area', shape: { rect: [4, 4] }, range: 18, hits: 'any' }], crit: 'none', do: [{ op: 'pull', to: 'area', d: 2, from }] });
+  standIns({ [WELL]: spec('origin'), [VAC]: spec('point') });
+  const field = (x: number, y: number): string[] => { const rows = Array.from({ length: 8 }, () => '............'.split('')); rows[7][0] = 'A'; rows[y][x] = 'B'; return rows.map((r) => r.join('')); };
+  const at = (p: string, x: number, y: number): number[] => { const t = put(field(x, y), { A: caster([p]), B: foe() }).start('A').dice([20, 15]).act(`power:${p}`, { at: [6, 3] }); return [t.u('B').sq % t.s.map.w, Math.floor(t.u('B').sq / t.s.map.w)]; };
+  // 5819: "All combatants in the area are Pulled 2" toward the centre." The origin is one of the central squares (737), and whoever stands there is not Pulled.
+  it('pow.arcane.gravity-well (5819): `origin` is the one square that was chosen, and `point` the four in the middle', () => {
+    expect([at(WELL, 8, 3), at(WELL, 6, 3), at(WELL, 7, 3)]).toEqual([[6, 3], [6, 3], [6, 3]]);
+    expect(at(VAC, 7, 3)).toEqual([7, 3]);
+  });
+  it('4497: a zone remembers its origin square for its own rule', () => {
+    const t = put(field(9, 1), { A: caster([]), B: foe() }), id = `${ID}org${nth++}`;
+    C.addProg(id, id, [{ op: 'zone', at: 'area', name: 'Pull', until: 'roundEnd', rule: { on: [{ at: 'enters', who: 'any', do: [{ op: 'pull', to: 'self', d: 2, from: 'origin' }] }] } }] as never);
+    const cells = [5, 6, 7, 8].flatMap((x) => [2, 3, 4, 5].map((y) => t.sq(x, y))), org = t.sq(6, 3);
+    t.run((g) => g.push('prog', { c: { self: t.id('A'), tgt: -1, by: t.id('A'), own: t.id('A'), it: -1, src: -1, ent: id, names: { cells, point: org, mid: [org, org, 2] } }, ps: [{ p: id, i: 0 }] }));
+    expect(t.s.zones[0].at).toBe(org);
+    expect(t.s.zones[0].org).toBeUndefined();
+    const u = put(field(9, 3), { A: caster([]), B: foe() });
+    u.run((g) => g.push('prog', { c: { self: u.id('A'), tgt: -1, by: u.id('A'), own: u.id('A'), it: -1, src: -1, ent: id, names: { cells, point: u.sq(7, 4), mid: [u.sq(7, 4), org, 2] } }, ps: [{ p: id, i: 0 }] }));
+    expect([u.s.zones[0].at, u.s.zones[0].org]).toEqual([org, u.sq(7, 4)]);
+    // Whoever enters is Pulled onto that very square.
+    const into = `${ID}into${nth++}`; C.addProg(into, into, [{ op: 'slide', to: 'tgt', d: 1, dir: '7' }] as never);
+    u.say('Southwest').run((g) => g.push('prog', { c: { self: u.id('B'), tgt: u.id('B'), by: -1, own: -1, it: -1, src: -1, ent: into }, ps: [{ p: into, i: 0 }] }));
+    expect(u.u('B').sq).toBe(u.sq(7, 4));
+  });
+});
+
+describe('the die of a Critical Cast in damage that comes later (5324)', () => {
+  const KNOT = 'pow.arcane.gravity-knot', ICE = 'pow.arcane.ice-prison';
+  standIns({
+    [KNOT]: { target: [{ t: 'area', shape: { rect: [2, 2] }, range: 18, hits: 'any' }], do: [{ op: 'zone', at: 'area', name: 'Gravity Knot', until: 'roundEnd', crit: true, rule: { on: [{ at: 'leaves', who: 'any', once: 'adventure', do: [{ op: 'damage', to: 'self', roll: '1d6 + own.INT', type: 'arcane', noDodge: true }] }] } }] },
+    [ICE]: { target: [{ t: 'unit', who: 'any', range: 12, n: 2, upTo: true }], do: [{ op: 'grant', to: 't0', crit: true, until: 'roundEnd', rule: { name: 'Ice Prison', on: [{ at: 'forcedEnd', once: 'adventure', do: [{ op: 'damage', to: 'self', roll: '1d8 + own.INT', type: 'ice', noDodge: true }] }] } }] },
+  });
+  const shove = (t: Table, who: string): Table => { const id = `${ID}shove${nth++}`; C.addProg(id, id, [{ op: 'slide', to: 'tgt', d: 2, dir: '3' }] as never); return t.run((g) => g.push('prog', { c: { self: t.id(who), tgt: t.id(who), by: -1, own: -1, it: -1, src: -1, ent: id }, ps: [{ p: id, i: 0 }] })); };
+  const field = (p: string): Table => put(['A...B....', '....C....', '.........'], { A: caster([p]), B: foe(), C: foe() }).start('A');
+  it('pow.arcane.gravity-knot (5753): the first who leaves the area suffers one die more, and the second does not', () => {
+    const t = field(KNOT).dice([20, 20]).act(`power:${KNOT}`, { at: [4, 0] });
+    t.dice([6, 2], [6, 3]); shove(t, 'B'); t.dice([6, 4]); shove(t, 'C');
+    expect([lost(t, 'B'), lost(t, 'C'), t.left]).toEqual([5, 4, 0]);
+    const u = field(KNOT).dice([20, 15]).act(`power:${KNOT}`, { at: [4, 0] });
+    u.dice([6, 2]); shove(u, 'B');
+    expect([lost(u, 'B'), u.left]).toEqual([2, 0]);
+  });
+  it('pow.arcane.ice-prison (5662): the same for a granted rule, and it is one die for all who have it', () => {
+    const t = field(ICE).dice([20, 20]).act(`power:${ICE}`, ['B', 'C']);
+    t.dice([8, 2], [8, 3]); shove(t, 'C'); t.dice([8, 4]); shove(t, 'B');
+    expect([lost(t, 'C'), lost(t, 'B'), t.left]).toEqual([5, 4, 0]);
+  });
+  it('crit is refused where no damage comes of it', () => {
+    expect(() => rule('still', { on: [{ at: 'actStart', do: [{ op: 'grant', to: 'self', crit: true, rule: { mods: [{ q: 'av', v: 1 }] } }] }] })).toThrow(/deals damage/);
+  });
+});
+
+describe('one type for a whole roll', () => {
+  const METEOR = 'pow.arcane.meteor-impact', LANCE = 'pow.divine.divine-wrath';
+  const two = { target: [{ t: 'unit' as const, who: 'any' as const, range: 24 }], do: [{ op: 'damage' as const, to: 't0', roll: '1d6', type: 'fire', also: [{ roll: '2d6', type: 'arcane' as const }] }] };
+  standIns({ [METEOR]: two, [LANCE]: two });
+  // 5760: "Choose fire, ice, or lightning. Until the end of the round, your Arcane Spell damage uses that type."
+  const cast = (p: string, type: 'all' | undefined, more: string[] = []): Table => put(['A...B....'], { A: caster([p], { rules: [rule(`convert${nth++}`, { mods: [{ q: 'dmgType', v: 'ice', ...(type ? { type } : {}), if: "atk.trad == 'arcane'" }] }), ...more] }), B: foe({ rules: [rule(`cold${nth++}`, { mods: [{ q: 'immune', v: 'ice' }] })] }) }).start('A').dice([20, 15], [6, 1], [6, 1], [6, 1]);
+  it('pow.arcane.elemental-conversion (5760): every type of the roll changes, and what is added to it as well', () => {
+    expect(lost(cast(METEOR, 'all').act(`power:${METEOR}`, 'B'), 'B')).toBe(0);
+    expect(lost(cast(METEOR, undefined).act(`power:${METEOR}`, 'B'), 'B')).toBe(2);
+    expect(lost(cast(METEOR, 'all', [rule('arc', { mods: [{ q: 'dmg', v: 3, type: 'arcane' }] })]).act(`power:${METEOR}`, 'B'), 'B')).toBe(0);
+  });
+  it('pow.arcane.elemental-conversion (5760): a Divine Prayer keeps its types', () => {
+    expect(lost(cast(LANCE, 'all').act(`power:${LANCE}`, 'B'), 'B')).toBe(3);
+  });
+});
+
+describe('gear: words and sums', () => {
+  // 4781: "The target's listed AV is reduced by 1 for the rest of the adventure." 7.4: the highest of several bonuses counts, and a malus is none.
+  it('itm.volcanic-greathammer (4781): its malus to AV takes away from AV of any origin, and bonuses from items still do not add up', () => {
+    const from = (ent: string, v: number): string => { const p = `${ID}av${nth++}`; C.addRule(p, ent, { name: p, mods: [{ q: 'av', v }] }); return p; };
+    const av = (...rules: string[]): number => { const t = put(['AB'], { A: hero([], [0, 0, 0, 0]), B: foe({ rules }) }); return sum(t.s, 'av', t.id('B')); };
+    const base = av(), slag = from('itm.volcanic-greathammer', -1);
+    expect([av(rule('two', { mods: [{ q: 'av', v: 2 }] }), slag) - base, av(from('pot.t1.stoneskin-draught', 2), slag) - base, av(slag) - base]).toEqual([1, 1, -1]);
+    expect(av(from('pot.t1.stoneskin-draught', 2), from('itm.the-aegis', 1)) - base).toBe(2);
+  });
+  it("itm.surestrike-sword (4732): rerollOnes takes 'all' for every 1, and no other word", () => {
+    const swing = (v: 'all' | 1): Table => put(['AB'], { A: hero(['wpn.longsword'], [3, 0, 0, 0], { rules: [rule(`ones${nth++}`, { mods: [{ q: 'rerollOnes', v }, { q: 'baseDice', v: 1 }] })] }), B: foe() }).start('A');
+    const t = swing('all').dice([10, 1], [10, 1], [10, 4], [10, 5]).act('attack:0', 'B'), u = swing(1).dice([10, 1], [10, 1], [10, 4]).act('attack:0', 'B');
+    expect([lost(t, 'B'), t.left, lost(u, 'B'), u.left]).toEqual([4 + 5 + 3, 0, 4 + 1 + 3, 0]);
+    expect(() => rule('most', { mods: [{ q: 'rerollOnes', v: 'most' }] })).toThrow(/most/);
+  });
+});
+
+describe('a wall for some Powers alone', () => {
+  const WALL = 'itm.wall-of-the-world', MOTE = 'pow.arcane.arcane-dart', DART = 'pow.arcane.ice-ray', WARP = 'pow.arcane.reality-warp', SHOCK = 'pow.arcane.shatter', WELL = 'pow.arcane.gravity-well', DEPLOY = 'ability:shd.pavise#act.deploy';
+  const bolt = { target: [{ t: 'unit' as const, who: 'any' as const }], do: [{ op: 'damage' as const, to: 't0', roll: '1', type: 'arcane' }] };
+  const blast = { target: [{ t: 'area' as const, shape: { rect: [4, 4] as [number, number] }, range: 18, hits: 'any' as const }], do: [{ op: 'damage' as const, to: 'area', roll: '1', type: 'arcane' }] };
+  standIns({ [MOTE]: bolt, [DART]: bolt, [WARP]: bolt, [SHOCK]: blast, [WELL]: blast });
+  let was: unknown;
+  beforeAll(() => { const m = C.rules.get(WALL)!.mods; was = m.powerWall; m.powerWall = C.rules.get(rule('tiers', { mods: [{ q: 'powerWall', v: '1 2' }] }))!.mods.powerWall; });
+  afterAll(() => { const m = C.rules.get(WALL)!.mods; if (was) m.powerWall = was as never; else delete m.powerWall; });
+  const stand = (shield = WALL, rules: string[] = []): Table => put(['A....C'], { A: { ...caster([], { rules, plain: [2, 3, 0, 0] }), side: 1, rec: { powers: [MOTE, DART, WARP, SHOCK, WELL], items: [{ e: 'wpn.longbow', q: 1 }] } }, C: hero([shield], [5, 0, 0, 0], { ap: 6, side: 0 }) }).start('C').act(DEPLOY, [4, 0]);
+  // 4685: "it uses that mundane shield's non-magical rules in addition". 4167: "Deploy [1 AP]: Place the Pavise touching your space."
+  it('itm.wall-of-the-world (4726, 4685): the Deploy of the mundane shield places the named one, and it is picked up as itself', () => {
+    const t = stand();
+    expect([t.s.objs.length, t.u('C').items.some((i) => i.e === WALL && i.q > 0)]).toEqual([1, false]);
+    const o = t.s.objs[0];
+    t.act(`interact:${o.id}:${o.acts!.find((x) => x.endsWith('take'))}`);
+    expect(t.u('C').items.some((i) => i.e === WALL && i.q > 0)).toBe(true);
+    expect(t.s.patches).toHaveLength(0);
+  });
+  // 4726: "While deployed, Tier 1-2 Powers treat it as Blocking Terrain for LOS and Areas of Effect. It remains Cover Terrain for every other purpose."
+  it('itm.wall-of-the-world (4726): no LOS through it for a Power of Tier 1, also for whoever draws LOS through Cover Terrain', () => {
+    // Cover Terrain between them blocks LOS as well (698), so only somebody with such a rule, as with the Stormcaller (4767), tells the two apart.
+    const eyes = rule('eyes', { mods: [{ q: 'ignoreCover', v: 'through' }] });
+    expect([MOTE, DART, SHOCK, WARP, WELL].map((p) => D.power(p)!.tier)).toEqual([0, 1, 2, 3, 3]);
+    const why = (b: string, shield = WALL): string | null => stand(shield, [eyes]).end().start('A').no(b, 'C');
+    expect(why(`power:${DART}`)).toMatch(/Blocking/);
+    expect(['attack:0', `power:${MOTE}`, `power:${WARP}`].map((b) => why(b))).toEqual([null, null, null]);
+    expect(why(`power:${DART}`, 'shd.pavise')).toBeNull();
+    // Without that rule it is what it was for everybody else.
+    expect(stand().end().start('A').no(`power:${WARP}`, 'C')).toMatch(/Cover Terrain/);
+  });
+  it('itm.wall-of-the-world (4726): an area of Tier 2 stops at it and cannot begin in it, and one of Tier 3 does neither', () => {
+    const hit = (p: string, x: number, shield?: string): number => { const t = stand(shield).end().start('A'); return t.dice([20, 15]).act(`power:${p}`, { at: [x, 0] }) && lost(t, 'C'); };
+    expect([hit(SHOCK, 3), hit(WELL, 3), hit(SHOCK, 3, 'shd.pavise')]).toEqual([0, 1, 1]);
+    const t = stand().end().start('A');
+    expect(t.no(`power:${SHOCK}`, { at: [4, 0] })).toMatch(/cannot start/);
+    expect(t.no(`power:${WELL}`, { at: [4, 0] })).toBeNull();
+  });
+  it('powerWall takes a list of Tiers', () => {
+    expect(() => rule('no', { mods: [{ q: 'powerWall', v: '1-2' }] })).toThrow(/list of Tiers/);
+    expect(() => rule('none', { mods: [{ q: 'powerWall' }] })).toThrow(/powerWall/);
+  });
+});
+
+/* What Undead and Constructs lose under Imperial Command, and what a sealed doorway keeps from Monsters (7.17). */
+describe('harm as a fact of noUse, and zones that nobody aims past or destroys', () => {
+  const MON: Record<string, ActorProfile> = {}, NAT = { id: `${ID}claw`, name: 'Claw', kind: 'melee', reach: 1, dmg: [{ roll: '1d8', type: 'slashing' }] } as NatAttack;
+  let was: typeof D;
+  beforeAll(() => { was = D; setDb({ ...was, nat: (id) => (id === NAT.id ? NAT : was.nat(id)), profile: (id) => MON[id] ?? was.profile(id) }); });
+  afterAll(() => setDb(was));
+  const mon = (id: string, x: Partial<ActorProfile> = {}): One => { const k = ID + id; MON[k] = { id: k, name: id, kind: 'monster', hp: 40, av: 0, spd: 4, lvl: 3, cv: 5, sz: 1, ap: 2, ab: null, tags: ['undead'], rules: [], nat: [NAT.id], ...x } as ActorProfile; return { m: k }; };
+  const steps = (...l: string[]): ActorProfile['ai'] => l.map((id, i) => ({ id, n: i + 1, name: id.split('.').at(-1)!, ends: false })) as ActorProfile['ai'];
+  const own = (name: string, spec: RuleSpec): string => { const k = `mon.voc-extra.${name}`; C.addRule(k, k, { name, ...spec }); return k; };
+  const did = (t: Table): unknown[] => (t.last.filter((e) => e.t === 'ai') as unknown as { by: string; name?: string }[]).map((e) => (e.by === 'step' ? e.name : e.by));
+
+  describe('itm.the-hollow-crown (4909): "cannot make attacks, cast harmful Powers, or use harmful Special Abilities"', () => {
+    const at = (mods: RuleSpec['mods'], first = 0): Table => {
+      const roar = own('roar', { acts: [{ id: 'step', cost: {}, do: [{ op: 'lose', to: 'enemies(self, 12)', roll: '3' }] }] }), knit = own('knit', { acts: [{ id: 'step', cost: {}, do: [{ op: 'thp', to: 'self', n: 4 }] }] });
+      const lash = own('lash', { acts: [{ id: 'step', cost: {}, do: [{ op: 'strike' }] }] });
+      const dread = own('dread', { on: [{ at: 'actStart', do: [{ op: 'lose', to: 'enemies(self, 12)', roll: '1' }] }] }), calm = own('calm', { on: [{ at: 'actStart', do: [{ op: 'luck', to: 'self', n: 1 }] }] });
+      const use = own('use', { acts: [{ id: 'use', cost: {}, target: [{ t: 'unit', who: 'enemy', range: 12 }], do: [{ op: 'lose', to: 'tgt', roll: '6' }] }] });
+      return put(['AM......'], { A: hero([], [0, 0, 0, 0], { hp: 40 }), M: { ...mon('husk', { ai: steps(...[roar, lash, knit].slice(first)) }), rules: [dread, calm, use, ...(mods ? [rule('command', { mods })] : [])] } }).free().start('M');
+    };
+    /** Losses of HP by its abilities, and not by its Claw. */
+    const theirs = (t: Table): unknown[] => t.evs('hploss').filter((e) => e.kind === 'loss').map((e) => e.n);
+    it('the harmful steps and abilities are closed, also one that only strikes, and the harmless ones go on', () => {
+      const t = at([{ q: 'noUse', v: 'ability', if: "e('harmful')" }]);
+      expect(did(t)).toEqual(['knit', 'engaged']);
+      expect(t.u('M').thp).toBe(4);
+      expect(theirs(t)).toEqual([]); // neither the Roar, nor the Dread at the start, nor the ability in place of the attack
+    });
+    it('nothing is closed without the rule, and everything with noUse alone', () => {
+      expect([0, 1, 2].map((i) => did(at(undefined, i))[0])).toEqual(['roar', 'lash', 'knit']); // one step in an activation
+      expect(theirs(at(undefined))).toEqual([1, 3, 6]); // the Dread, the Roar, and the ability in place of the Claw
+      const t = at([{ q: 'noUse', v: 'ability' }]);
+      expect([did(t), t.u('M').thp, theirs(t)]).toEqual([['engaged'], 0, []]);
+    });
+    it('a Hero under the same words keeps the buttons that harm nobody', () => {
+      const both = rule('both', { mods: [{ q: 'noUse', v: 'ability item', if: "e('harmful')" }], acts: [
+        { id: 'hurt', name: 'Hurt', cost: { ap: 1 }, target: [{ t: 'unit', who: 'enemy', range: 6 }], do: [{ op: 'lose', to: 'tgt', roll: '2' }] },
+        { id: 'help', name: 'Help', cost: { ap: 1 }, target: [{ t: 'self' }], do: [{ op: 'thp', to: 'self', n: 2 }] }] });
+      const t = put(['A..B'], { A: hero(['wpn.longsword'], [0, 0, 0, 0], { rules: [both] }), B: foe() }).start('A');
+      expect(t.no(`ability:${both}#act.hurt`, 'B')).toMatch(/prevents/);
+      expect(t.no(`ability:${both}#act.help`)).toBeNull();
+    });
+  });
+
+  // 5114: "Until the end of the round, non-Boss Monsters cannot willingly pass through that terrain feature, destroy it, or target anything through or past it."
+  describe('itm.vial-of-iron-vein-blood (5114)', () => {
+    const FOR = 'self.monster && !self.boss';
+    const seal = (): string => rule('seal', { acts: [{ id: 'seal', name: 'Seal', cost: { ap: 1 }, target: [{ t: 'square', range: 12 }], do: [{ op: 'zone', at: 'map', where: 'dist($sq, at(t0)) == 0', name: 'Blood', until: 'roundEnd', rule: { name: 'Blood', mods: [{ q: 'noPast', if: FOR }, { q: 'noRaze', if: FOR }] } }] }] });
+    /** A doorway at (3, 1) between two rooms, sealed by A. */
+    const at = (boss = false): Table => {
+      const s = seal(), t = put(['...#....', 'A.....M.', 'N..#..C.'], { A: hero([], [0, 0, 0, 0], { rules: [s] }), M: mon('guard', { boss }), N: mon('guard2'), C: hero([], [0, 0, 0, 0]) });
+      t.start('A').act(`ability:${s}#act.seal`, [3, 1]);
+      return t;
+    };
+    const AREA = { t: 'area' as const, shape: { burst: 1 }, range: 12 }, ANY = { t: 'unit' as const, who: 'any' as const, range: 12 };
+    const units = (t: Table, who: string, x: object = ANY): string[] => { const u = t.u(who); return unitChoices(t.s, u, x as never, ctx({ self: u.id })).map((i) => t.s.units[i].id).map((i) => ['A', 'M', 'N', 'C'].find((k) => t.id(k) === i)!).filter((k) => k !== who); };
+    const spots = (t: Table, who: string, x: object = AREA): number[] => { const u = t.u(who); return squareChoices(t.s, u, x as never, ctx({ self: u.id })); };
+    it('a Monster targets nobody past it, friend or foe, and no area begins there, while its own room is open', () => {
+      const t = at();
+      expect(units(t, 'M')).toEqual(['C']);
+      const l = spots(t, 'M');
+      expect([[5, 1], [4, 0], [3, 1], [2, 1], [1, 1], [0, 1]].map(([x, y]) => l.includes(t.sq(x, y)))).toEqual([true, true, true, false, false, false]);
+      expect(spots(t, 'M', { t: 'point', range: 12 }).includes(t.sq(1, 1))).toBe(false);
+      expect(visible(t.s, t.u('M')).map((x) => x.id)).toEqual([t.id('C')]);
+      expect(placements(t.s, t.u('M'), { ...AREA, range: 12 } as never, ctx({ self: t.id('M') })).flatMap((p) => p.foes)).toEqual([t.id('C')]);
+    });
+    it('Heroes and a Boss aim through it, everybody still has LOS, and it ends with the round', () => {
+      const t = at();
+      expect(units(t, 'A')).toContain('M');
+      expect(spots(t, 'A').includes(t.sq(5, 1))).toBe(true);
+      expect(hasLos(t.s, t.u('M'), t.u('A'))).toBe(true);
+      const b = at(true);
+      expect(units(b, 'M')).toContain('A');
+      expect(spots(b, 'M').includes(b.sq(1, 1))).toBe(true);
+      t.end().free().round();
+      expect(units(t, 'M')).toContain('A');
+    });
+    it('what needs no LOS is kept from it as well, and nothing is where the straight line misses the zone', () => {
+      const blind = { t: 'unit', who: 'any', range: 12, los: false }, t = at(), b = at(true);
+      expect([units(t, 'M', blind), units(b, 'M', blind)]).toEqual([['C'], ['A', 'N', 'C']]); // from (6, 1) to N the line passes (3, 1.5), in the doorway
+      t.set((x) => { x.units[t.id('C')].sq = t.sq(6, 0); x.units[t.id('M')].sq = t.sq(6, 2); });
+      expect(units(t, 'M', blind)).toEqual(['N', 'C']); // along the third row it runs through the wall beside the doorway
+    });
+    it('an object past it cannot be chosen either', () => {
+      const pick = (boss: boolean): number => { const t = at(boss); t.run((g) => { addObj(g, { key: 'urn', name: 'Urn', kind: 'urn', at: t.sq(1, 1) } as never); }); return objectChoices(t.s, t.u('M'), { t: 'object', range: 12 }, ctx({ self: t.id('M') })).length; };
+      expect([pick(false), pick(true)]).toEqual([0, 1]);
+    });
+    it('a Monster does not destroy what is sealed, but may lay something on it, and a Boss or a Hero destroys it', () => {
+      let n = 0;
+      const doer = (who: string, boss: boolean, op: object): Table => {
+        const s = seal(), t = put(['...#....', 'A..#..M.', '...#....'], { A: hero([], [0, 0, 0, 0], { rules: [s] }), M: mon('ram', { boss }) });
+        const lay = `${ID}lay${n}#do`;
+        C.addProg(lay, lay.slice(0, -3), [{ op: 'zone', at: 'map', where: '$sq == $door', name: 'Blood', until: 'roundEnd', rule: { name: 'Blood', mods: [{ q: 'noRaze', if: FOR }] } }] as Op[]);
+        t.start('A').run((g) => { g.push('prog', { c: ctx({ self: t.id('A'), own: t.id('A'), ent: s, names: { door: placeAt(t.sq(3, 1)) } }), ps: [{ p: lay, i: 0 }] }); });
+        const p = `${ID}raze${n++}#do`;
+        C.addProg(p, p.slice(0, -3), [op] as Op[]);
+        return t.run((g) => g.push('prog', { c: ctx({ self: t.id(who), own: t.id(who), ent: p.slice(0, -3) }), ps: [{ p, i: 0 }] }));
+      };
+      const type = (t: Table, y: number): number => grid(t.s).type[t.sq(3, y)], raze = { op: 'terrain', at: 'map', where: "terrain($sq, 'blocking')", type: 0, h: 0, clear: 'all', add: ['difficult'] };
+      const m = doer('M', false, raze);
+      expect([type(m, 0), type(m, 1), type(m, 2)]).toEqual([0, 3, 0]);
+      expect([type(doer('M', true, raze), 1), type(doer('A', false, raze), 1)]).toEqual([0, 0]);
+      const ice = doer('M', false, { op: 'terrain', at: 'map', where: "terrain($sq, 'blocking')", add: ['difficult'] });
+      expect([type(ice, 1), grid(ice.s).tags[ice.sq(3, 1)] & TAG.difficult]).toEqual([3, TAG.difficult]);
+    });
+    it('a sealed door with HP keeps its last one against a Monster, and falls to a Hero', () => {
+      const hp = (who: string): (number | boolean)[] => {
+        const t = at();
+        t.run((g) => { addObj(g, { key: 'gate', name: 'Gate', kind: 'door', hp: 5, av: 0, at: t.sq(3, 1) } as never); });
+        const o = t.s.objs.at(-1)!, p = `${ID}ram-${who}#do`;
+        C.addProg(p, p.slice(0, -3), [{ op: 'damage', to: 'tgt', roll: '9', type: 'blunt', noDodge: true }] as Op[]);
+        t.free().run((g) => g.push('prog', { c: ctx({ self: t.id(who), own: t.id(who), by: t.id(who), tgt: o.body![0], ent: p.slice(0, -3) }), ps: [{ p, i: 0 }] }));
+        return [!!t.s.objs.find((x) => x.id === o.id && !x.gone), t.s.units[o.body![0]].hp];
+      };
+      expect(hp('M')).toEqual([true, 1]);
+      expect(hp('A')[0]).toBe(false);
+    });
+    it('both words belong in the rule of a zone, and take no value', () => {
+      const bad = (q: 'noPast' | 'noRaze'): (() => unknown)[] => [() => rule('bad', { mods: [{ q, v: 1 }] }), () => rule('bad2', { on: [{ at: 'actStart', do: [{ op: 'grant', to: 'self', until: 'roundEnd', rule: { name: 'x', mods: [{ q }] } }] }] })];
+      for (const q of ['noPast', 'noRaze'] as const) { const [a, b] = bad(q); expect(a).toThrow(/takes no/); expect(b).toThrow(/rule of a zone/); }
+    });
+  });
+
+  // 1374: "In Grid Mode, each square of Push must increase the target's grid distance from the source [...]. If more than one legal square qualifies, the controller of the effect chooses."
+  it('itm.salttides-tide-curse (5045, 1374): a Push goes round a lone wall, because a legal square leads away, and collides where none does', () => {
+    const push = rule('tide', { acts: [{ id: 'tide', name: 'Tide', cost: { ap: 1 }, target: [{ t: 'unit', who: 'enemy', range: 2 }], do: [{ op: 'push', to: 'tgt', d: 3, collide: [{ op: 'cond', to: 'tgt', c: 'prone' }] }] }] });
+    const at = (rows: string[]): Table => put(rows, { A: hero([], [0, 0, 0, 0], { rules: [push] }), B: foe() }).start('A').free().act(`ability:${push}#act.tide`, 'B');
+    const open = at(['.AB#....', '........']), shut = at(['.AB#....', '..##....']);
+    expect([open.u('B').sq === open.sq(2, 0), open.u('B').cond.some((c) => c.c === 'prone')]).toEqual([false, false]);
+    expect([shut.u('B').sq === shut.sq(2, 0), shut.u('B').cond.some((c) => c.c === 'prone')]).toEqual([true, true]);
   });
 });

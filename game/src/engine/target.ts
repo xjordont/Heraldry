@@ -10,7 +10,7 @@ import { whatOf } from './facts.ts';
 import { areaDirs, areaOrigins, areaWays, bandsFlat, canPlace, cellsOf, inMelee, lineCells, type Placement, type Shape } from './geom.ts';
 import { objsOf } from './object.ts';
 import { asks, best, flag, hasCond, span } from './query.ts';
-import { adj, asker, bodiesAt, cells, count, dist, distTo, fallen, G2, lineTo, losToSq, occ, on, reaches, terrainCells, unitsAt, unseen, view, within, area, zoneCells } from './space.ts';
+import { adj, asker, board, bodiesAt, cells, count, dist, distTo, fallen, G2, lineTo, losToSq, occ, on, pastNo, reaches, terrainCells, unitsAt, unseen, view, within, area, zoneCells } from './space.ts';
 import { human, isAlly, isEnemy, isFoe, meleeReach } from './unit.ts';
 import { TAG, T_BLOCKING, T_IMPASSABLE, type Choice, type Half, type Obj, type Sel, type SizeCode, type Sq, type Src, type State, type TargetSpec, type Uid, type Unit } from './types.ts';
 
@@ -19,7 +19,7 @@ const GROUND_TAGS = TAG.natural | TAG.indoors;
 /** Set by attack.ts: why this combatant cannot attack that one now in one of these ways, or null. */
 export const WAYS: { no: (s: State, u: Unit, t: Unit, o: { how?: string; with?: string }, own: Uid) => string | null } = { no: () => null };
 /** Expression context without a running step: for legality and previews. */
-export const lookCtx = (s: State, c: Ctx): ECtx => ({ s, self: c.self, tgt: c.tgt, by: c.by, own: c.own, it: c.it, src: s.srcs.find((x) => x.id === c.src) ?? null, names: c.names, v: c.v, e: c.e, sel: c.sel });
+export const lookCtx = (s: State, c: Ctx): ECtx => ({ s, self: c.self, tgt: c.tgt, by: c.by, own: c.own, it: c.it, src: s.srcs.find((x) => x.id === c.src) ?? null, names: c.names, v: c.v, e: c.e, sel: c.sel, ent: c.ent });
 
 /** Range in half inches, or null for any distance. A melee range uses the square bands. */
 export function rangeOfSpec(s: State, u: Unit, t: TargetSpec, c: Ctx): Half | 'melee' | null {
@@ -86,13 +86,15 @@ function whoNo(s: State, u: Unit | undefined, t: TargetSpec, c: Ctx, x: Unit, ch
   if (t.t === 'unit' && !t.unseen && !dead) { const no = unseen(s, u, x, null, about); if (no) return no; }
   if (about && !isEnemy(s, u, x) && flag(s, 'untargetable', x.id, { by: u.id, tgt: u.id, e: { kind: x.id === u.id ? 'self' : 'ally', ...about } })) return x.id === u.id ? 'You cannot be chosen for it.' : 'Allies cannot choose them.';
   if (x.id !== u.id) {
+    // For enemies `unseen` has asked already.
+    if (dead || t.unseen || t.t !== 'unit' || !isEnemy(s, u, x)) { const no = pastNo(s, u, dead ? x.sq : x, null, c.ent); if (no) return no; }
     const r = rangeOfSpec(s, u, t, c);
     if (r === 'melee') { if (dead ? !adj(s, u, b) : !reaches(s, u, x, Math.max(1, meleeReach(s, u)))) return 'Out of reach.'; } else if (r !== null || t.los !== false) {
       if (r !== null && dist(s, u, b) > r) return 'Out of range.';
-      if (dead) { if (t.los !== false && t.range !== 'global' && !losToSq(s, u, x.sq, r ?? 999)) return 'No Line of Sight.'; } else if (t.los !== false && t.range !== 'global') { const v = view(s, u, x, r ?? 999); if (!v.ok) return v.why; }
+      if (dead) { if (t.los !== false && t.range !== 'global' && !losToSq(s, u, x.sq, r ?? 999, c.ent)) return 'No Line of Sight.'; } else if (t.los !== false && t.range !== 'global') { const v = view(s, u, x, r ?? 999, false, null, c.ent); if (!v.ok) return v.why; }
     }
     const seal = sealed(s, c);
-    if (seal) { const v = dead || t.los === false || t.range === 'global' ? null : view(s, u, x, typeof r === 'number' ? r : 999); if (barred(s, seal, cells(s, x), v ? [v.from, v.to] : null)) return 'No magic works there.'; }
+    if (seal) { const v = dead || t.los === false || t.range === 'global' ? null : view(s, u, x, typeof r === 'number' ? r : 999, false, null, c.ent); if (barred(s, seal, cells(s, x), v ? [v.from, v.to] : null)) return 'No magic works there.'; }
   }
   if (t.attack) { const no = WAYS.no(s, u, x, t.attack, c.own); if (no) return no; }
   if (t.near && t.near[0] < chosen.length) {
@@ -117,7 +119,7 @@ const barred = (s: State, l: Sq[][], to: readonly Sq[], line: [Sq, Sq] | null): 
 export const TELE: {
   test: (s: State, u: Unit, by: Uid, clear: boolean) => ((q: Sq) => boolean) | null;
   /** The same as whole places for somebody of several squares, whose space has to fit and is measured from its nearest square (608, 1355). */
-  big: (s: State, u: Unit, max: Half, los: boolean, clear: boolean, air: boolean) => Sq[];
+  big: (s: State, u: Unit, max: Half, los: boolean, clear: boolean, air: boolean, ent?: string) => Sq[];
 } = { test: () => () => true, big: () => [] };
 /** Set by move.ts: where a legal path of so many half inches leads, from an object that `u` moves or from a combatant (4505). */
 export const PATHS: { to: (s: State, u: Unit, from: Unit | Obj, max: Half) => Sq[] } = { to: () => [] };
@@ -133,15 +135,17 @@ export function squareChoices(s: State, u: Unit | undefined, t: TargetSpec, c: C
   if (t.t === 'area' && sh && selfOrigin(t, sh)) return cells(s, u);
   const max = r === 'melee' ? 3 : r;
   if (t.t === 'feature') return featureSquares(s, u, t, c, r);
-  let out = areaOrigins(g, u.sq, u.sz, u.z, max, t.los === false || t.range === 'global').filter((q) => t.los === false || t.range === 'global' || losToSq(s, u, q, max ?? 999));
-  if (t.t === 'square' && t.air && u.sz >= 2) out = TELE.big(s, u, max ?? 9999, t.los !== false && t.range !== 'global', !!t.clear, human(u.side) && best(s, 'fly', u.id, 'max') !== null);
-  else if (t.t === 'square') { const o = occ(s), air = !!t.air && human(u.side) && best(s, 'fly', u.id, 'max') !== null; out = out.filter((q) => canPlace(g, o, q, 1, -1, air)); } else out = out.filter((q) => g.type[q] !== T_BLOCKING);
+  const b = board(s, c.ent);
+  let out = areaOrigins(b, u.sq, u.sz, u.z, max, t.los === false || t.range === 'global').filter((q) => t.los === false || t.range === 'global' || losToSq(s, u, q, max ?? 999, c.ent));
+  if (t.t === 'square' && t.air && u.sz >= 2) out = TELE.big(s, u, max ?? 9999, t.los !== false && t.range !== 'global', !!t.clear, human(u.side) && best(s, 'fly', u.id, 'max') !== null, c.ent);
+  else if (t.t === 'square') { const o = occ(s), air = !!t.air && human(u.side) && best(s, 'fly', u.id, 'max') !== null; out = out.filter((q) => canPlace(g, o, q, 1, -1, air)); } else out = out.filter((q) => g.type[q] !== T_BLOCKING && !(t.t === 'area' && b.shut?.has(q)));
   if (r === 'melee') out = out.filter((q) => inMelee(g, u.sq, u.sz, u.z, q, 1, g.type[q] === T_IMPASSABLE ? u.z : g.elev[q], 1));
   if (t.t === 'square' && t.air) { const may = TELE.test(s, u, u.id, !!t.clear); out = may ? out.filter(may) : []; } else if (t.clear) { const l = s.units.filter((x) => on(x) && x.hp > 0 && isEnemy(s, u, x)); out = out.filter((q) => !l.some((x) => bandsFlat(g.w, q, 1, x.sq, x.sz) <= 1)); }
   out = where(s, t, c, out, chosen);
   const seal = sealed(s, c);
-  if (seal) out = out.filter((q) => !barred(s, seal, [q], t.los === false || t.range === 'global' ? null : lineTo(s, u, q, max ?? 999)));
-  if (sh && bound(t)) out = out.filter((q) => areaWays(g, sh, q).some((w) => layNo(s, u, t, w.cells, c, chosen) === null));
+  if (seal) out = out.filter((q) => !barred(s, seal, [q], t.los === false || t.range === 'global' ? null : lineTo(s, u, q, max ?? 999, c.ent)));
+  if (asks(s, 'noPast')) out = out.filter((q) => !pastNo(s, u, q, null, c.ent));
+  if (sh && bound(t)) out = out.filter((q) => areaWays(b, sh, q).some((w) => layNo(s, u, t, w.cells, c, chosen) === null));
   return out;
 }
 /** Is an area bound to more than its origin? A wall is laid where nobody stands (R-10). */
@@ -177,8 +181,8 @@ function featureSquares(s: State, u: Unit, t: TargetSpec, c: Ctx, r: Half | 'mel
     const k = g.feat[q];
     if (k < 0 || (!g.type[q] && !(g.tags[q] & ~GROUND_TAGS) && !s.map.features[k].hazard)) continue;
     if (reach ? bandsFlat(g.w, u.sq, u.sz, q, 1) > reach : r !== null && distTo(s, u, q) > (r as Half)) continue;
-    if (t.los !== false && t.range !== 'global' && !losToSq(s, u, q, reach || r === null ? 999 : (r as Half))) continue;
-    if (!f || f({ ...e, names: { ...e.names, sq: placeAt(q) } })) out.push(q);
+    if (t.los !== false && t.range !== 'global' && !losToSq(s, u, q, reach || r === null ? 999 : (r as Half), c.ent)) continue;
+    if ((!f || f({ ...e, names: { ...e.names, sq: placeAt(q) } })) && !pastNo(s, u, q, null, c.ent)) out.push(q);
   }
   return out;
 }
@@ -202,10 +206,10 @@ export function selCells(s: State, u: Unit, t: TargetSpec, sel: Sel, c: Ctx): Sq
   const sh = shapeOf(s, t, c);
   if (!sh || !on(u)) return [];
   const self = { sq: u.sq, sz: u.sz };
-  if ('aura' in sh) return area(s, sh, { at: u.sq, self, z: u.z });
+  if ('aura' in sh) return area(s, sh, { at: u.sq, self, z: u.z }, c.ent);
   if (sel.at === undefined || sel.at < 0) return [];
   const p: Placement = { at: sel.at, ...(sel.dir !== undefined ? { dir: sel.dir } : {}), ...(sel.rot !== undefined ? { rot: sel.rot } : {}), ...(selfOrigin(t, sh) ? { self, z: u.z } : {}) };
-  return area(s, sh, p);
+  return area(s, sh, p, c.ent);
 }
 /** Everyone that an area affects now. */
 export function selHits(s: State, u: Unit, t: TargetSpec, sel: Sel, c: Ctx, cs = selCells(s, u, t, sel, c)): Uid[] {
@@ -219,7 +223,7 @@ export function middle(s: State, sh: Shape | null, at: Sq, rot = 0): [Sq, Sq, Si
 }
 /** Squares that give an area its direction from `at`: one for each different way to lay it (R-251). A wall runs in one of 8, and it must fit. Where nothing can be covered, one way is as good as another. */
 export function dirChoices(s: State, at: Sq, sh: Shape, o?: { u: Unit; t: TargetSpec; c: Ctx; chosen: Sel[] }): Sq[] {
-  const g = G2(s), fast = !!o && bound(o.t), own = !!o && selfOrigin(o.t, sh) && on(o.u);
+  const g = board(s, o?.c.ent), fast = !!o && bound(o.t), own = !!o && selfOrigin(o.t, sh) && on(o.u);
   const l = areaWays(g, sh, at, own ? { self: { sq: o.u.sq, sz: o.u.sz }, z: o.u.z } : {}).filter((w) => !fast || layNo(s, o.u, o.t, w.cells, o.c, o.chosen) === null).map((w) => w.place.dir!);
   return l.length || fast || 'wall' in sh ? l : areaDirs(g, at, 1);
 }
@@ -268,7 +272,7 @@ export function objectChoices(s: State, u: Unit, t: TargetSpec, c: Ctx): number[
     if (o.gone || o.sq < 0) return false;
     // One pair of squares must be both near enough and in sight (608).
     const far = r === 'melee' || r === null ? 3 : r;
-    if (!(o.cells ?? [o.sq]).some((q) => distTo(s, u, q) <= far && (t.los === false || losToSq(s, u, q, r === 'melee' || r === null ? 999 : r)))) return false;
+    if (!(o.cells ?? [o.sq]).some((q) => distTo(s, u, q) <= far && (t.los === false || losToSq(s, u, q, r === 'melee' || r === null ? 999 : r, c.ent)) && !pastNo(s, u, q, null, c.ent))) return false;
     return !f || !!f({ ...e, names: { ...e.names, obj: o.id, okind: o.kind, okey: o.key } });
   }).map((o) => o.id);
 }
@@ -364,8 +368,9 @@ export function spotOf(p: Spot, c: ECtx, o: { ref?: Uid; g?: G; settle?: Settle 
       return whoOf(p.w, c, o.settle)[0] ?? -1;
     }
     case 'here': { const u = s.units[whoOf(p.w, c, o.settle)[0]]; return u && u.sq >= 0 ? placeAt(u.sq, u.sz) : -1; }
+    case 'origin': if (typeof c.names?.origin === 'number') return placeAt(c.names.origin); if (typeof c.names?.point === 'number') return placeAt(sqOf(c.names.point)); // falls through
     case 'point': {
-      // The middle of an area with even sides is a block of four squares (720).
+      // The middle of an area with even sides is a block of four squares (720). `origin` is the one of them that was chosen (R-193).
       if (typeof c.names?.point === 'number') { const q = sqOf(c.names.point), m = c.names.mid as [Sq, Sq, SizeCode] | undefined; return m && m[0] === q && m[2] > 1 ? placeAt(m[1], m[2]) : placeAt(q); }
       for (const x of c.sel ?? []) { if (x?.sq?.length) return placeAt(x.sq[0]); if (x?.at !== undefined) return placeAt(x.at); }
       return -1;

@@ -1,52 +1,64 @@
 [
  {
   "id": "pow.divine.radiant-burst",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "pow.divine.radiant-burst (6084): one roll of 2d4 + SPI holy for every enemy in a 4\" square, and no ally"
   ],
-  "implementedBy": "divine-2 author"
+  "implementedBy": "divine-2 author",
+  "auditedBy": "divine-2 auditor",
+  "auditedHash": "45d65e16ee20f6ca"
  },
  {
   "id": "pow.divine.searing-lance",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "pow.divine.searing-lance (6090): 3d6 + SPI holy within 24\""
   ],
-  "implementedBy": "divine-2 author"
+  "implementedBy": "divine-2 author",
+  "auditedBy": "divine-2 auditor",
+  "auditedHash": "450c4332720e1c91"
  },
  {
   "id": "pow.divine.spirit-shackles",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "pow.divine.spirit-shackles (6096): a failed STR Check Immobilizes, a pass does not, within 12\""
   ],
-  "implementedBy": "divine-2 author"
+  "implementedBy": "divine-2 author",
+  "auditedBy": "divine-2 auditor",
+  "auditedHash": "e907befd71b5fadb"
  },
  {
   "id": "pow.divine.beacon-of-resolve",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "pow.divine.beacon-of-resolve (6102): Temporary HP 12 to up to 3 allies, not the caster, until the end of the round"
   ],
-  "implementedBy": "divine-2 author"
+  "implementedBy": "divine-2 author",
+  "auditedBy": "divine-2 auditor",
+  "auditedHash": "37465241354d3fb0"
  },
  {
   "id": "pow.divine.mass-healing-word",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "pow.divine.mass-healing-word (6108): up to 3 allies each regain 1d4 + SPI HP, not the caster"
   ],
-  "implementedBy": "divine-2 author"
+  "implementedBy": "divine-2 author",
+  "auditedBy": "divine-2 auditor",
+  "auditedHash": "2aa54d9bcb9d6955"
  },
  {
   "id": "pow.divine.divine-smite",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "pow.divine.divine-smite (6114): the next melee damage deals 2d6 + SPI holy more, once",
    "pow.divine.divine-smite (6114, R-201): a Total Miss uses it up, and it ends with the round"
   ],
-  "implementedBy": "divine-2 author"
+  "implementedBy": "divine-2 author",
+  "auditedBy": "divine-2 auditor",
+  "auditedHash": "6c2838bb01512867"
  },
  {
   "id": "pow.divine.circle-of-protection",
@@ -56,56 +68,67 @@
    "pow.divine.circle-of-protection (6119): +2 AV against blunt damage of a Power, not against its holy damage, and not for the caster"
   ],
   "implementedBy": "divine-2 author",
-  "ruling": "Ranged attacks of Monsters and Summons count as ranged weapon attacks (1766); a Hero in a form does not (3221)."
+  "ruling": "Ranged attacks of Monsters and Summons count as ranged weapon attacks (1766); a Hero in a form does not (3221). Scrolls are not Powers here, because the book names them apart where it means both (4268).",
+  "note": "Corrected by the closer: the +2 AV also counts against what the zone or the lasting effect of a Power deals later (6123): 'atk.power' is false for it. The first auditor's correction (blunt damage beside another primary type) is right. Tests of both are in tests/unit/audit-divine-2.test.ts."
  },
  {
   "id": "pow.divine.blinding-radiance",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "pow.divine.blinding-radiance (6125): 1d6 + SPI holy, and a failed SPI Check gives Disadvantage on attack damage until the end of the round"
   ],
-  "implementedBy": "divine-2 author"
+  "implementedBy": "divine-2 author",
+  "auditedBy": "divine-2 auditor",
+  "auditedHash": "81b4701b5e6c86d4"
  },
  {
   "id": "pow.divine.rebuke-the-profane",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "pow.divine.rebuke-the-profane (6131): 2d6 + SPI holy to an enemy who casts, after the Power has resolved",
    "pow.divine.rebuke-the-profane (6131): not for an enemy farther than 18\"",
    "pow.divine.rebuke-the-profane (6131): a declared Special Ability sets it off too"
   ],
-  "implementedBy": "divine-2 author"
+  "implementedBy": "divine-2 author",
+  "auditedBy": "divine-2 auditor",
+  "auditedHash": "71c146320f76baaa"
  },
  {
   "id": "pow.divine.aegis-intercession",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "pow.divine.aegis-intercession (6137): reduces the damage against a targeted ally within 6\" by 2d6 + SPI, for that source alone",
    "pow.divine.aegis-intercession (6137): to a minimum of 0, not for the caster, and not beyond 6\"",
    "pow.divine.aegis-intercession (6137): against a damaging Power too"
   ],
-  "implementedBy": "divine-2 author"
+  "implementedBy": "divine-2 author",
+  "auditedBy": "divine-2 auditor",
+  "auditedHash": "6ca2b902e56fdb53"
  },
  {
   "id": "pow.divine.holy-stride",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "pow.divine.holy-stride (6143): an ally or self teleports up to 8\" from where they stand, within a Range of 12\"",
    "pow.divine.holy-stride (6143, R-198): the space must be in LOS of the caster"
   ],
-  "implementedBy": "divine-2 author"
+  "implementedBy": "divine-2 author",
+  "auditedBy": "divine-2 auditor",
+  "auditedHash": "b7483411adafd89f"
  },
  {
   "id": "pow.divine.purging-flame",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "pow.divine.purging-flame (6149): all Temporary HP is lost before 2d6 + SPI fire damage"
   ],
-  "implementedBy": "divine-2 author"
+  "implementedBy": "divine-2 author",
+  "auditedBy": "divine-2 auditor",
+  "auditedHash": "f75437a9654de0da"
  },
  {
   "id": "pow.divine.oath-of-vengeance",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "pow.divine.oath-of-vengeance (6155): the first damage adds 1d8 + SPI holy and takes 2\" of Speed, once",
    "pow.divine.oath-of-vengeance (6155): it ends with the round, if nothing damaged them",
@@ -113,71 +136,88 @@
    "pow.divine.oath-of-vengeance (6155, 5332): its damage die showing 8 is a Critical Hit, and explodes"
   ],
   "implementedBy": "divine-2 author",
-  "ruling": "The added damage is the Power own roll, made after the triggering Source: it can Critically Hit."
+  "ruling": "The added damage is the Power own roll, made after the triggering Source: it can Critically Hit.",
+  "auditedBy": "divine-2 auditor",
+  "auditedHash": "6b891a92e86fdd89"
  },
  {
   "id": "pow.divine.banish-weakness",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "pow.divine.banish-weakness (6161): a failed SPI Check loses 2 AP, to a minimum of 0"
   ],
-  "implementedBy": "divine-2 author"
+  "implementedBy": "divine-2 author",
+  "auditedBy": "divine-2 auditor",
+  "auditedHash": "14de48e99e93fd80"
  },
  {
   "id": "pow.divine.consecrate-weapon",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "pow.divine.consecrate-weapon (6167): that weapon deals 1d6 holy more on every attack until the end of the round",
    "pow.divine.consecrate-weapon (6167): only an ally within 6\" with a weapon"
   ],
-  "implementedBy": "divine-2 author"
+  "implementedBy": "divine-2 author",
+  "auditedBy": "divine-2 auditor",
+  "auditedHash": "c791e82ddd81efed"
  },
  {
   "id": "pow.divine.luminous-wall",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "pow.divine.luminous-wall (6173): a 6\" wall that blocks LOS until the end of the round",
    "pow.divine.luminous-wall (6173): 1d6 + SPI of the caster the first time each enemy passes through, not the second",
    "pow.divine.luminous-wall (6173): LOS does not pass it, and a Push into it counts as passing"
   ],
   "implementedBy": "divine-2 author",
-  "ruling": "Blocks LOS through it; a combatant standing in it sees out. Entering, a Push included, is passing through."
+  "ruling": "Blocks LOS through it; a combatant standing in it sees out. Entering, a Push included, is passing through. Two walls are two areas: each hurts whoever passes through it.",
+  "note": "Corrected by the auditor: the die of a Critical Cast joins the first damage roll of the wall (5324). It was lost. Its test is in tests/unit/audit-divine-2.test.ts.",
+  "auditedBy": "divine-2+divine-3 closer",
+  "auditedHash": "28c8375de6efecf6"
  },
  {
   "id": "pow.divine.guardian-angel",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "pow.divine.guardian-angel (6179): the first time they would fall to 0 HP, they are on 1 HP with Temporary HP 12, once",
    "pow.divine.guardian-angel (6179): the Temporary HP and the ward end with the round",
    "pow.divine.guardian-angel (6179): HP loss counts as well, and a second casting starts fresh"
   ],
-  "implementedBy": "divine-2 author"
+  "implementedBy": "divine-2 author",
+  "auditedBy": "divine-2 auditor",
+  "auditedHash": "671cb66c85b8490f"
  },
  {
   "id": "pow.divine.prayer-of-stillness",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "pow.divine.prayer-of-stillness (6185): enemies in the square cannot use Reactions or gain bonus AP, until the end of the round"
   ],
-  "implementedBy": "divine-2 author"
+  "implementedBy": "divine-2 author",
+  "auditedBy": "divine-2 auditor",
+  "auditedHash": "b0ac9d08404f10ea"
  },
  {
   "id": "pow.divine.sunbrand",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "pow.divine.sunbrand (6191): 3d6 + SPI holy, and Hidden does not keep them from being chosen",
    "pow.divine.sunbrand (6191): Invisible neither, but other LOS restrictions apply"
   ],
-  "implementedBy": "divine-2 author"
+  "implementedBy": "divine-2 author",
+  "auditedBy": "divine-2 auditor",
+  "auditedHash": "e3aed25242b9b46f"
  },
  {
   "id": "pow.divine.benediction",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "pow.divine.benediction (6197): +2 of the primary type on the next damage roll, once, and Temporary HP 5, for up to 2 allies",
    "pow.divine.benediction (6197): the damage roll of a Power takes it too, and it ends with the round"
   ],
   "implementedBy": "divine-2 author",
-  "ruling": "A natural attack of a Monster or Summon is a weapon; that of a Hero in a form is not (3221)."
+  "ruling": "A natural attack of a Monster or Summon is a weapon; that of a Hero in a form is not (3221).",
+  "auditedBy": "divine-2 auditor",
+  "auditedHash": "ed70557a91d82690"
  }
 ]

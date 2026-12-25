@@ -134,6 +134,11 @@ describe('psychic-2', () => {
     act(u.dice(PASS, [20, 18]), 'temporal-skew', 'B');
     expect(u.u('B').acted).toBeFalsy();
   });
+  it('pow.psychic.temporal-skew (7354): one who is activating has that activation ended at once', () => {
+    const t = put(['A.B'], { A: mage(['temporal-skew']), B: foe() }).start('A');
+    act(t.dice(PASS, [20, 2]), 'temporal-skew', 'A');
+    expect([t.s.active === t.id('A'), t.u('A').acted]).toEqual([false, true]);
+  });
   it('pow.psychic.temporal-skew (7354): a Boss makes no Check, uses no AI Step, and rolls its first attack damage with Disadvantage', () => {
     const t = put(['A.....B...', '..........', '..........'], { A: mage(['temporal-skew']), B: BOSS }).start('A');
     act(t.dice(PASS), 'temporal-skew', 'B');

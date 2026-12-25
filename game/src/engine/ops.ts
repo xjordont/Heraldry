@@ -1,5 +1,5 @@
 // The interpreter of the effect programs: one handler for each op of the closed vocabulary (docs/CONTRACTS.md, section 7).
-import { C, type CRule } from './content.ts';
+import { C, type CAct, type CRule } from './content.ts';
 import { defOps, take, type G } from './core.ts';
 import { compile, dice, num, test, type ECtx } from './expr.ts';
 import { afterSrc, ASSAULT, SCAN, affords, costOf, isSpared, useItems, ctx, dodgeArgs, dodgeResult, checkBelow, ectx, openSrc, rerollBelow, type CheckArgs, type CheckResult, type Ctx } from './flow.ts';
@@ -66,6 +66,14 @@ const fxOf = (r: Run): number => r.c.fx ?? (SPELL.test(entOf(r)) ? r.g.srcOpt(r.
 /** The printed Power or scroll with this id, or null. */
 const spellOf = (ent: string): PowerProfile | null => (!SPELL.test(ent) ? null : ent.startsWith('scr.') ? D.scroll(ent) : D.power(ent));
 export const setName = (c: Ctx, k: string, v: any): void => { (c.names ??= {})[k] = v; };
+/** The die of a Critical Cast that a zone or a granted rule keeps for the first damage roll it makes (`crit: true`). It is one die, however many combatants have the rule. */
+function keptDie(r: Run): boolean {
+  if (!r.c.v?.['+die'] || r.c.inst === undefined) return false;
+  const s = r.g.s, all: { id: number; v?: Record<string, number>; fx?: number }[] = [...s.zones, ...s.global, ...s.parties.flatMap((p) => p?.rules ?? []), ...s.units.flatMap((u) => u.rules)], x = all.find((y) => y.id === r.c.inst);
+  if (!x?.v?.['+die']) return false;
+  for (const y of all) if (y === x || (x.fx && y.fx === x.fx && y.v?.['+die'])) { const { '+die': _, ...v } = y.v!; y.v = v; }
+  return true;
+}
 /** Takes a Critical Cast bonus of the kind, once. */
 const bonusOnce = (r: Run, k: string): boolean => { if (!r.c.names?.[k]) return false; delete r.c.names[k]; return true; };
 
@@ -183,10 +191,11 @@ const EXEC: { [K in Exclude<Op['op'], Elsewhere | Sided>]: Exec<K> } = {
       if (r.x.own !== undefined && !t.base.length) src.flat = true;
       // What a rule adds inside somebody's attack, or inside a Power that is not its own, is no roll of that attack or Power (3074, 4419).
       const ent = entOf(r), root = (r.f.v.ps as Level[])[0].p, rider = r.x.own === undefined && (src.k === 'attack' || src.k === 'riposte' || src.ent !== ent), spell = !rider && (src.k === 'power' || src.k === 'scroll' || (r.x.own !== undefined && src.trad !== undefined));
-      if (spell && bonusOnce(r, 'critDie')) { if (t.base.length) t.base[0].n++; else t.base.push({ n: 1, sides: 4, type }); }
+      const fixed = spell && !!o.fixed, more: typeof t.base = [];
+      if (spell && (bonusOnce(r, 'critDie') || keptDie(r))) { if (fixed) more.push({ n: 1, sides: 4, type }); else if (t.base.length) t.base[0].n++; else t.base.push({ n: 1, sides: 4, type }); }
       const half = o.half ? tg.filter((u) => test(o.half, ex(r, u))) : [];
       const sep = tg.length > 1 && (o.sep ?? (!spell && !src.area));
-      g.push('harm', { u: src.by, sid: src.id, tg, base: t.base, flat: t.flat, ...(half.length ? { half } : {}), ...(sep ? { sep: true } : {}), ...(o.ignoreAv ? { noAv: true } : {}), ...(spell ? {} : { plain: true }), ...(rider ? { rider: true } : {}), ...(/\bon\.\d+\.do$/.test(root) ? { chain: [...((r.c.e?.chain as string[] | undefined) ?? []), `${r.c.key ?? r.c.self}|${root}`] } : {}), ...(type === 'poison' && !o.also && /^(cond\.poisoned$|psn\.)/.test(ent) ? poisonDice(g.s, src.by, tg[0], src) : {}), why: name(r) });
+      g.push('harm', { u: src.by, sid: src.id, tg, base: t.base, flat: t.flat, ...(half.length ? { half } : {}), ...(sep ? { sep: true } : {}), ...(o.ignoreAv ? { noAv: true } : {}), ...(spell ? {} : { plain: true }), ...(fixed ? { fixed: true } : {}), ...(more.length ? { bonus: more } : {}), ...(rider ? { rider: true } : {}), ...(/\bon\.\d+\.do$/.test(root) ? { chain: [...((r.c.e?.chain as string[] | undefined) ?? []), `${r.c.key ?? r.c.self}|${root}`] } : {}), ...(type === 'poison' && !o.also && /^(cond\.poisoned$|psn\.)/.test(ent) ? poisonDice(g.s, src.by, tg[0], src) : {}), why: name(r) });
       return 1;
     }
     if (r.st === 1) {
@@ -314,7 +323,7 @@ const EXEC: { [K in Exclude<Op['op'], Elsewhere | Sided>]: Exec<K> } = {
       const near = o.near && o.near[0] !== 'there' && o.near[1] !== 'adj' ? { u: aim(r, o.near[0], u.id) ?? u, d: num(o.near[1], ex(r, u.id)) * 2 } : undefined;
       const by = chooser(r);
       // Only a player sends a flyer into empty air (1355): whoever has no controller takes a place that holds them.
-      let qs = teleSquares(s, u, { d: d * 2, of, by: by && on(by) ? by : u, los: o.los, clear: o.clear, near, air: !!by && human(by.side) && best(s, 'fly', u.id, 'max') !== null });
+      let qs = teleSquares(s, u, { d: d * 2, of, by: by && on(by) ? by : u, los: o.los, clear: o.clear, near, ent: entOf(r), air: !!by && human(by.side) && best(s, 'fly', u.id, 'max') !== null });
       if (o.near && !near) qs = qs.filter(beside(r, u, o.near));
       if (o.where) { const f = compile(o.where), e = ex(r, u.id); qs = qs.filter((q) => !!f({ ...e, names: { ...e.names, sq: placeAt(q, u.sz) } })); }
       if (!qs.length) { r.f.v.$ = ['no']; return r.st + 1; }
@@ -401,7 +410,7 @@ const EXEC: { [K in Exclude<Op['op'], Elsewhere | Sided>]: Exec<K> } = {
     const rule = C.rule(path);
     if (HELD.has(o.to)) {
       if (o.if && !test(o.if, ex(r))) return;
-      const side = o.to === 'scenario' ? null : partyOf(r, o.to), v = values(r, o.v as any) ?? (r.c.names?.vals as Record<string, number> | undefined), l = side === null ? s.global : s.parties[side] ? (s.parties[side]!.rules ??= []) : null;
+      const side = o.to === 'scenario' ? null : partyOf(r, o.to), n = values(r, o.v as any) ?? (r.c.names?.vals as Record<string, number> | undefined), v = o.crit && bonusOnce(r, 'critDie') ? { ...n, '+die': 1 } : n, l = side === null ? s.global : s.parties[side] ? (s.parties[side]!.rules ??= []) : null;
       if (!l) return;
       const inst: RuleInst = { r: path, id: r.g.id(), own: r.c.own, until: untilOf(r, o.until, r.c.self), ...(v ? { v: { ...v } } : {}) };
       l.push(inst);
@@ -421,10 +430,10 @@ const EXEC: { [K in Exclude<Op['op'], Elsewhere | Sided>]: Exec<K> } = {
         else if (ws.length > 1 && by && human(by.side)) { r.g.ask(by.side, 'pick', by.id, `${name(r)}: which weapon of ${s.units[u].name}?`, ws.map((w): Choice => ({ id: String(w), label: s.units[u].items[w].name ?? C.name(s.units[u].items[w].e) })), { ent: entOf(r), ctx: { u } }); return 2 * i + 1; } else item = ws[0];
         if (item === undefined || !ws.includes(item)) continue;
       }
-      const v = values(r, o.v as any, u) ?? (r.c.names?.vals as Record<string, number> | undefined);
+      const v = values(r, o.v as any, u) ?? (r.c.names?.vals as Record<string, number> | undefined), die = o.crit && (r.x.die ??= bonusOnce(r, 'critDie')) ? { '+die': 1 } : undefined;
       const plus = critPlus(r, rule), x = s.units[u], held = x.mon?.boss && r.c.own >= 0 && r.c.own !== u && isEnemy(s, s.units[r.c.own], x) && restrains(rule);
       if (held) shake(r.g, x, name(r));
-      if (held !== 'all') attach(r.g, s.units[u], path, r.c.own, untilOf(r, o.until, u), v || plus ? { ...v, ...plus } : undefined, undefined, SPELL.test(rule.ent) ? fxOf(r) : 0, item);
+      if (held !== 'all') attach(r.g, s.units[u], path, r.c.own, untilOf(r, o.until, u), v || plus || die ? { ...v, ...plus, ...die } : undefined, undefined, SPELL.test(rule.ent) ? fxOf(r) : 0, item);
     }
   },
   coat(r, o) {
@@ -706,10 +715,11 @@ function forcedOp(r: Run, o: Extract<Op, { op: 'push' | 'pull' | 'slide' }>): nu
   if (r.st > 0) { const k = take(r.f); if (k) { setName(r.c, 'moved', k.moved); setName(r.c, 'collided', k.collision ? 1 : 0); } }
   if (u === undefined) return;
   if (r.st === 0) r.x.plus = bonusOnce(r, 'critMove') ? 2 : 0;
-  const d = num(o.d, ex(r, u)) + (r.st === 0 ? r.x.plus : 0), by = dealer(r.c), dir = o.op === 'slide' ? o.dir : undefined;
+  const d = num(o.d, ex(r, u)) + (r.st === 0 ? r.x.plus : 0), by = dealer(r.c), dir = o.dir, to = o.op === 'slide' ? o.toward : undefined;
   // 10.1 rolls 1 for North to 8 for Northwest. A fall straight down had no direction (11981).
   const way = dir === undefined || dir === 'choose' ? -1 : dir === 'random' ? 8 : dir === 'last' ? (r.g.s.units[u].x?.force as { dir: number } | undefined)?.dir ?? 8 : num(dir, ex(r, u)) - 1;
-  const at = o.op === 'slide' && o.from === undefined ? -1 : resolveSpot(r.g, r.c, o.from ?? (r.c.own >= 0 && r.c.own !== u ? 'own' : 'self'), u), from = o.op === 'slide' && o.from === undefined ? {} : { from: at < 0 && o.from === undefined ? by : at };
+  const free = dir !== undefined || (o.op === 'slide' && o.from === undefined && to === undefined);
+  const at = free ? -1 : resolveSpot(r.g, r.c, to ?? o.from ?? (r.c.own >= 0 && r.c.own !== u ? 'own' : 'self'), u), from = free ? {} : { from: at < 0 && o.from === undefined && to === undefined ? by : at, ...(to === undefined ? {} : { near: 1, ...(o.op === 'slide' && o.clear ? { short: 1 } : {}) }) };
   if (d > 0) r.g.push('forced', { u, k: o.op, d, ...from, by, sid: r.c.src, ent: entOf(r), ...(dir === undefined || dir === 'choose' ? {} : way >= 0 && way < 8 ? { dir: way } : { rnd: 1 }), ...(o.upTo ? { upTo: 1 } : {}), ...(o.collide ? { collide: `${r.path}.collide`, c: { ...r.c, tgt: u } } : {}) });
   return r.st + 1;
 }
@@ -753,7 +763,7 @@ function squareOf(r: Run, k: string): Sq {
 }
 export const sqName = (w: number, q: Sq): string => { const x = q % w; return `${x >= 26 ? 'A' : ''}${String.fromCharCode(65 + (x % 26))}${((q / w) | 0) + 1}`; };
 
-export { chooser, critPlus, entOf, ex, name, sub, targets, untilOf, values };
+export { bonusOnce, chooser, critPlus, entOf, ex, name, sub, targets, untilOf, values };
 
 const HOSTILE = new Set<Op['op']>(['cond', 'lose', 'wound', 'push', 'pull', 'slide', 'check', 'grant', 'ap', 'nrg', 'remove', 'endAct', 'teleport', 'zone', 'if', 'each']);
 
@@ -793,7 +803,7 @@ defOps({
 
 /* ------------------------------------------------------- what a program does */
 
-export interface Scan { /** It makes several separate effects (4487). */ apart?: boolean; damaging: boolean; types: DmgType[]; /** Every type in listed order, with the expressions that choose one. */ typed: string[]; harmful: boolean; heals: boolean; /** It ends conditions. */ cures: boolean; buffs: boolean; moves: boolean; summons: boolean; checks: boolean; extends: boolean; plus: boolean; allChecked: boolean; /** It rolls damage dice. */ dice: boolean; /** Harm in it says that it cannot be Dodged. */ noDodge: boolean; /** Its user makes a Check. */ own: boolean; /** Others make one, and not only against the ground: Monsters fail it (527, 529). */ asks: boolean; /** It makes an attack, which is a source of its own. */ hits: boolean; /** Its user makes an attack that is not free, whatever they choose: the AP that it costs are spent on that attack (7286). */ strikes: boolean; /** It does something to the combatant that the event is about. */ it: boolean; /** It does something to anyone else than its holder. */ wide: boolean; /** To whom it does something, in the words of its ops. `?`: nobody can tell. */ whom: string[] }
+export interface Scan { /** A zone or a rule of it keeps the die of a Critical Cast. */ keeps?: boolean; /** It deals fixed damage (`fixed`), and damage that is a damage roll. */ fixed?: boolean; rolls?: boolean; /** It makes several separate effects (4487). */ apart?: boolean; damaging: boolean; types: DmgType[]; /** Every type in listed order, with the expressions that choose one. */ typed: string[]; harmful: boolean; heals: boolean; /** It ends conditions. */ cures: boolean; buffs: boolean; moves: boolean; summons: boolean; checks: boolean; extends: boolean; plus: boolean; allChecked: boolean; /** It rolls damage dice. */ dice: boolean; /** Harm in it says that it cannot be Dodged. */ noDodge: boolean; /** Its user makes a Check. */ own: boolean; /** Others make one, and not only against the ground: Monsters fail it (527, 529). */ asks: boolean; /** It makes an attack or a Monster's strike. */ blows?: boolean; /** It makes an attack, which is a source of its own. */ hits: boolean; /** Its user makes an attack that is not free, whatever they choose: the AP that it costs are spent on that attack (7286). */ strikes: boolean; /** It does something to the combatant that the event is about. */ it: boolean; /** It does something to anyone else than its holder. */ wide: boolean; /** To whom it does something, in the words of its ops. `?`: nobody can tell. */ whom: string[] }
 /** Choices, which are their maker's alone, and what changes nobody. */
 const QUIET = new Set<string>(['choose', 'may', 'pickUnits', 'pickSquare', 'pickArea', 'wake', 'coins', 'treasure', 'note', 'tally', 'claim', 'party', 'ring', 'cv', 'cast', 'dispel']);
 /** What does nothing by itself, or only to its own Source. */
@@ -822,7 +832,7 @@ export function scan(path: string): Scan {
       if (!NEUTRAL.has(o.op)) for (const w of WIDE.has(o.op) || QUIET.has(o.op) || (x.to ?? x.who) === undefined ? ['?'] : [x.to, x.who]) if (w !== undefined && !r.whom.includes(String(w))) r.whom.push(String(w));
       if (WIDE.has(o.op)) r.wide = true; else if (!QUIET.has(o.op)) for (const k of [x.to, x.who, x.at, x.of]) if (k === 'it') r.it = true; else if (k !== undefined && k !== 'self') r.wide = true;
       switch (o.op) {
-        case 'damage': r.damaging = true; if ([o.roll, ...(o.also ?? []).map((a) => a.roll)].some((n) => dice(n).dice.length)) r.dice = true; if (hurts && o.noDodge) r.noDodge = true; r.typed.push(o.type, ...(o.also ?? []).map((a) => a.type)); if (DMG.has(o.type) && !r.types.includes(o.type as DmgType)) r.types.push(o.type as DmgType); for (const a of o.also ?? []) if (!r.types.includes(a.type)) r.types.push(a.type); if (hurts) { r.harmful = true; if (!checked && !o.half) outside = true; } break;
+        case 'damage': r.damaging = true; if (o.fixed) r.fixed = true; else r.rolls = true; if ([o.roll, ...(o.also ?? []).map((a) => a.roll)].some((n) => dice(n).dice.length)) r.dice = true; if (hurts && o.noDodge) r.noDodge = true; r.typed.push(o.type, ...(o.also ?? []).map((a) => a.type)); if (DMG.has(o.type) && !r.types.includes(o.type as DmgType)) r.types.push(o.type as DmgType); for (const a of o.also ?? []) if (!r.types.includes(a.type)) r.types.push(a.type); if (hurts) { r.harmful = true; if (!checked && !o.half) outside = true; } break;
         case 'extra': if (o.roll === 'baseDie' || dice(o.roll).dice.length) r.dice = true; break;
         case 'lose': if (hurts) { r.harmful = true; if (!checked) outside = true; } break;
         case 'cond': if (hurts && (NEGATIVE.has(o.c as CondName) || !CONDS.has(o.c))) { r.harmful = true; if (!checked) outside = true; } if (o.until === 'roundEnd') r.extends = true; if (!NEGATIVE.has(o.c as CondName)) r.buffs = true; break;
@@ -838,14 +848,15 @@ export function scan(path: string): Scan {
         case 'thp': if (!o.set) r.buffs = true; else if (hurts) { r.harmful = true; if (!checked) outside = true; } break;
         case 'summon': r.summons = true; break;
         case 'check': r.checks = true; if (o.who === 'self' || o.who === 'own') r.own = true; else if (!o.terrain) r.asks = true; break;
-        case 'attack': r.hits = true; if (o.who === 'self' && !o.free && !p.includes('.opts.')) r.strikes = true; break;
+        case 'strike': r.blows = true; break;
+        case 'attack': r.hits = r.blows = true; if (o.who === 'self' && !o.free && !p.includes('.opts.')) r.strikes = true; break;
         // A second part, once this Source has resolved, is a Source of its own.
         case 'later': r.wide = true; return;
         case 'secret': return;
         case 'terrain': r.buffs = true; if (o.until === 'roundEnd') r.extends = true; break;
         case 'weather': if (!o.rule) break;
         // falls through
-        case 'grant': case 'zone': { const rule = C.rules.get(typeof o.rule === 'string' ? o.rule : `${q}.rule`); r.buffs = true; if (o.until === undefined || o.until === 'roundEnd') r.extends = true; if (rule && (PLUS.some((k) => rule.mods[k]) || rule.aura.some((a) => PLUS.some((k) => a.rule.mods[k])))) r.plus = true; if (o.op === 'grant' && hurts && rule && holdsBack(rule)) { r.harmful = true; if (!checked) outside = true; } break; }
+        case 'grant': case 'zone': { if (o.op !== 'weather' && o.crit) r.keeps = true; const rule = C.rules.get(typeof o.rule === 'string' ? o.rule : `${q}.rule`); r.buffs = true; if (o.until === undefined || o.until === 'roundEnd') r.extends = true; if (rule && (PLUS.some((k) => rule.mods[k]) || rule.aura.some((a) => PLUS.some((k) => a.rule.mods[k])))) r.plus = true; if (o.op === 'grant' && hurts && rule && holdsBack(rule)) { r.harmful = true; if (!checked) outside = true; } break; }
       }
       for (const k of ['pass', 'fail', 'crit', 'fumble', 'then', 'else', 'do', 'collide']) if (Array.isArray(x[k])) walk(`${q}.${k}`, foe, checked || (o.op === 'check' && o.who !== 'self'));
       if (o.op === 'choose') o.opts.forEach((_, j) => walk(`${q}.opts.${j}`, foe, checked));
@@ -857,5 +868,7 @@ export function scan(path: string): Scan {
   r.allChecked = r.harmful && r.checks && !outside;
   return r;
 }
+/** Is this act harmful: by its own word, or because it harms somebody or attacks? */
+export const harms = (a: CAct | undefined): boolean => !!a && (a.spec.harmful ?? (scan(a.prog).harmful || !!scan(a.prog).blows));
 SCAN.of = scan;
 export { ability, attach, AUTO_PATH, lookCtx, on };

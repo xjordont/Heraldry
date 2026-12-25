@@ -12,7 +12,7 @@ export type Term =
   | { k: 'sel'; i: number; part?: 'first' | 'rest' } | { k: 'area' } | { k: 'zone' } | { k: 'targets' } | { k: 'affected' } | { k: 'hit' } | { k: 'passed'; r: Fn | null } | Query | Nearest;
 export interface Whom { text: string; l: Term[] }
 export type Spot =
-  | { k: 'who'; w: Whom } | { k: 'here'; w: Whom } | { k: 'point' } | { k: 'centre' } | { k: 'edge'; random: boolean }
+  | { k: 'who'; w: Whom } | { k: 'here'; w: Whom } | { k: 'point' } | { k: 'origin' } | { k: 'centre' } | { k: 'edge'; random: boolean }
   | { k: 'obj'; key?: string } | { k: 'mark'; id: string } | { k: 'terrain'; name: string } | { k: 'v'; n: string };
 
 /**
@@ -89,6 +89,7 @@ export function parsePlace(text: string): Spot {
 function spot(text: string): Spot {
   // The first square that the entry chose, by either name.
   if (text === 'point' || text === 'sq') return { k: 'point' };
+  if (text === 'origin') return { k: 'origin' };
   if (text === 'centre') return { k: text };
   if (text === 'obj') return { k: 'obj' };
   const m = /^(obj|mark|edge|terrain|sq|v):(.+)$/.exec(text);

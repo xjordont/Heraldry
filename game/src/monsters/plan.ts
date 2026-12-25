@@ -7,8 +7,8 @@ import { D } from '../engine/data.ts';
 import { num, test as holds } from '../engine/expr.ts';
 import type { Ctx } from '../engine/flow.ts';
 import type { Mode } from '../engine/move.ts';
-import { setName } from '../engine/ops.ts';
-import { entries, flag, named as says } from '../engine/query.ts';
+import { harms, setName } from '../engine/ops.ts';
+import { asks, entries, flag, named as says } from '../engine/query.ts';
 import { distTo } from '../engine/space.ts';
 import { itemChoices, lookCtx, maxOf, minOf, needsChoice, objectChoices, rangeOfSpec, resolveSpot, resolveWho, squareChoices, unitChoices } from '../engine/target.ts';
 import { bodyOf, sqOf } from '../engine/place.ts';
@@ -226,10 +226,13 @@ export const charged = (u: Unit, id: string): boolean => !u.mon?.spent[id] && !u
 /** The recharge entry behind an act or an AI Step, if its ability has one. */
 export const rechargeOf = (u: Unit, id: string): [number, number] | undefined => { const p = u.mon ? D.profile(u.mon.m) : null; return p?.recharge?.[id] ?? p?.ai?.find((a) => a.id === id)?.recharge; };
 
+/** Does a rule close this ability to the Monster (key noUse)? It hears whether the ability harms. */
+const shut = (s: State, u: Unit, path: string): boolean => asks(s, 'noUse') && says(s, 'noUse', u.id, 'ability', { e: { harmful: harms(C.acts.get(path)) } });
 /** Whether an ability is valid now (7681): its trigger is met, and every required target, route, attack, and placement is legal. */
 export function lookAt(s: State, u: Unit, path: string): Look {
   const act = C.acts.get(path);
   if (!act) return no('nobody has written it yet');
+  if (shut(s, u, path)) return no('a rule prevents it');
   if (rechargeOf(u, act.ent) && !charged(u, act.ent)) return no('it is spent');
   const c = actCtx(s, u, act), specs = act.spec.target ?? [];
   if (act.if && !act.if(lookCtx(s, c))) return no('its condition is not met');
@@ -293,13 +296,12 @@ export function stepsOf(s: State, u: Unit, later: boolean): { list: NonNullable<
   if (!list.length) return { list: [], none: 'none' };
   if (later) return { list: [], none: 'later' };
   if (u.mon!.shakenNow) return { list: [], none: 'shaken' };
-  if (flag(s, 'noAiSteps', u.id) || says(s, 'noUse', u.id, 'ability')) return { list: [], none: 'rule' };
+  if (flag(s, 'noAiSteps', u.id) || list.every((a) => shut(s, u, `${a.id}#act.step`))) return { list: [], none: 'rule' };
   return { list, none: '' };
 }
 /** Abilities without a trigger that replace the normal attack (7787): acts called `use` in the Monster's rules. */
 export function uses(s: State, u: Unit): { path: string; look: Look }[] {
   const out: { path: string; look: Look }[] = [];
-  if (says(s, 'noUse', u.id, 'ability')) return out;
   for (const en of entries(s, u.id)) for (const a of en.r.acts) if (a.spec.id === 'use' && !out.some((x) => x.path === a.path)) { const look = lookAt(s, u, a.path); if (look.ok) out.push({ path: a.path, look }); }
   return out;
 }

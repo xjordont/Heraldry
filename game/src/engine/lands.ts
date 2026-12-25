@@ -3,12 +3,12 @@ import { C } from './content.ts';
 import { defOps, take, type G } from './core.ts';
 import { compile, num, test, type ECtx } from './expr.ts';
 import { ectx, objNames, openSrc, trigCtx, zoneNames, type Ctx } from './flow.ts';
-import { cellsOf, distHalf, DX, DY, makerOf, nearestPlaces, stance, terrKeyOf } from './geom.ts';
-import { critPlus, entOf, ex, MORE, name, setName, sqName, untilOf, values, type Run } from './ops.ts';
+import { cellsOf, distHalf, DX, DY, makerOf, nearestPlaces, stance, terrKeyOf, tierBits } from './geom.ts';
+import { bonusOnce, critPlus, entOf, ex, MORE, name, setName, sqName, untilOf, values, type Run } from './ops.ts';
 import { removeObj } from './object.ts';
 import { bodyOf, isPlace, placeAt } from './place.ts';
 import { ledger, mark, minds, objEntries, objOf, SPACE, spentTrig, touch, zoneEntries, type Entry } from './query.ts';
-import { area, G2, moved, objCells, occ, on, surface, unitsAt, view, zoneCells } from './space.ts';
+import { area, G2, kept, moved, objCells, occ, on, surface, unitsAt, view, zoneCells } from './space.ts';
 import { unsupported } from './move.ts';
 import { middle, relation, resolveSpot, resolveWho, selCells, selHits, shapeOf } from './target.ts';
 import { endZone, shifted } from './unit.ts';
@@ -85,16 +85,16 @@ MORE.zone = (r: Run, o: As<'zone'>) => {
   const z: Zone = { id: r.g.id(), r: path, ...signed(r, path), own: r.c.own, side: r.c.own >= 0 ? s.units[r.c.own].side : -1, name: o.name ?? rule?.name ?? name(r), cells: cs, until: untilOf(r, o.until, l.on?.id ?? r.c.self) };
   if (z.own < 0 && isWeather(s, entOf(r))) { z.wx = 1; if (s.global.some((x) => x.wx === 2)) z.off = true; }
   if (l.on) { z.on = l.on.id; z.radius = l.radius ?? 0; }
-  if (l.mid && !l.on) { z.at = l.mid[1]; if (l.mid[2] > 1) z.asz = l.mid[2]; }
+  if (l.mid && !l.on) { z.at = l.mid[1]; if (l.mid[2] > 1) { z.asz = l.mid[2]; if (l.mid[0] !== l.mid[1]) z.org = l.mid[0]; } }
   for (const k of ['light', 'cover', 'hazard', 'seal', 'rim'] as const) if (o[k]) z[k] = true;
   if (o.dark) z.dark = o.dark;
   if (o.quell) z.quell = o.quell;
   if (o.dim !== undefined) z.dim = num(o.dim, ex(r));
-  const v = { ...values(r, o.v as Record<string, string | number> | undefined), ...critPlus(r, rule), ...(o.veil ? { noLos: o.veil === 'wall' ? 3 : o.veil === 'opaque' ? 2 : 1 } : {}) };
+  const v = { ...values(r, o.v as Record<string, string | number> | undefined), ...critPlus(r, rule), ...(o.crit && bonusOnce(r, 'critDie') ? { '+die': 1 } : {}), ...(o.veil ? { noLos: o.veil === 'wall' ? 3 : o.veil === 'opaque' ? 2 : 1 } : {}) };
   if (Object.keys(v).length) z.v = v;
   s.zones.push(z);
   const t = o.terrain, add = bits(t?.tags) | (o.hazard ? TAG.dangerous : 0), clear = bits(t?.clear), cause = causeOf(r, t?.cause);
-  if (t || add) s.patches.push({ id: r.g.id(), cells: cs, name: z.name, zone: z.id, ...(t?.type !== undefined ? { type: t.type } : {}), ...(add ? { addTags: add } : {}), ...(clear ? { clearTags: clear } : {}), ...(t?.h !== undefined ? { elev: t.h } : {}), ...(cause ? { cause } : {}) });
+  if (t || add) s.patches.push({ id: r.g.id(), cells: cs, name: z.name, zone: z.id, ...(t?.type !== undefined ? { type: t.type } : {}), ...(add ? { addTags: add } : {}), ...(clear ? { clearTags: clear } : {}), ...(t?.h !== undefined ? { elev: t.h } : {}), ...(cause ? { cause } : {}), ...(t?.powerWall ? { wall: tierBits(t.powerWall) } : {}) });
   s.terrKey = terrKeyOf(s);
   touch(s); moved(s);
   setName(r.c, 'zone', z.id);
@@ -242,13 +242,16 @@ MORE.terrain = (r: Run, o: As<'terrain'>) => {
   const s = r.g.s, l = lay(r, { ...(o as { at: string }), still: true });
   let cs = l ? sift(r, l.cells, o.where) : [];
   if (o.whole) cs = pieces(s, cs);
+  const add = bits(o.add), clear = o.clear === 'all' ? ALL_TAGS & ~add : bits(o.clear), safe = kept(s, r.c.self, cs);
+  // What this combatant cannot destroy stays as it is. To add something to it takes nothing away.
+  if (safe.length) { const g = G2(s); cs = cs.filter((q) => !safe.includes(q) || !((o.type !== undefined && o.type < g.type[q]) || (g.tags[q] & clear))); }
   setName(r.c, 'changed', cs.length);
   if (!cs.length) return;
-  const add = bits(o.add), clear = o.clear === 'all' ? ALL_TAGS & ~add : bits(o.clear), cause = causeOf(r, o.cause), raze = !!o.whole && (o.type !== undefined || o.clear === 'all');
+  const cause = causeOf(r, o.cause), raze = !!o.whole && (o.type !== undefined || o.clear === 'all');
   const p = { id: r.g.id(), cells: cs, ...(o.name ? { name: o.name } : {}), ...(o.type !== undefined ? { type: o.type } : {}), ...(add ? { addTags: add } : {}), ...(clear ? { clearTags: clear } : {}), ...(o.h !== undefined ? { elev: o.h } : {}), ...(cause ? { cause } : {}), ...(raze ? { raze } : {}) };
   if (o.objects) {
     const f = compile(o.objects), e = ex(r);
-    for (const x of s.objs) if (!x.gone && x.held < 0 && objCells(x).some((q) => cs.includes(q)) && f({ ...e, names: { ...e.names, obj: x.id } })) wreck(r.g, x, r.c.own, r.c.src);
+    for (const x of s.objs) if (!x.gone && x.held < 0 && objCells(x).some((q) => cs.includes(q)) && !objCells(x).some((q) => safe.includes(q)) && f({ ...e, names: { ...e.names, obj: x.id } })) wreck(r.g, x, r.c.own, r.c.src);
   }
   const plain = o.type === undefined && o.h === undefined && !add;
   if (o.until !== undefined) {

@@ -207,7 +207,7 @@ export function keepPoison(u: Unit): void { const p = cond(u, 'poisoned'); if (p
 /** Stunned, Sleeping, Knocked Out: no actions, attacks, Powers, or Reactions (5.9). */
 export const helpless = (s: State, u: Unit): boolean => u.hp <= 0 || hasCond(u, 'stunned') || hasCond(u, 'sleeping') || flag(s, 'noAct', u.id);
 /** Special Abilities that are used are closed to this Monster: AI Steps, activated ones, and those at the start of its activation. Passive ones go on (R-101, R-217). */
-export const mute = (s: State, u: Unit): boolean => u.kind === 'monster' && (helpless(s, u) || named(s, 'noUse', u.id, 'ability'));
+export const mute = (s: State, u: Unit, harmful: boolean): boolean => u.kind === 'monster' && (helpless(s, u) || named(s, 'noUse', u.id, 'ability', { e: { harmful } }));
 export function canReact(s: State, u: Unit): boolean {
   if (u.at !== 'in' || helpless(s, u) || flag(s, 'noReact', u.id)) return false;
   if (u.kind === 'hero' || u.kind === 'hireling' || u.kind === 'companion') return true;

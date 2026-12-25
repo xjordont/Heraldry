@@ -104,14 +104,13 @@ const specs: Record<string, Printed> = {
     ],
   },
   [`${P}shardstorm`]: blast(18, '2d6 + SPI', 'piercing'),
-  // The Slide goes toward their nearest enemy and stops short of being adjacent. The engine has no Slide toward a place, so it is a
-  // Pull toward that enemy: see the ledger.
+  // The Slide goes toward their nearest enemy, seen or Hidden, and `clear` stops it short of being adjacent, also when a Critical Cast lengthens it.
   [`${P}mindhook`]: {
     target: one(12),
     do: [{ op: 'check', who: 't0', ab: 'SPI', fail: [
       { op: 'set', key: 'shaken', v: 'tgt.id' },
-      { op: 'pickUnits', from: { t: 'unit', who: 'any', range: 'global', los: false, if: "enemy(n('shaken'), tgt) && nearest(n('shaken'), tgt)" }, as: 'foe', title: 'Mindhook: toward whom?' },
-      { op: 'pull', to: 't0', d: "min(3, fn('mindhookRoom', tgt, $foe))", from: '$foe', if: "n('foe') > 0 && !adj(tgt, $foe)" },
+      { op: 'pickUnits', from: { t: 'unit', who: 'any', range: 'global', los: false, unseen: true, if: "enemy(n('shaken'), tgt) && nearest(n('shaken'), tgt)" }, as: 'foe', title: 'Mindhook: toward whom?' },
+      { op: 'slide', to: 'tgt', d: 3, toward: '$foe', clear: true },
     ] }],
   },
   [`${P}summon-rift-hound`]: { target: [{ t: 'square', range: 6 }], do: [{ op: 'summon', key: 'mon.summon.rift-hound', at: 't0', range: 6 }] },

@@ -13,23 +13,25 @@ const give = (to: Grant['to'], rule: RuleSpec, x: Partial<Grant> = {}): Op => ({
 const summon = (key: string, range: number): Printed => ({ target: [{ t: 'square', range }], do: [{ op: 'summon', key, at: 't0', range }] });
 /** Every Monster of the chosen one's Group. */
 const GROUP = 'monsters(t0, 999, it.group == tgt.group)';
-/** The first time each enemy enters or starts an activation: one mark for both. */
-const spikes: Op[] = [
-  { op: 'damage', to: 'self', if: "!has(self, 'fx.druidic-2.spiked')", roll: "1d8 + v('spi')", type: 'piercing' },
+/** The first time each enemy enters or starts an activation: one mark for both. The die of a Critical Cast joins the first of these rolls (8.2).
+ * The mark is asked about when the program runs, because two areas can be entered with one step. */
+const spikes: Op[] = [{ op: 'if', if: "!has(self, 'fx.druidic-2.spiked')", then: [
+  { op: 'custom', fn: 'druidic2.zoneDie' },
+  { op: 'damage', to: 'self', roll: "(1 + n('die'))d8 + v('spi')", type: 'piercing' },
   { op: 'grant', to: 'self', rule: 'fx.druidic-2.spiked', until: 'roundEnd' },
-];
+] }];
 
 const specs: Record<string, Printed> = {
   [`${P}call-lightning`]: { target: one(24), do: [{ op: 'damage', to: 't0', roll: '3d6 + SPI', type: 'lightning' }] },
   [`${P}thorn-burst`]: { target: square(18, 4, 'enemy'), do: [{ op: 'damage', to: 'area', roll: '2d10 + SPI', type: 'piercing' }] },
   [`${P}spike-growth`]: {
-    target: square(18, 4),
-    do: [{ op: 'zone', at: 'area', until: 'roundEnd', name: 'Spike Growth', v: { spi: 'SPI' }, rule: { name: 'Spike Growth', on: [{ at: 'enters', who: 'enemy', do: spikes }, { at: 'actStart', who: 'enemy', do: spikes }] } }],
+    target: square(18, 4), crit: 'damage',
+    do: [{ op: 'zone', at: 'area', until: 'roundEnd', name: 'Spike Growth', v: { spi: 'SPI', die: "n('critDie')" }, rule: { name: 'Spike Growth', on: [{ at: 'enters', who: 'enemy', do: spikes }, { at: 'actStart', who: 'enemy', do: spikes }] } }],
   },
   // R-10, R-214: Blocking Terrain, and only those who come beside it touch it.
   [`${P}wall-of-vines`]: {
-    target: [{ t: 'area', shape: { wall: 6 }, range: 18, empty: true }],
-    do: [{ op: 'zone', at: 'area', terrain: { type: 3 }, rim: true, until: 'roundEnd', name: 'Wall of Vines', v: { spi: 'SPI' }, rule: { name: 'Wall of Vines', on: [{ at: 'enters', who: 'enemy', once: 'adventure', do: [{ op: 'damage', to: 'self', roll: "1d6 + v('spi')", type: 'slashing' }] }] } }],
+    target: [{ t: 'area', shape: { wall: 6 }, range: 18, empty: true }], crit: 'damage',
+    do: [{ op: 'zone', at: 'area', terrain: { type: 3 }, rim: true, until: 'roundEnd', name: 'Wall of Vines', v: { spi: 'SPI', die: "n('critDie')" }, rule: { name: 'Wall of Vines', on: [{ at: 'enters', who: 'enemy', once: 'adventure', do: [{ op: 'custom', fn: 'druidic2.zoneDie' }, { op: 'damage', to: 'self', roll: "(1 + n('die'))d6 + v('spi')", type: 'slashing' }] }] } }],
   },
   [`${P}winter-bite`]: { target: one(18), do: [{ op: 'damage', to: 't0', roll: '2d8 + SPI', type: 'ice' }, give('t0', { name: 'Winter Bite', mods: [{ q: 'speed', v: -4 }] })] },
   [`${P}quicksand`]: {
@@ -47,9 +49,10 @@ const specs: Record<string, Printed> = {
     do: [{ op: 'weather', until: 'roundEnd', rule: { name: 'Downpour', mods: [{ q: 'dmg', v: '-1d6', type: 'fire', if: "atk.hasType('fire')" }, { q: 'dmg', v: '1d4', type: 'lightning', if: "atk.hasType('lightning')" }] } }],
   },
   [`${P}stone-shell`]: { do: [give('self', { name: 'Stone Shell', mods: [{ q: 'av', v: 2 }] })] },
+  // R-205: committed at the declaration, and paid and cast only if the attack damaged the caster.
   [`${P}roots-of-retaliation`]: {
-    react: { on: 'declare', protects: 'none', if: 'trig.attack && trig.melee && in(trig.tg, self) && enemy(self, by)' },
-    do: [{ op: 'later', do: [{ op: 'cond', to: 'by', c: 'immobilized', until: 'curActEnd', if: 'trig.dealtTo(self)' }] }],
+    react: { on: 'declare', protects: 'none', if: 'trig.attack && trig.melee && in(trig.tg, self) && enemy(self, by)', commit: 'damaged', after: true },
+    do: [{ op: 'cond', to: 'by', c: 'immobilized', until: 'curActEnd' }],
   },
   [`${P}natures-intercept`]: {
     react: { on: 'declare', protects: 'tgt', if: 'trig.attack && ally(self, tgt) && in(trig.tg, tgt) && dist(self, tgt) <= 6 && los(self, tgt)' },
@@ -63,16 +66,17 @@ const specs: Record<string, Printed> = {
     target: [{ t: 'unit', who: 'monster', range: 12, if: "fn('druidNeutral', tgt)", label: 'A neutral Monster Group. It is lured only toward enemies of yours that it may also attack, or uses its normal AI' }],
     do: [give(GROUP, { name: 'Monster Lure', mods: [{ q: 'priority', v: 12, if: "enemy(tgt, own) && count('monsters', tgt, 12, it.group == self.group) > 0" }] })],
   },
-  // R-215: only damage from now on ends it, and ends it for the whole Group.
+  // R-215: only damage from now on ends it, and ends it for the whole Group, also when it kills the one who took it (so nothing is measured from them).
   [`${P}beast-pacification`]: {
     target: [{ t: 'unit', who: 'monster', range: 12, if: "fn('druidNeutral', tgt) && fn('druidBeasts', tgt)", label: 'A neutral Monster Group of Beasts alone' }],
     do: [give(GROUP, {
       name: 'Beast Pacification',
       mods: [{ q: 'noAttack' }],
-      on: [{ at: 'damaged', if: 'amount > 0', do: [{ op: 'revoke', to: 'monsters(self, 999, it.group == self.group)', rule: 'Beast Pacification' }] }],
+      on: [{ at: 'damaged', if: 'amount > 0', do: [{ op: 'revoke', to: 'monsters()', if: 'tgt.group == self.group', rule: 'Beast Pacification' }] }],
     })],
   },
-  [`${P}river-surge`]: { target: square(18, 4, 'enemy'), do: [{ op: 'push', to: 'area', d: 4, from: 'point' }, { op: 'cond', to: 'area', c: 'prone' }] },
+  // R-193: "the centre" is the chosen origin square itself, not the middle block of an area with even sides.
+  [`${P}river-surge`]: { target: square(18, 4, 'enemy'), do: [{ op: 'custom', fn: 'druidic2.originSquare' }, { op: 'push', to: 'area', d: 4, from: 'point' }, { op: 'cond', to: 'area', c: 'prone' }] },
   [`${P}wild-dominion`]: {
     do: [give('self', { name: 'Wild Dominion', mods: [{ q: 'dmg', v: '1d6', if: "atk.trad == 'druidic'" }, { q: 'heal', v: '1d6', if: "e('trad') == 'druidic'" }] })],
   },

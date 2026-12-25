@@ -2,6 +2,7 @@
 // own state at the end. The first half is pure.
 import { signal, type Signal } from '@preact/signals';
 import type { CondInst, Ev, State, Uid, Unit } from '../engine/types.ts';
+import { maxHp, maxLuck, maxNrg } from '../engine/query.ts';
 import type { Board, Speed } from './session.ts';
 
 /* --------------------------------------------------------- the shown state */
@@ -9,6 +10,13 @@ import type { Board, Speed } from './session.ts';
 /** A copy that events may change. The map and everything that events do not touch stay shared. */
 export function copyView(s: State): State {
   return { ...s, units: s.units.map((u) => ({ ...u, cond: u.cond.slice() })), objs: s.objs.map((o) => ({ ...o })), groups: s.groups.map((g) => ({ ...g })), parties: s.parties.map((p) => p && { ...p }), zones: s.zones.slice() };
+}
+/** Whoever joined the battle since `s` was made stands in `end`: they come in with the first event that speaks of them. */
+export function join(s: State, end: State, e: Ev): void {
+  const ids = [e.u, e.by, ...(Array.isArray(e.units) ? e.units : []), ...(Array.isArray(e.tg) ? e.tg : [e.tg])].filter((x): x is Uid => typeof x === 'number');
+  for (const top = Math.min(end.units.length - 1, Math.max(-1, ...ids)); s.units.length <= top;) { const u = end.units[s.units.length]; s.units.push({ ...u, at: 'reserve', sq: -1, hp: u.hpMax, acted: false, acting: false, cond: [] }); }
+  for (const g of end.groups) if (!s.groups.some((x) => x.n === g.n) && (e.g === g.n || g.units.some((u) => ids.includes(u)))) s.groups.push({ ...g, awake: false });
+  for (const o of end.objs) if (o.id === e.obj && !s.objs.some((x) => x.id === o.id)) s.objs.push({ ...o });
 }
 /** Moves the shown state past one event. Unknown events change nothing: the batch's own view puts all right at its end. */
 export function apply(s: State, e: Ev): void {
@@ -23,6 +31,7 @@ export function apply(s: State, e: Ev): void {
     case 'luck': if (u) u.luck = e.now; break;
     case 'hploss': case 'heal': if (u && typeof e.now === 'number') u.hp = e.now; break;
     case 'thp': if (u) u.thp = e.now; break;
+    case 'summon': if (u && typeof e.sq === 'number') { u.sq = e.sq; u.at = 'in'; } break;
     case 'step': case 'place': case 'teleport': case 'forced': case 'move.end': if (u && typeof e.sq === 'number') { u.sq = e.sq; if (typeof e.z === 'number') u.z = e.z; if (e.sq >= 0 && (u.at === 'reserve' || e.t === 'place')) u.at = 'in'; } break;
     case 'fall': if (u) { u.z = e.to as number; if (typeof e.sq === 'number') u.sq = e.sq; } break;
     case 'cond': if (u) u.cond = [...u.cond.filter((c) => c.c !== e.c), { c: e.c, by: e.by ?? -1, ...(e.d ? { d: e.d } : {}) } as CondInst]; break;
@@ -32,6 +41,7 @@ export function apply(s: State, e: Ev): void {
     case 'death': if (u) u.at = 'dead'; break;
     case 'defeat': if (u) { u.hp = 0; u.at = 'dead'; } break;
     case 'remove': if (u) u.at = 'gone'; break;
+    case 'extract': if (u) u.at = 'escaped'; break;
     case 'wake': { const g = s.groups.find((x) => x.n === e.g); if (g) g.awake = true; break; }
     case 'pickup': { const o = s.objs.find((x) => x.id === e.obj); if (o) o.held = e.u!; break; }
     case 'drop': { const o = s.objs.find((x) => x.id === e.obj); if (o) { o.held = -1; o.sq = e.sq; } break; }
@@ -43,6 +53,9 @@ export function apply(s: State, e: Ev): void {
 
 export interface Hurt { u: Uid; text: string; /** Where its story starts and ends in the events, to show it again. */ from: number; to: number }
 const COND: Record<string, string> = { knockedOut: 'Knocked Out' };
+/** The number on the battlefield counts what traits, conditions, and items change (maxHp in src/engine/query.ts). */
+const real = (f: (s: State, u: Unit) => number, own: 'hpMax' | 'nrgMax' | 'luckMax') => (s: State, u: Unit): number => { try { return f(s, u); } catch { return u[own]; } };
+export const hpOf = real(maxHp, 'hpMax'), nrgOf = real(maxNrg, 'nrgMax'), luckOf = real(maxLuck, 'luckMax');
 export const condName = (c: string): string => COND[c] ?? c[0].toUpperCase() + c.slice(1);
 /** One line for each Hero that a Monster Phase hurt: 'Edric: 3 attacks, -9 HP, Prone'. */
 export function hurts(evs: Ev[], s: State): Hurt[] {
@@ -56,11 +69,11 @@ export function hurts(evs: Ev[], s: State): Hurt[] {
     else if (e.t === 'heal') { if (by.has(e.u)) of(e.u, i).hp += e.n; } else if (e.t === 'cond') of(e.u, i).c.add(e.c);
     else if (e.t === 'cond.end') by.get(e.u)?.c.delete(e.c);
     else if (e.t === 'ko') of(e.u, i).c.add('knockedOut');
-    else if (e.t === 'death') of(e.u, i).c.add('dead');
+    else if (e.t === 'death') of(e.u, i).c.add(s.rules.wounds ? 'dead' : 'removed from the game');
   });
   return [...by].filter(([, h]) => h.n || h.hp || h.c.size).map(([u, h]) => ({
     u, from: h.from, to: h.to,
-    text: [...(h.n ? [`${h.n} attack${h.n > 1 ? 's' : ''}`] : []), h.hp ? `${h.hp < 0 ? '-' : '+'}${Math.abs(h.hp)} HP` : 'no HP lost', ...[...h.c].map(condName)].join(', '),
+    text: [...(h.n ? [`${h.n} attack${h.n > 1 ? 's' : ''}`] : []), h.hp ? `${h.hp < 0 ? '-' : '+'}${Math.abs(h.hp)} HP` : 'no HP lost', ...[...h.c].map((c) => (c === 'removed from the game' || c === 'dead' ? c : condName(c)))].join(', '),
   }));
 }
 
@@ -91,13 +104,13 @@ export class Stage {
     const to = (i: number): void => {
       while (done <= i && done < evs.length) {
         if (done === from && !silent) { const more = close < 0 ? evs.slice(from) : evs.slice(from, close), over = close >= 0 || end.phase !== 'monster'; this.last.value = on && had && !had.over ? { start: had.start, evs: [...had.evs, ...more], over } : { start: copyView(s), evs: more, over }; }
-        apply(s, evs[done]);
-        if (!silent) h.told(evs[done], s);
-        done++;
+        const e = evs[done++];
+        // One event that cannot be shown must not stop the battle: the state at the end puts all right.
+        try { join(s, end, e); apply(s, e); if (!silent) h.told(e, s); } catch (x) { console.error(`The event ${e.t} could not be shown.`, x); }
       }
       late ??= setTimeout(push, 30);
     };
-    if (b) { b.onEvent(to); await b.play(evs, { after: end, speed: h.speed() }); }
+    if (b) { b.onEvent(to); try { await b.play(evs, { after: end, speed: h.speed() }); } catch (x) { console.error('The board could not play these events.', x); } }
     to(evs.length - 1);
     clearTimeout(late);
     this.shown.value = end;

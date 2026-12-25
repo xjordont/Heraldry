@@ -78,9 +78,9 @@ export function harmOf(s: State, u: Unit, prog: string, c: Ctx, src: Src, h: Har
             const r = terms(op.roll, type, y);
             for (const a of op.also ?? []) { const z = terms(a.roll, a.type, y); r.base.push(...z.base); r.flat.push(...z.flat); }
             const v = s.units[t], cover = spell && !src.area && src.ranged && covered(s, u, l.length === 1 ? l : l.filter((z) => src.tg.includes(z)), Number(src.v?.far ?? 999), src);
-            const one = l.length === 1 || sep, saved = saves.get(t) ?? (op.half ? (ok(op.half, t) ? 1 : 0) : 0), odds = (base: typeof r.base): Odds => harmOdds(s, { u: src.by, sid: -1, tgt: one ? t : -1, ...(one ? {} : { tgs: l }), base, flat: r.flat, adv: src.by >= 0 && hides(s, s.units[src.by], src, l) ? ['Hidden'] : [], dis: cover ? ['Cover'] : [], noTm: true, traits: [], why: '', ...(spell ? {} : { bare: true, noCrit: true }) }, src, v, { ...h.guard?.(t), ...(op.half ? { save: saved } : {}), ...(op.ignoreAv ? { noAv: true } : {}), ...(spell ? {} : { plain: true }), ...(rider ? { rider: true } : {}) });
+            const one = l.length === 1 || sep, saved = saves.get(t) ?? (op.half ? (ok(op.half, t) ? 1 : 0) : 0), odds = (base: typeof r.base, bonus?: typeof r.base): Odds => harmOdds(s, { u: src.by, sid: -1, tgt: one ? t : -1, ...(one ? {} : { tgs: l }), base, flat: r.flat, adv: src.by >= 0 && hides(s, s.units[src.by], src, l) ? ['Hidden'] : [], dis: cover ? ['Cover'] : [], noTm: true, traits: [], why: '', ...(bonus ? { bonus } : {}), ...(!spell ? { bare: true, noCrit: true } : op.fixed ? { fixed: true, noCrit: true } : {}) }, src, v, { ...h.guard?.(t), ...(op.half ? { save: saved } : {}), ...(op.ignoreAv ? { noAv: true } : {}), ...(spell ? {} : { plain: true }), ...(rider ? { rider: true } : {}) });
             const o = odds(r.base);
-            if (crit) { const b = r.base.length ? r.base.map((x, j) => (j ? x : { ...x, n: x.n + 1 })) : [{ n: 1, sides: 4, type }], y = odds(b); for (let j = 0; j < 256; j++) o.dist[j] = (o.dist[j] ?? 0) * (1 - crit) + (y.dist[j] ?? 0) * crit; o.crit = o.crit * (1 - crit) + y.crit * crit; }
+            if (crit) { const b = r.base.length ? r.base.map((x, j) => (j ? x : { ...x, n: x.n + 1 })) : [{ n: 1, sides: 4, type }], y = op.fixed ? odds(r.base, b) : odds(b); for (let j = 0; j < 256; j++) o.dist[j] = (o.dist[j] ?? 0) * (1 - crit) + (y.dist[j] ?? 0) * crit; o.crit = o.crit * (1 - crit) + y.crit * crit; }
             add(out, t, o, 'damage');
           }
           if (l.length) last = l;
@@ -167,7 +167,7 @@ export function preview(s: State, id: Uid, a: ActionDecl): Preview {
     }
     case 'attack': {
       const src = mockSrc(s, u, a, a.w);
-      for (const t of a.t) { const x = s.units[t], v = a.how === 'melee' ? null : aimView(s, u, x, a); out.hits.push(t); out.odds.push(row(t, attackOdds(s, u, a, x), v?.cover)); if (v?.cover) warn(`Cover: ${v.by || 'terrain'}.`); }
+      for (const t of a.t) { const x = s.units[t], v = a.how === 'melee' ? null : aimView(s, u, x, a); out.hits.push(t); out.odds.push(row(t, attackOdds(s, u, a, x), v?.cover)); if (v?.cover) warn(v.by === 'unit' ? 'Cover: somebody stands in the way.' : `Cover: ${v.by || 'terrain'}.`); }
       if (Number(src.v!.nth) >= 2) warn('Multiple Attacks: Disadvantage.');
       if (src.ranged) for (const x of s.units) if (on(x) && x.hp > 0 && isEnemy(s, u, x) && x.kind !== 'monster' && freeAp(x) > 0 && Math.abs(x.sq - u.sq) <= s.map.w + 1 && reactOptions(g, src, 'declare', x.side).some((o) => o.u === x.id && o.path === 'react.reflex-attack')) warn(`${x.name} may answer with a Reflex Attack.`);
       hidden(src); answers(src, 'declare');

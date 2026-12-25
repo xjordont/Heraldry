@@ -186,13 +186,17 @@ export function createBoard(host: HTMLElement, options: BoardOptions = {}): Boar
     board(); for (const n of BETWEEN) lays.get(n)?.under?.(pad); g.setTransform(1, 0, 0, 1, 0, 0);
     const aimed = new Set<Uid>([...(data.select != null && data.select >= 0 ? [data.select] : []), ...(data.targets?.units ?? [])]);
     const list = [...units.values()].filter((u) => u.at === 'in' && u.sq >= 0).sort((a, b) => +a.acting - +b.acting || b.sz - a.sz || a.sq - b.sq), badges: { u: Uid; f: () => void }[] = [], stood = new Set<Sq>(); for (const u of list) for (let j = 0; j < SIDE_OF[u.sz]; j++) stood.add(u.sq + j);
+    // Height counts against whoever acts, or is looked at: everyone on another level says how high they stand.
+    const from = [...units.values()].find((u) => u.acting && u.at === 'in') ?? (data.select != null ? units.get(data.select) : undefined), level = from ? from.z : null;
     const below = (u: Unit): boolean => { const n = SIDE_OF[u.sz]; for (let i = 0; i < n; i++) if (stood.has(u.sq + n * w + i)) return true; return false; };
     for (const u of list) {
       const s0 = seat(u.id)!, p = poses.get(u.id), X = s0.x * Q - ox, Y = s0.y * Q - oy, R = s0.r * Q * 1.7 + 30 * d; if (X < -R || Y < -R || X > W + R || Y > H + R) continue;
-      const l = lookOf(p?.z != null ? { ...u, z: p.z } : u, { groups }, o, { label: labels.get(u.id), ground: land?.elev[u.sq], chosen: aimed.has(u.id) }), key = lookKey(Object.assign(l, { tight: below(u) })), side = l.size * k, a = p?.a ?? 1;
+      const l = lookOf(p?.z != null ? { ...u, z: p.z } : u, { groups }, o, { label: labels.get(u.id), ground: land?.elev[u.sq], chosen: aimed.has(u.id) || (level !== null && u.z !== level) }), key = lookKey(Object.assign(l, { tight: below(u) })), side = l.size * k, a = p?.a ?? 1;
       const lay = (s: { el: HTMLCanvasElement }): void => { const D = s.el.width * scale * (p?.s ?? 1); if (a < 1) g.globalAlpha = a; if (D === s.el.width) g.drawImage(s.el, Math.round(X - D / 2), Math.round(Y - D / 2)); else g.drawImage(s.el, X - D / 2, Y - D / 2, D, D); g.globalAlpha = 1; };
       lay(sprites.get(key, side, (c) => drawPiece(c, l, side, d, store))); badges.push({ u: u.id, f: () => lay(sprites.get(`b|${key}`, side, (c) => drawBadges(c, l, side, d, !l.pic || !!store.get(l.pic, side)))) });
     }
+    // What lies under a body still shows, small, at the foot of its square.
+    for (const x of objs) { if (x.gone || x.held >= 0 || x.sq < 0 || x.kind === 'door' || !stood.has(x.sq)) continue; const X = ((x.sq % w) + 0.86) * Q - ox, Y = (((x.sq / w) | 0) + 0.84) * Q - oy; if (X < -Q || Y < -Q || X > W + Q || Y > H + Q) continue; const f = shapeOf(x), s = sprites.get(`o|${f}`, k, (c) => drawObject(c, f, k, d)), D = s.el.width * scale * 0.62; badges.push({ u: -1, f: () => { g.beginPath(); g.arc(X, Y, D * 0.32, 0, 7); g.fillStyle = PAPER; g.fill(); g.drawImage(s.el, Math.round(X - D / 2), Math.round(Y - D / 2), D, D); } }); }
     // The names of places and the brackets of the chosen piece lie over bodies, and under everyone's tags. What can be hit lies over all.
     board(); zones?.over(pad); for (const n of [...UNDER, 'select'] as const) if (n !== 'area') lays.get(n)?.over?.(pad); g.setTransform(1, 0, 0, 1, 0, 0); for (const b of badges) b.f();
     board(); for (const c of live) over(pad, c, calm() ? frozen(c, t) : t); for (const n of ['area', ...BETWEEN, ...OVER] as const) if (n !== 'select') { lays.get(n)?.over?.(pad); if (n === 'targets' || n === 'area') { const named = new Set(n === 'area' ? data.area?.units : [...(data.targets?.units ?? []), ...(data.targets?.picked ?? [])]); if (named.size) { g.setTransform(1, 0, 0, 1, 0, 0); for (const b of badges) if (named.has(b.u)) b.f(); board(); } } } g.setTransform(1, 0, 0, 1, 0, 0);
@@ -209,12 +213,21 @@ export function createBoard(host: HTMLElement, options: BoardOptions = {}): Boar
 
   /* ------------------------------------------------------------ the small map */
 
-  let held = false;
+  let held = false, corner = -1;
   function miniBox(): { x: number; y: number; w: number; h: number; q: number } | null {
-    if (o.overview === false || !state || cam.px < cam.fitPx * 1.3) return null; const size = Math.min(132, Math.max(84, Math.min(cam.vw, cam.vh) * 0.23)), q = size / Math.max(cam.w, cam.h), i = cam.inset, m = { x: cam.vw - i.right - cam.w * q - 12, y: i.top + 12, w: cam.w * q, h: cam.h * q, q };
-    // It gives way to whoever acts, is hit, or is selected, but not to the finger that moves it.
-    if (!held) for (const u of units.values()) { if (!u.acting && u.id !== data.select && !poses.has(u.id)) continue; const s = seat(u.id); if (!s) continue; const [x, y] = cam.toScreen(s.x, s.y), r = s.r * cam.px + 8; if (x + r > m.x - 5 && y + r > m.y - 5 && x - r < m.x + m.w + 5 && y - r < m.y + m.h + 5) return null; }
-    return m;
+    if (o.overview === false || !state || cam.px < cam.fitPx * 1.3) return null; const size = Math.min(132, Math.max(64, Math.min(cam.vw, cam.vh - cam.inset.top - cam.inset.bottom) * 0.21)), q = size / Math.max(cam.w, cam.h), i = cam.inset, w = cam.w * q, h = cam.h * q, L = i.left + 10, T = i.top + 10, X = cam.vw - i.right - w - 10, Y = cam.vh - i.bottom - h - 10;
+    const all = ([[X, T], [L, T], [X, Y], [L, Y]] as const).map(([x, y], n) => ({ x, y, w, h, q, n }));
+    // The finger that moves it keeps it where it is.
+    if (held && corner >= 0) return all[corner];
+    // It covers nobody, and nothing that is chosen or may be: it takes the first free corner, or goes.
+    const boxes: [number, number, number, number][] = [], put = (x: number, y: number, r: number): void => { const [a, b] = cam.toScreen(x, y), k = r * cam.px + 7; if (a + k > 0 && b + k > 0 && a - k < cam.vw && b - k < cam.vh) boxes.push([a - k, b - k, a + k, b + k]); };
+    for (const u of units.values()) { const s = seat(u.id); if (s) put(s.x, s.y, s.r); }
+    const way = data.path?.cells ?? [], cells = [...way, ...(data.area?.cells ?? []), ...(data.targets?.cells ?? [])]; if (data.reach) { const { cost, max } = data.reach; for (let s = 0; s < cost.length; s++) if (cost[s] > 0 && cost[s] <= max) cells.push(s); }
+    for (const s of cells) put((s % cam.w) + 0.5, ((s / cam.w) | 0) + 0.5, 0.5);
+    for (const o of objs) if (!o.gone && o.held < 0 && o.sq >= 0) put((o.sq % cam.w) + 0.5, ((o.sq / cam.w) | 0) + 0.5, 0.5);
+    const free = (m: { x: number; y: number }): boolean => !boxes.some(([a, b, c, d]) => c > m.x - 5 && d > m.y - 5 && a < m.x + w + 5 && b < m.y + h + 5), now = corner >= 0 && free(all[corner]) ? all[corner] : all.find(free);
+    corner = now ? now.n : -1;
+    return now ?? null;
   }
   let small: { el: HTMLCanvasElement | null; want: string } = { el: null, want: '' };
   function mini(d: number): void {

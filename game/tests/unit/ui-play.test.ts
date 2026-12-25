@@ -1,5 +1,12 @@
 // The player's choices, driven as taps would drive them: over the invented session, then over the real engine.
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { randomAnswer } from '../../src/ai/random.ts';
+import { loadDb, type Db } from '../../src/data/load.ts';
+import { EXITS } from '../../src/engine/move.ts';
+import { newBattle, type Battle } from '../../src/game/battle.ts';
+import { makePlan, type Wish } from '../../src/game/plan.ts';
+import { chance } from '../../src/game/rival.ts';
+import { suggested } from '../../src/scenarios/index.ts';
 import { engine } from '../../src/engine/index.ts';
 import type { State } from '../../src/engine/types.ts';
 import { setDb } from '../../src/ui/book.ts';
@@ -8,11 +15,12 @@ import { localSession } from '../../src/ui/local.ts';
 import { autoLuck, autoReact, ORDERS, say, type ReactOdds } from '../../src/ui/orders.ts';
 import { Play } from '../../src/ui/play.ts';
 import type { Session } from '../../src/ui/session.ts';
-import { hurts } from '../../src/ui/stage.ts';
+import { hpOf, hurts } from '../../src/ui/stage.ts';
 import { Table } from '../../src/ui/table.ts';
 import { ready, table, type Table as Kit } from '../kit.ts';
 
-beforeAll(async () => { setDb(await ready()); });
+let db: Db;
+beforeAll(async () => { setDb(await ready()); db = await loadDb(); });
 const wait = (ms = 0): Promise<void> => new Promise((ok) => { setTimeout(ok, ms); });
 const seat = (s: Session): Play => { const p = new Play(s); p.arrive(s.ask.peek()); return p; };
 const button = (p: Play, id: string): void => { const b = p.buttons.value.find((x) => x.id === id); if (!b) throw new Error(`No button ${id}: ${p.buttons.value.map((x) => x.id)}`); p.press(b); };
@@ -133,6 +141,78 @@ describe('a whole table without a board', () => {
   it('counts attacks, HP, and conditions', () => {
     const s = fakeSession('act').view.value;
     expect(hurts([{ t: 'attack', u: 5, tg: [0], src: 3 }, { t: 'hploss', u: 0, n: 5, was: 14, now: 9, src: 3 }, { t: 'cond', u: 0, c: 'prone', src: 3 }], s)).toMatchObject([{ u: 0, text: '1 attack, -5 HP, Prone', from: 0, to: 2 }]);
+  });
+});
+
+describe('a real battle on the table', () => {
+  const fight = (w: Wish): Battle => newBattle(makePlan(db, w), { db, id: 'b' });
+  /** Answers for the player through the table, until `stop`. */
+  async function run(b: Battle, t: Table, stop: () => boolean, seed = 7): Promise<void> {
+    for (let i = 0; i < 6000 && !stop() && !b.view.peek().over; i++) {
+      const a = b.ask.peek();
+      if (!a) { await wait(); continue; }
+      const own = suggested(a);
+      expect(t.decide(own ? { n: a.n, pick: own } : randomAnswer(b.view.peek(), a, chance(seed, a.n)))).toBeNull();
+      if (i % 20 === 0) await wait();
+    }
+    await wait(60);
+  }
+  /** The first of ours, moved to a square of the way out, with the question that lets them act. */
+  function atTheEdge(): { s: Session & { readonly state: State }; u: number; sq: number } {
+    const b = fight({ scenario: 'scn.basic-1', seed: 55, size: 2, variants: ['auto-setup'] });
+    let st = b.state;
+    for (let i = 0; i < 60 && !(st.ask?.point === 'act' && st.ask.side === 0); i++) st = engine.step(st, st.ask!.point === 'activate' ? { n: st.ask!.n, pick: [st.ask!.options.find((o) => o.id !== 'no' && !o.no)!.id] } : engine.fallback(st, st.ask!)).state;
+    st = structuredClone(st);
+    const u = st.ask!.u, cells = EXITS.of(st, st.units[u])!.cells, sq = cells.find((q) => !st.units.some((x) => x.at === 'in' && x.sq === q) && st.map.type[q] === 0)!;
+    st.units[u].sq = sq; st.units[u].z = st.map.elev[sq];
+    return { s: localSession(engine, { id: 't', title: 'Test', first: { state: st, events: [], next: st.ask }, others: (v, a) => engine.fallback(v, a), brief: () => ({ name: 'Test', rounds: 6, goals: [] }) }), u, sq };
+  }
+  it('lets a Hero leave the battlefield, after a word about it', () => {
+    const { s, u, sq } = atTheEdge(), p = seat(s);
+    button(p, 'leave');
+    expect([p.to.value, p.leaving.value, p.plan.value?.no]).toEqual([sq, true, null]);
+    expect(p.plan.value!.act).toMatchObject({ k: 'move', path: [], exit: expect.any(String) });
+    expect(p.marks.value.squares).toContain(sq);
+    p.confirm();
+    expect(s.view.value.units[u].at).toBe('escaped');
+  });
+  it('offers to go on over the edge from a Move that ends there, and refuses other squares', () => {
+    const { s, u, sq } = atTheEdge(), p = seat(s), w = s.view.value.map.w, reach = p.reach.value!, cells = EXITS.of(s.view.value, s.view.value.units[u])!.cells;
+    const to = cells.find((q) => q !== sq && reach.cost[q] > 0 && s.q.targets(u, 'leave', [], []).squares.includes(q))!, inner = [...reach.cost.keys()].find((q) => reach.cost[q] > 0 && !cells.includes(q) && q % w > 1)!;
+    p.square(to);
+    expect(p.off.value?.id).toBe('leave');
+    p.leaveHere();
+    p.square(inner);
+    expect(p.said.value).toMatch(/marked squares/);
+    p.back();
+    expect(p.to.value).toBe(to);
+    p.confirm();
+    expect(s.view.value.units[u].at).toBe('escaped');
+  });
+  it('goes on where it stood when another page comes between, with the whole log', async () => {
+    const b = fight({ scenario: 'scn.learn-1', seed: 4 }), t = new Table(b);
+    await run(b, t, () => b.ask.peek()?.point === 'act' && b.view.peek().round > 1);
+    const text = t.text(), a = b.ask.peek();
+    t.destroy();
+    const again = new Table(b);
+    await wait(30);
+    expect(again.play.ask.value).toBe(a);
+    expect(again.text()).toBe(text);
+    expect(text.length).toBeGreaterThan(400);
+    again.destroy();
+  });
+  it('knows who comes later, and stops for none of them (17679)', async () => {
+    const bad = vi.spyOn(console, 'error').mockImplementation(() => {}), b = fight({ scenario: 'scn.basic-1', seed: 303, size: 4, variants: ['auto-setup', 'goblin-horde', 'undead-horde', 'bandit-horde'] }), t = new Table(b), n = b.view.peek().units.length;
+    await run(b, t, () => b.view.peek().units.length > n + 2);
+    expect(b.view.peek().units.length).toBeGreaterThan(n);
+    expect(t.stage.shown.value.units.length).toBe(b.view.peek().units.length);
+    expect(t.text()).not.toMatch(/Someone|undefined/);
+    expect(bad.mock.calls).toEqual([]);
+    bad.mockRestore(); t.destroy();
+  }, 60_000);
+  it('counts the most HP with what traits and gear add', () => {
+    const b = fight({ scenario: 'scn.basic-1', seed: 5, size: 4, parties: [{ ids: ['hero.basic.ironscar', 'hero.basic.hearthbell', 'hero.basic.furrowroot', 'hero.basic.redhand'] }] }), s = b.view.peek();
+    for (const u of s.units.filter((x) => x.side === 0)) expect([u.name, hpOf(s, u)]).toEqual([u.name, u.hp]);
   });
 });
 

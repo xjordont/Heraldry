@@ -518,7 +518,7 @@ defOps({
    * Result: { dealt: {uid: n}, crit }.
    */
   harm(g, f) {
-    const s = g.s, a = f.v as { u: Uid; sid: number; tg: Uid[]; base: Term[]; flat: { n: number; type: DmgType; why?: string }[]; bonus?: Term[]; adv?: string[]; dis?: string[]; half?: Uid[]; sep?: boolean; noAv?: boolean; plain?: boolean; rider?: boolean; chain?: string[]; why?: string; [k: string]: any };
+    const s = g.s, a = f.v as { u: Uid; sid: number; tg: Uid[]; base: Term[]; flat: { n: number; type: DmgType; why?: string }[]; bonus?: Term[]; adv?: string[]; dis?: string[]; half?: Uid[]; sep?: boolean; noAv?: boolean; plain?: boolean; fixed?: boolean; rider?: boolean; chain?: string[]; why?: string; [k: string]: any };
     const src = g.src(a.sid);
     switch (f.step) {
       case 0: {
@@ -547,7 +547,7 @@ defOps({
       }
       case 2: {
         const tg = a.now as Uid[], u = a.u >= 0 ? s.units[a.u] : null;
-        if (a.first && u && !a.plain && choosing(g, f, u.id, ROLLS, { src, tgt: tg.length === 1 ? tg[0] : -1, by: -1 }, src.name)) return;
+        if (a.first && u && !a.plain && !a.fixed && choosing(g, f, u.id, ROLLS, { src, tgt: tg.length === 1 ? tg[0] : -1, by: -1 }, src.name)) return;
         const one = tg.length === 1 ? s.units[tg[0]] : null;
         const adv = [...(a.adv ?? [])], dis = [...(a.dis ?? [])];
         const power = src.k === 'power' || src.k === 'scroll' || src.k === 'ability' || src.k === 'item';
@@ -557,7 +557,7 @@ defOps({
           // Cover is for Powers and scrolls only: 816 names no other ability or item. A shared roll meets it when one of its targets has it.
           if ((src.k === 'power' || src.k === 'scroll') && !src.area && src.ranged && covered(s, u, one ? tg : tg.filter((t) => src.tg.includes(t)), Number(src.v?.far ?? 999), src)) dis.push('Cover');
         }
-        const sp: RollSpec = { u: a.u, sid: a.sid, tgt: one ? one.id : -1, ...(one ? {} : { tgs: [...tg] }), base: a.base, flat: a.flat, bonus: a.bonus, adv, dis, noTm: true, traits: [], why: a.why ?? src.name, ...(a.plain ? { bare: true, noCrit: true } : {}), ...(a.burst ? { burst: true } : {}), ...(a.ones ? { ones: true } : {}), ...(a.lucky ? { lucky: a.lucky } : {}) };
+        const sp: RollSpec = { u: a.u, sid: a.sid, tgt: one ? one.id : -1, ...(one ? {} : { tgs: [...tg] }), base: a.base, flat: a.flat, bonus: a.bonus, adv, dis, noTm: true, traits: [], why: a.why ?? src.name, ...(a.plain ? { bare: true, noCrit: true } : a.fixed ? { fixed: true, noCrit: true } : {}), ...(a.burst ? { burst: true } : {}), ...(a.ones ? { ones: true } : {}), ...(a.lucky ? { lucky: a.lucky } : {}) };
         const r = a.base.length || a.bonus?.length ? build(g, src, sp) : (() => { const x = buildRoll(g, sp); SPENT.set(src, x.spend); return x.r; })();
         a.r = r; a.sp = sp;
         if (r.dice.length) g.emit('damage.roll', { u: a.u, src: a.sid, name: sp.why, dice: r.dice, flat: r.flat, adv: r.adv, dis: r.dis, tm: false, crit: r.crit, by: r.by, total: r.total, again: !a.first, tg });
@@ -580,7 +580,7 @@ defOps({
         (src.v ??= {}).total = a.r.total; src.v.exploded = a.r.dice.filter((d: { k: string }) => d.k === 'explode').length;
         firstDie(src, a.r);
         for (const [t] of a.r.by) if (!src.types.includes(t)) src.types.push(t);
-        if (a.u >= 0) rolled(g, src, a.u, a.r, a.now);
+        if (a.u >= 0) rolled(g, src, a.u, a.r, a.now, a.fixed);
         return;
       }
       default: {
@@ -599,9 +599,9 @@ defOps({
 });
 
 /** What answers the final roll, before mitigation. A Critical Hit is one only for those whom it does more to than exploding dice (7762). */
-function rolled(g: G, src: Src, u: Uid, r: Rolled, tg: Uid[]): void {
+function rolled(g: G, src: Src, u: Uid, r: Rolled, tg: Uid[], fixed?: boolean): void {
   const quiet = r.crit ? calmed(g, src, tg, u) : [], hit = quiet.length ? tg.filter((t) => !quiet.includes(t)) : tg;
-  g.fire('attackRolled', { u, tgt: tg[0], src: src.id, e: { n: r.total, r: r.crit ? 1 : 0, targets: [...tg] } });
+  g.fire('attackRolled', { u, tgt: tg[0], src: src.id, e: { n: r.total, r: r.crit ? 1 : 0, targets: [...tg], ...(fixed ? { fixed: 1 } : {}) } });
   if (r.crit && hit.length) g.fire('attackCrit', { u, tgt: hit[0], src: src.id, e: { n: r.total, targets: [...hit] } });
 }
 /** The first base damage die of the roll, for whatever adds another one like it (3078, 7965). */

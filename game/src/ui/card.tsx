@@ -11,7 +11,7 @@ import { OrdersEditor } from './orders-ui.tsx';
 import type { Orders } from './orders.ts';
 import { parseText, powerOf } from './pages.ts';
 import { openCodex, Rich } from './rich.tsx';
-import { condName } from './stage.ts';
+import { condName, hpOf, luckOf, nrgOf } from './stage.ts';
 
 const SIZE = ['Small', 'Medium', 'Large', 'Huge'], AB = ['STR', 'DEX', 'INT', 'SPI'], plus = (n: number): string => (n > 0 ? `+${n}` : `${n}`);
 const KIND: Partial<Record<Kind, string>> = { weapon: 'Weapon', armour: 'Armour', shield: 'Shield', special: 'Special Item', condition: 'Condition', action: 'Action', reaction: 'Reaction', trait: 'Trait', quality: 'Quality', talent: 'Talent', injury: 'Lingering Injury', class: 'Class', ancestry: 'Ancestry', background: 'Background', summon: 'Summon', companion: 'Companion', hireling: 'Hireling', weather: 'Weather' };
@@ -100,7 +100,7 @@ export function HeroSheet({ u, s, orders, onOrders }: { u: Unit; s: State; order
           <p class="quiet">{[`Level ${u.lvl}`, nameOf(u.anc), nameOf(u.cls), nameOf(u.bg)].filter(Boolean).join(' · ')}{u.leader ? ' · Party Leader' : ''}</p>
         </div>
       </header>
-      <StatBar cells={[['HP', <>{u.hp}<small>/{u.hpMax}</small>{u.thp > 0 && <small> +{u.thp}</small>}</>], ['AP', <>{u.ap}<small>/{u.apMax}</small></>], ...(u.nrgMax ? [['NRG', <>{u.nrg}<small>/{u.nrgMax}</small></>] as [string, ComponentChildren]] : []), ['Luck', <>{u.luck}<small>/{u.luckMax}</small></>], ['AV', u.av], ['SPD', inches(u.spd)]]} />
+      <StatBar cells={[['HP', <>{u.hp}<small>/{hpOf(s, u)}</small>{u.thp > 0 && <small> +{u.thp}</small>}</>], ['AP', <>{u.ap}<small>/{u.apMax}</small></>], ...(nrgOf(s, u) ? [['NRG', <>{u.nrg}<small>/{nrgOf(s, u)}</small></>] as [string, ComponentChildren]] : []), ['Luck', <>{u.luck}<small>/{luckOf(s, u)}</small></>], ['AV', u.av], ['SPD', inches(u.spd)]]} />
       <States u={u} s={s} />
       {u.ab && <dl class="attrs">{u.ab.map((n, i) => <Attribute key={i} k={AB[i]} v={plus(n)} />)}</dl>}
       {held.length > 0 && <><Label>In use</Label><div class="lines">{held.map((i, k) => <div key={k}>{gear(i)}</div>)}</div></>}
@@ -114,7 +114,7 @@ export function HeroSheet({ u, s, orders, onOrders }: { u: Unit; s: State; order
 /** A Monster's entry, with how it stands now. */
 export function MonsterSheet({ u, s }: { u: Unit; s: State }) {
   const g = s.groups.find((x) => x.n === u.group);
-  return <EntryBody id={u.mon?.m ?? u.key} live={<div class="live"><p><b>{u.name}</b> {u.hp} of {u.hpMax} HP{g ? `, Monster Group ${g.n}, ${g.awake ? 'Awake' : 'Resting'}` : ''}</p><Ruler hp={u.hp} max={u.hpMax} thp={u.thp} /><States u={u} s={s} /></div>} />;
+  return <EntryBody id={u.mon?.m ?? u.key} live={<div class="live"><p><b>{u.name}</b> {u.hp} of {hpOf(s, u)} HP{g ? `, Monster Group ${g.n}, ${g.awake ? 'Awake' : 'Resting'}` : ''}</p><Ruler hp={u.hp} max={hpOf(s, u)} thp={u.thp} /><States u={u} s={s} /></div>} />;
 }
 
 /** The card on top, by entry id. */

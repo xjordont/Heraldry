@@ -6,7 +6,7 @@ import { bandsFlat, cellsOf, distHalf, emptyOcc, hardSq, inMelee, level, type Gr
 import { moveNo, moverOf, speedOf, type Mode, type MoveOpts } from '../engine/move.ts';
 import { anyHas } from '../engine/query.ts';
 import { pathTo, reach, shortJump, straightRuns, verifyPath, type Mover, type Reach } from '../engine/path.ts';
-import { G2, adj, occ, unseen, view } from '../engine/space.ts';
+import { G2, adj, occ, pastNo, unseen, view } from '../engine/space.ts';
 import type { Half, PathStep, Sq, State, Uid, Unit } from '../engine/types.ts';
 import { foe, from, senses, sees } from './sight.ts';
 
@@ -80,7 +80,7 @@ export const nearTo = (n: Nav, x: Unit, r: number): Test => (sq, z) => bandsFlat
 /** From here, `x` can be shot at: range and LOS (7642, 7711). */
 export const shotAt = (n: Nav, x: Unit, r: Half): Test => {
   if (r <= 0) return () => false;
-  return (sq, z) => distHalf(n.g.w, sq, n.u.sz, x.sq, x.sz) <= r && from(n.u, sq, z, () => (senses(n.s, n.u, x) || !unseen(n.s, n.u, x)) && view(n.s, n.u, x, r, true).ok);
+  return (sq, z) => distHalf(n.g.w, sq, n.u.sz, x.sq, x.sz) <= r && from(n.u, sq, z, () => (senses(n.s, n.u, x) ? !pastNo(n.s, n.u, x) : !unseen(n.s, n.u, x)) && view(n.s, n.u, x, r, true).ok);
 };
 export const within = (n: Nav, sq: Sq, sz: Unit['sz'], r: Half): Test => (q) => distHalf(n.g.w, q, n.u.sz, sq, sz) <= r;
 

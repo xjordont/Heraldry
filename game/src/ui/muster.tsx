@@ -134,7 +134,7 @@ export function Muster() {
   if (!ok || !p) return <Opening title="Briefing" arms={10} />;
   const a = can.value.find((x) => x.id === p.scenario)!, core = profileOf(p.scenario) === 'core', auto = p.variants.includes('auto-setup'), learn = p.from === 'learn', f = facts(db.value!, p.scenario, p.mode), wea = p.weather && p.weather !== 'none' ? nameOf(p.weather) : null;
   const more = <>
-    {core && <Row name="Weather" k="weather" set={set} value={wea ?? (p.weather === 'none' ? 'None' : 'Rolled at the start')} />}
+    {core && <Row name="Weather" k={p.variants.includes('matched') ? undefined : 'weather'} set={set} value={p.variants.includes('matched') ? 'None, as Competitive Matched Play has it' : wea ?? (p.weather === 'none' ? 'None' : 'Rolled at the start')} />}
     {!learn && <Row name="Setup" k="setup" set={set} value={auto ? 'Everybody is placed for you' : p.variants.includes(HAND) ? 'You place the terrain and your own Heroes' : 'You place your own Heroes'} />}
     {profileOf(p.scenario) === 'basic' && <Row name="Variants" k="variants" set={set} value={chosen(p.variants).length ? list(chosen(p.variants)) : 'None'} />}
     {core && p.mode === 'pvpve' && <Row name="Secondary Objectives" k="second" set={set} value={p.variants.includes('matched') ? 'Competitive Matched Play' : p.variants.includes('draft') ? 'Drafted' : 'Rolled'} />}
@@ -146,8 +146,6 @@ export function Muster() {
         <header class="muster-head"><Tag>{climateName(a.climate)}</Tag><h2>{a.name}</h2><Brush /></header>
         {a.flavour && <p class="flavour">{a.flavour}</p>}
         <p class="aim"><Rich text={aim(db.value!, p.scenario, p.mode)} /></p>
-        <Label>The terms</Label>
-        <Facts l={f.filter((x: Fact) => x.k !== 'tie')} />
         <Label>This battle</Label>
         <dl class="items">
           {!learn && <Row name="Scenario" k="scenario" set={set} value={a.name} />}
@@ -158,7 +156,9 @@ export function Muster() {
           {p.parties[1] && <Row name="The rivals" k={learn ? undefined : 'rivals'} set={set} value={<>{p.parties[1].name}{!learn && <small>{LEVEL[p.rival!.level]}.{!styled(p) ? '' : p.rival!.hidden ? ' The report will tell how they meant to play.' : ` ${STYLE[p.rival!.style].name}.`}</small>}</>}><Troop p={p} side={1} /></Row>}
           {!core && more}
         </dl>
-        {core && <details class="scn"><summary>More</summary><dl class="items">{more}</dl></details>}
+        {core && <details class="scn"><summary>Weather, setup, and more</summary><dl class="items">{more}</dl></details>}
+        <Label>The terms</Label>
+        <Facts l={f.filter((x: Fact) => x.k !== 'tie')} />
         {wrong.value && <p class="said" role="alert">{wrong.value}</p>}
       </Page>
       <footer class="page-foot"><Btn kind="main" onClick={() => void fight()}>{busy.value ? 'Setting the table' : 'Begin'}</Btn></footer>

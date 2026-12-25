@@ -30,15 +30,17 @@ export interface ReactOdds {
   enemies?: number;
   /** The Hero has not activated yet, and would have nothing left to do it with at 0 AP. */
   waits?: boolean;
+  /** The numbers alone cannot tell whether a Reaction is worth it. */
+  vague?: boolean;
   options: { id: string; /** Chance that it works. */ works?: number; ko: number; avg: number; ap: number; note?: string }[];
 }
-export interface LuckOdds { /** Chance that a new roll is better, and what is at stake, in plain words. */ better: number; matters: boolean; stake?: string }
+export interface LuckOdds { /** Chance that a new roll is better, and what is at stake, in plain words. */ better: number; matters: boolean; stake?: string; /** Whom the damage roll strikes hardest, what it means for them as it lies, and the chance that a new roll leaves them standing. */ face?: { u: number; ko: number; avg: number; saves: number } }
 
 /** Answers a Reaction prompt by the Hero's standing orders, or null to ask. Unknown chances always ask. */
 export function autoReact(o: ReactOrder, ask: Ask, odds: ReactOdds | null): Decision | null {
   const no: Decision = { n: ask.n, pick: ['no'] };
   if (o.mode === 'never') return no;
-  if (o.mode === 'ask' || !odds) return null;
+  if (o.mode === 'ask' || !odds || odds.vague) return null;
   if (odds.ko < o.ko && odds.avg < o.dmg) return no;
   if (o.mode === 'above') return null;
   const legal = ask.options.filter((c) => c.id !== 'no' && !c.no), of = (id: string) => odds.options.find((x) => x.id === id);

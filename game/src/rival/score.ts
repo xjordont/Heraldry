@@ -7,7 +7,7 @@ import { freeAp } from '../engine/unit.ts';
 import { falls, look, slack, type Look } from './look.ts';
 
 /** Fitted: see `facts` for what they belong to. */
-export const WEIGHTS: number[] = [4.17, 4.18, 0.174, 0.94, 0.38, 0.23, -0.79, 0.067, 0.33, 0.2, 2.6];
+export const WEIGHTS: number[] = [3.809, 4.706, 0.101, 1.183, 0.534, 0.287, -0.704, 0.035, 0.396, -0.051, 2.2];
 
 interface Reach { p: number; ap: number; worth: number; kill: boolean }
 interface Half2 { n: number; hp: number; risk: number; dpr: number; ap: number; carried: number; reach: Map<string, Reach> }
@@ -44,7 +44,7 @@ export function facts(s: State, side: Side): number[] {
     if ((p ?? q)!.kill) kill += v; else loose += v;
   }
   // With nobody left on the other side, nobody can take a lead away again.
-  const alone = (y.n ? 0 : 1) - (x.n ? 0 : 1), [w, named] = ahead(a), purse = named ? w : Math.tanh((a.margin() + x.carried - y.carried) / (1 + 2 * t));
+  const alone = (y.n ? 0 : 1) - (x.n ? 0 : 1), [w, named] = ahead(a), purse = named ? w : Math.tanh((a.margin() + x.carried - y.carried) / (1 + 3 * t));
   return [w / (1 + t), purse / (0.3 + t) ** 0.6, loose / (2 + 0.4 * t * n), kill / 20, (x.n - y.n) * more, (x.hp - y.hp) * more, x.risk - y.risk, ((x.dpr - y.dpr) / 10) * Math.min(1, t / 2), (x.ap - y.ap) / 3, alone, alone * w >= 0 ? alone : 0];
 }
 /** The chance to win from here, from 0 to 1. */
@@ -53,5 +53,6 @@ export function chance(s: State, side: Side): number {
   const f = facts(s, side);
   let x = 0;
   for (let i = 0; i < f.length; i++) x += f[i] * WEIGHTS[i];
-  return 1 / (1 + Math.exp(-x));
+  // With few Heroes on a side, each of these facts decides more.
+  return 1 / (1 + Math.exp(-x / Math.sqrt((s.parties[side]?.heroes.length || 1) / 2.5)));
 }

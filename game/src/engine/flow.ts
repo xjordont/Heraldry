@@ -16,9 +16,9 @@ import { PHYSICAL, type Ability, type Choice, type CondName, type Cost, type Dec
 /* ------------------------------------------------------------------ context */
 
 /** Plain context of a program: what ECtx is made from. Lives in frames. */
-export interface Ctx { self: Uid; tgt: Uid; by: Uid; own: Uid; it: Uid; src: number; names?: Record<string, any>; v?: Record<string, number>; e?: Record<string, any>; sel?: any[]; ent?: string; emp?: number; opts?: string[]; /** Runs as a Reaction: attacks it grants are outside the chain. */ rx?: 1; /** A recurring or delayed effect: its own Source, which nobody can Dodge (5.5.2). */ rec?: 1; /** Runs once the attack or Power has resolved: its damage is a separate Source (5.4.1). */ late?: 1; /** Runs because something happened, not because its owner chose it (5.4.2). */ ev?: 1; /** The Power or scroll whose granted rule runs this, by the id of its Source (8.2). */ fx?: number; /** The trigger of a zone, an object, or a rule of the battle runs this: which one it is, as nobody holds it. */ key?: string }
+export interface Ctx { self: Uid; tgt: Uid; by: Uid; own: Uid; it: Uid; src: number; names?: Record<string, any>; v?: Record<string, number>; e?: Record<string, any>; sel?: any[]; ent?: string; emp?: number; opts?: string[]; /** Runs as a Reaction: attacks it grants are outside the chain. */ rx?: 1; /** A recurring or delayed effect: its own Source, which nobody can Dodge (5.5.2). */ rec?: 1; /** Runs once the attack or Power has resolved: its damage is a separate Source (5.4.1). */ late?: 1; /** Runs because something happened, not because its owner chose it (5.4.2). */ ev?: 1; /** The Power or scroll whose granted rule runs this, by the id of its Source (8.2). */ fx?: number; /** The trigger of a zone, an object, or a rule of the battle runs this: which one it is, as nobody holds it. */ key?: string; /** The zone or the granted rule that runs this, while it keeps the die of a Critical Cast. */ inst?: number }
 export const ctx = (o: Partial<Ctx>): Ctx => ({ self: -1, tgt: -1, by: -1, own: o.self ?? -1, it: -1, src: -1, ...o });
-export const ectx = (g: G, c: Ctx): ECtx => ({ s: g.s, self: c.self, tgt: c.tgt, by: c.by, own: c.own, it: c.it, src: g.srcOpt(c.src), names: c.names, v: c.v, e: c.e, sel: c.sel });
+export const ectx = (g: G, c: Ctx): ECtx => ({ s: g.s, self: c.self, tgt: c.tgt, by: c.by, own: c.own, it: c.it, src: g.srcOpt(c.src), names: c.names, v: c.v, e: c.e, sel: c.sel, ent: c.ent });
 
 /* ------------------------------------------------------------------ sources */
 
@@ -591,7 +591,7 @@ function gather(g: G, h: Hook, c: HookCtx, only: boolean, kin: Kin[]): Fired[] {
     // A Boss resolves its own start-of-activation abilities once each round (10175).
     if (h === 'actStart' && c.e?.later && en.u === c.u) continue;
     // 1972, 1986, and 4385: nor does a Monster use its own ability then that cannot use Special Abilities.
-    if (h === 'actStart' && en.u === c.u && en.u >= 0 && /^(mon|sa)\./.test(en.r.ent) && t.spec.who !== 'any' && mute(s, s.units[c.u])) continue;
+    if (h === 'actStart' && en.u === c.u && en.u >= 0 && /^(mon|sa)\./.test(en.r.ent) && t.spec.who !== 'any' && mute(s, s.units[c.u], SCAN.of(t.prog).harmful)) continue;
     if (hold) {
       // Inside a Monster what they hold still counts the rounds (7766), and reaches nobody else.
       if (hold.at === 'swallowed' && c.u !== hold.id && (ref.aura || only)) continue;
@@ -659,7 +659,7 @@ export function zoneNames(s: State, c: Ctx, id: number, whole = false): void {
   const i = s.zones.findIndex((z) => z.id === id), z = s.zones[i];
   if (!z) return;
   const on = z.on === undefined ? null : s.units[z.on], at = on ? on.sq : z.at ?? -1;
-  c.names = { ...c.names, zone: id, home: id, ...(at >= 0 ? { point: at, mid: [at, at, on ? on.sz : z.asz ?? 1] } : {}), ...(whole ? { area: SPACE.inside(s, i) } : {}) };
+  c.names = { ...c.names, zone: id, home: id, ...(at >= 0 ? { point: at, mid: [at, at, on ? on.sz : z.asz ?? 1], ...(z.org === undefined ? {} : { origin: z.org }) } : {}), ...(whole ? { area: SPACE.inside(s, i) } : {}) };
 }
 /** What the program of an object finds: the object, where it is, and with `whole` everyone within its distance. */
 export function objNames(s: State, c: Ctx, i: number, tr?: CTrig): void {
@@ -1005,6 +1005,7 @@ defOps({
       const en: Entry = { r: { ent: tr.path.split('#')[0], name: tr.name } as any, u: y.hold, inst: y.v || y.fx ? ({ v: y.v, fx: y.fx } as any) : null, own: y.own, wi: -1, item: 0, z: y.z, ...(y.o !== undefined ? { o: y.o } : {}) };
       const cc = trigCtx(tr, en, c);
       if (y.hold < 0) cc.key = `#${y.id}`;
+      if (y.v?.['+die']) cc.inst = y.id;
       if (y.z !== undefined && c.u >= 0) s.units[c.u].used[`mv:${y.id}`] = 1;
       if (y.z !== undefined) zoneNames(s, cc, y.id!, !!tr.spec.whole);
       if (y.o !== undefined) objNames(s, cc, y.o, tr);

@@ -140,9 +140,9 @@ describe('arcane Tier 2', () => {
     expect([lost(t, 'B'), lost(t, 'P'), lost(t, 'C'), 40 - body.hp, t.u('B').sq, t.u('A').nrg, t.left]).toEqual([7, 7, 0, 6, t.sq(2, 1), 5, 0]);
   });
   it('pow.arcane.shatter (5696): Empower Pushes the combatants 2" directly away from the centre', () => {
-    const t = put(['A.........', '..........', '......B...', '..........'], { A: mage('shatter'), B: foe() }).start('A');
+    const t = put(['A.........', '..........', '.....B....', '..........'], { A: mage('shatter'), B: foe() }).start('A');
     t.dice([20, 15], [8, 2], [8, 3]).act(cast('shatter'), { at: [4, 2] } as never, { opts: ['emp:0'] });
-    expect([t.u('B').sq, t.u('A').nrg]).toEqual([t.sq(8, 2), 4]);
+    expect([t.u('B').sq, t.u('A').nrg]).toEqual([t.sq(7, 2), 4]);
   });
   it('pow.arcane.phantom-strike (5703): teleport beside the target, within 1", then 2d8 + INT arcane', () => {
     const t = put(['A.....B.....', '............'], { A: mage('phantom-strike'), B: foe() }).start('A');

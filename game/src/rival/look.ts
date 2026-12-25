@@ -329,6 +329,8 @@ export class Look {
   hurt(u: Unit): number { return (u.kind === 'hero' ? TUNE.hurt : 0.3) * this.taste.care; }
   /** A blow against an enemy, in points: most of it for the last HP. */
   blow(t: Unit, p: Pmf, sure = 1): number {
+    // Whoever lies there already is worth a blow only if somebody could still bring them back.
+    if (t.hp <= 0) return p.length > 1 ? sure * this.kill(t) * (this.left > 0 ? 0.25 : 0) : 0;
     const hp = t.hp + t.thp, k = this.kill(t);
     let n = 0;
     for (let i = 1; i < p.length; i++) n += p[i] * (i >= hp ? 1 : (TUNE.dmg * i) / hp);

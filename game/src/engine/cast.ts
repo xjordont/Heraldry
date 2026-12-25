@@ -171,7 +171,10 @@ export const tougher = (s: State, u: Unit, P: CPower, emp: number, c: Ctx, aff: 
 };
 
 /** Does this Power roll damage dice, its Empower, Critical Cast, and modifiers included (1641)? */
-const rollsDice = (s: State, u: Unit, src: Src, P: CPower, a: CastWork): boolean => scan(P.prog).dice || !!a.c.names?.critDie || [(a.emp ?? -1) >= 0 ? P.emp[a.emp!]?.prog : null, a.r?.crit ? P.crit : null].some((p) => p && scan(p).dice) || (['dmg', 'bonusDice'] as const).some((k) => mods(s, k, u.id, { src }).some((m) => m.m.dice));
+const rollsDice = (s: State, u: Unit, src: Src, P: CPower, a: CastWork): boolean => {
+  const l = [P.prog, (a.emp ?? -1) >= 0 ? P.emp[a.emp!]?.prog : null, a.r?.crit ? P.crit : null].flatMap((p) => (p ? [scan(p)] : [])), sure = l.some((x) => x.fixed) && !l.some((x) => x.rolls);
+  return !!a.c.names?.critDie || l.some((x) => x.dice) || (['dmg', 'bonusDice'] as const).some((k) => mods(s, k, u.id, { src }).some((m) => m.m.dice && (!sure || m.m.fixed)));
+};
 
 /**
  * What a harmful Power or ability gains from its Hidden user (1896 to 1900): 1 Advantage on its base damage dice, 2 on its user's Check, 3 Disadvantage
@@ -337,7 +340,7 @@ defOps({
         if (!a.r!.crit) return;
         setName(a.c, 'crit', 1); src!.v!.critCast = 1;
         if (P.crit || P.spec.crit === 'none') return;
-        const k = P.spec.crit ?? (sc.damaging ? 'damage' : sc.heals ? 'heal' : sc.moves || sc.summons || src!.harmful ? 'control' : 'buff');
+        const k = P.spec.crit ?? (sc.damaging || sc.keeps ? 'damage' : sc.heals ? 'heal' : sc.moves || sc.summons || src!.harmful ? 'control' : 'buff');
         if (k === 'damage') { setName(a.c, 'critDie', 1); return; }
         if (k === 'heal') { setName(a.c, 'critHeal', 1); return; }
         const opts: Choice[] = [];

@@ -133,16 +133,47 @@ describe('a battle', () => {
     expect(encode(b.state)).toBe(was);
     expect(b.moves).toHaveLength(n);
   });
+  it('can still take back the last decision after it was closed and opened again, and nothing that a die has settled', async () => {
+    let last: Saved | null = null;
+    const b = start({}, (d) => { last = d; });
+    await play(b, (x) => x.ask.peek()?.point === 'activate');
+    const a = b.ask.peek()!, was = encode(b.state);
+    expect(b.submit({ n: a.n, pick: [a.options.find((o) => !o.no)!.id] })).toBeNull();
+    const c = reopen(decode<Saved>(encode(last)), { db, id: 'b1' });
+    expect(c.canUndo.peek()).toBe(true);
+    c.undo();
+    expect(encode(c.state)).toBe(was);
+    // After a roll, nothing.
+    await play(b, (x) => x.moves.length > 12 && !!x.ask.peek() && !x.canUndo.peek());
+    expect(reopen(decode<Saved>(encode(last)), { db, id: 'b1' }).canUndo.peek()).toBe(false);
+  });
   it('can be given up, with a warning that says what it costs', async () => {
     const b = start();
     await play(b, (x) => !!x.ask.peek());
     expect(b.leave!.concede.text).toMatch(/Black Briar Raiders win/);
+    // Basic Mode has no injuries, so none can stand (16570).
+    expect(b.leave!.concede.text).toMatch(/^Black Briar Raiders wins\. /);
+    expect(b.view.peek().rules.injuries).toBe(false);
+    expect(b.leave!.concede.text).not.toMatch(/injur/);
     b.leave!.concede.go();
     expect(b.view.peek().over).toMatchObject({ winner: 1, grade: 'conceded' });
     expect(b.ask.peek()).toBeNull();
     expect(b.leave).toBeUndefined();
     expect(replayNo(b.saved())).toBeNull();
   });
+  it('ends in a report that says who took what home, and counts the defeated by kind', async () => {
+    for (const seed of [11, 12, 13]) {
+    const b = start({ seed, scenario: 'scn.basic-1', from: 'skirmish' });
+    await play(b, undefined, seed);
+    const r = b.brief.peek().report!, o = b.view.peek().over!, all = [...r.lines, r.rival ?? '', ...r.coins.map((c) => c.why)].join(' ');
+    expect(o.grade).not.toBe('conceded');
+    if (o.winner !== -1) expect(all).toMatch(/took home \d+c more|came out ahead on the tiebreaker/);
+    expect(r.coins.reduce((n, c) => n + c.n, 0)).toBe(o.coins[0]);
+    for (const c of r.coins) expect(c.why).not.toMatch(/^cv:|\d+, defeated$/);
+    for (const u of b.view.peek().units.filter((x) => x.side === 0 && x.kind === 'hero' && x.at === 'dead')) expect(all).toContain(`${u.name} was removed from the game`);
+    if (o.coins[1]) expect(all).toContain(`Their ${o.coins[1]}c: `);
+    }
+  }, 60_000);
   it('goes on with a legal answer when the rival fails', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const b = newBattle(makePlan(db, { seed: 5, scenario: 'scn.learn-1' }), { db, id: 'b3', rival: { decide: async () => { throw new Error('asleep'); } } });

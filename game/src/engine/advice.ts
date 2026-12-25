@@ -21,7 +21,7 @@ import { makeRng } from './rng.ts';
 import type { Rolled, RollSpec } from './roll.ts';
 import { G2, on } from './space.ts';
 import { attacksOf, freeAp, gear, helpless, isEnemy, isFoe, profile, reachOf } from './unit.ts';
-import { NEGATIVE, type Ask, type CondName, type DmgType, type Frame, type Half, type Sq, type Src, type State, type Uid, type Unit } from './types.ts';
+import { NEGATIVE, TAG, type Ask, type CondName, type DmgType, type Frame, type Half, type Sq, type Src, type State, type Uid, type Unit } from './types.ts';
 
 /** A copy for looking, in which one combatant is another object, free to be put somewhere else. */
 export function ghostOf(s: State, id: Uid): { g: State; me: Unit; at: (sq: Sq, z?: number) => void } {
@@ -44,11 +44,11 @@ interface Seek { y: Way; melee: boolean; far: Half; first: Sq; clear: Sq; more: 
  * The cheapest Move or Shift, and the attack that follows. Least AP comes first. Among equals: the least that it sets off (Reflex Attacks, waking
  * Groups, Terrain Checks, and hazards), then the most expected damage, and then the shortest way.
  */
-export function approach(s: State, id: Uid, target: Uid): Approach | null {
+export function approach(s: State, id: Uid, target: Uid): (Approach & { odds?: { u: Uid; avg: number; lo: number; hi: number; ko: number; none: number; crit: number; cover?: boolean } }) | null {
   const u = s.units[id], t = s.units[target];
   if (!u || !t || id === target || !on(u) || !on(t) || helpless(s, u) || !isFoe(s, u, t)) return null;
   const free = freeAp(u), w = s.map.w, { g, me, at } = ghostOf(s, id), was = Number(u.x?.moved ?? 0);
-  const ways = attackWays(s, u).filter((y) => !weaponNo(s, u, { ...y.d, t: [] })), found: { mode: MoveMap['mode']; y: Way; sq: Sq; ap: number; avg: number }[] = [];
+  const ways = attackWays(s, u).filter((y) => !weaponNo(s, u, { ...y.d, t: [] })), found: { mode: MoveMap['mode']; y: Way; sq: Sq; ap: number; avg: number; o: Odds; cover: boolean }[] = [];
   for (const mode of ways.length ? MODES : []) {
     const pay = apFor(s, u, mode === 'shift' ? 'shift' : 'move');
     if (pay > free || moveNo(s, u, mode, { act: 1 })) continue;
@@ -77,11 +77,12 @@ export function approach(s: State, id: Uid, target: Uid): Approach | null {
       if (mode !== 'shift') me.x!.moved = was + r.cost[sq] / 2;
       const a = { ...x.y.d, t: [target] }, ap = pay + apFor(g, me, 'attack', { tgt: target });
       if (actionNo(g, id, { k: 'attack', ...a })) continue;
-      found.push({ mode, y: x.y, sq, ap, avg: Math.round(attackOdds(g, me, a, t).avg * 4) / 4 });
+      const o = attackOdds(g, me, a, t);
+      found.push({ mode, y: x.y, sq, ap, avg: Math.round(o.avg * 4) / 4, o, cover: !x.melee && !!aimView(g, me, t, a).cover });
     }
   }
   const routes = new Map<string, Approach['path'] | null>();
-  let best: { a: Approach; key: number[] } | null = null;
+  let best: { a: NonNullable<ReturnType<typeof approach>>; key: number[] } | null = null;
   for (const x of found.sort((a, b) => a.ap - b.ap)) {
     if (best && x.ap > best.a.ap) break;
     const k = `${x.mode}${x.sq}`;
@@ -89,7 +90,7 @@ export function approach(s: State, id: Uid, target: Uid): Approach | null {
     const p = routes.get(k);
     if (!p) continue;
     const key = [p.provokes.length + p.wakes.length + p.risks.length, -x.avg, p.cost], i = best ? key.findIndex((v, j) => v !== best!.key[j]) : 0;
-    if (!best || (i >= 0 && key[i] < best.key[i])) best = { a: { mode: x.mode, path: p, button: x.y.id, label: x.y.label, ap: x.ap }, key };
+    if (!best || (i >= 0 && key[i] < best.key[i])) best = { a: { mode: x.mode, path: p, button: x.y.id, label: x.y.label, ap: x.ap, odds: { u: target, avg: x.o.avg, lo: x.o.lo, hi: x.o.hi, ko: x.o.ko, none: x.o.none, crit: x.o.crit, ...(x.cover ? { cover: true } : {}) } }, key };
   }
   return best && best.a;
 }
@@ -129,7 +130,7 @@ function fate(s: State, src: Src, u: Unit): Fate | null {
   let dist: Float64Array = NOTHING, ko = 0, foiled = 0;
   const take = (h: { dist: Float64Array; ko: number } | undefined): void => { if (h) { dist = h.dist; ko = h.ko; } };
   if (f.op === 'attack') { if (src.damaging) { const o = attackOdds(s, by!, { ...(v as unknown as Parameters<typeof attackOdds>[2]), t: src.tg }, u, { ...st.guard, src }); take(o); foiled = o.foiled ?? 0; } }
-  else if (f.op === 'harm') { if (v.tg.includes(u.id)) { const power = by && ['power', 'scroll', 'ability', 'item'].includes(src.k), one = v.tg.length === 1 || v.sep, o = harmOdds(s, { u: v.u, sid: -1, tgt: one ? u.id : -1, ...(one ? {} : { tgs: v.tg }), base: v.base, flat: v.flat, ...(v.bonus ? { bonus: v.bonus } : {}), adv: [...(v.adv ?? []), ...(power && hides(s, by, src, one ? [u.id] : v.tg) ? ['Hidden'] : [])], dis: v.dis ?? [], noTm: true, traits: [], why: '', ...(v.plain ? { bare: true, noCrit: true } : {}) }, src, u, { ...st.guard, ...(v.noAv ? { noAv: true } : {}), ...(v.plain ? { plain: true } : {}), ...(v.rider ? { rider: true } : {}), save: v.half?.includes(u.id) ? 1 : 0 }); take(o); foiled = o.foiled ?? 0; } }
+  else if (f.op === 'harm') { if (v.tg.includes(u.id)) { const power = by && ['power', 'scroll', 'ability', 'item'].includes(src.k), one = v.tg.length === 1 || v.sep, o = harmOdds(s, { u: v.u, sid: -1, tgt: one ? u.id : -1, ...(one ? {} : { tgs: v.tg }), base: v.base, flat: v.flat, ...(v.bonus ? { bonus: v.bonus } : {}), adv: [...(v.adv ?? []), ...(power && hides(s, by, src, one ? [u.id] : v.tg) ? ['Hidden'] : [])], dis: v.dis ?? [], noTm: true, traits: [], why: '', ...(v.plain ? { bare: true, noCrit: true } : v.fixed ? { fixed: true, noCrit: true } : {}) }, src, u, { ...st.guard, ...(v.noAv ? { noAv: true } : {}), ...(v.plain ? { plain: true } : {}), ...(v.rider ? { rider: true } : {}), save: v.half?.includes(u.id) ? 1 : 0 }); take(o); foiled = o.foiled ?? 0; } }
   else if (f.op === 'apart') { const i = v.ids.indexOf(src.id), c: Ctx = { ...v.c, tgt: src.tg[0], it: src.tg[0], names: { ...v.c.names, i: i + 1, share: v.pts[i] } }; if (by) take(harmOf(s, by, v.p, c, src, { guard: guards, crit: i === v.i && v.c.names?.critDie ? 1 : 0 }).get(u.id)); }
   else if (f.op === 'ability') { const a = C.acts.get(actPath(v.r)); if (a && by) take(harmOf(s, by, a.prog, v.c, src, { guard: guards }).get(u.id)); }
   else if (by) {
@@ -269,10 +270,11 @@ function tells(path: string, out: string[] = []): string[] {
   const add = (x: string): void => { if (x && !out.includes(x)) out.push(x); };
   (C.progs.get(path) ?? []).forEach((o, i) => {
     switch (o.op) {
+      case 'strike': add('an attack'); break;
       case 'cond': add(NEGATIVE.has(o.c as CondName) ? o.c[0].toUpperCase() + o.c.slice(1) : ''); break;
       case 'damage': add('damage'); break;
       case 'lose': add('HP loss'); break;
-      case 'push': case 'pull': case 'slide': add('forced movement'); break;
+      case 'push': case 'pull': case 'slide': add('forced movement'); if ('collide' in o && o.collide) tells(`${path}.${i}.collide`, out); break;
       case 'remove': add('removal from the battlefield'); break;
       case 'endAct': add('the end of the activation'); break;
       case 'heal': add('healing'); break;
@@ -294,21 +296,26 @@ function hangs(s: State, f: Frame, beneath: Frame | undefined, r: CheckResult, m
     if (beneath?.op === 'dmg') { const { guard } = stand(s, src, u), v = beneath.v; const { dist } = soak(s, u, known(v.r), src, Number(v.by), { ...guard, ...(v.plus ? { plus: v.plus } : {}), ...(v.half ? { half: true } : {}), ...(v.noAv ? { noAv: true } : {}), ...(v.plain ? { plain: true } : {}) }); d = { dist, ko: fallen(s, u, dist, src, Number(v.by)) }; }
     else if (src.damaging) d = fate(s, { ...src, rx: src.rx.filter((x) => x.k !== 'dodge' || x.for !== u.id) }, u);
     if (!d) return { matters: true, stake: `${fail} the full effect of ${src.name}${who}.${fall}` };
-    const o = summary(d.dist, needOf(u), 0, d.ko);
-    return { matters: o.avg > 0 || !!fall, stake: `${fail} ${pct(o.ko)} to be Knocked Out, and ${dec(o.avg)} damage on average${who}.${fall}` };
+    const o = summary(d.dist, needOf(u), 0, d.ko), more = typeof src.v?.prog === 'string' && tells(src.v.prog).some((x) => x !== 'damage'), hurt = `${dec(o.avg)} damage${o.lo === o.hi ? '' : ' on average'}`;
+    // A Luck Point for a scratch is no question: it has to threaten a fall, or to cost a quarter of what they have left.
+    return { matters: !mine ? o.avg > 0 || !!fall : !!fall || more || o.ko >= GRAVE || o.avg * 4 >= needOf(u), stake: o.ko > 0 ? `${fail} ${pct(o.ko)} to be Knocked Out, and ${hurt}${who}.${fall}` : o.avg > 0 ? `${fail} ${hurt}${who}, and no chance to be Knocked Out.${fall}` : `${fail} no damage${who}.${fall}` };
   }
   if (a.kind === 'slip') return { matters: true, stake: `${fail} Prone${who}.` };
   const lv = beneath?.op === 'prog' ? (beneath.v.ps as { p: string; i: number }[]).at(-1) : undefined;
   if (lv) {
     const ops = C.progs.get(lv.p) ?? [], bad = tells(`${lv.p}.${lv.i}.fail`), good = tells(`${lv.p}.${lv.i}.pass`);
     if (ops.slice(lv.i + 1).some((o) => o.op === 'damage' && o.half)) bad.unshift('full damage');
-    if (bad.length) return { matters: true, stake: `${fail} ${list(bad)}${who}.` };
+    // Whoever lies there Knocked Out has nothing to fear from being thrown down or held.
+    const flat = u.z <= 0 && !s.map.tags.some((t) => t & TAG.pit), idle = u.hp <= 0 && bad.every((x) => ['Prone', 'Slowed', 'Immobilized'].includes(x) || (x === 'forced movement' && flat));
+    if (bad.length) return { matters: !(mine && idle), stake: `${fail} ${list(bad)}${who}.` };
     if (good.length) return { matters: true, stake: `${mine ? 'Failing means no' : 'Failing would mean no'} ${list(good).replace(/ and /, ' or ')}${who}.` };
   }
+  // 7674: whoever a Monster looks for loses Hidden on a failure.
+  if (a.kind === 'search') return { matters: true, stake: `${fail} the loss of Hidden${who}: ${s.units[a.vs ?? -1]?.name ?? 'the Monster'} finds them.` };
   return { matters: true, stake: `${fail} that ${a.why || 'it'} has no effect${who}.` };
 }
 /** Everything about one offer to spend Luck. Null when the state no longer holds the roll. */
-export function luck(s: State, ask: Ask): LuckOdds | null {
+export function luck(s: State, ask: Ask): (LuckOdds & { face?: { u: Uid; ko: number; avg: number; saves: number } }) | null {
   const at = s.stack.map((f) => f.op).lastIndexOf('luck'), f = s.stack[at - 1], x = ask.ctx as { k?: string; r?: unknown; u?: Uid; sid?: number };
   if (at < 1 || !f) return null;
   const pay = ask.options.filter((o) => o.id !== 'no' && !o.no).map((o) => o.u ?? Number(o.id)), src = s.srcs.find((y) => y.id === Number(f.v.sid)) ?? null;
@@ -333,12 +340,12 @@ export function luck(s: State, ask: Ask): LuckOdds | null {
   const rolls = f.op === 'attack' ? rollsOf(s, by!, { ...(f.v as unknown as Parameters<typeof attackOdds>[2]), t: all }, u, src, adv) : [{ src, d: (f.v.rider ? rollDist : (z: State, sp: RollSpec, y: Src): Dist => harmRoll(z, sp, y, u))(s, guarded(s, { ...(f.v.sp as RollSpec), sid: -1, ...(adv ? { lucky: adv } : {}) }, src, u), src) }];
   // What a roll is worth is what it leaves of the one in the greatest danger, or of the one who is hit hardest.
   const was = worth(face.dist), guard = { ...stand(s, src, u).guard, ...extras(t) };
-  let better = 0;
-  for (const y of rolls) soak(s, u, y.d, y.src, src.by, { ...guard, each: (p, d) => { const n = worth(d); if (ours ? n > was + 1e-9 : n < was - 1e-9) better += p; } });
+  let better = 0, saves = 0;
+  for (const y of rolls) soak(s, u, y.d, y.src, src.by, { ...guard, each: (p, d) => { const n = worth(d); if (ours ? n > was + 1e-9 : n < was - 1e-9) better += p; for (let i = 0; i < Math.min(need, d.length); i++) saves += p * d[i]; } });
   better = Math.max(0, Math.min(1, better));
   const what = `${pct(face.ko)} to ${u.kind === 'hero' ? 'be Knocked Out' : 'reach 0 HP'}, and ${dec(face.avg)} damage on average, for ${u.name}`;
   if (ours && cur.tm) return { better, matters: true, stake: `A Total Miss deals no damage${grazes(src, u.id) ? ', and Graze costs only 2 HP' : ''}.` };
-  return { better, matters: !ours && face.ko >= GRAVE, stake: `This roll means ${what}.` };
+  return { better, matters: !ours && face.ko >= GRAVE, stake: `This roll means ${what}.`, face: { u: t, ko: face.ko, avg: face.avg, saves: Math.min(1, saves) } };
 }
 
 export const advice: AdviceApi = { selects, area, approach, react, luck };

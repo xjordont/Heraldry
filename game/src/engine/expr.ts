@@ -18,6 +18,8 @@ export interface ECtx {
   e?: Record<string, unknown>;
   /** Choices made for the TargetSpecs, those before this one while a choice is being made: `at('t0')`. */
   sel?: import('./types.ts').Sel[];
+  /** The entry whose program asks. LOS in a query of a Power is that of the Power. */
+  ent?: string;
 }
 export type Fn = (c: ECtx) => any;
 

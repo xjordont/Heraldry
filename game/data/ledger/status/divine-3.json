@@ -1,0 +1,220 @@
+[
+ {
+  "id": "pow.divine.divine-wrath",
+  "status": "audited",
+  "tests": [
+   "pow.divine.divine-wrath (6209): 4d8 + SPI holy, one roll for every enemy in a 6\" square, and no ally"
+  ],
+  "implementedBy": "divine-3 author",
+  "auditedBy": "divine-3 auditor",
+  "auditedHash": "5cec4f2dbaf1ba6a"
+ },
+ {
+  "id": "pow.divine.heavens-spear",
+  "status": "audited",
+  "tests": [
+   "pow.divine.heavens-spear (6215): 5d6 + SPI holy to every enemy on a 1\" wide line of 24\""
+  ],
+  "implementedBy": "divine-3 author",
+  "auditedBy": "divine-3 auditor",
+  "auditedHash": "bfa2e2e89061b60e"
+ },
+ {
+  "id": "pow.divine.spirit-guardians",
+  "status": "tested",
+  "tests": [
+   "pow.divine.spirit-guardians (6221): 2d6 + SPI of the caster when an enemy starts in the Aura, once, not for allies",
+   "pow.divine.spirit-guardians (6221): an enemy that enters takes it, within 6\" and not beyond, until the end of the round",
+   "pow.divine.spirit-guardians (6221, R-202): the caster moving the Aura onto an enemy does nothing"
+  ],
+  "implementedBy": "divine-3 author",
+  "note": "Corrected by the closer: of two Auras that reach an enemy at the same moment only the stronger one hurts (500). Since the first correction both did, because its op 'custom' hid from the engine that the damage befalls one combatant. The die of a Critical Cast still joins the first damage roll (5324). Tests are in tests/unit/audit-divine-3.test.ts."
+ },
+ {
+  "id": "pow.divine.mass-heal",
+  "status": "audited",
+  "tests": [
+   "pow.divine.mass-heal (6227): up to 4 allies each regain 2d8 + SPI HP"
+  ],
+  "implementedBy": "divine-3 author",
+  "auditedBy": "divine-3 auditor",
+  "auditedHash": "7e18e2db1ccc0237"
+ },
+ {
+  "id": "pow.divine.resurrection-light",
+  "status": "audited",
+  "tests": [
+   "pow.divine.resurrection-light (6233): 1 HP, no longer Knocked Out or Prone, may Shift 2\", and the Wound stays",
+   "pow.divine.resurrection-light (6233, R-203): nothing happens for a Cursed target"
+  ],
+  "implementedBy": "divine-3 author",
+  "ruling": "R-203: it restores 1 HP, so healing bonuses would add to it.",
+  "auditedBy": "divine-3 auditor",
+  "auditedHash": "788dd76809e55ac3"
+ },
+ {
+  "id": "pow.divine.judgement-of-chains",
+  "status": "audited",
+  "tests": [
+   "pow.divine.judgement-of-chains (6239): 4d8 + SPI holy, and a failed STR Check Immobilizes"
+  ],
+  "implementedBy": "divine-3 author",
+  "auditedBy": "divine-3 auditor",
+  "auditedHash": "f4d4653b983b6362"
+ },
+ {
+  "id": "pow.divine.purifying-inferno",
+  "status": "audited",
+  "tests": [
+   "pow.divine.purifying-inferno (6245): 4d4 + SPI fire, and each other enemy loses 1 AP, to a minimum of 0",
+   "pow.divine.purifying-inferno (6245): a Monster, a Boss too, uses no AI Step before the end of their next activation"
+  ],
+  "implementedBy": "divine-3 author",
+  "auditedBy": "divine-3 auditor",
+  "auditedHash": "d8318359332d9350"
+ },
+ {
+  "id": "pow.divine.holy-cathedra",
+  "status": "audited",
+  "tests": [
+   "pow.divine.holy-cathedra (6251): +2 AV for allies in a 4\" square, not for the caster, until the end of the round",
+   "pow.divine.holy-cathedra (6251): +2 to Checks, a Casting Check too"
+  ],
+  "implementedBy": "divine-3 author",
+  "auditedBy": "divine-3 auditor",
+  "auditedHash": "1f0f179d79102229"
+ },
+ {
+  "id": "pow.divine.miraculous-intercession",
+  "status": "audited",
+  "tests": [
+   "pow.divine.miraculous-intercession (6257): an ally who would fall is on 1 HP with Temporary HP 12, declared before the dice",
+   "pow.divine.miraculous-intercession (6257): nothing is spent when they would not fall",
+   "pow.divine.miraculous-intercession (6257): not for the caster, and not beyond 12\"",
+   "pow.divine.miraculous-intercession (6257): against a damaging Power too"
+  ],
+  "implementedBy": "divine-3 author",
+  "auditedBy": "divine-3 auditor",
+  "auditedHash": "6af447badff1e71d"
+ },
+ {
+  "id": "pow.divine.atonement",
+  "status": "audited",
+  "tests": [
+   "pow.divine.atonement (6263): rerolls your own failed d20 Check, and the second result stands",
+   "pow.divine.atonement (6263): not offered after a success",
+   "pow.divine.atonement (6263): rerolls a natural 20 of an enemy whose Casting Check targets you",
+   "pow.divine.atonement (6263, R-191): not for a natural 20 of a Power that only catches them in its area"
+  ],
+  "implementedBy": "divine-3 author",
+  "ruling": "A natural 20 targets you when you are chosen by the Source, or it is a Check made against you; merely standing in an area does not count (R-191).",
+  "auditedBy": "divine-3 auditor",
+  "auditedHash": "772138e310e1b42f"
+ },
+ {
+  "id": "pow.divine.sunburst",
+  "status": "audited",
+  "tests": [
+   "pow.divine.sunburst (6269): 4d4 + SPI holy, and a failed SPI Check forbids Attack, Push, and Trip until the end of the round",
+   "pow.divine.sunburst (6269): a Monster uses no AI Step, and their first attack damage roll alone has Disadvantage"
+  ],
+  "implementedBy": "divine-3 author",
+  "auditedBy": "divine-3 auditor",
+  "auditedHash": "4b0adbb0ca688d49"
+ },
+ {
+  "id": "pow.divine.banish-the-profane",
+  "status": "audited",
+  "tests": [
+   "pow.divine.banish-the-profane (6275): a non-Boss Undead Monster is gone until the end of the round, and comes back to their space",
+   "pow.divine.banish-the-profane (6275): only a Monster that is Undead or a Fiend, and a Boss stays"
+  ],
+  "implementedBy": "divine-3 author",
+  "auditedBy": "divine-3 auditor",
+  "auditedHash": "a83a98bef6a8dc70"
+ },
+ {
+  "id": "pow.divine.radiant-dominion",
+  "status": "audited",
+  "tests": [
+   "pow.divine.radiant-dominion (6281): Divine Prayers cost 1 less AP, to a minimum of 1, and their damage adds 1d6 holy",
+   "pow.divine.radiant-dominion (6281): not for an Arcane Spell, and it ends with the round"
+  ],
+  "implementedBy": "divine-3 author",
+  "auditedBy": "divine-3 auditor",
+  "auditedHash": "26c6608e0cd5a37d"
+ },
+ {
+  "id": "pow.divine.unbreakable-vow",
+  "status": "audited",
+  "tests": [
+   "pow.divine.unbreakable-vow (6286): no forced movement, and no AP is taken, until the end of the round"
+  ],
+  "implementedBy": "divine-3 author",
+  "auditedBy": "divine-3 auditor",
+  "auditedHash": "2f38a9bd63819d63"
+ },
+ {
+  "id": "pow.divine.seraphic-strike",
+  "status": "audited",
+  "tests": [
+   "pow.divine.seraphic-strike (6292): teleport to a space within 1\" of the target, then 5d6 + SPI holy",
+   "pow.divine.seraphic-strike (6292): the destination must be in LOS of the caster"
+  ],
+  "implementedBy": "divine-3 author",
+  "auditedBy": "divine-3 auditor",
+  "auditedHash": "247b73418b2aa02b"
+ },
+ {
+  "id": "pow.divine.edict-of-silence",
+  "status": "audited",
+  "tests": [
+   "pow.divine.edict-of-silence (6298): enemies in the square cast no Tier 1 to 3 Power, but Tier 0, until the end of the round",
+   "pow.divine.edict-of-silence (6298, R-196): a scroll of a Tier 1 Power is casting it too"
+  ],
+  "implementedBy": "divine-3 author",
+  "ruling": "R-196: scrolls of Tier 1 to 3 Powers are forbidden too.",
+  "auditedBy": "divine-3 auditor",
+  "auditedHash": "be15c7ebf9232c65"
+ },
+ {
+  "id": "pow.divine.hammer-of-dawn",
+  "status": "audited",
+  "tests": [
+   "pow.divine.hammer-of-dawn (6304): 6d6 + SPI holy, and 1d6 more against a Monster"
+  ],
+  "implementedBy": "divine-3 author",
+  "auditedBy": "divine-3 auditor",
+  "auditedHash": "d20d4f3c46b30708"
+ },
+ {
+  "id": "pow.divine.angelic-bulwark",
+  "status": "audited",
+  "tests": [
+   "pow.divine.angelic-bulwark (6310): up to 2 allies gain +3 AV and Temporary HP 8 until the end of the round"
+  ],
+  "implementedBy": "divine-3 author",
+  "auditedBy": "divine-3 auditor",
+  "auditedHash": "99f1baf23d058467"
+ },
+ {
+  "id": "pow.divine.chains-of-mercy",
+  "status": "audited",
+  "tests": [
+   "pow.divine.chains-of-mercy (6316): a failed SPI Check Immobilizes enemies until the end of the round, and allies regain 1d6 + SPI HP"
+  ],
+  "implementedBy": "divine-3 author",
+  "auditedBy": "divine-3 auditor",
+  "auditedHash": "112bc434844ff0dd"
+ },
+ {
+  "id": "pow.divine.final-verdict",
+  "status": "audited",
+  "tests": [
+   "pow.divine.final-verdict (6322): 4d8 + SPI holy, and 1 AP lost if they are below half their Max HP after it"
+  ],
+  "implementedBy": "divine-3 author",
+  "auditedBy": "divine-3 auditor",
+  "auditedHash": "1faf335a357c5589"
+ }
+]

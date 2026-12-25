@@ -51,6 +51,8 @@ export interface RollSpec {
   lucky?: string | null;
   /** Printed damage is complete: no modifiers beyond the listed ones. */
   bare?: boolean;
+  /** No damage roll (op `damage` with `fixed`): of what adds to rolls, only a `dmg` that says so counts. */
+  fixed?: boolean;
   /** Poison dice of somebody with a rule for them (2890): each maximum explodes without a Critical Hit, and each 1 is rolled again once. */
   burst?: boolean;
   ones?: boolean;
@@ -81,14 +83,16 @@ export function pool(s: State, sp: RollSpec, src: Src | null): { base: Term[]; f
   const mine = (k: Parameters<typeof mods>[1]): Applied[] => (u < 0 ? [] : tgs ? shared(k) : mods(s, k, u, qc));
   // What changes "fire damage rolls" for the whole battle, such as a Weather, changes every one of them: a hazard's too, and one that takes no bonus of its user (6963).
   const wide = (k: Parameters<typeof mods>[1]): Applied[] => (s.global.length ? mods(s, k, u, qc).filter((m) => m.en.u < 0 && m.en.z === undefined) : []);
-  const q = (k: Parameters<typeof mods>[1]): Applied[] => (sp.bare || u < 0 ? wide(k) : mine(k));
+  const q = (k: Parameters<typeof mods>[1]): Applied[] => (sp.fixed ? (k === 'dmg' ? mine(k).filter((m) => m.m.fixed) : []) : sp.bare || u < 0 ? wide(k) : mine(k));
   const is = (l: Applied[]): boolean => { let yes = false; for (const m of l) if (m.m.v === null || amount(m)) { yes = true; spent.push(m); } return yes; };
   const t = (k: Parameters<typeof mods>[1]): Applied[] => (sp.tgt < 0 ? [] : mods(s, k, sp.tgt, dq));
   /** Advantage or Disadvantage that the defence gives: to a shared roll when every target gives it. */
   const def = (k: 'defAdv' | 'defDis'): Applied[] => { if (!tgs) return t(k); const l = tgs.map((x) => mods(s, k, x, dq)); return l.every((x) => x.length) ? l.flat() : []; };
   // A defensive number of any one of several targets does not touch the others' roll.
+  /** The one type that the whole roll has, whatever is added to it (5760). */
+  let whole: DmgType | null = null;
   if (base.length) {
-    for (const m of q('dmgType')) { const to = String(m.m.raw) as DmgType, from = primary(); base = base.map((b) => (b.type === from ? { ...b, type: to } : b)); flat = flat.map((b) => (b.type === from ? { ...b, type: to } : b)); spent.push(m); if (src) { src = { ...src, types: [...new Set(src.types.map((x) => (x === from ? to : x)))] }; qc.src = dq.src = src; } }
+    for (const m of q('dmgType')) { const to = String(m.m.raw) as DmgType, all = m.m.type === 'all', from = primary(), is = (x: DmgType): boolean => all || x === from; if (all) whole = to; else if (whole === from) whole = null; base = base.map((b) => (is(b.type) ? { ...b, type: to } : b)); flat = flat.map((b) => (is(b.type) ? { ...b, type: to } : b)); spent.push(m); if (src) { src = { ...src, types: [...new Set(src.types.map((x) => (is(x) ? to : x)))] }; qc.src = dq.src = src; } }
     const first = base[0];
     for (const m of q('setDie')) { first.sides = Math.max(1, amount(m)); spent.push(m); }
     for (const m of q('dieStep')) { first.sides = stepDie(first.sides, amount(m), 12); spent.push(m); }
@@ -109,6 +113,7 @@ export function pool(s: State, sp: RollSpec, src: Src | null): { base: Term[]; f
   // 7.4: only the best bonus from items counts once when it is an enhancement; damage bonuses from different items add.
   for (const m of q('dmg')) add(m);
   for (const m of q('bonusDice')) add(m);
+  if (whole) for (const l of [flat, bonus, minus]) for (const x of l) x.type = whole;
   for (const m of t('defDmg')) add(m);
   let crit = 0;
   for (const m of q('critOn')) { crit = Math.max(crit, amount(m)); spent.push(m); }

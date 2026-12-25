@@ -2,6 +2,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { nameOf, setDb } from '../../src/ui/book.ts';
 import { heading, list, Log, plainLine, squareName } from '../../src/ui/log.ts';
+import { backlash } from '../../src/ui/table.ts';
 import type { Ev, State } from '../../src/engine/types.ts';
 import { ready, table, type Table } from '../kit.ts';
 
@@ -61,6 +62,40 @@ describe('log', () => {
   it('writes lists with the Oxford comma, and names squares', () => {
     expect([list([]), list(['A']), list(['A', 'B']), list(['A', 'B', 'C'])]).toEqual(['', 'A', 'A and B', 'A, B, and C']);
     expect([squareName(24, 0), squareName(24, 25), squareName(30, 27)]).toEqual(['A1', 'B2', 'AB1']);
+  });
+});
+
+describe('the log in the words of a player', () => {
+  const ev = (l: Record<string, unknown>[], s: State): Log => told(l as unknown as Ev[], s), text = (l: Record<string, unknown>[], s: State): string => ev(l, s).lines.filter((x) => x.k === 'say').map((x) => x.text).join(' ');
+  it('says that Luck was spent, and which of the two rolls counts (981)', () => {
+    const t = scene(), E = t.id('E'), roll = (r: number, again?: true) => ({ t: 'damage.roll', src: 9, u: E, name: 'Longsword', dice: [{ d: 8, r, type: 'slashing', k: 'base' }], flat: [], adv: [], dis: [], total: r, ...(again ? { again } : {}) });
+    const l = ev([{ t: 'attack', src: 9, u: E, tg: [t.id('V')], name: 'Longsword', ent: 'wpn.longsword' }, roll(2), { t: 'luck', u: E, was: 1, now: 0 }, roll(7, true)], t.s).lines.at(-1)!;
+    expect(l.text).toContain('Edric spends 1 **Luck**, so the roll is made again, and the new one counts.');
+    expect(l.sums.map((x) => [x.label, x.total])).toEqual([['Longsword, damage, first roll', '2, does not count'], ['Longsword, damage, new roll', '7, counts']]);
+  });
+  it('tells a fall in one sentence, and a removal as Basic Mode has it (16570)', () => {
+    const t = scene(), u = t.id('E'), l = [{ t: 'ko', src: 9, u, by: t.id('V') }, { t: 'cond', src: 9, u, c: 'knockedOut' }, { t: 'cond', src: 9, u, c: 'prone' }];
+    expect(text(l, t.s)).toBe('Edric is **Knocked Out** and **Prone**.');
+    expect(text([{ t: 'damage', src: 9, u, n: 7, parts: [{ type: 'blunt', n: 7 }] }, { t: 'hploss', src: 9, u, n: 0, was: 0, now: 0 }, { t: 'death', src: 9, u, why: 'x' }], t.s)).toBe('Edric takes 7 blunt damage while **Knocked Out**. Edric is removed from the game.');
+  });
+  it('gives reasons in sentences', () => {
+    const t = scene(), s = t.s, u = t.id('M');
+    for (const [why, says] of [['damaged', 'because one of them was hurt'], ['seen', 'because they see an enemy'], ['near', 'because an enemy comes near'], ['reinforced', 'because others have joined them']]) expect(text([{ t: 'wake', g: 1, why, units: [u] }], s)).toBe(`Mara wakes, ${says}.`);
+    expect(text([{ t: 'note', k: 'fails', u, why: 'No legal target is left.' }], s)).toBe('Nothing happens: no legal target is left.');
+    expect(text([{ t: 'av', u, rolls: [], parts: [], full: 2, n: 1, why: ['blunt Critical Hit'] }], s)).toContain('A blunt Critical Hit leaves AV 1.');
+    expect(text([{ t: 'damage', u, n: 8, raw: 6, parts: [{ type: 'piercing', n: 8 }] }, { t: 'hploss', u, n: 8, was: 12, now: 4 }], s)).toBe('Another effect adds 2. Mara takes 8 piercing damage and falls from 12 HP to 4 HP.');
+  });
+  it('heads a question about Luck with who does what to whom', () => {
+    const t = scene(), s = { ...t.s, srcs: [{ id: 9, k: 'attack', name: 'Battleaxe', ent: 'wpn.battleaxe', by: t.id('V'), tg: [t.id('E')], aff: [] }] } as unknown as State, ask = (title: string, ctx: object): never => ({ point: 'luck', title, side: 0, u: 0, options: [], ctx }) as never;
+    expect(heading(ask('Battleaxe: 9', { k: 'damage', sid: 9, u: t.id('V') }), s)).toBe('Varek attacks Edric with the Battleaxe: 9');
+    expect(heading(ask('Casting Check (Neural Jolt): 16 (total 19), passes', { k: 'check', u: t.id('V') }), s)).toBe('Varek passes the Casting Check for Neural Jolt, total 19');
+    expect(heading(ask('Dodge: 4, fails', { k: 'check', u: t.id('E') }), s)).toBe('Edric fails the Dodge Check, total 4');
+  });
+  it('names the result of a natural 1, as printed (5402 to 5445)', () => {
+    const t = scene(), l = new Log({ name: (e) => nameOf(e), backlash });
+    l.add({ t: 'backlash', u: t.id('E'), trad: 'druidic', n: 3 } as unknown as Ev, t.s);
+    expect(l.lines[0].text).toBe('The natural 1 brings a **Primal Backlash**, 1d6 = 3, **Nature Rejects the Plea:** The Ritual fails and its NRG is lost.');
+    for (const trad of ['arcane', 'divine', 'druidic', 'psychic', 'sorcery']) for (let n = 1; n <= 6; n++) expect(backlash(trad, n)?.text, `${trad} ${n}`).toBeTruthy();
   });
 });
 

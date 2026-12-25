@@ -1,0 +1,304 @@
+[
+ {
+  "id": "scr.arcane.t2.scroll-of-hold-person",
+  "status": "audited",
+  "tests": [
+   "scr.arcane.t2.scroll-of-hold-person (4522)"
+  ],
+  "implementedBy": "scroll-2 author",
+  "auditedBy": "audit-scroll-2",
+  "auditedHash": "7e0930fe59235ae3"
+ },
+ {
+  "id": "scr.arcane.t2.scroll-of-arcane-shield",
+  "status": "audited",
+  "tests": [
+   "scr.arcane.t2.scroll-of-arcane-shield (4523)"
+  ],
+  "implementedBy": "scroll-2 author",
+  "auditedBy": "audit-scroll-2",
+  "auditedHash": "74496386b17f732b"
+ },
+ {
+  "id": "scr.arcane.t2.scroll-of-dispel-magic",
+  "status": "tested",
+  "tests": [
+   "scr.arcane.t2.scroll-of-dispel-magic (4524)"
+  ],
+  "implementedBy": "scroll-2 author",
+  "ruling": "R-110. Within 12\" and in LOS.",
+  "note": "Corrected by the closer: with only the Summon of a scroll in range the scroll cannot be read, because it could end nothing (R-110)."
+ },
+ {
+  "id": "scr.arcane.t2.scroll-of-web",
+  "status": "audited",
+  "tests": [
+   "scr.arcane.t2.scroll-of-web (4525)"
+  ],
+  "implementedBy": "scroll-2 author",
+  "auditedBy": "audit-scroll-2",
+  "auditedHash": "0b4ee94a0a6bc82c"
+ },
+ {
+  "id": "scr.arcane.t2.scroll-of-detect-thoughts",
+  "status": "audited",
+  "tests": [
+   "scr.arcane.t2.scroll-of-detect-thoughts (4526)"
+  ],
+  "implementedBy": "scroll-2 author",
+  "note": "Corrected by the auditor: the target that a Critical Cast adds (5326) is known to the reader too, not the first one alone.",
+  "auditedBy": "scroll-2 closer",
+  "auditedHash": "6d7adbd74f4944c0"
+ },
+ {
+  "id": "scr.arcane.t2.scroll-of-misty-step",
+  "status": "audited",
+  "tests": [
+   "scr.arcane.t2.scroll-of-misty-step (4527)"
+  ],
+  "implementedBy": "scroll-2 author",
+  "auditedBy": "audit-scroll-2",
+  "auditedHash": "fecd1084e7be6c7b"
+ },
+ {
+  "id": "scr.arcane.t2.scroll-of-haste",
+  "status": "audited",
+  "tests": [
+   "scr.arcane.t2.scroll-of-haste (4528)"
+  ],
+  "implementedBy": "scroll-2 author",
+  "auditedBy": "audit-scroll-2",
+  "auditedHash": "e99ac6d17ab83a21"
+ },
+ {
+  "id": "scr.arcane.t2.scroll-of-elemental-weapon",
+  "status": "audited",
+  "tests": [
+   "scr.arcane.t2.scroll-of-elemental-weapon (4529)"
+  ],
+  "implementedBy": "scroll-2 author",
+  "auditedBy": "audit-scroll-2",
+  "auditedHash": "f9eedf41ca51e3f7"
+ },
+ {
+  "id": "scr.arcane.t2.scroll-of-spectral-hand",
+  "status": "audited",
+  "tests": [
+   "scr.arcane.t2.scroll-of-spectral-hand (4530)"
+  ],
+  "implementedBy": "scroll-2 author",
+  "auditedBy": "audit-scroll-2",
+  "auditedHash": "22ca596a0236d7c9"
+ },
+ {
+  "id": "scr.arcane.t2.scroll-of-glyph-of-warding",
+  "status": "tested",
+  "tests": [
+   "scr.arcane.t2.scroll-of-glyph-of-warding (4531)"
+  ],
+  "implementedBy": "scroll-2 author",
+  "ruling": "Placed within 6\" and LOS (4474). Flight over it does not enter it, and landing on it does (1325).",
+  "note": "Corrected by the closer: whoever flies and lands on its square enters it (1325); flight over it still does not. Before, by the auditor: a Critical Cast adds its die (5323) to the damage that the hazard deals later."
+ },
+ {
+  "id": "scr.arcane.t3.scroll-of-disintegrate",
+  "status": "audited",
+  "tests": [
+   "scr.arcane.t3.scroll-of-disintegrate (4537)"
+  ],
+  "implementedBy": "scroll-2 author",
+  "auditedBy": "audit-scroll-2",
+  "auditedHash": "431c9c4fc316c630"
+ },
+ {
+  "id": "scr.arcane.t3.scroll-of-meteor-swarm",
+  "status": "audited",
+  "tests": [
+   "scr.arcane.t3.scroll-of-meteor-swarm (4538)"
+  ],
+  "implementedBy": "scroll-2 author",
+  "auditedBy": "audit-scroll-2",
+  "auditedHash": "e4f7a69a0910a715"
+ },
+ {
+  "id": "scr.arcane.t3.scroll-of-time-stop",
+  "status": "audited",
+  "tests": [
+   "scr.arcane.t3.scroll-of-time-stop (4539)"
+  ],
+  "implementedBy": "scroll-2 author",
+  "auditedBy": "audit-scroll-2",
+  "auditedHash": "d34841ebbba09fc0"
+ },
+ {
+  "id": "scr.arcane.t3.scroll-of-teleport",
+  "status": "audited",
+  "tests": [
+   "scr.arcane.t3.scroll-of-teleport (4540)"
+  ],
+  "implementedBy": "scroll-2 author",
+  "ruling": "A Knocked Out ally is not willing.",
+  "auditedBy": "audit-scroll-2",
+  "auditedHash": "29a3e085ddaa75d2"
+ },
+ {
+  "id": "scr.arcane.t3.scroll-of-dominate-monster",
+  "status": "audited",
+  "tests": [
+   "scr.arcane.t3.scroll-of-dominate-monster (4541)"
+  ],
+  "implementedBy": "scroll-2 author",
+  "auditedBy": "audit-scroll-2",
+  "auditedHash": "246d7cfe3a886b8e"
+ },
+ {
+  "id": "scr.arcane.t3.scroll-of-reverse-gravity",
+  "status": "audited",
+  "tests": [
+   "scr.arcane.t3.scroll-of-reverse-gravity (4542)"
+  ],
+  "implementedBy": "scroll-2 author",
+  "auditedBy": "audit-scroll-2",
+  "auditedHash": "b78d4706816c5b29"
+ },
+ {
+  "id": "scr.arcane.t3.scroll-of-chain-lightning",
+  "status": "audited",
+  "tests": [
+   "scr.arcane.t3.scroll-of-chain-lightning (4543)"
+  ],
+  "implementedBy": "scroll-2 author",
+  "auditedBy": "audit-scroll-2",
+  "auditedHash": "55f8ae99cd6f0314"
+ },
+ {
+  "id": "scr.arcane.t3.scroll-of-maze",
+  "status": "audited",
+  "tests": [
+   "scr.arcane.t3.scroll-of-maze (4544)"
+  ],
+  "implementedBy": "scroll-2 author",
+  "auditedBy": "audit-scroll-2",
+  "auditedHash": "4561cba56a5c5959"
+ },
+ {
+  "id": "scr.arcane.t3.scroll-of-mind-blank",
+  "status": "tested",
+  "tests": [
+   "scr.arcane.t3.scroll-of-mind-blank (4545)"
+  ],
+  "implementedBy": "scroll-2 author",
+  "ruling": "R-94. Powers include what a scroll casts.",
+  "note": "Corrected by the closer: an effect of a special item that is no attack is no longer halved (4545 says \"attacks made by special items\", and 4627 \"effects\"). Before, by the auditor: what the zone or hazard of a Power or scroll deals later is halved too."
+ },
+ {
+  "id": "scr.arcane.t3.scroll-of-prismatic-spray",
+  "status": "audited",
+  "tests": [
+   "scr.arcane.t3.scroll-of-prismatic-spray (4546)"
+  ],
+  "implementedBy": "scroll-2 author",
+  "auditedBy": "audit-scroll-2",
+  "auditedHash": "8bb78cc4a66ccc8b"
+ },
+ {
+  "id": "scr.arcane.t3.scroll-of-power-word-kill",
+  "status": "audited",
+  "tests": [
+   "scr.arcane.t3.scroll-of-power-word-kill (4547)"
+  ],
+  "implementedBy": "scroll-2 author",
+  "auditedBy": "audit-scroll-2",
+  "auditedHash": "3204e75b74ced4c3"
+ },
+ {
+  "id": "scr.arcane.t3.scroll-of-arcane-gate",
+  "status": "audited",
+  "tests": [
+   "scr.arcane.t3.scroll-of-arcane-gate (4548)"
+  ],
+  "implementedBy": "scroll-2 author",
+  "auditedBy": "audit-scroll-2",
+  "auditedHash": "8fe26ba959d369d2"
+ },
+ {
+  "id": "scr.arcane.t3.scroll-of-sunburst",
+  "status": "audited",
+  "tests": [
+   "scr.arcane.t3.scroll-of-sunburst (4549)"
+  ],
+  "implementedBy": "scroll-2 author",
+  "auditedBy": "audit-scroll-2",
+  "auditedHash": "53aa5e3308b2e8be"
+ },
+ {
+  "id": "scr.arcane.t3.scroll-of-mass-polymorph",
+  "status": "audited",
+  "tests": [
+   "scr.arcane.t3.scroll-of-mass-polymorph (4550)"
+  ],
+  "implementedBy": "scroll-2 author",
+  "auditedBy": "audit-scroll-2",
+  "auditedHash": "7e7f09066ae80238"
+ },
+ {
+  "id": "scr.arcane.t3.scroll-of-spell-siphon",
+  "status": "audited",
+  "tests": [
+   "scr.arcane.t3.scroll-of-spell-siphon (4551)"
+  ],
+  "implementedBy": "scroll-2 author",
+  "auditedBy": "audit-scroll-2",
+  "auditedHash": "67eb2e022e348162"
+ },
+ {
+  "id": "scr.arcane.t3.scroll-of-antimagic-field",
+  "status": "audited",
+  "tests": [
+   "scr.arcane.t3.scroll-of-antimagic-field (4552)"
+  ],
+  "implementedBy": "scroll-2 author",
+  "auditedBy": "audit-scroll-2",
+  "auditedHash": "7ad07b48a9b473f3"
+ },
+ {
+  "id": "scr.arcane.t3.scroll-of-gravity-well",
+  "status": "audited",
+  "tests": [
+   "scr.arcane.t3.scroll-of-gravity-well (4553)"
+  ],
+  "implementedBy": "scroll-2 author",
+  "auditedBy": "audit-scroll-2",
+  "auditedHash": "9cc7af5d531a0a43"
+ },
+ {
+  "id": "scr.arcane.t3.scroll-of-storm-of-vengeance",
+  "status": "audited",
+  "tests": [
+   "scr.arcane.t3.scroll-of-storm-of-vengeance (4554)"
+  ],
+  "implementedBy": "scroll-2 author",
+  "auditedBy": "audit-scroll-2",
+  "auditedHash": "ae0bd65c3a5d3b5b"
+ },
+ {
+  "id": "scr.arcane.t3.scroll-of-foresight",
+  "status": "audited",
+  "tests": [
+   "scr.arcane.t3.scroll-of-foresight (4555)"
+  ],
+  "implementedBy": "scroll-2 author",
+  "auditedBy": "audit-scroll-2",
+  "auditedHash": "c5c307c615af891a"
+ },
+ {
+  "id": "scr.arcane.t3.scroll-of-arcane-mass-healing",
+  "status": "audited",
+  "tests": [
+   "scr.arcane.t3.scroll-of-arcane-mass-healing (4556)"
+  ],
+  "implementedBy": "scroll-2 author",
+  "auditedBy": "audit-scroll-2",
+  "auditedHash": "6bab50e82211249e"
+ }
+]

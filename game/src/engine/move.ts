@@ -3,7 +3,7 @@
 import { REVEAL } from './attack.ts';
 import { defOps, take, type G } from './core.ts';
 import { closeSrc, ctx, anyReact, ectx, endSrc, NOISE, openSrc, type CheckResult } from './flow.ts';
-import { bands, bandsFlat, canPlace, cellsOf, DIR_NAMES, dirOf, distHalf, DX, DY, slipSq, fallLoss, fallPlaces, forcedRun, forcedRuns, forcedWays, inPit, nearestPlaces, resizePlaces, stepSq, unitsIn, type Forced, type ForcedRun, type Spot } from './geom.ts';
+import { adjacent, bands, bandsFlat, canPlace, cellsOf, DIR_NAMES, dirOf, distHalf, DX, DY, slipSq, fallLoss, fallPlaces, forcedRun, forcedRuns, forcedWays, inPit, level, nearestPlaces, resizePlaces, stepSq, unitsIn, type Forced, type ForcedRun, type Spot } from './geom.ts';
 import { held, jumpFail, moverFor, reach, verifyPath, type Mover, type StepInfo, type Tether } from './path.ts';
 import { C, MOVES } from './content.ts';
 import { bodyOf, PLACE, placeAt, sqOf } from './place.ts';
@@ -583,7 +583,7 @@ defOps({
   },
 
   /**
-   * Push, Pull, and Slide (4.4.6). v: { u, k, d (inches), from (uid) or pt (square), by, sid, dir?, rnd?, upTo?, ent?, collide? (program), c?, noFall? }.
+   * Push, Pull, and Slide (4.4.6). v: { u, k, d (inches), from (uid) or pt (square), near? (a Slide goes toward `from`), short? (and stops before it is adjacent), by, sid, dir? (one of 8: any kind goes that way, whatever `from` says), rnd?, upTo?, ent?, collide? (program), c?, noFall? }.
    * With `upTo`, and with a rule that may add to the distance (3079), whoever controls it chooses how far as well as which way.
    * Result: { moved: inches, collision, hit, fell }.
    */
@@ -608,7 +608,8 @@ defOps({
           for (let k = most - 1; k >= least; k--) l.push(...make(k * 2));
           return [...l.filter((r) => r.direct), ...l.filter((r) => !r.direct)];
         };
-        if (a.k === 'slide' && a.from === undefined) {
+        const straight = a.dir !== undefined || (a.k === 'slide' && a.from === undefined), away = a.k !== 'pull' && !a.near;
+        if (straight) {
           const dirs = a.dir !== undefined ? [a.dir] : [0, 1, 2, 3, 4, 5, 6, 7];
           runs = lengths((m) => dirs.map((d: number) => forcedRun(gr, o, t, d, m)));
           if (a.dir === undefined && a.rnd) {
@@ -618,13 +619,16 @@ defOps({
           const x = a.from !== undefined && a.from >= 0 ? bodyOf(s, a.from) : null, from: Spot = x ? { sq: x.sq, sz: x.sz } : { sq: a.pt ?? -1, sz: 1 };
           if (from.sq < 0) return out();
           // A player picks every square, so that the way may bend. Without one, the target goes straight away or straight nearer (1361, 1363).
-          runs = lengths((m) => (asks ? forcedWays(gr, o, t, from, m, a.k !== 'pull', (q) => dangers(s, u, [q])) : forcedRuns(gr, o, t, from, m, a.k !== 'pull')));
+          if (a.short) { const z = x?.z ?? level(gr, from.sq, from.sz); t.short = (q, h) => adjacent(gr, q, u.sz, h, from.sq, from.sz, z); }
+          runs = lengths((m) => (asks ? forcedWays(gr, o, t, from, m, away, (q) => dangers(s, u, [q])) : forcedRuns(gr, o, t, from, m, away)));
         }
-        const live = runs.filter((r) => r.path.length || r.stop === 'drop');
+        // Whoever chooses the direction of a Slide may name one that is shut at once: a Collision without a step (1365, 1373). Slippery Terrain wants a direction that allows a Slide (915).
+        const named = asks && a.k === 'slide' && a.from === undefined && a.dir === undefined && !a.rnd && !a.calm, shut = (r: ForcedRun): boolean => r.collision && !r.path.length;
+        const live = runs.filter((r) => r.path.length || r.stop === 'drop' || (named && shut(r)));
         if (a.upTo && asks && !live.length) return out();
         if (!live.length) { const r = runs.find((x) => x.direct) ?? runs[0]; if (!r) return out(); return go(r); }
         if (src && FORCE.ignored(g, src, u, what)) return out();
-        const uniq = live.filter((r, i) => live.findIndex((x) => x.end === r.end && x.stop === r.stop && x.over === r.over && x.hit === r.hit && (!asks || dangers(s, u, x.path) === dangers(s, u, r.path))) === i);
+        const uniq = live.filter((r, i) => live.findIndex((x) => (!shut(r) || x.dir === r.dir) && x.end === r.end && x.stop === r.stop && x.over === r.over && x.hit === r.hit && (!asks || dangers(s, u, x.path) === dangers(s, u, r.path))) === i);
         if (uniq.length === 1 && !(a.upTo && asks)) return go(uniq[0]);
         if (by && asks) {
           // A way over an edge is chosen together with the place below it, which its controller chooses as well (1417).
@@ -633,9 +637,9 @@ defOps({
           for (const r of uniq) for (const land of below(r)) { const k = land < 0 ? '' : `${r.path.length ? r.z : u.z}|${land}|${dangers(s, u, r.path)}`; if (k && seen.has(k)) continue; seen.add(k); opts.push({ r, land }); }
           if (opts.length < 2 && !a.upTo) return go(opts[0].r);
           a.runs = opts; f.step = 1;
-          return g.ask(by.side, 'pick', by.id, `${a.k === 'push' ? 'Push' : a.k === 'pull' ? 'Pull' : 'Slide'} ${u.name}: ${most > least ? 'which way, and how far?' : 'which way?'}`, [...(a.upTo ? [{ id: 'no', label: 'Do not move them' }] : []), ...opts.map(({ r, land }, i): Choice => ({ id: String(i), label: `${bends(s, [u.sq, ...r.path, ...(land < 0 ? [] : [r.over])]) ? `Round a corner to ${name(s, r.end)}` : DIR_NAMES[r.dir]}, ${inches(s, [u.sq, ...r.path])}"${r.collision ? `, Collision${r.hit >= 0 ? ` with ${s.units[r.hit].name}` : ''}` : r.stop !== 'drop' ? '' : land < 0 ? ', over the edge' : `, over the edge to ${name(s, land)}`}${dangers(s, u, r.path, true)}`, sq: land < 0 ? r.end : land }))], { ent: 'rule.4-4-6', ctx: { u: u.id } });
+          return g.ask(by.side, 'pick', by.id, `${a.k === 'push' ? 'Push' : a.k === 'pull' ? 'Pull' : 'Slide'} ${u.name}: ${most > least ? 'which way, and how far?' : 'which way?'}`, [...(a.upTo ? [{ id: 'no', label: 'Do not move them' }] : []), ...opts.map(({ r, land }, i): Choice => ({ id: String(i), label: `${bends(s, [u.sq, ...r.path, ...(land < 0 ? [] : [r.over])]) ? `Round a corner to ${name(s, r.end)}` : DIR_NAMES[r.dir]}, ${inches(s, [u.sq, ...r.path])}"${r.collision ? `, Collision${r.hit >= 0 ? ` with ${s.units[r.hit].name}` : ''}` : r.stop !== 'drop' ? '' : land < 0 ? ', over the edge' : `, over the edge to ${name(s, land)}`}${dangers(s, u, r.path, true)}`, sq: land >= 0 ? land : shut(r) ? stepSq(gr.w, gr.h, u.sq, u.sz, r.dir) : r.end }))], { ent: 'rule.4-4-6', ctx: { u: u.id } });
         }
-        const c = a.k === 'slide' && a.from === undefined ? uniq : uniq.filter((r) => r.direct);
+        const c = straight ? uniq : uniq.filter((r) => r.direct);
         const l = c.length ? c : uniq;
         return go(l[g.rd(l.length, 'direction', l.map((r) => DIR_NAMES[r.dir]))]);
       }
@@ -985,7 +989,7 @@ export function hazardUnder(s: State, u: Unit): number[] {
   return out;
 }
 /** Legal squares for a teleport or a placement by a rule (4.4.5). `of` is the centre of the distance, and `air` adds the empty air above a pit, for those who can fly (1355). */
-export function teleSquares(s: State, u: Unit, o: { d: Half; of?: Unit; los?: boolean; /** Who makes the teleport and must see the place (R-198). */ by?: Unit; /** Not beside an enemy (6070). */ clear?: boolean; near?: { u: Unit; d: Half }; air?: boolean }): Sq[] {
+export function teleSquares(s: State, u: Unit, o: { d: Half; of?: Unit; los?: boolean; /** The entry that teleports: a Power may find a wall where others find none (4726). */ ent?: string; /** Who makes the teleport and must see the place (R-198). */ by?: Unit; /** Not beside an enemy (6070). */ clear?: boolean; near?: { u: Unit; d: Half }; air?: boolean }): Sq[] {
   const g = G2(s), oc = occ(s), of = o.of ?? u, by = o.by ?? of, out: Sq[] = [], may = TELE.test(s, u, by.id, !!o.clear);
   if (!on(of) || !may) return out;
   const was = u.sq, at = u.at;
@@ -999,7 +1003,7 @@ export function teleSquares(s: State, u: Unit, o: { d: Half; of?: Unit; los?: bo
     if (dist(s, b, t) > o.d) continue;
     if (o.near && dist(s, o.near.u, t) > o.near.d) continue;
     // Whoever the distance is measured from needs one square that is both near enough and in LOS (608).
-    if (o.los !== false && !cellsOf(g.w, q, u.sz).some((c) => losToSq(s, by, c, by.id === of.id ? o.d : 999))) continue;
+    if (o.los !== false && !cellsOf(g.w, q, u.sz).some((c) => losToSq(s, by, c, by.id === of.id ? o.d : 999, o.ent))) continue;
     if (may(q)) out.push(q);
   }
   return out;
@@ -1020,5 +1024,5 @@ TELE.test = (s, u, by, clear) => {
   const w = s.map.w, foes = clear ? s.units.filter((t) => on(t) && t.hp > 0 && isEnemy(s, u, t)) : [], m = by === u.id && on(u) ? moverOf(s, u) : null, shut = m?.shut.length ? new Set(m.shut) : null, was = u.sq;
   return (q) => !(m?.tethers.length && !held(w, m, was, q)) && !(shut && cellsOf(w, q, u.sz).some((c) => shut.has(c))) && !foes.some((t) => bandsFlat(w, q, u.sz, t.sq, t.sz) <= 1);
 };
-TELE.big = (s, u, max, los, clear, air) => teleSquares(s, u, { d: max, los, clear, air });
+TELE.big = (s, u, max, los, clear, air, ent) => teleSquares(s, u, { d: max, los, clear, air, ent });
 export { unitsIn };

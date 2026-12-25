@@ -3,7 +3,7 @@ import { attackOdds } from '../engine/odds.ts';
 import { C } from '../engine/content.ts';
 import { distHalf } from '../engine/geom.ts';
 import { freeAp } from '../engine/unit.ts';
-import type { ActionDecl, Ask, Decision, Src, State, Unit } from '../engine/types.ts';
+import { NEGATIVE, type ActionDecl, type Ask, type CondName, type Decision, type Op, type Src, type State, type Unit } from '../engine/types.ts';
 import { aims, serves, type Aim } from './intent.ts';
 import { flood, type Look } from './look.ts';
 
@@ -26,7 +26,7 @@ function way(l: Look, u: Unit, x: Extract<ActionDecl, { k: 'move' | 'shift' }>, 
   if (x.exit !== undefined) return u.carry.length ? `${u.name} leaves with the treasure while it is safe.` : `${u.name} leaves the battlefield, because there is nothing left to win by staying.`;
   // The plan goes on with a blow or with treasure: that is what the step is for.
   const w = l.w;
-  if (/take something/.test(why) && !/strike/.test(why)) { const j = l.jobs(u).filter((y) => y.obj && (y.goal.k === 'carry' || y.goal.k === 'use')).map((y) => ({ o: y.obj!, d: flood(l.g, y.obj!.cells ?? [y.obj!.sq])[to] })).filter((y) => y.d >= 0).sort((a, b) => a.d - b.d)[0]; if (j) return j.d <= 3 ? `${u.name} goes to the ${j.o.name} to take it.` : `${u.name} heads for the ${j.o.name}, now ${inches(j.d)} away.`; }
+  if (/take something/.test(why) && !/strike/.test(why)) { const j = l.jobs(u).filter((y) => y.obj && (y.goal.k === 'carry' || y.goal.k === 'use')).map((y) => ({ o: y.obj!, d: flood(l.g, y.obj!.cells ?? [y.obj!.sq])[to] })).filter((y) => y.d >= 0).sort((a, b) => a.d - b.d)[0]; if (j) return j.d <= 3 ? `${u.name} goes to stand by the ${j.o.name}, where it can be taken.` : `${u.name} heads for the ${j.o.name}, now ${inches(j.d)} away.`; }
   if (/strike/.test(why)) {
     let t: Unit | null = null, v = 0;
     for (const f of l.foes) for (const a of l.arms(u)) { if (!a.ready || distHalf(w, to, u.sz, f.sq, f.sz) > (a.how === 'melee' ? a.reach * 3 : a.range)) continue; const n = l.blow(f, l.hit(a, f, 0), a.sure); if (n > v) { v = n; t = f; } }
@@ -50,6 +50,19 @@ function way(l: Look, u: Unit, x: Extract<ActionDecl, { k: 'move' | 'shift' }>, 
   const foe = l.foes.map((f) => ({ f, d: distHalf(l.w, to, u.sz, f.sq, f.sz) })).sort((a, b) => a.d - b.d || a.f.id - b.f.id)[0];
   return foe ? `${u.name} ${does} to a better place, ${inches(foe.d)} from ${foe.f.name}.` : `${u.name} ${does} to a better place.`;
 }
+/** What a Power, an ability, or an item is meant to do now, read from its instructions. */
+function aim(l: Look, u: Unit, ops: readonly Op[], sel: readonly number[], area: boolean): string {
+  const s = l.s, has = new Set<string>(), walk = (o: readonly Op[]): void => { for (const x of o) { has.add(x.op === 'cond' ? (NEGATIVE.has(x.c as CondName) ? 'curse' : 'bless') : x.op); for (const v of Object.values(x)) if (Array.isArray(v)) walk(v.filter((y) => y && typeof y === 'object' && 'op' in y) as Op[]); } };
+  walk(ops);
+  const t = sel.map((i) => s.units[i]).filter(Boolean), foe = t.find((y) => y.side !== u.side), friend = t.find((y) => y.side === u.side);
+  if (has.has('damage') && (foe || area || !t.length)) return foe ? `because ${foe.name} has ${foe.hp} HP left, and this hurts them more than any other blow from here` : 'to hurt as many enemies as possible at once';
+  if (has.has('heal') || has.has('raise') || has.has('uncond')) return friend && friend !== u ? `because ${friend.name} needs help and has ${Math.max(0, friend.hp)} HP left` : 'to recover before the next blow';
+  if (foe && (has.has('curse') || has.has('push') || has.has('pull') || has.has('slide') || has.has('halt'))) return `to keep ${foe.name} from doing worse`;
+  if (has.has('teleport') || has.has('shift') || has.has('move')) return 'to get to a better place at once';
+  if (has.has('hide') || has.has('bless')) return 'to be harder to strike';
+  if (has.has('grant') || has.has('thp') || has.has('coat')) return friend && friend !== u ? `to make ${friend.name} stronger for what is coming` : 'to be ready for what is coming';
+  return 'because nothing else here is worth more';
+}
 function deed(l: Look, u: Unit, x: ActionDecl, why = ''): string {
   const s = l.s, sel = 'sel' in x && x.sel ? x.sel.flatMap((y) => y.u ?? []) : [], on = sel.length && !(sel.length === 1 && sel[0] === u.id) ? ` on ${named(s, sel)}` : '';
   switch (x.k) {
@@ -66,9 +79,9 @@ function deed(l: Look, u: Unit, x: ActionDecl, why = ''): string {
     case 'push': return `${u.name} pushes ${s.units[x.t].name} out of the way.`;
     case 'trip': return `${u.name} trips ${s.units[x.t].name} to make them easier to hit.`;
     case 'gear': return `${u.name} changes weapons, because others serve better here.`;
-    case 'interact': { const o = s.objs[x.o], a = C.acts.get(x.how); return `${u.name} uses an AP on the ${o?.name ?? 'thing at hand'}${a ? ` (${a.name})` : ''}, because it is worth more than a blow now.`; }
-    case 'power': case 'scroll': case 'item': { const id = x.k === 'power' ? x.p : u.items[x.i]?.e ?? ''; return `${u.name} uses ${C.name(id)}${on}, which promises more than anything else here.`; }
-    case 'ability': return `${u.name} uses ${C.acts.get(x.r)?.name ?? 'an ability'}${on}, which promises more than anything else here.`;
+    case 'interact': { const o = s.objs[x.o], a = C.acts.get(x.how); if (o?.cv && o.held < 0) return `${u.name} takes the ${o.name}, worth ${o.cv} coins to whoever brings it out.`; return `${u.name} uses an AP on the ${o?.name ?? 'thing at hand'}${a ? ` (${a.name})` : ''}, because it is worth more than a blow now.`; }
+    case 'power': case 'scroll': case 'item': { const id = x.k === 'power' ? x.p : u.items[x.i]?.e ?? '', at = 'sel' in x && x.sel ? x.sel : []; return `${u.name} uses ${C.name(id)}${on}, ${aim(l, u, C.powers.get(id)?.spec.do ?? C.uses.get(id)?.spec.do ?? [], sel, at.some((y) => y.at !== undefined || y.dir !== undefined))}.`; }
+    case 'ability': { const a = C.acts.get(x.r); return `${u.name} uses ${a?.name ?? 'an ability'}${on}, ${aim(l, u, a?.spec.do ?? [], sel, false)}.`; }
     default: return `${u.name} takes the best that is on offer.`;
   }
 }

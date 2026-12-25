@@ -25,7 +25,14 @@ export interface Query {
   approach?(u: Uid, target: Uid): Approach | null;
   /** What a Reaction or a Luck Point is worth. May take a moment. */
   react?(ask: Ask): ReactOdds | null | Promise<ReactOdds | null>;
+  /** The same for a prompt whose numbers do not tell all, so that `react` has no answer: `vague`, with its notes. */
+  whole?(ask: Ask): ReactOdds | null;
   luck?(ask: Ask): LuckOdds | null | Promise<LuckOdds | null>;
+  /** The same two for a question whose `domain` is 'path', within the limits of the rule that asks: how far, and toward or away from whom. */
+  askMoves?(ask: Ask): MoveMap;
+  askPath?(ask: Ask, to: Sq, via?: Sq[]): PathInfo | null;
+  /** The question that comes after a plain 'yes', when it can be asked at once in its place. */
+  foresee?(ask: Ask): Ask | null;
   /** Legal answers for a question whose `domain` is 'sel'. */
   selects?(ask: Ask, sel: Sel[]): Targets;
   /** What the map points out beside the choices (src/game/ground.ts): the way out, how far an attack reaches, both edges at the start, and the steps of a path that carry a risk. */
@@ -56,7 +63,7 @@ export function walkUpTo(q: Query, s: State, u: Uid, target: Uid): Approach | nu
   const path = best < 0 ? null : q.path(u, 'walk', best);
   return path && { mode: 'walk', path, button: hit.id, label: hit.label, ap: move.cost.ap + hit.cost.ap };
 }
-export interface Approach { mode: MoveMap['mode']; path: PathInfo; button: string; label: string; ap: number }
+export interface Approach { mode: MoveMap['mode']; path: PathInfo; button: string; label: string; ap: number; /** What the attack would do from there. */ odds?: Preview['odds'][number] }
 
 export interface Session {
   /** Names this game in the list of saves. */
@@ -95,7 +102,7 @@ export interface Briefing {
   /** After the battle: what happened and why, one paragraph for each. */
   /** What wins, what loses, the round limit, and the way out, in the words of the book. */
   facts?: { head: string; text: string }[];
-  report?: { grade: string; lines: string[]; coins: { n: number; why: string }[]; rival?: string };
+  report?: { grade: string; lines: string[]; coins: { n: number; why: string }[]; rival?: string; /** What the rivals took home, line by line, as `coins` has it for the player. */ theirs?: { n: number; why: string }[] };
 }
 
 /* ------------------------------------------------------------- the board */
@@ -148,7 +155,7 @@ export interface Board {
   onEvent(f: (i: number) => void): void;
   skip(): void;
   /** Brings these into view. `move`: also one Move around the combatant, at 28 pixels a square or more. `lost`: only if one of them is out of view. */
-  look(at: { units?: Uid[]; squares?: Sq[]; move?: boolean; lost?: boolean }): void;
+  look(at: { units?: Uid[]; squares?: Sq[]; move?: boolean; lost?: boolean; /** The whole map. */ whole?: boolean }): void;
   /** Middle of a square on the page, and whether it can be seen there. For the test hook. */
   where?(sq: Sq): { x: number; y: number; seen: boolean };
   destroy(): void;

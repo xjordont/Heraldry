@@ -1,0 +1,326 @@
+[
+ {
+  "id": "itm.deadhand-gauntlets",
+  "status": "audited",
+  "tests": [
+   "itm.deadhand-gauntlets (4833):",
+   "tests/unit/audit-items-4.test.ts#audit itm.deadhand-gauntlets (4833)"
+  ],
+  "implementedBy": "items-4 author",
+  "auditedBy": "items-4 auditor",
+  "auditedHash": "911a72d009189c6d"
+ },
+ {
+  "id": "itm.gravebell-gorget",
+  "status": "audited",
+  "tests": [
+   "itm.gravebell-gorget (4834):",
+   "tests/unit/audit-items-4.test.ts#audit itm.gravebell-gorget (4834)"
+  ],
+  "implementedBy": "items-4 author",
+  "ruling": "4834: 'that attack' means an attack; a Critical Hit of anything else is untouched.",
+  "auditedBy": "items-4 auditor",
+  "auditedHash": "2a1c93eb60ee0273"
+ },
+ {
+  "id": "itm.grave-step-anklets",
+  "status": "audited",
+  "tests": [
+   "itm.grave-step-anklets (4835):",
+   "tests/unit/audit-items-4.test.ts#audit itm.grave-step-anklets (4835)"
+  ],
+  "implementedBy": "items-4 author",
+  "auditedBy": "items-4 auditor",
+  "auditedHash": "2678b91076283ba3"
+ },
+ {
+  "id": "itm.cinder-nail-clasp",
+  "status": "audited",
+  "tests": [
+   "itm.cinder-nail-clasp (4836):",
+   "tests/unit/audit-items-4.test.ts#audit itm.cinder-nail-clasp (4836)"
+  ],
+  "implementedBy": "items-4 author",
+  "auditedBy": "items-4 auditor",
+  "auditedHash": "880e49bf9b369778"
+ },
+ {
+  "id": "itm.frost-bailiffs-signet",
+  "status": "audited",
+  "tests": [
+   "itm.frost-bailiffs-signet (4837):",
+   "tests/unit/audit-items-4.test.ts#audit itm.frost-bailiffs-signet (4837)"
+  ],
+  "implementedBy": "items-4 author",
+  "auditedBy": "items-4 auditor",
+  "auditedHash": "6467371b4b155db9"
+ },
+ {
+  "id": "itm.chime-of-the-quiet-hour",
+  "status": "audited",
+  "tests": [
+   "itm.chime-of-the-quiet-hour (4838):",
+   "tests/unit/audit-items-4.test.ts#audit itm.chime-of-the-quiet-hour (4838)"
+  ],
+  "implementedBy": "items-4 author",
+  "auditedBy": "items-4 auditor",
+  "auditedHash": "7b756e4aafe48a1a"
+ },
+ {
+  "id": "itm.hanged-mans-knucklebone",
+  "status": "audited",
+  "tests": [
+   "itm.hanged-mans-knucklebone (4839):",
+   "tests/unit/audit-items-4.test.ts#audit itm.hanged-mans-knucklebone (4839)"
+  ],
+  "implementedBy": "items-4 author",
+  "auditedBy": "items-4 auditor",
+  "auditedHash": "8cc2202fc1b8cf40"
+ },
+ {
+  "id": "itm.wode-iron-pilgrim-badge",
+  "status": "audited",
+  "tests": [
+   "itm.wode-iron-pilgrim-badge (4840):",
+   "tests/unit/audit-items-4.test.ts#audit itm.wode-iron-pilgrim-badge (4840)"
+  ],
+  "implementedBy": "items-4 author",
+  "auditedBy": "items-4 auditor",
+  "auditedHash": "c8b2f99ad589f506"
+ },
+ {
+  "id": "itm.last-tithe-cord",
+  "status": "audited",
+  "tests": [
+   "itm.last-tithe-cord (4841):",
+   "tests/unit/audit-items-4.test.ts#audit itm.last-tithe-cord (4841)"
+  ],
+  "implementedBy": "items-4 author",
+  "auditedBy": "items-4 auditor",
+  "auditedHash": "3f53153b572be77e"
+ },
+ {
+  "id": "itm.boots-of-the-infinite-gale",
+  "status": "audited",
+  "tests": [
+   "itm.boots-of-the-infinite-gale (4847):",
+   "tests/unit/audit-items-4.test.ts#audit itm.boots-of-the-infinite-gale (4847)"
+  ],
+  "implementedBy": "items-4 author",
+  "auditedBy": "items-4 auditor",
+  "auditedHash": "9b6a9a716b19702e"
+ },
+ {
+  "id": "itm.ring-of-invincibility",
+  "status": "audited",
+  "tests": [
+   "itm.ring-of-invincibility (4848):",
+   "tests/unit/audit-items-4.test.ts#audit itm.ring-of-invincibility (4848)"
+  ],
+  "implementedBy": "items-4 author",
+  "auditedBy": "items-4 auditor",
+  "auditedHash": "7129ba5442d787a7"
+ },
+ {
+  "id": "itm.amulet-of-transcendence",
+  "status": "audited",
+  "tests": [
+   "itm.amulet-of-transcendence (4849):",
+   "tests/unit/audit-items-4.test.ts#audit itm.amulet-of-transcendence (4849)"
+  ],
+  "implementedBy": "items-4 author",
+  "auditedBy": "items-4 auditor",
+  "auditedHash": "6cc68f65b63344ab"
+ },
+ {
+  "id": "itm.belt-of-the-titans",
+  "status": "audited",
+  "tests": [
+   "itm.belt-of-the-titans (4850):",
+   "tests/unit/audit-items-4.test.ts#audit itm.belt-of-the-titans (4850)"
+  ],
+  "implementedBy": "items-4 author",
+  "auditedBy": "items-4 auditor",
+  "auditedHash": "66d977e30e7a9293"
+ },
+ {
+  "id": "itm.cloak-of-supreme-invisibility",
+  "status": "audited",
+  "tests": [
+   "itm.cloak-of-supreme-invisibility (4851):",
+   "tests/unit/audit-items-4.test.ts#audit itm.cloak-of-supreme-invisibility (4851)"
+  ],
+  "implementedBy": "items-4 author",
+  "auditedBy": "items-4 auditor",
+  "auditedHash": "e3330844e9c0a9ec"
+ },
+ {
+  "id": "itm.bracers-of-annihilation",
+  "status": "audited",
+  "tests": [
+   "itm.bracers-of-annihilation (4852):",
+   "tests/unit/audit-items-4.test.ts#audit itm.belt-of-the-titans (4850), itm.bracers"
+  ],
+  "implementedBy": "items-4 author",
+  "auditedBy": "items-4 auditor",
+  "auditedHash": "923c0afe748e73ca"
+ },
+ {
+  "id": "itm.lenses-of-true-vision",
+  "status": "audited",
+  "tests": [
+   "itm.lenses-of-true-vision (4853):",
+   "tests/unit/audit-items-4.test.ts#audit itm.lenses-of-true-vision (4853)"
+  ],
+  "implementedBy": "items-4 author",
+  "auditedBy": "items-4 auditor",
+  "auditedHash": "10c14ba134d31772"
+ },
+ {
+  "id": "itm.amulet-of-immortality",
+  "status": "audited",
+  "tests": [
+   "itm.amulet-of-immortality (4854):",
+   "tests/unit/audit-items-4.test.ts#audit itm.amulet-of-immortality (4854)"
+  ],
+  "implementedBy": "items-4 author",
+  "auditedBy": "items-4 auditor",
+  "auditedHash": "bf05cf8fa17b50ca"
+ },
+ {
+  "id": "itm.gloves-of-legendary-evasion",
+  "status": "tested",
+  "tests": [
+   "itm.gloves-of-legendary-evasion (4855):",
+   "tests/unit/audit-items-4.test.ts#audit itm.gloves-of-legendary-evasion (4855)",
+   "tests/unit/audit-items-4.test.ts#closing itm.gloves-of-legendary-evasion (4855)"
+  ],
+  "implementedBy": "items-4 author",
+  "note": "Corrected by the closer: the program that asks decides whether a DEX Check is against an area, not where the wearer stands. So an area that a trigger lays, and one that throws them out first (4219), count now, and their own Check to throw something at an area, or a one-target ability of an entry with an Aura, does not.",
+  "ruling": "4855: a laid area, a zone that a combatant made, and a printed Aura are Areas of Effect (475). Weather, terrain, and a lasting zone that belongs to nobody are not."
+ },
+ {
+  "id": "itm.lantern-of-ultimate-nullification",
+  "status": "audited",
+  "tests": [
+   "itm.lantern-of-ultimate-nullification (4856):",
+   "tests/unit/audit-items-4.test.ts#audit itm.lantern-of-ultimate-nullification (4856)"
+  ],
+  "implementedBy": "items-4 author",
+  "ruling": "4856: the lantern needs an effect to end; the reveal only follows ending one, and only those who lose a condition are barred from it.",
+  "auditedBy": "items-4 auditor",
+  "auditedHash": "71d5206df463c507"
+ },
+ {
+  "id": "itm.chime-of-ultimate-warding",
+  "status": "audited",
+  "tests": [
+   "itm.chime-of-ultimate-warding (4857):",
+   "tests/unit/audit-items-4.test.ts#audit itm.chime-of-ultimate-warding (4857)"
+  ],
+  "implementedBy": "items-4 author",
+  "ruling": "4857: the holder is not their own ally (461).",
+  "auditedBy": "items-4 auditor",
+  "auditedHash": "dfb31f2ad94b066e"
+ },
+ {
+  "id": "itm.brooch-of-supreme-invulnerability",
+  "status": "audited",
+  "tests": [
+   "itm.brooch-of-supreme-invulnerability (4858):",
+   "tests/unit/audit-items-4.test.ts#audit itm.brooch-of-supreme-invulnerability (4858)"
+  ],
+  "implementedBy": "items-4 author",
+  "auditedBy": "items-4 auditor",
+  "auditedHash": "4cf125f5e3219ff2"
+ },
+ {
+  "id": "itm.anklet-of-true-freedom",
+  "status": "audited",
+  "tests": [
+   "itm.anklet-of-true-freedom (4859):",
+   "tests/unit/audit-items-4.test.ts#audit itm.anklet-of-true-freedom (4859)"
+  ],
+  "implementedBy": "items-4 author",
+  "ruling": "4859: a fall, and a condition from the Source that moved them, count as terrain or forced movement; a lost Speed is the weather's or the terrain's extra cost.",
+  "auditedBy": "items-4 auditor",
+  "auditedHash": "0eef8ede94269bae"
+ },
+ {
+  "id": "itm.lenses-of-apex-mastery",
+  "status": "audited",
+  "tests": [
+   "itm.lenses-of-apex-mastery (4860):",
+   "tests/unit/audit-items-4.test.ts#audit itm.lenses-of-apex-mastery (4860)"
+  ],
+  "implementedBy": "items-4 author",
+  "auditedBy": "items-4 auditor",
+  "auditedHash": "08f17f21e2578957"
+ },
+ {
+  "id": "itm.charm-of-epic-luck",
+  "status": "audited",
+  "tests": [
+   "itm.charm-of-epic-luck (4861):",
+   "tests/unit/audit-items-4.test.ts#audit itm.charm-of-epic-luck (4861)"
+  ],
+  "implementedBy": "items-4 author",
+  "auditedBy": "items-4 auditor",
+  "auditedHash": "06f73324f1816f6c"
+ },
+ {
+  "id": "itm.ring-of-perfect-will",
+  "status": "audited",
+  "tests": [
+   "itm.ring-of-perfect-will (4862):",
+   "tests/unit/audit-items-4.test.ts#audit itm.ring-of-perfect-will (4862)"
+  ],
+  "implementedBy": "items-4 author",
+  "auditedBy": "items-4 auditor",
+  "auditedHash": "0bcd6666aa09ff80"
+ },
+ {
+  "id": "itm.sash-of-ultimate-mastery",
+  "status": "audited",
+  "tests": [
+   "itm.sash-of-ultimate-mastery (4863):",
+   "tests/unit/audit-items-4.test.ts#audit itm.sash-of-ultimate-mastery (4863)"
+  ],
+  "implementedBy": "items-4 author",
+  "auditedBy": "items-4 auditor",
+  "auditedHash": "7a618f46c9411182"
+ },
+ {
+  "id": "itm.amulet-of-perfect-endurance",
+  "status": "audited",
+  "tests": [
+   "itm.amulet-of-perfect-endurance (4864):",
+   "tests/unit/audit-items-4.test.ts#audit itm.amulet-of-perfect-endurance (4864)"
+  ],
+  "implementedBy": "items-4 author",
+  "auditedBy": "items-4 auditor",
+  "auditedHash": "d99dde1a4a4893d0"
+ },
+ {
+  "id": "itm.boots-of-the-limitless-leap",
+  "status": "audited",
+  "tests": [
+   "itm.boots-of-the-limitless-leap (4865):",
+   "tests/unit/audit-items-4.test.ts#audit itm.boots-of-the-limitless-leap (4865)"
+  ],
+  "implementedBy": "items-4 author",
+  "auditedBy": "items-4 auditor",
+  "auditedHash": "b95cd71e4cd18e5e"
+ },
+ {
+  "id": "itm.ring-of-absolute-regeneration",
+  "status": "audited",
+  "tests": [
+   "itm.ring-of-absolute-regeneration (4866):",
+   "tests/unit/audit-items-4.test.ts#audit itm.ring-of-absolute-regeneration (4866)"
+  ],
+  "implementedBy": "items-4 author",
+  "auditedBy": "items-4 auditor",
+  "auditedHash": "54d5e142f913c086"
+ }
+]

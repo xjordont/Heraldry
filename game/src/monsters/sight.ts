@@ -1,7 +1,7 @@
 // What a Monster perceives (9.5, part B): perception range, visible enemies, and Hidden enemies within 12".
 import { C } from '../engine/content.ts';
 import { flag, mods, amount } from '../engine/query.ts';
-import { dist, on, unseen, view } from '../engine/space.ts';
+import { dist, on, pastNo, unseen, view } from '../engine/space.ts';
 import { isEnemy } from '../engine/unit.ts';
 import type { Half, Sq, State, Uid, Unit } from '../engine/types.ts';
 
@@ -30,7 +30,7 @@ export function sees(s: State, u: Unit, x: Unit, range?: Half): boolean {
   if (!foe(s, u, x)) return false;
   const d = dist(s, u, x), far = range ?? (d <= DEFAULT ? DEFAULT : perception(s, u, x.id));
   if (d > far) return false;
-  if (senses(s, u, x)) return !flag(s, 'untargetable', x.id, { by: u.id, tgt: u.id });
+  if (senses(s, u, x)) return !flag(s, 'untargetable', x.id, { by: u.id, tgt: u.id }) && !pastNo(s, u, x);
   return !unseen(s, u, x) && view(s, u, x, far, true).ok;
 }
 /** Every visible enemy, in the order of their number. */

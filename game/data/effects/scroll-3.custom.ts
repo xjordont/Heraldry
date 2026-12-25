@@ -1,0 +1,34 @@
+// What the vocabulary cannot ask: whether a square, with the whole footprint that would stand on it, lies outside Magic Circle: the area
+// that is being read, and every circle already laid. Undead and Fiends are slid to the nearest such place, and the user chooses among equals (4603, 1371).
+import { type Ctx, type CustomFile, type ECtx, bodyOf, flag, human, placeAt, take } from '../../src/engine/custom.ts';
+import { nearestPlaces } from '../../src/engine/geom.ts';
+import { G2, cells, occ } from '../../src/engine/space.ts';
+
+const outside = (c: Pick<ECtx, 's' | 'names'>, sq: number): 0 | 1 => {
+  const area = [...((c.names?.cells ?? []) as number[]), ...c.s.zones.filter((z) => z.name === 'Magic Circle').flatMap((z) => z.cells ?? [])];
+  return cells(c.s, bodyOf(c.s, sq)).some((q) => area.includes(q)) ? 0 : 1;
+};
+
+export default {
+  ops: {
+    'scroll3.slideOut'(g, f) {
+      const c = f.v.c as Ctx, s = g.s, u = s.units[c.tgt], me = s.units[c.self];
+      let to: number;
+      if (f.step === 0) {
+        // It is a Slide: who is Immune to forced movement stays (7742).
+        if (!u || u.at !== 'in' || flag(s, 'noForced', u.id, { by: me.id, tgt: me.id, e: { kind: 'slide', ent: 'scr.divine.t2.scroll-of-magic-circle' } })) return g.pop();
+        const l = nearestPlaces(G2(s), occ(s), u.sz, { sq: u.sq, sz: u.sz }, { u: u.id, ok: (q) => !!outside({ s, names: c.names }, placeAt(q, u.sz)) });
+        if (!l.length) return g.pop();
+        if (l.length > 1 && human(me.side)) {
+          f.step = 1;
+          return g.ask(me.side, 'square', me.id, `Slide ${u.name} out of the circle`, l.map((q) => ({ id: String(q), label: `${q % s.map.w},${Math.floor(q / s.map.w)}`, sq: q })), { ent: 'scr.divine.t2.scroll-of-magic-circle' });
+        }
+        to = l[0];
+      } else if (f.step === 1) to = Number((take(f) as string[])[0]);
+      else return g.pop();
+      f.step = 2;
+      if (to !== u.sq) g.push('place', { u: u.id, sq: to, by: me.id, k: 'place' });
+    },
+  },
+  fns: { 'scroll3.outside': (c, sq: number) => outside(c, sq) },
+} satisfies CustomFile;

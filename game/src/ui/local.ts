@@ -8,7 +8,9 @@ import { bindQuery, type Batch, type Briefing, type Query, type Session } from '
 
 /** After one of these the board is history: a die has been rolled, or something hidden has come out. */
 const LEARNED: ReadonlySet<EvType> = new Set<EvType>(['roll', 'rd', 'check', 'damage.roll', 'av', 'initiative', 'secret', 'question', 'wake', 'summon', 'injury', 'reinforce', 'weather', 'clock', 'round.start', 'game.over', 'interact', 'react', 'parry']);
-export const learned = (evs: Ev[]): boolean => evs.some((e) => LEARNED.has(e.t) && !(e.t === 'av' && !e.rolls?.length));
+/** Picking up what lies open tells nobody anything new. */
+const plainly = (evs: Ev[]): boolean => evs.some((e) => e.t === 'pickup') && !evs.some((e) => e.t === 'coins' || e.t === 'item' || e.t === 'note');
+export const learned = (evs: Ev[]): boolean => evs.some((e) => LEARNED.has(e.t) && !(e.t === 'interact' && plainly(evs)) && !(e.t === 'av' && !e.rolls?.length));
 
 /** How a battle came to where it is: every decision of every side, and what is no decision of the engine, such as giving up. */
 export type Move = Decision | { give: 0 | 1 };
@@ -19,6 +21,8 @@ export interface LocalOptions {
   first: StepResult;
   /** What led to `first`, for a battle that is opened again. */
   moves?: readonly Move[];
+  /** What can still be taken back in a battle that is opened again: the state before each decision, and how many came before it. */
+  past?: readonly { s: State; n: number }[];
   /** Answers a question for the rival, from what the rival may know. */
   others(view: State, a: Ask): Decision | Promise<Decision>;
   brief(view: State): Briefing;
@@ -40,7 +44,7 @@ export interface LocalSession extends Session {
 }
 export function localSession(api: EngineApi, o: LocalOptions): LocalSession {
   let s = o.first.state, moves: Move[] = [...(o.moves ?? [])];
-  const past: { s: State; n: number }[] = [];
+  const past: { s: State; n: number }[] = [...(o.past ?? [])];
   const view = signal(api.viewFor(s, 0)), ask: Signal<Ask | null> = signal(null), busy = signal<string | null>(null), canUndo = signal(false), queue = signal<readonly Batch[]>([]), brief = signal(o.brief(view.peek()));
   let run = 0;
   const settle = (r: StepResult): void => {

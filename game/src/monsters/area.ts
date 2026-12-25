@@ -4,7 +4,7 @@ import { compile } from '../engine/expr.ts';
 import type { Ctx } from '../engine/flow.ts';
 import { areaCells, areaWays, bandsFlat, cellsOf, distHalf, type Grid, type Placement, type Shape } from '../engine/geom.ts';
 import { asks, flag } from '../engine/query.ts';
-import { cells, distTo, G2, losToSq, on, unitsAt, unseen } from '../engine/space.ts';
+import { board, cells, distTo, losToSq, on, unitsAt, unseen } from '../engine/space.ts';
 import { bound, layNo, lookCtx, rangeOfSpec, relation, selfOrigin, shapeOf, squareChoices } from '../engine/target.ts';
 import { isAlly, isEnemy } from '../engine/unit.ts';
 import { T_BLOCKING, type Sel, type Sq, type State, type TargetSpec, type Uid, type Unit } from '../engine/types.ts';
@@ -52,7 +52,7 @@ function most(x: Laid, on: Sq[][], held: Uint8Array, best: number): Way[] {
 export function placements(s: State, u: Unit, t: TargetSpec, c: Ctx, chosen: Sel[] = [], cellsMatter = false): Spot[] {
   const sh = shapeOf(s, t, c);
   if (!sh || !on(u)) return [];
-  const g = G2(s), f = t.if ? compile(t.if) : null, e = lookCtx(s, c), counts = (x: Unit): boolean => 'aura' in sh || !asks(s, 'uncounted') || !flag(s, 'uncounted', u.id, { tgt: x.id, by: x.id }), foes = known(s, u).filter((x) => counts(x) && relation(s, u, x, t.hits ?? 'any') && (!f || !!f({ ...e, tgt: x.id, it: x.id })));
+  const g = board(s, c.ent), f = t.if ? compile(t.if) : null, e = lookCtx(s, c), counts = (x: Unit): boolean => 'aura' in sh || !asks(s, 'uncounted') || !flag(s, 'uncounted', u.id, { tgt: x.id, by: x.id }), foes = known(s, u).filter((x) => counts(x) && relation(s, u, x, t.hits ?? 'any') && (!f || !!f({ ...e, tgt: x.id, it: x.id })));
   if (!foes.length) return [];
   if (bound(t) && !('aura' in sh)) {
     // What must lie where nobody stands reaches nobody: it goes as near the Primary Target as it can, or else the nearest enemy.
@@ -81,13 +81,13 @@ export function placements(s: State, u: Unit, t: TargetSpec, c: Ctx, chosen: Sel
   else {
     // Origins that could cover the most come first, so that the rest need no look at all.
     const size = sizeOf(sh), ways = atlas(g, sh);
-    const max = rangeOfSpec(s, u, t, c), far = max === 'melee' ? 3 : max, plain = !t.near && !t.if && t.los !== false && t.range !== 'global' && max !== 'melee';
+    const max = rangeOfSpec(s, u, t, c), far = max === 'melee' ? 3 : max, plain = !t.near && !t.if && t.los !== false && t.range !== 'global' && max !== 'melee' && !asks(s, 'noPast');
     const all = plain ? null : squareChoices(s, u, t, c, chosen), at: [n: number, q: Sq][] = [];
     const seen = new Set<Sq>();
     for (const x of foes) for (const q of all ?? around(g.w, g.h, x, size)) {
       if (seen.has(q)) continue;
       seen.add(q);
-      if (g.type[q] === T_BLOCKING || (far !== null && distHalf(g.w, u.sq, u.sz, q, 1) > far)) continue;
+      if (g.type[q] === T_BLOCKING || g.shut?.has(q) || (far !== null && distHalf(g.w, u.sq, u.sz, q, 1) > far)) continue;
       let n = 0;
       for (const y of foes) if (bandsFlat(g.w, q, 1, y.sq, y.sz) <= size) n++;
       if (n) at.push([n, q]);
@@ -95,8 +95,8 @@ export function placements(s: State, u: Unit, t: TargetSpec, c: Ctx, chosen: Sel
     at.sort((a, b) => b[0] - a[0] || a[1] - b[1]);
     for (const [n, q] of at) {
       if (n < best) break;
-      if ('burst' in sh) { const [w] = most(ways(q), theirs, held, best), cs = w?.cells; if (cs && better(s, cs, foe, best) && (!plain || losToSq(s, u, q, far ?? 999))) take({ at: q }, cs); } else {
-        if (plain && !losToSq(s, u, q, far ?? 999)) continue;
+      if ('burst' in sh) { const [w] = most(ways(q), theirs, held, best), cs = w?.cells; if (cs && better(s, cs, foe, best) && (!plain || losToSq(s, u, q, far ?? 999, c.ent))) take({ at: q }, cs); } else {
+        if (plain && !losToSq(s, u, q, far ?? 999, c.ent)) continue;
         for (const w of most(ways(q), theirs, held, best)) take({ at: q, ...(w.place.dir === undefined ? {} : { dir: w.place.dir }), ...(w.place.rot ? { rot: w.place.rot } : {}) }, w.cells);
       }
     }

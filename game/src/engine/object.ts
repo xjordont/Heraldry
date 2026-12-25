@@ -4,8 +4,8 @@ import { compile, num, VOC, type ECtx } from './expr.ts';
 import { C, type CAct } from './content.ts';
 import { flag, ledger, mark, moved, objOf, SPACE, spentTrig, touch, type Entry, type Led } from './query.ts';
 import type { G } from './core.ts';
-import { cellsOf, terrKeyOf } from './geom.ts';
-import { G2, objCells, on } from './space.ts';
+import { cellsOf, terrKeyOf, tierBits } from './geom.ts';
+import { G2, kept, objCells, on } from './space.ts';
 import { OBJECTS } from './unit.ts';
 import { TAG, type Cap, type Expiry, type GroupState, type Json, type Obj, type ObjMake, type SizeCode, type Sq, type State, type Uid, type Unit } from './types.ts';
 
@@ -98,7 +98,7 @@ function overlay(g: G, o: Obj, t: NonNullable<ObjMake['terrain']>): void {
   const s = g.s, cells = [...objCells(o)];
   let add = 0;
   for (const k of t.tags ?? []) add |= TAG[k];
-  s.patches = [...s.patches.filter((p) => p.obj !== o.id), { id: g.id(), cells, name: o.name, obj: o.id, ...(t.type !== undefined ? { type: t.type } : {}), ...(add ? { addTags: add } : {}), ...(t.h !== undefined ? { elev: t.h } : {}) }];
+  s.patches = [...s.patches.filter((p) => p.obj !== o.id), { id: g.id(), cells, name: o.name, obj: o.id, ...(t.type !== undefined ? { type: t.type } : {}), ...(add ? { addTags: add } : {}), ...(t.h !== undefined ? { elev: t.h } : {}), ...(t.powerWall ? { wall: tierBits(t.powerWall) } : {}) }];
   s.terrKey = terrKeyOf(s); moved(s); touch(s);
   if (s.units.some((u) => on(u) && !u.still && cellsOf(s.map.w, u.sq, u.sz).some((q) => cells.includes(q)))) g.then('ground', { cells });
 }
@@ -146,6 +146,8 @@ defOps({
   /** An object is down to 0 HP: what waits for it, and then it is gone or a wreck. v: { u, by, sid, type }. */
   ruin(g, f) {
     const s = g.s, u = s.units[f.v.u], o = objOf(s, Number(u.x?.obj ?? -1));
+    // Whoever cannot destroy it leaves it its last HP (5114).
+    if (f.step === 0 && o && !o.gone && kept(s, f.v.by, objCells(o)).length) { for (const i of o.body ?? [u.id]) s.units[i].hp = 1; g.emit('note', { k: 'object', o: o.id, why: 'kept' }); return g.drop(); }
     if (f.step === 0) { f.step = 1; if (o && !o.gone) { if (f.v.by >= 0) o.x = { ...o.x, by: f.v.by }; g.fire('destroyed', { u: u.id, by: f.v.by, src: f.v.sid, e: { obj: o.id, kind: o.kind, type: f.v.type ?? '' } }); } return; }
     g.drop();
     if (!o || o.gone || u.hp > 0 || u.at !== 'in') return;

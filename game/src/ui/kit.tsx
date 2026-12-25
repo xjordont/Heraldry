@@ -51,10 +51,11 @@ export const Mark = ({ id, cls }: { id: string; cls?: string }) => {
 export const Arms = ({ n, cls }: { n: number; cls?: string }) => <Mark id={`MARK-ARMS-${String(n).padStart(2, '0')}`} cls={cx('arms', cls)} />;
 /** A whole picture. Give `alt=""` where the words beside it already say what it is. */
 export function Picture({ id, cls, alt, eager }: { id: string | undefined; cls?: string; alt?: string; eager?: boolean }) {
-  const m = id ? artMeta(id) : undefined;
+  const m = id ? artMeta(id) : undefined, box = useRef<HTMLDivElement>(null), [soft, set] = useState(false), url = id && m ? artUrl(id) : '';
+  // The engravings are pure black, one pixel to a point. Shown larger than they are, their edges are rounded, not stepped.
+  useEffect(() => { const el = box.current; if (!el || !m || !url) return; const look = (): void => set(el.clientWidth * devicePixelRatio > m.w * 1.08); look(); const o = new ResizeObserver(look); o.observe(el); return () => o.disconnect(); }, [url]);
   if (!id || !m) return null;
-  const url = artUrl(id);
-  return <div class={cx('picture', cls)} style={{ aspectRatio: `${m.w} / ${m.h}` }}>{url && <img src={url} alt={alt ?? m.alt} loading={eager ? 'eager' : 'lazy'} decoding="async" draggable={false} />}</div>;
+  return <div ref={box} class={cx('picture', cls, soft && 'soft')} style={{ aspectRatio: `${m.w} / ${m.h}` }}>{url && <img src={url} alt={alt ?? m.alt} loading={eager ? 'eager' : 'lazy'} decoding="async" draggable={false} />}</div>;
 }
 /** A face in a heater shield, or the first letter of the name when the book has no picture. */
 export function Face({ of, name, cls, side = 0 }: { of: string | undefined; name: string; cls?: string; side?: 0 | 1 | 2 }) {

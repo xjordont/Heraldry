@@ -57,7 +57,10 @@ const plain = (t: string): string => t.replace(/\*\*/g, '');
 const list = (a: string[]): string => (a.length < 2 ? a[0] ?? '' : a.length === 2 ? `${a[0]} and ${a[1]}` : `${a.slice(0, -1).join(', ')}, and ${a[a.length - 1]}`);
 /** Where every prize is now. */
 function prizes(s: State): string {
-  const l = s.objs.filter((o) => o.x?.primary && (o.kind === 'objective' || o.cv !== undefined));
+  const all = s.objs.filter((o) => o.x?.primary && (o.kind === 'objective' || o.cv !== undefined) && !/^fake/.test(String(o.key ?? '')));
+  // 17675: nobody knows yet which marker is the real one.
+  const blind = all.filter((o) => o.x?.unid && !o.gone && o.held < 0), l = blind.length > 1 ? all.filter((o) => !blind.includes(o)) : all;
+  if (blind.length > 1) return [`One of ${blind.length} markers is the ${blind[0].name}: ${list(blind.map((o) => squareName(s.map.w, o.sq)))}. A failed INT Check to identify one removes it as a fake.`, ...(l.length ? [prizes({ ...s, objs: s.objs.filter((o) => !blind.includes(o)) } as State)] : [])].join(' ');
   return l.slice(0, 4).map((o) => (o.x?.out ? `${s.parties[o.owner as number]?.name ?? 'Someone'} took the ${o.name}.` : o.gone ? `The ${o.name} is gone.` : o.held >= 0 ? `${s.units[o.held].name} carries the ${o.name}.` : `The ${o.name} lies at ${squareName(s.map.w, o.sq)}.`)).join(' ');
 }
 function clockOf(db: Db, s: State): Briefing['clock'] {
@@ -109,21 +112,30 @@ function report(s: State, plan: Plan, deeds: readonly Deed[]): NonNullable<Brief
   const mine = deeds.filter((d) => d.side === 0), theirs = deeds.filter((d) => d.side === 1);
   const took1 = (l: Deed[]): string[] => l.filter((d) => d.k === 'left' && d.name).map((d) => `${nm(d.u)} left with the ${d.name}${inRound(d.r)}`);
   const out = took1(mine);
-  if (out.length) lines.push(`${list(out)}.`);
+  // Said with the result already, when the party won.
+  const tells = !pve && o.winner !== -1 && o.grade !== 'conceded';
+  if (out.length && !(tells && o.winner === 0)) lines.push(`${list(out)}.`);
   const fell = (l: Deed[]): string[] => l.filter((d) => d.k === 'fell').map((d) => `${nm(d.u)} was Knocked Out${inRound(d.r)}${d.by !== undefined && d.by >= 0 && d.by !== d.u ? ` by ${nm(d.by)}` : ''}`);
-  const lost = fell(mine);
-  lines.push(lost.length ? `${list(lost.slice(0, 5))}.` : 'None of your Heroes was Knocked Out.');
-  const acc = (o.detail as { accounts?: ({ lines: Line[]; cut: number } | null)[] } | undefined)?.accounts?.[0], by = new Map<string, number>();
-  for (const l of acc?.lines ?? []) if (l.kept && l.n) { const k = l.kind === 'cv' ? `${l.why.replace(/ \d+$/, '')}, defeated` : l.why; by.set(k, (by.get(k) ?? 0) + l.n); }
+  // A Hero who is struck at 0 HP in Basic Mode leaves the game (16570). In the full game that Hero is dead.
+  const went = [...new Map(mine.filter((d) => d.k === 'died' && s.units[d.u!]?.kind === 'hero' && s.units[d.u!].at === 'dead').map((d) => [d.u, d])).values()], lost = [...fell(mine), ...went.map((d) => `${nm(d.u)} ${s.rules.wounds ? 'died' : 'was removed from the game'}${inRound(d.r)}`)];
+  lines.push(lost.length ? `${lost.slice(0, 8).join('. ')}.` : 'None of your Heroes was Knocked Out.');
+  // Why this counts as it does: the coins that were kept, and who left with them.
+  if (tells) lines.splice(1, 0, `${s.parties[o.winner as 0 | 1]?.name} ${o.coins[0] === o.coins[1] ? 'came out ahead on the tiebreaker' : `took home ${Math.abs(o.coins[0] - o.coins[1])}c more`}. ${took1(o.winner === 0 ? mine : theirs).length ? `${list(took1(o.winner === 0 ? mine : theirs))}.` : 'Only what is carried off the battlefield, or banked at once, counts.'}`);
+  const acc = (o.detail as { accounts?: ({ lines: Line[]; cut: number } | null)[] } | undefined)?.accounts?.[0], by = new Map<string, number>(), many = new Map<string, number>();
+  for (const l of acc?.lines ?? []) if (l.kept && l.n) { const k = l.kind === 'cv' ? `cv:${l.why.replace(/ \d+$/, '')}` : l.why; by.set(k, (by.get(k) ?? 0) + l.n); if (l.kind === 'cv') many.set(k, (many.get(k) ?? 0) + 1); }
   if (acc?.cut) by.set('Lost with a Secondary Objective', -acc.cut);
   const gone = (acc?.lines ?? []).filter((l) => !l.kept && l.n).reduce((n, l) => n + l.n, 0);
-  if (gone) lines.push(`${gone}c that you had collected is lost.`);
-  return { grade, lines, coins: [...by].map(([why, n]) => ({ n, why })), ...(pve ? {} : { rival: rivalDid(s, plan, theirs, took1(theirs), fell(theirs)) }) };
+  if (gone) lines.splice(Math.min(lines.length, tells ? 2 : 1), 0, `${gone}c that you had collected is lost.`);
+  // The rivals' coins, in the same way.
+  const them = (o.detail as { accounts?: ({ lines: Line[]; cut: number } | null)[] } | undefined)?.accounts?.[1], sums = new Map<string, { n: number; q: number; cv: boolean }>();
+  for (const l of them?.lines ?? []) if (l.kept && l.n) { const k = l.why.replace(/ \d+$/, ''), x = sums.get(k) ?? { n: 0, q: 0, cv: l.kind === 'cv' }; x.n += l.n; x.q++; sums.set(k, x); }
+  const purse = sums.size ? ` Their ${o.coins[1]}c: ${list([...sums].map(([k, x]) => `${x.n}c for ${x.cv ? `${x.q} × ${k} defeated` : k}`))}.` : '';
+  return { grade, lines, coins: [...by].map(([why, n]) => ({ n, why: why.startsWith('cv:') ? `${many.get(why)} × ${why.slice(3)}, defeated` : why })), ...(pve ? {} : { theirs: [...sums].map(([k, x]) => ({ n: x.n, why: x.cv ? `${x.q} × ${k}, defeated` : k })), rival: `${rivalDid(s, plan, theirs, took1(theirs), fell(theirs))}${purse}` }) };
 }
 function rivalDid(s: State, plan: Plan, l: Deed[], out: string[], fell: string[]): string {
   const nm = (u: number | undefined): string => (u !== undefined && u >= 0 ? s.units[u]?.name ?? 'Someone' : 'Someone'), say: string[] = [], r = plan.rival, taken = l.filter((d) => d.k === 'took'), slew = l.filter((d) => d.k === 'slew');
   if (r && plan.scenario !== 'scn.learn-1') say.push(!styled(plan) ? `They played at the level of a ${LEVEL[r.level]}.` : `${STYLED ? 'They played as' : 'Their party was built to play as'} **${STYLE[r.style].name}**, ${LEVEL[r.level]}. ${STYLE[r.style].does}`);
-  if (taken.length) say.push(`${nm(taken[0].u)} picked up the ${taken[0].name}${inRound(taken[0].r)}${taken.length > 1 ? `, and they picked something up ${taken.length} times in all` : ''}.`);
+  if (taken.length) say.push(`${nm(taken[0].u)} picked up the ${taken[0].name}${inRound(taken[0].r)}${taken.length > 1 ? `, the first of ${taken.length} times that they picked something up` : ''}.`);
   if (out.length) say.push(`${list(out)}.`);
   if (slew.length) say.push(`They defeated ${slew.length} ${slew.length === 1 ? 'Monster' : 'Monsters'}.`);
   say.push(fell.length ? `${list(fell.slice(0, 4))}.` : 'None of them was Knocked Out.');
@@ -134,14 +146,16 @@ function rivalDid(s: State, plan: Plan, l: Deed[], out: string[], fell: string[]
 
 /** What giving up would mean now. */
 export function leaving(s: State, plan: Plan): { withdraw?: { no?: string; text: string }; concede: { text: string } } {
+  // Basic Mode and the teaching game have no injuries (16570).
+  const hurt = s.rules.injuries ? ', and injuries stand' : '';
   if (plan.mode === 'pvpve') {
     const kept = (s.parties[0]?.coins ?? []).filter((c) => (c as { banked?: boolean }).banked).reduce((n, c) => n + c.n, 0);
-    return { concede: { text: `${s.parties[1]?.name ?? 'The rivals'} win. You keep only what is already banked, ${kept ? `**${kept}c**` : 'which is nothing yet'}, and injuries stand.` } };
+    return { concede: { text: `${s.parties[1] ? `${s.parties[1].name} wins` : 'The rivals win'}. You keep only what is already banked, ${kept ? `**${kept}c**` : 'which is nothing yet'}${hurt}.` } };
   }
   const up = s.units.filter((u) => u.side === 0 && u.kind === 'hero' && u.hp > 0 && u.at === 'in');
   return {
     withdraw: up.length ? { text: `A **Withdrawal** is walked, not declared: move every Hero who still stands, ${list(up.map((u) => u.name))}, off the battlefield. You then keep only the treasure and objectives that they carry out. ${up.map((u) => leavingEnds(s, u.id)).find(Boolean) ?? ''}`.trim() } : { no: 'No Hero stands who could leave', text: '' },
-    concede: { text: 'This is a **Catastrophe**: no unbanked reward is kept, and injuries stand. If your Heroes can still reach an edge, a **Withdrawal** costs less.' },
+    concede: { text: `This is a **Catastrophe**: no unbanked reward is kept${hurt}. If your Heroes can still reach an edge, a **Withdrawal** costs less.` },
   };
 }
 export type { Side };

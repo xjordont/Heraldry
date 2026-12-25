@@ -28,6 +28,8 @@ export interface Look {
   carry: number;
   /** Someone stands right below on the page, so the word for a condition goes over the piece and not under it. */
   tight?: boolean;
+  /** What kind of Monster it is, for a large piece without a picture. */
+  kind?: string;
 }
 
 /** From worst to mildest. Prone and Knocked Out change the posture of the piece as well. */
@@ -72,14 +74,15 @@ export function defaultPicture(u: Unit): string | undefined {
 /** `more`: a label from `labelsOf`, the height of the ground under the piece, and whether its own height matters now. */
 export function lookOf(u: Unit, s: Pick<State, 'groups'>, o: BoardOptions, more: { label?: string; ground?: number; chosen?: boolean } = {}): Look {
   const mine = o.side ?? 0, w = worstOf(u.cond), has = (c: CondName): boolean => u.cond.some((i) => i.c === c), g = u.group ? s.groups.find((x) => x.n === u.group) : undefined;
+  const all = o.maxHp?.(u) ?? u.hpMax;
   return {
     id: u.id, form: u.side === 2 ? 'monster' : u.side === mine ? 'yours' : 'rival', size: SIDE_OF[u.sz], label: o.label?.(u) ?? more.label ?? defaultLabel(u), name: u.name.split(/[ ,]/)[0], pic: (o.picture ?? defaultPicture)(u) ?? '',
-    hp: u.hpMax > 0 ? Math.max(0, Math.min(1, u.hp / u.hpMax)) : 1, thp: u.hpMax > 0 ? Math.min(1, u.thp / u.hpMax) : 0,
+    hp: all > 0 ? Math.max(0, Math.min(1, u.hp / all)) : 1, thp: all > 0 ? Math.min(1, u.thp / all) : 0, ...(u.side === 2 ? { kind: u.name.replace(/\s+\d+$/, '') } : {}),
     acted: u.acted && !u.acting, acting: u.acting, resting: !!g && !g.awake, worst: w && w !== 'prone' ? WORD[w] : '', more: w && w !== 'knockedOut' ? new Set(u.cond.map((i) => i.c).filter((c) => c !== w && c !== 'prone' && WORD[c])).size : 0, prone: has('prone') || has('knockedOut'), ko: has('knockedOut') || u.hp <= 0, hidden: has('hidden') || has('invisible'), z: more.chosen || u.z !== (more.ground ?? 0) ? u.z : 0, carry: u.carry.length,
   };
 }
 /** What a sprite depends on. HP counts in sixteenths, so that a wound does not make a new picture for each point. */
-export const lookKey = (l: Look): string => [l.form, l.size, l.label, l.name, l.pic, Math.ceil(l.hp * 16), Math.ceil(l.thp * 8), +l.acted, +l.resting, +l.acting, l.worst, l.more, +l.prone, +l.ko, +l.hidden, l.z, l.carry, +!!l.tight].join('|');
+export const lookKey = (l: Look): string => [l.form, l.size, l.label, l.name, l.pic, l.size > 1 ? l.kind ?? '' : '', Math.ceil(l.hp * 16), Math.ceil(l.thp * 8), +l.acted, +l.resting, +l.acting, l.worst, l.more, +l.prone, +l.ko, +l.hidden, l.z, l.carry, +!!l.tight].join('|');
 
 /* --------------------------------------------------------------- shapes */
 
@@ -139,7 +142,7 @@ export function drawPiece(g: G2, l: Look, p: number, d: number, art: Portraits):
       drawn = true; g.save(); if (l.form === 'monster') trace(g, hexagon(room / 0.866 - 0.5)); else ring(g, room - 0.5); g.clip();
       // The ring lies flat, and the face in it stays upright, so that it can still be known.
       if (down) g.scale(1, 1 / 0.7);
-      const s = l.form === 'monster' ? side * 1.1 : side; g.globalAlpha *= l.ko ? 0.3 : l.acted || l.resting ? 0.42 : 1; g.imageSmoothingQuality = 'high'; g.drawImage(img, -s / 2, -s / 2, s, s); g.restore();
+      const s = l.form === 'monster' ? side * 1.1 : side; g.globalAlpha *= l.ko ? 0.5 : l.acted || l.resting ? 0.42 : 1; g.imageSmoothingQuality = 'high'; g.drawImage(img, -s / 2, -s / 2, s, s); g.restore();
     }
   }
   if (!drawn && room > 0) {
@@ -147,11 +150,13 @@ export function drawPiece(g: G2, l: Look, p: number, d: number, art: Portraits):
     const t = tiny && p < 15 * d ? '' : tiny && p < 20 * d ? short(l.label) : l.label, long = t.length > 1, size = tiny ? room * (t.length > 2 ? 0.9 : long ? 1.08 : 1.42) : room * (long ? 0.92 : 1.25);
     g.save(); if (down) g.scale(1, 1.25); g.font = tiny ? `700 ${size.toFixed(1)}px ${LABEL}` : `600 ${size.toFixed(1)}px ${/\d/.test(t) ? LABEL : NAME}`;
     if (solid && l.acted && !l.ko && p < 24) { g.beginPath(); g.moveTo(-r * 0.45, 0); g.lineTo(-r * 0.1, r * 0.36); g.lineTo(r * 0.5, -r * 0.36); g.lineWidth = Math.max(1.3 * d, r * 0.24); g.strokeStyle = PAPER; g.stroke(); g.restore(); g.restore(); return; }
+    if (solid && l.acted && !l.ko) g.globalAlpha *= 0.6;
     g.fillStyle = solid ? PAPER : l.acted || l.resting ? SOFT : INK; g.textBaseline = 'middle'; g.fillText(t, 0, size * 0.045); g.restore();
   }
   g.restore();
   if (l.hidden) veil(g, r, d);
-  if (l.ko) { const q = r * (tiny ? 0.6 : 0.5), up = tiny ? 0 : -r * 0.06; g.lineCap = 'round'; for (const [w, ink] of [[r * 0.3 + 2 * d, PAPER], [Math.max(1.8 * d, r * 0.18), INK]] as const) { g.lineWidth = w; g.strokeStyle = ink; g.beginPath(); g.moveTo(-q, up - q * 0.8); g.lineTo(q, up + q * 0.8); g.moveTo(q, up - q * 0.8); g.lineTo(-q, up + q * 0.8); g.stroke(); } g.lineCap = 'butt'; }
+  // Where the word KO has room, the letter stays free of the cross.
+  if (l.ko && !(tiny && p >= 24 * d)) { const q = r * (tiny ? 0.6 : 0.5), up = tiny ? 0 : -r * 0.06; g.lineCap = 'round'; for (const [w, ink] of [[r * 0.3 + 2 * d, PAPER], [Math.max(1.8 * d, r * 0.18), INK]] as const) { g.lineWidth = w; g.strokeStyle = ink; g.beginPath(); g.moveTo(-q, up - q * 0.8); g.lineTo(q, up + q * 0.8); g.moveTo(q, up - q * 0.8); g.lineTo(-q, up + q * 0.8); g.stroke(); } g.lineCap = 'butt'; }
 }
 /** Words, numbers, and the HP bar of a piece. They lie over all pieces, so that a neighbour never hides them. */
 export function drawBadges(g: G2, l: Look, p: number, d: number, pictured: boolean): void {
@@ -160,7 +165,12 @@ export function drawBadges(g: G2, l: Look, p: number, d: number, pictured: boole
     if (p < 24) return;
     if (l.hp < 1 && !l.ko) bar(g, 0, r, p * 0.7, Math.max(1.6 * d, p * 0.1), l, d);
     if (l.acted && !l.ko && l.form !== 'monster') tick(g, r * 0.82, -r * 0.74, Math.max(4 * d, p * 0.15), d);
-    if (l.resting) sign(g, 'z', r * 0.8, -r * 0.66, Math.max(6.5 * d, p * 0.36), d); else if (l.worst && !l.ko) tag(g, '!', r * 0.86, -r * 0.7, Math.max(7.5 * d, p * 0.32), d, true);
+    if (l.resting) sign(g, 'z', r * 0.8, -r * 0.66, Math.max(6.5 * d, p * 0.36), d);
+    // The word itself, as far as there is room for it. A piece that is smaller still has only the sign.
+    const ail = l.ko ? 'KO' : l.worst ? BRIEF[l.worst] ?? l.worst : l.prone ? 'Prone' : '', roomy = p >= 24 * d;
+    if (ail && roomy) ribbon(g, ail, 0, l.tight ? r * 0.5 : r + (l.hp < 1 && !l.ko ? 6.5 : 2) * d, 8.5 * d, d, p * 1.25); else if (l.worst && !l.ko) tag(g, '!', -r * 0.8, -r * 0.74, Math.max(7.5 * d, p * 0.32), d, true);
+    if (l.carry) gem(g, -r * 0.86, r * 0.36, Math.max(5 * d, p * 0.2), d);
+    if (l.z && roomy) tag(g, `${l.z}"`, r * 0.96, r * 0.24, 8.5 * d, d, false);
     return;
   }
   // Tag at the top left, state at the top right, HP and the worst condition below, height on the right.
@@ -170,7 +180,8 @@ export function drawBadges(g: G2, l: Look, p: number, d: number, pictured: boole
   if (l.resting) { const room = p >= 88 * d || (l.size > 1 && big); tag(g, room ? 'Resting' : 'z', room ? r * 0.6 : r * 0.8, big ? -r * 0.8 : top, big ? text : 9 * d, d, false); }
   else if (l.acted && !l.ko) tick(g, r * 0.76, -r * 0.74, Math.max(4.8 * d, r * 0.21), d);
   if (l.z) tag(g, `${l.z}"`, r * 0.88, r * 0.2, text, d, false);
-  if (l.carry) gem(g, -r * 0.84, r * 0.3, Math.max(5 * d, r * 0.24), d);
+  if (l.carry) gem(g, -r * 0.88, r * 0.3, Math.max(7 * d, r * 0.32), d);
+  if (!pictured && l.size > 1 && l.kind) { const w = l.kind.split(' '), cut = Math.ceil(w.length / 2), rows = w.length > 1 && l.kind.length > 10 ? [w.slice(0, cut).join(' '), w.slice(cut).join(' ')] : [l.kind]; rows.forEach((t, i) => tag(g, t, 0, -p / 2 + 4 * d + i * 10.5 * d, 9 * d, d, false)); }
   if (!l.ko && (l.hp < 1 || l.thp > 0)) bar(g, 0, low, p * 0.66, h, l, d);
   if (word) { const bare = l.ko || (l.hp >= 1 && !l.thp), by = h * 0.5 + text * 0.7; ribbon(g, word + more, 0, l.tight ? (bare ? p * 0.42 - text * 0.5 : low - by) : low + (bare ? 0 : by), text, d, p * (l.tight ? 1.1 : 1.5)); }
 }

@@ -193,6 +193,12 @@ export interface Grid {
   flat: boolean;
   /** Squares to and from which nobody has LOS (4215), or null when there are none. */
   murk: Uint8Array | null;
+  /** What is Blocking Terrain for the sight lines and areas of Powers of some Tiers only (4726): bit t of a square for Tier t. Null when nothing is. See `walled`. */
+  wards: Uint8Array | null;
+  /** The board of each Tier that has such a wall, once it was asked for. */
+  walls: (Grid | undefined)[];
+  /** On the board of a Tier: its walls, in which no area may begin. */
+  shut?: ReadonlySet<Sq>;
   /** Distinct heights of bodies, ascending. */
   bodies: number[];
   /** Sight-line bits of each square, and cached results, by how many bodies rise above the lower end of the line. */
@@ -227,7 +233,7 @@ export function terrKeyOf(s: Pick<State, 'patches' | 'zones'>): string {
   let a = 0x811c9dc5; let b = 0x1234567; let n = 0;
   const add = (v: number): void => { a = mix(a, v & 0xffff); b = mix(b + 0x9e37, (v * 31) ^ (v >>> 8)); n++; };
   for (const p of s.patches) {
-    add(-1); add((p.type ?? 9) + (p.raze ? 16 : 0)); add(p.addTags ?? 0); add(p.clearTags ?? 0); add(p.elev ?? 99); add(p.cause ?? 0);
+    add(-1); add((p.type ?? 9) + (p.raze ? 16 : 0) + (p.wall ? 32 * p.wall : 0)); add(p.addTags ?? 0); add(p.clearTags ?? 0); add(p.elev ?? 99); add(p.cause ?? 0);
     for (const c of p.cells) add(c);
   }
   for (const z of s.zones) if (shapes(z)) {
@@ -266,7 +272,7 @@ export function grid(s: Pick<State, 'map' | 'terrKey' | 'patches' | 'zones'>): G
 function makeGrid(s: Pick<State, 'map' | 'terrKey' | 'patches' | 'zones'>): Grid {
   const { map } = s; const { w, h } = map; const n = w * h;
   const type = map.type.slice(); const tags = map.tags.slice(); const elev = map.elev.slice();
-  const veil = new Uint8Array(n); const raised = new Int8Array(n); const quiet = quietMask(s.zones, n);
+  let fort: Uint8Array | null = null; const veil = new Uint8Array(n); const raised = new Int8Array(n); const quiet = quietMask(s.zones, n);
   const still = (z: State['zones'][number] | undefined): number => (quiet && z ? wards(z) : 0);
   // What makes a square Difficult, and then, `n` further on, Slippery. Several makers of one square stand in `causes`.
   const cause = new Uint8Array(2 * n); let causes: Map<number, number[]> | null = null;
@@ -285,6 +291,7 @@ function makeGrid(s: Pick<State, 'map' | 'terrKey' | 'patches' | 'zones'>): Grid
     if (p.clearTags) tags[c] &= ~p.clearTags;
     if (p.addTags) tags[c] |= p.addTags;
     if (p.elev !== undefined) { elev[c] = p.elev; if (p.type !== undefined && p.type >= T_IMPASSABLE) raised[c] = p.elev; }
+    if (p.wall) (fort ??= new Uint8Array(n))[c] |= p.wall;
   } }
   let murk: Uint8Array | null = null; let feat = map.feat;
   for (const p of s.patches) if (p.raze) { if (feat === map.feat) feat = map.feat.slice(); for (const c of p.cells) feat[c] = -1; }
@@ -322,7 +329,21 @@ function makeGrid(s: Pick<State, 'map' | 'terrKey' | 'patches' | 'zones'>): Grid
     for (let i = 0; i < n; i++) if (body[i] && elev[i] >= from) a[i] |= body[i] === T_BLOCKING ? SOLID | GIVES : GIVES;
     lk.push(a);
   }
-  return { map, key: s.terrKey, w, h, n, type, tags, elev, feat, low, top, body, hide, ice, cause, causes, murk, flat, bodies, lk, seen: lk.map(() => null), lines: linesFor(w, h), fields: new Map() };
+  return { map, key: s.terrKey, w, h, n, type, tags, elev, feat, low, top, body, hide, ice, cause, causes, murk, wards: fort, walls: [], flat, bodies, lk, seen: lk.map(() => null), lines: linesFor(w, h), fields: new Map() };
+}
+/** '1 2' as bits, for `TerrainPatch.wall`. */
+export const tierBits = (l: string): number => l.split(' ').reduce((m, t) => m | 1 << Number(t), 0);
+/** The board as the sight lines and areas of a Power of this Tier find it: what is a wall for them alone is Blocking Terrain there. For nothing else: its `type` stays what it is. */
+export function walled(g: Grid, tier: number): Grid {
+  const m = g.wards;
+  if (m === null || tier < 0) return g;
+  const hit = g.walls[tier];
+  if (hit) return hit;
+  const on: Sq[] = [];
+  for (let i = 0; i < g.n; i++) if (m[i] >> tier & 1) on.push(i);
+  // Tiers with the same walls share one board.
+  const same = g.walls.find((x, t) => x && m.every((k) => (k >> t & 1) === (k >> tier & 1)));
+  return (g.walls[tier] = !on.length ? g : same ?? { ...g, wards: null, walls: [], shut: new Set(on), lk: g.lk.map((l) => { const a = l.slice(); for (const c of on) a[c] |= SOLID | GIVES; return a; }), seen: g.lk.map(() => null) });
 }
 /** A Grid for a bare map, for setup and tests. */
 export const gridOf = (map: MapData): Grid => grid({ map, terrKey: '', patches: [], zones: [] });
@@ -897,7 +918,7 @@ export interface ForcedRun extends LineDir {
   over: Sq;
 }
 /** Whoever is moved. With `z` above the surface it is in the air: it stays at that height, meets only what reaches it, and does not fall over an edge (4289, 11946). */
-export interface Forced extends Spot { u: Uid; z: number; ease: Ease }
+export interface Forced extends Spot { u: Uid; z: number; ease: Ease; /** It stops short of such a place, which is no Collision (6590). */ short?: (sq: Sq, z: number) => boolean }
 
 /** What the last call of `carry` found: the combatant struck, the height after the step, and whether a surface or the air still holds the footprint. */
 const C = { hit: -1, z: 0, held: false };
@@ -956,6 +977,7 @@ export function forcedRun(g: Grid, o: Occ, t: Forced, dir: number, max: Half, sr
     if (to < 0) return end('edge');
     if (src) { const f = farther(w, src, at, to, t.sz); if (away ? f <= 0 : f >= 0) return end('done'); }
     const b = shut(g, o, t, at, to, dir, z, air);
+    if (t.short?.(to, C.z)) return end('done');
     if (b) return end(b, C.hit);
     if (!C.held) return end('drop', -1, to);
     const c = !air && hard(g, to, t.sz, t.ease) ? base * 2 : base;
@@ -997,6 +1019,7 @@ export function forcedWays(g: Grid, o: Occ, t: Forced, src: Spot, max: Half, awa
       if (p.cost + base > max) continue;
       if (to < 0) { if (why === 'done') why = 'edge'; continue; }
       const b = shut(g, o, t, p.at, to, dir, p.z, air); const x = C.hit;
+      if (t.short?.(to, C.z)) continue;
       if (b) { if (p.bent && dir === p.dir && (b === 'terrain' || b === 'unit')) end(b, dir, x); if (why !== 'terrain' && why !== 'unit' && (why === 'done' || b === 'terrain' || b === 'unit')) { why = b; hit = x; } continue; }
       if (!C.held) { on = true; if (bent) end('drop', dir, -1, to); continue; }
       const cost = p.cost + (!air && hard(g, to, t.sz, t.ease) ? base * 2 : base); const z = C.z;

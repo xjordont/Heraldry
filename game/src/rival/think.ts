@@ -1,6 +1,6 @@
 // The planner: what the rival does with a question. It knows one side's view and a seed of its own. For what it cannot see it deals itself plausible
 // secrets, and dice of its own, and plays its best plans out on copies of the battle: to the end of the activation, through the reply, and through the
-// Monster Phase, as far as its level looks. Every plan meets the same dice, and the work is counted in answers, never in time.
+// Monster Phase, as far as its level looks. Every plan meets the same dice, and the work is counted in positions, never in time.
 import { cloneState } from '../engine/clone.ts';
 import { advance } from '../engine/index.ts';
 import * as legal from '../engine/legal.ts';
@@ -28,22 +28,25 @@ const calm = picker(1);
 
 class Search {
   readonly s: State; readonly q: Ask; readonly side: Side; readonly k: Skill; readonly seed: number;
+  /** Positions that have been judged: an activation planned from one, or one scored at the end. Nearly all of the time goes there. */
   nodes = 0;
   private worlds: State[] = [];
   constructor(s: State, q: Ask, k: Skill, seed: number) { this.s = s; this.q = q; this.side = q.side; this.k = k; this.seed = seed; }
   world(i: number): State { return (this.worlds[i] ??= sampleState(this.s, (this.seed ^ Math.imul(i + 1, 0x9e3779b1) ^ Math.imul(this.q.n, 0x85ebca6b)) >>> 0)); }
+  private quick: BotOpts = { fast: true, dull: new Map() };
   private habits = new Map<string, ActionDecl>();
   /** What the scripted player would do. The copies often come to the same position, and then it has been thought of already. */
   private habit(t: State, q: Ask): Decision {
-    if (q.point !== 'act') return scripted(t, q, calm, { fast: true });
+    if (q.point !== 'act') return scripted(t, q, calm, this.quick);
     const k = digest(t), was = this.habits.get(k);
     if (was) { const d = { n: q.n, act: was }; if (legal.check(t, d) === null) return d; }
-    const d = scripted(t, q, calm, { fast: true });
+    this.nodes++;
+    const d = scripted(t, q, calm, this.quick);
     if (d.act) this.habits.set(k, d.act);
     return d;
   }
   /** One answer on a copy that is ours. */
-  private go(t: State, d: Decision): void { this.nodes++; advance(t, d); }
+  private go(t: State, d: Decision): void { advance(t, d); }
   /** Takes the steps of a plan, with whatever is asked in between answered by habit. A step that has become impossible ends it. */
   private walk(t: State, acts: readonly Decision[], me: Uid): void {
     for (const d of acts) {
@@ -73,7 +76,7 @@ class Search {
     }
   }
   /** How a copy looks to us at the horizon, in hundredths. */
-  private value(t: State): number { return t.opts.mode !== 'pve' && t.parties[1] ? 100 * chance(t, this.side) : t.over ? (t.over.winner === this.side ? 100 : 0) : 50 + standing(t, this.side) * 0.5; }
+  private value(t: State): number { this.nodes++; return t.opts.mode !== 'pve' && t.parties[1] ? 100 * chance(t, this.side) : t.over ? (t.over.winner === this.side ? 100 : 0) : 50 + standing(t, this.side) * 0.5; }
   /**
    * Sequences of actions, by what the first look at each position says. What comes after an action is judged by how much worse it is than the best that
    * could follow, so the dice of the copy have no say. Two ways to the same position are one plan.
@@ -90,6 +93,7 @@ class Search {
         const key = digest(t);
         if (seen.has(key)) { out.splice(out.indexOf(p), 1); continue; }
         seen.add(key);
+        this.nodes++;
         const steps = new Turn(look(t, this.side), t.units[me], 4).steps(legal.actions(t, me)), top = steps[0]?.v ?? 0;
         for (const y of steps.slice(1, 4)) { let a: ActionDecl | null = null; try { a = y.make(); } catch { continue; } if (a && legal.check(t, { n: t.ask.n, act: a }) === null) next.push({ acts: [...p.acts, { n: 0, act: a }], why: `${p.why}, then ${y.why}`, est: p.est + y.v - top, sum: 0, n: 0 }); }
       }
@@ -105,19 +109,21 @@ class Search {
     this.on(t, me >= 0 ? me : this.q.point === 'activate' ? t.active : -1, far, this.q.point !== 'act' && this.q.point !== 'activate');
     p.sum += this.value(t); p.n++;
   }
-  /** Tests plans side by side, and drops the worse half as it goes. */
+  /** Plays plans out side by side, each against the same dice. The worse half is dropped after every second sample, and more of them when the budget runs low. */
   sift(l: Plan[], far = this.k.look): Plan[] {
-    let live = l.slice(), i = 0;
     // What is expected of a plan before it is played: the average of all, and what the first look says about the difference.
-    let base = 0;
-    const worth = (p: Plan): number => (p.sum + MIX.n * (base + MIX.est * Math.max(-12, p.est))) / (p.n + MIX.n);
-    while (i < this.k.samples) {
-      const to = Math.min(this.k.samples, i + 2);
-      for (; i < to; i++) for (const p of live) this.test(p, i, far);
-      let sum = 0, n = 0; for (const p of l) { sum += p.sum - p.n * MIX.est * Math.max(-12, p.est); n += p.n; } base = sum / Math.max(1, n);
-      live.sort((a, b) => worth(b) - worth(a));
-      if (live.length > 2 && i < this.k.samples) live = live.slice(0, Math.max(2, Math.ceil(live.length / 2)));
-      if (this.nodes >= this.k.nodes) break;
+    let base = 0, live = l.slice(), tests = 0;
+    const from = this.nodes, est = (p: Plan): number => MIX.est * Math.max(-12, p.est), worth = (p: Plan): number => (p.sum + MIX.n * (base + est(p))) / (p.n + MIX.n);
+    for (let i = 0; i < this.k.samples; i++) {
+      for (const p of live) { this.test(p, i, far); tests++; }
+      let sum = 0, n = 0;
+      for (const p of l) { sum += p.sum - p.n * est(p); n += p.n; }
+      base = sum / Math.max(1, n);
+      live.sort((x, y) => worth(y) - worth(x) || y.est - x.est);
+      const can = Math.floor((this.k.nodes - this.nodes) / Math.max(1, (this.nodes - from) / tests));
+      if (can < 2) break;
+      if (i % 2 && live.length > 2) live = live.slice(0, Math.max(2, Math.ceil(live.length / 2)));
+      if (live.length > can) live = live.slice(0, can);
     }
     return live;
   }
@@ -155,9 +161,10 @@ function act(x: Search, s: State, m: Mind): Plan | null {
   const l = look(s, q.side), steps = new Turn(l, u, k.squares).steps(legal.actions(s, u.id)), plans: Plan[] = [], seen = new Set<string>(), want = Math.max(1, k.plans);
   if (k.noise) { for (const y of steps) if (!y.why.startsWith('leave')) y.v += k.noise * slip(m.seed, q.n, y.why); steps.sort((a, b) => b.v - a.v); }
   const made = (t: State, y: Step): Decision | null => { let a: ActionDecl | null = null; try { a = y.make(); } catch { return null; } const d = a && { n: t.ask!.n, act: a }; return d && legal.check(t, d) === null ? d : null; };
-  // To stop here and keep the AP is always looked at.
+  // To stop here and keep the AP is always looked at, and so is taking what lies at hand: from close by, treasure looks nearly as good as treasure in the pack.
+  const must = new Set(['end', steps.find((y) => /^(take|use) /.test(y.why))?.why]);
   for (const y of steps) {
-    if (plans.length >= want + 2 && y.why !== 'end') continue;
+    if (plans.length >= want + 2 && !must.has(y.why)) continue;
     const d = made(s, y), key = d && JSON.stringify(d.act);
     if (!d || seen.has(key!)) continue;
     seen.add(key!); plans.push({ acts: [d], why: y.why, est: y.v + fancy(l, u, m.way ?? null, d.act!), sum: 0, n: 0 });
@@ -166,8 +173,8 @@ function act(x: Search, s: State, m: Mind): Plan | null {
   plans.sort((a, b) => b.est - a.est);
   const top = plans[0].est; for (const p of plans) p.est = Math.max(-40, p.est - top);
   if (!k.plans || plans.length < 2) return plans[0];
-  const all = k.beam ? x.widen(plans, u.id) : plans, some = all.slice(0, want), stop = all.find((p) => p.why === 'end');
-  if (stop && !some.includes(stop)) some.push(stop);
+  const all = k.beam ? x.widen(plans, u.id) : plans, some = all.slice(0, want).filter((p, i) => i < 3 || p.est > -14), stop = all.filter((p) => must.has(p.why));
+  for (const p of stop) if (!some.includes(p)) some.push(p);
   const best = x.sift(some);
   tell(m, some);
   return best[0];

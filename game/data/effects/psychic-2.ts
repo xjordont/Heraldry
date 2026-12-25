@@ -2,6 +2,8 @@
 import type { EffectFile, Op, PowerSpec, RuleSpec, TargetSpec } from '../../src/engine/types.ts';
 
 const P = 'pow.psychic.';
+/** Mind Control: the next voluntary movement, in the next activation of this round (7388). */
+const HELD = 'fx.psychic-2.mind-control';
 type Printed = Omit<PowerSpec, 'id'>;
 const one = (range: number, who: 'any' | 'ally' | 'allyOrSelf' = 'any'): TargetSpec[] => [{ t: 'unit', who, range }];
 const square = (side: number, range: number, hits: 'enemy' | 'any' = 'enemy'): TargetSpec[] => [{ t: 'area', shape: { rect: [side, side] }, range, hits }];
@@ -62,7 +64,7 @@ const specs: Record<string, Printed> = {
       then: boss('Mind Control'),
       else: [{
         op: 'if', if: '!((tgt.hero || tgt.hireling || tgt.summon && ally(self, tgt)) && tgt.ap <= 0)',
-        then: [{ op: 'check', who: 't0', ab: 'SPI', fail: [give('tgt', { name: 'Mind Control', mods: [{ q: 'steer', v: 'path', once: 'next' }] }, { until: 'nextActEnd', if: '!tgt.acted && !tgt.acting' })] }],
+        then: [{ op: 'check', who: 't0', ab: 'SPI', fail: [{ op: 'grant', to: 'tgt', rule: HELD, until: 'nextActEnd', if: '!tgt.acted && !tgt.acting' }] }],
       }],
     }],
   },
@@ -84,5 +86,8 @@ const specs: Record<string, Printed> = {
   [`${P}psychic-renewal`]: { target: one(12, 'allyOrSelf'), do: [{ op: 'thp', to: 't0', n: 12 }, { op: 'uncond', to: 't0', c: 'prone' }] },
 };
 const powers = Object.fromEntries(Object.entries(specs).map(([id, p]) => [id, { id, ...p }]));
+const rules: Record<string, RuleSpec> = {
+  [HELD]: { name: 'Mind Control', mods: [{ q: 'steer', v: 'path', once: 'next' }], on: [{ at: 'roundEnd', once: 'next', do: [{ op: 'revoke', to: 'self', rule: HELD }] }] },
+};
 
-export default { batch: 'psychic-2', source: '7306-7424', powers } satisfies EffectFile;
+export default { batch: 'psychic-2', source: '7306-7424', rules, powers } satisfies EffectFile;

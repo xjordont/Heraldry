@@ -127,7 +127,9 @@ describe('audit: universal abilities, first half', () => {
   it('audit sa.immune (7744): of a blow of two types, only the one they are Immune to is lost', () => {
     const flame = rule('Flame', { mods: [{ q: 'dmg', v: 4, type: 'fire', if: 'atk.attack' }] });
     const t = field(['AWW', '.WW'], { W: { m: 'mon.fire-elemental', av: 0 } }, { A: armed('wpn.dagger', { rules: [flame] }, ['qual.w.enchanted-1']) }), hp = t.u('W').hp;
-    t.start('A').dice([4, 2]).act('attack:0', 'W'); expect(hp - t.u('W').hp).toBe(6);
+    // The d6 is its Fire Form, against the attacker (9581).
+    const own = t.u('A').hp;
+    t.start('A').dice([4, 2], [6, 3]).act('attack:0', 'W'); expect([hp - t.u('W').hp, own - t.u('A').hp]).toEqual([6, 3]);
   });
   it('audit sa.incorporeal (7745, 5.1.1): halved after the AV: 5 less 2 is 3, and half of it 1', () => {
     const t = stab(['sa.incorporeal'], { av: 2 }).dice([4, 2]).act('attack:0', 'W'); expect(40 - t.u('W').hp).toBe(1);

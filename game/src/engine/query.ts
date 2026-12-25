@@ -204,7 +204,7 @@ function auras(s: State): AuraRef[] {
   return (x.auras = out);
 }
 /** Set by space.ts, to avoid a cycle. */
-export const SPACE: { near: (s: State, a: Unit, b: Unit, r: Near, los: boolean, area?: boolean, src?: Src | null) => boolean; inZone: (s: State, u: Unit, z: number) => boolean; /** Everyone in it now, by index. */ inside: (s: State, z: number) => Uid[]; /** Is a combatant within so many inches of an object? */ nearObj: (s: State, o: number, u: Unit, r: Near, los: boolean, area?: boolean) => boolean; /** Inches from an object to the nearest of these squares. */ fromObj: (s: State, o: number, cs: readonly number[]) => number; /** Does it hold one of these squares? */ holds: (s: State, z: number, cs: readonly number[]) => boolean; /** Inches from a combatant to the nearest of these squares. */ from: (s: State, u: Unit, cs: readonly number[]) => number } = { near: () => false, nearObj: () => false, fromObj: () => 99, inZone: () => false, inside: () => [], holds: () => false, from: () => 99 };
+export const SPACE: { near: (s: State, a: Unit, b: Unit, r: Near, los: boolean, area?: boolean, src?: Src | null, ent?: string) => boolean; inZone: (s: State, u: Unit, z: number) => boolean; /** Everyone in it now, by index. */ inside: (s: State, z: number) => Uid[]; /** Is a combatant within so many inches of an object? */ nearObj: (s: State, o: number, u: Unit, r: Near, los: boolean, area?: boolean) => boolean; /** Inches from an object to the nearest of these squares. */ fromObj: (s: State, o: number, cs: readonly number[]) => number; /** Does it hold one of these squares? */ holds: (s: State, z: number, cs: readonly number[]) => boolean; /** Inches from a combatant to the nearest of these squares. */ from: (s: State, u: Unit, cs: readonly number[]) => number } = { near: () => false, nearObj: () => false, fromObj: () => 99, inZone: () => false, inside: () => [], holds: () => false, from: () => 99 };
 const NONE: number[] = [];
 const quells = (s: State): number[] => { const x = ix(s); if (!x.quell) { x.quell = NONE; s.zones.forEach((z, i) => { if (z.quell === 'powers') x.quell = [...x.quell!, i]; }); } return x.quell; };
 /** Does this combatant stand where the effects of Powers are suppressed (5813)? */
@@ -257,7 +257,7 @@ const auraReaches = (s: State, ref: AuraRef, u: Unit): boolean => {
   if (!relates(s, ref.a.who, h, u)) return false;
   if (quells(s).length && ofPower(ref.en) && (quelled(s, u) || quelled(s, h))) return false;
   const c: ECtx = { s, self: u.id, tgt: u.id, by: h.id, own: h.id, it: -1, src: null, v: ref.en.inst?.v };
-  if (h.id !== u.id && !SPACE.near(s, h, u, nearness(ref.a.r(c)), ref.a.los, ref.a.area)) return false;
+  if (h.id !== u.id && !SPACE.near(s, h, u, nearness(ref.a.r(c)), ref.a.los, ref.a.area, null, ref.a.rule.ent)) return false;
   return !ref.a.if || !!ref.a.if(c);
 };
 
@@ -290,7 +290,7 @@ const PER_WEAPON = new Set<QKey>(['sightFree', 'ignoreImmune', 'rerollLow', 'sur
 /** Keys that describe one Check: when it is made with a weapon (Trip, Entangle, and what a weapon asks for), a rule on another weapon keeps silent. */
 const OF_CHECKS: ReadonlySet<QKey> = new Set<QKey>([...CHECKS, 'checkDis', 'castDis']);
 /** Keys that hold their owner back whoever sets them. Everything else from an ally is a benefit, unless its number says otherwise (see `noBoon`). */
-const BURDEN: ReadonlySet<string> = new Set<QKey>(['dmgDis', 'noAdv', 'noCrit', 'noExplode', 'checkDis', 'castDis', 'defAdv', 'defCrit', 'vulnerable', 'noAct', 'noReact', 'noMove', 'noShift', 'noJump', 'noClimb', 'noHeal', 'noPower', 'noAttack', 'noHide', 'noUse', 'noGain', 'noBoon', 'noContest', 'noCover', 'speedMax', 'speedHalve', 'handsMax', 'noShield', 'attackMax', 'rangeMax', 'sight', 'noAiSteps', 'gearOff', 'shun', 'leash', 'barred', 'noTeleport', 'allDifficult', 'noRise', 'steer']);
+const BURDEN: ReadonlySet<string> = new Set<QKey>(['dmgDis', 'noAdv', 'noCrit', 'noExplode', 'checkDis', 'castDis', 'defAdv', 'defCrit', 'vulnerable', 'noAct', 'noReact', 'noMove', 'noShift', 'noJump', 'noClimb', 'noHeal', 'noPower', 'noAttack', 'noHide', 'noUse', 'noGain', 'noBoon', 'noContest', 'noCover', 'speedMax', 'speedHalve', 'handsMax', 'noShield', 'attackMax', 'rangeMax', 'sight', 'noAiSteps', 'gearOff', 'shun', 'leash', 'barred', 'noPast', 'noRaze', 'noTeleport', 'allDifficult', 'noRise', 'steer']);
 /** What no enemy effect does to a Boss: it pays the penalty of 10165 instead (`shake`). A Speed that only drops, and attacks that are only limited, still count. */
 const CURBS: ReadonlySet<QKey> = new Set<QKey>(['noAct', 'noMove', 'noAttack', 'speedMax', 'priority', 'steer']);
 const curbs = (m: CMod): boolean => (m.q === 'speedMax' ? !m.if && Number(m.raw) === 0 : m.q === 'noAttack' ? !m.if : CURBS.has(m.q));
@@ -404,16 +404,17 @@ export function sum(s: State, q: QKey | readonly QKey[], id: Uid, c: QCtx = {}, 
   const xs = typeof q === 'string' ? mods(s, q, id, c) : q.flatMap((k) => mods(s, k, id, c));
   if (!xs.length) return 0;
   if (used) for (const a of xs) if (a.m.once) used.push(a);
-  let total = 0, hi = 0, lo = 0, eq = 0, hiP: Part | null = null, loP: Part | null = null;
+  let total = 0, hi = 0, lo = 0, eq = 0, less = 0, hiP: Part | null = null, loP: Part | null = null;
   for (const a of xs) {
     const n = amount(a);
     if (!n) continue;
     const p = { n, why: a.en.r.name, ent: a.en.r.ent };
-    if (!a.en.item || a.m.stack === 'none') { total += n; parts?.push(p); } else if (q === 'av' && a.en.item === 1) { eq += n; parts?.push(p); } else if (n > 0) { if (n > hi) { hi = n; hiP = p; } } else if (n < lo) { lo = n; loP = p; }
+    if (!a.en.item || a.m.stack === 'none') { total += n; parts?.push(p); } else if (q === 'av' && a.en.item === 1) { if (n > 0) eq += n; else less += n; parts?.push(p); } else if (n > 0) { if (n > hi) { hi = n; hiP = p; } } else if (n < lo) { lo = n; loP = p; }
   }
   if (q === 'av') { if (hi > eq) { total += hi; if (hiP) parts?.push(hiP); } else total += eq; } else { total += hi + eq; if (hiP) parts?.push(hiP); }
   if (loP) parts?.push(loP);
-  return total + lo;
+  // A malus from gear takes away from the best bonus too: it is none of the bonuses of which only one counts.
+  return total + lo + less;
 }
 export function flag(s: State, q: QKey, id: Uid, c: QCtx = {}): boolean {
   for (const a of mods(s, q, id, c)) if (a.m.v === null || amount(a)) return true;

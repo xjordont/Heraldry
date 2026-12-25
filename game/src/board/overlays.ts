@@ -80,7 +80,7 @@ const MAKE: Makers = {
     return { under(p) {
       fills.forEach((f, i) => fill(p, f, i % 2 ? 'reach2' : 'reach'));
       rims.forEach((r, i) => (i === rims.length - 1 ? line(p, r, 2) : line(p, r, 1.3, { dash: [5, 3], halo: 1 })));
-      if (p.S / p.d >= 40) p.px((q) => { const { g } = p; g.font = `600 ${Math.max(10 * p.d, p.S * 0.2).toFixed(1)}px ${LABEL}`; g.textAlign = 'right'; g.textBaseline = 'alphabetic'; for (const s of all) if (d.cost[s] > 0) haloText(g, inches(d.cost[s]), q((s % w) + 0.94), q(((s / w) | 0) + 0.92), 1.5 * p.d); });
+      if (p.S / p.d >= 40) p.px((q) => { const { g } = p, taken = p.all(); g.font = `600 ${Math.max(11 * p.d, p.S * 0.23).toFixed(1)}px ${LABEL}`; g.textAlign = 'right'; g.textBaseline = 'alphabetic'; for (const s of all) { const x = s % w, y = (s / w) | 0; if (d.cost[s] > 0 && !taken.some((a) => Math.abs(a.x - x - 0.5) < a.r + 0.4 && Math.abs(a.y - y - 0.5) < a.r + 0.4)) haloText(g, inches(d.cost[s]), q(x + 0.88), q(y + 0.86), 1.8 * p.d); } });
       if (d.label && all.length) { const [x, y] = topOf(all, w); slip(p, d.label, x, y); }
     } };
   },

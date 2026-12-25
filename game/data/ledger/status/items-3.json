@@ -1,0 +1,340 @@
+[
+  {
+    "id": "itm.whisper",
+    "status": "audited",
+    "tests": [
+      "itm.whisper (4795): 2 damage and 2 AV ignored only if Hidden at the attack",
+      "itm.whisper (4795): a melee attack against a Sleeping target ignores all AV",
+      "tests/unit/audit-items-3.test.ts#itm.whisper (4795): the second attack, no longer Hidden, has neither benefit"
+    ],
+    "implementedBy": "items-3 author",
+    "auditedBy": "items-3 auditor",
+    "auditedHash": "f5eb7dce18a4265b"
+  },
+  {
+    "id": "itm.the-world-breaker",
+    "status": "audited",
+    "tests": [
+      "itm.the-world-breaker (4796): 1 AP destroys the segment beside the user, and leaves Difficult Terrain",
+      "itm.the-world-breaker (4796): a whole terrain piece, or a door, becomes Difficult Terrain",
+      "tests/unit/audit-items-3.test.ts#itm.the-world-breaker (4796): not without 1 AP, not beyond melee distance, and only one piece"
+    ],
+    "implementedBy": "items-3 author",
+    "auditedBy": "items-3 auditor",
+    "auditedHash": "542ffc77bd4250a8"
+  },
+  {
+    "id": "itm.the-returning-spear-of-salttide",
+    "status": "audited",
+    "tests": [
+      "itm.the-returning-spear-of-salttide (4797): returns, once in an activation, and ignores Cover when thrown only",
+      "itm.the-returning-spear-of-salttide (4797): a Total Miss does not lose it, and LOS is still needed",
+      "tests/unit/audit-items-3.test.ts#itm.the-returning-spear-of-salttide (4797): after the throw it still strikes in melee, and Cover is ignored only by the throw"
+    ],
+    "implementedBy": "items-3 author",
+    "ruling": "Ignoring Cover (R-219) keeps the Cover of Darkness and the Line of Sight rule for Cover Terrain.",
+    "auditedBy": "items-3 auditor",
+    "auditedHash": "37a1c8fb16e25094"
+  },
+  {
+    "id": "itm.maelthorns-chain",
+    "status": "audited",
+    "tests": [
+      "itm.maelthorns-chain (4798): Immobilized by its Entangle burns for 2d6 at the end of the round, once, and cannot hide",
+      "itm.maelthorns-chain (4798): Immobilized by anything else does not burn",
+      "tests/unit/audit-items-3.test.ts#itm.maelthorns-chain (4798): the ban ends with the hold, at the start of the holder's next activation",
+      "tests/unit/audit-items-3.test.ts#itm.maelthorns-chain (4798): a failed Entangle neither burns nor bans"
+    ],
+    "implementedBy": "items-3 author",
+    "ruling": "The fire damage comes once, at the end of the round in which the chain Immobilized the target. The ban on Hidden and Invisible lasts while that hold does (until the start of the holder next activation).",
+    "auditedBy": "items-3 auditor",
+    "auditedHash": "6f0d67e5d8885122"
+  },
+  {
+    "id": "itm.the-hollow-crowns-edge",
+    "status": "audited",
+    "tests": [
+      "itm.the-hollow-crowns-edge (4799): stays at 1 HP and loses all AP, once a round, only with AP left",
+      "tests/unit/audit-items-3.test.ts#itm.the-hollow-crowns-edge (4799): HP loss counts as well as damage, and a blow that leaves 1 HP uses nothing"
+    ],
+    "implementedBy": "items-3 author",
+    "auditedBy": "items-3 auditor",
+    "auditedHash": "9b32eefb546b6e86"
+  },
+  {
+    "id": "itm.void-weaver",
+    "status": "audited",
+    "tests": [
+      "itm.void-weaver (4800): Arcane Spells cost 1 less NRG, and no other Spell does",
+      "itm.void-weaver (4800): pays 1 less for Arcane Dart, and may reroll one natural 1 on the Casting Check",
+      "tests/unit/audit-items-3.test.ts#itm.void-weaver (4800): a cost of 1 NRG stays 1, and a Psychic natural 1 is not rerolled"
+    ],
+    "implementedBy": "items-3 author",
+    "ruling": "Arcane Spells are Arcane Powers and Arcane scrolls (R-127 for the reroll).",
+    "auditedBy": "items-3 auditor",
+    "auditedHash": "3205aca23adf4af4"
+  },
+  {
+    "id": "itm.the-sevenfold-star",
+    "status": "audited",
+    "tests": [
+      "itm.the-sevenfold-star (4801): Range 12\", returns, once in an activation",
+      "itm.the-sevenfold-star (4801): a Critical Hit deals 1d6 arcane to up to two other enemies within 3\" of the target",
+      "tests/unit/audit-items-3.test.ts#itm.the-sevenfold-star (4801): the burst comes also when the Critical Hit defeats and removes the target",
+      "tests/unit/audit-items-3.test.ts#itm.the-sevenfold-star (4801): no burst without a Critical Hit",
+      "tests/unit/audit-items-3.test.ts#itm.the-sevenfold-star (4801): round a Large target the 3\" run from its nearest side, whether it survives or is removed",
+      "tests/unit/audit-items-3.test.ts#itm.the-sevenfold-star (4801): 3.5\" is too far, two at most, and each has a roll of their own after a killing blow",
+      "tests/unit/audit-items-3.test.ts#itm.the-sevenfold-star (4801): a melee Critical Hit bursts too, but none against Adamant Sentinel Plate",
+      "tests/unit/audit-items-3.test.ts#itm.the-sevenfold-star (4801): a thrown Total Miss does not lose it"
+    ],
+    "implementedBy": "items-3 author",
+    "note": "Corrected by the auditor: the 1d6 arcane damage did not come when the Critical Hit defeated and removed the target, because the distance was measured to somebody no longer on the board.",
+    "auditedBy": "items-3 closer",
+    "auditedHash": "cc857951b7b317c6"
+  },
+  {
+    "id": "itm.sunforged-full-plate",
+    "status": "audited",
+    "tests": [
+      "itm.sunforged-full-plate (4807): Resistant to fire and holy, a Light Source of 4\", and no Hidden for enemies within it",
+      "tests/unit/audit-items-3.test.ts#itm.sunforged-full-plate (4807): the edge of the Aura is 4\", and only Hidden is named, not Invisible"
+    ],
+    "implementedBy": "items-3 author",
+    "auditedBy": "items-3 auditor",
+    "auditedHash": "ce5f6ebfc4ac72fc"
+  },
+  {
+    "id": "itm.frostheart-full-plate",
+    "status": "audited",
+    "tests": [
+      "itm.frostheart-full-plate (4808): Resistant to ice, Ice Glide, and a melee attacker becomes Slowed, unless a Total Miss",
+      "tests/unit/audit-items-3.test.ts#itm.frostheart-full-plate (4808): a Dodged melee attack still Slows, and a ranged one does not"
+    ],
+    "implementedBy": "items-3 author",
+    "auditedBy": "items-3 auditor",
+    "auditedHash": "497154716c3784f0"
+  },
+  {
+    "id": "itm.thunderlord-plate",
+    "status": "audited",
+    "tests": [
+      "itm.thunderlord-plate (4809): Resistant to lightning and arcane, never Silenced, and no Power moves the wearer",
+      "tests/unit/audit-items-3.test.ts#itm.thunderlord-plate (4809): a real Power does not Push the wearer, and the Push action does"
+    ],
+    "implementedBy": "items-3 author",
+    "ruling": "\"Powers\" includes the Powers that scrolls cast.",
+    "auditedBy": "items-3 auditor",
+    "auditedHash": "c31a32edb7535006"
+  },
+  {
+    "id": "itm.nightshroud-armour",
+    "status": "audited",
+    "tests": [
+      "itm.nightshroud-armour (4810): in Darkness, Hide distance 0\", +2 AV, and a Shift of 2\"",
+      "tests/unit/audit-items-3.test.ts#itm.nightshroud-armour (4810): it is no metal armour, and a light takes its benefits away"
+    ],
+    "implementedBy": "items-3 author",
+    "auditedBy": "items-3 auditor",
+    "auditedHash": "ae08264c4ee4cbc0"
+  },
+  {
+    "id": "itm.saints-chain-of-glory",
+    "status": "audited",
+    "tests": [
+      "itm.saints-chain-of-glory (4811): Resistant to holy, never Cursed, and an Undead's first damage each round is 0",
+      "tests/unit/audit-items-3.test.ts#itm.saints-chain-of-glory (4811): a blow that the AV stops entirely does not use up the round's reduction"
+    ],
+    "implementedBy": "items-3 author",
+    "auditedBy": "items-3 auditor",
+    "auditedHash": "1801200634ba696c"
+  },
+  {
+    "id": "itm.archsage-vestments",
+    "status": "audited",
+    "tests": [
+      "itm.archsage-vestments (4812): +2 to Casting Checks, Resistant to Powers, and +2 to resist enemy Powers",
+      "tests/unit/audit-items-3.test.ts#itm.archsage-vestments (4812): +2 on the Check that an enemy Power asks for, and nothing on a Dodge (R-130)",
+      "tests/unit/audit-items-3.test.ts#itm.archsage-vestments (4812): a Casting Check has +2 once, also when an enemy is the target",
+      "tests/unit/audit-items-3.test.ts#itm.archsage-vestments (4812): +2 against an enemy's scroll, nothing against a Special Ability"
+    ],
+    "implementedBy": "items-3 author",
+    "ruling": "\"Powers\" includes the Powers that scrolls cast.",
+    "note": "Corrected by the auditor: a Dodge against a Power had +2, against R-130.",
+    "auditedBy": "items-3 closer",
+    "auditedHash": "70e1463554bfcf6d"
+  },
+  {
+    "id": "itm.adamant-sentinel-plate",
+    "status": "audited",
+    "tests": [
+      "itm.adamant-sentinel-plate (4813): Resistant to blunt, and no Critical Hit against the wearer",
+      "tests/unit/audit-items-3.test.ts#itm.adamant-sentinel-plate (4813): a ranged attack is no Critical Hit either"
+    ],
+    "implementedBy": "items-3 author",
+    "ruling": "No Critical Hit bonus damage takes away the exploding dice too, as the Adamantine material is read.",
+    "auditedBy": "items-3 auditor",
+    "auditedHash": "98bd7fc813fba99e"
+  },
+  {
+    "id": "itm.hawkflight-harness",
+    "status": "audited",
+    "tests": [
+      "itm.hawkflight-harness (4814): Fly 12\", and Immune to Prone",
+      "tests/unit/audit-items-3.test.ts#itm.hawkflight-harness (4814): an effect does not make the wearer Prone"
+    ],
+    "implementedBy": "items-3 author",
+    "auditedBy": "items-3 auditor",
+    "auditedHash": "9b219ddd33b38db4"
+  },
+  {
+    "id": "itm.dragonlord-bulwark",
+    "status": "audited",
+    "tests": [
+      "itm.dragonlord-bulwark (4815): Block against fire, ice, and acid, and Resistant to them while Blocking",
+      "tests/unit/audit-items-3.test.ts#itm.dragonlord-bulwark (4815): of two holders, only the one who Blocks is Resistant"
+    ],
+    "implementedBy": "items-3 author",
+    "auditedBy": "items-3 auditor",
+    "auditedHash": "56d4ea466f59f9c6"
+  },
+  {
+    "id": "itm.glory-aegis",
+    "status": "audited",
+    "tests": [
+      "itm.glory-aegis (4816): Block against holy, and Resistant to holy while Blocking",
+      "tests/unit/audit-items-3.test.ts#itm.glory-aegis (4816), itm.stormkeepers-wall (4817): the Block lasts for one source"
+    ],
+    "implementedBy": "items-3 author",
+    "auditedBy": "items-3 auditor",
+    "auditedHash": "3c37f8c3458575b1"
+  },
+  {
+    "id": "itm.stormkeepers-wall",
+    "status": "audited",
+    "tests": [
+      "itm.stormkeepers-wall (4817): Block against lightning and arcane, and Resistant while Blocking",
+      "tests/unit/audit-items-3.test.ts#itm.glory-aegis (4816), itm.stormkeepers-wall (4817): the Block lasts for one source"
+    ],
+    "implementedBy": "items-3 author",
+    "auditedBy": "items-3 auditor",
+    "auditedHash": "88b5452253625cd7"
+  },
+  {
+    "id": "itm.cloak-of-infinite-night",
+    "status": "audited",
+    "tests": [
+      "itm.cloak-of-infinite-night (4818): +1 AV, Hide distance 0\" in Darkness, and only the adjacent may Spot",
+      "tests/unit/audit-items-3.test.ts#itm.cloak-of-infinite-night (4818): the Spot action itself, in Darkness and out of it"
+    ],
+    "implementedBy": "items-3 author",
+    "auditedBy": "items-3 auditor",
+    "auditedHash": "4a0870d2eb07beba"
+  },
+  {
+    "id": "itm.adamantine-wall",
+    "status": "audited",
+    "tests": [
+      "itm.adamantine-wall (4819): no Critical Hit while Blocking, and one without",
+      "tests/unit/audit-items-3.test.ts#itm.adamantine-wall (4819): the next attack, not Blocked, is a Critical Hit again"
+    ],
+    "implementedBy": "items-3 author",
+    "ruling": "No Critical Hit bonus damage takes away the exploding dice too, as the Adamantine material is read.",
+    "auditedBy": "items-3 auditor",
+    "auditedHash": "45458c9971a4d544"
+  },
+  {
+    "id": "itm.sacred-bulwark-of-saints",
+    "status": "tested",
+    "tests": [
+      "itm.sacred-bulwark-of-saints (4820): Block and Resistant against Undead, Fiends, and the Cursed, and nobody else",
+      "itm.sacred-bulwark-of-saints (4820): Advantage to resist their Powers, Special Abilities, and conditions",
+      "tests/unit/audit-items-3.test.ts#itm.sacred-bulwark-of-saints (4820): physical damage meets AV first, and is then halved (R-116)",
+      "tests/unit/audit-items-3.test.ts#itm.sacred-bulwark-of-saints (4820): acid thrown from a flask is no attack, Power, or Special Ability",
+      "tests/unit/audit-items-3.test.ts#itm.sacred-bulwark-of-saints (4820): no Advantage on a Dodge (R-130), and Advantage against a Power and against a condition from an attack",
+      "tests/unit/audit-items-3.test.ts#itm.sacred-bulwark-of-saints (4820): a Cursed wielder has no Advantage on their own Casting Checks, nor on a Check of their own ability",
+      "tests/unit/audit-items-3.test.ts#itm.sacred-bulwark-of-saints (4820): Advantage against a scroll that a Cursed enemy reads, and not when the reader is not Cursed",
+      "tests/unit/audit-items-3.test.ts#itm.sacred-bulwark-of-saints (4820): Advantage against a real Fiend's Terror Aura",
+      "tests/unit/audit-items-3.test.ts#itm.sacred-bulwark-of-saints (4820): Block against an Undead's Power, Resistant only while Blocking, and no Block against the same Power of the living",
+      "tests/unit/audit-items-3.test.ts#itm.sacred-bulwark-of-saints (4820): an ordinary Block against the physical attack of the living gives AV, and no Resistance"
+    ],
+    "implementedBy": "items-3 author",
+    "note": "Corrected by the closer: a Cursed wielder had Advantage on their own Casting Checks and on the Checks of their own abilities, because the wielder counted as the Cursed combatant. Earlier, the first auditor took Advantage away from a Dodge (R-130), gave it against scrolls and against conditions from an attack or an item, and closed Block to thrown potions."
+  },
+  {
+    "id": "itm.mantle-of-the-phoenix",
+    "status": "audited",
+    "tests": [
+      "itm.mantle-of-the-phoenix (4821): +1 AV, Resistant to fire, and 1 HP at the end of each round",
+      "tests/unit/audit-items-3.test.ts#itm.mantle-of-the-phoenix (4821), itm.cloak-of-divine-life (4825), itm.cloak-of-eternity (4826): never above Max HP"
+    ],
+    "implementedBy": "items-3 author",
+    "auditedBy": "items-3 auditor",
+    "auditedHash": "d466df140fa58524"
+  },
+  {
+    "id": "itm.cloak-of-infernal-embers",
+    "status": "audited",
+    "tests": [
+      "itm.cloak-of-infernal-embers (4822): +1 AV, and 4 fire damage to a melee attacker, not on a Total Miss",
+      "tests/unit/audit-items-3.test.ts#itm.cloak-of-infernal-embers (4822): answers a melee attack that was Dodged, each attack anew, and no ranged one"
+    ],
+    "implementedBy": "items-3 author",
+    "auditedBy": "items-3 auditor",
+    "auditedHash": "4bb004a6c74bf8c9"
+  },
+  {
+    "id": "itm.frostcloak-of-immortals",
+    "status": "audited",
+    "tests": [
+      "itm.frostcloak-of-immortals (4823): +1 AV, and 4 ice damage to a melee attacker, not on a Total Miss",
+      "tests/unit/audit-items-3.test.ts#itm.frostcloak-of-immortals (4823): answers a melee attack that was Dodged, each attack anew, and no ranged one"
+    ],
+    "implementedBy": "items-3 author",
+    "auditedBy": "items-3 auditor",
+    "auditedHash": "c3569f2c7a86abb5"
+  },
+  {
+    "id": "itm.mantle-of-the-stormlord",
+    "status": "audited",
+    "tests": [
+      "itm.mantle-of-the-stormlord (4824): +1 AV, and 4 lightning damage to a melee attacker, not on a Total Miss",
+      "tests/unit/audit-items-3.test.ts#itm.mantle-of-the-stormlord (4824): answers a melee attack that was Dodged, each attack anew, and no ranged one"
+    ],
+    "implementedBy": "items-3 author",
+    "auditedBy": "items-3 auditor",
+    "auditedHash": "0a4676c8277974e1"
+  },
+  {
+    "id": "itm.cloak-of-divine-life",
+    "status": "audited",
+    "tests": [
+      "itm.cloak-of-divine-life (4825): +1 AV, and 2 HP at the end of each round",
+      "tests/unit/audit-items-3.test.ts#itm.mantle-of-the-phoenix (4821), itm.cloak-of-divine-life (4825), itm.cloak-of-eternity (4826): never above Max HP"
+    ],
+    "implementedBy": "items-3 author",
+    "auditedBy": "items-3 auditor",
+    "auditedHash": "b31b78f17d569575"
+  },
+  {
+    "id": "itm.cloak-of-eternity",
+    "status": "audited",
+    "tests": [
+      "itm.cloak-of-eternity (4826): +1 AV, +4 Max HP, and 1 HP at the end of each round",
+      "tests/unit/audit-items-3.test.ts#itm.mantle-of-the-phoenix (4821), itm.cloak-of-divine-life (4825), itm.cloak-of-eternity (4826): never above Max HP"
+    ],
+    "implementedBy": "items-3 author",
+    "auditedBy": "items-3 auditor",
+    "auditedHash": "095d8f1924bdd6b8"
+  },
+  {
+    "id": "itm.witchglass-lenses",
+    "status": "audited",
+    "tests": [
+      "itm.witchglass-lenses (4832): ranged weapon attacks ignore Cover within 8\", not farther",
+      "tests/unit/audit-items-3.test.ts#itm.witchglass-lenses (4832): a Power gains nothing from them"
+    ],
+    "implementedBy": "items-3 author",
+    "auditedBy": "items-3 auditor",
+    "auditedHash": "a842d09d1c627008"
+  }
+]

@@ -1,0 +1,871 @@
+[
+ {
+  "id": "mon.blackwater-wight",
+  "status": "audited",
+  "tests": [
+   "mon.blackwater-wight (10089): 60 HP, AV ",
+   "tests/unit/audit-monsters-14.test.ts#audit mon.blackwater-wight (10089): the whole profile"
+  ],
+  "implementedBy": "monsters-14 author",
+  "auditedBy": "audit-monsters-14",
+  "auditedHash": "b297d916bcbc83fa"
+ },
+ {
+  "id": "mon.blackwater-wight.grave-tide",
+  "status": "audited",
+  "tests": [
+   "mon.blackwater-wight.grave-tide (10098):",
+   "tests/unit/audit-monsters-14.test.ts#audit mon.blackwater-wight.grave-tide (10098): once for each Wight, not once for all, and within 4\" of them, diagonals measured"
+  ],
+  "implementedBy": "monsters-14 author",
+  "auditedBy": "audit-monsters-14",
+  "auditedHash": "57ab32c5ec496e78"
+ },
+ {
+  "id": "mon.blackwater-wight.drowned-blade",
+  "status": "audited",
+  "tests": [
+   "mon.blackwater-wight.drowned-blade (1010",
+   "tests/unit/audit-monsters-14.test.ts#audit mon.blackwater-wight.drowned-blade (10101): two Wights both count, healing stops at the new maximum, and AV is no help"
+  ],
+  "implementedBy": "monsters-14 author",
+  "auditedBy": "audit-monsters-14",
+  "auditedHash": "9a0db44737c7ff12"
+ },
+ {
+  "id": "mon.blackwater-wight.swim",
+  "status": "audited",
+  "tests": [
+   "mon.blackwater-wight.swim (10104): a Swi",
+   "tests/unit/audit-monsters-14.test.ts#audit mon.blackwater-wight.swim (10104) and mon.blackwater-wight.amphibious (10106): 5\" of Deep Water, then a blow from it without Disadvantage"
+  ],
+  "implementedBy": "monsters-14 author",
+  "auditedBy": "audit-monsters-14",
+  "auditedHash": "e609bf42aed41c0e"
+ },
+ {
+  "id": "mon.blackwater-wight.undead",
+  "status": "audited",
+  "tests": [
+   "mon.blackwater-wight.undead (10105): Imm",
+   "tests/unit/audit-monsters-14.test.ts#audit mon.blackwater-wight.undead (10105), resistant (10107), immune (10108), vulnerable (10109): 5 necrotic or ice is 2, poison 0, and holy 10"
+  ],
+  "implementedBy": "monsters-14 author",
+  "auditedBy": "audit-monsters-14",
+  "auditedHash": "917bfa0f37095515"
+ },
+ {
+  "id": "mon.blackwater-wight.amphibious",
+  "status": "audited",
+  "tests": [
+   "mon.blackwater-wight.amphibious (10106):",
+   "tests/unit/audit-monsters-14.test.ts#audit mon.blackwater-wight.swim (10104) and mon.blackwater-wight.amphibious (10106): 5\" of Deep Water, then a blow from it without Disadvantage"
+  ],
+  "implementedBy": "monsters-14 author",
+  "auditedBy": "audit-monsters-14",
+  "auditedHash": "aa18efd85fef4678"
+ },
+ {
+  "id": "mon.blackwater-wight.resistant",
+  "status": "audited",
+  "tests": [
+   "mon.blackwater-wight.resistant (10107): ",
+   "tests/unit/audit-monsters-14.test.ts#audit mon.blackwater-wight.undead (10105), resistant (10107), immune (10108), vulnerable (10109): 5 necrotic or ice is 2, poison 0, and holy 10"
+  ],
+  "implementedBy": "monsters-14 author",
+  "auditedBy": "audit-monsters-14",
+  "auditedHash": "22148fffdef2a4ad"
+ },
+ {
+  "id": "mon.blackwater-wight.immune",
+  "status": "audited",
+  "tests": [
+   "mon.blackwater-wight.immune (10108): no ",
+   "tests/unit/audit-monsters-14.test.ts#audit mon.blackwater-wight.undead (10105), resistant (10107), immune (10108), vulnerable (10109): 5 necrotic or ice is 2, poison 0, and holy 10"
+  ],
+  "implementedBy": "monsters-14 author",
+  "auditedBy": "audit-monsters-14",
+  "auditedHash": "d50a2fb7f21ea93a"
+ },
+ {
+  "id": "mon.blackwater-wight.vulnerable",
+  "status": "audited",
+  "tests": [
+   "mon.blackwater-wight.vulnerable (10109):",
+   "tests/unit/audit-monsters-14.test.ts#audit mon.blackwater-wight.undead (10105), resistant (10107), immune (10108), vulnerable (10109): 5 necrotic or ice is 2, poison 0, and holy 10"
+  ],
+  "implementedBy": "monsters-14 author",
+  "auditedBy": "audit-monsters-14",
+  "auditedHash": "2e9f17a864c0cc9e"
+ },
+ {
+  "id": "mon.mire-titan",
+  "status": "audited",
+  "tests": [
+   "mon.mire-titan (10111): 70 HP, AV 4, LVL",
+   "tests/unit/audit-monsters-14.test.ts#audit mon.mire-titan (10111): the whole profile"
+  ],
+  "implementedBy": "monsters-14 author",
+  "auditedBy": "audit-monsters-14",
+  "auditedHash": "db10429286255641"
+ },
+ {
+  "id": "mon.mire-titan.drag-under",
+  "status": "audited",
+  "tests": [
+   "mon.mire-titan.drag-under (10120): three",
+   "mon.mire-titan.drag-under (10120): no en",
+   "tests/unit/audit-monsters-14.test.ts#audit mon.mire-titan.drag-under (10120) and mon.mire-titan.multi-attack (10123): the one at 2\" is dragged in first, then each in turn, and the Bite swallows whom the Tentacle holds",
+   "tests/unit/audit-monsters-14.test.ts#audit mon.mire-titan.drag-under (10120): 2\" away is within reach, and 3\" away makes the step invalid"
+  ],
+  "implementedBy": "monsters-14 author",
+  "auditedBy": "audit-monsters-14",
+  "auditedHash": "6dcde8fa4e0ae62c"
+ },
+ {
+  "id": "mon.mire-titan.multi-attack",
+  "status": "audited",
+  "tests": [
+   "mon.mire-titan.multi-attack (10123): thr",
+   "tests/unit/audit-monsters-14.test.ts#audit mon.mire-titan.drag-under (10120) and mon.mire-titan.multi-attack (10123): the one at 2\" is dragged in first, then each in turn, and the Bite swallows whom the Tentacle holds"
+  ],
+  "implementedBy": "monsters-14 author",
+  "auditedBy": "audit-monsters-14",
+  "auditedHash": "601f2a0b496f3466"
+ },
+ {
+  "id": "mon.mire-titan.tentacle",
+  "status": "audited",
+  "tests": [
+   "mon.mire-titan.tentacle (10124): Reach 2",
+   "tests/unit/audit-monsters-14.test.ts#audit mon.mire-titan.tentacle (10124): one who cannot be Pulled is not preferred, and becomes Immobilized all the same",
+   "tests/unit/audit-monsters-14.test.ts#audit mon.mire-titan.tentacle (10124), bite (10125), and swallow-whole (10130): AV that stops the whole blow stops the Checks too"
+  ],
+  "implementedBy": "monsters-14 author",
+  "auditedBy": "audit-monsters-14",
+  "auditedHash": "49d71955bf04a148"
+ },
+ {
+  "id": "mon.mire-titan.bite",
+  "status": "audited",
+  "tests": [
+   "mon.mire-titan.bite (10125): 1d10 pierci",
+   "tests/unit/audit-monsters-14.test.ts#audit mon.mire-titan.tentacle (10124), bite (10125), and swallow-whole (10130): AV that stops the whole blow stops the Checks too"
+  ],
+  "implementedBy": "monsters-14 author",
+  "auditedBy": "audit-monsters-14",
+  "auditedHash": "74df48b6be86baa2"
+ },
+ {
+  "id": "mon.mire-titan.swim",
+  "status": "audited",
+  "tests": [
+   "mon.mire-titan.swim (10128): Swim 6\"",
+   "tests/unit/audit-monsters-14.test.ts#audit mon.mire-titan.swim (10128) and amphibious (10129): 6\" in Deep Water and 4\" on land, and the Tentacles strike from it without Disadvantage"
+  ],
+  "implementedBy": "monsters-14 author",
+  "auditedBy": "audit-monsters-14",
+  "auditedHash": "277b848afce70764"
+ },
+ {
+  "id": "mon.mire-titan.amphibious",
+  "status": "audited",
+  "tests": [
+   "mon.mire-titan.amphibious (10129): an at",
+   "tests/unit/audit-monsters-14.test.ts#audit mon.mire-titan.swim (10128) and amphibious (10129): 6\" in Deep Water and 4\" on land, and the Tentacles strike from it without Disadvantage"
+  ],
+  "implementedBy": "monsters-14 author",
+  "auditedBy": "audit-monsters-14",
+  "auditedHash": "aa18efd85fef4678"
+ },
+ {
+  "id": "mon.mire-titan.swallow-whole",
+  "status": "audited",
+  "tests": [
+   "mon.mire-titan.swallow-whole (10130): a damaging B",
+   "mon.mire-titan.swallow-whole (10130): a Bite on on",
+   "tests/unit/audit-monsters-14.test.ts#audit mon.mire-titan.tentacle (10124), bite (10125), and swallow-whole (10130): AV that stops the whole blow stops the Checks too"
+  ],
+  "implementedBy": "monsters-14 author",
+  "auditedBy": "audit-monsters-14",
+  "auditedHash": "2c7169fa3c07dea4"
+ },
+ {
+  "id": "mon.mire-titan.unyielding-form",
+  "status": "audited",
+  "tests": [
+   "mon.mire-titan.unyielding-form (10131): ",
+   "tests/unit/audit-monsters-14.test.ts#audit mon.mire-titan.unyielding-form (10131): neither moved nor Prone by an ability of a Hero, though a Slide is not named"
+  ],
+  "implementedBy": "monsters-14 author",
+  "auditedBy": "audit-monsters-14",
+  "auditedHash": "e5ffaf4f08b89120"
+ },
+ {
+  "id": "mon.black-dragon",
+  "status": "audited",
+  "tests": [
+   "mon.black-dragon (10133): 78 HP, AV 6, L",
+   "tests/unit/audit-monsters-14.test.ts#audit mon.black-dragon (10133): the whole profile"
+  ],
+  "implementedBy": "monsters-14 author",
+  "auditedBy": "audit-monsters-14",
+  "auditedHash": "bd578647ae8120ed"
+ },
+ {
+  "id": "mon.black-dragon.acid-breath",
+  "status": "audited",
+  "tests": [
+   "mon.black-dragon.acid-breath (10142): on",
+   "tests/unit/audit-monsters-14.test.ts#audit mon.black-dragon.acid-breath (10142): reaches 14\" and no farther, and spares no ally in the line"
+  ],
+  "implementedBy": "monsters-14 author",
+  "auditedBy": "audit-monsters-14",
+  "auditedHash": "66ed4be15b2d49fc"
+ },
+ {
+  "id": "mon.black-dragon.multi-attack",
+  "status": "audited",
+  "tests": [
+   "mon.black-dragon.multi-attack (10145): o",
+   "tests/unit/audit-monsters-14.test.ts#audit mon.black-dragon.multi-attack (10145), bite (10146), and claws (10147): AV stops piercing and slashing, never the acid, and the Claws go on to the next"
+  ],
+  "implementedBy": "monsters-14 author",
+  "auditedBy": "audit-monsters-14",
+  "auditedHash": "4f3db28088f1e2a3"
+ },
+ {
+  "id": "mon.black-dragon.bite",
+  "status": "audited",
+  "tests": [
+   "mon.black-dragon.bite (10146): 1d12 pier",
+   "tests/unit/audit-monsters-14.test.ts#audit mon.black-dragon.multi-attack (10145), bite (10146), and claws (10147): AV stops piercing and slashing, never the acid, and the Claws go on to the next"
+  ],
+  "implementedBy": "monsters-14 author",
+  "auditedBy": "audit-monsters-14",
+  "auditedHash": "af961a1e7f95ad76"
+ },
+ {
+  "id": "mon.black-dragon.claws",
+  "status": "audited",
+  "tests": [
+   "mon.black-dragon.bite (10146): 1d12 pier",
+   "tests/unit/audit-monsters-14.test.ts#audit mon.black-dragon.multi-attack (10145), bite (10146), and claws (10147): AV stops piercing and slashing, never the acid, and the Claws go on to the next"
+  ],
+  "implementedBy": "monsters-14 author",
+  "auditedBy": "audit-monsters-14",
+  "auditedHash": "99746dc1ada94cd9"
+ },
+ {
+  "id": "mon.black-dragon.fly",
+  "status": "audited",
+  "tests": [
+   "mon.black-dragon.fly (10150): flies 12\"",
+   "tests/unit/audit-monsters-14.test.ts#audit mon.black-dragon.fly (10150), swim (10151), and amphibious (10152): 12\", 7\", and 7\" on foot"
+  ],
+  "implementedBy": "monsters-14 author",
+  "auditedBy": "audit-monsters-14",
+  "auditedHash": "1a28ff37ae10cd42"
+ },
+ {
+  "id": "mon.black-dragon.swim",
+  "status": "audited",
+  "tests": [
+   "mon.black-dragon.swim (10151): Swim 7\"",
+   "tests/unit/audit-monsters-14.test.ts#audit mon.black-dragon.fly (10150), swim (10151), and amphibious (10152): 12\", 7\", and 7\" on foot"
+  ],
+  "implementedBy": "monsters-14 author",
+  "auditedBy": "audit-monsters-14",
+  "auditedHash": "b676d49503511ece"
+ },
+ {
+  "id": "mon.black-dragon.amphibious",
+  "status": "audited",
+  "tests": [
+   "mon.black-dragon.amphibious (10152): no ",
+   "tests/unit/audit-monsters-14.test.ts#audit mon.black-dragon.fly (10150), swim (10151), and amphibious (10152): 12\", 7\", and 7\" on foot"
+  ],
+  "implementedBy": "monsters-14 author",
+  "auditedBy": "audit-monsters-14",
+  "auditedHash": "aa18efd85fef4678"
+ },
+ {
+  "id": "mon.black-dragon.immune",
+  "status": "audited",
+  "tests": [
+   "mon.black-dragon.immune (10153): no acid",
+   "tests/unit/audit-monsters-14.test.ts#audit mon.black-dragon.immune (10153): acid alone, and Frightened alone"
+  ],
+  "implementedBy": "monsters-14 author",
+  "auditedBy": "audit-monsters-14",
+  "auditedHash": "b7de256ada62555e"
+ },
+ {
+  "id": "mon.black-dragon.frightful-presence",
+  "status": "audited",
+  "tests": [
+   "mon.black-dragon.frightful-presence (101",
+   "tests/unit/audit-monsters-14.test.ts#audit mon.black-dragon.frightful-presence (10154): 6\" and not 7\", a Hidden Hero too, and never a Monster"
+  ],
+  "implementedBy": "monsters-14 author",
+  "auditedBy": "audit-monsters-14",
+  "auditedHash": "34d8d28dfe4b2fb1"
+ },
+ {
+  "id": "mon.black-dragon.acid-spit",
+  "status": "audited",
+  "tests": [
+   "mon.black-dragon.acid-spit (10155): 2d6 ",
+   "tests/unit/audit-monsters-14.test.ts#audit mon.black-dragon.acid-spit (10155): 2d6 acid, whatever the AV, on one enemy only"
+  ],
+  "implementedBy": "monsters-14 author",
+  "auditedBy": "audit-monsters-14",
+  "auditedHash": "3ad93d4adbb21e99"
+ },
+ {
+  "id": "mon.the-hollow-crown-of-the-ashlands",
+  "status": "audited",
+  "tests": [
+   "mon.the-hollow-crown-of-the-ashlands (10",
+   "tests/unit/audit-monsters-14.test.ts#audit mon.the-hollow-crown-of-the-ashlands (10205): the whole profile, at Boss Scale 4"
+  ],
+  "implementedBy": "monsters-14 author",
+  "auditedBy": "audit-monsters-14",
+  "auditedHash": "0d965dc80b58e592"
+ },
+ {
+  "id": "mon.the-hollow-crown-of-the-ashlands.command-the-forsaken",
+  "status": "audited",
+  "tests": [
+   "mon.the-hollow-crown-of-the-ashlands.command-the-forsaken (10214): on ",
+   "mon.the-hollow-crown-of-the-ashlands.command-the-forsaken (10214): not",
+   "mon.the-hollow-crown-of-the-ashlands.command-the-forsaken (10214): 2 a",
+   "tests/unit/audit-monsters-14.test.ts#audit mon.the-hollow-crown-of-the-ashlands.command-the-forsaken (10214): a third Undead at 9\" does not count, one at 8\" does, and the living never"
+  ],
+  "implementedBy": "monsters-14 author",
+  "auditedBy": "audit-monsters-14",
+  "auditedHash": "83171ccf75957215"
+ },
+ {
+  "id": "mon.the-hollow-crown-of-the-ashlands.imperial-verdict",
+  "status": "audited",
+  "tests": [
+   "mon.the-hollow-crown-of-the-ashlands.imperial-verdict (10215): a carri",
+   "mon.the-hollow-crown-of-the-ashlands.imperial-verdict (10215): the nea",
+   "tests/unit/audit-monsters-14.test.ts#audit mon.the-hollow-crown-of-the-ashlands.imperial-verdict (10215): the nearest, not the weakest; every objective is dropped; 1 AP less in the next activation only",
+   "tests/unit/audit-monsters-14.test.ts#audit mon.the-hollow-crown-of-the-ashlands.imperial-verdict (10215): 12\" and not 13\""
+  ],
+  "implementedBy": "monsters-14 author",
+  "auditedBy": "audit-monsters-14",
+  "auditedHash": "5021876874ace128"
+ },
+ {
+  "id": "mon.the-hollow-crown-of-the-ashlands.withering-sceptre",
+  "status": "audited",
+  "tests": [
+   "mon.the-hollow-crown-of-the-ashlands.wit",
+   "tests/unit/audit-monsters-14.test.ts#audit mon.the-hollow-crown-of-the-ashlands.withering-sceptre (10218): 3d6 + 4 at 2\", AV is no help, and the approach stops there"
+  ],
+  "implementedBy": "monsters-14 author",
+  "auditedBy": "audit-monsters-14",
+  "auditedHash": "a919aa8edff5c974"
+ },
+ {
+  "id": "mon.the-hollow-crown-of-the-ashlands.fly",
+  "status": "audited",
+  "tests": [
+   "mon.the-hollow-crown-of-the-ashlands.fly",
+   "tests/unit/audit-monsters-14.test.ts#audit mon.the-hollow-crown-of-the-ashlands.fly (10221), undead (10222), and resistant (10225): 6\" of flight, 5 arcane is 2, holy is not doubled"
+  ],
+  "implementedBy": "monsters-14 author",
+  "auditedBy": "audit-monsters-14",
+  "auditedHash": "bb604f99668d545d"
+ },
+ {
+  "id": "mon.the-hollow-crown-of-the-ashlands.undead",
+  "status": "audited",
+  "tests": [
+   "mon.the-hollow-crown-of-the-ashlands.und",
+   "tests/unit/audit-monsters-14.test.ts#audit mon.the-hollow-crown-of-the-ashlands.fly (10221), undead (10222), and resistant (10225): 6\" of flight, 5 arcane is 2, holy is not doubled"
+  ],
+  "implementedBy": "monsters-14 author",
+  "auditedBy": "audit-monsters-14",
+  "auditedHash": "917bfa0f37095515"
+ },
+ {
+  "id": "mon.the-hollow-crown-of-the-ashlands.crown-of-dust",
+  "status": "audited",
+  "tests": [
+   "mon.the-hollow-crown-of-the-ashlands.crown-of-dust (10223): only withi",
+   "mon.the-hollow-crown-of-the-ashlands.crown-of-dust (10223): on a 6, 2d",
+   "mon.the-hollow-crown-of-the-ashlands.crown-of-dust (10223): not at a l",
+   "tests/unit/audit-monsters-14.test.ts#audit mon.the-hollow-crown-of-the-ashlands.crown-of-dust (10223): 10\" and not 11\", and half of 7 is 3"
+  ],
+  "implementedBy": "monsters-14 author",
+  "auditedBy": "audit-monsters-14",
+  "auditedHash": "0a81d8dc351909da"
+ },
+ {
+  "id": "mon.the-hollow-crown-of-the-ashlands.faceless-dread",
+  "status": "audited",
+  "tests": [
+   "mon.the-hollow-crown-of-the-ashlands.fac",
+   "tests/unit/audit-monsters-14.test.ts#audit mon.the-hollow-crown-of-the-ashlands.faceless-dread (10224): an Aura: 6\" and not 7\", not through a wall, and only at the start"
+  ],
+  "implementedBy": "monsters-14 author",
+  "auditedBy": "audit-monsters-14",
+  "auditedHash": "16e008d177df0ea1"
+ },
+ {
+  "id": "mon.the-hollow-crown-of-the-ashlands.resistant",
+  "status": "audited",
+  "tests": [
+   "mon.the-hollow-crown-of-the-ashlands.res",
+   "tests/unit/audit-monsters-14.test.ts#audit mon.the-hollow-crown-of-the-ashlands.fly (10221), undead (10222), and resistant (10225): 6\" of flight, 5 arcane is 2, holy is not doubled"
+  ],
+  "implementedBy": "monsters-14 author",
+  "auditedBy": "audit-monsters-14",
+  "auditedHash": "3d1ea24846d70987"
+ },
+ {
+  "id": "mon.the-last-colossus",
+  "status": "audited",
+  "tests": [
+   "mon.the-last-colossus (10227): a Boss of",
+   "tests/unit/audit-monsters-14.test.ts#audit mon.the-last-colossus (10227): the whole profile"
+  ],
+  "implementedBy": "monsters-14 author",
+  "auditedBy": "audit-monsters-14",
+  "auditedHash": "77f0c6dd4a4497b6"
+ },
+ {
+  "id": "mon.the-last-colossus.seismic-stride",
+  "status": "audited",
+  "tests": [
+   "mon.the-last-colossus.seismic-stride (10",
+   "tests/unit/audit-monsters-14.test.ts#audit mon.the-last-colossus.seismic-stride (10236): allies and Hidden enemies beside the way suffer, AV counts, those at 2\" and the one they stop beside do not"
+  ],
+  "implementedBy": "monsters-14 author",
+  "ruling": "10236: \"pass adjacent\" is read as the engine reads it: whoever is beside their way, not only where they start or stop. Beside their target already, the step is invalid.",
+  "auditedBy": "audit-monsters-14",
+  "auditedHash": "79713391c5d0d8a5"
+ },
+ {
+  "id": "mon.the-last-colossus.multi-attack",
+  "status": "audited",
+  "tests": [
+   "mon.the-last-colossus.multi-attack (1023",
+   "tests/unit/audit-monsters-14.test.ts#audit mon.the-last-colossus.multi-attack (10239) and ruin-hammer (10240): 2d8 + 4 against AV, and a Hero at 0 HP is still the nearest visible enemy, because no \"above 0 HP\" is printed as in 10194"
+  ],
+  "implementedBy": "monsters-14 author",
+  "auditedBy": "audit-monsters-14",
+  "auditedHash": "cbd30c6cc4ada240"
+ },
+ {
+  "id": "mon.the-last-colossus.ruin-hammer",
+  "status": "audited",
+  "tests": [
+   "mon.the-last-colossus.ruin-hammer (10240",
+   "tests/unit/audit-monsters-14.test.ts#audit mon.the-last-colossus.multi-attack (10239) and ruin-hammer (10240): 2d8 + 4 against AV, and a Hero at 0 HP is still the nearest visible enemy, because no \"above 0 HP\" is printed as in 10194"
+  ],
+  "implementedBy": "monsters-14 author",
+  "auditedBy": "audit-monsters-14",
+  "auditedHash": "f2845358622850e5"
+ },
+ {
+  "id": "mon.the-last-colossus.construct",
+  "status": "audited",
+  "tests": [
+   "mon.the-last-colossus.construct (10243):",
+   "tests/unit/audit-monsters-14.test.ts#audit mon.the-last-colossus.construct (10243), unyielding-form (10246), and siege-monster (10247)"
+  ],
+  "implementedBy": "monsters-14 author",
+  "auditedBy": "audit-monsters-14",
+  "auditedHash": "a822ff0621ab8885"
+ },
+ {
+  "id": "mon.the-last-colossus.sweeping-devastation",
+  "status": "audited",
+  "tests": [
+   "mon.the-last-colossus.sweeping-devastati",
+   "tests/unit/audit-monsters-14.test.ts#audit mon.the-last-colossus.sweeping-devastation (10244): it does not outlast the activation",
+   "tests/unit/audit-monsters-14.test.ts#audit mon.the-last-colossus.sweeping-devastation (10244): allies of the Colossus beside the target suffer it too, and nobody at 2\""
+  ],
+  "implementedBy": "monsters-14 author",
+  "ruling": "10244: the Colossus does not count itself among the \"other\" combatants adjacent to the struck target.",
+  "auditedBy": "audit-monsters-14",
+  "auditedHash": "398508a7d184bc13"
+ },
+ {
+  "id": "mon.the-last-colossus.siege-frame",
+  "status": "audited",
+  "tests": [
+   "mon.the-last-colossus.siege-frame (10245",
+   "tests/unit/audit-monsters-14.test.ts#audit mon.the-last-colossus.siege-frame (10245): LVL 4 or lower or no LVL at all is halved, every type, and LVL 5 is not"
+  ],
+  "implementedBy": "monsters-14 author",
+  "auditedBy": "audit-monsters-14",
+  "auditedHash": "15d01b1d43f1abcc"
+ },
+ {
+  "id": "mon.the-last-colossus.unyielding-form",
+  "status": "audited",
+  "tests": [
+   "mon.the-last-colossus.unyielding-form (1",
+   "tests/unit/audit-monsters-14.test.ts#audit mon.the-last-colossus.construct (10243), unyielding-form (10246), and siege-monster (10247)"
+  ],
+  "implementedBy": "monsters-14 author",
+  "auditedBy": "audit-monsters-14",
+  "auditedHash": "e5ffaf4f08b89120"
+ },
+ {
+  "id": "mon.the-last-colossus.siege-monster",
+  "status": "audited",
+  "tests": [
+   "mon.the-last-colossus.siege-monster (102",
+   "tests/unit/audit-monsters-14.test.ts#audit mon.the-last-colossus.construct (10243), unyielding-form (10246), and siege-monster (10247)"
+  ],
+  "implementedBy": "monsters-14 author",
+  "auditedBy": "audit-monsters-14",
+  "auditedHash": "1009a864d9e23fe7"
+ },
+ {
+  "id": "mon.avatar-of-the-old-growth",
+  "status": "audited",
+  "tests": [
+   "mon.avatar-of-the-old-growth (10249): a ",
+   "tests/unit/audit-monsters-14.test.ts#audit mon.avatar-of-the-old-growth (10249): the whole profile"
+  ],
+  "implementedBy": "monsters-14 author",
+  "auditedBy": "audit-monsters-14",
+  "auditedHash": "ad5c7d0fe4f276ca"
+ },
+ {
+  "id": "mon.avatar-of-the-old-growth.awaken-the-grove",
+  "status": "audited",
+  "tests": [
+   "mon.avatar-of-the-old-growth.awaken-the-",
+   "tests/unit/audit-monsters-14.test.ts#audit mon.avatar-of-the-old-growth.awaken-the-grove (10258): it ends the activation even with an enemy beside them"
+  ],
+  "implementedBy": "monsters-14 author",
+  "auditedBy": "audit-monsters-14",
+  "auditedHash": "864c84d895c4e0ad"
+ },
+ {
+  "id": "mon.avatar-of-the-old-growth.entangling-field",
+  "status": "audited",
+  "tests": [
+   "mon.avatar-of-the-old-growth.entangling-",
+   "tests/unit/audit-monsters-14.test.ts#audit mon.avatar-of-the-old-growth.entangling-field (10259): \"within 6\"\" is no Aura, so the ground behind a wall changes too; 7\" away does not",
+   "tests/unit/audit-monsters-14.test.ts#audit mon.avatar-of-the-old-growth.entangling-field (10259): with everybody Immobilized the ground still changes; the condition lasts through the target's next activation",
+   "tests/unit/audit-monsters-14.test.ts#closer mon.avatar-of-the-old-growth.entangling-field (10259): 6\" is measured from the nearest square of a Huge body, diagonals too; Cover Terrain stays Cover, and Impassable and Blocking Terrain stay as they are",
+   "tests/unit/audit-monsters-14.test.ts#closer mon.avatar-of-the-old-growth.entangling-field (10259): the nearest one alone is Checked, passed over if Immobilized or Hidden, at a distance beyond 6\" also; a pass brings nothing",
+   "tests/unit/audit-monsters-14.test.ts#closer mon.avatar-of-the-old-growth.entangling-field (10259): at an equal distance the one with the lower HP (7685), and no ally of the Avatar",
+   "tests/unit/audit-monsters-14.test.ts#closer mon.avatar-of-the-old-growth.entangling-field (10259): with nobody to be seen the ground changes and no Check is rolled; on a 4 nothing happens",
+   "tests/unit/audit-monsters-14.test.ts#closer mon.avatar-of-the-old-growth.entangling-field (10259): the activation goes on: 7\" through their own thicket is 3 squares, and beside an enemy the whole Multi-Attack follows",
+   "tests/unit/audit-monsters-14.test.ts#closer mon.avatar-of-the-old-growth.entangling-field (10259): a Hero pays double in it until the end of the round, and no longer; ground that was Difficult before stays so"
+  ],
+  "implementedBy": "monsters-14 author",
+  "note": "Corrected by the auditor: the ground within 6\" changes behind a wall too, and also when every visible enemy is Immobilized already.",
+  "ruling": "10259: the ground needs no target, so the step is valid without an enemy to Check. That enemy is the nearest whom the Avatar perceives and who is not Immobilized.",
+  "auditedBy": "monsters-14 closer",
+  "auditedHash": "7a751563a9c61e71"
+ },
+ {
+  "id": "mon.avatar-of-the-old-growth.multi-attack",
+  "status": "audited",
+  "tests": [
+   "mon.avatar-of-the-old-growth.multi-attac",
+   "tests/unit/audit-monsters-14.test.ts#audit mon.avatar-of-the-old-growth.multi-attack (10262), crushing-limb (10263), and impaling-root (10264): the Limbs fall on the held one beside them, the Root goes to the free one at 2\""
+  ],
+  "implementedBy": "monsters-14 author",
+  "auditedBy": "audit-monsters-14",
+  "auditedHash": "555e733de3f542f0"
+ },
+ {
+  "id": "mon.avatar-of-the-old-growth.crushing-limb",
+  "status": "audited",
+  "tests": [
+   "mon.avatar-of-the-old-growth.crushing-li",
+   "tests/unit/audit-monsters-14.test.ts#audit mon.avatar-of-the-old-growth.multi-attack (10262), crushing-limb (10263), and impaling-root (10264): the Limbs fall on the held one beside them, the Root goes to the free one at 2\""
+  ],
+  "implementedBy": "monsters-14 author",
+  "auditedBy": "audit-monsters-14",
+  "auditedHash": "5cac6e0583b5819c"
+ },
+ {
+  "id": "mon.avatar-of-the-old-growth.impaling-root",
+  "status": "audited",
+  "tests": [
+   "mon.avatar-of-the-old-growth.crushing-li",
+   "tests/unit/audit-monsters-14.test.ts#audit mon.avatar-of-the-old-growth.multi-attack (10262), crushing-limb (10263), and impaling-root (10264): the Limbs fall on the held one beside them, the Root goes to the free one at 2\""
+  ],
+  "implementedBy": "monsters-14 author",
+  "auditedBy": "audit-monsters-14",
+  "auditedHash": "1ca9adf6d480b489"
+ },
+ {
+  "id": "mon.avatar-of-the-old-growth.plant",
+  "status": "audited",
+  "tests": [
+   "mon.avatar-of-the-old-growth.plant (1026",
+   "tests/unit/audit-monsters-14.test.ts#audit mon.avatar-of-the-old-growth.plant (10267) and vulnerable (10270)"
+  ],
+  "implementedBy": "monsters-14 author",
+  "auditedBy": "audit-monsters-14",
+  "auditedHash": "c35e82428c732f54"
+ },
+ {
+  "id": "mon.avatar-of-the-old-growth.strangling-spores",
+  "status": "audited",
+  "tests": [
+   "mon.avatar-of-the-old-growth.strangling-",
+   "tests/unit/audit-monsters-14.test.ts#audit mon.avatar-of-the-old-growth.strangling-spores (10268): 6\" and not 7\", no LOS asked, and half of 7 is 3"
+  ],
+  "implementedBy": "monsters-14 author",
+  "auditedBy": "audit-monsters-14",
+  "auditedHash": "35302ddc90fb6e44"
+ },
+ {
+  "id": "mon.avatar-of-the-old-growth.verdant-regeneration",
+  "status": "audited",
+  "tests": [
+   "mon.avatar-of-the-old-growth.verdant-reg",
+   "tests/unit/audit-monsters-14.test.ts#audit mon.avatar-of-the-old-growth.verdant-regeneration (10269): 24 HP at Boss Scale 4, never above the maximum, and poison does not stop it"
+  ],
+  "implementedBy": "monsters-14 author",
+  "auditedBy": "audit-monsters-14",
+  "auditedHash": "4db93b83d0ca804f"
+ },
+ {
+  "id": "mon.avatar-of-the-old-growth.vulnerable",
+  "status": "audited",
+  "tests": [
+   "mon.avatar-of-the-old-growth.vulnerable ",
+   "tests/unit/audit-monsters-14.test.ts#audit mon.avatar-of-the-old-growth.plant (10267) and vulnerable (10270)"
+  ],
+  "implementedBy": "monsters-14 author",
+  "auditedBy": "audit-monsters-14",
+  "auditedHash": "bc4dbb58d87575a4"
+ },
+ {
+  "id": "mon.the-broodmother-prime",
+  "status": "audited",
+  "tests": [
+   "mon.the-broodmother-prime (10272): a Bos",
+   "tests/unit/audit-monsters-14.test.ts#audit mon.the-broodmother-prime (10272): the whole profile, with a Climb of 7\" (10290)"
+  ],
+  "implementedBy": "monsters-14 author",
+  "auditedBy": "audit-monsters-14",
+  "auditedHash": "6ee710952a028f62"
+ },
+ {
+  "id": "mon.the-broodmother-prime.spawn-brood",
+  "status": "audited",
+  "tests": [
+   "mon.the-broodmother-prime.spawn-brood (1",
+   "tests/unit/audit-monsters-14.test.ts#audit mon.the-broodmother-prime.spawn-brood (10281): two Widows within 6\" of any of her squares, and it ends beside an enemy too"
+  ],
+  "implementedBy": "monsters-14 author",
+  "auditedBy": "audit-monsters-14",
+  "auditedHash": "1bce8f3f6f658485"
+ },
+ {
+  "id": "mon.the-broodmother-prime.skitter-and-strike",
+  "status": "audited",
+  "tests": [
+   "mon.the-broodmother-prime.skitter-and-st",
+   "tests/unit/audit-monsters-14.test.ts#audit mon.the-broodmother-prime.skitter-and-strike (10282): half of 7\" is 3\", in place of the normal movement, and the Advantage is gone the next time"
+  ],
+  "implementedBy": "monsters-14 author",
+  "auditedBy": "audit-monsters-14",
+  "auditedHash": "9dcaf2407b43a32a"
+ },
+ {
+  "id": "mon.the-broodmother-prime.multi-attack",
+  "status": "audited",
+  "tests": [
+   "mon.the-broodmother-prime.multi-attack (",
+   "tests/unit/audit-monsters-14.test.ts#audit mon.the-broodmother-prime.multi-attack (10285), massive-bite (10286), crushing-legs (10287), and lethal-venom (10291): a Bite that AV stops calls for no Check"
+  ],
+  "implementedBy": "monsters-14 author",
+  "auditedBy": "audit-monsters-14",
+  "auditedHash": "9cc419367298d304"
+ },
+ {
+  "id": "mon.the-broodmother-prime.massive-bite",
+  "status": "audited",
+  "tests": [
+   "mon.the-broodmother-prime.massive-bite (",
+   "tests/unit/audit-monsters-14.test.ts#audit mon.the-broodmother-prime.multi-attack (10285), massive-bite (10286), crushing-legs (10287), and lethal-venom (10291): a Bite that AV stops calls for no Check"
+  ],
+  "implementedBy": "monsters-14 author",
+  "auditedBy": "audit-monsters-14",
+  "auditedHash": "a2be578055404d78"
+ },
+ {
+  "id": "mon.the-broodmother-prime.crushing-legs",
+  "status": "audited",
+  "tests": [
+   "mon.the-broodmother-prime.massive-bite (",
+   "tests/unit/audit-monsters-14.test.ts#audit mon.the-broodmother-prime.multi-attack (10285), massive-bite (10286), crushing-legs (10287), and lethal-venom (10291): a Bite that AV stops calls for no Check"
+  ],
+  "implementedBy": "monsters-14 author",
+  "auditedBy": "audit-monsters-14",
+  "auditedHash": "23343bc5f6474fa7"
+ },
+ {
+  "id": "mon.the-broodmother-prime.climb",
+  "status": "audited",
+  "tests": [
+   "mon.the-broodmother-prime.climb (10290):",
+   "tests/unit/audit-monsters-14.test.ts#audit mon.the-broodmother-prime (10272): the whole profile, with a Climb of 7\" (10290)"
+  ],
+  "implementedBy": "monsters-14 author",
+  "auditedBy": "audit-monsters-14",
+  "auditedHash": "5f9ecd55b59726c1"
+ },
+ {
+  "id": "mon.the-broodmother-prime.lethal-venom",
+  "status": "audited",
+  "tests": [
+   "mon.the-broodmother-prime.massive-bite (",
+   "tests/unit/audit-monsters-14.test.ts#audit mon.the-broodmother-prime.multi-attack (10285), massive-bite (10286), crushing-legs (10287), and lethal-venom (10291): a Bite that AV stops calls for no Check"
+  ],
+  "implementedBy": "monsters-14 author",
+  "auditedBy": "audit-monsters-14",
+  "auditedHash": "41134551505aa00f"
+ },
+ {
+  "id": "mon.the-broodmother-prime.entombing-web",
+  "status": "audited",
+  "tests": [
+   "mon.the-broodmother-prime.entombing-web ",
+   "tests/unit/audit-monsters-14.test.ts#audit mon.the-broodmother-prime.entombing-web (10292): it catches an ally too, never shakes her when it lies on her, and nothing happens with nobody in range"
+  ],
+  "implementedBy": "monsters-14 author",
+  "auditedBy": "audit-monsters-14",
+  "auditedHash": "b38cac845175d5ea"
+ },
+ {
+  "id": "mon.the-broodmother-prime.web-tyrant",
+  "status": "audited",
+  "tests": [
+   "mon.the-broodmother-prime.web-tyrant (10",
+   "tests/unit/audit-monsters-14.test.ts#audit mon.the-broodmother-prime.web-tyrant (10293): a Tarantula at 8\", not at 9\", no other ally, and no spider of the other side"
+  ],
+  "implementedBy": "monsters-14 author",
+  "auditedBy": "audit-monsters-14",
+  "auditedHash": "37e7fd3815fbcdf5"
+ },
+ {
+  "id": "mon.the-broodmother-prime.terror-aura",
+  "status": "audited",
+  "tests": [
+   "mon.the-broodmother-prime.terror-aura (1",
+   "tests/unit/audit-monsters-14.test.ts#audit mon.the-broodmother-prime.terror-aura (10294): 8\" and not 9\", and no Monster"
+  ],
+  "implementedBy": "monsters-14 author",
+  "auditedBy": "audit-monsters-14",
+  "auditedHash": "afcd062618fa2e65"
+ },
+ {
+  "id": "mon.captain-veyr-of-the-forsaken",
+  "status": "audited",
+  "tests": [
+   "mon.captain-veyr-of-the-forsaken (10296)",
+   "tests/unit/audit-monsters-14.test.ts#audit mon.captain-veyr-of-the-forsaken (10296): the whole profile"
+  ],
+  "implementedBy": "monsters-14 author",
+  "auditedBy": "audit-monsters-14",
+  "auditedHash": "3bd2edd8adbf7f7d"
+ },
+ {
+  "id": "mon.captain-veyr-of-the-forsaken.rally-the-damned",
+  "status": "audited",
+  "tests": [
+   "mon.captain-veyr-of-the-forsaken.rally-t",
+   "tests/unit/audit-monsters-14.test.ts#audit mon.captain-veyr-of-the-forsaken.rally-the-damned (10305): the Knights just placed strike too, each once, at the nearest, and nobody who is not Undead"
+  ],
+  "implementedBy": "monsters-14 author",
+  "auditedBy": "audit-monsters-14",
+  "auditedHash": "c8074cc4c6e74cdb"
+ },
+ {
+  "id": "mon.captain-veyr-of-the-forsaken.mark-the-living",
+  "status": "audited",
+  "tests": [
+   "mon.captain-veyr-of-the-forsaken.mark-th",
+   "tests/unit/audit-monsters-14.test.ts#audit mon.captain-veyr-of-the-forsaken.mark-the-living (10306): 10\" and not 11\", and it goes by current HP, whoever is nearest"
+  ],
+  "implementedBy": "monsters-14 author",
+  "auditedBy": "audit-monsters-14",
+  "auditedHash": "1a296b4e2ae90806"
+ },
+ {
+  "id": "mon.captain-veyr-of-the-forsaken.multi-attack",
+  "status": "audited",
+  "tests": [
+   "mon.captain-veyr-of-the-forsaken.multi-a",
+   "tests/unit/audit-monsters-14.test.ts#audit mon.captain-veyr-of-the-forsaken.multi-attack (10309): Cursed, base dice with Advantage in each activation of Relentless Assault"
+  ],
+  "implementedBy": "monsters-14 author",
+  "auditedBy": "audit-monsters-14",
+  "auditedHash": "488b96a9a2b227c1"
+ },
+ {
+  "id": "mon.captain-veyr-of-the-forsaken.doomblade",
+  "status": "audited",
+  "tests": [
+   "mon.captain-veyr-of-the-forsaken.doombla",
+   "tests/unit/audit-monsters-14.test.ts#audit mon.captain-veyr-of-the-forsaken.doomblade (10310): AV stops the slashing alone"
+  ],
+  "implementedBy": "monsters-14 author",
+  "auditedBy": "audit-monsters-14",
+  "auditedHash": "ad87f74a6a684051"
+ },
+ {
+  "id": "mon.captain-veyr-of-the-forsaken.undead",
+  "status": "audited",
+  "tests": [
+   "mon.captain-veyr-of-the-forsaken.undead ",
+   "tests/unit/audit-monsters-14.test.ts#audit mon.captain-veyr-of-the-forsaken.undead (10313)"
+  ],
+  "implementedBy": "monsters-14 author",
+  "auditedBy": "audit-monsters-14",
+  "auditedHash": "917bfa0f37095515"
+ },
+ {
+  "id": "mon.captain-veyr-of-the-forsaken.evasive",
+  "status": "audited",
+  "tests": [
+   "mon.captain-veyr-of-the-forsaken.evasive",
+   "tests/unit/audit-monsters-14.test.ts#audit mon.captain-veyr-of-the-forsaken.evasive (10314): melee has Disadvantage, and a ranged attack has none"
+  ],
+  "implementedBy": "monsters-14 author",
+  "auditedBy": "audit-monsters-14",
+  "auditedHash": "b315e3f1e35a4b73"
+ },
+ {
+  "id": "mon.captain-veyr-of-the-forsaken.cursed-command",
+  "status": "audited",
+  "tests": [
+   "mon.captain-veyr-of-the-forsaken.cursed-",
+   "tests/unit/audit-monsters-14.test.ts#audit mon.captain-veyr-of-the-forsaken.cursed-command (10315) and terror-aura (10316): 8\" and not 9\", where the activation ends"
+  ],
+  "implementedBy": "monsters-14 author",
+  "auditedBy": "audit-monsters-14",
+  "auditedHash": "9e24369608a18ed7"
+ },
+ {
+  "id": "mon.captain-veyr-of-the-forsaken.terror-aura",
+  "status": "audited",
+  "tests": [
+   "mon.captain-veyr-of-the-forsaken.terror-",
+   "tests/unit/audit-monsters-14.test.ts#audit mon.captain-veyr-of-the-forsaken.cursed-command (10315) and terror-aura (10316): 8\" and not 9\", where the activation ends"
+  ],
+  "implementedBy": "monsters-14 author",
+  "auditedBy": "audit-monsters-14",
+  "auditedHash": "afcd062618fa2e65"
+ }
+]

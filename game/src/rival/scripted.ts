@@ -19,7 +19,7 @@ import type { Ask, Choice, Decision, Sel, Side, Src, State, TargetSpec, Uid, Uni
 import { sampleState } from '../engine/view.ts';
 import { step } from '../engine/index.ts';
 import { COIN, look, mean, quick, STAKE, type Look, type Pmf } from './look.ts';
-import { Turn, type Step } from './plan.ts';
+import { Turn, type Dull, type Step } from './plan.ts';
 import { burden, effect, NRG } from './worth.ts';
 
 export interface BotOpts {
@@ -29,6 +29,8 @@ export interface BotOpts {
   miss?: (q: Ask, d: Decision | null) => void;
   /** In a hurry, as on the copies that the planner plays out: small choices are made by rule and not by trying them. */
   fast?: boolean;
+  /** What a search has learned about things that are not worth a look. */
+  dull?: Dull;
   /** How Reactions are weighed: 0 only against what is obvious, 1 with a simple price for AP, 2 with what the AP would really do. */
   react?: number;
   /** Told how much damage a Reaction or a roll is about, and the chance that somebody of ours falls to it. */
@@ -84,7 +86,8 @@ function first(l: Look, ids: Uid[], opts: BotOpts, q: Ask): Uid {
 function act(l: Look, q: Ask, opts: BotOpts): Decision | null {
   const s = l.s, u = s.units[q.u], bs = legal.actions(s, u.id);
   if (u.sq < 0 || u.at !== 'in') { const b = bs.find((x) => !x.no && x.id.startsWith('ability:')); if (b) return { n: q.n, act: legal.declare(s, u.id, b.id) }; return null; }
-  const steps: Step[] = new Turn(l, u, opts.fast ? 3 : 6, opts.fast).steps(bs);
+  const t = new Turn(l, u, opts.fast ? 3 : 6, opts.fast, opts.dull ?? null), steps: Step[] = t.steps(bs);
+  if (opts.dull && steps.length) for (const x of t.tried) { const k = `${u.id}|${x.id}`, was = opts.dull.get(k) ?? { n: 0, best: -99 }; opts.dull.set(k, { n: was.n + 1, best: Math.max(was.best, x.v - steps[0].v) }); }
   opts.see?.(s, q, steps.slice(0, 6));
   for (const x of steps.slice(0, 8)) {
     let a = null;
