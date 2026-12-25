@@ -600,6 +600,7 @@ const EXEC: { [K in Exclude<Op['op'], Elsewhere | Sided>]: Exec<K> } = {
       const x = r.g.s.units[u], n = o.n === undefined ? 1 : num(o.n, ex(r)), i = x.items.findIndex((y) => (o.take ? y.e === e : itemKey(y) === key) && (!y.slot || y.slot === 'consumable'));
       if (x.at === 'dead' || x.at === 'gone' || x.at === 'reserve') continue;
       if (o.take) { if (i >= 0) x.items[i].q = Math.max(0, x.items[i].q - n); } else if (i >= 0) x.items[i].q += n; else x.items.push({ e, q: n, ...made, ...(/^(pot|psn|scr)\./.test(e) ? { slot: 'consumable' as const } : {}) });
+      touch(r.g.s);
       r.g.emit('item', { u, k: o.take ? 'used' : 'gained', e, n, ent: entOf(r) });
     }
   },

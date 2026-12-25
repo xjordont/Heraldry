@@ -295,6 +295,15 @@ describe('psychic-2', () => {
     t.dice([10, 4], [10, 4]).act('attack:0', 'B');
     expect(dmg(t, 'E')).toBe(7);
   });
+  it('pow.psychic.pain-mirror (7413, 500): of two on one ally the one with the higher INT behind it counts, in either order', () => {
+    // Found by the arena: which is the stronger asks for INT, and INT asked for the very list that was being made.
+    for (const [first, then] of [['A', 'C'], ['C', 'A']]) {
+      const t = put(['A.BE', 'C...'], { A: mage(['pain-mirror']), C: mage(['pain-mirror'], { plain: [0, 0, 5, 0] }), B: pal(), E: armed('wpn.longsword', { ap: 3 }) });
+      for (const x of [first, then]) { t.start(x); act(t.dice(PASS), 'pain-mirror', 'B'); t.end(); }
+      t.start('E').dice([10, 4], [8, 5]).act('attack:0', 'B');
+      expect(dmg(t, 'E'), `${first} before ${then}`).toBe(10);
+    }
+  });
   it('pow.psychic.psychic-renewal (7419): 12 Temporary HP until the end of the round, and Prone is removed, also on myself', () => {
     const t = put(['A.B'], { A: mage(['psychic-renewal']), B: pal({ cond: { prone: true } }) }).start('A');
     act(t.dice(PASS), 'psychic-renewal', 'B');

@@ -262,7 +262,7 @@ export function useItems(g: G, u: Unit, l: readonly Item[]): void {
       const all = u.items.filter((y) => y.e === x.e && y.q > 0), it = all.find((y) => !y.slot) ?? all[0];
       if (!it) break;
       const left = it.charges ?? D.usesOf(it.e);
-      if (left > 1) it.charges = left - 1; else { it.q--; delete it.charges; }
+      if (left > 1) it.charges = left - 1; else { it.q--; delete it.charges; touch(g.s); }
     }
     g.emit('item', { u: u.id, k: 'used', e: x.e, n: x.q ?? 1 });
     g.fire('itemUsed', { u: u.id, e: { kind: x.e } });

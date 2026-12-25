@@ -1,6 +1,6 @@
 // What must be true of every state, whatever has happened. Tests, simulations, and the acceptance run all ask here.
 import { footprint, grid } from '../src/engine/geom.ts';
-import { maxHp } from '../src/engine/query.ts';
+import { flag, maxHp } from '../src/engine/query.ts';
 import type { Sq, State, Uid } from '../src/engine/types.ts';
 
 /** Plain facts of numbers and places. An empty list means that all is well. */
@@ -16,7 +16,7 @@ export function invariants(s: State): string[] {
       for (let dy = 0; dy < n; dy++) for (let dx = 0; dx < n; dx++) {
         const q = u.sq + dy * w + dx, v = seen.get(q);
         if ((u.sq % w) + dx >= w || q >= w * s.map.h) out.push(`${u.name} is over the edge`);
-        if (v !== undefined && !moving && u.hp > 0 && s.units[v].hp > 0) out.push(`${u.name} and ${s.units[v].name} share a square`);
+        if (v !== undefined && !moving && u.hp > 0 && s.units[v].hp > 0 && !flag(s, 'noSpace', u.id) && !flag(s, 'noSpace', v)) out.push(`${u.name} and ${s.units[v].name} share a square`);
         if (u.hp > 0) seen.set(q, u.id);
       }
     }

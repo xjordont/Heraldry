@@ -6,7 +6,7 @@ import { compile, test, type ECtx } from './expr.ts';
 import { affords, aim, anyReact, ASSAULT, CAST, SWAP, costOf, useItems, ctx, ectx, openSrc, rises, runEffect, zoneNames, type CheckResult, type Ctx } from './flow.ts';
 import { typesOf, unhide } from './attack.ts';
 import { DMG, PLUS, scan, setName, sqName } from './ops.ts';
-import { asks, entries, flag, gearOff, hasCond, ledger, lurking, mark, mods, named, paid, price, spentTrig, tidy, useless, type Applied, type Entry, type Led } from './query.ts';
+import { asks, entries, flag, gearOff, hasCond, ledger, lurking, mark, mods, named, paid, price, spentTrig, tidy, useless, type Applied, type Entry, touch, type Led } from './query.ts';
 import { cellsOf } from './geom.ts';
 import { capNo, did, useCaps } from './object.ts';
 import { besideZone, covered, dist, inZone, on, losToSq, squaresBeside, zoneCells } from './space.ts';
@@ -258,7 +258,7 @@ defOps({
         g.emit('cast', { u: u.id, src: n.id, ent: a.p, name: x.name, tier: x.tier, trad: x.trad, ap: a.paid ? 0 : k.ap, nrg: a.paid ? 0 : k.nrg, emp: a.emp !== undefined && a.emp >= 0 ? P.spec.emp?.[a.emp]?.label ?? `Empower ${P.spec.emp?.[a.emp]?.nrg} NRG` : undefined, tg: r.tg, cells: r.cells, point: r.point, scroll: scr });
         paid(g, u, used, n);
         if (!a.paid) { spendAp(g, u, k.ap, x.name, scr ? 'scroll' : 'power'); spendNrg(g, u, k.nrg, x.name); if (a.rx) { g.fire('reactionUsed', { u: u.id, src: a.rx.sid, e: { r: a.p } }); if (u.kind === 'hero' && u.ap <= 0 && !u.acted && !u.acting) ASSAULT.check(g, u); } }
-        if (scr) { const it = u.items[a.item!]; it.q--; touchUsed(u, 'round:scroll'); g.emit('item', { u: u.id, k: 'used', e: it.e, n: 1 }); g.fire('scrollRead', { u: u.id, src: n.id }); }
+        if (scr) { const it = u.items[a.item!]; it.q--; touch(s); touchUsed(u, 'round:scroll'); g.emit('item', { u: u.id, k: 'used', e: it.e, n: 1 }); g.fire('scrollRead', { u: u.id, src: n.id }); }
         touchUsed(u, `round:cast:${a.p}`); touchUsed(u, 'act:cast');
         if (k.ap <= 0 && !a.free && !a.paid && !a.rx && a.by === undefined) touchUsed(u, `act:free:${a.p}`);
         if (P.spec.limit && P.spec.limit !== 'round') touchUsed(u, `${P.spec.limit}:cast:${a.p}`);
@@ -524,7 +524,7 @@ defOps({
         useCaps(s, sp.caps, act.path, u.id, -1);
         if (sp.interact || sp.for) did(s, sp.id, u.id);
         if (!sp.cost.ap && sp.cost.ap !== undefined) touchUsed(u, `act:free:${a.r}`);
-        if (a.item !== undefined) { const it = u.items[a.item]; const full = D.usesOf(it.e); if (full) { const left = (it.charges ?? full) - 1; if (left > 0) it.charges = left; else { it.q--; delete it.charges; } g.emit('item', { u: u.id, k: 'used', e: it.e, n: 1 }); } g.fire('itemUsed', { u: u.id, src: n.id, e: { kind: it.e } }); }
+        if (a.item !== undefined) { const it = u.items[a.item]; const full = D.usesOf(it.e); if (full) { const left = (it.charges ?? full) - 1; if (left > 0) it.charges = left; else { it.q--; delete it.charges; touch(s); } g.emit('item', { u: u.id, k: 'used', e: it.e, n: 1 }); } g.fire('itemUsed', { u: u.id, src: n.id, e: { kind: it.e } }); }
         g.fire('abilityUsed', { u: u.id, src: n.id, tgt: r.tg[0], e: { kind: act.path, ent: act.ent, what: a.item !== undefined ? 'item' : act.path.endsWith('#act.step') ? 'step' : kindOfAct(act), harmful: harmful ? 1 : 0 } });
         f.step = 1;
         if (k.hp) g.push('lose', { u: u.id, n: k.hp, self: 1, sid: -1, why: act.name, ent: act.ent });

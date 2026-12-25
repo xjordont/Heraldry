@@ -158,7 +158,20 @@ export function entries(s: State, id: Uid): Entry[] {
   if (held?.length) for (const r of held) { const n = out.length; add(r.r, r); if (out[n]) out[n].p = 1; }
   // A carried object works for whoever carries it.
   if (u.carry.length) for (const i of u.carry) { const y = objOf(s, i), b = y?.bear; if (b) { const n = out.length; add(b, { r: b, id: -2 - i, own: id, v: y!.v, until: { t: 'adventure' } }); if (out[n]) out[n].o = i; } }
-  return (x.units[id] = out.length > 1 ? dedupe(s, id, out) : out);
+  return (x.units[id] = out.length > 1 ? settled(s, x, id, out) : out);
+}
+/**
+ * Which of two effects of one name is the stronger may depend on a score, and the score on this very list (Pain Mirror adds INT). While that is decided, the first of each
+ * name stands for the list, and whatever was derived from it in the meantime is forgotten.
+ */
+function settled(s: State, x: Ix, id: Uid, all: Entry[]): Entry[] {
+  const seen = new Set<string>(), first = all.filter((e) => { if (e.r.spec.stack) return true; const k = e.wi >= 0 ? `${e.r.key}|${e.wi}` : e.r.key; return !seen.has(k) && !!seen.add(k); });
+  if (first.length === all.length) return all;
+  const was = { auras: x.auras, hooks: x.hooks, keys: x.keys, n: x.n, quell: x.quell }, memo = x.memo;
+  x.units[id] = first; x.memo = new Map(memo);
+  const out = dedupe(s, id, all);
+  Object.assign(x, was); x.memo = memo;
+  return out;
 }
 
 /** An object by its id, which is its place in the list for every object that the engine makes. */

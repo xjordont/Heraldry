@@ -306,6 +306,8 @@ describe('markers and lights', () => {
     expect(t.no('item:0', [5, 0])).toBeTruthy();
     t.act('item:0', [1, 0]);
     expect(qty(t, 'A', 'gear.bell')).toBe(0);
+    // Used up, it offers nothing more: the arena found the other ways of hanging it still open.
+    expect(legal.abilitiesOf(t.s, t.u('A')).filter((a) => a.path.startsWith('gear.bell'))).toEqual([]);
     t.move(1, 0);
     expect([awake(t, 2), awake(t, 3)]).toEqual([true, false]);
     expect(t.s.zones.filter((z) => z.name === 'Bell')).toHaveLength(0);
