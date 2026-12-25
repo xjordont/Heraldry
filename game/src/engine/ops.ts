@@ -9,7 +9,7 @@ import { ability, hasCond, named } from './query.ts';
 import { rollNumber, terms } from './roll.ts';
 import { area, dist, moved, on, zoneCells } from './space.ts';
 import { AUTO, keepsTgt, lookCtx, maxOf, resolveWho, shapeOf, squareChoices, unitChoices } from './target.ts';
-import { addCond, attach, attacksOf, clampPools, cut, detach, endCond, gainAp, gainNrg, giveThp, heal, human, isEnemy, loseAp, negatives, shake, spendAp, spendNrg, until } from './unit.ts';
+import { addCond, attach, attacksOf, clampPools, detach, endCond, felled, gainAp, gainNrg, giveThp, heal, human, isEnemy, loseAp, negatives, shake, spendAp, spendNrg, until } from './unit.ts';
 import { attackNo } from './attack.ts';
 import { NEGATIVE, TAG, type Choice, type CondName, type DmgType, type Expiry, type Op, type Sel, type Side, type Sq, type Src, type TagName, type TargetSpec, type Uid, type Unit, type Zone } from './types.ts';
 
@@ -206,8 +206,10 @@ const EXEC: { [K in Exclude<Op['op'], Elsewhere>]: Exec<K> } = {
     const u = l[r.st / 2];
     if (u === undefined) return save();
     const src = r.g.srcOpt(r.c.src), by = dealer(r.c), cast = o.ab === 'cast';
+    // It is made against whoever asks for it, and the user's own against the one enemy that the source is aimed at (969, 1884). A Casting Check is made against 12.
+    const at = src && !cast && src.by === u && src.tg.length === 1 ? src.tg[0] : -1, vs = by >= 0 && by !== u ? by : at >= 0 && isEnemy(s, s.units[u], s.units[at]) ? at : -1;
     const ab = cast ? (src?.trad === 'arcane' || src?.trad === 'psychic' ? 'INT' : 'SPI') : o.ab === 'best' ? ['STR', 'DEX', 'INT', 'SPI'] : o.ab;
-    r.g.push('check', { u, ab, kind: cast ? 'cast' : o.terrain ? 'terrain' : 'check', why: name(r), ent: entOf(r), sid: r.c.src, ...(by >= 0 && by !== u ? { vs: by } : {}), ...(o.adv && test(String(o.adv), ex(r, u)) ? { adv: [name(r)] } : {}), ...(o.dis && test(String(o.dis), ex(r, u)) ? { dis: [name(r)] } : {}), against: o.against ?? (src?.k === 'power' || src?.k === 'scroll' ? 'power' : 'check'), e: { ent: entOf(r), trad: src?.trad, tier: src?.tier, byKind: by >= 0 ? s.units[by].kind : '' } } as CheckArgs as any);
+    r.g.push('check', { u, ab, kind: cast ? 'cast' : o.terrain ? 'terrain' : 'check', why: name(r), ent: entOf(r), sid: r.c.src, ...(vs >= 0 ? { vs } : {}), ...(o.adv && test(String(o.adv), ex(r, u)) ? { adv: [name(r)] } : {}), ...(o.dis && test(String(o.dis), ex(r, u)) ? { dis: [name(r)] } : {}), against: o.against ?? (src?.k === 'power' || src?.k === 'scroll' ? 'power' : 'check'), e: { ent: entOf(r), trad: src?.trad, tier: src?.tier, byKind: by >= 0 ? s.units[by].kind : '' } } as CheckArgs as any);
     return r.st + 1;
     function save(): void { if (!o.as) return; setName(r.c, o.as, res.filter((x) => x.ok).map((x) => x.u)); setName(r.c, `${o.as}Failed`, res.filter((x) => !x.ok).map((x) => x.u)); }
   },
@@ -445,7 +447,7 @@ function forcedOp(r: Run, o: Extract<Op, { op: 'push' | 'pull' | 'slide' }>): nu
   return r.st + 1;
 }
 /** Its user fell in their own activation while this was under way: no more attacks and no more movement, on their feet again or not (5.8 step 1). */
-const halted = (r: Run, u: Uid): boolean => cut(r.g.s.units[u]) && !r.c.rx && r.g.srcOpt(r.c.src)?.by === u;
+const halted = (r: Run, u: Uid): boolean => felled(r.g.s.units[u]) && !r.c.rx && r.g.srcOpt(r.c.src)?.by === u;
 function walkOp(r: Run, o: Extract<Op, { op: 'shift' | 'move' }>): number | void {
   const l = (r.x.l ??= targets(r, o.who, o.if)) as Uid[], u = l[r.st];
   if (r.st > 0) { const k = take(r.f); setName(r.c, 'walked', k?.moved ?? 0); }
@@ -513,14 +515,14 @@ defOps({
 
 /* ------------------------------------------------------- what a program does */
 
-export interface Scan { damaging: boolean; types: DmgType[]; harmful: boolean; heals: boolean; buffs: boolean; moves: boolean; summons: boolean; checks: boolean; extends: boolean; plus: boolean; allChecked: boolean; /** It rolls damage dice. */ dice: boolean; /** Harm in it says that it cannot be Dodged. */ noDodge: boolean }
+export interface Scan { damaging: boolean; types: DmgType[]; harmful: boolean; heals: boolean; buffs: boolean; moves: boolean; summons: boolean; checks: boolean; extends: boolean; plus: boolean; allChecked: boolean; /** It rolls damage dice. */ dice: boolean; /** Harm in it says that it cannot be Dodged. */ noDodge: boolean; /** Its user makes a Check. */ own: boolean; /** It makes an attack, which is a source of its own. */ hits: boolean }
 const scans = new WeakMap<Op[], Scan>();
 /** Reads a program without running it: damage types, harm, and what a Critical Cast could improve. */
 export function scan(path: string): Scan {
   const ops = C.progs.get(path) ?? [];
   const hit = scans.get(ops);
   if (hit) return hit;
-  const r: Scan = { damaging: false, types: [], harmful: false, heals: false, buffs: false, moves: false, summons: false, checks: false, extends: false, plus: false, allChecked: false, dice: false, noDodge: false };
+  const r: Scan = { damaging: false, types: [], harmful: false, heals: false, buffs: false, moves: false, summons: false, checks: false, extends: false, plus: false, allChecked: false, dice: false, noDodge: false, own: false, hits: false };
   scans.set(ops, r);
   let outside = false;
   const walk = (p: string, foe: boolean, checked: boolean): void => {
@@ -536,7 +538,8 @@ export function scan(path: string): Scan {
         case 'heal': r.heals = true; break;
         case 'thp': r.buffs = true; break;
         case 'summon': r.summons = true; break;
-        case 'check': r.checks = true; break;
+        case 'check': r.checks = true; if (o.who === 'self' || o.who === 'own') r.own = true; break;
+        case 'attack': r.hits = true; break;
         case 'grant': case 'zone': { const rule = C.rules.get(typeof o.rule === 'string' ? o.rule : `${q}.rule`); r.buffs = true; if (o.until === undefined || o.until === 'roundEnd') r.extends = true; if (rule && (PLUS.some((k) => rule.mods[k]) || rule.aura.some((a) => PLUS.some((k) => a.rule.mods[k])))) r.plus = true; break; }
       }
       for (const k of ['pass', 'fail', 'crit', 'fumble', 'then', 'else', 'do', 'collide']) if (Array.isArray(x[k])) walk(`${q}.${k}`, foe, checked || (o.op === 'check' && o.who !== 'self'));

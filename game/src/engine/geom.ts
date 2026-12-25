@@ -930,14 +930,15 @@ export function nearestPlaces(g: Grid, o: Occ, sz: SizeCode, around: Spot, q: Ne
 /**
  * Placements for a change of Size (633). `ideal` holds the new footprints whose centres are nearest to the old centre, whatever stands there, and `legal`
  * those of them that fit and are free. If none is legal, the change cannot resolve. When an effect ends and none is legal, use `nearestPlaces`.
+ * `pit` is for a combatant that stands on the floor of a pit, and can stay there.
  */
-export function resizePlaces(g: Grid, o: Occ, sq: Sq, from: SizeCode, to: SizeCode, u: Uid): { ideal: Sq[]; legal: Sq[] } {
+export function resizePlaces(g: Grid, o: Occ, sq: Sq, from: SizeCode, to: SizeCode, u: Uid, pit = false): { ideal: Sq[]; legal: Sq[] } {
   const { w, h } = g; const d = SIDE[to] - SIDE[from]; const x = sq % w; const y = (sq / w) | 0; const ideal: Sq[] = [];
   // With an odd difference the centre cannot stay, and the four footprints half a square away tie.
   const lo = Math.floor(d / 2); const shifts = d % 2 === 0 ? [lo] : [lo, lo + 1];
   for (const b of shifts) for (const a of shifts) { const nx = x - a; const ny = y - b; if (nx >= 0 && ny >= 0 && nx + SIDE[to] <= w && ny + SIDE[to] <= h) ideal.push(ny * w + nx); }
   ideal.sort((a, b) => a - b);
-  return { ideal, legal: ideal.filter((c) => canPlace(g, o, c, to, u)) };
+  return { ideal, legal: ideal.filter((c) => canPlace(g, o, c, to, u, pit)) };
 }
 export interface Fall {
   /** Where the combatant may land, ties included. Empty when nothing below can hold them. */

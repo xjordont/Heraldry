@@ -1,7 +1,7 @@
 // "What does this combatant's collection of rules say about X?" Every modifier in the game is answered here.
 import { C, NAMED, type CAura, type CMod, type CRule, type CTrig } from './content.ts';
 import { D } from './data.ts';
-import { compile, num, VOC, type ECtx } from './expr.ts';
+import { compile, dice, num, VOC, type DExpr, type ECtx } from './expr.ts';
 import type { CondName, Hook, QKey, RuleInst, Src, State, Uid, Unit } from './types.ts';
 
 /** One active rule on one combatant (or zone, or the whole battle). */
@@ -50,13 +50,25 @@ function dedupe(s: State, u: Uid, xs: Entry[]): Entry[] {
   }
   return out;
 }
+/** Limits and distances of which the lowest counts, so that the lower one is the stronger effect. */
+const LOWEST: ReadonlySet<string> = new Set<QKey>(['speedMax', 'sight', 'rangeMax', 'attackMax', 'handsMax', 'standCost', 'hideDist']);
+/** Twice the average of a roll, which is a whole number. */
+const twice = (d: DExpr, c: ECtx): number => { let n = 0; for (const t of d.dice) n += t.sign * Number(t.n(c)) * (Number(t.sides(c)) + 1); for (const t of d.flat) n += t.sign * 2 * Number(t.f(c)); return n || 0; };
+/** Twice the size of one modifier, dice by their average, or null when it has no number. */
+const force = (m: CMod, c: ECtx): number | null => { const n = m.v ? 2 * (Number(m.v(c)) || 0) : m.dice ? twice(m.dice, c) : null; return n === null ? null : LOWEST.has(m.q) ? -n : Math.abs(n); };
+/** Twice the first number that a rule has: in its modifiers, in its Auras, or in what its triggers do. */
+function numberOf(r: CRule, c: ECtx): number | null {
+  for (const k in r.mods) { const n = force(r.mods[k as QKey]![0], c); if (n !== null) return n; }
+  for (const a of r.aura) { const n = numberOf(a.rule, c); if (n !== null) return n; }
+  for (const t of r.on) for (const o of C.progs.get(t.prog) ?? []) { const x = 'roll' in o ? o.roll : 'n' in o ? o.n : undefined; if (typeof x === 'number' || (typeof x === 'string' && x !== 'baseDie')) return Math.abs(twice(dice(x), c)); }
+  return null;
+}
 /** Strongest numerical effect wins, then the most recent (2.1.2). */
 function strength(s: State, u: Uid, e: Entry): number {
   const c: ECtx = { s, self: u, tgt: -1, by: -1, own: e.own, it: -1, src: null, v: e.inst?.v };
-  if (e.r.strength) return Number(e.r.strength(c)) || 0;
-  if (e.inst?.v) { for (const k in e.inst.v) return Math.abs(e.inst.v[k]); }
-  for (const k in e.r.mods) { const m = e.r.mods[k as QKey]![0]; if (m.v) return Math.abs(Number(m.v(c))) || 0; }
-  return 0;
+  if (e.r.strength) return 2 * Number(e.r.strength(c)) || 0;
+  if (e.inst?.v) { const ks = Object.keys(e.r.mods), low = ks.length > 0 && ks.every((k) => LOWEST.has(k)); for (const k in e.inst.v) return 2 * (low ? -e.inst.v[k] : Math.abs(e.inst.v[k])); }
+  return numberOf(e.r, c) ?? 0;
 }
 
 export function entries(s: State, id: Uid): Entry[] {
@@ -157,15 +169,16 @@ export function mods(s: State, q: QKey, id: Uid, c: QCtx = {}): Applied[] {
   if (out.length > 1) return dedupeApplied(out);
   return out;
 }
-/** Two auras or zones with the same name count once. */
+/** Two auras or zones with the same name count once: the stronger one. */
 function dedupeApplied(xs: Applied[]): Applied[] {
+  const weight = (a: Applied): number => (a.m.dice ? force(a.m, a.c) ?? 0 : LOWEST.has(a.m.q) ? -2 * amount(a) : 2 * Math.abs(amount(a)));
   const by = new Map<string, number>();
   const out: Applied[] = [];
   for (const a of xs) {
     if (a.en.r.spec.stack) { out.push(a); continue; }
     const k = `${a.en.r.key}|${a.en.wi}|${a.en.r.mods[a.m.q]!.indexOf(a.m)}`;
     const i = by.get(k);
-    if (i === undefined) { by.set(k, out.length); out.push(a); } else if (amount(a) > amount(out[i])) out[i] = a;
+    if (i === undefined) { by.set(k, out.length); out.push(a); } else if (weight(a) > weight(out[i])) out[i] = a;
   }
   return out;
 }

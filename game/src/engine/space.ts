@@ -1,9 +1,9 @@
 // Positions and rules together: who can see, reach, and stand near whom. Pure geometry lives in geom.ts and path.ts.
-import { TAG, T_COVER, type Obj, type Sq, type State, type Uid, type Unit, type Zone, type Half, type TagName } from './types.ts';
-import { aim, areaCells, areaReaches, buildOcc, cellsOf, distHalf, EYES, footprint, grid, inMelee, level, los as losGeom, LOS, sight, SIGHT, type Grid, type Los, type Occ, type Placement, type Shape } from './geom.ts';
+import { TAG, T_COVER, type Obj, type SizeCode, type Sq, type State, type Uid, type Unit, type Zone, type Half, type TagName } from './types.ts';
+import { aim, areaCells, areaReaches, buildOcc, cellsOf, distHalf, EYES, footprint, grid, inMelee, inPit, level, los as losGeom, LOS, resizePlaces, sight, SIGHT, type Grid, type Los, type Occ, type Placement, type Shape } from './geom.ts';
 import { allied, best, flag, hasCond, mods, moved, named, SPACE, SPOTS } from './query.ts';
 import { VOC, type ECtx } from './expr.ts';
-import { gear, hideDistance, meleeReach, speed, WATER } from './unit.ts';
+import { gear, hideDistance, meleeReach, SIZE, speed, WATER } from './unit.ts';
 import { REACHES } from './flow.ts';
 
 interface Spots { occ: Occ; dark: Uint8Array | null; eng: Int8Array; objs: number }
@@ -208,6 +208,7 @@ export function nearTerrain(s: State, u: Unit, name: string, r: number): boolean
 WATER.swimming = (s, u) => on(u) && (() => { const g = grid(s); for (const d of footprint(g.w, u.sz)) if (g.tags[u.sq + d] & TAG.deep && g.elev[u.sq + d] === u.z) return true; return false; })();
 WATER.slick = (s, u) => (tagsUnder(s, u) & TAG.slippery) !== 0;
 WATER.any = (s, u) => (tagsUnder(s, u) & (TAG.shallow | TAG.deep)) !== 0;
+SIZE.room = (s, u, to) => (u.sz < 2 && to < 2 ? [u.sq] : resizePlaces(grid(s), occ(s), u.sq, u.sz, to, u.id, inPit(grid(s), u.sq, u.sz)).legal);
 
 /** Height of the surface at a combatant's place. */
 export const surface = (s: State, u: Unit): number => level(grid(s), u.sq, u.sz);
@@ -277,4 +278,5 @@ Object.assign(VOC.member, {
   swimming: (c, u) => WATER.swimming(c.s, c.s.units[u]), water: (c, u) => WATER.any(c.s, c.s.units[u]),
   hands: (c, u) => gear(c.s, c.s.units[u]).hands, weapons: (c, u) => c.s.units[u].weapons.length, twoHanded: (c, u) => c.s.units[u].weapons.some((w) => w.hands === 2),
   hideDist: (c, u) => hideDistance(c.s, c.s.units[u]), reach: (c, u) => meleeReach(c.s, c.s.units[u]),
+  fits: (c: ECtx, u: number, sz: number) => { const x = c.s.units[u]; return !on(x) || x.sz === sz || SIZE.room(c.s, x, sz as SizeCode).length > 0; },
 } satisfies typeof VOC.member);

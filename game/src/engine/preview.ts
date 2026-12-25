@@ -10,7 +10,7 @@ import { scan, setName } from './ops.ts';
 import { flag, hasCond } from './query.ts';
 import { terms } from './roll.ts';
 import { covered, on, unitsAt, view } from './space.ts';
-import { reached } from './cast.ts';
+import { hiddenHelp, reached } from './cast.ts';
 import { lookCtx, rangeOfSpec, resolveWho } from './target.ts';
 import { freeAp, isAlly, isEnemy } from './unit.ts';
 import type { ActionDecl, DmgType, Op, Sel, Src, State, TargetSpec, Uid, Unit } from './types.ts';
@@ -109,7 +109,7 @@ export function preview(s: State, id: Uid, a: ActionDecl): Preview {
       if (src.harmful && scan(P.prog).checks && out.hits.some((t) => s.units[t].kind === 'monster' && s.units[t].lvl > u.lvl && isEnemy(s, u, s.units[t]))) dis.push('Monster of a higher Level');
       if (a.k === 'scroll' && !access(u, x.trad, x.tier)) dis.push('No access to this Power');
       if ((P.spec.harmful ?? src.harmful) && castCover(s, u, specs, a.sel, c)) dis.push('Cover');
-      out.check = checkOdds(g, { u: u.id, ab: castAbility(x.trad), kind: 'cast', why: '', ent: pid, ...(dis.length ? { dis } : {}), against: 'cast', e: { ent: pid, tier: x.tier, trad: x.trad, scroll: a.k === 'scroll' ? 1 : 0, damaging: src.damaging ? 1 : 0, harmful: src.harmful ? 1 : 0, react: 0 } }) / 400;
+      out.check = checkOdds(g, { u: u.id, ab: castAbility(x.trad), kind: 'cast', why: '', ent: pid, ...(hiddenHelp(s, u, !!(P.spec.harmful ?? src.harmful), [P.prog, P.emp[emp]?.prog], true) === 2 ? { adv: ['Hidden'] } : {}), ...(dis.length ? { dis } : {}), against: 'cast', e: { ent: pid, tier: x.tier, trad: x.trad, scroll: a.k === 'scroll' ? 1 : 0, damaging: src.damaging ? 1 : 0, harmful: src.harmful ? 1 : 0, react: 0 } }) / 400;
       for (const d of dis) warn(`${d}: Disadvantage on the Casting Check.`);
       for (const [t, h] of harmOf(s, u, P.prog, c, src)) { const v = s.units[t]; out.odds.push(row(t, summary(h.dist, v.hp > 0 ? v.hp + v.thp : 1, h.crit), src.ranged && covered(s, u, [t], Number(src.v?.far ?? 999)))); }
       if (src.harmful) { hidden(); answers(src, 'cast'); answers(src, 'declare'); }

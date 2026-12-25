@@ -355,6 +355,12 @@ defOps({
           if (!ok) g.emit('check', { u: a.u, why: a.why, kind: a.kind, ok, mon: true, ent: a.ent, src: a.sid });
           return g.pop({ ok, nat: 0, total: 0, crit: false, fumble: false, mon: true });
         }
+        {
+          // The one Check that a harmful Power or ability of a Hidden user helps or hinders (1899, 1900). Rerolls keep it.
+          const src = g.srcOpt(a.sid), hb = src?.v?.hb;
+          if (hb === 2 && a.u === src!.by) { (a.adv ??= []).push('Hidden'); src!.v!.hb = 0; }
+          if (hb === 3 && a.u !== src!.by && (src!.tg.includes(a.u) || src!.aff.includes(a.u))) { (a.dis ??= []).push('Hidden'); src!.v!.hb = 0; }
+        }
         roll();
         f.step = 1;
         g.fire('checkRolled', { u: a.u, tgt: a.vs, src: a.sid, e: { ab: a.r!.ab, kind: a.kind, against: a.against ?? a.kind, r: a.r!.ok ? 1 : 0, nat: a.r!.nat, n: a.r!.total } });

@@ -3,12 +3,14 @@
 import { REVEAL } from './attack.ts';
 import { defOps, take, type G } from './core.ts';
 import { closeSrc, ctx, anyReact, ectx, openSrc, type CheckResult } from './flow.ts';
-import { canPlace, cellsOf, DIR_NAMES, dirOf, fallLoss, fallPlaces, forcedRun, forcedRuns, isFree, nearestPlaces, stance, stepSq, unitsIn, type Forced, type ForcedRun, type Spot } from './geom.ts';
+import { canPlace, cellsOf, DIR_NAMES, dirOf, fallLoss, fallPlaces, forcedRun, forcedRuns, isFree, nearestPlaces, resizePlaces, stance, stepSq, unitsIn, type Forced, type ForcedRun, type Spot } from './geom.ts';
 import { moverFor, stepCost, verifyPath, type Mover, type StepInfo, type Tether } from './path.ts';
+import { C } from './content.ts';
 import { best, flag, hasCond, mods, amount } from './query.ts';
 import { cells, dist, G2, inMeleeAt, losToSq, moved, occ, on, revealed, sightMax, surface, tagsUnder, unseen, view, zoneCells } from './space.ts';
 import { terms } from './roll.ts';
-import { addCond, attacksOf, canReact, cond, cut, endCond, freeAp, helpless, hideDistance, human, inWater, isEnemy, ko, reachOf, speed, swimming } from './unit.ts';
+import { AUTO } from './target.ts';
+import { addCond, attacksOf, canReact, cond, cut, detach, endCond, freeAp, helpless, hideDistance, human, inWater, isEnemy, ko, reachOf, SIZE, sizeNow, speed, swimming } from './unit.ts';
 import { TAG, type Choice, type Half, type PathStep, type Sq, type State, type Uid, type Unit } from './types.ts';
 
 /* --------------------------------------------------------------- the mover */
@@ -513,6 +515,41 @@ defOps({
     const k = (a.hz as number[]).shift();
     if (k !== undefined && on(u) && !ko(u)) { g.push('hazard', { u: u.id, feat: k }); return; }
     g.pop(1);
+  },
+
+  /**
+   * A change of Size (633), queued by `attach` and `detach`. v: { u, id? }: `id` is the rule that began, and is taken away again when there is no room for it.
+   * No movement, so nothing is entered, left, or provoked. Nobody is displaced.
+   */
+  resize(g, f) {
+    const s = g.s, a = f.v, u = s.units[a.u], was = u.sz, to = sizeNow(s, u), base = u.sz0 ?? was, rule = u.rules.find((r) => r.id === a.id);
+    const go = (sq: Sq): void => {
+      const from = u.sq, high = on(u) && u.z > surface(s, u);
+      u.sz = to; if (to === base) delete u.sz0; else u.sz0 = base;
+      g.drop();
+      if (!on(u)) { if (u.fromSq !== undefined) u.fromSq = sq; return moved(s); }
+      u.sq = sq;
+      const low = surface(s, u);
+      u.z = high ? Math.max(u.z, low) : low;
+      arrive(g, u);
+      g.emit('note', { k: 'size', u: u.id, was, now: to, sq, z: u.z });
+      if (Math.max(was, to) > 1) g.emit('place', { u: u.id, from, sq, z: u.z, by: rule?.own ?? -1, how: 'size', sz: to });
+      wakeCheck(g, u);
+    };
+    if (f.step === 1) { const q = take(f); return go(Number(q[0])); }
+    if (to === was || u.at === 'dead' || u.at === 'gone') return g.drop();
+    if (!on(u)) return go(u.fromSq === undefined ? -1 : resizePlaces(G2(s), occ(s), u.fromSq, was, to, u.id).ideal[0] ?? u.fromSq);
+    const l = SIZE.room(s, u, to);
+    if (l.length === 1) return go(l[0]);
+    if (l.length) {
+      const why = `${u.name} becomes ${['Small', 'Medium', 'Large', 'Huge'][to]}`;
+      if (!human(u.side)) return go(AUTO.square(g, u, l, why));
+      f.step = 1;
+      return g.ask(u.side, 'square', u.id, `${why}: where?`, l.map((q): Choice => ({ id: String(q), label: name(s, q), sq: q })), { ent: rule ? C.rules.get(rule.r)?.ent : 'rule.2-6', ctx: { u: u.id, sz: to } });
+    }
+    if (rule) { g.drop(); g.emit('note', { k: 'noRoom', u: u.id, ent: C.rules.get(rule.r)?.ent, name: C.rules.get(rule.r)?.name }); detach(g, u, (r) => r === rule, 'no room'); return; }
+    const near = nearestPlaces(G2(s), occ(s), to, { sq: u.sq, sz: was }, { u: u.id });
+    if (near.length) go(near[g.rd(near.length, `where ${u.name} returns to their own Size`, near.map((q) => name(s, q)))]); else g.drop();
   },
 
   /**

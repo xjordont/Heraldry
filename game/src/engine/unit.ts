@@ -5,7 +5,7 @@ import { terrKeyOf } from './geom.ts';
 import { D, type ArmourProfile, type Flat, type Term, type WeaponProfile } from './data.ts';
 import { dice, VOC } from './expr.ts';
 import { ability, allied, amount, best, entries, flag, hasCond, inPlay, maxHp, maxLuck, maxNrg, memo, mods, moved, named, sum, touch, type QCtx } from './query.ts';
-import { NEGATIVE, type CondInst, type CondName, type DmgType, type Expiry, type RuleInst, type Side, type Src, type State, type Uid, type Unit, type Until, type Zone } from './types.ts';
+import { NEGATIVE, type CondInst, type CondName, type DmgType, type Expiry, type RuleInst, type Side, type SizeCode, type Sq, type Src, type State, type Uid, type Unit, type Until, type Zone } from './types.ts';
 
 /* -------------------------------------------------------------------- gear */
 
@@ -231,18 +231,30 @@ export function later(a: Expiry | undefined, b: Expiry | undefined): Expiry | un
   };
   return w(a) >= w(b) ? a : b;
 }
+/** Size with everything that changes it now (633). `u.sz` follows in the frame `resize`. */
+export const sizeNow = (s: State, u: Unit): SizeCode => Math.max(0, Math.min(3, (u.sz0 ?? u.sz) + sum(s, 'size', u.id))) as SizeCode;
+/** Set by space.ts: the legal footprints among those nearest to the same centre, for this combatant at another Size (633). */
+export const SIZE: { room: (s: State, u: Unit, to: SizeCode) => Sq[] } = { room: (_s, u) => [u.sq] };
+const resizes = (r: string): boolean => !!C.rules.get(r)?.mods.size;
+/** Gives a rule to a combatant. One that would change their Size without room for it does not resolve (633): it is not on them afterwards. */
 export function attach(g: G, u: Unit, r: string, own: Uid, exp: Expiry | undefined, v?: Record<string, number>, slot?: string): RuleInst {
   const inst: RuleInst = { r, id: g.id(), own, ...(exp ? { until: exp } : {}), ...(v ? { v } : {}), ...(slot ? { slot } : {}) };
   u.rules.push(inst);
   touch(g.s);
+  if (resizes(r)) {
+    const to = sizeNow(g.s, u);
+    if (to !== u.sz && u.at === 'in' && !SIZE.room(g.s, u, to).length) { u.rules.pop(); touch(g.s); g.emit('note', { k: 'noRoom', u: u.id, ent: C.rules.get(r)?.ent, name: C.rules.get(r)?.name }); return inst; }
+    if (to !== u.sz) g.then('resize', { u: u.id, id: inst.id });
+  }
   g.emit('rule', { u: u.id, by: own, ent: C.rules.get(r)?.ent, name: C.rules.get(r)?.name, id: inst.id, until: exp, v });
   g.fire('attached', { u: u.id, by: own, e: { r, id: inst.id } });
   clampPools(g, u);
   return inst;
 }
 export function detach(g: G, u: Unit, f: (r: RuleInst) => boolean, why = 'ends'): number {
-  let n = 0;
-  for (let i = u.rules.length - 1; i >= 0; i--) if (f(u.rules[i])) { const [r] = u.rules.splice(i, 1); n++; touch(g.s); g.emit('rule.end', { u: u.id, ent: C.rules.get(r.r)?.ent, name: C.rules.get(r.r)?.name, id: r.id, why }); }
+  let n = 0, size = false;
+  for (let i = u.rules.length - 1; i >= 0; i--) if (f(u.rules[i])) { const [r] = u.rules.splice(i, 1); n++; size ||= resizes(r.r); touch(g.s); g.emit('rule.end', { u: u.id, ent: C.rules.get(r.r)?.ent, name: C.rules.get(r.r)?.name, id: r.id, why }); }
+  if (size && sizeNow(g.s, u) !== u.sz) g.then('resize', { u: u.id });
   if (n) clampPools(g, u);
   return n;
 }

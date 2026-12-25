@@ -41,7 +41,7 @@ export const MON: { start: (g: G, u: Unit, later: boolean) => void } = { start: 
  * Set by the scenario module: scoring and round limits (3.5, step 4), the result when a party is finished, and the look at the objective after
  * every action and every activation.
  */
-export const JUDGE: { round: (g: G) => void; fallen: (g: G) => void; check: (g: G) => void } = { round: () => {}, fallen: (g) => fallen(g), check: () => {} };
+export const JUDGE: { round: (g: G) => void; /** `gone`: somebody has left the battlefield, and is not only down. */ fallen: (g: G, gone: boolean) => void; check: (g: G) => void } = { round: () => {}, fallen: (g, gone) => { if (gone) fallen(g); }, check: () => {} };
 
 /* ---------------------------------------------------------- Relentless Assault */
 
@@ -90,12 +90,20 @@ LEAVE.gone = (g, u, how, by) => {
   for (const x of s.units) if (x.at === 'swallowed' && x.by === u.id) g.then('back', { u: x.id, sq: u.sq });
   moved(s);
   g.fire('removed', { u: u.id, by, e: { how, kind: u.kind } });
-  g.then('fallen', {});
+  s.scen.$fell = 2;
 };
 LEAVE.down = (g, u) => {
   for (const id of [...u.carry]) { const o = g.s.objs.find((x) => x.id === id); if (o && !o.x?.stuck) dropObj(g, u, o); }
-  g.then('fallen', {});
+  g.s.scen.$fell ??= 1;
 };
+/** Whether someone's fall decides the adventure is asked once the action that felled them is over, and never in the middle of it. */
+function settled(g: G): boolean {
+  if (!g.s.scen.$fell) return true;
+  const gone = g.s.scen.$fell === 2;
+  delete g.s.scen.$fell;
+  g.push('fallen', { gone });
+  return false;
+}
 LOST.item = (g, u, i) => dropItem(g.s, u, i);
 
 /** Is there still a way for a party whose Heroes are all down to get one back (10.5.10)? */
@@ -154,6 +162,7 @@ const total = (l: Part[]): number => l.reduce((m, p) => m + p.n, 0);
 defOps({
   battle(g, f) {
     const s = g.s;
+    if (!settled(g)) return;
     switch (f.step) {
       case 0: f.step = 1; s.phase = 'initiative'; g.emit('game.start', { mode: s.opts.mode, scenario: s.opts.scenario }); g.fire('battleStart', { u: -1 }); return;
       case 1: {
@@ -306,6 +315,7 @@ defOps({
   /** One activation of anyone (3.3.1, 3.4.3). v: { u, extra?, assault? }. */
   activation(g, f) {
     const s = g.s, v = f.v, u = s.units[v.u];
+    if (!settled(g)) return;
     switch (f.step) {
       case 0: {
         if (u.x) { delete u.x.cut; delete u.x.moved; delete u.x.line; }
@@ -516,7 +526,7 @@ defOps({
 
   /** After someone fell or left: Hirelings without a Hero flee (6.15), and a party may be finished. */
   fallen(g, f) {
-    const s = g.s;
+    const s = g.s, v = f.v;
     g.drop();
     if (s.scen.$over) return;
     for (const side of [0, 1] as Side[]) {
@@ -525,7 +535,7 @@ defOps({
       const l = s.units.filter((u) => u.side === side && (u.kind === 'hireling' || u.kind === 'companion') && fielded(u));
       for (const u of l) { g.emit('note', { k: 'flees', u: u.id, ent: 'rule.6-15' }); u.at = 'gone'; for (const id of [...u.carry]) { const o = s.objs.find((x) => x.id === id); if (o) dropObj(g, u, o); } g.emit('remove', { u: u.id, how: 'flees', sq: u.sq }); moved(s); touch(s); }
     }
-    JUDGE.fallen(g);
+    JUDGE.fallen(g, !!v.gone);
   },
 
   /** The end of the adventure. */

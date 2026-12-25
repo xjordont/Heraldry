@@ -241,7 +241,10 @@ export interface Unit {
   side: Side;
   /** Monster Group number; 0 for party combatants. */
   group: number;
+  /** Current Size, which the footprint and every rule use. */
   sz: SizeCode;
+  /** Their own Size, only while an effect changes it (633). */
+  sz0?: SizeCode;
   /** Top-left square of the footprint. -1 when off the board. */
   sq: Sq;
   /** Elevation in inches. */
@@ -660,6 +663,29 @@ export interface Ev {
   [k: string]: any;
 }
 
+/** Event `ai`: one decision of a Monster (9.5). src/monsters/trace.ts puts it into words. Distances are in inches. */
+export interface AiNote {
+  u: Uid;
+  /** The instruction that fired: an AI Step, an ability without a trigger, or steps 2 to 5 of the script. */
+  by: 'step' | 'use' | 'engaged' | 'visible' | 'search' | 'guard' | 'idle';
+  /** Why no AI Step was evaluated: 'none' printed, 'later' activation of a Boss, 'shaken' (9.1), a 'rule', or 'done' already. Empty: they were. */
+  none: string;
+  skip: { id: string; name: string; n: number; why: string }[];
+  step?: string; name?: string; n?: number; ends?: boolean; roll?: { r: number; need: number };
+  /** With whom the Monster is Engaged. */
+  eng: Uid[];
+  /** Every visible enemy with distance and HP, the Primary Target (-1: none), and the rule that decided it. */
+  cands: { u: Uid; d: number; hp: number }[]; prim: Uid; why: string;
+  /** The Primary Target that the Monster gave up for a Blocked Route. */
+  blocked?: Uid;
+  /** Whom this decision concerns (-1: nobody), and everyone who is tied for it. */
+  t: Uid; tied?: Uid[];
+  /** The route: end square, cost, squares, movement mode, distance still to go, and whether it ends early because of an enemy on the way. */
+  to?: Sq; cost?: number; steps?: number; mode?: string; left?: number; met?: boolean;
+  /** Names of the attacks, whether Random Determination picks one of them, and the name of the Multi-Attack. */
+  atk?: string[]; any?: boolean; multi?: string;
+}
+
 export type EvType =
   | 'game.start' | 'game.over' | 'round.start' | 'round.end' | 'phase' | 'initiative' | 'pass'
   | 'act.start' | 'act.end' | 'action' | 'ap' | 'nrg' | 'luck' | 'held'
@@ -976,8 +1002,8 @@ export type Op =
   | { op: 'reroll'; if?: Expr }
   | { op: 'note'; text: string }
   // For Monsters, from src/monsters/ops.ts (docs/EFFECTS.md, section 13). `able` means "if able": the AI Step is valid without it.
-  /** The Monster moves toward somebody, or a place: 'guard', 'edge', or '$name' of a square. It sets the names `walked` (inches) and `passed`. */
-  | { op: 'approach'; to: Who; d?: Val; mode?: 'walk' | 'fly' | 'swim' | 'burrow'; line?: boolean; nat?: string; within?: Val; most?: boolean; extra?: boolean; able?: boolean; if?: Expr }
+  /** The Monster moves toward somebody, or a place: 'guard', 'edge', 'cover', 'point', or a name that holds a square. It sets the names `walked` (inches) and `passed`. */
+  | { op: 'approach'; to: Who; d?: Val; mode?: 'walk' | 'fly' | 'swim' | 'burrow' | 'shift'; line?: boolean; nat?: string; within?: Val; most?: boolean; pass?: Val; extra?: boolean; able?: boolean; if?: Expr }
   /** The Monster makes their attacks: the Multi-Attack or a legal attack (step 2), or `n` attacks with `nat`. It sets the names `hit`, `killed`, `crit`, and `hurt`. */
   | { op: 'strike'; at?: Who; nat?: string; n?: Val; pick?: MultiSpec['pick']; prefer?: Expr; spread?: MultiSpec['spread']; how?: 'melee' | 'ranged'; adv?: Expr; dis?: Expr; free?: boolean; range?: Val; mods?: Mod[]; able?: boolean; if?: Expr }
   /** The Monster uses an ability of theirs that another rule holds, '<id>#act.<act>', with its own targets. */

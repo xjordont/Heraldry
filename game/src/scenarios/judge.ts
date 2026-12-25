@@ -138,7 +138,7 @@ export function verdict(g: G, atEnd: boolean): void {
 }
 const plain = JUDGE.fallen;
 JUDGE.check = (g) => verdict(g, false);
-JUDGE.fallen = (g) => { if (DEF.of(g.s)) verdict(g, false); else plain(g); };
+JUDGE.fallen = (g, gone) => { if (DEF.of(g.s)) verdict(g, false); else plain(g, gone); };
 JUDGE.round = (g) => verdict(g, true);
 /** What a scenario's progress panel shows. */
 export function progress(s: State): { label: string; n: number; of?: number; side?: Side }[] {

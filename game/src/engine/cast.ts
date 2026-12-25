@@ -106,6 +106,16 @@ export const castCover = (s: State, u: Unit, specs: TargetSpec[], sels: Sel[], c
 /** Does this Power roll damage dice, its Empower, Critical Cast, and modifiers included (1641)? */
 const rollsDice = (s: State, u: Unit, src: Src, P: CPower, a: CastWork): boolean => scan(P.prog).dice || !!a.c.names?.critDie || [(a.emp ?? -1) >= 0 ? P.emp[a.emp!]?.prog : null, a.r?.crit ? P.crit : null].some((p) => p && scan(p).dice) || (['dmg', 'bonusDice'] as const).some((k) => mods(s, k, u.id, { src }).some((m) => m.m.dice));
 
+/**
+ * What a harmful Power or ability gains from its Hidden user (1896 to 1900): 1 Advantage on its base damage dice, 2 on its user's Check, 3 Disadvantage
+ * on the target's first Check, 0 nothing. A Power's own Check is the Casting Check. An attack that it makes has its own benefit. flow.ts reads `src.v.hb`.
+ */
+export function hiddenHelp(s: State, u: Unit, harmful: boolean, progs: (string | null | undefined)[], power: boolean): 0 | 1 | 2 | 3 {
+  if (!harmful || !hasCond(u, 'hidden') || hasCond(u, 'invisible')) return 0;
+  const l = progs.flatMap((p) => (p ? [scan(p)] : []));
+  return l.some((x) => x.dice || x.hits) ? 1 : power || l.some((x) => x.own) ? 2 : 3;
+}
+
 interface CastWork { u: Uid; p: string; sel: Sel[]; item?: number; emp?: number; opts?: string[]; rx?: { sid: number; i: number; for: Uid }; paid?: 1; free?: 1; tag?: string; bonus?: { n: number; why: string }[]; rule?: string; sid: number; c: Ctx; r?: CheckResult; bl?: number; late?: number; [k: string]: any }
 
 defOps({
@@ -132,7 +142,7 @@ defOps({
         const n = openSrc(g, {
           k: scr ? 'scroll' : 'power', by: u.id, ent: a.p, name: x.name, harmful, damaging: sc.damaging, area, melee, ranged: !area && !melee && !!first, tier: x.tier, trad: x.trad, types: [...sc.types], tg: [...r.tg], aff: foes(s, u, r.aff, harmful),
           ...((P.spec.checked ?? sc.allChecked) || sc.noDodge ? { noDodge: true } : {}), ...(a.rx ? { viaReaction: true } : {}),
-          v: { hid: hasCond(u, 'hidden') && !hasCond(u, 'invisible') ? 1 : 0, emp: (a.emp ?? -1) + 1, ...(typeof far === 'number' ? { far } : {}), ...(a.opts ? { opts: a.opts } : {}), ...(a.tag ? { tag: a.tag } : {}) },
+          v: { hid: hasCond(u, 'hidden') && !hasCond(u, 'invisible') ? 1 : 0, hb: hiddenHelp(s, u, harmful, [P.prog, P.emp[a.emp ?? -1]?.prog], true), emp: (a.emp ?? -1) + 1, ...(typeof far === 'number' ? { far } : {}), ...(a.opts ? { opts: a.opts } : {}), ...(a.tag ? { tag: a.tag } : {}) },
         });
         a.sid = n.id; a.c.src = n.id;
         if (a.rule) { attach(g, u, a.rule, u.id, { t: 'src', id: n.id }); n.v!.tmp = 1; }
@@ -355,7 +365,7 @@ defOps({
         for (const o of a.opts ?? []) { const y = sp.opts?.find((q) => q.id === o)?.cost; if (y) { const m = costOf(g, u, y, c, 'ability'); k.ap += m.ap; k.nrg += m.nrg; k.hp += m.hp; } }
         const harmful = sp.harmful ?? sc.harmful, area = specs.some((t) => t.t === 'area'), melee = !area && specs[0]?.range === 'melee', r = reached(s, u, specs, a.sel ?? [], c);
         c.sel = a.sel ?? []; place(c, r);
-        const n = openSrc(g, { k: a.item !== undefined ? 'item' : 'ability', by: u.id, ent: act.ent, name: act.name, harmful, damaging: sc.damaging, area, melee, ranged: !area && !melee && specs.some((t) => t.t === 'unit'), types: [...sc.types], tg: [...r.tg], aff: foes(s, u, extraAff(g, c, sp.affects, [...r.aff]), harmful), ...(sc.allChecked || sc.noDodge ? { noDodge: true } : {}), ...(sc.damaging && !sc.dice ? { flat: true } : {}), v: { hid: hasCond(u, 'hidden') && !hasCond(u, 'invisible') ? 1 : 0, ...(a.opts ? { opts: a.opts } : {}) } });
+        const n = openSrc(g, { k: a.item !== undefined ? 'item' : 'ability', by: u.id, ent: act.ent, name: act.name, harmful, damaging: sc.damaging, area, melee, ranged: !area && !melee && specs.some((t) => t.t === 'unit'), types: [...sc.types], tg: [...r.tg], aff: foes(s, u, extraAff(g, c, sp.affects, [...r.aff]), harmful), ...(sc.allChecked || sc.noDodge ? { noDodge: true } : {}), ...(sc.damaging && !sc.dice ? { flat: true } : {}), v: { hid: hasCond(u, 'hidden') && !hasCond(u, 'invisible') ? 1 : 0, hb: hiddenHelp(s, u, harmful, [act.prog], false), ...(a.opts ? { opts: a.opts } : {}) } });
         a.sid = n.id; c.src = n.id;
         g.emit('action', { u: u.id, k: a.item !== undefined ? 'item' : 'ability', ent: act.ent, name: act.name, ap: a.free ? 0 : k.ap, nrg: k.nrg, src: n.id, tg: r.tg, cells: r.cells, point: r.point });
         spendAp(g, u, a.free ? 0 : k.ap, act.name); spendNrg(g, u, k.nrg, act.name);
@@ -373,6 +383,8 @@ defOps({
         take(f);
         f.step = 4;
         if (!src || src.cancelled) return;
+        // A Reaction felled its user, whose activation is over (5.8 step 1).
+        if (cut(u)) { g.emit('note', { k: 'fails', u: u.id, src: a.sid, why: 'The activation has ended.' }); return; }
         if (specs.some((t) => t.t === 'area')) place(a.c, reached(s, u, specs, a.sel ?? [], a.c));
         g.push('prog', { c: a.c, ps: [{ p: act.prog, i: 0 }] });
         return;

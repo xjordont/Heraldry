@@ -152,7 +152,7 @@ export class Content {
       if (o.op === 'pickUnits' || o.op === 'pickSquare') this.targets([o.from]);
       if ((o.op === 'attack' || o.op === 'strike') && o.mods) this.addRule(`${p}.rule`, ent, { mods: o.mods });
       if (x.if) compile(x.if);
-      if (typeof x.within === 'string') compile(x.within);
+      for (const k of ['within', 'pass']) if (typeof x[k] === 'string') compile(x[k]);
       if (o.op === 'strike') { if (o.pick && !RANKS.has(o.pick)) compile(o.pick); if (o.prefer) compile(o.prefer); }
       for (const k of ['adv', 'dis', 'half']) if (typeof x[k] === 'string') compile(x[k]);
       if (typeof x.roll === 'string') dice(x.roll);
