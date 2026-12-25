@@ -299,7 +299,7 @@ describe('rules attached to an object', () => {
   });
   // 11291: "a 1-inch effigy (HP 10, AV 1) with an Aura 2 inches: a Hero ending their activation in the Aura must pass a STR Check or become Weakened. Destroying it ends the Aura and grants 3 x (2 + 4 x APL) Coins."
   it('an effigy has an Aura, HP, and a reward for whoever destroys it (11291)', () => {
-    rule('effigy', { aura: [{ r: 2, on: [{ at: 'actEnd', who: 'any', if: 'self.hero', do: [{ op: 'check', who: 'self', ab: 'STR', fail: [{ op: 'cond', to: 'self', c: 'weakened' }] }] }] }], on: [{ at: 'destroyed', do: [{ op: 'coins', n: '3 * coin' }] }] });
+    rule('effigy', { aura: [{ r: 2, who: 'any', on: [{ at: 'actEnd', who: 'any', if: 'self.hero', do: [{ op: 'check', who: 'self', ab: 'STR', fail: [{ op: 'cond', to: 'self', c: 'weakened' }] }] }] }], on: [{ at: 'destroyed', do: [{ op: 'coins', n: '3 * coin' }] }] });
     const effigy = (rows: string[]): Table => { const t = put(rows, { A: hero({ rec: { items: [{ e: 'wpn.longsword', q: 1 }] } }, [3, 0, 0, 0]), B: wolf() }, { apl: 2 }); return t.run((g) => { addObj(g, { at: t.sq(4, 0), kind: 'effigy', name: 'Effigy', key: 'effigy', rule: `${ID}effigy`, hp: 10, av: 1 }); }).start('A'); };
     const t = effigy(['.A..........', '...........B']);
     t.dice().end();
