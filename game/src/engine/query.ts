@@ -23,7 +23,10 @@ interface HookRef { t: CTrig; en: Entry; aura?: CAura }
 interface Ix { units: (Entry[] | undefined)[]; auras: AuraRef[] | null; hooks: Map<Hook, HookRef[]> | null; global: Entry[] | null; zones: Entry[] | null; memo: Map<string, any> }
 const IX = new WeakMap<State, Ix>();
 /** Call after anything that adds, removes, or suspends rules, items, or zones, and when a combatant enters or leaves 0 HP or play. */
-export const touch = (s: State): void => { IX.delete(s); };
+export const touch = (s: State): void => { IX.delete(s); SPOTS.delete(s); };
+/** Occupancy, light, and engagement, worked out by space.ts for the current positions. Call `moved` whenever a combatant's square, Size, Prone, or Hidden changes. */
+export const SPOTS = new WeakMap<State, any>();
+export const moved = (s: State): void => { SPOTS.delete(s); };
 const ix = (s: State): Ix => { let x = IX.get(s); if (!x) IX.set(s, (x = { units: new Array(s.units.length), auras: null, hooks: null, global: null, zones: null, memo: new Map() })); return x; };
 /** A copy starts with the same index: rules are the same until one of the two states changes and is touched. */
 export const shareIx = (from: State, to: State): void => { IX.set(to, ix(from)); };
@@ -100,7 +103,7 @@ function auras(s: State): AuraRef[] {
   return (x.auras = out);
 }
 /** Set by space.ts, to avoid a cycle. */
-export const SPACE: { near: (s: State, a: Unit, b: Unit, r: number, los: boolean) => boolean; inZone: (s: State, u: Unit, z: number) => boolean } = { near: () => false, inZone: () => false };
+export const SPACE: { near: (s: State, a: Unit, b: Unit, r: number, los: boolean, area?: boolean) => boolean; inZone: (s: State, u: Unit, z: number) => boolean } = { near: () => false, inZone: () => false };
 export const allied = (s: State, a: Unit, b: Unit): boolean => a.side === b.side && !(a.side === 2 && a.group !== b.group && (s.groups[a.group - 1]?.hostileToAll || s.groups[b.group - 1]?.hostileToAll));
 const relates = (s: State, who: string, holder: Unit, other: Unit): boolean => {
   switch (who) {
@@ -116,7 +119,7 @@ const auraReaches = (s: State, ref: AuraRef, u: Unit): boolean => {
   const h = s.units[ref.en.u];
   if (!relates(s, ref.a.who, h, u)) return false;
   const c: ECtx = { s, self: u.id, tgt: u.id, by: h.id, own: h.id, it: -1, src: null, v: ref.en.inst?.v };
-  if (h.id !== u.id && !SPACE.near(s, h, u, Number(ref.a.r(c)), ref.a.los)) return false;
+  if (h.id !== u.id && !SPACE.near(s, h, u, Number(ref.a.r(c)), ref.a.los, ref.a.area)) return false;
   return !ref.a.if || !!ref.a.if(c);
 };
 
@@ -125,7 +128,7 @@ export interface QCtx { src?: Src | null; tgt?: Uid; by?: Uid; e?: Record<string
 export interface Applied { m: CMod; en: Entry; c: ECtx }
 
 /** Keys that describe one attack: a weapon's own rules only speak for attacks with that weapon. */
-const PER_WEAPON = new Set<QKey>(['dmg', 'dmgAdv', 'dmgDis', 'noAdv', 'noDis', 'baseDice', 'bonusDice', 'dieStep', 'critOn', 'noCrit', 'noExplode', 'ignoreAv', 'ignoreCover', 'ignoreResist', 'ignoreElev', 'noChain', 'dmgType', 'setDie', 'rerollOnes', 'range', 'rangeSet', 'reach']);
+const PER_WEAPON = new Set<QKey>(['dmg', 'dmgAdv', 'dmgDis', 'noAdv', 'noDis', 'baseDice', 'bonusDice', 'dieStep', 'critOn', 'noCrit', 'noExplode', 'ignoreAv', 'ignoreCover', 'ignoreResist', 'ignoreElev', 'noChain', 'dmgType', 'setDie', 'rerollOnes', 'bumpDie', 'maxDie', 'range', 'rangeSet', 'reach']);
 const usedKey = (once: string, path: string): string => `${once}:${path}`;
 
 export function mods(s: State, q: QKey, id: Uid, c: QCtx = {}): Applied[] {
@@ -269,6 +272,7 @@ Object.assign(VOC.atk, {
   targets: (c) => c.src!.tg.length, ent: (c) => c.src!.ent, primary: (c) => (c.src!.weapon ?? -1) >= 0 && !c.src!.v?.offhand, offhand: (c) => !!c.src!.v?.offhand, twoHands: (c) => !!c.src!.v?.two,
   physical: (c) => c.src!.types.some((t) => t === 'blunt' || t === 'piercing' || t === 'slashing'), hasType: ((c: ECtx, t: string) => c.src!.types.includes(t as never)) as never,
   trait: ((c: ECtx, t: string) => ((c.src!.v?.traits as string[]) ?? []).includes(t)) as never, metal: (c) => !!c.src!.v?.metal, magical: (c) => !!c.src!.v?.magical, free: (c) => !!c.src!.v?.free, dodged: (c) => (c.tgt >= 0 ? c.src!.dodged[c.tgt] === 1 : false),
+  blocked: (c) => c.src!.rx.some((d) => d.k === 'block' && d.for === c.self), parried: (c) => c.src!.rx.some((d) => d.k === 'parry' && d.for === c.self),
   hiddenAtStart: (c) => !!c.src!.v?.hid, moved: (c) => Number(c.src!.v?.moved ?? 0),
 } satisfies typeof VOC.atk);
 Object.assign(VOC.constant, {

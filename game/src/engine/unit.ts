@@ -1,9 +1,10 @@
 // One combatant: gear, statistics, permissions, conditions, resources, and attached rules. Nothing here asks a question.
 import { C } from './content.ts';
 import type { G } from './core.ts';
+import { terrKeyOf } from './geom.ts';
 import { D, type ArmourProfile, type Flat, type Term, type WeaponProfile } from './data.ts';
 import { dice } from './expr.ts';
-import { ability, allied, amount, best, entries, flag, hasCond, inPlay, maxHp, maxLuck, maxNrg, memo, mods, named, sum, touch, type QCtx } from './query.ts';
+import { ability, allied, amount, best, entries, flag, hasCond, inPlay, maxHp, maxLuck, maxNrg, memo, mods, moved, named, sum, touch, type QCtx } from './query.ts';
 import { NEGATIVE, type CondInst, type CondName, type DmgType, type Expiry, type RuleInst, type Side, type Src, type State, type Uid, type Unit, type Until, type Zone } from './types.ts';
 
 /* -------------------------------------------------------------------- gear */
@@ -97,6 +98,14 @@ const THROWN = ['thrown'], NONE: string[] = [];
 /** The second of two one-handed weapons (6.13). u.x.primary holds the index of the Primary Weapon when it is not the first. */
 export const primaryOf = (u: Unit): number => { const p = u.x?.primary as number | undefined; return p !== undefined && p < u.weapons.length ? p : 0; };
 export const isOffhand = (u: Unit, w: number): boolean => u.weapons.length > 1 && u.weapons[w]?.hands === 1 && w !== primaryOf(u);
+
+/** A thrown weapon is out until its wielder's next activation starts (7.7), and a Reload weapon needs reloading. */
+export function ready(u: Unit, w: number, how: 'melee' | 'ranged' | 'thrown' | 'parry' = 'melee'): string | null {
+  const x = u.weapons[w];
+  if (!x) return 'That weapon is not in hand.';
+  if (x.qty !== undefined && x.qty - (x.out ?? 0) <= 0) return 'It has been thrown, and returns at the start of your next activation.';
+  return x.spent && how === 'ranged' ? 'It must be reloaded.' : null;
+}
 
 /** Every way this combatant could attack, ignoring targets. */
 export function attacksOf(s: State, u: Unit): { w: number; nat?: string; how: 'melee' | 'ranged' | 'thrown'; p: Prof }[] {
@@ -241,7 +250,7 @@ export function endZone(g: G, z: Zone, why = 'ends'): void {
   if (i < 0) return;
   s.zones.splice(i, 1);
   if (s.patches.some((p) => p.zone === z.id)) { s.patches = s.patches.filter((p) => p.zone !== z.id); }
-  s.terrKey = String(g.id());
+  s.terrKey = terrKeyOf(s);
   touch(s);
   g.emit('zone.end', { id: z.id, name: z.name, why });
   expire(g, { t: 'zone', id: z.id });
@@ -278,8 +287,9 @@ export function condBlocked(s: State, u: Unit, c: CondName, by: Uid, src?: Src |
   return null;
 }
 /** Set by space.ts. */
-export const WATER: { swimming: (s: State, u: Unit) => boolean } = { swimming: () => false };
+export const WATER: { swimming: (s: State, u: Unit) => boolean; any: (s: State, u: Unit) => boolean } = { swimming: () => false, any: () => false };
 export const swimming = (s: State, u: Unit): boolean => WATER.swimming(s, u);
+export const inWater = (s: State, u: Unit): boolean => WATER.any(s, u);
 
 export function addCond(g: G, u: Unit, c: CondName, o: { by?: Uid; d?: number; until?: Expiry; ent?: string; src?: Src | null; of?: Uid } = {}): boolean {
   const s = g.s, by = o.by ?? -1;
@@ -305,12 +315,11 @@ export function addCond(g: G, u: Unit, c: CondName, o: { by?: Uid; d?: number; u
   u.cond.push(inst);
   g.emit('cond', { u: u.id, by, c, d: o.d, until: exp, ent: o.ent, src: o.src?.id });
   g.fire('condGained', { u: u.id, by, src: o.src?.id, e: { c } });
+  if (c === 'prone' || c === 'hidden' || c === 'knockedOut') moved(s);
   if (c === 'sleeping' && !hasCond(u, 'prone')) addCond(g, u, 'prone', { by, ent: o.ent, src: o.src });
   if (c === 'invisible' || c === 'hidden') touch(s);
   return true;
 }
-export const WET: { water: (s: State, u: Unit) => boolean } = { water: () => false };
-export const inWater = (s: State, u: Unit): boolean => WET.water(s, u);
 
 export function endCond(g: G, u: Unit, c: CondName, o: { why?: string; explicit?: boolean; by?: Uid } = {}): boolean {
   const i = u.cond.findIndex((x) => x.c === c);
@@ -318,6 +327,7 @@ export function endCond(g: G, u: Unit, c: CondName, o: { why?: string; explicit?
   const [old] = u.cond.splice(i, 1);
   const s = g.s;
   if (old.by >= 0 && old.by !== u.id && !NO_LOCK.has(c) && isEnemy(s, s.units[old.by], u)) { u.lock = u.lock.filter((l) => l.c !== c); u.lock.push({ c, until: { t: 'actEnd', u: u.id, n: u.acts + 1 } }); }
+  if (c === 'prone' || c === 'hidden' || c === 'knockedOut') moved(s);
   if (o.explicit && (c === 'hidden' || c === 'invisible')) (u.x ??= {})[`no_${c}`] = s.round;
   g.emit('cond.end', { u: u.id, c, why: o.why, by: o.by });
   g.fire('condEnded', { u: u.id, e: { c } });
@@ -408,4 +418,6 @@ export function sumParts(s: State, q: Parameters<typeof sum>[1], u: Uid, c?: QCt
   const parts: { n: number; why: string; ent: string }[] = [];
   return { n: sum(s, q, u, c, parts), parts };
 }
+/** 7.3: what a rule costs in the hands of a Monster never applies: Monsters have no AP. */
+export const apUser = (u: Unit): boolean => u.kind !== 'monster';
 export { amount, entries, inPlay, mods };

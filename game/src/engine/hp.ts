@@ -1,0 +1,376 @@
+// Damage against one combatant, HP loss, 0 HP, Wounds, Injuries, and death (5.1.1, 5.4, 5.5, 5.8).
+import { defOps, take, type G } from './core.ts';
+import { dodgeArgs, dodgeResult, limitKey, openSrc, runEffect, waiting, ctx, type CheckResult } from './flow.ts';
+import { C } from './content.ts';
+import { ability, amount, flag, hasCond, maxHp, mods, named, spend, sum, touch, type Applied, type Part } from './query.ts';
+import { rollNumber, tally, type DieR, type Rolled } from './roll.ts';
+import { abilityMod, addCond, clampPools, endCond, gear, hasTrait, profile, sideOrder, touchUsed } from './unit.ts';
+import { PHYSICAL, type DmgType, type Src, type State, type Uid, type Unit } from './types.ts';
+
+export interface DmgArgs {
+  u: Uid;
+  sid: number;
+  by: Uid;
+  /** The roll that causes it. Totals are taken from it for this target. */
+  r: Rolled;
+  /** Additions for this target only (Stormcaller, Volatile Gift, ...). */
+  plus?: { type: DmgType; n: number; dice?: DieR[]; why?: string }[];
+  /** Halved after the target passed a Check. */
+  half?: boolean;
+  /** Ignores AV completely. */
+  noAv?: boolean;
+  /** Set for damage that is not an attack or a Power: nobody's roll, no critical rider. */
+  plain?: boolean;
+}
+export interface DmgResult { n: number; dodged?: boolean; parried?: boolean; zero?: boolean; crit?: boolean }
+
+/** A roll reduced to what a combatant that cannot be critically hit would suffer. */
+function uncrit(r: Rolled): Rolled { const x: Rolled = { ...r, dice: r.dice.filter((d) => d.k !== 'explode' && d.why !== 'Deadly'), crit: false, by: [], total: 0 }; tally(x); return x; }
+/** One plain amount as a Rolled, for fixed damage. */
+export const fixed = (n: number, type: DmgType, why?: string): Rolled => ({ dice: [], flat: [{ n, type, ...(why ? { why } : {}) }], tm: false, crit: false, by: [[type, n]], total: n, nBase: 0, adv: [], dis: [] });
+
+interface AvOut { n: number; rolls: { d: number; r: number; why: string; was?: number }[]; parts: Part[] }
+/** Rolls and adds all AV that applies against this source (5.4.3). */
+function armourValue(g: G, u: Unit, src: Src | null, by: Uid, block: boolean): AvOut {
+  const s = g.s, gr = gear(s, u), out: AvOut = { n: 0, rolls: [], parts: [] };
+  const c = { src, tgt: by, by };
+  const die = (d: number, why: string, item: string): number => {
+    let r = g.d(d, `AV (${why})`);
+    const x: AvOut['rolls'][0] = { d, r, why };
+    if (r === 1 && flag(s, 'custom', u.id, { ...c, e: { k: `masterAd:${item}` } }) && !u.used[`round:masterwork:${item}`]) { x.was = r; u.used[`round:masterwork:${item}`] = 1; r = g.d(d, `AV (${why}, Masterwork)`); x.r = r; }
+    out.rolls.push(x);
+    return r;
+  };
+  if (u.av || u.kind !== 'hero') { out.n += u.av; if (u.av) out.parts.push({ n: u.av, why: 'AV', ent: u.key }); }
+  if (gr.chest) {
+    const a = gr.chest;
+    let n = a.av + a.adFlat;
+    for (let i = 0; i < a.adN; i++) n += die(a.ad, a.name, 'chest');
+    if (a.plus) n += a.plus;
+    const more: Part[] = [];
+    if (a.adN) n += sum(s, 'ad', u.id, c, more);
+    out.parts.push({ n, why: a.name, ent: a.id }, ...more.map((p) => ({ ...p, n: 0 })));
+    out.n += n;
+  }
+  out.n += sum(s, 'av', u.id, c, out.parts);
+  if (block) {
+    const a = gr.shield;
+    if (a) {
+      let n = a.av + a.adFlat + (a.plus ?? 0);
+      if (!(a.meleeOnly && src && !src.melee)) for (let i = 0; i < a.adN; i++) n += die(a.ad, a.name, 'shield');
+      out.parts.push({ n, why: `Block (${a.name})`, ent: a.id });
+      out.n += n;
+    } else if (u.x?.shieldAd) { const n = die(Number(u.x.shieldAd), 'Block', 'shield'); out.parts.push({ n, why: 'Block', ent: u.key }); out.n += n; }
+    out.n += sum(s, 'shieldAv', u.id, c, out.parts);
+  }
+  out.n = Math.max(0, out.n);
+  return out;
+}
+
+const mult = (s: State, u: Unit, type: DmgType, src: Src | null, by: Uid): { m: 0 | 0.5 | 1 | 2; why: string } => {
+  const c = { src, tgt: by, by, e: { type } };
+  if (named(s, 'immune', u.id, type, c)) return { m: 0, why: 'Immune' };
+  const res = named(s, 'resist', u.id, type, c) && !(by >= 0 && named(s, 'ignoreResist', by, type, { src, tgt: u.id, e: { type } }));
+  const vul = named(s, 'vulnerable', u.id, type, c);
+  return res && !vul ? { m: 0.5, why: 'Resistant' } : vul && !res ? { m: 2, why: 'Vulnerable' } : { m: 1, why: '' };
+};
+
+/** The parry weapon's roll (5.5.3). */
+function parryRoll(g: G, u: Unit, w: number): { total: number; fumble: boolean; max: boolean; type: DmgType; dice: DieR[]; mod: number; name: string } {
+  const s = g.s, gr = gear(s, u);
+  if (w < 0) { const m = Math.max(abilityMod(s, u, 'STR'), abilityMod(s, u, 'DEX')); return { total: m, fumble: false, max: false, type: 'blunt', dice: [], mod: m, name: gr.shield?.name ?? 'Buckler' }; }
+  const p = profile(s, u, w, undefined, 'melee');
+  const src = { k: 'attack', weapon: w, melee: true, ranged: false, types: [p.dice[0]?.type ?? 'blunt'], v: { parry: 1, traits: p.traits } } as unknown as Src;
+  const t = p.dice[0];
+  let n = p.one ? 1 : t.n;
+  for (const m of mods(s, 'baseDice', u.id, { src, e: { kind: 'parry' } })) if (m.m.if ? true : true) if (parryCounts(m)) n += amount(m);
+  const ds: DieR[] = [];
+  const roll = (k: DieR['k']): DieR => { const x: DieR = { d: t.sides, r: g.d(t.sides, `Parry (${p.name})`), type: t.type, k, kept: true }; ds.push(x); return x; };
+  for (let i = 0; i < n; i++) roll('base');
+  if (hasTrait(p, 'masterwork') && !u.used[`round:masterwork:${w}`]) { const x = ds.find((y) => y.r === 1); if (x) { x.was = 1; x.r = g.d(x.d, `Parry (${p.name}, Masterwork)`); u.used[`round:masterwork:${w}`] = 1; } }
+  const fumble = ds.every((x) => x.r === 1), max = ds.some((x) => x.r === x.d);
+  if (!fumble) for (const x of ds.slice()) if (x.r === x.d) { let e = roll('explode'), k = 0; while (e.r === e.d && ++k < 60) e = roll('explode'); }
+  const mod = abilityMod(s, u, p.ab === 'DEX' ? 'DEX' : 'STR') + p.flat.reduce((a, f) => a + f.n, 0) + sum(s, 'custom', u.id, { src, e: { k: 'parry' } });
+  return { total: ds.reduce((a, x) => a + x.r, 0) + mod, fumble, max, type: t.type, dice: ds, mod, name: p.name };
+}
+/** 5.5.3: only Martial Supremacy, or a rule that says so, adds dice to a Parry. */
+const parryCounts = (m: Applied): boolean => /martial-supremacy/.test(m.en.r.ent) || !!m.en.r.spec.tags?.includes('parry');
+
+defOps({
+  /** One combatant defends against, mitigates, and suffers damage from one roll. Result: DmgResult. */
+  dmg(g, f) {
+    const s = g.s, a = f.v as unknown as DmgArgs & Record<string, any>;
+    const u = s.units[a.u], src = g.srcOpt(a.sid);
+    switch (f.step) {
+      case 0: {
+        if (u.at === 'dead' || u.at === 'gone' || src?.cancelled) return g.pop({ n: 0 });
+        const d = src?.rx.find((x) => x.k === 'dodge' && x.st === 0 && x.for === u.id);
+        if (src && d) { d.st = 1; f.step = 1; g.push('check', dodgeArgs(src, u) as any); return; }
+        f.step = 2; return;
+      }
+      case 1: { const r = take(f) as CheckResult; dodgeResult(g, src!, u, r); f.step = 2; return; }
+      case 2: {
+        if (src?.dodged[u.id] === 1) {
+          if (((src.v?.traits as string[]) ?? []).includes('graze') && !src.v?.grazed) { f.step = 9; g.push('lose', { u: u.id, n: 2, by: a.by, sid: a.sid, why: 'Graze', ent: 'trait.graze' }); return; }
+          return g.pop({ n: 0, dodged: true });
+        }
+        let r = a.r;
+        if (r.crit && flag(s, 'defNoCrit', u.id, { src, tgt: a.by, by: a.by })) { r = uncrit(r); g.emit('note', { u: u.id, k: 'noCrit', src: a.sid }); }
+        const by = r.by.map((x) => [...x] as [DmgType, number]);
+        for (const p of a.plus ?? []) { const y = by.find((x) => x[0] === p.type); if (y) y[1] += p.n; else by.push([p.type, p.n]); }
+        if (a.half) for (const x of by) x[1] = Math.floor(x[1] / 2);
+        a.crit = r.crit; a.by1 = by;
+        a.incoming = by.reduce((n, x) => n + x[1], 0);
+        // Parry (5.5.3) looks at the whole roll before any mitigation.
+        const d = src?.rx.find((x) => x.k === 'parry' && x.st === 0 && x.for === u.id);
+        if (src && d) {
+          d.st = 1;
+          const p = parryRoll(g, u, Number(d.v?.w ?? 0));
+          const ok = !p.fumble && p.total >= a.incoming;
+          g.emit('parry', { u: u.id, by: a.by, src: a.sid, dice: p.dice, mod: p.mod, total: p.total, need: a.incoming, ok, fumble: p.fumble, riposte: ok && p.max, name: p.name });
+          if (p.fumble) a.noAv = true;
+          if (ok) {
+            a.parried = true;
+            g.fire('parried', { u: u.id, by: a.by, src: a.sid, e: { n: p.total, r: p.max ? 1 : 0 } });
+            f.step = 8;
+            if (p.max && a.by >= 0 && s.units[a.by].at === 'in') { const rs = openSrc(g, { k: 'riposte', by: u.id, ent: 'react.parry', name: 'Riposte', noReact: true, types: [p.type], tg: [a.by], aff: [a.by], melee: true }); a.rip = rs.id; g.push('dmg', { u: a.by, sid: rs.id, by: u.id, r: fixed(p.total, p.type, 'Riposte'), plain: true }); g.emit('riposte', { u: u.id, to: a.by, n: p.total, src: rs.id }); }
+            return;
+          }
+        }
+        f.step = 3; return;
+      }
+      case 3: {
+        // Mitigation (5.1.1).
+        const by = a.by1 as [DmgType, number][], raw = by.map((x) => x[1]);
+        const parts = by.map(([type, n]) => ({ type, raw: n, av: 0, red: 0, mult: 1, n }));
+        const blk = src?.rx.find((x) => x.k === 'block' && x.st === 0 && x.for === u.id);
+        if (blk) blk.st = 1;
+        const phys = parts.filter((p) => PHYSICAL.has(p.type) && p.n > 0);
+        let av: AvOut | null = null;
+        if (phys.length) {
+          av = armourValue(g, u, src, a.by, !!blk);
+          const full = av.n;
+          const prim = src?.types[0] ?? by[0][0];
+          const qc = { src, tgt: u.id };
+          let n = full;
+          const why: string[] = [];
+          if (a.noAv || (a.by >= 0 && flag(s, 'ignoreAv', a.by, { ...qc, e: { k: 'all' } }) && mods(s, 'ignoreAv', a.by, qc).some((m) => m.m.raw === 'all' || m.m.raw === undefined))) { n = 0; why.push('ignored'); }
+          if (a.crit && !a.plain && prim === 'piercing') { n = 0; why.push('piercing Critical Hit'); }
+          if (a.crit && !a.plain && prim === 'blunt') { n = Math.floor(n / 2); why.push('blunt Critical Hit'); }
+          const mm = mods(s, 'defAvMult', u.id, { src, tgt: a.by, by: a.by });
+          for (const m of mm) { n = Math.floor(n * amount(m)); why.push(m.en.r.name); }
+          if (a.by >= 0 && n > 0) { let ig = 0; for (const m of mods(s, 'ignoreAv', a.by, qc)) if (m.m.raw !== 'all' && m.m.raw !== undefined) { ig += amount(m); why.push(`${m.en.r.name} ignores ${amount(m)}`); } n = Math.max(0, n - ig); }
+          let left = n;
+          for (const p of phys) { const k = Math.min(p.n, left); p.av = k; p.n -= k; left -= k; }
+          g.emit('av', { u: u.id, src: a.sid, rolls: av.rolls, parts: av.parts, full, n, why, used: n - left });
+          if (blk) g.emit('block', { u: u.id, src: a.sid });
+          if (full) g.fire('blocked', { u: u.id, by: a.by, src: a.sid, e: { n: n - left, kind: blk ? 'block' : 'av' } });
+        }
+        // Other flat reductions, the most restricted first.
+        const cut = (n: number, types: string[] | null, why: string): number => { let left = n; for (const p of parts) if (p.n > 0 && left > 0 && (!types || types.includes(p.type) || (types.includes('physical') && PHYSICAL.has(p.type)))) { const k = Math.min(p.n, left); p.n -= k; p.red += k; left -= k; } if (n > left) g.emit('note', { k: 'reduced', u: u.id, src: a.sid, n: n - left, why }); return n - left; };
+        const reds = mods(s, 'reduce', u.id, { src, tgt: a.by, by: a.by }).sort((x, y) => (x.m.type ? 0 : 1) - (y.m.type ? 0 : 1));
+        const used: Applied[] = [];
+        for (const m of reds) { if (!parts.some((p) => p.n > 0)) break; const n = m.m.dice ? rollNumber(g, String(m.m.raw), m.en.r.name, m.c, { u: u.id, ent: m.en.r.ent }) : amount(m); if (cut(n, m.m.type ? m.m.type.split(' ') : null, m.en.r.name)) used.push(m); }
+        spend(s, used);
+        a.reds = [];
+        if (src) src.rx.forEach((d, i) => {
+          if (d.k !== 'reduce' || !(d.for === u.id || d.v?.area || d.for < 0)) return;
+          const rr = C.reacts.get(d.r)!;
+          if (src.pool[u.id] === undefined) { const c = ctx({ self: d.u, tgt: u.id, by: a.by, src: src.id }); src.pool[u.id] = rollNumber(g, String(d.v!.roll), rr.name, { s, self: c.self, tgt: c.tgt, by: c.by, own: c.own, it: -1, src, v: undefined }, { u: d.u, ent: rr.rule.ent }); }
+          const k = cut(src.pool[u.id], (d.v?.types as string[] | null) ?? null, rr.name);
+          src.pool[u.id] -= k;
+          (d.v ??= {}).cut = Number(d.v.cut ?? 0) + k;
+          if (rr.prog) a.reds.push({ i, n: k });
+        });
+        for (const p of parts) if (p.n > 0) { const m = mult(s, u, p.type, src, a.by); p.mult = m.m; p.n = Math.floor(p.n * m.m); }
+        const half = mods(s, 'reduce', u.id, { src, tgt: a.by, by: a.by, e: { k: 'half' } }).filter((m) => m.m.type === 'half');
+        if (half.length) { for (const p of parts) p.n = Math.floor(p.n / 2); spend(s, half); }
+        a.parts = parts; a.final = parts.reduce((n, p) => n + p.n, 0); a.rawAll = raw.reduce((x, y) => x + y, 0);
+        f.step = 4;
+        for (const x of [...a.reds].reverse()) { const d = src!.rx[x.i], rr = C.reacts.get(d.r)!; g.push('prog', { c: ctx({ self: d.u, tgt: a.by, by: a.by, it: u.id, src: a.sid, e: { n: x.n } }), ps: [{ p: rr.prog!, i: 0 }] }); }
+        return;
+      }
+      case 4: {
+        take(f);
+        const n = a.final as number;
+        if (src) src.dealt[u.id] = (src.dealt[u.id] ?? 0) + n;
+        g.emit('damage', { u: u.id, by: a.by, src: a.sid, n, raw: a.rawAll, parts: a.parts, crit: a.crit, type: a.parts[0]?.type, ent: src?.ent });
+        if (n <= 0) { f.step = 7; return; }
+        f.step = 5;
+        g.push('hurt', { u: u.id, n, by: a.by, sid: a.sid, kind: 'damage', type: a.parts.find((p: any) => p.n > 0)?.type });
+        return;
+      }
+      case 5: {
+        const r = take(f);
+        a.zero = !!r?.zero;
+        f.step = 7;
+        const type = (a.parts as { type: DmgType; n: number }[]).find((p) => p.n > 0)?.type;
+        const types = (a.parts as { type: DmgType; n: number }[]).filter((p) => p.n > 0).map((p) => p.type);
+        // Universal slashing rider, then everything that waits for damage.
+        if (a.crit && !a.plain && (src?.types[0] ?? type) === 'slashing' && u.at === 'in') addCond(g, u, 'bleeding', { by: a.by, ent: 'rule.5-3', src });
+        const e = { n: a.final, type, types, zero: a.zero ? 1 : 0, crit: a.crit ? 1 : 0 };
+        g.fire('damaged', { u: u.id, by: a.by, tgt: a.by, src: a.sid, e });
+        if (a.by >= 0) { g.fire('dealtDamage', { u: a.by, tgt: u.id, src: a.sid, e }); if (src?.k === 'attack') g.fire('attackDamaged', { u: a.by, tgt: u.id, src: a.sid, e }); }
+        return;
+      }
+      case 7: return g.pop({ n: a.final, zero: !!a.zero, crit: !!a.crit });
+      case 8: { take(f); if (a.rip) { f.v.sid2 = a.rip; const rid = a.rip; delete a.rip; g.push('srcEnd', { sid: rid }); return; } return g.pop({ n: 0, parried: true }); }
+      default: take(f); if (src) (src.v ??= {}).grazed = 1; return g.pop({ n: 0, dodged: true });
+    }
+  },
+
+  /** Takes HP off one combatant: damage after mitigation, or HP loss. Result: { n, zero }. */
+  hurt(g, f) {
+    const s = g.s, a = f.v as { u: Uid; n: number; by: Uid; sid: number; kind: 'damage' | 'loss'; self?: number; type?: DmgType; zero?: boolean; sure?: number };
+    const u = s.units[a.u], src = g.srcOpt(a.sid);
+    switch (f.step) {
+      case 0: {
+        if (a.n <= 0 || u.at === 'dead' || u.at === 'gone') return g.pop({ n: 0, zero: false });
+        f.step = 1;
+        const thp = a.self ? 0 : u.thp;
+        if (u.hp > 0 && a.n >= u.hp + thp && !a.sure) g.fire('zeroBefore', { u: u.id, by: a.by, src: a.sid, e: { n: a.n, kind: a.kind, type: a.type } });
+        return;
+      }
+      case 1: {
+        const was = u.hp, thpWas = u.thp;
+        let left = a.n;
+        if (!a.self) { const k = Math.min(u.thp, left); u.thp -= k; left -= k; }
+        let hold: number | null = null;
+        if (u.x?.survive !== undefined) { hold = Number(u.x.survive); delete u.x.survive; }
+        u.hp = Math.max(0, u.hp - left);
+        if (hold !== null && u.hp <= 0 && was > 0) u.hp = hold;
+        const lost = was - u.hp;
+        if (thpWas !== u.thp) g.emit('thp', { u: u.id, was: thpWas, now: u.thp, src: a.sid });
+        g.emit('hploss', { u: u.id, by: a.by, src: a.sid, n: lost, asked: a.n, was, now: u.hp, max: maxHp(s, u), kind: a.kind, held: hold !== null });
+        if (a.by >= 0 && a.by !== u.id) { const k = `${a.by}>${u.id}`; s.damage[k] = (s.damage[k] ?? 0) + lost; if (u.mon) u.mon.lastHit = a.by; }
+        // Sleeping and Hidden end once the damage or HP loss has resolved (5.9).
+        f.step = 2;
+        if (was > 0 && u.hp <= 0) { a.zero = true; touch(s); if (src) ((src.v ??= {}).killed ??= [] as any, (src.v.killed as number[]).push(u.id)); g.push('zero', { u: u.id, by: a.by, sid: a.sid }); } else if (was <= 0 && u.kind === 'hero') g.push('kohit', { u: u.id, sid: a.sid });
+        return;
+      }
+      default: {
+        take(f);
+        if (u.at === 'in') {
+          endCond(g, u, 'sleeping', { why: 'woken by harm' });
+          if (a.kind === 'damage') endCond(g, u, 'hidden', { why: 'damaged' });
+        }
+        if (a.kind === 'loss') g.fire('lostHp', { u: u.id, by: a.by, src: a.sid, e: { n: a.n } });
+        return g.pop({ n: a.n, zero: !!a.zero });
+      }
+    }
+  },
+
+  /** HP loss (5.4.1). `self`: a cost, paid from HP only. */
+  lose(g, f) {
+    if (f.step === 0) { f.step = 1; g.push('hurt', { u: f.v.u, n: f.v.n, by: f.v.by ?? -1, sid: f.v.sid ?? -1, kind: 'loss', ...(f.v.self ? { self: 1 } : {}), ...(f.v.sure ? { sure: 1 } : {}) }); return; }
+    g.pop(take(f));
+  },
+
+  /** Damage or HP loss suffered while Knocked Out: one Wound for each source (5.8). */
+  kohit(g, f) {
+    const s = g.s, u = s.units[f.v.u], src = g.srcOpt(f.v.sid);
+    if (s.rules.koDamageRemoves) { g.drop(); return die(g, u, 'was struck while Knocked Out'); }
+    if (!s.rules.wounds) return g.drop();
+    if (src) { const v = (src.v ??= {}), l = ((v.koWound ??= []) as number[]); if (l.includes(u.id)) return g.drop(); l.push(u.id); }
+    g.drop();
+    wound(g, u, 1);
+  },
+
+  /** Reduced to 0 HP (5.8). */
+  zero(g, f) {
+    const s = g.s, u = s.units[f.v.u], by = f.v.by as Uid;
+    switch (f.step) {
+      case 0: {
+        u.thp = 0;
+        if (u.kind !== 'hero') {
+          f.step = 9;
+          g.fire('zeroAfter', { u: u.id, by, src: f.v.sid });
+          if (by >= 0) g.fire('defeats', { u: by, tgt: u.id, src: f.v.sid });
+          return;
+        }
+        g.emit('ko', { u: u.id, by, src: f.v.sid });
+        u.cond = u.cond.filter((c) => c.c !== 'hidden' && c.c !== 'invisible' && c.c !== 'sleeping');
+        addCond(g, u, 'knockedOut', { by });
+        addCond(g, u, 'prone', { by });
+        if (u.acting) (u.x ??= {}).cut = 1;
+        f.step = 1;
+        g.fire('zeroAfter', { u: u.id, by, src: f.v.sid });
+        if (by >= 0) g.fire('defeats', { u: by, tgt: u.id, src: f.v.sid });
+        return;
+      }
+      case 1: {
+        const skip = !!u.x?.noWound;
+        if (u.x) delete u.x.noWound;
+        if (!s.rules.wounds || (skip && u.wounds < 2)) return g.pop();
+        if (wound(g, u, 1)) return g.pop();
+        if (!s.rules.injuries) return g.pop();
+        f.step = 2;
+        g.push('injury', { u: u.id });
+        return;
+      }
+      case 9: {
+        take(f);
+        if (u.hp <= 0 && u.at !== 'dead' && u.at !== 'gone') defeat(g, u, by, f.v.sid);
+        return g.pop();
+      }
+      default: take(f); return g.pop();
+    }
+  },
+
+  /** The Injuries Roll and its table (5.8.1). */
+  injury(g, f) {
+    const s = g.s, u = s.units[f.v.u];
+    const bonus = sum(s, 'custom', u.id, { e: { k: 'injury' } }) + Number(u.x?.injuryMod ?? 0);
+    if (u.x) delete u.x.injuryMod;
+    const again: number[] = [];
+    let nat = g.d(20, 'Injuries Roll'), n = Math.max(1, Math.min(20, nat + bonus));
+    if (n >= 3 && n <= 19 && u.injuries.includes(n)) {
+      if (u.injuries.filter((x) => x >= 3 && x <= 19).length >= 17) { g.emit('injury', { u: u.id, nat, n, again, none: true }); return g.pop(); }
+      do { again.push(n); nat = g.d(20, 'Injuries Roll (reroll)'); n = Math.max(1, Math.min(20, nat + bonus)); } while (n <= 2 || n === 20 || u.injuries.includes(n));
+    }
+    g.emit('injury', { u: u.id, nat, n, again, ent: `inj.${n}` });
+    g.pop();
+    if (n === 1) return die(g, u, 'was Decapitated');
+    if (n >= 3 && n <= 19) { u.injuries.push(n); touch(s); clampPools(g, u); }
+    if (n === 2) { (u.x ??= {}).artery = s.round + 1; return; }
+    if (n === 3) { (u.x ??= {}).bowel = 1; return; }
+    if (n <= 8) return;
+    const back = (hp: number): void => { u.hp = Math.max(1, Math.min(maxHp(s, u), hp)); touch(s); endCond(g, u, 'knockedOut', { why: 'injury' }); if (!hasCond(u, 'cursed')) endCond(g, u, 'bleeding', { why: 'HP restored' }); g.emit('heal', { u: u.id, n: u.hp, was: 0, now: u.hp, max: maxHp(s, u), ent: `inj.${n}` }); };
+    if (n === 20) { back(Math.floor(maxHp(s, u) / 2)); endCond(g, u, 'prone', { why: 'Stands' }); (u.x ??= {}).surge = 1; return; }
+    back(1);
+    if (n === 9) addCond(g, u, 'stunned', { by: -1, ent: 'inj.9' });
+    if (n >= 15) { endCond(g, u, 'prone', { why: 'Stands' }); if (n === 15) addCond(g, u, 'bleeding', { by: -1, ent: 'inj.15' }); }
+  },
+});
+
+/** Marks Wounds. True when the Hero dies of it. */
+export function wound(g: G, u: Unit, n: number): boolean {
+  u.wounds += n;
+  g.emit('wound', { u: u.id, n: u.wounds });
+  if (u.wounds >= 3) { die(g, u, 'has suffered a third Wound'); return true; }
+  g.fire('wounded', { u: u.id, e: { n: u.wounds } });
+  return false;
+}
+/** Called when a combatant leaves play for good. battle.ts adds what follows: objectives, groups, coins, and the end of the battle. */
+export const LEAVE: { gone: (g: G, u: Unit, how: string, by: Uid) => void } = { gone: () => {} };
+export function die(g: G, u: Unit, why: string): void {
+  if (u.at === 'dead') return;
+  g.emit('death', { u: u.id, why, sq: u.sq });
+  u.hp = 0; u.wounds = Math.max(u.wounds, 0);
+  leave(g, u, 'dead', -1);
+  g.fire('died', { u: u.id });
+}
+export function defeat(g: G, u: Unit, by: Uid, sid: number): void {
+  g.emit('defeat', { u: u.id, by, src: sid, cv: u.mon && !u.mon.noCv ? u.mon.cv : 0, sq: u.sq });
+  leave(g, u, u.kind === 'monster' || u.kind === 'npc' ? 'dead' : 'gone', by);
+}
+/** Takes a combatant off the board for good. */
+export function leave(g: G, u: Unit, how: 'dead' | 'gone' | 'escaped', by: Uid): void {
+  u.at = how;
+  u.thp = 0;
+  if (u.acting) (u.x ??= {}).cut = 1;
+  LEAVE.gone(g, u, how, by);
+  g.emit('remove', { u: u.id, how, sq: u.sq });
+  touch(g.s);
+}
+export { ability, limitKey, runEffect, waiting, sideOrder, touchUsed };

@@ -8,7 +8,7 @@ export interface CMod { q: QKey; path: string; name: string; if?: Fn; v: Fn | nu
 export interface CTrig { path: string; name: string; at: Hook; who: NonNullable<Trigger['who']>; within?: Fn; if?: Fn; once?: Limit; may?: string; spec: Trigger; prog: string }
 export interface CReact { path: string; name: string; on: Window; spec: ReactSpec; if?: Fn; prog: string | null; rule: CRule }
 export interface CAct { path: string; name: string; spec: ActSpec; if?: Fn; prog: string; ent: string }
-export interface CAura { r: Fn; who: string; los: boolean; if?: Fn; rule: CRule }
+export interface CAura { r: Fn; who: string; los: boolean; area: boolean; if?: Fn; rule: CRule }
 export interface CRule {
   path: string;
   /** Ledger entry that it belongs to. */
@@ -83,7 +83,7 @@ export class Content {
     for (const a of spec.reacts ?? []) r.reacts.push(this.addReact(`${path}#react.${a.id}`, ent, a, r));
     (spec.aura ?? []).forEach((a, i) => {
       const inner = this.addRule(`${path}#aura.${i}`, ent, { name: a.name ?? spec.name ?? name, mods: a.mods, on: a.on });
-      r.aura.push({ r: compile(a.r), who: a.who, los: a.los ?? false, if: a.if ? compile(a.if) : undefined, rule: inner });
+      r.aura.push({ r: compile(a.r), who: a.who, los: a.los ?? false, area: a.area ?? false, if: a.if ? compile(a.if) : undefined, rule: inner });
     });
     if (spec.strength !== undefined) r.strength = compile(spec.strength);
     return r;
@@ -160,7 +160,7 @@ export class Content {
   }
 }
 /** Mods whose value is a name, not a number. */
-export const NAMED: ReadonlySet<QKey> = new Set<QKey>(['resist', 'immune', 'vulnerable', 'condImmune', 'dmgType', 'ignoreResist', 'moveThrough', 'ignoreTerrain', 'ignoreHazard', 'priority', 'noCover', 'noPower']);
+export const NAMED: ReadonlySet<QKey> = new Set<QKey>(['resist', 'immune', 'vulnerable', 'condImmune', 'dmgType', 'ignoreResist', 'moveThrough', 'ignoreTerrain', 'ignoreHazard', 'priority', 'ignoreCover', 'noPower']);
 
 /** The one registry of the running program. Built by index.ts, or by tests. */
 export let C: Content = new Content();

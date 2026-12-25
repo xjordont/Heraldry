@@ -684,14 +684,14 @@ export type Limit = 'act' | 'turn' | 'round' | 'adventure';
 /** Questions that a rule may answer or change. The list is closed: an unknown key fails the build. */
 export type QKey =
   // statistics of the rule's holder (or of combatants in its aura)
-  | 'speed' | 'speedMax' | 'speedMin' | 'speedHalve' | 'av' | 'shieldAv' | 'hpMax' | 'nrgMax' | 'luckMax' | 'apMax'
+  | 'speed' | 'speedMax' | 'speedMin' | 'speedHalve' | 'av' | 'ad' | 'shieldAv' | 'hpMax' | 'nrgMax' | 'luckMax' | 'apMax'
   | 'str' | 'dex' | 'int' | 'spi' | 'size' | 'fly' | 'swim' | 'climb' | 'burrow' | 'sight' | 'hideDist' | 'reach'
-  | 'range' | 'rangeSet' | 'darkvision' | 'superDark' | 'light'
+  | 'range' | 'rangeSet' | 'rangeMax' | 'darkvision' | 'superDark' | 'light'
   // Checks made by the holder
   | 'check' | 'checkAdv' | 'checkDis' | 'checkAuto' | 'dodge' | 'cast' | 'castAdv' | 'castDis' | 'critCast'
   // damage rolls of the holder's attacks and effects
   | 'dmg' | 'dmgAdv' | 'dmgDis' | 'noAdv' | 'noDis' | 'baseDice' | 'bonusDice' | 'dieStep' | 'critOn' | 'noCrit' | 'noExplode'
-  | 'ignoreAv' | 'ignoreCover' | 'ignoreResist' | 'ignoreElev' | 'noChain' | 'dmgType' | 'setDie' | 'rerollOnes' | 'bumpDie'
+  | 'ignoreAv' | 'ignoreCover' | 'ignoreResist' | 'ignoreElev' | 'noChain' | 'dmgType' | 'setDie' | 'rerollOnes' | 'bumpDie' | 'maxDie'
   // attacks and effects against the holder
   | 'defAdv' | 'defDis' | 'defAv' | 'defAvMult' | 'defCrit' | 'defNoCrit' | 'reduce' | 'resist' | 'immune' | 'vulnerable'
   | 'defDmg' | 'untargetable' | 'cover' | 'noCover'
@@ -837,7 +837,7 @@ export interface RuleSpec {
   acts?: ActSpec[];
   reacts?: ReactSpec[];
   /** Modifiers and triggers that apply to others near the holder. */
-  aura?: { r: Val; who: 'ally' | 'allyOrSelf' | 'enemy' | 'any' | 'other'; los?: boolean; if?: Expr; mods?: Mod[]; on?: Trigger[]; name?: string }[];
+  aura?: { r: Val; who: 'ally' | 'allyOrSelf' | 'enemy' | 'any' | 'other'; los?: boolean; /** True for a printed "Aura X" (2.7.3 geometry). Otherwise "within X" (grid distance). */ area?: boolean; if?: Expr; mods?: Mod[]; on?: Trigger[]; name?: string }[];
   /** Same-named copies: keep the strongest (default), or stack. */
   stack?: boolean;
   /** Compares same-named copies. Default: the first numeric modifier. */
@@ -890,6 +890,8 @@ export interface EffectFile {
 /** One instruction. The vocabulary is closed; `custom` calls a named handler. */
 export type Op =
   | { op: 'damage'; to: Who; roll: Dice; type: DmgType | Expr; also?: { roll: Dice; type: DmgType }[]; half?: Expr; if?: Expr; ignoreAv?: boolean; as?: string; sep?: boolean; noDodge?: boolean }
+  /** Adds dice to what the current Source's damage roll does to one combatant, before mitigation (hook attackRolled). */
+  | { op: 'extra'; to: Who; roll: Dice | 'baseDie'; type?: DmgType; if?: Expr }
   | { op: 'lose'; to: Who; roll: Dice; if?: Expr; as?: string }
   | { op: 'heal'; to: Who; roll: Dice; if?: Expr; as?: string }
   | { op: 'thp'; to: Who; n: Val; if?: Expr }
@@ -923,6 +925,10 @@ export type Op =
   | { op: 'treasure'; tier?: Val; mode?: 'adv' | 'dis' | 'normal'; n?: Val; to?: Who }
   | { op: 'item'; to: Who; e: string; n?: Val; take?: boolean }
   | { op: 'use'; r: string; key?: Limit }
+  /** Hook zeroBefore: the combatant is left on this many HP instead of being reduced to 0. */
+  | { op: 'survive'; to: Who; hp: Val; if?: Expr }
+  /** Hook zeroAfter: this fall marks no Wound and makes no Injuries Roll. */
+  | { op: 'nowound'; to: Who; if?: Expr }
   /** Rerolls the Check that this program answers (hook checkRolled, window 'check'). The new result stands. */
   | { op: 'reroll'; if?: Expr }
   | { op: 'note'; text: string }

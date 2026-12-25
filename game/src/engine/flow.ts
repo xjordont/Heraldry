@@ -5,7 +5,7 @@ import { D, type PowerProfile } from './data.ts';
 import { num, type ECtx } from './expr.ts';
 import { ability, auraHas, best, flag, globals, hasCond, hooks, memo, mods, relates, spend, sum, why as whyFlag, zoneEntries, entries, type Entry, type Part } from './query.ts';
 import { SPACE } from './query.ts';
-import { attacksOf, canReact, cond, freeAp, freeNrg, gear, hasTrait, human, isEnemy, ko, onBoard, reachOf, sideOrder, spendAp, spendNrg, swimming, touchUsed } from './unit.ts';
+import { addCond, attacksOf, canReact, expire, cond, freeAp, freeNrg, gear, hasTrait, human, isEnemy, ko, loseAp, onBoard, reachOf, ready, sideOrder, spendAp, spendNrg, swimming, touchUsed } from './unit.ts';
 import { PHYSICAL, type Ability, type Choice, type Cost, type Declared, type Frame, type Hook, type Side, type Src, type SrcKind, type State, type Uid, type Unit, type Window } from './types.ts';
 
 /* ------------------------------------------------------------------ context */
@@ -143,7 +143,7 @@ export const REACHES: { melee: (s: State, a: Unit, b: Unit, r: number) => boolea
 export function parryWith(s: State, u: Unit): { w: number; shield?: boolean }[] {
   const out: { w: number; shield?: boolean }[] = [];
   const gr = gear(s, u);
-  gr.weapons.forEach((p, i) => { if (hasTrait(p, 'parrying') || flag(s, 'canParry', u.id, { src: { weapon: i } as Src })) out.push({ w: i }); });
+  gr.weapons.forEach((p, i) => { if (!ready(u, i, 'parry') && !p.traits.includes('ranged')) if (hasTrait(p, 'parrying') || flag(s, 'canParry', u.id, { src: { weapon: i } as Src })) out.push({ w: i }); });
   if (gr.shield && /buckler/i.test(gr.shield.name)) out.push({ w: -1, shield: true });
   return out;
 }
@@ -175,7 +175,7 @@ export function reactOptions(g: G, src: Src, w: Window, side: Side, extra: { mov
       if (REACHES.targetable(s, u, foe, true)) continue;
       const ap = coreCost(u, REACT.reflex, foe.id);
       if (freeAp(u) < ap) continue;
-      const as = attacksOf(s, u).filter((a) => a.how === 'melee' && !(a.w >= 0 && u.weapons[a.w].spent) && REACHES.melee(s, u, foe, reachOf(s, u, a.p)));
+      const as = attacksOf(s, u).filter((a) => a.how === 'melee' && !(a.w >= 0 && ready(u, a.w)) && REACHES.melee(s, u, foe, reachOf(s, u, a.p)));
       for (const a of as) push(u, REACT.reflex, -1, as.length > 1 ? `Reflex Attack (${a.p.name})` : 'Reflex Attack', ap, 0, { id: `${u.id}|${REACT.reflex}:${a.nat ?? a.w}|-1`, w: a.w, nat: a.nat });
     }
   }
@@ -233,6 +233,7 @@ export function closeSrc(g: G, src: Src): void {
   for (const d of src.rx) if (d.k === 'commit' && d.st === 0) { const u = g.s.units[d.u]; u.apHeld = Math.max(0, u.apHeld - d.ap); u.nrgHeld = Math.max(0, u.nrgHeld - d.nrg); d.st = 2; g.emit('react.release', { u: d.u, src: src.id, ent: C.reacts.get(d.r)?.rule.ent, ap: d.ap, nrg: d.nrg }); }
   const i = g.s.srcs.indexOf(src);
   if (i >= 0) g.s.srcs.splice(i, 1);
+  if (src.v?.tmp) expire(g, { t: 'src', id: src.id });
   g.emit('src.end', { src: src.id, by: src.by, ent: src.ent });
 }
 
@@ -445,6 +446,7 @@ defOps({
   srcEnd(g, f) {
     const src = g.srcOpt(f.v.sid);
     if (!src) return g.drop();
+    if (!f.v.r) { f.v.r = 1; riders(g, src); if (g.pending.length) return; }
     const after = (src.v?.after as number[] | undefined) ?? [];
     if (f.step < after.length) { g.push('rxrun', { sid: src.id, i: after[f.step++] }); return; }
     closeSrc(g, src);
@@ -512,6 +514,12 @@ defOps({
   },
 });
 
+/** What waits until the source has resolved: the blunt critical rider (5.3) and the fall after a Dodge that rolled a natural 1 (5.5.2). */
+function riders(g: G, src: Src): void {
+  const s = g.s;
+  for (const id of (src.v?.blunt as number[] | undefined) ?? []) { const u = s.units[id]; if (!onBoard(u) || ko(u)) continue; if (u.kind !== 'monster' && u.ap > 0) loseAp(g, u, 1, 'blunt Critical Hit'); else addCond(g, u, 'prone', { by: src.by, src, ent: 'rule.5-3' }); }
+  for (const id of (src.v?.dodgeFall as number[] | undefined) ?? []) { const u = s.units[id]; if (onBoard(u) && !ko(u)) addCond(g, u, 'prone', { by: -1, ent: REACT.dodge }); }
+}
 export const dodgeArgs = (src: Src, u: Unit): CheckArgs => ({ u: u.id, ab: 'DEX', kind: 'dodge', why: `Dodge (${src.name})`, ent: REACT.dodge, sid: src.id, vs: src.by, cap: 5, against: 'dodge' });
 export function dodgeResult(g: G, src: Src, u: Unit, r: CheckResult): void {
   src.dodged[u.id] = r.ok ? 1 : 0;
