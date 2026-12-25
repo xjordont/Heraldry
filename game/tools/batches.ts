@@ -12,7 +12,7 @@ const list = (l: readonly string[]): Test => { const s = new Set(l); return (e) 
 const cls = (...c: string[]): Test => id(new RegExp(`^(cls|pkg|tal)\\.(${c.join('|')})(\\.|$)`));
 const slice = (l: Entry[], n: number, of: number): Test => list(l.slice(Math.floor((n * l.length) / of), Math.floor(((n + 1) * l.length) / of)).map((e) => e.id));
 
-export interface Batch { name: string; gate: 'G2' | 'G3' | 'G4' | 'G5'; what: string; test: Test; role?: 'effects' | 'monster' | 'tables' | 'hero' | 'scenario' }
+export interface Batch { name: string; gate: 'G2' | 'G3' | 'G4' | 'G5' | 'G7'; what: string; test: Test; role?: 'effects' | 'monster' | 'tables' | 'hero' | 'scenario' | 'campaign' }
 /** Builds the list from the ledger. An earlier batch keeps an entry that a later one would take as well. */
 export function batches(entries: Entry[]): Batch[] {
   const g4 = entries.filter((e) => e.gate === 'G4'), powers = raw<{ id: string; tier: number; trad: string }[]>('powers.json'), items = g4.filter((e) => e.kind === 'item'), monsters = g4.filter((e) => e.kind === 'monster').sort((a, b) => a.lines[0] - b.lines[0]);
@@ -54,12 +54,18 @@ export function batches(entries: Entry[]): Batch[] {
   add('G5', 'weather-1', 'the weather of the Greenmark, the Ashlands, and the Undermarches', id(/^wea\.(greenmark|ashlands|undermarches)\./), 'scenario'); add('G5', 'weather-2', 'the weather of the Pale City, the Sun-Drowned, and the Mire', kind('weather'), 'scenario');
   const from = new Map(scn.map((e, i) => [e.id, [e.lines[0], (scn[i + 1]?.lines[0] ?? 14697) - 1] as const]));
   for (const c of climates) for (const [n, a, b] of [[1, 1, 2], [2, 3, 4], [3, 5, 6]]) { const x = from.get(`scn.${c}-${a}`), y = from.get(`scn.${c}-${b}`); if (x && y) add('G5', `scn-${c}-${n}`, `scenarios ${a} and ${b} of ${c}, with their rules and Monsters`, all((e) => e.gate === 'G5', any(between(...x), between(...y))), 'scenario'); }
+  // Chapter 11.
+  add('G7', 'camp-crew', 'Specialist Hirelings and Animal Companions (11.2.5, 11.2.6)', any(kind('hireling', 'companion'), id(/^rule\.11-2-[56](\.|$)/)));
+  add('G7', 'camp-finale', 'the solo and cooperative campaign and the Triumph Finale (11.5)', any(kind('triumph-objective', 'triumph-boss'), id(/^rule\.11-5/)), 'campaign');
+  add('G7', 'camp-town', 'the Town Phase, the Stronghold, and the Legendary Veterans (11.2.4, 11.3, 11.4)', any(kind('town', 'component', 'veteran'), id(/^rule\.11-(2-4|3|4)(\.|$)/)), 'campaign');
+  add('G7', 'camp-journey-1', 'Journey Home, the Greenmark and the Ashlands', any(id(/^jny\.(greenmark|ashlands)\./)), 'campaign'); add('G7', 'camp-journey-2', 'Journey Home, the Undermarches and the Pale City', id(/^jny\.(undermarches|pale-city)\./), 'campaign'); add('G7', 'camp-journey-3', 'Journey Home, the Sun-Drowned and the Mire', kind('journey'), 'campaign');
+  add('G7', 'camp-core', 'setup, the Three Fates, recruits, the Expedition, and the Aftermath (11.1 to 11.2.3)', (e) => e.gate === 'G7', 'campaign');
   return out;
 }
 /** Batch by entry id, and the entries that nobody has. */
 export function assign(entries: Entry[], l = batches(entries)): { by: Map<string, string>; left: Entry[] } {
   const by = new Map<string, string>(), left: Entry[] = [];
-  for (const e of entries) { if (e.gate !== 'G3' && e.gate !== 'G4' && e.gate !== 'G5') continue; const b = l.find((x) => x.test(e)); if (b) by.set(e.id, b.name); else left.push(e); }
+  for (const e of entries) { if (e.gate !== 'G3' && e.gate !== 'G4' && e.gate !== 'G5' && e.gate !== 'G7') continue; const b = l.find((x) => x.test(e)); if (b) by.set(e.id, b.name); else left.push(e); }
   return { by, left };
 }
 

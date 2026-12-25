@@ -3,14 +3,13 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { loadDb } from '../src/data/load.ts';
-import { batches } from './batches.ts';
+import { assign, batches } from './batches.ts';
 import { coverage } from './coverage.ts';
 
 const root = join(import.meta.dirname, '..'), read = (f: string): string => readFileSync(join(root, f), 'utf8'), name = process.argv[2] ?? '';
-const all = coverage().entries, taken = new Set<string>(), list = batches(all as never), b = list.find((x) => x.name === name);
+const all = coverage().entries, list = batches(all), b = list.find((x) => x.name === name);
 if (!b) { console.error('Usage: node tools/pack.ts <batch>. The batches: node tools/batches.ts'); process.exit(2); }
-for (const x of list) { if (x === b) break; for (const e of all) if (!taken.has(e.id) && x.gate === e.gate && x.test(e as never)) taken.add(e.id); }
-const mine = all.filter((e) => e.gate === b.gate && !taken.has(e.id) && b.test(e as never)).sort((p, q) => p.lines[0] - q.lines[0]);
+const { by } = assign(all, list), mine = all.filter((e) => by.get(e.id) === name).sort((p, q) => p.lines[0] - q.lines[0]);
 const db = await loadDb(), book = read('../source/Heraldry_RC529.md').split('\n');
 const hash = new Map((JSON.parse(read('data/ledger/entries.json')) as { id: string; textHash: string }[]).map((e) => [e.id, e.textHash]));
 const at = (n: number): boolean => mine.some((e) => n >= e.lines[0] && n <= e.lines[1]);
