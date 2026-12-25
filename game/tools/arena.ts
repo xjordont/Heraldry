@@ -112,8 +112,12 @@ export function battle(db: Db, seed: number, replay: boolean): Out {
       if (log.length >= 6000) return end([`Not over after ${log.length} answers, in Round ${s.round}`]);
       // One activation in two is played well, and the other tries anything.
       const x = bots[(s.round + Math.max(0, s.ask.u)) % 2](s, s.ask, pick), title = s.ask.title;
-      s = E.engine.step(s, x).state;
+      const who = s.ask.u, r = E.engine.step(s, x);
+      s = r.state;
       log.push(x);
+      // A path that was offered is long enough, unless something happens on the way.
+      const at = 'act' in x && x.act?.k === 'move' ? r.events.findIndex((e) => e.t === 'move.end' && e.u === who) : -1;
+      if (at >= 0 && /^There is not enough movement/.test(String(r.events[at].why)) && r.events.slice(0, at).every((e) => /^(action|ap|move\.start|step)$/.test(e.t))) return end([`An offered path falls short after answer ${log.length}: ${JSON.stringify(x).slice(0, 200)}`]);
       const no = log.length % 10 ? invariants(s) : [...soundness(s), ...stale(s)];
       if (no.length) return end([`After answer ${log.length}, "${title}": ${JSON.stringify(x).slice(0, 200)}`, ...no]);
     }

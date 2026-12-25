@@ -17,6 +17,8 @@ const stills = (s: State): Uid[] | null => { let l: Uid[] | null = null; for (co
 /** What is no combatant and can be attacked all the same (15883, 14126). */
 export const stillOnes = (s: State): readonly Uid[] | null => spots(s).still;
 export const occ = (s: State): Occ => spots(s).occ;
+/** Who stands where, `u` left out. For somebody who may be inside another's space right now: `occ` holds one combatant for each square, and there it may be `u`. */
+export const occBut = (s: State, u: Uid): Occ => { const over = spots(s).over; return buildOcc(s, undefined, (x) => x === u || !!over?.includes(x)); };
 export const G2 = (s: State): Grid => grid(s);
 /** Of which Tier is the Power or scroll that asks: an entry, or a Source? -1 for everything else. */
 const tierOf = (by: string | Src | null | undefined): number => (!by ? -1 : typeof by !== 'string' ? (by.k === 'power' || by.k === 'scroll' ? by.tier ?? -1 : -1) : by.startsWith('pow.') ? D.power(by)?.tier ?? -1 : by.startsWith('scr.') ? D.scroll(by)?.tier ?? -1 : -1);

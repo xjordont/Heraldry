@@ -135,6 +135,19 @@ describe('The Frost Bailiff Magistrate (10318)', () => {
     expect(field(rows(1), BAILIFF).start('A').no('move', [1, 4])).not.toBeNull();
     expect(field(rows(10), BAILIFF).start('A').no('move', [10, 4])).toBeNull();
   });
+  it('mon.the-frost-bailiff-magistrate.aura-of-frozen-law (10337): a path that is offered is walked to its end, also where it enters or leaves the Aura', () => {
+    // Found by the arena: a way into the Aura was offered at the price of the ground outside, and ended in the middle.
+    const rows = (x: number): string[] => ['W' + '.'.repeat(15), ...Array.from({ length: 4 }, () => '.'.repeat(16))].map((r, y) => (y === 0 ? r.slice(0, x) + 'A' + r.slice(x + 1) : r));
+    let near = 0;
+    for (const from of [2, 4, 5, 6, 7, 8]) for (let to = 1; to <= 13; to++) {
+      const t = field(rows(from), BAILIFF).start('A');
+      if (to === from || t.no('move', [to, 0]) !== null) continue;
+      t.say('no').move(to, 0);
+      expect(t.u('A').sq, `${from} to ${to}`).toBe(t.sq(to, 0));
+      if (to < from) near++;
+    }
+    expect(near).toBeGreaterThan(5);
+  });
   it('mon.the-frost-bailiff-magistrate.fly (10334), mon.the-frost-bailiff-magistrate.undead (10335), and mon.the-frost-bailiff-magistrate.resistant (10338)', () => {
     const t = field(['W..A'], BAILIFF);
     expect(t.u('W').rules.map((r) => r.r)).toContain('sa.fly');

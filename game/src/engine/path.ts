@@ -86,6 +86,8 @@ export interface Mover extends Ease {
   waive: Half;
   /** The same for Difficult Terrain of any kind: the first 1" of each Move (2474, 4695). Both count the same inch. */
   waiveAny: Half;
+  /** Placements of this combatant from which every step goes over Difficult Terrain, 1 for each: within the Aura of an enemy who has all terrain treated so (10337, 10482). It sets `rough` anew for every step. */
+  mud?: Uint8Array;
   /** Squares that a rule bars this combatant from entering (4603, 4965, 5114). */
   shut: Sq[];
   /** Hazard squares that the Grid does not know, such as a marker or an Aura that harms whoever enters. They count as hazards when routes tie. */
@@ -302,6 +304,7 @@ function step(g: Grid, o: Occ, m: Mover, from: Sq, to: Sq, how: How, z: number):
     R.check = 0; R.n = 0; R.spare = 0; R.risk = 0; R.cost = m.windy ? 4 : 2; R.z = how === 'f' ? z + 1 : z - 1;
     return 0;
   }
+  if (m.mud) m.rough = m.mud[from] === 1;
   const d = dirOf(w, from, to);
   if (d < 0) return WHY.step;
   const n = bandsFlat(w, from, 1, to, 1); const diag = d & 1;
@@ -665,7 +668,8 @@ function roughNear(g: Grid, m: Mover, max: Half): boolean {
  * With `stop`, the search ends at the cost of the first square for which it is true, and holds every square up to that cost.
  */
 export function reach(g: Grid, o: Occ, m: Mover, max: Half = m.speed, stop?: (sq: Sq) => boolean): Reach {
-  if ((m.waive > 0 || m.waiveAny > 0) && m.mode !== 'fly' && roughNear(g, m, max)) return reachSlow(g, o, m, max);
+  // What a step costs depends on where it begins: the tables know only where it ends.
+  if (m.mode !== 'fly' && (m.mud || ((m.waive > 0 || m.waiveAny > 0) && roughNear(g, m, max)))) return reachSlow(g, o, m, max);
   if (m.mode === 'fly') return flight(g, o, m, max, stop);
   const { w, h, n } = g; const F = field(g, m); const { lvl, top, hop: clear, risk, is, nb, xb } = F; const start = m.sq;
   ready(n); const tiers = stamp(g, o, m, top);

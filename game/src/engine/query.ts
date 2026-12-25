@@ -273,6 +273,8 @@ const auraReaches = (s: State, ref: AuraRef, u: Unit): boolean => {
   if (h.id !== u.id && !SPACE.near(s, h, u, nearness(ref.a.r(c)), ref.a.los, ref.a.area, null, ref.a.rule.ent)) return false;
   return !ref.a.if || !!ref.a.if(c);
 };
+/** Every Aura in play that has this key. `auraHas` says whom it reaches, also somebody who only might stand somewhere. */
+export const aurasWith = (s: State, q: QKey): AuraRef[] => auras(s).filter((x) => x.a.rule.mods[q]);
 
 /** Does any rule in play carry this key, whoever it speaks for? For questions that few battles ever ask, before they are asked of anybody. */
 export const anyHas = (s: State, q: QKey): boolean => memo(s, 'keys', () => {

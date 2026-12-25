@@ -7,8 +7,8 @@ import { adjacent, bands, bandsFlat, canPlace, cellsOf, DIR_NAMES, dirOf, distHa
 import { held, jumpFail, moverFor, reach, verifyPath, type Mover, type StepInfo, type Tether } from './path.ts';
 import { C, MOVES } from './content.ts';
 import { bodyOf, PLACE, placeAt, sqOf } from './place.ts';
-import { anyHas, asks, best, flag, hasCond, ignores, hooks, mods, amount, spend, sum, tidy, touch, zoneEntries, type Applied } from './query.ts';
-import { cells, dist, distTo, G2, inMeleeAt, losToSq, moved, occ, on, revealed, surface, tagsUnder, unseen, view, zoneCells } from './space.ts';
+import { auraHas, aurasWith, anyHas, asks, best, flag, hasCond, ignores, hooks, mods, amount, spend, sum, tidy, touch, zoneEntries, type Applied } from './query.ts';
+import { cells, dist, distTo, G2, inMeleeAt, losToSq, moved, occ, occBut, on, revealed, surface, tagsUnder, unseen, view, zoneCells } from './space.ts';
 import { terms } from './roll.ts';
 import { AUTO, PATHS, spotOf, TELE } from './target.ts';
 import { parsePlace } from './who.ts';
@@ -56,7 +56,7 @@ export function moverOf(s: State, u: Unit, mode: Mode = 'walk', o: MoveOpts = {}
     if (k in GRIP) m.grip = (m.grip ?? 0) | GRIP[k];
     switch (k) { case 'all': m.noDifficult = true; break; case 'natural': m.noNatural = true; break; case 'ice': m.iceGlide = true; break; case 'water': m.water = true; break; case 'shallow': m.wade = true; break; case 'slippery': m.noSlip = true; break; case 'wind': case 'weather': calm = true; }
   }
-  if (mode !== 'fly' && anyHas(s, 'allDifficult') && flag(s, 'allDifficult', u.id, { e })) m.rough = true;
+  if (mode !== 'fly' && anyHas(s, 'allDifficult')) { m.rough = flag(s, 'allDifficult', u.id, { e }); const l = mired(s, u); if (l) m.mud = l; }
   if (best(s, 'swim', u.id, 'max') !== null) m.water = true;
   if (flag(s, 'ignoreHazard', u.id, { e })) m.noDanger = true;
   if (flag(s, 'noTerrainCheck', u.id, { e }) || u.kind === 'monster') m.noCheck = true;
@@ -113,6 +113,14 @@ export const speedOf = (s: State, u: Unit, mode: Mode): Half => (mode === 'shift
 /** Distance of the universal Shift action (Tumble makes it 2"). */
 export const shiftOf = (s: State, u: Unit): Half => { let n = 1; for (const x of mods(s, 'custom', u.id, { e: { k: 'shiftAction' } })) n = Math.max(n, amount(x)); return n * 2; };
 
+/** Where this combatant would treat all terrain as Difficult Terrain, by placement, when that depends on the place: an enemy's Aura (10337, 10482). */
+function mired(s: State, u: Unit): Uint8Array | null {
+  const l = aurasWith(s, 'allDifficult');
+  if (!l.length || !on(u)) return null;
+  const out = new Uint8Array(s.map.w * s.map.h), side = Math.max(1, u.sz);
+  for (let y = 0; y + side <= s.map.h; y++) for (let x = 0; x + side <= s.map.w; x++) { const sq = y * s.map.w + x, at = { ...u, sq, z: levelAt(s, sq, u) }; if (l.some((a) => auraHas(s, { aura: a.a, en: a.en }, at))) out[sq] = 1; }
+  return out;
+}
 /** Zones whose rule keeps a combatant out (4965, 5114). Its `if` is asked about whoever would enter. What is only to be avoided goes to `hot`. Someone inside may move about in it. */
 function barred(s: State, u: Unit, e: Record<string, any>, hot: Sq[]): Sq[] {
   const out: Sq[] = [];
@@ -526,13 +534,13 @@ defOps({
         take(f);
         f.step = 9;
         // Nobody may end in somebody else's space (1321): whoever has to stop there is back at the last legal position (1465), as is whoever may not enter (4965).
-        if (a.stop && a.trail.length > 1 && on(u) && u.sq === a.trail[a.trail.length - 1] && (a.back || (a.mode !== 'fly' && !canPlace(G2(s), occ(s), u.sq, u.sz, u.id, true)))) {
-          const at = [...a.trail].reverse().find((q, i) => (i > 0 || !a.back) && canPlace(G2(s), occ(s), q, u.sz, u.id, true));
+        if (a.stop && a.trail.length > 1 && on(u) && u.sq === a.trail[a.trail.length - 1] && (a.back || (a.mode !== 'fly' && !canPlace(G2(s), occBut(s, u.id), u.sq, u.sz, u.id, true)))) {
+          const at = [...a.trail].reverse().find((q, i) => (i > 0 || !a.back) && canPlace(G2(s), occBut(s, u.id), q, u.sz, u.id, true));
           if (at !== undefined) { u.sq = at; u.z = levelAt(s, at, u); a.trail.push(at); g.emit('step', { u: u.id, sq: at, z: u.z, how: 'w', cost: 0, mode: a.mode, short: true }); arrive(g, u); }
         }
         if (on(u) && a.mode === 'fly' && !flag(s, 'custom', u.id, { e: { k: 'hover' } })) {
           const down = surface(s, u);
-          if (canPlace(G2(s), occ(s), u.sq, u.sz, u.id)) { if (u.z !== down) { u.z = down; g.emit('step', { u: u.id, sq: u.sq, z: down, how: 'f', cost: 0, land: true }); } arrive(g, u); } else { g.push('fall', { u: u.id, sq: u.sq, z: u.z, by: -1 }); return; }
+          if (canPlace(G2(s), occBut(s, u.id), u.sq, u.sz, u.id)) { if (u.z !== down) { u.z = down; g.emit('step', { u: u.id, sq: u.sq, z: down, how: 'f', cost: 0, land: true }); } arrive(g, u); } else { g.push('fall', { u: u.id, sq: u.sq, z: u.z, by: -1 }); return; }
         }
         break;
       }
@@ -653,8 +661,8 @@ defOps({
           // The rest of a way that a rule could have ended here (op `halt`).
           const r = a.rest as ForcedRun; delete a.rest;
           if (!a.stop && on(u) && u.sq === a.at) return go(r, true);
-          if (a.stop && on(u) && u.sq === a.at && (a.back || !canPlace(G2(s), occ(s), u.sq, u.sz, u.id, true))) {
-            const q = [...(a.way as Sq[])].reverse().find((x, i) => (i > 0 || !a.back) && canPlace(G2(s), occ(s), x, u.sz, u.id, true));
+          if (a.stop && on(u) && u.sq === a.at && (a.back || !canPlace(G2(s), occBut(s, u.id), u.sq, u.sz, u.id, true))) {
+            const q = [...(a.way as Sq[])].reverse().find((x, i) => (i > 0 || !a.back) && canPlace(G2(s), occBut(s, u.id), x, u.sz, u.id, true));
             if (q !== undefined && q !== u.sq) { g.emit('forced', { u: u.id, k: a.k, by: a.by, from: u.sq, path: [q], sq: q, z: levelAt(s, q, u), stop: 'done', dir: a.rd, src: a.sid }); u.sq = q; u.z = levelAt(s, q, u); arrive(g, u); }
           }
           ended(); return;
