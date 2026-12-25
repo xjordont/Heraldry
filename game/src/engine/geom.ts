@@ -7,7 +7,7 @@
 //   areas                straight lines between square centres (729)  areaCells
 //
 // Nothing here changes a State. The only memory is a cache of Grids, keyed by map and terrain content, and of line tables, keyed by board size.
-import { T_BLOCKING, T_COVER, T_IMPASSABLE, T_OPEN, TAG } from './types.ts';
+import { CAUSE, T_BLOCKING, T_COVER, T_IMPASSABLE, T_OPEN, TAG } from './types.ts';
 import type { Half, MapData, Obj, SizeCode, Sq, State, Uid } from './types.ts';
 
 /* -------------------------------------------------------------- directions */
@@ -186,6 +186,9 @@ export interface Grid {
   hide: Uint8Array;
   /** Natural ice, snow, and frost, for Ice Glide (7743). */
   ice: Uint8Array;
+  /** What makes a square Difficult and, `n` squares further on, Slippery: bits of CAUSE. `causes` lists the other makers of a square that has several. */
+  cause: Uint8Array;
+  causes: Map<number, number[]> | null;
   /** No relief and no pits: every step stays level. */
   flat: boolean;
   /** Squares to and from which nobody has LOS (4215), or null when there are none. */
@@ -222,7 +225,7 @@ export function terrKeyOf(s: Pick<State, 'patches' | 'zones'>): string {
   let a = 0x811c9dc5; let b = 0x1234567; let n = 0;
   const add = (v: number): void => { a = mix(a, v & 0xffff); b = mix(b + 0x9e37, (v * 31) ^ (v >>> 8)); n++; };
   for (const p of s.patches) {
-    add(-1); add(p.type ?? 9); add(p.addTags ?? 0); add(p.clearTags ?? 0); add(p.elev ?? 99);
+    add(-1); add((p.type ?? 9) + (p.raze ? 16 : 0)); add(p.addTags ?? 0); add(p.clearTags ?? 0); add(p.elev ?? 99); add(p.cause ?? 0);
     for (const c of p.cells) add(c);
   }
   for (const z of s.zones) if (shapes(z)) {
@@ -263,15 +266,26 @@ function makeGrid(s: Pick<State, 'map' | 'terrKey' | 'patches' | 'zones'>): Grid
   const type = map.type.slice(); const tags = map.tags.slice(); const elev = map.elev.slice();
   const veil = new Uint8Array(n); const raised = new Int8Array(n); const quiet = quietMask(s.zones, n);
   const still = (z: State['zones'][number] | undefined): number => (quiet && z ? wards(z) : 0);
-  for (const p of s.patches) { const hush = still(quiet && p.zone !== undefined ? s.zones.find((z) => z.id === p.zone) : undefined); for (const c of p.cells) {
+  // What makes a square Difficult, and then, `n` further on, Slippery. Several makers of one square stand in `causes`.
+  const cause = new Uint8Array(2 * n); let causes: Map<number, number[]> | null = null;
+  const made = (k: number, m: number, first: boolean): void => { if (first) { cause[k] = m; return; } causes ??= new Map(); const l = causes.get(k); if (l) l.push(m); else causes.set(k, [m]); };
+  for (let i = 0; i < n; i++) if (tags[i] & (TAG.difficult | TAG.slippery)) {
+    const icy = (tags[i] & (TAG.natural | TAG.slippery)) === (TAG.natural | TAG.slippery) || (map.feat[i] >= 0 && map.features[map.feat[i]].sem?.includes('ice')), m = (tags[i] & TAG.natural ? CAUSE.natural : 0) | (icy ? CAUSE.ice : 0);
+    cause[i] = cause[i + n] = m;
+  }
+  for (const p of s.patches) { const hush = still(quiet && p.zone !== undefined ? s.zones.find((z) => z.id === p.zone) : undefined); const why = (p.cause ?? 0) | ((p.addTags ?? 0) & TAG.natural ? CAUSE.natural : 0) | (((p.addTags ?? 0) & (TAG.natural | TAG.slippery)) === (TAG.natural | TAG.slippery) ? CAUSE.ice : 0); for (const c of p.cells) {
     if (c < 0 || c >= n || (hush && quiet![c] & hush)) continue;
+    if (causes && p.clearTags) { if (p.clearTags & TAG.difficult) (causes as Map<number, number[]>).delete(c); if (p.clearTags & TAG.slippery) (causes as Map<number, number[]>).delete(c + n); }
+    if (p.addTags && p.addTags & TAG.difficult) made(c, why, !(tags[c] & TAG.difficult && !((p.clearTags ?? 0) & TAG.difficult)));
+    if (p.addTags && p.addTags & TAG.slippery) made(c + n, why, !(tags[c] & TAG.slippery && !((p.clearTags ?? 0) & TAG.slippery)));
     // Type 0 opens the square, as a door does. Any other type obstructs, and the most obstructive type stands (882, 941).
     if (p.type !== undefined) type[c] = p.type === T_OPEN ? T_OPEN : Math.max(type[c], p.type);
     if (p.clearTags) tags[c] &= ~p.clearTags;
     if (p.addTags) tags[c] |= p.addTags;
     if (p.elev !== undefined) { elev[c] = p.elev; if (p.type !== undefined && p.type >= T_IMPASSABLE) raised[c] = p.elev; }
   } }
-  let murk: Uint8Array | null = null;
+  let murk: Uint8Array | null = null; let feat = map.feat;
+  for (const p of s.patches) if (p.raze) { if (feat === map.feat) feat = map.feat.slice(); for (const c of p.cells) feat[c] = -1; }
   for (const z of s.zones) if (shapes(z)) { const hush = still(z); for (const c of z.cells) {
     if (c < 0 || c >= n || (hush && quiet![c] & hush)) continue;
     if (z.cover) tags[c] |= TAG.cover;
@@ -283,7 +297,7 @@ function makeGrid(s: Pick<State, 'map' | 'terrKey' | 'patches' | 'zones'>): Grid
   const body = new Uint8Array(n); const hide = new Uint8Array(n); const ice = new Uint8Array(n); const base = new Uint8Array(n);
   const heights = new Set<number>(); let flat = true;
   for (let i = 0; i < n; i++) {
-    const t = type[i]; const g = tags[i]; const f = map.feat[i] >= 0 ? map.features[map.feat[i]] : undefined;
+    const t = type[i]; const g = tags[i]; const f = feat[i] >= 0 ? map.features[feat[i]] : undefined;
     if (elev[i] !== 0 || g & TAG.pit) flat = false;
     if (elev[i] > 0 && t < T_IMPASSABLE && f && f.type >= T_IMPASSABLE) { body[i] = f.type; heights.add(elev[i]); }
     if (t >= T_IMPASSABLE && !(g & TAG.pit)) {
@@ -294,7 +308,7 @@ function makeGrid(s: Pick<State, 'map' | 'terrKey' | 'patches' | 'zones'>): Grid
       top[i] = tall ? Math.min(Math.max(tall, elev[i]), NO_TOP - 1) : t === T_BLOCKING ? NO_TOP : elev[i] + 1;
     }
     if (t === T_COVER || g & TAG.cover) hide[i] = 1;
-    if ((g & (TAG.natural | TAG.slippery)) === (TAG.natural | TAG.slippery) || f?.sem?.includes('ice')) ice[i] = 1;
+    if (g & (TAG.natural | TAG.slippery) && (g & (TAG.natural | TAG.slippery)) === (TAG.natural | TAG.slippery) || f?.sem?.includes('ice') || cause[i + n] & CAUSE.ice) ice[i] = 1;
     base[i] = (t === T_BLOCKING ? SOLID | GIVES : t === T_IMPASSABLE ? (g & TAG.pit ? 0 : GIVES) : t === T_COVER ? DEPTH | GIVES : 0) | veil[i];
   }
   const bodies = [...heights].sort((p, q) => p - q);
@@ -305,7 +319,7 @@ function makeGrid(s: Pick<State, 'map' | 'terrKey' | 'patches' | 'zones'>): Grid
     for (let i = 0; i < n; i++) if (body[i] && elev[i] >= from) a[i] |= body[i] === T_BLOCKING ? SOLID | GIVES : GIVES;
     lk.push(a);
   }
-  return { map, key: s.terrKey, w, h, n, type, tags, elev, feat: map.feat, low, top, body, hide, ice, murk, flat, bodies, lk, seen: lk.map(() => null), lines: linesFor(w, h), fields: new Map() };
+  return { map, key: s.terrKey, w, h, n, type, tags, elev, feat, low, top, body, hide, ice, cause, causes, murk, flat, bodies, lk, seen: lk.map(() => null), lines: linesFor(w, h), fields: new Map() };
 }
 /** A Grid for a bare map, for setup and tests. */
 export const gridOf = (map: MapData): Grid => grid({ map, terrKey: '', patches: [], zones: [] });
@@ -774,15 +788,30 @@ export interface Ease {
   iceGlide: boolean;
   /** Water costs nothing extra: a Swim speed or Amphibious (921, 929, 7723). */
   water: boolean;
+  /** Shallow Water costs nothing extra (2442). */
+  wade: boolean;
+  /** Other causes of Difficult Terrain (`easy`) and of Slippery Terrain (`grip`) that are ignored: bits of CAUSE (2442, 2920). */
+  easy: number;
+  grip: number;
+  /** All ground is Difficult Terrain (10337, 10482). */
+  rough: boolean;
 }
-export const NO_EASE: Ease = { noDifficult: false, noNatural: false, iceGlide: false, water: false };
+export const NO_EASE: Ease = { noDifficult: false, noNatural: false, iceGlide: false, water: false, wade: false, easy: 0, grip: 0, rough: false };
+/** Is everything that makes this square Difficult, or Slippery (`k` = the number of squares on the board), of one of these causes? */
+const excused = (g: Grid, c: Sq, k: number, m: number): boolean => m !== 0 && (g.cause[c + k] & m) !== 0 && !g.causes?.get(c + k)?.some((x) => !(x & m));
 /** Whether one square costs this combatant double (901, 921, 927). */
 export function hardSq(g: Grid, c: Sq, e: Ease): boolean {
+  if (e.noDifficult) return false;
+  if (e.rough) return true;
   const t = g.tags[c];
-  if (!(t & (TAG.difficult | TAG.shallow | TAG.deep)) || e.noDifficult) return false;
-  if (e.noNatural && t & TAG.natural) return false;
-  return !!(t & TAG.difficult && !(e.iceGlide && g.ice[c])) || !!(t & (TAG.shallow | TAG.deep) && !e.water);
+  if (!(t & (TAG.difficult | TAG.shallow | TAG.deep))) return false;
+  if (t & TAG.difficult && !excused(g, c, 0, e.easy | (e.noNatural ? CAUSE.natural : 0) | (e.iceGlide ? CAUSE.ice : 0))) return true;
+  return !!(t & (TAG.shallow | TAG.deep)) && !e.water && !(e.wade && !(t & TAG.deep)) && !(e.noNatural && t & TAG.natural);
 }
+/** Whether a square that costs double does so for natural reasons or for the weather alone: what the allies of a Trailblazer may ignore (2920). */
+export const softSq = (g: Grid, c: Sq, e: Ease): boolean => !e.rough && !(g.tags[c] & TAG.difficult && !excused(g, c, 0, CAUSE.natural | CAUSE.weather)) && !(g.tags[c] & (TAG.shallow | TAG.deep) && !(g.tags[c] & TAG.natural));
+/** Whether a square is Slippery Terrain for this combatant (911, 2442, 2920, 7743). */
+export const slipSq = (g: Grid, c: Sq, e: Ease): boolean => !!(g.tags[c] & TAG.slippery) && !excused(g, c, g.n, e.grip | (e.iceGlide ? CAUSE.ice : 0));
 /** The highest cost of any square under the footprint applies (1335). */
 export function hard(g: Grid, sq: Sq, sz: SizeCode, e: Ease): boolean {
   for (const o of footprint(g.w, sz)) if (hardSq(g, sq + o, e)) return true;

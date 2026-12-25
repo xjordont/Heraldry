@@ -25,6 +25,7 @@ import { TAG } from '../src/engine/types.ts';
 import type { ActionDecl, Ask, CondName, Decision, Ev, Feature, GameOptions, MapData, ScriptRoll, Sel, Side, Sq, State, Uid, Unit } from '../src/engine/types.ts';
 import { addCond } from '../src/engine/unit.ts';
 import { printed } from '../src/setup/heroes.ts';
+import { invariants } from '../tools/invariants.ts';
 
 /* ------------------------------------------------------------------ loading */
 
@@ -285,25 +286,5 @@ export function table(o: TableOpts): Table {
 
 /* ----------------------------------------------------------------- facts */
 
-/** Problems that a legal state never has. An empty list is what you want. */
-export function invariants(s: State): string[] {
-  const out: string[] = [], seen = new Map<Sq, Uid>(), moving = s.stack.some((f) => f.op === 'move' || f.op === 'forced' || f.op === 'fall');
-  for (const u of s.units) {
-    if (u.hp < 0 || u.hp > Math.max(u.hpMax, 999)) out.push(`${u.name}: ${u.hp} HP`);
-    if (u.ap < 0 || u.nrg < 0 || u.luck < 0 || u.thp < 0) out.push(`${u.name}: AP ${u.ap}, NRG ${u.nrg}, Luck ${u.luck}, THP ${u.thp}`);
-    for (const k of ['hp', 'ap', 'nrg', 'luck', 'thp'] as const) if (!Number.isInteger(u[k])) out.push(`${u.name}: ${k} is ${u[k]}`);
-    if (u.at === 'in') {
-      if (u.sq < 0) { out.push(`${u.name} is on the board without a square`); continue; }
-      const n = u.sz < 2 ? 1 : u.sz, w = s.map.w;
-      for (let dy = 0; dy < n; dy++) for (let dx = 0; dx < n; dx++) {
-        const q = u.sq + dy * w + dx, v = seen.get(q);
-        if ((u.sq % w) + dx >= w || q >= w * s.map.h) out.push(`${u.name} is over the edge`);
-        if (v !== undefined && !moving && u.hp > 0 && s.units[v].hp > 0) out.push(`${u.name} and ${s.units[v].name} share a square`);
-        if (u.hp > 0) seen.set(q, u.id);
-      }
-    }
-  }
-  return out;
-}
-export { C, DATA, EngineError, legal };
+export { C, DATA, EngineError, invariants, legal };
 export type { Db, Ev, Unit };
