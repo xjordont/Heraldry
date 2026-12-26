@@ -505,9 +505,10 @@ export class Look {
   }
   /** What the taste of this side adds to a square: distance, Cover, and height for whoever shoots, and Monsters who have somebody else to turn to. */
   site(u: Unit, sq: Sq): number {
-    const { far, lure } = this.taste;
-    if ((!far && !lure) || u.kind !== 'hero') return 0;
+    const { far, lure, near: close } = this.taste;
+    if ((!far && !lure && !close) || u.kind !== 'hero') return 0;
     let n = 0;
+    if (close) { let k = 0; for (const x of this.mine) if (x !== u && x.kind === 'hero') k += Math.max(0, 1 - Math.max(0, distHalf(this.w, x.sq, x.sz, sq, u.sz) - 4) / 16); n += close * Math.min(2, k); }
     if (far) {
       const shoots = this.once(`shoots${u.id}`, () => { let a = 0, b = 0; for (const x of this.arms(u)) { const v = mean(quick(x.ds, x.flat, 0, 0, [])) * x.sure; if (x.how === 'melee') a = Math.max(a, v); else b = Math.max(b, v); } return b >= a * 0.8; });
       if (shoots) { let near = 99, open = 0; for (const f of this.foes) { if (f.kind === 'monster' && !this.s.groups[f.group - 1]?.awake) continue; near = Math.min(near, distHalf(this.w, f.sq, f.sz, sq, u.sz)); if (sight(this.g, f.sq, sq) === SIGHT.clear) open++; } n += far * (Math.min(1, near / 26) - Math.min(1, open * 0.2) + (this.g.elev[sq] > 0 ? 0.3 : 0)); }

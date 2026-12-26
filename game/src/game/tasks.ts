@@ -15,6 +15,22 @@ const looks = (s: State): Look => {
 };
 const boss = (who: string, then = ''): string => `Attack ${who} until they are at 0 HP.${then ? ` ${then}` : ''}`;
 
+/** 14126: the Colossus is a statue, awake, awake and brought low so that it can be climbed, or defeated. */
+const giant = (s: State): 'inert' | 'up' | 'down' | 'fallen' => {
+  const u = s.units?.find((x) => x.kind === 'monster' && x.key === 'mon.cursed-colossus');
+  return !u || (u.still && u.hp > 0) ? 'inert' : u.hp <= 0 || u.at === 'dead' || u.at === 'gone' ? 'fallen' : u.cond.some((c) => /^(prone|immobilized|stunned)$/.test(c.c)) ? 'down' : 'up';
+};
+/** 14126, 14128, 14143: how to come by the Heartstone, as things stand. Once it has been picked up, it is carried like anything else. */
+const heartstone = ({ s, at }: Look): string => {
+  const o = s.objs?.find((x) => x.key === 'heart'), how = giant(s), here = at(/^heart$/);
+  if (o?.x?.out) return 'The Heartstone has left the battlefield.';
+  if (o && o.held >= 0) return 'Whoever carries the Heartstone leaves by an edge of the map. If they drop it, a Hero beside it can take it: Interact [1 AP].';
+  if (s.scen?.heart) return `The Heartstone lies on the ground. Beside it${here}: Interact [1 AP] to take it. ${OUT}`;
+  if (how === 'fallen') return `The Colossus is defeated, and the Heartstone lies on the ground. Beside it${here}: Interact [2 AP] to take it. ${OUT}`;
+  if (how === 'inert') return `Climb to the chest of the Colossus${here}, and beside it: Interact [2 AP] to take the Heartstone. The Colossus then wakes, as it does after 15 damage. ${OUT}`;
+  return `The Colossus is awake, with the Heartstone in its chest${here}. It can be climbed only while it is Prone, Immobilized, or Stunned${how === 'down' ? ', as it is now' : ''}. Then climb onto it from beside it, with a STR Check, and up there: Interact [2 AP] to take the Heartstone. ${OUT}`;
+};
+
 /** By scenario and by the name of the count. The key '' belongs to the objective as a whole, where no count speaks of it. */
 export const TASKS: Record<string, Record<string, Task>> = {
   'scn.ashlands-1': {
@@ -146,9 +162,9 @@ export const TASKS: Record<string, Record<string, Task>> = {
     '': 'Defeat the Great Sandwyrm first. The Hoard then lies where they fell, and beside it: Interact [2 AP]. Whoever loots it wins, and has its contents at once.',
   },
   'scn.sun-drowned-5': {
-    'The Heartstone is extracted': (x) => `Climb to the chest of the Colossus${x.at(/^heart$/)}, and beside it: Interact [2 AP] to take the Heartstone. The Colossus then wakes, as it does after 15 damage. ${OUT}`,
-    'Damage to the Colossus': 'It wakes after 15 damage.',
-    '': 'Climb to the chest of the Colossus, and beside it: Interact [2 AP] to take the Heartstone. The Colossus then wakes. Whoever carries the Heartstone leaves by an edge of the map.',
+    'The Heartstone is extracted': (x) => heartstone(x),
+    'Damage to the Colossus': (x) => ({ inert: 'It wakes after 15 damage.', up: 'The Colossus is awake, and hostile to all.', down: 'The Colossus is awake, and hostile to all.', fallen: 'The Colossus is defeated.' })[giant(x.s)],
+    '': (x) => heartstone(x),
   },
   'scn.sun-drowned-6': {
     'Glyphic Stones shattered': (x) => `Attack a Stone until it is at 0 HP. Once enough are shattered, the Cinder Lord appears on the Dais.${x.lie(/^gs\d/)}`,
@@ -238,7 +254,7 @@ const BRINGS: Record<string, Deed | string> = {
   'scn.sun-drowned-2#bind': `On a success, the power of the Brazier is claimed. On a failure, everybody within 2" suffers 1d8 fire damage.`,
   'scn.sun-drowned-3#force': `On a success, the Sarcophagus is open, and can be looted. ${NONE_LOST}`,
   'scn.sun-drowned-3#unseal': `On a success, the Sarcophagus is open, and can be looted. ${NONE_LOST}`,
-  'scn.sun-drowned-5#take': (s, u) => `${u.name} carries the Heartstone.${s.scen.heart ? '' : ' The Colossus then wakes.'}`,
+  'scn.sun-drowned-5#take': (s, u) => `${u.name} carries the Heartstone.${s.scen.heart || giant(s) !== 'inert' ? '' : ' The Colossus then wakes.'}`,
   'scn.sun-drowned-6#reinforce': `On a success, the Stone is Reinforced: 5 HP more. ${NONE_LOST}`,
   'scn.mire-1#claim': (_, u) => `On a success, ${u.name} carries the Reliquary. On a failure, they suffer 1d6 psychic damage.`,
   'scn.mire-4#syphon': `On a success, your party gains 1 Syphon Step. ${NONE_LOST}`,

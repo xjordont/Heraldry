@@ -1,6 +1,7 @@
 // The planner of the rival: fair, legal, the same on every run, better the higher its level, and with a reason for everything.
 // HS_RIVAL_GAMES sets how many full games each level plays here (the full count is 60). The rates between the levels come from tools/duel.ts.
 import { describe, expect, it } from 'vitest';
+import { writeFileSync } from 'node:fs';
 import { build } from 'esbuild';
 import { join } from 'node:path';
 import { Worker } from 'node:worker_threads';
@@ -87,7 +88,7 @@ describe('legal play', () => {
 describe('levels and styles', () => {
   it('have more of everything the higher they are, and nothing but numbers', () => {
     for (let i = 1; i < NAMES.length; i++) { const a = LEVELS[NAMES[i - 1]], b = LEVELS[NAMES[i]]; for (const k of ['squares', 'beam', 'plans', 'samples', 'look', 'team', 'react', 'sees', 'nodes'] as const) expect(b[k], k).toBeGreaterThanOrEqual(a[k]); expect(b.noise).toBeLessThan(a.noise); }
-    expect(tasteOf(null)).toEqual({ coin: 1, blood: 1, care: 1, keep: 1, hex: 1, area: 1, far: 0, lure: 0, focus: 0, wake: 1 });
+    expect(tasteOf(null)).toEqual({ coin: 1, blood: 1, care: 1, keep: 1, hex: 1, area: 1, far: 0, lure: 0, focus: 0, wake: 1, near: 0, early: 0 });
     for (const s of STYLE_LIST) expect(tasteOf({ first: s })).not.toEqual(tasteOf(null));
   });
   it('fit the party: archers become Skirmishers more often than Shieldwall, and nearly a third have a second style', () => {
@@ -108,7 +109,7 @@ describe('levels and styles', () => {
     for (const first of STYLE_LIST) expect(l.filter((s) => JSON.stringify(think(viewFor(s, s.ask!.side), s.ask!, { level: 'veteran', seed: 1, way: { first } }).decision) !== JSON.stringify(think(viewFor(s, s.ask!.side), s.ask!, { level: 'veteran', seed: 1 }).decision)).length, first).toBeGreaterThan(0);
   });
   it('the report counts pairs, and its interval holds the rate', () => {
-    const row = (seed: number, flip: 0 | 1, w: number): Row => ({ a: '', b: '', seed, size: 2, flip, scenario: 'x', w, coins: [0, 0], rounds: 1, ms: 1, think: [0, 0], asks: [1, 1], nodes: [0, 0] }), r = rate([row(1, 0, 1), row(1, 1, 1), row(2, 0, 0), row(2, 1, 1), row(3, 0, 1)]);
+    const row = (seed: number, flip: 0 | 1, w: number): Row => ({ a: '', b: '', set: 'tune', seed, size: 2, lvl: 1, flip, scenario: 'x', slow: [[], []], m: [[], []], first: 0, w, coins: [0, 0], rounds: 1, ms: 1, think: [0, 0], asks: [1, 1], nodes: [0, 0] }), r = rate([row(1, 0, 1), row(1, 1, 1), row(2, 0, 0), row(2, 1, 1), row(3, 0, 1)]);
     expect(r).toMatchObject({ pairs: 2, p: 0.75 });
     expect(r.lo).toBeLessThan(0.75); expect(r.hi).toBeGreaterThan(0.75);
     expect(() => player('nobody', 1)).toThrow(/called "nobody"/);
@@ -150,6 +151,20 @@ describe('puzzles', async () => {
     expect(fails.size).toBeGreaterThanOrEqual(5);
     expect([...fails.values()].reduce((a, b) => a + b, 0)).toBeLessThan(PUZZLES.length * N * 0.3);
     expect(fails.has('leaves with the treasure in the last round')).toBe(false);
+  });
+  // For tools/rivalstudy.ts: every puzzle with more seeds, and the count in a file.
+  const to = process.env.HS_PUZZLE_OUT, N = Number(process.env.HS_PUZZLE_SEEDS ?? 8);
+  if (to) it('are counted for the study', { timeout: 3_600_000 }, () => {
+    const out = { puzzles: PUZZLES.length, of: 0, right: 0, recruit: 0, wrong: [] as string[] };
+    for (const p of PUZZLES) {
+      const x = stage(p), q = x.s.ask!, ok = (level: Level, seed: number): boolean => wrong(p, x, think(viewFor(x.s, q.side), q, { level, seed }).decision) === null;
+      let n = 0, weak = false;
+      for (let i = 0; i < N; i++) { out.of++; if (ok('warlord', 101 + i * 13)) out.right++; else n++; weak ||= !ok('recruit', 101 + i * 13); }
+      if (n) out.wrong.push(`${p.name} (${n} of ${N})`);
+      if (weak) out.recruit++;
+    }
+    writeFileSync(to, JSON.stringify(out));
+    expect(out.right).toBeGreaterThanOrEqual(out.of * 0.95);
   });
 });
 

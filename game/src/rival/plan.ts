@@ -24,7 +24,7 @@ import { burden, effect, NRG } from './worth.ts';
 export type Dull = Map<string, { n: number; best: number }>;
 /** What a step is for: a blow, something to take, the way to a thing, to an enemy, or out, or safer ground. */
 export interface Point { k: 'strike' | 'take' | 'use' | 'toward' | 'close' | 'exit' | 'safe' | 'site' | 'stay'; u?: Uid; o?: number }
-export interface Step { v: number; why: string; make: () => ActionDecl | null; point?: () => Point }
+export interface Step { v: number; why: string; /** Something from the Hero's sheet other than a weapon: a Power, an ability, or an item. */ trick?: boolean; make: () => ActionDecl | null; point?: () => Point }
 /** A place to go: what it costs, and in which way of moving. */
 interface Place { sq: Sq; ap: number; how: 'stay' | 'walk' | 'fly' | 'shift'; at: number }
 
@@ -394,7 +394,7 @@ export class Turn {
         case 'trip': case 'push': this.shove(b, add, then(ap)); break;
         case 'leave': if (!this.jobs.some((x) => x.j.goal.k === 'exit')) this.flee(b, add); else this.out(b, add); break;
         case 'gear': this.regear(b, add, then(ap)); break;
-        case 'power': case 'ability': case 'item': case 'interact': this.use(b, add); break;
+        case 'power': case 'ability': case 'item': case 'interact': { const n = out.length; this.use(b, add); if (kind !== 'interact') for (const y of out.slice(n)) if (y.point === undefined) y.trick = true; break; }
         default:
       }
     }
@@ -482,7 +482,7 @@ export class Turn {
     const n = this.jobs.filter((x) => x.j.goal.k === 'exit').reduce((m, x) => m + x.j.goal.worth, 0);
     // What the Hero could still do if they stayed: a little for each round, less when nothing is left to win.
     let more = 0; for (const x of this.jobs) if (x.j.goal.k !== 'exit') more = Math.max(more, x.w * this.job(x.j, u.sq, u, x.laden, this.k));
-    const stay = Math.min(l.left, 3) * 1.2 + more * 0.6;
+    const stay = Math.min(l.left, 3) * 1.2 + more * 0.6 - l.taste.early;
     // Alone, with the work done or given up, there is nothing to stay for. Whoever wins by leaving goes at once, unless others would lose what they carry (10.5.10).
     const how = l.contest ? 'on' : outlook(l), j = l.judge, wins = how === 'home' && !!j && j.out(0).length + 1 >= j.need;
     const others = wins ? l.mine.reduce((m, x) => m + (x === u ? 0 : l.coins(l.loot(x))), 0) : 0;

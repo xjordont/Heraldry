@@ -321,7 +321,7 @@ export class Content {
       if (o.op === 'attack') { if (o.free !== undefined && o.free !== true) throw new Error('attack: free is true, or left out'); how(o.how); if (o.with) compile(o.with); }
       if (o.op === 'remove') { word(o.how, REMOVE, 'remove.how'); if (o.rule !== undefined && o.how !== 'swallowed' && o.how !== 'burrowed') throw new Error(`remove: a rule belongs to swallowed and burrowed`); }
       if (o.op === 'ring') word(o.kind, ['bell', 'chime'], 'ring.kind');
-      if (o.op === 'lose') word(o.sure, ['true', 'false', 'reduce'], 'lose.sure');
+      if (o.op === 'lose') { word(o.sure, ['true', 'false', 'reduce'], 'lose.sure'); if (o.ent !== undefined && this.names.size && !this.names.has(o.ent)) throw new Error(`lose.ent: "${o.ent}" is no printed entry`); }
       if (o.op === 'mitigate') { if (!/#on\.\d+\.do/.test(path)) throw new Error('op mitigate belongs in the hook incoming'); if (o.n !== 'all') dice(o.n); }
       if (o.op === 'check') { if (o.against !== undefined) checkWords(o.against, RESISTS, 'against'); if (o.about !== undefined) checkWords(o.about, ABOUT, 'about'); if (typeof o.tn === 'string') compile(o.tn); }
       if (THINGS[o.op]) { only(o, THINGS[o.op]!, o.op); this.thing(o, p, ent); }
@@ -416,7 +416,7 @@ const HOWS: Partial<Record<Op['op'], string[]>> = {
   cast: ['op', 'who', 'p', 'with', 'empower', 'ap', 'nrg', 'may', 'tag', 'mods', 'if'], dispel: ['op', 'of', 'to', 'within', 'los', 'zones', 'n', 'all', 'may', 'bonus', 'with', 'if'],
   halt: ['op', 'who', 'back', 'if'], ring: ['op', 'kind', 'if'], back: ['op', 'who', 'at', 'if'], remove: ['op', 'who', 'how', 'rule', 'v', 'until', 'if'], nowound: ['op', 'to', 'injury', 'if'],
   survive: ['op', 'to', 'hp', 'then', 'if'], later: ['op', 'do', 'if'], cancel: ['op', 'if'], spare: ['op', 'who', 'if'], secret: ['op', 'title', 'do', 'if'],
-  lose: ['op', 'to', 'roll', 'if', 'as', 'sure'], thp: ['op', 'to', 'n', 'set', 'if'], mitigate: ['op', 'n', 'if'], wound: ['op', 'to', 'n', 'if'], cv: ['op', 'to', 'v', 'if'], raise: ['op', 'to', 'hp', 'wounds', 'if'], form: ['op', 'to', 'of', 'ab', 'dice', 'rule', 'v', 'until', 'if'],
+  lose: ['op', 'to', 'roll', 'if', 'as', 'sure', 'ent'], thp: ['op', 'to', 'n', 'set', 'if'], mitigate: ['op', 'n', 'if'], wound: ['op', 'to', 'n', 'if'], cv: ['op', 'to', 'v', 'if'], raise: ['op', 'to', 'hp', 'wounds', 'if'], form: ['op', 'to', 'of', 'ab', 'dice', 'rule', 'v', 'until', 'if'],
 };
 /** Every hook, for the check that a rule waits for something that comes. */
 const HOOKS = Object.keys({

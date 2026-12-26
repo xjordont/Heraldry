@@ -108,7 +108,8 @@ export default {
       on: [{ at: 'actEnd', who: 'any', if: "round > 1 && self.hero && (self.spentOn('move') >= 2 || self.spentOn('attack') >= 1)", do: [
         { op: 'may', who: 'self', label: 'Declare a Waterskin', cost: { item: { e: 'gear.waterskin' } },
           do: [{ op: 'grant', to: 'self', until: 'adventure', rule: { name: 'Waterskin', mods: [{ q: 'noWeather', v: 'thirst' }] } }],
-          else: [{ op: 'lose', to: 'self', roll: '1' }] },
+          // 11990: the loss is the Weather's own, for the log and for whoever suffers less from weather (2434).
+          else: [{ op: 'lose', to: 'self', roll: '1', ent: HEAT }] },
       ] }],
     },
     [GUSTS]: {

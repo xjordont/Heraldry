@@ -1292,7 +1292,7 @@ export type Op =
   /** Adds dice to what the current Source's damage roll does to one combatant, before mitigation (hook attackRolled). */
   | { op: 'extra'; to: Who; roll: Dice | 'baseDie'; type?: DmgType; if?: Expr }
   /** `sure`: the text says that the loss cannot be prevented, or with 'reduce' only that it cannot be reduced. */
-  | { op: 'lose'; to: Who; roll: Dice; if?: Expr; as?: string; sure?: boolean | 'reduce' }
+  | { op: 'lose'; to: Who; roll: Dice; if?: Expr; as?: string; sure?: boolean | 'reduce'; /** The printed entry that causes it, where the rule that says so is only a part of that entry and has an id of its own. */ ent?: string }
   /** Hook incoming: so much of the damage that `self` is about to suffer is not suffered. */
   | { op: 'mitigate'; n: Val | Dice | 'all'; if?: Expr }
   | { op: 'heal'; to: Who; roll: Dice; if?: Expr; as?: string }

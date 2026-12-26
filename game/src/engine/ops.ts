@@ -248,7 +248,7 @@ const EXEC: { [K in Exclude<Op['op'], Elsewhere | Sided>]: Exec<K> } = {
     if (r.st > 0) { const x = take(r.f); r.x.sum = (r.x.sum ?? 0) + (x?.n ?? 0); }
     if (r.st < l.length) {
       const u = l[r.st], n = amountOf(r, o.roll, u, 'n');
-      if (n > 0) r.g.push('lose', { u, n, by: dealer(r.c), sid: r.c.src, ent: entOf(r), why: name(r), ...(chosen(r, u) ? { self: 1 } : {}), ...(o.sure ? { sure: o.sure === 'reduce' ? 'reduce' : 1 } : {}) });
+      if (n > 0) r.g.push('lose', { u, n, by: dealer(r.c), sid: r.c.src, ent: o.ent ?? entOf(r), why: o.ent ? C.name(o.ent) : name(r), ...(chosen(r, u) ? { self: 1 } : {}), ...(o.sure ? { sure: o.sure === 'reduce' ? 'reduce' : 1 } : {}) });
       return r.st + 1;
     }
     if (o.as) setName(r.c, o.as, r.x.sum ?? 0);
@@ -628,7 +628,7 @@ const EXEC: { [K in Exclude<Op['op'], Elsewhere | Sided>]: Exec<K> } = {
       if (x.at === 'dead' || x.at === 'gone' || x.at === 'reserve') continue;
       if (o.take) { if (i >= 0) x.items[i].q = Math.max(0, x.items[i].q - n); } else if (i >= 0) x.items[i].q += n; else x.items.push({ e, q: n, ...made, ...(/^(pot|psn|scr)\./.test(e) ? { slot: 'consumable' as const } : {}) });
       touch(r.g.s);
-      r.g.emit('item', { u, k: o.take ? 'used' : 'gained', e, n, ent: entOf(r) });
+      r.g.emit('item', { u, k: o.take ? 'used' : 'gained', e, n, ...(o.take ? {} : made), ent: entOf(r) });
     }
   },
   use(r, o) { const u = r.g.s.units[r.c.self]; if (u) u.used[`${o.key ?? 'round'}:${o.r}`] = 1; },

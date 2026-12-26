@@ -376,12 +376,14 @@ export class Log {
         if (paid) { this.#price = -1; this.#say({ ...e, src: undefined } as Ev, e.n > 0 ? `**Blood Price:** ${U} loses ${e.n} HP and falls from ${e.was} HP to ${e.now} HP.` : `**Blood Price:** ${U} loses no HP.`, { ents: ['rule.8-5'], strong: e.now === 0 }); return; }
         // The event does not say what a loss is for. Whoever made them Bleed is the one it comes from.
         const bleeds = !h && !named && e.kind === 'loss' && s.units[e.u!]?.cond?.some((c) => c.c === 'bleeding' && c.by === e.by);
+        // A rule of a scenario or an item that is no entry of the book still has a name (11990).
+        const why = String(e.why ?? ''), cause = named || (bleeds ? 'Bleeding' : e.kind === 'loss' && !isId(why) ? why : '');
         this.#hit.delete(e.u!);
-        const what = h ? `takes ${h.n} ${h.types}damage${h.from ?? ''}` : `loses ${e.n} HP${named ? ` to **${named}**` : bleeds ? ' to **Bleeding**' : ''}`;
+        const what = h ? `takes ${h.n} ${h.types}damage${h.from ?? ''}` : `loses ${e.n} HP${cause ? ` to **${cause}**` : ''}`;
         const out = s.units[e.u!]?.kind === 'hero' && e.was === 0;
         // Pauper, and whatever else keeps somebody on their feet (16800).
         if (e.held && e.now > 0) { this.#say(e, e.n > 0 ? `${U} ${what}, but stays up, and falls only from ${e.was} HP to ${e.now} HP.` : `${U} ${what}, but stays up at ${e.now} HP.`, { strong: true }); return; }
-        this.#say(e, e.n > 0 ? `${U} ${what} and falls from ${e.was} HP to ${e.now} HP.` : h && out ? `${U} ${what} while **Knocked Out**.` : h ? `${U} ${what}, and loses no HP.` : '', { strong: e.now === 0, sum: h ? undefined : { label: named || 'HP loss', dice: [], parts: [{ text: `-${e.n} HP` }], total: `${e.now} HP` } });
+        this.#say(e, e.n > 0 ? `${U} ${what} and falls from ${e.was} HP to ${e.now} HP.` : h && out ? `${U} ${what} while **Knocked Out**.` : h ? `${U} ${what}, and loses no HP.` : '', { strong: e.now === 0, sum: h ? undefined : { label: cause || 'HP loss', dice: [], parts: [{ text: `-${e.n} HP` }], total: `${e.now} HP` } });
         return;
       }
       case 'thp': if (e.now > e.was) this.#say(e, `${U} gains ${e.now - e.was} **Temporary HP**.`); else if (e.now < e.was) this.#say(e, e.why ? `${U} loses ${e.was - e.now} **Temporary HP** (${e.why}).` : `**Temporary HP** takes ${e.was - e.now} of it.`); return;
@@ -473,7 +475,13 @@ export class Log {
       case 'drop': this.#say(e, `${U} drops ${the(named)} at ${at(e.sq)}.`); return;
       // What is lost or paid is no gain below zero (11748).
       case 'coins': this.#say(e, `${party} ${e.n < 0 ? (many ? 'lose' : 'loses') : many ? (e.banked ? 'bank' : 'gain') : e.banked ? 'banks' : 'gains'} ${loot(Math.abs(e.n), e.items)}${e.banked && e.n >= 0 ? ' at once' : ''}${!e.why ? '' : s.units.some((u) => u.mon && u.name === e.why) ? ` for ${e.why}` : `: ${e.why}`}.`, { ents: found(e.items) }); return;
-      case 'item': if (e.k === 'used' && named) this.#say(e, `${U} uses **${named}**.`); else if (e.k === 'gained' && named) this.#say(e, `${U} gains **${named}**.`); return;
+      // `ent` is the rule that gives or takes the item, and `e` the item itself (11206, 11368).
+      case 'item': {
+        if ((e.k !== 'used' && e.k !== 'gained') || !e.ent || !this.#h.name(e.e)) return;
+        const what = loot(0, [{ e: e.e, q: e.n ?? 1, ...(e.qual ? { qual: e.qual } : {}) }]), told = !named || named === this.#h.name(e.e) || this.lines[this.lines.length - 1]?.text.includes(named);
+        this.#say(e, `${U} ${e.k === 'gained' ? 'gains' : e.ent === e.e ? 'uses' : 'loses'} ${what}${e.k === 'gained' && !told ? `: ${named}` : ''}.`, { ents: [e.e] });
+        return;
+      }
       case 'extract': {
         this.#sofar(e, s);
         if (this.#move?.u === e.u) this.#move = null;
@@ -488,7 +496,7 @@ export class Log {
         // 11430 and 11682: the Weather that has ended, and not the objective that ended it. Without any Weather there is nothing to tell.
         if (e.t === 'weather' && !e.id) { if (e.was) this.#say(e, `**${this.#h.name(String(e.was))}** ends${e.k === 'end' ? ', and there is no Weather for the rest of the adventure' : ''}.`, { fresh: true, ents: [String(e.was)] }); return; }
         // A bare name tells the reader nothing: it stands only in a sentence.
-        const t = (e.text as string | undefined) ?? (e.t === 'reinforce' ? (e.ok === false ? '' : named ? `${troop(isId(named) ? this.#h.name(named) : named)}${typeof e.sq === 'number' && e.sq >= 0 ? ` at ${at(e.sq)}` : ''}.` : '') : e.t === 'weather' ? (() => { const n = named || this.#h.name(String(e.id ?? '')); return n ? `The weather is now **${n}**.` : ''; })() : ''); if (t) this.#say(e, /[.!?]$/.test(t) ? t : `${t}.`, { fresh: true, strong: e.t === 'reinforce' || e.t === 'clock', ents: e.t === 'weather' ? [typeof e.id === 'string' ? e.id : undefined] : [] }); return; }
+        const t = (e.text as string | undefined) ?? (e.t === 'reinforce' ? (e.ok === false ? '' : named ? `${troop(isId(named) ? this.#h.name(named) : named)}${typeof e.sq === 'number' && e.sq >= 0 ? ` at ${at(e.sq)}` : ''}.` : '') : e.t === 'weather' ? (() => { const n = named || this.#h.name(String(e.id ?? '')); return n ? `The weather is now **${n}**.` : ''; })() : ''); if (t) this.#say(e, /[.!?]$/.test(t) ? t : `${t}.`, { fresh: !(e.t === 'clock' && e.k === 'calm'), strong: e.t === 'reinforce' || e.t === 'clock', ents: e.t === 'weather' ? [typeof e.id === 'string' ? e.id : undefined] : [] }); return; }
       case 'note': {
         // The winner chooses who acts first, and may choose the other party.
         if (e.k === 'first') { const w = this.#won; this.#won = -1; if (w >= 0) this.#say(e, `They choose to act ${e.side === w ? 'first' : 'second'}.`); return; }

@@ -15,9 +15,9 @@ import { fancy } from './intent.ts';
 import { reason } from './reason.ts';
 import { value } from './score.ts';
 import { scripted, standing, type BotOpts } from './scripted.ts';
-import { LEVELS, tasteOf, type Level, type Skill, type Way } from './taste.ts';
+import { LEVELS, tasteOf, type Level, type Skill, type Taste, type Way } from './taste.ts';
 
-export interface Mind { level: Level; way?: Way | null; seed: number; /** For tuning and tests: other numbers than the level's own. */ skill?: Partial<Skill>; /** A merciful rival: no action of its own harms a rival Hero at 0 HP, whatever that would win. */ mercy?: boolean; see?: (l: Told[]) => void }
+export interface Mind { level: Level; way?: Way | null; seed: number; /** For tuning and tests: other numbers than the level's own. */ skill?: Partial<Skill>; /** The same for its style. */ taste?: Partial<Taste>; /** A merciful rival: no action of its own harms a rival Hero at 0 HP, whatever that would win. */ mercy?: boolean; see?: (l: Told[]) => void }
 export interface Told { why: string; v: number; est: number; n: number }
 export interface Thought { decision: Decision; reason: string; nodes: number }
 
@@ -164,7 +164,8 @@ function slip(seed: number, n: number, why: string): number { let h = (seed ^ Ma
 
 /** The answer to a question, with its reason. `view` is what one side may know, and `q` its question. */
 export function think(view: State, q: Ask, m: Mind): Thought {
-  const k: Skill = { ...LEVELS[m.level], ...m.skill }, taste = { ...tasteOf(m.way ?? null) }, pick = picker((m.seed ^ Math.imul(q.n + 1, 0x9e3779b1)) >>> 0 || 1);
+  const k: Skill = { ...LEVELS[m.level], ...m.skill }, taste = { ...tasteOf(m.way ?? null), ...m.taste }, pick = picker((m.seed ^ Math.imul(q.n + 1, 0x9e3779b1)) >>> 0 || 1);
+  taste.coin *= k.aims;
   if (k.team > 0) taste.focus += 1.5;
   if (k.react > 2) taste.keep *= 1.15;
   return inMood({ side: q.side, taste, sees: k.sees, team: k.team, ...(m.mercy ? { mercy: true } : {}) }, () => {
@@ -190,7 +191,8 @@ function act(x: Search, s: State, m: Mind): Plan | null {
   const { q, k } = x, u = s.units[q.u];
   if (u.sq < 0 || u.at !== 'in') return null;
   const l = look(s, q.side), steps = new Turn(l, u, k.squares).steps(legal.actions(s, u.id)), plans: Plan[] = [], seen = new Set<string>(), want = Math.max(1, k.plans);
-  if (k.noise) { for (const y of steps) if (!y.why.startsWith('leave')) y.v += k.noise * slip(m.seed, q.n, y.why); steps.sort((a, b) => b.v - a.v); }
+  if (k.forgets) for (const y of steps) if (y.trick) y.v -= k.forgets;
+  if (k.noise || k.forgets) { for (const y of steps) if (!y.why.startsWith('leave')) y.v += k.noise * slip(m.seed, q.n, y.why); steps.sort((a, b) => b.v - a.v); }
   const made = (t: State, y: Step): Decision | null => { let a: ActionDecl | null = null; try { a = y.make(); } catch { return null; } const d = a && { n: t.ask!.n, act: a }; return d && legal.check(t, d) === null && !(m.mercy && cruel(t, q, a!)) ? d : null; };
   // To stop here and keep the AP is always looked at, and so is taking what lies at hand: from close by, treasure looks nearly as good as treasure in the pack.
   const must = new Set(['end', steps.find((y) => /^(take|use) /.test(y.why))?.why]);

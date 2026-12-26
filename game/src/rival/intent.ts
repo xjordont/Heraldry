@@ -35,8 +35,8 @@ export function aims(l: Look, u: Unit): Aim[] {
     if (q >= 0) out.push({ k: 'focus', v: l.kill(l.s.units[q]) * Math.min(1, 24 / (12 + near(l.s.units[q]))), u: q });
     const thief = l.foes.filter((t) => t.kind === 'hero' && t.carry.length).sort((a, b) => l.loot(b) / (8 + near(b)) - l.loot(a) / (8 + near(a)) || a.id - b.id)[0];
     if (thief) out.push({ k: 'intercept', v: l.coins(l.loot(thief)) * Math.min(1, 20 / (10 + near(thief))), u: thief.id });
-    const close = l.foes.filter((t) => near(t) <= 6 && !(t.kind === 'monster' && !l.s.groups[t.group - 1]?.awake)).sort((a, b) => near(a) - near(b) || a.id - b.id)[0];
-    if (close && shoots(l, u)) out.push({ k: 'kite', v: d.all * 0.5, u: close.id });
+    const close = l.foes.filter((t) => near(t) <= 20 && !(t.kind === 'monster' && !l.s.groups[t.group - 1]?.awake)).sort((a, b) => near(a) - near(b) || a.id - b.id)[0];
+    if (close && shoots(l, u)) out.push({ k: 'kite', v: 1 + d.all * 0.5, u: close.id });
     const weak = l.mine.concat(l.fallen).filter((t) => t !== u && t.kind === 'hero' && t.hp < t.hpMax * 0.6).sort((a, b) => a.hp - b.hp || a.id - b.id)[0];
     if (weak && heals(l, u)) out.push({ k: 'support', v: 3 + (1 - weak.hp / Math.max(1, weak.hpMax)) * 6, u: weak.id });
     if (l.foes.some((t) => t.kind === 'hero') && l.foes.some((t) => t.kind === 'monster' && l.s.groups[t.group - 1]?.awake)) out.push({ k: 'lure', v: 1.5 });
@@ -52,7 +52,7 @@ export function serves(l: Look, u: Unit, a: Aim, x: ActionDecl): number {
     case 'carry': case 'extract': return x.k === 'move' && x.exit !== undefined ? 1 : closer(l.jobs(u).find((j) => j.goal.k === 'exit')?.out ?? null);
     case 'grab': if (a.u !== undefined) return x.k === 'ability' && x.r.endsWith(`@${a.u}`) ? 1 : to !== u.sq ? closer(flood(l.g, [l.s.units[a.u].sq])) : 0; return x.k === 'interact' && x.o === a.obj?.id ? 1 : a.obj && to !== u.sq ? closer(flood(l.g, a.obj.cells ?? [a.obj.sq])) : 0;
     case 'focus': case 'intercept': return a.u !== undefined && t.includes(a.u) ? 1 : a.u !== undefined && to !== u.sq ? 0.5 * closer(flood(l.g, [l.s.units[a.u].sq])) : 0;
-    case 'kite': { if (to === u.sq || a.u === undefined) return 0; const f = l.s.units[a.u]; return Math.max(0, Math.min(1, (distHalf(l.w, to, u.sz, f.sq, f.sz) - distHalf(l.w, u.sq, u.sz, f.sq, f.sz)) / 8)); }
+    case 'kite': { if (x.k === 'hide') return 0.5; if (to === u.sq || a.u === undefined) return 0; const f = l.s.units[a.u]; return Math.max(0, Math.min(1, (distHalf(l.w, to, u.sz, f.sq, f.sz) - distHalf(l.w, u.sq, u.sz, f.sq, f.sz)) / 8)); }
     case 'hold': return x.k === 'end' || x.k === 'wait' || x.k === 'hide' ? 1 : 0;
     case 'support': return a.u !== undefined && t.includes(a.u) ? 1 : 0;
     case 'lure': return to === u.sq ? 0 : Math.max(0, Math.min(1, (l.site(u, to) - l.site(u, u.sq)) / 2));
@@ -65,6 +65,6 @@ export function fancy(l: Look, u: Unit, way: Way | null, x: ActionDecl): number 
   let n = 0;
   for (const a of aims(l, u)) { const k = liking(way, a.k); if (k) n += k * serves(l, u, a, x) * Math.min(1, 0.3 + a.v / 10); }
   // Whoever likes conditions and areas would rather cast at an enemy than strike.
-  if (l.taste.hex > 1 && (x.k === 'power' || x.k === 'scroll' || x.k === 'item') && x.sel.some((y) => y.at !== undefined || y.dir !== undefined || y.u?.some((i) => l.s.units[i].side !== l.side))) n += Math.min(3, l.taste.hex - 1);
+  if (l.taste.hex > 1 && (x.k === 'power' || x.k === 'scroll' || x.k === 'item') && x.sel.some((y) => y.at !== undefined || y.dir !== undefined || y.u?.some((i) => l.s.units[i].side !== l.side))) n += Math.min(6, (l.taste.hex - 1) * 0.6);
   return n;
 }

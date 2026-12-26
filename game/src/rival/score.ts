@@ -83,7 +83,7 @@ function lean(l: Look, x: Half2, foes: number): number {
   if (t.blood > 1) { let worst = 0, up = 0; for (const f of l.foes) if (f.kind === 'hero') { up++; worst = Math.max(worst, 1 - f.hp / Math.max(1, f.hpMax)); } n += (t.blood - 1) * LEAN.blood * (foes - up + worst); }
   if (t.care !== 1 && x.n) n -= (t.care - 1) * LEAN.care * (x.risk / x.n);
   if (t.keep !== 1 && x.n) { let ap = 0; for (const u of l.mine) if (u.kind === 'hero' && u.acted) ap += Math.min(2, freeAp(u)); n += (t.keep - 1) * LEAN.keep * Math.min(2, ap); }
-  if (t.far || t.lure) { let v = 0; for (const u of l.mine) if (u.kind === 'hero') v += l.site(u, u.sq); n += (LEAN.site * v) / Math.max(1, x.n); }
+  if (t.far || t.lure || t.near) { let v = 0; for (const u of l.mine) if (u.kind === 'hero') v += l.site(u, u.sq); n += (LEAN.site * v) / Math.max(1, x.n); }
   if (t.hex > 1) { let c = 0; for (const f of l.foes) if (f.kind !== 'monster' || s.groups[f.group - 1]?.awake) for (const y of f.cond) if (NEGATIVE.has(y.c)) c += f.kind === 'hero' ? 1 : 0.6; n += (t.hex - 1) * LEAN.hex * Math.min(4, c); }
   return Math.max(-LEAN.most, Math.min(LEAN.most, n));
 }

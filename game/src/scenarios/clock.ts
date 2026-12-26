@@ -87,6 +87,7 @@ function collapse(g: G): void {
 
 /** Has this Group a Monster on the battlefield? What is inert is terrain until it animates, and no Monster of a Group (14126, R-340). */
 const alive = (s: State, n: number): boolean => s.groups[n - 1].units.some((i) => on(s.units[i]) && !s.units[i].still);
+const named = (l: string[]): string => (l.length < 3 ? l.join(' and ') : `${l.slice(0, -1).join(', ')}, and ${l[l.length - 1]}`);
 function swarm(g: G): void {
   const s = g.s;
   if (s.round >= 3) {
@@ -99,7 +100,7 @@ function swarm(g: G): void {
     } else {
       const l = s.groups.filter((x) => x.awake && alive(s, x.n) && !hot.includes(x.n)), hs = s.units.filter((u) => u.kind === 'hero' && on(u) && u.hp > 0);
       const near = (n: number): number => Math.min(1e9, ...s.groups[n - 1].units.map((i) => s.units[i]).filter(on).flatMap((m) => hs.map((h) => distHalf(s.map.w, m.sq, m.sz, h.sq, h.sz))));
-      if (l.length) { const d = Math.min(...l.map((x) => near(x.n))), t = l.filter((x) => near(x.n) === d), x = t[g.rd(t.length, 'Swarm: which Awake Group', t.map((y) => y.name))]; hot.push(x.n); touch(s); g.emit('clock', { id: 'clock.swarm', group: x.n, k: 'bonus' }); }
+      if (l.length) { const d = Math.min(...l.map((x) => near(x.n))), t = l.filter((x) => near(x.n) === d), x = t[g.rd(t.length, 'Swarm: which Awake Group', t.map((y) => y.name))]; hot.push(x.n); touch(s); g.emit('clock', { id: 'clock.swarm', group: x.n, k: 'bonus', text: `The Swarm spurs on ${named(x.units.map((i) => s.units[i]).filter(on).map((u) => u.name))}: from now on, the first attack of this Monster Group each round that damages a target deals 1 more damage.` }); }
     }
   }
   const def = DEF.of(s);
@@ -117,12 +118,12 @@ const mark = (key: string, whole: boolean): Handler => (g, f) => {
 export const OPS: Record<string, Handler> = {
   clockCollapse(g) { g.drop(); collapse(g); },
   clockSwarm(g) { g.drop(); swarm(g); },
-  clockRitual(g) { const s = g.s, n = Number(s.scen.ritual ?? 0) + 1; g.drop(); s.scen.ritual = n; g.emit('clock', { id: 'clock.ritual', n, of: 6 }); if (n >= 6) fail(s, 'The Pressure Ritual has reached 6.'); },
-  clockCalm(g) { const s = g.s, n = Math.max(0, Number(s.scen.ritual ?? 0) - 1); g.drop(); s.scen.ritual = n; g.emit('clock', { id: 'clock.ritual', n, of: 6 }); },
+  clockRitual(g) { const s = g.s, n = Number(s.scen.ritual ?? 0) + 1; g.drop(); s.scen.ritual = n; g.emit('clock', { id: 'clock.ritual', n, of: 6, text: `The Pressure Ritual advances to ${n} of 6.` }); if (n >= 6) fail(s, 'The Pressure Ritual has reached 6.'); },
+  clockCalm(g) { const s = g.s, was = Number(s.scen.ritual ?? 0), n = Math.max(0, was - 1); g.drop(); s.scen.ritual = n; g.emit('clock', { id: 'clock.ritual', k: 'calm', n, of: 6, text: `The Pressure Ritual ${n < was ? 'goes back to' : 'stays at'} ${n} of 6.` }); },
   clockPursuit(g) {
     const s = g.s;
     g.drop();
-    if (s.round >= 4) { const n = Number(s.scen.pursuit ?? 0) + 1; s.scen.pursuit = n; touch(s); g.emit('clock', { id: 'clock.pursuit', n }); }
+    if (s.round >= 4) { const n = Number(s.scen.pursuit ?? 0) + 1; s.scen.pursuit = n; touch(s); g.emit('clock', { id: 'clock.pursuit', n, text: `The Pursuit rises to ${n}: the first attack of each enemy each round that damages a target deals ${n} more damage.` }); }
     if (s.round >= 8 && !s.units.some((u) => u.kind === 'hero' && u.at === 'escaped')) fail(s, 'No Hero has been extracted by the end of Round 8.');
   },
   clockSwarmHit: mark('round:swarm', true),

@@ -395,7 +395,7 @@ defOps({
 
   /** Takes HP off one combatant: damage after mitigation, or HP loss. Result: { n, zero }. */
   hurt(g, f) {
-    const s = g.s, a = f.v as { u: Uid; n: number; by: Uid; sid: number; kind: 'damage' | 'loss'; self?: number; type?: DmgType; zero?: boolean; sure?: 1 | 'reduce'; was?: number; e?: Record<string, any> };
+    const s = g.s, a = f.v as { u: Uid; n: number; by: Uid; sid: number; kind: 'damage' | 'loss'; self?: number; type?: DmgType; zero?: boolean; sure?: 1 | 'reduce'; was?: number; why?: string; e?: Record<string, any> };
     const u = s.units[a.u], src = g.srcOpt(a.sid);
     switch (f.step) {
       case 0: {
@@ -415,7 +415,7 @@ defOps({
         if (hold !== null && u.hp <= 0 && was > 0) u.hp = hold;
         const lost = was - u.hp;
         if (thpWas !== u.thp) g.emit('thp', { u: u.id, was: thpWas, now: u.thp, src: a.sid });
-        g.emit('hploss', { u: u.id, by: a.by, src: a.sid, n: lost, asked: a.n, was, now: u.hp, max: maxHp(s, u), kind: a.kind, held: hold !== null, ...(a.kind === 'loss' && !a.self && a.e?.ent ? { ent: a.e.ent } : {}) });
+        g.emit('hploss', { u: u.id, by: a.by, src: a.sid, n: lost, asked: a.n, was, now: u.hp, max: maxHp(s, u), kind: a.kind, held: hold !== null, ...(a.kind === 'loss' && !a.self && a.e?.ent ? { ent: a.e.ent } : {}), ...(a.why ? { why: a.why } : {}) });
         if (a.by >= 0 && a.by !== u.id) { const k = `${a.by}>${u.id}`; s.damage[k] = (s.damage[k] ?? 0) + lost; if (u.mon) hitBy(u.mon, a.by); const d = lost + thpWas - u.thp; if (a.kind === 'damage' && d > 0) for (const t of ['round', 'act', 'adventure']) { const l = s.units[a.by].used, y = `${t}:hurt:${u.id}`; l[y] = (l[y] ?? 0) + d; } }
         // Sleeping and Hidden end once the damage or HP loss has resolved (5.9).
         f.step = 2;
@@ -462,7 +462,7 @@ defOps({
         const used: Applied[] = [], why: Part[] = [], k = Math.min(n, sum(g.s, 'reduceLoss', v.u, { src, tgt: v.by ?? -1, by: v.by ?? -1, e: { ...e, kind: 'loss' } }, why, used));
         if (k > 0) { n -= k; spend(g, used, src); g.emit('note', { k: 'reduced', u: v.u, src: v.sid, n: k, why: why[0].why }); }
       }
-      g.push('hurt', { u: v.u, n, by: v.by ?? -1, sid: v.sid ?? -1, kind: 'loss', e, ...(v.self ? { self: 1 } : {}), ...(v.sure ? { sure: v.sure } : {}) });
+      g.push('hurt', { u: v.u, n, by: v.by ?? -1, sid: v.sid ?? -1, kind: 'loss', e, ...(v.self ? { self: 1 } : v.why ? { why: v.why } : {}), ...(v.sure ? { sure: v.sure } : {}) });
       return;
     }
     if (f.v.own !== undefined) { f.v.res = take(f); const x = g.srcOpt(f.v.own); delete f.v.own; if (x) { g.push('srcEnd', { sid: x.id }); return; } }
