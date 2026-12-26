@@ -91,6 +91,8 @@ export interface Mover extends Ease {
    * `at` gives the place in `kinds` for each placement. `stand` puts that into the Mover before every step.
    */
   lands?: { at: Uint8Array; kinds: Land[]; /** Nothing differs but the allowances, so without Difficult Terrain near nothing does. */ soft?: boolean };
+  /** Which of `lands.kinds` the Mover holds just now, so that a step on the same ground changes nothing. */
+  ground?: number;
   /** Squares that a rule bars this combatant from entering (4603, 4965, 5114). */
   shut: Sq[];
   /** Hazard squares that the Grid does not know, such as a marker or an Aura that harms whoever enters. They count as hazards when routes tie. */
@@ -106,7 +108,7 @@ export interface Mover extends Ease {
 export type Land = Pick<Mover, 'noDifficult' | 'noNatural' | 'iceGlide' | 'water' | 'wade' | 'easy' | 'grip' | 'rough' | 'noSlip' | 'waive' | 'waiveAny'>;
 export const landOf = (m: Mover): Land => ({ noDifficult: m.noDifficult, noNatural: m.noNatural, iceGlide: m.iceGlide, water: m.water, wade: m.wade, easy: m.easy, grip: m.grip, rough: m.rough, noSlip: m.noSlip, waive: m.waive, waiveAny: m.waiveAny });
 /** The Mover as it is at `sq`. */
-function stand(m: Mover, sq: Sq): void { if (m.lands) Object.assign(m, m.lands.kinds[m.lands.at[sq]]); }
+function stand(m: Mover, sq: Sq): void { if (m.lands) { const k = m.lands.at[sq]; if (k !== m.ground) { Object.assign(m, m.lands.kinds[k]); m.ground = k; } } }
 
 /** A Mover with ordinary values: no special movement, on foot, at the printed Speed. The engine passes what the combatant's rules change. */
 export function moverFor(s: Pick<State, 'groups'>, u: Unit, over: Partial<Mover> = {}): Mover {
@@ -665,7 +667,7 @@ function push(c: number, s: Sq): void {
 }
 
 /** Is there Difficult Terrain that a mover could enter within `max`? Without any, a waiver changes nothing. */
-function roughNear(g: Grid, m: Mover, max: Half): boolean {
+export function roughNear(g: Grid, m: Mover, max: Half): boolean {
   const { is } = field(g, m); const r = max >> 1; const x = m.sq % g.w; const y = (m.sq / g.w) | 0;
   for (let j = Math.max(0, y - r); j <= Math.min(g.h - 1, y + r); j++) for (let i = Math.max(0, x - r); i <= Math.min(g.w - 1, x + r); i++) if (is[j * g.w + i] & HARD) return true;
   return false;

@@ -161,7 +161,7 @@ export function path(s: State, id: Uid, mode: MoveMap['mode'], to: Sq, via: Sq[]
   for (const q of [...via, to]) {
     if (q === at) continue;
     const used = m.lands || m.waive || m.waiveAny ? verifyPath(G2(s), occ(s), m, steps, max) : null;
-    const r: Reach = at === u.sq && left === max ? reachFor(s, u, mode) : reach(G2(s), occ(s), { ...m, sq: at, ...(used ? { waive: m.waive - used.waived, waiveAny: m.waiveAny - used.waivedAny } : {}), ...(used && m.lands ? { lands: { ...m.lands, kinds: m.lands.kinds.map((k) => ({ ...k, waive: Math.max(0, k.waive - used.waived), waiveAny: Math.max(0, k.waiveAny - used.waivedAny) })) } } : {}) }, left), p = pathTo(r, q);
+    const r: Reach = at === u.sq && left === max ? reachFor(s, u, mode) : reach(G2(s), occ(s), { ...m, sq: at, ...(used ? { waive: m.waive - used.waived, waiveAny: m.waiveAny - used.waivedAny } : {}), ...(used && m.lands ? { ground: -1, lands: { ...m.lands, kinds: m.lands.kinds.map((k) => ({ ...k, waive: Math.max(0, k.waive - used.waived), waiveAny: Math.max(0, k.waiveAny - used.waivedAny) })) } } : {}) }, left), p = pathTo(r, q);
     if (!p) return null;
     steps.push(...p); left -= r.cost[q]; at = q;
   }

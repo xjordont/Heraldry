@@ -5,7 +5,7 @@ import { defOps, take, type G } from './core.ts';
 import { closeSrc, ctx, anyReact, ectx, endSrc, NOISE, openSrc, type CheckResult } from './flow.ts';
 import { adjacent, bands, bandsFlat, canPlace, cellsOf, DIR_NAMES, dirOf, distHalf, DX, DY, slipSq, fallLoss, fallPlaces, forcedRun, forcedRuns, forcedWays, inPit, level, nearestPlaces, resizePlaces, stepSq, unitsIn, type Forced, type ForcedRun, type Spot } from './geom.ts';
 import { cloneState } from './clone.ts';
-import { held, jumpFail, landOf, moverFor, reach, verifyPath, type Land, type Mover, type StepInfo, type Tether } from './path.ts';
+import { roughNear, held, jumpFail, landOf, moverFor, reach, verifyPath, type Land, type Mover, type StepInfo, type Tether } from './path.ts';
 import { C, MOVES } from './content.ts';
 import { bodyOf, PLACE, placeAt, sqOf } from './place.ts';
 import { auraHas, aurasWith, anyHas, asks, best, flag, hasCond, ignores, hooks, mods, amount, spend, sum, tidy, touch, zoneEntries, type Applied } from './query.ts';
@@ -105,7 +105,7 @@ export function moverOf(s: State, u: Unit, mode: Mode = 'walk', o: MoveOpts = {}
   if (shut.length) m.shut = shut;
   if (hot.length) m.hot = hot;
   const all = moverFor(s, u, { speed: o.speed ?? speedOf(s, u, mode), ...m, prone: hasCond(u, 'prone') });
-  if (mode !== 'fly' && !o.flat && (anyHas(s, 'allDifficult') || anyHas(s, 'ignoreTerrain') || anyHas(s, 'waive'))) { const l = landsOf(s, u, mode, o); if (l) all.lands = l; }
+  if (mode !== 'fly' && !o.flat && (anyHas(s, 'allDifficult') || anyHas(s, 'ignoreTerrain') || anyHas(s, 'waive'))) { const l = landsOf(s, u, mode, o, all); if (l) all.lands = l; }
   return all;
 }
 /** Would the mover have LOS to somebody from this square, on the ground there or at the height at which it flies (1884)? */
@@ -122,9 +122,12 @@ export const shiftOf = (s: State, u: Unit): Half => { let n = 1; for (const x of
  * The ground as it is to this combatant from place to place, when the Aura of somebody else changes it and covers only a part of the board:
  * all terrain is Difficult Terrain near one (10337, 10482), natural terrain is easy near another (5084), and the first 1" of it costs nothing more beside a Trailblazer (2920).
  */
-function landsOf(s: State, u: Unit, mode: Mode, o: MoveOpts): Mover['lands'] {
-  const l = [...aurasWith(s, 'allDifficult'), ...aurasWith(s, 'ignoreTerrain'), ...aurasWith(s, 'waive')].filter((a) => a.en.u !== u.id);
-  if (!l.length || !on(u)) return undefined;
+function landsOf(s: State, u: Unit, mode: Mode, o: MoveOpts, all: Mover): Mover['lands'] {
+  const other = (q: 'allDifficult' | 'ignoreTerrain' | 'waive'): ReturnType<typeof aurasWith> => aurasWith(s, q).filter((a) => a.en.u !== u.id);
+  const l = [...other('allDifficult'), ...other('ignoreTerrain')], w1 = other('waive');
+  if (!on(u) || !(l.length || w1.length)) return undefined;
+  if (!l.length) return besideRanger(s, u, w1, all, o, mode);
+  l.push(...w1);
   const { w, h } = s.map, at = new Uint8Array(w * h), side = Math.max(1, u.sz), mask = new Map<number, number>();
   const seen = l.slice(0, 15).map((a) => {
     // Only the places near the source are asked about.
@@ -152,6 +155,31 @@ function landsOf(s: State, u: Unit, mode: Mode, o: MoveOpts): Mover['lands'] {
   for (let q = 0; q < bits.length; q++) at[q] = place.get(bits[q])!;
   const hard = (k: Land): string => JSON.stringify({ ...k, waive: 0, waiveAny: 0 });
   return { at, kinds, ...(kinds.every((k) => hard(k) === hard(kinds[0])) ? { soft: true } : {}) };
+}
+/** The same where nothing but a Trailblazer is about (2920). Only one number differs, and only beside them, so no copy of the battle is needed to ask. */
+function besideRanger(s: State, u: Unit, l: ReturnType<typeof aurasWith>, all: Mover, o: MoveOpts, mode: Mode): Mover['lands'] {
+  // Whoever stands too far away to end a step beside them, and whoever has no such ground near, has nothing to waive.
+  const far = Math.max(all.speed, o.speed ?? 0, speedOf(s, u, mode)), near = l.filter((a) => a.en.u >= 0 && dist(s, u, s.units[a.en.u]) * 2 <= far + 4);
+  if (!near.length || !roughNear(G2(s), all, far)) return undefined;
+  const e = { ...factsOf(mode, o) }, { w, h } = s.map, side = Math.max(1, u.sz), own = { a: 0, b: 0 };
+  const left = (x: Applied): [boolean, Half] | null => {
+    const t = x.m.type ?? '', soft = t.includes('natural');
+    if (!t.includes('act') && (mode === 'shift' || !o.act)) return null;
+    return [soft, Math.max(0, amount(x) * 2 - (t.includes('act') ? u.used[soft ? 'act:waive' : 'act:waiveAny'] ?? 0 : o.waived?.[soft ? 0 : 1] ?? 0))];
+  };
+  for (const x of mods(s, 'waive', u.id, { e })) { if (near.some((a) => a.en.u === x.en.u)) continue; const y = left(x); if (y) { if (y[0]) own.a = Math.max(own.a, y[1]); else own.b = Math.max(own.b, y[1]); } }
+  const plain = { ...landOf(all), waive: own.a, waiveAny: own.b }, kinds: Land[] = [plain], at = new Uint8Array(w * h);
+  for (const a of near) {
+    const r = s.units[a.en.u], c = { s, self: u.id, tgt: u.id, by: r.id, own: r.id, it: -1, src: null, v: a.en.inst?.v, e } as unknown as Applied['c'], k = { ...plain };
+    for (const m of a.a.rule.mods.waive!) { const y = left({ m, en: a.en, c }); if (y) { if (y[0]) k.waive = Math.max(k.waive, y[1]); else k.waiveAny = Math.max(k.waiveAny, y[1]); } }
+    if (k.waive === plain.waive && k.waiveAny === plain.waiveAny) continue;
+    const n = kinds.push(k) - 1, x0 = r.sq % w, y0 = (r.sq / w) | 0;
+    for (let y = Math.max(0, y0 - side); y <= Math.min(h - side, y0 + Math.max(1, r.sz)); y++) for (let x = Math.max(0, x0 - side); x <= Math.min(w - side, x0 + Math.max(1, r.sz)); x++) {
+      const sq = y * w + x, v = { ...u, sq, z: levelAt(s, sq, u) };
+      if (adj(s, v, r) && auraHas(s, { aura: a.a, en: a.en }, v) && k.waive >= kinds[at[sq]].waive) at[sq] = n;
+    }
+  }
+  return kinds.length > 1 ? { at, kinds, soft: true } : undefined;
 }
 /** Zones whose rule keeps a combatant out (4965, 5114). Its `if` is asked about whoever would enter. What is only to be avoided goes to `hot`. Someone inside may move about in it. */
 function barred(s: State, u: Unit, e: Record<string, any>, hot: Sq[]): Sq[] {
