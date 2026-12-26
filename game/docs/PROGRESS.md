@@ -88,7 +88,7 @@
 - Lead: whatever a rule gives "to a party" was lost, or stopped the game, while that party had no Leader (`MORE.party` in `things.ts`). Solo campaigns 3029, 3046, and 3052 now run to their end.
 - Lead: the scripted solo player sends one strong Hero on adventures. Only the unattended campaigns play like that now (`SOLO.few`, set in `tools/campaign.ts`); the advice in Town plans for all of the player's Heroes.
 - The Codex passed its sixth look. G3 failed look 11 on four majors (support actions, class actions, Wild Shape, and Determined Resolve do not say what they do); `fix:close-3` has them. G8 accessibility look 2 failed on three, all with the largest text; corrected. G5 look 6 and the ladder run.
-- Open for the scripted player: one Finale in 49 never ended (seed 3038, The Arcane Anchors, Round 3979). The scripted player must concede at some point.
+- One Finale in 49 never ended (seed 3038). The scripted party now concedes after Round 100 (15877), and the replay follows it. That seed ends by itself today, so no rules fault was found behind it.
 
 ## 2026-12-26, 16:25 UTC: every entry of the ledger is audited
 

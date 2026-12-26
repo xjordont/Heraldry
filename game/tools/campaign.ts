@@ -20,6 +20,7 @@ import type { Decision, Ev, Json, Side, State } from '../src/engine/types.ts';
 import { TUNE } from '../src/rival/look.ts';
 import { QUEST } from '../src/rival/quest.ts';
 import { scripted } from '../src/rival/scripted.ts';
+import { concede } from '../src/scenarios/index.ts';
 import { SCN } from '../src/scenarios/registry.ts';
 import { wares } from '../src/scenarios/treasure.ts';
 import { deployNo, hirelingLimit, HIRELINGS_MAX, MAX_LEVEL } from '../src/setup/advance.ts';
@@ -92,12 +93,17 @@ export function standIn(c: Campaign, pick: Pick): State {
   s.over = { winner, grade, why: 'The stand-in has decided it.', coins: [accounts[0].coins, accounts[1]?.coins ?? 0], detail: { accounts, secondaries: [], round: s.round } as unknown as Json };
   return s;
 }
+/** Rounds of a Finale after which the scripted party gives up. */
+const PATIENCE = 100;
 /** The battle as the scripted players fight it. Throws when something is wrong with it. */
 export function fight(c: Campaign, seed: number, see?: (e: Ev, s: State) => void): State {
   const b = battleOf(c), pick = picker(seed), log: Decision[] = [], start = (): State => E.newGame(b.opts, b.setup).state, first = E.newGame(b.opts, b.setup);
   let s = first.state;
   if (see) for (const e of first.events) see(e, s);
+  // The Finale has no round limit, and a party may concede at the end of a round (15875, 15877). A player would long have seen that nothing moves any more.
+  let gave = false;
   while (!s.over) {
+    if (c.adv!.finale && s.round > PATIENCE) { s = concede(s, 0).state; gave = true; continue; }
     if (!s.ask) throw new Error(`Nothing is asked, and the battle is not over: ${s.stack.map((f) => f.op).join(' ')}`);
     if (log.length >= 8000) throw new Error(`The battle is not over after ${log.length} answers, in Round ${s.round}`);
     const d = scripted(s, s.ask, pick);
@@ -110,6 +116,7 @@ export function fight(c: Campaign, seed: number, see?: (e: Ev, s: State) => void
   }
   let y = start();
   for (const d of log) y = E.step(y, JSON.parse(JSON.stringify(d))).state;
+  if (gave) y = concede(y, 0).state;
   if (fingerprint(y) !== fingerprint(s)) throw new Error('The replay of the battle ended differently');
   return s;
 }
