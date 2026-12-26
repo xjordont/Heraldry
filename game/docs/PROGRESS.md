@@ -21,6 +21,13 @@
 - **Lead, next:** the jobs above, `python3 words.py` (scratchpad) to put the new words into the packs, then the rest of chapters 7 to 9 with `wf/content.js` (role `monster` for Monsters), learn, basic, and heroes, then the scenarios (role `scenario`, `docs/SCENARIOS.md`), the planner of the rival (its assignment is in `wf/table-rivals.js`), a critic and a playtester of the first screens, and the campaign's bot (`wf/campaign.js`).
 - **Known problems:** none that block. A test file gets fresh content from `ready()` in `tests/kit.ts`; one that lends a spec must not lend it at import time to others.
 
+## 2026-12-26, 23:05 UTC: the owner's document of open rulings, and art for everyone
+
+- The owner asked (22:50 UTC) that every point of the document "Heraldry RC529: draft wording for the open rulings" is settled in the game, and that no combatant is ever a blank token. The document stands in `docs/owner/open-rulings.md`. It outranks RULINGS.md, READINGS.md, and the seed rulings of the brief. The manuscript is not touched.
+- Art: 85 loans in `tools/art/index.ts`; the test asks that nobody is without.
+- Rival: wins by leaving at once, keeps one judgement for a whole activation, does not idle or wait in a corner, does not hide in a storm. Ladder on 50 to 150 pairs: Warlord over Captain 69%, Captain over Veteran 67%, Veteran over Recruit 69%, Recruit over the beginner 58%.
+- Now: nine agents in lanes `or-1` to `or-9`, one part of the document each; then freeze, study, simulation, gates 6 to 10, release.
+
 ## 2026-12-26, 22:10 UTC: gates 3, 4, and 5 passed; the last corrections
 
 - Gates 3, 4, and 5 pass. All 3,764 ledger entries are audited. Blind readers named the style in 14 of 24 logs (gate 6).

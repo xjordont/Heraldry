@@ -73,7 +73,7 @@ function aim(l: Look, u: Unit, ops: readonly Op[], sel: readonly number[], hits:
   walk(ops);
   const t = sel.map((i) => s.units[i]).filter(Boolean), foe = t.find((y) => y.side !== u.side) ?? (hits ?? []).map((i) => s.units[i]).find((y) => y && y.side !== u.side), friend = t.find((y) => y.side === u.side);
   const struck = (hits ?? []).filter((i) => s.units[i] && s.units[i].side !== u.side);
-  if (has.has('damage') && (foe || struck.length)) { const it = foe ?? s.units[struck[0]]; return struck.length > 1 ? `to hurt ${named(s, struck)} at once` : `because ${it.name} has ${it.hp} HP left, and this brings them closer to falling`; }
+  if (has.has('damage') && (foe || struck.length)) { const it = foe ?? s.units[struck[0]]; return struck.length > 1 ? `to hurt ${named(s, struck)} at once` : it.hp > 0 ? `because ${it.name} has ${it.hp} HP left, and this brings them closer to falling` : `because ${it.name} is down, and this keeps them there`; }
   if (has.has('light')) return 'to have light to see and be seen by';
   if (has.has('heal') || has.has('raise') || has.has('uncond')) {
     const who = friend ?? u, sick = who.cond.some((c) => NEGATIVE.has(c.c));

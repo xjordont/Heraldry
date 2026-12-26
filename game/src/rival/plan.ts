@@ -359,7 +359,7 @@ export class Turn {
     const stay = this.pos[0];
     if (at('end')) add(stay + this.keep(d0, k), 'end', () => ({ k: 'end' }));
     // To wait is to stop, for whoever has to spend an AP first (3.3.1). After that it only wastes one.
-    if (at('wait') && (!l.moody || !at('end'))) add(stay + this.keep(d0, k - at('wait')!.cost.ap) - 0.02, 'wait', () => ({ k: 'wait' }));
+    if (at('wait') && (!l.moody || !at('end'))) add(stay + this.keep(d0, k - at('wait')!.cost.ap) - 0.6, 'wait', () => ({ k: 'wait' }));
     // Go somewhere, and do something there.
     if (this.places.length > 1) {
       const top: { p: Place; v: number }[] = [], wide = this.wide;
@@ -390,7 +390,9 @@ export class Turn {
       switch (kind) {
         case 'stand': { const shut = this.beside[u.sq] ? 2.5 : 0; add(then(ap) + (k - ap > 0 ? 3.2 : 1.2) + shut + d0.all * 0.25 * l.hurt(u), 'stand', () => ({ k: 'stand' })); break; }
         case 'douse': add(then(ap) + Math.min(7, burden(l, { ...u, cond: [] }, 'burning', u.cond.find((c) => c.c === 'burning')?.d ?? 0) + (u.hp <= 4 ? 6 : 0)), 'douse', () => ({ k: 'douse' })); break;
-        case 'hide': if (l.moody && !this.watched()) break; add(this.lurk(k - ap, d0) + Math.min(5, d0.all * 0.45) * l.hurt(u) + ((k - ap > 0 || l.left > 0) && this.watched() ? 1.4 : 0), 'hide', () => ({ k: 'hide' })); break;
+        case 'hide': if (l.moody && !this.watched()) break;
+          // The storm reveals whoever is outside Cover at the end of the activation (11989).
+          if (k - ap <= 0 && s.global.some((x) => x.r.includes('howling-sandstorm')) && !l.g.hide[u.sq]) break; add(this.lurk(k - ap, d0) + Math.min(5, d0.all * 0.45) * l.hurt(u) + ((k - ap > 0 || l.left > 0) && this.watched() ? 1.4 : 0), 'hide', () => ({ k: 'hide' })); break;
         case 'spot': { const t = legal.targets(s, u.id, b.id).units.find((x) => !x.no); if (t) add(then(ap) + 1 + l.kill(s.units[t.u]) * 0.1, 'spot', () => ({ k: 'spot', t: t.u })); break; }
         case 'reload': add(then(ap) + this.idle(b.id), 'reload', () => legal.declare(s, u.id, b.id)); break;
         case 'wake': { const t = legal.targets(s, u.id, b.id).units.find((x) => !x.no); if (t) add(then(ap) + 3 + l.dpr(s.units[t.u]) * 0.9, 'wake an ally', () => ({ k: 'wake', t: t.u })); break; }

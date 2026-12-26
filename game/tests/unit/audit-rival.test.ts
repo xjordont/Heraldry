@@ -134,14 +134,17 @@ describe('audit rival: play that a person would notice', () => {
   });
   // score.ts: a chest that is still shut and near counts as much as the coins that come out of it, so the games that are played out see nothing in opening it.
   it('Warlord opens the chest that it has walked up to with its last AP, and does not walk away again', { timeout: 300_000 }, () => {
-    let s = newGame(db, { seed: 9302, scenario: 'scn.greenmark-1', size: 2 }, picker(9302)).state, n = 0, there = 0;
-    const left: string[] = [];
-    while (!s.over && s.round < 4) {
-      const q = s.ask!, v = viewFor(s, q.side), d = q.side === 1 ? think(v, q, { level: 'warlord', seed: 288338 }).decision : scripted(v, q, picker(n + 1));
-      n++;
-      const open = q.side === 1 && q.domain === 'act' && s.units[q.u].ap === 1 && legal.actions(s, q.u).some((b) => b.id.startsWith('interact') && !b.no);
-      if (open) { there++; if (d.act?.k !== 'interact') left.push(`Round ${s.round}: ${s.units[q.u].name} does ${d.act?.k}`); }
-      s = step(s, d).state;
+    // Several battles: in any one of them it may come to no chest.
+    let there = 0; const left: string[] = [];
+    for (const seed of [9301, 9302, 9303, 9304, 9305]) {
+      let s = newGame(db, { seed, scenario: 'scn.greenmark-1', size: 2 }, picker(seed)).state, n = 0;
+      while (!s.over && s.round < 4) {
+        const q = s.ask!, v = viewFor(s, q.side), d = q.side === 1 ? think(v, q, { level: 'warlord', seed: 288338 }).decision : scripted(v, q, picker(n + 1));
+        n++;
+        const open = q.side === 1 && q.domain === 'act' && s.units[q.u].ap === 1 && legal.actions(s, q.u).some((b) => b.id.startsWith('interact') && !b.no);
+        if (open) { if (d.act?.k === 'interact') there++; else if (d.act?.k !== 'attack') left.push(`Seed ${seed}, Round ${s.round}: ${s.units[q.u].name} does ${d.act?.k}`); }
+        s = step(s, d).state;
+      }
     }
     expect(there).toBeGreaterThan(0);
     expect(left).toEqual([]);

@@ -336,13 +336,16 @@ export class Look {
         out.push({ to: j.to, off, v: DRAW.most * (0.4 + (0.6 * j.worth) / top), ...(j.obj ? { o: j.obj.id } : j.goal.u !== undefined ? { u: j.goal.u } : {}) });
       }
       for (const t of this.foes) if (!t.still && (t.kind === 'hero' || this.s.groups[t.group - 1]?.awake)) out.push({ to: flood(this.g, [t.sq]), off: reach, v: DRAW.most * 0.4, u: t.id });
-      return { spd, out };
-    });
+      // Within reach of several things every square would be as good as the next, so what is worth the most always draws a little as well.
+      const main = out.filter((x) => x.v > DRAW.most * 0.4).sort((a, b) => b.v - a.v)[0];
+      return { spd, out, ...(main ? { main } : {}) };
+    }) as { spd: number; out: { to: Int16Array; off: Half; v: number; o?: number; u?: Uid }[]; main?: { to: Int16Array; off: Half } };
     let best: { v: number; o?: number; u?: Uid } = { v: l.out.length ? -DRAW.most * 2 : 0 };
     // Whoever has done nothing but walk since they left a square does not go back to it.
     const been = this.once(`been${u.id}`, () => { const t = (u.acting ? u.x?.trail : undefined) as Sq[] | undefined, moves = ((u.x?.acts ?? []) as number[]).length; return t && moves && u.spentAp <= moves ? t.filter((_, i) => t[i - 1] === -1) : []; });
     if (been.includes(sq) && sq !== u.sq) return { v: best.v - DRAW.most };
     for (const x of l.out) if (x.to[sq] >= 0) { const v = x.v - (DRAW.leg * Math.max(0, x.to[sq] - x.off)) / l.spd; if (v > best.v) best = { v, ...(x.o === undefined ? {} : { o: x.o }), ...(x.u === undefined ? {} : { u: x.u }) }; }
+    if (l.main) best = { ...best, v: best.v - (l.main.to[sq] >= 0 ? (DRAW.leg * 0.5 * Math.max(0, l.main.to[sq] - l.main.off)) / l.spd : DRAW.most) };
     return best;
   }
   /** Would the battle be won at once by whoever leaves with this thing? */

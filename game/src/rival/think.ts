@@ -28,6 +28,8 @@ interface Plan { acts: Decision[]; why: string; est: number; sum: number; n: num
 const EST = 0.8;
 /** Hundredths of a win that an action costs, and that a point of Look.draw is worth. */
 const STEP = 0.15, ALONG = 1.5;
+/** Points that it costs, at first sight, to spend an activation on nothing. */
+const IDLE = 4;
 const calm = picker(1);
 
 class Search {
@@ -57,7 +59,7 @@ class Search {
     return d;
   }
   /** One answer on a copy that is ours. */
-  private go(t: State, d: Decision): void { const r = t.round; if (d.act && t.ask?.point === 'act' && t.ask.u === this.q.u && r === this.s.round && d.act.k !== 'end' && t.units[this.q.u].acting) this.done++; advance(t, d); this.nodes += this.dear * (t.round > r ? 1.7 : 0.2); }
+  private go(t: State, d: Decision): void { const r = t.round; if (d.act && t.ask?.point === 'act' && t.ask.u === this.q.u && r === this.s.round && d.act.k !== 'end' && t.units[this.q.u].acting) this.done += d.act.k === 'wait' ? 6 : 1; advance(t, d); this.nodes += this.dear * (t.round > r ? 1.7 : 0.2); }
   /** Takes the steps of a plan, with whatever is asked in between answered by habit. A step that has become impossible ends it. */
   private walk(t: State, acts: readonly Decision[], me: Uid): void {
     for (const d of acts) {
@@ -181,7 +183,7 @@ function digest(s: State): string {
   for (const u of s.units) k += `|${u.sq}.${u.hp}.${u.thp}.${u.ap}.${u.nrg}.${u.at[0]}${u.chain}${u.carry.join()}${u.cond.map((c) => c.c + (c.d ?? '')).join()}.${u.rules.length}`;
   return k;
 }
-/** A misjudgement that belongs to a plan, and is the same whenever the same question is asked: from -1 to 1, and mostly small. */
+/** A misjudgement that belongs to a plan, and is the same for a whole activation: from -1 to 1, and mostly small. */
 function slip(seed: number, n: number, why: string): number { let h = (seed ^ Math.imul(n + 1, 0x9e3779b1)) | 0; for (let i = 0; i < why.length; i++) h = Math.imul(h ^ why.charCodeAt(i), 0x01000193); const r = picker(h >>> 0 || 1); r(2); r(2); return (r(2001) + r(2001)) / 2000 - 1; }
 
 /** The answer to a question, with its reason. `view` is what one side may know, and `q` its question. */
@@ -213,8 +215,18 @@ function act(x: Search, s: State, m: Mind): Plan | null {
   const { q, k } = x, u = s.units[q.u];
   if (u.sq < 0 || u.at !== 'in') return null;
   const l = look(s, q.side), steps = new Turn(l, u, k.squares).steps(legal.actions(s, u.id)), plans: Plan[] = [], seen = new Set<string>(), want = Math.max(1, k.plans);
+  // Whoever wins by leaving now leaves now, at every level: any blow in between could still turn it.
+  const door = l.contest ? legal.actions(s, u.id).find((b) => b.id.startsWith('leave') && !b.no) : undefined;
+  if (door) for (const y of steps.filter((z) => z.why.startsWith('leave')).concat({ why: 'leave with the treasure', v: 0, make: () => legal.declare(s, u.id, door.id, [{ sq: [legal.targets(s, u.id, door.id).squares[0]] }]), point: () => ({ k: 'exit' }) } as Step)) {
+    let a: ActionDecl | null = null; try { a = y.make(); } catch { continue; }
+    const d = a && { n: q.n, act: a }; if (!d || legal.check(s, d) !== null) continue;
+    const t = cloneState(s); advance(t, d);
+    if (t.over?.winner === q.side) return { acts: [d], why: y.why, est: 0, sum: 0, n: 0, point: y.point };
+  }
+  // To do nothing at all with an activation has to be clearly better, and not only safer: nobody wins from their corner.
+  if (l.contest && !u.spentAp) { for (const y of steps) if (y.why === 'end' || y.why === 'wait') y.v -= IDLE; steps.sort((a, b) => b.v - a.v); }
   if (k.forgets) for (const y of steps) if (y.trick) y.v -= k.forgets;
-  if (k.noise || k.forgets) { for (const y of steps) if (!y.why.startsWith('leave')) y.v += k.noise * slip(m.seed, q.n, y.why); steps.sort((a, b) => b.v - a.v); }
+  if (k.noise || k.forgets) { for (const y of steps) if (!y.why.startsWith('leave')) y.v += k.noise * slip(m.seed, s.round * 64 + u.id, y.why); steps.sort((a, b) => b.v - a.v); }
   const made = (t: State, y: Step): Decision | null => { let a: ActionDecl | null = null; try { a = y.make(); } catch { return null; } const d = a && { n: t.ask!.n, act: a }; return d && legal.check(t, d) === null && !(m.mercy && cruel(t, q, a!)) && !undone(t, q, a!) ? d : null; };
   // To stop here and keep the AP is always looked at, and so is taking what lies at hand: from close by, treasure looks nearly as good as treasure in the pack.
   const must = new Set<string | undefined>(['end', steps.find((y) => y.why.startsWith('go for '))?.why, steps.find((y) => /^(take|use) /.test(y.why))?.why]);
