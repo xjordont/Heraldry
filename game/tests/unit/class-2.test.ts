@@ -299,6 +299,12 @@ describe('Scatter Caltrops', () => {
     t.end().start('C').move(3, 1);
     expect([lost(t, 'C'), cond(t, 'C', 'slowed')]).toEqual([0, false]);
   });
+  it('tal.rogue.scatter-caltrops (2847): an enemy who already stands within 2" springs it with a step to another space within 2"', () => {
+    const t = put(['A..B...', '.......'], { A: pc([S]), B: foe() }).start('A').act(go2, { sq: [t0(1, 0)] });
+    expect([lost(t, 'B'), marks(t)]).toEqual([0, 1]);
+    t.end().start('B').dice([6, 4]).move(2, 1);
+    expect([lost(t, 'B'), cond(t, 'B', 'slowed'), marks(t)]).toEqual([4, true, 0]);
+  });
   it('tal.rogue.scatter-caltrops (2847): an enemy moved in by force, and never an ally', () => {
     const push = kit('shove', { op: 'push', to: 't0', d: 1, from: 'self' });
     const t = put(['A...C.B'], { A: pc([S], { rules: [push] }), B: foe(), C: pc() }).start('A').act(go2, { sq: [t0(1, 0)] });

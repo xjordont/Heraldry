@@ -362,6 +362,12 @@ describe('Hazard Setter', () => {
     t.end().start('C').act('move', [2, 0]);
     expect([cond(t, 'C', 'immobilized'), t.s.zones.length]).toEqual([false, 1]);
   });
+  it('tal.ranger.hazard-setter (2922): an enemy who already stands beside the marker springs it with a step to another space within 1"', () => {
+    const t = put(['.A.B..', '......'], { A: pc([T], {}, ['wpn.shortbow'], [0, 2, 0, 3]), B: foe() }).start('A').act(SET, { sq: [t0(2)] } as never);
+    expect([lost(t, 'B'), t.s.zones.length]).toEqual([0, 1]);
+    t.end().start('B').dice([10, 4]).move(2, 1);
+    expect([lost(t, 'B'), cond(t, 'B', 'immobilized'), t.s.zones.length]).toEqual([7, true, 0]);
+  });
   it('tal.ranger.hazard-setter (2922): an enemy moved within 1" of the marker springs it too', () => {
     const shove = kit('shove', { op: 'push', to: 't0', d: 2 });
     const t = put(['CB...A'], { A: pc([T], {}, ['wpn.shortbow'], [0, 2, 0, 3]), C: ally({ rules: [shove] }), B: foe() }).start('A').act(SET, { sq: [t0(4)] } as never);

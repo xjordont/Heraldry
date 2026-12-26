@@ -116,13 +116,12 @@
   },
   {
     "id": "tal.rogue.scatter-caltrops",
-    "status": "audited",
+    "status": "tested",
     "tests": [
       "tal.rogue.scatter-caltrops (2847)"
     ],
     "implementedBy": "class-2 author",
-    "auditedBy": "audit-class-2-class-3 auditor",
-    "auditedHash": "ba540afa6305d8b1"
+    "note": "Second audit: a step from one space within reach of the marker to another counts too, as for the Caltrops of 4640."
   },
   {
     "id": "tal.rogue.ghost",

@@ -37,7 +37,7 @@ const unseen: RuleSpec = {
 
 /** The caltrop marker: the first enemy within 2" of it. */
 const CALTROPS: RuleSpec = {
-  on: [{ at: 'enters', who: 'enemy', do: [{ op: 'damage', to: 'it', roll: '1d6', type: 'piercing' }, { op: 'cond', to: 'it', c: 'slowed' }, { op: 'endZone' }] }],
+  on: [{ at: 'enters', who: 'enemy', inside: true, do: [{ op: 'damage', to: 'it', roll: '1d6', type: 'piercing' }, { op: 'cond', to: 'it', c: 'slowed' }, { op: 'endZone' }] }],
 };
 
 export default {

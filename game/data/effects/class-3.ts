@@ -25,7 +25,7 @@ const firstAgainst = (k: string, who: (x: string) => string): NonNullable<RuleSp
 };
 
 const SNARE: RuleSpec = {
-  on: [{ at: 'enters', who: 'enemy', do: [{ op: 'damage', to: 'it', roll: "1d10 + v('spi')", type: 'piercing' }, { op: 'cond', to: 'it', c: 'immobilized' }, { op: 'endZone' }] }],
+  on: [{ at: 'enters', who: 'enemy', inside: true, do: [{ op: 'damage', to: 'it', roll: "1d10 + v('spi')", type: 'piercing' }, { op: 'cond', to: 'it', c: 'immobilized' }, { op: 'endZone' }] }],
 };
 
 /** The 2 of Wrath of Faith (2951): with the first damage that each combatant takes from the Source. */
