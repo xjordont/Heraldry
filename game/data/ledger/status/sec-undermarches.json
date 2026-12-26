@@ -15,7 +15,7 @@
  },
  {
   "id": "sec.undermarches.luminous-crystal-geode-harvest",
-  "status": "audited",
+  "status": "tested",
   "tests": [
    "sec.undermarches.luminous-crystal-geode-harvest (11452)",
    "sec.undermarches.luminous-crystal-geode-harvest (11451)",
@@ -24,7 +24,8 @@
   "implementedBy": "sec-undermarches author",
   "ruling": "Only Heroes crack it, and each succeeds once. A failed Interact may be repeated. A party that holds every Shard of the depleted Geode sells them as the set for 5c at the end of the adventure; otherwise 1c each. A crushed Shard's light stays where it was crushed.",
   "auditedBy": "sec-undermarches auditor",
-  "auditedHash": "d6f913194078b598"
+  "auditedHash": "d6f913194078b598",
+  "note": "Corrected after an audit: the Interact was also offered to everybody from anywhere on the map, because the rule that holds it is global (src/engine/legal.ts abilitiesOf). It is now done only beside its object: tests/scenario/object-acts.test.ts. For another auditor."
  },
  {
   "id": "sec.undermarches.spider-ambush-ledge-and-eggs",
@@ -109,7 +110,7 @@
  },
  {
   "id": "sec.undermarches.ancient-cave-hazard-swinging-log",
-  "status": "audited",
+  "status": "tested",
   "tests": [
    "sec.undermarches.ancient-cave-hazard-swinging-log (11492)",
    "sec.undermarches.ancient-cave-hazard-swinging-log (11489, 11491)",
@@ -118,13 +119,13 @@
   ],
   "implementedBy": "sec-undermarches author",
   "ruling": "Behind the wire is the far side from whoever sets it off: the log sweeps the wire square and the two beyond it. The line is square to the wire. Flyers pass over.",
-  "note": "Corrected by the auditor: the log runs square to the wire, also for whoever comes at a slant; a push over the wire and a Large combatant count as crossing.",
+  "note": "Corrected by the auditor: the log runs square to the wire, also for whoever comes at a slant; a push over the wire and a Large combatant count as crossing. Corrected after an audit: the Interact was also offered to everybody from anywhere on the map, because the rule that holds it is global (src/engine/legal.ts abilitiesOf). It is now done only beside its object: tests/scenario/object-acts.test.ts. For another auditor.",
   "auditedBy": "sec-undermarches closer",
   "auditedHash": "bf77d65801bc010b"
  },
  {
   "id": "sec.undermarches.predators-treasure-lure",
-  "status": "audited",
+  "status": "tested",
   "tests": [
    "sec.undermarches.predators-treasure-lure (11497)",
    "sec.undermarches.predators-treasure-lure (11496)",
@@ -132,13 +133,13 @@
   ],
   "implementedBy": "sec-undermarches author",
   "ruling": "Taking the Coins is Interact [1 AP]. The Monster is worth no CV: the printed Reward is the Chest. The STR Check belongs to the moment of the Interact: if the Cryptstrangler is delayed for want of room (11037), it is not made later.",
-  "note": "Corrected by the auditor: the STR Check is made only if a Cryptstrangler was placed.",
+  "note": "Corrected by the auditor: the STR Check is made only if a Cryptstrangler was placed. Corrected after an audit: the Interact was also offered to everybody from anywhere on the map, because the rule that holds it is global (src/engine/legal.ts abilitiesOf). It is now done only beside its object: tests/scenario/object-acts.test.ts. For another auditor.",
   "auditedBy": "sec-undermarches closer",
   "auditedHash": "190d987f0274367f"
  },
  {
   "id": "sec.undermarches.sulphur-pool-and-geyser",
-  "status": "audited",
+  "status": "tested",
   "tests": [
    "sec.undermarches.sulphur-pool-and-geyser (11500)",
    "sec.undermarches.sulphur-pool-and-geyser (11504)",
@@ -147,20 +148,20 @@
   ],
   "implementedBy": "sec-undermarches author",
   "ruling": "The vent is one square of the pool, chosen at random, and the Line starts there.",
-  "note": "Corrected by the auditor: the rival no longer wants a vent that is capped.",
+  "note": "Corrected by the auditor: the rival no longer wants a vent that is capped. Corrected after an audit: the Interact was also offered to everybody from anywhere on the map, because the rule that holds it is global (src/engine/legal.ts abilitiesOf). It is now done only beside its object: tests/scenario/object-acts.test.ts. For another auditor.",
   "auditedBy": "sec-undermarches closer",
   "auditedHash": "e8fdd166884aa36c"
  },
  {
   "id": "sec.undermarches.predators-glowing-lure",
-  "status": "audited",
+  "status": "tested",
   "tests": [
    "sec.undermarches.predators-glowing-lure (11510)",
    "tests/scenario/audit-sec-undermarches.test.ts"
   ],
   "implementedBy": "sec-undermarches author",
   "ruling": "Interact is 1 AP. The Pearl is paid as Coins to the party that defeats the Lurker.",
-  "note": "Corrected by the auditor: the dark pool is laid where the cavern has no water; a push or a teleport to within 1 inch counts.",
+  "note": "Corrected by the auditor: the dark pool is laid where the cavern has no water; a push or a teleport to within 1 inch counts. Corrected after an audit: the Interact was also offered to everybody from anywhere on the map, because the rule that holds it is global (src/engine/legal.ts abilitiesOf). It is now done only beside its object: tests/scenario/object-acts.test.ts. For another auditor.",
   "auditedBy": "sec-undermarches closer",
   "auditedHash": "8cefd808d46ba16d"
  },
@@ -225,7 +226,7 @@
  },
  {
   "id": "sec.undermarches.dormant-ember-guardians",
-  "status": "implemented",
+  "status": "tested",
   "tests": [
    "sec.undermarches.dormant-ember-guardians (11537)",
    "sec.undermarches.dormant-ember-guardians (11540)",
@@ -238,7 +239,7 @@
   ],
   "implementedBy": "sec-undermarches author",
   "ruling": "They wake by Interact, an Explosion, or an effect tagged stone or tremor within 6 inches; damage alone does not wake them.",
-  "note": "Corrected by the closer: stone that somebody breaks within 6 inches (the World-Breaker, an unnamed change of terrain) now wakes the Guardians, and whoever did it is their Primary Target; so does an Explosion that is nobody's doing, without a target. Sweep-3 auditor c1: every clause holds but one, which waits for the engine: an Explosion whose area touches nobody (a Dragon Egg, 4238, that bursts within 6 inches with nobody in its Aura) opens no Source, so `resolved` never comes and the Guardians sleep on (11540). The failing test shows it. Sweep-3 auditor c2: confirmed, still open in `damage` of src/engine/ops.ts; every other clause holds, and the Primary Target is now tested through the Monsters' own choice. Sweep-3 auditor c3: confirmed again, still open in the engine; the way in and the Interact (11537-11538) are now tested too, and hold."
+  "note": "Engine corrected by the lead (ops.ts: an Explosion that touches nobody still occurs, 7626); the audit test passes. Somebody else signs."
  },
  {
   "id": "sec.undermarches.flooded-section-with-hidden-current",

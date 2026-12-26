@@ -53,7 +53,7 @@
  },
  {
   "id": "sec.ashlands.pressure-plate-alarm",
-  "status": "audited",
+  "status": "tested",
   "tests": [
    "sec.ashlands.pressure-plate-alarm (11334): 1d3 plates on open floor",
    "sec.ashlands.pressure-plate-alarm (11335): a DEX Check for 1 AP disables a plate for 1 x the unit, and all of them before an alarm add 2 x the unit",
@@ -65,7 +65,8 @@
   "implementedBy": "sec-ashlands author",
   "ruling": "A failed DEX Check does nothing, and the plate may be tried again (11191). Whoever teleports or is forced onto a plate has moved onto it. Arriving there is not a move.",
   "auditedBy": "audit-sec-ashlands",
-  "auditedHash": "bf45ef0966dca088"
+  "auditedHash": "bf45ef0966dca088",
+  "note": "Corrected after an audit: the Interact was also offered to everybody from anywhere on the map, because the rule that holds it is global (src/engine/legal.ts abilitiesOf). It is now done only beside its object: tests/scenario/object-acts.test.ts. For another auditor."
  },
  {
   "id": "sec.ashlands.prophetic-mural-fragment",

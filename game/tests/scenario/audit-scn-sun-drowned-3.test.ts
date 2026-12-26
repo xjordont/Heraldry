@@ -775,6 +775,10 @@ describe("sweep 3, the second look at the Cinder Lord's Boon", () => {
   it(`${ID} (14228), f3: a token that nobody spent stays for another adventure`, async () => { expect(await kept(['h1', 'h1', 'h2'], [])).toEqual(['h1', 'h1', 'h2']); });
   // Fails until `fallen` takes one token for one use, like the test of f2 above.
   it(`${ID} (14228), f3: two bearers with two tokens each spend one each, and both keep one`, async () => { expect(await kept(['h1', 'h1', 'h2', 'h2'], ['h1', 'h2'])).toEqual(['h1', 'h2']); });
+  it('f4: a token that the party holds in common goes once, however many Heroes report it, and a Hero gives up their own first', async () => {
+    expect(await kept([undefined, undefined], ['h1', 'h2'])).toEqual([undefined]);
+    expect(await kept([undefined, 'h1'], ['h1'])).toEqual([undefined]);
+  });
 });
 
 describe("sweep 3, the third look at the Cinder Lord's Release", () => {

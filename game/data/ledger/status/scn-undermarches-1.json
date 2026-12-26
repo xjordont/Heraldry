@@ -182,13 +182,14 @@
  },
  {
   "id": "scn.undermarches-2.picking-up-the-survey-map",
-  "status": "audited",
+  "status": "tested",
   "tests": [
    "scn.undermarches-2.picking-up-the-survey-map (13048)"
   ],
   "implementedBy": "scn-undermarches-1 author",
   "auditedBy": "scn-undermarches-1 auditor",
-  "auditedHash": "bc016c605382d968"
+  "auditedHash": "bc016c605382d968",
+  "note": "Corrected after an audit: the Interact was also offered to everybody from anywhere on the map, because the rule that holds it is global (src/engine/legal.ts abilitiesOf). It is now done only beside its object: tests/scenario/object-acts.test.ts. For another auditor."
  },
  {
   "id": "scn.undermarches-2.jumping-the-gaps",

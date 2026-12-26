@@ -46,7 +46,7 @@ const LEAN: Record<Style, Lean> = {
   hexers: { train: 110, comps: ['the-arcanum', 'the-vault', 'the-apothecary', 'the-stronghold-chapel'], crew: ['hire.apprentice', 'hire.alchemist', 'pet.venomous-snake', 'hire.torchbearer'], goods: ['pot.t1.tanglefoot-bag', 'pot.t1.flash-pellet'], likes: { 'town.research-power': 14, 'town.scribe-scroll': 8 } },
 };
 const PLAIN: Lean = { train: 100, comps: [], crew: ['hire.squire', 'hire.sellsword', 'pet.war-hound', 'hire.archer'], goods: [], likes: {} };
-const POTION = 'pot.t1.healing-potion';
+const POTION = 'pot.t1.healing-potion', KIT = 'gear.healers-kit';
 const ABILITY: readonly Ability[] = ['STR', 'DEX', 'INT', 'SPI'];
 
 /* ------------------------------------------------------------ what gear is for */
@@ -147,7 +147,7 @@ class Seat {
   m(id: string): Member | undefined { return this.p.heroes.find((x) => x.hero.id === id); }
   get rival(): boolean { return this.c.mode === 'rival'; }
   /** What a Hero is worth to the next adventure. */
-  force(m: Member): number { return m.hero.lvl * 10 - (m.hero.wounds > 1 ? 14 : m.hero.wounds * 3) - m.hero.injuries.length * 2 + Math.min(4, m.done); }
+  force(m: Member): number { return m.hero.lvl * 10 - (m.hero.wounds > 1 ? (this.rival ? 14 : 25) : m.hero.wounds * (this.rival ? 3 : 6)) - m.hero.injuries.length * 2 + Math.min(4, m.done); }
   /** Those who go on adventures, the best first. */
   get core(): Member[] { return [...this.p.heroes].sort((a, b) => this.force(b) - this.force(a) || (a.hero.id < b.hero.id ? -1 : 1)).slice(0, this.c.size); }
   get apl(): number { const l = this.core; return l.length ? Math.floor(l.reduce((n, m) => n + m.hero.lvl, 0) / l.length) : 1; }
@@ -206,6 +206,9 @@ class Seat {
     if (due && due.made < this.c.n && !t.used.commission && due.cost <= cash && !this.race) return { act, id: 'commission', v: 40, price: due.cost, why: `The ${itemName(DB, due.item)} was ordered, and it has arrived.` };
     const pot = l.find((w) => w.item.e === POTION), without = (e: string): Member[] => core.filter((m) => !m.hero.items.some((x) => x.e === e)).slice(p.storage.reduce((n, x) => n + (x.e === e ? x.q : 0), 0)), dry = without(POTION)[0];
     if (pot && dry && pot.cost! * 2 <= cash) return { act, id: `buy:${itemId(pot.item)}`, v: 38, price: pot.cost!, why: `${dry.hero.name} should not leave without a Healing Potion.` };
+    // One of them can bring back whoever lies there, as often as an INT Check succeeds.
+    const kit = l.find((w) => w.item.e === KIT);
+    if (kit && kit.cost! * 3 <= cash && without(KIT).length === core.length && core.length > 1) return { act, id: `buy:${itemId(kit.item)}`, v: 37, price: kit.cost!, why: 'Somebody should carry a Healer\'s Kit, for whoever falls.' };
     const most = this.spare(25);
     let best: { v: number; w: (typeof l)[number]; m: Member } | null = null;
     for (const w of l) if (/^(wpn|arm|shd)\./.test(w.item.e) && w.cost! <= most) for (const m of core) { const g = gain(m.hero, { ...w.item, q: 1 }); if (g >= 1 && w.cost! <= g * 7) { const v = g / Math.sqrt(Math.max(1, w.cost!)); if (!best || v > best.v) best = { v, w, m }; } }
@@ -245,11 +248,14 @@ class Seat {
     const dead = p.dead.filter((d) => !this.k.raiseNo(p.side, d.m.hero.id)).sort((a, b) => b.m.hero.lvl - a.m.hero.lvl)[0];
     if (dead && (dead.m.hero.lvl > 1 || !this.rival || p.heroes.length < size)) add('town.resurrection', 110, `${dead.m.hero.name} is lost for good unless the Chapel acts now.`, 8 * dead.m.hero.lvl, dead.m.hero.id);
     if (p.heroes.length < size) add('town.recruit-hero', 105, 'The party is short of a Hero.', 10);
+    else if (!this.rival && !dead && p.heroes.length < Math.min(8, size + 2) && cash >= 16 && p.heroes.filter((m) => m.hero.wounds < 2).length <= size) add('town.recruit-hero', 70, 'A fresh Hero spares whoever is wounded one more adventure.', 10);
     else if (p.heroes.length === size && !dead && cash >= 60 && !this.race) add('town.recruit-hero', 24, 'One Hero on the Bench is a comfort when another falls.', 10);
     const hurt = [...p.heroes].filter((m) => m.hero.wounds).sort((a, b) => b.hero.wounds - a.hero.wounds || this.force(b) - this.force(a)), h = hurt[0];
     if (h) {
       const price = 6 * h.hero.lvl, near = h.hero.wounds > 1;
       if (near) add('town.chirurgeons-care', 100, `${h.hero.name} has ${h.hero.wounds} Wounds, and a third kills.`, price, h.hero.id);
+      // The fourth death for good ends a campaign without a rival (11.5): a Wound is treated before anything is built.
+      else if (!this.rival && core.includes(h) && price <= this.spare(70)) add('town.chirurgeons-care', 76, `${h.hero.name} should not carry a Wound into the next adventure.`, price, h.hero.id);
       else if (core.includes(h) && price <= Math.max(this.spare(30), p.comps.includes('comp.the-stronghold-chapel') ? price : 0)) add('town.chirurgeons-care', 42, `${h.hero.name} should not carry a Wound into the next adventure.`, price, h.hero.id);
     }
     const song = p.heroes.find((m) => m.marks.some((x) => /heard-the-song$/.test(x.r) || x.name === 'Heard the Song'));

@@ -18,6 +18,7 @@ import { G2, occ } from '../engine/space.ts';
 import { abilityMod, canReact, freeAp, gear, speed } from '../engine/unit.ts';
 import type { ActionDecl, Half, Obj, Sel, Sq, State, TargetSpec, Uid, Unit } from '../engine/types.ts';
 import { COIN, falls, flood, gap, has, slack, STAKE, TUNE, type Arm, type Job, type Look, type Pmf } from './look.ts';
+import { QUEST } from './quest.ts';
 import { burden, effect, NRG } from './worth.ts';
 
 export type Dull = Map<string, { n: number; best: number }>;
@@ -77,7 +78,7 @@ export class Turn {
       const x = l.group(gr.n);
       if (!x.units.length || l.up(gr.n).some((i) => i !== u.id)) continue;
       // What they do to this Hero at once is part of the danger already.
-      this.rest.push({ n: gr.n, cost: (x.net < 0 ? Math.min(12, 1 - x.net * TUNE.wake) : 0.5) * l.taste.wake, at: x.units });
+      this.rest.push({ n: gr.n, cost: (x.net < 0 ? Math.min(l.contest ? 12 : QUEST.wake, 1 - x.net * TUNE.wake) : 0.5) * l.taste.wake, at: x.units });
     }
     for (const t of l.foes) if (t.kind !== 'monster' && gap(w, u.sq, u.sz, t.sq, t.sz) <= 1 && freeAp(t) > 0 && canReact(s, t)) {
       let n = 0; for (const a of l.arms(t)) if (a.how === 'melee' && !a.power) n = Math.max(n, l.wound(u, l.hit(a, u, -1)));

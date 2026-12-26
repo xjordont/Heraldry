@@ -392,11 +392,13 @@ function attackButtons(s: State, u: Unit): ActionButton[] {
   for (const y of pairOf(s, u)) add(y.id, y.d, y.label, 'trait.light', extra(y.d));
   return out;
 }
+/** The Interact of a Core Scenario or a Secondary Objective is done with its object, from beside it, also where the rule that holds it speaks for the whole battlefield. */
+const ofObject = (a: CAct): boolean => !!a.spec.interact && /^(scn|sec)\./.test(a.path);
 /** Activated abilities open to a combatant: its own rules, and those that the scenario gives to everyone. */
 export function abilitiesOf(s: State, u: Unit): CAct[] {
   const out: CAct[] = [];
   const quiet = quelled(s, u);
-  for (const e of [...entries(s, u.id), ...globals(s)]) for (const a of e.r.acts) if (a.spec.id !== 'step' && !out.includes(a) && !(quiet && ofPower(e)) && (!a.spec.for || a.spec.for === 'any' || a.spec.for === 'allyOrSelf')) out.push(a);
+  for (const e of [...entries(s, u.id), ...globals(s)]) for (const a of e.r.acts) if (a.spec.id !== 'step' && !(e.u < 0 && ofObject(a)) && !out.includes(a) && !(quiet && ofPower(e)) && (!a.spec.for || a.spec.for === 'any' || a.spec.for === 'allyOrSelf')) out.push(a);
   // What a zone offers to whoever is in it or beside it. Monsters use none of it (R-31).
   if (u.kind !== 'monster') for (const e of zoneEntries(s)) for (const a of e.r.acts) if (!out.includes(a) && besideZone(s, u, s.zones[e.z!])) out.push(a);
   return out;

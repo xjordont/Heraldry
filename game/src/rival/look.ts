@@ -19,6 +19,7 @@ import { account, J } from '../scenarios/judge.ts';
 import { DEF, SCN } from '../scenarios/registry.ts';
 import type { Goal } from '../scenarios/types.ts';
 import { PLAIN, type Taste } from './taste.ts';
+import { alone, clockLeft, QUEST, quest } from './quest.ts';
 
 /** Points for one coin of the final score. */
 export const COIN = 6;
@@ -165,7 +166,7 @@ export class Look {
   /** Ours who are down, but could be brought back. */
   readonly fallen: Unit[] = [];
   /** Rounds after this one. */
-  readonly left: number;
+  left: number;
   readonly judge: J | null;
   readonly taste: Taste;
   /** How much of the danger is seen: 1 is all of it. */
@@ -188,6 +189,7 @@ export class Look {
     const def = DEF.of(s);
     this.left = Math.max(0, (def?.rounds ?? 8) - s.round);
     this.judge = def && s.parties[0] ? new J(s, def) : null;
+    if (alone(this)) this.left = Math.min(this.left, clockLeft(this));
   }
   once<T>(k: string, make: () => T): T { let v = this.memo.get(k) as T | undefined; if (v === undefined) { v = make(); this.memo.set(k, v); } return v; }
 
@@ -207,7 +209,11 @@ export class Look {
    * deal, and the tenth coin of a lead is worth little.
    */
   coins(n: number): number { return this.taste.coin * this.price2(n); }
-  private price2(n: number): number { return this.contest ? COIN * ((0.45 * n) / this.unit + STAKE * (Math.tanh((this.margin() + n) / this.haze) - Math.tanh(this.margin() / this.haze))) : COIN * n; }
+  private price2(n: number): number { return this.contest ? COIN * ((0.45 * n) / this.unit + STAKE * (Math.tanh((this.margin() + n) / this.haze) - Math.tanh(this.margin() / this.haze))) : COIN * n * this.purse; }
+  /** Without a rival a coin is measured by the unit of the adventure, and against the lives of the party. */
+  private get purse(): number { return this.once('purse', () => (alone(this) ? (6 * QUEST.coin) / this.judge!.coin : 1)); }
+  /** Walking distance to the nearest of these squares, in half inches, or -1. */
+  way(u: Unit, cells: readonly Sq[]): number { return cells.length ? flood(this.g, cells)[u.sq] : -1; }
   /** How dear this battle is: 1 where the Monsters and the treasure are worth about 44 coins together, as in the first scenario, and more where there is more to win. */
   get unit(): number {
     return this.once('unit', () => { let n = 0; for (const u of this.s.units) if (u.mon && !u.mon.noCv) n += u.mon.cv; for (const o of this.s.objs) n += o.cv ?? 0; return Math.max(1, Math.min(12, n / 44)); });
@@ -338,7 +344,7 @@ export class Look {
     return n;
   }
   /** What it costs us to fall: all that this combatant could still do, and what they carry. */
-  life(u: Unit): number { return this.once(`life${u.id}`, () => (u.kind === 'hero' ? (this.contest ? 2 : 8) + Math.min(4, this.left) * TUNE.life + this.coins(this.loot(u)) * 0.95 + (this.mine.length <= 1 && this.left > 0 ? 6 : 0) : 2 + Math.min(3, this.left))); }
+  life(u: Unit): number { return this.once(`life${u.id}`, () => (u.kind === 'hero' ? (this.contest ? 2 : 8) + Math.min(4, this.left) * TUNE.life + this.coins(this.loot(u)) * 0.95 + (this.mine.length <= 1 && this.left > 0 ? 6 : 0) + (this.contest ? 0 : u.wounds * QUEST.wound) : 2 + Math.min(3, this.left))); }
   hurt(u: Unit): number { return (u.kind === 'hero' ? TUNE.hurt : 0.3) * this.taste.care; }
   /** A blow against an enemy, in points: most of it for the last HP. */
   blow(t: Unit, p: Pmf, sure = 1): number {
@@ -502,7 +508,7 @@ export class Look {
       if (!j) return out;
       try { out.push(...(j.def.goals?.(j, this.side) ?? [])); for (const id of (this.s.scen.sec ?? []) as string[]) out.push(...(SCN.secondaries.get(id)?.goals?.(j, this.side) ?? [])); } catch { /* A scenario may ask about something that a view hides. */ }
       // A Treasure roll brought 19 coins on average at APL 1, and never less than 11. Where coins do not decide the battle, they are only kept.
-      return out.map((g) => { const o = g.k === 'use' && g.obj !== undefined ? this.s.objs[g.obj] : null, n = typeof o?.x?.n === 'number' && o.x.mode !== undefined ? o.x.n * j.coin * (j.def.judge.winner ? 1.3 : 2) : 0; return n > g.worth ? { ...g, worth: n } : g; });
+      return (alone(this) ? quest(this, out) : out).map((g) => { const o = g.k === 'use' && g.obj !== undefined ? this.s.objs[g.obj] : null, n = typeof o?.x?.n === 'number' && o.x.mode !== undefined ? o.x.n * j.coin * (j.def.judge.winner ? 1.3 : 2) : 0; return n > g.worth ? { ...g, worth: n } : g; });
     });
   }
   /** What each half inch of the way to a goal takes off its worth. With no rival left there is nothing to wait for: the Monsters only come closer. */

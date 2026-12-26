@@ -4,6 +4,7 @@ import { audit } from '../../src/campaign/bench.ts';
 import type { Db } from '../../src/data/load.ts';
 import { engine } from '../../src/engine/index.ts';
 import { CampaignSession, openKept, startCampaign, type CampOptions, type Kept, type Start } from '../../src/game/campaign.ts';
+import { aim, facts } from '../../src/game/brief.ts';
 import { ended, type Ending } from '../../src/game/quick.ts';
 import { fallen, home, ledger, road } from '../../src/game/tale.ts';
 import { fromFile, seal, toFile, unseal, type Meta } from '../../src/save/codec.ts';
@@ -118,6 +119,26 @@ describe('a solo campaign', () => {
     expect(fallen(s.c.value).every((x) => x.gone)).toBe(true);
     expect(s.meta()).toMatchObject({ done: true, note: 'Solo campaign: defeat after 1 adventure' });
   });
+  it('comes to the Triumph Finale, which has a briefing and a battle like any other, and to the end', () => {
+    const s = start({ seed: 5, size: 4 });
+    s.deal();
+    let finale = '';
+    for (let i = 0; i < 900 && s.place.value !== 'over'; i++) {
+      if (s.place.value === 'home' && s.told) { s.read(); continue; }
+      if (s.place.value !== 'brief') { if (s.choose() === null) throw new Error(`Stuck at ${s.place.value}`); continue; }
+      if (s.c.value.adv!.finale) {
+        finale = s.c.value.adv!.scenario;
+        expect(facts(db, finale, 'pve').map((f) => f.k)).toEqual(expect.arrayContaining(['win', 'lose']));
+        expect(facts(db, finale, 'pve').find((f) => f.k === 'lose')!.text).not.toMatch(/interaction fails|Triumph Success and Failure/);
+        expect(aim(db, finale, 'pve').length).toBeGreaterThan(20);
+        expect(s.fight(true).brief.value.name).toBeTruthy();
+      }
+      end(s, { coins: [['The primary objective', 320]] });
+    }
+    expect(finale).toMatch(/^tobj\./);
+    expect(s.c.value.over?.winners).toEqual([0]);
+    expect(s.meta().note).toMatch(/^Solo campaign: Triumph after \d+ adventures$/);
+  }, 120_000);
   it('refuses a file of a newer version, and something that is no campaign, in plain words', () => {
     const k = start().saved();
     expect(() => openKept({ ...k, v: 99 }, box())).toThrow(/newer version/);

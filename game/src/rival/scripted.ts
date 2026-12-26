@@ -53,7 +53,8 @@ function answer(s: State, q: Ask, pick: Pick, opts: BotOpts): Decision | null {
   const open = q.options.filter((o) => !o.no);
   if (open.length === 1 && (q.min ?? 1) > 0) return one(open[0].id);
   switch (q.point) {
-    case 'setup': case 'deploy': return q.ctx.suggest !== undefined ? one(q.ctx.suggest) : null;
+    case 'deploy': return deploy(l, q);
+    case 'setup': return q.ctx.suggest !== undefined ? one(q.ctx.suggest) : null;
     case 'initiative.order': return one(q.side);
     case 'activate': return one(first(l, open.map((o) => Number(o.id)), opts, q));
     case 'react': return react(l, q, opts);
@@ -64,6 +65,17 @@ function answer(s: State, q: Ask, pick: Pick, opts: BotOpts): Decision | null {
     case 'pick': return opts.fast && !/Initiative/.test(q.title) ? one((open.find((o) => o.id !== 'no') ?? open[0]).id) : choice(l, q, open);
     default: return null;
   }
+}
+
+/** Where to stand at the beginning: where the scenario suggests, or as near to that as nobody wakes who sleeps (9.4). */
+function deploy(l: Look, q: Ask): Decision | null {
+  const s = l.s, at = String(q.ctx.suggest ?? ''), o = q.options.find((x) => x.id === at && !x.no), u = s.units[(q.ctx.u as number | undefined) ?? q.u];
+  if (!o || o.sq === undefined || !u) return at ? { n: q.n, pick: [at] } : null;
+  const rest = s.groups.filter((g) => !g.awake).map((g) => g.units.map((i) => s.units[i]).filter((m) => m.at === 'in')).filter((m) => m.length), wakes = (sq: number): number => rest.filter((m) => l.hears(m, sq, u.sz, false)).length;
+  if (!wakes(o.sq)) return { n: q.n, pick: [at] };
+  let top = 1e9, id = at;
+  for (const x of q.options) if (!x.no && x.sq !== undefined) { const v = wakes(x.sq) * 1000 + distHalf(l.w, x.sq, 1, o.sq, 1); if (v < top) { top = v; id = x.id; } }
+  return { n: q.n, pick: [id] };
 }
 
 /* -------------------------------------------------------------- activations */
@@ -262,7 +274,7 @@ function choice(l: Look, q: Ask, open: Choice[]): Decision {
 }
 /** How a state looks to one side, in points: who stands, how well, what has been won, and what is near. */
 export function standing(s: State, side: Side): number {
-  if (s.over) return s.over.winner === side ? 500 : s.over.winner === -1 ? 0 : -500;
+  if (s.over) return s.over.winner === side ? 500 : s.over.grade === 'catastrophe' ? -300 : s.over.winner === -1 ? 0 : -500;
   const l = look(s, side);
   let v = 0;
   for (const u of l.mine) { v += u.hp * l.hurt(u) + l.life(u) + u.thp * 0.4 + u.ap * 0.6 + u.nrg * 0.3 + u.luck; for (const c of u.cond) v -= burden(l, { ...u, cond: [] }, c.c, c.d ?? 0); v -= l.price(u, u.sq) * 0.5; for (const j of l.jobs(u)) v += j.goal.k === 'exit' ? j.worth * 0.6 : 0; }

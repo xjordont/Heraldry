@@ -452,7 +452,7 @@
  },
  {
   "id": "scn.sun-drowned-6.cinder-lords-release",
-  "status": "implemented",
+  "status": "tested",
   "tests": [
    "scn.sun-drowned-6.cinder-lords-release (14228): a majority shattered places them Awake at the centre of the Dais, unable to attack until the next round ends",
    "scn.sun-drowned-6.cinder-lords-release (14228): unattacked, their next activation grants the Boon, and competitive play ends",
@@ -488,7 +488,7 @@
    "tests/scenario/audit-scn-sun-drowned-3.test.ts#scn.sun-drowned-6.cinder-lords-release (14228), f4: exactly half"
   ],
   "implementedBy": "scn-sun-drowned-3 author",
-  "note": "Still open, confirmed by sweep-3 auditor f4: every other clause of 14228 holds, but `fallen` still takes every equal token for one use, so the two tests named below fail. With the fix of f3 tried in a private copy, both pass. Still open, confirmed by sweep-3 auditor f3: the tests \"f2: who has won two\" and \"f3: two bearers with two\" fail until `fallen` takes one token for one use. Open, found by sweep-3 auditor f2: a Hero who holds two of these tokens and spends one loses both after the adventure, because `fallen` in src/campaign/aftermath.ts takes away every token with the rule that was used. The test \"f2: who has won two\" fails until it takes away only one. Everything else in 14228 is right. Before that: Corrected by sweep-3 auditor f1: the Boon token serves for an Injuries Roll too, for 14228 says \"any one d20 roll\" (1781), as the token of 13940 does. Before that: Corrected by the auditor: they are nobody's enemy until they are attacked, every target of an attack counts, and an attack by a Summon or a Hireling of the Liberators leaves their Heroes at peace with them (R-244)."
+  "note": "Corrected by the lead (aftermath.ts: one use takes one token); the audit tests pass. Somebody else signs."
  },
  {
   "id": "scn.sun-drowned-6.dais-energy",

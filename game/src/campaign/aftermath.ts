@@ -23,7 +23,7 @@ defOps({
   },
   /** Step 2: the Heroes as the battle left them, Hirelings who are gone, and the dead. */
   fallen(k, f) {
-    const v = k.c.adv!, p = k.party(f.v.side), x = end(k, p.side), where = k.name(v.scenario);
+    const v = k.c.adv!, p = k.party(f.v.side), x = end(k, p.side), where = k.name(v.scenario), shared = new Set<string>();
     // What earlier adventures and the road had in store has been used, except for Heroes who stayed at home and still wait for it.
     p.next = p.next.filter((n) => n.wait && n.hero && !p.active.includes(n.hero));
     for (const e of x.heroes) {
@@ -33,7 +33,12 @@ defOps({
       for (const n of h.injuries.filter((i) => !e.injuries.includes(i))) k.log(p.side, { k: 'injury', n: -n, hero: h.id, name: h.name, why: where, ent: 'rule.5-8.lingering-injuries' });
       h.wounds = e.wounds; h.injuries = [...e.injuries]; h.items = e.items as Gear[];
       if (e.injuryMod) m.injuryMod = e.injuryMod; else delete m.injuryMod;
-      p.boons = p.boons.filter((b) => !(e.used.includes(b.r) && (!b.hero || b.hero === h.id)));
+      // One use takes one of several equal tokens: the Hero's own first. What the party holds in common is named by each of its Heroes, and goes once.
+      for (const r of new Set(e.used)) {
+        let i = p.boons.findIndex((b) => b.r === r && b.hero === h.id);
+        if (i < 0 && !shared.has(r)) { i = p.boons.findIndex((b) => b.r === r && !b.hero); shared.add(r); }
+        if (i >= 0) p.boons.splice(i, 1);
+      }
       if (dead) { k.die(p.side, h.id, `Died in ${where}`, v.scenario, { round: k.c.adv!.result!.round, sq: e.sq }); continue; }
       m.now = { hp: e.hp, nrg: e.nrg, luck: e.luck };
       // A mark that the battle did not have before is new. One that a rule took away in the battle is gone.

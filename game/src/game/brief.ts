@@ -18,9 +18,9 @@ export function printedOf(db: Db, id: string): Printed | undefined {
   const raw = db.raw as unknown as Record<string, Printed[]>;
   return raw.quickplay.find((x) => x.id === id) ?? raw.scenarios.find((x) => x.id === id) ?? finaleOf(raw['triumph-objectives'], id);
 }
-/** An objective of the Triumph Finale, in the same blocks as a scenario. */
-function finaleOf(l: { id: string; name: string; text?: string; lines?: [number, number] }[] | undefined, id: string): Printed | undefined {
-  const x = l?.find((y) => y.id === id), part = (label: string, as: string): Block[] => { const m = new RegExp(`\\*\\*${label}:\\*\\* ([^\\n]+)`).exec(x?.text ?? ''); return m ? [{ label: as, text: m[1], line: x!.lines?.[0] ?? 0 }] : []; };
+/** An objective of the Triumph Finale, with its last lines under the labels of a scenario. Some name a step of theirs 'Failure' too, before that. */
+function finaleOf(l: readonly Printed[] | undefined, id: string): Printed | undefined {
+  const x = l?.find((y) => y.id === id), part = (label: string, as: string): Block[] => { const b = x!.blocks.filter((y) => y.label === label).at(-1); return b ? [{ ...b, label: as }] : []; };
   return x && { id, name: x.name, blocks: [...part('Victory', 'Solo/Co-op Objective'), ...part('Failure', 'Failure')] };
 }
 const block = (p: Printed | undefined, ...labels: string[]): Block | undefined => { for (const l of labels) { const b = p?.blocks.find((x) => x.label === l); if (b) return b; } return undefined; };
@@ -38,7 +38,9 @@ export function facts(db: Db, scenario: string, mode: Plan['mode']): Fact[] {
     // "The allied side immediately loses if:" and its list (10.5.10).
     const t = rule(db, 'rule.10-5-10'), i = t.indexOf('The allied side immediately loses if:');
     const own = block(p, 'Failure');
-    if (own) put('lose', 'What loses', own);
+    // Most of the ten objectives refer to the defeat of the Finale as a whole (15875): it is said here.
+    const all = db.codex.find((b) => b.t === 'p' && b.x.startsWith('**Defeat:** The party immediately loses if all Heroes')), defeat = all?.t === 'p' ? all.x.replace('**Defeat:** ', '').split('. ')[0] : '';
+    if (own) put('lose', 'What loses', { ...own, text: own.text.replace(/The party loses only through the defeat conditions in \*\*Triumph Success and Failure\*\*/, defeat || '$&') });
     else if (i >= 0) put('lose', 'What loses', t.slice(i, t.indexOf('If the allied side does not', i)).trim());
     const c = def?.clock ? (db.raw as unknown as { clocks: { id: string; name: string; trigger: string; threshold: string }[] }).clocks.find((x) => x.id === def.clock) : undefined;
     if (c) put('clock', `Pressure Clock: ${c.name}`, `${c.trigger}. ${c.threshold}`);

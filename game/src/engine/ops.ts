@@ -195,7 +195,12 @@ const EXEC: { [K in Exclude<Op['op'], Elsewhere | Sided>]: Exec<K> } = {
     const g = r.g;
     if (r.st === 0) {
       const tg = targets(r, o.to, o.if, false, !!r.c.late);
-      if (!tg.length) { if (o.as) setName(r.c, o.as, 0); return; }
+      if (!tg.length) {
+        if (o.as) setName(r.c, o.as, 0);
+        // An Explosion that touches nobody has occurred all the same (7626): its Source opens and resolves for those who listen.
+        if (o.to === 'area' && r.c.names?.areaTags?.length) { carrier(r, [], [], { damaging: true, noDodge: true, to: o.to }); if (r.x.own !== undefined) { g.push('srcEnd', { sid: r.x.own }); return 2; } }
+        return;
+      }
       const one = tg.length === 1 ? tg[0] : undefined;
       const type = (DMG.has(o.type) ? o.type : String(compile(o.type)(ex(r, one)))) as DmgType;
       const src = carrier(r, tg, [type, ...(o.also ?? []).map((a) => a.type)], { damaging: true, noDodge: o.noDodge, to: o.to });

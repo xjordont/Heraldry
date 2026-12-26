@@ -73,7 +73,7 @@
  },
  {
   "id": "sec.greenmark.entangling-bramble-patch",
-  "status": "audited",
+  "status": "tested",
   "tests": [
    "sec.greenmark.entangling-bramble-patch (11227)",
    "sec.greenmark.entangling-bramble-patch (11230)",
@@ -83,7 +83,8 @@
   "implementedBy": "sec-greenmark author",
   "ruling": "The 1 piercing damage of a failed retrieval comes at once. Forced movement and flight do not test.",
   "auditedBy": "audit-sec-greenmark",
-  "auditedHash": "7f9c14bf5777ef75"
+  "auditedHash": "7f9c14bf5777ef75",
+  "note": "Corrected after an audit: the Interact was also offered to everybody from anywhere on the map, because the rule that holds it is global (src/engine/legal.ts abilitiesOf). It is now done only beside its object: tests/scenario/object-acts.test.ts. For another auditor."
  },
  {
   "id": "sec.greenmark.abandoned-hunters-lean-to",
@@ -132,13 +133,13 @@
  },
  {
   "id": "sec.greenmark.lost-childs-trail",
-  "status": "audited",
+  "status": "tested",
   "tests": [
    "sec.greenmark.lost-childs-trail (11258)",
    "sec.greenmark.lost-childs-trail (11260)"
   ],
   "implementedBy": "sec-greenmark author",
-  "note": "Corrected by the auditor: `spoils`, so that the adventure is known to have somebody to lead out (15525) before the Child is found.",
+  "note": "Corrected by the auditor: `spoils`, so that the adventure is known to have somebody to lead out (15525) before the Child is found. Corrected after an audit: the Interact was also offered to everybody from anywhere on the map, because the rule that holds it is global (src/engine/legal.ts abilitiesOf). It is now done only beside its object: tests/scenario/object-acts.test.ts. For another auditor.",
   "auditedBy": "sec-greenmark closer",
   "auditedHash": "66ba234f7d20e069"
  },
@@ -299,14 +300,14 @@
  },
  {
   "id": "sec.greenmark.contested-grove-of-offerings",
-  "status": "audited",
+  "status": "tested",
   "tests": [
    "sec.greenmark.contested-grove-of-offerings (11301)",
    "sec.greenmark.contested-grove-of-offerings (11302)",
    "sec.greenmark.contested-grove-of-offerings (11303)"
   ],
   "implementedBy": "sec-greenmark author",
-  "note": "Corrected by the auditor: a Large combatant counted as inside the Grove only with its north-west square.",
+  "note": "Corrected by the auditor: a Large combatant counted as inside the Grove only with its north-west square. Corrected after an audit: the Interact was also offered to everybody from anywhere on the map, because the rule that holds it is global (src/engine/legal.ts abilitiesOf). It is now done only beside its object: tests/scenario/object-acts.test.ts. For another auditor.",
   "auditedBy": "sec-greenmark closer",
   "auditedHash": "4f3edeecda0e3d27"
  },
@@ -320,6 +321,6 @@
   ],
   "implementedBy": "sec-greenmark author",
   "ruling": "The ritual is complete the moment it has 3 net successes. The Boon Wolf appears beside the Hero who calls it. No Disruptor gain if the adventure ends before Round 6.",
-  "note": "Corrected by the closer: the Defiler's Mark lasted until the end of the round, and not \"until the end of that phase\" (11309)."
+  "note": "Corrected by the closer: the Defiler's Mark lasted until the end of the round, and not \"until the end of that phase\" (11309). Corrected after an audit: the Interact was also offered to everybody from anywhere on the map, because the rule that holds it is global (src/engine/legal.ts abilitiesOf). It is now done only beside its object: tests/scenario/object-acts.test.ts. For another auditor."
  }
 ]

@@ -59,7 +59,7 @@ export function Hub({ c }: { c: Campaign }) {
         </dl>
         {rival && <>
           <Band title={rival.name} />
-          <p class="quiet">{LEVEL[s.rival?.level ?? 'recruit']}. {s.rival?.hidden ? 'Nobody knows how they mean to play.' : ''} {many(new Set(rival.comps).size, 'Component')} of 5.</p>
+          <p class="quiet">{LEVEL[s.rival?.level ?? 'recruit']}. {s.rival?.hidden ? 'Nobody knows how they mean to play.' : ''} {new Set(rival.comps).size} of 5 Components.</p>
           {rival.heroes.length > 0 && <Troop l={rival.heroes} side={1} onPick={(m) => to(`hero/${m.hero.id}`)} />}
           {news.slice(0, 4).map((x, i) => <p key={i} class="rumour"><Money t={x.text} /></p>)}
         </>}
@@ -143,7 +143,7 @@ export function End({ c }: { c: Campaign }) {
         {dead.length > 0 && <><Label>Those who did not</Label>{dead.map((x) => <Memorial key={`${x.m.hero.id}${x.adv}`} x={x} gone={x.gone} onClick={() => to(`hero/${x.m.hero.id}`)} />)}</>}
         <Label>The adventures</Label>
         <ol class={cx('entry-lines')}>{c.past.map((x) => <li key={x.n} class="entry-line"><div><span>{x.n}. {nameOf(x.scenario)}</span><b>{GRADE[x.grade] ?? (x.winner === 0 ? 'Won' : x.winner === 1 ? 'Lost' : 'A draw')}</b></div></li>)}</ol>
-        {rival && c.over && <><Label>{rival.name}</Label><p>{STYLE[camp.value!.unmasked ?? 'coinhounds'].name}, {LEVEL[camp.value!.rival?.level ?? 'recruit']}. {many(new Set(rival.comps).size, 'Component')} of 5.</p></>}
+        {rival && c.over && <><Label>{rival.name}</Label><p>{STYLE[camp.value!.unmasked ?? 'coinhounds'].name}, {LEVEL[camp.value!.rival?.level ?? 'recruit']}. {new Set(rival.comps).size} of 5 Components.</p></>}
       </Page>
       <footer class="page-foot"><Btn onClick={() => to('ledger')}>The ledger</Btn><Btn kind="main" onClick={() => { back(); }}>Done</Btn></footer>
     </div>

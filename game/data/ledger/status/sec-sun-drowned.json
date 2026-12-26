@@ -186,7 +186,7 @@
  },
  {
   "id": "sec.sun-drowned.tomb-dead-awakening",
-  "status": "audited",
+  "status": "tested",
   "tests": [
    "sec.sun-drowned.tomb-dead-awakening (11758, 11760)",
    "sec.sun-drowned.tomb-dead-awakening (11759)",
@@ -198,7 +198,7 @@
    "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.tomb-dead-awakening (11760): a Chest 6.5\" away"
   ],
   "implementedBy": "sec-sun-drowned author",
-  "note": "Corrected by the closer: both Skeleton Warriors stand within the tomb, also when a Hero stands in it.",
+  "note": "Corrected by the closer: both Skeleton Warriors stand within the tomb, also when a Hero stands in it. Corrected after an audit: the Interact was also offered to everybody from anywhere on the map, because the rule that holds it is global (src/engine/legal.ts abilitiesOf). It is now done only beside its object: tests/scenario/object-acts.test.ts. For another auditor.",
   "auditedBy": "sweep-3 auditor c1",
   "auditedHash": "c7d97ec72b5ccfa1"
  },
@@ -216,7 +216,7 @@
  },
  {
   "id": "sec.sun-drowned.desert-bloom-oasis-fleeting",
-  "status": "audited",
+  "status": "tested",
   "tests": [
    "sec.sun-drowned.desert-bloom-oasis-fleeting (11768-11771)",
    "sec.sun-drowned.desert-bloom-oasis-fleeting (11768)",
@@ -224,7 +224,8 @@
   ],
   "implementedBy": "sec-sun-drowned author",
   "auditedBy": "sec-sun-drowned auditor",
-  "auditedHash": "22f486308e1ad021"
+  "auditedHash": "22f486308e1ad021",
+  "note": "Corrected after an audit: the Interact was also offered to everybody from anywhere on the map, because the rule that holds it is global (src/engine/legal.ts abilitiesOf). It is now done only beside its object: tests/scenario/object-acts.test.ts. For another auditor."
  },
  {
   "id": "sec.sun-drowned.abandoned-smugglers-sandcrawler",

@@ -110,6 +110,14 @@ try {
     await page.goto(`${url}#/campaign/${await hs<string>('__hs.camp.id()')}/go`); await see('end');
     await hs('__hs.camp.kept()'); await page.reload(); await page.waitForFunction('window.__hs?.camp?.place() === "over"', undefined, { timeout: 60_000 });
   }
+  // Out as a code, away, and in again.
+  if (mode === 'solo') {
+    await page.goto(`${url}#/campaign`); await settle(); await page.locator('.camp-list').getByRole('button', { name: /^Export / }).first().click(); await page.waitForSelector('.sheet textarea'); await see('export');
+    const code = await page.locator('.sheet textarea').inputValue(); await page.keyboard.press('Escape'); await settle();
+    await page.locator('.camp-list').getByRole('button', { name: /^Delete / }).first().click(); await settle(); await page.locator('.sheet').getByRole('button', { name: 'Delete', exact: true }).click(); await page.waitForFunction("!document.querySelector('.camp-list')");
+    await tap('Import a campaign'); await page.locator('.sheet textarea').fill(code); await tap('Use this code'); await page.waitForSelector('.camp-list'); await see('import');
+    await page.locator('.camp-list').getByRole('button', { name: /^Open / }).first().click(); await page.waitForFunction('__hs.camp.place() === "over"');
+  }
   // Heroes by hand: dealt by class, then step by step with a die of the book.
   if (mode === 'solo') {
     await page.goto(`${url}#/campaign/new`); await settle();
