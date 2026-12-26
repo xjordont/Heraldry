@@ -1,8 +1,11 @@
 // What a choice does, said at the moment of the choice: what heals and how much, what a form is, what a gift would lose, and what a Luck Point buys.
 import { beforeAll, describe, expect, it } from 'vitest';
+import { costAt, rangeAt, type Name } from '../../src/board/overlays.ts';
+import { nameAt } from '../../src/board/pieces.ts';
 import { advice } from '../../src/engine/advice.ts';
 import { preview } from '../../src/engine/preview.ts';
-import { risen } from '../../src/engine/unit.ts';
+import { probe } from '../../src/engine/cast.ts';
+import { addCond, risen } from '../../src/engine/unit.ts';
 import type { ActionDecl, Ask, Ev, Uid } from '../../src/engine/types.ts';
 import { purpose, testsSay } from '../../src/ui/acts.ts';
 import { setDb } from '../../src/ui/book.ts';
@@ -104,6 +107,13 @@ describe('Reactions that are no answer to a threat', () => {
     expect(gift(ORDERS.react, t.ask!, o)).toBe(true); expect(gift({ ...ORDERS.react, mode: 'ask' }, t.ask!, o)).toBe(false);
   });
 });
+describe('a Reflex Attack', () => {
+  it('knows that Prone takes its Disadvantage away (553)', () => {
+    const t = at(['AM..', '....', '....'], { A: { hero: 'hero.basic.ironscar' }, M: { hero: 'hero.basic.oathscale', side: 1 } }); t.stop = true; t.start('M').move(3, 2);
+    const mode = (): unknown => advice.react(t.s, t.ask!)!.options.find((x) => x.id.includes('reflex'))!.mode; expect(t.ask?.point).toBe('react'); expect(mode()).toBe(-1);
+    t.set((s) => { addCond(probe(s), s.units[t.id('M')], 'prone', {}); }); expect(mode()).toBe(0);
+  });
+});
 describe('a step that a rule offers', () => {
   const ask = async (open: boolean): Promise<unknown[]> => {
     const s = fakeSession('act'), sent: unknown[] = [], a = { ...s.ask.peek()!, n: 77, u: 0, point: 'pick', domain: undefined, title: 'Elven Grace', options: [{ id: 'yes', label: 'Elven Grace: Shift 1"' }, { id: 'no', label: 'No' }], ctx: {} } as unknown as Ask;
@@ -112,4 +122,18 @@ describe('a step that a rule offers', () => {
     const t = new Table(s); (s.ask as unknown as { value: Ask }).value = a; for (let i = 0; i < 40; i++) await new Promise((r) => setTimeout(r, 10)); void t; return sent;
   };
   it('is no question where no square is open to it, although it asks for a yes or a no first', async () => { expect(await ask(false)).toEqual([[{ n: 77, pick: ['no'] }, true]]); expect(await ask(true)).toEqual([]); });
+});
+describe('what stands on the map beside the names', () => {
+  const name = (x: number, y: number, w = 0.9): Name => ({ x, y, w, h: 0.16 }), clear = (q: readonly [number, number], hw: number, hh: number, n: Name): boolean => Math.abs(q[0] - n.x) >= hw + n.w - 1e-6 || Math.abs(q[1] - n.y) >= hh + n.h - 1e-6;
+  it('the length of a way keeps clear of pieces and names', () => {
+    const at = (all: { x: number; y: number; r: number }[], names: Name[]): readonly [number, number] => costAt([5.5, 5.5], 0.5, 1, 0.35, 0.2, all, names, 24, 24);
+    expect(at([], [])[0]).toBe(5.5); expect(at([], [])[1]).toBeGreaterThan(6);
+    const below = name(5.5, 6), left = name(4.6, 6); expect(clear(at([{ x: 5.5, y: 6.5, r: 0.46 }], [below]), 0.35, 0.2, below)).toBe(true); expect(clear(at([{ x: 4.5, y: 6.5, r: 0.46 }], [left]), 0.35, 0.2, left)).toBe(true);
+    expect(costAt([5.5, 23.5], 0.5, 1, 0.35, 0.2, [], [], 24, 24)[1]).toBeLessThan(23.5);
+  });
+  it('the name of a range goes elsewhere on its edge when a name would hide it', () => {
+    const cells = [0, 1, 2].flatMap((y) => [0, 1, 2].map((x) => (y + 5) * 24 + x + 5)), tag = name(6.5, 5);
+    expect(rangeAt([6.5, 5], cells, 0.5, 0.2, [], [], 24, 24)).toEqual([6.5, 5]); expect(clear(rangeAt([6.5, 5], cells, 0.5, 0.2, [], [tag], 24, 24), 0.5, 0.2, tag)).toBe(true);
+  });
+  it('a piece that is too small has no name', () => { const l = { form: 'yours', size: 1, name: 'Oathscale', label: 'O' } as never; expect(nameAt(l, 20, 1)).toBeNull(); expect(nameAt(l, 60, 1)!.w).toBeGreaterThan(20); });
 });

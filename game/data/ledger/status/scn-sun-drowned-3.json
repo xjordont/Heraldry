@@ -131,7 +131,7 @@
  },
  {
   "id": "mon.cursed-colossus.awaken-protocol",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "mon.cursed-colossus.awaken-protocol (14126): 14 damage leaves it inert, and the 15th wakes it, hostile to all",
    "mon.cursed-colossus.awaken-protocol (14126): whoever stood on it is put down and falls from where they were",
@@ -161,10 +161,13 @@
    "tests/scenario/audit-scn-sun-drowned-3.test.ts#mon.cursed-colossus.awaken-protocol (14126), sweep 3: Immobilized or Stunned ser",
    "tests/scenario/audit-scn-sun-drowned-3.test.ts#mon.cursed-colossus.awaken-protocol (14126), sweep 3: inert it neither acts nor ",
    "tests/scenario/scenario-fix-5.test.ts#no other rule that wakes",
-   "tests/scenario/scenario-fix-5.test.ts#animated by its own rule"
+   "tests/scenario/scenario-fix-5.test.ts#animated by its own rule",
+   "tests/scenario/audit-close-1.test.ts#mon.cursed-colossus.awaken-protocol: noise"
   ],
   "implementedBy": "scn-sun-drowned-3 author",
-  "note": "Corrected by the closer: whoever climbs the Colossus now stands on its body (op mount) at 2\", where the chest cavity at 3\" is adjacent. The Climb needs 4\" of movement in one Move (1303, 1393), or 2\" with a Climb Speed, its STR Check is a Climb Check, other enemies may answer it with a Reflex Attack, a rule against moving or climbing prevents it, and whoever is pushed off falls (4.4.6). Areas reach the inert Colossus. The Climb is a button of its own beside the Colossus, so movement left over from walking there is not used for it. Corrected (scenario-fix-5): while inert it is terrain, so neither the Swarm clock nor any other rule that wakes Resting Groups wakes it (R-340)."
+  "note": "Corrected by the closer: whoever climbs the Colossus now stands on its body (op mount) at 2\", where the chest cavity at 3\" is adjacent. The Climb needs 4\" of movement in one Move (1303, 1393), or 2\" with a Climb Speed, its STR Check is a Climb Check, other enemies may answer it with a Reflex Attack, a rule against moving or climbing prevents it, and whoever is pushed off falls (4.4.6). Areas reach the inert Colossus. The Climb is a button of its own beside the Colossus, so movement left over from walking there is not used for it. Corrected (scenario-fix-5): while inert it is terrain, so neither the Swarm clock nor any other rule that wakes Resting Groups wakes it (R-340).",
+  "auditedBy": "close-audit-1",
+  "auditedHash": "200b9d34e8af74f9"
  },
  {
   "id": "scn.sun-drowned-5.scenario-minions",

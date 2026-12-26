@@ -203,6 +203,13 @@ export function drawPiece(g: G2, l: Look, p: number, d: number, art: Portraits):
   // Where the word KO has room, the letter stays free of the cross.
   if (l.ko && !(tiny && p >= 24 * d)) { const q = r * (tiny ? 0.6 : 0.5), up = tiny ? 0 : -r * 0.06; g.lineCap = 'round'; for (const [w, ink] of [[r * 0.3 + 2 * d, PAPER], [Math.max(1.8 * d, r * 0.18), INK]] as const) { g.lineWidth = w; g.strokeStyle = ink; g.beginPath(); g.moveTo(-q, up - q * 0.8); g.lineTo(q, up + q * 0.8); g.moveTo(q, up - q * 0.8); g.lineTo(-q, up + q * 0.8); g.stroke(); } g.lineCap = 'butt'; }
 }
+/** About where the name of a piece hangs, from its middle, in the units of `p`: what else is written on the map keeps clear of it. Null where it has none. */
+export function nameAt(l: Look, p: number, d: number): { x: number; y: number; w: number; h: number } | null {
+  if (small(p, d, l.size)) return null;
+  const aside = (p / l.size) * 0.46, far = l.far ?? 0, outL = l.left ? aside * (far & 1 ? 2 : 1) : 0, outR = l.right ? aside * (far & 2 ? 2 : 1) : 0, room = p + outL + outR, wide = (t: string): number => (l.form === 'monster' ? t.length * 3.6 + 21 : t.length * 5 + 6) * d;
+  const t = [...(l.tags ?? []), l.name].filter((x) => wide(x) <= room).sort((a, b) => b.length - a.length)[0] ?? l.short ?? l.label, half = wide(t) / 2, low = -p / 2 - outL + half, high = p / 2 + outR - half;
+  return { x: low > high ? 0 : half * 2 <= p ? low + outL : Math.max(low, Math.min(high, 0)), y: -p / 2 + 1.6 * d, w: half, h: 7 * d };
+}
 /** Words, numbers, and the HP bar of a piece. They lie over all pieces, so that a neighbour never hides them. No word is wider than the piece it belongs to, and none lies over the HP bar. */
 export function drawBadges(g: G2, l: Look, p: number, d: number, pictured: boolean): void {
   const tiny = small(p, d, l.size), r = p * 0.465, text = words(p, d), hurt = !l.ko && (l.hp < 1 || l.thp > 0), aside = (p / l.size) * 0.46;
