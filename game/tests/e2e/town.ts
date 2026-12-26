@@ -58,6 +58,8 @@ try {
     // The way out says what is left undone.
     await foot('Leave Town'); must(/Component/.test(await page.locator('.sheet .undone').innerText()), 'The way out does not name the Component'); await see('leave'); await tap('Stay'); await planned();
     // The usual round: one press does it, one press takes it back, and a line can be struck out.
+    // Three trainings take every Town action of this party. Without them, the round goes on to a Component.
+    for (let i = 0; i < 6; i++) { const l = page.locator('.usual [role=switch][aria-checked=true]', { hasText: /^Train/ }); if (!(await l.count())) break; await press(l.first()); await planned(); }
     const had = await us<number>('p.coins');
     await foot('Do the usual'); await planned(); await see('usual-done');
     must((await us<number>('p.coins')) < had && (await us<number>('p.comps.length')) === 1, 'The usual round did nothing');
