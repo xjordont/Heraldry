@@ -65,13 +65,16 @@
  },
  {
   "id": "mon.raider-chieftain.sandstorm-dance",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "mon.raider-chieftain.sandstorm-dance (13855)"
+   "mon.raider-chieftain.sandstorm-dance (13855)",
+   "tests/scenario/audit-scn-sun-drowned-1.test.ts#mon.raider-chieftain.sandstorm-dance (13855): a Large combatant wholly in the storm"
   ],
   "implementedBy": "scn-sun-drowned-1 author",
   "ruling": "The reduction counts any ranged damage whose sight line crosses the area or starts or ends in it, the Chieftain's own too.",
-  "note": "Corrected by the auditor: the reduction follows the sight line that is used, so a Large combatant half in the storm is not covered by a line that misses it."
+  "note": "Corrected by the auditor: the reduction follows the sight line that is used, so a Large combatant half in the storm is not covered by a line that misses it.",
+  "auditedBy": "scn-sun-drowned-1 closer",
+  "auditedHash": "64ba4a052489db1f"
  },
  {
   "id": "scn.sun-drowned-1.controlling-the-wellspring",
@@ -163,11 +166,12 @@
   "id": "scn.sun-drowned-2.interacting-with-the-loci",
   "status": "tested",
   "tests": [
-   "scn.sun-drowned-2.interacting-with-the-loci (13934)"
+   "scn.sun-drowned-2.interacting-with-the-loci (13934)",
+   "tests/scenario/audit-scn-sun-drowned-1.test.ts#scn.sun-drowned-2.interacting-with-the-loci (13934): walled in by stone"
   ],
   "implementedBy": "scn-sun-drowned-1 author",
   "ruling": "The searching player chooses the empty adjacent square for the Brazier.",
-  "note": "Corrected by the auditor: the INT Check is about a search, and the Brazier appears in the nearest legal space when no square beside the Hero is free."
+  "note": "Corrected by the closer: with no free square beside the Hero, the Brazier was laid under the Hero, and now lies in the nearest legal space (11037), chosen by the searching player among equals. Earlier correction: the INT Check is about a search."
  },
  {
   "id": "scn.sun-drowned-2.picking-up-the-lost-brazier",
@@ -185,10 +189,11 @@
   "tests": [
    "scn.sun-drowned-2.using-the-brazier (13938)",
    "scn.sun-drowned-2.using-the-brazier (13940)",
-   "tests/scenario/audit-scn-sun-drowned-1.test.ts#scn.sun-drowned-2.using-the-brazier (13941)"
+   "tests/scenario/audit-scn-sun-drowned-1.test.ts#scn.sun-drowned-2.using-the-brazier (13941)",
+   "tests/scenario/audit-scn-sun-drowned-1.test.ts#scn.sun-drowned-2.using-the-brazier (13940): the Boon comes before the die also"
   ],
   "implementedBy": "scn-sun-drowned-1 author",
   "ruling": "The Brazier erupts around whoever carries it. A later activation: at most one attempt in each activation.",
-  "note": "Corrected by the auditor: the power is claimed and paid only once in solo play, and the Boon serves for an Injuries Roll too (1781)."
+  "note": "Corrected by the closer: at an Injuries Roll the Boon is offered before the die also when the Hero holds the Luck Point of the bell (11384) or the shrine (15313), and a rule that rolls a high d20 again (14594) does not undo its natural 20. Earlier corrections: the power is claimed and paid only once in solo play, and the Boon serves for an Injuries Roll too (1781)."
  }
 ]

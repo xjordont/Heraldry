@@ -2,14 +2,16 @@
 //
 // Each entry is one SecondaryDef and one rule under its ledger id, so that the Coins which it pays count for the entry (14841). Ground that the
 // text designates is a block of squares that holds the marker, kept in `s.scen` and read with `fn('here', ...)` and `fn('onIt', ...)`.
+import { putAt } from '../engine/battle.ts';
 import type { G } from '../engine/core.ts';
 import type { ECtx } from '../engine/expr.ts';
 import type { Ctx } from '../engine/flow.ts';
-import { grid, terrKeyOf } from '../engine/geom.ts';
+import { grid, nearestPlaces, terrKeyOf } from '../engine/geom.ts';
 import { placeAt, sqOf } from '../engine/place.ts';
 import { moved, touch } from '../engine/query.ts';
-import { cells, dist, distTo, objCells } from '../engine/space.ts';
+import { cells, dist, distTo, objCells, occ } from '../engine/space.ts';
 import { TAG, type Frame, type Op, type RuleSpec, type Sq, type State, type TargetSpec, type Uid, type Unit } from '../engine/types.ts';
+import { placesWithin, roomNear } from './arrivals.ts';
 import type { J } from './judge.ts';
 import { addObj, value } from './objects.ts';
 import { spotsOrNear } from './placing.ts';
@@ -32,6 +34,9 @@ const done = (id: string): Op => custom('done', { id });
 const gone: Op = { op: 'object', how: 'remove' };
 /** The next damage roll is at a Disadvantage (11899, 11925). */
 const SAPPED: Op = { op: 'grant', to: 'self', until: 'adventure', rule: { name: 'Sapped Blow', mods: [{ q: 'dmgDis', once: 'next' }] } };
+
+/** To "move within X" of something: by a step, a teleport, or forced movement, which is movement (1359) and resolves such things when it ends (1379). */
+const MOVES = ['moveStep', 'teleported', 'forcedEnd'] as const;
 
 /* ------------------------------------------------------------------- the ground */
 
@@ -71,7 +76,7 @@ function block(s: State, at: Sq, a: number, b: number): Sq[] {
   return best;
 }
 /** Water where the printed place needs it and the map has none. */
-function flood(a: Setup, sqs: Sq[], deep: boolean): void {
+function flood(a: Pick<Setup, 's' | 'g'>, sqs: Sq[], deep: boolean): void {
   const s = a.s, gr = grid(s), need = sqs.filter((q) => !tagged(s, q, deep ? TAG.deep : TAG.shallow) && gr.type[q] < 2);
   if (!need.length) return;
   for (const elev of new Set(need.map((q) => gr.elev[q]))) s.patches.push({ id: a.g.id(), cells: need.filter((q) => gr.elev[q] === elev), name: deep ? 'Deep Water' : 'Shallow Water', type: 0, clearTags: TAG.difficult | TAG.shallow | TAG.deep, addTags: (deep ? TAG.deep : TAG.shallow) | TAG.natural, elev });
@@ -83,6 +88,14 @@ function cover(a: Setup, key: string, sqs: Sq[]): void {
   const o = objAt(a.s, key);
   o.sq = Math.min(...sqs); o.cells = [...sqs].sort((p, q) => p - q);
   moved(a.s); touch(a.s);
+}
+/** 11915: Deep Water for the Crocodile at `q`, as far as the Nest, which stands at its edge. */
+function lagoon(a: Pick<Setup, 's' | 'g'>, q: Sq): void {
+  const s = a.s, w = s.map.w, pool = [q, q + 1, q + w, q + w + 1], nest = objAt(s, 'nest').sq;
+  let p = pool.reduce((m, x) => (inches(s, x, nest) < inches(s, m, nest) ? x : m));
+  while (inches(s, p, nest) > 1.5) { p += Math.sign((nest % w) - (p % w)) + w * Math.sign(((nest / w) | 0) - ((p / w) | 0)); pool.push(p); }
+  flood(a, pool.filter((x) => x !== nest), true);
+  facts(s).hoard = body(s, q, TAG.deep);
 }
 /** Lays ground of a size about a marker, and keeps its squares under `name`. */
 function ground(a: Setup, key: string, at: Sq, w: number, h: number, name: string): Sq[] {
@@ -149,19 +162,19 @@ const OPS: ScenarioFile['ops'] = {
     }
   },
   /** 11879 and R-234: the first party that knew the trail for false and kept away from it. Paid at the end. */
-  hagPay(g) {
-    const s = g.s, side = hagWinner(s);
+  hagPay(g, f) {
+    const s = g.s, side = hagWinner(s), c = c_(f);
     g.drop();
-    if (side < 0 || facts(s).hagPaid) return;
+    if (side < 0 || facts(s).hagPaid || !keeps(c, side)) return;
     facts(s).hagPaid = 1;
     pay(g, side as 0, value(s, '2 * coin'), 'Hag\'s Misleading Trail', HAG);
   },
   /** 11845: the curse was lifted and its bearer lived through the adventure. */
-  cursePay(g) {
-    const s = g.s;
+  cursePay(g, f) {
+    const s = g.s, c = c_(f);
     g.drop();
     const u = lifted(s);
-    if (!u || facts(s).cursePaid) return;
+    if (!u || facts(s).cursePaid || !keeps(c, u.side)) return;
     facts(s).cursePaid = 1;
     pay(g, u.side as 0, value(s, '5 * coin'), 'Curse of the Drowned Spirit', CURSE);
   },
@@ -189,8 +202,11 @@ const OPS: ScenarioFile['ops'] = {
   },
 };
 
+/** 14852 and 14853: a Withdrawal or a Catastrophe gains no Secondary Objective reward, and whoever concedes keeps nothing. */
+const keeps = (c: Ctx, side: number): boolean => { const e = c.e as { grade?: string; winner?: number } | undefined; return e?.grade !== 'withdrawal' && e?.grade !== 'catastrophe' && (e?.grade !== 'conceded' || e.winner === side); };
 const hagWinner = (s: State): number => ((facts(s).hagKnew ?? []) as number[]).find((x) => !facts(s)[`hagStray${x}`]) ?? -1;
-const lifted = (s: State): Unit | null => { const i = Number(facts(s).cursed ?? 0) - 1, u = i < 0 ? null : s.units[i]; return u && facts(s).lifted && u.at !== 'dead' && u.side !== 2 ? u : null; };
+/** Whoever dies of a Perforated Bowel at the end of the adventure (1827) has not survived it either. */
+const lifted = (s: State): Unit | null => { const i = Number(facts(s).cursed ?? 0) - 1, u = i < 0 ? null : s.units[i]; return u && facts(s).lifted && u.at !== 'dead' && !u.x?.bowel && u.side !== 2 ? u : null; };
 const onIt = (s: State, u: Unit, name: string): boolean => cells(s, u).some((q) => listed(s, name).includes(q));
 const sick = (s: State, u: Unit): boolean => u.rules.some((r) => r.r === F('marsh-fever'));
 
@@ -355,9 +371,11 @@ const specs: Record<string, RuleSpec> = {
     name: 'Crocodile\'s Guarded Nest',
     mods: [{ q: 'noWake', if: `self.inGroup('${NEST}') && e('why') != 'damaged'` }],
     on: [
-      { at: 'aimed', who: 'any', if: `it.inGroup('${NEST}') && atk.attack`, do: [{ op: 'wake', who: 'it' }] },
+      { at: 'aimed', who: 'any', if: `it.inGroup('${NEST}') && atk.attack && by.hero`, do: [{ op: 'wake', who: 'it' }] },
       { at: 'moveStep', who: 'any', if: 'self.hero', do: [custom('near', { id: NEST }), { op: 'wake', who: '$near', if: "n('near') > 0" }] },
       { at: 'teleported', who: 'any', if: 'self.hero', do: [custom('near', { id: NEST }), { op: 'wake', who: '$near', if: "n('near') > 0" }] },
+      // Forced movement is movement (1359), and what it brings is resolved when it ends (1379).
+      { at: 'forcedEnd', who: 'any', if: 'self.hero', do: [custom('near', { id: NEST }), { op: 'wake', who: '$near', if: "n('near') > 0" }] },
     ],
     acts: [{ id: 'claim', name: 'Claim the Crocodile Eggs', cost: { ap: 1 }, interact: true, harmful: false, if: 'self.hero && self.contests', do: [claim(NEST, coins(6)), gone] }],
   },
@@ -404,14 +422,12 @@ const specs: Record<string, RuleSpec> = {
     name: 'Hag\'s Misleading Trail',
     on: [
       // R-234: after the first successful Check, to come within 1" of the rest of the trail is to take it.
-      { at: 'moveStep', who: 'any', within: 1, if: "self.hero && fn('knew', self.side) && o('rest')", do: [custom('stray')] },
-      { at: 'moveStep', who: 'any', within: 1, if: "self.hero && o('end') && !scen('hagSprung')", do: [mark('hagSprung'),
-        { op: 'arrive', key: 'hag', units: [{ m: 'mon.bogling', n: 'max(1, min(4, apl / 2))' }], at: 'self', within: 2 },
-        { op: 'grant', to: '$arrived', until: 'adventure', rule: { name: 'Hag\'s Ambush', mods: [{ q: 'dmgAdv', once: 'next' }] } }, gone] },
-      { at: 'teleported', who: 'any', within: 1, if: "self.hero && fn('knew', self.side) && o('rest')", do: [custom('stray')] },
-      { at: 'teleported', who: 'any', within: 1, if: "self.hero && o('end') && !scen('hagSprung')", do: [mark('hagSprung'),
-        { op: 'arrive', key: 'hag', units: [{ m: 'mon.bogling', n: 'max(1, min(4, apl / 2))' }], at: 'self', within: 2 },
-        { op: 'grant', to: '$arrived', until: 'adventure', rule: { name: 'Hag\'s Ambush', mods: [{ q: 'dmgAdv', once: 'next' }] } }, gone] },
+      ...MOVES.flatMap((at) => [
+        { at, who: 'any' as const, within: 1, if: "self.hero && fn('knew', self.side) && o('rest')", do: [custom('stray')] },
+        { at, who: 'any' as const, within: 1, if: "self.hero && o('end') && !scen('hagSprung')", do: [mark('hagSprung'),
+          { op: 'arrive', key: 'hag', units: [{ m: 'mon.bogling', n: 'max(1, min(4, apl / 2))' }], at: 'self', within: 2 },
+          { op: 'grant', to: '$arrived', until: 'adventure', rule: { name: 'Hag\'s Ambush', mods: [{ q: 'dmgAdv', once: 'next' }] } }, gone] as Op[] },
+      ]),
     ],
     acts: [{ id: 'read', name: 'Study the Fetish', cost: { ap: 1 }, interact: true, harmful: false, if: "self.hero && self.contests && !o('end')", do: [{ op: 'check', who: 'self', ab: 'INT', about: 'track',
       pass: [{ op: 'if', if: "o('first')", then: [custom('knows')] }] }] }],
@@ -433,6 +449,8 @@ const specs: Record<string, RuleSpec> = {
         { at: 'enters', who: 'any', if: `!it.inGroup('${LILY}')`, do: pounce(LILY) },
       ] } }] },
       { at: 'zeroAfter', who: 'any', if: `it.inGroup('${LILY}')`, do: [mark('lilyFree')] },
+      // What a dead Hero carried is lost (15169), before the Coins of the parties are counted.
+      { at: 'died', who: 'any', if: "self.x('pollen') > 0", do: [custom('pollenEat')] },
       { at: 'battleEnd', do: [custom('pollenPay')] },
     ],
     acts: [{ id: 'claim', name: 'Claim the Golden Lily Pollen', cost: { ap: 1 }, interact: true, harmful: false, if: "self.hero && self.contests && scen('lilyFree')", do: [claim(LILY, custom('pollenKeep'), { op: 'grant', to: 'self', until: 'adventure', rule: F('pollen') }, done(LILY)), gone] }],
@@ -456,7 +474,7 @@ const specs: Record<string, RuleSpec> = {
 
   [GLYPH]: {
     name: 'Glyph of a Thousand Bites',
-    on: (['moveStep', 'teleported'] as const).map((at) => ({ at, who: 'any' as const, within: 1, once: 'adventure' as const, if: "!o('spent')", do: [{ op: 'object', how: 'set', x: { spent: 1 } }, { op: 'damage', to: 'self', roll: '(min(apl, 4))d8', type: 'piercing' }, gone] as Op[] })),
+    on: MOVES.map((at) => ({ at, who: 'any' as const, within: 1, once: 'adventure' as const, if: "!o('spent')", do: [{ op: 'object', how: 'set', x: { spent: 1 } }, { op: 'damage', to: 'self', roll: '(min(apl, 4))d8', type: 'piercing' }, gone] as Op[] })),
     acts: [{ id: 'neutralize', name: 'Neutralize the Glyph', cost: { ap: 1 }, interact: true, reach: 2, harmful: false, if: "self.hero && self.contests && !o('spent')", do: [{ op: 'check', who: 'self', ab: 'INT', about: 'hazard', pass: [claim(GLYPH, coins(3)), gone] }] }],
   },
 
@@ -465,14 +483,14 @@ const specs: Record<string, RuleSpec> = {
     on: [
       { at: 'destroyed', do: [amber("fn('blow')"), ...BOOM] },
       // 11910: a Burning combatant, a lit Torch, or a lit Lantern that comes within 2".
-      ...(['moveStep', 'teleported'] as const).map((at) => ({ at, who: 'any' as const, within: 2, if: "self.burning || lit(self) == 'gear.torch' || lit(self) == 'gear.lantern'", do: [amber('self.side'), ...BOOM.slice(0, 1), gone, ...BOOM.slice(1)] })),
+      ...MOVES.map((at) => ({ at, who: 'any' as const, within: 2, if: "self.burning || lit(self) == 'gear.torch' || lit(self) == 'gear.lantern'", do: [amber('self.side'), ...BOOM.slice(0, 1), gone, ...BOOM.slice(1)] })),
     ],
   },
 
   [HOARD]: {
     name: 'Ancient Crocodile\'s Hoard',
     on: [
-      { at: 'battleStart', once: 'adventure', do: [custom('guard', { id: HOARD }),
+      { at: 'battleStart', once: 'adventure', do: [custom('submerge', { id: HOARD }), custom('guard', { id: HOARD }),
         { op: 'each', of: '$guard', do: [{ op: 'cond', to: 'tgt', c: 'hidden', until: 'adventure' }, { op: 'grant', to: 'tgt', until: 'adventure', rule: F('lurker') }] },
         { op: 'zone', at: 'map', where: "fn('here', 'hoard', $sq)", name: 'Deep Water of the Hoard', until: 'adventure', rule: { name: 'Deep Water of the Hoard', on: [{ at: 'enters', who: 'any', if: 'self.hero', do: pounce(HOARD) }] } }] },
       { at: 'actEnd', who: 'any', if: 'self.hero', do: [custom('lingerAt', { key: 'nest' }), { op: 'if', if: "self.x('linger') >= 2", then: pounce(HOARD) }] },
@@ -502,6 +520,21 @@ Object.assign(OPS!, {
   markSelf(g: G, f: Frame) { const u = g.s.units[c_(f).self]; g.drop(); facts(g.s).cursed = u.id + 1; },
   /** 11852: each Crocodile that this Hero has come within 3" of, in half inches. */
   near(g: G, f: Frame) { const s = g.s, u = s.units[c_(f).self], a = f.v.a as { id: string }; g.pop({ names: { near: guards(s, a.id).filter((x) => dist(s, u, x) <= 6).map((x) => x.id) } }); },
+  /** 11915: the Crocodile begins in the Deep Water, also when something else had taken the room there while the board was laid out. */
+  submerge(g: G, f: Frame) {
+    const s = g.s, a = f.v.a as { id: string }, w = s.map.w, nest = objAt(s, 'nest').sq;
+    g.drop();
+    for (const u of guards(s, a.id)) {
+      const close = (q: Sq): boolean => feet(q).some((y) => inches(s, y, nest) <= 3);
+      const feet = (q: Sq): Sq[] => [q, q + 1, q + w, q + w + 1], wet = (q: Sq): boolean => feet(q).every((x) => listed(s, 'hoard').includes(x)) && close(q);
+      if (wet(u.sq)) continue;
+      const near = (ok: (q: Sq) => boolean): Sq | undefined => nearestPlaces(grid(s), occ(s), u.sz, { sq: nest, sz: 1 }, { u: u.id, ok })[0];
+      const q = near(wet) ?? near((x) => close(x) && feet(x).every((y) => grid(s).type[y] < 2));
+      if (q === undefined) continue;
+      if (!wet(q)) lagoon({ s, g } as Pick<Setup, 's' | 'g'>, q);
+      putAt(g, u, q, 'setup');
+    }
+  },
   sink(g: G, f: Frame) { const a = f.v.a as { key: string }, o = g.s.objs.find((x) => x.key === a.key); g.drop(); if (o && !o.gone) { o.gone = true; moved(g.s); touch(g.s); g.emit('note', { k: 'sunk', obj: o.id }); } },
   pole(g: G, f: Frame) { const u = g.s.units[c_(f).self]; g.drop(); facts(g.s)[`pole${u.side}`] = 1; },
   stray(g: G, f: Frame) { const u = g.s.units[c_(f).self]; g.drop(); facts(g.s)[`hagStray${u.side}`] = 1; },
@@ -576,12 +609,13 @@ const secondaries: SecondaryDef[] = [
   { id: GLYPH, place: [marker(GLYPH, 'glyph', 'Glyph', { on: 'shallow', min: [['edge', 2]] }, ['neutralize'], { rule: GLYPH })], prepare: (a, sq) => flood(a, [sq.glyph], false), goals: goals(GLYPH, 3) },
   { id: GAS, place: [{ key: 'seep', n: 3, what: 'a Gas Seep', spot: { min: [['seep', 4]] }, obj: { kind: 'gas', name: 'Gas Seep', hp: 1, av: 0, rule: GAS } }],
     goals: (j) => (j.s.parties.some((p) => p?.coins.some((c: { ent?: string }) => c.ent === GAS)) ? [] : j.s.objs.filter((o) => o.x?.sec === GAS && !o.gone && o.body?.length).map((o) => ({ k: 'kill' as const, u: o.body![0], worth: 3 * j.coin }))) },
-  { id: HOARD, rules: [HOARD], place: [marker(HOARD, 'nest', 'Nest', { min: [['edge', 3]], test: (s, q) => near8(s, q).some((n) => tagged(s, n, TAG.deep)) && !tagged(s, q, TAG.deep) }, ['search']),
+  // The Nest keeps its square to itself (1325), so that the Crocodile is laid in the water beside it.
+  { id: HOARD, rules: [HOARD], place: [marker(HOARD, 'nest', 'Nest', { min: [['edge', 3]], test: (s, q) => near8(s, q).some((n) => tagged(s, n, TAG.deep)) && !tagged(s, q, TAG.deep) }, ['search'], { x: { pass: false } }),
     beasts('croc', 'the Crocodile', { size: 2, on: 'deep', max: [['nest', 3]] }, 'mon.crocodile', 'Ancient Crocodile', false)],
     prepare: (a, sq) => {
-      const s = a.s, q = sq.croc;
-      flood(a, [q, q + 1, q + s.map.w, q + s.map.w + 1], true);
-      facts(s).hoard = body(s, q, TAG.deep);
+      // Where the Crocodile will be laid.
+      const s = a.s, w = s.map.w, q = roomNear(s, sq.croc, 2, 3, []) ?? sq.croc;
+      lagoon(a, [q, q + 1, q + w, q + w + 1].some((x) => inches(s, x, sq.nest) <= 3) ? q : placesWithin(s, sq.nest, 2, 3)[0] ?? q);
     }, goals: (j) => [...goals(HOARD, 4)(j), ...kills(HOARD, 1)(j)] },
   { id: BEACON, place: [marker(BEACON, 'beacon', 'Bog Beacon', { on: 'island' }, ['light'])],
     prepare: (a, sq) => { if (!a.s.map.features.some((f) => f.sem?.includes('island') && f.cells.includes(sq.beacon))) flood(a, near8(a.s, sq.beacon).filter((q) => !a.s.objs.some((o) => o.sq === q)), false); }, reserve: 1, goals: goals(BEACON, 3) },

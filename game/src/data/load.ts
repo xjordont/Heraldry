@@ -179,7 +179,11 @@ export function openDb(raw: Data, codex: readonly CodexBlock[] = []): Db {
 /** Undoes `pack` of extract/bundle.ts: base64, then gzip, then JSON. */
 export async function unpack<T>(b64: string): Promise<T> {
   const bytes = Uint8Array.from(atob(b64.trim()), (c) => c.charCodeAt(0));
-  return await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).json() as T;
+  // Written straight into the stream: WebKit does not let a worker of a page from disk read a Blob.
+  const zip = new DecompressionStream('gzip'), w = zip.writable.getWriter(), out = new Response(zip.readable).json() as Promise<T>;
+  // A payload that is broken is told of once, by what reads it.
+  void w.write(bytes).catch(() => {}); void w.close().catch(() => {});
+  return await out;
 }
 
 /** Payloads as printed in the page. A worker may do without the codex. */

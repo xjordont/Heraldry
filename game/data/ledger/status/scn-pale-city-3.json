@@ -48,7 +48,7 @@
   },
   {
     "id": "scn.pale-city-6",
-    "status": "tested",
+    "status": "audited",
     "tests": [
       "scn.pale-city-6 (13785)",
       "scn.pale-city-6 (13760)",
@@ -58,11 +58,18 @@
       "scn.pale-city-6 (13811)",
       "tests/scenario/audit-scn-pale-city-3.test.ts#scn.pale-city-6 (13764",
       "tests/scenario/audit-scn-pale-city-3.test.ts#scn.pale-city-6 (13743): the",
-      "tests/scenario/audit-scn-pale-city-3.test.ts#scn.pale-city-6 (13809)"
+      "tests/scenario/audit-scn-pale-city-3.test.ts#scn.pale-city-6 (13809)",
+      "tests/scenario/audit-scn-pale-city-3.test.ts#scn.pale-city-6 (13760): the panel",
+      "tests/scenario/audit-scn-pale-city-3.test.ts#scn.pale-city-6 (13745): the competitive",
+      "tests/scenario/audit-scn-pale-city-3.test.ts#scn.pale-city-6 (13764, 13766",
+      "tests/scenario/audit-scn-pale-city-3.test.ts#scn.pale-city-6 (13805): an empty",
+      "tests/scenario/audit-scn-pale-city-3.test.ts#scn.pale-city-6 (13766, 13807)"
     ],
     "implementedBy": "scn-pale-city-3 author",
     "ruling": "13809: the item Coin Value is the one credited by its extraction, and only the 2 x (2 + 4 x APL) is added. Solo and cooperative play has no such bonus. 13785: Bodyguards take the nearest free squares to the Magistrate.",
-    "note": "Corrected by the auditor: the solo panel could show 2 of 1 items extracted."
+    "note": "Corrected by the auditor: the solo panel could show 2 of 1 items extracted.",
+    "auditedBy": "scn-pale-city-3 closer",
+    "auditedHash": "dd582afb60e0ce90"
   },
   {
     "id": "mon.frost-bailiff-magistrate",
@@ -98,16 +105,22 @@
   },
   {
     "id": "mon.frost-bailiff-magistrate.summon-ice-mephit",
-    "status": "tested",
+    "status": "audited",
     "tests": [
       "mon.frost-bailiff-magistrate.summon-ice-mephit (13780): an",
       "mon.frost-bailiff-magistrate.summon-ice-mephit (13780): at",
       "tests/scenario/audit-scn-pale-city-3.test.ts#mon.frost-bailiff-magistrate.summon-ice-mephit (13780): with",
       "tests/scenario/audit-scn-pale-city-3.test.ts#mon.frost-bailiff-magistrate.summon-ice-mephit (13780): it",
-      "tests/scenario/audit-scn-pale-city-3.test.ts#mon.frost-bailiff-magistrate.summon-ice-mephit (13780): a summoned"
+      "tests/scenario/audit-scn-pale-city-3.test.ts#mon.frost-bailiff-magistrate.summon-ice-mephit (13780): a summoned",
+      "tests/scenario/audit-scn-pale-city-3.test.ts#mon.frost-bailiff-magistrate.summon-ice-mephit (13780): Recharge",
+      "tests/scenario/audit-scn-pale-city-3.test.ts#mon.frost-bailiff-magistrate.summon-ice-mephit (13780): only",
+      "tests/scenario/audit-scn-pale-city-3.test.ts#mon.frost-bailiff-magistrate.summon-ice-mephit (13780): six",
+      "tests/scenario/audit-scn-pale-city-3.test.ts#mon.frost-bailiff-magistrate.summon-ice-mephit (13780, 7786)"
     ],
     "implementedBy": "scn-pale-city-3 author",
-    "note": "Corrected by the auditor: with 4 summoned Mephits on the battlefield the ability is not used, and so keeps its Recharge."
+    "note": "Corrected by the auditor: with 4 summoned Mephits on the battlefield the ability is not used, and so keeps its Recharge.",
+    "auditedBy": "scn-pale-city-3 closer",
+    "auditedHash": "017edd1bc5465eb3"
   },
   {
     "id": "mon.frost-bailiff-magistrate.wall-of-ice",
@@ -117,7 +130,8 @@
       "mon.frost-bailiff-magistrate.wall-of-ice (13781): the wall",
       "tests/scenario/audit-scn-pale-city-3.test.ts#mon.frost-bailiff-magistrate.wall-of-ice (13781): it cuts",
       "tests/scenario/audit-scn-pale-city-3.test.ts#mon.frost-bailiff-magistrate.wall-of-ice (13781): it fails",
-      "tests/scenario/audit-scn-pale-city-3.test.ts#mon.frost-bailiff-magistrate.wall-of-ice (13781): no"
+      "tests/scenario/audit-scn-pale-city-3.test.ts#mon.frost-bailiff-magistrate.wall-of-ice (13781): no",
+      "tests/scenario/audit-scn-pale-city-3.test.ts#mon.frost-bailiff-magistrate.wall-of-ice (13781): its"
     ],
     "implementedBy": "scn-pale-city-3 author",
     "auditedBy": "scn-pale-city-3 auditor",

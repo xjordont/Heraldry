@@ -45,16 +45,16 @@ export interface Skill {
 }
 export const LEVELS: Record<Level, Skill> = {
   recruit: { squares: 6, beam: 0, plans: 0, samples: 0, look: 0, noise: 11, team: 0, react: 0, sees: 0.1, nodes: 0, trust: 2 },
-  veteran: { squares: 6, beam: 0, plans: 0, samples: 0, look: 0, noise: 1.5, team: 1, react: 1, sees: 0.75, nodes: 0, trust: 2 },
-  captain: { squares: 8, beam: 1, plans: 3, samples: 3, look: 1, noise: 1.4, team: 2, react: 1, sees: 0.85, nodes: 14, trust: 2 },
-  warlord: { squares: 8, beam: 2, plans: 5, samples: 10, look: 1, noise: 0, team: 2, react: 2, sees: 1, nodes: 70, trust: 4 },
+  veteran: { squares: 6, beam: 0, plans: 0, samples: 0, look: 0, noise: 1.5, team: 1, react: 1, sees: 0.65, nodes: 0, trust: 2 },
+  captain: { squares: 8, beam: 1, plans: 3, samples: 2, look: 1, noise: 1.4, team: 2, react: 1, sees: 0.7, nodes: 8, trust: 2 },
+  warlord: { squares: 8, beam: 2, plans: 5, samples: 10, look: 1, noise: 0, team: 2, react: 2, sees: 1, nodes: 75, trust: 4 },
 };
 
 /** What a Hero is good at, each from 0 to 1. */
 export interface Roles { melee: number; ranged: number; guard: number; heal: number; control: number; speed: number }
 export interface Manner { taste: Partial<Taste>; likes: Partial<Record<Intent, number>>; /** The party that it suits. */ needs: Partial<Roles> }
 export const STYLES: Record<Style, Manner> = {
-  coinhounds: { taste: { coin: 1.4, blood: 0.9, wake: 0.8 }, likes: { grab: 2.5, carry: 2, extract: 2 }, needs: { speed: 4, ranged: 1, guard: 1 } },
+  coinhounds: { taste: { coin: 1.25, blood: 0.95, care: 1.15, wake: 0.9 }, likes: { grab: 1.5, carry: 2.5, extract: 2.5 }, needs: { speed: 4, ranged: 1, guard: 1 } },
   'wolf-pack': { taste: { blood: 1.7, care: 0.8, focus: 5, keep: 0.5, coin: 0.9 }, likes: { focus: 3, intercept: 1.5 }, needs: { melee: 4, speed: 1, control: 1 } },
   shieldwall: { taste: { care: 1.35, keep: 3.5, blood: 0.95 }, likes: { hold: 2.5, support: 2 }, needs: { guard: 4, heal: 2, melee: 1 } },
   skirmishers: { taste: { far: 7, care: 1.15, area: 1.1 }, likes: { kite: 3, hold: 0.5 }, needs: { ranged: 4, speed: 2 } },

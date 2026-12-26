@@ -1,4 +1,4 @@
-// The rival's own thread: a classic script around the planner. The build puts it into the page as text, and src/worker/client.ts starts it from a Blob.
+// The rival's own thread: a classic script around the planner. src/boot.ts starts it wherever there is no page, and src/worker/client.ts makes the worker from the text of the page's own script.
 // It runs in a Web Worker and in a worker thread of Node, and keeps nothing between two questions but the rules.
 import { loadDb } from '../data/load.ts';
 import { init } from '../engine/index.ts';

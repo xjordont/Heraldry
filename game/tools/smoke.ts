@@ -15,16 +15,18 @@ for (const name of ALL) {
   page.on('request', (r) => { if (!/^(file|blob|data):/.test(r.url())) requests.push(r.url()); });
   const t0 = Date.now();
   await page.goto(file);
+  await page.waitForSelector('#hs-run', { state: 'attached' });
   await page.waitForSelector('h1');
   const ms = Date.now() - t0;
   const worker = await page.evaluate(() => new Promise<boolean>((ok) => {
-    const src = document.getElementById('hs-worker')?.textContent;
+    const src = document.getElementById('hs-run')?.textContent;
     if (!src) return ok(false);
     const w = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
-    w.onmessage = () => ok(true);
+    // The rival's thread has opened the rules, and found nothing wrong with them.
+    w.onmessage = (e) => ok(e.data?.t === 'ready' && !e.data.problems.length);
     w.onerror = () => ok(false);
-    w.postMessage({ ping: 1 });
-    setTimeout(() => ok(false), 5000);
+    w.postMessage({ t: 'open', data: document.getElementById('hs-data')!.textContent });
+    setTimeout(() => ok(false), 20000);
   }));
   const title = await page.title();
   await b.close();

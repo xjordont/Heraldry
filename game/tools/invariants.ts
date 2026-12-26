@@ -5,6 +5,8 @@ import type { Sq, State, Uid, Unit } from '../src/engine/types.ts';
 
 /** Does it stand in nobody's way (`buildOcc`)? An inert Monster (14126), and the body of an object that may be stood on, such as an Egg Sac. The body of any other marker may not be shared (1321). */
 const yields = (s: State, u: Unit): boolean => (u.kind === 'thing' && u.x?.obj !== undefined ? !s.objs[Number(u.x.obj)] || !markerBlocks(s.objs[Number(u.x.obj)]) : !!(u.still || u.x?.nospace || u.x?.inert));
+/** Is this square of a body the Blocking Terrain that its own object is, such as a Wall of Ice with HP (13781) or a door that can be broken? In any other wall it is misplaced like anybody else. */
+const ownWall = (s: State, u: Unit, q: Sq): boolean => u.kind === 'thing' && s.patches.some((p) => p.obj !== undefined && p.obj === u.x?.obj && p.type === 3 && p.cells.includes(q));
 /** Plain facts of numbers and places. An empty list means that all is well. */
 export function invariants(s: State): string[] {
   const out: string[] = [], seen = new Map<Sq, Uid>(), moving = s.stack.some((f) => f.op === 'move' || f.op === 'forced' || f.op === 'fall');
@@ -39,7 +41,7 @@ export function soundness(s: State): string[] {
     const names = u.cond.map((c) => c.c);
     for (const c of new Set(names)) if (names.filter((x) => x === c).length > 1) out.push(`${u.name} is ${c} twice`);
     for (const i of u.carry) if (s.objs[i]?.held !== u.id) out.push(`${u.name} carries ${s.objs[i]?.name ?? i}, which does not know it`);
-    if (u.at === 'in' && !moving && u.hp > 0) for (const d of footprint(s.map.w, u.sz)) if (g.type[u.sq + d] === 3 && !u.x?.phased) out.push(`${u.name} stands inside a wall`);
+    if (u.at === 'in' && !moving && u.hp > 0) for (const d of footprint(s.map.w, u.sz)) if (g.type[u.sq + d] === 3 && !ownWall(s, u, u.sq + d)) out.push(`${u.name} stands inside a wall`);
     for (const it of u.items) if (!Number.isInteger(it.q) || it.q < 0) out.push(`${u.name} has ${it.q} of ${it.e}`);
   }
   for (const o of s.objs) if (o.held >= 0 && !o.gone && !s.units[o.held]?.carry.includes(o.id)) out.push(`${o.name} is held by ${s.units[o.held]?.name}, who does not know it`);

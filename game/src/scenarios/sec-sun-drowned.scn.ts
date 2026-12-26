@@ -189,6 +189,8 @@ const OPS: ScenarioFile['ops'] = {
     g.drop();
     if (!u) return;
     run(g, u.id, `${FX('flock-gone')}#on.0.do`, VULTURE);
+    // R-248: whoever has died, or left in any other way, took the marker off without effect.
+    if (u.at !== 'in') return;
     if (campaign(s)) { (u.x ??= {}).injuryMod = Number(u.x?.injuryMod ?? 0) - 2; g.emit('note', { k: 'text', text: `${u.name} suffers -2 on their next Injuries Roll.` }); } else credit(g, u.side as Side, { n: -2 * (2 + 4 * s.apl), why: 'Gear dropped to the vultures', kind: 'other', ent: VULTURE });
   },
   /** 11768: 9" from the centre in a Random Direction, or the nearest place that keeps the printed terms. */
@@ -235,6 +237,9 @@ const FNS: ScenarioFile['fns'] = {
     return [[8, 1, 2], [7, 1, 3], [6, 5, 4]][dy + 1][dx + 1];
   },
   'sd.duneSq': (c: ECtx, at: number) => { const o = find(c.s, 'dune'); return o && objCells(o).includes(sqOf(at)) ? 1 : 0; },
+  /** 11760: a square of the Sealed Tomb, and whether somebody stands in it. */
+  'sd.tombSq': (c: ECtx, at: number) => { const o = find(c.s, 'tomb'); return o && objCells(o).includes(sqOf(at)) ? 1 : 0; },
+  'sd.inTomb': (c: ECtx, a: Uid) => { const o = find(c.s, 'tomb'); return o && cellsOfUnit(c.s, c.s.units[a]).some((q) => objCells(o).includes(q)) ? 1 : 0; },
   'sd.aim': (c: ECtx, at: number) => { const o = find(c.s, 'reflector'), q = sqOf(at); return o && !objCells(o).includes(q) && gapTo(c.s, o, q) <= 24 ? 1 : 0; },
 };
 
@@ -429,6 +434,8 @@ const specs: Record<string, RuleSpec> = {
   [FX('tomb-wake')]: prog('Tomb Dead Awakening', [
     custom('sd.mark', { k: 'sdWoken' }),
     { op: 'if', if: 'apl <= 2', then: [{ op: 'arrive', key: 'sun-tomb', units: [{ m: 'mon.skeleton-warrior', n: 2 }], at: '$in', within: 1.5, cv: true }], else: [{ op: 'arrive', key: 'sun-tomb', units: [{ m: 'mon.mummy', n: 1 }], at: '$in', within: 1.5, cv: true }] },
+    // The second one stands in the tomb too, as long as it has a free square, wherever the Hero who searches it is.
+    { op: 'each', of: '$arrived', do: [{ op: 'place', who: 'it', where: "fn('sd.tombSq', $sq)", if: "!fn('sd.inTomb', it)" }] },
   ]),
   [WHISPERS]: {
     name: 'Whispering Winds of Prophecy',
@@ -475,12 +482,13 @@ const specs: Record<string, RuleSpec> = {
     on: [
       { at: 'tally', who: 'any', if: "kind == 'sundrink' && self.hero && !scen('sdWind')", do: [{ op: 'custom', fn: 'sd.mark', a: { k: 'sdWind' } }, { op: 'if', if: 'apl <= 2', then: [placed('mon.imp', 1, 'sun-wind', 6, true)], else: [placed('mon.wind-elemental', 1, 'sun-wind', 6, true)] }] },
       { at: 'itemUsed', who: 'any', if: "kind == 'gear.waterskin' && self.hero && !scen('sdWind')", do: [{ op: 'custom', fn: 'sd.mark', a: { k: 'sdWind' } }, { op: 'if', if: 'apl <= 2', then: [placed('mon.imp', 1, 'sun-wind', 6, true)], else: [placed('mon.wind-elemental', 1, 'sun-wind', 6, true)] }] },
+      // With nobody on their feet to take it, the Core lies where the Predator fell.
       { at: 'zeroAfter', who: 'any', if: "it.inGroup('sun-wind') && fn('sd.blow') >= 0", do: [{ op: 'party', side: "fn('sd.blow')", do: [claim(WIND,
         { op: 'pickUnits', from: { t: 'unit', who: 'allyOrSelf', range: 'global', los: false, if: 'tgt.hero && tgt.hp > 0' }, as: 'bearer', title: 'Who carries the Core of Bound Wind?' },
-        { op: 'object', how: 'place', at: 'sq:$bearer', key: 'core', kind: 'objective', name: 'Core of Bound Wind', carry: true, cv: '3 * coin', pass: true, x: { sec: `'${WIND}'` }, bear: { name: 'Core of Bound Wind', acts: [{ id: 'consume', name: 'Consume the Core: +3" Speed for one Move', cost: { ap: 0 }, harmful: false, do: [
+        { op: 'object', how: 'place', at: 'sq:it', key: 'core', kind: 'objective', name: 'Core of Bound Wind', carry: true, cv: '3 * coin', pass: true, x: { sec: `'${WIND}'` }, bear: { name: 'Core of Bound Wind', acts: [{ id: 'consume', name: 'Consume the Core: +3" Speed for one Move', cost: { ap: 0 }, harmful: false, do: [
           { op: 'grant', to: 'self', until: 'actEnd', rule: FX('bound-wind') }, { op: 'object', how: 'remove', of: 'obj:core' },
         ] }] } },
-        { op: 'object', how: 'take', of: 'obj:core', to: '$bearer' }, done(WIND))] }] },
+        { op: 'object', how: 'take', of: 'obj:core', to: '$bearer', if: "n('bearer', 0) > 0" }, done(WIND))] }] },
     ],
   },
   [FX('bound-wind')]: {

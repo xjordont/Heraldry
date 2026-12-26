@@ -3,7 +3,7 @@
 import type { G } from '../engine/core.ts';
 import type { ECtx } from '../engine/expr.ts';
 import { ctx, type Ctx } from '../engine/flow.ts';
-import { canPlace, distHalf, nearestPlaces, terrKeyOf } from '../engine/geom.ts';
+import { areaReaches, canPlace, cellsOf, distHalf, nearestPlaces, terrKeyOf } from '../engine/geom.ts';
 import { embody, removeObj } from '../engine/object.ts';
 import { cells, G2, objCells, occ, on } from '../engine/space.ts';
 import { placeAt, sqOf } from '../engine/place.ts';
@@ -105,6 +105,17 @@ function collapsed(g: G, o: Obj, by: Uid): void {
 
 const step = (c: ECtx): [Sq, Sq] | null => { const t = (c.e?.trail ?? []) as Sq[]; return t.length > 1 ? [t[t.length - 2], t[t.length - 1]] : null; };
 const zoneCells = (s: State, k: string): Sq[] => (scen(s)[k] ?? []) as Sq[];
+/** The squares of somebody of this Size who stands at q. */
+const foot = (s: State, u: Unit, q: Sq): Sq[] => cellsOf(s.map.w, q, u.sz);
+/** The steps of a path, however it was made: a Move's last step, or the whole way of a Push. */
+const steps = (e: { trail?: unknown } | undefined): [Sq, Sq][] => { const t = (e?.trail ?? []) as Sq[]; return t.slice(1).map((q, i) => [t[i], q]); };
+/** The first step that takes them onto the wire. */
+const onWire = (s: State, u: Unit, e: { trail?: unknown } | undefined): [Sq, Sq] | undefined => { const o = objOf(s, 'wire'), l = o ? objCells(o) : []; return steps(e).find(([a, b]) => foot(s, u, b).some((q) => l.includes(q)) && !foot(s, u, a).some((q) => l.includes(q))); };
+/** Which way one walks through the chokepoint: square to the wire. */
+function through(s: State, l: readonly Sq[]): [number, number] {
+  const [x, y] = xy(s, l[0]), g = G2(s), solid = (i: number): boolean => !inside(s, i, y) || g.type[y * s.map.w + i] >= 2;
+  return (l.length > 1 ? l[1] - l[0] === 1 : solid(x - 1) && solid(x + 1)) ? [0, 1] : [1, 0];
+}
 /** 11492: the log sweeps 1" by 3" from the wire square `q`, onward. */
 function logLine(s: State, q: Sq, dx: number, dy: number): Uid[] {
   const [x, y] = xy(s, q), l = [0, 1, 2].filter((i) => inside(s, x + i * dx, y + i * dy)).map((i) => (y + i * dy) * s.map.w + x + i * dx);
@@ -296,13 +307,13 @@ const OPS: ScenarioFile['ops'] = {
   },
   /** 11492: the log, from a square of the wire. */
   logCross(g, f) {
-    const s = g.s, u = s.units[ctxOf(f).self], o = objOf(s, 'wire'), t = step(ctxOf(f) as never);
+    const s = g.s, u = s.units[ctxOf(f).self], o = objOf(s, 'wire'), t = onWire(s, u, ctxOf(f).e as never);
     g.drop();
     if (!o || scen(s).wireDone || !t) return;
-    const l = objCells(o), q = l.includes(t[1]) ? t[1] : u.sq, [ax, ay] = xy(s, t[0]), [bx, by] = xy(s, t[1]);
+    const l = objCells(o), q = foot(s, u, t[1]).find((c) => l.includes(c))!, [ax, ay] = xy(s, t[0]), [bx, by] = xy(s, t[1]), [px, py] = through(s, l), sg = Math.sign((bx - ax) * px + (by - ay) * py) || 1;
     scen(s).wireDone = 1;
     removeObj(g, o, 'sprung');
-    g.push('prog', { c: ctx({ self: u.id, tgt: u.id, by: -1, own: u.id, ent: LOG, names: { line: logLine(s, q, Math.sign(bx - ax), Math.sign(by - ay)) } as never }), ps: [{ p: `${LOG}#on.0.do`, i: 0 }] });
+    g.push('prog', { c: ctx({ self: u.id, tgt: u.id, by: -1, own: u.id, ent: LOG, names: { line: logLine(s, q, sg * px, sg * py) } as never }), ps: [{ p: `${LOG}#on.0.do`, i: 0 }] });
   },
   logFail(g, f) {
     const s = g.s, u = s.units[ctxOf(f).self], o = objOf(s, 'wire');
@@ -310,9 +321,9 @@ const OPS: ScenarioFile['ops'] = {
     if (!o || scen(s).wireDone) return;
     const q = [...objCells(o)].sort((a, b) => distHalf(s.map.w, u.sq, u.sz, a, 1) - distHalf(s.map.w, u.sq, u.sz, b, 1))[0], [x, y] = xy(s, q), [ux, uy] = xy(s, u.sq);
     scen(s).wireDone = 1;
-    const dx = Math.sign(x - ux), dy = Math.sign(y - uy);
+    const [px, py] = through(s, objCells(o)), sg = Math.sign((x - ux) * px + (y - uy) * py) || 1;
     removeObj(g, o, 'sprung');
-    g.push('prog', { c: ctx({ self: u.id, tgt: u.id, by: -1, own: u.id, ent: LOG, names: { line: logLine(s, q, dx, dy || (dx ? 0 : 1)).filter((i) => i !== u.id) } as never }), ps: [{ p: `${LOG}#on.0.do`, i: 0 }] });
+    g.push('prog', { c: ctx({ self: u.id, tgt: u.id, by: -1, own: u.id, ent: LOG, names: { line: logLine(s, q, sg * px, sg * py).filter((i) => i !== u.id) } as never }), ps: [{ p: `${LOG}#on.0.do`, i: 0 }] });
   },
   /** 11505: the vent, the Line, and who stands in it. */
   geyser(g, f) { const s = g.s, o = objOf(s, 'vent'); g.pop({ names: { vent: o ? placeAt(o.sq) : -1 } }); },
@@ -325,7 +336,7 @@ const OPS: ScenarioFile['ops'] = {
     for (const z of s.zones) if (z.own === me && (z.ent === p || z.r.startsWith(p))) longer(z as never);
     for (const u of s.units) {
       for (const r of u.rules) if (mine(r.r, r.own)) longer(r as never);
-      for (const k of u.cond as never as { by: Uid; ent?: string; until?: unknown }[]) if (k.by === me) longer(k);
+      for (const k of u.cond as never as { by: Uid; ent?: string; until?: unknown }[]) if (k.by === me && !!p && (k.ent ?? '').startsWith(p)) longer(k);
     }
     touch(s);
   },
@@ -350,26 +361,28 @@ const OPS: ScenarioFile['ops'] = {
   hold(g, f) {
     const s = g.s, u = s.units[ctxOf(f).self];
     g.drop();
-    if (scen(s).lodeCore || u.kind === 'thing' || u.at !== 'in' || u.hp <= 0) return;
+    // Who has no AP cannot wrench free, and is not held: "an AP-using non-Monster combatant".
+    if (scen(s).lodeCore || u.kind === 'thing' || u.at !== 'in' || u.hp <= 0 || (u.kind !== 'monster' && u.apMax <= 0)) return;
     run(g, u.id, `${LODE}#on.0.do.${u.kind === 'monster' ? 1 : 0}.then`);
   },
-  core(g) { const s = g.s; g.drop(); scen(s).lodeCore = 1; const l = (scen(s).held ?? []) as number[]; for (const i of l) { const u = s.units[i]; u.cond = u.cond.filter((c) => c.c !== 'immobilized'); u.rules = u.rules.filter((r) => r.r !== FX('lodged')); } touch(s); },
+  core(g) { const s = g.s; g.drop(); scen(s).lodeCore = 1; const l = (scen(s).held ?? []) as number[]; for (const i of l) { const u = s.units[i]; u.cond = u.cond.filter((c) => c.c !== 'immobilized' || c.ent !== LODE); u.rules = u.rules.filter((r) => r.r !== FX('lodged')); } touch(s); },
   held(g, f) { const u = ctxOf(f).self; g.drop(); ((scen(g.s).held ??= []) as number[]).push(u); },
   /** 11545: the section of the tunnel. */
   tunIn(g, f) {
     const s = g.s, u = s.units[ctxOf(f).self], t = step(ctxOf(f) as never)!, l = zoneCells(s, 'flood');
     g.drop();
-    const xs = l.map((q) => q % s.map.w), mid = Math.min(...xs) + Math.max(...xs);
-    (u.x ??= {}).tun = Math.sign(2 * (t[0] % s.map.w) - mid) || -1;
+    // Only who comes in by one end and goes out by the other has navigated it.
+    const xs = l.map((q) => q % s.map.w), x = t[0] % s.map.w;
+    (u.x ??= {}).tun = x < Math.min(...xs) ? -1 : x > Math.max(...xs) ? 1 : 0;
     run(g, u.id, `${FLOOD}#on.0.do`);
   },
   tunOut(g, f) {
     const s = g.s, u = s.units[ctxOf(f).self], t = step(ctxOf(f) as never)!, l = zoneCells(s, 'flood');
     g.drop();
-    const xs = l.map((q) => q % s.map.w), side = Math.sign(2 * (t[1] % s.map.w) - (Math.min(...xs) + Math.max(...xs))), from = u.x?.tun as number | undefined;
+    const xs = l.map((q) => q % s.map.w), x = t[1] % s.map.w, side = x < Math.min(...xs) ? -1 : x > Math.max(...xs) ? 1 : 0, from = u.x?.tun as number | undefined;
     if (from === undefined) return;
     delete u.x!.tun;
-    if (side && side !== from && !((scen(s).floodFail ?? []) as number[]).includes(u.side)) run(g, u.id, `${FLOOD}#on.1.do`);
+    if (side && from && side !== from && !((scen(s).floodFail ?? []) as number[]).includes(u.side)) run(g, u.id, `${FLOOD}#on.1.do`);
   },
   tunFail(g, f) {
     const s = g.s, u = s.units[ctxOf(f).self];
@@ -403,6 +416,15 @@ const OPS: ScenarioFile['ops'] = {
     scen(s).emberWoke = 1;
     g.push('prog', { c: ctx({ self: who, tgt: who, by: who, own: who, ent: EMBER }), ps: [{ p: `${EMBER}#on.0.do`, i: 0 }] });
   },
+  /** What was laid before the battle has not happened in it. */
+  emberSeen(g) { g.drop(); scen(g.s).emberSeen = g.id(); },
+  quake(g) {
+    const s = g.s;
+    g.drop();
+    if (scen(s).emberWoke) return;
+    scen(s).emberWoke = 1;
+    g.push('prog', { c: ctx({ ent: EMBER }), ps: [{ p: `${EMBER}#on.1.do`, i: 0 }] });
+  },
   /** 11555: the margins over 12. */
   rumbleStart(g) { g.drop(); scen(g.s).rumbling = []; },
   rumbleNote(g, f) { const c = ctxOf(f), l = scen(g.s).rumbling as [number, number][] | undefined; g.drop(); if (l) l.push([c.self, Number(c.e?.n ?? c.e?.total ?? c.e?.amount ?? 12)]); },
@@ -417,6 +439,7 @@ const OPS: ScenarioFile['ops'] = {
         if (!h.length) return;
         const u = h[g.rd(h.length, 'where the ceiling gives way', h.map((x) => x.name))], [x, y] = xy(s, u.sq);
         scen(s).fall = block(s, Math.min(y, s.map.h - 2) * s.map.w + Math.min(x, s.map.w - 2), 2, 2);
+        scen(s).fallOn = u.id;
         return;
       }
       const max = Math.max(...l.map((x) => x[1]));
@@ -440,14 +463,19 @@ const OPS: ScenarioFile['ops'] = {
     pay(g, u.side, 2, RUMBLE, 'The collapse is sensed');
   },
   rumbleFall(g) {
-    const s = g.s, l = zoneCells(s, 'fall');
-    delete scen(s).fall;
+    const s = g.s, on_ = s.units[Number(scen(s).fallOn ?? -1)];
+    // 11555: nothing was marked, so the ceiling comes down on that Hero's position when it collapses, in Round 3.
+    if (on_?.at === 'in') { const [x, y] = xy(s, on_.sq); scen(s).fall = block(s, Math.min(y, s.map.h - 2) * s.map.w + Math.min(x, s.map.w - 2), 2, 2); }
+    const l = zoneCells(s, 'fall');
+    delete scen(s).fall; delete scen(s).fallOn;
     if (!l.length) return g.drop();
     g.drop();
     g.push('prog', { c: ctx({ ent: RUMBLE, names: { under: living(s).filter((u) => onCells(s, u, l)).map((u) => u.id) } as never }), ps: [{ p: `${RUMBLE}#on.1.do`, i: 0 }] });
   },
 };
 
+/** The names under which stone or earth is laid, broken, or brought down on the battlefield. */
+const EARTH = /collaps|rubble|rock|stone|chasm|passage|cave-?in|debris/i;
 const eq = (c: ECtx, u: Uid): Unit => c.s.units[u];
 const FNS: ScenarioFile['fns'] = {
   /** Is this body part of the object with this key? */
@@ -461,7 +489,7 @@ const FNS: ScenarioFile['fns'] = {
   /** 11454, 11484: has a Kobold something to carry, and has it found something to go for? */
   umCarrying: (c: ECtx) => (eq(c, c.self).carry.length ? 1 : 0),
   /** Did this step take them onto the wire? */
-  umWire: (c: ECtx) => { const o = objOf(c.s, 'wire'), t = step(c); return o && t && !scen(c.s).wireDone && objCells(o).includes(t[1]) && !objCells(o).includes(t[0]) ? 1 : 0; },
+  umWire: (c: ECtx) => (c.self >= 0 && !scen(c.s).wireDone && onWire(c.s, eq(c, c.self), c.e as never) ? 1 : 0),
   umIn: (c: ECtx) => { const t = step(c), l = zoneCells(c.s, 'flood'); return t && !l.includes(t[0]) && l.includes(t[1]) ? 1 : 0; },
   umOut: (c: ECtx) => { const t = step(c), l = zoneCells(c.s, 'flood'); return t && l.includes(t[0]) && !l.includes(t[1]) ? 1 : 0; },
   umPlatform: (c: ECtx) => ((c.e?.cells ?? []) as Sq[]).some((q) => zoneCells(c.s, 'platform').includes(q)) ? 1 : 0,
@@ -471,6 +499,10 @@ const FNS: ScenarioFile['fns'] = {
   /** Are all the others of the Guardians down? */
   umGuardiansDown: (c: ECtx, a: Uid) => { const g = c.s.groups[eq(c, a).group - 1]; return g && g.units.every((i) => i === a || c.s.units[i].at !== 'in' || c.s.units[i].hp <= 0) ? 1 : 0; },
   umBlowSide: (c: ECtx) => blowSide(c.s, c.by),
+  /** 11530: an Aura does not pass Blocking Terrain (2.7.3). */
+  umField: (c: ECtx, a: Uid) => { const o = objOf(c.s, 'lodestone'); return o && cells(c.s, eq(c, a)).some((q) => areaReaches(G2(c.s), o.sq, q)) ? 1 : 0; },
+  /** 11540: stone or earth that has changed within 6" of the formation since it was last looked at. */
+  umQuake: (c: ECtx) => { const o = objOf(c.s, 'formation'); return o && !scen(c.s).emberWoke && c.s.patches.some((p) => p.id > Number(scen(c.s).emberSeen ?? 0) && EARTH.test(p.name ?? '') && within(c.s, p.cells, objCells(o), 6)) ? 1 : 0; },
   /** 11515: a necrotic or Darkness Power. */
   umShadow: (c: ECtx) => {
     const p = String(c.e?.kind ?? ''), text = p ? JSON.stringify(D.power(p) ?? '') : '';
@@ -526,6 +558,7 @@ const specs: Record<string, RuleSpec> = {
     on: [
       { at: 'moveStep', who: 'any', within: 2, if: "self.hero && !o('sprung')", do: [fact({ sprung: 1 }), lurk('apl <= 2', W, 'brood'), { op: 'arrive', if: 'apl >= 3', key: 'brood', units: [{ m: W, n: '1d2' }], at: 'self', within: 1.5 }] },
       { at: 'teleported', who: 'any', within: 2, if: "self.hero && !o('sprung')", do: [fact({ sprung: 1 }), lurk('apl <= 2', W, 'brood'), { op: 'arrive', if: 'apl >= 3', key: 'brood', units: [{ m: W, n: '1d2' }], at: 'self', within: 1.5 }] },
+      { at: 'forcedEnd', who: 'any', within: 2, if: "self.hero && !o('sprung')", do: [fact({ sprung: 1 }), lurk('apl <= 2', W, 'brood'), { op: 'arrive', if: 'apl >= 3', key: 'brood', units: [{ m: W, n: '1d2' }], at: 'self', within: 1.5 }] },
       { at: 'destroyed', do: [{ op: 'party', side: "fn('umBlowSide')", if: "fn('umBlowSide') >= 0", do: [{ op: 'claim', per: 'object', do: [coins(1)] }] }] },
     ],
     acts: [{ id: 'collect', name: 'Collect the Egg Sac', cost: { ap: 1 }, interact: true, harmful: false, if: 'self.hero && self.contests', do: [{ op: 'object', how: 'take', of: 'obj', to: 'self' }] }],
@@ -595,6 +628,8 @@ const specs: Record<string, RuleSpec> = {
       // Run by `logCross` and `logFail` alone.
       { at: 'battleStart', if: '0', do: [{ op: 'check', who: '$line', ab: 'DEX', against: 'prone', fail: [{ op: 'damage', to: 'tgt', roll: '2d6', type: 'blunt' }, { op: 'cond', to: 'tgt', c: 'prone' }] }] },
       { at: 'moveStep', who: 'any', if: "e('kind') != 'fly' && fn('umWire')", do: [custom('logCross')] },
+      // "Crosses": whoever is pushed over it crosses it too.
+      { at: 'forcedEnd', who: 'any', if: "fn('umWire')", do: [custom('logCross')] },
     ],
     acts: [{ id: 'secure', name: 'Secure the Tension Wire', cost: { ap: 1 }, interact: true, harmful: false, if: "self.hero && self.contests && !scen('wireDone')", do: [{ op: 'check', who: 'self', ab: 'DEX',
       pass: [custom('mark', { k: 'wireDone' }), claim(LOG, coins(3)), gone],
@@ -606,7 +641,7 @@ const specs: Record<string, RuleSpec> = {
     acts: [{ id: 'take', name: 'Take the Coins', cost: { ap: 1 }, interact: true, harmful: false, if: 'self.hero', do: [
       gone,
       lurk('apl <= 2', W, 'lure'), lurk('apl >= 3 && apl <= 4', V, 'lure'), lurk('apl >= 5', 'mon.cryptstrangler', 'lure'),
-      { op: 'if', if: 'apl >= 5', then: [{ op: 'check', who: 'self', ab: 'STR', against: 'immobilized move', fail: [{ op: 'pull', to: 'self', d: '12', from: '$arrived' }, { op: 'cond', to: 'self', c: 'immobilized', until: 'adventure' }, { op: 'grant', to: 'self', until: 'adventure', rule: FX('strangled') }] }] },
+      { op: 'if', if: "apl >= 5 && n('arrived') > 0", then: [{ op: 'check', who: 'self', ab: 'STR', against: 'immobilized move', fail: [{ op: 'pull', to: 'self', d: '12', from: '$arrived' }, { op: 'cond', to: 'self', c: 'immobilized', until: 'adventure' }, { op: 'grant', to: 'self', until: 'adventure', rule: FX('strangled') }] }] },
     ] }],
   },
   [FX('strangled')]: {
@@ -631,7 +666,7 @@ const specs: Record<string, RuleSpec> = {
     ],
     acts: [{ id: 'touch', name: 'Reach for the Lure', cost: { ap: 1 }, interact: true, harmful: false, if: "self.hero && !o('sprung')", do: [fact({ sprung: 1 }), gone, ...WIDOW_OR_VRYMK('lurker')] }],
   },
-  [FX('lure')]: { name: 'Glowing Lure', on: [{ at: 'moveStep', who: 'any', within: 1, if: "self.hero && !o('sprung')", do: [fact({ sprung: 1 }), gone, ...WIDOW_OR_VRYMK('lurker')] }] },
+  [FX('lure')]: { name: 'Glowing Lure', on: (['moveStep', 'forcedEnd', 'teleported'] as const).map((at) => ({ at, who: 'any' as const, within: 1, if: "self.hero && !o('sprung')", do: [fact({ sprung: 1 }), gone, ...WIDOW_OR_VRYMK('lurker')] })) },
   [ELF]: {
     name: 'Deep Elf Ritual Remnants',
     acts: [{ id: 'examine', name: 'Examine the ritual remnants', cost: { ap: 1 }, interact: true, harmful: false, if: 'self.hero && self.contests', do: [{ op: 'check', who: 'self', ab: 'INT',
@@ -647,7 +682,7 @@ const specs: Record<string, RuleSpec> = {
     ] }] }],
   },
   [FX('shadow-bite')]: { name: 'Shadow Magic', mods: [{ q: 'dmg', v: '1d4', once: 'source', if: 'atk.power' }] },
-  [FX('shadow-long')]: { name: 'Lingering Shadow', on: [{ at: 'castDone', once: 'next', do: [custom('linger')] }] },
+  [FX('shadow-long')]: { name: 'Lingering Shadow', on: [{ at: 'castDone', once: 'next', do: [custom('linger')] }, { at: 'castFailed', once: 'next', do: [{ op: 'revoke', to: 'self', rule: FX('shadow-long') }] }] },
   [GUANO]: {
     name: 'Unstable Guano Platform',
     on: [
@@ -662,7 +697,7 @@ const specs: Record<string, RuleSpec> = {
   },
   [WARNING]: {
     name: 'Chasm Echoes of Warning',
-    acts: [{ id: 'shout', name: 'Shout into the chasm', cost: { ap: 1 }, interact: true, harmful: false, if: 'self.hero && self.contests', caps: [{ n: 1 }], do: [custom('shout'), claim(WARNING, coins(1))] }],
+    acts: [{ id: 'shout', name: 'Shout into the chasm', cost: { ap: 1 }, interact: true, harmful: false, if: 'self.hero && self.contests', caps: [{ n: 1 }], do: [custom('shout'), custom('mark', { k: 'shouted' }), claim(WARNING, coins(1))] }],
   },
   [LODE]: {
     name: 'Lodestone Anomaly',
@@ -677,7 +712,7 @@ const specs: Record<string, RuleSpec> = {
   [FX('lodestone')]: {
     name: 'Lodestone',
     on: [
-      { at: 'roundStart', who: 'any', within: 4, if: "!scen('lodeCore') && !self.thing", do: [{ op: 'pull', to: 'self', d: 1, from: 'obj' }, { op: 'if', if: "nearObj(self, 'lodestone', 1.5)", then: [custom('hold')] }] },
+      { at: 'roundStart', who: 'any', within: 4, if: "!scen('lodeCore') && !self.thing && fn('umField', self)", do: [{ op: 'pull', to: 'self', d: 1, from: 'obj' }, { op: 'if', if: "nearObj(self, 'lodestone', 1.5)", then: [custom('hold')] }] },
       { at: 'moveStep', who: 'any', within: 1.5, if: "!scen('lodeCore') && !self.immobilized", do: [custom('hold')] },
       { at: 'forcedEnd', who: 'any', within: 1.5, if: "!scen('lodeCore') && !self.immobilized", do: [custom('hold')] },
       { at: 'teleported', who: 'any', within: 1.5, if: "!scen('lodeCore') && !self.immobilized", do: [custom('hold')] },
@@ -700,7 +735,12 @@ const specs: Record<string, RuleSpec> = {
     on: [
       // Run by `disturb` alone.
       { at: 'battleStart', if: '0', do: [{ op: 'wake', who: `group:${EMBER}` }, { op: 'each', of: 'monsters()', do: [{ op: 'grant', to: 'tgt', if: `tgt.inGroup('${EMBER}')`, until: 'adventure', v: { t: 'self.id' }, rule: FX('disturbed') }] }] },
+      // Run by `quake` alone.
+      { at: 'battleStart', if: '0', do: [{ op: 'wake', who: `group:${EMBER}` }] },
+      { at: 'battleStart', do: [custom('emberSeen')] },
       { at: 'resolved', who: 'any', if: "(atk.tag('explosion') || atk.tag('stone') || atk.tag('tremor')) && fn('umStone')", do: [custom('disturb')] },
+      // A collapse that is nobody's doing, such as the scenario's own Quake: seen at the next of these moments. Nobody becomes their target.
+      ...(['resolved', 'roundEnd', 'roundStart', 'monsterPhaseStart', 'monsterPhaseEnd', 'actStart', 'actEnd'] as const).map((at) => ({ at, ...(at.startsWith('act') || at === 'resolved' ? { who: 'any' as const } : {}), if: "fn('umQuake')", do: [custom('quake')] })),
       { at: 'zeroAfter', who: 'any', if: `it.inGroup('${EMBER}') && fn('umGuardiansDown', it) && fn('umBlowSide') >= 0`, do: [{ op: 'party', side: "fn('umBlowSide')", do: [claim(EMBER, coins(5))] }] },
     ],
     acts: [{ id: 'awaken', name: 'Awaken the Guardians', cost: { ap: 1 }, interact: true, harmful: false, if: "self.hero && !scen('emberWoke')", do: [custom('disturb')] }],
@@ -726,7 +766,9 @@ const specs: Record<string, RuleSpec> = {
     name: 'Rumbling Forewarning of Collapse',
     on: [
       // Run by `rumblePick` with the sensing Hero, and by `rumbleFall`.
-      { at: 'battleStart', if: '0', do: [{ op: 'pickSquare', from: { t: 'square', range: 'global', los: false, if: "fn('umCeiling', $sq)" }, as: 'spot', title: 'Where will the ceiling fall?' }, custom('rumbleMark')] },
+      { at: 'battleStart', if: '0', do: [{ op: 'pickSquare', from: { t: 'square', range: 'global', los: false, if: "fn('umCeiling', $sq)" }, as: 'spot', title: 'Where will the ceiling fall?' }, custom('rumbleMark'),
+        // "Marks it": everybody sees where.
+        { op: 'zone', at: 'map', where: "fn('umSquare', $sq, 'fall')", name: 'Marked ceiling', until: 'nextRoundEnd' }] },
       { at: 'battleStart', if: '0', do: [{ op: 'check', who: '$under', ab: 'DEX', fail: [{ op: 'damage', to: 'tgt', roll: '1d10', type: 'blunt' }] }] },
       { at: 'roundEnd', if: 'round == 2', once: 'adventure', do: [custom('rumbleStart'), { op: 'each', of: 'heroes()', do: [{ op: 'check', who: 'tgt', ab: 'SPI' }] }, custom('rumblePick')] },
       { at: 'checkPassed', who: 'any', if: "self.hero && fn('umRumbling')", do: [custom('rumbleNote')] },
@@ -746,7 +788,11 @@ FNS!.umRumbling = (c: ECtx) => (scen(c.s).rumbling && String(c.e?.ent ?? RUMBLE)
 const acts = (id: string, ...l: string[]): string[] => l.map((a) => `${id}#act.${a}`);
 type Place = NonNullable<SecondaryDef['place']>;
 /** What the rival wants: what of this objective can still be used, broken, or carried off. */
-const goals = (id: string, n: number) => (j: J): Goal[] => j.s.objs.filter((o) => o.x?.sec === id && !o.gone && o.held < 0 && !o.x.sprung).flatMap((o): Goal[] => (o.acts?.length ? [o.x?.carry && o.cv ? { k: 'carry' as const, obj: o.id, worth: o.cv } : { k: 'use' as const, obj: o.id, worth: n * j.coin }] : o.body?.length ? [{ k: 'kill' as const, u: o.body[0], worth: n * j.coin }] : []));
+const goals = (id: string, n: number) => (j: J, side: number): Goal[] => j.s.objs.filter((o) => o.x?.sec === id && !o.gone).flatMap((o): Goal[] => {
+  if (o.held >= 0) { const b = j.s.units[o.held]; return !o.cv ? [] : b.side === side ? [{ k: 'exit', who: b.id, worth: o.cv }] : [{ k: 'deny', obj: o.id, u: b.id, worth: o.cv }]; }
+  if (o.acts?.length) return [o.x?.carry && o.cv ? { k: 'carry', obj: o.id, worth: o.cv } : { k: 'use', obj: o.id, worth: n * j.coin }];
+  return o.body?.length ? [{ k: 'kill', u: o.body[0], worth: n * j.coin }] : [];
+});
 const marker = (id: string, key: string, name: string, spot: SpotSpec, does: string[], kind = 'marker', more: Record<string, unknown> = {}): Place => [{ key, what: name, spot, obj: { kind, name, acts: acts(id, ...does), ...more } }];
 const bareSpot = (w: number, h: number, key: string, what: string): Place => [{ key, what, spot: room(w, h) }];
 const put = (a: Setup, id: string, key: string, kind: string, name: string, l: Sq[], more: Record<string, unknown> = {}): Obj => {
@@ -794,23 +840,33 @@ const secondaries: SecondaryDef[] = [
   { id: COINS, rules: [COINS], place: bareSpot(2, 2, 'ledge', 'the ledge with a Coin Pile'),
     prepare: (a, sq) => { const l = around(a, sq.ledge, 2, 2); lay(a.g, l, 'Ledge', { elev: 2, addTags: TAG.climbable }); put(a, COINS, 'coins', 'coins', 'Coin Pile', [l[0]], { acts: acts(COINS, 'take') }); }, reserve: 1, goals: goals(COINS, 1) },
   { id: SULPHUR, rules: [SULPHUR], place: bareSpot(2, 2, 'basin', 'the Sulphur Pool'),
-    prepare: (a, sq) => { const l = around(a, sq.basin, 2, 2); a.s.scen.pool = l as never; put(a, SULPHUR, 'vent', 'vent', 'Geyser Vent', [a.rd(l, 'where the Geyser Vent is')], { acts: acts(SULPHUR, 'cap'), x: { pass: true } }); }, goals: goals(SULPHUR, 4) },
-  { id: GLOW, rules: [GLOW], place: [{ key: 'glow', what: 'the Glowing Lure', spot: { on: 'water', min: [['zone', 4]] }, obj: { kind: 'lure', name: 'Glowing Lure', acts: acts(GLOW, 'touch'), rule: FX('lure'), light: 1 } }], reserve: 1, goals: goals(GLOW, 5) },
+    prepare: (a, sq) => { const l = around(a, sq.basin, 2, 2); a.s.scen.pool = l as never; put(a, SULPHUR, 'vent', 'vent', 'Geyser Vent', [a.rd(l, 'where the Geyser Vent is')], { acts: acts(SULPHUR, 'cap'), x: { pass: true } }); }, goals: (j, side) => (j.s.scen.vented ? [] : goals(SULPHUR, 4)(j, side)) },
+  { id: GLOW, rules: [GLOW], place: [{ key: 'glow', what: 'the Glowing Lure', spot: { min: [['zone', 4]], test: (s, q) => wet(s, q) || (!Array.from({ length: s.map.w * s.map.h }, (_, i) => i).some((c) => wet(s, c)) && room(2, 2).test!(s, q)) }, obj: { kind: 'lure', name: 'Glowing Lure', acts: acts(GLOW, 'touch'), rule: FX('lure'), light: 1 } }],
+    // 11508: where the cavern has no water, the dark pool comes with the Lure.
+    prepare: (a, sq) => { if (wet(a.s, sq.glow)) return; const [x, y] = xy(a.s, sq.glow), l = [[0, 0], [1, 0], [0, 1], [1, 1]].filter(([i, j]) => inside(a.s, x + i, y + j) && G2(a.s).type[(y + j) * a.s.map.w + x + i] === 0).map(([i, j]) => (y + j) * a.s.map.w + x + i); lay(a.g, l, 'Dark pool', { addTags: TAG.shallow }); }, reserve: 1, goals: goals(GLOW, 5) },
   { id: ELF, place: marker(ELF, 'alcove', 'the candles and the Obsidian Knife', { by: 'wall' }, ['examine']), goals: goals(ELF, 1) },
   { id: GUANO, rules: [GUANO], place: bareSpot(3, 3, 'deck', 'the platform'),
     prepare: (a, sq) => { const l = around(a, sq.deck, 3, 3); a.s.scen.platform = l as never; lay(a.g, l, 'Unstable Guano Platform', {}); }, goals: () => [] as Goal[] },
   { id: WARNING, place: bareSpot(2, 4, 'abyss', 'the Echoing chasm'),
-    prepare: (a, sq) => { const l = around(a, sq.abyss, 2, 4); chasm(a.g, l, 'Chasm'); put(a, WARNING, 'echo', 'chasm', 'Echoing chasm', l, { acts: acts(WARNING, 'shout') }); }, goals: goals(WARNING, 1) },
+    prepare: (a, sq) => { const l = around(a, sq.abyss, 2, 4); chasm(a.g, l, 'Chasm'); put(a, WARNING, 'echo', 'chasm', 'Echoing chasm', l, { acts: acts(WARNING, 'shout') }); }, goals: (j, side) => (j.s.scen.shouted ? [] : goals(WARNING, 1)(j, side)) },
   { id: LODE, rules: [LODE], place: [{ key: 'lodestone', what: 'the Lodestone', spot: { min: [['zone', 4]] }, obj: { kind: 'lodestone', name: 'Lodestone', rule: FX('lodestone'), acts: [`${FX('lodestone')}#act.pry`] } }], goals: goals(LODE, 4) },
   { id: EMBER, rules: [EMBER], place: [
     { key: 'formation', what: 'the rock formation', spot: { min: [['zone', 6]] }, obj: { kind: 'formation', name: 'Humanoid rock formation', acts: acts(EMBER, 'awaken') } },
     { key: 'guardians', what: 'the Guardians', spot: { max: [['formation', 1]] }, group: { name: EMBER, awake: false, units: [{ m: 'mon.troglodyte', n: 'apl <= 2' }, { m: 'mon.troglodyte', n: '2 * (apl >= 3 && apl <= 4)' }, { m: 'mon.vault-ooze', n: 'apl >= 5' }] } }],
-    goals: (j) => j.s.objs.filter((o) => o.key === 'formation').map((o) => ({ k: 'use' as const, obj: o.id, worth: j.coin })) },
-  { id: FLOOD, rules: [FLOOD], place: [{ key: 'section', what: 'the flooded tunnel', spot: { test: (s, q) => { const l = block(s, q, 4, 2), x = q % s.map.w; return !!l?.every((c) => bare(s, c)) && x > 0 && x + 4 < s.map.w && bare(s, q - 1) && bare(s, q + 4); } } }],
-    prepare: (a, sq) => { const l = around(a, sq.section, 4, 2); a.s.scen.flood = l as never; lay(a.g, l, 'Flooded tunnel', { addTags: TAG.difficult }); }, goals: () => [] as Goal[] },
+    goals: (j) => (!j.s.scen.emberWoke ? j.s.objs.filter((o) => o.key === 'formation').map((o) => ({ k: 'use' as const, obj: o.id, worth: j.coin }))
+      : j.s.units.filter((u) => u.at === 'in' && u.kind === 'monster' && j.s.groups[u.group - 1]?.x?.sec === EMBER).map((u) => ({ k: 'kill' as const, u: u.id, worth: 5 * j.coin }))) },
+  { id: FLOOD, rules: [FLOOD], place: [{ key: 'section', what: 'the flooded tunnel', spot: { test: (s, q) => { const l = block(s, q - s.map.w, 4, 4), x = q % s.map.w; return q >= s.map.w && !!l?.every((c) => bare(s, c)) && x > 0 && x + 4 < s.map.w && bare(s, q - 1) && bare(s, q + 4); } } }],
+    // 11543: a tunnel has walls on both sides, so that one goes through it from end to end.
+    prepare: (a, sq) => {
+      const l = around(a, sq.section, 4, 2), w = a.s.map.w;
+      a.s.scen.flood = l as never;
+      if (l.length === 8) { const sides = [...l.slice(0, 4).map((q) => q - w), ...l.slice(4).map((q) => q + w)].filter((q) => q >= 0 && q < w * a.s.map.h && bare(a.s, q)); if (sides.length === 8) lay(a.g, sides, 'Tunnel wall', { type: 3 }); }
+      lay(a.g, l, 'Flooded tunnel', { addTags: TAG.difficult });
+    }, goals: () => [] as Goal[] },
   { id: PROPHECY, place: marker(PROPHECY, 'prophecy', 'the Geode', { on: 'open' }, ['divine']), goals: goals(PROPHECY, 1) },
   { id: RUMBLE, rules: [RUMBLE], goals: () => [] as Goal[] },
 ];
+const wet = (s: State, q: Sq): boolean => (G2(s).tags[q] & (TAG.shallow | TAG.deep)) !== 0 && G2(s).type[q] <= 1;
 /** A gap of one to three squares between two walls, through which one walks from north to south or from west to east. */
 function choke(s: State, q: Sq): Sq[] | null {
   const g = G2(s), [x, y] = xy(s, q), solid = (i: number, j: number): boolean => !inside(s, i, j) || g.type[j * s.map.w + i] >= 2;

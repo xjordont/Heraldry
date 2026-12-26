@@ -4,6 +4,7 @@ import { load, scene, type Scene } from './kit.ts';
 import { table, type Unit } from '../kit.ts';
 import { speedOf } from '../../src/engine/move.ts';
 import { cellsOf } from '../../src/engine/geom.ts';
+import { openInjuries } from '../../src/campaign/journey-1.ts';
 
 const S1 = 'scn.sun-drowned-1', S2 = 'scn.sun-drowned-2', CH = 'mon.raider-chieftain', GU = 'mon.flame-guardian', FX = 'fx.scn-sun-drowned-1';
 beforeAll(async () => { await load('scn-sun-drowned-1'); });
@@ -178,7 +179,8 @@ describe('the Lost Brazier, audited', () => {
     t.put('A1', 'lc3');
     const w = t.s.map.w, sq = t.u('A1').sq;
     // Everything around the Hero but the Locus turns to stone.
-    t.set((s) => { for (const d of [-w - 1, -w, -w + 1, -1, 1, w - 1, w, w + 1]) { s.map.type = s.map.type.slice() as never; s.map.type[sq + d] = 2; } });
+    // A new map, or the engine goes on with the old ground.
+    t.set((s) => { s.map = { ...s.map, type: s.map.type.slice() }; for (const d of [-w - 1, -w, -w + 1, -1, 1, w - 1, w, w + 1]) s.map.type[sq + d] = 2; });
     fresh(t, 'A1').start('A1').dice([20, 20]).act(t.way('lc3'));
     const o = t.s.objs.find((x) => x.key === 'brazier');
     expect(o && !o.gone).toBe(true);
@@ -243,5 +245,110 @@ describe('the Lost Brazier, audited', () => {
     t.ops('B1', [{ op: 'coins', n: 500, kind: 'loot' }]);
     bind(t, 'A1', 20);
     expect(t.end_).toMatchObject({ winner: 0 });
+  });
+});
+
+describe('the corrections, checked by the closer', () => {
+  /** A1 of a Brazier battle holds the token, and perhaps more. */
+  const holder = (...more: string[]): Scene => { const t = scene(S2).clear(); return t.set((s) => { const id = t.id('A1'); for (const r of [`${FX}.boon`, ...more]) s.units[id].rules.push({ r, id: s.nextId++, own: id } as never); }) as Scene; };
+  const spend = ["Spend the Cinder Lord's Boon"];
+  const stones = (t: Scene, sq: number) => t.set((s) => { const w = s.map.w; s.map = { ...s.map, type: s.map.type.slice() }; for (const d of [-w - 1, -w, -w + 1, -1, 1, w - 1, w, w + 1]) s.map.type[sq + d] = 2; });
+
+  it('mon.raider-chieftain.sandstorm-dance (13855): a Large combatant wholly in the storm has Cover and 1 less, a thrown weapon counts, and the next round nothing is left', () => {
+    // L covers columns 1 and 2 of two rows, all within 3" of C, so every line ends in the storm.
+    const t = field(['CL......A', '.........'], { C: { m: CH }, L: { m: GU }, A: armed('wpn.shortbow') });
+    t.set((s) => { for (const w of ['C', 'L']) { s.units[t.id(w)].spd = 0; s.units[t.id(w)].av = 0; } }).free().start('C').end();
+    let hp = t.u('L').hp;
+    t.start('A').dice([6, 5], [6, 4]).act('attack:0', 'L').end();
+    expect([hp - t.u('L').hp, t.left]).toEqual([3, 0]);
+    t.free().round();
+    hp = t.u('L').hp;
+    t.start('A').dice([6, 4]).act('attack:0', 'L');
+    expect([hp - t.u('L').hp, t.left]).toEqual([4, 0]);
+    const k = field(['C..A'], { C: { m: CH }, A: armed('wpn.javelin', 'main') });
+    k.set((s) => { s.units[k.id('C')].spd = 0; s.units[k.id('C')].av = 0; }).free().start('C').end();
+    hp = k.u('C').hp;
+    k.start('A').dice([6, 3], [6, 3]).act('attack:0:thrown', 'C');
+    expect([hp - k.u('C').hp, k.left]).toEqual([2, 0]);
+  });
+  it('mon.raider-chieftain.sandstorm-dance (13855): once in the adventure, although he acts again in the same round', () => {
+    const t = field(['C............A'], { C: { m: CH }, A: plain });
+    t.set((s) => { s.units[t.id('C')].spd = 0; }).free().start('C').end();
+    t.set((s) => { s.units[t.id('C')].acted = false; }).start('C').end();
+    expect(t.s.zones.filter((z) => z.name === 'Sandstorm')).toHaveLength(1);
+  });
+  it('scn.sun-drowned-2.interacting-with-the-loci (13934): a Hero with a Reach weapon still places the Brazier adjacent, on a free square', () => {
+    const t = scene(S2, { rec: { A1: { items: [{ e: 'wpn.spear', q: 1, slot: 'both' }] } } } as never).clear();
+    search(t, 'A1', 'lc1'); search(t, 'A1', 'lc2');
+    t.put('A1', 'lc3'); fresh(t, 'A1').start('A1').dice([20, 20]).act(t.way('lc3'));
+    const ask = t.asked.filter((a) => a.title === 'Where does the Lost Brazier lie?');
+    expect(ask).toHaveLength(1);
+    expect(ask[0].options.length).toBeGreaterThan(1);
+    for (const o of ask[0].options) { expect(t.gap(o.sq!, 'A1')).toBeLessThanOrEqual(1.5); expect(t.s.map.type[o.sq!]).not.toBe(2); expect(t.s.units.some((u) => u.at === 'in' && cells(t, u).includes(o.sq!))).toBe(false); }
+    expect(ask[0].options.map((o) => o.sq)).toContain(t.obj('brazier').sq);
+    expect(guards(t)).toHaveLength(2);
+  });
+  it('scn.sun-drowned-2.interacting-with-the-loci (13934): walled in by stone, the Brazier lies in the nearest legal space, not under the Hero, and once only', () => {
+    const t = scene(S2, { size: 4 }).clear();
+    search(t, 'A1', 'lc1'); search(t, 'A1', 'lc2');
+    t.put('A1', 'lc3'); const sq = t.u('A1').sq; stones(t, sq);
+    fresh(t, 'A1').start('A1').dice([20, 20]).act(t.way('lc3'));
+    expect(t.u('A1').sq).toBe(sq);
+    const l = t.s.objs.filter((o) => o.key === 'brazier');
+    expect(l).toHaveLength(1);
+    expect(l[0].sq).not.toBe(sq);
+    expect(t.s.map.type[l[0].sq]).not.toBe(2);
+    expect(t.gap(l[0].sq, 'A1')).toBeLessThanOrEqual(3);
+    expect(t.no(t.way('lc3'))).not.toBeNull();
+  });
+  it('scn.sun-drowned-2.using-the-brazier (13941): with AP to spare there is no second attempt in the activation, and there is one in a later activation', () => {
+    const t = carrying(scene(S2, { size: 2 }).clear());
+    t.put('A1', 'altar'); t.set((s) => { for (const g of guards(t)) s.units[g.id].at = 'gone'; });
+    fresh(t, 'A1', 6).start('A1').dice([20, 2], [8, 1]).act(t.way('altar'));
+    expect(t.u('A1').ap).toBe(3);
+    expect(t.no(t.way('altar'))).not.toBeNull();
+    t.end(); fresh(t, 'A1').start('A1');
+    expect(t.no(t.way('altar'))).toBeNull();
+    t.dice([20, 20]).act(t.way('altar'));
+    expect(t.s.scen.lasting).toMatchObject([{ side: 0, u: t.id('A1'), boon: `${FX}.boon` }]);
+  });
+  it('scn.sun-drowned-2.using-the-brazier (13940): after the claim no ally can bind the Brazier again', () => {
+    const t = carrying(scene(S2, { size: 2 }).clear());
+    bind(t, 'A1', 20); if (t.s.ask?.point === 'act') t.end();
+    t.fell('A1'); t.use('A2', 'brazier').end();
+    expect(t.obj('brazier').held).toBe(t.id('A2'));
+    t.put('A2', 'altar'); fresh(t, 'A2').start('A2');
+    expect(t.no(t.way('altar'))).not.toBeNull();
+    expect(t.coins()).toBe(48);
+  });
+  it("scn.sun-drowned-2.using-the-brazier (13940): the Boon makes a Casting Check a Critical Cast", () => {
+    const t = holder(); t.say(...spend).dice();
+    t.run((g) => g.push('check', { u: t.id('A1'), ab: 'INT', kind: 'cast', why: 'test', ent: 'act.cast' }));
+    expect(t.evs('check').at(-1)).toMatchObject({ ok: true, nat: 20, crit: true });
+  });
+  it("scn.sun-drowned-2.using-the-brazier (13940): declined at an Injuries Roll, the token is kept", () => {
+    const t = holder(); t.say("Injuries Roll: Cinder", 'no').dice([20, 7]);
+    t.run((g) => g.push('injury', { u: t.id('A1') }));
+    expect([t.evs('injury').at(-1)!.nat, t.left]).toEqual([7, 0]);
+    expect(Object.keys(t.u('A1').used).some((k) => k.includes('boon'))).toBe(false);
+  });
+  it("scn.sun-drowned-2.using-the-brazier (13940): a natural 20 of the Boon is not rolled again near an Aura of Misfortune (14594)", () => {
+    const t = scene(S2).clear();
+    t.set((s) => { const id = t.id('A1'); s.units[id].rules.push({ r: `${FX}.boon`, id: s.nextId++, own: id } as never); });
+    t.ops('A1', [{ op: 'grant', to: 'self', until: 'adventure', rule: { name: 'Misfortune', mods: [{ q: 'rerollHigh', v: 18 }] } }]);
+    t.say(...spend).dice();
+    t.run((g) => g.push('injury', { u: t.id('A1') }));
+    expect(t.evs('injury').at(-1)).toMatchObject({ nat: 20, n: 20 });
+  });
+  it("scn.sun-drowned-2.using-the-brazier (13940): the Boon comes before the die also for a Hero who holds a Luck Point for that roll (11384, 15313)", () => {
+    openInjuries();
+    for (const how of ['bell', 'shrine']) {
+      const t = holder(...(how === 'shrine' ? ['jny.greenmark.5'] : []));
+      if (how === 'bell') t.set((s) => { (s.units[t.id('A1')].x ??= {}).bellLuck = 1; });
+      t.say(...spend).dice();
+      t.ops('A2', [{ op: 'damage', to: '$x', roll: '99', type: 'psychic', ignoreAv: true }], { x: t.id('A1') });
+      expect(t.evs('injury').at(-1), how).toMatchObject({ nat: 20, n: 20 });
+      expect(t.asked.some((a) => a.title.includes("Cinder Lord's Boon")), how).toBe(true);
+    }
   });
 });

@@ -14,7 +14,7 @@ export interface Brain {
   close(): void;
 }
 export interface BrainOptions {
-  /** The text of the worker's script (#hs-worker), and the packed rules data (#hs-data). Without them everything runs on the page. */
+  /** The text of the worker's script (#hs-run), and the packed rules data (#hs-data). Without them everything runs on the page. */
   script?: string | null; data?: string | null;
   /** Makes the worker: a Blob in a page, a worker thread in Node. Throw to say that there is none. */
   make?: (script: string) => WorkerLike;

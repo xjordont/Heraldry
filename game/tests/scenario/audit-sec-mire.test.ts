@@ -1,7 +1,8 @@
 // The audit of the Secondary Objectives of the Mire (11804-11927). Every expected value is worked out from the text: coin is 2 + (4 x APL), so 6 at APL 1.
 import { beforeAll, describe, expect, it } from 'vitest';
 import { load, scene, type Scene, type SceneOpts } from './kit.ts';
-import { completed, secondaryDone } from '../../src/scenarios/judge.ts';
+import { completed, finishWith, secondaryDone } from '../../src/scenarios/judge.ts';
+import { SCN } from '../../src/scenarios/registry.ts';
 import { grid } from '../../src/engine/geom.ts';
 import { placeAt } from '../../src/engine/place.ts';
 import { TAG } from '../../src/engine/types.ts';
@@ -46,6 +47,8 @@ const approach = (t: Scene, who: string, o: number, d: number, how: 'walk' | 'te
   const to = freeSq(t, (k) => t.gap(k, from) === 1 && t.gap(k, o) <= d && t.no('move', xy(t, k)) === null);
   return how === 'walk' ? t.move(...xy(t, to)) : t.ops(who, [{ op: 'teleport', who: 'self', d: 3, to: '$p' }] as never, { p: placeAt(to) });
 };
+
+const burning = (t: Scene, who: string | number): Scene => t.set((s) => { s.units[t.id(who)].cond.push({ c: 'burning', src: -1, by: -1 } as never); });
 
 describe('audit: 1 to 7', () => {
   it(`sec.mire.leech-infested-shallows (11806): pushed or flung into the water counts as entering, and the rival's two Leeches after the first pay nothing`, () => {
@@ -271,7 +274,6 @@ describe('audit: 15 to 20', () => {
     t.put('A1', freeSq(t, (q) => t.gap(q, 'glyph') === 2.5)).start('A1');
     expect(t.no(t.way('glyph', 'neutralize'))).not.toBeNull();
   });
-  const burning = (t: Scene, who: string | number): Scene => t.set((s) => { s.units[t.id(who)].cond.push({ c: 'burning', src: -1, by: -1 } as never); });
   it(`sec.mire.marsh-gas-seep-and-ignition (11910): a Burning combatant who teleports within 2" ignites the Seep`, () => {
     const t = go(GAS), o = t.s.objs.find((x) => x.name === 'Gas Seep')!;
     burning(t, 'A1');
@@ -330,5 +332,235 @@ describe('audit: 15 to 20', () => {
       expect(l.length).toBeGreaterThan(0);
       expect(l.reduce((n, u) => n + u.lvl, 0), `${lvl}/${seed}: ${l.map((u) => u.key)}`).toBeLessThanOrEqual(Math.max(1, lvl >> 1));
     }
+  });
+});
+
+/* The second audit: every correction of the first, against the text again. */
+describe('closer: the corrections', () => {
+  const MAPS = ['scn.mire-1', 'scn.mire-2', 'scn.mire-3'];
+  /** The objective as it is really laid out, on each map of the Mire and from several seeds. */
+  const everywhere = (sec: string, f: (t: Scene, why: string) => void, o: SceneOpts = {}): void => { for (const map of MAPS) for (let seed = 1; seed <= 8; seed++) f(scene(map, { size: 2, sec, seed, ...o }), `${map}, seed ${seed}`); };
+  const away = (t: Scene, who: string, ...from: (string | number)[]): Scene => t.put(who, freeSq(t, (q) => from.every((o) => t.gap(q, o) > 13)) ?? freeSq(t, (q) => from.every((o) => t.gap(q, o) > 7)));
+  const finish = (t: Scene, winner: 0 | 1 | -1, grade: string): number[] => { t.free().run((g) => finishWith(g, winner, grade, 'test')); return (t.s.over as unknown as { coins: number[] }).coins; };
+  const attacks = (t: Scene, by: number): { tg?: number }[] => t.evs('attack').filter((e) => (e as unknown as { u: number }).u === by) as never;
+  const beast = (t: Scene, at: number): number => { const was = new Set(t.s.units.map((u) => u.id)); t.ops('', [{ op: 'arrive', key: 'm', units: [{ m: 'mon.bogling', n: '1' }], at: '$q' }] as never, { q: placeAt(at) }); return t.s.units.find((u) => !was.has(u.id))!.id; };
+
+  it(`sec.mire.will-o-wisps-false-light (11818, 11820): on every map the Light is across from the Awake Wisp, and of two Heroes by the Light only the nearer is attacked`, () => {
+    everywhere(WISP, (t, why) => {
+      const [w] = foes(t, 'mon.will-o-wisp'), W = t.s.map.w, H = t.s.map.h, [a, b] = xy(t, w.sq), [x, y] = xy(t, obj(t, 'light').sq);
+      expect(awake(t, w), why).toBe(true);
+      expect((a === 0 && x === W - 1) || (a === W - 1 && x === 0) || (b === 0 && y === H - 1) || (b === H - 1 && y === 0), why).toBe(true);
+    });
+    const t = go(WISP), w = foes(t, 'mon.will-o-wisp')[0], l = obj(t, 'light').sq;
+    t.put('A1', freeSq(t, (q) => t.gap(q, l) === 4)).put('A2', freeSq(t, (q) => t.gap(q, l) <= 4 && t.gap(q, 'A1') >= 4)).put(w.name, 'A2').start(w.id);
+    expect([t.u('A2').hp < 60, t.u('A1').hp]).toEqual([true, 60]);
+  });
+  it(`sec.mire.will-o-wisps-false-light (11820): a Hero beside the Wisp but far from the Light is left alone, and a Wisp far from the Light comes nearer in each activation`, () => {
+    const t = go(WISP), w = foes(t, 'mon.will-o-wisp')[0];
+    away(t, 'A2', 'light').put('A1', w.sq);
+    let d = t.gap(w.name, 'light');
+    for (let i = 0; i < 2; i++) { t.start(w.id); const n = t.gap(w.name, 'light'); expect(n).toBeLessThan(d); d = n; t.round(); }
+    expect([t.u('A1').hp, t.u('A2').hp]).toEqual([60, 60]);
+  });
+
+  const cursed = (o: SceneOpts = {}, who = 'A1'): Scene => { const t = go(CURSE, o, true); return t.put(who, list(t, 'drowned')[0]).ops('', [{ op: 'wound', to: '$x' }], { x: t.id(who) }); };
+  const lift = (t: Scene, who = 'A1'): Scene => t.ops('', [{ op: 'uncond', to: '$x', c: 'cursed' }], { x: t.id(who) });
+  it(`sec.mire.curse-of-the-drowned-spirit (11841): the Bundle lies within 3" of the water that curses, on every map`, () => {
+    everywhere(CURSE, (t, why) => { const l = list(t, 'drowned'); expect(l.length, why).toBeGreaterThan(0); expect(Math.min(...l.map((q) => t.gap('bundle', q))), why).toBeLessThanOrEqual(3); expect(l.every((q) => grid(t.s).tags[q] & TAG.shallow), why).toBeTruthy(); });
+  });
+  it(`sec.mire.curse-of-the-drowned-spirit (11845, 14852, 14853): a lifted curse pays after a victory, and nothing after a Withdrawal, a Catastrophe, or to a party that concedes`, () => {
+    expect(finish(lift(cursed()), 0, 'major')[0]).toBe(30);
+    for (const g of ['withdrawal', 'catastrophe']) expect(finish(lift(cursed()), -1, g)[0], g).toBe(0);
+    const o: SceneOpts = { mode: 'pvpve' };
+    expect(finish(lift(cursed(o, 'B1'), 'B1'), 0, 'win')).toEqual([0, 30]);
+    expect(finish(lift(cursed(o, 'B1'), 'B1'), 0, 'conceded')).toEqual([0, 0]);
+  });
+  it(`sec.mire.curse-of-the-drowned-spirit (11845, 1827): a Hero who dies of a Perforated Bowel at the end has not survived the adventure`, () => {
+    const t = lift(cursed()).set((s) => { (s.units[0].x ??= {}); }).set((s) => { (s.units[s.parties[0]!.heroes[0]].x ??= {}).bowel = 1; });
+    expect([completed(t.s, CURSE, 0), finish(t, 0, 'costly')[0]]).toEqual([false, 0]);
+  });
+  it(`sec.mire.curse-of-the-drowned-spirit (11842): the cursed Hero cannot lift the curse with the Bundle in their own hands, nor can an enemy`, () => {
+    const t = cursed({ mode: 'pvpve' }), way = `ability:fx.sec-mire.drowned#act.lift@${t.id('A1')}`;
+    for (const w of ['A1', 'B1']) { t.ops(w, [{ op: 'object', how: 'take', of: 'obj:bundle', to: 'self' }]); if (w === 'B1') t.put('B1', 'A1'); t.start(w); expect(t.no(way), w).not.toBeNull(); t.end(); }
+  });
+
+  it(`sec.mire.crocodiles-guarded-nest (11849): on every map the Crocodiles are Resting beside the Eggs, and off them`, () => {
+    // The Group's starting point is within 3" of the Eggs, and each Monster within 3" of that (7600).
+    for (const [lvl, n] of [[3, 1], [4, 2]]) everywhere(NEST, (t, why) => {
+      const l = foes(t, 'mon.crocodile').filter((c) => t.s.groups[c.group - 1].x?.sec === NEST);
+      expect(l.length, why).toBe(n);
+      for (const c of l) { const d = Math.min(...t.cells('eggs').flatMap((e) => t.cells(c.id === t.id(c.name) ? c.name : c.sq).map((q) => t.gap(e, q)))); expect(d, why).toBeGreaterThan(0); expect(d, why).toBeLessThanOrEqual(6); expect(awake(t, c), why).toBe(false); }
+    }, { lvl });
+  });
+  it(`sec.mire.crocodiles-guarded-nest (11852): a Hero's attack wakes the one attacked even without damage, and not the other; a Monster's attack without damage wakes nobody`, () => {
+    const t = go(NEST, { lvl: 4 }), [a, b] = foes(t, 'mon.crocodile');
+    t.set((s) => { s.units[a.id].av = 99; });
+    away(t, 'A2', a.name, b.name);
+    const m = beast(t, freeSq(t, (q) => t.gap(q, a.name) === 1));
+    t.ops('', [{ op: 'hostile', who: '$x', to: 'all' }], { x: [m] }).free();
+    t.set((s) => { s.groups[a.group - 1].awake = false; });
+    t.ops(m as never, [{ op: 'attack', who: 'self', at: '$x', free: true }], { x: a.id });
+    expect([attacks(t, m).length, awake(t, a), awake(t, b)]).toEqual([1, false, false]);
+    away(t, 'A1', a.name, b.name).put('A1', a.name).ops('A1', [{ op: 'attack', who: 'self', at: '$x', free: true }], { x: a.id });
+    expect([awake(t, a), awake(t, b)]).toEqual([true, false]);
+  });
+  it(`sec.mire.crocodiles-guarded-nest (11852): a Monster who walks past wakes no Crocodile, and a Hero who is pushed to within 3" does`, () => {
+    const t = go(NEST), a = foes(t, 'mon.crocodile')[0], c0 = t.cells(a.name)[0];
+    const row = (c0 / t.s.map.w) | 0, col = c0 % t.s.map.w, from = [4, -4, 5, -5].map((d) => row * t.s.map.w + col + d).find((q) => t.gap(q, a.name) > 3 && t.gap(q, a.name) <= 5 && grid(t.s).type[q] <= 1)!;
+    away(t, 'A2', a.name).put('A1', from);
+    expect([awake(t, a), t.gap('A1', a.name) > 3]).toEqual([false, true]);
+    t.ops('A2', [{ op: 'pull', to: '$x', d: 2, from: '$c' }], { x: t.id('A1'), c: a.id });
+    expect([t.gap('A1', a.name) <= 3, awake(t, a)]).toEqual([true, true]);
+  });
+
+  const outbreak = (o: SceneOpts = {}): Scene => go(FEVER, o, true).set((s) => { s.round = 3; }).fire('roundStart');
+  it(`sec.mire.sudden-marsh-fever-outbreak (11871): on every map two Feverworts stand on two squares of shallow water or swamp, 6" or more from every deployment zone in use, and none before Round 3`, () => {
+    everywhere(FEVER, (t, why) => {
+      expect(t.s.objs.some((o) => o.key.startsWith('wort')), why).toBe(false);
+      t.free().set((s) => { s.round = 3; }).fire('roundStart');
+      const l = [obj(t, 'wort1').sq, obj(t, 'wort2').sq], zones = (t.s.scen.zones as string[]).flatMap((z) => t.s.map.zones[z]);
+      expect(zones.length, why).toBeGreaterThan(0);
+      expect(l[0], why).not.toBe(l[1]);
+      for (const q of l) { expect(Math.min(...zones.map((z) => t.gap(q, z))), why).toBeGreaterThanOrEqual(6); expect(!!(grid(t.s).tags[q] & TAG.shallow) || /mud|swamp|bog|mire|marsh/i.test(JSON.stringify(t.s.map.features.filter((f) => f.cells.includes(q)))), `${why}, ${xy(t, q)}`).toBe(true); }
+    });
+  });
+  it(`sec.mire.sudden-marsh-fever-outbreak (11873, 11874): a failure cures nobody and pays nothing, one ally of two is cured, and the Fever outlasts the round`, () => {
+    const t = outbreak({ size: 3 });
+    t.set((s) => { for (const u of s.units) u.rules = u.rules.filter((r) => r.r !== 'fx.sec-mire.marsh-fever'); });
+    for (const w of ['A2', 'A3']) t.ops('', [{ op: 'grant', to: '$x', until: 'adventure', rule: 'fx.sec-mire.marsh-fever' }], { x: t.id(w) });
+    nat(t, 'A1', 2).put('A1', 'wort1').start('A1').act(t.way('wort1', 'int')).end().round();
+    expect([has(t, 'A2', 'marsh-fever'), has(t, 'A3', 'marsh-fever'), paid(t, FEVER)]).toEqual([true, true, 0]);
+    nat(t, 'A1', 19).put('A1', 'wort2').start('A1').say('A3').act(t.way('wort2', 'spi'));
+    expect([has(t, 'A2', 'marsh-fever'), has(t, 'A3', 'marsh-fever'), paid(t, FEVER)]).toEqual([true, false, 12]);
+  });
+
+  const knows = (t: Scene, who: string): Scene => nat(t, who, 19).put(who, 'fetish1').start(who).act(t.way('fetish1', 'read')).end();
+  it(`sec.mire.hags-misleading-trail (11879, 14852): the reward is not paid after a Withdrawal or a Catastrophe, and only once when both parties saw through the trail (11195)`, () => {
+    expect(finish(knows(go(HAG), 'A1'), 0, 'major')[0]).toBe(12);
+    for (const g of ['withdrawal', 'catastrophe']) expect(finish(knows(go(HAG), 'A1'), -1, g)[0], g).toBe(0);
+    const t = go(HAG, { mode: 'pvpve' }); knows(t, 'B1'); knows(t, 'A1');
+    expect(finish(t, -1, 'draw')).toEqual([0, 12]);
+  });
+  it(`sec.mire.hags-misleading-trail (11879, R-234): whoever has strayed leaves the reward to the other party, also after a teleport beside a Fetish`, () => {
+    const t = go(HAG, { mode: 'pvpve' }); knows(t, 'B1'); knows(t, 'A1');
+    approach(t, 'B1', obj(t, 'fetish2').sq, 1, 'teleport').end();
+    expect(finish(t, 1, 'win')).toEqual([12, 0]);
+  });
+  it(`sec.mire.hags-misleading-trail (11881): 1, 2, and at most 4 Boglings at APL 3, 5, and 10, Awake and within 2", once`, () => {
+    for (const [lvl, n] of [[3, 1], [5, 2], [10, 4]]) {
+      const t = go(HAG, { lvl });
+      approach(t, 'A1', obj(t, 'treasure').sq, 1);
+      const l = foes(t, 'mon.bogling');
+      expect([l.length, l.every((b) => awake(t, b) && t.gap(b.name, 'A1') <= 2), obj(t, 'treasure').gone], `APL ${lvl}`).toEqual([n, true, true]);
+      t.end(); approach(t, 'A2', obj(t, 'treasure').sq, 1);
+      expect(foes(t, 'mon.bogling').length).toBe(n);
+    }
+  });
+
+  it(`sec.mire.territorial-lizardfolk-warrior (11893, 15169): the Pollen is lost with a Hero who dies, before the parties are compared, and a Catastrophe keeps none of it`, () => {
+    const claimed = (o: SceneOpts = {}, who = 'A1'): Scene => { const t = go(LILY, o); return t.fell(foes(t, 'mon.lizardfolk-warrior')[0].name, who).use(who, 'lily', 'claim').end(); };
+    const t = claimed({ mode: 'pvpve' }, 'B1'), was = t.j.worth(1);
+    for (let i = 0; i < 3; i++) t.ops('', [{ op: 'wound', to: '$x' }], { x: t.id('B1') });
+    expect([t.u('B1').at, was - t.j.worth(1)]).toEqual(['dead', 30]);
+    expect(finish(claimed(), -1, 'catastrophe')[0]).toBe(0);
+    const v = claimed(); expect(v.j.worth(0)).toBe(33);
+    expect(finish(v, 0, 'major')[0]).toBe(33);
+  });
+  it(`sec.mire.territorial-lizardfolk-warrior (11892): any combatant who enters is attacked, a Monster too, and a step outside brings nothing`, () => {
+    const t = go(LILY), w = foes(t, 'mon.lizardfolk-warrior')[0], l = list(t, 'lily');
+    away(t, 'A2', w.name); away(t, 'A1', w.name);
+    const edge = freeSq(t, (q) => !l.includes(q) && t.gap(q, w.name) > 1.5 && l.some((k) => t.gap(k, q) === 1)), to = l.find((k) => t.gap(k, edge) === 1 && !t.s.units.some((u) => u.sq === k))!;
+    const m = beast(t, edge);
+    expect(attacks(t, w.id).length).toBe(0);
+    t.ops(m as never, [{ op: 'teleport', who: 'self', d: 9, to: '$p' }] as never, { p: placeAt(to) });
+    expect([t.s.units[m].sq === to, attacks(t, w.id).length]).toEqual([true, 1]);
+  });
+  it(`sec.mire.territorial-lizardfolk-warrior (11891, 11893): on every map one Awake Warrior beside 4" x 4" of pads, and the Pollen is out of reach from 2" away`, () => {
+    everywhere(LILY, (t, why) => { const l = foes(t, 'mon.lizardfolk-warrior').filter((u) => t.s.groups[u.group - 1].x?.sec === LILY); expect([l.length, awake(t, l[0]), list(t, 'lily').length], why).toEqual([1, true, 16]); expect(Math.min(...list(t, 'lily').map((q) => t.gap(q, l[0].sq))), why).toBeLessThanOrEqual(2); });
+    const t = go(LILY); t.fell(foes(t, 'mon.lizardfolk-warrior')[0].name, 'A1').put('A1', freeSq(t, (q) => t.gap(q, 'lily') === 2)).start('A1');
+    expect(t.no(t.way('lily', 'claim'))).not.toBeNull();
+  });
+
+  it(`sec.mire.glyph-of-a-thousand-bites (11906): a Monster sets it off, 4d8 at APL 5, and the next to come suffers nothing`, () => {
+    const t = go(GLYPH, { lvl: 5 }), g = obj(t, 'glyph').sq;
+    away(t, 'A1', g); away(t, 'A2', g);
+    const m = beast(t, freeSq(t, (q) => t.gap(q, g) === 3)), to = freeSq(t, (q) => t.gap(q, g) === 1);
+    t.set((s) => { s.units[m].hp = 99; s.units[m].av = 0; }).dice([8, 1], [8, 2], [8, 3], [8, 4]).ops(m as never, [{ op: 'teleport', who: 'self', d: 9, to: '$p' }] as never, { p: placeAt(to) });
+    expect([99 - t.s.units[m].hp, t.left, obj(t, 'glyph').gone]).toEqual([10, 0, true]);
+    t.free(); approach(t, 'A1', g, 1);
+    expect(t.u('A1').hp).toBe(60);
+  });
+  it(`sec.mire.glyph-of-a-thousand-bites (11904, 11906): 2" away is safe, a failure leaves the Glyph, a success ends it, and a Hero pushed to within 1" sets it off`, () => {
+    const t = go(GLYPH), g = obj(t, 'glyph').sq;
+    nat(t, 'A1', 2).put('A1', freeSq(t, (q) => t.gap(q, g) === 2)).start('A1').act(t.way('glyph', 'neutralize'));
+    expect([obj(t, 'glyph').gone ?? false, t.u('A1').hp, paid(t, GLYPH)]).toEqual([false, 60, 0]);
+    nat(t, 'A1', 19).act(t.way('glyph', 'neutralize'));
+    expect([obj(t, 'glyph').gone, t.u('A1').hp, paid(t, GLYPH)]).toEqual([true, 60, 18]);
+    const u = go(GLYPH), h = obj(u, 'glyph').sq;
+    u.put('A1', freeSq(u, (q) => u.gap(q, h) === 2 && Math.abs(q - h) === 2)).ops('A2', [{ op: 'slide', to: '$x', d: 1, toward: '$g' }], { x: u.id('A1'), g: placeAt(h) });
+    expect([u.gap('A1', h), obj(u, 'glyph').gone, u.u('A1').hp < 60]).toEqual([1, true, true]);
+  });
+
+  it(`sec.mire.marsh-gas-seep-and-ignition (11910): the rival still wants a Seep after another objective is completed, and no more once the Fired-Amber is found`, () => {
+    const t = go(GAS, { mode: 'pvpve' }), want = (): number => (SCN.secondaries.get(GAS)!.goals as unknown as (j: unknown, side: number) => unknown[])(t.j, 1).length;
+    expect(want()).toBe(3);
+    t.set((s) => { (s.scen as unknown as Record<string, unknown>).$sec = { [POLE]: 1 }; });
+    expect(want()).toBe(3);
+    const seep = t.s.objs.find((x) => x.name === 'Gas Seep')!;
+    t.ops('A1', [{ op: 'damage', to: '$x', roll: '1', type: 'fire' }], { x: seep.body![0] });
+    expect([paid(t, GAS, 0), want()]).toEqual([18, 0]);
+  });
+  it(`sec.mire.marsh-gas-seep-and-ignition (11910): a lit Torch counts as a Lantern does, one who is neither lit nor Burning does nothing, and 3" is too far`, () => {
+    for (const [torch, d, boom] of [[true, 2, true], [false, 2, false], [true, 3, false]] as const) {
+      const t = go(GAS, torch ? { rec: { A1: { items: [{ e: 'gear.torch', q: 1, slot: 'off' }], talents: [] } as never } } : {}), o = t.s.objs.find((x) => x.name === 'Gas Seep')!;
+      approach(t, 'A1', o.sq, d);
+      expect(t.s.objs.find((x) => x.id === o.id)!.gone ?? false, `${torch}, ${d}"`).toBe(boom);
+    }
+  });
+
+  it(`sec.mire.marsh-gas-seep-and-ignition (11910, 1359): a Burning Hero who is pulled to within 2" ignites the Seep`, () => {
+    const t = go(GAS), o = t.s.objs.find((x) => x.name === 'Gas Seep')!;
+    burning(t, 'A1').put('A1', freeSq(t, (q) => t.gap(q, o.sq) === 3 && Math.abs(q - o.sq) === 3)).ops('A2', [{ op: 'pull', to: '$x', d: 1, from: '$g' }], { x: t.id('A1'), g: placeAt(o.sq) });
+    expect([t.s.objs.find((x) => x.id === o.id)!.gone ?? false, paid(t, GAS)]).toEqual([true, 18]);
+  });
+  it(`sec.mire.hags-misleading-trail (11881, 1359): a Hero pulled to within 1" of the fake treasure has reached the end of the trail`, () => {
+    const t = go(HAG), g = obj(t, 'treasure').sq;
+    t.put('A1', freeSq(t, (q) => t.gap(q, g) === 2 && Math.abs(q - g) === 2)).ops('A2', [{ op: 'pull', to: '$x', d: 1, from: '$g' }], { x: t.id('A1'), g: placeAt(g) });
+    expect([obj(t, 'treasure').gone ?? false, foes(t, 'mon.bogling').length]).toEqual([true, 1]);
+  });
+  it(`sec.mire.ancient-crocodiles-hoard (11915): on every map the Nest stands at the edge of the Deep Water, and the Crocodile lies Hidden in it, Resting, within 3"`, () => {
+    for (const lvl of [1, 4]) everywhere(HOARD, (t, why) => {
+      const c = foes(t, 'mon.crocodile').find((u) => t.s.groups[u.group - 1].x?.sec === HOARD)!, w = t.s.map.w, l = list(t, 'hoard'), feet = [c.sq, c.sq + 1, c.sq + w, c.sq + w + 1];
+      expect([feet.every((q) => l.includes(q)), l.includes(obj(t, 'nest').sq), awake(t, c), c.cond.some((x) => x.c === 'hidden')], why).toEqual([true, false, false, true]);
+      expect(Math.min(...feet.map((q) => t.gap(q, 'nest'))), why).toBeLessThanOrEqual(3);
+      expect(Math.min(...l.map((q) => t.gap(q, 'nest'))), why).toBeLessThanOrEqual(1.5);
+    }, { lvl });
+  });
+  it(`sec.mire.ancient-crocodiles-hoard (11919): two activations by two Heroes are not two in a row, and 2.5" is not within 2"`, () => {
+    const t = go(HOARD), c = foes(t, 'mon.crocodile')[0], hunted = (): boolean => t.u(c.id).rules.some((r) => r.r === 'fx.sec-mire.hunted');
+    t.put('A1', 'nest').start('A1').end().put('A2', 'nest').start('A2').end();
+    expect(hunted()).toBe(false);
+    const u = go(HOARD), k = foes(u, 'mon.crocodile')[0];
+    u.put('A1', freeSq(u, (q) => u.gap(q, 'nest') === 2.5)).start('A1').end().round().start('A1').end();
+    expect(u.u(k.id).rules.some((r) => r.r === 'fx.sec-mire.hunted')).toBe(false);
+  });
+  it(`sec.mire.ancient-crocodiles-hoard (11916 to 11919): once the Crocodile has fallen the Nest is searched in safety, a failure may be tried again, and only one search pays`, () => {
+    const t = go(HOARD), c = foes(t, 'mon.crocodile')[0];
+    t.fell(c.name, 'A1'); const before = attacks(t, c.id).length;
+    nat(t, 'A1', 2).put('A1', 'nest').start('A1').act(t.way('nest', 'search'));
+    expect([paid(t, HOARD), obj(t, 'nest').gone ?? false]).toEqual([0, false]);
+    t.end().round(); nat(t, 'A1', 19).start('A1').say('wpn.').act(t.way('nest', 'search')).end();
+    expect([paid(t, HOARD), obj(t, 'nest').gone, attacks(t, c.id).length - before]).toEqual([24, true, 0]);
+  });
+  it(`sec.mire.ancient-crocodiles-hoard (11919): a Hero who walks into the Deep Water next to the Resting Crocodile is attacked at once, and a Monster is not`, () => {
+    const t = go(HOARD, {}, true), c = foes(t, 'mon.crocodile')[0], l = list(t, 'hoard');
+    const to = freeSq(t, (q) => l.includes(q) && t.gap(q, c.name) === 1) ?? freeSq(t, (q) => l.includes(q));
+    away(t, 'A2', c.name);
+    const m = beast(t, freeSq(t, (q) => !l.includes(q) && t.gap(q, to) > 3 && t.gap(q, to) < 9));
+    t.ops(m as never, [{ op: 'teleport', who: 'self', d: 12, to: '$p' }] as never, { p: placeAt(to) });
+    expect([t.s.units[m].sq, attacks(t, c.id).length]).toEqual([to, 0]);
+    t.set((s) => { s.units[m].at = 'gone'; });
+    away(t, 'A1', c.name).set((s) => { s.groups[c.group - 1].awake = false; }).ops('A1', [{ op: 'teleport', who: 'self', d: 40, to: '$p' }] as never, { p: placeAt(to) });
+    expect([t.u('A1').sq, awake(t, c), attacks(t, c.id).length > 0]).toEqual([to, true, t.gap('A1', c.name) <= 1.5]);
   });
 });

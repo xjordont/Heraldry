@@ -27,3 +27,9 @@
 - Chromium is at `/opt/pw-browsers/chromium`; Firefox and WebKit were installed with `npx playwright install firefox webkit` and `install-deps`.
 - `/mnt/project-files/` does not exist. Builds go to the private artifact.
 - Four cores: `HS_WORKERS` limits test workers during a fan-out.
+
+## 2026-12-26, 02:40 UTC: the page's size, and the rival at the table
+
+- The built page had grown to 15.8 MB, over the hard limit, because the engine and the content stood in it twice. `src/boot.ts` is now the one script for the page and for the rival's worker, packed as `#hs-code` and run as `#hs-run`: 12.95 MB.
+- The worker never opened the rules in WebKit (a worker of a page from disk may not read a Blob there), and `tools/smoke.ts` could not see it. `unpack` writes into the stream directly, and the smoke test now asks the worker to open the rules.
+- `src/game/rival.ts` seats the planner of `src/rival/`: four levels, six styles, and in some battles a second style, all from the plan's seed.

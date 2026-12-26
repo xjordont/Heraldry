@@ -468,7 +468,7 @@ describe('17-20: the Guardians, the Flood, the Prophecy, and the Rumbling', () =
     const row = y;
     set(t, 'A1', at(t, x - 1, row)).start('A1').dice([20, 18], [20, 17]).move(x + 1, row).free();
     expect(paid(t, FLOOD)).toBe(0);
-    t.end().round().start('A1').move(x + 4, row);
+    t.end().round().start('A1').move(x + 3, row).move(x + 4, row);
     expect(paid(t, FLOOD)).toBe(18);
   });
   it(`sec.undermarches.flooded-section-with-hidden-current (11546): a failure Pulls 1d4" toward the nearest hazard or edge, and that party finds no pouch`, () => {

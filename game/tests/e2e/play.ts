@@ -23,7 +23,7 @@ async function open(b: Browser, [width, height]: readonly [number, number]): Pro
   p.on('console', (m) => { if ((m.type() === 'error' || m.type() === 'warning') && !/execution of microtasks on this page was reordered/.test(m.text())) check(false, 'a message in the console', m.text()); });
   p.on('request', (r) => { if (!/^(file|blob|data):/.test(r.url())) check(false, 'a request to the network', r.url()); });
   p.setDefaultTimeout(20_000);
-  await p.goto(url); await p.waitForSelector('h1');
+  await p.goto(url); await p.waitForSelector('#hs-run', { state: 'attached' }); await p.waitForSelector('h1');
   return p;
 }
 /** Keeps time in the page, frame by frame: how long nothing at all could be done, and how long each Monster Phase played. */

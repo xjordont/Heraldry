@@ -4,11 +4,13 @@ import { load, scene, type Scene } from './kit.ts';
 import { C, table, type Table } from '../kit.ts';
 import { T } from '../../src/scenarios/data.ts';
 import { TAG } from '../../src/engine/types.ts';
+import { soundness } from '../../tools/invariants.ts';
 
 const C5 = 'scn.pale-city-5', C6 = 'scn.pale-city-6', MAG = 'mon.frost-bailiff-magistrate', MEPHIT = 'mon.ice-mephit', SUMMON = `${MAG}.summon-ice-mephit`, WALL = `${MAG}.wall-of-ice`;
 beforeAll(async () => {
   await load('scn-pale-city-3', 'monsters-basic', 'monsters-9');
   C.addRule('fx.audit.noice', 'fx.audit.noice', { name: 'No Ice', mods: [{ q: 'immune', v: 'ice' }] });
+  C.addRule('fx.audit.calm', 'fx.audit.calm', { name: 'Calm', mods: [{ q: 'noAttack' }, { q: 'noMove' }] });
   C.addRule('fx.audit.all', 'fx.audit.all', { name: 'All', mods: [{ q: 'resist', v: 'all' }] });
 });
 const plain = { plain: [0, 0, 0, 0] };
@@ -271,5 +273,151 @@ describe('the Ice Mephit', () => {
     const u = t.s.units.find((x) => x.key === MEPHIT)!;
     t.ops('B1', [{ op: 'damage', to: '$x', roll: '9', type: 'fire' }], { x: u.id });
     expect([t.s.units[u.id].at, t.coins(1)]).toEqual(['dead', 2]);
+  });
+});
+
+describe('the closer', () => {
+  const mephits = (t: Table) => t.s.units.filter((u) => u.key === MEPHIT && u.at === 'in');
+  const kill = (t: Table, id: number) => t.run((g) => { g.push('lose', { u: id, n: 99, src: -1 }); });
+  /** A whole activation of the Magistrate in a new round. */
+  const next = (t: Table) => { t.set((s) => { s.units[t.id('M')].used = {}; s.units[t.id('M')].acted = false; s.round++; }); t.start('M'); if (t.s.ask?.point === 'act') t.end(); };
+  const far = { ...plain, hp: 900 };
+  const recharge = (t: Table) => t.evs('roll').filter((e) => String(e.why ?? '').includes('Recharge')).length;
+
+  it('mon.frost-bailiff-magistrate.summon-ice-mephit (13780): Recharge 5-6, so a 4 leaves it spent and a 5 brings one', () => {
+    const t = court(['M...........A', '.............', '.............', '.............'], { M: { m: MAG, rules: ['fx.audit.calm'] }, A: far });
+    spend(t, WALL);
+    next(t);
+    expect([mephits(t).length, !!t.u('M').mon!.spent[SUMMON]]).toEqual([1, true]);
+    t.dice([6, 4, 'Recharge']); next(t);
+    expect([mephits(t).length, !!t.u('M').mon!.spent[SUMMON]]).toEqual([1, true]);
+    t.dice([6, 5, 'Recharge']); next(t);
+    expect([mephits(t).length, !!t.u('M').mon!.spent[SUMMON], t.left]).toEqual([2, true, 0]);
+  });
+  it('mon.frost-bailiff-magistrate.summon-ice-mephit (13780): only its own count, so with 4 Bodyguards and 3 of its own a fourth comes, and then no fifth and no Recharge die', () => {
+    const t = court(['M...........A', '.............', '.............', '.........bcde'], { M: { m: MAG }, A: far, b: { m: MEPHIT }, c: { m: MEPHIT }, d: { m: MEPHIT }, e: { m: MEPHIT } });
+    spend(t, WALL);
+    const own = () => mephits(t).filter((u) => u.group === t.s.units.at(-1)!.group).length, n = mephits(t).length;
+    for (let i = 0; i < 4; i++) { t.set((s) => { delete s.units[t.id('M')].mon!.spent[SUMMON]; }); next(t); }
+    expect([mephits(t).length - n, own()]).toEqual([4, 4]);
+    // Ready with 4 there: it stays ready round after round, and what is ready rolls nothing.
+    t.set((s) => { delete s.units[t.id('M')].mon!.spent[SUMMON]; });
+    const dice = recharge(t);
+    next(t); next(t);
+    expect([own(), !!t.u('M').mon!.spent[SUMMON], recharge(t) - dice]).toEqual([4, false, 0]);
+    // The death of a Bodyguard makes no room under the cap, and the death of one of its own does.
+    kill(t, t.id('b')); next(t);
+    expect([own(), !!t.u('M').mon!.spent[SUMMON]]).toEqual([4, false]);
+    kill(t, t.s.units.at(-1)!.id); next(t);
+    expect([own(), !!t.u('M').mon!.spent[SUMMON]]).toEqual([4, true]);
+  });
+  it('mon.frost-bailiff-magistrate.summon-ice-mephit (13780): six in the adventure, also when they fall one by one, and never a seventh', () => {
+    const t = court(['M...........A', '.............', '.............', '.............'], { M: { m: MAG }, A: far });
+    spend(t, WALL);
+    const seen: number[] = [];
+    for (let i = 0; i < 9; i++) {
+      t.set((s) => { delete s.units[t.id('M')].mon!.spent[SUMMON]; }); next(t);
+      seen.push(t.s.units.filter((u) => u.key === MEPHIT).length);
+      for (const u of mephits(t)) kill(t, u.id);
+    }
+    expect(seen).toEqual([1, 2, 3, 4, 5, 6, 6, 6, 6]);
+  });
+  it('mon.frost-bailiff-magistrate.summon-ice-mephit (13780, 7786): before the wall, in printed order, and it does not act in the Monster Phase that placed it (11035)', () => {
+    const t = court(['..............', '..............', 'M............A', '..............', '..............', '..............'], { M: { m: MAG }, A: far });
+    t.run((g) => { g.s.phase = 'monster'; g.push('activation', { u: t.id('M') }); });
+    const l = t.last.map((e) => e.t), m = mephits(t)[0];
+    expect(l.indexOf('reinforce')).toBeGreaterThanOrEqual(0);
+    expect(wallOf(t)).toBeTruthy();
+    expect(wallOf(t)!.cells).not.toContain(m.sq);
+    expect(m.acted).toBe(true);
+  });
+
+  it('scn.pale-city-6 (13760): the panel counts one item, whichever it is, and never two of one', () => {
+    for (const [first, second] of [['shard', 'staff'], ['staff', 'shard']]) {
+      const t = scene(C6, { size: 4 }).clear(), line = () => t.j.def.judge.progress!(t.j).filter((x) => x.of).map((x) => [x.label, x.n, x.of]);
+      expect(line()).toEqual([['The Magistrate is defeated', 0, 1], ['An item is extracted', 0, 1], ['Heroes extracted', 0, 2]]);
+      t.fell('magistrate', 'A1').use('A1', first);
+      // Carried is not extracted.
+      expect(line()[1]).toEqual(['An item is extracted', 0, 1]);
+      t.end().leave('A1');
+      expect(t.end_).toBeNull();
+      expect(line()).toEqual([['The Magistrate is defeated', 1, 1], ['An item is extracted', 1, 1], ['Heroes extracted', 1, 2]]);
+      t.use('A2', second).end().leave('A2');
+      expect(line()).toEqual([['The Magistrate is defeated', 1, 1], ['An item is extracted', 1, 1], ['Heroes extracted', 2, 2]]);
+      expect(t.end_).toMatchObject({ winner: 0 });
+    }
+    const u = scene(C6, { size: 4 }).clear().fell('magistrate', 'A1').use('A1', 'shard');
+    u.act(u.way('staff')).end().leave('A1');
+    expect(u.j.def.judge.progress!(u.j)[1]).toMatchObject({ n: 1, of: 1 });
+  });
+  it('scn.pale-city-6 (13745): the competitive panel counts for each party its own item alone', () => {
+    const t = scene(C6, { mode: 'pvpve', size: 2 }).clear();
+    t.set((s) => { s.scen.roles = ['Bounty Hunters', 'Shard Seekers']; });
+    const line = () => t.j.def.judge.progress!(t.j).filter((x) => x.label.includes('item')).map((x) => [x.label, x.n, x.side]);
+    t.fell('magistrate', 'A1').use('A1', 'shard').end().leave('A1');
+    expect(line()).toEqual([['Bounty Hunters: item extracted', 0, 0], ['Shard Seekers: item extracted', 0, 1]]);
+    t.use('A2', 'staff').end().leave('A2');
+    expect(line()).toEqual([['Bounty Hunters: item extracted', 1, 0], ['Shard Seekers: item extracted', 0, 1]]);
+  });
+  it('scn.pale-city-6 (13764, 13766, 13787, 13791): all ground is Slippery, 3 or 4 pillars and ice walls, a Chest in each side chamber, and deployment within 6" of opposite edges', () => {
+    for (let seed = 1; seed <= 6; seed++) for (const mode of ['pve', 'pvpve'] as const) {
+      const t = scene(C6, { seed, mode, size: 2, lvl: 4 }), m = t.s.map, w = m.w, f = (re: RegExp) => m.features.filter((x) => re.test(x.name));
+      expect([w, m.h]).toEqual([36, 36]);
+      expect(m.type.every((x, q) => x >= 2 || !!(m.tags[q] & TAG.slippery))).toBe(true);
+      const pillars = f(/^(Frozen pillar|Ice wall)$/i).length;
+      expect(pillars >= 3 && pillars <= 4).toBe(true);
+      const side = f(/^Side chamber$/i).map((x) => x.cells);
+      expect(side).toHaveLength(2);
+      const chests = t.s.objs.filter((o) => o.kind === 'chest');
+      expect(chests.map((o) => [o.x?.n, o.x?.mode])).toEqual([[1, 'dis'], [1, 'dis']]);
+      expect(side.map((c) => chests.filter((o) => c.includes(o.sq)).length)).toEqual([1, 1]);
+      const edge = (q: number) => [Math.floor(q / w), 35 - Math.floor(q / w), q % w, 35 - (q % w)];
+      const zones = t.s.scen.zone as string[], far = zones.map((z) => [0, 1, 2, 3].find((i) => t.cells(z).every((q) => edge(q)[i] < 6)));
+      expect(far.every((x) => x !== undefined)).toBe(true);
+      if (mode === 'pvpve') expect([[0, 1], [2, 3]]).toContainEqual([...far].sort());
+      for (const p of t.s.parties) for (const h of p?.heroes ?? []) expect(t.cells(zones[p!.side])).toContain(t.s.units[h].sq);
+      // Without other instructions the random Group rests, and the Magistrate's is Awake with 1 + 4/3 Bodyguards.
+      expect(t.s.groups.filter((g) => g.x?.rnd).every((g) => !g.awake)).toBe(true);
+      const own = t.s.groups[t.u('magistrate').group - 1];
+      expect([own.awake, own.units.length]).toEqual([true, 3]);
+    }
+  });
+  it('scn.pale-city-6 (13805): an empty-handed companion stays, also after an item is out, and the way out is any open square of any edge', () => {
+    const t = scene(C6, { mode: 'pvpve', size: 2 }).clear().fell('magistrate', 'A1').use('A1', 'staff').end();
+    expect(() => t.leave('A2')).toThrow(/no way out/);
+    const x = t.s.map.zones.x, w = 36;
+    expect(new Set(x)).toEqual(new Set([...Array(36 * 36).keys()].filter((q) => [q % w, Math.floor(q / w)].some((v) => v === 0 || v === 35) && t.s.map.type[q] < 2)));
+    t.leave('A1');
+    expect([t.u('A1').at, t.obj('staff').x?.out ? 1 : 0]).toEqual(['escaped', 1]);
+    expect(() => t.leave('A2')).toThrow(/no way out/);
+  });
+  it('scn.pale-city-6 (13766, 13807): a fallen bearer drops the item, and whoever carries it out then is counted, not who had it first', () => {
+    const t = scene(C6, { mode: 'pvpve', size: 2 }).clear();
+    t.set((s) => { s.scen.roles = ['Shard Seekers', 'Bounty Hunters']; });
+    t.fell('magistrate', 'B1').use('B1', 'shard').end().fell('B1', 'A1');
+    expect(t.obj('shard')).toMatchObject({ held: -1 });
+    t.use('A1', 'shard').end().leave('A1');
+    expect(t.end_).toBeNull();
+    t.round();
+    expect(t.end_).toMatchObject({ winner: 0 });
+  });
+  it('mon.frost-bailiff-magistrate.wall-of-ice (13781): its body stands in its own wall and is no fault, a Hero in that wall is one, and the wall goes at the end of the second round after', () => {
+    const t = court(['..............', '..............', 'M............A', '..............', '..............', '..............'], { M: { m: MAG }, A: far });
+    spend(t, SUMMON);
+    t.start('M').end();
+    const o = wallOf(t)!, inWall = () => soundness(t.s).filter((x) => x.includes('inside a wall')), was = t.u('A').sq;
+    expect(inWall()).toEqual([]);
+    const body = t.s.units.find((u) => u.x?.obj === o.id)!;
+    t.set((s) => { s.units[t.id('A')].sq = o.cells!.find((q) => q !== body.sq)!; });
+    expect(inWall()).toHaveLength(1);
+    t.set((s) => { s.units[t.id('A')].sq = was; });
+    t.round().round();
+    expect(wallOf(t)).toBeTruthy();
+    t.round();
+    expect(wallOf(t)).toBeUndefined();
+    expect(o.cells!.every((q) => t.s.map.type[q] === 0)).toBe(true);
+    // Once per adventure.
+    t.start('M');
+    expect(wallOf(t)).toBeUndefined();
   });
 });

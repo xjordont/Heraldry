@@ -1,24 +1,30 @@
 [
  {
   "id": "sec.undermarches.unstable-rock-bridge-hazard",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "sec.undermarches.unstable-rock-bridge-hazard (11445)",
    "sec.undermarches.unstable-rock-bridge-hazard (11447)",
-   "sec.undermarches.unstable-rock-bridge-hazard (11446)"
+   "sec.undermarches.unstable-rock-bridge-hazard (11446)",
+   "tests/scenario/audit-sec-undermarches.test.ts"
   ],
   "implementedBy": "sec-undermarches author",
-  "ruling": "A crumbling section is taken at random, and whoever stood on it is put on the nearest legal space, unhurt, since no depth is printed. The collapse is HP 0 or the last section; a collapse with no party's blow pays nobody. A Group rolls at most once in a round, when one of it gets from one side to the other."
+  "ruling": "A crumbling section is taken at random, and whoever stood on it is put on the nearest legal space, unhurt, since no depth is printed. The collapse is HP 0 or the last section; a collapse with no party's blow pays nobody. A Group rolls at most once in a round, when one of it gets from one side to the other.",
+  "auditedBy": "sec-undermarches auditor",
+  "auditedHash": "c28c616e86a233fe"
  },
  {
   "id": "sec.undermarches.luminous-crystal-geode-harvest",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "sec.undermarches.luminous-crystal-geode-harvest (11452)",
-   "sec.undermarches.luminous-crystal-geode-harvest (11451)"
+   "sec.undermarches.luminous-crystal-geode-harvest (11451)",
+   "tests/scenario/audit-sec-undermarches.test.ts"
   ],
   "implementedBy": "sec-undermarches author",
-  "ruling": "Only Heroes crack it, and each succeeds once. A failed Interact may be repeated. A party that holds every Shard of the depleted Geode sells them as the set for 5c at the end of the adventure; otherwise 1c each. A crushed Shard's light stays where it was crushed."
+  "ruling": "Only Heroes crack it, and each succeeds once. A failed Interact may be repeated. A party that holds every Shard of the depleted Geode sells them as the set for 5c at the end of the adventure; otherwise 1c each. A crushed Shard's light stays where it was crushed.",
+  "auditedBy": "sec-undermarches auditor",
+  "auditedHash": "d6f913194078b598"
  },
  {
   "id": "sec.undermarches.spider-ambush-ledge-and-eggs",
@@ -27,60 +33,77 @@
    "sec.undermarches.spider-ambush-ledge-and-eggs (11455, 11458)",
    "sec.undermarches.spider-ambush-ledge-and-eggs (11458)",
    "sec.undermarches.spider-ambush-ledge-and-eggs (11457)",
-   "sec.undermarches.spider-ambush-ledge-and-eggs (11456)"
+   "sec.undermarches.spider-ambush-ledge-and-eggs (11456)",
+   "tests/scenario/audit-sec-undermarches.test.ts"
   ],
   "implementedBy": "sec-undermarches author",
-  "ruling": "The ledge is 2 by 2 squares and 2 inches high. A brood comes on a step or a teleport within 2 inches."
+  "ruling": "The ledge is 2 by 2 squares and 2 inches high. A brood comes on a step or a teleport within 2 inches.",
+  "note": "Corrected by the auditor: a Hero who is pushed to within 2 inches triggers the sac too, and the rival wants a triggered sac, and an exit for its bearer. Open: terrain that a Core Scenario lays later (the Quake of scn.undermarches-3) can still cover a sac."
  },
  {
   "id": "sec.undermarches.subterranean-spring-of-vigour",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "sec.undermarches.subterranean-spring-of-vigour (11462)",
-   "sec.undermarches.subterranean-spring-of-vigour (11463)"
+   "sec.undermarches.subterranean-spring-of-vigour (11463)",
+   "tests/scenario/audit-sec-undermarches.test.ts"
   ],
   "implementedBy": "sec-undermarches author",
-  "ruling": "Only Heroes drink."
+  "ruling": "Only Heroes drink.",
+  "auditedBy": "sec-undermarches auditor",
+  "auditedHash": "61f21b98e6e16b09"
  },
  {
   "id": "sec.undermarches.cavern-fungus-grove-hazard-and-boon",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "sec.undermarches.cavern-fungus-grove-hazard-and-boon (11467, 11468)",
    "sec.undermarches.cavern-fungus-grove-hazard-and-boon (11468)",
-   "sec.undermarches.cavern-fungus-grove-hazard-and-boon (11469)"
+   "sec.undermarches.cavern-fungus-grove-hazard-and-boon (11469)",
+   "tests/scenario/audit-sec-undermarches.test.ts"
   ],
   "implementedBy": "sec-undermarches author",
-  "ruling": "The 1d4 goes to a Check and is declared before the roll (R-238)."
+  "ruling": "The 1d4 goes to a Check and is declared before the roll (R-238).",
+  "auditedBy": "sec-undermarches auditor",
+  "auditedHash": "40bde14b8840a4e6"
  },
  {
   "id": "sec.undermarches.lost-miners-final-stand",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "sec.undermarches.lost-miners-final-stand (11474)"
+   "sec.undermarches.lost-miners-final-stand (11474)",
+   "tests/scenario/audit-sec-undermarches.test.ts"
   ],
   "implementedBy": "sec-undermarches author",
-  "ruling": "The Unstable Wall is 2 by 2 squares of rock, chosen by the open square in front of it, since a wall square cannot be chosen."
+  "ruling": "The Unstable Wall is 2 by 2 squares of rock, chosen by the open square in front of it, since a wall square cannot be chosen.",
+  "auditedBy": "sec-undermarches auditor",
+  "auditedHash": "3784a02640148ebc"
  },
  {
   "id": "sec.undermarches.echoing-chasm-of-nightmares",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "sec.undermarches.echoing-chasm-of-nightmares (11479)",
-   "sec.undermarches.echoing-chasm-of-nightmares (11478)"
+   "sec.undermarches.echoing-chasm-of-nightmares (11478)",
+   "tests/scenario/audit-sec-undermarches.test.ts"
   ],
   "implementedBy": "sec-undermarches author",
-  "ruling": "An echo needs the sound or Explosion tag (R-235). Only the parties count echoes; a Monster's sound still asks its SPI Check."
+  "ruling": "An echo needs the sound or Explosion tag (R-235). Only the parties count echoes; a Monster's sound still asks its SPI Check.",
+  "auditedBy": "sec-undermarches auditor",
+  "auditedHash": "555b7e705c0404ba"
  },
  {
   "id": "sec.undermarches.kobold-scavenger-warren-exit",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "sec.undermarches.kobold-scavenger-warren-exit (11484)",
-   "sec.undermarches.kobold-scavenger-warren-exit (11483)"
+   "sec.undermarches.kobold-scavenger-warren-exit (11483)",
+   "tests/scenario/audit-sec-undermarches.test.ts"
   ],
   "implementedBy": "sec-undermarches author",
-  "ruling": "Unattended means no Hero beside it. Nobody is paid if no Kobold was defeated or placed. Kobolds are worth no CV."
+  "ruling": "Unattended means no Hero beside it. Nobody is paid if no Kobold was defeated or placed. Kobolds are worth no CV.",
+  "auditedBy": "sec-undermarches auditor",
+  "auditedHash": "5949b9314a2c9e23"
  },
  {
   "id": "sec.undermarches.ancient-cave-hazard-swinging-log",
@@ -88,20 +111,24 @@
   "tests": [
    "sec.undermarches.ancient-cave-hazard-swinging-log (11492)",
    "sec.undermarches.ancient-cave-hazard-swinging-log (11489, 11491)",
-   "sec.undermarches.ancient-cave-hazard-swinging-log (11490)"
+   "sec.undermarches.ancient-cave-hazard-swinging-log (11490)",
+   "tests/scenario/audit-sec-undermarches.test.ts"
   ],
   "implementedBy": "sec-undermarches author",
-  "ruling": "Behind the wire is the far side from whoever sets it off: the log sweeps the wire square and the two beyond it. Flyers pass over."
+  "ruling": "Behind the wire is the far side from whoever sets it off: the log sweeps the wire square and the two beyond it. The line is square to the wire. Flyers pass over.",
+  "note": "Corrected by the auditor: the log runs square to the wire, also for whoever comes at a slant; a push over the wire and a Large combatant count as crossing."
  },
  {
   "id": "sec.undermarches.predators-treasure-lure",
   "status": "tested",
   "tests": [
    "sec.undermarches.predators-treasure-lure (11497)",
-   "sec.undermarches.predators-treasure-lure (11496)"
+   "sec.undermarches.predators-treasure-lure (11496)",
+   "tests/scenario/audit-sec-undermarches.test.ts"
   ],
   "implementedBy": "sec-undermarches author",
-  "ruling": "Taking the Coins is Interact [1 AP]. The Monster is worth no CV: the printed Reward is the Chest."
+  "ruling": "Taking the Coins is Interact [1 AP]. The Monster is worth no CV: the printed Reward is the Chest.",
+  "note": "Corrected by the auditor: the STR Check is made only if a Cryptstrangler was placed."
  },
  {
   "id": "sec.undermarches.sulphur-pool-and-geyser",
@@ -109,58 +136,71 @@
   "tests": [
    "sec.undermarches.sulphur-pool-and-geyser (11500)",
    "sec.undermarches.sulphur-pool-and-geyser (11504)",
-   "sec.undermarches.sulphur-pool-and-geyser (11505)"
+   "sec.undermarches.sulphur-pool-and-geyser (11505)",
+   "tests/scenario/audit-sec-undermarches.test.ts"
   ],
   "implementedBy": "sec-undermarches author",
-  "ruling": "The vent is one square of the pool, chosen at random, and the Line starts there."
+  "ruling": "The vent is one square of the pool, chosen at random, and the Line starts there.",
+  "note": "Corrected by the auditor: the rival no longer wants a vent that is capped."
  },
  {
   "id": "sec.undermarches.predators-glowing-lure",
   "status": "tested",
   "tests": [
-   "sec.undermarches.predators-glowing-lure (11510)"
+   "sec.undermarches.predators-glowing-lure (11510)",
+   "tests/scenario/audit-sec-undermarches.test.ts"
   ],
   "implementedBy": "sec-undermarches author",
-  "ruling": "Interact is 1 AP. The Pearl is paid as Coins to the party that defeats the Lurker."
+  "ruling": "Interact is 1 AP. The Pearl is paid as Coins to the party that defeats the Lurker.",
+  "note": "Corrected by the auditor: the dark pool is laid where the cavern has no water; a push or a teleport to within 1 inch counts."
  },
  {
   "id": "sec.undermarches.deep-elf-ritual-remnants",
   "status": "tested",
   "tests": [
    "sec.undermarches.deep-elf-ritual-remnants (11515)",
-   "sec.undermarches.deep-elf-ritual-remnants (11516)"
+   "sec.undermarches.deep-elf-ritual-remnants (11516)",
+   "tests/scenario/audit-sec-undermarches.test.ts"
   ],
   "implementedBy": "sec-undermarches author",
-  "ruling": "The Codex prints no necrotic or Darkness Power, so it speaks for Powers whose damage is made necrotic or whose text names them."
+  "ruling": "The Codex prints no necrotic or Darkness Power, so it speaks for Powers whose damage is made necrotic or whose text names them.",
+  "note": "Corrected by the auditor: the longer duration fell to a later Power when the first one failed to be cast, and lengthened conditions from other Sources."
  },
  {
   "id": "sec.undermarches.unstable-guano-platform",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "sec.undermarches.unstable-guano-platform (11521)"
+   "sec.undermarches.unstable-guano-platform (11521)",
+   "tests/scenario/audit-sec-undermarches.test.ts"
   ],
   "implementedBy": "sec-undermarches author",
-  "ruling": "Flying combatants are not on it. It drops 2 inches and can be climbed out of."
+  "ruling": "Flying combatants are not on it. It drops 2 inches and can be climbed out of.",
+  "auditedBy": "sec-undermarches auditor",
+  "auditedHash": "f2b086b1e1d2f7c7"
  },
  {
   "id": "sec.undermarches.chasm-echoes-of-warning",
   "status": "tested",
   "tests": [
    "sec.undermarches.chasm-echoes-of-warning (11525, 11527)",
-   "sec.undermarches.chasm-echoes-of-warning (11525)"
+   "sec.undermarches.chasm-echoes-of-warning (11525)",
+   "tests/scenario/audit-sec-undermarches.test.ts"
   ],
   "implementedBy": "sec-undermarches author",
-  "ruling": "R-221. Once for both parties together."
+  "ruling": "R-221. Once for both parties together.",
+  "note": "Corrected by the auditor: the rival no longer wants a chasm that has answered."
  },
  {
   "id": "sec.undermarches.the-lodestone-anomaly",
   "status": "tested",
   "tests": [
    "sec.undermarches.the-lodestone-anomaly (11531)",
-   "sec.undermarches.the-lodestone-anomaly (11533, 11534)"
+   "sec.undermarches.the-lodestone-anomaly (11533, 11534)",
+   "tests/scenario/audit-sec-undermarches.test.ts"
   ],
   "implementedBy": "sec-undermarches author",
-  "ruling": "Held on becoming adjacent, and again at a round start while adjacent."
+  "ruling": "Held on becoming adjacent, and again at a round start while adjacent.",
+  "note": "Corrected by the auditor: the Aura stops at Blocking Terrain (2.7.3), who has no AP is not held, and the end of the field frees nobody from another Source's Immobilized."
  },
  {
   "id": "sec.undermarches.dormant-ember-guardians",
@@ -168,37 +208,46 @@
   "tests": [
    "sec.undermarches.dormant-ember-guardians (11537)",
    "sec.undermarches.dormant-ember-guardians (11540)",
-   "sec.undermarches.dormant-ember-guardians (11539)"
+   "sec.undermarches.dormant-ember-guardians (11539)",
+   "tests/scenario/audit-sec-undermarches.test.ts"
   ],
   "implementedBy": "sec-undermarches author",
-  "ruling": "They wake by Interact, an Explosion, or an effect tagged stone or tremor within 6 inches; damage alone does not wake them."
+  "ruling": "They wake by Interact, an Explosion, or an effect tagged stone or tremor within 6 inches; damage alone does not wake them.",
+  "note": "Corrected by the auditor: stone or earth terrain that is laid, broken, or brought down within 6 inches, by the scenario or by another rule, wakes the Guardians at the next moment that is looked at (without a Primary Target, since nobody caused it), and the rival fights them once awake."
  },
  {
   "id": "sec.undermarches.flooded-section-with-hidden-current",
   "status": "tested",
   "tests": [
    "sec.undermarches.flooded-section-with-hidden-current (11545)",
-   "sec.undermarches.flooded-section-with-hidden-current (11546)"
+   "sec.undermarches.flooded-section-with-hidden-current (11546)",
+   "tests/scenario/audit-sec-undermarches.test.ts"
   ],
   "implementedBy": "sec-undermarches author",
-  "ruling": "The tunnel is 4 by 2 squares. The first party with a Hero who gets through from one end to the other, with no failed Check in that party, finds the pouch. R-231 for the hazard."
+  "ruling": "The tunnel is 4 by 2 squares between two walls. The first party with a Hero who gets through from one end to the other, with no failed Check in that party, finds the pouch. R-231 for the hazard.",
+  "note": "Corrected by the auditor: the tunnel has walls on both sides, and only a passage from one end to the other counts."
  },
  {
   "id": "sec.undermarches.geode-of-minor-prophecy",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "sec.undermarches.geode-of-minor-prophecy (11551)"
+   "sec.undermarches.geode-of-minor-prophecy (11551)",
+   "tests/scenario/audit-sec-undermarches.test.ts"
   ],
-  "implementedBy": "sec-undermarches author"
+  "implementedBy": "sec-undermarches author",
+  "auditedBy": "sec-undermarches auditor",
+  "auditedHash": "94a62257b25a3a26"
  },
  {
   "id": "sec.undermarches.rumbling-forewarning-of-collapse",
   "status": "tested",
   "tests": [
    "sec.undermarches.rumbling-forewarning-of-collapse (11555, 11556)",
-   "sec.undermarches.rumbling-forewarning-of-collapse (11555)"
+   "sec.undermarches.rumbling-forewarning-of-collapse (11555)",
+   "tests/scenario/audit-sec-undermarches.test.ts"
   ],
   "implementedBy": "sec-undermarches author",
-  "ruling": "The margin is the total less 12. A tie between parties is a new roll-off."
+  "ruling": "The margin is the total less 12. A tie between parties is a new roll-off. The random Hero is drawn at the end of Round 2, and the area is centred on their position when it collapses.",
+  "note": "Corrected by the auditor: without a success, the collapse comes down where the random Hero stands in Round 3, and the marked area is visible."
  }
 ]

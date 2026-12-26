@@ -29,7 +29,7 @@ const calm = picker(1);
 
 class Search {
   readonly s: State; readonly q: Ask; readonly side: Side; readonly k: Skill; readonly seed: number;
-  /** Work: each position that has been judged (an activation planned from one, or one scored at the end), and a tenth of that for each answer on the way. A larger map makes each dearer, so that a question takes about as long there. */
+  /** Work: each position that has been judged (an activation planned from one, or one scored at the end), a fifth of that for each answer on the way, and more for one that runs through the Monster Phase. A larger map makes each dearer, so that a question takes about as long there. */
   nodes = 0; private readonly dear: number;
   private worlds: State[] = [];
   constructor(s: State, q: Ask, k: Skill, seed: number) { this.s = s; this.q = q; this.side = q.side; this.k = k; this.seed = seed; this.dear = Math.max(1, 0.85 + (0.15 * s.map.w * s.map.h) / 576); }
@@ -52,7 +52,7 @@ class Search {
     return d;
   }
   /** One answer on a copy that is ours. */
-  private go(t: State, d: Decision): void { this.nodes += this.dear * 0.1; advance(t, d); }
+  private go(t: State, d: Decision): void { const r = t.round; advance(t, d); this.nodes += this.dear * (t.round > r ? 1.7 : 0.2); }
   /** Takes the steps of a plan, with whatever is asked in between answered by habit. A step that has become impossible ends it. */
   private walk(t: State, acts: readonly Decision[], me: Uid): void {
     for (const d of acts) {

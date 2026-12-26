@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { gzipSync } from 'node:zlib';
 
 const root = join(import.meta.dirname, '..');
 const dev = process.argv.includes('--dev');
@@ -35,11 +36,14 @@ async function bundle(entry: string): Promise<string> {
 const safeScript = (s: string): string => s.replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\!--');
 const read = (p: string): string => (existsSync(join(root, p)) ? readFileSync(join(root, p), 'utf8') : '');
 
-const worker = existsSync(join(root, 'src/worker/main.ts')) ? await bundle('src/worker/main.ts') : '';
-const main = await bundle('src/ui/main.tsx');
+// One script for the page and for the rival's worker, packed like the rules data. The small script below unpacks it and runs it as #hs-run, and
+// src/worker/client.ts starts the worker from the text of #hs-run.
+const main = await bundle('src/boot.ts');
+const code = gzipSync(safeScript(main), { level: 9 }).toString('base64');
+const START = `(async()=>{try{const b=Uint8Array.from(atob(document.getElementById('hs-code').textContent),c=>c.charCodeAt(0));const t=await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).text();const s=document.createElement('script');s.id='hs-run';s.textContent=t;document.body.append(s)}catch(e){console.error(e);document.getElementById('app').append('This browser is too old for the game. It needs Safari 17.4, or a current Chrome, Edge, or Firefox.')}})()`;
 const css = read('src/ui/style.css') + read('.cache/fonts.css');
 const payloads: string[] = [];
-const sizes: Record<string, number> = { code: main.length, worker: worker.length, css: css.length };
+const sizes: Record<string, number> = { code: code.length, unpacked: main.length, css: css.length };
 for (const [id, file] of [['hs-data', '.cache/data.b64'], ['hs-codex', '.cache/codex.b64'], ['hs-art', '.cache/art.b64']]) {
   const t = read(file);
   if (!t) continue;
@@ -58,8 +62,8 @@ const html = `<!DOCTYPE html>
 </head>
 <body>
 <div id="app">${read('src/ui/shell.html').trim()}</div>
-${worker ? `<script type="text/plain" id="hs-worker">${safeScript(worker)}</script>` : ''}
-<script>${safeScript(main)}</script>
+<script type="text/plain" id="hs-code">${code}</script>
+<script>${START}</script>
 ${payloads.join('\n')}
 </body>
 </html>

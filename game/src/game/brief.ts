@@ -9,7 +9,7 @@ import type { Briefing } from '../ui/session.ts';
 import { squareName } from '../ui/log.ts';
 import type { Deed } from './deeds.ts';
 import { profileOf, type Plan, type RivalLevel } from './plan.ts';
-import { styled, STYLED } from './rival.ts';
+import { styled, STYLED, wayOf } from './rival.ts';
 
 type Block = { label: string; text: string; line: number };
 type Printed = { id: string; name: string; blocks: Block[]; monsters?: unknown[]; size?: [number, number]; solo?: { text?: string; clock?: string } };
@@ -134,9 +134,11 @@ function report(s: State, plan: Plan, deeds: readonly Deed[]): NonNullable<Brief
   const purse = sums.size ? ` Their ${o.coins[1]}c: ${list([...sums].map(([k, x]) => `${x.n}c for ${x.cv ? `${x.q} × ${k} defeated` : k}`))}.` : '';
   return { grade, lines, coins: [...by].map(([why, n]) => ({ n, why: why.startsWith('cv:') ? `${many.get(why)} × ${why.slice(3)}, defeated` : why })), ...(pve ? {} : { theirs: [...sums].map(([k, x]) => ({ n: x.n, why: x.cv ? `${x.q} × ${k}, defeated` : k })), rival: `${rivalDid(s, plan, theirs, tells && o.winner === 1 ? [] : took1(theirs), fell(theirs))}${purse}` }) };
 }
+/** The second manner of a rival that has one. */
+const streak = (plan: Plan): string => { const w = STYLED ? wayOf(plan)?.second : undefined; return w ? ` They had a streak of the **${STYLE[w].name}** as well.` : ''; };
 function rivalDid(s: State, plan: Plan, l: Deed[], out: string[], fell: string[]): string {
   const nm = (u: number | undefined): string => (u !== undefined && u >= 0 ? s.units[u]?.name ?? 'Someone' : 'Someone'), say: string[] = [], r = plan.rival, taken = l.filter((d) => d.k === 'took'), slew = l.filter((d) => d.k === 'slew');
-  if (r && plan.scenario !== 'scn.learn-1') say.push(!styled(plan) ? `They played at the level of a ${LEVEL[r.level]}.` : `${STYLED ? 'They played as' : 'Their party was built to play as'} **${STYLE[r.style].name}**, ${LEVEL[r.level]}. ${STYLE[r.style].does}`);
+  if (r && plan.scenario !== 'scn.learn-1') say.push(!styled(plan) ? `They played at the level of a ${LEVEL[r.level]}.` : `${STYLED ? 'They played as' : 'Their party was built to play as'} **${STYLE[r.style].name}**, ${LEVEL[r.level]}. ${STYLE[r.style].does}${streak(plan)}`);
   if (taken.length) say.push(`${nm(taken[0].u)} picked up the ${taken[0].name}${inRound(taken[0].r)}${taken.length > 1 ? `, the first of ${taken.length} times that they picked something up` : ''}.`);
   if (out.length) say.push(`${list(out)}.`);
   if (slew.length) say.push(`They defeated ${slew.length} ${slew.length === 1 ? 'Monster' : 'Monsters'}.`);

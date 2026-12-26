@@ -1,6 +1,5 @@
 // The rival, seen by somebody who did not write it (section 10 of the brief): it learns nothing hidden, answers the question that was asked and not one
 // that looks like it, depends on nothing that came before, and does nothing that a person at the table would laugh at.
-// The tests marked `it.fails` show mistakes that are still open. Whoever corrects one turns it into a plain `it`.
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -70,7 +69,7 @@ describe('audit rival: the same question, the same answer', () => {
     }
   });
   // look.ts, dangers(): the key of the kept answers holds the square and the HP of the others, and not that one of them is Hidden now, which `far` and `up` ask about.
-  it.fails('the danger of a square counts an ally who has hidden since, and not the ally of the last question', () => {
+  it('the danger of a square counts an ally who has hidden since, and not the ally of the last question', () => {
     const t = table({ rows: ['M....B.................', '........A...............'], who: { A: hero(SWORD), B: hero(SWORD), M: { m: 'mon.basic.bandit' } }, profile: 'basic' } as never), s = cloneState(t.s), A = t.id('A');
     const all = (x: State): number => look(x, 0).danger(x.units[A], x.units[A].sq).all;
     all(s);
@@ -79,7 +78,7 @@ describe('audit rival: the same question, the same answer', () => {
     expect(all(x)).toBeCloseTo(all(structuredClone(x)), 9);
   });
   // client.ts, same(): the key of a question holds squares, HP, and AP, and neither what is asked nor conditions, NRG, Luck, and coins. After an undo the number of the question is the same again.
-  it.fails('after an undo it answers what the player does now, and not what they did before', { timeout: 120_000 }, async () => {
+  it('after an undo it answers what the player does now, and not what they did before', { timeout: 120_000 }, async () => {
     const b = brain({});
     let twins = 0, stale = 0;
     try {
@@ -122,7 +121,7 @@ describe('audit rival: play that a person would notice', () => {
     for (const level of NAMES) expect(answers(p, level, 8)).toEqual(Array(8).fill(null));
   });
   // It hides from nobody: the rivals are down, no Monster is awake, three rounds are left, and 12 coins lie at its feet.
-  it.fails('with the field to itself, it takes the Strongbox or walks up to it, and does not hide beside it', () => {
+  it('with the field to itself, it takes the Strongbox or walks up to it, and does not hide beside it', () => {
     const p: Puzzle = { name: 'alone', rows: [ROW, '......1A................', ...Array(9).fill(ROW)].map((r, y) => (y === 10 ? '......................B.' : r)), who: { A: hero(SWORD), B: foe(SWORD, { hp: 0, ap: 0, acted: true }) }, round: 3, coins: [4, 2], loot: { 1: { name: 'Strongbox', cv: 12 } }, ask: 'A', want: { k: ['interact', 'move', 'shift'] } };
     expect(answers(p, 'warlord', 6)).toEqual(Array(6).fill(null));
   });
@@ -131,7 +130,7 @@ describe('audit rival: play that a person would notice', () => {
     for (const f of readdirSync(dir)) expect(readFileSync(join(dir, f), 'utf8').match(/['"`](pow|tal|wpn|shd|arm|mon|scn|sec|cls|anc|bg|gen|scr|psn|pot|itm|gear|hero|variant)\.[a-z][^'"`]*/g) ?? [], f).toEqual([]);
   });
   // score.ts: a chest that is still shut and near counts as much as the coins that come out of it, so the games that are played out see nothing in opening it.
-  it.fails('Warlord opens the chest that it has walked up to with its last AP, and does not walk away again', { timeout: 300_000 }, () => {
+  it('Warlord opens the chest that it has walked up to with its last AP, and does not walk away again', { timeout: 300_000 }, () => {
     let s = newGame(db, { seed: 9301, scenario: 'scn.greenmark-1', size: 2 }, picker(9301)).state, n = 0, there = 0;
     const left: string[] = [];
     while (!s.over && s.round < 4) {

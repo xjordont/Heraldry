@@ -2,10 +2,12 @@
 import { OPS as FRAMES, take, type G } from '../engine/core.ts';
 import type { ECtx } from '../engine/expr.ts';
 import type { Ctx } from '../engine/flow.ts';
-import { lineCells } from '../engine/geom.ts';
+import { lineCells, nearestPlaces } from '../engine/geom.ts';
 import { controls } from '../engine/object.ts';
-import { touch } from '../engine/query.ts';
-import { view, zoneCells } from '../engine/space.ts';
+import { sqName } from '../engine/ops.ts';
+import { best, touch } from '../engine/query.ts';
+import { placeAt } from '../engine/custom.ts';
+import { G2, occ, view, zoneCells } from '../engine/space.ts';
 import type { Frame, Side, Sq, Uid } from '../engine/types.ts';
 import type { J } from './judge.ts';
 import type { Goal, ScenarioFile } from './types.ts';
@@ -29,9 +31,13 @@ const leaving = (j: J, side: Side, worth: number): Goal[] => j.heroes(side).filt
 
 /* ------------------------------------------------------------ the Brazier */
 
-/** 13940 says "any one d20 roll", and an Injuries Roll is one, though no Check (1781). The engine asks nothing there, so the question comes around its handler, before the die. */
-const BOON = `${FX}.boon`, roll = FRAMES.injury;
-FRAMES.injury = (g, f) => {
+/**
+ * 13940 says "any one d20 roll", and an Injuries Roll is one, though no Check (1781). The engine asks nothing there, so the question comes around its handler, before the die.
+ * Others wrap the same handler to offer a reroll, and they roll first (11319, 15313). So whoever holds the token puts this question outside them when they fall (`sd2First`).
+ */
+const BOON = `${FX}.boon`;
+type Handler = typeof FRAMES.injury;
+const boonFirst = (roll: Handler): Handler => (g, f) => {
   const u = g.s.units[f.v.u as number], key = `adventure:${BOON}`;
   if (f.v.boon === undefined) {
     if (f.step !== 0 || f.v.bell !== undefined || u.side === 2 || u.used[key] || !u.rules.some((x) => x.r === BOON)) return roll(g, f);
@@ -42,11 +48,13 @@ FRAMES.injury = (g, f) => {
   f.v.boon = 0;
   if ((take(f) as string[] | undefined)?.[0] !== 'yes') return roll(g, f);
   u.used[key] = 1;
-  const own = g.d;
-  let used = false;
-  g.d = (...x: Parameters<G['d']>) => { if (used) return own.apply(g, x); used = true; return 20; };
+  // "Treat the roll as a natural 20": a rule that has a high d20 rolled again (14594) does not take it away, as with a Check.
+  const own = g.d, top = best(g.s, 'rerollHigh', u.id, 'min');
+  let left = top !== null && top <= 20 ? 2 : 1;
+  g.d = (...x: Parameters<G['d']>) => (left-- > 0 ? 20 : own.apply(g, x));
   try { return roll(g, f); } finally { delete (g as { d?: unknown }).d; }
 };
+let outer = (FRAMES.injury = boonFirst(FRAMES.injury));
 
 const claimed = (j: J): Side | -1 => (j.n('claimed') - 1) as Side | -1;
 const found = (j: J): number => j.objs('locus').filter((o) => o.x?.found).length;
@@ -172,12 +180,26 @@ export default {
       touch(s);
       return g.pop({ names: { n } });
     },
+    /** 11037: the nearest legal space to the searching Hero, whose own square is taken. Among equals the searching player chooses, as beside the Hero. */
+    sd2Spot(g: G, f: Frame) {
+      const s = g.s, c = f.v.c as Ctx, u = s.units[c.self];
+      if (f.step === 1) return g.pop({ names: { spot: placeAt(Number((take(f) as string[])[0])) } });
+      const l = nearestPlaces(G2(s), occ(s), 1, { sq: u.sq, sz: u.sz });
+      if (l.length < 2 || u.side === 2) return g.pop({ names: { spot: placeAt(l[0] ?? u.sq) } });
+      f.step = 1;
+      return g.ask(u.side, 'square', u.id, 'Where does the Lost Brazier lie?', l.map((q) => ({ id: String(q), label: sqName(s.map.w, q), sq: q })), { ent: c.ent });
+    },
     /** 13921: the Locus of the Guardian that is being placed, also of one that found no room at first. */
     sd2Home(g: G) {
       const s = g.s, [home, ...rest] = (s.scen.homes ?? []) as number[];
       s.scen.homes = rest;
       touch(s);
       return g.pop({ names: { home: home ?? -1 } });
+    },
+    /** 13940: "before making" the roll, so ahead of every rule that rolls and then offers a reroll. */
+    sd2First(g: G) {
+      if (FRAMES.injury !== outer) outer = FRAMES.injury = boonFirst(FRAMES.injury);
+      return g.pop();
     },
     /** 13940. */
     sd2Claim(g: G, f: Frame) {
@@ -241,7 +263,7 @@ export default {
           { op: 'if', if: "n('n') == 3", then: [
             { op: 'pickSquare', from: { t: 'square', range: 'melee' }, as: 'spot', title: 'Where does the Lost Brazier lie?' },
             // 11037: with every square beside the Hero taken, the nearest legal one.
-            { op: 'if', if: "at($spot) < 0", then: [{ op: 'set', key: 'spot', v: 'at(self)' }] },
+            { op: 'if', if: "at($spot) < 0", then: [{ op: 'custom', fn: 'sd2Spot' }] },
             { op: 'object', how: 'place', at: '$spot', kind: 'objective', key: 'brazier', name: 'Lost Brazier', carry: true, pass: true, x: { primary: 1 } },
           ] },
         ] },
@@ -262,6 +284,6 @@ export default {
           fail: [{ op: 'damage', to: 'self + any(self, 2)', roll: '1d8', type: 'fire', sep: false }] },
       ] }],
     },
-    [BOON]: { name: "Cinder Lord's Boon", mods: [{ q: 'checkNat', v: 20, may: "Spend the Cinder Lord's Boon", once: 'adventure' }] },
+    [BOON]: { name: "Cinder Lord's Boon", mods: [{ q: 'checkNat', v: 20, may: "Spend the Cinder Lord's Boon", once: 'adventure' }], on: [{ at: 'zeroAfter', do: [{ op: 'custom', fn: 'sd2First' }] }] },
   },
 } satisfies ScenarioFile;

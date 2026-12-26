@@ -32,6 +32,7 @@ import { register, SCN } from '../../src/scenarios/registry.ts';
 import type { ScenarioDef, ScenarioFile, SecondaryDef } from '../../src/scenarios/types.ts';
 import { printed } from '../../src/setup/heroes.ts';
 import { load, scene, type Scene } from '../scenario/kit.ts';
+import { soundness } from '../../tools/invariants.ts';
 import { CAUSE, TAG, type Ask, type CauseName, type NatAttack, type Op, type PowerSpec, type RuleSpec, type State } from '../../src/engine/types.ts';
 
 const ID = 'fx.voc-extra.';
@@ -1859,5 +1860,32 @@ describe('a choice of a rule that nobody holds', () => {
     t.set((s) => { s.units[t.id('H')].kind = 'hireling'; s.units[t.id('P')].kind = 'companion'; });
     const who = (w: 'hero' | 'monster' | 'any'): number[] => unitChoices(t.s, undefined, { t: 'unit', who: w, range: 'global' } as never, ctx({}) as never);
     expect([who('hero'), who('monster'), who('any').length]).toEqual([[t.id('A')], [t.id('M')], 4]);
+  });
+});
+
+describe('an object that is a wall and has HP', () => {
+  const MAG = 'mon.frost-bailiff-magistrate';
+  beforeAll(async () => { await load('scn-pale-city-3', 'monsters-basic', 'monsters-9'); });
+  const walled = (): Table => {
+    const rows = ['............', '.M........A.', '............', '............', '............', '............', '............'];
+    const t = table({ rows, who: { M: { m: MAG }, A: { plain: [0, 0, 0, 0] } } });
+    t.set((s) => { s.units[t.id('M')].mon!.spent[`${MAG}.summon-ice-mephit`] = true; });
+    return t.start('M').end();
+  };
+  const inWall = (t: Table): string[] => soundness(t.s).filter((x) => x.includes('inside a wall'));
+  // 13781: "It is Blocking Terrain, with HP 15 and AV 2. Attacks and damaging Powers may target it"
+  it('mon.frost-bailiff-magistrate.wall-of-ice (13781): its body stands in its own Blocking Terrain, and that is no fault', () => {
+    const t = walled(), o = t.s.objs.find((x) => x.key === 'icewall')!, g = grid(t.s);
+    expect([o.cells!.length, o.body!.every((i) => g.type[t.s.units[i].sq] === 3 && t.s.units[i].hp === 15)]).toEqual([6, true]);
+    expect(inWall(t)).toEqual([]);
+  });
+  it('mon.frost-bailiff-magistrate.wall-of-ice (13781): a combatant in it is a fault still, and so is the body of another object', () => {
+    const t = walled(), o = t.s.objs.find((x) => x.key === 'icewall')!, name = t.u('A').name;
+    t.set((s) => { s.units[t.id('A')].sq = o.cells![0]; });
+    expect(inWall(t)).toEqual([`${name} stands inside a wall`]);
+    // The same body, when the wall under it belongs to something else.
+    const r = walled(), w = r.s.objs.find((x) => x.key === 'icewall')!;
+    r.set((s) => { s.patches = s.patches.map((p) => (p.obj === w.id ? { ...p, obj: undefined } : p)); });
+    expect(inWall(r)).toHaveLength(w.body!.length);
   });
 });

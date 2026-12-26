@@ -218,8 +218,6 @@ export default {
     pc6Walled(g: G, f) {
       const s = g.s, u = s.units[(f.v.c as Ctx).self];
       (u.x ??= {}).walled = 1;
-      // The body that takes the damage stands in the wall's own Blocking Terrain, and is meant to.
-      for (const o of s.objs) if (o.key === 'icewall' && !o.gone) for (const i of o.body ?? []) (s.units[i].x ??= {}).phased = 1;
       touch(s);
       return g.pop();
     },
