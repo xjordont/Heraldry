@@ -40,7 +40,7 @@ const MODES: Mode[] = ['pve', 'pvpve'], SIZES = [1, 2, 3, 4];
 const rich = (bot: string, lvl: number, coins: number): Hand => ({ bot, lvl, coins, bold: true });
 const STRONG: Hand[] = [rich('scripted', 5, 6000), rich('captain', 4, 40000), rich('scripted', 4, 20000), rich('scripted', 8, 6000), rich('captain', 8, 40000), rich('scripted', 2, 20000), rich('captain', 5, 40000), rich('scripted', 10, 40000), rich('scripted', 5, 40000), rich('scripted', 4, 40000)];
 /** How often a strong party tries. */
-const TRIES = 120;
+const TRIES = 240;
 const POOR: Hand[] = [{ bot: 'beginner', lvl: 1 }, { bot: 'random', lvl: 1 }];
 const LEVELS = [3, 5, 2, 7, 4, 1, 6, 8];
 const hash = (t: string): number => { let a = 0x811c9dc5; for (let i = 0; i < t.length; i++) a = Math.imul(a ^ t.charCodeAt(i), 0x01000193); return ((a >>> 0) % 0x3fffffff) + 1; };
@@ -92,7 +92,7 @@ export function next(c: Cell, all: readonly Row[], db: Db, plain = 2): Plan | nu
     return (no.includes('major') || no.includes('costly')) && strong < TRIES ? { ...fill('strong', STRONG[strong % STRONG.length]), size: 2 + (strong % 3) } : null;
   }
   if (no.includes('plain')) return fill('plain', plainHand);
-  if (c.mode === 'pvpve') return no.includes('win') ? (strong < 24 ? fill('strong', STRONG[strong % STRONG.length], POOR[0]) : null) : strong < 24 ? fill('strong', POOR[0], STRONG[strong % STRONG.length]) : null;
+  if (c.mode === 'pvpve') return no.includes('win') ? (strong < 60 ? fill('strong', STRONG[strong % STRONG.length], POOR[0]) : null) : strong < 60 ? fill('strong', POOR[0], STRONG[strong % STRONG.length]) : null;
   if (no.includes('win')) return strong < TRIES ? fill('strong', STRONG[strong % STRONG.length]) : null;
   return poor < 4 ? fill('poor', POOR[poor % 2]) : null;
 }
@@ -184,7 +184,7 @@ export function table(all: Row[]): Line[] {
     const win = n((r) => r.winner === 0), draw = mode === 'pve' ? 0 : n((r) => r.winner === -1), loss = p.length - win - draw;
     if (p.length) {
       // A win for either party is the same thing in competitive play: there only draws are an outlier.
-      if (mode === 'pve') { if (!win) { const s = l.filter((r) => r.how === 'strong' && r.winner === 0); notes.push(s.length ? `never won by plain parties; won by ${[...new Set(s.map((r) => `${r.hands[0].bold ? 'a bold ' : ''}${r.hands[0].bot} at Level ${r.hands[0].lvl}`))].slice(0, 2).join(' and ')}` : 'NEVER WON'); } else if (!loss) notes.push('never lost by plain parties'); else if (win > 0.9 * p.length) notes.push('won over 90%'); }
+      if (mode === 'pve') { if (!win) { const s = l.filter((r) => r.how === 'strong' && r.winner === 0); notes.push(s.length ? `never won by plain parties; won by ${[...new Set(s.map((r) => `${r.hands[0].bold ? 'a bold ' : ''}${r.hands[0].bot} at Level ${r.hands[0].lvl}${r.hands[0].coins ? ` with ${r.hands[0].coins} coins each` : ''}`))].slice(0, 2).join(' and ')}` : 'NEVER WON'); } else if (!loss) notes.push('never lost by plain parties'); else if (win > 0.9 * p.length) notes.push('won over 90%'); }
       else if (draw > 0.5 * p.length) notes.push('mostly draws');
     }
     return { scenario, mode, plain: p.length, win, draw, loss, rounds: median(p.map((r) => r.rounds)), of: SCN.scenarios.get(scenario)?.rounds ?? 0, ends: [...ends].sort((a, b) => b[1] - a[1]), note: notes.join('; ') };

@@ -65,3 +65,11 @@
 - G3: the blind reader's board passes with no major finding (`static-board`). Critic and Playtester still fail on seven majors (a preview one attack off, the Luck prompt of a Sorcery, the Strongbox under a gravestone, the camera at the start of an activation, the log after Skip, the coarse Strongbox picture); `g3.js` corrects them.
 - `lane.sh land` now refuses files with conflict markers.
 - Solo play: `tools/autopsy.ts` measures why Heroes die. The scripted party wins about one PvE adventure in ten; G7 needs a better player or a closer look at the balance.
+
+## 2026-12-26, 09:55 UTC: a new usage window, the computer restarted
+
+- Ledger 3,758 of 3,764 (99.8%); `consist2.js` (`wf_44f3a485-2c6`) signs the last six and looks for ground zones that catch a flyer.
+- G3: the board passed the blind reader twice; `g3.js` (`wf_d318024d-819`) goes on with look 7 of Critic and Playtester.
+- G5: `tools/outcomes.ts --name g5`: 2,963 battles, none broken, every scenario played to every ending at every size but for three cells (sun-drowned-2 PvE sizes 1 and 2, undermarches-2 PvE size 3, no win yet). A run for them is under way.
+- Screens of the campaigns: third look (`screens.js`, `wf_dcb2a6b1-25f`).
+- New: `g567.js` (`wf_2140f10e-a4e`): Scenario critic, adventures played by hand, a better unattended player for solo campaigns, and the rival's ladder and styles with `tools/rivalstudy.ts`.
