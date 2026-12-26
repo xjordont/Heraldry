@@ -276,7 +276,8 @@ function Scroll({ cls, more: what = 'More below', children }: { cls?: string; /*
     for (const r of lines) if (r.height > 3 && r.top < cut - 1 && r.bottom > cut + 1) cut = Math.min(cut, r.top);
     // An answer that is cut begins below the edge as a whole, unless that would leave an empty band where its first lines have room.
     let box = cut; for (const r of whole) if (r.top > top + 1 && r.top < box - 1 && r.bottom > box + 1) box = r.top;
-    if (end - box < 26) cut = box;
+    // Its upper edge alone says nothing: at least one line of its words has to show.
+    if (box < cut && (end - box < 26 || !lines.some((r) => r.height > 3 && r.top >= box && r.bottom <= cut + 1))) cut = box;
     // On a wide screen each sentence of an objective stands by itself, and one that has no room for its end waits below as a whole.
     for (const r of [...d.querySelectorAll('.goals small')].map((x) => x.getBoundingClientRect())) if (r.top > top + 1 && r.top < cut - 1 && r.bottom > cut + 1) cut = r.top;
     if (cut < end && end - cut < d.clientHeight * 0.75) d.style.clipPath = `inset(0 0 ${Math.ceil(end - cut)}px 0)`;
@@ -327,7 +328,7 @@ function Choosing({ t }: { t: Table }) {
   const chances = <>
     {plan?.pre.blood ? <p class="way"><b>Always takes effect.</b> <Rich text={bloodSays(u, plan.pre.blood)} /></p> : plan?.pre.check !== undefined && <p class="way"><b>{pct(plan.pre.check)}</b> to {b?.group === 'power' ? 'cast it' : 'succeed'}</p>}
     {!!plan?.pre.tests?.length && !far && testsSay(s, plan.pre.tests, !plan.pre.blood && (plan.pre.check ?? 1) < 1).map((x) => <p key={x} class="way"><Rich text={x} /></p>)}
-    {plan && !far && <Odds t={t} p={plan.pre} cast={b?.group === 'power' && !plan.pre.blood ? plan.pre.check : 1} />}{plan && !far && gainsSay(s, plan.pre, !plan.pre.blood && (plan.pre.check ?? 1) < 1).map((x) => <p key={x} class={plan.pre.waste ? 'said' : 'way'}><Rich text={x} /></p>)}{adds && <p class="quiet">{adds}</p>}{far?.a.odds && <Odds t={t} p={{ odds: [far.a.odds], reactions: far.a.reactions ?? [] }} />}
+    {plan && !far && <Odds t={t} p={plan.pre} cast={b?.group === 'power' && !plan.pre.blood ? plan.pre.check : 1} />}{plan && !far && gainsSay(s, plan.pre, !plan.pre.blood && (plan.pre.check ?? 1) < 1).map((x) => <p key={x} class={plan.pre.waste ? 'said' : 'way'}><Rich text={x} links={!/\*\*\d+\.\d/.test(x)} /></p>)}{adds && <p class="quiet">{adds}</p>}{far?.a.odds && <Odds t={t} p={{ odds: [far.a.odds], reactions: far.a.reactions ?? [] }} />}
   </>;
   // On a wide screen the list of targets keeps its side, and what the choice does stands over the button that does it.
   const aside = !one && !!many;
@@ -536,7 +537,7 @@ function ListPrompt({ t, a }: { t: Table; a: Ask }) {
   return (
     <Prompt a={a} t={t} foot={foot}>
       {a.point === 'luck' && <LuckText t={t} a={a} />}
-      {why && !hands && !(chosen.length && narrow.value) && <p class="quiet">{why}</p>}{share && <p class="quiet">{holder && ability(s, holder, 'INT') === share.n ? 'INT' : 'This Power'} {share.n < 0 ? `takes ${-share.n} from` : `adds ${share.n} to`} the damage. Share the points among its {share.of} damage instances, which strike in this order. Choose for me shares them as evenly as it can.</p>}{order && <p class="quiet">They happen at the same time, so you choose. The other follows at once.</p>}{small && <p class="quiet"><Rich text={small} /></p>}
+      {why && !hands && !(chosen.length && narrow.value) && <p class="quiet"><Rich text={why} links={why.includes('**')} /></p>}{share && <p class="quiet">{holder && ability(s, holder, 'INT') === share.n ? 'INT' : 'This Power'} {share.n < 0 ? `takes ${-share.n} from` : `adds ${share.n} to`} the damage. Share the points among its {share.of} damage instances, which strike in this order. Choose for me shares them as evenly as it can.</p>}{order && <p class="quiet">They happen at the same time, so you choose. The other follows at once.</p>}{small && <p class="quiet"><Rich text={small} /></p>}
       {(squares || (units && (s.phase !== 'setup' || chosen.length > 0 || people.some((o) => s.units[unitOf(a, o)].at === 'in')))) && <p class="ask">{chosen.length ? chosen.map((o) => (o.sq !== undefined ? `Square ${o.label}` : o.label)).join(', ') : squares ? `Choose a square on the map.${a.ctx.shape ? ' It is the north-west corner of the piece.' : ''}` : a.point === 'activate' ? 'Choose on the map, or press a portrait.' : `Choose on the map, or here${multi ? `, up to ${a.max}` : ''}.`}</p>}
       {units && a.point !== 'activate' && <div class={cx('targets', people.length > 2 && people.length <= 8 && 'pairs')}>{people.map((o) => { const x = s.units[unitOf(a, o)], [, who = o.label, but] = /^(.+?) \((.+)\)$/.exec(o.label) ?? [], next = /^Place (.+) first$/.exec(o.label)?.[1]; return <button key={o.id} type="button" class={cx('target', o.no && 'no', p.chosen.value.includes(o.id) && 'chosen')} aria-pressed={p.chosen.value.includes(o.id)} onClick={() => p.choose(o)}><Face of={faceOf(x)} name={x.name} side={x.side} /><span>{next ?? who}<small>{next ? 'Place first' : but ? (/^no free Hand/.test(but) ? 'No free Hand: unlit' : but) : people.some((q) => / \(no free Hand/.test(q.label)) ? 'Free Hand: lit' : vital(x)}</small></span></button>; })}</div>}
       {squares && settings.value.list && <div class="squares">{a.options.filter((o) => o.sq !== undefined).slice(0, 80).map((o) => <button key={o.id} type="button" class={cx('option', p.chosen.value.includes(o.id) && 'chosen')} onClick={() => p.choose(o)}>{o.label}</button>)}</div>}

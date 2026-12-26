@@ -427,11 +427,11 @@ export function waiting(g: G, src: Src, when: string, c: HookCtx): number[] {
 }
 /** Keeps for its program what a commitment has waited for. */
 const met = (d: Declared, c: HookCtx): void => { (d.v ??= {}).ev = { u: c.u, tgt: c.tgt ?? null, by: c.by ?? null, e: (c.e ?? null) as any }; };
-/** Is the limited use of this Reaction, the last copy of its item, or the one scroll of the round already committed to another source (1433, 4473)? */
+/** Is the limited use of this Reaction, the last copy of its item, or the one scroll of the round already committed to another source (1433, 4473)? A scroll that was paid for, and is read only after its source, is still in the pack until then. */
 function promised(s: State, u: Unit, path: string, item?: number): boolean {
   let n = 0, read = 0;
   const scroll = (i: unknown): boolean => i !== undefined && u.items[i as number].e.startsWith('scr.');
-  for (const x of s.srcs) for (const d of x.rx) if (d.k === 'commit' && d.st === 0 && d.u === u.id) { if (item === undefined ? d.r === path : d.v?.item === item) n++; if (scroll(d.v?.item)) read++; }
+  for (const x of s.srcs) for (const d of x.rx) if (d.u === u.id && (d.k === 'commit' && d.st === 0 || (d.st < 2 && d.v?.item !== undefined && !d.v.read && C.reacts.get(d.r)?.spec.power))) { if (item === undefined ? d.r === path : d.v?.item === item) n++; if (scroll(d.v?.item)) read++; }
   return n >= (item === undefined ? 1 : u.items[item].q) || (read > 0 && scroll(item) && !flag(s, 'custom', u.id, { e: { k: 'moreScrolls' } }));
 }
 /** Can this commitment still be paid at the moment its trigger comes (1433)? */

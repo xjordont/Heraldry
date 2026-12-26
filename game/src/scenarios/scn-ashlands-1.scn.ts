@@ -122,6 +122,8 @@ export default {
       progress: (j) => [
         ...j.sides().map((side) => ({ label: 'Trial Points', n: j.tally('trial', side), of: j.pve ? 3 : 2, side })),
         { label: 'The Gateway is open', n: j.s.scen.opened ? 1 : 0, of: 1 },
+        // 12558: through the Gateway, and by no other edge.
+        ...(j.pve ? [{ label: 'Heroes extracted', n: j.out(0).length, of: j.need }] : []),
         ...j.sides().map((side) => ({ label: 'Coin Value', n: j.worth(side), side })),
       ],
     },

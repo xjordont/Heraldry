@@ -258,7 +258,7 @@ defOps({
         g.emit('cast', { u: u.id, src: n.id, ent: a.p, name: x.name, tier: x.tier, trad: x.trad, ap: a.paid ? 0 : k.ap, nrg: a.paid ? 0 : k.nrg, emp: a.emp !== undefined && a.emp >= 0 ? P.spec.emp?.[a.emp]?.label ?? `Empower ${P.spec.emp?.[a.emp]?.nrg} NRG` : undefined, tg: r.tg, cells: r.cells, point: r.point, scroll: scr });
         paid(g, u, used, n);
         if (!a.paid) { spendAp(g, u, k.ap, x.name, scr ? 'scroll' : 'power'); spendNrg(g, u, k.nrg, x.name); if (a.rx) { g.fire('reactionUsed', { u: u.id, src: a.rx.sid, e: { r: a.p } }); if (u.kind === 'hero' && u.ap <= 0 && !u.acted && !u.acting) ASSAULT.check(g, u); } }
-        if (scr) { const it = u.items[a.item!]; it.q--; touch(s); touchUsed(u, 'round:scroll'); g.emit('item', { u: u.id, k: 'used', e: it.e, n: 1 }); g.fire('scrollRead', { u: u.id, src: n.id }); }
+        if (scr) { const it = u.items[a.item!]; it.q--; touch(s); touchUsed(u, 'round:scroll'); if (outer) (outer.rx[a.rx!.i].v ??= {}).read = 1; g.emit('item', { u: u.id, k: 'used', e: it.e, n: 1 }); g.fire('scrollRead', { u: u.id, src: n.id }); }
         touchUsed(u, `round:cast:${a.p}`); touchUsed(u, 'act:cast');
         if (k.ap <= 0 && !a.free && !a.paid && !a.rx && a.by === undefined) touchUsed(u, `act:free:${a.p}`);
         if (P.spec.limit && P.spec.limit !== 'round') touchUsed(u, `${P.spec.limit}:cast:${a.p}`);

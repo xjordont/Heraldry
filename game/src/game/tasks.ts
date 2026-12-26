@@ -1,6 +1,6 @@
 // What a goal of the primary objective asks for, in plain words: what to do, where, what it costs, and what it sets off. Each goes with a count of the panel,
 // by the name that the scenario gives it. The AP and the Checks are those of the book (tests/unit/tasks.test.ts holds them against the manuscript).
-import { leavingEnds } from '../scenarios/index.ts';
+import { leavesAstray, leavingEnds } from '../scenarios/index.ts';
 import { squareName } from '../ui/log.ts';
 import type { Obj, Side, State, Unit } from '../engine/types.ts';
 
@@ -203,6 +203,7 @@ export const KEEPS: Record<string, string> = {
 /** What it means that this Hero leaves now, where it ends the adventure. */
 export function lastOut(s: State, u: number): string | null {
   const t = leavingEnds(s, u);
+  if (!t && leavesAstray(s, u)) return `**This is not the way out that the objective asks for**, so ${s.units[u].name} will not count as extracted.`;
   return t && /Withdrawal/.test(t) ? `**This ends the adventure as a Withdrawal**, for nobody else is left. ${KEEPS.withdrawal.replace('A **Withdrawal**', 'The party')}`.replace('The party keeps only what the Heroes carried', 'The party keeps only what its Heroes carried') : t;
 }
 

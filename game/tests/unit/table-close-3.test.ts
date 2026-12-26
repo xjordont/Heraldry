@@ -70,7 +70,7 @@ describe('the words of a button', () => {
     const p = preview(t.s, t.id('A'), { k: 'ability', r: 'anc.drakeblood.breath-weapon#act.cone', sel: [{ dir: 2 }] } as unknown as ActionDecl); expect(p.check).toBeGreaterThan(0.1); expect(p.check).toBeLessThan(1);
   });
   it('say what the Chest of the first lesson holds (16247)', () => {
-    expect(purpose({ map: { w: 10 }, units: [], objs: [] } as never, { name: 'Wren', carry: [] } as never, { id: 'interact:3:scn.learn-1.objects.treasure-chest#act.open' })).toBe('Your party has 1c at once, and the Chest is gone. Nothing is rolled, and it holds no Trap.');
+    expect(purpose({ map: { w: 10 }, units: [], objs: [] } as never, { name: 'Wren', carry: [] } as never, { id: 'interact:3:scn.learn-1.treasure-chest#act.open' })).toBe('Your party has 1c at once, and the Chest is gone. Nothing is rolled, and it holds no Trap.');
   });
   it('name the one Monster that is meant', () => {
     const t = at(['A..W'], { A: {}, W: { m: 'mon.basic.goblin', name: 'Bandit 2' } }); expect(plain(testsSay(t.s, [{ u: t.id('W'), ab: 'SPI', fail: 1 }], false)[0])).toBe('Bandit 2 fails the SPI Check without a roll, as every Monster does.');

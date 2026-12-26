@@ -1,6 +1,7 @@
 // When an adventure ends, and what each party takes home (10, 10.4, 10.5.9 to 10.5.11).
 import { JUDGE, conclude, mayRecover, party } from '../engine/battle.ts';
-import type { G } from '../engine/core.ts';
+import { cloneState } from '../engine/clone.ts';
+import { G } from '../engine/core.ts';
 import { EXITS } from '../engine/move.ts';
 import { controls, tallied } from '../engine/object.ts';
 import { cells, on } from '../engine/space.ts';
@@ -178,13 +179,21 @@ export function progress(s: State): { label: string; n: number; of?: number; sid
   const def = DEF.of(s);
   return def?.judge.progress?.(new J(s, def)) ?? [];
 }
-/** What would happen if this Hero left now: for the warning on the button. */
+/** What would happen if this Hero left now, by the way that is open to them where they stand: for the warning on the button. It is tried on a copy. */
 export function leavingEnds(s: State, u: Uid): string | null {
   const def = DEF.of(s);
   if (!def || s.opts.mode !== 'pve') return null;
-  const j = new J(s, def), rest = j.left(0).filter((x) => x.id !== u);
-  if (!rest.length) return def.judge.done(j) ? null : 'The adventure ends as a Withdrawal.';
-  return def.judge.done(j) && j.out(0).length + 1 >= j.need ? 'The adventure ends with your victory. Whatever the others still carry is lost.' : null;
+  // Only the scenario's own route counts for the extraction (12558), and what they carry can be what the objective still lacks.
+  const g = new G(cloneState(s)), x = EXITS.of(g.s, g.s.units[u]);
+  if (x) EXITS.go(g, g.s.units[u], x.kind);
+  const j = new J(g.s, def), rest = j.left(0).filter((y) => y.id !== u), won = !!x && def.judge.done(j) && j.out(0).length >= j.need;
+  if (!rest.length) return won ? null : 'The adventure ends as a Withdrawal.';
+  return won ? 'The adventure ends with your victory. Whatever the others still carry is lost.' : null;
+}
+/** The objective is complete, and this Hero would leave by a way that does not count for it (12558). */
+export function leavesAstray(s: State, u: Uid): boolean {
+  const def = DEF.of(s);
+  return !!def && s.opts.mode === 'pve' && EXITS.of(s, s.units[u])?.kind === 'withdraw' && def.judge.done(new J(s, def));
 }
 /** Once it is over: did this party win by doing what its objective asks, and not by Coins alone? */
 export function objectiveMet(s: State, side: Side): boolean {

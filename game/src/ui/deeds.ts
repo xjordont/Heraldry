@@ -29,7 +29,8 @@ function wordsOf(ent: string, name: string): string {
 }
 /** What the rules say of somebody. */
 const tell = (s: State, u: Unit, x: string): unknown => compile(x)({ s, self: u.id, own: u.id, by: u.id, tgt: u.id, it: -1, src: null, v: undefined });
-const FORM = /tal\.druid\.wild-shape#act\.([a-z-]+)/, SIZE = ['Small', 'Medium', 'Large', 'Huge'];
+const FORM = /tal\.druid\.wild-shape#act\.([a-z-]+)/, /** Traits whose one sentence is too long for a row, in fewer words. The preview has all of them. */
+  AFTER: Record<string, string> = { boar: 'After a straight Move of 3" or more toward the target, damage also **Pushes** it 1".', stag: 'After a straight Move of 4" or more toward the target: 1 more damage die, and damage also **Pushes** it 2".' }, SIZE = ['Small', 'Medium', 'Large', 'Huge'];
 /** One Wild Shape Form (3214 to 3236): what a Druid would have as that beast. */
 function formOf(s: State, u: Unit, id: string, short: boolean): string | null {
   const k = FORM.exec(id)?.[1];
@@ -39,7 +40,7 @@ function formOf(s: State, u: Unit, id: string, short: boolean): string | null {
   if (!f?.attack || f.id !== `tal.druid.wild-shape.${k}`) return null;
   const plus = Math.max(ability(s, u, 'STR'), ability(s, u, 'SPI')), base = u.lvl >= 4 ? 2 : 1, d = f.attack.dmg[0] as { dice: [number, number][]; type: string }, great = tell(s, u, "has(self, 'tal.druid.great-shape')") ? 1 : 0;
   const hit = `${f.attack.name} ${base}d${d.dice[0][1]}${plus ? ` ${plus < 0 ? '-' : '+'} ${Math.abs(plus)}` : ''} ${d.type}`, speed = `Speed ${f.spd}"${f.fly ? `, Fly ${f.fly}"` : ''}`, av = `AV ${f.av + great}`, trait = String(f.trait ?? '').trim();
-  return short ? `${speed}. ${av}. ${hit}. ${fit(trait, 90).length <= 175 ? fit(trait, 90) : ''}`.trim() : `As a ${f.name}, ${SIZE[f.sz]}: **${speed}**, **${av}**, and **${hit}** damage. ${trait} No Powers, scrolls, potions, **Block**, or **Parry** in this form. It lasts until the end of ${u.name}'s next activation, and ends at 0 HP.`;
+  return short ? `${speed}. ${av}. ${hit}. ${AFTER[k] ?? fit(trait, 90)}` : `As a ${f.name}, ${SIZE[f.sz]}: **${speed}**, **${av}**, and **${hit}** damage. ${trait} No Powers, scrolls, potions, **Block**, or **Parry** in this form. It lasts until the end of ${u.name}'s next activation, and ends at 0 HP.`;
 }
 /** A breath weapon hangs on the Check of its user, and its type on a choice of long ago. */
 function breathOf(s: State, u: Unit, id: string): string | null {

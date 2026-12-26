@@ -218,11 +218,12 @@ export function drawBadges(g: G2, l: Look, p: number, d: number, pictured: boole
     const roomy = p >= 24 * d || (p >= 18 * d && !l.tight), ail = l.ko ? 'KO' : l.worst ? BRIEF[l.worst] ?? l.worst : l.prone ? 'Prone' : '', two = !l.ko && !!l.second && !!l.broad;
     foot(ail && roomy ? [two ? `${ail}, ${l.more > 1 ? `+${l.more}` : BRIEF[l.second] ?? l.second}` : ail] : [], 8.5 * d, r, 12 * d, p * 0.8, Math.max(2.6 * d, p * 0.12));
     // With somebody right below, the word and the bar stand on the piece itself, and cover its letter: it goes to the upper edge then, or nobody would know who it is.
-    if (ail && roomy && l.tight && l.label) { const aid = l.second && !two && !l.ko ? r * 0.3 : 0; if (l.form === 'monster') plate(g, l.label, aid, -p / 2 + 3.2 * d, 8.5 * d, d); else tag(g, l.label, aid, -p / 2 + 3.2 * d, 8.5 * d, d, l.form === 'yours'); }
-    if (l.acted && !l.ko && l.form !== 'monster') tick(g, r * 0.82, -r * 0.74, Math.max(4 * d, p * 0.15), d);
+    const named = !!l.tight && !!l.label && (l.form === 'monster' ? !!ail && roomy : !!ail || (hurt && !roomy)), side = named ? 1.2 : 0.8;
+    if (named) { if (l.form === 'monster') plate(g, l.label, 0, -p / 2 + 3.2 * d, 8.5 * d, d); else tag(g, l.label, 0, -p / 2 + (roomy ? 3.2 : 1.6) * d, (roomy ? 8.5 : 7.5) * d, d, l.form === 'yours'); }
+    if (l.acted && !l.ko && l.form !== 'monster') tick(g, r * (named ? 1.2 : 0.82), -r * 0.74, Math.max(4 * d, p * 0.15), d);
     if (l.resting) sign(g, 'z', r * 0.8, -r * 0.66, Math.max(6.5 * d, p * 0.36), d);
     // The word itself, as far as there is room for it. A piece that is smaller still has only the sign, and so has a second condition with somebody right below.
-    if (l.worst && !l.ko && (!roomy || (l.second && !two))) tag(g, roomy ? `+${l.more}` : '!', -r * 0.8, -r * 0.74, Math.max(7.5 * d, p * 0.32), d, true);
+    if (l.worst && !l.ko && (!roomy || (l.second && !two))) tag(g, roomy ? `+${l.more}` : '!', -r * side, -r * 0.74, Math.max(7.5 * d, p * 0.32), d, true);
     if (l.carry) { const s = Math.max(10 * d, p * 0.4); goods(g, l.carry, l.next ? inside(p, s, d) : -r * 1.12, l.worst && !l.ko && (!roomy || (l.second && !two)) ? r * 0.3 : -r * 0.72, s, d); }
     if (l.z && p >= 24 * d) height(g, l.z, p / 2, r * 0.24, 8.5 * d, d);
     return;

@@ -123,7 +123,7 @@
  },
  {
   "id": "scn.ashlands-2",
-  "status": "audited",
+  "status": "tested",
   "tests": [
    "scn.ashlands-2 (12542): laid out",
    "scn.ashlands-2 (12591)",
@@ -133,12 +133,12 @@
    "scn.ashlands-2 (12558): solo, with 2",
    "scn.ashlands-2 (12542): the goals",
    "tests/scenario/audit-scn-ashlands-1.test.ts#scn.ashlands-2 (12590): an attack",
-   "tests/scenario/audit-scn-ashlands-1.test.ts#scn.ashlands-2 (12562): on every"
+   "tests/scenario/audit-scn-ashlands-1.test.ts#scn.ashlands-2 (12562): on every",
+   "tests/scenario/scenario-fix-6.test.ts#scn.ashlands-2 (12558): the warning",
+   "tests/scenario/scenario-fix-6.test.ts#scn.ashlands-2 (12558): the panel"
   ],
   "implementedBy": "scn-ashlands-1 author",
-  "note": "Corrected by the auditor: the Sealed Gateway covers its whole wall section (12562).",
-  "auditedBy": "scn-ashlands-1 closer",
-  "auditedHash": "18ace1ff373ff752"
+  "note": "Corrected by the auditor: the Sealed Gateway covers its whole wall section (12562). Corrected (scenario-fix-6): 12558, only a Hero who leaves through the Gateway counts, so the warning on Leave and the panel of objectives no longer count one who leaves by an edge."
  },
  {
   "id": "mon.guardian-construct",

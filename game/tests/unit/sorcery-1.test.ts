@@ -4,7 +4,7 @@ import { speedOf } from '../../src/engine/move.ts';
 
 const FULL = 'fx.sorcery-1-test.full';
 beforeAll(async () => {
-  await ready('sorcery-1');
+  await ready('sorcery-1', 'scroll-3');
   C.addRule(FULL, FULL, { name: 'full', mods: [{ q: 'nrgMax', v: 20 }] });
   C.addRule(IMMUNE, IMMUNE, { name: 'immune', mods: [{ q: 'immune', v: 'fire ice' }] });
 });
@@ -262,6 +262,13 @@ describe('control and protection', () => {
     t.dice([10, 6], PASS, [8, 4]).act('attack:0', 'A');
     expect([dmg(t, 'A'), dmg(t, 'B'), t.u('A').nrg, t.left]).toEqual([9, 6, 8, 0]);
     expect(t.evs('damage').at(-1)).toMatchObject({ type: 'psychic' });
+  });
+  it('pow.sorcery.spiteful-reprisal (6424), and a Scroll of Healing Word (4569, 1433): the one scroll that waits for the end of the attack is not promised again when the caster is hurt once more in between', () => {
+    const word = 'scr.divine.t1.scroll-of-healing-word'; C.addRule('fx.sorcery-1.thorns', 'fx.sorcery-1.thorns', { name: 'Thorns', on: [{ at: 'damaged', do: [{ op: 'damage', to: 'by', roll: '1d4', type: 'fire' }] }] });
+    const t = put(['CAB'], { A: mage(['spiteful-reprisal'], { hp: 40 }), B: sword({ hp: 60, rules: ['fx.sorcery-1.thorns'] }), C: { plain: [0, 0, 0, 9], ap: 9, rec: { items: [{ e: word, q: 1 }] } } }).start('B').say('spiteful-reprisal', C.name(word), C.name(word));
+    t.act('attack:0', 'A');
+    expect(t.evs('damage').filter((e) => (e as unknown as { u: number }).u === t.id('A')).length).toBe(2);
+    expect([t.evs('item').filter((e) => (e as unknown as { k: string }).k === 'used').length, t.u('C').items.map((i) => i.q).filter((q) => q < 0)]).toEqual([1, []]);
   });
   it('pow.sorcery.spiteful-reprisal (6424): nothing is paid when the attack did not damage the caster', () => {
     const t = put(['AB'], { A: mage(['spiteful-reprisal'], { av: 30 }), B: sword() }).start('B').say('spiteful-reprisal');

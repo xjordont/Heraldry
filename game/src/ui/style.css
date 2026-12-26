@@ -492,11 +492,13 @@ input[type=range]:disabled { opacity: .45; }
   .is-full .dock:has(.hands) { max-height: 74dvh; } .is-full .dock:has(.react-row + .react-row), .is-full .dock:has(.give .react-row) { max-height: 60dvh; }
 }
 @media (max-width: 899px) and (min-height: 521px) and (max-height: 700px) {
-  .is-full .dock:has(> .prompt), .is-full .dock:has(> .choosing .warn) { max-height: max(17.5rem, calc(50dvh - 3rem)); } .is-full .dock:has(.hands) { max-height: 78dvh; } .is-full .dock:has(.react-row + .react-row), .is-full .dock:has(.give .react-row), .is-full .dock:has(.own) { max-height: 64dvh; }
+  .is-full .dock:has(> .prompt), .is-full .dock:has(> .choosing .warn), .is-full .dock:has(> .has-targets) { max-height: max(17.5rem, calc(50dvh - 3rem)); } .is-full .dock:has(.hands) { max-height: 78dvh; } .is-full .dock:has(.react-row + .react-row), .is-full .dock:has(.give .react-row), .is-full .dock:has(.own) { max-height: 64dvh; } .is-full .dock:has(.react-row + .react-row + .react-row) { max-height: 67dvh; }
   /* On a short screen every line counts: what the choice does comes before the air around it. */
   .choosing .statbar { margin: 2px 0; } .choosing .statbar dd { padding: .24em .15em .2em; font-size: calc(var(--stat) * .88); } .choosing .statbar .brush, .choosing .statbar svg { display: none; } .choosing .warn li { line-height: 1.22; } .choosing .way { line-height: 1.2; margin-bottom: 0; } .choosing header { margin-bottom: 2px; } .choosing footer { margin-top: 4px; }
   .is-full .prompt header { margin-bottom: 2px; } .prompt .way { font-size: calc(10.5 * var(--pt)); line-height: 1.25; } .prompt .way b { font-size: calc(11.5 * var(--pt)); } .prompt .options.quick .option { padding-block: 3px; }
 }
+/* The link to the rule stands beside the cost, so that the three chances of a Reaction have the whole line under it. */
+@media (max-width: 899px) { .react-row { position: relative; } .react-row > .card-link { position: absolute; top: -5px; right: 0; margin: 0 4px 0 0; } .react-row:has(> .card-link) .option > .cost { margin-right: 3.1rem; } }
 @media (max-width: 899px) { .prompt header h2 { font-size: calc(13.5 * var(--pt)); line-height: 1.05; } .prompt header h2.long { font-size: calc(11.8 * var(--pt)); } .options.quick.hands { grid-template-columns: 1fr; gap: 5px; } .options.quick.hands.named { grid-template-columns: 1fr 1fr; } .options.named > :first-child { grid-column: 1 / -1; } .prompt:has(.hands) > header { margin-bottom: 5px; } .prompt header .card-link { margin: -9px 0; } .prompt .react-row .option { min-height: var(--touch); padding: 3px 4px 4px 9px; } .prompt-foot:has(.react-row) { padding-top: 6px; } .prompt .options.quick .option { min-height: var(--touch); } }
 /* The question and its answers stay in sight. What lies between them scrolls when it has to, and says so. */
 .dock:has(> .prompt), .dock:has(> .choosing), .dock:has(> .give-box) { display: flex; flex-direction: column; overflow: hidden; }
@@ -835,9 +837,9 @@ kbd { display: none; font: 700 calc(9 * var(--pt))/1 var(--sans); width: 1.7em; 
 .origin.is-one { display: block; }
 @container part (max-width: 36rem) { .at-gear .goods { display: block !important; columns: auto !important; } }
 @container part (max-width: 42rem) { .lines-of:not(.short) { columns: auto !important; } }
-@container part (max-width: 17rem) { .line-head { flex-wrap: wrap; justify-content: flex-end; } .line-head > button:first-child { flex: 1 0 100%; } }
+@container part (max-width: 17rem) { .good { grid-template-columns: minmax(0, 1fr) auto; } .good > .good-name { grid-column: 1 / -1 !important; } .good > .weigh { justify-self: start; } .line-head { flex-wrap: wrap; justify-content: flex-end; } .line-head > button:first-child { flex: 1 0 100%; } }
 .items { container: items / inline-size; }
 @container items (max-width: 17rem) { .item { grid-template-columns: minmax(0, 1fr) auto; } .item > dd { grid-column: 1 / -1; order: 1; } .item > .troop { order: 2; } }
 /* The four figures of an attack stay whole in a narrow dock, and on a phone on its side the name leaves its cost and its card their place. */
 .odds { container: odds / inline-size; } .odds .statbar dt { font-size: min(var(--small), 5.6cqi); }
-@media (max-width: 899px) and (max-height: 520px) { .choosing > header h2 { font-size: min(calc(15.5 * var(--pt)), 3.8vw); } .over:has(> .dock > .choosing) { max-height: 100%; display: flex; flex-direction: column; } .over > .dock:has(> .choosing) { min-height: 0; } }
+@media (max-width: 899px) and (max-height: 520px) { .choosing > header h2 { font-size: min(calc(15.5 * var(--pt)), 3.8vw); } /* However high the status has grown, the dock ends below it. */ .over:has(> .dock:not(.slim)) { max-height: 100%; display: flex; flex-direction: column; } .over > .dock:not(.slim) { flex: 0 1 auto; min-height: 0; } .status-line small { font-size: min(calc(9 * var(--pt)), 2.9vw); } }
