@@ -153,7 +153,7 @@
  },
  {
   "id": "scn.mire-4",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "scn.mire-4 (14466): the Heartwood, two Chests, the Guardian, one Awake Group of Sprouts, one waiting, and a Random Group",
    "scn.mire-4 (14493): the Heartwood has 20 + 10 x APL HP and AV 2 + APL",
@@ -165,10 +165,14 @@
    "scn.mire-4 (14541): after Round 8 the higher Coin Value wins, then the most damage to the Heartwood, and else it is a draw",
    "scn.mire-4 (14470): Cleansers and Corruptors are one of each, and solo plays the Cleansers",
    "scn.mire-4 (14472): the rival is told what its role wants",
-   "tests/scenario/audit-scn-mire-2.test.ts#scn.mire-4"
+   "tests/scenario/audit-scn-mire-2.test.ts#scn.mire-4",
+   "tests/scenario/audit-scn-mire-2.test.ts#scn.mire-4 (14517): the second Group is 1d2 Sprouts beside their marker, no Monster and no Hireling brings them, and they come only once",
+   "tests/scenario/audit-scn-mire-2.test.ts#scn.mire-4 (14517): the Guardian and the first Sprouts start Awake, and the Random Group starts Resting"
   ],
   "implementedBy": "scn-mire-2 author",
-  "note": "Corrected by the closer: the second Group of Sprouts arrived Resting. 14517 states no state for it, and so it arrives Awake (11037)."
+  "note": "Corrected by the closer: the second Group of Sprouts arrived Resting. 14517 states no state for it, and so it arrives Awake (11037).",
+  "auditedBy": "sweep-3 auditor d1",
+  "auditedHash": "bee78a5954d9ed3e"
  },
  {
   "id": "mon.blighted-treant-guardian",
@@ -309,14 +313,18 @@
  },
  {
   "id": "scn.mire-4.corrupted-muck",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "scn.mire-4.corrupted-muck (14529): a Hero who ends an activation in it makes a STR Check, and a failure is Poisoned [d4]",
    "scn.mire-4.corrupted-muck (14529): walking into it makes the Check, once while inside, and a Monster makes none",
-   "tests/scenario/audit-scn-mire-2.test.ts#scn.mire-4.corrupted-muck"
+   "tests/scenario/audit-scn-mire-2.test.ts#scn.mire-4.corrupted-muck",
+   "tests/scenario/audit-scn-mire-2.test.ts#scn.mire-4.corrupted-muck (14529): a pass leaves them well, a step from Muck to Muck is no entering, and walking out before the end asks nothing more",
+   "tests/scenario/audit-scn-mire-2.test.ts#scn.mire-4.corrupted-muck (14529, 1325): a flier who takes off from the Muck and lands on dry ground makes no Check"
   ],
   "implementedBy": "scn-mire-2 author",
-  "note": "Corrected by the closer: who hovers above the Muck made the Check when a flight or an activation ended there (1325). Now only whoever is down in it does, and a straight fall into it is entering."
+  "note": "Corrected by the closer: who hovers above the Muck made the Check when a flight or an activation ended there (1325). Now only whoever is down in it does, and a straight fall into it is entering.",
+  "auditedBy": "sweep-3 auditor d1",
+  "auditedHash": "e1bf31c3d44236db"
  },
  {
   "id": "scn.mire-4.destroying-the-heartwood",

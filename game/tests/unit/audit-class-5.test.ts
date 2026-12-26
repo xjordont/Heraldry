@@ -720,3 +720,16 @@ describe('sweep 2: Mind Spear and a zone (R-77)', () => {
     C.powers.set(id, was);
   });
 });
+
+describe('sweep 3: Mind Spear', () => {
+  it('sweep 3 tal.psion.mind-spear (3066): two castings of one Power that lie in the same place each give the 3 once', () => {
+    const id = 'pow.psychic.reality-pin', was = C.powers.get(id)!;
+    own(id, { target: [{ t: 'area', shape: { rect: [3, 3] }, range: 12 }], do: [{ op: 'zone', at: 'area', until: 'adventure', name: 'Ground', rule: { name: 'Ground', stack: true, on: [{ at: 'actStart', who: 'any', do: [{ op: 'damage', to: 'self', roll: '1d4', type: 'psychic' }] }] } }] });
+    const t = table({ rows: ['P...A...'], who: { P: { plain: [0, 0, 3, 0], ap: 9, nrg: 9, rec: { cls: 'cls.psion', lvl: 9, talents: ['tal.psion.mind-spear'], powers: [id] } }, A: { plain: [0, 0, 0, 0], side: 1, hp: 60, ap: 0 } } }).start('P');
+    t.dice([20, 15], [20, 15]).act(`power:${id}`, { at: [4, 0] }).act(`power:${id}`, { at: [4, 0] }).dice([4, 2], [4, 1]).end().start('A');
+    expect([t.u('A').hp, t.left]).toEqual([60 - 5 - 4, 0]);
+    t.end().round().dice([4, 2], [4, 1]).start('A');
+    expect([t.u('A').hp, t.left]).toEqual([60 - 9 - 3, 0]);
+    C.powers.set(id, was);
+  });
+});

@@ -92,7 +92,8 @@ export default {
       // Cost alone: the DEX Check for Slippery Terrain stays (R-74).
       mods: [{ q: 'ignoreTerrain', v: 'natural weather' }],
       // 2" takes in the diagonal neighbours, at 1.5", and `adj` leaves out everybody else.
-      aura: [{ r: 2, who: 'ally', mods: [{ q: 'waive', v: 1, type: 'natural act', if: 'adj(self, own)' }] }],
+      // Only "during each of their activations": movement granted in that of somebody else pays in full.
+      aura: [{ r: 2, who: 'ally', if: 'self.acting', mods: [{ q: 'waive', v: 1, type: 'natural act', if: 'adj(self, own)' }] }],
     },
     'tal.ranger.ambusher': {
       mods: [{ q: 'speed', v: 2, if: 'round == 1' }, { q: 'range', v: 6, if: 'round == 1 && atk.weapon && atk.ranged' }],

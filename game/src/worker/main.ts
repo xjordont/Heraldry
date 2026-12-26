@@ -1,5 +1,6 @@
 // The rival's own thread: a classic script around the planner. src/boot.ts starts it wherever there is no page, and src/worker/client.ts makes the worker from the text of the page's own script.
 // It runs in a Web Worker and in a worker thread of Node, and keeps nothing between two questions but the rules.
+import { openCampaign } from '../campaign/index.ts';
 import { loadDb } from '../data/load.ts';
 import { init } from '../engine/index.ts';
 import { CUSTOM_FILES, EFFECT_FILES, SCENARIO_FILES } from '../gen/content.ts';
@@ -16,6 +17,8 @@ let ready = false, busy = false;
 async function open(data: string): Promise<void> {
   const db = await loadDb({ data });
   const problems = init(db.raw as never, { effects: EFFECT_FILES, customs: CUSTOM_FILES, scenarios: SCENARIO_FILES });
+  // The battles of a campaign bring rules of their own.
+  problems.push(...openCampaign(db));
   ready = true;
   say({ t: 'ready', problems });
   void work();

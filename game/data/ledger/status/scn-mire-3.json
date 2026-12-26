@@ -1,7 +1,7 @@
 [
  {
   "id": "scn.mire-5",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "scn.mire-5 (14549)",
    "tests/scenario/audit-scn-mire-3.test.ts#scn.mire-5 (14551)",
@@ -19,10 +19,14 @@
    "tests/scenario/audit-scn-mire-3.test.ts#scn.mire-5 (14621): with the roles the other way round, the party with the Pact wins as the ritual completes, and not before",
    "tests/scenario/audit-scn-mire-3.test.ts#scn.mire-5 (14596): both Crocodiles start in the water beside the Ritual Island, with no part of their Large bodies on it",
    "tests/scenario/audit-scn-mire-3.test.ts#scn.mire-5 (14621): the Pact wins nothing when a majority of the Effigies does not remain, whoever broke them",
-   "tests/scenario/audit-scn-mire-3.test.ts#scn.mire-5 (14551): once the ritual cannot complete, the Usurpers no longer spare Salttide"
+   "tests/scenario/audit-scn-mire-3.test.ts#scn.mire-5 (14551): once the ritual cannot complete, the Usurpers no longer spare Salttide",
+   "tests/scenario/audit-scn-mire-3.test.ts#scn.mire-5 (14596, 11037): on every size and mode both Crocodiles are Awake with Salttide, on the board, and clear of everybody and of the Effigies",
+   "tests/scenario/audit-scn-mire-3.test.ts#scn.mire-5 (14618): in Round 8 the ritual is not looked at again, and the Pact alone wins nothing"
   ],
   "implementedBy": "scn-mire-3 author",
-  "note": "Corrected by the closer: the Crocodiles (14596) stood with half of their Large bodies on the Ritual Island. They start wholly in the adjacent Shallow Water now. Checked and right: the auditor's corrections of 14621 and 14551."
+  "note": "Corrected by the closer: the Crocodiles (14596) stood with half of their Large bodies on the Ritual Island. They start wholly in the adjacent Shallow Water now. Checked and right: the auditor's corrections of 14621 and 14551.",
+  "auditedBy": "sweep-3 auditor d1",
+  "auditedHash": "20bdedf28a1d0e8f"
  },
  {
   "id": "mon.edrava-salttide",
@@ -212,7 +216,7 @@
  },
  {
   "id": "mon.great-swamp-serpent.constrict",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "tests/scenario/audit-scn-mire-3.test.ts#mon.great-swamp-serpent.constrict (14661)",
    "tests/scenario/audit-scn-mire-3.test.ts#mon.great-swamp-serpent.constrict (14661): a held enemy who is not the Primary Target is crushed too, although Tail Lash pushes them first",
@@ -220,10 +224,15 @@
    "tests/scenario/audit-scn-mire-3.test.ts#mon.great-swamp-serpent.constrict (14661): nobody is Engaged with who is Knocked Out (1475), so the held Hero at 0 HP is not crushed",
    "tests/scenario/audit-scn-mire-3.test.ts#mon.great-swamp-serpent.constrict (14661): a Bite that could not Immobilize holds nobody, whatever Immobilizes them later",
    "tests/scenario/audit-scn-mire-3.test.ts#mon.great-swamp-serpent.constrict (14661): AV counts against the blunt damage, and a held enemy who is no longer adjacent is not crushed",
-   "tests/scenario/audit-scn-mire-3.test.ts#mon.great-swamp-serpent.constrict (14661): a held enemy whom nobody sees any more is still crushed after Tail Lash"
+   "tests/scenario/audit-scn-mire-3.test.ts#mon.great-swamp-serpent.constrict (14661): a held enemy whom nobody sees any more is still crushed after Tail Lash",
+   "tests/scenario/audit-scn-mire-3.test.ts#mon.great-swamp-serpent.constrict (14661): a hold that ended before the next activation is over, although another effect Immobilizes them by then",
+   "tests/scenario/audit-scn-mire-3.test.ts#mon.great-swamp-serpent.constrict (14661, 1848): one who was Immobilized already when the Critical Bite came is held by it, and is crushed and free in the next activation",
+   "tests/scenario/audit-scn-mire-3.test.ts#mon.great-swamp-serpent.constrict (14661): only in the very next activation: a Dodge now, and the hold crushes no more later"
   ],
   "implementedBy": "scn-mire-3 author",
-  "note": "Corrected by the closer: a Critical Bite that could not Immobilize its target still counted as a hold, so a later Immobilized from another source was crushed (14661). Whom Constrict finds is now read only from who was Engaged as the activation began. A successful Dodge avoids the whole effect (5.5.2), so the Hero stays Immobilized."
+  "note": "Corrected by the closer: a Critical Bite that could not Immobilize its target still counted as a hold, so a later Immobilized from another source was crushed (14661). Whom Constrict finds is now read only from who was Engaged as the activation began. A successful Dodge avoids the whole effect (5.5.2), so the Hero stays Immobilized.",
+  "auditedBy": "sweep-3 auditor d1",
+  "auditedHash": "2eccd406d6599b4e"
  },
  {
   "id": "mon.great-swamp-serpent.crushing-bite",
@@ -249,16 +258,20 @@
  },
  {
   "id": "mon.great-swamp-serpent.tail-lash",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "tests/scenario/audit-scn-mire-3.test.ts#mon.great-swamp-serpent.tail-lash (14669)",
    "tests/scenario/audit-scn-mire-3.test.ts#mon.great-swamp-serpent.tail-lash (14669): 3\" reaches, 3.5\" does not, and a Dodge saves from the damage and the Push",
    "tests/scenario/audit-scn-mire-3.test.ts#mon.great-swamp-serpent.tail-lash (14669): the Primary Target alone within 3\" brings no roll",
    "tests/scenario/audit-scn-mire-3.test.ts#mon.great-swamp-serpent.tail-lash (14669): each enemy has a roll of their own, because \"within 3\\\"\" is no Area of Effect (752)",
-   "tests/scenario/audit-scn-mire-3.test.ts#mon.great-swamp-serpent.tail-lash (14669): AV stops the damage and not the Push, and one Dodge saves only the one who Dodges"
+   "tests/scenario/audit-scn-mire-3.test.ts#mon.great-swamp-serpent.tail-lash (14669): AV stops the damage and not the Push, and one Dodge saves only the one who Dodges",
+   "tests/scenario/audit-scn-mire-3.test.ts#mon.great-swamp-serpent.tail-lash (14669): 2\" directly away on the other side too, a wall shortens the way and not the damage, and APL 5 adds 2",
+   "tests/scenario/audit-scn-mire-3.test.ts#mon.great-swamp-serpent.tail-lash (14669): it comes in every activation, not once, and spares the Primary Target of that activation"
   ],
   "implementedBy": "scn-mire-3 author",
-  "note": "Corrected by the closer: one roll served for every enemy, although \"within 3\"\" is no Area of Effect, so each enemy has a roll of their own (752, R-41)."
+  "note": "Corrected by the closer: one roll served for every enemy, although \"within 3\"\" is no Area of Effect, so each enemy has a roll of their own (752, R-41).",
+  "auditedBy": "sweep-3 auditor d1",
+  "auditedHash": "9f8218a973be53fb"
  },
  {
   "id": "mon.great-swamp-serpent.lurker-in-the-deep",

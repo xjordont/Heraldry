@@ -9,11 +9,13 @@ import { gem } from './pieces.ts';
 const TAU = Math.PI * 2;
 const poly = (g: G2, p: Pt[]): void => { g.beginPath(); p.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); };
 
-export type Shape = 'chest' | 'objective' | 'light' | 'marker' | 'bag' | 'stone';
+/** `chest`: a Strongbox, flat and bound with iron. `coffer`: any other chest, with a round lid, so that a prize is not taken for treasure. */
+export type Shape = 'chest' | 'coffer' | 'objective' | 'light' | 'marker' | 'bag' | 'stone';
 /** Which drawing an object gets, from its kind and name. */
 export function shapeOf(o: Pick<Obj, 'kind' | 'key' | 'name'>): Shape {
   const t = `${o.kind} ${o.key} ${o.name}`.toLowerCase();
-  if (/chest|coffer|casket|strongbox/.test(t)) return 'chest';
+  if (/strongbox/.test(t)) return 'chest';
+  if (/chest|coffer|casket/.test(t)) return 'coffer';
   if (/light|torch|lantern|brazier|fire|candle|lamp/.test(t)) return 'light';
   if (/satchel|bag|pack|loot|item|supply|supplies|crate/.test(t)) return 'bag';
   if (/marker|token|trap|clue|track/.test(t)) return 'marker';
@@ -27,6 +29,9 @@ export function drawObject(g: G2, shape: Shape, p: number, d: number): void {
   if (shape !== 'objective') { g.beginPath(); g.arc(0, 0, p * 0.44, 0, TAU); g.fillStyle = PAPER; g.globalAlpha = 0.88; g.fill(); g.globalAlpha = 1; }
   if (shape === 'chest') {
     box(-r, -r * 0.78, r * 2, r * 1.56, PAPER); g.fillStyle = INK; g.fillRect(-r, -r * 0.24, r * 2, r * 0.26); for (const x of [-0.62, 0.62]) g.fillRect(x * r - w * 0.7, -r * 0.78, w * 1.4, r * 1.56); g.fillRect(-r * 0.2, -r * 0.36, r * 0.4, r * 0.56); g.fillStyle = PAPER; g.fillRect(-r * 0.06, -r * 0.14, r * 0.12, r * 0.2);
+  } else if (shape === 'coffer') {
+    g.beginPath(); g.moveTo(-r, r * 0.8); g.lineTo(-r, -r * 0.12); g.bezierCurveTo(-r, -r * 1.12, r, -r * 1.12, r, -r * 0.12); g.lineTo(r, r * 0.8); g.closePath(); g.fillStyle = PAPER; g.fill(); g.strokeStyle = INK; g.lineWidth = w; g.stroke();
+    g.fillStyle = INK; g.fillRect(-r, -r * 0.16, r * 2, Math.max(w, r * 0.12)); g.beginPath(); g.arc(0, 0, r * 0.24, 0, TAU); g.fill();
   } else if (shape === 'light') {
     g.strokeStyle = INK; g.lineWidth = w; g.beginPath(); for (let i = 0; i < 12; i++) { const a = (i / 12) * TAU, e = i % 2 ? 0.98 : 1.2; g.moveTo(Math.cos(a) * r * 0.74, Math.sin(a) * r * 0.74); g.lineTo(Math.cos(a) * r * e, Math.sin(a) * r * e); } g.stroke();
     g.beginPath(); g.moveTo(0, -r * 0.62); g.quadraticCurveTo(r * 0.62, r * 0.02, r * 0.3, r * 0.42); g.quadraticCurveTo(0, r * 0.66, -r * 0.3, r * 0.42); g.quadraticCurveTo(-r * 0.62, r * 0.02, 0, -r * 0.62); g.fillStyle = INK; g.fill(); g.beginPath(); g.moveTo(0, -r * 0.1); g.quadraticCurveTo(r * 0.24, r * 0.2, 0, r * 0.4); g.quadraticCurveTo(-r * 0.24, r * 0.2, 0, -r * 0.1); g.fillStyle = PAPER; g.fill();

@@ -21,7 +21,7 @@ const damage = (d: { raw: string; type: string }[] | undefined): string => (d ??
 /** The portrait of a combatant: its own, its profile's, or that of its class. */
 export function faceOf(u: Unit): string | undefined {
   const own = typeof u.x?.portrait === 'string' ? u.x.portrait : undefined, id = u.key.startsWith('hero:') ? u.key.slice(5) : u.mon?.m ?? u.key;
-  if (own && artMeta(own)) return own;
+  if (own && (artMeta(own) || artFor(own))) return own;
   return artFor(id) ? id : u.cls && artFor(u.cls) ? u.cls : u.anc && artFor(u.anc) ? u.anc : undefined;
 }
 

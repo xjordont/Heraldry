@@ -53,3 +53,8 @@
 - Full suite of 03:25: 16,200 passed, 1 failed (wording of the log in a test, corrected since).
 - Running (resume with the same script after a limit): `wf_d318024d-819` (`g3.js`, corrections of round 4 and up to two more rounds of critic and playtester), `wf_cc160841-1c4` (`sweep3.js`, the last 75 rows, two needs of the scenario layer, `tools/outcomes.ts`), and `screens.js` (campaign screens, Town Phase, the Heroes, and why solo campaigns are lost).
 - Next for the lead: evidence and gates 3, 4, and 5 as these land; the 400-pair ladder and styles study (G6); then G8.
+
+## 2026-12-26, 05:20 UTC: one reading for each wording
+
+- `docs/READINGS.md` lists all 1,116 readings that agents reported; `docs/RULINGS.md` has 60 more general rulings (R-267 to R-326) and five amended ones; `docs/OWNER_QUESTIONS.md` has the 25 readings to confirm in the final report.
+- A reviewer found ten wordings that two parts of the game read differently. `consist.js` corrects them and has them audited; those ledger rows go back to "tested" meanwhile.

@@ -1,6 +1,6 @@
 // The independent audit of items-5 (4872 to 5200). Every expected value is worked out from the text of the line that the test names.
 import { beforeAll, describe, expect, it } from 'vitest';
-import { C, ready, table, type Table } from '../kit.ts';
+import { C, legal, ready, table, type Table } from '../kit.ts';
 import { addCond } from '../../src/engine/unit.ts';
 import { flag, mods } from '../../src/engine/query.ts';
 import { G2, terrainAt, unseen } from '../../src/engine/space.ts';
@@ -669,5 +669,46 @@ describe('sweep 2', () => {
     const u = put(['A..M....'], { A: hero([TONGUE]), M: mon('mon.ghoul') });
     u.set((s) => { for (const i of s.units[0].items) delete (i as { slot?: string }).slot; }).run((g) => g.fire('monsterPhaseStart', { u: -1 }));
     if (!u.u('A').items[0].slot) expect(shut(u, 'A', 'M')).toBe(false);
+  });
+});
+
+describe('sweep 3', () => {
+  const GATE = { feature: { c: { sem: ['gate'] } } };
+  it('sweep 3 itm.the-burning-bridge (4965): in flight it is an attempt to move through as well', () => {
+    const wings = rule('sw3-wings', { mods: [{ q: 'fly', v: 8 }] });
+    const go = (die: number): [number, boolean] => {
+      const t = put(['###A####', '.B.c....', '########'], { A: hero([['itm.the-burning-bridge', 'both']], { hp: 60 }, [5, 0, 0, 8]), B: foe({ rules: [wings], ap: 9 }) }, GATE);
+      tag(t, 'B', 'fiend').start('A').act('ability:itm.the-burning-bridge#act.invoke', [3, 1]).end().start('B').dice([20, die]);
+      t.decide({ n: t.s.ask!.n, act: { k: 'move', mode: 'fly', path: [2, 3, 4, 5].map((x) => [t.sq(x, 1), 'f']) } } as never);
+      return [t.u('B').sq - t.sq(0, 1), t.u('B').acting];
+    };
+    expect([go(15), go(16)]).toEqual([[2, false], [5, true]]);
+  });
+  it('sweep 3 itm.old-wodes-tithe-bundle (5068): who attacks loses their own Bundle and not that of a friend, and a Power is not forbidden', () => {
+    const t = put(['cA.BnM..'], { A: hero(['itm.old-wodes-tithe-bundle'], { ap: 9 }), B: hero(['itm.old-wodes-tithe-bundle', ['wpn.longsword', 'main']], { ap: 9 }), M: mon('mon.dire-wolf', { hp: 60 }) }, { feature: { c: { sem: ['standing-stone'] } } });
+    t.start('A').act('item:0', [0, 0]).end().start('B').act('item:0', [4, 0]);
+    expect([shut(t, 'A', 'M'), shut(t, 'B', 'M'), shut(t, 'B', 'M', 'ability'), shut(t, 'B', 'M', 'power')]).toEqual([true, true, true, false]);
+    t.move(4, 0).act('attack:0', 'M');
+    expect([shut(t, 'A', 'M'), shut(t, 'B', 'M')]).toEqual([true, false]);
+  });
+  it('sweep 3 itm.vial-of-iron-vein-blood (5114): not even a Monster that moves through terrain passes the sealed section', () => {
+    const go = (seal: boolean): number[] => {
+      const t = put(['########', '.A#S....', '########'], { A: hero(['itm.vial-of-iron-vein-blood']), S: mon('mon.spectre') }).start('A');
+      if (seal) t.act('item:0', [1, 1]);
+      t.set((s) => { s.units[t.id('A')].sq = t.sq(0, 1); });
+      return (legal.path(t.s, t.id('S'), 'fly', t.sq(1, 1))?.path ?? []).map(([q]) => q - t.sq(0, 1));
+    };
+    expect(go(false)).toContain(2);
+    expect(go(true)).not.toContain(2);
+  });
+  it("sweep 3 itm.the-bells-tongue (5199): the Bell rings within 6\" and not at 7\", and for one Undead in a round", () => {
+    const smite = act('sw3-smite', { do: [{ op: 'damage', to: 'tgt', roll: '9', type: 'fire' }] }), dead = (): One => mon('mon.ashen-revenant', { hp: 1, av: 0 });
+    const go = (row: string): Table => put([row], { A: hero([['itm.the-bells-tongue', 'off']], { rules: [smite], ap: 9, hp: 90 }), M: dead(), ...(row.includes('N') ? { N: dead() } : {}) }).start('A');
+    expect([go('A.....M...').say('ring').act(press(smite), 'M').u('M').hp <= 0, go('A......M..').say('ring').act(press(smite), 'M').u('M').hp]).toEqual([true, 1]);
+    const t = go('A....M..N.'.replace('..N', '.N.')), ap = t.u('A').ap;
+    t.set((s) => { s.units[t.id('N')].sq = t.sq(4, 1); }).say('ring').act(press(smite), 'M');
+    expect([t.u('M').hp <= 0, t.u('A').ap]).toEqual([true, ap]);
+    t.say('ring').act(press(smite), 'N');
+    expect(t.u('N').hp).toBe(1);
   });
 });

@@ -2,7 +2,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { load, scene, type Scene } from './kit.ts';
 import { table, type Table } from '../kit.ts';
-import { addCond } from '../../src/engine/unit.ts';
+import { addCond, endCond } from '../../src/engine/unit.ts';
 import { ctx, d20 } from '../../src/engine/flow.ts';
 import { C } from '../../src/engine/index.ts';
 import { TAG } from '../../src/engine/types.ts';
@@ -414,5 +414,69 @@ describe('scn-mire-3, closed', () => {
     if (t.s.ask?.point === 'act') t.end();
     t.set((s) => { s.units[t.id('W')].sq = 4 * s.map.w + 4; }).start('A').move(8, 9);
     expect(has(t, 'W', 'hidden')).toBe(false);
+  });
+});
+
+/* ------------------------------------------------------------ The third audit (sweep-3 auditor d1) */
+
+describe('scn-mire-3, sweep-3', () => {
+  it('scn.mire-5 (14596, 11037): on every size and mode both Crocodiles are Awake with Salttide, on the board, and clear of everybody and of the Effigies', () => {
+    for (const mode of ['pve', 'pvpve'] as const) for (const size of [1, 2, 3, 4]) for (const seed of [21, 22, 23]) {
+      const t = scene(M5, { mode, size, seed }), why = `${mode} ${size} ${seed}`, sal = t.u('sal'), l = t.s.units.filter((u) => u.key === 'mon.crocodile' && u.group === sal.group), w = t.s.map.w;
+      expect([l.length, t.s.groups[sal.group - 1].awake, l.every((u) => u.at === 'in')], why).toEqual([2, true, true]);
+      const body = (u: { sq: number; sz: number }): number[] => { const n = Math.max(1, u.sz); return Array.from({ length: n * n }, (_, i) => u.sq + (i % n) + ((i / n) | 0) * w); };
+      const all = [...t.s.units.filter((u) => u.at === 'in').flatMap(body)], ef = effigies(t).map((o) => o.sq);
+      for (const u of l) { expect(body(u).filter((q) => all.filter((x) => x === q).length > 1), why).toEqual([]); expect(body(u).some((q) => ef.includes(q)), why).toBe(false); }
+    }
+  });
+  it('scn.mire-5 (14618): in Round 8 the ritual is not looked at again, and the Pact alone wins nothing', () => {
+    const t = round(rivals(), 8).set((s) => { s.scen.pact = 1; }).ops('A1', [{ op: 'coins', n: 3, kind: 'loot' }]).round();
+    expect(t.end_).toMatchObject({ winner: 0, why: 'Round 8 is over.' });
+  });
+
+  it('mon.great-swamp-serpent.constrict (14661): a hold that ended before the next activation is over, although another effect Immobilizes them by then', () => {
+    const t = coiled(['W.A', '...']);
+    t.run((g) => { endCond(g, g.s.units[t.id('A')], 'immobilized', {}); });
+    t.set((s) => { const a = s.units[t.id('A')]; a.lock = []; a.cond.push({ c: 'immobilized' } as never); });
+    const hp = t.u('A').hp;
+    t.dice([12, 2]).start('W');
+    expect([hp - t.u('A').hp, has(t, 'A', 'immobilized')]).toEqual([3, true]);
+  });
+  it('mon.great-swamp-serpent.constrict (14661, 1848): one who was Immobilized already when the Critical Bite came is held by it, and is crushed and free in the next activation', () => {
+    const t = den(['W.A', '...'], { A: hero });
+    t.run((g) => addCond(g, g.s.units[t.id('A')], 'immobilized', { until: { t: 'roundEnd', r: 1 } } as never));
+    t.dice([12, 12], [12, 3]).start('W').free().end().round();
+    expect(has(t, 'A', 'immobilized')).toBe(true);
+    const hp = t.u('A').hp;
+    t.dice([6, 1], [6, 2]).start('W');
+    expect([hp - t.u('A').hp, has(t, 'A', 'immobilized'), t.left]).toEqual([4, false, 0]);
+  });
+  it('mon.great-swamp-serpent.constrict (14661): only in the very next activation: a Dodge now, and the hold crushes no more later', () => {
+    const t = coiled(['W.A', '...']);
+    t.set((s) => { s.units[t.id('A')].ap = 3; }).say('react.dodge').dice([6, 4], [6, 5], [20, 20]).start('W');
+    expect(has(t, 'A', 'immobilized')).toBe(true);
+    t.free().end().round().set((s) => { s.units[t.id('A')].ap = 0; });
+    const hp = t.u('A').hp;
+    t.dice([12, 2]).start('W');
+    expect([hp - t.u('A').hp, has(t, 'A', 'immobilized')]).toEqual([3, true]);
+  });
+
+  it('mon.great-swamp-serpent.tail-lash (14669): 2" directly away on the other side too, a wall shortens the way and not the damage, and APL 5 adds 2', () => {
+    const rows = put(open(16, 12), { W: [6, 5], A: [8, 5], B: [3, 5], C: [6, 8] });
+    rows[10] = '#'.repeat(16);
+    const t = den(rows, { A: { ...hero, hp: 10 }, B: hero, C: hero }).set((s) => { s.apl = 5; });
+    const b = t.u('B').sq, c = t.u('C').sq, w = t.s.map.w;
+    t.dice([8, 1, 'Tail Lash'], [8, 1, 'Tail Lash'], [12, 2]).start('W');
+    expect([60 - t.u('B').hp, 60 - t.u('C').hp]).toEqual([3, 3]);
+    expect([b - t.u('B').sq, (t.u('C').sq - c) / w]).toEqual([2, 1]);
+  });
+  it('mon.great-swamp-serpent.tail-lash (14669): it comes in every activation, not once, and spares the Primary Target of that activation', () => {
+    const t = den(put(open(14, 12), { W: [5, 5], A: [7, 5], B: [5, 8] }), { A: { ...hero, hp: 10 }, B: hero });
+    const b = t.u('B').sq;
+    t.dice([8, 1, 'Tail Lash'], [12, 2]).start('W').free().end().round();
+    t.set((s) => { s.units[t.id('B')].sq = b; });
+    const hp = [t.u('A').hp, t.u('B').hp];
+    t.dice([8, 4, 'Tail Lash'], [12, 2]).start('W');
+    expect([hp[0] - t.u('A').hp, hp[1] - t.u('B').hp, t.left]).toEqual([3, 4, 0]);
   });
 });

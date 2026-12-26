@@ -16,7 +16,12 @@ type Printed = { id: string; name: string; blocks: Block[]; monsters?: unknown[]
 /** The scenario as the book prints it. */
 export function printedOf(db: Db, id: string): Printed | undefined {
   const raw = db.raw as unknown as Record<string, Printed[]>;
-  return raw.quickplay.find((x) => x.id === id) ?? raw.scenarios.find((x) => x.id === id);
+  return raw.quickplay.find((x) => x.id === id) ?? raw.scenarios.find((x) => x.id === id) ?? finaleOf(raw['triumph-objectives'], id);
+}
+/** An objective of the Triumph Finale, in the same blocks as a scenario. */
+function finaleOf(l: { id: string; name: string; text?: string; lines?: [number, number] }[] | undefined, id: string): Printed | undefined {
+  const x = l?.find((y) => y.id === id), part = (label: string, as: string): Block[] => { const m = new RegExp(`\\*\\*${label}:\\*\\* ([^\\n]+)`).exec(x?.text ?? ''); return m ? [{ label: as, text: m[1], line: x!.lines?.[0] ?? 0 }] : []; };
+  return x && { id, name: x.name, blocks: [...part('Victory', 'Solo/Co-op Objective'), ...part('Failure', 'Failure')] };
 }
 const block = (p: Printed | undefined, ...labels: string[]): Block | undefined => { for (const l of labels) { const b = p?.blocks.find((x) => x.label === l); if (b) return b; } return undefined; };
 const rule = (db: Db, id: string): string => { const l = (db.raw as unknown as { rules: { id: string; lines?: [number, number] }[] }).rules, e = l.find((x) => x.id === id); try { return e ? db.textOf(e as never) : ''; } catch { return ''; } };
@@ -32,7 +37,9 @@ export function facts(db: Db, scenario: string, mode: Plan['mode']): Fact[] {
     put('win', 'What wins', block(p, 'Solo/Co-op Objective'));
     // "The allied side immediately loses if:" and its list (10.5.10).
     const t = rule(db, 'rule.10-5-10'), i = t.indexOf('The allied side immediately loses if:');
-    if (i >= 0) put('lose', 'What loses', t.slice(i, t.indexOf('If the allied side does not', i)).trim());
+    const own = block(p, 'Failure');
+    if (own) put('lose', 'What loses', own);
+    else if (i >= 0) put('lose', 'What loses', t.slice(i, t.indexOf('If the allied side does not', i)).trim());
     const c = def?.clock ? (db.raw as unknown as { clocks: { id: string; name: string; trigger: string; threshold: string }[] }).clocks.find((x) => x.id === def.clock) : undefined;
     if (c) put('clock', `Pressure Clock: ${c.name}`, `${c.trigger}. ${c.threshold}`);
   } else {

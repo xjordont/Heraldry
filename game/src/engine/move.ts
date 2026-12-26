@@ -159,7 +159,7 @@ function landsOf(s: State, u: Unit, mode: Mode, o: MoveOpts, all: Mover): Mover[
 /** The same where nothing but a Trailblazer is about (2920). Only one number differs, and only beside them, so no copy of the battle is needed to ask. */
 function besideRanger(s: State, u: Unit, l: ReturnType<typeof aurasWith>, all: Mover, o: MoveOpts, mode: Mode): Mover['lands'] {
   // Whoever stands too far away to end a step beside them, and whoever has no such ground near, has nothing to waive.
-  const far = Math.max(all.speed, o.speed ?? 0, speedOf(s, u, mode)), near = l.filter((a) => a.en.u >= 0 && dist(s, u, s.units[a.en.u]) * 2 <= far + 4);
+  const far = Math.max(all.speed, o.speed ?? 0, speedOf(s, u, mode)), near = l.filter((a) => a.en.u >= 0 && dist(s, u, s.units[a.en.u]) <= far + 4);
   if (!near.length || !roughNear(G2(s), all, far)) return undefined;
   const e = { ...factsOf(mode, o) }, { w, h } = s.map, side = Math.max(1, u.sz), own = { a: 0, b: 0 };
   const left = (x: Applied): [boolean, Half] | null => {

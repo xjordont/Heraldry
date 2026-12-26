@@ -31,7 +31,7 @@ export interface BattleOptions {
 }
 
 /** The start of a battle, before anybody has answered. */
-export const begin = (plan: Plan): StepResult => engine.newGame(optionsOf(plan), { parties: plan.parties.map((p, i) => ({ side: i as 0 | 1, name: p.name, heroes: p.heroes, leader: p.leader })) });
+export const begin = (plan: Plan): StepResult => engine.newGame(optionsOf(plan), plan.camp?.setup ?? { parties: plan.parties.map((p, i) => ({ side: i as 0 | 1, name: p.name, heroes: p.heroes, leader: p.leader })) });
 const turn = (s: State, m: Move): StepResult => ('give' in m ? concede(s, m.give) : engine.step(s, m));
 /** Plays the decisions again from the seed. */
 export function replay(plan: Plan, moves: readonly Move[]): State {

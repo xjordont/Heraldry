@@ -288,6 +288,16 @@ export interface Made extends Built { calling: string; roles: Roles; want: Want;
 /** The ways of playing a class that the builder knows. */
 export const callings = (cls?: string): { id: string; cls: string; roles: Roles }[] => CALLINGS.filter((c) => !cls || c.cls === cls).map((c) => ({ id: c.id, cls: c.cls, roles: { ...c.roles } }));
 
+/** A calling as whole ids, the most wanted first, for a page that suggests and does not decide. */
+export interface Bent { id: string; cls: string; want: Want; /** Scores to raise, the primary score first. */ pri: readonly Ability[]; roles: Roles; general: string[]; novice: string[]; adept: string[]; master: string[]; /** Powers of Tier 1, 2, and 3. */ powers: string[][]; pkg: string[] }
+export function bentOf(db: Db, id: string): Bent {
+  const c = CALLINGS.find((x) => x.id === id), k = c && db.classes.get(c.cls), of = (l: readonly string[] | undefined, head: string): string[] => (l ?? []).map((x) => `${head}.${x}`);
+  if (!c || !k) throw new Error(`There is no calling "${id}".`);
+  return { id, cls: c.cls, want: { ...c.want }, pri: c.pri, roles: { ...c.roles }, general: of(c.general, 'gen'), novice: of(c.novice, `tal.${tail(c.cls)}`), adept: of(c.adept, `tal.${tail(c.cls)}`), master: of(c.master, `tal.${tail(c.cls)}`), powers: [c.t1, c.t2, c.t3].map((l) => of(l, `pow.${k.powers?.trad}`)), pkg: [...c.pkg].map((x) => `pkg.${tail(c.cls)}.${x}`) };
+}
+/** Sensible answers for the next Level of any legal Hero of this calling. */
+export const levelUp = (db: Db, h: HeroRecord, calling: string, pick: Chance): Answers => { const c = CALLINGS.find((x) => x.id === calling)!; return gainFor(db, h, c, pick, [], planScores(db, c, Math.min(10, h.lvl + 1), pick)); };
+
 /** Picks the Talent that fits best among those allowed: it has to do something with this equipment and these Powers, and must not clash. */
 function talentFor(db: Db, h: HeroRecord, l: readonly string[], q: Ask, pick: Chance, likes: readonly string[]): string {
   const ok = (x: string): boolean => !!q.options.find((o) => o.id === x && !o.no);
@@ -296,7 +306,7 @@ function talentFor(db: Db, h: HeroRecord, l: readonly string[], q: Ask, pick: Ch
   return prefer(pick, l, good, likes) ?? prefer(pick, q.options.map((o) => o.id), good, likes) ?? q.options.find((o) => !o.no)!.id;
 }
 /** The category of Weapon Specialist for the weapon in hand (2628). */
-function category(db: Db, h: HeroRecord): string {
+export function category(db: Db, h: HeroRecord): string {
   const x = factsOf(db, h, false).held.find(Boolean);
   return !x ? 'blunt' : x.traits.includes('ranged') ? 'ranged' : !melee(x) ? 'thrown' : typeOf(x) ?? 'blunt';
 }

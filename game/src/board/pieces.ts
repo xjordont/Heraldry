@@ -74,7 +74,7 @@ export function labelsOf(units: readonly Unit[]): Map<Uid, string> {
 /** The beginning of each name, long enough that no two are alike: for a piece that has no room for the whole of it. */
 export function shortsOf(units: readonly Unit[]): Map<Uid, string> {
   const l = units.filter((u) => u.side !== 2).map((u) => [u.id, u.name.split(/[ ,]/)[0]] as const), out = new Map<Uid, string>();
-  for (const [id, n] of l) { let k = 4; while (k < 6 && l.some(([o, m]) => o !== id && m.slice(0, k) === n.slice(0, k))) k++; if (!l.some(([o, m]) => o !== id && m.slice(0, k) === n.slice(0, k))) out.set(id, n.slice(0, k)); }
+  for (const [id, n] of l) { let k = 4; while (k < 6 && l.some(([o, m]) => o !== id && m.slice(0, k) === n.slice(0, k))) k++; if (!l.some(([o, m]) => o !== id && m.slice(0, k) === n.slice(0, k))) out.set(id, n.length < 6 ? n : n.slice(0, k)); }
   return out;
 }
 export function defaultPicture(u: Unit): string | undefined {

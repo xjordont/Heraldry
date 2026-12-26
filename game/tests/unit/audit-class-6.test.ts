@@ -576,3 +576,21 @@ describe('sweep 2: the flat bonus of a zone (R-77)', () => {
   it('sweep tal.druid.wrath-of-the-wild (3211): 3 once for each casting and combatant, also when its zone hurts them again', () => { go2(D('wrath-of-the-wild'), SPIKES, 3, 'piercing'); });
   it('sweep tal.sorcerer.burning-soul (3144): 1 once for each casting and combatant, also when its zone hurts them again', () => { go2(T('burning-soul'), BURST, 1, 'slashing'); });
 });
+
+describe('sweep 3: Burning Soul and Wrath of the Wild', () => {
+  const FIELD: TargetSpec[] = [{ t: 'area', shape: { rect: [3, 3] }, range: 12 }];
+  const twice = (talent: string, id: string, n: number, type: string): void => {
+    power(id, { target: FIELD, do: [{ op: 'zone', at: 'area', until: 'adventure', name: 'Ground', rule: { name: 'Ground', stack: true, on: [{ at: 'actStart', who: 'enemy', do: [dmg(type, '1d4')] }] } } as Op] });
+    const t = put(['A...B...', 'D.......'], { A: mage([talent], [id]), D: mage([], [id]), B: foe() }).set((s) => { for (const u of s.units) u.nrg = 18; });
+    t.start('A').dice(OK, OK).act(`power:${id}`, { at: [4, 0] }).act(`power:${id}`, { at: [4, 0] }).dice([4, 2], [4, 1]).end().start('B');
+    expect([hurt(t, 'B'), t.left]).toEqual([2 + n + 1 + n, 0]);
+    t.end().round().dice([4, 2], [4, 1]).start('B');
+    expect([hurt(t, 'B'), t.left]).toEqual([6 + 2 * n, 0]);
+    // The ground of somebody without the Talent gives nothing.
+    const u = put(['A...B...', 'D.......'], { A: mage([talent], [id]), D: mage([], [id]), B: foe() }).start('D').dice(OK).act(`power:${id}`, { at: [4, 0] }).dice([4, 2]).end().start('B');
+    expect(hurt(u, 'B')).toBe(2);
+    powers();
+  };
+  it('sweep 3 tal.sorcerer.burning-soul (3144): two castings of one Sorcery that lie in the same place each give 1 once', () => { twice(T('burning-soul'), BURST, 1, 'slashing'); });
+  it('sweep 3 tal.druid.wrath-of-the-wild (3211): two castings of one Ritual that lie in the same place each give 3 once', () => { twice(D('wrath-of-the-wild'), SPIKES, 3, 'piercing'); });
+});

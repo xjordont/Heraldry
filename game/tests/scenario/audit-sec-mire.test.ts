@@ -570,3 +570,155 @@ describe('closer: the corrections', () => {
     expect([t.u('A1').sq, awake(t, c), attacks(t, c.id).length > 0]).toEqual([to, true, t.gap('A1', c.name) <= 1.5]);
   });
 });
+
+/* The third audit (sweep-3 auditor d1): the seven rows that the closer corrected, clause by clause. */
+describe('sweep-3: the closer\'s corrections', () => {
+  const wound = (t: Scene, who: string): Scene => t.ops('', [{ op: 'wound', to: '$x' }], { x: t.id(who) });
+  const finish = (t: Scene, winner: 0 | 1 | -1, grade: string): number[] => { t.free().run((g) => finishWith(g, winner, grade, 'test')); return (t.s.over as unknown as { coins: number[] }).coins; };
+  const attacks = (t: Scene, by: number): number => t.evs('attack').filter((e) => (e as unknown as { u: number }).u === by).length;
+  const drowned = (o: SceneOpts = {}): Scene => { const t = go(CURSE, o, true); return wound(t.put('A1', list(t, 'drowned')[0]), 'A1'); };
+  const LIFT = (t: Scene): string => `ability:fx.sec-mire.drowned#act.lift@${t.id('A1')}`;
+  const bundle = (t: Scene, who: string): Scene => t.ops(who, [{ op: 'object', how: 'take', of: 'obj:bundle', to: 'self' }]);
+
+  it(`sec.mire.curse-of-the-drowned-spirit (11842 to 11844): from 2" away it cannot be tried, a failure costs the AP and leaves the curse, and a success pays nothing before the end`, () => {
+    const t = bundle(drowned(), 'A2');
+    t.put('A2', freeSq(t, (q) => t.gap(q, 'A1') === 2)).start('A2');
+    expect(t.no(LIFT(t))).not.toBeNull();
+    t.end().round(); nat(t, 'A2', 2).put('A2', 'A1').start('A2');
+    const ap = t.u('A2').ap;
+    t.act(LIFT(t));
+    expect([ap - t.u('A2').ap, conds(t, 'A1').includes('cursed')]).toEqual([1, true]);
+    nat(t, 'A2', 19).act(LIFT(t));
+    expect([conds(t, 'A1').includes('cursed'), paid(t, CURSE), completed(t.s, CURSE, 0)]).toEqual([false, 0, true]);
+  });
+  it(`sec.mire.curse-of-the-drowned-spirit (11846): only the first Hero, also after the curse is lifted; and a Hero who was Cursed already for this round alone stays Cursed (1848)`, () => {
+    const t = drowned();
+    t.ops('', [{ op: 'uncond', to: '$x', c: 'cursed' }], { x: t.id('A1') });
+    wound(t.put('A2', list(t, 'drowned')[0]), 'A2');
+    expect(conds(t, 'A2')).not.toContain('cursed');
+    const u = go(CURSE, {}, true);
+    u.put('A1', list(u, 'drowned')[0]).ops('', [{ op: 'cond', to: '$x', c: 'cursed', until: 'roundEnd' }], { x: u.id('A1') });
+    wound(u, 'A1').free().round();
+    expect([conds(u, 'A1').includes('cursed'), completed(u.s, CURSE, 0)]).toEqual([true, false]);
+  });
+  it(`sec.mire.curse-of-the-drowned-spirit (11845): a Hero who is Knocked Out at the end has survived, and one who died after the curse was lifted has not`, () => {
+    const t = drowned(); t.ops('', [{ op: 'uncond', to: '$x', c: 'cursed' }], { x: t.id('A1') }).set((s) => { s.units[t.id('A1')].hp = 0; });
+    expect(finish(t, 0, 'major')[0]).toBe(30);
+    const u = drowned(); u.ops('', [{ op: 'uncond', to: '$x', c: 'cursed' }], { x: u.id('A1') });
+    wound(wound(u, 'A1'), 'A1');
+    expect([u.u('A1').at, completed(u.s, CURSE, 0), finish(u, 0, 'costly')[0]]).toEqual(['dead', false, 0]);
+  });
+
+  it(`sec.mire.crocodiles-guarded-nest (11850, 11852): the Eggs are out of reach from 2" away, a Hero who only passes within 3" wakes the Crocodile, and so does harm from far off`, () => {
+    const t = go(NEST), [c] = foes(t, 'mon.crocodile');
+    t.put('A1', freeSq(t, (q) => t.gap(q, 'eggs') === 2)).start('A1');
+    expect(t.no(t.way('eggs', 'claim'))).not.toBeNull();
+    const u = go(NEST), [d] = foes(u, 'mon.crocodile'), far = (q: number): boolean => u.gap(q, d.name) > 12;
+    u.put('A2', freeSq(u, far)).put('A1', freeSq(u, far)).set((s) => { s.groups[d.group - 1].awake = false; });
+    u.ops('A1', [{ op: 'damage', to: '$x', roll: '1', type: 'psychic', ignoreAv: true }], { x: d.id });
+    expect(awake(u, d)).toBe(true);
+    // In, and out again, in one Move.
+    const v = go(NEST), [e] = foes(v, 'mon.crocodile'), ok = (q: number): boolean => q >= 0 && q < 36 * 36 && grid(v.s).type[q] <= 1 && !v.s.units.some((x) => x.at === 'in' && v.cells(x.name).includes(q)) && v.gap(q, 'eggs') > 0;
+    v.put('A2', freeSq(v, (q) => v.gap(q, e.name) > 12)).put('A1', freeSq(v, (q) => v.gap(q, e.name) > 12));
+    const w = v.s.map.w, way = squares(v.s).flatMap((q) => [1, w, w + 1, w - 1].flatMap((a) => [1, w, w + 1, w - 1, -1, -w].map((b) => [q, q + a, q + a + b]))).find(([a, b, k]) => a !== k && [a, b, k].every(ok) && [a, b, k].every((q) => q % w > 1 && q % w < w - 2) && v.gap(a, e.name) > 3 && v.gap(b, e.name) <= 3 && v.gap(k, e.name) > 3)!;
+    v.put('A1', way[0]).set((s) => { s.groups[e.group - 1].awake = false; }).start('A1').move(...xy(v, way[2]), xy(v, way[1]));
+    expect([v.u('A1').sq, awake(v, e)]).toEqual([way[2], true]);
+  });
+
+  it(`sec.mire.hags-misleading-trail (11878 to 11880): a failure changes nothing and may be tried again, and whoever strayed before the Check has not strayed after it`, () => {
+    const t = go(HAG);
+    t.put('A1', 'fetish2').run((g) => { g.fire('teleported', { u: t.id('A1'), e: {} }); });
+    nat(t, 'A1', 2).put('A1', 'fetish1').start('A1').act(t.way('fetish1', 'read'));
+    expect([completed(t.s, HAG, 0), t.u('A1').hp, t.no(t.way('fetish1', 'read'))]).toEqual([false, 60, null]);
+    nat(t, 'A1', 19).act(t.way('fetish1', 'read'));
+    expect([completed(t.s, HAG, 0), paid(t, HAG), finish(t, 0, 'major')[0]]).toEqual([true, 0, 12]);
+  });
+  it(`sec.mire.hags-misleading-trail (11881): a Monster who reaches the end springs nothing, and a party that concedes gets no Reward for the trail`, () => {
+    const t = go(HAG), n = t.s.units.length;
+    t.ops('', [{ op: 'arrive', key: 'm', units: [{ m: 'mon.crocodile', n: '1' }], at: '$q', within: 6 }] as never, { q: placeAt(obj(t, 'treasure').sq) });
+    const m = t.s.units[n];
+    t.run((g) => { g.fire('teleported', { u: m.id, e: {} }); });
+    expect([obj(t, 'treasure').gone ?? false, foes(t, 'mon.bogling').length]).toEqual([false, 0]);
+    const u = go(HAG, { mode: 'pvpve' });
+    nat(u, 'B1', 19).use('B1', 'fetish1', 'read').end();
+    expect(finish(u, 0, 'conceded')).toEqual([0, 0]);
+  });
+
+  it(`sec.mire.territorial-lizardfolk-warrior (11892, 1359): a Hero who is pushed into the patch is attacked`, () => {
+    const t = go(LILY), w = foes(t, 'mon.lizardfolk-warrior')[0], l = list(t, 'lily'), W = t.s.map.w;
+    t.put('A2', freeSq(t, (q) => t.gap(q, w.name) > 12));
+    const from = squares(t.s).find((q) => !l.includes(q) && [1, -1, W, -W].some((d) => l.includes(q + d)) && grid(t.s).type[q] <= 1 && !t.s.units.some((u) => u.at === 'in' && u.sq === q))!, d = [1, -1, W, -W].find((x) => l.includes(from + x) && !t.s.units.some((u) => u.at === 'in' && u.sq === from + x))!;
+    t.put('A1', from);
+    expect([t.u('A1').sq, attacks(t, w.id)]).toEqual([from, 0]);
+    t.ops('A2', [{ op: 'pull', to: '$x', d: 1, from: '$c' }], { x: t.id('A1'), c: placeAt(from + 2 * d) });
+    expect([t.u('A1').sq, attacks(t, w.id) + t.u(w.id).rules.filter((r) => r.r === 'fx.sec-mire.hunted').length > 0]).toEqual([from + d, true]);
+  });
+  it(`sec.mire.territorial-lizardfolk-warrior (11893, 14852): the other party may claim the Pollen, a Withdrawal keeps none, and a Knocked Out bearer has not lost it`, () => {
+    const t = go(LILY, { mode: 'pvpve' });
+    t.fell(foes(t, 'mon.lizardfolk-warrior')[0].name, 'A1').use('B1', 'lily', 'claim').end();
+    expect([t.j.worth(1), obj(t, 'lily').gone]).toEqual([30, true]);
+    const own = (): Scene => { const u = go(LILY); return u.fell(foes(u, 'mon.lizardfolk-warrior')[0].name, 'A1').use('A1', 'lily', 'claim').end(); };
+    expect(finish(own(), -1, 'withdrawal')[0]).toBe(0);
+    const v = own(), cv = v.j.worth(0) - 30; v.fell('A1');
+    expect([v.u('A1').at, v.j.worth(0) - cv]).toEqual(['in', 30]);
+  });
+
+  it(`sec.mire.glyph-of-a-thousand-bites (11904): without LOS nobody neutralizes it, not even from 2" away`, () => {
+    const t = go(GLYPH), g = obj(t, 'glyph').sq, w = t.s.map.w;
+    const from = freeSq(t, (q) => t.gap(q, g) === 2 && Math.abs(q - g) === 2 || Math.abs(q - g) === 2 * w);
+    t.put('A1', from).start('A1');
+    expect(t.no(t.way('glyph', 'neutralize'))).toBeNull();
+    t.end().round().set((s) => { const line = (from + g) / 2, side = Math.abs(from - g) === 2 ? w : 1; const wall = Array.from({ length: 13 }, (_, i) => line + (i - 6) * side).filter((q) => q >= 0 && q < s.map.type.length); s.patches.push({ id: 998, cells: wall, name: 'Wall', type: 3, clearTags: 0, addTags: 0, elev: 0 }); s.terrKey = 'walled'; });
+    t.start('A1');
+    expect(t.no(t.way('glyph', 'neutralize'))).not.toBeNull();
+  });
+  it(`sec.mire.glyph-of-a-thousand-bites (11906): 3d8 at APL 3 for the one combatant who came, and nothing for whoever stood within 1" before`, () => {
+    const t = go(GLYPH, { lvl: 3 }), g = obj(t, 'glyph').sq;
+    t.put('A2', freeSq(t, (q) => t.gap(q, g) === 1));
+    expect(obj(t, 'glyph').gone ?? false).toBe(false);
+    t.dice([8, 4], [8, 5], [8, 6]); approach(t, 'A1', g, 1);
+    // 4 + 5 + 6, before what the ancestry of the Hero takes off.
+    const e = t.evs('damage') as unknown as { u: number; raw: number; type: string }[];
+    expect([e.map((x) => [x.u, x.raw, x.type]), 60 - t.u('A2').hp, t.left, obj(t, 'glyph').gone]).toEqual([[[t.id('A1'), 15, 'piercing']], 0, 0, true]);
+  });
+
+  it(`sec.mire.marsh-gas-seep-and-ignition (11909, 11911): a Seep is a target for an attack, its blast takes whoever stands by of either party, 1d8 halved downward, and the second party finds no Amber`, () => {
+    const t = go(GAS, { mode: 'pvpve', rec: { A1: { items: [{ e: 'wpn.shortsword', q: 1 }], talents: [] } as never } }), l = t.s.objs.filter((x) => x.name === 'Gas Seep'), a = l[0].sq;
+    t.put('A1', a).put('B1', freeSq(t, (q) => t.gap(q, a) === 2)).put('A2', freeSq(t, (q) => l.every((o) => t.gap(q, o.sq) > 6))).put('B2', freeSq(t, (q) => l.every((o) => t.gap(q, o.sq) > 6)));
+    nat(t, 'A1', 19); nat(t, 'B1', 2);
+    // The attack rolls 1d20; each combatant has a d8 of their own (752, R-41).
+    t.start('A1').free().act('attack:0', l[0].body![0] as never).end();
+    expect([l.map((o) => t.s.objs.find((x) => x.id === o.id)!.gone ?? false), paid(t, GAS, 0)]).toEqual([[true, false, false], 18]);
+    const [d1, d2] = [60 - t.u('A1').hp, 60 - t.u('B1').hp];
+    expect([d1 <= 4, d2 >= 1 && d2 <= 8, t.u('A2').hp, t.u('B2').hp]).toEqual([true, true, 60, 60]);
+    t.ops('B1', [{ op: 'damage', to: '$x', roll: '1', type: 'blunt' }], { x: l[1].body![0] });
+    expect([t.s.objs.find((x) => x.id === l[1].id)!.gone, paid(t, GAS, 0), paid(t, GAS, 1)]).toEqual([true, 18, 0]);
+  });
+  it(`sec.mire.marsh-gas-seep-and-ignition (11910): a Hero who takes fire within 2" without moving ignites nothing`, () => {
+    const t = go(GAS), o = t.s.objs.find((x) => x.name === 'Gas Seep')!;
+    t.put('A1', o.sq); burning(t, 'A1').start('A1').end();
+    expect(t.s.objs.find((x) => x.id === o.id)!.gone ?? false).toBe(false);
+  });
+
+  it(`sec.mire.ancient-crocodiles-hoard (11917): the weapon is a mundane one of the Hero's choice, and the search costs 1 AP`, () => {
+    const t = go(HOARD), c = foes(t, 'mon.crocodile')[0];
+    t.fell(c.name, 'A1'); nat(t, 'A1', 19).put('A1', 'nest').start('A1');
+    const ap = t.u('A1').ap, n = t.u('A1').items.length;
+    t.act(t.way('nest', 'search'), { opts: [] });
+    const l = t.u('A1').items.slice(n);
+    expect([ap - t.u('A1').ap, l.length, /^wpn\./.test(l[0]?.e ?? ''), paid(t, HOARD)]).toEqual([1, 1, true, 24]);
+    expect(Object.keys(l[0]).filter((k) => k === 'plus' || k === 'qual')).toEqual([]);
+  });
+  it(`sec.mire.ancient-crocodiles-hoard (11919): a third activation in a row beside the Nest is attacked too, and a Hireling who lingers is not`, () => {
+    const t = go(HOARD), c = foes(t, 'mon.crocodile')[0];
+    t.put(c.name, 'nest').put('A1', 'nest').set((s) => { s.groups[c.group - 1].awake = false; const u = s.units[t.id('A1')]; u.hp = u.hpMax = 200; });
+    t.put('A2', freeSq(t, (q) => t.gap(q, 'nest') > 12));
+    const turn = (): number => { t.start('A1').end().free(); const k = attacks(t, c.id); t.set((s) => { s.groups[c.group - 1].awake = false; }).round(); return k; };
+    expect(t.gap('A1', c.name)).toBeLessThanOrEqual(1.5);
+    const a = turn(), b = turn(), d = turn();
+    expect([a, b > a, d > 0]).toEqual([0, true, true]);
+    const u = go(HOARD), k = foes(u, 'mon.crocodile')[0];
+    u.set((s) => { s.units[u.id('A1')].kind = 'hireling'; }).put('A1', 'nest').start('A1').end().round().start('A1').end();
+    expect(u.u(k.id).rules.some((r) => r.r === 'fx.sec-mire.hunted')).toBe(false);
+  });
+});

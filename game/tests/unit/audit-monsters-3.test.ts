@@ -341,3 +341,13 @@ describe('sweep 2: Carrion Burst', () => {
     expect([has(t, 'B', 'poisoned'), has(t, 'A', 'poisoned'), t.left]).toEqual([true, false, 0]);
   });
 });
+
+describe('sweep 3: Carrion Burst', () => {
+  const burst = (die: number): Table => { const t = field(['.B', 'WA'], { W: { m: CORPSE, hp: 3 } }).dice([20, die, 'Carrion']); burn(t, 'W', 'slashing', 9); return t; };
+  it('sweep 3 mon.possessed-corpse.carrion-burst (8275): one straight beside them is nearer than one at the diagonal, and a 12 passes', () => {
+    const t = burst(11), p = burst(12);
+    expect([has(t, 'A', 'poisoned'), has(t, 'B', 'poisoned'), t.left]).toEqual([true, false, 0]);
+    expect(t.u('A').cond.find((c) => c.c === 'poisoned')).toMatchObject({ d: 4 });
+    expect([has(p, 'A', 'poisoned'), has(p, 'B', 'poisoned'), p.left]).toEqual([false, false, 0]);
+  });
+});

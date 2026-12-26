@@ -7,7 +7,7 @@ import { TAG } from '../../src/engine/types.ts';
 import { Camera, density, MAX_AREA, ZOOM_CHOOSE, ZOOM_MAX } from '../../src/board/camera.ts';
 import { ground, kindFor, loops, regions } from '../../src/board/cells.ts';
 import { battle, events, feats, unit } from '../../src/board/demo/scenes.ts';
-import { darkness } from '../../src/board/objects.ts';
+import { darkness, shapeOf } from '../../src/board/objects.ts';
 import { checkSize, MAX_SIDE } from '../../src/board/pen.ts';
 import { defaultLabel, graves, labelsOf, lookKey, lookOf, shortsOf, WORST, worstOf } from '../../src/board/pieces.ts';
 import { choreograph, sumOf } from '../../src/board/play.ts';
@@ -148,6 +148,10 @@ describe('what a piece says about itself', () => {
     expect(of('bleeding', 'stunned')).toEqual(['Stunned', 'Bleeding', 1]); expect(of('slowed', 'blinded', 'cursed')).toEqual(['Blinded', 'Slowed', 2]); expect(of('stunned', 'prone')).toEqual(['Stunned', '', 0]);
   });
   test('what is carried has the shape that it has on the ground', () => { const of = (carry: number[]): string => lookOf({ ...u, carry } as never, s, {}).carry; expect([of([]), of([3]), of([4])]).toEqual(['', 'bag', 'chest']); });
+  test('a Treasure Chest does not look like the Strongbox, and a name of five letters stands whole', () => {
+    const of = (name: string): string => shapeOf({ kind: name === 'Strongbox' ? 'objective' : 'chest', key: 'c1', name }); expect([of('Strongbox'), of('Treasure Chest')]).toEqual(['chest', 'coffer']);
+    expect([...shortsOf(['Edric', 'Varek', 'Mossgrave'].map((name, id) => ({ id, side: 0, name })) as never).values()]).toEqual(['Edric', 'Varek', 'Moss']);
+  });
   test('names cut short are never alike', () => {
     const l = ['Ironbrow', 'Ironscar', 'Drumskull', 'Edric', 'Edric'].map((name, id) => ({ id, side: id % 2, name })) as never, m = shortsOf(l); expect([...m]).toEqual([[0, 'Ironb'], [1, 'Irons'], [2, 'Drum']]);
   });

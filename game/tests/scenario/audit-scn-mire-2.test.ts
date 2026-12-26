@@ -508,3 +508,56 @@ describe('closing', () => {
     expect([a.t.u('A1').cond.find((c) => c.c === 'poisoned')?.d, a.t.left]).toEqual([4, 0]);
   });
 });
+
+/* The third audit (sweep-3 auditor d1). */
+describe('scn.mire-4, sweep-3', () => {
+  const muck = (t: Scene): number[] => t.s.zones.find((x) => x.name === 'Corrupted Muck')!.cells;
+  const checks = (t: Scene): number => t.last.filter((e) => e.t === 'check').length;
+  it('scn.mire-4 (14517): the second Group is 1d2 Sprouts beside their marker, no Monster and no Hireling brings them, and they come only once', () => {
+    const seen = new Set<number>();
+    for (let seed = 1; seed <= 8; seed++) {
+      const t = scene(S4, { size: 2, seed }).clear(true), g = t.s.groups.find((x) => x.x?.vines)!, here = (): number => g.units.filter((i) => t.s.units[i].at === 'in').length;
+      t.set((s) => { for (const i of g.units) s.units[i].at = 'reserve'; s.units[t.id('A2')].kind = 'hireling'; });
+      seen.add(g.units.length);
+      t.put('A2', 'th2').run((G) => G.fire('moveStep', { u: t.id('A2'), e: {} }));
+      expect(here(), `seed ${seed}`).toBe(0);
+      t.put('A2', 'c1').put('A1', 'th2').run((G) => G.fire('moveStep', { u: t.id('A1'), e: {} }));
+      expect([here(), t.s.groups[g.n - 1].awake], `seed ${seed}`).toEqual([g.units.length, true]);
+      for (const i of g.units) { expect(t.s.units[i].key).toBe(SPROUT); expect(t.gap(t.s.units[i].sq, 'th2'), `seed ${seed}`).toBeLessThanOrEqual(3); }
+      const n = t.s.units.length;
+      t.run((G) => G.fire('moveStep', { u: t.id('A1'), e: {} }));
+      expect(t.s.units.length).toBe(n);
+    }
+    expect([...seen].sort()).toEqual([1, 2]);
+  });
+  it('scn.mire-4 (14517): the Guardian and the first Sprouts start Awake, and the Random Group starts Resting', () => {
+    for (let seed = 1; seed <= 6; seed++) {
+      const t = scene(S4, { size: 3, mode: 'pvpve', seed }), on = t.s.groups.filter((g) => !g.x?.vines && !g.x?.sec);
+      for (const g of on.filter((x) => !x.x?.rnd)) expect([g.name, g.awake]).toEqual([g.name, true]);
+      const r = on.filter((x) => x.x?.rnd);
+      expect(r.length).toBeGreaterThan(0);
+      expect(r[0].units.map((i) => t.s.units[i].at === 'in').includes(true)).toBe(true);
+    }
+  });
+  it('scn.mire-4.corrupted-muck (14529): a pass leaves them well, a step from Muck to Muck is no entering, and walking out before the end asks nothing more', () => {
+    const t = scene(S4, { size: 1 }).clear(true), z = muck(t), w = t.s.map.w, ok = (q: number): boolean => t.s.map.type[q] === 0 && !t.s.objs.some((o) => !o.gone && o.sq === q);
+    const a = z.find((q) => ok(q) && z.includes(q + 1) && ok(q + 1) || ok(q) && z.includes(q + w) && ok(q + w))!, b = z.includes(a + 1) && ok(a + 1) ? a + 1 : a + w;
+    t.set((s) => { const u = s.units[t.id('A1')]; u.rules = []; u.luck = 0; }).put('A1', a);
+    expect(t.u('A1').sq).toBe(a);
+    t.start('A1').dice().move(b % w, (b / w) | 0);
+    expect(checks(t)).toBe(0);
+    t.dice([20, 20]).end();
+    expect([has(t, 'A1', 'poisoned'), t.left]).toEqual([false, 0]);
+  });
+  it('scn.mire-4.corrupted-muck (14529, 1325): a flier who takes off from the Muck and lands on dry ground makes no Check', () => {
+    const t = scene(S4, { size: 1 }).clear(true), z = muck(t), w = t.s.map.w, dry = (q: number): boolean => t.s.map.type[q] === 0 && !z.includes(q) && !t.cells('grove').includes(q) && !t.s.objs.some((o) => !o.gone && t.cells(o.key).includes(q));
+    const a = z.find((q) => t.s.map.type[q] === 0 && [1, -1, w, -w].some((d) => dry(q + d)))!, b = [1, -1, w, -w].map((d) => a + d).find(dry)!;
+    t.set((s) => { const u = s.units[t.id('A1')]; u.rules = []; u.luck = 0; }).ops('A1', [{ op: 'grant', to: 'self', until: 'adventure', rule: 'fx.amire2.fly' }]).put('A1', a);
+    expect(t.u('A1').sq).toBe(a);
+    t.start('A1').dice();
+    t.decide({ n: t.s.ask!.n, act: { k: 'move', mode: 'fly', path: [[b, 'f']] } } as never);
+    expect([t.u('A1').sq, checks(t)]).toEqual([b, 0]);
+    t.end();
+    expect(checks(t)).toBe(0);
+  });
+});

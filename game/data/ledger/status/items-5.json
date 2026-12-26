@@ -120,7 +120,7 @@
   },
   {
     "id": "itm.the-burning-bridge",
-    "status": "tested",
+    "status": "audited",
     "tests": [
       "itm.the-burning-bridge (4957): 2d6 more holy against Undead, and a Critical Hit stuns",
       "itm.the-burning-bridge (4957): an Undead cannot cross the invoked threshold, and you suffer 1d6 holy",
@@ -131,10 +131,13 @@
       "tests/unit/audit-items-5.test.ts#itm.the-burning-bridge (4965): who is pushed over the threshold does not attempt to move through it",
       "tests/unit/audit-items-5.test.ts#itm.the-burning-bridge (4965, 1353): a teleport passes nothing, and the living walk through",
       "tests/unit/audit-items-5.test.ts#itm.the-burning-bridge (4965): a Fiend Monster that is made to walk over it stops before it and is done, and a Boss stops but goes on",
-      "tests/unit/audit-items-5.test.ts#sweep 2 itm.the-burning-bridge ("
+      "tests/unit/audit-items-5.test.ts#sweep 2 itm.the-burning-bridge (",
+      "tests/unit/audit-items-5.test.ts#sweep 3 itm.the-burning-bridge ("
     ],
     "implementedBy": "items-5 author",
-    "note": "Corrected by the sweep-2 auditor: a threshold in which somebody stands, and a closed gate, could not be invoked, although 4965 says \"any\". Two buttons share the one use. Earlier: Corrected by the closer: an Undead or Fiend who is pushed, falls, or teleports onto the threshold does not attempt to move through it, so nothing stops them or ends their activation. Before that, by the auditor: the whole threshold is closed, not one square of it, and a threshold that only a mark names will do."
+    "note": "Corrected by the sweep-2 auditor: a threshold in which somebody stands, and a closed gate, could not be invoked, although 4965 says \"any\". Two buttons share the one use. Earlier: Corrected by the closer: an Undead or Fiend who is pushed, falls, or teleports onto the threshold does not attempt to move through it, so nothing stops them or ends their activation. Before that, by the auditor: the whole threshold is closed, not one square of it, and a threshold that only a mark names will do.",
+    "auditedBy": "sweep-3 auditor a1",
+    "auditedHash": "1b8d2445eae8e4f3"
   },
   {
     "id": "itm.vanes-marginal-notes",
@@ -242,18 +245,21 @@
   },
   {
     "id": "itm.old-wodes-tithe-bundle",
-    "status": "tested",
+    "status": "audited",
     "tests": [
       "itm.old-wodes-tithe-bundle (5062): Monsters do not target you until you attack one, and it is used up",
       "itm.old-wodes-tithe-bundle (5062): a damaging Power lets only that Monster target you again",
       "tests/unit/audit-items-5.test.ts#itm.old-wodes-tithe-bundle (5062, R-134): a Power of one user does not open another user of a Bundle to that Monster",
       "tests/unit/audit-items-5.test.ts#itm.old-wodes-tithe-bundle (5068): a Sweep that takes in a Monster ends it, whoever is its first target, and an attack on a Hero does not",
       "tests/unit/audit-items-5.test.ts#itm.old-wodes-tithe-bundle (5068, R-134): it hinders no Hero, and the mark of a Power is gone with the round",
-      "tests/unit/audit-items-5.test.ts#sweep 2 itm.old-wodes-tithe-bundle ("
+      "tests/unit/audit-items-5.test.ts#sweep 2 itm.old-wodes-tithe-bundle (",
+      "tests/unit/audit-items-5.test.ts#sweep 3 itm.old-wodes-tithe-bundle ("
     ],
     "implementedBy": "items-5 author",
     "note": "Corrected by the sweep-2 auditor: an Impassable or Blocking standing stone could not be chosen, and a door, wagon, or wall could, although 5068 names \"a tree, stone, or natural landmark\". Earlier: Corrected by the closer: a Sweep ends it if any of its targets is a Monster, not the first target alone. Before that, by the auditor: a damaging Power of one user no longer opens another user to that Monster.",
-    "ruling": "A piece that the map labels as part of a building or as furniture is no landmark (5068, 890), unless it is Natural. Any other terrain piece will do. R-134."
+    "ruling": "A piece that the map labels as part of a building or as furniture is no landmark (5068, 890), unless it is Natural. Any other terrain piece will do. R-134.",
+    "auditedBy": "sweep-3 auditor a1",
+    "auditedHash": "cb6102c972a3a908"
   },
   {
     "id": "itm.old-wodes-iron-shod-staff",
@@ -300,7 +306,7 @@
   },
   {
     "id": "itm.vial-of-iron-vein-blood",
-    "status": "tested",
+    "status": "audited",
     "tests": [
       "itm.vial-of-iron-vein-blood (5108): a sealed door hides you from a Monster, and the vial is spent",
       "itm.vial-of-iron-vein-blood (5108): a Boss sees and walks through",
@@ -308,11 +314,14 @@
       "tests/unit/audit-items-5.test.ts#itm.vial-of-iron-vein-blood (5114): no area begins past it, a later arrival is covered, and a Boss and the Heroes aim as before",
       "tests/unit/audit-items-5.test.ts#itm.vial-of-iron-vein-blood (5114): a Monster cannot destroy the sealed feature, and a Boss can",
       "tests/unit/audit-items-5.test.ts#itm.vial-of-iron-vein-blood (5114): \"cannot willingly\": a Monster can be pulled through, and the Difficult Terrain of the doorway costs 2\" of the 3\" (1385)",
-      "tests/unit/audit-items-5.test.ts#sweep 2 itm.vial-of-iron-vein-blood ("
+      "tests/unit/audit-items-5.test.ts#sweep 2 itm.vial-of-iron-vein-blood (",
+      "tests/unit/audit-items-5.test.ts#sweep 3 itm.vial-of-iron-vein-blood ("
     ],
     "implementedBy": "items-5 author",
     "note": "Corrected by the sweep-2 auditor: the blood could not be applied to a \"wall section\" (5114), nor to an occupied or Impassable feature. For a wall section the user chooses their own space, and then the section. Earlier: Corrected by the closer: with the engine's words noPast and noRaze, no combatant, object, square, or origin of an area is targeted past the sealed feature, and no non-Boss Monster destroys it. Every clause works. It waits for another auditor. Before that, by the auditor: the whole feature is sealed, not one square of it.",
-    "ruling": "An area is targeted by its origin: one placed in front of the feature may still spread past it. Whoever stands in the sealed place is neither through nor past it."
+    "ruling": "An area is targeted by its origin: one placed in front of the feature may still spread past it. Whoever stands in the sealed place is neither through nor past it.",
+    "auditedBy": "sweep-3 auditor a1",
+    "auditedHash": "cd3f2ef5733af69e"
   },
   {
     "id": "itm.karnessas-iron-seal",
@@ -389,7 +398,7 @@
   },
   {
     "id": "itm.the-bells-tongue",
-    "status": "tested",
+    "status": "audited",
     "tests": [
       "itm.the-bells-tongue (5189): never Frightened, and Undead within 6",
       "itm.the-bells-tongue (5189): ringing it fells non-Boss Undead, then it is silent",
@@ -399,9 +408,12 @@
       "tests/unit/audit-items-5.test.ts#itm.the-bells-tongue (5201): once it is silent, the protection of this round is over too",
       "tests/unit/audit-items-5.test.ts#itm.the-bells-tongue (5198): the start of the Monster Phase counts, not a later step nearer, for the round alone",
       "tests/unit/audit-items-5.test.ts#itm.the-bells-tongue (5200): the full ring leaves the living alone, however hurt, and works on Resting Undead with a survival of their own",
-      "tests/unit/audit-items-5.test.ts#sweep 2 itm.the-bells-tongue ("
+      "tests/unit/audit-items-5.test.ts#sweep 2 itm.the-bells-tongue (",
+      "tests/unit/audit-items-5.test.ts#sweep 3 itm.the-bells-tongue ("
     ],
     "implementedBy": "items-5 author",
-    "note": "Corrected by the sweep-2 auditor: it forbade Powers too, but 5198 names attacks and Special Abilities alone. Earlier: Corrected by the closer: when it goes silent, the protection that it gave in this round ends too (5201). Before that, by the auditor: Temporary HP no longer save an Undead from being reduced to 0 HP."
+    "note": "Corrected by the sweep-2 auditor: it forbade Powers too, but 5198 names attacks and Special Abilities alone. Earlier: Corrected by the closer: when it goes silent, the protection that it gave in this round ends too (5201). Before that, by the auditor: Temporary HP no longer save an Undead from being reduced to 0 HP.",
+    "auditedBy": "sweep-3 auditor a1",
+    "auditedHash": "55d38818a7d74ece"
   }
 ]

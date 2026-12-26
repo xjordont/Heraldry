@@ -6,7 +6,7 @@ import { mayContest } from '../../src/engine/object.ts';
 import { ctx } from '../../src/engine/flow.ts';
 import { C, legal, ready, table, type Table, type Who } from '../kit.ts';
 
-beforeAll(async () => { await ready('poison-1', 'poison-2', 'poison-3', 'potion-1', 'potion-2', 'general', 'ancestries', 'arcane-1', 'divine-1', 'divine-3', 'psychic-3', 'class-5', 'class-6', 'scroll-1', 'scroll-2', 'divine-2', 'psychic-1', 'arcane-2', 'monsters-basic'); });
+beforeAll(async () => { await ready('poison-1', 'poison-2', 'poison-3', 'potion-1', 'potion-2', 'general', 'ancestries', 'arcane-1', 'divine-1', 'divine-3', 'psychic-3', 'class-4', 'class-5', 'class-6', 'scroll-1', 'scroll-2', 'divine-2', 'psychic-1', 'arcane-2', 'monsters-basic'); });
 
 type D = [number, number][];
 const x = (n: number, d: number, f = 2): D => Array.from({ length: n }, () => [d, f]);
@@ -595,4 +595,24 @@ describe('sweep 2', () => {
       expect(cond(t, 'slowed')).toBe(true);
     });
   }
+});
+
+describe('sweep 3: whom allies cannot choose', () => {
+  const GUARD = 'pow.divine.divine-guard', OATH = 'tal.paladin.oath-of-protection';
+  const struck = (id: string, who: Record<string, Who>): Table => table({ rows: ['.AB.......', '.CD.......', '..........'], who: { A: { plain: [3, 0, 0, 0], ap: 12, side: 0, rec: { items: [{ e: 'wpn.longsword', q: 1 }, { e: P + id, q: 1 }] } }, ...who } }).free().start('A').act('item:1', { o: [0] }).act('attack:0', 'B');
+  const offers = (t: Table, at: string, what: string): boolean => { const n = t.asked.length; t.act('attack:0', at); return JSON.stringify(t.asked.slice(n)).includes(what); };
+  const cleric = (): Who => foe([], { nrg: 9, hp: 200, plain: [0, 0, 5, 5], rec: { cls: 'cls.cleric', lvl: 5, powers: [GUARD] } });
+  const paladin = (): Who => foe([], { nrg: 9, hp: 200, plain: [0, 0, 0, 5], rec: { cls: 'cls.paladin', lvl: 5, talents: [OATH] } });
+  it('sweep 3 psn.t4.hollow-moon-toxin (4415): the target cannot cast a beneficial Reaction Power on others either, and can with another poison', () => {
+    const go = (id: string): boolean => offers(struck(id, { B: cleric(), C: foe([], { hp: 200 }) }), 'C', 'divine-guard');
+    expect([go('t4.emperor-scorpion-venom'), go('t4.hollow-moon-toxin')]).toEqual([true, false]);
+  });
+  it('sweep 3 psn.t4.hollow-moon-toxin (4415), psn.t5.eclipse-extract (4435): the Oath of an ally is an ability and no Power, so only Eclipse Extract shuts it out, and only from that target', () => {
+    const go = (id: string, at: string): boolean => offers(struck(id, { B: foe([], { hp: 200 }), C: foe([], { hp: 200 }), D: paladin() }), at, 'oath');
+    expect([go('t4.emperor-scorpion-venom', 'B'), go('t4.hollow-moon-toxin', 'B'), go('t5.eclipse-extract', 'B'), go('t5.eclipse-extract', 'C')]).toEqual([true, true, false, true]);
+  });
+  it('sweep 3 psn.t5.eclipse-extract (4435): when the round is over an ally may guard them again', () => {
+    const t = struck('t5.eclipse-extract', { B: foe([], { hp: 200 }), D: paladin() }).end().round().start('A');
+    expect(offers(t, 'B', 'oath')).toBe(true);
+  });
 });

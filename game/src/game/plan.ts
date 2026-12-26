@@ -2,7 +2,7 @@
 // and the same decisions always give the same battle. `makePlan` fills in whatever the player leaves open.
 import { picker, type Pick } from '../ai/random.ts';
 import type { Db } from '../data/load.ts';
-import type { HeroRecord } from '../engine/api.ts';
+import type { BattleSetup, HeroRecord } from '../engine/api.ts';
 import type { GameOptions, Side } from '../engine/types.ts';
 import { SCN, T } from '../scenarios/index.ts';
 import { printed } from '../setup/heroes.ts';
@@ -16,7 +16,7 @@ export interface PartyPlan { name: string; heroes: HeroRecord[]; leader: number 
 export interface Plan {
   v: 1;
   /** Where it came from: it decides which screen "again" leads to, and what the save says. */
-  from: 'learn' | 'play' | 'skirmish';
+  from: 'learn' | 'play' | 'skirmish' | 'campaign';
   mode: GameOptions['mode'];
   scenario: string;
   size: number;
@@ -31,6 +31,8 @@ export interface Plan {
   seed: number;
   /** `hidden`: the player did not choose the style, and learns it from the report. */
   rival?: { level: RivalLevel; style: Style; hidden?: boolean };
+  /** A battle of a campaign (src/campaign/battle.ts): what everybody brings into it. The parties above are those of this setup. */
+  camp?: { opts: GameOptions; setup: BattleSetup };
 }
 /** What may be asked for. Whatever is absent is dealt or rolled from the seed. */
 export type Wish = Partial<Omit<Plan, 'parties' | 'rival' | 'v'>> & { parties?: (PartyWish | null | undefined)[]; rival?: { level?: RivalLevel; style?: Style } };
@@ -145,7 +147,7 @@ export function makePlan(db: Db, w: Wish = {}): Plan {
     ...(mode === 'pvpve' ? { rival: { level: w.rival?.level ?? 'recruit', style: style ?? styleFor(db, parties[1].heroes, pick), ...(w.rival?.style ? {} : { hidden: true }) } } : {}),
   };
 }
-export const optionsOf = (p: Plan): GameOptions => ({ seed: p.seed, mode: p.mode, profile: profileOf(p.scenario), scenario: p.scenario, size: p.size, variants: p.variants, ...(p.weather ? { weather: p.weather } : {}) });
+export const optionsOf = (p: Plan): GameOptions => (p.camp ? { ...p.camp.opts, variants: p.variants } : { seed: p.seed, mode: p.mode, profile: profileOf(p.scenario), scenario: p.scenario, size: p.size, variants: p.variants, ...(p.weather ? { weather: p.weather } : {}) });
 
 /* ---------------------------------------------------------------- changing */
 

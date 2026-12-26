@@ -50,6 +50,8 @@ export function hero(s: State, r: HeroRecord, side: Side): Unit {
   });
   if (r.picks) { u.x = {}; for (const p in r.picks) u.x[`pick:${p}`] = r.picks[p]; }
   if (k.martial) (u.x ??= {}).martial = 1;
+  // The miniature that the player chose (2034). No rule reads it.
+  if (r.portrait) (u.x ??= {}).portrait = r.portrait;
   enlist(s, u);
   for (const p of [...k.rules, ...(r.marks ?? [])]) u.rules.push({ r: p, id: s.nextId++, own: -1 });
   // What is printed on this Hero's own sheet alone (17333).

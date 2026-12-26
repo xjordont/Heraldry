@@ -3,7 +3,7 @@ import { picker, randomAnswer } from '../src/ai/random.ts';
 import type { Db } from '../src/data/load.ts';
 import { cloneState } from '../src/engine/clone.ts';
 import { step } from '../src/engine/index.ts';
-import type { Ask, Decision, GameOptions, State } from '../src/engine/types.ts';
+import type { Ask, Decision, Ev, GameOptions, State, StepResult } from '../src/engine/types.ts';
 import { beginner } from '../src/rival/beginner.ts';
 import { scripted } from '../src/rival/scripted.ts';
 import { fingerprint, invariants, soundness } from './invariants.ts';
@@ -20,7 +20,7 @@ export function botOf(name: string): Bot {
 }
 export interface Game { seed: number; scenario: string; mode?: GameOptions['mode']; size?: number; variants?: string[]; bot?: string }
 export interface Result { seed: number; scenario: string; mode: string; size: number; ok: boolean; steps: number; acts: number; rounds: number; ms: number; end?: string; winner?: number; grade?: string; print?: string; bad?: string[] }
-export interface Watch { every?: number; replay?: boolean; most?: number; bot?: Bot; see?: (s: State, d: Decision, next: State) => void }
+export interface Watch { every?: number; replay?: boolean; most?: number; bot?: Bot; see?: (s: State, d: Decision, next: State, ev: Ev[]) => void; /** Lays the battle out in place of the ready-made parties, the same way each time: it is asked again for the replay. */ make?: () => StepResult }
 
 /** Plays to the end. A crash, a stall, an illegal state, or a replay that differs comes back as `bad`. */
 export function play(db: Db, o: Game, w: Watch = {}): Result {
@@ -29,7 +29,7 @@ export function play(db: Db, o: Game, w: Watch = {}): Result {
   let s: State | null = null;
   const bad = (l: string[]): Result => { out.bad = l.slice(0, 5); out.ms = Math.round(performance.now() - t0); if (s) { out.steps = log.length; out.rounds = s.round; } return out; };
   try {
-    const deal = picker(o.seed), first = newGame(db, o, deal);
+    const first = w.make ? w.make() : newGame(db, o, picker(o.seed));
     s = first.state;
     while (!s.over) {
       const q = s.ask;
@@ -41,11 +41,11 @@ export function play(db: Db, o: Game, w: Watch = {}): Result {
       s = r.state;
       const no = log.length % every ? invariants(s) : soundness(s);
       if (no.length) return bad([`After answer ${log.length}, "${q.title}": ${JSON.stringify(d).slice(0, 200)}`, ...no]);
-      w.see?.(was, d, s);
+      w.see?.(was, d, s, r.events);
     }
     out.print = fingerprint(s);
     if (w.replay) {
-      let x = newGame(db, o, picker(o.seed)).state;
+      let x = (w.make ? w.make() : newGame(db, o, picker(o.seed))).state;
       for (const d of log) x = step(x, JSON.parse(JSON.stringify(d))).state;
       if (fingerprint(x) !== out.print) return bad([`The replay ended differently: ${out.print} and ${fingerprint(x)}`]);
       if (fingerprint(cloneState(x)) !== out.print) return bad(['A copy of the last state differs']);
