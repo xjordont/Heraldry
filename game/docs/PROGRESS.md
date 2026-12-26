@@ -82,6 +82,17 @@
 - G5: only sun-drowned-2 PvE at sizes 1 and 2 has not been won yet.
 - G8 begun: `g8.js` (gaps against the brief in `docs/G8.md`, tutorial, Codex, accessibility).
 
+## 2026-12-26, 15:05 UTC: everything restarted after a usage limit
+
+The limit struck about 14:20, and the container restarted; no landed work was lost. Running now (scripts in the scratchpad's `wf/`; after a limit resume each with its run ID):
+
+- `wf_ce9a8f82-ff4` (`placed.js`): the sweep of placed hazards is done (102 tests in one table); its auditor reads it. 26 rows wait for a signature.
+- `wf_5677c8f4-29a` (`falls.js`): falls beside chasms and narrow pits (R-335 to R-337), scenario maps in the arena.
+- `wf_2ec31620-9b6` (`g3b.js`): the 19 minor findings on the first table, then critic and playtester.
+- `wf_2b0d938a-1fe` (`g56.js`): the scenario critic's fourth look, the scripted adventurer, then the ladder and `tools/rivalstudy.ts`.
+- `wf_82e9b8aa-edd` (`g8b.js`): accessibility corrections and looks, the Codex critic's fourth look, then speed. The Newcomer passed the tutorial at their third look; their five minor findings are corrected.
+- Benchmark on a quiet machine: cloneState 6.4 us, an answer 726 us, legal actions 509 us, a simple action 393 us, a Monster's step 770 us.
+
 ## 2026-12-26, 14:05 UTC: the first table before its last look
 
 - `g3.js` ended after nine looks. The static board passes: a blind reader named the side and state of all 32 pieces. Both majors of look 9 were corrected by the lead (the preview of a second Agile attack in `src/engine/odds.ts`, with a test; the Strongbox picture in four ink levels). They had stayed open because the correctors were not allowed to touch those files.
