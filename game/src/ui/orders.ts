@@ -19,6 +19,8 @@ export const ORDERS: Orders = { react: { mode: 'above', ko: 0.15, dmg: 5 }, luck
 
 /** What the engine can say about one Reaction prompt. All chances run from 0 to 1. */
 export interface ReactOdds {
+  /** It does no damage by itself, but this attack follows at once, and the numbers are those of that attack. */
+  follows?: string;
   /** The Hero under attack, or -1. */
   u: number;
   /** Without a Reaction. */
@@ -35,7 +37,7 @@ export interface ReactOdds {
   vague?: boolean;
   options: { id: string; /** Chance that it works. */ works?: number; ko: number; avg: number; ap: number; note?: string; /** Whom it helps, when that is not the one in the greatest danger, and what they face without it. */ for?: Uid; was?: { ko: number; avg: number } }[];
 }
-export interface LuckOdds { /** Chance that a new roll is better, and what is at stake, in plain words. */ better: number; matters: boolean; stake?: string; /** Whom the damage roll strikes hardest, what it means for them as it lies, and the chance that a new roll leaves them standing. */ face?: { u: number; ko: number; avg: number; saves: number } }
+export interface LuckOdds { /** Chance that a new roll is better, and what is at stake, in plain words. */ better: number; /** Chance that a new damage roll does less damage, or more when it is ours. */ other?: number; matters: boolean; stake?: string; /** Whom the damage roll strikes hardest, what it means for them as it lies, and the chance that a new roll leaves them standing. */ face?: { u: number; ko: number; avg: number; saves: number } }
 
 /** Answers a Reaction prompt by the Hero's standing orders, or null to ask. Unknown chances always ask. */
 export function autoReact(o: ReactOrder, ask: Ask, odds: ReactOdds | null): Decision | null {

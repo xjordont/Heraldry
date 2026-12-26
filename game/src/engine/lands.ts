@@ -5,7 +5,7 @@ import { compile, num, test, type ECtx } from './expr.ts';
 import { ectx, objNames, openSrc, trigCtx, zoneNames, type Ctx } from './flow.ts';
 import { cellsOf, distHalf, DX, DY, makerOf, nearestPlaces, stance, terrKeyOf, tierBits } from './geom.ts';
 import { bonusOnce, critPlus, entOf, ex, MORE, name, setName, sqName, untilOf, values, type Run } from './ops.ts';
-import { removeObj } from './object.ts';
+import { removeObj, unbury } from './object.ts';
 import { bodyOf, isPlace, placeAt } from './place.ts';
 import { ledger, mark, minds, objEntries, objOf, SPACE, spentTrig, touch, zoneEntries, type Entry } from './query.ts';
 import { area, G2, kept, moved, objCells, occ, on, surface, unitsAt, view, zoneCells } from './space.ts';
@@ -308,9 +308,11 @@ MORE.weather = (r: Run, o: As<'weather'>) => {
 };
 
 defOps({
-  /** The ground has changed, at these squares or anywhere. v: { cells? }. One combatant after the other, in the order of the board. */
+  /** The ground has changed, at these squares or anywhere. v: { cells? }. One combatant after the other, in the order of the board, and what lies under a new wall. */
   ground(g, f) {
-    const s = g.s, at: Set<Sq> | null = f.v.cells ? new Set(f.v.cells as Sq[]) : null, done = (f.v.did ??= []) as number[];
+    const s = g.s, at: Set<Sq> | null = f.v.cells ? new Set(f.v.cells as Sq[]) : null, first = !f.v.did, done = (f.v.did ??= []) as number[];
+    // Before anybody is asked anything, for a body in a wall cannot be attacked. What needs a space of its own waits for the combatants.
+    if (first && at) unbury(g, at, false);
     delete f.v.$;
     for (const u of s.units) {
       if (!on(u) || u.still || done.includes(u.id) || (at && !cellsOf(s.map.w, u.sq, u.sz).some((q) => at.has(q)))) continue;
@@ -322,6 +324,7 @@ defOps({
       }
       if (u.z < surface(s, u)) { u.z = surface(s, u); moved(s); } else if (unsupported(s, u)) { g.push('fall', { u: u.id, sq: u.sq, z: u.z, by: -1 }); return; }
     }
+    if (at) unbury(g, at, true);
     g.drop();
   },
 });

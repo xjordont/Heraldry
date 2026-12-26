@@ -115,9 +115,13 @@ function report(s: State, plan: Plan, deeds: readonly Deed[]): NonNullable<Brief
   // Said with the result already, when the party won.
   const tells = !pve && o.winner !== -1 && o.grade !== 'conceded';
   if (out.length && !(tells && o.winner === 0)) lines.push(`${list(out)}.`);
-  const fell = (l: Deed[]): string[] => l.filter((d) => d.k === 'fell').map((d) => `${nm(d.u)} was Knocked Out${inRound(d.r)}${d.by !== undefined && d.by >= 0 && d.by !== d.u ? ` by ${nm(d.by)}` : ''}`);
+  const fell = (l: Deed[]): string[] => l.filter((d) => d.k === 'fell').map((d) => {
+    // One sentence for one Hero: that they left the game stands with the last time that they fell.
+    const last = l.filter((x) => x.k === 'fell' && x.u === d.u).at(-1) === d, end = last ? l.find((x) => x.k === 'died' && x.u === d.u && x.r >= d.r && s.units[x.u!]?.kind === 'hero' && s.units[x.u!].at === 'dead') : undefined;
+    return `${nm(d.u)} was Knocked Out${inRound(d.r)}${d.by !== undefined && d.by >= 0 && d.by !== d.u ? ` by ${nm(d.by)}` : ''}${end ? `, and ${s.rules.wounds ? 'died' : 'was removed from the game'}${end.r === d.r ? ' in the same round' : inRound(end.r)}` : ''}`;
+  });
   // A Hero who is struck at 0 HP in Basic Mode leaves the game (16570). In the full game that Hero is dead.
-  const went = [...new Map(mine.filter((d) => d.k === 'died' && s.units[d.u!]?.kind === 'hero' && s.units[d.u!].at === 'dead').map((d) => [d.u, d])).values()], gone1 = went.map((d) => `${nm(d.u)} ${s.rules.wounds ? 'died' : 'was removed from the game'}${inRound(d.r)}`);
+  const went = [...new Map(mine.filter((d) => d.k === 'died' && s.units[d.u!]?.kind === 'hero' && s.units[d.u!].at === 'dead' && !mine.some((x) => x.k === 'fell' && x.u === d.u && x.r <= d.r)).map((d) => [d.u, d])).values()], gone1 = went.map((d) => `${nm(d.u)} ${s.rules.wounds ? 'died' : 'was removed from the game'}${inRound(d.r)}`);
   // In the order in which it happened.
   const at = (x: string): number => Number(/ in Round (\d+)/.exec(x)?.[1] ?? 0), lost = [...fell(mine), ...gone1].sort((x, y) => at(x) - at(y));
   lines.push(lost.length ? `${lost.slice(0, 8).join('. ')}.` : 'None of your Heroes was Knocked Out.');
@@ -139,10 +143,10 @@ const streak = (plan: Plan): string => { const w = STYLED ? wayOf(plan)?.second 
 function rivalDid(s: State, plan: Plan, l: Deed[], out: string[], fell: string[]): string {
   const nm = (u: number | undefined): string => (u !== undefined && u >= 0 ? s.units[u]?.name ?? 'Someone' : 'Someone'), say: string[] = [], r = plan.rival, taken = l.filter((d) => d.k === 'took'), slew = l.filter((d) => d.k === 'slew');
   if (r && plan.scenario !== 'scn.learn-1') say.push(!styled(plan) ? `They played at the level of a ${LEVEL[r.level]}.` : `${STYLED ? 'They played as' : 'Their party was built to play as'} **${STYLE[r.style].name}**, ${LEVEL[r.level]}. ${STYLE[r.style].does}${streak(plan)}`);
-  if (taken.length) say.push(`${nm(taken[0].u)} picked up the ${taken[0].name}${inRound(taken[0].r)}${taken.length > 1 ? `, the first of ${taken.length} times that they picked something up` : ''}.`);
+  if (taken.length) say.push(`${nm(taken[0].u)} picked up the ${taken[0].name}${inRound(taken[0].r)}${taken.length > 1 ? `, and ${taken.length === 2 ? 'one more thing' : `${taken.length - 1} more things`} later` : ''}.`);
   if (out.length) say.push(`${list(out)}.`);
   if (slew.length) say.push(`They defeated ${slew.length} ${slew.length === 1 ? 'Monster' : 'Monsters'}.`);
-  say.push(fell.length ? `${list(fell.slice(0, 4))}.` : 'None of them was Knocked Out.');
+  say.push(fell.length ? `${fell.slice(0, 4).join('. ')}.` : 'None of them was Knocked Out.');
   return say.join(' ');
 }
 
@@ -153,8 +157,8 @@ export function leaving(s: State, plan: Plan): { withdraw?: { no?: string; text:
   // Basic Mode and the teaching game have no injuries (16570).
   const hurt = s.rules.injuries ? ', and injuries stand' : '';
   if (plan.mode === 'pvpve') {
-    const kept = (s.parties[0]?.coins ?? []).filter((c) => (c as { banked?: boolean }).banked).reduce((n, c) => n + c.n, 0);
-    return { concede: { text: `${s.parties[1] ? `${s.parties[1].name} wins` : 'The rivals win'}. You keep only what is already banked, ${kept ? `**${kept}c**` : 'which is nothing yet'}${hurt}.` } };
+    const kept = (s.parties[0]?.coins ?? []).filter((c) => (c as { banked?: boolean }).banked).reduce((n, c) => n + c.n, 0), held = account(s, 0) - kept;
+    return { concede: { text: `${s.parties[1] ? `${s.parties[1].name} wins` : 'The rivals win'}. You keep only what is already banked, ${kept ? `**${kept}c**` : 'which is nothing yet'}${held > 0 ? `: the other **${held}c** that you have collected ${held === 1 ? 'is' : 'are'} lost` : ''}${hurt}.` } };
   }
   const up = s.units.filter((u) => u.side === 0 && u.kind === 'hero' && u.hp > 0 && u.at === 'in');
   return {

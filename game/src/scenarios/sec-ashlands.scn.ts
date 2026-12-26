@@ -6,14 +6,13 @@ import { C } from '../engine/content.ts';
 import { OPS as FRAMES, take, type G } from '../engine/core.ts';
 import '../engine/hp.ts';
 import type { ECtx } from '../engine/expr.ts';
-import { ctx, SWAP, type Ctx } from '../engine/flow.ts';
-import { actPath, place, reached, specsOf } from '../engine/cast.ts';
-import { AUTO } from '../engine/target.ts';
-import { distHalf } from '../engine/geom.ts';
+import { ctx, type Ctx } from '../engine/flow.ts';
+import { distHalf, level } from '../engine/geom.ts';
+import { mayContest } from '../engine/object.ts';
 import { human } from '../engine/unit.ts';
 import { moved, sum, touch } from '../engine/query.ts';
 import { placeAt, sqOf } from '../engine/place.ts';
-import { cells, objCells } from '../engine/space.ts';
+import { besideObj, cells, G2, objCells } from '../engine/space.ts';
 import { terrKeyOf } from '../engine/geom.ts';
 import { lasting } from '../engine/setup.ts';
 import type { Frame, Obj, Op, RuleSpec, State, Uid, Unit } from '../engine/types.ts';
@@ -49,7 +48,8 @@ const me = (g: G, f: Frame): Unit => g.s.units[c_(f).self];
 const scen = (s: State): Record<string, unknown> => s.scen as Record<string, unknown>;
 const run = (g: G, self: Uid, path: string): void => { g.push('prog', { c: ctx({ self, tgt: self, by: self, own: self, ent: path.split('#')[0] }), ps: [{ p: path, i: 0 }] }); };
 const find = (s: State, key: string): Obj | undefined => s.objs.find((o) => o.key === key && !o.gone);
-const adjacent = (s: State, u: Unit, o: Obj): boolean => { const w = s.map.w; return objCells(o).some((q) => cells(s, u).some((x) => Math.abs((x % w) - (q % w)) <= 1 && Math.abs(((x / w) | 0) - ((q / w) | 0)) <= 1)); };
+/** Beside it (935, 961) from where they are, or from a square that they were moved through. */
+const adjacent = (s: State, u: Unit, o: Obj, q = u.sq): boolean => besideObj(s, q === u.sq ? u : { ...u, sq: q, z: level(G2(s), q, u.sz) }, o);
 const conscious = (u: Unit): boolean => u.at === 'in' && u.hp > 0;
 const resting = (s: State) => s.groups.filter((x) => !x.awake && x.units.some((i) => s.units[i].at === 'in' && s.units[i].hp > 0));
 /** What the Oracle Head can still tell this party. Asked again it names something else: only the Coins are paid once (11193). */
@@ -116,10 +116,10 @@ const OPS: ScenarioFile['ops'] = {
     const { hidden, groups } = asked(s, side);
     const tell = (id: string): void => {
       const [k, n] = id.split(':');
-      if (k === 'o') { const o = s.objs[Number(n)]; o.known = [...(o.known ?? []), side]; touch(s); g.emit('note', { k: 'text', u: u.id, side, text: `The Oracle Head shows you the hidden face of ${o.name}: ${o.secret}.`, ent: ORACLE }); return; }
+      if (k === 'o') { const o = s.objs[Number(n)]; o.known = [...(o.known ?? []), side]; touch(s); g.emit('note', { k: 'text', u: u.id, side, only: side, text: `The Oracle Head shows you the hidden face of ${o.name}: ${o.secret}.`, ent: ORACLE }); return; }
       const x = s.groups[Number(n) - 1];
       ((scen(s).ashTold ??= []) as string[]).push(`${side}:${x.n}`);
-      g.emit('note', { k: 'text', u: u.id, side, group: x.n, text: `The Oracle Head names the ${x.name}: ${x.units.filter((i) => s.units[i].at === 'in' && s.units[i].hp > 0).map((i) => s.units[i].name).join(', ')}.`, ent: ORACLE });
+      g.emit('note', { k: 'text', u: u.id, side, only: side, group: x.n, text: `The Oracle Head names the ${x.name}: ${x.units.filter((i) => s.units[i].at === 'in' && s.units[i].hp > 0).map((i) => s.units[i].name).join(', ')}.`, ent: ORACLE });
     };
     if (f.step === 0) {
       const l = [...hidden.map((o) => ({ id: `o:${o.id}`, label: `The hidden face of ${o.name}` })), ...groups.map((x) => ({ id: `g:${x.n}`, label: `The Resting ${x.name}` }))];
@@ -145,12 +145,20 @@ const OPS: ScenarioFile['ops'] = {
     const l = spots(g.s, { on: 'open' });
     g.pop({ names: { at: l.length ? placeAt(l[g.rd(l.length, 'where the Fallen Adventurer lies')]) : -1 } });
   },
-  /** R-229: whoever stands beside the marker when it appears has reached it. */
-  'ash.already'(g) {
+  /** R-229: whoever stands beside the marker when it appears has reached it. Of two parties the winner of the Initiative comes first (1151), and of one party its player says who (1158). */
+  'ash.already'(g, f) {
     const s = g.s, o = find(s, 'fallen');
+    if (f.step === 0) {
+      const l = o ? s.units.filter((x) => x.kind === 'hero' && conscious(x) && mayContest(s, x) && adjacent(s, x, o)) : [];
+      const first = l.filter((x) => x.side === (l.some((y) => y.side === s.init) ? s.init : l[0].side));
+      if (first.length > 1 && human(first[0].side)) { f.step = 1; return g.ask(first[0].side as 0, 'pick', first[0].id, 'Who reaches the Fallen Adventurer?', first.map((x) => ({ id: String(x.id), label: x.name })), { ent: VULTURE }); }
+      g.drop();
+      if (first.length) run(g, first[0].id, `${VULTURE}#on.2.do`);
+      return;
+    }
+    const a = take(f) as string[];
     g.drop();
-    const u = o && s.units.find((x) => x.kind === 'hero' && conscious(x) && adjacent(s, x, o));
-    if (u) run(g, u.id, `${VULTURE}#on.2.do`);
+    run(g, Number(a[0]), `${VULTURE}#on.2.do`);
   },
   'ash.reach'(g, f) { const u = me(g, f); g.drop(); if (find(g.s, 'fallen')) run(g, u.id, `${VULTURE}#on.2.do`); },
   /** 11412: the Coins of the Skull, and whose they are. */
@@ -159,38 +167,6 @@ const OPS: ScenarioFile['ops'] = {
     const s = g.s, u = me(g, f), o = find(s, 'skull'), a = f.v.a as { on: number };
     g.drop();
     if (a.on && o && distHalf(s.map.w, u.sq, u.sz, o.sq, 1) <= 6) (u.x ??= {}).ashHum = 1; else if (u.x?.ashHum) delete u.x.ashHum;
-  },
-  /**
-   * 11342: a harmful Power, scroll, or ability is turned to another target (the op `divert` turns attacks). The enemy chooses among those whom it could have chosen.
-   * Without one it is lost, or, when it has other targets, spares this one.
-   */
-  'ash.turn'(g, f) {
-    const s = g.s, c = c_(f), src = g.srcOpt(c.src), it = c.it, fr = src && s.stack.find((x) => x.v.sid === src.id && SWAP[x.op]);
-    if (!src || !src.tg.includes(it)) return g.pop();
-    const u = s.units[src.by], v = fr?.v as { sel?: { u?: Uid[] }[]; c: Ctx; p: string; emp?: number; r: string };
-    const specs = !fr ? [] : fr.op === 'cast' ? specsOf(C.powers.get(v.p)!.spec, v.emp ?? -1) : C.acts.get(actPath(v.r))!.spec.target ?? [];
-    // Somebody else whom it has chosen will do as well where one target may be chosen again (Arcane Salvo), but not twice in one choice.
-    const twice = (x: Uid): boolean => src.tg.includes(x) && specs.some((t, i) => !!v.sel?.[i]?.u?.includes(it) && (!!t.distinct || v.sel[i].u!.includes(x)));
-    if (f.step === 0) {
-      g.emit('note', { k: 'rejected', src: src.id, u: it, ent: MURAL });
-      const l = fr ? s.units.filter((x) => x.at === 'in' && x.id !== it && !twice(x.id) && SWAP[fr.op](g, fr.v, it, x.id)).map((x) => x.id) : [];
-      if (!l.length) {
-        src.tg = src.tg.filter((x) => x !== it); src.aff = src.aff.filter((x) => x !== it);
-        if (!src.tg.length) src.cancelled = true; else ((src.v ??= {}).spared ??= [] as never, (src.v.spared as Uid[]).push(it));
-        return g.pop();
-      }
-      f.step = 1;
-      if (human(u.side)) return g.ask(u.side as 0, 'units', u.id, `${src.name}: choose another target`, l.map((t) => ({ id: String(t), label: s.units[t].name, u: t })), { ctx: { sid: src.id } });
-      f.v.$ = AUTO.units(g, u, l, 1, src.name).map(String);
-      return;
-    }
-    const to = Number((take(f) as string[])[0]), swap = (l: Uid[]): Uid[] => [...new Set(l.map((x) => (x === it ? to : x)))];
-    v.sel = v.sel!.map((x) => (x.u ? { ...x, u: swap(x.u) } : x));
-    const r = reached(s, u, specs, v.sel as never, v.c);
-    v.c.sel = v.sel as never; place(v.c, r);
-    src.tg = swap(src.tg); src.aff = swap(src.aff);
-    g.emit('note', { k: 'redirect', src: src.id, u: src.by, to });
-    g.pop();
   },
   /** 11384: u.x.bellLuck: the Hero holds the point. bellSpent: the first roll that it is good for has come. */
   'ash.lend'(g, f) {
@@ -213,6 +189,8 @@ const OPS: ScenarioFile['ops'] = {
 const FNS: ScenarioFile['fns'] = {
   /** R-229: beside the Fallen Adventurer, or in its square. */
   'ash.beside': (c: ECtx) => { const o = find(c.s, 'fallen'); return o && adjacent(c.s, c.s.units[c.self], o) ? 1 : 0; },
+  /** The same for a push, a pull, or a slide, on the way or at its end. */
+  'ash.brushed': (c: ECtx) => { const o = find(c.s, 'fallen'), u = c.s.units[c.self], trail = (c.e?.trail as number[] | undefined) ?? []; return o && [...trail.slice(1), u.sq].some((q) => adjacent(c.s, u, o, q)) ? 1 : 0; },
   /** The party that dealt the blow, or -1. */
   'ash.blow': (c: ECtx) => { const u = c.by >= 0 ? c.s.units[c.by] : undefined; return u && u.side !== 2 ? u.side : -1; },
   /** Is a Monster of the grave still up? */
@@ -260,6 +238,8 @@ const SPIRITS: Op[] = [mark('ashSpirit'),
   { op: 'arrive', key: 'ash-spirit', units: [{ m: 'mon.spectre', n: '1 + (apl >= 6)' }], at: 'self', within: 1.5, if: 'apl >= 3' },
   { op: 'hostile', who: '$arrived', to: 'party', if: 'apl >= 3 && !pve' },
 ];
+/** 11391: only the Gemstone is removed. The pedestal stays where it is, Impassable Terrain (876). */
+const BARE: Op[] = [{ op: 'set', key: 'spot', v: "at('obj')" }, gone, { op: 'object', how: 'place', at: '$spot', kind: 'pedestal', key: 'bare-pedestal', name: 'Empty Pedestal', terrain: { type: 2 } }];
 /** 11413. */
 const SHRIEK: Op[] = [mark('ashShriek'), { op: 'check', who: 'any(obj, 3, it.hero)', ab: 'INT', fail: [{ op: 'grant', to: 'tgt', until: 'adventure', rule: FX('shrieked') }] }];
 
@@ -316,7 +296,7 @@ const specs: Record<string, RuleSpec> = {
   },
   [FX('prophecy')]: {
     name: 'Prophecy of the Mural',
-    on: [{ at: 'aimed', who: 'allyOrSelf', within: 3, once: 'adventure', may: 'Prophecy: they must choose another target', if: '(atk.attack || atk.harmful) && !atk.area && enemy(self, by)', do: [{ op: 'divert', who: 'it', if: 'atk.attack' }, { op: 'if', if: '!atk.attack', then: [custom('turn')] }] }],
+    on: [{ at: 'aimed', who: 'allyOrSelf', within: 3, once: 'adventure', may: 'Prophecy: they must choose another target', if: "(atk.attack || atk.harmful || e('kind') == 'push' || e('kind') == 'trip') && !atk.area && enemy(self, by)", do: [{ op: 'divert', who: 'it' }] }],
   },
   [URN]: {
     name: 'Rigged Offering Urn',
@@ -391,7 +371,7 @@ const specs: Record<string, RuleSpec> = {
       { at: 'moveStep', who: 'any', if: "self.hero && self.contests && fn('ash.beside')", do: [custom('reach')] },
       { at: 'teleported', who: 'any', if: "self.hero && self.contests && fn('ash.beside')", do: [custom('reach')] },
       { at: 'placed', who: 'any', if: "self.hero && self.contests && fn('ash.beside')", do: [custom('reach')] },
-      { at: 'forcedEnd', who: 'any', if: "self.hero && self.contests && fn('ash.trod', 'fallen', 3)", do: [custom('reach')] },
+      { at: 'forcedEnd', who: 'any', if: "self.hero && self.contests && fn('ash.brushed')", do: [custom('reach')] },
     ],
   },
   [BELL]: {
@@ -417,8 +397,8 @@ const specs: Record<string, RuleSpec> = {
     name: 'Rigged Pedestal',
     tags: ['gas'],
     acts: [{ id: 'take', name: 'Remove the Gemstone', cost: { ap: 1 }, interact: true, harmful: false, if: 'self.contests', do: [{ op: 'check', who: 'self', ab: 'DEX', about: 'trap',
-      pass: [claim(PEDESTAL, coins(5)), gone],
-      fail: [claim(PEDESTAL, coins(5)), { op: 'area', at: 'obj', shape: { aura: 2 }, tags: ['gas'] }, { op: 'check', who: 'area', if: 'tgt.hero', ab: 'STR', against: 'immobilized gas', fail: [{ op: 'cond', to: 'tgt', c: 'immobilized' }] }, gone] }] }],
+      pass: [claim(PEDESTAL, coins(5)), ...BARE],
+      fail: [claim(PEDESTAL, coins(5)), { op: 'area', at: 'obj', shape: { aura: 2 }, tags: ['gas'] }, { op: 'check', who: 'area', if: 'tgt.hero', ab: 'STR', against: 'immobilized gas', fail: [{ op: 'cond', to: 'tgt', c: 'immobilized' }] }, ...BARE] }] }],
   },
   [PILE]: {
     name: 'Illusory Treasure Pile',
@@ -555,6 +535,13 @@ const big = (a: Setup, key: string, sq: number): void => {
   for (const p of s.patches) if (p.obj === o.id) p.cells = [...o.cells];
   s.terrKey = terrKeyOf(s); moved(s); touch(s);
 };
+/** The height of a patch is that of its top: what stands on raised ground reaches as much higher. */
+const tall = (a: Setup, key: string, sq: number): void => {
+  const s = a.s, o = s.objs.find((x) => x.key === key);
+  if (!o || s.map.elev[sq] <= 0) return;
+  for (const p of s.patches) if (p.obj === o.id && p.elev !== undefined) p.elev += s.map.elev[sq];
+  s.terrKey = terrKeyOf(s); moved(s); touch(s);
+};
 /** 2.9.1 (876, 878): a pedestal and a sarcophagus are Impassable Terrain, and a standing stone is Blocking Terrain. */
 const SOLID = { x: { pass: false } };
 
@@ -577,7 +564,7 @@ const secondaries: SecondaryDef[] = [
   { id: SKULL, rules: [FX('skull')], place: marker(SKULL, 'skull', 'the crystal skull', { on: 'open' }, [], 'skull', { rule: SKULL }), goals: (j) => j.s.objs.filter((o) => o.kind === 'skull' && !o.gone && !j.s.scen.ashSkull).map((o) => ({ k: 'hold' as const, obj: o.id, worth: 2 * j.coin })) },
   { id: RIDDLE, place: marker(RIDDLE, 'riddle-door', 'the doorway Sealed by Riddle', { on: 'door doorway' }, ['answer'], 'door', { terrain: { type: 3 }, ...SOLID }), reserve: 1, goals: goals(RIDDLE, 3) },
   { id: TOMB, place: marker(TOMB, 'sarcophagus', 'the Sarcophagus', { on: 'open' }, ['open'], 'sarcophagus', { terrain: { type: 2 }, ...SOLID }), reserve: 1, goals: goals(TOMB, 2) },
-  { id: OBELISK, place: marker(OBELISK, 'obelisk', 'the obelisk', { on: 'open' }, ['read'], 'obelisk', { terrain: { type: 3, h: 3 }, ...SOLID }), goals: goals(OBELISK, 4) },
+  { id: OBELISK, place: marker(OBELISK, 'obelisk', 'the obelisk', { on: 'open' }, ['read'], 'obelisk', { terrain: { type: 3, h: 3 }, ...SOLID }), prepare: (a, sq) => tall(a, 'obelisk', sq.obelisk), goals: goals(OBELISK, 4) },
   { id: BURIAL, rules: [FX('burial')] },
 ];
 

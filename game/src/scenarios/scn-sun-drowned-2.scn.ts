@@ -368,10 +368,10 @@ export default {
         ] },
       ],
     },
-    // 14053: the marker is targeted in their place, with Cover, and takes up no space. It neither reacts nor strikes back.
+    // 14053: the marker is targeted in their place, with Cover, and takes up no space, and nobody is Engaged with it (1475). It neither reacts nor strikes back.
     [MARKER]: {
       name: 'Burrow marker',
-      mods: [{ q: 'cover' }, { q: 'noSpace' }, { q: 'noReact' }, { q: 'noReflex' }, { q: 'noForced' }, { q: 'noProne' }],
+      mods: [{ q: 'cover' }, { q: 'noSpace' }, { q: 'noEngage' }, { q: 'noReact' }, { q: 'noReflex' }, { q: 'noForced' }, { q: 'noProne' }],
       on: [{ at: 'damaged', do: [{ op: 'custom', fn: 'sd2Struck' }] }],
     },
     // 14054.

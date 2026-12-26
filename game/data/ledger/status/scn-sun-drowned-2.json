@@ -93,14 +93,18 @@
   "tests": [
    "mon.tomb-herald.terror-aura (13992): an enemy who starts an activation within 3",
    "tests/scenario/audit-scn-sun-drowned-2.test.ts#audit mon.tomb-herald.terror-aura (13992): entering the Aura calls for the SPI Check too, once, and 4\" away does not",
-   "tests/scenario/audit-scn-sun-drowned-2.test.ts#audit mon.tomb-herald.terror-aura (13992, 1359): a Push into the Aura enters it"
+   "tests/scenario/audit-scn-sun-drowned-2.test.ts#audit mon.tomb-herald.terror-aura (13992, 1359): a Push into the Aura enters it",
+   "tests/scenario/audit-scn-sun-drowned-2.test.ts#closer mon.tomb-herald.terror-aura (13992, 2.7.3): an Aura stops at Blocking Terrain, for whoever enters and for whoever starts there",
+   "tests/scenario/audit-scn-sun-drowned-2.test.ts#closer mon.tomb-herald.terror-aura (13992): starting in it is one Check, and moving about inside is none",
+   "tests/scenario/audit-scn-sun-drowned-2.test.ts#closer mon.tomb-herald.terror-aura (13992): the Herald coming closer is not an enemy entering, nor is a fallen Herald an Aura",
+   "tests/scenario/audit-scn-sun-drowned-2.test.ts#closer mon.tomb-herald.terror-aura (13992, 9725): another Monster with a Terror Aura keeps its own beside the Herald"
   ],
   "implementedBy": "scn-sun-drowned-2 author",
-  "note": "Corrected by the auditor: entering the Aura (13992) did not call for the SPI Check, because the universal rule (7768) has only the start of an activation."
+  "note": "Corrected by the closer: starting an activation within 3\" of the Herald behind Blocking Terrain called for the SPI Check, because the universal rule (7768) measures a range, where 13992 says \"in the Aura\" (2.7.3). Both moments now stand in the Herald's own rule, and the universal trigger is silenced for the Herald. Before that, the auditor added entering the Aura."
  },
  {
   "id": "scn.sun-drowned-3.ancient-hazards",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "scn.sun-drowned-3.ancient-hazards (14005): a failed DEX Check and a ",
    "scn.sun-drowned-3.ancient-hazards (14005): a failed DEX Check and a 4 on the 1d4: the nearest Resting Group wakes",
@@ -110,10 +114,16 @@
    "tests/scenario/audit-scn-sun-drowned-2.test.ts#audit scn.sun-drowned-3.ancient-hazards (14005, 4658): the plate is a trap for whatever asks",
    "tests/scenario/audit-scn-sun-drowned-2.test.ts#audit scn.sun-drowned-3.ancient-hazards (14005): \"a Hero\" may neutralize it, a Hireling may not",
    "tests/scenario/audit-scn-sun-drowned-2.test.ts#audit scn.sun-drowned-3.ancient-hazards (14005): a failed INT Check leaves the plate as it was",
-   "tests/scenario/audit-scn-sun-drowned-2.test.ts#audit scn.sun-drowned-3.ancient-hazards (14005): 2\" away is not within 1\", and a Shift to 1\" is"
+   "tests/scenario/audit-scn-sun-drowned-2.test.ts#audit scn.sun-drowned-3.ancient-hazards (14005): 2\" away is not within 1\", and a Shift to 1\" is",
+   "tests/scenario/audit-scn-sun-drowned-2.test.ts#closer scn.sun-drowned-3.ancient-hazards (14005): neither a Hireling nor a Companion sets it off, and it waits for the first Hero",
+   "tests/scenario/audit-scn-sun-drowned-2.test.ts#closer scn.sun-drowned-3.ancient-hazards (14005): the Interact needs LOS, and costs 1 AP",
+   "tests/scenario/audit-scn-sun-drowned-2.test.ts#closer scn.sun-drowned-3.ancient-hazards (14005, 4658): a 10-foot Pole sets it off, and spares the Hero",
+   "tests/scenario/audit-scn-sun-drowned-2.test.ts#closer scn.sun-drowned-3.ancient-hazards (14005): 1, 2, or 3 plates from one roll, all on the board before a Hero is"
   ],
   "implementedBy": "scn-sun-drowned-2 author",
-  "note": "Corrected by the auditor: the plate's rule had no tag 'trap', and a Hireling or a Companion could neutralize it, where 14005 says \"a Hero\"."
+  "note": "Corrected by the auditor: the plate's rule had no tag 'trap', and a Hireling or a Companion could neutralize it, where 14005 says \"a Hero\".",
+  "auditedBy": "scn-sun-drowned-2 closer",
+  "auditedHash": "0d960fd2e197642f"
  },
  {
   "id": "scn.sun-drowned-3.desert-kings-trinket",
@@ -194,7 +204,7 @@
  },
  {
   "id": "mon.great-sandwyrm.burrow-and-emerge",
-  "status": "implemented",
+  "status": "audited",
   "tests": [
    "mon.great-sandwyrm.burrow-and-emerge (14053): in solo play they come up inside the Shifting Sands Zone, act, and do not dive at once",
    "mon.great-sandwyrm.burrow-and-emerge (14053): in competitive play the party that lost the Setup Roll-off chooses the place",
@@ -209,15 +219,21 @@
    "tests/scenario/audit-scn-sun-drowned-2.test.ts#audit mon.great-sandwyrm.burrow-and-emerge (14053): an attack with a weapon may target the marker",
    "tests/scenario/audit-scn-sun-drowned-2.test.ts#audit mon.great-sandwyrm.burrow-and-emerge (14053): HP loss is no damage: they come up at the end, without an attack",
    "tests/scenario/audit-scn-sun-drowned-2.test.ts#audit mon.great-sandwyrm.burrow-and-emerge (14053): damage from before the dive does not count",
-   "tests/scenario/audit-scn-sun-drowned-2.test.ts#audit mon.great-sandwyrm.burrow-and-emerge (14053): they come up beside a Hero, never over one"
+   "tests/scenario/audit-scn-sun-drowned-2.test.ts#audit mon.great-sandwyrm.burrow-and-emerge (14053): they come up beside a Hero, never over one",
+   "tests/scenario/audit-scn-sun-drowned-2.test.ts#closer mon.great-sandwyrm.burrow-and-emerge (14053, 1475): nobody Engages the marker, walking away provokes nothing, and it can still be struck",
+   "tests/scenario/audit-scn-sun-drowned-2.test.ts#closer mon.great-sandwyrm.burrow-and-emerge (14053, 1475): once they emerge beside a Hero, the two are Engaged again",
+   "tests/scenario/audit-scn-sun-drowned-2.test.ts#closer mon.great-sandwyrm.burrow-and-emerge (14053, 1475): another Monster beside the same Hero still Engages them",
+   "tests/scenario/audit-scn-sun-drowned-2.test.ts#audit mon.great-sandwyrm.burrow-and-emerge (14053, 1475): the Sandwyrm is off the battlefield, so nobody is Engaged with the marker"
   ],
   "implementedBy": "scn-sun-drowned-2 author",
-  "note": "Everything works but one consequence: the Burrow marker is the Sandwyrm's own unit, and the engine counts an adjacent Hero as Engaged with it. No rule can say that a combatant Engages nobody. The failing test is in tests/scenario/audit-scn-sun-drowned-2.test.ts (14053, 1475). The auditor found every other clause correct.",
-  "ruling": "With no visible enemy (perception 12\", Tremorsense 9\") the marker stays where it is."
+  "note": "The Burrow marker has the mod noEngage, which the engine gained for it: nobody is Engaged with it (1475).",
+  "ruling": "With no visible enemy (perception 12\", Tremorsense 9\") the marker stays where it is.",
+  "auditedBy": "scn-sun-drowned-2 closer",
+  "auditedHash": "7362d826b82a4643"
  },
  {
   "id": "mon.great-sandwyrm.swallow-whole",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "mon.great-sandwyrm.swallow-whole (14054): Titanic Maw brings a Hero to 0 HP: the Injuries Roll at -2, and if they live they are swallowed",
    "mon.great-sandwyrm.swallow-whole (14054): the swallowed drop the objective that they carried where they stood",
@@ -228,10 +244,16 @@
    "tests/scenario/audit-scn-sun-drowned-2.test.ts#audit mon.great-sandwyrm.swallow-whole (14054, 1781): a 3 at -2 is a 1: they are dead, and nobody is swallowed",
    "tests/scenario/audit-scn-sun-drowned-2.test.ts#audit mon.great-sandwyrm.swallow-whole (14054, 2226): without an Injuries Roll the -2 does not wait for the next one",
    "tests/scenario/audit-scn-sun-drowned-2.test.ts#audit mon.great-sandwyrm.swallow-whole (14054, 1781): a penalty that waited from elsewhere counts once with it, and is spent",
-   "tests/scenario/audit-scn-sun-drowned-2.test.ts#audit mon.great-sandwyrm.swallow-whole (7766): when they fall, the swallowed are Prone beside where they were"
+   "tests/scenario/audit-scn-sun-drowned-2.test.ts#audit mon.great-sandwyrm.swallow-whole (7766): when they fall, the swallowed are Prone beside where they were",
+   "tests/scenario/audit-scn-sun-drowned-2.test.ts#closer mon.great-sandwyrm.swallow-whole (14054): a Hero whom something keeps at 1 HP is not swallowed, and carries no -2",
+   "tests/scenario/audit-scn-sun-drowned-2.test.ts#closer mon.great-sandwyrm.swallow-whole (14054, 1843): 18 at -2 is 16: back to 1 HP inside, and 1 AP with a STR or a DEX Check gets them out, Prone beside the Sandwyrm",
+   "tests/scenario/audit-scn-sun-drowned-2.test.ts#closer mon.great-sandwyrm.swallow-whole (14054, 1778): a third Wound is death without a roll, and nobody is swallowed",
+   "tests/scenario/audit-scn-sun-drowned-2.test.ts#closer mon.great-sandwyrm.swallow-whole (14054): the Maw's -2 is gone from the next Injuries Roll of the same Hero"
   ],
   "implementedBy": "scn-sun-drowned-2 author",
-  "note": "Corrected by the auditor: when no Injuries Roll was made (such as after Determined Resolve, 2226), the -2 waited for a later roll, also in a campaign."
+  "note": "Corrected by the auditor: when no Injuries Roll was made (such as after Determined Resolve, 2226), the -2 waited for a later roll, also in a campaign.",
+  "auditedBy": "scn-sun-drowned-2 closer",
+  "auditedHash": "7ef148f7bd0e35fa"
  },
  {
   "id": "mon.great-sandwyrm.tremorsense",

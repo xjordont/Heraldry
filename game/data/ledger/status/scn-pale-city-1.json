@@ -1,13 +1,14 @@
 [
   {
     "id": "scn.pale-city-1",
-    "status": "implemented",
+    "status": "tested",
     "tests": [
       "scn.pale-city-1 (134",
-      "tests/scenario/audit-scn-pale-city-1.test.ts#audit scn.pale-city-1 (13"
+      "tests/scenario/audit-scn-pale-city-1.test.ts#audit scn.pale-city-1 (13",
+      "tests/scenario/audit-scn-pale-city-1.test.ts#closer scn.pale-city-1 (13"
     ],
     "implementedBy": "scn-pale-city-1 author",
-    "note": "13448: the parties place the random Groups in turn, but the layer lets the loser of the Setup Roll-off place the first; R-263 gives that to the winner. RandomDef has no word for who begins. Corrected by the auditor: 13440, an opener whom the rigged Chest Knocks Out no longer holds the contents, which now lie beside them.",
+    "note": "Corrected by the closer: 13448, the parties placed only the first two of up to five random Groups, and Monsters beside the first of a Group could stand nearer than 6\" to a Chest or 8\" to a deployment zone. R-263, the winner now places the first Group. Earlier, corrected by the auditor: 13440, the contents of an opener whom the rigged Chest Knocks Out lie beside them.",
     "ruling": "13460: Knocked Out Heroes survive, so a party has not all escaped while one lies on the field. Only a party with an escaped Hero is compared."
   },
   {
@@ -38,11 +39,12 @@
     "status": "tested",
     "tests": [
       "scn.pale-city-2 (13",
-      "tests/scenario/audit-scn-pale-city-1.test.ts#audit scn.pale-city-2 (13"
+      "tests/scenario/audit-scn-pale-city-1.test.ts#audit scn.pale-city-2 (13",
+      "tests/scenario/audit-scn-pale-city-1.test.ts#closer scn.pale-city-2 (13"
     ],
     "implementedBy": "scn-pale-city-1 author",
     "ruling": "13528: every Hero may leave by any edge, and the Treasure Chest outside is carried loot too. 13486: a Reagent Chest's rewards and its token are one bundle.",
-    "note": "Corrected by the auditor: 13530 compares Coin Value from Reagents, Chests, and Monster CV, so the Coins of a Secondary Objective are left out."
+    "note": "Corrected by the closer: 13513 and 13514, single Monsters of Group 1 stood in a building or a doorway, and of Group 2 in the street or in the Laboratory. Earlier, corrected by the auditor and confirmed: 13530, the Coins of a Secondary Objective are not compared."
   },
   {
     "id": "mon.alchemical-golem",
@@ -80,13 +82,15 @@
   },
   {
     "id": "mon.alchemical-golem.swirling-vials",
-    "status": "implemented",
+    "status": "audited",
     "tests": [
       "mon.alchemical-golem.swirling-vials (13501)",
-      "tests/scenario/audit-scn-pale-city-1.test.ts#audit mon.alchemical-golem.swirling-vials (13"
+      "tests/scenario/audit-scn-pale-city-1.test.ts#audit mon.alchemical-golem.swirling-vials (13",
+      "tests/scenario/audit-scn-pale-city-1.test.ts#closer mon.alchemical-golem.swirling-vials (13"
     ],
     "implementedBy": "scn-pale-city-1 author",
-    "note": "The engine ignores `rolled` damage and treats this as an attack without damage. The scenario rolls 1d4 and 1d8 after the attack: the damage is that of a rule, so no Block or Parry of the attack, no critical rider, and it is not attack damage. The auditor's test that it is attack damage fails until the engine reads `rolled`."
+    "auditedBy": "scn-pale-city-1 closer",
+    "auditedHash": "a585aac6268400f8"
   },
   {
     "id": "mon.alchemical-golem.construct",
@@ -162,10 +166,11 @@
     "status": "tested",
     "tests": [
       "scn.pale-city-2.intense-cold (13526)",
-      "tests/scenario/audit-scn-pale-city-1.test.ts#audit scn.pale-city-2.intense-cold (13"
+      "tests/scenario/audit-scn-pale-city-1.test.ts#audit scn.pale-city-2.intense-cold (13",
+      "tests/scenario/audit-scn-pale-city-1.test.ts#closer scn.pale-city-2.intense-cold (13"
     ],
     "implementedBy": "scn-pale-city-1 author",
     "ruling": "13526: heat is a lit Torch, Lantern, or candle, a Torchbearer, a Burning combatant, or an effect of a Power, scroll, or potion whose rule deals fire damage while it lasts, within 1\". A hooded Lantern, unlit Oil, and a Weather Shift give none.",
-    "note": "Corrected by the auditor: lit Torches and Lanterns that somebody carries gave no heat, nor did candles and fire-based effects without fire in their name; Arctic Gear (4665) did not protect; and the stairs of the Laboratory counted as outdoors."
+    "note": "Corrected by the closer: 13526, the Ashen Vortex (6715) gave no heat, and The Burning Bridge (4965), which is holy, did. The auditor's corrections (carried lights, candles, Arctic Gear, and the stairs) are confirmed."
   }
 ]

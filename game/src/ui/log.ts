@@ -72,6 +72,18 @@ export class Log {
   #held = new Set<number>();
   /** What rules by name have added to the damage that is being told. */
   #plus = new Map<Uid, number>();
+  /** Everything that has been placed since the setup began, in the one sentence that tells it: where that stands, and what it says so far. */
+  #set: { id: number; text: string; objs: Map<string, string[]>; who: string[] } | null = null;
+  /** A Sorcery that failed, until its Blood Price is paid: when none is, that is worth a word. */
+  #owes: { u: Uid; src: unknown } | null = null;
+  /** An ability that has just begun. Whoever uses one says so in the next event, and what goes off by itself, such as a burst at the end of a Monster, would come without a cause. */
+  #begun: Ev | null = null;
+  /** A Blood Price that is being paid. */
+  #price: Uid = -1;
+  /** The last Check failed. */
+  #failed = false;
+  /** Something that harms whoever is in its area, until somebody is. */
+  #empty: { src: unknown; id: number } | null = null;
   constructor(h: LogHooks) { this.#h = h; }
 
   /** Adds one event. Returns true when the lines changed. Changed lines are new objects, so that a list can compare them. */
@@ -82,18 +94,18 @@ export class Log {
   }
   /** Remembers this moment. The answer takes the log back to it, for undo. */
   mark(): () => void {
-    const lines = this.lines, src = this.#src, act = this.#act, move = this.#move;
-    return () => { this.lines = lines; this.#src = src; this.#act = act; this.#move = move; this.#again = 0; this.#rolls = []; this.#won = -1; this.#downed = -1; this.#av.clear(); this.#hit.clear(); this.#plus.clear(); };
+    const lines = this.lines, src = this.#src, act = this.#act, move = this.#move, over = this.#over;
+    return () => { this.#over = over; this.lines = lines; this.#src = src; this.#act = act; this.#move = move; this.#again = 0; this.#rolls = []; this.#won = -1; this.#downed = -1; this.#set = null; this.#owes = null; this.#failed = false; this.#empty = null; this.#begun = null; this.#price = -1; this.#av.clear(); this.#hit.clear(); this.#plus.clear(); };
   }
   voice(ent: string, name: string, text: string): void { this.#open('voice', text, { name, ents: [ent] }); }
   #open(k: Line['k'], text: string, x: Partial<Line> = {}): void { this.lines = [...this.lines, { id: ++this.#id, k, text, sums: [], ents: [], ...x }]; }
   /** Goes on with the entry of this source, or opens one for it. */
-  #say(e: Ev, text: string, x: { sum?: Sum; ents?: (string | undefined)[]; fresh?: boolean; u?: Uid; strong?: boolean } = {}): void {
+  #say(e: Ev, text: string, x: { sum?: Sum; sums?: Sum[]; ents?: (string | undefined)[]; fresh?: boolean; u?: Uid; strong?: boolean } = {}): void {
     const last = this.lines[this.lines.length - 1], src = typeof e.src === 'number' ? e.src : this.#src;
     const ents = [...(x.ents ?? []), e.ent].filter((t): t is string => !!t);
     if (!last || last.k !== 'say' || x.fresh || (typeof e.src === 'number' && e.src !== this.#src)) {
       this.#src = src;
-      this.#open('say', text, { u: x.u ?? e.u, sums: x.sum ? [x.sum] : [], ents: [...new Set(ents)], strong: x.strong });
+      this.#open('say', text, { u: x.u ?? e.u, sums: x.sums ?? (x.sum ? [x.sum] : []), ents: [...new Set(ents)], strong: x.strong });
       return;
     }
     const n: Line = { ...last, text: text ? `${last.text} ${text}`.trim() : last.text, sums: x.sum ? [...last.sums, x.sum] : last.sums, ents: [...new Set([...last.ents, ...ents])], strong: last.strong || x.strong };
@@ -113,11 +125,53 @@ export class Log {
     }
     this.#say(e, text, { sum, ents });
   }
+  /** Whoever and whatever is placed before the battle, in one sentence: '4 Satchels at N6, F14, R14, and M20'. */
+  #placed(e: Ev, name: string, at: string, hero: boolean): void {
+    const last = this.lines[this.lines.length - 1];
+    if (!this.#set || !last || last.id !== this.#set.id || !last.text.endsWith(this.#set.text)) { this.#set = { id: -1, text: '', objs: new Map(), who: [] }; }
+    const x = this.#set, was = x.text;
+    if (hero) x.who.push(`${name} at ${at}`); else x.objs.set(name, [...(x.objs.get(name) ?? []), at]);
+    const things = [...x.objs].map(([n, l]) => (l.length > 1 ? `${l.length} ${n}${/(x|s|ch|sh)$/.test(n) ? 'es' : 's'} at ${list(l)}` : `the ${n.replace(/^the /i, '')} at ${l[0]}`)), first = things.length ? `On the battlefield: ${things.join(things.some((t) => t.includes(', and ')) ? '; ' : ', ')}.` : '';
+    x.text = [first, x.who.length ? `Deployed: ${list(x.who)}.` : ''].filter(Boolean).join(' ');
+    if (x.id < 0) { this.#say(e, x.text); x.id = this.lines[this.lines.length - 1].id; return; }
+    this.lines = [...this.lines.slice(0, -1), { ...last!, text: last!.text.slice(0, -was.length) + x.text }];
+  }
+  /** What did not come about: a Blood Price that nobody pays, and an area without anybody in it. */
+  #nothing(e: Ev, s: State): void {
+    const o = this.#owes, q = this.#empty, b = this.#begun;
+    if (b) {
+      this.#begun = null;
+      const hit = uids(b.tg).filter((u) => u !== b.by).map((u) => s.units[u]?.name).filter(Boolean) as string[], by = s.units[b.by!]?.name;
+      if (!(e.t === 'action' && e.src === b.src) && hit.length && by && b.name) this.#say({ ...b, u: b.by } as Ev, `${poss(by)} **${b.name}** strikes ${list(hit)}.`, { fresh: true });
+    }
+    if (o && !['cast.result', 'note', 'rule.end', 'backlash', 'roll'].includes(e.t)) {
+      this.#owes = null;
+      if (e.t !== 'blood' && this.lines[this.lines.length - 1]?.k === 'say') this.#say({ ...e, src: undefined, ent: undefined } as Ev, `${s.units[o.u]?.name} pays no **Blood Price** for it.`);
+    }
+    if (q && ['damage.roll', 'damage', 'hploss', 'dodge', 'react'].includes(e.t)) this.#empty = null;
+    else if (q && (e.t === 'src.end' && e.src === q.src || ['action', 'act.end', 'attack', 'cast', 'move.start', 'phase'].includes(e.t))) {
+      this.#empty = null;
+      if (this.lines[this.lines.length - 1]?.id === q.id) this.#say({ ...e, src: undefined, ent: undefined } as Ev, 'It harms nobody.');
+    }
+  }
+  /** The player's whole party is down or away. */
+  #over = false;
   #tell(e: Ev, s: State): void {
+    this.#tells(e, s);
+    if (!this.#over && !s.over && (e.t === 'ko' || e.t === 'extract' || e.t === 'cond') && s.units[e.u!]?.side === 0 && s.units[e.u!]?.kind === 'hero' && (e.t !== 'cond' || e.c === 'prone') && !s.units.some((u) => u.side === 0 && u.kind === 'hero' && u.hp > 0 && ['in', 'reserve', 'swallowed', 'banished'].includes(u.at))) {
+      // The Prone of a fall comes after it, and belongs to the same sentence.
+      if (e.t === 'ko') return;
+      this.#over = true;
+      this.#say(e, 'None of your Heroes stands on the battlefield any more. The battle goes on without them.', { strong: true });
+    }
+  }
+  #tells(e: Ev, s: State): void {
+    this.#nothing(e, s);
     const nm = (u: Uid | undefined): string => (u !== undefined && u >= 0 ? s.units[u]?.name ?? 'Someone' : 'Someone'), U = nm(e.u), at = (q: number): string => squareName(s.map.w, q), named = (e.name as string | undefined) ?? (e.ent ? this.#h.name(e.ent) : '');
     // Coins and finished items, under their printed names: '12c and **Masterwork Dagger**'.
     const party = s.parties[e.side as number]?.name ?? 'The party', many = /s$/.test(party) && !/'s$/.test(party), loot = (n: number, l: Found[] = []): string => list([...(n || !l.length ? [`${n}c`] : []), ...l.map((x) => `${x.q > 1 ? `${x.q} × ` : ''}**${[...(x.qual ?? []), x.e].map((y) => this.#h.name(y)).join(' ')}**`)]);
     switch (e.t) {
+      case 'src.start': this.#begun = e.k === 'ability' ? e : null; return;
       case 'game.start': this.#act = 0; return;
       case 'round.start': this.#act = 0; this.#src = -1; this.#open('round', `Round ${e.r}`); return;
       case 'phase': this.#act = 0; this.#src = -1; if (e.k !== 'end') this.#open('phase', e.k === 'monster' ? 'Monster Phase' : e.k === 'initiative' ? 'Initiative Phase' : 'Party Phase'); return;
@@ -125,22 +179,25 @@ export class Log {
         const parties = (x: number): string => s.parties[x]?.name ?? (x ? 'The rivals' : 'The party');
         if (e.mode === 'pve') this.#say(e, `**Initiative:** 1d20 = ${e.r}, ${sign(e.n)}, total ${e.total} against ${e.need}. ${e.first === 'monster' ? 'The Monsters act first.' : 'Your party acts first.'}`, { fresh: true, sum: { label: 'Initiative', dice: [{ d: 20, r: e.r, kept: true }], parts: [{ text: sign(e.n) }], total: `${e.total}` } });
         else {
-          const rolls = e.rolls as { u: Uid; r: number; n: number; total: number }[];
-          if (e.winner !== 0 && e.winner !== 1) { this.#say(e, `**Initiative** is a tie, so both roll again. ${rolls.map((r) => `${parties(s.units[r.u]?.side ?? 0)}: 1d20 = ${r.r}, ${sign(r.n)}, total ${r.total}.`).join(' ')}`, { fresh: true, u: rolls[0]?.u }); return; }
+          const rolls = e.rolls as { side?: number; u: Uid; r: number; n: number; parts?: { n: number; why: string; ent?: string }[]; total: number }[], of = (r: (typeof rolls)[number]): string => parties(r.side ?? s.units[r.u]?.side ?? 0);
+          // Each party has a sum of its own.
+          const sums = rolls.map((r): Sum => ({ label: `${of(r)}, Initiative`, dice: [{ d: 20, r: r.r, kept: true }], parts: r.parts?.length ? r.parts.map((p) => ({ text: `${sign(p.n)} ${p.why}`, ent: p.ent })) : [{ text: sign(r.n) }], total: `${r.total}` }));
+          if (e.winner !== 0 && e.winner !== 1) { this.#say(e, `**Initiative** is a tie, so both roll again. ${rolls.map((r) => `${of(r)}: 1d20 = ${r.r}, ${sign(r.n)}, total ${r.total}.`).join(' ')}`, { fresh: true, u: rolls[0]?.u, sums }); return; }
           this.#won = e.winner;
-          this.#say(e, `**Initiative** goes to the ${parties(e.winner).replace(/^The /, '')}${e.why ? `: the totals are equal, and they ${e.why === 'higher DEX' ? 'have the higher DEX' : /last round/.test(String(e.why)) ? 'won it last round' : `have ${e.why}`}` : ''}. ${rolls.map((r) => `${parties(s.units[r.u]?.side ?? 0)}: 1d20 = ${r.r}, ${sign(r.n)}, total ${r.total}.`).join(' ')}`, { fresh: true, u: rolls[0]?.u, sum: { label: 'Initiative', dice: rolls.map((r) => ({ d: 20, r: r.r, kept: true })), parts: [], total: rolls.map((r) => r.total).join(' to ') } });
+          this.#say(e, `**Initiative** goes to the ${parties(e.winner).replace(/^The /, '')}${e.why ? `: the totals are equal, and they ${e.why === 'higher DEX' ? 'have the higher DEX' : /last round/.test(String(e.why)) ? 'won it last round' : `have ${e.why}`}` : ''}. ${rolls.map((r) => `${of(r)}: 1d20 = ${r.r}, ${sign(r.n)}, total ${r.total}.`).join(' ')}`, { fresh: true, u: rolls[0]?.u, sums });
         }
         return;
       }
       case 'pass': return;
       case 'ap': if (e.lost && /^blunt Critical/.test(String(e.why))) this.#say(e, `The blunt **Critical Hit** costs ${U} ${e.was - e.now} AP.`, { ents: ['rule.5-3'] }); return;
       case 'act.start': this.#src = -1; this.#move = null; if (!s.units[e.u!]?.mon) this.#open('act', `Activation ${++this.#act}: ${U}`, { u: e.u }); else if (e.assault !== undefined) this.#say(e, `**Relentless Assault:** ${U} activates again.`, { fresh: true }); return;
-      case 'act.end': if (e.ap > 0 && s.units[e.u!]?.apMax) this.#say(e, `${U} keeps **${e.ap} AP** for Reactions.`, { fresh: true }); this.#src = -1; return;
+      case 'act.end': if (e.ap > 0 && s.units[e.u!]?.apMax && s.units[e.u!].hp > 0 && s.units[e.u!].at === 'in') this.#say(e, `${U} keeps **${e.ap} AP** for Reactions.`, { fresh: true }); this.#src = -1; return;
       case 'action': {
         if (['move', 'shift', 'attack', 'power', 'scroll', 'interact', 'end'].includes(e.k)) return;
         const t = uids(e.tg).filter((u) => u !== e.u).map(nm);
         if (/^Hand over/i.test(String(e.name)) && t.length) { this.#say(e, `${U} hands what they carry to ${list(t)}.`, { fresh: true }); return; }
         this.#say(e, `${U} uses **${e.name}**${t.length ? ` on ${list(t)}` : ''}.`, { fresh: true, ...(e.src === undefined ? {} : { u: e.u }) });
+        if (/holy-water|acid/.test(String(e.ent ?? ''))) this.#empty = { src: e.src, id: this.#id };
         return;
       }
       case 'move.start': this.#move = { u: e.u!, mode: e.mode, cost: 0, at: -1 }; return;
@@ -152,7 +209,7 @@ export class Log {
         this.#say(e, `${m.cost || !m.told ? this.#went(m, U, at(e.sq)) : ''}${e.why && e.why !== 'done' ? ` They stop there: ${STOPS[e.why] ?? open(lower(String(e.why)))}.` : ''}`.trim(), { fresh: true });
         return;
       }
-      case 'teleport': case 'place': if (e.obj !== undefined) { if (e.sq >= 0 && e.kind !== 'loot' && e.kind !== 'entry') this.#say(e, `The ${named} is placed at ${at(e.sq)}.`); return; } if (e.how === 'setup' || (e.how === 'deploy' && s.units[e.u as number]?.side === 2)) return; if (e.sq >= 0) this.#say(e, e.t === 'teleport' ? `${U} **Teleports** to ${at(e.sq)}.` : e.how === 'raised' ? `${U} returns to life at ${at(e.sq)}.` : e.how === 'swallowed' ? `${U} comes free at ${at(e.sq)}.` : `${U} is placed at ${at(e.sq)}.`); return;
+      case 'teleport': case 'place': if (e.sq >= 0 && !this.lines.some((x) => x.k === 'round') && (e.obj !== undefined ? named && e.kind !== 'loot' && e.kind !== 'entry' : e.how === 'deploy' && s.units[e.u as number]?.side !== 2)) { this.#placed(e, e.obj !== undefined ? named : U, at(e.sq), e.obj === undefined); return; } if (e.obj !== undefined) { if (e.sq >= 0 && e.kind !== 'loot' && e.kind !== 'entry') this.#say(e, `The ${named} is placed at ${at(e.sq)}.`); return; } if (e.how === 'setup' || (e.how === 'deploy' && s.units[e.u as number]?.side === 2)) return; if (e.sq >= 0) this.#say(e, e.t === 'teleport' ? `${U} **Teleports** to ${at(e.sq)}.` : e.how === 'raised' ? `${U} returns to life at ${at(e.sq)}.` : e.how === 'swallowed' ? `${U} comes free at ${at(e.sq)}.` : `${U} is placed at ${at(e.sq)}.`); return;
       case 'forced': if (e.path?.length) this.#say(e, `${U} is ${({ push: 'pushed', pull: 'pulled', slide: 'moved' } as Record<string, string>)[e.k] ?? 'moved'} ${e.path.length}" to ${at(e.sq)}.`); return;
       case 'collision': this.#say(e, `${U} hits ${typeof e.with === 'number' && e.with >= 0 ? nm(e.with) : 'something solid'}: a **Collision**.`); return;
       case 'fall': this.#say(e, `${U} falls ${e.n}".`); return;
@@ -175,7 +232,7 @@ export class Log {
         const same = kept.every((x) => x.d === sides), roll = !base.length ? '' : lost ? `${kept.length}d${sides} = ${list(base.map((x) => `${x.r}`))}, keep ${list(kept.map((x) => `${x.r}`))}` : same ? `${kept.length}d${sides} = ${kept.map((x) => x.r).join(' + ')}` : kept.map((x) => `d${x.d} = ${x.r}`).join(', ');
         const plus = [...((e.flat ?? []) as { n: number; type: string; why?: string }[]).filter((f) => f.n).map((f) => `, ${sign(f.n)}${f.why && /^(STR|DEX|INT|SPI)$/.test(f.why) ? ` ${f.why}` : ''}`)].join('');
         const extra = more.length ? `, ${more.map((x) => (x.k === 'explode' ? `explodes for ${x.r}` : `${x.r} ${x.type}`)).join(', ')}` : '';
-        let text = e.tm ? `${how}${roll}: a **Total Miss**.` : `${how}${roll}${plus}${extra}, total ${e.total}.${e.crit ? ' It is a **Critical Hit**.' : ''}`;
+        let text = e.tm ? `${how}${roll}: a **Total Miss**.` : `${how}${`${roll}${plus}${extra}`.replace(/^, /, '')}, total ${e.total}.${e.crit ? ' It is a **Critical Hit**.' : ''}`;
         const src = Number(e.src ?? this.#src), one = this.#rolls.length === 1 && this.#rolls[0].src === src ? this.#rolls[0] : null, last = this.lines[this.lines.length - 1];
         if (one && last?.k === 'say' && last.text.endsWith(one.text) && !this.#again) {
           const twins = one.name === String(e.name), was = twins ? `First ${one.name}` : one.name;
@@ -213,16 +270,29 @@ export class Log {
         return;
       }
       case 'hploss': {
-        const h = this.#hit.get(e.u!);
+        const h = this.#hit.get(e.u!), paid = !h && this.#price === e.u;
+        if (paid) { this.#price = -1; this.#say({ ...e, src: undefined } as Ev, e.n > 0 ? `**Blood Price:** ${U} loses ${e.n} HP and falls from ${e.was} HP to ${e.now} HP.` : `**Blood Price:** ${U} loses no HP.`, { ents: ['rule.8-5'], strong: e.now === 0 }); return; }
+        // The event does not say what a loss is for. Whoever made them Bleed is the one it comes from.
+        const bleeds = !h && !named && e.kind === 'loss' && s.units[e.u!]?.cond?.some((c) => c.c === 'bleeding' && c.by === e.by);
         this.#hit.delete(e.u!);
-        const what = h ? `takes ${h.n} ${h.types}damage` : `loses ${e.n} HP${named ? ` to **${named}**` : ''}`;
+        const what = h ? `takes ${h.n} ${h.types}damage` : `loses ${e.n} HP${named ? ` to **${named}**` : bleeds ? ' to **Bleeding**' : ''}`;
         const out = s.units[e.u!]?.kind === 'hero' && e.was === 0;
+        // Pauper, and whatever else keeps somebody on their feet (16800).
+        if (e.held && e.now > 0) { this.#say(e, e.n > 0 ? `${U} ${what}, but stays up, and falls only from ${e.was} HP to ${e.now} HP.` : `${U} ${what}, but stays up at ${e.now} HP.`, { strong: true }); return; }
         this.#say(e, e.n > 0 ? `${U} ${what} and falls from ${e.was} HP to ${e.now} HP.` : h && out ? `${U} ${what} while **Knocked Out**.` : h ? `${U} ${what}, and loses no HP.` : '', { strong: e.now === 0, sum: h ? undefined : { label: named || 'HP loss', dice: [], parts: [{ text: `-${e.n} HP` }], total: `${e.now} HP` } });
         return;
       }
       case 'thp': if (e.now > e.was) this.#say(e, `${U} gains ${e.now - e.was} **Temporary HP**.`); else if (e.now < e.was) this.#say(e, e.why ? `${U} loses ${e.was - e.now} **Temporary HP** (${e.why}).` : `**Temporary HP** takes ${e.was - e.now} of it.`); return;
       case 'heal': this.#say(e, e.n > 0 ? `${U} heals ${e.n} HP and rises from ${e.was} HP to ${e.now} HP.` : `${U} is at full HP already.`); return;
+      // A die that decides something by itself: whoever rolls it wants to know that it has been rolled.
+      case 'roll': {
+        const d = (e.dice ?? []) as { d: number; r: number }[], name = String(e.ent ?? '') ? this.#h.name(String(e.ent)) : String(e.why ?? '');
+        if (e.u === undefined || e.u < 0 || !d.length || !/^(bg|anc|tal|cls|tra|itm)\./.test(String(e.ent ?? ''))) return;
+        this.#say(e, `**${name || e.why}** of ${U}: ${e.expr ?? `${d.length}d${d[0].d}`} = ${d.map((x) => x.r).join(' + ')}${e.mod ? `, ${sign(e.mod)}, total ${e.total}` : ''}.`, { sum: { label: `${U}, ${name || e.why}`, dice: d.map((x) => ({ d: x.d, r: x.r, kept: true })), parts: e.mod ? [{ text: sign(e.mod) }] : [], total: `${e.total}` } });
+        return;
+      }
       case 'check': {
+        this.#failed = !e.ok;
         const ok = e.ok ? (e.crit ? 'They succeed, with a natural 20.' : 'They succeed.') : e.fumble ? 'They fail, with a natural 1.' : 'They fail.';
         if (e.mon) { this.#say(e, `${U} ${e.ok ? 'resists it' : 'does not resist it'}.`); return; }
         const d = (e.d ?? []) as number[], parts = (e.parts ?? []) as { n: number; why: string; ent?: string }[], ab = e.ab ? `**${e.ab} Check**` : `**${named || 'Check'}**`;
@@ -246,13 +316,14 @@ export class Log {
         this.#say(e, `${U} ${e.scroll ? 'reads' : 'casts'} **${named}**${t.length ? ` at ${list(t)}` : e.point >= 0 ? ` at ${at(e.point)}` : ''}${e.emp ? ', Empowered' : ''}.`, { fresh: true });
         return;
       }
-      case 'cast.result': if (e.crit) this.#say(e, 'It is a **Critical Cast**.'); else if (!e.ok) this.#say(e, named ? `**${named}** fails.` : 'The Power fails.'); return;
+      case 'cast.result': if (e.ok && e.checked === false) this.#owes = { u: e.u!, src: e.src }; if (e.crit) this.#say(e, 'It is a **Critical Cast**.'); else if (!e.ok) this.#say(e, named ? `**${named}** fails.` : 'The Power fails.'); return;
       case 'backlash': {
         const b = this.#h.backlash?.(e.trad, e.n);
         this.#say(e, b ? `The natural 1 brings ${b.table === 'Psychic Feedback' ? '' : /^A/.test(b.table) ? 'an ' : 'a '}**${b.table}**, 1d6 = ${e.n}, **${b.name}:** ${b.text}` : `The natural 1 brings a backlash, 1d6 = ${e.n}.`, { strong: true, ents: [b?.ent], sum: { label: b?.table ?? 'Backlash', dice: [{ d: 6, r: e.n, kept: true }], parts: [], total: b?.name ?? `${e.n}` } });
         return;
       }
-      case 'blood': this.#say(e, `**Blood Price:** ${U} loses ${e.n} HP.`); return;
+      // The loss itself says what it is for, and what it leaves.
+      case 'blood': this.#price = e.u!; return;
       case 'cond':
         // The fall to 0 HP says both already, in one sentence.
         if (e.c === 'knockedOut' && this.#downed === e.u) return;
@@ -265,7 +336,10 @@ export class Log {
         const until = e.until as { t: string } | undefined, says = named && until?.t !== 'src' ? this.#h.tells?.(String(e.ent ?? ''), named) : null;
         if (!says) return;
         if (typeof e.id === 'number') this.#held.add(e.id);
-        this.#say(e, `**${named}** now counts${e.u !== undefined && e.u >= 0 ? ` for ${U}` : ''}: ${says}`);
+        // The book speaks to whoever reads the card, not of the Hero in the log: its words are one tap away, under the name.
+        const told = this.lines[this.lines.length - 1], who = e.u !== undefined && e.u >= 0 ? U : '';
+        if (told?.k === 'say' && told.text.includes(`**${named}**`) && (!who || told.text.includes(who))) { if (e.ent) this.#say(e, ''); return; }
+        this.#say(e, `**${named}** takes effect${who ? ` on ${who}` : ''}.`);
         return;
       }
       case 'zone': if (named && typeof e.id === 'number') this.#held.add(e.id); if (named) this.#say(e, `**${named}** covers ${e.cells?.length ?? 0} square${e.cells?.length === 1 ? '' : 's'}.`); return;
@@ -275,7 +349,12 @@ export class Log {
       case 'injury': this.#say(e, `**Lingering Injury:** 1d20 = ${e.nat}, ${named || 'no lasting harm'}.`, { strong: true }); return;
       case 'death': this.#say(e, s.rules.wounds || s.units[e.u!]?.kind !== 'hero' ? `${U} dies.` : `${U} is removed from the game.`, { strong: true }); return;
       case 'defeat': this.#say(e, `${U} is defeated${e.cv ? `, worth ${e.cv}c` : ''}.`, { strong: true }); return;
-      case 'remove': if (e.obj !== undefined && /^fake/.test(String(s.objs.find((o) => o.id === e.obj)?.key ?? ''))) { this.#say(e, `This was not the real ${named}, so its marker is removed.`); return; } if (e.how === 'swallowed') this.#say(e, `${U} is swallowed by ${nm(e.by!)}.`, { strong: true }); return;
+      case 'remove': {
+        // 17675 and 17676: the others go when one is known to be the real one, and a failed Check removes a fake.
+        const m = e.obj === undefined ? undefined : s.objs.find((o) => o.id === e.obj);
+        if (m?.x?.unid && !/^fake/.test(String(m.key ?? '')) && e.how === 'spent') { const line = this.#failed ? `This was a fake ${m.name}, and its marker is removed.` : `The other markers were fakes, and are removed.`; if (!this.lines[this.lines.length - 1]?.text.endsWith(line)) this.#say(e, line); return; }
+        if (e.obj !== undefined && /^fake/.test(String(s.objs.find((o) => o.id === e.obj)?.key ?? ''))) { this.#say(e, `This was not the real ${named}, so its marker is removed.`); return; } if (e.how === 'swallowed') this.#say(e, `${U} is swallowed by ${nm(e.by!)}.`, { strong: true }); return;
+      }
       case 'summon': this.#say(e, `**${named}** appears at ${at(e.sq)}.`); return;
       case 'wake': this.#sofar(e, s); this.#say(e, `${list(uids(e.units).map(nm)) || `Monster Group ${e.g}`} ${uids(e.units).length === 1 ? 'wakes' : 'wake'}${e.why ? `, ${WAKES[e.why] ?? `because of **${e.why}**`}` : ''}.`, { fresh: true, u: uids(e.units)[0], strong: true }); return;
       case 'interact': {
@@ -306,7 +385,9 @@ export class Log {
         // Whoever has fallen already needs no word about what no longer reaches them.
         if (e.k === 'fails' && /not on the board/i.test(String(e.why ?? ''))) return;
         if (e.k === 'object' && e.why === 'broken') { const o = s.objs.find((x) => x.id === e.o); if (o) this.#say(e, `The ${o.name} breaks.`); return; }
-        const t = e.k === 'text' || e.k === 'choice' ? (e.text as string | undefined) : e.k === 'immune' ? `${U} is **Immune**${e.c ? ` to **${condName(e.c)}**` : ''}.` : e.k === 'redirect' ? `The attack turns to ${nm(e.to)} instead.` : e.k === 'reduced' ? `${e.why ?? 'A Reaction'} takes ${e.n} from the damage.` : e.k === 'fails' && e.why ? `Nothing happens: ${lower(String(e.why))}` : NOTES[e.k as string]?.replace('{u}', U); if (t) this.#say(e, /[.!?]$/.test(t) ? t : `${t}.`); return;
+        // The words of a choice that speak to whoever makes it are for the question, not for the story of it.
+        if (e.k === 'choice' && /\byou(r|rself)?\b/i.test(String(e.text ?? ''))) return;
+        const t = e.k === 'text' || e.k === 'choice' ? (e.text as string | undefined) : e.k === 'immune' ? `${U} is **Immune**${e.c ? ` to **${condName(e.c)}**` : ''}.` : e.k === 'redirect' ? `The attack turns to ${nm(e.to)} instead.` : e.k === 'reduced' ? `**${e.why ?? 'A Reaction'}** reduces the damage by ${e.n}.` : e.k === 'fails' && e.why ? `Nothing happens: ${lower(String(e.why))}` : NOTES[e.k as string]?.replace('{u}', U); if (t) this.#say(e, /[.!?]$/.test(t) ? t : `${t}.`); return;
       }
       case 'game.over': this.#open('phase', 'The battle is over'); if (e.why) this.#say(e, /[.]$/.test(e.why) ? e.why : `${e.why}.`, { fresh: true, u: undefined }); return;
       default:
@@ -369,7 +450,10 @@ export function outcome(l: Line, name = ''): string {
     const rest = out.slice(bare[0].length), who = [...x.slice(0, i)].reverse().map((y) => /^(.+?) makes an? /.exec(y)?.[1]).find(Boolean) ?? name;
     out = rest && !/^(They|The attack)\b/.test(rest) ? rest : who ? `${who} ${bare[1]}s${bare[2] ?? ''}.${rest ? ` ${rest}` : ''}` : out;
   }
-  if (i > 0 && name && !out.includes(name) && !(bare && !out.startsWith('They'))) out = `${name}: ${out}`;
+  // A roll without a name is somebody's roll, and a sentence that names somebody else needs no second name before it.
+  const dice = /^(?:With (Advantage|Disadvantage), )?(\d+d\d+) = (.+)$/.exec(out);
+  if (i > 0 && name && dice && !out.includes(name)) return `${name} rolls ${dice[1] ? `with ${dice[1]}, ` : ''}${dice[2]} = ${dice[3]}`;
+  if (i > 0 && name && !out.includes(name) && !(bare && !out.startsWith('They')) && !/^[A-Z][\w'-]*(?: [A-Z][\w'-]*| \d+)* has AV \d+\.$/.test(out)) out = `${name}: ${out}`;
   // Two lines have room for so much. A reason, or a figure in brackets, gives way before the end of the sentence is lost.
   if (out.length > 88) out = out.replace(/,? (?:because|so that|which|where) [^.!?]*(?=[.!?])/g, '').replace(/ \([^)]*\)/g, '');
   return out;

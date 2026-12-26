@@ -28,6 +28,8 @@ const obj = (t: Scene, key: string) => t.s.objs.find((o) => o.key === key);
 const here = (t: Scene, key: string): boolean => !!obj(t, key) && !obj(t, key)!.gone;
 const sites = (t: Scene) => t.s.scen.sites as Record<string, Sq[]>;
 const scen = (t: Scene) => t.s.scen as Record<string, unknown>;
+/** Which wall is solid: read from the ground, for no fact of the adventure says it (11613: an INT Check has "to reveal whether that wall is solid or Illusory"). */
+const solidOf = (t: Scene): number => { const p = t.s.patches.find((x) => x.name === 'Solid Ice Wall')!; return [0, 1, 2].findIndex((k) => sites(t)[`w${k}`].includes(p.cells[0])); };
 const lost = (t: Scene, who: string): number => t.u(who).hpMax - t.u(who).hp;
 /** A square so many columns and rows from another. */
 const at = (t: Scene, q: Sq, dx: number, dy = 0): Sq => q + dx + dy * t.s.map.w;
@@ -392,7 +394,7 @@ describe('8, 11, 13: what comes out', () => {
 
 describe('9: the Mirror Maze', () => {
   const wall = (t: Scene, k: number): Sq[] => sites(t)[`w${k}`];
-  const solid = (t: Scene): number => t.s.scen.solid as number;
+  const solid = solidOf;
   const ghost = (t: Scene): number => [0, 1, 2].find((k) => k !== solid(t))!;
   const flat = (t: Scene, k: number): boolean => wall(t, k)[1] - wall(t, k)[0] === 1;
   it(`sec.pale-city.shifting-mirror-maze-illusory-ice-walls (11612): three walls 4" long, one solid, two Illusory: open to walk into, blocking for sight`, () => {
@@ -610,9 +612,12 @@ describe('the clauses that need more than one rule', () => {
     }
   });
   it(`sec.pale-city.shifting-mirror-maze-illusory-ice-walls (11613): a solid wall cannot be walked into`, () => {
-    const t = go(MAZE), l = sites(t)[`w${t.s.scen.solid}`], flat = l[1] - l[0] === 1, q = l[1];
+    const t = go(MAZE), l = sites(t)[`w${solidOf(t)}`], flat = l[1] - l[0] === 1, q = l[1];
     t.put('A1', at(t, q, flat ? 0 : -1, flat ? -1 : 0)).start('A1');
-    expect(() => t.move(...xy(t, q))).toThrow();
+    // 11613: whether a wall is solid must be revealed, so the way is offered, and the Hero stops before the wall.
+    const was = t.u('A1').sq;
+    t.move(...xy(t, q));
+    expect(t.u('A1').sq).toBe(was);
   });
   it(`sec.pale-city.awakening-frozen-statue (11575): a Hero's magical fire that resolves within 3" wakes them; a torch's fire or one farther off does not`, () => {
     for (const [k, type, dx, wakes] of [['power', 'fire', 2, true], ['power', 'ice', 2, false], ['ability', 'fire', 2, false], ['power', 'fire', 6, false]] as const) {

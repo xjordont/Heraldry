@@ -3,13 +3,15 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { randomAnswer } from '../../src/ai/random.ts';
 import { loadDb, type Db } from '../../src/data/load.ts';
 import { EXITS } from '../../src/engine/move.ts';
-import { newBattle, type Battle } from '../../src/game/battle.ts';
+import { lit, newBattle, type Battle } from '../../src/game/battle.ts';
+import { advice } from '../../src/engine/advice.ts';
+import { viewFor } from '../../src/engine/view.ts';
 import { exits } from '../../src/game/ground.ts';
 import { makePlan, type Wish } from '../../src/game/plan.ts';
 import { chance } from '../../src/game/rival.ts';
 import { suggested } from '../../src/scenarios/index.ts';
 import { engine } from '../../src/engine/index.ts';
-import type { State } from '../../src/engine/types.ts';
+import type { Ask, State } from '../../src/engine/types.ts';
 import { setDb } from '../../src/ui/book.ts';
 import { fakeSession, SCENES } from '../../src/ui/fake.ts';
 import { localSession } from '../../src/ui/local.ts';
@@ -235,7 +237,8 @@ describe('one question where the rules ask two', () => {
         const a = b.ask.peek();
         if (!a) { await wait(); continue; }
         const p = seat(b);
-        if (p.ahead.value && p.ask.value?.domain === 'path') return { b, p };
+        // The one that leads toward somebody: its refusal names them.
+        if (p.ahead.value && p.ask.value?.domain === 'path' && Number(p.ask.value.ctx.toward ?? -1) >= 0) return { b, p };
         const own = suggested(a);
         if (b.submit(own ? { n: a.n, pick: own } : randomAnswer(b.view.peek(), a, chance(seed, a.n), 0.2)) !== null) break;
       }
@@ -315,4 +318,54 @@ describe('standing orders', () => {
     expect(autoLuck({ mode: 'useful' }, ask, { better: 0.6, matters: true })).toBeNull();
   });
   it('says itself in plain words', () => { expect(say(ORDERS)).toBe('Ask about Reactions at 15% to be Knocked Out, or 5 damage on average. Ask about Luck when it matters.'); });
+});
+
+describe('what a question says about chances', () => {
+  const board = (hp: number, x: object = {}): Kit => table({ rows: ['AM..', '....'], profile: 'basic', who: { A: { hero: 'hero.basic.blackknife', hp, luck: 1, ...x }, M: { m: 'mon.basic.ogre' } } } as never);
+  const hit = (t: Kit, ...d: [number, number][]): Kit => { t.stop = true; t.dice(...d); t.run((g) => { const u = g.s.units[t.id('M')]; u.acting = true; g.push('attack', { u: u.id, w: u.weapons.length ? 0 : -1, ...(u.weapons.length ? {} : { nat: u.nat[0] }), how: 'melee', t: [t.id('A')] }); }); return t; };
+  const to = (t: Kit, point: string, first?: string): Kit => { for (let i = 0; i < 6 && t.ask!.point !== point; i++) t.answer((first && t.ask!.options.find((o) => o.id.includes(first))?.id) || 'no'); return t; };
+  it('a new damage roll counts a Dodge that has been declared (4.5)', () => {
+    const bare = to(hit(board(8), [12, 9]), 'luck'), dodge = to(hit(board(8), [12, 9]), 'luck', 'dodge'), of = (t: Kit) => advice.luck(viewFor(t.s, 0), t.ask!)!;
+    expect(bare.ask!.ctx.k).toBe('damage'); expect(dodge.ask!.ctx.k).toBe('damage');
+    // DEX +3 against 12: a 9 or more turns the blow aside, so a fall is only 0.4 times as likely, with either roll.
+    expect(1 - of(dodge).face!.saves).toBeCloseTo((1 - of(bare).face!.saves) * 0.4, 6);
+    expect(of(dodge).face!.ko).toBeCloseTo(of(bare).face!.ko * 0.4, 6);
+  });
+  it('less damage means less damage, however little is needed', () => {
+    // At 1 HP any blow is the end, and yet most rolls are lower than an 11.
+    const l = advice.luck(viewFor(to(hit(board(1), [12, 11]), 'luck').s, 0), to(hit(board(1), [12, 11]), 'luck').ask!)!;
+    expect(l.better).toBeLessThan(0.2); expect(l.other!).toBeGreaterThan(0.75);
+  });
+  it('at 0 HP the chance is that of any damage at all, which removes them in Basic Mode (16570)', () => {
+    const t = to(hit(board(0, { cond: { knockedOut: true, prone: true } }), [12, 5], [12, 4]), 'luck'), l = advice.luck(viewFor(t.s, 0), t.ask!)!;
+    expect(l.face!.ko).toBeCloseTo(1, 6); expect(1 - l.face!.saves).toBeGreaterThan(0.8); expect(l.matters).toBe(true);
+  });
+  it('an ability that only sets off an attack shows the chances of that attack (Spiteful Hex, 8013)', () => {
+    let seen: ReturnType<typeof advice.react> = null, q: Ask | null = null;
+    for (let seed = 1; seed < 60 && !seen; seed++) {
+      const b = newBattle(makePlan(db, { scenario: 'scn.greenmark-1', mode: 'pve', size: 3, seed: 13 }), { db, id: 'b' });
+      for (let i = 0; i < 500 && !b.view.peek().over && !seen; i++) {
+        const a = b.ask.peek(); if (!a) break;
+        if (a.point === 'react') { const x = advice.react(b.view.peek(), a); if (x?.follows) { seen = x; q = a; break; } }
+        const own = suggested(a); if (b.submit(own ? { n: a.n, pick: own } : randomAnswer(b.view.peek(), a, chance(seed, a.n), 0.2)) !== null) break;
+      }
+    }
+    expect(seen).toMatchObject({ follows: 'Hex Bolt', vague: true });
+    expect(seen!.avg).toBeGreaterThan(1);
+    const d = seen!.options.find((o) => o.id.includes('dodge'))!;
+    expect(d.avg).toBeCloseTo(seen!.avg * (1 - d.works!), 6); expect(d.ko).toBeCloseTo(seen!.ko * (1 - d.works!), 6); expect(q!.side).toBe(0);
+  }, 120_000);
+});
+describe('what the interface says no to', () => {
+  it('says how far an illegal square is, and what stands on it', () => {
+    const p = seat(fakeSession('caster')), b = p.buttons.value.find((x) => x.need.some((n) => n.k === 'area' || n.k === 'square') && !x.no);
+    if (!b) return;
+    p.press(b); const t = p.targets.value!, w = p.view.map.w, far = [0, w - 1, w * (p.view.map.h - 1), w * p.view.map.h - 1].find((q) => !t.squares.includes(q));
+    if (far === undefined) return;
+    expect(p.square(far)).toBe(false); expect(p.said.value).toMatch(/out of range|Blocking Terrain|cannot be chosen/);
+  });
+  it('gives the Torch to a Hero with a free Hand (17665)', () => {
+    const a = { options: [{ id: '1', label: 'Edric (no free Hand: the Torch starts stowed and unlit)' }, { id: '2', label: 'Mara' }] } as Ask;
+    expect([lit(a, ['1']), lit(a, ['2']), lit({ ...a, options: [a.options[0]] }, ['1'])]).toEqual([['2'], ['2'], ['1']]);
+  });
 });

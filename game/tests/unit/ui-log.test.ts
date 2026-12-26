@@ -198,3 +198,37 @@ describe('the last line of the log on a phone', () => {
     expect(outcome(l('**Initiative** goes to the Tollgate Company. Tollgate Company: 1d20 = 17, +5, total 22. Cold Hearth Raiders: 1d20 = 12, +6, total 18.'))).toBe('Initiative goes to the Tollgate Company.');
   });
 });
+
+describe('what the log leaves no doubt about', () => {
+  const t = (): Table => scene(), ev = (l: object[], x: Partial<State> = {}): Line[] => { const y = t(); return told(l as Ev[], { ...y.s, ...x } as State).lines.filter((q) => q.k === 'say'); };
+  it('names both parties of an Initiative roll, even when nobody of one is left to roll for it (3.2)', () => {
+    const rolls = [{ side: 0, u: -1, r: 4, n: 0, parts: [], total: 4 }, { side: 1, u: 1, r: 12, n: 3, parts: [{ n: 3, why: 'INT' }], total: 15 }], y = t(), [l] = ev([{ t: 'initiative', winner: 1, rolls }], { parties: [{ name: 'Grey Pennon' }, { name: 'Sable Hounds' }] as never });
+    expect(l.text).toContain('Grey Pennon: 1d20 = 4, +0, total 4. Sable Hounds: 1d20 = 12, +3, total 15.');
+    expect(l.sums.map((x) => [x.label, x.parts.map((p) => p.text), x.total])).toEqual([['Grey Pennon, Initiative', ['+0'], '4'], ['Sable Hounds, Initiative', ['+3 INT'], '15']]); void y;
+  });
+  it('tells a die that keeps a Hero up, and what it comes to (Pauper, 16800)', () => {
+    const [l] = ev([{ t: 'attack', src: 9, u: 1, tg: [0], name: 'Battleaxe', ent: 'wpn.battleaxe' }, { t: 'roll', why: 'Pauper', dice: [{ d: 6, r: 5 }], mod: 0, total: 5, expr: '1d6', u: 0, ent: 'bg.pauper' }, { t: 'damage', u: 0, by: 1, src: 9, n: 12, raw: 12, parts: [{ type: 'slashing', n: 12 }] }, { t: 'hploss', u: 0, src: 9, n: 7, was: 8, now: 1, held: true }]);
+    expect(l.text).toContain('**Pauper** of Edric: 1d6 = 5.'); expect(l.text).toContain('but stays up, and falls only from 8 HP to 1 HP.');
+  });
+  it('tells a Blood Price once, with what it leaves, and says when none is paid', () => {
+    const cast = [{ t: 'cast', u: 0, src: 9, ent: 'pow.sorcery.ember-pulse', name: 'Ember Pulse', tg: [1] }, { t: 'cast.result', u: 0, src: 9, ent: 'pow.sorcery.ember-pulse', ok: true, checked: false }];
+    const [a] = ev([...cast, { t: 'blood', u: 0, n: 1, src: 9 }, { t: 'hploss', u: 0, by: -1, src: -1, n: 1, was: 8, now: 7, kind: 'loss' }]), [b] = ev([...cast, { t: 'damage.roll', u: 0, src: 9, name: 'Ember Pulse', dice: [{ d: 4, r: 2, type: 'fire', k: 'base', kept: true }], flat: [], total: 2 }]);
+    expect(a.text.match(/Blood Price/g)).toHaveLength(1); expect(a.text).toContain('**Blood Price:** Edric loses 1 HP and falls from 8 HP to 7 HP.');
+    expect(b.text).toContain('Edric pays no **Blood Price** for it.');
+  });
+  it('writes a roll without dice as a sum, and gives what goes off by itself its cause', () => {
+    const [l] = ev([{ t: 'damage.roll', u: 0, src: 9, name: 'Unarmed Combat', dice: [], flat: [{ n: 1, type: 'blunt' }, { n: 2, type: 'blunt', why: 'STR' }], total: 3 }]), [b] = ev([{ t: 'src.start', src: 8, by: 1, k: 'ability', ent: 'mon.briarling.thorn-burst', name: 'Thorn Burst', tg: [0, 1] }, { t: 'react.window', src: 8 }]);
+    expect(l.text).toBe('+1, +2 STR, total 3.'); expect(b.text).toBe("Varek's **Thorn Burst** strikes Edric.");
+  });
+  it('joins what is placed before the battle, and keeps no AP for whoever is down', () => {
+    const l = ev([{ t: 'place', obj: 90, name: 'Satchel', sq: 0, kind: 'objective' }, { t: 'place', obj: 91, name: 'Satchel', sq: 9, kind: 'objective' }, { t: 'place', obj: 92, name: 'Strongbox', sq: 3, kind: 'objective' }, { t: 'place', u: 0, how: 'deploy', sq: 10 }]);
+    const y = t(), at = (q: number): string => squareName(y.s.map.w, q);
+    expect(l.map((x) => x.text)).toEqual([`On the battlefield: 2 Satchels at ${at(0)} and ${at(9)}, the Strongbox at ${at(3)}. Deployed: Edric at ${at(10)}.`]);
+    y.s.units[0].hp = 0; expect(told([{ t: 'act.end', u: 0, ap: 2 }] as unknown as Ev[], y.s).lines).toEqual([]);
+  });
+  it('puts one name in a short line, and no more', () => {
+    const l = (text: string): Line => ({ id: 1, k: 'say', text, sums: [], ents: [] });
+    expect(outcome(l('Goblin 3 attacks Furrowroot, who stands on the far side of the ruin, with the Jagged Blade that it carries. With **Advantage**, 1d4 = 2 and 2, keep 2, total 2.'), 'Goblin 3')).toBe('Goblin 3 rolls with Advantage, 1d4 = 2 and 2, keep 2, total 2.');
+    expect(outcome(l('Ironscar attacks the Bandit who stands on the far side of the ruin beside the road with the Mace. Bandit 2 has **AV** 1.'), 'Ironscar')).toBe('Bandit 2 has AV 1.');
+  });
+});

@@ -8,7 +8,7 @@ import { D } from '../engine/data.ts';
 import { dice, num, test, type ECtx } from '../engine/expr.ts';
 import { cellsOf, distHalf, nearestPlaces } from '../engine/geom.ts';
 import { interactNo } from '../engine/legal.ts';
-import { did, fit, handy, isGoal, lying, make, mayCarry, pocket, removeObj, tallied, tally, takes, unlay, unled, whose } from '../engine/object.ts';
+import { did, fit, handy, isGoal, lying, make, mayCarry, pocket, carryTo, removeObj, tallied, tally, takes, unled, whose } from '../engine/object.ts';
 import { chooser, entOf, ex, MORE, name, partyOf, setName, sub, targets, untilOf, type Run } from '../engine/ops.ts';
 import { bodyOf, placeAt } from '../engine/place.ts';
 import { moved, objOf, touch } from '../engine/query.ts';
@@ -103,20 +103,6 @@ LATE.object = (g, x) => {
   const s = g.s, o = x.o as As<'object'>, r = { g, c: { ...x.c!, src: -1 }, path: x.path!, st: 0, x: {} } as unknown as Run, q = freeNear(s, x.sq);
   if (distHalf(s.map.w, x.sq, 1, q, 1) <= 4) place(r, o, q); else g.emit('note', { k: 'text', text: `There is no room for the ${o.name ?? name(r)}.` });
 };
-/** Carries an object to other squares, with its body and its terrain. */
-function shiftTo(r: Run, x: Obj, to: Sq): void {
-  const s = r.g.s, w = s.map.w, dx = (to % w) - (x.sq % w), dy = ((to / w) | 0) - ((x.sq / w) | 0), go = (q: Sq): Sq => { const a = (q % w) + dx, b = ((q / w) | 0) + dy; return a >= 0 && b >= 0 && a < w && b < s.map.h ? b * w + a : -1; };
-  if (x.sq === to) return;
-  const own = s.patches.filter((p) => p.obj === x.id);
-  if (own.length) unlay(r.g, x);
-  if (x.cells) x.cells = x.cells.map(go).filter((q) => q >= 0);
-  x.sq = to; delete x.z;
-  for (const i of x.body ?? []) { const q = go(s.units[i].sq); if (q >= 0) s.units[i].sq = q; }
-  moved(s); touch(s);
-  if (own.length) fit(r.g, x, { terrain: { ...(own[0].type !== undefined ? { type: own[0].type } : {}), ...(own[0].elev !== undefined ? { h: own[0].elev } : {}) } }, ex(r));
-  for (const p of s.patches) if (p.obj === x.id) { if (own[0]?.addTags) p.addTags = own[0].addTags; if (own[0]?.wall) p.wall = own[0].wall; }
-  r.g.emit('place', { obj: x.id, sq: to, kind: x.kind, name: x.name, how: 'moved' });
-}
 /** Puts an object into somebody's hands, or an item into their bag. */
 function grab(r: Run, x: Obj, u: Unit): void {
   const g = r.g, s = g.s;
@@ -156,7 +142,7 @@ MORE.object = (r: Run, o: As<'object'>) => {
     case 'remove': removeObj(g, x, 'spent'); break;
     case 'take': if (u) grab(r, x, u); break;
     case 'drop': if (x.held >= 0) { const h = s.units[x.held], q = o.at === undefined ? -1 : squares(r, o.at)[0] ?? -1; dropObj(g, h, x, ...(q >= 0 ? [q] as const : [])); } break;
-    case 'move': { const q = lying(x) ? squares(r, o.at ?? 'point')[0] ?? -1 : -1; if (q >= 0) shiftTo(r, x, q); break; }
+    case 'move': { const q = lying(x) ? squares(r, o.at ?? 'point')[0] ?? -1 : -1; if (q >= 0) carryTo(g, x, q); break; }
     case 'reveal': { const t = o.to === undefined ? undefined : s.units[targets(r, o.to, undefined, true)[0] ?? -1]?.side; if (t !== 2) reveal(g, x, t); break; }
     case 'mend': { const b = x.body?.length ? s.units[x.body[0]] : undefined, n = amount(r, o.n, 0); if (!b || b.hp <= 0 || n <= 0) break; const was = b.hp, now = Math.min(b.hpMax, was + n); for (const i of x.body!) s.units[i].hp = now; touch(s); if (now > was) g.emit('heal', { u: b.id, by: r.c.own, n: now - was, was, now, max: b.hpMax, ent: entOf(r), src: r.c.src }); break; }
     case 'break': smash(r, x, o.n === undefined ? null : amount(r, o.n, 0)); break;

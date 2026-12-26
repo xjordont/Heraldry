@@ -153,7 +153,7 @@ export class Play {
     const units = new Map<Uid, NonNullable<Marks['units']>[number]['as']>();
     const leaving = this.leaving.value;
     if (this.walk.value && !far && !leaving) m.reach = this.reach.value ?? undefined;
-    if (leaving && t) { m.squares = t.squares; m.exits = [{ cells: t.squares, label: 'Leave here' }]; if (this.to.value >= 0 && !p) m.area = [this.to.value]; }
+    if (leaving && t) { m.squares = t.squares; m.exits = [{ cells: t.squares, label: p ? '' : 'Leave here' }]; if (this.to.value >= 0 && !p) m.area = [this.to.value]; }
     const route = far?.a.path ?? p;
     if (route && a.u >= 0) m.path = { path: route.path, from: view.units[a.u].sq, cost: route.cost, provokes: route.provokes, wakes: route.wakes, bad: this.s.q.risky?.(a.u, route) };
     // The way out for whoever carries the prize, the edges while Heroes are placed, and how far the chosen attack reaches.
@@ -215,7 +215,7 @@ export class Play {
   /** One legal answer: take it, and go straight on to the preview. */
   #obvious(): void {
     const t = this.targets.value, n = t?.need;
-    if (t && this.leaving.value) { const own = this.view.units[this.acting.value].sq; if (t.squares.includes(own)) this.to.value = own; else if (t.squares.length === 1) this.to.value = t.squares[0]; return; }
+    if (t && this.leaving.value) { const own = this.view.units[this.acting.value].sq; const c = this.s.q.moves(this.acting.value, 'walk').cost, near = [...t.squares].filter((q) => c[q] > 0).sort((x, y) => c[x] - c[y])[0] ?? t.squares[0]; if (t.squares.includes(own)) this.to.value = own; else if (near !== undefined) this.to.value = near; return; }
     if (!t || !n || n.min !== 1 || n.max !== 1) return;
     const units = t.units.filter((x) => !x.no);
     if (n.k === 'unit' && units.length === 1) this.part.value = { u: [units[0].u] };
@@ -317,13 +317,22 @@ export class Play {
     if (!n || !t) return false;
     if (n.k === 'dir') { const d = this.#aim(sq, t.squares, n.i); if (d < 0) return false; if (this.part.value.dir === d) { if (sq === d && this.twice.value) this.confirm(); } else this.part.value = { dir: d }; return true; }
     if (n.k !== 'square' && n.k !== 'area') return false;
-    if (!t.squares.includes(sq)) { this.said.value = 'That square is not legal.'; return false; }
+    if (!t.squares.includes(sq)) { this.said.value = this.#whyNot(sq); return false; }
     if (n.k === 'area') { if (this.part.value.at === sq) { if (this.twice.value) this.confirm(); return true; } this.part.value = { at: sq, rot: this.part.value.rot }; if (this.part.value.rot === undefined) this.part.value = { at: sq }; } else {
       if (n.max === 1 && this.part.value.sq?.[0] === sq) { if (this.twice.value) this.confirm(); return true; }
       this.part.value = { sq: toggled(this.part.value.sq ?? [], sq, n.max) };
     }
     if (n.max === 1 && this.more.value && this.#follows() === 'dir') this.confirm();
     return true;
+  }
+  /** Why a square cannot be chosen: how far it is and how far one may go, or else what the engine says of it. */
+  #whyNot(sq: Sq): string {
+    const a = this.ask.value!, u = this.view.units[a.u], w = this.view.map.w, b = this.button.value, m = this.#merged(), t = this.targets.value!, away = (q: Sq): number => { const n = u.sz < 2 ? 1 : u.sz, x = Math.max(0, (u.sq % w) - (q % w), (q % w) - (u.sq % w) - n + 1), y = Math.max(0, Math.floor(u.sq / w) - Math.floor(q / w), Math.floor(q / w) - Math.floor(u.sq / w) - n + 1); return Math.max(x, y); };
+    if (this.view.map.type[sq] === T_BLOCKING) return 'That square is Blocking Terrain.';
+    const most = Math.max(0, ...t.squares.map(away));
+    if (u && t.squares.length && away(sq) > most) return `That square is out of range: it is ${away(sq)}" away, and the farthest that can be chosen is ${most}".`;
+    const n = this.need.value!, no = b && this.s.q.check({ n: a.n, act: this.s.q.declare(a.u, b.id, [...m.sels.slice(0, n.i), n.k === 'area' ? { at: sq } : { sq: [sq] }], m.opts) });
+    return no && !/not legal|cannot start there|Choose a direction/i.test(no) ? no : 'That square cannot be chosen: it is not in sight, or something stands in the way.';
   }
   /** Something to fetch lies there, out of reach for now: the Move that ends beside it, or as near as one Move comes. */
   #toward(sq: Sq): boolean {
@@ -405,7 +414,7 @@ export class Play {
     if (this.leaving.value) { this.square(q); return; }
     if (this.to.value >= 0) { this.to.value = q; if (!this.path.value) { this.to.value = now; this.said.value = 'That square is out of reach.'; } return; }
     const legal = this.targets.value?.squares ?? this.ask.value?.options.flatMap((o) => (o.sq !== undefined && !o.no ? [o.sq] : [])) ?? [];
-    if (!legal.includes(q)) { this.said.value = 'That square is not legal.'; return; }
+    if (!legal.includes(q)) { this.said.value = this.targets.value && this.need.value ? this.#whyNot(q) : 'That square cannot be chosen.'; return; }
     if (this.part.value.at !== undefined) this.part.value = { ...this.part.value, at: q };
     else if (this.part.value.sq) this.part.value = { sq: [...this.part.value.sq.slice(0, -1), q] };
     else this.square(q);

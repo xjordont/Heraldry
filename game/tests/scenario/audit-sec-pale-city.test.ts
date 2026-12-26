@@ -5,6 +5,7 @@ import { openSrc } from '../../src/engine/flow.ts';
 import { flag, mods } from '../../src/engine/query.ts';
 import { grid } from '../../src/engine/geom.ts';
 import { legal } from '../kit.ts';
+import { filterEvents, viewFor } from '../../src/engine/view.ts';
 import type { Op, Sq } from '../../src/engine/types.ts';
 
 const S = 'scn.pale-city-3';
@@ -27,6 +28,8 @@ const obj = (t: Scene, key: string) => t.s.objs.find((o) => o.key === key);
 const here = (t: Scene, key: string): boolean => !!obj(t, key) && !obj(t, key)!.gone;
 const sites = (t: Scene) => t.s.scen.sites as Record<string, Sq[]>;
 const scen = (t: Scene) => t.s.scen as Record<string, unknown>;
+/** Which wall is solid: read from the ground, for no fact of the adventure says it (11613: an INT Check has "to reveal whether that wall is solid or Illusory"). */
+const solidOf = (t: Scene): number => { const p = t.s.patches.find((x) => x.name === 'Solid Ice Wall')!; return [0, 1, 2].findIndex((k) => sites(t)[`w${k}`].includes(p.cells[0])); };
 const lost = (t: Scene, who: string): number => t.u(who).hpMax - t.u(who).hp;
 /** A square so many columns and rows from another. */
 const at = (t: Scene, q: Sq, dx: number, dy = 0): Sq => q + dx + dy * t.s.map.w;
@@ -227,16 +230,19 @@ describe('audit: watch, maze, oracle, and ice', () => {
     }
   }, 60000);
   it(`sec.pale-city.shifting-mirror-maze-illusory-ice-walls (11613): after the change the old solid wall can be walked into and blocks sight, and the new one cannot be entered`, () => {
-    const t = go(MAZE), was = Number(scen(t).solid);
+    const t = go(MAZE), was = solidOf(t);
     t.free().round().round();
-    const now = Number(scen(t).solid), veils = t.s.zones.filter((z) => z.name?.startsWith('Illusory Ice Wall')).map((z) => z.name).sort();
-    expect(veils).toEqual([0, 1, 2].filter((k) => k !== now).map((k) => `Illusory Ice Wall ${k + 1}`));
+    const now = solidOf(t), veils = t.s.zones.filter((z) => z.name?.startsWith('Ice Wall')).map((z) => z.name).sort();
+    // 11613: a Check has "to reveal whether that wall is solid or Illusory", so all three carry the same veil under a name that tells nothing.
+    expect(veils).toEqual(['Ice Wall 1', 'Ice Wall 2', 'Ice Wall 3']);
     const into = (k: number): (() => unknown) => { const l = sites(t)[`w${k}`], flat = l[1] - l[0] === 1, q = l[1]; if (t.s.ask?.point === 'act') t.end(); t.put('A1', at(t, q, flat ? 0 : -1, flat ? -1 : 0)).start('A1'); return () => t.move(...xy(t, q)); };
-    expect(into(was)).not.toThrow();
-    expect(into(now)).toThrow();
+    into(was)();
+    expect(sites(t)[`w${was}`]).toContain(t.u('A1').sq);
+    into(now)();
+    expect(sites(t)[`w${now}`]).not.toContain(t.u('A1').sq);
   });
   it(`sec.pale-city.shifting-mirror-maze-illusory-ice-walls (11613): the Reward is paid once, to the first party alone`, () => {
-    const t = go(MAZE, { mode: 'pvpve' }), l = [0, 1, 2].filter((n) => n !== scen(t).solid).flatMap((n) => { const c = sites(t)[`w${n}`]; return c.map((x) => [x, c[1] - c[0] === 1] as const); }), free = (c: Sq): boolean => !t.s.patches.some((p) => p.type && p.cells.includes(c)) && !grid(t.s).type[c] && !t.s.objs.some((o) => !o.gone && (o.cells ?? [o.sq]).includes(c));
+    const t = go(MAZE, { mode: 'pvpve' }), l = [0, 1, 2].filter((n) => n !== solidOf(t)).flatMap((n) => { const c = sites(t)[`w${n}`]; return c.map((x) => [x, c[1] - c[0] === 1] as const); }), free = (c: Sq): boolean => !t.s.patches.some((p) => p.type && p.cells.includes(c)) && !grid(t.s).type[c] && !t.s.objs.some((o) => !o.gone && (o.cells ?? [o.sq]).includes(c));
     const [q, flat] = l.find(([c, f]) => [1, -1].every((d) => free(at(t, c, f ? 0 : d, f ? d : 0))))!;
     const cross = (who: string): void => { bare(t, who); t.put(who, at(t, q, flat ? 0 : -1, flat ? -1 : 0)).start(who).move(...xy(t, q)).move(...xy(t, at(t, q, flat ? 0 : 1, flat ? 1 : 0))).end(); };
     cross('B1'); t.put('B1', 0); cross('A1');
@@ -301,5 +307,269 @@ describe('audit: tent, archway, shards, study, and Lens', () => {
     const t = go(LENS);
     for (const n of [1, 2]) { if (t.s.ask?.point === 'act') t.end(); t.put('A1', `pedestal${n}`).start('A1').dice(); t.act(t.way(`pedestal${n}`, 'align')); expect(t.u('A1').apMax - t.u('A1').ap).toBeLessThanOrEqual(n); }
     expect(paid(t, LENS)).toBe(18);
+  });
+});
+
+/* The second auditor: each correction of the first once more, with what might still break it. */
+describe('closer: the maze keeps its secret', () => {
+  const wallsOf = (t: Scene): Sq[][] => [0, 1, 2].map((k) => sites(t)[`w${k}`]);
+  const isFlat = (l: Sq[]): boolean => l[1] - l[0] === 1;
+  /** A pair of squares on either side of a wall, both free, and the square of the wall between them. */
+  const gate = (t: Scene, k: number): [Sq, Sq, Sq] => {
+    const l = wallsOf(t)[k], f = isFlat(l), g = grid(t.s), free = (q: Sq): boolean => !g.type[q] && !t.s.objs.some((o) => !o.gone && (o.cells ?? [o.sq]).includes(q));
+    const q = l.find((c) => [1, -1].every((d) => free(at(t, c, f ? 0 : d, f ? d : 0))))!;
+    return [at(t, q, f ? 0 : -1, f ? -1 : 0), q, at(t, q, f ? 0 : 1, f ? 1 : 0)];
+  };
+  it(`sec.pale-city.shifting-mirror-maze-illusory-ice-walls (11613): at the start neither view, nor any event of the setup, tells which wall is solid`, () => {
+    for (const mode of ['pve', 'pvpve'] as const) {
+      const t = go(MAZE, { mode }), k = solidOf(t);
+      for (const side of [0, 1] as const) {
+        const v = viewFor(t.s, side), type = wallsOf(t).map((l) => l.map((q) => grid(v).type[q]));
+        expect(type).toEqual([[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]]);
+        expect(JSON.stringify([v.patches, v.scen, v.zones.map((z) => z.name), v.objs.map((o) => o.name)]).replaceAll(MAZE, '')).not.toMatch(/solid|Illusory/i);
+        expect(JSON.stringify(filterEvents([...t.laid, ...t.ev], side))).not.toMatch(/ice wall is solid|Solid Ice/);
+      }
+      expect(grid(t.s).type[wallsOf(t)[k][0]]).toBe(3);
+    }
+  });
+  it(`sec.pale-city.shifting-mirror-maze-illusory-ice-walls (11613): all three walls carry the same veil, so sight and Cover tell nothing either`, () => {
+    const t = go(MAZE), z = t.s.zones.filter((x) => /^Ice Wall/.test(x.name ?? ''));
+    expect(z.map((x) => [...x.cells!].sort((a, b) => a - b))).toEqual(expect.arrayContaining(wallsOf(t)));
+    expect(new Set(z.map((x) => JSON.stringify({ ...x, id: 0, name: '', cells: [], ent: '' }))).size).toBe(1);
+  });
+  it(`sec.pale-city.shifting-mirror-maze-illusory-ice-walls (11613): the Check tells only the party of the Hero, of a solid wall and of an Illusory one`, () => {
+    for (const pick of ['solid', 'ghost'] as const) {
+      const t = go(MAZE, { mode: 'pvpve' }), k = pick === 'solid' ? solidOf(t) : [0, 1, 2].find((x) => x !== solidOf(t))!;
+      t.put('A1', gate(t, k)[0]).start('A1').dice([20, 19]).act(t.way(`wall${k}`, 'reveal'));
+      const says = (side: 0 | 1): string => JSON.stringify(filterEvents(t.ev, side).filter((e) => e.t === 'note'));
+      expect(says(0)).toContain(`Ice Wall ${k + 1} is ${pick === 'solid' ? 'solid' : 'Illusory'}.`);
+      expect(says(1)).not.toContain(`Ice Wall ${k + 1} is`);
+      expect([0, 1].map((s) => grid(viewFor(t.s, s as 0)).type[wallsOf(t)[k][0]])).toEqual(pick === 'solid' ? [3, 0] : [0, 0]);
+    }
+  });
+  it(`sec.pale-city.shifting-mirror-maze-illusory-ice-walls (11613): a failed Check tells nothing`, () => {
+    const t = go(MAZE), k = solidOf(t);
+    t.put('A1', gate(t, k)[0]).start('A1').dice([20, 1]).act(t.way(`wall${k}`, 'reveal'));
+    expect([t.evs('note').length, grid(viewFor(t.s, 0)).type[wallsOf(t)[k][0]], t.u('A1').apMax - t.u('A1').ap]).toEqual([0, 0, 1]);
+  });
+  it(`sec.pale-city.shifting-mirror-maze-illusory-ice-walls (11613): whoever walks into the solid wall stops before it, all four inches are known then, and nothing is paid`, () => {
+    const t = go(MAZE, { mode: 'pvpve' }), k = solidOf(t), [a, q] = gate(t, k);
+    t.put('A1', a).start('A1').move(...xy(t, q));
+    expect([t.u('A1').sq, paid(t, MAZE)]).toEqual([a, 0]);
+    for (const side of [0, 1] as const) expect(wallsOf(t)[k].map((c) => grid(viewFor(t.s, side)).type[c])).toEqual([3, 3, 3, 3]);
+  });
+  it(`sec.pale-city.shifting-mirror-maze-illusory-ice-walls (11613): a solid wall that was found turns Illusory at the end of Round 2, and which one is solid now is unknown again after a roll`, () => {
+    const t = go(MAZE), k = solidOf(t), [a, q, b] = gate(t, k);
+    t.put('A1', a).start('A1').move(...xy(t, q)).end().put('A1', 0).free().round().round();
+    const now = solidOf(t);
+    expect(now).not.toBe(k);
+    expect(t.s.patches.filter((p) => p.name === 'Solid Ice Wall')).toHaveLength(1);
+    expect(wallsOf(t).flat().every((c) => grid(viewFor(t.s, 0)).type[c] === 0)).toBe(true);
+    expect(JSON.stringify(filterEvents(t.ev, 0).filter((e) => e.t === 'rd' || e.t === 'terrain').map((e) => [e.why, e.pick]))).not.toMatch(/turns solid/);
+    t.put('A1', a).start('A1').move(...xy(t, q)).move(...xy(t, b));
+    expect(paid(t, MAZE)).toBe(18);
+  });
+  it(`sec.pale-city.shifting-mirror-maze-illusory-ice-walls (11613): in competitive play the party that chooses knows the wall it chose, and the other does not`, () => {
+    const t = go(MAZE, { mode: 'pvpve' });
+    t.set((s) => { s.parties[0]!.coins = [{ n: 50, why: 'x', banked: false }] as never; });
+    t.free().round().round();
+    const now = solidOf(t), c = wallsOf(t)[now][0];
+    expect(t.asked.find((a) => a.title === 'Which Illusory Ice Wall turns solid?')!.side).toBe(1);
+    expect([0, 1].map((s) => grid(viewFor(t.s, s as 0)).type[c])).toEqual([0, 3]);
+  });
+  it(`sec.pale-city.shifting-mirror-maze-illusory-ice-walls (11613): with somebody in each Illusory wall nothing changes, and nobody hears that it did`, () => {
+    const t = go(MAZE), k = solidOf(t), [x, y] = [0, 1, 2].filter((n) => n !== k);
+    t.put('A1', wallsOf(t)[x][1]).put('A2', wallsOf(t)[y][2]).free().round().round();
+    expect([solidOf(t), t.evs('note').some((e) => /shift/.test(String(e.why)))]).toEqual([k, false]);
+  });
+});
+
+describe('closer: ways onto a marker', () => {
+  const wings = (t: Scene, who: string): Scene => t.ops(who, [{ op: 'grant', to: 'self', until: 'adventure', rule: { name: 'Wings', mods: [{ q: 'fly', v: 8 }, { q: 'custom', if: "e('k') == 'hover'" }] } }]);
+  const fly = (t: Scene, who: string, to: Sq): Scene => t.decide({ n: t.s.ask!.n, act: { k: 'move', mode: 'fly', path: legal.path(t.s, t.id(who), 'fly', to, [])!.path } } as never);
+  it(`sec.pale-city.icy-rune-hazard (11582): the damage of a pushed Hero's rune spares a diagonal neighbour, takes one straight beside, and a success halves it`, () => {
+    const t = naked(go(RUNE, { size: 3 }), 'A1', 'A2', 'A3'), q = obj(t, 'rune1')!.sq;
+    bare(t, 'A3').put('A1', at(t, q, -1)).put('A2', at(t, q, 1)).put('A3', at(t, q, 1, 1));
+    t.dice([2, 2], [20, 1], [20, 19], [6, 5]); // the d2: this map's own rule hears the push as well
+    push(t, 'A1', 3, 1);
+    expect([lost(t, 'A1'), lost(t, 'A2'), lost(t, 'A3')]).toEqual([5, 2, 0]);
+  });
+  it(`sec.pale-city.icy-rune-hazard (11582): a second rune during the slowed Move slows the Move after it as well`, () => {
+    const t = naked(go(RUNE), 'A1', 'A2'), q = obj(t, 'rune1')!.sq;
+    t.put('A1', at(t, q, -1)).ops('A1', [{ op: 'grant', to: 'self', until: 'adventure', rule: 'fx.sec-pale-city.chill' }]);
+    t.start('A1').free().move(...xy(t, q));
+    expect([here(t, 'rune1'), has(t, 'A1', 'fx.sec-pale-city.chill'), has(t, 'A1', 'fx.sec-pale-city.chill-coming')]).toEqual([false, true, false]);
+  });
+  it(`sec.pale-city.icy-rune-hazard (11582): so does one on which a slowed flight lands`, () => {
+    const t = naked(go(RUNE), 'A1', 'A2'), q = obj(t, 'rune1')!.sq;
+    t.ops('A1', [{ op: 'grant', to: 'self', until: 'adventure', rule: { name: 'Wings', mods: [{ q: 'fly', v: 8 }] } }, { op: 'grant', to: 'self', until: 'adventure', rule: 'fx.sec-pale-city.chill' }]);
+    t.put('A1', at(t, q, -1)).start('A1').free();
+    fly(t, 'A1', q);
+    expect([here(t, 'rune1'), has(t, 'A1', 'fx.sec-pale-city.chill')]).toEqual([false, true]);
+  });
+  it(`sec.pale-city.glyph-of-absolute-zero (11665): the push's burst takes everybody within 3" and nobody at 4", 2d6 ice and Immobilized on a failure, nothing on a success, and it fades`, () => {
+    const t = naked(go(GLYPH, { size: 4 }), 'A1', 'A2', 'A3', 'A4'), q = obj(t, 'glyph')!.sq, g = grid(t.s);
+    bare(t, 'A3', 'A4');
+    const dirs = [[1, 0], [0, 1], [0, -1], [-1, 0]].filter(([x, y]) => [1, 2, 3, 4].every((n) => { const [a, b] = xy(t, q); return a + x * n >= 0 && a + x * n < t.s.map.w && b + y * n >= 0 && b + y * n < t.s.map.h && !g.type[at(t, q, x * n, y * n)]; }));
+    const [x, y] = dirs[0];
+    t.put('A1', at(t, q, x * 1, y * 1)).put('A2', at(t, q, x * 3, y * 3)).put('A3', at(t, q, x * 4, y * 4)).put('A4', at(t, q, x * 2, y * 2));
+    // Prone combatants give no Cover and block nobody.
+    t.set((s) => { for (const w of ['A2', 'A4']) s.units[t.id(w)].cond.push({ c: 'prone' } as never); });
+    t.dice([2, 2], [20, 1], [20, 2], [20, 19], [6, 4], [6, 3]);
+    push(t, 'A1', ([[-1, 0, 7], [1, 0, 3], [0, -1, 1], [0, 1, 5]].find(([a, b]) => a === -x && b === -y)!)[2], 1);
+    expect(['A1', 'A2', 'A3', 'A4'].map((w) => lost(t, w))).toEqual([7, 7, 0, 0]);
+    expect(['A1', 'A2', 'A3', 'A4'].map((w) => conds(t, w).includes('immobilized'))).toEqual([true, true, false, false]);
+    expect(here(t, 'glyph')).toBe(false);
+  });
+  it(`sec.pale-city.glyph-of-absolute-zero (11665): who flies over it does not trigger it, and who lands on it does`, () => {
+    const t = naked(go(GLYPH), 'A1', 'A2'), q = obj(t, 'glyph')!.sq, g = grid(t.s), d = [1, -1].map((x) => [x, 0]).concat([[0, 1], [0, -1]]).find(([x, y]) => !g.type[at(t, q, x, y)] && !g.type[at(t, q, -x, -y)])!;
+    t.ops('A1', [{ op: 'grant', to: 'self', until: 'adventure', rule: { name: 'Wings', mods: [{ q: 'fly', v: 8 }] } }]);
+    t.put('A1', at(t, q, d[0], d[1])).start('A1').free();
+    t.run((e) => e.fire('moveStep', { u: t.id('A1'), e: { kind: 'fly', trail: [at(t, q, d[0], d[1]), q] } }));
+    expect(here(t, 'glyph')).toBe(true);
+    fly(t, 'A1', q);
+    expect([t.u('A1').sq, here(t, 'glyph')]).toEqual([q, false]);
+  });
+  it(`sec.pale-city.glyph-of-absolute-zero (11663): of all twelve classes only the Martial ones are refused, and only a Hero may`, () => {
+    for (const [cls, ok] of [['cls.barbarian', false], ['cls.rogue', false], ['cls.sorcerer', true], ['cls.cleric', true], ['cls.ranger', null], ['cls.bard', null]] as const) {
+      const t = scene(S, { size: 2, sec: GLYPH, rec: { A1: { cls } } } as SceneOpts).clear(true);
+      t.set(() => { obj(t, 'glyph')!.x!.spotted = 1; });
+      t.put('A1', at(t, obj(t, 'glyph')!.sq, -1)).start('A1');
+      const martial = !!t.u('A1').x?.martial;
+      expect(t.no(t.way('glyph', 'neutralize')) === null, cls).toBe(ok ?? !martial);
+      if (ok !== null) expect(martial, cls).toBe(!ok);
+    }
+  });
+  it(`sec.pale-city.precarious-icicle-formation (11562, 11563, 11565): a teleport under it brings it down once, 1d10 piercing halved by a success, and it pays the opposing party`, () => {
+    const t = naked(go(ICICLE, { mode: 'pvpve' }), 'A1', 'A2'), q = sites(t).formation[0], other = sites(t).line.find((c) => c !== q)!;
+    t.put('A1', at(t, q, 0, 0)); t.set((s) => { scen(t).iceFell = undefined; void s; });
+    t.put('A1', 0).put('A2', other).dice([2, 2], [20, 19], [20, 1], [10, 9]);
+    t.ops('A1', [{ op: 'teleport', who: 'self', d: '99', to: '$x' } as never], { x: q });
+    expect([lost(t, 'A1'), lost(t, 'A2'), conds(t, 'A1').includes('slowed'), conds(t, 'A2').includes('slowed'), paid(t, ICICLE, 0), paid(t, ICICLE, 1)]).toEqual([4, 9, false, true, 0, 12]);
+    t.run((g) => g.fire('teleported', { u: t.id('A1'), e: {} }));
+    expect([lost(t, 'A1'), paid(t, ICICLE, 1)]).toEqual([4, 12]);
+  });
+  it(`sec.pale-city.frozen-skeleton-lair-entrance (11609): a teleport to 3" off leaves the crack shut, one to exactly 2" opens it with 1d2 Awake Skeletons within 2", and only once`, () => {
+    const t = go(LAIR), q = obj(t, 'crack')!.sq;
+    t.put('A1', 0).free().ops('A1', [{ op: 'teleport', who: 'self', d: '99', to: '$x' } as never], { x: at(t, q, -3) });
+    expect(monsters(t, 'mon.frozen-skeleton')).toHaveLength(0);
+    t.ops('A1', [{ op: 'teleport', who: 'self', d: '99', to: '$x' } as never], { x: at(t, q, -2) });
+    const l = monsters(t, 'mon.frozen-skeleton');
+    expect([l.length >= 1 && l.length <= 2, l.every((u) => t.gap(u.sq, 'crack') <= 2 && t.s.groups[u.group - 1].awake)]).toEqual([true, true]);
+    t.ops('A2', [{ op: 'teleport', who: 'self', d: '99', to: '$x' } as never], { x: at(t, q, 2) });
+    expect(monsters(t, 'mon.frozen-skeleton')).toHaveLength(l.length);
+  });
+  it(`sec.pale-city.territorial-tundra-wolf-pack (11639): a Hero pushed to exactly 6" brings the pack, one at 7" does not, and a Monster never does`, () => {
+    const t = go(WOLVES), q = obj(t, 'den')!.sq, g = grid(t.s), w = t.s.map.w, far = (c: Sq): number => t.gap(c, q);
+    // Three open squares in a row of which only the last is within 6" of the den.
+    const free = (c: Sq): boolean => c >= 0 && c < w * t.s.map.h && !g.type[c] && !g.elev[c] && !t.s.objs.some((o) => !o.gone && (o.cells ?? [o.sq]).includes(c));
+    const rows = g.type.length ? Array.from({ length: w * t.s.map.h }, (_, c) => c).flatMap((c) => ([[1, 3], [-1, 7], [w, 5], [-w, 1]] as const).map(([d, dir]) => ({ c, d, dir }))) : [];
+    const { c, d, dir } = rows.find((r) => { const l = [r.c, r.c + r.d, r.c + 2 * r.d], one = Math.abs(r.d) === 1; return l.every(free) && (!one || new Set(l.map((x) => (x / w) | 0)).size === 1) && far(l[1]) > 6 && far(l[1]) <= 7 && far(l[2]) === 6; })!;
+    t.put('A1', c).free();
+    push(t, 'A1', dir, 1);
+    expect([t.u('A1').sq, monsters(t, 'mon.tundra-wolf').length]).toEqual([c + d, 0]);
+    t.ops('A1', [{ op: 'arrive', units: [{ m: 'mon.goblin' }], at: 'centre', within: 3 } as Op]);
+    const m = monsters(t, 'mon.goblin')[0];
+    t.put(m.id as never, q).run((e) => e.fire('teleported', { u: m.id, e: {} }));
+    expect([t.gap(t.u(m.id).sq, q) <= 6, monsters(t, 'mon.tundra-wolf').length]).toEqual([true, 0]);
+    push(t, 'A1', dir, 1);
+    expect([t.u('A1').sq, monsters(t, 'mon.tundra-wolf').length]).toEqual([c + 2 * d, 1]);
+  });
+  it(`sec.pale-city.territorial-tundra-wolf-pack (11638): in solo play an Alpha who falls to nobody's blow yields both Rewards or neither`, () => {
+    const t = go(WOLVES), q = obj(t, 'den')!.sq, dx = q % t.s.map.w > t.s.map.w / 2 ? -1 : 1;
+    t.free().put('A1', at(t, q, 5 * dx)).run((g) => g.fire('teleported', { u: t.id('A1'), e: {} }));
+    t.fell(monsters(t, 'mon.tundra-wolf')[0].name);
+    const cv = (t.s.parties[0]!.coins as { kind?: string }[]).filter((c) => c.kind === 'cv').length;
+    expect(paid(t, WOLVES)).toBe(cv ? 24 : 0);
+  });
+  it(`sec.pale-city.thin-ice-and-the-sunken-relic (11632): an Explosion drops who stands on the ice, and neither who hovers over it nor who stands beside it`, () => {
+    const t = naked(go(THIN, { size: 3 }), 'A1', 'A2', 'A3'), l = sites(t).thin;
+    bare(t, 'A3'); wings(t, 'A2');
+    t.put('A1', l[5]).put('A2', l[6]).put('A3', at(t, l[4], -1)).set((s) => { s.units[t.id('A2')].z = 2; });
+    t.dice([6, 4]).run((g) => { const src = openSrc(g, { k: 'ability', by: t.id('A3'), ent: 'test.blast', v: { tags: ['explosion'] } }); g.fire('resolved', { u: t.id('A3'), src: src.id, e: { cells: [l[0]] } }); });
+    expect(['A1', 'A2', 'A3'].map((w) => [lost(t, w), conds(t, w).includes('prone')])).toEqual([[4, true], [0, false], [0, false]]);
+  });
+});
+
+describe('closer: the statue, the watch, and rewards', () => {
+  const guards = (t: Scene) => t.s.units.filter((u) => u.group && (t.s.groups[u.group - 1].x as { sec?: string })?.sec === STATUE && u.at === 'in');
+  it(`sec.pale-city.awakening-frozen-statue (11575): the magical fire of a special item wakes them, within 3" and not at 4"; a Monster's does not`, () => {
+    for (const [k, ent, by, d, wakes] of [['item', 'itm', 'A1', 3, true], ['item', 'itm', 'A1', 4, false], ['item', 'itm', 'mon', 3, false], ['item', 'gear.torch', 'A1', 1, false]] as const) {
+      const t = scene(S, { size: 2, sec: STATUE }).clear(), q = obj(t, 'statue')!.sq, special = 'itm.emberguard-jack', by_ = by === 'mon' ? guards(t)[0].id : t.id('A1');
+      t.free().run((g) => { const src = openSrc(g, { k, by: by_, ent: ent === 'itm' ? special : ent, types: ['fire'] }); g.fire('resolved', { u: by_, src: src.id, e: { cells: [at(t, q, 0, q + d * t.s.map.w < t.s.map.w * t.s.map.h ? d : -d)] } }); });
+      expect(t.s.groups[guards(t)[0].group - 1].awake, `${ent} ${by} ${d}`).toBe(wakes);
+    }
+  });
+  it(`sec.pale-city.awakening-frozen-statue (11575): the Hero nearest to a Large Guardian is measured from their nearest square`, () => {
+    const t = scene(S, { size: 2, sec: STATUE, lvl: 4 }).clear(), [e] = guards(t);
+    expect(e.sz).toBe(2);
+    // A1 is 3" from the corner square and A2 4" on the other side: 2" and 4" from the edges east, 3" and 3" from the corner west.
+    t.set((s) => { s.units[t.id('A1')].sq = e.sq - 3; s.units[t.id('A2')].sq = e.sq + 1 + 2; });
+    t.ops('A1', [{ op: 'custom', fn: 'pcHunt' } as Op]);
+    expect(e.id >= 0 && t.u(e.id).rules.find((r) => r.r === 'fx.sec-pale-city.hunt')!.v!.t).toBe(t.id('A2'));
+  });
+  it(`sec.pale-city.awakening-frozen-statue (11574): in solo play the party gains the Heart also when a Guardian bleeds out, and only after the last of them`, () => {
+    const t = scene(S, { size: 2, sec: STATUE }).clear(), g = guards(t);
+    t.fell(g[0].name);
+    expect(paid(t, STATUE)).toBe(0);
+    t.fell(g[1].name);
+    expect([paid(t, STATUE), party(t, 'heart')]).toEqual([24, true]);
+  });
+  it(`sec.pale-city.lingering-spirit-of-the-frozen-watch (11603): slain by the first attack they bring no CV; hostile after it, their defeat does`, () => {
+    for (const hp of [1, 0]) {
+      const t = go(WATCH), q = sites(t).watch[0];
+      t.put('A1', at(t, q, -1)).start('A1').free().move(...xy(t, q));
+      const w = monsters(t, 'mon.ice-wraith')[0].id;
+      t.set((s) => { if (hp) s.units[w].hp = hp; s.units[w].av = 0; const a = s.units[t.id('A1')]; a.hp = a.hpMax = 99; a.items = [{ e: 'wpn.longsword', q: 1, slot: 'main', plus: 3 } as never]; a.weapons = [{ w: 'wpn.longsword', i: 0, hands: 1 } as never]; });
+      t.act('attack:0', w);
+      const cv = (): number => (t.s.parties[0]!.coins as { kind?: string }[]).filter((c) => c.kind === 'cv').length;
+      expect(cv()).toBe(0);
+      if (hp) expect(t.s.units[w].hp <= 0 || t.s.units[w].at !== 'in').toBe(true);
+      else { expect(t.s.groups[t.s.units[w].group - 1].awake).toBe(true); t.hurt(w as never, 'A1', 999); expect([cv(), paid(t, WATCH)]).toEqual([1, 0]); }
+    }
+  });
+  it(`sec.pale-city.lingering-spirit-of-the-frozen-watch (11599): a Monster who comes into the tower places nobody, and a second Hero brings no second Wraith`, () => {
+    const t = go(WATCH), q = sites(t).watch[0];
+    t.free().put('A1', at(t, q, -4)).ops('A1', [{ op: 'arrive', units: [{ m: 'mon.dire-wolf' }], at: 'self', within: 2 } as Op]);
+    const d = monsters(t, 'mon.dire-wolf')[0];
+    t.set((s) => { s.units[d.id].sq = q; }).run((g) => g.fire('teleported', { u: d.id, e: {} }));
+    expect(monsters(t, 'mon.ice-wraith')).toHaveLength(0);
+    t.set((s) => { s.units[d.id].at = 'gone'; });
+    for (const w of ['A1', 'A2']) t.ops(w, [{ op: 'teleport', who: 'self', d: '99', to: '$x' } as never], { x: sites(t).watch[w === 'A1' ? 0 : 3] });
+    expect(monsters(t, 'mon.ice-wraith')).toHaveLength(1);
+  });
+  it(`sec.pale-city.decipher-glacial-prophecy (11587): the ice that strikes a companion of the party does not use up the shield, and the next Hero is spared`, () => {
+    const t = naked(go(PROPHECY), 'A1', 'A2');
+    t.ops('A1', [{ op: 'grant', to: 'party', until: 'adventure', rule: 'fx.sec-pale-city.prophecy' }]);
+    t.set((s) => { (s.units[t.id('A2')] as { kind: string }).kind = 'hireling'; });
+    hit(t, 'A1', 'A2', 3, 'ice');
+    expect([lost(t, 'A2'), party(t, 'prophecy')]).toEqual([3, true]);
+    hit(t, 'A2', 'A1', 3, 'ice');
+    expect(lost(t, 'A1')).toBe(0);
+    hit(t, 'A2', 'A1', 3, 'ice');
+    expect(lost(t, 'A1')).toBe(3);
+  });
+  it(`sec.pale-city.ice-bound-treasure-chest-double-locked (11645): of two weapons in hand only the chosen one deals the 1 ice more, and the Shard is spent`, () => {
+    const t = go(CHEST), B = 'ability:fx.sec-pale-city.frost-shard#act.attach';
+    t.ops('A1', [{ op: 'grant', to: 'party', until: 'adventure', rule: 'fx.sec-pale-city.frost-shard' }]);
+    t.set((s) => { const a = s.units[t.id('A1')]; a.items = [{ e: 'wpn.dagger', q: 1, slot: 'main' } as never, { e: 'wpn.shortsword', q: 1, slot: 'off' } as never]; a.weapons = [{ w: 'wpn.dagger', i: 0, hands: 1 } as never, { w: 'wpn.shortsword', i: 1, hands: 1 } as never]; });
+    t.start('A1').act(B);
+    if (t.ask?.point !== 'act') t.answer(t.ask!.options![0].id);
+    expect(party(t, 'frost-shard')).toBe(false);
+    const r = t.u('A1').rules.filter((x) => x.r === 'fx.sec-pale-city.frost-brand');
+    expect([r.length, r[0].item ?? (r[0] as { it?: number }).it, t.no(B) !== null, t.u('A1').ap]).toEqual([1, 0, true, t.u('A1').apMax - 1]);
+  });
+  it(`sec.pale-city.lost-explorers-insulated-tent (11651): once one party has searched it the other cannot, but may still enter, and a Monster inside has no shelter`, () => {
+    const t = go(TENT, { mode: 'pvpve', wea: BLIZZARD });
+    use(t, 'A1', 'tent', 'search', 19);
+    t.end();
+    const o = t.s.objs.find((x) => x.kind === 'tent' && !x.gone)!, q = sites(t).tent;
+    expect([o.acts?.length ?? 0, paid(t, TENT, 0)]).toEqual([0, 6]);
+    t.put('A1', 0).put('B1', at(t, q[0], -1)).start('B1').move(...xy(t, q[0]));
+    expect([t.u('B1').sq, flag(t.s, 'noWeather', t.id('B1'))]).toEqual([q[0], true]);
+    t.free().ops('B1', [{ op: 'arrive', units: [{ m: 'mon.dire-wolf' }], at: 'self', within: 2 } as Op]);
+    const w = monsters(t, 'mon.dire-wolf')[0];
+    t.set((s) => { s.units[w.id].sq = q[3]; });
+    expect(flag(t.s, 'noWeather', w.id)).toBe(false);
   });
 });

@@ -28,7 +28,7 @@
  },
  {
   "id": "sec.undermarches.spider-ambush-ledge-and-eggs",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "sec.undermarches.spider-ambush-ledge-and-eggs (11455, 11458)",
    "sec.undermarches.spider-ambush-ledge-and-eggs (11458)",
@@ -38,7 +38,9 @@
   ],
   "implementedBy": "sec-undermarches author",
   "ruling": "The ledge is 2 by 2 squares and 2 inches high. A brood comes on a step or a teleport within 2 inches.",
-  "note": "Corrected by the auditor: a Hero who is pushed to within 2 inches triggers the sac too, and the rival wants a triggered sac, and an exit for its bearer. Open: terrain that a Core Scenario lays later (the Quake of scn.undermarches-3) can still cover a sac."
+  "note": "Corrected by the auditor: a Hero who is pushed to within 2 inches triggers the sac too, and the rival wants a triggered sac, and an exit for its bearer. A sac under later Blocking Terrain moves to the nearest legal space (engine, 11037).",
+  "auditedBy": "sec-undermarches closer",
+  "auditedHash": "1124d3e880f8640c"
  },
  {
   "id": "sec.undermarches.subterranean-spring-of-vigour",
@@ -107,7 +109,7 @@
  },
  {
   "id": "sec.undermarches.ancient-cave-hazard-swinging-log",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "sec.undermarches.ancient-cave-hazard-swinging-log (11492)",
    "sec.undermarches.ancient-cave-hazard-swinging-log (11489, 11491)",
@@ -116,23 +118,27 @@
   ],
   "implementedBy": "sec-undermarches author",
   "ruling": "Behind the wire is the far side from whoever sets it off: the log sweeps the wire square and the two beyond it. The line is square to the wire. Flyers pass over.",
-  "note": "Corrected by the auditor: the log runs square to the wire, also for whoever comes at a slant; a push over the wire and a Large combatant count as crossing."
+  "note": "Corrected by the auditor: the log runs square to the wire, also for whoever comes at a slant; a push over the wire and a Large combatant count as crossing.",
+  "auditedBy": "sec-undermarches closer",
+  "auditedHash": "bf77d65801bc010b"
  },
  {
   "id": "sec.undermarches.predators-treasure-lure",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "sec.undermarches.predators-treasure-lure (11497)",
    "sec.undermarches.predators-treasure-lure (11496)",
    "tests/scenario/audit-sec-undermarches.test.ts"
   ],
   "implementedBy": "sec-undermarches author",
-  "ruling": "Taking the Coins is Interact [1 AP]. The Monster is worth no CV: the printed Reward is the Chest.",
-  "note": "Corrected by the auditor: the STR Check is made only if a Cryptstrangler was placed."
+  "ruling": "Taking the Coins is Interact [1 AP]. The Monster is worth no CV: the printed Reward is the Chest. The STR Check belongs to the moment of the Interact: if the Cryptstrangler is delayed for want of room (11037), it is not made later.",
+  "note": "Corrected by the auditor: the STR Check is made only if a Cryptstrangler was placed.",
+  "auditedBy": "sec-undermarches closer",
+  "auditedHash": "190d987f0274367f"
  },
  {
   "id": "sec.undermarches.sulphur-pool-and-geyser",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "sec.undermarches.sulphur-pool-and-geyser (11500)",
    "sec.undermarches.sulphur-pool-and-geyser (11504)",
@@ -141,18 +147,22 @@
   ],
   "implementedBy": "sec-undermarches author",
   "ruling": "The vent is one square of the pool, chosen at random, and the Line starts there.",
-  "note": "Corrected by the auditor: the rival no longer wants a vent that is capped."
+  "note": "Corrected by the auditor: the rival no longer wants a vent that is capped.",
+  "auditedBy": "sec-undermarches closer",
+  "auditedHash": "e8fdd166884aa36c"
  },
  {
   "id": "sec.undermarches.predators-glowing-lure",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "sec.undermarches.predators-glowing-lure (11510)",
    "tests/scenario/audit-sec-undermarches.test.ts"
   ],
   "implementedBy": "sec-undermarches author",
   "ruling": "Interact is 1 AP. The Pearl is paid as Coins to the party that defeats the Lurker.",
-  "note": "Corrected by the auditor: the dark pool is laid where the cavern has no water; a push or a teleport to within 1 inch counts."
+  "note": "Corrected by the auditor: the dark pool is laid where the cavern has no water; a push or a teleport to within 1 inch counts.",
+  "auditedBy": "sec-undermarches closer",
+  "auditedHash": "8cefd808d46ba16d"
  },
  {
   "id": "sec.undermarches.deep-elf-ritual-remnants",
@@ -164,7 +174,7 @@
   ],
   "implementedBy": "sec-undermarches author",
   "ruling": "The Codex prints no necrotic or Darkness Power, so it speaks for Powers whose damage is made necrotic or whose text names them.",
-  "note": "Corrected by the auditor: the longer duration fell to a later Power when the first one failed to be cast, and lengthened conditions from other Sources."
+  "note": "Corrected by the closer: a Sorcery works although its Casting Check fails, and then the longer duration was lost. It now goes with that one Power, whether its Check passes or not."
  },
  {
   "id": "sec.undermarches.unstable-guano-platform",
@@ -180,7 +190,7 @@
  },
  {
   "id": "sec.undermarches.chasm-echoes-of-warning",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "sec.undermarches.chasm-echoes-of-warning (11525, 11527)",
    "sec.undermarches.chasm-echoes-of-warning (11525)",
@@ -188,7 +198,9 @@
   ],
   "implementedBy": "sec-undermarches author",
   "ruling": "R-221. Once for both parties together.",
-  "note": "Corrected by the auditor: the rival no longer wants a chasm that has answered."
+  "note": "Corrected by the auditor: the rival no longer wants a chasm that has answered.",
+  "auditedBy": "sec-undermarches closer",
+  "auditedHash": "c0ae4e3d6a7a2156"
  },
  {
   "id": "sec.undermarches.the-lodestone-anomaly",
@@ -200,7 +212,7 @@
   ],
   "implementedBy": "sec-undermarches author",
   "ruling": "Held on becoming adjacent, and again at a round start while adjacent.",
-  "note": "Corrected by the auditor: the Aura stops at Blocking Terrain (2.7.3), who has no AP is not held, and the end of the field frees nobody from another Source's Immobilized."
+  "note": "Corrected by the closer: whoever had wrenched free was held again for a step from one square beside the Lodestone to another; 1 AP wrenched a Hero out of another Source's Immobilized, and lengthened it. The field now waits until that has ended."
  },
  {
   "id": "sec.undermarches.dormant-ember-guardians",
@@ -213,7 +225,7 @@
   ],
   "implementedBy": "sec-undermarches author",
   "ruling": "They wake by Interact, an Explosion, or an effect tagged stone or tremor within 6 inches; damage alone does not wake them.",
-  "note": "Corrected by the auditor: stone or earth terrain that is laid, broken, or brought down within 6 inches, by the scenario or by another rule, wakes the Guardians at the next moment that is looked at (without a Primary Target, since nobody caused it), and the rival fights them once awake."
+  "note": "Corrected by the closer: stone that somebody breaks within 6 inches (the World-Breaker, an unnamed change of terrain) now wakes the Guardians, and whoever did it is their Primary Target; so does an Explosion that is nobody's doing, without a target."
  },
  {
   "id": "sec.undermarches.flooded-section-with-hidden-current",
@@ -224,8 +236,8 @@
    "tests/scenario/audit-sec-undermarches.test.ts"
   ],
   "implementedBy": "sec-undermarches author",
-  "ruling": "The tunnel is 4 by 2 squares between two walls. The first party with a Hero who gets through from one end to the other, with no failed Check in that party, finds the pouch. R-231 for the hazard.",
-  "note": "Corrected by the auditor: the tunnel has walls on both sides, and only a passage from one end to the other counts."
+  "ruling": "The tunnel is 4 by 2 squares between two walls, or 4 by 1 where the board has no room for that. The first party with a Hero who gets through from one end to the other, with no failed Check in that party, finds the pouch. R-231 for the hazard.",
+  "note": "Corrected by the closer: on some boards (scenario 5, seed 3) no tunnel fitted, and one flooded square without walls was laid. The section is now laid along the rock, from north to south, or one square broad where nothing broader fits, always 4 inches long between walls."
  },
  {
   "id": "sec.undermarches.geode-of-minor-prophecy",
@@ -240,7 +252,7 @@
  },
  {
   "id": "sec.undermarches.rumbling-forewarning-of-collapse",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "sec.undermarches.rumbling-forewarning-of-collapse (11555, 11556)",
    "sec.undermarches.rumbling-forewarning-of-collapse (11555)",
@@ -248,6 +260,8 @@
   ],
   "implementedBy": "sec-undermarches author",
   "ruling": "The margin is the total less 12. A tie between parties is a new roll-off. The random Hero is drawn at the end of Round 2, and the area is centred on their position when it collapses.",
-  "note": "Corrected by the auditor: without a success, the collapse comes down where the random Hero stands in Round 3, and the marked area is visible."
+  "note": "Corrected by the auditor: without a success, the collapse comes down where the random Hero stands in Round 3, and the marked area is visible.",
+  "auditedBy": "sec-undermarches closer",
+  "auditedHash": "5c3b37c4bd732961"
  }
 ]

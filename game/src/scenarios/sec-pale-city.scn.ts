@@ -50,6 +50,8 @@ const clear = (wide: number, high: number): NonNullable<SpotSpec['test']> => (s,
 const dist1 = (s: State, a: Sq, b: Sq): number => distHalf(s.map.w, a, 1, b, 1);
 const objOf = (s: State, key: string): Obj | undefined => s.objs.find((o) => o.key === key);
 const scen = (s: State): Record<string, unknown> => s.scen as Record<string, unknown>;
+/** A roll whose result neither party is shown. */
+const NOBODY = { only: 2 as Side };
 
 /* ------------------------------------------------------------------ handlers */
 
@@ -57,7 +59,9 @@ const c_ = (f: Frame): Ctx => f.v.c as Ctx;
 const run = (g: G, self: Uid, path: string): void => { g.push('prog', { c: ctx({ self, tgt: self, by: self, own: self, ent: path.split('#')[0] }), ps: [{ p: path, i: 0 }] }); };
 const objAt = (c: Ctx, s: State): Obj | undefined => s.objs[Number((c.names as Record<string, unknown> | undefined)?.obj ?? (c.e as Record<string, unknown> | undefined)?.obj ?? -1)];
 const sideOf = (s: State, u: Uid): number => (u >= 0 && s.units[u] && s.units[u].side !== 2 ? s.units[u].side : -1);
-const solidWall = (s: State): number => Number(s.scen.solid ?? 0);
+const SOLID = 'Solid Ice Wall';
+/** Which wall is solid, read from the hidden ground alone, so that no fact of the adventure gives it away: -1 in the view of a party that has not found it. */
+const solidWall = (s: State): number => { const p = s.patches.find((x) => x.name === SOLID); return p ? [0, 1, 2].findIndex((k) => site(s, `w${k}`).includes(p.cells[0])) : -1; };
 const worth = (s: State, side: Side): number => new J(s, DEF.of(s)!, true).worth(side);
 const names = (s: State, group: number): string => s.units.filter((u) => u.group === group && u.at === 'in').map((u) => u.name).join(', ');
 /** Resting Monster Groups that stand on the board. */
@@ -118,37 +122,42 @@ const OPS: ScenarioFile['ops'] = {
     u.items.forEach((it, k) => { if (it.e === 'wpn.dagger' && it.qual?.includes('qual.w.masterwork')) i = k; });
     if (i >= 0) attach(g, u, FX('hoard-dagger'), u.id, { k: 'adventure' } as never, undefined, undefined, 0, i);
   },
-  /** The walls as the battle begins: the two Illusory ones. */
+  /** The walls as the battle begins. All three look the same: Blocking Terrain for LOS, Cover, and areas. */
   pcMazeLay(g) {
     g.drop();
     const hero = g.s.units.find((u) => u.kind === 'hero');
-    if (hero) for (const k of [0, 1, 2]) if (k !== solidWall(g.s) && site(g.s, `w${k}`).length) run(g, hero.id, `${FX(`wall${k}`)}#on.1.do`);
+    if (hero) for (const k of [0, 1, 2]) if (site(g.s, `w${k}`).length) run(g, hero.id, `${FX(`wall${k}`)}#on.1.do`);
   },
   /** 11613: at the end of Rounds 2 and 4 the walls change. */
   pcMazeShift(g, f) {
     const s = g.s;
     const solid = solidWall(s), free = [0, 1, 2].filter((k) => k !== solid && site(s, `w${k}`).length && !s.units.some((u) => u.at === 'in' && cellsOfUnit(s, u).some((q) => site(s, `w${k}`).includes(q))));
-    const change = (k: number): void => {
+    const change = (k: number, who = -1): void => {
       g.drop();
-      scen(s).solid = k;
-      const hero = s.units.find((u) => u.kind === 'hero');
+      s.patches = s.patches.filter((x) => x.name !== SOLID);
+      s.terrKey = terrKeyOf(s);
+      moved(s); touch(s);
+      g.emit('note', { u: -1, why: 'The ice walls shift. One that was Illusory is solid now, and the solid one is Illusory.' });
+      const hero = who >= 0 ? s.units[who] : s.units.find((u) => u.kind === 'hero');
       if (!hero) return;
+      // The party that chose the wall knows it (programs run last in, first out).
+      if (who >= 0) run(g, who, `${FX(`wall${k}`)}#on.2.do`);
       run(g, hero.id, `${FX(`wall${k}`)}#on.0.do`);
-      run(g, hero.id, `${FX(`wall${solid}`)}#on.1.do`);
     };
     if (f.step === 0) {
       if (!free.length) return g.drop();
       let chooser = -1;
       if (s.opts.mode !== 'pve' && s.parties[0] && s.parties[1]) { const a = worth(s, 0), b = worth(s, 1); if (a !== b) chooser = a < b ? 0 : 1; }
-      if (chooser < 0) return change(free[g.rd(free.length, 'which ice wall turns solid', free.map((k) => `Ice Wall ${k + 1}`))]);
-      const p = s.parties[chooser]!;
+      if (chooser < 0) return change(free[g.rd(free.length, 'which ice wall turns solid', undefined, NOBODY)]);
+        const p = s.parties[chooser]!;
       f.step = 1;
       return g.ask(chooser as Side, 'pick', p.leader >= 0 ? p.leader : p.heroes[0], 'Which Illusory Ice Wall turns solid?', free.map((k) => ({ id: String(k), label: `Ice Wall ${k + 1}` })), { ent: MAZE });
     }
-    change(Number((take(f) as string[])[0]));
+    const pick = Number((take(f) as string[])[0]), p = s.parties[s.parties[0] && worth(s, 0) < worth(s, 1) ? 0 : 1]!;
+    change(pick, p.leader >= 0 ? p.leader : p.heroes[0]);
   },
-  /** 11613: what a passed Check tells. */
-  pcMazeReveal(g, f) { const s = g.s, c = c_(f), o = objAt(c, s); g.drop(); if (!o) return; const k = Number(o.key.slice(-1)); g.emit('note', { k: 'reveal', u: c.self, obj: o.id, why: `${o.name} is ${k === solidWall(s) ? 'solid' : 'Illusory'}.` }); },
+  /** 11613: what a passed Check tells, to the party of the Hero alone. */
+  pcMazeReveal(g, f) { const s = g.s, c = c_(f), o = objAt(c, s); g.drop(); if (!o) return; const k = Number(o.key.slice(-1)); g.emit('note', { k: 'reveal', u: c.self, obj: o.id, why: `${o.name} is ${k === solidWall(s) ? 'solid' : 'Illusory'}.`, only: s.units[c.self].side as Side }); run(g, c.self, `${FX(`wall${k}`)}#on.2.do`); },
   /** 11613: a Hero who goes in on one side and comes out on the other. */
   pcMazeStep(g, f) {
     const s = g.s, c = c_(f), u = s.units[c.self], trail = (c.e as { trail?: Sq[] } | undefined)?.trail, x = (u.x ??= {}) as Record<string, number>;
@@ -373,8 +382,9 @@ const CRUSH: Op[] = [
 const wallRule = (k: number): RuleSpec => ({
   name: `Ice Wall ${k + 1}`,
   on: [
-    later({ op: 'endZone', zone: `Illusory Ice Wall ${k + 1}` }, { op: 'terrain', at: 'map', where: `fn('pcSite', $sq, 'w${k}')`, type: 3, name: 'Solid Ice Wall' }),
-    later({ op: 'terrain', at: 'map', where: `fn('pcSite', $sq, 'w${k}')`, type: 0, name: 'Illusory Ice Wall' }, { op: 'zone', at: 'map', where: `fn('pcSite', $sq, 'w${k}')`, veil: 'wall', until: 'adventure', name: `Illusory Ice Wall ${k + 1}` }),
+    later({ op: 'terrain', at: 'map', where: `fn('pcSite', $sq, 'w${k}')`, type: 3, name: SOLID, hidden: true }),
+    later({ op: 'zone', at: 'map', where: `fn('pcSite', $sq, 'w${k}')`, veil: 'wall', until: 'adventure', name: `Ice Wall ${k + 1}` }),
+    later({ op: 'unveil', at: 'map', where: `fn('pcSite', $sq, 'w${k}')`, to: 'party' }),
   ],
 });
 
@@ -606,8 +616,8 @@ function spread(a: Setup, key: string, cells: Sq[]): Obj | undefined {
   if (o) { o.cells = cells; moved(a.s); touch(a.s); }
   return o;
 }
-function patch(a: Setup, cells: Sq[], name: string, type: 1 | 2 | 3, obj?: number): void {
-  a.s.patches.push({ id: a.g.id(), cells, name, type, ...(obj === undefined ? {} : { obj }) });
+function patch(a: Setup, cells: Sq[], name: string, type: 1 | 2 | 3, obj?: number, hid = 0): void {
+  a.s.patches.push({ id: a.g.id(), cells, name, type, ...(obj === undefined ? {} : { obj }), ...(hid ? { hid } : {}) });
   a.s.terrKey = terrKeyOf(a.s);
   moved(a.s); touch(a.s);
 }
@@ -684,15 +694,14 @@ const secondaries: SecondaryDef[] = [
     id: MAZE, rules: [MAZE, FX('wall0'), FX('wall1'), FX('wall2')],
     place: [0, 1, 2].map((k) => ({ key: `wall-mark${k}`, what: 'an ice wall', spot: { min: [['zone', 4] as [string, number]], test: (s: State, q: Sq) => !!wallFrom(s, q) } })),
     prepare: (a, sq) => {
-      const solid = a.rd([0, 1, 2], 'which ice wall is solid');
-      scen(a.s).solid = solid;
+      const solid = a.g.rd(3, 'which ice wall is solid', undefined, NOBODY);
       for (const k of [0, 1, 2]) {
         const at = sq[`wall-mark${k}`], cells = wallFrom(a.s, at) ?? nearestWall(a.s, at);
         if (!cells) continue;
         sites(a.s)[`w${k}`] = cells;
         a.add({ at: cells[0], key: `wall${k}`, kind: 'ice-wall', name: `Ice Wall ${k + 1}`, acts: [`${MAZE}#act.reveal`], x: { pass: true, sec: MAZE } });
         spread(a, `wall${k}`, cells);
-        if (k === solid) patch(a, cells, 'Solid Ice Wall', 3);
+        if (k === solid) patch(a, cells, SOLID, 3, undefined, 3);
       }
     },
   },

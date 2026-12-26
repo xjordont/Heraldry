@@ -3,8 +3,15 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { table } from '../kit.ts';
 import { distHalf } from '../../src/engine/geom.ts';
 import { avPlan } from '../../src/engine/hp.ts';
+import { step } from '../../src/engine/index.ts';
+import type { State } from '../../src/engine/types.ts';
+import { picker } from '../../src/ai/random.ts';
+import { suggested } from '../../src/scenarios/index.ts';
+import { progress } from '../../src/scenarios/judge.ts';
+import { newGame } from '../../tools/load.ts';
 import { load, ready, scene, type Scene } from './kit.ts';
-beforeAll(async () => { await ready(); await load('scn-pale-city-1', 'gear', 'druidic-3', 'sorcery-2'); });
+let db: Awaited<ReturnType<typeof ready>>;
+beforeAll(async () => { db = await ready(); await load('scn-pale-city-1', 'gear', 'druidic-3', 'sorcery-2', 'sorcery-3'); });
 const S = 'scn.pale-city-1', L = 'scn.pale-city-2', G = 'mon.alchemical-golem', SPRAY = `${G}.caustic-spray`;
 const chest = (t: Scene, n: number): string => t.s.objs.find((o) => o.kind === 'chest' && o.secret === n)!.key;
 const strip = (t: Scene): Scene => t.set((s) => { for (const u of s.units) if (u.kind === 'hero') u.items = u.items.filter((i) => !/torch|lantern/.test(i.e)); });
@@ -242,5 +249,255 @@ describe('audit: Alchemical Golem', () => {
     const l = ['A1', 'B1', 'A2'], hp = l.map((a) => t.u(a).hp);
     t.dice([4, 2], [6, 1]).fell('golem');
     expect(l.map((a, i) => hp[i] - t.u(a).hp)).toEqual([1 + t.s.apl, 1 + t.s.apl, 0]);
+  });
+});
+
+/* ------------------------------------------------------------- the closer */
+
+/** Every question of a real competitive setup, answered as suggested, and the winner of the Setup Roll-off. */
+const setupAsks = (seed: number, size: number): { asks: { side: number; title: string; at: number[]; s: State }[]; winner: number } => {
+  let s = newGame(db, { seed, scenario: S, mode: 'pvpve', size }, picker(seed)).state;
+  const asks: { side: number; title: string; at: number[]; s: State }[] = [];
+  for (let i = 0; i < 300 && s.round < 1 && s.ask && s.ask.point !== 'act'; i++) {
+    asks.push({ side: s.ask.side, title: s.ask.title, at: s.ask.options.map((o) => o.sq ?? -1), s });
+    s = step(s, { n: s.ask.n, pick: suggested(s.ask) ?? [s.ask.options[0].id] }).state;
+  }
+  return { asks, winner: Number(s.scen.winner) };
+};
+const feats = (t: Scene, what: string) => t.s.map.features.filter((f) => f.sem?.includes(what));
+
+describe('closer: Plunder of the Frozen Ruins', () => {
+  it('closer scn.pale-city-1 (13448, R-263): the parties place all five Groups in turn, and the winner of the Setup Roll-off the first, whoever that is', () => {
+    const seen = new Set<number>();
+    for (let seed = 1; seed <= 12 && seen.size < 2; seed++) {
+      const { asks, winner } = setupAsks(seed, 4), l = asks.filter((a) => /^Place Monster Group/.test(a.title));
+      seen.add(winner);
+      expect(l.map((a) => a.side), `${seed}`).toEqual([0, 1, 0, 1, 0].map((x) => (x ? 1 - winner : winner)));
+      // Every square that is offered is far enough away: 6" from each Chest and 8" from both zones.
+      for (const a of l) {
+        const w = a.s.map.w, chests = a.s.objs.filter((o) => o.kind === 'chest').map((o) => o.sq), zones = [...a.s.map.zones.A, ...a.s.map.zones.B];
+        expect(a.at.length).toBeGreaterThan(5);
+        for (const q of a.at) { expect(Math.min(...chests.map((c) => distHalf(w, q, 1, c, 1)))).toBeGreaterThanOrEqual(12); expect(Math.min(...zones.map((c) => distHalf(w, q, 1, c, 1)))).toBeGreaterThanOrEqual(16); }
+      }
+    }
+    expect(seen.size).toBe(2);
+  });
+  it('closer scn.pale-city-1 (13434, R-263): the parties place the five Chests in turn, the winner first', () => {
+    const { asks, winner } = setupAsks(3, 2), l = asks.filter((a) => /Arcane Treasure Chest/.test(a.title));
+    expect(l.map((a) => a.side)).toEqual([0, 1, 0, 1, 0].map((x) => (x ? 1 - winner : winner)));
+  });
+  it('closer scn.pale-city-1 (13448): not only the first, but every Monster of a Group stands 6" from every Chest and 8" from every deployment zone, and near its Group', () => {
+    let n = 0;
+    for (const mode of ['pve', 'pvpve'] as const) for (let seed = 1; seed <= 10; seed++) {
+      const t = scene(S, { mode, size: 4, seed }), w = t.s.map.w, zones = (mode === 'pve' ? [t.s.map.zones[(t.s.scen.zone as string[])[0]]] : [t.s.map.zones.A, t.s.map.zones.B]).flat();
+      const chests = t.s.objs.filter((o) => o.kind === 'chest').map((o) => o.sq);
+      for (const g of t.s.groups) for (const id of g.units) {
+        const u = t.s.units[id], why = `${mode} ${seed} ${u.name}`;
+        n++;
+        expect(u.at, why).toBe('in');
+        expect(g.awake, why).toBe(false);
+        for (const c of chests) expect(distHalf(w, u.sq, u.sz, c, 1), `${why}, Chest`).toBeGreaterThanOrEqual(12);
+        for (const q of zones) expect(distHalf(w, u.sq, u.sz, q, 1), `${why}, zone`).toBeGreaterThanOrEqual(16);
+        expect(half(t, id, g.units[0]), `${why}, Group`).toBeLessThanOrEqual(12);
+      }
+      const all = t.s.units.filter((u) => u.at === 'in').flatMap((u) => { const k = Math.max(1, u.sz); return Array.from({ length: k * k }, (_, i) => u.sq + (i % k) + ((i / k) | 0) * w); });
+      expect(new Set(all).size, 'nobody shares a square').toBe(all.length);
+    }
+    expect(n).toBeGreaterThan(100);
+  });
+  it('closer scn.pale-city-1 (13432): 36" x 36", 8 to 10 wall sections, 3 or 4 larger buildings, rubble, ice, and elevated positions', () => {
+    for (let seed = 1; seed <= 4; seed++) {
+      const t = scene(S, { size: 4, seed }), walls = feats(t, 'wall').filter((f) => !f.sem!.includes('building')).length, houses = feats(t, 'building').length;
+      expect([t.s.map.w, t.s.map.h]).toEqual([36, 36]);
+      expect(walls).toBeGreaterThanOrEqual(8); expect(walls).toBeLessThanOrEqual(10);
+      expect(houses).toBeGreaterThanOrEqual(3); expect(houses).toBeLessThanOrEqual(4);
+      expect(feats(t, 'rubble').length * feats(t, 'ice').length * feats(t, 'height').length).toBeGreaterThan(0);
+    }
+  });
+  it('closer scn.pale-city-1 (13440, 13456, 13460): what a Knocked Out opener leaves can be picked up and brought out, and their looting counts for the counter', () => {
+    const t = scene(S, { mode: 'pvpve', size: 2 }).clear(true), k = chest(t, 5), was = t.s.groups.length;
+    t.set((s) => { s.scen.paleAttention = 2; });
+    t.put('A1', k).start('A1').set((s) => { const u = s.units[t.id('A1')]; u.hp = 1; u.av = 0; u.items = []; });
+    t.use('A1', k, 'loot');
+    expect(t.u('A1').hp).toBe(0);
+    expect(t.s.groups.length).toBe(was + 1);
+    const g = t.s.groups[was];
+    expect(g.awake).toBe(true);
+    for (const id of g.units) expect(half(t, id, t.id('A1'))).toBeLessThanOrEqual(12);
+    expect(t.s.scen.paleAttention).toBe(0);
+    t.clear(true); if (t.s.ask?.point === 'act') t.end();
+    const b = t.s.objs.find((o) => o.x?.chest === 5)!;
+    expect(b.held).toBe(-1);
+    expect(distHalf(t.s.map.w, b.sq, 1, t.u('A1').sq, 1)).toBeLessThanOrEqual(3);
+    t.use('A2', b.key);
+    expect(t.s.objs[b.id].held).toBe(t.id('A2'));
+    expect(t.coins(0)).toBe(0);
+    t.leave('A2');
+    expect(t.coins(0)).toBeGreaterThan(0);
+  });
+  it('closer scn.pale-city-1 (13460): contents still on the battlefield after Round 8 are worth nothing to their bearer, however rich', () => {
+    const t = scene(S, { mode: 'pvpve', size: 2 }).clear(true), k = chest(t, 4);
+    t.use('A1', k, 'loot').end(); t.leave('A2'); t.leave('B1');
+    t.set((s) => { s.parties[1]!.coins.push({ n: 1, why: 'x', banked: false, kind: 'loot' } as never); });
+    t.until(8); expect(t.end_).toBeNull();
+    t.until(9);
+    expect(t.end_).toMatchObject({ winner: 1 });
+  });
+});
+
+describe('closer: the Laboratory', () => {
+  it('closer scn.pale-city-2 (13484): 6 or 7 buildings, a Laboratory of 6" x 8", 4 to 6 Barricades and Debris, and slippery streets', () => {
+    for (let seed = 1; seed <= 4; seed++) {
+      const t = scene(L, { size: 4, seed }), m = t.s.map, lab = feats(t, 'laboratory')[0];
+      const houses = new Set(feats(t, 'building').map((f) => /^lab/.test(f.id) ? 'lab' : f.id.replace(/w$/, '')));
+      expect(houses.size).toBeGreaterThanOrEqual(6); expect(houses.size).toBeLessThanOrEqual(7);
+      expect(lab.cells).toHaveLength(48);
+      const n = feats(t, 'barricade').length + feats(t, 'debris').length;
+      expect(n).toBeGreaterThanOrEqual(4); expect(n).toBeLessThanOrEqual(6);
+      for (const f of feats(t, 'barricade')) for (const q of f.cells) expect(m.type[q]).toBe(2);
+      for (const f of feats(t, 'debris')) for (const q of f.cells) expect(m.type[q]).toBe(1);
+    }
+  });
+  it('closer scn.pale-city-2 (13486): the Reagent Chests are inside the Laboratory, no two of them in one room on one level', () => {
+    const t = scene(L, { size: 4 }), m = t.s.map, lab = new Set(feats(t, 'laboratory')[0].cells), w = m.w;
+    const sq = ['rc1', 'rc2', 'rc3'].map((k) => t.obj(k).sq), up = new Set(feats(t, 'upper-floor').flatMap((f) => f.cells));
+    for (const q of sq) expect(lab.has(q)).toBe(true);
+    expect(lab.has(t.obj('tc').sq)).toBe(false);
+    // A room: the squares that hang together without a wall or a doorway between them, on one level.
+    const door = new Set(feats(t, 'doorway').flatMap((f) => f.cells)), room = (q: number): string => {
+      const got = new Set([q]), todo = [q];
+      while (todo.length) { const x = todo.pop()!; for (const y of [x - 1, x + 1, x - w, x + w]) if (lab.has(y) && !got.has(y) && m.type[y] !== 3 && !door.has(y) && up.has(y) === up.has(q)) { got.add(y); todo.push(y); } }
+      return String(Math.min(...got));
+    };
+    expect(new Set(sq.map(room)).size).toBe(3);
+  });
+  it('closer scn.pale-city-2 (13513, 13514): every Monster of Group 1 waits in the streets, and every one of Group 2 inside the building beside the Laboratory', () => {
+    for (const mode of ['pve', 'pvpve'] as const) for (let seed = 1; seed <= 10; seed++) {
+      const t = scene(L, { size: 4, seed, mode }), [one, two] = t.s.groups.filter((g) => (g.x as { rnd?: number } | undefined)?.rnd);
+      const built = new Set([...feats(t, 'building'), ...feats(t, 'doorway'), ...feats(t, 'upper-floor')].flatMap((f) => f.cells)), house = t.s.map.features.find((f) => f.id === 'bd2')!;
+      const cells = (id: number): number[] => { const u = t.s.units[id], n = Math.max(1, u.sz); return Array.from({ length: n * n }, (_, i) => u.sq + (i % n) + ((i / n) | 0) * t.s.map.w); };
+      for (const id of one.units) for (const q of cells(id)) expect(built.has(q), `${mode} ${seed} ${t.s.units[id].name}`).toBe(false);
+      for (const id of two.units) for (const q of cells(id)) expect(house.cells.includes(q), `${mode} ${seed} ${t.s.units[id].name}`).toBe(true);
+      expect([one.awake, two.awake]).toEqual([false, false]);
+    }
+  });
+  it('closer scn.pale-city-2 (13530, 13486): the Coins of the Reagents themselves, of Chests, and of Monster CV are compared, and the panel shows the same sum', () => {
+    const t = scene(L, { mode: 'pvpve', size: 1 }).clear(true), c = 2 + 4 * t.s.apl;
+    for (const k of ['rc1', 'rc2']) { t.use('A1', k, 'loot'); t.end().round(); }
+    t.set((s) => { for (const o of s.objs) if (o.x?.reagent) o.x = { ...o.x, coins: 0, items: [] }; });
+    t.leave('A1'); t.leave('B1');
+    t.set((s) => {
+      // Two Reagents together are worth 2 x 2 x c. The rival has 1 Coin less in Monster CV and in loot, and a fortune in favours.
+      s.parties[1]!.coins.push({ n: 2 * c, why: 'kill', banked: false, kind: 'cv' } as never, { n: 2 * c - 1, why: 'x', banked: false, kind: 'loot' } as never, { n: 99 * c, why: 'a favour', banked: false, kind: 'secondary' } as never);
+    });
+    expect(progress(t.s).find((x) => x.label === 'Coin Value' && x.side === 1)!.n).toBe(4 * c - 1);
+    t.until(9);
+    expect(t.end_).toMatchObject({ winner: 0 });
+  });
+  it('closer scn.pale-city-2 (13530): it goes on while a Reagent lies on the ground, and ends when the last one is brought out', () => {
+    const t = scene(L, { mode: 'pvpve', size: 2 }).clear(true);
+    t.set((s) => { for (const o of s.objs) if (o.key === 'rc2' || o.key === 'rc3') o.gone = true; });
+    t.use('A1', 'rc1', 'loot'); t.fell('A1'); if (t.s.ask?.point === 'act') t.end(); t.judge();
+    expect(t.end_).toBeNull();
+    const b = t.s.objs.find((o) => o.x?.reagent)!;
+    t.use('B1', b.key); t.judge(); expect(t.end_).toBeNull();
+    t.leave('B1').judge();
+    expect(t.end_).toMatchObject({ winner: 1 });
+  });
+});
+
+describe('closer: Intense Cold', () => {
+  it('closer scn.pale-city-2.intense-cold (13526): an Ashen Vortex, which is fire, warms while it lasts, and holy light, fog, and a Downpour do not', () => {
+    const t = icy(1), at = t.t.sq(t.x + 1, t.y);
+    const zone = (ent: string, name: string): number => { const { t: b } = icy(1); b.set((s) => { s.zones.push({ id: 901, r: '', ent, own: b.id('A1'), side: 0, name, cells: [at], until: { k: 'adventure' } } as never); }); return cold(b); };
+    expect(zone('pow.sorcery.ashen-vortex', 'Ashen Vortex')).toBe(0);
+    expect(zone('itm.the-burning-bridge', 'The Burning Bridge')).toBe(1);
+    expect(zone('pow.druidic.fog-bank', 'Fog Bank')).toBe(1);
+    const { t: b } = icy(1);
+    b.ops('A1', [{ op: 'weather', until: 'adventure', rule: 'pow.druidic.weather-shift-downpour#do.0.rule' } as never]);
+    expect(cold(b)).toBe(1);
+  });
+  it('closer scn.pale-city-2.intense-cold (13526): the zone that the Power really lays, until the end of the round, warms at the end of the round', () => {
+    const { t, x, y } = icy(2, {});
+    t.put('A2', t.sq(x + 6, y)).set((s) => { const u = s.units[t.id('A2')]; u.powers = ['pow.sorcery.ashen-vortex']; u.ab![3] = 40; u.ab![2] = 40; u.nrg = u.nrgMax = 30; u.hp = u.hpMax = 60; u.ap = u.apMax = 5; });
+    t.start('A2').act('power:pow.sorcery.ashen-vortex', { at: [x + 3, y] } as never).end();
+    const z = t.s.zones.find((q) => q.name === 'Ashen Vortex')!;
+    expect(z.ent ?? z.r).toMatch(/ashen-vortex/);
+    t.put('A1', z.cells[0]);
+    expect(cold(t)).toBe(0);
+    expect(cold(t), 'the next round, when it is gone').toBe(1);
+  });
+  it('closer scn.pale-city-2.intense-cold (13526): 1" is not a diagonal neighbour, and a Lantern set down warms until it is hooded', () => {
+    const { t, x, y } = icy(2, { A2: [{ e: 'gear.torch', q: 1, slot: 'off' }] });
+    t.put('A2', t.sq(x + 1, y + 1));
+    expect(half(t, t.id('A1'), t.id('A2'))).toBeGreaterThan(2);
+    expect(cold(t)).toBe(1);
+    const { t: b } = icy(1, { A1: [{ e: 'gear.lantern', q: 1, slot: 'off' }] });
+    b.start('A1').act('item:0').end();
+    const o = b.s.objs.find((q) => q.name === 'Lantern')!;
+    expect(b.u('A1').items.some((i) => i.e === 'gear.lantern' && i.q > 0)).toBe(false);
+    expect(cold(b)).toBe(0);
+    b.start('A1').act(`interact:${o.id}:fx.gear.placed-lantern#act.hood`).end();
+    expect(cold(b)).toBe(1);
+  });
+  it('closer scn.pale-city-2.intense-cold (13526): inside every building with a floor, and in its doorways, nobody is cold', () => {
+    const t0 = scene(L, { size: 2 });
+    const l = t0.s.map.features.filter((f) => /^(bd\d|bd\dd\d)$/.test(f.id) && (f.sem?.includes('floor') || f.sem?.includes('doorway')));
+    expect(l.length).toBeGreaterThan(4);
+    for (const f of l) for (const q of [f.cells[0], f.cells[f.cells.length - 1]]) {
+      const t = strip(scene(L, { size: 2 }).clear(true)).put('A1', q);
+      if (t.u('A1').sq === q) expect(cold(t), `${f.id} ${q}`).toBe(0);
+    }
+  });
+});
+
+describe('closer: Swirling Vials', () => {
+  const duel = (a: Record<string, unknown> = {}) => { const t = table({ rows: ['.GA....', '.......'], who: { G: { m: G }, A: { plain: [0, 0, 0, 0], side: 0, ...a } } }); return t.set((s) => { s.units[t.id('G')].mon!.spent[SPRAY] = true; }); };
+  type Dmg = { u: number; n: number; type: string };
+  it('closer mon.alchemical-golem.swirling-vials (13501): one 1d4 and one 1d8 + APL/2, once, with no universal rider of a Critical Hit', () => {
+    for (const apl of [1, 5]) {
+      const t = duel().set((s) => { s.apl = apl; });
+      t.dice([6, 1, 'Recharge'], [4, 3], [8, 8], [8, 2], [20, 20]);
+      const hp = t.u('A').hp;
+      t.start('G');
+      expect(hp - t.u('A').hp).toBe(10 + (apl === 5 ? 2 : 0));
+      expect(t.evs('damage').map((e) => (e as unknown as Dmg).type)).toEqual(['fire']);
+      expect(t.u('A').cond).toEqual([]);
+      expect(t.left).toBe(0);
+    }
+  });
+  it('closer mon.alchemical-golem.swirling-vials (13501): the type is known when the attack is declared, before anybody chooses a Reaction', () => {
+    const t = duel({ ap: 4 });
+    t.dice([6, 1, 'Recharge'], [4, 4], [8, 5]).start('G');
+    const at = (f: (e: { t: string; d?: number; types?: string[] }) => boolean): number => t.ev.findIndex((e) => f(e as never));
+    const type = at((e) => e.t === 'roll' && e.d === 4), told = at((e) => e.t === 'attack' && e.types?.join() === 'poison'), window = at((e) => e.t === 'react.window'), hit = at((e) => e.t === 'damage.roll');
+    expect(type).toBeGreaterThan(0);
+    expect([type < told, told < window, window < hit]).toEqual([true, true, true]);
+    expect(t.asked.some((q) => q.point === 'react')).toBe(true);
+  });
+  it('closer mon.alchemical-golem.swirling-vials (13501): a Dodge avoids the damage and the Push of a Critical Hit, for it was no hit', () => {
+    const t = duel();
+    t.set((s) => { s.units[t.id('A')].ap = 4; }).say('react.dodge').dice([6, 1, 'Recharge'], [4, 1], [8, 8], [8, 1], [20, 20]);
+    const hp = t.u('A').hp, sq = t.u('A').sq;
+    t.start('G');
+    expect([t.u('A').hp, t.u('A').sq]).toEqual([hp, sq]);
+  });
+  it('closer mon.alchemical-golem.swirling-vials (13501, 1645, 1677): neither Block nor Parry answers acid, ice, fire, or poison, and Dodge does', () => {
+    for (const type of [1, 2, 3, 4]) {
+      const t = duel({ plain: [20, 0, 0, 0], ap: 4, rec: { items: [{ e: 'wpn.longsword', q: 1 }, { e: 'shd.heater-shield', q: 1, slot: 'off' }] } });
+      t.dice([6, 1, 'Recharge'], [4, type], [8, 4]).start('G');
+      const ids = t.asked.filter((q) => q.point === 'react').flatMap((q) => q.options.map((o) => o.id)).join(' ');
+      expect(ids).toMatch(/react\.dodge/);
+      expect(ids).not.toMatch(/react\.(block|parry)/);
+    }
+  });
+  it('closer mon.alchemical-golem.swirling-vials (13501): without a Critical Hit there is no Check and no Push', () => {
+    const t = duel();
+    t.dice([6, 1, 'Recharge'], [4, 2], [8, 7]);
+    const sq = t.u('A').sq;
+    t.start('G');
+    expect(t.u('A').sq).toBe(sq);
+    expect(t.evs('check')).toHaveLength(0);
+    expect(t.left).toBe(0);
   });
 });

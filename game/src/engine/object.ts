@@ -4,7 +4,7 @@ import { compile, num, VOC, type ECtx } from './expr.ts';
 import { C, type CAct } from './content.ts';
 import { flag, ledger, mark, moved, objOf, SPACE, spentTrig, touch, type Entry, type Led } from './query.ts';
 import type { G } from './core.ts';
-import { cellsOf, terrKeyOf, tierBits } from './geom.ts';
+import { canPlace, cellsOf, emptyOcc, markerBlocks, terrKeyOf, tierBits } from './geom.ts';
 import { G2, kept, objCells, on } from './space.ts';
 import { OBJECTS } from './unit.ts';
 import { TAG, type Cap, type Expiry, type GroupState, type Json, type Obj, type ObjMake, type SizeCode, type Sq, type State, type Uid, type Unit } from './types.ts';
@@ -100,7 +100,7 @@ function overlay(g: G, o: Obj, t: NonNullable<ObjMake['terrain']>): void {
   for (const k of t.tags ?? []) add |= TAG[k];
   s.patches = [...s.patches.filter((p) => p.obj !== o.id), { id: g.id(), cells, name: o.name, obj: o.id, ...(t.type !== undefined ? { type: t.type } : {}), ...(add ? { addTags: add } : {}), ...(t.h !== undefined ? { elev: t.h } : {}), ...(t.powerWall ? { wall: tierBits(t.powerWall) } : {}) }];
   s.terrKey = terrKeyOf(s); moved(s); touch(s);
-  if (s.units.some((u) => on(u) && !u.still && cellsOf(s.map.w, u.sq, u.sz).some((q) => cells.includes(q)))) g.then('ground', { cells });
+  if (s.units.some((u) => on(u) && !u.still && cellsOf(s.map.w, u.sq, u.sz).some((q) => cells.includes(q))) || (t.type === 3 && s.objs.some((x) => x.id !== o.id && lying(x) && objCells(x).some((q) => cells.includes(q))))) g.then('ground', { cells });
 }
 /** Takes its bodies off the board. */
 export function unbody(s: State, o: Obj): void { for (const i of o.body ?? []) s.units[i].at = 'gone'; if (o.body) { delete o.body; touch(s); moved(s); } }
@@ -111,6 +111,44 @@ export function unlay(g: G, o: Obj): void {
   s.patches = s.patches.filter((p) => p.obj !== o.id);
   s.terrKey = terrKeyOf(s); moved(s); touch(s);
   g.then('ground', { cells: l.flatMap((p) => p.cells) });
+}
+/** The squares of an object when its first one lies at `to`, or null when some would be off the board. */
+function movedCells(s: State, l: readonly Sq[], from: Sq, to: Sq): Sq[] | null {
+  const w = s.map.w, dx = (to % w) - (from % w), dy = ((to / w) | 0) - ((from / w) | 0), out: Sq[] = [];
+  for (const q of l) { const a = (q % w) + dx, b = ((q / w) | 0) + dy; if (a < 0 || b < 0 || a >= w || b >= s.map.h) return null; out.push(b * w + a); }
+  return out;
+}
+/** Carries an object to other squares, with its body and its terrain. */
+export function carryTo(g: G, x: Obj, to: Sq): void {
+  const s = g.s, from = x.sq, go = (q: Sq): Sq => movedCells(s, [q], from, to)?.[0] ?? -1;
+  if (from === to) return;
+  const own = s.patches.filter((p) => p.obj === x.id);
+  if (own.length) unlay(g, x);
+  if (x.cells) x.cells = x.cells.map(go).filter((q) => q >= 0);
+  x.sq = to; delete x.z;
+  for (const i of x.body ?? []) { const u = s.units[i], q = go(u.sq); if (q >= 0) { u.sq = q; u.z = G2(s).elev[q]; } }
+  moved(s); touch(s);
+  if (own.length) overlay(g, x, { ...(own[0].type !== undefined ? { type: own[0].type } : {}), ...(own[0].elev !== undefined ? { h: own[0].elev } : {}) });
+  for (const p of s.patches) if (p.obj === x.id) { if (own[0]?.addTags) p.addTags = own[0].addTags; if (own[0]?.wall) p.wall = own[0].wall; }
+  g.emit('place', { obj: x.id, sq: to, kind: x.kind, name: x.name, how: 'moved' });
+}
+/**
+ * Blocking Terrain has come to these squares: whatever lies there goes to the nearest legal space with room for all of it, with its body (11037, 13117). What is terrain itself
+ * stays (882), and so does what was set into a wall of the map. `solid`: the objects that nobody may stand on, which need a space without combatants, or else the others.
+ */
+export function unbury(g: G, cells: ReadonlySet<Sq>, solid: boolean): void {
+  const s = g.s, gr = G2(s), { w } = gr;
+  for (const o of s.objs) {
+    if (!lying(o) || markerBlocks(o) !== solid || !objCells(o).some((q) => cells.has(q) && gr.type[q] === 3 && s.map.type[q] !== 3) || s.patches.some((p) => p.obj === o.id)) continue;
+    const none = emptyOcc(w, gr.h), taken = new Set(s.objs.flatMap((x) => (x !== o && lying(x) ? objCells(x) : [])));
+    if (solid) for (const u of s.units) if (on(u) && u.kind !== 'thing') for (const q of cellsOf(w, u.sq, u.sz)) taken.add(q);
+    let best = 1e9, to = -1;
+    for (let q = 0; q < gr.n; q++) {
+      const dx = Math.abs((q % w) - (o.sq % w)), dy = Math.abs(((q / w) | 0) - ((o.sq / w) | 0)), d = 2 * Math.max(dx, dy) + Math.min(dx, dy);
+      if (d < best && movedCells(s, objCells(o), o.sq, q)?.every((c) => canPlace(gr, none, c, 1) && !taken.has(c))) { best = d; to = q; }
+    }
+    if (to >= 0) carryTo(g, o, to);
+  }
 }
 /** Nobody leads this NPC any more (12367, 12371). */
 export function unled(g: G, x: Unit): void { if (x.x?.with === undefined) return; const { with: was, ...rest } = x.x; x.x = rest; g.emit('note', { k: 'escort', u: x.id, by: was, ends: true }); }

@@ -13,6 +13,8 @@ export interface Lesson {
   /** A rule entry, or a labelled part of the scenario, and how each sentence that is quoted begins. */
   from: [source: string, ...starts: string[]][];
   tap?: string;
+  /** It explains the very question that waits, so it comes even when another lesson has just spoken there. */
+  also?: true;
   /** Shown before the player answers. */
   when?: (m: Moment) => boolean;
   /** Shown before these events are played. */
@@ -28,7 +30,7 @@ export const LESSONS: readonly Lesson[] = [
   { id: 'goal', title: 'What you fight for', from: [['#Primary Objective', ''], ['rule.a-5', 'The **Dispatch Satchel** usually', 'The **Treasure Chest** is a useful']], when: (m) => !!m.ask },
   { id: 'edge', title: 'Your edge', from: [['#Deployment', 'The winning party chooses', 'The other party deploys']], tap: 'Choose an edge here, or let the game choose it.', when: (m) => m.ask?.point === 'setup' && Array.isArray(m.ask.ctx.zones) },
   { id: 'deploy', title: 'Your Heroes take the field', from: [['#Extraction', 'A Hero carrying'], ['rule.a-10', 'Positioning and objective']], tap: 'Tap a marked square, and tap it again to place the Hero.', when: (m) => m.ask?.point === 'deploy' },
-  { id: 'hands', title: 'What they hold', from: [['rule.a-3', 'Use only the damage', 'Choose active Hands', 'For this appendix only']], tap: 'Each choice says what it does. The first is a good one.', when: (m) => m.ask?.ctx.k === 'hands' },
+  { id: 'hands', title: 'What they hold', from: [['rule.a-3', 'Use only the damage', 'Choose active Hands', 'For this appendix only']], tap: 'Each choice says what it does. The first is a good one.', also: true, when: (m) => m.ask?.ctx.k === 'hands' },
   { id: 'first', title: 'Who acts first', from: [['rule.a-6', 'During the **Initiative Phase**', 'Acting first helps', 'Acting second can']], when: (m) => m.ask?.point === 'initiative.order' },
   { id: 'party', title: 'The Party Phase', from: [['rule.a-6.the-party-phase', 'During the **Party Phase**', 'Players alternate']], tap: 'Tap one of your Heroes on the map, or a portrait.', when: (m) => m.ask?.point === 'activate' },
   { id: 'ap', title: 'Three Action Points', from: [['rule.a-6.the-party-phase', 'When you activate'], ['rule.a-7.move', '**Move']], tap: 'Tap a marked square to see the way, and tap it again to go there.', when: act },

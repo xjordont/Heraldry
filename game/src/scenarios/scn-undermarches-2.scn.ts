@@ -1,5 +1,4 @@
 // The Quake (13062) and The Undermarches Outpost Raid (13127), with their Monsters. Every number is a line of the manuscript.
-import { freeNear } from '../engine/battle.ts';
 import { take, type G } from '../engine/core.ts';
 import type { ECtx } from '../engine/expr.ts';
 import { ctx, type Ctx } from '../engine/flow.ts';
@@ -7,7 +6,7 @@ import { canPlace, cellsOf as spaceOf, distHalf, terrKeyOf } from '../engine/geo
 import { wakeGroup } from '../engine/move.ts';
 import { placeAt } from '../engine/place.ts';
 import { moved, touch } from '../engine/query.ts';
-import { G2, hasLos, losToSq, objCells, occ, on, unseen } from '../engine/space.ts';
+import { G2, hasLos, losToSq, occ, on, unseen } from '../engine/space.ts';
 import { isEnemy } from '../engine/unit.ts';
 import { TAG, T_BLOCKING, T_COVER, type Frame, type Side, type Sq, type State, type TargetSpec, type Uid, type Unit } from '../engine/types.ts';
 import { placements } from '../monsters/area.ts';
@@ -203,16 +202,12 @@ export default {
     /** 13117: the Main Exit falls unless two Beams still stand. */
     quakeBlock(g: G, f: Frame) {
       const s = g.s;
-      if (f.step === 1) {
-        const mx = s.map.zones.mx;
-        for (const o of s.objs) if (!o.gone && o.held < 0 && objCells(o).some((q) => mx.includes(q))) { o.sq = freeNear(s, o.sq, o); touch(s); moved(s); }
-        return g.pop();
-      }
+      if (f.step === 1) return g.pop();
       if (beams(s).length >= 2) return g.pop();
       s.scen.mainShut = 1;
       patch(s, s.map.zones.mx, 'Collapsed Main Exit', { type: 3 }, g);
       g.emit('note', { k: 'text', text: 'The Main Exit collapses.' });
-      // Whoever has any square on it comes to the legal space nearest to their own (3427), a tie being rolled, and then whatever lies there does.
+      // Whoever has any square on it comes to the legal space nearest to their own (3427), a tie being rolled, and so does whatever lies there (`unbury`).
       f.step = 1;
       g.push('ground', { cells: s.map.zones.mx });
     },

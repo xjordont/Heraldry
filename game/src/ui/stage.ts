@@ -59,13 +59,13 @@ export const hpOf = real(maxHp, 'hpMax'), nrgOf = real(maxNrg, 'nrgMax'), luckOf
 export const condName = (c: string): string => COND[c] ?? c[0].toUpperCase() + c.slice(1);
 /** One line for each Hero that a Monster Phase hurt: 'Edric: 3 attacks, -9 HP, Prone'. */
 export function hurts(evs: Ev[], s: State): Hurt[] {
-  const by = new Map<Uid, { n: number; hp: number; c: Set<string>; from: number; to: number }>();
-  const of = (u: Uid, i: number) => { let h = by.get(u); if (!h) by.set(u, (h = { n: 0, hp: 0, c: new Set(), from: i, to: i })); h.to = i; return h; };
+  const by = new Map<Uid, { n: number; hp: number; held: boolean; c: Set<string>; from: number; to: number }>();
+  const of = (u: Uid, i: number) => { let h = by.get(u); if (!h) by.set(u, (h = { n: 0, hp: 0, held: false, c: new Set(), from: i, to: i })); h.to = i; return h; };
   evs.forEach((e, i) => {
     const mine = (u: Uid | undefined): u is Uid => u !== undefined && s.units[u]?.side === 0 && s.units[u].kind !== 'monster';
     if (e.t === 'attack') for (const u of (Array.isArray(e.tg) ? e.tg : [e.tg]) as Uid[]) { if (mine(u)) of(u, i).n++; }
     if (!mine(e.u)) return;
-    if (e.t === 'hploss') of(e.u, i).hp -= e.n;
+    if (e.t === 'hploss') { const h = of(e.u, i); h.hp -= e.n; if (e.held && e.now > 0) h.held = true; }
     else if (e.t === 'heal') { if (by.has(e.u)) of(e.u, i).hp += e.n; } else if (e.t === 'cond') of(e.u, i).c.add(e.c);
     else if (e.t === 'cond.end') by.get(e.u)?.c.delete(e.c);
     else if (e.t === 'ko') of(e.u, i).c.add('knockedOut');
@@ -73,7 +73,7 @@ export function hurts(evs: Ev[], s: State): Hurt[] {
   });
   return [...by].filter(([, h]) => h.n || h.hp || h.c.size).map(([u, h]) => ({
     u, from: h.from, to: h.to,
-    text: [...(h.n ? [`${h.n} attack${h.n > 1 ? 's' : ''}`] : []), h.hp ? `${h.hp < 0 ? '-' : '+'}${Math.abs(h.hp)} HP` : 'no HP lost', ...[...h.c].map((c) => (c === 'removed from the game' || c === 'dead' ? c : condName(c)))].join(', '),
+    text: [...(h.n ? [`${h.n} attack${h.n > 1 ? 's' : ''}`] : []), h.hp ? `${h.hp < 0 ? '-' : '+'}${Math.abs(h.hp)} HP` : 'no HP lost', ...(h.held && !h.c.has('knockedOut') ? ['stayed up'] : []), ...[...h.c].map((c) => (c === 'removed from the game' || c === 'dead' ? c : condName(c)))].join(', '),
   }));
 }
 

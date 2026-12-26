@@ -22,6 +22,7 @@ import { react } from '../../src/engine/advice.ts';
 import * as E from '../../src/engine/index.ts';
 import { step } from '../../src/engine/index.ts';
 import { ctx, openSrc } from '../../src/engine/flow.ts';
+import { embody } from '../../src/engine/object.ts';
 import { placeAt } from '../../src/engine/place.ts';
 import { adj, dist, engaged, hasLos, occ, unitsAt, view } from '../../src/engine/space.ts';
 import { viewFor } from '../../src/engine/view.ts';
@@ -2110,5 +2111,82 @@ describe('what the late scenarios asked for (sun-drowned, ashlands, and pale-cit
       expect(duel({ rules: [cold] }).dice([6, 1, 'Recharge'], [4, 2], [8, 5]).start('G').u('A').hp).toBe(60);
       expect(D.nat('mon.dire-wolf.bite').rolled).toBeUndefined();
     });
+  });
+});
+
+// 11455: "Place 1d2 Egg Sacs, each with HP 1 and AV 0; they may be targeted by attacks." 11037: a marker or objective that "would be placed in an illegal space" goes to "the nearest legal space instead".
+describe('what lies where a wall comes', () => {
+  const EGG = 'sec.undermarches.spider-ambush-ledge-and-eggs', QUAKE = 'scn.undermarches-3', TEXT = `${EGG} (11455, 11037)`;
+  beforeAll(async () => { await load('sec-undermarches', 'scn-undermarches-2'); });
+  let nth = 0;
+  // The sac lies at 3,1. A stands beside it.
+  const field = (x: One = {}): Table => {
+    const t = put(['........', '........', '..A.....', '........', '......B.'], { A: hero(['wpn.longsword'], [3, 0, 0, 0], { luck: 0 }), B: foe() });
+    return t.run((g) => { addObj(g, { kind: 'egg', key: 'sac1', name: 'Egg Sac', at: t.sq(3, 1), hp: 1, av: 0, cv: 12, x: { pass: true }, ...x } as never); });
+  };
+  const sac = (t: Table) => t.s.objs.find((o) => o.key === 'sac1')!;
+  const body = (t: Table) => sac(t).body!.map((i) => t.s.units[i].sq);
+  const lay = (t: Table, l: Op[]): Table => {
+    const k = `${ID}wall${nth++}`, a = t.id('A'); C.addProg(`${k}#do`, k, l);
+    return t.run((g) => g.push('prog', { c: ctx({ self: a, tgt: a, by: a, own: a, ent: k, names: { q: placeAt(t.sq(3, 1)), w: placeAt(t.sq(3, 1)), wCells: [t.sq(3, 1), t.sq(4, 1)] } as never }), ps: [{ p: `${k}#do`, i: 0 }] }));
+  };
+  const rock = (x: One = {}): Op => ({ op: 'terrain', at: '$q', type: 3, name: 'Fallen rock', ...x }) as never;
+  const buried = (t: Table): string[] => soundness(t.s).filter((x) => /wall|share/.test(x));
+
+  it(`${TEXT}: the sac goes to the nearest square with its HP, and can be attacked there`, () => {
+    const t = lay(field(), [rock()]), o = sac(t);
+    expect(grid(t.s).type[t.sq(3, 1)]).toBe(3);
+    expect(distSq(t.s.map.w, o.sq, t.sq(3, 1))).toBe(2); // 1 inch, in halves
+    expect([body(t), t.s.units[o.body![0]].hp, buried(t)]).toEqual([[o.sq], 1, []]);
+    t.set((s) => { s.units[t.id('A')].sq = o.sq - 1; }).start('A');
+    expect(t.no('attack:0', o.body![0] as never)).toBeNull();
+  });
+  it(`${TEXT}: a zone and an object that are Blocking Terrain move it just as well`, () => {
+    for (const op of [{ op: 'zone', at: '$q', terrain: { type: 3 }, until: 'roundEnd', name: 'Ice' }, { op: 'object', how: 'place', at: '$w', kind: 'wall', key: 'ice', name: 'Ice', hp: 15, av: 2, terrain: { type: 3, h: 3 } }]) {
+      const t = lay(field(), [op as never]);
+      expect([distSq(t.s.map.w, sac(t).sq, t.sq(3, 1)), buried(t)], op.op).toEqual([2, []]);
+      expect(body(t)).toEqual([sac(t).sq]);
+    }
+  });
+  it(`${TEXT}: it stays where the terrain is not Blocking, where the wall is beside it, and in a Hero's hands`, () => {
+    for (const x of [{ type: 1 }, { type: 0, add: ['difficult'] }, { type: 2 }]) expect(sac(lay(field(), [rock(x)])).sq, JSON.stringify(x)).toBe(field().sq(3, 1));
+    const by = field(), q = by.sq(3, 1);
+    lay(by, [{ ...rock(), at: 'self' } as never]);
+    expect([sac(by).sq, body(by)]).toEqual([q, [q]]);
+    const held = field(); held.set((s) => { const o = s.objs.find((x) => x.key === 'sac1')!; for (const i of o.body!) s.units[i].at = 'gone'; delete o.body; o.held = held.id('A'); o.sq = -1; s.units[held.id('A')].carry = [o.id]; });
+    lay(held, [rock()]);
+    expect([sac(held).held, sac(held).sq]).toEqual([held.id('A'), -1]);
+  });
+  it(`${TEXT}: what is terrain itself stays (882), and so does what was set into a wall of the map`, () => {
+    const t = lay(field({ terrain: { type: 3 } }), [rock()]);
+    expect([sac(t).sq, body(t), buried(t)]).toEqual([t.sq(3, 1), [t.sq(3, 1)], []]);
+    const w = put(['...#....', 'A......B'], { A: hero([], [0, 0, 0, 0]), B: foe() });
+    w.run((g) => { addObj(g, { kind: 'geode', key: 'sac1', name: 'Geode', at: w.sq(3, 0), x: { pass: true } } as never); });
+    expect(grid(w.s).type[w.sq(3, 0)]).toBe(3);
+    w.run((g) => g.push('ground', { cells: [w.sq(3, 0)] }));
+    expect(sac(w).sq).toBe(w.sq(3, 0));
+  });
+  it(`${TEXT}: one of several squares moves as a whole, and one that nobody may stand on comes to rest on nobody and on no other object`, () => {
+    const t = field({ x: {} });
+    t.run((g) => { addObj(g, { kind: 'cart', key: 'cart', name: 'Cart', at: t.sq(3, 0) } as never); });
+    t.set((s) => { const o = s.objs.find((x) => x.key === 'sac1')!; o.cells = [t.sq(3, 1), t.sq(4, 1)]; for (const i of o.body!) s.units[i].at = 'gone'; delete o.body; }).run((g) => embody(g, g.s.objs.find((x) => x.key === 'sac1')!, 1));
+    lay(t, [rock()]);
+    const o = sac(t), [a, b] = o.cells!;
+    expect([b - a, o.sq, body(t)]).toEqual([1, a, [a, b]]);
+    expect(o.cells!.some((q) => [t.sq(3, 1), t.sq(3, 0), t.u('A').sq, t.u('B').sq].includes(q))).toBe(false);
+    expect([buried(t), invariants(t.s)]).toEqual([[], []]);
+    // 3,1 is a wall now: 4,1 and 5,1 are the nearest pair.
+    expect(o.cells).toEqual([t.sq(4, 1), t.sq(5, 1)]);
+  });
+  it(`${QUAKE}.blocked-exit (13117) and ${TEXT}: the Main Exit falls in on an Egg Sac, and with two Beams it does not`, () => {
+    for (const beams of [1, 2]) {
+      const t = scene(QUAKE, { size: 3, mode: 'pvpve', sec: EGG }).clear(true), mx = t.s.map.zones.mx, mid = mx[mx.length >> 1];
+      const ids = t.s.map.features.filter((f) => f.sem?.includes('beam')).map((f) => f.id);
+      t.set((s) => { s.round = 5; s.scen.fallen = ids.slice(beams) as never; const o = s.objs.find((x) => x.key === 'sac1')!; o.sq = mid; if (o.cells) o.cells = [mid]; s.units[o.body![0]].sq = mid; });
+      t.fire('roundEnd');
+      const o = sac(t);
+      expect([!!t.s.scen.mainShut, mx.includes(o.sq), body(t), t.s.units[o.body![0]].hp]).toEqual([beams < 2, beams === 2, [o.sq], 1]);
+      expect(buried(t)).toEqual([]);
+    }
   });
 });

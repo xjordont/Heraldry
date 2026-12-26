@@ -2,6 +2,10 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { load, scene, type Scene, type SceneOpts } from './kit.ts';
 import { placeAt } from '../../src/engine/place.ts';
+import { losSq } from '../../src/engine/geom.ts';
+import { G2 } from '../../src/engine/space.ts';
+import { isEnemy } from '../../src/engine/unit.ts';
+import { SCN } from '../../src/scenarios/registry.ts';
 import type { State } from '../../src/engine/types.ts';
 
 const ID = (k: string): string => `sec.ashlands.${k}`, FX = (k: string): string => `fx.sec-ashlands.${k}`;
@@ -292,4 +296,182 @@ it('sec.ashlands.scattered-legionnaires-gear (11368): each marker is rolled for 
 it('sec.ashlands.haunted-sarcophagus (11425): what comes out has no Coin Value (11037), and there is one at APL 6 too', () => {
   const t = act(go('haunted-sarcophagus', { lvl: 6 }), 'A1', 'sarcophagus', 'open', [20, 20]);
   expect(mons(t).map((u) => [u.key, !!u.mon!.noCv])).toEqual([['mon.spectre', true]]);
+});
+
+/* ------------------------------------------------------------------ the closer */
+
+const placeTo = (t: Scene, who: string, q: number, op: 'teleport' | 'place' = 'teleport'): Scene => { t.ops(who, [op === 'place' ? { op, who: 'self', where: `$sq == ${placeAt(q, t.u(who).sz)}` } : { op, who: 'self', d: 99, los: false, where: `$sq == ${placeAt(q, t.u(who).sz)}` }]); if (t.ask?.point === 'square') t.answer(String(q)); expect(t.u(who).sq).toBe(q); return t; };
+const noted = (t: Scene, k: string): number => t.ev.filter((e) => e.t === 'note' && (e as { k?: string }).k === k).length;
+/** The first seed for which `f` finds what it needs. */
+const some = <T>(f: (seed: number) => T | undefined): T => { for (let seed = 1; seed < 60; seed++) { let r: T | undefined; try { r = f(seed); } catch (e) { if (!/^no square/.test((e as Error).message)) throw e; } if (r !== undefined) return r; } throw new Error('no seed fits'); };
+
+describe('closer, 1: the Reliquary', () => {
+  it('sec.ashlands.warm-reliquary (11318): the Hero who failed may try again in their own next activation', () => {
+    const t = act(go('warm-reliquary'), 'A1', 'reliquary', 'claim', [20, 1], [6, 1]); t.end().free().round();
+    act(t, 'A1', 'reliquary', 'claim', [20, 20]);
+    expect([has(t, 'A1', FX('reliquary')), obj(t, 'reliquary')]).toEqual([true, undefined]);
+  });
+  it('sec.ashlands.warm-reliquary (11317): exactly 2" is within 2", 2.5" is not, and once opened there is nothing left to open or to sell', () => {
+    const t = go('warm-reliquary', { mode: 'pvpve' }); t.ops('A1', [{ op: 'grant', to: 'self', until: 'adventure', rule: FX('reliquary') }]);
+    const w = t.s.map.w, q = Array.from({ length: w * t.s.map.h }, (_, i) => i).find((i) => i % w < w - 4 && ((i / w) | 0) < t.s.map.h - 2 && [0, 1, 2, w, w + 1, w + 2].every((d) => free(t, i + d, t.s.map.elev[i])))!;
+    stand(t, 'A1', q); stand(t, 'B1', q + w + 2); const open = `ability:${FX('reliquary')}#act.open`;
+    t.set((s) => { s.units[t.id('B1')].hp = s.units[t.id('B1')].hpMax = 60; });
+    expect(t.start('A1').no(open, 'B1')).toBeTruthy(); t.end();
+    stand(fresh(t, 'A1'), 'B1', q + 2); t.start('A1').act(open, 'B1');
+    expect([lost(t, 'B1') > 0, has(t, 'A1', FX('reliquary')), !!t.no(open, 'B1')]).toEqual([true, false, true]);
+    t.end().fire('battleEnd');
+    expect(JSON.stringify(t.s.scen)).not.toContain('Warm Reliquary');
+  });
+});
+
+describe('closer, 5: the Prophecy against a Push and a Trip', () => {
+  const stage = (o: { a2?: boolean; far?: boolean } = {}): { t: Scene; q: number } => some((seed) => {
+    const t = go('prophetic-mural-fragment', { mode: 'pvpve', seed, rec: { B1: { items: [] } } }), w = t.s.map.w;
+    t.ops('A1', [{ op: 'grant', to: 'self', until: 'adventure', rule: FX('prophecy') }]);
+    const q = Array.from({ length: w * t.s.map.h }, (_, i) => i).find((i) => i % w > 2 && i % w < w - 3 && [-2, -1, 0, 1, 2].every((x) => [0, 1, 2].every((y) => free(t, i + x + y * w, t.s.map.elev[i]))));
+    if (q === undefined) return undefined;
+    stand(t, 'B1', q + w); stand(t, 'A1', q + w + 1); if (o.a2 !== false) stand(t, 'A2', q + w - 1); else t.set((s) => { s.units[t.id('A2')].at = 'gone'; });
+    t.set((s) => { for (const u of s.units) { u.hp = u.hpMax = 60; } });
+    return { t: t.free(), q: q + w };
+  });
+  it('sec.ashlands.prophetic-mural-fragment (11342): a Push at the Hero has to go to another, the Hero stays where they are, and a second Push is not asked about', () => {
+    const { t, q } = stage();
+    t.start('B1').dice([20, 20], [20, 20]).say('Prophecy').act('push', 'A1');
+    expect([t.u('A1').sq, t.u('A2').sq !== q - 1, noted(t, 'rejected'), noted(t, 'redirect')]).toEqual([q + 1, true, 1, 1]);
+    t.dice([20, 20], [20, 20]).say('Prophecy').act('push', 'A1');
+    expect([t.u('A1').sq !== q + 1, noted(t, 'rejected')]).toEqual([true, 1]);
+  });
+  it('sec.ashlands.prophetic-mural-fragment (11342): a Trip at an ally within 3" with nobody else to choose is lost, and its AP is spent', () => {
+    const { t } = stage();
+    // The Hero is 3" away and out of reach, and the ally alone stands beside the enemy.
+    stand(t, 'A1', t.u('A2').sq + 3); t.start('B1'); const ap = t.u('B1').ap; t.dice().say('Prophecy');
+    const trip = ['trip:-1', 'trip:0'].find((k) => { try { return t.no(k, 'A2') === null; } catch { return false; } })!;
+    t.act(trip, 'A2');
+    expect([conds(t, 'A2'), noted(t, 'rejected'), t.u('B1').ap < ap]).toEqual([[], 1, true]);
+  });
+  it('sec.ashlands.prophetic-mural-fragment (11342): an ally who Pushes the Hero is no enemy, and nobody is asked', () => {
+    const { t, q } = stage({ a2: false }); t.set((s) => { s.units[t.id('A2')].at = 'in'; }); stand(t, 'B1', q + 3 * t.s.map.w < t.s.map.w * t.s.map.h && free(t, q + t.s.map.w) ? q + t.s.map.w : q - t.s.map.w); stand(t, 'A2', q);
+    const was = t.asked.length; t.start('A2').say('Prophecy');
+    expect(t.no('push', 'A1')).toBeNull(); t.dice([20, 20], [20, 20]).act('push', 'A1'); expect(t.u('A1').sq).not.toBe(q + 1);
+    expect(t.asked.slice(was).filter((a) => a.options.some((o) => /Prophecy/.test(o.label))).length).toBe(0);
+  });
+});
+
+it('sec.ashlands.restless-grave-spirit (11358): whoever pushes the Hero, the spirits stand beside that Hero and are hostile to that Hero\'s party alone; the next Hero raises nothing', () => {
+  const t = some((seed) => {
+    const x = go('restless-grave-spirit', { seed, mode: 'pvpve', lvl: 6 }), c = obj(x, 'grave')!.sq, z = x.s.map.elev[c];
+    return (c % x.s.map.w) + 5 < x.s.map.w && [3, 4, 5].every((d) => free(x, c + d, z)) ? x : undefined;
+  }), c = obj(t, 'grave')!.sq;
+  // Pushed 2", from 5" to 3".
+  stand(t, 'A1', c + 5).ops('B1', [{ op: 'push', to: '$x', d: 2, dir: '7' }], { x: t.id('A1') });
+  const l = mons(t);
+  expect([l.map((u) => u.key), l.every((u) => t.gap(u.sq, 'A1') <= 1.5), l.every((u) => isEnemy(t.s, u, t.u('A2'))), l.some((u) => isEnemy(t.s, u, t.u('B2')))]).toEqual([['mon.spectre', 'mon.spectre'], true, true, false]);
+  placeTo(t, 'B2', at(t, 'grave', 2, 3));
+  expect(mons(t).length).toBe(2);
+});
+
+it('sec.ashlands.oracle-heads-cryptic-clue (11362): in competitive play each party has its own answer, the other never hears it, and only the first is paid', () => {
+  const t = go('oracle-heads-cryptic-clue', { mode: 'pvpve' }); bring(t, 'mon.undead-warrior', at(t, 'oracle', 5, 60)); t.set((s) => { for (const g of s.groups) g.awake = false; }).free();
+  for (const who of ['A1', 'B1']) act(t, who, 'oracle', 'ask');
+  const told = t.ev.filter((e) => e.t === 'note' && /Oracle Head/.test(String((e as { text?: string }).text)));
+  expect(told.map((e) => e.only)).toEqual([0, 1]);
+  expect([paid(t, 'oracle-heads-cryptic-clue', 0), paid(t, 'oracle-heads-cryptic-clue', 1)]).toEqual([6, 0]);
+});
+
+describe('closer, 10: the Levers', () => {
+  it('sec.ashlands.twin-levers-puzzle (11374): the later party can still be the first to have pulled both, and one lever twice is not both', () => {
+    const t = go('twin-levers-puzzle', { mode: 'pvpve' });
+    act(t, 'A1', 'lever1', 'pull'); t.end(); stand(fresh(t, 'A2'), 'A2', at(t, 'lever1', 1, 1.5)).start('A2');
+    expect(t.no(t.way('lever1', 'pull'))).toBeTruthy();
+    act(t, 'B1', 'lever2', 'pull'); expect(obj(t, 'compartment')).toBeUndefined();
+    act(t, 'B2', 'lever1', 'pull'); expect(obj(t, 'compartment')).toBeDefined();
+  });
+  it('sec.ashlands.twin-levers-puzzle (11374, 11037): wherever the levers stand, a Hero can get beside the compartment', () => {
+    for (let seed = 1; seed <= 8; seed++) { const t = go('twin-levers-puzzle', { seed }); act(t, 'A1', 'lever1', 'pull'); act(t, 'A2', 'lever2', 'pull'); expect(t.s.map.type[obj(t, 'compartment')!.sq], `seed ${seed}`).toBeLessThan(2); act(t, 'A1', 'compartment', 'open'); expect(paid(t, 'twin-levers-puzzle')).toBe(24); }
+  });
+});
+
+describe('closer, 11: reaching the Fallen Adventurer', () => {
+  const lies = (o: SceneOpts = {}): Scene => { const t = go('vultures-prize', { mode: 'pvpve', ...o }); return t; };
+  /** The marker on a chosen square, as it appears at the start of Round 2. */
+  const appear = (t: Scene, q: number): Scene => t.ops('', [{ op: 'object', how: 'place', at: '$x', kind: 'fallen', key: 'fallen', name: 'Fallen Adventurer', rule: FX('fallen'), pass: true }, { op: 'custom', fn: 'ash.already' }], { x: placeAt(q) });
+  const ring = (t: Scene): number => { const w = t.s.map.w; return Array.from({ length: w * t.s.map.h }, (_, i) => i).find((i) => i % w > 1 && i % w < w - 2 && [-1, 0, 1].every((x) => [-1, 0, 1].every((y) => free(t, i + x + y * w, t.s.map.elev[i]))))!; };
+  it('sec.ashlands.vultures-prize (961): a Hero on a ledge 4" above the marker is not adjacent to it', () => {
+    const t = lies(), q = ring(t); appear(t, q);
+    t.ops('', [{ op: 'terrain', at: '$x', h: t.s.map.elev[q] + 4 }], { x: placeAt(q + 1) });
+    placeTo(t, 'A1', q + 1); expect([t.u('A1').z - t.s.map.elev[q], paid(t, 'vultures-prize')]).toEqual([4, 0]);
+    placeTo(t, 'A2', q - 1); expect(paid(t, 'vultures-prize')).toBe(12);
+  });
+  it('sec.ashlands.vultures-prize (1151): with a Hero of each party beside it when it appears, the winner of the Initiative reaches it first', () => {
+    for (const init of [0, 1] as const) { const t = lies(), q = ring(t); stand(t, 'A1', q + 1); stand(t, 'B1', q - 1); t.set((s) => { s.init = init; }); appear(t, q); expect([paid(t, 'vultures-prize', 0), paid(t, 'vultures-prize', 1)]).toEqual(init ? [0, 12] : [12, 0]); }
+  });
+  it('sec.ashlands.vultures-prize (1158): of two Heroes of one party its player says who has the Potion', () => {
+    const t = lies(), q = ring(t), n = (w: string): number => t.u(w).items.filter((x) => x.e === 'pot.t1.healing-potion').reduce((k, x) => k + x.q, 0);
+    stand(t, 'A1', q + 1); stand(t, 'A2', q - 1); const was = [n('A1'), n('A2')];
+    t.say(String(t.id('A2'))); appear(t, q);
+    expect([n('A1') - was[0], n('A2') - was[1], paid(t, 'vultures-prize')]).toEqual([0, 1, 12]);
+  });
+  it('sec.ashlands.vultures-prize (11379): a Knocked Out Hero beside it reaches nothing', () => {
+    const t = lies(), q = ring(t); stand(t, 'A1', q + 1); t.set((s) => { s.units[t.id('A1')].hp = 0; }); appear(t, q);
+    expect([paid(t, 'vultures-prize'), !!obj(t, 'fallen')]).toEqual([0, true]);
+  });
+});
+
+it('sec.ashlands.the-bell-beneath (11383, 11385): 3.5" calls for nothing, being placed at 3" does; whoever failed is not asked again, and the next Hero is', () => {
+  const t = some((seed) => { const x = go('the-bell-beneath', { seed }); return at(x, 'bell', 3.5, 3.5) + at(x, 'bell', 3, 3) > 0 ? x : undefined; }), far = at(t, 'bell', 3.5, 3.5), near = at(t, 'bell', 3, 3);
+  t.dice(); placeTo(t, 'A1', far);
+  expect(t.evs('check').length).toBe(0);
+  t.dice([20, 1]); placeTo(t, 'A1', near, 'place');
+  expect([t.left, has(t, 'A1', 'mon.the-voice-beneath-the-bells.heard-the-song'), !!obj(t, 'bell'), paid(t, 'the-bell-beneath')]).toEqual([0, true, true, 0]);
+  placeTo(t, 'A1', far); placeTo(t, 'A1', near); expect(t.evs('check').length).toBe(1);
+  placeTo(t, 'A1', far); t.dice([20, 20]); placeTo(t, 'A2', near);
+  expect([t.left, obj(t, 'bell'), paid(t, 'the-bell-beneath')]).toEqual([0, undefined, 18]);
+});
+
+it('sec.ashlands.rigged-pedestal (876, 11391): the Gemstone is taken and the pedestal stays, Impassable, with nothing more to take', () => {
+  for (const d of [20, 1]) {
+    const t = go('rigged-pedestal'), q = obj(t, 'pedestal')!.sq; stand(t, 'A2', at(t, 'pedestal', 5, 60)); stand(t, 'A1', at(t, 'pedestal', 1, 1)).start('A1');
+    t.dice([20, d], ...(d === 1 ? [[20, 20] as [number, number]] : [])).act(t.way('pedestal', 'take'));
+    const o = t.s.objs.find((x) => x.sq === q && !x.gone)!;
+    expect([G2(t.s).type[q], o.kind, o.acts ?? [], t.s.map.type[q]]).toEqual([2, 'pedestal', [], 0]);
+    expect(() => t.free().move(q % t.s.map.w, (q / t.s.map.w) | 0)).toThrow();
+  }
+});
+
+it('sec.ashlands.resonant-crystal-skull (11412, 11413): exactly 3" is within 3" and 3.5" is not, for the Coins, the price, and the roll', () => {
+  const S = 'pow.arcane.arcane-salvo', got: Record<string, number>[] = [];
+  for (const d of [3, 3.5]) got.push(some((seed) => {
+    const t = go('resonant-crystal-skull', { mode: 'pvpve', seed, rec: { A1: { powers: [S], items: [], talents: [] } } });
+    stand(t, 'A1', at(t, 'skull', d, d)); stand(t, 'B1', at(t, 'skull', 4, 7, (q) => t.gap(q, 'A1') <= 6)); t.set((s) => { for (const u of s.units) { u.nrg = 20; u.hp = u.hpMax = 80; } });
+    t.free().ops('A1', [{ op: 'cast', p: `'${S}'` }]);
+    // A casting that fails is paid nothing, wherever it is made.
+    if (!t.evs('cast.result').some((e) => e.ok)) { expect(paid(t, 'resonant-crystal-skull')).toBe(0); return undefined; }
+    return { nrg: 20 - t.u('A1').nrg, coins: paid(t, 'resonant-crystal-skull'), d6: t.ev.filter((e) => e.t === 'roll' && (e as { ent?: string }).ent === ID('resonant-crystal-skull')).length };
+  }));
+  expect(got[1].nrg - got[0].nrg).toBe(1);
+  expect(got.map((x) => [x.coins, x.d6 > 0])).toEqual([[12, true], [0, false]]);
+});
+
+it('sec.ashlands.haunted-sarcophagus (876): nobody enters it, neither closed nor open, and it does not block sight', () => {
+  const t = go('haunted-sarcophagus'), q = obj(t, 'sarcophagus')!.sq, w = t.s.map.w, into = (): unknown => t.move(q % w, (q / w) | 0);
+  stand(t, 'A1', at(t, 'sarcophagus', 1, 1)).start('A1'); expect(into).toThrow();
+  t.dice([20, 20]).act(t.way('sarcophagus', 'open')); t.free();
+  expect([obj(t, 'sarcophagus')?.x?.open, G2(t.s).type[q]]).toEqual([1, 2]); expect(into).toThrow();
+  const x = some((seed) => { const y = go('haunted-sarcophagus', { seed }), c = obj(y, 'sarcophagus')!.sq, z = y.s.map.elev[c]; return free(y, c - 1, z) && free(y, c + 1, z) && c % w > 0 && c % w < w - 1 ? { y, c } : undefined; });
+  expect(losSq(G2(x.y.s), x.c - 1, x.c + 1)).toBe(true);
+});
+
+describe('closer, 19: the obelisk', () => {
+  it('sec.ashlands.weathered-obelisk-of-omens (878, 11428): it blocks sight from one side to the other, and it can be read from a diagonal', () => {
+    const x = some((seed) => { const y = go('weathered-obelisk-of-omens', { seed }), c = obj(y, 'obelisk')!.sq, w = y.s.map.w, z = y.s.map.elev[c]; return c % w > 0 && c % w < w - 1 && [c - 1, c + 1, c + w + 1].every((q) => free(y, q, z)) ? { y, c, w } : undefined; });
+    expect(losSq(G2(x.y.s), x.c - 1, x.c + 1)).toBe(false);
+    stand(x.y, 'A1', x.c + x.w + 1).start('A1'); expect(x.y.no(x.y.way('obelisk', 'read'))).toBeNull();
+  });
+  it('sec.ashlands.weathered-obelisk-of-omens (11428): on ground 2" up its top is 5" up', () => {
+    const t = go('weathered-obelisk-of-omens'), q = obj(t, 'obelisk')!.sq, def = SCN.secondaries.get(ID('weathered-obelisk-of-omens'))!;
+    expect(t.s.patches.find((p) => p.obj === obj(t, 'obelisk')!.id)!.elev! - t.s.map.elev[q]).toBe(3);
+    t.set((s) => { s.map.elev[q] = 2; for (const p of s.patches) if (p.obj === obj(t, 'obelisk')!.id) p.elev = 3; });
+    def.prepare!({ s: t.s } as never, { obelisk: q });
+    expect(t.s.patches.find((p) => p.obj === obj(t, 'obelisk')!.id)!.elev).toBe(5);
+  });
 });

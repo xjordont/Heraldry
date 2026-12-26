@@ -2,6 +2,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { load, scene, type Scene, type SceneOpts } from './kit.ts';
 import { C, legal, table, type Table } from '../kit.ts';
+import { OPS } from '../../src/engine/core.ts';
 import { ctx } from '../../src/engine/flow.ts';
 import { placeAt } from '../../src/engine/place.ts';
 
@@ -11,8 +12,18 @@ beforeAll(async () => {
   C.addRule('fx.audsd3.ghost', 'fx.audsd3.ghost', { name: 'Ghost Step', mods: [{ q: 'moveThrough', v: 'all' }] });
   C.addRule('fx.audsd3.climber', 'fx.audsd3.climber', { name: 'Spider Hands', mods: [{ q: 'climb', v: 4 }] });
   C.addRule('fx.audsd3.wings', 'fx.audsd3.wings', { name: 'Wings', mods: [{ q: 'fly', v: 10 }] });
+  C.addRule('fx.audsd3.kit', 'fx.audsd3.kit', { name: 'Kit', mods: [{ q: 'checkAdv', if: "ab == 'STR' && kind == 'climb'" }] });
+  C.addRule('fx.audsd3.nohands', 'fx.audsd3.nohands', { name: 'No Hands', mods: [{ q: 'noClimb' }] });
   C.addRule('fx.audsd3.cold', 'fx.audsd3.cold', { name: 'Cold Blood', mods: [{ q: 'immune', v: 'fire' }] });
 });
+/** A1 on the ground beside the awake Colossus, which is Prone, with the squares of its other sides free. */
+const prone = (o: SceneOpts = {}): Scene => {
+  const t = wake(five(o));
+  t.ops('', [{ op: 'cond', to: '$x', c: 'prone' }], { x: t.id('colossus') });
+  return stand(t, 'A1', t.u('colossus').sq - 1);
+};
+const CLIMB = (t: Scene): string => `ability:${COL}.awaken-protocol#act.climb@${t.id('colossus')}`;
+const LIFT = (t: Scene): string => `ability:${COL}.awaken-protocol#act.take@${t.id('colossus')}`;
 const SWORD = { A1: { items: [{ e: 'wpn.longsword', q: 1 }] } };
 const five = (o: SceneOpts = {}): Scene => scene(C5, { size: 2, rec: SWORD, ...o }).clear();
 const six = (o: SceneOpts = {}): Scene => scene(C6, { size: 2, ...o }).clear();
@@ -98,7 +109,7 @@ describe('audit: the Colossus', () => {
     stand(t, 'A1', t.u('colossus').sq - 1);
     give(t, 'A1', 'fx.audsd3.climber');
     t.dice().start('A1').act(`ability:${COL}.awaken-protocol#act.climb@${t.id('colossus')}`);
-    expect(t.u('A1').x?.aloft).toBe(1);
+    expect(t.u('A1').x?.on).toMatchObject({ u: t.id('colossus') });
   });
   it('audit scn.sun-drowned-5.retrieving-the-heartstone (14128): once it has been picked up, a dropped Heartstone is an ordinary carried objective', () => {
     const t = five(), q = part(t, 'colc')[0];
@@ -398,5 +409,250 @@ describe('audit: the Cinder Lord and the Mephits', () => {
     give(t, 'A', 'fx.audsd3.cold');
     t.start('F');
     expect([t.evs('attack').length, t.u('A').hp]).toEqual([1, 60]);
+  });
+});
+
+describe('closing audit', () => {
+  const inside = (t: Scene, who: string): boolean => { const c = t.u('colossus'), w = t.s.map.w, d = t.u(who).sq - c.sq; return [0, 1, 2].some((y) => [0, 1, 2].some((x) => d === y * w + x)); };
+  const climbed = (o: SceneOpts = {}): Scene => { const t = prone(o); give(t, 'A1', 'fx.audsd3.climber'); return t.start('A1').act(CLIMB(t)); };
+  it('close mon.cursed-colossus.awaken-protocol (14126): whoever has climbed stands on its body, 2" up, and is adjacent to it and to nobody on the ground', () => {
+    const t = climbed(), w = t.s.map.w;
+    expect([inside(t, 'A1'), t.u('A1').z]).toEqual([true, 2]);
+    // The square that they left is free for another, who can climb as well.
+    stand(t, 'A2', t.u('colossus').sq - 1);
+    give(t, 'A2', 'fx.audsd3.climber');
+    t.end().start('A2').act(CLIMB(t));
+    expect([inside(t, 'A2'), t.u('A2').sq === t.u('A1').sq, t.u('A2').sq % w >= 0]).toEqual([true, false, true]);
+  });
+  it('close mon.cursed-colossus.awaken-protocol (1303): 2" up are 4" of movement, too far for a Speed of 3", and with a Climb Speed they are 2"', () => {
+    const go = (spd: number, r?: string): string | null => { const t = prone(); t.set((s) => { s.units[t.id('A1')].spd = spd * 2; s.units[t.id('A1')].items = []; }); if (r) give(t, 'A1', r); t.start('A1'); return t.no(CLIMB(t)); };
+    expect(go(4)).toBeNull();
+    expect(go(3)).not.toBeNull();
+    expect(go(3, 'fx.audsd3.climber')).toBeNull();
+  });
+  it('close mon.cursed-colossus.awaken-protocol (1303, 1317): the Check is a Climb Check, and neither a Prone Hero nor one whom a rule keeps from climbing can try', () => {
+    const t = prone();
+    give(t, 'A1', 'fx.audsd3.kit');
+    t.dice([20, 1], [20, 19]).start('A1').act(CLIMB(t));
+    expect([!!t.u('A1').x?.on, t.left]).toEqual([true, 0]);
+    const p = prone();
+    p.ops('', [{ op: 'cond', to: '$x', c: 'prone' }], { x: p.id('A1') });
+    p.start('A1');
+    expect(p.no(CLIMB(p))).not.toBeNull();
+    const q = prone();
+    give(q, 'A1', 'fx.audsd3.nohands');
+    q.start('A1');
+    expect(q.no(CLIMB(q))).not.toBeNull();
+  });
+  it('close mon.cursed-colossus.awaken-protocol (1303): the Climb leaves the melee distance of another enemy, who may answer it, and a failed one does not', () => {
+    const go = (die: number): number => {
+      const t = prone({ mode: 'pvpve', rec: { ...SWORD, B1: SWORD.A1 } }), w = t.s.map.w;
+      stand(t, 'B1', t.u('A1').sq - 1);
+      t.say('react.reflex-attack').dice([20, die], ...(die > 10 ? [[10, 3], [10, 3]] as [number, number][] : [])).start('A1').act(CLIMB(t));
+      expect(w).toBeGreaterThan(0);
+      return t.evs('attack').length;
+    };
+    expect([go(20), go(1)]).toEqual([1, 0]);
+  });
+  it('close mon.cursed-colossus.awaken-protocol (14128): when it is no longer Prone, all on it land outside its space, fall 2", lose 1 HP, and are Prone', () => {
+    const t = climbed(), hp = t.u('A1').hp;
+    t.end().ops('', [{ op: 'uncond', to: '$x', c: 'prone' }], { x: t.id('colossus') });
+    // 4.4.10: 1 HP for each full 1" beyond the first.
+    expect([inside(t, 'A1'), t.u('A1').z, t.u('A1').x?.on, hp - t.u('A1').hp, conds(t, 'A1')]).toEqual([false, 0, undefined, 1, ['prone']]);
+  });
+  it('close mon.cursed-colossus.awaken-protocol (14128): Prone and Slowed, it keeps them when only the Slowed ends', () => {
+    const t = climbed().end();
+    t.ops('', [{ op: 'cond', to: '$x', c: 'slowed' }, { op: 'uncond', to: '$x', c: 'slowed' }], { x: t.id('colossus') });
+    expect([inside(t, 'A1'), t.evs('fall').length]).toEqual([true, 0]);
+  });
+  it('close mon.cursed-colossus.awaken-protocol (14128): at the start of its activation it stands up, and they are down before it acts', () => {
+    const t = climbed().end();
+    t.start('colossus');
+    const all = t.ev.map((e) => e.t), fall = all.indexOf('fall'), hit = all.lastIndexOf('attack');
+    expect(fall).toBeGreaterThan(-1);
+    expect(hit === -1 || hit > fall).toBe(true);
+    expect(t.u('A1').x?.on).toBeUndefined();
+  });
+  it('close mon.cursed-colossus.awaken-protocol (14128): a Knocked Out Hero on it is put down as well, and a defeated Colossus leaves the Heartstone on the ground beside nobody', () => {
+    const t = climbed().end();
+    t.ops('', [{ op: 'lose', to: '$x', roll: '999', sure: true }], { x: t.id('A1') });
+    expect(t.u('A1').x?.on).toBeDefined();
+    t.hurt('colossus', 'A2', 999);
+    const heart = t.obj('heart');
+    expect([t.u('colossus').at, t.u('A1').x?.on, t.u('A1').z, heart.held, !!heart.gone]).toEqual(['dead', undefined, 0, -1, false]);
+  });
+  it('close mon.cursed-colossus.awaken-protocol (14126): a Hero pushed off it falls to the ground', () => {
+    const t = climbed().end();
+    t.ops('colossus', [{ op: 'push', to: '$x', d: 5, dir: '7' }], { x: t.id('A1') });
+    // 4.4.10: from 2", and so 1 HP.
+    expect([inside(t, 'A1'), t.u('A1').x?.on, t.u('A1').z, conds(t, 'A1').includes('prone'), t.evs('fall').length]).toEqual([false, undefined, 0, true, 1]);
+  });
+  it('close mon.cursed-colossus.awaken-protocol (14126): the chest cavity is robbed from on top alone, once, and then its rules are those of a carried objective', () => {
+    const t = prone().start('A1');
+    expect(t.no(LIFT(t))).not.toBeNull();
+    const c = climbed();
+    c.act(LIFT(c));
+    expect(c.u('A1').carry).toEqual([c.obj('heart').id]);
+    c.end();
+    stand(c, 'A2', c.u('colossus').sq - 1); give(c, 'A2', 'fx.audsd3.climber');
+    c.start('A2').act(CLIMB(c));
+    expect(c.no(LIFT(c))).not.toBeNull();
+  });
+  it('close mon.cursed-colossus.awaken-protocol (14126): areas over the middle and over one leg hurt the statue once each, and one for allies alone does not', () => {
+    const go = (q: (t: Scene) => number, hits: 'any' | 'ally'): number => { const t = five(); t.ops('A1', [{ op: 'area', at: '$q', shape: { burst: 2 }, hits }, { op: 'damage', to: 'area', roll: '3', type: 'fire' }], { q: placeAt(q(t)) }); return t.u('colossus').hp; };
+    // 30 HP at Party Size 2 and APL 1.
+    expect([go((t) => t.u('colossus').sq + t.s.map.w + 1, 'any'), go((t) => part(t, 'coll')[0], 'any'), go((t) => part(t, 'coll')[0], 'ally')]).toEqual([27, 27, 30]);
+  });
+  it('close mon.cursed-colossus.awaken-protocol (14126): an area whose damage reaches 15 wakes it', () => {
+    const t = five();
+    t.ops('A1', [{ op: 'area', at: '$q', shape: { burst: 2 }, hits: 'any' }, { op: 'damage', to: 'area', roll: '15', type: 'fire' }], { q: placeAt(part(t, 'cols')[0]) });
+    expect([t.u('colossus').still, t.u('colossus').hp, t.j.dealt(0, 'colossus')]).toEqual([undefined, 15, 15]);
+  });
+  it('close mon.cursed-colossus.glowing-rune-weakness (14125): the marker moves with it, and a Hero beside the place where it was has to beat the AV again', () => {
+    const t = wake(five()), w = t.s.map.w, was = t.obj('rune').sq, d = was - (t.u('colossus').sq + w + 1);
+    t.run((g) => g.push('place', { u: t.id('colossus'), sq: t.u('colossus').sq + 5, by: -1, k: 'teleport' }));
+    expect(t.obj('rune').sq).toBe(t.u('colossus').sq + w + 1 + d);
+  });
+  it('close mon.cursed-colossus.glowing-rune-weakness (14125): a Hero alone, for a Monster beside the marker meets the AV', () => {
+    const t = wake(five()), w = t.s.map.w, mid = t.u('colossus').sq + w + 1, d = t.obj('rune').sq - mid;
+    t.ops('', [{ op: 'arrive', units: [{ m: 'mon.skeleton-warrior' }], at: '$x', hostile: 'all' }], { x: t.id('A1') });
+    const m = t.s.units.find((u) => u.key === 'mon.skeleton-warrior' && u.at === 'in')!;
+    t.set((s) => { s.units[m.id].sq = mid + 2 * d; });
+    C.addProg('fx.audsd3.hew#do', 'fx.audsd3.hew', [{ op: 'attack', who: 'self', at: 'tgt' }]);
+    t.run((g) => g.push('prog', { c: ctx({ self: m.id, tgt: t.id('colossus'), by: m.id, own: m.id, ent: 'fx.audsd3.hew' }), ps: [{ p: 'fx.audsd3.hew#do', i: 0 }] }));
+    expect(used(t)).toBeGreaterThan(0);
+  });
+  it('close mon.cursed-colossus.glowing-rune-weakness (14125): it moves with it at every step of a move, so a Reflex Attack in the middle of one finds it there', () => {
+    const t = wake(five()), off = t.obj('rune').sq - t.u('colossus').sq, c = t.id('colossus'), at: number[] = [];
+    C.addRule('fx.audsd3.spy', 'fx.audsd3.spy', { name: 'Spy', on: [{ at: 'moveStep', do: [{ op: 'custom', fn: 'audsd3Spy' }] }] });
+    (OPS as unknown as Record<string, unknown>)['x:audsd3Spy'] = (g: { s: typeof t.s; pop: () => void }) => { at.push(g.s.objs.find((o) => o.key === 'rune')!.sq - g.s.units[c].sq); return g.pop(); };
+    give(t, 'colossus', 'fx.audsd3.spy');
+    const q = t.u('colossus').sq;
+    t.run((g) => g.push('move', { u: c, mode: 'walk', path: [[q + 1, 'w'], [q + 2, 'w']], max: 10 }));
+    // During the second step it is never two steps behind.
+    expect([t.u('colossus').sq - q, at.length, Math.abs(at[1] - off) <= 1]).toEqual([2, 2, true]);
+    expect(t.obj('rune').sq - t.u('colossus').sq).toBe(off);
+  });
+  it('close scn.sun-drowned-5 (14154): what is dealt to it awake counts too, beside what was dealt to the statue', () => {
+    const t = five({ mode: 'pvpve' });
+    wake(t).hurt('colossus', 'B1', 6);
+    expect([t.j.dealt(0, 'colossus'), t.j.dealt(1, 'colossus')]).toEqual([15, 6]);
+    // A blow of more than the HP left counts for no more than there was.
+    const u = five({ mode: 'pvpve' });
+    u.hurt(body(u, part(u, 'coll')[0]), 'B1', 7).hurt(body(u, part(u, 'cols')[0]), 'A1', 99);
+    expect([u.j.dealt(0, 'colossus'), u.j.dealt(1, 'colossus'), u.u('colossus').at]).toEqual([23, 7, 'dead']);
+  });
+  it('close scn.sun-drowned-5 (14147): the bearer leaves with the Heartstone by any edge', () => {
+    const t = five({ mode: 'pvpve' });
+    t.set((s) => { const o = s.objs.find((x) => x.key === 'heart')!; delete o.cells; o.held = t.id('A1'); s.units[t.id('A1')].carry.push(o.id); s.scen.heart = 1; });
+    const { w, h } = t.s.map, exits = t.j.def.exits!(t.s, t.u('A1'))!;
+    expect([exits.some((q) => q < w), exits.some((q) => q >= w * (h - 1)), exits.some((q) => q % w === 0), exits.some((q) => q % w === w - 1)]).toEqual([true, true, true, true]);
+    expect(t.j.def.exits!(t.s, t.u('B1'))).toBeNull();
+  });
+  it('close scn.sun-drowned-5 (14137); close scn.sun-drowned-6 (14216): the parties deploy at opposite edges, no more than 6" from them', () => {
+    for (const t of [five({ mode: 'pvpve' }), six({ mode: 'pvpve' })]) {
+      const { w, h } = t.s.map, far = (l: number[], f: (q: number) => number) => Math.max(...l.map(f)), A = t.s.map.zones.A, B = t.s.map.zones.B;
+      const edges = [(q: number) => Math.floor(q / w), (q: number) => h - 1 - Math.floor(q / w), (q: number) => q % w, (q: number) => w - 1 - (q % w)];
+      const a = edges.findIndex((f) => far(A, f) < 6), b = edges.findIndex((f) => far(B, f) < 6);
+      expect([a >= 0, b, [w, h]]).toEqual([true, a ^ 1, [36, 36]]);
+    }
+  });
+  it('close scn.sun-drowned-6 (14183, 14209): 2 Chests with one ordinary roll each, and two Mephits, Awake, while no Cinder Lord is there', () => {
+    const t = six();
+    expect(t.s.objs.filter((o) => o.kind === 'chest').map((o) => [o.x?.n ?? 1, o.x?.mode ?? 'normal'])).toEqual([[1, 'normal'], [1, 'normal']]);
+    const m = t.s.units.filter((u) => u.key === MEPH);
+    expect([m.length, m.every((u) => t.s.groups[u.group - 1].awake), lord(t)]).toEqual([2, true, undefined]);
+  });
+  it('close scn.sun-drowned-6 (14238): a hostile Cinder Lord who has granted the Boon and is then defeated still pays', () => {
+    const t = freed(six()), side = 0;
+    // A Monster's blow makes them hostile, and the Boon stays open.
+    const m = t.s.units.find((u) => u.key === MEPH)!;
+    t.hurt(lord(t).id as never, m.id as never, 1).start(lord(t).id).end();
+    expect(t.s.scen.boon).toBe(1);
+    const was = t.coins(side);
+    t.hurt(lord(t).id as never, 'A1', 999);
+    // 3 x (2 + 4 x 1).
+    expect(t.coins(side) - was).toBe(18);
+  });
+  it('close scn.sun-drowned-6 (14234): intact Stones in the minority do not hold the prison, although each of them is Reinforced', () => {
+    const t = six({ mode: 'pvpve' }), b = `${jail(t)}1`;
+    const n = t.s.objs.filter((o) => o.kind === 'stone').length;
+    expect(n).toBeGreaterThanOrEqual(3);
+    t.set((s) => { for (const o of s.objs) if (o.kind === 'stone') o.x = { ...o.x, reinforced: 1 }; });
+    for (let i = 1; i <= Math.floor(n / 2) + 1; i++) t.hurt(stone(t, `gs${i}`), b, 99);
+    t.set((s) => { s.units[lord(t).id].at = 'gone'; }).until(5);
+    expect(t.end_).toBeNull();
+  });
+  it('close scn.sun-drowned-6.cinder-lords-release (14228): an attack that is wholly blocked by the other side still makes them hostile, and their next activation grants the Boon and goes on', () => {
+    const t = freed(six({ mode: 'pvpve', rec: { A1: SWORD.A1, B1: SWORD.A1 } })), u = lord(t), who = `${jail(t)}1`;
+    t.set((s) => { s.units[u.id].av = 40; });
+    stand(t, who, u.sq - 1, 2).start(who).act('attack:0', u.id).end();
+    const side = lib(t) === 'B' ? 1 : 0;
+    expect([t.s.scen.forfeit, t.s.scen.stirred, enmity(t)]).toEqual([undefined, 1, [true, side ? ['', 'heroes'] : ['heroes', '']]]);
+    t.start(lord(t).id);
+    expect(t.s.scen.boon).toBe(side + 1);
+  });
+  it('close scn.sun-drowned-6.cinder-lords-release (14228): defeated before their next activation, they grant nothing', () => {
+    const t = freed(six({ mode: 'pvpve' }));
+    t.hurt(lord(t).id as never, `${jail(t)}1`, 999);
+    expect([lord(t).at, t.s.scen.boon]).toEqual(['dead', undefined]);
+    // 18 Coins of CV for the party that struck the blow.
+    expect(t.coins(jail(t) === 'A' ? 0 : 1)).toBeGreaterThanOrEqual(18);
+  });
+  it('close scn.sun-drowned-6.cinder-lords-release (14228): after the Boon a Hero of the Liberators may attack them, and nothing is forfeited', () => {
+    const t = freed(six());
+    t.start(lord(t).id).end().hurt(lord(t).id as never, 'A1', 1);
+    expect([t.s.scen.boon, t.s.scen.forfeit]).toEqual([1, undefined]);
+  });
+
+  const field = (r: Record<number, string>, who: Record<string, unknown>) => table({ rows: Array.from({ length: 9 }, (_, i) => r[i] ?? '.'.repeat(14)), who: { L: { m: LORD }, ...who } } as never);
+  const fire = (t: Table) => t.s.zones.find((z) => z.name === 'Cinder Wall')!;
+  it('close mon.bound-cinder-lord.cinder-wall (14193): the line is 6" long, covers both enemies, and is closed to its maker', () => {
+    const t = field({ 0: 'L.....A.......', 1: '......B.......' }, { A: NONE, B: NONE });
+    t.start('L');
+    const z = fire(t), w = t.s.map.w;
+    expect(z.cells).toHaveLength(6);
+    expect([z.cells.includes(t.u('A').sq), z.cells.includes(t.u('B').sq), t.evs('attack').length]).toEqual([true, true, 0]);
+    const free = z.cells.filter((q) => q !== t.u('A').sq && q !== t.u('B').sq);
+    expect(t.s.patches.flatMap((p) => p.cells).sort()).toEqual([...free].sort());
+    expect(t.s.patches.every((p) => p.type === 2)).toBe(true);
+    // R-243: the Cinder Lord gets no exception.
+    t.end().start('L', {});
+    const p = legal.path(t.s, t.id('L'), 'walk', free.find((q) => q % w < w - 1)!)?.path ?? [];
+    expect(p).toEqual([]);
+  });
+  it('close mon.bound-cinder-lord.cinder-wall (14193): it does not block LOS', () => {
+    const t = field({ 0: 'L.....A.......', 1: '......B.......' }, { A: NONE, B: NONE });
+    t.start('L').end();
+    const z = fire(t), w = t.s.map.w, q = z.cells.find((c) => c % w > 0 && c % w < 13 && !z.cells.includes(c - 1) && !t.s.units.some((u) => [c - 1, c, c + 1].includes(u.sq)))!;
+    stand(t as never, 'A', q - 1); stand(t as never, 'B', q + 1);
+    C.addProg('fx.audsd3.see#do', 'fx.audsd3.see', [{ op: 'lose', to: '$x', roll: '1', if: 'los(self, tgt)' }]);
+    t.run((g) => g.push('prog', { c: ctx({ self: t.id('A'), tgt: t.id('B'), by: t.id('A'), own: t.id('A'), ent: 'fx.audsd3.see', names: { x: t.id('B') } as never }), ps: [{ p: 'fx.audsd3.see#do', i: 0 }] }));
+    expect(t.u('B').hp).toBe(59);
+  });
+  it('close mon.bound-cinder-lord.cinder-wall (14193): a second crossing in the round is free of damage, and another combatant takes their own', () => {
+    const t = field({ 0: 'L.....A.......', 1: '......B.......' }, { A: NONE, B: NONE });
+    t.start('L').end();
+    const z = fire(t), w = t.s.map.w, q = z.cells.find((c) => c % w > 0 && c % w < w - 1 && !z.cells.includes(c - 1) && !t.s.units.some((u) => [c - 1, c, c + 1].includes(u.sq)))!;
+    const cross = (who: string, from: number, to: number) => { stand(t as never, who, from); t.start(who); const p = legal.path(t.s, t.id(who), 'walk', to)!.path; t.decide({ n: t.ask!.n, act: { k: 'move', mode: 'walk', path: p } }).end(); };
+    give(t, 'A', 'fx.audsd3.ghost'); give(t, 'B', 'fx.audsd3.ghost');
+    t.dice([8, 4], [8, 6]);
+    cross('A', q - 1, q + 1);
+    t.set((s) => { s.units[t.id('A')].ap = 3; });
+    cross('A', q + 1, q - 1);
+    t.set((s) => { s.units[t.id('A')].sq = 13; });
+    cross('B', q - 1, q + 1);
+    expect([60 - t.u('A').hp, 60 - t.u('B').hp, t.left]).toEqual([4, 6, 0]);
+  });
+  it('close mon.bound-cinder-lord.cinder-volley (14194): not in the activation in which Cinder Haste triggers, although nobody is Engaged', () => {
+    const t = table({ rows: ['L.........A...', '..............'], who: { L: { m: LORD }, A: NONE } } as never);
+    t.set((s) => { const u = s.units[t.id('L')]; u.hp = Math.floor(u.hpMax / 2); });
+    t.start('L');
+    expect(t.evs('attack').some((e) => JSON.stringify(e).includes('cinder-volley'))).toBe(false);
+  });
+  it('close mon.bound-cinder-lord.cinder-volley (14194): against an enemy who is out of sight there is none', () => {
+    const t = table({ rows: ['L..#...A......', '...#..........', '...#..........', '...#..........'], who: { L: { m: LORD }, A: NONE } } as never);
+    t.start('L');
+    expect(t.evs('attack').some((e) => JSON.stringify(e).includes('cinder-volley'))).toBe(false);
   });
 });

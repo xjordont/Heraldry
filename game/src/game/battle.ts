@@ -3,7 +3,7 @@
 import { advice, bindAdvice } from '../engine/advice.ts';
 import { engine } from '../engine/index.ts';
 import type { Batch, Query } from '../ui/session.ts';
-import type { State, StepResult } from '../engine/types.ts';
+import type { Ask, State, StepResult } from '../engine/types.ts';
 import type { Db } from '../data/load.ts';
 import { concede, SCN, suggested } from '../scenarios/index.ts';
 import { decode, encode, type Meta } from '../save/codec.ts';
@@ -39,6 +39,8 @@ export function replay(plan: Plan, moves: readonly Move[]): State {
   for (const m of moves) s = turn(s, m).state;
   return s;
 }
+/** 17665: a Torch gives light only in a free Hand. Where somebody has one, the choice that is made for the player goes to them. */
+export const lit = (a: Ask, pick: string[]): string[] => { const dark = (id: string): boolean => /no free Hand/.test(a.options.find((o) => o.id === id)?.label ?? ''), other = pick.length === 1 && dark(pick[0]) ? a.options.find((o) => !o.no && !dark(o.id)) : undefined; return other ? [other.id] : pick; };
 type Past = { s: State; n: number }[];
 /** Everything the player has seen so far, step by step: what the log is written from when a battle is opened again. */
 export function retold(plan: Plan, moves: readonly Move[], past: Past = []): Batch[] {
@@ -74,7 +76,7 @@ function open(o: BattleOptions, plan: Plan, first: StepResult, was: Pick<Saved, 
   let x: LocalSession;
   const kept = (s: State, moves: readonly Move[]): void => o.keep?.({ id: o.id, kind: 'battle', name, note: noteOf(s, plan), at: Date.now(), ...(s.over ? { done: true } : {}) }, { v: 1, plan, state: s, moves: [...moves], deeds });
   x = localSession(engine, {
-    id: o.id, title: name, first, moves: was.moves, past, extra: (now) => ({ ...bindAdvice(now), whole: (a) => advice.react(now(), a), exits: (u) => exits(now(), u), keeps: (u) => keeps(now(), u), range: (u, b) => range(now(), u, b), zones: () => zones(now()), askMoves: (a) => askMoves(now(), a), askPath: (a, to, via) => askPath(now(), a, to, via), foresee: (a) => foresee(now(), a), risky: (u, p) => risky(now(), u, p), suggest: (a) => { const pick = suggested(a); return pick && { n: a.n, pick }; }, ...o.extra }),
+    id: o.id, title: name, first, moves: was.moves, past, extra: (now) => ({ ...bindAdvice(now), whole: (a) => advice.react(now(), a), exits: (u) => exits(now(), u), keeps: (u) => keeps(now(), u), range: (u, b) => range(now(), u, b), zones: () => zones(now()), askMoves: (a) => askMoves(now(), a), askPath: (a, to, via) => askPath(now(), a, to, via), foresee: (a) => foresee(now(), a), risky: (u, p) => risky(now(), u, p), suggest: (a) => { const pick = suggested(a); return pick && { n: a.n, pick: lit(a, pick) }; }, ...o.extra }),
     others: (view, ask) => rival.decide(view, ask),
     told: (evs, s) => { deeds = [...deeds.filter((d) => d.n <= s.turnNo), ...deedsOf(evs, s, s.turnNo)]; },
     brief: (view) => briefing(o.db, view, plan, deeds),

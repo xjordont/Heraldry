@@ -1,7 +1,7 @@
 [
  {
   "id": "sec.ashlands.warm-reliquary",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "sec.ashlands.warm-reliquary (11315): the marker stands 6\" or more from the Primary markers",
    "sec.ashlands.warm-reliquary (11317): a passed SPI Check for 1 AP gives the Reliquary, and it completes the objective",
@@ -10,11 +10,15 @@
    "sec.ashlands.warm-reliquary (11318): a failure costs 1d6 necrotic damage, and it may be tried again",
    "sec.ashlands.warm-reliquary (11319): unopened at the end, it is goods worth 4 x the unit for the Town Phase",
    "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.warm-reliquary (11318): the same Hero may not try again in this activation, but another may in theirs",
-   "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.warm-reliquary (11317): nothing that ends curses takes it away"
+   "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.warm-reliquary (11317): nothing that ends curses takes it away",
+   "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.warm-reliquary (11318): the Hero who failed may try again in their own next activation",
+   "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.warm-reliquary (11317): exactly 2\" is within 2\", 2.5\" is not, and once opened there is nothing left to open or to sell"
   ],
   "implementedBy": "sec-ashlands author",
   "ruling": "The Reliquary is opened in this adventure only. Unopened at its end it is kept as goods, to be sold in Town for 4 x the unit at the APL of this adventure.",
-  "note": "Corrected by the auditor: a failed claim can be tried again only on a later activation (11318), and what ends curses no longer takes the Reliquary away."
+  "note": "Corrected by the auditor: a failed claim can be tried again only on a later activation (11318), and what ends curses no longer takes the Reliquary away.",
+  "auditedBy": "sec-ashlands closer",
+  "auditedHash": "1bcada4254b8a5b8"
  },
  {
   "id": "sec.ashlands.sealed-sarcophagus-chamber",
@@ -73,11 +77,14 @@
    "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.prophetic-mural-fragment (11342): an enemy that targets the Hero with a harmful Power has to choose another, once",
    "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.prophetic-mural-fragment (11342): with no other valid target the Power is lost",
    "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.prophetic-mural-fragment (11342): every instance of an Arcane Salvo at the Hero goes elsewhere, to an ally whom it had chosen too",
-   "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.prophetic-mural-fragment (11342): a Special Ability is turned as well"
+   "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.prophetic-mural-fragment (11342): a Special Ability is turned as well",
+   "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.prophetic-mural-fragment (11342): a Push at the Hero has to go to another, the Hero stays where they are, and a second Push is not asked about",
+   "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.prophetic-mural-fragment (11342): a Trip at an ally within 3\" with nobody else to choose is lost, and its AP is spent",
+   "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.prophetic-mural-fragment (11342): an ally who Pushes the Hero is no enemy, and nobody is asked"
   ],
   "implementedBy": "sec-ashlands author",
-  "ruling": "The first success deciphers the mural for good. The Hero is not asked about an Area of Effect. The enemy chooses the new target. With no other valid target the attack or Power is lost.",
-  "note": "Corrected by the auditor: the Hero can turn harmful Powers, scrolls, and Special Abilities as well as attacks (11342). A Push or a Trip is not asked about."
+  "ruling": "The first success deciphers the mural for good. The Hero is not asked about an Area of Effect. The enemy chooses the new target. With no other valid target the attack, Power, Push, or Trip is lost.",
+  "note": "Corrected by the closer: a Push or a Trip is turned as well (11342), and Powers and abilities go through the engine's own `divert`."
  },
  {
   "id": "sec.ashlands.rigged-offering-urn",
@@ -95,18 +102,21 @@
  },
  {
   "id": "sec.ashlands.restless-grave-spirit",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "sec.ashlands.restless-grave-spirit (11354): the search opens only once the spirit is dealt with; an INT Check, 2 x the unit on a success",
    "sec.ashlands.restless-grave-spirit (11358): farther than 3\" nothing rises",
    "sec.ashlands.restless-grave-spirit (11358): in competitive play the spirit is hostile to that party alone (R-237)",
    "sec.ashlands.restless-grave-spirit (11358): the first Hero within 3\" at APL",
    "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.restless-grave-spirit (11358): a Hero who is pushed to 3\" raises the spirit",
-   "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.restless-grave-spirit (11358): walking to exactly 3\" raises it"
+   "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.restless-grave-spirit (11358): walking to exactly 3\" raises it",
+   "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.restless-grave-spirit (11358): whoever pushes the Hero, the spirits stand beside that Hero and are hostile to that Hero's party alone; the next Hero raises nothing"
   ],
   "implementedBy": "sec-ashlands author",
   "ruling": "R-237. A failed search may be tried again (11191).",
-  "note": "Corrected by the auditor: a Hero who is pushed, pulled, or slid within 3\" raises the spirit too."
+  "note": "Corrected by the auditor: a Hero who is pushed, pulled, or slid within 3\" raises the spirit too.",
+  "auditedBy": "sec-ashlands closer",
+  "auditedHash": "5b27306d9e601c88"
  },
  {
   "id": "sec.ashlands.oracle-heads-cryptic-clue",
@@ -114,11 +124,12 @@
   "tests": [
    "sec.ashlands.oracle-heads-cryptic-clue (11362): in solo play it names a Resting Group and its whole composition, and pays 1 x the unit",
    "sec.ashlands.oracle-heads-cryptic-clue (11363): the Coins go to the first interacting party alone",
-   "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.oracle-heads-cryptic-clue (11193): asked again it names another Group, but the Coins are paid once"
+   "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.oracle-heads-cryptic-clue (11193): asked again it names another Group, but the Coins are paid once",
+   "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.oracle-heads-cryptic-clue (11362): in competitive play each party has its own answer, the other never hears it, and only the first is paid"
   ],
   "implementedBy": "sec-ashlands author",
   "ruling": "R-221. A party may ask as often as it pays the AP, and each time it learns something new. The Coins are paid once.",
-  "note": "Corrected by the auditor: a party may ask again, because only the Coins are limited (11193)."
+  "note": "Corrected by the closer: the answer goes to the party that asked, and the other party's log no longer shows it (11362, R-221). Before that, the auditor let a party ask again (11193)."
  },
  {
   "id": "sec.ashlands.scattered-legionnaires-gear",
@@ -136,7 +147,7 @@
  },
  {
   "id": "sec.ashlands.twin-levers-puzzle",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "sec.ashlands.twin-levers-puzzle (11371): the levers are 8\" or more apart",
    "sec.ashlands.twin-levers-puzzle (11373): a Power that would damage the bearer is reduced by 1d6, once",
@@ -144,11 +155,15 @@
    "sec.ashlands.twin-levers-puzzle (11373): the compartment holds 4 x the unit and the Warding Gem",
    "sec.ashlands.twin-levers-puzzle (11374): both pulled by one party in one round open the compartment midway",
    "sec.ashlands.twin-levers-puzzle (11374): in two different rounds, or by two parties, nothing appears",
-   "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.twin-levers-puzzle (11374): the other party pulling a lever in between changes nothing"
+   "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.twin-levers-puzzle (11374): the other party pulling a lever in between changes nothing",
+   "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.twin-levers-puzzle (11374): the later party can still be the first to have pulled both, and one lever twice is not both",
+   "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.twin-levers-puzzle (11374, 11037): wherever the levers stand, a Hero can get beside the compartment"
   ],
   "implementedBy": "sec-ashlands author",
   "ruling": "One Hero may pull both levers in one round. The compartment is emptied with Interact [1 AP] by whoever reaches it.",
-  "note": "Corrected by the auditor: the other party's pull of the same lever no longer undoes the first one (11374)."
+  "note": "Corrected by the auditor: the other party's pull of the same lever no longer undoes the first one (11374).",
+  "auditedBy": "sec-ashlands closer",
+  "auditedHash": "2b10d2a6bfdb6993"
  },
  {
   "id": "sec.ashlands.vultures-prize",
@@ -157,15 +172,19 @@
    "sec.ashlands.vultures-prize (11377): nobody lies there in Round 1, and the Adventurer is placed at the start of Round 2",
    "sec.ashlands.vultures-prize (11378): reached in time, 2 x the unit and one Healing Potion, for no AP",
    "sec.ashlands.vultures-prize (11379): after the end of Round 3 the Potion is gone and the Coins are 1 x the unit",
-   "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.vultures-prize (11378): a Hero pushed beside the Fallen Adventurer has reached them"
+   "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.vultures-prize (11378): a Hero pushed beside the Fallen Adventurer has reached them",
+   "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.vultures-prize (961): a Hero on a ledge 4\" above the marker is not adjacent to it",
+   "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.vultures-prize (1151): with a Hero of each party beside it when it appears, the winner of the Initiative reaches it first",
+   "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.vultures-prize (1158): of two Heroes of one party its player says who has the Potion",
+   "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.vultures-prize (11379): a Knocked Out Hero beside it reaches nothing"
   ],
   "implementedBy": "sec-ashlands author",
   "ruling": "R-229. The Potion and the Coins go to the Hero who reaches the marker.",
-  "note": "Corrected by the auditor: a Hero who is pushed or placed beside the Fallen Adventurer has reached them."
+  "note": "Corrected by the closer: a Hero on a ledge more than 1\" above or below the marker is not adjacent to it (961), and when Heroes stand beside it as it appears, the Initiative winner's party comes first and its player chooses among its own (1151, 1158)."
  },
  {
   "id": "sec.ashlands.the-bell-beneath",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "sec.ashlands.the-bell-beneath (11382): the marker is 8\" or more from the deployment zones",
    "sec.ashlands.the-bell-beneath (11384): a success removes the marker and nobody else checks",
@@ -176,11 +195,14 @@
    "sec.ashlands.the-bell-beneath (11385): a failed SPI Check gives Heard the Song, -1 SPI, to last beyond the adventure; the next Hero checks",
    "sec.ashlands.the-bell-beneath (11387): the Voice Beneath the Bells wakes when the marker is placed",
    "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.the-bell-beneath (11383): \"enters within 3\"\" by a push calls for the SPI Check",
-   "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.the-bell-beneath (11384): a Casting Check that adds SPI is no SPI Check, and leaves the Luck Point for the next one"
+   "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.the-bell-beneath (11384): a Casting Check that adds SPI is no SPI Check, and leaves the Luck Point for the next one",
+   "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.the-bell-beneath (11383, 11385): 3.5\" calls for nothing, being placed at 3\" does; whoever failed is not asked again, and the next Hero is"
   ],
   "implementedBy": "sec-ashlands author",
   "ruling": "Each Hero checks once: \"the next Hero\" is another one. The Luck Point is spent with the next SPI Check or Injuries Roll, used or not.",
-  "note": "Corrected by the auditor: forced movement and placement within 3\" call for the Check, and a Casting Check does not spend the Luck Point."
+  "note": "Corrected by the auditor: forced movement and placement within 3\" call for the Check, and a Casting Check does not spend the Luck Point.",
+  "auditedBy": "sec-ashlands closer",
+  "auditedHash": "1cba974096206e48"
  },
  {
   "id": "sec.ashlands.rigged-pedestal",
@@ -189,11 +211,12 @@
    "sec.ashlands.rigged-pedestal (11392): a passed DEX Check takes the Gemstone, 5 x the unit, without gas",
    "sec.ashlands.rigged-pedestal (11393): a failure still gets the Gemstone, and each Hero in the Aura 2\" must pass a STR Check or be Immobilized",
    "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.rigged-pedestal (11393): the gas reaches 2\" and no farther, a Monster in it is not asked, and the other Hero checks too",
-   "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.rigged-pedestal (876): pedestal is terrain of type 2"
+   "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.rigged-pedestal (876): pedestal is terrain of type 2",
+   "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.rigged-pedestal (876, 11391): the Gemstone is taken and the pedestal stays, Impassable, with nothing more to take"
   ],
   "implementedBy": "sec-ashlands author",
   "ruling": "The Gemstone is paid as Coins whether the gas is released or not.",
-  "note": "Corrected by the auditor: the pedestal is Impassable Terrain (876)."
+  "note": "Corrected by the closer: the pedestal stays as Impassable Terrain when its Gemstone is taken (876, 11391)."
  },
  {
   "id": "sec.ashlands.illusory-treasure-pile",
@@ -229,18 +252,21 @@
  },
  {
   "id": "sec.ashlands.resonant-crystal-skull",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "sec.ashlands.resonant-crystal-skull (11412): a silent Skull pays 2 x the unit more at the end",
    "sec.ashlands.resonant-crystal-skull (11412): the first successful casting within 3\" pays 2 x the unit, once",
    "sec.ashlands.resonant-crystal-skull (11413): a Power cast within 3\" costs 1 NRG less, and beyond 3\" the full price",
    "sec.ashlands.resonant-crystal-skull (11413): the shriek takes 1 AP from the next activation of whoever fails the INT Check",
    "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.resonant-crystal-skull (11412): a caster who has left by the end of the Power still cast it within 3\"",
-   "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.resonant-crystal-skull (11412): one who cast it 5\" away and ends beside the Skull did not"
+   "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.resonant-crystal-skull (11412): one who cast it 5\" away and ends beside the Skull did not",
+   "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.resonant-crystal-skull (11412, 11413): exactly 3\" is within 3\" and 3.5\" is not, for the Coins, the price, and the roll"
   ],
   "implementedBy": "sec-ashlands author",
   "ruling": "A Hero uses the skull by declaring a Power within 3\", whether or not the casting succeeds.",
-  "note": "Corrected by the auditor: the place where the Power was cast from counts, and not where the caster is afterwards (11412)."
+  "note": "Corrected by the auditor: the place where the Power was cast from counts, and not where the caster is afterwards (11412).",
+  "auditedBy": "sec-ashlands closer",
+  "auditedHash": "35ea7bcff4c39618"
  },
  {
   "id": "sec.ashlands.tomb-guardians-test",
@@ -257,16 +283,19 @@
  },
  {
   "id": "sec.ashlands.haunted-sarcophagus",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "sec.ashlands.haunted-sarcophagus (11423): a failed STR Check opens nothing",
    "sec.ashlands.haunted-sarcophagus (11425): opened at APL",
    "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.haunted-sarcophagus (11425): what comes out has no Coin Value (11037), and there is one at APL 6 too",
-   "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.haunted-sarcophagus (876): sarcophagus is terrain of type 2"
+   "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.haunted-sarcophagus (876): sarcophagus is terrain of type 2",
+   "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.haunted-sarcophagus (876): nobody enters it, neither closed nor open, and it does not block sight"
   ],
   "implementedBy": "sec-ashlands author",
   "ruling": "A failed STR Check may be tried again (11191).",
-  "note": "Corrected by the auditor: the Sarcophagus is Impassable Terrain (876)."
+  "note": "Corrected by the auditor: the Sarcophagus is Impassable Terrain (876).",
+  "auditedBy": "sec-ashlands closer",
+  "auditedHash": "de4f58e669b3c3a9"
  },
  {
   "id": "sec.ashlands.weathered-obelisk-of-omens",
@@ -276,11 +305,13 @@
    "sec.ashlands.weathered-obelisk-of-omens (11430): a success pays 4 x the unit, and the Weather may end for good",
    "sec.ashlands.weathered-obelisk-of-omens (11430): or a new result of the same Weather Table is rolled in its place",
    "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.weathered-obelisk-of-omens (11429): each party has its own attempt, and each success is paid",
-   "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.weathered-obelisk-of-omens (878): obelisk is terrain of type 3"
+   "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.weathered-obelisk-of-omens (878): obelisk is terrain of type 3",
+   "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.weathered-obelisk-of-omens (878, 11428): it blocks sight from one side to the other, and it can be read from a diagonal",
+   "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.weathered-obelisk-of-omens (11428): on ground 2\" up its top is 5\" up"
   ],
   "implementedBy": "sec-ashlands author",
   "ruling": "A party has one attempt, passed or not, and each party that succeeds is paid. A 3\" obelisk is a standing stone (878): Blocking Terrain.",
-  "note": "Corrected by the auditor: the obelisk is Blocking Terrain, 3\" tall (878)."
+  "note": "Corrected by the closer: on raised ground the obelisk is 3\" tall from that ground (11428)."
  },
  {
   "id": "sec.ashlands.sudden-sand-burial",

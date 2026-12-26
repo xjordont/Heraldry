@@ -17,7 +17,7 @@ const note = (x: Partial<Told>): void => { told.value = { ...told.peek(), ...x }
 export const teach = (id: string, on: boolean): void => note({ id, done: [], off: !on });
 /** A lesson that waits in front of events, and what lets them go on. */
 const held = signal<{ l: Lesson; go: () => void } | null>(null);
-/** The question that a lesson has already spoken to: one idea for each. */
+/** The question that a lesson has already spoken to: one idea for each, but for a lesson that is about the answer itself (`also`). */
 const spoken = signal(-1);
 
 /** The lesson for this moment, or null. */
@@ -26,11 +26,11 @@ export function lessonFor(t: Table): Lesson | null {
   if (!b || b.plan.from !== 'learn' || x.id !== b.id || x.off || !db.value) return null;
   if (held.value) return held.value.l;
   const ask = t.play.ask.value;
-  if (!ask || t.stage.playing.value || spoken.value === ask.n) return null;
+  if (!ask || t.stage.playing.value ) return null;
   const p = t.play;
   if (p.button.value || p.far.value || p.to.value >= 0 || p.chosen.value.length) return null;
   const m = { ask, s: t.s.view.value, buttons: p.buttons.value };
-  return LESSONS.find((l) => !x.done.includes(l.id) && l.when?.(m)) ?? null;
+  return LESSONS.find((l) => !x.done.includes(l.id) && (spoken.value !== ask.n || l.also) && l.when?.(m)) ?? null;
 }
 export const teaching = computed(() => { const b = battle(); return !!b && told.value.id === b.id && !told.value.off; });
 export const hush = (): void => { note({ off: true }); held.value?.go(); };
@@ -49,7 +49,6 @@ export function useCoach(t: Table): void {
 }
 export function Coach({ t, l }: { t: Table; l: Lesson }) {
   const go = (): void => { note({ done: [...told.peek().done, l.id] }); if (held.peek()) held.peek()!.go(); else spoken.value = t.play.ask.peek()?.n ?? -1; };
-  // The first two come together with the first question, so the second waits for the next one.
   const rule = l.from.find(([s]) => !s.startsWith('#'))?.[0] ?? 'rule.a-4';
   return (
     <div class="dock coach" role="group" aria-label={`Lesson: ${l.title}`}>

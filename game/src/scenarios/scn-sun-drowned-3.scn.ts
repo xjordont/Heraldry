@@ -1,12 +1,13 @@
 // The Cursed Colossus of the Waste (14079) and The Cinder Lord's Obsidian Prison (14156), with their Monsters. Every number is a line of the manuscript.
 import { C } from '../engine/content.ts';
-import type { G } from '../engine/core.ts';
+import { take, type G } from '../engine/core.ts';
 import type { ECtx } from '../engine/expr.ts';
-import type { Ctx } from '../engine/flow.ts';
+import { endSrc, openSrc, type CheckResult, type Ctx } from '../engine/flow.ts';
 import { cellsOf, level, nearestPlaces, terrKeyOf } from '../engine/geom.ts';
 import { mult } from '../engine/hp.ts';
+import { leavers, moveNo, moverOf, unsupported } from '../engine/move.ts';
 import { make, removeObj } from '../engine/object.ts';
-import { calm, mods, moved, touch } from '../engine/query.ts';
+import { calm, flag, mods, moved, named, touch } from '../engine/query.ts';
 import { lasting } from '../engine/setup.ts';
 import { G2, objCells, occ, on } from '../engine/space.ts';
 import { TAG, type Frame, type Obj, type Op, type RuleSpec, type Side, type Sq, type State, type Uid, type Unit } from '../engine/types.ts';
@@ -54,12 +55,17 @@ function follow(s: State, u: Unit): void {
   touch(s);
 }
 
-/** Has climbed onto the Colossus: they stand at its side on the board, 3" up. */
-const aloft = (u: Unit): boolean => !!u.x?.aloft;
-function unmount(u: Unit): void { const { aloft: _, ...x } = u.x ?? {}; u.x = x; }
+/** Has climbed onto the Colossus, and stands on its body (op `mount`). */
+const aloft = (s: State, u: Unit): boolean => (u.x?.on as { u: Uid } | undefined)?.u === colossus(s)?.id;
+/** 14101, 14126: how high they climb: 2", where the chest cavity at 3" is adjacent. */
+const UP = 2;
+/** The enemies whose melee distance the Climb leaves, but not the Colossus itself, to which they stay adjacent. */
+const provokes = (s: State, u: Unit, c: Unit): Uid[] => (u.acting && !flag(s, 'noProvoke', u.id) ? leavers(s, u, c.sq, c.z + UP).filter((i) => i !== c.id) : []);
 
 const s1 = (s: State, by: Uid, u: Uid): void => { const k = `${by}>${u}`; if (s.damage[k]) s.damage[k]--; };
 
+/** 14126, 14128: once it is up again, or before it is removed, whoever is on it is put on the ground, and falls. */
+const OFF: Op = { op: 'mount', who: "any(self, 1, fn('sd3Aloft', it))", off: true, if: "!fn('sd3Down')" };
 const animate: Op[] = [
   { op: 'custom', fn: 'sd3Wakes' },
   // 14124: permanently Cursed.
@@ -120,16 +126,18 @@ const SPECS: Record<string, RuleSpec> = {
     name: 'The Cursed Colossus',
     on: [
       { at: 'battleStart', do: [{ op: 'grant', to: 'heroes()', rule: `${COL}.glowing-rune-weakness`, until: 'adventure' }] },
-      ...(['moveStep', 'moveEnd', 'forcedEnd', 'teleported'] as const).map((at) => ({ at, who: 'any' as const, if: "fn('sd3Aloft', self)", do: [{ op: 'custom' as const, fn: 'sd3Dismount' }] })),
-      ...(['condGained', 'condEnded', 'actStart', 'moveEnd', 'forcedEnd', 'teleported', 'fell'] as const).map((at) => ({ at, who: 'any' as const, if: `self.key == '${COL}'`, do: [{ op: 'custom' as const, fn: 'sd3Perch' }] })),
-      { at: 'zeroAfter', who: 'any', if: `self.key == '${COL}'`, do: [{ op: 'custom', fn: 'sd3Spills' }, { op: 'custom', fn: 'sd3Perch' }] },
+      ...(['condGained', 'condEnded', 'actStart', 'moveStep', 'moveEnd', 'forcedEnd', 'teleported', 'fell'] as const).map((at) => ({ at, who: 'any' as const, if: `self.key == '${COL}'`, do: [{ op: 'custom' as const, fn: 'sd3Follow' }, OFF] })),
+      // 4.4.6: whoever is pushed off its body has no surface under them, and falls from there.
+      { at: 'forcedEnd', who: 'any', if: "fn('sd3Airborne', self)", do: [{ op: 'custom', fn: 'sd3Land' }] },
+      { at: 'zeroAfter', who: 'any', if: `self.key == '${COL}'`, do: [{ op: 'custom', fn: 'sd3Spills' }, OFF] },
     ],
   },
   [`${COL}.awaken-protocol`]: { name: 'Awaken Protocol', acts: [
-    // 1303: a Climb costs 2" for each 1" and asks for a STR Check: 2" up, from where the chest cavity at 3" is adjacent, is the 4" of one Move. 1395: a failure leaves them Prone.
-    { id: 'climb', name: 'Climb onto the Colossus', for: 'other', cost: { ap: 1 }, harmful: false, if: "self.hero && !self.prone && !self.immobilized && !fn('sd3Aloft', self) && fn('sd3Down')", do: [
-      // Whoever has a Climb Speed makes no Climb Check (7730).
-      { op: 'if', if: 'self.climbs', then: [{ op: 'custom', fn: 'sd3Mount' }], else: [{ op: 'check', who: 'self', ab: 'STR', against: 'terrain', pass: [{ op: 'custom', fn: 'sd3Mount' }], fail: [{ op: 'cond', to: 'self', c: 'prone' }] }] },
+    // 1303, 1393: a Climb is part of a Move, costs 2" for each 1", and asks for a STR Check. 1395: a failure leaves them Prone where they are.
+    { id: 'climb', name: 'Climb onto the Colossus', for: 'other', cost: { ap: 1 }, harmful: false, if: "self.hero && fn('sd3Down') && fn('sd3Climber', self)", do: [
+      { op: 'custom', fn: 'sd3Climb' },
+      { op: 'mount', who: 'self', on: 'tgt', h: UP, if: "n('climbed') && fn('sd3Down')" },
+      { op: 'cond', to: 'self', c: 'prone', if: "n('slipped')" },
     ] },
     { id: 'take', name: 'Take the Heartstone', for: 'other', cost: { ap: 2 }, interact: true, harmful: false, if: "self.contests && !scen('heart') && fn('sd3Aloft', self) && fn('sd3Down')", do: [
       { op: 'object', how: 'take', of: 'obj:heart', to: 'self' },
@@ -388,28 +396,41 @@ export default {
       const y = s.units[r.id];
       if (real(y)) drop(g, y, cellsOf(s.map.w, u.sq, u.sz), r.z);
     },
-    /** 14126: once it is up again, or before it is removed, whoever is on it is put on the ground and falls from 3". */
-    sd3Perch(g: G, f: Frame) {
-      const s = g.s, u = colossus(s);
-      if (!u || u.still) return g.pop();
-      if (on(u) && u.hp > 0) follow(s, u);
-      if (on(u) && down(u)) return g.pop();
-      const y = s.units.find((h) => real(h) && aloft(h));
-      if (!y) return g.pop();
-      unmount(y);
-      // They stand at its side already: the fall is from the height where they were.
-      g.push('fall', { u: y.id, sq: y.sq, z: 3, by: -1 });
-    },
-    /** 14101, 14126: up on the chest of the fallen Colossus. */
-    sd3Mount(g: G, f: Frame) {
-      const s = g.s, u = s.units[(f.v.c as Ctx).self];
-      u.x = { ...u.x, aloft: 1 };
-      touch(s);
-      g.emit('note', { u: u.id, k: 'text', text: `${u.name} climbs onto the fallen Colossus.` });
+    /** 14125: the Glowing Rune, and the Heartstone inside, go with it at every step. */
+    sd3Follow(g: G) {
+      const u = colossus(g.s);
+      if (u && !u.still && on(u) && u.hp > 0) follow(g.s, u);
       return g.pop();
     },
-    /** Whoever moves has left it. */
-    sd3Dismount(g: G, f: Frame) { unmount(g.s.units[(f.v.c as Ctx).self]); touch(g.s); return g.pop(); },
+    sd3Land(g: G, f: Frame) { const u = g.s.units[(f.v.c as Ctx).self]; g.pop(); g.push('fall', { u: u.id, sq: u.sq, z: u.z, by: (f.v.c as Ctx).by }); },
+    /** 4.4.8: the STR Check of the Climb, and then the Reflex Attacks of those whose melee distance it leaves (1303). */
+    sd3Climb(g: G, f: Frame) {
+      const s = g.s, u = s.units[(f.v.c as Ctx).self], c = colossus(s)!;
+      const done = (climbed: number, slipped: number): void => g.pop({ names: { climbed, slipped } });
+      switch (f.step) {
+        case 0:
+          f.step = 1;
+          // Whoever has a Climb Speed, or another rule that says so, makes no Check (7730).
+          if (!moverOf(s, u, 'walk', { act: 1 }).climbSure) { g.push('check', { u: u.id, ab: 'STR', kind: 'climb', why: 'Climb', ent: 'act.climb', against: 'climb', e: { n: UP } }); return; }
+          f.v.$ = { ok: true };
+          return;
+        case 1: {
+          if (!(take(f) as CheckResult).ok) return done(0, 1);
+          const who = provokes(s, u, c);
+          if (!who.length) return done(1, 0);
+          f.step = 2;
+          f.v.sid = openSrc(g, { k: 'move', by: u.id, ent: 'act.move', name: 'Climb', harmful: false, damaging: false, aff: [], tg: [] }).id;
+          g.push('window', { sid: f.v.sid, w: 'leave', mover: u.id, reactors: who, e: { mover: u.id } });
+          return;
+        }
+        default: {
+          take(f);
+          const src = s.srcs.find((x) => x.id === f.v.sid);
+          done(on(u) && u.hp > 0 && moveNo(s, u, 'walk', { act: 1 }) === null && !u.cond.some((x) => x.c === 'prone') ? 1 : 0, 0);
+          if (src) endSrc(g, src);
+        }
+      }
+    },
     /** 14105, 14126: before the defeated Colossus goes, the Heartstone lies on the ground, if nobody carries it. */
     sd3Spills(g: G) {
       const s = g.s, u = colossus(s)!, heart = thingOf(s, 'heart'), rune = thingOf(s, 'rune');
@@ -526,7 +547,16 @@ export default {
     sd3Down: (c: ECtx) => { const u = colossus(c.s); return u && !u.still && on(u) && down(u) ? 1 : 0; },
     /** 14125: on top of the statue, on its shoulders or its chest, which are 3" up. */
     sd3Atop: (c: ECtx, u: Uid) => { const x = c.s.units[u]; return x && colossus(c.s)?.still && x.z >= 3 && overlaps(c.s, x, statueCells(c.s)) ? 1 : 0; },
-    sd3Aloft: (c: ECtx, u: Uid) => (u >= 0 && aloft(c.s.units[u]) ? 1 : 0),
+    sd3Aloft: (c: ECtx, u: Uid) => (u >= 0 && aloft(c.s, c.s.units[u]) ? 1 : 0),
+    /** The Colossus is awake, and they stand on nothing. */
+    sd3Airborne: (c: ECtx, u: Uid) => { const x = c.s.units[u], b = colossus(c.s); return x && b && !b.still && real(x) && unsupported(c.s, x) ? 1 : 0; },
+    /** 4.4.8: can they Climb so high with one Move, and is there room? A Prone combatant cannot (1317). */
+    sd3Climber: (c: ECtx, u: Uid) => {
+      const s = c.s, x = s.units[u], b = colossus(s);
+      if (!x || !b || x.sz > 1 || aloft(s, x) || x.cond.some((k) => k.c === 'prone') || moveNo(s, x, 'walk', { act: 1 }) || named(s, 'noUse', x.id, 'move', { e: {} })) return 0;
+      const m = moverOf(s, x, 'walk', { act: 1 });
+      return !m.noClimb && m.speed >= UP * (m.climbCheap ? 2 : 4) && s.units.filter((y) => on(y) && aloft(s, y)).length < cellsOf(s.map.w, b.sq, b.sz).length ? 1 : 0;
+    },
     /** 14230: stands on the Dais. */
     sd3Dais: (c: ECtx, u: Uid) => { const x = c.s.units[u]; return x && on(x) && x.z >= 2 && overlaps(c.s, x, c.s.map.features.filter((f) => f.sem?.includes('dais')).flatMap((f) => f.cells)) ? 1 : 0; },
     sd3Fireproof: (c: ECtx, u: Uid) => (u >= 0 && mult(c.s, c.s.units[u], 'fire', null, -1).m < 1 ? 1 : 0),

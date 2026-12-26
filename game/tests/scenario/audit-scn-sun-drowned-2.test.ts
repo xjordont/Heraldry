@@ -4,6 +4,7 @@ import { load, scene, type Scene, type SceneOpts } from './kit.ts';
 import { C, table, type Table } from '../kit.ts';
 import { distHalf } from '../../src/engine/geom.ts';
 import { ctx } from '../../src/engine/flow.ts';
+import { placeAt } from '../../src/engine/place.ts';
 import { engaged } from '../../src/engine/space.ts';
 import type { Op } from '../../src/engine/types.ts';
 import { primaryNow } from '../../src/monsters/index.ts';
@@ -325,5 +326,155 @@ describe('audit: the Hoard', () => {
       expect(Math.min(...kind(t, 'chest').map((o) => distHalf(w, o.sq, 1, at('g2'), 1)))).toBeLessThanOrEqual(6);
       for (const g of t.s.groups.filter((x) => x.x?.rnd)) expect(g.awake).toBe(false);
     }
+  });
+});
+
+describe('closing audit: the Terror Aura', () => {
+  it('closer mon.tomb-herald.terror-aura (13992, 2.7.3): an Aura stops at Blocking Terrain, for whoever enters and for whoever starts there', () => {
+    const start = herald(['G#A', '.#.', '.#.', '.#.', '.#.'], { A: plain });
+    start.dice().start('A');
+    expect(has(start, 'A', 'frightened')).toBe(false);
+    const enter = herald(['G#..A.', '.#....', '.#....', '.#....', '.#....'], { A: plain });
+    enter.start('A').dice().move(3, 0);
+    expect(has(enter, 'A', 'frightened')).toBe(false);
+  });
+  it('closer mon.tomb-herald.terror-aura (13992): starting in it is one Check, and moving about inside is none', () => {
+    const t = herald(['G..A....', '........'], { A: plain });
+    t.dice([20, 20, 'Check']).start('A');
+    expect(t.left).toBe(0);
+    t.dice().move(2, 0).move(2, 1);
+    expect([has(t, 'A', 'frightened'), t.left]).toEqual([false, 0]);
+  });
+  it('closer mon.tomb-herald.terror-aura (13992): the Herald coming closer is not an enemy entering, nor is a fallen Herald an Aura', () => {
+    const t = herald(['G.....A', '.......'], { A: plain });
+    t.dice();
+    run(t, 'G', [{ op: 'move', who: 'self', d: 4, toward: '$x', must: true, straight: true }], { x: t.id('A') });
+    expect([distHalf(7, t.u('G').sq, 1, t.u('A').sq, 1) <= 6, has(t, 'A', 'frightened')]).toEqual([true, false]);
+    const dead = herald(['G.....A', '.......'], { A: plain });
+    run(dead, 'A', [{ op: 'lose', to: '$x', roll: '999', sure: true }], { x: dead.id('G') });
+    dead.start('A').dice().move(2, 0);
+    expect(has(dead, 'A', 'frightened')).toBe(false);
+  });
+  it('closer mon.tomb-herald.terror-aura (13992, 9725): another Monster with a Terror Aura keeps its own beside the Herald', () => {
+    const t = table({ rows: ['X.AG', '....', '....'], who: { G: { m: H }, X: { m: 'mon.demon' }, A: plain } } as never);
+    t.dice([20, 20, 'Terror Aura'], [20, 20, 'Terror Aura']).start('A');
+    expect(t.left).toBe(0);
+  });
+});
+
+describe('closing audit: Pressure Plates', () => {
+  const at = (dy: number, o: SceneOpts = {}): { t: Scene; p: { id: number; sq: number }; w: number; id: string } => {
+    const t = tomb({ size: 2, seed: 3, ...o }), p = kind(t, 'trap')[0], w = t.s.map.w;
+    t.put('A2', t.s.map.zones.A[0]).put('A1', p.sq + dy * w);
+    return { t, p, w, id: `interact:${p.id}:${PLATE}#act.disarm` };
+  };
+  it('closer scn.sun-drowned-3.ancient-hazards (14005): neither a Hireling nor a Companion sets it off, and it waits for the first Hero', () => {
+    const { t, p, w } = at(2);
+    t.set((s) => { s.units[t.id('A1')].kind = 'hireling'; });
+    t.start('A1').dice().move(p.sq % w, (p.sq / w | 0) + 1).end();
+    expect(!!t.s.objs[p.id].gone).toBe(false);
+    t.free().put('A1', p.sq + 3 * w).put('A2', p.sq + 2 * w).start('A2').set((s) => { s.units[t.id('A2')].ab = [0, 0, 0, 0]; });
+    t.dice([20, 20, 'Check']).move(p.sq % w, (p.sq / w | 0) - 1);
+    expect([!!t.s.objs[p.id].gone, t.left]).toEqual([true, 0]);
+  });
+  it('closer scn.sun-drowned-3.ancient-hazards (14005): the Interact needs LOS, and costs 1 AP', () => {
+    const { t, p, w, id } = at(2);
+    t.start('A1');
+    expect(t.no(id)).toBeNull();
+    t.set((s) => { s.units[t.id('A1')].ap = 0; });
+    expect(t.no(id)).toMatch(/AP/);
+    // A wall is raised between the two, three squares wide.
+    const u = at(2);
+    run(u.t, 'A1', [-1, 0, 1].map((d): Op => ({ op: 'terrain', at: `$w${d + 1}`, shape: { rect: [1, 1] }, type: 3, h: 6 })), Object.fromEntries([-1, 0, 1].map((d) => [`w${d + 1}`, placeAt(u.p.sq + w + d)])));
+    u.t.start('A1');
+    expect(u.t.no(id)).not.toBeNull();
+  });
+  it('closer scn.sun-drowned-3.ancient-hazards (14005, 4658): a 10-foot Pole sets it off, and spares the Hero', () => {
+    const { t, p } = at(4), hp = t.u('A1').hp;
+    t.dice();
+    run(t, 'A1', [{ op: 'spring', at: `$x`, r: 2 }], { x: t.id('A1') });
+    expect(!!t.s.objs[p.id].gone).toBe(false);
+    t.put('A1', p.sq + 2 * t.s.map.w);
+    run(t, 'A1', [{ op: 'spring', at: `$x`, r: 2 }], { x: t.id('A1') });
+    expect([!!t.s.objs[p.id].gone, t.u('A1').hp, t.u('A1').cond.length]).toEqual([true, hp, 0]);
+  });
+  it('closer scn.sun-drowned-3.ancient-hazards (14005): 1, 2, or 3 plates from one roll, all on the board before a Hero is', () => {
+    const seen = new Set<number>();
+    for (let seed = 1; seed <= 12; seed++) {
+      const t = tomb({ size: 1, mode: 'pvpve', seed }), l = t.laid, n = kind(t, 'trap').length;
+      seen.add(n);
+      const why = l.map((e) => { const x = e as unknown as { t: string; how?: string; name?: string; why?: string }; return x.t === 'roll' && x.why === 'Pressure Plates' ? 'roll' : x.t === 'place' && x.how === 'deploy' ? 'hero' : x.name === 'Pressure Plate' ? 'plate' : ''; }).filter(Boolean);
+      expect(why.filter((x) => x === 'roll')).toHaveLength(1);
+      expect(why.indexOf('hero')).toBeGreaterThan(why.lastIndexOf('plate'));
+    }
+    expect([...seen].sort()).toEqual([1, 2, 3]);
+  });
+});
+
+describe('closing audit: the Burrow marker', () => {
+  /** A stands beside the marker. */
+  const beside = (who: Record<string, unknown> = { A: { hero: 'hero.basic.ironscar' } }): Table => {
+    const t = field(big('.A......'), who);
+    sink(t);
+    return t.set((s) => { s.units[t.id('A')].sq = t.u('W').sq + 1; });
+  };
+  it('closer mon.great-sandwyrm.burrow-and-emerge (14053, 1475): nobody Engages the marker, walking away provokes nothing, and it can still be struck', () => {
+    const t = beside(), hp = t.u('W').hp;
+    expect([engaged(t.s, t.u('A')), engaged(t.s, t.u('W'))]).toEqual([false, false]);
+    t.start('A');
+    expect(t.no('attack:0', 'W')).toBeNull();
+    t.act('attack:0', 'W');
+    expect(t.u('W').hp).toBeLessThan(hp);
+    const n = t.u('A').hp;
+    t.move(6, 1);
+    expect(t.u('A').hp).toBe(n);
+  });
+  it('closer mon.great-sandwyrm.burrow-and-emerge (14053, 1475): once they emerge beside a Hero, the two are Engaged again', () => {
+    const t = beside({ A: tough() });
+    t.start('W');
+    if (under(t)) throw new Error('still under');
+    expect([t.u('W').sz, t.u('A').hp < 90, t.u('A').sq === t.u('W').sq]).toEqual([3, true, false]);
+    // The Recharge was spent by the dive, so whether they go under again is the die's: either way the two rules agree.
+    expect(engaged(t.s, t.u('A'))).toBe(distHalf(t.s.map.w, t.u('W').sq, 3, t.u('A').sq, 1) <= 3 && !under(t));
+  });
+  it('closer mon.great-sandwyrm.burrow-and-emerge (14053, 1475): another Monster beside the same Hero still Engages them', () => {
+    const t = field(big('.A......').map((r, i) => (i === 0 ? r.replace(/\.$/, 'X') : r)), { A: plain, X: { m: 'mon.dire-wolf' } });
+    sink(t);
+    t.set((s) => { s.units[t.id('A')].sq = t.u('W').sq + 1; s.units[t.id('X')].sq = t.u('W').sq + 2; });
+    expect([engaged(t.s, t.u('A')), engaged(t.s, t.u('X')), engaged(t.s, t.u('W'))]).toEqual([true, true, false]);
+  });
+});
+
+describe('closing audit: Swallow Whole', () => {
+  const near = (who: Record<string, unknown> = {}): Table => field(big('A...'), { A: { plain: [0, 0, 0, 0], hp: 1, ...who } });
+  it('closer mon.great-sandwyrm.swallow-whole (14054): a Hero whom something keeps at 1 HP is not swallowed, and carries no -2', () => {
+    const t = near();
+    run(t, 'A', [{ op: 'grant', to: 'self', until: 'adventure', rule: { name: 'Ward', on: [{ at: 'zeroBefore', do: [{ op: 'survive', to: 'self', hp: 1 }] }] } }]);
+    t.dice([2, 1, 'which attack'], [12, 5, 'Titanic Maw']).start('W');
+    expect([t.u('A').at, t.u('A').hp, t.u('A').x?.injuryMod, t.u('A').x?.maw]).toEqual(['in', 1, undefined, undefined]);
+  });
+  it('closer mon.great-sandwyrm.swallow-whole (14054, 1843): 18 at -2 is 16: back to 1 HP inside, and 1 AP with a STR or a DEX Check gets them out, Prone beside the Sandwyrm', () => {
+    const t = near();
+    t.dice([2, 1, 'which attack'], [12, 5, 'Titanic Maw'], [20, 18, 'Injuries']).start('W').end();
+    expect([t.u('A').at, t.u('A').hp]).toEqual(['swallowed', 1]);
+    t.free().start('A');
+    const ap = t.u('A').ap;
+    t.set((x) => { x.units[t.id('A')].ab = [30, 30, 0, 0]; }).act('ability:core.swallowed#act.escape');
+    expect([t.u('A').at, has(t, 'A', 'prone'), ap - t.u('A').ap]).toEqual(['in', true, 1]);
+    expect(distHalf(t.s.map.w, t.u('W').sq, 3, t.u('A').sq, 1)).toBeLessThanOrEqual(3);
+  });
+  it('closer mon.great-sandwyrm.swallow-whole (14054, 1778): a third Wound is death without a roll, and nobody is swallowed', () => {
+    const t = near();
+    t.set((s) => { s.units[t.id('A')].wounds = 2; });
+    t.dice([2, 1, 'which attack'], [12, 5, 'Titanic Maw']).start('W');
+    expect([t.u('A').at, t.left]).toEqual(['dead', 0]);
+  });
+  it('closer mon.great-sandwyrm.swallow-whole (14054): the Maw\'s -2 is gone from the next Injuries Roll of the same Hero', () => {
+    const t = near();
+    t.dice([2, 1, 'which attack'], [12, 5, 'Titanic Maw'], [20, 18, 'Injuries']).start('W').end();
+    run(t.free(), 'A', [{ op: 'lose', to: '$x', roll: '999', sure: true }], { x: t.id('W') });
+    t.dice([20, 12, 'Injuries']);
+    run(t, 'A', [{ op: 'lose', to: 'self', roll: '999', sure: true }]);
+    expect(t.evs('injury').map((e) => (e as unknown as { n: number }).n)).toEqual([16, 12]);
   });
 });

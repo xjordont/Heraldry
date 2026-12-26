@@ -126,21 +126,21 @@ describe('the Colossus, inert and awake', () => {
   it('mon.cursed-colossus.awaken-protocol (14128): a failed Climb leaves them Prone and on the ground', () => {
     const t = fallen();
     t.dice([20, 1]).start('A1').act(climb(t));
-    expect([conds(t, 'A1'), t.u('A1').x?.aloft]).toEqual([['prone'], undefined]);
+    expect([conds(t, 'A1'), t.u('A1').x?.on]).toEqual([['prone'], undefined]);
   });
-  it('mon.cursed-colossus.awaken-protocol (14128): when it is no longer Prone, those on it fall 3"', () => {
+  it('mon.cursed-colossus.awaken-protocol (14128): when it is no longer Prone, those on it fall', () => {
     const t = fallen();
     t.dice([20, 20]).start('A1').act(climb(t)).end().free();
     const before = t.u('A1').hp;
     t.ops('', [{ op: 'uncond', to: '$x', c: 'prone' }], { x: t.u('colossus').id });
-    expect([t.u('A1').x?.aloft, t.u('A1').hp < before || conds(t, 'A1').includes('prone')]).toEqual([undefined, true]);
+    expect([t.u('A1').x?.on, t.u('A1').hp < before || conds(t, 'A1').includes('prone')]).toEqual([undefined, true]);
   });
   it('mon.cursed-colossus.awaken-protocol (14128): defeated, it drops whoever is on it, and the Heartstone lies on the ground, at 2 AP', () => {
     const t = fallen();
     t.dice([20, 20]).start('A1').act(climb(t)).end().free();
     t.hurt('colossus', 'A2', 999);
     expect(t.u('colossus').at).toBe('dead');
-    expect(t.u('A1').x?.aloft).toBeUndefined();
+    expect(t.u('A1').x?.on).toBeUndefined();
     const heart = t.obj('heart');
     t.use('A2', 'heart');
     expect([t.u('A2').ap, t.u('A2').carry]).toEqual([1, [heart.id]]);
@@ -188,9 +188,9 @@ describe('the Colossus, inert and awake', () => {
   it('mon.cursed-colossus.glowing-rune-weakness (14125): from on top of it the AV counts for nothing, from the ground beside it it does', () => {
     const go = (onIt: boolean): number => {
       const t = fallen();
-      if (onIt) t.set((s) => { s.units[t.id('A1')].x = { aloft: 1 }; });
       // West of it, and away from the marker.
       t.set((s) => { s.units[t.id('A1')].sq = t.u('colossus').sq - 1 + 2 * s.map.w; });
+      if (onIt) t.ops('A1', [{ op: 'mount', who: 'self', on: '$c', h: 2 }], { c: t.id('colossus') });
       // Advantage against whoever is Prone: two dice.
       t.dice([10, 5], [10, 5]).start('A1').act('attack:0', 'colossus');
       return (t.evs('av').at(-1) as unknown as { used: number }).used;

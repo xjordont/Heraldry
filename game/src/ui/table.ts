@@ -45,6 +45,10 @@ export class Table {
   readonly voice = signal<Voice | null>(null);
   readonly inset = signal({ top: 0, right: 0, bottom: 0, left: 0 });
   readonly replaying = signal(false);
+  /** None of the player's Heroes stands on the battlefield, or can still come onto it, and yet the battle goes on. */
+  readonly out = computed(() => { const s = this.stage.shown.value; return s.phase !== 'setup' && !s.over && s.round > 0 && s.units.some((u) => u.side === 0 && u.kind === 'hero') && !s.units.some((u) => u.side === 0 && u.kind === 'hero' && u.hp > 0 && ['in', 'reserve', 'swallowed', 'banished'].includes(u.at)); });
+  /** The player wants to see only how it ends. */
+  #rush = false;
   /** Squares under the keyboard's cursor and the mouse. */
   readonly cursor = signal<Sq>(-1);
   readonly hover = signal<Sq>(-1);
@@ -69,7 +73,7 @@ export class Table {
     this.#log = had ? had.#log : new Log({ name: (e) => nameOf(e), backlash, tells }); this.#seen = had ? had.#seen : new Set(); this.#marks = had ? had.#marks : new Map();
     if (had) { this.orders.value = had.orders.peek(); this.hurt.value = had.hurt.peek(); }
     this.stage = new Stage(had && s.queue.peek().length ? had.stage.shown.peek() : s.view.peek(), {
-      speed: () => settings.peek().speed,
+      speed: () => (this.#rush && this.out.peek() ? 'instant' : settings.peek().speed),
       told: (e, v) => { if (this.#log.add(e, v)) this.lines.value = this.#log.lines; this.#follow(e, v); soundOf(e); },
       board: () => this.board,
     });
@@ -133,7 +137,10 @@ export class Table {
     this.#rest = rest;
     if (this.s.submit(d) === null) batch(() => { this.play.clear(); this.play.ask.value = null; });
   }
+  /** Goes on at once to the end of a battle that the player's Heroes have no more part in. Should one of them stand again, it stops there. */
+  toEnd(): void { this.#rush = true; this.stage.skip(); const a = this.play.ask.peek(); if (a) void this.#arrive(a); }
   async #arrive(a: Ask | null): Promise<void> {
+    if (this.#rush) { if (!this.out.peek()) this.#rush = false; else if (a && this.s.submit(this.s.q.fallback(a)) === null) { batch(() => { this.play.clear(); this.play.ask.value = null; }); return; } }
     if (a && this.#rest) { const d = this.s.view.peek().phase === 'setup' ? this.s.q.suggest?.(a) : null; if (d && this.s.submit(d) === null) return; this.#rest = false; }
     if (a?.point === 'react' || a?.point === 'luck') {
       const o = this.ordersOf(a.u), q = this.s.q;

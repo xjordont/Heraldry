@@ -17,8 +17,12 @@ export default {
     ] }] },
     // 13986.
     [`${H}.slam-of-ages`]: onHit([{ op: 'check', who: 'tgt', ab: 'STR', against: 'weakened', fail: [{ op: 'cond', to: 'tgt', c: 'weakened' }] }], `${H}.slam-of-ages`),
-    // 13992: entering the Aura as well. The universal rule (7768) has the start of an activation alone.
-    [`${H}.terror-aura`]: { name: 'Terror Aura: entering', aura: [{ r: 3, who: 'enemy', area: true, on: [{ at: 'enters', if: '!it.monster', do: [{ op: 'check', who: 'it', ab: 'SPI', against: 'frightened', fail: [{ op: 'cond', to: 'it', c: 'frightened' }] }] }] }] },
+    // 13992: "entering or starting an activation in the Aura", which stops at Blocking Terrain (2.7.3). The universal rule (7768) has the start alone, and
+    // measures "within the listed range" through walls: the Herald's own is silenced, and both moments stand here.
+    [`${H}.terror-aura`]: { name: 'Terror Aura of the Herald', aura: [
+      { r: 3, who: 'enemy', area: true, on: (['enters', 'actStart'] as const).map((at) => ({ at, if: '!it.monster', do: [{ op: 'check', who: 'it', ab: 'SPI', against: 'frightened', fail: [{ op: 'cond', to: 'it', c: 'frightened' }] }] })) },
+      { r: 3, who: 'enemy', mods: [{ q: 'unaffected', if: "atk.ent == 'sa.terror-aura' && same(by, own)" }], name: 'Terror Aura of the Herald: its measure' },
+    ] },
     // 14049.
     [`${W}.bursting-slam`]: onHit([{ op: 'check', who: 'tgt', ab: 'STR', against: 'move', fail: [{ op: 'push', to: 'tgt', d: 2 }] }], `${W}.bursting-slam`),
   },

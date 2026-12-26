@@ -132,6 +132,30 @@ function passage(s: State, q: Sq): Sq[] | null {
   }
   return null;
 }
+/** 11543: a tunnel section 4" long from q, with its two sides: rock that stands there, or bare ground for a wall. It runs from west to east or from north to south. */
+interface Tunnel { cells: Sq[]; walls: Sq[]; down: boolean }
+function tunnel(s: State, q: Sq, across: number, down: boolean, strict: boolean): Tunnel | null {
+  const [x, y] = xy(s, q), w = s.map.w, at = (i: number, j: number): Sq => { const a = x + (down ? j : i), b = y + (down ? i : j); return inside(s, a, b) ? b * w + a : -1; };
+  const long = [0, 1, 2, 3], cells: Sq[] = [], walls: Sq[] = [];
+  for (let j = 0; j < across; j++) for (const i of long) { const c = at(i, j); if (c < 0 || !bare(s, c)) return null; cells.push(c); }
+  for (const j of [-1, across]) for (const i of long) { const c = at(i, j); if (c < 0) return null; if (bare(s, c)) walls.push(c); else if (strict || G2(s).type[c] !== T_BLOCKING) return null; }
+  const ends = [at(-1, 0), at(4, 0)];
+  if (ends.some((c) => c < 0 || !bare(s, c))) return null;
+  if (strict) return { cells, walls, down };
+  // The new walls may cut nothing off.
+  const g = G2(s), seen = new Set<Sq>([ends[0]]), todo = [ends[0]], ok = (c: Sq): boolean => g.type[c] <= 1, reach = (shut: readonly Sq[]): number => {
+    seen.clear(); seen.add(ends[0]); todo.length = 0; todo.push(ends[0]);
+    for (let c = todo.pop(); c !== undefined; c = todo.pop()) { const [a, b] = xy(s, c); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const n = (b + dy) * w + a + dx; if (inside(s, a + dx, b + dy) && ok(n) && !shut.includes(n) && !seen.has(n)) { seen.add(n); todo.push(n); } } }
+    return seen.size;
+  };
+  return reach([]) - reach(walls) === walls.length ? { cells, walls, down } : null;
+}
+const plainTunnel = (s: State, q: Sq): Tunnel | null => tunnel(s, q, 2, false, true);
+/** Where no broad section fits in the open: along the rock, from north to south, or one square broad. */
+const anyTunnel = (s: State, q: Sq): Tunnel | null => { for (const across of [2, 1]) for (const down of [false, true]) { const l = tunnel(s, q, across, down, false); if (l) return l; } return null; };
+const squares = (s: State): Sq[] => Array.from({ length: s.map.w * s.map.h }, (_, i) => i);
+/** Which end of the section this square lies beyond: -1, 1, or 0 for neither. */
+const beyond = (s: State, l: readonly Sq[], q: Sq): number => { const k = scen(s).floodDown ? 1 : 0, v = l.map((c) => xy(s, c)[k]), x = xy(s, q)[k]; return x < Math.min(...v) ? -1 : x > Math.max(...v) ? 1 : 0; };
 /** R-231: the nearest Dangerous Terrain, else Deep Water outside the section, else the nearest battlefield edge. */
 function hazard(s: State, u: Unit): Sq {
   const g = G2(s), w = s.map.w, sec = zoneCells(s, 'flood'), all = Array.from({ length: w * s.map.h }, (_, i) => i);
@@ -363,6 +387,10 @@ const OPS: ScenarioFile['ops'] = {
     g.drop();
     // Who has no AP cannot wrench free, and is not held: "an AP-using non-Monster combatant".
     if (scen(s).lodeCore || u.kind === 'thing' || u.at !== 'in' || u.hp <= 0 || (u.kind !== 'monster' && u.apMax <= 0)) return;
+    // A web or a grip is not the field: 1 AP does not wrench them out of that. The field waits for its end.
+    const other = u.cond.some((c) => c.c === 'immobilized' && c.ent !== LODE);
+    if (other) (u.x ??= {}).lodeWait = 1; else delete u.x?.lodeWait;
+    if (other) return;
     run(g, u.id, `${LODE}#on.0.do.${u.kind === 'monster' ? 1 : 0}.then`);
   },
   core(g) { const s = g.s; g.drop(); scen(s).lodeCore = 1; const l = (scen(s).held ?? []) as number[]; for (const i of l) { const u = s.units[i]; u.cond = u.cond.filter((c) => c.c !== 'immobilized' || c.ent !== LODE); u.rules = u.rules.filter((r) => r.r !== FX('lodged')); } touch(s); },
@@ -372,14 +400,13 @@ const OPS: ScenarioFile['ops'] = {
     const s = g.s, u = s.units[ctxOf(f).self], t = step(ctxOf(f) as never)!, l = zoneCells(s, 'flood');
     g.drop();
     // Only who comes in by one end and goes out by the other has navigated it.
-    const xs = l.map((q) => q % s.map.w), x = t[0] % s.map.w;
-    (u.x ??= {}).tun = x < Math.min(...xs) ? -1 : x > Math.max(...xs) ? 1 : 0;
+    (u.x ??= {}).tun = beyond(s, l, t[0]);
     run(g, u.id, `${FLOOD}#on.0.do`);
   },
   tunOut(g, f) {
     const s = g.s, u = s.units[ctxOf(f).self], t = step(ctxOf(f) as never)!, l = zoneCells(s, 'flood');
     g.drop();
-    const xs = l.map((q) => q % s.map.w), x = t[1] % s.map.w, side = x < Math.min(...xs) ? -1 : x > Math.max(...xs) ? 1 : 0, from = u.x?.tun as number | undefined;
+    const side = beyond(s, l, t[1]), from = u.x?.tun as number | undefined;
     if (from === undefined) return;
     delete u.x!.tun;
     if (side && from && side !== from && !((scen(s).floodFail ?? []) as number[]).includes(u.side)) run(g, u.id, `${FLOOD}#on.1.do`);
@@ -414,6 +441,8 @@ const OPS: ScenarioFile['ops'] = {
     g.drop();
     if (scen(s).emberWoke) return;
     scen(s).emberWoke = 1;
+    // An Explosion that is nobody's doing wakes them without a Primary Target.
+    if (who < 0) { g.push('prog', { c: ctx({ ent: EMBER }), ps: [{ p: `${EMBER}#on.1.do`, i: 0 }] }); return; }
     g.push('prog', { c: ctx({ self: who, tgt: who, by: who, own: who, ent: EMBER }), ps: [{ p: `${EMBER}#on.0.do`, i: 0 }] });
   },
   /** What was laid before the battle has not happened in it. */
@@ -476,6 +505,14 @@ const OPS: ScenarioFile['ops'] = {
 
 /** The names under which stone or earth is laid, broken, or brought down on the battlefield. */
 const EARTH = /collaps|rubble|rock|stone|chasm|passage|cave-?in|debris/i;
+/** The terrain pieces of the maps that are stone or earth. */
+const STONY = /cave-wall|rock|rubble|stone|collapsed|stalagmite|ledge|obsidian/i;
+/** 11540: stone or earth terrain that was laid, broken, or brought down within 6" of the formation after the moment `after` (ids only grow). */
+const stirred = (s: State, after: number): boolean => {
+  const o = objOf(s, 'formation');
+  return !!o && s.patches.some((p) => p.id > after && within(s, p.cells, objCells(o), 6) && (EARTH.test(p.name ?? '')
+    || (p.type !== undefined && p.zone === undefined && p.cells.some((q) => { const f = s.map.features[s.map.feat[q]]; return !!f && f.type > 0 && STONY.test([f.name, ...(f.sem ?? [])].join(' ')); }))));
+};
 const eq = (c: ECtx, u: Uid): Unit => c.s.units[u];
 const FNS: ScenarioFile['fns'] = {
   /** Is this body part of the object with this key? */
@@ -495,14 +532,19 @@ const FNS: ScenarioFile['fns'] = {
   umPlatform: (c: ECtx) => ((c.e?.cells ?? []) as Sq[]).some((q) => zoneCells(c.s, 'platform').includes(q)) ? 1 : 0,
   /** 11479: was it resolved within 6" of the chasm? Without squares of its own it is where they stand. */
   umEcho: (c: ECtx) => { const o = objOf(c.s, 'chasm'), l = (c.e?.cells ?? []) as Sq[]; return o && c.self >= 0 && within(c.s, l.length ? l : [eq(c, c.self).sq], objCells(o), 6) ? 1 : 0; },
-  umStone: (c: ECtx) => { const o = objOf(c.s, 'formation'), l = (c.e?.cells ?? []) as Sq[]; return o && c.self >= 0 && within(c.s, l.length ? l : [eq(c, c.self).sq], objCells(o), 6) ? 1 : 0; },
+  umStone: (c: ECtx) => { const o = objOf(c.s, 'formation'), l = (c.e?.cells ?? []) as Sq[]; return o && within(c.s, l.length || c.self < 0 ? l : [eq(c, c.self).sq], objCells(o), 6) ? 1 : 0; },
   /** Are all the others of the Guardians down? */
   umGuardiansDown: (c: ECtx, a: Uid) => { const g = c.s.groups[eq(c, a).group - 1]; return g && g.units.every((i) => i === a || c.s.units[i].at !== 'in' || c.s.units[i].hp <= 0) ? 1 : 0; },
   umBlowSide: (c: ECtx) => blowSide(c.s, c.by),
+  /** 11531: they have come beside the Lodestone, and were not beside it before. */
+  umComes: (c: ECtx) => { const o = objOf(c.s, 'lodestone'), u = eq(c, c.self), t = (c.e?.trail ?? []) as Sq[]; return o && !(t.length > 1 && foot(c.s, u, t[0]).some((q) => distHalf(c.s.map.w, q, 1, o.sq, 1) <= 3)) ? 1 : 0; },
+  umWaits: (c: ECtx) => Number(eq(c, c.self).x?.lodeWait ?? 0),
   /** 11530: an Aura does not pass Blocking Terrain (2.7.3). */
   umField: (c: ECtx, a: Uid) => { const o = objOf(c.s, 'lodestone'); return o && cells(c.s, eq(c, a)).some((q) => areaReaches(G2(c.s), o.sq, q)) ? 1 : 0; },
   /** 11540: stone or earth that has changed within 6" of the formation since it was last looked at. */
-  umQuake: (c: ECtx) => { const o = objOf(c.s, 'formation'); return o && !scen(c.s).emberWoke && c.s.patches.some((p) => p.id > Number(scen(c.s).emberSeen ?? 0) && EARTH.test(p.name ?? '') && within(c.s, p.cells, objCells(o), 6)) ? 1 : 0; },
+  umQuake: (c: ECtx) => (!scen(c.s).emberWoke && stirred(c.s, Number(scen(c.s).emberSeen ?? 0)) ? 1 : 0),
+  /** The same, while this very Source ran: whoever used it is the one who disturbed them. */
+  umBroke: (c: ECtx) => (c.self >= 0 && c.src && stirred(c.s, Math.max(c.src.id, Number(scen(c.s).emberSeen ?? 0))) ? 1 : 0),
   /** 11515: a necrotic or Darkness Power. */
   umShadow: (c: ECtx) => {
     const p = String(c.e?.kind ?? ''), text = p ? JSON.stringify(D.power(p) ?? '') : '';
@@ -678,11 +720,11 @@ const specs: Record<string, RuleSpec> = {
     name: 'Knowledge of Shadow Magic',
     on: [{ at: 'castDeclared', once: 'next', if: "self.hero && fn('umShadow')", do: [{ op: 'choose', title: 'Knowledge of Shadow Magic', opts: [
       { label: 'An additional 1d4 damage', do: [{ op: 'grant', to: 'self', until: 'source', rule: FX('shadow-bite') }] },
-      { label: 'It lasts until the end of the next round', do: [{ op: 'grant', to: 'self', until: 'adventure', rule: FX('shadow-long') }] },
+      { label: 'It lasts until the end of the next round', do: [{ op: 'grant', to: 'self', until: 'source', rule: FX('shadow-long') }] },
     ] }] }],
   },
   [FX('shadow-bite')]: { name: 'Shadow Magic', mods: [{ q: 'dmg', v: '1d4', once: 'source', if: 'atk.power' }] },
-  [FX('shadow-long')]: { name: 'Lingering Shadow', on: [{ at: 'castDone', once: 'next', do: [custom('linger')] }, { at: 'castFailed', once: 'next', do: [{ op: 'revoke', to: 'self', rule: FX('shadow-long') }] }] },
+  [FX('shadow-long')]: { name: 'Lingering Shadow', on: [{ at: 'castDone', once: 'next', do: [custom('linger')] }] }, // It ends with that Power. A Sorcery works although its Check fails, and then castDone comes all the same.
   [GUANO]: {
     name: 'Unstable Guano Platform',
     on: [
@@ -713,9 +755,11 @@ const specs: Record<string, RuleSpec> = {
     name: 'Lodestone',
     on: [
       { at: 'roundStart', who: 'any', within: 4, if: "!scen('lodeCore') && !self.thing && fn('umField', self)", do: [{ op: 'pull', to: 'self', d: 1, from: 'obj' }, { op: 'if', if: "nearObj(self, 'lodestone', 1.5)", then: [custom('hold')] }] },
-      { at: 'moveStep', who: 'any', within: 1.5, if: "!scen('lodeCore') && !self.immobilized", do: [custom('hold')] },
-      { at: 'forcedEnd', who: 'any', within: 1.5, if: "!scen('lodeCore') && !self.immobilized", do: [custom('hold')] },
-      { at: 'teleported', who: 'any', within: 1.5, if: "!scen('lodeCore') && !self.immobilized", do: [custom('hold')] },
+      { at: 'moveStep', who: 'any', within: 1.5, if: "!scen('lodeCore') && fn('umComes')", do: [custom('hold')] },
+      { at: 'forcedEnd', who: 'any', within: 1.5, if: "!scen('lodeCore') && fn('umComes')", do: [custom('hold')] },
+      { at: 'teleported', who: 'any', within: 1.5, if: "!scen('lodeCore') && fn('umComes')", do: [custom('hold')] },
+      // Another Source held them when they came: once that is over, the field takes hold.
+      { at: 'condEnded', who: 'any', within: 1.5, if: "cname == 'immobilized' && !scen('lodeCore') && fn('umWaits')", do: [custom('hold')] },
     ],
     acts: [{ id: 'pry', name: 'Pry loose the magnetic core', cost: { ap: 2 }, interact: true, harmful: false, if: 'self.hero && self.contests', do: [{ op: 'check', who: 'self', ab: 'STR', pass: [
       custom('core'),
@@ -739,6 +783,7 @@ const specs: Record<string, RuleSpec> = {
       { at: 'battleStart', if: '0', do: [{ op: 'wake', who: `group:${EMBER}` }] },
       { at: 'battleStart', do: [custom('emberSeen')] },
       { at: 'resolved', who: 'any', if: "(atk.tag('explosion') || atk.tag('stone') || atk.tag('tremor')) && fn('umStone')", do: [custom('disturb')] },
+      { at: 'resolved', who: 'any', if: "fn('umBroke')", do: [custom('disturb')] },
       // A collapse that is nobody's doing, such as the scenario's own Quake: seen at the next of these moments. Nobody becomes their target.
       ...(['resolved', 'roundEnd', 'roundStart', 'monsterPhaseStart', 'monsterPhaseEnd', 'actStart', 'actEnd'] as const).map((at) => ({ at, ...(at.startsWith('act') || at === 'resolved' ? { who: 'any' as const } : {}), if: "fn('umQuake')", do: [custom('quake')] })),
       { at: 'zeroAfter', who: 'any', if: `it.inGroup('${EMBER}') && fn('umGuardiansDown', it) && fn('umBlowSide') >= 0`, do: [{ op: 'party', side: "fn('umBlowSide')", do: [claim(EMBER, coins(5))] }] },
@@ -855,13 +900,14 @@ const secondaries: SecondaryDef[] = [
     { key: 'guardians', what: 'the Guardians', spot: { max: [['formation', 1]] }, group: { name: EMBER, awake: false, units: [{ m: 'mon.troglodyte', n: 'apl <= 2' }, { m: 'mon.troglodyte', n: '2 * (apl >= 3 && apl <= 4)' }, { m: 'mon.vault-ooze', n: 'apl >= 5' }] } }],
     goals: (j) => (!j.s.scen.emberWoke ? j.s.objs.filter((o) => o.key === 'formation').map((o) => ({ k: 'use' as const, obj: o.id, worth: j.coin }))
       : j.s.units.filter((u) => u.at === 'in' && u.kind === 'monster' && j.s.groups[u.group - 1]?.x?.sec === EMBER).map((u) => ({ k: 'kill' as const, u: u.id, worth: 5 * j.coin }))) },
-  { id: FLOOD, rules: [FLOOD], place: [{ key: 'section', what: 'the flooded tunnel', spot: { test: (s, q) => { const l = block(s, q - s.map.w, 4, 4), x = q % s.map.w; return q >= s.map.w && !!l?.every((c) => bare(s, c)) && x > 0 && x + 4 < s.map.w && bare(s, q - 1) && bare(s, q + 4); } } }],
+  { id: FLOOD, rules: [FLOOD], place: [{ key: 'section', what: 'the flooded tunnel', spot: { test: (s, q) => !!plainTunnel(s, q) || (!!anyTunnel(s, q) && !squares(s).some((c) => plainTunnel(s, c))) } }],
     // 11543: a tunnel has walls on both sides, so that one goes through it from end to end.
     prepare: (a, sq) => {
-      const l = around(a, sq.section, 4, 2), w = a.s.map.w;
-      a.s.scen.flood = l as never;
-      if (l.length === 8) { const sides = [...l.slice(0, 4).map((q) => q - w), ...l.slice(4).map((q) => q + w)].filter((q) => q >= 0 && q < w * a.s.map.h && bare(a.s, q)); if (sides.length === 8) lay(a.g, sides, 'Tunnel wall', { type: 3 }); }
-      lay(a.g, l, 'Flooded tunnel', { addTags: TAG.difficult });
+      const s = a.s, l = plainTunnel(s, sq.section) ?? anyTunnel(s, sq.section) ?? squares(s).map((q) => anyTunnel(s, q)).find((x) => x) ?? { cells: [sq.section], walls: [], down: false };
+      s.scen.flood = l.cells as never;
+      if (l.down) s.scen.floodDown = 1 as never;
+      if (l.walls.length) lay(a.g, l.walls, 'Tunnel wall', { type: 3 });
+      lay(a.g, l.cells, 'Flooded tunnel', { addTags: TAG.difficult });
     }, goals: () => [] as Goal[] },
   { id: PROPHECY, place: marker(PROPHECY, 'prophecy', 'the Geode', { on: 'open' }, ['divine']), goals: goals(PROPHECY, 1) },
   { id: RUMBLE, rules: [RUMBLE], goals: () => [] as Goal[] },

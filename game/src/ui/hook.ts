@@ -61,7 +61,7 @@ export function installHook(): void {
     options: () => { const s = session.peek(), a = s?.ask.peek(); return s && a ? JSON.stringify({ question: a.title, u: a.u >= 0 ? s.view.peek().units[a.u].name : undefined, min: a.min, max: a.max, suggested: suggested(a) ?? undefined, answers: answers(s.q, s.view.peek(), a) }) : null; },
     moveTo: (x: number, y: number) => { const s = session.peek(), a = s?.ask.peek(); if (!s || a?.domain !== 'act') return 'Nobody is choosing an action.'; return decide({ n: a.n, act: s.q.declare(a.u, 'move', [{ sq: [y * s.view.peek().map.w + x] }], []) }); },
     /** Resolves when it is the player's turn again, or the battle is over. */
-    wait: async (ms = 60_000) => { const end = performance.now() + ms; for (;;) { const s = session.peek(), t = table.peek(); if (!s || s.view.peek().over || (s.ask.peek() && (!t || t.play.ask.peek() === s.ask.peek()))) return s?.view.peek().over ?? null; if (performance.now() > end) return 'Still waiting.'; t?.stage.skip(); await breath(); } },
+    wait: async (ms = 60_000) => { const end = performance.now() + ms; for (;;) { const s = session.peek(), t = table.peek(); if (!s || s.view.peek().over || (s.ask.peek() && (!t || t.play.ask.peek()?.n === s.ask.peek()!.n))) return s?.view.peek().over ?? null; if (performance.now() > end) return 'Still waiting.'; t?.stage.skip(); await breath(); } },
     auto: async (n = 1, calm = 2) => {
       let k = 0;
       for (let i = 0; k < n && i < n * 400; i++) {

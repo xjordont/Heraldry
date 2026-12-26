@@ -155,11 +155,12 @@ export function drawPiece(g: G2, l: Look, p: number, d: number, art: Portraits):
   }
   if (!drawn && room > 0) {
     // A shape with its letter or number, as in the book's diagrams.
-    const t = tiny && p < (l.label.length > 2 ? 20 : 15) * d ? '' : l.label, long = t.length > 1, size = tiny ? room * (t.length > 2 ? 0.9 : long ? 1.08 : 1.42) : room * (long ? 0.92 : 1.25);
+    // Without room for the number, the letters still say what kind of Monster it is, as in the list of packs.
+    const t = tiny && p < 11 * d ? '' : tiny && p < 18 * d && l.label.length > 2 ? l.label.replace(/\d+$/, '') : l.label, long = t.length > 1, size = tiny ? room * (t.length > 2 ? 0.9 : long ? 1.08 : 1.42) : room * (long ? 0.92 : 1.25);
     g.save(); if (down) g.scale(1, 1.25); g.font = tiny ? `700 ${size.toFixed(1)}px ${LABEL}` : `600 ${size.toFixed(1)}px ${/\d/.test(t) ? LABEL : NAME}`;
     if (solid && l.acted && !l.ko && p < 24) { g.beginPath(); g.moveTo(-r * 0.45, 0); g.lineTo(-r * 0.1, r * 0.36); g.lineTo(r * 0.5, -r * 0.36); g.lineWidth = Math.max(1.3 * d, r * 0.24); g.strokeStyle = PAPER; g.stroke(); g.restore(); g.restore(); return; }
     if (solid && l.acted && !l.ko) g.globalAlpha *= 0.6;
-    g.fillStyle = solid ? PAPER : l.acted || l.resting ? SOFT : INK; g.textBaseline = 'middle'; g.fillText(t, 0, size * 0.045); g.restore();
+    g.fillStyle = solid ? PAPER : l.acted || (l.resting && !tiny) ? SOFT : INK; g.textBaseline = 'middle'; g.fillText(t, 0, size * 0.045); g.restore();
   }
   g.restore();
   if (l.hidden) veil(g, r, d);
@@ -184,7 +185,7 @@ export function drawBadges(g: G2, l: Look, p: number, d: number, pictured: boole
     // The word itself, as far as there is room for it. A piece that is smaller still has only the sign, and so has a second condition with somebody right below.
     if (l.worst && !l.ko && (!roomy || (l.second && !two))) tag(g, roomy ? `+${l.more}` : '!', -r * 0.8, -r * 0.74, Math.max(7.5 * d, p * 0.32), d, true);
     if (l.carry) goods(g, l.carry, -r * 0.8, r * 0.1, Math.max(12 * d, p * 0.46), d);
-    if (l.z && roomy) tag(g, `${l.z}"`, r * 0.96, r * 0.24, 8.5 * d, d, false);
+    if (l.z && roomy) height(g, l.z, p / 2, r * 0.24, 8.5 * d, d);
     return;
   }
   // Tag at the top left, state at the top right, HP and the conditions below, height on the right.
@@ -192,14 +193,14 @@ export function drawBadges(g: G2, l: Look, p: number, d: number, pictured: boole
   const rows = l.ko ? [p > 90 * d ? 'Knocked Out' : 'KO'] : l.worst ? [say(l.worst), ...(l.more === 1 && l.second ? [say(l.second)] : l.more > 1 ? (roomy ? [say(l.second), ...(l.more > 2 ? [`+${l.more - 1} more`] : [])] : [`+${l.more} more`]) : [])] : l.prone ? ['Prone'] : [];
   const top = -p / 2 + 5.4 * d, full = l.form !== 'monster' && p >= 56 * d * l.size, mark = l.form === 'monster' ? l.label : full ? l.name : l.short || l.label, wide = mark.length > 3;
   if (pictured) {
-    if (wide && !full) { const size = 9.4 * d; g.font = `700 ${size.toFixed(1)}px ${LABEL}`; tag(g, mark, -p / 2 + (g.measureText(mark).width + size * 0.5) / 2 - d, top, size, d, true); }
-    else tag(g, mark, wide ? 0 : -r * 0.8, wide ? -p / 2 + d : big ? -r * 0.8 : top, wide ? 12 * d : big ? text : 10 * d, d, true);
+    if (wide && !full) { const size = 9.4 * d; g.font = `700 ${size.toFixed(1)}px ${LABEL}`; tag(g, mark, -p / 2 + (g.measureText(mark).width + size * 0.5) / 2 - d, top, size, d, l.form !== 'rival'); }
+    else tag(g, mark, wide ? 0 : -r * 0.8, wide ? -p / 2 + d : big ? -r * 0.8 : top, wide ? 12 * d : big ? text : 10 * d, d, l.form !== 'rival');
   }
   if (l.resting) { const room = p >= 88 * d || (l.size > 1 && big); tag(g, room ? 'Resting' : 'z', room ? r * 0.6 : r * 0.8, big ? -r * 0.8 : top, big ? text : 9 * d, d, false); }
   else if (l.acted && !l.ko) tick(g, r * 0.76, wide && !full ? -r * 0.16 : -r * 0.74, Math.max(4.8 * d, r * 0.21), d);
-  if (l.z) tag(g, `${l.z}"`, r * 0.88, r * (l.acted && wide && !full ? 0.42 : 0.2), text, d, false);
+  if (l.z) height(g, l.z, p / 2, r * (l.acted && wide && !full ? 0.42 : 0.2), text, d);
   if (!pictured && l.size > 1 && l.kind) { const w = l.kind.split(' '), cut = Math.ceil(w.length / 2), lines = w.length > 1 && l.kind.length > 10 ? [w.slice(0, cut).join(' '), w.slice(cut).join(' ')] : [l.kind]; lines.forEach((t, i) => tag(g, t, 0, -p / 2 + 5 * d + i * 11.5 * d, 10 * d, d, true)); }
-  foot(rows, text, r * 0.92, rows.length > 1 ? 13 * d : 6 * d, p * 0.66, Math.max(2.6 * d, p * 0.08));
+  foot(rows, text, r * 0.92, rows.length > 1 ? 8 * d : 6 * d, p * 0.66, Math.max(2.6 * d, p * 0.08));
   if (l.carry) goods(g, l.carry, -r * 0.84, r * 0.12, Math.max(15 * d, Math.min(p * 0.42, 26 * d)), d);
 }
 /** What a piece carries: the thing itself, as it lies on the ground, small and in a ring. */
@@ -221,8 +222,17 @@ function bar(g: G2, x: number, y: number, w: number, h: number, l: Look, d: numb
   const e = Math.max(1, Math.round(d)), X = Math.round(x - w / 2), Y = Math.round(y - h / 2), W = Math.round(w), H = Math.max(2, Math.round(h));
   g.fillStyle = PAPER; g.fillRect(X - 2 * e, Y - 2 * e, W + 4 * e, H + 4 * e); g.fillStyle = INK; g.fillRect(X - e, Y - e, W + 2 * e, H + 2 * e); g.fillStyle = PAPER; g.fillRect(X, Y, W, H);
   const v = l.hp > 0 ? Math.max(e, Math.round(W * Math.min(1, Math.ceil(l.hp * 16) / 16))) : 0; g.fillStyle = INK; g.fillRect(X, Y, v, H);
+  // A notch at the half: the empty part of a short bar is else read as the full one.
+  if (W >= 14 * d) { const m = X + Math.round(W / 2); g.fillStyle = v > W / 2 ? PAPER : INK; g.fillRect(m, Y, e, H); g.fillStyle = INK; g.fillRect(m, Y - 2 * e, e, e); g.fillRect(m, Y + H + e, e, e); }
   // Temporary HP: a hollow piece after the end of the bar.
   if (l.thp > 0) { const t = Math.max(4 * e, Math.round(W * Math.min(0.5, l.thp))), T = Math.max(H, 2 * e); g.fillStyle = PAPER; g.fillRect(X + W + e, Y - 2 * e, t + 3 * e, T + 4 * e); g.fillStyle = INK; g.fillRect(X + W + e, Y - e, t + e, T + 2 * e); g.fillStyle = PAPER; g.fillRect(X + W + e, Y, t, T); }
+}
+/** How high somebody stands, with an arrow up or down, so that it is not read as a distance. It ends at the right edge of the piece. */
+function height(g: G2, z: number, right: number, y: number, size: number, d: number): void {
+  g.font = `700 ${size.toFixed(1)}px ${LABEL}`; const t = `${Math.abs(z)}"`, a = size * 0.62, w = g.measureText(t).width + a + size * 0.55, h = size * 1.14, e = Math.max(1, d), x = right - w, k = z < 0 ? -1 : 1;
+  g.fillStyle = PAPER; g.fillRect(x - 1.6 * e, y - h / 2 - 1.6 * e, w + 3.2 * e, h + 3.2 * e); g.fillStyle = INK; g.fillRect(x, y - h / 2, w, h); g.fillStyle = PAPER; g.fillRect(x + e, y - h / 2 + e, w - 2 * e, h - 2 * e);
+  const m = x + size * 0.2 + a / 2; g.fillStyle = INK; g.beginPath(); g.moveTo(m, y - k * size * 0.4); g.lineTo(m + a / 2, y + k * size * 0.02); g.lineTo(m + a * 0.16, y + k * size * 0.02); g.lineTo(m + a * 0.16, y + k * size * 0.4); g.lineTo(m - a * 0.16, y + k * size * 0.4); g.lineTo(m - a * 0.16, y + k * size * 0.02); g.lineTo(m - a / 2, y + k * size * 0.02); g.closePath(); g.fill();
+  g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(t, x + size * 0.28 + a, y + size * 0.06); g.textAlign = 'center';
 }
 export function tag(g: G2, t: string, x: number, y: number, size: number, d: number, black: boolean): void {
   g.font = `700 ${size.toFixed(1)}px ${LABEL}`; g.textAlign = 'center'; g.textBaseline = 'middle'; const w = Math.max(size * 1.05, g.measureText(t).width + size * 0.5), h = size * 1.14, e = Math.max(1, d);
