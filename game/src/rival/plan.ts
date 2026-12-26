@@ -21,7 +21,9 @@ import { COIN, falls, flood, gap, has, slack, STAKE, TUNE, type Arm, type Job, t
 import { burden, effect, NRG } from './worth.ts';
 
 export type Dull = Map<string, { n: number; best: number }>;
-export interface Step { v: number; why: string; make: () => ActionDecl | null }
+/** What a step is for: a blow, something to take, the way to a thing, to an enemy, or out, or safer ground. */
+export interface Point { k: 'strike' | 'take' | 'toward' | 'close' | 'exit' | 'safe' | 'site' | 'stay'; u?: Uid; o?: number }
+export interface Step { v: number; why: string; make: () => ActionDecl | null; point?: () => Point }
 /** A place to go: what it costs, and in which way of moving. */
 interface Place { sq: Sq; ap: number; how: 'stay' | 'walk' | 'fly' | 'shift'; at: number }
 
@@ -37,6 +39,7 @@ export class Turn {
   private go2: number[] = [];
   /** What that would be, in a word. */
   private aim: string[] = [];
+  private what: Point[] = [];
   /** The best that moving and staying can do with so many AP, without and with attacks. */
   readonly tail: number[] = []; readonly best: number[] = [];
   private walk: Reach | null = null;
@@ -216,24 +219,24 @@ export class Turn {
   private fee(p: string): number { const x = info(p); return (x.nrg ?? 0) * NRG * (this.l.left > 0 ? 1 : 0.2); }
 
   /** The best use of 0 to k AP from a square, and what else there is to look forward to. */
-  private fight(p: Place): { by: number[]; hope: number } {
-    const { l, u } = this, m = this.k - p.ap, by = new Array<number>(m + 1).fill(0), hot = this.beside[p.sq] && this.shoot > 0;
-    let hope = 0;
+  private fight(p: Place): { by: number[]; on: Uid[]; hope: number; dear: Uid } {
+    const { l, u } = this, m = this.k - p.ap, by = new Array<number>(m + 1).fill(0), on = new Array<Uid>(m + 1).fill(-1), hot = this.beside[p.sq] && this.shoot > 0;
+    let hope = 0, dear = -1;
     for (const { t, k, from } of this.quarry) {
       let near = 99;
       for (let i = 0; i < this.arms.length; i++) {
         const a = this.arms[i], see = m >= a.ap ? this.aims(a, p.sq, t) : 0;
         if (see) {
           const g = this.gain(i, t, see === 2), less = a.how !== 'melee' && hot ? this.shoot * 0.8 : 0;
-          for (let n = 1; n < g.length && n * a.ap <= m; n++) by[n * a.ap] = Math.max(by[n * a.ap], g[n] - less * n);
+          for (let n = 1; n < g.length && n * a.ap <= m; n++) if (g[n] - less * n > by[n * a.ap]) { by[n * a.ap] = g[n] - less * n; on[n * a.ap] = t.id; }
         }
         const d = a.how === 'melee' ? (from[p.sq] < 0 ? 60 : from[p.sq]) - a.reach * 3 : distHalf(l.w, p.sq, u.sz, t.sq, t.sz) - a.range + (sight(l.g, p.sq, t.sq) < SIGHT.cover ? 6 : 0);
         near = Math.min(near, d <= 0 ? 0 : d / this.spd);
       }
-      if (near < 90) hope = Math.max(hope, k * TUNE.hope * Math.exp(-near * TUNE.near));
+      if (near < 90) { const h = k * TUNE.hope * Math.exp(-near * TUNE.near); if (h > hope) { hope = h; dear = t.id; } }
     }
-    for (let i = 1; i <= m; i++) by[i] = Math.max(by[i], by[i - 1]);
-    return { by, hope: l.left > 0 || !u.acted ? hope : hope * 0.3 };
+    for (let i = 1; i <= m; i++) if (by[i - 1] > by[i]) { by[i] = by[i - 1]; on[i] = on[i - 1]; }
+    return { by, on, dear, hope: l.left > 0 || !u.acted ? hope : hope * 0.3 };
   }
   /** AP that are kept for a Reaction. */
   private keep(d: { now: number; blows: number }, n: number): number {
@@ -252,18 +255,32 @@ export class Turn {
       if (p.ap > 0) v -= (p.how === 'walk' ? this.leave + (risk ? risk[p.sq] * (hp <= 8 ? 2.4 : 0.9) : 0) : 0) + p.ap * 0.05;
       this.pos.push(v);
       const grab = this.grab(p);
-      let b = -1e9, what = '';
+      let b = -1e9, what = '', is: Point = { k: 'stay' };
       for (let j = p.ap; j <= k; j++) {
         const m = j - p.ap;
-        b = v + this.keep(d, m); what = '';
+        b = v + this.keep(d, m); what = ''; is = { k: 'stay' };
         this.tail[j] = Math.max(this.tail[j], b);
-        for (let n = 1; n <= m; n++) if (f.by[n]) { const x = v + f.by[n] + this.keep(d, m - n); if (x > b) { b = x; what = `, strike with ${n} AP`; } }
-        if (grab && m > 0) { const x = v + grab(m); if (x > b) { b = x; what = ', take something'; } }
+        for (let n = 1; n <= m; n++) if (f.by[n]) { const x = v + f.by[n] + this.keep(d, m - n); if (x > b) { b = x; what = `, strike with ${n} AP`; is = { k: 'strike', u: f.on[n] }; } }
+        if (grab && m > 0) { const g = grab(m), x = v + g.v; if (x > b) { b = x; what = ', take something'; is = { k: 'take', o: g.o }; } }
         this.best[j] = Math.max(this.best[j], b);
       }
-      this.go2.push(b); this.aim.push(what);
+      this.go2.push(b); this.aim.push(what); this.what.push(is);
     }
   }
+  /** What going there is for: the blow or the treasure at the end of it, or else whatever is better there than here. */
+  private point(p: Place): Point {
+    const { l, u } = this, is = this.what[p.at];
+    if (is.k !== 'stay' || !p.ap) return is;
+    const here = this.places[0], hp = u.hp + u.thp, cost = (sq: Sq): number => { const d = l.danger(u, sq).all; return -d * l.hurt(u) - falls(d, hp) * l.life(u); }, a = this.fight(here), b = this.fight(p);
+    let best: Point = { k: 'safe' }, top = cost(p.sq) - cost(u.sq);
+    const put = (v: number, x: Point): void => { if (v > top) { top = v; best = x; } };
+    for (const x of this.jobs) { const exit = x.j.goal.k === 'exit', v = (sq: Sq): number => x.w * this.job(x.j, sq, u, exit ? this.spd : x.laden, 0); put(v(p.sq) - v(u.sq), exit ? { k: 'exit' } : x.j.obj ? { k: 'toward', o: x.j.obj.id } : x.j.goal.u !== undefined ? { k: 'close', u: x.j.goal.u } : { k: 'site' }); }
+    if (b.dear >= 0) put(b.hope - a.hope, { k: 'close', u: b.dear });
+    put(l.site(u, p.sq) - l.site(u, u.sq), { k: 'site' });
+    return best;
+  }
+  /** What this activation would be for, if it began now. */
+  purpose(): Point { let at = 0; for (let i = 1; i < this.go2.length; i++) if (this.go2[i] > this.go2[at] + 1e-9) at = i; return this.point(this.places[at]); }
   /** What it is worth to stand on any square at all, for questions that offer some. */
   at(sq: Sq): number {
     const { l, u } = this, d = l.danger(u, sq), x = falls(d.all, u.hp + u.thp), f = this.fight({ sq, ap: 0, how: 'stay', at: 0 });
@@ -287,16 +304,16 @@ export class Turn {
   /** What it is like to end there, without anything that is still to be done. */
   private place(sq: Sq): number { const { l, u } = this, d = l.danger(u, sq); return -d.all * l.hurt(u) - falls(d.all, u.hp + u.thp) * l.life(u) + this.work(sq, 0) + this.fight({ sq, ap: this.k, how: 'stay', at: 0 }).hope - this.wake(sq); }
   /** What picking up or using something from this square adds, by the AP that are there for it, or null. */
-  private grab(p: Place): ((m: number) => number) | null {
+  private grab(p: Place): ((m: number) => { v: number; o: number }) | null {
     if (this.beside[p.sq] || this.u.kind !== 'hero') return null;
-    const l: ((m: number) => number)[] = [];
+    const l: { o: number; f: (m: number) => number }[] = [];
     for (const x of this.jobs) {
       const o = x.j.obj, k = x.j.goal.k;
       if (!o || (k !== 'carry' && k !== 'use') || o.held >= 0 || !this.near(p.sq, o)) continue;
       const was = x.w * this.job(x.j, p.sq, this.u, x.laden, 0);
-      l.push((m) => (k === 'use' ? x.j.worth : this.job(x.j, p.sq, this.u, x.laden, m - 1, true)) - was);
+      l.push({ o: o.id, f: (m) => (k === 'use' ? x.j.worth : this.job(x.j, p.sq, this.u, x.laden, m - 1, true)) - was });
     }
-    return l.length ? (m) => l.reduce((n, f) => Math.max(n, f(m)), -1e9) : null;
+    return l.length ? (m) => { let v = -1e9, o = -1; for (const x of l) { const n = x.f(m); if (n > v) { v = n; o = x.o; } } return { v, o }; } : null;
   }
   private near(sq: Sq, o: Obj, u = this.u): boolean { for (const c of o.cells ?? [o.sq]) if (gap(this.l.w, sq, u.sz, c, 1) <= 1) return true; return false; }
 
@@ -305,7 +322,7 @@ export class Turn {
   /** Everything that could be done first, with its worth. */
   steps(bs: ActionButton[]): Step[] {
     const { s, u, l, k } = this, out: Step[] = [], d0 = l.danger(u, u.sq), at = (id: string): ActionButton | undefined => bs.find((b) => b.id === id && !b.no);
-    const add = (v: number, why: string, make: Step['make']): void => { if (Number.isFinite(v)) out.push({ v, why, make }); };
+    const add = (v: number, why: string, make: Step['make'], point?: Step['point']): void => { if (Number.isFinite(v)) out.push({ v, why, make, ...(point ? { point } : {}) }); };
     const then = (ap: number): number => (k - ap >= 0 ? this.best[k - ap] : -1e9);
     // Stay, and keep what is left for Reactions.
     const stay = this.pos[0];
@@ -319,7 +336,7 @@ export class Turn {
         const v = this.go2[p.at];
         if (top.length < wide || v > top[top.length - 1].v) { top.push({ p, v }); top.sort((a, b) => b.v - a.v || a.p.at - b.p.at); if (top.length > wide) top.length = wide; }
       }
-      for (const { p, v } of top) add(v, `${p.how} to ${p.sq}${this.aim[p.at]}`, () => this.go(p));
+      for (const { p, v } of top) add(v, `${p.how} to ${p.sq}${this.aim[p.at]}`, () => this.go(p), () => this.point(p));
     }
     // Strike from here, and then go or stay.
     const shots: { a: Arm; i: number; t: Unit; see: number; v: number }[] = [];
@@ -338,7 +355,7 @@ export class Turn {
       switch (kind) {
         case 'stand': { const shut = this.beside[u.sq] ? 2.5 : 0; add(then(ap) + (k - ap > 0 ? 3.2 : 1.2) + shut + d0.all * 0.25 * l.hurt(u), 'stand', () => ({ k: 'stand' })); break; }
         case 'douse': add(then(ap) + Math.min(7, burden(l, { ...u, cond: [] }, 'burning', u.cond.find((c) => c.c === 'burning')?.d ?? 0) + (u.hp <= 4 ? 6 : 0)), 'douse', () => ({ k: 'douse' })); break;
-        case 'hide': add(this.lurk(k - ap, d0) + Math.min(5, d0.all * 0.45) * l.hurt(u) + (k - ap > 0 || l.left > 0 ? 1.4 : 0), 'hide', () => ({ k: 'hide' })); break;
+        case 'hide': add(this.lurk(k - ap, d0) + Math.min(5, d0.all * 0.45) * l.hurt(u) + ((k - ap > 0 || l.left > 0) && this.watched() ? 1.4 : 0), 'hide', () => ({ k: 'hide' })); break;
         case 'spot': { const t = legal.targets(s, u.id, b.id).units.find((x) => !x.no); if (t) add(then(ap) + 1 + l.kill(s.units[t.u]) * 0.1, 'spot', () => ({ k: 'spot', t: t.u })); break; }
         case 'reload': add(then(ap) + this.idle(b.id), 'reload', () => legal.declare(s, u.id, b.id)); break;
         case 'wake': { const t = legal.targets(s, u.id, b.id).units.find((x) => !x.no); if (t) add(then(ap) + 3 + l.dpr(s.units[t.u]) * 0.9, 'wake an ally', () => ({ k: 'wake', t: t.u })); break; }
@@ -360,6 +377,8 @@ export class Turn {
     for (let i = 0; i <= ap; i++) n = Math.max(n, by[i] + this.keep(d, ap - i));
     return this.pos[0] + n;
   }
+  /** Is anybody about from whom one could hide? Those who sleep, or lie on the ground, look for nobody. */
+  private watched(): boolean { return this.l.foes.some((f) => f.kind !== 'monster' || !!this.s.groups[f.group - 1]?.awake); }
   /** The first Move of the way to a place. */
   private go(p: Place): ActionDecl | null {
     const { s, u } = this;
@@ -490,12 +509,12 @@ export class Turn {
     }
   }
   /** A Power, an ability, something from the pack, or something on the board. */
-  private use(b: ActionButton, add: (v: number, why: string, make: Step['make']) => void): void {
+  private use(b: ActionButton, add: (v: number, why: string, make: Step['make'], point?: Step['point']) => void): void {
     const { s, u, l, k } = this, [kind] = b.id.split(':');
     const goal = kind === 'interact' ? this.jobs.find((x) => x.j.obj?.id === Number(b.id.split(':')[1])) : undefined;
     if (goal && (goal.j.goal.k === 'carry' || goal.j.goal.k === 'use')) {
       const g = this.grab(this.places[0]);
-      if (g) { add(this.pos[0] + g(k), `take ${goal.j.obj!.name}`, () => legal.declare(s, u.id, b.id)); return; }
+      if (g) { const o = goal.j.obj!, was = goal.w * this.job(goal.j, u.sq, u, goal.laden, 0), v = (goal.j.goal.k === 'use' ? goal.j.worth : this.job(goal.j, u.sq, u, goal.laden, k - 1, true)) - was; add(Math.max(this.pos[0], this.tail[Math.max(0, k - b.cost.ap)]) + v, `take ${o.name}`, () => legal.declare(s, u.id, b.id), () => ({ k: 'take', o: o.id })); return; }
     }
     // What is put down has to be picked up again, and what is handed over is gone.
     const does = kind === 'interact' || kind === 'ability' ? C.acts.get((kind === 'interact' ? b.id.split(':').slice(2) : b.id.split(':').slice(1)).join(':').replace(/@\d+$/, ''))?.spec.do ?? [] : [];

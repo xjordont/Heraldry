@@ -1,0 +1,259 @@
+[
+ {
+  "id": "scn.greenmark-5",
+  "status": "tested",
+  "tests": [
+   "scn.greenmark-5 (10.5.7, 12325): solo, lost when Round 8 ends with nobody out",
+   "scn.greenmark-5 (12319): laid out for ",
+   "scn.greenmark-5 (12323): solo, the Emissary and half the party out is the victory",
+   "scn.greenmark-5 (12323): solo, the dropped Satchel and half of four is the victory, and one of four is not yet",
+   "scn.greenmark-5 (12327): the Camp lies in the quarter that was chosen, at least 8\" from every edge",
+   "scn.greenmark-5 (12359): combat within 4\" of the Camp wakes Group 3, and farther off it does not",
+   "scn.greenmark-5 (12361): opposite corners of 8\" by 8\"",
+   "scn.greenmark-5 (12375): the Emissary comes to the edge with the escort",
+   "scn.greenmark-5 (12375): the escort leaves only when the Emissary is on the same edge",
+   "scn.greenmark-5 (12379): a dropped Satchel carried out by any edge wins it, without the Coins for the Emissary",
+   "scn.greenmark-5 (12379): the party that brings the Emissary out wins, with 6 x coin for the Satchel and 3 x coin for the Emissary",
+   "scn.greenmark-5 (12381): with no Satchel, whoever killed the Reeve gets the CV and 2 x coin"
+  ],
+  "implementedBy": "scn-greenmark-3 author"
+ },
+ {
+  "id": "mon.captured-emissary",
+  "status": "tested",
+  "tests": [
+   "mon.captured-emissary (12333): HP 5, AV 0, SPD 4\", LVL 0, no attacks, and nothing before the Camp is found"
+  ],
+  "implementedBy": "scn-greenmark-3 author"
+ },
+ {
+  "id": "mon.forest-road-reeve",
+  "status": "tested",
+  "tests": [
+   "mon.forest-road-reeve (12335): the statistics follow Party Size and APL"
+  ],
+  "implementedBy": "scn-greenmark-3 author"
+ },
+ {
+  "id": "mon.forest-road-reeve.target-priority",
+  "status": "tested",
+  "tests": [
+   "mon.forest-road-reeve.target-priority (12343): the one who escorts comes before the nearer"
+  ],
+  "implementedBy": "scn-greenmark-3 author"
+ },
+ {
+  "id": "mon.forest-road-reeve.longsword",
+  "status": "tested",
+  "tests": [
+   "mon.forest-road-reeve.longsword (12346)"
+  ],
+  "implementedBy": "scn-greenmark-3 author"
+ },
+ {
+  "id": "mon.forest-road-reeve.hand-crossbow",
+  "status": "tested",
+  "tests": [
+   "tests/scenario/scn-greenmark-3.test.ts#mon.forest-road-reeve.longsword (12346)"
+  ],
+  "implementedBy": "scn-greenmark-3 author"
+ },
+ {
+  "id": "mon.forest-road-reeve.brutal-order",
+  "status": "tested",
+  "tests": [
+   "mon.forest-road-reeve.brutal-order (12351): one Bandit Group within 6\" moves first, once"
+  ],
+  "implementedBy": "scn-greenmark-3 author"
+ },
+ {
+  "id": "scn.greenmark-5.finding-the-emissary-deciphering-clues",
+  "status": "tested",
+  "tests": [
+   "scn.greenmark-5.finding-the-emissary-deciphering-clues (12365): an INT Check for 1 AP, and a failure can be tried again",
+   "scn.greenmark-5.finding-the-emissary-deciphering-clues (12365): half is not more than half, three of four find the Camp"
+  ],
+  "implementedBy": "scn-greenmark-3 author"
+ },
+ {
+  "id": "scn.greenmark-5.emissary-guarded-state",
+  "status": "tested",
+  "tests": [
+   "scn.greenmark-5.emissary-guarded-state (12367): a Reeve who comes within 3\" ends the escort at once, and a new Freed is needed",
+   "scn.greenmark-5.emissary-guarded-state (12367): nobody escorts a Guarded Emissary, and it cannot be pushed"
+  ],
+  "implementedBy": "scn-greenmark-3 author"
+ },
+ {
+  "id": "scn.greenmark-5.emissary-freed-state",
+  "status": "tested",
+  "tests": [
+   "scn.greenmark-5.emissary-freed-state (12369): more than 3\" at the end of a Reeve activation frees, exactly 3\" does not",
+   "scn.greenmark-5.emissary-freed-state (12369): the Emissary moves with the escort and stays within 2\"",
+   "scn.greenmark-5.emissary-freed-state (12369): the defeat of the Reeve frees, and the Interact costs 1 AP"
+  ],
+  "implementedBy": "scn-greenmark-3 author"
+ },
+ {
+  "id": "scn.greenmark-5.escorting-contested-control",
+  "status": "tested",
+  "tests": [
+   "scn.greenmark-5.escorting-contested-control (12371): after spending AP it is too late, and a Defeated escort lets go",
+   "scn.greenmark-5.escorting-contested-control (12371): the other party takes over only at the start of the next activation, and with the escort not adjacent"
+  ],
+  "implementedBy": "scn-greenmark-3 author"
+ },
+ {
+  "id": "scn.greenmark-5.diplomatic-satchel",
+  "status": "tested",
+  "tests": [
+   "scn.greenmark-5.diplomatic-satchel (12373): it drops where the Emissary dies, and 1 AP picks it up"
+  ],
+  "implementedBy": "scn-greenmark-3 author"
+ },
+ {
+  "id": "scn.greenmark-6",
+  "status": "tested",
+  "tests": [
+   "scn.greenmark-6 (12389): two Protection parties may both complete it, and equal Coins and damage are a draw",
+   "scn.greenmark-6 (12406): solo, lost with the Treant dead, with the Steps forfeit, or with the ritual done and too few Steps",
+   "scn.greenmark-6 (12406): solo, three Ward Steps, step 6, and half the party out is the victory",
+   "scn.greenmark-6 (12410): the Grove is Difficult Terrain for a Hero until they pass a SPI Check on entering, and never for a Druid",
+   "scn.greenmark-6 (12412): laid out for ",
+   "scn.greenmark-6 (12441): combat in the Grove wakes Group 1",
+   "scn.greenmark-6 (12445): opposite long edges, within 6\"",
+   "scn.greenmark-6 (12453): with fewer than 3 Ward Steps the ritual pays coin for each, and nothing more",
+   "scn.greenmark-6 (12461): Theft wins by carrying the Totem off, for 6 x coin",
+   "scn.greenmark-6 (12466): Protection wins at step 6 with 3 Ward Steps, for 6 x coin and the Blessing of the Forest",
+   "scn.greenmark-6 (12467): a Treant who falls early pays CV and 4 x coin to the party that dealt the most damage, not to the killer",
+   "scn.greenmark-6 (12467): tied damage, and neither is paid"
+  ],
+  "implementedBy": "scn-greenmark-3 author"
+ },
+ {
+  "id": "mon.old-growth-treant",
+  "status": "tested",
+  "tests": [
+   "mon.old-growth-treant (12414): HP, AV, SPD, LVL, and Size",
+   "mon.old-growth-treant (12418)"
+  ],
+  "implementedBy": "scn-greenmark-3 author"
+ },
+ {
+  "id": "mon.old-growth-treant.target-priority",
+  "status": "tested",
+  "tests": [
+   "mon.old-growth-treant.target-priority (12422): in Fury, whoever carries the Totem comes before the nearer"
+  ],
+  "implementedBy": "scn-greenmark-3 author"
+ },
+ {
+  "id": "mon.old-growth-treant.branch-slam",
+  "status": "tested",
+  "tests": [
+   "mon.old-growth-treant.branch-slam (12425), mon.old-growth-treant.multi-attack (12430), mon.old-growth-treant.root-snare (12431): the nearest is Immobilized, and only one Slam follows"
+  ],
+  "implementedBy": "scn-greenmark-3 author"
+ },
+ {
+  "id": "mon.old-growth-treant.performing-ritual",
+  "status": "tested",
+  "tests": [
+   "mon.old-growth-treant.performing-ritual (12429): without the Fury it neither moves nor attacks"
+  ],
+  "implementedBy": "scn-greenmark-3 author"
+ },
+ {
+  "id": "mon.old-growth-treant.multi-attack",
+  "status": "tested",
+  "tests": [
+   "tests/scenario/scn-greenmark-3.test.ts#mon.old-growth-treant.branch-slam (12425), mon.old-growth-treant.multi-attack (12430), mon.old-growth-treant.root-snare (12431): the nearest is Immobilized, and only one Slam follows"
+  ],
+  "implementedBy": "scn-greenmark-3 author"
+ },
+ {
+  "id": "mon.old-growth-treant.root-snare",
+  "status": "tested",
+  "tests": [
+   "tests/scenario/scn-greenmark-3.test.ts#mon.old-growth-treant.branch-slam (12425), mon.old-growth-treant.multi-attack (12430), mon.old-growth-treant.root-snare (12431): the nearest is Immobilized, and only one Slam follows"
+  ],
+  "implementedBy": "scn-greenmark-3 author"
+ },
+ {
+  "id": "mon.old-growth-treant.guardians-fury",
+  "status": "tested",
+  "tests": [
+   "mon.old-growth-treant.guardians-fury (12432): an attack brings it on, and the Treant uses normal AI"
+  ],
+  "implementedBy": "scn-greenmark-3 author"
+ },
+ {
+  "id": "mon.old-growth-treant.siege-monster",
+  "status": "tested",
+  "tests": [
+   "mon.old-growth-treant.siege-monster (12433), mon.old-growth-treant.vulnerable (12434), mon.old-growth-treant.plant-stride (12435): the printed words are there"
+  ],
+  "implementedBy": "scn-greenmark-3 author"
+ },
+ {
+  "id": "mon.old-growth-treant.vulnerable",
+  "status": "tested",
+  "tests": [
+   "tests/scenario/scn-greenmark-3.test.ts#mon.old-growth-treant.siege-monster (12433), mon.old-growth-treant.vulnerable (12434), mon.old-growth-treant.plant-stride (12435): the printed words are there"
+  ],
+  "implementedBy": "scn-greenmark-3 author"
+ },
+ {
+  "id": "mon.old-growth-treant.plant-stride",
+  "status": "tested",
+  "tests": [
+   "tests/scenario/scn-greenmark-3.test.ts#mon.old-growth-treant.siege-monster (12433), mon.old-growth-treant.vulnerable (12434), mon.old-growth-treant.plant-stride (12435): the printed words are there"
+  ],
+  "implementedBy": "scn-greenmark-3 author"
+ },
+ {
+  "id": "scn.greenmark-6.ritual-progress",
+  "status": "tested",
+  "tests": [
+   "scn.greenmark-6.ritual-progress (12449): a quiet round is a step",
+   "scn.greenmark-6.ritual-progress (12449): an attack, a touch, a carried Totem, or a Totem away from the Treant stops the step",
+   "scn.greenmark-6.ritual-progress (12451): at step 3 the Grove grows to 8\", and whoever stands in it heals 1d6"
+  ],
+  "implementedBy": "scn-greenmark-3 author"
+ },
+ {
+  "id": "scn.greenmark-6.tend-the-rite",
+  "status": "tested",
+  "tests": [
+   "scn.greenmark-6.tend-the-rite (12453): 2 AP and a SPI Check, one Ward Step for each party each round, and three in all",
+   "scn.greenmark-6.tend-the-rite (12453): only for Protection, and attacking the Treant or touching the Totem forfeits the Ward Steps"
+  ],
+  "implementedBy": "scn-greenmark-3 author"
+ },
+ {
+  "id": "scn.greenmark-6.living-heartwood-shard",
+  "status": "tested",
+  "tests": [
+   "scn.greenmark-6.living-heartwood-shard (12455): it drops with the Treant, and 1 AP takes it"
+  ],
+  "implementedBy": "scn-greenmark-3 author"
+ },
+ {
+  "id": "scn.greenmark-6.stealing-the-totem",
+  "status": "tested",
+  "tests": [
+   "scn.greenmark-6.stealing-the-totem (12457): 3 AP and a STR Check beside the Treant, and even a failure brings the Fury",
+   "scn.greenmark-6.stealing-the-totem (12457): beside a Totem that stands with the Treant but not beside the Treant is not enough, and beside a separated one is"
+  ],
+  "implementedBy": "scn-greenmark-3 author"
+ },
+ {
+  "id": "scn.greenmark-6.blighted-intruders",
+  "status": "tested",
+  "tests": [
+   "scn.greenmark-6.blighted-intruders (12459): an early Fury brings one hostile, Awake Group beside the Tree at the next Monster Phase, once",
+   "scn.greenmark-6.blighted-intruders (12459): none when the ritual stands at 3 or more"
+  ],
+  "implementedBy": "scn-greenmark-3 author"
+ }
+]

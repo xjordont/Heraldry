@@ -22,7 +22,8 @@ export interface BrainOptions {
   patience?: number;
 }
 const inPage = (script: string): WorkerLike => { const url = URL.createObjectURL(new Blob([script], { type: 'text/javascript' })); try { return new Worker(url) as unknown as WorkerLike; } finally { setTimeout(() => URL.revokeObjectURL(url), 30_000); } };
-const same = (q: Question): string => `${q.ask.n}|${q.ask.side}|${q.level}|${JSON.stringify(q.style ?? null)}|${q.seed}|${q.view.turnNo}|${q.view.round}|${q.view.units.map((u) => `${u.sq}.${u.hp}.${u.ap}`).join()}`;
+/** All that an answer rests on. After an undo another question can have the same number, and differ in no more than a condition or a roll, so nothing is left out. */
+const same = (q: Question): string => JSON.stringify([q.ask, q.level, q.style ?? null, q.seed, q.view]);
 
 export function brain(o: BrainOptions): Brain {
   let w: WorkerLike | null = null, n = 0;
@@ -56,6 +57,8 @@ export function brain(o: BrainOptions): Brain {
     if (was) return was;
     const a = w ? far(q) : here(q);
     known.set(k, a);
+    // What failed is worth another try.
+    a.catch(() => { known.delete(k); });
     if (known.size > 8) known.delete(known.keys().next().value!);
     return a;
   };

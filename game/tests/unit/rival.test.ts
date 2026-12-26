@@ -11,6 +11,7 @@ import { step } from '../../src/engine/index.ts';
 import * as legal from '../../src/engine/legal.ts';
 import type { State } from '../../src/engine/types.ts';
 import { viewFor } from '../../src/engine/view.ts';
+import { look } from '../../src/rival/look.ts';
 import { chance } from '../../src/rival/score.ts';
 import { scripted } from '../../src/rival/scripted.ts';
 import { fits, profile, wayFor } from '../../src/rival/style.ts';
@@ -22,7 +23,7 @@ import { loadAll, newGame } from '../../tools/load.ts';
 import { play } from '../../tools/play.ts';
 import { PUZZLES } from '../puzzles/basic.ts';
 import { stage, wrong } from '../puzzles/stage.ts';
-import { ready } from '../kit.ts';
+import { ready, table, type Who } from '../kit.ts';
 
 const { db } = await loadAll();
 const FULL = Number(process.env.HS_RIVAL_GAMES ?? 0), NAMES = Object.keys(LEVELS) as Level[], GAMES: Record<Level, number> = { recruit: FULL || 6, veteran: FULL || 6, captain: FULL || 1, warlord: FULL || 1 };
@@ -42,7 +43,8 @@ describe('fairness', () => {
     for (const variants of [[], ['traps']]) for (const s of moments(41, 8, { variants }).slice(0, 14)) {
       const q = s.ask!, x = cloneState(s);
       x.opts = { ...x.opts, seed: 987654 }; x.rng = { setup: 1, dice: 22, rd: 333, cos: 4444 };
-      const hid = x.objs.filter((o) => o.secret && !(o.known ?? []).includes(q.side)), all = hid.map((o) => o.secret);
+      // A token without `known` has been turned over: everybody sees it, and then it is no secret that could change.
+      const hid = x.objs.filter((o) => o.secret && o.known && !o.known.includes(q.side)), all = hid.map((o) => o.secret);
       hid.forEach((o, i) => { o.secret = all[(i + 1) % all.length]; });
       tokens += hid.length;
       for (const level of ['veteran', 'captain', 'warlord'] as const) {
@@ -139,6 +141,36 @@ describe('puzzles', async () => {
       expect(wrong(p, x, a.decision), `${a.reason} ${told}`).toBeNull();
       plain(a.reason);
     }
+  });
+  it('are about 60, and Recruit fails some of them, but not the plainest', () => {
+    expect(PUZZLES.length).toBeGreaterThanOrEqual(60);
+    const fails = new Map<string, number>(), N = 4;
+    for (const p of PUZZLES) { const x = stage(p), q = x.s.ask!; let n = 0; for (let i = 0; i < N; i++) if (wrong(p, x, think(viewFor(x.s, q.side), q, { level: 'recruit', seed: 11 + i * 7 }).decision)) n++; if (n) fails.set(p.name, n); }
+    // Short-sighted, and never random: most are solved by most seeds, and nobody misses the way out in the last round.
+    expect(fails.size).toBeGreaterThanOrEqual(5);
+    expect([...fails.values()].reduce((a, b) => a + b, 0)).toBeLessThan(PUZZLES.length * N * 0.3);
+    expect(fails.has('leaves with the treasure in the last round')).toBe(false);
+  });
+});
+
+describe('what an answer rests on', async () => {
+  await ready();
+  const SWORD = { plain: [3, 1, 1, 1] as [number, number, number, number], ap: 3, hp: 16, rec: { hpMax: 16, items: [{ e: 'wpn.longsword', q: 1, slot: 'main' }] } } as Who;
+  it('the kept danger of a square is worked out again when an ally hides', () => {
+    const t = table({ rows: ['M....B.................', '........A...............'], who: { A: SWORD, B: SWORD, M: { m: 'mon.basic.bandit' } }, profile: 'basic' } as never), s = cloneState(t.s), A = t.id('A'), all = (x: State): number => look(x, 0).danger(x.units[A], x.units[A].sq).all, was = all(s), x = cloneState(s);
+    x.units[t.id('B')].cond.push({ c: 'hidden' } as never);
+    expect(all(x)).toBeCloseTo(all(structuredClone(x)), 9);
+    expect(all(x)).toBeGreaterThan(was);
+  });
+  it('a question that differs in a condition, in NRG, in Luck, in coins, or in what is asked is another question', async () => {
+    const s = moments(48, 17)[1], view = viewFor(s, s.ask!.side), q = { view, ask: view.ask!, level: 'recruit' as const, seed: 9 }, b = brain({});
+    try {
+      const a = b.ask(q);
+      expect(b.ask({ ...q, view: structuredClone(view), ask: structuredClone(view.ask!) })).toBe(a);
+      const twist: ((v: State) => void)[] = [(v) => { v.units[0].cond.push({ c: 'hidden' } as never); }, (v) => { v.units[0].nrg++; }, (v) => { v.units[0].luck++; }, (v) => { v.parties[0]!.coins.push({ n: 1, why: 'x', banked: true } as never); }, (v) => { v.ask!.title += '?'; }];
+      for (const f of twist) { const v = structuredClone(view); f(v); expect(b.ask({ ...q, view: v, ask: v.ask! })).not.toBe(a); }
+      await a;
+    } finally { b.close(); }
   });
 });
 

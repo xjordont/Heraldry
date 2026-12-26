@@ -5,13 +5,14 @@ import { cloneState } from '../engine/clone.ts';
 import { advance } from '../engine/index.ts';
 import * as legal from '../engine/legal.ts';
 import type { ActionDecl, Ask, Decision, Side, State, Uid } from '../engine/types.ts';
+import { next32 } from '../engine/rng.ts';
 import { sampleState } from '../engine/view.ts';
 import { picker } from '../ai/random.ts';
 import { inMood, look } from './look.ts';
-import { Turn, type Step } from './plan.ts';
+import { Turn, type Point, type Step } from './plan.ts';
 import { fancy } from './intent.ts';
 import { reason } from './reason.ts';
-import { chance } from './score.ts';
+import { value } from './score.ts';
 import { scripted, standing, type BotOpts } from './scripted.ts';
 import { LEVELS, tasteOf, type Level, type Skill, type Way } from './taste.ts';
 
@@ -20,10 +21,10 @@ export interface Told { why: string; v: number; est: number; n: number }
 export interface Thought { decision: Decision; reason: string; nodes: number }
 
 /** A plan: what is done first, and perhaps second. After that every copy goes on as the scripted player would. */
-interface Plan { acts: Decision[]; why: string; est: number; sum: number; n: number }
+interface Plan { acts: Decision[]; why: string; est: number; sum: number; n: number; point?: (() => Point) | undefined }
 
-/** What the first look at a plan counts for against the games that were played out: hundredths for a point, and as many samples as it is worth. */
-export const MIX = { est: 0.8, n: 2 };
+/** What a point of the first look at a plan is in hundredths of a win. */
+const EST = 0.8;
 const calm = picker(1);
 
 class Search {
@@ -32,7 +33,12 @@ class Search {
   nodes = 0;
   private worlds: State[] = [];
   constructor(s: State, q: Ask, k: Skill, seed: number) { this.s = s; this.q = q; this.side = q.side; this.k = k; this.seed = seed; }
-  world(i: number): State { return (this.worlds[i] ??= sampleState(this.s, (this.seed ^ Math.imul(i + 1, 0x9e3779b1) ^ Math.imul(this.q.n, 0x85ebca6b)) >>> 0)); }
+  world(i: number): State {
+    if (this.worlds[i]) return this.worlds[i];
+    const n = (this.seed ^ Math.imul(i + 1, 0x9e3779b1) ^ Math.imul(this.q.n, 0x85ebca6b)) >>> 0, t = sampleState(this.s, n);
+    t.rng.dice = even(n, i);
+    return (this.worlds[i] = t);
+  }
   private quick: BotOpts = { fast: true, dull: new Map() };
   private habits = new Map<string, ActionDecl>();
   /** What the scripted player would do. The copies often come to the same position, and then it has been thought of already. */
@@ -76,7 +82,7 @@ class Search {
     }
   }
   /** How a copy looks to us at the horizon, in hundredths. */
-  private value(t: State): number { this.nodes++; return t.opts.mode !== 'pve' && t.parties[1] ? 100 * chance(t, this.side) : t.over ? (t.over.winner === this.side ? 100 : 0) : 50 + standing(t, this.side) * 0.5; }
+  private value(t: State): number { this.nodes++; return t.opts.mode !== 'pve' && t.parties[1] ? value(t, this.side) : t.over ? (t.over.winner === this.side ? 100 : 0) : 50 + standing(t, this.side) * 0.5; }
   /**
    * Sequences of actions, by what the first look at each position says. What comes after an action is judged by how much worse it is than the best that
    * could follow, so the dice of the copy have no say. Two ways to the same position are one plan.
@@ -95,7 +101,7 @@ class Search {
         seen.add(key);
         this.nodes++;
         const steps = new Turn(look(t, this.side), t.units[me], 4).steps(legal.actions(t, me)), top = steps[0]?.v ?? 0;
-        for (const y of steps.slice(1, 4)) { let a: ActionDecl | null = null; try { a = y.make(); } catch { continue; } if (a && legal.check(t, { n: t.ask.n, act: a }) === null) next.push({ acts: [...p.acts, { n: 0, act: a }], why: `${p.why}, then ${y.why}`, est: p.est + y.v - top, sum: 0, n: 0 }); }
+        for (const y of steps.slice(1, 4)) { let a: ActionDecl | null = null; try { a = y.make(); } catch { continue; } if (a && legal.check(t, { n: t.ask.n, act: a }) === null) next.push({ acts: [...p.acts, { n: 0, act: a }], why: `${p.why}, then ${y.why}`, est: p.est + y.v - top, sum: 0, n: 0, point: onward(p.point, y.point) }); }
       }
       next.sort((a, b) => b.est - a.est);
       row = next.slice(0, this.k.beam);
@@ -113,7 +119,7 @@ class Search {
   sift(l: Plan[], far = this.k.look): Plan[] {
     // What is expected of a plan before it is played: the average of all, and what the first look says about the difference.
     let base = 0, live = l.slice(), tests = 0;
-    const from = this.nodes, est = (p: Plan): number => MIX.est * Math.max(-12, p.est), worth = (p: Plan): number => (p.sum + MIX.n * (base + est(p))) / (p.n + MIX.n);
+    const from = this.nodes, est = (p: Plan): number => EST * Math.max(-12, p.est), worth = (p: Plan): number => (p.sum + this.k.trust * (base + est(p))) / (p.n + this.k.trust);
     for (let i = 0; i < this.k.samples; i++) {
       for (const p of live) { this.test(p, i, far); tests++; }
       let sum = 0, n = 0;
@@ -129,6 +135,21 @@ class Search {
   }
 }
 
+/** What a step is for when another follows it: a blow or treasure at the end of the way says more than the way. */
+const onward = (a?: () => Point, b?: () => Point): (() => Point) | undefined => (b ? () => { const x = a?.(), y = b(); return x && (x.k === 'strike' || x.k === 'take' || (y.k !== 'strike' && y.k !== 'take')) ? x : y; } : a);
+/** Where the first roll of each sample should lie, from the lowest to the highest: the first two in the middle, and all together evenly spread. */
+const SPREAD = [0.35, 0.65, 0.88, 0.12, 0.25, 0.75, 0.55, 0.45, 0.04, 0.96, 0.18, 0.82], DICE = [4, 6, 8, 10, 12];
+/** Dice for a sample, from a seed of the rival's own. With few samples, luck would say more about a blow than its odds do, so a bad first roll in one sample stands against a good one in another. */
+function even(seed: number, i: number): number {
+  const want = SPREAD[i % SPREAD.length];
+  let best = seed | 0, top = 1e9;
+  for (let k = 0; k < 48; k++) {
+    const at = Math.imul(seed + k, 0x9e3779b1) | 0, x = next32({ setup: 0, dice: at, rd: 0, cos: 0 }, 'dice');
+    let off = 0; for (const d of DICE) off += Math.abs(((x % d) + 0.5) / d - want);
+    if (off < top) { top = off; best = at; }
+  }
+  return best;
+}
 /** What tells two copies apart, for a search that comes to the same place by two ways. */
 function digest(s: State): string {
   let k = `${s.ask?.point}${s.ask?.u}.${s.round}.${s.zones.length}.${s.parties.map((p) => p?.coins.length).join()}.${s.groups.map((g) => (g.awake ? 1 : 0)).join('')}`;
@@ -144,9 +165,9 @@ export function think(view: State, q: Ask, m: Mind): Thought {
   if (k.team > 0) taste.focus += 1.5;
   if (k.react > 2) taste.keep *= 1.15;
   return inMood({ side: q.side, taste, sees: k.sees, team: k.team }, () => {
-    const x = new Search(view, q, k, m.seed), s = x.world(0), more: { hurt?: number; ko?: number; why?: string } = {}, opts: BotOpts = { react: k.react, hurt: (n, ko) => { more.hurt = n; more.ko = ko; } };
+    const x = new Search(view, q, k, m.seed), s = x.world(0), more: { hurt?: number; ko?: number; point?: Point | undefined } = {}, opts: BotOpts = { react: k.react, hurt: (n, ko) => { more.hurt = n; more.ko = ko; } };
     let d: Decision | null = null;
-    if (q.domain === 'act') { const y = act(x, s, m); if (y) { d = y.acts[0]; more.why = y.why; } }
+    if (q.domain === 'act') { const y = act(x, s, m); if (y) { d = y.acts[0]; try { more.point = y.point?.(); } catch { /* The sentence does without. */ } } }
     else if (k.plans && !q.domain && q.options.filter((o) => !o.no).length > 1) d = q.point === 'activate' ? among(x, s, m, 1) : (q.point === 'pick' || q.point === 'units' || q.point === 'order') && !/Initiative/.test(q.title) && (q.max ?? 1) === 1 && q.options.length <= 7 ? among(x, s, m, 0) : null;
     if (!d || legal.check(s, d) !== null) d = scripted(s, q, pick, opts);
     return { decision: d, reason: reason(look(s, q.side), q, d, more), nodes: x.nodes };
@@ -167,7 +188,7 @@ function act(x: Search, s: State, m: Mind): Plan | null {
     if (plans.length >= want + 2 && !must.has(y.why)) continue;
     const d = made(s, y), key = d && JSON.stringify(d.act);
     if (!d || seen.has(key!)) continue;
-    seen.add(key!); plans.push({ acts: [d], why: y.why, est: y.v + fancy(l, u, m.way ?? null, d.act!), sum: 0, n: 0 });
+    seen.add(key!); plans.push({ acts: [d], why: y.why, est: y.v + fancy(l, u, m.way ?? null, d.act!), sum: 0, n: 0, point: y.point });
   }
   if (!plans.length) return null;
   plans.sort((a, b) => b.est - a.est);

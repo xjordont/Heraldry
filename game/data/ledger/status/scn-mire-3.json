@@ -1,0 +1,222 @@
+[
+ {
+  "id": "scn.mire-5",
+  "status": "tested",
+  "tests": [
+   "scn.mire-5 (14549)",
+   "scn.mire-5 (14551)",
+   "scn.mire-5 (14562)",
+   "scn.mire-5 (14566)",
+   "scn.mire-5 (14572)",
+   "scn.mire-5 (14600)",
+   "scn.mire-5 (14616)",
+   "scn.mire-5 (14618)",
+   "scn.mire-5 (14620)",
+   "scn.mire-5 (14621)",
+   "scn.mire-5 (14623)"
+  ],
+  "implementedBy": "scn-mire-3 author",
+  "note": "Solo play has no Party B, so the completed ritual ends nothing there. Effigies count for the Cursebreakers only when their party destroys them."
+ },
+ {
+  "id": "mon.edrava-salttide",
+  "status": "tested",
+  "tests": [
+   "mon.edrava-salttide (14574)"
+  ],
+  "implementedBy": "scn-mire-3 author"
+ },
+ {
+  "id": "mon.edrava-salttide.target-priority",
+  "status": "tested",
+  "tests": [
+   "mon.edrava-salttide.target-priority (14582)"
+  ],
+  "implementedBy": "scn-mire-3 author",
+  "note": "The Pact changes whom Salttide chooses, not who their areas and Aura catch."
+ },
+ {
+  "id": "mon.edrava-salttide.powercasting",
+  "status": "tested",
+  "tests": [
+   "mon.edrava-salttide.powercasting (14584)"
+  ],
+  "implementedBy": "scn-mire-3 author"
+ },
+ {
+  "id": "mon.edrava-salttide.staff-of-mires",
+  "status": "tested",
+  "tests": [
+   "mon.edrava-salttide.staff-of-mires (14587)"
+  ],
+  "implementedBy": "scn-mire-3 author"
+ },
+ {
+  "id": "mon.edrava-salttide.curse-bolt",
+  "status": "tested",
+  "tests": [
+   "mon.edrava-salttide.curse-bolt (14588)"
+  ],
+  "implementedBy": "scn-mire-3 author"
+ },
+ {
+  "id": "mon.edrava-salttide.undead",
+  "status": "tested",
+  "tests": [
+   "mon.edrava-salttide.undead (14592)"
+  ],
+  "implementedBy": "scn-mire-3 author"
+ },
+ {
+  "id": "mon.edrava-salttide.summon-bog-minions",
+  "status": "tested",
+  "tests": [
+   "mon.edrava-salttide.summon-bog-minions (14593)"
+  ],
+  "implementedBy": "scn-mire-3 author"
+ },
+ {
+  "id": "mon.edrava-salttide.aura-of-misfortune",
+  "status": "tested",
+  "tests": [
+   "mon.edrava-salttide.aura-of-misfortune (14594)"
+  ],
+  "implementedBy": "scn-mire-3 author"
+ },
+ {
+  "id": "scn.mire-5.scenario-minions",
+  "status": "tested",
+  "tests": [
+   "scn.mire-5.scenario-minions (14606)"
+  ],
+  "implementedBy": "scn-mire-3 author"
+ },
+ {
+  "id": "scn.mire-5.curse-ritual",
+  "status": "tested",
+  "tests": [
+   "scn.mire-5.curse-ritual (14608)"
+  ],
+  "implementedBy": "scn-mire-3 author"
+ },
+ {
+  "id": "scn.mire-5.cursed-effigies",
+  "status": "tested",
+  "tests": [
+   "scn.mire-5.cursed-effigies (14610)"
+  ],
+  "implementedBy": "scn-mire-3 author"
+ },
+ {
+  "id": "scn.mire-5.salttides-pact",
+  "status": "tested",
+  "tests": [
+   "scn.mire-5.salttides-pact (14612)"
+  ],
+  "implementedBy": "scn-mire-3 author"
+ },
+ {
+  "id": "scn.mire-5.claiming-salttides-counting-stone",
+  "status": "tested",
+  "tests": [
+   "scn.mire-5.claiming-salttides-counting-stone (14614)"
+  ],
+  "implementedBy": "scn-mire-3 author"
+ },
+ {
+  "id": "scn.mire-6",
+  "status": "tested",
+  "tests": [
+   "scn.mire-6 (14631)",
+   "scn.mire-6 (14643)",
+   "scn.mire-6 (14649)",
+   "scn.mire-6 (14687)",
+   "scn.mire-6 (14689)",
+   "scn.mire-6 (14691)",
+   "scn.mire-6 (14693)",
+   "scn.mire-6 (14695)"
+  ],
+  "implementedBy": "scn-mire-3 author"
+ },
+ {
+  "id": "mon.great-swamp-serpent",
+  "status": "tested",
+  "tests": [
+   "mon.great-swamp-serpent (14655)"
+  ],
+  "implementedBy": "scn-mire-3 author"
+ },
+ {
+  "id": "mon.great-swamp-serpent.target-priority",
+  "status": "tested",
+  "tests": [
+   "mon.great-swamp-serpent.target-priority (14659)"
+  ],
+  "implementedBy": "scn-mire-3 author"
+ },
+ {
+  "id": "mon.great-swamp-serpent.constrict",
+  "status": "tested",
+  "tests": [
+   "mon.great-swamp-serpent.constrict (14661)"
+  ],
+  "implementedBy": "scn-mire-3 author"
+ },
+ {
+  "id": "mon.great-swamp-serpent.crushing-bite",
+  "status": "tested",
+  "tests": [
+   "mon.great-swamp-serpent.crushing-bite (14664)"
+  ],
+  "implementedBy": "scn-mire-3 author"
+ },
+ {
+  "id": "mon.great-swamp-serpent.amphibious",
+  "status": "tested",
+  "tests": [
+   "mon.great-swamp-serpent.amphibious (14668)"
+  ],
+  "implementedBy": "scn-mire-3 author"
+ },
+ {
+  "id": "mon.great-swamp-serpent.tail-lash",
+  "status": "tested",
+  "tests": [
+   "mon.great-swamp-serpent.tail-lash (14669)"
+  ],
+  "implementedBy": "scn-mire-3 author"
+ },
+ {
+  "id": "mon.great-swamp-serpent.lurker-in-the-deep",
+  "status": "tested",
+  "tests": [
+   "mon.great-swamp-serpent.lurker-in-the-deep (14670)"
+  ],
+  "implementedBy": "scn-mire-3 author",
+  "note": "Where in the Deep Water they rise is Random Determination. Nobody may deploy within 6\" of the pool."
+ },
+ {
+  "id": "mon.great-swamp-serpent.vicious-coils",
+  "status": "tested",
+  "tests": [
+   "mon.great-swamp-serpent.vicious-coils (14671)"
+  ],
+  "implementedBy": "scn-mire-3 author"
+ },
+ {
+  "id": "mon.great-swamp-serpent.serpents-fury",
+  "status": "tested",
+  "tests": [
+   "mon.great-swamp-serpent.serpents-fury (14672)"
+  ],
+  "implementedBy": "scn-mire-3 author"
+ },
+ {
+  "id": "scn.mire-6.retrieving-hoard",
+  "status": "tested",
+  "tests": [
+   "scn.mire-6.retrieving-hoard (14685)"
+  ],
+  "implementedBy": "scn-mire-3 author"
+ }
+]

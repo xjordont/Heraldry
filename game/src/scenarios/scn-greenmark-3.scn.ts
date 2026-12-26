@@ -6,11 +6,11 @@ import { distHalf } from '../engine/geom.ts';
 import { moverOf, speedOf } from '../engine/move.ts';
 import { reach, pathTo } from '../engine/path.ts';
 import { moved, touch } from '../engine/query.ts';
-import { lasting } from '../engine/setup.ts';
+import { lasting, stand } from '../engine/setup.ts';
 import { G2, occ } from '../engine/space.ts';
 import { takeObj } from '../engine/battle.ts';
 import { unled } from '../engine/object.ts';
-import { placeNpc, reinforce } from './arrivals.ts';
+import { placeNpc, placesWithin, reinforce } from './arrivals.ts';
 import { TAG, type Side, type Sq, type State, type Uid, type Unit } from '../engine/types.ts';
 import { generate } from '../setup/mapgen.ts';
 import { terrKeyOf } from '../engine/geom.ts';
@@ -18,7 +18,8 @@ import { T } from './data.ts';
 import { edgeOf, setMap } from './ground.ts';
 import { obj } from './objects.ts';
 import type { J } from './judge.ts';
-import type { ScenarioFile } from './types.ts';
+import type { Setup } from './setup.ts';
+import type { Coin, ScenarioFile } from './types.ts';
 
 const E = 'scn.greenmark-5', R = 'scn.greenmark-6', FX = 'fx.scn-greenmark-3';
 const REEVE = 'mon.forest-road-reeve', EMISSARY = 'mon.captured-emissary', TREANT = 'mon.old-growth-treant';
@@ -57,6 +58,20 @@ function toEdge(g: G, hero: Unit, e: Unit): void {
   for (const [q] of pathTo(r, to) ?? []) { const was = e.sq; e.sq = q; e.z = G2(s).elev[q]; g.emit('step', { u: e.id, from: was, sq: q, z: e.z, how: 'w', cost: 0, mode: 'walk' }); }
   moved(s); touch(s);
 }
+
+/** The printed distance holds for every member of a Group, not for its mark alone: whoever stands outside it goes to the nearest free square inside. */
+function gather(a: Setup, tag: string, ok: (q: Sq, u: Unit) => boolean): void {
+  const s = a.s, w = s.map.w;
+  for (const gr of s.groups.filter((x) => x.x?.rnd && x.x?.[tag])) for (const i of gr.units) {
+    const u = s.units[i];
+    if (u.at !== 'in' || ok(u.sq, u)) continue;
+    const from = u.sq;
+    u.at = 'reserve'; u.sq = -1; moved(s);
+    const q = placesWithin(s, from, u.sz, 24).find((c) => ok(c, u));
+    stand(s, u, q ?? from);
+  }
+}
+const gapFrom = (s: State, q: Sq, u: Unit, cells: readonly Sq[]): number => Math.min(...cells.map((c) => distHalf(s.map.w, q, u.sz, c, 1))) / 2;
 
 /* ------------------------------------------------------------ the Treant */
 
@@ -150,7 +165,11 @@ export default {
     },
     // 12353: the Reeve comes later, and keeps room under the limit of six Groups.
     reserve: 1,
-    random: [{ at: 'g1' }, { at: 'g2' }, { at: 'g3', x: { camp: 1 } }],
+    random: [{ at: 'g1', x: { clue1: 1 } }, { at: 'g2', x: { clue2: 1 } }, { at: 'g3', x: { camp: 1 } }],
+    ready: (a) => {
+      // 12357 and 12358: within 4" of their Clue.
+      for (const k of [1, 2]) { const o = a.s.objs.find((x) => x.key === `k${k}`); if (o) gather(a, `clue${k}`, (q, u) => gapFrom(a.s, q, u, [o.sq]) <= 4); }
+    },
     clock: 'clock.pursuit',
     judge: {
       out: 'half',
@@ -207,7 +226,14 @@ export default {
     groups: () => [{ name: 'Old Growth Treant', awake: true, guard: 'ent', units: [{ m: TREANT, at: 'ent', key: 'treant', primary: true }] }],
     // 12459: the Blighted Intruders keep room under the limit of six.
     reserve: 1,
-    random: [{ at: 'g1', x: { grove: 1 } }, { at: 'g2' }, { at: 'g3' }],
+    random: [{ at: 'g1', x: { grove: 1 } }, { at: 'g2' }, { at: 'g3', x: { chest: 1 } }],
+    ready: (a) => {
+      // 12441: within 8" of the Mother Tree and outside the Grove. 12443: within 3" of one outer Chest.
+      gather(a, 'grove', (q, u) => gapFrom(a.s, q, u, treeCells(a.s)) > 6 && gapFrom(a.s, q, u, treeCells(a.s)) <= 8);
+      const chests = a.s.objs.filter((o) => o.kind === 'chest').map((o) => o.sq), mark = a.mark('g3');
+      const one = [...chests].sort((x, y) => distHalf(a.s.map.w, x, 1, mark, 1) - distHalf(a.s.map.w, y, 1, mark, 1))[0];
+      gather(a, 'chest', (q, u) => gapFrom(a.s, q, u, [one]) <= 3);
+    },
     clock: 'clock.swarm',
     judge: {
       out: 'half',
@@ -227,13 +253,15 @@ export default {
           j.pay(side, 3 * j.coin, 'The ritual is complete');
           lasting(j.s, { side: side as 0, who: 'each', ent: R, name: "Forest's Blessing", kind: 'primary', next: { k: 'luck', n: 1 } });
         }
-        if (!j.slain(TREANT)) return;
-        // 12467: a Treant who fell before the ritual was done, with the Totem still here, pays whoever dealt them the most. Otherwise their CV is the killer's, as ever.
-        const early = !j.s.scen.g6done && j.took('totem') < 0, d = treantDamage(j, 0) - treantDamage(j, 1);
-        const to = early ? (d > 0 ? 0 : d < 0 ? 1 : -1) : j.killer(TREANT);
-        if (to < 0) return;
-        j.pay(to as Side, 4 * j.coin, 'Old Growth Treant', 'cv');
-        if (early) j.pay(to as Side, 4 * j.coin, 'Most damage to the Old Growth Treant');
+        // 12467: a Treant who fell before the ritual was done, with the Totem still here, pays whoever dealt them the most, and not the killer.
+        if (!j.slain(TREANT) || j.s.scen.g6done || j.took('totem') >= 0) return;
+        const id = treant(j.s)!.id;
+        for (const side of j.sides()) { const p = j.s.parties[side]!; p.coins = (p.coins as Coin[]).filter((c) => !(c.kind === 'cv' && c.u === id)); }
+        const d = treantDamage(j, 0) - treantDamage(j, 1);
+        if (!d) return;
+        const to: Side = d > 0 ? 0 : 1;
+        j.pay(to, 4 * j.coin, 'Old Growth Treant', 'cv');
+        j.pay(to, 4 * j.coin, 'Most damage to the Old Growth Treant');
       },
       tie: (j, side) => treantDamage(j, side),
       progress: (j) => [
@@ -432,6 +460,9 @@ export default {
     },
     [SHARD]: {
       name: 'Living Heartwood Shard',
+      on: [
+        { at: 'zeroAfter', once: 'adventure', do: [{ op: 'object', how: 'place', at: 'sq:self', kind: 'objective', key: 'shard', name: 'Living Heartwood Shard', carry: true, cv: '2 * coin', pass: true }] },
+      ],
     },
     [STEAL]: {
       name: 'Stealing the Totem',
@@ -458,10 +489,9 @@ export default {
     [`${TREANT}.performing-ritual`]: {
       name: 'Performing Ritual',
       on: [
-        // The Treant's CV is paid at the end, to whoever the Victory Conditions name (12467). The rule that pries the Totem speaks from them.
-        { at: 'battleStart', do: [{ op: 'cv', to: 'self', v: 0 }, { op: 'grant', to: 'self', rule: `${FX}.pry`, until: 'adventure' }] },
+        // The rule that pries the Totem, and the Shard that they drop, speak from the Treant.
+        { at: 'battleStart', do: [{ op: 'grant', to: 'self', rule: `${FX}.pry`, until: 'adventure' }, { op: 'grant', to: 'self', rule: SHARD, until: 'adventure' }] },
         { at: 'actStart', if: "!fn('g6fury')", do: [{ op: 'endAct', who: 'self' }] },
-        { at: 'zeroAfter', once: 'adventure', do: [{ op: 'object', how: 'place', at: 'sq:self', kind: 'objective', key: 'shard', name: 'Living Heartwood Shard', carry: true, cv: '2 * coin', pass: true }] },
       ],
     },
     [`${TREANT}.guardians-fury`]: { name: "Guardian's Fury" },
@@ -480,5 +510,7 @@ export default {
   },
   numbers: {
     [`${FX}.road`]: '4" is 12359.',
+    [SATCHEL]: '6 x coin is the Satchel as it is placed (12329).',
+    [`${REEVE}.brutal-order`]: '99: any distance, for the rest of the Group and for whom they make toward.',
   },
 } satisfies ScenarioFile;

@@ -31,7 +31,12 @@ function pieces(k: K, side: Side, ok: (it: Gear) => boolean = () => true, copies
   return ['storage', ...k.party(side).heroes.map((m) => m.hero.id)].flatMap((at) => shelf(k, side, at).flatMap((it, i) => (it.q > 0 && ok(it) ? Array.from({ length: Math.min(copies, it.q) }, (_, n) => ({ id: `${at}:${i}${n ? `:${n + 1}` : ''}`, at, i, it })) : [])));
 }
 const where = (k: K, side: Side, x: Piece): string => `${itemName(DB, x.it)} (${x.at === 'storage' ? 'Storage' : k.member(side, x.at).hero.name})`;
-const tables = (): void => setTables(DB.raw as never);
+let set: object | null = null;
+const shops = new Map<number, ReturnType<typeof wares>>();
+/** The price lists of the book, once for each set of data. */
+export const tables = (): void => { if (set === DB.raw) return; setTables(DB.raw as never); set = DB.raw; shops.clear(); };
+/** `wares` for this APL. Nobody may change what is in it. */
+export function stock(apl: number): ReturnType<typeof wares> { tables(); let l = shops.get(apl); if (!l) shops.set(apl, (l = wares(apl))); return l; }
 /** 7.2: base value. Where a rule granted the quality, it is the value from before (15517). */
 const valueOf = (it: Gear): number => it.worth ?? priceOf(it);
 /** 3401: a sale is rounded down. */
@@ -108,7 +113,7 @@ export const ACTIONS: Record<string, Action> = {
       for (;;) {
         // 2554 and 15482: one benefit for the whole Roster, for one sale or for one purchase.
         const merchant = p.heroes.some((m) => m.hero.bg === 'bg.merchant') && !t.used.merchant, less = (list: number): Reduced[] => (merchant ? [{ label: 'The Merchant, at 90%', coins: cut(list, 90), use: 'merchant' }] : []);
-        const o = order(k, side), due = o && o.made < k.c.n && !t.used.commission ? o : undefined, l = wares(t.apl).filter((w) => w.how === 'market'), mine = pieces(k, side);
+        const o = order(k, side), due = o && o.made < k.c.n && !t.used.commission ? o : undefined, l = stock(t.apl).filter((w) => w.how === 'market'), mine = pieces(k, side);
         // The quarter that a Very Rare commission costs on top is a purchase modifier already, and the Merchant's does not stack with one.
         const extra = due && due.cost === due.price ? less(due.price) : [];
         const a = k.one(f, 'what', { side, at: 'town.shop', title: 'The Grand Hall: buy or sell.', ent: act, back: 1, options: [
@@ -144,7 +149,7 @@ export const ACTIONS: Record<string, Action> = {
     run(k, f) {
       const side = f.v.side as Side, act = 'town.commission-rare-item', p = k.party(side);
       tables();
-      const l = wares(p.town!.apl).filter((w) => w.how === 'commission' || (w.rarity === 'very rare' && w.price !== null && !w.item.e.startsWith('trinket.')));
+      const l = stock(p.town!.apl).filter((w) => w.how === 'commission' || (w.rarity === 'very rare' && w.price !== null && !w.item.e.startsWith('trinket.')));
       const a = k.one(f, 'what', { side, at: 'town.commission', title: 'Reserve which item for the next Town Phase?', ent: act, back: 1, options: l.map((w): Option => ({ id: itemId(w.item), label: itemName(DB, w.item), ent: w.item.e, note: `${w.cost ?? w.price}c`, ...(w.how ? {} : { no: w.no! }) })) });
       if (!a) return WAIT;
       const it = l.find((w) => itemId(w.item) === a)!.item, w = ware(it, p.town!.apl);

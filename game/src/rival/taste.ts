@@ -40,12 +40,14 @@ export interface Skill {
   sees: number;
   /** Positions that one question may judge on copies of the battle before the best plan so far is taken. */
   nodes: number;
+  /** As many games played out as the first look at a plan counts for. The dice of two or three games say little about a plan that looks bad. */
+  trust: number;
 }
 export const LEVELS: Record<Level, Skill> = {
-  recruit: { squares: 6, beam: 0, plans: 0, samples: 0, look: 0, noise: 11, team: 0, react: 0, sees: 0.1, nodes: 0 },
-  veteran: { squares: 6, beam: 0, plans: 0, samples: 0, look: 0, noise: 1.5, team: 1, react: 1, sees: 0.9, nodes: 0 },
-  captain: { squares: 8, beam: 1, plans: 3, samples: 3, look: 1, noise: 1.4, team: 2, react: 1, sees: 1, nodes: 14 },
-  warlord: { squares: 8, beam: 2, plans: 5, samples: 10, look: 1, noise: 0, team: 2, react: 2, sees: 1, nodes: 70 },
+  recruit: { squares: 6, beam: 0, plans: 0, samples: 0, look: 0, noise: 11, team: 0, react: 0, sees: 0.1, nodes: 0, trust: 2 },
+  veteran: { squares: 6, beam: 0, plans: 0, samples: 0, look: 0, noise: 1.5, team: 1, react: 1, sees: 0.9, nodes: 0, trust: 2 },
+  captain: { squares: 8, beam: 1, plans: 3, samples: 3, look: 1, noise: 1.4, team: 2, react: 1, sees: 1, nodes: 14, trust: 2 },
+  warlord: { squares: 8, beam: 2, plans: 5, samples: 10, look: 1, noise: 0, team: 2, react: 2, sees: 1, nodes: 70, trust: 4 },
 };
 
 /** What a Hero is good at, each from 0 to 1. */

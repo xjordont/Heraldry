@@ -13,6 +13,8 @@ export function openCampaign(db: Db): string[] {
 export { advance, check, fallback, Illegal, newCampaign, NotBuilt, type Stepped } from './core.ts';
 export { battleOf, report, type Battle } from './battle.ts';
 export { migrate, viewOf } from './save.ts';
+export { decide, type Mind, type Said } from './rival.ts';
+export { rumours, type Rumour } from './rumours.ts';
 export { ACTIONS } from './town.ts';
 export { enrol, rosterNo } from './crew.ts';
 export { EVENTS } from './expedition.ts';

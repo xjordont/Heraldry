@@ -76,7 +76,7 @@ export function unitNo(s: State, u: Unit | undefined, t: TargetSpec, c: Ctx, x: 
 const hurts = (t: TargetSpec, c: Ctx): boolean => { const P = c.ent === undefined ? undefined : C.powers.get(c.ent); return P ? SCAN.of(P.prog).damaging : t.who === 'enemy' || !!t.attack; };
 function whoNo(s: State, u: Unit | undefined, t: TargetSpec, c: Ctx, x: Unit, chosen: Sel[]): string | null {
   if (t.who === 'corpse' ? x.at !== 'dead' && !(x.at === 'in' && x.hp <= 0) : x.at !== 'in') return 'Not on the board.';
-  if (!u) return x.x?.inert || (t.who && !ANYONE.has(t.who)) || (t.if && !compile(t.if)(lookCtx(s, { ...after(c, chosen), tgt: x.id, it: x.id }))) ? 'It does not qualify.' : null;
+  if (!u) return x.x?.inert || (t.who && !ANYONE.has(t.who)) || (t.who === 'hero' && x.kind !== 'hero') || (t.who === 'monster' && x.kind !== 'monster') || (t.if && !compile(t.if)(lookCtx(s, { ...after(c, chosen), tgt: x.id, it: x.id }))) ? 'It does not qualify.' : null;
   if (!relation(s, u, x, t.who)) return t.who === 'enemy' ? 'Not an enemy.' : t.who === 'ally' || t.who === 'allyOrSelf' ? 'Not an ally.' : 'Not a legal target.';
   if (x.x?.inert || (x.still && !hurts(t, c))) return 'It cannot be chosen.';
   const c1 = { ...after(c, chosen), tgt: x.id, it: x.id };

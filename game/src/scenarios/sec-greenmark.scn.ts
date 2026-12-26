@@ -5,7 +5,7 @@
 import type { G } from '../engine/core.ts';
 import type { ECtx } from '../engine/expr.ts';
 import { ctx, type Ctx } from '../engine/flow.ts';
-import { cells, dist, G2, occ } from '../engine/space.ts';
+import { cells, dist, G2, objCells, occ } from '../engine/space.ts';
 import { canPlace, nearestPlaces } from '../engine/geom.ts';
 import { spawn } from '../engine/summon.ts';
 import { D } from '../engine/data.ts';
@@ -55,7 +55,7 @@ function pieces(s: State): number[] {
     const f = s.map.features[i], xs = f.cells.map((q) => q % w), ys = f.cells.map((q) => (q / w) | 0);
     if (!f.cells.length || f.hazard || f.fall || Math.max(...xs) - Math.min(...xs) >= 3 || Math.max(...ys) - Math.min(...ys) >= 3) return false;
     if (!f.cells.some((q) => gr.type[q] || gr.tags[q])) return false;
-    return !s.objs.some((o) => !o.gone && o.held < 0 && f.cells.includes(o.sq) && (o.x?.primary || o.x?.sec || o.x?.goal || o.kind === 'objective'));
+    return !s.objs.some((o) => !o.gone && o.held < 0 && objCells(o).some((q) => f.cells.includes(q)) && (o.x?.primary || o.x?.sec || o.x?.goal || o.kind === 'objective'));
   });
 }
 const shape = (s: State, i: number): { at: number; rel: number[] } => { const cells = [...s.map.features[i].cells].sort((a, b) => a - b), at = Math.min(...cells.map((q) => ((q / s.map.w) | 0) * s.map.w)) + Math.min(...cells.map((q) => q % s.map.w)); return { at, rel: cells.map((q) => q - at) }; };
@@ -64,7 +64,7 @@ function swappable(s: State, a: number, b: number): boolean {
   const x = shape(s, a), y = shape(s, b), gr = grid(s);
   if (x.rel.join() !== y.rel.join()) return false;
   const solid = (i: number): boolean => s.map.features[i].cells.some((q) => gr.type[q] >= 2);
-  const full = (cells: number[]): boolean => s.units.some((u) => u.at === 'in' && cells.includes(u.sq)) || s.objs.some((o) => !o.gone && o.held < 0 && cells.includes(o.sq));
+  const full = (sqs: number[]): boolean => s.units.some((u) => u.at === 'in' && cells(s, u).some((q) => sqs.includes(q))) || s.objs.some((o) => !o.gone && o.held < 0 && objCells(o).some((q) => sqs.includes(q)));
   // Nobody rides along: a piece with height of its own waits until it is empty.
   const high = (i: number): boolean => s.map.features[i].cells.some((q) => gr.elev[q] !== 0);
   if ((high(a) || high(b)) && (full(s.map.features[a].cells) || full(s.map.features[b].cells))) return false;
@@ -239,7 +239,7 @@ const specs: Record<string, RuleSpec> = {
     name: 'Altar of the Antlered Path',
     acts: [{ id: 'pray', name: 'Pray at the Altar', cost: { ap: 2 }, interact: true, harmful: false, if: 'self.contests', do: [{ op: 'check', who: 'self', ab: 'SPI',
       pass: [claim(ALTAR, coins(2), { op: 'grant', to: 'self', until: 'adventure', rule: 'fx.sec-greenmark.warding-charm' }), gone],
-      fail: [{ op: 'arrive', key: 'altar', units: [{ m: 'mon.dire-wolf' }], at: 'self', within: 1 }, { op: 'grant', to: '$arrived', until: 'adventure', rule: 'sa.incorporeal' }] }] }],
+      fail: [{ op: 'arrive', key: 'altar', units: [{ m: 'mon.dire-wolf' }], at: 'self', within: 1.5 }, { op: 'grant', to: '$arrived', until: 'adventure', rule: 'sa.incorporeal' }] }] }],
   },
   'fx.sec-greenmark.warding-charm': {
     name: 'Warding Charm',
@@ -248,6 +248,9 @@ const specs: Record<string, RuleSpec> = {
       { q: 'ad', v: 2, once: 'next', may: 'Consume the Warding Charm: +2 to the AD' },
       // One token is one +2: that of the shield speaks only when no Chest AD is rolled beside it.
       { q: 'shieldAv', v: 2, once: 'next', if: "fn('shieldAd')", may: 'Consume the Warding Charm: +2 to the AD' },
+      // 11200: "Advantage on that roll or +2", for the AD as well. Which AD is one more choice, because it is "one AD".
+      { q: 'adAdv', once: 'next', may: 'Consume the Warding Charm: Advantage on the AD' },
+      { q: 'shieldAdv', once: 'next', may: 'Consume the Warding Charm: Advantage on the AD of the Block' },
     ],
   },
   [CACHE]: {
@@ -315,7 +318,7 @@ const specs: Record<string, RuleSpec> = {
     name: 'Abandoned Hunter\'s Lean-To',
     acts: [{ id: 'search', name: 'Search the Lean-To', cost: { ap: 1 }, interact: true, harmful: false, if: 'self.contests', do: [{ op: 'check', who: 'self', ab: 'INT',
       pass: [claim(LEANTO, { op: 'table', die: 2, rows: [[1, 1, [FIND]], [2, 2, [FIND, FIND]]] }, coins(1)), gone],
-      fail: [{ op: 'arrive', key: 'tarantulas', units: [{ m: 'mon.giant-tarantula', n: '1d3' }], at: 'self', within: 1 }] }] }],
+      fail: [{ op: 'arrive', key: 'tarantulas', units: [{ m: 'mon.giant-tarantula', n: '1d3' }], at: 'self', within: 1.5 }] }] }],
   },
   [GUARD]: {
     name: 'Sleeping Forest Guardian',
@@ -339,7 +342,7 @@ const specs: Record<string, RuleSpec> = {
     on: [{ at: 'destroyed', do: [
       { op: 'custom', fn: 'sacCount' },
       { op: 'party', side: "fn('blowSide')", if: "fn('blowSide') >= 0", do: [{ op: 'claim', per: 'object', do: [coins(1)] }] },
-      { op: 'table', die: 4, rows: [[1, 2, [{ op: 'arrive', key: 'sacs', units: [{ m: 'mon.giant-tarantula' }], at: 'by', within: 1, if: "fn('hasBy')" }]], [3, 4, []]] },
+      { op: 'table', die: 4, rows: [[1, 2, [{ op: 'arrive', key: 'sacs', units: [{ m: 'mon.giant-tarantula' }], at: 'by', within: 1.5, if: "fn('hasBy')" }]], [3, 4, []]] },
     ] }],
   },
   'fx.sec-greenmark.antitoxin': {
@@ -430,7 +433,7 @@ const specs: Record<string, RuleSpec> = {
     on: [
       { at: 'destroyed', do: [
         { op: 'party', side: "fn('blowSide')", if: "fn('blowSide') >= 0", do: [claim(EFFIGY, coins(3))] },
-        { op: 'arrive', key: 'sprouts', units: [{ m: 'mon.thornling-sprout-sec-greenmark-17', n: '1d2' }], at: 'obj', within: 1 },
+        { op: 'arrive', key: 'sprouts', units: [{ m: 'mon.thornling-sprout-sec-greenmark-17', n: '1d2' }], at: 'obj', within: 1.5 },
       ] },
     ],
   },
@@ -469,11 +472,17 @@ const specs: Record<string, RuleSpec> = {
       { at: 'roundEnd', if: 'round == 2', do: [{ op: 'each', of: 'all()', do: [{ op: 'remove', who: 'tgt', how: 'gone', if: "fn('boonWolf', tgt.id)" }] }] },
     ],
   },
+  'fx.sec-greenmark.marked': {
+    name: 'Defiler\'s Mark',
+    mods: [{ q: 'dmgDis', if: "self.monster && self.group == v('g')" }],
+    // 11309: "until the end of that phase", which is before the end of the round when the Party Phase comes second.
+    on: [{ at: 'monsterPhaseEnd', do: [{ op: 'revoke', to: 'scenario', rule: 'fx.sec-greenmark.marked' }] }],
+  },
   'fx.sec-greenmark.defilers-mark': {
     name: 'Defiler\'s Mark',
     on: [{ at: 'monsterPhaseStart', once: 'party', may: 'Use the Defiler\'s Mark', do: [
       { op: 'pickUnits', from: { t: 'unit', who: 'monster', range: 'global', los: false }, as: 'm', title: 'Whose Monster Group rolls with Disadvantage?' },
-      { op: 'each', of: '$m', do: [{ op: 'grant', to: 'scenario', until: 'roundEnd', v: { g: 'it.group' }, rule: { name: 'Defiler\'s Mark', mods: [{ q: 'dmgDis', if: "self.monster && self.group == v('g')" }] } }] },
+      { op: 'each', of: '$m', do: [{ op: 'grant', to: 'scenario', until: 'roundEnd', v: { g: 'it.group' }, rule: 'fx.sec-greenmark.marked' }] },
     ] }],
   },
 };
@@ -507,7 +516,9 @@ const secondaries: SecondaryDef[] = [
   { id: STAG, rules: [STAG], place: [{ key: 'stag', what: 'the Majestic Stag', spot: { on: 'tree', ...middle } }], prepare: (a, sq) => { a.npc('mon.majestic-stag', sq.stag, { key: 'stag', sec: STAG }); }, goals: goals(STAG, 5) },
   { id: BRAMBLE, rules: [BRAMBLE], place: marker(BRAMBLE, 'satchel', 'the Lost Satchel', { on: 'open', min: [['edge', 4]] }, ['retrieve']), goals: goals(BRAMBLE, 3) },
   { id: LEANTO, place: marker(LEANTO, 'lean-to', 'the Lean-To', { max: [['edge', 0]] }, ['search']), prepare: (a, sq) => spread(a, 'lean-to', sq['lean-to'], along(a, sq['lean-to'])), reserve: 1, goals: goals(LEANTO, 1) },
-  { id: GUARD, rules: [GUARD], place: [{ key: 'guardian', what: 'the Forest Guardian', spot: { on: 'cave tree', min: [['zone', 8]] }, group: { name: 'Sleeping Forest Guardian', awake: false, units: BEASTS('apl <= 2', 'apl >= 3') } }] },
+  { id: GUARD, rules: [GUARD], place: [{ key: 'guardian', what: 'the Forest Guardian', spot: { on: 'cave tree', min: [['zone', 8]] }, group: { name: 'Sleeping Forest Guardian', awake: false, units: BEASTS('apl <= 2', 'apl >= 3') } }],
+    // 11242: known only with the victory, and only that of "the party whose objective this is".
+    late: (j, winner) => !j.s.scen.guardianWoke && winner === Number((j.s.scen.secOf as Record<string, number> | undefined)?.[GUARD] ?? 0) },
   { id: RUNE, place: marker(RUNE, 'runestone', 'the Runestone', { max: [['centre', 1]] }, ['attune']), goals: goals(RUNE, 2) },
   { id: SPIDER, rules: ['fx.sec-greenmark.antitoxin'], place: [{ key: 'sac', n: '1d3+1', what: 'an Egg Sac', spot: { on: 'ruin building tree', max: [['sac', 3]] }, obj: { kind: 'egg', name: 'Egg Sac', hp: 1, av: 0, rule: SPIDER } }], reserve: 1,
     goals: (j) => j.s.objs.filter((o) => o.x?.sec === SPIDER && !o.gone && o.body?.length).map((o) => ({ k: 'kill' as const, u: o.body![0], worth: j.coin })) },
@@ -555,6 +566,11 @@ export default {
   ops: OPS,
   fns: FNS,
   numbers: {
+    // 469: beside includes the diagonal, which is 1.5" away on the grid.
+    [ALTAR]: 'within 1.5 is "adjacent", with the diagonal squares (469).',
+    [LEANTO]: 'within 1.5 is "adjacent", with the diagonal squares (469).',
+    [SPIDER]: 'within 1.5 is "adjacent", with the diagonal squares (469).',
+    [EFFIGY]: 'within 1.5 is "adjacent", with the diagonal squares (469).',
     [STAG]: 'The Stag stands in a central wooded area: within 8" of the centre.',
     'mon.majestic-stag': 'Lines 11223 and 11224: a Monster within 3", and Round 5.',
     [CHILD]: 'The first Footprint lies at least 8" from the edge, so that there is a trail to follow.',

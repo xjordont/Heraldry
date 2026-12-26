@@ -1852,3 +1852,12 @@ describe('what the end of the adventure decides, NPCs that arrive, and bodies in
     expect([invariants(t.s)[0].includes('Egg Sac'), t.s.units[body].hp]).toEqual([false, 1]);
   });
 });
+
+describe('a choice of a rule that nobody holds', () => {
+  it('wea.ashlands.sudden-sand-gusts (11958, 3262): "Hero" means no Hireling, no Companion, and no Monster, and "monster" means no Hero', () => {
+    const t = table({ rows: ['AHPM'], who: { A: { plain: [0, 0, 0, 0] }, H: { plain: [0, 0, 0, 0] }, P: { plain: [0, 0, 0, 0] }, M: { m: 'mon.dire-wolf' } } });
+    t.set((s) => { s.units[t.id('H')].kind = 'hireling'; s.units[t.id('P')].kind = 'companion'; });
+    const who = (w: 'hero' | 'monster' | 'any'): number[] => unitChoices(t.s, undefined, { t: 'unit', who: w, range: 'global' } as never, ctx({}) as never);
+    expect([who('hero'), who('monster'), who('any').length]).toEqual([[t.id('A')], [t.id('M')], 4]);
+  });
+});

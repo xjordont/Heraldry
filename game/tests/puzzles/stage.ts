@@ -25,7 +25,7 @@ export interface Puzzle {
   /** What somebody else does first, with its dice, so that a Reaction or Luck is asked about. */
   first?: { who: string; act: string; on?: On; dice?: Roll[]; until: 'react' | 'luck' };
   /** The right answer: an action, or an option. `not` lists wrong ones instead. */
-  want: { k?: string | string[]; t?: string; o?: string; exit?: true; /** Ends no farther than this from the left edge, or at least as far from somebody. */ x?: [number, number]; far?: [string, number]; pick?: string; no?: string };
+  want: { k?: string | string[]; t?: string; o?: string; exit?: true; /** Ends no farther than this from the left edge, or at least as far from somebody. */ x?: [number, number]; far?: [string, number]; /** Ends at most as far from somebody. */ near?: [string, number]; pick?: string; no?: string };
 }
 export interface Staged { t: Table; s: State }
 export function stage(p: Puzzle): Staged {
@@ -79,5 +79,6 @@ export function wrong(p: Puzzle, { t, s }: Staged, d: Decision): string | null {
   const to = a.k === 'move' || a.k === 'shift' ? a.path[a.path.length - 1]?.[0] ?? u.sq : u.sq;
   if (w.x && (to % W < w.x[0] || to % W > w.x[1])) return `it ends at column ${to % W}: ${said}`;
   if (w.far) { const f = s.units[t.id(w.far[0])].sq, n = Math.max(Math.abs((f % W) - (to % W)), Math.abs(Math.floor(f / W) - Math.floor(to / W))); if (n < w.far[1]) return `it ends ${n} squares from ${w.far[0]}: ${said}`; }
+  if (w.near) { const f = s.units[t.id(w.near[0])].sq, n = Math.max(Math.abs((f % W) - (to % W)), Math.abs(Math.floor(f / W) - Math.floor(to / W))); if (n > w.near[1]) return `it ends ${n} squares from ${w.near[0]}: ${said}`; }
   return null;
 }

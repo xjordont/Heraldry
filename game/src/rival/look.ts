@@ -23,7 +23,7 @@ export const COIN = 6;
 /** Half of what it is worth to win, in coins. */
 export const STAKE = 8;
 
-export const TUNE: Record<string, number> = { hurt: 0.85, life: 4, hope: 0.16, foe: 3.2, dmg: 0.55, near: 0.28, wake: 0.35, pull: 0.004, haste: 3.4, alone: 4, first: 0.45, held: 0.9 };
+export const TUNE: Record<string, number> = { hurt: 0.85, life: 4, hope: 0.16, foe: 3.2, dmg: 0.55, near: 0.28, wake: 0.35, pull: 0.004, haste: 3.4, alone: 4, first: 0.3, held: 0.9 };
 
 /* ------------------------------------------------------------- quick dice */
 
@@ -189,6 +189,8 @@ export class Look {
 
   /** Is this a contest, that the higher score wins? Otherwise a coin is a coin. */
   get contest(): boolean { return this.s.opts.mode !== 'pve' && !!this.s.parties[1]; }
+  /** Coins that are ours already. */
+  own(): number { return account(this.s, this.side); }
   /** Our score, less the best of the others. */
   margin(): number {
     return this.once('margin', () => {
@@ -201,10 +203,14 @@ export class Look {
    * deal, and the tenth coin of a lead is worth little.
    */
   coins(n: number): number { return this.taste.coin * this.price2(n); }
-  private price2(n: number): number { return this.contest ? COIN * (0.45 * n + STAKE * (Math.tanh((this.margin() + n) / this.haze) - Math.tanh(this.margin() / this.haze))) : COIN * n; }
+  private price2(n: number): number { return this.contest ? COIN * ((0.45 * n) / this.unit + STAKE * (Math.tanh((this.margin() + n) / this.haze) - Math.tanh(this.margin() / this.haze))) : COIN * n; }
+  /** How dear this battle is: 1 where the Monsters and the treasure are worth about 44 coins together, as in the first scenario, and more where there is more to win. */
+  get unit(): number {
+    return this.once('unit', () => { let n = 0; for (const u of this.s.units) if (u.mon && !u.mon.noCv) n += u.mon.cv; for (const o of this.s.objs) n += o.cv ?? 0; return Math.max(1, Math.min(12, n / 44)); });
+  }
   /** How much the score may still change. */
   get haze(): number {
-    return this.once('haze', () => { const n = this.foes.filter((f) => f.kind === 'hero').length; return n || !this.contest ? 1.5 + (0.6 + 0.6 * n) * this.left : Math.max(0.7, -0.6 * this.margin()); });
+    return this.once('haze', () => { const n = this.foes.filter((f) => f.kind === 'hero').length; return n || !this.contest ? this.unit * (1.5 + (0.6 + 0.6 * n) * this.left) : Math.max(0.7 * this.unit, -0.6 * this.margin()); });
   }
 
   /* ------------------------------------------------------------- hitting */
@@ -396,11 +402,11 @@ export class Look {
   }
   /**
    * The same enemies bear on somebody in the same way before and after a step, so the answers are kept from one question to the next for as long as
-   * nothing that they rest on has changed.
+   * nothing that they rest on has changed. Whether one of the others is Hidden is part of that: it decides whom a Monster sees, and who wakes one.
    */
   private dangers(u: Unit): Dangers {
     const s = this.s, bare = (x: Unit): unknown => ({ ...x, hp: x.hp * 2 <= x.hpMax ? 1 : 2, thp: 0, dmgBy: 0, stats: 0 }), others = [...this.mine, ...this.foes].filter((x) => x !== u && x.kind !== 'monster');
-    const key = `${s.round}|${s.phase}|${this.side}|${s.global.length}|${this.once('foesKey', () => JSON.stringify(this.foes.map(bare)) + JSON.stringify(s.zones) + s.groups.map((g) => `${g.awake ? 1 : 0}${g.acted ? 1 : 0}`).join())}|${JSON.stringify([u.items, u.weapons, u.cond, u.rules, u.sz, u.hp])}|${others.map((x) => `${x.sq}.${x.hp}`).join()}`;
+    const key = `${s.round}|${s.phase}|${this.side}|${s.global.length}|${this.once('foesKey', () => JSON.stringify(this.foes.map(bare)) + JSON.stringify(s.zones) + s.groups.map((g) => `${g.awake ? 1 : 0}${g.acted ? 1 : 0}`).join())}|${JSON.stringify([u.items, u.weapons, u.cond, u.rules, u.sz, u.hp])}|${others.map((x) => `${x.sq}.${x.hp}.${x.sz}.${x.rules.length}.${x.cond.map((c) => c.c).join('+')}`).join()}`;
     let g = kept.get(this.g);
     if (!g) kept.set(this.g, (g = new Map()));
     const was = g.get(u.id * 4 + this.side);

@@ -1,15 +1,15 @@
 [
  {
   "id": "sec.greenmark.altar-of-the-antlered-path",
-  "status": "implemented",
+  "status": "tested",
   "tests": [
    "sec.greenmark.altar-of-the-antlered-path (11197)",
    "sec.greenmark.altar-of-the-antlered-path (11200)",
    "sec.greenmark.altar-of-the-antlered-path (11201)"
   ],
   "implementedBy": "sec-greenmark author",
-  "ruling": "A defensive Check is a Dodge or a Check against harm. The token gives Advantage to a Check, or +2 to an AD result. After a failure the Altar may be tried again.",
-  "note": "Corrected by the auditor: one token gave +2 twice, to the Chest AD and to a Block. Still open: the bearer cannot choose Advantage on an AD roll, because the engine has no such modifier. The failing test is in audit-sec-greenmark."
+  "ruling": "A defensive Check is a Dodge or a Check against harm. The token gives Advantage to a Check or to one AD, or +2 to one AD result. After a failure the Altar may be tried again.",
+  "note": "Corrected by the closer: the Warding Charm now offers Advantage on a Chest AD or on the AD of a Block, in place of the +2, and the Dire Wolf may stand on a diagonal square, which is adjacent too (469)."
  },
  {
   "id": "sec.greenmark.lost-hunters-secure-cache",
@@ -94,18 +94,18 @@
   ],
   "implementedBy": "sec-greenmark author",
   "ruling": "Paid once. After a failure the Lean-To may be searched again.",
-  "note": "Corrected by the auditor: the marker covers 2\" x 1\", and stands on the edge itself, not 1\" away from it."
+  "note": "Corrected by the closer: the Tarantulas were placed on the four straight squares only, so that with little room some came late or not at all. Adjacent includes the diagonal (469)."
  },
  {
   "id": "sec.greenmark.sleeping-forest-guardian",
-  "status": "implemented",
+  "status": "tested",
   "tests": [
    "sec.greenmark.sleeping-forest-guardian (11241)",
    "sec.greenmark.sleeping-forest-guardian (11242)",
    "sec.greenmark.sleeping-forest-guardian (11243)"
   ],
   "implementedBy": "sec-greenmark author",
-  "note": "The Reward is paid at battleEnd, after the outcome grade has been judged, so an unwoken Guardian leaves a Costly Victory, with its 3/4 cut, in place of a Major one. The failing test is in audit-sec-greenmark.",
+  "note": "Corrected by the closer: `late` counts the unwoken Guardian for the outcome grade, and only for the party whose objective it is (11242).",
   "ruling": "Touched is a Push, a Trip, or a harmful Source aimed at it. In competitive play the Primary Objective is completed by the winner."
  },
  {
@@ -117,29 +117,30 @@
   ],
   "implementedBy": "sec-greenmark author",
   "ruling": "Fit entirely means the same footprint. A piece with a hazard or a fall of its own, or under an objective, does not move.",
-  "note": "Corrected by the auditor: a raised piece is not swapped while somebody stands on either of the two."
+  "note": "Corrected by the closer: a Large combatant, or an objective of several squares, counted as on a piece only with its first square (11248)."
  },
  {
   "id": "sec.greenmark.spider-nest-infestation",
-  "status": "audited",
+  "status": "tested",
   "tests": [
    "sec.greenmark.spider-nest-infestation (11252)",
    "sec.greenmark.spider-nest-infestation (11253)",
    "sec.greenmark.spider-nest-infestation (11254)"
   ],
   "implementedBy": "sec-greenmark author",
-  "auditedBy": "audit-sec-greenmark",
-  "auditedHash": "a5642fd1e91aa73a"
+  "note": "Corrected by the closer: the Tarantula was placed on the four straight squares only. Adjacent includes the diagonal (469). It was audited before this change."
  },
  {
   "id": "sec.greenmark.lost-childs-trail",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "sec.greenmark.lost-childs-trail (11258)",
    "sec.greenmark.lost-childs-trail (11260)"
   ],
   "implementedBy": "sec-greenmark author",
-  "note": "Corrected by the auditor: `spoils`, so that the adventure is known to have somebody to lead out (15525) before the Child is found."
+  "note": "Corrected by the auditor: `spoils`, so that the adventure is known to have somebody to lead out (15525) before the Child is found.",
+  "auditedBy": "sec-greenmark closer",
+  "auditedHash": "66ba234f7d20e069"
  },
  {
   "id": "mon.lost-child",
@@ -176,7 +177,7 @@
  },
  {
   "id": "sec.greenmark.desperate-poachers-last-stand",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "sec.greenmark.desperate-poachers-last-stand (11271)",
    "sec.greenmark.desperate-poachers-last-stand (11272)",
@@ -184,7 +185,9 @@
   ],
   "implementedBy": "sec-greenmark author",
   "ruling": "The bearer of the Guide is a Hero whom the party chooses. A simple hazard is a thing tagged trap or hazard.",
-  "note": "Corrected by the auditor: A Hunter's Guide was also offered for the DEX Check of a hazard that is sprung already, which is no part of its Interact procedure."
+  "note": "Corrected by the auditor: A Hunter's Guide was also offered for the DEX Check of a hazard that is sprung already, which is no part of its Interact procedure.",
+  "auditedBy": "sec-greenmark closer",
+  "auditedHash": "6920c033b902b900"
  },
  {
   "id": "mon.wounded-poacher",
@@ -241,7 +244,7 @@
    "sec.greenmark.blighted-effigy (11293)"
   ],
   "implementedBy": "sec-greenmark author",
-  "note": "Corrected by the auditor: the Aura reached through Blocking Terrain (706)."
+  "note": "Corrected by the closer: the Sprouts were placed on the four straight squares only, or where the Effigy stood. Adjacent includes the diagonal (469)."
  },
  {
   "id": "mon.thornling-sprout-sec-greenmark-17",
@@ -296,14 +299,16 @@
  },
  {
   "id": "sec.greenmark.contested-grove-of-offerings",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "sec.greenmark.contested-grove-of-offerings (11301)",
    "sec.greenmark.contested-grove-of-offerings (11302)",
    "sec.greenmark.contested-grove-of-offerings (11303)"
   ],
   "implementedBy": "sec-greenmark author",
-  "note": "Corrected by the auditor: a Large combatant counted as inside the Grove only with its north-west square."
+  "note": "Corrected by the auditor: a Large combatant counted as inside the Grove only with its north-west square.",
+  "auditedBy": "sec-greenmark closer",
+  "auditedHash": "4f3edeecda0e3d27"
  },
  {
   "id": "sec.greenmark.ritual-of-the-antlered-lord",
@@ -315,6 +320,6 @@
   ],
   "implementedBy": "sec-greenmark author",
   "ruling": "The ritual is complete the moment it has 3 net successes. The Boon Wolf appears beside the Hero who calls it. No Disruptor gain if the adventure ends before Round 6.",
-  "note": "Corrected by the auditor: the Ritual Site covers 2\" x 2\", not one square."
+  "note": "Corrected by the closer: the Defiler's Mark lasted until the end of the round, and not \"until the end of that phase\" (11309)."
  }
 ]

@@ -6,6 +6,7 @@ import { freeAp } from '../engine/unit.ts';
 import { NEGATIVE, type ActionDecl, type Ask, type CondName, type Decision, type Op, type Src, type State, type Unit } from '../engine/types.ts';
 import { aims, serves, type Aim } from './intent.ts';
 import { flood, type Look } from './look.ts';
+import { Turn, type Point } from './plan.ts';
 
 const inches = (half: number): string => { const n = Math.round(half / 2); return `${Math.max(1, n)}"`; };
 const about = (n: number): string => (n < 1 ? 'a little' : `about ${Math.round(n)}`);
@@ -21,20 +22,26 @@ function blow(l: Look, u: Unit, x: Extract<ActionDecl, { k: 'attack' }>): string
   const a = aims(l, u).find((y) => y.k === 'focus' && y.u === t.id);
   return `${at} for ${about(o.avg)} damage${a ? ', because the whole party wants them down first' : ', which is the best blow from here'}.`;
 }
-function way(l: Look, u: Unit, x: Extract<ActionDecl, { k: 'move' | 'shift' }>, why = ''): string {
-  const to = x.path[x.path.length - 1]?.[0] ?? u.sq, does = x.k === 'shift' ? 'shifts' : 'moves', s = l.s;
+function way(l: Look, u: Unit, x: Extract<ActionDecl, { k: 'move' | 'shift' }>, is?: Point): string {
+  const to = x.path[x.path.length - 1]?.[0] ?? u.sq, does = x.k === 'shift' ? 'shifts' : 'moves', s = l.s, was = l.danger(u, u.sq).all, now = l.danger(u, to).all;
   if (x.exit !== undefined) return u.carry.length ? `${u.name} leaves with the treasure while it is safe.` : `${u.name} leaves the battlefield, because there is nothing left to win by staying.`;
-  // The plan goes on with a blow or with treasure: that is what the step is for.
-  const w = l.w;
-  if (/take something/.test(why) && !/strike/.test(why)) { const j = l.jobs(u).filter((y) => y.obj && (y.goal.k === 'carry' || y.goal.k === 'use')).map((y) => ({ o: y.obj!, d: flood(l.g, y.obj!.cells ?? [y.obj!.sq])[to] })).filter((y) => y.d >= 0).sort((a, b) => a.d - b.d)[0]; if (j) return j.d <= 3 ? `${u.name} goes to stand by the ${j.o.name}, where it can be taken.` : `${u.name} heads for the ${j.o.name}, now ${inches(j.d)} away.`; }
-  if (/strike/.test(why)) {
-    let t: Unit | null = null, v = 0;
-    for (const f of l.foes) for (const a of l.arms(u)) { if (!a.ready || distHalf(w, to, u.sz, f.sq, f.sz) > (a.how === 'melee' ? a.reach * 3 : a.range)) continue; const n = l.blow(f, l.hit(a, f, 0), a.sure); if (n > v) { v = n; t = f; } }
-    if (t) return `${u.name} ${does} to where ${t.name} can be struck${l.danger(u, to).all < l.danger(u, u.sq).all - 1 ? ', and where less can strike back' : ''}.`;
+  const t = is?.u !== undefined ? s.units[is.u] : undefined, o = is?.o !== undefined ? s.objs[is.o] : undefined, off = o ? flood(l.g, o.cells ?? [o.sq])[to] : -1;
+  // The plan knows what the step is for.
+  if (t && t.sq >= 0 && (is!.k === 'strike' || is!.k === 'close')) {
+    const d = distHalf(l.w, to, u.sz, t.sq, t.sz), less = now < was - 1 ? ', and where less can strike back' : '';
+    if (is!.k === 'strike' && l.arms(u).some((a) => a.ready && d <= (a.how === 'melee' ? a.reach * 3 : a.range))) return `${u.name} ${does} to where ${t.name} can be struck${less}.`;
+    if (d < distHalf(l.w, u.sq, u.sz, t.sq, t.sz)) return `${u.name} closes in on ${t.name}, ${d <= 3 ? 'and stands beside them' : `now ${inches(d)} away`}.`;
   }
+  if (o && off >= 0) {
+    if (off <= 3) return is!.k === 'take' ? `${u.name} goes to stand by the ${o.name}, where it can be taken.` : `${u.name} goes up to the ${o.name}.`;
+    if (is!.k === 'take' || off < flood(l.g, o.cells ?? [o.sq])[u.sq]) return `${u.name} heads for the ${o.name}, now ${inches(off)} away.`;
+  }
+  if (is?.k === 'exit') return u.carry.length ? `${u.name} carries the treasure toward the way out.` : `${u.name} makes for the way out.`;
+  const safer = `${u.name} ${does} to safer ground, where ${about(now)} damage threatens and not ${about(was)}.`;
+  if (is?.k === 'safe' && Math.round(now) < Math.round(was)) return safer;
   let best: Aim | null = null, top = 0.12;
   for (const a of aims(l, u)) { if (a.k === 'hold') continue; const v = serves(l, u, a, x) * Math.sqrt(Math.max(0.1, a.v)); if (v > top) { top = v; best = a; } }
-  const was = l.danger(u, u.sq).all, now = l.danger(u, to).all, who = best?.u !== undefined ? s.units[best.u] : null;
+  const who = best?.u !== undefined ? s.units[best.u] : null;
   if (best) switch (best.k) {
     case 'carry': return `${u.name} carries ${best.obj?.name ? `the ${best.obj.name}` : 'the treasure'} toward the way out.`;
     case 'extract': return `${u.name} makes for the way out.`;
@@ -46,7 +53,7 @@ function way(l: Look, u: Unit, x: Extract<ActionDecl, { k: 'move' | 'shift' }>, 
     case 'lure': return `${u.name} moves so that the Monsters have somebody else to turn to.`;
     default:
   }
-  if (now < was - 1) return `${u.name} ${does} to safer ground, where ${about(now)} damage threatens and not ${about(was)}.`;
+  if (now < was - 1) return safer;
   const foe = l.foes.map((f) => ({ f, d: distHalf(l.w, to, u.sz, f.sq, f.sz) })).sort((a, b) => a.d - b.d || a.f.id - b.f.id)[0];
   return foe ? `${u.name} ${does} to a better place, ${inches(foe.d)} from ${foe.f.name}.` : `${u.name} ${does} to a better place.`;
 }
@@ -58,16 +65,22 @@ function aim(l: Look, u: Unit, ops: readonly Op[], sel: readonly number[], area:
   if (has.has('damage') && (foe || area || !t.length)) return foe ? `because ${foe.name} has ${foe.hp} HP left, and this hurts them more than any other blow from here` : 'to hurt as many enemies as possible at once';
   if (has.has('heal') || has.has('raise') || has.has('uncond')) return friend && friend !== u ? `because ${friend.name} needs help and has ${Math.max(0, friend.hp)} HP left` : 'to recover before the next blow';
   if (foe && (has.has('curse') || has.has('push') || has.has('pull') || has.has('slide') || has.has('halt'))) return `to keep ${foe.name} from doing worse`;
+  if (foe && (has.has('grant') || has.has('note') || has.has('coat'))) return `to make ${foe.name} easier to bring down`;
   if (has.has('teleport') || has.has('shift') || has.has('move')) return 'to get to a better place at once';
-  if (has.has('hide') || has.has('bless')) return 'to be harder to strike';
+  if (has.has('attack')) return 'to strike once more';
+  if (has.has('hide')) return 'to be harder to find';
+  if (has.has('bless')) return friend && friend !== u ? `to protect ${friend.name}` : 'to be harder to strike';
   if (has.has('grant') || has.has('thp') || has.has('coat')) return friend && friend !== u ? `to make ${friend.name} stronger for what is coming` : 'to be ready for what is coming';
-  return 'because nothing else here is worth more';
+  if (has.has('summon')) return 'to have help at hand';
+  if (has.has('zone') || has.has('terrain') || has.has('weather')) return 'to make the ground there serve them better than the enemy';
+  if (has.has('ap') || has.has('nrg') || has.has('luck')) return 'to be able to do more afterwards';
+  return foe ? `to trouble ${foe.name}` : 'because it helps more than it costs';
 }
-function deed(l: Look, u: Unit, x: ActionDecl, why = ''): string {
+function deed(l: Look, u: Unit, x: ActionDecl, is?: Point): string {
   const s = l.s, sel = 'sel' in x && x.sel ? x.sel.flatMap((y) => y.u ?? []) : [], on = sel.length && !(sel.length === 1 && sel[0] === u.id) ? ` on ${named(s, sel)}` : '';
   switch (x.k) {
     case 'attack': return blow(l, u, x);
-    case 'move': case 'shift': return way(l, u, x, why);
+    case 'move': case 'shift': return way(l, u, x, is);
     case 'end': case 'wait': { const n = freeAp(u), d = l.danger(u, u.sq); return n > 0 ? (d.now > 0.5 ? `${u.name} stops here and keeps ${n} AP for Reactions, because ${about(d.now)} damage may still come this round.` : `${u.name} stops here, because nothing else is worth the AP.`) : `${u.name} has no AP left.`; }
     case 'stand': return `${u.name} stands up to fight and move freely.`;
     case 'hide': return `${u.name} hides, because that is safer than being seen.`;
@@ -86,13 +99,19 @@ function deed(l: Look, u: Unit, x: ActionDecl, why = ''): string {
   }
 }
 /** One sentence for one decision. `harm`: the damage that a Reaction is about, if the planner knows it. */
-export function reason(l: Look, q: Ask, d: Decision, more: { hurt?: number; ko?: number; /** The plan in the planner's own words. */ why?: string } = {}): string {
+export function reason(l: Look, q: Ask, d: Decision, more: { hurt?: number; ko?: number; /** What the plan is for. */ point?: Point | undefined } = {}): string {
   const s = l.s, u = q.u >= 0 ? s.units[q.u] : null, id = d.pick?.[0], o = q.options.find((x) => x.id === id);
   try {
-    if (d.act && d.act.k !== 'sel' && u && q.domain === 'act') return deed(l, u, d.act, more.why);
+    if (d.act && d.act.k !== 'sel' && u && q.domain === 'act') return deed(l, u, d.act, more.point);
     if (q.point === 'activate' && id !== undefined) {
-      const h = s.units[Number(id)], x = l.danger(h, h.sq), t = l.foes.filter((f) => l.fights(h) > 0.75 && l.arms(h).some((a) => l.avg(a, f) * 2 >= f.hp + f.thp && distHalf(l.w, h.sq, h.sz, f.sq, f.sz) <= (a.how === 'melee' ? 3 : a.range) + l.pace(h))).sort((a, b) => l.kill(b) - l.kill(a) || a.id - b.id)[0];
-      return h.carry.length ? `${h.name} goes now, to bring the treasure out of reach.` : t ? `${h.name} goes now, because ${t.name} can be brought down before acting.` : x.now >= h.hp * 0.5 ? `${h.name} goes now, because waiting could cost about ${Math.round(x.now)} HP.` : `${h.name} goes now, because the others lose less by waiting.`;
+      // What the Hero would do now, and not what somebody could do: the promise has to hold as far as the dice allow.
+      const h = s.units[Number(id)], x = l.danger(h, h.sq), is = new Turn(l, h).purpose(), t = is.u !== undefined ? s.units[is.u] : null, o = is.o !== undefined ? s.objs[is.o] : null, go = `${h.name} goes now`;
+      if (h.carry.length) return `${go}, to bring the treasure out of reach.`;
+      if (x.now >= (h.hp + h.thp) * 0.5) return `${go}, because waiting could cost about ${Math.round(x.now)} HP.`;
+      if (is.k === 'take' && o) return `${go}, because the ${o.name} is within reach.`;
+      if (is.k === 'strike' && t) return !t.acted && t.kind === 'hero' ? `${go}, to strike before ${t.name} has acted.` : `${go}, because there is somebody to strike.`;
+      if (is.k === 'toward' && o) return `${go}, because it is a long way to the ${o.name}.`;
+      return `${go}, because the others lose less by waiting.`;
     }
     if (q.point === 'react') {
       const src = s.srcs.find((x: Src) => x.id === q.ctx.sid), by = src && s.units[src.by], what = by ? `what ${by.name} is doing` : 'what is coming';

@@ -386,3 +386,212 @@ describe('14-20', () => {
     expect(rolls).toMatch(/Defiler/);
   });
 });
+
+/* The second auditor. */
+describe('closing', () => {
+  const CHARM = 'fx.sec-greenmark.warding-charm', AD = 'Advantage on the AD';
+  const secs = (t: Scene) => (t.end_!.detail as { secondaries: { id: string; done: boolean }[] }).secondaries;
+  const owner = (t: Scene, id: string): 0 | 1 => (t.s.scen.secOf as Record<string, 0 | 1>)[id];
+  /** Impassable ground on these squares, so that nobody can be placed there. */
+  const block = (t: Scene, l: number[], type = 2): Scene => t.set((s) => { s.patches.push({ id: 9998, cells: l, name: 'Block', type } as never); s.terrKey = `${s.terrKey}b` as never; });
+  const four = (t: Scene, q: number): number[] => [q - 1, q + 1, q - t.s.map.w, q + t.s.map.w];
+  /** An open 9 x 9 about a square near the middle, so that only what the test lays there counts. */
+  const plain = (t: Scene): number => { const c = mid(t), w = t.s.map.w; t.set((s) => { s.patches.push({ id: 9997, cells: Array.from({ length: 81 }, (_, i) => c + (i % 9) - 4 + (((i / 9) | 0) - 4) * w), name: 'Lawn', type: 0, clearTags: 0xffff, elev: 0 } as never); s.terrKey = `${s.terrKey}p` as never; }); return c; };
+  const crowd = (t: Scene, id: string, how: string, mon: string, dice: [number, number][]): number[] => {
+    const q = plain(t), key = t.s.objs.find((o) => o.x?.sec === id)!.key;
+    t.set((s) => { const o = s.objs.find((x) => x.key === key)!; o.sq = q + 1; delete (o as { cells?: unknown }).cells; const u = s.units[t.id('A1')]; u.sq = q; });
+    block(t, four(t, q));
+    t.start('A1').dice(...dice).act(t.way(key, how));
+    return t.s.units.filter((u) => u.key === mon && u.at === 'in').map((u) => apart(t, u.id, t.id('A1')));
+  };
+
+  it(`sec.greenmark.altar-of-the-antlered-path (11200): Advantage on a Chest AD rolls one more die, ignores the lowest, adds no +2, and spends the token`, () => {
+    const mail = { rec: { A1: { items: [{ e: 'arm.mail-shirt', q: 1, slot: 'chest' }] as never } } };
+    const hit = (t: Scene): Scene => t.ops('A2', [{ op: 'damage', to: '$x', roll: '15', type: 'slashing' }], { x: t.id('A1') });
+    const die = 6, lost = (t: Scene): number => t.u('A1').hpMax - t.u('A1').hp;
+    const one = hit(go(ALTAR, mail).dice([die, 3]));
+    const t = hit(token(go(ALTAR, mail), 'A1', CHARM).say(AD).dice([die, 1], [die, 3]));
+    expect([t.left, lost(t), has(t, 'A1', CHARM)]).toEqual([0, lost(one), false]);
+    // Spent: the next AD is an ordinary one.
+    const asked = t.asked.length; t.set((s) => { s.units[t.id('A1')].hp = s.units[t.id('A1')].hpMax; }).dice([die, 1]); hit(t);
+    expect([t.left, t.asked.slice(asked).some((q) => /Warding/.test(q.title))]).toEqual([0, false]);
+  });
+  it(`sec.greenmark.altar-of-the-antlered-path (11200): with a Chest AD and a Block at once, the bearer may give the Advantage to the AD of the Block, and only that one`, () => {
+    const t = token(go(ALTAR, { rec: { A1: { items: [{ e: 'arm.mail-shirt', q: 1, slot: 'chest' }, { e: 'shd.buckler', q: 1, slot: 'off' }] as never } } }), 'A1', CHARM);
+    boar(t.put('A1', mid(t)), mid(t) + 1).free().say('block', 'Advantage on the AD of the Block');
+    t.ops('boar', [{ op: 'attack', who: 'self', at: '$x', how: 'melee' }], { x: t.id('A1') });
+    const parts = (t.evs('av').at(-1) as never as { parts: { why: string }[] }).parts;
+    expect([has(t, 'A1', CHARM), parts.filter((p) => p.why === 'Warding Charm').length]).toEqual([false, 0]);
+    // Each AD and each benefit is asked for by itself, and the last answer is the one that took the token.
+    expect(t.asked.flatMap((q) => q.options.map((o) => o.label)).filter((l) => /Warding/.test(l)).at(-1)).toMatch(/of the Block/);
+  });
+  it(`sec.greenmark.altar-of-the-antlered-path (11201): the Dire Wolf stands adjacent by the diagonal when nothing else is free (469)`, () => {
+    expect(crowd(go(ALTAR), ALTAR, 'pray', 'mon.dire-wolf', [[20, 2]])).toEqual([1.5]);
+  });
+  it(`sec.greenmark.abandoned-hunters-lean-to (11238): three Tarantulas all stand adjacent, by the diagonal too, and at once (469)`, () => {
+    const l = crowd(go(LEANTO), LEANTO, 'search', 'mon.giant-tarantula', [[20, 2], [3, 3]]);
+    expect(l).toHaveLength(3);
+    expect(Math.max(...l)).toBeLessThanOrEqual(1.5);
+  });
+  it(`sec.greenmark.abandoned-hunters-lean-to (11235): against an edge at every seed, on both squares, out of the deployment zones, and searched from beside either`, () => {
+    for (let seed = 1; seed <= 12; seed++) {
+      const t = go(LEANTO, { seed, mode: 'pvpve' }), { w, h } = t.s.map, zone = [...(t.s.map.zones.A ?? []), ...(t.s.map.zones.B ?? [])], l = objCells(t.obj('lean-to'));
+      expect(l).toHaveLength(2);
+      for (const q of l) { expect(q % w === 0 || q % w === w - 1 || q < w || q >= w * (h - 1), `seed ${seed}`).toBe(true); expect(zone.includes(q), `seed ${seed}`).toBe(false); }
+    }
+    for (const i of [0, 1]) {
+      const t = go(LEANTO), l = objCells(t.obj('lean-to')), other = l[1 - i], w = t.s.map.w;
+      const q = [-1, 1, -w, w].map((d) => l[i] + d).find((x) => x >= 0 && x < w * t.s.map.h && !l.includes(x) && t.gap(x, l[i]) === 1 && t.gap(x, other) > 1.5) ?? -1;
+      if (q < 0) continue;
+      block(t, []).set((s) => { s.units[t.id('A1')].sq = q; }).start('A1');
+      expect(t.no(t.way('lean-to', 'search'))).toBeNull();
+    }
+  });
+  it(`sec.greenmark.spider-nest-infestation (11254): the Tarantula stands adjacent to the attacker by the diagonal when nothing else is free (469)`, () => {
+    const t = go(SPIDER), q = plain(t), o = t.s.objs.find((x) => x.x?.sec === SPIDER)!;
+    t.set((s) => { s.units[t.id('A1')].sq = q; }); block(t, four(t, q));
+    t.dice([4, 2]).ops('A1', [{ op: 'damage', to: '$x', roll: '1', type: 'blunt' }], { x: o.body![0] });
+    expect(t.s.units.filter((u) => u.key === 'mon.giant-tarantula' && u.at === 'in').map((u) => apart(t, u.id, t.id('A1')))).toEqual([1.5]);
+  });
+
+  const over = (t: Scene, side: 'A1' | 'B1'): Scene => t.fell('boar', side).use(side, 'pelt').leave(side);
+  it(`sec.greenmark.sleeping-forest-guardian (11242): in competitive play only the party whose objective it is completes it, by winning`, () => {
+    for (const who of ['A1', 'B1'] as const) {
+      const t = scene(S, { size: 1, mode: 'pvpve', sec: GUARD }).clear();
+      t.set((s) => { const g = member(t, GUARD); g.sq = s.map.w * 2 + 2; });
+      const own = owner(t, GUARD), side = who === 'A1' ? 0 : 1;
+      over(t, who); if (!t.end_) t.until(9);
+      expect(t.end_!.winner, `${who}: ${t.end_!.why}`).toBe(side);
+      const x = secs(t).find((y) => y.id === GUARD)!;
+      expect([x.done, paid(t, GUARD, 0), paid(t, GUARD, 1)], who).toEqual([own === side, own === 0 && side === 0 ? 24 : 0, own === 1 && side === 1 ? 24 : 0]);
+    }
+  });
+  it(`sec.greenmark.sleeping-forest-guardian (11241): a Dire Bear at APL 3, worth 4 x 14 while it sleeps, and nothing once pushed`, () => {
+    const t = scene(S, { size: 2, sec: GUARD, lvl: 3 }).clear(); t.set((s) => { const g = member(t, GUARD); g.sq = s.map.w * 2 + 2; });
+    expect(member(t, GUARD).key).toBe('mon.dire-bear');
+    over(t, 'A1'); expect([paid(t, GUARD), t.end_!.grade]).toEqual([56, 'major']);
+    const u = scene(S, { size: 2, sec: GUARD }).clear(), g = member(u, GUARD);
+    u.put('A1', g.sq).start('A1').free().act('push', as_(g.id)).end();
+    over(u, 'A1'); expect([paid(u, GUARD), u.end_!.grade]).toEqual([0, 'costly']);
+  });
+  it(`sec.greenmark.runestone-of-shifting-paths (11248): a Large Monster with one square on a raised piece keeps it in place, and one beside it does not`, () => {
+    const probe = go(RUNE).put('A1', 'runestone').start('A1').dice([20, 18]);
+    probe.act(probe.way('runestone', 'attune'));
+    const { w } = probe.s.map, pick = probe.asked.find((q) => /Swap/.test(q.title))!.options.slice(1).map((o) => Number(o.id));
+    const f = probe.s.map.features[pick[0]], x0 = Math.min(...f.cells.map((q) => q % w)), left = f.cells.find((q) => q % w === x0)!;
+    const offered = (off: number): boolean => {
+      const t = go(RUNE).put('A1', 'runestone');
+      t.set((s) => { s.patches.push({ id: 9999, cells: [...f.cells], name: f.name, type: 0, elev: 2 } as never); s.terrKey = `${s.terrKey}h` as never; const b = s.units[t.id('boar')]; b.at = 'in'; b.sz = 2; b.sq = left + off; });
+      t.start('A1').dice([20, 18]).act(t.way('runestone', 'attune'));
+      return !!t.asked.find((q) => /Swap/.test(q.title))?.options.some((o) => o.id === String(pick[0]));
+    };
+    expect([offered(-2), offered(-1)]).toEqual([true, false]);
+  });
+  it(`sec.greenmark.runestone-of-shifting-paths (11248): a piece under any square of an objective of 2" x 2" is no "non-objective terrain piece"`, () => {
+    const probe = go(RUNE).put('A1', 'runestone').start('A1').dice([20, 18]);
+    probe.act(probe.way('runestone', 'attune'));
+    const id = probe.asked.find((q) => /Swap/.test(q.title))!.options[1].id, f = probe.s.map.features[Number(id)], w = probe.s.map.w;
+    const t = go(RUNE).put('A1', 'runestone');
+    t.set((s) => { const q = f.cells[0]; s.objs.push({ ...structuredClone(s.objs.find((o) => o.key === 'runestone')!), id: 9990, key: 'site', sq: q - 1, cells: [q - 1, q, q - 1 + w, q + w] } as never); });
+    t.start('A1').dice([20, 18]).act(t.way('runestone', 'attune'));
+    expect(!!t.asked.find((q) => /Swap/.test(q.title))?.options.some((o) => o.id === id)).toBe(false);
+  });
+  it(`sec.greenmark.lost-childs-trail (11260): a second Hero takes over once the first is down, and the Luck goes to that one alone`, () => {
+    const t = go(CHILD); t.ops('', [{ op: 'custom', fn: 'child' }]).free();
+    const c = t.s.units.find((u) => u.x?.key === 'child')!, lead = `ability:mon.lost-child#act.lead@${c.id}`;
+    t.put('A1', c.sq).start('A1').act(lead, as_(c.id)).end().fell('A1');
+    expect(t.s.units[c.id].at).toBe('in');
+    t.set((s) => { for (const k of ['A1', 'A2']) s.units[t.id(k)].luck = 0; }).put('A2', t.s.units[c.id].sq).start('A2');
+    const ap = t.u('A2').ap; t.act(lead, as_(c.id));
+    expect(t.u('A2').ap).toBe(ap - 1);
+    t.leave('A2');
+    expect([paid(t, CHILD), t.u('A1').luck, t.u('A2').luck]).toEqual([36, 0, 1]);
+  });
+  it(`sec.greenmark.lost-childs-trail (11257): both Footprints lie in one line toward the nearest edge, the second closer to it`, () => {
+    for (let seed = 1; seed <= 12; seed++) {
+      const t = go(CHILD, { seed }), { w, h } = t.s.map, a = t.obj('footprint1').sq, b = t.obj('footprint2').sq, e = (q: number): number => Math.min(q % w, w - 1 - (q % w), (q / w) | 0, h - 1 - ((q / w) | 0));
+      expect(a % w === b % w || ((a / w) | 0) === ((b / w) | 0)).toBe(true);
+      expect(e(b)).toBeLessThan(e(a));
+    }
+  });
+  it(`sec.greenmark.desperate-poachers-last-stand (11273): the Guide is not offered for a Check of no hazard, serves once, and is no reward for a Monster's killing blow`, () => {
+    const t = token(go(PETAL), 'A1', 'fx.sec-greenmark.hunters-guide').put('A1', 'sunpetal').start('A1').say('Consume').dice([20, 2]);
+    t.act(t.way('sunpetal', 'pick'));
+    expect([has(t, 'A1', 'fx.sec-greenmark.hunters-guide'), !!t.obj('sunpetal').gone]).toEqual([true, true]);
+    const u = scene(S, { size: 2, sec: POACH }).clear();
+    u.hurt(as_(member(u, POACH).id), 'boar', 999);
+    expect([paid(u, POACH), has(u, 'A1', 'fx.sec-greenmark.hunters-guide'), has(u, 'A2', 'fx.sec-greenmark.hunters-guide')]).toEqual([0, false, false]);
+  });
+  it(`sec.greenmark.desperate-poachers-last-stand (11273): in competitive play the party of the killing blow chooses, and one Hero of that party bears the Guide`, () => {
+    const t = scene(S, { size: 2, mode: 'pvpve', sec: POACH }).clear().say('Guide');
+    t.hurt(as_(member(t, POACH).id), 'B1', 999);
+    expect(['A1', 'A2', 'B1', 'B2'].filter((k) => has(t, k, 'fx.sec-greenmark.hunters-guide')).map((k) => k[0])).toEqual(['B']);
+    expect([paid(t, POACH, 0), paid(t, POACH, 1)]).toEqual([0, 0]);
+  });
+  const effigyOn = (t: Scene): number => { const q = plain(t); t.set((s) => { const o = s.objs.find((x) => x.x?.sec === EFFIGY)!; o.sq = q; for (const b of o.body ?? []) s.units[b].sq = q; }); return q; };
+  it(`sec.greenmark.blighted-effigy (706): Cover does not stop the Aura, a passed Check does no harm, and it tests at each end of an activation`, () => {
+    const t = go(EFFIGY), q = effigyOn(t), w = t.s.map.w;
+    block(t, [-1, 0, 1].map((k) => q + 1 + k * w), 1).set((s) => { s.units[t.id('A1')].sq = q + 2; });
+    t.start('A1').dice([20, 18]).end();
+    expect([t.left, conds(t, 'A1')]).toEqual([0, []]);
+    t.round().start('A1').dice([20, 1]).end();
+    expect([t.left, conds(t, 'A1')]).toEqual([0, ['weakened']]);
+  });
+  it(`sec.greenmark.blighted-effigy (11293): both Sprouts stand adjacent to the destroyed Effigy when only diagonals are free (469), and a Monster's blow pays nobody`, () => {
+    const t = go(EFFIGY), q = effigyOn(t); block(t, four(t, q));
+    boar(t, 0).dice([2, 2]).ops('boar', [{ op: 'damage', to: '$x', roll: '99', type: 'blunt' }], { x: t.s.objs.find((o) => o.x?.sec === EFFIGY)!.body![0] });
+    const l = t.s.units.filter((u) => u.key === 'mon.thornling-sprout-sec-greenmark-17' && u.at === 'in');
+    // 469: on the grid, adjacent is to "overlap or neighbour", so one of them may stand where the Effigy was.
+    expect([l.map((u) => t.gap(u.sq, q)), paid(t, EFFIGY)]).toEqual([[0, 1.5], 0]);
+  });
+  const left = (t: Scene): number => t.s.objs.filter((o) => o.kind === 'offering' && !o.gone).length;
+  const bolt = { rec: { A1: { items: [], powers: ['pow.divine.sacred-flame'] as never } } };
+  const cast = (n: number): Scene => {
+    const t = go(GROVE, bolt), c = t.s.scen.grove as number[];
+    boar(t, c[4]).put('A1', c[4] + 4).set((s) => { s.units[t.id('A1')].nrg = 9; }).start('A1');
+    return t.dice([20, n]).act('power:pow.divine.sacred-flame', 'boar').free();
+  };
+  it(`sec.greenmark.contested-grove-of-offerings (11303): a harmful Power whose Casting Check fails is not resolved against anybody, and one that is cast desecrates`, () => {
+    const no = cast(2); no.end().fire('roundEnd'); expect(left(no)).toBe(3);
+    const t = go(GROVE, bolt), c = t.s.scen.grove as number[];
+    boar(t, c[4]).put('A1', c[4] + 4).set((s) => { s.units[t.id('A1')].nrg = 9; }).free().say('boar').start('A1');
+    t.ops('A1', [{ op: 'cast', p: "'pow.divine.sacred-flame'", ap: 0, nrg: 0, mods: [{ q: 'castAdv' }, { q: 'cast', v: 30 }] }] as never);
+    t.end().fire('roundEnd'); expect(left(t)).toBe(2);
+  });
+  it(`sec.greenmark.contested-grove-of-offerings (11303): two attacks in one round desecrate one token, never a carried one, and a later quiet round none`, () => {
+    const t = go(GROVE, bare), c = t.s.scen.grove as number[];
+    t.set((s) => { for (const o of s.objs.filter((x) => x.kind === 'offering').slice(0, 1)) o.held = t.id('A2'); });
+    boar(t, c[4]).put('A1', c[4]).start('A1').free().act('attack:0', 'boar').act('attack:0', 'boar').end().fire('roundEnd');
+    expect([left(t), t.s.objs.filter((o) => o.kind === 'offering' && o.held >= 0 && !o.gone).length]).toEqual([2, 1]);
+    t.set((s) => { s.round++; }).fire('roundEnd'); expect(left(t)).toBe(2);
+  });
+  it(`sec.greenmark.ritual-of-the-antlered-lord (11306): 2" x 2" at every seed, free of the zones, and adjacent from beside its far square`, () => {
+    for (let seed = 1; seed <= 12; seed++) {
+      const t = go(RITUAL, { seed, mode: 'pvpve' }), l = objCells(t.obj('ritual-site')), zone = [...(t.s.map.zones.A ?? []), ...(t.s.map.zones.B ?? [])];
+      expect([l.length, l.some((q) => zone.includes(q))]).toEqual([4, false]);
+    }
+    const t = go(RITUAL), q = plain(t), w = t.s.map.w;
+    t.set((s) => { const o = s.objs.find((x) => x.key === 'ritual-site')!; o.sq = q; o.cells = [q, q + 1, q + w, q + w + 1]; s.units[t.id('A1')].sq = q + 2 * w + 2; }).start('A1');
+    expect(t.no(t.way('ritual-site', 'advance'))).toBeNull();
+  });
+  it(`sec.greenmark.ritual-of-the-antlered-lord (11308): a defiled success is lost again, so that three passed Checks and one defilement are not enough`, () => {
+    const t = scene(S, { size: 2, mode: 'pvpve', sec: RITUAL }).clear(true), r = owner(t, RITUAL), [a, d] = r === 0 ? ['A', 'B'] : ['B', 'A'];
+    const go_ = (who: string, how: string): void => { t.put(who, 'ritual-site').set((s) => { s.units[t.id(who)].acted = false; s.units[t.id(who)].ap = 3; }).start(who).dice([20, 19]).act(t.way('ritual-site', how)).end(); };
+    go_(`${a}1`, 'advance'); go_(`${a}2`, 'advance'); go_(`${d}1`, 'defile'); go_(`${a}1`, 'advance');
+    expect(paid(t, RITUAL, r)).toBe(0);
+    go_(`${a}2`, 'advance');
+    expect([paid(t, RITUAL, r), paid(t, RITUAL, (1 - r) as 0)]).toEqual([36, 0]);
+  });
+  it(`sec.greenmark.ritual-of-the-antlered-lord (11309): the Defiler's Mark ends with the Monster Phase, before the round does`, () => {
+    const t = token(scene(S, { size: 2, sec: RITUAL }).clear(), 'A1', 'fx.sec-greenmark.defilers-mark').say('Mark', 'Boar');
+    boar(t, mid(t)).put('A1', mid(t) - 1).fire('monsterPhaseStart').free();
+    const swing = (): boolean => { const n = t.ev.length; t.ops('boar', [{ op: 'attack', who: 'self', at: '$x', how: 'melee' }], { x: t.id('A1') }); return /Defiler/.test(JSON.stringify(t.ev.slice(n))); };
+    expect(swing()).toBe(true);
+    t.set((s) => { s.units[t.id('A1')].hp = s.units[t.id('A1')].hpMax; }).fire('monsterPhaseEnd');
+    expect(swing()).toBe(false);
+  });
+  it(`sec.greenmark.lost-childs-trail (15525): the Child counts by itself, in play where nothing else could be led or carried out`, () => {
+    const o = { mode: 'pvpve' } as const, other = spoils(go(TREE, o).s);
+    expect([other, spoils(go(CHILD, o).s)]).toEqual([false, true]);
+  });
+});
