@@ -280,9 +280,9 @@ export class Turn {
     for (let j = 0; j <= k; j++) { this.tail.push(-1e9); this.best.push(-1e9); }
     for (const p of this.places) {
       const d = l.danger(u, p.sq), hp = u.hp + u.thp, x = falls(d.all, hp), f = this.fight(p);
-      let v = -d.all * l.hurt(u) - x * l.life(u) + this.work(p.sq, 0) + f.hope + l.site(u, p.sq);
+      let v = -d.all * l.hurt(u) - x * l.life(u) + this.work(p.sq, 0) + f.hope + l.site(u, p.sq) + l.draw(u, p.sq);
       v -= this.passing(p);
-      if (p.ap > 0) v -= (p.how === 'walk' ? this.leave + (risk ? risk[p.sq] * (hp <= 8 ? 2.4 : 0.9) : 0) : 0) + p.ap * 0.05;
+      if (p.ap > 0) v -= (p.how === 'walk' ? this.leave + (risk ? risk[p.sq] * (hp <= 8 ? 2.4 : 0.9) : 0) : 0) + p.ap * (l.moody ? 0.2 : 0.05);
       this.pos.push(v);
       const grab = this.grab(p);
       let b = -1e9, what = '', is: Point = { k: 'stay' };
@@ -314,7 +314,7 @@ export class Turn {
   /** What it is worth to stand on any square at all, for questions that offer some. */
   at(sq: Sq): number {
     const { l, u } = this, d = l.danger(u, sq), x = falls(d.all, u.hp + u.thp), f = this.fight({ sq, ap: 0, how: 'stay', at: 0 });
-    return -d.all * l.hurt(u) - x * l.life(u) + this.work(sq, 0) + f.hope + (this.k > 0 ? f.by[this.k] : 0) - this.wake(sq);
+    return -d.all * l.hurt(u) - x * l.life(u) + this.work(sq, 0) + f.hope + l.draw(u, sq) + (this.k > 0 ? f.by[this.k] : 0) - this.wake(sq);
   }
   /** What it gains to be moved up to `d` inches by an effect: along the ground, or straight there. */
   hop(d: number, along: boolean): number {
@@ -332,7 +332,7 @@ export class Turn {
     });
   }
   /** What it is like to end there, without anything that is still to be done. */
-  private place(sq: Sq): number { const { l, u } = this, d = l.danger(u, sq); return -d.all * l.hurt(u) - falls(d.all, u.hp + u.thp) * l.life(u) + this.work(sq, 0) + this.fight({ sq, ap: this.k, how: 'stay', at: 0 }).hope - this.wake(sq); }
+  private place(sq: Sq): number { const { l, u } = this, d = l.danger(u, sq); return -d.all * l.hurt(u) - falls(d.all, u.hp + u.thp) * l.life(u) + this.work(sq, 0) + this.fight({ sq, ap: this.k, how: 'stay', at: 0 }).hope + l.draw(u, sq) - this.wake(sq); }
   /** What picking up or using something from this square adds, by the AP that are there for it, or null. */
   private grab(p: Place): ((m: number) => { v: number; o: number; u?: Uid }) | null {
     if (this.u.kind !== 'hero') return null;
@@ -358,7 +358,8 @@ export class Turn {
     // Stay, and keep what is left for Reactions.
     const stay = this.pos[0];
     if (at('end')) add(stay + this.keep(d0, k), 'end', () => ({ k: 'end' }));
-    if (at('wait')) add(stay + this.keep(d0, k - at('wait')!.cost.ap) - 0.02, 'wait', () => ({ k: 'wait' }));
+    // To wait is to stop, for whoever has to spend an AP first (3.3.1). After that it only wastes one.
+    if (at('wait') && (!l.moody || !at('end'))) add(stay + this.keep(d0, k - at('wait')!.cost.ap) - 0.02, 'wait', () => ({ k: 'wait' }));
     // Go somewhere, and do something there.
     if (this.places.length > 1) {
       const top: { p: Place; v: number }[] = [], wide = this.wide;
@@ -369,6 +370,9 @@ export class Turn {
       }
       for (const { p, v } of top) add(v, `${p.how} to ${p.sq}${this.aim[p.at]}`, () => this.go(p), () => this.point(p));
     }
+    // Straight on to what is worth the most, or home with it: always one of the plans, whatever else looks better now.
+    const goal = l.moody && l.contest && this.places.length > 1 ? this.errand() : null;
+    if (goal) add(this.go2[goal.p.at], `go for ${goal.p.sq}`, () => this.go(goal.p), () => goal.is);
     // Strike from here, and then go or stay.
     const shots: { a: Arm; i: number; t: Unit; see: number; v: number }[] = [];
     this.arms.forEach((a, i) => {
@@ -386,7 +390,7 @@ export class Turn {
       switch (kind) {
         case 'stand': { const shut = this.beside[u.sq] ? 2.5 : 0; add(then(ap) + (k - ap > 0 ? 3.2 : 1.2) + shut + d0.all * 0.25 * l.hurt(u), 'stand', () => ({ k: 'stand' })); break; }
         case 'douse': add(then(ap) + Math.min(7, burden(l, { ...u, cond: [] }, 'burning', u.cond.find((c) => c.c === 'burning')?.d ?? 0) + (u.hp <= 4 ? 6 : 0)), 'douse', () => ({ k: 'douse' })); break;
-        case 'hide': add(this.lurk(k - ap, d0) + Math.min(5, d0.all * 0.45) * l.hurt(u) + ((k - ap > 0 || l.left > 0) && this.watched() ? 1.4 : 0), 'hide', () => ({ k: 'hide' })); break;
+        case 'hide': if (l.moody && !this.watched()) break; add(this.lurk(k - ap, d0) + Math.min(5, d0.all * 0.45) * l.hurt(u) + ((k - ap > 0 || l.left > 0) && this.watched() ? 1.4 : 0), 'hide', () => ({ k: 'hide' })); break;
         case 'spot': { const t = legal.targets(s, u.id, b.id).units.find((x) => !x.no); if (t) add(then(ap) + 1 + l.kill(s.units[t.u]) * 0.1, 'spot', () => ({ k: 'spot', t: t.u })); break; }
         case 'reload': add(then(ap) + this.idle(b.id), 'reload', () => legal.declare(s, u.id, b.id)); break;
         case 'wake': { const t = legal.targets(s, u.id, b.id).units.find((x) => !x.no); if (t) add(then(ap) + 3 + l.dpr(s.units[t.u]) * 0.9, 'wake an ally', () => ({ k: 'wake', t: t.u })); break; }
@@ -401,6 +405,19 @@ export class Turn {
     return out.sort((a, b) => b.v - a.v);
   }
 
+  /** What the scenario pays for most, dropped or carried, and how close to it this Hero can come now. */
+  private errand(): { p: Place; is: Point } | null {
+    const { l, u } = this;
+    let best: Int16Array | null = null, is: Point = { k: 'exit' }, top = 0;
+    for (const { j } of this.jobs) {
+      if (u.carry.length ? j.goal.k === 'exit' && j.out && true : j.goal.k === 'carry' && j.obj && j.to && (l.decides(j.obj) || j.obj.x?.primary)) { const v = j.worth; if (v > top) { top = v; best = u.carry.length ? j.out : j.to; is = u.carry.length ? { k: 'exit' } : { k: 'toward', o: j.obj!.id }; } }
+    }
+    if (!best) return null;
+    let p: Place | null = null, near = best[u.sq] < 0 ? 1e9 : best[u.sq];
+    if (near <= (u.carry.length ? 0 : 3)) return null;
+    for (const x of this.places) if (x.ap && best[x.sq] >= 0 && best[x.sq] < near) { near = best[x.sq]; p = x; }
+    return p ? { p, is } : null;
+  }
   /** The best that can be done from here without a step: to walk on would only give away again what Hide has gained. */
   private lurk(ap: number, d: { now: number; blows: number }): number {
     const by = this.fight(this.places[0]).by;
@@ -557,9 +574,13 @@ export class Turn {
     const does = kind === 'interact' || kind === 'ability' ? C.acts.get((kind === 'interact' ? b.id.split(':').slice(2) : b.id.split(':').slice(1)).join(':').replace(/@\d+$/, ''))?.spec.do ?? [] : [];
     if (does.some((o) => (o.op === 'custom' && o.fn === 'putDown') || (o.op === 'object' && o.how === 'drop'))) return;
     if (does.some((o) => o.op === 'custom' && o.fn === 'handOver')) { this.relay(b, add); return; }
+    // Out of a form goes only who has done nothing in it yet this time, and never for nothing: to change and change back is no plan.
+    if (l.moody && u.form && does.some((o) => o.op === 'revoke' && o.rule === 'form')) { const at = u.rules.find((r) => r.id === u.form!.id)?.until; if (!u.spentAp && !(at?.t === 'actEnd' && at.n > u.acts)) add(this.best[k] - 1.5, b.label, () => legal.declare(s, u.id, b.id)); return; }
     if (this.dull) { const x = this.dull.get(`${u.id}|${b.id}`); if (x && x.n > 1 && x.best < -5) return; }
     const t = aim(this, b);
     if (!t) { this.tried.push({ id: b.id, v: -99 }); return; }
+    // Whatever changes nothing that matters is left alone, however little it costs.
+    if (l.moody && t.v <= (kind === 'interact' ? 0.2 : 0.45)) { this.tried.push({ id: b.id, v: -99 }); return; }
     const ap = b.cost.ap, after = k - ap >= 0 ? Math.max(this.best[k - ap], this.pos[0]) : -1e9;
     let price = (b.cost.nrg ?? 0) * NRG * (l.left > 0 ? 1 : 0.25) + (b.cost.hp ?? 0) * l.hurt(u) + ((b.cost.hp ?? 0) >= u.hp ? 40 : 0);
     // Things that are used up are for the moment that needs them, and there are fewer of those near the end.
@@ -605,6 +626,8 @@ export function aim(t: Turn, b: ActionButton): { v: number; act: ActionDecl; on:
     // An enemy who can still answer is hit less often.
     if (src.harmful && !src.noDodge && r.aff.some((i) => s.units[i].side !== l.side && s.units[i].kind !== 'monster' && freeAp(s.units[i]) > 0)) p *= 0.9;
     let v = e.v * p;
+    // Harm that finds nobody but our own side is no use of anything, whatever else comes with it.
+    if (l.moody && src.harmful && r.aff.length && !r.aff.some((i) => s.units[i].side !== l.side)) v -= 1000;
     // Whoever is woken by it, or left Hidden to do it, counts as well.
     if (src.harmful) for (const i of r.aff) { const m = s.units[i]; if (m.kind === 'monster' && !s.groups[m.group - 1]?.awake) { const n = l.group(m.group).net; if (n < 0) v += n * 0.8; } }
     return v;

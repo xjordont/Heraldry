@@ -8,7 +8,8 @@ import { harmOdds } from '../engine/odds.ts';
 import { checkOdds } from '../engine/flow.ts';
 import { probe } from '../engine/legal.ts';
 import { terms } from '../engine/roll.ts';
-import { G2 } from '../engine/space.ts';
+import { darkMap, G2, zoneCells } from '../engine/space.ts';
+import { distHalf } from '../engine/geom.ts';
 import { lookCtx, resolveWho } from '../engine/target.ts';
 import { split } from '../engine/who.ts';
 import { canHeal, condBlocked } from '../engine/unit.ts';
@@ -81,6 +82,29 @@ export function gift(l: Look, t: Unit, r: CRule, e: ECtx, depth = 0): number {
 }
 const LASTS: Record<string, number> = { roundEnd: 0.8, adventure: 1.8, actEnd: 0.7 };
 const lasts = (l: Look, t: Unit, until: unknown): number => { const w = typeof until === 'string' ? until : until === undefined ? 'roundEnd' : 'other', n = LASTS[w] ?? 1; return w === 'roundEnd' && t.acted && t.kind !== 'monster' ? n * 0.6 : Math.min(n, l.left + 0.8); };
+
+/** The squares that a zone would cover: by its shape around the point that was chosen, or whatever the declaration covers. */
+function laid(l: Look, u: Unit, o: { shape?: Record<string, unknown> }, x: Ctx): number[] {
+  const sel = x.sel?.find((y) => y.sq?.length || y.at !== undefined), at = sel?.sq?.[0] ?? sel?.at ?? u.sq, n = Number(o.shape?.aura ?? o.shape?.burst ?? NaN), cells = x.names?.cells as number[] | undefined;
+  if (!o.shape && cells?.length) return cells;
+  const r = Number.isFinite(n) ? n * 2 + 1 : 0, out: number[] = [];
+  if (at < 0) return out;
+  for (let q = 0; q < l.g.n; q++) if (q === at || distHalf(l.w, at, 1, q, 1) <= r) out.push(q);
+  return out;
+}
+/** Is most of that ground under the same thing already? */
+function again(l: Look, name: string, light: boolean, ground: readonly number[]): boolean {
+  if (!ground.length) return false;
+  for (const z of l.s.zones) if (light ? z.light : name !== '' && z.name === name) { const c = new Set(zoneCells(l.s, z)); if (ground.filter((q) => c.has(q)).length >= ground.length * 0.6) return true; }
+  return false;
+}
+/** What light is worth there: something where it is dark and somebody of the enemy stands in it, or one of ours who will meet one. */
+function lit(l: Look, ground: readonly number[]): number {
+  const m = darkMap(l.s), dark = m ? ground.filter((q) => m[q]) : [];
+  if (!dark.length) return 0;
+  const c = new Set(dark);
+  return l.foes.some((f) => !f.still && c.has(f.sq)) ? 1.5 : 0;
+}
 
 export interface Told { v: number; /** Expected damage to enemies, and the chance that somebody of them falls. */ harm: number; ko: number }
 
@@ -164,9 +188,17 @@ export function effect(l: Look, u0: Unit, prog: string, c0: Ctx, src: Src, s: St
       }
       case 'coat': { const r = o.rule === undefined ? C.rules.get(src.ent) ?? null : C.rules.get(typeof o.rule === 'string' ? o.rule : `${at}.rule`); return (r ? Math.max(1, gift(l, u, r, e(x))) : 2) * p * (l.left > 0 ? 1 : 0.7); }
       case 'zone': case 'terrain': case 'area': case 'weather': {
-        if (o.op === 'area' || o.op === 'weather') return 0.8 * p;
+        // An area only says where the rest happens.
+        if (o.op === 'area') return 0;
+        if (o.op === 'weather') return 0.8 * p;
         const r = o.op === 'zone' ? C.rules.get(`${at}.rule`) ?? null : null, cells = new Set((x.names?.cells as number[] | undefined) ?? []);
-        let v = o.op === 'terrain' ? 0.6 : 0.8;
+        const ground = laid(l, u, o as { shape?: Record<string, unknown> }, x);
+        // What lies or burns there already is not laid a second time, and nobody needs light where it is not dark.
+        if (o.op === 'zone' && again(l, o.name ?? '', !!o.light, ground)) return 0;
+        if (o.op === 'zone' && o.light) return lit(l, ground) * p;
+        // Ground matters to whoever may come there soon.
+        const met = [...l.foes].some((f) => !f.still && (f.kind !== 'monster' || l.s.groups[f.group - 1]?.awake) && ground.some((q) => distHalf(l.w, f.sq, f.sz, q, 1) <= 16)), climb = o.op === 'terrain' || (!!r && !r.on.length && !r.aura.length && Object.keys(r.mods).every((q) => q === 'climbFree'));
+        let v = !met || climb ? 0 : 0.8;
         if (r) for (const t of [...l.foes, ...l.mine]) { if (!cells.has(t.sq) && !(o.op === 'zone' && o.at !== 'area' && o.at !== 'point' && t.id === u.id)) continue; v += side(t) * gift(l, t, { ...r, on: [] }, e({ ...x, tgt: t.id })) * 0.9; for (const h of r.on) for (const y of C.progs.get(h.prog) ?? []) if (y.op === 'damage' || y.op === 'lose') v -= side(t) * avgDice(y.roll, e(x)) * 1.1; }
         return v * p;
       }
@@ -207,7 +239,7 @@ export function effect(l: Look, u0: Unit, prog: string, c0: Ctx, src: Src, s: St
       case 'divert': return 3 * p;
       case 'reroll': case 'pardon': return 2 * p;
       case 'dispel': { let v = 0; for (const t of who(x, o.to).filter((z) => ok(x, o.if, z.id))) { let n = 0; for (const y of t.rules) { const r = C.rules.get(y.r); if (r && y.until && y.own !== t.id) n = Math.min(n, side(t) * gift(l, t, r, e({ ...x, tgt: t.id }))); else if (r && y.until && t.side !== l.side) n = Math.min(n, -gift(l, t, r, e({ ...x, tgt: t.id }))); } v -= n; } return (v + (o.within !== undefined ? 0.6 : 0)) * p; }
-      case 'form': { let v = 0; for (const t of who(x, o.to).filter((z) => ok(x, o.if, z.id))) v += side(t) * (2.5 + Math.min(3, l.left) * 1.2); return v * p; }
+      case 'form': { let v = 0; for (const t of who(x, o.to).filter((z) => ok(x, o.if, z.id))) v += side(t) * (2.5 + Math.min(3, l.left) * 1.2) * (l.foes.some((f) => (f.kind !== 'monster' || l.s.groups[f.group - 1]?.awake) && distHalf(l.w, f.sq, f.sz, t.sq, t.sz) <= 30) ? 1 : 0.1); return v * p; }
       case 'cast': return ok(x, o.if) ? Math.max(1, l.dpr(u) * 0.35) * p : 0;
       case 'wound': { let v = 0; for (const t of who(x, o.to).filter((z) => ok(x, o.if, z.id))) v -= side(t) * Math.sign(avgDice(o.n ?? 1, e({ ...x, tgt: t.id }))) * 6; return v * p; }
       case 'raise': { let v = 0; for (const t of who(x, o.to).filter((z) => ok(x, o.if, z.id))) v += side(t) * (t.side === l.side ? l.life(t) : 12) * 0.9; return v * p; }
@@ -219,7 +251,7 @@ export function effect(l: Look, u0: Unit, prog: string, c0: Ctx, src: Src, s: St
       case 'arrive': return -2 * p;
       case 'escort': return o.with === undefined ? -0.5 * p : 1.5 * p;
       case 'party': return ok(x, o.if) ? run(`${at}.do`, x, p, depth + 1) * (/rival|loser|winner/.test(String(o.side)) ? 0 : 1) : 0;
-      case 'object': return o.how === 'drop' ? -1 * p : o.how === 'break' || o.how === 'remove' ? 0.3 * p : 0.8 * p;
+      case 'object': return o.how === 'place' ? (o.kind === 'light' ? lit(l, laid(l, u, { shape: { aura: 3 } }, x)) * p : 0.3 * p) : o.how === 'drop' ? -1 * p : o.how === 'break' || o.how === 'remove' ? 0.3 * p : 0.8 * p;
       case 'back': { let v = 0; for (const t of who(x, o.who)) v += side(t) * l.dpr(t) * 0.5; return v * p; }
       case 'endZone': case 'ring': case 'tally': case 'spend': case 'place': case 'hostile': return 0.3 * p;
       case 'approach': case 'strike': case 'ability': return 1.5 * p;

@@ -28,6 +28,9 @@ export const STAKE = 8;
 
 export const TUNE: Record<string, number> = { hurt: 0.85, life: 4, hope: 0.16, foe: 3.2, dmg: 0.55, near: 0.28, wake: 0.35, pull: 0.004, haste: 3.4, alone: 4, first: 0.3, held: 0.9, vital: 3 };
 
+/** What draws a Hero who has nothing better to do, in points: the most that it counts for, and what each Move of the way takes off. */
+export const DRAW = { most: 4, leg: 0.8 };
+
 /* ------------------------------------------------------------- quick dice */
 
 /** Chances of each amount from 0 up. */
@@ -186,6 +189,8 @@ export class Look {
   readonly sees: number;
   /** Is the work shared out among us, and are the enemy's plans spoiled? 1 for the scripted player: shared, and no more. */
   readonly shares: boolean; readonly denies: number;
+  /** Does this side think for itself, and not only as the scripted player? */
+  readonly moody: boolean;
   private memo = new Map<string, unknown>();
   /** What it is worth to somebody whose plan has been made to be moved so many inches, along the ground or not. */
   readonly hops = new Map<Uid, (d: number, along: boolean) => number>();
@@ -193,7 +198,7 @@ export class Look {
   constructor(s: State, side: Side) {
     this.s = s; this.side = side; this.g = G2(s); this.w = s.map.w;
     const m = mood?.side === side ? mood : null;
-    this.taste = m?.taste ?? PLAIN; this.sees = m?.sees ?? 1; this.mercy = !!m?.mercy; this.shares = !m || m.team > 1; this.denies = m && m.team > 2 ? 1.5 : 1;
+    this.taste = m?.taste ?? PLAIN; this.sees = m?.sees ?? 1; this.mercy = !!m?.mercy; this.moody = !!m; this.shares = !m || m.team > 1; this.denies = m && m.team > 2 ? 1.5 : 1;
     for (const u of s.units) {
       if (!on(u) || u.still) continue;
       if (u.hp <= 0) { if (u.side === side && u.kind === 'hero' && !s.rules.koIsOut) this.fallen.push(u); continue; }
@@ -309,6 +314,43 @@ export class Look {
       let best = 0;
       for (const a of this.arms(u)) { let n = 0; for (const t of l.slice(0, 4)) n += this.avg(a, t); n /= Math.max(1, Math.min(4, l.length)); if (a.area) n *= 1.5; best = Math.max(best, n / Math.max(1, a.ap)); }
       return u.kind === 'monster' ? best * this.strikes(u) : best * (u.kind === 'hero' ? 2 : 1.6);
+    });
+  }
+  /**
+   * How far along somebody is on that square, in points: what draws them, less the way that is left by real walking distance. It settles what is worth the
+   * same otherwise, so that whoever has nothing else to do comes closer to the objective, to what was dropped, or to the fight, and never walks back.
+   */
+  draw(u: Unit, sq: Sq): number { return this.lead(u, sq).v; }
+  /** The same, with the thing or the combatant that draws them the most from there. */
+  lead(u: Unit, sq: Sq): { v: number; o?: number; u?: Uid } {
+    if (sq < 0 || u.kind !== 'hero' || !this.moody) return { v: 0 };
+    const l = this.once(`draw${u.id}`, () => {
+      const spd = this.pace(u), out: { to: Int16Array; off: Half; v: number; o?: number; u?: Uid }[] = [], jobs = this.jobs(u), exit = jobs.find((j) => j.goal.k === 'exit' && j.out);
+      if (exit && (u.carry.length || (!this.contest && outlook(this) !== 'on'))) return { spd, out: [{ to: exit.out!, off: 0, v: DRAW.most }] };
+      const top = Math.max(1e-6, ...jobs.map((j) => j.worth)), time = 3 * this.left + Math.max(0, u.acted && !u.acting ? 0 : freeAp(u));
+      let reach = 3; for (const a of this.arms(u)) if (a.ready) reach = Math.max(reach, a.how === 'melee' ? a.reach * 3 : a.range);
+      for (const j of jobs) {
+        if (j.goal.k === 'exit' || j.goal.k === 'spare' || !j.to || j.worth <= 0 || j.to[u.sq] < 0) continue;
+        const fight = j.goal.k === 'kill' || j.goal.k === 'deny', off = fight ? reach : j.goal.k === 'hold' || j.goal.k === 'guard' ? 2 : 3;
+        if (Math.ceil(Math.max(0, j.to[u.sq] - off) / spd) + (j.goal.k === 'carry' ? Math.ceil(Math.max(0, j.outFrom) / this.laden(u, j.obj)) : 0) > time) continue;
+        out.push({ to: j.to, off, v: DRAW.most * (0.4 + (0.6 * j.worth) / top), ...(j.obj ? { o: j.obj.id } : j.goal.u !== undefined ? { u: j.goal.u } : {}) });
+      }
+      for (const t of this.foes) if (!t.still && (t.kind === 'hero' || this.s.groups[t.group - 1]?.awake)) out.push({ to: flood(this.g, [t.sq]), off: reach, v: DRAW.most * 0.4, u: t.id });
+      return { spd, out };
+    });
+    let best: { v: number; o?: number; u?: Uid } = { v: l.out.length ? -DRAW.most * 2 : 0 };
+    // Whoever has done nothing but walk since they left a square does not go back to it.
+    const been = this.once(`been${u.id}`, () => { const t = (u.acting ? u.x?.trail : undefined) as Sq[] | undefined, moves = ((u.x?.acts ?? []) as number[]).length; return t && moves && u.spentAp <= moves ? t.filter((_, i) => t[i - 1] === -1) : []; });
+    if (been.includes(sq) && sq !== u.sq) return { v: best.v - DRAW.most };
+    for (const x of l.out) if (x.to[sq] >= 0) { const v = x.v - (DRAW.leg * Math.max(0, x.to[sq] - x.off)) / l.spd; if (v > best.v) best = { v, ...(x.o === undefined ? {} : { o: x.o }), ...(x.u === undefined ? {} : { u: x.u }) }; }
+    return best;
+  }
+  /** Would the battle be won at once by whoever leaves with this thing? */
+  decides(o: Obj): boolean {
+    return this.once(`decides${o.id}`, () => {
+      const f = this.judge?.def.judge;
+      if (!f?.winner || !f.ends || !this.contest || o.gone) return false;
+      try { const j = new J({ ...this.s, objs: this.s.objs.map((x) => (x.id === o.id ? { ...x, gone: true, held: -1, owner: this.side as 0 | 1, x: { ...x.x, out: 1 } } : x)) }, this.judge!.def); return !!f.ends(j) && f.winner(j) === this.side; } catch { return false; }
     });
   }
   /** Will this combatant get to attack anybody before the round is over? 1 if so, and less the farther everybody is. */
@@ -560,7 +602,7 @@ export class Look {
 
   /** The way out for this Hero with a thing in their arms, where there is none without it. */
   private beyond(u: Unit, o: Obj): Int16Array | null {
-    return this.once(`beyond${u.id}.${o.id}`, () => { const x = EXITS.of({ ...this.s, objs: this.s.objs.map((y) => (y.id === o.id ? { ...y, held: u.id } : y)) }, u) as { cells: Sq[] } | null; return x?.cells.length ? flood(this.g, x.cells) : null; });
+    return this.once(`beyond${u.id}.${o.id}`, () => { const by = { ...u, carry: [...u.carry, o.id] }, x = EXITS.of({ ...this.s, units: this.s.units.map((y) => (y.id === u.id ? by : y)), objs: this.s.objs.map((y) => (y.id === o.id ? { ...y, held: u.id } : y)) }, by) as { cells: Sq[] } | null; return x?.cells.length ? flood(this.g, x.cells) : null; });
   }
   /** Could this Hero do that with a thing, if they stood beside it? What asks for the ground under the Hero is judged from the place of the thing itself (14685). */
   private may(u: Unit, o: Obj, how: string): boolean {
@@ -629,7 +671,7 @@ export class Look {
         // Not every Interact takes 1 AP: whoever plans with less than it costs stands beside the thing forever.
         const costs = open.map((h) => Number(C.acts.get(h)?.spec.cost?.ap ?? 1)), ap = costs.length ? Math.max(1, Math.min(...costs)) : 1;
         // A way out may open only for whoever has the thing in their arms.
-        const off = g.k === 'carry' && o && !this.contest ? away ?? this.beyond(u, o) : away;
+        const off = g.k === 'carry' && o ? away ?? this.beyond(u, o) : away;
         if (g.k === 'carry') { if (!off) continue; let from = -1; for (let i = 0; i < 9; i++) { const q = at + ((i % 3) - 1) + (((i / 3) | 0) - 1) * this.w; if (q >= 0 && q < this.g.n && off[q] >= 0 && (from < 0 || off[q] < from)) from = off[q]; } out.push({ goal: g, obj: o, ap, worth, to, out: off, outFrom: from, guard: guard(at), rival: rival(at) }); continue; }
         // Alone, whoever is good at it does it: a Check that fails costs its AP again.
         const sure = this.contest || g.k !== 'use' || !open.length ? 1 : Math.max(0.05, ...open.map((h) => this.chance(u, C.acts.get(h)?.spec.do ?? [])));

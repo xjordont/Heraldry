@@ -1,7 +1,7 @@
 {
   "gate": "G8",
   "when": "2026-12-26",
-  "source": "source ae5d17472d828085",
+  "source": "several sources: ae5d17472d828085, and the present one",
   "results": {
     "screens": {
       "pass": true,
@@ -36,6 +36,21 @@
       "verdict": "pass",
       "open": [],
       "at": "ae5d17472d828085"
+    },
+    {
+      "by": "Critic",
+      "verdict": "pass",
+      "open": [
+        {
+          "severity": "minor",
+          "text": "A report can count a defeated Monster that paid no Coins in one sentence and not in the other."
+        },
+        {
+          "severity": "minor",
+          "text": "The margin in a report can include Coins that the scenario does not compare."
+        }
+      ],
+      "at": "198c663c4a946c44"
     }
   ]
 }

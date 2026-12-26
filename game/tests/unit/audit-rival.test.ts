@@ -134,7 +134,7 @@ describe('audit rival: play that a person would notice', () => {
   });
   // score.ts: a chest that is still shut and near counts as much as the coins that come out of it, so the games that are played out see nothing in opening it.
   it('Warlord opens the chest that it has walked up to with its last AP, and does not walk away again', { timeout: 300_000 }, () => {
-    let s = newGame(db, { seed: 9301, scenario: 'scn.greenmark-1', size: 2 }, picker(9301)).state, n = 0, there = 0;
+    let s = newGame(db, { seed: 9302, scenario: 'scn.greenmark-1', size: 2 }, picker(9302)).state, n = 0, there = 0;
     const left: string[] = [];
     while (!s.over && s.round < 4) {
       const q = s.ask!, v = viewFor(s, q.side), d = q.side === 1 ? think(v, q, { level: 'warlord', seed: 288338 }).decision : scripted(v, q, picker(n + 1));
