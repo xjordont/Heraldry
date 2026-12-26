@@ -766,3 +766,7 @@ kbd { display: none; font: 700 calc(9 * var(--pt))/1 var(--sans); width: 1.7em; 
 
 /* Two or more who were hurt, on a phone: side by side in rows, so that nothing is cut by the edge. */
 @media (max-width: 639px) { .aftermath:has(button:nth-of-type(2)) { display: grid; grid-template-columns: min-content minmax(0, 1fr) minmax(0, 1fr); gap: 0 12px; overflow: visible; } .aftermath:has(button:nth-of-type(2)) h3 { grid-column: 1; grid-row: 1 / span 4; } .aftermath:has(button:nth-of-type(2)) button { max-width: none; min-width: 0; font-size: calc(9.4 * var(--pt)); line-height: 1.2; } .aftermath:has(button:nth-of-type(2)) button:nth-of-type(odd) { grid-column: 2; } .aftermath:has(button:nth-of-type(2)) button:nth-of-type(even) { grid-column: 3; } .aftermath:has(button:nth-of-type(2)) button:nth-of-type(odd):last-of-type { grid-column: 2 / 4; } }
+
+/* What the campaigns have to say, third reading: the tick of whoever has acted belongs to their portrait, and never shows through a question that lies over it. */
+.who { isolation: isolate; }
+.options.quick .option:has(.says) { align-content: start; }

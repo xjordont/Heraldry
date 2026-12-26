@@ -198,7 +198,7 @@ export const KEEPS: Record<string, string> = {
 /** What it means that this Hero leaves now, where it ends the adventure. */
 export function lastOut(s: State, u: number): string | null {
   const t = leavingEnds(s, u);
-  return t && /Withdrawal/.test(t) ? `**This ends the adventure as a Withdrawal:** nobody else is left on the battlefield, and the objective is not complete. ${KEEPS.withdrawal.replace('A **Withdrawal**', 'The party')}`.replace('The party keeps only what the Heroes carried', 'The party keeps only what its Heroes carried') : t;
+  return t && /Withdrawal/.test(t) ? `**This ends the adventure as a Withdrawal**, for nobody else is left. ${KEEPS.withdrawal.replace('A **Withdrawal**', 'The party')}`.replace('The party keeps only what the Heroes carried', 'The party keeps only what its Heroes carried') : t;
 }
 
 /* ------------------------------------------------------------ what one Interact brings */

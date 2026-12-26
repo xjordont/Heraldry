@@ -113,7 +113,7 @@ describe('the last Hero, the log, and the Map Room', () => {
     const s = structuredClone(goalsOf('scn.ashlands-2', 'pve').s) as State, [a, b, c] = s.parties[0]!.heroes;
     expect(lastOut(s, a)).toBeNull();
     for (const u of [b, c]) { s.units[u].at = 'dead'; s.units[u].hp = 0; }
-    expect(lastOut(s, a)).toMatch(/^\*\*This ends the adventure as a Withdrawal:\*\* .*The party keeps only what its Heroes carried off/);
+    expect(lastOut(s, a)).toMatch(/^\*\*This ends the adventure as a Withdrawal\*\*, for nobody else is left\. The party keeps only what its Heroes carried off/);
     for (const g of ['major', 'costly', 'withdrawal', 'catastrophe']) expect(KEEPS[g], g).toMatch(/keeps/);
   });
   const lines = (s: State, evs: object[]): string[] => { const l = new Log({ name: (e) => nameOf(e) }); for (const e of evs) l.add(e as Ev, s); return l.lines.filter((x) => x.k === 'say').map((x) => x.text); };
@@ -134,7 +134,7 @@ describe('the last Hero, the log, and the Map Room', () => {
   });
   it('says when the second roll of the Map Room was no choice (15531)', () => {
     expect(twice([2, 2], 'mire', undefined)).toContain('there was nothing to choose between');
-    expect(twice([2, 5], 'mire', undefined)).toContain('may play either');
+    expect(twice([2, 5], 'mire', undefined)).toContain('had the choice');
     expect(twice([2, 4], 'mire', 'scn.mire-2')).toBe('The d6 showed 2, which is the adventure before this one, so it was rolled again: 4.');
   });
 });

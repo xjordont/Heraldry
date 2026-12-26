@@ -204,7 +204,7 @@ const arrow = (p: Play) => ([dx, dy, name]: (typeof DIRS)[number]) => <button ke
 /** Leaving is for good, so the button does not come without a word about it. */
 function Off({ t }: { t: Table }) {
   const p = t.play, s = t.s.view.value, u = s.units[p.acting.value], had = u.carry.map((i) => s.objs[i]?.name).filter(Boolean) as string[], ends = lastOut(s, u.id);
-  return <ul class="warn"><li>{u.name} leaves the battlefield{had.length ? ` with the ${list(had)}` : ' with nothing in hand'}, and takes no further part in this battle.</li>{ends && <li><Rich text={ends} /></li>}</ul>;
+  return <ul class="warn">{ends && <li><Rich text={ends} /></li>}<li>{u.name} leaves the battlefield{had.length ? ` with the ${list(had)}` : ' with nothing in hand'}, and takes no further part in this battle.</li></ul>;
 }
 function Said({ p }: { p: Play }) { const x = p.said.value; return x ? <p class="said" role="alert">{x} <button type="button" class="term" onClick={() => show(p.button.value?.ent ?? 'rule.4-2')}>The rule</button></p> : null; }
 

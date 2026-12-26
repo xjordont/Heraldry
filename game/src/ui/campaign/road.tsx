@@ -26,7 +26,7 @@ import { suits } from './words.ts';
 export function twice(l: readonly number[], climate: string, before: string | undefined): string {
   const again = l.length > 1 && before === `scn.${climate}-${l[0]}`, rest = again ? l.slice(1) : l, says = again ? `The d6 showed ${l[0]}, which is the adventure before this one, so it was rolled again: ${rest[0]}.` : `The Core Scenario, by the roll of a d6: ${rest[0]}.`;
   if (rest.length < 2) return says;
-  return `${says} The Map Room gave ${rest.length > 2 ? `${rest.length - 1} more rolls` : 'one more roll'}: ${rest.slice(1).join(', ')}. ${rest.every((x) => x === rest[0]) ? 'That is the same Core Scenario, so there was nothing to choose between, and the TAP brought nothing.' : 'The party may play either.'}`;
+  return `${says} The maps that the party studied gave ${rest.length > 2 ? `${rest.length - 1} more rolls` : 'one more roll'}: ${rest.slice(1).join(', ')}. ${rest.every((x) => x === rest[0]) ? 'That is the same Core Scenario, so there was nothing to choose between, and the TAP brought nothing.' : 'The party had the choice.'}`;
 }
 /** What the dice have said about this adventure so far. */
 export function Way({ c, all }: { c: Campaign; all?: boolean }) {

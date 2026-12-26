@@ -73,3 +73,11 @@
 - G5: `tools/outcomes.ts --name g5`: 2,963 battles, none broken, every scenario played to every ending at every size but for three cells (sun-drowned-2 PvE sizes 1 and 2, undermarches-2 PvE size 3, no win yet). A run for them is under way.
 - Screens of the campaigns: third look (`screens.js`, `wf_dcb2a6b1-25f`).
 - New: `g567.js` (`wf_2140f10e-a4e`): Scenario critic, adventures played by hand, a better unattended player for solo campaigns, and the rival's ladder and styles with `tools/rivalstudy.ts`.
+
+## 2026-12-26, 10:45 UTC: campaign screens done, four engine faults, G8 begun
+
+- `screens.js` is finished: campaigns, Town, and Heroes passed through three looks each, all findings corrected.
+- Full suite at 10:11: 16,830 passed; the other 7 belonged to entries under correction and pass since.
+- G4: ledger 100%, every ability heard (4 explained). 500 fresh battles (`g4b`) broke in four: `heraldry-arena-faults` (`wf_8fac4d69-ecc`) corrects them and plays unseen sets.
+- G5: only sun-drowned-2 PvE at sizes 1 and 2 has not been won yet.
+- G8 begun: `g8.js` (gaps against the brief in `docs/G8.md`, tutorial, Codex, accessibility).
