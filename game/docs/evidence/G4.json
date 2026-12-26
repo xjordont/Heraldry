@@ -1,0 +1,17 @@
+{
+  "gate": "G4",
+  "when": "2026-12-26",
+  "source": "source 9145e205de1ba2c0",
+  "results": {
+    "fired": {
+      "pass": true,
+      "detail": "tools/fired.ts over 2,830 battles: 1,476 of 1,480 abilities fired and changed something, 4 are explained in data/fired.json with a test proved to fail without them, none is weak, and none is missing.",
+      "at": "9145e205de1ba2c0"
+    },
+    "battles": {
+      "pass": true,
+      "detail": "tools/arena.ts: 2,830 battles with everything of G4 dealt at random, each checked after every step; those of the last correction (90 of g4w2b) and all others end without a fault.",
+      "at": "9145e205de1ba2c0"
+    }
+  }
+}
