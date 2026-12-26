@@ -96,6 +96,13 @@ describe('the Chasm holds nobody (13052), although its floor is drawn at height 
     t.run((g) => g.push('ground', { cells: [t.u('A').sq] }));
     expect([t.evs('fall').length, t.u('A').at === 'in']).toEqual([1, false]);
   });
+  it('whoever is caught, and whom no Ledge can hold, lies Prone in the nearest legal space beside it (13054, R-338)', () => {
+    for (const sz of [1, 2] as SizeCode[]) {
+      const t = put(Array.from({ length: 8 }, () => '...oooooo...'), { A: hero({ rules: [rule('Limbs', { mods: [{ q: 'climb', v: 5 }] })], ap: 2 }), B: hero({ side: 1 }) }, 0, { feature: { o: { name: 'Chasm', sem: ['chasm'], fall: CHASM } } }); seat(seat(t, 'A', 3 - sz, 3, 0, { sz }), 'B', 11, 7, 0);
+      t.say('yes', 'Spend 1 AP'); t.run((g) => g.push('forced', { u: t.id('A'), k: 'slide', d: 3, by: -1, sid: -1, dir: 2 }));
+      expect([sz, t.evs('fall').length, t.u('A').at, at(t), prone(t), t.u('A').hp, t.u('A').ap]).toEqual([sz, 1, 'in', [3 - sz, 3, 0], true, 20, 1]);
+    }
+  });
   it('whoever returns to life goes to the ground beside it, and not onto its floor', () => {
     const t = over({ A: hero(), B: hero({ side: 1 }) }); seat(seat(t, 'A', 5, 3, 0, { at: 'dead', hp: 0 }), 'B', 8, 0, 0);
     does(t, 'A', [{ op: 'raise', to: 'self', hp: '1', wounds: '1' } as unknown as Op]);
@@ -113,5 +120,31 @@ describe('where a fall ends (1417, 1419, R-336)', () => {
     const wall = (row: string): string[] => [row.padEnd(24, '#'), ...Array.from({ length: 23 }, () => '#'.repeat(24))];
     const f = (row: string): number[] => { const m = board(wall(row)), o = emptyOcc(m.w, m.h); o.who[2] = 0; return fallPlaces(gridOf(m), o, 2, 1, 1).places; };
     expect([f('.1.2.'), f('11#.'.replace('#.', '.2')), f('#2.2')]).toEqual([[0, 4], [1], []]);
+  });
+  // The ledge is 3" high, and D stands at its foot, between ground 1" high and ground at height 0.
+  const edge = (): Table => { const t = put(['3331...', '333....', '3331...'].map((r) => r.padEnd(12, '.')), { A: hero({ plain: [30, 0, 0, 0] }), B: hero({ side: 1 }), D: hero({ side: 1 }) }, 0); seat(seat(seat(t, 'A', 1, 1, 3), 'B', 2, 1, 3), 'D', 3, 1, 0).start('A'); t.stop = true; return t; };
+  it('whoever pushes is offered every one of the nearest points below, with its depth, and the height of the chosen one counts (1417, 1419)', () => {
+    const t = edge(); t.act('push', 'B'); const w = t.s.map.w, l = t.s.ask!.options.filter((o) => o.label.startsWith('East'));
+    expect(l.map((o) => [o.sq! % w, (o.sq! / w) | 0, /, (\d+)" down/.exec(o.label)?.[1]])).toEqual([[3, 0, '2'], [4, 1, '3'], [3, 2, '2']]);
+    for (const [i, o] of l.entries()) {
+      const v = edge(); v.act('push', 'B'); v.decide({ n: v.s.ask!.n, pick: [o.id] });
+      expect([v.evs('fall').map((e) => [e.sq, e.from, e.to, e.n]), v.u('B').hp, prone(v, 'B')]).toEqual([[[o.sq, 3, i === 1 ? 0 : 1, i === 1 ? 2 : 1]], i === 1 ? 18 : 19, true]);
+    }
+  });
+  it('a fall that a player controls, and that was not chosen with its way, asks the same (1417)', () => {
+    const t = edge(); t.run((g) => g.push('fall', { u: t.id('B'), sq: t.sq(3, 1), z: 3, by: t.id('A') }));
+    expect(t.s.ask!.options.map((o) => [o.sq, /, (\d+)" down/.exec(o.label)?.[1]])).toEqual([[t.sq(3, 0), '2'], [t.sq(4, 1), '3'], [t.sq(3, 2), '2']]);
+  });
+  it('a fall that nobody controls draws from all of them (1417)', () => {
+    const seen = new Set<number>(); for (let seed = 1; seed <= 40; seed++) { const t = edge(); for (let i = 0; i < seed; i++) t.run((g) => { g.rd(3, 'spare', ['a', 'b', 'c']); }); t.run((g) => g.push('fall', { u: t.id('B'), sq: t.sq(3, 1), z: 3, by: -1 })); const e = t.evs('fall')[0]; seen.add(e.sq as number); expect(e.n).toBe(e.sq === t.sq(4, 1) ? 2 : 1); }
+    expect([...seen].sort((a, b) => a - b)).toEqual([t3(0, 3), t3(1, 4), t3(2, 3)]);
+  });
+  const t3 = (y: number, x: number): number => y * edge().s.map.w + x;
+  it('whoever still has a part of their space on ground at their height is held by it, and falls when the last of it goes (1415, R-339)', () => {
+    const t = put(Array.from({ length: 6 }, () => '........'), { A: hero(), B: hero({ side: 1 }) }, 0); seat(seat(t, 'A', 2, 2, 3, { sz: 2 as SizeCode }), 'B', 7, 5, 0);
+    const high = (l: [number, number][]): void => { t.set((s) => { const m = { ...s.map, elev: s.map.elev.map(() => 0), id: `${ID}${n++}` }; for (const [x, y] of l) m.elev[t.sq(x, y)] = 3; s.map = m; s.terrKey = m.id; moved(s); }); t.ev = []; t.run((g) => g.push('ground', { cells: [t.sq(2, 2), t.sq(3, 2), t.sq(2, 3), t.sq(3, 3)] })); };
+    high([[2, 2], [3, 2], [2, 3]]); expect([at(t), t.evs('fall').length, prone(t)]).toEqual([[2, 2, 3], 0, false]);
+    high([[2, 2]]); expect([at(t), t.evs('fall').length, prone(t)]).toEqual([[2, 2, 3], 0, false]);
+    high([]); expect([at(t), t.evs('fall').map((e) => e.n), prone(t), t.u('A').hp]).toEqual([[2, 2, 0], [2], true, 18]);
   });
 });

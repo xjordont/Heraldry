@@ -47,16 +47,17 @@
   },
   {
     "id": "clock.swarm",
-    "status": "audited",
+    "status": "tested",
     "tests": [
       "tests/scenario/layer.test.ts#clock.swarm (14794):",
       "tests/scenario/audit-adventure.test.ts#audit clock.swarm (14794): the bonus is for the first attack",
-      "tests/scenario/audit-adventure.test.ts#audit clock.swarm (14794): with a Resting Group left at the"
+      "tests/scenario/audit-adventure.test.ts#audit clock.swarm (14794): with a Resting Group left at the",
+      "tests/scenario/scenario-fix-5.test.ts#wakes a Resting Group of Monsters on every board",
+      "tests/scenario/scenario-fix-5.test.ts#alone on the board it takes no advance"
     ],
     "implementedBy": "adventure-1 author",
-    "auditedBy": "adventure auditor",
-    "auditedHash": "539b2237ad893696",
-    "ruling": "14794: at the end of Round 8 a battlefield without any Monster Group has no Resting one, so that \"all Monster Groups are Awake\" holds."
+    "ruling": "14794: at the end of Round 8 a battlefield without any Monster Group has no Resting one, so that \"all Monster Groups are Awake\" holds.",
+    "note": "Corrected (scenario-fix-5): the inert Colossus is no Group for the clock, neither to wake nor to hold off the loss of Round 8 (R-340)."
   },
   {
     "id": "rule.10-1.asymmetric-role-assignment",

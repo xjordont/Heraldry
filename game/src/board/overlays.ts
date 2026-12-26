@@ -48,6 +48,22 @@ const topOf = (cells: readonly Sq[], w: number): Pt => { let y = 1e9, a = 1e9, b
 /** The point on the edge of a piece toward another point. */
 const edge = (a: { x: number; y: number; r: number }, x: number, y: number, more = 0): Pt => { const dx = x - a.x, dy = y - a.y, l = Math.hypot(dx, dy) || 1, r = Math.min(a.r + more, l / 2); return [a.x + (dx / l) * r, a.y + (dy / l) * r]; };
 
+/**
+ * Where the length of a way stands at its end: beyond the last square, or beside it, wherever it covers no piece and no name. A name hangs over the upper
+ * edge of its piece and reaches a little past it (`tag`: how high it is, in squares). Of places that are equally free, the first counts.
+ */
+export function costAt(end: Pt, o: number, up: 1 | -1, hw: number, hh: number, all: readonly { x: number; y: number; r: number }[], w: number, h: number, tag: number): Pt {
+  const side = o + hw * 0.75, tries: Pt[] = [[0, up * (o + hh * 0.3)], [0, -up * (o + hh * 0.3)], [side, 0], [-side, 0], [side, up * o], [-side, up * o], [side, -up * o], [-side, -up * o]];
+  const cost = ([dx, dy]: Pt): number => {
+    const x = end[0] + dx, y = end[1] + dy, over = (a: number, b: number, c: number, e: number): number => Math.max(0, Math.min(x + hw, c) - Math.max(x - hw, a)) * Math.max(0, Math.min(y + hh, e) - Math.max(y - hh, b));
+    const off = 4 * hw * hh - over(0, 0, w, h);
+    // Whoever walks is still drawn where they started, and nobody else stands at the end.
+    return all.reduce((n, a) => n + over(a.x - a.r, a.y - a.r, a.x + a.r, a.y + a.r) + 2 * over(a.x - a.r * 1.4, a.y - a.r - tag * 0.5, a.x + a.r * 1.4, a.y - a.r + tag * 0.5), off * 3);
+  };
+  let best = tries[0], least = Infinity;
+  tries.forEach((t, i) => { const c = cost(t) + i * 0.004; if (c < least) { least = c; best = t; } });
+  return [end[0] + best[0], end[1] + best[1]];
+}
 /** The middle of the longest stretch of an area's upper edges that no piece covers: the place for its name. */
 function clear(p: Pad, cells: readonly Sq[], w: number): Pt {
   const set = new Set(cells), all = p.all(); let best: Pt = topOf(cells, w), most = -1;
@@ -104,7 +120,7 @@ const MAKE: Makers = {
       const ticks = new Path2D(); for (let i = 1; i < pts.length - 1; i++) { const X = pts[i + 1][0] - pts[i - 1][0], Y = pts[i + 1][1] - pts[i - 1][1], m = Math.hypot(X, Y) || 1, q = Math.max(0.13, 4 * u); ticks.moveTo(pts[i][0] - (Y / m) * q, pts[i][1] + (X / m) * q); ticks.lineTo(pts[i][0] + (Y / m) * q, pts[i][1] - (X / m) * q); } line(p, ticks, 1.4, { halo: 0 });
       const foot = new Path2D(); foot.rect(end[0] - o + 0.04, end[1] - o + 0.04, 2 * o - 0.08, 2 * o - 0.08); line(p, foot, 2.2, { halo: 1.4 });
       for (const i of d.bad ?? []) if (pts[i]) slip(p, '!', pts[i][0], pts[i][1], true);
-    }, over(p) { if (d.cost && pts.length > 1) { let up = end[1] - prev[1] > 0.01 ? 1 : -1; if (end[1] + up * (o + 0.3) < 0.1 || end[1] + up * (o + 0.3) > h - 0.1) up = -up; slip(p, d.cost, end[0], end[1] + up * (o + (text(p) / p.S) * 0.2), true, text(p, 12)); } } };
+    }, over(p) { if (d.cost && pts.length > 1) { const size = text(p, 12), hw = ((d.cost.length * 0.27 + 0.5) * size) / p.S, hh = (size * 0.72) / p.S; slip(p, d.cost, ...costAt(end, o, end[1] - prev[1] > 0.01 ? 1 : -1, hw, hh, p.all(), w, h, (14 * p.d) / p.S), true, size); } } };
   },
   range(d, w, h) { const r = rim(d.cells, w, h, 0.02, 0.35); return { under(p) { line(p, r, 2.2, { dash: [9, 5], halo: 1.8 }); }, over(p) { if (d.label && d.cells.length) slip(p, d.label, ...clear(p, d.cells, w)); } }; },
   area(d, w, h) {

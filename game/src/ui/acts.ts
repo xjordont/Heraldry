@@ -27,7 +27,7 @@ export function bloodNote(s: State, u: Unit, id: string | undefined): string | n
 }
 /** Whom the effect takes hold of: a chance for each Hero, and one sentence for the Monsters, who make no such Check (5277). */
 export function testsSay(s: State, l: NonNullable<Preview['tests']>, cast: boolean): string[] {
-  const out: string[] = [], open = l.filter((x) => !x.immune), mon = open.filter((x) => s.units[x.u].kind === 'monster'), ab = (x: { ab: string }): string => (x.ab ? `**${x.ab} Check**` : 'Check'), who = (x: typeof l): string => crowd(x.map((y) => s.units[y.u].name));
+  const out: string[] = [], open = l.filter((x) => !x.immune), mon = open.filter((x) => s.units[x.u].kind === 'monster'), ab = (x: { ab: string }): string => (x.ab ? `**${x.ab} Check**` : 'Check'), who = (x: typeof l): string => (x.length === 1 ? s.units[x[0].u].name : crowd(x.map((y) => s.units[y.u].name)));
   if (mon.length) out.push(`${who(mon)} ${mon.length > 1 ? 'fail' : 'fails'} the ${ab(mon[0])} without a roll, as every Monster does.`);
   for (const x of open.filter((y) => !mon.includes(y))) out.push(`**${pct(x.fail)}** that ${s.units[x.u].name} fails the ${ab(x)}.`);
   const safe = l.filter((x) => x.immune);
@@ -52,6 +52,7 @@ export function purpose(s: State, u: Unit, b: Pick<ActionButton, 'id'>, who?: Ui
   if (/core\.take-item/.test(id)) { const it = s.objs[Number(id.split(':')[1])]; return it ? `${u.name} has the ${it.name} again, as part of what they carry.` : null; }
   const trap = /^interact:(\d+):variant\.traps#act\.(look|remove)$/.exec(id), under = trap ? s.objs[Number(trap[1])] : undefined;
   if (trap && under) return trap[2] === 'look' ? `On a success, only your party learns whether the token under the ${under.name} is a **Trap**, and the token stays there. On a failure, nothing is revealed, and nothing else happens.` : `On a success, the token under the ${under.name} is gone, and nobody sees what it was. On a failure, it is turned over. ${token(under, u, '').replace(/^A face-down token lies under it\. /, '')}`;
+  if (/^interact:\d+:scn\.learn-1\..*treasure-chest#act\.open$/.test(id)) return 'Your party has 1c at once, and the Chest is gone. Nothing is rolled, and it holds no Trap.';
   const deed = brings(s, u, id);
   if (deed) return deed;
   const take = /^interact:(\d+):.*#act\.take$/.exec(id), o = take ? s.objs[Number(take[1])] : undefined;

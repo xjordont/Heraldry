@@ -123,7 +123,8 @@ describe('falls by surprise (1417 to 1420)', () => {
       const fine = holds(m, l0) && free(t.s, l0, u0);
       if (z === top && (fine || mixed)) continue;
       const all = Array.from({ length: m.w * m.h }, (_, q) => q).filter((q) => { const l = foot(m, q, u0.sz); return l && holds(m, l) && free(t.s, l, u0); });
-      const low = all.filter((q) => (z === top ? m.elev[q] <= z : m.elev[q] < z)), pool = low.length ? low : all.filter((q) => !pit(m, q)), d = Math.min(...pool.map((q) => far(m.w, o, q))), want = fine && m.elev[o] < z ? [o] : pool.filter((q) => far(m.w, o, q) === d);
+      // Level with the ground beneath a part of them, no pit is chosen over ground, however near it is (R-336). From higher up the floor of a pit is a point like any other.
+      const flat = z === top ? all.filter((q) => m.elev[q] <= z && !foot(m, q, u0.sz)!.some((c) => pit(m, c))) : [], low = flat.length ? flat : all.filter((q) => (z === top ? m.elev[q] <= z : m.elev[q] < z)), pool = low.length ? low : all.filter((q) => !pit(m, q)), d = Math.min(...pool.map((q) => far(m.w, o, q))), want = fine && m.elev[o] < z ? [o] : pool.filter((q) => far(m.w, o, q) === d);
       if (!want.length) continue;
       const hp = u0.hp; t.ev = [];
       drop(t, 'A', o % m.w, (o / m.w) | 0, z);

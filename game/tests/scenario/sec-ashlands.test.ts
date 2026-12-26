@@ -155,6 +155,12 @@ describe('3: the Animated Statue', () => {
     t.hurt(g.id as never as string, 'A2', 999);
     expect([paid(t, STATUE), secondaryDone(t.s, STATUE)]).toEqual([18, true]);
   });
+  it(`sec.ashlands.animated-statue-hazard (11330): the Heart is the party's also while they have no Leader`, () => {
+    const t = ends(1), [g] = monsters(t, 'mon.undead-warrior');
+    t.set((s) => { s.parties[0]!.leader = -1; });
+    t.hurt(g.id as never as string, 'A2', 999);
+    expect(paid(t, STATUE)).toBe(18);
+  });
 });
 
 describe('4: the Pressure Plates', () => {

@@ -30,20 +30,22 @@ const free = (s: State, l: number[], u: Unit): boolean => !s.units.some((v) => v
 const far = (w: number, a: number, b: number): number => { const x = Math.abs(a % w - b % w), y = Math.abs(((a / w) | 0) - ((b / w) | 0)); return Math.max(x, y) + Math.min(x, y) / 2; };
 const xy = (m: MapData, q: number): string => `${q % m.w},${(q / m.w) | 0}`;
 /** Where a fall may end (1417, R-336): directly below, or else on the nearest legal point below.
- * Points level with the origin count only where part of the footprint is over ground at that height already, or where nothing lower is left. In no pit where ground is as near. */
-const lands = (s: State, u: Unit, q: number, z: number): { l: number[]; under: boolean } => {
+ * Points level with the origin count only where part of the footprint is over ground at that height already, or where nothing lower is left. In no pit where ground is as near.
+ * Where a part of the footprint is over ground at the origin's height, no pit is chosen over ground at all, and no flight that ends over ground ends in the Chasm while other ground is free (R-336). */
+const lands = (s: State, u: Unit, q: number, z: number, flown = false): { l: number[]; under: boolean } => {
   const m = s.map, here = foot(m, q, u.sz);
   if (here && holds(m, here) && free(s, here, u) && (top(m, here) < z || here.every((c) => pit(m, c)))) return { l: [q], under: true };
   let best = 1e9, out: number[] = [];
   const even = !!here && here.some((c) => !pit(m, c) && m.elev[c] >= z);
-  for (const level of even ? [true] : [false, true]) {
+  const ground = flown && !!here && here.some((c) => !pit(m, c)), shut = (l: number[]): boolean => l.some((c) => (even ? pit(m, c) : deadly(m, c)));
+  for (const dry of even || ground ? [true, false] : [false]) for (const level of even ? [true] : [false, true]) {
+    if (out.length) break;
     for (let c = 0; c < m.w * m.h; c++) {
       const l = foot(m, c, u.sz), d = far(m.w, q, c);
-      if (!l || d > best || !holds(m, l) || !(top(m, l) < z || (top(m, l) === z && (level || l.every((x) => pit(m, x))))) || !free(s, l, u)) continue;
+      if (!l || d > best || (dry && shut(l)) || !holds(m, l) || !(top(m, l) < z || (top(m, l) === z && (level || l.every((x) => pit(m, x))))) || !free(s, l, u)) continue;
       if (d < best) { best = d; out = []; }
       out.push(c);
     }
-    if (out.length) break;
   }
   const dry = out.filter((c) => !foot(m, c, u.sz)!.some((x) => pit(m, x)));
   return { l: dry.length ? dry : out, under: false };
@@ -84,8 +86,8 @@ const DX = [0, 1, 1, 1, 0, -1, -1, -1], DY = [-1, -1, 0, 1, 1, 1, 0, -1];
 const to = (m: MapData, q: number, sz: number, d: number): number => { const x = q % m.w + DX[d], y = ((q / m.w) | 0) + DY[d], k = Math.max(1, sz); return x < 0 || y < 0 || x + k > m.w || y + k > m.h ? -1 : y * m.w + x; };
 const prone = (u: Unit): boolean => u.cond.some((c) => c.c === 'prone');
 /** Compares one fall with the oracle, from the state before it. */
-const judge = (t: Table, was: State, id: number, q: number, z: number, hp: number, say: string, tally: Record<string, number>): string[] => {
-  const u = t.u(id), m = was.map, w = lands(was, was.units[id], q, z), e = t.evs('fall').find((x) => x.u === id) as (Ev & { from: number; to: number; n: number; sq: number }) | undefined;
+const judge = (t: Table, was: State, id: number, q: number, z: number, hp: number, say: string, tally: Record<string, number>, flown = false): string[] => {
+  const u = t.u(id), m = was.map, w = lands(was, was.units[id], q, z, flown), e = t.evs('fall').find((x) => x.u === id) as (Ev & { from: number; to: number; n: number; sq: number }) | undefined;
   if (!w.l.length) return [];
   const gone = w.l.every((c) => foot(m, c, u.sz)!.some((x) => deadly(m, x)));
   tally[gone ? 'chasm' : w.under ? 'under' : 'beside'] = (tally[gone ? 'chasm' : w.under ? 'under' : 'beside'] ?? 0) + 1;
@@ -139,7 +141,7 @@ describe('on the maps of the 36 scenarios', () => {
     }
     report(bad, tally); expect(bad).toEqual([]);
   }, 600000);
-  it('a flight that is stopped on its way ends on the ground, or in a fall to the nearest legal point that is not higher (1325, 1465, R-335, R-336)', () => {
+  it('a flight that is stopped on its way ends on the ground, or in a fall to the nearest legal point below (1325, 1465, R-335, R-336)', () => {
     const bad: string[] = [], tally: Record<string, number> = {};
     for (let seed = 1; seed <= N; seed++) {
       const r = dice(seed + 90000), { t, name } = crowd(seed, r), m = t.s.map, u = t.u('A'); if (!on(u)) continue;
@@ -164,7 +166,7 @@ describe('on the maps of the 36 scenarios', () => {
       const good = holds(m, f) && !f.some((c) => pit(m, c)) && free(was, f, u);
       if (good) { tally.lands = (tally.lands ?? 0) + 1; if (t.evs('fall').length || (!t.evs('hazard').length && (t.u('A').sq !== end.sq || t.u('A').z !== top(m, f)))) bad.push(`LAND ${say}: ${t.evs('fall').length ? 'fell' : xy(m, t.u('A').sq)}`); }
       else if (inside) tally.inside = (tally.inside ?? 0) + 1;
-      else bad.push(...split(judge(t, was, u.id, end.sq, end.z, hp, say, tally)));
+      else bad.push(...split(judge(t, was, u.id, end.sq, end.z, hp, say, tally, true)));
       bad.push(...sane(t).map((x) => `SANE ${say}: ${x}`));
     }
     report(bad, tally); expect(bad).toEqual([]);

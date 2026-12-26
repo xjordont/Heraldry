@@ -1,7 +1,7 @@
 // The look, the words, the reader, and the settings: everything on the page that needs no page.
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import type { CodexBlock } from '../../src/data/gen.ts';
 import { loadDb } from '../../src/data/load.ts';
 import { all, codex, entry, findName, findSection, findTerm, flavourOf, leads, meaning, placeOf, setDb } from '../../src/ui/book.ts';
@@ -9,7 +9,7 @@ import { armsOf } from '../../src/ui/arms.ts';
 import { allItalic, headParts, inline, plain, titleTag } from '../../src/ui/inline.ts';
 import { blockText, holds, index, leadAt, paginate, parseText, partsOf, rulesOf, search, single, slips } from '../../src/ui/pages.ts';
 import { readFigures } from '../../tools/figs.ts';
-import { href, parse } from '../../src/ui/route.ts';
+import { back, go, home, href, overlay, parse, route, turn } from '../../src/ui/route.ts';
 import { purpose, thirdPerson } from '../../src/ui/acts.ts';
 import { tells } from '../../src/ui/table.ts';
 import { ready, table } from '../kit.ts';
@@ -179,6 +179,31 @@ describe('the reader', () => {
     for (const q of ['off-hand', 'Hook-and-Chain', 'multi-attack']) expect(search(c, pages, rows, q).length, q).toBeGreaterThan(0);
     expect(search(c, pages, rows, 'bats').slice(0, 3).map((h) => h.title)).toContain('Giant Bat');
   });
+  it('gives an everyday word its rule, and no word that only looks like it', () => {
+    const { c, pages } = book(), rows = index(c, pages), all = (q: string) => search(c, pages, rows, q), first = (q: string): string | undefined => all(q)[0]?.title;
+    for (const [q, want] of [['phases', 'Overview of a Round'], ['turn', 'Hero Activations'], ['round', 'Round'], ['burn', 'Burning'], ['great axe', 'Melee Weapons'], ['short bow', 'Ranged Weapons'], ['tie', 'Initiative Phase'], ['end of the round', 'End of Round'], ['health', 'HP'], ['cast a power', 'Casting Powers']]) expect(first(q), q).toBe(want);
+    // No Fleet for 'flee', and no Power Durations for 'rations': the rows that have the word itself come first (3271, 11224, 11595).
+    for (const [q, word] of [['flee', /\bflee/i], ['rations', /\brations\b/i]] as const) expect(blockText(c[all(q)[0].block]), q).toMatch(word);
+    expect(first('flee')).not.toMatch(/^Fleet|Goblin/);
+    for (const q of ['vampires', 'vampire', 'charmed']) expect(all(q), q).toEqual([]);
+    // A word inside one that is made of two is still found.
+    expect(first('staff')).toBe('Melee Weapons'); expect(first('fire ball')).toBe('Fireball');
+  });
+  it('gives an exact name before the same letters written as one word', () => {
+    const { c, pages } = book(), rows = index(c, pages), all = (q: string) => search(c, pages, rows, q);
+    for (const [q, want] of [['thorn lash', 'Thorn Lash'], ['Morning Star', 'Tier 2 Potions'], ['morningstar', 'Melee Weapons'], ['arm', 'Armour'], ['armo', 'Armour'], ['armour', 'Armour']]) expect(all(q)[0].title, q).toBe(want);
+    // The weapon is still close by, and nothing is told twice.
+    expect(all('morning star').slice(0, 3).map((h) => h.title)).toContain('Melee Weapons');
+    for (const q of ['thorn lash', 'morning star']) expect(new Set(all(q).map((h) => h.anchor)).size, q).toBe(all(q).length);
+    // Every Power and every heading of two words or more that the book writes apart is the first answer to its own name.
+    const lost: string[] = [];
+    for (const r of rows) if (r.head && !r.num) for (const n of r.names ?? []) if (n.plain && n.w.length > 1 && !n.short && !n.nth) { const h = all(n.plain)[0]; if (!h || !`${h.title} ${h.snip}`.toLowerCase().includes(n.plain)) lost.push(`${n.plain}: ${h?.title}`); }
+    expect(lost).toEqual([]);
+  });
+  it('leads from every word for trade to Buy and Sell Goods (15482)', () => {
+    const { c, pages } = book(), rows = index(c, pages);
+    for (const q of ['sell', 'selling', 'sale', 'buy', 'buying', 'shop', 'shops', 'shopping', 'purchase', 'trade', 'trading', 'buy and sell goods']) { const h = search(c, pages, rows, q)[0]; expect(h.title, q).toBe('The Grand Hall'); expect(blockText(c[h.block]), q).toMatch(/^Buy and Sell Goods/); expect(h.as, q).toBeUndefined(); }
+  });
   it('knows a slip from another word', () => {
     const { c, pages } = book(), rows = index(c, pages), as = (q: string): string | undefined => search(c, pages, rows, q)[0]?.as;
     expect(search(c, pages, rows, 'zombies').map((h) => h.title)).toContain('Zombie');
@@ -256,6 +281,21 @@ describe('the book', () => {
     expect(seen.size).toBeGreaterThan(100);
     expect(lost).toEqual([]);
   });
+  it('leads from every term of the glossary to a page that speaks of it', () => {
+    const c = JSON.parse(read('data/generated/codex.json')) as CodexBlock[], { pages, at } = paginate(c), away: string[] = [];
+    const list = c.slice(c.findIndex((b) => b.t === 'h' && /Glossary of Terms/.test(b.x))).flatMap((b) => (b.t === 'p' ? [/^\*\*([^*]+?):\*\*/.exec(b.x)?.[1] ?? ''] : [])).filter(Boolean);
+    expect(list.length).toBeGreaterThan(150);
+    for (const w of list) { const t = findTerm(w); if (!t) continue; const p = pages[at.get(t.anchor!)!], name = w.replace(/\s*[([].*$/, '').replace(/ X.*$/, '').toLowerCase(); if (!c.slice(p.from, p.to).some((b) => blockText(b).toLowerCase().includes(name))) away.push(`${w}: ${t.anchor}`); }
+    expect(away).toEqual([]);
+    for (const [w, to] of [['Wild Shape', 'rule-3196-1'], ['Blood Surge', 'rule-3141-1'], ['Boss Scale', 'bosses'], ['Treasury', '1114-treasury-and-storage'], ['Primary Weapon', 'automatic-special-abilities'], ['Off-Hand Weapon', 'automatic-special-abilities'], ['Explosion', '21-core-terms']]) expect(findTerm(w)?.anchor, w).toBe(to);
+  });
+  it('leads from the name of a Town action, a trinket, and an injury to its entry (1803, 1807, 15222, 15504)', () => {
+    const lines = read('../source/Heraldry_RC529.md').split('\n');
+    for (const [n, w, to] of [[1803, "Chirurgeon's Care", 'town.chirurgeons-care'], [1807, 'Cleanse Affliction', 'town.cleanse-affliction'], [3336, 'Buy and Sell Goods', 'town.buy-and-sell-goods'], [15222, 'Recruit Hero [1 TAP]', 'town.recruit-hero'], [15504, 'Research Power', 'town.research-power'], [15504, 'Transcribe Lore', 'town.transcribe-lore'], [17681, 'Monsters Placed After Setup', 'rule.10.monsters-placed-after-setup']] as const) { const s = lines[n - 1]; expect(s, `${n}`).toContain(w); const t = findTerm(w, s) ?? findName(w, s); expect(t?.ent, `${n}: ${w}`).toBe(to); expect(meaning(t!).length, w).toBeGreaterThan(20); }
+    expect(findName('Glyph of Resurrection')?.ent).toBe('trinket.1');
+    // Its own line leads nowhere.
+    expect(findName('Recruit Hero [1 TAP]:', lines[15484])).toBeUndefined();
+  });
   it('puts no link inside a button', () => {
     const bad: string[] = [], dir = join(root, 'src/ui');
     for (const f of readdirSync(dir, { recursive: true }) as string[]) if (f.endsWith('.tsx')) for (const [b] of readFileSync(join(dir, f), 'utf8').matchAll(/<(button|Btn)\b[\s\S]*?<\/\1>/g)) for (const [x] of b.matchAll(/<(?:Rich|Blocks|PowerFields)\b.*?\/>/g)) if (!x.includes('links={false}')) bad.push(`${f}: ${x}`);
@@ -304,6 +344,65 @@ describe('addresses', () => {
     expect(parse('#/codex/5-combat')).toEqual({ name: 'codex', arg: '5-combat' });
     expect(parse('')).toEqual({ name: 'title', arg: '' });
     for (const [n, a] of [['codex', 'a b/c'], ['settings', ''], ['title', '']]) expect(parse(href(n, a))).toEqual({ name: n, arg: a });
+  });
+  it('keep a page that is picked or turned from an open sheet', () => {
+    let open = true;
+    home(); go('codex', 'one');
+    const off = overlay(() => { open = false; });
+    go('codex', 'two');
+    expect(open).toBe(false); off();
+    expect(route.value).toEqual({ name: 'codex', arg: 'two' });
+    back(); expect(route.value.arg).toBe('one');
+    const shut = overlay(() => undefined);
+    turn('three'); shut();
+    expect(route.value).toEqual({ name: 'codex', arg: 'three' });
+    home(); expect(route.value.name).toBe('title');
+  });
+  it('are kept for the Forward of the browser, with the line that was being read, and a sheet is not', async () => {
+    // As a browser keeps its history: it moves a moment later, and tells it to the page.
+    const list: { s: unknown; u: string }[] = [{ s: null, u: '' }];
+    let i = 0, slow = 0, told: (e: { state: unknown }) => void = () => undefined;
+    const move = (k: number): void => { if (list[i + k]) { i += k; told({ state: list[i].s }); } }, rest = (): Promise<void> => new Promise((r) => { setTimeout(r, 20); });
+    vi.stubGlobal('window', {}); vi.stubGlobal('location', { get hash() { return list[i].u; } });
+    vi.stubGlobal('addEventListener', (_: string, f: typeof told) => { told = f; });
+    vi.stubGlobal('history', { pushState: (s: unknown, _: string, u: string) => { list.splice(++i, 99, { s, u }); }, replaceState: (s: unknown, _: string, u: string) => { list[i] = { s, u }; }, go: (k: number) => { /* Where it leads is settled when it is asked for, and it arrives later. */ const to = i + k; setTimeout(() => move(slow ? to - i : k), slow); } });
+    try {
+      vi.resetModules();
+      const r = await import('../../src/ui/route.ts'), at = (): string => { expect(list[i].u).toBe(r.href(r.route.value.name, r.route.value.arg)); return r.route.value.arg || r.route.value.name; };
+      let y = 0;
+      r.reading.place = () => ({ id: r.route.peek().arg, k: 0, y, h: 9 });
+      r.go('codex'); y = 1; r.go('codex', 'one'); y = 2; r.go('codex', 'two'); y = 3;
+      move(-1); expect([at(), r.place()?.y]).toEqual(['one', 2]);
+      y = 4; move(1); expect([at(), r.place()?.y]).toEqual(['two', 3]);
+      move(-1); expect([at(), r.place()?.y]).toEqual(['one', 4]);
+      // By the page's own Back, over two steps, and over several at once.
+      r.back(); await rest(); expect(at()).toBe('codex');
+      move(1); expect(at()).toBe('one'); move(1); expect(at()).toBe('two');
+      r.home(); await rest(); expect(at()).toBe('title');
+      move(3); expect(at()).toBe('two'); move(-2); expect(at()).toBe('codex');
+      // A new step takes the place of what lay ahead.
+      r.go('codex', 'three'); expect(list).toHaveLength(3); move(1); expect(at()).toBe('three');
+      // A step back and a new one in the same breath.
+      r.go('codex', 'four'); r.go('codex', 'five'); move(-1); r.back(); r.go('codex', 'six'); await rest();
+      expect(at()).toBe('six'); move(1); expect(at()).toBe('five'); move(-1); expect(at()).toBe('six');
+      // A sheet that Back has closed stays closed, and the page under it stays.
+      let open = true;
+      r.overlay(() => { open = false; }); move(-1); expect([open, at()]).toEqual([false, 'six']);
+      move(1); await rest(); expect(at()).toBe('six'); move(-1); expect(at()).toBe('three');
+      // What an earlier visit left ahead is not known, and is not opened.
+      (list[i + 1].s as { visit: number }).visit = 1; move(1); await rest(); expect(at()).toBe('three');
+      // A sheet that opens while the browser is still on its way back over the one before it: it never goes further back than the game.
+      const tick = (ms = 0): Promise<void> => new Promise((f) => { setTimeout(f, ms); });
+      slow = 6; const here = i;
+      for (const gap of [0, 1, 2, 4, 7, 9]) {
+        for (let n = 0; n < 6; n++) { const off = r.overlay(() => undefined); await tick(gap); off(); await tick(gap); }
+        const off = r.overlay(() => undefined), off2 = r.overlay(() => undefined); await tick(1); off2(); await tick(1); const off3 = r.overlay(() => undefined);
+        await tick(60); expect([i, at()], `a gap of ${gap} ms`).toEqual([here + 2, 'three']);
+        off3(); off(); await tick(60); expect([i, at()], `a gap of ${gap} ms`).toEqual([here, 'three']);
+      }
+      // The same when a page opens instead.
+      { const off = r.overlay(() => undefined); await tick(20); off(); await tick(2); r.go('codex', 'seven'); await tick(40); expect([i, at()]).toEqual([here + 1, 'seven']); r.back(); await tick(40); expect([i, at()]).toEqual([here, 'three']); }
+    } finally { vi.unstubAllGlobals(); vi.resetModules(); }
   });
 });
 describe('what the weapons in hand do', () => {

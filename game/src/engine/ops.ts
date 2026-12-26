@@ -532,7 +532,7 @@ const EXEC: { [K in Exclude<Op['op'], Elsewhere | Sided>]: Exec<K> } = {
       const yes = (take(r.f) as string[])[0] === 'yes', k = r.x.k;
       if (!yes) { sub(r, `${r.path}.else`); return 3; }
       if (k && (C.limited.has('costAp') || C.limited.has('costNrg') || SPELL.test(entOf(r)) || k.ap < (o.cost!.ap ?? 0))) { const used: Applied[] = []; costOf(g, u!, o.cost!, { ...r.c, self: u!.id }, 'may', used); paid(g, u!, used, g.srcOpt(r.c.src)); }
-      if (k) { useItems(g, u!, k.items); spendAp(g, u!, k.ap, name(r)); spendNrg(g, u!, k.nrg, name(r)); if (k.luck) { u!.luck -= k.luck; g.emit('luck', { u: u!.id, was: u!.luck + k.luck, now: u!.luck }); } if (k.ap && u!.kind === 'hero' && u!.ap <= 0 && !u!.acted && !u!.acting) ASSAULT.check(g, u!); if (o.cost?.wound && wound(g, u!, o.cost.wound)) return; if (k.hp) { g.push('lose', { u: u!.id, n: k.hp, self: 1 }); return 2; } }
+      if (k) { useItems(g, u!, k.items); spendAp(g, u!, k.ap, name(r)); spendNrg(g, u!, k.nrg, name(r)); if (k.luck) { u!.luck -= k.luck; g.emit('luck', { u: u!.id, was: u!.luck + k.luck, now: u!.luck, for: name(r), ent: entOf(r) }); } if (k.ap && u!.kind === 'hero' && u!.ap <= 0 && !u!.acted && !u!.acting) ASSAULT.check(g, u!); if (o.cost?.wound && wound(g, u!, o.cost.wound)) return; if (k.hp) { g.push('lose', { u: u!.id, n: k.hp, self: 1 }); return 2; } }
       sub(r, `${r.path}.do`); return 3;
     }
     if (r.st === 2) { take(r.f); sub(r, `${r.path}.do`); return 3; }
@@ -585,7 +585,7 @@ const EXEC: { [K in Exclude<Op['op'], Elsewhere | Sided>]: Exec<K> } = {
     const s = r.g.s, w = o.who, far = o.r === undefined ? null : num(o.r, ex(r)) * 2;
     if (r.st || (o.if && !test(o.if, ex(r)))) return;
     // Those that still wait to deploy sleep on.
-    const here = (x: GroupState): Unit[] => x.units.map((i) => s.units[i]).filter((u) => u.at !== 'dead' && u.at !== 'gone' && u.at !== 'reserve');
+    const here = (x: GroupState): Unit[] => x.units.map((i) => s.units[i]).filter((u) => u.at !== 'dead' && u.at !== 'gone' && u.at !== 'reserve' && !u.still);
     let l = s.groups.filter((x) => !x.awake && here(x).length > 0);
     if (w.startsWith('group:')) l = l.filter((x) => inGroup(x, w.slice(6)));
     else if (w === 'group' || (w !== 'all' && w !== 'nearest' && far === null)) { const of = (w === 'group' ? [r.c.self] : targets(r, w)).map((u) => s.units[u]?.group); l = l.filter((x) => of.includes(x.n)); }
@@ -683,7 +683,7 @@ const EXEC: { [K in Exclude<Op['op'], Elsewhere | Sided>]: Exec<K> } = {
       r.g.emit('note', { k: 'spared', u, src: src.id, ent: entOf(r), why: name(r) });
     }
   },
-  nowound(r, o) { for (const u of targets(r, o.to, o.if)) (r.g.s.units[u].x ??= {}).noWound = o.injury ? 2 : 1; },
+  nowound(r, o) { for (const u of targets(r, o.to, o.if)) { (r.g.s.units[u].x ??= {}).noWound = o.injury ? 2 : 1; if (r.g.s.rules.wounds) r.g.emit('note', { k: o.injury ? 'noWound' : 'unhurt', u, ent: entOf(r), why: name(r) }); } },
   shake(r, o) { for (const u of targets(r, o.to, o.if)) if (r.g.s.units[u].kind === 'monster') shake(r.g, r.g.s.units[u], name(r)); },
   reroll(r, o) { if (!o.if || test(o.if, ex(r))) rerollBelow(r.g, o.adv ? name(r) : undefined); },
   pardon(r, o) {

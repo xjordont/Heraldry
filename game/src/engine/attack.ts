@@ -242,7 +242,7 @@ defOps({
     const s = g.s, src = g.srcOpt(f.v.sid), a = s.stack.find((x) => x.op === 'attack' && x.v.sid === f.v.sid)?.v as AtkArgs | undefined;
     if (!src || !a) return g.pop();
     if (f.step === 0) {
-      const u = s.units[src.by], no = src.v!.no as Uid[], l = s.units.filter((t) => !no.includes(t.id) && !targetNo(s, u, t, a)).map((t) => t.id);
+      const u = s.units[src.by], no = src.v!.no as Uid[], l = s.units.filter((t) => !no.includes(t.id) && (human(u.side) || !t.still) && !targetNo(s, u, t, a)).map((t) => t.id);
       if (!l.length) { src.cancelled = true; return g.pop(); }
       f.step = 1;
       if (human(u.side)) return g.ask(u.side, 'units', u.id, `${src.name}: choose another target`, l.map((t): Choice => ({ id: String(t), label: s.units[t].name, u: t })), { ctx: { sid: src.id } });

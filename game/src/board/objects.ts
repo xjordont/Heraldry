@@ -28,16 +28,22 @@ export function shapeOf(o: Pick<Obj, 'kind' | 'key' | 'name'>): Shape {
 }
 const rank = (s: Shape): number => (s === 'chest' ? 2 : s === 'weapon' || s === 'shield' ? 0 : 1);
 /** How things lie in their squares: one in the middle, several side by side with the Strongbox last and so on top, and all a little lower where a gravestone stands. */
-export function heaps(objs: readonly Pick<Obj, 'kind' | 'key' | 'name' | 'sq' | 'held' | 'gone'>[], w: number, graves: readonly Pt[] = []): { shape: Shape; x: number; y: number; dx: number; dy: number; size: number; nth: number; of: number }[] {
-  const by = new Map<Sq, Pick<Obj, 'kind' | 'key' | 'name'>[]>(), dug = new Set(graves.map(([x, y]) => Math.floor(y) * w + Math.floor(x)));
+export function heaps(objs: readonly (Pick<Obj, 'kind' | 'key' | 'name' | 'sq' | 'held' | 'gone'> & { x?: Obj['x'] })[], w: number, graves: readonly Pt[] = []): { shape: Shape; x: number; y: number; dx: number; dy: number; size: number; nth: number; of: number; /** A face-down token lies under it. */ token?: true }[] {
+  const by = new Map<Sq, (Pick<Obj, 'kind' | 'key' | 'name'> & { x?: Obj['x'] })[]>(), dug = new Set(graves.map(([x, y]) => Math.floor(y) * w + Math.floor(x)));
   for (const o of objs) if (!o.gone && o.held < 0 && o.sq >= 0 && o.kind !== 'door') by.set(o.sq, [...(by.get(o.sq) ?? []), o]);
   return [...by].flatMap(([sq, all0]) => {
     // The marker of a Monster Entry has said where the prize goes. Beside the prize it is only in the way.
     const some = all0.filter((x) => x.kind !== 'entry'), l = (some.length ? some : all0).map(shapeOf);
     // Two of one kind look like one: three things at most are drawn, and the one that matters most is always among them.
     const all = l.sort((a, b) => rank(a) - rank(b)).slice(-3), n = all.length, grave = dug.has(sq);
-    return all.map((shape, i) => ({ shape, x: sq % w, y: Math.floor(sq / w), dx: (i - (n - 1) / 2) * (n > 2 ? 0.26 : 0.4) + (grave && n < 2 ? 0.14 : 0), dy: grave ? 0.18 : 0, size: n > 1 ? 0.68 : grave ? 0.8 : 1, nth: i, of: n }));
+    return all.map((shape, i) => ({ shape, x: sq % w, y: Math.floor(sq / w), dx: (i - (n - 1) / 2) * (n > 2 ? 0.26 : 0.4) + (grave && n < 2 ? 0.14 : 0), dy: grave ? 0.18 : 0, size: n > 1 ? 0.68 : grave ? 0.8 : 1, nth: i, of: n, ...(i === n - 1 && some.some((x) => x.x?.token) ? { token: true as const } : {}) }));
   });
+}
+/** The face-down token under a treasure: a small counter with a question mark, at its lower right. */
+export function drawToken(g: G2, p: number, d: number): void {
+  const x = p * 0.27, y = p * 0.25, r = Math.max(p * 0.17, 5.5 * d);
+  g.setLineDash([]); g.beginPath(); g.arc(x, y, r + 1.6 * d, 0, TAU); g.fillStyle = PAPER; g.fill(); g.beginPath(); g.arc(x, y, r, 0, TAU); g.fillStyle = INK; g.fill();
+  g.fillStyle = PAPER; g.font = `700 ${r * 1.6}px "Source Sans 3", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('?', x, y + r * 0.08);
 }
 /** Draws an object with its middle at the origin. `p`: device pixels a square. */
 export function drawObject(g: G2, shape: Shape, p: number, d: number): void {

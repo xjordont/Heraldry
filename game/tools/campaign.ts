@@ -202,7 +202,7 @@ export function live(db: Db, t: Tale, o: { from?: Saved; keep?: (x: Saved) => vo
       if (log.length % 20 === 0) c = migrate(JSON.parse(JSON.stringify(c)));
     }
     run.end = c.over!.why; run.winners = c.over!.winners;
-    run.ending = c.mode === 'rival' ? (c.over!.winners.length > 1 ? 'shared Triumph' : c.over!.ent === 'rule.11-1-5.triumph' ? 'Triumph' : 'no Heroes left') : c.over!.ent === 'rule.11-1-5.triumph' ? 'Triumph' : c.over!.ent === 'rule.11-5-4.defeat' ? 'Finale lost' : 'four deaths';
+    run.ending = c.mode === 'rival' ? (c.over!.winners.length > 1 ? 'shared Triumph' : c.over!.ent === 'rule.11-1-5.triumph' ? 'Triumph' : 'no Heroes left') : c.over!.ent === 'rule.11-1-5.triumph' ? 'Triumph' : c.over!.ent === 'rule.11-5-4.defeat' ? 'Finale lost' : c.parties[0].graves.length < 4 ? 'no Heroes left' : 'four deaths';
     // The same answers and the same battles again.
     let y = begin(t);
     for (const x of log) y = 'a' in x ? advance(y, JSON.parse(JSON.stringify(x.a))).state : inject(y, (k) => { k.c.adv!.result = JSON.parse(JSON.stringify(x.r)); }).state;
@@ -234,6 +234,8 @@ export function summary(l: Run[]): Record<string, unknown> {
 if (process.argv[1] === import.meta.filename) {
   const arg = (k: string, d = ''): string => { const i = process.argv.indexOf(`--${k}`); return i < 0 ? d : (process.argv[i + 1] ?? ''); }, flag = (k: string): boolean => process.argv.includes(`--${k}`);
   // Other numbers for the scripted player and for Town, to compare them: --tune quest.flee=0.4,look.life=5,solo.party=3
+  // One strong Hero goes, and two from Level 8 on. `--tune solo.few=0` plays the way that the game advises a player, with everybody.
+  SOLO.few = 1;
   for (const x of arg('tune').split(',').filter(Boolean)) { const [, m, k, v] = /^(\w+)\.(\w+)=(.+)$/.exec(x)!; (m === 'quest' ? QUEST : m === 'solo' ? SOLO : TUNE)[k] = Number(v); }
   const quick = flag('quick'), dir = join(import.meta.dirname, '../.cache/campaign'), name = arg('name', quick ? 'quick' : 'full'), file = join(dir, `${name}.jsonl`), from = Number(arg('from', '1')), to = Number(arg('to', '10')), modes = (arg('mode', 'both') === 'both' ? ['solo', 'rival'] : [arg('mode')]) as Mode[], size = Number(arg('size', '0')), workers = Number(arg('workers', '2'));
   if (modes.some((m) => m !== 'solo' && m !== 'rival')) throw new Error('--mode is solo, rival, or both');

@@ -129,8 +129,10 @@ function after(ent: string | undefined): Out[] {
 
 /** What a party without a rival goes by. */
 export const SOLO: Record<string, number> = {
-  /** Heroes in the Active Party, if the Roster has them. */
+  /** Heroes in the Active Party, if the Roster has them. The advice that a player gets plans for all of theirs. */
   party: 4,
+  /** With `few`, it is so many instead, and from Level `crowd` on `host`: a few who are strong lose fewer lives than many who are weak, for the same Coins. The unattended campaigns play like that. */
+  few: 0, crowd: 8, host: 2,
   /** What the first Wound, both, and a life that has been given back once take from a Hero's place in the party, where 10 is one Level. */
   wound: 9, wounds: 40, raised: 6, grave: 6,
   /** Coins for each Level of the Hero that stay in the Treasury when somebody trains: for whoever comes home on a stretcher. */
@@ -169,7 +171,7 @@ class Seat {
     return m.hero.lvl * 10 - [0, SOLO.wound, SOLO.wounds][Math.min(2, m.hero.wounds)] - (m.raised ? SOLO.raised + SOLO.grave * this.p.graves.length : 0) - m.hero.injuries.length * 2 + Math.min(4, m.done);
   }
   /** How many Heroes go: without a rival, 1 to 4 whatever the campaign began with (11.5.1). */
-  get size(): number { return this.rival ? this.c.size : Math.max(this.c.size, SOLO.party); }
+  get size(): number { return this.rival ? this.c.size : !SOLO.few ? Math.max(this.c.size, SOLO.party) : Math.max(...this.p.heroes.map((m) => m.hero.lvl), 1) >= SOLO.crowd ? Math.max(SOLO.few, SOLO.host) : SOLO.few; }
   /** How well expeditions have gone, by this party's own ledger: about 0 to 1, and hopeful about what it has not seen. */
   fared(of: (x: Campaign['past'][number]) => boolean, hope: number, trust: number): number {
     let n = trust, v = trust * hope;
@@ -288,7 +290,7 @@ class Seat {
   pays(m: Member): boolean {
     const cost = trainingCost(DB, m.hero.lvl, m.hero.lvl + 1);
     if (this.race) return false;
-    if (!this.rival) return m.hero.lvl < 9;
+    if (!this.rival) return m.hero.lvl < MAX_LEVEL;
     const last = this.c.log.filter((e) => e.k === 'coins' && e.side === this.p.side && e.ph === 'aftermath' && e.n! > 0 && e.adv > this.c.n - 3).reduce((n, e) => n + e.n!, 0), unit = 2 + 4 * this.apl;
     // How many times the unit of the book, 2 + (4 x APL), an adventure has brought in lately.
     const m10 = Math.max(20, Math.min(100, Math.round((last * 10) / Math.min(3, Math.max(1, this.c.n)) / unit)));
@@ -309,7 +311,8 @@ class Seat {
     }
     const dead = this.lost();
     if (dead) add('town.resurrection', 110, `${dead.m.hero.name} is lost for good unless the Chapel acts now.`, dead.price, dead.m.hero.id);
-    if (p.heroes.length < size) add('town.recruit-hero', 105, 'The party is short of a Hero.', 10);
+    // The Roster is never smaller than the party that the campaign began with, however few of them go: whoever stays at home takes the place of the wounded.
+    if (p.heroes.length < Math.max(size, this.c.size)) add('town.recruit-hero', 105, 'The party is short of a Hero.', 10);
     else if (!this.rival && !dead && p.heroes.length < Math.min(8, size + 2) && cash >= 16 && p.heroes.filter((m) => m.hero.wounds < 2).length <= size) add('town.recruit-hero', 70, 'A fresh Hero spares whoever is wounded one more adventure.', 10);
     else if (p.heroes.length === size && !dead && cash >= 60 && !this.race) add('town.recruit-hero', 24, 'One Hero on the Bench is a comfort when another falls.', 10);
     const hurt = [...p.heroes].filter((m) => m.hero.wounds && !this.off(`town.chirurgeons-care|${m.hero.id}`)).sort((a, b) => b.hero.wounds - a.hero.wounds || this.force(b) - this.force(a)), h = hurt[0];
@@ -489,6 +492,8 @@ class Seat {
       case 'finale': {
         // It is the last battle either way (11.5.4), so nobody goes there wounded who could be healed first.
         const weak = this.k.crew(this.p.side).find((m) => m.hero.wounds > 0 && this.p.coins >= 6 * m.hero.lvl);
+        const green = this.k.crew(this.p.side).find((m) => m.hero.lvl < MAX_LEVEL);
+        if (green && !weak) return one('no', `${green.hero.name} has one more Level to learn before the last battle.`);
         return weak || !this.has('yes') ? one('no', weak ? `${weak.hero.name} has to see the Chapel first.` : 'It is not possible yet.') : one('yes', 'The Stronghold stands, and the party is as ready as it will ever be.');
       }
       case 'climate': if (!this.rival) {

@@ -223,7 +223,8 @@ MORE.party = (r: Run, o: As<'party'>) => {
   if (r.st === 2) return;
   const k = r.x.l[r.x.i++] as number | undefined;
   if (k === undefined) { const [a, b, t, i, n] = r.x.was; c.self = a; c.own = b; c.tgt = t; c.it = i; if (n === null) delete c.names?.side; else setName(c, 'side', n); return; }
-  const u: Uid = k < 0 ? -1 : s.parties[k]!.leader;
+  // A party has no Leader for a while when theirs has fallen (3.1). What it gains is still its own, so that any of its Heroes stands for it.
+  const p = k < 0 ? null : s.parties[k]!, u: Uid = !p ? -1 : p.leader >= 0 ? p.leader : p.heroes.find((h) => on(s.units[h]) && s.units[h].hp > 0) ?? p.heroes.find((h) => on(s.units[h])) ?? p.heroes[0] ?? -1;
   c.self = c.own = c.tgt = c.it = u;
   setName(c, 'side', k);
   sub(r, `${r.path}.do`);

@@ -80,6 +80,14 @@ export interface Preview {
   blood?: { n: number; p: number; back: number };
   /** Who has to pass a Check against it: which, the chance to fail it, and whether they are Immune to what a failure brings. A Monster fails without a roll. */
   tests?: { u: Uid; ab: string; fail: number; immune?: true }[];
+  /** Who would regain HP, or gain Temporary HP: how much on average and usually, without what goes to waste. `room`: the HP that they lack now. `no`: why it cannot be. */
+  gains?: { u: Uid; k: 'hp' | 'thp'; avg: number; lo: number; hi: number; room: number; no?: string }[];
+  /** Conditions that it ends, and those of them that each target has now. */
+  lifts?: { u: Uid; c: import('./types.ts').CondName[]; had: import('./types.ts').CondName[]; /** Only one of them. */ one?: true }[];
+  /** All that it does is to restore, to give Temporary HP, or to end conditions, and nobody would have anything of it. */
+  waste?: true;
+  /** What rules besides ability, weapon, and enchantment add to the damage of this attack: 'Ambush Archer', '+2'. */
+  adds?: { why: string; n: string }[];
   /** Plain warnings: friendly fire, provokes, loses Hidden, cannot pay for a Reaction. */
   notes: string[];
   /** Reactions that each side could still declare. */
@@ -152,6 +160,10 @@ export interface ReactChance {
   for?: Uid; was?: { ko: number; avg: number };
   /** It costs the last AP of somebody who has not activated yet. */
   last?: boolean;
+  /** Of a Reflex Attack: how its damage dice are rolled, once everything is counted. */
+  mode?: -1 | 0 | 1;
+  /** It would take away what an ally gives. */
+  gift?: true;
 }
 /** `better`: the chance that a new roll is better for the side that is asked. */
 export interface LuckOdds { better: number; matters: boolean; stake?: string }

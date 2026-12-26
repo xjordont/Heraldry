@@ -188,6 +188,13 @@ async function returning(c: BrowserContext, w: number): Promise<void> {
     await there(p);
     const z = await top(p);
     check(one > 0 && Math.abs(z - one) <= 3, `${page}: back to the line that was being read`, [one, z]);
+    // Forward opens the page that Back left, on the line where it was left, and Back returns once more.
+    const here = await p.evaluate(() => location.hash);
+    await p.goForward(); await there(p);
+    const next = await p.evaluate(() => location.hash), f = await top(p);
+    check(next !== here && next.startsWith('#/codex/') && (two < 0 || Math.abs(f - two) <= 3), `${page}: Forward returns to the page that Back left`, [here, next, two, f]);
+    await p.goBack(); await there(p);
+    check(await p.evaluate(() => location.hash) === here && Math.abs((await top(p)) - one) <= 3, `${page}: and Back again to the line`, [one, await top(p)]);
     // It lets go as soon as the reader moves on, and a turned page starts at its top.
     await read(p, z + 200);
     check(Math.abs((await top(p)) - z - 200) <= 2, `${page}: and the reader can read on`);
@@ -196,6 +203,43 @@ async function returning(c: BrowserContext, w: number): Promise<void> {
     check(await top(p) === 0, `${page}: the next page starts at its top`, await top(p));
     await p.close();
   }
+}
+/** A search or the contents, from inside a page: the sheet of a phone or the column of a wide screen. Each opens the place that was picked, and Back returns to the line that was being read. */
+async function picking(c: BrowserContext, w: number): Promise<void> {
+  where = `${browser} codex, picking at ${w}`;
+  const there = async (p: Page): Promise<void> => { await p.waitForFunction(() => document.querySelector('.codex-text article') && !document.querySelector('.codex-text article[aria-busy]')); await p.waitForTimeout(700); };
+  const top = (p: Page): Promise<number> => p.evaluate(() => Math.round(document.querySelector('.codex-text')!.scrollTop)), at = (p: Page): Promise<string> => p.evaluate(() => location.hash);
+  const p = await open(c, '#codex'), from = '#/codex/greenmark-bestiary', phone = w < 900;
+  await p.evaluate((h) => { location.hash = h; }, from);
+  await there(p);
+  await p.evaluate(() => { const b = document.querySelector('.codex-text')!; b.dispatchEvent(new WheelEvent('wheel')); b.scrollTop = 4000; });
+  await p.waitForTimeout(300);
+  const was = await top(p);
+  for (const how of ['a result', 'Enter', 'an entry of this chapter', 'an entry of another chapter'] as const) {
+    if (phone) { await p.getByRole('button', { name: 'Contents', exact: true }).first().click(); await p.waitForSelector('dialog .contents'); }
+    const side = p.locator(phone ? 'dialog' : '.codex-side');
+    if (how === 'a result' || how === 'Enter') {
+      await side.locator('input[type=search]').fill('blinded');
+      await side.locator('.hits button').first().waitFor();
+      if (how === 'Enter') await side.locator('input[type=search]').press('Enter'); else await side.locator('.hits button').first().click();
+    } else {
+      if (how === 'an entry of another chapter') await side.locator('.contents button.toc').nth(1).click();
+      await side.locator('.contents ol ol button').nth(2).click();
+    }
+    await p.waitForFunction((h) => location.hash !== h && !document.querySelector('dialog[open]'), from, { timeout: 4000 }).catch(() => undefined);
+    await there(p);
+    const now = await at(p);
+    check(now !== from && now.startsWith('#/codex/') && (!/result|Enter/.test(how) || /blinded/.test(now)), `${how} opens its place`, now);
+    check(await p.locator('dialog[open]').count() === 0, `${how} closes the sheet`);
+    check(await p.evaluate(() => { const e = document.getElementById(decodeURIComponent(location.hash.slice(8))), y = e?.getBoundingClientRect().top ?? -1; return y > 0 && y < innerHeight; }), `${how}: the place is on the screen`);
+    if (how === 'Enter') await p.getByRole('button', { name: 'Back' }).first().click(); else await p.goBack();
+    await there(p);
+    check(await at(p) === from && Math.abs((await top(p)) - was) <= 3, `${how}: Back returns to the line that was being read`, [await at(p), was, await top(p)]);
+  }
+  // The steps are not piled up: one more Back is the contents.
+  await p.goBack(); await p.waitForTimeout(400);
+  check(await at(p) === '#/codex', 'and then to the front of the Codex', await at(p));
+  await p.close();
 }
 /** The Codex on a phone: a name leads to its rules, no mark of the manuscript is left, and a wide figure says that it goes on. */
 async function phoneBook(c: BrowserContext): Promise<void> {
@@ -275,14 +319,14 @@ for (browser of names.length ? names : ALL) {
   try {
     const ctx = (w: number, h: number): Promise<BrowserContext> => b.newContext({ viewport: { width: w, height: h }, hasTouch: w < 900, ...(browser === 'firefox' ? {} : { isMobile: w < 900 }), acceptDownloads: true, reducedMotion: 'reduce' });
     if (!book) for (const [w, h] of SIZES) { const c = await ctx(w, h); await screens(c, w, h); await c.close(); }
-    const back = (x: BrowserContext): Promise<void> => returning(x, 390);
-    for (const run of book ? [reading, phoneBook, back] : [battle, reading, phoneBook, back, saving]) {
+    const back = (x: BrowserContext): Promise<void> => returning(x, 390), pick = (x: BrowserContext): Promise<void> => picking(x, 390);
+    for (const run of book ? [reading, phoneBook, back, pick] : [battle, reading, phoneBook, back, pick, saving]) {
       const c = await ctx(390, 844);
       try { await run(c); } catch (e) { check(false, 'stopped', String((e as Error).message).slice(0, 500)); }
       await c.close();
     }
     const c = await ctx(1440, 900);
-    try { if (!book) await battle(c); await landing(c); await returning(c, 1440); } catch (e) { check(false, 'stopped at 1440', String((e as Error).message).slice(0, 500)); }
+    try { if (!book) await battle(c); await landing(c); await returning(c, 1440); await picking(c, 1440); } catch (e) { check(false, 'stopped at 1440', String((e as Error).message).slice(0, 500)); }
     await c.close();
   } finally { await b.close(); }
   console.log(`${browser}: ${good - n} checks held, ${((Date.now() - t0) / 1000).toFixed(0)} s`);

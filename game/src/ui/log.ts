@@ -34,7 +34,7 @@ const many = (n: string): string => (/(?:sarcophag|loc)us$/i.test(n) ? `${n.slic
 /** Is this name of a thing a plural? The Battle Plans lie, and the Star Lens, the Royal Sarcophagus, and the Hoard of the Wastes lies. */
 const several = (n: string): boolean => { const head = n.replace(/ (?:of|in|with|for) .*$/, ''); return /s$/.test(head) && !/(?:ss|us|Lens)$/.test(head); };
 /** One thing with its article, or none before a name that belongs to somebody: "the Star Lens", and "Kest's Reliquary". */
-export const the = (n: string): string => (/^Kest's /.test(n) ? n : `the ${n}`);
+export const the = (n: string): string => (/^(Kest's|the) /.test(n) ? n : /^The /.test(n) ? `the ${n.slice(4)}` : `the ${n}`);
 /** The same at the beginning of a sentence, with its verb: "The Battle Plans lie". */
 export const does = (n: string, one: string, all: string): string => `${upper(the(n))} ${several(n) ? all : one}`;
 /** Who arrives, by the name of a Group: 'Stone Sentinel, 3 Ghoul' is '**Stone Sentinel and 3 Ghouls** arrive'. */
@@ -61,7 +61,7 @@ const uids = (x: unknown): Uid[] => (Array.isArray(x) ? (x as Uid[]) : typeof x 
 const NOTES: Record<string, string> = {
   fails: 'Nothing happens.', illegal: 'The target is no longer legal, so nothing happens.', helpless: '{u} cannot defend themself.', echo: 'The effect repeats.',
   noCrit: 'It cannot be a **Critical Hit**.', cancelled: 'It has no effect.', shaken: '{u} has **Disadvantage** on their next attack.', noheal: '{u} cannot be healed now.', dispelled: 'The effect ends.', noroom: 'There is no room, so nothing appears.', skipped: '{u} has nothing to do.',
-  flees: '{u} moves away.',
+  flees: '{u} moves away.', noWound: '{u} gains no **Wound**.', unhurt: '{u} gains no **Wound**, and makes no **Injuries Roll**. They stay at 0 HP, **Knocked Out**, and **Prone**.',
 };
 
 /** Why a Monster Group wakes (9.4), and why a movement stops, in words. The engine has its own short signs for them. */
@@ -75,7 +75,7 @@ const RULE: Record<string, string> = {
 };
 /** The id of an entry, which no player should read. */
 const isId = (x: string): boolean => /^[a-z]+\.[a-z0-9.-]+$/.test(x);
-const STOPS: Record<string, string> = { 'cannot go on': 'the way is closed', 'cannot leave here': 'they cannot leave that square', gone: 'they are no longer there', slipped: 'they slip', halted: 'something halts them', 'Climb failed': 'the climb fails', 'Jump failed': 'the jump fails' };
+const STOPS: Record<string, string> = { 'cannot go on': 'the way is closed', 'cannot leave here': 'they cannot leave that square', slipped: 'they slip', halted: 'something halts them', 'Climb failed': 'the climb fails', 'Jump failed': 'the jump fails' };
 const lower = (t: string): string => t[0].toLowerCase() + t.slice(1), upper = (t: string): string => t[0].toUpperCase() + t.slice(1), open = (t: string): string => t.replace(/[.]$/, '');
 type Found = { e: string; q: number; qual?: string[]; plus?: number };
 /** The entries of what is found, for the way from its name to its card. */
@@ -284,8 +284,10 @@ export class Log {
       case 'move.end': {
         const m = this.#move;
         this.#move = null;
+        // Their fall has told it already, and who has fallen does not stop anywhere.
+        if (e.why === 'gone' && m?.told && !m.cost) return;
         if (!m || m.u !== e.u || e.sq === e.from || (m.told && !m.cost && !(e.why && e.why !== 'done'))) return;
-        this.#say(e, `${m.cost || !m.told ? this.#went(m, U, at(e.sq)) : ''}${e.why && e.why !== 'done' ? ` They stop there: ${STOPS[e.why] ?? open(lower(String(e.why)))}.` : ''}`.trim(), { fresh: true });
+        this.#say(e, `${m.cost || !m.told ? this.#went(m, U, at(e.sq)) : ''}${e.why && e.why !== 'done' && e.why !== 'gone' ? ` They stop there: ${STOPS[e.why] ?? open(lower(String(e.why)))}.` : ''}`.trim(), { fresh: true });
         return;
       }
       case 'teleport': case 'place': if (e.sq >= 0 && !this.lines.some((x) => x.k === 'round') && (e.obj !== undefined ? named && e.kind !== 'loot' && e.kind !== 'entry' : e.how === 'deploy' && s.units[e.u as number]?.side !== 2)) { this.#placed(e, e.obj !== undefined ? named : U, at(e.sq), e.obj === undefined); return; } if (e.obj !== undefined) { if (e.sq >= 0 && e.kind !== 'loot' && e.kind !== 'entry') this.#say(e, `${does(named, 'is', 'are')} placed at ${at(e.sq)}.`); return; } if (e.how === 'setup' || (e.how === 'deploy' && s.units[e.u as number]?.side === 2)) return; if (e.sq >= 0) this.#say(e, e.t === 'teleport' ? `${U} **Teleports** to ${at(e.sq)}.` : e.how === 'raised' ? `${U} returns to life at ${at(e.sq)}.` : e.how === 'swallowed' ? `${U} comes free at ${at(e.sq)}.` : `${U} is placed at ${at(e.sq)}.`); return;
@@ -389,7 +391,7 @@ export class Log {
         this.#roll(e, `${U} makes ${/^\*\*INT\b/.test(what) ? 'an' : 'a'} ${what}: ${word}1d20 = ${d.length > 1 ? `${d.join(' and ')}, keep ${e.nat}` : e.nat}, ${parts.length ? parts.map((p) => `${sign(p.n)} ${p.why}`).join(', ') : sign(e.mod ?? 0)}, total ${e.total}. ${ok}`, sum, parts.map((p) => p.ent));
         return;
       }
-      case 'luck': if (e.now < e.was) { this.#again = /damage$/.test(this.lines[this.lines.length - 1]?.sums.at(-1)?.label ?? '') ? Math.max(1, this.#rolls.length) : 1; this.#say(e, `${U} spends ${e.was - e.now} **Luck**, so the roll is made again, and the new one counts.`); } return;
+      case 'luck': if (e.for !== undefined) { if (e.now < e.was) this.#say(e, `${U} spends ${e.was - e.now} **Luck** on **${e.for}**.`); return; } if (e.now < e.was) { this.#again = /damage$/.test(this.lines[this.lines.length - 1]?.sums.at(-1)?.label ?? '') ? Math.max(1, this.#rolls.length) : 1; this.#say(e, `${U} spends ${e.was - e.now} **Luck**, so the roll is made again, and the new one counts.`); } return;
       case 'react': this.#say(e, `${U} declares **${e.name}**${e.ap || e.nrg ? ` [${[e.ap ? `${e.ap} AP` : '', e.nrg ? `${e.nrg} NRG` : ''].filter(Boolean).join(', ')}]` : ''}${e.for !== undefined && e.for >= 0 && e.for !== e.u ? ` for ${nm(e.for)}` : ''}.`); return;
       case 'react.release': this.#say(e, `${U} does not need **${named || 'the Reaction'}**, and keeps its cost.`); return;
       case 'dodge': this.#say(e, e.ok ? `The attack has no effect on ${U}.` : e.nat === 1 ? `${U} is hit as normal, and is off balance.` : `${U} is hit as normal.`); return;
@@ -434,11 +436,11 @@ export class Log {
       }
       case 'zone': if (named && typeof e.id === 'number') this.#held.set(e.id, e.ent); if (named) this.#say(e, (e.cells?.length ?? 0) >= s.map.w * s.map.h ? `**${named}** covers the whole map.` : `**${named}** covers ${(e.cells?.length ?? 0) === 1 ? at(e.cells![0]) : `the ground around ${at(middle(e.cells ?? [], s.map.w))}`}.`); return;
       case 'zone.end': case 'rule.end': { const from = this.#held.get(e.id as number); if (named && this.#held.delete(e.id as number) && !this.lines[this.lines.length - 1]?.text.includes(`uses **${named}**`)) this.#say(e, e.t === 'zone.end' ? `**${named}** is gone.` : `**${named}** is over${e.u !== undefined && e.u >= 0 ? ` for ${U}` : ''}.`, { fresh: this.lines[this.lines.length - 1]?.u !== e.u, ents: [from] }); return; }
-      case 'ko': this.#downed = e.u!; this.#say(e, `${U} is **Knocked Out**.`, { strong: true }); return;
+      case 'ko': this.#ends(e, s); this.#downed = e.u!; this.#say(e, `${U} is **Knocked Out**.`, { strong: true }); return;
       case 'wound': this.#say(e, e.was > e.n ? `${U} loses ${e.was - e.n === 1 ? 'a **Wound**' : `${e.was - e.n} **Wounds**`}, and has ${e.n}.` : `${U} suffers a **Wound**, and has ${e.n}.`, { strong: true }); return;
       case 'injury': this.#say(e, `**Lingering Injury:** 1d20 = ${e.nat}, ${named || 'no lasting harm'}.`, { strong: true }); return;
-      case 'death': this.#say(e, s.rules.wounds || s.units[e.u!]?.kind !== 'hero' ? `${U} dies.` : `${U} is removed from the game.`, { strong: true }); return;
-      case 'defeat': this.#say(e, `${U} is defeated${e.cv ? `, worth ${e.cv}c` : ''}.`, { strong: true }); return;
+      case 'death': this.#ends(e, s); this.#say(e, s.rules.wounds || s.units[e.u!]?.kind !== 'hero' ? `${U} dies.` : `${U} is removed from the game.`, { strong: true }); return;
+      case 'defeat': this.#ends(e, s); this.#say(e, `${U} is defeated${e.cv ? `, worth ${e.cv}c` : ''}.`, { strong: true }); return;
       case 'remove': {
         // 17675 and 17676: the others go when one is known to be the real one, and a failed Check removes a fake.
         const m = e.obj === undefined ? undefined : s.objs.find((o) => o.id === e.obj);
@@ -449,8 +451,8 @@ export class Log {
       case 'summon': this.#say(e, `**${named}** appears at ${at(e.sq)}.`); return;
       case 'wake': this.#sofar(e, s); this.#say(e, `${list(uids(e.units).map(nm)) || `Monster Group ${e.g}`} ${uids(e.units).length === 1 ? 'wakes' : 'wake'}${e.why ? `, ${WAKES[e.why] ?? `because of **${isId(e.why) ? this.#h.name(e.why) : e.why}**`}` : ''}.`, { fresh: true, u: uids(e.units)[0], strong: true, ents: ['rule.9-4', isId(String(e.why ?? '')) ? e.why : undefined] }); return;
       case 'interact': {
-        const what = s.objs[e.obj]?.name ?? named, how = String(e.name ?? ''), does = /^(Pick up|Take|Retrieve|Interact)\b|\byou/.test(how) || !how ? '' : / the /.test(how) ? lower(how) : /^[A-Z][a-z]+$/.test(how) ? `${lower(how)} the ${what}` : '';
-        this.#say(e, does ? `${U} uses **Interact** to ${does}.` : `${U} uses **Interact** on the ${what}.`, { fresh: true });
+        const what = s.objs[e.obj]?.name ?? named, how = String(e.name ?? ''), does = /^(Pick up|Take|Retrieve|Interact)\b|\byou/.test(how) || !how ? '' : / the /.test(how) ? lower(how) : /^[A-Z][a-z]+$/.test(how) ? `${lower(how)} ${the(what)}` : '';
+        this.#say(e, does ? `${U} uses **Interact** to ${does}.` : `${U} uses **Interact** on ${the(what)}.`, { fresh: true });
         return;
       }
       case 'pickup': this.#say(e, `${U} picks up ${the(named)}.`); return;
@@ -487,6 +489,8 @@ export class Log {
     }
   }
   #went(m: { mode: string; cost: number; told?: boolean }, U: string, to: string): string { return `${U} ${({ shift: '**Shifts**', fly: 'flies', swim: 'swims' } as Record<string, string>)[m.mode] ?? 'moves'}${m.told ? ' on' : ''} ${HALF(m.cost)} to ${to}.`; }
+  /** Whoever falls on their way has moved before they fall. */
+  #ends(e: Ev, s: State): void { if (this.#move?.u === e.u) this.#sofar(e, s); }
   /** The movement so far comes before what it has set off: a Group that wakes, or a way out. */
   #sofar(e: Ev, s: State): void {
     const m = this.#move, u = m && s.units[m.u];

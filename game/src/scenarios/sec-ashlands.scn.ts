@@ -54,7 +54,7 @@ const adjacent = (s: State, u: Unit, o: Obj, q = u.sq): boolean => besideObj(s, 
 const conscious = (u: Unit): boolean => u.at === 'in' && u.hp > 0;
 /** Does a spirit of the Grave still wait for room (11037)? */
 const spiritWaits = (s: State): boolean => ((s.scen.$late ?? []) as unknown as Late[]).some((x) => x.d?.key === 'ash-spirit');
-const resting = (s: State) => s.groups.filter((x) => !x.awake && x.units.some((i) => s.units[i].at === 'in' && s.units[i].hp > 0));
+const resting = (s: State) => s.groups.filter((x) => !x.awake && x.units.some((i) => s.units[i].at === 'in' && s.units[i].hp > 0 && !s.units[i].still));
 /** What the Oracle Head can still tell this party. Asked again it names something else: only the Coins are paid once (11193). */
 const asked = (s: State, side: number): { hidden: Obj[]; groups: State['groups'] } => ({
   hidden: s.parties[1] ? s.objs.filter((o) => !o.gone && o.secret !== undefined && !(o.known ?? []).includes(side as 0)) : [],

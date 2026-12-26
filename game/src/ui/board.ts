@@ -71,7 +71,10 @@ export const mountBoard: MountBoard = (el, port: BoardPort): Board => {
         // What has just been chosen, and not the one who acts: the map does not move as long as that can be seen.
         const i = port.inset.peek(), mine = [...(q.units ?? []).slice(1).flatMap((u) => cells(u)), ...(q.squares ?? [])], both = (q.units?.length ?? 0) > 1 ? [...mine, ...cells(q.units![0])] : mine;
         // A target, and whoever strikes at it, stand clear of the letters at the upper edge, with the names over their heads.
-        if (mine.length && !both.every((c) => { const r = b.toScreen({ sq: c }), x = r.x + r.w / 2, y = r.y + r.h / 2; return x > 0 && (both === mine ? y > 0 : r.y > i.top + RULE + 8) && x < el.clientWidth - i.right && y < el.clientHeight - i.bottom - 4; })) { b.follow(true); b.frame(all, { min: 14, max: b.camera.px }); }
+        // The others who are offered, and the reach of the weapon with its name, as long as there is room for them without a smaller map.
+        const want = [...both], px = b.camera.px, fits = (l: Sq[]): boolean => { const x = l.map((c) => c % port.view.peek().map.w), y = l.map((c) => Math.floor(c / port.view.peek().map.w)); return (Math.max(...x) - Math.min(...x) + 1) * px <= el.clientWidth - i.left - i.right - RULE - 8 && (Math.max(...y) - Math.min(...y) + 1) * px <= el.clientHeight - i.top - i.bottom - RULE - 16; };
+        if (both !== mine && q.also?.length) for (const l of [q.also.flatMap((u) => cells(u)), port.marks.peek().range?.cells ?? []]) if (l.length && fits([...want, ...l])) want.push(...l);
+        if (mine.length && !want.every((c) => { const r = b.toScreen({ sq: c }), x = r.x + r.w / 2, y = r.y + r.h / 2; return x > 0 && (both === mine ? y > 0 : r.y > i.top + RULE + 8) && x < el.clientWidth - i.right && y < el.clientHeight - i.bottom - 4; })) { b.follow(true); b.frame([...new Set([...all, ...want])], { min: 14, max: b.camera.px }); }
         return;
       }
       if (b.camera.taken) { given = true; b.follow(true); }

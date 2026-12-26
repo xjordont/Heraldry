@@ -217,6 +217,8 @@ export function drawBadges(g: G2, l: Look, p: number, d: number, pictured: boole
     // A piece from 18 pixels on still has room for the word, as long as nobody stands below it.
     const roomy = p >= 24 * d || (p >= 18 * d && !l.tight), ail = l.ko ? 'KO' : l.worst ? BRIEF[l.worst] ?? l.worst : l.prone ? 'Prone' : '', two = !l.ko && !!l.second && !!l.broad;
     foot(ail && roomy ? [two ? `${ail}, ${l.more > 1 ? `+${l.more}` : BRIEF[l.second] ?? l.second}` : ail] : [], 8.5 * d, r, 12 * d, p * 0.8, Math.max(2.6 * d, p * 0.12));
+    // With somebody right below, the word and the bar stand on the piece itself, and cover its letter: it goes to the upper edge then, or nobody would know who it is.
+    if (ail && roomy && l.tight && l.label) { const aid = l.second && !two && !l.ko ? r * 0.3 : 0; if (l.form === 'monster') plate(g, l.label, aid, -p / 2 + 3.2 * d, 8.5 * d, d); else tag(g, l.label, aid, -p / 2 + 3.2 * d, 8.5 * d, d, l.form === 'yours'); }
     if (l.acted && !l.ko && l.form !== 'monster') tick(g, r * 0.82, -r * 0.74, Math.max(4 * d, p * 0.15), d);
     if (l.resting) sign(g, 'z', r * 0.8, -r * 0.66, Math.max(6.5 * d, p * 0.36), d);
     // The word itself, as far as there is room for it. A piece that is smaller still has only the sign, and so has a second condition with somebody right below.

@@ -1,6 +1,6 @@
 // The game without a mouse, from the built file: a battle, a Hero, a Town Phase, the settings, and the Codex with the keyboard alone, and what a screen reader
 // would be told meanwhile. Then every screen at every size, with the largest text, with high contrast, and at 200% zoom.
-// node tests/e2e/accessibility.ts [--file=path] [--shots=folder] [--only=battle|hero|town|settings|codex|still|covered|screens] [--size=390x844]
+// node tests/e2e/accessibility.ts [--file=path] [--shots=folder] [--only=battle|hero|town|settings|codex|still|covered|screens|states|rooms|sheets] [--size=390x844]
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -289,8 +289,8 @@ async function still(): Promise<void> {
 /** What audit() does not look for: controls that lie over one another, or outside what can be scrolled to, and words cut off at the edge of their box. */
 const shape = (p: Page): Promise<{ over: string[]; off: string[]; clipped: string[]; wide: string[]; shear: string[]; piled: string[]; torn: string[]; board: string }> => p.evaluate(() => {
   const top = document.querySelector('dialog[open]') ?? document.body, say = (e: Element): string => `${e.tagName.toLowerCase()}.${String((e as HTMLElement).className).split(' ')[0]} "${(e.getAttribute('aria-label') ?? e.textContent ?? '').trim().slice(0, 28)}"`;
-  const seen = (e: Element): boolean => { const r = e.getBoundingClientRect(), s = getComputedStyle(e); return r.width > 1 && r.height > 1 && s.visibility !== 'hidden' && !e.closest('.sr, [inert], .mirror:not(.on)'); };
-  const rolls = (e: Element, axis: 'X' | 'Y'): Element | null => { for (let x = e.parentElement; x; x = x.parentElement) { const s = getComputedStyle(x); if (/auto|scroll/.test(axis === 'X' ? s.overflowX : s.overflowY)) return x; } return null; };
+  const seen = (e: Element): boolean => { const r = e.getBoundingClientRect(), s = getComputedStyle(e); return r.width > 1 && r.height > 1 && s.visibility !== 'hidden' && !e.closest('.sr, [inert], .mirror:not(.on)') && e.checkVisibility({ contentVisibilityAuto: true }); }; // What a closed part keeps has a box, and is not on the page.
+  const rolls = (e: Element, axis: 'X' | 'Y'): Element | null => { for (let x = e.parentElement; x; x = x.parentElement) { const s = getComputedStyle(x); if (/auto|scroll/.test(axis === 'X' ? s.overflowX : s.overflowY) && /* A row that slides sideways is said to scroll both ways. */ !(axis === 'Y' && x.matches('.targets') && x.scrollHeight <= x.clientHeight + 1)) return x; } return null; };
   const c = [...top.querySelectorAll('button, input, select, textarea, summary, a[href]')].filter(seen), over: string[] = [], off: string[] = [];
   for (const e of c) {
     const r = getComputedStyle(e).display === 'inline' && e.getClientRects().length > 1 ? e.getClientRects()[0] : e.getBoundingClientRect(), v = rolls(e, 'Y'), h = rolls(e, 'X');
@@ -321,13 +321,16 @@ const shape = (p: Page): Promise<{ over: string[]; off: string[]; clipped: strin
     if (/hidden|clip/.test(s.overflowY) && (r.bottom - r.height * 0.22 > b.bottom || r.top + r.height * 0.22 < b.top)) { shear.add(`"${t}" in ${say(x).slice(0, 30)} from above or below`); break; }
   }
   for (let i = 0; i < runs.length; i++) for (let j = i + 1; j < runs.length && j < i + 60; j++) {
-    const a = runs[i], b = runs[j]; if (a.e === b.e || a.e.contains(b.e) || b.e.contains(a.e)) continue;
+    const a = runs[i], b = runs[j]; if (a.e === b.e) continue; // A button that stands within the words is looked at too.
     const w = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left), h = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
     if (w <= 3 || h <= Math.min(a.r.height, b.r.height) * 0.45) continue;
     // Only what can be seen at that place counts: a sheet or a foot that lies over the page covers it on purpose.
-    const cx = Math.max(a.r.left, b.r.left) + w / 2, cy = Math.max(a.r.top, b.r.top) + h / 2, hit = document.elementsFromPoint(cx, cy); if (hit.includes(a.e) && hit.includes(b.e)) { const k = hit.findIndex((x) => x === a.e || x === b.e), low = hit.findIndex((x, n) => n > k && (x === a.e || x === b.e)); if (hit.slice(k, low).every((x) => { const c = getComputedStyle(x).backgroundColor; return c === 'transparent' || /[,/] ?0\)$/.test(c); })) piled.add(`"${a.t}" and "${b.t}"`); }
+    const cx = Math.max(a.r.left, b.r.left) + w / 2, cy = Math.max(a.r.top, b.r.top) + h / 2, hit = document.elementsFromPoint(cx, cy);
+    // Words that stick out of their own narrow column are not found at that place, but they are drawn there.
+    const inside = (x: Element): boolean => { const q = rolls(x, 'Y')?.getBoundingClientRect(); return !q || (cy > q.top && cy < q.bottom); }, sticks = (x: { e: Element; r: DOMRect }): boolean => !hit.includes(x.e) && inside(x.e) && getComputedStyle(x.e).overflowX === 'visible' && x.r.right > x.e.getBoundingClientRect().right + 3; if ((sticks(a) && hit.includes(b.e)) || (sticks(b) && hit.includes(a.e))) piled.add(`"${a.t}" and "${b.t}"`);
+    if (hit.includes(a.e) && hit.includes(b.e)) { const k = hit.findIndex((x) => x === a.e || x === b.e), low = hit.findIndex((x, n) => n > k && (x === a.e || x === b.e)); if (hit.slice(k, low).every((x) => { const c = getComputedStyle(x).backgroundColor; return c === 'transparent' || /[,/] ?0\)$/.test(c); })) piled.add(`"${a.t}" and "${b.t}"`); }
   }
-  const wide = [...top.querySelectorAll('.scroll, .sheet-body, .dock, .log')].filter((e) => seen(e) && e.scrollWidth > e.clientWidth + 1).map((e) => `${say(e).slice(0, 24)} ${e.scrollWidth} in ${e.clientWidth}`);
+  const wide = [...top.querySelectorAll('.scroll, .sheet-body, .dock, .log, .statbar')].filter((e) => seen(e) && e.scrollWidth > e.clientWidth + 1).map((e) => `${say(e).slice(0, 24)} ${e.scrollWidth} in ${e.clientWidth}`);
   const m = document.querySelector('.map')?.getBoundingClientRect();
   return { over, off, clipped, wide, shear: [...shear], piled: [...piled], torn: [...torn], board: m ? `${Math.round(m.width)}x${Math.round(m.height)}` : '' };
 });
@@ -351,7 +354,80 @@ async function screens(size: readonly [number, number], name: string, keep: Reco
   await p.context().close();
 }
 
-const story = async (k: string, tag: string, run: () => Promise<void>): Promise<void> => { if (only && only !== k) return; where = `${k} ${tag}`; presses = 0; try { await run(); } catch (e) { check(false, 'the story stops:', (e as Error).message.split('\n').slice(0, 2).join(' ')); } };
+/** Looks at what stands open now: the shape of it, and what a screen reader is given. */
+async function look(p: Page, name: string): Promise<void> {
+  const was = where; where = `${was} ${name}`; await p.waitForTimeout(260); await measure(p, true); await named(p);
+  // What one part says of another has to lead somewhere, and nothing may be a control within a control.
+  const odd = await p.evaluate(() => { const l: string[] = []; for (const a of ['aria-controls', 'aria-labelledby', 'aria-describedby']) for (const e of document.querySelectorAll(`[${a}]`)) for (const id of e.getAttribute(a)!.split(/\s+/)) if (id && !document.getElementById(id) && !(a === 'aria-controls' && (e.getAttribute('aria-expanded') === 'false' || e.getAttribute('aria-selected') === 'false'))) l.push(`${a}=${id}`); for (const e of document.querySelectorAll('button button, button a[href], a[href] button, button input')) l.push(`a control within a control: ${(e.textContent ?? '').slice(0, 30)}`); for (const e of document.querySelectorAll('[role=radio]')) if (!e.closest('[role=radiogroup]')) l.push(`a radio without a group: ${(e.textContent ?? '').slice(0, 30)}`); for (const e of document.querySelectorAll('img')) if (!e.hasAttribute('alt')) l.push('a picture without a word about it'); return [...new Set(l)]; });
+  check(!odd.length, 'the page tells a screen reader what is not so:', odd.slice(0, 5));
+  await shot(p, where.replace(/\W+/g, '-')); where = was;
+}
+/** The pages that no address leads to: each page of the maker, the setup, the sheets of a battle, its report, and the campaign with its Town. */
+async function rooms(size: readonly [number, number], keep: Record<string, unknown>): Promise<void> {
+  where = `rooms ${size.join('x')} ${Object.values(keep).join(' ') || 'plain'}`;
+  let p = await open(size, '#heroes', { taught: true, ...keep });
+  await p.getByRole('button', { name: /^Make a Hero/ }).first().click(); await p.waitForSelector('.maker');
+  for (let i = 0; i < 16; i++) {
+    const at = await p.locator('.maker-head h2').innerText(); await look(p, `maker ${at}`); if (at === 'Hero record') break;
+    const mine = p.locator('.page-foot button:not([aria-disabled=true])', { hasText: /^Choose for me$/ }); if (await mine.count()) { await mine.first().click(); await p.waitForTimeout(150); if (at !== 'Levels') await look(p, `maker ${at} chosen`); }
+    await p.locator('.page-foot .btn.main').click(); await p.waitForFunction((x) => document.querySelector('.maker-head h2')?.textContent?.trim() !== x, at, { timeout: 8000 }).catch(() => check(false, 'the next page does not open after', at));
+  }
+  await p.context().close();
+  p = await open(size, '#skirmish', { taught: true, ...keep });
+  await p.getByRole('button', { name: /Strongbox/ }).first().click(); await look(p, 'briefing'); for (const row of ['Scenario', 'Variants']) { await p.locator('.scroll', { hasText: row }).getByText(row, { exact: true }).last().scrollIntoViewIfNeeded().catch(() => {}); await look(p, `briefing at ${row}`); }
+  for (const b of await p.locator('.scroll button[aria-haspopup], .scroll .btn').all()) { if (!(await b.isVisible().catch(() => false))) continue; const n = (await b.innerText()).replace(/\s+/g, ' ').slice(0, 20); await b.click().catch(() => {}); await p.waitForTimeout(250); if (await p.locator('dialog[open]').count()) { await look(p, `briefing sheet ${n}`); await p.keyboard.press('Escape'); await p.waitForTimeout(250); } }
+  await p.context().close();
+  p = await open(size, '#demo/act', { taught: true, ...keep }); await asked(p, 'act');
+  for (const k of ['m', 'f', 'p', 'i', 'o']) { await p.keyboard.press(k); await look(p, `group ${k}`); const b = p.locator('.dock .action, .dock .opts button').first(); if (await b.count()) { await b.click().catch(() => {}); await look(p, `chosen ${k}`);
+      // What the choice would do is on the screen before it is made, and not under something.
+      const first = await p.locator('.dock').evaluate((d) => { const e = d.querySelector('.choosing-body .odds, .choosing-facts .odds, .choosing-body .way, .choosing-body .quiet, .choosing-body .ask, .choosing-body .target'); if (!e) return ''; const l = document.createRange(); l.selectNodeContents(e); const r = [...l.getClientRects()].find((y) => y.width > 8 && y.height > 8) ?? e.getBoundingClientRect(), x = document.elementFromPoint(r.left + 4, r.top + r.height / 2); return x && (e.contains(x) || x.contains(e)) && !x.matches('.choosing-end') ? '' : `${e.className} at ${Math.round(r.top)}`; }).catch(() => ''); check(!first, `what the choice does cannot be seen, chosen ${k}:`, first);
+      // Whoever can be chosen has to be seen when the focus comes to them, and not lie under the buttons that end the choice.
+      const t = p.locator('.dock .target'); for (let n = 0; n < Math.min(3, await t.count()); n++) { await t.nth(n).focus(); await p.waitForTimeout(80); const hid = await t.nth(n).evaluate((e) => { const r = e.getBoundingClientRect(), x = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return x && (e.contains(x) || x.contains(e)) ? '' : `${e.textContent!.slice(0, 24)} at ${Math.round(r.top)}`; }); check(!hid, `a target cannot be seen with the focus on it, chosen ${k}:`, hid); } } for (let n = 0; n < 3; n++) await p.keyboard.press('Escape'); }
+  if (await p.locator('dialog[open]').count()) await p.keyboard.press('Escape');
+  await p.locator('.who').first().click(); await look(p, 'a Hero'); await p.keyboard.press('Escape');
+  await p.context().close();
+  p = await open(size, '#campaign', { taught: true, ...keep }); const hs = <T,>(js: string): Promise<T> => p.evaluate(js) as Promise<T>;
+  await hs(`__hs.camp.start('{"mode":"solo","seed":11,"name":"Quiet Bell","size":3}')`); await hs('__hs.camp.settled()');
+  await p.goto(`${url}#/campaign/${await hs<string>('__hs.camp.id()')}/go`); await p.waitForTimeout(500);
+  const met = new Set<string>();
+  for (let i = 0; i < 400; i++) {
+    const at = await hs<string>('__hs.camp.place()'), a = await hs<string | undefined>('__hs.camp.ask()?.at'), k = `${at} ${a ?? ''}`;
+    if (at === 'town' && a === 'town.act') break;
+    if (at === 'wait') { await hs('__hs.camp.settled()'); continue; }
+    if (!met.has(k)) { met.add(k); await look(p, `campaign ${k}`); }
+    if (at === 'home') { if (!(await hs('__hs.camp.read()'))) await hs('__hs.camp.choose()'); } else if (at === 'brief' || at === 'battle') await hs(`__hs.camp.quick('{"wounds":{"0":1},"coins":[["The primary objective",300]]}')`); else await hs('__hs.camp.choose()');
+  }
+  await p.waitForFunction("document.querySelector('.town-round') && !document.querySelector('.usual.thinking')", undefined, { timeout: 60_000 }); await look(p, 'town');
+  for (const place of await p.locator('.places button').allInnerTexts()) {
+    const n = place.split('\n').find((x) => /[a-z]/.test(x))!.trim(); await p.locator('.places button', { hasText: n }).first().click(); await look(p, `town ${n}`);
+    const back = p.getByRole('button', { name: /^Back to Town/ }); if (await back.count()) await back.first().click(); else await p.keyboard.press('Escape'); await p.waitForTimeout(250);
+  }
+  await p.getByRole('button', { name: /^Equipment/ }).first().click(); await look(p, 'town Equipment');
+  await p.context().close();
+}
+/** What the board shows about somebody has to stand in the list as well. */
+async function states(): Promise<void> {
+  where = 'states 1440x900';
+  for (const s of ['act', 'crowd', 'caster', 'react']) {
+    const p = await open([1440, 900], `#demo/${s}`, { taught: true, list: true }); await asked(p, s);
+    // The piece on the map shows a condition, and that somebody has acted: the list has to say it too.
+    const r = await p.evaluate(() => { const v = (window as any).__hs.state(), rows = [...document.querySelectorAll('.mirror li button')].map((e) => (e.getAttribute('aria-label') ?? e.textContent ?? '')); return v.units.filter((u: any) => u.at === 'in').map((u: any) => ({ name: u.name, cond: u.cond.map((c: any) => c.c as string), acted: !!u.acted, rests: v.groups.some((g: any) => g.n === u.group && !g.awake), row: rows.find((x) => x.startsWith(`${u.name},`)) ?? '' })); }) as { name: string; cond: string[]; acted: boolean; rests: boolean; row: string }[];
+    check(r.length > 1 && r.every((x) => x.row), `somebody on the map is not in the list at ${s}`, r.filter((x) => !x.row).map((x) => x.name));
+    const mute = r.filter((x) => x.cond.some((c) => !x.row.toLowerCase().includes(c.replace(/-/g, ' ')))); check(!mute.length, `the list does not say the conditions at ${s}`, mute.map((x) => `${x.cond.join()}: "${x.row}"`));
+    const asleep = r.filter((x) => x.rests !== /Resting/.test(x.row)); check(!asleep.length, `the list does not say who is Resting at ${s}`, asleep.map((x) => x.row));
+    const spent = r.filter((x) => x.acted && !/acted/i.test(x.row)); check(!spent.length, `the list does not say who has acted at ${s}`, spent.map((x) => x.row));
+    await shot(p, `states-${s}`); await p.context().close();
+  }
+}
+
+/** Sheets that open and close at almost the same moment never lead out of the game. */
+async function sheets(size: readonly [number, number]): Promise<void> {
+  where = `sheets ${size.join('x')}`; const p = await open(size, '#demo/act', { taught: true }); await asked(p, 'act');
+  for (const gap of [0, 1, 3, 5, 10, 30]) { for (let n = 0; n < 8; n++) { await p.evaluate(async (ms) => { const w = (): Promise<void> => new Promise((f) => { setTimeout(f, ms); }); ([...document.querySelectorAll('.status button')].find((b) => /Menu/.test(b.textContent!)) as HTMLElement).click(); await w(); (document.querySelector('dialog[open] button') as HTMLElement | null)?.click(); await w(); }, gap).catch(() => {}); } await p.waitForTimeout(400); check(/#\/?demo/.test(p.url()), `the player is thrown out with a gap of ${gap} ms, to`, p.url().slice(-20)); if (!/demo/.test(p.url())) break; }
+  await p.context().close();
+}
+
+const story = async (k: string, tag: string, run: () => Promise<void>): Promise<void> => { if (only && only !== k) return; where = `${k} ${tag}`; presses = 0; try { await run(); } catch (e) { check(false, 'the story stops:', (e as Error).message.split('\n').slice(0, 5).join(' ').slice(0, 400)); } };
 const one = opt('size')?.split('x').map(Number) as unknown as readonly [number, number] | undefined;
 for (const size of one ? [one] : [[1440, 900], [390, 844]] as const) {
   const tag = size.join('x');
@@ -361,6 +437,8 @@ await story('still', '', still); await story('covered', '', covered);
 for (const size of one ? [one] : SIZES) { await story('screens', size.join('x'), () => screens(size, 'plain', {})); await story('screens', size.join('x'), () => screens(size, 'largest', { text: 150 })); }
 // 200% zoom halves the page that a desktop shows.
 if (!one) { await story('screens', '360x640', () => screens([360, 640], 'contrast', { contrast: 'on', list: true })); await story('screens', '720x450', () => screens([720, 450], 'zoomed', {})); await story('screens', '590x410', () => screens([590, 410], 'zoomed', {})); for (const size of [[720, 450], [590, 410]] as const) await story('screens', size.join('x'), () => screens(size, 'zoomed largest', { text: 150 })); }
+await story('states', '', states); await story('sheets', '', () => sheets([360, 640]));
+for (const size of one ? [one] : [...SIZES, [720, 450], [590, 410]] as const) for (const keep of [{ text: 150 }, {}] as Record<string, unknown>[]) await story('rooms', size.join('x'), () => rooms(size, keep));
 await browser.close();
 console.log(bad ? `${bad} of ${good + bad} checks failed.` : `All ${good} checks passed.`);
 process.exit(bad ? 1 : 0);

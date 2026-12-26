@@ -19,7 +19,7 @@ import { account, J } from '../scenarios/judge.ts';
 import { DEF, SCN } from '../scenarios/registry.ts';
 import type { Goal } from '../scenarios/types.ts';
 import { PLAIN, type Taste } from './taste.ts';
-import { ALONE, alone, clockLeft, QUEST, quest } from './quest.ts';
+import { ALONE, alone, clockLeft, last, LAST, outlook, plain, QUEST, quest } from './quest.ts';
 
 /** Points for one coin of the final score. */
 export const COIN = 6;
@@ -203,8 +203,8 @@ export class Look {
     this.left = Math.max(0, (def?.rounds ?? 8) - s.round);
     this.judge = def && s.parties[0] ? new J(s, def) : null;
     const solo = alone(this);
-    if (solo) { this.left = Math.min(this.left, clockLeft(this)); this.taste = { ...this.taste, care: this.taste.care * QUEST.care, keep: this.taste.keep * QUEST.keep }; }
-    this.tune = solo ? { ...TUNE, ...ALONE } : TUNE;
+    if (solo) { this.left = Math.min(this.left, clockLeft(this)); this.taste = { ...this.taste, care: this.taste.care * (last(this) ? QUEST.brave : QUEST.care), keep: this.taste.keep * QUEST.keep }; }
+    this.tune = solo ? { ...TUNE, ...ALONE, ...(last(this) ? LAST : {}) } : TUNE;
     // A thing that never moves is nobody's enemy, unless the scenario wants it destroyed: an Orb, an Effigy, the Heartwood.
     for (const g of this.goals()) if (g.k === 'kill' && g.u !== undefined) { const u = s.units[g.u]; if (u?.still && on(u) && u.hp > 0 && u.side !== side && !this.foes.includes(u)) this.foes.push(u); }
   }
@@ -360,8 +360,15 @@ export class Look {
     }
     return n;
   }
+  /** On the way home, whoever falls does not come home: what their way out is worth is lost with them. */
+  private owed(u: Unit): number {
+    if (this.contest || !this.judge || outlook(this) === 'on') return 0;
+    let n = 0;
+    for (const g of this.goals()) if (g.k === 'exit' && (g.who === undefined || g.who === u.id)) n = Math.max(n, g.worth);
+    return QUEST.home * this.coins(n);
+  }
   /** What it costs us to fall: all that this combatant could still do, and what they carry. */
-  life(u: Unit): number { return this.once(`life${u.id}`, () => (u.kind === 'hero' ? (this.contest ? 2 : 8) + Math.min(4, this.left) * this.tune.life + this.coins(this.loot(u)) * 0.95 + (this.mine.length <= 1 && this.left > 0 ? 6 : 0) + (this.contest ? 0 : u.wounds * QUEST.wound) : 2 + Math.min(3, this.left))); }
+  life(u: Unit): number { return this.once(`life${u.id}`, () => (u.kind === 'hero' ? this.owed(u) + (this.contest ? 2 : 8) + Math.min(4, this.left) * this.tune.life + this.coins(this.loot(u)) * 0.95 + (this.mine.length <= 1 && this.left > 0 ? 6 : 0) + (this.contest ? 0 : u.wounds * QUEST.wound) : 2 + Math.min(3, this.left))); }
   hurt(u: Unit): number { return (u.kind === 'hero' ? TUNE.hurt : 0.3) * this.taste.care; }
   /** A blow against an enemy, in points: most of it for the last HP. */
   blow(t: Unit, p: Pmf, sure = 1): number {
@@ -526,7 +533,7 @@ export class Look {
       const j = this.judge, out: Goal[] = [];
       if (!j) return out;
       try { out.push(...(j.def.goals?.(j, this.side) ?? [])); for (const id of (this.s.scen.sec ?? []) as string[]) out.push(...(SCN.secondaries.get(id)?.goals?.(j, this.side) ?? [])); } catch { /* A scenario may ask about something that a view hides. */ }
-      return out;
+      return alone(this) ? plain(this, out) : out;
     });
   }
   goals(): Goal[] {
@@ -550,6 +557,10 @@ export class Look {
   }
   exits(u: Unit): { cells: Sq[]; cost: Half; kind: string } | null { return this.once(`exit${u.id}`, () => EXITS.of(this.s, u) as { cells: Sq[]; cost: Half; kind: string } | null); }
 
+  /** The way out for this Hero with a thing in their arms, where there is none without it. */
+  private beyond(u: Unit, o: Obj): Int16Array | null {
+    return this.once(`beyond${u.id}.${o.id}`, () => { const x = EXITS.of({ ...this.s, objs: this.s.objs.map((y) => (y.id === o.id ? { ...y, held: u.id } : y)) }, u) as { cells: Sq[] } | null; return x?.cells.length ? flood(this.g, x.cells) : null; });
+  }
   /** Could this Hero do that with a thing, if they stood beside it? What asks for the ground under the Hero is judged from the place of the thing itself (14685). */
   private may(u: Unit, o: Obj, how: string): boolean {
     const s = this.s;
@@ -616,7 +627,9 @@ export class Look {
         const cells = o?.cells ?? [at], to = flood(this.g, cells);
         // Not every Interact takes 1 AP: whoever plans with less than it costs stands beside the thing forever.
         const costs = open.map((h) => Number(C.acts.get(h)?.spec.cost?.ap ?? 1)), ap = costs.length ? Math.max(1, Math.min(...costs)) : 1;
-        if (g.k === 'carry') { if (!away) continue; let from = -1; for (let i = 0; i < 9; i++) { const q = at + ((i % 3) - 1) + (((i / 3) | 0) - 1) * this.w; if (q >= 0 && q < this.g.n && away[q] >= 0 && (from < 0 || away[q] < from)) from = away[q]; } out.push({ goal: g, obj: o, ap, worth, to, out: away, outFrom: from, guard: guard(at), rival: rival(at) }); continue; }
+        // A way out may open only for whoever has the thing in their arms.
+        const off = g.k === 'carry' && o && !this.contest ? away ?? this.beyond(u, o) : away;
+        if (g.k === 'carry') { if (!off) continue; let from = -1; for (let i = 0; i < 9; i++) { const q = at + ((i % 3) - 1) + (((i / 3) | 0) - 1) * this.w; if (q >= 0 && q < this.g.n && off[q] >= 0 && (from < 0 || off[q] < from)) from = off[q]; } out.push({ goal: g, obj: o, ap, worth, to, out: off, outFrom: from, guard: guard(at), rival: rival(at) }); continue; }
         // Alone, whoever is good at it does it: a Check that fails costs its AP again.
         const sure = this.contest || g.k !== 'use' || !open.length ? 1 : Math.max(0.05, ...open.map((h) => this.chance(u, C.acts.get(h)?.spec.do ?? [])));
         out.push({ goal: g, obj: o, ap, tries: ap / sure - ap, worth: worth * (0.4 + 0.6 * sure), to, out: null, outFrom: 0, guard: guard(at), rival: rival(at) });

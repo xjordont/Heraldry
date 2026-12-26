@@ -82,6 +82,14 @@
 - G5: only sun-drowned-2 PvE at sizes 1 and 2 has not been won yet.
 - G8 begun: `g8.js` (gaps against the brief in `docs/G8.md`, tutorial, Codex, accessibility).
 
+## 2026-12-26, 18:10 UTC: falls are done, the Codex passes, and the last looks go on
+
+- `falls.js` has ended after four reviews. Its last finding (a Potion of Levitation did not hold somebody who is Pushed over an edge) is corrected by the lead: R-342, `tests/unit/levitation.test.ts`, and the reviewer's own tests in `audit-falls-4.test.ts` pass.
+- Lead: whatever a rule gives "to a party" was lost, or stopped the game, while that party had no Leader (`MORE.party` in `things.ts`). Solo campaigns 3029, 3046, and 3052 now run to their end.
+- Lead: the scripted solo player sends one strong Hero on adventures. Only the unattended campaigns play like that now (`SOLO.few`, set in `tools/campaign.ts`); the advice in Town plans for all of the player's Heroes.
+- The Codex passed its sixth look. G3 failed look 11 on four majors (support actions, class actions, Wild Shape, and Determined Resolve do not say what they do); `fix:close-3` has them. G8 accessibility look 2 failed on three, all with the largest text; corrected. G5 look 6 and the ladder run.
+- Open for the scripted player: one Finale in 49 never ended (seed 3038, The Arcane Anchors, Round 3979). The scripted player must concede at some point.
+
 ## 2026-12-26, 16:25 UTC: every entry of the ledger is audited
 
 - **3,764 of 3,764 entries are implemented, tested, and independently audited.** The sweep of placed hazards passed its third audit. Corrections from here on may reopen single rows.

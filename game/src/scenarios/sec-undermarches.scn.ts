@@ -376,7 +376,7 @@ const OPS: ScenarioFile['ops'] = {
   /** 11525: the question, or in solo and cooperative play the Resting Group. R-221. */
   shout(g, f) {
     const s = g.s, u = s.units[ctxOf(f).self], pve = s.opts.mode === 'pve';
-    const rest = s.groups.filter((x) => !x.awake && x.units.some((i) => on(s.units[i])));
+    const rest = s.groups.filter((x) => !x.awake && x.units.some((i) => on(s.units[i]) && !s.units[i].still));
     const hidden = pve ? [] : s.objs.filter((o) => !o.gone && o.secret !== undefined && o.known !== undefined && !o.known.includes(u.side as Side));
     const tell = (n: number): void => { const l = s.groups[n - 1].units.filter((i) => on(s.units[i])).map((i) => s.units[i].name); g.emit('note', { k: 'text', text: `The echo answers: ${s.groups[n - 1].name} is ${l.join(', ')}.`, side: u.side }); (scen(s).told ??= []) .push(n); };
     if (f.step === 0) {

@@ -37,12 +37,14 @@ export interface ReactOdds {
   waits?: boolean;
   /** The numbers alone cannot tell whether a Reaction is worth it. */
   vague?: boolean;
-  options: { id: string; /** Chance that it works. */ works?: number; ko: number; avg: number; ap: number; note?: string; /** It would certainly do no damage, and does nothing else. */ idle?: true; /** Whom it helps, when that is not the one in the greatest danger, and what they face without it. */ for?: Uid; was?: { ko: number; avg: number } }[];
+  options: { id: string; /** Chance that it works. */ works?: number; ko: number; avg: number; ap: number; note?: string; /** It would certainly do no damage, and does nothing else. */ idle?: true; /** How the damage dice of a Reflex Attack are rolled, once everything is counted. */ mode?: -1 | 0 | 1; /** It would take away what an ally gives. */ gift?: true; /** Whom it helps, when that is not the one in the greatest danger, and what they face without it. */ for?: Uid; was?: { ko: number; avg: number } }[];
 }
 export interface LuckOdds { /** Chance that a new roll is better, and what is at stake, in plain words. */ better: number; /** Chance that a new damage roll does less damage, or more when it is ours. */ other?: number; matters: boolean; stake?: string; /** Whom the damage roll strikes hardest, what it means for them as it lies, and the chance that a new roll leaves them standing. */ face?: { u: number; ko: number; avg: number; saves: number } }
 
 /** Nothing can come of any answer: a strike back that cannot do damage is no question, whatever the orders say. */
 export const idle = (ask: Ask, odds: ReactOdds | null): boolean => { const l = ask.options.filter((c) => c.id !== 'no' && !c.no); return l.length > 0 && l.every((c) => odds?.options.find((x) => x.id === c.id)?.idle); };
+/** An ally gives something, and all that could be done is to take it from the one for whom it is meant: no question, unless every one is asked for. */
+export const gift = (o: ReactOrder, ask: Ask, odds: ReactOdds | null): boolean => { const l = ask.options.filter((c) => c.id !== 'no' && !c.no); return o.mode !== 'ask' && l.length > 0 && l.every((c) => odds?.options.find((x) => x.id === c.id)?.gift); };
 /** Answers a Reaction prompt by the Hero's standing orders, or null to ask. Unknown chances always ask. */
 export function autoReact(o: ReactOrder, ask: Ask, odds: ReactOdds | null): Decision | null {
   const no: Decision = { n: ask.n, pick: ['no'] };

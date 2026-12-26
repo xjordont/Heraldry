@@ -4,10 +4,12 @@ import { heaps, shapeOf } from '../../src/board/objects.ts';
 import { advice } from '../../src/engine/advice.ts';
 import { preview } from '../../src/engine/preview.ts';
 import { viewFor } from '../../src/engine/view.ts';
-import type { ActionDecl, Ev, State, Uid } from '../../src/engine/types.ts';
+import type { ActionDecl, Ask, Ev, State, Uid } from '../../src/engine/types.ts';
 import { bloodNote, bloodSays, purpose, testsSay } from '../../src/ui/acts.ts';
 import { setDb } from '../../src/ui/book.ts';
+import { fakeSession } from '../../src/ui/fake.ts';
 import { company, Log } from '../../src/ui/log.ts';
+import { Table } from '../../src/ui/table.ts';
 import { legal, ready, table, type Table as Kit } from '../kit.ts';
 
 beforeAll(async () => { setDb(await ready('monsters-basic')); });
@@ -72,6 +74,7 @@ describe('treasure that may be trapped (17667 to 17671)', () => {
 });
 describe('the map and the log', () => {
   it('draws the way in of Monsters as something else than an objective', () => { expect(shapeOf({ kind: 'entry', key: 'e1', name: 'Monster Entry' })).toBe('entry'); expect(heaps([{ kind: 'entry', key: 'e1', name: 'Monster Entry', sq: 3, held: -1 } as never], 10)[0].shape).toBe('entry'); });
+  it('marks a treasure with a face-down token, and only that one', () => { const o = (sq: number, x: object): object => ({ kind: 'loot', key: 'satchel', name: 'Satchel', sq, held: -1, x }), l = heaps([o(3, { token: 1 }), o(4, {})] as never, 10); expect(l.map((x) => x.token)).toEqual([true, undefined]); });
   it('tells what a Critical Hit brings in the line of the attack, although the attacker has gone on', () => {
     const t = at(['A..B'], { A: { name: 'Goblin' }, B: { side: 1, name: 'Ironscar' } }), log = new Log({ name: (e) => (e.startsWith('rule') ? 'Critical Hits' : '') }), add = (e: object): void => { log.add(e as Ev, t.s); }, A = t.id('A'), B = t.id('B');
     add({ t: 'attack', u: A, tg: [B], name: 'Club', src: 1, nth: 1 }); add({ t: 'damage.roll', u: A, src: 1, name: 'Club', dice: [{ d: 6, r: 6, k: 'base', type: 'blunt' }], total: 6, crit: true }); add({ t: 'hploss', u: B, src: 1, n: 6, was: 16, now: 10 });
@@ -79,4 +82,26 @@ describe('the map and the log', () => {
     const l = log.lines.filter((x) => x.k === 'say').map((x) => plain(x.text)); expect(l).toHaveLength(2); expect(l[0]).toMatch(/The blunt Critical Hit knocks Ironscar Prone\.$/); expect(l[1]).toMatch(/Shifts 1" to B1\.$/);
   });
   it('names a party as English does', () => { expect(["Saint Orrin's Few", 'Bramble Knives', 'Quiet Bell'].map(company)).toEqual(["Saint Orrin's Few", 'the Bramble Knives', 'Quiet Bell']); });
+});
+describe('movement that a rule offers', () => {
+  const path = async (open: boolean): Promise<unknown[]> => {
+    const s = fakeSession('act'), sent: unknown[] = [], ask = { ...s.ask.peek()!, n: 77, u: 0, point: 'pick', domain: 'path', title: 'Elven Grace: Shift up to 1"', options: [{ id: 'no', label: 'Stay' }], ctx: { mode: 'shift', max: 2 } } as Ask;
+    s.q.askMoves = () => ({ mode: 'shift', max: 2, cost: [0, open ? 2 : -1, -1] }) as never; s.q.fallback = (a) => ({ n: a.n, pick: ['no'] });
+    const was = s.submit.bind(s); (s as { submit: unknown }).submit = (d: { n: number }, auto?: boolean) => { if (d.n !== 77) return was(d as never, auto); sent.push([d, auto]); return null; };
+    const t = new Table(s); (s.ask as unknown as { value: Ask }).value = ask;
+    for (let i = 0; i < 40; i++) await new Promise((r) => setTimeout(r, 10));
+    void t; return sent;
+  };
+  it('asks nothing where no square is open to it, and asks where one is', async () => {
+    expect(await path(false)).toEqual([[{ n: 77, pick: ['no'] }, true]]); expect(await path(true)).toEqual([]);
+  });
+});
+describe('what the log is told', () => {
+  it('names the INT that Arcane Salvo shares out apart from the 2 that is printed (5513)', () => {
+    const t = at(['A..B'], { A: { hero: 'hero.basic.graveglass', nrg: 9, rec: { powers: ['pow.arcane.arcane-salvo'] } }, B: { hero: 'hero.basic.ironscar', side: 1, hp: 60, mhp: 60 } }).start('A');
+    t.dice([20, 15], [4, 1], [4, 2], [4, 3]); t.run((g) => { g.push('cast', { u: t.id('A'), p: 'pow.arcane.arcane-salvo', sel: [0, 1, 2].map(() => ({ u: [t.id('B')] })) }); });
+    for (let i = 0; i < 12 && t.ask && t.ask.point !== 'act'; i++) t.answer(t.ask.options.some((o) => o.id === 'no') ? 'no' : String(t.ask.options[0].id));
+    const why = (t.evs('damage.roll') as unknown as { flat?: { n: number; why?: string }[] }[]).flatMap((e) => (e.flat ?? []).map((f) => f.why ?? ''));
+    expect(why).toContain('share of INT'); expect(why).toContain('');
+  });
 });

@@ -66,7 +66,7 @@ const solidWall = (s: State): number => { const p = s.patches.find((x) => x.name
 const worth = (s: State, side: Side): number => new J(s, DEF.of(s)!, true).worth(side);
 const names = (s: State, group: number): string => s.units.filter((u) => u.group === group && u.at === 'in').map((u) => u.name).join(', ');
 /** Resting Monster Groups that stand on the board. */
-const resting = (s: State): number[] => s.groups.map((g, i) => (!g.awake && s.units.some((u) => u.group === i + 1 && u.at === 'in' && u.kind === 'monster') ? i + 1 : 0)).filter(Boolean);
+const resting = (s: State): number[] => s.groups.map((g, i) => (!g.awake && s.units.some((u) => u.group === i + 1 && u.at === 'in' && u.kind === 'monster' && !u.still) ? i + 1 : 0)).filter(Boolean);
 
 const OPS: ScenarioFile['ops'] = {
   /** A fact of the adventure. */

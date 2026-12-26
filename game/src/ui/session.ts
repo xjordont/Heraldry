@@ -163,7 +163,7 @@ export interface Board {
   onEvent(f: (i: number) => void): void;
   skip(): void;
   /** Brings these into view. `move`: also one Move around the combatant, at 28 pixels a square or more. `lost`: only if what is chosen (all but the first combatant) is out of view. `gentle`: not if the player has moved the map since. */
-  look(at: { units?: Uid[]; /** Of these, whom the question is about: their faces have to show, where there is no room for all of them. */ core?: Uid[]; squares?: Sq[]; move?: boolean; lost?: boolean; gentle?: boolean; /** The whole map. */ whole?: boolean }): void;
+  look(at: { units?: Uid[]; /** Of these, whom the question is about: their faces have to show, where there is no room for all of them. */ core?: Uid[]; squares?: Sq[]; move?: boolean; lost?: boolean; /** Others who could be chosen instead: they come into view as well, as long as the map keeps its scale. */ also?: Uid[]; gentle?: boolean; /** The whole map. */ whole?: boolean }): void;
   /** Middle of a square on the page, and whether it can be seen there. For the test hook. */
   where?(sq: Sq): { x: number; y: number; seen: boolean };
   destroy(): void;

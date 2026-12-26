@@ -33,19 +33,25 @@ const holds = (m: Land, l: number[]): boolean => {
 const free = (s: State, l: number[], u: Unit): boolean => !s.units.some((v) => v.id !== u.id && on(v) && cells(s, v).some((c) => l.includes(c)));
 const far = (w: number, a: number, b: number): number => { const x = Math.abs(a % w - b % w), y = Math.abs(((a / w) | 0) - ((b / w) | 0)); return Math.max(x, y) + Math.min(x, y) / 2; };
 const xy = (m: Land, q: number): string => `${q % m.w},${(q / m.w) | 0}`;
-/** 1417 and R-336: directly below, or else every nearest legal point that is not higher than the origin, and no pit where ground is as near. */
+/**
+ * 1417 and R-336: directly below, or else every nearest legal point below. Points level with the origin count only where a part of the footprint is over ground at that height
+ * already, or where nothing lower is left, and then no pit is taken where ground is as near.
+ */
 const lands = (s: State, u: Unit, q: number, z: number): number[] => {
-  const m = land(s), here = foot(m, q, u.sz);
+  const m = land(s), here = foot(m, q, u.sz), even = !!here && here.some((c) => !pit(m, c) && m.elev[c] >= z);
   if (here && holds(m, here) && free(s, here, u) && (top(m, here) <= z || here.every((c) => pit(m, c)))) return [q];
-  let best = 1e9, out: number[] = [];
-  for (let c = 0; c < m.w * m.h; c++) {
-    const l = foot(m, c, u.sz), d = far(m.w, q, c);
-    if (!l || d > best || !holds(m, l) || top(m, l) > z || !free(s, l, u)) continue;
-    if (d < best) { best = d; out = []; }
-    out.push(c);
+  for (const level of even ? [true] : [false, true]) {
+    let best = 1e9, out: number[] = [];
+    for (let c = 0; c < m.w * m.h; c++) {
+      const l = foot(m, c, u.sz), d = far(m.w, q, c);
+      if (!l || d > best || !holds(m, l) || !(top(m, l) < z || (top(m, l) === z && (level || l.every((x) => pit(m, x))))) || !free(s, l, u)) continue;
+      if (d < best) { best = d; out = []; }
+      out.push(c);
+    }
+    const dry = out.filter((c) => !foot(m, c, u.sz)!.some((x) => pit(m, x)));
+    if (out.length) return dry.length ? dry : out;
   }
-  const dry = out.filter((c) => !foot(m, c, u.sz)!.some((x) => pit(m, x)));
-  return dry.length ? dry : out;
+  return [];
 };
 
 /** What the falls of this file did, by kind: FAR is farther than the nearest point, FEW leaves out points that are as near, and OTHER is anything else. */
@@ -96,6 +102,7 @@ const sane = (t: Table, part = false): string[] => {
   }
   return out;
 };
+const to = (m: Land, q: number, d: number): number => { const x = q % m.w + DX[d], y = ((q / m.w) | 0) + DY[d]; return x < 0 || y < 0 || x >= m.w || y >= m.h ? -1 : y * m.w + x; };
 const prone = (u: Unit): boolean => u.cond.some((c) => c.c === 'prone');
 /** The loss of a fall is 1 HP for each full inch beyond the first (1419), whoever falls is Prone, and nobody comes down without a fall. */
 const after = (t: Table, was: State, down = false): string[] => {
@@ -173,7 +180,7 @@ describe('on the maps of the 36 scenarios', () => {
     expect([...l, ...more]).toEqual([]); expect(failed).toBeGreaterThan(100);
   }, 600000);
   it('none of those falls ends anywhere but on a legal point (1417)', () => { expect(tally.beside).toBeGreaterThan(20); expect(bad.OTHER).toEqual([]); });
-  it('each of them ends on the nearest legal point that is not higher than its origin (1417, R-336)', () => expect(bad.FAR).toEqual([]));
+  it('each of them ends on the nearest legal point below, and on level ground only as R-336 allows (1417)', () => expect(bad.FAR).toEqual([]));
   it('and all points that are equally near are offered, whatever their height (1417, R-336)', () => expect(bad.FEW).toEqual([]));
   it('the Chasm Crossing: whoever can Fly or Climb and is carried into the Chasm is caught, Prone, on the nearest Ledge that holds them, for 1 AP or as a Monster, and nobody else is (13052, 13054)', () => {
     const map = maps.find(([k]) => k === 'scn.undermarches-2')![1], out: string[] = [], seen: Record<string, number> = {};
@@ -192,12 +199,33 @@ describe('on the maps of the 36 scenarios', () => {
       const caught = kind !== 'walker' && kind !== 'spent';
       if (caught !== on(u)) { out.push(`${text}: ${on(u) ? 'is in play' : 'is gone'}`); continue; }
       if (!caught) continue;
-      // No Ledge is wide enough for a Large one, and the text does not say where they go then: they are Prone, and out of the Chasm.
-      if (!room.length) { if (!prone(u)) out.push(`${text}: not Prone`); continue; }
+      // No Ledge is wide enough for a Large one: they are Prone in the nearest legal space beside the Chasm (R-338).
+      if (!room.length) {
+        if (!prone(u)) out.push(`${text}: not Prone`);
+        const down = t.evs('fall')[0] as unknown as { sq: number }, dry = Array.from({ length: map.w * map.h }, (_, c) => c).filter((c) => { const f = foot(map, c, sz); return f && holds(map, f) && !f.some((x) => pit(map, x)) && free(was, f, was.units[t.id('A')]); }), least = Math.min(...dry.map((c) => far(map.w, down.sq, c)));
+        if (cells(t.s, u).some((c) => pit(map, c)) || far(map.w, down.sq, u.sq) !== least) out.push(`${text}: at ${xy(map, u.sq)}, ${far(map.w, down.sq, u.sq)}" off, and not ${least}"`);
+        if (kind !== 'mon' && u.ap !== ap - 1) out.push(`${text}: ${u.ap} AP of ${ap}`);
+        continue;
+      }
       if (!cells(t.s, u).every(ledge) || !prone(u)) out.push(`${text}: at ${xy(map, u.sq)}, ${prone(u) ? '' : 'not '}Prone`);
       if (kind !== 'mon' && u.ap !== ap - 1) out.push(`${text}: ${u.ap} AP of ${ap}`);
       const fall = t.evs('fall')[0] as unknown as { sq: number }, best = Math.min(...room.map((c) => far(map.w, fall.sq, c))); if (far(map.w, fall.sq, u.sq) !== best) out.push(`${text}: ${far(map.w, fall.sq, u.sq)}" off, and not ${best}"`);
     }
     if (process.env.FALLS_OUT) console.log(JSON.stringify(seen), out.slice(0, 20).join('\n')); expect(out).toEqual([]);
+  }, 600000);
+  it('the Push action at every edge of the maps, with somebody at its foot: the pusher may choose each of the nearest points below, the lower ones too (1417, 1731)', () => {
+    const out: string[] = []; let tried = 0;
+    for (const [name, map] of maps) for (let q = 0; q < map.w * map.h; q++) for (let d = 0; d < 8; d++) {
+      const over = to(map, q, d), back = to(map, q, (d + 4) & 7); if (over < 0 || back < 0) continue;
+      if ([q, back, over].some((c) => map.type[c] > 1 || pit(map, c)) || Math.abs(map.elev[back] - map.elev[q]) > 1 || map.elev[over] > map.elev[q] - 2 || [q, over].some((c) => map.tags[c] & TAG.stair)) continue;
+      // Only edges where the nearest points below differ in height.
+      const near = [0, 2, 4, 6].map((x) => to(map, over, x)).filter((c) => c >= 0 && map.type[c] < 2 && map.elev[c] < map.elev[q]); if (new Set(near.map((c) => map.elev[c])).size < 2) continue;
+      const t = table({ rows: ['.'], who: { A: hero({ plain: [30, 0, 0, 0], ap: 3 }), B: hero({ side: 1 }), D: hero() }, seed: q + 1 } as never); t.stop = true;
+      t.set((s) => { s.map = { ...map, id: `${ID}${n++}` }; s.terrKey = s.map.id; for (const [k, c] of [['A', back], ['B', q], ['D', over]] as const) { const u = s.units[t.id(k)]; u.at = 'in'; u.sq = c; u.z = map.elev[c]; } moved(s); });
+      const want = lands(t.s, t.u('B'), over, map.elev[q]); t.start('A'); if (t.no('push', 'B')) continue;
+      const act = t.act('push', 'B'), o = act.s.ask?.options.filter((x) => x.sq !== undefined).map((x) => x.sq!) ?? []; if (!want.some((c) => o.includes(c)) && !act.evs('fall').some((e) => want.includes(e.sq as number))) continue; tried++;
+      const miss = want.filter((c) => !o.includes(c)); if (miss.length && !(o.length === 0 && want.length === 1)) out.push(`${name}: B from ${xy(map, q)}@${map.elev[q]} over ${xy(map, over)}: ${miss.map((c) => `${xy(map, c)}@${map.elev[c]}`).join(' ')} not offered, but ${o.map((c) => `${xy(map, c)}@${map.elev[c]}`).join(' ') || act.evs('fall').map((e) => xy(map, e.sq as number)).join()}`);
+    }
+    if (process.env.FALLS_OUT) console.log('edges', tried, out.length, `\n${out.slice(0, 14).join('\n')}`); expect(tried).toBeGreaterThan(5); expect(out).toEqual([]);
   }, 600000);
 });

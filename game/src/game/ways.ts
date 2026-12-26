@@ -129,7 +129,7 @@ export const clockFact = (c: { trigger: string; escalation: string; threshold: s
 /** The same in two or three short lines, for the panel. */
 export function clockLine(id: string, s: State): string {
   const o = s.objs.find((x) => x.key === 'pressure-ritual' && !x.gone);
-  const awake = (): string => { const l = s.groups.filter((g) => g.units.some((x) => ['in', 'burrowed', 'swallowed'].includes(s.units[x].at))); return `${l.filter((g) => g.awake).length} of ${l.length} Groups are Awake.`; };
+  const awake = (): string => { const l = s.groups.filter((g) => g.units.some((x) => ['in', 'burrowed', 'swallowed'].includes(s.units[x].at) && !s.units[x].still)); return `${l.filter((g) => g.awake).length} of ${l.length} Groups are Awake.`; };
   if (id === 'clock.ritual') return `Each round adds 1 at its end, and at 6 your party loses. To take 1 off: Interact [2 AP] beside the Pressure Ritual marker${o && o.sq >= 0 ? ` at ${squareName(s.map.w, o.sq)}` : ''}, with an INT or SPI Check.`;
   if (id === 'clock.swarm') return `From Round 3, each round wakes one more Monster Group at its end. ${awake()} Your party loses if all are Awake and the objective is not complete at the end of Round 8. Nothing holds the Swarm back.`;
   if (id === 'clock.collapse') return 'From Round 4, each round lays a marker at its end: Dangerous Terrain within 3", from the centre towards the Primary Objective. Your party loses once every marker of that objective is covered. Nothing holds the Collapse back.';

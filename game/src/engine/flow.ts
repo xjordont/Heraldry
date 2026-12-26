@@ -1022,7 +1022,7 @@ defOps({
       if (y.o !== undefined) objNames(s, cc, y.o, tr);
       if (f.v.late) { if (y.led && spentTrig(s, y.led, g.srcOpt(c.src), tr.path)) return; cc.late = 1; }
       if (y.led) mark(g, y.led, g.srcOpt(c.src), tr.path, true);
-      if (tr.spec.cost && y.hold >= 0) { const u = s.units[y.hold], used: Applied[] = [], k = costOf(g, u, tr.spec.cost, cc, 'trigger', used, tr.prog); if (!affords(u, k)) return; paid(g, u, used, g.srcOpt(c.src)); pay(g, u, k.ap, k.nrg, false, tr.name); useItems(g, u, k.items); if (k.hp) g.push('lose', { u: u.id, n: k.hp, self: 1 }); if (k.luck) u.luck -= k.luck; }
+      if (tr.spec.cost && y.hold >= 0) { const u = s.units[y.hold], used: Applied[] = [], k = costOf(g, u, tr.spec.cost, cc, 'trigger', used, tr.prog); if (!affords(u, k)) return; paid(g, u, used, g.srcOpt(c.src)); pay(g, u, k.ap, k.nrg, false, tr.name); useItems(g, u, k.items); if (k.hp) g.push('lose', { u: u.id, n: k.hp, self: 1 }); if (k.luck) { u.luck -= k.luck; g.emit('luck', { u: u.id, was: u.luck + k.luck, now: u.luck, for: tr.name, ent: tr.path.split('#')[0] }); } }
       // To rise again, or to stay in play at 0 HP, is an ability that can be answered (5189).
       if (y.hold >= 0 && anyReact(s, 'use') && (tr.undying || rises(tr.path)) && !ofPower({ r: { ent: tr.path.split('#')[0] } })) { g.push('rise', { u: y.hold, path: tr.path, c: cc }); return; }
       g.push('prog', { c: cc, ps: [{ p: tr.prog, i: 0 }] });

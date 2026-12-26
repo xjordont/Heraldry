@@ -183,6 +183,8 @@ function options(s: State, u: Unit, t: TargetSpec, c: Ctx, chosen: Sel[], i: num
       let l = unitChoices(s, u, t, c, chosen, own).filter((x) => !own.includes(x)).map((x) => s.units[x]);
       if (!t.unseen) { const r = rangeOfSpec(s, u, t, c), range = typeof r === 'number' ? r : undefined; if (r !== 'melee' && t.range !== 'global' && t.los !== false) l = l.filter((x) => !isEnemy(s, u, x) || sees(s, u, x, range)); }
       l = l.filter((x) => !(x.hp <= 0 && s.rules.koIsOut));
+      // The script speaks of enemies and combatants: a scenario object or an inert Monster is neither, and who is at peace with them is no enemy (7612, 15883, R-341). Only a player who steers them may choose more.
+      if (!free) l = l.filter((x) => !x.still && (t.who !== 'enemy' || isEnemy(s, u, x)));
       return [...valid(s, u, l.filter((x) => isEnemy(s, u, x))), ...l.filter((x) => !isEnemy(s, u, x))];
     };
     const l = fit([]);

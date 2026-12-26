@@ -944,12 +944,14 @@ export interface ForcedRun extends LineDir {
   hit: Uid;
   /** After a drop: the position beyond the edge, for `fallPlaces`. */
   over: Sq;
+  /** From this index of `path` on nothing but the air holds them: they hover, and went over an edge (4289, R-342). */
+  up?: number;
 }
 /** Whoever is moved. With `z` above the surface it is in the air: it stays at that height, meets only what reaches it, and does not fall over an edge (4289, 11946). */
-export interface Forced extends Spot { u: Uid; z: number; ease: Ease; /** It stops short of such a place, which is no Collision (6590). */ short?: (sq: Sq, z: number) => boolean }
+export interface Forced extends Spot { u: Uid; z: number; ease: Ease; /** They hover: over an edge they stay at their height (4289, R-342). */ hover?: boolean; /** It stops short of such a place, which is no Collision (6590). */ short?: (sq: Sq, z: number) => boolean }
 
 /** What the last call of `carry` found: the combatant struck, the height after the step, and whether a surface or the air still holds the footprint. */
-const C = { hit: -1, z: 0, held: false };
+const C = { hit: -1, z: 0, held: false, fly: false };
 /** What stops a footprint at height `z` from being carried from `at` to `to`, or ''. */
 function carry(g: Grid, o: Occ, t: Forced, at: Sq, to: Sq, z: number, air: boolean): ForcedStop | '' {
   C.hit = -1; C.z = z; C.held = air; const down = !air && sunk(g, at, t.sz, z);
@@ -975,7 +977,15 @@ function carry(g: Grid, o: Occ, t: Forced, at: Sq, to: Sq, z: number, air: boole
   return '';
 }
 const stairUnder = (g: Grid, sq: Sq, sz: SizeCode): boolean => { for (const d of footprint(g.w, sz)) if (g.tags[sq + d] & TAG.stair) return true; return false; };
-/** The same for one step in a direction. A diagonal needs one open side, as any movement does (1333). */
+/** One step of forced movement. Whoever hovers and loses the ground is held by the air at the same height, and is carried on as anybody in the air is. */
+function pass(g: Grid, o: Occ, t: Forced, at: Sq, to: Sq, dir: number, z: number, air: boolean): ForcedStop | '' {
+  C.fly = air || (!!t.hover && (z > level(g, at, t.sz) || bottomless(g, at, t.sz)));
+  const b = shut(g, o, t, at, to, dir, z, C.fly);
+  if (b || C.held || !t.hover) return b;
+  C.fly = true;
+  return shut(g, o, t, at, to, dir, z, true);
+}
+/** The same as `carry` for one step in a direction. A diagonal needs one open side, as any movement does (1333). */
 function shut(g: Grid, o: Occ, t: Forced, at: Sq, to: Sq, dir: number, z: number, air: boolean): ForcedStop | '' {
   if (!(dir & 1)) return carry(g, o, t, at, to, z, air);
   const p = carry(g, o, t, at, stepSq(g.w, g.h, at, t.sz, dir - 1), z, air); const ph = C.hit; const q = carry(g, o, t, at, stepSq(g.w, g.h, at, t.sz, (dir + 1) & 7), z, air); const qh = C.hit;
@@ -993,11 +1003,12 @@ const free = (g: Grid, o: Occ, t: Forced, sq: Sq): boolean => { for (const d of 
  */
 export function forcedRun(g: Grid, o: Occ, t: Forced, dir: number, max: Half, src: Spot | null = null, away = true): ForcedRun {
   const { w, h } = g; const path: Sq[] = []; const floor = level(g, t.sq, t.sz); const air = t.z > floor || bottomless(g, t.sq, t.sz); let at = t.sq; let z = air ? t.z : floor; let cost = 0; let safe = 0; let safeCost = 0; let safeZ = z;
+  let up = -1;
   const end = (stop: ForcedStop, hit: Uid = -1, over: Sq = -1): ForcedRun => {
     // A stop partly over a drop, or in someone's squares, is not a legal position, so go back to the last one (1371).
     const back = safe < path.length;
     path.length = safe;
-    return { dir, direct: true, path, end: safe ? path[safe - 1] : t.sq, z: safeZ, cost: safeCost, stop: back && stop === 'done' ? 'ledge' : stop, collision: stop === 'terrain' || stop === 'unit', hit, over };
+    return { dir, direct: true, path, end: safe ? path[safe - 1] : t.sq, z: safeZ, cost: safeCost, stop: back && stop === 'done' ? 'ledge' : stop, collision: stop === 'terrain' || stop === 'unit', hit, over, ...(up >= 0 ? { up } : {}) };
   };
   for (;;) {
     const to = stepSq(w, h, at, t.sz, dir);
@@ -1005,14 +1016,15 @@ export function forcedRun(g: Grid, o: Occ, t: Forced, dir: number, max: Half, sr
     if (cost + base > max) return end('done');
     if (to < 0) return end('edge');
     if (src) { const f = farther(w, src, at, to, t.sz); if (away ? f <= 0 : f >= 0) return end('done'); }
-    const b = shut(g, o, t, at, to, dir, z, air);
+    const b = pass(g, o, t, at, to, dir, z, air); const fly = C.fly;
     if (t.short?.(to, C.z)) return end('done');
     if (b) return end(b, C.hit);
     if (!C.held) return end('drop', -1, to);
-    const c = !air && hard(g, to, t.sz, t.ease) ? base * 2 : base;
+    const c = !fly && hard(g, to, t.sz, t.ease) ? base * 2 : base;
     if (cost + c > max) return end('done');
+    if (fly && !air && up < 0) up = path.length;
     cost += c; at = to; z = C.z; path.push(to);
-    if ((air || stance(g, to, t.sz) === 1) && free(g, o, t, to)) { safe = path.length; safeCost = cost; safeZ = z; }
+    if ((fly || t.hover || stance(g, to, t.sz) === 1) && free(g, o, t, to)) { safe = path.length; safeCost = cost; safeZ = z; }
   }
 }
 /** Every run that a Push (`away`) or a Pull may take, the most direct first. The controller of the effect chooses among them (1369). */
@@ -1032,34 +1044,34 @@ export function forcedWays(g: Grid, o: Occ, t: Forced, src: Spot, max: Half, awa
   const runs = forcedRuns(g, o, t, src, max, away);
   runs.forEach(keep);
   if (max < 4) return out.length ? out : runs;
-  interface At { at: Sq; z: number; cost: Half; path: Sq[]; dir: number; bent: boolean; safe: number; safeCost: Half; safeZ: number }
+  interface At { at: Sq; z: number; cost: Half; path: Sq[]; dir: number; bent: boolean; safe: number; safeCost: Half; safeZ: number; up: number }
   const been = new Set<string>();
   const go = (p: At): void => {
-    const k = `${p.at}|${p.z}|${p.cost}|${p.bent ? 'b' : p.dir}|${p.safe === p.path.length ? '' : `${p.path[p.safe - 1]}/${p.safeCost}`}|${via(p.path)}`;
+    const k = `${p.at}|${p.z}|${p.cost}|${p.bent ? 'b' : p.dir}|${p.safe === p.path.length ? '' : `${p.path[p.safe - 1]}/${p.safeCost}`}|${via(p.path)}|${p.up >= 0 ? 'u' : ''}`;
     if (been.has(k)) return;
     been.add(k);
     const end = (stop: ForcedStop, dir: number, hit: Uid = -1, over: Sq = -1): void => {
       const back = p.safe < p.path.length; const path = p.path.slice(0, p.safe);
-      keep({ dir, direct: false, path, end: path.length ? path[path.length - 1] : t.sq, z: p.safeZ, cost: p.safeCost, stop: back && stop === 'done' ? 'ledge' : stop, collision: stop === 'terrain' || stop === 'unit', hit, over });
+      keep({ dir, direct: false, path, end: path.length ? path[path.length - 1] : t.sq, z: p.safeZ, cost: p.safeCost, stop: back && stop === 'done' ? 'ledge' : stop, collision: stop === 'terrain' || stop === 'unit', hit, over, ...(p.up >= 0 ? { up: p.up } : {}) });
     };
     let on = false; let far = false; let why: ForcedStop = 'done'; let hit = -1;
     for (const { dir } of lineDirs(w, h, { sq: p.at, sz: t.sz }, src, away)) {
       const base = stepHalf(dir); const to = stepSq(w, h, p.at, t.sz, dir); const bent = p.bent || (p.dir >= 0 && dir !== p.dir);
       if (p.cost + base > max) continue;
       if (to < 0) { if (why === 'done') why = 'edge'; continue; }
-      const b = shut(g, o, t, p.at, to, dir, p.z, air); const x = C.hit;
+      const b = pass(g, o, t, p.at, to, dir, p.z, air); const x = C.hit; const fly = C.fly;
       if (t.short?.(to, C.z)) continue;
       if (b) { if (p.bent && dir === p.dir && (b === 'terrain' || b === 'unit')) end(b, dir, x); if (why !== 'terrain' && why !== 'unit' && (why === 'done' || b === 'terrain' || b === 'unit')) { why = b; hit = x; } continue; }
       if (!C.held) { on = true; if (bent) end('drop', dir, -1, to); continue; }
-      const cost = p.cost + (!air && hard(g, to, t.sz, t.ease) ? base * 2 : base); const z = C.z;
+      const cost = p.cost + (!fly && hard(g, to, t.sz, t.ease) ? base * 2 : base); const z = C.z;
       if (cost > max) { far = true; continue; }
       on = true;
-      const path = [...p.path, to]; const safe = (air || stance(g, to, t.sz) === 1) && free(g, o, t, to);
-      go({ at: to, z, cost, path, dir, bent, safe: safe ? path.length : p.safe, safeCost: safe ? cost : p.safeCost, safeZ: safe ? z : p.safeZ });
+      const path = [...p.path, to]; const safe = (fly || t.hover || stance(g, to, t.sz) === 1) && free(g, o, t, to);
+      go({ at: to, z, cost, path, dir, bent, safe: safe ? path.length : p.safe, safeCost: safe ? cost : p.safeCost, safeZ: safe ? z : p.safeZ, up: fly && !air && p.up < 0 ? p.path.length : p.up });
     }
     if (!on && p.bent) end(far ? 'done' : why, p.dir, far ? -1 : hit);
   };
-  go({ at: t.sq, z: air ? t.z : floor, cost: 0, path: [], dir: -1, bent: false, safe: 0, safeCost: 0, safeZ: air ? t.z : floor });
+  go({ at: t.sq, z: air ? t.z : floor, cost: 0, path: [], dir: -1, bent: false, safe: 0, safeCost: 0, safeZ: air ? t.z : floor, up: -1 });
   return out.length ? out : runs;
 }
 
@@ -1107,31 +1119,33 @@ export function resizePlaces(g: Grid, o: Occ, sq: Sq, from: SizeCode, to: SizeCo
   return { ideal, legal: ideal.filter((c) => canPlace(g, o, c, to, u, pit)) };
 }
 export interface Fall {
-  /** Where the combatant may land, ties included. Empty when nothing below can hold them. */
+  /** Where the combatant may land, ties included. Empty when nothing below can hold them. Places that are equally near may differ in height. */
   places: Sq[];
+  /** The height of the first place. */
   z: number;
-  /** Inches fallen, and HP lost (1419). */
+  /** Inches fallen to the first place, and HP lost (1419). */
   dist: number;
   loss: number;
 }
 /**
  * A fall from height `z` above `sq` (1413 to 1423). `sq` is the position beyond the edge, or the same square when the surface gave way. The first
  * surface directly below is used if the footprint fits there and nobody is in the way, and otherwise the nearest legal point below. Where part of the
- * footprint is over ground at that height already, as after a flight that ends above somebody on level ground, level ground counts too (R-336). Of
- * equally near points no pit is chosen over ground, however deep it is drawn, and no point is ever higher than the origin (1419).
+ * footprint is over ground at that height already, as after a flight that ends above somebody on level ground, level ground counts too (R-336).
+ * Then no pit is chosen while any such ground is left, however near the pit is. The same holds for a chasm that takes whoever falls into it, where nobody
+ * ever stands (1321), at the end of a flight (`flown`) higher up, when part of the footprint is over ground at all. Otherwise the nearest point decides, and of equally near ones ground comes before a
+ * pit. No point is ever higher than the origin (1419). Nearness is distance on the grid, so that height breaks no tie: whoever controls the fall chooses
+ * among all points of ground that are equally near, the deeper ones too (1417).
  */
-export function fallPlaces(g: Grid, o: Occ, sq: Sq, sz: SizeCode, z: number, u: Uid = -1): Fall {
-  const here = onBoard(g.w, g.h, sq, sz); let even = false;
-  if (here) for (const d of footprint(g.w, sz)) if (!(g.tags[sq + d] & TAG.pit) && g.elev[sq + d] >= z) even = true;
+export function fallPlaces(g: Grid, o: Occ, sq: Sq, sz: SizeCode, z: number, u: Uid = -1, flown = false): Fall {
+  const here = onBoard(g.w, g.h, sq, sz); let even = false; let ground = false;
+  if (here) for (const d of footprint(g.w, sz)) if (!(g.tags[sq + d] & TAG.pit)) { if (flown) ground = true; if (g.elev[sq + d] >= z) even = true; }
   // A pit is below its rim, also where its floor is drawn at the same height.
   const below = (c: Sq): boolean => { const e = level(g, c, sz); return e < z || (e === z && (even || inPit(g, c, sz))); };
   const at = (places: Sq[]): Fall => { const f = places.length ? level(g, places[0], sz) : z; return { places, z: f, dist: z - f, loss: fallLoss(z - f) }; };
   if (here && below(sq) && canPlace(g, o, sq, sz, u, true)) return at([sq]);
-  let near = nearestPlaces(g, o, sz, { sq, sz }, { u, pit: true, ok: below });
+  let near = even || ground ? nearestPlaces(g, o, sz, { sq, sz }, { u, pit: !even, ok: (c) => below(c) && !bottomless(g, c, sz) }) : [];
+  if (!near.length) near = nearestPlaces(g, o, sz, { sq, sz }, { u, pit: true, ok: below });
   if (!near.length) near = nearestPlaces(g, o, sz, { sq, sz }, { u, pit: true, ok: (c) => level(g, c, sz) <= z });
-  if (near.length < 2) return at(near);
-  const dry = near.filter((c) => !inPit(g, c, sz)); if (dry.length) near = dry;
-  // Among equally near points, the first surface below is the highest one.
-  const top = Math.max(...near.map((c) => level(g, c, sz)));
-  return at(near.filter((c) => level(g, c, sz) === top));
+  const dry = near.filter((c) => !inPit(g, c, sz));
+  return at(dry.length ? dry : near);
 }

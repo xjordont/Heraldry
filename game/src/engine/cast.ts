@@ -266,7 +266,7 @@ defOps({
         if (act) {
           const c = actCtx(s, u, act), y = costOf(g, u, act.spec.cost, c, 'ability');
           useItems(g, u, y.items);
-          if (y.luck) { u.luck -= y.luck; g.emit('luck', { u: u.id, was: u.luck + y.luck, now: u.luck }); }
+          if (y.luck) { u.luck -= y.luck; g.emit('luck', { u: u.id, was: u.luck + y.luck, now: u.luck, for: act.name, ent: act.ent }); }
           if (act.spec.limit) mark(g, actLed(s, u, act, c), n, act.path, true);
           useCaps(s, act.spec.caps, act.path, u.id, -1);
           if (!act.spec.cost.ap) touchUsed(u, `act:free:${act.path}`);
@@ -518,7 +518,7 @@ defOps({
         foretell(s, u, n, [act.prog], c);
         g.emit('action', { u: u.id, k: a.item !== undefined ? 'item' : 'ability', ent: act.ent, name: act.name, ap: a.free ? 0 : k.ap, nrg: k.nrg, src: n.id, tg: r.tg, cells: r.cells, point: r.point });
         spendAp(g, u, a.free ? 0 : k.ap, act.name, a.item !== undefined ? 'item' : kindOfAct(act)); useItems(g, u, k.items); spendNrg(g, u, k.nrg, act.name);
-        if (k.luck) { u.luck -= k.luck; g.emit('luck', { u: u.id, was: u.luck + k.luck, now: u.luck }); }
+        if (k.luck) { u.luck -= k.luck; g.emit('luck', { u: u.id, was: u.luck + k.luck, now: u.luck, for: act.name, ent: act.ent }); }
         paid(g, u, a.free ? used.filter((x) => x.m.q !== 'costAp') : used, n);
         if (led) mark(g, led, n, a.r, true);
         useCaps(s, sp.caps, act.path, u.id, -1);
@@ -578,7 +578,7 @@ defOps({
     if (f.step === 0) {
       no.push(it);
       g.emit('note', { k: 'rejected', src: src.id, u: it, ent: f.v.ent });
-      const l = fr ? s.units.filter((x) => x.at === 'in' && !no.includes(x.id) && !twice(x.id) && SWAP[fr.op](g, fr.v, it, x.id)).map((x) => x.id) : [];
+      const l = fr ? s.units.filter((x) => x.at === 'in' && !no.includes(x.id) && !twice(x.id) && (human(u.side) || !x.still) && SWAP[fr.op](g, fr.v, it, x.id)).map((x) => x.id) : [];
       if (!l.length) {
         src.tg = src.tg.filter((x) => x !== it); src.aff = src.aff.filter((x) => x !== it);
         if (!src.tg.length) src.cancelled = true; else ((src.v.spared ??= [] as never) as Uid[]).push(it);

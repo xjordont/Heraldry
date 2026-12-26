@@ -1,7 +1,7 @@
 // What a player wants to know before committing: whom a question about targets allows, what an area covers, the way to somebody out of reach, and what
 // a Reaction or a Luck Point is worth. Every number comes from the same functions as the rules. Ask with a view (viewFor), and nothing hidden shows.
 import type { AdviceApi, Approach, LuckOdds, MoveMap, Preview, ReactChance, ReactOdds } from './api.ts';
-import { aimView, hides, rangeOf, targetNo, weaponNo } from './attack.ts';
+import { aimView, attackRoll, hides, rangeOf, targetNo, weaponNo } from './attack.ts';
 import { apFor } from './battle.ts';
 import { actPath, castCtx, info, place, reached, specsOf } from './cast.ts';
 import { cloneState } from './clone.ts';
@@ -13,12 +13,12 @@ import { bandsFlat, distHalf, level } from './geom.ts';
 import { avPlan } from './hp.ts';
 import { actionNo, area, attackWays, path, probe, reachFor, selects, type Way } from './legal.ts';
 import { EXITS, moveNo, speedOf } from './move.ts';
-import { attackOdds, fallen, foilOf, grazed, grazes, guarded, HALT, harmOdds, harmRoll, known, needOf, rollDist, rolled, rollsOf, soak, summary, toldOf, type Cut, type Dist, type Odds, type SoakOpts } from './odds.ts';
+import { attackOdds, fallen, foilOf, grazed, grazes, guarded, HALT, harmOdds, harmRoll, known, mockSrc, needOf, rollDist, rolled, rollsOf, soak, summary, toldOf, type Cut, type Dist, type Odds, type SoakOpts } from './odds.ts';
 import { scan } from './ops.ts';
 import { castOdds, harmOf, mockPower, powerHarm, preview } from './preview.ts';
 import { flag, moved, price, shareIx } from './query.ts';
 import { makeRng } from './rng.ts';
-import type { Rolled, RollSpec } from './roll.ts';
+import { pool, type Rolled, type RollSpec } from './roll.ts';
 import { G2, on } from './space.ts';
 import { attacksOf, freeAp, gear, helpless, isEnemy, isFoe, profile, reachOf } from './unit.ts';
 import { NEGATIVE, TAG, type Ask, type CondName, type DmgType, type Frame, type Half, type Sq, type Src, type State, type Uid, type Unit } from './types.ts';
@@ -238,7 +238,7 @@ export function react(s: State, ask: Ask): (Omit<ReactOdds, 'options'> & { follo
   const parts = u < 0 ? 0 : partsOf(s, src, u);
   const options = opts.map((o): ReactChance & { /** It would certainly do no damage. */ idle?: true } => {
     const x = s.units[o.u], t = o.for >= 0 && src.aff.includes(o.for) ? o.for : u, was = t < 0 ? null : faces(t), notes: string[] = [];
-    let left: { ko: number; avg: number } = was?.o ?? { ko: 0, avg: 0 }, works: number | undefined, idle = false;
+    let left: { ko: number; avg: number } = was?.o ?? { ko: 0, avg: 0 }, works: number | undefined, idle = false, gift = false, mode: -1 | 0 | 1 | undefined;
     const see = (d: Fate | null): void => { if (d && t >= 0) left = summary(d.dist, needOf(s.units[t]), 0, d.ko); };
     /** The same Source with one more Reaction declared against it. */
     // 16172: with the weapon or the shield in hand that they would take up for it.
@@ -251,12 +251,15 @@ export function react(s: State, ask: Ask): (Omit<ReactOdds, 'options'> & { follo
       const e = s.units[foe], k = e && o.grip === undefined ? attackOdds(s, x, { w: o.w ?? -1, ...(o.w2 === undefined ? {} : { w2: o.w2 }), ...(o.nat ? { nat: o.nat } : {}), how: 'melee', t: [foe], reflex: 1, via: 1 }, e) : null;
       if (k) notes.push(`${dec(k.avg)} damage to ${e.name} on average, and ${pct(k.ko)} to reduce it to 0 HP.`);
       idle = !!k && k.none > 1 - HAIR;
+      if (e) { const d = { w: o.w ?? -1, ...(o.nat ? { nat: o.nat } : {}), how: 'melee' as const, t: [foe], reflex: 1 as const, via: 1 as const }, y = mockSrc(s, x, d, d.w); mode = pool(s, attackRoll(s, x, { ...d, u: x.id }, y, d.w), y).mode; }
       if (t >= 0) notes.push('It comes after the attack, and does not prevent it.');
     } else {
       const r = C.reacts.get(o.path), sp = r?.spec;
+      // An ally's help is no threat: whoever steps in takes it from the one for whom it was meant.
+      if (sp?.effect?.k === 'redirect' && !src.harmful && src.by >= 0 && s.units[src.by].side === ask.side && o.for >= 0) { gift = true; notes.push(`${src.name} is no attack. ${x.name} would have its effect instead of ${s.units[o.for].name}, who would have nothing.`); }
       if (sp?.power) { const P = C.powers.get(sp.power)!, c = castCtx(P.id, x, -1), q = info(P.id), y = { ...mockPower(s, x, P.id, o.item === undefined ? 'power' : 'scroll', [], { tg: [], aff: [] }, P.prog, c), viaReaction: true } as Src; works = q.trad === 'sorcery' ? 1 : castOdds(s, x, P.id, y, { emp: -1, c, specs: [], sel: [], aff: [], hidden: false, react: true }).pass; }
       const z = r && after(s, src, o);
-      if (z && t >= 0) {
+      if (z && t >= 0 && !gift) {
         const d = fate(z.s, z.src, z.s.units[t]);
         if (d && d.dodge && works === undefined) works = d.dodge;
         if (d && was) left = summary(works === undefined || !sp?.power ? d.dist : Float64Array.from({ length: 256 }, (_, i) => (d.dist[i] ?? 0) * works! + (was.f.dist[i] ?? 0) * (1 - works!)), needOf(s.units[t]), 0, works === undefined || !sp?.power ? d.ko : d.ko * works + was.f.ko * (1 - works));
@@ -275,9 +278,9 @@ export function react(s: State, ask: Ask): (Omit<ReactOdds, 'options'> & { follo
     const end = freeAp(x) - o.ap <= 0 && o.ap > 0 && x.kind === 'hero' && !x.acted && !x.acting;
     if (end && !(o.u === ask.u && freeAp(x) <= 1)) notes.push(`${x.name} would have no AP left to activate with.`);
     if (end && boss && !((s.scen.$ra as { done?: Uid[] } | undefined)?.done ?? []).includes(o.u)) notes.push('That triggers Relentless Assault.');
-    const other = t >= 0 && t !== u && was;
+    const other = t >= 0 && t !== u && !gift && was;
     if (other) notes.unshift(`Without it, ${s.units[t].name} faces ${pct(was.o.ko)} to be Knocked Out, and ${dec(was.o.avg)} damage on average.`);
-    return { id: o.id, ...(works === undefined ? {} : { works }), ko: left.ko, avg: left.avg, ap: o.ap, ...(notes.length ? { note: notes.join(' ') } : {}), ...(other ? { for: t, was: { ko: was.o.ko, avg: was.o.avg } } : {}), ...(end ? { last: true } : {}), ...(idle ? { idle: true } : {}) };
+    return { id: o.id, ...(works === undefined ? {} : { works }), ko: left.ko, avg: left.avg, ap: o.ap, ...(notes.length ? { note: notes.join(' ') } : {}), ...(other ? { for: t, was: { ko: was.o.ko, avg: was.o.avg } } : {}), ...(end ? { last: true } : {}), ...(idle ? { idle: true } : {}), ...(mode === undefined ? {} : { mode }), ...(gift ? { gift: true as const } : {}) };
   });
   return { u, ko: next?.ko ?? main?.ko ?? 0, avg: next?.avg ?? main?.avg ?? 0, lo: main?.lo ?? 0, hi: main?.hi ?? 0, ap: freeAp(me), ...threat(me), folk: [...new Set(opts.map((o) => o.u))].map((i) => ({ u: i, ap: freeAp(s.units[i]), waits: idles(s.units[i]), ...threat(s.units[i]) })), waits, ...(u < 0 || !src.damaging ? { vague: true } : {}), ...(next ? { follows: next.name } : {}), ...(parts > 1 ? { parts } : {}), options };
 }

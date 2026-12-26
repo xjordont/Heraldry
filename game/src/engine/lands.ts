@@ -324,7 +324,7 @@ defOps({
         if (l.length) { g.push('place', { u: u.id, sq: l[l.length > 1 ? g.rd(l.length, `${u.name}: nearest legal space`, l.map((q) => sqName(s.map.w, q))) : 0], by: -1, k: 'place' }); return; }
         continue;
       }
-      if (u.z < surface(s, u)) { u.z = surface(s, u); moved(s); } else if (unsupported(s, u)) { g.push('fall', { u: u.id, sq: u.sq, z: u.z, by: -1 }); return; }
+      if (u.z < surface(s, u)) { u.z = surface(s, u); moved(s); } else if (unsupported(s, u)) { g.push('fall', { u: u.id, sq: u.sq, z: u.z, by: -1, ...(f.v.air ? { air: 1 } : {}) }); return; }
     }
     if (at) unbury(g, at, true);
     g.drop();

@@ -414,6 +414,8 @@ describe('replay variants (B.7)', () => {
     p.run((g) => { defeat(g, g.s.units[a.id], me, -1); });
     const fresh = p.monsters(m).slice(n);
     expect(fresh).toHaveLength(1);
+    // One Monster arrives, and is announced as one.
+    expect((p.ev.filter((e) => e.t === 'reinforce').at(-1) as unknown as { name: string }).name).toBe(fresh[0].name.replace(/ \d+$/, ''));
     expect([fresh[0].group, fresh[0].mon!.noCv, fresh[0].at, p.s.groups[gr - 1].awake]).toEqual([gr, true, 'in', true]);
     const entry = p.s.objs.filter((o) => o.kind === 'entry').sort((x, y) => distHalf(24, x.sq, 1, spot, 1) - distHalf(24, y.sq, 1, spot, 1))[0];
     expect(distHalf(24, fresh[0].sq, 1, entry.sq, 1)).toBeLessThanOrEqual(4);

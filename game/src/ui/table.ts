@@ -4,7 +4,7 @@ import type { Ask, Decision, Ev, Sq, State, Uid } from '../engine/types.ts';
 import { ability } from '../engine/query.ts';
 import { all, db, entry, flavourOf, nameOf, textOf } from './book.ts';
 import { Log, plainLine, type Line } from './log.ts';
-import { autoLuck, autoReact, idle, ORDERS, type LuckOdds, type Orders, type ReactOdds } from './orders.ts';
+import { autoLuck, autoReact, gift, idle, ORDERS, type LuckOdds, type Orders, type ReactOdds } from './orders.ts';
 import { Play } from './play.ts';
 import type { Board, BoardPort, Marks, Session } from './session.ts';
 import { settings, still } from './settings.ts';
@@ -113,7 +113,7 @@ export class Table {
       effect(() => {
         const p = this.play, a = p.ask.value, to = p.far.value?.u ?? p.part.value.u?.at(-1), last = p.chosen.value.at(-1), q = p.to.value >= 0 ? p.to.value : p.part.value.at ?? p.part.value.sq?.at(-1) ?? (a && last !== undefined && !Array.isArray(a.ctx.zones) ? a.options.find((o) => o.id === last)?.sq : undefined);
         void this.inset.value;
-        if (a && !this.stage.playing.value && (to !== undefined || q !== undefined)) this.board?.look({ units: [a.u, ...(to !== undefined ? [to] : [])], squares: q !== undefined ? [q] : [], lost: true });
+        if (a && !this.stage.playing.value && (to !== undefined || q !== undefined)) this.board?.look({ units: [a.u, ...(to !== undefined ? [to] : [])], squares: q !== undefined ? [q] : [], lost: true, ...(to !== undefined ? { also: (p.targets.value?.units ?? []).filter((x) => !x.no).map((x) => x.u) } : {}) });
       }),
     ];
   }
@@ -164,7 +164,7 @@ export class Table {
     if (a?.point === 'react' || a?.point === 'luck') {
       const o = this.ordersOf(a.u), q = this.s.q;
       let d: Decision | null = null;
-      if (a.point === 'react') { const x = (await q.react?.(a)) ?? null; this.react.value = x ?? q.whole?.(a) ?? null; d = idle(a, this.react.peek()) ? { n: a.n, pick: ['no'] } : autoReact(o.react, a, x); } else { const x = (await q.luck?.(a)) ?? null; this.luck.value = x; d = autoLuck(o.luck, a, x); }
+      if (a.point === 'react') { const x = (await q.react?.(a)) ?? null; this.react.value = x ?? q.whole?.(a) ?? null; d = idle(a, this.react.peek()) || gift(o.react, a, this.react.peek()) ? { n: a.n, pick: ['no'] } : autoReact(o.react, a, x); } else { const x = (await q.luck?.(a)) ?? null; this.luck.value = x; d = autoLuck(o.luck, a, x); }
       if (this.#gone || this.s.ask.peek() !== a) return;
       if (d && this.s.submit(d, true) === null) return;
     }
@@ -174,7 +174,9 @@ export class Table {
       if (top && this.s.submit({ n: a.n, pick: [top.id] }, true) === null) return;
     }
     // Movement that a rule offers where no square is open to it: to stay is the only answer.
-    if (a?.domain === 'path' && a.options.some((o) => o.id === 'no') && this.s.q.askMoves?.(a)?.cost.every((c) => c <= 0) && this.s.submit(this.s.q.fallback(a), true) === null) return;
+    // The rule may ask first whether they would, and only then for the way: its first question has no square to go to either.
+    const way = a && !a.domain && a.point === 'pick' && a.options.some((o) => o.id === 'yes') ? this.s.q.foresee?.(a) ?? a : a;
+    if (a && way?.domain === 'path' && a.options.some((o) => o.id === 'no') && this.s.q.askMoves?.(way)?.cost.every((c) => c <= 0) && this.s.submit(way === a ? this.s.q.fallback(a) : { n: a.n, pick: ['no'] }, true) === null) return;
     // Against nobody it does not matter which party acts first.
     if (a?.point === 'initiative.order' && this.lone.peek() && this.s.submit(this.s.q.fallback(a), true) === null) return;
     // With nobody left on the battlefield, neither who acts first nor anything else about Initiative can matter to the player.

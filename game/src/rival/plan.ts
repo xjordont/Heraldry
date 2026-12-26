@@ -483,7 +483,10 @@ export class Turn {
     // What the Hero could still do if they stayed: a little for each round, less when nothing is left to win.
     let more = 0; for (const x of this.jobs) if (x.j.goal.k !== 'exit') more = Math.max(more, x.w * this.job(x.j, u.sq, u, x.laden, this.k));
     const stay = Math.min(l.left, 3) * 1.2 + more * 0.6;
-    add(l.coins(n) + this.gone(n) - stay, 'leave with the treasure', () => legal.declare(s, u.id, b.id, [{ sq: [this.door(spare)] }]));
+    // Alone, with the work done or given up, there is nothing to stay for. Whoever wins by leaving goes at once, unless others would lose what they carry (10.5.10).
+    const how = l.contest ? 'on' : outlook(l), j = l.judge, wins = how === 'home' && !!j && j.out(0).length + 1 >= j.need;
+    const others = wins ? l.mine.reduce((m, x) => m + (x === u ? 0 : l.coins(l.loot(x))), 0) : 0;
+    add(l.coins(n) + this.gone(n) - (how === 'on' ? stay : 0) + (wins ? QUEST.win - others : how === 'on' ? 0 : QUEST.gone), 'leave with the treasure', () => legal.declare(s, u.id, b.id, [{ sq: [this.door(spare)] }]));
   }
   private door(spare: readonly Sq[]): Sq { return spare.includes(this.u.sq) ? this.u.sq : spare[0]; }
   /** What it adds or costs that nobody of ours is left to change the score, if this Hero is the last. The others go on without us, as long as there are any. */

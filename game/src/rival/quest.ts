@@ -5,6 +5,8 @@ import { C } from '../engine/content.ts';
 import type { Op, Unit } from '../engine/types.ts';
 import { canHeal } from '../engine/unit.ts';
 import type { Goal } from '../scenarios/types.ts';
+import { EXITS } from '../engine/move.ts';
+import { distHalf } from '../engine/geom.ts';
 import type { Look } from './look.ts';
 
 export const QUEST: Record<string, number> = {
@@ -30,9 +32,15 @@ export const QUEST: Record<string, number> = {
   wound: 6,
   /** How much more its own skin counts than in a contest, and how much AP that are kept for Reactions. */
   care: 1.7, keep: 0.4,
+  /** The share of the way out that a fall costs on the way home, and what it is worth, in points, to win at once by leaving, or only to be gone. */
+  home: 0.8, win: 25, gone: 4,
+  /** The same on the last expedition of a campaign, where only the victory counts. */
+  brave: 0.8,
 };
 /** Numbers of TUNE that are different for a party without a rival: nobody races it to the treasure, and nobody tends to it but itself. */
 export const ALONE: Record<string, number> = { hope: 0.3, vital: 1, life: 6 };
+/** And on the last expedition: whoever waits wins nothing. */
+export const LAST: Record<string, number> = { hope: 0.6, life: 2 };
 /** On: there is work to do. Home: the objective is complete, and only the way out is left. Flee: it cannot be won any more, or not alive. */
 export type Outlook = 'on' | 'home' | 'flee';
 
@@ -44,7 +52,7 @@ export const last = (l: Look): boolean => !!l.s.opts.variants?.some((v) => v.sta
 export function clockLeft(l: Look): number {
   const s = l.s;
   // Without a limit, a dozen rounds are as good as a hundred, and there is no hurry.
-  if (last(l)) return 12;
+  if (last(l)) return Math.max(0, Math.min(12, (l.judge!.def.rounds ?? 99) - s.round));
   switch (s.scen.clock) {
     case 'clock.ritual': return Math.max(0, 5 - Number(s.scen.ritual ?? 0));
     case 'clock.swarm': return Math.max(0, 8 - s.round);
@@ -88,6 +96,29 @@ export function outlook(l: Look): Outlook {
     if (late || (l.left === 0 && l.s.phase === 'party')) return 'flee';
     return strength(l) < QUEST.flee ? 'flee' : 'on';
   });
+}
+/** What the scenario asks for, in words that a Hero can act on. A thing that can only be struck has to be struck down, and what the objective needs has to be picked up. */
+export function plain(l: Look, goals: Goal[]): Goal[] {
+  const s = l.s, j = l.judge!, out = goals.map((g) => {
+    const o = g.k === 'use' && g.obj !== undefined ? s.objs[g.obj] : undefined, u = o?.body?.length && !o.gone ? s.units[o.body[0]] : undefined;
+    return u && u.hp > 0 && !o!.acts?.length ? { k: 'kill' as const, u: u.id, worth: g.worth } : g;
+  });
+  if (!last(l)) return out;
+  // Whoever only has to last does not look for a fight.
+  if (Number.isFinite(j.def.rounds)) {
+    const go = out.filter((g) => g.k === 'exit').map((g) => ({ ...g, worth: (g.worth * j.coin) / 4 }));
+    if (go.length) return go;
+    // The way out opens only in the last rounds: whoever is far from it then is too late.
+    const at = { ...s, round: j.def.rounds! }, near: Goal[] = [];
+    if (s.round >= 4) for (const u of l.mine) if (u.kind === 'hero') { const x = EXITS.of(at, u) as { cells: number[] } | null, c = x?.cells.length ? x.cells.reduce((a, b) => (distHalf(l.w, u.sq, u.sz, b, 1) < distHalf(l.w, u.sq, u.sz, a, 1) ? b : a)) : -1; if (c >= 0) near.push({ k: 'hold', sq: c, who: u.id, worth: 4 * j.coin }); }
+    return near;
+  }
+  // Its goals are given in plain numbers, and not in the unit of the adventure.
+  const big = out.map((g) => ({ ...g, worth: (g.worth * j.coin) / 4 }));
+  for (const o of s.objs) if (o.x?.primary && o.x.carry && !o.gone && !big.some((g) => g.obj === o.id)) { if (o.held < 0) big.push({ k: 'carry', obj: o.id, worth: 5 * j.coin }); else if (s.units[o.held]?.side === l.side) big.push({ k: 'exit', who: o.held, worth: 8 * j.coin }); }
+  // Whoever stands between the party and what comes next.
+  if (!big.length) for (const u of l.foes) if (!u.still) big.push({ k: 'kill', u: u.id, worth: 2 * j.coin });
+  return big;
 }
 /** The goals of the scenario, as a party sees them that wants to come home. */
 export function quest(l: Look, goals: Goal[]): Goal[] {

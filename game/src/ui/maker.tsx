@@ -17,6 +17,7 @@ import { show } from './card.tsx';
 import { anew, bench, kept, lay, newId, save, throwing, word } from './kept.ts';
 import { AVERAGE, Quality, sideNow, sideOf, tells as tellsOf } from './goods.tsx';
 import { Btn, Brush, Check, Choices, Coins, cx, Die, Face, Label, Lozenge, Num, Picture, Sheet, StatBar, Tag } from './kit.tsx';
+import { settings } from './settings.ts';
 import { list } from './log.ts';
 import { parseText } from './pages.ts';
 import { Attr, HeroRecordPage, one, penOf, plus, said } from './record.tsx';
@@ -241,7 +242,7 @@ function RollRow({ m, k, onRead }: { m: R.Making; k: 'anc' | 'bg' | 'cls' | 'pkg
 const bgNote = (e: Entry): string => { const things = [...(e.coins ? [`${e.coins}c`] : []), ...(e.items as { name: string; q: number }[]).map((x) => `${x.name}${x.q > 1 ? ` × ${x.q}` : ''}`)]; return `${String(e.bonus).replace(/\.$/, '')}. ${/^.*?[.](?=\s|$)/.exec(String(e.rule))?.[0] ?? e.rule}${things.length ? ` Brings ${list(things)}.` : ''}`.replace(/\*/g, ''); };
 const CLASS_NOTE = (e: Entry): string => `${e.role}. ${e.fields?.Archetype ?? e.archetype}, complexity ${String(e.complexity).replace('/', ' of ')}.`;
 function Origin({ m, k }: { m: R.Making; k: 'anc' | 'bg' | 'cls' }) {
-  const d = db.value!, q = R.questions(d, m).find((x) => x.id === k)!, on = q.picked[0], wide = useWide(), [seen, see] = useState<string | undefined>(on), tapped = useRef(false), box = useRef<HTMLDivElement>(null), good = useMemo(() => (k === 'cls' ? R.advise(d, m, q).slice(0, 3) : []), [k]), ref = useRef<HTMLUListElement>(null);
+  const d = db.value!, q = R.questions(d, m).find((x) => x.id === k)!, on = q.picked[0], /* Large text needs more than 900 pixels for two columns. */ wide = useWide(9 * settings.value.text), [seen, see] = useState<string | undefined>(on), tapped = useRef(false), box = useRef<HTMLDivElement>(null), good = useMemo(() => (k === 'cls' ? R.advise(d, m, q).slice(0, 3) : []), [k]), ref = useRef<HTMLUListElement>(null);
   const cur = seen ?? on ?? (wide ? good[0] ?? q.options[0].id : undefined);
   const dice = m.draft.dice[k]?.join(), curNo = q.options.find((o) => o.id === cur)?.no, gone = useMemo(() => { if (!cur || cur === on || curNo) return []; try { return lostBy(m, R.answer(d, m, k, [cur]), k); } catch { return []; } }, [cur, m]);
   useEffect(() => { if (on) see(on); }, [on]);
@@ -253,7 +254,7 @@ function Origin({ m, k }: { m: R.Making; k: 'anc' | 'bg' | 'cls' }) {
   const note = (e: Entry): string => (k === 'anc' ? `${e.rare ? 'Rare. ' : ''}HP ${e.hp}, Speed ${e.spd}", ${AB.map((a, i) => (e.base[i] ? `${a} ${plus(e.base[i])}` : '')).filter(Boolean).join(', ') || 'no modifiers'}` : k === 'bg' ? bgNote(e) : CLASS_NOTE(e));
   return <div ref={box}>
     <RollRow m={m} k={k} onRead={wide ? undefined : () => { if (cur === on) toEntry(); else { tapped.current = true; see(on); } }} />
-    <div class="origin">
+    <div class={cx('origin', !wide && 'is-one')}>
       <ul class="origins" ref={ref} aria-label={q.title}>{q.options.map((o) => { const e = entry(o.id)!.e; return (
         <li key={o.id} class={cx(on === o.id && 'on', cur === o.id && 'seen', o.no && 'no')}>
           <button type="button" aria-expanded={cur === o.id} onClick={() => look(o)}>
@@ -341,11 +342,14 @@ export function Question({ q, good = [], onPick, note, fold, head, plain, who }:
       {q.wait ? <p class="quiet">{q.wait}</p> : <>
         {multi && <p class="ask" role="status">{q.picked.length} of {q.need} chosen.</p>}
         {!few && good.length > 0 && <p class="suits">Suits this Hero</p>}
-        <ul class={cx('lines-of', few && ok.every((o) => !tells(o.id, q).body && !note) && 'short')} role={multi ? 'group' : 'radiogroup'} aria-label={q.title}>{top.map(line)}</ul>
+        {/* One choice is one group, however many lists it is printed in. */}
+        <div role={multi ? 'group' : 'radiogroup'} aria-label={q.title}>
+        <ul class={cx('lines-of', few && ok.every((o) => !tells(o.id, q).body && !note) && 'short')} role="none">{top.map(line)}</ul>
         {rest.length > 8 && <div class="narrow"><Find value={find} onInput={setFind} label="Find by name or by words" /></div>}
-        {hits && (hits.length ? <ul class="lines-of">{hits.map(line)}</ul> : <p class="quiet">None of them has these words.</p>)}
-        {!hits && rest.length > 0 && <details class="more-of" open={!top.length}><summary>{top.length ? `The other ${rest.length}` : `All ${rest.length}`}</summary>{groups(rest).map(([g, l]) => <div key={g}>{g && <Label as="div">{g}</Label>}<ul class="lines-of">{l.map(line)}</ul></div>)}</details>}
-        {not.length > 0 && <details class="more-of"><summary>Not for this Hero ({not.length})</summary><ul class="lines-of">{not.map(line)}</ul></details>}
+        {hits && (hits.length ? <ul class="lines-of" role="none">{hits.map(line)}</ul> : <p class="quiet">None of them has these words.</p>)}
+        {!hits && rest.length > 0 && <details class="more-of" open={!top.length}><summary>{top.length ? `The other ${rest.length}` : `All ${rest.length}`}</summary>{groups(rest).map(([g, l]) => <div key={g}>{g && <Label as="div">{g}</Label>}<ul class="lines-of" role="none">{l.map(line)}</ul></div>)}</details>}
+        {not.length > 0 && <details class="more-of"><summary>Not for this Hero ({not.length})</summary><ul class="lines-of" role="none">{not.map(line)}</ul></details>}
+        </div>
         <Versus v={scale} of={side} />
       </>}
     </section>

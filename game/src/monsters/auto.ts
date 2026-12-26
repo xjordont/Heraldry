@@ -17,6 +17,8 @@ AUTO.units = (g, u, list, n, why) => {
   let l = list.map((x) => s.units[x]);
   const ok = valid(s, u, l.filter((x) => isEnemy(s, u, x))), rest = l.filter((x) => !isEnemy(s, u, x));
   if (ok.length + rest.length) l = [...ok, ...rest];
+  // What is no combatant is chosen only when nothing else was offered (15883).
+  if (l.some((x) => !x.still)) l = l.filter((x) => !x.still);
   while (out.length < n && l.length) { const t = settle(g, choose(s, u, l).tied, why); out.push(t); l = l.filter((x) => x.id !== t); }
   return out;
 };

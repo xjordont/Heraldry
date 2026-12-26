@@ -10,7 +10,7 @@ import type { Ground } from './cells.ts';
 import { banner, over, pose, speak, splash, still as frozen, under } from './effects.ts';
 import type { Box as Patch, Placed, Pose } from './effects.ts';
 import { listen } from './input.ts';
-import { cellPath, darkness, drawObject, heaps, Patterns } from './objects.ts';
+import { cellPath, darkness, drawObject, drawToken, heaps, Patterns } from './objects.ts';
 import { BETWEEN, compile, OVER, UNDER, zoneLayer } from './overlays.ts';
 import type { Compiled, Pad } from './overlays.ts';
 import { checkSize, dropCanvas, haloText, INK, LABEL, makeCanvas, NAME, PAPER } from './pen.ts';
@@ -203,7 +203,7 @@ export function createBoard(host: HTMLElement, options: BoardOptions = {}): Boar
     // What lies in one square stands side by side, and a gravestone behind it: a Strongbox never hides under anything.
     const dug = graves(units.values(), w), lain = heaps(state!.phase === 'setup' || horde(state!) ? objs : objs.filter((x) => x.kind !== 'entry'), w, dug);
     for (const [x, y] of dug) { const by = lain.some((l) => l.x === Math.floor(x) && l.y === Math.floor(y)); drawGrave(g, (x - (by ? 0.2 : 0)) * Q - ox, (y - (by ? 0.17 : 0)) * Q - oy, Q * (by ? 0.86 : 1)); }
-    for (const l of lain) { const X = (l.x + 0.5 + l.dx) * Q - ox, Y = (l.y + 0.5 + l.dy) * Q - oy; if (X < -Q || Y < -Q || X > W + Q || Y > H + Q) continue; const f = l.shape, s = sprites.get(`o|${f}`, k, (c) => drawObject(c, f, k, d)), D = s.el.width * scale * l.size; g.drawImage(s.el, Math.round(X - D / 2), Math.round(Y - D / 2), D, D); }
+    for (const l of lain) { const X = (l.x + 0.5 + l.dx) * Q - ox, Y = (l.y + 0.5 + l.dy) * Q - oy; if (X < -Q || Y < -Q || X > W + Q || Y > H + Q) continue; const f = l.shape, s = sprites.get(`o|${f}${l.token ? '?' : ''}`, k, (c) => { drawObject(c, f, k, d); if (l.token) drawToken(c, k, d); }), D = s.el.width * scale * l.size; g.drawImage(s.el, Math.round(X - D / 2), Math.round(Y - D / 2), D, D); }
     board(); for (const n of BETWEEN) lays.get(n)?.under?.(pad); g.setTransform(1, 0, 0, 1, 0, 0);
     const aimed = new Set<Uid>([...(data.select != null && data.select >= 0 ? [data.select] : []), ...(data.targets?.units ?? [])]);
     const list = [...units.values()].filter((u) => u.at === 'in' && u.sq >= 0).sort((a, b) => +a.acting - +b.acting || b.sz - a.sz || a.sq - b.sq), badges: { u: Uid; f: () => void }[] = [], stood = new Set<Sq>(); for (const u of list) for (let j = 0; j < SIDE_OF[u.sz]; j++) stood.add(u.sq + j);

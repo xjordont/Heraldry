@@ -85,7 +85,8 @@ function collapse(g: G): void {
 
 /* ------------------------------------------------------------------- Swarm */
 
-const alive = (s: State, n: number): boolean => s.groups[n - 1].units.some((i) => on(s.units[i]));
+/** Has this Group a Monster on the battlefield? What is inert is terrain until it animates, and no Monster of a Group (14126, R-340). */
+const alive = (s: State, n: number): boolean => s.groups[n - 1].units.some((i) => on(s.units[i]) && !s.units[i].still);
 function swarm(g: G): void {
   const s = g.s;
   if (s.round >= 3) {

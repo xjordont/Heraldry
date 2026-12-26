@@ -141,6 +141,7 @@ export const TASKS: Record<string, Record<string, Task>> = {
   'scn.sun-drowned-4': {
     'The Hoard of the Wastes is looted': 'Defeat the Great Sandwyrm first. Then beside the Hoard: Interact [2 AP]. What it holds is the party\'s at once.',
     'Damage to the Sandwyrm': 'It counts every HP that the party takes from the Great Sandwyrm.',
+    '': 'Defeat the Great Sandwyrm first. The Hoard then lies where they fell, and beside it: Interact [2 AP]. Whoever loots it wins, and has its contents at once.',
   },
   'scn.sun-drowned-5': {
     'The Heartstone is extracted': (x) => `Climb to the chest of the Colossus${x.at(/^heart$/)}, and beside it: Interact [2 AP] to take the Heartstone. The Colossus then wakes, as it does after 15 damage. ${OUT}`,

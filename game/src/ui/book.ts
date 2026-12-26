@@ -1,8 +1,8 @@
 // The book's own data in the interface: the manuscript as blocks, the glossary, and every parsed entry with its exact text.
-import { signal } from '@preact/signals';
+import { computed, signal } from '@preact/signals';
 import type { CodexBlock, CodexItem, GlossaryTerm } from '../data/gen.ts';
-import { plain } from './inline.ts';
-import { powerOf, profilesOf, rulesOf, termsOf } from './pages.ts';
+import { headParts, plain } from './inline.ts';
+import { blockText, paginate, powerOf, profilesOf, rulesOf, termsOf } from './pages.ts';
 import { loadDb, openDb, type Data, type Db } from '../data/load.ts';
 
 export type Kind =
@@ -27,6 +27,8 @@ const KINDS: Record<string, Kind> = {
 export const db = signal<Db | null>(null);
 export const codex = signal<readonly CodexBlock[]>([]);
 export const missing = signal(false);
+/** The manuscript as the Codex shows it, page by page. */
+export const book = computed(() => paginate(codex.value));
 let glossary: { sections: Record<string, string>; terms: GlossaryTerm[] } = { sections: {}, terms: [] };
 const byId = new Map<string, { kind: Kind; e: Entry }>();
 let terms: Map<string, Term> | null = null;
@@ -160,6 +162,21 @@ function told(section: string, begins: string): Term | undefined {
   return undefined;
 }
 
+/** The place that explains a term of the glossary. 'See 6.13' names a section, and the Codex gives a long one several pages: when the page that opens it does not speak of the term, this is the line of a list that gives its rules, a heading, or else the first bold mention, in that section and then in the whole book. */
+function explained(t: GlossaryTerm): string | undefined {
+  const c = codex.value, { pages, at } = book.peek(), p = pages[at.get(t.anchor ?? '') ?? -1], w = t.term.replace(/\s*[([].*$/, '').replace(/ X.*$/, '').toLowerCase(), from = p ? c.findIndex((b, i) => i >= p.from && i < p.to && (b.t === 'h' || b.t === 'table') && b.id === t.anchor) : -1;
+  if (from < 0) return t.anchor;
+  const says = (b: CodexBlock): boolean => blockText(b).toLowerCase().includes(w), head = c[from], level = head.t === 'h' ? head.l : 9;
+  for (let i = from; i < p.to; i++) if (says(c[i])) return t.anchor;
+  let to = from + 1;
+  while (to < c.length && !(c[to].t === 'h' && (c[to] as { l: number }).l <= level)) to++;
+  const own = c.slice(from, to), bold = (b: CodexBlock): boolean => b.t !== 'h' && b.t !== 'hr' && says(b) && JSON.stringify(b).toLowerCase().includes(`**${w}`);
+  for (const l of rulesOf(own).values()) for (const x of l) if (x && key(x.name) === w) return x.id;
+  const h = own.find((b) => b.t === 'h' && says(b)) ?? c.slice(pages[0].from).find((b) => b.t === 'h' && headParts(b.x).title.toLowerCase().startsWith(w));
+  if (h) return (h as { id: string }).id;
+  return anchorAt((own.find(bold) ?? c.slice(pages[0].from).find(bold))?.n) ?? t.anchor;
+}
+
 /** Where a word stands: the head of its column, and the name of its table, list, or section. */
 export interface Around { col?: string; head?: string; /** Its cell names what the line is about. */ own?: boolean; /** The entry whose own words these are. */ name?: string }
 /** Words with more than one meaning: which one, by the sentence and the place. The first that fits is meant. */
@@ -189,7 +206,9 @@ export function findTerm(text: string, sentence = '', at: Around = {}): Term | u
     const put = (k: string, t: Term): void => { const x = key(k); if (x && !terms!.has(x)) terms!.set(x, t); };
     for (const t of glossary.terms) {
       if (!t.def) continue;
-      const own: Term = t.anchor === glossaryAt && t.line ? { ...t, anchor: `term-${t.line}` } : t;
+      let place: string | undefined, sought = false;
+      // The place is looked for when the term is first shown, since looking for all of them at once would hold up a phone.
+      const own: Term = t.anchor === glossaryAt && t.line ? { ...t, anchor: `term-${t.line}` } : { ...t, get anchor() { if (!sought) { sought = true; place = explained(t); } return place; } };
       put(t.term, own);
       const short = /\(([A-Z][A-Za-z]{1,3})\)$/.exec(t.term);
       if (short) put(short[1], own);
@@ -237,6 +256,8 @@ export function findName(text: string, sentence = '', at: Around = {}): Term | u
     // What one Monster fights with is no entry for others, and the short profiles of Learn to Play and Basic Mode stand behind the Bestiary's.
     for (const k of NAMED) for (const [id, x] of byId) if (x.kind === k && !(k !== 'monster' && k !== 'summon' && /^(mon|hero)\./.test(id)) && !/^mon\.(basic|learn)\./.test(id)) { const n = key(x.e.name ?? ''); ids.set(n, [...(ids.get(n) ?? []), id]); }
     for (const [id, x] of byId) if (id.startsWith('clock.')) ids.set(`${key(x.e.name)} clock`, [id]);
+    // What a town offers, a trinket, an injury, and the one rule of Section 10 that others send to by its name.
+    for (const [id, x] of byId) if (/^(town|trinket|inj)\.|^rule\.10\.monsters-placed-after-setup$/.test(id)) { const n = key(x.e.name ?? ''); if (n && !ids.has(n)) ids.set(n, [id]); }
     owned = { of: db.value, ids };
   }
   const l = owned.ids.get(k) ?? (k.endsWith('s') ? owned.ids.get(k.slice(0, -1)) : undefined) ?? (/\bPressure Clock\b/.test(sentence) ? owned.ids.get(`${k} clock`) : undefined);

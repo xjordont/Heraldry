@@ -332,7 +332,7 @@ export function detach(g: G, u: Unit, f: (r: RuleInst) => boolean, why = 'ends')
   const old = u.form && !u.rules.some((r) => r.id === u.form!.id) ? u.form : undefined;
   if (old) { Object.assign(u, old.was); delete u.form; u.used['act:unform'] = 1; touch(g.s); detach(g, u, (r) => old.also.includes(r.id), why); }
   if ((size || old) && sizeNow(g.s, u) !== u.sz) g.then('resize', { u: u.id });
-  if (air && u.at === 'in') g.then('ground', { cells: [u.sq] });
+  if (air && u.at === 'in') g.then('ground', { cells: [u.sq], air: 1 });
   if (n) clampPools(g, u);
   return n;
 }

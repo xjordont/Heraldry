@@ -2,15 +2,14 @@
 import { computed, effect, signal } from '@preact/signals';
 import type { VNode } from 'preact';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { codex, db, missing } from './book.ts';
+import { book, codex, db, missing } from './book.ts';
 import { Blocks } from './blocks.tsx';
 import { Page } from './app.tsx';
 import { Arms, Brush, Btn, cx, Num, Sheet } from './kit.tsx';
 import { figures, figuresWanted } from './figures.tsx';
-import { blockText, holds, indexing, leadAt, paginate, partsOf, search, type Hit, type Page as BookPage, type Row } from './pages.ts';
+import { blockText, holds, indexing, leadAt, partsOf, search, type Hit, type Page as BookPage, type Row } from './pages.ts';
 import { go, place, reading, route, turn, type Place } from './route.ts';
 
-const book = computed(() => paginate(codex.value));
 // The pages are counted while the title screen stands, so that opening the Codex does not wait for it.
 effect(() => { if (codex.value.length) setTimeout(() => book.peek(), 300); });
 /** Built when the Codex is first opened, in slices of a few milliseconds, since it reads the whole book. A search that comes sooner waits for it. */
@@ -57,14 +56,15 @@ const Marked = ({ h }: { h: Hit }) => {
   for (const [a, b] of h.marks) { if (a < at) continue; out.push(h.snip.slice(at, a), <mark key={a}>{h.snip.slice(a, b)}</mark>); at = b; }
   return <>{out}{h.snip.slice(at)}</>;
 };
-function Search({ onPick }: { onPick?: () => void }) {
+function Search() {
   const ref = useRef<HTMLInputElement>(null), q = query.value.trim(), list = hits.value;
   useEffect(() => {
     const key = (e: KeyboardEvent): void => { if (e.key === '/' && !(e.target as HTMLElement).closest('input, textarea')) { e.preventDefault(); ref.current?.focus(); ref.current?.select(); } };
     addEventListener('keydown', key);
     return () => removeEventListener('keydown', key);
   }, []);
-  const pick = (h: Hit): void => { onPick?.(); query.value = ''; if (route.value.name === 'codex' && route.value.arg) turn(h.anchor); else go('codex', h.anchor); };
+  // A step of its own, as a link is: Back returns to the line that was being read. It closes the sheet that this may stand in.
+  const pick = (h: Hit): void => { query.value = ''; go('codex', h.anchor); };
   return (
     <div class="search" role="search">
       <label><span class="sr">Search the rulebook</span><input ref={ref} type="search" placeholder="Search the rulebook" value={query.value} autocomplete="off" autocapitalize="off" spellcheck={false} enterkeyhint="search" onInput={(e) => { query.value = e.currentTarget.value; }} onKeyDown={(e) => { if (e.key === 'Enter' && q.length > 1) { asked.value = query.value; const top = hits.value[0]; if (top) { e.preventDefault(); pick(top); } } else if (e.key === 'Escape') query.value = ''; else if (e.key === 'ArrowDown') { e.preventDefault(); document.querySelector<HTMLElement>('.hits button')?.focus(); } }} /></label>
@@ -80,15 +80,14 @@ function Search({ onPick }: { onPick?: () => void }) {
     </div>
   );
 }
-function Contents({ at, onPick }: { at?: BookPage; onPick?: () => void }) {
+function Contents({ at }: { at?: BookPage }) {
   const { chapters, pages } = book.value, now = open.value >= 0 ? open.value : at?.ch ?? -1;
-  const to = (id: string): void => { onPick?.(); if (route.value.arg) turn(id); else go('codex', id); };
   return (
     <nav class="contents" aria-label="Contents">
       <ol>{chapters.map((c, i) => (
         <li key={c.id}>
           <button type="button" class="toc" aria-expanded={now === i} onClick={() => { open.value = now === i ? 999 : i; }}><Arms n={c.arms} /><b>{c.title}</b><i aria-hidden="true" /><span>{c.num}</span></button>
-          {now === i && <ol>{pages.filter((p) => p.ch === i).map((p) => { const inside = p.l > 3; if (inside && at?.in !== p.in && at?.id !== p.in) return null; return <li key={p.id} class={`l${p.l}`}><button type="button" aria-current={at?.id === p.id ? 'page' : undefined} onClick={() => to(p.id)}><span>{p.l === 2 ? 'Opening' : p.num}</span>{p.l === 2 ? c.label : p.title}</button></li>; })}</ol>}
+          {now === i && <ol>{pages.filter((p) => p.ch === i).map((p) => { const inside = p.l > 3; if (inside && at?.in !== p.in && at?.id !== p.in) return null; return <li key={p.id} class={`l${p.l}`}><button type="button" aria-current={at?.id === p.id ? 'page' : undefined} onClick={() => go('codex', p.id)}><span>{p.l === 2 ? 'Opening' : p.num}</span>{p.l === 2 ? c.label : p.title}</button></li>; })}</ol>}
         </li>
       ))}</ol>
     </nav>
@@ -145,7 +144,10 @@ export function Codex({ arg }: { arg: string }) {
   // Back returns to the line that was being read. Every other way in leads to the place that it names.
   const step = route.value, back = place(), aim = back ? back.id : arg;
   const n = Math.min(parts.length, grown.id === p?.id ? grown.n : 1), goal = useMemo(() => (p && aim && aim !== p.id ? parts.findIndex((l) => holds(l, aim)) : -1), [parts, aim]), waits = goal >= n;
-  useEffect(() => { const here = (): Place | undefined => (ref.current ? standing(ref.current, at) : undefined); reading.place = here; return () => { if (reading.place === here) reading.place = null; }; }, [at]);
+  // Nobody stands anywhere yet on a page that waits for the part it should show.
+  const early = useRef(waits);
+  early.current = waits;
+  useEffect(() => { const here = (): Place | undefined => (ref.current && !early.current ? standing(ref.current, at) : undefined); reading.place = here; return () => { if (reading.place === here) reading.place = null; }; }, [at]);
   useEffect(() => { if (!p || n >= parts.length) return undefined; const t = setTimeout(() => grow({ id: p.id, n: n + 1 })); return () => clearTimeout(t); }, [p, n]);
   useLayoutEffect(() => {
     const box = ref.current;
@@ -187,7 +189,7 @@ export function Codex({ arg }: { arg: string }) {
         <aside class="codex-side"><Search /><Contents at={p} /></aside>
         <main ref={ref} class="codex-text" tabIndex={-1} key={p.id}>
           <article class={cx('text', long && 'long')} aria-busy={n < parts.length ? 'true' : undefined} style={{ visibility: waits ? 'hidden' : undefined }}>
-            {up && <button type="button" class="up" onClick={() => turn(up.id)}><Num n={up.num ?? ''} /> {up.title}</button>}
+            {up && <button type="button" class="up" onClick={() => go('codex', up.id)}><Num n={up.num ?? ''} /> {up.title}</button>}
             {drawn.slice(0, n)}
             {kids.length > 0 && n >= parts.length && <ol class="kids">{kids.map((k) => <li key={k.id} class={`l${k.l}`}><button type="button" class="toc" onClick={() => go('codex', k.id)}><b>{k.title}</b><i aria-hidden="true" /><span>{k.tag ?? ''}</span></button></li>)}</ol>}
           </article>
@@ -196,9 +198,9 @@ export function Codex({ arg }: { arg: string }) {
             {next && <button type="button" onClick={() => turn(next.id)}><small>Next</small>{next.title}</button>}
           </footer>
         </main>
-        <nav class="thumbs" aria-label="Chapters">{chapters.map((x, k) => <button key={x.id} type="button" aria-current={k === p.ch ? 'true' : undefined} aria-label={`${x.label}: ${x.title}`} onClick={() => turn(x.id)}><span>{x.tab}</span></button>)}</nav>
+        <nav class="thumbs" aria-label="Chapters">{chapters.map((x, k) => <button key={x.id} type="button" aria-current={k === p.ch ? 'true' : undefined} aria-label={`${x.label}: ${x.title}`} onClick={() => go('codex', x.id)}><span>{x.tab}</span></button>)}</nav>
       </div>
-      {contents.value && <Sheet title="Contents" cls="tall" onClose={() => { contents.value = false; }}><Search onPick={() => { contents.value = false; }} /><Contents at={p} onPick={() => { contents.value = false; }} /></Sheet>}
+      {contents.value && <Sheet title="Contents" cls="tall" onClose={() => { contents.value = false; }}><Search /><Contents at={p} /></Sheet>}
     </Page>
   );
 }

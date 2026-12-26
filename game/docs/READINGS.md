@@ -1120,3 +1120,29 @@
 | D-1114 | No manuscript line (default Luck order) |  | Under the default order, Luck is not offered for a failed Dodge against a trivial or harmless effect, or for a Knocked Out Hero whom it cannot hurt. |
 | D-1115 | Task: set up through the hidden hook |  | The hook cannot set a state, and hook.ts was not mine to change. The hook starts the battle, the test replaces that battle's save with the crowded state, and the page reloads and opens it by the game's own route. |
 | D-1116 | tests/unit/rival.test.ts, 'decides the same when the seed...' |  | I changed which tokens this test shuffles, so please review it. It also shuffled tokens that `viewFor` shows to everybody (a `secret` without `known`), which changes public facts. It now shuffles only tokens hidden from that side. The assertions are unchanged. |
+| D-1117 | 7698, 529 |  | A Monster still prefers an equally short way round a thing whose Check it passes, because the thing still answers it. The audited tests expect this. |
+| D-1118 | 11555 |  | The falling ceiling requires a Terrain Check, whether or not a Hero marked the area. The forewarning's SPI Check is none. |
+| D-1119 | 12984, 11479, 11738 |  | The Crystal Node's cave-in, the echoing chasm, and the dune are placed things, so a Monster passes. |
+| D-1120 | 11434, 11702, 11874, 12663, 12909, 13113 |  | No placed thing causes these Checks, so they are not Terrain Checks. A Monster fails an aftershock. |
+| D-1121 | 12410 |  | The Sacred Grove tests whoever enters, so a failed Jump stops before it (R-331). A flight that lands in it is tested at the first step on its ground, as an existing audit test expects. |
+| D-1122 | 12532, 11521 |  | An Unstable Floor is a hazard for a failed Jump, because that movement would end there. The guano platform is one while somebody else stands on it. |
+| D-1123 | 11292, 11500, 11690, 11738, 11751, 13653 |  | What answers only at a moment of the round or the end of an activation is no hazard for a failed Jump: R-331 speaks of whoever enters. |
+| D-1124 | 13520 |  | Slippery Terrain keeps its own core rule and is not treated as a placed hazard. |
+| D-1125 | 11207, 11289 |  | The Snare and the roots are hazards of a placed thing, so their Checks are Terrain Checks (529, R-333). |
+| D-1126 | 11497 |  | The Cryptstrangler's pull is a combatant's ability, so it is no Terrain Check (R-333). Its present kind, Interact Check, is left as it was. |
+| D-1127 | 11866, 2257 |  | The Check against the explosion is a Check against poison, so Dwarven Resilience gives Advantage. The old kind, Interact Check, had suppressed that. |
+| D-1128 | 11531 |  | Whoever comes down beside the Lodestone by a landing or a fall has become adjacent, and is held then. |
+| D-1129 | 913, 915 (R-334) |  | Ice stays a hazard for a jumper who has already made this activation's DEX Check, because falling Prone there would still Slide them. It is no hazard to whoever ignores it. |
+| D-1130 | 12289, 529 (R-333) |  | Cutting free is an Interact Check for everybody except a Monster, who passes without a roll because placed ground requires it. |
+| D-1131 | 1321, 13012 |  | Somebody is down in a pit when everything under their footprint is pit, or a wall risen in it, and they are on its floor or below the rim. Whoever is above a pit, or partly on its rim, is not. |
+| D-1132 | 13052 |  | Nobody is ever down in a pit whose own rule takes whoever falls in, such as the Chasm. Whoever is over it is in the air: a hoverer stays up, and anyone else falls. |
+| D-1133 | 5241, 5300 |  | A Sorcery always takes effect. Its Casting Check decides only the Blood Price, and a natural 1 adds Sorcerous Backlash, so the preview shows no chance to cast it. |
+| D-1134 | 5277 |  | Monsters fail the Check of a Power without a roll unless they are Immune, so the preview says so in words instead of showing 100%. |
+| D-1135 | 17667 to 17671 |  | A preview says only that a face-down token may be a Trap, unless this party has already inspected it. It gives no odds. |
+| D-1136 | 17679 |  | After setup, a Monster Entry marker matters only in the horde variants, so it is drawn only there. |
+| D-1137 | 11706 |  | The 'Tomb Entrance archway' is an entrance that can be walked through: an open doorway, or the gap (at most 4" between the walls) of a ruin or tomb. On a map with neither, the plate goes on open ground (D-820, revised). |
+| D-1138 | 11.5.1 (The allied party fields 1-4 Heroes) |  | A solo campaign may send fewer Heroes than it began with, for each adventure anew. The unattended party uses this. It is legal, but it means that its campaigns are mostly played with one or two Heroes, and not with the three that the book suggests for one player. |
+| D-1139 | 11.5.4 (Eligibility: five Components and APL 9-10) |  | The unattended party waits until everybody who goes is Level 10. That is a choice of the player, not a rule. |
+| D-1140 | 15875 (no round limit in the Finale) |  | The player treats a Finale without a limit as if 12 rounds were always left, and never withdraws, because leaving is a defeat. |
+| D-1141 | 14126, 14794 (R-340) |  | The inert Cursed Colossus is terrain, and no Resting Monster Group. The Swarm clock never chooses it, nothing but its own rule wakes it, and it does not count among the Groups. It therefore does not hold off the loss at the end of Round 8, in line with D-1022 (none is Resting). This is the stricter reading for the party. Once animated, its Group is an ordinary Awake Group. Marked for review. |
+| D-1142 | 7612, 8405, 9519, 15883 (R-341) |  | A Monster cannot choose a scenario object with HP, or an inert Monster, as a target. With only an object there, the step is not valid. An Area of Effect aimed at enemies still damages objects in it, and players may attack them as before. Marked for review. |

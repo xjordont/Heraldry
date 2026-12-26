@@ -82,7 +82,7 @@ export function blockText(b: CodexBlock): string {
 
 /** Names that a row answers to. 'head': it is an entry. 'def': the glossary explains it. 'rule': the line that gives a Talent or a Special Ability its rules. 'label': bold words that open a line. 'row': a line of a table. */
 type NameKind = 'head' | 'def' | 'rule' | 'label' | 'row';
-export interface Row { page: number; block: number; /** Which line of a list, when each has a place of its own. */ item?: number; head: boolean; text: string; low: string; /** Number of its section. */ num?: string; /** Each name as its words, in the singular. */ names?: { k: NameKind; w: string[]; /** An abbreviation. */ short?: boolean; /** Without its article: 'Greenmark'. */ less?: boolean; /** As the book has it, in small letters. */ plain?: string; /** A line of a price list, which is where a weapon, a suit of armour, or a tool is defined. */ good?: boolean }[] }
+export interface Row { /** A paragraph in italics, which tells a tale and gives no rule. */ told?: boolean; page: number; block: number; /** Which line of a list, when each has a place of its own. */ item?: number; head: boolean; text: string; low: string; /** Number of its section. */ num?: string; /** Each name as its words, in the singular. */ names?: { k: NameKind; w: string[]; /** An abbreviation. */ short?: boolean; /** Without its article: 'Greenmark'. */ less?: boolean; /** One of several with numbers: 'Round 1'. */ nth?: boolean; /** As the book has it, in small letters. */ plain?: string; /** A line of a price list, which is where a weapon, a suit of armour, or a tool is defined. */ good?: boolean }[] }
 export interface Hit { page: number; block: number; anchor: string; /** The nearest heading, and the page that it is on when that is another. */ title: string; where?: string; /** Words around the match, and where the match stands in them. */ snip: string; marks: [from: number, to: number][]; score: number; /** What was searched for, when the book does not have the words as they were typed. */ as?: string }
 
 /** One of several: 'wolves' to 'wolf', and 'ogres' to 'ogre'. */
@@ -98,8 +98,8 @@ export function single(w: string): string {
 const WORD = /[a-z0-9]+(?:['-][a-z0-9]+)*/g, wordsOf = (s: string): string[] => s.toLowerCase().match(WORD) ?? [];
 /** A name, and the names in its brackets or behind them: 'Line of Sight (LOS)' is both. */
 function named(k: NameKind, x: string): NonNullable<Row['names']> {
-  const s = x.replace(/\s*\[[^\]]*\]/g, '').replace(/\s*[X\d]+(?:[-\u2013][Y\d]+)?"?$/, (m, at: number) => (at > 0 ? '' : m)).trim(), m = /^(.*?)\s*\(([^)]*)\)$/.exec(s), out: NonNullable<Row['names']> = [];
-  const add = (n: string, short?: boolean): void => { const w = wordsOf(n).map(single); if (!w.length) return; out.push({ k, w, plain: n.trim().toLowerCase(), ...(short ? { short } : {}) }); if (k === 'head' && w[0] === 'the' && w.length > 1) out.push({ k, w: w.slice(1), less: true }); };
+  const s = x.replace(/\s*\[[^\]]*\]/g, '').replace(/\s*[X\d]+(?:[-\u2013][Y\d]+)?"?$/, (m, at: number) => (at > 0 ? '' : m)).trim(), m = /^(.*?)\s*\(([^)]*)\)$/.exec(s), out: NonNullable<Row['names']> = [], one = k === 'head' && /[A-Za-z] \d+$/.test(x.trim());
+  const add = (n: string, short?: boolean): void => { const w = wordsOf(n).map(single); if (!w.length) return; out.push({ k, w, plain: n.trim().toLowerCase(), ...(short ? { short } : {}), ...(one ? { nth: true } : {}) }); if (k === 'head' && w[0] === 'the' && w.length > 1) out.push({ k, w: w.slice(1), less: true }); };
   // 'Ethereal / Etherealness' answers to both.
   for (const x of (m ? m[1] : s).split(' / ')) add(x);
   if (m && /^[A-Z][A-Za-z]{1,3}$/.test(m[2])) add(m[2], true);
@@ -161,7 +161,8 @@ export const holds = (list: readonly CodexBlock[], id: string): boolean => list.
 const vocab = new WeakMap<Row[], Map<string, number>>();
 /** What readers look for under another word than the one that the book gives to its entry. */
 const CALLED: Record<string, string[]> = { teleportation: ['teleport', 'teleporting'], immune: ['immunity'], vulnerable: ['vulnerability'], invisible: ['invisibility'], falling: ['fall', 'fall damage', 'falling damage'], 'treasure rolls': ['treasure chest'],
-  'knocked out': ['knock out'], 'hero classes': ['class'], 'melee weapons': ['weapon'], 'adventure preparation sequence': ['setup', 'set up'], 'casting powers': ['spellcasting'] };
+  'knocked out': ['knock out'], 'hero classes': ['class'], 'melee weapons': ['weapon'], 'adventure preparation sequence': ['setup', 'set up'], 'casting powers': ['spellcasting', 'cast power'], 'hero activations': ['turn'], hp: ['health', 'hit points'], 'initiative phase': ['tie'], 'overview of a round': ['phase'],
+  'buy and sell goods': ['sell', 'selling', 'sale', 'buy', 'buying', 'purchase', 'shop', 'shopping', 'trade', 'trading'] };
 /** One row for each block that a page shows, and for each line of a table. It stops for breath every few blocks, so that a page can build it between two frames. */
 export function* indexing(c: readonly CodexBlock[], pages: Page[]): Generator<undefined, Row[]> {
   const rows: Row[] = [], count = new Map<string, number>(), labels = new Map<string, number>();
@@ -169,7 +170,7 @@ export function* indexing(c: readonly CodexBlock[], pages: Page[]): Generator<un
     if (!text) return;
     let low = text.toLowerCase();
     // The other words stand behind the text, where the search finds them, and no reader sees them.
-    for (const n of x.names ?? []) if (n.k === 'head' || n.k === 'def') for (const o of CALLED[n.plain ?? ''] ?? []) { low += ` ${o}`; (x.names = [...x.names!]).push({ k: n.k, w: wordsOf(o).map(single) }); }
+    for (const n of x.names ?? []) if (n.k !== 'row') for (const o of CALLED[n.plain ?? ''] ?? []) { low += ` ${o}`; (x.names = [...x.names!]).push({ k: n.k === 'label' ? 'rule' : n.k, w: wordsOf(o).map(single) }); }
     rows.push({ page, block, head: false, text, low, ...x });
     for (const w of low.match(WORD) ?? []) count.set(w, (count.get(w) ?? 0) + 1);
   };
@@ -186,7 +187,7 @@ export function* indexing(c: readonly CodexBlock[], pages: Page[]): Generator<un
       if (b.t !== 'table') {
         // What a class can do stands under its name, one line for each: 'Practised Vanishing: ...'.
         const opens = b.t === 'ul' || b.t === 'ol' ? b.i.map((x) => (typeof x === 'string' ? x : x.x)) : b.t === 'p' ? b.x.split('\n') : [], k = terms.has(b) ? 'def' : b.t === 'p' && classes ? 'rule' : 'label';
-        put(page, i, blockText(b), { names: opens.flatMap((x) => { const m = OPENS.exec(x); return m ? named(k, m[1]) : []; }) });
+        put(page, i, blockText(b), { ...(b.t === 'p' && allItalic(b.x) !== null ? { told: true } : {}), names: opens.flatMap((x) => { const m = OPENS.exec(x); return m ? named(k, m[1]) : []; }) });
         continue;
       }
       put(page, i, plain(b.h.join(' ')));
@@ -239,8 +240,8 @@ function likely(w: string, k: string): boolean {
   return w.length > 3 && beside(w[i], k[i]);
 }
 /** Words that readers bring from other games. They are spelled as they should be, so the search says that the book does not have them, and offers no other. */
-const OTHERS = new Set(('beholder castle cavalry centaur crouch dash deaf deck disease druidess feint grapple grenade gunpowder horse incapacitated kneel lunge mana mimic monk mount mounted necromancer paralyzed pegasus persuasion pistol respawn restrained '
-  + 'rider saddle shotgun shove sneak sprint stamina stealth taunt token unconscious unicorn warlock').split(' '));
+const OTHERS = new Set(('beholder castle cavalry centaur charm charmed crouch dash deaf deck disease druidess feint grapple grenade gunpowder horse incapacitated kneel lunge mana mimic monk mount mounted necromancer paralyzed pegasus persuasion pistol respawn restrained '
+  + 'rider saddle shotgun shove sneak sprint stamina stealth taunt token unconscious unicorn vampire warlock').split(' '));
 /** The words of the book that a mistyped word is nearest to. While it is being typed, it may be the beginning of one. */
 function nearest(w: string, count: Map<string, number>): string[] {
   if (w.length < 3 || !/^[a-z'-]+$/.test(w) || OTHERS.has(w) || OTHERS.has(single(w))) return [];
@@ -254,8 +255,12 @@ function nearest(w: string, count: Map<string, number>): string[] {
   return top(found);
 }
 /** Names that readers bring from other games, and the book's own. */
-const ALSO: Record<string, string> = { 'opportunity attack': 'reflex attack', 'attack of opportunity': 'reflex attack', 'saving throw': 'check' };
+const ALSO: Record<string, string> = { 'opportunity attack': 'reflex attack', 'attack of opportunity': 'reflex attack', 'saving throw': 'check', 'end of the round': 'end of round', 'campaign turn': 'campaign cycle' };
 const wordStart = (s: string, i: number): boolean => i === 0 || !/[a-z0-9]/.test(s[i - 1]);
+/** Does a word stand at the end of a longer one that is made of two? 'Staff' does in 'quarterstaff', and 'rations' does not in 'durations'. */
+const joined = (s: string, i: number): boolean => /[a-z]{3}$/.test(s.slice(Math.max(0, i - 3), i));
+/** What may follow a word that is still the same word: 'burns', 'burning', 'cursed', 'stunned', and 'equipment', but not 'fleet' or 'tier'. */
+const family = (w: string, tail: string): boolean => /^(?:e?s|e?d|e?n|ing|ers?|ments?|ness)?$/.test(tail) || (tail[0] === w[w.length - 1] && /^.(?:ed|ing)$/.test(tail)), tail = (s: string, i: number): string => /^[a-z0-9]*/.exec(s.slice(i, i + 24))![0];
 const EXACT: Record<NameKind, number> = { head: 120, def: 112, rule: 104, label: 62, row: 84 }, ABBR = 126;
 
 export function search(c: readonly CodexBlock[], pages: Page[], rows: Row[], query: string, max = 40): Hit[] {
@@ -264,7 +269,7 @@ export function search(c: readonly CodexBlock[], pages: Page[], rows: Row[], que
   if (at && (at[1] || at[2].length > 1)) return find(c, pages, rows, [[at[2]]], at[2], max);
   const count = vocab.get(rows) ?? new Map<string, number>(), all = [...count.keys()];
   // 'Knocked-out' is two words, since the book joins no such word.
-  const words = typed.split(' ').flatMap((w) => (w.includes('-') && !all.some((k) => k.startsWith(w) || k === single(w)) ? w.split('-') : [w])).filter(Boolean);
+  const words = typed.split(' ').flatMap((w) => (w.includes('-') && !all.some((k) => k.startsWith(w) || k === single(w)) ? w.split('-') : [w])).filter((w, _, l) => w && !(l.length > 2 && /^an?$/.test(w)));
   if (!words.length || words.join('').length < 2) return [];
   const same = ALSO[words.map(single).join(' ')];
   if (same) return tell(find(c, pages, rows, same.split(' ').map((w) => [w]), null, max), same);
@@ -276,10 +281,18 @@ export function search(c: readonly CodexBlock[], pages: Page[], rows: Row[], que
     // 'Ancestry' has its rules under 'Ancestries'.
     if (/[^aeiou]y$/.test(w) && count.has(`${w.slice(0, -1)}ies`)) out.push(`${w.slice(0, -1)}ies`);
     if (!known) for (const v of [w.replace(/or/, 'our'), w.replace(/er(s?)$/, 're$1'), w.replace(/ense/, 'ence'), w.replace(/ay/, 'ey'), w.replace(/l(ed|ing)$/, 'll$1')]) if (v !== w && (count.has(v) || count.has(single(v)))) out.push(v, single(v));
-    if (out.length === 1 && !known && (guess || !all.some((k) => k.includes(w)))) { const l = nearest(w, count); if (l.length) { guessed = true; return [...new Set(l.flatMap((x) => [x, single(x)]))]; } }
+    if (out.length === 1 && !known && (guess || !all.some((k) => { const i = k.indexOf(w); return i === 0 || (i > 0 && (wordStart(k, i) || joined(k, i))); }))) { const l = nearest(w, count); if (l.length) { guessed = true; return [...new Set(l.flatMap((x) => [x, single(x)]))]; } }
     return out;
   };
   let ways = words.map((w) => read(w, false)), hits = find(c, pages, rows, ways, null, max);
+  // 'Great axe' is one word in the book. 'Thorn Lash' is a name as it was typed, and comes before the 'Thornlash' of another entry.
+  const exact = !guessed && hits.length > 0 && isName(rows, ways) ? hits.slice(0, 1) : [];
+  for (let i = 1; i < words.length; i++) {
+    const w = words[i - 1] + words[i], one = count.has(w) ? w : single(w);
+    if (!count.has(one)) continue;
+    const l = find(c, pages, rows, [...ways.slice(0, i - 1), [one], ...ways.slice(i + 1)], null, max), has = new Set(l.map((h) => h.anchor));
+    if (l.length) return [...exact, ...l.filter((h) => h.anchor !== exact[0]?.anchor), ...(guessed ? [] : hits.slice(exact.length).filter((h) => !has.has(h.anchor)))].slice(0, max);
+  }
   if (!hits.length && !guessed) { ways = words.map((w) => read(w, true)); if (guessed) hits = find(c, pages, rows, ways, null, max); }
   if (!guessed) return hits;
   const meant = ways.map((w) => w[0]).join(' '), known = ALSO[ways.map((w) => single(w[0])).join(' ')];
@@ -287,14 +300,19 @@ export function search(c: readonly CodexBlock[], pages: Page[], rows: Row[], que
 }
 const tell = (hits: Hit[], as: string): Hit[] => { if (hits[0]) hits[0].as = as; return hits; };
 
+/** Does an entry, or a line of a table, have these words as its whole name? */
+const isName = (rows: Row[], ways: string[][]): boolean => { const set = ways.map((w) => new Set([...w, ...w.map(single)])); return rows.some((r) => r.names?.some((n) => n.k !== 'label' && n.w.length === set.length && set.every((s, i) => s.has(n.w[i])))); };
+
 /** Every row that has each word in one of its ways, or the number of a section, best first. */
 function find(c: readonly CodexBlock[], pages: Page[], rows: Row[], ways: string[][], num: string | null, max: number): Hit[] {
   const phrases = num ? [num] : [...new Set([0, 1, 2, 3].map((n) => ways.map((w) => w[Math.min(n, w.length - 1)]).join(' ')))], set = ways.map((w) => new Set([...w, ...w.map(single)]));
   // A number that is no part of another: 6.2 is not in 2.6.2, in 16.2, or in 6.25.
   const whole = num ? new RegExp(`(?<![\\w.])${num.replace(/\./g, '\\.')}(?![\\w]|\\.\\d)`) : null;
-  const best: { r: Row; score: number; ph: number; phrase: string; got: string[] }[] = [];
+  const known = vocab.get(rows), given = ways.map((w) => w.some((x) => known?.has(x)));
+  const best: { r: Row; score: number; ph: number; phrase: string; got: string[]; /** A heading of one word that lost because it only begins with what was typed. */ lost?: boolean }[] = [];
+  let answered = false;
   for (const r of rows) {
-    let score = 0, ph = -1, phrase = '';
+    let score = 0, ph = -1, phrase = '', lost = false;
     const got: string[] = [];
     if (whole) {
       if (r.num === num) score = 300;
@@ -302,12 +320,14 @@ function find(c: readonly CodexBlock[], pages: Page[], rows: Row[], ways: string
       if (r.low.includes(num!)) { ph = whole.exec(r.low)?.index ?? -1; phrase = num!; }
       if (ph >= 0) { got.push(num!); score += 8; } else if (!score) continue;
     } else {
-      let ok = true;
-      for (const w of ways) {
-        let i = -1, use = '';
+      let ok = true, other = false;
+      for (const [n, w] of ways.entries()) {
+        let i = -1, use = '', same = false;
         // Looks for the beginning of a word a few times, and not through a whole page of 'in'.
-        for (const v of w) { let k = r.low.indexOf(v); if (k < 0) continue; if (i < 0) { i = k; use = v; } for (let n = 0; k >= 0 && !wordStart(r.low, k); n++) k = n < 12 ? r.low.indexOf(v, k + 1) : -1; if (k >= 0) { i = k; use = v; score += 3; break; } }
+        for (const v of w) { let k = r.low.indexOf(v); if (k < 0) continue; if (i < 0 && joined(r.low, k)) { i = k; use = v; } for (let n = 0; k >= 0 && !wordStart(r.low, k); n++) k = n < 12 ? r.low.indexOf(v, k + 1) : -1; if (k >= 0) { i = k; use = v; score += 3; for (let n = 0; k >= 0 && !same && n < 12; n++) { same = wordStart(r.low, k) && family(v, tail(r.low, k + v.length)); k = r.low.indexOf(v, k + 1); } break; } }
         if (i < 0) { ok = false; break; }
+        // It is a word of the book, and this row has only another one that it is a part of.
+        if (given[n] && !same && use.length > 2) other = true;
         got.push(use);
       }
       if (!ok) continue;
@@ -319,18 +339,24 @@ function find(c: readonly CodexBlock[], pages: Page[], rows: Row[], ways: string
       let name = 0;
       for (const n of r.names ?? []) {
         if (n.w.length < set.length) continue;
+        // 'Burn' is Burning.
+        if ((n.k === 'head' || n.k === 'def') && !n.nth && n.w.length === set.length && set.every((s, i) => s.has(n.w[i]) || (i === set.length - 1 && [...s].some((x) => x.length > 3 && n.w[i].startsWith(x) && family(x, n.w[i].slice(x.length)))))) name = Math.max(name, 90);
         if (!set.every((s, i) => s.has(n.w[i]))) {
           // 'Hero Classes' and 'Dire Wolf' end in what they are. So do 'Light Crossbow' and 'Quarterstaff', in the list that prices them.
           const last = set.every((s, i) => { const w = n.w[n.w.length - set.length + i]; return s.has(w) || (n.good && i === 0 && [...s].some((x) => (x.length > 3 || x === 'axe' || x === 'bow') && w.endsWith(x))); });
           if (last) name = Math.max(name, n.good ? 90 : n.k === 'head' ? 12 : 0);
           continue;
         }
-        name = Math.max(name, n.w.length > set.length ? (n.k === 'row' ? 14 : 0) : n.short ? ABBR - (n.k === 'def' ? 0 : n.k === 'head' ? 2 : 40) : n.less ? 100 : EXACT[n.k]);
+        name = Math.max(name, n.w.length > set.length ? (n.k === 'row' ? 14 : 0) : n.nth ? 14 : n.short ? ABBR - (n.k === 'def' ? 0 : n.k === 'head' ? 2 : 40) : n.less ? 100 : EXACT[n.k]);
       }
-      score += name;
+      if (name > 62) answered = true;
+      lost = other && name < 90;
+      score += name - (lost ? 60 : 0) - (r.told ? 15 : 0);
     }
-    best.push({ r, score: score - Math.min(6, r.low.length / 400), ph, phrase, got });
+    best.push({ r, score: score - Math.min(6, r.low.length / 400), ph, phrase, got, lost: lost && r.head && !!r.names?.some((n) => n.w.length === 1 && n.w[0].startsWith(ways[0][0])) });
   }
+  // Two or three letters that name nothing are most likely the beginning of a name: 'arm' of Armour, and not of a Mangled Arm.
+  if (!whole && !answered && ways.length === 1 && ways[0][0].length < 4) for (const x of best) if (x.lost) x.score += 60;
   // A short beginning of a word is nearly everywhere. Only the best rows need an order.
   if (best.length > 1500) { const l = best.map((x) => x.score).sort((a, b) => b - a)[600], keep = best.filter((x) => x.score > l); if (keep.length > 200) best.splice(0, best.length, ...keep); }
   best.sort((a, b) => b.score - a.score || a.r.block - b.r.block);

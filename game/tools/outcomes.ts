@@ -42,6 +42,8 @@ const rich = (bot: string, lvl: number, coins: number): Hand => ({ bot, lvl, coi
 const STRONG: Hand[] = [rich('scripted', 5, 6000), rich('captain', 4, 40000), rich('scripted', 4, 20000), rich('scripted', 8, 6000), rich('captain', 8, 40000), rich('scripted', 2, 20000), rich('captain', 5, 40000), rich('scripted', 10, 40000), rich('scripted', 5, 40000), rich('scripted', 4, 40000)];
 /** How often a strong party tries. */
 const TRIES = 240;
+/** How often in all, with those who go from step to step, and who they are. A lone Hero wins scn.sun-drowned-2 about once in 1000 battles. */
+const SEEKS = 4000, SEEKERS = ['seeker', 'seeker 8/6', 'seeker 12/5', 'seeker 3/9'];
 const POOR: Hand[] = [{ bot: 'beginner', lvl: 1 }, { bot: 'random', lvl: 1 }];
 const LEVELS = [3, 5, 2, 7, 4, 1, 6, 8];
 const hash = (t: string): number => { let a = 0x811c9dc5; for (let i = 0; i < t.length; i++) a = Math.imul(a ^ t.charCodeAt(i), 0x01000193); return ((a >>> 0) % 0x3fffffff) + 1; };
@@ -94,7 +96,7 @@ export function next(c: Cell, all: readonly Row[], db: Db, plain = 2): Plan | nu
   }
   if (no.includes('plain')) return fill('plain', plainHand);
   if (c.mode === 'pvpve') return no.includes('win') ? (strong < 60 ? fill('strong', STRONG[strong % STRONG.length], POOR[0]) : null) : strong < 60 ? fill('strong', POOR[0], STRONG[strong % STRONG.length]) : null;
-  if (no.includes('win')) return strong < TRIES ? fill('strong', STRONG[strong % STRONG.length]) : STEPS[c.scenario] && strong < 2 * TRIES ? fill('strong', rich('seeker', [1, 5, 10, 3][strong % 4], 40000)) : null;
+  if (no.includes('win')) return strong < TRIES ? fill('strong', STRONG[strong % STRONG.length]) : STEPS[c.scenario] && strong < SEEKS ? fill('strong', rich(SEEKERS[strong % 4], 1 + (strong >> 2) % 10, 40000)) : null;
   return poor < 4 ? fill('poor', POOR[poor % 2]) : null;
 }
 /** The place of a cell among the 24 of one mode in its climate. */
@@ -141,10 +143,11 @@ const STEPS: Record<string, (s: State, u: Unit) => Obj[]> = {
     return !b ? s.objs.filter((o) => o.kind === 'locus' && !o.x?.found) : b.gone || s.scen.claimed ? [] : b.held < 0 ? [b] : b.held === u.id ? s.objs.filter((o) => o.key === 'altar') : [];
   },
 };
-/** It goes from step to step of the objective and fights only when nothing else is left to do. For a scenario without `STEPS` it is the scripted player. */
-export const seeker: Bot = (() => { const plain = player('scripted', 1); return (s, q, pick) => {
+/** It goes from step to step of the objective. With `near` it first fights whatever is Awake within so many inches, as the scripted player does, until the round `till` or until nothing but the way out is left. For a scenario without `STEPS` it is the scripted player. */
+export const seeker = (near = 0, till = 0): Bot => { const plain = player('scripted', 1); return (s, q, pick) => {
   const steps = STEPS[s.opts.scenario], u = s.units[q.u];
   if (!steps || q.domain !== 'act' || u.sq < 0 || u.hp <= 0) return plain(s, q, pick);
+  if (s.round < till && steps(s, u).length && s.units.some((x) => x.kind === 'monster' && x.at === 'in' && x.hp > 0 && s.groups[x.group - 1]?.awake && distHalf(s.map.w, x.sq, x.sz, u.sq, 1) <= 2 * near)) return plain(s, q, pick);
   const w = s.map.w, ok = (d: Decision): boolean => check(s, d) === null, bs = actions(s, u.id).filter((b) => !b.no), to = steps(s, u), site = to.length ? to.flatMap((o) => o.cells ?? [o.sq]) : EXITS.of(s, u)?.cells ?? [];
   for (const id of to.length ? ['stand'] : ['stand', 'leave']) { const b = bs.find((y) => y.id === id); if (!b) continue; const l = id === 'leave' ? targets(s, u.id, id, [], []).squares : [-1]; for (const z of l.slice(0, 6)) { const d = { n: q.n, act: declare(s, u.id, id, z < 0 ? [] : [{ sq: [z] }], []) }; if (ok(d)) return d; } }
   for (const b of bs) if (b.id.startsWith('interact:') && to.some((o) => o.id === Number(b.id.split(':')[1]))) { const d = { n: q.n, act: declare(s, u.id, b.id, []) }; if (ok(d)) return d; }
@@ -157,11 +160,11 @@ export const seeker: Bot = (() => { const plain = player('scripted', 1); return 
   // Beside it with too few AP: the next activation has them all.
   if (to.length && u.ap < 3 && site.some((z) => distHalf(w, z, 1, u.sq, 1) <= 2)) { const d: Decision = { n: q.n, act: { k: 'end' } }; if (ok(d)) return d; }
   return plain(s, q, pick);
-}; })();
+}; };
 /** The same player with more at stake: what a party without a rival fears (`QUEST`) is set for its own decisions alone. */
 const BOLD: Record<string, number> = { flee: 0, coin: 1.6, wound: 1, late: -3 };
 const bold = (b: Bot): Bot => (s, q, pick) => { const was = { ...QUEST }; Object.assign(QUEST, BOLD); try { return b(s, q, pick); } finally { Object.assign(QUEST, was); } };
-const bot = (h: Hand, seed: number, sec = ''): Bot => { const b = h.bot === 'deserter' ? deserter : h.bot === 'curious' ? curious(sec) : h.bot === 'seeker' ? seeker : player(h.bot, seed); return h.bold ? bold(b) : b; };
+const bot = (h: Hand, seed: number, sec = ''): Bot => { const b = h.bot === 'deserter' ? deserter : h.bot === 'curious' ? curious(sec) : h.bot.startsWith('seeker') ? seeker(...(h.bot.split(' ')[1] ?? '0/0').split('/').map(Number)) : player(h.bot, seed); return h.bold ? bold(b) : b; };
 
 /* ------------------------------------------------------------------ battles */
 

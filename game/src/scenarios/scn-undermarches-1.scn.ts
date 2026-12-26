@@ -34,7 +34,9 @@ const FALL: Op[] = [
   { op: 'if', if: '(self.hero || self.hireling) && (self.flies || self.climbs) && self.hp > 0', then: [{ op: 'may', who: 'self', label: 'Spend 1 AP to catch yourself on a Ledge', cost: { ap: 1 }, do: [{ op: 'set', key: 'caught', v: 1 }] }] },
   { op: 'if', if: 'self.monster && (self.flies || self.climbs)', then: [{ op: 'set', key: 'caught', v: 1 }] },
   { op: 'if', if: "n('caught') > 0", then: [
-    { op: 'place', who: 'self', where: "terrain($sq, 'ledge')" },
+    // 13014: a Ledge is one square wide, so that no Ledge holds a Large combatant. Whom no Ledge can hold goes to the nearest legal space beside the Chasm (R-338).
+    { op: 'place', who: 'self', where: "terrain($sq, 'ledge')", if: 'self.sz < 2' },
+    { op: 'place', who: 'self', where: "!terrain($sq, 'chasm')", if: "terrain(self, 'chasm')" },
     { op: 'cond', to: 'self', c: 'prone' },
     { op: 'endAct', who: 'self', if: 'self.monster && self.acting' },
   ], else: [
@@ -331,6 +333,7 @@ export default {
   },
   numbers: {
     [C2]: '6.5: farther than 6", on a grid that counts in half inches.',
+    [`${C2}.chasm-fall`]: '2: a Ledge is one square wide, so that it holds nobody of Size 2 or more (13014, R-338).',
     [`${STALKER}.target-priority`]: '2 and 1: ranks, the Map first.',
   },
 } satisfies ScenarioFile;
