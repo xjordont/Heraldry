@@ -34,3 +34,10 @@
 - The worker never opened the rules in WebKit (a worker of a page from disk may not read a Blob there), and `tools/smoke.ts` could not see it. `unpack` writes into the stream directly, and the smoke test now asks the worker to open the rules.
 - `src/game/rival.ts` seats the planner of `src/rival/`: four levels, six styles, and in some battles a second style, all from the plan's seed.
 - Tailpieces (the large pictures of the briefings) are packed at 768 pixels instead of 576: art 10.88 MB (the brief asks for 10.4, and allows 11), page 13.45 MB.
+
+## 2026-12-26, 02:50 UTC: sweep 2 is in, and what it left
+
+- Chapters 6 to 9: 1,476 of 1,480 abilities fired in random battles and 4 are explained (`node tools/fired.ts`). Full suite of 02:42: 16,035 tests, 13 failed. Seven of them are corrected since; three wait for the engine queue of the content wave, two for the rival's corrector, one for the table's.
+- Three batches of Secondary Objectives each had a helper `mark` and `done`, and the last one loaded spoke for all three. Renamed, and `init` now reports a second helper or rule of the same name.
+- The campaign bot plays whole campaigns, but 7 of 8 solo campaigns with real battles ended in four deaths after a median of 7 adventures. Before G7: find out whether the scripted players, the engine, or the scenarios cause it, and play `node tools/campaign.ts --mode both --name full2` once all 36 scenarios stand.
+- Waiting for an auditor who did not write them: every row that `node tools/coverage.ts --list tested` names, the two poison rows (4415, 4435) among them.
