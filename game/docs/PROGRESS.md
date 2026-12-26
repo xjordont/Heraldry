@@ -41,3 +41,9 @@
 - Three batches of Secondary Objectives each had a helper `mark` and `done`, and the last one loaded spoke for all three. Renamed, and `init` now reports a second helper or rule of the same name.
 - The campaign bot plays whole campaigns, but 7 of 8 solo campaigns with real battles ended in four deaths after a median of 7 adventures. Before G7: find out whether the scripted players, the engine, or the scenarios cause it, and play `node tools/campaign.ts --mode both --name full2` once all 36 scenarios stand.
 - Waiting for an auditor who did not write them: every row that `node tools/coverage.ts --list tested` names, the two poison rows (4415, 4435) among them.
+
+## 2026-12-26, 03:20 UTC: all content stands
+
+- The last 20 scenario batches landed: 0 entries unwritten, 3,689 of 3,764 audited. The 75 others are "tested": somebody corrected them last, and somebody else must sign.
+- Running: `wf_6c6f99c5-c28` (scratchpad `wf/sweep3.js`): those 75 rows in rounds until none is left, two needs of the scenario layer, and `tools/outcomes.ts` for gate 5. `wf_d318024d-819` (`g3.js`): the corrections of the table after round 4; its critic and playtester failed that round (Luck prompt odds, coarse pictures since packed larger), so a round 5 is needed.
+- The rival's corrector is done: Veteran beats Recruit 69%, Captain beats Veteran 72%, Warlord beats Captain 67% (100 to 108 pairs each; the brief asks for 400), and Warlord solves all 60 puzzles. Open for G6: the beginner wins 13% against Warlord (target under 10%), Coinhounds win 40%, and Recruit at size 1 wins 36% against the beginner.

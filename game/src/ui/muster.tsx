@@ -94,7 +94,7 @@ export function Skirmish() {
           <ul class="scenes">{own.map((a) => (
             <li key={a.id}><button type="button" onClick={() => prepare({ from: 'skirmish', scenario: a.id, mode: against.value })}>
               <Picture id={pictureOf(a)} alt="" />
-              <span><b>{a.name}</b>{a.intro && <Tag line>Intro</Tag>}<q>{a.flavour ? first(a.flavour, 2) : c === 'basic' ? '24 printed Heroes, a Strongbox, and three packs of Monsters who sleep until somebody comes too near.' : ''}</q><small>{a.rounds} rounds, {sizes(a)} Heroes in each party</small></span>
+              <span><b>{a.name}</b>{a.intro && <>{' '}<Tag line>Intro</Tag></>}<q>{a.flavour ? first(a.flavour, 2) : c === 'basic' ? '24 printed Heroes, a Strongbox, and three packs of Monsters who sleep until somebody comes too near.' : ''}</q><small>{a.rounds} rounds, {sizes(a)} Heroes in each party</small></span>
             </button></li>
           ))}</ul>
         </section>
