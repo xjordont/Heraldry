@@ -6,7 +6,7 @@ import type { CodexBlock } from '../data/gen.ts';
 import type { State, Uid, Unit } from '../engine/types.ts';
 import { artFor, artMeta } from './assets.ts';
 import { Blocks, PowerFields } from './blocks.tsx';
-import { anchorAt, codex, db, entry, flavourOf, nameOf, textOf, type Entry, type Kind } from './book.ts';
+import { codex, db, entry, flavourOf, nameOf, placeOf, textOf, type Entry, type Kind } from './book.ts';
 import { allItalic } from './inline.ts';
 import { Brush, Btn, Coins, cx, Face, inches, Label, Picture, Pips, Ruler, Sheet, StatBar, Tag } from './kit.tsx';
 import { OrdersEditor } from './orders-ui.tsx';
@@ -127,7 +127,7 @@ export function MonsterSheet({ u, s }: { u: Unit; s: State }) {
 export const shownEntry = signal<string | null>(null);
 export const show = (id: string | undefined): void => { if (id) shownEntry.value = id; };
 export function EntrySheet() {
-  const id = shownEntry.value, x = entry(id ?? undefined), at = x ? (x.e.anchor as string | undefined) ?? anchorAt(x.e.lines?.[0] ?? x.e.line) : undefined;
+  const id = shownEntry.value, x = entry(id ?? undefined), at = x ? placeOf(x.e) : undefined;
   if (!id) return null;
   const close = (): void => { shownEntry.value = null; };
   return <Sheet title={x?.e.name ?? 'Entry'} cls="card" bare onClose={close} foot={at ? <Btn onClick={() => { close(); openCodex(at); }}>Read it in the Codex</Btn> : undefined}><EntryBody id={id} /></Sheet>;

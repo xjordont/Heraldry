@@ -65,7 +65,7 @@ export default {
       lost: (j) => (j.lostObj('lens') ? 'The Star Lens is lost.' : ['or1', 'or2', 'or3'].every((k) => j.lostObj(k)) ? 'Every Bronze Orrery Fragment is lost.' : null),
       // 12538: after Round 8, and every Hero defeated, are the layer's own.
       ends: (j) => (j.anyFled() ? 'All surviving Heroes of a party have escaped.' : null),
-      // "The party that extracts the most": a party with a Hero who escaped first, and every Coin where nobody at all has escaped (12015, R-329).
+      // "The party that extracts the most": a party with a Hero who escaped first, and every Coin where nobody at all has escaped (12015, R-332).
       total: (j, side) => j.escapedWith(side, counted(j, side)),
       tie: (j, side) => j.worth(side, 'cv'),
       progress: (j) => [

@@ -118,7 +118,7 @@ describe('mon.ice-wyrm.terror-aura', () => {
   });
 });
 
-describe('who wins (12015, R-329)', () => {
+describe('who wins (12015, R-332)', () => {
   const board = (id: string): Scene => scene(id, { mode: 'pvpve', size: 2 }).clear(true) as Scene;
   const give = (t: Scene, side: Side, n: number, kind: Coin['kind']): void => { t.set((s) => { (s.parties[side]!.coins as unknown[]).push({ n, why: 'x', kind, banked: false }); }); };
   const last = (t: Scene, ...who: string[]): Scene => t.set((s) => { for (const x of who) s.units[t.id(x)].at = 'escaped'; s.round = t.j.def.rounds; }).round() as Scene;

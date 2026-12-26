@@ -395,6 +395,8 @@ export function inPit(g: Grid, sq: Sq, sz: SizeCode): boolean {
   for (const o of footprint(g.w, sz)) if (g.tags[sq + o] & TAG.pit) return true;
   return false;
 }
+/** Whether somebody at height `z` is down in a pit, and not above it or at its rim: the nearest legal space may then be on its floor. */
+export const sunk = (g: Grid, sq: Sq, sz: SizeCode, z: number): boolean => z < 0 && inPit(g, sq, sz);
 /** Whether a footprint may legally end at `sq`, as far as terrain goes: on the board, on one surface, and on nothing Impassable or Blocking (627, 1321). */
 export const fits = (g: Grid, sq: Sq, sz: SizeCode): boolean => stance(g, sq, sz) === 1 && !inPit(g, sq, sz);
 
@@ -1095,10 +1097,12 @@ export interface Fall {
 }
 /**
  * A fall from height `z` above `sq` (1413 to 1423). `sq` is the position beyond the edge, or the same square when the surface gave way. The first
- * surface directly below is used if the footprint fits there and nobody is in the way, and otherwise the nearest legal point below.
+ * surface directly below is used if the footprint fits there and nobody is in the way, and otherwise the nearest legal point below. Whoever is already
+ * as low as the ground under them, as a flight that ends above somebody on level ground, comes down beside it at the same height.
  */
 export function fallPlaces(g: Grid, o: Occ, sq: Sq, sz: SizeCode, z: number, u: Uid = -1): Fall {
-  const below = (c: Sq): boolean => level(g, c, sz) < z || inPit(g, c, sz);
+  const low = onBoard(g.w, g.h, sq, sz) && !inPit(g, sq, sz) && level(g, sq, sz) >= z ? z : z - 1;
+  const below = (c: Sq): boolean => level(g, c, sz) <= low || inPit(g, c, sz);
   const at = (places: Sq[]): Fall => { const f = places.length ? level(g, places[0], sz) : z; return { places, z: f, dist: z - f, loss: fallLoss(z - f) }; };
   if (onBoard(g.w, g.h, sq, sz) && below(sq) && canPlace(g, o, sq, sz, u, true)) return at([sq]);
   const near = nearestPlaces(g, o, sz, { sq, sz }, { u, pit: true, ok: below });

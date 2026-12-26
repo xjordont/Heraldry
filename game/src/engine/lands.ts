@@ -3,7 +3,7 @@ import { C } from './content.ts';
 import { defOps, take, type G } from './core.ts';
 import { compile, num, test, type ECtx } from './expr.ts';
 import { ectx, objNames, openSrc, trigCtx, zoneNames, type Ctx } from './flow.ts';
-import { cellsOf, distHalf, DX, DY, makerOf, nearestPlaces, stance, terrKeyOf, tierBits } from './geom.ts';
+import { cellsOf, distHalf, DX, DY, makerOf, nearestPlaces, stance, sunk, terrKeyOf, tierBits } from './geom.ts';
 import { bonusOnce, critPlus, entOf, ex, MORE, name, setName, sqName, untilOf, values, type Run } from './ops.ts';
 import { removeObj, unbury } from './object.ts';
 import { bodyOf, isPlace, placeAt } from './place.ts';
@@ -318,7 +318,7 @@ defOps({
       if (!on(u) || u.still || done.includes(u.id) || (at && !cellsOf(s.map.w, u.sq, u.sz).some((q) => at.has(q)))) continue;
       done.push(u.id);
       if (stance(G2(s), u.sq, u.sz) === 0) {
-        const l = nearestPlaces(G2(s), occFor(s, u), u.sz, { sq: u.sq, sz: u.sz }, { u: u.id });
+        const l = nearestPlaces(G2(s), occFor(s, u), u.sz, { sq: u.sq, sz: u.sz }, { u: u.id, pit: sunk(G2(s), u.sq, u.sz, u.z) });
         if (l.length) { g.push('place', { u: u.id, sq: l[l.length > 1 ? g.rd(l.length, `${u.name}: nearest legal space`, l.map((q) => sqName(s.map.w, q))) : 0], by: -1, k: 'place' }); return; }
         continue;
       }

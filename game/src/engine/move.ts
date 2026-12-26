@@ -3,7 +3,7 @@
 import { REVEAL } from './attack.ts';
 import { defOps, take, type G } from './core.ts';
 import { closeSrc, ctx, anyReact, ectx, endSrc, NOISE, openSrc, type CheckResult } from './flow.ts';
-import { adjacent, bands, bandsFlat, canPlace, cellsOf, DIR_NAMES, dirOf, distHalf, DX, DY, slipSq, fallLoss, fallPlaces, forcedRun, forcedRuns, forcedWays, inMelee, inPit, isFree, level, nearestPlaces, NO_TOP, resizePlaces, stepSq, unitsIn, type Grid, type Forced, type ForcedRun, type Spot } from './geom.ts';
+import { adjacent, bands, bandsFlat, canPlace, cellsOf, DIR_NAMES, dirOf, distHalf, DX, DY, slipSq, fallLoss, fallPlaces, forcedRun, forcedRuns, forcedWays, inMelee, inPit, isFree, level, nearestPlaces, sunk, NO_TOP, resizePlaces, stepSq, unitsIn, type Grid, type Forced, type ForcedRun, type Spot } from './geom.ts';
 import { cloneState } from './clone.ts';
 import { roughNear, held, jumpFail, landOf, moverFor, reach, verifyPath, type Land, type Mover, type StepInfo, type Tether } from './path.ts';
 import { C, MOVES } from './content.ts';
@@ -664,7 +664,8 @@ defOps({
         const inside = fly && u.z < roof(G, u.sq, u.sz), ok = hover ? !inside && clear(u.sq) : canPlace(G, o, u.sq, u.sz, u.id, !fly);
         if (short && !ok && !a.back && (!fly || inside || !clear(u.sq)) && flag(s, 'custom', u.id, { e: { k: 'nearest' } })) {
           // 4263: not back along the way, but to the nearest legal space, on whichever side of the wall it is.
-          const l = nearestPlaces(G, o, u.sz, { sq: u.sq, sz: u.sz }, { u: u.id });
+          // The floor of a pit counts for those who are down in it. Nobody is put down there from above.
+          const l = nearestPlaces(G, o, u.sz, { sq: u.sq, sz: u.sz }, { u: u.id, pit: sunk(G, u.sq, u.sz, u.z) });
           if (l.length) {
             f.step = 14;
             if (l.length > 1 && human(u.side)) return g.ask(u.side, 'pick', u.id, `${u.name}: the nearest legal space`, l.map((q): Choice => ({ id: String(q), label: name(s, q), sq: q })), { ent: a.mode === 'shift' ? 'act.shift' : 'act.move', ctx: { u: u.id } });
@@ -871,10 +872,10 @@ defOps({
         const p = fallPlaces(G2(s), occFor(s, u), a.sq, u.sz, a.z, u.id);
         a.to = p.z; a.dist = p.dist;
         if (!p.places.length) {
-          // Nothing below can hold it: the nearest legal place there is.
+          // Nothing below can hold it: the nearest legal place there is. Equally near ones may differ in height, so that the height waits for the choice.
           const near = nearestPlaces(G2(s), occFor(s, u), u.sz, { sq: a.sq, sz: u.sz }, { u: u.id });
-          p.places = near.length ? near : [u.sq]; a.to = levelAt(s, p.places[0], u); a.dist = Math.max(0, a.z - a.to); a.far = 1;
-        }
+          p.places = near.length ? near : [u.sq]; a.far = 1;
+        } else if (!p.dist && !p.places.includes(a.sq)) a.far = 1;
         a.places = p.places; f.step = 1;
         const by = a.by >= 0 ? s.units[a.by] : null;
         if (a.land !== undefined && p.places.includes(a.land)) { f.v.$ = [String(a.land)]; return; }
@@ -883,7 +884,7 @@ defOps({
         return;
       }
       case 1: {
-        a.q ??= Number((take(f) as string[])[0]);
+        if (a.q === undefined) { a.q = Number((take(f) as string[])[0]); a.to = levelAt(s, a.q, u); a.dist = Math.max(0, a.z - a.to); }
         const q = a.q as Sq, was = u.sq, off = on(u) && u.z <= surface(s, u) ? was : -1;
         if (!cellsOf(s.map.w, q, u.sz).some((c) => s.map.features[G2(s).feat[c]]?.fall) && braced(g, a, u, a.by, lossOf(s, u, a.dist, a.far ?? 0), a.dist, on(u) && !hasCond(u, 'prone') && !noProne(s, u, a))) return;
         take(f);
@@ -897,7 +898,7 @@ defOps({
         const n = own || a.safe ? 0 : lossOf(s, u, a.dist, a.far ?? 0);
         if (ko(u)) a.down = 1;
         pushed(u, toward(s.map.w, was, q), 'fall');
-        g.emit('fall', { u: u.id, from: a.z, to: u.z, n, sq: q, was });
+        g.emit('fall', { u: u.id, from: Math.max(a.z, u.z), to: u.z, n, sq: q, was });
         crossed(g, u, [was, q], { kind: 'fall' });
         g.fire('fell', { u: u.id, by: a.by, e: { n: a.dist, moved: a.far ?? 0, off } });
         f.step = 2;
@@ -930,7 +931,7 @@ defOps({
     if (!y) { if (b.x?.ridden && !s.units.some((x) => (x.x?.on as { u: Uid } | undefined)?.u === b.id)) { const { ridden: _, ...x } = b.x; b.x = x; } return g.drop(); }
     // The body is still in the way: they are outside it when they land.
     const G = G2(s), z = y.z, was = on(b) ? cells(s, b) : [], low = on(b) ? b.z : level(G, y.sq, y.sz);
-    const l = on(y) ? nearestPlaces(G, occFor(s, y), y.sz, { sq: y.sq, sz: y.sz }, { u: y.id, ok: (q) => level(G, q, y.sz) <= low && !cellsOf(s.map.w, q, y.sz).some((c) => was.includes(c)) }) : [];
+    const l = on(y) ? nearestPlaces(G, occFor(s, y), y.sz, { sq: y.sq, sz: y.sz }, { u: y.id, pit: sunk(G, y.sq, y.sz, low), ok: (q) => level(G, q, y.sz) <= low && !cellsOf(s.map.w, q, y.sz).some((c) => was.includes(c)) }) : [];
     const { on: _, ...x } = y.x!; y.x = x; touch(s); moved(s);
     if (!l.length) return;
     const q = l[l.length > 1 ? g.rd(l.length, `${y.name}: nearest legal space`, l.map((c) => name(s, c))) : 0];
@@ -1021,7 +1022,7 @@ defOps({
       return g.ask(u.side, 'square', u.id, `${why}: where?`, l.map((q): Choice => ({ id: String(q), label: name(s, q), sq: q })), { ent: rule ? C.rules.get(rule.r)?.ent : 'rule.2-6', ctx: { u: u.id, sz: to } });
     }
     if (rule) { g.drop(); g.emit('note', { k: 'noRoom', u: u.id, ent: C.rules.get(rule.r)?.ent, name: C.rules.get(rule.r)?.name }); detach(g, u, (r) => r === rule, 'no room'); return; }
-    const near = nearestPlaces(G2(s), occFor(s, u), to, { sq: u.sq, sz: was }, { u: u.id });
+    const near = nearestPlaces(G2(s), occFor(s, u), to, { sq: u.sq, sz: was }, { u: u.id, pit: sunk(G2(s), u.sq, was, u.z) });
     if (near.length) go(near[g.rd(near.length, `where ${u.name} returns to their own Size`, near.map((q) => name(s, q)))]); else g.drop();
   },
 

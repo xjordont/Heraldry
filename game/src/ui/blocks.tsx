@@ -6,7 +6,7 @@ import { allItalic, headParts, inline, plain } from './inline.ts';
 import { Arms, Band, Brush, Coins, cx, Flourish, Label, Lozenge, Num, Picture, Rule, SectionHead, StatBar, Tag } from './kit.tsx';
 import type { Around } from './book.ts';
 import { figures, Figure } from './figures.tsx';
-import { powerOf, rulesOf, termsOf, type Chapter } from './pages.ts';
+import { leadAt, powerOf, rulesOf, termsOf, type Chapter } from './pages.ts';
 import { Rich } from './rich.tsx';
 
 const LABEL = /^\*\*([^*]+?):?\*\*:?$/, STAT = new Set(['HP', 'AV', 'SPD', 'LVL', 'CV', 'Sz']);
@@ -79,6 +79,8 @@ export function Blocks({ list, ch, art = true, lead }: { list: CodexBlock[]; ch?
   const out: ComponentChildren[] = [], terms = ch ? termsOf(list) : undefined, rules = ch ? rulesOf(list) : undefined;
   /** The section or label above, by which a word with two meanings is read. */
   let head = '';
+  // Only the opening line is set larger, and only where one alone opens the page: of five Traditions, none stands above the rest (1.3.4).
+  const opens = lead ? leadAt(list) : -1;
   for (let i = 0; i < list.length; i++) {
     const b = list[i];
     if (b.t === 'h') { head = headParts(b.x).title; out.push(<Head key={b.id} b={b} ch={ch} art={art} />); }
@@ -87,7 +89,7 @@ export function Blocks({ list, ch, art = true, lead }: { list: CodexBlock[]; ch?
     else if (b.t === 'table') out.push(<Ledger key={b.id} b={b} head={head} />);
     else if (b.t === 'p') {
       const label = LABEL.exec(b.x), flavour = allItalic(b.x);
-      if (flavour !== null) out.push(<p key={i} class={cx('flavour', lead && i < 3 && 'lead')}><Rich text={flavour} /></p>);
+      if (flavour !== null) out.push(<p key={i} class={cx('flavour', lead && i === opens && 'lead')}><Rich text={flavour} /></p>);
       else if (label) { head = label[1]; out.push(<Label key={i} as="h4">{label[1]}</Label>); }
       else if (/^\*\*[^*]*Example[^*]*:\*\*/.test(b.x)) out.push(<div key={i} class="panel"><p><Rich text={b.x} /></p></div>);
       else out.push(<p key={i} id={terms?.get(b)?.id}><Rich text={b.x} at={{ head }} /></p>);

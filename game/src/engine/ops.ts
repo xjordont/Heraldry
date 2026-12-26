@@ -5,7 +5,7 @@ import { compile, dice, num, test, type ECtx } from './expr.ts';
 import { afterSrc, ASSAULT, SCAN, affords, costOf, isSpared, useItems, ctx, dodgeArgs, dodgeResult, checkBelow, ectx, makeSrc, openSrc, rerollBelow, type CheckArgs, type CheckResult, type Ctx } from './flow.ts';
 import { aboutObj, risksOf, whatOf } from './facts.ts';
 import { copyData } from './clone.ts';
-import { cellsOf, nearestPlaces, terrKeyOf } from './geom.ts';
+import { cellsOf, inPit, nearestPlaces, sunk, terrKeyOf } from './geom.ts';
 import { inGroup } from './object.ts';
 import { AUTO_PATH, prone, teleSquares, wakeGroup } from './move.ts';
 import { D, itemKey, type PowerProfile } from './data.ts';
@@ -492,7 +492,7 @@ const EXEC: { [K in Exclude<Op['op'], Elsewhere | Sided>]: Exec<K> } = {
     const s = r.g.s, l = (r.x.l ??= targets(r, o.who, o.if)) as Uid[], u = s.units[l[r.st]];
     if (!u) return;
     const b = o.at === undefined ? u : aim(r, o.at, u.id), f = o.where ? compile(o.where) : null, e = ex(r, u.id);
-    const at = b ? nearestPlaces(G2(s), occFor(s, u), u.sz, { sq: b.sq, sz: b.sz }, { u: u.id, ...(f ? { ok: (q: Sq) => !!f({ ...e, names: { ...e.names, sq: placeAt(q, u.sz) } }) } : {}) }) : [];
+    const at = b ? nearestPlaces(G2(s), occFor(s, u), u.sz, { sq: b.sq, sz: b.sz }, { u: u.id, pit: sunk(G2(s), u.sq, u.sz, u.z) && inPit(G2(s), b.sq, b.sz), ...(f ? { ok: (q: Sq) => !!f({ ...e, names: { ...e.names, sq: placeAt(q, u.sz) } }) } : {}) }) : [];
     if (at.length) { const q = at[at.length > 1 ? r.g.rd(at.length, `${u.name}: nearest legal space`, at.map((x) => sqName(s.map.w, x))) : 0]; if (q !== u.sq) r.g.push('place', { u: u.id, sq: q, by: dealer(r.c), k: 'place' }); }
     return r.st + 1;
   },

@@ -41,6 +41,19 @@ describe('log', () => {
     expect(l[0]).toMatchObject({ k: 'act', text: 'Activation 1: Mara' });
     expect(l[1].text).toBe('Mara moves 3" to J6.');
   });
+  it('leads from every line to a rule or an entry (brief, section 4)', () => {
+    const t = scene(), s = { ...t.s, opts: { ...t.s.opts, scenario: 'scn.mire-3' } } as State, ents = (...e: object[]): string[] => told(e as Ev[], s).lines.at(-1)!.ents;
+    t.start('M').move(9, 5);
+    for (const l of told(t.ev, t.s).lines.filter((x) => x.k === 'say')) expect(l.ents.some((e) => nameOf(e)), l.text).toBe(true);
+    expect(told(t.ev, t.s).lines.at(-1)!.ents).toEqual(['act.move']);
+    expect(ents({ t: 'weather', id: 'wea.mire.still-fen-air' })).toEqual(['wea.mire.still-fen-air']);
+    expect(ents({ t: 'wake', units: [2], why: 'near' })).toEqual(['rule.9-4']);
+    expect(ents({ t: 'scenario', k: 'roles', roles: ['The Heist', 'The Hunt'] })).toEqual(['scn.mire-3', 'rule.10-1.asymmetric-role-assignment']);
+    expect(ents({ t: 'reinforce', name: 'Hydra, 4 Zombie', sq: 3 })).toEqual(['rule.10.monsters-placed-after-setup']);
+    // The end of a hazard says no more than its number: the way to its entry is that of its beginning.
+    expect(ents({ t: 'zone', id: 7, name: 'Caltrops', ent: 'gear.caltrops', cells: [3] }, { t: 'act.end', u: 0, ap: 0 }, { t: 'zone.end', id: 7, name: 'Caltrops' })).toContain('gear.caltrops');
+    for (const id of ['rule.9-4', 'act.move', 'rule.10-1.asymmetric-role-assignment', 'rule.10.monsters-placed-after-setup']) expect(nameOf(id), id).not.toBe('');
+  });
   it('goes back to a mark', () => {
     const t = scene(), l = new Log({ name: (e) => nameOf(e) });
     t.start('M');

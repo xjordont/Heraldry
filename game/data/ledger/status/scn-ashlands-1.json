@@ -19,7 +19,7 @@
    "tests/scenario/audit-consistency-c4.test.ts#c4 scn.ashlands-1"
   ],
   "implementedBy": "scn-ashlands-1 author",
-  "note": "Corrected (scenario-fix-2): 12538, a party with a Hero who escaped beats one without, on relics, Chests, and Monster CV, without the Coins of a Secondary Objective, and where nobody at all has escaped the most total Coin Value wins, with every Coin in it (12015, R-329).",
+  "note": "Corrected (scenario-fix-2): 12538, a party with a Hero who escaped beats one without, on relics, Chests, and Monster CV, without the Coins of a Secondary Objective, and where nobody at all has escaped the most total Coin Value wins, with every Coin in it (12015, R-332).",
   "auditedBy": "consistency-c4",
   "auditedHash": "e9197b21bc8cfa72"
  },

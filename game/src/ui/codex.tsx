@@ -6,7 +6,7 @@ import { codex, db, missing } from './book.ts';
 import { Blocks } from './blocks.tsx';
 import { Page } from './app.tsx';
 import { Arms, Brush, Btn, cx, Num, Sheet } from './kit.tsx';
-import { figuresWanted } from './figures.tsx';
+import { figures, figuresWanted } from './figures.tsx';
 import { blockText, holds, indexing, paginate, partsOf, search, type Hit, type Page as BookPage, type Row } from './pages.ts';
 import { go, route, turn } from './route.ts';
 
@@ -94,8 +94,40 @@ function Contents({ at, onPick }: { at?: BookPage; onPick?: () => void }) {
   );
 }
 
+/** Keys that move the page, or the focus. */
+const MOVES = new Set(['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' ', 'Tab']);
+/** Brings a place to the top, and keeps it there while the rest of the page, its figures, and its letters come in and move it. The reader's first own movement ends that. */
+function hold(box: HTMLElement, el: HTMLElement, keep: { current: (() => void) | null }): () => void {
+  let at = 0, high = 0;
+  const put = (): void => { const d = el.getBoundingClientRect().top - box.getBoundingClientRect().top; if (Math.abs(d) >= 1) box.scrollTop += d; at = box.scrollTop; high = box.scrollHeight; };
+  const key = (e: KeyboardEvent): void => { if (MOVES.has(e.key)) free(); };
+  // A movement that neither this nor a change of the page has made: a scroll bar, 'Find in page', or a screen reader.
+  const moved = (): void => { if (Math.abs(box.scrollTop - at) > 2 && box.scrollHeight === high) free(); };
+  const o = new ResizeObserver(put), hands = ['wheel', 'touchstart', 'pointerdown'] as const;
+  function free(): void {
+    if (keep.current !== put) return;
+    keep.current = null;
+    o.disconnect();
+    box.style.overflowAnchor = '';
+    for (const h of hands) box.removeEventListener(h, free);
+    removeEventListener('keydown', key);
+    box.removeEventListener('load', put, true);
+    box.removeEventListener('scroll', moved);
+  }
+  keep.current = put;
+  // The browser's own way to hold a page still would work against this one.
+  box.style.overflowAnchor = 'none';
+  put();
+  for (const x of box.children) o.observe(x);
+  for (const h of hands) box.addEventListener(h, free, { passive: true });
+  addEventListener('keydown', key);
+  box.addEventListener('load', put, true);
+  box.addEventListener('scroll', moved, { passive: true });
+  return free;
+}
+
 export function Codex({ arg }: { arg: string }) {
-  const { chapters, pages, at } = book.value, i = arg ? at.get(arg) ?? -1 : -1, p = pages[i], ref = useRef<HTMLElement>(null), was = useRef('');
+  const { chapters, pages, at } = book.value, i = arg ? at.get(arg) ?? -1 : -1, p = pages[i], ref = useRef<HTMLElement>(null), was = useRef(''), keep = useRef<(() => void) | null>(null);
   // A long page comes part by part, so that a phone is never busy for long. Until the part that a link leads to is there, nothing is shown.
   const parts = useMemo(() => (p ? partsOf(codex.value.slice(p.from, p.to)) : []), [p]), drawn = useMemo<VNode[]>(() => [], [p]), [grown, grow] = useState({ id: '', n: 1 });
   const n = Math.min(parts.length, grown.id === p?.id ? grown.n : 1), goal = useMemo(() => (p && arg !== p.id ? parts.findIndex((l) => holds(l, arg)) : -1), [parts, arg]), waits = goal >= n;
@@ -104,12 +136,19 @@ export function Codex({ arg }: { arg: string }) {
     const box = ref.current;
     if (!box || !p || waits) return;
     const el = arg !== p.id ? document.getElementById(arg) : null;
-    if (el) { was.current = p.id; box.scrollTop += el.getBoundingClientRect().top - box.getBoundingClientRect().top; el.classList.add('target-flash'); const t = setTimeout(() => el.classList.remove('target-flash'), 1700); return () => clearTimeout(t); }
+    if (el) {
+      was.current = p.id;
+      el.classList.add('target-flash');
+      const t = setTimeout(() => el.classList.remove('target-flash'), 1700), free = hold(box, el, keep);
+      return () => { clearTimeout(t); free(); };
+    }
     // A new page stands at its top already. To say so again would make the browser lay it out at once, and a second time later.
     if (was.current === p.id) box.scrollTop = 0;
     was.current = p.id;
     return undefined;
   }, [arg, p?.id, waits]);
+  const drawings = figures.value;
+  useLayoutEffect(() => keep.current?.(), [n, drawings]);
   useEffect(() => { open.value = -1; }, [p?.id]);
   useEffect(() => effect(() => { if (db.value) { setTimeout(figuresWanted, 60); prepare(); } }), []);
   if (!db.value) return <Page title="Codex" arms={1}><p class="lede" role="status">Opening the book.</p></Page>;

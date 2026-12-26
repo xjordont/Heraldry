@@ -9,7 +9,7 @@ import { actCtx, actPath, castCtx, holderOf, settleNames, specsOf } from './cast
 import { HIDE } from './ops.ts';
 import { AUTO } from './target.ts';
 import { arrive, speedOf, stir, wakeCheck, wakeGroup, type Mode } from './move.ts';
-import { bandsFlat, canPlace, emptyOcc, nearestPlaces } from './geom.ts';
+import { bandsFlat, canPlace, emptyOcc, nearestPlaces, sunk } from './geom.ts';
 import { did, isGoal, mayCarry, unbody, unlay, unled, useCaps, useOne } from './object.ts';
 import { G2, adj, besideObj, dist, occ, on, view } from './space.ts';
 import { ability, allied, amount, best, calm, entries, flag, globals, hasCond, mods, moved, paid, price, spurns, sum, tidy, touch, zoneEntries, type Applied, type Part } from './query.ts';
@@ -700,7 +700,9 @@ defOps({
     if (u.at !== 'banished' && u.at !== 'swallowed' && u.at !== 'burrowed') return;
     // 7766: beside the Monster that swallowed them, and never where it stands or has just stood.
     const gr = G2(s), m = u.at === 'swallowed' ? s.units[u.by ?? -1] : undefined, sz = f.v.sz ?? host?.sz ?? u.sz;
-    const l = nearestPlaces(gr, occ(s), u.sz, { sq, sz }, m ? { by: 'space', ok: (q) => bandsFlat(gr.w, q, u.sz, m.sq, m.sz) > 0 } : {});
+    // Whoever was on the floor of a pit may come back to it, as may whoever comes out of a Monster there.
+    const pit = f.v.sq === undefined && sunk(gr, sq, sz, host?.z ?? u.z);
+    const l = nearestPlaces(gr, occ(s), u.sz, { sq, sz }, m ? { pit, by: 'space', ok: (q) => bandsFlat(gr.w, q, u.sz, m.sq, m.sz) > 0 } : { pit });
     if (!l.length) return;
     const was = u.at;
     u.at = 'in'; delete u.by; delete u.fromSq; if (u.x) delete u.x.back;

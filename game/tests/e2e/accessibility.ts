@@ -1,0 +1,351 @@
+// The game without a mouse, from the built file: a battle, a Hero, a Town Phase, the settings, and the Codex with the keyboard alone, and what a screen reader
+// would be told meanwhile. Then every screen at every size, with the largest text, with high contrast, and at 200% zoom.
+// node tests/e2e/accessibility.ts [--file=path] [--shots=folder] [--only=battle|hero|town|settings|codex|still|screens] [--size=390x844]
+import { mkdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import type { BrowserContextOptions, Page } from 'playwright';
+import { launch } from '../../tools/browsers.ts';
+import { audit } from './audit.ts';
+
+const args = process.argv.slice(2), opt = (k: string): string | undefined => args.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3);
+const url = pathToFileURL(opt('file') ?? join(import.meta.dirname, '../../dist/heraldry.html')).href, shots = opt('shots'), only = opt('only');
+if (shots) mkdirSync(shots, { recursive: true });
+const SIZES = [[360, 640], [390, 844], [820, 1180], [1180, 820], [1440, 900]] as const;
+const SCREENS = ['', '#codex', '#codex/52-the-attack-sequence', '#codex/78-melee-weapons', '#codex/greenmark-bestiary', '#settings', '#campaign', '#campaign/new', '#play', '#skirmish', '#learn', '#muster', '#draft', '#heroes', '#heroes/b/hero.basic.ironscar', '#heroes/make/mini',
+  ...['act', 'caster', 'activate', 'react', 'luck', 'order', 'pick', 'units', 'square', 'first', 'crowd', 'over'].map((s) => `#demo/${s}`)];
+const OVERLAYS: [string, string, string][] = [['menu', '#demo/act', 'Menu'], ['objectives', '#demo/act', 'Objectives']];
+
+let bad = 0, good = 0, where = '';
+const told = new Map<string, number>();
+const check = (ok: unknown, what: string, more: unknown = ''): void => {
+  if (ok) { good++; return; }
+  bad++;
+  const m = typeof more === 'string' ? more : JSON.stringify(more), k = `${where.split(' ')[0]} ${what} ${m}`, n = (told.get(k) ?? 0) + 1;
+  told.set(k, n); if (n <= 3) console.log(`  FAIL ${where}: ${what}${m ? ` ${m}` : ''}`);
+};
+const browser = await launch('chromium');
+async function open(size: readonly [number, number], hash = '', keep: Record<string, unknown> = {}, more: BrowserContextOptions = {}): Promise<Page> {
+  const c = await browser.newContext({ viewport: { width: size[0], height: size[1] }, ...more }), p = await c.newPage();
+  await p.addInitScript((k) => { if (Object.keys(k).length && !localStorage.getItem('heraldry.settings')) localStorage.setItem('heraldry.settings', JSON.stringify(k)); }, keep);
+  // Every sentence that a live region is given is kept, as a screen reader would hear it.
+  await p.addInitScript(() => {
+    const said: string[] = ((window as any).__said = []), was = new WeakMap<Element, string>();
+    const look = (): void => { for (const e of document.querySelectorAll('[aria-live=polite], [aria-live=assertive], [role=status], [role=alert]')) { const t = (e.textContent ?? '').trim(); if (t && was.get(e) !== t) said.push(t); was.set(e, t); } };
+    document.addEventListener('DOMContentLoaded', () => new MutationObserver(look).observe(document.body, { childList: true, subtree: true, characterData: true }));
+  });
+  p.setDefaultTimeout(15_000);
+  p.on('pageerror', (e) => check(false, 'an error', `${e.message} ${(e.stack ?? '').split('\n').slice(1, 4).map((x) => x.trim().slice(0, 40)).join(' < ')}`));
+  await p.goto(url + hash); await p.waitForFunction(() => !!(window as any).__hs); await p.waitForSelector('h1'); await p.waitForTimeout(250);
+  return p;
+}
+const shot = async (p: Page, name: string): Promise<void> => { if (shots) await p.screenshot({ path: join(shots, `${name}.png`) }); };
+
+/* ------------------------------------------------------------ the keyboard */
+
+interface Stop { name: string; role: string; tag: string; lost: boolean; ring: boolean; off: boolean; under: string; box: string; modal: boolean; dock: boolean }
+/** Where the focus is, and whether it can be seen there. */
+const focus = (p: Page): Promise<Stop> => p.evaluate(() => {
+  const e = document.activeElement as HTMLElement | null, dialog = document.querySelector('dialog[open]');
+  if (!e || e === document.body || e === document.documentElement) return { name: '', role: '', tag: 'body', lost: true, ring: false, off: true, under: '', box: '', modal: !!dialog, dock: false };
+  // A link that runs over two lines has a box with other words in it: its first line is looked at.
+  const s = getComputedStyle(e), r = s.display === 'inline' && e.getClientRects().length > 1 ? e.getClientRects()[0] : e.getBoundingClientRect(), x = Math.min(innerWidth - 1, Math.max(0, r.left + r.width / 2)), y = Math.min(innerHeight - 1, Math.max(0, r.top + Math.min(r.height / 2, 20))), top = document.elementFromPoint(x, y);
+  const name = (e.getAttribute('aria-label') ?? (e as HTMLInputElement).labels?.[0]?.textContent ?? e.textContent ?? '').replace(/\s+/g, ' ').trim();
+  return { name: name.slice(0, 160), role: e.getAttribute('role') ?? '', tag: e.tagName.toLowerCase(), lost: false, modal: !!dialog && dialog.contains(e), dock: !!e.closest('.dock') && e.getAttribute('aria-disabled') !== 'true',
+    ring: e.matches(':focus-visible') && ((s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) >= 2) || parseFloat(s.borderTopWidth) >= 3),
+    off: r.right <= 0 || r.bottom <= 0 || r.left >= innerWidth || r.top >= innerHeight || r.width < 2 || r.height < 2,
+    under: top && !e.contains(top) && !top.contains(e) ? `${top.tagName.toLowerCase()}.${String((top as HTMLElement).className)}`.slice(0, 40) : '', box: `${Math.round(r.left)},${Math.round(r.top)} ${Math.round(r.width)}x${Math.round(r.height)}` };
+});
+/** The focus after something was pressed: never nowhere. */
+async function kept(p: Page, after: string): Promise<Stop> { const f = await focus(p); check(!f.lost, 'the focus is lost after', after); return f; }
+let presses = 0;
+/** Walks with Tab, as a person does, and looks at every stop on the way. */
+async function tabTo(p: Page, want: RegExp | ((s: Stop) => boolean), most = 160, key = 'Tab'): Promise<Stop | null> {
+  const is = (s: Stop): boolean => !s.lost && (typeof want === 'function' ? want(s) : want.test(s.name)), first = await focus(p);
+  if (is(first)) return first;
+  for (let i = 0; i < most; i++) {
+    await p.keyboard.press(key); presses++;
+    let s = await focus(p);
+    if (s.off && !s.lost) { await p.waitForTimeout(120); s = await focus(p); }
+    if (!s.lost) {
+      const say = `${s.tag} "${s.name.slice(0, 50)}" ${s.box}`;
+      check(s.name || s.tag === 'canvas' || s.tag === 'div', 'a stop of the Tab key has no name', say);
+      check(s.ring, 'the focus cannot be seen on', say);
+      check(!s.off, 'the focus is off the screen on', say);
+      if (s.under && !told.has(`${where} under`)) { told.set(`${where} under`, 1); await shot(p, `under-${where.replace(/\W+/g, '-')}`); }
+      // One line for each kind of place, not one for each square.
+      check(!s.under, 'the focus lies under something:', `${s.tag} ${s.name.replace(/^[A-Z]+\d+.*/, 'of the list of squares').slice(0, 40)} under ${s.under}`);
+    }
+    if (is(s)) return s;
+  }
+  return null;
+}
+async function press(p: Page, want: RegExp, key = 'Enter', wait = 250): Promise<Stop> {
+  const s = await tabTo(p, want);
+  if (!s) { await shot(p, `stuck-${where.replace(/\W+/g, '-')}`); throw new Error(`Tab never reaches ${want}. The page says: ${(await p.locator('body').innerText()).replace(/\s+/g, ' ').slice(0, 300)}`); }
+  await p.keyboard.press(key); presses++; await p.waitForTimeout(wait);
+  return kept(p, `"${s.name.slice(0, 50)}"`);
+}
+/** Names and roles as the browser hands them to a screen reader. */
+async function tree(p: Page): Promise<{ role: string; name: string }[]> {
+  const c = await p.context().newCDPSession(p), { nodes } = (await c.send('Accessibility.getFullAXTree')) as { nodes: any[] };
+  await c.detach();
+  return nodes.filter((n) => !n.ignored).map((n) => ({ role: n.role?.value ?? '', name: String(n.name?.value ?? '') }));
+}
+async function named(p: Page): Promise<void> {
+  const t = await tree(p), l = t.filter((n) => /^(button|link|checkbox|radio|switch|tab|textbox|searchbox|combobox|listbox|slider|spinbutton|dialog|image|img|menuitem|option)$/.test(n.role) && !n.name.trim());
+  check(!l.length, 'without a name for a screen reader:', l.slice(0, 6));
+}
+/** A dialog takes the focus, keeps it through a whole round of Tab, and gives it back. */
+async function dialog(p: Page, opener: RegExp): Promise<void> {
+  const from = await tabTo(p, opener);
+  if (!from) { check(false, 'Tab never reaches', String(opener)); return; }
+  await p.keyboard.press('Enter'); await p.waitForTimeout(350);
+  check(await p.locator('dialog[open]').count() === 1, 'a dialog opens from', from.name);
+  check((await focus(p)).modal, 'the dialog does not take the focus', from.name);
+  await named(p);
+  for (let i = 0; i < 25; i++) { await p.keyboard.press('Tab'); const s = await focus(p); if (!s.lost && !s.modal) { check(false, 'Tab leaves the dialog for', s.name); break; } }
+  await p.keyboard.press('Escape'); await p.waitForTimeout(350);
+  check(await p.locator('dialog[open]').count() === 0, 'Escape does not close', from.name);
+  const back = await focus(p);
+  check(back.name === from.name, 'the dialog does not give the focus back', { from: from.name.slice(0, 60), to: back.name.slice(0, 60) || back.tag });
+}
+
+/* -------------------------------------------------------------- the stories */
+
+type Now = { ask: string | null; n: number; playing: boolean; phase: string; round: number; over: boolean; lesson: string | null } | null;
+const now = (p: Page): Promise<Now> => p.evaluate(() => (window as any).__hs.now());
+async function ready(p: Page): Promise<Now> { for (let i = 0; i < 900; i++) { const n = await now(p); if (n && (n.over || (n.ask && !n.playing))) return n; await p.waitForTimeout(60); } throw new Error('Nothing to do for a minute'); }
+
+/** The Courier's Strongbox by keyboard: from the title through several rounds. */
+async function battle(size: readonly [number, number], rounds: number): Promise<void> {
+  const p = await open(size, '', { taught: true });
+  await press(p, /^Skirmish/); await press(p, /Strongbox/, 'Enter', 700); await named(p);
+  await press(p, /^(Begin|Start|Fight)/, 'Enter', 3200);
+  await p.waitForSelector('canvas'); let n = await ready(p), acts = 0, moved = 0, hit = 0, lines = 0, unsaid = 0, first = true, asks = 0, dumb = 0, far = 0, placed = false;
+  const lost: Record<string, number> = {}, met = new Set<string>(), t0 = Date.now(), tell = (x: string): void => { if (args.includes('--tell')) console.log(`    ${((Date.now() - t0) / 1000).toFixed(0)} s, ${presses} Tabs: ${x}`); };
+  const seen = async (what: string): Promise<void> => { if ((await focus(p)).lost) lost[what] = (lost[what] ?? 0) + 1; };
+  const done = async (was: number): Promise<boolean> => { for (let i = 0; i < 30; i++) { const x = await now(p); if (!x || x.over || x.n !== was) return true; await p.waitForTimeout(50); } return false; };
+  for (let i = 0; i < 220 && n && !n.over && n.round <= rounds; i++) {
+    tell(`round ${n.round} ${n.ask} ${n.n}, moves ${moved}, attacks ${hit}`); const was = n.n, q = await p.evaluate(() => { const o = JSON.parse((window as any).__hs.options()); return { kinds: [...new Set(o.answers.map((a: any) => a.answer.act?.k))] as string[], suggested: o.suggested as string[] | undefined }; });
+    if (n.ask === 'act' && first && await p.locator('.mirror .cells button').count() === 0) {
+      first = false; await named(p); await dialog(p, /^Menu$/); await dialog(p, /Objectives$/);
+    }
+    if (n.ask === 'act') {
+      acts++;
+      if (q.kinds.includes('attack')) {
+        await p.keyboard.press('f'); await p.waitForTimeout(200); await seen('the key F');
+        const a = await tabTo(p, (s) => s.dock && /\d+ ?AP/.test(s.name) && !/^\d?Push|not |cannot/i.test(s.name), 200);
+        if (a) { await p.keyboard.press('Enter'); await p.waitForTimeout(250); await seen('choosing an attack'); }
+        const t = p.locator('.mirror button', { hasText: /legal target/ });
+        if (a && await t.count()) {
+          const foe = await tabTo(p, /, legal target|, chosen/, 140); if (foe) { await p.keyboard.press('Enter'); await p.waitForTimeout(250); await seen('choosing a target'); if (await p.locator('.dock .btn.main:not([aria-disabled=true])').count()) { await p.keyboard.press('Enter'); if (await done(was)) { hit++; await seen('an attack is confirmed'); n = await ready(p); await seen('the next question after an attack'); continue; } } }
+        }
+        if (a && await p.locator('.dock .btn.main:not([aria-disabled=true])').count()) { const go = await tabTo(p, /^(Attack|Confirm|Cast|Do it|Strike|Shoot)/, 140); if (go) { await p.keyboard.press('Enter'); if (await done(was)) { hit++; await seen('an attack is confirmed'); n = await ready(p); await seen('the next question after an attack'); continue; } } }
+        for (let k = 0; k < 3; k++) await p.keyboard.press('Escape');
+      }
+      if (q.kinds.includes('move') && moved < acts) {
+        await p.keyboard.press('m'); await p.waitForTimeout(200); await seen('the key M'); await p.keyboard.press('1'); await p.waitForTimeout(250); await seen('choosing Move');
+        const cells = p.locator('.mirror .cells button'), c = await cells.count();
+        if (c) {
+          check((await cells.allInnerTexts()).every((x) => /\d/.test(x)), 'a square has no name');
+          const s = await tabTo(p, (x) => /^[A-Z]+\d+, /.test(x.name), 160);
+          if (!s) check(false, 'Tab never reaches the list of squares', await cells.first().innerText());
+          else {
+            // The square nearest to an enemy, so that there is somebody to attack soon.
+            const to = await p.evaluate(() => { const v = (window as any).__hs.state(), w = v.map.w, me = v.units[(window as any).__hs.asks().u], foes = v.units.filter((u: any) => u.at === 'in' && u.hp > 0 && u.side !== me.side).map((u: any) => [u.sq % w, Math.floor(u.sq / w)]); const at = (t: string): number[] => { const m = /^([A-Z]+)(\d+)/.exec(t)!; return [[...m[1]].reduce((n, x) => n * 26 + x.charCodeAt(0) - 64, 0) - 1, Number(m[2]) - 1]; }; const far = (t: string): number => { const [x, y] = at(t); return Math.min(...foes.map((f: number[]) => Math.max(Math.abs(f[0] - x), Math.abs(f[1] - y)))); }; return [...document.querySelectorAll('.mirror .cells button')].map((e) => e.textContent!).sort((a, b) => far(a) - far(b))[0]; });
+            await tabTo(p, (x) => x.name === to, 160);
+            await p.keyboard.press('Enter'); await p.waitForTimeout(250); await seen('choosing a square');
+            // The same key again on the same square confirms, as the settings say.
+            await p.keyboard.press('Enter'); if (await done(was)) { moved++; await seen('a Move is confirmed'); n = await ready(p); await seen('the next question after a Move'); continue; }
+            const go = await tabTo(p, /^(Move|Confirm|Go)/, 160); if (go) { await p.keyboard.press('Enter'); if (await done(was)) { moved++; await seen('a Move is confirmed'); n = await ready(p); await seen('the next question after a Move'); continue; } }
+          }
+        }
+        for (let k = 0; k < 3; k++) await p.keyboard.press('Escape');
+      }
+      await p.keyboard.press('e'); await p.waitForTimeout(200);
+      if (!(await done(was))) { const go = await tabTo(p, /^(End|Confirm)/, 100); if (go) await p.keyboard.press('Enter'); await done(was); }
+      moved = acts; await seen('the activation ends'); n = await ready(p); await seen('the next question after an activation'); continue;
+    }
+    // Something is asked, and a screen reader has to hear of it: from a live region, or because the focus is there.
+    { const title = await p.evaluate(() => (window as any).__hs.asks()?.title as string | undefined), s = await focus(p), heard = await p.evaluate((x) => !!x && (window as any).__said.some((y: string) => y.includes(x.replace(/[.?]$/, ''))), title), inDock = await p.evaluate(() => !!document.activeElement?.closest('.dock')); asks++; if (!heard && !inDock) { dumb++; if (dumb <= 3) console.log(`    not said: the question "${title}" (${n.ask}), the focus is on ${s.name || s.tag}`); } }
+    // The first thing that Tab reaches and that answers it will do.
+    if (!met.has(n.ask!)) { met.add(n.ask!); await named(p); await shot(p, `ask-${n.ask}-${size[0]}`); }
+    let ok = false; const before = presses;
+    // Once each kind of question of the setup has been answered by hand, the button that does the rest may be used.
+    // The first Hero is placed on a square of the list.
+    if (n.ask === 'deploy' && !placed) { placed = true; const m = await tabTo(p, /^[A-Z]+\d+(,|$)/, 160); if (m) { await p.keyboard.press('Enter'); await p.waitForTimeout(250); if (!(await done(was))) await p.keyboard.press('Enter'); ok = await done(was); } check(ok, 'a Hero cannot be placed with the keyboard'); }
+    if (!ok && /setup|deploy/.test(n.ask!) && asks > 3 && await p.locator('.dock .btn', { hasText: 'Choose the whole setup for me' }).count()) { const m = await tabTo(p, /^Choose the whole setup for me/, 160); if (m) { await p.keyboard.press('Enter'); ok = await done(was); } }
+    for (let k = 0; k < 6 && !ok; k++) {
+      const go = p.locator('.dock .btn.main:not([aria-disabled=true])'), said = (await go.count()) ? (await go.last().innerText()).trim() : '';
+      const s = said ? await tabTo(p, (x) => x.name === said, 160) : await tabTo(p, (x) => n!.ask === 'activate' || n!.ask === 'units' ? / legal target/.test(x.name) : n!.ask === 'setup' || n!.ask === 'square' ? /^[A-Z]+\d+(,|$)/.test(x.name) || (x.dock && /^\d/.test(x.name)) : x.dock && /^\d|^Choose for me/.test(x.name), 200);
+      if (!s) break;
+      far = Math.max(far, presses - before); await p.keyboard.press('Enter'); ok = await done(was); if (!ok) { if (await p.locator('dialog[open]').count()) await p.keyboard.press('Escape'); await p.keyboard.press('Tab'); }
+    }
+    if (!ok) { const mine = await tabTo(p, /^Choose for me/, 160); if (mine) { await p.keyboard.press('Enter'); ok = await done(was); } }
+    if (!ok) { check(false, `the question "${n.ask}" cannot be answered with the keyboard`, (await p.locator('.dock').innerText()).replace(/\s+/g, ' ').slice(0, 200)); await p.evaluate(() => (window as any).__hs.auto(1)); }
+    await seen(`the answer to "${n.ask}"`); n = await ready(p); 
+  }
+  check((n?.round ?? 0) > rounds || n?.over, `${rounds} rounds were played`, n);
+  check(hit > 0, 'no attack was made with the keyboard');
+  const l = Object.entries(lost).filter(([k, v]) => v && !k.startsWith('q '));
+  check(!l.length, 'the focus falls back to the page after', l.map(([k, v]) => `${k} (${v})`).join('; '));
+  check(asks > 0 && !dumb, 'questions that a screen reader never hears of:', `${dumb} of ${asks}`);
+  // Every line that the log says has to reach the live region.
+  const heard = (await p.evaluate(() => (window as any).__said as string[])).join('\n').replace(/\s+/g, ' ');
+  const log = await p.evaluate(() => { const d = (window as any).__hs.text() as string; return d.split('\n').filter((x) => / (attacks|moves|takes|falls|is Knocked Out|wakes|casts) /.test(x)); });
+  for (const x of new Set(log)) { const s = x.trim().split(/(?<=\.) /)[0].slice(0, 40).trim(); lines++; if (!heard.includes(s)) { unsaid++; if (unsaid <= 4) console.log(`    not said: ${x.slice(0, 140)}`); } }
+  check(lines > 5 && unsaid === 0, 'lines of the log are never said:', `${unsaid} of ${lines}`);
+  check(/Round [23]/.test(heard), 'a new round is never said');
+  console.log(`  ${where}: ${acts} choices of an action, ${moved} moves, ${hit} attacks, ${presses} presses of Tab, ${lines} lines, at most ${far} presses to an answer, round ${n?.round}`);
+  await shot(p, `battle-${size[0]}`);
+  await p.context().close();
+}
+async function hero(size: readonly [number, number]): Promise<void> {
+  const p = await open(size);
+  await press(p, /^Heroes/, 'Enter', 500); await press(p, /^Make a Hero/, 'Enter', 500);
+  for (let i = 0; i < 16; i++) {
+    const at = await p.locator('.maker-head h2').innerText(); await named(p);
+    if (at === 'Hero record') break;
+    if (at === 'Class') { await press(p, /^Fighter/); await press(p, /^Choose (?!for me|the rest)/); }
+    const go = p.locator('.page-foot .btn.main'), label = async (): Promise<string> => (await go.innerText()).trim();
+    if (await go.evaluate((e) => e.classList.contains('no'))) await press(p, /^Choose for me$/);
+    const s = await label(), t = await tabTo(p, (x) => x.name === s, 200);
+    if (!t) { check(false, `Tab never reaches "${s}" at`, at); break; }
+    await p.keyboard.press('Enter'); await p.waitForTimeout(400); await kept(p, `"${s}" at ${at}`);
+    check(await p.locator('.maker-head h2').innerText() !== at, 'the next page does not open after', at);
+  }
+  await press(p, /for me$/);
+  check((await p.getByLabel('Name', { exact: true }).inputValue()).length > 1, 'the Hero has no name');
+  const s = (await p.locator('.page-foot .btn.main').innerText()).trim(); await tabTo(p, (x) => x.name === s, 200); await p.keyboard.press('Enter'); await p.waitForTimeout(600);
+  check(await p.locator('.record-more').count() > 0, 'the record does not open'); await kept(p, 'the Hero is made'); await named(p); await shot(p, `hero-${size[0]}`);
+  await p.context().close();
+}
+async function town(size: readonly [number, number]): Promise<void> {
+  const p = await open(size, '#/campaign'), hs = <T,>(js: string): Promise<T> => p.evaluate(js) as Promise<T>;
+  await hs(`__hs.camp.start('{"mode":"solo","seed":11,"name":"Quiet Bell","size":3}')`); await hs('__hs.camp.settled()');
+  for (let i = 0; i < 400; i++) {
+    const at = await hs<string>('__hs.camp.place()');
+    if (at === 'town' && (await hs('__hs.camp.ask().at')) === 'town.act') break;
+    if (at === 'wait') await hs('__hs.camp.settled()'); else if (at === 'home') { if (!(await hs('__hs.camp.read()'))) await hs('__hs.camp.choose()'); }
+    else if (at === 'brief' || at === 'battle') await hs(`__hs.camp.quick('{"wounds":{"0":1},"coins":[["The primary objective",300]]}')`); else await hs('__hs.camp.choose()');
+  }
+  await p.goto(`${url}#/campaign/${await hs<string>('__hs.camp.id()')}/go`); await p.waitForFunction("document.querySelector('.town-round') && !document.querySelector('.usual.thinking')", undefined, { timeout: 60_000 }); await p.waitForTimeout(300);
+  await named(p); await shot(p, `town-${size[0]}`);
+  for (const place of ['The Grand Hall', 'The Chapel', 'The Stronghold', 'The Training Grounds', 'The Arcane Spire']) { await press(p, new RegExp(`^${place}`), 'Enter', 400); await named(p); await shot(p, `town-${place.split(' ').at(-1)}-${size[0]}`); await press(p, /^Back to Town/, 'Enter', 400); }
+  await dialog(p, /^Equipment/);
+  await p.waitForFunction("!document.querySelector('.usual.thinking')"); const purse = await hs<number>('__hs.camp.state().parties[0].coins');
+  await press(p, /^Do the usual/, 'Enter', 600); check(await hs<number>('__hs.camp.state().parties[0].coins') < purse, 'the usual round does nothing');
+  await p.waitForFunction("!document.querySelector('.usual.thinking')"); await press(p, /^Leave Town/, 'Enter', 500);
+  if (await p.locator('dialog[open]').count()) await press(p, /^Leave Town/, 'Enter', 800);
+  await hs('__hs.camp.settled()'); check(await hs<number>('__hs.camp.state().n') === 2, 'the party does not leave Town');
+  await p.context().close();
+}
+async function options(size: readonly [number, number]): Promise<void> {
+  const p = await open(size); await press(p, /^Settings/, 'Enter', 400); await named(p);
+  const groups = await p.locator('[role=radiogroup]').evaluateAll((l) => l.map((e) => e.getAttribute('aria-label')));
+  const kept0 = await p.evaluate(() => localStorage.getItem('heraldry.settings'));
+  for (let i = 0; i < 60; i++) { const s = await tabTo(p, (x) => x.role === 'radio', 1); if (s) { await p.keyboard.press('ArrowRight'); await p.waitForTimeout(60); await kept(p, `an arrow on ${s.name}`); } await p.keyboard.press('Tab'); if ((await focus(p)).lost) break; }
+  check(groups.length > 3 && groups.every(Boolean), 'the settings have no names', groups);
+  check(await p.evaluate(() => localStorage.getItem('heraldry.settings')) !== kept0, 'the arrows change nothing');
+  const switches = await p.locator('[role=switch]').count(); check(switches > 0, 'no switches');
+  await p.context().close();
+}
+async function codex(size: readonly [number, number]): Promise<void> {
+  const p = await open(size); await press(p, /^Codex/, 'Enter', 600);
+  await p.keyboard.press('/'); await p.waitForTimeout(100); check((await focus(p)).tag === 'input', 'the key / does not reach the search', await focus(p));
+  await p.keyboard.type('Flanking', { delay: 30 }); await p.waitForTimeout(500);
+  check(await p.locator('.hits button').count() > 0, 'nothing was found');
+  const said = await p.evaluate(() => (window as any).__said as string[]); check(said.some((x) => /\d+|result|found/i.test(x)), 'the number of results is never said', said.slice(-3)); await named(p);
+  await p.keyboard.press('ArrowDown'); await p.waitForTimeout(100); const f = await focus(p); check(f.tag === 'button', 'the arrow does not reach the first result', f); await p.keyboard.press('Enter'); await p.waitForTimeout(500);
+  await kept(p, 'a result is opened'); check(/Flank/i.test(await p.locator('#app').innerText()), 'the entry does not open'); await named(p); await shot(p, `codex-${size[0]}`);
+  await p.context().close();
+}
+/** With reduced motion nothing on the page moves, whether the device or the player asks for it. */
+async function still(): Promise<void> {
+  for (const [name, keep, more] of [['the device', { taught: true }, { reducedMotion: 'reduce' }], ['the player', { taught: true, still: 'on' }, {}]] as [string, Record<string, unknown>, BrowserContextOptions][]) {
+    where = `still for ${name}`; const p = await open([390, 844], '#demo/act', keep, more); await p.waitForTimeout(500);
+    check(await p.evaluate(() => document.documentElement.dataset.still) === 'yes', 'the page does not know'); 
+    check(await p.evaluate(() => document.getAnimations().length) === 0, 'something moves', await p.evaluate(() => document.getAnimations().map((a) => (a as any).animationName ?? 'transition').join()));
+    await p.context().close();
+  }
+}
+
+/* ----------------------------------------------------------------- screens */
+
+/** What audit() does not look for: controls that lie over one another, or outside what can be scrolled to, and words cut off at the edge of their box. */
+const shape = (p: Page): Promise<{ over: string[]; off: string[]; clipped: string[]; wide: string[]; shear: string[]; piled: string[]; torn: string[]; board: string }> => p.evaluate(() => {
+  const top = document.querySelector('dialog[open]') ?? document.body, say = (e: Element): string => `${e.tagName.toLowerCase()}.${String((e as HTMLElement).className).split(' ')[0]} "${(e.getAttribute('aria-label') ?? e.textContent ?? '').trim().slice(0, 28)}"`;
+  const seen = (e: Element): boolean => { const r = e.getBoundingClientRect(), s = getComputedStyle(e); return r.width > 1 && r.height > 1 && s.visibility !== 'hidden' && !e.closest('.sr, [inert], .mirror:not(.on)'); };
+  const rolls = (e: Element, axis: 'X' | 'Y'): Element | null => { for (let x = e.parentElement; x; x = x.parentElement) { const s = getComputedStyle(x); if (/auto|scroll/.test(axis === 'X' ? s.overflowX : s.overflowY)) return x; } return null; };
+  const c = [...top.querySelectorAll('button, input, select, textarea, summary, a[href]')].filter(seen), over: string[] = [], off: string[] = [];
+  for (const e of c) {
+    const r = getComputedStyle(e).display === 'inline' && e.getClientRects().length > 1 ? e.getClientRects()[0] : e.getBoundingClientRect(), v = rolls(e, 'Y'), h = rolls(e, 'X');
+    if ((r.right > innerWidth + 1 || r.left < -1) && !h) off.push(`${say(e)} ${Math.round(r.left)} to ${Math.round(r.right)}`);
+    if ((r.bottom > innerHeight + 1 || r.top < -1) && !v) off.push(`${say(e)} ${Math.round(r.top)} to ${Math.round(r.bottom)} high`);
+    if (r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight) continue;
+    const t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); if (!t || e.contains(t) || t.contains(e) || t.closest('label')?.contains(e)) continue;
+    const box = v?.getBoundingClientRect(), y = r.top + r.height / 2; if (box && (y < box.top || y > box.bottom)) continue;
+    over.push(`${say(e)} under ${say(t)}`);
+  }
+  const clipped = [...top.querySelectorAll('button, h1, h2, h3, p, b, span, td, th, small, dt, dd, li')].filter((e) => seen(e) && [...e.childNodes].some((n) => n.nodeType === 3 && n.nodeValue!.trim())).filter((e) => { const s = getComputedStyle(e); return /hidden|clip/.test(s.overflowX) && e.scrollWidth > e.clientWidth + 2 && e.clientWidth > 0; }).map((e) => `${say(e)} ${e.scrollWidth} in ${e.clientWidth}`);
+  // Words that the edge of a box above them cuts off, and words that lie over other words.
+  const torn = new Set<string>(), runs: { e: Element; t: string; r: DOMRect }[] = [], walk = document.createTreeWalker(top, NodeFilter.SHOW_TEXT);
+  for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+    const e = n.parentElement!; if (!n.nodeValue!.trim() || !seen(e) || e.closest('svg, script, style, [aria-hidden=true], .opening')) continue;
+    const g = document.createRange(); g.selectNodeContents(n);
+    // A word broken in the middle: more lines than words.
+    const lines = new Set([...g.getClientRects()].map((b) => Math.round(b.top))).size; if (lines > n.nodeValue!.trim().split(/[\s-]+/).length) torn.add(`"${n.nodeValue!.trim().slice(0, 28)}" on ${lines} lines`);
+    for (const b of g.getClientRects()) if (b.width > 3 && b.height > 3 && b.bottom > 0 && b.top < innerHeight) runs.push({ e, t: n.nodeValue!.trim().slice(0, 28), r: b });
+  }
+  const shear = new Set<string>(), piled = new Set<string>();
+  for (const { e, t, r } of runs) for (let x: Element | null = e; x && x !== document.body; x = x.parentElement) {
+    const s = getComputedStyle(x); if (/auto|scroll/.test(s.overflowX + s.overflowY)) break; if (s.position === 'fixed') break;
+    const b = x.getBoundingClientRect(); if (b.width < 3 || b.height < 3 || x.matches('.facts-line, .sr, thead')) break; // Only for a screen reader, or facts that give way by design: the objectives have them all.
+    if (/hidden|clip/.test(s.overflowX) && (r.right > b.right + 2 || r.left < b.left - 2) && s.textOverflow !== 'ellipsis') { shear.add(`"${t}" in ${say(x).slice(0, 30)} by ${Math.round(Math.max(r.right - b.right, b.left - r.left))}`); break; }
+    if (/hidden|clip/.test(s.overflowY) && (r.bottom - r.height * 0.22 > b.bottom || r.top + r.height * 0.22 < b.top)) { shear.add(`"${t}" in ${say(x).slice(0, 30)} from above or below`); break; }
+  }
+  for (let i = 0; i < runs.length; i++) for (let j = i + 1; j < runs.length && j < i + 60; j++) {
+    const a = runs[i], b = runs[j]; if (a.e === b.e || a.e.contains(b.e) || b.e.contains(a.e)) continue;
+    const w = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left), h = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
+    if (w <= 3 || h <= Math.min(a.r.height, b.r.height) * 0.45) continue;
+    // Only what can be seen at that place counts: a sheet or a foot that lies over the page covers it on purpose.
+    const cx = Math.max(a.r.left, b.r.left) + w / 2, cy = Math.max(a.r.top, b.r.top) + h / 2, hit = document.elementsFromPoint(cx, cy); if (hit.includes(a.e) && hit.includes(b.e)) { const k = hit.findIndex((x) => x === a.e || x === b.e), low = hit.findIndex((x, n) => n > k && (x === a.e || x === b.e)); if (hit.slice(k, low).every((x) => { const c = getComputedStyle(x).backgroundColor; return c === 'transparent' || /[,/] ?0\)$/.test(c); })) piled.add(`"${a.t}" and "${b.t}"`); }
+  }
+  const wide = [...top.querySelectorAll('.scroll, .sheet-body, .dock, .log')].filter((e) => seen(e) && e.scrollWidth > e.clientWidth + 1).map((e) => `${say(e).slice(0, 24)} ${e.scrollWidth} in ${e.clientWidth}`);
+  const m = document.querySelector('.map')?.getBoundingClientRect();
+  return { over, off, clipped, wide, shear: [...shear], piled: [...piled], torn: [...torn], board: m ? `${Math.round(m.width)}x${Math.round(m.height)}` : '' };
+});
+async function measure(p: Page, short = false): Promise<void> {
+  const a = await audit(p), b = await shape(p);
+  check(a.wide <= 0, 'the page is wider than the screen by', a.wide); check(a.tall <= 0, 'the root scrolls by', a.tall);
+  for (const [k, what] of [['lost', 'content outside the part that scrolls'], ['small', 'controls under 44 pixels'], ['cut', 'words stick out of'], ['nameless', 'controls with no name'], ['faint', 'text under 4.5 to 1'], ['twice', 'ids used twice']] as const) check(!a[k].length, what, a[k].slice(0, 5));
+  check(!b.over.length, 'controls lie under something', b.over.slice(0, 4)); check(!b.off.length, 'controls off the screen', b.off.slice(0, 4)); check(!b.clipped.length, 'words cut off', b.clipped.slice(0, 5)); check(!b.wide.length, 'too wide for its place', b.wide);
+  check(!b.shear.length, 'words cut off by the box around them', b.shear.slice(0, 6)); check(!b.piled.length, 'words over other words', b.piled.slice(0, 5)); check(!b.torn.length, 'words torn apart', b.torn.slice(0, 5));
+  if (b.board && !short) { const [w, h] = b.board.split('x').map(Number); check(w > 150 && h > 100, 'hardly anything is left of the map', b.board); }
+}
+/** The question itself has to be on the screen: while events play, only Skip is. */
+async function asked(p: Page, s: string): Promise<void> {
+  const over = s.endsWith('/over'), on = await p.waitForFunction((x) => { const n = (window as any).__hs.now(); return n && !n.playing && (x ? n.over : n.ask); }, over, { timeout: 12_000 }).then(() => true, () => false);
+  check(on, 'the question never comes'); await p.waitForTimeout(400);
+}
+async function screens(size: readonly [number, number], name: string, keep: Record<string, unknown>): Promise<void> {
+  where = `${size.join('x')} ${name}`; const p = await open(size, '', { taught: true, ...keep });
+  for (const s of SCREENS) { where = `${size.join('x')} ${name} ${s || 'title'}`; await p.evaluate((x) => { location.hash = x; }, s); await p.waitForTimeout(280); if (s.startsWith('#demo')) await asked(p, s); await measure(p); await shot(p, where.replace(/\W+/g, '-')); }
+  for (const [what, s, b] of OVERLAYS) { where = `${size.join('x')} ${name} ${what}`; await p.evaluate((x) => { location.hash = x; }, s); await asked(p, s); await p.locator('.status button', { hasText: b === 'Menu' ? 'Menu' : /./ }).first().click(); await p.waitForTimeout(350); check(await p.locator('dialog[open]').count(), 'it does not open'); await measure(p); await named(p); await shot(p, where.replace(/\W+/g, '-')); await p.keyboard.press('Escape'); await p.waitForTimeout(200); }
+  await p.context().close();
+}
+
+const story = async (k: string, tag: string, run: () => Promise<void>): Promise<void> => { if (only && only !== k) return; where = `${k} ${tag}`; presses = 0; try { await run(); } catch (e) { check(false, 'the story stops:', (e as Error).message.split('\n').slice(0, 2).join(' ')); } };
+const one = opt('size')?.split('x').map(Number) as unknown as readonly [number, number] | undefined;
+for (const size of one ? [one] : [[1440, 900], [390, 844]] as const) {
+  const tag = size.join('x');
+  await story('battle', tag, () => battle(size, 3)); await story('hero', tag, () => hero(size)); await story('town', tag, () => town(size)); await story('settings', tag, () => options(size)); await story('codex', tag, () => codex(size));
+}
+await story('still', '', still);
+for (const size of one ? [one] : SIZES) { await story('screens', size.join('x'), () => screens(size, 'plain', {})); await story('screens', size.join('x'), () => screens(size, 'largest', { text: 150 })); }
+// 200% zoom halves the page that a desktop shows.
+if (!one) { await story('screens', '360x640', () => screens([360, 640], 'contrast', { contrast: 'on', list: true })); await story('screens', '720x450', () => screens([720, 450], 'zoomed', {})); await story('screens', '590x410', () => screens([590, 410], 'zoomed', {})); }
+await browser.close();
+console.log(bad ? `${bad} of ${good + bad} checks failed.` : `All ${good} checks passed.`);
+process.exit(bad ? 1 : 0);

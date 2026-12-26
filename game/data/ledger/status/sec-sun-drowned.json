@@ -44,20 +44,21 @@
   "auditedHash": "e0edd881b310ad3c"
  },
  {
-  "id": "sec.sun-drowned.ancient-tomb-entrance-hazard",
-  "status": "tested",
-  "tests": [
-   "sec.sun-drowned.ancient-tomb-entrance-hazard (11710)",
-   "sec.sun-drowned.ancient-tomb-entrance-hazard (11707-11709)",
-   "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.ancient-tomb-entrance-hazard (11710): any combatant sets it off",
-   "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.ancient-tomb-entrance-hazard (11707): the rival is shown the plate until it is neutralized",
-   "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.ancient-tomb-entrance-hazard (11710, second audit): pushed right across it, o",
-   "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.ancient-tomb-entrance-hazard (11708, 11709, second audit): nobody neutralizes what i",
-   "tests/scenario/consistency-d3.test.ts#d3 rule.4-4-9, rule.9-5.movement-priorities: sec.sun-drowned.ancient-tomb-entrance-hazard"
-  ],
-  "implementedBy": "sec-sun-drowned author",
-  "ruling": "No map prints an archway: it goes on ruin or tomb ground where there is any.",
-  "note": "Corrected by the auditor: a combatant who is Pushed, Pulled, or Slid onto the plate, or across it, sets it off too. Corrected (consistency-d3): the marker of a trap is a hazard, with the ground within the distance that its trigger names, for whomever it would harm: a failed Jump ends before it, and a Monster takes another way that is as short (1405, 7698, R-331)."
+   "id": "sec.sun-drowned.ancient-tomb-entrance-hazard",
+   "status": "tested",
+   "tests": [
+     "sec.sun-drowned.ancient-tomb-entrance-hazard (11710)",
+     "sec.sun-drowned.ancient-tomb-entrance-hazard (11707-11709)",
+     "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.ancient-tomb-entrance-hazard (11710): any combatant sets it off",
+     "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.ancient-tomb-entrance-hazard (11707): the rival is shown the plate until it is neutralized",
+     "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.ancient-tomb-entrance-hazard (11710, second audit): pushed right across it, o",
+     "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.ancient-tomb-entrance-hazard (11708, 11709, second audit): nobody neutralizes what i",
+     "tests/scenario/consistency-d3.test.ts#d3 rule.4-4-9, rule.9-5.movement-priorities: sec.sun-drowned.ancient-tomb-entrance-hazard",
+     "tests/scenario/audit-consistency-e3.test.ts#e3 sec.sun-drowned.ancient-tomb-entrance-hazard"
+   ],
+   "implementedBy": "sec-sun-drowned author",
+   "ruling": "No map prints an archway: it goes on ruin or tomb ground where there is any.",
+   "note": "Corrected by the auditor: a combatant who is Pushed, Pulled, or Slid onto the plate, or across it, sets it off too. Corrected (consistency-d3): the marker of a trap is a hazard, with the ground within the distance that its trigger names, for whomever it would harm: a failed Jump ends before it, and a Monster takes another way that is as short (1405, 7698, R-331). Found by consistency-e3, major, content: a Monster fails the Check of this marker, where 529 has it succeed \"automatically\" on every Check required by \"a terrain feature or hazard marker that a scenario or Secondary Objective places\". It should suffer nothing (11710). Major, content: a flight that lands on the plate does not set it off, although the combatant has moved onto it (1325, R-327); a rune and the Glyph of Absolute Zero do hear it. Every other clause was checked and is right."
  },
  {
   "id": "sec.sun-drowned.sunstone-monoliths-blessing-curse",
@@ -247,21 +248,22 @@
   "auditedHash": "7bf79e3cf6331705"
  },
  {
-  "id": "sec.sun-drowned.glyph-of-the-burning-sun",
-  "status": "tested",
-  "tests": [
-   "sec.sun-drowned.glyph-of-the-burning-sun (11783)",
-   "sec.sun-drowned.glyph-of-the-burning-sun (11781, 11782)",
-   "sec.sun-drowned.glyph-of-the-burning-sun (11781)",
-   "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.glyph-of-the-burning-sun (11783): a diagonal neighbour is 1 1/2\" away and sets nothing off",
-   "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.glyph-of-the-burning-sun (11781): the rival is shown the glyph",
-   "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.glyph-of-the-burning-sun (11783, second audit): somebody already within 1",
-   "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.glyph-of-the-burning-sun (11781, second audit): behind a wall nobody neut",
-   "tests/scenario/audit-consistency-1.test.ts#audit sec.sun-drowned.glyph-of-the-burning-sun",
-   "tests/scenario/consistency-d3.test.ts#d3 rule.4-4-9, rule.9-5.movement-priorities: sec.sun-drowned.glyph-of-the-burning-sun"
-  ],
-  "implementedBy": "sec-sun-drowned author",
-  "note": "Corrected by the auditor: a combatant who is Pushed within 1\" sets it off too. One damage roll for all whom it reaches (R-267, 750). Corrected (consistency-d3): the marker of a trap is a hazard, with the ground within the distance that its trigger names, for whomever it would harm: a failed Jump ends before it, and a Monster takes another way that is as short (1405, 7698, R-331)."
+   "id": "sec.sun-drowned.glyph-of-the-burning-sun",
+   "status": "tested",
+   "tests": [
+     "sec.sun-drowned.glyph-of-the-burning-sun (11783)",
+     "sec.sun-drowned.glyph-of-the-burning-sun (11781, 11782)",
+     "sec.sun-drowned.glyph-of-the-burning-sun (11781)",
+     "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.glyph-of-the-burning-sun (11783): a diagonal neighbour is 1 1/2\" away and sets nothing off",
+     "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.glyph-of-the-burning-sun (11781): the rival is shown the glyph",
+     "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.glyph-of-the-burning-sun (11783, second audit): somebody already within 1",
+     "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.glyph-of-the-burning-sun (11781, second audit): behind a wall nobody neut",
+     "tests/scenario/audit-consistency-1.test.ts#audit sec.sun-drowned.glyph-of-the-burning-sun",
+     "tests/scenario/consistency-d3.test.ts#d3 rule.4-4-9, rule.9-5.movement-priorities: sec.sun-drowned.glyph-of-the-burning-sun",
+     "tests/scenario/audit-consistency-e3.test.ts#e3 sec.sun-drowned.glyph-of-the-burning-sun"
+   ],
+   "implementedBy": "sec-sun-drowned author",
+   "note": "Corrected by the auditor: a combatant who is Pushed within 1\" sets it off too. One damage roll for all whom it reaches (R-267, 750). Corrected (consistency-d3): the marker of a trap is a hazard, with the ground within the distance that its trigger names, for whomever it would harm: a failed Jump ends before it, and a Monster takes another way that is as short (1405, 7698, R-331). Found by consistency-e3, major, content: a Monster fails the Check of this marker, where 529 has it succeed \"automatically\" on every Check required by \"a terrain feature or hazard marker that a scenario or Secondary Objective places\". It should suffer nothing (11783). Every other clause was checked and is right."
  },
  {
   "id": "sec.sun-drowned.thirsting-wind-predators-emergence",

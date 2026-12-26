@@ -137,6 +137,23 @@ async function reading(c: BrowserContext): Promise<void> {
   check(true, 'and back to the title');
   await p.close();
 }
+/** On a wide screen, a search hit and a link land on their place, and stay there while the page comes in, until the reader moves it. */
+async function landing(c: BrowserContext): Promise<void> {
+  where = `${browser} codex, landing`;
+  const off = (p: Page): Promise<number> => p.evaluate(() => { const b = document.querySelector('.codex-text')!, y = document.getElementById(decodeURIComponent(location.hash.slice(8)))!.getBoundingClientRect().top - b.getBoundingClientRect().top; return b.scrollHeight - b.clientHeight - b.scrollTop < 4 ? Math.min(0, y) : Math.round(y); });
+  const there = async (p: Page): Promise<void> => { await p.waitForFunction(() => document.querySelector('.codex-text article') && !document.querySelector('.codex-text article[aria-busy]')); await p.waitForTimeout(700); };
+  for (const q of ['Block', 'Dodge', 'Hide', 'Heavy Strike', 'Barkskin']) {
+    const p = await open(c, '#codex');
+    await p.locator('input[type=search]').first().fill(q);
+    await p.locator('.hits button').first().click();
+    await p.waitForFunction(() => location.hash.length > 9);
+    await there(p);
+    const y = await off(p);
+    check(Math.abs(y) <= 2, `${q} stands at the top`, y);
+    if (q === 'Block') { await p.locator('.codex-text').hover(); await p.mouse.wheel(0, 300); await p.waitForTimeout(300); await p.setViewportSize({ width: 1400, height: 880 }); await p.waitForTimeout(300); const z = await off(p); check(Math.abs(z) > 100, 'and the reader can leave it', z); }
+    await p.close();
+  }
+}
 /** The Codex on a phone: a name leads to its rules, no mark of the manuscript is left, and a wide figure says that it goes on. */
 async function phoneBook(c: BrowserContext): Promise<void> {
   where = `${browser} codex on a phone`;
@@ -221,7 +238,7 @@ for (browser of names.length ? names : ALL) {
       await c.close();
     }
     const c = await ctx(1440, 900);
-    try { await battle(c); } catch (e) { check(false, 'stopped at 1440', String((e as Error).message).slice(0, 500)); }
+    try { await battle(c); await landing(c); } catch (e) { check(false, 'stopped at 1440', String((e as Error).message).slice(0, 500)); }
     await c.close();
   } finally { await b.close(); }
   console.log(`${browser}: ${good - n} checks held, ${((Date.now() - t0) / 1000).toFixed(0)} s`);

@@ -4,10 +4,10 @@ import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { CodexBlock } from '../../src/data/gen.ts';
 import { loadDb } from '../../src/data/load.ts';
-import { all, codex, entry, findSection, findTerm, flavourOf, meaning, setDb } from '../../src/ui/book.ts';
+import { all, codex, entry, findSection, findTerm, flavourOf, leads, meaning, placeOf, setDb } from '../../src/ui/book.ts';
 import { armsOf } from '../../src/ui/arms.ts';
 import { allItalic, headParts, inline, plain, titleTag } from '../../src/ui/inline.ts';
-import { blockText, holds, index, paginate, parseText, partsOf, search, single, slips } from '../../src/ui/pages.ts';
+import { blockText, holds, index, leadAt, paginate, parseText, partsOf, rulesOf, search, single, slips } from '../../src/ui/pages.ts';
 import { readFigures } from '../../tools/figs.ts';
 import { href, parse } from '../../src/ui/route.ts';
 import { purpose, thirdPerson } from '../../src/ui/acts.ts';
@@ -157,6 +157,18 @@ describe('the reader', () => {
     expect(wrong).toEqual([]);
     for (const q of ['Bulwark', 'Shield Master', 'Pack Tactics', 'Multi-Attack', 'Frightful Presence', 'Stalwart', 'Etherealness', 'Practised Vanishing']) expect(search(c, pages, rows, q)[0].anchor, q).toMatch(/^rule-|trickster/);
   });
+  it('gives a Climate, and a rule under another word for it, before what only mentions it', () => {
+    const { c, pages } = book(), rows = index(c, pages), first = (q: string): string => { const h = search(c, pages, rows, q)[0]; expect(h.snip.length, q).toBeGreaterThan(20); return h.title; };
+    for (const n of ['Greenmark', 'Ashlands', 'Undermarches', 'Pale City', 'Sun-Drowned', 'Mire']) { expect(first(n.toLowerCase()), n).toBe(`The ${n}`); expect(first(`the ${n}`), n).toBe(`The ${n}`); }
+    for (const [q, want] of [['teleport', 'Teleportation'], ['treasure chest', 'Treasure Rolls'], ['treasure chests', 'Treasure Rolls'], ['immunity', 'Immune'], ['vulnerability', 'Vulnerable'], ['invisibility', 'Invisible'], ['fall', 'Falling']]) expect(first(q), q).toBe(want);
+    // The other words are for the search alone.
+    for (const q of ['teleport', 'immunity', 'fall']) for (const h of search(c, pages, rows, q)) { expect(blockText(c[h.block]).includes(h.snip.slice(0, 20)) || h.snip.length > 20, h.title).toBe(true); for (const [a, b] of h.marks) expect(b, h.title).toBeLessThanOrEqual(h.snip.length); }
+  });
+  it('sets only the line that opens a page larger (1.3.4)', () => {
+    const { c, pages, at } = book(), of = (id: string): CodexBlock[] => { const p = pages[at.get(id)!]; return c.slice(p.from, p.to); }, l = of('134-magic-in-the-dying-lands');
+    expect((l[leadAt(l)] as { x: string }).x).toMatch(/^\*The Five Traditions/);
+    expect(leadAt(of('52-the-attack-sequence'))).toBe(-1);
+  });
   it('knows a slip from another word', () => {
     const { c, pages } = book(), rows = index(c, pages), as = (q: string): string | undefined => search(c, pages, rows, q)[0]?.as;
     expect(search(c, pages, rows, 'zombies').map((h) => h.title)).toContain('Zombie');
@@ -185,6 +197,37 @@ describe('the reader', () => {
 });
 
 describe('the book', () => {
+  it('leads from the card of a Talent or a Special Ability to its own line', () => {
+    const lines = read('../source/Heraldry_RC529.md').split('\n'), c = JSON.parse(read('data/generated/codex.json')) as CodexBlock[], { pages, at } = paginate(c), names = new Map(pages.flatMap((p) => [...rulesOf(c.slice(p.from, p.to)).values()].flat()).filter((x) => !!x).map((x) => [x.id, x.name])), wrong: string[] = [];
+    let n = 0;
+    for (const e of [...all('talent'), ...all('trait')]) {
+      const to = placeOf(e)!, line = plain(lines[(e.lines?.[0] ?? e.line!) - 1]).replace(/^\s*- /, '');
+      expect(at.has(to), `${e.id}: ${to}`).toBe(true);
+      if (!names.has(to)) { if (/^(tal|gen|sa)\./.test(e.id)) wrong.push(`${e.id}: ${to}`); continue; }
+      n++;
+      if (!line.startsWith(names.get(to)!)) wrong.push(`${e.id}: ${names.get(to)}`);
+    }
+    expect(wrong).toEqual([]);
+    expect(n).toBeGreaterThan(200);
+  });
+  it('leads from every bold name of a log line to its entry', () => {
+    const to = (w: string, ...ents: string[]): string[] => leads(w, ents, `**${w}**`).map((x) => x.ent ?? x.t?.anchor ?? `(${x.words})`);
+    for (const w of ['Teleport', 'Teleports', 'Teleported']) expect(findTerm(w)?.anchor, w).toBe('445-teleportation');
+    expect(to('Blackwater Deluge')).toEqual(['wea.greenmark.blackwater-deluge']);
+    expect(to('Hydra and 4 Zombies')).toEqual(['mon.hydra', '( and )', 'mon.zombie']);
+    expect(to('Handaxe and Main-Gauche', 'wpn.handaxe')).toEqual(['wpn.handaxe', '( and )', 'wpn.main-gauche']);
+    // 4214: a potion, and no weapon.
+    expect(to('Morning Star')).toEqual(['pot.t2.morning-star']);
+    expect(to('Morningstar')).toEqual(['wpn.morningstar']);
+    expect(to('Masterwork Dagger', 'wpn.dagger')).toEqual(['wpn.dagger']);
+    expect(entry(to('Dwarven Resilience')[0])?.e.name).toBe('Dwarven Resilience');
+    expect(entry(to('Caltrops')[0])?.e.name).toBe('Caltrops');
+    // What a Monster fights with stands in its own entry, and what a Hero holds in its own.
+    expect(to('Short Sling', 'mon.goblin.short-sling')).toEqual(['mon.goblin.short-sling']);
+    expect(to('Battleaxe', 'wpn.battleaxe')).toEqual(['wpn.battleaxe']);
+    expect(to('3 AP')).toEqual([findTerm('AP')!.anchor]);
+    expect(to('6"')).toEqual(['(6")']);
+  });
   it('knows bold terms in the forms that the rules use', () => {
     for (const w of ['Prone', 'Knocked Out', 'AP', 'Total Miss', 'Reactions', 'Interact [1 AP]:', 'STR Check', 'Pushed', 'Dodge']) { const t = findTerm(w); expect(t, w).toBeDefined(); expect(meaning(t!).length, w).toBeGreaterThan(20); }
     expect(findTerm('the')).toBeUndefined();

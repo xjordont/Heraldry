@@ -66,11 +66,20 @@ const NOTES: Record<string, string> = {
 
 /** Why a Monster Group wakes (9.4), and why a movement stops, in words. The engine has its own short signs for them. */
 const WAKES: Record<string, string> = { damaged: 'because one of them was hurt', seen: 'because they see an enemy', near: 'because an enemy comes near', noise: 'because of a loud noise', reinforced: 'because others have joined them', arrives: 'as they arrive', 'clock.swarm': 'as the Pressure Clock advances', 'scn.undermarches-4.alarm-system': 'because the **alarm** was raised' };
+/** The rule behind a line that names no entry of its own, by the event that opens it, so that every line can be opened. */
+const RULE: Record<string, string> = {
+  initiative: 'rule.3-2', 'act.end': 'rule.3-3-2', 'act.start': 'rule.3-4-3', action: 'rule.4-2', 'move.end': 'act.move', step: 'act.move', teleport: 'rule.4-4-5', place: 'rule.10-1.preparation-steps', forced: 'rule.4-4-6', collision: 'rule.4-4-6', fall: 'rule.4-4-10',
+  attack: 'rule.5-2', 'damage.roll': 'rule.5-2', damage: 'rule.5-1-1', hploss: 'rule.5-4-1', thp: 'rule.5-4-2', check: 'rule.2-3', roll: 'rule.2-6-2', react: 'rule.4-5', cast: 'act.power', cond: 'rule.5-9', 'cond.end': 'rule.5-9',
+  ko: 'rule.5-8.reduced-to-0-hp', wound: 'rule.5-8.wounds', injury: 'rule.5-8.lingering-injuries', death: 'rule.5-8.death', defeat: 'rule.10.defeated-monster-groups', wake: 'rule.9-4', interact: 'act.interact', pickup: 'rule.10.carried-objectives', drop: 'rule.10.carried-objectives',
+  coins: 'rule.10-5-11', extract: 'rule.10-5-9', clock: 'rule.10-5-7', weather: 'rule.10-3', reinforce: 'rule.10.monsters-placed-after-setup', 'game.over': 'rule.10-5-10',
+};
 /** The id of an entry, which no player should read. */
 const isId = (x: string): boolean => /^[a-z]+\.[a-z0-9.-]+$/.test(x);
 const STOPS: Record<string, string> = { 'cannot go on': 'the way is closed', 'cannot leave here': 'they cannot leave that square', gone: 'they are no longer there', slipped: 'they slip', halted: 'something halts them', 'Climb failed': 'the climb fails', 'Jump failed': 'the jump fails' };
 const lower = (t: string): string => t[0].toLowerCase() + t.slice(1), upper = (t: string): string => t[0].toUpperCase() + t.slice(1), open = (t: string): string => t.replace(/[.]$/, '');
 type Found = { e: string; q: number; qual?: string[]; plus?: number };
+/** The entries of what is found, for the way from its name to its card. */
+const found = (l: Found[] | undefined): string[] => (l ?? []).map((x) => x.e);
 export interface LogHooks {
   /** Name of an entry: 'cond.prone' to 'Prone'. */
   name(ent: string): string;
@@ -99,7 +108,9 @@ export class Log {
   /** Who has just been Knocked Out: the conditions that come with it need no words of their own. */
   #downed: Uid = -1;
   /** Rules and zones whose beginning has been told, by their number: only these have an end worth telling. */
-  #held = new Set<number>();
+  #held = new Map<number, string | undefined>();
+  /** The scenario: what it does by a rule of its own stands in its entry. */
+  #scene = '';
   /** What rules by name have added to the damage that is being told. */
   #plus = new Map<Uid, number>();
   /** Everything that has been placed since the setup began, in the one sentence that tells it: where that stands, and what it says so far. */
@@ -121,6 +132,7 @@ export class Log {
   /** Adds one event. Returns true when the lines changed. Changed lines are new objects, so that a list can compare them. */
   add(e: Ev, s: State): boolean {
     const was = this.lines;
+    this.#scene = s.opts?.scenario ?? '';
     this.#tell(e, s);
     return this.lines !== was;
   }
@@ -137,7 +149,9 @@ export class Log {
     const ents = [...(x.ents ?? []), e.ent].filter((t): t is string => !!t);
     if (!last || last.k !== 'say' || x.fresh || (typeof e.src === 'number' && e.src !== this.#src)) {
       this.#src = src;
-      this.#open('say', text, { u: x.u ?? e.u, sums: x.sums ?? (x.sum ? [x.sum] : []), ents: [...new Set(ents)], strong: x.strong });
+      const sums = x.sums ?? (x.sum ? [x.sum] : []), rule = RULE[e.t] ?? this.#scene;
+      if (rule && !ents.some((t) => this.#h.name(t))) ents.push(rule);
+      this.#open('say', text, { u: x.u ?? e.u, sums, ents: [...new Set(ents)], strong: x.strong });
       return;
     }
     const n: Line = { ...last, text: text ? `${last.text} ${text}`.trim() : last.text, sums: x.sum ? [...last.sums, x.sum] : last.sums, ents: [...new Set([...last.ents, ...ents])], strong: last.strong || x.strong };
@@ -393,7 +407,7 @@ export class Log {
         // What lasts no longer than its own attack or Power is told by that. Of the rest, the book's words say what it does, or nothing is said.
         const until = e.until as { t: string } | undefined, says = named && until?.t !== 'src' ? this.#h.tells?.(String(e.ent ?? ''), named) : null;
         if (!says) return;
-        if (typeof e.id === 'number') this.#held.add(e.id);
+        if (typeof e.id === 'number') this.#held.set(e.id, e.ent);
         // The book speaks to whoever reads the card, not of the Hero in the log: its words are one tap away, under the name.
         const told = this.lines[this.lines.length - 1], who = e.u !== undefined && e.u >= 0 ? U : '';
         if (told?.k === 'say' && told.text.includes(`**${named}**`) && (!who || told.text.includes(who))) { if (e.ent) this.#say(e, ''); return; }
@@ -402,8 +416,8 @@ export class Log {
         this.#say(e, `**${named}** takes effect${who ? ` on ${who}` : ''}.`);
         return;
       }
-      case 'zone': if (named && typeof e.id === 'number') this.#held.add(e.id); if (named) this.#say(e, (e.cells?.length ?? 0) >= s.map.w * s.map.h ? `**${named}** covers the whole map.` : `**${named}** covers ${(e.cells?.length ?? 0) === 1 ? at(e.cells![0]) : `the ground around ${at(middle(e.cells ?? [], s.map.w))}`}.`); return;
-      case 'zone.end': case 'rule.end': if (named && this.#held.delete(e.id as number) && !this.lines[this.lines.length - 1]?.text.includes(`uses **${named}**`)) this.#say(e, e.t === 'zone.end' ? `**${named}** is gone.` : `**${named}** is over${e.u !== undefined && e.u >= 0 ? ` for ${U}` : ''}.`, { fresh: this.lines[this.lines.length - 1]?.u !== e.u }); return;
+      case 'zone': if (named && typeof e.id === 'number') this.#held.set(e.id, e.ent); if (named) this.#say(e, (e.cells?.length ?? 0) >= s.map.w * s.map.h ? `**${named}** covers the whole map.` : `**${named}** covers ${(e.cells?.length ?? 0) === 1 ? at(e.cells![0]) : `the ground around ${at(middle(e.cells ?? [], s.map.w))}`}.`); return;
+      case 'zone.end': case 'rule.end': { const from = this.#held.get(e.id as number); if (named && this.#held.delete(e.id as number) && !this.lines[this.lines.length - 1]?.text.includes(`uses **${named}**`)) this.#say(e, e.t === 'zone.end' ? `**${named}** is gone.` : `**${named}** is over${e.u !== undefined && e.u >= 0 ? ` for ${U}` : ''}.`, { fresh: this.lines[this.lines.length - 1]?.u !== e.u, ents: [from] }); return; }
       case 'ko': this.#downed = e.u!; this.#say(e, `${U} is **Knocked Out**.`, { strong: true }); return;
       case 'wound': this.#say(e, e.was > e.n ? `${U} loses ${e.was - e.n === 1 ? 'a **Wound**' : `${e.was - e.n} **Wounds**`}, and has ${e.n}.` : `${U} suffers a **Wound**, and has ${e.n}.`, { strong: true }); return;
       case 'injury': this.#say(e, `**Lingering Injury:** 1d20 = ${e.nat}, ${named || 'no lasting harm'}.`, { strong: true }); return;
@@ -417,7 +431,7 @@ export class Log {
         if (e.obj !== undefined && /^fake/.test(String(m?.key ?? ''))) { const line = `This is the real ${named}. Any other marker was a fake, and is removed.`; if (!this.lines[this.lines.length - 1]?.text.endsWith(line)) this.#say(e, line); return; } if (e.how === 'swallowed') this.#say(e, `${U} is swallowed by ${nm(e.by!)}.`, { strong: true }); return;
       }
       case 'summon': this.#say(e, `**${named}** appears at ${at(e.sq)}.`); return;
-      case 'wake': this.#sofar(e, s); this.#say(e, `${list(uids(e.units).map(nm)) || `Monster Group ${e.g}`} ${uids(e.units).length === 1 ? 'wakes' : 'wake'}${e.why ? `, ${WAKES[e.why] ?? `because of **${isId(e.why) ? this.#h.name(e.why) : e.why}**`}` : ''}.`, { fresh: true, u: uids(e.units)[0], strong: true }); return;
+      case 'wake': this.#sofar(e, s); this.#say(e, `${list(uids(e.units).map(nm)) || `Monster Group ${e.g}`} ${uids(e.units).length === 1 ? 'wakes' : 'wake'}${e.why ? `, ${WAKES[e.why] ?? `because of **${isId(e.why) ? this.#h.name(e.why) : e.why}**`}` : ''}.`, { fresh: true, u: uids(e.units)[0], strong: true, ents: ['rule.9-4', isId(String(e.why ?? '')) ? e.why : undefined] }); return;
       case 'interact': {
         const what = s.objs[e.obj]?.name ?? named, how = String(e.name ?? ''), does = /^(Pick up|Take|Retrieve|Interact)\b|\byou/.test(how) || !how ? '' : / the /.test(how) ? lower(how) : /^[A-Z][a-z]+$/.test(how) ? `${lower(how)} the ${what}` : '';
         this.#say(e, does ? `${U} uses **Interact** to ${does}.` : `${U} uses **Interact** on the ${what}.`, { fresh: true });
@@ -425,7 +439,7 @@ export class Log {
       }
       case 'pickup': this.#say(e, `${U} picks up ${the(named)}.`); return;
       case 'drop': this.#say(e, `${U} drops ${the(named)} at ${at(e.sq)}.`); return;
-      case 'coins': this.#say(e, `${party} ${many ? (e.banked ? 'bank' : 'gain') : e.banked ? 'banks' : 'gains'} ${loot(e.n, e.items)}${e.banked ? ' at once' : ''}${!e.why ? '' : s.units.some((u) => u.mon && u.name === e.why) ? ` for ${e.why}` : `: ${e.why}`}.`); return;
+      case 'coins': this.#say(e, `${party} ${many ? (e.banked ? 'bank' : 'gain') : e.banked ? 'banks' : 'gains'} ${loot(e.n, e.items)}${e.banked ? ' at once' : ''}${!e.why ? '' : s.units.some((u) => u.mon && u.name === e.why) ? ` for ${e.why}` : `: ${e.why}`}.`, { ents: found(e.items) }); return;
       case 'item': if (e.k === 'used' && named) this.#say(e, `${U} uses **${named}**.`); else if (e.k === 'gained' && named) this.#say(e, `${U} gains **${named}**.`); return;
       case 'extract': {
         this.#sofar(e, s);
@@ -437,9 +451,9 @@ export class Log {
       case 'secret': { const f = e.face as { trap?: unknown; fake?: unknown } | null | undefined; if (f?.trap === undefined || !named) return; this.#say(e, Number(f.trap) ? `The ${named} is trapped.` : `The ${named} carries no trap.`); return; }
       case 'clock': case 'weather': case 'reinforce': case 'scenario': case 'claim': case 'question': {
         // 11082: which party has which role, as soon as the die or the paper says so.
-        if (e.t === 'scenario' && e.k === 'roles') { const [us, them] = (e.roles ?? []) as string[], n = (i: 0 | 1): string => s.parties[i]?.name ?? (i ? 'The rivals' : 'Your party'); if (us && them) this.#say(e, us === them ? `Both parties have the same role: **${us}**.` : `The roles are settled. ${n(0)}: **${us}**. ${n(1)}: **${them}**.`, { fresh: true, strong: true }); return; }
+        if (e.t === 'scenario' && e.k === 'roles') { const [us, them] = (e.roles ?? []) as string[], n = (i: 0 | 1): string => s.parties[i]?.name ?? (i ? 'The rivals' : 'Your party'); if (us && them) this.#say(e, us === them ? `Both parties have the same role: **${us}**.` : `The roles are settled. ${n(0)}: **${us}**. ${n(1)}: **${them}**.`, { fresh: true, strong: true, ents: [this.#scene, 'rule.10-1.asymmetric-role-assignment'] }); return; }
         // A bare name tells the reader nothing: it stands only in a sentence.
-        const t = (e.text as string | undefined) ?? (e.t === 'reinforce' ? (e.ok === false ? '' : named ? `${troop(isId(named) ? this.#h.name(named) : named)}${typeof e.sq === 'number' && e.sq >= 0 ? ` at ${at(e.sq)}` : ''}.` : '') : e.t === 'weather' ? (() => { const n = named || this.#h.name(String(e.id ?? '')); return n ? `The weather is now **${n}**.` : ''; })() : ''); if (t) this.#say(e, /[.!?]$/.test(t) ? t : `${t}.`, { fresh: true, strong: e.t === 'reinforce' || e.t === 'clock' }); return; }
+        const t = (e.text as string | undefined) ?? (e.t === 'reinforce' ? (e.ok === false ? '' : named ? `${troop(isId(named) ? this.#h.name(named) : named)}${typeof e.sq === 'number' && e.sq >= 0 ? ` at ${at(e.sq)}` : ''}.` : '') : e.t === 'weather' ? (() => { const n = named || this.#h.name(String(e.id ?? '')); return n ? `The weather is now **${n}**.` : ''; })() : ''); if (t) this.#say(e, /[.!?]$/.test(t) ? t : `${t}.`, { fresh: true, strong: e.t === 'reinforce' || e.t === 'clock', ents: e.t === 'weather' ? [typeof e.id === 'string' ? e.id : undefined] : [] }); return; }
       case 'note': {
         // The winner chooses who acts first, and may choose the other party.
         if (e.k === 'first') { const w = this.#won; this.#won = -1; if (w >= 0) this.#say(e, `They choose to act ${e.side === w ? 'first' : 'second'}.`); return; }
@@ -472,7 +486,7 @@ export class Log {
     const d = e.dice as number[], adv = e.mode === 'adv', two = d.length > 1, again = e.k === 'treasureAgain', find = again ? '' : loot(e.coins, e.items);
     const sum: Sum = { label: `Treasure roll, Tier ${e.tier}`, dice: d.map((r, i) => ({ d: 100, r, kept: i === d.indexOf(e.r) })), parts: [{ text: String(e.result).replace(/\*/g, '') }], total: again ? 'Rolled again' : find.replace(/\*/g, '') };
     const then = !again ? `It gives ${find}.` : e.why === 'owned' ? `It gives **${this.#h.name(e.e)}**, which ${party} controls already, so the whole result is rolled again.` : `It gives another **Legendary Artifact**, and ${party} may find only 1 in an adventure, so the whole result is rolled again.`;
-    this.#say(e, `**Treasure roll**, Tier ${e.tier}: ${two ? `with ${adv ? '**Advantage**' : '**Disadvantage**'}, ` : ''}1d100 = ${two ? `${d.join(' and ')}, keep ${e.r}` : e.r}. ${then}`, { sum });
+    this.#say(e, `**Treasure roll**, Tier ${e.tier}: ${two ? `with ${adv ? '**Advantage**' : '**Disadvantage**'}, ` : ''}1d100 = ${two ? `${d.join(' and ')}, keep ${e.r}` : e.r}. ${then}`, { sum, ents: again ? [e.e] : found(e.items) });
   }
 }
 /** The heading of a question. The engine names a Reaction after what is happening: say who does it, and to whom. */

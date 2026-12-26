@@ -233,7 +233,7 @@ export function drawBadges(g: G2, l: Look, p: number, d: number, pictured: boole
   if (l.z) height(g, l.z, p / 2 + (l.size > 1 || big ? 0 : 1.5 * d), r * (free ? 0.74 : hurt && !rows.length ? 0.44 : l.acted && wide && !full ? (l.over ? 0.72 : 0.42) : 0.2), big ? text : 9 * d, d);
   if (!pictured && l.size > 1 && l.kind) { const w = l.kind.split(' '), cut = Math.ceil(w.length / 2), lines = w.length > 1 && l.kind.length > 10 ? [w.slice(0, cut).join(' '), w.slice(cut).join(' ')] : [l.kind]; lines.forEach((t, i) => (l.form === 'monster' ? plate(g, t, 0, -p / 2 + 5 * d + i * 13 * d, 10 * d, d) : tag(g, t, 0, -p / 2 + 5 * d + i * 11.5 * d, 10 * d, d, l.form === 'yours'))); }
   foot(rows, text, r * 0.92, rows.length > 1 && l.size === 1 ? p * 0.5 : (p < 52 * d ? 11 : 7) * d, p * 0.84, Math.max((cramped ? 3.8 : 4.6) * d, p * 0.095));
-  if (l.carry) goods(g, l.carry, -r * (l.size > 1 || big ? 0.84 : 0.96), r * (free ? 0.62 : 0.12), Math.max(13 * d, Math.min(p * 0.36, 26 * d)), d);
+  if (l.carry) goods(g, l.carry, -r * (l.size > 1 || big ? 0.84 : 1.12), r * (free ? 0.62 : 0.12), Math.max(13 * d, Math.min(p * 0.36, 26 * d)), d);
 }
 /** What a piece carries: the thing itself, as it lies on the ground, small and in a ring. */
 function goods(g: G2, what: Shape, x: number, y: number, p: number, d: number): void {

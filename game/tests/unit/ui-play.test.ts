@@ -73,6 +73,11 @@ describe('choices over the invented session', () => {
   });
   it('opens every scene with something to decide', () => { for (const k in SCENES) { const s = fakeSession(k); expect(k === 'over' ? !!s.view.value.over : !!s.ask.value, k).toBe(true); } });
   it('opens the card of someone it cannot get to, and says so', () => { const p = seat(fakeSession('act')); p.unit(8); expect([p.shown.value, p.said.value]).toEqual([8, 'Forest Troll is 9" away. The range is 1".']); });
+  it('names who, what, and whom when something is in the way, and what to do about it', () => {
+    const s = fakeSession('act'), q = s.q; (s as { q: typeof q }).q = { ...q, actions: (u) => q.actions(u), targets: (u, b, x, o) => { const t = q.targets(u, b, x, o); return { ...t, units: t.units.map((y) => (y.u === 8 ? { ...y, no: 'Blocking Terrain is in the way.' } : y)) }; }, approach: () => null };
+    const p = seat(s); p.unit(8);
+    expect(p.said.value).toMatch(/^Ironscar cannot attack Forest Troll from here, nor after one Move\. \S.*: Blocking Terrain is in the way\. Move to where the way to them is clear, or choose another enemy\.$/);
+  });
   it('walks up to someone out of reach, and attacks after the Move', () => {
     const s = fakeSession('act'), p = seat(s);
     s.submit({ n: s.ask.value!.n, act: { k: 'move', mode: 'walk', path: s.q.path(0, 'walk', s.view.value.units[0].sq - 2)!.path } });

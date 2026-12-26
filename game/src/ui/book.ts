@@ -1,8 +1,8 @@
 // The book's own data in the interface: the manuscript as blocks, the glossary, and every parsed entry with its exact text.
 import { signal } from '@preact/signals';
-import type { CodexBlock, GlossaryTerm } from '../data/gen.ts';
+import type { CodexBlock, CodexItem, GlossaryTerm } from '../data/gen.ts';
 import { plain } from './inline.ts';
-import { powerOf } from './pages.ts';
+import { powerOf, rulesOf, termsOf } from './pages.ts';
 import { loadDb, openDb, type Data, type Db } from '../data/load.ts';
 
 export type Kind =
@@ -108,15 +108,29 @@ const WORTH: readonly Kind[] = ['condition', 'action', 'reaction', 'trait', 'qua
 /** The rule itself, without its table cell or list mark. */
 const ruleOf = (e: Entry): string => e.rule ?? textOf(e).replace(/^\|[^|]*\| ?([\s\S]*?) ?\|$/, '$1').replace(/^- \*\*[^*]*\*\*\s*/, '');
 
-/** The section around a line of the manuscript, for 'Read it in the Codex'. */
+/** How many lines of the manuscript an item of a list takes, with what stands inside it. */
+const linesOf = (x: CodexItem): number => (typeof x === 'string' ? x : x.x).split('\n').length + (typeof x === 'string' ? 0 : x.b.reduce((n, b) => n + (b.t === 'ul' || b.t === 'ol' ? b.i.reduce((m, y) => m + linesOf(y), 0) : b.t === 'table' ? b.r.length + 2 : b.t === 'hr' ? 1 : (b as { x: string }).x.split('\n').length), 0));
+/** The place around a line of the manuscript, for 'Read it in the Codex': its own line in a list of Talents or Special Abilities, its Power, its term, or its section. */
 export function anchorAt(line: number | undefined): string | undefined {
   if (!line) return undefined;
   const c = codex.value;
   let lo = 0, hi = c.length;
   while (lo < hi) { const m = (lo + hi) >> 1; if (c[m].n <= line) lo = m + 1; else hi = m; }
-  for (let i = lo - 1; i >= 0; i--) { const b = c[i], w = powerOf(b); if (w) return w.id; if (b.t === 'h') return b.id; }
+  const on = c[lo - 1];
+  for (let i = lo - 1; i >= 0; i--) {
+    const b = c[i], w = powerOf(b);
+    if (w) return w.id;
+    if (b.t !== 'h') continue;
+    const near = c.slice(i, lo), term = termsOf(near).get(on), own = on.t === 'ul' ? rulesOf(near).get(on) : undefined;
+    if (term) return term.id;
+    if (own && on.t === 'ul') { let at = on.n; for (let k = 0; k < on.i.length; k++) { at += linesOf(on.i[k]); if (line < at) return own[k]?.id ?? b.id; } }
+    return b.id;
+  }
   return undefined;
 }
+
+/** The place of an entry in the Codex. */
+export const placeOf = (e: Entry): string | undefined => (e.anchor as string | undefined) ?? anchorAt(e.lines?.[0] ?? e.line);
 
 /** Terms that the book explains in a sentence of a section, and not in its glossary: their names, the section, and how the sentence begins. */
 const TOLD: readonly [names: string[], section: string, begins: string][] = [
@@ -151,7 +165,7 @@ SENSES.heavy = [['sa.heavy', (t, at) => /special abilit/i.test(at.head ?? '') ||
 for (const q of ['masterwork', 'silvered', 'cold iron', 'elven', 'sacred', 'palesteel', 'adamantine']) SENSES[q] = [[`qual.a.${q.replace(' ', '-')}`, ofArmour], [`mat.${q.replace(' ', '-')}`, () => true]];
 for (const n of [1, 2, 3, 4, 5]) SENSES[`enchanted +${n}`] = [[`qual.a.enchanted-${n}`, ofArmour], [`qual.w.enchanted-${n}`, () => true]];
 
-const ofEntry = (id: string): Term | undefined => { const e = byId.get(id)?.e; return e && { term: e.name, anchor: e.anchor ?? anchorAt(e.lines?.[0] ?? e.line), ent: id }; };
+const ofEntry = (id: string): Term | undefined => { const e = byId.get(id)?.e; return e && { term: e.name, anchor: placeOf(e), ent: id }; };
 const senses = new Map<string, Term | undefined>();
 /** What the glossary says about a term as it stands in a sentence, whatever its number, cost, or punctuation. */
 export function findTerm(text: string, sentence = '', at: Around = {}): Term | undefined {
@@ -170,6 +184,9 @@ export function findTerm(text: string, sentence = '', at: Around = {}): Term | u
     }
     for (const [names, section, begins] of TOLD) { const t = told(section, begins); if (t) for (const n of names) put(n, { ...t, term: names[names.length - 1] }); }
     for (const [id, x] of byId) if (WORTH.includes(x.kind)) put(x.e.name, ofEntry(id)!);
+    // 4.4.5 is named Teleportation, and every sentence says 'Teleport'.
+    const jump = glossary.terms.find((t) => t.term === 'Teleportation');
+    if (jump) put('Teleport', jump);
     // Every other abbreviation of the table in 2.1.1.
     const i = heads.get(glossary.sections['2.1.1'] ?? '');
     for (let j = (i ?? 0) + 1; i !== undefined && codex.value[j] && codex.value[j].t !== 'h'; j++) { const b = codex.value[j]; if (b.t === 'table') for (const r of b.r) put(plain(r[0]), { term: plain(r[0]).trim(), def: r[1], anchor: glossary.sections['2.1.1'] }); }
@@ -193,6 +210,60 @@ export function findTerm(text: string, sentence = '', at: Around = {}): Term | u
   const less = (n: number, add = ''): Term | undefined => terms!.get(k.slice(0, -n) + add);
   const bit = terms.get(k) ?? terms.get(`${k}s`) ?? terms.get(k.replace(/ (?:[+-]?\d+|d\d+|[smlh])$/, ''));
   return bit ?? (k.endsWith('ies') ? less(3, 'y') : undefined) ?? (k.endsWith('s') ? less(1) ?? (k.endsWith('es') ? less(2) : undefined) : k.endsWith('ed') ? less(1) ?? less(2) : undefined);
+}
+/** Entries by their names, for bold words in the log. A rule comes last, since an item, a Power, or a Monster of that name is what a battle speaks of, and the Main-Gauche is a weapon first. */
+let named: { of: unknown; ids: Map<string, string> } | null = null;
+function byName(k: string): string | undefined {
+  if (named?.of !== db.value) {
+    const ids = new Map<string, string>(), late = (k: Kind): number => (k === 'rule' ? 2 : k === 'shield' ? 1 : 0), l = [...byId].sort((a, b) => late(a[1].kind) - late(b[1].kind));
+    for (const [id, x] of l) { const n = key(x.e.name ?? ''); if (n && !ids.has(n)) ids.set(n, id); }
+    named = { of: db.value, ids };
+  }
+  return named.ids.get(k) ?? (k.endsWith('ies') ? named.ids.get(`${k.slice(0, -3)}y`) : undefined) ?? (k.endsWith('ves') ? named.ids.get(`${k.slice(0, -3)}f`) : undefined) ?? (k.endsWith('men') ? named.ids.get(`${k.slice(0, -2)}an`) : undefined) ?? (k.endsWith('s') ? named.ids.get(k.slice(0, -1)) ?? named.ids.get(k.slice(0, -2)) : undefined);
+}
+/** What stands behind an effect that has no entry: 'fx.scn-mire-3.reeds' belongs to 'scn.mire-3', and 'fx.sec-mire.reeds' to the Secondary Objective of The Mire that speaks of reeds. */
+function origin(id: string): string | undefined {
+  const m = /^fx\.(scn|sec)-([^.]+)\.([a-z]+)/.exec(id);
+  if (!m || byId.has(id)) return undefined;
+  if (m[1] === 'scn') return byId.has(`scn.${m[2]}`) ? `scn.${m[2]}` : undefined;
+  for (const [k, x] of byId) if (k.startsWith(`sec.${m[2]}.`) && (k.includes(m[3]) || textOf(x.e).toLowerCase().includes(m[3]))) return k;
+  return undefined;
+}
+/** Where bold words of a log line lead: to a term of the rules, or to the entry `ent`. */
+export interface Lead { words: string; t?: Term; ent?: string }
+/** One name in a log line. `ents` are the entries that the line is about. */
+function lead(words: string, ents: readonly string[], sentence: string): Lead | undefined {
+  const k = key(words), own = ents.map((id) => ({ id, x: entry(id) })).filter((y) => y.x), says = (y: (typeof own)[number]): boolean => textOf(y.x!.e).toLowerCase().includes(k), card = (id: string): Lead => ({ words, ent: id });
+  if (!/[a-z]{2}/.test(k)) return undefined;
+  // 'Masterwork Dagger' is the Dagger of this line.
+  const same = own.find((y) => !WORTH.includes(y.x!.kind) && y.x!.kind !== 'rule' && (key(y.x!.e.name) === k || k.endsWith(` ${key(y.x!.e.name)}`)));
+  if (same) return card(same.id);
+  const t = findTerm(words, sentence), known = t && !t.def && !t.ent ? byName(k) : undefined;
+  // The glossary only points to the page of a Monster or a Power. Its card shows the same without leaving the battle.
+  if (known && entry(known)!.kind !== 'rule') return card(known);
+  if (t) return { words, t };
+  // What a Monster does stands in its own entry, even when a weapon has the same name.
+  const beast = own.find((y) => y.x!.kind === 'monster' && says(y));
+  if (beast) return card(beast.id);
+  // 'Breath Weapon: Line 6"', '4 Zombies', '3 AP', '1d4 fire damage', and 'Masterwork Dagger'.
+  for (const x of [k, k.replace(/:.*$/, ''), k.replace(/ \d+$/, ''), k.replace(/^(?:aura )?\d+(?:d\d+)?"? (?:× )?/, ''), k.replace(/^\S* ?(\w+) damage$/, '$1')]) {
+    const id = byName(x), u = id ? undefined : x === k ? undefined : findTerm(x, sentence);
+    if (id) return card(id);
+    if (u) return { words, t: u };
+  }
+  if (/\bdamage$/.test(k)) { const u = findTerm('Damage Types'); if (u) return { words, t: u }; }
+  for (let x = k; x.includes(' ');) { x = x.slice(x.indexOf(' ') + 1); const id = byName(x); if (id && entry(id)!.kind !== 'rule') return card(id); }
+  // Ground that a scenario, an objective, or the weather lays down has a name only here: it leads to what laid it.
+  const told = own.find(says) ?? [...own].reverse().find((y) => y.x!.kind !== 'rule'), laid = ents.map(origin).find((id) => id);
+  return laid ? card(laid) : told && card(told.id);
+}
+/** Bold words of a log line, each with the way to its entry. A list of names is parted, since each has its own: 'Hydra and 4 Zombies'. */
+export function leads(words: string, ents: readonly string[], sentence = ''): Lead[] {
+  if (!db.value) return [{ words }];
+  const one = lead(words, ents, sentence), parts = words.split(/(, and |, | and )/);
+  if (parts.length < 2 || (one && (one.t || key(nameOf(one.ent)) === key(words)))) return [one ?? { words }];
+  const l = parts.map((x, i) => (i % 2 ? { words: x } : lead(x, ents, sentence)));
+  return l.every((x) => x) ? (l as Lead[]) : [one ?? { words }];
 }
 /** What a slip says about a term: the glossary's words, the rule's own, or the opening of its section. */
 export function meaning(t: Term): string {

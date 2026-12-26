@@ -1,6 +1,6 @@
 // The manuscript as pages, and a search over all of it. Pure: the Codex screen draws what this finds.
 import type { CodexBlock, CodexItem } from '../data/gen.ts';
-import { headParts, plain } from './inline.ts';
+import { allItalic, headParts, plain } from './inline.ts';
 
 export interface Page {
   /** Anchor of its first heading. */
@@ -82,7 +82,7 @@ export function blockText(b: CodexBlock): string {
 
 /** Names that a row answers to. 'head': it is an entry. 'def': the glossary explains it. 'rule': the line that gives a Talent or a Special Ability its rules. 'label': bold words that open a line. 'row': a line of a table. */
 type NameKind = 'head' | 'def' | 'rule' | 'label' | 'row';
-export interface Row { page: number; block: number; /** Which line of a list, when each has a place of its own. */ item?: number; head: boolean; text: string; low: string; /** Number of its section. */ num?: string; /** Each name as its words, in the singular. */ names?: { k: NameKind; w: string[]; /** An abbreviation. */ short?: boolean }[] }
+export interface Row { page: number; block: number; /** Which line of a list, when each has a place of its own. */ item?: number; head: boolean; text: string; low: string; /** Number of its section. */ num?: string; /** Each name as its words, in the singular. */ names?: { k: NameKind; w: string[]; /** An abbreviation. */ short?: boolean; /** Without its article: 'Greenmark'. */ less?: boolean; /** As the book has it, in small letters. */ plain?: string }[] }
 export interface Hit { page: number; block: number; anchor: string; /** The nearest heading, and the page that it is on when that is another. */ title: string; where?: string; /** Words around the match, and where the match stands in them. */ snip: string; marks: [from: number, to: number][]; score: number; /** What was searched for, when the book does not have the words as they were typed. */ as?: string }
 
 /** One of several: 'wolves' to 'wolf', and 'ogres' to 'ogre'. */
@@ -99,7 +99,7 @@ const WORD = /[a-z0-9]+(?:['-][a-z0-9]+)*/g, wordsOf = (s: string): string[] => 
 /** A name, and the names in its brackets or behind them: 'Line of Sight (LOS)' is both. */
 function named(k: NameKind, x: string): NonNullable<Row['names']> {
   const s = x.replace(/\s*\[[^\]]*\]/g, '').replace(/\s*[X\d]+(?:[-\u2013][Y\d]+)?"?$/, (m, at: number) => (at > 0 ? '' : m)).trim(), m = /^(.*?)\s*\(([^)]*)\)$/.exec(s), out: NonNullable<Row['names']> = [];
-  const add = (n: string, short?: boolean): void => { const w = wordsOf(n).map(single); if (w.length) out.push({ k, w, ...(short ? { short } : {}) }); };
+  const add = (n: string, short?: boolean): void => { const w = wordsOf(n).map(single); if (!w.length) return; out.push({ k, w, plain: n.trim().toLowerCase(), ...(short ? { short } : {}) }); if (k === 'head' && w[0] === 'the' && w.length > 1) out.push({ k, w: w.slice(1), less: true }); };
   // 'Ethereal / Etherealness' answers to both.
   for (const x of (m ? m[1] : s).split(' / ')) add(x);
   if (m && /^[A-Z][A-Za-z]{1,3}$/.test(m[2])) add(m[2], true);
@@ -127,6 +127,12 @@ export function rulesOf(list: readonly CodexBlock[]): Map<CodexBlock, ({ id: str
   return out;
 }
 
+/** The paragraph that opens a page, when it is in italics and first of all under the headings: the number of its block, or -1. */
+export function leadAt(list: readonly CodexBlock[]): number {
+  const i = list.findIndex((b) => b.t !== 'h' && b.t !== 'hr'), b = list[i];
+  return b?.t === 'p' && allItalic(b.x) !== null ? i : -1;
+}
+
 /** A page in parts of about a screen or two, each from a heading on, so that a long one can be drawn part by part. */
 export function partsOf(list: readonly CodexBlock[]): CodexBlock[][] {
   const out: CodexBlock[][] = [[]];
@@ -144,12 +150,16 @@ export const holds = (list: readonly CodexBlock[], id: string): boolean => list.
 
 /** Every word of the book, and how often it stands there. */
 const vocab = new WeakMap<Row[], Map<string, number>>();
+/** What readers look for under another word than the one that the book gives to its entry. */
+const CALLED: Record<string, string[]> = { teleportation: ['teleport', 'teleporting'], immune: ['immunity'], vulnerable: ['vulnerability'], invisible: ['invisibility'], falling: ['fall'], 'treasure rolls': ['treasure chest'] };
 /** One row for each block that a page shows, and for each line of a table. It stops for breath every few blocks, so that a page can build it between two frames. */
 export function* indexing(c: readonly CodexBlock[], pages: Page[]): Generator<undefined, Row[]> {
   const rows: Row[] = [], count = new Map<string, number>();
   const put = (page: number, block: number, text: string, x: Partial<Row> = {}): void => {
     if (!text) return;
-    const low = text.toLowerCase();
+    let low = text.toLowerCase();
+    // The other words stand behind the text, where the search finds them, and no reader sees them.
+    for (const n of x.names ?? []) if (n.k === 'head' || n.k === 'def') for (const o of CALLED[n.plain ?? ''] ?? []) { low += ` ${o}`; (x.names = [...x.names!]).push({ k: n.k, w: wordsOf(o).map(single) }); }
     rows.push({ page, block, head: false, text, low, ...x });
     for (const w of low.match(WORD) ?? []) count.set(w, (count.get(w) ?? 0) + 1);
   };
@@ -293,7 +303,7 @@ function find(c: readonly CodexBlock[], pages: Page[], rows: Row[], ways: string
       let name = 0;
       for (const n of r.names ?? []) {
         if (n.w.length < set.length || !set.every((s, i) => s.has(n.w[i]))) continue;
-        name = Math.max(name, n.w.length > set.length ? (n.k === 'row' ? 14 : 0) : n.short ? ABBR - (n.k === 'def' ? 0 : n.k === 'head' ? 2 : 40) : EXACT[n.k]);
+        name = Math.max(name, n.w.length > set.length ? (n.k === 'row' ? 14 : 0) : n.short ? ABBR - (n.k === 'def' ? 0 : n.k === 'head' ? 2 : 40) : n.less ? 100 : EXACT[n.k]);
       }
       score += name;
     }
@@ -316,7 +326,7 @@ function find(c: readonly CodexBlock[], pages: Page[], rows: Row[], ways: string
     let snip = '', marks: Hit['marks'] = [];
     if (r.head) { for (let j = r.block + 1; j < p.to && c[j].t !== 'h'; j++) { const t = blockText(c[j]); if (t) { snip = t.slice(0, 170); break; } } }
     if (!snip) {
-      const i = Math.max(0, r.low.indexOf(ph >= 0 ? phrase : got[0])), from = r.head ? 0 : Math.max(0, i - 48), cut = from > 0 ? r.text.indexOf(' ', from) + 1 : 0;
+      const at = r.low.indexOf(ph >= 0 ? phrase : got[0]), i = at < r.text.length ? Math.max(0, at) : 0, from = r.head ? 0 : Math.max(0, i - 48), cut = from > 0 ? r.text.indexOf(' ', from) + 1 : 0;
       snip = r.text.slice(cut, cut + 170);
       const low = snip.toLowerCase();
       for (const w of ph >= 0 ? [phrase] : got) { const k = low.indexOf(w); if (k >= 0) marks.push([k, k + w.length]); }

@@ -123,7 +123,7 @@ function Entry({ l, s }: { l: Line; s: State }) {
   const named = new Set(l.sums.flatMap((x) => x.parts.map((p) => p.ent))), refs = l.ents.filter((e) => !named.has(e) && !!nameFor(e)), more = l.sums.length > 0 || refs.length > 0;
   return (
     <div class={cx('say', l.strong && 'strong', u && `by${u.side}`)}>
-      <p><Rich text={l.text} /></p>
+      <p><Rich text={l.text} log={{ ents: l.ents, open: show }} /></p>
       {more && <button type="button" class="how" aria-expanded={open} onClick={() => set(!open)} aria-label={open ? 'Hide this' : l.sums.length ? 'Show the sums and the rule' : 'Show the rule'}><svg viewBox="-1 -1 14 14" aria-hidden="true"><path d="M6 0L12 6L6 12L0 6Z" /><path class="v" d={open ? 'M3.4 6H8.6' : 'M3.4 6H8.6M6 3.4V8.6'} /></svg></button>}
       {open && (
         <div class="sums">

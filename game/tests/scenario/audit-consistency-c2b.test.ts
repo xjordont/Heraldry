@@ -138,7 +138,7 @@ describe('What two objectives place (11037)', () => {
   });
 });
 
-describe('Who wins when nobody has escaped (12015, R-329)', () => {
+describe('Who wins when nobody has escaped (12015, R-332)', () => {
   const give = (t: Scene, side: 0 | 1, n: number, kind: string): void => { t.set((s) => { (s.parties[side]!.coins as unknown[]).push({ n, why: 'x', kind, banked: false }); }); };
   const out = (t: Scene, who: string): Scene => t.set((s) => { s.units[t.id(who)].at = 'escaped'; });
   const last = (t: Scene): Scene => { t.set((s) => { s.round = t.j.def.rounds; }); t.round(); return t; };

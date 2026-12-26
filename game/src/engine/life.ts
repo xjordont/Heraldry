@@ -4,7 +4,7 @@ import { C } from './content.ts';
 import { take } from './core.ts';
 import { num } from './expr.ts';
 import { D } from './data.ts';
-import { nearestPlaces } from './geom.ts';
+import { nearestPlaces, sunk } from './geom.ts';
 import { LEAVE, wound } from './hp.ts';
 import { chooser, dealer, entOf, ex, MORE, name, targets, untilOf, values, type Run } from './ops.ts';
 import { flag, maxHp, moved, sum, touch } from './query.ts';
@@ -56,7 +56,7 @@ MORE.raise = (r: Run, o: O<'raise'>) => {
     if (x.at !== 'dead' || x.kind !== 'hero') continue;
     detach(g, x, (i) => !!i.until && over(s, i.until));
     if (flag(s, 'noRise', u)) { g.emit('note', { u, k: 'noRise', why: name(r) }); continue; }
-    const l = nearestPlaces(G2(s), occ(s), x.sz, { sq: x.sq, sz: x.sz });
+    const l = nearestPlaces(G2(s), occ(s), x.sz, { sq: x.sq, sz: x.sz }, { pit: sunk(G2(s), x.sq, x.sz, x.z) });
     if (!l.length) continue;
     const was = x.wounds, k = g.srcOpt(r.c.src)?.k;
     x.at = 'in'; x.hp = 1; x.lock = [];

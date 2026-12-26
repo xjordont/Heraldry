@@ -145,7 +145,7 @@ export default {
         if (j.took('amulet') === a) return a;
         return j.sides().length > 1 && fromPiles(j.s, b) > fromPiles(j.s, a) ? b : null;
       },
-      // 14387: "the most total escaped Coin Value" (R-329).
+      // 14387: "the most total escaped Coin Value" (R-332).
       total: (j, side) => j.escapedWith(side),
       tie: (j, side) => j.worth(side, 'cv'),
       progress: (j) => [

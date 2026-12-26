@@ -34,7 +34,7 @@ describe('scn.pale-city-3', () => {
   it('scn.pale-city-3 (13599): the Coins of a Secondary Objective are not among "Heirlooms, Chests, and Monster CV"', () => {
     const t = scene(M, { mode: 'pvpve', size: 1 }).clear();
     t.set((s) => { s.parties[0]!.coins.push({ n: 50, why: 'x', kind: 'secondary' } as never); s.parties[1]!.coins.push({ n: 3, why: 'y', kind: 'cv' } as never); });
-    // Both have left: where nobody has, every Coin counts (12015, R-329).
+    // Both have left: where nobody has, every Coin counts (12015, R-332).
     t.set((s) => { for (const x of ['A1', 'B1']) s.units[t.id(x)].at = 'escaped'; }).judge();
     expect(t.end_?.winner).toBe(1);
   });
@@ -241,7 +241,7 @@ describe('scn.pale-city-4', () => {
   it('scn.pale-city-4 (13659): the Coins of a Secondary Objective are not among "Cores, Chests, and Monster CV"', () => {
     const t = scene(C, { mode: 'pvpve', size: 1 }).clear(true);
     t.set((s) => { s.parties[0]!.coins.push({ n: 50, why: 'x', kind: 'secondary' } as never); s.parties[1]!.coins.push({ n: 3, why: 'y', kind: 'loot' } as never); });
-    // Both have left: where nobody has, every Coin counts (12015, R-329).
+    // Both have left: where nobody has, every Coin counts (12015, R-332).
     t.set((s) => { for (const x of ['A1', 'B1']) s.units[t.id(x)].at = 'escaped'; }).judge();
     expect(t.end_?.winner).toBe(1);
   });
@@ -326,7 +326,7 @@ describe('the closer: scn.pale-city-3', () => {
       coin(t, 1, more, kind); coin(t, 1, 40, 'secondary');
       const shown = t.j.def.judge.progress!(t.j).filter((x) => x.label === 'Coin Value').map((x) => x.n);
       expect(shown).toEqual([0, more]);
-      // One of B leaves too: a party of which nobody does loses to one that escaped (13599, R-329).
+      // One of B leaves too: a party of which nobody does loses to one that escaped (13599, R-332).
       t.set((s) => { s.units[t.id('B1')].at = 'escaped'; });
       t.leave('A1').leave('A2');
       expect(t.end_?.winner, `${kind} ${more}`).toBe(winner);
