@@ -44,9 +44,9 @@ Status: **seed** came with the brief and must be checked against the text by the
 | R-36 | 17995, 5323 | Which dice are base damage dice? | All dice printed in one attack profile or damage expression, additional types included. Dice added by another rule are bonus dice that neither score a Critical Hit nor explode | lead |
 | R-37 | 3400, 4639 to 4662 | Which gear is expended by use? | Potions, poisons, scrolls, Bandages (3400), and gear that is hung, placed, thrown, or driven in: Bell, Caltrops, Candles (5 uses), Holy Water, Snare, Oil, Iron Spikes (10 uses). The Healer's Kit is not expended when it serves as Bandages | lead |
 | R-38 | 4315 | What can be coated? | Only weapons held in the hands | lead |
-| R-39 | 3595, 5282 | A roll shared by several targets | Modifiers that come from one target count only when it is the only target | lead |
+| R-39 | 3595, 5282 | A roll shared by several targets | Modifiers that come from one target count only when it is the only target Exception: Cover, see R-275. | lead |
 | R-40 | 5.9, 2.8.4 | Do Blinded and Weakened hinder a Power's own roll? | No, but Cover does | lead |
-| R-41 | 752, 5282 | One roll or several for an area? | Powers and scrolls roll once for all targets. Other effects roll for each target, unless their text says otherwise | lead |
+| R-41 | 752, 5282 | One roll or several for an area? | Powers and scrolls roll once for all targets. Other effects roll for each target, unless their text says otherwise Amended by R-267: an Area of Effect outside Powers rolls once too. | lead |
 | R-42 | 10171 | Does a Resting Boss take Relentless Assault? | No | lead |
 | R-43 | 3.6, 1055 | A single eligible combatant | Is activated without a question | lead |
 | R-44 | 1776, 1808 | When has a party fallen? | When all its Heroes are down and nothing on its side can still heal them | lead |
@@ -120,7 +120,7 @@ Status: **seed** came with the brief and must be checked against the text by the
 | R-112 | 4599, 4615 | Who is protected, if allies enter or leave later? | The allies who are within the distance when the scroll is read, wherever they go afterwards. | survey, consumables |
 | R-113 | 4587, 4614, 4621, 4629, 4481 | What is the range of the resurrection scrolls? | None is printed, so anywhere on the battlefield, without LOS. | survey, consumables |
 | R-114 | 4488, 4494, 4523, 4564, 4593, 4599, 4615, 4619, 4624, 4627; 3421 to 3424 | Is AV from a scroll an item bonus or a Power bonus? | An item bonus, as the engine has it (R-17). It therefore does not add to another item bonus of the same kind. | survey, consumables |
-| R-115 | 3770, 3771, 4711, 4718, 4808, 4822-4824, 4927 | Does the attacker still suffer the retaliation when the attack Knocked the holder Out or killed them? | No. The rule belongs to the one who wears the item, and a combatant at 0 HP uses no equipment rules. This is also what `collect` does. | survey, gear |
+| R-115 | 3770, 3771, 4711, 4718, 4808, 4822-4824, 4927 | Does the attacker still suffer the retaliation when the attack Knocked the holder Out or killed them? | No. The rule belongs to the one who wears the item, and a combatant at 0 HP uses no equipment rules. This is also what `collect` does. Narrowed by R-285: this settles retaliation only. | survey, gear |
 | R-116 | 4815-4817, 4820, 1592-1660 | When Block is used against fire, holy, or other non-physical damage, does the shield's AV reduce that damage? | No. 5.4.3 says AV reduces only blunt, piercing, and slashing damage. The Block then gives only the printed Resistance. For Sacred Bulwark, physical damage from Undead, Fiends, and Cursed combatants is reduced by AV first and then halved. | survey, gear |
 | R-117 | 4764 | Assassin's Hand Crossbow treats a die as its maximum: is that a Critical Hit, and how many dice? | One retained base damage die counts as its maximum value for the total only. It does not score a Critical Hit and does not explode unless the die really shows its maximum. | survey, gear |
 | R-118 | 4781 | Do several Critical Hits of the Volcanic Greathammer reduce the same target's AV again and again? | No. Effects with the same name do not stack (500), so the reduction stays 1. | survey, gear |
@@ -179,7 +179,7 @@ Status: **seed** came with the brief and must be checked against the text by the
 | R-171 | 7764, 8393, 8670, 8902, 9845 | What does "treat this Monster as scenery" stop while the Monster is Resting? | It does not wake its group by sight or by the 6" trigger, and counts as no enemy for rules that ask for one nearby. It can still be attacked and damaged, which ends the state. | survey, monsters |
 | R-172 | 7752 | Do Knocked Out allies count for Pack Tactics? | No. Allies at 0 HP do not count. | survey, monsters |
 | R-173 | 8780 | "Disadvantage on their next attack's damage roll" has no duration. | It lasts until that roll or the end of the round, whichever comes first, as the Weakened of the similar Spiteful Hex (8013) does. | survey, monsters |
-| R-174 | 8123, 8370 | Does "the nearest other combatant adjacent" include the Monster's own allies, and does "other" mean other than the target? | Yes to both: any combatant except the target and the Monster itself, with ties resolved randomly. | survey, monsters |
+| R-174 | 8123, 8370 | Does "the nearest other combatant adjacent" include the Monster's own allies, and does "other" mean other than the target? | Yes to both: any combatant except the target and the Monster itself, with ties resolved randomly. Amended: ties follow the priorities of 7685 to 7690 (lowest current HP, most recent attacker, then random), by 7788. | survey, monsters |
 | R-175 | 9163 | How is the 4" of Ember Trail measured, and how many hazards does one movement leave? | At least 4" in one unbroken straight run within a single movement. One hazard for each movement, on the last square left. | survey, monsters |
 | R-176 | 9821 | What happens when a Stirge damages a target that is already Bleeding? | No second instance. The existing Bleeding continues with its own end. | survey, monsters |
 | R-177 | 9933 | Does the Miasma Cloud follow the serpent? | No. The area stays where it was created until its stated end. | survey, monsters |
@@ -201,7 +201,7 @@ Status: **seed** came with the brief and must be checked against the text by the
 | R-193 | 5698 to 5701, 5817 to 5820 | Where is "the centre" of a 4"×4" area on the grid? | The chosen origin square, one of the four central squares (2.7.3). This is what `from: 'origin'` does (`from: 'point'` goes by the middle block of four). A combatant on that square may be Pushed in any direction that leads away, and is not Pulled. | survey, powers-1 |
 | R-194 | 5700 | Shatter deals 3d8 + INT to unattended objects, but the book gives ordinary objects no HP. | It matters only for scenario objects with HP, or with a rule for damage. Doors, chests, and other objects without HP are not affected. | survey, powers-1 |
 | R-195 | 5806 to 5807 | Time Break: which AP are "these AP"? | The gained AP count as spent first. At the end of the current activation, whatever remains of the 2 AP is lost. | survey, powers-1 |
-| R-196 | 5813, 6302 | Does reading a scroll of a Power count as casting that Power (Antimagic Zone, Edict of Silence)? | Yes. 5276 calls scroll use a method of casting. The Tier is that of the scroll's Power. | survey, powers-1 |
+| R-196 | 5813, 6302 | Does reading a scroll of a Power count as casting that Power (Antimagic Zone, Edict of Silence)? | Yes. 5276 calls scroll use a method of casting. The Tier is that of the scroll's Power. **Replaced** by R-101: 4552 and 5275 name scrolls apart from casting, so a ban on casting or using Powers (5813, 6302, 7152, 4579, poisons, Silenced) does not stop a scroll. Only a text that names scrolls does. | survey, powers-1 |
 | R-197 | 5851 | "Directly away from the line's centreline" for an enemy on the centreline of a 1" line. | At right angles to the centreline. If the enemy's square is centred on it, the caster chooses the side. | survey, powers-1 |
 | R-198 | 5908, 6147 | "A legal unoccupied space in LOS" for the teleport of someone else (Chrono Reversal, Holy Stride): whose LOS? | The caster's, because 5281 asks it for every point chosen for the Power. The distance is measured from the combatant who teleports. | survey, powers-1 |
 | R-199 | 5673, 5299 | Does a Check that a zone will ask for later (Web Field) give Disadvantage on the Casting Check against a higher-Level Monster? | No. Only a Check that the Power demands when it resolves counts. | survey, powers-1 |
@@ -272,3 +272,63 @@ Status: **seed** came with the brief and must be checked against the text by the
 | R-264 | 13210, 11105 | Does "normal alternating scenario placement" set a distance? | It prints none, so none limits a party. The generator itself keeps the group more than 6" from other groups. | maps |
 | R-265 | 12217, 12445, 16239 | What are the "long" and "short" edges of a square board? | The pair that the figure uses. | maps |
 | R-266 | 12494, 12691, 13082, 13258, 13484, 13554, 13785, 14037, 14099, 14181, 14491 | What are the size and height of an element that the text leaves open? | As the figure of the scenario draws it. | maps |
+| R-267 | 745 to 752, 5282 | Do areas of effect outside Powers share one damage roll? (amends R-41) | Yes. Every Area of Effect rolls once unless it says otherwise, including "each enemy within X". Only non-area effects roll for each target. | review |
+| R-268 | 461, 1791 | Does "each enemy (or ally) within X" include a Knocked Out combatant? | Yes, unless the rule needs someone who can act or whom a Monster could choose. R-144 and R-172 stay as exceptions. | review |
+| R-269 | 500 | Do same-named Auras, zones, and `within` triggers from different holders stack? | No. One applies to each combatant: the strongest, then the longest, then the latest. What an ability does for its holder, or what someone may choose to do, stays separate. | review |
+| R-270 | 500 | Which of two same-named copies is stronger when their numbers are dice or limits, or there are none? | Dice compare by average, the lower of two caps is stronger, and copies without numbers give way to the most recent. | review |
+| R-271 | 500 | Several copies of the same "next" effect on one combatant | The same event uses them all up. | review |
+| R-272 | 500, 1027, 2648, 14751 | Do Initiative bonuses from several combatants add up? | Different names add; each name counts once for the side, at its strongest. | review |
+| R-273 | 506, 1199 | May a Summon without ability scores Push or Trip? | Only if its own rule allows it. The +0 of 506 applies when it must make a Check, and to Climb and Jump. | review |
+| R-274 | 547, 558, 816 | Which damage does Cover hinder? | Ranged and thrown weapon attacks, and non-area damaging ranged Powers and scrolls. Not Special Abilities or items. | review |
+| R-275 | 816, 18043 (amends R-16 and R-39) | A shared roll where only some targets have Cover | Disadvantage as soon as one enemy among the chosen targets has Cover. | review |
+| R-276 | 816, 5297 | Does Cover affect the Casting Check as well as the damage? | Yes, for a harmful, non-area Power that needs LOS. | review |
+| R-277 | 1884 | Which Checks of a Frightened combatant are made against the source? | Spot, Push, Trip, a Check the source asks for, and a Check in an ability aimed only at the source. Not a Casting Check, which is made against 12. | review |
+| R-278 | 2530, 2578, 2772, 3073, 15445 | Is a Casting Check a Check of its ability? | Yes, unless the rule says non-Casting. | review |
+| R-279 | 633, 905 | Is a change of Size movement? | No. It provokes and enters nothing, but what depends on position alone follows at once. | review |
+| R-280 | 650, 1313, 1980 | A mover's Speed drops during a Move | The whole path must fit the new Speed; otherwise the Move ends at the trigger, at the last legal space, with no AP back. | review |
+| R-281 | 824, 1896, 1928 | A combatant both Hidden and Invisible | Only Invisible governs targeting, and Hidden gives no benefit meanwhile. | review |
+| R-282 | 826, 7674 | What counts as explicitly removing Hidden or Invisible? | Any rule that names the condition and ends it, including Spot, Search, and one's own choice. The ordinary endings of 5.9 do not. | review |
+| R-283 | 969, 755, 4315 | May Luck reroll coating damage rolled during mitigation? | No. It is part of the attack's damage and the window has closed. | review |
+| R-284 | 973 | What does a reroll keep? | Every limited modifier, Advantage, and Disadvantage; bonus dice are rolled once and kept. | review |
+| R-285 | 1039, 1134, 1938 (narrows R-115 to retaliation) | Do worn items, conditions, Auras, and round effects of a Knocked Out Hero go on? | Yes, while the Hero is on the battlefield, except where R-115 or a specific rule says otherwise. | review |
+| R-286 | 1055, 1988 | What can a Stunned or Sleeping combatant pay for in their own activation? | No AP cost at all; costs of 0 AP, HP, or NRG are not blocked. | review |
+| R-287 | 1059, 5340, 5342, 4598 | When does a new Summon activate? | From a Power or scroll: right after the caster's own activation. Others: at the side's next opportunity, unless their rule says otherwise. After a Pass: next round. | review |
+| R-288 | 1067, 1074 | Only 0 AP actions remain possible | The combatant may take them or end at once; the 1 AP is owed only while an action that costs AP is legal. | review |
+| R-289 | 1067, 1075, 1427 | Does AP spent on a Reaction in one's own activation count as the 1 AP? | Yes. | review |
+| R-290 | 1068, 1776 | Do end-of-activation effects resolve when a rule ends the activation? | Yes. Only a fall to 0 HP skips them, including those not yet triggered when Bleeding causes the fall. | review |
+| R-291 | 1069, 1134, 1787 | An effect ended, or its holder removed, by an earlier effect at the same moment | Each is checked again just before it resolves. | review |
+| R-292 | 1104, 5.4.2, 7625 | What wakes a Resting Group? | At least 1 damage after mitigation to any member, even if Temporary HP absorb it. HP loss does not. | review |
+| R-293 | 1151, 1152 | To which side does an effect belong? | To the side or Monster Group of its holder; an effect nobody holds belongs to step 4. | review |
+| R-294 | 1154 to 1160 | When must simultaneous effects be ordered? | Only when order could matter (same combatant, different kinds). Two world rules resolve by Random Determination. | review |
+| R-295 | 1250, 1251 | Does an enemy within the Hide distance but without LOS prevent Hide? | Yes, when another enemy has LOS. | review |
+| R-296 | 1321, 1331 | May a combatant walk onto an unresolved Interact marker? | No, unless its own rule allows overlap. | review |
+| R-297 | 1325, 1355 | May a flyer teleport into empty air? | Yes, and then falls unless able to hover. Monsters and automatic choices never do. | review |
+| R-298 | 1369 to 1373 (completes R-249) | When does a bent Push or Pull end? | When the distance is used, when it runs on into terrain or a combatant (Collision), or when no legal square remains. | review |
+| R-299 | 1439, 1649, 1653 | One Block against a use with several damage effects | The shield is rolled once and its AV is one pool; chest and flat AV apply to each effect first. Instances the text calls separate are answered one at a time. | review |
+| R-300 | 1576, 1645, 1655, 1668 | May damage that a rule deals after an attack resolves be Blocked or Dodged? | Yes. It is a separate source with its own Reaction window. | review |
+| R-301 | 1582 | May a combatant pay an HP cost equal to their current HP? | Yes, and falls to 0 HP. | review |
+| R-302 | 1582, 1584 | Which HP losses skip Temporary HP? | Costs, Blood Price, and losses the combatant chose. Conditions, triggers, failed Checks, and tables come off Temporary HP first. | review |
+| R-303 | 1776 | A Hero falls in their own activation and is set back on their feet | Everything under way stops where it is; Reactions, and what begins after the fall, go on. | review |
+| R-304 | 1773, 1791 | One source deals damage in two parts and the first fells a Hero | The second part gives another Wound. | review |
+| R-305 | 1850 | A second Frightened from another source | Only the duration can change; the first source stays. | review |
+| R-306 | 1852, 1868, 1946, 1988 | "Next activation" for a condition gained in one's own activation | The following activation. | review |
+| R-307 | 1874 | May someone standing in water become Burning? | No. | review |
+| R-308 | 1309, 1353, 1884 | May a Frightened combatant teleport closer to the source? | No. | review |
+| R-309 | 2061, 2736, 3386 | Which score meets an item requirement? | The lasting score: the record, permanent bonuses, and other equipped items, never the item itself or a passing effect. | review |
+| R-310 | 2996, 3074, 4419 | Is damage added inside an attack or Power part of its damage roll? | No: no bonus, Critical Hit, or coating, and it never sets off the trigger that dealt it. | review |
+| R-311 | 5898, 7525 | "On the target" against "affecting the target" | "On" means rules on the combatant; "affecting" includes zones they stand in. | review |
+| R-312 | 6921, 7025, 7143 | Is zone or delayed damage of a Power a damage roll of that Power? | Yes, with its tier, tradition, bonuses, and Critical Hits. | review |
+| R-313 | 7626 (with R-235) | Which effects are loud, and from where is 6" measured? | Sound and Explosion, not speech alone; from the squares touched, and for a sound from its user too. | review |
+| R-314 | 7673 | A ranged Monster is Engaged by an unseen enemy on the way | It stops there and attacks as in step 2. | review |
+| R-315 | 7689 | Toward whom does an approach go that names several combatants? | The first by the usual priorities; among ties the Primary Target, else random. | review |
+| R-316 | 7699, 7749, 10194 | A Monster has Reach on only one attack | It stops at the nearest position from which any attack is possible; the others are skipped. | review |
+| R-317 | 1319, 7707 | The shortest route ends the Monster's Speed inside an ally's space | It goes around, to the reachable square with the shortest route left. | review |
+| R-318 | 1972, 1986, 4385, 7786 | Is a Monster's start-of-activation ability "used"? | Yes, so Stunned, Sleeping, and bans on Special Abilities stop it; Auras and other triggers go on. | review |
+| R-319 | 8699, 8799, 9233 | "Moves their full Speed toward" | The shortest legal route to where the attack reaches, no farther, and valid even if it cannot reach. | review |
+| R-320 | 10165 (with R-179) | What exactly is a Boss spared? | No Move, no activation, an unconditional no attack, a Speed cap of 0, changed priority, and enemy steering; a mere Speed reduction applies. | review |
+| R-321 | 11031 | How is a scenario reward item or token held? | As a rule on the bearer until the end of the adventure, never as an item in a bag. | review |
+| R-322 | 7600, 11037 | How near must an arriving Group stand, and what of those with no room? | The first within 2" and the rest within 3"; the rest try once more at the end of the next Monster Phase, then are gone. | review |
+| R-323 | 590, 7564 | Does a Summon's kill earn its party the CV? | Yes. 590 bars treasure, objectives, and extraction only. | review |
+| R-324 | 1359 | Does forced movement or a teleport end "has not moved"? | Yes, any change of square. | review |
+| R-325 | 1359, 12731, 14005 | What counts as moving within a distance of a hazard? | Any movement, forced movement included (1359). What a teleport does follows 1353 to 1355, alike for every hazard. | review |
+| R-326 | 1753, 2998 to 3155 | "Once during each activation" | Once from one of the holder's activations to the next. | review |
