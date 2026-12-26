@@ -82,6 +82,12 @@
 - G5: only sun-drowned-2 PvE at sizes 1 and 2 has not been won yet.
 - G8 begun: `g8.js` (gaps against the brief in `docs/G8.md`, tutorial, Codex, accessibility).
 
+## 2026-12-26, 14:05 UTC: the first table before its last look
+
+- `g3.js` ended after nine looks. The static board passes: a blind reader named the side and state of all 32 pieces. Both majors of look 9 were corrected by the lead (the preview of a second Agile attack in `src/engine/odds.ts`, with a test; the Strongbox picture in four ink levels). They had stayed open because the correctors were not allowed to touch those files.
+- `wf_eaf9cb84-0a3` (`g3b.js`) corrects the 19 minor findings, then critic and playtester look again (up to four rounds). When both pass: `docs/evidence/G3.json` through `tools/record.ts`, gate 3, the first private artifact.
+- Art payload 10.92 MB (hard limit 11), page 13.96 MB (target 14.5).
+
 ## 2026-12-26, 13:25 UTC: every placed hazard at once
 
 - `consist3.js` ended with its third audit failing: a Monster failed the Checks of placed hazards, where line 529 has it pass them. New rulings R-333 and R-334; the doubled R-329 (who wins when nobody escaped) is now R-332.
