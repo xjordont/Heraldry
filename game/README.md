@@ -52,6 +52,8 @@ Longer checks, each of which goes on where it stopped when it is started again:
 3. Correct its effect in `data/effects/`, its scenario in `src/scenarios/`, or its campaign rule in `src/campaign/`, and its test. `docs/AUTHOR.md` explains how. Someone other than the author then checks it against the text and signs its row in `data/ledger/status/`.
 4. `npm run typecheck`, `npm run specs`, `npm test`, `npm run build`, and `npm run accept`. The evidence of gate 9 must belong to the source that you release.
 
+The owner's settled rulings stand in `docs/owner/open-rulings.md`, and the game plays by them. `node tools/rulings.ts` turns them into the notes that the Codex shows under each line. When a new RC prints a ruling, take it out of that file.
+
 Comments and rulings cite lines of RC529. After a new RC, trust the entry's id and text, not an old line number.
 
 ## Where things are
