@@ -75,9 +75,9 @@ describe('1-5', () => {
   });
   it(`sec.greenmark.goblin-ambush-signposts (11219): a Monster springs nothing, and the Beastmen are worth 0 CV`, () => {
     const t = go(POSTS), o = t.obj('signpost1');
-    boar(t, o.sq + 1).run((g) => g.fire('enters', { u: t.id('boar'), e: { kind: 'walk', trail: [o.sq + 2, o.sq + 1] } }));
+    boar(t, o.sq + 1).run((g) => g.fire('actEnd', { u: t.id('boar') }));
     expect(t.obj('signpost1').x!.sprung).toBeUndefined();
-    t.put('A1', o.sq).run((g) => g.fire('enters', { u: t.id('A1'), e: { kind: 'walk', trail: [o.sq + 1, o.sq] } }));
+    t.put('A1', o.sq).run((g) => g.fire('actEnd', { u: t.id('A1') }));
     const l = t.s.units.filter((u) => u.key === 'mon.beastman');
     expect(l.length).toBeGreaterThan(0);
     expect(l.every((u) => u.mon!.noCv && t.s.groups[u.group - 1].awake)).toBe(true);
@@ -742,16 +742,16 @@ describe('sweep 3', () => {
     const at = (d: number, foe: boolean): string[] => { const t = go(GROVE), q = plain(t); t.set((s) => { s.objs.filter((o) => o.kind === 'offering').forEach((o, i) => { o.sq = q + i * 4 * s.map.w; }); }); boar(t, foe ? q + d + 1 : 0); return offered(t, 'A1', q + d, GROVE); };
     expect([at(1, false), at(2, false), at(1, true)]).toEqual([['take'], [], []]);
   });
-  it(`sweep3 sec.greenmark.goblin-ambush-signposts (11219): who walks past an unread Signpost at 2" springs it, once, at 3" does not, and beside a read one nothing comes`, () => {
-    const walk = (dy: number, read = false): number => {
+  it(`sweep3 sec.greenmark.goblin-ambush-signposts (11219): Q26: who ends their activation at 2" from an unread Signpost springs it, once, at 3" or by walking past does not, and beside a read one nothing comes`, () => {
+    const walk = (dy: number, read = false, far = 0): number => {
       const t = go(POSTS), q = plain(t), w = t.s.map.w, o = t.s.objs.find((x) => x.x?.sec === POSTS)!;
       t.set((s) => { for (const [i, x] of s.objs.filter((y) => y.x?.sec === POSTS).entries()) x.sq = i ? i * 3 : q; if (read) s.objs.find((x) => x.id === o.id)!.x!.read = 1; const u = s.units[t.id('A1')]; u.sq = q + dy * w - 2; s.units[t.id('A2')].sq = w * (s.map.h - 1); });
       t.start('A1').free(); const x = (q + dy * w) % w, y = ((q + dy * w) / w) | 0;
-      t.move(x + 2, y); t.end();
+      t.move(x, y); if (far) t.move(x + far, y); expect(come(t, 'mon.beastman')).toHaveLength(0); t.end();
       const n = come(t, 'mon.beastman').length; if (n) { expect(n).toBeLessThanOrEqual(3); expect(t.s.objs.find((z) => z.id === o.id)!.x!.sprung).toBe(1); }
       return n > 0 ? 1 : 0;
     };
-    expect([walk(2), walk(3), walk(2, true)]).toEqual([1, 0, 0]);
+    expect([walk(2), walk(3), walk(2, true), walk(2, false, 4)]).toEqual([1, 0, 0, 0]);
   });
   it(`sweep3 sec.greenmark.ritual-of-the-antlered-lord (11309): the Defiler's Mark is offered in one Monster Phase only once used, and reaches the damage of a Power as well as of an attack`, () => {
     const t = token(scene(S, { size: 2, sec: RITUAL }).clear(), 'A1', 'fx.sec-greenmark.defilers-mark').say('Mark', 'Boar');

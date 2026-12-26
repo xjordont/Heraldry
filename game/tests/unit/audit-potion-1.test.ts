@@ -101,13 +101,13 @@ describe('areas', () => {
     };
     expect([at(3), at(4)]).toEqual([true, false]);
   });
-  it('pot.t2.oil-of-darkness (4215): no LOS through it between two who stand outside, and none inside even to a neighbour', () => {
+  it('pot.t2.oil-of-darkness (4215): no LOS through it between two who stand outside, and inside only between neighbours, in melee (R-92)', () => {
     const t = open([P('t2.oil-of-darkness')], { B: foe(['wpn.shortbow']), C: hero() }, ['B.....A......C', '..............']);
     t.act('item:0').move(6, 4).end().start('B');
     expect(t.no('attack:0', 'C')).toBeTruthy();
     const u = open([S, P('t2.oil-of-darkness')]);
     u.act('item:1');
-    expect(u.no('attack:0', 'B')).toBeTruthy();
+    expect(u.no('attack:0', 'B')).toBeNull();
   });
   it('pot.t2.oil-of-slipperiness (4219): forced entry counts, a Monster fails the Check that the potion asks (2.3), and its user is Slid when they come back', () => {
     const t = open([P('t2.oil-of-slipperiness')], { B: foe() }, ['........A......B..', '..................']);
@@ -143,7 +143,7 @@ describe('weapons', () => {
     t.act('item:1', { o: [0] });
     const shoot = (dodge: boolean): string => {
       t.free().set((s) => { s.units[0].ap = 9; s.units[1].hp = 20; s.units[1].ap = 3; }); if (!t.no('reload:0')) t.act('reload:0');
-      if (dodge) t.dice([4, 2], [4, 2], [20, 20]).say('react.dodge');
+      if (dodge) t.dice([4, 2], [4, 2], [20, 20]).say('react.dodge'); else t.dice([4, 2], [4, 2], [4, 2]);
       t.act('attack:0', 'B'); return JSON.stringify(t.last);
     };
     shoot(true); shoot(false);
@@ -224,11 +224,11 @@ describe('the drinker', () => {
   });
   it('pot.t1.healing-potion (4200): never above Max HP', () => {
     const t = open([P('t1.healing-potion')], {}, ['AB......'], {}, { hp: 18 });
-    t.dice([6, 6]).act('item:0'); expect(t.u('A').hp).toBe(20);
+    t.dice([6, 6]).act('item:0', 'A'); expect(t.u('A').hp).toBe(20);
   });
   it('pot.t2.potion-of-greater-healing (4224): never above Max HP', () => {
     const t = open([P('t2.potion-of-greater-healing')], {}, ['AB......'], {}, { hp: 15 });
-    t.dice([6, 6], [6, 6]).act('item:0'); expect(t.u('A').hp).toBe(20);
+    t.dice([6, 6], [6, 6]).act('item:0', 'A'); expect(t.u('A').hp).toBe(20);
   });
   it('pot.t1.potion-of-springing (4202): each Move has its Jump, and a Jump of 9" still asks its DEX Check', () => {
     const t = open([P('t1.potion-of-springing')], {}, ['Aooooo.ooo.B'], {}, { spd: 24 });

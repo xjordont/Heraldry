@@ -234,7 +234,7 @@ export default {
     ...Object.fromEntries([1, 2, 3].map((i) => [`${FX}.dust${i}`, {
       name: 'Dust Hazard',
       tags: ['trap'],
-      on: [{ at: 'enters' as const, who: 'any' as const, inside: true, do: [
+      on: [{ at: 'enters' as const, who: 'any' as const, inside: true, if: "strides()", do: [
         { op: 'object' as const, how: 'remove' as const, of: `obj:dh${i}` },
         { op: 'endZone' as const },
         { op: 'check' as const, who: 'self', ab: 'DEX' as const, fail: [{ op: 'damage' as const, to: 'tgt', roll: '1d4', type: 'piercing' as const, noDodge: true }, { op: 'cond' as const, to: 'tgt', c: 'blinded' as const }] },

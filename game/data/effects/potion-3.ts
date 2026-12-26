@@ -10,7 +10,7 @@ const self = (name: string, mods: Mod[], before: Op[] = []): ActSpec => use([...
 const thp12: Op = { op: 'thp', to: 'self', n: 12 };
 const HELD: TargetSpec = { t: 'item', if: "n('held') == 1", label: 'Choose the weapon' };
 const coat: ActSpec = use([{ op: 'coat', item: 't0' }], [HELD]);
-/** "The target": the user or one adjacent ally (R-88). */
+/** "The target", or whoever drinks: the user or one adjacent ally (R-88). */
 const PATIENT: TargetSpec = { t: 'unit', who: 'allyOrSelf', if: 'same(self, tgt) || adj(self, tgt)', label: 'Choose yourself, or an adjacent ally' };
 const MELEE = 'atk.attack && atk.melee';
 const strength = (name: string, str: number, dmg: number, more: Mod[] = []): ActSpec => self(name, [{ q: 'str', v: str }, { q: 'dmg', v: dmg, if: MELEE }, ...more]);
@@ -72,7 +72,7 @@ export default {
       [{ op: 'uncond', to: 't0', c: ['cursed', 'frightened'] }, { op: 'dispel', of: 'curse', to: 't0', all: true }, { op: 'wound', to: 't0', n: -1 }],
       [PATIENT], { harmful: false },
     ),
-    'pot.t5.potion-of-restoration': use([{ op: 'uncond', to: 'self', c: 'negative' }, { op: 'wound', to: 'self', n: -1 }, { op: 'heal', to: 'self', roll: '3d6' }]),
+    'pot.t5.potion-of-restoration': use([{ op: 'uncond', to: 't0', c: 'negative' }, { op: 'wound', to: 't0', n: -1 }, { op: 'heal', to: 't0', roll: '3d6' }], [PATIENT], { harmful: false }),
     'pot.t5.potion-of-sanctuary': use([
       give('self', 'Potion of Sanctuary', [{ q: 'av', v: 3 }]),
       { op: 'grant', to: 'self', rule: WARD, until: 'roundEnd' },
@@ -84,7 +84,7 @@ export default {
     'pot.t5.potion-of-hrugguk': self('Potion of Hrugguk', [{ q: 'dmg', v: 3, if: MELEE }, { q: 'resist', v: 'blunt piercing slashing' }]),
     'pot.t5.potion-of-stone-giants-strength': strength("Potion of Stone Giant's Strength", 7, 3),
     'pot.t5.potion-of-storm-giants-strength': strength("Potion of Storm Giant's Strength", 8, 4, [{ q: 'ignoreAv', v: 2, if: MELEE }]),
-    'pot.t5.potion-of-supreme-healing': use([{ op: 'heal', to: 'self', roll: '4d6' }, { op: 'uncond', to: 'self', c: 'negative', n: 1 }]),
+    'pot.t5.potion-of-supreme-healing': use([{ op: 'heal', to: 't0', roll: '4d6' }, { op: 'uncond', to: 't0', c: 'negative', n: 1 }], [PATIENT], { harmful: false }),
     'pot.t5.potion-of-adamant-constitution': self('Potion of Adamant Constitution', [{ q: 'av', v: 4 }, { q: 'resist', v: 'all' }, NO_CRIT], [thp12]),
     'pot.t5.potion-of-titanic-strength': self('Potion of Titanic Strength', [
       { q: 'dmg', v: 6, if: MELEE },

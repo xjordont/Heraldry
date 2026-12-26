@@ -37,10 +37,10 @@ const leading = <X>(l: X[], room: (x: X) => Sq[]): X[] | null => {
   const k = l.findIndex((x) => room(x).length > 0);
   return k < 0 ? null : [l[k], ...l.slice(0, k), ...l.slice(k + 1)];
 };
-/** Adjacent places (469: they overlap, where what stood there is gone, or neighbour; 2.6: LOS, and no more than 1" of height), nearest first. 11037: with none of them free, the nearest within 2". */
-const placesBeside = (s: State, of: { sq: Sq; sz: SizeCode; z: number }, sz: SizeCode): Sq[] => { const g = G2(s), l = placesWithin(s, of.sq, sz, 2, of.sz), a = l.filter((q) => distHalf(g.w, q, sz, of.sq, of.sz) === 0 || adjacent(g, q, sz, level(g, q, sz), of.sq, of.sz, of.z)); return a.length ? a : l; };
-/** Places within the printed distance or, with none of them free, the nearest within 2" (11037). */
-const placesNear = (s: State, at: Sq, sz: SizeCode, r: number): Sq[] => { const l = placesWithin(s, at, sz, r); return l.length ? l : placesWithin(s, at, sz, 2); };
+/** Adjacent places (469: they overlap, where what stood there is gone, or neighbour; 2.6: LOS, and no more than 1" of height), nearest first. With none of them free, the nearest within 3" (R-322). */
+const placesBeside = (s: State, of: { sq: Sq; sz: SizeCode; z: number }, sz: SizeCode): Sq[] => { const g = G2(s), l = placesWithin(s, of.sq, sz, 3, of.sz), a = l.filter((q) => distHalf(g.w, q, sz, of.sq, of.sz) === 0 || adjacent(g, q, sz, level(g, q, sz), of.sq, of.sz, of.z)); return a.length ? a : l; };
+/** Places within the printed distance or, with none of them free, the nearest within 3" (R-322). */
+const placesNear = (s: State, at: Sq, sz: SizeCode, r: number): Sq[] => { const l = placesWithin(s, at, sz, r); return l.length ? l : placesWithin(s, at, sz, 3); };
 /** Places that touch the edge of the battlefield on which `at` lies, those within 3" of it with room between them first, and then the nearest (12223). */
 function placesRim(s: State, at: Sq, sz: SizeCode, mates: Unit[]): Sq[] {
   const { w, h } = s.map, x = at % w, y = (at / w) | 0;
@@ -89,11 +89,11 @@ export function setHostile(g: G, gr: GroupState, to: Hostile, side: Side, spare?
   if (to === 'all') gr.hostileToAll = true;
   else if (to === 'none') gr.mild = ['all', 'all'];
   else if (to !== 'parties') gr.mild = (to === 'party') === (own === 0) ? ['', 'all'] : ['all', ''];
-  if (spare !== undefined) gr.mild = spare ? ['', 'heroes'] : ['heroes', ''];
+  if (spare !== undefined) gr.mild = spare ? ['', 'all'] : ['all', ''];
   touch(s); moved(s);
   const p = (i: number): string => s.parties[i]?.name ?? 'nobody', who = to === 'all' ? 'everyone' : to === 'parties' ? (s.parties[1] ? 'both parties' : p(0)) : p(to === 'party' ? own : 1 - own);
   if (to === 'none') { g.emit('note', { k: 'text', text: `${gr.name}: at peace with everybody.` }); return; }
-  g.emit('note', { k: 'text', text: `${gr.name}: now hostile to ${who}${spare === undefined ? '' : `, but not to the Heroes of ${p(spare)}`}.` });
+  g.emit('note', { k: 'text', text: `${gr.name}: now hostile to ${who}${spare === undefined ? '' : `, but not to ${p(spare)}`}.` });
 }
 
 /** `r`: the round in whose Monster Phase it was tried. The next Monster Phase is that of a later round. */
@@ -102,7 +102,7 @@ export interface Late { t: 'group' | 'new' | 'object'; n?: number; d?: Reinforce
 export const LATE: { object: (g: G, x: Late) => void } = { object: () => {} };
 export const late = (s: State): Late[] => (s.scen.$late ??= []) as unknown as Late[];
 export const tried = (s: State): number => (s.phase === 'monster' ? s.round : 0);
-/** A Group that was held back arrives. Whoever has no room, the first within 2" and the others within 3" (7600), tries once more at the end of the next Monster Phase, and then never again (11037). */
+/** A Group that was held back arrives. Whoever has no room within 3" of the point (R-322) tries once more at the end of the next Monster Phase, and then never again (11037). */
 export function arriveGroup(g: G, n: number, sq: Sq, again = false): boolean {
   const s = g.s, gr = s.groups[n - 1], us = gr.units.map((i) => s.units[i]).filter((u) => u.at === 'reserve');
   if (!us.length) return false;
@@ -113,7 +113,7 @@ export function arriveGroup(g: G, n: number, sq: Sq, again = false): boolean {
   };
   // The rest of a Group that stands already makes no seventh.
   if (groupsOn(s) >= 6 && !gr.units.some((i) => ['in', 'burrowed', 'swallowed'].includes(s.units[i].at))) return no('Six Monster Groups are on the battlefield', true);
-  const begun = gr.units.some((i) => on(s.units[i])), line = leading(us, (u) => placesWithin(s, sq, u.sz, begun ? 3 : 2));
+  const line = leading(us, (u) => placesWithin(s, sq, u.sz, 3));
   if (!line) return no(again ? 'There is no room' : 'There is no room yet', again);
   if (gr.x) delete gr.x.wait;
   g.emit('reinforce', { n, ok: true, sq, name: us.length > 1 ? gr.name : us[0].name.replace(/ \d+$/, '') });
@@ -163,8 +163,8 @@ export function ferry(s: State, said: readonly number[] = []): { side: Side; ent
   const l = ((s.scen.carried as Record<string, unknown> | undefined)?.ferry ?? []) as { side: Side; n: number; ent: string }[], used = Number(s.scen.$ferry ?? 0);
   return l.find((x) => used < x.n && !said.includes(x.side)) ?? null;
 }
-/** Where the first of them may stand. The rest of an event whose Group stands already has the 3" of 7600. */
-const opening = (s: State, d: Reinforce, live: boolean) => (m: string): Sq[] => { const sz = D.profile(m).sz; if (d.rim && !placesRim(s, d.sq, sz, []).length) return []; return d.beside ? placesBeside(s, { sq: d.sq, ...d.beside }, sz) : placesNear(s, d.sq, sz, Math.max(d.within ?? 2, d.rest && live && d.within === undefined ? 3 : 0)); };
+/** Where the first of them may stand: within 3" of the point, as all of them (R-322). */
+const opening = (s: State, d: Reinforce) => (m: string): Sq[] => { const sz = D.profile(m).sz; if (d.rim && !placesRim(s, d.sq, sz, []).length) return []; return d.beside ? placesBeside(s, { sq: d.sq, ...d.beside }, sz) : placesNear(s, d.sq, sz, d.within ?? 3); };
 /** As many as may ever come have come (12583, 13579), or as many as may stand at once stand (10.6.8): the event would place nobody, so there is none. */
 export function spent(s: State, d: Reinforce): boolean {
   const gr = s.groups.find((x) => x.x?.sent === d.key);
@@ -179,7 +179,7 @@ export function reinforceNo(s: State, d: Reinforce, again = false): string | nul
   const gr = s.groups.find((x) => x.x?.sent === d.key), live = !!gr && gr.units.some((i) => ['in', 'burrowed', 'swallowed'].includes(s.units[i].at));
   if (!live && groupsOn(s) >= 6) return 'Six Monster Groups are on the battlefield';
   const l = swarmed(s, d);
-  return l.length && !leading(l, opening(s, d, live)) ? 'There is no room' : null;
+  return l.length && !leading(l, opening(s, d)) ? 'There is no room' : null;
 }
 /** One reinforcement event (11037). Returns who arrived: nobody yet, if a party has to be asked first (15452). */
 export function reinforce(g: G, d: Reinforce, again = false): Uid[] {
@@ -194,7 +194,7 @@ export function reinforce(g: G, d: Reinforce, again = false): Uid[] {
   // 14812: only events that resolve count, and what waits for room belongs to the event that sent it.
   if (!again && s.phase === 'monster' && s.opts.mode === 'pve') { const c = (s.scen.$sent ??= { r: 0, n: 0 }) as { r: number; n: number }; if (c.r !== s.round) { c.r = s.round; c.n = 0; } c.n++; }
   let gr = s.groups.find((x) => x.x?.sent === d.key);
-  const all = swarmed(s, d), list = leading(all, opening(s, d, !!gr && gr.units.some((i) => on(s.units[i])))) ?? all, rest: Record<string, number> = {};
+  const all = swarmed(s, d), list = leading(all, opening(s, d)) ?? all, rest: Record<string, number> = {};
   if (!gr) { gr = group(s, d.name ?? calls(s, list[0]), d.guard ?? d.sq, d.awake !== false); gr.x = { sent: d.key }; if (d.hostileToAll) gr.hostileToAll = true; if (d.hostile) setHostile(g, gr, d.hostile, d.side ?? 0); }
   const out: Uid[] = [], mates = gr.units.map((i) => s.units[i]).filter(on);
   g.emit('reinforce', { ok: true, n: gr.n, sq: d.sq, name: list.length === 1 && !d.name ? calls(s, list[0]) : gr.name, key: d.key });

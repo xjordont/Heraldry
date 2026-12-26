@@ -363,7 +363,7 @@ describe('scn.ashlands-4: the rules', () => {
     expect(all).not.toContain(m + w + 1);
     const hp = t.u('warden').hp;
     // 529 and R-333: a Monster succeeds on the Check of a hazard marker, and the hazard is spent.
-    t.ops('', [{ op: 'teleport', who: '$x', d: 40, to: '$p' as never }], { x: t.id('warden'), p: placeAt(m) });
+    t.stepIn('warden', m); // R-207 (owner): an own Shift, for a teleport moves nobody within a distance
     expect(t.u('warden').hp).toBe(hp);
     expect(t.u('warden').cond.some((c) => c.c === 'blinded')).toBe(false);
     expect(t.obj('dh2').gone).toBe(true);

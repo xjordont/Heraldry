@@ -75,7 +75,8 @@ export function castNo(s: State, u: Unit, id: string, item?: number, react = fal
   if (metal && x.trad === 'sorcery' && g.castChest) return 'Metal Chest armour prevents it.';
   if (s.zones.some((z) => z.seal && inZone(s, u, z))) return 'No magic works here.';
   if (asks(s, 'noPower')) { const c = { e: { ...effectOf(id), scroll: scr } }; if (named(s, 'noPower', u.id, x.trad, c)) { const by = mods(s, 'noPower', u.id, c)[0]?.en.r.name; return by && !/[a-z]\.[a-z]/.test(by) ? `${by} prevents that.` : 'A rule prevents it.'; } }
-  if (u.x?.[`no:${x.trad}`] === s.round || u.x?.[`no:${id}`] === s.round) return 'Not again this round.';
+  // A ban on casting does not stop a scroll (D-533).
+  if ((!scr && u.x?.[`no:${x.trad}`] === s.round) || u.x?.[`no:${id}`] === s.round) return 'Not again this round.';
   if (p.spec.limit && u.used[`${p.spec.limit}:cast:${id}`]) return SPENT_WHY[p.spec.limit];
   // 1195: a Power that costs 0 AP is an action of 0 AP (5771), unless a Reaction or another rule casts it.
   if (!react && !any && !p.spec.limit && u.used[`act:free:${id}`] && castCost(s, u, id).ap <= 0) return 'Once each activation.';
@@ -157,7 +158,7 @@ export const castCover = (s: State, u: Unit, specs: TargetSpec[], sels: Sel[], c
 function asksOf(ops: readonly Op[] | undefined, e: ECtx): boolean {
   const holds = (t: string | undefined): boolean | null => (t === undefined ? true : /\$|\b(atk|e|in)\b/.test(t) ? null : test(t, e));
   return !!ops?.some((o) => {
-    if (o.op === 'check') return !o.terrain && o.who !== 'self' && o.who !== 'own' && holds(o.if) !== false;
+    if (o.op === 'check') return o.who !== 'self' && o.who !== 'own' && holds(o.if) !== false; // D-523: any Check, a Terrain Check too.
     if (o.op === 'if') { const h = holds(o.if); return (h !== false && asksOf(o.then, e)) || (h !== true && asksOf(o.else, e)); }
     if (o.op === 'choose') return o.opts.some((x) => asksOf(x.do, e));
     if (o.op === 'table') return o.rows.some((x) => asksOf(x[2], e));
@@ -218,12 +219,30 @@ export function foretell(s: State, u: Unit, src: Src, progs: readonly (string | 
   if ((src.k === 'power' || src.k === 'scroll') && src.types.length && (asks(s, 'dmgType') || asks(s, 'dmg') || asks(s, 'bonusDice'))) src.types = typesOf(s, { u: u.id, sid: src.id, tgt: src.aff.length === 1 ? src.aff[0] : -1, ...(src.aff.length > 1 ? { tgs: [...src.aff] } : {}), base: src.types.map((type) => ({ n: 1, sides: 4, type })), flat: [], adv: [], dis: [], traits: [], why: '' }, src);
 }
 
-/** Chaotic Echoes that still wait for the next Power within 10" of where they were made (5442). */
+/** Chaotic Echoes that still wait for the next Power that anybody casts within 10" of the Sorcerer (5442, D-536): of where the Sorcerer is now, or was cast from if they have left play. */
 interface Echo { r: number; u: Uid; q: Sq }
 const echoes = (s: State): Echo[] => ([] as Echo[]).concat((s.scen.$echo ?? []) as unknown as Echo[]).filter((x) => x.r === s.round);
-const nearEcho = (s: State, u: Unit, x: Echo): boolean => dist(s, u, { ...u, sq: x.q, sz: 0 } as Unit) <= 20;
+const nearEcho = (s: State, u: Unit, x: Echo): boolean => dist(s, u, s.units[x.u]?.at === 'in' ? s.units[x.u] : { ...u, sq: x.q, sz: 0 } as Unit) <= 20;
 /** Would an echo make a natural 2 fail on the Casting Check of this combatant now? */
 export const echoed = (s: State, u: Unit): boolean => !!s.scen.$echo && echoes(s).some((x) => nearEcho(s, u, x));
+/**
+ * What the caster settles as they declare a Power, before its Casting Check: how points are shared out (5517, D-539), and which effect ends (D-544). Set by spells.ts. `ask` puts the
+ * next question and is true if there is one, and `told` keeps its answer.
+ */
+export const DECLARES: { ask: (g: G, u: Unit, a: CastWork, ops: readonly Op[]) => boolean; told: (a: CastWork, l: string[]) => void } = { ask: () => false, told: () => {} };
+/** The damage rolls of a Power, for the extra die of a Critical Cast (5323, D-419): where each stands in the program, or the number of a separate instance. */
+function damageRolls(s: State, a: CastWork, progs: (string | null | undefined)[]): Choice[] {
+  const out: Choice[] = [], sel = a.c.sel ?? a.sel, e = lookCtx(s, { ...a.c, sel }), open = (t: string | undefined, to: Uid[]): boolean => t === undefined || /\$|\b(atk|e|in|n)\b/.test(t) || (to.length ? to : [-1]).some((x) => test(t, { ...e, ...(x < 0 ? {} : { tgt: x, it: x }) }));
+  const who = (w: string): Uid[] => w.split('+').flatMap((x) => { const k = x.trim(), m = /^t(\d)$/.exec(k); return m ? sel?.[Number(m[1])]?.u ?? [] : k === 'area' ? (a.c.names?.area as Uid[] | undefined) ?? [-1] : k === 'self' ? [a.u] : [-1]; });
+  const label = (l: Uid[]): string => { const m = l.filter((x) => x >= 0).map((x) => s.units[x].name); return m.length > 3 ? `${m.length} combatants` : m.join(', ') || 'the next roll'; };
+  for (const p of progs) (p ? C.progs.get(p) ?? [] : []).forEach((o, i) => {
+    if (o.op === 'each' && o.own) { who(o.of).forEach((x, k) => out.push({ id: `die:${k}`, label: `Roll ${k + 1}: ${label([x])}` })); return; }
+    if (o.op === 'damage') { const l = who(o.to); if (l.length && open(o.if, l)) out.push({ id: `die:${p}.${i}`, label: `${/^[\dd +-]+/.exec(String(o.roll))?.[0].trim() || 'Damage'} against ${label(l)}` }); }
+    const hit = (o as { collide?: Op[] }).collide?.findIndex((x) => x.op === 'damage') ?? -1;
+    if (hit >= 0) out.push({ id: `die:${p}.${i}.collide.${hit}`, label: 'The first Collision' });
+  });
+  return out;
+}
 interface CastWork { u: Uid; p: string; sel: Sel[]; item?: number; emp?: number; opts?: string[]; rx?: { sid: number; i: number; for: Uid }; paid?: 1; free?: 1; tag?: string; by?: string; own?: OwnCost; bonus?: { n: number; why: string }[]; rule?: string; sid: number; c: Ctx; r?: CheckResult; bl?: number; late?: number; [k: string]: any }
 
 defOps({
@@ -280,7 +299,9 @@ defOps({
       case 1:
         // A Special Ability that casts a Power is both, and can be answered as either.
         if (a.by !== undefined && !a.asked && src && anyReact(s, 'use')) { a.asked = 1; g.push('window', { sid: a.sid, w: 'use', e: { kind: a.by, ent: a.by.split('#')[0], what: 'ability' } }); return; }
-        take(f); f.step = 2; g.push('window', { sid: a.sid, w: 'cast' }); return;
+        { const l = take(f); if (a.telling) { delete a.telling; if (Array.isArray(l)) DECLARES.told(a, l); } }
+        if (src && !src.cancelled && human(u.side) && DECLARES.ask(g, u, a, [P.prog, P.emp[a.emp ?? -1]?.prog].flatMap((p) => (p ? C.progs.get(p) ?? [] : [])))) { a.telling = 1; return; }
+        f.step = 2; g.push('window', { sid: a.sid, w: 'cast' }); return;
       case 2: {
         take(f);
         if (!src || src.cancelled || u.at !== 'in' || ((u.hp <= 0 || cut(u)) && !a.rx)) { g.emit('cast.result', { u: u.id, src: a.sid, ent: a.p, ok: false, cancelled: true }); return end(false); }
@@ -313,12 +334,14 @@ defOps({
         // One Blood Price, the toll included: whatever changes it changes the whole of it.
         if (n > 0) { const less: Applied[] = []; n = price(s, 'costBlood', u.id, n, 0, { src, e: { ent: a.p, tier: x.tier, blood: n, ok: r.ok ? 1 : 0 } }, less); paid(g, u, less, src); }
         f.step = 4; a.blood = n;
-        if (n > 0) { g.emit('blood', { u: u.id, n, src: a.sid, ent: a.p }); g.push('lose', { u: u.id, n, by: -1, sid: -1, sure: 'reduce', self: 1, why: 'Blood Price', ent: 'rule.8-5' }); }
+        if (n > 0) { g.emit('blood', { u: u.id, n, src: a.sid, ent: a.p }); a.thp = u.thp; g.push('lose', { u: u.id, n, by: -1, sid: -1, sure: 'reduce', why: 'Blood Price', ent: 'rule.8-5' }); }
         return;
       }
       case 4: {
         take(f);
         f.step = 5;
+        // Temporary HP absorbs it (1582, Q4), and only what comes off their HP has been lost.
+        a.blood = Math.max(0, a.blood - (a.thp ?? 0));
         if (a.blood > 0) {
           g.fire('bloodPrice', { u: u.id, src: a.sid, e: { n: a.blood, tier: x.tier } });
           if (u.hp > 0) { const b = openSrc(g, { k: 'loss', by: u.id, ent: 'rule.8-5', name: 'Blood Price', harmful: false, damaging: false, aff: [u.id], ...(a.tag ? { v: { tags: [a.tag] } } : {}) }); a.bsid = b.id; g.push('window', { sid: b.id, w: 'blood', e: { n: a.blood } }); }
@@ -341,10 +364,16 @@ defOps({
         setName(a.c, 'crit', 1); src!.v!.critCast = 1;
         if (P.crit || P.spec.crit === 'none') return;
         const k = P.spec.crit ?? (sc.damaging || sc.keeps ? 'damage' : sc.heals ? 'heal' : sc.moves || sc.summons || src!.harmful ? 'control' : 'buff');
-        if (k === 'damage') { setName(a.c, 'critDie', 1); return; }
+        if (k === 'damage') {
+          setName(a.c, 'critDie', 1);
+          const l = damageRolls(s, a, [P.prog, P.emp[a.emp ?? -1]?.prog]);
+          if (l.length < 2) return;
+          if (!human(u.side)) { a.$ = [(l.find((x) => !x.id.includes('.collide.')) ?? l[0]).id]; return; }
+          return g.ask(u.side, 'pick', u.id, `Critical Cast: which damage roll of ${x.name} gains the extra die?`, l, { ent: 'rule.8-2', ctx: { sid: a.sid } });
+        }
         if (k === 'heal') { setName(a.c, 'critHeal', 1); return; }
         const opts: Choice[] = [];
-        if (k === 'buff' && (sc.plus || P.react?.spec.effect?.k === 'reduce')) opts.push({ id: 'critPlus', label: '+1 to its AV, mitigation, Check, or Speed bonus' });
+        if (k === 'buff' && (sc.plus || P.react?.spec.effect?.k === 'reduce')) opts.push({ id: 'critPlus', label: '+1 to its AV, mitigation, Check, or Speed bonus, for everybody who receives it' });
         if (k === 'control' && sc.moves) opts.push({ id: 'critMove', label: 'Movement +2"' });
         if (k === 'control' && specs[0]?.t === 'unit' && moreTargets(s, u, specs, a).length) opts.push({ id: 'target', label: 'One more target' });
         if (sc.extends) opts.push({ id: 'critExtend', label: 'Lasts until the end of the next round' });
@@ -356,6 +385,7 @@ defOps({
         const p = take(f) as string[] | null;
         f.step = 8;
         if (!Array.isArray(p)) return;
+        if (p[0].startsWith('die:')) { const w = p[0].slice(4); setName(a.c, 'critAt', /^\d+$/.test(w) ? Number(w) : w); return; }
         if (p[0] !== 'target') { setName(a.c, p[0], 1); return; }
         const l = moreTargets(s, u, specs, a);
         if (l.length === 1 || !human(u.side)) { a.$ = [String(l[0])]; return; }
@@ -419,7 +449,11 @@ defOps({
         return;
       }
       case 22: take(f); f.step = 23; g.push('unseen', {}); return;
-      default: take(f); return g.pop({ ok: !!a.ok, crit: !!a.r?.crit });
+      default:
+        take(f);
+        // With no activation in progress, Summons that the Power has made activate right after it resolves (5342, R-287).
+        if (s.active < 0 && (s.scen.$now as unknown as unknown[] | undefined)?.length) g.then('queue', {});
+        return g.pop({ ok: !!a.ok, crit: !!a.r?.crit });
     }
   },
 
@@ -442,15 +476,11 @@ defOps({
           case 'arcane2': lose(g.roll(4, 'Energy Drain', { u: u.id, ent })); break;
           case 'arcane4': case 'psychic3': addCond(g, u, 'stunned', { by: -1, ent }); break;
           case 'arcane6': {
-            const P = C.powers.get(f.v.p)!, l = P.spec.target ?? [], sel: Sel[] = [];
-            // "Target: Self" is a target too (5483, R-186). A later choice that may be the caster again is the caster again (5516).
-            for (const [i, t] of l.entries()) {
-              const ok = (t.t === 'self' || (t.t === 'unit' && relation(s, u, u, t.who))) && (!t.if || test(t.if, lookCtx(s, ctx({ self: u.id, tgt: u.id, it: u.id, by: u.id, ent: f.v.p, sel: [...sel] }))));
-              if (!i && !ok) break;
-              sel.push(ok && !(i && (t.distinct || t.chain !== undefined)) ? { u: [u.id] } : {});
-            }
-            if (!sel.length) break;
-            const src = g.src(f.v.sid);
+            const P = C.powers.get(f.v.p)!, l = P.spec.target ?? [], src = g.src(f.v.sid), sel: Sel[] = [];
+            // A harmful Power that chooses combatants resolves against the caster as its only target, whatever its target restrictions are (R-186).
+            if (!src.harmful || !l.some((t) => t.t === 'unit')) break;
+            // All of its separate instances go to the caster (5516), but not what must be somebody else or chains on.
+            l.forEach((t, i) => sel.push((t.t === 'unit' || t.t === 'self') && !(i && (t.distinct || t.chain !== undefined)) ? { u: [u.id] } : {}));
             src.tg = [u.id]; src.aff = [u.id];
             g.push('prog', { c: ctx({ self: u.id, tgt: u.id, by: u.id, src: src.id, ent: f.v.p, sel, names: { area: [u.id] } }), ps: [{ p: P.prog, i: 0 }] });
             break;

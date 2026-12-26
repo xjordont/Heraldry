@@ -26,7 +26,7 @@ export interface RollSpec {
   sid: number;
   /** Combatant that the conditional modifiers look at, or -1 for a shared roll with many targets. */
   tgt: Uid;
-  /** Those targets: a modifier applies to a shared roll when it holds for every one of them (3595, R-16). */
+  /** Those targets: one that helps a shared roll must hold for every one of them, and one that hinders it for any (744, R-16). */
   tgs?: Uid[];
   /** For chances only: exploding dice that the target ignores. */
   drop?: { n: number; first: boolean };
@@ -63,6 +63,8 @@ export const stepDie = (d: number, n: number, cap = 20): number => { let i = LAD
 
 export interface BuildOut { r: Rolled; spend: Applied[]; usedOne: boolean; usedMaster: boolean }
 
+/** Modifiers without an amount that make a roll worse. */
+const HINDERS = new Set<string>(['dmgDis', 'noCrit', 'noExplode']);
 /** Everything that modifies the pool, gathered once so that a preview can use it too. */
 export function pool(s: State, sp: RollSpec, src: Src | null): { base: Term[]; flat: Flat[]; bonus: (Term & { why?: string })[]; adv: string[]; dis: string[]; mode: -1 | 0 | 1; crit: number; noCrit: boolean; noEx: boolean; ones: Applied[]; /** The highest face that is rolled again, on every die (3040), and the rules behind it. */ low: number; lows: Applied[]; /** Dice that are subtracted. */ minus: (Term & { why: string })[]; bump: number; max: number; spend: Applied[]; fatal: boolean; deadly: boolean } {
   const qc: QCtx = { src, tgt: sp.tgt, by: -1 };
@@ -75,10 +77,16 @@ export function pool(s: State, sp: RollSpec, src: Src | null): { base: Term[]; f
   const bonus: (Term & { why?: string })[] = (sp.bonus ?? []).map((t) => ({ ...t })), minus: (Term & { why: string })[] = [];
   const adv = [...sp.adv], dis = [...sp.dis];
   const primary = (): DmgType => base[0]?.type ?? flat[0]?.type ?? src?.types[0] ?? 'blunt';
+  // A modifier that helps a shared roll holds for every target, and one that hinders it for any of them (744, R-16, Q2). Of several amounts the least favourable counts.
   const shared = (k: Parameters<typeof mods>[1]): Applied[] => {
-    let l = mods(s, k, u, { ...qc, tgt: tgs![0] });
-    for (let i = 1; l.length && i < tgs!.length; i++) { const o = mods(s, k, u, { ...qc, tgt: tgs![i] }); l = l.flatMap((m) => { const y = o.find((x) => x.m === m.m && x.en.own === m.en.own && x.en.wi === m.en.wi && x.en.nat === m.en.nat); if (!y || !m.m.v) return y ? [m] : []; const a = amount(m), b = amount(y); return a * b < 0 ? [] : [Math.abs(b) < Math.abs(a) ? y : m]; }); }
-    return l;
+    const l = tgs!.map((x) => mods(s, k, u, { ...qc, tgt: x })), out: Applied[] = [], same = (a: Applied, b: Applied): boolean => a.m === b.m && a.en.own === b.en.own && a.en.wi === b.en.wi && a.en.nat === b.en.nat;
+    const val = (m: Applied): number => (m.m.v ? amount(m) : m.m.dice ? (m.m.dice.dice.some((d) => d.sign > 0) || m.m.dice.flat.some((f) => f.sign > 0) ? 1 : -1) : HINDERS.has(k) ? -1 : 1);
+    for (const m of l.flat()) {
+      if (out.some((x) => same(x, m))) continue;
+      const y = l.map((x) => x.find((o) => same(o, m))).filter((x): x is Applied => !!x), worst = y.reduce((a, b) => (val(b) < val(a) ? b : a));
+      if (y.length === l.length || val(worst) < 0) out.push(worst);
+    }
+    return out;
   };
   const mine = (k: Parameters<typeof mods>[1]): Applied[] => (u < 0 ? [] : tgs ? shared(k) : mods(s, k, u, qc));
   // What changes "fire damage rolls" for the whole battle, such as a Weather, changes every one of them: a hazard's too, and one that takes no bonus of its user (6963).
@@ -86,8 +94,8 @@ export function pool(s: State, sp: RollSpec, src: Src | null): { base: Term[]; f
   const q = (k: Parameters<typeof mods>[1]): Applied[] => (sp.fixed ? (k === 'dmg' ? mine(k).filter((m) => m.m.fixed) : []) : sp.bare || u < 0 ? wide(k) : mine(k));
   const is = (l: Applied[]): boolean => { let yes = false; for (const m of l) if (m.m.v === null || amount(m)) { yes = true; spent.push(m); } return yes; };
   const t = (k: Parameters<typeof mods>[1]): Applied[] => (sp.tgt < 0 ? [] : mods(s, k, sp.tgt, dq));
-  /** Advantage or Disadvantage that the defence gives: to a shared roll when every target gives it. */
-  const def = (k: 'defAdv' | 'defDis'): Applied[] => { if (!tgs) return t(k); const l = tgs.map((x) => mods(s, k, x, dq)); return l.every((x) => x.length) ? l.flat() : []; };
+  /** Advantage or Disadvantage that the defence gives: to a shared roll Advantage when every target gives it, and Disadvantage when any does (R-16). */
+  const def = (k: 'defAdv' | 'defDis'): Applied[] => { if (!tgs) return t(k); const l = tgs.map((x) => mods(s, k, x, dq)); return k === 'defDis' || l.every((x) => x.length) ? l.flat() : []; };
   // A defensive number of any one of several targets does not touch the others' roll.
   /** The one type that the whole roll has, whatever is added to it (5760). */
   let whole: DmgType | null = null;
@@ -127,7 +135,7 @@ export function pool(s: State, sp: RollSpec, src: Src | null): { base: Term[]; f
   const lows = q('rerollLow');
   for (const m of lows) low = Math.max(low, amount(m));
   const aegis = sp.tgt >= 0 && flag(s, 'custom', sp.tgt, { ...dq, e: { k: 'noFatalDeadly' } }), quiet = sp.tgt >= 0 && asks(s, 'defNoRider') && mods(s, 'defNoRider', sp.tgt, dq).some((m) => m.m.raw === 'all');
-  return { base, flat, bonus, adv, dis, mode: adv.length && !dis.length ? 1 : dis.length && !adv.length ? -1 : 0, crit, noCrit, noEx, ones: q('rerollOnes'), low, lows, minus, bump, max, spend: spent, fatal: sp.traits.includes('fatal') && !aegis, deadly: sp.traits.includes('deadly') && !aegis && !quiet };
+  return { base, flat, bonus, adv, dis, mode: adv.length && !dis.length ? 1 : dis.length && !adv.length ? -1 : 0, crit, noCrit, noEx, ones: q('rerollOnes'), low, lows, minus, bump, max, spend: spent, fatal: sp.traits.includes('fatal') && !aegis && !quiet, deadly: sp.traits.includes('deadly') && !aegis && !quiet };
 }
 
 export function buildRoll(g: G, sp: RollSpec): BuildOut {

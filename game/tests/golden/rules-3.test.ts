@@ -1,7 +1,7 @@
 // Chapter 3 of the rulebook, lines 989 to 1160: the round, Initiative, the Party Phase, the Monster Phase, the End of Round, and timing.
 // Every expected result was worked out by hand from source/Heraldry_RC529.md. Numbers in comments are its lines.
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { conclude, JUDGE, mayRecover } from '../../src/engine/battle.ts';
+import { conclude, fallen, JUDGE } from '../../src/engine/battle.ts';
 import { cloneState } from '../../src/engine/clone.ts';
 import { defOps, OPS } from '../../src/engine/core.ts';
 import { begin } from '../../src/engine/index.ts';
@@ -886,10 +886,10 @@ describe('3.5: the End of Round', () => {
     expect([t.u('B').hp, t.u('A').hp, t.u('W').hp]).toEqual([13, 10, was]);
     expect(story(t, 'chants')).toEqual([]);
   });
-  it('rule.3-5 (1134): a party with a Knocked Out Hero inside a Monster waits only for what that Hero wears', () => {
-    // R-44: a party has fallen when all its Heroes are down and nothing on its side can still heal them. Nobody outside can target the one inside (7766).
-    const hope = (b: string[], c: string[] = []): boolean => mayRecover(table({ rows: ['.BC.W'], who: { B: plain({ hp: 0, cond: { knockedOut: true, prone: true }, rules: b }), C: { m: IMP, side: 0, rules: c }, W: { m: 'mon.skeleton-warrior' } } }).set((s) => { const u = s.units[0]; u.at = 'swallowed'; u.by = 2; }).s, 0);
-    expect([hope(['t3.balm']), hope([]), hope([], ['t3.nurse'])]).toEqual([true, false, false]);
+  it('rule.3-5 (1134), 10.5.10: a party of which every Hero is Defeated has fallen, whatever could still heal one of them', () => {
+    // R-44: neither what the Hero inside a Monster wears nor an ally who heals keeps the adventure going.
+    const over = (b: string[], c: string[] = []): boolean => !!table({ rows: ['.BC.W'], who: { B: plain({ hp: 0, cond: { knockedOut: true, prone: true }, rules: b }), C: { m: IMP, side: 0, rules: c }, W: { m: 'mon.skeleton-warrior' } } }).set((s) => { const u = s.units[0]; u.at = 'swallowed'; u.by = 2; }).run((g) => { fallen(g); }).s.over;
+    expect([over(['t3.balm']), over([]), over([], ['t3.nurse'])]).toEqual([true, true, true]);
   });
   it('rule.3-5 (1135): an effect that lasts until the end of the round still works in step 1', () => {
     // Immune to fire until the end of the round: Burning deals nothing in Round 1, and 1 in Round 2.

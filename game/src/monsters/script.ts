@@ -141,11 +141,11 @@ defOps({
         return;
       }
       case 3: take(f); f.step = 4; if (!fit(g, u)) return g.drop(); return;
-      // The attack step. An ability without a trigger is an option beside the normal attack (7787, ruling R-06).
+      // The attack step. An ability without a trigger is an activation option, and the Monster uses it whenever it is legal, in place of the normal attack (7653, 7787, R-06).
       case 4: {
         if (!fit(g, u)) return g.drop();
         const a = v.calm ? null : swing(s, u, v.plan as Plan | null, null);
-        const normal = !!a && canStrike(s, u, a), x = uses(s, u), i = x.length ? g.rd(x.length + (normal ? 1 : 0), `${u.name}: which attack`, [...x.map((y) => y.look.act!.name), ...(normal ? ['the normal attack'] : [])]) : 0;
+        const normal = !!a && canStrike(s, u, a), x = uses(s, u), i = x.length > 1 ? g.rd(x.length, `${u.name}: which option`, x.map((y) => y.look.act!.name)) : 0;
         f.step = 9;
         if (x[i]) use(g, f, u, x[i]); else if (normal) { if (steered(s, u, 'targets')) delete a.at; g.push('strike', a); }
         return;

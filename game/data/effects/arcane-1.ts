@@ -16,8 +16,8 @@ export default {
   powers: ids({
     'pow.arcane.arcane-dart': { target: ANY(12), do: [{ op: 'damage', to: 't0', roll: '1d4', type: 'arcane' }], crit: [{ op: 'shift', who: 'self', d: 1, may: true }] },
     'pow.arcane.mage-hand': {
-      // Lifting or placing is a move of a loose object that is no objective. Everything else is an Interact from afar.
-      target: [{ t: 'object', range: 8, if: "!o('locked') && fn('arcane1.handy')" }, { t: 'square', range: 8, path: 0, upTo: true, if: "fn('arcane1.loose') && dist(self, $sq) <= 8 && los(self, $sq)", label: 'Where to set it down (only for a loose object)' }],
+      // Lifting or placing is a move of a loose object that is no objective to another space, never into somebody's hands (D-538). Everything else is an Interact from afar.
+      target: [{ t: 'object', range: 8, if: "!o('locked') && fn('arcane1.handy')" }, { t: 'square', range: 8, path: 0, upTo: true, due: "fn('arcane1.bare')", if: "fn('arcane1.loose') && dist(self, $sq) <= 8 && los(self, $sq)", label: 'Where to set it down (only for a loose object)' }],
       harmful: false,
       do: [{ op: 'if', if: "at('t1') >= 0", then: [{ op: 'object', how: 'move', of: 't0', at: 't1' }], else: [{ op: 'object', how: 'use', of: 't0' }] }],
     },
@@ -108,7 +108,7 @@ export default {
       do: [give('self', 'Mage Armour', { mods: [{ q: 'av', v: 2 }] }), { op: 'thp', to: 'self', n: "n('t', 0)" }],
       emp: [{ nrg: 1, label: 'Temporary HP 5', set: { t: 5 } }],
     },
-    // Cover does not count at all, for the Casting Check and the damage roll alike. The Cover of Darkness stays (R-219).
+    // Cover does not count at all, for the Casting Check and the damage roll alike, and that of Darkness neither (R-219).
     'pow.arcane.spell-lance': { target: ANY(24), mods: [{ q: 'ignoreCover' }], do: [{ op: 'damage', to: 't0', roll: '1d12 + INT', type: 'arcane' }] },
   }),
 } satisfies EffectFile;

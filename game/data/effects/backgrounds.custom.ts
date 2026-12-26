@@ -6,6 +6,8 @@ import type { Uid } from '../../src/engine/types.ts';
 
 export default {
   fns: {
+    /** Can no Monster choose the Knocked Out in this mode? (R-150) */
+    bgKoOut: (c: ECtx) => c.s.rules.koIsOut,
     /** Has `a` Cover from `b` for the purposes of Hidden? */
     bgHideCover: (c: ECtx, a: Uid, b: Uid) => view(c.s, c.s.units[b], c.s.units[a], 999, true).cover,
   },

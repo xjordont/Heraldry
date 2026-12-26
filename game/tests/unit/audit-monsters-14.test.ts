@@ -105,10 +105,10 @@ describe('audit: Mire Titan', () => {
     expect([lost(t, 'A'), t.u('A').at, t.left]).toEqual([0, 'in', 0]);
   });
   it('audit mon.mire-titan.swim (10128) and amphibious (10129): 6" in Deep Water and 4" on land, and the Tentacles strike from it without Disadvantage', () => {
-    const t = flood(lay(TITAN, [0, 0], { A: [10, 1] }));
+    const t = flood(lay(TITAN, [0, 0], { A: [9, 1] }));
     expect([speed(t, 'swim'), speed(t, 'walk')]).toEqual([6, 4]);
-    t.dice(T, ok, ok, T, ok, ok, T, ok, ok).start('X');
-    expect([at(t, 'X')[0], lost(t, 'A'), base(t)]).toEqual([6, 9, [1, 1, 1]]);
+    t.dice(T, ok, T, ok, T, ok, [10, 1, 'Bite']).start('X');
+    expect([at(t, 'X')[0], lost(t, 'A'), base(t)]).toEqual([6, 10, [1, 1, 1, 1]]);
   });
   it('audit mon.mire-titan.unyielding-form (10131): neither moved nor Prone by an ability of a Hero, though a Slide is not named', () => {
     const t = lay(TITAN, [5, 0], { A: [4, 1] });
@@ -118,6 +118,8 @@ describe('audit: Mire Titan', () => {
 });
 
 describe('audit: Black Dragon', () => {
+  /** Without Acid Spit, which would replace the normal attack every time (R-06). */
+  const dry = (t: Table): Table => t.set((s) => { for (const u of s.units) u.rules = u.rules.filter((r) => !r.r.endsWith('.acid-spit')); });
   const lineOf = (k: number): Roll[] => [[6, 5, S1], [8, k, 'Acid'], [8, k, 'Acid'], [8, k, 'Acid'], [8, k, 'Acid']];
   it('audit mon.black-dragon (10133): the whole profile', () => { expect(profile(lay(DRAGON, [0, 0], { A: [9, 0] }))).toEqual([78, 6, 7, 10, 106, 3]); });
   it('audit mon.black-dragon.acid-breath (10142): reaches 14" and no farther, and spares no ally in the line', () => {
@@ -127,15 +129,15 @@ describe('audit: Black Dragon', () => {
     expect(steps(far)).toEqual([]);
   });
   it('audit mon.black-dragon.multi-attack (10145), bite (10146), and claws (10147): AV stops piercing and slashing, never the acid, and the Claws go on to the next', () => {
-    const t = lay(DRAGON, [0, 0], { A: [3, 1] }, { A: { av: 3 } }).dice([6, 1, S1], [2, 2], [12, 2, 'Bite'], [6, 4, 'Bite'], [10, 7, 'Claws'], [10, 2, 'Claws']).start('X');
+    const t = dry(lay(DRAGON, [0, 0], { A: [3, 1] }, { A: { av: 3 } })).dice([6, 1, S1], [12, 2, 'Bite'], [6, 4, 'Bite'], [10, 7, 'Claws'], [10, 2, 'Claws']).start('X');
     expect([lost(t, 'A'), attacks(t)]).toEqual([8, ['Bite>A', 'Claws>A', 'Claws>A']]);
-    const two = lay(DRAGON, [0, 0], { A: [3, 0], B: [3, 2] }, { A: { hp: 1 } }).dice([6, 1, S1], [2, 2], [12, 5, 'Bite'], [6, 2, 'Bite'], [20, 5, 'Injuries'], [10, 3, 'Claws'], [10, 4, 'Claws']).start('X');
+    const two = dry(lay(DRAGON, [0, 0], { A: [3, 0], B: [3, 2] }, { A: { hp: 1 } })).dice([6, 1, S1], [12, 5, 'Bite'], [6, 2, 'Bite'], [20, 5, 'Injuries'], [10, 3, 'Claws'], [10, 4, 'Claws']).start('X');
     expect([attacks(two), lost(two, 'B')]).toEqual([['Bite>A', 'Claws>B', 'Claws>B'], 7]);
   });
   it('audit mon.black-dragon.fly (10150), swim (10151), and amphibious (10152): 12", 7", and 7" on foot', () => {
     const t = flood(lay(DRAGON, [0, 0], { A: [9, 1] }));
     expect([speed(t, 'fly'), speed(t, 'swim'), speed(t, 'walk')]).toEqual([12, 7, 7]);
-    const w = flood(lay(DRAGON, [0, 0], { A: [3, 1] })).dice([6, 1, S1], [2, 2], [12, 2], [6, 4], [10, 7], [10, 2]).start('X');
+    const w = dry(flood(lay(DRAGON, [0, 0], { A: [3, 1] }))).dice([6, 1, S1], [12, 2], [6, 4], [10, 7], [10, 2]).start('X');
     expect(base(w)).toEqual([2, 1, 1]);
   });
   it('audit mon.black-dragon.immune (10153): acid alone, and Frightened alone', () => {
@@ -180,8 +182,8 @@ describe('audit: The Hollow Crown', () => {
     const go = (x: number, more: Roll[]): Table => off(lay(CROWN, [0, 0], { A: [x, 0] }), 'command-the-forsaken').dice([6, 1, 'Crown'], [6, 5, S2], ...more).start('X');
     expect([has(go(12, [[20, 2, 'Imperial']]), 'A', 'weakened'), has(go(13, []), 'A', 'weakened')]).toEqual([true, false]);
   });
-  it('audit mon.the-hollow-crown-of-the-ashlands.withering-sceptre (10218): 3d6 + 4 at 2", AV is no help, and the approach stops there', () => {
-    const t = calm(lay(CROWN, [0, 0], { A: [8, 0] }, { A: { av: 9 } })).dice([6, 1, 'Crown'], [6, 1, S2], [6, 2], [6, 2], [6, 2]).start('X');
+  it('audit mon.the-hollow-crown-of-the-ashlands.withering-sceptre (10218): 3d6 + 4 at 2", AV is no help, and the approach ends beside the target (Q10)', () => {
+    const t = calm(lay(CROWN, [0, 0], { A: [7, 0] }, { A: { av: 9 } })).dice([6, 1, 'Crown'], [6, 1, S2], [6, 2], [6, 2], [6, 2]).start('X');
     expect([lost(t, 'A'), has(t, 'A', 'cursed'), at(t, 'X')[0]]).toEqual([10, true, 6]);
   });
   it('audit mon.the-hollow-crown-of-the-ashlands.crown-of-dust (10223): 10" and not 11", and half of 7 is 3', () => {

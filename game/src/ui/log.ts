@@ -373,7 +373,7 @@ export class Log {
         const by = this.#chosen; this.#chosen = null;
         if (by && by.u === e.u && e.kind === 'loss' && !named) { this.#tells({ ...e, name: this.#h.name(by.ent), ent: by.ent } as Ev, s); return; }
         const h = this.#hit.get(e.u!), paid = !h && this.#price === e.u;
-        if (paid) { this.#price = -1; this.#say({ ...e, src: undefined } as Ev, e.n > 0 ? `**Blood Price:** ${U} loses ${e.n} HP and falls from ${e.was} HP to ${e.now} HP.` : `**Blood Price:** ${U} loses no HP.`, { ents: ['rule.8-5'], strong: e.now === 0 }); return; }
+        if (paid) { this.#price = -1; this.#say({ ...e, src: undefined } as Ev, e.n > 0 ? `**Blood Price:** ${U} loses ${e.n} HP and falls from ${e.was} HP to ${e.now} HP.` : `**Blood Price:** ${U} loses no HP.${e.asked > 0 && e.held !== true ? ' Temporary HP absorbs it.' : ''}`, { ents: ['rule.8-5'], strong: e.now === 0 }); return; }
         // The event does not say what a loss is for. Whoever made them Bleed is the one it comes from.
         const bleeds = !h && !named && e.kind === 'loss' && s.units[e.u!]?.cond?.some((c) => c.c === 'bleeding' && c.by === e.by);
         // A rule of a scenario or an item that is no entry of the book still has a name (11990).
@@ -454,7 +454,7 @@ export class Log {
       case 'zone.end': case 'rule.end': { const from = this.#held.get(e.id as number); if (named && this.#held.delete(e.id as number) && !this.lines[this.lines.length - 1]?.text.includes(`uses **${named}**`)) this.#say(e, e.t === 'zone.end' ? `**${named}** is gone.` : `**${named}** is over${e.u !== undefined && e.u >= 0 ? ` for ${U}` : ''}.`, { fresh: this.lines[this.lines.length - 1]?.u !== e.u, ents: [from] }); return; }
       case 'ko': this.#ends(e, s); this.#downed = e.u!; this.#say(e, `${U} is **Knocked Out**.`, { strong: true }); return;
       case 'wound': this.#say(e, e.was > e.n ? `${U} loses ${e.was - e.n === 1 ? 'a **Wound**' : `${e.was - e.n} **Wounds**`}, and has ${e.n}.` : `${U} suffers a **Wound**, and has ${e.n}.`, { strong: true }); return;
-      case 'injury': this.#say(e, `**Lingering Injury:** 1d20 = ${e.nat}, ${named || 'no lasting harm'}.`, { strong: true }); return;
+      case 'injury': this.#say(e, `**${e.none ? 'Injury' : 'Lingering Injury'}:** 1d20 = ${e.nat}, ${named || 'no lasting harm'}${e.none ? ', but no other lingering injury is left to them' : ''}.`, { strong: true }); return;
       case 'death': this.#ends(e, s); this.#say(e, s.rules.wounds || s.units[e.u!]?.kind !== 'hero' ? `${U} dies.` : `${U} is removed from the game.`, { strong: true }); return;
       case 'defeat': this.#ends(e, s); this.#say(e, `${U} is defeated${e.cv ? `, worth ${e.cv}c` : ''}.`, { strong: true }); return;
       case 'remove': {

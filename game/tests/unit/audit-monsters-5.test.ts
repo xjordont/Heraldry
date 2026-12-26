@@ -69,9 +69,11 @@ describe('audit: Basilisk', () => {
     const t = field(['AWW', '.WW'], { W: BAS }, { A: { av: 3 } }).dice([20, 15, 'Petrifying'], [12, 7, 'Bite']).start('W');
     expect(t.u('A').hp).toBe(40 - 8);
   });
-  it('mon.basilisk.petrifying-blood (8531): Reach is still melee, the blow that defeats them counts, and so does each new attack', () => {
+  it('mon.basilisk.petrifying-blood (8531): Reach is still melee, the blow that defeats them does not count (D-635), and so does each new attack', () => {
     const reach = field(['A.WW', '..WW'], { W: { m: BAS, hp: 1 } }, { A: armed('wpn.spear') }).free().start('A').act('attack:0', 'W');
-    expect([reach.u('W').hp <= 0, checks(reach)]).toEqual([true, 1]);
+    expect([reach.u('W').hp <= 0, checks(reach)]).toEqual([true, 0]);
+    const far = field(['A.WW', '..WW'], { W: BAS }, { A: armed('wpn.spear') }).free().start('A').act('attack:0', 'W');
+    expect(checks(far)).toBe(1);
     const two = field(['AWW', '.WW'], { W: BAS }, { A: { ...sword, ap: 6 } }).start('A').dice([8, 5, 'Longsword'], [20, 15, 'Petrifying'], [8, 5, 'Longsword'], [8, 5, 'Longsword'], [20, 2, 'Petrifying']);
     two.act('attack:0', 'W');
     expect(has(two, 'A', 'slowed')).toBe(false);

@@ -175,8 +175,8 @@ describe('the audit of the Druidic Rituals of Tier 2', () => {
     const t = field(60, 6, mage(['monster-lure']), { W: [zombie(), 10, 0], V: [zombie(), 20, 0], R: [foe({ hp: 60 }), 32, 0], P: [pal({ hp: 60 }), 12, 2] }).start('A');
     act(t.dice(PASS), 'monster-lure', 'W');
     t.end().free().start('V');
-    // Toward R, exactly 12" from it and 22" from W, and not to the nearer ally in the West.
-    expect(t.u('V').sq % t.s.map.w).toBe(23);
+    // Toward P, the nearest visible enemy of the Group within 12" (R-12), and not R, who is their ally.
+    expect(t.u('V').sq % t.s.map.w).toBe(17);
     t.end().round();
     expect(t.u('W').rules.some((r) => r.r.includes('monster-lure'))).toBe(false);
   });
@@ -267,12 +267,12 @@ describe('the audit of the Druidic Rituals of Tier 2', () => {
     t.end().dice([8, 1]).start('B');
     expect([dmg(t, 'B'), t.left]).toEqual([10, 0]);
   });
-  it('close: pow.druidic.wall-of-vines (6927): whoever stands beside it when it grows pays at the next square beside it (R-214), once, and AV counts', () => {
+  it('close: pow.druidic.wall-of-vines (6927): whoever stands beside it when it grows pays at once (R-10), once a round, and AV counts', () => {
     const t = field(20, 12, mage(['wall-of-vines']), { B: [foe({ ap: 4, av: 1 }), 7, 1], D: [pal({ ap: 4 }), 7, 5] }).start('A');
-    act(t.dice(CRIT), 'wall-of-vines', { at: [6, 0], dir: t.sq(6, 1) });
+    act(t.dice(CRIT, [6, 4], [6, 3]), 'wall-of-vines', { at: [6, 0], dir: t.sq(6, 1) });
     t.end().start('D').move(7, 4);
-    expect([dmg(t, 'B'), dmg(t, 'D')]).toEqual([0, 0]);
-    t.end().start('B').dice([6, 4], [6, 3]).move(7, 2).move(9, 2).move(7, 2);
+    expect([dmg(t, 'B'), dmg(t, 'D')]).toEqual([8, 0]);
+    t.end().start('B').move(7, 2).move(9, 2).move(7, 2);
     expect([dmg(t, 'B'), t.left]).toEqual([8, 0]);
     expect(t.evs('damage')[0]).toMatchObject({ type: 'slashing' });
   });

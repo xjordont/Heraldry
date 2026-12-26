@@ -93,13 +93,13 @@ export default {
     'itm.lenses-of-apex-mastery': {
       mods: [
         { q: 'checkAdv', type: 'INT' }, { q: 'cast', v: 2 },
-        // The visual penalties of R-122: those of Darkness, fog, smoke, and weather.
-        { q: 'sightFree' }, { q: 'superDark' }, { q: 'ignoreCover', v: 'dark' }, { q: 'noWeather', type: 'aim' },
+        // The visual penalties of R-122: those of Darkness, fog, smoke, and weather, but not the Cover that they give.
+        { q: 'sightFree' }, { q: 'noWeather', type: 'aim' },
       ],
     },
     'itm.charm-of-epic-luck': { mods: [{ q: 'luckMax', v: 2 }, { q: 'custom', v: 1, if: "e('k') == 'luckAdv'" }] },
     'itm.ring-of-perfect-will': { mods: [{ q: 'condImmune', v: 'frightened sleeping' }, { q: 'immune', v: 'psychic' }] },
-    'itm.sash-of-ultimate-mastery': { mods: [{ q: 'cast', v: 1 }, { q: 'castAdv', once: 'round', may: 'Roll with Advantage (Sash of Ultimate Mastery)' }] },
+    'itm.sash-of-ultimate-mastery': { mods: [{ q: 'cast', v: 1 }, { q: 'castAdv', once: 'round' }] },
     'itm.amulet-of-perfect-endurance': { mods: [{ q: 'noForced' }, { q: 'noProne' }, { q: 'condImmune', v: 'prone bleeding' }, { q: 'noWeather' }] },
     'itm.boots-of-the-limitless-leap': {
       mods: [{ q: 'jumpFree', v: 10 }],

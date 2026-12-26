@@ -1,12 +1,25 @@
 {
   "gate": "G7",
   "when": "2026-12-26",
-  "source": "source 9145e205de1ba2c0",
+  "source": "several sources: 9145e205de1ba2c0, 198c663c4a946c44, and the present one",
   "results": {
     "campaigns": {
       "pass": true,
       "detail": "tools/campaign.ts: 212 whole campaigns, none broken, each replayed to the same end. Solo with every battle fought: 40 (36 four deaths, 3 no Heroes left, 1 Finale lost). Solo with the Triumph Finale fought and the other battles by the stand-in: 24 (7 Triumph, 17 Finale lost). Rival with every battle fought: 28 (11 Triumph, 17 no Heroes left). Every battle by the stand-in: 60 solo (39 Triumph, 21 Finale lost) and 60 rival (54 Triumph, 6 shared Triumph).",
       "at": "9145e205de1ba2c0"
+    },
+    "saves": {
+      "pass": true,
+      "detail": "npx vitest run tests/campaign/camp-core.test.ts tests/unit/save.test.ts tests/unit/newest.test.ts --maxWorkers=1 --reporter=dot:  Test Files  3 passed (3) |       Tests  65 passed (65) |    Start at  22:28:05 |    Duration  2.60s (tests 88%, import 7%, transform 5%)",
+      "at": "eea8dbf3f06904db"
     }
-  }
+  },
+  "verdicts": [
+    {
+      "by": "Campaign critic",
+      "verdict": "pass",
+      "open": [],
+      "at": "198c663c4a946c44"
+    }
+  ]
 }

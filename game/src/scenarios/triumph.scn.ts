@@ -252,7 +252,7 @@ const size = (s: State): number => s.opts.size;
 const need = (j: J): number => half(party(j.s, 0)!.heroes.length);
 /** Heroes who can still leave by the North edge after everything else is done: on the board or already out that way. Someone who is down may get up again. */
 const able = (j: J): number => j.out(0).length + j.left(0).length + j.heroes(0).filter((u) => u.hp <= 0 && on(u)).length;
-/** 15871: the way out is the North edge, and it opens when the rest of the objective is done. Until then a Hero can only withdraw. */
+/** 15871: the way out is the North edge, and it opens when the rest of the objective is done. Until then nobody can leave (14820, R-58). */
 const north: ScenarioDef['exits'] = (s) => (DEF.of(s)!.judge.done(new J(s, DEF.of(s)!)) ? edge(s, 'N') : null);
 const slain = (j: J): boolean => j.slain('boss');
 type Bit = { label: string; n: number; of?: number; side?: 0 };

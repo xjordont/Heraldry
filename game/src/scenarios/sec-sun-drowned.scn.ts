@@ -4,7 +4,7 @@
 // Reward Claims (11193): once across all parties, unless a limit is printed.
 import type { G } from '../engine/core.ts';
 import type { ECtx } from '../engine/expr.ts';
-import { ctx, type Ctx } from '../engine/flow.ts';
+import { ctx, NOISE, type Ctx } from '../engine/flow.ts';
 import { distHalf, grid, los, terrKeyOf } from '../engine/geom.ts';
 import { placeAt, sqOf } from '../engine/place.ts';
 import { moved, touch } from '../engine/query.ts';
@@ -152,6 +152,8 @@ const OPS: ScenarioFile['ops'] = {
     if (!o || s.scen.sdFallen) return;
     facts(s).sdFallen = 1;
     const cs = objCells(o), w = s.map.w;
+    // Collapsing terrain wakes the Resting Groups within 6" by itself (7626, D-628).
+    NOISE.heard(g, cs, by);
     const mean = (l: number[]): number => Math.round(l.reduce((a, b) => a + b, 0) / l.length);
     facts(s).sdTop = mean(cs.map((q) => (q / w) | 0)) * w + mean(cs.map((q) => q % w));
     const who = s.units.filter((u) => u.at === 'in' && u.kind !== 'thing' && u.z <= surface(s, u) && cellsOfUnit(s, u).some((q) => cs.includes(q)));
@@ -474,7 +476,7 @@ const specs: Record<string, RuleSpec> = {
   [FX('cloak')]: { name: 'Sand-Proof Cloak', mods: [{ q: 'noWeather', v: 'sand' }] },
   [GLYPH]: {
     name: 'Glyph of the Burning Sun', tags: ['trap'],
-    on: (['enters'] as const).map((at) => ({ at, who: 'any' as const, within: 1, inside: true as const, if: "!o('spent') && !self.thing", do: [
+    on: (['enters'] as const).map((at) => ({ at, who: 'any' as const, within: 1, inside: true as const, if: "!o('spent') && !self.thing && strides()", do: [
       fact({ spent: 1 }),
       { op: 'area', at: 'obj', shape: { aura: 3 } },
       // 750: one roll for all whom the burst harms.

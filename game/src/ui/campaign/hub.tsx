@@ -6,6 +6,7 @@ import { trainingCost } from '../../setup/advance.ts';
 import { itemName } from '../../setup/create.ts';
 import type { Place } from '../../game/campaign.ts';
 import { fallen, ledger, linesOf } from '../../game/tale.ts';
+import { ending } from './words.ts';
 import { LEVEL, STYLE } from '../../game/brief.ts';
 import { Page, trouble } from '../app.tsx';
 import { artFor } from '../assets.ts';
@@ -133,7 +134,7 @@ export function End({ c }: { c: Campaign }) {
       <Page title="The end" arms={11}>
         <Picture id={mine ? 'ART-END-THE-CAMPAIGN-CYCLE' : 'ART-WOR-1-3-1-THE-FALL'} cls="entry-art scenario" alt="" eager />
         <header class="report-head"><h2>{shared ? 'A shared Triumph' : won}</h2><Brush /></header>
-        <p class="lede">{shared ? `${p.name} and ${rival!.name} finished their Strongholds in the same Town Phase.` : mine ? `The Stronghold of ${p.name} stands.` : o.winners.includes(1) ? `${rival!.name} have finished their Stronghold first.` : p.graves.length + p.dead.length >= 4 ? `${p.name} have buried too many.` : `${p.name} have nobody left to send.`}</p>
+        <p class="lede">{ending(c)}</p>
         <p><Rich text={/[.!?]$/.test(o.why) ? o.why : `${o.why}.`} /></p>
         {mine && <Said t={does('rule.11-1-5.triumph', 300)} />}
         <StatBar cells={[['Adventures', c.past.length], ['Components', <>{new Set(p.comps).size}<small>/5</small></>], ['Coins earned', <Coins key="c" n={paid} />], ['Deaths', dead.filter((x) => x.gone).length]]} />

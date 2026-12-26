@@ -15,21 +15,22 @@ export const WEIGHTS: number[][] = [
 ];
 
 interface Reach { p: number; ap: number; worth: number; kill: boolean }
-interface Half2 { n: number; idle: number; hp: number; risk: number; dpr: number; ap: number; carried: number; reach: Map<string, Reach> }
+interface Half2 { n: number; idle: number; hp: number; risk: number; dpr: number; ap: number; carried: number; /** The chance to bring out what decides the battle at once. */ sure: number; reach: Map<string, Reach> }
 function sideOf(l: Look): Half2 {
   return l.once('side', () => {
-    const o: Half2 = { n: 0, idle: 0, hp: 0, risk: 0, dpr: 0, ap: 0, carried: 0, reach: new Map() };
+    const o: Half2 = { n: 0, idle: 0, hp: 0, risk: 0, dpr: 0, ap: 0, carried: 0, sure: 0, reach: new Map() };
     for (const u of l.mine) {
       if (u.kind !== 'hero') continue;
       const d = l.danger(u, u.sq).all, ap = u.acted && !u.acting ? 0 : Math.max(0, freeAp(u)), hp = u.hp + u.thp, fall = falls(d, hp), time = ap + 3 * l.left, wait = u.acted && !u.acting ? 3 : 0;
       // Whoever sleeps or is stunned is only half there.
       o.n++; if (helpless(l.s, u)) o.idle++; o.hp += Math.min(1, hp / 20); o.risk += fall; o.dpr += l.dpr(u); o.ap += ap;
-      const loot = l.loot(u), jobs = l.jobs(u), exit = l.exits(u)?.cost ?? 2, spd = l.pace(u);
-      if (loot) { const j = jobs.find((x) => x.goal.k === 'exit' && x.out), far = j ? (j.out![u.sq] >= 0 ? j.out![u.sq] : 60) : 60; o.carried += loot * slack(time - Math.ceil((far + exit) / spd)) * (1 - 0.75 * fall); }
+      const jobs = l.jobs(u), pays = l.contest && u.carry.length ? jobs.find((x) => x.goal.k === 'exit' && x.goal.who === u.id) : undefined, loot = Math.max(l.loot(u), pays?.goal.worth ?? 0), exit = l.exits(u)?.cost ?? 2, spd = l.pace(u);
+      if (loot) { const j = jobs.find((x) => x.goal.k === 'exit' && x.out), far = j ? (j.out![u.sq] >= 0 ? j.out![u.sq] : 60) : 60; const p = slack(time - Math.ceil((far + exit) / spd)) * (1 - 0.75 * fall); o.carried += loot * p; if (u.carry.some((i) => l.decides(l.s.objs[i]))) o.sure = Math.max(o.sure, p); }
       for (const j of jobs) {
         if (j.goal.k === 'exit' || j.goal.k === 'deny') continue;
         const w = j.to && j.to[u.sq] >= 0 ? j.to[u.sq] : 60, there = Math.ceil(Math.max(0, w - 3) / spd) + (u.carry.length ? 3 : 0) + j.guard, need = j.goal.k === 'carry' ? 1 + Math.ceil((j.outFrom + exit) / l.laden(u, j.obj)) : j.ap ?? 1;
         const k = `${j.goal.k}.${j.goal.obj ?? ''}.${j.goal.u ?? ''}.${j.goal.sq ?? ''}`, was = o.reach.get(k), x = { p: slack(time - there - need), ap: there + wait, worth: j.goal.worth, kill: j.goal.k === 'kill' };
+        if (j.goal.k === 'carry' && j.obj && l.decides(j.obj)) o.sure = Math.max(o.sure, x.p * (1 - 0.75 * fall) * 0.6 / (1 + Math.max(0, x.ap - (j.rival < 99 ? j.rival : x.ap)) * 0.5));
         if (!was || x.p / (4 + x.ap) > was.p / (4 + was.ap)) o.reach.set(k, x);
       }
     }
@@ -70,7 +71,12 @@ function sum(s: State, side: Side): number {
   return x / Math.sqrt((s.parties[side]?.heroes.length || 1) / 2.5);
 }
 /** The chance to win from here, from 0 to 1. */
-export function chance(s: State, side: Side): number { return s.over ? (s.over.winner === side ? 1 : s.over.winner === -1 ? 0.5 : 0) : 1 / (1 + Math.exp(-sum(s, side))); }
+export function chance(s: State, side: Side): number {
+  if (s.over) return s.over.winner === side ? 1 : s.over.winner === -1 ? 0.5 : 0;
+  const p = 1 / (1 + Math.exp(-sum(s, side))), us = sideOf(look(s, side)).sure, them = sideOf(look(s, (1 - side) as Side)).sure;
+  // Whatever the score says, the battle is over when somebody leaves with the thing that decides it.
+  return (p + (1 - p) * us * 0.8) * (1 - them * 0.8 * (1 - us * 0.5));
+}
 
 /** What a decided battle still leaves to be wished for: how safe the result is, and the coins, which both parties keep. In hundredths of a win. */
 export const REST = { sure: 2.5, most: 7, coins: 9, per: 20 };

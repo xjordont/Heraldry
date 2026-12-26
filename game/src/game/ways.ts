@@ -49,7 +49,7 @@ const secondOf = (db: Db, id: string): Second | undefined => (db.raw as unknown 
 /** "The party whose objective this is": nobody else can complete it. */
 const alone = (x: Second): boolean => x.blocks.some((b) => /party whose objective this is/i.test(b.text));
 /** What it is worth to win with it, and to win without it (14843 to 14851). */
-const NEEDED = '**Major Victory** needs it. Without it, a victory is a **Costly Victory**, and only three quarters of the Coins are kept.';
+const NEEDED = '**Major Victory** needs it. Without it, a victory is a **Costly Victory**, and only three quarters of the Coins not already banked are kept.';
 /** The book's text with what depends on the APL settled: the one Monster that this party would meet, and the Coins as a number. */
 function settled(text: string, s: State, at: Here): string {
   const apl = s.apl, fits = (r: string): boolean => { const m = /(\d+)(?:[-\u2013](\d+)|(\+))?/.exec(r)!; return apl >= +m[1] && (m[3] ? true : apl <= +(m[2] ?? m[1])); };
@@ -65,13 +65,10 @@ function whose(s: State, x: Second): string {
   if (l.length === 1 && s.opts.variants?.includes('matched')) return 'Both parties share it. Each part of its Reward is paid once, to whoever earns it.';
   return `${who ? `Rolled by ${who}. ` : ''}${alone(x) && who ? `Only ${who} can complete it.` : 'Either party may complete it.'}`;
 }
-/** What the text of an objective means for this party, where a player would find out too late (11219, 11463, 11842). */
+/** What the text of an objective means for this party, where a player would find out too late (11219). */
 function beware(s: State, id: string): string {
   const n = s.parties[0]?.heroes.length ?? 0;
-  if (id === 'sec.greenmark.goblin-ambush-signposts') return 'Beware: the first Hero who moves within 2" of an unread Signpost springs it, and a sprung Signpost can no longer be read.';
-  if (s.parties[1]) return '';
-  if (id === 'sec.undermarches.subterranean-spring-of-vigour' && n < 4) return `Beware: only the fourth drink pays, and each Hero may drink once, so a party of ${n} cannot complete it.`;
-  if (id === 'sec.mire.curse-of-the-drowned-spirit' && n < 2) return 'Beware: only an ally can lift the curse, so a Hero alone cannot complete it.';
+  if (id === 'sec.greenmark.goblin-ambush-signposts') return 'Beware: a failed Check to read a Signpost springs it, and so does a Hero who ends their activation within 2" of an unread one. A sprung Signpost can no longer be read.';
   return '';
 }
 /** Its markers, where they lie now. */
@@ -132,9 +129,9 @@ export function clockLine(id: string, s: State): string {
   const o = s.objs.find((x) => x.key === 'pressure-ritual' && !x.gone);
   const l = s.groups.filter((g) => g.units.some((x) => ['in', 'burrowed', 'swallowed'].includes(s.units[x].at) && !s.units[x].still)), awake = (): string => `${l.filter((g) => g.awake).length} of ${l.length} Groups are Awake.`;
   if (id === 'clock.ritual') return `Each round adds 1 at its end, and at 6 your party loses. To take 1 off: Interact [2 AP] beside the Pressure Ritual marker${o && o.sq >= 0 ? ` at ${squareName(s.map.w, o.sq)}` : ''}, with an INT or SPI Check.`;
-  // 14794: with nobody left to wake, the end of Round 8 is all that remains of it.
-  if (id === 'clock.swarm' && !l.length) return 'No Monster Group is on the battlefield, so there is nobody to wake. Your party still loses if the objective is not complete at the end of Round 8. Nothing holds the Swarm back.';
-  if (id === 'clock.swarm') return `From Round 3, each round wakes one more Monster Group at its end. ${awake()} Your party loses if all are Awake and the objective is not complete at the end of Round 8. Nothing holds the Swarm back.`;
+  // 14794, Q21: a party that has defeated every Group has beaten the Swarm.
+  if (id === 'clock.swarm' && !l.length) return 'No Monster Group is on the battlefield, so the Swarm is beaten while none comes.';
+  if (id === 'clock.swarm') return `From Round 3, each round wakes one more Monster Group at its end. ${awake()} Your party loses if Groups remain, all of them are Awake, and the objective is not complete at the end of Round 8. Nothing holds the Swarm back.`;
   if (id === 'clock.collapse') return 'From Round 4, each round lays a marker at its end: Dangerous Terrain within 3", from the centre towards the Primary Objective. Your party loses once every marker of that objective is covered. Nothing holds the Collapse back.';
   const n = Number(s.scen.pursuit ?? 0), ends = 'Your party loses if no Hero has left by the end of Round 8. Nothing holds the Pursuit back.';
   return n > 0 ? `Each enemy's first hit in a round does ${n} more damage. At the end of each round, that grows by 1. ${ends}` : `From the end of Round 4, each enemy's first hit in a round does 1 more damage, and 1 more again after every round. ${ends}`;

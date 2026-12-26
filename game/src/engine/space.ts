@@ -10,7 +10,7 @@ import { REACHES } from './flow.ts';
 import { D } from './data.ts';
 
 /** `still`: the bodies of objects, and inert Monsters, which stand in nobody's way. Not those with `x.inert`, for whom the body of an object suffers everything (14126). */
-interface Spots { occ: Occ; dark: Uint8Array | null; eng: Int8Array; objs: number; still: Uid[] | null; /** Those who take up no space (8669): in nobody's way, but under every area on their squares. */ over: Uid[] | null; /** Limits of LOS by square: see `dims`. */ dim?: [Uint8Array, Uint8Array] | null; /** See `mistMap`. */ mist?: Uint8Array | null }
+interface Spots { occ: Occ; dark: Uint8Array | null; eng: Int8Array; objs: number; still: Uid[] | null; /** Those who take up no space (8669): in nobody's way, but under every area on their squares. */ over: Uid[] | null; /** Limits of LOS by square: see `dims`. */ dim?: Uint8Array | null; /** See `mistMap`. */ mist?: Uint8Array | null }
 const spots = (s: State): Spots => { let x = SPOTS.get(s) as Spots | undefined; if (!x) { const over = overs(s); SPOTS.set(s, (x = { occ: buildOcc(s, undefined, over ? (u) => over.includes(u) : undefined), dark: null, eng: new Int8Array(s.units.length), objs: s.objs.length, still: stills(s), over })); } return x; };
 const overs = (s: State): Uid[] | null => { const asked = asks(s, 'noSpace'); let l: Uid[] | null = null; for (const u of s.units) if ((asked || u.x?.on) && on(u) && !u.still && !u.x?.inert && (perch(s, u) !== null || (asked && flag(s, 'noSpace', u.id)))) (l ??= []).push(u.id); return l; };
 /** The height at which somebody stands on the body of another (op `mount`), or null for whoever stands on the ground. */
@@ -157,24 +157,30 @@ export function sightMax(s: State, u: Unit, t: Uid = -1, src: Src | null = null)
   if (m > 4 && hasCond(u, 'blinded') && !named(s, 'ignoreBlind', u.id, 'sight', { by: t, tgt: t })) m = Math.min(m, Math.max(4, sense(s, u, BLINDSIGHT, t)));
   return m;
 }
-/** How far LOS to and from each square goes, in half inches, or 255: where light and Darkvision help, and where they do not. Null without such a zone. */
-function dims(s: State): [Uint8Array, Uint8Array] | null {
+/** How far LOS to and from each square goes, in half inches, or 255. A dark zone counts only where no light reaches, and nobody's Darkvision helps there (13258, 13331, R-224). Null without such a zone. */
+function dims(s: State): Uint8Array | null {
   const x = spots(s);
   if (x.dim !== undefined) return x.dim;
   if (!s.zones.some((z) => z.dim !== undefined)) return (x.dim = null);
-  const n = s.map.w * s.map.h, out: [Uint8Array, Uint8Array] = [new Uint8Array(n).fill(255), new Uint8Array(n).fill(255)], m = darkMap(s);
-  for (const z of s.zones) if (z.dim !== undefined && !z.off) { const l = out[z.dark ? 0 : 1]; for (const c of zoneCells(s, z)) if (!z.dark || m?.[c]) l[c] = Math.min(l[c], z.dim * 2); }
+  const out = new Uint8Array(s.map.w * s.map.h).fill(255), m = darkMap(s);
+  for (const z of s.zones) if (z.dim !== undefined && !z.off) for (const c of zoneCells(s, z)) if (!z.dark || m?.[c]) out[c] = Math.min(out[c], z.dim * 2);
   return (x.dim = out);
 }
 /** The limit of LOS between two footprints that `dim` zones set, in half inches: that of the best square of each. */
 function dimTo(s: State, a: Unit, sq: Sq, sz: SizeCode, t: Uid, src: Src | null): Half {
   const d = dims(s);
   if (!d || flag(s, 'sightFree', a.id, { tgt: t, src })) return 999;
-  const m = darkMap(s), eye = [0, sense(s, a, IN_DARK, t), sense(s, a, IN_MAGIC, t)];
-  const far = (q: Sq, z: SizeCode): Half => { let r = 0; for (const o of footprint(s.map.w, z)) { const c = q + o, k = d[0][c], w = d[1][c]; r = Math.max(r, Math.min(k === 255 ? 999 : Math.max(k, eye[m?.[c] ?? 0]), w === 255 ? 999 : w)); } return r; };
+  const far = (q: Sq, z: SizeCode): Half => { let r = 0; for (const o of footprint(s.map.w, z)) { const k = d[q + o]; r = Math.max(r, k === 255 ? 999 : k); } return r; };
   return Math.min(far(a.sq, a.sz), far(sq, sz));
 }
 const wordsOf = (a: { m: { raw?: unknown } }): string[] => (a.m.raw === undefined ? ['all'] : String(a.m.raw).split(' '));
+/** Magical Darkness that blocks LOS does so except within the range of Superior Darkvision (8859, D-686): the target is within it, or all of that Darkness is. */
+function nightEyes(s: State, u: Unit, d: Half, t: Uid): number {
+  const l = s.zones.filter((z) => z.v?.noLos === 5 && !z.off);
+  if (!l.length) return 0;
+  const far = sense(s, u, ['superDark'], t);
+  return far > 0 && (d <= far || l.every((z) => zoneCells(s, z).every((c) => distTo(s, u, c) <= far))) ? EYES.noNight : 0;
+}
 /** `sonar`: Blindsight reaches there. */
 function eyes(s: State, u: Unit, t: Unit | null, sonar = false, src: Src | null = null): number {
   let e = sonar ? EYES.through : 0;
@@ -202,12 +208,12 @@ const NOWHERE: View = { ok: false, cover: false, by: '', why: 'It is not on the 
 export function view(s: State, a: Unit, b: Unit, max: Half = 999, hide = false, src: Src | null = null, ent?: string): View {
   if (!on(a) || !on(b)) return NOWHERE;
   if (a.id === b.id) return { ok: true, cover: false, by: '', why: '', dist: 0, from: a.sq, to: a.sq };
-  const g = board(s, src ?? ent), sonar = sense(s, a, BLINDSIGHT, b.id) >= dist(s, a, b), far = Math.min(max, sightMax(s, a, b.id, src), dimTo(s, a, b.sq, b.sz, b.id, src)), e = eyes(s, a, b, sonar, src);
+  const g = board(s, src ?? ent), sonar = sense(s, a, BLINDSIGHT, b.id) >= dist(s, a, b), far = Math.min(max, sightMax(s, a, b.id, src), dimTo(s, a, b.sq, b.sz, b.id, src)), e = eyes(s, a, b, sonar, src) | nightEyes(s, a, dist(s, a, b), b.id);
   const pick = (weigh: Weigh | null): Aim => aim(g, a.sq, a.sz, a.z, b.sq, b.sz, b.z, far, hide ? null : occ(s), a.id, b.id, e, weigh);
   let r = pick(null);
   if (!r.ok) return { ok: false, cover: false, by: r.by, why: r.why === 'Out of range.' && far < max ? 'It is beyond how far you can see.' : r.why, dist: r.dist, from: -1, to: -1 };
-  // Each source of Cover may be ignored by itself (812). "Ignore Cover" leaves the Cover of Darkness (R-219).
-  const kept: Partial<Record<string, boolean>> = {}, holds = (k: string): boolean => (kept[k] ??= !flag(s, 'noCover', b.id, { by: a.id, tgt: a.id, src, e: { from: k } }) && !mods(s, 'ignoreCover', a.id, { tgt: b.id, src }).some((x) => wordsOf(x).includes(k === 'dark' ? 'dark' : 'all')));
+  // Each source of Cover may be ignored by itself (812). "Ignore Cover" without a source ignores that of Darkness too (R-219).
+  const kept: Partial<Record<string, boolean>> = {}, holds = (k: string): boolean => (kept[k] ??= !flag(s, 'noCover', b.id, { by: a.id, tgt: a.id, src, e: { from: k } }) && !mods(s, 'ignoreCover', a.id, { tgt: b.id, src }).some((x) => { const l = wordsOf(x); return l.includes('all') || (k === 'dark' && l.includes('dark')); }));
   const m = darkMap(s), mist = mistMap(s), c = { by: a.id, tgt: a.id, src };
   let close: boolean | undefined;
   const beside = (): boolean => (close ??= adj(s, a, b));
@@ -227,7 +233,7 @@ export const hasLos = (s: State, a: Unit, b: Unit, ent?: string): boolean => vie
 /** Is one roll of a Power made against Cover (816)? One enemy in Cover among its targets is enough. `far` is its range: a pair of squares beyond it does not count (608). */
 export const covered = (s: State, a: Unit, l: readonly Uid[], far: Half = 999, src: Src | null = null): boolean => l.some((t) => { const b = s.units[t]; if (a.id === t || allied(s, a, b)) return false; const v = view(s, a, b, far, false, src); return (v.ok ? v : view(s, a, b, 999, false, src)).cover; });
 /** What limits and helps LOS to a square. */
-const toSq = (s: State, a: Unit, sq: Sq, max: Half): [far: Half, eyes: number] => [Math.min(max, sightMax(s, a), dimTo(s, a, sq, 0, -1, null)), eyes(s, a, null, sense(s, a, BLINDSIGHT, -1) >= distTo(s, a, sq))];
+const toSq = (s: State, a: Unit, sq: Sq, max: Half): [far: Half, eyes: number] => [Math.min(max, sightMax(s, a), dimTo(s, a, sq, 0, -1, null)), eyes(s, a, null, sense(s, a, BLINDSIGHT, -1) >= distTo(s, a, sq)) | nightEyes(s, a, distTo(s, a, sq), -1)];
 export function losToSq(s: State, a: Unit, sq: Sq, max: Half = 999, ent?: string): boolean {
   if (!on(a)) return false;
   const g = board(s, ent), [far, e] = toSq(s, a, sq, max);
@@ -309,17 +315,16 @@ export function hideBlocked(s: State, u: Unit): string | null {
   if (flag(s, 'noHide', u.id) || named(s, 'condImmune', u.id, 'hidden', { e: { c: 'hidden', ent: 'act.hide', what: 'action' } })) return 'A rule prevents it.';
   if (mods(s, 'hideAnywhere', u.id).some((m) => m.m.raw === undefined)) return null;
   const ghost = ghostly(s, u);
-  // Out of LOS of every enemy is enough by itself (1250). Once one of them has LOS, nobody may be within the Hide distance, with LOS or without it (1251).
-  let seen = false, close = '';
+  // Out of LOS of every enemy is enough by itself (1250). An enemy within the Hide distance prevents it only with LOS, as in the rule for losing Hidden (1251, 1910, owner's section 5).
+  let close = '';
   for (const e of s.units) {
     if (e.at !== 'in' || e.hp <= 0 || allied(s, u, e)) continue;
     const v = view(s, e, u, 999, true);
-    if (dist(s, e, u) <= hideDistance(s, u, e) * 2) close ||= e.name;
     if (!v.ok) continue;
-    seen = true;
+    if (dist(s, e, u) <= hideDistance(s, u, e) * 2) close ||= e.name;
     if (!v.cover && !ghost) return `You have no Cover from ${e.name}.`;
   }
-  return seen && close ? `${close} is within your Hide distance.` : null;
+  return close ? `${close} is within your Hide distance.` : null;
 }
 
 /* ---------------------------------------------------------------- terrain */
@@ -329,6 +334,9 @@ export function tagsUnder(s: State, u: Unit): number { const g = grid(s); let t 
 export function terrainAt(s: State, u: Unit, name: string): boolean {
   if (!on(u)) return false;
   const g = grid(s);
+  // R-22: in Cover, with no enemy named, is to occupy Cover Terrain or an area that provides Cover. Darkness is one (789).
+  if (name === 'cover terrain') { for (const d of footprint(g.w, u.sz)) if (g.type[u.sq + d] === T_COVER) return true; return false; }
+  if (name === 'any cover') { const m = darkMap(s); for (const d of footprint(g.w, u.sz)) if (m?.[u.sq + d]) return true; return terrainAt(s, u, 'cover'); }
   if (name === 'cover') { const mist = mistMap(s); for (const d of footprint(g.w, u.sz)) if (g.hide[u.sq + d] || g.type[u.sq + d] === T_COVER || mist?.[u.sq + d]) return true; return false; }
   if (name === 'water') return (tagsUnder(s, u) & (TAG.shallow | TAG.deep)) !== 0;
   if (name === 'ice') { for (const d of footprint(g.w, u.sz)) if (g.ice[u.sq + d]) return true; return false; }
@@ -537,6 +545,8 @@ Object.assign(VOC.fn, {
   dark: { args: 1, run: (c: ECtx, u: number) => u >= 0 && inDark(c.s, bodyOf(c.s, u)) },
   terrain: { args: 2, run: (c: ECtx, u: number, t: string) => u >= 0 && terrainAt(c.s, bodyOf(c.s, u), t) },
   nearTerrain: { args: [3, 4], run: (c: ECtx, u: number, t: string, r: number | 'adj', other?: any) => u >= 0 && nearTerrain(c.s, bodyOf(c.s, u), t, r, !!other) },
+  /** For `enters`: a Move or a Shift of their own, which "moves within" needs (R-207). Whether a place would be a hazard is asked as for one. */
+  strides: { args: 0, run: (c: ECtx) => !['forced', 'fall', 'teleport', 'place'].includes(String(c.e?.kind ?? '')) },
   below: { args: 2, run: two((s, a, b) => { const w = s.map.w, l = footprint(w, b.sz); return on(a) && on(b) && footprint(w, a.sz).some((d) => l.some((e) => a.sq + d === b.sq + e)); }) },
   inZoneOf: { args: 2, run: (c: ECtx, u: number, k: string) => u >= 0 && c.s.zones.some((z) => (z.r === k || z.name === k || makerOf(z) === k) && inZone(c.s, c.s.units[u], z)) },
 } satisfies typeof VOC.fn);

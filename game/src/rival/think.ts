@@ -14,7 +14,7 @@ import { Turn, type Point, type Step } from './plan.ts';
 import { fancy } from './intent.ts';
 import { reason } from './reason.ts';
 import { value } from './score.ts';
-import { scripted, standing, type BotOpts } from './scripted.ts';
+import { scripted, standing, undone, type BotOpts } from './scripted.ts';
 import { LEVELS, tasteOf, type Level, type Skill, type Taste, type Way } from './taste.ts';
 
 export interface Mind { level: Level; way?: Way | null; seed: number; /** For tuning and tests: other numbers than the level's own. */ skill?: Partial<Skill>; /** The same for its style. */ taste?: Partial<Taste>; /** A merciful rival: no action of its own harms a rival Hero at 0 HP, whatever that would win. */ mercy?: boolean; see?: (l: Told[]) => void }
@@ -26,6 +26,10 @@ interface Plan { acts: Decision[]; why: string; est: number; sum: number; n: num
 
 /** What a point of the first look at a plan is in hundredths of a win. */
 const EST = 0.8;
+/** Hundredths of a win that an action costs, and that a point of Look.draw is worth. */
+const STEP = 0.15, ALONG = 1.5;
+/** Points that it costs, at first sight, to spend an activation on nothing. */
+const IDLE = 4;
 const calm = picker(1);
 
 class Search {
@@ -34,6 +38,8 @@ class Search {
   nodes = 0; private readonly dear: number;
   private worlds: State[] = [];
   constructor(s: State, q: Ask, k: Skill, seed: number) { this.s = s; this.q = q; this.side = q.side; this.k = k; this.seed = seed; this.dear = Math.max(1, 0.85 + (0.15 * s.map.w * s.map.h) / 576); }
+  /** What each action of its own costs a plan, and what a step toward something is worth, in hundredths: enough to settle what is worth the same otherwise. */
+  private done = 0;
   world(i: number): State {
     if (this.worlds[i]) return this.worlds[i];
     const n = (this.seed ^ Math.imul(i + 1, 0x9e3779b1) ^ Math.imul(this.q.n, 0x85ebca6b)) >>> 0, t = sampleState(this.s, n);
@@ -53,7 +59,7 @@ class Search {
     return d;
   }
   /** One answer on a copy that is ours. */
-  private go(t: State, d: Decision): void { const r = t.round; advance(t, d); this.nodes += this.dear * (t.round > r ? 1.7 : 0.2); }
+  private go(t: State, d: Decision): void { const r = t.round; if (d.act && t.ask?.point === 'act' && t.ask.u === this.q.u && r === this.s.round && d.act.k !== 'end' && t.units[this.q.u].acting) this.done += d.act.k === 'wait' ? 6 : 1; advance(t, d); this.nodes += this.dear * (t.round > r ? 1.7 : 0.2); }
   /** Takes the steps of a plan, with whatever is asked in between answered by habit. A step that has become impossible ends it. */
   private walk(t: State, acts: readonly Decision[], me: Uid): void {
     for (const d of acts) {
@@ -111,10 +117,28 @@ class Search {
     return out.sort((a, b) => b.est - a.est);
   }
   test(p: Plan, i: number, far = this.k.look): void {
+    this.done = 0;
     const t = cloneState(this.world(i)), me = this.q.point === 'act' ? this.q.u : -1;
     this.walk(t, p.acts, me);
     this.on(t, me >= 0 ? me : this.q.point === 'activate' ? t.active : -1, far, this.q.point !== 'act' && this.q.point !== 'activate');
-    p.sum += this.value(t); p.n++;
+    p.sum += this.value(t) + (me >= 0 ? this.along(t, me) - this.done * STEP : 0); p.n++;
+  }
+  /** How far along this Hero is at the end, by what drew them at the start: what has been done meanwhile takes nothing away. */
+  private along(t: State, me: Uid): number { const u = t.units[me], l = look(this.world(0), this.side); return u.at === 'in' && u.hp > 0 ? l.draw(l.s.units[me], u.sq) * ALONG : 0; }
+  /** The whole way of an errand: on toward the thing, or home with it, for as long as this activation lasts. */
+  errand(p: Plan, me: Uid): void {
+    const t = cloneState(this.world(0));
+    let from = 0;
+    for (let i = 0; i < 4; i++) {
+      this.walk(t, p.acts.slice(from), me); from = p.acts.length;
+      while (t.ask && !t.over && t.ask.point !== 'act' && t.ask.point !== 'activate' && t.units[me].acting) this.go(t, this.habit(t, t.ask));
+      if (!t.ask || t.over || t.ask.point !== 'act' || t.ask.u !== me) return;
+      this.nodes += this.dear;
+      const l = look(t, this.side), y = new Turn(l, t.units[me], 4).steps(legal.actions(t, me)), next = y.find((z) => z.why === 'leave with the treasure') ?? y.find((z) => z.why.startsWith('take ') && z.point) ?? y.find((z) => z.why.startsWith('go for '));
+      let a: ActionDecl | null = null; try { a = next?.make() ?? null; } catch { return; }
+      if (!a || legal.check(t, { n: t.ask.n, act: a }) !== null) return;
+      p.acts.push({ n: 0, act: a });
+    }
   }
   /** Plays plans out side by side, each against the same dice. The worse half is dropped after every second sample, and more of them when the budget runs low. */
   sift(l: Plan[], far = this.k.look): Plan[] {
@@ -159,7 +183,7 @@ function digest(s: State): string {
   for (const u of s.units) k += `|${u.sq}.${u.hp}.${u.thp}.${u.ap}.${u.nrg}.${u.at[0]}${u.chain}${u.carry.join()}${u.cond.map((c) => c.c + (c.d ?? '')).join()}.${u.rules.length}`;
   return k;
 }
-/** A misjudgement that belongs to a plan, and is the same whenever the same question is asked: from -1 to 1, and mostly small. */
+/** A misjudgement that belongs to a plan, and is the same for a whole activation: from -1 to 1, and mostly small. */
 function slip(seed: number, n: number, why: string): number { let h = (seed ^ Math.imul(n + 1, 0x9e3779b1)) | 0; for (let i = 0; i < why.length; i++) h = Math.imul(h ^ why.charCodeAt(i), 0x01000193); const r = picker(h >>> 0 || 1); r(2); r(2); return (r(2001) + r(2001)) / 2000 - 1; }
 
 /** The answer to a question, with its reason. `view` is what one side may know, and `q` its question. */
@@ -191,16 +215,29 @@ function act(x: Search, s: State, m: Mind): Plan | null {
   const { q, k } = x, u = s.units[q.u];
   if (u.sq < 0 || u.at !== 'in') return null;
   const l = look(s, q.side), steps = new Turn(l, u, k.squares).steps(legal.actions(s, u.id)), plans: Plan[] = [], seen = new Set<string>(), want = Math.max(1, k.plans);
+  // Whoever wins by leaving now leaves now, at every level: any blow in between could still turn it.
+  const door = l.contest ? legal.actions(s, u.id).find((b) => b.id.startsWith('leave') && !b.no) : undefined;
+  if (door) for (const y of steps.filter((z) => z.why.startsWith('leave')).concat({ why: 'leave with the treasure', v: 0, make: () => legal.declare(s, u.id, door.id, [{ sq: [legal.targets(s, u.id, door.id).squares[0]] }]), point: () => ({ k: 'exit' }) } as Step)) {
+    let a: ActionDecl | null = null; try { a = y.make(); } catch { continue; }
+    const d = a && { n: q.n, act: a }; if (!d || legal.check(s, d) !== null) continue;
+    const t = cloneState(s); advance(t, d);
+    if (t.over?.winner === q.side) return { acts: [d], why: y.why, est: 0, sum: 0, n: 0, point: y.point };
+  }
+  // To do nothing at all with an activation has to be clearly better, and not only safer: nobody wins from their corner.
+  if (l.contest && !u.spentAp) { for (const y of steps) if (y.why === 'end' || y.why === 'wait') y.v -= IDLE; steps.sort((a, b) => b.v - a.v); }
   if (k.forgets) for (const y of steps) if (y.trick) y.v -= k.forgets;
-  if (k.noise || k.forgets) { for (const y of steps) if (!y.why.startsWith('leave')) y.v += k.noise * slip(m.seed, q.n, y.why); steps.sort((a, b) => b.v - a.v); }
-  const made = (t: State, y: Step): Decision | null => { let a: ActionDecl | null = null; try { a = y.make(); } catch { return null; } const d = a && { n: t.ask!.n, act: a }; return d && legal.check(t, d) === null && !(m.mercy && cruel(t, q, a!)) ? d : null; };
+  if (k.noise || k.forgets) { for (const y of steps) if (!y.why.startsWith('leave')) y.v += k.noise * slip(m.seed, s.round * 64 + u.id, y.why); steps.sort((a, b) => b.v - a.v); }
+  const made = (t: State, y: Step): Decision | null => { let a: ActionDecl | null = null; try { a = y.make(); } catch { return null; } const d = a && { n: t.ask!.n, act: a }; return d && legal.check(t, d) === null && !(m.mercy && cruel(t, q, a!)) && !undone(t, q, a!) ? d : null; };
   // To stop here and keep the AP is always looked at, and so is taking what lies at hand: from close by, treasure looks nearly as good as treasure in the pack.
-  const must = new Set(['end', steps.find((y) => /^(take|use) /.test(y.why))?.why]);
+  const must = new Set<string | undefined>(['end', steps.find((y) => y.why.startsWith('go for '))?.why, steps.find((y) => /^(take|use) /.test(y.why))?.why]);
+  let errand: Plan | undefined;
   for (const y of steps) {
     if (plans.length >= Math.max(6, want + 2) && !must.has(y.why)) continue;
     const d = made(s, y), key = d && JSON.stringify(d.act);
-    if (!d || seen.has(key!)) continue;
+    if (!d) continue;
+    if (seen.has(key!)) { if (y.why.startsWith('go for ')) { errand = plans.find((p) => JSON.stringify(p.acts[0].act) === key); must.add(errand?.why); } continue; }
     seen.add(key!); plans.push({ acts: [d], why: y.why, est: y.v + fancy(l, u, m.way ?? null, d.act!), sum: 0, n: 0, point: y.point });
+    if (y.why.startsWith('go for ')) errand = plans[plans.length - 1];
   }
   if (!plans.length) return null;
   plans.sort((a, b) => b.est - a.est);
@@ -208,6 +245,9 @@ function act(x: Search, s: State, m: Mind): Plan | null {
   if (!k.plans || plans.length < 2) return plans[0];
   const all = k.beam ? x.widen(plans, u.id) : plans, some = all.slice(0, want).filter((p, i) => i < 3 || p.est > -14), stop = all.filter((p) => must.has(p.why));
   for (const p of stop) if (!some.includes(p)) some.push(p);
+  // The errand is played out before the budget can run low.
+  const goal = errand ? some.indexOf(errand) : -1;
+  if (goal >= 0) { const [p] = some.splice(goal, 1); x.errand(p, u.id); some.splice(1, 0, p); }
   const best = x.sift(some);
   tell(m, some);
   return best[0];

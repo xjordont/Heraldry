@@ -85,11 +85,13 @@ describe('1-4', () => {
     set(t, 'A1', l.find((q) => open(t, q))!).start('A1');
     expect(t.no('attack:0', o.body![0])).toBeNull();
   });
-  it('sec.undermarches.spider-ambush-ledge-and-eggs (11458): a Hero who is pushed to within 2" of the sac sets it off, and a Monster does not', () => {
+  it('sec.undermarches.spider-ambush-ledge-and-eggs (11458): a Hero who is pushed to within 2" of the sac does not set it off, and an own Shift there does (R-207)', () => {
     const t = go(EGGS), q = obj(t, 'sac1')!.sq, [x, y] = xy(t, q), [dx, dy] = lane(t, q, 5);
     set(t, 'A1', at(t, x - 4 * dx, y - 4 * dy));
     push(t, 'A1', 'A2', dx, dy, 2);
-    expect([t.gap(t.u('A1').sq, q), live(t, 'mon.giant-black-widow').length]).toEqual([2, 1]);
+    expect([t.gap(t.u('A1').sq, q), live(t, 'mon.giant-black-widow').length]).toEqual([2, 0]);
+    t.stepIn('A1', t.u('A1').sq);
+    expect(live(t, 'mon.giant-black-widow').length).toBe(1);
   });
   it('sec.undermarches.spider-ambush-ledge-and-eggs (11456, 11457): the rival still wants a sac that has been set off, and wants its bearer off the board', () => {
     const t = go(EGGS), o = obj(t, 'sac1')!;
@@ -206,10 +208,12 @@ describe('9-12', () => {
   it('sec.undermarches.predators-glowing-lure (11508): the Lure stands in a pool of water, whatever the cavern', () => {
     for (const s of [S, 'scn.undermarches-1', 'scn.undermarches-5']) for (const seed of [1, 2, 3]) { const t = scene(s, { size: 2, seed, sec: GLOW, lvl: 1 }); expect(G2(t.s).tags[obj(t, 'glow')!.sq] & (TAG.shallow | TAG.deep)).not.toBe(0); }
   });
-  it('sec.undermarches.predators-glowing-lure (11510): a Hero who is pushed to within 1" brings the Lurker', () => {
+  it('sec.undermarches.predators-glowing-lure (11510): a Hero whose own Shift goes to within 1" brings the Lurker, and a Push does not (R-207)', () => {
     const t = go(GLOW), q = obj(t, 'glow')!.sq, [x, y] = xy(t, q), [dx, dy] = lane(t, q, 4);
     set(t, 'A1', at(t, x - 4 * dx, y - 4 * dy));
-    push(t, 'A1', 'A2', dx, dy, 6);
+    push(t, 'A1', 'A2', dx, dy, 3);
+    expect([!!obj(t, 'glow'), live(t, 'mon.giant-black-widow').length]).toEqual([true, 0]);
+    t.stepIn('A1', at(t, x - dx, y - dy));
     expect([obj(t, 'glow') ?? null, live(t, 'mon.giant-black-widow').length]).toEqual([null, 1]);
   });
 });
@@ -380,7 +384,7 @@ describe('the closer: the corrections tried again', () => {
     t.run((g) => g.fire('actEnd', { u: t.id('B1') }));
     expect(hp - t.u('B1').hp).toBe(1);
   });
-  it('sec.undermarches.predators-glowing-lure (11510): a teleport to within 1" counts, a diagonal square (1.5") and a Monster do not', () => {
+  it('sec.undermarches.predators-glowing-lure (11510): an own Shift to within 1" counts (R-207), a teleport, a diagonal square (1.5") and a Monster do not', () => {
     const t = go(GLOW, { lvl: 3 }), q = obj(t, 'glow')!.sq, [x, y] = xy(t, q), far = free(t, (a, b) => Math.abs(a - x) + Math.abs(b - y) > 20);
     const diag = free(t, (a, b) => Math.abs(a - x) === 1 && Math.abs(b - y) === 1), near = free(t, (a, b) => Math.abs(a - x) + Math.abs(b - y) === 1);
     steps(t, 'A1', [far, diag]);
@@ -389,6 +393,8 @@ describe('the closer: the corrections tried again', () => {
     expect([!!obj(t, 'glow'), live(t, 'mon.vrymk').length]).toEqual([true, 0]);
     t.set((s) => { s.units[live(t, 'mon.kobold')[0].id].at = 'gone'; });
     set(t, 'A1', far).ops('A1', [{ op: 'teleport', who: 'self', d: 60, to: '$to' }] as never, { to: placeAt(near) });
+    expect(!!obj(t, 'glow')).toBe(true);
+    t.stepIn('A1', near);
     expect([t.u('A1').sq, obj(t, 'glow') ?? null, live(t, 'mon.vrymk').length]).toEqual([near, null, 1]);
   });
   it('sec.undermarches.deep-elf-ritual-remnants (11515): a necrotic Sorcery works although its Casting Check fails, and so it lasts longer too', () => {

@@ -378,7 +378,7 @@ describe('the ready-made Heroes in a battle', () => {
     const t = basic(['AC........B'], { A: { ...H('gnawthought'), hp: 2 }, C: { ...friend, hp: 2 }, B: foe });
     t.start('A').dice([6, 4]).act('ability:hero.basic.gnawthought#act.give', 'C');
     expect([t.u('C').hp, t.u('A').hp, t.u('A').ap, t.u('A').items[3].q]).toEqual([6, 2, 2, 1]);
-    legal1(t, 'item:3');
+    legal1(t, 'item:3', 'A');
     const far = basic(['A.C.......B'], { A: H('gnawthought'), C: { ...friend, hp: 2 }, B: foe });
     far.start('A');
     expect(far.no('ability:hero.basic.gnawthought#act.give', 'C')).toBeTruthy();

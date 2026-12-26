@@ -1,6 +1,6 @@
 // The words of the campaign's screens: a line of the ledger as a sentence, an errand as something still to be done, and an entry of the book with only the
 // sentences that hold for this way of playing.
-import type { Entry } from '../../campaign/index.ts';
+import type { Campaign, Entry } from '../../campaign/index.ts';
 import type { Errand } from '../../game/town.ts';
 import { nameOf } from '../book.ts';
 
@@ -54,3 +54,8 @@ export function todo(x: Errand): string {
 }
 /** Coins that the Vault Reserve pays in these lines (15664). */
 export const vaulted = (l: readonly Entry[]): number => l.reduce((n, e) => n - (e.k === 'mark' && e.name === 'Vault Reserve' ? e.n ?? 0 : 0), 0);
+/** The first sentence of the last page: how the campaign came to its end. */
+export function ending(c: Campaign): string {
+  const o = c.over!, mine = o.winners.includes(0), shared = mine && o.winners.length > 1, p = c.parties[0], rival = c.parties[1];
+  return shared ? `${p.name} and ${rival!.name} finished their Strongholds in the same Town Phase.` : mine ? `The Stronghold of ${p.name} stands.` : o.winners.includes(1) ? `${rival!.name} have finished their Stronghold first.` : c.adv?.finale ? `${p.name} have lost the Triumph Finale.` : p.graves.length + p.dead.length >= 4 ? `${p.name} have buried too many.` : `${p.name} have nobody left to send.`;
+}

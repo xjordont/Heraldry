@@ -1,7 +1,7 @@
 // One combatant: gear, statistics, permissions, conditions, resources, and attached rules. Nothing here asks a question.
-import { C } from './content.ts';
+import { C, type CRule } from './content.ts';
 import type { G, HookCtx } from './core.ts';
-import { dirOf, terrKeyOf } from './geom.ts';
+import { dirOf, grid, level, terrKeyOf, wallBeside } from './geom.ts';
 import { D, type ArmourProfile, type Flat, type Term, type WeaponProfile } from './data.ts';
 import { dice, VOC } from './expr.ts';
 import { whatOf } from './facts.ts';
@@ -208,7 +208,7 @@ export const felled = (u: Unit): boolean => u.acting && u.x?.cut === 1;
 export function keepPoison(u: Unit): void { const p = cond(u, 'poisoned'); if (p?.until?.t === 'actEnd' && p.until.u === u.id && p.until.n <= u.acts) p.until = { ...p.until, n: u.acts + 1 }; }
 /** Stunned, Sleeping, Knocked Out: no actions, attacks, Powers, or Reactions (5.9). */
 export const helpless = (s: State, u: Unit): boolean => u.hp <= 0 || hasCond(u, 'stunned') || hasCond(u, 'sleeping') || flag(s, 'noAct', u.id);
-/** Special Abilities that are used are closed to this Monster: AI Steps, activated ones, and those at the start of its activation. Passive ones go on (R-101, R-217). */
+/** Special Abilities that are used are closed to this Monster: AI Steps, activated ones, and those at the start of its activation. Passive ones and Auras go on, and so does what is triggered outside its own activation (R-101, R-217, R-318). */
 export const mute = (s: State, u: Unit, harmful: boolean): boolean => u.kind === 'monster' && (helpless(s, u) || named(s, 'noUse', u.id, 'ability', { e: { harmful } }));
 export function canReact(s: State, u: Unit): boolean {
   if (u.at !== 'in' || helpless(s, u) || flag(s, 'noReact', u.id)) return false;
@@ -321,9 +321,15 @@ export function attach(g: G, u: Unit, r: string, own: Uid, exp: Expiry | undefin
     if (to !== u.sz) g.then('resize', { u: u.id, id: inst.id });
   }
   g.emit('rule', { u: u.id, by: own, ent: C.rules.get(r)?.ent, name: C.rules.get(r)?.name, id: inst.id, until: exp, v });
+  if (grants(C.rules.get(r))) cured(g, u);
   g.fire('attached', { u: u.id, by: own, e: { r, id: inst.id } });
   clampPools(g, u);
   return inst;
+}
+const grants = (r: CRule | undefined): boolean => !!r?.mods.condImmune;
+/** Whoever becomes Immune to a condition that they have loses it (R-94). A rule that forbids to become Hidden or Invisible is no Immunity, and ends neither (7378). */
+export function cured(g: G, u: Unit): void {
+  for (const x of [...u.cond]) if (x.c !== 'hidden' && x.c !== 'invisible' && x.c !== 'knockedOut' && named(g.s, 'condImmune', u.id, x.c, { src: null, by: x.by, e: { c: x.c, ent: x.ent, what: whatOf(x.ent, null), how: '' } })) endCond(g, u, x.c, { why: 'Immune' });
 }
 export function detach(g: G, u: Unit, f: (r: RuleInst) => boolean, why = 'ends'): number {
   let n = 0, size = false, air = false;
@@ -369,6 +375,8 @@ export const OBJECTS: { end: (g: G, o: Obj) => void } = { end: () => {} };
 export function expire(g: G, m: Expiry, after?: number): void {
   const s = g.s;
   for (const u of s.units) {
+    // What forbids a return "this round" ends for the dead too (4434, 4440).
+    if (u.at === 'dead' && u.rules.length) detach(g, u, (r) => ends(r.until, m, after));
     if (u.at === 'dead' || u.at === 'gone') continue;
     if (u.at === 'banished' && ends(u.x?.back as unknown as Expiry, m, after)) g.then('back', { u: u.id });
     if (u.rules.length) detach(g, u, (r) => ends(r.until, m, after));
@@ -449,7 +457,7 @@ export function condBlocked(s: State, u: Unit, c: CondName, by: Uid, src?: Src |
   const e = { c, ent, what: whatOf(ent, src ?? null), how: swept(u, ent, src) };
   if (src?.ward.includes(u.id) && c !== 'hidden' && c !== 'invisible') return 'Resist Power';
   if (named(s, 'condImmune', u.id, c, { src, by, e })) return 'Immune';
-  if (c === 'prone' && (flag(s, 'noProne', u.id, { src, by, e }) || (swimming(s, u)))) return 'cannot be Prone';
+  if (c === 'prone' && (flag(s, 'noProne', u.id, { src, by, e }) || swimming(s, u) || clings(s, u))) return 'cannot be Prone';
   if (by >= 0 && by !== u.id && !NO_LOCK.has(c) && isEnemy(s, s.units[by], u) && u.lock.some((l) => l.c === c)) return 'Immune after the last one ended';
   if ((c === 'hidden' || c === 'invisible') && u.x?.[`no_${c}`] === s.round) return 'lost it this round';
   return null;
@@ -476,13 +484,16 @@ function heading(s: State, u: Unit): number {
   }
   return -1;
 }
+/** R-168: do they hang on a wall that still stands beside them? That is legal support, and nobody is Prone there. */
+export const clings = (s: State, u: Unit): boolean => u.x?.cling !== undefined && u.x.cling === u.z && u.at === 'in' && u.sq >= 0 && u.z > level(grid(s), u.sq, u.sz) && wallBeside(grid(s), u.sq, u.sz, u.z);
 export function addCond(g: G, u: Unit, c: CondName, o: { by?: Uid; d?: number; until?: Expiry; ent?: string; src?: Src | null; of?: Uid; /** Direction of travel, for Slippery Terrain (2.9.5). */ dir?: number; /** Does not slide. */ calm?: boolean } = {}): boolean {
   const s = g.s, by = o.by ?? -1;
   if (u.at === 'dead' || u.at === 'gone' || (u.hp <= 0 && u.kind !== 'hero')) return false;
+  // R-179: one to which they are Immune, or which a rule keeps from them, counts as well.
   // Unyielding Will (10203): one effect of an enemy, with every condition that it would have applied, and whatever would have taken their place.
   if (by >= 0 && by !== u.id && isEnemy(s, s.units[by], u)) {
     const w = mods(s, 'condWard', u.id, { src: o.src, by, tgt: by, e: { c } });
-    if (w.length && ((u.mon?.boss && BOSS_SUB.has(c)) || !condBlocked(s, u, c, by, o.src))) { spend(g, w, o.src); g.emit('note', { u: u.id, c, why: w[0].en.r.name, k: 'immune', src: o.src?.id }); return false; }
+    if (w.length) { spend(g, w, o.src); g.emit('note', { u: u.id, c, why: w[0].en.r.name, k: 'immune', src: o.src?.id }); return false; }
   }
   if (u.mon?.boss && by >= 0 && BOSS_SUB.has(c)) { shake(g, u, C.name(`cond.${c}`)); return false; }
   const no = condBlocked(s, u, c, by, o.src, o.ent);
@@ -491,7 +502,14 @@ export function addCond(g: G, u: Unit, c: CondName, o: { by?: Uid; d?: number; u
   const old = cond(u, c);
   if (c === 'prone' && !old && o.src && FORCE.ignored(g, o.src, u, { kind: 'prone', ent: o.ent })) return false;
   if (old) {
-    lastTo(old, later(endsOf(old), exp ? [exp] : []));
+    const was = endsOf(old), ends = later(was, exp ? [exp] : []);
+    // The copy with the longer duration stays, and its source with it (R-305). Where only play can tell which one lasts longer, the first stays.
+    if (was.length && ends.length <= 1 && (!ends.length || JSON.stringify(ends) !== JSON.stringify(was))) {
+      old.by = by;
+      if (o.of !== undefined) old.of = o.of; else delete old.of;
+      if (o.ent) old.ent = o.ent; else delete old.ent;
+    }
+    lastTo(old, ends);
     if (o.d !== undefined && o.d > (old.d ?? 0)) old.d = o.d;
     return false;
   }
@@ -595,6 +613,8 @@ export function giveThp(g: G, u: Unit, n: number, ent?: string, by: Uid = -1): v
   if (n <= u.thp || u.hp <= 0 || u.at !== 'in' || u.still || barsGain(g, u, 'thp', ent ?? '', by)) return;
   g.emit('thp', { u: u.id, was: u.thp, now: n, ent });
   u.thp = n;
+  // What gave them can be ended (3408, R-192).
+  if (ent) (u.x ??= {}).thpOf = ent; else if (u.x) delete u.x.thpOf;
 }
 export const canHeal = (s: State, u: Unit, by: Uid = -1): string | null => {
   if (u.at === 'dead' || u.at === 'gone') return 'is not in play';

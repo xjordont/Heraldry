@@ -235,11 +235,11 @@ describe('Tier 3 arcane scrolls', () => {
     m.dice(...OK).act('item:0', 'B');
     expect(conds(m, 'B')).toContain('immobilized');
   });
-  it('scr.arcane.t3.scroll-of-mind-blank (4545): Resistant to Power damage, Immune to psychic, and to new Frightened, but it ends none', () => {
+  it('scr.arcane.t3.scroll-of-mind-blank (4545): Resistant to Power damage, Immune to psychic, and to Frightened, which it ends (R-94, owner)', () => {
     const t = table({ rows: ['A.B.....'], who: { A: hero([S3('mind-blank')]), B: foe({ rec: { items: bag([S('hold-person'), S3('chain-lightning')]) } }) } } as never).start('A');
     t.run((g) => addCond(g, g.s.units[t.id('A')], 'frightened', {}));
     t.dice(...OK).act('item:0');
-    expect(conds(t, 'A')).toContain('frightened');
+    expect(conds(t, 'A')).not.toContain('frightened');
     t.free().end().start('B').dice(...OK, [6, 3], [6, 3], [6, 3], [6, 3]).act('item:1', ['A']);
     expect(lost(t, 'A')).toBe(6);
     const p = table({ rows: ['A.B.....'], who: { A: hero([S3('mind-blank')]), B: foe({ rec: { powers: ['pow.arcane.mind-shatter'], cls: 'cls.wizard', lvl: 7 }, nrg: 20 }) } } as never).start('A');

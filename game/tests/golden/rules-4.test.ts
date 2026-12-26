@@ -512,12 +512,12 @@ describe('4.3.2 Hide (1246 to 1259)', () => {
     expect(t.start('A').no('hide')).not.toBeNull();
     expect(T(['A..i..G'], { A: H(), G: gob() }).start('A').no('hide')).toBeNull();
   });
-  it('act.hide (1251): an enemy within 2" prevents it, also when that enemy has no LOS but another one has', () => {
-    // K sees A, so that only the second condition can hold: Cover from K, and no enemy within the Hide distance. G is 2" away behind a wall.
+  it('act.hide (1251): an enemy within 2" prevents it only with LOS, also when another one has it (owner, section 5)', () => {
+    // K sees A, who has Cover from K. G is 2" away behind a wall.
     const t = put(T(['...c#G..', '........', '........', '........', 'A..K....'], { A: H(), G: gob(), K: skel() }), 'A', 3, 0).start('A');
     expect(view(t.s, t.u('K'), t.u('A'))).toMatchObject({ ok: true, cover: true });
     expect(view(t.s, t.u('G'), t.u('A')).ok).toBe(false);
-    expect(t.no('hide')).not.toBeNull();
+    expect(t.no('hide')).toBeNull();
   });
   it('act.hide (1253): Cover from a combatant on the sight line does not count', () => {
     const t = T(['A..B..G'], { A: H(), B: H(), G: gob() }).start('A');
@@ -1139,7 +1139,8 @@ describe('4.4.10 Falling (1413 to 1423)', () => {
     put(t, 'K', 4, 1).start('A');
     t.stop = true; t.act(ab('push3'), 'G');
     expect([t.s.ask?.point, t.s.ask?.side]).toEqual(['pick', 0]);
-    expect(ways(t).sort()).toEqual([[4, 0], [4, 2], [5, 1]]);
+    // R-108 (owner): 1" is a choice too, which stops short of the edge.
+    expect(ways(t).sort()).toEqual([[3, 1], [4, 0], [4, 2], [5, 1]]);
     t.answer(t.s.ask!.options.find((x) => x.sq === t.sq(4, 2))!.id);
     expect([xy(t, 'G'), t.u('G').z, t.u('G').hp]).toEqual([[4, 2], -4, 3]);
   });

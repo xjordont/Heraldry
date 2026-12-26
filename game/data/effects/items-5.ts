@@ -9,6 +9,7 @@ const hobble = (to: string, until: 'nextActEnd' | 'actEnd', cond?: string): Op[]
   { op: 'grant', to, ...(cond ? { if: cond } : {}), until, rule: { name: 'Faltering Blow', mods: [{ q: 'dmgDis', once: 'next', if: 'atk.attack' }] } },
 ];
 /** "Cannot target you": asked about the Monster kept as `m`. */
+const UNWARD: Op[] = [{ op: 'revoke', to: 'self', rule: 'Tithe-Bundle' }];
 const SHUT: Mod = { q: 'untargetable', if: "same(by, v('m'))" };
 const uncurse = (name: string): ActSpec => ({
   id: 'uncurse', name, cost: { ap: 1 }, harmful: false,
@@ -29,8 +30,7 @@ const invoke = (id: string, name: string, t: 'point' | 'feature', cond: string):
     { op: 'tally', key: 'bridge-invoked', who: 'self', n: 1 },
     { op: 'zone', at: 'map', where: "fn('items-5.piece', $sq, at(t0))", name: 'The Burning Bridge', until: 'roundEnd', rule: {
       name: 'The Burning Bridge',
-      // R-128: a path is looked for as if the threshold were closed.
-      mods: [{ q: 'barred', type: 'avoid', if: 'self.monster && (self.undead || self.fiend)' }],
+      // R-128: it does not change the route of a Monster, who walks up to it and is stopped there.
       // "Attempts to move": not who is pushed, falls, or teleports there (1353).
       on: [{ at: 'enters', who: 'any', if: "(it.undead || it.fiend) && kind != 'forced' && kind != 'fall' && kind != 'teleport'", do: [
         { op: 'if', if: 'it.monster', then: [{ op: 'halt', who: 'it', back: true }, { op: 'endAct', who: 'it', if: '!it.boss' }], else: [
@@ -74,7 +74,6 @@ export default {
     // 4987. A casting that is cancelled never finishes resolving, and the next one does not pay for it.
     [PRICE]: { name: "Vane's price", on: [{ at: 'castDeclared', do: [pay[0]] }, { at: 'castDone', do: pay }, { at: 'castFailed', do: pay }] },
     'fx.items-5.burning-seal': { name: 'Burning Seal' },
-    'fx.items-5.provoked': { name: 'Provoked', stack: true },
     'itm.hollow-crowns-seal': {
       mods: [ADV_CONSTRUCT],
       // R-18: a [0 AP] response is a Reaction.
@@ -196,7 +195,7 @@ export default {
         { q: 'cast', v: 3, if: "atk.power && !atk.scroll && atk.trad == 'arcane'" },
         { q: 'spi', v: -2 },
       ],
-      acts: [{ id: 'formula', name: "Invoke Vane's Formula", cost: { ap: 2 }, limit: 'adventure', harmful: false, if: 'self.hp > 1', do: [{ op: 'custom', fn: 'items-5.formula' }] }],
+      acts: [{ id: 'formula', name: "Invoke Vane's Formula", cost: { ap: 2 }, limit: 'adventure', harmful: false, do: [{ op: 'custom', fn: 'items-5.formula' }] }],
     },
     'itm.salttides-toll-token': {
       on: [{ at: 'dealtDamage', once: 'adventure', may: 'Claim a Toll', if: "e('zero') && tgt.monster && enemy(self, tgt)", do: [{ op: 'cv', to: 'tgt', v: 'tgt.cv + coin' }] }],
@@ -373,12 +372,14 @@ export default {
         target: [{ t: 'feature', range: 1, if: `(terrain($sq, 'natural') || !terrain($sq, '${BUILT}'))` }],
         do: [{ op: 'grant', to: 'self', until: 'roundEnd', rule: {
           name: 'Tithe-Bundle',
-          // R-134: a damaging Power is no attack, but lets that one Monster target them again.
-          mods: [{ q: 'untargetable', if: "by.monster && !has(by, 'fx.items-5.provoked', self) && (e('what') == 'attack' || e('what') == 'ability')" }],
+          // R-134: it ends once the first attack, harmful Power or Special Ability, Push, or Trip against a Monster has resolved.
+          mods: [{ q: 'untargetable', if: "by.monster && (e('what') == 'attack' || e('what') == 'ability')" }],
           on: [
-            // Any Monster among the targets of a Sweep, not the first target alone.
-            { at: 'attackDeclared', do: [{ op: 'each', of: 'targets', do: [{ op: 'revoke', to: 'self', rule: 'Tithe-Bundle', if: 'it.monster' }] }] },
-            { at: 'dealtDamage', if: 'tgt.monster', do: [{ op: 'grant', to: 'tgt', until: 'roundEnd', rule: 'fx.items-5.provoked' }] },
+            // Any Monster among the targets of a Sweep or in an area, not the first target alone, and also one that this has killed.
+            { at: 'attackDone', if: "fn('items-5.monster')", do: UNWARD },
+            { at: 'castDone', if: "e('harmful') == 1 && fn('items-5.monster')", do: UNWARD },
+            { at: 'abilityUsed', after: true, if: "e('harmful') == 1 && e('what') == 'ability' && fn('items-5.monster')", do: UNWARD },
+            { at: 'actionDone', if: "(e('kind') == 'push' || e('kind') == 'trip') && tgt.monster", do: UNWARD },
           ],
         } }],
     },

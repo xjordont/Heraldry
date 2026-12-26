@@ -173,10 +173,10 @@ describe('Sorcerer Talents', () => {
     t.act(`power:${BIG}`, 'B');
     expect([hurt(t, 'B'), t.left]).toEqual([8 + 1 + 2 + 8, 0]);
   });
-  it('tal.sorcerer.blood-vortex (3150): the near edge of a Large enemy counts, the loss is not reduced, and the last HP of the Sorcerer pays for it too', () => {
+  it('tal.sorcerer.blood-vortex (3150): the near edge of a Large enemy counts, the loss is not reduced, and the last HP of the Sorcerer sets nothing off (R-285, owner)', () => {
     const t = put(['A..W....', '........', '........', '........', 'B.......'], { A: mage([T('blood-vortex')], [BOLT], { hp: 1 }), W: { m: 'mon.ogre', hp: 30, av: 0, rules: [soft()] }, B: foe() }).start('A').dice(FAIL, [20, 5], [6, 2]);
     t.act(`power:${BOLT}`, 'B');
-    expect([t.u('A').hp, 30 - t.u('W').hp, hurt(t, 'B')]).toEqual([0, 1, 2]);
+    expect([t.u('A').hp, 30 - t.u('W').hp, hurt(t, 'B')]).toEqual([0, 0, 2]);
   });
   it('tal.sorcerer.warp-step (3151): only to a free square in sight', () => {
     const t = put(['...#..', '.A.#.B', '.C....'], { A: mage([T('warp-step')], [BOLT]), B: foe(), C: pal() });

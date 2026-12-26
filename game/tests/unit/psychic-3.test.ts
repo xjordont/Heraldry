@@ -158,7 +158,8 @@ describe('psychic-3', () => {
   });
   it('pow.psychic.absolute-stillness (7479): a Boss makes no Check and can still move, but loses AI Steps and one edge', () => {
     const t = put(['A.....B...', '..........', '..........'], { A: mage(['absolute-stillness']), B: BOSS }).start('A');
-    act(t.dice(PASS), 'absolute-stillness', 'B');
+    // The caster is Frightened of the Boss, and so has Disadvantage on this Check (R-277).
+    act(t.dice(PASS, PASS), 'absolute-stillness', 'B');
     expect(names(t, 'B').filter((n) => n.startsWith('Absolute'))).toEqual(['Absolute Stillness', 'Absolute Stillness (attack)']);
   });
   it('pow.psychic.fated-dodge (7485): the attack that chose me deals no damage, for 2 AP and 3 NRG, and the next one lands', () => {

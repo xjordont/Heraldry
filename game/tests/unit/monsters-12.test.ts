@@ -358,10 +358,10 @@ describe('Lizardfolk Hunter', () => {
     const none = field(['A.......H'], { H: HUNT }, { A: { av: 30 } }).dice([10, 3, 'Harpoon']).start('H');
     expect([none.left, at(none, 'A')]).toEqual([0, [0, 0]]);
   });
-  it('mon.lizardfolk-hunter.ambush (9884): no extra die when they were not Hidden, or when the target sees through it', () => {
+  it('mon.lizardfolk-hunter.ambush (9884): no extra die when they were not Hidden, and one even when the target sees through it (D-712)', () => {
     expect(field(['A.......H'], { H: HUNT }).dice([10, 3, 'Harpoon'], [20, 19, 'Harpoon']).start('H').u('A').hp).toBe(53);
-    const seen = cover(['A......c.H'], { rules: [{ r: 'sa.echolocation', v: { x: 9 } }] }).dice([10, 3, 'Harpoon'], [10, 2, 'Harpoon'], [20, 19, 'Harpoon']).start('H');
-    expect(seen.u('A').hp).toBe(53);
+    const seen = cover(['A......c.H'], { rules: [{ r: 'sa.echolocation', v: { x: 9 } }] }).dice([10, 3, 'Harpoon'], [10, 2, 'Harpoon'], [6, 6, 'Harpoon'], [20, 19, 'Harpoon']).start('H');
+    expect(seen.u('A').hp).toBe(47);
     const hid = field(['A.......H'], { H: { m: HUNT, hidden: true } }).dice([10, 3, 'Harpoon'], [10, 2, 'Harpoon'], [6, 6, 'Harpoon'], [20, 19, 'Harpoon']).start('H');
     expect(hid.u('A').hp).toBe(60 - 7 - 6);
   });

@@ -61,6 +61,8 @@ const harm = (t: Table, who: string, type: DmgType, n = 8, by = -1): number => {
 const rough = (t: Table, x: number, y: number): boolean => ((t.s as unknown as { patches: { cells: number[]; addTags?: number }[] }).patches ?? []).some((p) => p.cells.includes(t.sq(x, y)) && !!((p.addTags ?? 0) & TAG.difficult));
 /** The whole board is Deep Water. */
 const flood = (t: Table): Table => t.set((s) => { s.map = { ...s.map, tags: s.map.tags.map(() => TAG.deep | TAG.natural) }; });
+/** Without its Acid Spit, which would replace the normal attack every time (R-06). */
+const dry = (t: Table): Table => t.set((s) => { for (const u of s.units) u.rules = u.rules.filter((r) => !r.r.endsWith('.acid-spit')); });
 const stepOff = (t: Table, who: string, ...ids: string[]): Table => t.set((s) => { const u = s.units[t.id(who)]; for (const id of ids) u.used[`adventure:${id}#act.step`] = 1; });
 const push = (t: Table, who: string, from: string, k: 'push' | 'pull' = 'push'): number => { const was = t.u(who).sq; t.run((g) => { g.push('forced', { u: t.id(who), k, d: 2, from: t.id(from), by: t.id(from), sid: -1 }); }); return Math.abs(t.u(who).sq - was); };
 const hp = (t: Table, who: string): number => t.u(who).hp;
@@ -214,12 +216,16 @@ describe('Black Dragon (10133)', () => {
     const low = run(() => d(), 'D', [[6, 4, 'AI Step 1']]);
     expect(steps(low)).toEqual([]);
   });
-  it('mon.black-dragon.multi-attack (10145): one Bite and two Claws', () => {
-    const t = run(() => d(open(4, 8, { D: huge(0, 0), A: [[3, 1]] })), 'D', [[6, 1, 'AI Step 1']]);
+  it('mon.black-dragon.multi-attack (10145): one Bite and two Claws, where Acid Spit is no option (R-06)', () => {
+    const t = run(() => dry(d(open(4, 8, { D: huge(0, 0), A: [[3, 1]] }))), 'D', [[6, 1, 'AI Step 1']]);
     expect(attacks(t).map((x) => x.split('>')[0])).toEqual(['Bite', 'Claws', 'Claws']);
   });
+  it('mon.black-dragon.acid-spit (10155), R-06: whenever an enemy is within 8" it replaces the normal attack', () => {
+    const t = run(() => d(open(4, 8, { D: huge(0, 0), A: [[3, 1]] })), 'D', [[6, 1, 'AI Step 1']]);
+    expect([attacks(t), hp(t, 'A') < 90]).toEqual([[], true]);
+  });
   it('mon.black-dragon.bite (10146): 1d12 piercing and 1d6 acid; mon.black-dragon.claws (10147): 1d10 slashing', () => {
-    const t = d(open(4, 8, { D: huge(0, 0), A: [[3, 1]] })).dice([6, 1, 'AI Step 1'], [2, 2, 'which attack'], [12, 5], [6, 4], [10, 3], [10, 2]).start('D');
+    const t = dry(d(open(4, 8, { D: huge(0, 0), A: [[3, 1]] }))).dice([6, 1, 'AI Step 1'], [12, 5], [6, 4], [10, 3], [10, 2]).start('D');
     expect(hp(t, 'A')).toBe(90 - 9 - 3 - 2);
   });
   it('mon.black-dragon.fly (10150): flies 12"', () => {
@@ -232,7 +238,7 @@ describe('Black Dragon (10133)', () => {
     expect(at(t, 'D')[0]).toBeGreaterThan(0);
   });
   it('mon.black-dragon.amphibious (10152): no Disadvantage in Deep Water', () => {
-    const t = run(() => flood(d(open(3, 8, { D: huge(0, 0), A: [[3, 1]] }))), 'D', [[6, 1, 'AI Step 1']]);
+    const t = run(() => dry(flood(d(open(3, 8, { D: huge(0, 0), A: [[3, 1]] })))), 'D', [[6, 1, 'AI Step 1']]);
     expect(t.last.filter((e) => e.t === 'damage.roll').map((e) => e.dis)).toEqual([[], [], []]);
   });
   it('mon.black-dragon.immune (10153): no acid, and never Frightened', () => {
@@ -537,12 +543,14 @@ describe('Captain Veyr (10296)', () => {
     expect(attacks(u)).toEqual(['Doomblade>A', 'Doomblade>A']);
     expect(baseDice(u)).toEqual([4, 4]);
   });
-  it('mon.captain-veyr-of-the-forsaken.rally-the-damned (10305): two Knights within 6", each allied Undead within 8" strikes free, ends, once; a Resting one does not', () => {
+  it('mon.captain-veyr-of-the-forsaken.rally-the-damned (10305): two Knights within 6", each allied Undead within 8" strikes free, ends, once; a Resting one strikes too (R-08)', () => {
     const t = run(() => v({ A: [[9, 3]], Z: [[8, 3]], S: [[9, 4]], Y: [[14, 3]] }, { Y: 'mon.zombie', Z: 'mon.zombie', S: { m: 'mon.zombie', asleep: true, group: 2 } }), 'R', [[6, 6, 'AI Step 1']]);
     expect(units(t, 'mon.forsaken-knight')).toHaveLength(2);
     const by = t.last.filter((e) => e.t === 'attack').map((e) => Number(e.u));
     expect(by).toContain(t.id('Z'));
-    expect(by).not.toContain(t.id('S'));
+    expect(by).toContain(t.id('S'));
+    // The free attack is no activation, and leaves them Resting.
+    expect(t.s.groups[t.u('S').group - 1].awake).toBe(false);
     expect(by).not.toContain(t.id('Y'));
     expect(by).not.toContain(t.id('R'));
     t.end().round().start('R');

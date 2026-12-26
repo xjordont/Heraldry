@@ -42,6 +42,8 @@ interface Row {
 const zone = (name: string) => (s: State): Sq[] => { const z = s.zones.find((x) => x.name === name && x.cells.length); if (!z) throw new Error(`${name}: ${s.zones.map((x) => x.name)}`); return [...z.cells]; };
 const kept = (key: string) => (s: State): Sq[] => [...(s.scen[key] as Sq[])];
 const G = 'sec.greenmark.', A = 'sec.ashlands.', U = 'sec.undermarches.', P = 'sec.pale-city.', S = 'sec.sun-drowned.', M = 'sec.mire.';
+/** R-207 (owner): "moves within" is one's own Move or Shift, never a Push or a teleport. */
+const OWN = 'step land over';
 const ALL = 'step land push teleport over', GROUND = 'step land push teleport';
 const ROWS: Row[] = [
   { id: `${G}entangling-bramble-patch`, line: 11232, what: 'the Dense Brambles', at: zone('Dense Brambles'), who: 'heroes', on: 'step push', ab: 'DEX', jump: true, round: false, spent: false },
@@ -56,20 +58,20 @@ const ROWS: Row[] = [
   { id: `${P}icy-rune-hazard`, line: 11582, what: 'the Frost Rune', at: 'rune1', r: 0, who: 'heroes', on: GROUND, ab: 'DEX', jump: true, round: false, spent: true },
   { id: `${P}glyph-of-absolute-zero`, line: 11665, what: 'the Glyph of Absolute Zero', at: 'glyph', r: 0, who: 'all', on: GROUND, ab: 'DEX', left: 'nothing', jump: true, round: true, spent: true },
   { id: `${S}ancient-tomb-entrance-hazard`, line: 11710, what: 'the Pressure Plate', at: 'plate', r: 0, who: 'all', on: GROUND, ab: 'DEX', left: 'nothing', jump: true, round: true, spent: true },
-  { id: `${S}glyph-of-the-burning-sun`, line: 11783, what: 'the 1" round the Glyph of the Burning Sun', at: 'glyph', r: 1, who: 'all', on: ALL, ab: 'DEX', left: 'nothing', jump: true, round: true, fly: true, spent: true },
+  { id: `${S}glyph-of-the-burning-sun`, line: 11783, what: 'the 1" round the Glyph of the Burning Sun', at: 'glyph', r: 1, who: 'all', on: OWN, ab: 'DEX', left: 'nothing', jump: true, round: true, fly: true, spent: true },
   { id: `${M}leech-infested-shallows`, line: 11806, what: 'the Leech-Infested Shallows', at: zone('Leech-Infested Shallows'), who: 'heroes', on: GROUND, jump: true, round: false, spent: true },
   { id: `${M}bubbling-tar-pit`, line: 11826, what: 'the Tar Pit', at: zone('Tar Pit'), who: 'all', on: GROUND, left: 'all', jump: true, round: true, spent: false },
   { id: `${M}grasping-mangrove-thicket-maze`, line: 11832, what: 'the Mangrove Maze', at: zone('Mangrove Maze'), who: 'all', on: 'step push', ab: 'DEX', left: 'nothing', jump: true, round: true, spent: false, deep: 2 },
   { id: `${M}whispering-willows-of-despair`, line: 11900, what: 'the Willows', at: zone('Willows'), who: 'heroes', on: GROUND, ab: 'SPI', jump: true, round: false, spent: false },
-  { id: `${M}glyph-of-a-thousand-bites`, line: 11906, what: 'the 1" round the Glyph of a Thousand Bites', at: 'glyph', r: 1, who: 'all', on: ALL, left: 'all', jump: true, round: true, fly: true, spent: true },
-  { id: `${M}marsh-gas-seep-and-ignition`, line: 11910, what: 'the 2" round a Gas Seep, for whoever is Burning', at: 'seep1', r: 2, who: 'all', on: ALL, ab: 'DEX', left: 'half', jump: true, round: true, fly: true, spent: true, first: (t, id) => { t.run((g) => { addCond(g, g.s.units[id], 'burning', {}); }); } },
+  { id: `${M}glyph-of-a-thousand-bites`, line: 11906, what: 'the 1" round the Glyph of a Thousand Bites', at: 'glyph', r: 1, who: 'all', on: OWN, left: 'all', jump: true, round: true, fly: true, spent: true },
+  { id: `${M}marsh-gas-seep-and-ignition`, line: 11910, what: 'the 2" round a Gas Seep, for whoever is Burning', at: 'seep1', r: 2, who: 'all', on: OWN, ab: 'DEX', left: 'half', jump: true, round: true, fly: true, spent: true, first: (t, id) => { t.run((g) => { addCond(g, g.s.units[id], 'burning', {}); }); } },
   { id: 'scn.greenmark-4', line: 12289, what: 'a Webbed Section', at: (s) => s.zones.find((z) => /web/i.test(z.name) && z.cells.length)!.cells.slice(), who: 'all', on: GROUND, ab: 'DEX', left: 'nothing', jump: true, round: true, spent: false },
   // Whoever lands in it makes the Check with their first step on its ground (tests/scenario/audit-scn-greenmark-3.test.ts): until then it costs them nothing.
   { id: 'scn.greenmark-6', line: 12410, what: 'the Sacred Grove', at: (s) => s.patches.find((p) => p.name === 'The Sacred Grove')!.cells.slice(), who: 'heroes', on: 'step push teleport', ab: 'SPI', jump: true, round: false, spent: false },
   { id: 'scn.ashlands-1', line: 12532, what: 'an Unstable Floor', at: (s) => s.map.features.find((f) => f.id === 'u1')!.cells.slice(), who: 'heroes', on: 'step land push', jump: true, round: false, spent: false },
   { id: 'scn.ashlands-3', line: 12658, what: 'the minor hazard of a shifted zone', at: zone('Minor hazard'), who: 'heroes', on: GROUND, jump: true, round: false, spent: true },
-  { id: 'scn.ashlands-4', line: 12731, what: 'the 1" round a Dust Hazard', at: zone('Dust Hazard'), who: 'all', on: ALL, ab: 'DEX', left: 'nothing', jump: true, round: true, fly: true, spent: true },
-  { id: 'scn.sun-drowned-3', line: 14005, what: 'the 1" round a Pressure Plate', at: 'pp1', r: 1, who: 'heroes', on: ALL, ab: 'DEX', jump: true, round: false, spent: true },
+  { id: 'scn.ashlands-4', line: 12731, what: 'the 1" round a Dust Hazard', at: zone('Dust Hazard'), who: 'all', on: OWN, ab: 'DEX', left: 'nothing', jump: true, round: true, fly: true, spent: true },
+  { id: 'scn.sun-drowned-3', line: 14005, what: 'the 1" round a Pressure Plate', at: 'pp1', r: 1, who: 'heroes', on: OWN, ab: 'DEX', jump: true, round: false, spent: true },
   { id: 'scn.mire-4', line: 14529, what: 'the Corrupted Muck', at: (s) => s.zones.find((z) => /muck/i.test(z.name))!.cells.slice(), who: 'heroes', on: GROUND, ab: 'STR', jump: true, round: false, spent: false },
   { id: 'clock.collapse', line: 14793, what: 'a collapse marker', at: zone('Collapse'), who: 'all', on: GROUND, left: 'all', jump: true, round: true, spent: false },
 ];

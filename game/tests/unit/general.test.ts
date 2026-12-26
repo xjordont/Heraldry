@@ -121,14 +121,14 @@ it('gen.vicious (2622): +2 melee weapon damage against Prone or Stunned, not aga
   expect([at('prone'), at('stunned'), at(null)]).toEqual([5, 5, 3]);
 });
 const WALL = ['.##...', 'AB#...', '.##...'];
-it('gen.vicious (2622): 1 HP when your Push ends in a Collision, and nothing for other forced movement', () => {
+it('gen.vicious (2622): 1 HP when your Push ends in a Collision, by any Push that you cause (R-153)', () => {
   const t = put(WALL, { A: hero(['gen.vicious'], {}, ['wpn.longsword'], [9, 0, 0, 0]), B: foe() }).start('A').dice([20, 19], [20, 18]).act('push', 'B');
   const plain = put(WALL, { A: hero([], {}, ['wpn.longsword'], [9, 0, 0, 0]), B: foe() }).start('A').dice([20, 19], [20, 18]).act('push', 'B');
   expect(lost(t, 'B') - lost(plain, 'B')).toBe(1);
   const k = kit([{ op: 'push', to: 'tgt', d: 2 }], { target: [{ t: 'unit', who: 'enemy', range: 6 }] });
   const other = put(WALL, { A: hero(['gen.vicious', k.r]), B: foe() }).start('A').act(k.go, 'B');
   const base = put(WALL, { A: hero([k.r]), B: foe() }).start('A').act(k.go, 'B');
-  expect(lost(other, 'B')).toBe(lost(base, 'B'));
+  expect(lost(other, 'B') - lost(base, 'B')).toBe(1);
 });
 
 it('gen.shield-master (2623): your Block gains +1 AV with a shield', () => {
@@ -147,11 +147,11 @@ it('gen.counter-attack (2624): after an attack that damaged you, one melee attac
   const t = counter();
   expect([lost(t, 'A'), lost(t, 'B'), t.u('A').ap, offered(t, 'Block')]).toEqual([4, 5, 8, 0]);
 });
-it('gen.counter-attack (2624): no attack when the blow did no damage, and the AP and the round are spent (R-154)', () => {
+it('gen.counter-attack (2624): no attack when the blow did no damage, and the AP and the round are kept (R-154, owner)', () => {
   const t = counter({ av: 20 });
-  expect([lost(t, 'B'), t.u('A').ap]).toEqual([0, 8]);
+  expect([lost(t, 'B'), t.u('A').ap]).toEqual([0, 9]);
   t.say('Counter Attack').dice([8, 4], [8, 4]).act('attack:0', 'A');
-  expect(t.u('A').ap).toBe(8);
+  expect(t.u('A').ap).toBe(9);
 });
 it('gen.counter-attack (2624): once per round, and not beyond your melee distance', () => {
   const t = counter();
@@ -344,22 +344,24 @@ it('gen.field-scholar (2646): Advantage on INT Checks about objectives, Monsters
 const BITE = 'nat:hire.guard.attack';
 const crew = (rules: string[], col = 2, kind: 'hireling' | 'companion' = 'hireling'): Table =>
   put(['A' + '.'.repeat(col - 1) + 'HB'], { A: hero(rules), H: { hire: 'hire.guard' }, B: foe() }).set((s) => { const h = s.units[1]; (h.x ??= {}).own = s.units[0].id; h.kind = kind; });
-it('gen.tutelage (2647): once per round, one more base die for your Hireling within 6", if you wish', () => {
-  const t = crew(['gen.tutelage']).start('H').say('Tutelage');
+it('gen.tutelage (2647): once per round, one more base die for your Hireling within 6", with the first attack, and unasked (R-159, owner)', () => {
+  const t = crew(['gen.tutelage']).start('H');
   const one = put(['.HB'], { H: { hire: 'hire.guard' }, B: foe() }).start('H').free().act(BITE, 'B');
   const base = rolls(one).dice.length;
   t.free().act(BITE, 'B');
-  expect(rolls(t).dice.length).toBe(base + 1);
-  expect(offered(t, 'Tutelage')).toBe(1);
-  t.say('Tutelage').act(BITE, 'B');
-  expect(offered(t, 'Tutelage')).toBe(1);
+  expect([rolls(t).dice.length, offered(t, 'Tutelage')]).toEqual([base + 1, 0]);
+  // The second attack of the activation has Disadvantage: of its dice only one is kept.
+  t.act(BITE, 'B');
+  expect((rolls(t).dice as unknown as { kept: boolean }[]).filter((d) => d.kept).length).toBe(base);
 });
 it('gen.tutelage (2647): not beyond 6", not for a Hireling of somebody else, and a companion is one (3256)', () => {
+  // R-159 (owner): it asks nothing, so the dice tell.
+  const base = rolls(put(['.HB'], { H: { hire: 'hire.guard' }, B: foe() }).start('H').free().act(BITE, 'B')).dice.length;
   const far = crew(['gen.tutelage'], 7).start('H').free().act(BITE, 'B');
-  expect(offered(far, 'Tutelage')).toBe(0);
-  expect(offered(crew(['gen.tutelage'], 2, 'companion').start('H').free().act(BITE, 'B'), 'Tutelage')).toBe(1);
+  expect(rolls(far).dice.length).toBe(base);
+  expect(rolls(crew(['gen.tutelage'], 2, 'companion').start('H').free().act(BITE, 'B')).dice.length).toBe(base + 1);
   const other = crew(['gen.tutelage']).set((s) => { s.units[1].x = {}; }).start('H').free().act(BITE, 'B');
-  expect(offered(other, 'Tutelage')).toBe(0);
+  expect(rolls(other).dice.length).toBe(base);
 });
 it('gen.tactician (2648): +1 on Initiative for the party, once however many have it, and not for the others', () => {
   const b = (a: string[], c: string[], side: 0 | 1 = 0): number => initBonus(put(['AC..B'], { A: hero(a), C: hero(c, { side: 0 }), B: foe() }).s, side).reduce((m, p) => m + p.n, 0);
@@ -400,12 +402,11 @@ const assess = (rows: string[], say = true): Table => {
   if (say) t.say('Combat Assessment');
   return t.dice([8, 3], [8, 3], [8, 3]).act('attack:0', 'B');
 };
-it('gen.combat-assessment (2652): once per round, 1 more damage for an ally within 6" and in LOS, if you wish', () => {
+it('gen.combat-assessment (2652): once per round, 1 more damage for an ally within 6" and in LOS, with the first attack, and unasked (R-159, owner)', () => {
   const t = assess(['ACB.....']);
   expect(lost(t, 'B')).toBe(4);
-  t.say('Combat Assessment').act('attack:0', 'B');
+  t.act('attack:0', 'B');
   expect(lost(t, 'B')).toBe(7);
-  expect(lost(assess(['ACB.....'], false), 'B')).toBe(3);
 });
 it('gen.combat-assessment (2652): not beyond 6", not out of LOS, not for yourself', () => {
   expect(lost(assess(['A......CB']), 'B')).toBe(3);
@@ -454,16 +455,16 @@ it('gen.courageous (2659): Immune to Frightened', () => {
   effect(t, 'A', [{ op: 'cond', to: 'tgt', c: 'frightened' }]);
   expect(has(t, 'A', 'frightened')).toBe(false);
 });
-it('gen.courageous (2659): once per round, +1" for that activation to an ally who starts within 6", if you wish', () => {
+it('gen.courageous (2659): once per round, +1" for that activation to an ally who starts within 6", the first one, and unasked (R-159, owner)', () => {
   const at = (col: number, say = true): Table => { const t = put(['A' + '.'.repeat(col - 1) + 'CD'], { A: hero(['gen.courageous']), C: hero(), D: hero() }); if (say) t.say('Courageous'); return t.start('C'); };
   const base = speed(at(7).s, at(7).u('C'));
   const t = at(3);
   expect(speed(t.s, t.u('C')) - base).toBe(2);
   t.end();
   expect(speed(t.s, t.u('C'))).toBe(base);
-  t.say('Courageous').start('D');
+  t.start('D');
   expect(speed(t.s, t.u('D'))).toBe(base);
-  expect([speed(at(6).s, at(6).u('C')) - base, speed(at(3, false).s, at(3, false).u('C')) - base]).toEqual([2, 0]);
+  expect([speed(at(6).s, at(6).u('C')) - base, speed(at(3, false).s, at(3, false).u('C')) - base]).toEqual([2, 2]);
 });
 it('gen.guiding-presence (2660): allies within 6" gain +1 on SPI Checks, not yourself, not farther, not other abilities', () => {
   const total = (col: number, ab = 'SPI'): number => lastCheck(test([], { ab }, [[20, 9]], {}, 'A' + '.'.repeat(col - 1) + 'C', { C: hero(['gen.guiding-presence']) })).total;

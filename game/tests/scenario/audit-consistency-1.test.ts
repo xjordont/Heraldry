@@ -14,7 +14,7 @@ type Site = { scn: string; sec?: string; line: number; r: number; what: string; 
 const SITES: Site[] = [
   { scn: 'scn.ashlands-4', line: 12731, r: 1, what: 'Dust Hazard' },
   { scn: 'scn.sun-drowned-3', line: 14005, r: 1, what: 'Pressure Plate' },
-  { scn: 'scn.greenmark-1', sec: 'sec.greenmark.goblin-ambush-signposts', line: 11219, r: 2, what: 'signpost1' },
+  // 11219 is no longer one of them: a Signpost is sprung by a failed read, or by a Hero who ends their activation beside it (Q26).
   { scn: 'scn.ashlands-1', sec: 'sec.ashlands.restless-grave-spirit', line: 11358, r: 3, what: 'grave' },
   { scn: 'scn.undermarches-3', sec: 'sec.undermarches.spider-ambush-ledge-and-eggs', line: 11458, r: 2, what: 'sac1' },
   { scn: 'scn.undermarches-3', sec: 'sec.undermarches.predators-glowing-lure', line: 11510, r: 1, what: 'glow' },
@@ -54,14 +54,18 @@ describe('5. Moving within a distance (R-325, 1353 to 1355, 1359)', () => {
       throw new Error(`no way past ${tag}`);
     };
     const state = (t: Scene): string => JSON.stringify([S.what === 'unit:mon.majestic-stag' ? cellsOf(t) : 0, t.s.objs.map((o) => [o.gone ?? false, o.x ?? null]), t.s.units.filter((u) => u.at === 'in').length, t.s.groups.map((g) => g.awake), t.s.scen]);
-    it(`audit ${tag}: a Push past it, from outside to outside, counts`, () => {
+    it(`audit ${tag}: their own Shift past it, from outside to outside, counts, and a Push does not (R-207)`, () => {
+      // R-207 (owner): only one's own Move or Shift moves within a distance; a Push, a Pull, a Slide, or a teleport does not.
       const { t, who, way, dir } = place(), was = state(t);
       t.ops('', [{ op: 'push', to: '$x', d: way.length - 1, dir } as never], { x: who });
-      expect(state(t)).not.toBe(was);
+      expect([t.s.units[who].sq !== way[0], state(t)]).toEqual([true, was]);
+      const p = place(), then = state(p.t);
+      p.t.stride(p.who, p.way.slice(1));
+      expect(state(p.t)).not.toBe(then);
     });
-    it(`audit ${tag}: a teleport over it does not count, and one that arrives within the distance does`, () => {
+    it(`audit ${tag}: a teleport does not count, over it or to within the distance (R-207)`, () => {
       const go = (to: 'far' | 'mid'): boolean => { const { t, who, way, mid } = place(), was = state(t); t.ops('', [{ op: 'teleport', who: '$x', d: 99, to: '$q' } as never], { x: who, q: placeAt(to === 'far' ? way[way.length - 1] : mid) }); expect(t.s.units[who].sq === way[0]).toBe(false); return state(t) !== was; };
-      expect([go('far'), go('mid')]).toEqual([false, true]);
+      expect([go('far'), go('mid')]).toEqual([false, false]);
     });
   }
 });
@@ -121,7 +125,7 @@ describe('8. One roll for all whom a hazard harms (R-267, 750)', () => {
   });
   it('audit sec.sun-drowned.glyph-of-the-burning-sun (11783): one 1d10 for those who fail, who alone become Weakened', () => {
     const t = go('scn.sun-drowned-1', 'sec.sun-drowned.glyph-of-the-burning-sun'), q = obj(t, 'glyph')!.sq, w = W(t), d = [1, -1, w, -w].find((x) => [1, 2, 3].every((i) => open(t, q + x * i)))!;
-    set(t, 'A2', q + 3 * d); set(t, 'A1', q + 2 * d).dice([20, 1], [20, 1], [10, 6]).ops('', [{ op: 'pull', to: '$x', d: 1, from: '$q' } as never], { x: t.id('A1'), q: placeAt(q) });
+    set(t, 'A2', q + 3 * d); set(t, 'A1', q + 2 * d).dice([20, 1], [20, 1], [10, 6]).stride('A1', [q + d]);
     expect([hits(t).sort(), ['A1', 'A2'].map((x) => t.u(x).cond.some((c) => c.c === 'weakened')), t.left]).toEqual([[['A1', 6], ['A2', 6]], [true, true], 0]);
   });
 });

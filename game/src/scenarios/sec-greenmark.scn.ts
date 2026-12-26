@@ -34,6 +34,8 @@ const mark = (k: string, v: string | number = 1): Op => ({ op: 'custom', fn: 'ma
 const done = (id: string): Op => ({ op: 'custom', fn: 'done', a: { id } });
 const gone: Op = { op: 'object', how: 'remove' };
 const fact = (x: Record<string, number>): Op => ({ op: 'object', how: 'set', x });
+/** 11219: a Signpost is triggered, and 1d3 Beastmen come. */
+const AMBUSH: Op[] = [fact({ sprung: 1 }), { op: 'arrive', key: 'signpost', units: [{ m: 'mon.beastman', n: '1d3' }], at: 'obj', within: 3 }];
 /** A Group of Monsters that Setup places, by APL: one creature. */
 const BEASTS = (a: string, b: string, c?: string): { m: string; n: string }[] => [{ m: 'mon.dire-wolf', n: a }, { m: 'mon.dire-bear', n: b }, ...(c ? [{ m: 'mon.gorebeak-bear', n: c }] : [])];
 
@@ -208,8 +210,6 @@ const OPS: ScenarioFile['ops'] = {
 };
 
 const FNS: ScenarioFile['fns'] = {
-  /** 11224, 1359: forced movement has carried `it` within 3" of the Stag somewhere on its way, in half inches. */
-  stagNear: (c: ECtx) => { const s = c.s, u = s.units[c.self], m = s.units[c.it!]; return [m.sq, ...((c.e?.trail ?? []) as number[]).slice(1)].some((sq) => dist(s, { ...m, sq }, u) <= 6) ? 1 : 0; },
   elsewhere: (c: ECtx) => (c.tgt >= 0 && c.tgt !== c.self ? 1 : 0),
   /** A defensive Check: a Dodge, or a Check that resists harm (11200). */
   defensive: (c: ECtx) => { const e = c.e ?? {}, r = (e.resists ?? []) as string[]; return e.kind === 'dodge' || (e.kind !== 'interact' && e.kind !== 'cast' && r.some((w) => HARM.has(w))) ? 1 : 0; },
@@ -268,11 +268,12 @@ const specs: Record<string, RuleSpec> = {
       { q: 'shieldAdv', once: 'next', may: 'Consume the Warding Charm: Advantage on the AD of the Block' },
     ],
   },
+  // 11207, R-233: once the Snare has sprung it is spent, and the contents take another Interact [1 AP] without a Check.
   [CACHE]: {
     name: 'Lost Hunter\'s Secure Cache',
     acts: [
       { id: 'search', name: 'Search the Cache', cost: { ap: 1 }, interact: true, harmful: false, if: "self.contests && !o('sprung')", do: [{ op: 'check', who: 'self', ab: 'INT', pass: [CONTENTS], fail: [fact({ sprung: 1 }), SNARE] }] },
-      { id: 'grab', name: 'Loot it without searching', cost: { ap: 1 }, interact: true, harmful: false, if: "self.contests && !o('sprung')", do: [fact({ sprung: 1 }), SNARE, { op: 'if', if: 'self.hp > 0', then: [CONTENTS] }] },
+      { id: 'grab', name: 'Open it without searching', cost: { ap: 1 }, interact: true, harmful: false, if: "self.contests && !o('sprung')", do: [fact({ sprung: 1 }), SNARE] },
       { id: 'take', name: 'Take the contents', cost: { ap: 1 }, interact: true, harmful: false, if: "self.contests && o('sprung')", do: [CONTENTS] },
     ],
   },
@@ -284,8 +285,9 @@ const specs: Record<string, RuleSpec> = {
   },
   [POSTS]: {
     name: 'Goblin Ambush Signposts',
-    acts: [{ id: 'read', name: 'Read the Signpost', cost: { ap: 1 }, interact: true, harmful: false, if: "self.contests && !o('read') && !o('sprung')", do: [{ op: 'check', who: 'self', ab: 'INT', about: 'inscription', pass: [fact({ read: 1 }), { op: 'claim', per: 'object', do: [coins(1)] }] }] }],
-    on: [{ at: 'enters', who: 'any', within: 2, inside: true, if: "self.hero && !o('read') && !o('sprung')", do: [fact({ sprung: 1 }), { op: 'arrive', key: 'signpost', units: [{ m: 'mon.beastman', n: '1d3' }], at: 'obj', within: 3 }] }],
+    acts: [{ id: 'read', name: 'Read the Signpost', cost: { ap: 1 }, interact: true, harmful: false, if: "self.contests && !o('read') && !o('sprung')", do: [{ op: 'check', who: 'self', ab: 'INT', about: 'inscription', pass: [fact({ read: 1 }), { op: 'claim', per: 'object', do: [coins(1)] }], fail: AMBUSH }] }],
+    // Q26: a failed read springs it, and so does whoever ends their activation beside an unread one. Walking past does not.
+    on: [{ at: 'actEnd', who: 'any', within: 2, if: "self.hero && !o('read') && !o('sprung')", do: AMBUSH }],
   },
   [STAG]: {
     name: 'Sacred Deer of the Grove',
@@ -301,8 +303,6 @@ const specs: Record<string, RuleSpec> = {
       { at: 'damaged', do: [{ op: 'approach', to: 'edge' }, { op: 'custom', fn: 'stagCheck' }] },
       { at: 'damaged', do: [{ op: 'custom', fn: 'harmed' }] },
       { at: 'moveStep', who: 'any', within: 3, if: 'it.monster', do: [{ op: 'custom', fn: 'stagFlee' }] },
-      { at: 'teleported', who: 'any', within: 3, if: 'it.monster', do: [{ op: 'custom', fn: 'stagFlee' }] },
-      { at: 'forcedEnd', who: 'any', if: "it.monster && fn('stagNear')", do: [{ op: 'custom', fn: 'stagFlee' }] },
       { at: 'zeroAfter', do: [{ op: 'custom', fn: 'stagDown' }] },
     ],
     acts: [{ id: 'secure', name: 'Calm and secure the Stag', for: 'other', cost: { ap: 2 }, interact: true, harmful: false, if: 'self.contests', do: [{ op: 'check', who: 'self', ab: 'SPI',

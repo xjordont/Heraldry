@@ -1,6 +1,7 @@
 // The Secondary Objectives of the Mire (11804-11927). Every expected value is worked out from the text: coin is 2 + (4 x APL), so 6 at APL 1.
 import { beforeAll, describe, expect, it } from 'vitest';
 import { everySize, load, scene, type Scene, type SceneOpts } from './kit.ts';
+import { cloneState } from '../../src/engine/clone.ts';
 import { secondaryDone } from '../../src/scenarios/judge.ts';
 import { grid } from '../../src/engine/geom.ts';
 import { TAG } from '../../src/engine/types.ts';
@@ -394,7 +395,7 @@ describe('13-16: the Trail, the Relic, the Lizardfolk, and the Willows', () => {
     t.fire('battleEnd');
     expect(paid(t, HAG)).toBe(12);
   });
-  it(`sec.mire.hags-misleading-trail (11879, R-234): a failed Check, or coming within 1" of the other Fetishes, pays nothing`, () => {
+  it(`sec.mire.hags-misleading-trail (11879, R-234): a failed Check pays nothing, coming beside another Fetish costs nothing, and moving adjacent to the fake treasure loses it`, () => {
     const t = go(HAG);
     t.put('A1', 'fetish1').start('A1').dice([20, 2]).act(t.way('fetish1', 'read'));
     t.fire('battleEnd');
@@ -404,7 +405,11 @@ describe('13-16: the Trail, the Relic, the Lizardfolk, and the Willows', () => {
     u.end().free().put('B2', 'fetish2').start('B2');
     const [x, y] = xy(u, u.u('B2').sq);
     const to = [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]].find(([a, b]) => u.gap(u.sq(a, b), 'fetish2') <= 1 && u.no('move', [a, b]) === null)!;
-    u.move(to[0], to[1]).fire('battleEnd');
+    u.move(to[0], to[1]);
+    const w = (cloneState(u.s));
+    u.fire('battleEnd');
+    expect(paid(u, HAG, 1)).toBe(12);
+    beside(u.set((s) => { Object.assign(s, w); }) as Scene, 'B2', 'treasure').run((g) => { g.fire('moveStep', { u: u.id('B2') }); }).free().fire('battleEnd');
     expect(paid(u, HAG, 1)).toBe(0);
   });
   it(`sec.mire.hags-misleading-trail (11881): the first Hero at the end of the trail loses the fake treasure and finds Boglings within 2", Awake, one at APL 1-2 and no more than 4`, () => {

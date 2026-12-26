@@ -203,7 +203,7 @@ describe('The Sun-Crowned Prince (10340)', () => {
 describe('The Antlered Warden of the Tithe (10362)', () => {
   const quiet: Roll[] = [[6, 1, 'Stamp']];
   it('mon.the-antlered-warden-of-the-tithe (10362): a whole activation: the Tithe drags them in, and the Wild Staff strikes', () => {
-    const t = field(large('WW........A.'), WARDEN).dice(...quiet, [6, 1, 'AI Step 1'], [6, 5, 'AI Step 2'], [20, 2, ''], [6, 3, 'Wild Staff'], [6, 3, 'Wild Staff'], [20, 2, '']).start('W');
+    const t = field(large('WW........A.'), WARDEN).dice(...quiet, [6, 1, 'AI Step 1'], [6, 5, 'AI Step 2'], [20, 2, ''], [2, 2, 'which attack'], [6, 3, 'Wild Staff'], [6, 3, 'Wild Staff'], [20, 2, '']).start('W');
     expect([steps(t), attacks(t)]).toEqual([['Enforce the Tithe'], ['Wild Staff>A']]);
     expect([at(t, 'A')[0], has(t, 'A', 'immobilized'), has(t, 'A', 'slowed')]).toEqual([6, true, true]);
   });
@@ -234,7 +234,7 @@ describe('The Antlered Warden of the Tithe (10362)', () => {
     expect([(r.dice as { d: number; type: string }[]).map((x) => `${x.d} ${x.type}`), (r.flat as { n: number }[]).map((x) => x.n)]).toEqual([['8 piercing', '8 piercing'], [4]]);
   });
   it('mon.the-antlered-warden-of-the-tithe.wild-staff (10376): Reach 2, 2d6 + 4 blunt, and a STR Check or Slowed until the end of the round', () => {
-    const run = (n: number): Table => field(large('WW.A........'), WARDEN).dice(...quiet, [6, 1, 'AI Step 1'], [6, 1, 'AI Step 2'], [6, 2, 'Wild Staff'], [6, 3, 'Wild Staff'], [20, n, '']).start('W');
+    const run = (n: number): Table => field(large('WW.A........'), WARDEN).dice(...quiet, [6, 1, 'AI Step 1'], [6, 1, 'AI Step 2'], [2, 2, 'which attack'], [6, 2, 'Wild Staff'], [6, 3, 'Wild Staff'], [20, n, '']).start('W');
     const t = run(2);
     expect([attacks(t), 200 - t.u('A').hp, has(t, 'A', 'slowed')]).toEqual([['Wild Staff>A'], 9, true]);
     expect(has(run(20), 'A', 'slowed')).toBe(false);
@@ -251,7 +251,7 @@ describe('The Antlered Warden of the Tithe (10362)', () => {
   });
   it('mon.the-antlered-warden-of-the-tithe.forest-stride (10382): Difficult Terrain costs it nothing', () => {
     // It walks the same way over mud as over bare ground.
-    const walk = (ground: string): number => at(field([`WW${ground}.A`, `WW${ground}..`], WARDEN).dice(...quiet, [6, 1, 'AI Step 1'], [6, 1, 'AI Step 2'], [6, 2, 'Wild Staff'], [6, 2, 'Wild Staff'], [20, 20, '']).start('W'), 'W')[0];
+    const walk = (ground: string): number => at(field([`WW${ground}.A`, `WW${ground}..`], WARDEN).dice(...quiet, [6, 1, 'AI Step 1'], [6, 1, 'AI Step 2'], [2, 2, 'which attack'], [6, 2, 'Wild Staff'], [6, 2, 'Wild Staff'], [20, 20, '']).start('W'), 'W')[0];
     expect(walk('ddddddddd')).toBe(walk('.........'));
     expect(walk('ddddddddd')).toBeGreaterThanOrEqual(8);
   });
@@ -273,7 +273,7 @@ describe('The Antlered Warden of the Tithe (10362)', () => {
     immune(t, 'W', ['poisoned', 'bleeding']);
     expect([burn(t, 'W', 'fire'), burn(t, 'W', 'blunt')]).toEqual([16, 8]);
     expect(t.u('W').rules.map((r) => r.r)).toContain('sa.charge');
-    const c = field(large('WW......A...'), WARDEN).dice(...quiet, [6, 1, 'AI Step 1'], [6, 1, 'AI Step 2'], [6, 3, 'Wild Staff'], [6, 3, 'Wild Staff'], [6, 4, ''], [20, 20, '']).start('W');
+    const c = field(large('WW......A...'), WARDEN).dice(...quiet, [6, 1, 'AI Step 1'], [6, 1, 'AI Step 2'], [2, 2, 'which attack'], [6, 3, 'Wild Staff'], [6, 3, 'Wild Staff'], [6, 4, ''], [20, 20, '']).start('W');
     expect(200 - c.u('A').hp).toBe(14);
   });
 });
@@ -554,9 +554,9 @@ describe('Vossegar of the Flooded Cathedral (10514)', () => {
   it('mon.vossegar-of-the-flooded-cathedral.unyielding-will: the first enemy effect of a round lays none of its conditions, and the second lays them', w.ward);
   it('mon.vossegar-of-the-flooded-cathedral.breath (10523): on a 6, 4d8 acid on those in the area, and the activation ends', breathes(VOSSEGAR, 'acid', huge('WWW...AB....'), ['A', 'B']));
   const floods = (rows: string[], hp = 200): Table => seek((seed) => field(rows, VOSSEGAR, { A: { hp } }, { seed }), (x) => steps(x)[0] === 'Rising Flood');
-  it('mon.vossegar-of-the-flooded-cathedral (10514): a whole activation: the flood rises, the Bite drags them in, and the Claws follow', () => {
+  it('mon.vossegar-of-the-flooded-cathedral (10514): a whole activation: the flood rises, they close in (Q10), and the Claws follow the Bite', () => {
     const t = floods(['WWW........', 'WWW.A......', 'WWW........']);
-    expect([steps(t), attacks(t), at(t, 'A')]).toEqual([['Rising Flood'], ['Bite>A', 'Claws>A', 'Claws>A'], [3, 1]]);
+    expect([steps(t), attacks(t), at(t, 'A')]).toEqual([['Rising Flood'], ['Bite>A', 'Claws>A', 'Claws>A'], [4, 1]]);
   });
   it('mon.vossegar-of-the-flooded-cathedral.rising-flood (10524): Open and Cover within 8" turn Difficult for good; nothing farther, and no wall', () => {
     const t = floods(['WWW.c#....................', 'WWW.A.....................', 'WWW.......................']);
@@ -566,8 +566,10 @@ describe('Vossegar of the Flooded Cathedral (10514)', () => {
     expect(hard([7, 2])).toBe(true);
   });
   it('mon.vossegar-of-the-flooded-cathedral.drowning-coils (10535): Pulled 2"; in water Immobilized until 1 AP breaks free, past the end of the round; on dry ground not', () => {
-    const wet = seek((seed) => field(['WWW~~~~.....', 'WWW~~~A.....', 'WWW~~~~.....'], VOSSEGAR, {}, { seed }), (x) => !steps(x).length && x.u('A').hp < 200 && attacks(x)[0] === 'Bite>A');
-    expect(at(wet, 'A')[0]).toBeLessThan(6);
+    // Struck from 2 squares away: by their own script they would first be Engaged (Q10), and the Pull would move nobody.
+    const bite = (rows: string[]): Table => { for (let seed = 1; seed <= 300; seed++) { const x = field(rows, VOSSEGAR, {}, { seed }).run((g) => { const w = g.s.units.find((u) => u.key === VOSSEGAR)!, a = g.s.units.find((u) => u.kind === 'hero')!; g.push('strike', { u: w.id, at: [a.id] }); }); if (attacks(x)[0] === 'Bite>A' && x.u('A').hp < 200) return x; } throw new Error('no seed bites'); };
+    const wet = bite(['WWW~~~~.....', 'WWW~A~~.....', 'WWW~~~~.....']);
+    expect(at(wet, 'A')[0]).toBe(3);
     expect(has(wet, 'A', 'immobilized')).toBe(true);
     wet.free().round();
     expect(has(wet, 'A', 'immobilized')).toBe(true);
@@ -575,8 +577,8 @@ describe('Vossegar of the Flooded Cathedral (10514)', () => {
     const ap = wet.u('A').ap;
     wet.act(`ability:${VOSSEGAR}.drowning-coils#on.0.do.1.then.1.rule#act.escape`);
     expect([has(wet, 'A', 'immobilized'), ap - wet.u('A').ap]).toEqual([false, 1]);
-    const dry = seek((seed) => field(['WWW.........', 'WWW...A.....', 'WWW.........'], VOSSEGAR, {}, { seed }), (x) => !steps(x).length && x.u('A').hp < 200 && attacks(x)[0] === 'Bite>A');
-    expect([at(dry, 'A')[0] < 6, has(dry, 'A', 'immobilized')]).toEqual([true, false]);
+    const dry = bite(['WWW.........', 'WWW.A.......', 'WWW.........']);
+    expect([at(dry, 'A')[0] < 4, has(dry, 'A', 'immobilized')]).toEqual([true, false]);
   });
   it('mon.vossegar-of-the-flooded-cathedral.immune (10536) acid, mon.vossegar-of-the-flooded-cathedral.resistant (10537), mon.vossegar-of-the-flooded-cathedral.fly (10532), mon.vossegar-of-the-flooded-cathedral.swim (10533), mon.vossegar-of-the-flooded-cathedral.amphibious (10534), and mon.vossegar-of-the-flooded-cathedral.frightful-presence (10538)', () => {
     const t = field(['WWW.....A', 'WWW......', 'WWW......'], VOSSEGAR);

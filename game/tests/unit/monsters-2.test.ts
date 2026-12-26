@@ -126,12 +126,12 @@ describe('Bandit Captain', () => {
     const t = field(['A.........W.', '............', '.........B..', '............', '...D........'], { W: CAPTAIN, B: BANDIT, D: BANDIT }).dice(gate(4), [6, 4, 'Shortbow'], [10, 5, 'Heavy Crossbow']).start('W');
     expect(t.last.filter((e) => e.t === 'attack').map((e) => t.u(e.u as number).name)).toEqual(['B', 'W']);
   });
-  it('mon.bandit-captain.press-the-advantage (8033): not on a 3, not a Goblin, and not a Resting Bandit (R-08)', () => {
+  it('mon.bandit-captain.press-the-advantage (8033): not on a 3, and not a Goblin; a Resting Bandit is moved and stays Resting (R-08)', () => {
     // Where the step has no legal Bandit, its d6 is never rolled.
     const go = (b: string | Who, ...g: Roll[]) => attacks(field(['A.........W', '...........', '......B....'], { W: CAPTAIN, B: b }).dice(...g, [10, 5, 'Heavy Crossbow']).start('W'));
     expect(go(BANDIT, gate(3))).toEqual(['Heavy Crossbow>A']);
     expect(go(GOBLIN)).toEqual(['Heavy Crossbow>A']);
-    expect(go({ m: BANDIT, group: 2, asleep: true })).toEqual(['Heavy Crossbow>A']);
+    expect(go({ m: BANDIT, group: 2, asleep: true }, gate(3))).toEqual(['Heavy Crossbow>A']);
   });
   it('mon.bandit-captain.longsword (8036): 1d10 + 4 slashing', () => {
     const t = field(['AW'], { W: CAPTAIN }).dice([10, 5, 'Longsword']).start('W');
@@ -283,10 +283,10 @@ describe('Dryad Grovewarden', () => {
     t.round();
     expect(difficult(t, 0)).toBe(false);
   });
-  it('mon.dryad-grovewarden.binding-roots (8135): a passed Check still roots the ground, and beyond 10" or Engaged it is not used', () => {
+  it('mon.dryad-grovewarden.binding-roots (8135): a passed Check changes nothing, the ground neither (D-667), and beyond 10" or Engaged it is not used', () => {
     const t = field(['A.....W'], { W: DRYAD }).dice(gate(4), [20, 19, '']).start('W');
     expect(has(t, 'A', 'immobilized')).toBe(false);
-    expect(difficult(t, 0)).toBe(true);
+    expect(difficult(t, 0)).toBe(false);
     const far = field(['A..........W'], { W: DRYAD }).start('W');
     expect(difficult(far, 0)).toBe(false);
     const near = field(['AW'], { W: DRYAD }).dice([6, 1, 'AI Step 2'], [10, 2, 'Entangling Staff'], [20, 15, '']).start('W');

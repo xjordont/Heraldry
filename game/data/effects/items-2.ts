@@ -33,7 +33,7 @@ export default {
       ] }],
     }),
     'itm.serpents-fangs': rule({ on: [{ at: 'attackDamaged', if: 'tgt.living', do: [{ op: 'cond', to: 'tgt', c: 'poisoned', d: 6 }] }] }),
-    'itm.stormcaller-composite-bow': rule({ mods: [{ q: 'ignoreCover' }, { q: 'ignoreCover', v: 'through' }, { q: 'ignoreCover', v: 'dark' }, { q: 'sightFree' }, { q: 'noWeather', type: 'aim', if: "fn('items-2.shooting')" }] }),
+    'itm.stormcaller-composite-bow': rule({ mods: [{ q: 'ignoreCover' }, { q: 'ignoreCover', v: 'through' }, { q: 'sightFree' }, { q: 'noWeather', type: 'aim', if: "fn('items-2.shooting')" }] }),
     'itm.soulstealer-scythe': rule({ on: [thp(5, 'self.hp > 0')] }),
     'itm.meteor-flail': rule({ on: [onCrit({ op: 'damage', to: 'enemies(sq:tgt, 1, !same(it, tgt))', roll: '1d6', type: 'fire', sep: false })] }),
     'itm.blink-dagger': rule({ on: [{ at: 'attackDone', if: 'atk.thrown', do: [{ op: 'teleport', who: 'self', d: 99, near: ['sq:tgt', 'adj'], may: true }] }] }),

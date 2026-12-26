@@ -201,13 +201,13 @@ describe('audit: Thought-Eater', () => {
     const t = field(['T...........A'], { T: MIND }).free().start('T');
     expect([checks(t), at(t, 'T'), attacks(t)]).toEqual([1, [0, 0], []]);
   });
-  it('audit mon.thought-eater.dominate (8977): a Knocked Out Hero beside it is not Engaged with it (1475), and is the nearest', () => {
+  it('audit mon.thought-eater.dominate (8977): a Knocked Out Hero beside it is passed over, and the nearest who stands is the target (D-690)', () => {
     const t = field(['TA....B'], { T: MIND }, { A: down }).dice([6, 1, S1], [20, 2, 'SPI']).start('T');
-    expect([t.u('A').rules.length, t.u('B').rules.length, attacks(t)]).toEqual([1, 0, []]);
+    expect([t.u('A').rules.length, t.u('B').rules.length, attacks(t)]).toEqual([0, 1, []]);
   });
-  it('audit mon.thought-eater.dominate (8977): an ally out of reach is approached and not attacked, only one activation is lost, and no AP is spent', () => {
+  it('audit mon.thought-eater.dominate (8977, R-185): an ally out of reach is approached for the 1 AP of a Move and not attacked, the other AP stays, and only one activation is lost', () => {
     const t = field(['T....A..........B'], { T: MIND }, { A: { ap: 3 } }).dice([6, 1, S1], [20, 2, 'SPI']).start('T').free().start('A');
-    expect([at(t, 'A'), attacks(t), t.u('A').ap, t.ask?.title]).toEqual([[10, 0], [], 3, 'idle']);
+    expect([at(t, 'A'), attacks(t), t.u('A').ap, t.ask?.title]).toEqual([[10, 0], [], 2, 'idle']);
     t.round().start('A');
     expect(t.no('move', [11, 0])).toBe(null);
     expect(t.u('A').rules.length).toBe(0);
@@ -360,9 +360,9 @@ describe('closer: the three corrections of the auditor', () => {
     expect(t.last.filter((e) => e.t === 'damage.roll').flatMap((e) => (e.dice as { k: string }[]).map((d) => d.k))).toEqual(['base', 'base']);
   });
 
-  it('closer mon.thought-eater.dominate (8977): beside a standing Hero and a Knocked Out one, the Knocked Out one is the target, and a pass changes nothing', () => {
-    const t = field(['TA...', 'B....'], { T: MIND }, { A: down }).dice([6, 1, S1], [20, 20, 'SPI']).start('T');
-    expect([t.u('A').rules.length, t.u('B').rules.length, checks(t), attacks(t), lost(t, 'B')]).toEqual([0, 0, 1, [], 0]);
+  it('closer mon.thought-eater.dominate (8977): beside a standing Hero and a Knocked Out one, nobody is left as a target (D-690)', () => {
+    const t = field(['TA...', 'B....'], { T: MIND }, { A: down }).free().start('T');
+    expect([t.u('A').rules.length, t.u('B').rules.length]).toEqual([0, 0]);
   });
   it('closer mon.thought-eater.dominate (8977): a Knocked Out Hero beyond 12", or one it cannot see, is passed over', () => {
     const t = field([`TB${'.'.repeat(11)}A`], { T: MIND }, { A: down }).free().start('T');
@@ -372,7 +372,9 @@ describe('closer: the three corrections of the auditor', () => {
     expect(w.u('A').rules.length).toBe(0);
   });
   it('closer mon.thought-eater.dominate (8977): a Knocked Out Hero cannot activate (1938), so the next activation is the one after they are healed', () => {
-    const t = field(['TA...B'], { T: MIND }, { A: { ...down, ap: 3 } }).dice([6, 1, S1], [20, 2, 'SPI']).start('T').end().free();
+    const t = field(['T.A..B'], { T: MIND }, { A: { ap: 3 } }).dice([6, 1, S1], [20, 2, 'SPI']).start('T').end().free();
+    // Whoever lay there already would be no target (D-690): they fall only now.
+    t.set((s) => { const u = s.units[t.id('A')]; u.hp = 0; u.cond = [{ c: 'knockedOut', by: -1, src: '' } as never]; });
     t.round().round();
     expect(t.u('A').rules.length).toBe(1);
     t.set((s) => { const u = s.units[t.id('A')]; u.hp = 30; u.cond = []; });

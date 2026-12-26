@@ -1,6 +1,6 @@
 // The battle screen. The map is the page, and everything else stands in its margins.
 import { computed, signal, useComputed } from '@preact/signals';
-import { lastOut } from '../game/tasks.ts';
+import { isFinale, lastOut } from '../game/tasks.ts';
 import { peril } from '../game/ways.ts';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
@@ -626,9 +626,9 @@ function Report({ t }: { t: Table }) {
     <>
       <p class="lede">{agree(o.why.replace(/[.]?$/, '.'))}</p>
       {r?.lines.slice(r.lines[0].replace(/[.]$/, '') === o.why.replace(/[.]$/, '') ? 1 : 0).map((l) => <p key={l}><Rich text={l} /></p>)}
-      {r?.coins.length ? <><Label>Coins</Label><table class="tally"><tbody>{r.coins.map((c) => <tr key={c.why}><td>{c.why}</td><td><Coins n={c.n} /></td></tr>)}<tr class="sum-row"><td>Total</td><td><Coins n={r.coins.reduce((n, c) => n + c.n, 0)} /></td></tr></tbody></table></> : null}
+      {r?.coins.length ? <><Label>{r.coins.some((c) => c.item) ? 'Coins and items' : 'Coins'}</Label><table class="tally"><tbody>{r.coins.map((c) => <tr key={c.why}><td>{c.why}</td><td><Coins n={c.n} /></td></tr>)}<tr class="sum-row"><td>Total</td><td><Coins n={r.coins.reduce((n, c) => n + c.n, 0)} /></td></tr></tbody></table></> : null}
       {r?.rival && <><Label>The rivals</Label>{r.rival.split(/ Their \d+c: /)[0].split(/(?<=[.])\s+/).map((x) => <p key={x}><Rich text={x} /></p>)}</>}
-      {r?.theirs?.length ? <><Label>Their coins</Label><table class="tally"><tbody>{r.theirs.map((c) => <tr key={c.why}><td>{c.why}</td><td><Coins n={c.n} /></td></tr>)}<tr class="sum-row"><td>Total</td><td><Coins n={r.theirs.reduce((n, c) => n + c.n, 0)} /></td></tr></tbody></table></> : null}
+      {r?.theirs?.length ? <><Label>{r.theirs.some((c) => c.item) ? 'Their Coins and items' : 'Their Coins'}</Label><table class="tally"><tbody>{r.theirs.map((c) => <tr key={c.why}><td>{c.why}</td><td><Coins n={c.n} /></td></tr>)}<tr class="sum-row"><td>Total</td><td><Coins n={r.theirs.reduce((n, c) => n + c.n, 0)} /></td></tr></tbody></table></> : null}
       {r?.whys?.length ? <Whys l={r.whys} /> : null}
       {b?.plan.from === 'learn' && <><Label>After your first game</Label>{(textOf(entry('rule.a-12')?.e) ?? '').split('\n\n').slice(-2).map((x) => <p key={x}><Rich text={x} /></p>)}<p><Rich text={LATER} /></p>{db.value && <ul class="arms">{later(db.value).map((x) => <li key={x.name}><b>{x.name}</b>: <Rich text={x.text} /></li>)}</ul>}<p>{REACTS()}</p></>}
       {store.value && <Btn kind="plain" small onClick={() => void exportSave([t.s.id], m)}>{next ? 'Export this campaign' : 'Export this battle'}</Btn>}
@@ -728,7 +728,7 @@ function Menu({ t }: { t: Table }) {
         {teaching.value && row('Stop the lessons', 'This Menu turns them on again', () => { close(); hush(); })}{quiet.value && row('Show the lessons', 'From where they stopped', () => { close(); resume(); })}
         {row('Codex', 'The whole rulebook', () => { close(); go('codex'); })}
         {row('Settings', 'Pace, text, and orders', () => { close(); go('settings'); })}
-        {l?.withdraw && row('Withdraw', 'Leave with what you have', () => { sheet.value = 'withdraw'; }, l.withdraw.no)}
+        {l?.withdraw && row('Withdraw', isFinale(t.s.brief.value.ent ?? '') ? 'It loses the campaign' : 'Leave with what you have', () => { sheet.value = 'withdraw'; }, l.withdraw.no)}
         {l && row('Concede', 'Give up this battle', () => { sheet.value = 'concede'; })}
         {row('Title screen', 'The game is kept', () => { close(); home(); })}
       </ol>

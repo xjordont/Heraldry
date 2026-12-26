@@ -28,7 +28,7 @@ const specs: Record<string, Printed> = {
     target: square(18, 4), crit: 'damage',
     do: [{ op: 'zone', at: 'area', until: 'roundEnd', name: 'Spike Growth', v: { spi: 'SPI', die: "n('critDie')" }, rule: { name: 'Spike Growth', on: [{ at: 'enters', who: 'enemy', do: spikes }, { at: 'actStart', who: 'enemy', do: spikes }] } }],
   },
-  // R-10, R-214: Blocking Terrain, and only those who come beside it touch it.
+  // R-10: Blocking Terrain. Those beside it when it is made touch it, and so does whoever comes beside it.
   [`${P}wall-of-vines`]: {
     target: [{ t: 'area', shape: { wall: 6 }, range: 18, empty: true }], crit: 'damage',
     do: [{ op: 'zone', at: 'area', terrain: { type: 3 }, rim: true, until: 'roundEnd', name: 'Wall of Vines', v: { spi: 'SPI', die: "n('critDie')" }, rule: { name: 'Wall of Vines', on: [{ at: 'enters', who: 'enemy', once: 'adventure', do: [{ op: 'custom', fn: 'druidic2.zoneDie' }, { op: 'damage', to: 'self', roll: "(1 + n('die'))d6 + v('spi')", type: 'slashing' }] }] } }],
@@ -61,10 +61,10 @@ const specs: Record<string, Printed> = {
   [`${P}summon-dire-wolf`]: summon('mon.summon.dire-wolf', 6),
   [`${P}summon-great-hawk`]: summon('mon.summon.great-hawk', 12),
   [`${P}summon-thornwight`]: summon('mon.summon.thornwight', 6),
-  // R-12: an enemy of the caster whom the Monster may attack too. With none, nobody has a value, and the normal priorities apply.
+  // R-12: the nearest visible enemy of that Group within 12" of any of them. With none, nobody has a value, and the normal priorities apply.
   [`${P}monster-lure`]: {
-    target: [{ t: 'unit', who: 'monster', range: 12, if: "fn('druidNeutral', tgt)", label: 'A neutral Monster Group. It is lured only toward enemies of yours that it may also attack, or uses its normal AI' }],
-    do: [give(GROUP, { name: 'Monster Lure', mods: [{ q: 'priority', v: 12, if: "enemy(tgt, own) && count('monsters', tgt, 12, it.group == self.group) > 0" }] })],
+    target: [{ t: 'unit', who: 'monster', range: 12, if: "fn('druidNeutral', tgt)", label: 'A neutral Monster Group. It goes for the nearest enemy that it sees within 12", whoever that is, before every other Target Priority' }],
+    do: [give(GROUP, { name: 'Monster Lure', mods: [{ q: 'priority', v: 12, if: "count('monsters', tgt, 12, it.group == self.group) > 0" }] })],
   },
   // R-215: only damage from now on ends it, and ends it for the whole Group, also when it kills the one who took it (so nothing is measured from them).
   [`${P}beast-pacification`]: {

@@ -184,7 +184,7 @@ describe('audit: the leeches, the tar, and the wolves once more', () => {
     expect(paid(t, LEECH)).toBe(12);
   });
   const near = (t: Scene): number => { const g = grid(t.s), q = t.obj('den').sq; return Array.from(g.type.keys()).find((c) => !g.type[c] && t.gap(c, q) >= 5 && t.gap(c, q) <= 6)!; };
-  const come = (t: Scene): Scene => t.run((g) => { g.push('place', { u: t.id('A1'), sq: near(t), k: 'teleport' }); });
+  const come = (t: Scene): Scene => t.stepIn('A1', near(t)); // R-207 (owner): an own Shift, for a teleport moves nobody within a distance
   const wolves = (t: Scene) => t.s.units.filter((u) => /tundra-wolf|blackfire/.test(u.key ?? '') && u.at === 'in');
   it(`${PACK} (11639, 11037, 14812): the pack is one reinforcement event, so as the second of a Monster Phase it comes whole`, () => {
     const t = go(PACK, { lvl: 5 }).set((s) => { s.phase = 'monster'; s.scen.$sent = { r: s.round, n: 1 } as never; });

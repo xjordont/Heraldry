@@ -177,7 +177,7 @@ export function Muster() {
         </dl>
         {core && <details class="scn"><summary>Weather, setup, and more</summary><dl class="items">{more}</dl></details>}
         <Label>The terms</Label>
-        <Facts l={f.filter((x: Fact) => x.k !== 'tie')} />
+        <Facts l={f} />
         {wrong.value && <p class="said" role="alert">{wrong.value}</p>}
       </Page>
       <footer class="page-foot"><Btn kind="main" onClick={() => void fight()}>{busy.value ? 'Setting the table' : 'Begin'}</Btn></footer>

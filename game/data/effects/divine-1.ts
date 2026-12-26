@@ -103,7 +103,7 @@ export default {
       target: [one(12, 'ally')],
       do: [give('t0', 'Warding Sigil', { mods: [{ q: 'reduce', v: "1d6 + v('s')", once: 'next' } as Mod] }, { s: 'SPI' })],
     },
-    // As Spell Lance: no Cover counts, but that of Darkness stays (R-219).
+    // As Spell Lance: no Cover counts, not even that of Darkness (R-219).
     'pow.divine.dawnbolt': { target: [one(24)], mods: [{ q: 'ignoreCover' }], do: [holy('1d8 + SPI')] },
     'pow.divine.mercy': { target: [one(12, 'ally')], do: [{ op: 'uncond', to: 't0', c: 'prone' }, { op: 'shift', who: 't0', d: 2, clear: true, may: true }] },
     'pow.divine.vow-of-focus': {

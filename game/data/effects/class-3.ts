@@ -89,8 +89,8 @@ export default {
       on: [{ at: 'attackDamaged', once: 'source', if: 'atk.weapon && atk.ranged && enemy(self, tgt)', do: [{ op: 'shift', who: 'self', d: 2, may: true }] }],
     },
     'tal.ranger.trailblazer': {
-      // Cost alone: the DEX Check for Slippery Terrain stays (R-74).
-      mods: [{ q: 'ignoreTerrain', v: 'natural weather' }],
+      // The cost, and the DEX Check of Slippery Terrain that is the ground's own or the weather's (R-74).
+      mods: [{ q: 'ignoreTerrain', v: 'natural weather slippery-natural slippery-weather' }],
       // 2" takes in the diagonal neighbours, at 1.5", and `adj` leaves out everybody else.
       // Only "during each of their activations": movement granted in that of somebody else pays in full.
       aura: [{ r: 2, who: 'ally', if: 'self.acting', mods: [{ q: 'waive', v: 1, type: 'natural act', if: 'adj(self, own)' }] }],
@@ -191,7 +191,7 @@ export default {
       }],
     },
     'tal.cleric.miracle-worker': {
-      mods: [{ q: 'costAp', v: -1, min: 1, once: 'act', if: "e('kind') == 'power' && e('trad') == 'divine' && (e('heals') || e('cures'))" }],
+      mods: [{ q: 'costAp', v: -1, min: 1, once: 'act', if: "self.acting && e('kind') == 'power' && e('trad') == 'divine' && (e('heals') || e('cures'))" }],
     },
     'tal.cleric.final-benediction': {
       reacts: [{
@@ -206,7 +206,7 @@ export default {
     'tal.cleric.sacred-champion': {
       // A Total Miss never comes to this moment.
       on: [{
-        at: 'attackRolled', once: 'act', may: 'Sacred Champion', if: 'atk.melee && atk.weapon',
+        at: 'attackRolled', once: 'act', may: 'Sacred Champion', if: 'self.acting && atk.melee && atk.weapon',
         do: [
           // Wrath of Faith, for each whose first holy damage comes only now.
           wrath('targets', `has(self, 'tal.cleric.wrath-of-faith') && !has(tgt, '${GRACED}', self)`),

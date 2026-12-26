@@ -259,11 +259,11 @@ describe('Assassin', () => {
     expect(t.u('B').hp).toBe(28 - 5 - 11);
   });
   const JUMP = `ability:${S}shadow-jump#act.jump`;
-  it("tal.assassin.shadow-jump (2883): your own next Move near an enemy who sees you ends Hidden (R-72)", () => {
+  it("tal.assassin.shadow-jump (2883): beside an enemy who sees you it ends Hidden once it has resolved, and away from all of them it does not (R-72)", () => {
     const t = put(['A......c.B', '..........'], { A: pc([`${S}shadow-jump`], { hidden: true }), B: foe() }).start('A').act(JUMP, [7, 0]);
-    expect([at(t, 'A'), cond(t, 'A', 'hidden')]).toEqual([[7, 0], true]);
-    t.move(7, 1);
-    expect(cond(t, 'A', 'hidden')).toBe(false);
+    expect([at(t, 'A'), cond(t, 'A', 'hidden')]).toEqual([[7, 0], false]);
+    const u = put(['A..c.......B', '............'], { A: pc([`${S}shadow-jump`], { hidden: true }), B: foe() }).start('A').act(JUMP, [3, 0]);
+    expect([at(u, 'A'), cond(u, 'A', 'hidden')]).toEqual([[3, 0], true]);
   });
   it('tal.assassin.shadow-jump (2883): exactly 8" and once in each activation', () => {
     const t = put(['A.......c....', 'c............', '............B'], { A: pc([`${S}shadow-jump`], { hidden: true }), B: foe() }).start('A');

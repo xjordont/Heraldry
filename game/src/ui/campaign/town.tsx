@@ -58,9 +58,11 @@ function Unsaved({ c, saved, then }: { c: Campaign; saved: string[]; /** After t
   if (!c.ask || c.ask.options.find((o) => o.id === x.id)?.no) return null;
   return <>{c.parties[0].dead.filter((d) => !d.m.raised && !saved.includes(`${x.id}|${d.m.hero.id}`)).map((d) => { const price = lifePrice(c, 0, d.m.hero), other = c.parties[0].dead.find((y) => saved.includes(`${x.id}|${y.m.hero.id}`))?.m.hero.name, late = !!then && !!other && !/Even if/.test(short(c, d.m.hero.name, price)) && /Even if/.test(short(then, d.m.hero.name, price)); return late ? <p key={d.m.hero.id} class="why"><Money t={`The party can pay for one life only, and this round pays for ${other}. To bring back ${d.m.hero.name} for ${price}c instead, strike out the line of ${other}.`} /></p> : <Raise key={d.m.hero.id} c={then ?? c} name={d.m.hero.name} price={price} />; })}</>;
 }
+/** Nobody signs on without the player, so the round says it, and shows the way. */
+const Recruit = ({ u }: { u: Usual }) => (/sign on a recruit/.test(u.why) ? <Btn small onClick={() => to('go/do/town.recruit-hero')}>Recruit a Hero</Btn> : null);
 function Usually({ p, c }: { p: Plan; c: Campaign }) {
   const l = [...p.seen].sort((a, b) => Number(a.key === 'gear') - Number(b.key === 'gear')), t = c.parties[0].town!, on = l.filter((x) => !p.off.includes(x.key));
-  if (p.u && !l.length) return <><Unsaved c={c} saved={[]} /><p class="quiet">{p.u.why}</p></>;
+  if (p.u && !l.length) return <><Unsaved c={c} saved={[]} /><p class="quiet"><Money t={p.u.why} /></p><Recruit u={p.u} /></>;
   return (
     <div class={cx('usual', !p.u && 'thinking')} aria-busy={!p.u}>
       {!l.length && <p class="quiet" role="status">Looking over the party.</p>}
@@ -72,6 +74,7 @@ function Usually({ p, c }: { p: Plan; c: Campaign }) {
         </li>); })}</ul>
       {p.u && <Unsaved c={c} saved={on.map((x) => x.key)} then={p.u.then} />}
       {p.u && on.length > 0 && <p class="quiet">Afterwards the Treasury holds <Money t={`${p.u.coins}c`} />, and {p.u.tap ? `${p.u.tap} of ${t.tap}` : 'no'} TAP {p.u.tap === 1 ? 'is' : 'are'} left.</p>}
+      {p.u && on.length > 0 && /still (?:bring back|sign on)/.test(p.u.why) && <><p class="why"><Money t={p.u.why} /></p><Recruit u={p.u} /></>}
     </div>
   );
 }

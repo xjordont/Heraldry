@@ -25,7 +25,7 @@ export default {
 
     /* ------------------------------------------------------- Fire Elemental */
     'mon.fire-elemental.multi-attack': plain,
-    'mon.fire-elemental.fire-form': { on: [{ at: 'damaged', after: true, once: 'source', if: 'atk.attack && atk.melee', do: [{ op: 'damage', to: 'by', roll: '1d6', type: 'fire' }] }] },
+    'mon.fire-elemental.fire-form': { on: [{ at: 'damaged', after: true, once: 'source', if: 'atk.attack && atk.melee && self.hp > 0', do: [{ op: 'damage', to: 'by', roll: '1d6', type: 'fire' }] }] },
 
     /* ------------------------------------------------------- Giant Skeleton */
     'mon.giant-skeleton.multi-attack': plain,
@@ -63,7 +63,7 @@ export default {
 
     /* -------------------------------------------------------- Tomb Guardian */
     // t1: the nearest objective marker that can be reached. t2: an allied Undead who is as near or nearer, or the nearest one if there is no marker. t3: the nearest visible enemy, if
-    // there is neither. t0 is there only so that each of them may be missing. Whatever is there must be reached by a legal route, or else the step is invalid (7681). Between a
+    // there is neither. t0 is there only so that each of them may be missing. Only what they can reach in this activation counts (D-706). Between a
     // marker and an Undead equally near, Random Determination settles it (7653), and $to keeps the result: 1 for the marker.
     'mon.tomb-guardian.hold-the-seal': {
       acts: [{
@@ -71,7 +71,7 @@ export default {
         target: [
           { t: 'self' },
           { t: 'object', range: 6, los: false, upTo: true, if: "($okind == 'objective' || o('primary') != 0 || o('sec') != 0) && fn('sealReached', self, n('obj'))" },
-          { t: 'unit', who: 'ally', range: 6, los: false, upTo: true, if: "tgt.undead && route(self, tgt) && fn('sealFirst', self, tgt) < 1" },
+          { t: 'unit', who: 'ally', range: 6, los: false, upTo: true, if: "tgt.undead && fn('sealMet', self, tgt) && fn('sealFirst', self, tgt) < 1" },
           { t: 'unit', who: 'enemy', upTo: true, if: "at(t2) < 0 && fn('sealFirst', self, -1) < 0" },
         ],
         do: [

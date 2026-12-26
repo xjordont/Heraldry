@@ -14,7 +14,7 @@ export default {
   batch: 'universal-1',
   source: '7721-7748',
   rules: {
-    'sa.acid-blood': { on: [{ at: 'damaged', after: true, if: "atk.attack && atk.weapon && atk.melee && e('was') > self.hp", do: [{ op: 'damage', to: 'by', roll: "(v('n'))d(v('x'))", type: 'acid' }] }] },
+    'sa.acid-blood': { on: [{ at: 'damaged', after: true, if: "atk.attack && atk.weapon && atk.melee && e('was') > self.hp && self.hp > 0", do: [{ op: 'damage', to: 'by', roll: "(v('n'))d(v('x'))", type: 'acid' }] }] },
     'sa.acid-spit': plain,
     'sa.amphibious': { mods: [{ q: 'ignoreTerrain', v: 'water shallow' }] },
     'sa.aura': plain,

@@ -311,8 +311,8 @@ export default {
     // 14005.
     [PLATES]: {
       name: 'Pressure Plate', tags: ['trap'],
-      // R-325: any movement, forced movement across its reach included, and the arrival of a teleport (1355), like a Dust Hazard.
-      on: [{ at: 'enters', who: 'any', within: 1, inside: true, if: "self.hero && !o('spent')", do: [
+      // R-207 and D-979 (owner): only a Hero's own Move or Shift, flight included; a Push or a teleport does not count.
+      on: [{ at: 'enters', who: 'any', within: 1, inside: true, if: "self.hero && !o('spent') && strides()", do: [
         { op: 'object', how: 'set', x: { spent: 1 } },
         { op: 'check', who: 'self', ab: 'DEX', fail: [{ op: 'table', die: 4, rows: [
           [1, 1, [{ op: 'damage', to: 'self', roll: '1d6', type: 'piercing' }]],

@@ -64,8 +64,8 @@ export default {
     [`${P3}raptor-venom`]: after([venom('2d6')], { op: 'later', do: [{ op: 'shift', who: 'self', d: 3, may: true }] }),
     // The user chooses which. Conditions, items, Summons, and permanent changes are no ongoing effects of these kinds.
     [`${P3}hexblood-distillate`]: after([venom('2d6')], { op: 'dispel', of: 'power potion scroll ability', to: 'tgt', bonus: true }),
-    // R-103: nobody ends movement on a climb, so there is nothing to drop from.
-    [`${P3}leviathan-ink`]: after([venom('2d6')], { op: 'cond', to: 'tgt', c: 'immobilized', until: 'roundEnd' }, { op: 'cond', to: 'tgt', c: 'prone' }),
+    // R-103: whoever clings to a wall (R-168) falls from it.
+    [`${P3}leviathan-ink`]: after([venom('2d6')], { op: 'cond', to: 'tgt', c: 'immobilized', until: 'roundEnd' }, { op: 'custom', fn: 'poison2.unhand' }, { op: 'cond', to: 'tgt', c: 'prone' }),
     [`${P3}black-gale-toxin`]: after([venom('2d6')], { op: 'slide', to: 'tgt', d: 3, upTo: true }),
     [`${P3}cinder-asp-venom`]: after([venom('4d6', 'fire')], { op: 'cond', to: 'tgt', c: 'burning', until: 'roundEnd' }),
     [`${P3}hollowheart-oil`]: until(venom('2d6'), 'Hollowheart Oil', { q: 'noGain', v: 'ap' }, { q: 'noUse', v: 'free' }, { q: 'noMove', if: "e('granted') || e('ability')" }, { q: 'noTeleport' }),

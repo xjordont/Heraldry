@@ -348,9 +348,9 @@ describe('closer: Wall of Ice (9316)', () => {
   it('wall-of-ice, closer: one who stands and one Knocked Out in the west outweigh the nearer Primary Target in the east', () => {
     expect(sides(arena, { C: KO })).toEqual(['west']);
   });
-  it('wall-of-ice, closer: whoever is dead (1815) or Hidden from them does not count, so the Primary Target settles it', () => {
+  it('wall-of-ice, closer: whoever is dead (1815) does not count, so the Primary Target settles it, but one who is Hidden does (D-700)', () => {
     expect(sides(arena, {}, (t) => { t.set((s) => { s.units[t.id('C')].at = 'dead'; s.units[t.id('C')].hp = 0; }); })).toEqual(['east']);
-    expect(sides(arena, { C: { cond: { hidden: true } } })).toEqual(['east']);
+    expect(sides(arena, { C: { cond: { hidden: true } } })).toEqual(['west']);
   });
   it('wall-of-ice, closer: a Knocked Out enemy beside them engages nobody (1475), and the wall never lies on that body', () => {
     let n = 0;

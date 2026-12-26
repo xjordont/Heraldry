@@ -1,0 +1,56 @@
+{
+  "gate": "G8",
+  "when": "2026-12-26",
+  "source": "several sources: ae5d17472d828085, and the present one",
+  "results": {
+    "screens": {
+      "pass": true,
+      "detail": "tests/e2e/accessibility.ts part screens at 360x640, 390x844, 1180x820, and 1440x900 (964 checks each), 820x1180 before; rooms 1,818 checks at two sizes; tabs 4,423; and the critic's walk at 390x844, 820x1180, and 1440x900 found no broken art or layout.",
+      "at": "ae5d17472d828085"
+    },
+    "tutorial": {
+      "pass": false,
+      "detail": "tests/e2e/learn.ts: 8 of 244 checks fail on the build of 21:29 UTC.",
+      "at": "ae5d17472d828085"
+    },
+    "accessibility": {
+      "pass": true,
+      "detail": "tests/e2e/accessibility.ts, all parts pass: heroes 6, large 36, states 20, sheets 7, battle 2,129 at 390x844 and 1,536 at 1440x900, tabs 4,423, rooms, and screens; largest text at 150%.",
+      "at": "ae5d17472d828085"
+    },
+    "codex": {
+      "pass": true,
+      "detail": "tools/codexcheck.ts: every section and table of the manuscript renders; the Codex critic passed at their sixth look.",
+      "at": "ae5d17472d828085"
+    }
+  },
+  "verdicts": [
+    {
+      "by": "Newcomer",
+      "verdict": "pass",
+      "open": [],
+      "at": "ae5d17472d828085"
+    },
+    {
+      "by": "Accessibility reviewer",
+      "verdict": "pass",
+      "open": [],
+      "at": "ae5d17472d828085"
+    },
+    {
+      "by": "Critic",
+      "verdict": "pass",
+      "open": [
+        {
+          "severity": "minor",
+          "text": "A report can count a defeated Monster that paid no Coins in one sentence and not in the other."
+        },
+        {
+          "severity": "minor",
+          "text": "The margin in a report can include Coins that the scenario does not compare."
+        }
+      ],
+      "at": "198c663c4a946c44"
+    }
+  ]
+}

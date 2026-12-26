@@ -141,14 +141,14 @@ describe('audit of psychic-2', () => {
     act(t.dice(PASS, [8, 1], [8, 1], [8, 1]), 'psychic-lance', 'A');
     expect([dmg(t, 'A'), t.u('A').ap]).toEqual([5, 2]);
   });
-  it('pow.psychic.counterthrust (7372): a Shift that ends within 1" sets it off, and a Push does not (R-213)', () => {
+  it('pow.psychic.counterthrust (7372): a Shift that ends within 1" sets it off, and a Push that ends there too (D-619)', () => {
     const t = put(['A.B...'], { A: mage(['counterthrust'], { ap: 2 }), B: foe() }).start('B');
     t.say('counterthrust').dice(PASS, [6, 1], [6, 1]).shift(1, 0);
     expect([dmg(t, 'B'), t.u('B').sq]).toEqual([4, t.sq(3, 0)]);
     const u = put(['A...BC'], { A: mage(['counterthrust'], { ap: 2 }), B: foe(), C: foe({ rules: [KIT] }) }).start('C');
-    u.say('counterthrust').dice();
+    u.say('counterthrust').dice(PASS, [6, 1], [6, 1]);
     use(u, 'shove', 'B');
-    expect([u.u('B').sq, dmg(u, 'B'), u.u('A').ap]).toEqual([u.sq(1, 0), 0, 2]);
+    expect([dmg(u, 'B'), u.u('A').ap < 2, u.u('B').sq > u.sq(1, 0)]).toEqual([4, true, true]);
   });
   it('pow.psychic.astral-anchor (7378): one who is Invisible already stays so, and cannot teleport by their own Power', () => {
     const t = put(['A...B.....'], { A: mage(['astral-anchor']), B: foe({ cond: { invisible: true } }) }).start('A');

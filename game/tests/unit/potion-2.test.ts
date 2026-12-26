@@ -54,9 +54,9 @@ describe('Tier 3 potions', () => {
     t.dice().round();
     expect(lost(t, 'B', 40)).toBe(8);
   });
-  it('pot.t3.elixir-of-health (4239): every negative condition goes, 2d6 HP, and only the user', () => {
+  it('pot.t3.elixir-of-health (4239): every negative condition goes, and 2d6 HP', () => {
     const t = drink([D('elixir-of-health')], {}, ['AB'], {}, { hp: 4, cond: { poisoned: true, slowed: true, bleeding: true } });
-    t.dice([6, 3], [6, 4]).act('item:0');
+    t.dice([6, 3], [6, 4]).act('item:0', 'A');
     expect([conds(t, 'A'), t.u('A').hp, t.left]).toEqual([[], 11, 0]);
   });
   it('pot.t3.oil-of-invisibility (4240): Invisible, attack damage with Advantage, and over after the first attack', () => {
@@ -129,10 +129,10 @@ describe('Tier 3 potions', () => {
     expect(see('A..cc.........B')).toBeTruthy();
     expect(see('A..#...B')).toBeTruthy();
   });
-  it('pot.t3.potion-of-courage (4246): cannot become Frightened, an old Fright stays (R-94), and +2 SPI this round', () => {
+  it('pot.t3.potion-of-courage (4246): cannot become Frightened, an old Fright ends (R-94, owner), and +2 SPI this round', () => {
     const t = drink([D('potion-of-courage')], {}, ['AB'], {}, { cond: { frightened: true } });
     t.act('item:0');
-    expect([conds(t, 'A'), mod(t, 'A', 'SPI')]).toEqual([['frightened'], 2]);
+    expect([conds(t, 'A'), mod(t, 'A', 'SPI')]).toEqual([[], 2]);
     const u = drink([D('potion-of-courage')], {}, ['AB']);
     u.act('item:0').run((g) => { addCond(g, g.s.units[u.id('A')], 'frightened', { by: 1, ent: 'test' }); });
     expect(conds(u, 'A')).toEqual([]);
@@ -229,7 +229,7 @@ describe('Tier 3 potions', () => {
     bolt(t, 'fireball', { at: [0, 0] });
     expect([lost(t, 'A'), rules(t, 'A'), t.left]).toEqual([13, 0, 0]);
   });
-  it('pot.t3.potion-of-shadow-teleportation (4254): from beside Cover to beside Cover within 18", in LOS', () => {
+  it('pot.t3.potion-of-shadow-teleportation (4254): from beside Cover to beside Cover within 18", seen or not (R-97)', () => {
     const open = drink([D('potion-of-shadow-teleportation')], {}, ['.A........c.B']);
     expect(open.no('item:0')).toBeTruthy();
     const offered = (row: string): { t: Table; at: number[] } => {
@@ -245,9 +245,9 @@ describe('Tier 3 potions', () => {
     const far = offered('cA....................cB');
     expect(far.at).not.toContain(far.t.sq(21, 0));
     const edge = offered('cA................c....B');
-    expect([edge.at.includes(edge.t.sq(17, 0)), edge.at.includes(edge.t.sq(19, 0))]).toEqual([true, false]);
+    expect([edge.at.includes(edge.t.sq(17, 0)), edge.at.includes(edge.t.sq(19, 0))]).toEqual([true, true]);
     const wall = offered('cA..#....c.......B');
-    expect(wall.at).not.toContain(wall.t.sq(8, 0));
+    expect(wall.at).toContain(wall.t.sq(8, 0));
   });
   it('pot.t3.potion-of-spider-climb (4255): a Climb costs no extra and needs no Check, this round', () => {
     const t = drink([D('potion-of-spider-climb')], {}, ['A2.....B']);
@@ -261,7 +261,7 @@ describe('Tier 3 potions', () => {
   });
   it('pot.t3.potion-of-superior-healing (4256): 3d6 HP to the user', () => {
     const t = drink([D('potion-of-superior-healing')], {}, ['AB'], {}, { hp: 2 });
-    t.dice([6, 4], [6, 5], [6, 6]).act('item:0');
+    t.dice([6, 4], [6, 5], [6, 6]).act('item:0', 'A');
     expect([t.u('A').hp, t.left]).toEqual([17, 0]);
   });
 });
@@ -421,13 +421,13 @@ describe('Tier 4 potions', () => {
     expect([took('wpn.longbow', 8, 1, false), took('wpn.longbow', 8, 1, true)]).toEqual([10, 3]);
     expect(took('wpn.longsword', 10, 0, true)).toBe(10);
   });
-  it('pot.t4.potion-of-protection-from-arrows (4274): a ranged Power at you is resisted, an area is not (R-99)', () => {
+  it('pot.t4.potion-of-protection-from-arrows (4274): a ranged Power at you is resisted, so is an area with a Range (R-99, owner)', () => {
     const t = drink([E('potion-of-protection-from-arrows')], { B: mage(['arcane-bolt', 'fireball']) }, ['A......B']);
     t.act('item:0').dice([20, 15], [12, 6]);
     bolt(t, 'arcane-bolt', 'A');
     expect(lost(t, 'A')).toBe(4);
     t.dice([20, 15], [6, 2], [6, 2], [6, 2]).act('power:pow.arcane.fireball', { at: [0, 0] } as never);
-    expect(lost(t, 'A')).toBe(12);
+    expect(lost(t, 'A')).toBe(8);
   });
   it('pot.t4.potion-of-protection-from-poison (4275): poison goes, and poison and necrotic do nothing this round', () => {
     const t = drink([E('potion-of-protection-from-poison')], {}, ['AB']);

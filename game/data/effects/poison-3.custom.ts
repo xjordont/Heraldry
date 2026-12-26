@@ -57,20 +57,6 @@ export default {
       }
       g.pop();
     },
-    /** The Injuries Roll has brought back a Hero who cannot be brought back this round: all that the result restored is undone. */
-    'poison3.down'(g: G, f) {
-      const c = f.v.c as Ctx, t = g.s.units[c.tgt];
-      if (t.at === 'in' && t.hp > 0) {
-        t.hp = 0;
-        if (t.x) delete t.x.surge;
-        for (const k of ['stunned', 'bleeding'] as const) if (t.cond.some((x) => x.c === k && x.ent?.startsWith('inj.'))) endCond(g, t, k, { why: C.name(c.ent ?? '') });
-        addCond(g, t, 'knockedOut', { by: c.self });
-        addCond(g, t, 'prone', { by: c.self });
-        touch(g.s);
-        g.emit('note', { k: 'noRise', u: t.id, why: C.name(c.ent ?? '') });
-      }
-      g.pop();
-    },
     /** Who has died of the blow gets no ongoing effect from the op `grant`, but must not be raised this round either (4434, 4440). */
     'poison3.bury'(g: G, f) {
       const c = f.v.c as Ctx, t = g.s.units[c.tgt];
@@ -79,6 +65,8 @@ export default {
     },
   },
   fns: {
+    /** Whether a combatant is dead, and not only Knocked Out. */
+    'poison3.dead': (c: ECtx, u: Uid) => c.s.units[u]?.at === 'dead',
     /** How many Summons, and effects marked as a form, there are to end. */
     'poison3.shapes': (c: ECtx) => effects(c, { of: 'summon form' }, [c.tgt], null).length,
   },

@@ -1,10 +1,11 @@
 // Typeset blocks of the manuscript, in the book's entry styles: section heads, flavour, labels, stat bars, ledgers, and Powers.
 import type { ComponentChildren } from 'preact';
 import type { CodexBlock, CodexItem } from '../data/gen.ts';
+import RULINGS from '../../data/owner-rulings.json' with { type: 'json' };
 import { artFor, artMeta } from './assets.ts';
 import { allItalic, headParts, inline, plain } from './inline.ts';
 import { Arms, Band, Brush, Coins, cx, Flourish, Label, Lozenge, Num, Picture, Rule, SectionHead, StatBar, Tag } from './kit.tsx';
-import type { Around } from './book.ts';
+import { codex, type Around } from './book.ts';
 import { figures, Figure } from './figures.tsx';
 import { leadAt, powerOf, profilesOf, rulesOf, termsOf, type Chapter } from './pages.ts';
 import { Own, Rich } from './rich.tsx';
@@ -75,6 +76,12 @@ export function Head({ b, ch, art = true }: { b: Extract<CodexBlock, { t: 'h' }>
   );
 }
 
+/** What the owner has settled since the book was printed, under the line that it belongs to. The game plays by it. */
+const settled = RULINGS as { id: string; n: number; text: string }[];
+const Settled = ({ from, to }: { from: number; to: number }) => {
+  const l = settled.filter((x) => x.n >= from && x.n < to);
+  return l.length ? <aside class="settled" aria-label="Rulings">{l.map((x) => <p key={x.id + x.text.slice(0, 9)}><b>Ruling.</b> {x.text}</p>)}</aside> : null;
+};
 export function Blocks({ list, ch, art = true, lead }: { list: CodexBlock[]; ch?: Chapter; art?: boolean; /** The first flavour paragraph opens the page. */ lead?: boolean }) {
   const out: ComponentChildren[] = [], terms = ch ? termsOf(list) : undefined, rules = ch ? rulesOf(list) : undefined, profiles = ch ? profilesOf(list) : undefined;
   /** The section or label above, by which a word with two meanings is read. */
@@ -103,6 +110,7 @@ export function Blocks({ list, ch, art = true, lead }: { list: CodexBlock[]; ch?
       else { const ids = rules?.get(b); out.push(<ul key={i}>{b.i.map((x, k) => <Item key={k} i={x} head={head} id={ids?.[k]?.id} />)}</ul>); }
     }
     // The book's diagrams and maps stand behind the block that they show.
+    if (ch) out.push(<Settled key={`r${i}`} from={b.n} to={list[i + 1]?.n ?? codex.value.find((x) => x.n > list[i].n)?.n ?? 1e9} />);
     if (ch) for (const f of figures.value.get(b.n) ?? []) out.push(<Figure key={f.id} f={f} />);
   }
   return <>{out}</>;

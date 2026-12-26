@@ -8,7 +8,7 @@ import { moved, touch } from '../engine/query.ts';
 import { area, G2, objCells, on } from '../engine/space.ts';
 import { TAG, type Obj, type Sq, type State, type Zone } from '../engine/types.ts';
 import { touchUsed } from '../engine/unit.ts';
-import type { Ctx } from '../engine/flow.ts';
+import { NOISE, type Ctx } from '../engine/flow.ts';
 import { addObj, lies } from './objects.ts';
 import { DEF } from './registry.ts';
 import { J } from './judge.ts';
@@ -35,6 +35,8 @@ function rubble(g: G, at: Sq): void {
   s.patches.push({ id: g.id(), cells: cs, name: 'Collapse', zone: z.id, addTags: TAG.dangerous });
   s.terrKey = terrKeyOf(s); moved(s); touch(s);
   g.emit('zone', { id: z.id, name: 'Collapse', by: -1, ent: 'clock.collapse', cells: cs, hazard: true, sq: at });
+  // Collapsing terrain wakes the Resting Groups within 6" by itself (7626, D-628).
+  NOISE.heard(g, cs, -1);
 }
 /** Every square of the Primary Objectives left on the battlefield lies in an Aura. */
 function buried(s: State): void {
@@ -67,17 +69,16 @@ function beside(s: State, at: Sq): { q: Sq; dir: number }[] {
 function collapse(g: G): void {
   const s = g.s, w = s.map.w;
   if (s.round < 4) return;
-  const m = marks(s), goals = primaries(s), gap = (a: Sq, o: Obj): number => Math.min(...objCells(o).map((c) => distHalf(w, a, 1, c, 1)));
-  if (!m.length) rubble(g, mid(s));
-  else if (goals.length) {
+  // R-53: only markers that have room for another beside them. Where none has, this advance has no effect.
+  const all0 = marks(s), m = all0.filter((z) => beside(s, spotOf(z)).length), goals = primaries(s), gap = (a: Sq, o: Obj): number => Math.min(...objCells(o).map((c) => distHalf(w, a, 1, c, 1)));
+  if (!all0.length) rubble(g, mid(s));
+  else if (m.length && goals.length) {
     let d = 1e9; const all: { z: Zone; o: Obj }[] = [];
     for (const z of m) for (const o of goals) { const n = gap(spotOf(z), o); if (n < d) { d = n; all.length = 0; } if (n === d) all.push({ z, o }); }
-    // The new marker stands beside the nearest one that has room. With no room there, the next pair is no nearer and nothing is said: the same pair, elsewhere beside it.
     const p = all[g.rd(all.length, 'Collapse: which marker and objective', all.map((x) => `${x.o.name}`))], l = beside(s, spotOf(p.z));
-    if (l.length) { const n = Math.min(...l.map((x) => gap(x.q, p.o))), t = l.filter((x) => gap(x.q, p.o) === n); rubble(g, t[g.rd(t.length, 'Collapse: next marker', t.map((x) => DIR_NAMES[x.dir]))].q); }
-  } else {
-    const l = m.filter((z) => beside(s, spotOf(z)).length);
-    if (l.length) { const z = l[g.rd(l.length, 'Collapse: next to which marker')], open = beside(s, spotOf(z)); for (;;) { const r = g.roll(8, 'Collapse: Random Direction') - 1, x = open.find((y) => y.dir === r); if (x) { rubble(g, x.q); break; } } }
+    const n = Math.min(...l.map((x) => gap(x.q, p.o))), t = l.filter((x) => gap(x.q, p.o) === n); rubble(g, t[g.rd(t.length, 'Collapse: next marker', t.map((x) => DIR_NAMES[x.dir]))].q);
+  } else if (m.length) {
+    const z = m[g.rd(m.length, 'Collapse: next to which marker')], open = beside(s, spotOf(z)); for (;;) { const r = g.roll(8, 'Collapse: Random Direction') - 1, x = open.find((y) => y.dir === r); if (x) { rubble(g, x.q); break; } }
   }
   g.emit('clock', { id: 'clock.collapse', n: marks(s).length });
   buried(s);
@@ -104,7 +105,9 @@ function swarm(g: G): void {
     }
   }
   const def = DEF.of(s);
-  if (s.round >= 8 && def && !s.groups.some((x) => !x.awake && alive(s, x.n)) && !def.judge.done(new J(s, def, true))) fail(s, 'Every Monster Group is Awake, and the objective is not complete.');
+  // A party that has defeated every Group has beaten the Swarm (Q21).
+  const left = s.groups.filter((x) => alive(s, x.n));
+  if (s.round >= 8 && def && left.length && left.every((x) => x.awake) && !def.judge.done(new J(s, def, true))) fail(s, 'Every Monster Group is Awake, and the objective is not complete.');
 }
 /** The first attack each round that damages a target: marked when the damage has been dealt, for the Group (Swarm) or the enemy (Pursuit). */
 const mark = (key: string, whole: boolean): Handler => (g, f) => {

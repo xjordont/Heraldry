@@ -53,6 +53,7 @@ try {
   await page.locator('.troop button').first().click(); await see('hero'); await tap(/^Back/);
   await foot(/^(On the road|To the battle)$/); await toBattle();
   await see('brief');
+  if (mode === 'rival') must((await page.locator('.muster').last().innerText()).toLowerCase().includes('if it is a tie'), 'The briefing against rivals leaves out the Tiebreaker');
   await foot('Begin'); await page.waitForFunction('__hs.camp.place() === "battle" && __hs.now()', undefined, { timeout: 60_000 }); await see('battle');
   // A reload in the middle of the battle goes back into it.
   await hs('__hs.auto(3)'); await hs('__hs.wait()'); const turn = await hs<number>('__hs.state().turnNo');

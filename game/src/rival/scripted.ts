@@ -112,7 +112,7 @@ function first(l: Look, ids: Uid[], opts: BotOpts, q: Ask): Uid {
   return best;
 }
 /** Would a form that costs no AP (17218) be ended at once, before anything is done in it? Then it is not worth taking: a moment later the same judge would think better of it. */
-function undone(s: State, q: Ask, a: NonNullable<Decision['act']>): boolean {
+export function undone(s: State, q: Ask, a: NonNullable<Decision['act']>): boolean {
   const id = a.k === 'ability' ? a.r : '';
   if (!/wild-shape(?!.*\bend$)/.test(id)) return false;
   try {

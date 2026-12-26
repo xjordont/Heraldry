@@ -219,14 +219,14 @@ describe('9.5 C 3: a visible target (7673), and F: movement (7693 to 7701)', () 
     expect(xy(t, 'W')).toEqual([2, 0]);
     expect(attacks(t)).toEqual(['Maul>A']);
   });
-  it('1481: with Reach they stop 2 squares away, and attack from there', () => {
-    // Nearest position from which the Pike reaches A (5,0): (3,0), for 3".
+  it('Q10: with Reach they too move until they are Engaged, and attack from there', () => {
+    // 7699 as corrected: the nearest position that leaves them Engaged with A (5,0) is (4,0), for 4".
     const t = go(field(['W....A'], { W: 'pikeman' }), [8, 5, 'Pike']);
-    expect(xy(t, 'W')).toEqual([3, 0]);
+    expect(xy(t, 'W')).toEqual([4, 0]);
     expect(attacks(t)).toEqual(['Pike>A']);
-    // 2 squares diagonally are within Reach, although they are 3" of range (1481): no step is needed.
+    // 2 squares diagonally are within Reach (1481), and still one step short of Engaged.
     const d = go(field(['W', '', '..A'], { W: 'pikeman' }), [8, 5]);
-    expect(route(d, 'W')).toEqual([]);
+    expect(xy(d, 'W')).toEqual([1, 1]);
     expect(attacks(d)).toEqual(['Pike>A']);
   });
   it('7707: nobody can be reached: as far as Speed allows by the shortest route, and no attack', () => {

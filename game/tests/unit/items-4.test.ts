@@ -298,14 +298,14 @@ describe('Tier 5 special items', () => {
     expect(has(x.act(go('floor'), 'A'), 'A', 'immobilized')).toBe(true);
     expect([addc(x, 'A', 'prone', { ent: 'wea.items4' })]).toEqual([false]);
   });
-  it('itm.lenses-of-apex-mastery (4860): Advantage on INT Checks, +2 to Casting Checks, and Darkness does not hinder; Invisible still does', () => {
+  it('itm.lenses-of-apex-mastery (4860): Advantage on INT Checks, +2 to Casting Checks, and Darkness hinders sight no more, but gives its Cover (R-122); Invisible still does', () => {
     const think = act('think', undefined, { op: 'check', who: 'self', ab: 'INT' }), str = act('heft', undefined, { op: 'check', who: 'self', ab: 'STR' });
     const t = put(['A......B..'], { A: hero(['itm.lenses-of-apex-mastery', BOW], { rules: [think, str] }), B: foe() }, { dark: true }).start('A').dice([20, 3], [20, 12]).act(go('think'));
     expect(check(t).nat).toBe(12);
     t.dice([20, 3]).act(go('heft'));
     expect([check(t).nat, t.left]).toEqual([3, 0]);
     expect(sum(t.s, 'cast', t.id('A'))).toBe(2);
-    expect(t.free().act('attack:0', 'B').evs('damage.roll').at(-1)!.dis).toEqual([]);
+    expect(t.free().act('attack:0', 'B').evs('damage.roll').at(-1)!.dis).toEqual(['Cover']);
     expect([murk([]), murk(['itm.lenses-of-apex-mastery'])]).toEqual([1, 0]);
     addc(t, 'B', 'invisible');
     expect(t.no('attack:0', 'B')).not.toBe(null);
@@ -324,15 +324,15 @@ describe('Tier 5 special items', () => {
     expect(lost(t.act(go('burn'), 'A'), 'A')).toBe(10);
     expect([addc(t, 'A', 'frightened'), addc(t, 'A', 'sleeping'), addc(t, 'A', 'stunned')]).toEqual([false, false, true]);
   });
-  it('itm.sash-of-ultimate-mastery (4863): +1 to Casting Checks, and Advantage on one of them in each round', () => {
+  it('itm.sash-of-ultimate-mastery (4863): +1 to Casting Checks, and Advantage on the first of them in each round, unasked (R-159, owner)', () => {
     const DART = 'pow.arcane.arcane-dart';
     const t = put(['A...B.....'], { A: hero(['itm.sash-of-ultimate-mastery'], { nrg: 9, rec: { powers: [DART] } }), B: foe() }).start('A');
     expect(sum(t.s, 'cast', t.id('A'))).toBe(1);
-    t.say('Sash').act(`power:${DART}`, 'B');
+    t.act(`power:${DART}`, 'B');
     expect(check(t).adv.length).toBe(1);
-    t.say('Sash').act(`power:${DART}`, 'B');
+    t.act(`power:${DART}`, 'B');
     expect(check(t).adv).toEqual([]);
-    t.end().round().start('A').say('Sash').act(`power:${DART}`, 'B');
+    t.end().round().start('A').act(`power:${DART}`, 'B');
     expect(check(t).adv.length).toBe(1);
   });
   it('itm.amulet-of-perfect-endurance (4864): forced movement cannot move them, no Prone or Bleeding, and weather and fatigue do nothing', () => {

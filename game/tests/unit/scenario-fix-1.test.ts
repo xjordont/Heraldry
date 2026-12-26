@@ -80,16 +80,15 @@ describe('the goals', () => {
 describe('a Secondary Objective that is easily lost', () => {
   const POST = 'sec.greenmark.goblin-ambush-signposts', SPRING = 'sec.undermarches.subterranean-spring-of-vigour', CURSE = 'sec.mire.curse-of-the-drowned-spirit';
   const line = (id: string, mode: Plan['mode'], size: number): string => { const { b } = brief(plan(`scn.${id.split('.')[1]}-1`, mode, size, [`sec:${id}`])), g = b.goals.find((x) => x.ent === id)!, f = b.facts!.find((x) => x.head === `Secondary Objective: ${g.name}`)!; expect(/Beware/.test(f.text)).toBe(/Beware/.test(g.text!)); return g.text!; };
-  it('warns that a Signpost is sprung within 2" (11219), in both modes', () => {
-    for (const mode of ['pve', 'pvpve'] as const) expect(line(POST, mode, 2)).toContain('moves within 2" of an unread Signpost springs it');
+  it('Q26: warns what springs a Signpost (11219), in both modes', () => {
+    for (const mode of ['pve', 'pvpve'] as const) expect(line(POST, mode, 2)).toContain('a Hero who ends their activation within 2" of an unread one');
   });
-  it('says when the party is too small for the fourth drink (11463)', () => {
-    for (const n of [1, 2, 3]) expect(line(SPRING, 'pve', n)).toContain(`so a party of ${n} cannot complete it`);
-    expect(line(SPRING, 'pve', 4)).not.toContain('Beware');
+  it('owner, section 5: the drinks follow the size of the party (11463), so no warning is needed', () => {
+    for (const n of [1, 2, 3, 4]) expect(line(SPRING, 'pve', n)).not.toContain('Beware');
     expect(line(SPRING, 'pvpve', 2)).not.toContain('Beware');
   });
-  it('says that a Hero alone cannot lift the curse (11842)', () => {
-    expect(line(CURSE, 'pve', 1)).toContain('a Hero alone cannot complete it');
+  it('Q28: a Hero alone can lift the curse with a Potion of Remove Curse (11842), so no warning is needed', () => {
+    expect(line(CURSE, 'pve', 1)).not.toContain('Beware');
     expect(line(CURSE, 'pve', 2)).not.toContain('Beware');
   });
 });

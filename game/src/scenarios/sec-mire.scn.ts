@@ -174,7 +174,7 @@ const OPS: ScenarioFile['ops'] = {
       addObj(g, { at: l[g.rd(l.length, `where Feverwort ${i} grows`)], key: `wort${i}`, kind: 'marker', name: `Feverwort ${i}`, acts: [`${FEVER}#act.int`, `${FEVER}#act.spi`], x: { pass: true, sec: FEVER } });
     }
   },
-  /** 11879 and R-234: the first party that knew the trail for false and kept away from it. Paid at the end. */
+  /** 11879 and R-234: the first party that knew the trail for false, and of which no Hero then reached its end. Paid at the end. */
   hagPay(g, f) {
     const s = g.s, side = hagWinner(s), c = c_(f);
     g.drop();
@@ -232,7 +232,6 @@ const FNS: ScenarioFile['fns'] = {
   mireWatched: (c: ECtx, id: string) => (guards(c.s, id).length ? 1 : 0),
   inSec: (c: ECtx, id: string, a: Uid) => (inSec(c.s, c.s.units[a], id) ? 1 : 0),
   sickAlly: (c: ECtx, a: Uid) => (c.s.units.some((x) => x.kind === 'hero' && x.id !== a && x.side === c.s.units[a].side && x.at === 'in' && sick(c.s, x)) ? 1 : 0),
-  knew: (c: ECtx, side: number) => (((facts(c.s).hagKnew ?? []) as number[]).includes(side) ? 1 : 0),
   /** The Pole is resolved once by each party (11862). */
   poled: (c: ECtx, a: Uid) => (facts(c.s)[`pole${c.s.units[a].side}`] ? 1 : 0),
 };
@@ -393,9 +392,6 @@ const specs: Record<string, RuleSpec> = {
     on: [
       { at: 'aimed', who: 'any', if: `it.inGroup('${NEST}') && atk.attack && by.hero`, do: [{ op: 'wake', who: 'it' }] },
       { at: 'moveStep', who: 'any', if: 'self.hero', do: [custom('near', { id: NEST }), { op: 'wake', who: '$near', if: "n('near') > 0" }] },
-      { at: 'teleported', who: 'any', if: 'self.hero', do: [custom('near', { id: NEST }), { op: 'wake', who: '$near', if: "n('near') > 0" }] },
-      // Forced movement is movement (1359), and what it brings is resolved when it ends (1379).
-      { at: 'forcedEnd', who: 'any', if: 'self.hero', do: [custom('near', { id: NEST }), { op: 'wake', who: '$near', if: "n('near') > 0" }] },
     ],
     acts: [{ id: 'claim', name: 'Claim the Crocodile Eggs', cost: { ap: 1 }, interact: true, harmful: false, if: 'self.hero && self.contests', do: [claim(NEST, coins(6)), gone] }],
   },
@@ -442,12 +438,9 @@ const specs: Record<string, RuleSpec> = {
   [HAG]: {
     name: 'Hag\'s Misleading Trail',
     on: [
-      // R-234: after the first successful Check, to come within 1" of the rest of the trail is to take it.
-      ...MOVES.flatMap((at) => [
-        { at, who: 'any' as const, within: 1, if: "self.hero && fn('knew', self.side) && o('rest')", do: [custom('stray')] },
-        { at, who: 'any' as const, within: 1, if: "self.hero && o('end') && !scen('hagSprung')", do: [mark('hagSprung'),
-          { op: 'arrive', key: 'hag', units: [{ m: 'mon.bogling', n: 'max(1, min(4, apl / 2))' }], at: 'self', within: 2, rule: F('hag-ambush') }, gone] as Op[] },
-      ]),
+      // R-234: a Hero reaches the end of the trail by moving adjacent to the fake treasure marker, and by nothing else.
+      { at: 'moveStep', who: 'any', within: 1.5, if: "self.hero && o('end') && !scen('hagSprung')", do: [custom('stray'), mark('hagSprung'),
+        { op: 'arrive', key: 'hag', units: [{ m: 'mon.bogling', n: 'max(1, min(4, apl / 2))' }], at: 'self', within: 2, rule: F('hag-ambush') }, gone] },
     ],
     acts: [{ id: 'read', name: 'Study the Fetish', cost: { ap: 1 }, interact: true, harmful: false, if: "self.hero && self.contests && !o('end')", do: [{ op: 'check', who: 'self', ab: 'INT', about: 'track',
       pass: [{ op: 'if', if: "o('first')", then: [custom('knows')] }] }] }],
@@ -493,7 +486,7 @@ const specs: Record<string, RuleSpec> = {
 
   [GLYPH]: {
     name: 'Glyph of a Thousand Bites',
-    on: [{ at: 'enters', who: 'any', within: 1, inside: true, once: 'adventure', if: "!o('spent')", do: [{ op: 'object', how: 'set', x: { spent: 1 } }, { op: 'damage', to: 'self', roll: '(min(apl, 4))d8', type: 'piercing' }, gone] }],
+    on: [{ at: 'enters', who: 'any', within: 1, inside: true, once: 'adventure', if: "!o('spent') && strides()", do: [{ op: 'object', how: 'set', x: { spent: 1 } }, { op: 'damage', to: 'self', roll: '(min(apl, 4))d8', type: 'piercing' }, gone] }],
     acts: [{ id: 'neutralize', name: 'Neutralize the Glyph', cost: { ap: 1 }, interact: true, reach: 2, harmful: false, if: "self.hero && self.contests && !o('spent')", do: [{ op: 'check', who: 'self', ab: 'INT', about: 'hazard', pass: [claim(GLYPH, coins(3)), gone] }] }],
   },
 
@@ -502,7 +495,7 @@ const specs: Record<string, RuleSpec> = {
     on: [
       { at: 'destroyed', do: [amber("fn('blow')"), ...BOOM] },
       // 11910: a Burning combatant, a lit Torch, or a lit Lantern that comes within 2".
-      { at: 'enters', who: 'any', within: 2, inside: true, if: "self.burning || lit(self) == 'gear.torch' || lit(self) == 'gear.lantern'", do: [amber('self.side'), ...BOOM.slice(0, 1), gone, ...BOOM.slice(1)] },
+      { at: 'enters', who: 'any', within: 2, inside: true, if: "strides() && (self.burning || lit(self) == 'gear.torch' || lit(self) == 'gear.lantern')", do: [amber('self.side'), ...BOOM.slice(0, 1), gone, ...BOOM.slice(1)] },
     ],
   },
 
@@ -537,8 +530,8 @@ const specs: Record<string, RuleSpec> = {
 
 Object.assign(OPS!, {
   markSelf(g: G, f: Frame) { const u = g.s.units[c_(f).self]; g.drop(); facts(g.s).cursed = u.id + 1; },
-  /** 11852: each Crocodile that this Hero has come within 3" of, in half inches. Forced movement counts every square of its way (1359). */
-  near(g: G, f: Frame) { const s = g.s, c = c_(f), u = s.units[c.self], a = f.v.a as { id: string }, way = c.e?.how ? (c.e.trail as Sq[]).slice(1) : []; g.pop({ names: { near: guards(s, a.id).filter((x) => [u.sq, ...way].some((sq) => dist(s, { ...u, sq }, x) <= 6)).map((x) => x.id) } }); },
+  /** 11852: each Crocodile that this Hero has come within 3" of by a Move or a Shift of their own (R-207), in half inches. */
+  near(g: G, f: Frame) { const s = g.s, c = c_(f), u = s.units[c.self], a = f.v.a as { id: string }; g.pop({ names: { near: guards(s, a.id).filter((x) => dist(s, u, x) <= 6).map((x) => x.id) } }); },
   /** 11915: the Crocodile begins in the Deep Water, also when something else had taken the room there while the board was laid out. */
   submerge(g: G, f: Frame) {
     const s = g.s, a = f.v.a as { id: string }, w = s.map.w, nest = objAt(s, 'nest').sq;
@@ -556,7 +549,8 @@ Object.assign(OPS!, {
   },
   sink(g: G, f: Frame) { const a = f.v.a as { key: string }, o = g.s.objs.find((x) => x.key === a.key); g.drop(); if (o && !o.gone) { o.gone = true; moved(g.s); touch(g.s); g.emit('note', { k: 'sunk', obj: o.id }); } },
   pole(g: G, f: Frame) { const u = g.s.units[c_(f).self]; g.drop(); facts(g.s)[`pole${u.side}`] = 1; },
-  stray(g: G, f: Frame) { const u = g.s.units[c_(f).self]; g.drop(); facts(g.s)[`hagStray${u.side}`] = 1; },
+  /** Before the Check at the first Fetish it changes nothing: "then" (R-234). */
+  stray(g: G, f: Frame) { const u = g.s.units[c_(f).self]; g.drop(); if (((facts(g.s).hagKnew ?? []) as number[]).includes(u.side)) facts(g.s)[`hagStray${u.side}`] = 1; },
   knows(g: G, f: Frame) { const u = g.s.units[c_(f).self]; g.drop(); const l = (facts(g.s).hagKnew ?? []) as number[]; if (!l.includes(u.side)) facts(g.s).hagKnew = [...l, u.side]; },
   /** 11919: how many activations of theirs in a row have ended within 2" of the Nest. */
   lingerAt(g: G, f: Frame) {
@@ -624,7 +618,7 @@ const secondaries: SecondaryDef[] = [
   { id: CORPSE, rules: [CORPSE], place: [marker(CORPSE, 'corpse', 'Bloated Corpse', { on: 'shallow deep' }, ['search'])],
     prepare: (a, sq) => flood(a, [sq.corpse], false), goals: goals(CORPSE, 1) },
   { id: FEVER, rules: [FEVER], goals: (j) => j.s.objs.filter((o) => o.x?.sec === FEVER && !o.gone).map((o) => ({ k: 'use' as const, obj: o.id, worth: 2 * j.coin })) },
-  { id: HAG, rules: [F('false-trail')], place: ([['fetish1', 'the first Fetish', { first: 1 }], ['fetish2', 'the second Fetish', { rest: 1 }], ['fetish3', 'the third Fetish', { rest: 1 }], ['treasure', 'the Treasure', { rest: 1, end: 1 }]] as const).map(([key, what, x], i, l): Place => ({ key, what, spot: i ? { min: [[l[i - 1][0], 3]], max: [[l[i - 1][0], 5]] } : { min: [['edge', 6]] },
+  { id: HAG, rules: [F('false-trail')], place: ([['fetish1', 'the first Fetish', { first: 1 }], ['fetish2', 'the second Fetish', {}], ['fetish3', 'the third Fetish', {}], ['treasure', 'the Treasure', { end: 1 }]] as const).map(([key, what, x], i, l): Place => ({ key, what, spot: i ? { min: [[l[i - 1][0], 3]], max: [[l[i - 1][0], 5]] } : { min: [['edge', 6]] },
     obj: { kind: 'marker', name: key === 'treasure' ? 'Treasure' : `Fetish ${i + 1}`, rule: HAG, acts: key === 'treasure' ? [] : [`${HAG}#act.read`], x: { pass: true, ...x } } })), reserve: 1,
     late: (j) => hagWinner(j.s) >= 0, goals: goals(HAG, 1) },
   { id: RELIC, place: [marker(RELIC, 'relic', 'Sunken Relic Chest', { on: 'deep' }, ['retrieve'])], prepare: (a, sq) => flood(a, [sq.relic], true), goals: goals(RELIC, 3) },
@@ -660,7 +654,7 @@ export default {
     [HUT]: 'within 1.5 is "adjacent", with the diagonal squares (469).',
     [NEST]: 'Lines 11849 and 11852.',
     [WISP]: 'Line 11820.',
-    [HAG]: 'R-234 and lines 11877 and 11881.',
+    [HAG]: 'Lines 11877 and 11881. 1.5": adjacent, a diagonal included (R-234).',
     [RUIN]: 'Lines 11855 and 11856: the second successful Check.',
     [GLYPH]: 'Line 11906: 1d8 per APL, to a maximum of 4d8.',
     [F('strange-potion')]: 'Line 11837: the potions.',

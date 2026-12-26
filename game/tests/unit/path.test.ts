@@ -232,13 +232,13 @@ describe('Fly (1325)', () => {
   });
   it('goes around a tower when that is shorter than over it', () => { const { g, xy } = board('.....', '..R..', '.....'); const r = X.reach(g, nobody(g), fly(xy(0, 1), 12)); expect(r.cost[xy(4, 1)]).toBe(10); });
   it('passes the Barricade and the pillar without rising above them, but does not land there (937, 1325)', () => { const { g } = board('.BT.', '####'); const r = X.reach(g, nobody(g), fly(0, 6)); expect([...r.cost].slice(0, 4)).toEqual([0, -1, -1, 6]); });
-  it('hovers above pits, obstacles, and broken ground, at the height it has paid for (4289)', () => {
+  it('hovers above obstacles and broken ground, but not above a pit (R-255), at the height it has paid for (4289)', () => {
     const { g, xy } = board('.oBT#..', '#######'); const o = nobody(g); const m = fly(0, 8, { hover: true }); const r = X.reach(g, o, m);
-    // Above the pit at no cost, 1" up over the Barricade, 3" up over the pillar, and never in a wall.
-    expect([...r.cost].slice(0, 7)).toEqual([0, 2, 6, 12, -1, -1, -1]);
+    // Never above the pit, as that is Impassable Terrain (878), 1" up over the Barricade, 3" up over the pillar, and never in a wall.
+    expect([...r.cost].slice(0, 7)).toEqual([0, -1, 6, 12, -1, -1, -1]);
     const v = X.verifyPath(g, o, m, X.pathTo(r, 3)!); expect(v).toMatchObject({ ok: true, cost: 12, z: 3 }); expect(X.verifyPath(g, o, m, [[1, 'f'], [2, 'f']])).toMatchObject({ ok: false, at: 2, why: 'You cannot stop there.' });
     // Without hovering, only a surface will do.
-    expect([...X.reach(g, o, fly(0, 8)).cost].slice(0, 4)).toEqual([0, -1, -1, -1]); expect(X.cannotEnd(g, o, m, 1)).toBe(''); expect(X.cannotEnd(g, o, m, 4)).not.toBe(''); expect(X.cannotEnd(g, o, m, 3, 2)).not.toBe(''); expect(X.cannotEnd(g, o, m, xy(0, 1))).not.toBe('');
+    expect([...X.reach(g, o, fly(0, 8)).cost].slice(0, 4)).toEqual([0, -1, -1, -1]); expect(X.cannotEnd(g, o, m, 1)).not.toBe(''); expect(X.cannotEnd(g, o, m, 3, 4)).not.toBe(''); expect(X.cannotEnd(g, o, m, 4)).not.toBe(''); expect(X.cannotEnd(g, o, m, 3, 2)).not.toBe(''); expect(X.cannotEnd(g, o, m, xy(0, 1))).not.toBe('');
     // A Large flyer with one half beyond an edge.
     const e = board('...22.', '...22.'); expect(X.reach(e.g, nobody(e.g), fly(0, 8, { hover: true, sz: 2 })).cost[2]).toBe(8); expect(X.reach(e.g, nobody(e.g), fly(0, 8, { sz: 2 })).cost[2]).toBe(-1);
     // Nobody hovers above or beneath someone else (R-32).

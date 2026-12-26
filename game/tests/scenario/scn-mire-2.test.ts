@@ -152,10 +152,10 @@ describe('the Mire Titan', () => {
     run(t, 'T', [{ op: 'lose', to: 'self', roll: '999', sure: true }]);
     expect([t.u('T').at, t.u('A').at, has(t, 'A', 'prone')]).toEqual(['dead', 'in', true]);
   });
-  it('mon.mire-titan-mire-3.shocking-bile (14441): the bile answers also the blow that kills it', () => {
+  it('mon.mire-titan-mire-3.shocking-bile (14441): no bile answers the blow that kills it (D-635)', () => {
     const t = table({ rows: ['T..A....', '........', '........'], who: { T: { m: TITAN, hp: 5 }, A: { plain: [9, 0, 0, 0], hp: 40, rec: { items: [{ e: 'wpn.shortsword', q: 1 }] } } } });
-    t.start('A').dice([6, 5], [8, 5]).act('attack:0', 'T');
-    expect([t.u('T').at, 40 - t.u('A').hp, t.left]).toEqual(['dead', 5, 0]);
+    t.start('A').dice([6, 5]).act('attack:0', 'T');
+    expect([t.u('T').at, 40 - t.u('A').hp, t.left]).toEqual(['dead', 0, 0]);
   });
   it('mon.mire-titan-mire-3.shocking-bile (14441): a melee attack that takes more than 10 costs the attacker 1d8 lightning, and 10 does not', () => {
     const go = (die: number): [number, number] => {
@@ -196,9 +196,9 @@ describe('scn.mire-3: special rules', () => {
     expect(here()).toBe(0);
     t.put('A1', at(6)).run((G) => G.fire('moveStep', { u: t.id('A1') }));
     expect(here()).toBe(g.units.length);
-    expect(t.gap(t.s.units[g.units[0]].sq, 'g1')).toBeLessThanOrEqual(2);
-    // R-247: placed Resting within 12" and in sight of a Hero, the Group wakes at once.
-    expect(t.s.groups[g.n - 1].awake).toBe(true);
+    expect(t.gap(t.s.units[g.units[0]].sq, 'g1')).toBeLessThanOrEqual(3);
+    // R-247: to be placed Resting is no trigger, also within 12" and in sight of a Hero.
+    expect(t.s.groups[g.n - 1].awake).toBe(false);
   });
   it('scn.mire-3 (14447): an Interact within 6" of the marker brings Group 1 too', () => {
     const t = scene(S3, { size: 4 }).clear(true);

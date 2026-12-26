@@ -320,7 +320,7 @@ describe('Monster Groups', () => {
   const orc = (x: Partial<Who> = {}): Who => ({ m: 'mon.orc', group: 1, hp: 40, ...x });
   const tree = (t: Table, w: string): number => t.u(w).sq;
   const zombie = (x: Partial<Who> = {}): Who => ({ m: 'mon.zombie', group: 1, hp: 40, ...x });
-  it('pow.druidic.monster-lure (7007): the Group goes for the nearest enemy of the caster within 12" rather than the nearer ally', () => {
+  it('pow.druidic.monster-lure (7007): R-12: the Group goes for its own nearest visible enemy within 12", ally of the caster or not', () => {
     const at = (cast: boolean): number => {
       const t = field(40, 6, mage(['monster-lure']), { W: [zombie(), 12, 0], P: [pal({ hp: 60 }), 14, 0], R: [foe({ hp: 60 }), 9, 0] });
       t.start('A');
@@ -328,8 +328,8 @@ describe('Monster Groups', () => {
       t.end().free().start('W');
       return tree(t, 'W');
     };
-    // Lured, it stands beside R; on its own, beside P.
-    expect([at(true), at(false)]).toEqual([10, 13]);
+    // R is an ally of the Group, and no target for it.
+    expect([at(true), at(false)]).toEqual([13, 13]);
   });
   it('pow.druidic.monster-lure (7007): with no enemy of the caster within 12", the normal AI; and 12" is the Range', () => {
     const t = field(70, 6, mage(['monster-lure']), { W: [zombie(), 12, 0], P: [pal({ hp: 60 }), 14, 0], R: [foe(), 60, 0], X: [zombie({ group: 2 }), 40, 0] }).start('A');

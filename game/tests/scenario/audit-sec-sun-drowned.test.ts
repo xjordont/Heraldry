@@ -282,10 +282,10 @@ describe('11-20', () => {
     shift(t, 'glyph', q);
     exactly(t, 'A1', q - 3); exactly(t, 'A2', q - 4); exactly(t, 'B1', q + 3 * w); exactly(t, 'B2', 0);
     const m = goblin(t, q + 2 + w);
-    const push = (dir: number): Scene => t.ops('', [{ op: 'push', to: '$x', d: 1, dir } as never], { x: m });
-    push(7);
+    const go1 = (dir: number): Scene => t.glide(m, 1, dir); // R-207 (owner): an own Shift
+    go1(7);
     expect([t.s.units[m].sq, t.obj('glyph').x!.spent ?? 0]).toEqual([q + 1 + w, 0]);
-    push(1);
+    go1(1);
     // 529 and R-333: a Monster succeeds on the Check of the glyph.
     expect([t.s.units[m].sq, t.obj('glyph').x!.spent, conds(t, m).includes('weakened'), conds(t, 'A2').includes('weakened')]).toEqual([q + 1, 1, false, false]);
     expect(goals(t, GLYPH)).toHaveLength(0);
@@ -524,7 +524,7 @@ describe('the second audit', () => {
     for (const m of l) t.ops('', [{ op: 'damage', to: '$x', roll: '999', type: 'psychic', ignoreAv: true }], { x: m.id });
     expect(paid(t, TOMB)).toBe(12 + 30);
   });
-  it(`sec.sun-drowned.glyph-of-the-burning-sun (11783, second audit): somebody already within 1" who moves on within 1" sets it off; pushed past it as well; and it bursts once`, () => {
+  it(`sec.sun-drowned.glyph-of-the-burning-sun (11783, second audit): somebody already within 1" who moves on within 1" sets it off; pushed past it does not (R-207); and it bursts once`, () => {
     const t = flat(go(GLYPH)), q = mid(t), w = t.s.map.w; shift(t, 'glyph', q); bare(t, 'A1', 'A2');
     exactly(t, 'A1', q + 1); exactly(t, 'A2', q + 2 * w);
     const hp = [t.u('A1').hp, t.u('A2').hp];
@@ -534,7 +534,8 @@ describe('the second audit', () => {
     expect(hp[0] - t.u('A1').hp).toBe(3);
     const p = flat(go(GLYPH)); shift(p, 'glyph', q); bare(p, 'A1'); exactly(p, 'A2', 0); exactly(p, 'A1', q - w - 2);
     push(p, 'A1', 1, 3); expect(p.obj('glyph').x!.spent ?? 0).toBe(0);
-    push(p, 'A1', 2, 3); expect(p.obj('glyph').x!.spent).toBe(1);
+    push(p, 'A1', 2, 3); expect(p.obj('glyph').x!.spent ?? 0).toBe(0);
+    p.glide('A1', 1, 7); expect(p.obj('glyph').x!.spent).toBe(1);
   });
   it(`sec.sun-drowned.glyph-of-the-burning-sun (11781, second audit): behind a wall nobody neutralizes it, and a failure leaves it alive`, () => {
     const t = flat(go(GLYPH)), q = mid(t), w = t.s.map.w; shift(t, 'glyph', q); exactly(t, 'A1', q + 2).start('A1');

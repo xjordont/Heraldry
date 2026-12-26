@@ -34,8 +34,8 @@ export default {
     [`${P4}dire-widow-ichor`]: after([venom('3d6')], {
       op: 'if', if: "tgt.wounds > e('zero')", then: [{ op: 'ap', to: 'tgt', n: '-tgt.ap' }, { op: 'cond', to: 'tgt', c: 'immobilized', until: 'roundEnd' }],
     }),
-    // R-105 and R-101: harmful Powers and scrolls are not forbidden, neither from the target nor on them.
-    [`${P4}hollow-moon-toxin`]: until(venom('3d6'), 'Hollow Moon Toxin', { q: 'noPower', if: "!e('harmful') && !e('scroll')" },
+    // R-105 and R-101: no Power at all, but scrolls. Harmful Powers can still be aimed at them.
+    [`${P4}hollow-moon-toxin`]: until(venom('3d6'), 'Hollow Moon Toxin', { q: 'noPower', if: "!e('scroll')" },
       { q: 'untargetable', if: "e('what') == 'power' && !e('harmful')" }),
     [`${P4}emperor-scorpion-venom`]: { mods: [venom('4d6')] },
     // The attacker gains what the target really lost.
@@ -65,8 +65,8 @@ export default {
     [`${P5}black-lotus`]: after([venom('3d8')], { op: 'ap', to: 'self', n: 1, if: "e('zero')" }),
     [`${P5}world-serpent-venom`]: until(venom('4d6'), 'World Serpent Venom', { q: 'noMove' }, { q: 'noShift' }, { q: 'noHeal' }, { q: 'noReact' }),
     [`${P5}moonless-kiss`]: after([venom('4d6')], ...NO_AP, ...STRIP),
-    // R-106: the Injuries Roll resolves first, and nothing restores HP afterwards.
-    [`${P5}death-angel-ichor`]: after([venom('4d6')], give('Death Angel Ichor', [{ q: 'noRise' }], "e('zero') && tgt.hero"), { op: 'if', if: "e('zero') && tgt.hero", then: [{ op: 'custom', fn: 'poison3.down' }, { op: 'custom', fn: 'poison3.bury' }] }),
+    // R-106: only the dead cannot be returned to play. What the Injuries Roll restores, and healing, still apply.
+    [`${P5}death-angel-ichor`]: after([venom('4d6')], give('Death Angel Ichor', [{ q: 'noRise', if: "fn('poison3.dead', self)" }], "e('zero') && tgt.hero"), { op: 'if', if: "e('zero') && tgt.hero", then: [{ op: 'custom', fn: 'poison3.bury' }] }),
     [`${P5}eclipse-extract`]: until(venom('4d6'), 'Eclipse Extract', { q: 'sight', v: 0 }, { q: 'untargetable', if: "e('kind') == 'ally' && (e('what') == 'power' || e('what') == 'ability')" }),
     [`${P5}void-widow-venom`]: until(venom('5d6'), 'Void Widow Venom', { q: 'gearOff', v: 'armour wards' }),
     [`${P5}godsbane-distillate`]: after([venom('4d8')], { op: 'nrg', to: 'tgt', n: '-tgt.nrg', if: "knows(tgt, 'any') > 0" }),

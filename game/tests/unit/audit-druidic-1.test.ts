@@ -45,12 +45,12 @@ describe('the audit of the Druidic Rituals', () => {
     const z = t.s.zones[0].cells;
     expect([[9, 4], [3, 4], [6, 1], [6, 7], [10, 4], [9, 1]].map(([x, y]) => z.includes(t.sq(x, y)))).toEqual([true, true, true, true, false, false]);
   });
-  it('pow.druidic.falcon-eye (6751): the Cover of Darkness stays (R-219), and a Power in between does not use it up', () => {
+  it('pow.druidic.falcon-eye (6751): the Cover of Darkness is ignored too (R-219), and a Power in between does not use it up', () => {
     const bow = { ap: 9, nrg: 9, rules: [`${FX}full`], rec: { items: [{ e: 'wpn.shortbow', q: 1 }], powers: [`${P}falcon-eye`, `${P}thorn-dart`] } };
     const t = put(['A...B'], { A: armed(0, 'wpn.shortbow', bow), B: foe() }, { dark: true }).start('A');
     act(t.dice(PASS), 'falcon-eye');
-    t.dice([6, 4], [6, 2]).act('attack:0', 'B');
-    expect([dmg(t, 'B'), t.left]).toEqual([5, 0]);
+    t.dice([6, 4]).act('attack:0', 'B');
+    expect([dmg(t, 'B'), t.left]).toEqual([7, 0]);
     const u = put(['ACB', '.D.'], { A: armed(0, 'wpn.shortbow', bow), B: foe(), C: foe(), D: foe() }).start('A');
     act(u.dice(PASS), 'falcon-eye');
     act(u.dice([20, 18], [10, 4]), 'thorn-dart', 'C');

@@ -12,7 +12,8 @@ export default {
   source: '8163-8334',
   rules: {
     /* Werewolf */
-    'mon.werewolf.run-down': { acts: [{ id: 'step', cost: {}, target: [{ t: 'unit', who: 'enemy', prefer: 'tgt.bleeding' }], do: [{ op: 'approach', to: 'tgt' }, { op: 'strike', at: 'tgt', able: true }] }] },
+    // R-319: valid only if the attack can then be made.
+    'mon.werewolf.run-down': { acts: [{ id: 'step', cost: {}, target: [{ t: 'unit', who: 'enemy', prefer: 'tgt.bleeding' }], do: [{ op: 'approach', to: 'tgt' }, { op: 'strike', at: 'tgt' }] }] },
     'mon.werewolf.multi-attack': plain,
     'mon.werewolf.savage-bite': onHit(orElse('bleeding'), 'mon.werewolf.savage-bite'),
     'mon.werewolf.scent-of-blood': { mods: [{ q: 'dmgAdv', if: 'atk.attack && tgt.bleeding' }] },
@@ -32,7 +33,7 @@ export default {
     'mon.possessed-corpse.carrion-burst': { on: [{ at: 'zeroAfter', do: [{ op: 'each', of: 'nearest(others(self, 2, it.hp > 0 || it.hero))', do: [{ op: 'check', who: 'it', ab: 'STR', against: 'poisoned', fail: [{ op: 'cond', to: 'it', c: 'poisoned', d: 4 }] }] }] }] },
 
     /* Ember Skull */
-    'mon.ember-skull.multi-attack': { multi: [{ seq: [{ nat: 'mon.ember-skull.fire-ray', n: 2 }], pick: 'near', spread: 'first' }] },
+    'mon.ember-skull.multi-attack': { multi: [{ seq: [{ nat: 'mon.ember-skull.fire-ray', n: 2 }], pick: 'near', spread: 'only' }] },
     'mon.ember-skull.light-source': { mods: [{ q: 'light', v: 2 }] },
 
     /* Wererat */

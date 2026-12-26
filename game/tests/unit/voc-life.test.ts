@@ -189,10 +189,10 @@ describe('the end of an activation, and waking (monsters.36, monsters.38)', () =
     at(t, 'A', 'W', { op: 'damage', to: 'tgt', roll: '3', type: 'fire' });
     expect(t.s.groups[0].awake).toBe(true);
   });
-  it('sa.still-form (7764): so does an attack that one of them makes', () => {
-    const t = put(['AW'], { A: hero(), W: { m: `${ID}wolf`, asleep: true } }).free();
-    run(t, 'W', [{ op: 'strike', at: 'enemies(self)' }]);
-    expect([attacks(t).length, t.s.groups[0].awake]).toEqual([1, true]);
+  it('sa.still-form (7764): so does an attack that one of them makes, and without Still Form it does not (R-08)', () => {
+    const go = (rules: string[]): [number, boolean] => { const t = put(['AW'], { A: hero(), W: { m: `${ID}wolf`, asleep: true, rules } }).free(); run(t, 'W', [{ op: 'strike', at: 'enemies(self)' }]); return [attacks(t).length, t.s.groups[0].awake]; };
+    expect(go(['sa.still-form'])).toEqual([1, true]);
+    expect(go([])).toEqual([1, false]);
   });
 });
 

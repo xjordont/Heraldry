@@ -109,9 +109,9 @@ describe('audit of psychic-3', () => {
     for (let i = 0; i < 10 && t.ask && t.ask.point !== 'square'; i++) t.answer(t.ask.options.at(-1)!.id);
     const sq = t.ask!.options.map((o) => Number(o.id)).filter(Number.isInteger);
     expect(sq.length).toBeGreaterThan(5);
-    // Behind the wall on row 2, and beside C, who is an enemy of B.
+    // Not behind the wall on row 2, but beside C, who is an enemy of B and none of the caster (R-208).
     expect(sq.filter((q) => Math.floor(q / w) < 2 && q % w >= 4 && q % w <= 7)).toEqual([]);
-    expect(sq.filter((q) => Math.max(Math.abs(q % w - 6), Math.abs(Math.floor(q / w) - 7)) <= 1)).toEqual([]);
+    expect(sq.filter((q) => Math.max(Math.abs(q % w - 6), Math.abs(Math.floor(q / w) - 7)) <= 1).length).toBeGreaterThan(0);
     expect(dmg(t, 'C')).toBe(0);
   });
   it('pow.psychic.absolute-stillness (7479): no Dodge either, but a Push still moves them', () => {
@@ -278,7 +278,8 @@ describe('audit of psychic-3', () => {
   it('pow.psychic.mass-domination (7443): a Boss that has activated this round is left alone, and one Knocked Out is free in the next round', () => {
     const u = put(['A.....B...', '..........', '..........'], { A: mage(['mass-domination']), B: BOSS }).start('A');
     u.set((s) => { s.units[u.id('B')].acted = true; });
-    act(u.dice(PASS), 'mass-domination', ['B']);
+    // The caster is Frightened of the Boss, and so has Disadvantage on this Check (R-277).
+    act(u.dice(PASS, PASS), 'mass-domination', ['B']);
     expect([names(u, 'B').filter((x) => x.startsWith('Mass')), u.left]).toEqual([[], 0]);
     const t = put(['A...B.....'], { A: mage(['mass-domination']), B: foe() }).start('A');
     act(t.dice(PASS, [20, 2]), 'mass-domination', ['B']);

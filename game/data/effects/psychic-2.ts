@@ -51,7 +51,7 @@ const specs: Record<string, Printed> = {
     react: { on: 'declare', if: 'trig.attack && in(trig.tg, self)' },
     do: [{ op: 'teleport', who: 'self', d: 6, los: true }],
   },
-  // A Move or a Shift that has ended (R-213), within 1" on the grid (R-218).
+  // A Move, a Shift, or forced movement that has ended (D-619), within 1" on the grid (R-218).
   [`${P}counterthrust`]: {
     react: { on: 'stop', if: 'enemy(self, by) && dist(self, by) <= 1' },
     do: [{ op: 'damage', to: 'by', roll: '2d6 + INT', type: 'psychic' }, { op: 'push', to: 'by', d: 2 }],

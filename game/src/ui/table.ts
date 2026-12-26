@@ -185,8 +185,6 @@ export class Table {
     if (a?.point === 'initiative.order' && this.lone.peek() && this.s.submit(this.s.q.fallback(a), true) === null) return;
     // With nobody left on the battlefield, neither who acts first nor anything else about Initiative can matter to the player.
     if (a && this.out.peek() && (a.point === 'initiative.order' || /Initiative/.test(a.title)) && this.s.submit(this.s.q.fallback(a), true) === null) return;
-    // One more damage once a round, for nothing (2652): whoever asks about every Reaction is asked about this as well, and nobody else.
-    if (a?.point === 'pick' && /^Combat Assessment\b/.test(a.title) && a.options.some((o) => o.id === 'yes' && !o.no && !o.cost) && this.ordersOf(a.u).react.mode !== 'ask' && this.s.submit({ n: a.n, pick: ['yes'] }, true) === null) return;
     // Two short Shifts that one's own rules offer at the same moment, such as Elven Grace and Camouflage: each is asked for by itself, with the squares on the map, and which comes first makes no difference to either.
     if (a?.point === 'order' && a.options.length > 1 && a.options.every((o) => o.u === a.options[0].u && strolls().has(o.label)) && this.s.submit({ n: a.n, pick: [a.options[0].id] }, true) === null) return;
     // Aggressive asks whether, toward whom, and where to. Whoever is asked toward whom can still stay in the end, so that the first question is none.

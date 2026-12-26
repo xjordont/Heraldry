@@ -58,6 +58,9 @@ describe('art index', () => {
     for (const f of ['monsters', 'classes', 'ancestries', 'backgrounds', 'components', 'scenarios']) expect(data(f).filter((id) => !pics.some((p) => p.entries.includes(id))), f).toEqual([]);
     const missing: Record<string, string[]> = INDEX.missing;
     for (const f of ['scenario-monsters', 'summons', 'companions', 'hirelings', 'wild-shape', 'heroes', 'quickplay', 'profiles']) expect(data(f).filter((id) => !artFor(id)), f).toEqual(missing[f] ?? []);
+    // The owner, 2026-12-26: a combatant is never a blank token.
+    expect(Object.keys(missing).filter((f) => f !== 'quickplay')).toEqual([]);
+    for (const l of INDEX.loans) expect(artMeta(l.art)!.kind, `${l.entry}: a person's belongings are no face`).not.toBe('background');
     const all = new Set(['monsters', 'classes', 'ancestries', 'backgrounds', 'components', 'scenarios', 'scenario-monsters', 'summons', 'companions', 'hirelings', 'wild-shape', 'heroes', 'quickplay', 'profiles'].flatMap(data));
     const mine = [...pics.flatMap((p) => p.entries), ...INDEX.loans.map((l) => l.entry)].filter((e) => /^(mon|cls|anc|bg|comp|scn|hero|pet|hire|tal)\./.test(e));
     expect(mine.filter((e) => !all.has(e))).toEqual([]);
@@ -70,7 +73,8 @@ describe('art index', () => {
     expect(artFor('mon.dire-wolf.takedown#on.0.do')).toBe('ART-MON-DIRE-WOLF');
     expect(artFor('#the-mire')).toBe('ART-CLI-THE-MIRE');
     expect(artFor('pet.dire-wolf')).toBe('ART-MON-DIRE-WOLF');
-    expect(artFor('mon.summon.sprite')).toBeUndefined();
+    expect(artFor('mon.no-such-beast')).toBeUndefined();
+    expect(artFor('mon.summon.sprite')).toBe('ART-MON-DRYAD-GROVEWARDEN');
     expect(artFor('')).toBeUndefined();
   });
 });

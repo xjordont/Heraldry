@@ -6,19 +6,18 @@ import { C } from '../engine/content.ts';
 import { OPS as FRAMES, take, type G } from '../engine/core.ts';
 import '../engine/hp.ts';
 import type { ECtx } from '../engine/expr.ts';
-import { ctx, type Ctx } from '../engine/flow.ts';
+import { ctx, NOISE, type Ctx } from '../engine/flow.ts';
 import { distHalf, level } from '../engine/geom.ts';
 import { mayContest } from '../engine/object.ts';
-import { human } from '../engine/unit.ts';
 import { moved, sum, touch } from '../engine/query.ts';
 import { placeAt, sqOf } from '../engine/place.ts';
 import { besideObj, cells, feet, G2, objCells, surface } from '../engine/space.ts';
 import { terrKeyOf } from '../engine/geom.ts';
 import { lasting } from '../engine/setup.ts';
-import type { Frame, Obj, Op, RuleSpec, Sq, State, Uid, Unit } from '../engine/types.ts';
+import type { Frame, Obj, Op, RuleSpec, Side, Sq, State, Uid, Unit } from '../engine/types.ts';
 import { placesOf, spots } from './placing.ts';
 import type { Late } from './arrivals.ts';
-import { value } from './objects.ts';
+import { faceDown, peek, value } from './objects.ts';
 import type { ScenarioFile, SecondaryDef } from './types.ts';
 import type { Setup } from './setup.ts';
 import type { J } from './judge.ts';
@@ -54,12 +53,6 @@ const adjacent = (s: State, u: Unit, o: Obj, q = u.sq): boolean => besideObj(s, 
 const conscious = (u: Unit): boolean => u.at === 'in' && u.hp > 0;
 /** Does a spirit of the Grave still wait for room (11037)? */
 const spiritWaits = (s: State): boolean => ((s.scen.$late ?? []) as unknown as Late[]).some((x) => x.d?.key === 'ash-spirit');
-const resting = (s: State) => s.groups.filter((x) => !x.awake && x.units.some((i) => s.units[i].at === 'in' && s.units[i].hp > 0 && !s.units[i].still));
-/** What the Oracle Head can still tell this party. Asked again it names something else: only the Coins are paid once (11193). */
-const asked = (s: State, side: number): { hidden: Obj[]; groups: State['groups'] } => ({
-  hidden: s.parties[1] ? s.objs.filter((o) => !o.gone && o.secret !== undefined && !(o.known ?? []).includes(side as 0)) : [],
-  groups: resting(s).filter((x) => !((scen(s).ashTold ?? []) as string[]).includes(`${side}:${x.n}`)),
-});
 const lend = (g: G, u: Unit, n: number): void => { u.luck += n; g.emit('luck', { u: u.id, was: u.luck - n, now: u.luck }); };
 
 /** 11384: the point is good for an Injuries Roll too, where the engine asks nothing (2.10 has no Luck there). As 15313 does it in the campaign. */
@@ -115,27 +108,9 @@ const OPS: ScenarioFile['ops'] = {
     g.emit('note', { k: 'text', u: u.id, text: 'A Pressure Plate sounds the alarm!', ent: PLATE });
     g.pop({ names: { at: placeAt(o.sq) } });
   },
-  /** 11362: one question in competitive play (R-221), and otherwise one Resting Group. */
-  'ash.oracle'(g, f) {
-    const s = g.s, u = me(g, f), side = u.side as 0 | 1;
-    const { hidden, groups } = asked(s, side);
-    const tell = (id: string): void => {
-      const [k, n] = id.split(':');
-      if (k === 'o') { const o = s.objs[Number(n)]; o.known = [...(o.known ?? []), side]; touch(s); g.emit('note', { k: 'text', u: u.id, side, only: side, text: `The Oracle Head shows you the hidden face of ${o.name}: ${o.secret}.`, ent: ORACLE }); return; }
-      const x = s.groups[Number(n) - 1];
-      ((scen(s).ashTold ??= []) as string[]).push(`${side}:${x.n}`);
-      g.emit('note', { k: 'text', u: u.id, side, only: side, group: x.n, text: `The Oracle Head names the ${x.name}: ${x.units.filter((i) => s.units[i].at === 'in' && s.units[i].hp > 0).map((i) => s.units[i].name).join(', ')}.`, ent: ORACLE });
-    };
-    if (f.step === 0) {
-      const l = [...hidden.map((o) => ({ id: `o:${o.id}`, label: `The hidden face of ${o.name}` })), ...groups.map((x) => ({ id: `g:${x.n}`, label: `The Resting ${x.name}` }))];
-      if (!l.length) return g.drop();
-      f.step = 1;
-      return g.ask(side, 'pick', u.id, 'What do you ask the Oracle Head?', l, { ent: ORACLE });
-    }
-    const a = take(f) as string[];
-    g.drop();
-    tell(a[0]);
-  },
+  'ash.noise'(g, f) { const c = c_(f), o = g.s.objs.find((x) => x.id === c.names?.obj); g.drop(); NOISE.heard(g, o ? objCells(o) : cells(g.s, g.s.units[c.self]), c.self); },
+  /** 11362, R-221: a secret look at one face-down marker. */
+  'ash.oracle'(g, f) { peek(g, f, me(g, f), 'Which face-down marker does the Oracle Head show you?', ORACLE); },
   /** 11374: both levers, one party, one round: the compartment is midway between them. */
   'ash.levers'(g, f) {
     const s = g.s, u = me(g, f), a = find(s, 'lever1'), b = find(s, 'lever2'), w = s.map.w;
@@ -149,21 +124,6 @@ const OPS: ScenarioFile['ops'] = {
   'ash.openSpot'(g) {
     const l = spots(g.s, { on: 'open' });
     g.pop({ names: { at: l.length ? placeAt(l[g.rd(l.length, 'where the Fallen Adventurer lies')]) : -1 } });
-  },
-  /** R-229: whoever stands beside the marker when it appears has reached it. Of two parties the winner of the Initiative comes first (1151), and of one party its player says who (1158). */
-  'ash.already'(g, f) {
-    const s = g.s, o = find(s, 'fallen');
-    if (f.step === 0) {
-      const l = o ? s.units.filter((x) => x.kind === 'hero' && conscious(x) && mayContest(s, x) && adjacent(s, x, o)) : [];
-      const first = l.filter((x) => x.side === (l.some((y) => y.side === s.init) ? s.init : l[0].side));
-      if (first.length > 1 && human(first[0].side)) { f.step = 1; return g.ask(first[0].side as 0, 'pick', first[0].id, 'Who reaches the Fallen Adventurer?', first.map((x) => ({ id: String(x.id), label: x.name })), { ent: VULTURE }); }
-      g.drop();
-      if (first.length) run(g, first[0].id, `${VULTURE}#on.2.do`);
-      return;
-    }
-    const a = take(f) as string[];
-    g.drop();
-    run(g, Number(a[0]), `${VULTURE}#on.2.do`);
   },
   'ash.reach'(g, f) { const u = me(g, f); g.drop(); if (find(g.s, 'fallen')) run(g, u.id, `${VULTURE}#on.2.do`); },
   /** 11412: the Coins of the Skull, and whose they are. */
@@ -192,17 +152,15 @@ const OPS: ScenarioFile['ops'] = {
 };
 
 const FNS: ScenarioFile['fns'] = {
-  /** R-229: beside the Fallen Adventurer, or in its square. */
+  /** R-229: beside the Fallen Adventurer, or in its square. Only a Hero's own Move or Shift asks. */
   'ash.beside': (c: ECtx) => { const o = find(c.s, 'fallen'); return o && adjacent(c.s, c.s.units[c.self], o) ? 1 : 0; },
-  /** The same for a push, a pull, or a slide, on the way or at its end. */
-  'ash.brushed': (c: ECtx) => { const o = find(c.s, 'fallen'), u = c.s.units[c.self], trail = (c.e?.trail as number[] | undefined) ?? []; return o && [...trail.slice(1), u.sq].some((q) => adjacent(c.s, u, o, q)) ? 1 : 0; },
   /** The party that dealt the blow, or -1. */
   'ash.blow': (c: ECtx) => { const u = c.by >= 0 ? c.s.units[c.by] : undefined; return u && u.side !== 2 ? u.side : -1; },
   /** Is a Monster of the grave still up? */
   /** 11354: not dealt with yet: one stands on the battlefield, or still waits for room (11037). */
   'ash.spiritUp': (c: ECtx) => (spiritWaits(c.s) || c.s.groups.some((x) => x.x?.sent === 'ash-spirit' && x.units.some((i) => c.s.units[i].at === 'in' && c.s.units[i].hp > 0)) ? 1 : 0),
-  /** 11362: is there anything that the Oracle Head can still tell this party? */
-  'ash.clue': (c: ECtx) => { const x = asked(c.s, c.s.units[c.self].side); return x.hidden.length + x.groups.length > 0 ? 1 : 0; },
+  /** 11362: is there a face-down marker that the Oracle Head can still show this party? */
+  'ash.clue': (c: ECtx) => (faceDown(c.s, c.s.units[c.self].side as Side).length ? 1 : 0),
   'ash.exitSq': (c: ECtx, at: number) => {
     const s = c.s, { w, h } = s.map, q = sqOf(at), x = q % w, y = (q / w) | 0;
     if (x > 0 && y > 0 && x < w - 1 && y < h - 1) return 0;
@@ -249,7 +207,8 @@ const SPIRITS: Op[] = [mark('ashSpirit'),
 /** 11391: only the Gemstone is removed. The pedestal stays where it is, Impassable Terrain (876). */
 const BARE: Op[] = [{ op: 'set', key: 'spot', v: "at('obj')" }, gone, { op: 'object', how: 'place', at: '$spot', kind: 'pedestal', key: 'bare-pedestal', name: 'Empty Pedestal', terrain: { type: 2 } }];
 /** 11413. */
-const SHRIEK: Op[] = [mark('ashShriek'), { op: 'check', who: 'any(obj, 3, it.hero)', ab: 'INT', fail: [{ op: 'grant', to: 'tgt', until: 'adventure', rule: FX('shrieked') }] }];
+/** R-313: a shriek is loud, from the skull (7626). */
+const SHRIEK: Op[] = [mark('ashShriek'), custom('noise'), { op: 'check', who: 'any(obj, 3, it.hero)', ab: 'INT', fail: [{ op: 'grant', to: 'tgt', until: 'adventure', rule: FX('shrieked') }] }];
 
 const specs: Record<string, RuleSpec> = {
   [RELIC]: {
@@ -319,8 +278,6 @@ const specs: Record<string, RuleSpec> = {
     name: 'Restless Grave Spirit',
     on: [
       { at: 'moveStep', who: 'any', within: 3, if: "self.hero && !scen('ashSpirit')", do: SPIRITS },
-      { at: 'teleported', who: 'any', within: 3, once: 'adventure', if: "self.hero && !scen('ashSpirit')", do: SPIRITS },
-      { at: 'forcedEnd', who: 'any', if: "self.hero && !scen('ashSpirit') && fn('ash.trod', 'grave', 2 * 3)", do: SPIRITS },
     ],
     acts: [{ id: 'search', name: 'Search the Grave', cost: { ap: 1 }, interact: true, harmful: false, if: "self.contests && scen('ashSpirit') && !fn('ash.spiritUp')", do: [{ op: 'check', who: 'self', ab: 'INT', about: 'search',
       pass: [claim(GRAVE, coins(2)), gone] }] }],
@@ -362,7 +319,6 @@ const specs: Record<string, RuleSpec> = {
       { at: 'roundStart', if: 'round == 2', once: 'adventure', do: [
         custom('openSpot'),
         { op: 'object', how: 'place', at: '$at', if: "n('at') >= 0", kind: 'fallen', key: 'fallen', name: 'Fallen Adventurer', rule: FX('fallen'), pass: true, x: { sec: `'${VULTURE}'` } },
-        custom('already'),
       ] },
       { at: 'roundEnd', if: "round == 3 && !scen('ashReached')", do: [mark('ashVultures'), { op: 'note', text: 'The Vultures descend on the Fallen Adventurer.' }] },
       // Run by `reach` alone: the Reward of the Hero who gets there.
@@ -377,9 +333,6 @@ const specs: Record<string, RuleSpec> = {
     name: 'Fallen Adventurer',
     on: [
       { at: 'moveStep', who: 'any', if: "self.hero && self.contests && fn('ash.beside')", do: [custom('reach')] },
-      { at: 'teleported', who: 'any', if: "self.hero && self.contests && fn('ash.beside')", do: [custom('reach')] },
-      { at: 'placed', who: 'any', if: "self.hero && self.contests && fn('ash.beside')", do: [custom('reach')] },
-      { at: 'forcedEnd', who: 'any', if: "self.hero && self.contests && fn('ash.brushed')", do: [custom('reach')] },
     ],
   },
   [BELL]: {

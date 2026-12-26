@@ -42,7 +42,7 @@ export default {
     'mon.lizardfolk-hunter.lurk': lurk,
     'mon.lizardfolk-hunter.barbed-harpoon': onHit([{ op: 'check', who: 'tgt', ab: 'STR', fail: [{ op: 'pull', to: 'tgt', d: 2 }] }], 'mon.lizardfolk-hunter.barbed-harpoon'),
     // "Lacks LOS" is read as "cannot see them": Hidden does not block the sight line (686), and a target who sees through it gives no bonus.
-    'mon.lizardfolk-hunter.ambush': { mods: [{ q: 'dmg', v: '1d6', type: 'piercing', if: 'atk.attack && atk.hiddenAtStart && !sees(tgt, self)' }] },
+    'mon.lizardfolk-hunter.ambush': { mods: [{ q: 'dmg', v: '1d6', type: 'piercing', if: 'atk.attack && atk.hiddenAtStart' }] }, // D-712: any attack from Hidden.
 
     'mon.crocodile.bite': onHit([{ op: 'check', who: 'tgt', ab: 'STR', against: 'immobilized', fail: [{ op: 'cond', to: 'tgt', c: 'immobilized', until: 'roundEnd' }] }], 'mon.crocodile.bite'),
     'mon.crocodile.death-roll': { mods: [{ q: 'dmgAdv', if: "atk.ent == 'mon.crocodile.bite' && tgt.immobilized" }] },

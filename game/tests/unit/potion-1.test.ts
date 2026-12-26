@@ -186,7 +186,7 @@ describe('potions that change the drinker', () => {
     const t = drink(['wpn.sling', 'wpn.dagger', P('t1.oil-of-arcane-stones')], { B: foe({ ap: 0, hp: 90 }) }, ['A....B..'], {}, { ap: 9 });
     expect(t.no('item:2', { o: [1] })).toBeTruthy();
     t.act('item:2', { o: [0] }).free();
-    const arcane = (): boolean => { t.set((st) => { st.units[0].ap = 9; }); if (!t.no('reload:0')) t.act('reload:0'); t.act('attack:0', 'B'); const d = t.last.filter((e) => e.t === 'attack'); return JSON.stringify(d).includes('arcane'); };
+    const arcane = (): boolean => { t.set((st) => { st.units[0].ap = 9; }); if (!t.no('reload:0')) t.act('reload:0'); t.dice([4, 2], [4, 2]).act('attack:0', 'B'); const d = t.last.filter((e) => e.t === 'attack'); return JSON.stringify(d).includes('arcane'); };
     const first = arcane();
     t.end().round().start('A');
     expect([first, arcane(), arcane(), arcane()]).toEqual([true, true, true, false]);
@@ -225,13 +225,14 @@ describe('potions that change the drinker', () => {
     t.end().round().run((g) => { addCond(g, g.s.units[0], 'prone', { by: 1, ent: 'test' }); });
     expect(conds(t, 'A')).toContain('prone');
   });
-  it('pot.t1.liquid-courage (4194): no new Frightened until the end of the round, and an old one stays (R-94)', () => {
+  it('pot.t1.liquid-courage (4194): no new Frightened until the end of the round, and an old one ends (R-94)', () => {
     const t = drink([P('t1.liquid-courage')]);
     t.act('item:0').run((g) => { addCond(g, g.s.units[0], 'frightened', { by: 1, ent: 'test' }); });
     expect(conds(t, 'A')).toEqual([]);
     const u = drink([P('t1.liquid-courage')], {}, ['A.B.....'], {}, { cond: { frightened: true } });
     u.act('item:0');
-    expect(conds(u, 'A')).toEqual(['frightened']);
+    // R-94 (owner): becoming Immune ends the condition.
+    expect(conds(u, 'A')).toEqual([]);
   });
   it('pot.t1.oil-of-light (4196): the holder is a light with Aura 3" until the end of the round', () => {
     const t = drink([P('t1.oil-of-light')], {}, ['A.....B.....'], { dark: true });
@@ -266,10 +267,13 @@ describe('potions that change the drinker', () => {
     t.dice([20, 2], [20, 15]).move(1, 0);
     expect([t.u('A').sq, t.left]).toEqual([t.sq(1, 0), 0]);
   });
-  it('pot.t1.healing-potion (4200): 1d6 HP to the drinker, and to nobody else (R-88)', () => {
+  it('pot.t1.healing-potion (4200): 1d6 HP to the drinker, or to one adjacent ally (R-88)', () => {
     const t = drink([P('t1.healing-potion')], { C: hero([], { hp: 5 }) }, ['AC......'], {}, { hp: 10 });
-    t.dice([6, 4]).act('item:0');
+    t.dice([6, 4]).act('item:0', 'A');
     expect([t.u('A').hp, t.u('C').hp]).toEqual([14, 5]);
+    const u = drink([P('t1.healing-potion')], { C: hero([], { hp: 5 }) }, ['A.C.....'], {}, { hp: 10 });
+    expect(u.no('item:0', 'C')).toBeTruthy();
+    expect(u.move(1, 0).dice([6, 4]).act('item:0', 'C').u('C').hp).toBe(9);
   });
   it('pot.t1.potion-of-poison (4201): the next weapon attack is poison, with +1d6 poison, and only that one', () => {
     const t = drink(['wpn.shortsword', P('t1.potion-of-poison')], { B: foe({ ap: 0 }) }, ['AB......'], {}, { ap: 9 });
@@ -367,7 +371,7 @@ describe('potions that change the drinker', () => {
   });
   it('pot.t2.potion-of-greater-healing (4224): 2d6 HP', () => {
     const t = drink([P('t2.potion-of-greater-healing')], {}, ['A.B.....'], {}, { hp: 5 });
-    t.dice([6, 4], [6, 6]).act('item:0');
+    t.dice([6, 4], [6, 6]).act('item:0', 'A');
     expect([t.u('A').hp, t.left]).toEqual([15, 0]);
   });
   it('pot.t2.potion-of-growth (4225): +1 melee damage and reach 3" until the end of the round', () => {

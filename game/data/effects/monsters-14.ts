@@ -84,7 +84,7 @@ export default {
         { op: 'check', who: 'nearest(enemies(self, 99, perceives(self, it) && !it.immobilized))', ab: 'STR', against: 'immobilized', fail: [{ op: 'cond', to: 'tgt', c: 'immobilized' }] },
       ] }],
     },
-    'mon.avatar-of-the-old-growth.multi-attack': { multi: [{ pick: 'near', prefer: '!tgt.immobilized' }] },
+    'mon.avatar-of-the-old-growth.multi-attack': { multi: [{ prefer: '!tgt.immobilized' }] },
     'mon.avatar-of-the-old-growth.impaling-root': onHit([{ op: 'check', who: 'tgt', ab: 'STR', against: 'immobilized', fail: [{ op: 'cond', to: 'tgt', c: 'immobilized', until: 'roundEnd' }] }], 'mon.avatar-of-the-old-growth.impaling-root'),
     'mon.avatar-of-the-old-growth.strangling-spores': onSix(wave('enemies(self, 6)', 'STR', '2d8', 'poison')),
     'mon.avatar-of-the-old-growth.verdant-regeneration': {
@@ -118,8 +118,8 @@ export default {
 
     /* ----------------------------------------------- Captain Veyr, a Boss */
     'mon.captain-veyr-of-the-forsaken.rally-the-damned': calls('mon.forsaken-knight', 2, 6, [
-      // R-08: a Resting Monster makes no free attack.
-      { op: 'each', of: 'allies(self, 8, it.undead && it.awake)', do: [{ op: 'attack', who: 'tgt', at: 'nearest(enemies(tgt, melee))', how: 'melee', free: true }] },
+      // R-08: a Resting Monster makes the free attack too, and so do the Knights just placed.
+      { op: 'each', of: 'allies(self, 8, it.undead)', do: [{ op: 'attack', who: 'tgt', at: 'nearest(enemies(tgt, melee, sees(tgt, it)))', how: 'melee', free: true }] },
     ]),
     'mon.captain-veyr-of-the-forsaken.mark-the-living': {
       acts: [{ id: 'step', cost: {}, target: [{ t: 'unit', who: 'enemy', range: 10, rank: 'high' }], do: [{ op: 'cond', to: 'tgt', c: 'cursed' }] }],

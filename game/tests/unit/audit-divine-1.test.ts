@@ -192,9 +192,9 @@ describe('audit of divine Tier 1', () => {
     expect([lost(t, 'B'), t.left]).toEqual([7 + 2, 0]);
     expect(put(['A..cB'], { A: priest('dawnbolt'), B: foe({ hidden: true }) }).start('A').no(cast('dawnbolt'), 'B')).toMatch(/Hidden/);
   });
-  it('pow.divine.dawnbolt (6061, R-219): the Cover of Darkness still gives Disadvantage on the Casting Check', () => {
-    const t = put(['A...B'], { A: priest('dawnbolt'), B: foe() }, { dark: true }).start('A').dice(OK, OK, [8, 5], [8, 3]).act(cast('dawnbolt'), 'B');
-    expect([lost(t, 'B'), t.left]).toEqual([5, 0]);
+  it('pow.divine.dawnbolt (6061, R-219): the Cover of Darkness gives no Disadvantage', () => {
+    const t = put(['A...B'], { A: priest('dawnbolt'), B: foe() }, { dark: true }).start('A').dice(OK, [8, 5]).act(cast('dawnbolt'), 'B');
+    expect([lost(t, 'B'), t.left]).toEqual([7, 0]);
   });
   it('pow.divine.mercy (6067): the Shift is 2" at most, may be left out, and costs nothing', () => {
     const go = (): Table => { const t = afflict(put(['AB......C'], { A: priest('mercy'), B: pal({ ap: 1 }), C: foe() }), 'B', 'prone').start('A'); t.stop = true; return t.dice(OK).act(cast('mercy'), 'B'); };

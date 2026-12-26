@@ -226,10 +226,11 @@ describe('Basic Mode', () => {
     expect([t.u('C').hp, t.u('A').ap]).toEqual([8, 1]);
     expect(t.no(give, 'C')).toBeTruthy();
   });
-  it('hero.basic.gnawthought (17333): only their own sheet lets a potion be given, and another Ratkin with one may not (R-88)', () => {
+  it('hero.basic.gnawthought (17333): only their own sheet has the button, and another Ratkin with a potion gives it by using it (R-88)', () => {
     const t = basic(['AC...B'], { A: { plain: [0, 0, 0, 0], rules: ['anc.ratkin.teeth'], rec: { items: [{ e: 'pot.t1.healing-potion', q: 1 }] } }, C: friend({ hp: 2 }), B: foe() });
     t.start('A');
     expect(t.no('ability:hero.basic.gnawthought#act.give', 'C')).toBeTruthy();
+    expect(t.dice([6, 3]).act('item:0', 'C').u('C').hp).toBe(5);
   });
   it('hero.basic.ashborn (17363): Dark Devotion restores 2 HP for a kill, once a round, and Burning Soul burns with the Club too', () => {
     const t = basic(['BAC', '..D'], { A: H('ashborn', { hp: 5 }), B: foe({ hp: 1 }), C: foe({ hp: 1 }), D: foe() });

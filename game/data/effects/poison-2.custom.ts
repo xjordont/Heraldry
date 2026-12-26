@@ -1,6 +1,7 @@
 // What the vocabulary cannot say: which Power Mindlock Venom closes (4390), which item Dragonbile destroys (4387),
 // and which Reactions are Special Abilities (4385).
 import { D, human, take, touch, type Ctx, type CustomFile, type ECtx, type G, type Unit } from '../../src/engine/custom.ts';
+import { clings } from '../../src/engine/unit.ts';
 import { dropItem } from '../../src/engine/actors.ts';
 import type { Choice } from '../../src/engine/types.ts';
 
@@ -21,6 +22,14 @@ function mundane(u: Unit): number[] {
 export default {
   ops: {
     /** The poisoner chooses. Saves `$lock`, its place among the target's Powers, and `n('has')` is 1 if there is one. */
+    /** 4394, R-103: whoever clings to a wall lets go of it and falls. */
+    'poison2.unhand'(g: G, f) {
+      const t = g.s.units[(f.v.c as Ctx).tgt];
+      g.drop();
+      if (!clings(g.s, t)) return;
+      delete t.x!.cling;
+      g.push('fall', { u: t.id, sq: t.sq, z: t.z, by: (f.v.c as Ctx).self });
+    },
     'poison2.mindlock'(g: G, f) {
       const c = f.v.c as Ctx, u = g.s.units[c.self], t = g.s.units[c.tgt], l = highest(t);
       if (f.step === 0) {

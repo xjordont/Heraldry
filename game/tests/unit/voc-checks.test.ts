@@ -402,10 +402,10 @@ describe('sight', () => {
     expect(see(look('A..cc..B', { rules: [truth] }, { cond: { invisible: true } }, { dark: true }))).toEqual([true, false, true]);
     expect(see(look('A..#...B', { rules: [truth] }))[0]).toBe(false);
   });
-  it("ignoreCover for some attacks only (4751, 4767, 4832), and 'dark' for the Cover of Darkness (R-219)", () => {
+  it("ignoreCover for some attacks only (4751, 4767, 4832), and that of Darkness with the rest (R-219)", () => {
     const at = (r: string, row: string, x: One = {}): string[] => (put([row], { A: hero({ ap: 3, rules: [r], ...items('wpn.shortbow') }, [0, 2, 0, 0]), B: foe({ ap: 0 }) }, x).start('A').act('attack:0', 'B').evs('damage.roll').at(-1) as unknown as { dis: string[] }).dis;
     const lens = rule('lenses', { mods: [{ q: 'ignoreCover', if: 'atk.ranged && atk.weapon && dist(self, tgt) <= 8' }] }), storm = rule('stormcaller', { mods: [{ q: 'ignoreCover', v: 'all dark', if: 'atk.weapon' }] });
-    expect([at(lens, 'A.i..B'), at(lens, 'A.i.........B'), at(lens, 'A....B', { dark: true }), at(storm, 'A.i..B', { dark: true })]).toEqual([[], ['Cover'], ['Cover'], []]);
+    expect([at(lens, 'A.i..B'), at(lens, 'A.i.........B'), at(lens, 'A....B', { dark: true }), at(storm, 'A.i..B', { dark: true })]).toEqual([[], ['Cover'], [], []]);
     const t = put(['A.i..B'], { A: hero({ rules: [lens] }), B: foe() });
     expect(view(t.s, t.u('A'), t.u('B')).cover).toBe(true);
   });
@@ -423,10 +423,10 @@ describe('sight', () => {
     t.s.stack.push({ op: 'move', step: 1, v: { u: 1, mode: 'fly' } } as never);
     expect(see(t)[1]).toBe(false);
   });
-  it("dim (13259, 14306): no LOS to or from the dark squares, light and Darkvision help, and water stops LOS after 1\"", () => {
+  it("dim (13259, 14306): no LOS to or from the dark squares, light helps and Darkvision does not (R-224), and water stops LOS after 1\"", () => {
     const at = (z: One, a: One = {}, b: One = {}, x: One = {}): boolean => see(look('A......B', a, b, x).set((s) => { s.zones.push({ id: s.nextId++, name: 'Z', cells: [5, 6, 7, 8], own: -1, ...z } as never); }))[0];
     expect([at({ dark: 'plain', dim: 0 }), at({ dark: 'plain' })]).toEqual([false, true]);
-    expect(at({ dark: 'plain', dim: 0 }, { rules: [rule('dv', { mods: [{ q: 'darkvision', v: 12 }] })] })).toBe(true);
+    expect(at({ dark: 'plain', dim: 0 }, { rules: [rule('dv', { mods: [{ q: 'darkvision', v: 12 }] })] })).toBe(false);
     expect(at({ dark: 'plain', dim: 0 }, {}, { rules: [rule('lamp', { mods: [{ q: 'light', v: 3 }] })] })).toBe(true);
     expect([at({ dim: 1 }), at({ dim: 1 }, { rules: [rule('dv', { mods: [{ q: 'darkvision', v: 12 }] })] })]).toEqual([false, false]);
     const t = look('A......B', {}).set((s) => { s.zones.push({ id: s.nextId++, name: 'Z', cells: [5, 6, 7, 8], own: -1, dark: 'plain', dim: 0 } as never); });

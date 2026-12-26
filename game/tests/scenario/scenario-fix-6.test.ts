@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import type { Db } from '../../src/data/load.ts';
 import { distHalf } from '../../src/engine/geom.ts';
 import { view } from '../../src/engine/space.ts';
-import { teleSquares } from '../../src/engine/move.ts';
+import { EXITS, teleSquares } from '../../src/engine/move.ts';
 import { cloneState } from '../../src/engine/clone.ts';
 import type { Ev, State } from '../../src/engine/types.ts';
 import { briefing } from '../../src/game/brief.ts';
@@ -25,11 +25,10 @@ describe('The Trial of the Gateway: the way out is the Gateway', () => {
   const tally = (n: number): unknown => { const t = scene(G2, { size: 1 }).clear(true) as Scene; for (const k of ['pe1', 'pe2', 'pe3'].slice(0, n)) { t.set((s) => { const u = s.units[t.id('A1')]; u.ap = 3; u.acted = false; }).put('A1', k).start('A1').dice([20, 20]).act(t.way(k)); t.free().end(); } return (t.s.scen as Record<string, unknown>).$tally; };
   const row = (t: Scene): { now?: number; of?: number; done?: boolean } => { const plan = makePlan(db, { from: 'skirmish', seed: 7, scenario: G2, mode: 'pve', size: 2, variants: ['auto-setup'] }); return briefing(db, t.s, plan, []).goals.find((g) => /leaves? the battlefield$/.test(g.name))!; };
 
-  it('scn.ashlands-2 (12558): the warning promises a victory in the archway, and at no other edge', () => {
+  it('scn.ashlands-2 (12558, 14820, R-58): the warning promises a victory in the archway, and there is no other way out, before the Gateway opens either', () => {
     const t = gate(2);
     expect(t.j.def.judge.done(t.j)).toBe(true);
-    t.put('A1', EDGE);
-    expect(lastOut(t.s, t.id('A1'))).toMatch(/^\*\*This is not the way out that the objective asks for\*\*, so .+ will not count as extracted\.$/);
+    for (const x of [t, gate(2, false)]) { x.put('A1', EDGE); expect(EXITS.of(x.s, x.u('A1'))?.kind).not.toBe('withdraw'); expect(lastOut(x.s, x.id('A1'))).toBeNull(); }
     t.put('A1', t.s.map.marks.arch[0]);
     expect(lastOut(t.s, t.id('A1'))).toBe('The adventure ends with your victory. Whatever the others still carry is lost.');
     // The look at it changes nothing.
@@ -37,20 +36,8 @@ describe('The Trial of the Gateway: the way out is the Gateway', () => {
     t.leave('A1');
     expect(t.end_).toMatchObject({ winner: 0 });
   });
-  it('scn.ashlands-2 (12558): the warning of the last Hero is that of a Withdrawal, and what it says comes true', () => {
-    const t = gate(2).put('A1', EDGE).leave('A1') as Scene;
-    expect(t.end_).toBeNull();
-    t.put('A2', EDGE);
-    expect(lastOut(t.s, t.id('A2'))).toMatch(/^\*\*This ends the adventure as a Withdrawal\*\*/);
-    const u = cloneState(t.s);
-    t.put('A2', t.s.map.marks.arch[0]);
-    expect(lastOut(t.s, t.id('A2'))).toBeNull();
-    t.set((s) => { Object.assign(s, u); }).leave('A2');
-    expect(t.end_).toMatchObject({ grade: 'withdrawal' });
-  });
-  it('scn.ashlands-2 (12558): the panel counts nobody who left by an edge, and everybody who left through the Gateway', () => {
-    const t = gate(2, false).leave('A1') as Scene;
-    expect([t.u('A1').at, row(t)]).toMatchObject(['escaped', { now: 0, of: 1, done: false }]);
+  it('scn.ashlands-2 (12558): the panel counts everybody who left through the Gateway', () => {
+    expect(row(gate(2, false))).toMatchObject({ now: 0, of: 1, done: false });
     const y = gate(4).put('A1', 0) as Scene;
     y.put('A1', y.s.map.marks.arch[0]).leave('A1');
     expect(row(y)).toMatchObject({ now: 1, of: 2, done: false });

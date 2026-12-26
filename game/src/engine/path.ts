@@ -3,7 +3,7 @@
 //
 // The rules live in two places only: `place`, which says what a footprint finds at one position, and `step`, which judges one step. `verifyPath`,
 // `stepCost`, and `reachSlow` use them directly. `reach` walks the same positions from tables, for speed, and the tests hold it to `reachSlow`.
-import { bands, bandsFlat, BODY, cellsOf, dirOf, distHalf, DX, DY, fits, footprint, GROUND, hardSq, inMelee, inPit, isFree, level, NO_EASE, NO_TOP, OCC, onBoard, SIDE, slipSq, softSq, stepHalf, stepSq, teamFor, zOf } from './geom.ts';
+import { bands, bandsFlat, BODY, cellsOf, dirOf, distHalf, DX, DY, fits, footprint, GROUND, hardSq, inMelee, inPit, isFree, level, NO_EASE, NO_TOP, OCC, onBoard, SIDE, slipSq, softSq, stepHalf, stepSq, teamFor, zOf, wallBeside } from './geom.ts';
 import type { Ease, Grid, Occ, Spot } from './geom.ts';
 import { T_BLOCKING, T_COVER, T_IMPASSABLE, TAG } from './types.ts';
 import type { Half, PathStep, SizeCode, Sq, State, Uid, Unit } from './types.ts';
@@ -101,6 +101,9 @@ export interface Mover extends Ease {
   hot: Sq[];
   /** Areas that do something to this mover when they enter: a failed Jump stops before them (1405). Those of a Monster are in `hot` as well (7698). */
   brink: Sq[];
+  /** R-168: may end a movement on a wall. In a path, ['c'] to the same square climbs 1" of the wall beside it, and `cling` is the height at which they hang now. */
+  crawls?: boolean;
+  cling?: number;
   /** Hazards that reach whoever passes in the air: each square of a flight counts, and not only where it lands (R-334). */
   haze: Sq[];
   /** Areas in which a Climb is easier, from a square of one to a square of the same one: 1 costs 1" per 1", 2 needs no Check, 4 needs no handholds (4659). */
@@ -149,6 +152,8 @@ const P = {
   no: 0,
   /** The whole footprint is in a pit. Only someone already in it may be there. */
   pit: false,
+  /** Bits: 1 some of it is Impassable Terrain with a top to stand on, 2 some of it is a chasm or a pit. Nobody ends a flight in the air above either (937, R-255). */
+  over: 0,
   lvl: 0, ramp: false,
   /** Height that a Climb across it must reach. NO_TOP when nobody can tell. */
   top: 0,
@@ -216,7 +221,7 @@ function place(g: Grid, m: Mover, sq: Sq): void {
   }
   const even = hi === lo || (ramp && hi - lo === 1);
   P.lvl = hi; P.ramp = ramp; P.top = top; P.hop = hop; P.air = m.phase === 'all' ? -128 : air; P.sky = sky; P.wall = wall > 0; P.grip = grip; P.hard = hard; P.soft = hard && !firm;
-  P.pit = pits === n;
+  P.pit = pits === n; P.over = (solid ? 1 : 0) | (pits ? 2 : 0);
   P.risk = (dang && !m.noDanger ? R_HAZARD : 0) + (slip && !m.noSlip && !m.noCheck ? R_CHECK : 0);
   P.no = m.mode === 'swim' && dry ? WHY.dry : m.mode === 'burrow' ? (stone ? WHY.dig : 0) : m.phase === 'all' ? 0
     : m.phase === 'thin' ? (thick === T_BLOCKING ? WHY.wall : thick || pits % n ? WHY.solid : even ? 0 : WHY.uneven)
@@ -321,6 +326,12 @@ function step(g: Grid, o: Occ, m: Mover, from: Sq, to: Sq, how: How, z: number):
     R.check = 0; R.n = 0; R.spare = 0; R.risk = 0; R.cost = m.windy ? 4 : 2; R.z = how === 'f' ? z + 1 : z - 1;
     return 0;
   }
+  if (from === to && how === 'c' && m.crawls && m.mode === 'walk') {
+    if (m.noClimb || m.prone) return m.prone ? WHY.prone : WHY.noClimb;
+    if (!wallBeside(g, to, m.sz, z + 1)) return WHY.nothing;
+    R.check = 0; R.n = 0; R.spare = 0; R.risk = 0; R.cost = 2; R.z = z + 1;
+    return 0;
+  }
   stand(m, from);
   const d = dirOf(w, from, to);
   if (d < 0) return WHY.step;
@@ -346,7 +357,9 @@ function step(g: Grid, o: Occ, m: Mover, from: Sq, to: Sq, how: How, z: number):
   }
   if (m.mode === 'fly') return how === 'w' ? WHY.fly : WHY.mode;
   place(g, m, from);
-  const lvl = P.lvl; const ramp = P.ramp; const pit = P.pit; let grip = P.grip;
+  const hung = !!m.crawls && z > P.lvl; const lvl = hung ? z : P.lvl; const ramp = P.ramp; const pit = P.pit; let grip = P.grip;
+  // Whoever hangs on a wall leaves it only by a Climb.
+  if (hung && how !== 'c') return WHY.level;
   if (how === 'w') {
     if (n > 1) return WHY.step;
     // One of the two positions beside a diagonal must be one the mover could enter (1333).
@@ -413,7 +426,7 @@ function step(g: Grid, o: Occ, m: Mover, from: Sq, to: Sq, how: How, z: number):
     R.cost = n * base + (P.hard ? base : 0) + v * (m.climbCheap || ease & 1 ? 2 : 4); R.spare = P.hard ? base : 0; R.soft = P.soft;
     R.check = m.noCheck || m.climbSure || ease & 2 ? 0 : 1;
   }
-  if (R.cost > m.speed) return WHY.far;
+  if (R.cost > m.speed && !(how === 'c' && m.crawls)) return WHY.far;
   if (m.careful && (hot || P.risk >= R_HAZARD)) return WHY.careful;
   if (m.tethers.length && !held(w, m, from, to)) return WHY.tether;
   R.z = P.lvl; R.risk = P.risk + (hot ? R_HAZARD : 0) + (R.check ? R_CHECK : 0);
@@ -469,7 +482,7 @@ function endWhy(g: Grid, o: Occ, m: Mover, sq: Sq, z: number): number {
   place(g, m, sq);
   const c = ground(g, o, m, sq); const { no } = P;
   if (c & ~HOT) return c & MARK || c & SHUT ? crowdWhy(g, o, m, sq) : WHY.stop;
-  if (m.mode === 'fly' && m.hover) return P.sky === NO_TOP || z < P.sky ? WHY.stop : 0;
+  if (m.mode === 'fly' && m.hover) return P.sky === NO_TOP || z < P.sky || P.over & 2 || (P.over && z > P.sky && z < NO_TOP - 1) ? WHY.stop : 0;
   if (P.end && (m.mode !== 'fly' || !P.pit)) return 0;
   return m.mode === 'fly' ? WHY.stop : no || WHY.stop;
 }
@@ -496,7 +509,7 @@ export interface PathCheck {
 }
 /** Height at which a mover starts. A flight can be judged from the middle of its way, above or through Impassable Terrain, whose top is then no ground to it (1325). */
 function feet(g: Grid, m: Mover): number {
-  if (m.mode !== 'fly') return level(g, m.sq, m.sz);
+  if (m.mode !== 'fly') return m.cling ?? level(g, m.sq, m.sz);
   // Whoever flies through the ground itself (4263, 7745) may be inside a hill on the way, and is not on top of it.
   if (m.phase === 'all') return m.z;
   let e = -128;
@@ -601,7 +614,7 @@ interface Field {
   /** Distinct flying altitudes, ascending. */
   alts: number[];
 }
-const OK = 1; const PIT = 2; const HANG = 4; const GRIP = 8; const HARD = 16; const END = 32;
+const OK = 1; const PIT = 2; const HANG = 4; const GRIP = 8; const HARD = 16; const END = 32; /** Impassable Terrain with a top, and a chasm or a pit: where whoever hovers may stop only on the top, or not at all (R-255). */ const OVER = 64; const VOID = 128;
 const MODES: MoveMode[] = ['walk', 'shift', 'fly', 'swim', 'burrow'];
 function field(g: Grid, m: Mover): Field {
   const key = m.sz | (m.mode === 'shift' ? 0 : MODES.indexOf(m.mode)) << 2 | (m.noDifficult ? 32 : 0) | (m.noNatural ? 64 : 0) | (m.iceGlide ? 128 : 0) | (m.water ? 256 : 0)
@@ -616,7 +629,7 @@ function field(g: Grid, m: Mover): Field {
     const s = y * w + x;
     place(g, m, s);
     F.lvl[s] = P.lvl; F.top[s] = P.top; F.hop[s] = P.hop; F.air[s] = P.air; F.sky[s] = P.sky; F.risk[s] = P.risk; ramps[s] = P.ramp ? 1 : 0;
-    F.is[s] = (P.no === 0 ? OK : 0) | (P.pit ? PIT : 0) | (P.hang ? HANG : 0) | (P.grip ? GRIP : 0) | (P.hard ? HARD : 0) | (P.end && (m.mode !== 'fly' || !P.pit) ? END : 0);
+    F.is[s] = (P.no === 0 ? OK : 0) | (P.pit ? PIT : 0) | (P.hang ? HANG : 0) | (P.grip ? GRIP : 0) | (P.hard ? HARD : 0) | (P.end && (m.mode !== 'fly' || !P.pit) ? END : 0) | (P.over & 1 ? OVER : 0) | (P.over & 2 ? VOID : 0);
     if (P.air < NO_TOP) alts.add(P.air);
   }
   F.alts = [...alts].sort((a, b) => a - b);
@@ -721,7 +734,7 @@ export function reach(g: Grid, o: Occ, m: Mover, max: Half = m.speed, stop?: (sq
       if (gc[s] !== c) continue;
       const as = aux[s]; const free = (bl[s] & ~HOT) === 0 && !!(is[s] & END);
       if (free || s === start) { cost[s] = c; const r = s === start ? 0 : as >> 12; outRisk[s] = r > 255 ? 255 : r; order.push(s); if (stop?.(s)) max = c; }
-      const nbs = nb[s]; const xs = all ? 255 : xb[s]; const hop = special && (free || s === start);
+      const hung = m.cling !== undefined && s === start; const nbs = hung ? 0 : nb[s]; const xs = all || hung ? 255 : xb[s]; const hop = special && (free || s === start);
       for (let d = 0; d < 8; d++) {
         let try_ = (xs >> d) & 1;
         if ((nbs >> d) & 1) {
@@ -745,8 +758,8 @@ export function reach(g: Grid, o: Occ, m: Mover, max: Half = m.speed, stop?: (sq
         if (!try_ || !hop) continue;
         // Squares left in this direction before the footprint leaves the board.
         const rx = DX[d] > 0 ? w - side - X[s] : DX[d] < 0 ? X[s] : 99; const ry = DY[d] > 0 ? h - side - Y[s] : DY[d] < 0 ? Y[s] : 99; const room = rx < ry ? rx : ry;
-        const base = d & 1 ? 3 : 2; const off = OFF[d]; const o1 = d & 1 ? OFF[d - 1] : 0; const o2 = d & 1 ? OFF[(d + 1) & 7] : 0; const z = lvl[s]; const inPit = is[s] & PIT;
-        if (canJump) {
+        const base = d & 1 ? 3 : 2; const off = OFF[d]; const o1 = d & 1 ? OFF[d - 1] : 0; const o2 = d & 1 ? OFF[(d + 1) & 7] : 0; const z = hung ? m.cling! : lvl[s]; const inPit = is[s] & PIT;
+        if (canJump && !hung) {
           const lim = z + rise; let p = s;
           for (let k = 1; k <= room; k++) {
             const leap = k * base <= m.leap; const jc = leap ? k * base : 2 * k * base;
@@ -775,7 +788,7 @@ export function reach(g: Grid, o: Occ, m: Mover, max: Half = m.speed, stop?: (sq
               let up = hi - z; if (z - lvl[p] > up) up = z - lvl[p];
               if (up < 1 && (q & PIT) !== inPit) up = 1;
               const k2 = k * base + (q & HARD ? base : 0) + up * (ease & 1 ? 2 : cc);
-              if (up >= 1 && k2 <= cap && c + k2 <= max && !(careful && (risk[p] >= R_HAZARD || b & HOT)) && !(teth && !held(w, m, s, p))) relax(s, p, c + k2, as + (risk[p] << 12) + (b & HOT ? hotRisk : 0) + (sure || ease & 2 ? 0 : R_CHECK << 12), d, 1);
+              if (up >= 1 && (k2 <= cap || (m.crawls && k2 < SPAN)) && c + k2 <= max && !(careful && (risk[p] >= R_HAZARD || b & HOT)) && !(teth && !held(w, m, s, p))) relax(s, p, c + k2, as + (risk[p] << 12) + (b & HOT ? hotRisk : 0) + (sure || ease & 2 ? 0 : R_CHECK << 12), d, 1);
             }
             if (!(q & HANG)) break;
           }
@@ -809,7 +822,7 @@ function flight(g: Grid, o: Occ, m: Mover, max: Half, stop?: (sq: Sq) => boolean
       for (; i >= 0; i = next[i]) {
         const s = pool[i]; pending--;
         if (gc[s] !== c) continue;
-        if (s !== start && (m.hover ? sky[s] < NO_TOP : is[s] & END) && (bl[s] & ~HOT) === 0) {
+        if (s !== start && (m.hover ? sky[s] < NO_TOP && !(is[s] & VOID) && !(is[s] & OVER && H > sky[s]) : is[s] & END) && (bl[s] & ~HOT) === 0) {
           const up = m.hover ? Math.max(0, sky[s] - H) : Math.abs(H - lvl[s]); const e = c + 2 * up * wind;
           if (e <= max && (cost[s] < 0 || e < cost[s] || (e === cost[s] && turns && aux[s] < turns[s]))) {
             if (cost[s] < 0) found.push(s);
@@ -854,8 +867,8 @@ export function reachSlow(g: Grid, o: Occ, m: Mover, max: Half = m.speed): Reach
   const found: Sq[] = [];
   for (let c = 0; c < buckets.length && c <= max; c++) for (const i of buckets[c] ?? []) {
     if (label[i] !== c) continue;
-    label[i] = c; const s = i % n; const l = (i / n) | 0; const z = fly ? z0 + l : 0;
-    if (s !== m.sq && endWhy(g, o, m, s, NO_TOP - 1) === 0) {
+    label[i] = c; const s = i % n; const l = (i / n) | 0; const z = fly ? z0 + l : s === m.sq ? z0 : -128;
+    if (s !== m.sq && endWhy(g, o, m, s, NO_TOP - 1) === 0 && !(fly && m.hover && P.over && z > P.sky)) {
       place(g, m, s);
       const up = !fly ? 0 : m.hover ? Math.max(0, P.sky - z) : Math.abs(z - level(g, s, m.sz)); const e = c + 2 * up * (m.windy ? 2 : 1);
       const r = lr[i] + (fly && !m.hover ? P.risk + (ground(g, o, m, s) & HOT ? R_HAZARD : 0) : 0);

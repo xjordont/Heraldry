@@ -54,7 +54,7 @@ const specs: Record<string, Printed> = {
   },
   [`${P}ember-net`]: { target: one(12), do: [{ op: 'cond', to: 't0', c: 'immobilized', until: 'roundEnd' }] },
   [`${P}frigid-grasp`]: bolt(12, '1d6 + SPI', 'ice', { op: 'check', who: 'hit', ab: 'STR', fail: [hold('tgt', 'Frigid Grasp', [{ q: 'noReact' }])] }),
-  // The Cover of Darkness stays (R-219).
+  // The Cover of Darkness is ignored too (R-219).
   [`${P}vacuum-pop`]: { ...bolt(18, '1d4 + SPI', 'arcane'), mods: [{ q: 'ignoreCover' }] },
   [`${P}arcane-hunger`]: { target: one(12, 'any', 'tgt.nrg > 0'), do: [{ op: 'nrg', to: 't0', n: -1 }, { op: 'thp', to: 'self', n: 5 }] },
   [`${P}wild-cast`]: {

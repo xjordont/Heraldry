@@ -255,12 +255,11 @@ describe('common traits (6.8)', () => {
     expect(second.u('A').wounds).toBe(1);
   });
 
-  it('anc.elf.elven-grace (2273): Shift 1" after a completed Move, once each round, and not after a Shift', () => {
-    const t = put(['A.........'], { A: of('elf', { spd: 6 }) }).start('A').say('yes');
+  it('anc.elf.elven-grace (2273): Shift 1" after a completed Move, once each round, and not after a Shift; it asks no yes or no (R-159, owner)', () => {
+    const t = put(['A.........'], { A: of('elf', { spd: 6 }) }).start('A');
     t.stop = true;
     t.move(3, 0);
     expect(t.ask!.title).toMatch(/Elven Grace/);
-    t.answer('yes');
     expect(t.ask!.ctx).toMatchObject({ mode: 'shift', max: 2 });
     t.decide({ n: t.ask!.n, act: { k: 'shift', path: [[4, 'w']] } as never });
     expect(at(t, 'A')).toEqual([4, 0]);
@@ -270,9 +269,9 @@ describe('common traits (6.8)', () => {
     const s = put(['A.........'], { A: of('elf') }).start('A');
     s.stop = true;
     expect(s.shift(1, 0).ask!.point).toBe('act');
-    // The refusal leaves the use of the round for the next Move.
-    s.move(3, 0).answer('no');
-    expect(s.move(5, 0).ask!.title).toMatch(/Elven Grace/);
+    // R-159 (owner): it is not optional, so whoever stays has had the use of the round.
+    s.move(3, 0).answer(s.ask!.options[0].id);
+    expect(s.move(5, 0).ask!.title).not.toMatch(/Elven Grace/);
   });
 
   const stab = (rows: string[], x: One = {}, b: One = {}, w = 'wpn.longsword'): Table => put(rows, { A: of('goblin', { hp: 20, ap: 0, ...x }), B: foe({ ap: 3, ...gearOf(w), ...b }, [3, 3, 0, 0]) }).start('B');
@@ -281,7 +280,8 @@ describe('common traits (6.8)', () => {
     t.stop = true;
     t.dice([10, 5]).act('attack:0', 'A');
     expect(t.ask!.title).toMatch(/Nimble Escape/);
-    t.answer('yes');
+    // R-159 (owner): it asks no yes or no, only which way.
+    expect(t.ask!.options.some((o) => o.id === 'no')).toBe(false);
     // From an attacker to the west: every square of a Push. Each increases the grid distance (1369), as a diagonal counts 1.5" (604).
     expect(t.ask!.options.flatMap((o) => (o.sq === undefined ? [] : [o.sq])).sort((x, y) => x - y)).toEqual([t.sq(5, 0), t.sq(4, 1), t.sq(5, 1)]);
     t.answer(t.ask!.options.find((o) => o.sq === t.sq(5, 0))!.id);

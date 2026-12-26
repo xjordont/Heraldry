@@ -4,7 +4,7 @@ import { C } from './content.ts';
 import { D, type ActorProfile } from './data.ts';
 import { num } from './expr.ts';
 import { GRIP } from './flow.ts';
-import { hasTrait, primaryOf, STOW } from './unit.ts';
+import { gear, hasTrait, primaryOf, STOW } from './unit.ts';
 import { amount, best, bossScale, flag, mods, touch } from './query.ts';
 import type { ItemInst, MonsterState, Side, Sq, State, Uid, Unit, WeaponInst } from './types.ts';
 
@@ -96,6 +96,8 @@ export function handsNo(u: Unit, h: Hands, max = 2, reqs = true, s?: State): str
 }
 /** How many Hands can hold anything: a lasting injury may leave one (1829). */
 export const handsMax = (s: State, u: Unit): number => best(s, 'handsMax', u.id, 'min') ?? 2;
+/** Whether a Versatile weapon that is held in one hand may be used in both for an attack or a Parry, as the other hand is empty (3598, R-49). */
+export const bothHands = (s: State, u: Unit, w: number): boolean => { const gr = gear(s, u); return !!gr.weapons[w]?.versatile && u.weapons[w].hands === 1 && gr.hands === 1 && handsMax(s, u) >= 2; };
 /** Why this combatant cannot hold these items now, by 7.2 and by the rules on it, or null. */
 export const holdNo = (s: State, u: Unit, h: Hands): string | null => handsNo(u, h, handsMax(s, u), s.rules.gearLimits, s) ?? (Object.values(h).some((i) => i !== undefined && i >= 0 && !!D.shield(u.items[i])) && flag(s, 'noShield', u.id) ? 'Shields cannot be used.' : tooMany(s, u, h) ? 'A Hero can have 5 permanent special items equipped.' : null);
 /** 3389: with these in hand, would more than five named permanent items be equipped? */

@@ -257,7 +257,7 @@ export default {
     },
   },
   specs: {
-    /** The lighting of both scenarios: R-224, no LOS to or from an unlit point, and Darkvision to its distance. */
+    /** The lighting of both scenarios: R-224, no LOS to or from an unlit point, not even with Darkvision. */
     [`${FX}.passage`]: { name: 'Deep Shadow', on: [{ at: 'battleStart', do: [{ op: 'zone', at: 'map', where: "fn('um3Area', $sq)", dark: 'normal', dim: 0, until: 'adventure', name: 'Deep Shadow' }] }] },
     [`${P}.picking-up-the-heart-of-shadow`]: {
       name: 'Heart of Shadow',

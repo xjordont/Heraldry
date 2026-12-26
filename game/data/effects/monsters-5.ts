@@ -20,7 +20,7 @@ export default {
       ] }],
     },
     'mon.basilisk.petrifying-blood': {
-      on: [{ at: 'damaged', once: 'source', if: 'atk.melee && amount > 0', do: [{ op: 'check', who: 'by', ab: 'STR', against: 'slowed', fail: [{ op: 'cond', to: 'tgt', c: 'slowed', until: 'roundEnd' }] }] }],
+      on: [{ at: 'damaged', once: 'source', if: 'atk.melee && amount > 0 && self.hp > 0', do: [{ op: 'check', who: 'by', ab: 'STR', against: 'slowed', fail: [{ op: 'cond', to: 'tgt', c: 'slowed', until: 'roundEnd' }] }] }],
     },
 
     // The one who damaged them last, among their enemies, bears a mark: an ally's blow does not take it away.

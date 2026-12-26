@@ -38,7 +38,10 @@ describe('10: the general rules', () => {
     const t = made({}, { mode: 'pvpve', size: 3 }).leave('B1').fell('B2');
     expect(t.j.gone(1)).toBe(false);
     t.fell('B3').set((s) => { s.units[t.id('B3')].at = 'dead'; });
-    expect([t.j.gone(1), t.j.fled(1), t.j.gone(0), t.end_]).toEqual([true, true, false, null]);
+    expect([t.j.gone(1), t.j.fled(1), t.j.gone(0), t.end_]).toEqual([true, false, false, null]);
+    // R-59: one who is Knocked Out is a living Hero who remains on the battlefield.
+    t.set((s) => { s.units[t.id('B2')].at = 'dead'; });
+    expect(t.j.fled(1)).toBe(true);
   });
   it('audit rule.10.party-decisions (11021): four Heroes make one Weather roll, one Pressure Clock roll, and one Secondary Objective', () => {
     const t = made({ clock: undefined }, { size: 4, sec: [], wea: 'roll' }), n = (why: RegExp): number => t.laid.filter((e) => e.t === 'roll' && why.test(String(e.why))).length;
@@ -71,17 +74,17 @@ describe('10: the general rules', () => {
     expect(EXITS.of(t.s, t.u('A1'))).toMatchObject({ kind: 'core', cells: t.s.map.zones.A });
   });
   it('audit rule.10.secondary-objective-extraction (11027), rule.10-5-9 (14820): somebody of the scenario who is led out by a fallback edge does not satisfy the scenario', () => {
-    const t = made({ exits: () => null, ready: (a) => { a.npc('mon.lost-child', 's1', { key: 'child', worth: 30 }); }, judge: { out: 'one', done: (j) => j.saved('child') === 0 } });
+    const t = made({ exits: undefined, ready: (a) => { a.npc('mon.lost-child', 's1', { key: 'child', worth: 30 }); }, judge: { out: 'one', done: (j) => j.saved('child') === 0 } });
     t.put('A1', 'child').set((s) => { s.units[t.id('child')].x!.with = t.id('A1'); }).leave('A1');
     expect([t.u('A1').at, t.j.saved('child'), t.coins()]).toEqual(['escaped', -1, 0]);
   });
   it('audit rule.10.secondary-objective-extraction (11027), rule.10-5-9 (14820): somebody of the scenario stays behind at a fallback edge, and somebody of a Secondary Objective is saved there', () => {
-    const t = made({ exits: () => null, ready: (a) => { a.npc('mon.lost-child', 's1', { key: 'child', worth: 30 }); a.npc('mon.lost-child', 's2', { key: 'other', name: 'Other Child', worth: 7, sec: BLOOM }); } });
+    const t = made({ exits: undefined, ready: (a) => { a.npc('mon.lost-child', 's1', { key: 'child', worth: 30 }); a.npc('mon.lost-child', 's2', { key: 'other', name: 'Other Child', worth: 7, sec: BLOOM }); } });
     t.put('A1', 'child').put('other', 'A1').set((s) => { for (const k of ['child', 'other']) s.units[t.id(k)].x!.with = t.id('A1'); }).leave('A1');
     expect([t.u('child').at, t.u('other').at, t.j.saved('child'), t.j.saved('other'), t.coins()]).toEqual(['in', 'escaped', -1, 0, 7]);
   });
   it('audit rule.10.escorted-npcs (11029): an NPC that cannot keep up holds the Hero back, and it does not go through a wall', () => {
-    const t = made({ ready: (a) => { a.npc('mon.lost-child', 's1', { key: 'child' }); } }, { size: 1 }), at = plain(t), w = t.s.map.w;
+    const t = made({ exits: undefined, ready: (a) => { a.npc('mon.lost-child', 's1', { key: 'child' }); } }, { size: 1 }), at = plain(t), w = t.s.map.w;
     t.put('child', at).put('A1', at + 1).set((s) => { s.units[t.id('child')].x!.with = t.id('A1'); }).start('A1');
     expect(EXITS.heldNo(t.s, t.u('A1'), at + 4)).toBeNull();
     // Walled in on every side but that of the Hero, who stands in the gap.
@@ -118,8 +121,8 @@ describe('10: the general rules', () => {
     t.run((g) => { arriveGroup(g, 1, at); }); send(t, { key: 'a' }, at); send(t, { key: 'b' }, at); send(t, { key: 'c' }, at);
     expect(groupsOn(t.s)).toBe(3);
   });
-  it('audit rule.10 (11037): room at exactly 2" is near enough, and at 3" is not', () => {
-    for (const [d, n] of [[2, 1], [3, 0]]) { const t = made({}, { size: 1 }).put('A1', 0), at = plain(t); block(t, at, 4, [at + d]); send(t, { key: 'x' }, at); expect([d, wolves(t)]).toEqual([d, n]); }
+  it('audit rule.10 (11037, R-322): room at exactly 3" is near enough, and at 4" is not', () => {
+    for (const [d, n] of [[3, 1], [4, 0]]) { const t = made({}, { size: 1 }).put('A1', 0), at = plain(t); block(t, at, 5, [at + d]); send(t, { key: 'x' }, at); expect([d, wolves(t)]).toEqual([d, n]); }
   });
   it('audit rule.10 (11037, 7600): the Monsters of one event stand within 3" of its point, and whoever has no room there waits', () => {
     for (const [d, n] of [[3, 2], [4, 1]]) { const t = made({}, { size: 1 }).put('A1', 0), at = plain(t); block(t, at, 4, [at, at + d]); send(t, { key: 'x', units: [{ m: WOLF, n: 2 }] }, at); expect([d, wolves(t)]).toEqual([d, n]); }
@@ -334,13 +337,14 @@ describe('10.5: solo and cooperative play', () => {
     block(u, at, 4, []); send(u, { key: 'x' }, at); block(u, at, 4, null); send(u, { key: 'a' }, at); send(u, { key: 'b' }, at); send(u, { key: 'c' }, at);
     expect(wolves(u)).toBe(2);
   });
-  it('audit rule.10-5-9 (14818): Knocked Out in the zone is not extracted, and by the fallback edge the objective stays behind while treasure goes along', () => {
+  it('audit rule.10-5-9 (14818): Knocked Out in the zone is not extracted, and over an edge, where there is no route at all, the objective stays behind while treasure goes along', () => {
     const def = { rounds: 2, exits: () => null, objects: () => [idol, { at: 's2', kind: 'portal', key: 'gate', name: 'Portal', x: { exit: 1, pass: true } }], judge: { out: 'one' as const, done: () => true } };
     const t = made(def); t.put('A1', 'gate').set((s) => { s.units[0].sq = t.obj('gate').sq; }).fell('A1').until(3);
     expect([t.u('A1').at === 'escaped', t.end_!.grade]).toEqual([false, 'catastrophe']);
-    const u = made({ exits: () => null, objects: () => [idol, { at: 's2', kind: 'loot', key: 'sack', name: 'Sack', carry: true, x: { coins: 7 } }], judge: { out: 'one' } });
+    // R-58: the edge is a legal extraction edge then.
+    const u = made({ exits: undefined, objects: () => [idol, { at: 's2', kind: 'loot', key: 'sack', name: 'Sack', carry: true, x: { coins: 7 } }], judge: { out: 'one' } });
     u.use('A1', 'idol').end(); again(u, 'A1').use('A1', 'sack').leave('A1');
-    expect([u.j.took('idol'), u.obj('idol').held, u.j.took('sack'), u.coins(), u.j.out(0).length]).toEqual([-1, -1, 0, 7, 0]);
+    expect([u.j.took('idol'), u.obj('idol').held, u.j.took('sack'), u.coins(), u.j.out(0).length]).toEqual([-1, -1, 0, 7, 1]);
   });
   it('audit rule.10-5-9 (14818): empty-handed by the scenario\'s own route is extracted, and the last survivor has to leave too', () => {
     const t = made({ judge: { out: 'one', done: () => true } }, { size: 2 }).fell('A2');
@@ -643,17 +647,17 @@ describe('sweep 3: placement (11037)', () => {
     block(t, at, 6, null); block(t, at, 6, [at, at + 3]).set((s) => { s.round++; }).fire('monsterPhaseEnd');
     expect(wolves(t)).toBe(2);
   });
-  it('sweep3 rule.10 (11037): a Monster to be placed "adjacent" with no adjacent room takes the nearest legal space within 2", and at 3" waits', () => {
-    for (const [d, n] of [[2, 1], [3, 0]]) { const t = made({}, { size: 1 }).put('A1', 0), at = plain(t); block(t, at, 4, [at + d]); send(t, { key: 'x', beside: { sz: 1, z: 0 } }, at); expect([d, wolves(t)]).toEqual([d, n]); }
+  it('sweep3 rule.10 (11037, R-322): a Monster to be placed "adjacent" with no adjacent room takes the nearest legal space within 3", and at 4" waits', () => {
+    for (const [d, n] of [[3, 1], [4, 0]]) { const t = made({}, { size: 1 }).put('A1', 0), at = plain(t); block(t, at, 5, [at + d]); send(t, { key: 'x', beside: { sz: 1, z: 0 } }, at); expect([d, wolves(t)]).toEqual([d, n]); }
   });
   it('sweep3b rule.10 (11037): "within 3 inches" of a point has a legal space at 3", so nobody waits, and at 4" the Monster does', () => {
     for (const [d, n] of [[3, 1], [4, 0]]) { const t = made({}, { size: 1 }).put('A1', 0), at = plain(t); block(t, at, 6, [at + d]); send(t, { key: 'x', within: 3 }, at); expect([d, wolves(t), ((t.s.scen.$late ?? []) as unknown[]).length]).toEqual([d, n, 1 - n]); }
   });
-  it('sweep3b rule.10 (11037): "within 1 inch" of a point without room takes the nearest legal space within 2" at once, and at 3" waits', () => {
-    for (const within of [0, 1, 1.5]) for (const [d, n] of [[2, 1], [3, 0]]) { const t = made({}, { size: 1 }).put('A1', 0), at = plain(t); block(t, at, 6, [at + d]); send(t, { key: 'x', within }, at); expect([within, d, wolves(t)]).toEqual([within, d, n]); }
+  it('sweep3b rule.10 (11037, R-322): "within 1 inch" of a point without room takes the nearest legal space within 3" at once, and at 4" waits', () => {
+    for (const within of [0, 1, 1.5]) for (const [d, n] of [[3, 1], [4, 0]]) { const t = made({}, { size: 1 }).put('A1', 0), at = plain(t); block(t, at, 6, [at + d]); send(t, { key: 'x', within }, at); expect([within, d, wolves(t)]).toEqual([within, d, n]); }
   });
-  it('sweep3b rule.10 (11037): the 2" beside a Large combatant count from its nearest square on every side alike', () => {
-    for (const [d, n] of [[-2, 1], [-3, 0], [3, 1], [4, 0]]) for (const row of [0, 1]) {
+  it('sweep3b rule.10 (11037, R-322): the 3" beside a Large combatant count from its nearest square on every side alike', () => {
+    for (const [d, n] of [[-3, 1], [-4, 0], [4, 1], [5, 0]]) for (const row of [0, 1]) {
       const t = made({}, { size: 1 }).put('A1', 0), at = plain(t), w = t.s.map.w, q = row ? at + d * w : at + d; block(t, at, 7, [q]); send(t, { key: 'x', beside: { sz: 2, z: 0 } }, at);
       expect([d, row, t.s.units.filter((u) => u.key === WOLF && u.at === 'in').map((u) => u.sq)]).toEqual([d, row, n ? [q] : []]);
     }
@@ -681,8 +685,8 @@ describe('sweep 3: placement once more (11037)', () => {
       block(t, at, 6, null).set((s) => { s.round++; }).fire('monsterPhaseEnd'); expect([d, wolves(t)]).toEqual([d, n]);
     }
   });
-  it('sweep3c rule.10 (11037): a Large Monster is near by its nearest square: 2" to the left of the point its corner is 3" away', () => {
-    for (const [d, n] of [[-3, 1], [-4, 0], [2, 1], [3, 0]]) {
+  it('sweep3c rule.10 (11037, R-322): a Large Monster is near by its nearest square: 3" to the left of the point its corner is 4" away', () => {
+    for (const [d, n] of [[-4, 1], [-5, 0], [3, 1], [4, 0]]) {
       const t = made({}, { size: 1 }).put('A1', 0), at = plain(t), w = t.s.map.w, q = at + d;
       block(t, at, 7, [q, q + 1, q + w, q + w + 1]); send(t, { key: 'x', within: 1, units: [{ m: 'mon.dire-bear', n: 1 }] }, at);
       expect([d, at_(t, 'mon.dire-bear')]).toEqual([d, n ? [q] : []]);

@@ -31,7 +31,7 @@ export function rangeOfSpec(s: State, u: Unit, t: TargetSpec, c: Ctx): Half | 'm
   return Math.max(0, span(s, 'range', u.id, num(t.range, e), { src: e.src, e: { kind: c.ent?.startsWith('pow.') ? 'power' : 'ability', ent: c.ent } })) * 2;
 }
 export const maxOf = (s: State, t: TargetSpec, c: Ctx): number => Math.max(1, num(t.n ?? 1, lookCtx(s, c)));
-export const minOf = (s: State, t: TargetSpec, c: Ctx, index: number): number => (t.t === 'self' ? 0 : t.upTo ? (index > 0 ? 0 : 1) : Math.min(maxOf(s, t, c), 1e9));
+export const minOf = (s: State, t: TargetSpec, c: Ctx, index: number, before: Sel[] | undefined = c.sel): number => (t.t === 'self' ? 0 : t.upTo ? (index > 0 && !(t.due && compile(t.due)(lookCtx(s, { ...c, sel: before }))) ? 0 : 1) : Math.min(maxOf(s, t, c), 1e9));
 
 export function relation(s: State, u: Unit, x: Unit, who: TargetSpec['who'] | TargetSpec['hits']): boolean {
   switch (who) {
@@ -247,7 +247,7 @@ export function dirChoices(s: State, at: Sq, sh: Shape, o?: { u: Unit; t: Target
 /** Why a set of choices is not legal, or null. */
 export function selNo(s: State, u: Unit, specs: TargetSpec[], sels: Sel[], c: Ctx): string | null {
   for (let i = 0; i < specs.length; i++) {
-    const t = specs[i], sel = sels[i] ?? {}, lo = minOf(s, t, c, i), hi = maxOf(s, t, c), chosen = sels.slice(0, i);
+    const t = specs[i], sel = sels[i] ?? {}, lo = minOf(s, t, c, i, sels.slice(0, i)), hi = maxOf(s, t, c), chosen = sels.slice(0, i);
     switch (t.t) {
       case 'self': break;
       case 'unit': {
@@ -303,7 +303,7 @@ export function selAny(s: State, u: Unit, specs: TargetSpec[], c: Ctx, sels: Sel
   const i = sels.length;
   if (i >= specs.length) return true;
   const t = specs[i];
-  if (minOf(s, t, c, i) === 0) return true;
+  if (minOf(s, t, c, i, sels) === 0) return true;
   const linked = tied(specs, i);
   const go = (xs: Sel[]): boolean => (linked ? xs.some((x) => selAny(s, u, specs, c, [...sels, x])) : xs.length > 0 && selAny(s, u, specs, c, [...sels, xs[0]]));
   switch (t.t) {

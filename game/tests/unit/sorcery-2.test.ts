@@ -265,7 +265,7 @@ describe('ground, movement, and help', () => {
     expect([dmg(t, 'B'), dmg(t, 'C')]).toEqual([6, 0]);
   });
   it('pow.sorcery.gravity-lash (6568): a Pull of 4" toward the caster, and then 1d6 + SPI arcane to them and one adjacent combatant of choice', () => {
-    const t = put(['A.........B', '#####K#Q###'], { A: mage(['gravity-lash']), B: foe(), K: foe(), Q: foe() }).start('A').say('Q');
+    const t = put(['A.........B', '#####K#Q###'], { A: mage(['gravity-lash']), B: foe(), K: foe(), Q: foe() }).start('A').say('West, 4', 'Q');
     act(t.dice(PASS, [6, 4]), 'gravity-lash', 'B');
     expect(at(t, 'B')).toEqual([6, 0]);
     expect([dmg(t, 'B'), dmg(t, 'K'), dmg(t, 'Q'), t.u('A').nrg]).toEqual([6, 0, 6, 18]);

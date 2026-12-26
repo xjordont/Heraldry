@@ -279,7 +279,7 @@ export default {
     // 12797.
     [`${SAINT}.condemning-gaze`]: {
       name: 'Condemning Gaze',
-      on: [{ at: 'actStart', do: [{ op: 'each', of: 'nearest(enemiesUp(self, 6, los, sees(self, it)))', do: [{ op: 'check', who: 'tgt', ab: 'SPI', fail: [{ op: 'cond', to: 'tgt', c: 'frightened' }] }] }] }],
+      on: [{ at: 'actStart', do: [{ op: 'each', of: 'nearest(enemies(self, 6, los, sees(self, it)))', do: [{ op: 'check', who: 'tgt', ab: 'SPI', fail: [{ op: 'cond', to: 'tgt', c: 'frightened' }] }] }] }],
     },
 
     /* ---- 12825 ---- */

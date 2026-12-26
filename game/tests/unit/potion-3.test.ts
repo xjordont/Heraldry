@@ -124,7 +124,7 @@ describe('Tier 5 potions', () => {
   it('pot.t5.potion-of-restoration (4293): all negative conditions, one Wound, and 3d6 HP, for the user', () => {
     const t = drink([P('potion-of-restoration')], {}, ['AB'], {}, { hp: 2, cond: all('slowed', 'bleeding') });
     t.set((s) => { s.units[0].wounds = 2; });
-    t.dice([6, 4], [6, 5], [6, 6]).act('item:0');
+    t.dice([6, 4], [6, 5], [6, 6]).act('item:0', 'A');
     expect([conds(t, 'A'), t.u('A').wounds, t.u('A').hp, t.left]).toEqual([[], 1, 17, 0]);
   });
   it('pot.t5.potion-of-sanctuary (4294): +3 AV, and enemies farther than 6" cannot target you, nearer ones can', () => {
@@ -209,7 +209,7 @@ describe('Tier 5 potions', () => {
   });
   it('pot.t5.potion-of-supreme-healing (4299): 4d6 HP and one negative condition of the user', () => {
     const t = drink([P('potion-of-supreme-healing')], {}, ['AB'], {}, { hp: 1, cond: all('slowed', 'weakened') });
-    t.dice([6, 4], [6, 4], [6, 4], [6, 4]).act('item:0');
+    t.dice([6, 4], [6, 4], [6, 4], [6, 4]).act('item:0', 'A');
     expect([t.u('A').hp, conds(t, 'A').length, t.left]).toEqual([17, 1, 0]);
   });
   it('pot.t5.potion-of-adamant-constitution (4300): 12 Temporary HP, +4 AV, Resistant to all, and no Critical Hit', () => {

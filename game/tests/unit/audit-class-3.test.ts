@@ -421,14 +421,14 @@ describe('the sweep: rows that were corrected, audited by somebody else', () => 
     expect([row(3, ['fiend'])[0], row(1, ['fiend'])[0]]).toEqual([3 + 3 + 2, 0]);
     expect([row(3, []), row(3, [], 'blessed')]).toEqual([[6, 'blunt'], [6, 'holy']]);
   });
-  it('tal.cleric.sacred-champion (2966): "during each activation": once in an enemy\'s with a Reflex Attack, and again in your own', () => {
-    const t = put(['.AB...'], { A: pc([`${S}sacred-champion`], {}, ['wpn.mace'], P2), B: foe() }).start('B').say('reflex', 'Sacred Champion').dice([6, 3], [6, 4], [6, 5]).move(3, 0);
-    expect([lost(t, 'B'), t.left]).toEqual([3 + 3 + 5, 0]);
+  it('tal.cleric.sacred-champion (2966): Q1: "once during each of your activations": not with a Reflex Attack in an enemy\'s', () => {
+    const t = put(['.AB...'], { A: pc([`${S}sacred-champion`], {}, ['wpn.mace'], P2), B: foe() }).start('B').say('reflex', 'Sacred Champion').dice([6, 3]).move(3, 0);
+    expect([lost(t, 'B'), t.left]).toEqual([6, 0]);
     t.end().start('A').free().move(2, 0).say('Sacred Champion').dice([6, 3], [6, 4]).act('attack:0', 'B');
-    expect([lost(t, 'B'), t.left]).toEqual([11 + 3 + 3 + 4, 0]);
+    expect([lost(t, 'B'), t.left]).toEqual([6 + 3 + 3 + 4, 0]);
     // Not a second time in the same activation: only the two dice of the second attack.
     t.say('Sacred Champion').dice([6, 3], [6, 4]).act('attack:0', 'B');
-    expect([lost(t, 'B'), t.left]).toEqual([21 + 6, 0]);
+    expect([lost(t, 'B'), t.left]).toEqual([16 + 6, 0]);
   });
 });
 

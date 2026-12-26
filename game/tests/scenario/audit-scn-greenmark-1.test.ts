@@ -314,11 +314,9 @@ describe('scn.greenmark-1 and 2: the closer', () => {
     t.ops('A1', [{ op: 'lose', to: '$x', roll: '9' }], { x: t.id('boar') }).ops('B1', [{ op: 'coins', n: 1, kind: 'loot' }]);
     expect(t.until(9).end_).toMatchObject({ winner: 1, coins: [0, 1] });
   });
-  it('scn.greenmark-1 (14831, 12080): the closer: a lost Pelt ends the adventure while every Hero is down, and the end of Round 7 does not', () => {
+  it('scn.greenmark-1 (14833, R-44): the closer: with every Hero Defeated the party has fallen, whatever could still get one of them up', () => {
     const t = down(scene(S1).clear().fell('boar', 'A1').until(7), 'A1', 'A2');
-    expect(t.round().end_).toBeNull();
-    t.set((s) => { s.objs.find((o) => o.key === 'pelt')!.gone = true; }).judge();
-    expect(t.end_).toMatchObject({ winner: -1, grade: 'catastrophe', why: 'The Pristine Boar Pelt is lost.' });
+    expect(t.judge().end_).toMatchObject({ winner: -1, grade: 'catastrophe', why: 'Every Hero has fallen.' });
   });
   it('mon.great-forest-boar.target-priority (12053): the closer: damage by another Monster does not make it forget the enemy who damaged it last', () => {
     const t = scene(S1, { mode: 'pvpve', size: 1 }), m = t.s.units.find((u) => u.kind === 'monster' && u.key !== BOAR)!;
@@ -329,12 +327,6 @@ describe('scn.greenmark-1 and 2: the closer', () => {
     expect(t.u('boar').mon!.primary).toBe(t.id('A1'));
   });
 
-  it('scn.greenmark-2 (12155): the closer: with every Hero down but with hope, the end of Round 6 ends nothing, and the end of Round 7 does', () => {
-    const t = down(scene(S2).clear(true).until(6), 'A1', 'A2');
-    expect(t.round().end_).toBeNull();
-    expect(t.s.round).toBe(7);
-    expect(t.round().end_).toMatchObject({ winner: -1, grade: 'catastrophe', why: 'Round 7 is over, and the objective is not complete.' });
-  });
   it('scn.greenmark-2 (12149, 12155): the closer: the Boon is no hope for a party that is down, so it ends at once, and the most Stones win', () => {
     const go = (mode: 'pve' | 'pvpve'): Scene => { const t = scene(S2, { mode, size: 1 }).clear(true); t.set((s) => { for (const u of s.units) if (u.kind === 'hero') { u.luck = 0; u.powers = []; u.items = []; u.rules = []; } }); return t; };
     const solo = go('pve').fell('A1').judge();

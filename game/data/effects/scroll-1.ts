@@ -26,7 +26,7 @@ export default {
     [`${T1}shield`]: reaction(ATTACKED, [give('self', 'Shield', [{ q: 'av', v: 3 }])]),
     [`${T1}mage-hand`]: {
       // The Interact is the whole effect, and setting a loose object down elsewhere is one, as for the Power.
-      target: [{ t: 'object', range: 6, if: "!o('locked') && fn('arcane1.handy')" }, { t: 'square', range: 6, path: 0, upTo: true, if: "fn('arcane1.loose')", label: 'Where to set it down (only for a loose object)' }],
+      target: [{ t: 'object', range: 6, if: "!o('locked') && fn('arcane1.handy')" }, { t: 'square', range: 6, los: true, path: 0, upTo: true, due: "fn('arcane1.bare')", if: "fn('arcane1.loose')", label: 'Where to set it down (only for a loose object)' }],
       harmful: false,
       do: [{ op: 'if', if: "at('t1') >= 0", then: [{ op: 'object', how: 'move', of: 't0', at: 't1' }], else: [{ op: 'object', how: 'use', of: 't0' }] }],
     },
@@ -58,8 +58,8 @@ export default {
       target: SELF,
       do: [
         give('self', 'Expeditious Retreat', [{ q: 'speed', v: 3 }]),
-        // R-109: no step ends closer to any enemy than it began, in this activation.
-        give('self', 'Retreating', [{ q: 'shun', if: 'enemy(self, tgt)' }], 'curActEnd'),
+        // R-109: no step ends closer to any enemy in LOS than it began, in this activation.
+        give('self', 'Retreating', [{ q: 'shun', if: 'enemy(self, tgt) && los(self, tgt)' }], 'curActEnd'),
       ],
     },
     [`${T1}arcane-step`]: { target: SELF, do: [{ op: 'teleport', who: 'self', d: 6, los: true }] },

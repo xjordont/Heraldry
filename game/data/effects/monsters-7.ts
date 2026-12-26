@@ -5,10 +5,13 @@ import { onHit } from './universal-2.ts';
 
 const BROOD = "it.tag('vrymk') || it.tag('vaultfang')";
 
-/** 8977: the replaced activation. Nobody to go to, and it does nothing but end (R-185). */
+/** 8977: the replaced activation. Nobody to go to, and it does nothing but end. The Move and the attack cost their normal AP, and any other AP stays (R-185). */
 const dominated: Op = {
   op: 'grant', to: 'tgt', until: 'nextActEnd', rule: { name: 'Dominate', on: [{ at: 'actStart', do: [
-    { op: 'each', of: 'nearest(allies(self))', do: [{ op: 'approach', to: 'it' }, { op: 'attack', who: 'self', at: 'it', how: 'melee', any: true, pick: 'random' }] },
+    { op: 'each', of: 'nearest(allies(self))', do: [
+      { op: 'custom', fn: 'dominatedPays', a: { k: 'move' } }, { op: 'approach', to: 'it', if: "n('paid')" },
+      { op: 'custom', fn: 'dominatedPays', a: { k: 'attack' } }, { op: 'attack', who: 'self', at: 'it', how: 'melee', any: true, pick: 'random', if: "n('paid')" },
+    ] },
     { op: 'endAct', who: 'self' },
   ] }] },
 };
@@ -65,8 +68,9 @@ export default {
       // It has to end Engaged with the nearest visible enemy, and nobody is Engaged with a Knocked Out one (1475): then the step is not valid.
       // Of several equally near, those Knocked Out are no valid targets, so that the tie is among the others (7685).
       acts: [{ id: 'step', cost: {}, target: [{ t: 'unit', who: 'enemy', if: "tgt.hp > 0 && count('enemies', self, 99, perceives(self, it) && dist(self, it) < dist(self, tgt)) == 0" }], do: [
-        { op: 'approach', to: 'tgt', mode: 'burrow', if: "speedBy(self, 'burrow') > 0" },
-        { op: 'approach', to: 'tgt', if: "speedBy(self, 'burrow') == 0" },
+        // They burrow only if a Burrow route makes the whole move (D-688).
+        { op: 'approach', to: 'tgt', mode: 'burrow', if: "fn('monsters-7.burrows', self, tgt) == 1" },
+        { op: 'approach', to: 'tgt', if: "!adj(self, tgt) && fn('monsters-7.burrows', self, tgt) == 0" },
         // "The target" of this Bite: a Dodge leaves nobody to make the Check.
         { op: 'grant', to: 'self', until: 'actEnd', rule: { name: 'Surface Ambush', on: [{ at: 'attackHit', once: 'next', do: [
           { op: 'check', who: 'tgt', ab: 'STR', against: 'prone', fail: [{ op: 'cond', to: 'tgt', c: 'prone' }] },
@@ -83,9 +87,9 @@ export default {
         { op: 'cond', to: '$blastFailed', c: 'stunned' },
       ] }],
     },
-    // Nobody Knocked Out is ever Engaged (1475), so one who lies beside this Monster is a target.
+    // Neither Knocked Out nor Engaged with this Monster (D-690).
     'mon.thought-eater.dominate': {
-      acts: [{ id: 'step', cost: {}, target: [{ t: 'unit', who: 'enemy', range: 12, if: '!adj(self, tgt) || tgt.hp <= 0' }], do: [
+      acts: [{ id: 'step', cost: {}, target: [{ t: 'unit', who: 'enemy', range: 12, if: '!adj(self, tgt) && tgt.hp > 0' }], do: [
         { op: 'check', who: 'tgt', ab: 'SPI', against: 'choice move', fail: [dominated] },
       ] }],
     },

@@ -29,9 +29,9 @@ export default {
     },
 
     /* ------------------------------------------------------------ Miasma Serpent */
-    // R-177: the cloud stays where it was made.
+    // R-177: an Aura moves with its source (716).
     'mon.miasma-serpent.miasma-cloud': {
-      acts: [{ id: 'step', cost: {}, do: [{ op: 'zone', at: 'self', shape: { aura: 3 }, still: true, name: 'Miasma Cloud', until: 'ownNextActStart', rule: { name: 'Miasma Cloud', on: [{ at: 'actStart', who: 'enemy', do: [{ op: 'check', who: 'self', ab: 'STR', against: 'poisoned', fail: [{ op: 'cond', to: 'self', c: 'poisoned', d: 4 }] }] }] } }] }],
+      acts: [{ id: 'step', cost: {}, do: [{ op: 'zone', at: 'self', shape: { aura: 3 }, name: 'Miasma Cloud', until: 'ownNextActStart', rule: { name: 'Miasma Cloud', on: [{ at: 'actStart', who: 'enemy', do: [{ op: 'check', who: 'self', ab: 'STR', against: 'poisoned', fail: [{ op: 'cond', to: 'self', c: 'poisoned', d: 4 }] }] }] } }] }],
     },
     'mon.miasma-serpent.lethal-venom': onHit(must('STR', 'poisoned', { d: 6 }), 'mon.miasma-serpent.venomous-bite'),
 
@@ -81,8 +81,8 @@ export default {
     /* -------------------------------------------------------------------- Hydra */
     'mon.hydra.multi-attack': { multi: [{ seq: [{ nat: 'mon.hydra.bite', n: 3 }], pick: 'near', spread: 'first' }] },
     'mon.hydra.many-headed': { mods: [{ q: 'ignoreBlind', v: 'dis' }] },
-    // R-178: only the end of their own Move or Shift, which is what this hook hears.
-    'mon.hydra.many-headed-snap': { on: [{ at: 'moveEnd', who: 'enemy', within: 'adj', once: 'round', do: [{ op: 'attack', who: 'self', at: 'it', with: "atk.ent == 'mon.hydra.bite'", free: true }] }] },
+    // The end of forced movement counts too (D-715). Once a round, whichever comes first.
+    'mon.hydra.many-headed-snap': { on: (['moveEnd', 'forcedEnd'] as const).map((at) => ({ at, who: 'enemy' as const, within: 'adj' as const, if: "tally('snap', 'unit round') == 0", do: [{ op: 'tally' as const, key: 'snap', n: 1 }, { op: 'attack' as const, who: 'self', at: 'it', with: "atk.ent == 'mon.hydra.bite'", free: true }] })) },
   },
   numbers: { 'mon.swamp-hag.ethereal-step': '2: half', 'mon.shambling-mound.engulf': '2: both attacks', 'mon.swamp-troll.rend': '2: both attacks' },
 } satisfies EffectFile;

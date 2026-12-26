@@ -1,7 +1,7 @@
 // The audit of chapter 3 of the rulebook, lines 989 to 1160: what an ordinary test of the round misses.
 // Every expected result was worked out by hand from source/Heraldry_RC529.md. Numbers in comments are its lines.
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { JUDGE, mayRecover } from '../../src/engine/battle.ts';
+import { fallen, JUDGE } from '../../src/engine/battle.ts';
 import { cloneState } from '../../src/engine/clone.ts';
 import { defOps, OPS } from '../../src/engine/core.ts';
 import { begin } from '../../src/engine/index.ts';
@@ -772,15 +772,13 @@ describe('3.5: the End of Round', () => {
       expect(l.slice(dead).filter((e) => e.t === 'note' && e.k === 'text' && e.u === t.id('V'))).toEqual([]);
     }
   });
-  it('rule.3-5 (1134): a party waits for a swallowed Hero to recover only if they can', () => {
-    // As the Mantle of the Phoenix (4821): "At the end of each round, restore 1 HP." 7766 does not say whether it works inside a Monster.
-    // Whatever the ruling is, a party whose only hope never comes must not be kept waiting for it (10.5.10).
+  it('rule.3-5 (1134), 10.5.10: a party waits for nobody to recover', () => {
+    // R-44. As the Mantle of the Phoenix (4821): "At the end of each round, restore 1 HP."
     for (const inside of [false, true]) {
       const t = table({ rows: [`AB${GAP}W`], who: { A: down(), B: down({ rules: ['a3.balm'] }), W: bones() } });
       if (inside) swallow(t, 'B', 'W');
-      const hope = mayRecover(t.s, 0);
-      t.round();
-      expect([inside, t.u('B').hp > 0]).toEqual([inside, hope]);
+      t.run((g) => { fallen(g); });
+      expect([inside, t.s.over?.grade]).toEqual([inside, 'catastrophe']);
     }
   });
   it('rule.3-5 (1135): a rule for the whole battle that lasts until the end of the round ends in step 2, after it has worked in step 1', () => {

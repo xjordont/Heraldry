@@ -74,15 +74,16 @@ describe('Scenario 5', () => {
     t.put(a.name, free(6.5));
     expect([plus(a.id), plus(b.id)]).toEqual([0, 1]);
   });
-  it('audit mon.broken-saint-revenant.condemning-gaze (12797): 6" is within, only the nearest is looked at, and nobody who is Knocked Out', () => {
+  it('audit mon.broken-saint-revenant.condemning-gaze (12797): 6" is within, only the nearest is looked at, a Knocked Out one too (X2)', () => {
     const plain: P = [0, 0, 0, 0], h = { plain, side: 0 as const };
     const edge = table({ rows: ['R.....A.B'], who: { R: { m: SAINT }, A: h, B: h } });
     edge.dice([20, 1, 'SPI'], [8, 1]).start('R');
     expect(edge.u('A').cond.map((c) => c.c)).toContain('frightened');
     expect(edge.u('B').cond).toHaveLength(0);
     const ko = table({ rows: ['R.A..B...'], who: { R: { m: SAINT }, A: { ...h, hp: 0 }, B: h } });
-    ko.dice([20, 1, 'SPI'], [8, 1]).start('R');
-    expect(ko.u('B').cond.map((c) => c.c)).toContain('frightened');
+    // X2: a Knocked Out enemy counts as the nearest.
+    ko.free().start('R');
+    expect(ko.u('B').cond.map((c) => c.c)).not.toContain('frightened');
   });
   it('audit scn.ashlands-5.ritual-of-quiet (12810): one Step for each party is no Ritual, one Hero may do both, and 1 AP is too little', () => {
     const t = comp5();

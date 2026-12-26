@@ -1,5 +1,5 @@
 // Ops about magic: casting by a rule, and ending what a Power, a potion, or a special item keeps up.
-import { info, castable, castCost, castCtx, castNo, empNo, foretell, settleNames, specsOf } from './cast.ts';
+import { info, castable, castCost, castCtx, castNo, DECLARES, empNo, foretell, settleNames, specsOf } from './cast.ts';
 import { C, DISPELS, dispelOk, type CRule } from './content.ts';
 import { defOps, take, type G } from './core.ts';
 import { D } from './data.ts';
@@ -10,7 +10,7 @@ import { chooser, entOf, ex, halted, MORE, name, scan, setName, targets, type Ru
 import { burden, touch } from './query.ts';
 import { dist, distTo, inZone, losToSq, view, zoneCells } from './space.ts';
 import { AUTO, lookCtx, resolveWho, selAny, unitNo } from './target.ts';
-import type { Choice, Expiry, Half, Op, Sel, State, Uid } from './types.ts';
+import type { Choice, Expiry, Half, Op, Sel, State, Uid, Unit } from './types.ts';
 import { detach, endCond, endZone, freeAp, freeNrg, human, isEnemy, OBJECTS, shifted } from './unit.ts';
 import { split } from './who.ts';
 
@@ -30,24 +30,26 @@ MORE.apart = (r: Run, o: As<'each'>) => {
     const l = (r.x.l = split(o.of, '+').flatMap((w) => targets(r, w))).filter((u) => !o.if || test(o.if, ex(r, u)));
     if (!l.length) return;
     r.x.l = l;
-    const n = o.share === undefined ? 0 : num(o.share, ex(r)), ways = shares(n, l.length), u = s.units[r.c.self];
+    const n = o.share === undefined ? 0 : num(o.share, ex(r)), ways = shares(n, l.length), u = s.units[r.c.self], told = r.c.names?.shared as [Uid, number][] | undefined;
+    // Shared out at the declaration (D-539). An instance whose target a rule has replaced keeps its points, and one without a target loses them.
+    if (told) { const left = [...told]; r.f.v.$ = [l.map((x, i) => { const at = left.findIndex(([y]) => y === x), k = at >= 0 ? at : left.length > l.length - i - 1 ? left.findIndex(([y]) => !l.includes(y)) : -1; return k < 0 ? 0 : left.splice(k, 1)[0][1]; }).join(',')]; return 1; }
     if (ways.length === 1 || !u || !human(u.side)) r.f.v.$ = [ways[0].join(',')];
     else g.ask(u.side, 'pick', u.id, `${name(r)}: share out ${n}`, ways.map((w): Choice => ({ id: w.join(','), label: w.map((k, i) => `${s.units[l[i]].name} ${k < 0 ? k : `+${k}`}`).join(', ') })), { ent: entOf(r) });
     return 1;
   }
   if (r.st > 1) { take(r.f); return; }
   const ab = /^self\.(STR|DEX|INT|SPI)$/.exec(String(o.share ?? ''))?.[1];
-  g.push('apart', { p: `${r.path}.do`, c: { ...r.c, names: { ...r.c.names, ...(ab ? { shareOf: ab } : {}) } }, l: r.x.l, pts: (take(r.f) as string[])[0].split(',').map(Number), ids: [], i: 0, sid: r.c.src ?? -1, ent: entOf(r), name: name(r) });
-  // A die from a Critical Cast belongs to the first of them (8.2).
+  g.push('apart', { p: `${r.path}.do`, c: { ...r.c, names: { ...r.c.names, ...(ab ? { shareOf: ab } : {}) } }, l: r.x.l, pts: (take(r.f) as string[])[0].split(',').map(Number), ids: [], i: 0, die: Math.min(Number(r.c.names?.critAt ?? 0) || 0, r.x.l.length - 1), sid: r.c.src ?? -1, ent: entOf(r), name: name(r) });
+  // A die from a Critical Cast belongs to the one that the caster has chosen (8.2, D-419), or to the first.
   if (r.c.names?.critDie && scan(`${r.path}.do`).damaging) delete r.c.names.critDie;
   return 2;
 };
 /** What stood in the Source of the whole use and is nobody's part of it. */
 const WHOLE = new Set(['apart', 'after', 'killed', 'gone', 'tmp', 'extra', 'cells', 'die']);
 defOps({
-  /** v: { p (their program), c, l (whose), pts, ids (their Sources), i, sid (the whole use), ent, name }. */
+  /** v: { p (their program), c, l (whose), pts, ids (their Sources), i, die (which has the die of a Critical Cast), sid (the whole use), ent, name }. */
   apart(g, f) {
-    const s = g.s, a = f.v as { p: string; c: Ctx; l: Uid[]; pts: number[]; ids: number[]; i: number; sid: number; ent: string; name: string }, src = g.srcOpt(a.sid), n = src ? g.srcOpt(a.ids[a.i]) : null;
+    const s = g.s, a = f.v as { p: string; c: Ctx; l: Uid[]; pts: number[]; ids: number[]; i: number; die: number; sid: number; ent: string; name: string }, src = g.srcOpt(a.sid), n = src ? g.srcOpt(a.ids[a.i]) : null;
     if (f.step === 0) {
       const sc = scan(a.p), by = src?.by ?? a.c.self, u = s.units[by];
       a.l.forEach((t, i) => {
@@ -58,7 +60,7 @@ defOps({
         });
         a.ids.push(x.id);
         if (u) foretell(s, u, x, [a.p], { ...a.c, src: x.id, tgt: t, it: t });
-        if (!sc.dice && !(i === 0 && a.c.names?.critDie)) x.flat = true;
+        if (!sc.dice && !(i === a.die && a.c.names?.critDie)) x.flat = true;
       });
       f.step = 1;
       return;
@@ -79,8 +81,7 @@ defOps({
       // A Reaction to the whole use protects against each of them, from one pool (1439).
       if (src) { x.rx.unshift(...src.rx.filter((d) => d.k === 'reduce').map((d) => ({ ...d, st: 0 as const }))); x.ward.push(...src.ward); for (const k in src.pool) x.pool[k] ??= src.pool[k]; }
       f.step = 3;
-      g.push('prog', { c: { ...a.c, src: x.id, tgt: t, it: t, names: { ...a.c.names, i: a.i + 1, share: a.pts[a.i] } }, ps: [{ p: a.p, i: 0 }] });
-      if (a.c.names) delete a.c.names.critDie;
+      g.push('prog', { c: { ...a.c, src: x.id, tgt: t, it: t, names: { ...a.c.names, i: a.i + 1, share: a.pts[a.i], ...(a.i === a.die ? {} : { critDie: 0 }) } }, ps: [{ p: a.p, i: 0 }] });
       return;
     }
     if (src) {
@@ -166,7 +167,8 @@ export function effects(x: ECtx, o: Which, to: readonly Uid[] | null, within: Ha
     for (const i of y.rules) { const r = rule(i.r); if (r && timed(i.until) && fits(r.ent, r)) add({ id: `rule|${y.id}|${r.ent}|${i.fx ?? 0}|${i.own}`, ent: r.ent, name: r.name, u: y.id, by: i.own, boon: boon(s, r, y.id, i.own) }); }
     // A coating on a weapon in hand. The poison there is no effect on whoever holds it.
     y.weapons.forEach((w, n) => { const r = rule(w.coat?.r); if (r && !r.ent.startsWith('psn.') && fits(r.ent, r)) add({ id: `coat|${y.id}|${n}`, ent: r.ent, name: r.name, u: y.id, by: w.coat!.by, boon: true }); });
-    for (const c of y.cond) if (words.has(c.c) || (words.has('poison') && (c.c === 'poisoned' || c.ent?.startsWith('psn.')))) add({ id: `cond|${y.id}|${c.c}`, ent: `cond.${c.c}`, name: C.name(`cond.${c.c}`), u: y.id, by: c.by, boon: false });
+    for (const c of y.cond) if (words.has(c.c) || (words.has('marks') && c.c !== 'knockedOut' && !!c.ent && words.has(madeBy(c.ent))) || (words.has('poison') && (c.c === 'poisoned' || c.ent?.startsWith('psn.')))) add({ id: `cond|${y.id}|${c.c}`, ent: `cond.${c.c}`, name: C.name(`cond.${c.c}`), u: y.id, by: c.by, boon: c.c === 'hidden' || c.c === 'invisible' });
+    if (words.has('marks') && y.thp > 0 && y.x?.thpOf && words.has(madeBy(String(y.x.thpOf)))) add({ id: `thp|${y.id}`, ent: String(y.x.thpOf), name: `Temporary HP of ${C.name(String(y.x.thpOf))}`, u: y.id, by: -1, boon: true });
   }
   if (words.has('summon')) for (const y of s.units) if (y.kind === 'summon' && y.at === 'in' && (!to || to.includes(y.id) || to.includes(Number(y.x?.own ?? -1))) && (within === null || (dist(s, me, y) <= within && !(o.los && y !== me && !view(s, me, y, 999, false, null, x.ent).ok)))) add({ id: `summon|${y.id}`, ent: String(y.x?.from ?? ''), name: y.name, u: y.id, by: Number(y.x?.own ?? -1), boon: true });
   if (within === null && !o.zones) return [...out.values()];
@@ -184,12 +186,38 @@ function endEffect(g: G, id: string, by: Uid, why: string): void {
     case 'rule': detach(g, s.units[n], (r) => timed(r.until) && C.rules.get(r.r)?.ent === b && (r.fx ?? 0) === Number(fx) && r.own === Number(own), why); return;
     case 'coat': s.units[n].weapons[Number(b)].coat = null; touch(s); return;
     case 'cond': endCond(g, s.units[n], b as never, { why, by, explicit: true }); return;
+    case 'thp': { const u = s.units[n]; g.emit('thp', { u: n, was: u.thp, now: 0, why }); u.thp = 0; return; }
     case 'summon': g.emit('note', { k: 'dispelled', u: n }); leave(g, s.units[n], 'gone', by); return;
     case 'zone': { const z = s.zones.find((y) => y.id === n); if (z) endZone(g, z, why); return; }
     case 'object': OBJECTS.end(g, s.objs.find((y) => y.id === n)!); return;
     default: { const r = s.global.find((y) => y.id === n); if (!r) return; s.global = s.global.filter((y) => y !== r); touch(s); shifted(s); g.emit('rule.end', { u: -1, ent: C.rules.get(r.r)?.ent, name: C.rules.get(r.r)?.name, id: n, why }); }
   }
 }
+/** Which effect a Power ends, or how its points are shared out, is part of its declaration (D-539, D-544). */
+DECLARES.ask = (g, u, a, ops) => {
+  const s = g.s, x = { ...lookCtx(s, a.c) }, title = info(a.p).name;
+  for (const o of ops) {
+    if (o.op === 'each' && o.own && o.share !== undefined && a.c.names?.shared === undefined) {
+      const l = split(o.of, '+').flatMap((w) => { const m = /^t(\d)$/.exec(w.trim()); return m ? a.sel[Number(m[1])]?.u ?? [] : []; }), n = num(o.share, x), ways = shares(n, l.length || 1);
+      if (l.length < 2 || ways.length < 2) continue;
+      a.shares = l;
+      g.ask(u.side, 'pick', u.id, `${title}: share out ${n}`, ways.map((w): Choice => ({ id: w.join(','), label: w.map((k, i) => `${s.units[l[i]].name} ${k < 0 ? k : `+${k}`}`).join(', ') })), { ent: a.p, ctx: { sid: a.sid } });
+      return true;
+    }
+    if (o.op === 'dispel' && o.to === undefined && !o.all && !o.may && !o.if && a.c.names?.ends === undefined) {
+      const all = effects(x, o, null, o.within === undefined ? null : Math.round(num(o.within, x) * 2)), n = Math.min(all.length, o.n === undefined ? 1 : num(o.n, x));
+      if (n <= 0) continue;
+      if (all.length <= n) { setName(a.c, 'ends', all.map((e) => e.id)); continue; }
+      endAsk(g, u, title, all, n, a.p, n);
+      return true;
+    }
+  }
+  return false;
+};
+DECLARES.told = (a, l) => {
+  if (a.shares) { const u = a.shares as Uid[]; delete a.shares; setName(a.c, 'shared', l[0].split(',').map((k, i) => [u[i], Number(k)])); } else setName(a.c, 'ends', l);
+};
+const endAsk = (g: G, u: Unit, title: string, all: Effect[], many: number, ent: string, min: number, none = false): void => { const s = g.s; g.ask(u.side, 'pick', u.id, `${title}: end which effect?`, [...all.map((e): Choice => ({ id: e.id, label: e.u >= 0 && s.units[e.u].name !== e.name ? `${e.name}: ${s.units[e.u].name}` : e.name, ...(e.u >= 0 ? { u: e.u } : {}) })), ...(none ? [{ id: 'no', label: 'None' }] : [])], { ent, ...(many > 1 ? { min, max: many } : {}) }); };
 /** Ends ongoing effects of the user's choice (3408, 4524, 5675, 7525). */
 MORE.dispel = (r: Run, o: As<'dispel'>) => {
   const g = r.g, s = g.s, u = chooser(r);
@@ -200,11 +228,14 @@ MORE.dispel = (r: Run, o: As<'dispel'>) => {
     if (!all.length || n <= 0) { setName(r.c, 'ended', 0); return; }
     // Whoever does not ask takes help from enemies and burdens from friends.
     const good = (e: Effect): boolean => { const x = s.units[e.u] ?? s.units[e.by]; return !x || isEnemy(s, u!, x) === (e.u < 0 || e.boon); };
-    if (!human(u!.side)) l = [...all.filter(good), ...(o.may ? [] : all.filter((e) => !good(e)))].slice(0, n).map((e) => e.id);
+    const told = o.to === undefined ? r.c.names?.ends as string[] | undefined : undefined;
+    // Chosen at the declaration (D-544), once: what has ended or gone out of reach since then is lost.
+    if (told) { delete r.c.names!.ends; l = told.filter((id) => all.some((e) => e.id === id)); }
+    else if (!human(u!.side)) l = [...all.filter(good), ...(o.may ? [] : all.filter((e) => !good(e)))].slice(0, n).map((e) => e.id);
     else if (all.length <= n && !o.may) l = all.map((e) => e.id);
     else {
       const many = Math.min(n, all.length);
-      g.ask(u!.side, 'pick', u!.id, `${name(r)}: end which effect?`, [...all.map((e): Choice => ({ id: e.id, label: e.u >= 0 && s.units[e.u].name !== e.name ? `${e.name}: ${s.units[e.u].name}` : e.name, ...(e.u >= 0 ? { u: e.u } : {}) })), ...(o.may && many === 1 ? [{ id: 'no', label: 'None' }] : [])], { ent: entOf(r), ...(many > 1 ? { min: o.may ? 0 : many, max: many } : {}) });
+endAsk(g, u!, name(r), all, many, entOf(r), o.may ? 0 : many, !!o.may && many === 1);
       return 1;
     }
   } else l = (take(r.f) as string[]).filter((x) => x !== 'no');
@@ -212,6 +243,8 @@ MORE.dispel = (r: Run, o: As<'dispel'>) => {
   setName(r.c, 'ended', l.length);
 };
 Object.assign(VOC.fn, {
+  /** Is the Source a Power with a Range other than Self (R-99)? An area placed within that Range counts. */
+  rangedPower: { args: 0, run: (c: ECtx) => { const e = c.src?.k === 'power' ? c.src.ent : ''; return !!e && C.powers.has(e) && (D.power(e).range !== undefined || (C.powers.get(e)!.spec.target ?? []).some((t) => 'range' in t && t.range === 'global')); } },
   /** How many ongoing effects of these classes are within so many inches of the user, for the `if` of a Power that ends one (5678). With a third argument, only those in LOS. */
   ongoing: { args: [2, 3], run: (c: ECtx, of: string, d: number, los?: unknown) => (of.split(' ').every((w) => DISPELS.has(w)) ? effects(c, { of, los: !!los }, null, Math.round(d * 2)).length : (dispelOk(of), 0)) },
 } satisfies typeof VOC.fn);

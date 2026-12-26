@@ -164,11 +164,11 @@ const KO: Partial<P> = { hp: 0, cond: { knockedOut: true, prone: true } };
 /* --------------------------------------------------------------------- 2.8 */
 
 describe('2.8 Cover, Light, Hidden, and Visibility', () => {
-  it('rule.2-8 (764): with Cover from the one enemy that has LOS, an enemy behind a wall inside the Hide distance still prevents Hide', () => {
-    // A stands in Cover. F has LOS from 8" away. B is 2" away, with a wall between: no LOS, but "no enemy is within your Hide distance" (1251).
+  it('rule.2-8 (764): with Cover from the one enemy that has LOS, an enemy behind a wall inside the Hide distance does not prevent Hide (owner, section 5)', () => {
+    // A stands in Cover. F has LOS from 8" away. B is 2" away, with a wall between: no LOS, and only an enemy with LOS prevents it (1251 as corrected).
     const rows = ['c#......'];
     const both = field(rows, { A: friend(0, 0, { ap: 3 }), B: foe(2, 0), F: foe(0, 8) }).start('A');
-    expect(both.no('hide')).not.toBeNull();
+    expect(both.no('hide')).toBeNull();
     // Without B it is legal, and without F as well: outside the LOS of every enemy, distance does not matter (1250).
     expect(field(rows, { A: friend(0, 0, { ap: 3 }), F: foe(0, 8) }).start('A').no('hide')).toBeNull();
     expect(field(rows, { A: friend(0, 0, { ap: 3 }), B: foe(2, 0) }).start('A').no('hide')).toBeNull();
@@ -317,12 +317,12 @@ describe('2.8 Cover, Light, Hidden, and Visibility', () => {
     worseShot(t.end().start('A'), 'D');
     plainShot(t.end().start('A'), 'E');
   });
-  it('rule.2-8-4 (812, R-219): whoever ignores Cover still meets the Cover of Darkness, and a low wall in the way does not change that', () => {
-    // docs/RULINGS.md, R-219: "ignore Cover" does not ignore the Cover that Darkness provides. The wall adds nothing, because Cover is binary (808).
+  it('rule.2-8-4 (812, R-219): whoever ignores Cover ignores the Cover of Darkness too, with a low wall in the way or without', () => {
+    // R-219, as the owner settled it: "ignore Cover" ignores the Cover that Darkness provides as well.
     const eyes = { rules: ['a2.no-cover'] };
     plainShot(field(['...i'], { A: archer(0, 0, eyes), B: foe(6, 0) }).start('A'));
-    worseShot(field([], { A: archer(0, 0, eyes), B: foe(6, 0) }, { dark: true }).start('A'));
-    worseShot(field(['...i'], { A: archer(0, 0, eyes), B: foe(6, 0) }, { dark: true }).start('A'));
+    plainShot(field([], { A: archer(0, 0, eyes), B: foe(6, 0) }, { dark: true }).start('A'));
+    plainShot(field(['...i'], { A: archer(0, 0, eyes), B: foe(6, 0) }, { dark: true }).start('A'));
   });
   it('rule.2-8-4 (812): a weapon whose attacks ignore Cover does so, and other weapons do not', () => {
     // Longbow (3694): 1d8, and DEX 3 is added. It has the rule of the Stormcaller Composite Bow (4767) here.

@@ -204,10 +204,10 @@ describe('the Power entry (5279)', () => {
     expect([w.u('B').hp, w.u('C').hp, w.left]).toEqual([56, 60, 0]);
     plain();
   });
-  it('5282: one damage roll for all targets, and a modifier of one target counts only when it is alone (R-39)', () => {
+  it('5282: one damage roll for all targets, and what hinders the roll against one of them hinders all of it (R-16)', () => {
     power(FIRE, ball('1d6', 'fire'));
     const slip = mods('slip', { q: 'defDis' });
-    const t = put(['A...BC..'], { A: mage([FIRE]), B: foe({ rules: [slip] }), C: foe() }).start('A').dice(...d(20, 12), ...d(6, 4));
+    const t = put(['A...BC..'], { A: mage([FIRE]), B: foe({ rules: [slip] }), C: foe() }).start('A').dice(...d(20, 12), ...d(6, 5, 4));
     cast(t, FIRE, { at: [4, 0] });
     expect([t.u('B').hp, t.u('C').hp, t.left]).toEqual([56, 56, 0]);
     const one = put(['A...B...'], { A: mage([FIRE]), B: foe({ rules: [slip] }) }).start('A').dice(...d(20, 12), ...d(6, 5, 2));
@@ -469,12 +469,12 @@ describe('Critical Casts (5319)', () => {
     expect([20 - t.u('A').hp, t.left]).toEqual([5 - 4, 0]);
     plain();
   });
-  it('5324: one printed bonus is raised once, however many are blessed', () => {
+  it('5324: Q19: one printed bonus is raised for everybody who receives it', () => {
     power(WARD, { target: [{ t: 'unit', who: 'allyOrSelf', range: 6, n: 2 }], do: [{ op: 'grant', to: 't0', rule: { name: 'Bulwark', mods: [{ q: 'av', v: 2 }] } }] });
     const t = put(['ACD.B'], { A: mage([WARD], { rules: [poke()] }), C: hero({ hp: 40 }), D: hero({ hp: 40 }), B: foe() }).start('A').say('critPlus').dice(...d(20, 20));
     cast(t, WARD, ['C', 'D']);
     t.act(go('poke'), 'C').act(go('poke'), 'D');
-    expect([40 - t.u('C').hp, 40 - t.u('D').hp]).toEqual([7, 8]);
+    expect([40 - t.u('C').hp, 40 - t.u('D').hp]).toEqual([7, 7]);
     plain();
   });
   it('5324: a damage bonus cannot be raised', () => {
@@ -825,16 +825,16 @@ describe('Arcane Mishaps (5404)', () => {
     const t = mishap(5);
     expect([t.u('A').ap, t.u('A').nrg, t.u('A').hp, t.u('B').hp, conds(t), t.left]).toEqual([7, 8, 20, 60, [], 0]);
   });
-  it('rule.8-2.arcane-mishaps.arcane-rebound (5411): a Power that could target the caster resolves against them', () => {
+  it('rule.8-2.arcane-mishaps.arcane-rebound (5411): a harmful Power that chooses combatants resolves against the caster (R-186)', () => {
     const t = mishap(6, BOLT, {}, d(6, 4));
-    // The Arcane Bolt of the test may target anybody who is an enemy of the caster: not the caster.
-    expect([t.u('A').hp, t.u('B').hp]).toEqual([20, 60]);
+    // The Arcane Bolt of the test may target an enemy only, which does not matter here.
+    expect([t.u('A').hp, t.u('B').hp]).toEqual([16, 60]);
     power(BOLT, hit('1d6', 'arcane', ANY));
     const u = mishap(6, BOLT, {}, d(6, 4));
     expect([20 - u.u('A').hp, u.u('B').hp, u.left]).toEqual([4, 60, 0]);
     const w = duel([WARD]).dice(...d(20, 1), ...d(6, 6));
     cast(w, WARD, 'A');
-    expect(w.u('A').thp).toBe(4);
+    expect(w.u('A').thp).toBe(0);
     plain();
   });
   it('5411: an area Power has no effect on a Rebound', () => {
@@ -845,15 +845,15 @@ describe('Arcane Mishaps (5404)', () => {
     plain();
   });
   it('5411: the unempowered effect resolves', () => {
-    power(WARD, { target: MATE, do: [{ op: 'thp', to: 'tgt', n: "n('x', 4)" }], emp: [{ nrg: 2, set: { x: 8 } }] });
-    const t = duel([WARD]).dice(...d(20, 1), ...d(6, 6));
-    cast(t, WARD, 'A', { opts: ['emp:0'] });
-    expect([t.u('A').thp, t.u('A').nrg]).toEqual([4, 6]);
+    power(BOLT, { target: FOE, do: [{ op: 'damage', to: 'tgt', roll: "n('x', 4)", type: 'arcane' }], emp: [{ nrg: 2, set: { x: 8 } }] });
+    const t = duel([BOLT]).dice(...d(20, 1), ...d(6, 6));
+    cast(t, BOLT, 'B', { opts: ['emp:0'] });
+    expect([20 - t.u('A').hp, t.u('B').hp]).toEqual([4, 60]);
     plain();
   });
-  // R-186: a Power with Target: Self could legally target the caster.
-  it('5411 (R-186): Target: Self resolves on a Rebound', () => {
-    expect(mishap(6, SPARK).u('A').thp).toBe(2);
+  // R-186: only a harmful Power that chooses combatants rebounds.
+  it('5411 (R-186): Target: Self does not resolve on a Rebound', () => {
+    expect(mishap(6, SPARK).u('A').thp).toBe(0);
   });
   // 5516 to 5518: three instances of 1d4 + 2, and the option adds a fourth. A Rebound resolves the unempowered effect.
   it('5411, 5516: Arcane Salvo rebounds with three instances, whether it was empowered or shared out, and nobody else is hit', () => {
@@ -864,12 +864,12 @@ describe('Arcane Mishaps (5404)', () => {
       expect([opts, 20 - t.u('A').hp, t.u('B').hp, t.u('C').hp, t.left]).toEqual([opts, 12, 60, 60, 0]);
     }
   });
-  it('5411: a second choice that has to be somebody else, or that the caster cannot be, stays empty', () => {
-    for (const second of [{ ...ANY[0], distinct: true }, FOE[0]]) {
+  it('5411: a second choice that has to be somebody else stays empty, and one that only excludes the caster does not (R-186)', () => {
+    for (const [second, n] of [[{ ...ANY[0], distinct: true }, 2], [FOE[0], 7]] as const) {
       power(BOLT, { target: [ANY[0], second], do: [{ op: 'damage', to: 't0', roll: '1d6', type: 'arcane' }, { op: 'damage', to: 't1', roll: '5', type: 'arcane' }] as Op[] });
       const t = put(['A..B....', '........', '...C....'], { A: mage([BOLT]), B: foe(), C: foe() }).start('A').dice(...d(20, 1), ...d(6, 6, 2));
       cast(t, BOLT, 'B', 'C');
-      expect([20 - t.u('A').hp, t.u('B').hp, t.u('C').hp, t.left]).toEqual([2, 60, 60, 0]);
+      expect([20 - t.u('A').hp, t.u('B').hp, t.u('C').hp, t.left]).toEqual([n, 60, 60, 0]);
     }
     plain();
   });
@@ -893,10 +893,10 @@ describe('Divine Rebuke (5415)', () => {
     expect([t.no(`power:${SMITE}`, 'B'), t.no(`power:${BOLT}`, 'B')]).toEqual(['Not again this round.', null]);
     expect(next(t).no(`power:${SMITE}`, 'B')).toBeNull();
   });
-  it('5417: a Divine scroll casts its Prayer, and is silent too', () => {
+  it('5417, D-533: a ban on casting does not stop a Divine scroll', () => {
     const t = put(['A..B'], { A: mage([SMITE], { rec: { powers: [SMITE], items: [{ e: SHEAL, q: 1 }] } }), B: foe() }).start('A').dice(...d(20, 1), ...d(6, 1));
     cast(t, SMITE, 'B');
-    expect(t.no('item:0')).toBe('Not again this round.');
+    expect(t.no('item:0', 'A')).toBeNull();
   });
   it('rule.8-2.divine-rebuke.scourging-light (5418): 1d4 HP lost, which AV and AD do not reduce', () => {
     expect(20 - rebuke(2, d(4, 3), { av: 9 }).u('A').hp).toBe(3);

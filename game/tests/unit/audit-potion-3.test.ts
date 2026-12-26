@@ -93,7 +93,7 @@ describe('Tier 5', () => {
   });
   it('pot.t5.potion-of-restoration (4293): Cursed goes before the HP, and no Wound is no harm', () => {
     const t = open([], {}, ['AB'], {}, hero([P('potion-of-restoration')], { hp: 2, cond: { cursed: true } }));
-    t.dice([6, 1], [6, 2], [6, 3]).act('item:0');
+    t.dice([6, 1], [6, 2], [6, 3]).act('item:0', 'A');
     expect([t.u('A').hp, t.u('A').wounds, conds(t, 'A')]).toEqual([8, 0, []]);
   });
   it('pot.t5.potion-of-sanctuary (4294): exactly 6" is not farther, and an area still hits', () => {
@@ -149,10 +149,10 @@ describe('Tier 5', () => {
   });
   it('pot.t5.potion-of-supreme-healing (4299): the HP come first, so that Bleeding ends by itself and one more goes; a Cursed user regains none', () => {
     const t = open([], {}, ['AB'], {}, hero([P('potion-of-supreme-healing')], { hp: 1, cond: { bleeding: true, slowed: true } }));
-    t.dice([6, 1], [6, 1], [6, 1], [6, 1]).act('item:0');
+    t.dice([6, 1], [6, 1], [6, 1], [6, 1]).act('item:0', 'A');
     expect([t.u('A').hp, conds(t, 'A')]).toEqual([5, []]);
     const u = open([], {}, ['AB'], {}, hero([P('potion-of-supreme-healing')], { hp: 1, cond: { cursed: true } }));
-    u.act('item:0');
+    u.act('item:0', 'A');
     expect([u.u('A').hp, conds(u, 'A')]).toEqual([1, []]);
   });
   it('pot.t5.potion-of-adamant-constitution (4300): the bow brings no Critical Hit effect either, and Resistance does not double with Longevity', () => {

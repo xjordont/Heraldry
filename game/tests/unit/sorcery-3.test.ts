@@ -255,10 +255,11 @@ describe('Bosses and Monsters', () => {
     // The end of the caster's activation is followed by the Boss's.
     t.free().end();
     const rolls = () => t.ev.slice(from).filter((e) => e.t === 'damage.roll') as never as { u: number; dis: string[] }[];
-    expect(rolls().map((r) => r.dis.includes('Fractured Blow'))).toEqual([true]);
+    // Beside the target (Q10) the Claws follow the Bite.
+    expect(rolls().map((r) => r.dis.includes('Fractured Blow'))).toEqual([true, false, false]);
     expect(flag(t.s, 'noAiSteps', t.id('W'))).toBe(false);
     t.round().start('W');
-    expect(rolls().slice(1).some((r) => r.dis.includes('Fractured Blow'))).toBe(false);
+    expect(rolls().slice(3).some((r) => r.dis.includes('Fractured Blow'))).toBe(false);
   });
   it('pow.sorcery.time-fracture (6652): a Monster that is no Boss fails without rolling and loses its activation', () => {
     const t = put(['A.......W'], { A: mage(['time-fracture']), W: { m: 'mon.dire-wolf' } }).start('A');

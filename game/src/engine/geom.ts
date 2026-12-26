@@ -145,6 +145,12 @@ export function lineCorners(w: number, h: number, a: Sq, b: Sq): [Sq, Sq][] {
   for (let i = L.cat[id]; i < L.cat[id + 1]; i += 2) out.push([a + L.corners[i], a + L.corners[i + 1]]);
   return out;
 }
+/** Is there a surface beside this position that reaches at least so high, to cling to (R-168)? */
+export const wallBeside = (g: Grid, sq: Sq, sz: SizeCode, z: number): boolean => {
+  const { w, h } = g, k = Math.max(1, sz), x0 = sq % w, y0 = (sq / w) | 0;
+  for (let y = Math.max(0, y0 - 1); y <= Math.min(h - 1, y0 + k); y++) for (let x = Math.max(0, x0 - 1); x <= Math.min(w - 1, x0 + k); x++) if ((x < x0 || x >= x0 + k || y < y0 || y >= y0 + k) && g.elev[y * w + x] >= z) return true;
+  return false;
+};
 /** Whether the straight line between two centres crosses a run of squares, such as a wall, or slips between two of them at a corner (ruling R-33). */
 export function lineCrosses(w: number, h: number, a: Sq, b: Sq, wall: readonly Sq[]): boolean {
   for (const c of lineCells(w, h, a, b)) if (wall.includes(c)) return true;
@@ -159,6 +165,9 @@ const GIVES = 1;   // Cover, when the line crosses or touches it (802)
 const DEPTH = 2;   // Cover Terrain: not seen through (698)
 const VEIL = 4;    // an effect that blocks LOS through its area (6566, 6715) but is not Blocking Terrain
 const SOLID = 8;   // Blocking Terrain (690)
+const SHEET = 16;  // an effect that blocks LOS as Blocking Terrain does, between two of its squares that touch at a corner too (6177, D-569)
+const NIGHT = 32;  // an effect that blocks LOS except within the range of Superior Darkvision (8859, D-686)
+const VEILS = VEIL | SHEET | NIGHT;
 
 /** The board as it is now: the map, with patches and with zones that change terrain. Shared, and never written to. */
 export interface Grid {
@@ -282,7 +291,8 @@ function makeGrid(s: Pick<State, 'map' | 'terrKey' | 'patches' | 'zones'>): Grid
   const made = (k: number, m: number, first: boolean): void => { if (first) { cause[k] = m; return; } causes ??= new Map(); const l = causes.get(k); if (l) l.push(m); else causes.set(k, [m]); };
   for (let i = 0; i < n; i++) if (tags[i] & (TAG.difficult | TAG.slippery)) {
     const icy = (tags[i] & (TAG.natural | TAG.slippery)) === (TAG.natural | TAG.slippery) || (map.feat[i] >= 0 && map.features[map.feat[i]].sem?.includes('ice')), m = (tags[i] & TAG.natural ? CAUSE.natural : 0) | (icy ? CAUSE.ice : 0);
-    cause[i] = cause[i + n] = m;
+    // Slippery ground of the map is caused by the terrain, whatever its material (2920, R-74).
+    cause[i] = m; cause[i + n] = m | (tags[i] & TAG.slippery ? CAUSE.natural : 0);
   }
   // A Webbed Section of the map, and what is Difficult Terrain under it as well: the floor of the Ravine (12256, 12277).
   for (const [k, f] of map.features.entries()) if (f.sem?.includes('web')) for (const c of f.cells) if (map.feat[c] === k && tags[c] & TAG.difficult) {
@@ -308,7 +318,7 @@ function makeGrid(s: Pick<State, 'map' | 'terrKey' | 'patches' | 'zones'>): Grid
     if (z.hazard) tags[c] |= TAG.dangerous;
     if (z.off) continue;
     if (z.cover) tags[c] |= TAG.cover;
-    if (z.v?.noLos) veil[c] |= z.v.noLos === 3 ? SOLID | GIVES : VEIL;
+    if (z.v?.noLos) veil[c] |= z.v.noLos === 3 ? SOLID | GIVES : z.v.noLos === 4 ? SHEET : z.v.noLos === 5 ? NIGHT : VEIL;
     if (z.v?.noLos === 2) (murk ??= new Uint8Array(n))[c] = 1;
   } }
   const low = elev.slice(); const top = elev.slice();
@@ -395,6 +405,8 @@ export function inPit(g: Grid, sq: Sq, sz: SizeCode): boolean {
   for (const o of footprint(g.w, sz)) if (g.tags[sq + o] & TAG.pit) return true;
   return false;
 }
+/** Whether whoever stays in the air at height `z` would overlap Impassable Terrain: a chasm, or an obstacle on whose upper surface they are not (937, R-255). */
+export const overlaps = (g: Grid, sq: Sq, sz: SizeCode, z: number): boolean => footprint(g.w, sz).some((o) => g.type[sq + o] >= T_IMPASSABLE && (!!(g.tags[sq + o] & TAG.pit) || g.top[sq + o] !== z));
 /** Whether any part of the footprint is over a pit whose own rule takes whoever falls into it, as the Chasm does (13052). Nobody ever stands there, so whoever is at such a place is in the air, however deep the floor is drawn. */
 export function bottomless(g: Grid, sq: Sq, sz: SizeCode): boolean {
   if (g.flat) return false;
@@ -530,9 +542,13 @@ export const EYES = {
   noUnits: 4,
   /** Sees through fog, smoke, and other effects that block LOS (4303). */
   noVeil: 8,
+  /** Sees through magical Darkness that blocks LOS, within the range of their Superior Darkvision (8859). */
+  noNight: 16,
 } as const;
 
-const verdict = (m: number): number => (m & SOLID ? 1 : m & VEIL ? 2 : m & DEPTH ? 3 : m & GIVES ? 4 : 5);
+/** Two squares that touch at a corner of the line, of which one at least is such an effect. */
+const SHUT = 64;
+const verdict = (m: number): number => (m & SOLID ? 1 : m & VEILS ? 2 : m & DEPTH ? 3 : m & GIVES ? 4 : 5);
 /** One line, worked out in full. The two ends are never counted, except where an effect takes all sight away. */
 function trace(g: Grid, lk: Uint8Array, a: Sq, b: Sq): number {
   const v = traced(g, lk, a, b);
@@ -542,8 +558,8 @@ function traced(g: Grid, lk: Uint8Array, a: Sq, b: Sq): number {
   const L = g.lines; const id = lineId(L, a, b); let m = 0; let t = 0;
   for (let i = L.at[id], e = L.at[id + 1]; i < e; i++) m |= lk[a + L.cells[i]];
   if (m & SOLID) return 1;
-  for (let i = L.cat[id], e = L.cat[id + 1]; i < e; i += 2) { const p = lk[a + L.corners[i]]; const q = lk[a + L.corners[i + 1]]; if (p & q & SOLID) return 1; t |= p | q; }
-  return verdict(m | (t & GIVES));
+  for (let i = L.cat[id], e = L.cat[id + 1]; i < e; i += 2) { const p = lk[a + L.corners[i]]; const q = lk[a + L.corners[i + 1]]; if (p & q & SOLID) return 1; t |= p | q; if (p & (SOLID | SHEET) && q & (SOLID | SHEET)) t |= SHUT; }
+  return verdict(m | (t & GIVES) | (t & SHUT ? SHEET : 0));
 }
 /** One line that also ignores the squares of two footprints (802, "outside their own spaces"), with the senses in `eyes`. */
 function traceOwn(g: Grid, lk: Uint8Array, a: Sq, b: Sq, pa: Sq, na: number, pb: Sq, nb: number, eyes: number): number {
@@ -557,10 +573,11 @@ function traceOwn(g: Grid, lk: Uint8Array, a: Sq, b: Sq, pa: Sq, na: number, pb:
     let k = lk[c];
     if (k & DEPTH && eyes & EYES.noArea) k &= ~GIVES;
     if (eyes & EYES.through) k &= ~DEPTH;
-    return eyes & EYES.noVeil ? k & ~VEIL : k;
+    if (eyes & EYES.noNight) k &= ~NIGHT;
+    return eyes & EYES.noVeil ? k & ~VEILS : k;
   };
   for (let i = L.at[id], e = L.at[id + 1]; i < e; i++) m |= at(a + L.cells[i]);
-  for (let i = L.cat[id], e = L.cat[id + 1]; i < e; i += 2) { const p = at(a + L.corners[i]); const q = at(a + L.corners[i + 1]); if (p & q & SOLID) return 1; m |= (p | q) & GIVES; }
+  for (let i = L.cat[id], e = L.cat[id + 1]; i < e; i += 2) { const p = at(a + L.corners[i]); const q = at(a + L.corners[i + 1]); if (p & q & SOLID) return 1; m |= (p | q) & GIVES; if (p & (SOLID | SHEET) && q & (SOLID | SHEET)) m |= SHEET; }
   if (g.murk !== null && !(eyes & EYES.noVeil) && g.murk[a] | g.murk[b]) m |= VEIL;
   return verdict(m);
 }
@@ -641,7 +658,8 @@ function scan(g: Grid, a: Sq, asz: SizeCode, az: number, b: Sq, bsz: SizeCode, b
     if (d > max) continue;
     // Leaving squares out can only improve a line, so a clear one needs no second look.
     let c = sight(g, p, q, az < bz ? az : bz);
-    if (slow && c !== SIGHT.clear) c = traceOwn(g, lk, p, q, a, na, b, nb, eyes);
+    const by = melee && near && d <= 1 && g.murk !== null ? eyes | EYES.noVeil : eyes;
+    if ((slow || by !== eyes) && c !== SIGHT.clear) c = traceOwn(g, lk, p, q, a, na, b, nb, by);
     if (c < SIGHT.cover) { if (c > bad) bad = c; continue; }
     const r = c === SIGHT.cover ? LOS.terrain : g.hide[q] && !near && !(eyes & EYES.noArea) ? LOS.space : o !== null && !(eyes & EYES.noUnits) && unitBetween(g, o, p, q, bsz, ua, ub) >= 0 ? LOS.unit : LOS[''];
     const v = (weigh === null ? r.cover : weigh(r, q)) ? 1 : 2;
@@ -680,10 +698,10 @@ export function aim(g: Grid, a: Sq, asz: SizeCode, az: number, b: Sq, bsz: SizeC
   const r = scan(g, a, asz, az, b, bsz, bz, o, ua, ub, eyes, max, false, false, weigh);
   return { ok: r.ok, cover: r.cover, by: r.by, why: r.why, from: sFrom, to: sTo, dist: r.ok ? sDist : d };
 }
-/** Whether a melee attack with this melee distance can reach (961, 1477, 1479): the square band, the height, and LOS, for one pair of squares. */
+/** Whether a melee attack with this melee distance can reach (961, 1477, 1479): the square band, the height, and LOS, for one pair of squares. An area without any LOS changes nothing between adjacent squares (4215, R-92). */
 export function inMelee(g: Grid, a: Sq, asz: SizeCode, az: number, b: Sq, bsz: SizeCode, bz: number, reach = 1): boolean {
   if (bands(g.w, a, asz, az, b, bsz, bz) > reach) return false;
-  if (asz < 2 && bsz < 2) return sight(g, a, b, az < bz ? az : bz) >= SIGHT.cover;
+  if (asz < 2 && bsz < 2) { const low = az < bz ? az : bz; return sight(g, a, b, low) >= SIGHT.cover || (g.murk !== null && bands(g.w, a, asz, az, b, bsz, bz) <= 1 && traced(g, g.lk[g.bodies.length === 0 ? 0 : above(g, low)], a, b) >= SIGHT.cover); }
   return scan(g, a, asz, az, b, bsz, bz, null, -1, -1, 0, reach, true, true).ok;
 }
 /** Adjacent (935, 961, 17965): overlapping or neighbouring squares, no more than 1" of height between them, and LOS that is not blocked. */

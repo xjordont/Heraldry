@@ -9,11 +9,12 @@ const rule = (name: string, mods: Mod[]): RuleSpec => ({ name, mods });
 /** An effect on somebody until the end of the round. */
 const give = (to: string, name: string, mods: Mod[]): Op => ({ op: 'grant', to, rule: rule(name, mods), until: 'roundEnd' });
 const self = (name: string, mods: Mod[], before: Op[] = []): ActSpec => use([...before, give('self', name, mods)]);
-const heal = (roll: string): Op => ({ op: 'heal', to: 'self', roll });
+/** 4176, R-88: a potion that restores HP and names no target may be given to an adjacent ally instead. */
+const heal = (roll: string): Op => ({ op: 'heal', to: 't0', roll });
 const AP_NOW: Op = { op: 'ap', to: 'self', n: 1, until: 'curActEnd' };
 const HELD: TargetSpec = { t: 'item', if: "n('held') == 1", label: 'Choose the weapon' };
 const coat: ActSpec = use([{ op: 'coat', item: 't0' }], [HELD]);
-/** "The target": the user or one adjacent ally (R-88). */
+/** "The target", or whoever drinks: the user or one adjacent ally (R-88). */
 const PATIENT: TargetSpec = { t: 'unit', who: 'allyOrSelf', if: 'same(self, tgt) || adj(self, tgt)', label: 'Choose yourself, or an adjacent ally' };
 
 const NEG = ['bleeding', 'blinded', 'burning', 'cursed', 'frightened', 'immobilized', 'poisoned', 'prone', 'silenced', 'sleeping', 'slowed', 'stunned', 'weakened'];
@@ -46,7 +47,7 @@ export default {
       }],
       [{ t: 'point', if: "adj(self, at($sq)) && !terrain($sq, 'impassable blocking')", label: 'Where to place the marker' }],
     ),
-    'pot.t3.elixir-of-health': use([{ op: 'uncond', to: 'self', c: 'negative' }, heal('2d6')]),
+    'pot.t3.elixir-of-health': use([{ op: 'uncond', to: 't0', c: 'negative' }, heal('2d6')], [PATIENT], { harmful: false }),
     'pot.t3.oil-of-invisibility': invisible('Oil of Invisibility', []),
     'pot.t3.oil-of-keen-edge': coat,
     'pot.t3.oil-of-arcane-vestment': use([give('self', 'Oil of Arcane Vestment', [{ q: 'av', v: 2, if: 'self.chest' }])], undefined, { if: 'self.chest' }),
@@ -80,11 +81,11 @@ export default {
       on: [{ at: 'aimed', if: `enemy(by, self) && ${MAGIC}`, once: 'next', do: [{ op: 'check', who: 'self', ab: 'SPI', pass: [{ op: 'spare' }] }] }],
     } }]),
     'pot.t3.potion-of-shadow-teleportation': use(
-      [{ op: 'teleport', who: 'self', d: 18, los: true, where: "nearTerrain($sq, 'cover', 'adj')" }],
+      [{ op: 'teleport', who: 'self', d: 18, los: false, where: "nearTerrain($sq, 'cover', 'adj')" }],
       undefined, { if: "nearTerrain(self, 'cover', 'adj')" },
     ),
     'pot.t3.potion-of-spider-climb': self('Potion of Spider Climb', [{ q: 'climbFree', v: 'all' }]),
-    'pot.t3.potion-of-superior-healing': use([heal('3d6')]),
+    'pot.t3.potion-of-superior-healing': use([heal('3d6')], [PATIENT], { harmful: false }),
 
     'pot.t4.draught-of-fine-fettle': use(
       // Cursed has to go before the HP return, and Prone cannot go before the target is up (1938).
@@ -125,8 +126,8 @@ export default {
     'pot.t4.potion-of-protection-from-arrows': self('Potion of Protection from Arrows', [
       // A bonus to AV like any other, so that beside Barkskin only the higher one counts (4177).
       { q: 'av', v: 4, if: 'atk.attack && atk.weapon && atk.ranged' },
-      // R-99: a harmful ranged Power is one with a range that picks them out on their own.
-      { q: 'resist', v: 'all', if: 'atk.ranged && ((atk.attack && atk.weapon) || (atk.power && atk.harmful && !atk.area))' },
+      // R-99: a ranged Power is one with a Range other than Self, and so is an area placed within that Range.
+      { q: 'resist', v: 'all', if: "(atk.ranged && atk.attack && atk.weapon) || (atk.power && atk.harmful && rangedPower())" },
     ]),
     'pot.t4.potion-of-protection-from-poison': use([
       { op: 'dispel', of: 'poison', to: 'self', all: true },

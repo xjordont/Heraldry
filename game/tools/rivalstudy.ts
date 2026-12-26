@@ -37,7 +37,8 @@ const pairings = (group: 'pairings' | 'captain' | 'warlord', level: string, pair
 export const JOBS: readonly Job[] = [
   { id: 'veteran-recruit', group: 'levels', a: 'veteran/*', b: 'recruit/*', pairs: 400 },
   { id: 'captain-veteran', group: 'levels', a: 'captain/*', b: 'veteran/*', pairs: 400 },
-  { id: 'warlord-captain', group: 'levels', a: 'warlord/*', b: 'captain/*', pairs: 400 },
+  // The slowest step by far: 400 games in 200 pairs, which is what the brief asks for at the least.
+  { id: 'warlord-captain', group: 'levels', a: 'warlord/*', b: 'captain/*', pairs: 200 },
   { id: 'recruit-beginner', group: 'beginner', a: 'recruit/*', b: 'beginner', pairs: 400 },
   { id: 'warlord-beginner', group: 'beginner', a: 'warlord/*', b: 'beginner', pairs: 200 },
   // Each style meets the five others, so that 100 pairs for each of the 15 pairings are 500 for each style.

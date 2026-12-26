@@ -47,8 +47,8 @@ export default {
     'sa.unyielding-form': { mods: [{ q: 'noForced', if: "e('kind') == 'push' || e('kind') == 'pull'" }, { q: 'noProne' }] },
     'sa.venom': { on: [hit] },
     'sa.vulnerable': plain,
-    // R-168: nobody ends a movement on a wall in Grid Mode, so the last sentence has nothing to do.
-    'sa.wallcrawler': { mods: [{ q: 'climbFree', v: 'all' }] },
+    // R-168: they may end a movement on a wall (`cling`), and cannot be Prone there: `clings` of space.ts.
+    'sa.wallcrawler': { mods: [{ q: 'climbFree', v: 'all' }, { q: 'custom', if: "e('k') == 'cling'" }] },
     'sa.web': plain,
   },
 } satisfies EffectFile;

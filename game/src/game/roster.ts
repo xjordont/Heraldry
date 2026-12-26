@@ -248,6 +248,14 @@ export function bonuses(db: Db, m: Making): Bonus[] {
   return out;
 }
 
+/** What a Special Rule does, for one line of a list: its first sentence, and with a roll also what the roll brings. */
+export function ruleInShort(rule: string): string {
+  const l = rule.split(/(?<=[.])\s+/);
+  let n = 1;
+  while (/^On \**\d/.test(l[n] ?? '')) n++;
+  return l.slice(0, n).join(' ');
+}
+
 /* ------------------------------------------------------------- Choose for me */
 
 /** Classes that these scores carry best, the best first. */
@@ -257,14 +265,18 @@ function classesFor(db: Db, anc: string, bg: string): string[] {
   return [...v].sort((a, b) => b[1] - a[1]).map((x) => x[0]);
 }
 /** The answers that suit this Hero, the best first. Only legal ones, and none that does nothing for them. `lvl`: a question of that Level. */
-export function advise(db: Db, m: Making, q: Ask, lvl = 1): string[] {
+export function advise(db: Db, m: Making, q: Ask, lvl = 1, rough = false): string[] {
   const b = bent(db, m), ok = (l: readonly string[]): string[] => [...new Set(l)].filter((x) => q.options.some((o) => o.id === x && !o.no)), rest = q.options.filter((o) => !o.no).map((o) => o.id);
   if (q.id === 'cls') return got(m, 'anc') && got(m, 'bg') ? ok(classesFor(db, got(m, 'anc'), got(m, 'bg'))) : [];
   if (!b) return [];
-  const now = lvl > 1 ? levelAsks(db, m, lvl)?.before : view(db, m).hero, useful = (l: string[]): string[] => {
+  // Before the package is chosen nobody knows what they will hold, so it is tried with the one that this calling takes first.
+  const like = lvl > 1 || rough || !/^(?:general|talent|gen\.weapon-specialist|pkg)$/.test(q.id) ? m : filled(db, m), now = lvl > 1 ? levelAsks(db, m, lvl)?.before : view(db, like).hero, mine = lvl > 1 ? q.picked : like.draft.a[q.id] ?? q.picked, useful = (l: string[]): string[] => {
     if (!now) return l;
-    const bare = { ...now, talents: now.talents.filter((t) => !q.picked.includes(t)) }, was = misfits(db, bare).length, fit = l.filter((t) => misfits(db, { ...bare, talents: [...bare.talents, t] }).length <= was);
-    return fit.length ? fit : l;
+    const bare = { ...now, talents: now.talents.filter((t) => !mine.includes(t)) }, was = misfits(db, bare).length;
+    const fits = (t: string): boolean => misfits(db, { ...bare, talents: [...bare.talents, t], picks: { ...bare.picks, ...(t === SPECIAL ? { [t]: category(db, now) } : {}) } }).length <= was, fit = l.filter(fits);
+    // Rather anything else that works than something that does nothing.
+    const other = fit.length ? fit : rest.filter(fits);
+    return other.length ? other : l;
   };
   const tiers = [...b.powers].reverse().flat();
   switch (q.id) {
@@ -277,10 +289,28 @@ export function advise(db: Db, m: Making, q: Ask, lvl = 1): string[] {
     case 'talent': return useful(ok([...b.novice, ...b.adept, ...b.master]));
     case 'choice': return ok(lvl === 6 ? ['general', 'scores'] : ['scores', 'general']);
     case 'gen.weapon-specialist': return now ? ok([category(db, now)]) : [];
-    case 'pkg': return ok(b.pkg);
+    case 'pkg': {
+      const l = ok(b.pkg);
+      if (rough || !now) return l;
+      const odd = new Map(l.map((x) => { const h = view(db, filled(db, { ...m, draft: choose(db, m.draft, 'pkg', [x], formatOf(m)) })).hero; return [x, h ? misfits(db, h).length : 99]; })), least = Math.min(...odd.values());
+      return l.filter((x) => odd.get(x) === least);
+    }
     case 'bg.artisan': case 'anc.item': return [...rest].sort((x, y) => Number(/:wpn/.test(y)) - Number(/:wpn/.test(x)));
     default: return [];
   }
+}
+const SPECIAL = 'gen.weapon-specialist';
+/** The Hero with every open question of Level 1 answered in the likeliest way: only to see what would fit. */
+function filled(db: Db, m0: Making): Making {
+  let m = m0;
+  for (let n = 0; n < 40; n++) {
+    const l = questions(db, m).filter((x) => !x.wait && !answered(x)), q = l.find((x) => x.id !== SPECIAL) ?? l[0];
+    if (!q) break;
+    const free = q.options.filter((o) => !o.no).map((o) => o.id), ids = [...new Set([...q.picked, ...advise(db, m, q, 1, true), ...free])].filter((x) => free.includes(x)).slice(0, q.need);
+    if (ids.length < q.need) break;
+    try { m = { ...m, draft: choose(db, m.draft, q.id, ids, formatOf(m)) }; } catch { break; }
+  }
+  return m;
 }
 const some = (l: readonly string[], pick: Chance): string | undefined => l[Math.min(l.length - 1, [0, 0, 0, 1, 1, 2][pick(6)])];
 /** Answers one question the way somebody would who knows the rules. */
@@ -305,7 +335,8 @@ export function chooseRest(db: Db, m0: Making, pick: Chance, only?: (q: Ask, lvl
   for (let n = 0; n < 60; n++) {
     const d = due(m)[0];
     if (d) { m = { ...rollFor(db, { ...m, rolled: m.rolled.filter((x) => x !== d) }, d, pick) }; continue; }
-    const q = questions(db, m).find((x) => !x.wait && !answered(x) && (!only || only(x, 1)));
+    // The package first, where it is asked with the others: the Talents are chosen for what the Hero holds.
+    const l = questions(db, m).filter((x) => !x.wait && !answered(x) && (!only || only(x, 1))), q = l.find((x) => x.id === 'pkg') ?? l[0];
     if (!q) break;
     m = answer(db, m, q.id, answerFor(db, m, q, pick));
   }

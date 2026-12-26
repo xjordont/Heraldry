@@ -13,10 +13,11 @@ export default {
     'mon.ice-elemental.multi-attack': {},
     'mon.ice-elemental.freezing-touch': onHit([{ op: 'check', who: 'tgt', ab: 'STR', against: 'slowed', fail: [{ op: 'cond', to: 'tgt', c: 'slowed' }] }], 'mon.ice-elemental.ice-slam'),
 
+    // R-319: valid only if the attack can then be made.
     'mon.fallen-paladin.oathbreakers-charge': {
       acts: [{
         id: 'step', cost: {}, target: [{ t: 'unit', who: 'enemy', rank: nearest }],
-        do: [{ op: 'approach', to: 'tgt', pass: 4 }, despair('$passed', 'enemy(self, tgt)'), { op: 'strike', at: 'tgt', able: true }],
+        do: [{ op: 'approach', to: 'tgt', pass: 4 }, despair('$passed', 'enemy(self, tgt)'), { op: 'strike', at: 'tgt' }],
       }],
     },
     'mon.fallen-paladin.aura-of-despair': { on: [{ at: 'actStart', who: 'enemy', within: 4, do: [despair('it')] }] },

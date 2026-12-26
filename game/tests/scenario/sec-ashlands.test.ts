@@ -260,16 +260,18 @@ describe('6: the Rigged Offering Urn', () => {
 });
 
 describe('7: the Restless Grave Spirit', () => {
-  const near = (lvl: number, o: SceneOpts = {}): Scene => { const t = go(GRAVE, { lvl, ...o }); tp(t, 'A1', off(t, 'grave', 2)); return t; };
+  const near = (lvl: number, o: SceneOpts = {}): Scene => { const t = go(GRAVE, { lvl, ...o }); return t.stepIn('A1', off(t, 'grave', 2)); }; // R-207 (owner): an own Shift, for a teleport moves nobody within a distance
   const spirits = (t: Scene) => t.s.units.filter((u) => u.kind === 'monster' && u.at === 'in');
   for (const [lvl, m, n] of [[1, 'mon.possessed-corpse', 1], [3, 'mon.spectre', 1], [6, 'mon.spectre', 2]] as const) it(`sec.ashlands.restless-grave-spirit (11358): the first Hero within 3" at APL ${lvl} raises ${n} of ${m} beside them, Awake, once`, () => {
     const t = near(lvl), l = spirits(t);
     expect([l.length, l.every((u) => u.key === m && groupOf(t, u).awake && t.gap(u.sq, t.u('A1').sq) <= 1.5)]).toEqual([n, true]);
-    tp(t, 'A2', off(t, 'grave', 1));
+    t.stepIn('A2', off(t, 'grave', 1));
     expect(spirits(t).length).toBe(n);
   });
   it(`sec.ashlands.restless-grave-spirit (11358): farther than 3" nothing rises`, () => {
-    const t = go(GRAVE); tp(t, 'A1', off(t, 'grave', 5));
+    const t = go(GRAVE); t.stepIn('A1', off(t, 'grave', 5));
+    expect(spirits(t).length).toBe(0);
+    tp(t, 'A1', off(t, 'grave', 2));
     expect(spirits(t).length).toBe(0);
   });
   it(`sec.ashlands.restless-grave-spirit (11358): in competitive play the spirit is hostile to that party alone (R-237)`, () => {
@@ -292,17 +294,14 @@ describe('7: the Restless Grave Spirit', () => {
 });
 
 describe('8: the Oracle Head', () => {
-  it(`sec.ashlands.oracle-heads-cryptic-clue (11362): in solo play it names a Resting Group and its whole composition, and pays 1 x the unit`, () => {
+  it(`sec.ashlands.oracle-heads-cryptic-clue (11362, R-221): it shows one face-down marker to the party alone, in solo play too, and pays 1 x the unit`, () => {
     const t = go(ORACLE);
-    t.ops('', [{ op: 'arrive', key: 'sleepers', units: [{ m: 'mon.undead-warrior', n: '2' }], at: 'obj:oracle', within: 30 }]);
-    t.set((s) => { for (const g of s.groups) g.awake = false; });
+    t.ops('', [0, 1].map((n) => ({ op: 'object', how: 'place', at: 'obj:oracle', kind: 'chest', key: `m${n}`, name: `Marker ${n}`, pass: true })) as never);
+    t.set((s) => { for (const o of s.objs) if (/^m[01]$/.test(o.key ?? '')) { o.secret = `face of ${o.name}`; o.known = []; } });
     t.put('A1', off(t, 'oracle', 1)).start('A1'); t.put('A1', 'oracle');
-    t.act(t.way('oracle', 'ask'));
-    if (t.ask?.point === 'pick') t.answer(t.ask.options[0].id);
-    const note = t.ev.find((e) => e.t === 'note' && String((e as { text?: string }).text).startsWith('The Oracle Head names'));
-    expect(String((note as { text?: string }).text)).toMatch(/Undead Warrior.*Undead Warrior/);
+    t.say('Marker 1').act(t.way('oracle', 'ask'));
+    expect([obj(t, 'm0')!.known, obj(t, 'm1')!.known, obj(t, 'm1')!.secret]).toEqual([[], [0], 'face of Marker 1']);
     expect([paid(t, ORACLE), t.u('A1').ap]).toEqual([6, A(t) - 1]);
-    expect(t.no(t.way('oracle', 'ask'))).toBeTruthy();
   });
   it(`sec.ashlands.oracle-heads-cryptic-clue (11363): the Coins go to the first interacting party alone`, () => {
     const t = go(ORACLE, { mode: 'pvpve', size: 1 });
@@ -394,6 +393,9 @@ describe('11: the Vulture\'s Prize', () => {
     const t = placed(), had = items(t, 'A1', 'pot.t1.healing-potion'), ap = t.u('A1').ap;
     const at = beside(t, 'fallen');
     tp(t, 'A1', at);
+    // R-229: only a Hero's own movement claims it.
+    expect(paid(t, VULTURE)).toBe(0);
+    t.run((g) => { g.fire('moveStep', { u: t.id('A1') }); });
     expect([paid(t, VULTURE), items(t, 'A1', 'pot.t1.healing-potion') - had, obj(t, 'fallen'), t.u('A1').ap]).toEqual([12, 1, undefined, ap]);
     tp(t, 'A2', at);
     expect(paid(t, VULTURE)).toBe(12);
@@ -402,6 +404,7 @@ describe('11: the Vulture\'s Prize', () => {
     const t = placed(), had = items(t, 'A1', 'pot.t1.healing-potion');
     t.set((s) => { s.round = 3; }).fire('roundEnd');
     tp(t, 'A1', beside(t, 'fallen'));
+    t.run((g) => { g.fire('moveStep', { u: t.id('A1') }); });
     expect([paid(t, VULTURE), items(t, 'A1', 'pot.t1.healing-potion') - had]).toEqual([6, 0]);
   });
 });

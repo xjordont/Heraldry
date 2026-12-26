@@ -161,11 +161,11 @@ describe('what is counted for each item', () => {
     expect(t.left).toBe(0);
     expect(lost(t, 'B')).toBe(7); // 4 + 3, and then a Total Miss
   });
-  it('trait.agile (3582): the second attack with one Javelin is not the first with the other', () => {
+  it('trait.agile (3582): Q18: the second attack with their entry is the first with the other Javelin, and the third is neither', () => {
     const t = put(['.AB.....'], { A: hero(['wpn.javelin', 'wpn.javelin'], [2, 1, 0, 0]), B: foe() }).start('A');
     t.dice([6, 1]).act('attack:0:thrown', 'B');
-    t.dice([6, 4], [6, 3]).act('attack:0', 'B');
-    t.set((s) => { s.units[t.id('A')].ap = 2; }).dice([6, 5]).act('attack:0', 'B');
+    t.dice([6, 3]).act('attack:0', 'B');
+    t.set((s) => { s.units[t.id('A')].ap = 2; }).dice([6, 5], [6, 6]).act('attack:0', 'B');
     expect(t.left).toBe(0);
     expect(lost(t, 'B')).toBe(5 + 7);
   });
@@ -453,9 +453,11 @@ describe('backlash (8.2)', () => {
     [CHAOS]: { target: [{ t: 'unit', who: 'enemy', range: 4 }], do: [{ op: 'damage', to: 'tgt', roll: '1d6', type: 'fire' }] },
     [SPIKE]: { target: [{ t: 'unit', who: 'enemy' }], do: [{ op: 'damage', to: 'tgt', roll: '1d6', type: 'psychic' }] },
   });
-  it('rule.8-2.arcane-mishaps.arcane-rebound (5411): "Target: Self" could target the caster, and "1 enemy" could not', () => {
+  it('rule.8-2.arcane-mishaps.arcane-rebound (5411, R-186): a harmful Power aimed at "1 enemy" hits the caster, and "Target: Self" has no further effect', () => {
     const go = (p: string, ...on: string[]): Table => put(['A..B'], { A: caster([p]), B: foe() }).start('A').dice([20, 1], [6, 6]).act(`power:${p}`, ...on);
-    expect([go(SPARK).u('A').thp, lost(go(BOLT, 'B'), 'A')]).toEqual([2, 0]);
+    expect(go(SPARK).u('A').thp).toBe(0);
+    const t = put(['A..B'], { A: caster([BOLT]), B: foe() }).start('A').dice([20, 1], [6, 6], [6, 3]).act(`power:${BOLT}`, 'B');
+    expect([lost(t, 'A') > 0, lost(t, 'B')]).toEqual([true, 0]);
   });
   it('rule.8-2.primal-backlash.wild-cry (5431): the Beast within 6" of a Group at peace becomes hostile, and the rest of the Group does not', () => {
     const t = put(['A..W.....V', 'B.G.......'], { A: caster([THORN]), W: { m: 'mon.dire-wolf', asleep: true }, G: { m: 'mon.goblin', asleep: true }, V: { m: 'mon.dire-wolf', asleep: true }, B: foe() } as never);
@@ -642,8 +644,8 @@ describe('PowerSpec.mods: what a Power says of itself', () => {
   it('pow.arcane.spell-lance (5636): the Cover of somebody on the line counts neither for its Casting Check nor for its damage', () => {
     expect(dice(L, 12, false)).toEqual([1, 1]);
   });
-  it('pow.arcane.spell-lance (5636, R-219): the Cover of Darkness counts for both', () => {
-    expect(dice(L, 12, true)).toEqual([2, 2]);
+  it('pow.arcane.spell-lance (5636, R-219): the Cover of Darkness counts for neither', () => {
+    expect(dice(L, 12, true)).toEqual([1, 1]);
   });
   it('pow.divine.dawnbolt (816): another Power of the same caster meets the Cover', () => {
     expect(dice(PLAIN, 8, false)).toEqual([2, 2]);
@@ -1328,10 +1330,10 @@ describe('forced movement that names its way', () => {
     expect([at("e('kind') == 'push' || e('kind') == 'pull'"), at("e('kind') == 'slide'")]).toEqual([4, 1]);
   });
   // 5851: "Each enemy damaged by the Power is also Pushed 2" directly away from the line's centreline."
-  it('pow.arcane.storm-of-annihilation (5851): a Push in a given direction is no choice, and whoever pushed is known', () => {
+  it('pow.arcane.storm-of-annihilation (5851): a Push in a given direction is a choice of distance alone (R-108, owner), and whoever pushed is known', () => {
     const t = put(['A......', '...B...', '.......', '.......'], { A: hero([], [0, 0, 0, 0]), B: foe() });
     run(t, { op: 'push', d: 2, dir: '5' });
-    expect([t.asked.length, t.u('B').sq]).toEqual([0, t.sq(3, 3)]);
+    expect([t.asked.map((a) => a.options.length), t.u('B').sq]).toEqual([[2], t.sq(3, 3)]);
     expect(t.evs('forced')[0]).toMatchObject({ k: 'push', by: t.id('A') });
     const u = put(['A......', '...B...', '.......', '.......'], { A: hero([], [0, 0, 0, 0]), B: foe({ rules: [rule(`nopush${nth++}`, { mods: [{ q: 'noForced', if: "e('kind') == 'push'" }] })] }) });
     expect(run(u, { op: 'push', d: 2, dir: '5' }).u('B').sq).toBe(u.sq(3, 1));

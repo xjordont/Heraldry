@@ -58,9 +58,9 @@ describe('audit: Werewolf', () => {
     const t = field(['AW....B'], { W: { m: WOLF, cond: { immobilized: true } } }, { B: { cond: { bleeding: true } } }).dice([12, 3, 'Rending'], [12, 4, 'Savage'], [20, 15, 'Savage']).start('W');
     expect([at(t, 'W'), attacks(t)]).toEqual([[1, 0], ['Rending Claws>A', 'Savage Bite>A']]);
   });
-  it('audit mon.werewolf.run-down (8172): leaves an Engaged enemy for a Bleeding one whom they cannot reach yet', () => {
+  it('audit mon.werewolf.run-down (8172, R-319): stays with an Engaged enemy when no attack against the Bleeding one can be made yet', () => {
     const t = field(['AW..........B'], { W: WOLF }, { A: { ap: 0 }, B: { cond: { bleeding: true } } }).start('W');
-    expect([at(t, 'W'), attacks(t)]).toEqual([[9, 0], []]);
+    expect([at(t, 'W'), attacks(t)]).toEqual([[1, 0], ['Rending Claws>A', 'Savage Bite>A']]);
   });
   it('audit mon.werewolf.multi-attack (8175): the Bite goes to the other enemy when the Claws have felled the first', () => {
     const t = field(['AWB'], { W: WOLF, A: { m: GOB, side: 0, hp: 1 } }).start('W');
@@ -257,8 +257,9 @@ describe('audit: Ember Skull', () => {
     expect(attacks(t)).toEqual(['Fire Ray>A', 'Fire Ray>B']);
   });
   it('audit mon.ember-skull.fire-ray (8289): AV does not reduce fire, and at 11" they come closer', () => {
-    const t = field(['A..........W'], { W: SKULL }, { A: { av: 5 } }).dice(ray(3), ray(4)).start('W');
-    expect([at(t, 'W'), hurt(t)]).toEqual([[10, 0], [[5, 'fire'], [6, 'fire']]]);
+    // One Ray against each of the two nearest: a lone enemy gets one (D-669).
+    const t = field(['A..........W'], { W: SKULL }, { A: { av: 5 } }).dice(ray(3)).start('W');
+    expect([at(t, 'W'), hurt(t)]).toEqual([[10, 0], [[5, 'fire']]]);
   });
   it('audit mon.ember-skull.small, mon.wererat.small (8292, 8312): Size S, and the Spectre is not', () => { expect([SKULL, RAT, SPECTRE].map((m) => field(['A...W'], { W: m }).u('W').sz)).toEqual([0, 0, 1]); });
   it('audit mon.ember-skull.fly (8293): 8" in the air, and 4" on foot', () => {

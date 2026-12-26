@@ -63,8 +63,7 @@ const specs: Record<string, Printed> = {
       name: 'Mind Link',
       mods: [
         { q: 'check', v: 1 },
-        // 'dark' names the Cover of Darkness (R-219).
-        { q: 'ignoreCover', v: 'all dark', if: 'atk.attack' },
+        { q: 'ignoreCover', if: 'atk.attack' },
         { q: 'seeHidden', if: 'atk.attack' },
         { q: 'seeInvisible', if: 'atk.attack' },
         { q: 'noDis', v: 'hidden invisible', if: 'atk.attack' },
@@ -96,7 +95,7 @@ const specs: Record<string, Printed> = {
       op: 'if', if: 'tgt.monster',
       // Two grants: the Disadvantage is used up by one roll, and the AI Steps stay lost.
       then: [noSteps('Lapse'), give('t0', { name: 'Lapse (attack)', mods: [{ q: 'dmgDis', once: 'next', if: 'atk.attack' }] }, { until: 'nextActEnd' })],
-      else: [{ op: 'check', who: 't0', ab: 'SPI', fail: [give('tgt', { name: 'Lapse', mods: [{ q: 'noUse', v: 'attack reflex' }] })] }],
+      else: [{ op: 'check', who: 't0', ab: 'SPI', fail: [give('tgt', { name: 'Lapse', mods: [{ q: 'noUse', v: 'paidAttack' }] })] }],
     }],
   },
   [`${P}mind-rend`]: bolt(18, '1d4 + INT', { op: 'if', if: 'tgt.monster', then: [noSteps('Mind Rend')] }),

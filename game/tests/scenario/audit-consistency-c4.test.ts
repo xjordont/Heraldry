@@ -122,8 +122,8 @@ describe('who wins (12015, R-332)', () => {
   const board = (id: string): Scene => scene(id, { mode: 'pvpve', size: 2 }).clear(true) as Scene;
   const give = (t: Scene, side: Side, n: number, kind: Coin['kind']): void => { t.set((s) => { (s.parties[side]!.coins as unknown[]).push({ n, why: 'x', kind, banked: false }); }); };
   const last = (t: Scene, ...who: string[]): Scene => t.set((s) => { for (const x of who) s.units[t.id(x)].at = 'escaped'; s.round = t.j.def.rounds; }).round() as Scene;
-  for (const [id, line] of [['scn.pale-city-3', 13599], ['scn.pale-city-4', 13659], ['scn.ashlands-1', 12538]] as const) it(`c4 ${id} (${line}): whoever escaped with nothing beats the riches of a party that stayed`, () => {
-    const t = board(id); give(t, 1, 40, 'cv'); last(t, 'A1'); expect(t.end_).toMatchObject({ winner: 0 });
+  for (const [id, line] of [['scn.pale-city-3', 13599], ['scn.pale-city-4', 13659], ['scn.ashlands-1', 12538]] as const) it(`c4 ${id} (${line}): whoever escaped with nothing ties at 0 with a party that stayed, and the total Coin Value decides`, () => {
+    const t = board(id); give(t, 1, 40, 'cv'); last(t, 'A1'); expect(t.end_).toMatchObject({ winner: 1 });
   });
   it('c4 scn.ashlands-1 (12540): as much on both sides, so the most Monster CV wins', () => { const t = board('scn.ashlands-1'); give(t, 0, 12, 'loot'); give(t, 0, 4, 'cv'); give(t, 1, 10, 'loot'); give(t, 1, 6, 'cv'); last(t, 'A1', 'B1'); expect(t.end_).toMatchObject({ winner: 1 }); });
 });

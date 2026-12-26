@@ -252,14 +252,14 @@ describe('Arcane Mishaps', () => {
     cast(t, BOLT, 'B');
     expect([t.u('A').ap, t.u('A').nrg, t.u('B').hp]).toEqual([5, 7, 58]);
   });
-  it('rule.8-2.arcane-mishaps.arcane-rebound (5411): the caster makes the Check that the effect asks for, a scroll rebounds too, and a target line that excludes them does not', () => {
+  it('rule.8-2.arcane-mishaps.arcane-rebound (5411): the caster makes the Check that the effect asks for, a scroll rebounds too, and so does one whose target line excludes them (R-186)', () => {
     power(BOLT, { target: ANY, do: [{ op: 'check', who: 'tgt', ab: 'SPI', fail: [{ op: 'cond', to: 'tgt', c: 'frightened' }] }] });
     expect(conds(slip(6, d(20, 11)))).toEqual(['frightened']);
     expect(conds(slip(6, d(20, 12)))).toEqual([]);
     power(BOLT, { target: at('any', 24, { if: 'tgt.undead' } as never), do: [{ op: 'damage', to: 'tgt', roll: '5', type: 'holy' }] });
     const t = put(['A..W'], { A: mage([BOLT]), W: { m: 'mon.zombie' } }).start('A').dice(...d(20, 1), ...d(6, 6));
     cast(t, BOLT, 'W');
-    expect([t.u('A').hp, t.left]).toEqual([20, 0]);
+    expect([t.u('A').hp, t.left]).toEqual([15, 0]);
     power(SBOLT, hit('1d6', 'arcane', ANY));
     const s = reader(SBOLT).dice(...d(20, 1), ...d(6, 6, 4));
     s.act('item:0', 'B');
@@ -554,14 +554,14 @@ describe('closing', () => {
     const t = with_(r).say('no').act(go('paid-gift'));
     expect(t.asked[0].options.map((o) => o.id)).toContain(`${BOLT}|0`);
   });
-  it('5411 (R-186): an empowered Target: Self Power rebounds without its option, with one die of the Mishap and no second Casting Check', () => {
+  it('5411 (R-186): a helpful Target: Self Power has no further effect, with one die of the Mishap and no second Casting Check', () => {
     power(WARD, { ...self({ op: 'thp', to: 'self', n: "n('x', 4)" }), emp: [{ nrg: 2, set: { x: 8 } }] });
     const t = duel([WARD]).dice(...d(20, 1), ...d(6, 6));
     cast(t, WARD, { opts: ['emp:0'] });
-    expect([t.u('A').thp, t.evs('cast.result').length, t.left]).toEqual([4, 1, 0]);
+    expect([t.u('A').thp, t.evs('cast.result').length, t.left]).toEqual([0, 1, 0]);
   });
-  it('5411: an ally who was the target gets nothing, and "1 ally" alone does not admit the caster', () => {
-    for (const [who, thp] of [['allyOrSelf', 4], ['ally', 0]] as const) {
+  it('5411 (R-186): a helpful Power gives nothing on a Rebound, neither to the ally who was the target nor to the caster', () => {
+    for (const [who, thp] of [['allyOrSelf', 0], ['ally', 0]] as const) {
       power(WARD, { target: at(who), do: [{ op: 'thp', to: 'tgt', n: 4 }] });
       const t = put(['AC.B'], { A: mage([WARD]), C: hero(), B: foe() }).start('A').dice(...d(20, 1), ...d(6, 6));
       cast(t, WARD, 'C');

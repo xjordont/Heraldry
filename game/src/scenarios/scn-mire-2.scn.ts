@@ -6,7 +6,6 @@ import { did } from '../engine/object.ts';
 import { sqOf } from '../engine/place.ts';
 import { maxHp, moved, touch } from '../engine/query.ts';
 import { cells } from '../engine/space.ts';
-import { wakeCheck } from '../engine/move.ts';
 import type { Ctx } from '../engine/flow.ts';
 import type { Side, Sq, State, Uid } from '../engine/types.ts';
 import { arriveGroup } from './arrivals.ts';
@@ -52,8 +51,8 @@ const ops: Record<string, Handler> = {
     if (!gr || s.scen[a.group]) return;
     s.scen[a.group] = 1;
     touch(s); moved(s);
-    // R-247: placed Resting within 12" and in LOS of a Hero, it wakes at once, also when nobody has moved.
-    if (arriveGroup(g, gr.n, markOf(s, a.mark))) wakeCheck(g);
+    // R-247: to be placed Resting wakes nobody, even in sight of a Hero. Whatever happens after that may.
+    arriveGroup(g, gr.n, markOf(s, a.mark));
   },
   /** 14460: the party whose Hero defeated the Titan. */
   mire2Slain(g: G, f) {
@@ -228,7 +227,7 @@ export default {
     // 14441.
     [`${TITAN}.shocking-bile`]: {
       name: 'Shocking Bile',
-      on: [{ at: 'damaged', if: 'atk.attack && atk.melee && amount > 10 && tgt >= 0', after: true, do: [{ op: 'damage', to: 'tgt', roll: '1d8', type: 'lightning', noDodge: true }] }],
+      on: [{ at: 'damaged', if: 'atk.attack && atk.melee && amount > 10 && tgt >= 0 && self.hp > 0', after: true, do: [{ op: 'damage', to: 'tgt', roll: '1d8', type: 'lightning', noDodge: true }] }],
     },
 
     /* ---- scenario 4 */

@@ -1,7 +1,7 @@
 // The Quake (13062) and The Undermarches Outpost Raid (13127), with their Monsters. Every number is a line of the manuscript.
 import { take, type G } from '../engine/core.ts';
 import type { ECtx } from '../engine/expr.ts';
-import { ctx, type Ctx } from '../engine/flow.ts';
+import { ctx, NOISE, type Ctx } from '../engine/flow.ts';
 import { canPlace, cellsOf as spaceOf, distHalf, terrKeyOf } from '../engine/geom.ts';
 import { wakeGroup } from '../engine/move.ts';
 import { placeAt } from '../engine/place.ts';
@@ -144,8 +144,8 @@ export default {
       name: 'Outpost Commander', awake: true, guard: 'cmd',
       units: [{ m: a.s.scen.faction === 1 ? ELF : DWARF, at: 'cmd', key: 'commander', primary: true }, { m: GUARDS, at: 'gd1' }, { m: GUARDS, at: 'gd2' }],
     }],
-    // 13209 and 13210: the second is placed by a party.
-    random: [{ at: 'g1', x: { passage: 1 } }, { at: 'g2', place: {} }],
+    // 13209 and 13210: the second is placed by a party, at least 8" from every deployment zone (11113, R-264).
+    random: [{ at: 'g1', x: { passage: 1 } }, { at: 'g2', place: { min: [['zone', 8]] } }],
     // 13220: the reinforcements keep room under the six.
     reserve: 1,
     clock: 'clock.pursuit',
@@ -197,6 +197,8 @@ export default {
         const around = Array.from({ length: w * s.map.h }, (_, i) => i).filter((i) => distHalf(w, q, 1, i, 1) <= 2 && G2(s).type[i] !== T_BLOCKING);
         patch(s, around, 'Fallen rubble', { addTags: TAG.difficult }, g);
         g.emit('note', { k: 'text', text: 'An Unstable Support Beam collapses.' });
+        // Collapsing terrain wakes the Resting Groups within 6" by itself (7626, D-628).
+        NOISE.heard(g, [q], -1);
         fell++;
       }
       if (fell >= 2 && g.roll(6, 'Aftershock: does a Collapsed Tunnel edge open?', loser === undefined ? {} : { side: loser }) >= 4) {
@@ -213,6 +215,7 @@ export default {
       s.scen.mainShut = 1;
       patch(s, s.map.zones.mx, 'Collapsed Main Exit', { type: 3 }, g);
       g.emit('note', { k: 'text', text: 'The Main Exit collapses.' });
+      NOISE.heard(g, s.map.zones.mx, -1);
       // Whoever has any square on it comes to the legal space nearest to their own (3427), a tie being rolled, and so does whatever lies there (`unbury`).
       f.step = 1;
       g.push('ground', { cells: s.map.zones.mx });
