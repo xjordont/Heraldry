@@ -17,6 +17,7 @@ import { terrKeyOf } from '../engine/geom.ts';
 import { lasting } from '../engine/setup.ts';
 import type { Frame, Obj, Op, RuleSpec, Sq, State, Uid, Unit } from '../engine/types.ts';
 import { placesOf, spots } from './placing.ts';
+import type { Late } from './arrivals.ts';
 import { value } from './objects.ts';
 import type { ScenarioFile, SecondaryDef } from './types.ts';
 import type { Setup } from './setup.ts';
@@ -51,6 +52,8 @@ const find = (s: State, key: string): Obj | undefined => s.objs.find((o) => o.ke
 /** Beside it (935, 961) from where they are, or from a square that they were moved through. */
 const adjacent = (s: State, u: Unit, o: Obj, q = u.sq): boolean => besideObj(s, q === u.sq ? u : { ...u, sq: q, z: level(G2(s), q, u.sz) }, o);
 const conscious = (u: Unit): boolean => u.at === 'in' && u.hp > 0;
+/** Does a spirit of the Grave still wait for room (11037)? */
+const spiritWaits = (s: State): boolean => ((s.scen.$late ?? []) as unknown as Late[]).some((x) => x.d?.key === 'ash-spirit');
 const resting = (s: State) => s.groups.filter((x) => !x.awake && x.units.some((i) => s.units[i].at === 'in' && s.units[i].hp > 0));
 /** What the Oracle Head can still tell this party. Asked again it names something else: only the Coins are paid once (11193). */
 const asked = (s: State, side: number): { hidden: Obj[]; groups: State['groups'] } => ({
@@ -196,7 +199,8 @@ const FNS: ScenarioFile['fns'] = {
   /** The party that dealt the blow, or -1. */
   'ash.blow': (c: ECtx) => { const u = c.by >= 0 ? c.s.units[c.by] : undefined; return u && u.side !== 2 ? u.side : -1; },
   /** Is a Monster of the grave still up? */
-  'ash.spiritUp': (c: ECtx) => (c.s.groups.some((x) => x.x?.sent === 'ash-spirit' && x.units.some((i) => c.s.units[i].at === 'in' && c.s.units[i].hp > 0)) ? 1 : 0),
+  /** 11354: not dealt with yet: one stands on the battlefield, or still waits for room (11037). */
+  'ash.spiritUp': (c: ECtx) => (spiritWaits(c.s) || c.s.groups.some((x) => x.x?.sent === 'ash-spirit' && x.units.some((i) => c.s.units[i].at === 'in' && c.s.units[i].hp > 0)) ? 1 : 0),
   /** 11362: is there anything that the Oracle Head can still tell this party? */
   'ash.clue': (c: ECtx) => { const x = asked(c.s, c.s.units[c.self].side); return x.hidden.length + x.groups.length > 0 ? 1 : 0; },
   'ash.exitSq': (c: ECtx, at: number) => {
@@ -558,7 +562,7 @@ const secondaries: SecondaryDef[] = [
   { id: URN, place: marker(URN, 'urn', 'the Ornate Urn', { on: 'open' }, ['inspect', 'neutralize'], 'urn', { tags: ['trap', 'hazard'] }), goals: goals(URN, 2) },
   { id: GRAVE, place: marker(GRAVE, 'grave', 'the Disturbed Grave', { on: 'open' }, ['search'], 'grave', { rule: GRAVE }), reserve: 1,
     // The Grave can be searched only after its Spirit has risen, near a Hero, and is down again.
-    goals: (j) => { const o = j.obj('grave'); if (!o || o.gone) return []; if (!j.s.scen.ashSpirit) return [{ k: 'hold', sq: o.sq, worth: 2 * j.coin }]; const up = j.s.units.filter((u) => u.at === 'in' && u.hp > 0 && j.s.groups[u.group - 1]?.x?.sent === 'ash-spirit'); return up.length ? up.map((u) => ({ k: 'kill' as const, u: u.id, worth: j.coin })) : goals(GRAVE, 2)(j); } },
+    goals: (j) => { const o = j.obj('grave'); if (!o || o.gone) return []; if (!j.s.scen.ashSpirit || spiritWaits(j.s)) return [{ k: 'hold', sq: o.sq, worth: 2 * j.coin }]; const up = j.s.units.filter((u) => u.at === 'in' && u.hp > 0 && j.s.groups[u.group - 1]?.x?.sent === 'ash-spirit'); return up.length ? up.map((u) => ({ k: 'kill' as const, u: u.id, worth: j.coin })) : goals(GRAVE, 2)(j); } },
   { id: ORACLE, place: marker(ORACLE, 'oracle', 'the Stone Oracle Head', { on: 'open' }, ['ask'], 'oracle'), goals: (j) => (j.s.scen.ashHead ? [] : goals(ORACLE, 1)(j)) },
   { id: GEAR, place: marker(GEAR, 'gear', 'Discarded Equipment', { on: 'open' }, ['examine'], 'gear', {}, '1d3 + 1'), goals: goals(GEAR, 1) },
   { id: LEVERS, place: marker(LEVERS, 'lever', 'a Lever', { on: 'open', by: 'wall ruin', min: [['lever', 8]] }, ['pull'], 'lever', {}, '2'), goals: goals(LEVERS, 2) },

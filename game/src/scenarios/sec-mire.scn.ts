@@ -226,13 +226,6 @@ const sick = (s: State, u: Unit): boolean => u.rules.some((r) => r.r === F('mars
 const FNS: ScenarioFile['fns'] = {
   here: (c: ECtx, name: string, q: number) => (listed(c.s, name).includes(sqOf(q)) ? 1 : 0),
   onIt: (c: ECtx, name: string, a: Uid) => (onIt(c.s, c.s.units[a], name) ? 1 : 0),
-  /** 11806, 11826, R-327: they are in it, and not in the air above it. A flight enters where it lands, and a fall where it ends. */
-  treads: (c: ECtx, a: Uid, at: string) => {
-    const s = c.s, u = s.units[a], kind = c.e?.kind;
-    if (u.z > surface(s, u)) return 0;
-    if (at === 'enters') return kind !== 'fly' && kind !== 'fall' ? 1 : 0;
-    return at !== 'moveEnd' || (kind === 'fly' && (c.e!.trail as Sq[]).at(-1) === u.sq) ? 1 : 0;
-  },
   /** The party that dealt the blow, or -1. */
   blow: (c: ECtx) => { const u = c.by >= 0 ? c.s.units[c.by] : undefined; return u && u.side !== 2 ? u.side : -1; },
   inSec: (c: ECtx, id: string, a: Uid) => (inSec(c.s, c.s.units[a], id) ? 1 : 0),
@@ -273,8 +266,8 @@ const pounce = (id: string): Op[] => [custom('guard', { id }),
 
 /** 11806. */
 const LEECHES: Op[] = [mark('leeched'), { op: 'grant', to: 'self', until: 'adventure', rule: F('leeches') }, { op: 'table', die: 3, rows: [[1, 1, [custom('count', { k: 'leeches', n: 1 })]], [2, 2, [custom('count', { k: 'leeches', n: 2 })]], [3, 3, [custom('count', { k: 'leeches', n: 3 })]]] }];
-/** 11826. */
-const TARRED: Op[] = [{ op: 'cond', to: 'self', c: 'immobilized', until: 'adventure' }, { op: 'grant', to: 'self', until: 'adventure', if: 'self.immobilized', rule: F('tarred') }, { op: 'damage', to: 'self', roll: '1d4', type: 'fire' }];
+/** 11826. Immobilized has its own printed end (1924), which counts for whoever is pushed out; in the Pit each activation begins with a new one. */
+const TARRED: Op[] = [{ op: 'cond', to: 'self', c: 'immobilized' }, { op: 'grant', to: 'self', until: 'adventure', if: `self.immobilized && !has(self, '${F('tarred')}')`, rule: F('tarred') }, { op: 'damage', to: 'self', roll: '1d4', type: 'fire' }];
 
 const specs: Record<string, RuleSpec> = {
   [LEECH]: {
@@ -327,7 +320,7 @@ const specs: Record<string, RuleSpec> = {
   [F('tarred')]: {
     name: 'Stuck in the Tar',
     on: [{ at: 'condEnded', if: "cname == 'immobilized'", do: [{ op: 'revoke', to: 'self', rule: F('tarred') }] }],
-    acts: [{ id: 'free', name: 'Drag yourself out of the Tar', cost: { ap: 1 }, harmful: false, if: "self.immobilized && fn('onIt', 'tar', self)", do: [{ op: 'check', who: 'self', ab: 'STR', pass: [{ op: 'uncond', to: 'self', c: 'immobilized' }, { op: 'place', who: 'self', where: "!fn('here', 'tar', $sq)" }] }] }],
+    acts: [{ id: 'free', name: 'Drag yourself out of the Tar', cost: { ap: 1 }, harmful: false, if: "self.immobilized && fn('onIt', 'tar', self)", do: [{ op: 'check', who: 'self', ab: 'STR', terrain: true, pass: [{ op: 'uncond', to: 'self', c: 'immobilized' }, { op: 'place', who: 'self', where: "!fn('here', 'tar', $sq)" }] }] }],
   },
 
   [MAZE]: {
@@ -489,8 +482,7 @@ const specs: Record<string, RuleSpec> = {
   [WILLOW]: {
     name: 'Whispering Willows of Despair',
     on: [{ at: 'battleStart', once: 'adventure', do: [{ op: 'zone', at: 'map', where: "fn('here', 'willows', $sq)", name: 'Willows', until: 'adventure', terrain: { type: 1, tags: ['natural'] }, rule: { name: 'Willows', on: [
-      { at: 'enters', who: 'any', if: 'self.hero', do: [{ op: 'check', who: 'self', ab: 'SPI', fail: [{ op: 'damage', to: 'self', roll: '1', type: 'psychic' }], fumble: [{ op: 'cond', to: 'self', c: 'sleeping' }] }] },
-      { at: 'actEnd', who: 'any', if: 'self.hero', do: [{ op: 'check', who: 'self', ab: 'SPI', fail: [{ op: 'damage', to: 'self', roll: '1', type: 'psychic' }], fumble: [{ op: 'cond', to: 'self', c: 'sleeping' }] }] },
+      ...(['enters', 'moveEnd', 'fell', 'actEnd'] as const).map((at) => ({ at, who: 'any' as const, if: `self.hero && fn('treads', self, '${at}')`, do: [{ op: 'check', who: 'self', ab: 'SPI', fail: [{ op: 'damage', to: 'self', roll: '1', type: 'psychic' }], fumble: [{ op: 'cond', to: 'self', c: 'sleeping' }] }] as Op[] })),
     ] } }] }],
     acts: [{ id: 'search', name: 'Search the Willows', cost: { ap: 1 }, interact: true, harmful: false, if: 'self.hero && self.contests', do: [{ op: 'check', who: 'self', ab: 'INT',
       pass: [claim(WILLOW, coins(2)), gone],

@@ -65,17 +65,17 @@
  },
  {
   "id": "sec.undermarches.cavern-fungus-grove-hazard-and-boon",
-  "status": "audited",
+  "status": "tested",
   "tests": [
    "sec.undermarches.cavern-fungus-grove-hazard-and-boon (11467, 11468)",
    "sec.undermarches.cavern-fungus-grove-hazard-and-boon (11468)",
    "sec.undermarches.cavern-fungus-grove-hazard-and-boon (11469)",
-   "tests/scenario/audit-sec-undermarches.test.ts"
+   "tests/scenario/audit-sec-undermarches.test.ts",
+   "tests/scenario/consistency-b2.test.ts#b2 sec.undermarches.cavern-fungus-grove-hazard-and-boon"
   ],
   "implementedBy": "sec-undermarches author",
   "ruling": "The 1d4 goes to a Check and is declared before the roll (R-238).",
-  "auditedBy": "sec-undermarches auditor",
-  "auditedHash": "40bde14b8840a4e6"
+  "note": "Corrected (consistency-b2) after consistency-c1 and consistency-c2: whoever flew over the Grove, was pushed through the air above it, or ended an activation in that air made the SPI Check (11467), against 1325 and R-327. Now it counts for whoever walks, is pushed, lands, or falls into it. For another auditor."
  },
  {
   "id": "sec.undermarches.lost-miners-final-stand",
@@ -106,16 +106,20 @@
  },
  {
   "id": "sec.undermarches.kobold-scavenger-warren-exit",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "sec.undermarches.kobold-scavenger-warren-exit (11484)",
    "sec.undermarches.kobold-scavenger-warren-exit (11483)",
    "tests/scenario/audit-sec-undermarches.test.ts",
-   "tests/scenario/audit-consistency-c1.test.ts#c1 sec.undermarches.kobold-scavenger-warren-exit"
+   "tests/scenario/audit-consistency-c1.test.ts#c1 sec.undermarches.kobold-scavenger-warren-exit",
+   "tests/scenario/audit-consistency-c1b.test.ts#c1b sec.undermarches.kobold-scavenger-warren-exit",
+   "tests/scenario/audit-consistency-sa.test.ts#sec.undermarches.kobold-scavenger-warren-exit ("
   ],
   "implementedBy": "sec-undermarches author",
   "ruling": "Unattended means no Hero beside it. Nobody is paid if no Kobold was defeated or placed. Kobolds are worth no CV.",
-  "note": "Corrected (consistency-b2) after the audit c1: a Kobold that had to wait for room (11037) scavenges too (11484), by the field rule of the op arrive. For another auditor."
+  "note": "Corrected (consistency-b2) after the audit c1: a Kobold that had to wait for room (11037) scavenges too (11484), by the field rule of the op arrive. For another auditor.",
+  "auditedBy": "consistency-c1",
+  "auditedHash": "5949b9314a2c9e23"
  },
  {
   "id": "sec.undermarches.ancient-cave-hazard-swinging-log",

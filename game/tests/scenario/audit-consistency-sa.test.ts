@@ -240,3 +240,136 @@ describe('scn.greenmark-6', () => {
     for (const [who, ok] of [['A1', false], ['B1', true]] as const) { a.put(who, 'mothertree').start(who); expect([who, a.no(a.way('mothertree', 'tend')) === null]).toEqual([who, ok]); a.end(); }
   });
 });
+
+/* The second pass: what consistency-b2 corrected in these three. */
+
+/** Bare, level ground everywhere, with nobody but the Heroes, who wait far away. */
+const bare = (t: Scene, wall: number[] = [], low: number[] = []): Scene => t.set((s) => {
+  const n = s.map.type.length, type = new Uint8Array(n), elev = new Int8Array(n).fill(low.length ? 4 : 0);
+  for (const q of wall) type[q] = 2;
+  for (const q of low) elev[q] = 0;
+  s.map = { ...s.map, type, elev, tags: new Uint16Array(n), feat: new Int16Array(n).fill(-1) }; s.patches = [];
+  s.terrKey = `sa${wall.length}:${wall[0] ?? ''}:${low.length}:${low[0] ?? ''}`;
+  for (const u of s.units) if (u.kind === 'hero') { u.hp = u.hpMax = 60; u.z = elev[u.sq]; }
+});
+const slide = (t: Scene, who: string, d: number): Scene => t.ops('', [{ op: 'slide', to: '$x', d, dir: 3 } as never], { x: t.id(who) });
+const round = (t: Scene, q: number, r: number): number[] => all(t).filter((c) => distHalf(W(t), c, 1, q, 1) <= 2 * r);
+const setAt = (t: Scene, who: string | number, q: number): Scene => t.set((s) => { const u = s.units[t.id(who as never)]; u.sq = q; u.at = 'in'; u.z = G2(s).elev[q]; });
+
+describe('sec.ashlands.pressure-plate-alarm, carried across', () => {
+  const ID = 'sec.ashlands.pressure-plate-alarm', plates = (t: Scene) => t.s.objs.filter((o) => o.kind === 'plate' && !o.gone);
+  const heard = (t: Scene): number => t.evs('note').filter((e) => /sounds the alarm/.test(String((e as unknown as { text?: string }).text))).length;
+  const board = (n: number): Scene => { for (let seed = 1; seed < 60; seed++) { const t = go('scn.ashlands-1', ID, { seed }); if (plates(t).length === n) return t; } throw new Error('no such board'); };
+  const mid = (t: Scene): number => (t.s.map.h >> 1) * W(t) + (W(t) >> 1);
+  it(`${ID} (11337): one Push across two plates sounds both, and one off a ledge sounds the plate at its brink`, () => {
+    const t = board(2), q = mid(t);
+    t.set((s) => { s.objs.find((o) => o.key === 'plate1')!.sq = q; s.objs.find((o) => o.key === 'plate2')!.sq = q + 1; for (const z of s.zones) if (z.name === 'Pressure Plate') z.cells = z.cells!.map(() => 0); });
+    // The zones are laid anew where the plates now lie.
+    t.set((s) => { const l = s.zones.filter((z) => z.name === 'Pressure Plate'); l.forEach((z, i) => { z.cells = [q + i]; }); });
+    bare(t); setAt(t, 'A1', q - 1); slide(t, 'A1', 4);
+    expect([t.u('A1').sq - q, plates(t).length, heard(t)]).toEqual([3, 0, 2]);
+    const l = board(1), p = obj(l, 'plate1')!.sq, w = W(l);
+    bare(l, [], all(l).filter((c) => c % w > p % w)); setAt(l, 'A1', p - 1); slide(l, 'A1', 3);
+    expect([l.u('A1').z, plates(l).length, heard(l)]).toEqual([0, 0, 1]);
+  });
+  it(`${ID} (11337, 1409): whoever Jumps over a plate does not enter its space, and whoever lands on it does`, () => {
+    const got = [1, 0].map((beyond) => {
+      const t = board(1), q = obj(t, 'plate1')!.sq; bare(t); setAt(t, 'A1', q - 1);
+      t.dice([20, 19]).run((g) => { const u = g.s.units[t.id('A1')]; g.push('move', { u: u.id, mode: 'walk', path: beyond ? [[q + 1, 'j']] : [[q, 'j']], max: 24, move: 1 }); });
+      return [t.u('A1').sq - q, plates(t).length, heard(t)];
+    });
+    expect(got).toEqual([[1, 1, 0], [0, 0, 1]]);
+  });
+  it(`${ID} (11337): the plate wakes who rests at 10", and not beyond, and a plate that has sounded can no longer be disabled`, () => {
+    const t = board(1), q = obj(t, 'plate1')!.sq, w = W(t), dir = q % w < w / 2 ? 1 : -1;
+    // A wall hides the Hero from them, so that nothing but the alarm can wake them.
+    bare(t).set((s) => { for (let y = 0; y < s.map.h; y++) s.map.type[y * w + (q % w) + 3 * dir] = 3; s.terrKey += 'wall'; });
+    for (const k of ['near', 'far']) t.ops('', [{ op: 'arrive', key: k, awake: false, units: [{ m: 'mon.kobold' }], at: 'obj:plate1', within: 6 } as never]);
+    const awake = (k: string): boolean => t.s.groups.find((x) => x.x?.sent === k)!.awake, one = (k: string): number => t.s.groups.find((x) => x.x?.sent === k)!.units[0];
+    setAt(t, one('near'), q + 10 * dir); setAt(t, one('far'), q + 11 * dir);
+    setAt(t, 'A2', q + w); setAt(t, 'A1', q - 1);
+    expect([awake('near'), awake('far')]).toEqual([false, false]);
+    slide(t, 'A1', 1);
+    expect([awake('near'), awake('far'), plates(t).length, paid(t, ID)]).toEqual([true, false, 0, 0]);
+  });
+});
+
+describe('sec.ashlands.restless-grave-spirit, late', () => {
+  const ID = 'sec.ashlands.restless-grave-spirit';
+  const search = (t: Scene): boolean => { if (t.s.ask?.point === 'act') t.end(); t.set((s) => { const u = s.units[t.id('A1')]; u.ap = u.apMax; u.acted = false; }).start('A1').free(); return t.no(t.way('grave', 'search')) === null; };
+  it(`${ID} (11354, 11037): while the spirit waits for room it is not dealt with, so the grave cannot be searched, and once it has come and is defeated it can`, () => {
+    const t = go('scn.ashlands-1', ID), at = obj(t, 'grave')!.sq + 1, wall = round(t, at, 6).filter((c) => c !== at);
+    bare(t, wall);
+    t.run((x) => { x.push('place', { u: t.id('A1'), sq: at, k: 'teleport' }); });
+    expect([live(t, 'mon.possessed-corpse').length, t.s.scen.ashSpirit]).toEqual([0, 1]);
+    expect(search(t)).toBe(false);
+    t.end(); bare(t).set((s) => { s.round++; }).fire('monsterPhaseEnd');
+    expect(live(t, 'mon.possessed-corpse')).toHaveLength(1);
+    expect(search(t)).toBe(false);
+    t.end(); t.fell(live(t, 'mon.possessed-corpse')[0].name, 'A2');
+    expect(search(t)).toBe(true);
+  });
+  it(`${ID} (11354, 11037): of two Spectres one finds room: with that one defeated the grave stays shut until the other has come and is defeated too`, () => {
+    const t = go('scn.ashlands-1', ID, { lvl: 6 }), at = obj(t, 'grave')!.sq + 1, one = at + 1, up = () => live(t, 'mon.spectre').filter((u) => u.hp > 0);
+    bare(t, round(t, at, 6).filter((c) => c !== at && c !== one));
+    t.run((x) => { x.push('place', { u: t.id('A1'), sq: at, k: 'teleport' }); });
+    expect(up().map((u) => u.sq)).toEqual([one]);
+    t.fell(up()[0].name, 'A2');
+    expect(search(t)).toBe(false);
+    t.end(); bare(t).set((s) => { s.round++; }).fire('monsterPhaseEnd');
+    expect(up()).toHaveLength(1);
+    expect(search(t)).toBe(false);
+    t.end(); t.fell(up()[0].name, 'A2');
+    expect(search(t)).toBe(true);
+  });
+  it(`${ID} (11354, 11037): a spirit that finds no room at the later moment either has failed to come, and the grave can be searched`, () => {
+    const t = go('scn.ashlands-1', ID), at = obj(t, 'grave')!.sq + 1, wall = round(t, at, 6).filter((c) => c !== at);
+    bare(t, wall);
+    t.run((x) => { x.push('place', { u: t.id('A1'), sq: at, k: 'teleport' }); });
+    t.set((s) => { s.round++; }).fire('monsterPhaseEnd');
+    expect(live(t, 'mon.possessed-corpse')).toHaveLength(0);
+    expect(search(t)).toBe(true);
+  });
+});
+
+describe('sec.undermarches.kobold-scavenger-warren-exit, late', () => {
+  const ID = 'sec.undermarches.kobold-scavenger-warren-exit';
+  /** Kobolds that found no room at the start of Round 3, and came later. */
+  const came = (o: SceneOpts = {}, scn = 'scn.undermarches-3'): Scene => {
+    const t = go(scn, ID, o), q = obj(t, 'tunnel')!.sq;
+    bare(t, round(t, q, 5)).set((s) => { s.round = 3; }).fire('roundStart');
+    expect(live(t, 'mon.kobold')).toHaveLength(0);
+    bare(t).set((s) => { for (const x of s.objs) if (x.kind === 'chest') x.gone = true; s.round++; }).fire('monsterPhaseEnd');
+    expect(live(t, 'mon.kobold').length).toBeGreaterThanOrEqual(2);
+    for (const k of live(t, 'mon.kobold')) expect([t.gap(k.sq, 'tunnel') <= 1.5, t.s.groups[k.group - 1].awake]).toEqual([true, true]);
+    return t;
+  };
+  it(`${ID} (11483): the defeat of late Kobolds counts for the party that defeated the most, and a tie pays each party half`, () => {
+    for (const [by, want] of [[['A1'], [12, 0]], [['A1', 'B1'], [6, 6]]] as const) {
+      const t = came({ mode: 'pvpve', rec: {} }), l = live(t, 'mon.kobold');
+      by.forEach((h, i) => t.fell(l[i].name, h));
+      t.fire('battleEnd');
+      expect([paid(t, ID, 0), paid(t, ID, 1)]).toEqual(want);
+    }
+  });
+  it(`${ID} (11484): a late Kobold fetches the objective that a fallen Hero has dropped, not one that lies where it was laid, brings it out on a later activation, and nobody is paid`, () => {
+    const t = came({}, 'scn.undermarches-2'), q = obj(t, 'tunnel')!.sq, w = W(t), [x, y] = xy(t, q), k = live(t, 'mon.kobold')[0].id as never as string;
+    for (const u of live(t, 'mon.kobold').slice(1)) t.fell(u.name, 'A1');
+    const inward = x === 0 ? 1 : x === w - 1 ? -1 : y === 0 ? w : -w, from = t.u(k).sq, spot = q + 5 * inward;
+    const far = all(t).filter((c) => distHalf(w, c, 1, q, 1) > 40);
+    setAt(t, 'A2', far[0]); setAt(t, 'A1', far[5]);
+    t.set((s) => { const m = s.objs.find((o) => o.key === 'map')!; m.sq = spot; m.held = -1; });
+    t.start(k);
+    expect([obj(t, 'map')!.held, t.u(k).sq]).toEqual([-1, from]);
+    t.set((s) => { const m = s.objs.find((o) => o.key === 'map')!, u = s.units[t.id('A1')]; m.held = u.id; m.sq = -1; u.carry.push(m.id); u.sq = spot; });
+    t.fell('A1', k);
+    expect([obj(t, 'map')!.held, obj(t, 'map')!.sq]).toEqual([-1, spot]);
+    const turn = (): void => { t.set((s) => { s.units[t.id(k)].acted = false; }).start(k); };
+    for (let i = 0; i < 3 && obj(t, 'map')!.held < 0; i++) turn();
+    expect([obj(t, 'map')!.held, t.u(k).at]).toEqual([t.id(k), 'in']);
+    for (let i = 0; i < 3 && t.u(k).at === 'in'; i++) turn();
+    expect([t.u(k).at, obj(t, 'map')]).toEqual(['gone', undefined]);
+    t.fire('battleEnd');
+    expect(paid(t, ID)).toBe(0);
+  });
+});

@@ -247,22 +247,7 @@
 "auditedBy": "sweep-3 auditor e1",
 "auditedHash": "e8ffdd9c1bdc797c"
 },
-{
-"id": "scn.greenmark-4.webbed-sections-movement-penalty",
-"status": "audited",
-"tests": [
-"scn.greenmark-4.webbed-sections-movement-penalty (12289): entering",
-"scn.greenmark-4.webbed-sections-movement-penalty (12289): a failure",
-"scn.greenmark-4.webbed-sections-movement-penalty (12289): ending",
-"scn.greenmark-4.webbed-sections-movement-penalty (12289): a Monster",
-"scn.greenmark-4.webbed-sections-movement-penalty (12289): the one",
-"scn.greenmark-4.webbed-sections-movement-penalty (12289): an adjacent"
-],
-"implementedBy": "scn-greenmark-2 author",
-"ruling": "The DEX Check is a Terrain Check (529): a Monster succeeds.",
-"auditedBy": "scn-greenmark-2 auditor",
-"auditedHash": "a4862f842a666bf2"
-},
+{"id":"scn.greenmark-4.webbed-sections-movement-penalty","status":"tested","tests":["scn.greenmark-4.webbed-sections-movement-penalty (12289): entering","scn.greenmark-4.webbed-sections-movement-penalty (12289): a failure","scn.greenmark-4.webbed-sections-movement-penalty (12289): ending","scn.greenmark-4.webbed-sections-movement-penalty (12289): a Monster","scn.greenmark-4.webbed-sections-movement-penalty (12289): the one","scn.greenmark-4.webbed-sections-movement-penalty (12289): an adjacent","tests/scenario/consistency-b2.test.ts#b2 scn.greenmark-4.webbed-sections-movement-penalty"],"implementedBy":"scn-greenmark-2 author","ruling":"The DEX Check is a Terrain Check (529): a Monster succeeds.","note":"Corrected (consistency-b2) after consistency-c1 and consistency-c2: whoever flew over a Webbed Section, was pushed through the air above it, or ended an activation in that air made the DEX Check (12289), against 1325 and R-327. Now it counts for whoever walks, is pushed, lands, or falls into it. For another auditor."},
 {
 "id": "scn.greenmark-4.harvesting-silk",
 "status": "audited",

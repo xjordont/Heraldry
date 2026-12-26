@@ -630,8 +630,8 @@ const specs: Record<string, RuleSpec> = {
       // Run by `attuned` alone: the Reward.
       { at: 'battleStart', if: '0', do: [claim(FUNGUS, coins(2))] },
       zoneAt('grove', 'Fungus Grove', [
-        { at: 'enters', who: 'any', if: UNATTUNED, do: FUNGAL },
-        { at: 'actEnd', who: 'any', if: UNATTUNED, do: FUNGAL },
+        // R-327: whoever is in the air passes above.
+        ...(['enters', 'moveEnd', 'fell', 'actEnd'] as const).map((at) => ({ at, who: 'any' as const, if: `${UNATTUNED} && fn('treads', self, '${at}')`, do: FUNGAL })),
       ], { terrain: { tags: 'difficult' } }),
     ],
   },

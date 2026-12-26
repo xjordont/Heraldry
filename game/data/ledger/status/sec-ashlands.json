@@ -55,7 +55,7 @@
  },
  {
   "id": "sec.ashlands.pressure-plate-alarm",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "sec.ashlands.pressure-plate-alarm (11334): 1d3 plates on open floor",
    "sec.ashlands.pressure-plate-alarm (11335): a DEX Check for 1 AP disables a plate for 1 x the unit, and all of them before an alarm add 2 x the unit",
@@ -65,11 +65,14 @@
    "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.pressure-plate-alarm (11337): so does whoever is pushed onto it",
    "tests/scenario/audit-consistency-sa.test.ts#sec.ashlands.pressure-plate-alarm (",
    "tests/scenario/audit-consistency-c1.test.ts#c1 sec.ashlands.pressure-plate-alarm",
-   "tests/scenario/consistency-b2.test.ts#b2 sec.ashlands.pressure-plate-alarm"
+   "tests/scenario/consistency-b2.test.ts#b2 sec.ashlands.pressure-plate-alarm",
+   "tests/scenario/audit-consistency-c1b.test.ts#c1b sec.ashlands.pressure-plate-alarm"
   ],
   "implementedBy": "sec-ashlands author",
   "ruling": "A failed DEX Check does nothing, and the plate may be tried again (11191). Whoever teleports or is forced onto a plate has moved onto it. Arriving there is not a move. Whoever flies over a plate has not moved onto it (R-327), and whoever lands on it has.",
-  "note": "Corrected (consistency-b2) after the audit c1: a Push, Pull, or Slide across a plate and beyond it sounds the alarm (11337, 1359, R-327), and so does a fall onto it. For another auditor. Earlier: Corrected by the auditor: a combatant who flew over a plate sounded the alarm (11337, R-327). Flight above it is no movement onto it now, and landing on it is. For another auditor. Earlier: Corrected after an audit: the Interact was also offered to everybody from anywhere on the map, because the rule that holds it is global (src/engine/legal.ts abilitiesOf). It is now done only beside its object: tests/scenario/object-acts.test.ts. For another auditor."
+  "note": "Corrected (consistency-b2) after the audit c1: a Push, Pull, or Slide across a plate and beyond it sounds the alarm (11337, 1359, R-327), and so does a fall onto it. For another auditor. Earlier: Corrected by the auditor: a combatant who flew over a plate sounded the alarm (11337, R-327). Flight above it is no movement onto it now, and landing on it is. For another auditor. Earlier: Corrected after an audit: the Interact was also offered to everybody from anywhere on the map, because the rule that holds it is global (src/engine/legal.ts abilitiesOf). It is now done only beside its object: tests/scenario/object-acts.test.ts. For another auditor.",
+  "auditedBy": "consistency-c1",
+  "auditedHash": "bf45ef0966dca088"
  },
  {
   "id": "sec.ashlands.prophetic-mural-fragment",
@@ -121,11 +124,13 @@
    "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.restless-grave-spirit (11358): walking to exactly 3\" raises it",
    "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.restless-grave-spirit (11358): whoever pushes the Hero, the spirits stand beside that Hero and are hostile to that Hero's party alone; the next Hero raises nothing",
    "tests/scenario/audit-consistency-c1.test.ts#c1 sec.ashlands.restless-grave-spirit",
-   "tests/scenario/consistency-b2.test.ts#b2 sec.ashlands.restless-grave-spirit"
+   "tests/scenario/consistency-b2.test.ts#b2 sec.ashlands.restless-grave-spirit",
+   "tests/scenario/audit-consistency-c1b.test.ts#c1b sec.ashlands.restless-grave-spirit",
+   "tests/scenario/audit-consistency-sa.test.ts#sec.ashlands.restless-grave-spirit ("
   ],
   "implementedBy": "sec-ashlands author",
   "ruling": "R-237. A failed search may be tried again (11191).",
-  "note": "Corrected (consistency-b2) after the audit c1: whoever had to wait for room (11037) is hostile to that party alone too (11358), by the field hostile of the op arrive. For another auditor. Earlier: Corrected by the auditor: a Hero who is pushed, pulled, or slid within 3\" raises the spirit too. Corrected (consistency-b1): what comes stands adjacent, by the vocabulary's own 'adj', and with no such place free the nearest within 2\" (11037)."
+  "note": "Corrected by the auditor (consistency-sa), as consistency-c1 found too: while a spirit waited for room (11037, 11039), the grave could already be searched (11354). Now it opens only once every spirit has come and is defeated, or has failed to come. For another auditor. Earlier: Corrected (consistency-b2) after the audit c1: whoever had to wait for room (11037) is hostile to that party alone too (11358), by the field hostile of the op arrive. For another auditor. Earlier: Corrected by the auditor: a Hero who is pushed, pulled, or slid within 3\" raises the spirit too. Corrected (consistency-b1): what comes stands adjacent, by the vocabulary's own 'adj', and with no such place free the nearest within 2\" (11037)."
  },
  {
   "id": "sec.ashlands.oracle-heads-cryptic-clue",

@@ -202,8 +202,8 @@ const OPS: ScenarioFile['ops'] = {
   pcAnger(g, f) { const t = c_(f).tgt; g.drop(); run(g, t, `${WATCH}#on.1.do`); },
   /** 11603: "normal CV once hostile", and until then none. */
   pcWorth(g, f) { const u = g.s.units[c_(f).self]; g.drop(); if (u?.mon) delete u.mon.noCv; },
-  /** 11639: the first Monster placed is the Alpha. */
-  pcAlpha(g, f) { const s = g.s, id = (c_(f).names?.arrived as Uid[] | undefined)?.[0]; g.drop(); if (id !== undefined && s.units[id]) (s.units[id].x ??= {}).alpha = 1; },
+  /** 11638: the Alpha is worth their CV, and the others nothing (11037). */
+  pcAlpha(g, f) { const u = g.s.units[c_(f).self]; g.drop(); if (u?.mon) { (u.x ??= {}).alpha = 1; delete u.mon.noCv; } },
   /** 11669: one to three shards, anywhere within 10" of the centre. */
   pcAurora(g) {
     const s = g.s, gr = grid(s), { w, h } = s.map, mid = ((h - 1) >> 1) * w + ((w - 1) >> 1);
@@ -291,7 +291,7 @@ const FNS: ScenarioFile['fns'] = {
   /** Every Guardian is dead or gone. */
   pcAllDown: (c: ECtx) => (c.s.units.filter((u) => u.group && c.s.groups[u.group - 1]?.x?.sec === STATUE).every((u) => u.at === 'dead' || u.at === 'gone' || u.hp <= 0) ? 1 : 0),
   pcOfGroup: (c: ECtx, a: Uid, id: string) => { const u = c.s.units[a]; return u?.group && c.s.groups[u.group - 1]?.x?.sec === id ? 1 : 0; },
-  /** 11639: the first Monster that the den has placed. `pcAlpha` marks one that comes at once, and misses one that had to wait for room (11037): the order of the Group knows both. */
+  /** 11639: the first Monster that the den has placed, also one that had to wait for room (11037): the order of the Group knows. */
   pcAlphaIs: (c: ECtx, a: Uid) => (c.s.groups.find((x) => x.x?.sent === 'pack')?.units[0] === a ? 1 : 0),
   /** 11676: a Monster of the Core Scenario itself, which no Random Monster Table lists. */
   pcUnique: (c: ECtx, a: Uid) => { const u = c.s.units[a]; return u?.kind === 'monster' && u.group && !u.tags.some((t) => t.startsWith('from:')) && !c.s.groups[u.group - 1]?.x?.rnd && !c.s.groups[u.group - 1]?.x?.sec ? 1 : 0; },
@@ -332,11 +332,9 @@ const WARM: NonNullable<RuleSpec['mods']> = [{ q: 'immune', v: 'ice', if: 'atk.w
 /** 11625: what comes, beside the Hero. */
 const beside = (key: string, m: string): Op => ({ op: 'arrive', key, units: [{ m }], at: 'self', within: 'adj' });
 /** 11639. */
-const PACK: Op[] = [
-  { op: 'if', if: 'apl <= 2', then: [{ op: 'arrive', key: 'pack', units: [{ m: 'mon.tundra-wolf' }], at: 'obj:den', within: 3, cv: true }], else: [{ op: 'arrive', key: 'pack', units: [{ m: 'mon.blackfire-hound' }], at: 'obj:den', within: 3, cv: true }] },
-  custom('pcAlpha'),
-  { op: 'if', if: 'apl >= 5', then: [{ op: 'arrive', key: 'pack', units: [{ m: 'mon.tundra-wolf', n: '1d2' }], at: 'obj:den', within: 3 }] },
-];
+const DOG = 'mon.blackfire-hound', WOLF = 'mon.tundra-wolf', pack = (...units: { m: string; n?: string }[]): Op => ({ op: 'arrive', key: 'pack', units, at: 'obj:den', within: 3 });
+/** One resolution is one event, however many it places (11037). */
+const PACK: Op[] = [{ op: 'if', if: 'apl >= 5', then: [pack({ m: DOG }, { m: WOLF, n: '1d2' })], else: [{ op: 'if', if: 'apl >= 3', then: [pack({ m: DOG })], else: [pack({ m: WOLF })] }] }];
 /** 11602, 11603: they wake, turn hostile, and strike at once, if anybody is within reach. */
 const ANGER: Op[] = [
   { op: 'revoke', to: 'self', rule: WATCH },
@@ -548,6 +546,7 @@ const specs: Record<string, RuleSpec> = {
     name: 'Territorial Tundra Wolf Pack',
     on: [
       ...ARRIVES.map((at) => ({ at, who: 'any' as const, if: "self.hero && !scen('packCame') && fn('pcTouches', self, 'den', 6)", do: [mark('packCame'), ...PACK] })),
+      { at: 'placed', who: 'any', if: "e('kind') == 'reinforce' && fn('pcAlphaIs', it)", do: [custom('pcAlpha')] },
       { at: 'zeroAfter', who: 'any', if: "fn('pcAlphaIs', it) && fn('pcBlowSide') >= 0", do: [{ op: 'party', side: "fn('pcBlowSide')", do: [claim('pcAlpha', coins(4))] }] },
     ],
     acts: [act('search', 'Search the den', 1, 'self.contests', [{ op: 'check', who: 'self', ab: 'INT', about: 'search', pass: [claim('pcDen', coins(1)), gone] }])],

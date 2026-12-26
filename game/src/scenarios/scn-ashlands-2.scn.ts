@@ -209,7 +209,8 @@ export default {
     [`${FX}.sand`]: {
       name: 'Minor hazard',
       tags: ['trap'],
-      on: [{ at: 'enters', who: 'any', if: 'self.hero', do: [{ op: 'damage', to: 'self', roll: '1d4', type: 'piercing', noDodge: true }, { op: 'endZone' }] }],
+      // R-327: whoever is in the air passes above.
+      on: (['enters', 'moveEnd', 'fell'] as const).map((at) => ({ at, who: 'any' as const, if: `self.hero && fn('treads', self, '${at}')`, do: [{ op: 'damage' as const, to: 'self', roll: '1d4', type: 'piercing' as const, noDodge: true }, { op: 'endZone' as const }] })),
     },
     [`${A3}.temporal-instability`]: {
       name: 'Temporal Instability',

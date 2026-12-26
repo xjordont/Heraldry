@@ -10,7 +10,7 @@ import { pathTo, reach } from '../engine/path.ts';
 import { ABOUT, checkWords } from '../engine/facts.ts';
 import { fit, mayCarry, removeObj } from '../engine/object.ts';
 import { flag, moved, touch } from '../engine/query.ts';
-import { G2, objCells, occ, on } from '../engine/space.ts';
+import { G2, objCells, occ, on, surface } from '../engine/space.ts';
 import { lasting } from '../engine/setup.ts';
 import type { Lasting } from '../engine/api.ts';
 import type { Choice, Json, Obj, RuleSpec, Side, Sq, State, Uid, Unit } from '../engine/types.ts';
@@ -192,6 +192,16 @@ export const FNS: Record<string, (c: ECtx, ...a: any[]) => any> = {
   role: (c, k: string) => { const u = c.s.units[c.self]; return u && (c.s.scen.roles as string[] | undefined)?.[u.side] === k ? 1 : 0; },
   /** The party that rolled this Secondary Objective, 0 or 1 (11183). */
   rolled: (c, id: string) => Number((c.s.scen.secOf as Record<string, number> | undefined)?.[id] ?? 0),
+  /**
+   * R-327: they are in an area of the ground, and not in the air above it (1325). A flight enters where it lands, and a fall where it ends. `at` is the hook
+   * that asks. The rule of the area listens to `enters`, `moveEnd`, and `fell` for "enters", and to `actStart` or `actEnd` if it names them.
+   */
+  treads: (c, a: Uid, at: string) => {
+    const s = c.s, u = s.units[a], kind = c.e?.kind;
+    if (u.z > surface(s, u)) return 0;
+    if (at === 'enters') return kind !== 'fly' && kind !== 'fall' ? 1 : 0;
+    return at !== 'moveEnd' || (kind === 'fly' && (c.e!.trail as Sq[]).at(-1) === u.sq) ? 1 : 0;
+  },
   objx: (c, k: string) => { const id = (c as any).names?.obj; const o = id === undefined ? undefined : c.s.objs[id]; return Number(o?.x?.[k] ?? 0); },
 };
 export const RULES: Record<string, RuleSpec> = {

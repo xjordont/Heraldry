@@ -328,7 +328,8 @@ export default {
     [WEB]: {
       name: 'Webbed Section',
       on: [
-        ...(['enters', 'actEnd'] as const).map((at) => ({ at, who: 'any' as const, if: `self.key != '${BROOD}'`, do: [{ op: 'check' as const, who: 'self', ab: 'DEX' as const, terrain: true, against: 'immobilized', fail: [{ op: 'cond' as const, to: 'self', c: 'immobilized' as const }, { op: 'grant' as const, to: 'self', until: 'adventure' as const, rule: WEBBED, if: 'self.immobilized' }] }] })),
+        // R-327: whoever is in the air passes above.
+        ...(['enters', 'moveEnd', 'fell', 'actEnd'] as const).map((at) => ({ at, who: 'any' as const, if: `self.key != '${BROOD}' && fn('treads', self, '${at}')`, do: [{ op: 'check' as const, who: 'self', ab: 'DEX' as const, terrain: true, against: 'immobilized', fail: [{ op: 'cond' as const, to: 'self', c: 'immobilized' as const }, { op: 'grant' as const, to: 'self', until: 'adventure' as const, rule: WEBBED, if: 'self.immobilized' }] }] })),
         // 12299: fire damage to somebody in it, or an area of fire over it.
         ...([['damaged', "in(e('types'), 'fire')"], ['resolved', "atk.area && (atk.type == 'fire' || atk.hasType('fire'))"]] as const).map(([at, when]) => ({ at, who: 'any' as const, within: 0, if: when, do: [{ op: 'custom' as const, fn: 'gm4Inside' }, { op: 'endZone' as const }, { op: 'if' as const, if: "n('printed')", then: [{ op: 'terrain' as const, at: '$marker', whole: true, clear: 'all' as const, add: ['difficult' as const, 'climbable' as const, 'natural' as const] }] }, { op: 'damage' as const, to: '$inside', roll: '1d4', type: 'fire' as const, noDodge: true }] })),
       ],

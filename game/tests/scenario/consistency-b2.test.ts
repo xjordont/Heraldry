@@ -1,6 +1,7 @@
 // What the audit c1 found: whoever is carried over the ground touches it, whoever is in the air above does not, and lands in it (1359, 1325, R-327), and what a rule says of an arrival holds for a late one (11037).
 import { beforeAll, describe, expect, it } from 'vitest';
 import { load, scene, type Scene, type SceneOpts } from './kit.ts';
+import { placeAt } from '../../src/engine/place.ts';
 import { grid } from '../../src/engine/geom.ts';
 
 beforeAll(async () => { await load(); });
@@ -71,5 +72,38 @@ describe('Late arrivals (11037)', () => {
     t.fell(l().find((u) => /blackfire/.test(u.key ?? ''))!.name, 'A1');
     // 4 x (2 + 4 x 5).
     expect(paid()).toBe(88);
+  });
+});
+
+describe('More areas of the ground (1325, 1359, R-327)', () => {
+  const checks = (t: Scene): number => t.evs('check').filter((e) => (e as unknown as { u: number }).u === t.id('A1')).length, hurt = (t: Scene): number => t.evs('damage').filter((e) => (e as unknown as { u: number }).u === t.id('A1')).length;
+  type Make = () => [Scene, number, number];
+  /** How often it takes hold of whoever crosses it from the west, or is there, each time on a new board. `q` is its first square, and `n` the width. */
+  const tally = (make: Make, n_: (t: Scene) => number): Record<string, number> => {
+    const ways: Record<string, (t: Scene, q: number, n: number) => unknown> = {
+      over: (t, q, n) => flyTo(wings(sit(t, q - 1)), q + n), above: (t, q, n) => shove(sit(wings(t), q - 1, 8), n + 1), port: (t, q, n) => t.run((g) => { g.push('place', { u: t.id('A1'), sq: q + n, k: 'teleport' }); }),
+      land: (t, q) => flyTo(wings(sit(t, q - 1)), q), fall: (t, q) => drop(sit(t, q, 8), q), push: (t, q, n) => shove(sit(t, q - 1), n + 1),
+      off: (t, q) => { t.set((s) => { const elev = s.map.elev.slice(); elev[q - 1] = 8; s.map = { ...s.map, elev }; s.terrKey += 'off'; }); shove(sit(t, q - 1), 1); },
+      hover: (t, q) => sit(wings(t), q, 8).start('A1').end(), stay: (t, q) => sit(t, q).start('A1').end(),
+    };
+    return Object.fromEntries(Object.entries(ways).map(([k, f]) => { const [t, q, n] = make(); f(t, q, n); return [k, n_(t)]; }));
+  };
+  const sec = (scn: string, id: string, name: RegExp): Make => () => { const t = go(scn, id), w = t.s.map.w, l = t.s.zones.find((z) => name.test(z.name))!.cells, q = Math.min(...l); return [flat(t, q), q, l.filter((c) => ((c / w) | 0) === ((q / w) | 0)).length]; };
+  const laid = (rule: string): Make => () => { const t = go('scn.mire-1', 'none'), q = 18 * t.s.map.w + 18; flat(t, q).ops('', [{ op: 'zone', at: '$q', shape: { rect: [3, 3] }, name: 'b2', until: 'adventure', rule } as never], { q: placeAt(q) }); const l = t.s.zones.find((z) => z.name === 'b2')!.cells, r = Math.min(...l); return [t, r, 3]; };
+  const once = { over: 0, above: 0, port: 0, land: 1, fall: 1, push: 1, off: 1 };
+  it('b2 sec.undermarches.cavern-fungus-grove-hazard-and-boon (11467): the Check is for whoever is in the Grove, once for each way in, and not for whoever is above it or ends an activation there', () => {
+    expect(tally(sec('scn.undermarches-3', 'sec.undermarches.cavern-fungus-grove-hazard-and-boon', /Fungus Grove/), checks)).toEqual({ ...once, hover: 0, stay: 1 });
+  });
+  it('b2 sec.mire.whispering-willows-of-despair (11900): the Check is for whoever is among the Willows, once for each way in, and not for whoever is above them or ends an activation there', () => {
+    expect(tally(sec('scn.mire-1', 'sec.mire.whispering-willows-of-despair', /Willows/), checks)).toEqual({ ...once, hover: 0, stay: 1 });
+  });
+  it('b2 scn.greenmark-4.webbed-sections-movement-penalty (12289): the web asks whoever is in it, once for each way in, and not whoever is above it or ends an activation there', () => {
+    expect(tally(laid('fx.scn-greenmark-2.web'), checks)).toEqual({ ...once, hover: 0, stay: 1 });
+  });
+  it('b2 scn.ashlands-3.shifting-terrain-and-hidden-treasure (12658): the minor hazard hurts the next Hero who treads on it, and one above it leaves it unspent', () => {
+    const make = laid('fx.scn-ashlands-2.sand'), left: boolean[] = [];
+    expect(tally(make, (t) => { left.push(t.s.zones.some((z) => z.name === 'b2')); return hurt(t); })).toEqual({ ...once, hover: 0, stay: 0 });
+    // Spent on a landing, a fall, a Push across, and a Push off a ledge into it.
+    expect(left).toEqual([true, true, true, false, false, false, false, true, true]);
   });
 });

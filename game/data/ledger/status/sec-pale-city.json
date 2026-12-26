@@ -203,19 +203,23 @@
   "id": "sec.pale-city.territorial-tundra-wolf-pack",
   "status": "tested",
   "tests": [
-   "sec.pale-city.territorial-tundra-wolf-pack (11635): a den near an edge",
-   "sec.pale-city.territorial-tundra-wolf-pack (11639): a Hero within 6",
-   "sec.pale-city.territorial-tundra-wolf-pack (11638): the Alpha yields 4 x the unit and their CV",
-   "sec.pale-city.territorial-tundra-wolf-pack (11637): searching the den gives 1 x the unit",
-   "tests/scenario/consistency-1.test.ts#R-23, sec.pale-city",
-   "tests/scenario/audit-consistency-1.test.ts#audit sec.pale-city.territorial-tundra-wolf-pack",
-   "tests/scenario/audit-consistency-c1.test.ts#c1 sec.pale-city.territorial-tundra-wolf-pack",
-   "tests/scenario/consistency-b2.test.ts#b2 sec.pale-city.territorial-tundra-wolf-pack"
+    "sec.pale-city.territorial-tundra-wolf-pack (11635): a den near an edge",
+    "sec.pale-city.territorial-tundra-wolf-pack (11639): a Hero within 6",
+    "sec.pale-city.territorial-tundra-wolf-pack (11638): the Alpha yields 4 x the unit and their CV",
+    "sec.pale-city.territorial-tundra-wolf-pack (11637): searching the den gives 1 x the unit",
+    "tests/scenario/consistency-1.test.ts#R-23, sec.pale-city",
+    "tests/scenario/audit-consistency-1.test.ts#audit sec.pale-city.territorial-tundra-wolf-pack",
+    "tests/scenario/audit-consistency-c1.test.ts#c1 sec.pale-city.territorial-tundra-wolf-pack",
+    "tests/scenario/consistency-b2.test.ts#b2 sec.pale-city.territorial-tundra-wolf-pack",
+    "tests/scenario/audit-consistency-c1b.test.ts#c1b sec.pale-city.territorial-tundra-wolf-pack",
+    "tests/scenario/audit-consistency-sb.test.ts#sec.pale-city.territorial-tundra-wolf-pack (11639, 11037, 14812)",
+    "tests/scenario/audit-consistency-sb.test.ts#sec.pale-city.territorial-tundra-wolf-pack (11639, 15452)",
+    "tests/scenario/audit-consistency-sb.test.ts#sec.pale-city.territorial-tundra-wolf-pack (11638, 9149, 11037)"
   ],
   "implementedBy": "sec-pale-city author",
-  "ruling": "Only the Alpha is worth CV. Near an edge is within 2\".",
-  "note": "Corrected (consistency-b2) after the audit c1: the first Monster of the pack is the Alpha also when it had to wait for room (11037, 11638, 11639). For another auditor. Earlier: Corrected by the auditor: a push or a teleport within 6\" triggers the pack too. Corrected after an audit: the Interact was also offered to everybody from anywhere on the map, because the rule that holds it is global (src/engine/legal.ts abilitiesOf). It is now done only beside its object: tests/scenario/object-acts.test.ts. For another auditor. The den, near an edge, is within 3\" of it (R-23)."
- },
+  "ruling": "Only the Alpha is worth CV. Near an edge is within 3\" (R-23).",
+  "note": "Corrected by the auditor (consistency-sb): at APL 5+ the Hound and the Wolves were two reinforcement events, so the Wolves could fail alone (14812), or come although a Hidden Ferry ignored the event (15452). The pack is one event now (11037), and the Alpha gets their CV when they are placed. For another auditor. Earlier: Finding (consistency-c1), minor, not corrected: at APL 5 the Hound and the Wolves come as two reinforcement events, and one resolution is one event (11037). The failing test is in tests/scenario/audit-consistency-c1b.test.ts. Earlier: Corrected (consistency-b2) after the audit c1: the first Monster of the pack is the Alpha also when it had to wait for room (11037, 11638, 11639). For another auditor. Earlier: Corrected by the auditor: a push or a teleport within 6\" triggers the pack too. Corrected after an audit: the Interact was also offered to everybody from anywhere on the map, because the rule that holds it is global (src/engine/legal.ts abilitiesOf). It is now done only beside its object: tests/scenario/object-acts.test.ts. For another auditor. The den, near an edge, is within 3\" of it (R-23)."
+},
  {
   "id": "sec.pale-city.ice-bound-treasure-chest-double-locked",
   "status": "audited",

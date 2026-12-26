@@ -121,3 +121,86 @@ describe('audit: the rest of the entries', () => {
     expect(paid(t, PROPHECY)).toBe(6);
   });
 });
+
+describe('audit: the leeches, the tar, and the wolves once more', () => {
+  const TAR = M('bubbling-tar-pit'), LEECH = M('leech-infested-shallows'), PACK = P('territorial-tundra-wolf-pack');
+  const pit = (sec: string, name: RegExp): [Scene, number[]] => { const t = go(sec).set((s) => { for (const u of s.units) if (u.kind === 'hero') { u.hp = u.hpMax = 60; u.items = []; u.weapons = []; u.av = 0; } }); return [t, t.s.zones.find((z) => name.test(z.name))!.cells]; };
+  const stuck = (t: Scene): boolean => t.u('A1').cond.some((c) => c.c === 'immobilized');
+  /** The way out of the Pit over open ground, and the number of its direction. */
+  const out = (t: Scene, l: number[]): [number, number] => { const w = t.s.map.w, g = grid(t.s); for (const q of l) for (const [d, dir] of [[1, 3], [-1, 7], [w, 5], [-w, 1]]) if ([1, 2, 3].every((n) => !l.includes(q + d * n) && g.type[q + d * n] === 0 && !g.elev[q + d * n])) return [q, dir]; throw new Error('no way out'); };
+  it(`${TAR} (11826, 1924): whoever is pushed out of the Pit is Immobilized to the end of their next activation, not for the rest of the adventure`, () => {
+    const [t, l] = pit(TAR, /Tar Pit/), [q, dir] = out(t, l);
+    t.put('A1', q).start('A1').end();
+    expect(stuck(t)).toBe(true);
+    t.ops('', [{ op: 'slide', to: '$x', d: 3, dir } as never], { x: t.id('A1') });
+    expect([l.includes(t.u('A1').sq), stuck(t)]).toEqual([false, true]);
+    const hp = t.u('A1').hp;
+    t.round().start('A1');
+    expect(stuck(t)).toBe(true);
+    t.end();
+    expect([stuck(t), t.u('A1').hp, t.u('A1').rules.some((r) => /tarred/.test(r.r))]).toEqual([false, hp, false]);
+  });
+  it(`${TAR} (11826): whoever stays in the Pit is held and burned at the start of every activation, with one way out, which costs 1 AP and leads to a space beside it`, () => {
+    const [t, l] = pit(TAR, /Tar Pit/); t.put('A1', l[0]);
+    for (let i = 0; i < 4; i++) {
+      const hp = t.u('A1').hp; t.start('A1');
+      expect([stuck(t), hp - t.u('A1').hp >= 1, hp - t.u('A1').hp <= 4, t.u('A1').rules.filter((r) => /tarred/.test(r.r)).length]).toEqual([true, true, true, 1]);
+      if (i < 3) { t.end(); expect(stuck(t)).toBe(true); t.round(); }
+    }
+    const ap = t.u('A1').ap;
+    t.set((s) => { s.units[t.id('A1')].rules = s.units[t.id('A1')].rules.filter((r) => /tarred/.test(r.r)); }).dice([20, 20], [2, 1]).act('ability:fx.sec-mire.tarred#act.free');
+    expect([stuck(t), l.includes(t.u('A1').sq), Math.min(...l.map((c) => t.gap(c, 'A1'))), ap - t.u('A1').ap]).toEqual([false, false, 1, 1]);
+  });
+  it(`${TAR} (11826, 529): the STR Check is a Terrain Check, so a Monster in the Pit passes it without a roll`, () => {
+    const t = scene('scn.mire-1', { size: 2, sec: TAR }).free(), l = t.s.zones.find((z) => /Tar Pit/.test(z.name))!.cells, m = t.s.units.find((u) => u.kind === 'monster' && u.at === 'in' && u.sz <= 1)!;
+    t.set((s) => { const u = s.units[m.id]; u.sq = 0; u.hp = u.hpMax = 60; }).run((g) => { g.push('place', { u: m.id, sq: l[1], k: 'teleport' }); });
+    expect([t.u(m.name).cond.some((c) => c.c === 'immobilized'), t.u(m.name).hp < 60]).toEqual([true, true]);
+    t.run((g) => { g.push('ability', { u: m.id, r: 'fx.sec-mire.tarred#act.free', sel: {}, free: 1 }); });
+    expect([t.u(m.name).cond.some((c) => c.c === 'immobilized'), l.includes(t.u(m.name).sq)]).toEqual([false, false]);
+  });
+  it(`the Tar Pit and the Shallows (11826, 11806, 1407): whoever jumps over a corner of them does not enter, and whoever lands from a jump in them does`, () => {
+    for (const [sec, name] of [[TAR, /Tar Pit/], [LEECH, /Leech/]] as const) for (const onto of [false, true]) {
+      const [t, l] = pit(sec, name), w = t.s.map.w, q = l[0];
+      // Bare ground. A1 jumps aslant over the corner square, from one side of it to the other, or straight onto it.
+      t.set((s) => { const n = s.map.type.length; s.map = { ...s.map, type: Array(n).fill(0) as never, elev: Array(n).fill(0) as never, tags: Array(n).fill(0) as never }; s.patches = []; s.terrKey += 'jump'; for (const u of s.units) if (u.kind !== 'thing') u.sq = 0; });
+      t.start('A1').set((s) => { s.units[t.id('A1')].sq = onto ? q - 2 * w : q + w - 1; }).dice([20, 20], ...(onto ? [[sec === TAR ? 4 : 3, 1] as [number, number]] : []));
+      const goal = onto ? q : q - w + 1;
+      t.run((g) => { g.push('move', { u: t.id('A1'), mode: 'walk', path: [[goal, 'j']], max: 60, move: true }); });
+      const hit = sec === TAR ? stuck(t) : Number(t.u('A1').x?.leeches ?? 0) > 0;
+      expect([sec, onto, t.u('A1').sq === goal, hit]).toEqual([sec, onto, true, onto]);
+    }
+  });
+  it(`${LEECH} (11806, 11807, 11808): a teleport into the water brings leeches, they pass AV, and a Knocked Out ally is freed of one for 1 AP`, () => {
+    const [t, l] = pit(LEECH, /Leech/);
+    t.put('A1', 'centre').dice([3, 3]).run((g) => { g.push('place', { u: t.id('A1'), sq: l[4], k: 'teleport' }); });
+    expect([t.u('A1').x?.leeches, t.left]).toEqual([3, 0]);
+    t.free().set((s) => { s.units[t.id('A1')].av = 9; }).start('A1');
+    expect(t.u('A1').hp).toBe(57);
+    t.end().fell('A1').put('A2', 'A1').start('A2');
+    const ap = t.u('A2').ap;
+    t.act(`ability:fx.sec-mire.leeches#act.help@${t.id('A1')}`);
+    expect([t.u('A1').hp, t.u('A1').x!.leeches, ap - t.u('A2').ap, paid(t, LEECH)]).toEqual([0, 2, 1, 0]);
+    t.act(`ability:fx.sec-mire.leeches#act.help@${t.id('A1')}`);
+    expect(paid(t, LEECH)).toBe(12);
+  });
+  const near = (t: Scene): number => { const g = grid(t.s), q = t.obj('den').sq; return Array.from(g.type.keys()).find((c) => !g.type[c] && t.gap(c, q) >= 5 && t.gap(c, q) <= 6)!; };
+  const come = (t: Scene): Scene => t.run((g) => { g.push('place', { u: t.id('A1'), sq: near(t), k: 'teleport' }); });
+  const wolves = (t: Scene) => t.s.units.filter((u) => /tundra-wolf|blackfire/.test(u.key ?? '') && u.at === 'in');
+  it(`${PACK} (11639, 11037, 14812): the pack is one reinforcement event, so as the second of a Monster Phase it comes whole`, () => {
+    const t = go(PACK, { lvl: 5 }).set((s) => { s.phase = 'monster'; s.scen.$sent = { r: s.round, n: 1 } as never; });
+    come(t);
+    expect([wolves(t)[0]?.key, wolves(t).length >= 2, (t.s.scen.$sent as unknown as { n: number }).n]).toEqual(['mon.blackfire-hound', true, 2]);
+  });
+  it(`${PACK} (11639, 15452): whoever ignores the first reinforcement with a Hidden Ferry ignores the whole pack`, () => {
+    const t = go(PACK, { lvl: 5, carried: { ferry: [{ side: 0, n: 1, ent: 'jny.mire.19' }] } });
+    t.say('jny.mire.19', 'yes'); come(t);
+    expect(wolves(t)).toHaveLength(0);
+  });
+  it(`${PACK} (11638, 9149, 11037): the Hound pays their printed CV of 11 and 4 x the unit, and the Wolves with it no CV`, () => {
+    const t = come(go(PACK, { lvl: 5 })), cv = (): number => (t.s.parties[0]!.coins as { n: number; kind?: string }[]).filter((c) => c.kind === 'cv').reduce((n, c) => n + c.n, 0);
+    const [dog, ...rest] = wolves(t);
+    expect([dog.x?.alpha, rest.every((u) => !u.x?.alpha && u.mon!.noCv), t.s.groups[dog.group - 1].awake]).toEqual([1, true, true]);
+    t.fell(rest[0].name, 'A1'); expect(cv()).toBe(0);
+    t.fell(dog.name, 'A1'); expect([cv(), paid(t, PACK)]).toEqual([11, 88]);
+  });
+});
