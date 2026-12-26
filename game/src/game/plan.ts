@@ -30,12 +30,12 @@ export interface Plan {
   variants: string[];
   seed: number;
   /** `hidden`: the player did not choose the style, and learns it from the report. */
-  rival?: { level: RivalLevel; style: Style; hidden?: boolean };
+  rival?: { level: RivalLevel; style: Style; hidden?: boolean; /** The difficulty was left to chance, and the report tells it. */ masked?: boolean };
   /** A battle of a campaign (src/campaign/battle.ts): what everybody brings into it. The parties above are those of this setup. */
   camp?: { opts: GameOptions; setup: BattleSetup; /** The side contract of the player's party (11.2.4). */ contract?: { id: string; name: string; text: string; pay: number } };
 }
 /** What may be asked for. Whatever is absent is dealt or rolled from the seed. */
-export type Wish = Partial<Omit<Plan, 'parties' | 'rival' | 'v'>> & { parties?: (PartyWish | null | undefined)[]; rival?: { level?: RivalLevel; style?: Style } };
+export type Wish = Partial<Omit<Plan, 'parties' | 'rival' | 'v'>> & { parties?: (PartyWish | null | undefined)[]; rival?: { level?: RivalLevel; style?: Style; masked?: boolean } };
 /** A party as it is, or ids of printed Heroes, or a style to build toward. */
 export type PartyWish = PartyPlan | { name?: string; ids: string[]; leader?: number } | { name?: string; style?: Style };
 
@@ -144,15 +144,17 @@ export function makePlan(db: Db, w: Wish = {}): Plan {
   if (bad) throw new Error(`${bad.name}: this battle takes ${size} Heroes, and the party has ${bad.heroes.length}.`);
   return {
     v: 1, from, mode, scenario, size, level, parties, variants: [...(w.variants ?? [])], seed, ...(w.weather ? { weather: w.weather } : {}),
-    ...(mode === 'pvpve' ? { rival: { level: w.rival?.level ?? 'recruit', style: style ?? styleFor(db, parties[1].heroes, pick), ...(w.rival?.style ? {} : { hidden: true }) } } : {}),
+    ...(mode === 'pvpve' ? { rival: { level: w.rival?.masked ? chanceLevel(seed) : w.rival?.level ?? 'recruit', ...(w.rival?.masked ? { masked: true } : {}), style: style ?? styleFor(db, parties[1].heroes, pick), ...(w.rival?.style ? {} : { hidden: true }) } } : {}),
   };
 }
+/** A difficulty that nobody chose, from the seed alone, so that it changes nothing else about the battle. */
+const chanceLevel = (seed: number): RivalLevel => (['recruit', 'veteran', 'captain', 'warlord'] as const)[(Math.imul(seed ^ 0x5bd1e995, 0x9e3779b1) >>> 0) >>> 30];
 export const optionsOf = (p: Plan): GameOptions => (p.camp ? { ...p.camp.opts, variants: p.variants } : { seed: p.seed, mode: p.mode, profile: profileOf(p.scenario), scenario: p.scenario, size: p.size, variants: p.variants, ...(p.weather ? { weather: p.weather } : {}) });
 
 /* ---------------------------------------------------------------- changing */
 
 /** What the player may change. A null takes back an own choice: the item is dealt or rolled again. */
-export interface Change { scenario?: string; mode?: Plan['mode']; size?: number; level?: number; party?: PartyWish | null; rivals?: PartyWish | null; weather?: string | null; variants?: string[]; rival?: { level?: RivalLevel; style?: Style | null }; seed?: number }
+export interface Change { scenario?: string; mode?: Plan['mode']; size?: number; level?: number; party?: PartyWish | null; rivals?: PartyWish | null; weather?: string | null; variants?: string[]; rival?: { level?: RivalLevel; /** Left to chance, and not shown before the report. */ masked?: boolean; style?: Style | null }; seed?: number }
 /** The same plan with something changed. Whatever the change does not touch stays as it was, down to the last Hero. */
 export function alter(db: Db, p: Plan, c: Change): Plan {
   const a = adventures(db).find((x) => x.id === (c.scenario ?? p.scenario)), was = adventures(db).find((x) => x.id === p.scenario);
@@ -161,7 +163,7 @@ export function alter(db: Db, p: Plan, c: Change): Plan {
   // Heroes stay as long as they are still legal here.
   const same = profileOf(a.id) === profileOf(p.scenario) && size === p.size && level === p.level, hidden = !p.rival || p.rival.hidden, style = c.rival?.style === undefined ? (hidden ? undefined : p.rival!.style) : c.rival.style ?? undefined;
   const newStyle = c.rival?.style !== undefined && profileOf(a.id) === 'core', keep = (i: number, x: PartyWish | null | undefined): PartyWish | undefined => x ?? (same && x !== null && !(i && newStyle) ? p.parties[i] : undefined);
-  const parties = [keep(0, c.party), ...(mode === 'pvpve' ? [keep(1, c.rivals)] : [])], w: Wish = { from: p.from, scenario: a.id, mode, size, level, seed: c.seed ?? p.seed, variants: fitting(c.variants ?? p.variants, profileOf(a.id)).filter((v) => !v.startsWith('sec:') || (mode === 'pve' && a.climate === was?.climate)), parties, rival: { level: c.rival?.level ?? p.rival?.level, ...(style ? { style } : {}) } };
+  const parties = [keep(0, c.party), ...(mode === 'pvpve' ? [keep(1, c.rivals)] : [])], w: Wish = { from: p.from, scenario: a.id, mode, size, level, seed: c.seed ?? p.seed, variants: fitting(c.variants ?? p.variants, profileOf(a.id)).filter((v) => !v.startsWith('sec:') || (mode === 'pve' && a.climate === was?.climate)), parties, rival: { level: c.rival?.level ?? p.rival?.level, ...(c.rival?.masked ?? (c.rival?.level ? false : p.rival?.masked) ? { masked: true } : {}), ...(style ? { style } : {}) } };
   const wea = c.weather === undefined ? (was?.climate === a.climate ? p.weather : undefined) : c.weather ?? undefined;
   // Two parties of printed Heroes may not share one: whoever was not chosen just now gives way.
   if (parties[0] && parties[1] && profileOf(a.id) === 'basic') { const ids = (x: PartyWish): string[] => ('ids' in x ? x.ids : 'heroes' in x ? x.heroes.map((h) => h.id) : []), mine = ids(parties[0]); if (ids(parties[1]).some((x) => mine.includes(x))) parties[c.rivals ? 0 : 1] = undefined; }

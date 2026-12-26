@@ -179,14 +179,19 @@ describe('Scenario 5: the endings', () => {
     u.set((s) => { const o = s.objs.find((x) => x.key === 'rel')!; (o.x ??= {}).out = 1; o.owner = 0; o.gone = true; s.units[o.held].carry = []; o.held = -1; s.scen.sanctified = 1; (s.parties[0]!.coins as { n: number; why: string; kind: string; banked: boolean }[]).push({ n: 60, why: "Kest's Reliquary", kind: 'objective', banked: false }); }).judge();
     expect(u.end_).toMatchObject({ winner: 0, coins: [20 + 60, 0] });
   });
-  it('scn.ashlands-5 (12821): with neither objective the higher Coin Value wins after Round 8, and the Tiebreaker is Monster CV', () => {
+  it('scn.ashlands-5 (12821): with neither objective the higher extracted Coin Value wins after Round 8, and the Tiebreaker is Monster CV', () => {
     const t = comp5();
     ready(t, 'A2', 'bf1').act(t.way('bf1'));
     t.leave('A2').until(9);
     expect(t.end_).toMatchObject({ winner: 0, grade: 'win', why: 'Round 8 is over.' });
     expect(comp5().until(9).end_).toMatchObject({ winner: -1, grade: 'draw' });
+    // 12821: "the party with the most total extracted Coin Value wins." So the CV of a Saint is no match for 20 Coins of loot, and at equal loot it breaks the tie.
+    const loot = (s: Scene['s'], side: 0 | 1): void => { (s.parties[side]!.coins as object[]).push({ n: 20, why: 'x', kind: 'loot', banked: true }); };
+    const less = comp5();
+    less.fell(String(saints(less)[0].name), 'B1').set((s) => loot(s, 0)).until(9);
+    expect(less.end_).toMatchObject({ winner: 0 });
     const tie = comp5();
-    tie.fell(String(saints(tie)[0].name), 'B1').set((s) => { (s.parties[0]!.coins as object[]).push({ n: 20, why: 'x', kind: 'loot', banked: true }); }).until(9);
+    tie.fell(String(saints(tie)[0].name), 'B1').set((s) => { loot(s, 0); loot(s, 1); }).until(9);
     expect(tie.end_).toMatchObject({ winner: 1 });
   });
   it('scn.ashlands-5 (12772): solo: two Steps and then half the party out is the victory, with 2 x coin more', () => {

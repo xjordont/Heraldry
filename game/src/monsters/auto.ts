@@ -4,7 +4,7 @@ import { AUTO_PATH, moverOf } from '../engine/move.ts';
 import { clipPath, pathTo, reach } from '../engine/path.ts';
 import { sqName } from '../engine/ops.ts';
 import { bodyOf } from '../engine/place.ts';
-import { G2, occ } from '../engine/space.ts';
+import { G2, occFor } from '../engine/space.ts';
 import { AUTO } from '../engine/target.ts';
 import { isEnemy } from '../engine/unit.ts';
 import type { Choice, PathStep, Sel, Sq, Uid } from '../engine/types.ts';
@@ -33,7 +33,7 @@ AUTO.sel = (g, u, specs, c, why) => {
 };
 /** Movement granted by a rule: as close to somebody as it allows, as far away as it allows, or to any legal square. The shortest of equal routes. */
 AUTO_PATH.pick = (g, u, a): PathStep[] => {
-  const s = g.s, m = moverOf(s, u, a.mode, { ...a, granted: 1, speed: a.d }), G = G2(s), o = occ(s), r = reach(G, o, m, a.d), t = a.toward ?? a.away ?? -1, x = t < 0 ? undefined : bodyOf(s, t);
+  const s = g.s, m = moverOf(s, u, a.mode, { ...a, granted: 1, speed: a.d }), G = G2(s), o = occFor(s, u), r = reach(G, o, m, a.d), t = a.toward ?? a.away ?? -1, x = t < 0 ? undefined : bodyOf(s, t);
   const d = (q: Sq): number => (x ? distHalf(G.w, q, u.sz, x.sq, x.sz) * (a.toward !== undefined && a.toward >= 0 ? 1 : -1) : 0);
   let best = x ? d(u.sq) : 1, cost = 0, at: Sq[] = [];
   for (const q of r.order) {

@@ -8,7 +8,7 @@ import { bonusOnce, critPlus, entOf, ex, MORE, name, setName, sqName, untilOf, v
 import { removeObj, unbury } from './object.ts';
 import { bodyOf, isPlace, placeAt } from './place.ts';
 import { ledger, mark, minds, objEntries, objOf, SPACE, spentTrig, touch, zoneEntries, type Entry } from './query.ts';
-import { area, G2, kept, moved, objCells, occ, on, surface, unitsAt, view, zoneCells } from './space.ts';
+import { area, G2, kept, moved, objCells, occFor, on, surface, unitsAt, view, zoneCells } from './space.ts';
 import { unsupported, unveil } from './move.ts';
 import { middle, relation, resolveSpot, resolveWho, selCells, selHits, shapeOf } from './target.ts';
 import { endZone, shifted } from './unit.ts';
@@ -318,7 +318,7 @@ defOps({
       if (!on(u) || u.still || done.includes(u.id) || (at && !cellsOf(s.map.w, u.sq, u.sz).some((q) => at.has(q)))) continue;
       done.push(u.id);
       if (stance(G2(s), u.sq, u.sz) === 0) {
-        const l = nearestPlaces(G2(s), occ(s), u.sz, { sq: u.sq, sz: u.sz }, { u: u.id });
+        const l = nearestPlaces(G2(s), occFor(s, u), u.sz, { sq: u.sq, sz: u.sz }, { u: u.id });
         if (l.length) { g.push('place', { u: u.id, sq: l[l.length > 1 ? g.rd(l.length, `${u.name}: nearest legal space`, l.map((q) => sqName(s.map.w, q))) : 0], by: -1, k: 'place' }); return; }
         continue;
       }

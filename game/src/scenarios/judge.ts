@@ -112,8 +112,10 @@ function settle(s: State, side: Side, keep: (c: Coin) => boolean, part = 1): { c
   return { coins: all, items, lines, cut: n - all };
 }
 const OUT = ['loot', 'objective'];
+/** What named the winner: the objective, the scenario's own count (which is `count`, as it was compared), or the Tiebreaker. */
+export type How = 'objective' | 'count' | 'tie';
 /** Writes the result: grade, why, and each party's account. */
-export function finishWith(g: G, winner: Side | -1, grade: string, why: string): void {
+export function finishWith(g: G, winner: Side | -1, grade: string, why: string, how: { by?: How; count?: number[] } = {}): void {
   const s = g.s;
   if (s.scen.$over) return;
   const pve = s.opts.mode === 'pve';
@@ -122,7 +124,7 @@ export function finishWith(g: G, winner: Side | -1, grade: string, why: string):
     if (!pve) return settle(s, x, () => grade !== 'conceded' || x === winner);
     return settle(s, x, (c) => (grade === 'major' || grade === 'costly' ? true : grade === 'withdrawal' ? OUT.includes(c.kind ?? '') : false), grade === 'costly' ? 3 / 4 : 1);
   });
-  const o: Outcome = { winner, grade, why, coins: [acc[0]?.coins ?? 0, acc[1]?.coins ?? 0], detail: { accounts: acc as unknown as Json, secondaries: ((s.scen.sec ?? []) as string[]).map((id) => ({ id, done: completed(s, id, winner) })) as unknown as Json, round: s.round } };
+  const o: Outcome = { winner, grade, why, coins: [acc[0]?.coins ?? 0, acc[1]?.coins ?? 0], detail: { accounts: acc as unknown as Json, secondaries: ((s.scen.sec ?? []) as string[]).map((id) => ({ id, done: completed(s, id, winner) })) as unknown as Json, round: s.round, ...how } };
   conclude(g, o);
 }
 /** 14818: whoever stands in a legal extraction zone at the moment the scenario ends is extracted, with what they carry. */
@@ -160,12 +162,12 @@ export function verdict(g: G, atEnd: boolean): void {
   def.judge.pay?.(j);
   const w = def.judge.winner?.(j) ?? null;
   // What the winner gains comes after the comparison that made them the winner.
-  const won = (x: Side | -1): void => { def.judge.prize?.(j, x); finishWith(g, x, x < 0 ? 'draw' : 'win', why); };
-  if (w === 0 || w === 1) return won(w);
+  const won = (x: Side | -1, by: How, count?: number[]): void => { def.judge.prize?.(j, x); finishWith(g, x, x < 0 ? 'draw' : 'win', why, { by, ...(count ? { count } : {}) }); };
+  if (w === 0 || w === 1) return won(w, 'objective');
   const total = SIDES.map((x) => (party(s, x) ? def.judge.total?.(j, x) ?? j.worth(x) : -1));
-  if (total[0] !== total[1]) return won(total[0] > total[1] ? 0 : 1);
+  if (total[0] !== total[1]) return won(total[0] > total[1] ? 0 : 1, 'count', total);
   const t = SIDES.map((x) => (party(s, x) ? def.judge.tie(j, x) : -1));
-  won(t[0] === t[1] ? -1 : t[0] > t[1] ? 0 : 1);
+  won(t[0] === t[1] ? -1 : t[0] > t[1] ? 0 : 1, 'tie', total);
 }
 const plain = JUDGE.fallen;
 JUDGE.check = (g) => verdict(g, false);
@@ -183,6 +185,13 @@ export function leavingEnds(s: State, u: Uid): string | null {
   const j = new J(s, def), rest = j.left(0).filter((x) => x.id !== u);
   if (!rest.length) return def.judge.done(j) ? null : 'The adventure ends as a Withdrawal.';
   return def.judge.done(j) && j.out(0).length + 1 >= j.need ? 'The adventure ends with your victory. Whatever the others still carry is lost.' : null;
+}
+/** Once it is over: did this party win by doing what its objective asks, and not by Coins alone? */
+export function objectiveMet(s: State, side: Side): boolean {
+  const def = DEF.of(s), o = s.over;
+  if (!def || !o || o.winner !== side) return false;
+  if (s.opts.mode === 'pve') return true;
+  return o.grade !== 'conceded' && (def.judge.met?.(new J(s, def), side) ?? (!def.judge.winner || (o.detail as { by?: How } | undefined)?.by === 'objective'));
 }
 /** What decided between two parties, by this scenario's own count: what it compares, and then its Tiebreaker. For the report. */
 export function reckoned(s: State): { total: number[]; tie: number[] } | null {

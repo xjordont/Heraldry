@@ -16,6 +16,8 @@ const cellsOfZone = (s: State, i: number): Sq[] => s.map.features.find((f) => f.
 const middle = (s: State, i: number): Sq => { const w = s.map.w, l = cellsOfZone(s, i), x = Math.round(l.reduce((n, q) => n + (q % w), 0) / l.length), y = Math.round(l.reduce((n, q) => n + ((q / w) | 0), 0) / l.length); return y * w + x; };
 const shifted = (s: State): number[] => (s.scen.shifted ?? []) as number[];
 /** Looted: opened Chests (12632). */
+/** 12747: what was carried out or looted. */
+const extracted = (j: J, side: Side): number => j.worth(side, 'objective', 'loot');
 const looted = (j: J): number => j.objs('chest').filter((o) => o.gone).length;
 /** 12667: a party that escapes beats one that does not. */
 const fled = (j: J, side: Side): boolean => j.escaped(side).length > 0;
@@ -60,6 +62,7 @@ export default {
       winner: (j) => { const l = j.sides().filter((x) => fled(j, x)); return l.length === 1 ? l[0] : null; },
       // 12015 where nobody has escaped.
       total: (j, side) => j.escapedWith(side),
+      met: () => true,
       tie: (j, side) => j.worth(side, 'cv'),
       // The bonus belongs to "the party that escapes", so nobody has it who won without.
       prize: (j, w) => { if (!j.pve && w >= 0 && fled(j, w as Side)) j.pay(w as Side, 2 * j.coin, 'Victory in the Shifting Sands'); },
@@ -107,10 +110,11 @@ export default {
       ends: (j) => (j.took('codex') >= 0 ? 'The Archive Codex has left the battlefield.' : null),
       winner: (j) => { const w = j.took('codex'); return w >= 0 ? (w as Side) : null; },
       // 12747: "the most total extracted Coin Value": what was carried out or taken, and Monster CV is the Tiebreaker.
-      total: (j, side) => j.worth(side, 'objective', 'loot'),
+      total: extracted,
       tie: (j, side) => j.worth(side, 'cv'),
       progress: (j) => [
         ...(j.pve ? [{ label: 'The Greater Tablet Cache is extracted', n: greater(j)?.x?.out ? 1 : 0, of: 1 }, { label: 'Heroes extracted', n: j.out(0).length, of: j.need }] : [{ label: 'The Archive Codex is extracted', n: j.took('codex') >= 0 ? 1 : 0, of: 1 }]),
+        ...(j.pve ? [] : j.sides().map((side) => ({ label: 'Extracted Coin Value', n: extracted(j, side), side }))),
         ...j.sides().map((side) => ({ label: 'Coin Value', n: j.worth(side), side })),
       ],
     },

@@ -24,6 +24,19 @@ const stills = (s: State): Uid[] | null => { let l: Uid[] | null = null; for (co
 export const occ = (s: State): Occ => spots(s).occ;
 /** Who stands where, `u` left out. For somebody who may be inside another's space right now: `occ` holds one combatant for each square, and there it may be `u`. */
 export const occBut = (s: State, u: Uid): Occ => { const over = spots(s).over; return buildOcc(s, undefined, (x) => x === u || !!over?.includes(x)); };
+/**
+ * Who stands in the way of `u`: for every question about where it may go, stop, or land. In the middle of a movement it may be in somebody else's space
+ * (1321, 1325), and `occ` remembers only one of the two there. So `u` is left out then, and otherwise the board is as it is.
+ */
+export function occFor(s: State, u: Unit): Occ {
+  if (!on(u)) return occ(s);
+  const w = s.map.w, n = Math.max(1, u.sz), x = u.sq % w, y = (u.sq / w) | 0;
+  for (const v of s.units) if (v.id !== u.id && on(v)) {
+    const m = Math.max(1, v.sz), a = v.sq % w, b = (v.sq / w) | 0;
+    if (a < x + n && x < a + m && b < y + n && y < b + m) return occBut(s, u.id);
+  }
+  return occ(s);
+}
 export const G2 = (s: State): Grid => grid(s);
 /** Of which Tier is the Power or scroll that asks: an entry, or a Source? -1 for everything else. */
 const tierOf = (by: string | Src | null | undefined): number => (!by ? -1 : typeof by !== 'string' ? (by.k === 'power' || by.k === 'scroll' ? by.tier ?? -1 : -1) : by.startsWith('pow.') ? D.power(by)?.tier ?? -1 : by.startsWith('scr.') ? D.scroll(by)?.tier ?? -1 : -1);
@@ -349,7 +362,7 @@ const inIt = (s: State, u: Unit, t: number): boolean => { if (!on(u)) return fal
 WATER.swimming = (s, u) => inIt(s, u, TAG.deep);
 WATER.slick = (s, u) => (tagsUnder(s, u) & TAG.slippery) !== 0;
 WATER.any = (s, u) => inIt(s, u, TAG.shallow | TAG.deep);
-SIZE.room = (s, u, to) => (u.sz < 2 && to < 2 ? [u.sq] : resizePlaces(grid(s), occ(s), u.sq, u.sz, to, u.id, inPit(grid(s), u.sq, u.sz)).legal);
+SIZE.room = (s, u, to) => (u.sz < 2 && to < 2 ? [u.sq] : resizePlaces(grid(s), occFor(s, u), u.sq, u.sz, to, u.id, inPit(grid(s), u.sq, u.sz)).legal);
 
 /** The parts of the ground that hang together, by square: a step of more than 1" divides them, and walls stand on the ground (7771). */
 const LANDS = new WeakMap<Grid, Int16Array>();
@@ -478,6 +491,8 @@ export function asker(c: ECtx, of: Uid, f?: Fn | null, r?: Near, los = false): A
  */
 export function treads(c: ECtx, a: Uid, at: string): boolean {
   const s = c.s, u = s.units[a], kind = c.e?.kind;
+  // Would it be a hazard to them (R-331)?
+  if (c.e?.ask) return !!u;
   if (u && at === 'enters' && kind === 'forced' && c.z !== undefined) return ((c.e!.trod ?? []) as Sq[]).some((sq) => inZone(s, { ...u, sq }, s.zones[c.z!]));
   if (!u || u.z > surface(s, u)) return false;
   if (at === 'enters') return kind !== 'fly' && kind !== 'fall';

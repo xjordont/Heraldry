@@ -13,6 +13,8 @@ const side = (u: Unit): number => (u.sz < 2 ? 1 : u.sz);
 const inches = (half: number): string => `${half % 2 ? (half / 2).toFixed(1) : half / 2}"`;
 export const mountBoard: MountBoard = (el, port: BoardPort): Board => {
   let told: (i: number) => void = () => {};
+  // The player had moved the map before the question came, or before events took the camera back.
+  let given = false;
   let last = { shown: -1, sq: -1, move: false };
   const b = createBoard(el, {
     art: { entry: artFor, crop, load: art }, picture: faceOf, maxHp: (u) => hpOf(port.view.peek(), u), side: 0, reducedMotion: port.still.peek(), onEvent: (_, i) => told(i),
@@ -26,6 +28,7 @@ export const mountBoard: MountBoard = (el, port: BoardPort): Board => {
   const put = <K extends keyof Overlays>(k: K, d: Overlays[K] | null | undefined | false): void => b.setOverlay(k, d || null);
   const stops = [
     effect(() => { const v = port.view.value; if (!port.playing.value) b.setState(v); }),
+    effect(() => { b.firm(!!port.held?.value); }),
     effect(() => { b.setInsets(port.inset.value); }),
     effect(() => { b.setOptions({ reducedMotion: port.still.value }); }),
     effect(() => { b.setOptions({ banners: !port.quiet?.value }); }),
@@ -53,21 +56,30 @@ export const mountBoard: MountBoard = (el, port: BoardPort): Board => {
     }),
   ];
   return {
-    play: (evs, o) => b.play(evs, { after: o.after, speed: o.speed }),
+    // Whoever acts is worth seeing: a view that the player chose holds while they think, or from their next touch on.
+    play: (evs, o) => { if (b.camera.taken) { given = true; b.follow(true); } return b.play(evs, { after: o.after, speed: o.speed }); },
     skip: () => b.skip(),
     look(q) {
+      if (q.gentle && b.camera.taken) return;
       if (q.whole) { b.follow(true); b.fit(); return; }
       const all = [...(q.units ?? []).flatMap((u) => { const x = port.view.peek().units[u]; return x?.at === 'in' ? cells(u, q.move ? Math.min(5, Math.round(x.spd / 2)) : 1) : []; }), ...(q.squares ?? [])];
       if (!all.length) return;
-      const i = port.inset.peek(), W = el.clientWidth, H = el.clientHeight, near = q.units?.length ? q.units.flatMap((u) => cells(u)) : all;
-      // The player holds the camera: leave it alone while what matters can be seen.
+      b.setInsets(port.inset.peek());
+      if (q.lost) {
+        // What has just been chosen, and not the one who acts: the map does not move as long as that can be seen.
+        const i = port.inset.peek(), mine = [...(q.units ?? []).slice(1).flatMap((u) => cells(u)), ...(q.squares ?? [])];
+        if (mine.length && !mine.every((c) => { const r = b.toScreen({ sq: c }), x = r.x + r.w / 2, y = r.y + r.h / 2; return x > 0 && y > 0 && x < el.clientWidth - i.right && y < el.clientHeight - i.bottom - 4; })) { b.follow(true); b.frame(all, { min: 14, max: b.camera.px }); }
+        return;
+      }
+      if (b.camera.taken) { given = true; b.follow(true); }
+      const i = port.inset.peek(), W = el.clientWidth, H = el.clientHeight, who = (q.units ?? []).filter((u) => port.view.peek().units[u]?.at === 'in'), near = who.length ? who.flatMap((u) => cells(u)) : all;
+      // The player has moved the map: leave it alone while what matters can be seen.
       const seen = near.every((c) => { const r = b.toScreen({ sq: c }); return r.x >= i.left + RULE && r.y >= i.top + RULE && r.x + r.w <= W - i.right && r.y + r.h <= H - i.bottom; });
-      if (q.lost) { if (!seen) { b.follow(true); b.frame(all, { min: 14, max: b.camera.px }); } return; }
       const key = { shown: q.units?.[0] ?? -1, sq: q.squares?.[0] ?? -1, move: !!q.move }, same = key.shown === last.shown && key.sq === last.sq && key.move && last.move;
       last = key;
       // A view on its way to somebody else shows this one only for a moment.
-      if (seen && b.camera.px >= 28 && b.camera.still && (b.camera.taken || same)) return;
-      b.follow(true);
+      if (seen && b.camera.px >= 28 && b.camera.still && (given || same)) return;
+      given = false;
       // Two who are far apart are both worth more than a large square.
       b.frame(all, { min: q.move || all.length <= 2 ? 28 : all.length > 24 ? 14 : 16, max: q.move ? 46 : 52 });
     },

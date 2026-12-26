@@ -126,6 +126,7 @@ export default {
       winner: (j) => { const l = delivered(j); return l.length === 1 ? l[0] : null; },
       // 13809: the item's own Coin Value came with its extraction.
       prize: (j, w) => { const l = delivered(j); if (!j.pve && l.length === 1 && l[0] === w) j.pay(l[0], 2 * j.coin, 'Escaped with their item'); },
+      met: (j, side) => j.slain(MAG) && delivered(j).includes(side),
       tie: (j, side) => j.worth(side, 'cv'),
       progress: (j) => [
         { label: 'The Magistrate is defeated', n: j.slain(MAG) ? 1 : 0, of: 1 },

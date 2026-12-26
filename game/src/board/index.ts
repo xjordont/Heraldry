@@ -46,7 +46,7 @@ export function createBoard(host: HTMLElement, options: BoardOptions = {}): Boar
   const units = new Map<Uid, Unit>(); let groups: State['groups'] = [], objs: Obj[] = [];
   let labels = new Map<Uid, string>(), shorts = new Map<Uid, string>(), tags = new Map<Uid, string[]>(), zones: ReturnType<typeof zoneLayer> | null = null, dark: { a: Path2D | null; b: Path2D | null } = { a: null, b: null };
   const lays = new Map<OverlayName, Compiled>(), data: Partial<Overlays> = {};
-  let k = 20, prev = 0, dirty = false, raf = 0, cursor = -1, hover = -2, lastSeen = '', taken = false, moving = false, idle: ReturnType<typeof setTimeout> | undefined;
+  let k = 20, prev = 0, dirty = false, raf = 0, cursor = -1, hover = -2, lastSeen = '', taken = false, firm = false, moving = false, idle: ReturnType<typeof setTimeout> | undefined;
   let tween: { from: Spot; to: Spot; t0: number; ms: number } | null = null, glide: { vx: number; vy: number; t: number } | null = null;
   const queue: Act[] = []; let run: Run | null = null, clock = 0, speed: Speed = 'normal';
   const poses = new Map<Uid, Pose>(), left = new Map<Uid, { x: number; y: number; r: number }>(), times: number[] = []; let frames = 0;
@@ -99,11 +99,17 @@ export function createBoard(host: HTMLElement, options: BoardOptions = {}): Boar
   }
   function hold(): void { if (!taken) { taken = true; } tween = null; glide = null; }
 
+  /** The view gets another size, or something covers another part of it, and the picture stays where it is on the screen: nothing slips away under a finger. `f` makes the change. */
+  function steady(f: () => void): void {
+    const [mx, my] = cam.mid; f(); const [nx, ny] = cam.mid, move = (s: Spot): Spot => ({ x: s.x + (nx - mx) / s.px, y: s.y + (ny - my) / s.px, px: s.px });
+    if (tween) tween = { ...tween, from: move(tween.from), to: move(tween.to) };
+    cam.set(move(cam));
+  }
   function measure(): void {
     if (dead) return; const box = own ? el : host, w = Math.max(1, Math.round(box.clientWidth)), h = Math.max(1, Math.round(box.clientHeight)); if (w < 2 || h < 2) return;
     const d = density(w, h, win.devicePixelRatio), cw = Math.max(1, Math.floor(w * d)), ch = Math.max(1, Math.floor(h * d)); checkSize(cw, ch);
-    const whole = !state || Math.abs(cam.px - cam.snap(cam.fitPx)) < 0.02; if (el.width !== cw || el.height !== ch) { el.width = cw; el.height = ch; } if (!own) { el.style.width = `${w}px`; el.style.height = `${h}px`; }
-    if (cam.d !== d) { sprites.clear(); pats.clear(); plates?.clear(); tiles?.clear(); } cam.vw = w; cam.vh = h; cam.d = d; if (state) { cam.set(whole ? { x: cam.w / 2, y: cam.h / 2, px: cam.fitPx } : cam); rest(); } draw();
+    const whole = !state || (!firm && Math.abs(cam.px - cam.snap(cam.fitPx)) < 0.02); if (el.width !== cw || el.height !== ch) { el.width = cw; el.height = ch; } if (!own) { el.style.width = `${w}px`; el.style.height = `${h}px`; }
+    if (cam.d !== d) { sprites.clear(); pats.clear(); plates?.clear(); tiles?.clear(); } const size = (): void => { cam.vw = w; cam.vh = h; cam.d = d; }; if (state && !whole && w === cam.vw) steady(size); else { size(); if (state) cam.set(whole ? { x: cam.w / 2, y: cam.h / 2, px: cam.fitPx } : cam); } if (state) rest(); draw();
   }
 
   /* ------------------------------------------------------------ playing */
@@ -199,7 +205,12 @@ export function createBoard(host: HTMLElement, options: BoardOptions = {}): Boar
     const below = (u: Unit): boolean => { const n = SIDE_OF[u.sz]; for (let i = 0; i <= n; i++) if ((i < n || (u.sq % w) + n < w) && stood.has(u.sq + n * w + i)) return true; return false; };
     // Every square with somebody or something in it: a name reaches out over the others alone.
     const taken = new Set<number>(lain.map((l) => l.y * w + l.x)); for (const u of list) { const n = SIDE_OF[u.sz]; for (let i = 0; i < n * n; i++) taken.add(u.sq + (i % n) + Math.floor(i / n) * w); }
-    const room = (u: Unit): { over: boolean; left: boolean; right: boolean; broad: boolean } => { const n = SIDE_OF[u.sz], x = u.sq % w, clear = (q: number): boolean => !taken.has(q) && !taken.has(q - w); return { over: Array.from({ length: n }, (_, i) => u.sq - w + i).some((q) => taken.has(q)), left: x > 0 && clear(u.sq - 1), right: x + n < w && clear(u.sq + n) && !lain.some((l) => l.y * w + l.x === u.sq), broad: x > 0 && x + n < w && [u.sq + (n - 1) * w - 1, u.sq + (n - 1) * w + n].every((q) => !taken.has(q) && !taken.has(q + w)) }; };
+    // Who shows something at the lower edge: a wound, a condition, or a load. A name may touch the foot of anybody else.
+    const footed = new Set<number>(lain.map((l) => l.y * w + l.x)); for (const u of list) if (u.cond.length || u.carry.length || u.thp > 0 || u.hp < (o.maxHp?.(u) ?? u.hpMax)) { const n = SIDE_OF[u.sz]; for (let i = 0; i < n; i++) footed.add(u.sq + i + (n - 1) * w); }
+    const room = (u: Unit): { over: boolean; left: boolean; right: boolean; far: number; broad: boolean } => { const n = SIDE_OF[u.sz], x = u.sq % w, clear = (q: number): boolean => !taken.has(q) && !footed.has(q - w); 
+      // Nor over the edge of the view, which would cut it.
+      const X = x * Q - ox, sees = (squares: number, right: boolean): boolean => (right ? X + (n + squares) * Q <= W - cam.inset.right * d : X - squares * Q >= cam.inset.left * d);
+      return { far: +(x > 1 && sees(0.92, false) && clear(u.sq - 1) && clear(u.sq - 2)) + 2 * +(x + n + 1 < w && sees(0.92, true) && clear(u.sq + n) && clear(u.sq + n + 1)), over: Array.from({ length: n }, (_, i) => u.sq - w + i).some((q) => taken.has(q)), left: x > 0 && sees(0.46, false) && clear(u.sq - 1), right: x + n < w && sees(0.46, true) && clear(u.sq + n) && !lain.some((l) => l.y * w + l.x === u.sq), broad: x > 0 && x + n < w && [u.sq + (n - 1) * w - 1, u.sq + (n - 1) * w + n].every((q) => !taken.has(q) && !taken.has(q + w)) }; };
     for (const u of list) {
       const s0 = seat(u.id)!, p = poses.get(u.id), X = s0.x * Q - ox, Y = s0.y * Q - oy, R = s0.r * Q * 1.7 + 30 * d; if (X < -R || Y < -R || X > W + R || Y > H + R) continue;
       const l = lookOf(p?.z != null ? { ...u, z: p.z } : u, { groups, objs }, o, { label: labels.get(u.id), short: shorts.get(u.id), tags: tags.get(u.id), ground: land?.elev[u.sq], chosen: aimed.has(u.id) || (level !== null && u.z !== level) }), key = lookKey(Object.assign(l, { tight: below(u), ...room(u) })), side = l.size * k, a = p?.a ?? 1;
@@ -266,7 +277,7 @@ export function createBoard(host: HTMLElement, options: BoardOptions = {}): Boar
     // It covers nobody, and nothing that is chosen or may be: it takes the first free corner, or goes.
     const boxes: [number, number, number, number][] = [], put = (x: number, y: number, r: number): void => { const [a, b] = cam.toScreen(x, y), k = r * cam.px + 7; if (a + k > 0 && b + k > 0 && a - k < cam.vw && b - k < cam.vh) boxes.push([a - k, b - k, a + k, b + k]); };
     for (const u of units.values()) { const s = seat(u.id); if (s) put(s.x, s.y, s.r); }
-    const way = data.path?.cells ?? [], cells = [...way, ...(data.area?.cells ?? []), ...(data.targets?.cells ?? [])]; if (data.reach) { const { cost, max } = data.reach; for (let s = 0; s < cost.length; s++) if (cost[s] > 0 && cost[s] <= max) cells.push(s); }
+    const way = data.path?.cells ?? [], cells = [...way, ...(data.area?.cells ?? []), ...(data.targets?.cells ?? []), ...(data.deploy?.yours ?? []), ...(data.deploy?.both ?? [])]; if (data.reach) { const { cost, max } = data.reach; for (let s = 0; s < cost.length; s++) if (cost[s] > 0 && cost[s] <= max) cells.push(s); }
     for (const s of cells) put((s % cam.w) + 0.5, ((s / cam.w) | 0) + 0.5, 0.5);
     for (const o of objs) if (!o.gone && o.held < 0 && o.sq >= 0) put((o.sq % cam.w) + 0.5, ((o.sq / cam.w) | 0) + 0.5, 0.5);
     const free = (m: { x: number; y: number }): boolean => !boxes.some(([a, b, c, d]) => c > m.x - 5 && d > m.y - 5 && a < m.x + w + 5 && b < m.y + h + 5), now = corner >= 0 && free(all[corner]) ? all[corner] : all.find(free);
@@ -305,8 +316,8 @@ export function createBoard(host: HTMLElement, options: BoardOptions = {}): Boar
     tap(x, y, by) {
       if (!state) return false; glide = null; const m = miniBox(); if (m && x > m.x - 5 && y > m.y - 5 && x < m.x + m.w + 5 && y < m.y + m.h + 5) return true;
       const t = hit(x, y, by); if (cursor >= 0) { cursor = -1; delete data.cursor; lays.delete('cursor'); touch(); }
-      // Squares too small for a finger: a tap on the ground comes closer instead of choosing.
-      if (by !== 'mouse' && cam.px < ZOOM_TAP && t.unit < 0 && t.sq >= 0) { hold(); const b = cellBox([t.sq]); go({ x: b[0] + 0.5, y: b[1] + 0.5, px: ZOOM_CHOOSE }); return true; }
+      // Squares too small for a finger: a tap on the ground comes closer instead of choosing, and the square stays under the finger.
+      if (by !== 'mouse' && cam.px < ZOOM_TAP && t.unit < 0 && t.sq >= 0) { hold(); go(cam.zoomAt(ZOOM_CHOOSE, x, y)); return true; }
       return !!o.onTap?.(t);
     },
     double(x, y) { if (!state) return; hold(); const [a, b] = cam.toBoard(x, y); go({ x: a, y: b, px: Math.max(cam.px, ZOOM_CHOOSE) }); },
@@ -340,7 +351,8 @@ export function createBoard(host: HTMLElement, options: BoardOptions = {}): Boar
     frame(cells, f = {}) { if (cells.length && state) go(cam.ruled(cam.hold(cellBox(cells), f.min ?? 0, f.max ?? 56), cellBox(cells)), f.animate ?? true); },
     zoom(f, x, y) { const [mx, my] = cam.mid; go(cam.zoomAt(cam.px * f, x ?? mx, y ?? my), true, 160); },
     follow(on) { taken = !on; tell(); },
-    setInsets(i) { const n = { top: 0, right: 0, bottom: 0, left: 0, ...i }, c = cam.inset; if (n.top === c.top && n.right === c.right && n.bottom === c.bottom && n.left === c.left) return; const whole = Math.abs(cam.px - cam.snap(cam.fitPx)) < 0.02; cam.inset = n; if (state) { cam.set(whole ? { x: cam.w / 2, y: cam.h / 2, px: cam.fitPx } : taken ? cam : cam.clamp(cam, 0.3)); rest(); } },
+    setInsets(i) { const n = { top: 0, right: 0, bottom: 0, left: 0, ...i }, c = cam.inset; if (n.top === c.top && n.right === c.right && n.bottom === c.bottom && n.left === c.left) return; const whole = !firm && Math.abs(cam.px - cam.snap(cam.fitPx)) < 0.02; if (!state || whole) { cam.inset = n; if (state) cam.set({ x: cam.w / 2, y: cam.h / 2, px: cam.fitPx }); } else steady(() => { cam.inset = n; }); if (state) rest(); },
+    firm(on) { firm = on; },
     hitTest: (x, y, touch = false) => hit(x, y, touch ? 'touch' : 'mouse'),
     toScreen(at) { const b = boxAt(at); if (!b) return { x: 0, y: 0, w: 0, h: 0 }; const [x, y] = cam.toScreen(b[0], b[1]); return { x, y, w: (b[2] - b[0]) * cam.px, h: (b[3] - b[1]) * cam.px }; },
     setOptions(n) { const art = n.art !== undefined && n.art !== o.art; o = { ...o, ...n }; if (art) { store.clear(); store = new PortraitStore(o.art, () => { sprites.clear(); touch(); }); } if (n.name) el.setAttribute('aria-label', n.name); sprites.clear(); touch(); },

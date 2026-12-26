@@ -145,6 +145,8 @@ export default {
         if (j.took('amulet') === a) return a;
         return j.sides().length > 1 && fromPiles(j.s, b) > fromPiles(j.s, a) ? b : null;
       },
+      // 14387: "the most total escaped Coin Value" (R-329).
+      total: (j, side) => j.escapedWith(side),
       tie: (j, side) => j.worth(side, 'cv'),
       progress: (j) => [
         ...(j.pve ? [{ label: 'The Sunstone Amulet is extracted', n: j.took('amulet') === 0 ? 1 : 0, of: 1 }, { label: 'Offering Piles brought out', n: brought(j, 0), of: needed(j) }, { label: 'Heroes extracted', n: j.out(0).length, of: j.need }]

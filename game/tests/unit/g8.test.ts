@@ -8,7 +8,7 @@ import * as legal from '../../src/engine/legal.ts';
 import type { Ask, Decision, Ev, State } from '../../src/engine/types.ts';
 import { viewFor } from '../../src/engine/view.ts';
 import { begin, layable, newBattle, reopen, replayNo, type Battle, type Saved } from '../../src/game/battle.ts';
-import { adventures, makePlan, profileOf, type Plan } from '../../src/game/plan.ts';
+import { alter, adventures, makePlan, profileOf, type Plan } from '../../src/game/plan.ts';
 import { HAND } from '../../src/game/variants.ts';
 import { KINDS } from '../../src/setup/terrain.ts';
 import { chance, MERCY, rivalFor, type Rival } from '../../src/game/rival.ts';
@@ -18,7 +18,10 @@ import { cruel, think } from '../../src/rival/think.ts';
 import { decode, encode } from '../../src/save/codec.ts';
 import { suggested } from '../../src/scenarios/index.ts';
 import { ownRules } from '../../src/ui/card.tsx';
+import { artFor } from '../../src/ui/assets.ts';
 import { setDb } from '../../src/ui/book.ts';
+import { Table } from '../../src/ui/table.ts';
+import { finds } from '../../src/ui/versus.tsx';
 import { cleanSettings, DEFAULTS } from '../../src/ui/settings.ts';
 import { loadAll } from '../../tools/load.ts';
 import { count, median } from '../../tools/prompts.ts';
@@ -119,6 +122,8 @@ describe('the Hero sheet in battle (section 13)', () => {
       expect(l).toEqual(expect.arrayContaining([h.bg, ...h.talents])); expect(new Set(l).size).toBe(l.length);
       for (const t of db.ancestries.get(h.anc).traits) expect(l.some((x) => x === t || x === db.ancestryTraits.find(t)?.rule), `${h.name}: ${t}`).toBe(true);
       expect(l.filter((x) => x.startsWith('cls.')).length).toBeGreaterThan(0);
+      // A trait with a choice stands there once, and not again for what was chosen.
+      for (const x of l) for (const o of db.ancestryTraits.find(x)?.options ?? []) expect(l).not.toContain(o.id);
     }
   });
 });
@@ -172,5 +177,38 @@ describe('terrain by hand against rivals (11107, step 7 of 10.1)', () => {
       }
     }
     expect(all).toBeGreaterThan(10); expect(near).toBe(all);
+  });
+});
+
+describe('long lists (section 13)', () => {
+  it('finds a thing by any words of its name or its text, in any order', () => {
+    expect(finds('heal potion', 'Healing Potion', 'Restore **1d6 HP**.')).toBe(true); expect(finds('1D6 hp', 'Healing Potion', 'Restore **1d6 HP**.')).toBe(true);
+    expect(finds('  ', 'Rope')).toBe(true); expect(finds('rope fire', 'Rope', undefined)).toBe(false);
+  });
+});
+
+describe('the Game Master speaks (section 13)', () => {
+  it('about a Boss who arrives, and the weather, once each, in the words of the book', () => {
+    setDb(db);
+    const b = newBattle(makePlan(db, { scenario: 'scn.greenmark-1', mode: 'pve', seed: 4, size: 3, variants: ['auto-setup'] }), { db, id: 'voice' }), t = new Table(b as never), v = b.view.peek(), g = v.groups.find((x) => v.units[x.units[0]]?.mon)!, id = v.units[g.units[0]].mon!.m, wea = db.weather.all[0];
+    const heard = (): string[] => t.lines.peek().filter((l) => l.k === 'voice').map((l) => l.ents[0]), before = heard().length;
+    t.hear({ t: 'reinforce', n: g.n, ok: false } as never, v); expect(heard().length).toBe(before);
+    for (let i = 0; i < 2; i++) { t.hear({ t: 'reinforce', n: g.n, ok: true } as never, v); t.hear({ t: 'weather', id: wea.id } as never, v); }
+    expect(heard().filter((x) => x === id)).toHaveLength(1); expect(heard().filter((x) => x === wea.id)).toHaveLength(1);
+    expect(t.lines.peek().find((l) => l.ents[0] === wea.id && l.k === 'voice')!.text).toBe(wea.effect!.replace(/\*\*/g, ''));
+    t.destroy();
+  });
+  it('and every Climate has a picture for its weather and its Journeys', () => {
+    for (const x of [...db.weather.all, ...db.journeys.all]) expect(artFor(x.id), x.id).toMatch(/^ART-CLI-/);
+  });
+});
+
+describe('a rival who is left to chance (section 4)', () => {
+  it('has one of the four difficulties, hides it until it is chosen, and stays the same rival', () => {
+    const p = makePlan(db, { scenario: 'scn.sun-drowned-1', mode: 'pvpve', seed: 9, size: 2 }), q = alter(db, p, { rival: { masked: true } });
+    expect(p.rival!.masked).toBeUndefined(); expect(q.rival!.masked).toBe(true); expect(q.parties).toEqual(p.parties); expect(q.rival!.style).toBe(p.rival!.style);
+    expect(alter(db, q, { variants: ['matched'] }).rival).toMatchObject({ masked: true, level: q.rival!.level });
+    const back = alter(db, q, { rival: { level: 'captain' } }); expect(back.rival!.masked).toBeUndefined(); expect(back.rival!.level).toBe('captain');
+    const all = new Set(Array.from({ length: 60 }, (_, seed) => makePlan(db, { scenario: 'scn.basic-1', seed, size: 2, rival: { masked: true } }).rival!.level)); expect(all.size).toBe(4);
   });
 });

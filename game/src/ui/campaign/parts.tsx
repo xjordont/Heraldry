@@ -41,7 +41,7 @@ export function does(id: string | undefined, most = 230): string {
   if (kind === 'armour') return e.ad ? `Armour Die ${e.ad.raw}${e.av ? ` + ${e.av}` : ''}` : e.av ? `AV ${e.av}` : '';
   if (kind === 'shield') return e.av ? `AV +${e.av} while Blocking` : '';
   const own = [e.effect, e.benefit, e.rule].find((t) => typeof t === 'string') as string | undefined, text = own ?? (kind === 'scenario' || kind === 'class' || kind === 'ancestry' || kind === 'background' ? flavourOf(e) : textOf(e).replace(/^[-|\s\d]*\*\*[^*]*\*\*[:\s|]*/, '').replace(/\s*\|\s*$/, '')) ?? '';
-  const l = text.replace(/^\*(?!\*)|(?<!\*)\*$/g, '').split(/(?<=[.!?])\s+/);
+  const l = text.replace(/^\*(?!\*(?!\*))|(?<!\*)\*$/g, '').split(/(?<=[.!?])\s+/);
   let out = l[0] ?? '';
   for (let i = 1; i < l.length && out.length + l[i].length < most; i++) out += ` ${l[i]}`;
   return out.length > most * 1.7 || /^[|#]/.test(out) ? '' : out;
@@ -49,7 +49,7 @@ export function does(id: string | undefined, most = 230): string {
 /** The first paragraph under a heading of the book. */
 export function opening(anchor: string, sentences = 2): string {
   const c = db.value?.codex ?? [], i = c.findIndex((b) => b.t === 'h' && b.id === anchor), b = i < 0 ? undefined : c.slice(i + 1, i + 4).find((x) => x.t === 'p');
-  return b?.t === 'p' ? b.x.replace(/^\*(?!\*)|(?<!\*)\*$/g, '').split(/(?<=[.!?])\s+/).slice(0, sentences).join(' ') : '';
+  return b?.t === 'p' ? b.x.replace(/^\*(?!\*(?!\*))|(?<!\*)\*$/g, '').split(/(?<=[.!?])\s+/).slice(0, sentences).join(' ') : '';
 }
 export const Said = ({ t }: { t: string }) => (t ? <p class="flavour"><Rich text={t} /></p> : null);
 

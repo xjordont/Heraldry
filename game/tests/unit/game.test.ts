@@ -6,7 +6,7 @@ import type { Ask, State } from '../../src/engine/types.ts';
 import { begin, newBattle, reopen, replayNo, type Battle, type Saved } from '../../src/game/battle.ts';
 import { aim, briefing, facts, inShort } from '../../src/game/brief.ts';
 import { openEngine } from '../../src/game/engine.ts';
-import { lessonBefore, LESSONS, quote } from '../../src/game/lessons.ts';
+import { lessonBefore, LESSONS, placeOf, quote } from '../../src/game/lessons.ts';
 import { adventures, alter, draftOrder, draftPick, draftTurn, makePlan, planNo, roster, type Plan } from '../../src/game/plan.ts';
 import { chance, rivalFor } from '../../src/game/rival.ts';
 import { chosen, fitting, flip, HAND, packsOf, placing, VARIANTS, withPacks } from '../../src/game/variants.ts';
@@ -173,7 +173,8 @@ describe('a battle', () => {
     await play(b, undefined, seed);
     const r = b.brief.peek().report!, o = b.view.peek().over!, all = [...r.lines, r.rival ?? '', ...r.coins.map((c) => c.why)].join(' ');
     expect(o.grade).not.toBe('conceded');
-    if (o.winner !== -1) expect(all).toMatch(/took home \d+c more|came out ahead on the tiebreaker/);
+    // Nobody takes anything home who carried nothing off: they win by their Coins.
+    if (o.winner !== -1) { const name = b.view.peek().parties[o.winner]!.name, more = Math.abs(o.coins[0] - o.coins[1]); expect(all).toMatch(new RegExp(`${name} took home ${more}c more\\. \\S+ left with |${name} won by ${more}c\\. |came out ahead on the tiebreaker`)); }
     expect(r.coins.reduce((n, c) => n + c.n, 0)).toBe(o.coins[0]);
     for (const c of r.coins) expect(c.why).not.toMatch(/^cv:|\d+, defeated$/);
     for (const u of b.view.peek().units.filter((x) => x.side === 0 && x.kind === 'hero' && x.at === 'dead')) expect(all).toContain(`${u.name} was removed from the game`);
@@ -184,7 +185,7 @@ describe('a battle', () => {
     const said = (scenario: string, over: object, change: (s: State) => void = () => {}): string => { const p = makePlan(db, { seed: 23, scenario, size: scenario === 'scn.learn-1' ? 2 : 3, variants: ['auto-setup'] } as never), s = structuredClone(newBattle(p, { db, id: 'r' }).state); s.parties = s.parties.map((x, i) => ({ ...x, name: ['Grey Pennon', 'Sable Hounds'][i] })) as never; s.round = 4; change(s); s.over = over as never; return briefing(db, s, p, []).report!.lines.join(' '); };
     const cv = (n: number, coins: number): object => ({ lines: Array.from({ length: n }, () => ({ why: 'Goblin', kind: 'cv', n: coins, kept: true })) }), box = { kind: 'objective', key: 'strongbox', name: 'Strongbox', id: 990, sq: 40, held: -1, x: { strongbox: true, primary: true } };
     const a = said('scn.basic-1', { winner: 1, grade: 'loss', coins: [3, 7], why: 'Round 6 is over.', detail: { accounts: [cv(3, 1), cv(7, 1)] } }, (s) => { s.objs = [...s.objs.filter((o) => !o.x?.strongbox), box as never]; });
-    expect(a).toContain('Sable Hounds took home 4c more. Their Coins came from 7 defeated Monsters, and Grey Pennon defeated 3. Nobody carried the **Strongbox** off the battlefield, so it counted for nobody.');
+    expect(a).toContain('Sable Hounds won by 4c. Their Coins came from 7 defeated Monsters, and Grey Pennon defeated 3. Nobody carried the **Strongbox** off the battlefield, so it counted for nobody.');
     expect(a).not.toContain('Only what is carried off');
     const even = { grade: 'win', coins: [2, 2], why: 'Round 4 is over.' }, satchel = (u: number) => (s: State): void => { const o = s.objs.find((x) => x.name === 'Dispatch Satchel')!; o.held = u < 0 ? -1 : s.units.filter((x) => x.kind === 'hero')[u].id; };
     expect(said('scn.learn-1', { ...even, winner: 0 }, satchel(0))).toMatch(/The tiebreaker decided it\. Both sides have 2c\. \*\*\S+\*\* of Grey Pennon was carrying the \*\*Dispatch Satchel\*\* when Round 4 ended/);
@@ -235,7 +236,25 @@ describe('the lessons', () => {
     expect(quote(db, LESSONS.find((l) => l.id === 'wolves')!)).toBe('Monsters do not choose actions the way players do. They follow AI. In practice, this means the Dire Wolves surge toward the centre fight and attack the satchel carrier first.');
   });
 });
+describe('a lesson among events', () => {
+  it('waits until the thing that it speaks of has come, and not in front of what the Monsters still do', () => {
+    const evs = [{ t: 'act.end', u: 0 }, { t: 'phase', k: 'monster' }, { t: 'attack', u: 9, tg: [0] }, { t: 'phase', k: 'end' }, { t: 'round.start', r: 2 }] as unknown as Ev[], first = lessonBefore(evs, [], false)!, rest = evs.slice(placeOf(evs, first) + 1), then = lessonBefore(rest, [first.id], false)!;
+    expect([first.id, placeOf(evs, first), then.id, placeOf(rest, then)]).toEqual(['wolves', 1, 'end', 1]);
+  });
+  it('says one thing at a time: what the hands hold comes without what a change of it costs, and the AP are explained with the first of them', () => {
+    const of = (id: string): string => { const l = LESSONS.find((x) => x.id === id)!; return `${quote(db, l)} ${l.tap ?? ''}`; };
+    expect(of('hands')).not.toMatch(/0 AP|appendix|\*\*AD\*\*|printed/); expect(of('swap')).toContain('0 AP');
+    expect(of('ap')).toContain('all Heroes refresh to **3 AP**'); expect(of('ap')).toContain('Action Points'); expect(of('react')).toContain('Standing orders');
+  });
+});
 describe('the end of a Monster Phase', () => {
+  it('is whole when a lesson has cut it just before its end', async () => {
+    const s = begin(makePlan(db, { seed: 4, scenario: 'scn.basic-1', size: 3, variants: ['auto-setup'] })).state, st = new Stage({ ...s, phase: 'party' }, { speed: () => 'instant', told: () => {}, board: () => null });
+    await st.play([{ t: 'phase', k: 'monster' }, { t: 'attack', u: 9, tg: [0] }, { t: 'hploss', u: 0, n: 2, was: 14, now: 12 }] as unknown as Ev[], { ...s, phase: 'monster' } as State);
+    await st.play([{ t: 'phase', k: 'end' }, { t: 'hploss', u: 0, n: 5, was: 12, now: 7 }] as unknown as Ev[], { ...s, phase: 'initiative' } as State);
+    const l = st.last.peek()!; expect(l.over).toBe(true); expect(hurts(l.evs, l.start)).toMatchObject([{ u: 0, text: '1 attack, -2 HP' }]);
+  });
+
   it('counts the whole phase, though questions cut it into pieces', async () => {
     const s = begin(makePlan(db, { seed: 4, scenario: 'scn.basic-1', size: 3, variants: ['auto-setup'] })).state, st = new Stage({ ...s, phase: 'party' }, { speed: () => 'instant', told: () => {}, board: () => null });
     const hit = (n: number): Ev[] => [{ t: 'attack', u: 9, tg: [0] }, { t: 'hploss', u: 0, n, was: 14, now: 14 - n }] as unknown as Ev[], mid = { ...s, phase: 'monster' } as State;

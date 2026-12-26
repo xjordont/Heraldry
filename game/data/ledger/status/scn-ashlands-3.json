@@ -14,11 +14,12 @@
    "tests/scenario/audit-scn-ashlands-3.test.ts#closer scn.ashlands-5 (12821)",
    "tests/scenario/audit-scn-ashlands-3.test.ts#closer scn.ashlands-5 (12755)",
    "tests/scenario/audit-scn-ashlands-3.test.ts#sweep scn.ashlands-5 (12780, 12814)",
-   "tests/scenario/audit-scn-ashlands-3.test.ts#sweep scn.ashlands-5 (12810, 12818)"
+   "tests/scenario/audit-scn-ashlands-3.test.ts#sweep scn.ashlands-5 (12810, 12818)",
+   "tests/scenario/scenario-fix-3.test.ts#Monster CV does not beat loot"
   ],
   "implementedBy": "scn-ashlands-3 author",
-  "note": "Corrected by the closer: a random Group that Scout's Vantage (15265) had repositioned was put back into its aisle after setup. The aisles hold for all others (12803, 12804).",
-  "auditedBy": "sweep-3 auditor e1",
+  "note": "Corrected by the closer: a random Group that Scout's Vantage (15265) had repositioned was put back into its aisle after setup. The aisles hold for all others (12803, 12804). Corrected (scenario-fix-3): with neither primary objective, only extracted Coin Value is compared (12821, D-908), and the panel shows it.",
+  "auditedBy": "consistency-e1",
   "auditedHash": "89bffc59dddec9cb"
  },
  {

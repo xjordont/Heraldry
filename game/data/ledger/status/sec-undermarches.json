@@ -65,19 +65,22 @@
  },
  {
    "id": "sec.undermarches.cavern-fungus-grove-hazard-and-boon",
-   "status": "implemented",
+   "status": "audited",
    "tests": [
-    "sec.undermarches.cavern-fungus-grove-hazard-and-boon (11467, 11468)",
-    "sec.undermarches.cavern-fungus-grove-hazard-and-boon (11468)",
-    "sec.undermarches.cavern-fungus-grove-hazard-and-boon (11469)",
-    "tests/scenario/audit-sec-undermarches.test.ts",
-    "tests/scenario/consistency-b2.test.ts#b2 sec.undermarches.cavern-fungus-grove-hazard-and-boon",
-    "tests/scenario/audit-consistency-c2b.test.ts#c2b sec.undermarches.cavern-fungus-grove-hazard-and-boon",
-    "tests/scenario/audit-consistency-c3.test.ts#c3 sec.undermarches.cavern-fungus-grove-hazard-and-boon", "tests/scenario/audit-consistency-c4.test.ts#c4 sec.undermarches.cavern-fungus-grove-hazard-and-boon"
+     "sec.undermarches.cavern-fungus-grove-hazard-and-boon (11467, 11468)",
+     "sec.undermarches.cavern-fungus-grove-hazard-and-boon (11468)",
+     "sec.undermarches.cavern-fungus-grove-hazard-and-boon (11469)",
+     "tests/scenario/audit-sec-undermarches.test.ts",
+     "tests/scenario/consistency-b2.test.ts#b2 sec.undermarches.cavern-fungus-grove-hazard-and-boon",
+     "tests/scenario/audit-consistency-c2b.test.ts#c2b sec.undermarches.cavern-fungus-grove-hazard-and-boon",
+     "tests/scenario/audit-consistency-c3.test.ts#c3 sec.undermarches.cavern-fungus-grove-hazard-and-boon",
+     "tests/scenario/audit-consistency-c4.test.ts#c4 sec.undermarches.cavern-fungus-grove-hazard-and-boon"
    ],
    "implementedBy": "sec-undermarches author",
    "ruling": "The 1d4 goes to a Check and is declared before the roll (R-238).",
-   "note": "Corrected (consistency-b3): a failed Jump over the Grove leaves a Hero who is not attuned before it (1405). Corrected (consistency-b4): whoever is pushed through the air above it onto ground as high as they are has not entered it, and each square where their feet touch the ground of it counts (836, 1325, R-327). Audited by consistency-c4, minor, engine: whoever hovers above the area and is pushed onto a ledge that is part of it stands on its ground, and nothing happens, because crosses() in flow.ts asks only whether their square lay in the area before (836, R-327). Everything else in the text was checked and is right."
+   "note": "Corrected (consistency-b3): a failed Jump over the Grove leaves a Hero who is not attuned before it (1405). Corrected (consistency-b4): whoever is pushed through the air above it onto ground as high as they are has not entered it, and each square where their feet touch the ground of it counts (836, 1325, R-327). Found by consistency-c4, minor, engine: whoever hovers above the area and is pushed onto a ledge that is part of it stands on its ground, and nothing happens, because crosses() in flow.ts asks only whether their square lay in the area before (836, R-327). Everything else in the text was checked and is right. Corrected (consistency-d1): whoever comes out of the air above the area onto its ground, by a Push, a teleport, or a step, enters it there (836, 1355, R-327).",
+   "auditedBy": "consistency-e1",
+   "auditedHash": "40bde14b8840a4e6"
  },
  {
   "id": "sec.undermarches.lost-miners-final-stand",

@@ -45,6 +45,7 @@ export default {
       },
       // 12083: the consolation prize goes with the damage alone. 12087: after a tie the Coin Value decides, and nothing else is printed.
       prize: (j, w) => { if (!j.pve && w >= 0 && j.took('pelt') < 0 && harm(j, 0) !== harm(j, 1)) j.pay(w as 0 | 1, 3 * j.coin, 'Most damage to the Great Forest Boar'); },
+      met: (j, side) => j.took('pelt') === side,
       tie: () => 0,
       progress: (j) => [
         ...(j.pve ? [{ label: 'The Boar is defeated', n: j.slain('boar') ? 1 : 0, of: 1 }] : j.sides().map((side) => ({ label: 'Damage to the Boar', n: harm(j, side), side }))),

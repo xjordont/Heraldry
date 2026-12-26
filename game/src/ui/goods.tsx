@@ -1,5 +1,5 @@
 // What one thing for sale would do for one Hero: the change when it suits them, and the true reason when it does not.
-import { gear, stopsCasting } from '../setup/create.ts';
+import { gear, itemName, stopsCasting } from '../setup/create.ts';
 import { gist, outfit, type Gist, type Offer } from '../game/roster.ts';
 import { itemId, type Finished } from '../scenarios/data.ts';
 import type { Db } from '../data/load.ts';
@@ -9,6 +9,7 @@ import type { Want } from '../setup/create.ts';
 import { mean, type Arm } from './arms.ts';
 import { entry, nameOf, textOf } from './book.ts';
 import { Rich } from './rich.tsx';
+import type { Side } from './versus.tsx';
 
 const one = (n: number): string => (Number.isInteger(n) ? `${n}` : n.toFixed(1)), tenth = (n: number): number => Math.round(n * 10) / 10;
 /** Said once beside every average, so that nobody reckons 1d6 + 2 as 5.5 and wonders. */
@@ -31,6 +32,24 @@ export function tells(d: Db, h: HeroRecord, want: Want, o: Offer, of: (it: ItemI
   if (s) { const x = (s.ad ? (s.ad + 1) / 2 : 0) + s.adFlat + s.av; return say(`Block ${one(x)}, now ${one(o.was.shield)}.`, x > o.was.shield ? carried : 'No better than what is in use.'); }
   const then = gist(d, outfit(d, { ...h, items: [...h.items.map((x) => ({ ...x })), structuredClone(it)] }, want, { chest: key }));
   return say(changes({ was: o.was, then }, null), 'No better, all in all, than what is in use.');
+}
+/** One thing for sale as a column of the comparison: what it costs, and what this Hero would have with it. */
+export function sideOf(d: Db, h: HeroRecord, want: Want, o: Offer, of: (it: ItemInst, both: boolean) => Arm[], id: string, take?: Side['take']): Side {
+  const it = o.good.it, g = gear(d), w = it.e.startsWith('wpn.') ? g.weapon(it) : null, s = g.shield(it), a = g.armour(it), e = entry(it.e)?.e, arms = w ? of(it, w.hands === 2) : [], far = Math.max(0, ...arms.map((x) => x.range)), row = textOf(e).split(/(?<!\\)\|/).slice(1, -1).map((x) => x.trim()).at(-1) ?? '';
+  const then = a ? gist(d, outfit(d, { ...h, items: [...h.items.map((x) => ({ ...x })), structuredClone(it)] }, want, { chest: itemId(it as Finished) })) : o.worn ? o.then : null, block = s ? (s.ad ? (s.ad + 1) / 2 : 0) + s.adFlat + s.av : 0;
+  return { id, name: o.good.name, ent: it.e, ...(take ? { take } : {}), cells: [
+    ['Price', `${o.good.price}c`], ['For this Hero', o.unfit ?? ''],
+    ...(w ? [['Average damage', arms.length ? one(tenth(mean(arms))) : ''], ['Damage', [...new Set(arms.map((x) => x.dice))].join(', ')], ['Hands', w.hands ? `${w.hands}` : ''], ['Range', far > 4 ? `${far / 2}"` : 'Melee']] as [string, string][] : []),
+    ...(a || s ? [['AV', a && then ? one(then.av) : ''], ['Block', s ? one(block) : ''], ['Speed', then ? `${one(then.spd)}"` : ''], ['DEX Pen', then?.dex ? one(then.dex) : '']] as [string, string][] : []),
+    ['Traits', row && row !== '-' && (w || a || s) ? <Rich text={row} /> : ''], ['Quality', it.qual?.length ? <Quality it={it} /> : ''], ['Effect', e?.effect ? <Rich text={e.effect as string} /> : ''],
+  ] };
+}
+/** What is in hand or worn now, for the same comparison. */
+export function sideNow(d: Db, h: HeroRecord, of: (it: ItemInst, both: boolean) => Arm[], kind: string): Side | undefined {
+  const g = gear(d), it = kind === 'wpn' ? h.items.find((x) => x.slot === 'both' || (x.slot === 'main' && g.weapon(x))) : kind === 'arm' ? h.items.find((x) => x.slot === 'chest') : kind === 'shd' ? h.items.find((x) => x.slot && g.shield(x)) : undefined;
+  if (!it) return undefined;
+  const x = sideOf(d, h, {}, { good: { it, name: itemName(d, it), price: 0 }, key: '', was: gist(d, h), then: gist(d, h), worn: true, v: 0 } as Offer, of, 'now');
+  return { ...x, cells: x.cells.map(([n, v]) => [n, n === 'Price' ? 'Owned' : n === 'AV' ? one(gist(d, h).av) : n === 'Speed' ? `${one(gist(d, h).spd)}"` : v]) };
 }
 /** The words of a printed table row beside its name. */
 const cell = (id: string): string => textOf(entry(id)?.e).split('|')[2]?.trim() ?? '';

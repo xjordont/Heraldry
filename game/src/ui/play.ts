@@ -51,7 +51,7 @@ export class Play {
 
   get view(): State { return this.s.view.value; }
   readonly acting = computed(() => { const a = this.ask.value; return a?.point === 'act' && a.u >= 0 ? a.u : -1; });
-  readonly buttons = computed<ActionButton[]>(() => (this.acting.value < 0 ? [] : (void this.s.view.value, this.s.q.actions(this.acting.value))));
+  readonly buttons = computed<ActionButton[]>(() => (this.acting.value < 0 ? [] : (void this.s.view.value, this.s.q.actions(this.acting.value).filter((b) => !b.no || !/lockpicks.*door/.test(b.id) || this.view.map.features.some((f) => f.sem?.includes('door'))))));
   /** Legal answers to the need on the table, which is `targets.need`. */
   readonly targets = computed<Targets | null>(() => {
     const a = this.ask.value, b = this.button.value;
@@ -145,6 +145,9 @@ export class Play {
     return c.length >= (a.min ?? 1) && c.length <= Math.max(1, a.max ?? 1) ? { n: a.n, pick: c } : null;
   });
   readonly ready = computed(() => this.more.value || (this.plan.value ? !this.plan.value.no : !!this.pick.value));
+
+  /** Something on the map is chosen, and waits for a second tap or the button. */
+  readonly held = computed(() => { const x = this.part.value; return this.to.value >= 0 || !!this.far.value || x.at !== undefined || x.dir !== undefined || !!(x.u?.length || x.sq?.length || x.o?.length) || this.chosen.value.length > 0; });
 
   readonly marks = computed<Marks>(() => {
     const a = this.ask.value, m: Marks = { shown: this.shown.value }, view = this.s.view.value;
@@ -281,11 +284,11 @@ export class Play {
     if (this.button.value || a.point !== 'act' || u === a.u || this.view.units[u].side === this.view.units[a.u].side) { this.shown.value = u; return; }
     if (this.far.value?.u === u) { if (this.twice.value) this.confirm(); return; }
     // Nothing chosen yet: the best attack that reaches, or the way there.
-    let best: { b: ActionButton; avg: number } | null = null, why: string | null = null;
+    let best: { b: ActionButton; avg: number } | null = null, why: string | null = null, with1: ActionButton | null = null;
     for (const b of this.buttons.value) {
       if (!/^(attack|nat)\b/.test(b.id) || b.need.length !== 1 || b.need[0].k !== 'unit') continue;
       const x = b.no ? undefined : this.s.q.targets(a.u, b.id, [], []).units.find((y) => y.u === u);
-      if (b.no || !x || x.no) { why ??= b.no ?? x?.no ?? null; continue; }
+      if (b.no || !x || x.no) { if (why === null) { why = b.no ?? x?.no ?? null; with1 = b.no ? null : b; } continue; }
       const avg = this.s.q.preview(a.u, this.s.q.declare(a.u, b.id, [{ u: [u] }], [])).odds.find((o) => o.u === u)?.avg ?? 0;
       if (!best || avg > best.avg) best = { b, avg };
     }
@@ -294,7 +297,7 @@ export class Play {
     if (!best) for (const b of this.buttons.value) {
       if (b.group !== 'power' || b.no || b.need.length !== 1 || b.need[0].k !== 'unit') continue;
       const x = this.s.q.targets(a.u, b.id, [], []).units.find((y) => y.u === u);
-      if (!x || x.no) { why = x?.no ?? why; continue; }
+      if (!x || x.no) { if (x?.no) { why = x.no; with1 = b; } continue; }
       const pre = this.s.q.preview(a.u, this.s.q.declare(a.u, b.id, [{ u: [u] }], [])), avg = (pre.odds.find((o) => o.u === u)?.avg ?? 0) * (pre.check ?? 1);
       if (avg > 0 && (!spell || avg > spell.avg)) spell = { b, avg };
     }
@@ -303,7 +306,7 @@ export class Play {
     batch(() => {
       this.clear();
       if (best) { this.button.value = best.b; this.part.value = { u: [u] }; } else if (far) this.far.value = { u, a: far };
-      else { this.shown.value = u; this.said.value = !why || /^(Out of range|No enemy is within reach|No enemy is in range and in sight)\.$/.test(why) ? `${name} is out of reach: ${this.view.units[a.u].name} cannot attack them from here, nor after one Move.` : why; }
+      else { this.shown.value = u; this.said.value = !why || /^(Out of range|No enemy is within reach|No enemy is in range and in sight)\.$/.test(why) ? `${name} is out of reach: ${this.view.units[a.u].name} cannot attack them from here, nor after one Move.` : with1 && !why.includes(name) ? `${this.view.units[a.u].name} cannot attack ${name} from here, nor after one Move. ${with1.label}: ${why}${/in the way|Line of Sight/.test(why) ? ' Move to where the way to them is clear, or choose another enemy.' : ''}` : why; }
     });
   }
   /** A tap on a square. True when it was used for something. */
@@ -311,7 +314,7 @@ export class Play {
     const a = this.ask.value;
     if (!a) return false;
     this.said.value = null;
-    if (a.point !== 'act' && !a.domain) { const c = a.options.find((o) => o.sq === sq) ?? a.options.find((o) => this.#zone(o)?.includes(sq)); if (c) this.choose(c); return !!c; }
+    if (a.point !== 'act' && !a.domain) { const c = a.options.find((o) => o.sq === sq) ?? a.options.find((o) => this.#zone(o)?.includes(sq)); if (c) this.choose(c); else if (a.point === 'deploy') this.said.value = 'You cannot place anybody there. Your start is the grey area with the thick border.'; else if (a.options.some((o) => o.sq !== undefined)) this.said.value = 'That square cannot be chosen. Choose one of the marked squares.'; return !!c; }
     if (this.leaving.value) {
       if (this.to.value === sq) { if (this.twice.value) this.confirm(); return true; }
       if (!this.targets.value?.squares.includes(sq)) { this.said.value = 'Nobody can leave the battlefield from that square now. Choose one of the marked squares.'; return false; }

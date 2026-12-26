@@ -217,11 +217,13 @@
    "tests/scenario/audit-scn-sun-drowned-3.test.ts#close scn.sun-drowned-5 (14137); close scn.sun-drowned-6 (14216): the parties deploy at opposite edges, no more than 6\" from them",
    "tests/scenario/audit-scn-sun-drowned-3.test.ts#close scn.sun-drowned-6 (14183, 14209): 2 Chests with one ordinary roll each, and two Mephits, Awake, while no Cinder Lord is there",
    "tests/scenario/audit-scn-sun-drowned-3.test.ts#close scn.sun-drowned-6 (14238): a hostile Cinder Lord who has granted the Boon and is then defeated still pays",
-   "tests/scenario/audit-scn-sun-drowned-3.test.ts#close scn.sun-drowned-6 (14234): intact Stones in the minority do not hold the prison, although each of them is Reinforced"
+   "tests/scenario/audit-scn-sun-drowned-3.test.ts#close scn.sun-drowned-6 (14234): intact Stones in the minority do not hold the prison, although each of them is Reinforced",
+   "tests/scenario/scenario-fix-3.test.ts#(14234) the Jailers hold",
+   "tests/scenario/audit-consistency-e1.test.ts#e1 scn.sun-drowned-6 (14234"
   ],
   "implementedBy": "scn-sun-drowned-3 author",
-  "note": "Corrected by the auditor: a Cinder Lord who never became hostile pays no CV (14238).",
-  "auditedBy": "scn-sun-drowned-3 closer",
+  "note": "Corrected by the auditor: a Cinder Lord who never became hostile pays no CV (14238). Corrected (scenario-fix-3): the Cairns and the Monolith of a Secondary Objective were counted as Glyphic Stones for the majority, the Jailers' win, and the panel (14173, 14234).",
+  "auditedBy": "consistency-e1",
   "auditedHash": "0f4a3a6580e1ecdf"
  },
  {
@@ -485,11 +487,12 @@
    "tests/scenario/audit-scn-sun-drowned-3.test.ts#scn.sun-drowned-6.cinder-lords-release (14228, 3427), f4",
    "tests/scenario/audit-scn-sun-drowned-3.test.ts#scn.sun-drowned-6.cinder-lords-release (14228), f4: a Monster",
    "tests/scenario/audit-scn-sun-drowned-3.test.ts#scn.sun-drowned-6.cinder-lords-release (14228), f4: Party B",
-   "tests/scenario/audit-scn-sun-drowned-3.test.ts#scn.sun-drowned-6.cinder-lords-release (14228), f4: exactly half"
+   "tests/scenario/audit-scn-sun-drowned-3.test.ts#scn.sun-drowned-6.cinder-lords-release (14228), f4: exactly half",
+   "tests/scenario/scenario-fix-3.test.ts#(14228) 2 of 3 Stones free the Cinder Lord beside the Cairns, pvpve, size 2"
   ],
   "implementedBy": "scn-sun-drowned-3 author",
-  "note": "Corrected by the lead (aftermath.ts: one use takes one token); the audit tests pass.",
-  "auditedBy": "consistency-sa",
+  "note": "Corrected by the lead (aftermath.ts: one use takes one token); the audit tests pass. Corrected (scenario-fix-3): a majority of the Glyphic Stones alone, and not of the Cairns or the Monolith of a Secondary Objective (14228).",
+  "auditedBy": "consistency-e1",
   "auditedHash": "53a031141981aad0"
  },
  {

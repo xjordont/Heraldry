@@ -30,7 +30,8 @@ board.destroy();
 | `setOverlay(name, data or null)`, `clearOverlays(...names)` | See below. |
 | `fit()`, `center(at, px?)`, `frame(cells, { min, max })`, `zoom(factor, x?, y?)` | Camera. `px` is CSS pixels a square. |
 | `follow(on)` | The player takes the camera by touching the map, and events then leave it alone. `follow(true)` gives it back. |
-| `setInsets({ top, right, bottom, left })` | What the interface covers, in CSS pixels. The camera keeps the acting combatant and its targets out of there. |
+| `setInsets({ top, right, bottom, left })` | What the interface covers, in CSS pixels. The camera keeps the acting combatant and its targets out of there. The picture itself stays where it is on the screen, unless the whole board shows, which is fitted again. |
+| `firm(on)` | Something is chosen: a view of the whole board stays where it is as well. |
 | `hitTest(x, y, touch?)`, `toScreen(at)` | From CSS pixels to square, piece, and object, and back. |
 | `camera`, `stats()`, `setOptions(o)`, `resize()`, `destroy()` | |
 

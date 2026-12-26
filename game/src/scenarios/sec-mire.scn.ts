@@ -228,6 +228,8 @@ const FNS: ScenarioFile['fns'] = {
   onIt: (c: ECtx, name: string, a: Uid) => (onIt(c.s, c.s.units[a], name) ? 1 : 0),
   /** The party that dealt the blow, or -1. */
   blow: (c: ECtx) => { const u = c.by >= 0 ? c.s.units[c.by] : undefined; return u && u.side !== 2 ? u.side : -1; },
+  /** Is somebody left who guards it? */
+  mireWatched: (c: ECtx, id: string) => (guards(c.s, id).length ? 1 : 0),
   inSec: (c: ECtx, id: string, a: Uid) => (inSec(c.s, c.s.units[a], id) ? 1 : 0),
   sickAlly: (c: ECtx, a: Uid) => (c.s.units.some((x) => x.kind === 'hero' && x.id !== a && x.side === c.s.units[a].side && x.at === 'in' && sick(c.s, x)) ? 1 : 0),
   knew: (c: ECtx, side: number) => (((facts(c.s).hagKnew ?? []) as number[]).includes(side) ? 1 : 0),
@@ -325,7 +327,7 @@ const specs: Record<string, RuleSpec> = {
 
   [MAZE]: {
     name: 'Grasping Mangrove Thicket Maze',
-    on: [{ at: 'battleStart', once: 'adventure', do: [{ op: 'zone', at: 'map', where: "fn('here', 'maze', $sq)", name: 'Mangrove Maze', until: 'adventure', terrain: { tags: ['difficult'] }, rule: { name: 'Mangrove Maze', on: [
+    on: [{ at: 'battleStart', once: 'adventure', do: [{ op: 'zone', at: 'map', where: "fn('here', 'maze', $sq)", name: 'Mangrove Maze', until: 'adventure', terrain: { tags: ['difficult'] }, rule: { name: 'Mangrove Maze', mods: [{ q: 'barred', type: 'hazard' }], on: [
       { at: 'moveStep', who: 'any', if: "e('kind') != 'fly'", do: [custom('mazeStep'), { op: 'if', if: "self.x('mazeDue')", then: MAZED }] },
       { at: 'enters', who: 'any', inside: true, if: "e('kind') == 'forced'", do: [custom('mazePast')] },
     ] } }] },
@@ -464,7 +466,7 @@ const specs: Record<string, RuleSpec> = {
     name: 'Territorial Lizardfolk Warrior',
     on: [
       { at: 'battleStart', once: 'adventure', do: [{ op: 'zone', at: 'map', where: "fn('here', 'lily', $sq)", name: 'Lily Pad Patch', until: 'adventure', rule: { name: 'Lily Pad Patch', on: [
-        ...(['enters', 'moveEnd', 'fell'] as const).map((at) => ({ at, who: 'any' as const, if: `!it.inGroup('${LILY}') && treads(self, '${at}')`, do: pounce(LILY) })),
+        ...(['enters', 'moveEnd', 'fell'] as const).map((at) => ({ at, who: 'any' as const, if: `!it.inGroup('${LILY}') && fn('mireWatched', '${LILY}') && treads(self, '${at}')`, do: pounce(LILY) })),
       ] } }] },
       { at: 'zeroAfter', who: 'any', if: `it.inGroup('${LILY}')`, do: [mark('lilyFree')] },
       // What a dead Hero carried is lost (15169), before the Coins of the parties are counted.
@@ -509,7 +511,7 @@ const specs: Record<string, RuleSpec> = {
     on: [
       { at: 'battleStart', once: 'adventure', do: [custom('submerge', { id: HOARD }), custom('guard', { id: HOARD }),
         { op: 'each', of: '$guard', do: [{ op: 'cond', to: 'tgt', c: 'hidden', until: 'adventure' }, { op: 'grant', to: 'tgt', until: 'adventure', rule: F('lurker') }] },
-        { op: 'zone', at: 'map', where: "fn('here', 'hoard', $sq)", name: 'Deep Water of the Hoard', until: 'adventure', rule: { name: 'Deep Water of the Hoard', on: (['enters', 'moveEnd', 'fell'] as const).map((at) => ({ at, who: 'any' as const, if: `self.hero && treads(self, '${at}')`, do: pounce(HOARD) })) } }] },
+        { op: 'zone', at: 'map', where: "fn('here', 'hoard', $sq)", name: 'Deep Water of the Hoard', until: 'adventure', rule: { name: 'Deep Water of the Hoard', on: (['enters', 'moveEnd', 'fell'] as const).map((at) => ({ at, who: 'any' as const, if: `self.hero && fn('mireWatched', '${HOARD}') && treads(self, '${at}')`, do: pounce(HOARD) })) } }] },
       { at: 'actEnd', who: 'any', if: 'self.hero', do: [custom('lingerAt', { key: 'nest' }), { op: 'if', if: "self.x('linger') >= 2", then: pounce(HOARD) }] },
     ],
     acts: [{ id: 'search', name: 'Search the Nest', cost: { ap: 1 }, interact: true, harmful: false, if: 'self.hero && self.contests', do: [{ op: 'check', who: 'self', ab: 'INT', pass: [claim(HOARD, coins(4), { op: 'item', to: 'self', e: 'wpn.*' }), gone] }] }],

@@ -94,6 +94,7 @@ export default {
       ends: (j) => (secured(j) && j.anyFled() ? 'Every Crystal Cluster has been secured, and all surviving Heroes of a party have escaped.' : null),
       total: (j, side) => j.worth(side, 'objective'),
       // 12990: the most total Coins from all sources.
+      met: (j, side) => j.worth(side, 'objective') > 0,
       tie: (j, side) => j.worth(side),
       progress: (j) => [
         { label: 'Crystal Nodes harvested', n: nodes(j) - standing(j).length, of: nodes(j) },

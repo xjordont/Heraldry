@@ -108,6 +108,7 @@ export default {
       // 14013, and 12015 where nobody has escaped.
       total: (j, side) => j.escapedWith(side),
       // 14015.
+      met: () => true,
       tie: (j, side) => byParty(j, side),
       progress: (j) => [
         ...(j.pve ? [{ label: 'Sarcophagus loot brought out', n: brought(j), of: half(j) }, { label: 'Heroes extracted', n: j.out(0).length, of: j.need }] : []),

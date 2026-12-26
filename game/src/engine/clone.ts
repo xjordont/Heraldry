@@ -67,8 +67,8 @@ function cloneSrc(s: Src): Src {
 
 const cloneFrame = (f: Frame): Frame => ({ op: f.op, step: f.step, v: copyData(f.v) });
 const cloneObj = (o: Obj): Obj => (o.x || o.secret || o.known ? { ...o, x: copyData(o.x), secret: copyData(o.secret), known: o.known?.slice() } : { ...o });
-/** Zone cells are replaced, never edited in place. */
-const cloneZone = (z: Zone): Zone => ({ ...z });
+/** Zone cells are replaced, never edited in place. What a zone remembers in `v` may change, such as the die of a Critical Cast that it has given (8.2). */
+const cloneZone = (z: Zone): Zone => (z.v ? { ...z, v: copyData(z.v) } : { ...z });
 
 export function cloneState(s: State): State {
   const c = { ...s };

@@ -318,18 +318,22 @@
  },
  {
    "id": "scn.mire-4.corrupted-muck",
-   "status": "implemented",
+   "status": "audited",
    "tests": [
-    "scn.mire-4.corrupted-muck (14529): a Hero who ends an activation in it makes a STR Check, and a failure is Poisoned [d4]",
-    "scn.mire-4.corrupted-muck (14529): walking into it makes the Check, once while inside, and a Monster makes none",
-    "tests/scenario/audit-scn-mire-2.test.ts#scn.mire-4.corrupted-muck",
-    "tests/scenario/audit-scn-mire-2.test.ts#scn.mire-4.corrupted-muck (14529): a pass leaves them well, a step from Muck to Muck is no entering, and walking out before the end asks nothing more",
-    "tests/scenario/audit-scn-mire-2.test.ts#scn.mire-4.corrupted-muck (14529, 1325): a flier who takes off from the Muck and lands on dry ground makes no Check",
-    "tests/scenario/consistency-b3.test.ts#b3 scn.mire-4.corrupted-muck",
-    "tests/scenario/audit-consistency-c3.test.ts#c3 scn.mire-4.corrupted-muck", "tests/scenario/audit-consistency-c4.test.ts#c4 scn.mire-4.corrupted-muck"
+     "scn.mire-4.corrupted-muck (14529): a Hero who ends an activation in it makes a STR Check, and a failure is Poisoned [d4]",
+     "scn.mire-4.corrupted-muck (14529): walking into it makes the Check, once while inside, and a Monster makes none",
+     "tests/scenario/audit-scn-mire-2.test.ts#scn.mire-4.corrupted-muck",
+     "tests/scenario/audit-scn-mire-2.test.ts#scn.mire-4.corrupted-muck (14529): a pass leaves them well, a step from Muck to Muck is no entering, and walking out before the end asks nothing more",
+     "tests/scenario/audit-scn-mire-2.test.ts#scn.mire-4.corrupted-muck (14529, 1325): a flier who takes off from the Muck and lands on dry ground makes no Check",
+     "tests/scenario/consistency-b3.test.ts#b3 scn.mire-4.corrupted-muck",
+     "tests/scenario/audit-consistency-c3.test.ts#c3 scn.mire-4.corrupted-muck",
+     "tests/scenario/audit-consistency-c4.test.ts#c4 scn.mire-4.corrupted-muck",
+     "tests/scenario/audit-consistency-e1.test.ts#e1 scn.mire-4.corrupted-muck"
    ],
    "implementedBy": "scn-mire-2 author",
-   "note": "Corrected by the closer: who hovers above the Muck made the Check when a flight or an activation ended there (1325). Now only whoever is down in it does, and a straight fall into it is entering. Corrected (consistency-b3): a failed Jump over the muck leaves the Hero before it (1405): the same fault as in the Tar Pit. Corrected (consistency-b4): whoever is pushed through the air above it onto ground as high as they are has not entered it, and each square where their feet touch the ground of it counts (836, 1325, R-327). Audited by consistency-c4, minor, engine: whoever hovers above the area and is pushed onto a ledge that is part of it stands on its ground, and nothing happens, because crosses() in flow.ts asks only whether their square lay in the area before (836, R-327). Everything else in the text was checked and is right."
+   "note": "Corrected by the closer: who hovers above the Muck made the Check when a flight or an activation ended there (1325). Now only whoever is down in it does, and a straight fall into it is entering. Corrected (consistency-b3): a failed Jump over the muck leaves the Hero before it (1405): the same fault as in the Tar Pit. Corrected (consistency-b4): whoever is pushed through the air above it onto ground as high as they are has not entered it, and each square where their feet touch the ground of it counts (836, 1325, R-327). Found by consistency-c4, minor, engine: whoever hovers above the area and is pushed onto a ledge that is part of it stands on its ground, and nothing happens, because crosses() in flow.ts asks only whether their square lay in the area before (836, R-327). Everything else in the text was checked and is right. Corrected (consistency-d1): whoever comes out of the air above the area onto its ground, by a Push, a teleport, or a step, enters it there (836, 1355, R-327).",
+   "auditedBy": "consistency-e1",
+   "auditedHash": "e1bf31c3d44236db"
  },
  {
   "id": "scn.mire-4.destroying-the-heartwood",

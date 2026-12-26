@@ -36,6 +36,8 @@ export interface Look {
   over?: boolean;
   /** Nothing stands or lies at the left, or at the right, so that a name may reach out there. */
   left?: boolean; right?: boolean;
+  /** Two squares are free there (1 at the left, 2 at the right, 3 on both sides), so that it may reach out twice as far. */
+  far?: number;
   /** The squares on both sides of the lower edge are free, so that a band with two conditions has room. */
   broad?: boolean;
   /** What kind of Monster it is, for a large piece without a picture. */
@@ -85,10 +87,11 @@ export function shortsOf(units: readonly Unit[]): Map<Uid, string> {
   for (const [id, n] of l) { let k = 4; while (k < 6 && l.some(([o, m]) => o !== id && m.slice(0, k) === n.slice(0, k))) k++; if (!l.some(([o, m]) => o !== id && m.slice(0, k) === n.slice(0, k))) out.set(id, n.length < 6 ? n : n.slice(0, k)); }
   return out;
 }
-/** What a Monster may be called on the map where there is room: its name, then the last word of it when no other kind ends in the same word. */
+/** What a Monster may be called on the map where there is room: its name, then its last word after the first letter, whole or cut short, when no other kind is cut to the same. Never the last word alone: a Dire Wolf is no Wolf, and a Bandit Captain is not just any Captain. */
 export function tagsOf(units: readonly Unit[]): Map<Uid, string[]> {
-  const l = units.filter((u) => u.side === 2).map((u) => ({ u, kind: u.name.replace(/\s+\d+$/, ''), n: /\s(\d+)$/.exec(u.name)?.[1] ?? '' })), last = (k: string): string => k.split(' ').at(-1)!, kinds = [...new Set(l.map((x) => x.kind))];
-  return new Map(l.map(({ u, kind, n }) => [u.id, [...new Set([kind, ...(kinds.some((k) => k !== kind && last(k) === last(kind)) ? [] : [last(kind)])])].map((x) => (n ? `${x} ${n}` : x))]));
+  const l = units.filter((u) => u.side === 2).map((u) => ({ u, kind: u.name.replace(/\s+\d+$/, ''), n: /\s(\d+)$/.exec(u.name)?.[1] ?? '' })), kinds = [...new Set(l.map((x) => x.kind))];
+  const cuts = [(k: string): string => (k.includes(' ') ? `${k[0]}. ${k.split(' ').at(-1)!}` : k), (k: string): string => { const e = k.split(' ').at(-1)!; return k.includes(' ') && e.length > 5 ? `${k[0]}. ${e.slice(0, 4)}.` : k; }];
+  return new Map(l.map(({ u, kind, n }) => [u.id, [...new Set([kind, ...cuts.filter((f) => !kinds.some((k) => k !== kind && f(k) === f(kind))).map((f) => f(kind))])].map((x) => (n ? `${x} ${n}` : x))]));
 }
 export function defaultPicture(u: Unit): string | undefined {
   if (u.kind === 'monster' || u.kind === 'summon' || u.kind === 'companion' || u.kind === 'hireling' || u.kind === 'npc') return u.key.replace(/^hero:/, '');
@@ -105,7 +108,7 @@ export function lookOf(u: Unit, s: Pick<State, 'groups'> & { objs?: readonly Obj
   };
 }
 /** What a sprite depends on. HP counts in thirty-seconds, so that a wound does not make a new picture for each point. */
-export const lookKey = (l: Look): string => [l.form, l.size, l.label, l.name, l.pic, l.size > 1 ? l.kind ?? '' : '', Math.ceil(l.hp * 32), Math.ceil(l.thp * 8), +l.acted, +l.resting, +l.acting, l.worst, l.second, l.more, l.short ?? '', +l.prone, +l.ko, +l.hidden, l.z, l.carry, +!!l.tight, +!!l.over, +!!l.left, +!!l.right, +!!l.broad, l.tags?.[0] ?? ''].join('|');
+export const lookKey = (l: Look): string => [l.form, l.size, l.label, l.name, l.pic, l.size > 1 ? l.kind ?? '' : '', Math.ceil(l.hp * 32), Math.ceil(l.thp * 8), +l.acted, +l.resting, +l.acting, l.worst, l.second, l.more, l.short ?? '', +l.prone, +l.ko, +l.hidden, l.z, l.carry, +!!l.tight, +!!l.over, +!!l.left, +!!l.right, l.far ?? 0, +!!l.broad, l.tags?.[0] ?? ''].join('|');
 
 /* --------------------------------------------------------------- shapes */
 
@@ -154,7 +157,9 @@ export function drawPiece(g: G2, l: Look, p: number, d: number, art: Portraits):
   g.save();
   if (l.hidden) g.globalAlpha = 0.55;
   // Someone who is down lies flat: the piece is squashed onto its square, and the picture lies on its side.
-  if (down) { g.translate(0, tiny ? r * 0.2 : -r * 0.04); g.scale(1.05, 0.7); }
+  // With somebody right below, the word and the bar cover its lower half: it then lies a little higher, and less flat, and the face moves into what stays free.
+  const cramped = !tiny && !!l.tight && p < 52 * d && (down || !!l.worst), flat = down ? (cramped ? 0.8 : 0.7) : 1;
+  if (down) { g.translate(0, tiny ? r * 0.2 : cramped ? -r * 0.32 : -r * 0.04); g.scale(1.05, flat); }
   const solid = tiny && l.form === 'yours'; let room = r, drawn = false;
   if (solid) { ring(g, r); g.fillStyle = INK; g.fill(); } else room = frame(g, l.form, r, d, l.form === 'monster' && l.resting);
   if (!tiny && l.pic) {
@@ -162,15 +167,15 @@ export function drawPiece(g: G2, l: Look, p: number, d: number, art: Portraits):
     if (img) {
       drawn = true; g.save(); if (l.form === 'monster') trace(g, hexagon(room / 0.866 - 0.5)); else ring(g, room - 0.5); g.clip();
       // The ring lies flat, and the face in it stays upright, so that it can still be known.
-      if (down) g.scale(1, 1 / 0.7);
-      const s = l.form === 'monster' ? side * 1.1 : side; g.globalAlpha *= l.ko ? 0.5 : l.resting ? 0.66 : l.acted ? 0.56 : 1; g.imageSmoothingQuality = 'high'; g.drawImage(img, -s / 2, -s / 2, s, s); g.restore();
+      if (down) g.scale(1, 1 / flat);
+      const lift = cramped ? r * (!l.ko && (l.hp < 1 || l.thp > 0) ? 0.22 : 0.1) : 0, s = (l.form === 'monster' ? side * 1.1 : side) * (lift ? 0.88 : 1); g.globalAlpha *= l.ko ? 0.5 : l.resting ? 0.66 : l.acted ? 0.56 : 1; g.imageSmoothingQuality = 'high'; g.drawImage(img, -s / 2, -s / 2 - lift, s, s); g.restore();
     }
   }
   if (!drawn && room > 0) {
     // A shape with its letter or number, as in the book's diagrams.
     // Without room for the number, the letters still say what kind of Monster it is, as in the list of packs.
     const t = tiny && p < 11 * d ? '' : tiny && p < 18 * d && l.label.length > 2 ? l.label.replace(/\d+$/, '') : l.label, long = t.length > 1, size = tiny ? room * (t.length > 2 ? 0.9 : long ? 1.08 : 1.42) : room * (long ? 0.92 : 1.25);
-    g.save(); if (down) g.scale(1, 1.25); g.font = tiny ? `700 ${size.toFixed(1)}px ${LABEL}` : `600 ${size.toFixed(1)}px ${/\d/.test(t) ? LABEL : NAME}`;
+    g.save(); if (down) g.scale(1, tiny ? 1 / flat : 1.25); g.font = tiny ? `700 ${size.toFixed(1)}px ${LABEL}` : `600 ${size.toFixed(1)}px ${/\d/.test(t) ? LABEL : NAME}`;
     if (solid && l.acted && !l.ko && p < 24) { g.beginPath(); g.moveTo(-r * 0.45, 0); g.lineTo(-r * 0.1, r * 0.36); g.lineTo(r * 0.5, -r * 0.36); g.lineWidth = Math.max(1.3 * d, r * 0.24); g.strokeStyle = PAPER; g.stroke(); g.restore(); g.restore(); return; }
     if (solid && l.acted && !l.ko) g.globalAlpha *= 0.6;
     g.fillStyle = solid ? PAPER : l.acted || (l.resting && !tiny) ? SOFT : INK; g.textBaseline = 'middle'; g.fillText(t, 0, size * 0.045); g.restore();
@@ -191,30 +196,32 @@ export function drawBadges(g: G2, l: Look, p: number, d: number, pictured: boole
   };
   if (tiny) {
     if (p < 24) return;
-    const roomy = p >= 24 * d, ail = l.ko ? 'KO' : l.worst ? BRIEF[l.worst] ?? l.worst : l.prone ? 'Prone' : '', two = !l.ko && !!l.second && !!l.broad;
-    foot(ail && roomy ? [two ? `${ail}, ${l.more > 1 ? `+${l.more}` : BRIEF[l.second] ?? l.second}` : ail] : [], 8.5 * d, r, 7 * d, p * 0.7, Math.max(1.6 * d, p * 0.1));
+    // A piece from 18 pixels on still has room for the word, as long as nobody stands below it.
+    const roomy = p >= 24 * d || (p >= 18 * d && !l.tight), ail = l.ko ? 'KO' : l.worst ? BRIEF[l.worst] ?? l.worst : l.prone ? 'Prone' : '', two = !l.ko && !!l.second && !!l.broad;
+    foot(ail && roomy ? [two ? `${ail}, ${l.more > 1 ? `+${l.more}` : BRIEF[l.second] ?? l.second}` : ail] : [], 8.5 * d, r, 7 * d, p * 0.8, Math.max(2.6 * d, p * 0.12));
     if (l.acted && !l.ko && l.form !== 'monster') tick(g, r * 0.82, -r * 0.74, Math.max(4 * d, p * 0.15), d);
     if (l.resting) sign(g, 'z', r * 0.8, -r * 0.66, Math.max(6.5 * d, p * 0.36), d);
     // The word itself, as far as there is room for it. A piece that is smaller still has only the sign, and so has a second condition with somebody right below.
     if (l.worst && !l.ko && (!roomy || (l.second && !two))) tag(g, roomy ? `+${l.more}` : '!', -r * 0.8, -r * 0.74, Math.max(7.5 * d, p * 0.32), d, true);
-    if (l.carry) goods(g, l.carry, -r * 0.8, r * 0.1, Math.max(12 * d, p * 0.46), d);
-    if (l.z && roomy) height(g, l.z, p / 2, r * 0.24, 8.5 * d, d);
+    if (l.carry) goods(g, l.carry, -r * 1.12, l.worst && !l.ko && (!roomy || (l.second && !two)) ? r * 0.3 : -r * 0.72, Math.max(10 * d, p * 0.4), d);
+    if (l.z && p >= 24 * d) height(g, l.z, p / 2, r * 0.24, 8.5 * d, d);
     return;
   }
   // Tag at the top left, state at the top right, HP and the conditions below, height on the right.
   const big = p >= 46 * d, say = (w: string): string => (big && p >= 52 * d ? w : BRIEF[w] ?? w), roomy = p >= 72 * d;
-  // A small piece has room for one band. Both conditions stand in it where the squares beside it are free, and otherwise their number.
-  const next = l.more === 1 && l.second && l.broad ? `, ${say(l.second)}` : l.more > 0 ? ` +${l.more}` : '';
-  const rows = l.worst && !l.ko && p < 52 * d ? [`${say(l.worst)}${next}`] : l.ko ? [p > 90 * d ? 'Knocked Out' : 'KO'] : l.worst ? [say(l.worst), ...(l.more === 1 && l.second ? [say(l.second)] : l.more > 1 ? (roomy ? [say(l.second), ...(l.more > 2 ? [`+${l.more - 1} more`] : [])] : [`+${l.more} more`]) : [])] : l.prone ? ['Prone'] : [];
+  // A small piece has room for one band. Both conditions stand in it where the squares beside it are free, or in two bands where nobody stands below, and otherwise their number.
+  const more = l.second ? `${say(l.second)}${l.more > 1 ? ` +${l.more - 1}` : ''}` : '', slim = !more ? [say(l.worst)] : l.more === 1 && l.broad ? [`${say(l.worst)}, ${more}`] : !l.tight ? [say(l.worst), more] : [`${say(l.worst)} +${l.more}`];
+  const rows = l.worst && !l.ko && p < 52 * d ? slim : l.ko ? [p > 90 * d ? 'Knocked Out' : 'KO'] : l.worst ? [say(l.worst), ...(l.more === 1 && l.second ? [say(l.second)] : l.more > 1 ? (roomy ? [say(l.second), ...(l.more > 2 ? [`+${l.more - 1} more`] : [])] : [more]) : [])] : l.prone ? ['Prone'] : [];
   // The face is what the piece is known by: the name stands a little over the edge, and what is carried and the height keep to the lower corners.
-  const free = !rows.length && !hurt, top = -p / 2 + (l.size > 1 ? 4.4 : 1.6) * d, full = l.form !== 'monster' && p >= 56 * d * l.size, called = 9.4 * d, room = p + ((l.left ? 1 : 0) + (l.right ? 1 : 0)) * aside;
-  // The whole name wherever it has room, also over a free square beside the piece. Next to others it is cut short.
-  const fits = (t: string): boolean => { g.font = `700 ${called.toFixed(1)}px ${LABEL}`; return g.measureText(t).width + called * (l.form === 'monster' ? 1.7 : 0.5) + 2 * d <= room; };
+  const cramped = !!l.tight && p < 52 * d && rows.length > 0, free = !rows.length && !hurt, top = -p / 2 + (l.size > 1 ? 4.4 : cramped && !l.over ? -4 : 1.6) * d, full = l.form !== 'monster' && p >= 56 * d * l.size, far = l.far ?? 0, outL = l.left ? aside * (far & 1 ? 2 : 1) : 0, outR = l.right ? aside * (far & 2 ? 2 : 1) : 0, room = p + outL + outR;
+  // The whole name wherever it has room, also over a free square beside the piece, and in slightly smaller letters before it is cut. Next to others it is cut short.
+  let called = 9.4 * d;
+  const fits = (t: string): boolean => [9.4 * d, 8.6 * d].some((n) => { g.font = `700 ${n.toFixed(1)}px ${LABEL}`; const ok = g.measureText(t).width + n * (l.form === 'monster' ? 1.7 : 0.5) + 2 * d <= room; if (ok) called = n; return ok; });
   const mark = l.form === 'monster' ? (l.tags ?? []).find(fits) ?? l.label : full || fits(l.name) ? l.name : l.short || l.label, wide = mark.length > 3;
   let edge = NaN;
   if (pictured) {
     const foe = l.form === 'monster', put = (t: string, x: number, y: number, size: number): void => (foe ? plate(g, t, x, y, size, d) : tag(g, t, x, y, size, d, l.form === 'yours'));
-    if (wide && !full) { const size = called; g.font = `700 ${size.toFixed(1)}px ${LABEL}`; const half = (g.measureText(mark).width + size * (foe ? 1.5 : 0.5)) / 2, low = -p / 2 - (l.left ? aside : 0) + half - d, high = p / 2 + (l.right ? aside : 0) - half + d; put(mark, half * 2 <= p + 2 * d ? -p / 2 + half - d : Math.max(low, Math.min(high, 0)), l.over ? -p / 2 + size * 0.6 + 1.6 * d : top, size); }
+    if (wide && !full) { const size = called; g.font = `700 ${size.toFixed(1)}px ${LABEL}`; const half = (g.measureText(mark).width + size * (foe ? 1.5 : 0.5)) / 2, low = -p / 2 - outL + half - d, high = p / 2 + outR - half + d; put(mark, half * 2 <= p + 2 * d ? -p / 2 + half - d : Math.max(low, Math.min(high, 0)), l.over ? -p / 2 + size * 0.6 + 1.6 * d : top, size); }
     else { const size = wide ? 12 * d : big ? text : 10 * d; g.font = `700 ${size.toFixed(1)}px ${LABEL}`;
       // It reaches no further left than the piece itself, so that the edge of the view cuts neither.
       const half = foe ? Math.max(size * 0.8, g.measureText(mark).width + size * 0.2) / 2 + size * 0.372 + 1.5 * d : Math.max(size * 1.05, g.measureText(mark).width + size * 0.5) / 2 + 1.6 * d, x = wide ? 0 : Math.max(-r * 0.8, -p / 2 + half); put(mark, x, wide ? -p / 2 + (l.over ? size * 0.6 : 0) + d : l.over && !big ? -p / 2 + size * 0.6 + 1.6 * d : big ? -r * 0.8 : top, size); if (!wide) edge = x + Math.max(size * 1.05, g.measureText(mark).width + size * (foe ? 0.9 : 0.5)) / 2; }
@@ -222,10 +229,10 @@ export function drawBadges(g: G2, l: Look, p: number, d: number, pictured: boole
   if (l.resting) { const room = !wide && (p >= 88 * d || (l.size > 1 && big)); const size = big ? text : 9 * d;
     // The z joins on to the label: what the two would leave of the border between them looks like a sign of its own.
     tag(g, room ? 'Resting' : 'z', room ? r * 0.6 : Number.isNaN(edge) ? r * 0.8 : edge + size * 0.55, Number.isNaN(edge) && !room ? r * (l.over ? 0.14 : -0.16) : big ? -r * 0.8 : l.over ? -p / 2 + size * 0.6 + 1.6 * d : top, size, d, false); }
-  else if (l.acted && !l.ko) tick(g, r * 0.76, wide && !full ? r * (l.over ? 0.14 : -0.16) : -r * 0.74, Math.max(4.8 * d, r * 0.21), d);
+  else if (l.acted && !l.ko) { const q = Math.max(4.8 * d, r * 0.21); tick(g, Number.isNaN(edge) ? r * (cramped ? 0.98 : 0.76) : Math.min(Math.max(r * 0.76, edge + q + 1.6 * d), p / 2 + q), wide && !full ? r * (l.over ? 0.14 : -0.16) : -r * 0.74, q, d); }
   if (l.z) height(g, l.z, p / 2 + (l.size > 1 || big ? 0 : 1.5 * d), r * (free ? 0.74 : hurt && !rows.length ? 0.44 : l.acted && wide && !full ? (l.over ? 0.72 : 0.42) : 0.2), big ? text : 9 * d, d);
   if (!pictured && l.size > 1 && l.kind) { const w = l.kind.split(' '), cut = Math.ceil(w.length / 2), lines = w.length > 1 && l.kind.length > 10 ? [w.slice(0, cut).join(' '), w.slice(cut).join(' ')] : [l.kind]; lines.forEach((t, i) => (l.form === 'monster' ? plate(g, t, 0, -p / 2 + 5 * d + i * 13 * d, 10 * d, d) : tag(g, t, 0, -p / 2 + 5 * d + i * 11.5 * d, 10 * d, d, l.form === 'yours'))); }
-  foot(rows, text, r * 0.92, 7 * d, p * 0.8, Math.max(3.4 * d, p * 0.095));
+  foot(rows, text, r * 0.92, rows.length > 1 && l.size === 1 ? p * 0.5 : 7 * d, p * 0.84, Math.max((cramped ? 3.8 : 4.6) * d, p * 0.095));
   if (l.carry) goods(g, l.carry, -r * (l.size > 1 || big ? 0.84 : 0.96), r * (free ? 0.62 : 0.12), Math.max(13 * d, Math.min(p * 0.36, 26 * d)), d);
 }
 /** What a piece carries: the thing itself, as it lies on the ground, small and in a ring. */
@@ -249,8 +256,8 @@ function bar(g: G2, x: number, y: number, w: number, h: number, l: Look, d: numb
   const v = l.hp > 0 ? Math.max(e, Math.round(W * Math.min(1, Math.ceil(l.hp * 32) / 32))) : 0; g.fillStyle = INK; g.fillRect(X, Y, v, H);
   // A notch at the half: the empty part of a short bar is else read as the full one.
   if (W >= 14 * d) { const m = X + Math.round(W / 2); g.fillStyle = v > W / 2 ? PAPER : INK; g.fillRect(m, Y, e, H); g.fillStyle = INK; g.fillRect(m, Y - 2 * e, e, e); g.fillRect(m, Y + H + e, e, e); }
-  // Shorter ones at the quarters, where there is room to tell them apart.
-  if (W >= 20 * d) for (const f of [0.25, 0.75]) { const m = X + Math.round(W * f); g.fillStyle = v > W * f ? PAPER : INK; g.fillRect(m, Y + (H >> 1), e, H - (H >> 1)); }
+  // Shorter ones at the quarters, on a bar long enough to tell them apart: on a small one they hide where the black ends.
+  if (W >= 60 * d) for (const f of [0.25, 0.75]) { const m = X + Math.round(W * f); g.fillStyle = v > W * f ? PAPER : INK; g.fillRect(m, Y + (H >> 1), e, H - (H >> 1)); }
   // Temporary HP: a hollow piece after the end of the bar.
   if (l.thp > 0) { const t = Math.max(4 * e, Math.round(W * Math.min(0.5, l.thp))), T = Math.max(H, 2 * e); g.fillStyle = PAPER; g.fillRect(X + W + e, Y - 2 * e, t + 3 * e, T + 4 * e); g.fillStyle = INK; g.fillRect(X + W + e, Y - e, t + e, T + 2 * e); g.fillStyle = PAPER; g.fillRect(X + W + e, Y, t, T); }
 }

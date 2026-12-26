@@ -75,7 +75,8 @@ const animate: Op[] = [
 /* ---------------------------------------------------------- the Cinder Lord */
 
 const lord = (s: State): Unit | undefined => s.units.find((u) => u.kind === 'monster' && u.key === LORD);
-const stones = (s: State): Obj[] => s.objs.filter((o) => o.kind === 'stone');
+/** The Glyphic Stones alone: a Cairn or a Monolith of a Secondary Objective is a stone too, but none that was "placed after scaling" (14177). */
+const stones = (s: State): Obj[] => s.objs.filter((o) => o.kind === 'stone' && !o.x?.sec);
 const roleOf = (s: State, side: number): string => String((s.scen.roles as string[] | undefined)?.[side] ?? '');
 /** The party that frees: solo and cooperative play has the Liberators alone. */
 const liberators = (s: State): Side => (roleOf(s, 1) === 'Liberators' ? 1 : 0);
@@ -85,12 +86,12 @@ const liberators = (s: State): Side => (roleOf(s, 1) === 'Liberators' ? 1 : 0);
 const boonTo = (j: J): Side | -1 => (j.n('boon') ? ((j.n('boon') - 1) as Side) : -1);
 /** 14234: at the end of Round 4 or later, every intact Stone is Reinforced, and a majority of those placed stand. */
 const held = (j: J): boolean => {
-  const all = j.objs('stone'), up = all.filter((o) => !o.gone);
+  const all = stones(j.s), up = all.filter((o) => !o.gone);
   return j.roundOver && j.round >= 4 && up.length * 2 > all.length && up.every((o) => o.x?.reinforced);
 };
 const jailers = (j: J): Side | -1 => (j.pve ? -1 : (j.of('Jailers')[0] ?? -1));
-const shattered = (j: J): number => j.objs('stone').filter((o) => o.gone).length;
-const need = (j: J): number => Math.floor(j.objs('stone').length / 2) + 1;
+const shattered = (j: J): number => stones(j.s).filter((o) => o.gone).length;
+const need = (j: J): number => Math.floor(stones(j.s).length / 2) + 1;
 
 const chestUse = (j: J): Goal[] => j.objs('chest').filter((o) => !o.gone).map((o) => ({ k: 'use' as const, obj: o.id, worth: j.coin / 2 }));
 
@@ -324,13 +325,13 @@ export default {
       tie: (j, side) => j.worth(side, 'cv'),
       progress: (j) => [
         { label: 'Glyphic Stones shattered', n: shattered(j), of: need(j) },
-        { label: 'Glyphic Stones Reinforced', n: j.objs('stone').filter((o) => !o.gone && o.x?.reinforced).length, of: j.objs('stone').filter((o) => !o.gone).length },
+        { label: 'Glyphic Stones Reinforced', n: stones(j.s).filter((o) => !o.gone && o.x?.reinforced).length, of: stones(j.s).filter((o) => !o.gone).length },
         { label: "Cinder Lord's Boon", n: j.n('boon') ? 1 : 0, of: 1 },
         ...j.sides().map((side) => ({ label: 'Coin Value', n: j.worth(side), side })),
       ],
     },
     goals: (j, side): Goal[] => {
-      const up = j.objs('stone').filter((o) => !o.gone), worth = 3 * j.coin;
+      const up = stones(j.s).filter((o) => !o.gone), worth = 3 * j.coin;
       const mine = j.role(side) === 'Jailers'
         ? up.filter((o) => !o.x?.reinforced || j.s.units[o.body![0]].hp < j.s.units[o.body![0]].hpMax).map((o) => ({ k: 'use' as const, obj: o.id, worth }))
         : boonTo(j) === side ? j.heroes(side).filter((h) => h.at === 'in' && j.pve).map((h) => ({ k: 'exit' as const, who: h.id, worth: 8 * j.coin }))

@@ -32,8 +32,8 @@ export class Camera implements Spot {
   /** Middle of the part of the view that nothing covers, in CSS pixels. */
   get mid(): Pt { const i = this.inset; return [(i.left + this.vw - i.right) / 2, (i.top + this.vh - i.bottom) / 2]; }
   get #room(): Pt { const i = this.inset; return [Math.max(40, this.vw - i.left - i.right), Math.max(40, this.vh - i.top - i.bottom)]; }
-  /** The zoom that shows the whole board. */
-  get fitPx(): number { const [w, h] = this.#room; return Math.min(w / (this.w + 2 * MARGIN), h / (this.h + 2 * MARGIN), ZOOM_MAX); }
+  /** The zoom that shows the whole board. While a tall sheet leaves next to no room for it, it does not shrink to a speck. */
+  get fitPx(): number { const [w, h] = this.#room; return Math.max(6, Math.min(w / (this.w + 2 * MARGIN), h / (this.h + 2 * MARGIN), ZOOM_MAX)); }
   get minPx(): number { return Math.min(this.fitPx, 14); }
   /** The nearest zoom at which a square is a whole number of device pixels. */
   snap(px: number): number { const k = Math.max(1, px * this.d); return Math.max(1, px <= this.fitPx * 1.001 ? Math.floor(k + 1e-6) : Math.round(k)) / this.d; }

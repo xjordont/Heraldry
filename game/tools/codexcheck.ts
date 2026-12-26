@@ -29,14 +29,19 @@ page.on('pageerror', (e) => errors.push(String(e)));
 page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
 await page.goto(`${file}#/codex/${first.id}`);
 await page.waitForSelector('.codex-text article');
-let text = '', pages = 0; const seen = { tables: 0, rows: 0, cells: 0, wide: 0 };
+/** A long page comes part by part. */
+const whole = (): boolean => !document.querySelector('.codex-text article[aria-busy]');
+let text = '', pages = 0; const seen = { tables: 0, rows: 0, cells: 0, wide: 0 }, marks: string[] = [];
 for (; pages < 5000;) {
+  await page.waitForFunction(whole);
   const p = await page.evaluate(() => { const a = document.querySelector('.codex-text article')!, q = (s: string): number => a.querySelectorAll(s).length, box = document.querySelector('.codex-text')!;
     // The lists of a page's own sections repeat headings that stand on their own pages.
     const c = a.cloneNode(true) as HTMLElement; c.querySelectorAll('.kids, .up').forEach((x) => x.remove());
     const l: string[] = [], w = document.createTreeWalker(c, NodeFilter.SHOW_TEXT); while (w.nextNode()) l.push(w.currentNode.textContent ?? '');
     return { t: l.join(' '), tables: q('table') + q('.stat-bar, .statbar'), rows: q('tbody tr'), cells: q('td, th'), over: box.scrollWidth > box.clientWidth + 1, id: location.hash }; });
   text += `\n${bare(p.t)}`; pages++; seen.tables += p.tables; seen.rows += p.rows; seen.cells += p.cells; if (p.over) seen.wide++;
+  // bare() drops all punctuation, so a mark of the manuscript that was not read is looked for here.
+  for (const m of p.t.matchAll(/.{0,30}\*.{0,30}/g)) marks.push(`${p.id}: ${m[0]}`);
   const next = page.locator('.turns button', { hasText: /^Next/ });
   if (!(await next.count())) break;
   await next.click();
@@ -47,6 +52,7 @@ const phone = await b.newPage({ viewport: { width: 360, height: 640 } }), narrow
 await phone.goto(`${file}#/codex/${first.id}`);
 await phone.waitForSelector('.codex-text article');
 for (let i = 0; i < 5000; i++) {
+  await phone.waitForFunction(whole);
   const p = await phone.evaluate(() => { const box = document.querySelector('.codex-text')!; return { over: box.scrollWidth > box.clientWidth + 1, id: location.hash }; });
   if (p.over) narrow.push(p.id);
   const next = phone.locator('.turns button', { hasText: /^Next/ });
@@ -56,10 +62,11 @@ for (let i = 0; i < 5000; i++) {
 }
 await b.close();
 const miss = bits.filter((x) => { const t = bare(x.x); return t && !text.includes(t); });
-const pass = !miss.length && !errors.length && !seen.wide && !narrow.length && pages > 100;
-const detail = `${pages} pages turned: ${bits.length - miss.length} of ${bits.length} headings, paragraphs, items, and cells found, with ${heads} headings and ${tables} tables of ${rows} rows and ${cells} cells. ${seen.wide} pages too wide at 1440 px and ${narrow.length} at 360 px, ${errors.length} console errors`;
+const pass = !miss.length && !errors.length && !marks.length && !seen.wide && !narrow.length && pages > 100;
+const detail = `${pages} pages turned: ${bits.length - miss.length} of ${bits.length} headings, paragraphs, items, and cells found, with ${heads} headings and ${tables} tables of ${rows} rows and ${cells} cells. ${seen.wide} pages too wide at 1440 px and ${narrow.length} at 360 px, ${marks.length} asterisks left in the text, ${errors.length} console errors`;
 console.log(detail);
 for (const m of miss.slice(0, 40)) console.log(`  line ${m.n}: ${m.x.slice(0, 160)}`);
+for (const m of marks.slice(0, 20)) console.log(`  an asterisk: ${m}`);
 for (const h of narrow) console.log(`  too wide on a phone: ${h}`);
 for (const e of errors.slice(0, 5)) console.log(`  ${e}`);
 if (process.argv.includes('--write')) {

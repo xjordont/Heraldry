@@ -99,6 +99,7 @@ export default {
       ends: (j) => (mined(j.s) >= veins(j.s) && j.anyFled() ? 'Every Gemstone Cluster has been mined, and all surviving Heroes of a party have escaped.' : null),
       total: (j, side) => j.worth(side, 'objective'),
       // 13125: the Coin Value from all other sources.
+      met: (j, side) => j.worth(side, 'objective') > 0,
       tie: (j, side) => j.worth(side) - j.worth(side, 'objective'),
       progress: (j) => [
         { label: 'Gemstone Clusters mined', n: mined(j.s), of: veins(j.s) },
@@ -165,6 +166,7 @@ export default {
         if (k >= 0 && k !== p) j.pay(k as Side, 2 * j.coin, 'The Outpost Commander is defeated');
       },
       // 13231.
+      met: (j, side) => j.took('plans') === side && j.slain('commander') && j.killer('commander') === side,
       tie: (j, side) => j.worth(side, 'cv'),
       progress: (j) => [
         { label: 'The Outpost Commander is defeated', n: j.slain('commander') ? 1 : 0, of: 1 },

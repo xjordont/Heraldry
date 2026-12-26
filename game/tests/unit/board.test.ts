@@ -85,10 +85,11 @@ describe('pieces', () => {
     expect([...l.values()]).toEqual(['E', 'Ed', 'Gb1', 'Gh1', 'Go1', 'Go2', 'W1', 'Wc1']); expect(new Set(l.values()).size).toBe(8); expect([...labelsOf([...all, at(8, 'Edwin', 1)])].slice(0, 8)).toEqual([...l]);
   });
   test('the sum beside the dice adds up', () => { expect([sumOf(3, 4, false), sumOf(14, 12, false), sumOf(7, 7, true), sumOf(5, 5, false)]).toEqual(['+ 1 = 4', '- 2 = 12', '= 7', '']); });
-  test('a Monster has fuller names for a place with room, and the last word alone only while no other kind ends in it', () => {
+  test('a Monster has fuller names for a place with room, and never the last word alone, which may be another creature', () => {
     const at = (id: number, name: string, side: 0 | 1 | 2 = 2): State['units'][number] => unit(id, { key: 'x', name, side, sq: id }), m = tagsOf([at(0, 'Edda', 0), at(1, 'Dire Wolf 2'), at(2, 'Skeleton Warrior'), at(3, 'Winter Wolf 1'), at(4, 'Goblin 3')]);
-    expect([...m]).toEqual([[1, ['Dire Wolf 2']], [2, ['Skeleton Warrior', 'Warrior']], [3, ['Winter Wolf 1']], [4, ['Goblin 3']]]);
-    const l = lookOf(some, { groups: [] }, {}); expect(lookKey({ ...l, over: true })).not.toBe(lookKey(l)); expect(lookKey({ ...l, left: true })).not.toBe(lookKey({ ...l, right: true }));
+    expect([...m]).toEqual([[1, ['Dire Wolf 2', 'D. Wolf 2']], [2, ['Skeleton Warrior', 'S. Warrior', 'S. Warr.']], [3, ['Winter Wolf 1', 'W. Wolf 1']], [4, ['Goblin 3']]]);
+    expect([...tagsOf([at(0, 'Dire Wolf 1'), at(1, 'Dusk Wolf 1')]).values()]).toEqual([['Dire Wolf 1'], ['Dusk Wolf 1']]);
+    const l = lookOf(some, { groups: [] }, {}); expect(lookKey({ ...l, far: 1 })).not.toBe(lookKey({ ...l, far: 2 })); expect(lookKey({ ...l, over: true })).not.toBe(lookKey(l)); expect(lookKey({ ...l, left: true })).not.toBe(lookKey({ ...l, right: true }));
   });
   test('height shows on a piece only when it is not the height of its ground, or when the piece is chosen', () => { const s = { groups: [] }, high = { ...some, z: 2 }; expect([lookOf(high, s, {}, { ground: 2 }).z, lookOf(high, s, {}, { ground: 0 }).z, lookOf(high, s, {}, { ground: 2, chosen: true }).z]).toEqual([0, 2, 2]); });
   test('the worst condition is the one that shows', () => { expect(worstOf([])).toBeNull(); expect(worstOf([{ c: 'slowed' }, { c: 'stunned' }])).toBe('stunned'); expect(worstOf([{ c: 'prone' }, { c: 'knockedOut' }])).toBe('knockedOut'); expect(new Set(WORST).size).toBe(16); });
@@ -169,5 +170,6 @@ describe('what a piece says about itself', () => {
   test('names cut short are never alike', () => {
     const l = ['Ironbrow', 'Ironscar', 'Drumskull', 'Edric', 'Edric'].map((name, id) => ({ id, side: id % 2, name })) as never, m = shortsOf(l); expect([...m]).toEqual([[0, 'Ironb'], [1, 'Irons'], [2, 'Drum']]);
   });
+  test('a sheet that leaves next to no room does not shrink the board to a speck', () => { const c = new Camera(); Object.assign(c, { w: 24, h: 24, vw: 360, vh: 400, inset: { top: 0, right: 0, bottom: 395, left: 0 } }); expect(c.fitPx).toBeGreaterThanOrEqual(6); });
   test('a board smaller than the view stands in its middle, when the game chooses the view', () => { const c = new Camera(); Object.assign(c, { w: 24, h: 24, vw: 390, vh: 700 }); expect(c.hold([0, 20, 24, 24], 14, 52).y).toBe(12); });
 });

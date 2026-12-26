@@ -3,7 +3,7 @@
 import type { Db } from '../data/load.ts';
 import type { Obj, Side, State, Unit } from '../engine/types.ts';
 import { account, leavingEnds, progress, SCN, T } from '../scenarios/index.ts';
-import { half, reckoned, secondaryDone, type Line } from '../scenarios/judge.ts';
+import { half, objectiveMet, reckoned, secondaryDone, type Line } from '../scenarios/judge.ts';
 import type { Style } from '../setup/party.ts';
 import type { Briefing } from '../ui/session.ts';
 import { does, plenty, plural, squareName, the } from '../ui/log.ts';
@@ -134,7 +134,7 @@ export function briefing(db: Db, s: State, plan: Plan, deeds: readonly Deed[]): 
   const at = hereOf(plan, s), roles = rolesIn(plan.scenario, at), todo = dutiesOf(db, plan.scenario, at), goal = (text: string): string => plain(text).replace(/\.$/, ''),
     // An aim that is a list (13131): its first point is the goal, and the others stand beneath it.
     points = plain(aim(db, plan.scenario, plan.mode, at)).split(/\n+/).map((x) => x.replace(/^- /, '')), us = s.parties[0]?.name ?? 'Your party', them = s.parties[1]?.name ?? 'The rivals';
-  const goals: Briefing['goals'] = [{ name: roles?.mine ? `Your role: ${roles.mine}` : goal(points[0]), ...(s.phase === 'setup' && !roles?.mine && points.length < 2 ? {} : { text: [roles?.mine ? todo.find((x) => x.whose !== 'theirs')?.text : points.slice(1).join(' '), s.phase === 'setup' ? '' : prizes(s), !roles || roles.mine !== roles.theirs ? whole(s, roles?.mine) : whole(s)].filter(Boolean).join(' ') || undefined }), ...(s.over ? { done: s.over.winner === 0 } : {}) }];
+  const goals: Briefing['goals'] = [{ name: roles?.mine ? `Your role: ${roles.mine}` : goal(points[0]), ...(s.phase === 'setup' && !roles?.mine && points.length < 2 ? {} : { text: [roles?.mine ? todo.find((x) => x.whose !== 'theirs')?.text : points.slice(1).join(' '), s.phase === 'setup' ? '' : prizes(s), !roles || roles.mine !== roles.theirs ? whole(s, roles?.mine) : whole(s)].filter(Boolean).join(' ') || undefined }), ...(s.over ? { done: objectiveMet(s, 0) } : {}) }];
   // Coin Value stands with the coins, so its rows would say the same twice.
   const own: Briefing['goals'] = [], other: Briefing['goals'] = [];
   // The role that solo play leaves out has no counts either (12843), and how many Heroes have to leave is one goal, not two.
@@ -251,7 +251,9 @@ function report(s: State, plan: Plan, deeds: readonly Deed[], tie?: string, rule
   // Why this counts as it does: the coins that were kept, and who left with them.
   if (tells) {
     const w = o.winner as 0 | 1, name = s.parties[w]?.name, left = took1(w === 0 ? mine : theirs);
-    lines.splice(1, 0, o.coins[0] === o.coins[1] ? `The tiebreaker decided it. ${broken(s, plan, tie)}` : `${name} ${o.coins[w] > o.coins[1 - w] ? `took home ${Math.abs(o.coins[0] - o.coins[1])}c more` : `won, though not by Coins: ${o.why.replace(/\.$/, '').replace(/^(?:The|Every) /, (x) => x.toLowerCase())}`}. ${left.length ? `${list(left)}.` : o.coins[w] > o.coins[1 - w] ? earned(s, w) : ''}`.trim());
+    // The count of the scenario can leave out Coins that the party keeps all the same (12747, 12821), and name the poorer party.
+    const how = o.detail as { by?: string; count?: number[] } | undefined, count = how?.by === 'count' && o.coins[w] <= o.coins[1 - w] ? how.count : undefined, them = s.parties[1 - w]?.name;
+    lines.splice(1, 0, count ? `${count[1 - w] < 0 ? `${name} won, because nobody of ${them} escaped` : `${name} won, though not with the most Coins. What this scenario compares is ${count[w]}c against ${count[1 - w]}c`}. ${rule || (left.length ? `${list(left)}.` : '')}`.trim() : o.coins[0] === o.coins[1] ? `The tiebreaker decided it. ${broken(s, plan, tie)}` : `${name} ${o.coins[w] > o.coins[1 - w] ? (left.length ? `took home ${Math.abs(o.coins[0] - o.coins[1])}c more` : `won by ${Math.abs(o.coins[0] - o.coins[1])}c`) : `won, though not by Coins: ${o.why.replace(/\.$/, '').replace(/^(?:The|Every) /, (x) => x.toLowerCase())}`}. ${left.length ? `${list(left)}.` : o.coins[w] > o.coins[1 - w] ? earned(s, w) : ''}`.trim());
   }
   const acc = (o.detail as { accounts?: ({ lines: Line[]; cut: number } | null)[] } | undefined)?.accounts?.[0], by = new Map<string, number>(), many = new Map<string, number>();
   for (const l of acc?.lines ?? []) if (l.kept && l.n) { const k = l.kind === 'cv' ? `cv:${l.why.replace(/ \d+$/, '')}` : l.why; by.set(k, (by.get(k) ?? 0) + l.n); if (l.kind === 'cv') many.set(k, (many.get(k) ?? 0) + 1); }
@@ -268,7 +270,7 @@ function report(s: State, plan: Plan, deeds: readonly Deed[], tie?: string, rule
 const streak = (plan: Plan): string => { const w = STYLED ? wayOf(plan)?.second : undefined; return w ? ` They had a streak of the **${STYLE[w].name}** as well.` : ''; };
 function rivalDid(s: State, plan: Plan, l: Deed[], out: string[], fell: string[]): string {
   const nm = (u: number | undefined): string => (u !== undefined && u >= 0 ? s.units[u]?.name ?? 'Someone' : 'Someone'), say: string[] = [], r = plan.rival, taken = l.filter((d) => d.k === 'took'), slew = l.filter((d) => d.k === 'slew');
-  if (r && plan.scenario !== 'scn.learn-1') say.push(!styled(plan) || plan.from === 'campaign' ? `They played at the level of a ${LEVEL[r.level]}.` : `${STYLED ? 'They played as' : 'Their party was built to play as'} **${STYLE[r.style].name}**, ${LEVEL[r.level]}. ${STYLE[r.style].does}${streak(plan)}`);
+  if (r && plan.scenario !== 'scn.learn-1') say.push(!styled(plan) || plan.from === 'campaign' ? `They played at the level of a ${LEVEL[r.level]}.` : `${STYLED ? 'They played as' : 'Their party was built to play as'} **${STYLE[r.style].name}**, ${LEVEL[r.level]}. ${STYLE[r.style].does.replace(/^They /, 'They mean to ')}${r.level === 'recruit' ? ' A Recruit looks no further ahead than one activation, so it often goes otherwise.' : ''}${streak(plan)}`);
   if (taken.length) {
     // What came later is named, and each thing once: a prize that was dropped and picked up again is one prize.
     const first = String(taken[0].name), more = taken.slice(1).map((d) => String(d.name)).filter((x) => x !== first || s.objs.filter((o) => o.name === x).length > 1), n = (x: string): number => more.filter((y) => y === x).length, prize = (x: string): boolean => s.objs.filter((o) => o.name === x).length < 2;

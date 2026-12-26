@@ -142,7 +142,9 @@ export interface Board {
   zoom(factor: number, x?: number, y?: number): void;
   /** Lets events move the camera again after the player took it, or stops them. */
   follow(on: boolean): void;
-  /** Parts of the canvas that something else covers, in CSS pixels. The camera keeps what matters out of them. */
+  /** Something is chosen on the map: even a view of the whole board then keeps its place when its size or its insets change. */
+  firm(on: boolean): void;
+  /** Parts of the canvas that something else covers, in CSS pixels. The picture stays where it is on the screen, unless it shows the whole board, which is fitted again. */
   setInsets(i: { top?: number; right?: number; bottom?: number; left?: number }): void;
 
   hitTest(x: number, y: number, touch?: boolean): Tap;

@@ -137,6 +137,31 @@ async function reading(c: BrowserContext): Promise<void> {
   check(true, 'and back to the title');
   await p.close();
 }
+/** The Codex on a phone: a name leads to its rules, no mark of the manuscript is left, and a wide figure says that it goes on. */
+async function phoneBook(c: BrowserContext): Promise<void> {
+  where = `${browser} codex on a phone`;
+  const p = await open(c, '#codex/134-magic-in-the-dying-lands');
+  await p.waitForSelector('.codex-text .flavour strong, .codex-text .flavour .term');
+  check(await p.locator('.codex-text .flavour').count() >= 5, 'the five Traditions stand in the flavour face');
+  check(!(await p.locator('.codex-text').innerText()).includes('*'), 'no asterisk is left');
+  await p.evaluate(() => { location.hash = '#codex'; });
+  await p.locator('input[type=search]').first().fill('Stalwart');
+  await p.locator('.hits button').first().click();
+  await p.waitForFunction(() => /^#\/codex\/rule-/.test(location.hash) && !document.querySelector('.codex-text article[aria-busy]'));
+  await p.waitForTimeout(200);
+  check(await p.evaluate(() => { const e = document.getElementById(location.hash.slice(8)), y = e?.getBoundingClientRect().top ?? -1; return /^Stalwart:/.test(e?.textContent ?? '') && y > 0 && y < innerHeight / 2; }), 'the name of an ability leads to its rule');
+  await p.evaluate(() => { location.hash = '#codex/27-line-of-sight-and-areas-of-effect'; });
+  const f = p.locator('.figure.wide').first(), b = f.locator('.figure-more button'), left = (): Promise<number> => f.locator('.figure-frame').evaluate((e) => e.scrollLeft);
+  await b.waitFor();
+  check(await b.innerText() === 'See the rest', 'a figure that is cut says so');
+  await b.click();
+  await p.waitForFunction(() => /start/.test(document.querySelector('.figure.wide .figure-more button')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => check(false, 'the figure slides to its end'));
+  check(await left() > 50, 'the figure has moved');
+  await b.click();
+  await p.waitForTimeout(300);
+  check(await left() === 0, 'and goes back to its start');
+  await p.close();
+}
 async function saving(c: BrowserContext): Promise<void> {
   where = `${browser} saves`;
   const m = (id: string, name: string): Meta => ({ id, kind: 'battle', name, note: 'Round 3 of 6', at: 1766600000000, done: false });
@@ -190,7 +215,7 @@ for (browser of names.length ? names : ALL) {
   try {
     const ctx = (w: number, h: number): Promise<BrowserContext> => b.newContext({ viewport: { width: w, height: h }, hasTouch: w < 900, ...(browser === 'firefox' ? {} : { isMobile: w < 900 }), acceptDownloads: true, reducedMotion: 'reduce' });
     for (const [w, h] of SIZES) { const c = await ctx(w, h); await screens(c, w, h); await c.close(); }
-    for (const run of [battle, reading, saving]) {
+    for (const run of [battle, reading, phoneBook, saving]) {
       const c = await ctx(390, 844);
       try { await run(c); } catch (e) { check(false, 'stopped', String((e as Error).message).slice(0, 500)); }
       await c.close();

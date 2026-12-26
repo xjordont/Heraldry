@@ -1,15 +1,18 @@
 // The rulebook, whole: chapters, sections, and search as you type.
 import { computed, effect, signal } from '@preact/signals';
-import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
+import type { VNode } from 'preact';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { codex, db, missing } from './book.ts';
 import { Blocks } from './blocks.tsx';
 import { Page } from './app.tsx';
 import { Arms, Brush, Btn, cx, Num, Sheet } from './kit.tsx';
 import { figuresWanted } from './figures.tsx';
-import { blockText, indexing, paginate, search, type Hit, type Page as BookPage, type Row } from './pages.ts';
+import { blockText, holds, indexing, paginate, partsOf, search, type Hit, type Page as BookPage, type Row } from './pages.ts';
 import { go, route, turn } from './route.ts';
 
 const book = computed(() => paginate(codex.value));
+// The pages are counted while the title screen stands, so that opening the Codex does not wait for it.
+effect(() => { if (codex.value.length) setTimeout(() => book.peek(), 300); });
 /** Built when the Codex is first opened, in slices of a few milliseconds, since it reads the whole book. A search that comes sooner waits for it. */
 const rows = signal<Row[] | null>(null);
 let built: unknown = null;
@@ -23,8 +26,9 @@ function prepare(): void {
     if (built !== c) return;
     for (const end = performance.now() + 6; performance.now() < end;) { const x = g.next(); if (x.done) {
       rows.value = x.value;
-      // One search that nobody sees, so that the first one that somebody types is as quick as the next.
-      setTimeout(() => search(c, book.value.pages, x.value, 'initat'));
+      // Searches that nobody sees, each a little more work than the last, so that the first one that somebody types is as quick as the next.
+      const warm = (l: string[]): void => { if (l.length) setTimeout(() => { search(c, book.value.pages, x.value, l[0]); warm(l.slice(1)); }, 30); };
+      warm(['zzzz', 'dodge', 'initat']);
       return;
     } }
     setTimeout(step);
@@ -68,8 +72,8 @@ function Search({ onPick }: { onPick?: () => void }) {
       {q.length > 1 && (
         <ol class="hits" aria-label="Results" onKeyDown={(e) => { const d = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0; if (!d) return; e.preventDefault(); const l = [...e.currentTarget.querySelectorAll('button')], n = l.indexOf(document.activeElement as HTMLButtonElement) + d; if (n < 0) ref.current?.focus(); else l[n]?.focus(); }}>
           {list[0]?.as && <li class="quiet none" role="status">Shown for "{list[0].as}".</li>}
-          {list.slice(0, shown.value).map((h) => { const p = book.value.pages[h.page]; return <li key={h.block}><button type="button" onClick={() => pick(h)}><b>{h.where ? '' : p.num && <small>{p.num}</small>}{h.title}{h.where && <small class="in">{h.where}</small>}</b><span><Marked h={h} /></span></button></li>; })}
-          {!list.length && asked.value === query.value && <li class="quiet none" role="status">{rows.value ? 'The rulebook does not have these words together.' : 'Opening the index.'}</li>}
+          {list.slice(0, shown.value).map((h) => { const p = book.value.pages[h.page]; return <li key={h.anchor}><button type="button" onClick={() => pick(h)}><b>{h.where ? '' : p.num && <small>{p.num}</small>}{h.title}{h.where && <small class="in">{h.where}</small>}</b><span><Marked h={h} /></span></button></li>; })}
+          {!list.length && asked.value === query.value && <li class="quiet none" role="status">{rows.value ? /\s/.test(q) ? 'The rulebook does not have these words together.' : 'The rulebook does not have this word.' : 'Opening the index.'}</li>}
         </ol>
       )}
     </div>
@@ -91,17 +95,23 @@ function Contents({ at, onPick }: { at?: BookPage; onPick?: () => void }) {
 }
 
 export function Codex({ arg }: { arg: string }) {
-  const { chapters, pages, at } = book.value, i = arg ? at.get(arg) ?? -1 : -1, p = pages[i], ref = useRef<HTMLElement>(null);
+  const { chapters, pages, at } = book.value, i = arg ? at.get(arg) ?? -1 : -1, p = pages[i], ref = useRef<HTMLElement>(null), was = useRef('');
+  // A long page comes part by part, so that a phone is never busy for long. Until the part that a link leads to is there, nothing is shown.
+  const parts = useMemo(() => (p ? partsOf(codex.value.slice(p.from, p.to)) : []), [p]), drawn = useMemo<VNode[]>(() => [], [p]), [grown, grow] = useState({ id: '', n: 1 });
+  const n = Math.min(parts.length, grown.id === p?.id ? grown.n : 1), goal = useMemo(() => (p && arg !== p.id ? parts.findIndex((l) => holds(l, arg)) : -1), [parts, arg]), waits = goal >= n;
+  useEffect(() => { if (!p || n >= parts.length) return undefined; const t = setTimeout(() => grow({ id: p.id, n: n + 1 })); return () => clearTimeout(t); }, [p, n]);
   useLayoutEffect(() => {
     const box = ref.current;
-    if (!box || !p) return;
+    if (!box || !p || waits) return;
     const el = arg !== p.id ? document.getElementById(arg) : null;
-    if (el) { box.scrollTop += el.getBoundingClientRect().top - box.getBoundingClientRect().top; el.classList.add('target-flash'); const t = setTimeout(() => el.classList.remove('target-flash'), 1700); return () => clearTimeout(t); }
-    box.scrollTop = 0;
+    if (el) { was.current = p.id; box.scrollTop += el.getBoundingClientRect().top - box.getBoundingClientRect().top; el.classList.add('target-flash'); const t = setTimeout(() => el.classList.remove('target-flash'), 1700); return () => clearTimeout(t); }
+    // A new page stands at its top already. To say so again would make the browser lay it out at once, and a second time later.
+    if (was.current === p.id) box.scrollTop = 0;
+    was.current = p.id;
     return undefined;
-  }, [arg, p?.id]);
+  }, [arg, p?.id, waits]);
   useEffect(() => { open.value = -1; }, [p?.id]);
-  useEffect(() => effect(() => { if (db.value) { figuresWanted(); prepare(); } }), []);
+  useEffect(() => effect(() => { if (db.value) { setTimeout(figuresWanted, 60); prepare(); } }), []);
   if (!db.value) return <Page title="Codex" arms={1}><p class="lede" role="status">Opening the book.</p></Page>;
   if (!p) return (
     <Page title="Codex" arms={1}>
@@ -114,15 +124,16 @@ export function Codex({ arg }: { arg: string }) {
   const c = chapters[p.ch], prev = pages[i - 1], next = pages[i + 1], after = pages.slice(i + 1), end = after.findIndex((x) => x.l <= p.l), kids = p.l > 2 ? after.slice(0, end < 0 ? undefined : end) : [], up = p.in ? pages.find((x) => x.id === p.in) : undefined;
   // Two columns, as printed, while both of them fit on about one screen. A longer page is one column, so that nobody scrolls back up.
   const size = codex.value.slice(p.from, p.to).reduce((n, b) => n + blockText(b).length, 0), long = p.l === 3 && !kids.length && size > 700 && size < 4000;
+  for (let k = 0; k < n; k++) drawn[k] ??= <Blocks key={k} list={parts[k]} ch={c} lead={k === 0} />;
   return (
     <Page title={`${c.num.length > 1 || /\d/.test(c.num) ? c.num : `Appendix ${c.num}`} · ${c.title}`} short={`${c.num} · ${c.tab}`} arms={c.arms} plain right={<Btn kind="plain" cls="only-narrow" onClick={() => { contents.value = true; }}>Contents</Btn>}>
       <div class="codex">
         <aside class="codex-side"><Search /><Contents at={p} /></aside>
         <main ref={ref} class="codex-text" tabIndex={-1} key={p.id}>
-          <article class={cx('text', long && 'long')}>
+          <article class={cx('text', long && 'long')} aria-busy={n < parts.length ? 'true' : undefined} style={{ visibility: waits ? 'hidden' : undefined }}>
             {up && <button type="button" class="up" onClick={() => turn(up.id)}><Num n={up.num ?? ''} /> {up.title}</button>}
-            <Blocks list={codex.value.slice(p.from, p.to)} ch={c} lead />
-            {kids.length > 0 && <ol class="kids">{kids.map((k) => <li key={k.id} class={`l${k.l}`}><button type="button" class="toc" onClick={() => go('codex', k.id)}><b>{k.title}</b><i aria-hidden="true" /><span>{k.tag ?? ''}</span></button></li>)}</ol>}
+            {drawn.slice(0, n)}
+            {kids.length > 0 && n >= parts.length && <ol class="kids">{kids.map((k) => <li key={k.id} class={`l${k.l}`}><button type="button" class="toc" onClick={() => go('codex', k.id)}><b>{k.title}</b><i aria-hidden="true" /><span>{k.tag ?? ''}</span></button></li>)}</ol>}
           </article>
           <footer class="turns">
             {prev ? <button type="button" onClick={() => turn(prev.id)}><small>Before</small>{prev.title}</button> : <span />}

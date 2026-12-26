@@ -6,8 +6,8 @@ import type { CodexBlock } from '../../src/data/gen.ts';
 import { loadDb } from '../../src/data/load.ts';
 import { all, codex, entry, findSection, findTerm, flavourOf, meaning, setDb } from '../../src/ui/book.ts';
 import { armsOf } from '../../src/ui/arms.ts';
-import { headParts, inline, plain, titleTag } from '../../src/ui/inline.ts';
-import { blockText, index, paginate, parseText, search, single, slips } from '../../src/ui/pages.ts';
+import { allItalic, headParts, inline, plain, titleTag } from '../../src/ui/inline.ts';
+import { blockText, holds, index, paginate, parseText, partsOf, search, single, slips } from '../../src/ui/pages.ts';
 import { readFigures } from '../../tools/figs.ts';
 import { href, parse } from '../../src/ui/route.ts';
 import { purpose, thirdPerson } from '../../src/ui/acts.ts';
@@ -71,6 +71,17 @@ describe('inline text', () => {
     expect(inline('[x](#y)<br>z')).toEqual([{ k: 'a', href: '#y', c: [{ k: 't', s: 'x' }] }, { k: 'br' }, { k: 't', s: 'z' }]);
     expect(plain('**Dodge [1 AP]:** 2 * 3')).toBe('Dodge [1 AP]: 2 * 3');
   });
+  it('reads an italic paragraph that opens with a bold name (279, 295, 329)', () => {
+    expect(inline('***Ash** and **Oak***')).toEqual([{ k: 'i', c: [{ k: 'b', c: [{ k: 't', s: 'Ash' }] }, { k: 't', s: ' and ' }, { k: 'b', c: [{ k: 't', s: 'Oak' }] }] }]);
+    expect(inline('***a***')).toEqual([{ k: 'b', c: [{ k: 'i', c: [{ k: 't', s: 'a' }] }] }]);
+    expect(inline('***a* b**')).toEqual([{ k: 'b', c: [{ k: 'i', c: [{ k: 't', s: 'a' }] }, { k: 't', s: ' b' }] }]);
+    expect([allItalic('***A** b*'), allItalic('*a* b *c*'), allItalic('**a**'), allItalic('*a*')]).toEqual(['**A** b', null, null, 'a']);
+  });
+  it('leaves no asterisk of the manuscript in what a reader sees', () => {
+    const c = JSON.parse(read('data/generated/codex.json')) as CodexBlock[], left = c.filter((b) => blockText(b).includes('*'));
+    expect(left.map((b) => `${b.n}: ${blockText(b).slice(0, 80)}`)).toEqual([]);
+    for (const n of [279, 287, 295, 303, 311, 319, 329, 331, 333, 335, 337, 15047]) expect(allItalic((c.find((b) => b.n === n) as { x: string }).x), `${n}`).toMatch(/^\*\*[^*]+\*\* /);
+  });
   it('takes headings apart', () => {
     expect(headParts('5.2 The Attack Sequence')).toMatchObject({ num: '5.2', title: 'The Attack Sequence' });
     expect(titleTag('Dire Wolf [Skirmisher]')).toEqual(['Dire Wolf', 'Skirmisher']);
@@ -86,6 +97,12 @@ describe('the reader', () => {
     expect([...seen.slice(first)].every((n) => n === 1)).toBe(true);
     expect(chapters).toHaveLength(14);
     c.forEach((b, i) => { if (b.t === 'h' && i >= first) { const p = pages[at.get(b.id)!]; expect(p.from <= i && i < p.to, b.id).toBe(true); } });
+  });
+  it('parts a long page without losing a block or an anchor', () => {
+    const { c, pages, at } = book(), all = pages.map((p) => partsOf(c.slice(p.from, p.to)));
+    all.forEach((l, i) => { expect(l.flat()).toEqual(c.slice(pages[i].from, pages[i].to)); for (const x of l.slice(1)) expect(x[0].t).toBe('h'); });
+    expect(Math.max(...all.map((l) => l.length))).toBeGreaterThan(5);
+    for (const [id, i] of at) expect(all[i].filter((l) => holds(l, id)).length, id).toBe(1);
   });
   it('has no page too long to find a place on', () => { const { c, pages } = book(); for (const p of pages) expect(c.slice(p.from, p.to).reduce((n, b) => n + blockText(b).length, 0), p.title).toBeLessThan(60000); });
   it('finds a rule by its name first, and a word inside a table', () => {
@@ -123,6 +140,29 @@ describe('the reader', () => {
     // A term of the glossary has a place of its own to go to.
     const { at } = book();
     for (const h of search(c, pages, rows, 'los')) expect(at.has(h.anchor), h.anchor).toBe(true);
+  });
+  it('leads from the name of a Talent or a Special Ability to the line that gives its rules, before anybody who has it (2617 to 3214, 7717)', () => {
+    const { c, pages, at } = book(), rows = index(c, pages), lines = read('../source/Heraldry_RC529.md').split('\n'), wrong: string[] = [];
+    const list = (f: string): { name: string; line?: number; lines?: [number, number] }[] => { const l = JSON.parse(read(`data/generated/${f}.json`)); return Array.isArray(l) ? l : Object.values(l).flat() as never; };
+    let n = 0;
+    for (const e of [...list('talents'), ...list('universal-abilities')]) {
+      const q = e.name.replace(/\s*\(.*\)$/, '').replace(/ X.*$/, ''), says = plain(lines[(e.lines?.[0] ?? e.line!) - 1].replace(/^- /, '')).slice(0, 60), hits = search(c, pages, rows, q);
+      n++;
+      // The entry that defines it may stand behind a heading, a Power, or a glossary term of the same name, and behind nothing else.
+      const i = hits.findIndex((h) => h.anchor.startsWith('rule-') && h.snip.startsWith(says)), before = hits.slice(0, i < 0 ? 1 : i).filter((h) => !/^(term|power|rule)-/.test(h.anchor) && !h.title.toLowerCase().startsWith(q.toLowerCase().slice(0, 5)));
+      if (i < 0 || before.length) wrong.push(`${q}: ${i} behind ${before.map((h) => h.title).join(', ')}`);
+      else expect(at.has(hits[i].anchor), q).toBe(true);
+    }
+    expect(n).toBeGreaterThan(200);
+    expect(wrong).toEqual([]);
+    for (const q of ['Bulwark', 'Shield Master', 'Pack Tactics', 'Multi-Attack', 'Frightful Presence', 'Stalwart', 'Etherealness', 'Practised Vanishing']) expect(search(c, pages, rows, q)[0].anchor, q).toMatch(/^rule-|trickster/);
+  });
+  it('knows a slip from another word', () => {
+    const { c, pages } = book(), rows = index(c, pages), as = (q: string): string | undefined => search(c, pages, rows, q)[0]?.as;
+    expect(search(c, pages, rows, 'zombies').map((h) => h.title)).toContain('Zombie');
+    expect(search(c, pages, rows, 'zombies')[0].title).toBe(search(c, pages, rows, 'zombie')[0].title);
+    expect(as('ocr')).toBe('orc'); expect(as('trp')).toMatch(/^tr[ai]p$/);
+    for (const q of ['dash', 'horse', 'horses', 'mounted', 'grapple', 'monk', 'restrained']) expect(search(c, pages, rows, q), q).toEqual([]);
   });
   it('has the 77 figures of the book, each behind a block of the section that its caption names', () => {
     const { c, pages } = book(), figs = readFigures(), ids = figs.flatMap((f) => [...f.svg.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]));

@@ -390,6 +390,9 @@ mark { background: none; color: inherit; font-weight: 750; text-decoration: unde
 @media (max-width: 599.9px), (max-height: 719.9px) { .codex > .thumbs { display: none; } .codex { grid-template-columns: minmax(0, 1fr); } .codex-text { padding-right: 14px; } }
 .figure { margin: calc(10 * var(--pt)) 0; break-inside: avoid; }
 .figure-frame { overflow-x: auto; overscroll-behavior-x: contain; }
+.figure-more { display: none; } @container book (max-width: 503.9px) { .figure-more { display: flex; } }
+.figure-more { align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; font: 400 calc(9 * var(--pt))/1.3 var(--sans); } .figure-more .btn { flex: none; }
+@container book (max-width: 503.9px) { .figure-edge { border-inline: 3px dashed transparent; } } .figure-edge[data-more*="left"] { border-left-color: var(--ink); } .figure-edge[data-more*="right"] { border-right-color: var(--ink); }
 .figure svg { display: block; width: 100%; height: auto; margin-inline: auto; } .figure:not(.wide) svg { max-width: 30rem; } .figure.wide svg { min-width: 504px; }
 .figure figcaption { font: 400 calc(9 * var(--pt))/1.35 var(--sans); margin-top: calc(4 * var(--pt)); }
 @media (max-width: 899.9px) { .only-wide { display: none; } }
@@ -480,6 +483,8 @@ input[type=range]:disabled { opacity: .45; }
   /* It stands where the bar stood, and covers nothing else. */
   .is-bar .bar { display: none; } .is-bar .over { position: static; } .is-bar .dock { min-height: 55px; } .is-bar .voice { position: absolute; left: 0; right: 0; bottom: 100%; }
   .is-full .prompt-foot, .is-full .choosing-end { margin-top: auto; }
+  /* A lesson is read before anything is chosen: it may take more of the map than a choice does. */
+  .is-group .dock.coach, .is-full .dock.coach { max-height: 60dvh; }
   /* While Heroes are placed, one question looks like the next, so the map under it stands still. */
   .is-full.is-setup .dock:not(.coach) { min-height: min(17rem, 45dvh); }
   /* What lies in the hands, and three answers to one blow, need no map beside them: they need to be read. */
@@ -527,6 +532,8 @@ kbd { display: none; font: 700 calc(9 * var(--pt))/1 var(--sans); width: 1.7em; 
 .targets { display: flex; gap: 6px; overflow-x: auto; margin: 4px -12px 0; padding: 0 12px 3px; scrollbar-width: none; }
 .target { display: flex; align-items: center; gap: 7px; min-height: 48px; padding: 3px 9px 3px 5px; border: 1.5px dashed var(--ink); flex: none; font: 600 calc(10 * var(--pt))/1.15 var(--serif); max-width: 13rem; }
 .targets:not(:has(> :nth-child(3))) .target { flex: 1 1 0; min-width: 0; }
+/* A few people to choose from stand in two columns, all of them in sight. */
+@media (max-width: 899px) { .targets.pairs { display: grid; grid-template-columns: 1fr 1fr; overflow: visible; } .targets.pairs .target { min-width: 0; max-width: none; } }
 .target .face { width: 32px; flex: none; } .target small { display: block; font: 400 calc(9 * var(--pt))/1.2 var(--sans); }
 .target.chosen { border: 3px solid var(--ink); padding: 1.5px 7.5px 1.5px 3.5px; } .target.no { border-color: transparent; color: var(--ink-3); font-weight: 400; white-space: normal; } .target.no .face { opacity: .5; }
 .options { display: grid; margin-top: 2px; } .options.quick { grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); gap: 8px; margin-top: 6px; }
@@ -543,7 +550,7 @@ kbd { display: none; font: 700 calc(9 * var(--pt))/1 var(--sans); width: 1.7em; 
 .options.quick .option .says { color: inherit; font-size: calc(9.6 * var(--pt)); }
 .tally { width: 100%; border-collapse: collapse; font: 400 calc(10 * var(--pt))/1.4 var(--sans); } .tally td { padding: 3px 0; border-bottom: var(--w-hair) solid var(--hair); } .tally td:last-child { text-align: right; } .tally .sum-row td { font-weight: 700; border-bottom: 0; border-top: 1px solid var(--ink); }
 
-@media (min-width: 900px) { .options.hands .option, .action { align-content: start; } } .hands-why { margin-top: 9px; } .arms { list-style: none; font: 400 calc(9.6 * var(--pt))/1.32 var(--sans); margin: 4px 0 2px; } .arms li + li { margin-top: 2px; }
+@media (min-width: 900px) { .options.hands .option, .action { align-content: start; } } .hands-why { margin-top: 9px; } ul.arms { height: auto; list-style: none; font: 400 calc(9.6 * var(--pt))/1.32 var(--sans); margin: 4px 0 2px; } .arms li + li { margin-top: 2px; }
 /* Who was hurt, beside the log, and the book's own words. */
 .aftermath { border-top: var(--w-thick) solid var(--ink); display: flex; align-items: stretch; overflow-x: auto; scrollbar-width: none; min-height: 44px; padding: 0 12px; gap: 14px; }
 .aftermath h3 { font: 600 calc(11 * var(--pt))/1.05 var(--goth); align-self: center; flex: none; width: min-content; } .aftermath button { flex: none; min-height: 44px; font: 400 calc(10 * var(--pt))/1.25 var(--sans); text-align: left; text-wrap: pretty; padding: 4px 0; } .aftermath button:only-of-type { flex: 1 1 0; min-width: 0; } .aftermath button:not(:only-of-type) { max-width: min(15rem, 62vw); } .aftermath:not(:has(button:nth-of-type(3))) button { flex: 1 1 0; min-width: 0; max-width: none; } .aftermath svg { display: inline-block; width: 10px; height: 10px; margin-left: 6px; }
@@ -762,7 +769,7 @@ kbd { display: none; font: 700 calc(9 * var(--pt))/1 var(--sans); width: 1.7em; 
 
 .goal-name { display: block; font: inherit; text-align: left; min-height: var(--touch); padding: 12px 0 6px; margin-bottom: -6px; text-decoration: underline 1px; text-underline-offset: .2em; } .goals li:has(.goal-name) { align-items: start; padding-top: 0; } .goals li:has(.goal-name) > .lozenge { margin-top: 17px; } .goals li:has(.goal-name) > b { margin-top: 12px; } .goals .done .goal-name { text-decoration: line-through 1px; }
 /* A long list of objectives scrolls by itself, so that the log keeps its room. */
-.right .track { position: relative; flex: 0 1 auto; min-height: 0; max-height: 58%; overflow: hidden; display: flex; flex-direction: column; } .right .track > * { flex: none; } .right .track > .give-box { flex: 0 1 auto; min-height: 0; } .right .log { position: relative; min-height: 25%; } .left { position: relative; }
+.right .track { position: relative; flex: 0 1 auto; min-height: 0; max-height: 64%; overflow: hidden; display: flex; flex-direction: column; } .right .track > * { flex: none; } .right .track > .give-box { flex: 0 1 auto; min-height: 0; } .right .log { position: relative; min-height: 25%; } .left { position: relative; }
 .terms ul { padding-left: 1.15em; }
 .raise-coins .btn { margin-top: 6px; } .cheaper { border-left: var(--w-thick) solid var(--ink); padding: 4px 0 4px 12px; margin: 10px 0; font: 400 calc(9.8 * var(--pt))/1.35 var(--sans); }
 @media (min-width: 720px) { .spot .goods.hands { display: grid; grid-template-columns: 1fr 1fr; gap: 0 28px; align-items: start; } }
@@ -778,3 +785,12 @@ kbd { display: none; font: 700 calc(9 * var(--pt))/1 var(--sans); width: 1.7em; 
 /* What the campaigns have to say, third reading: the tick of whoever has acted belongs to their portrait, and never shows through a question that lies over it. */
 .who { isolation: isolate; }
 .options.quick .option:has(.says) { align-content: start; }
+
+/* Long lists: a thing laid aside to compare, and two or three of them side by side. */
+.weigh { min-height: var(--touch); min-width: var(--touch); } .weigh[aria-pressed=true] { background: var(--ink); color: var(--paper); text-decoration: none; padding-inline: 8px; } .good { grid-template-columns: minmax(0, 1fr) auto auto; } .good > :is(p, .quality) { grid-column: 1 / -1; order: 3; } .good:not(:has(> .weigh)) > .good-name { grid-column: 1 / span 2; }
+.weigh-bar { position: sticky; bottom: 0; z-index: 2; background: var(--paper); border-top: var(--w-thick) solid var(--ink); display: flex; align-items: center; gap: 8px; padding: 8px 0; } .weigh-bar p { flex: 1; min-width: 0; font: 400 calc(9.8 * var(--pt))/1.35 var(--sans); }
+.versus-wrap { overflow-x: auto; } .versus table { border-collapse: collapse; table-layout: fixed; width: 100%; min-width: calc(var(--n) * 8.6rem); } .versus :is(th, td) { text-align: left; vertical-align: top; padding: 6px 8px; border-bottom: var(--w-hair) solid var(--hair); border-left: var(--w-hair) solid var(--hair); font: 400 calc(9.9 * var(--pt))/1.4 var(--serif); overflow-wrap: anywhere; } .versus :is(th, td):first-child { border-left: 0; padding-left: 0; } .versus th { border-bottom: var(--w-thick) solid var(--ink); vertical-align: bottom; } .versus th b { font: 650 calc(11.4 * var(--pt))/1.2 var(--serif); } .versus :is(th, td) > small { display: block; font: 650 calc(8.8 * var(--pt))/1.4 var(--sans); color: var(--ink-2); }
+
+.sided { min-width: var(--touch); text-align: left; } .narrow > .input + .check { margin-top: 6px; }
+.whys details { border-bottom: var(--w-hair) solid var(--hair); } .whys summary { min-height: var(--touch); display: flex; align-items: center; cursor: pointer; font: 650 calc(10.6 * var(--pt))/1.2 var(--sans); } .whys summary::before { content: ''; border: 5px solid transparent; border-left-color: var(--ink); margin-right: 6px; } .whys details[open] > summary::before { transform: rotate(90deg) translateX(2px); } .whys ol { margin: 0 0 10px; padding-left: 2.2em; } .whys li { font: 400 calc(10.2 * var(--pt))/1.45 var(--serif); padding: 2px 0; }
+.told.grand .picture { float: none; width: 100%; margin: 0 0 6px; } .voice.grand .picture { width: 132px; } .grand.rule q { font: 400 calc(10 * var(--pt))/1.4 var(--serif); } .flavour.small { font-size: calc(10.5 * var(--pt)); margin: 0 0 4px; }

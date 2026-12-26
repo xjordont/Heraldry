@@ -10,6 +10,12 @@ export function inline(src: string): Node[] {
     const flush = (): void => { if (t) out.push({ k: 't', s: t }); t = ''; };
     while (i < s.length) {
       if (end === ']' && s[i] === ']') break;
+      // '***Name** and more*' is an italic that opens with bold words: what closes first is the inner one.
+      if (s.startsWith('***', i) && end === '' && /^\*\*(?!\*)/.test(/\*+/.exec(s.slice(i + 3))?.[0] ?? '')) {
+        const at = i++, c = run('*');
+        if (s[i] === '*') { i++; flush(); out.push({ k: 'i', c }); continue; }
+        i = at;
+      }
       if (s.startsWith('**', i)) {
         // '***' inside an italic run closes the italic first.
         if (end === '**' || (end === '*' && s[i + 2] === '*')) break;
@@ -39,6 +45,11 @@ export function inline(src: string): Node[] {
     return out;
   };
   return run('');
+}
+/** What stands inside a paragraph that is in italics from end to end, or null. */
+export function allItalic(x: string): string | null {
+  const s = x.trim(), n = s.startsWith('*') && s.endsWith('*') ? inline(s) : [];
+  return n.length === 1 && n[0].k === 'i' ? s.slice(1, -1) : null;
 }
 export const plain = (n: Node[] | string): string => (typeof n === 'string' ? plain(inline(n)) : n.map((x) => (x.k === 't' ? x.s : x.k === 'br' ? ' ' : plain(x.c))).join(''));
 /** 'Giant Tarantula [Skirmisher]' to the name and its banner tag. */

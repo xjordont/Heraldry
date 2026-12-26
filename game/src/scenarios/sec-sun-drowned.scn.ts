@@ -410,14 +410,14 @@ const specs: Record<string, RuleSpec> = {
     name: 'Heart of Cinder',
     acts: [open('claim', 'Claim the Heart of Cinder', 1, { if: "self.contests && !o('claimed')", do: [{ op: 'check', who: 'self', ab: 'STR', pass: [
       { op: 'object', how: 'set', name: 'Heart of Cinder', x: { claimed: 1 }, carry: true, cv: '4 * coin', bear: { name: 'Heart of Cinder', acts: [{ id: 'burn', name: 'Burn the Heart of Cinder', cost: { ap: 0 }, harmful: false, do: [
-        { op: 'grant', to: 'self', until: 'roundEnd', weapon: 'choose', rule: { name: 'Heart of Cinder', mods: [{ q: 'dmg', v: '1d6', type: 'fire' }] } }, { op: 'object', how: 'remove', of: 'obj:heart' },
+        { op: 'grant', to: 'self', until: 'roundEnd', weapon: 'choose', rule: { name: 'Heart of Cinder', mods: [{ q: 'dmg', v: '1d6', type: 'fire' }] } }, { op: 'object', how: 'remove', of: 'obj:cinder' },
       ] }] } },
       { op: 'object', how: 'take', of: 'obj', to: 'self' }, done(SCAR),
     ] }] })],
   },
   [FX('scorched')]: {
     name: 'Scorched Earth Scar',
-    on: [{ at: 'battleStart', once: 'adventure', do: [{ op: 'zone', at: 'obj:heart', shape: { aura: 3 }, still: true, name: 'Scorched Ground', until: 'adventure', terrain: { tags: ['difficult'] }, rule: { name: 'Scorched Ground', on: [
+    on: [{ at: 'battleStart', once: 'adventure', do: [{ op: 'zone', at: 'obj:cinder', shape: { aura: 3 }, still: true, name: 'Scorched Ground', until: 'adventure', terrain: { tags: ['difficult'] }, rule: { name: 'Scorched Ground', on: [
       { at: 'actEnd', who: 'any', if: '!self.flying', do: [{ op: 'damage', to: 'self', roll: '1', type: 'fire' }] },
     ] } }] }],
   },
@@ -578,7 +578,7 @@ const secondaries: SecondaryDef[] = [
   { id: CAIRNS, reserve: 1, place: [{ key: 'cairn', n: 3, what: 'a Cairn', spot: { test: apart(CAIRNS, 8) }, obj: { kind: 'stone', name: 'Cairn', ...acts(CAIRNS, 'dismantle') } }],
     prepare: (a) => { const l = a.s.objs.filter((o) => o.x?.sec === CAIRNS), faces = a.shuffle(l.map((_, i) => (i ? 'blank' : 'water'))); l.forEach((o, i) => { o.secret = faces[i]; o.known = []; }); }, goals: goals(CAIRNS, 1) },
   { id: VULTURE, rules: [VULTURE], hazard: true },
-  { id: SCAR, rules: [FX('scorched')], place: [one('heart', 'the Heart of Cinder', {}, 'objective', 'Heart of Cinder', acts(SCAR, 'claim'))], goals: goals(SCAR, 4) },
+  { id: SCAR, rules: [FX('scorched')], place: [one('cinder', 'the Heart of Cinder', {}, 'objective', 'Heart of Cinder', acts(SCAR, 'claim'))], goals: goals(SCAR, 4) },
   { id: TOMB, rules: [TOMB], reserve: 1, place: [one('tomb', 'the Sealed Tomb', { size: 2, on: 'ruin tomb' }, 'marker', 'Sealed Tomb', acts(TOMB, 'search'))],
     prepare: (a) => { const o = find(a.s, 'tomb'); if (o) spread(a.g, o, 2, 2); }, goals: goals(TOMB, 2) },
   { id: WHISPERS, rules: [WHISPERS] },

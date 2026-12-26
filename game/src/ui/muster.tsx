@@ -46,7 +46,7 @@ function prepare(w: Wish): void {
 }
 function change(c0: Change): void { try { const c = ownAgain(plan.peek()!, c0); plan.value = alter(db.peek()!, plan.peek()!, c); wrong.value = null; } catch (e) { wrong.value = (e as Error).message; } }
 /** The same battle with new dice, by way of the briefing. */
-export function again(p: Plan): void { plan.value = { ...p, seed: newSeed() }; go('muster'); }
+export function again(p: Plan): void { const seed = newSeed(); plan.value = p.rival?.masked ? alter(db.value!, p, { seed }) : { ...p, seed }; go('muster'); }
 async function fight(lessons = true): Promise<void> {
   if (busy.peek()) return;
   busy.value = true;
@@ -161,7 +161,7 @@ export function Muster() {
           {!learn && <Row name="Heroes" k={a.sizes[0] < a.sizes[1] ? 'size' : undefined} set={set} value={`${p.size} ${p.mode === 'pve' ? 'in your party' : 'in each party'}`} />}
           {core && <Row name="Level" k="level" set={set} value={p.level} />}
           <Row name="Your party" k={learn ? undefined : 'party'} set={set} value={p.parties[0].name}><Troop p={p} side={0} />{core && <Raised heroes={p.parties[0].heroes} />}</Row>
-          {p.parties[1] && <Row name="The rivals" k={learn ? undefined : 'rivals'} set={set} value={<>{p.parties[1].name}{!learn && <small>{LEVEL[p.rival!.level]}.{!styled(p) ? '' : p.rival!.hidden ? ' The report will tell how they meant to play.' : ` ${STYLE[p.rival!.style].name}.`}</small>}</>}><Troop p={p} side={1} /></Row>}
+          {p.parties[1] && <Row name="The rivals" k={learn ? undefined : 'rivals'} set={set} value={<>{p.parties[1].name}{!learn && <small>{p.rival!.masked ? 'Nobody knows how good they are' : LEVEL[p.rival!.level]}.{!styled(p) ? '' : p.rival!.hidden ? ' The report will tell how they meant to play.' : ` ${STYLE[p.rival!.style].name}.`}</small>}</>}><Troop p={p} side={1} /></Row>}
           {!core && more}
         </dl>
         {core && <details class="scn"><summary>Weather, setup, and more</summary><dl class="items">{more}</dl></details>}
@@ -208,8 +208,8 @@ function Changer({ k, p, a, onClose }: { k: Item; p: Plan; a: Adventure; onClose
         ? <><OwnParties p={p} sizes={a.sizes} onTake={done} /><Label>Deal a party that plays as</Label><Options label="Style" value="" l={STYLES.map((s) => ({ v: s as string, name: STYLE[s].name, note: STYLE[s].does }))} onChange={(s) => done({ party: { style: s as Style } })} /></>
         : <Roster p={p} onChange={(ids) => change({ party: { name: p.parties[0].name, ids } })} />;
       case 'rivals': return <>
-        <Label>Difficulty</Label>{PLAYED.length < 2 ? <p><b>{LEVEL[PLAYED[0]]}</b></p> : <Choices label="Difficulty" value={p.rival!.level} options={PLAYED.map((x): [RivalLevel, string] => [x, LEVEL[x]])} onChange={(level) => change({ rival: { level } })} />}
-        <p class="quiet">{LEVELNOTE[p.rival!.level]}</p>
+        <Label>Difficulty</Label>{PLAYED.length < 2 ? <p><b>{LEVEL[PLAYED[0]]}</b></p> : <Choices label="Difficulty" value={p.rival!.masked ? '' as RivalLevel : p.rival!.level} options={PLAYED.map((x): [RivalLevel, string] => [x, LEVEL[x]])} onChange={(level) => change({ rival: { level, masked: false } })} />}
+        <Check on={!!p.rival!.masked} onChange={(masked) => change({ rival: masked ? { masked } : { level: 'recruit', masked } })}>Leave it to chance, and tell it in the report</Check>{!p.rival!.masked && <p class="quiet">{LEVELNOTE[p.rival!.level]}</p>}
         <Label>Manners</Label><Check on={settings.value.mercy} onChange={(mercy) => setSettings({ mercy })}>Merciful: they never strike a Hero who is Knocked Out</Check>
         {styled(p) && <><Label>Style</Label><Options label="Style" value={p.rival!.hidden ? 'any' : p.rival!.style as string} l={[{ v: 'any', name: 'A surprise', note: 'The report tells it when the battle is over.' }, ...STYLES.map((s) => ({ v: s as string, name: STYLE[s].name, note: STYLE[s].does }))]} onChange={(s) => change({ rival: { style: s === 'any' ? null : s as Style } })} /></>}
         {!core && <><Label>Their Heroes</Label><Troop p={p} side={1} /></>}

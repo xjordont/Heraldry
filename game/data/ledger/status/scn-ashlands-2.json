@@ -69,11 +69,14 @@
    "scn.ashlands-4 (12671): the rival",
    "mon.libram-warden (12699)",
    "tests/scenario/audit-scn-ashlands-2.test.ts#scn.ashlands-4 (12723, 12724, 12696, 12697)",
-   "tests/scenario/audit-scn-ashlands-2.test.ts#scn.ashlands-4 (12696): the Greater"
+   "tests/scenario/audit-scn-ashlands-2.test.ts#scn.ashlands-4 (12696): the Greater",
+   "tests/scenario/scenario-fix-3.test.ts#scn.ashlands-4: the panel shows the count",
+   "tests/scenario/audit-consistency-e1.test.ts#e1 scn.ashlands-4"
   ],
   "implementedBy": "scn-ashlands-2 author",
   "ruling": "12747: extracted Coin Value is what was carried out or looted; Monster CV is only the Tiebreaker. All three Tablet Caches count for Collapse, since which is the Greater is secret.",
-  "auditedBy": "scn-ashlands-2 auditor",
+  "note": "Changed (scenario-fix-3): the panel shows the extracted Coin Value that decides (12747).",
+  "auditedBy": "consistency-e1",
   "auditedHash": "0e8b1d4305d14230"
  },
  {

@@ -23,6 +23,8 @@ import type { Coin, ScenarioFile } from './types.ts';
 
 const E = 'scn.greenmark-5', R = 'scn.greenmark-6', FX = 'fx.scn-greenmark-3';
 const REEVE = 'mon.forest-road-reeve', EMISSARY = 'mon.captured-emissary', TREANT = 'mon.old-growth-treant';
+/** The scenario's own Clues: the Footprints of a Secondary Objective are none of "the placed Clues" (12365). */
+const cluesOf = (s: State) => s.objs.filter((o) => o.kind === 'clue' && !o.x?.sec);
 const CLUES = `${E}.finding-the-emissary-deciphering-clues`, GUARDED = `${E}.emissary-guarded-state`, FREED = `${E}.emissary-freed-state`, CONTEST = `${E}.escorting-contested-control`, SATCHEL = `${E}.diplomatic-satchel`;
 const PROGRESS = `${R}.ritual-progress`, TEND = `${R}.tend-the-rite`, SHARD = `${R}.living-heartwood-shard`, STEAL = `${R}.stealing-the-totem`, INTRUDERS = `${R}.blighted-intruders`;
 
@@ -213,7 +215,7 @@ export default {
       },
       tie: (j, side) => j.worth(side, 'cv'),
       progress: (j) => {
-        const clues = j.objs('clue');
+        const clues = cluesOf(j.s);
         return [
           { label: 'Clues deciphered', n: clues.filter((o) => o.x?.read).length, of: Math.floor(clues.length / 2) + 1 },
           { label: 'The Emissary is escorted', n: guideOf(j.s) ? 1 : 0, of: 1 },
@@ -224,7 +226,7 @@ export default {
     goals: (j, side) => {
       const e = emissary(j.s), r = reeve(j.s), satchel = j.obj('satchel'), lead = guideOf(j.s), worth = 6 * j.coin;
       return [
-        ...(j.s.scen.g5found ? [] : j.objs('clue').filter((o) => !o.x?.read).map((o) => ({ k: 'use' as const, obj: o.id, worth: 2 * j.coin }))),
+        ...(j.s.scen.g5found ? [] : cluesOf(j.s).filter((o) => !o.x?.read).map((o) => ({ k: 'use' as const, obj: o.id, worth: 2 * j.coin }))),
         ...(r && r.at === 'in' && r.hp > 0 ? [{ k: 'kill' as const, u: r.id, worth: 3 * j.coin }] : []),
         ...(e && e.at === 'in' ? [lead ? (lead.side === side ? { k: 'exit' as const, who: lead.id, worth } : { k: 'deny' as const, u: lead.id, worth }) : { k: 'hold' as const, sq: e.sq, worth }] : []),
         ...(satchel && !satchel.gone ? [satchel.held >= 0 ? (j.s.units[satchel.held].side === side ? { k: 'exit' as const, who: satchel.held, worth } : { k: 'deny' as const, u: satchel.held, obj: satchel.id, worth }) : { k: 'carry' as const, obj: satchel.id, worth }] : []),
@@ -337,7 +339,7 @@ export default {
       o.name = 'Clue (deciphered)';
       delete o.acts;
       touch(s);
-      const clues = s.objs.filter((x) => x.kind === 'clue');
+      const clues = cluesOf(s);
       if (s.scen.g5found || clues.filter((x) => x.x?.read).length * 2 <= clues.length) return g.pop();
       s.scen.g5found = 1;
       g.emit('note', { k: 'text', text: 'The Bandit Camp is found.' });

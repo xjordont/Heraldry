@@ -33,9 +33,11 @@ export const TASKS: Record<string, Record<string, Task>> = {
   'scn.ashlands-4': {
     'The Greater Tablet Cache is extracted': (x) => `One of the 3 Caches is the Greater one. Beside the lectern${x.at(/^lectern$/)}: Interact [2 AP] and an INT Check show which. ${AGAIN} Beside a Cache${x.at(/^ca\d/)}: Interact [1 AP] to take it. ${OUT}`,
     'The Archive Codex is extracted': (x) => `Beside the lectern${x.at(/^lectern$/)}: Interact [1 AP] to take the Codex. ${OUT}`,
+    'Extracted Coin Value': 'If nobody leaves with the Codex, the party with the most of this wins. It counts what the Heroes loot from Chests, and what they carry off the map. Coins for defeated Monsters only break a tie.',
   },
   'scn.ashlands-5': {
     'Ritual Steps': (x) => `Beside the altar${x.at(/^altar$/)}: Interact [2 AP] and a SPI Check for 1 step. ${AGAIN} Any Hero of the party may do it. The second step removes every Broken Saint Revenant.`,
+    'Extracted Coin Value': "If nobody completes the Ritual or leaves with Kest's Reliquary, the party with the most of this wins. It counts what the Heroes loot from Chests, and what they carry off the map. Coins for Ritual Steps do not count, and those for defeated Monsters only break a tie.",
     '': "Beside the altar: Interact [1 AP] to take Kest's Reliquary. It wakes the Broken Saint Revenants. Whoever carries it then leaves by an edge of the map.",
   },
   'scn.ashlands-6': {

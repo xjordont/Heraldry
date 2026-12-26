@@ -178,6 +178,8 @@ export class Log {
       this.#begun = null;
       const hit = uids(b.tg).filter((u) => u !== b.by).map((u) => s.units[u]?.name).filter(Boolean) as string[], by = s.units[b.by!]?.name;
       if (!(e.t === 'action' && e.src === b.src) && hit.length && by && b.name) this.#say({ ...b, u: b.by } as Ev, `${poss(by)} **${b.name}** strikes ${list(hit)}.`, { fresh: true });
+      // Whoever goes off with nobody beside them: the dice that follow need a name all the same.
+      else if (e.t === 'damage.roll' && !hit.length && uids(b.tg).includes(b.by!) && by && b.name) this.#say({ ...b, u: b.by } as Ev, `${poss(by)} **${b.name}** strikes nobody else.`, { fresh: true });
     }
     if (o && !['cast.result', 'note', 'rule.end', 'backlash', 'roll'].includes(e.t)) {
       this.#owes = null;
@@ -271,17 +273,20 @@ export class Log {
       }
       case 'damage.roll': {
         const dice = (e.dice ?? []) as { d: number; r: number; type: string; k: string; kept?: boolean; was?: number; why?: string }[], base = dice.filter((x) => x.k === 'base'), more = dice.filter((x) => x.k !== 'base');
+        // Keen Shot and Finesse Strike (2634, 2635) raise a die that has been rolled: the log says what it showed, and what raised it.
+        const lifted = (x: (typeof dice)[number]): boolean => x.why === '+1' && x.was !== undefined, face = (x: (typeof dice)[number]): number => (lifted(x) ? x.was! : x.r), has = ['keen-shot', 'finesse-strike'].filter((k) => s.units[e.u!]?.rules?.some((r) => r.r === `gen.${k}`)), shot = s.srcs?.find((x) => x.id === Number(e.src ?? this.#src))?.ranged;
+        const raise = has.length === 2 ? (shot ? 'Keen Shot' : 'Finesse Strike') : has[0] === 'keen-shot' ? 'Keen Shot' : has.length ? 'Finesse Strike' : 'A Talent';
         const sum: Sum = {
           label: `${e.name ?? 'Damage'}, damage`, total: `${e.total}`,
-          dice: dice.map((x) => ({ d: x.d, r: x.r, kept: x.kept !== false, ...(x.was !== undefined ? { was: x.was } : {}), word: x.k === 'explode' ? 'explodes' : x.k === 'bonus' ? x.why ?? x.type : x.why })),
+          dice: dice.map((x) => ({ d: x.d, r: x.r, kept: x.kept !== false, ...(x.was !== undefined ? { was: x.was } : {}), word: x.k === 'explode' ? 'explodes' : x.k === 'bonus' ? x.why ?? x.type : lifted(x) ? `${raise} +1` : x.why })),
           parts: [...(e.tm ? [{ text: 'Total Miss: no damage' }] : ((e.flat ?? []) as { n: number; type: string; why?: string }[]).map((f) => ({ text: `${sign(f.n)} ${f.why ?? f.type}` }))), ...((e.adv ?? []) as string[]).map((w) => ({ text: `Advantage: ${w}` })), ...((e.dis ?? []) as string[]).map((w) => ({ text: `Disadvantage: ${w}` }))],
         };
         const kept = base.filter((x) => x.kept !== false), lost = base.length > kept.length, sides = kept[0]?.d ?? base[0]?.d;
         const adv = (e.adv?.length ?? 0) > 0, dis = (e.dis?.length ?? 0) > 0, how = lost ? (adv ? 'With **Advantage**, ' : 'With **Disadvantage**, ') : adv && dis ? '**Advantage** and **Disadvantage** cancel. ' : '';
-        const same = kept.every((x) => x.d === sides), roll = !base.length ? '' : lost ? `${kept.length}d${sides} = ${list(base.map((x) => `${x.r}`))}, keep ${list(kept.map((x) => `${x.r}`))}` : same ? `${kept.length}d${sides} = ${kept.map((x) => x.r).join(' + ')}` : kept.map((x) => `d${x.d} = ${x.r}`).join(', ');
+        const same = kept.every((x) => x.d === sides), roll = !base.length ? '' : lost ? `${kept.length}d${sides} = ${list(base.map((x) => `${face(x)}`))}, keep ${list(kept.map((x) => `${face(x)}`))}` : same ? `${kept.length}d${sides} = ${kept.map(face).join(' + ')}` : kept.map((x) => `d${x.d} = ${face(x)}`).join(', '), up = kept.filter(lifted).map((x) => `, **${raise}** raises ${kept.length > 1 ? `the ${face(x)}` : 'it'} to ${x.r}`).join('');
         const plus = [...((e.flat ?? []) as { n: number; type: string; why?: string }[]).filter((f) => f.n).map((f) => `, ${sign(f.n)}${f.why && /^(STR|DEX|INT|SPI)$/.test(f.why) ? ` ${f.why}` : ''}`)].join('');
         const extra = more.length ? `, ${more.map((x) => (x.k === 'explode' ? `explodes for ${x.r}` : `${x.r} ${x.type}`)).join(', ')}` : '';
-        let text = e.tm ? `${how}${roll}: a **Total Miss**.` : `${how}${`${roll}${plus}${extra}`.replace(/^, /, '')}, total ${e.total}.${e.crit ? ' It is a **Critical Hit**.' : ''}`;
+        let text = e.tm ? `${how}${roll}: a **Total Miss**.` : `${how}${`${roll}${up}${plus}${extra}`.replace(/^, /, '')}, total ${e.total}.${e.crit ? ' It is a **Critical Hit**.' : ''}`;
         const src = Number(e.src ?? this.#src), one = this.#rolls.length === 1 && this.#rolls[0].src === src ? this.#rolls[0] : null, last = this.lines[this.lines.length - 1];
         if (one && last?.k === 'say' && last.text.endsWith(one.text) && !this.#again) {
           const twins = one.name === String(e.name), was = twins ? `First ${one.name}` : one.name;

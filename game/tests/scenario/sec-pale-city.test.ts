@@ -448,13 +448,13 @@ describe('9: the Mirror Maze', () => {
 describe('10, 12: the shard and the thin ice', () => {
   it(`sec.pale-city.oracles-frozen-scrying-shard (11618): solo, a success shows a Resting Group and pays 2 x the unit`, () => {
     const t = scene(S, { size: 2, sec: SHARD });
-    use(t, 'A1', 'shard', 'gaze', 19);
+    use(t, 'A1', 'scrying', 'gaze', 19);
     if (t.ask?.point === 'pick') t.answer(t.ask.options![0].id);
-    expect([paid(t, SHARD), here(t, 'shard'), (t.evs('note') as { why?: string }[]).some((e) => !!e.why)]).toEqual([12, false, true]);
+    expect([paid(t, SHARD), here(t, 'scrying'), (t.evs('note') as { why?: string }[]).some((e) => !!e.why)]).toEqual([12, false, true]);
   });
   it(`sec.pale-city.oracles-frozen-scrying-shard (11619): a failure cracks it: 1d4 ice damage`, () => {
-    const t = use(go(SHARD), 'A1', 'shard', 'gaze', 2, [4, 3]);
-    expect([lost(t, 'A1'), paid(t, SHARD), here(t, 'shard')]).toEqual([3, 0, false]);
+    const t = use(go(SHARD), 'A1', 'scrying', 'gaze', 2, [4, 3]);
+    expect([lost(t, 'A1'), paid(t, SHARD), here(t, 'scrying')]).toEqual([3, 0, false]);
   });
   it(`sec.pale-city.thin-ice-and-the-sunken-relic (11628): 4" x 4" of Difficult Terrain over the Relic`, () => {
     const t = go(THIN);
@@ -646,7 +646,7 @@ describe('the clauses that need more than one rule', () => {
     const t = go(SHARD, { mode: 'pvpve' });
     t.set((s) => { const o = s.objs.find((x) => x.key === 'tc') ?? s.objs[0]; o.secret = 'the real one'; o.known = []; });
     t.say('The hidden face of Treasure Chest');
-    use(t, 'A1', 'shard', 'gaze', 19);
+    use(t, 'A1', 'scrying', 'gaze', 19);
     const o = t.s.objs.find((x) => x.secret === 'the real one')!;
     expect([o.known, paid(t, SHARD)]).toEqual([[0], 12]);
   });

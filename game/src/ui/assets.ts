@@ -51,7 +51,9 @@ export function artFor(entry: string): string | undefined {
     if (hit) return hit;
     id = id.slice(0, Math.max(0, id.lastIndexOf('.')));
   }
-  return undefined;
+  // The weather and the Journeys of a Climate have no picture of their own: they happen in its country.
+  const land = /^(?:wea|jny)\.([a-z-]+)/.exec(entry);
+  return land ? BY_ENTRY.get(`cli.${land[1]}`) : undefined;
 }
 
 /**

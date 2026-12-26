@@ -5,7 +5,7 @@ import { DIR_NAMES, distHalf, terrKeyOf } from '../engine/geom.ts';
 import { freeNear } from '../engine/battle.ts';
 import { wakeGroup } from '../engine/move.ts';
 import { moved, touch } from '../engine/query.ts';
-import { G2, objCells, on } from '../engine/space.ts';
+import { area, G2, objCells, on } from '../engine/space.ts';
 import { TAG, type Obj, type Sq, type State, type Zone } from '../engine/types.ts';
 import { touchUsed } from '../engine/unit.ts';
 import type { Ctx } from '../engine/flow.ts';
@@ -26,8 +26,8 @@ CLOCK.start = (a, id) => {
 
 const marks = (s: State): Zone[] => s.zones.filter((z) => z.r === 'fx.clock.rubble');
 const AURA = 3;
-/** A square of a marker's Aura: within 3" of the marker, in Grid Mode. */
-const under = (s: State, at: Sq): Sq[] => { const out: Sq[] = []; for (let q = 0; q < s.map.w * s.map.h; q++) if (distHalf(s.map.w, at, 1, q, 1) <= AURA * 2) out.push(q); return out; };
+/** The squares of a marker's Aura. Like every Area of Effect, it stops at Blocking Terrain and solid floors (706, 739, R-329). */
+const under = (s: State, at: Sq): Sq[] => area(s, { aura: AURA }, { at });
 const spotOf = (z: Zone): Sq => z.v!.at;
 function rubble(g: G, at: Sq): void {
   const s = g.s, cs = under(s, at), z: Zone = { id: g.id(), r: 'fx.clock.rubble', own: -1, side: -1, name: 'Collapse', cells: cs, until: { t: 'adventure' }, hazard: true, v: { at } };

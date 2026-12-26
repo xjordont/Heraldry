@@ -213,9 +213,9 @@ describe('11-20', () => {
     expect([t.u('A2').hp, has(t, 'A2', FX('flock'))]).toEqual([0, true]);
   });
   it(`sec.sun-drowned.scorched-earth-scar (11751): the scorched ground stays when the Heart is taken, and reaches 3"`, () => {
-    const t = flat(go(SCAR)), z = t.s.zones.find((x) => JSON.stringify(x).includes('Scorched'))!, h = t.obj('heart').sq;
+    const t = flat(go(SCAR)), z = t.s.zones.find((x) => JSON.stringify(x).includes('Scorched'))!, h = t.obj('cinder').sq;
     expect(z).toBeDefined();
-    use(t, 'A1', 'heart', 'claim', [20, 18]);
+    use(t, 'A1', 'cinder', 'claim', [20, 18]);
     t.end();
     const d = h % t.s.map.w > t.s.map.w / 2 ? -1 : 1;
     bare(t, 'A2');
@@ -223,16 +223,16 @@ describe('11-20', () => {
   });
   it(`sec.sun-drowned.scorched-earth-scar (11752, 11023): a Heart that is dropped is picked up again for 1 AP, without another Check`, () => {
     const t = go(SCAR);
-    use(t, 'A1', 'heart', 'claim', [20, 18]);
+    use(t, 'A1', 'cinder', 'claim', [20, 18]);
     t.end().fell('A1');
-    expect(t.obj('heart').held).toBe(-1);
-    t.put('A2', 'heart').start('A2');
-    expect((t.obj('heart').acts ?? []).filter((x) => t.no(`interact:${t.obj('heart').id}:${x}`) === null)).toEqual(['core.carry#act.take']);
+    expect(t.obj('cinder').held).toBe(-1);
+    t.put('A2', 'cinder').start('A2');
+    expect((t.obj('cinder').acts ?? []).filter((x) => t.no(`interact:${t.obj('cinder').id}:${x}`) === null)).toEqual(['core.carry#act.take']);
   });
   it(`sec.sun-drowned.scorched-earth-scar (11753): the rival wants the Heart claimed, and then picked up where it was dropped`, () => {
     const t = go(SCAR);
     expect(goals(t, SCAR)).toMatchObject([{ k: 'use' }]);
-    use(t, 'A1', 'heart', 'claim', [20, 18]);
+    use(t, 'A1', 'cinder', 'claim', [20, 18]);
     expect(goals(t, SCAR)).toEqual([]);
     t.end().fell('A1');
     expect(goals(t, SCAR)).toMatchObject([{ k: 'carry', worth: 24 }]);
@@ -477,24 +477,24 @@ describe('the second audit', () => {
   });
   it(`sec.sun-drowned.scorched-earth-scar (11752, 11753, second audit): unclaimed it cannot simply be carried off; a failed Check claims nothing; the rival who finds it dropped carries it out for 4 x the unit`, () => {
     const t = go(SCAR, { mode: 'pvpve' });
-    t.put('A1', 'heart').start('A1');
-    expect(t.obj('heart').acts).toEqual([`${SCAR}#act.claim`]);
-    use(t, 'A1', 'heart', 'claim', [20, 2]);
-    expect(t.obj('heart').held).toBe(-1);
-    use(t, 'A1', 'heart', 'claim', [20, 18]); t.end().fell('A1');
-    const ap = t.put('B1', 'heart').start('B1').u('B1').ap;
-    t.act(t.way('heart', 'take'));
-    expect([t.obj('heart').held, ap - t.u('B1').ap]).toEqual([t.id('B1'), 1]);
+    t.put('A1', 'cinder').start('A1');
+    expect(t.obj('cinder').acts).toEqual([`${SCAR}#act.claim`]);
+    use(t, 'A1', 'cinder', 'claim', [20, 2]);
+    expect(t.obj('cinder').held).toBe(-1);
+    use(t, 'A1', 'cinder', 'claim', [20, 18]); t.end().fell('A1');
+    const ap = t.put('B1', 'cinder').start('B1').u('B1').ap;
+    t.act(t.way('cinder', 'take'));
+    expect([t.obj('cinder').held, ap - t.u('B1').ap]).toEqual([t.id('B1'), 1]);
     t.end(); t.leave('B1');
     expect([lines(t, 0).filter((c) => c.n === 24).length, lines(t, 1).filter((c) => c.n === 24).length]).toEqual([0, 1]);
   });
   it(`sec.sun-drowned.scorched-earth-scar (11753, second audit): whoever has it now may burn it, once, and then it is worth nothing`, () => {
     const t = go(SCAR);
-    use(t, 'A1', 'heart', 'claim', [20, 18]); t.end().fell('A1');
-    t.put('A2', 'heart').start('A2').act(t.way('heart', 'take'));
+    use(t, 'A1', 'cinder', 'claim', [20, 18]); t.end().fell('A1');
+    t.put('A2', 'cinder').start('A2').act(t.way('cinder', 'take'));
     const burn = `ability:${SCAR}#act.claim.do.0.pass.0.bear#act.burn`;
     t.act(burn);
-    expect([t.obj('heart').gone, goals(t, SCAR)]).toEqual([true, []]);
+    expect([t.obj('cinder').gone, goals(t, SCAR)]).toEqual([true, []]);
     t.end().leave('A2');
     expect(lines(t, 0).filter((c) => c.n === 24)).toHaveLength(0);
   });

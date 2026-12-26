@@ -3,13 +3,13 @@
 import { REVEAL } from './attack.ts';
 import { defOps, take, type G } from './core.ts';
 import { closeSrc, ctx, anyReact, ectx, endSrc, NOISE, openSrc, type CheckResult } from './flow.ts';
-import { adjacent, bands, bandsFlat, canPlace, cellsOf, DIR_NAMES, dirOf, distHalf, DX, DY, slipSq, fallLoss, fallPlaces, forcedRun, forcedRuns, forcedWays, inPit, level, nearestPlaces, resizePlaces, stepSq, unitsIn, type Forced, type ForcedRun, type Spot } from './geom.ts';
+import { adjacent, bands, bandsFlat, canPlace, cellsOf, DIR_NAMES, dirOf, distHalf, DX, DY, slipSq, fallLoss, fallPlaces, forcedRun, forcedRuns, forcedWays, inPit, isFree, level, nearestPlaces, NO_TOP, resizePlaces, stepSq, unitsIn, type Grid, type Forced, type ForcedRun, type Spot } from './geom.ts';
 import { cloneState } from './clone.ts';
 import { roughNear, held, jumpFail, landOf, moverFor, reach, verifyPath, type Land, type Mover, type StepInfo, type Tether } from './path.ts';
 import { C, MOVES } from './content.ts';
 import { bodyOf, PLACE, placeAt, sqOf } from './place.ts';
 import { auraHas, aurasWith, anyHas, asks, best, flag, hasCond, ignores, hooks, mods, amount, spend, sum, tidy, touch, zoneEntries, type Applied } from './query.ts';
-import { adj, cells, dist, distTo, G2, inMeleeAt, known, losToSq, moved, occ, occBut, on, perch, revealed, surface, tagsUnder, unseen, view, zoneCells } from './space.ts';
+import { adj, cells, dist, distTo, G2, inMeleeAt, known, losToSq, moved, occBut, occFor, on, perch, revealed, surface, tagsUnder, unseen, view, zoneCells } from './space.ts';
 import { terms } from './roll.ts';
 import { AUTO, PATHS, spotOf, TELE } from './target.ts';
 import { parsePlace } from './who.ts';
@@ -189,6 +189,8 @@ function barred(s: State, u: Unit, e: Record<string, any>, avoid: Sq[], brink: S
   const out: Sq[] = [];
   for (const en of zoneEntries(s)) for (const x of en.r.mods.barred ?? []) {
     const z = s.zones[en.z!];
+    // What has `hazard: true` is in `hotCells` already.
+    if (x.type === 'hazard' && z.hazard) continue;
     if (x.if && !x.if({ s, self: u.id, tgt: z.own, by: z.own, own: z.own, it: -1, src: null, v: z.v, e })) continue;
     const cs = zoneCells(s, z), mine = on(u) ? cells(s, u) : [];
     if (!cs.some((c) => mine.includes(c))) (x.type === 'hazard' ? brink : x.type === 'avoid' ? avoid : out).push(...cs);
@@ -244,7 +246,7 @@ export interface PathArgs extends MoveOpts { mode: Mode; path: PathStep[]; max?:
 export function pathNo(s: State, u: Unit, a: PathArgs): string | null {
   if (!a.path.length) return 'Choose where to go.';
   const m = moverOf(s, u, a.mode, { ...a, speed: a.max });
-  const r = verifyPath(known(s, u), occ(s), m, a.path, a.max ?? m.speed);
+  const r = verifyPath(known(s, u), occFor(s, u), m, a.path, a.max ?? m.speed);
   if (!r.ok) return r.why;
   const end = a.path[a.path.length - 1][0];
   return goalNo(s, u, a, end) ?? EXITS.heldNo(s, u, end);
@@ -301,7 +303,7 @@ REVEAL.check = (g) => {
   for (const u of g.s.units) if (u.at === 'in' && hasCond(u, 'hidden') && !way.some((x) => x !== u.id)) { const why = revealed(g.s, u); if (why) endCond(g, u, 'hidden', { why }); }
 };
 
-/** A new movement: every Dangerous area may hurt once more. */
+/** A new movement, forced movement, fall, or teleport: every Dangerous area may hurt once more (905, 1355, R-330). */
 const fresh = (u: Unit): void => { for (const k in u.used) if (k.startsWith('mv:')) delete u.used[k]; };
 
 /* ------------------------------------------------------------------ waking */
@@ -406,7 +408,7 @@ export const exitCost = (s: State, u: Unit, x: Exit, sq: Sq): Half => (x.free?.l
 export function exitNo(s: State, u: Unit, a: PathArgs, kind: string): string | null {
   const x = EXITS.of(s, u);
   if (!x || x.kind !== kind) return 'There is no way out here.';
-  const m = moverOf(s, u, a.mode, { ...a, speed: a.max }), r = a.path.length ? verifyPath(known(s, u), occ(s), m, a.path, a.max ?? m.speed) : null;
+  const m = moverOf(s, u, a.mode, { ...a, speed: a.max }), r = a.path.length ? verifyPath(known(s, u), occFor(s, u), m, a.path, a.max ?? m.speed) : null;
   if (r && !r.ok) return r.why;
   const at = a.path.length ? a.path[a.path.length - 1][0] : u.sq;
   if (!atExit(s, u, x, at)) return 'That is not a way out.';
@@ -455,6 +457,16 @@ function slower(s: State, u: Unit, a: MoveWork): void {
   a.spd = now;
 }
 
+/** The height below which a combatant at this position would be inside solid ground, NO_TOP in a wall without end. */
+const roof = (G: Grid, sq: Sq, sz: Unit['sz']): number => Math.max(...cellsOf(G.w, sq, sz).map((c) => G.top[c]));
+/** Where a movement that had to stop in no legal place ends instead. Whoever hovers stays in the air. */
+function seat(g: G, u: Unit, a: MoveWork, q: Sq, hover: boolean): void {
+  const s = g.s, low = levelAt(s, q, u);
+  u.z = hover ? Math.max(u.z, roof(G2(s), q, u.sz)) : low; u.sq = q; a.trail.push(q);
+  g.emit('step', { u: u.id, sq: q, z: u.z, how: a.mode === 'fly' ? 'f' : 'w', cost: 0, mode: a.mode, short: true });
+  arrive(g, u, u.z > low);
+}
+
 defOps({
   /** Voluntary movement along a declared path (4.4.2 to 4.4.4, 4.4.8, 4.4.9, 2.6.1). Result: { moved: inches, from, done }. */
   move(g, f) {
@@ -482,10 +494,10 @@ defOps({
         if (u.sq !== a.trail[a.trail.length - 1] || !on(u) || helpless(s, u) || (cut(u) && !a.late) || hasCond(u, 'immobilized') || stayed(s, u, a.mode, optsOf(a))) { a.stop = 'cannot go on'; f.step = 8; break; }
         slower(s, u, a);
         const m = moverOf(s, u, a.mode, { ...optsOf(a), speed: Math.max(a.max, a.left), waived: a.waived });
-        const first = verifyPath(G2(s), occ(s), m, [[to, how]], a.left), inf = first.steps[0];
+        const first = verifyPath(G2(s), occFor(s, u), m, [[to, how]], a.left), inf = first.steps[0];
         if (!inf.ok) { a.stop = bumped(g, u, inf.sq) ? 'hidden terrain' : inf.why; f.step = 8; break; }
         // The step may be open and the rest of the path closed by what has happened since it was verified: then the movement ends here (650).
-        const rest = verifyPath(known(s, u), occ(s), m, a.path.slice(a.i), a.left);
+        const rest = verifyPath(known(s, u), occFor(s, u), m, a.path.slice(a.i), a.left);
         if (!rest.ok) { a.stop = rest.why; f.step = 8; break; }
         a.info = inf;
         // The Check comes first: a Climb that fails leaves nobody's melee distance (1395, 1707).
@@ -529,7 +541,7 @@ defOps({
         f.step = 15;
         if (a.info!.how === 'j' && a.move && !a.noReflex && u.acting && !flag(s, 'noProvoke', u.id)) {
           // A failed Jump that still leaves an enemy's melee distance provokes them, and one that falls short does not.
-          const at = jumpFail(G2(s), occ(s), moverOf(s, u, a.mode, optsOf(a)), u.sq, a.info!.sq).sq, who = at === u.sq ? [] : leavers(s, u, at, levelAt(s, at, u));
+          const at = jumpFail(G2(s), occFor(s, u), moverOf(s, u, a.mode, optsOf(a)), u.sq, a.info!.sq).sq, who = at === u.sq ? [] : leavers(s, u, at, levelAt(s, at, u));
           if (who.length) { g.push('window', { sid: src(), w: 'leave', mover: u.id, reactors: who, e: { mover: u.id } }); return; }
         }
         break;
@@ -542,7 +554,7 @@ defOps({
         const way = a.info!.how === 'j' ? dirOf(s.map.w, u.sq, a.info!.sq) : a.dir;
         if (a.info!.how === 'j' && !helpless(s, u) && !hasCond(u, 'immobilized')) {
           // The last legal point before the gap, obstacle, hazard, or landing point (4.4.9). Lower ground between two higher points is the gap itself (R-258).
-          const at = jumpFail(G2(s), occ(s), moverOf(s, u, a.mode, optsOf(a)), u.sq, a.info!.sq).sq;
+          const at = jumpFail(G2(s), occFor(s, u), moverOf(s, u, a.mode, optsOf(a)), u.sq, a.info!.sq).sq;
           if (at !== u.sq) {
             const z = u.z, low = levelAt(s, at, u);
             u.sq = at; u.z = low; a.trail.push(at); arrive(g, u);
@@ -566,7 +578,7 @@ defOps({
         return;
       }
       case 5: {
-        const inf = a.info!, was = u.sq, gone = u.acting && anyReact(s, 'left') ? leavers(s, u, inf.sq, inf.z, true) : [];
+        const inf = a.info!, was = u.sq, high = u.z > surface(s, u), gone = u.acting && anyReact(s, 'left') ? leavers(s, u, inf.sq, inf.z, true) : [];
         a.left -= inf.cost; a.spent += inf.cost;
         const d = dirOf(s.map.w, was, inf.sq), len = baseCost(s, was, inf.sq, a.mode);
         a.line = d === a.dir ? a.line + len : len; a.dir = d;
@@ -586,7 +598,7 @@ defOps({
         for (const x of inf.over) if (hasCond(s.units[x], 'hidden')) { (a.found ??= []).push(x); endCond(g, s.units[x], 'hidden', { why: 'walked into', by: u.id }); }
         for (const c of inf.danger) { const k = G2(s).feat[c]; if (k >= 0 && !a.haz.includes(k)) { a.haz.push(k); a.hz.push(k); } }
         g.fire('moveStep', { u: u.id, e: { trail: [was, inf.sq], kind: a.mode, over: inf.over, act: a.act ?? 0, jump: inf.how === 'j' ? len / 2 : 0, n: Math.floor(a.spent / 2) } });
-        crossed(g, u, [was, inf.sq], { done: a.haz, kind: a.mode });
+        crossed(g, u, [was, inf.sq], { done: a.haz, kind: a.mode, ...(high ? { air: 1 } : {}) });
         f.step = 6;
         const near = (['step', 'enter'] as const).filter((w) => (w === 'step' || a.mode !== 'shift') && anyReact(s, w));
         for (const w of near) g.push('window', { sid: src(), w, mover: u.id, e: { mover: u.id } });
@@ -622,15 +634,40 @@ defOps({
       case 8: {
         take(f);
         f.step = 9;
-        // Nobody may end in somebody else's space (1321): whoever has to stop there is back at the last legal position (1465), as is whoever may not enter (4965).
-        if (a.stop && a.trail.length > 1 && on(u) && u.sq === a.trail[a.trail.length - 1] && (a.back || (a.mode !== 'fly' && !canPlace(G2(s), occBut(s, u.id), u.sq, u.sz, u.id, true)))) {
-          const at = [...a.trail].reverse().find((q, i) => (i > 0 || !a.back) && canPlace(G2(s), occBut(s, u.id), q, u.sz, u.id, true));
-          if (at !== undefined) { u.sq = at; u.z = levelAt(s, at, u); a.trail.push(at); g.emit('step', { u: u.id, sq: at, z: u.z, how: 'w', cost: 0, mode: a.mode, short: true }); arrive(g, u); }
+        const fly = a.mode === 'fly', short = !!a.stop && a.trail.length > 1 && u.sq === a.trail[a.trail.length - 1];
+        if (!on(u) || (!fly && !short)) break;
+        const G = G2(s), o = occBut(s, u.id), hover = fly && flag(s, 'custom', u.id, { e: { k: 'hover' } }), clear = (q: Sq): boolean => isFree(s.map.w, o, q, u.sz, u.id);
+        const inside = fly && u.z < roof(G, u.sq, u.sz), ok = hover ? !inside && clear(u.sq) : canPlace(G, o, u.sq, u.sz, u.id, !fly);
+        if (short && !ok && !a.back && (!fly || inside || !clear(u.sq)) && flag(s, 'custom', u.id, { e: { k: 'nearest' } })) {
+          // 4263: not back along the way, but to the nearest legal space, on whichever side of the wall it is.
+          const l = nearestPlaces(G, o, u.sz, { sq: u.sq, sz: u.sz }, { u: u.id });
+          if (l.length) {
+            f.step = 14;
+            if (l.length > 1 && human(u.side)) return g.ask(u.side, 'pick', u.id, `${u.name}: the nearest legal space`, l.map((q): Choice => ({ id: String(q), label: name(s, q), sq: q })), { ent: a.mode === 'shift' ? 'act.shift' : 'act.move', ctx: { u: u.id } });
+            f.v.$ = [String(l[g.rd(l.length, 'the nearest legal space', l.map((q) => name(s, q)))])];
+            break;
+          }
         }
-        if (on(u) && a.mode === 'fly' && !flag(s, 'custom', u.id, { e: { k: 'hover' } })) {
+        // Nobody may end in somebody else's space (1321) or inside solid ground: whoever has to stop there is back at the last legal position (1465), as is whoever may not enter (4965).
+        // Only a flight that ends above something that cannot hold it is a fall (1325). In the middle of a wall or a hill nobody falls.
+        if (short && (a.back || (!ok && (!fly || hover || inside)))) {
+          const way = a.trail.slice(0, a.back ? -1 : undefined).reverse(), at = way.find((q) => (hover ? clear(q) && roof(G, q, u.sz) < NO_TOP : canPlace(G, o, q, u.sz, u.id, !fly || !!a.back)));
+          if (at !== undefined) seat(g, u, a, at, hover);
+        }
+        if (fly && !hover) {
           const down = surface(s, u);
-          if (canPlace(G2(s), occBut(s, u.id), u.sq, u.sz, u.id)) { if (u.z !== down) { u.z = down; g.emit('step', { u: u.id, sq: u.sq, z: down, how: 'f', cost: 0, land: true }); } arrive(g, u); } else { g.push('fall', { u: u.id, sq: u.sq, z: u.z, by: -1 }); return; }
+          if (canPlace(G, o, u.sq, u.sz, u.id)) { if (u.z !== down) { u.z = down; g.emit('step', { u: u.id, sq: u.sq, z: down, how: 'f', cost: 0, land: true }); } arrive(g, u); } else { g.push('fall', { u: u.id, sq: u.sq, z: u.z, by: -1 }); return; }
         }
+        break;
+      }
+      case 14: {
+        // Placed there (4263): it enters what lies there, but nothing on the way.
+        const q = Number((take(f) as string[])[0]) as Sq, was = u.sq, high = u.z > surface(s, u), fly = a.mode === 'fly', hover = fly && flag(s, 'custom', u.id, { e: { k: 'hover' } });
+        f.step = 9;
+        seat(g, u, a, q, hover);
+        crossed(g, u, [was, q], { done: a.haz, kind: a.mode, ...(high ? { air: 1 } : {}) });
+        wakeCheck(g, u);
+        if (g.pending.length) return;
         break;
       }
       case 9: {
@@ -691,7 +728,7 @@ defOps({
       case 0: {
         const src = g.srcOpt(a.sid);
         if (!on(u) || u.still || (src && (src.ward.includes(u.id) || src.dodged[u.id] === 1)) || (!a.sure && flag(s, 'noForced', u.id, { src, by: a.by, tgt: a.by, e: { kind: a.k, ent: a.ent } }))) { if (on(u)) g.emit('note', { u: u.id, k: 'immune', why: 'cannot be moved', src: a.sid }); return out(); }
-        const t: Forced = { sq: u.sq, sz: u.sz, u: u.id, z: u.z, ease: moverOf(s, u, 'walk') }, gr = G2(s), o = occ(s);
+        const t: Forced = { sq: u.sq, sz: u.sz, u: u.id, z: u.z, ease: moverOf(s, u, 'walk') }, gr = G2(s), o = occFor(s, u);
         const by = a.by >= 0 ? s.units[a.by] : null, asks = !!by && human(by.side);
         const [far, may] = shoved(s, u, a, src), most = far + may, least = a.upTo ? 1 : Math.max(1, far), max = most * 2;
         if (most <= 0) { g.emit('note', { u: u.id, k: 'immune', why: 'is not moved', src: a.sid }); return out(); }
@@ -757,7 +794,7 @@ defOps({
           ended(); return;
         }
         f.step = 3;
-        if (a.over !== undefined && on(u)) { a.fell = 1; g.push('fall', { u: u.id, sq: a.over, z: a.z, by: a.by, dir: a.rd, calm: a.calm, ...(a.land !== undefined ? { land: a.land } : {}) }); return; }
+        if (a.over !== undefined && on(u)) { a.fell = 1; g.push('fall', { u: u.id, sq: a.over, z: a.z, by: a.by, dir: a.rd, calm: a.calm, felt: a.felt, ...(a.land !== undefined ? { land: a.land } : {}) }); return; }
         return;
       }
       case 3: {
@@ -795,23 +832,23 @@ defOps({
       for (const sq of trod) for (const c of cellsOf(s.map.w, sq, u.sz)) { const k = G2(s).feat[c]; if (k >= 0 && G2(s).tags[c] & TAG.dangerous && !a.felt.includes(k)) { a.felt.push(k); a.hz.push(k); } }
       if (r.collision) { a.hitk = r.stop; a.hit = r.hit; g.emit('collision', { u: u.id, by: a.by, with: r.hit, src: a.sid }); g.fire('collided', { u: u.id, by: a.by, tgt: r.hit, src: a.sid, e: { n: a.n, kind: r.stop, how: a.k, ent: a.ent, dir: r.dir + 1 } }); }
       if (r.stop === 'drop') a.over = r.over;
-      if (r.path.length) { crossed(g, u, trail, { kind: 'forced', how: a.k, trod }); if (!a.rest) ended(); wakeAlong(g, u, r.path, high, low); }
+      if (r.path.length) { crossed(g, u, trail, { kind: 'forced', how: a.k, trod, ...(low ? {} : { air: 1 }) }); if (!a.rest) ended(); wakeAlong(g, u, r.path, high, low); }
       f.step = 2;
     }
     function ended(): void { if (a.n > 0) g.fire('forcedEnd', { u: u.id, by: a.by, src: a.sid, e: { n: a.n, kind: a.k, how: a.k, ent: a.ent, dir: a.rd + 1, trail: a.trail } }); }
   },
 
-  /** 4.4.10. v: { u, sq (where it falls), z (height it falls from), by, dir?, calm? }. */
+  /** 4.4.10. v: { u, sq (where it falls), z (height it falls from), by, dir?, calm?, felt? (features that hurt already in the same movement) }. */
   fall(g, f) {
     const s = g.s, a = f.v, u = s.units[a.u];
     switch (f.step) {
       case 0: {
         if (!on(u)) return g.pop(null);
-        const p = fallPlaces(G2(s), occ(s), a.sq, u.sz, a.z, u.id);
+        const p = fallPlaces(G2(s), occFor(s, u), a.sq, u.sz, a.z, u.id);
         a.to = p.z; a.dist = p.dist;
         if (!p.places.length) {
           // Nothing below can hold it: the nearest legal place there is.
-          const near = nearestPlaces(G2(s), occ(s), u.sz, { sq: a.sq, sz: u.sz }, { u: u.id });
+          const near = nearestPlaces(G2(s), occFor(s, u), u.sz, { sq: a.sq, sz: u.sz }, { u: u.id });
           p.places = near.length ? near : [u.sq]; a.to = levelAt(s, p.places[0], u); a.dist = Math.max(0, a.z - a.to); a.far = 1;
         }
         a.places = p.places; f.step = 1;
@@ -827,6 +864,9 @@ defOps({
         if (!cellsOf(s.map.w, q, u.sz).some((c) => s.map.features[G2(s).feat[c]]?.fall) && braced(g, a, u, a.by, lossOf(s, u, a.dist, a.far ?? 0), a.dist, on(u) && !hasCond(u, 'prone') && !noProne(s, u, a))) return;
         take(f);
         if (!on(u)) return g.pop(null);
+        // The end of a Push over a ledge, or of a flight, belongs to that movement. Any other fall is one of its own.
+        const from = s.stack.at(-2);
+        if (!(from && (from.op === 'forced' || from.op === 'move') && from.v.u === u.id)) fresh(u);
         u.sq = q; u.z = a.to; arrive(g, u);
         // Some places have a rule of their own for whoever falls into them, instead of the loss of HP and Prone (11518, 13052).
         const own = cells(s, u).map((c) => s.map.features[G2(s).feat[c]]?.fall).find((x) => x);
@@ -846,8 +886,8 @@ defOps({
         f.step = 3;
         // Whoever is Knocked Out by the fall has become Prone, and slid, already. Whoever was before it slides now (915).
         if (on(u) && (!ko(u) || a.down) && !a.own && !a.safe && !noProne(s, u, a)) down(g, u, a.by, a.dir ?? -1, !!a.calm, 'fall');
-        // Each hazard that it lands on, once (836, 905).
-        a.hz = hazardUnder(s, u);
+        // Each hazard that it lands on, once (836, 905): not what the Push over the ledge has met already.
+        a.hz = hazardUnder(s, u).filter((k) => !a.felt?.includes(k));
         return;
       }
       default: {
@@ -866,7 +906,7 @@ defOps({
     if (!y) { if (b.x?.ridden && !s.units.some((x) => (x.x?.on as { u: Uid } | undefined)?.u === b.id)) { const { ridden: _, ...x } = b.x; b.x = x; } return g.drop(); }
     // The body is still in the way: they are outside it when they land.
     const G = G2(s), z = y.z, was = on(b) ? cells(s, b) : [], low = on(b) ? b.z : level(G, y.sq, y.sz);
-    const l = on(y) ? nearestPlaces(G, occ(s), y.sz, { sq: y.sq, sz: y.sz }, { u: y.id, ok: (q) => level(G, q, y.sz) <= low && !cellsOf(s.map.w, q, y.sz).some((c) => was.includes(c)) }) : [];
+    const l = on(y) ? nearestPlaces(G, occFor(s, y), y.sz, { sq: y.sq, sz: y.sz }, { u: y.id, ok: (q) => level(G, q, y.sz) <= low && !cellsOf(s.map.w, q, y.sz).some((c) => was.includes(c)) }) : [];
     const { on: _, ...x } = y.x!; y.x = x; touch(s); moved(s);
     if (!l.length) return;
     const q = l[l.length > 1 ? g.rd(l.length, `${y.name}: nearest legal space`, l.map((c) => name(s, c))) : 0];
@@ -901,8 +941,8 @@ defOps({
     if (f.step === 0) {
       if (u.still) return g.pop(null);
       if (a.k === 'teleport' && rooted(s, u, a.by)) { g.emit('note', { u: u.id, k: 'immune', why: 'cannot be teleported', src: a.sid }); return g.pop(null); }
-      const was = on(u) ? u.sq : a.sq;
-      f.step = 1;
+      const was = on(u) ? u.sq : a.sq, high = on(u) && u.z > surface(s, u);
+      f.step = 1; fresh(u);
       // To teleport away is to leave an enemy's melee distance as well (R-64).
       const gone = a.k === 'teleport' && a.by === u.id && u.acting && on(u) && anyReact(s, 'left') ? leavers(s, u, a.sq, a.z ?? levelAt(s, a.sq, u), true) : [];
       // Teleported into the air above a pit: level with its rim, and then down, unless something holds the flyer up (1325, 1355).
@@ -910,7 +950,7 @@ defOps({
       u.sq = a.sq; u.at = 'in'; u.z = a.z ?? Math.max(levelAt(s, a.sq, u), air ? 0 : -128);
       arrive(g, u);
       g.emit(a.k === 'place' ? 'place' : 'teleport', { u: u.id, from: was, sq: u.sq, z: u.z, by: a.by });
-      crossed(g, u, [was, u.sq], { kind: a.k ?? 'teleport' });
+      crossed(g, u, [was, u.sq], { kind: a.k ?? 'teleport', ...(high ? { air: 1 } : {}) });
       g.fire(a.k === 'place' ? 'placed' : 'teleported', { u: u.id, by: a.by ?? -1, e: {} });
       wakeCheck(g, u);
       a.hz = air ? [] : hazardUnder(s, u);
@@ -947,7 +987,7 @@ defOps({
     };
     if (f.step === 1) { const q = take(f); return go(Number(q[0])); }
     if (to === was || u.at === 'dead' || u.at === 'gone') return g.drop();
-    if (!on(u)) return go(u.fromSq === undefined ? -1 : resizePlaces(G2(s), occ(s), u.fromSq, was, to, u.id).ideal[0] ?? u.fromSq);
+    if (!on(u)) return go(u.fromSq === undefined ? -1 : resizePlaces(G2(s), occFor(s, u), u.fromSq, was, to, u.id).ideal[0] ?? u.fromSq);
     const l = SIZE.room(s, u, to);
     if (l.length === 1) return go(l[0]);
     if (l.length) {
@@ -957,7 +997,7 @@ defOps({
       return g.ask(u.side, 'square', u.id, `${why}: where?`, l.map((q): Choice => ({ id: String(q), label: name(s, q), sq: q })), { ent: rule ? C.rules.get(rule.r)?.ent : 'rule.2-6', ctx: { u: u.id, sz: to } });
     }
     if (rule) { g.drop(); g.emit('note', { k: 'noRoom', u: u.id, ent: C.rules.get(rule.r)?.ent, name: C.rules.get(rule.r)?.name }); detach(g, u, (r) => r === rule, 'no room'); return; }
-    const near = nearestPlaces(G2(s), occ(s), to, { sq: u.sq, sz: was }, { u: u.id });
+    const near = nearestPlaces(G2(s), occFor(s, u), to, { sq: u.sq, sz: was }, { u: u.id });
     if (near.length) go(near[g.rd(near.length, `where ${u.name} returns to their own Size`, near.map((q) => name(s, q)))]); else g.drop();
   },
 
@@ -984,7 +1024,7 @@ defOps({
         a.ways = l.map((w) => w.path);
         return g.ask(side, 'pick', u.id, title('Move'), [...(a.must ? [] : [{ id: 'no', label: 'Stay' }]), ...l.map((w, i): Choice => ({ id: String(i), label: `${DIR_NAMES[w.dir]}, ${inches(s, [u.sq, ...w.path.map((p) => p[0])])}"${dangers(s, u, w.path.map((p) => p[0]), true)}`, sq: w.end }))], { ent: a.ent, ctx: { u: u.id } });
       }
-      if (a.must && !reach(known(s, u), occ(s), moverOf(s, u, a.mode, { ...o, speed: a.d }), a.d).order.some((q) => q !== u.sq && !goalNo(s, u, a as any, q))) { if (a.fall) { f.v.$ = { path: a.fall }; return; } return g.pop(null); }
+      if (a.must && !reach(known(s, u), occFor(s, u), moverOf(s, u, a.mode, { ...o, speed: a.d }), a.d).order.some((q) => q !== u.sq && !goalNo(s, u, a as any, q))) { if (a.fall) { f.v.$ = { path: a.fall }; return; } return g.pop(null); }
       if (!human(side)) { const p = AUTO_PATH.pick(g, u, a as any); if (!p.length) return g.pop(null); f.v.$ = { path: p }; return; }
       return g.ask(side, 'pick', u.id, title(a.mode === 'shift' ? 'Shift' : 'Move'), a.must ? [] : [{ id: 'no', label: 'Stay' }], { domain: 'path', ent: a.ent, ctx: { mode: a.mode, max: a.d, ...o, toward: a.toward, away: a.away } });
     }
@@ -1004,7 +1044,7 @@ defOps({
 export const AUTO_PATH: { pick: (g: G, u: Unit, a: { mode: Mode; d: Half; by?: Uid; through?: boolean; clear?: boolean; steps?: boolean; toward?: Uid; away?: Uid }) => PathStep[] } = { pick: () => [] };
 /** Every end of a straight way within `d`: of all eight directions, or of one (R-03). With a goal, every square of it comes closer, or goes farther away. */
 function lineWays(s: State, u: Unit, m: Mover, a: { d: Half; dir?: number; toward?: Uid; away?: Uid }): { dir: number; path: PathStep[]; end: Sq }[] {
-  const g = G2(s), o = occ(s), out: { dir: number; path: PathStep[]; end: Sq }[] = [];
+  const g = G2(s), o = occFor(s, u), out: { dir: number; path: PathStep[]; end: Sq }[] = [];
   const to = a.toward !== undefined && a.toward >= 0 ? a.toward : a.away !== undefined && a.away >= 0 ? a.away : -1, x = to >= 0 ? bodyOf(s, to) : null, sign = to === a.toward ? 1 : -1;
   if (x && x.sq < 0) return out;
   for (let d = 0; d < 8; d++) if (a.dir === undefined || a.dir === d) {
@@ -1102,7 +1142,7 @@ export function hazardUnder(s: State, u: Unit): number[] {
 }
 /** Legal squares for a teleport or a placement by a rule (4.4.5). `of` is the centre of the distance, and `air` adds the empty air above a pit, for those who can fly (1355). */
 export function teleSquares(s: State, u: Unit, o: { d: Half; of?: Unit; los?: boolean; /** The entry that teleports: a Power may find a wall where others find none (4726). */ ent?: string; /** Who makes the teleport and must see the place (R-198). */ by?: Unit; /** Not beside an enemy (6070). */ clear?: boolean; near?: { u: Unit; d: Half }; air?: boolean }): Sq[] {
-  const g = G2(s), oc = occ(s), of = o.of ?? u, by = o.by ?? of, out: Sq[] = [], may = TELE.test(s, u, by.id, !!o.clear);
+  const g = G2(s), oc = occFor(s, u), of = o.of ?? u, by = o.by ?? of, out: Sq[] = [], may = TELE.test(s, u, by.id, !!o.clear);
   if (!on(of) || !may) return out;
   const was = u.sq, at = u.at;
   for (let q = 0; q < g.n; q++) {
@@ -1127,7 +1167,7 @@ PATHS.to = (s, u, x, max) => {
   const o = 'kind' in x && 'held' in x, sq = x.sq;
   if (sq < 0) return [];
   // What a combatant moves without touching it goes through the air.
-  const m = o ? { ...moverOf(s, u, 'fly'), sq, sz: 1 as const, z: G2(s).elev[sq], speed: max } : moverOf(s, x as Unit, 'walk'), r = reach(G2(s), occ(s), m, max), out: Sq[] = [];
+  const m = o ? { ...moverOf(s, u, 'fly'), sq, sz: 1 as const, z: G2(s).elev[sq], speed: max } : moverOf(s, x as Unit, 'walk'), r = reach(G2(s), occFor(s, u), m, max), out: Sq[] = [];
   r.cost.forEach((c, q) => { if (c > 0 && c <= max) out.push(q); });
   return out;
 };

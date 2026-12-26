@@ -8,10 +8,11 @@ import { itemId } from '../../scenarios/data.ts';
 import { itemName } from '../../setup/create.ts';
 import { arsenal, mean } from '../arms.ts';
 import { Page } from '../app.tsx';
-import { db, entry } from '../book.ts';
+import { db, entry, textOf } from '../book.ts';
 import { show } from '../card.tsx';
 import { Btn, Check, Coins, cx, Face, Label, longest, Tabs } from '../kit.tsx';
-import { Quality, tells } from '../goods.tsx';
+import { Quality, sideNow, sideOf, tells } from '../goods.tsx';
+import { Find, finds, useScale, Versus, Weigh, type Side } from '../versus.tsx';
 import { KINDS } from '../maker.tsx';
 import { Rich } from '../rich.tsx';
 import { press, Purse, settle, Strip } from './errand.tsx';
@@ -45,9 +46,9 @@ export function Shop({ c, at }: { c: Campaign; at?: string }) {
   );
 }
 function Wares({ rows, m }: { rows: Row[]; m: Campaign['parties'][0]['heroes'][0] }) {
-  const book = db.value!, h = m.hero, [dear, set] = useState(false), [kind, open] = useState<string | null>(null), [find, setFind] = useState(''), words = find.trim().toLowerCase();
+  const book = db.value!, h = m.hero, [dear, set] = useState(false), [kind, open] = useState<string | null>(null), [find, setFind] = useState(''), [better, setBetter] = useState(false), scale = useScale(), words = find.trim();
   const of = useMemo(() => arsenal(book, h, rows.filter((o) => !o.unfit && o.good.it.e.startsWith('wpn.')).map((o) => o.good.it)), [rows]), held = h.items.find((x) => x.slot === 'both' || x.slot === 'main'), now = useMemo(() => (held ? mean(of(held, held.slot === 'both')) : 0), [of]), good = useMemo(() => sensible(rows, h) as Row[], [rows]);
-  const seen = rows.filter((o) => dear || (!o.no && !o.unfit)), hand = (o: Row): boolean => /^(wpn|arm|shd)\./.test(o.good.it.e);
+  const seen = rows.filter((o) => (dear || (!o.no && !o.unfit)) && (!better || (o.worn && o.v > 0.5))), hand = (o: Row): boolean => /^(wpn|arm|shd)\./.test(o.good.it.e);
   const buy = (o: Row): void => {
     if (o.no) { word.value = { text: o.no, bad: true }; return; }
     const slot = o.worn ? outfit(book, { ...h, items: [...h.items.map((x) => ({ ...x })), structuredClone(o.good.it)] }, wantOf(book, h)).items.find((x) => x.slot && itemId(x) === o.id)?.slot : undefined;
@@ -56,16 +57,19 @@ function Wares({ rows, m }: { rows: Row[]; m: Campaign['parties'][0]['heroes'][0
   const row = (o: Row): ComponentChildren => { const e = entry(o.good.it.e)?.e, why = tells(book, h, wantOf(book, h), o, of, now); return (
     <li key={o.id} class={cx('good', (o.no || o.unfit) && 'no')}>
       <button type="button" class="good-name" onClick={() => show(o.good.it.e)}><b>{o.good.name}{o.good.it.q > 1 ? ` × ${o.good.it.q}` : ''}</b>{why && <small>{why}</small>}{o.no && <small class="why"><Money t={o.no} /></small>}</button>
-      {!hand(o) && e?.effect && <p><Rich text={e.effect} /></p>}<Quality it={o.good.it} />
+      <Weigh v={scale} id={o.id} name={o.good.name} />{!hand(o) && e?.effect && <p><Rich text={e.effect} /></p>}<Quality it={o.good.it} />
       <Btn small no={o.no} onClick={() => buy(o)} aria-label={`Buy ${o.good.name} for ${o.good.price} coins, for ${h.name}`}>Buy <Coins n={o.good.price} /></Btn>
     </li>); };
-  const hits = words ? seen.filter((o) => o.good.name.toLowerCase().includes(words)) : [];
+  const hits = words ? seen.filter((o) => finds(words, o.good.name, entry(o.good.it.e)?.e.effect, textOf(entry(o.good.it.e)?.e))) : [];
+  const side = (id: string): Side | null => { const o = rows.find((x) => x.id === id); return o ? sideOf(book, h, wantOf(book, h), o, of, id, { label: <>Buy <Coins n={o.good.price} /></>, ...(o.no ? { no: o.no } : {}), go: () => buy(o) }) : null; };
   return <>
     {good.length > 0 && !words && <><Label>Sensible for {h.name}</Label><ul class="goods">{good.map(row)}</ul></>}
     <Label>The market</Label>
-    <div class="narrow"><label class="input"><span>Find</span><input type="search" value={find} onInput={(e) => setFind(e.currentTarget.value)} /></label><Check on={dear} onChange={set}>Show what is too dear or cannot be equipped</Check></div>
-    {words ? hits.length ? <ul class="goods">{hits.slice(0, 40).map(row)}</ul> : <p class="quiet">Nothing here has that name.</p>
+    <div class="narrow"><Find value={find} onInput={setFind} /><Check on={better} onChange={setBetter}>Only what is better than what {h.name} has</Check><Check on={dear} onChange={set}>Show what is too dear or cannot be equipped</Check></div>
+    {words ? hits.length ? <ul class="goods">{hits.slice(0, 40).map(row)}</ul> : <p class="quiet">Nothing here has these words.</p>
       : ALL.map(([n, re]) => { const l = seen.filter((o) => re.test(o.good.it.e)); return l.length ? <details key={n} class="more-of" open={kind === n} onToggle={(e) => { const is = (e.currentTarget as HTMLDetailsElement).open; if (is) open(n); else if (kind === n) open(null); }}><summary>{n} ({l.length})</summary>{kind === n && <ul class="goods">{[...l].sort((a, b) => b.v - a.v || a.good.price - b.good.price).map(row)}</ul>}</details> : null; })}
+    {!words && !seen.length && <p class="quiet">Nothing for sale is better than what {h.name} has.</p>}
+    <Versus v={scale} of={side} now={sideNow(book, h, of, scale.l[0]?.slice(0, 3) ?? '')} />
   </>;
 }
 /** What the party could part with: finds first, then Storage, and last what somebody has in use. */

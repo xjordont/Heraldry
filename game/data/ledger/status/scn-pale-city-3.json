@@ -63,12 +63,14 @@
       "tests/scenario/audit-scn-pale-city-3.test.ts#scn.pale-city-6 (13745): the competitive",
       "tests/scenario/audit-scn-pale-city-3.test.ts#scn.pale-city-6 (13764, 13766",
       "tests/scenario/audit-scn-pale-city-3.test.ts#scn.pale-city-6 (13805): an empty",
-      "tests/scenario/audit-scn-pale-city-3.test.ts#scn.pale-city-6 (13766, 13807)"
+      "tests/scenario/audit-scn-pale-city-3.test.ts#scn.pale-city-6 (13766, 13807)",
+      "tests/scenario/scenario-fix-3.test.ts#scn.pale-city-6 (13809): the Frozen Scrying Shard",
+      "tests/scenario/audit-consistency-e1.test.ts#e1 scn.greenmark-5 (12381), scn.pale-city-6"
     ],
     "implementedBy": "scn-pale-city-3 author",
     "ruling": "13809: the item Coin Value is the one credited by its extraction, and only the 2 x (2 + 4 x APL) is added. Solo and cooperative play has no such bonus. 13785: Bodyguards take the nearest free squares to the Magistrate.",
-    "note": "Corrected by the auditor: the solo panel could show 2 of 1 items extracted.",
-    "auditedBy": "scn-pale-city-3 closer",
+    "note": "Corrected by the auditor: the solo panel could show 2 of 1 items extracted. Corrected (scenario-fix-3): the Frozen Scrying Shard of a Secondary Objective was taken for the Heartfrost Shard (13809).",
+    "auditedBy": "consistency-e1",
     "auditedHash": "dd582afb60e0ce90"
   },
   {

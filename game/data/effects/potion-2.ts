@@ -91,7 +91,8 @@ export default {
       [{ op: 'uncond', to: 't0', c: 'negative' }, { op: 'heal', to: 't0', roll: 'tgt.maxHp' }, { op: 'uncond', to: 't0', c: 'prone' }, give('t0', 'Draught of Fine Fettle', [{ q: 'check', v: 2 }])],
       [PATIENT], { harmful: false },
     ),
-    'pot.t4.oil-of-etherealness': self('Oil of Etherealness', [{ q: 'moveThrough', v: 'all' }]),
+    // "Place yourself in the nearest legal space instead" is more than Incorporeal says, who is back at the last legal position (1465).
+    'pot.t4.oil-of-etherealness': self('Oil of Etherealness', [{ q: 'moveThrough', v: 'all' }, { q: 'custom', if: "e('k') == 'nearest'" }]),
     'pot.t4.oil-of-greater-arcane-vestment': use(
       [give('self', 'Oil of Greater Arcane Vestment', [{ q: 'av', v: 4, if: 'self.chest' }, { q: 'defNoCrit', if: 'atk.attack' }])],
       undefined, { if: 'self.chest' },

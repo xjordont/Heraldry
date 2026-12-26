@@ -235,6 +235,15 @@ describe('what the log leaves no doubt about', () => {
     expect(a.text.match(/Blood Price/g)).toHaveLength(1); expect(a.text).toContain('**Blood Price:** Edric loses 1 HP and falls from 8 HP to 7 HP.');
     expect(b.text).toContain('Edric pays no **Blood Price** for it.');
   });
+  it('shows the die as it fell, and names what raised it (Keen Shot, 2634)', () => {
+    const y = t(), roll = (id: string): Line => { y.s.units[0].rules = [{ r: id, own: -1 }] as never; return told([{ t: 'damage.roll', u: 0, src: 9, name: 'Longbow', dice: [{ d: 8, r: 4, k: 'base', type: 'piercing', kept: false }, { d: 8, r: 5, was: 4, why: '+1', k: 'base', type: 'piercing', kept: true }], flat: [{ n: 2, type: 'piercing', why: 'DEX' }], adv: ['Hidden'], total: 7 }] as unknown as Ev[], y.s).lines[0]; };
+    const l = roll('gen.keen-shot'); expect(l.text).toBe('With **Advantage**, 1d8 = 4 and 4, keep 4, **Keen Shot** raises it to 5, +2 DEX, total 7.'); expect(l.sums[0].dice.map((d) => d.word)).toEqual([undefined, 'Keen Shot +1']);
+    expect(roll('gen.finesse-strike').text).toContain('**Finesse Strike** raises it to 5');
+  });
+  it('names what goes off beside nobody, before its dice (Thorn Burst, 7928)', () => {
+    const l = ev([{ t: 'src.start', src: 8, by: 1, k: 'ability', ent: 'mon.briarling.thorn-burst', name: 'Thorn Burst', tg: [1] }, { t: 'damage.roll', u: 1, src: 8, name: 'Thorn Burst', dice: [{ d: 4, r: 3, k: 'base', type: 'piercing', kept: true }], flat: [], total: 3 }]);
+    expect(l.map((x) => x.text).join(' ')).toContain("Varek's **Thorn Burst** strikes nobody else.");
+  });
   it('writes a roll without dice as a sum, and gives what goes off by itself its cause', () => {
     const [l] = ev([{ t: 'damage.roll', u: 0, src: 9, name: 'Unarmed Combat', dice: [], flat: [{ n: 1, type: 'blunt' }, { n: 2, type: 'blunt', why: 'STR' }], total: 3 }]), [b] = ev([{ t: 'src.start', src: 8, by: 1, k: 'ability', ent: 'mon.briarling.thorn-burst', name: 'Thorn Burst', tg: [0, 1] }, { t: 'react.window', src: 8 }]);
     expect(l.text).toBe('+1, +2 STR, total 3.'); expect(b.text).toBe("Varek's **Thorn Burst** strikes Edric.");

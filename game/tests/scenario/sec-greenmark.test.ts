@@ -189,14 +189,14 @@ describe('5-6: the Stag and the Brambles', () => {
 
   it(`sec.greenmark.entangling-bramble-patch (11227): a 4" x 4" patch of Difficult Terrain round the Satchel`, () => {
     const t = go(BRAMBLE), z = t.s.zones.find((x) => x.name === 'Dense Brambles')!;
-    expect([t.s.zones.filter((x) => x.name === 'Dense Brambles').length, z.cells.length, z.cells.includes(obj(t, 'satchel')!.sq)]).toEqual([1, 16, true]);
+    expect([t.s.zones.filter((x) => x.name === 'Dense Brambles').length, z.cells.length, z.cells.includes(obj(t, 'lostsatchel')!.sq)]).toEqual([1, 16, true]);
   });
   it(`sec.greenmark.entangling-bramble-patch (11231): a success pays 3 x the unit and the Thorn-Woven Charm`, () => {
-    const t = check(go(BRAMBLE), 'A1', 'satchel', 'retrieve', 18);
-    expect([paid(t, BRAMBLE), has(t, 'A1', 'fx.sec-greenmark.thorn-charm'), obj(t, 'satchel')!.gone]).toEqual([18, true, true]);
+    const t = check(go(BRAMBLE), 'A1', 'lostsatchel', 'retrieve', 18);
+    expect([paid(t, BRAMBLE), has(t, 'A1', 'fx.sec-greenmark.thorn-charm'), obj(t, 'lostsatchel')!.gone]).toEqual([18, true, true]);
   });
   it(`sec.greenmark.entangling-bramble-patch (11230): a failure immobilizes until 1 AP is spent, and deals 1 piercing damage`, () => {
-    const t = check(go(BRAMBLE, { rec: { A1: { items: [] } } }), 'A1', 'satchel', 'retrieve', 2);
+    const t = check(go(BRAMBLE, { rec: { A1: { items: [] } } }), 'A1', 'lostsatchel', 'retrieve', 2);
     expect([conds(t, 'A1').includes('immobilized'), t.u('A1').hpMax - t.u('A1').hp, paid(t, BRAMBLE)]).toEqual([true, 1, 0]);
     const ap = t.u('A1').ap;
     t.act('ability:fx.sec-greenmark.brambled#act.free');
@@ -209,7 +209,7 @@ describe('5-6: the Stag and the Brambles', () => {
     expect([conds(t, 'A1').includes('immobilized'), t.u('A1').sq, t.left, t.u('A1').hpMax - t.u('A1').hp]).toEqual([true, y0 * w + x0 + 1, 0, 0]);
   });
   it(`sec.greenmark.entangling-bramble-patch (11231): the Charm, consumed when an enemy attacks in melee, deals the attacker 1d4 piercing damage after the attack`, () => {
-    const t = check(go(BRAMBLE), 'A1', 'satchel', 'retrieve', 18);
+    const t = check(go(BRAMBLE), 'A1', 'lostsatchel', 'retrieve', 18);
     t.end().set((s) => { const a = s.units[t.id('A1')], b = s.units[t.id('boar')]; b.at = 'in'; b.sq = a.sq + 1; });
     const hp = t.u('boar').hp;
     t.say('Consume').free().start('boar');

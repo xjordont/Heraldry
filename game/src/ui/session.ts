@@ -143,6 +143,8 @@ export interface BoardPort {
   /** Pixels at each edge that sheets and bars cover. Keep the acting combatant and the target out of them. */
   readonly inset: ReadonlySignal<{ top: number; right: number; bottom: number; left: number }>;
   readonly still: ReadonlySignal<boolean>;
+  /** Something is chosen on the map: it stays under the finger, whatever opens beside it. */
+  readonly held?: ReadonlySignal<boolean>;
   /** True while something else is written over the map, so that the board writes no banner there. */
   readonly quiet?: ReadonlySignal<boolean>;
   /** True when the tap was used. */
@@ -160,8 +162,8 @@ export interface Board {
   /** Called with the place of each event as it appears, in order. */
   onEvent(f: (i: number) => void): void;
   skip(): void;
-  /** Brings these into view. `move`: also one Move around the combatant, at 28 pixels a square or more. `lost`: only if one of them is out of view. */
-  look(at: { units?: Uid[]; squares?: Sq[]; move?: boolean; lost?: boolean; /** The whole map. */ whole?: boolean }): void;
+  /** Brings these into view. `move`: also one Move around the combatant, at 28 pixels a square or more. `lost`: only if what is chosen (all but the first combatant) is out of view. `gentle`: not if the player has moved the map since. */
+  look(at: { units?: Uid[]; squares?: Sq[]; move?: boolean; lost?: boolean; gentle?: boolean; /** The whole map. */ whole?: boolean }): void;
   /** Middle of a square on the page, and whether it can be seen there. For the test hook. */
   where?(sq: Sq): { x: number; y: number; seen: boolean };
   destroy(): void;

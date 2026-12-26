@@ -97,7 +97,7 @@ export class Stage {
   /** Shows the rest at once. */
   skip(): void { if (this.playing.peek()) this.#h.board()?.skip(); }
   async play(evs: Ev[], end: State, silent = false): Promise<void> {
-    const h = this.#h, b = h.board(), at = evs.findIndex((e) => e.t === 'phase' && e.k === 'monster'), on = at < 0 && this.shown.peek().phase === 'monster', from = on ? 0 : at, close = from < 0 ? -1 : evs.findIndex((e, i) => i > from && e.t === 'phase'), had = this.last.peek();
+    const h = this.#h, b = h.board(), at = evs.findIndex((e) => e.t === 'phase' && e.k === 'monster'), on = at < 0 && this.shown.peek().phase === 'monster', from = on ? 0 : at, close = from < 0 ? -1 : evs.findIndex((e, i) => (on ? i >= from : i > from) && e.t === 'phase'), had = this.last.peek();
     let s = copyView(this.shown.peek()), done = 0, late: ReturnType<typeof setTimeout> | undefined;
     this.playing.value = true;
     const push = (): void => { late = undefined; this.shown.value = s; s = copyView(s); };

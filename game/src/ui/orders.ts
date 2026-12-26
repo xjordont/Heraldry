@@ -62,10 +62,11 @@ export function autoLuck(o: LuckOrder, ask: Ask, odds: LuckOdds | null): Decisio
   if (o.mode === 'ask' || !odds) return null;
   return odds.matters && odds.better >= 0.25 ? null : { n: ask.n, pick: ['no'] };
 }
+export const when = (o: ReactOrder): string => `at ${Math.round(o.ko * 100)}% to be Knocked Out, or ${o.dmg} damage on average`;
 /** The orders in one plain line, for the Hero sheet. */
 export function say(o: Orders): string {
-  const p = Math.round(o.react.ko * 100), when = `at ${p}% to be Knocked Out, or ${o.react.dmg} damage on average`;
-  const r = o.react.mode === 'ask' ? 'Always ask about Reactions.' : o.react.mode === 'never' ? 'Never use a Reaction.' : o.react.mode === 'above' ? `Ask about Reactions ${when}.` : `Use ${o.react.name === 'best' || !o.react.name ? 'the best Reaction' : o.react.name} ${when}.`;
+  const at = when(o.react);
+  const r = o.react.mode === 'ask' ? 'Always ask about Reactions.' : o.react.mode === 'never' ? 'Never use a Reaction.' : o.react.mode === 'above' ? `Ask about Reactions ${at}.` : `Use ${o.react.name === 'best' || !o.react.name ? 'the best Reaction' : o.react.name} ${at}.`;
   const l = o.luck.mode === 'ask' ? 'Always ask about Luck.' : o.luck.mode === 'never' ? 'Never spend Luck.' : 'Ask about Luck when it matters.';
   return `${r} ${l}`;
 }

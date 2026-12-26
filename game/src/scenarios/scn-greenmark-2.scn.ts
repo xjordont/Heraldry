@@ -176,6 +176,7 @@ export default {
       ends: (j) => (j.slain('captain') && j.tally('wagons') >= wagonsNeeded(j.s) ? 'The Toll Captain is defeated, and enough Stolen Wagons are looted.' : null),
       // 12232: the Trade Route bonus, before the winner is determined.
       pay: (j) => { for (const x of j.sides()) if (j.killer('captain') === x && j.tally('wagons', x) >= wagonsNeeded(j.s)) j.pay(x, 3 * j.coin, 'Trade Route bonus'); },
+      met: (j) => j.slain('captain'),
       tie: (j, side) => (j.killer('captain') === side ? 1 : 0),
       progress: (j) => [
         { label: 'The Toll Captain is defeated', n: j.slain('captain') ? 1 : 0, of: 1 },
@@ -235,6 +236,7 @@ export default {
       // 12303.
       ends: (j) => (j.objs('silk').every((o) => o.gone) ? 'Every Silk Bundle has been escaped with or ruined.' : j.anyFled() ? 'Every surviving Hero of a party has escaped.' : null),
       total: (j, side) => j.extracted('silk', side).reduce((n, o) => n + (o.cv ?? 0), 0),
+      met: (j, side) => j.extracted('silk', side).length > 0,
       tie: (j, side) => j.worth(side),
       pay: (j) => { const w = j.killer('brood'); if (w >= 0) j.pay(w as 0 | 1, 2 * j.coin, 'Killing blow to the Broodmother'); },
       progress: (j) => [

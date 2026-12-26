@@ -50,7 +50,7 @@ describe('the terms', () => {
       for (const f of brief(plan(id, mode)).b.facts!) for (const x of f.text.split('\n')) expect(x, `${id} ${f.head}`).not.toMatch(/^- *$|^- - |^(?:- )?[\d.]+\*\*/);
     }
     const w = brief(plan('scn.pale-city-5', 'pvpve')).b.facts!.find((x) => x.head === 'What wins')!.text;
-    expect(w).toMatch(/if the Hoard is not looted, the party with the most total Coin Value wins\.$/);
+    expect(w).toMatch(/\n- If the Hoard is not looted, the party with the most total Coin Value wins\.$/);
     expect(brief(plan('scn.pale-city-5', 'pve')).b.facts!.map((x) => x.text).join(' ')).not.toContain('In competitive play');
   });
   it('do not name an edge where nobody has to leave (13056)', () => {
@@ -73,7 +73,7 @@ describe('the goals', () => {
     expect(at('scn.ashlands-1', 'pve').text).toMatch(/^The Star Lens lies at \w+\. The Bronze Orrery Fragments lie at \w+, \w+, and \w+\.$/);
     const g = at('scn.undermarches-4', 'pvpve');
     expect(g.name).toBe('Full Objective: Steal the Battle Plans, defeat the Outpost Commander, and escape with the Plans');
-    expect(g.text).toMatch(/^Partial Objective A: .* Partial Objective B: .* The Battle Plans lie at \w+\.$/);
+    expect(g.text).toMatch(/^Partial Objective A: .* Partial Objective B: .* The Battle Plans lie at \w+\. To take the Battle Plans: Interact \[2 AP\] beside them\. .*\S\.$/);
   });
 });
 

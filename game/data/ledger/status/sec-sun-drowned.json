@@ -181,11 +181,13 @@
    "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.scorched-earth-scar (11752, 11023): a Heart that is dropped is picked up again for 1 AP",
    "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.scorched-earth-scar (11753): the rival wants the Heart claimed",
    "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.scorched-earth-scar (11752, 11753, second audit): unclaimed it cannot simpl",
-   "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.scorched-earth-scar (11753, second audit): whoever has it now may bu"
+   "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.scorched-earth-scar (11753, second audit): whoever has it now may bu",
+   "tests/scenario/scenario-fix-3.test.ts#scn.sun-drowned-5: the Scorched Ground lies",
+   "tests/scenario/audit-consistency-e1.test.ts#e1 sec.sun-drowned.scorched-earth-scar"
   ],
   "implementedBy": "sec-sun-drowned author",
-  "note": "Corrected by the auditor: a claimed Heart that is dropped is picked up again without another STR Check, and the rival wants to carry it.",
-  "auditedBy": "sec-sun-drowned closer",
+  "note": "Corrected by the auditor: a claimed Heart that is dropped is picked up again without another STR Check, and the rival wants to carry it. Corrected (scenario-fix-3): in scn.sun-drowned-5 the Scorched Ground lay around the Heartstone, and burning the Heart of Cinder destroyed the Heartstone (11751, 11753).",
+  "auditedBy": "consistency-e1",
   "auditedHash": "fd0fdd0ab0f67ce9"
  },
  {

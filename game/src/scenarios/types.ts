@@ -120,6 +120,8 @@ export interface JudgeDef {
   prize?: (j: J, winner: Side | -1) => void;
   /** The party that the Victory Conditions name, or null when Coin Value decides. */
   winner?: (j: J) => Side | null;
+  /** Has this party done what its printed objective (or its role) asks? Only for the mark in the report. Default: it won by the Victory Conditions and not by Coin Value, or the scenario is about Coin Value alone. */
+  met?: (j: J, side: Side) => boolean;
   /** The Coin Value that is compared, if it is narrower than everything (18033). */
   total?: (j: J, side: Side) => number;
   /** Printed Tiebreaker: the higher number wins, and equal numbers are a draw. */

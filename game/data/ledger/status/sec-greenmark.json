@@ -98,12 +98,14 @@
    "tests/scenario/audit-sec-greenmark.test.ts#sweep3 sec.greenmark.entangling-bramble-patch (11228): the Satchel is",
    "tests/scenario/consistency-b1.test.ts#b1 sec.greenmark.entangling-bramble-patch (11227, 11232",
    "tests/scenario/consistency-b1.test.ts#b1 sec.greenmark.entangling-bramble-patch (11232): the first failure",
-   "tests/scenario/audit-consistency-c1.test.ts#c1 sec.greenmark.entangling-bramble-patch"
+   "tests/scenario/audit-consistency-c1.test.ts#c1 sec.greenmark.entangling-bramble-patch",
+   "tests/scenario/consistency-d1.test.ts#d1 sec.greenmark.entangling-bramble-patch",
+   "tests/scenario/audit-consistency-e1.test.ts#e1 sec.greenmark.entangling-bramble-patch"
   ],
   "implementedBy": "sec-greenmark author",
   "ruling": "The 1 piercing damage of a failed retrieval comes at once. Forced movement tests for each square (R-327); flight above and a teleport do not.",
-  "note": "Corrected after an audit: the Interact was also offered to everybody from anywhere on the map, because the rule that holds it is global (src/engine/legal.ts abilitiesOf). It is now done only beside its object: tests/scenario/object-acts.test.ts. For another auditor. Corrected (consistency-b1): forced movement counts for each square that it passes (R-327). The Checks come one after another until one fails. The Brambles were not Difficult Terrain at all (11227), because their tag was given in a form that the zone ignored: corrected as well.",
-  "auditedBy": "consistency-c1",
+  "note": "Corrected after an audit: the Interact was also offered to everybody from anywhere on the map, because the rule that holds it is global (src/engine/legal.ts abilitiesOf). It is now done only beside its object: tests/scenario/object-acts.test.ts. For another auditor. Corrected (consistency-b1): forced movement counts for each square that it passes (R-327). The Checks come one after another until one fails. The Brambles were not Difficult Terrain at all (11227), because their tag was given in a form that the zone ignored: corrected as well. Corrected (consistency-d1): The area is a hazard for a failed Jump and for the ways of a Monster (1405, 7698, R-331) for Heroes alone.",
+  "auditedBy": "consistency-e1",
   "auditedHash": "7f9c14bf5777ef75"
  },
  {
@@ -252,17 +254,21 @@
  },
  {
    "id": "sec.greenmark.fey-circle-of-illusions",
-   "status": "implemented",
+   "status": "audited",
    "tests": [
-    "sec.greenmark.fey-circle-of-illusions (11276)",
-    "sec.greenmark.fey-circle-of-illusions (11278)",
-    "sec.greenmark.fey-circle-of-illusions (11279)",
-    "tests/scenario/audit-consistency-c2.test.ts#c2 sec.greenmark.fey-circle-of-illusions",
-    "tests/scenario/audit-consistency-c3.test.ts#c3 sec.greenmark.fey-circle-of-illusions", "tests/scenario/audit-consistency-c4.test.ts#c4 sec.greenmark.fey-circle-of-illusions"
+     "sec.greenmark.fey-circle-of-illusions (11276)",
+     "sec.greenmark.fey-circle-of-illusions (11278)",
+     "sec.greenmark.fey-circle-of-illusions (11279)",
+     "tests/scenario/audit-consistency-c2.test.ts#c2 sec.greenmark.fey-circle-of-illusions",
+     "tests/scenario/audit-consistency-c3.test.ts#c3 sec.greenmark.fey-circle-of-illusions",
+     "tests/scenario/audit-consistency-c4.test.ts#c4 sec.greenmark.fey-circle-of-illusions",
+     "tests/scenario/consistency-d1.test.ts#d1 sec.greenmark.fey-circle-of-illusions"
    ],
    "implementedBy": "sec-greenmark author",
    "ruling": "The ally is attacked by a button of its own, with a weapon or a natural attack, and no other target may be attacked while that one can be. The ring vanishes on a failure only.",
-   "note": "Corrected (consistency-b3): whoever is in the air above the Ring does not enter it, and whoever lands or falls in it does (1325, R-327). Corrected (consistency-b4): whoever is pushed through the air above it onto ground as high as they are has not entered it, and each square where their feet touch the ground of it counts (836, 1325, R-327). Audited by consistency-c4, minor, engine: whoever hovers above the area and is pushed onto a ledge that is part of it stands on its ground, and nothing happens, because crosses() in flow.ts asks only whether their square lay in the area before (836, R-327). Everything else in the text was checked and is right."
+   "note": "Corrected (consistency-b3): whoever is in the air above the Ring does not enter it, and whoever lands or falls in it does (1325, R-327). Corrected (consistency-b4): whoever is pushed through the air above it onto ground as high as they are has not entered it, and each square where their feet touch the ground of it counts (836, 1325, R-327). Found by consistency-c4, minor, engine: whoever hovers above the area and is pushed onto a ledge that is part of it stands on its ground, and nothing happens, because crosses() in flow.ts asks only whether their square lay in the area before (836, R-327). Everything else in the text was checked and is right. Corrected (consistency-d1): whoever comes out of the air above the area onto its ground, by a Push, a teleport, or a step, enters it there (836, 1355, R-327). The area is a hazard for a failed Jump and for the ways of a Monster (1405, 7698, R-331), until the first Hero has entered it.",
+   "auditedBy": "consistency-e1",
+   "auditedHash": "4f61edb57c1bacc5"
  },
  {
   "id": "sec.greenmark.alpha-predators-territory",

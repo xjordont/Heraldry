@@ -362,8 +362,8 @@ describe('9-12: the Dune, the Cairns, the Vultures, and the Scorched Earth', () 
   it(`sec.sun-drowned.scorched-earth-scar (11751): the Aura 3" is Difficult Terrain, and ending an activation in it costs 1 fire damage`, () => {
     const t = go(SCAR);
     expect(t.s.zones.length).toBeGreaterThan(0);
-    bare(t, 'A1', 'A2').put('A1', 'heart').put('A2', 'centre');
-    const h = t.obj('heart').sq, w = t.s.map.w;
+    bare(t, 'A1', 'A2').put('A1', 'cinder').put('A2', 'centre');
+    const h = t.obj('cinder').sq, w = t.s.map.w;
     if (t.gap(t.u('A2').sq, h) <= 4) t.put('A2', 0);
     const [a, b] = [t.u('A1').hp, t.u('A2').hp];
     t.start('A1').end().start('A2').end();
@@ -371,11 +371,11 @@ describe('9-12: the Dune, the Cairns, the Vultures, and the Scorched Earth', () 
   });
   it(`sec.sun-drowned.scorched-earth-scar (11752, 11753): a STR Check takes the Heart, worth 4 x the unit when carried out, or burned once for 0 AP for +1d6 fire damage`, () => {
     const t = go(SCAR);
-    use(t, 'A1', 'heart', 'claim', [20, 18]);
-    expect([t.obj('heart').held, t.obj('heart').cv]).toEqual([t.id('A1'), 24]);
+    use(t, 'A1', 'cinder', 'claim', [20, 18]);
+    expect([t.obj('cinder').held, t.obj('cinder').cv]).toEqual([t.id('A1'), 24]);
     const ap = t.u('A1').ap;
     t.act(burn);
-    expect([ap - t.u('A1').ap, t.obj('heart').gone]).toEqual([0, true]);
+    expect([ap - t.u('A1').ap, t.obj('cinder').gone]).toEqual([0, true]);
   });
   const burn = `ability:${SCAR}#act.claim.do.0.pass.0.bear#act.burn`;
 });
@@ -602,7 +602,7 @@ describe('the clauses that a careless reading misses', () => {
   });
   it(`sec.sun-drowned.scorched-earth-scar (11753): burned, the Heart adds 1d6 fire to one weapon until the end of the round, and is worth no Coins after`, () => {
     const t = go(SCAR, sword);
-    use(t, 'A1', 'heart', 'claim', [20, 18]);
+    use(t, 'A1', 'cinder', 'claim', [20, 18]);
     expect(secondaryDone(t.s, SCAR)).toBe(true);
     t.act(`ability:${SCAR}#act.claim.do.0.pass.0.bear#act.burn`);
     expect(secondaryDone(t.s, SCAR)).toBe(true);
@@ -617,7 +617,7 @@ describe('the clauses that a careless reading misses', () => {
   });
   it(`sec.sun-drowned.scorched-earth-scar (11753): carried out, the Heart is worth 4 x the unit, and the objective is completed`, () => {
     const t = go(SCAR);
-    use(t, 'A1', 'heart', 'claim', [20, 18]);
+    use(t, 'A1', 'cinder', 'claim', [20, 18]);
     t.leave('A1');
     expect([(t.s.parties[0]!.coins as { n: number }[]).some((c) => c.n === 24), secondaryDone(t.s, SCAR)]).toEqual([true, true]);
   });

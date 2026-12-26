@@ -9,7 +9,7 @@ import { Play } from './play.ts';
 import type { Board, BoardPort, Marks, Session } from './session.ts';
 import { settings, still } from './settings.ts';
 import { soundOf } from './sound.ts';
-import { apply, copyView, hurts, Stage, type Hurt } from './stage.ts';
+import { apply, copyView, hurts, join, Stage, type Hurt } from './stage.ts';
 
 export interface Voice { ent: string; name: string; text: string }
 /** The screen that showed a battle last. The next one goes on from it. */
@@ -62,8 +62,8 @@ export class Table {
   readonly cursor = signal<Sq>(-1);
   readonly hover = signal<Sq>(-1);
   board: Board | null = null;
-  /** Asked before events are played: what it returns is waited for. */
-  before: ((evs: readonly Ev[]) => Promise<void> | undefined) | null = null;
+  /** Asked before events are played. They are shown as far as the event `at`, then `wait` is waited for, and then the rest is asked about. */
+  before: ((evs: readonly Ev[]) => { at: number; wait: () => Promise<void> } | undefined) | null = null;
   readonly port: BoardPort;
   // The log and what has been said belong to the battle, not to the screen: another page may open and close in between.
   #log: Log;
@@ -95,7 +95,7 @@ export class Table {
       return p ? { ...m, path: { path: p.path, from: s.view.peek().units[w.u].sq, cost: p.cost, provokes: p.provokes, wakes: p.wakes, bad: s.q.risky?.(w.u, p) } } : m;
     });
     this.port = {
-      view: this.stage.shown, playing: this.stage.playing, marks, inset: this.inset, still, quiet: this.quiet,
+      view: this.stage.shown, playing: this.stage.playing, marks, inset: this.inset, still, quiet: this.quiet, held: this.play.held,
       onSquare: (q) => !this.stage.playing.peek() && this.play.square(q), onUnit: (u) => { if (this.stage.playing.peek()) this.play.shown.value = u; else this.play.unit(u); }, onObject: (o) => { if (!this.stage.playing.peek()) this.play.object(o); },
       onCursor: (q) => { this.cursor.value = q; }, onHover: (q) => { this.hover.value = q; },
     };
@@ -109,9 +109,9 @@ export class Table {
       effect(() => { if (s.queue.value.length && !this.#running) { this.#running = true; void Promise.resolve().then(() => this.#pump()); } }),
       // Whoever acts and whatever is chosen stay in view.
       effect(() => {
-        const p = this.play, a = p.ask.value, to = p.far.value?.u ?? p.part.value.u?.at(-1), q = p.to.value >= 0 ? p.to.value : p.part.value.at ?? p.part.value.sq?.at(-1);
+        const p = this.play, a = p.ask.value, to = p.far.value?.u ?? p.part.value.u?.at(-1), last = p.chosen.value.at(-1), q = p.to.value >= 0 ? p.to.value : p.part.value.at ?? p.part.value.sq?.at(-1) ?? (a && last !== undefined && !Array.isArray(a.ctx.zones) ? a.options.find((o) => o.id === last)?.sq : undefined);
         void this.inset.value;
-        if (a && a.u >= 0 && !this.stage.playing.value && (to !== undefined || q !== undefined)) this.board?.look({ units: [a.u, ...(to !== undefined ? [to] : [])], squares: q !== undefined ? [q] : [], lost: true });
+        if (a && !this.stage.playing.value && (to !== undefined || q !== undefined)) this.board?.look({ units: [a.u, ...(to !== undefined ? [to] : [])], squares: q !== undefined ? [q] : [], lost: true });
       }),
     ];
   }
@@ -122,10 +122,18 @@ export class Table {
       for (let b = this.s.take(); b && !this.#gone; b = this.s.take()) {
         const back = b.view.turnNo < this.stage.shown.peek().turnNo && this.#marks.get(b.view.turnNo);
         if (back) { back(); this.lines.value = this.#log.lines; }
-        await this.before?.(b.evs);
-        if (this.#gone) return;
         const was = this.stage.last.peek();
-        await this.stage.play(b.evs, b.view);
+        let evs = b.evs;
+        for (let c = this.before?.(evs); c; c = this.before?.(evs)) {
+          const head = evs.slice(0, c.at + 1), mid = copyView(this.stage.shown.peek());
+          for (const e of head) { join(mid, b.view, e); apply(mid, e); }
+          await this.stage.play(head, mid);
+          if (this.#gone) return;
+          await c.wait();
+          if (this.#gone) return;
+          evs = evs.slice(c.at + 1);
+        }
+        await this.stage.play(evs, b.view);
         this.#marks.set(b.view.turnNo, this.#log.mark());
         const l = this.stage.last.peek();
         // What the Monsters did stands there until somebody of ours or of the rivals acts again.
@@ -173,28 +181,32 @@ export class Table {
     if (!this.play.ask.peek() || this.play.ask.peek()!.n !== a?.n) return;
     this.frame();
   }
-  /** Brings what the question is about into view. */
-  frame(): void {
+  /** Brings what the question is about into view. `gentle`: only the room for the map has changed, so nothing that the player has moved or chosen moves. */
+  frame(gentle = false): void {
     const a = this.play.ask.peek(), b = this.board;
-    if (!a || !b) return;
+    if (!a || !b || (gentle && this.play.held.peek())) return;
     const v = this.stage.shown.peek(), src = v.srcs.find((x) => x.id === Number(a.ctx.sid)) ?? this.s.view.peek().srcs.find((x) => x.id === Number(a.ctx.sid)), squares = a.options.flatMap((o) => (o.sq !== undefined ? [o.sq] : []));
-    if (a.point === 'act' || a.domain === 'path') b.look({ units: [a.u], move: true });
+    if (a.point === 'act' || a.domain === 'path') b.look({ gentle, units: [a.u], move: true });
     // An edge or a marker of the setup is chosen from the whole map.
-    else if (v.phase === 'setup' && a.point === 'setup' && squares.length) b.look({ squares, whole: true });
-    else if (squares.length) b.look({ squares, units: a.u >= 0 ? [a.u] : [] });
-    else if (a.point === 'react' || a.point === 'luck') b.look({ units: [a.u, src?.by ?? a.ctx.by, a.ctx.u, a.ctx.mover, ...(src?.tg ?? [])].filter((u): u is Uid => typeof u === 'number' && u >= 0 && v.units[u]?.at === 'in') });
-    else { const units = a.options.flatMap((o) => (o.u !== undefined && o.u >= 0 ? [o.u] : a.point === 'activate' && /^\d+$/.test(o.id) ? [Number(o.id)] : [])); if (units.length) b.look({ units }); else if (a.u >= 0) b.look({ units: [a.u] }); }
+    else if (v.phase === 'setup' && a.point === 'setup' && squares.length) b.look({ gentle, squares, whole: true });
+    else if (squares.length) b.look({ gentle, squares, units: a.u >= 0 ? [a.u] : [] });
+    else if (a.point === 'react' || a.point === 'luck') b.look({ gentle, units: [a.u, src?.by ?? a.ctx.by, a.ctx.u, a.ctx.mover, ...(src?.tg ?? [])].filter((u): u is Uid => typeof u === 'number' && u >= 0 && v.units[u]?.at === 'in') });
+    else { const units = a.options.flatMap((o) => (o.u !== undefined && o.u >= 0 ? [o.u] : a.point === 'activate' && /^\d+$/.test(o.id) ? [Number(o.id)] : [])); if (units.length) b.look({ gentle, units }); else if (a.u >= 0) b.look({ gentle, units: [a.u] }); }
   }
   #follow(e: Ev, v: State): void {
     if (e.t === 'wake') for (const u of (e.units ?? []) as Uid[]) this.#speak(v.units[u]?.mon?.m);
     if (e.t === 'phase' && e.k === 'monster') { const m = v.units.find((u) => u.mon && u.at === 'in' && v.groups.find((g) => g.n === u.group)?.awake && !this.#seen.has(u.mon.m)); if (m) this.#speak(m.mon!.m); }
-    if (e.t === 'weather' || e.t === 'reinforce') this.#speak(e.ent);
+    if (e.t === 'weather') this.#speak(/^wea\./.test(String(e.id)) ? String(e.id) : e.ent);
+    // A Boss or a Group that comes later is spoken of when it stands on the map.
+    if (e.t === 'reinforce' && e.ok !== false) { this.#speak(e.ent); for (const x of v.groups.find((g) => g.n === Number(e.n))?.units ?? []) this.#speak(v.units[x]?.mon?.m); }
   }
+  /** For the tests: one event as the stage would show it. */
+  hear(e: Ev, v: State): void { this.#follow(e, v); }
   /** The book's own words, once for each kind. */
   #speak(id: string | undefined): void {
     if (!id || this.#seen.has(id) || !settings.peek().voice) return;
     this.#seen.add(id);
-    const x = entry(id), t = x && flavourOf(x.e);
+    const x = entry(id), t = x && (flavourOf(x.e) ?? (x.e.id.startsWith('wea.') ? (x.e as { effect?: string }).effect?.replace(/\*\*/g, '') : undefined));
     if (!x || !t) return;
     this.#log.voice(x.e.id, x.e.name, t);
     this.lines.value = this.#log.lines;

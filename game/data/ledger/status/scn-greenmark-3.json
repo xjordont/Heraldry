@@ -25,11 +25,13 @@
    "tests/scenario/audit-scn-greenmark-3.test.ts#scn.greenmark-5 (12375, 11029): an Emissary who",
    "tests/scenario/audit-scn-greenmark-3.test.ts#scn.greenmark-5 (12375, 12379)",
    "tests/scenario/audit-scn-greenmark-3.test.ts#scn.greenmark-5 (12361): the party that lost",
-   "tests/scenario/audit-scn-greenmark-3.test.ts#scn.greenmark-5 (12381): the Satchel secured"
+   "tests/scenario/audit-scn-greenmark-3.test.ts#scn.greenmark-5 (12381): the Satchel secured",
+   "tests/scenario/scenario-fix-3.test.ts#scn.greenmark-5 (12369): the Lost Satchel",
+   "tests/scenario/audit-consistency-e1.test.ts#e1 scn.greenmark-5 (12381)"
   ],
   "implementedBy": "scn-greenmark-3 author",
-  "note": "Corrected by the closer: escort and Emissary now leave together in one Move (12375), and the way out is refused when the Emissary cannot come to that edge (11029).",
-  "auditedBy": "sweep-3 auditor e1",
+  "note": "Corrected by the closer: escort and Emissary now leave together in one Move (12375), and the way out is refused when the Emissary cannot come to that edge (11029). Corrected (scenario-fix-3): the Lost Satchel of the Entangling Bramble Patch was taken for the Diplomatic Satchel (12369), and the Footprints of Lost Child's Trail for Clues.",
+  "auditedBy": "consistency-e1",
   "auditedHash": "f725968f9f1a64aa"
  },
  {
@@ -104,10 +106,13 @@
   "tests": [
    "scn.greenmark-5.finding-the-emissary-deciphering-clues (12365): an INT Check for 1 AP, and a failure can be tried again",
    "scn.greenmark-5.finding-the-emissary-deciphering-clues (12365): half is not more than half, three of four find the Camp",
-   "tests/scenario/audit-scn-greenmark-3.test.ts#scn.greenmark-5.finding-the-emissary-deciphering-clues (12365): nobody reads a Clue twice or from afar, and two of three find the Camp"
+   "tests/scenario/audit-scn-greenmark-3.test.ts#scn.greenmark-5.finding-the-emissary-deciphering-clues (12365): nobody reads a Clue twice or from afar, and two of three find the Camp",
+   "tests/scenario/scenario-fix-3.test.ts#(12365) 2 of 2 Clues find the Camp beside the Footprints, pve, size 2",
+   "tests/scenario/audit-consistency-e1.test.ts#e1 scn.greenmark-5 (12357"
   ],
   "implementedBy": "scn-greenmark-3 author",
-  "auditedBy": "scn-greenmark-3 auditor",
+  "note": "Corrected (scenario-fix-3): more than half of the Clues alone, without the Footprints of a Secondary Objective (12365).",
+  "auditedBy": "consistency-e1",
   "auditedHash": "dc29ab08cab56479"
  },
  {

@@ -492,6 +492,8 @@ export interface PathCheck {
 /** Height at which a mover starts. A flight can be judged from the middle of its way, above or through Impassable Terrain, whose top is then no ground to it (1325). */
 function feet(g: Grid, m: Mover): number {
   if (m.mode !== 'fly') return level(g, m.sq, m.sz);
+  // Whoever flies through the ground itself (4263, 7745) may be inside a hill on the way, and is not on top of it.
+  if (m.phase === 'all') return m.z;
   let e = -128;
   for (const o of footprint(g.w, m.sz)) if (g.low[m.sq + o] > e) e = g.low[m.sq + o];
   return m.z > e ? m.z : e;
@@ -782,7 +784,7 @@ export function reach(g: Grid, o: Occ, m: Mover, max: Half = m.speed, stop?: (sq
 
 /** Flights. A flight's vertical cost depends on the highest point it passes, so each useful altitude gets a layer of its own. */
 function flight(g: Grid, o: Occ, m: Mover, max: Half, stop?: (sq: Sq) => boolean): Reach {
-  const { w, n } = g; const F = field(g, m); const { air, sky, is, nb, lvl, risk } = F; const start = m.sq; const z0 = Math.max(m.z, lvl[start]); const wind = m.windy ? 2 : 1;
+  const { w, n } = g; const F = field(g, m); const { air, sky, is, nb, lvl, risk } = F; const start = m.sq; const z0 = feet(g, m); const wind = m.windy ? 2 : 1;
   const caps = [z0]; for (const a of F.alts) if (a > z0) caps.push(a);
   const L = caps.length; const cost = new Int16Array(n).fill(-1); const outRisk = new Uint8Array(n); const prev = L === 1 ? new Int16Array(n) : new Int32Array(n * L); const hows = new Uint8Array(n * L).fill(3);
   const last = L === 1 ? null : new Int32Array(n); const turns = L === 1 ? null : new Int32Array(n);

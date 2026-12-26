@@ -726,7 +726,7 @@ const secondaries: SecondaryDef[] = [
       }
     },
   },
-  one(SHARD, 'shard', 'the Scrying Shard', obj(SHARD, 'scrying-shard', 'Frozen Scrying Shard', 'gaze')),
+  one(SHARD, 'scrying', 'the Scrying Shard', obj(SHARD, 'scrying-shard', 'Frozen Scrying Shard', 'gaze')),
   { ...one(CAVE, 'cave', 'the Ice Cave Entrance', obj(CAVE, 'cave', 'Ice Cave Entrance', 'enter')), reserve: 1 },
   {
     id: THIN, rules: [THIN], place: [{ key: 'thin-mark', what: 'the Thin Ice', spot: spot({ on: 'open' }, 4) }],

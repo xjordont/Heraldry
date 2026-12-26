@@ -15,7 +15,7 @@ import { PowerFields } from './blocks.tsx';
 import { all, db, entry, flavourOf, nameOf, textOf, type Entry } from './book.ts';
 import { show } from './card.tsx';
 import { anew, bench, kept, lay, newId, save, throwing, word } from './kept.ts';
-import { AVERAGE, Quality, tells as tellsOf } from './goods.tsx';
+import { AVERAGE, Quality, sideNow, sideOf, tells as tellsOf } from './goods.tsx';
 import { Btn, Brush, Check, Choices, Coins, cx, Die, Face, Label, Lozenge, Num, Picture, Sheet, StatBar, Tag } from './kit.tsx';
 import { list } from './log.ts';
 import { parseText } from './pages.ts';
@@ -23,6 +23,7 @@ import { Attr, HeroRecordPage, one, penOf, plus, said } from './record.tsx';
 import { filled, whoOf, type Who } from './reckon.ts';
 import { Rich } from './rich.tsx';
 import { go } from './route.ts';
+import { Find, finds, useScale, Versus, Weigh, type Side } from './versus.tsx';
 
 const AB = ['STR', 'DEX', 'INT', 'SPI'];
 type StepId = 'mini' | 'anc' | 'bg' | 'cls' | 'scores' | 'powers' | 'talents' | 'pkg' | 'levels' | 'gear' | 'record';
@@ -309,18 +310,18 @@ function tells(id: string, q: Ask, who?: Who): { cost: string; body: ComponentCh
   if (thing) { const y = entry(thing)?.e; return { cost: '', body: y?.effect ? <Rich text={y.effect} /> : null, ent: thing }; }
   return { cost: '', body: null };
 }
-function Line({ o, q, on, onPick, note, multi, who }: { who?: Who; o: Option; q: Ask; on: boolean; onPick: () => void; note?: ComponentChildren; multi: boolean }) {
+function Line({ o, q, on, onPick, note, multi, who, scale }: { who?: Who; scale?: ReturnType<typeof useScale>; o: Option; q: Ask; on: boolean; onPick: () => void; note?: ComponentChildren; multi: boolean }) {
   const t = tells(o.id, q, who);
   return (
     <li class={cx('opt-line', on && 'on', o.no && 'no')}>
-      <div class="line-head"><button type="button" role={multi ? 'checkbox' : 'radio'} aria-checked={on} onClick={onPick}><i aria-hidden="true">{on && <Lozenge />}</i><b>{o.name}</b>{t.cost && <span class="cost">{t.cost}</span>}</button>{t.ent && <button type="button" class="card-link" aria-label={`Card of ${o.name}`} onClick={() => show(t.ent)}>Card</button>}</div>
+      <div class="line-head"><button type="button" role={multi ? 'checkbox' : 'radio'} aria-checked={on} onClick={onPick}><i aria-hidden="true">{on && <Lozenge />}</i><b>{o.name}</b>{t.cost && <span class="cost">{t.cost}</span>}</button>{t.ent && <button type="button" class="card-link" aria-label={`Card of ${o.name}`} onClick={() => show(t.ent)}>Card</button>}{scale && <Weigh v={scale} id={o.id} name={o.name} />}</div>
       {(o.no || t.body || note) && <div class="line-body">{o.no && <p class="why">{o.no}</p>}{note}{t.body}</div>}
     </li>
   );
 }
 /** A question of the book with its options: first what suits this Hero, then everything else, and last what this Hero may not choose, with the reason. */
 export function Question({ q, good = [], onPick, note, fold, head, plain, who }: { q: Ask; /** Puts the numbers of this Hero into the words. */ who?: Who; good?: string[]; onPick: (ids: string[]) => void; note?: (id: string) => ComponentChildren; /** An answered question shows only its answer. */ fold?: boolean; head?: ComponentChildren; plain?: boolean }) {
-  const [open, set] = useState(false), done = answered(q), multi = q.need > 1, ok = q.options.filter((o) => !o.no), not = q.options.filter((o) => o.no && !q.picked.includes(o.id)), few = ok.length <= 8, top = few ? ok : ok.filter((o) => good.slice(0, Math.max(3, q.need)).includes(o.id) || q.picked.includes(o.id)), rest = few ? [] : ok.filter((o) => !top.includes(o));
+  const [find, setFind] = useState(''), scale = useScale(), [open, set] = useState(false), done = answered(q), multi = q.need > 1, ok = q.options.filter((o) => !o.no), not = q.options.filter((o) => o.no && !q.picked.includes(o.id)), few = ok.length <= 8, top = few ? ok : ok.filter((o) => good.slice(0, Math.max(3, q.need)).includes(o.id) || q.picked.includes(o.id)), rest = few ? [] : ok.filter((o) => !top.includes(o));
   if (fold && done && !open && q.picked.length) return <div class="answered"><span><small>{q.title.replace(/:.*/, '')}</small><b>{list(q.picked.map((x) => q.options.find((o) => o.id === x)?.name ?? x))}</b></span><Btn kind="plain" small onClick={() => set(true)} aria-label={`Change: ${q.title}`}>Change</Btn></div>;
   const tap = (o: Option): void => {
     if (o.no) { word.value = o.no; return; }
@@ -330,7 +331,9 @@ export function Question({ q, good = [], onPick, note, fold, head, plain, who }:
     onPick(has ? q.picked.filter((x) => x !== o.id) : [...q.picked, o.id]);
     if (!has && q.picked.length + 1 === q.need) set(false);
   };
-  const line = (o: Option): ComponentChildren => <Line key={o.id} o={o} q={q} on={q.picked.includes(o.id)} onPick={() => tap(o)} note={note?.(o.id)} multi={multi} who={who} />;
+  const line = (o: Option): ComponentChildren => <Line key={o.id} o={o} q={q} on={q.picked.includes(o.id)} onPick={() => tap(o)} note={note?.(o.id)} multi={multi} who={who} scale={few ? undefined : scale} />;
+  const hits = find.trim() ? ok.filter((o) => finds(find, o.name, textOf(entry(tells(o.id, q).ent ?? o.id)?.e))) : null;
+  const side = (id: string): Side | null => { const o = q.options.find((x) => x.id === id); if (!o) return null; const t = tells(id, q, who), p = d0(id), g = groupOf(o); return { id, name: o.name, ...(t.ent ? { ent: t.ent } : {}), cells: [['Cost', t.cost], ['Kind', g], ['Range', p?.range ?? ''], ['What it does', t.body]], take: { label: q.picked.includes(id) ? 'Take out' : 'Choose', ...(o.no ? { no: o.no } : {}), go: () => tap(o) } }; };
   return (
     <section class="asking" aria-label={q.title}>
       {!plain && <Label>{q.title}</Label>}
@@ -339,16 +342,21 @@ export function Question({ q, good = [], onPick, note, fold, head, plain, who }:
         {multi && <p class="ask" role="status">{q.picked.length} of {q.need} chosen.</p>}
         {!few && good.length > 0 && <p class="suits">Suits this Hero</p>}
         <ul class={cx('lines-of', few && ok.every((o) => !tells(o.id, q).body && !note) && 'short')} role={multi ? 'group' : 'radiogroup'} aria-label={q.title}>{top.map(line)}</ul>
-        {rest.length > 0 && <details class="more-of" open={!top.length}><summary>{top.length ? `The other ${rest.length}` : `All ${rest.length}`}</summary>{groups(rest).map(([g, l]) => <div key={g}>{g && <Label as="div">{g}</Label>}<ul class="lines-of">{l.map(line)}</ul></div>)}</details>}
+        {rest.length > 8 && <div class="narrow"><Find value={find} onInput={setFind} label="Find by name or by words" /></div>}
+        {hits && (hits.length ? <ul class="lines-of">{hits.map(line)}</ul> : <p class="quiet">None of them has these words.</p>)}
+        {!hits && rest.length > 0 && <details class="more-of" open={!top.length}><summary>{top.length ? `The other ${rest.length}` : `All ${rest.length}`}</summary>{groups(rest).map(([g, l]) => <div key={g}>{g && <Label as="div">{g}</Label>}<ul class="lines-of">{l.map(line)}</ul></div>)}</details>}
         {not.length > 0 && <details class="more-of"><summary>Not for this Hero ({not.length})</summary><ul class="lines-of">{not.map(line)}</ul></details>}
+        <Versus v={scale} of={side} />
       </>}
     </section>
   );
 }
 /** Long lists fall into the parts that the book gives them. */
+const d0 = (id: string): Entry | undefined => { const x = entry(id); return x?.kind === 'power' ? x.e : undefined; };
+const groupOf = (o: Option): string => { const d = db.value!, t = d.talents.find(o.id), p = d.powers.find(o.id); return t?.list ? `${t.list} General Talents` : p ? `Tier ${p.tier}` : ''; };
 function groups(l: Option[]): [string, Option[]][] {
-  const d = db.value!, of = (o: Option): string => { const t = d.talents.find(o.id), p = d.powers.find(o.id); return t?.list ? `${t.list} General Talents` : p ? `Tier ${p.tier}` : ''; }, m = new Map<string, Option[]>();
-  for (const o of l) m.set(of(o), [...(m.get(of(o)) ?? []), o]);
+  const m = new Map<string, Option[]>();
+  for (const o of l) m.set(groupOf(o), [...(m.get(groupOf(o)) ?? []), o]);
   return m.size > 1 ? [...m] : [['', l]];
 }
 /** Whose numbers stand in the words of a Power or a Talent: the Hero as far as they are made. */
@@ -455,14 +463,15 @@ function Levels({ m }: { m: R.Making }) {
 export const KINDS: [string, RegExp][] = [['Weapons', /^wpn\./], ['Armour', /^arm\./], ['Shields', /^shd\./], ['Potions', /^pot\./], ['Poisons', /^psn\./], ['Scrolls', /^scr\./], ['Adventuring gear', /^gear\./]];
 /** The market for one Hero: three sensible purchases, then everything by kind. */
 export function Shop({ h, m, coins, cart, onBuy, onReturn }: { h: HeroRecord; m: R.Making; coins: number; cart: R.Thing[]; onBuy: (t: R.Thing) => void; onReturn: (key: string) => void }) {
-  const d = db.value!, want = R.bent(d, m)?.want ?? {}, l = useMemo(() => R.offers(d, h, want, coins), [h, coins]), good = R.sensible(l, h), of = useMemo(() => arsenal(d, h, l.filter((o) => !o.unfit && o.good.it.e.startsWith('wpn.')).map((o) => o.good.it)), [l]), held = h.items.find((x) => x.slot === 'both' || x.slot === 'main'), now = held ? mean(of(held, held.slot === 'both')) : 0, [dear, set] = useState(false), [kind, open] = useState<string | null>(null);
-  const seen = l.filter((o) => dear || (!o.no && !o.unfit)), hand = (o: R.Offer): boolean => /^(wpn|arm|shd)\./.test(o.good.it.e);
+  const d = db.value!, want = R.bent(d, m)?.want ?? {}, l = useMemo(() => R.offers(d, h, want, coins), [h, coins]), good = R.sensible(l, h), of = useMemo(() => arsenal(d, h, l.filter((o) => !o.unfit && o.good.it.e.startsWith('wpn.')).map((o) => o.good.it)), [l]), held = h.items.find((x) => x.slot === 'both' || x.slot === 'main'), now = held ? mean(of(held, held.slot === 'both')) : 0, [dear, set] = useState(false), [kind, open] = useState<string | null>(null), [find, setFind] = useState(''), [better, setBetter] = useState(false), scale = useScale();
+  const seen = l.filter((o) => (dear || (!o.no && !o.unfit)) && (!better || (o.worn && o.v > 0.5))), hand = (o: R.Offer): boolean => /^(wpn|arm|shd)\./.test(o.good.it.e);
   const row = (o: R.Offer): ComponentChildren => { const e = entry(o.good.it.e)?.e, why = tellsOf(d, h, want, o, of, now); return (
     <li key={o.key} class={cx('good', (o.no || o.unfit) && 'no')}>
       <button type="button" class="good-name" onClick={() => show(o.good.it.e)}><b>{o.good.name}{o.good.it.q > 1 ? ` × ${o.good.it.q}` : ''}</b>{why && <small>{why}</small>}</button>
-      {!hand(o) && e?.effect && <p><Rich text={e.effect} /></p>}<Quality it={o.good.it} />
+      <Weigh v={scale} id={o.key} name={o.good.name} />{!hand(o) && e?.effect && <p><Rich text={e.effect} /></p>}<Quality it={o.good.it} />
       <Btn small no={o.no ?? undefined} onClick={() => { if (o.no) word.value = o.no; else onBuy(R.thing(o.good.it)); }} aria-label={`Buy ${o.good.name} for ${o.good.price} coins`}>{o.good.price ? <>Buy <Coins n={o.good.price} /></> : 'Take'}</Btn>
     </li>); };
+  const hits = find.trim() ? seen.filter((o) => finds(find, o.good.name, entry(o.good.it.e)?.e.effect, textOf(entry(o.good.it.e)?.e))) : null, side = (id: string): Side | null => { const o = l.find((x) => x.key === id); return o ? sideOf(d, h, want, o, of, id, { label: o.good.price ? <>Buy <Coins n={o.good.price} /></> : 'Take', ...(o.no ? { no: o.no } : {}), go: () => onBuy(R.thing(o.good.it)) }) : null; };
   const count = new Map<string, { it: R.Thing; n: number }>();
   for (const it of cart) { const k = `${it.e}|${(it.qual ?? []).join()}|${it.plus ?? 0}`; count.set(k, { it, n: (count.get(k)?.n ?? 0) + 1 }); }
   return <>
@@ -470,8 +479,10 @@ export function Shop({ h, m, coins, cart, onBuy, onReturn }: { h: HeroRecord; m:
     {count.size > 0 && <><Label>Bought</Label><ul class="goods">{[...count].map(([k, x]) => <li key={k} class="good"><button type="button" class="good-name" onClick={() => show(x.it.e)}><b>{itemName(d, x.it)}{x.n > 1 ? ` × ${x.n}` : ''}</b></button><Btn small kind="plain" onClick={() => onReturn(k)} aria-label={`Give back ${itemName(d, x.it)}`}>Give back</Btn></li>)}</ul></>}
     {good.length > 0 && <><Label>Sensible purchases</Label><ul class="goods">{good.map(row)}</ul></>}
     <Label>The market</Label>
-    <Check on={dear} onChange={set}>Show what is too dear or cannot be equipped</Check>
-    {KINDS.map(([n, re]) => { const of = seen.filter((o) => re.test(o.good.it.e)); return of.length ? <details key={n} class="more-of" open={kind === n} onToggle={(e) => { const is = (e.currentTarget as HTMLDetailsElement).open; if (is) open(n); else if (kind === n) open(null); }}><summary>{n} ({of.length})</summary>{kind === n && <ul class="goods">{[...of].sort((a, b) => b.v - a.v || a.good.price - b.good.price).map(row)}</ul>}</details> : null; })}
+    <div class="narrow"><Find value={find} onInput={setFind} /><Check on={better} onChange={setBetter}>Only what is better than what this Hero has</Check><Check on={dear} onChange={set}>Show what is too dear or cannot be equipped</Check></div>
+    {hits ? hits.length ? <ul class="goods">{hits.slice(0, 40).map(row)}</ul> : <p class="quiet">Nothing here has these words.</p> : KINDS.map(([n, re]) => { const of = seen.filter((o) => re.test(o.good.it.e)); return of.length ? <details key={n} class="more-of" open={kind === n} onToggle={(e) => { const is = (e.currentTarget as HTMLDetailsElement).open; if (is) open(n); else if (kind === n) open(null); }}><summary>{n} ({of.length})</summary>{kind === n && <ul class="goods">{[...of].sort((a, b) => b.v - a.v || a.good.price - b.good.price).map(row)}</ul>}</details> : null; })}
+    {!hits && !seen.length && <p class="quiet">Nothing for sale is better than what this Hero has.</p>}
+    <Versus v={scale} of={side} now={sideNow(d, h, of, l.find((o) => o.key === scale.l[0])?.good.it.e.slice(0, 3) ?? '')} />
   </>;
 }
 function Purchases({ m }: { m: R.Making }) {

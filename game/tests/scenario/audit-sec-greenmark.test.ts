@@ -727,7 +727,7 @@ describe('sweep 3', () => {
   const offered = (t: Scene, who: string, sq: number, sec: string): string[] => { t.set((s) => { const u = s.units[t.id(who)]; u.sq = sq; u.acted = false; u.ap = 3; }).start(who); const l = (legal.actions(t.s, t.s.ask!.u) as { id: string; no?: string }[]).filter((x) => x.id.includes(`${sec}#act`) && !x.no).map((x) => x.id.split('.').at(-1)!); t.end(); return l; };
   const moveObj = (t: Scene, key: string, q: number): Scene => t.set((s) => { const o = s.objs.find((x) => x.key === key)!; o.sq = q; delete (o as { cells?: unknown }).cells; });
   it(`sweep3 sec.greenmark.entangling-bramble-patch (11228): the Satchel is retrieved from beside it, and by nobody farther away`, () => {
-    const t = go(BRAMBLE), q = plain(t); moveObj(t, 'satchel', q);
+    const t = go(BRAMBLE), q = plain(t); moveObj(t, 'lostsatchel', q);
     expect([offered(t, 'A1', q + 2, BRAMBLE), offered(t, 'A2', q + 1, BRAMBLE)]).toEqual([[], ['retrieve']]);
   });
   it(`sweep3 sec.greenmark.lost-childs-trail (11258): each Footprint is tracked from beside it, the second only after the first, whoever tracked that`, () => {

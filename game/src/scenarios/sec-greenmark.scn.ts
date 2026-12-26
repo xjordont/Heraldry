@@ -315,7 +315,7 @@ const specs: Record<string, RuleSpec> = {
   },
   [BRAMBLE]: {
     name: 'Entangling Bramble Patch',
-    on: [{ at: 'battleStart', once: 'adventure', do: [{ op: 'zone', at: 'obj:satchel', shape: { rect: [4, 4] }, name: 'Dense Brambles', until: 'adventure', terrain: { tags: ['difficult'] }, rule: { name: 'Dense Brambles', on: [
+    on: [{ at: 'battleStart', once: 'adventure', do: [{ op: 'zone', at: 'obj:lostsatchel', shape: { rect: [4, 4] }, name: 'Dense Brambles', until: 'adventure', terrain: { tags: ['difficult'] }, rule: { name: 'Dense Brambles', mods: [{ q: 'barred', type: 'hazard', if: 'self.hero' }], on: [
       { at: 'moveStep', who: 'any', if: "self.hero && e('kind') != 'fly'", do: [{ op: 'check', who: 'self', ab: 'DEX', against: 'immobilized', fail: CAUGHT }] },
       { at: 'enters', who: 'any', inside: true, if: "self.hero && e('kind') == 'forced'", do: [{ op: 'custom', fn: 'bramblesPast' }] },
     ] } }] },
@@ -538,7 +538,7 @@ const secondaries: SecondaryDef[] = [
   { id: PETAL, place: marker(PETAL, 'sunpetal', 'the Sunpetal Flower', { on: 'open' }, ['pick']), goals: goals(PETAL, 4) },
   { id: POSTS, place: [{ key: 'signpost', n: 3, what: 'a Signpost', spot: { on: 'road path', min: [['signpost', 6]] }, obj: { kind: 'signpost', name: 'Signpost', rule: POSTS, acts: acts(POSTS, 'read') } }], reserve: 1, goals: goals(POSTS, 1) },
   { id: STAG, rules: [STAG], place: [{ key: 'stag', what: 'the Majestic Stag', spot: { on: 'tree', ...middle } }], prepare: (a, sq) => { a.npc('mon.majestic-stag', sq.stag, { key: 'stag', sec: STAG }); }, goals: goals(STAG, 5) },
-  { id: BRAMBLE, rules: [BRAMBLE], place: marker(BRAMBLE, 'satchel', 'the Lost Satchel', { on: 'open', min: [['edge', 4]] }, ['retrieve']), goals: goals(BRAMBLE, 3) },
+  { id: BRAMBLE, rules: [BRAMBLE], place: marker(BRAMBLE, 'lostsatchel', 'the Lost Satchel', { on: 'open', min: [['edge', 4]] }, ['retrieve']), goals: goals(BRAMBLE, 3) },
   { id: LEANTO, place: marker(LEANTO, 'lean-to', 'the Lean-To', { max: [['edge', 0]] }, ['search']), prepare: (a, sq) => spread(a, 'lean-to', sq['lean-to'], along(a, sq['lean-to'])), reserve: 1, goals: goals(LEANTO, 1) },
   { id: GUARD, rules: [GUARD], place: [{ key: 'guardian', what: 'the Forest Guardian', spot: { on: 'cave tree', min: [['zone', 8]] }, group: { name: 'Sleeping Forest Guardian', awake: false, units: BEASTS('apl <= 2', 'apl >= 3') } }],
     // 11242: known only with the victory, and only that of "the party whose objective this is".

@@ -13,7 +13,7 @@ import { D } from './data.ts';
 import { compile, num, test } from './expr.ts';
 import { affords, checkOdds, costOf, ctx, SCAN, type Ctx } from './flow.ts';
 import { inMelee } from './geom.ts';
-import { hideBlocked, revealed, G2, besideObj, besideZone, dist, distTo, objCells, engaged, known, losToSq, occ, on, reaches, unseen, view } from './space.ts';
+import { hideBlocked, revealed, G2, besideObj, besideZone, dist, distTo, objCells, engaged, known, losToSq, occFor, on, reaches, unseen, view } from './space.ts';
 import { goalNo, leavers, moveNo, moverOf, pathNo, speedOf, wakesBy, type Mode, type MoveOpts, type PathArgs, EXITS, atExit, exitCost, exitNo } from './move.ts';
 import { pathTo, reach, verifyPath, type Reach } from './path.ts';
 import { harms, HIDE } from './ops.ts';
@@ -138,7 +138,7 @@ const gripOf = (id: string): Hands => Object.fromEntries(id.split(',').filter(Bo
 
 /* ----------------------------------------------------------------- moving */
 
-export const reachFor = (s: State, u: Unit, mode: Mode): Reach => memo(s, `reach${u.id}${mode}${u.used['act:waive'] ?? 0}.${u.used['act:waiveAny'] ?? 0}`, () => { const m = moverOf(s, u, mode, { act: 1 }); return reach(known(s, u), occ(s), m, speedOf(s, u, mode)); });
+export const reachFor = (s: State, u: Unit, mode: Mode): Reach => memo(s, `reach${u.id}${mode}${u.used['act:waive'] ?? 0}.${u.used['act:waiveAny'] ?? 0}`, () => { const m = moverOf(s, u, mode, { act: 1 }); return reach(known(s, u), occFor(s, u), m, speedOf(s, u, mode)); });
 export function moves(s: State, id: Uid, mode: MoveMap['mode']): MoveMap {
   const u = s.units[id], max = moveNo(s, u, mode) ? 0 : speedOf(s, u, mode);
   return { mode, max, cost: max > 0 ? reachFor(s, u, mode).cost : new Int16Array(s.map.w * s.map.h).fill(-1) };
@@ -161,15 +161,15 @@ export function path(s: State, id: Uid, mode: MoveMap['mode'], to: Sq, via: Sq[]
   let left = max, at = u.sq;
   for (const q of [...via, to]) {
     if (q === at) continue;
-    const used = m.lands || m.waive || m.waiveAny ? verifyPath(known(s, u), occ(s), m, steps, max) : null;
-    const r: Reach = at === u.sq && left === max ? reachFor(s, u, mode) : reach(known(s, u), occ(s), { ...m, sq: at, ...(used ? { waive: m.waive - used.waived, waiveAny: m.waiveAny - used.waivedAny } : {}), ...(used && m.lands ? { ground: -1, lands: { ...m.lands, kinds: m.lands.kinds.map((k) => ({ ...k, waive: Math.max(0, k.waive - used.waived), waiveAny: Math.max(0, k.waiveAny - used.waivedAny) })) } } : {}) }, left), p = pathTo(r, q);
+    const used = m.lands || m.waive || m.waiveAny ? verifyPath(known(s, u), occFor(s, u), m, steps, max) : null;
+    const r: Reach = at === u.sq && left === max ? reachFor(s, u, mode) : reach(known(s, u), occFor(s, u), { ...m, sq: at, ...(used ? { waive: m.waive - used.waived, waiveAny: m.waiveAny - used.waivedAny } : {}), ...(used && m.lands ? { ground: -1, lands: { ...m.lands, kinds: m.lands.kinds.map((k) => ({ ...k, waive: Math.max(0, k.waive - used.waived), waiveAny: Math.max(0, k.waiveAny - used.waivedAny) })) } } : {}) }, left), p = pathTo(r, q);
     if (!p) return null;
     steps.push(...p); left -= r.cost[q]; at = q;
   }
   return steps.length ? pathInfo(s, u, mode, steps) : null;
 }
 export function pathInfo(s: State, u: Unit, mode: Mode, steps: PathStep[], max: Half = speedOf(s, u, mode), granted?: MoveOpts): PathInfo | null {
-  const m = moverOf(s, u, mode, { ...(granted ?? { act: 1 }), speed: max }), v = verifyPath(known(s, u), occ(s), m, steps, max);
+  const m = moverOf(s, u, mode, { ...(granted ?? { act: 1 }), speed: max }), v = verifyPath(known(s, u), occFor(s, u), m, steps, max);
   if (!v.ok) return null;
   const provokes: Uid[] = [], wakes: number[] = [], risks: string[] = [], was = { sq: u.sq, z: u.z };
   const say = (x: string): void => { if (!risks.includes(x)) risks.push(x); };
@@ -405,7 +405,7 @@ export function abilitiesOf(s: State, u: Unit): CAct[] {
 }
 function abilityButton(g: G, u: Unit, a: CAct, id: string, group: ActionButton['group'], label: string, item?: number, of = -1): ActionButton {
   const s = g.s, c = actCtx(s, u, a, undefined, item, of), k = costOf(g, u, a.spec.cost, c, kindOfAct(a), undefined, a.prog), specs = a.spec.target ?? [];
-  const no = actNo(g, u, a, undefined, item, undefined, of) ?? (specs.length && !selAny(s, u, specs, c) ? 'There is no legal target.' : null);
+  const no = actNo(g, u, a, undefined, item, undefined, of) ?? (specs.length && !selAny(s, u, specs, c) ? (specs.length === 1 && specs[0].t === 'unit' && specs[0].who === 'ally' && specs[0].range === 'melee' ? 'No ally whom it could go to stands within reach.' : 'There is no legal target.') : null);
   return {
     id, group, label, ent: a.ent, cost: { ap: k.ap, ...(k.nrg ? { nrg: k.nrg } : {}), ...(k.hp ? { hp: k.hp } : {}) }, need: specNeeds(s, u, specs, c), ...(no ? { no } : {}),
     ...(a.spec.opts?.length ? { opts: a.spec.opts.map((o) => ({ id: o.id, label: o.label, ...(o.cost ? { cost: { ...(o.cost.ap ? { ap: o.cost.ap } : {}), ...(o.cost.nrg ? { nrg: o.cost.nrg } : {}) } } : {}), ...(o.if && !test(o.if, lookCtx(s, c)) ? { no: 'Not possible now.' } : {}) })) } : {}),
@@ -642,7 +642,7 @@ export function someSel(s: State, u: Unit, specs: TargetSpec[], c: Ctx, pick: (n
 }
 /** Where a question about a path lets its combatant go: `moves` with the limits of the rule that asks. A square that the rule refuses as the end has no cost here. */
 export function askMoves(s: State, q: Ask): MoveMap {
-  const u = s.units[q.u], x = q.ctx as PathArgs, max = x.max ?? speedOf(s, u, x.mode), r = reach(known(s, u), occ(s), moverOf(s, u, x.mode, { ...x, speed: max }), max), cost = new Int16Array(s.map.w * s.map.h).fill(-1);
+  const u = s.units[q.u], x = q.ctx as PathArgs, max = x.max ?? speedOf(s, u, x.mode), r = reach(known(s, u), occFor(s, u), moverOf(s, u, x.mode, { ...x, speed: max }), max), cost = new Int16Array(s.map.w * s.map.h).fill(-1);
   for (const to of r.order) if (to === u.sq || (!goalNo(s, u, x, to) && !EXITS.heldNo(s, u, to))) cost[to] = r.cost[to];
   return { mode: x.mode as MoveMap['mode'], max, cost };
 }
@@ -652,7 +652,7 @@ export function askPath(s: State, q: Ask, to: Sq, via: Sq[] = []): PathInfo | nu
   let left = max, at = u.sq;
   for (const y of [...via, to]) {
     if (y === at) continue;
-    const r = reach(known(s, u), occ(s), { ...m, sq: at }, left), p = pathTo(r, y);
+    const r = reach(known(s, u), occFor(s, u), { ...m, sq: at }, left), p = pathTo(r, y);
     if (!p) return null;
     steps.push(...p); left -= r.cost[y]; at = y;
   }
@@ -660,7 +660,7 @@ export function askPath(s: State, q: Ask, to: Sq, via: Sq[] = []): PathInfo | nu
 }
 /** Any legal path for a question about one, or null. */
 export function somePath(s: State, u: Unit, x: Record<string, any>, pick: (n: number) => number): PathStep[] | null {
-  const m = moverOf(s, u, x.mode, { ...x, speed: x.max }), r = reach(known(s, u), occ(s), m, x.max);
+  const m = moverOf(s, u, x.mode, { ...x, speed: x.max }), r = reach(known(s, u), occFor(s, u), m, x.max);
   const l = r.order.filter((q) => q !== u.sq && !goalNo(s, u, x, q));
   return l.length ? pathTo(r, l[pick(l.length)]) : null;
 }

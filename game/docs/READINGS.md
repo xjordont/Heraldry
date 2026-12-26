@@ -911,7 +911,7 @@
 | D-905 | 12689 | Which Tablet Caches count for Collapse? | All three, since marking only the Greater would reveal it. |
 | D-906 | 12731 | What counts as moving within 1"? | Entering or moving inside that area, by any means, for Heroes and Monsters. |
 | D-907 | 12735 | Can the Codex be read after it is taken, or twice by one party? | No to both. |
-| D-908 | 12747 | What is "total extracted Coin Value"? | Carried-out objectives and loot. Monster CV is only the Tiebreaker. |
+| D-908 | 12747, 12821 | What is "total extracted Coin Value"? | Carried-out objectives and loot. Monster CV is only the Tiebreaker. In 12821 the Coins of a Ritual Step are "gained" and "earned", not extracted: their party keeps them, and they are not compared. |
 | D-909 | 12797 | Which enemies can Condemning Gaze target? | The nearest enemy within 6" above 0 HP that the Revenant sees (LOS, not Hidden or Invisible). |
 | D-910 | 12810 | May a Theft-role party perform the Ritual of Quiet? | Yes. No role limit is printed. |
 | D-911 | 12821 | Who may leave the field in competitive Scenario 5? | Only a Hero carrying the Reliquary or a Bone Fragment, by any edge. |

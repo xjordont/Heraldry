@@ -12,7 +12,7 @@ import { D, itemKey, type PowerProfile } from './data.ts';
 import { poisonDice, soften } from './hp.ts';
 import { ability, amount, asks, best, burden, flag, hasCond, mods, named, paid, restrains, spend, spurns, touch, type Applied } from './query.ts';
 import { rollNumber, terms } from './roll.ts';
-import { adj, area, dist, G2, moved, occ, on, squaresBeside, zoneCells } from './space.ts';
+import { adj, area, dist, G2, moved, occFor, on, squaresBeside, zoneCells } from './space.ts';
 import { bodyOf, isPlace, placeAt, sqOf } from './place.ts';
 import { AUTO, keepsTgt, lookCtx, maxOf, resolveSpot, resolveWho, shapeOf, squareChoices, unitChoices } from './target.ts';
 import { addCond, FORCE, attach, attacksOf, canHeal, clampPools, coat, detach, endCond, felled, gainAp, gainNrg, giveThp, granted, hasTrait, heal, human, isEnemy, loseAp, loseNrg, negatives, shake, spendAp, spendNrg, sideOrder, stays, steered, unhold, until, weaponsOf } from './unit.ts';
@@ -492,7 +492,7 @@ const EXEC: { [K in Exclude<Op['op'], Elsewhere | Sided>]: Exec<K> } = {
     const s = r.g.s, l = (r.x.l ??= targets(r, o.who, o.if)) as Uid[], u = s.units[l[r.st]];
     if (!u) return;
     const b = o.at === undefined ? u : aim(r, o.at, u.id), f = o.where ? compile(o.where) : null, e = ex(r, u.id);
-    const at = b ? nearestPlaces(G2(s), occ(s), u.sz, { sq: b.sq, sz: b.sz }, { u: u.id, ...(f ? { ok: (q: Sq) => !!f({ ...e, names: { ...e.names, sq: placeAt(q, u.sz) } }) } : {}) }) : [];
+    const at = b ? nearestPlaces(G2(s), occFor(s, u), u.sz, { sq: b.sq, sz: b.sz }, { u: u.id, ...(f ? { ok: (q: Sq) => !!f({ ...e, names: { ...e.names, sq: placeAt(q, u.sz) } }) } : {}) }) : [];
     if (at.length) { const q = at[at.length > 1 ? r.g.rd(at.length, `${u.name}: nearest legal space`, at.map((x) => sqName(s.map.w, x))) : 0]; if (q !== u.sq) r.g.push('place', { u: u.id, sq: q, by: dealer(r.c), k: 'place' }); }
     return r.st + 1;
   },

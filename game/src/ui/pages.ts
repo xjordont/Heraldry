@@ -64,7 +64,7 @@ export function paginate(c: readonly CodexBlock[]): { chapters: Chapter[]; pages
       });
     });
   }
-  pages.forEach((p, i) => { for (let j = p.from; j < p.to; j++) { const b = c[j]; if (b.t === 'h' || b.t === 'table') at.set(b.id, i); else { const w = powerOf(b); if (w) at.set(w.id, i); } } for (const t of termsOf(c.slice(p.from, p.to)).values()) at.set(t.id, i); });
+  pages.forEach((p, i) => { for (let j = p.from; j < p.to; j++) { const b = c[j]; if (b.t === 'h' || b.t === 'table') at.set(b.id, i); else { const w = powerOf(b); if (w) at.set(w.id, i); } } const l = c.slice(p.from, p.to); for (const t of termsOf(l).values()) at.set(t.id, i); for (const r of rulesOf(l).values()) for (const x of r) if (x) at.set(x.id, i); });
   return { chapters, pages, at };
 }
 
@@ -80,14 +80,15 @@ export function blockText(b: CodexBlock): string {
   }
 }
 
-/** Names that a row answers to. 'head': it is an entry. 'def': the glossary explains it. 'label': bold words that open a line. 'row': a line of a table. */
-type NameKind = 'head' | 'def' | 'label' | 'row';
-export interface Row { page: number; block: number; head: boolean; text: string; low: string; /** Number of its section. */ num?: string; /** Each name as its words, in the singular. */ names?: { k: NameKind; w: string[]; /** An abbreviation. */ short?: boolean }[] }
+/** Names that a row answers to. 'head': it is an entry. 'def': the glossary explains it. 'rule': the line that gives a Talent or a Special Ability its rules. 'label': bold words that open a line. 'row': a line of a table. */
+type NameKind = 'head' | 'def' | 'rule' | 'label' | 'row';
+export interface Row { page: number; block: number; /** Which line of a list, when each has a place of its own. */ item?: number; head: boolean; text: string; low: string; /** Number of its section. */ num?: string; /** Each name as its words, in the singular. */ names?: { k: NameKind; w: string[]; /** An abbreviation. */ short?: boolean }[] }
 export interface Hit { page: number; block: number; anchor: string; /** The nearest heading, and the page that it is on when that is another. */ title: string; where?: string; /** Words around the match, and where the match stands in them. */ snip: string; marks: [from: number, to: number][]; score: number; /** What was searched for, when the book does not have the words as they were typed. */ as?: string }
 
 /** One of several: 'wolves' to 'wolf', and 'ogres' to 'ogre'. */
 export function single(w: string): string {
   if (w.length < 4) return w;
+  if (/^(zomb|pix|faer|gen|cook)ies$/.test(w)) return w.slice(0, -1);
   if (/(l|ar)ves$/.test(w) && w !== 'valves') return `${w.slice(0, -3)}f`;
   if (/[kwl]nives$|[^aeiou]ives$/.test(w)) return `${w.slice(0, -3)}fe`;
   if (/[^aeiou]ies$/.test(w) && w.length > 4) return `${w.slice(0, -3)}y`;
@@ -99,7 +100,8 @@ const WORD = /[a-z0-9]+(?:['-][a-z0-9]+)*/g, wordsOf = (s: string): string[] => 
 function named(k: NameKind, x: string): NonNullable<Row['names']> {
   const s = x.replace(/\s*\[[^\]]*\]/g, '').replace(/\s*[X\d]+(?:[-\u2013][Y\d]+)?"?$/, (m, at: number) => (at > 0 ? '' : m)).trim(), m = /^(.*?)\s*\(([^)]*)\)$/.exec(s), out: NonNullable<Row['names']> = [];
   const add = (n: string, short?: boolean): void => { const w = wordsOf(n).map(single); if (w.length) out.push({ k, w, ...(short ? { short } : {}) }); };
-  add(m ? m[1] : s);
+  // 'Ethereal / Etherealness' answers to both.
+  for (const x of (m ? m[1] : s).split(' / ')) add(x);
   if (m && /^[A-Z][A-Za-z]{1,3}$/.test(m[2])) add(m[2], true);
   return out;
 }
@@ -111,6 +113,34 @@ export function termsOf(list: readonly CodexBlock[]): Map<CodexBlock, { id: stri
   if (isGlossary(list[0])) for (const b of list) { const m = b.t === 'p' ? OPENS.exec(b.x) : null; if (m) out.set(b, { id: `term-${b.n}`, name: m[1] }); }
   return out;
 }
+
+/** Headings whose lists give the rules of what they name: the Talents, the abilities of the classes, and 9.6. */
+const RULES = /\bTalents$|^Automatic Special Abilities$|\bSpecial Abilities \(SA\) List$/;
+/** The lines of those lists, each with a place of its own to go to. */
+export function rulesOf(list: readonly CodexBlock[]): Map<CodexBlock, ({ id: string; name: string } | null)[]> {
+  const out = new Map<CodexBlock, ({ id: string; name: string } | null)[]>();
+  let on = false;
+  for (const b of list) {
+    if (b.t === 'h') on = RULES.test(b.x);
+    else if (on && b.t === 'ul') out.set(b, b.i.map((x, k) => { const m = OPENS.exec(typeof x === 'string' ? x : x.x); return m && { id: `rule-${b.n}-${k + 1}`, name: m[1] }; }));
+  }
+  return out;
+}
+
+/** A page in parts of about a screen or two, each from a heading on, so that a long one can be drawn part by part. */
+export function partsOf(list: readonly CodexBlock[]): CodexBlock[][] {
+  const out: CodexBlock[][] = [[]];
+  let size = 0;
+  for (const b of list) {
+    if (b.t === 'h' && size > 2500) { out.push([]); size = 0; }
+    out[out.length - 1].push(b);
+    size += blockText(b).length;
+  }
+  return out;
+}
+/** Does a link to this anchor lead to one of these blocks? */
+export const holds = (list: readonly CodexBlock[], id: string): boolean => list.some((b) => ((b.t === 'h' || b.t === 'table') && b.id === id) || powerOf(b)?.id === id)
+  || [...termsOf(list).values()].some((x) => x.id === id) || [...rulesOf(list).values()].some((l) => l.some((x) => x?.id === id));
 
 /** Every word of the book, and how often it stands there. */
 const vocab = new WeakMap<Row[], Map<string, number>>();
@@ -125,14 +155,17 @@ export function* indexing(c: readonly CodexBlock[], pages: Page[]): Generator<un
   };
   let n = 0;
   for (let page = 0; page < pages.length; page++) {
-    const p = pages[page], terms = termsOf(c.slice(p.from, p.to));
+    const p = pages[page], l = c.slice(p.from, p.to), terms = termsOf(l), rules = rulesOf(l), classes = p.num === '6.13' || p.in?.startsWith('613-');
     for (let i = p.from; i < p.to; i++) {
       if (++n % 16 === 0) yield;
       const b = c[i], w = powerOf(b);
       if (b.t === 'h') { const h = headParts(b.x); put(page, i, blockText(b), { head: true, ...(h.num ? { num: h.num.toLowerCase() } : {}), names: named('head', h.title) }); continue; }
       if (w) { put(page, i, blockText(b), { head: true, names: named('head', w.name) }); continue; }
+      const own = b.t === 'ul' ? rules.get(b) : undefined;
+      if (own) { (b as { i: CodexItem[] }).i.forEach((x, item) => { const r = own[item]; put(page, i, plain(itemText(x)), { item, ...(r ? { names: named('rule', r.name) } : {}) }); }); continue; }
       if (b.t !== 'table') {
-        const opens = b.t === 'ul' || b.t === 'ol' ? b.i.map((x) => (typeof x === 'string' ? x : x.x)) : b.t === 'p' ? [b.x] : [], k = terms.has(b) ? 'def' : 'label';
+        // What a class can do stands under its name, one line for each: 'Practised Vanishing: ...'.
+        const opens = b.t === 'ul' || b.t === 'ol' ? b.i.map((x) => (typeof x === 'string' ? x : x.x)) : b.t === 'p' ? b.x.split('\n') : [], k = terms.has(b) ? 'def' : b.t === 'p' && classes ? 'rule' : 'label';
         put(page, i, blockText(b), { names: opens.flatMap((x) => { const m = OPENS.exec(x); return m ? named(k, m[1]) : []; }) });
         continue;
       }
@@ -167,22 +200,40 @@ export function slips(a: string, b: string, max: number): number {
   }
   return one[b.length];
 }
+const KEYS = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'], VOWEL = /[aeiouy]/;
+/** Do two keys touch, or do the letters sound alike? */
+const beside = (a: string, b: string): boolean => {
+  if (VOWEL.test(a) && VOWEL.test(b)) return true;
+  const at = (x: string): [number, number] => { const r = KEYS.findIndex((k) => k.includes(x)); return [r, r < 0 ? 99 : KEYS[r].indexOf(x) + r / 2]; }, [r, x] = at(a), [q, y] = at(b);
+  return Math.abs(r - q) <= 1 && Math.abs(x - y) <= 1;
+};
+/** Most short words are one letter from another. So a wrong letter in one counts as a slip only beside the right key, and a word of three letters has to be one that nobody writes. */
+function likely(w: string, k: string): boolean {
+  if (k.length !== w.length) return w.length > 3 || (k.length > 3 && !VOWEL.test(w));
+  let i = 0;
+  while (i < w.length && w[i] === k[i]) i++;
+  if (w[i] === k[i + 1] && w[i + 1] === k[i]) return true;
+  return w.length > 3 && beside(w[i], k[i]);
+}
+/** Words that readers bring from other games. They are spelled as they should be, so the search says that the book does not have them, and offers no other. */
+const OTHERS = new Set(('beholder castle cavalry centaur crouch dash deaf deck disease druidess feint grapple grenade gunpowder horse incapacitated kneel lunge mana mimic monk mount mounted necromancer paralyzed pegasus persuasion pistol respawn restrained '
+  + 'rider saddle shotgun shove sneak sprint stamina stealth taunt token unconscious unicorn warlock').split(' '));
 /** The words of the book that a mistyped word is nearest to. While it is being typed, it may be the beginning of one. */
 function nearest(w: string, count: Map<string, number>): string[] {
-  if (w.length < 4 || !/^[a-z'-]+$/.test(w)) return [];
+  if (w.length < 3 || !/^[a-z'-]+$/.test(w) || OTHERS.has(w) || OTHERS.has(single(w))) return [];
   let best = w.length < 7 ? 1 : 2, found: string[] = [];
   const top = (l: string[]): string[] => [...new Set(l)].sort((a, b) => count.get(b)! - count.get(a)!).slice(0, 4);
-  // Of two letters at the beginning, a slip leaves one: that spares most of the words the counting.
-  const near = (k: string): boolean => k[0] === w[0] || k[1] === w[1] || k[0] === w[1] || k[1] === w[0];
-  for (const k of count.keys()) { if (k.length < 3 || Math.abs(k.length - w.length) > best || !near(k)) continue; const d = slips(w, k, best); if (d < best) { best = d; found = [k]; } else if (d === best) found.push(k); }
-  if (found.length) return top(found);
+  // A slip seldom takes the first letter, unless it swaps the first two. 'Horse' and 'dash' are words, and no slips for 'worse' and 'ash'.
+  const near = (k: string): boolean => k[0] === w[0] || (k[0] === w[1] && k[1] === w[0]);
+  for (const k of count.keys()) { if (k.length < 3 || Math.abs(k.length - w.length) > best || !near(k) || (w.length < 6 && !likely(w, k))) continue; const d = slips(w, k, best); if (d < best) { best = d; found = [k]; } else if (d === best) found.push(k); }
+  if (found.length || w.length < 4) return top(found);
   for (const k of count.keys()) if (k.length > w.length && k[0] === w[0] && (slips(w, k.slice(0, w.length), 1) <= 1 || slips(w, k.slice(0, w.length + 1), 1) <= 1)) found.push(k);
   return top(found);
 }
 /** Names that readers bring from other games, and the book's own. */
 const ALSO: Record<string, string> = { 'opportunity attack': 'reflex attack', 'attack of opportunity': 'reflex attack', 'saving throw': 'check' };
 const wordStart = (s: string, i: number): boolean => i === 0 || !/[a-z0-9]/.test(s[i - 1]);
-const EXACT: Record<NameKind, number> = { head: 120, def: 112, label: 62, row: 84 }, ABBR = 126;
+const EXACT: Record<NameKind, number> = { head: 120, def: 112, rule: 104, label: 62, row: 84 }, ABBR = 126;
 
 export function search(c: readonly CodexBlock[], pages: Page[], rows: Row[], query: string, max = 40): Hit[] {
   const typed = query.toLowerCase().replace(/[\u201c\u201d?!,;]/g, ' ').trim().replace(/\s+/g, ' ');
@@ -252,11 +303,12 @@ function find(c: readonly CodexBlock[], pages: Page[], rows: Row[], ways: string
   if (best.length > 1500) { const l = best.map((x) => x.score).sort((a, b) => b - a)[600], keep = best.filter((x) => x.score > l); if (keep.length > 200) best.splice(0, best.length, ...keep); }
   best.sort((a, b) => b.score - a.score || a.r.block - b.r.block);
   // One result for each heading, and for each term of the glossary. One that is found by its name shows how it begins.
-  const seen = new Set<string>(), out: Hit[] = [], terms = new Map<number, ReturnType<typeof termsOf>>();
+  const seen = new Set<string>(), out: Hit[] = [], terms = new Map<number, ReturnType<typeof termsOf>>(), rules = new Map<number, ReturnType<typeof rulesOf>>();
   for (const { r, score, ph, phrase, got } of best) {
     const p = pages[r.page];
     if (!terms.has(r.page)) terms.set(r.page, termsOf(c.slice(p.from, p.to)));
-    const term = terms.get(r.page)!.get(c[r.block]);
+    if (r.item !== undefined && !rules.has(r.page)) rules.set(r.page, rulesOf(c.slice(p.from, p.to)));
+    const term = (r.item === undefined ? undefined : rules.get(r.page)!.get(c[r.block])?.[r.item]) ?? terms.get(r.page)!.get(c[r.block]);
     let anchor = term?.id ?? p.id, title = term ? plain(term.name) : p.title;
     if (!term) for (let j = r.block; j >= p.from; j--) { const b = c[j], w = powerOf(b); if (w) { anchor = w.id; title = w.name; break; } if (b.t === 'h') { anchor = b.id; if (b.id !== p.id) title = headParts(b.x).title; break; } }
     if (seen.has(anchor)) continue;

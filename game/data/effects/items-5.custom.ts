@@ -31,23 +31,23 @@ const piece = (c: ECtx, q: number, t: number): number => (same(c.s, sqOf(q), sqO
 const sill = (c: ECtx, q: number): number => (SILLS.some((k) => marked(c.s, k).includes(sqOf(q))) ? 1 : 0);
 const noted = (c: ECtx): number => (c.src && (c.s.units[c.self].x as Record<string, unknown> | undefined)?.notes === c.src.ent ? 1 : 0);
 
-/** One effect of an Arcane Spell that ends at a counted moment. */
-interface Spell { key: string; name: string; ends: Expiry[] }
+/** One effect of an Arcane Spell that ends at a counted moment, and the records that hold its end. */
+interface Spell { key: string; name: string; ends: { until?: Expiry }[] }
 const counted = (e: Expiry | undefined): e is Extract<Expiry, { r: number } | { n: number }> => !!e && ('r' in e || 'n' in e);
 function spells(s: State): Spell[] {
   const out = new Map<string, Spell>();
-  const add = (ent: string | undefined, on: string, name: string, e: Expiry | undefined): void => {
+  const add = (ent: string | undefined, on: string, name: string, e: { until?: Expiry }): void => {
     if (!ent?.startsWith('pow.arcane.') && !ent?.startsWith('scr.arcane.')) return;
-    if (!counted(e)) return;
+    if (!counted(e.until)) return;
     const key = `${ent}|${on}`, x = out.get(key) ?? { key, name, ends: [] };
     x.ends.push(e); out.set(key, x);
   };
   const label = (ent: string): string => ent.split('.').at(-1)!.replace(/-/g, ' ');
   for (const u of s.units) {
-    for (const r of u.rules) { const ent = r.r.split('#')[0]; add(ent, `u${u.id}`, `${label(ent)} on ${u.name}`, r.until); }
-    for (const k of u.cond) if (k?.ent) add(k.ent, `u${u.id}`, `${label(k.ent)} on ${u.name}`, k.until);
+    for (const r of u.rules) { const ent = r.r.split('#')[0]; add(ent, `u${u.id}`, `${label(ent)} on ${u.name}`, r); }
+    for (const k of u.cond) if (k?.ent) add(k.ent, `u${u.id}`, `${label(k.ent)} on ${u.name}`, k);
   }
-  for (const z of s.zones) { const ent = z.ent ?? z.r.split('#')[0]; add(ent, `z${z.id}`, `${label(ent)} (area)`, z.until); }
+  for (const z of s.zones) { const ent = z.ent ?? z.r.split('#')[0]; add(ent, `z${z.id}`, `${label(ent)} (area)`, z); }
   return [...out.values()];
 }
 
@@ -81,7 +81,8 @@ export default {
       if (f.step === 3) {
         const key = (take(f) as string[])[0], x = open.find((y) => y.key === key);
         if (x) {
-          for (const e of x.ends) if ('r' in e) e.r += 1; else if ('n' in e) e.n += 1;
+          // An end is replaced and never edited: the state before this one, and whatever ends at the same moment, hold the same record.
+          for (const h of x.ends) { const e = h.until!; if ('r' in e) h.until = { ...e, r: e.r + 1 }; else if ('n' in e) h.until = { ...e, n: e.n + 1 }; }
           done[key] = (done[key] ?? 0) + 1; f.v.left -= 1; touch(g.s);
           g.emit('note', { k: 'extended', u: u.id, why: `${x.name} lasts 1 round longer.` });
         }

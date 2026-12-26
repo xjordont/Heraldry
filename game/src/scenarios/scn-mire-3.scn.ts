@@ -157,6 +157,7 @@ export default {
       // 14691, 14693: the Hoard alone, and every other source only while none of it has been retrieved.
       total: (j, side) => (retrieved(j) ? banked(j, side) : j.worth(side)),
       // 14695.
+      met: (j, side) => j.slain(SERP) && banked(j, side) > 0,
       tie: (j, side) => j.dealt(side, SERP),
       progress: (j) => [
         { label: 'The Great Swamp Serpent is defeated', n: j.slain(SERP) ? 1 : 0, of: 1 },

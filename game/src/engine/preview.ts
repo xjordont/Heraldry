@@ -147,6 +147,8 @@ export function castOdds(s: State, u: Unit, id: string, src: Src, r: { emp: numb
   return { pass: checkOdds(g, a, src) / 400, crit: checkOdds(g, { ...a, tn: 999 }, src) / 400, dis };
 }
 
+/** Where Cover comes from, in words: `view` of space.ts names it. */
+const COVERS: Readonly<Record<string, string>> = { unit: 'somebody stands in the way', space: 'the target stands in it', rule: 'an effect gives it to the target' };
 /** Everything a careful player could work out about an action. Reactions and Luck are left out of the chances. */
 export function preview(s: State, id: Uid, a: ActionDecl): Preview {
   const u = s.units[id], g = probe(s), out: Preview = { cells: [], hits: [], odds: [], notes: [], reactions: [] };
@@ -167,7 +169,7 @@ export function preview(s: State, id: Uid, a: ActionDecl): Preview {
     }
     case 'attack': {
       const src = mockSrc(s, u, a, a.w);
-      for (const t of a.t) { const x = s.units[t], v = a.how === 'melee' ? null : aimView(s, u, x, a); out.hits.push(t); out.odds.push(row(t, attackOdds(s, u, a, x), v?.cover)); if (v?.cover) warn(v.by === 'unit' ? 'Cover: somebody stands in the way.' : `Cover: ${v.by || 'terrain'}.`); }
+      for (const t of a.t) { const x = s.units[t], v = a.how === 'melee' ? null : aimView(s, u, x, a); out.hits.push(t); out.odds.push(row(t, attackOdds(s, u, a, x), v?.cover)); if (v?.cover) warn(`Cover: ${COVERS[v.by] ?? 'terrain is in the way'}.`); }
       if (Number(src.v!.nth) >= 2 && [a.w, ...(a.w2 === undefined ? [] : [a.w2])].some((w) => pool(s, attackRoll(s, u, { ...a, u: u.id }, src, w), src).dis.includes('Multiple Attacks'))) warn('Multiple Attacks: Disadvantage.');
       if (src.ranged) for (const x of s.units) if (on(x) && x.hp > 0 && isEnemy(s, u, x) && x.kind !== 'monster' && freeAp(x) > 0 && Math.abs(x.sq - u.sq) <= s.map.w + 1 && reactOptions(g, src, 'declare', x.side).some((o) => o.u === x.id && o.path === 'react.reflex-attack')) warn(`${x.name} may answer with a Reflex Attack.`);
       hidden(src); answers(src, 'declare');

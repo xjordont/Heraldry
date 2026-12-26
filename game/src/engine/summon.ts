@@ -14,7 +14,8 @@ import { wakeCheck, wakeGroup } from './move.ts';
 import type { Ctx } from './flow.ts';
 import type { Choice, Side, SizeCode, Sq, State, Uid, Unit } from './types.ts';
 
-const label = (w: number, q: Sq): string => `${String.fromCharCode(65 + (q % w) % 26)}${q % w >= 26 ? "'" : ''}${((q / w) | 0) + 1}`;
+/** As the board letters its columns: Z, then AA. */
+const label = (w: number, q: Sq): string => `${q % w >= 26 ? 'A' : ''}${String.fromCharCode(65 + (q % w) % 26)}${((q / w) | 0) + 1}`;
 export { label as squareName };
 
 /** Legal places for a newcomer of size `sz`, in LOS and within `r` inches of `u`, and within `by.d` inches of the square `by.q`. */

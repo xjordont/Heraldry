@@ -7,6 +7,7 @@ import type { State, Uid, Unit } from '../engine/types.ts';
 import { artFor, artMeta } from './assets.ts';
 import { Blocks, PowerFields } from './blocks.tsx';
 import { anchorAt, codex, db, entry, flavourOf, nameOf, textOf, type Entry, type Kind } from './book.ts';
+import { allItalic } from './inline.ts';
 import { Brush, Btn, Coins, cx, Face, inches, Label, Picture, Pips, Ruler, Sheet, StatBar, Tag } from './kit.tsx';
 import { OrdersEditor } from './orders-ui.tsx';
 import type { Orders } from './orders.ts';
@@ -44,7 +45,7 @@ export function EntryBody({ id, live }: { id: string; live?: ComponentChildren }
   if (!db.value) return <p class="quiet" role="status">Opening the book.</p>;
   if (!x) return <p class="quiet">The rulebook has no entry for this.</p>;
   const { kind, e } = x, pic = artFor(e.id), m = pic ? artMeta(pic) : undefined, text = textOf(e), flavour = flavourOf(e), row = rowOf(e);
-  let blocks = parseText(text, 'card').filter((b, i) => !(b.t === 'h' && i === 0) && !(flavour && b.t === 'p' && /^\*[^*]/.test(b.x)));
+  let blocks = parseText(text, 'card').filter((b, i) => !(b.t === 'h' && i === 0) && !(flavour && b.t === 'p' && allItalic(b.x) !== null));
   const tag = e.role || (e.id.startsWith('anc.') && e.anc ? 'Ancestry Trait' : kind === 'talent' && e.id.startsWith('cls.') ? 'Special Ability' : '') || (kind === 'power' ? `Tier ${e.tier}` : kind === 'item' ? (e.kind ? e.kind[0].toUpperCase() + e.kind.slice(1) : 'Equipment') : KIND[kind]);
   const stats = kind === 'monster' && typeof e.hp === 'number';
   if (stats) blocks = blocks.filter((b, i) => !(b.t === 'table' && b.h.includes('HP')) && !(i === 0 && b.t === 'p' && b.x.includes('**HP:**')));
@@ -76,9 +77,10 @@ export function States({ u, s }: { u: Unit; s: State }) {
 const Attribute = ({ k, v }: { k: string; v: string }) => <div class="attr"><svg viewBox="-1 -1 25 29.14" aria-hidden="true"><path d="M0 0L23 0L23 11.8C23 21 14.6 24 11.5 27.1C8.4 24 0 21 0 11.8Z" /></svg><dt>{k}</dt><dd>{v}</dd></div>;
 
 /** What a Hero brings along by ancestry, background, class, and Talents, each once, in that order: the ids of their entries. */
-export const ownRules = (u: Unit): string[] => [...new Set(u.rules.filter((r) => r.own === -1).map((r) => r.r))].filter((id) => /^(anc\..+\.|rule\.6-8\.|bg\.|cls\.|tal\.|gen\.)/.test(id) && !!entry(id));
+export const ownRules = (u: Unit): string[] => [...new Set(u.rules.filter((r) => r.own === -1).map((r) => r.r))].filter((id) => /^(anc\..+\.|rule\.6-8\.|bg\.|cls\.|tal\.|gen\.)/.test(id) && !!entry(id)).filter((id, _, l) => { const e = entry(id)!.e.id; return e === id || !l.includes(e); });
 /** What was chosen for a trait or a Talent, such as a school or a kind of damage. */
-const picked = (u: Unit, id: string): string => { const p = u.x?.[`pick:${id}`]; if (typeof p !== 'string' || !p) return ''; const o = db.value?.ancestryTraits.find(id)?.options?.find((x) => x.id === p); return o?.name ?? (nameOf(p) || p[0].toUpperCase() + p.slice(1).replace(/-/g, ' ')); };
+const option = (u: Unit, id: string) => db.value?.ancestryTraits.find(id)?.options?.find((x) => x.id === u.x?.[`pick:${id}`] || u.rules.some((r) => r.r === x.id));
+const picked = (u: Unit, id: string): string => { const o = option(u, id); if (o) return o.name; const p = u.x?.[`pick:${id}`]; if (typeof p !== 'string' || !p) return ''; return (nameOf(p) || p[0].toUpperCase() + p.slice(1).replace(/-/g, ' ')); };
 /** The first sentences of a long rule: the whole of it is one tap away. */
 const short = (t: string): string => { const x = t.split('\n\n')[0].trim(); if (x.length <= 260) return x; const s = x.split(/(?<=[.!?])\s+/); let out = s[0]; for (let i = 1; i < s.length && out.length + s[i].length < 240; i++) out += ` ${s[i]}`; return out; };
 
@@ -110,7 +112,7 @@ export function HeroSheet({ u, s, orders, onOrders }: { u: Unit; s: State; order
       {powers.length > 0 && <><Label>Powers</Label><div class="lines">{powers.map((p) => <button key={p.id} type="button" class="gear" onClick={() => show(p.id)}><b>{p.name}</b><span class="cost">{p.ap ?? 0} AP · {p.nrg ?? 0} NRG</span></button>)}</div></>}
       {rest.length > 0 && <><Label>Carried</Label><div class="lines">{rest.map((i, k) => <div key={k}>{gear(i)}</div>)}</div></>}
       {rules.length > 0 && <><Label>Traits and talents</Label><div class="text small">{rules.map((r) => <p key={r.name}><strong>{r.name}.</strong> <Rich text={r.text} /></p>)}</div></>}
-      {own.length > 0 && <><Label>Traits and Talents</Label><div class="text small own-rules">{own.map((e) => { const x = textOf(e).replace(/^\s*- /, ''), m = /^\*\*[^*[]*(?:\[([^\]]*)\])?[^*]*\*\*:?\s*([\s\S]*)$/.exec(x), pick = picked(u, e.id); return <p key={e.id}><button type="button" class="inline-item" onClick={() => show(e.id)}>{e.name}</button>{pick ? ` (${pick})` : ''}{m?.[1] ? ` [${m[1]}]` : ''}. <Rich text={short(typeof e.rule === 'string' && e.id.startsWith('bg.') ? e.rule : m ? m[2] : x)} /></p>; })}</div></>}
+      {own.length > 0 && <><Label>Traits and Talents</Label><div class="text small own-rules">{own.map((e) => { const x = textOf(e).replace(/^\s*- /, ''), m = /^\*\*[^*[]*(?:\[([^\]]*)\])?[^*]*\*\*:?\s*([\s\S]*)$/.exec(x), pick = picked(u, e.id), o = option(u, e.id), ap = o?.cost?.ap ? `${o.cost.ap} AP` : m?.[1]; return <p key={e.id}><button type="button" class="inline-item" onClick={() => show(e.id)}>{e.name}</button>{pick ? ` (${pick})` : ''}{ap ? ` [${ap}]` : ''}. <Rich text={short(o?.effect ? o.effect : typeof e.rule === 'string' && e.id.startsWith('bg.') ? e.rule : m ? m[2] : x)} /></p>; })}</div></>}
       {orders && onOrders && <><Label>Standing orders</Label><OrdersEditor value={orders} onChange={onOrders} /></>}
     </article>
   );

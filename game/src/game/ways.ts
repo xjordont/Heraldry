@@ -131,9 +131,10 @@ export function clockLine(id: string, s: State): string {
   const o = s.objs.find((x) => x.key === 'pressure-ritual' && !x.gone);
   const awake = (): string => { const l = s.groups.filter((g) => g.units.some((x) => ['in', 'burrowed', 'swallowed'].includes(s.units[x].at))); return `${l.filter((g) => g.awake).length} of ${l.length} Groups are Awake.`; };
   if (id === 'clock.ritual') return `Each round adds 1 at its end, and at 6 your party loses. To take 1 off: Interact [2 AP] beside the Pressure Ritual marker${o && o.sq >= 0 ? ` at ${squareName(s.map.w, o.sq)}` : ''}, with an INT or SPI Check.`;
-  if (id === 'clock.swarm') return `From Round 3, each round wakes one more Monster Group at its end. ${awake()} Your party loses if all are Awake and the objective is not complete at the end of Round 8. Nothing holds it back.`;
-  if (id === 'clock.collapse') return 'From Round 4, each round lays a marker at its end: Dangerous Terrain within 3", from the centre towards the Primary Objective. Your party loses once every marker of it is covered. Nothing holds it back.';
-  return `The Pursuit value is ${Number(s.scen.pursuit ?? 0)}, and every enemy's first hit in a round does that much more damage. It grows by 1 at the end of each round from Round 4. Your party loses if no Hero has left by the end of Round 8. Nothing holds it back.`;
+  if (id === 'clock.swarm') return `From Round 3, each round wakes one more Monster Group at its end. ${awake()} Your party loses if all are Awake and the objective is not complete at the end of Round 8. Nothing holds the Swarm back.`;
+  if (id === 'clock.collapse') return 'From Round 4, each round lays a marker at its end: Dangerous Terrain within 3", from the centre towards the Primary Objective. Your party loses once every marker of that objective is covered. Nothing holds the Collapse back.';
+  const n = Number(s.scen.pursuit ?? 0), ends = 'Your party loses if no Hero has left by the end of Round 8. Nothing holds the Pursuit back.';
+  return n > 0 ? `Each enemy's first hit in a round does ${n} more damage. At the end of each round, that grows by 1. ${ends}` : `From the end of Round 4, each enemy's first hit in a round does 1 more damage, and 1 more again after every round. ${ends}`;
 }
 
 /* ------------------------------------------------------- treacherous ground */

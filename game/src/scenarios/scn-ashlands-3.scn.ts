@@ -54,6 +54,8 @@ const within = (a: Setup): void => {
 const attempt = (s: State, u: Uid): string => `${u}:${s.units[u].acts}`;
 /** The party of this role, or -1. */
 const sideOf = (s: State, role: string): Side | -1 => { const i = ((s.scen.roles ?? []) as string[]).indexOf(role); return i < 0 ? -1 : (i as Side); };
+/** 12821: what was carried out or looted. Monster CV is the Tiebreaker. */
+const extracted = (j: J, side: Side): number => j.worth(side, 'objective', 'loot');
 /** 12917: every Binding Point is Sealed through the end of the round. */
 const sealedAtEnd = (j: J): boolean => j.roundOver && all(j.s, 1);
 const opened = (j: J): boolean => j.took('rec') >= 0 && j.took('rec') === sideOf(j.s, 'Openers');
@@ -93,10 +95,14 @@ export default {
       winner: (j) => (j.s.scen.sanctified ? ((j.n('sanctified') - 1) as Side) : j.took('rel') >= 0 ? (j.took('rel') as Side) : null),
       // 12818 and 12820: the Ritual's own prize, unless the same party gains the Reliquary, which is worth no less.
       prize: (j, w) => { if (w >= 0 && j.n('sanctified') - 1 === w && j.took('rel') !== w) j.pay(w as Side, 2 * j.coin, 'The Ritual of Quiet'); },
+      // 12821: "the most total extracted Coin Value". A Ritual Step is gained at the altar, and not extracted, so its Coins are kept but not compared.
+      total: extracted,
+      met: (j, side) => (j.role(side) === 'Theft' ? j.took('rel') === side : j.n('sanctified') - 1 === side),
       tie: (j, side) => j.worth(side, 'cv'),
       progress: (j) => [
         ...j.sides().map((side) => ({ label: 'Ritual Steps', n: j.tally('step', side), of: 2, side })),
         ...(j.pve ? [{ label: 'Heroes extracted', n: j.out(0).length, of: j.need }] : []),
+        ...(j.pve ? [] : j.sides().map((side) => ({ label: 'Extracted Coin Value', n: extracted(j, side), side }))),
         ...j.sides().map((side) => ({ label: 'Coin Value', n: j.worth(side), side })),
       ],
     },

@@ -530,11 +530,14 @@ function lasts(s: State, h: Hook, c: HookCtx, x: Fired): boolean {
   return heard(s, h, c).some((r) => (x.hold < 0 || answers(h, c.u, s.units[x.hold], c.u < 0, !!c.e?.last) || goesOn(c.u, s.units[x.hold], r)) && r.t.path === x.path && r.en.u === x.hold && (r.en.inst?.id === x.id || (x.hold >= 0 && !r.en.r.spec.stack)));
 }
 
-/** Did this way through the board go into (or out of) an area? */
-function crosses(s: State, h: Hook, u: Unit, trail: Sq[], inside: (x: Unit) => boolean, touch = false): boolean {
-  void s;
-  let was = inside({ ...u, sq: trail[0], at: 'in' });
-  for (let i = 1; i < trail.length; i++) { const now = inside({ ...u, sq: trail[i], at: 'in' }); if (h === 'enters' ? now && (touch || !was) : was && !now) return true; was = now; }
+/**
+ * Did this way through the board go into (or out of) an area? `ground`: only its ground counts, so whoever was in the air above it enters where their
+ * feet come down on it, although the square before lay in it too (836, R-327). `air` says that the way began in the air, and `trod` which squares of a forced way were on the ground.
+ */
+function crosses(h: Hook, u: Unit, e: Record<string, any>, inside: (x: Unit) => boolean, touch = false, ground = false): boolean {
+  const trail = e.trail as Sq[], low = (i: number): boolean => !ground || (i ? !e.trod || (e.trod as Sq[]).includes(trail[i]) : !e.air), at = (i: number): boolean => low(i) && inside({ ...u, sq: trail[i], at: 'in' });
+  let was = at(0);
+  for (let i = 1; i < trail.length; i++) { const now = at(i); if (h === 'enters' ? now && (touch || !was) : was && !now) return true; was = now; }
   return false;
 }
 /** Dangerous areas made during play hurt once for each movement (2.9.4). */
@@ -604,22 +607,22 @@ function gather(g: G, h: Hook, c: HookCtx, only: boolean, kin: Kin[]): Fired[] {
       // Inside a Monster what they hold still counts the rounds (7766), and reaches nobody else.
       if (hold.at === 'swallowed' && c.u !== hold.id && (ref.aura || only)) continue;
       if (!(answers(h, c.u, hold, c.u < 0 || only, !!c.e?.last) || goesOn(c.u, hold, ref)) || (!ref.aura && ofPower(en) && quelled(s, hold))) continue;
-      if (ref.aura) { if (!subj || !(crossing ? crosses(s, h, subj, c.e!.trail as Sq[], (x) => auraHas(s, ref, x), t.spec.inside) : auraHas(s, ref, subj))) continue; } else if (subj ? !relates(s, t.who, hold, subj) : t.who === 'self' && c.u >= 0) continue;
+      if (ref.aura) { if (!subj || !(crossing ? crosses(h, subj, c.e!, (x) => auraHas(s, ref, x), t.spec.inside) : auraHas(s, ref, subj))) continue; } else if (subj ? !relates(s, t.who, hold, subj) : t.who === 'self' && c.u >= 0) continue;
     } else if (en.o !== undefined) {
       const w = t.spec.who, own = about === en.o, i = en.o;
-      if (ref.aura) { if (!subj || !(crossing ? crosses(s, h, subj, c.e!.trail as Sq[], (x) => auraHas(s, ref, x), t.spec.inside) : auraHas(s, ref, subj))) continue; }
+      if (ref.aura) { if (!subj || !(crossing ? crosses(h, subj, c.e!, (x) => auraHas(s, ref, x), t.spec.inside) : auraHas(s, ref, subj))) continue; }
       else if (!own) {
         if (w === 'self' || (subj?.still && !other)) continue;
         if (subj && !subj.still && w !== undefined && !minds(s, w, en.own, subj)) continue;
         if (t.within) {
           const r = Number(t.within({ ...ectx(g, trigCtx(t, en, c)), src }));
-          if (other ? SPACE.fromObj(s, i, subj?.still ? cellsOf(s.map.w, subj.sq, subj.sz) : placeOf(s, other)) > r : h === 'resolved' ? SPACE.fromObj(s, i, (c.e?.cells as Sq[]) ?? []) > r : !subj ? !whole : !(crossing ? crosses(s, h, subj, c.e!.trail as Sq[], (x) => SPACE.nearObj(s, i, x, r, false), t.spec.inside) : SPACE.nearObj(s, i, subj, r, false))) continue;
+          if (other ? SPACE.fromObj(s, i, subj?.still ? cellsOf(s.map.w, subj.sq, subj.sz) : placeOf(s, other)) > r : h === 'resolved' ? SPACE.fromObj(s, i, (c.e?.cells as Sq[]) ?? []) > r : !subj ? !whole : !(crossing ? crosses(h, subj, c.e!, (x) => SPACE.nearObj(s, i, x, r, false), t.spec.inside) : SPACE.nearObj(s, i, subj, r, false))) continue;
         } else if (crossing) continue;
       }
     } else if (en.z !== undefined) {
       const w = t.spec.who, cs = h === 'resolved' ? (c.e?.cells as Sq[] | undefined) : undefined, thing = whole && HANDLED.has(h) && c.e?.obj >= 0 ? objOf(s, c.e!.obj) : undefined;
       // What is done with an object that stands in it concerns the zone as a whole, wherever its user stands (4639).
-      if (thing && SPACE.holds(s, en.z, placeOf(s, thing))) { /* it hears that */ } else if (cs ? !SPACE.holds(s, en.z, cs) : !subj ? !whole : !(crossing ? crosses(s, h, subj, c.e!.trail as Sq[], (x) => SPACE.inZone(s, x, en.z!), s.zones[en.z].rim || t.spec.inside) : SPACE.inZone(s, subj, en.z))) continue;
+      if (thing && SPACE.holds(s, en.z, placeOf(s, thing))) { /* it hears that */ } else if (cs ? !SPACE.holds(s, en.z, cs) : !subj ? !whole : !(crossing ? crosses(h, subj, c.e!, (x) => SPACE.inZone(s, x, en.z!), s.zones[en.z].rim || t.spec.inside, t.ground) : SPACE.inZone(s, subj, en.z))) continue;
       if (subj && w !== undefined && w !== 'any' && w !== 'self' && en.own >= 0 && !relates(s, w, s.units[en.own], subj)) continue;
       if (subj && sheltered(s, subj.id, en)) continue;
       if (subj && danger(en)) { if (subj.used[`mv:${en.inst!.id}`] || flag(s, 'ignoreHazard', subj.id, { e: { kind: en.r.name } })) continue; }

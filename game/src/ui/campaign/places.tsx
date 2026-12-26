@@ -7,7 +7,7 @@ import { hireList, HIRELINGS_MAX, hirelingLimit } from '../../setup/advance.ts';
 import { sheet } from '../../setup/create.ts';
 import { Page } from '../app.tsx';
 import { artFor } from '../assets.ts';
-import { db, entry, nameOf } from '../book.ts';
+import { db, entry, flavourOf, nameOf } from '../book.ts';
 import { show } from '../card.tsx';
 import { Band, Btn, Coins, cx, Face, Label, Picture, Pips } from '../kit.tsx';
 import { Rich } from '../rich.tsx';
@@ -83,7 +83,7 @@ export function Stronghold({ c }: { c: Campaign }) {
   const room = (id: string): ComponentChildren => { const e = entry(id)!.e, o = opt(id), has = own.has(id), v = veteran(id), posted = p.vets.find((x) => x.comp === id); return (
     <li key={id} class={cx('room', has && 'built', !has && o?.no && 'no')}>
       <button type="button" class="room-art" onClick={() => show(id)} aria-label={`Card: ${e.name}`}><Picture id={artFor(id)} alt="" /></button>
-      <div><h3>{e.name}</h3>{has && <p class="built-word">Built</p>}<p><Rich text={String(e.benefit ?? does(id, 400))} /></p>
+      <div><h3>{e.name}</h3>{has && <p class="built-word">Built</p>}{has && flavourOf(e) && <p class="flavour small">{flavourOf(e)}</p>}<p><Rich text={String(e.benefit ?? does(id, 400))} /></p>
         {v && <p class="quiet"><b>{posted ? `${posted.name}, ${v.name}` : `With a Legendary Veteran, ${v.name}`}:</b> <Rich text={String(v.benefit)} /></p>}
         {!has && o && (any ? <Btn onClick={() => { const x = s.errand([{ a: id }]); if (x.done && !x.path.some((y) => y.self)) settle([id], 'go/stronghold'); else to(`go/do/${id}`); }} aria-label={`Build ${e.name}`}><Money t={`Build: ${o.note?.replace(/^1 TAP, /, '')}`} /></Btn> : null)}
         {has && !posted && free.map((x) => { const y: Order = { order: 'assign', hero: x.id, comp: id }, no = s.no(y); return <div key={x.id}><Btn small no={no ?? undefined} onClick={() => { if (no) word.value = { text: no, bad: true }; else settle([y]); }}>Post {x.name} here</Btn>{no && <p class="why">{no}</p>}</div>; })}

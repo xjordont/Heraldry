@@ -249,7 +249,7 @@ describe('audit: watch, maze, oracle, and ice', () => {
     expect([paid(t, MAZE, 0), paid(t, MAZE, 1)]).toEqual([0, 18]);
   });
   it(`sec.pale-city.oracles-frozen-scrying-shard (11617): it costs 2 AP, and in solo play with no Resting Group it still pays (11618)`, () => {
-    const t = use(go(SHARD), 'A1', 'shard', 'gaze', 19);
+    const t = use(go(SHARD), 'A1', 'scrying', 'gaze', 19);
     expect([t.u('A1').apMax - t.u('A1').ap, paid(t, SHARD)]).toEqual([2, 12]);
   });
   it(`sec.pale-city.haunted-ice-cave (11625): what comes is worth no CV (11037), and the APL decides at its edge`, () => {
