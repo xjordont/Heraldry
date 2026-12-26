@@ -1,5 +1,5 @@
 // Whole campaigns without a player, from the first Hero to the last page: `node tools/campaign.ts --quick --mode solo --from 1 --to 40`.
-//   --mode solo|rival|both   --size N   --workers N   --minutes N   --name X (a file of its own)   --report (count only)   --quick (every battle by the stand-in)   --tune quest.flee=0.5,solo.party=3
+//   --mode solo|rival|both   --size N   --workers N   --minutes N   --name X (a file of its own)   --report (count only)   --quick (every battle by the stand-in)   --tune quest.flee=0.5,solo.party=3   --finale (with --quick: only the Triumph Finale is fought)
 // Without --quick the scripted players fight the battles of the scenarios that are written, and the stand-in decides the others. The report counts them.
 // Each finished campaign is one line of .cache/campaign/<name>.jsonl, and one that ran out of time waits beside it. The same command again goes on where it stopped.
 import { fork } from 'node:child_process';
@@ -93,6 +93,8 @@ export function standIn(c: Campaign, pick: Pick): State {
   s.over = { winner, grade, why: 'The stand-in has decided it.', coins: [accounts[0].coins, accounts[1]?.coins ?? 0], detail: { accounts, secondaries: [], round: s.round } as unknown as Json };
   return s;
 }
+/** With --quick, whether the Triumph Finale is fought all the same (`--finale`). */
+const LATE = process.argv.includes('--finale');
 /** Rounds of a Finale after which the scripted party gives up. */
 const PATIENCE = 100;
 /** The battle as the scripted players fight it. Throws when something is wrong with it. */
@@ -181,7 +183,7 @@ export function live(db: Db, t: Tale, o: { from?: Saved; keep?: (x: Saved) => vo
       if (c.n > LONGEST) return close([`Not over after ${LONGEST} adventures`]);
       if (c.ask!.k === 'battle') {
         if (o.until !== undefined && performance.now() > o.until) { run.ms = Math.round(ms + performance.now() - t0); o.keep?.({ c, log, run }); return null; }
-        const id = c.adv!.scenario, written = SCN.scenarios.has(id), ground = c.adv!.finale?.ground as string | undefined, real = !t.quick && written && (!ground || SCN.scenarios.has(ground)), seed = Math.imul(t.seed + 1, 0x9e3779b1) ^ Math.imul(c.n, 0x51ed270b);
+        const id = c.adv!.scenario, written = SCN.scenarios.has(id), ground = c.adv!.finale?.ground as string | undefined, real = (!t.quick || (LATE && !!c.adv!.finale)) && written && (!ground || SCN.scenarios.has(ground)), seed = Math.imul(t.seed + 1, 0x9e3779b1) ^ Math.imul(c.n, 0x51ed270b);
         const eye = new Watch(), s = real ? fight(c, seed, (e, x) => { eye.see(e, x); }) : standIn(c, picker(seed));
         if (real) {
           const { groups: _, ...b } = eye.brief(s), us = c.parties[0].active.map((x) => c.parties[0].heroes.find((m) => m.hero.id === x)!.hero);
