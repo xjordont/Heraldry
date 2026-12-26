@@ -87,13 +87,15 @@ MORE.zone = (r: Run, o: As<'zone'>) => {
   if (l.on) { z.on = l.on.id; z.radius = l.radius ?? 0; }
   if (l.mid && !l.on) { z.at = l.mid[1]; if (l.mid[2] > 1) { z.asz = l.mid[2]; if (l.mid[0] !== l.mid[1]) z.org = l.mid[0]; } }
   for (const k of ['light', 'cover', 'hazard', 'seal', 'rim'] as const) if (o[k]) z[k] = true;
+  // R-334: a trap says itself whom it harms, and the ground is no Dangerous Terrain to anybody else.
+  if (o.hazard === 'trap') z.trap = true;
   if (o.dark) z.dark = o.dark;
   if (o.quell) z.quell = o.quell;
   if (o.dim !== undefined) z.dim = num(o.dim, ex(r));
   const v = { ...values(r, o.v as Record<string, string | number> | undefined), ...critPlus(r, rule), ...(o.crit && bonusOnce(r, 'critDie') ? { '+die': 1 } : {}), ...(o.veil ? { noLos: o.veil === 'wall' ? 3 : o.veil === 'opaque' ? 2 : 1 } : {}) };
   if (Object.keys(v).length) z.v = v;
   s.zones.push(z);
-  const t = o.terrain, add = bits(t?.tags) | (o.hazard ? TAG.dangerous : 0), clear = bits(t?.clear), cause = causeOf(r, t?.cause);
+  const t = o.terrain, add = bits(t?.tags) | (o.hazard && o.hazard !== 'trap' ? TAG.dangerous : 0), clear = bits(t?.clear), cause = causeOf(r, t?.cause);
   if (t || add) s.patches.push({ id: r.g.id(), cells: cs, name: z.name, zone: z.id, ...(t?.type !== undefined ? { type: t.type } : {}), ...(add ? { addTags: add } : {}), ...(clear ? { clearTags: clear } : {}), ...(t?.h !== undefined ? { elev: t.h } : {}), ...(cause ? { cause } : {}), ...(t?.powerWall ? { wall: tierBits(t.powerWall) } : {}) });
   s.terrKey = terrKeyOf(s);
   touch(s); moved(s);

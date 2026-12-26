@@ -103,7 +103,8 @@ export function createBoard(host: HTMLElement, options: BoardOptions = {}): Boar
   function steady(f: () => void): void {
     const [mx, my] = cam.mid; f(); const [nx, ny] = cam.mid, move = (s: Spot): Spot => ({ x: s.x + (nx - mx) / s.px, y: s.y + (ny - my) / s.px, px: s.px });
     if (tween) tween = { ...tween, from: move(tween.from), to: move(tween.to) };
-    cam.set(move(cam));
+    // Under a square that is chosen it stays to the pixel, even where that shows more of the empty table than a view should: at the edge of the map the panel would push it away otherwise.
+    const to = move(cam); if (firm) { cam.x = to.x; cam.y = to.y; } else cam.set(to);
   }
   function measure(): void {
     if (dead) return; const box = own ? el : host, w = Math.max(1, Math.round(box.clientWidth)), h = Math.max(1, Math.round(box.clientHeight)); if (w < 2 || h < 2) return;

@@ -302,7 +302,7 @@ export default {
           { op: 'arrive', units: [{ m: ROCK }], at: '$where', awake: true, hostile: 'all', key: 'guardian', name: 'Rock Elemental Guardian' },
         ] },
         { op: 'if', if: 'round == 2 || round == 4 || round == 6', then: [
-          { op: 'check', who: 'all()', ab: 'DEX', fail: [{ op: 'cond', to: 'tgt', c: 'prone' }] },
+          { op: 'check', who: 'all()', ab: 'DEX', terrain: false, fail: [{ op: 'cond', to: 'tgt', c: 'prone' }] },
           { op: 'custom', fn: 'quakeBeams' },
         ] },
         { op: 'if', if: 'round == 5', then: [{ op: 'custom', fn: 'quakeBlock' }] },

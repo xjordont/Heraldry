@@ -208,7 +208,7 @@ export default {
       name: 'Shifting Terrain and Hidden Treasure',
       on: [{ at: 'roundStart', if: 'round >= 2 && round <= 5', do: [
         { op: 'custom', fn: 'a3shift' },
-        { op: 'zone', if: "n('r') == 3", at: '$mid', shape: { rect: [3, 3] }, name: 'Minor hazard', hazard: true, until: 'adventure', rule: `${FX}.sand` },
+        { op: 'zone', if: "n('r') == 3", at: '$mid', shape: { rect: [3, 3] }, name: 'Minor hazard', hazard: 'trap', until: 'adventure', rule: `${FX}.sand` },
         { op: 'object', how: 'place', if: "n('r') == 5", at: '$mid', kind: 'chest', name: 'Treasure Chest', rule: 'core.chest', x: { n: 1, primary: 1 } },
       ] }],
     },
@@ -220,7 +220,7 @@ export default {
     },
     [`${A3}.temporal-instability`]: {
       name: 'Temporal Instability',
-      on: [{ at: 'roundEnd', do: [{ op: 'secret', title: 'Temporal Instability', do: [{ op: 'check', who: 'tgt', ab: 'SPI', fail: [
+      on: [{ at: 'roundEnd', do: [{ op: 'secret', title: 'Temporal Instability', do: [{ op: 'check', who: 'tgt', ab: 'SPI', terrain: false, fail: [
         { op: 'custom', fn: 'a3time' },
         { op: 'grant', to: 'tgt', if: "n('eff') == 1", until: 'adventure', rule: { name: 'Temporal Instability', on: [{ at: 'actStart', once: 'next', do: [{ op: 'ap', to: 'self', n: -1 }] }] } },
         { op: 'slide', to: 'tgt', d: "n('d')", if: "n('eff') == 2 && self >= 0" },
@@ -229,7 +229,7 @@ export default {
     },
     [`${A4}.dust-hazards`]: {
       name: 'Dust Hazards',
-      on: [{ at: 'battleStart', do: [1, 2, 3].map((i) => ({ op: 'zone' as const, at: `mark:dh${i}`, shape: { aura: 1 }, name: 'Dust Hazard', hazard: true, until: 'adventure' as const, rule: `${FX}.dust${i}` })) }],
+      on: [{ at: 'battleStart', do: [1, 2, 3].map((i) => ({ op: 'zone' as const, at: `mark:dh${i}`, shape: { aura: 1 }, name: 'Dust Hazard', hazard: 'trap' as const, until: 'adventure' as const, rule: `${FX}.dust${i}` })) }],
     },
     ...Object.fromEntries([1, 2, 3].map((i) => [`${FX}.dust${i}`, {
       name: 'Dust Hazard',

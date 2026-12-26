@@ -426,6 +426,8 @@ export interface Zone {
   dim?: number;
   cover?: boolean;
   hazard?: boolean;
+  /** With `hazard`: a trap, whose rule says whom it harms. Its ground is no Dangerous Terrain (R-334). */
+  trap?: boolean;
   /** Its rule reaches those who stand beside its squares, not only those in them: a wall that can be touched. */
   rim?: boolean;
   /** `noLos`: it blocks LOS. 1 through it, 2 also to and from it, 3 as Blocking Terrain does, for areas too. */
@@ -977,6 +979,10 @@ export interface Mod {
   fixed?: true;
   /** Item, enhancement, or untyped: decides stacking under 7.4. */
   stack?: 'item' | 'slot' | 'none';
+  /** `barred` of type hazard only, in a rule of the whole battle, which has no place of its own: the squares, as a list. */
+  cells?: Expr;
+  /** `barred` of type hazard only: it reaches whoever passes in the air above it too (R-334). */
+  air?: true;
 }
 
 /**
@@ -1303,7 +1309,7 @@ export type Op =
    * `with` chooses by tgt (the holder), by (who made it), e('ent'), e('made'), and e('tier'). Afterwards `$ended` is how many. `ongoing(of, 20, true)` counts them for an `if`.
    */
   | { op: 'dispel'; of: string; to?: Who; within?: Val; los?: boolean; zones?: boolean; n?: Val; all?: boolean; may?: boolean; bonus?: boolean; with?: Expr; if?: Expr }
-  | { op: 'check'; who: Who; ab: Ability | 'cast' | 'best' | Ability[]; adv?: Expr; dis?: Expr; against?: string; pass?: Op[]; fail?: Op[]; crit?: Op[]; fumble?: Op[]; if?: Expr; as?: string; terrain?: boolean; /** The total that passes, if the entry prints one. Otherwise 12. */ tn?: Val; /** What the Check is about, in words of ABOUT (content.ts): 'mechanical lock'. Read with about('lock'). */ about?: string }
+  | { op: 'check'; who: Who; ab: Ability | 'cast' | 'best' | Ability[]; adv?: Expr; dis?: Expr; against?: string; pass?: Op[]; fail?: Op[]; crit?: Op[]; fumble?: Op[]; if?: Expr; as?: string; /** Is it a Terrain Check (529)? In a rule of a scenario or a Secondary Objective it is, unless this says false (R-333). */ terrain?: boolean; /** The total that passes, if the entry prints one. Otherwise 12. */ tn?: Val; /** What the Check is about, in words of ABOUT (content.ts): 'mechanical lock'. Read with about('lock'). */ about?: string }
   /** `upTo`: the controller also chooses how far, and may leave the target where it is. */
   | { op: 'push' | 'pull'; to: Who; d: Val; from?: Who | 'point'; /** Straight in this direction in place of `from`: as for a Slide. */ dir?: 'random' | 'last' | Expr; upTo?: boolean; if?: Expr; collide?: Op[] }
   /** `dir`: 'choose' one straight direction (default); 'random' (10.1); 'last', the direction in which they were last moved by force or fell; or an expression with a 1d8 of 10.1 rolled before. */
@@ -1327,7 +1333,7 @@ export type Op =
   | { op: 'form'; to: Who; of: string | { tag: string; lvl: number }; ab?: Ability[]; dice?: Val; rule?: RuleSpec | string; v?: Record<string, Val | Dice>; until?: Until; if?: Expr }
   /** `own`: only those that the user made, for a mark on somebody. `rule: 'form'`: the form that they have taken, or else one effect that changes their Size. */
   | { op: 'revoke'; to: Who; rule: string; own?: boolean; if?: Expr }
-  | { op: 'zone'; at: 'area' | 'point' | 'map' | Place; shape?: TargetSpec['shape']; /** Its rule reaches those beside its squares too. `enters` then means every step to a square beside it: "touches the wall" (R-10). */ rim?: boolean; /** Only the squares for which this is true: `$sq` is the square. */ where?: Expr; rule?: RuleSpec | string; until?: Until; name?: string; on?: Who; /** An Aura is laid around the combatant where they stand now, and stays there. */ still?: boolean; light?: boolean; dark?: 'normal' | 'magical'; /** Inches after which LOS to and from its squares ends (0: none). With `dark`, light and Darkvision lift it. */ dim?: Val; cover?: boolean; hazard?: boolean; /** Blocks LOS through it, also to and from it ('opaque'), or as Blocking Terrain does, for areas too ('wall'). */ veil?: 'through' | 'opaque' | 'wall'; quell?: Zone['quell']; seal?: boolean; terrain?: { type?: 0 | 1 | 2 | 3; tags?: TagName[]; clear?: TagName[]; h?: number; /** What made it, for `ignoreTerrain`: 'weather ice rain wind water'. What a Weather makes counts as weather by itself. */ cause?: string; /** Tiers of Powers, '1 2', for whose LOS and areas it is Blocking Terrain (4726). */ powerWall?: string }; /** The die of a Critical Cast goes to the first damage roll of its rule (8.2). */ crit?: true; v?: Record<string, Val | Dice>; if?: Expr }
+  | { op: 'zone'; at: 'area' | 'point' | 'map' | Place; shape?: TargetSpec['shape']; /** Its rule reaches those beside its squares too. `enters` then means every step to a square beside it: "touches the wall" (R-10). */ rim?: boolean; /** Only the squares for which this is true: `$sq` is the square. */ where?: Expr; rule?: RuleSpec | string; until?: Until; name?: string; on?: Who; /** An Aura is laid around the combatant where they stand now, and stays there. */ still?: boolean; light?: boolean; dark?: 'normal' | 'magical'; /** Inches after which LOS to and from its squares ends (0: none). With `dark`, light and Darkvision lift it. */ dim?: Val; cover?: boolean; hazard?: boolean | 'trap'; /** Blocks LOS through it, also to and from it ('opaque'), or as Blocking Terrain does, for areas too ('wall'). */ veil?: 'through' | 'opaque' | 'wall'; quell?: Zone['quell']; seal?: boolean; terrain?: { type?: 0 | 1 | 2 | 3; tags?: TagName[]; clear?: TagName[]; h?: number; /** What made it, for `ignoreTerrain`: 'weather ice rain wind water'. What a Weather makes counts as weather by itself. */ cause?: string; /** Tiers of Powers, '1 2', for whose LOS and areas it is Blocking Terrain (4726). */ powerWall?: string }; /** The die of a Critical Cast goes to the first damage roll of its rule (8.2). */ crit?: true; v?: Record<string, Val | Dice>; if?: Expr }
   /** Ends the zone whose rule is running or that this program made, the one that a name holds, every zone of that name or rule, or with 'mine' every zone that the user has made with this entry. `at`: only those that share a square with that place. */
   | { op: 'endZone'; zone?: 'mine' | string; at?: Who | 'area' | 'point'; if?: Expr }
   /** Lays an area at a place in the middle of a program, and sets `area`, `cells`, and `point` as a chosen area does. A cone or a line needs `toward` or `dir` (a 1d8 of 10.1, kept as the name `dir`), and `both` runs a line to both sides. */
@@ -1467,7 +1473,7 @@ export type Op =
   | { op: 'still'; who: Who; off?: boolean; if?: Expr }
   /** `who` stand on the body of `on`, `h` inches above its feet (14126). `off`: they are placed in the nearest legal space on the ground, and fall from there. */
   | { op: 'mount'; who: Who; on?: Who; h?: Val; off?: true; if?: Expr }
-  | { op: 'custom'; fn: string; a?: Record<string, Json> };
+  | { op: 'custom'; fn: string; a?: Record<string, Json>; /** It harms or tests whoever set it off (R-331). */ harm?: true };
 
 /** What an object is made of, for the op `object` and for ObjDef. */
 export interface ObjMake {

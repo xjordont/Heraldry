@@ -474,7 +474,7 @@ describe('the closer: the corrections tried again', () => {
     expect([t.left, paid(t, FLOOD)]).toEqual([0, 0]);
   });
   const third = (t: Scene): Scene => t.until(2).set((s) => { s.global = s.global.filter((x) => x.r === RUMBLE); });
-  it('sec.undermarches.rumbling-forewarning-of-collapse (11555): the mark can be seen until it falls, it is 3" from every zone, and it strikes a Monster under it and nobody beside it', () => {
+  it('sec.undermarches.rumbling-forewarning-of-collapse (11555): the mark can be seen until it falls, it is 3" from every zone, and a Monster under it passes (529) and nobody beside it is struck', () => {
     const t = third(go(RUMBLE));
     t.dice([20, 19], [20, 1]).round().free();
     const l = t.s.scen.fall as unknown as number[], zones = Object.entries(t.s.map.zones).filter(([k]) => /^[A-Z]$/.test(k)).flatMap(([, z]) => z);
@@ -489,7 +489,8 @@ describe('the closer: the corrections tried again', () => {
     const n = t.evs('damage').length;
     t.fire('monsterPhaseStart');
     const got = t.evs('damage').slice(n) as unknown as { u: number }[];
-    expect(got.map((e) => e.u)).toEqual(hit === undefined ? [] : [m.id]);
+    // 529 and R-333: the marked area is a hazard that the Secondary Objective places, so the Monster under it succeeds, and suffers nothing.
+    expect([got.map((e) => e.u), t.s.scen.fall === undefined]).toEqual([[], true]);
     t.fire('monsterPhaseStart');
     expect(t.evs('damage').length).toBe(n + got.length);
   });

@@ -616,7 +616,7 @@ function gather(g: G, h: Hook, c: HookCtx, only: boolean, kin: Kin[]): Fired[] {
         if (subj && !subj.still && w !== undefined && !minds(s, w, en.own, subj)) continue;
         if (t.within) {
           const r = Number(t.within({ ...ectx(g, trigCtx(t, en, c)), src }));
-          if (other ? SPACE.fromObj(s, i, subj?.still ? cellsOf(s.map.w, subj.sq, subj.sz) : placeOf(s, other)) > r : h === 'resolved' ? SPACE.fromObj(s, i, (c.e?.cells as Sq[]) ?? []) > r : !subj ? !whole : !(crossing ? crosses(h, subj, c.e!, (x) => SPACE.nearObj(s, i, x, r, false), t.spec.inside) : SPACE.nearObj(s, i, subj, r, false))) continue;
+          if (other ? SPACE.fromObj(s, i, subj?.still ? cellsOf(s.map.w, subj.sq, subj.sz) : placeOf(s, other)) > r : h === 'resolved' ? SPACE.fromObj(s, i, (c.e?.cells as Sq[]) ?? []) > r : !subj ? !whole : !(crossing ? crosses(h, subj, c.e!, (x) => SPACE.nearObj(s, i, x, r, false), t.spec.inside, t.ground) : SPACE.nearObj(s, i, subj, r, false))) continue;
         } else if (crossing) continue;
       }
     } else if (en.z !== undefined) {

@@ -114,7 +114,8 @@ export const lookKey = (l: Look): string => [l.form, l.size, l.label, l.name, l.
 
 export function hexagon(r: number, x = 0, y = 0): Pt[] { return Array.from({ length: 6 }, (_, i): Pt => { const a = (i / 6) * TAU; return [x + Math.cos(a) * r, y + Math.sin(a) * r]; }); }
 const trace = (g: G2, p: readonly Pt[]): void => { g.beginPath(); p.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); };
-const ring = (g: G2, r: number): void => { g.beginPath(); g.arc(0, 0, r, 0, TAU); };
+/** On a very small piece nothing is left inside its frame, and the canvas refuses a radius under 0. */
+const ring = (g: G2, r: number): void => { g.beginPath(); g.arc(0, 0, Math.max(0, r), 0, TAU); };
 
 /** The outline of a side, with a paper ground inside. Returns the radius left for the picture. */
 export function frame(g: G2, form: Form, r: number, d: number, quiet = false): number {

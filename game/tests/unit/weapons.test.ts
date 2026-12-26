@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { C, legal, ready, table, type Db, type Table } from '../kit.ts';
+import { attackOdds } from '../../src/engine/odds.ts';
 import { handsNo } from '../../src/engine/actors.ts';
 import { attackNo } from '../../src/engine/attack.ts';
 import { D } from '../../src/engine/data.ts';
@@ -143,6 +144,19 @@ describe('mechanical traits', () => {
     expect(roll(t).dis).toContain('Multiple Attacks');
     expect(t.left).toBe(0);
     expect(lost(t)).toBe(4 + 4 + 4);
+  });
+  it('trait.agile (3582): the preview of a second attack is as good as the attack, also when something answers the declaration', () => {
+    const answers = rule({ name: 'Answers', on: [{ at: 'attackDeclared', do: [{ op: 'grant', to: 'self', until: 'source', rule: { name: 'Answer', mods: [{ q: 'dmg', v: 0 }] } }] }] });
+    for (const rules of [[], [answers]]) {
+      const t = duel(hero(['wpn.rapier'], { rules }, [0, 4, 0, 0]), foe({ hp: 60 }));
+      const avg = (): number => attackOdds(t.s, t.u('A'), { w: 0, how: 'melee', t: [t.id('B')] }, t.u('B')).avg;
+      const first = avg();
+      t.dice([8, 2]).act('attack:0', 'B');
+      expect(avg()).toBeCloseTo(first, 9);
+      t.dice([8, 2]).act('attack:0', 'B');
+      expect(roll(t).dis).toEqual([]);
+      expect(avg()).toBeLessThan(first - 0.5);
+    }
   });
   it('trait.agile (3582): it counts the attacks made with this weapon, and not the attacks of the activation', () => {
     const t = duel(hero(['wpn.shortsword', 'wpn.dagger'], {}, [2, 2, 0, 0]), foe({ hp: 40 }));

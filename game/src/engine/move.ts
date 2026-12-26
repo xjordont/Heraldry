@@ -100,14 +100,15 @@ export function moverOf(s: State, u: Unit, mode: Mode = 'walk', o: MoveOpts = {}
   if (anyHas(s, 'leash')) for (const x of mods(s, 'leash', u.id, { e })) { const t = post(s, u, x); if (t) tethers.push({ ...t, hold: 'within', r: amount(x) * 2 }); }
   if (o.steps) for (const [t, hold] of [[o.toward, 'nearer'], [o.away, 'farther']] as const) if (t !== undefined && t >= 0) { const x = bodyOf(s, t); if (x.sq >= 0) tethers.push({ sq: x.sq, sz: x.sz, hold }); }
   if (tethers.length) m.tethers = tethers;
-  const hot = hotCells(s, u), shut: Sq[] = [], brink: Sq[] = [];
-  if (anyHas(s, 'barred')) shut.push(...barred(s, u, e, o.wary ? shut : hot, brink));
+  const hot = hotCells(s, u), shut: Sq[] = [], brink: Sq[] = [], haze: Sq[] = [];
+  if (anyHas(s, 'barred')) shut.push(...barred(s, u, e, o.wary ? shut : hot, brink, haze));
   if (o.clear) for (const t of s.units) if (on(t) && t.hp > 0 && isEnemy(s, u, t)) shut.push(...ring(s, t));
   if (shut.length) m.shut = shut;
   // A Monster goes round what a rule makes a hazard to it, where another way is as short (7698).
   if (u.side === 2) hot.push(...brink);
   if (hot.length) m.hot = hot;
   if (brink.length) m.brink = brink;
+  if (haze.length) m.haze = haze;
   const all = moverFor(s, u, { speed: o.speed ?? speedOf(s, u, mode), ...m, prone: hasCond(u, 'prone') });
   if (mode !== 'fly' && !o.flat && (anyHas(s, 'allDifficult') || anyHas(s, 'ignoreTerrain') || anyHas(s, 'waive'))) { const l = landsOf(s, u, mode, o, all); if (l) all.lands = l; }
   return all;
@@ -185,10 +186,11 @@ function besideRanger(s: State, u: Unit, l: ReturnType<typeof aurasWith>, all: M
   }
   return kinds.length > 1 ? { at, kinds, soft: true } : undefined;
 }
-/** Would this trigger of an area, or of an object, do something to them if they entered now (R-331)? What answers once each round, or once in all, and has answered, does nothing more. */
-function meets(s: State, en: Entry, u: Unit, t: CTrig, e: Record<string, any>): boolean {
+/** Would this trigger of an area, or of an object, do something to them if they entered now (R-331), or with `air` if they flew through (R-334)? What answers once each round, or once in all, and has answered, does nothing more. */
+function meets(s: State, en: Entry, u: Unit, t: CTrig, e: Record<string, any>, air = false): boolean {
+  if (air && t.ground) return false;
   if (!minds(s, t.who, en.own, u)) return false;
-  const c = { s, self: u.id, tgt: en.own, by: en.own, own: en.own, it: u.id, src: null, v: en.inst?.v, e: { ...e, kind: 'ask', ask: 1 }, ...(en.o === undefined ? {} : { names: { obj: en.o } }) };
+  const c = { s, self: u.id, tgt: en.own, by: en.own, own: en.own, it: u.id, src: null, v: en.inst?.v, e: { ...e, kind: air ? 'fly' : 'ask', ask: 1 }, ...(en.o === undefined ? {} : { names: { obj: en.o } }) };
   return !(t.once && spentTrig(s, ledger(t.once, t.led, t.uses, en, u.id, c), null, t.path)) && (!t.if || !!t.if(c)) && (t.ground || !t.harm || !!t.harm(c));
 }
 /** A wall that can be touched, with the squares from which somebody touches it. */
@@ -197,29 +199,34 @@ function touching(s: State, u: Unit, cs: Sq[]): Sq[] {
   for (const c of cs) for (let y = Math.max(0, ((c / w) | 0) - 1); y <= Math.min(h - 1, ((c / w) | 0) + 1); y++) for (let x = Math.max(0, (c % w) - 1); x <= Math.min(w - 1, (c % w) + 1); x++) { const q = y * w + x; if (!out.has(q) && inMelee(g, q, 1, levelAt(s, q, u), c, 1, g.elev[c], 1)) out.add(q); }
   return [...out];
 }
-/** Zones whose rule keeps a combatant out (4965, 5114). Its `if` is asked about whoever would enter. What is only to be avoided goes to `avoid`, and what is a hazard to them to `brink`. Someone inside may move about in it. */
-function barred(s: State, u: Unit, e: Record<string, any>, avoid: Sq[], brink: Sq[]): Sq[] {
-  const out: Sq[] = [];
+/** Zones whose rule keeps a combatant out (4965, 5114). Its `if` is asked about whoever would enter. What is only to be avoided goes to `avoid`, and what is a hazard to them to `brink`, and to `haze` if it harms a flier on the way too. Someone inside may move about in it. */
+function barred(s: State, u: Unit, e: Record<string, any>, avoid: Sq[], brink: Sq[], haze: Sq[]): Sq[] {
+  const fly = e.how === 'fly', out: Sq[] = [];
   for (const en of zoneEntries(s)) for (const x of en.r.mods.barred ?? []) {
     const z = s.zones[en.z!];
     // What has `hazard: true` is in `hotCells` already.
-    if (x.type === 'hazard' && z.hazard) continue;
+    const marked = x.type === 'hazard' && z.hazard && !z.trap, through = fly && x.type === 'hazard' && (x.by ? x.by.some((t) => !t.within && meets(s, en, u, t, e, true)) : !!x.air);
+    if (marked && !through) continue;
     if (x.by ? !x.by.some((t) => (t.ground || !t.within) && meets(s, en, u, t, e)) : x.if && !x.if({ s, self: u.id, tgt: z.own, by: z.own, own: z.own, it: -1, src: null, v: z.v, e })) continue;
     const cs = z.rim ? touching(s, u, zoneCells(s, z)) : zoneCells(s, z), mine = on(u) ? cells(s, u) : [];
-    if (!cs.some((c) => mine.includes(c))) (x.type === 'hazard' ? brink : x.type === 'avoid' ? avoid : out).push(...cs);
+    if (cs.some((c) => mine.includes(c))) continue;
+    if (through) haze.push(...cs);
+    if (!marked) (x.type === 'hazard' ? brink : x.type === 'avoid' ? avoid : out).push(...cs);
   }
-  for (const en of objEntries(s)) for (const x of en.r.mods.barred ?? []) if (x.type === 'hazard') trapped(s, en, x, u, e, brink);
+  for (const en of objEntries(s)) for (const x of en.r.mods.barred ?? []) if (x.type === 'hazard') trapped(s, en, x, u, e, brink, haze);
+  // A rule of the whole battle names the squares itself.
+  for (const x of mods(s, 'barred', u.id, { e })) if (x.m.cells) { const cs = x.m.cells(x.c) as unknown as Sq[]; if (!on(u) || !cells(s, u).some((q) => cs.includes(q))) { brink.push(...cs); if (fly && x.m.air) haze.push(...cs); } }
   return out;
 }
 /** The ground on which the marker of a trap does something to them (R-331): its own squares, or those within the distance that its trigger names. Where every step sets it off (`inside`), it is one for somebody who stands there already too. */
-function trapped(s: State, en: Entry, x: CMod, u: Unit, e: Record<string, any>, brink: Sq[]): void {
-  const at = objCells(objOf(s, en.o!)!), { w, h } = s.map, c = { s, self: u.id, tgt: en.own, by: en.own, own: en.own, it: -1, src: null, v: en.inst?.v, e, names: { obj: en.o } };
-  const add = (r: number, inside: boolean): void => {
+function trapped(s: State, en: Entry, x: CMod, u: Unit, e: Record<string, any>, brink: Sq[], haze: Sq[]): void {
+  const fly = e.how === 'fly', at = objCells(objOf(s, en.o!)!), { w, h } = s.map, c = { s, self: u.id, tgt: en.own, by: en.own, own: en.own, it: -1, src: null, v: en.inst?.v, e, names: { obj: en.o } };
+  const add = (r: number, inside: boolean, air: boolean): void => {
     const cs = new Set(at), k = Math.floor(r);
     if (r > 0) for (const a of at) for (let j = Math.max(0, ((a / w) | 0) - k); j <= Math.min(h - 1, ((a / w) | 0) + k); j++) for (let i = Math.max(0, (a % w) - k); i <= Math.min(w - 1, (a % w) + k); i++) if (distHalf(w, a, 1, j * w + i, 1) <= r * 2) cs.add(j * w + i);
-    if (inside || !on(u) || !cells(s, u).some((q) => cs.has(q))) brink.push(...cs);
+    if (inside || !on(u) || !cells(s, u).some((q) => cs.has(q))) { brink.push(...cs); if (air) haze.push(...cs); }
   };
-  if (!x.by) { if (!x.if || x.if(c)) add(0, false); } else for (const t of x.by) if (t.within && meets(s, en, u, t, e)) add(Number(t.within(c)), !!t.spec.inside);
+  if (!x.by) { if (!x.if || x.if(c)) add(0, false, fly && !!x.air); } else for (const t of x.by) if (t.within && meets(s, en, u, t, e)) add(Number(t.within(c)), !!t.spec.inside || t.at === 'moveStep', fly && meets(s, en, u, t, e, true));
 }
 /** The words of `climbFree`, as the bits of Mover.free. */
 const CLIMB: Record<string, number> = { cheap: 1, sure: 2, any: 4, all: 7 };
@@ -246,7 +253,7 @@ function post(s: State, u: Unit, x: Applied): Spot | null {
   const t = bodyOf(s, at);
   return t.id === u.id || t.sq < 0 || (at < PLACE && !on(t)) ? null : { sq: t.sq, sz: t.sz };
 }
-const hotCells = (s: State, u: Unit): Sq[] => { const out: Sq[] = []; for (const z of s.zones) if (z.hazard && z.own !== u.id) out.push(...zoneCells(s, z)); return out; };
+const hotCells = (s: State, u: Unit): Sq[] => { const out: Sq[] = []; for (const z of s.zones) if (z.hazard && !z.trap && z.own !== u.id) out.push(...zoneCells(s, z)); return out; };
 
 /** Does a rule forbid the combatant this movement? One that an ally grants is refused by whoever cannot use it (4345, 4361, 4397). */
 const stayed = (s: State, u: Unit, mode: Mode, o: MoveOpts): boolean => {

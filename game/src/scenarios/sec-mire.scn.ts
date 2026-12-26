@@ -430,7 +430,7 @@ const specs: Record<string, RuleSpec> = {
 
   [FEVER]: {
     name: 'Sudden Marsh Fever Outbreak',
-    on: [{ at: 'roundStart', if: 'round == 3', once: 'adventure', do: [custom('worts'), { op: 'check', who: 'heroes()', ab: 'STR', fail: [{ op: 'grant', to: 'tgt', until: 'adventure', rule: F('marsh-fever') }] }] }],
+    on: [{ at: 'roundStart', if: 'round == 3', once: 'adventure', do: [custom('worts'), { op: 'check', who: 'heroes()', ab: 'STR', terrain: false, fail: [{ op: 'grant', to: 'tgt', until: 'adventure', rule: F('marsh-fever') }] }] }],
     acts: [brew('INT'), brew('SPI')],
   },
   [F('marsh-fever')]: {

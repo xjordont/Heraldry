@@ -11,7 +11,7 @@ import { avNet, avPlan, dropOf, mult, noFatal, quiets, type AvPlan } from './hp.
 import { amount, asks, auraHas, best, flag, hooks, ledger, lurking, mods, ofPower, OWN_ATTACK, quelled, relates, shareIx, SPACE, spentTrig, sum, type HookRef } from './query.ts';
 import { makeRng } from './rng.ts';
 import { pool, stepDie, type Rolled, type RollSpec } from './roll.ts';
-import { abilityMod, facts, gear, hasTrait, heldAs, profile } from './unit.ts';
+import { abilityMod, facts, gear, hasTrait, heldAs, profile, touchUsed } from './unit.ts';
 import { keepsTgt, lookCtx, resolveWho } from './target.ts';
 import { near } from './who.ts';
 import { PHYSICAL, type Ask, type DmgType, type Hook, type Op, type Src, type State, type Uid, type Unit } from './types.ts';
@@ -657,6 +657,7 @@ export function grazed(s: State, u: Unit, src: Src | null, by: Uid): Toll {
 export function attackOdds(s: State, u: Unit, a: AtkDecl & { opts?: string[]; reflex?: 1; via?: 1 }, t: Unit, o: SoakOpts & { src?: Src } = {}): Odds {
   if (!o.src && hooks(s, 'attackDeclared').length) {
     const z = declared(s, mockSrc(s, u, a, a.w, { via: !!a.via }), 'attackDeclared', { how: a.how, n: a.t.length, targets: [...a.t] });
+    if (z) { const y = z.s.units[u.id]; if (y.acting && !a.via) for (const w of [a.w, ...(a.w2 === undefined ? [] : [a.w2])]) if (w >= 0) touchUsed(y, `act:with:${heldAs(y, w)}`); }
     if (z) return attackOdds(z.s, z.s.units[u.id], a, z.s.units[t.id], { ...o, src: z.src, plus: [...(o.plus ?? []), ...((z.src.v?.extra as Record<Uid, { n: number; type: DmgType }[]> | undefined)?.[t.id] ?? [])] });
   }
   const l = rollsOf(s, u, a, t, o.src), need = needOf(t), empty: M = new Map();

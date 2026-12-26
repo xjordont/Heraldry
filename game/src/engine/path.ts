@@ -99,6 +99,8 @@ export interface Mover extends Ease {
   hot: Sq[];
   /** Areas that do something to this mover when they enter: a failed Jump stops before them (1405). Those of a Monster are in `hot` as well (7698). */
   brink: Sq[];
+  /** Hazards that reach whoever passes in the air: each square of a flight counts, and not only where it lands (R-334). */
+  haze: Sq[];
   /** Areas in which a Climb is easier, from a square of one to a square of the same one: 1 costs 1" per 1", 2 needs no Check, 4 needs no handholds (4659). */
   free: { cells: readonly Sq[]; k: number }[];
   tethers: Tether[];
@@ -117,7 +119,7 @@ export function moverFor(s: Pick<State, 'groups'>, u: Unit, over: Partial<Mover>
   return {
     ...NO_EASE, u: u.id, team: teamFor(s, u), sq: u.sq, sz: u.sz, z: u.z, mode: 'walk', speed: u.spd, hover: false, windy: false, noDanger: false, noSlip: false,
     noCheck: u.kind === 'monster', careful: false, prone: u.cond.some((c) => c.c === 'prone'), strong: false, noClimb: false, noJump: false, climbAny: false, climbCheap: false,
-    climbSure: false, jumpFree: 0, leap: 0, jumpRise: 1, through: false, alone: false, small: u.sz === 0, phase: 'none', glide: false, waive: 0, waiveAny: 0, shut: [], hot: [], brink: [], free: [], tethers: [], ...over,
+    climbSure: false, jumpFree: 0, leap: 0, jumpRise: 1, through: false, alone: false, small: u.sz === 0, phase: 'none', glide: false, waive: 0, waiveAny: 0, shut: [], hot: [], brink: [], haze: [], free: [], tethers: [], ...over,
   };
 }
 
@@ -337,6 +339,7 @@ function step(g: Grid, o: Occ, m: Mover, from: Sq, to: Sq, how: How, z: number):
     }
     if (m.tethers.length && !held(w, m, from, to)) return WHY.tether;
     R.cost = (stepHalf(d) + 2 * (alt - z)) * (m.windy ? 2 : 1); R.z = alt;
+    if (m.haze.length && cellsOf(w, to, m.sz).some((c) => m.haze.includes(c))) R.risk = R_HAZARD;
     return 0;
   }
   if (m.mode === 'fly') return how === 'w' ? WHY.fly : WHY.mode;
@@ -789,6 +792,9 @@ function flight(g: Grid, o: Occ, m: Mover, max: Half, stop?: (sq: Sq) => boolean
   const L = caps.length; const cost = new Int16Array(n).fill(-1); const outRisk = new Uint8Array(n); const prev = L === 1 ? new Int16Array(n) : new Int32Array(n * L); const hows = new Uint8Array(n * L).fill(3);
   const last = L === 1 ? null : new Int32Array(n); const turns = L === 1 ? null : new Int32Array(n);
   const OFF = [-w, 1 - w, 1, w + 1, w, w - 1, -1, -w - 1]; const teth = m.tethers.length > 0;
+  // What reaches into the air weighs before the turns, as on foot (R-334).
+  let foul: Uint8Array | null = null;
+  if (m.haze.length) { foul = new Uint8Array(n); const k = Math.max(1, m.sz); for (const c of m.haze) for (let j = 0; j < k; j++) for (let i = 0; i < k; i++) if (c % w >= i && c >= j * w) foul[c - i - j * w] = 1; }
   const found: Sq[] = []; const rise = m.hover ? new Uint8Array(n) : null;
   for (let l = 0; l < L; l++) {
     const H = caps[l]; const from = 2 * (H - z0) * wind; const lay = l * n;
@@ -806,7 +812,7 @@ function flight(g: Grid, o: Occ, m: Mover, max: Half, stop?: (sq: Sq) => boolean
           if (e <= max && (cost[s] < 0 || e < cost[s] || (e === cost[s] && turns && aux[s] < turns[s]))) {
             if (cost[s] < 0) found.push(s);
             if (rise) rise[s] = up;
-            cost[s] = e; outRisk[s] = m.hover ? 0 : risk[s] + (bl[s] & HOT ? R_HAZARD : 0);
+            cost[s] = e; outRisk[s] = Math.min(255, (m.hover ? 0 : risk[s] + (bl[s] & HOT ? R_HAZARD : 0)) + (foul ? Math.max(0, aux[s]) >> 12 : 0));
             if (last && turns) { last[s] = lay + s; turns[s] = aux[s]; }
             if (stop?.(s)) max = e;
           }
@@ -816,7 +822,7 @@ function flight(g: Grid, o: Occ, m: Mover, max: Half, stop?: (sq: Sq) => boolean
           const t = s + OFF[d];
           if (air[t] > H || bl[t] & SHUT) continue;
           if (d & 1) { const p = s + OFF[d - 1]; const q = s + OFF[(d + 1) & 7]; if ((air[p] > H || bl[p] & SHUT) && (air[q] > H || bl[q] & SHUT)) continue; }
-          const k = c + (d & 1 ? 3 : 2) * wind; const a = aux[s] + (din[s] !== d ? 1 : 0);
+          const k = c + (d & 1 ? 3 : 2) * wind; const a = aux[s] + (din[s] !== d ? 1 : 0) + (foul?.[t] ? R_HAZARD << 12 : 0);
           if (k > max || k > gc[t] || (k === gc[t] && a >= aux[t]) || (teth && !held(w, m, s, t))) continue;
           if (k < gc[t]) { push(k, t); pending++; }
           gc[t] = k; aux[t] = a; prev[lay + t] = lay + s + 1; din[t] = d;
@@ -850,7 +856,7 @@ export function reachSlow(g: Grid, o: Occ, m: Mover, max: Half = m.speed): Reach
     if (s !== m.sq && endWhy(g, o, m, s, NO_TOP - 1) === 0) {
       place(g, m, s);
       const up = !fly ? 0 : m.hover ? Math.max(0, P.sky - z) : Math.abs(z - level(g, s, m.sz)); const e = c + 2 * up * (m.windy ? 2 : 1);
-      const r = fly ? (m.hover ? 0 : P.risk + (ground(g, o, m, s) & HOT ? R_HAZARD : 0)) : lr[i];
+      const r = lr[i] + (fly && !m.hover ? P.risk + (ground(g, o, m, s) & HOT ? R_HAZARD : 0) : 0);
       if (e <= max && (cost[s] < 0 || e < cost[s] || (e === cost[s] && (r < outRisk[s] || (r === outRisk[s] && turn[i] < ends[s]))))) { if (cost[s] < 0) found.push(s); cost[s] = e; outRisk[s] = Math.min(255, r); last[s] = i; ends[s] = turn[i]; if (rise) rise[s] = up; }
     }
     for (let k = 0; k < (fly || m.mode !== 'walk' ? 1 : 3); k++) for (let d = 0; d < 8; d++) for (let q = 1; ; q++) {

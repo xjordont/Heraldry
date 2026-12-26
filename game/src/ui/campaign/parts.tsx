@@ -59,7 +59,7 @@ export const faceFor = (h: Member['hero']): string | undefined => (h.portrait &&
 export const kin = (h: Member['hero']): string => `${nameOf(h.anc)} ${nameOf(h.cls)}`.trim();
 export const injuriesOf = (h: Member['hero']): { id: string; name: string }[] => h.injuries.map((n) => ({ id: `inj.${n}`, name: nameOf(`inj.${n}`, `Injury ${n}`) }));
 /** Wounds as three lozenges: the third kills. */
-export const Wounds = ({ n }: { n: number }) => <span class="wounds" role="img" aria-label={`${n} of 3 Wounds`}>{[0, 1, 2].map((i) => <svg key={i} viewBox="-0.5 -0.5 7 7" class={i < n ? 'full' : ''}><path d="M3 0L6 3L3 6L0 3Z" />{i < n && <path class="cross" d="M1.9 1.9L4.1 4.1M4.1 1.9L1.9 4.1" />}</svg>)}</span>;
+export const Wounds = ({ n }: { n: number }) => <span class="wounds" role="img" aria-label={`${n} of 3 Wounds`}>{[0, 1, 2].map((i) => <svg key={i} aria-hidden="true" viewBox="-0.5 -0.5 7 7" class={i < n ? 'full' : ''}><path d="M3 0L6 3L3 6L0 3Z" />{i < n && <path class="cross" d="M1.9 1.9L4.1 4.1M4.1 1.9L1.9 4.1" />}</svg>)}</span>;
 /** The Heroes of a party on an empty table, so that their record can be shown as in a battle: unit i is Hero i. */
 export function atRest(l: readonly Member[], name: string, leader = ''): State {
   const s = emptyState({ seed: 1, mode: 'pve', profile: 'core', scenario: 'none', size: Math.max(1, Math.min(4, l.length)) }, blank());

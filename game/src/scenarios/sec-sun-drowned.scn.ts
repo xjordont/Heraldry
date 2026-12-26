@@ -8,7 +8,7 @@ import { ctx, type Ctx } from '../engine/flow.ts';
 import { distHalf, grid, los, terrKeyOf } from '../engine/geom.ts';
 import { placeAt, sqOf } from '../engine/place.ts';
 import { moved, touch } from '../engine/query.ts';
-import { objCells } from '../engine/space.ts';
+import { objCells, surface } from '../engine/space.ts';
 import { lasting } from '../engine/setup.ts';
 import { inGroup } from '../engine/object.ts';
 import { TAG, type Frame, type SizeCode, type Obj, type Op, type RuleSpec, type Side, type Sq, type State, type Uid, type Unit } from '../engine/types.ts';
@@ -229,6 +229,7 @@ const FNS: ScenarioFile['fns'] = {
   'sd.allDown': (c: ECtx, key: string) => (groupOf(c.s, key).every((u) => u.at !== 'in' || u.hp <= 0) ? 1 : 0),
   /** The party that dealt the blow. A blow of nobody in solo play is that of the party. */
   'sd.blow': (c: ECtx) => { const u = c.by >= 0 ? c.s.units[c.by] : undefined; return u && u.side !== 2 ? u.side : c.s.opts.mode === 'pve' ? 0 : -1; },
+  'sd.landed': (c: ECtx, u: Uid) => (u >= 0 && c.s.units[u].z <= surface(c.s, c.s.units[u]) ? 1 : 0),
   'sd.onDune': (c: ECtx, a: Uid) => (((c.s.scen.sdOnDune ?? []) as Uid[]).includes(a) ? 1 : 0),
   'sd.onTop': (c: ECtx, a: Uid) => (c.s.units[a].sq === c.s.scen.sdTop ? 1 : 0),
   /** The way down from the middle of the dune, as a direction of 10.1 (1 North, clockwise). */
@@ -298,12 +299,13 @@ const specs: Record<string, RuleSpec> = {
     name: 'Scorpion Venom',
     on: [{ at: 'venomed', do: [
       { op: 'cond', to: 'tgt', c: 'poisoned', d: 4 },
-      { op: 'check', who: 'tgt', ab: 'STR', fail: [{ op: 'grant', to: 'tgt', until: 'adventure', rule: { name: 'Envenomed', on: [{ at: 'actStart', once: 'next', do: [{ op: 'ap', to: 'self', n: -1 }] }] } }] },
+      { op: 'check', who: 'tgt', ab: 'STR', terrain: false, fail: [{ op: 'grant', to: 'tgt', until: 'adventure', rule: { name: 'Envenomed', on: [{ at: 'actStart', once: 'next', do: [{ op: 'ap', to: 'self', n: -1 }] }] } }] },
     ] }],
   },
   [PLATE]: {
     name: 'Pressure Plate', tags: ['trap'],
-    on: (['enters'] as const).map((at) => ({ at, who: 'any' as const, within: 0, if: "!o('sprung') && !o('safe') && !self.flying && e('kind') != 'fly' && !self.thing", do: [
+    // R-327: a flight, or a fall, moves onto it where it ends.
+    on: (['enters', 'moveEnd', 'fell'] as const).map((at) => ({ at, who: 'any' as const, within: 0, if: `!o('sprung') && !o('safe') && !self.thing && treads(self, '${at}')`, do: [
       fact({ sprung: 1 }), { op: 'check', who: 'self', ab: 'DEX', fail: [{ op: 'damage', to: 'self', roll: '1d10', type: 'piercing' }] },
     ] as Op[] })),
     acts: [
@@ -354,7 +356,7 @@ const specs: Record<string, RuleSpec> = {
   /** Of each marker, the blanks too: whoever comes in on foot, by a teleport, or by a Push, also one who is pushed right through. */
   [FX('ambush-marker')]: {
     name: 'Ambush marker',
-    on: [{ at: 'enters', who: 'any', within: 0, if: "self.hero && !self.flying && e('kind') != 'fly' && !scen('sdSprung')", do: [custom('sd.ambush')] }],
+    on: (['enters', 'moveEnd', 'fell'] as const).map((at) => ({ at, who: 'any' as const, within: 0, if: `self.hero && !scen('sdSprung')${at === 'enters' ? " && !self.flying && e('kind') != 'fly'" : at === 'moveEnd' ? " && e('kind') == 'fly' && fn('sd.landed', self)" : ''}`, do: [custom('sd.ambush')] })),
   },
   [FX('ambush-spring')]: prog('Constrictor Ambush', [
     { op: 'if', if: 'apl <= 2', then: ambushers('mon.giant-scorpion', 1), else: [{ op: 'if', if: 'apl <= 4', then: ambushers('mon.desert-naga', 1), else: ambushers('mon.desert-naga', '1d2') }] },
@@ -362,7 +364,7 @@ const specs: Record<string, RuleSpec> = {
   [DUNE]: {
     name: 'Sand Dune',
     on: [
-      { at: 'actEnd', who: 'any', within: 0, if: "!scen('sdFallen') && !self.flying", do: [custom('sd.collapse')] },
+      { at: 'actEnd', who: 'any', within: 0, if: "!scen('sdFallen') && treads(self, 'actEnd')", do: [custom('sd.collapse')] },
       { at: 'resolved', who: 'any', within: 2, if: "!scen('sdFallen') && atk.tag('explosion')", do: [custom('sd.collapse')] },
     ],
   },
@@ -418,7 +420,7 @@ const specs: Record<string, RuleSpec> = {
   [FX('scorched')]: {
     name: 'Scorched Earth Scar',
     on: [{ at: 'battleStart', once: 'adventure', do: [{ op: 'zone', at: 'obj:cinder', shape: { aura: 3 }, still: true, name: 'Scorched Ground', until: 'adventure', terrain: { tags: ['difficult'] }, rule: { name: 'Scorched Ground', on: [
-      { at: 'actEnd', who: 'any', if: '!self.flying', do: [{ op: 'damage', to: 'self', roll: '1', type: 'fire' }] },
+      { at: 'actEnd', who: 'any', if: "treads(self, 'actEnd')", do: [{ op: 'damage', to: 'self', roll: '1', type: 'fire' }] },
     ] } }] }],
   },
   [TOMB]: {

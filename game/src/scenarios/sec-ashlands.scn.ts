@@ -507,7 +507,7 @@ const specs: Record<string, RuleSpec> = {
   // The Check of one chosen Hero: run by `bury`.
   [FX('buried-check')]: {
     name: 'Sudden Sand Burial',
-    on: [{ at: 'battleStart', if: '0', do: [{ op: 'check', who: 'self', ab: 'DEX', against: 'immobilized', fail: [
+    on: [{ at: 'battleStart', if: '0', do: [{ op: 'check', who: 'self', ab: 'DEX', terrain: false, against: 'immobilized', fail: [
       { op: 'damage', to: 'self', roll: '1d4', type: 'blunt' },
       { op: 'cond', to: 'self', c: 'immobilized', until: 'adventure' },
       { op: 'grant', to: 'self', until: 'adventure', rule: BURIAL },

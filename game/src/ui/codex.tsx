@@ -69,6 +69,7 @@ function Search({ onPick }: { onPick?: () => void }) {
     <div class="search" role="search">
       <label><span class="sr">Search the rulebook</span><input ref={ref} type="search" placeholder="Search the rulebook" value={query.value} autocomplete="off" autocapitalize="off" spellcheck={false} enterkeyhint="search" onInput={(e) => { query.value = e.currentTarget.value; }} onKeyDown={(e) => { if (e.key === 'Enter' && q.length > 1) { asked.value = query.value; const top = hits.value[0]; if (top) { e.preventDefault(); pick(top); } } else if (e.key === 'Escape') query.value = ''; else if (e.key === 'ArrowDown') { e.preventDefault(); document.querySelector<HTMLElement>('.hits button')?.focus(); } }} /></label>
       {query.value && <Btn kind="plain" small onClick={() => { query.value = ''; ref.current?.focus(); }}>Clear</Btn>}
+      <p class="sr" role="status">{q.length < 2 || !rows.value ? '' : list.length ? `${list.length} ${list.length === 1 ? 'result' : 'results'}.` : asked.value === query.value ? '' : 'No results.'}</p>
       {q.length > 1 && (
         <ol class="hits" aria-label="Results" onKeyDown={(e) => { const d = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0; if (!d) return; e.preventDefault(); const l = [...e.currentTarget.querySelectorAll('button')], n = l.indexOf(document.activeElement as HTMLButtonElement) + d; if (n < 0) ref.current?.focus(); else l[n]?.focus(); }}>
           {list[0]?.as && <li class="quiet none" role="status">Shown for "{list[0].as}".</li>}

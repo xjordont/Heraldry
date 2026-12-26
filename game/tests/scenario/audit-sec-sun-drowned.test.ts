@@ -38,7 +38,7 @@ const mid = (t: Scene): number => (t.s.map.h >> 1) * t.s.map.w + (t.s.map.w >> 1
 const shift = (t: Scene, key: string, q: number): Scene => t.set((s) => { const o = s.objs.find((x) => x.key === key)!, d = q - o.sq; o.sq = q; if (o.cells) o.cells = o.cells.map((c) => c + d); });
 
 describe('1-5', () => {
-  it(`sec.sun-drowned.sudden-sand-geyser-eruption (11690): 2" away is within 2", 2 1/2" is not; a Monster fails without a roll; the ground is Difficult only after the eruption`, () => {
+  it(`sec.sun-drowned.sudden-sand-geyser-eruption (11690): 2" away is within 2", 2 1/2" is not; a Monster passes without a roll (529); the ground is Difficult only after the eruption`, () => {
     const t = flat(go(GEYSER, { mode: 'pvpve' }));
     round(t, 2);
     const v = mid(t), w = t.s.map.w;
@@ -46,10 +46,11 @@ describe('1-5', () => {
     exactly(t, 'A1', v + 2); exactly(t, 'A2', v + 2 + w); exactly(t, 'B1', 0); exactly(t, 'B2', 1);
     const m = goblin(t, v - 2 * w);
     expect(grid(t.s).tags[v + 1] & TAG.difficult).toBe(0);
-    t.dice([20, 1], [3, 3], [3, 2]).fire('monsterPhaseStart').free();
+    // 529 and R-333: a Monster succeeds on the Check of the vent, and stays.
+    t.dice([20, 1], [3, 3]).fire('monsterPhaseStart').free();
     expect([t.u('A1').sq, conds(t, 'A1').includes('blinded')]).toEqual([v + 5, true]);
     expect([t.u('A2').sq, conds(t, 'A2').includes('blinded')]).toEqual([v + 2 + w, false]);
-    expect([t.s.units[m].sq, conds(t, m).includes('blinded')]).toEqual([v - 4 * w, true]);
+    expect([t.s.units[m].sq, conds(t, m).includes('blinded')]).toEqual([v - 2 * w, false]);
     expect([!!(grid(t.s).tags[v + 2] & TAG.difficult), !!(grid(t.s).tags[v + 3] & TAG.difficult)]).toEqual([true, false]);
   });
   it(`sec.sun-drowned.sudden-sand-geyser-eruption (11688): the rival is shown the vent once it has erupted`, () => {
@@ -99,9 +100,9 @@ describe('1-5', () => {
       const m = goblin(t, q + 1);
       if (safe) t.set((s) => { s.objs.find((o) => o.key === 'plate')!.x!.safe = 1; });
       exactly(t, 'A1', q + 2);
-      if (!safe) t.dice([10, 6]);
       t.ops('A1', [{ op: 'push', to: '$x', d: 1 }], { x: m }).free();
-      expect([t.s.units[m].sq, t.s.units[m].hp < 40]).toEqual([q, !safe]);
+      // 529 and R-333: a Monster succeeds on the Check of the plate, and suffers nothing, but the blade has swung.
+      expect([t.s.units[m].sq, t.s.units[m].hp, t.obj('plate').x!.sprung ?? 0]).toEqual([q, 40, safe ? 0 : 1]);
     }
   });
   it(`sec.sun-drowned.ancient-tomb-entrance-hazard (11707): the rival is shown the plate until it is neutralized`, () => {
@@ -174,14 +175,15 @@ describe('6-10', () => {
     const r = t.ev.slice(n).filter((e) => e.t === 'damage.roll') as unknown as { adv: unknown[] }[];
     expect([r[0].adv.length > 0, r[1].adv.length > 0]).toEqual([false, true]);
   });
-  it(`sec.sun-drowned.collapsing-dune-hazard (11738): everybody on the dune makes the Check, a Monster fails it; whoever brought it down has defeated the Monster, and not whoever stands first in the list`, () => {
+  it(`sec.sun-drowned.collapsing-dune-hazard (11738): everybody on the dune makes the Check, and a Monster passes it (529), so nobody has defeated it`, () => {
     const t = go(DUNE, { mode: 'pvpve' }), cs = t.obj('dune').cells!;
     bare(t, 'A1', 'B1');
     exactly(t, 'A1', cs[0]); exactly(t, 'B1', cs[1]); exactly(t, 'A2', 0); exactly(t, 'B2', 1);
     const m = goblin(t, cs[2], 1), worth = t.s.units[m].mon!.cv;
     t.set((s) => { s.units[t.id('A1')].hp = 20; s.units[t.id('B1')].hp = 20; });
     t.start('B1').end();
-    expect([t.s.scen.sdFallen, t.s.units[m].hp, cv(t, 0), cv(t, 1)]).toEqual([1, 0, 0, worth]);
+    // 529 and R-333: the dune is a terrain feature of the Secondary Objective.
+    expect([t.s.scen.sdFallen, t.s.units[m].hp, cv(t, 0), cv(t, 1), worth > 0]).toEqual([1, 1, 0, 0, true]);
     expect(!!(grid(t.s).tags[cs[0]] & TAG.difficult)).toBe(true);
   });
   it(`sec.sun-drowned.nomads-hidden-water-stash (11743): the Waterskins stay with the one who found them, a blank Cairn's Monster is worth no CV, and the third Cairn can still be dismantled`, () => {
@@ -274,7 +276,7 @@ describe('11-20', () => {
     }
     throw new Error('never a 1');
   });
-  it(`sec.sun-drowned.glyph-of-the-burning-sun (11783): a diagonal neighbour is 1 1/2" away and sets nothing off; a Monster sets it off, and the burst takes in those 3" away and nobody at 4"`, () => {
+  it(`sec.sun-drowned.glyph-of-the-burning-sun (11783): a diagonal neighbour is 1 1/2" away and sets nothing off; a Monster sets it off and passes (529), and the burst takes in those 3" away and nobody at 4"`, () => {
     const t = flat(go(GLYPH, { mode: 'pvpve' })), q = mid(t), w = t.s.map.w;
     bare(t, 'A1', 'A2', 'B1', 'B2');
     shift(t, 'glyph', q);
@@ -284,7 +286,8 @@ describe('11-20', () => {
     push(7);
     expect([t.s.units[m].sq, t.obj('glyph').x!.spent ?? 0]).toEqual([q + 1 + w, 0]);
     push(1);
-    expect([t.s.units[m].sq, t.obj('glyph').x!.spent, conds(t, m).includes('weakened'), conds(t, 'A2').includes('weakened')]).toEqual([q + 1, 1, true, false]);
+    // 529 and R-333: a Monster succeeds on the Check of the glyph.
+    expect([t.s.units[m].sq, t.obj('glyph').x!.spent, conds(t, m).includes('weakened'), conds(t, 'A2').includes('weakened')]).toEqual([q + 1, 1, false, false]);
     expect(goals(t, GLYPH)).toHaveLength(0);
   });
   it(`sec.sun-drowned.glyph-of-the-burning-sun (11781): the rival is shown the glyph`, () => { expect(goals(go(GLYPH), GLYPH)).toHaveLength(1); });
@@ -432,10 +435,11 @@ describe('the second audit', () => {
       const ys = cs.filter((q) => t.gap(q, far) < gap); if (ys.length) throw new Error('the edge is not straight');
       bare(t, 'A1', 'A2'); exactly(t, 'A1', cs[0]); exactly(t, 'A2', far);
       const m = goblin(t, cs[2], 1), hp = [t.u('A1').hp, t.u('A2').hp];
-      if (fell) t.dice([20, 19], [4, 2]);
+      if (fell) t.dice([20, 19]);
       t.ops('', [{ op: 'area', at: '$q', shape: { rect: [1, 1] }, tags: ['explosion'] } as never, { op: 'damage', to: 'area', roll: '0', type: 'fire' }], { q: placeAt(far) });
       expect([gap, t.s.scen.sdFallen]).toEqual([gap, fell]);
-      if (fell) expect([t.s.units[m].hp, conds(t, 'A1'), t.u('A1').sq, t.u('A1').hp, conds(t, 'A2'), t.u('A2').sq]).toEqual([0, [], cs[0], hp[0], [], far]);
+      // 529 and R-333: the Monster succeeds without a die.
+      if (fell) expect([t.s.units[m].hp, conds(t, 'A1'), t.u('A1').sq, t.u('A1').hp, conds(t, 'A2'), t.u('A2').sq]).toEqual([1, [], cs[0], hp[0], [], far]);
       else expect([t.u('A1').hp, t.u('A2').hp]).toEqual(hp);
     }
   });

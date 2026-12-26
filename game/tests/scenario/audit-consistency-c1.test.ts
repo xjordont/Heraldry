@@ -154,8 +154,8 @@ describe('Forced movement (1359, R-327)', () => {
       if (who !== 'A1') { t.ops('', [{ op: 'arrive', key: 'x', units: [{ m: 'mon.bogling' }], at: 'obj:pack', within: 9 }]); t.free(); id = t.s.units.at(-1)!.id; if (t.s.units[id].at !== 'in') t.set((s) => { s.units[id].at = 'in'; }); }
       sit(t, id, at).dice([20, 20], [20, 20]);
       shove(t, id, 9, 4);
-      // A Monster without a listed bonus fails (its Check has no die), so that the first Check holds them and is the last.
-      expect([who, t.s.units[id].sq - at, checks(t), t.left, t.s.units[id].x!.maze, t.s.units[id].cond.some((c) => c.c === 'immobilized')]).toEqual(who === 'A1' ? [who, 3 * w + 3, 2, 0, 1, false] : [who, 3 * w + 3, 1, 2, 1, true]);
+      // 529 and R-333: the Maze is ground that the Secondary Objective places, so a Monster succeeds on both Checks, without a die, and is not held.
+      expect([who, t.s.units[id].sq - at, checks(t), t.left, t.s.units[id].x!.maze, t.s.units[id].cond.some((c) => c.c === 'immobilized')]).toEqual(who === 'A1' ? [who, 3 * w + 3, 2, 0, 1, false] : [who, 3 * w + 3, 0, 2, 1, false]);
     }
   });
   it(`c1 ${FLOOD} (11544, 11545): walked in and pushed on, out of the far end, they have navigated the tunnel; pushed back out of the near one they have not, nor when a failure went before`, () => {
@@ -304,8 +304,9 @@ describe('The rows that waited for another auditor', () => {
     t.set((s) => { s.units[k].hp = s.units[k].hpMax = 40; }).free();
     shove(t, k, 2, 3);
     const c = t.evs('check') as unknown as { u: number; ok: boolean }[];
-    expect(c.map((x) => x.u).sort()).toEqual([t.id('A1'), k].sort());
-    for (const id of [t.id('A1'), k]) { const e = c.find((x) => x.u === id)!, hurt = t.u(id).hpMax - t.u(id).hp, held = t.u(id).cond.some((x) => x.c === 'immobilized'); expect([id, held, hurt >= 2 || (!held && hurt === 0)]).toEqual([id, !e.ok, true]); expect(hurt > 0).toBe(!e.ok); }
+    // 529 and R-333: a Monster succeeds on the Check of a marker, without a die, and a success is nothing.
+    expect(c.map((x) => x.u)).toEqual([t.id('A1')]); expect([t.u(k).hp, t.u(k).cond.some((x) => x.c === 'immobilized')]).toEqual([40, false]);
+    for (const id of [t.id('A1')]) { const e = c.find((x) => x.u === id)!, hurt = t.u(id).hpMax - t.u(id).hp, held = t.u(id).cond.some((x) => x.c === 'immobilized'); expect([id, held, hurt >= 2 || (!held && hurt === 0)]).toEqual([id, !e.ok, true]); expect(hurt > 0).toBe(!e.ok); }
     expect([t.u('A2').hp, !!t.s.objs.find((o) => o.key === 'glyph' && !o.gone)]).toEqual([60, false]);
     const n = checks(t); sit(t, 'A2', q - w); shove(t, t.id('A2'), 2, 5);
     expect(checks(t)).toBe(n);

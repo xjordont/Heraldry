@@ -530,6 +530,10 @@ const FNS: ScenarioFile['fns'] = {
   umShards: (c: ECtx, a: Uid) => Number((scen(c.s).shards as Record<number, number> | undefined)?.[a] ?? 0),
   /** Do the squares of this combatant lie on those of the named area? */
   umOn: (c: ECtx, a: Uid, k: string) => (a >= 0 && eq(c, a).at === 'in' && onCells(c.s, eq(c, a), zoneCells(c.s, k)) ? 1 : 0),
+  umCells: (c: ECtx, k: string) => zoneCells(c.s, k),
+  umWireAt: (c: ECtx) => { const o = objOf(c.s, 'wire'); return o ? objCells(o) : []; },
+  /** Does somebody else stand on the platform already? */
+  umLoaded: (c: ECtx) => { const s = c.s, l = zoneCells(s, 'platform'); return living(s).some((u) => u.id !== c.self && onCells(s, u, l) && !(u.z > G2(s).elev[u.sq])) ? 1 : 0; },
   umSquare: (c: ECtx, q: number, k: string) => (zoneCells(c.s, k).includes(sqOf(q)) ? 1 : 0),
   umWall: (c: ECtx, q: number) => (passage(c.s, sqOf(q)) ? 1 : 0),
   /** 11454, 11484: has a Kobold something to carry, and has it found something to go for? */
@@ -548,7 +552,7 @@ const FNS: ScenarioFile['fns'] = {
   umGuardiansDown: (c: ECtx, a: Uid) => { const g = c.s.groups[eq(c, a).group - 1]; return g && g.units.every((i) => i === a || c.s.units[i].at !== 'in' || c.s.units[i].hp <= 0) ? 1 : 0; },
   umBlowSide: (c: ECtx) => blowSide(c.s, c.by),
   /** 11531: they have come beside the Lodestone, and were not beside it before. */
-  umComes: (c: ECtx) => { const o = objOf(c.s, 'lodestone'), u = eq(c, c.self), t = (c.e?.trail ?? []) as Sq[]; return o && !(t.length > 1 && foot(c.s, u, t[0]).some((q) => distHalf(c.s.map.w, q, 1, o.sq, 1) <= 3)) ? 1 : 0; },
+  umComes: (c: ECtx) => { const o = objOf(c.s, 'lodestone'), u = eq(c, c.self), t = (c.e?.ask ? [u.sq, u.sq] : c.e?.trail ?? []) as Sq[]; return o && !(t.length > 1 && t[0] >= 0 && foot(c.s, u, t[0]).some((q) => distHalf(c.s.map.w, q, 1, o.sq, 1) <= 3)) ? 1 : 0; },
   umWaits: (c: ECtx) => Number(eq(c, c.self).x?.lodeWait ?? 0),
   /** 11530: an Aura does not pass Blocking Terrain (2.7.3). */
   umField: (c: ECtx, a: Uid) => { const o = objOf(c.s, 'lodestone'); return o && cells(c.s, eq(c, a)).some((q) => areaReaches(G2(c.s), o.sq, q)) ? 1 : 0; },
@@ -676,6 +680,8 @@ const specs: Record<string, RuleSpec> = {
   },
   [LOG]: {
     name: 'Swinging Log',
+    // R-331: the wire is a hazard until the log has swung.
+    mods: [{ q: 'barred', type: 'hazard', if: "!scen('wireDone')", cells: "fn('umWireAt')" }],
     on: [
       // Run by `logCross` and `logFail` alone.
       { at: 'battleStart', if: '0', do: [{ op: 'check', who: '$line', ab: 'DEX', against: 'prone', as: 'ok' }, { op: 'damage', to: '$okFailed', roll: '2d6', type: 'blunt', sep: false }, { op: 'cond', to: '$okFailed', c: 'prone' }] },
@@ -704,7 +710,7 @@ const specs: Record<string, RuleSpec> = {
   [SULPHUR]: {
     name: 'Sulphur Pool and Geyser',
     on: [
-      zoneAt('pool', 'Sulphur Pool', [{ at: 'actEnd', who: 'any', do: [{ op: 'damage', to: 'self', roll: '1', type: 'acid' }] }]),
+      zoneAt('pool', 'Sulphur Pool', [{ at: 'actEnd', who: 'any', if: "treads(self, 'actEnd')", do: [{ op: 'damage', to: 'self', roll: '1', type: 'acid' }] }]),
       { at: 'monsterPhaseStart', if: "!scen('vented')", do: [{ op: 'table', die: 6, rows: [[1, 2, [custom('geyser'),
         { op: 'area', at: '$vent', shape: { line: [3, 1] }, dir: 'random', tags: [] },
         { op: 'check', who: 'area', ab: 'DEX', against: 'move', as: 'ok' }, { op: 'damage', to: '$okFailed', roll: '1d8', type: 'fire', sep: false }, { op: 'push', to: '$okFailed', d: 1, from: '$vent' }]], [3, 6, []]] }] },
@@ -737,10 +743,14 @@ const specs: Record<string, RuleSpec> = {
   [FX('shadow-long')]: { name: 'Lingering Shadow', on: [{ at: 'castDone', once: 'next', do: [custom('linger')] }] }, // It ends with that Power. A Sorcery works although its Check fails, and then castDone comes all the same.
   [GUANO]: {
     name: 'Unstable Guano Platform',
+    // 11521: it falls under the second combatant.
+    mods: [{ q: 'barred', type: 'hazard', if: "!scen('platformDown') && fn('umLoaded')", cells: "fn('umCells', 'platform')" }],
     on: [
       // Run by `platform` for each who stood on it.
       { at: 'battleStart', if: '0', do: [{ op: 'cond', to: 'self', c: 'prone' }] },
-      { at: 'moveStep', who: 'any', if: "fn('umOn', self, 'platform')", do: [custom('platform')] },
+      { at: 'moveStep', who: 'any', if: "e('kind') != 'fly' && fn('umOn', self, 'platform')", do: [custom('platform')] },
+      // R-327: a flight stands on it where it lands.
+      { at: 'moveEnd', who: 'any', if: "e('kind') == 'fly' && fn('umOn', self, 'platform')", do: [custom('platform')] },
       { at: 'forcedEnd', who: 'any', if: "fn('umOn', self, 'platform')", do: [custom('platform')] },
       { at: 'teleported', who: 'any', if: "fn('umOn', self, 'platform')", do: [custom('platform')] },
       { at: 'placed', who: 'any', if: "fn('umOn', self, 'platform')", do: [custom('platform')] },
@@ -765,7 +775,7 @@ const specs: Record<string, RuleSpec> = {
     name: 'Lodestone',
     on: [
       { at: 'roundStart', who: 'any', within: 4, if: "!scen('lodeCore') && !self.thing && fn('umField', self)", do: [{ op: 'pull', to: 'self', d: 1, from: 'obj' }, { op: 'if', if: "nearObj(self, 'lodestone', 1.5)", then: [custom('hold')] }] },
-      { at: 'moveStep', who: 'any', within: 1.5, if: "!scen('lodeCore') && fn('umComes')", do: [custom('hold')] },
+      { at: 'moveStep', who: 'any', within: 1.5, if: "!scen('lodeCore') && fn('umComes')", do: [{ ...custom('hold'), harm: true } as Op] },
       { at: 'forcedEnd', who: 'any', within: 1.5, if: "!scen('lodeCore') && fn('umComes')", do: [custom('hold')] },
       { at: 'teleported', who: 'any', within: 1.5, if: "!scen('lodeCore') && fn('umComes')", do: [custom('hold')] },
       // Another Source held them when they came: once that is over, the field takes hold.
@@ -803,6 +813,7 @@ const specs: Record<string, RuleSpec> = {
   [FX('disturbed')]: { name: 'Disturbed', mods: [{ q: 'priority', v: 9, if: "same(tgt, v('t'))" }] },
   [FLOOD]: {
     name: 'Flooded Section',
+    mods: [{ q: 'barred', type: 'hazard', if: 'self.hero', cells: "fn('umCells', 'flood')" }],
     on: [
       // Run by `tunIn` and `tunOut`.
       { at: 'battleStart', if: '0', do: [{ op: 'check', who: 'self', ab: 'STR', against: 'move', fail: [custom('tunFail'), { op: 'table', die: 4, rows: [1, 2, 3, 4].map((n) => [n, n, [{ op: 'pull', to: 'self', d: n, from: '$haz' }]]) as never }] }] },
@@ -827,7 +838,7 @@ const specs: Record<string, RuleSpec> = {
         // "Marks it": everybody sees where.
         { op: 'zone', at: 'map', where: "fn('umSquare', $sq, 'fall')", name: 'Marked ceiling', until: 'nextRoundEnd' }] },
       { at: 'battleStart', if: '0', do: [{ op: 'check', who: '$under', ab: 'DEX', as: 'ok' }, { op: 'damage', to: '$okFailed', roll: '1d10', type: 'blunt', sep: false }] },
-      { at: 'roundEnd', if: 'round == 2', once: 'adventure', do: [custom('rumbleStart'), { op: 'each', of: 'heroes()', do: [{ op: 'check', who: 'tgt', ab: 'SPI' }] }, custom('rumblePick')] },
+      { at: 'roundEnd', if: 'round == 2', once: 'adventure', do: [custom('rumbleStart'), { op: 'each', of: 'heroes()', do: [{ op: 'check', who: 'tgt', ab: 'SPI', terrain: false }] }, custom('rumblePick')] },
       { at: 'checkPassed', who: 'any', if: "self.hero && fn('umRumbling')", do: [custom('rumbleNote')] },
       { at: 'monsterPhaseStart', if: 'round == 3', do: [custom('rumbleFall')] },
     ],

@@ -289,7 +289,7 @@ export default {
         // 12885.
         { op: 'arrive', key: 'presence', units: [{ m: PRES }], at: '$beside', awake: true, hostile: 'all', cv: true, total: 1 },
         // "Each Hero on the battlefield", whoever is Knocked Out included.
-        { op: 'check', who: 'heroes()', ab: 'SPI', fail: [{ op: 'cond', to: 'tgt', c: 'frightened', until: 'roundEnd' }] },
+        { op: 'check', who: 'heroes()', ab: 'SPI', terrain: false, fail: [{ op: 'cond', to: 'tgt', c: 'frightened', until: 'roundEnd' }] },
       ] },
     ] }] },
     [POINTS]: { name: 'The Binding Points' },

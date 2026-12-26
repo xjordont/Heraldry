@@ -494,6 +494,8 @@ export function treads(c: ECtx, a: Uid, at: string): boolean {
   // Would it be a hazard to them (R-331)?
   if (c.e?.ask) return !!u;
   if (u && at === 'enters' && kind === 'forced' && c.z !== undefined) return ((c.e!.trod ?? []) as Sq[]).some((sq) => inZone(s, { ...u, sq }, s.zones[c.z!]));
+  // Near an object the trigger has counted only the squares where the feet were on the ground.
+  if (u && at === 'enters' && kind === 'forced' && c.names?.obj !== undefined) return true;
   if (!u || u.z > surface(s, u)) return false;
   if (at === 'enters') return kind !== 'fly' && kind !== 'fall';
   if (at === 'fell') { const off = c.e?.off as Sq | undefined; return !(off !== undefined && off >= 0 && c.z !== undefined && inZone(s, { ...u, sq: off }, s.zones[c.z])); }

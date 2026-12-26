@@ -325,6 +325,7 @@ export default {
     g6fury: (c: ECtx) => (c.s.scen.g6fury ? 1 : 0),
     g6forfeit: (c: ECtx, u: Uid) => (isForfeit(c.s, c.s.units[u].side) ? 1 : 0),
     g6done: (c: ECtx) => (c.s.scen.g6done ? 1 : 0),
+    g6land: (c: ECtx) => around(c.s, radius(c.s)),
     g6inGrove: (c: ECtx, u: Uid) => (u >= 0 && inGrove(c.s, c.s.units[u]) ? 1 : 0),
     g6subject: (c: ECtx, u: Uid) => (groveSubject(c.s, c.s.units[u]) ? 1 : 0),
     g5inCamp: (c: ECtx, u: Uid) => (u >= 0 && c.s.units[u].at === 'in' && campCells(c.s).some((q) => distHalf(c.s.map.w, q, 1, c.s.units[u].sq, c.s.units[u].sz) <= 8) ? 1 : 0),
@@ -490,7 +491,9 @@ export default {
     [`${FX}.rite`]: {
       name: 'The Old Growth',
       // 12410: Difficult Terrain only for each Hero whom it concerns, in whosever activation they move.
-      mods: [{ q: 'ignoreTerrain', v: 'web', if: "!fn('g6slows', self)" }],
+      mods: [{ q: 'ignoreTerrain', v: 'web', if: "!fn('g6slows', self)" },
+        // R-331: it tests whoever enters.
+        { q: 'barred', type: 'hazard', if: "fn('g6subject', self) && !self.x('grove')", cells: "fn('g6land')" }],
       on: [
         // 12410: Difficult Terrain for a Hero who is no Druid and no Ranger, unless they pass a SPI Check as they enter.
         { at: 'actStart', who: 'any', do: [{ op: 'custom', fn: 'g6ground' }] },
@@ -500,6 +503,8 @@ export default {
           { at, who: 'any' as const, if: "fn('g6subject', self) && fn('g6inGrove', self) && !self.x('grove') && !self.flying", do: [{ op: 'check' as const, who: 'self', ab: 'SPI' as const, pass: [{ op: 'custom' as const, fn: 'g6entry', a: { v: 1 } }], fail: [{ op: 'custom' as const, fn: 'g6entry', a: { v: 2 } }] }] },
         ]),
         { at: 'moveEnd', who: 'any', if: "fn('g6subject', self)", do: [{ op: 'custom', fn: 'g6on' }] },
+        // R-327: a flight enters it where it lands.
+        { at: 'moveEnd', who: 'any', if: "e('kind') == 'fly' && fn('g6subject', self) && fn('g6inGrove', self) && !self.x('grove') && treads(self, 'moveEnd')", do: [{ op: 'check', who: 'self', ab: 'SPI', pass: [{ op: 'custom', fn: 'g6entry', a: { v: 1 } }], fail: [{ op: 'custom', fn: 'g6entry', a: { v: 2 } }] }] },
         // 12441: "Becomes Awake if combat occurs within the Sacred Grove."
         ...(['attackDeclared', 'castDeclared'] as const).map((at) => ({ at, who: 'any' as const, if: `${at === 'castDeclared' ? 'atk.harmful && ' : ''}(fn('g6inGrove', self) || fn('g6inGrove', tgt))`, do: [{ op: 'wake' as const, who: 'group:grove' }] })),
         { at: 'damaged', who: 'any', if: "by >= 0 && by != self && (fn('g6inGrove', self) || fn('g6inGrove', by))", do: [{ op: 'wake', who: 'group:grove' }] },

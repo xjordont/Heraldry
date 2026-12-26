@@ -68,7 +68,7 @@ describe('The Crystal Harvest', () => {
     stand(t, 'A1', x + far[0], y + far[1]); fresh(t, 'A1').start('A1');
     expect(t.no(b)).toBeTruthy();
   });
-  it('scn.undermarches-1.unstable-formations (12984): a Monster fails its DEX Check without a die, an ally at 0 HP is hit too, cornerwise is not within 1", and Reactions work again afterwards', () => {
+  it('scn.undermarches-1.unstable-formations (12984): a Monster passes its DEX Check without a die (529), an ally at 0 HP is hit too, cornerwise is not within 1", and Reactions work again afterwards', () => {
     const t = scene(H, { size: 4 }).clear(), [x, y] = xy(t, t.obj('n0').sq);
     bald(t, 'A1', 'A2', 'A3', 'A4');
     // A1 on the Node; A2 (Knocked Out) and the Lurker beside them; A3 cornerwise. The hollow is wide enough for all.
@@ -81,10 +81,10 @@ describe('The Crystal Harvest', () => {
     t.fell('A2'); const w = t.u('A2').wounds;
     t.set((s) => { s.units[t.id('A1')].hp = 10; s.units[t.id('A3')].hp = 10; s.units[t.id('lurker')].hp = 20; s.units[t.id('lurker')].av = 0; });
     fresh(t, 'A1').start('A1');
-    // INT 19, the cave-in, A1 passes DEX, A2 fails; then one 1d8 for A2 and the Lurker (R-267).
+    // INT 19, the cave-in, A1 passes DEX, A2 fails; then one 1d8 for A2 (R-267). The Lurker succeeds: the Crystal Node that the scenario places brings the ceiling down (529, R-333).
     t.dice([20, 19], [6, 1], [20, 18, 'DEX'], [20, 1, 'DEX'], [8, 5]);
     t.act(t.way('n0', 'harvest'));
-    expect([t.left, t.u('A1').hp, t.u('A3').hp, t.u('lurker').hp, t.u('A2').wounds]).toEqual([0, 10, 10, 15, w + 1]);
+    expect([t.left, t.u('A1').hp, t.u('A3').hp, t.u('lurker').hp, t.u('A2').wounds]).toEqual([0, 10, 10, 20, w + 1]);
     expect(flag(t.s, 'noReact', t.id('A3'), {})).toBe(false);
   });
   it('scn.undermarches-1.unstable-formations (12984): a harvester whom the cave-in fells drops the Cluster where they are', () => {

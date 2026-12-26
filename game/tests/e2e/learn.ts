@@ -87,7 +87,7 @@ for (const [width, height] of opt('size') ? [opt('size')!.split('x').map(Number)
           if (to === null && under) { to = sq; spot = a; }
           await p.locator('.dock .btn', { hasText: 'Back' }).click(); await p.waitForTimeout(350);
         }
-        const a = to === null ? null : await rest(to); if (a && (await free(a))) { await press(a.x, a.y); await shot('way'); await press(a.x, a.y); await p.waitForTimeout(500); const is = await p.evaluate((u) => { const x = __hs.state().units[u]; return { sq: x.sq, lost: x.hp }; }, w.u); check(is.sq === to, 'two taps in one place go to that place', { to, is, spot, a }); if (l) done.add(l); } else if (l) await p.locator('.coach .btn.main').click();
+        const a = to === null ? null : await rest(to); if (a && (await free(a))) { await press(a.x, a.y); await shot('way'); await press(a.x, a.y); await p.waitForTimeout(500); const is = await p.evaluate((u) => { const x = __hs.state().units[u]; return { sq: x.sq, lost: x.hp }; }, w.u); check(is.sq === to, 'two taps in one place go to that place', { to, is, spot, a }); if (is.sq !== to) { await p.evaluate(() => __hs.auto(1)); continue; } if (l) done.add(l); } else if (l) await p.locator('.coach .btn.main').click();
         continue;
       }
       if (l === 'attack') {
@@ -162,7 +162,7 @@ for (const [width, height] of opt('size') ? [opt('size')!.split('x').map(Number)
       await spell.click(); await p.waitForTimeout(300); await shot('salvo-0');
       const line = (): Promise<string> => p.locator('.so-far').innerText(), foes = p.locator('.choosing .target:not(.no)'), many = await foes.count(), go = p.locator('.dock .btn.main');
       const name = async (k: number): Promise<void> => { if (many) await foes.nth(k % many).click(); else if (k < 2) await go.click(); await p.waitForTimeout(150); };
-      const l0 = await line(); await name(0); const l1 = await line(); await shot('salvo-1'); await name(1); const l2 = await line(); await shot('salvo-2'); await name(0); if (many) await p.waitForTimeout(100); const l3 = await line(); await shot('salvo-3');
+      const l0 = await line(); await name(0); const l1 = await line(); await shot('salvo-1'); await name(1); const l2 = await line(); await shot('salvo-2'); check(await p.locator('.so-far').evaluate((e) => e.getBoundingClientRect().left >= 0 && [...document.querySelectorAll('.give')].every((d) => d.scrollLeft === 0)), 'the words are not drawn aside by the row of targets'); await name(0); if (many) await p.waitForTimeout(100); const l3 = await line(); await shot('salvo-3');
       check(/1 of 3/.test(l0) && new Set([l0, l1, l2, l3]).size === 4 && /^3 of 3: /.test(l3), 'each tap of three says how many are named, and whom', [l0, l1, l2, l3]);
       await p.locator('.dock .btn', { hasText: 'Back' }).click(); check(/^2 of 3: /.test(await line()), 'Back takes one of them away', await line()); await name(0);
       await go.click(); let title = '';

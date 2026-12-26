@@ -445,7 +445,7 @@ const specs: Record<string, RuleSpec> = {
     ],
   },
   // 11564, 11582, 11665: whom the square of each marker harms. A rune waits for a Hero alone.
-  [FX('under-ice')]: { name: 'Precarious Icicle Formation', mods: [{ q: 'barred', type: 'hazard', if: "!scen('iceFell')" }] },
+  [FX('under-ice')]: { name: 'Precarious Icicle Formation', mods: [{ q: 'barred', type: 'hazard', if: "!scen('iceFell')", air: true }] },
   [FX('on-rune')]: { name: 'Frost Rune', mods: [{ q: 'barred', type: 'hazard', if: 'self.hero' }] },
   [FX('on-glyph')]: { name: 'Glyph of Absolute Zero', mods: [{ q: 'barred', type: 'hazard' }] },
   [FX('chill-coming')]: {

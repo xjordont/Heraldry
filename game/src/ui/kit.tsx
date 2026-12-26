@@ -174,7 +174,7 @@ export function Pips({ n, of, held = 0, label = 'AP' }: { n: number; of: number;
   const top = Math.max(of, n);
   return (
     <span class="pips" role="img" aria-label={`${n} of ${of} ${label}${held ? `, ${held} held` : ''}`}>
-      {Array.from({ length: top }, (_, i) => <svg key={i} viewBox="-0.5 -0.5 7 7" class={i < n - held ? 'full' : i < n ? 'held' : 'spent'}><path d="M3 0L6 3L3 6L0 3Z" />{i >= n - held && i < n && <path class="half" d="M3 0L3 6L0 3Z" />}</svg>)}
+      {Array.from({ length: top }, (_, i) => <svg key={i} aria-hidden="true" viewBox="-0.5 -0.5 7 7" class={i < n - held ? 'full' : i < n ? 'held' : 'spent'}><path d="M3 0L6 3L3 6L0 3Z" />{i >= n - held && i < n && <path class="half" d="M3 0L3 6L0 3Z" />}</svg>)}
     </span>
   );
 }

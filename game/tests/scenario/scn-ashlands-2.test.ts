@@ -356,16 +356,16 @@ describe('scn.ashlands-4: the rules', () => {
       expect(t.u('A1').cond.some((c) => c.c === 'blinded')).toBe(hurt);
     }
   });
-  it('scn.ashlands-4.dust-hazards (12731): a square diagonally off the marker is farther than 1", and a Monster springs it too and fails without rolling', () => {
+  it('scn.ashlands-4.dust-hazards (12731): a square diagonally off the marker is farther than 1", and a Monster springs it too and passes without rolling (529)', () => {
     const t = scene(A4, { size: 2 }).clear() as Scene, m = t.obj('dh2').sq, w = t.s.map.w;
     const z = t.s.zones.filter((x) => x.name === 'Dust Hazard'), all = z.flatMap((x) => x.cells ?? []);
     for (const q of [m, m + 1, m - 1, m + w, m - w]) if (t.s.map.type[q] !== 3) expect(all).toContain(q);
     expect(all).not.toContain(m + w + 1);
-    const hp = t.u('warden').hp, av = t.u('warden').av;
-    t.dice([4, 4]).ops('', [{ op: 'teleport', who: '$x', d: 40, to: '$p' as never }], { x: t.id('warden'), p: placeAt(m) });
-    expect(t.left).toBe(0);
-    expect(t.u('warden').hp).toBe(hp - (4 - av));
-    expect(t.u('warden').cond.some((c) => c.c === 'blinded')).toBe(true);
+    const hp = t.u('warden').hp;
+    // 529 and R-333: a Monster succeeds on the Check of a hazard marker, and the hazard is spent.
+    t.ops('', [{ op: 'teleport', who: '$x', d: 40, to: '$p' as never }], { x: t.id('warden'), p: placeAt(m) });
+    expect(t.u('warden').hp).toBe(hp);
+    expect(t.u('warden').cond.some((c) => c.c === 'blinded')).toBe(false);
     expect(t.obj('dh2').gone).toBe(true);
   });
   it('scn.ashlands-4.hidden-information (12733): a face is seen only by the party that was shown it', () => {

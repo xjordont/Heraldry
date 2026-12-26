@@ -182,6 +182,8 @@ export default {
     },
   },
   fns: {
+    /** The squares of the sections that have not collapsed. */
+    floors: (c: ECtx) => [1, 2, 3].filter((i) => !((c.s.scen.collapsed ?? []) as number[]).includes(i)).flatMap((i) => feature(c.s, `u${i}`)),
     unstable: (c: ECtx, u: Uid) => (u >= 0 && on(c.s.units[u]) ? section(c.s, u) : 0),
     inDome: (c: ECtx, u: Uid) => (u >= 0 && near(c.s, u, feature(c.s, 'dome'), 0) ? 1 : 0),
     inCourt: (c: ECtx, u: Uid) => (inCourt(c.s, u) ? 1 : 0),
@@ -191,6 +193,8 @@ export default {
   specs: {
     [`${O}.unstable-floors`]: {
       name: 'Unstable Floors',
+      // R-331: a movement that ends there tests the floor, and that of a failed Jump would end there.
+      mods: [{ q: 'barred', type: 'hazard', if: "self.hero && tally('floor', 'unit round') == 0", cells: "fn('floors')" }],
       on: (['moveEnd', 'forcedEnd'] as const).map((at) => ({
         at, who: 'any' as const, if: "self.hero && fn('unstable', self) > 0 && tally('floor', 'unit round') == 0",
         do: [{ op: 'tally' as const, key: 'floor' }, { op: 'table' as const, die: 6, rows: [[1, 2, [

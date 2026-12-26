@@ -10,6 +10,7 @@ import { T_BLOCKING, T_COVER, T_IMPASSABLE, TAG, type Ask, type Sq, type State, 
 import { onward, Page, saves, session, store, trouble } from './app.tsx';
 import { armsOf } from './arms.ts';
 import { artFor } from './assets.ts';
+import { arrive, keepIn } from './focus.ts';
 import { EntryBody, faceOf, show, States, UnitSheet } from './card.tsx';
 import { mountBoard } from './board.ts';
 import { Coach, goOn, hush, lessonFor, quiet, resume, teaching, useCoach } from './coach.tsx';
@@ -35,6 +36,8 @@ const sheet = signal<'log' | 'track' | 'menu' | 'withdraw' | 'concede' | null>(n
 const cost = (c: ActionButton['cost'] | undefined): string => (c ? [`${c.ap} AP`, c.nrg ? `${c.nrg} NRG` : '', c.hp ? `${c.hp} HP` : ''].filter(Boolean).join(' · ') : '');
 const Cost = ({ c }: { c?: { ap?: number; nrg?: number; hp?: number; luck?: number } }) => { const t = c ? [c.ap !== undefined ? `${c.ap} AP` : '', c.nrg ? `${c.nrg} NRG` : '', c.luck ? `${c.luck} Luck` : '', c.hp ? `${c.hp} HP` : ''].filter(Boolean).join(' · ') : ''; return t ? <span class="cost">{t}</span> : null; };
 const PHASE: Record<string, string> = { setup: 'Setup', initiative: 'Initiative Phase', party: 'Party Phase', monster: 'Monster Phase', end: 'End of Round', over: 'The battle is over' };
+/** The same in one word, where there is no room for more. */
+const PHASE_SHORT: Record<string, string> = { ...PHASE, initiative: 'Initiative', party: 'Party', monster: 'Monster', end: 'End', over: 'Over' };
 const num = (n: number): string => (Math.round(n * 10) / 10).toFixed(1).replace(/\.0$/, '');
 
 /** One line in the longest words that have room for it. `l` stands from the longest to the shortest. */
@@ -58,7 +61,7 @@ function Combatant({ t, u }: { t: Table; u: Uid }) {
   // A strip of five or more slides on a phone: keep the one who acts, or may be chosen, in it.
   useEffect(() => { if (on && narrow.value) me.current?.scrollIntoView({ inline: 'nearest', block: 'nearest' }); }, [on]);
   return (
-    <button ref={me} type="button" class={cx('who', (x.acting || s.active === u) && 'acting', x.acted && 'acted', down && 'down', left && 'left-field', o && !o.no && 'legal', o && t.play.chosen.value.includes(o.id) && 'chosen')} onClick={() => { if (a && o) t.play.unit(u); else t.play.shown.value = u; }} aria-label={`${x.name}, ${x.hp} of ${max} HP${had.length ? `, carries the ${list(had as string[])}` : ''}${x.thp ? `, ${x.thp} Temporary HP` : ''}, ${mine && !left ? `${x.ap} of ${x.apMax} AP, ` : ''}${nrg && mine ? `${x.nrg} NRG, ` : ''}${mine ? `${x.luck} Luck, ` : ''}${conds.map((c) => condName(c.c)).join(', ')}${conds.length ? ', ' : ''}${state}`}>
+    <button ref={me} type="button" class={cx('who', (x.acting || s.active === u) && 'acting', x.acted && 'acted', down && 'down', left && 'left-field', o && !o.no && 'legal', o && t.play.chosen.value.includes(o.id) && 'chosen')} onClick={() => { if (a && o) t.play.unit(u); else t.play.shown.value = u; }} aria-label={`${x.name}, ${x.hp} of ${max} HP${had.length ? `, carries the ${list(had as string[])}` : ''}${x.thp ? `, ${x.thp} Temporary HP` : ''}, ${mine && !left ? `${x.ap} of ${x.apMax} AP, ` : ''}${nrg && mine ? `${x.nrg} NRG, ` : ''}${mine ? `${x.luck} Luck, ` : ''}${conds.map((c) => condName(c.c)).join(', ')}${conds.length ? ', ' : ''}${state}${o && t.play.chosen.value.includes(o.id) ? ', chosen' : o && !o.no ? ', legal target' : ''}`}>
       <Face of={faceOf(x)} name={x.name} side={x.side} />{x.acted && !on && !down && !left && <Tick />}
       <span class="who-name">{x.name}</span>
       <span class="who-hp"><b>{x.hp}</b><small>/{max}{x.thp > 0 && ` +${x.thp}`}</small></span>
@@ -148,16 +151,47 @@ function LogView({ t }: { t: Table }) {
   // Only the reader's own hand takes the log away from its end. Much that arrives at once, as after Skip, moves the end away by itself.
   const touched = (): void => { hand.current = performance.now(); };
   useLayoutEffect(down, [lines]);
+  // The button below takes its place from the lines: whichever of them has the focus stays above it.
+  useLayoutEffect(() => { const e = document.activeElement; if (behind && e && e !== ref.current && ref.current?.contains(e)) e.scrollIntoView({ block: 'nearest' }); }, [behind]);
   // In a sheet it has no height before the sheet has opened, and that comes after this.
   useEffect(() => { down(); const o = new ResizeObserver(down); o.observe(ref.current!); return () => o.disconnect(); }, []);
   return <div class="log-box"><div class="log" ref={ref} tabIndex={0} role="log" aria-label="Log" aria-live="off" onWheel={touched} onTouchMove={touched} onPointerDown={touched} onPointerMove={(e) => { if (e.buttons) touched(); }} onKeyDown={touched} onScroll={(e) => { const d = e.currentTarget, end = d.scrollHeight - d.scrollTop - d.clientHeight < 40; if (end) low.current = true; else if (performance.now() - hand.current < 900) low.current = false; else if (low.current) down(); late(!low.current); if (d.scrollLeft) d.scrollLeft = 0; }}>{lines.slice(-160).map((l) => <Entry key={l.id} l={l} s={s} />)}</div>{behind && <button type="button" class="log-end" onClick={() => { low.current = true; late(false); down(); }}>To the newest line</button>}</div>;
 }
-/** Says each finished line once, politely, and not faster than they can be read. */
+/** Says each finished line once, politely. Each is a paragraph of its own, so that a long Monster Phase is read line by line and nothing of it is left out. */
 function Speaker({ t }: { t: Table }) {
-  const [text, set] = useState(''), at = useRef(0);
+  const [said, set] = useState<Line[]>([]), at = useRef(0);
   const lines = t.lines.value, playing = t.stage.playing.value;
-  useEffect(() => { if (playing || !lines.length) return; const id = lines[lines.length - 1].id; if (id === at.current) return; const l = lines.filter((x) => x.id > at.current && x.k !== 'phase').slice(-6); at.current = id; set(l.map(plainLine).join(' ')); }, [lines, playing]);
-  return <p class="sr" aria-live="polite">{text}</p>;
+  useEffect(() => { if (playing || !lines.length) return; const id = lines[lines.length - 1].id; if (id === at.current) return; const l = lines.filter((x) => x.id > at.current && x.k !== 'phase'); at.current = id; if (l.length) set(l); }, [lines, playing]);
+  return <div class="sr" aria-live="polite">{said.map((l) => <p key={l.id}>{plainLine(l)}</p>)}</div>;
+}
+/** What the game waits for, in words: the question and its answers, or whose turn it is. */
+function asks(t: Table): string {
+  const a = t.play.ask.value, s = t.s.view.value, l = lessonFor(t);
+  if (l) return `Lesson: ${l.title}.`;
+  if (!a || t.stage.playing.value || s.over) return '';
+  if (a.point === 'act') { const u = s.units[a.u]; return `${u.name} has ${u.ap} AP. Choose an action.`; }
+  const q = heading(a, s), few = a.options.length < 7 && a.options.every((o) => o.sq === undefined && !o.no) ? ` Answers: ${a.options.map((o) => o.label).join('; ')}.` : '';
+  return `${q}${/[.?!]$/.test(q) ? '' : '.'}${few}`;
+}
+function Asker({ t }: { t: Table }) { const a = t.play.ask.value, x = asks(t); return <div class="sr" aria-live="polite">{x && <p key={`${a?.n}${x}`}>{x}</p>}</div>; }
+/** The next thing to name is a place on the map. */
+function wantsPlace(t: Table): boolean {
+  const p = t.play, a = p.ask.value;
+  if (!a || lessonFor(t)) return false;
+  if (a.point === 'act') return !!p.button.value && ((!!p.walk.value && p.to.value < 0) || p.need.value?.k === 'square' || (p.need.value?.k === 'area' && p.part.value.at === undefined));
+  return a.domain === 'path' || a.options.some((o) => o.sq !== undefined && o.label === squareName(t.s.view.value.map.w, o.sq));
+}
+/** Where the focus belongs: on the map while a square is asked for, on the portraits while they are the answer, and else where the answers and actions are, so that the next Tab reaches the first of them. */
+function seat(t: Table, root: HTMLElement): HTMLElement | null {
+  const a = t.play.ask.peek(), get = (q: string): HTMLElement | null => { const e = root.querySelector<HTMLElement>(q); return e && !e.closest('[inert]') && e.getClientRects().length ? e : null; };
+  if (a && !t.stage.playing.peek() && wantsPlace(t)) return get('.board');
+  return (a?.point === 'activate' && !t.stage.playing.peek() && !lessonFor(t) ? get('.party') : null) ?? get('.dock') ?? get('.bar') ?? get('.board');
+}
+function useSeat(t: Table, root: { current: HTMLDivElement | null }): void {
+  const a = t.play.ask.value, playing = t.stage.playing.value, lesson = lessonFor(t)?.id, map = !playing && wantsPlace(t);
+  useEffect(() => keepIn(() => root.current && seat(t, root.current)), [t]);
+  // A question that is answered in the dock is all that the game waits for, so it takes the focus. The next action does not: whoever walks over the map or reads the log stays there.
+  useEffect(() => { if (a || playing) arrive(!playing && !map && (!!lesson || (!!a && a.point !== 'act' && a.point !== 'activate'))); }, [a?.n, playing, lesson, map]);
 }
 
 /* ------------------------------------------------------------ the preview */
@@ -217,6 +251,8 @@ function Scroll({ cls, more: what = 'More below', children }: { cls?: string; /*
   const ref = useRef<HTMLDivElement>(null), [more, set] = useState(false), look = (): void => {
     const d = ref.current;
     if (!d) return;
+    // The row of targets reaches past the edge, and what is pressed there must not draw the words aside.
+    if (d.scrollLeft) d.scrollLeft = 0;
     // A hair too much is no reason to scroll, and yet it would cost the last frame its lower edge: the gap above gives way for it.
     d.style.marginTop = ''; const over = d.scrollHeight - d.clientHeight; if (over > 0 && over <= 6) d.style.marginTop = `${-over}px`;
     const left = d.scrollHeight - d.scrollTop - d.clientHeight > 6;
@@ -450,7 +486,7 @@ function ListPrompt({ t, a }: { t: Table; a: Ask }) {
       {chosen.length > 0 && <Btn onClick={() => p.back()}>Back</Btn>}{p.pick.value && <Btn kind="main" onClick={() => p.confirm()}>Activate</Btn>}
     </div>
   );
-  const answers = few.length > 0 && <div class={cx('options', quick && 'quick', (hands || payers) && 'hands', !!words?.once.length && 'named')}>{few.map((o, i) => { const g = hands ? gripName(s, holder, o.id, o.label) : null, says = a.point === 'luck' ? luckSays(t, a, o.id) ?? (payers && o.id !== 'no' ? pays(s, a, o.u) : null) : does2(o), called = a.point === 'luck' && narrow.value ? o.label.replace(/spend Luck and reroll$/i, (x) => (x[0] === 'S' ? 'Reroll' : 'reroll')) : stays && o.id === 'no' && o.label === 'No' ? 'Stay' : o.label; return <button key={o.id} type="button" class={cx('option', o.no && 'no', o.id === 'no' && 'decline', p.chosen.value.includes(o.id) && 'chosen')} aria-pressed={quick ? undefined : p.chosen.value.includes(o.id)} onClick={() => (o.no ? (p.said.value = o.no) : quick || !multi ? p.answer(o.id) : p.choose(o))}><b>{quick && <kbd>{i + 1}</kbd>}{g ? (o.id === 'keep' ? `As now: ${g.name}` : g.name) : called}</b>{g && words!.does(g) && <small>{words!.does(g)}</small>}{!/\d (Luck|AP|NRG)\b/.test(o.label) && <Cost c={o.cost} />}{says && <small class="says">{says}</small>}{o.no && <small>{o.no}</small>}</button>; })}</div>;
+  const answers = few.length > 0 && <div class={cx('options', quick && 'quick', (hands || payers) && 'hands', !!words?.once.length && 'named')}>{few.map((o, i) => { const g = hands ? gripName(s, holder, o.id, o.label) : null, says = a.point === 'luck' ? luckSays(t, a, o.id) ?? (payers && o.id !== 'no' ? pays(s, a, o.u) : null) : does2(o), called = a.point === 'luck' && narrow.value ? o.label.replace(/spend Luck and reroll$/i, (x) => (x[0] === 'S' ? 'Reroll' : 'reroll')) : stays && o.id === 'no' && o.label === 'No' ? 'Stay' : share ? o.label.replace(/ (?=[+-]\d)/g, '\u00a0') : o.label; return <button key={o.id} type="button" class={cx('option', o.no && 'no', o.id === 'no' && 'decline', p.chosen.value.includes(o.id) && 'chosen')} aria-pressed={quick ? undefined : p.chosen.value.includes(o.id)} onClick={() => (o.no ? (p.said.value = o.no) : quick || !multi ? p.answer(o.id) : p.choose(o))}><b>{quick && <kbd>{i + 1}</kbd>}{g ? (o.id === 'keep' ? `As now: ${g.name}` : g.name) : called}</b>{g && words!.does(g) && <small>{words!.does(g)}</small>}{!/\d (Luck|AP|NRG)\b/.test(o.label) && <Cost c={o.cost} />}{says && <small class="says">{says}</small>}{o.no && <small>{o.no}</small>}</button>; })}</div>;
   // A question with two or three short answers keeps them in sight, under whatever has to be read first.
   const pinned: boolean = quick && !hands && few.length <= 3;
   const foot = <>{pinned && answers}{share && <div class="row for-me"><Btn small onClick={() => p.answer(share.all[0].id)}>Choose for me</Btn></div>}{t.s.view.value.phase === 'setup' && t.s.q.suggest?.(a) && !chosen.length && <div class="row for-me"><Btn small onClick={() => t.chooseForMe()}>Choose for me</Btn><Btn small kind="plain" onClick={() => t.chooseForMe(true)}>Choose the whole setup for me</Btn></div>}{(!quick || chosen.length > 0) && (chosen.length > 0 || multi || !!p.pick.value || (squares && p.loose.value >= 0 && narrow.value)) && <footer>{chosen.length > 0 && <Btn onClick={() => p.back()}>Back</Btn>}{squares && p.loose.value >= 0 && narrow.value && <Nudge p={p} />}{(p.pick.value || multi) && <Btn kind="main" no={p.pick.value ? undefined : `Choose ${a.min}.`} onClick={() => p.confirm()}>{a.point === 'activate' ? `Activate ${chosen[0]?.label ?? ''}` : 'Confirm'}</Btn>}</footer>}</>;
@@ -513,13 +549,13 @@ function Dock({ t }: { t: Table }) {
   const lesson = lessonFor(t);
   if (lesson) return <Coach key={lesson.id} t={t} l={lesson} />;
   const out = t.out.value && !t.replaying.value;
-  if (playing || !a) return <div class="dock slim"><p>{t.replaying.value ? 'Showing it again.' : out ? 'None of your Heroes stands here any more. The battle goes on.' : playing ? doing(t) : busy ?? 'One moment.'}</p>{out && <Btn onClick={() => t.toEnd()}>To the end</Btn>}{playing && <Btn kind="main" onClick={() => t.stage.skip()}>Skip</Btn>}</div>;
-  if (choosing && !(a.domain === 'path' && p.to.value < 0)) return <div class="dock"><Choosing key={`${a.n}${p.button.value?.id ?? ''}`} t={t} /></div>;
+  if (playing || !a) return <div class="dock slim" role="group" aria-label="What happens"><p>{t.replaying.value ? 'Showing it again.' : out ? 'None of your Heroes stands here any more. The battle goes on.' : playing ? doing(t) : busy ?? 'One moment.'}</p>{out && <Btn onClick={() => t.toEnd()}>To the end</Btn>}{playing && <Btn kind="main" onClick={() => t.stage.skip()}>Skip</Btn>}</div>;
+  if (choosing && !(a.domain === 'path' && p.to.value < 0)) return <div class="dock" role="group" aria-label="Your choice"><Choosing key={`${a.n}${p.button.value?.id ?? ''}`} t={t} /></div>;
   if (a.point === 'act') {
     const g = group.value ?? (narrow.value ? null : first(t)), v = t.s.view.value, fresh = v.round === 1 && v.units[a.u]?.spentAp === 0;
-    return g ? <div class="dock group">{narrow.value && <header><h2>{GROUPS.find((x) => x[0] === g)![1]}</h2><Btn kind="plain" onClick={() => { group.value = null; }}>Close</Btn></header>}<Scroll key={g}><Said p={p} />{!narrow.value && !p.said.value && <p class={cx('hint', fresh ? 'fresh' : 'quiet')}>Choose an action here, a square to move to, or an enemy to attack.</p>}<Actions t={t} g={g} /></Scroll></div> : p.said.value ? <div class="dock slim"><Said p={p} /></div> : null;
+    return g ? <div class="dock group" role="group" aria-label={`Actions for ${v.units[a.u].name}`}>{narrow.value && <header><h2>{GROUPS.find((x) => x[0] === g)![1]}</h2><Btn kind="plain" onClick={() => { group.value = null; }}>Close</Btn></header>}<Scroll key={g}><Said p={p} />{!narrow.value && !p.said.value && <p class={cx('hint', fresh ? 'fresh' : 'quiet')}>Choose an action here, a square to move to, or an enemy to attack.</p>}<Actions t={t} g={g} /></Scroll></div> : p.said.value ? <div class="dock slim" role="group" aria-label="Actions"><Said p={p} /></div> : null;
   }
-  return <div class="dock">{a.point === 'react' ? <ReactPrompt key={a.n} t={t} a={a} /> : <ListPrompt key={a.n} t={t} a={a} />}</div>;
+  return <div class="dock" role="group" aria-label="Your answer">{a.point === 'react' ? <ReactPrompt key={a.n} t={t} a={a} /> : <ListPrompt key={a.n} t={t} a={a} />}</div>;
 }
 function doing(t: Table): string { const s = t.stage.shown.value, u = s.units[s.active]; return u ? `${u.name} acts.` : `${PHASE[s.phase]}.`; }
 
@@ -543,7 +579,7 @@ function Report({ t }: { t: Table }) {
     </>
   );
   return <>
-    <div class="dock slim"><p>{r?.grade ?? 'The battle is over'}.</p><Btn onClick={() => set(true)}>Report</Btn>{next ? <Btn kind="main" onClick={next.go}>{next.label}</Btn> : <Btn kind="main" onClick={home}>Leave</Btn>}</div>
+    <div class="dock slim" role="group" aria-label="The battle is over"><p>{r?.grade ?? 'The battle is over'}.</p><Btn onClick={() => set(true)}>Report</Btn>{next ? <Btn kind="main" onClick={next.go}>{next.label}</Btn> : <Btn kind="main" onClick={home}>Leave</Btn>}</div>
     {open && <Sheet title={r?.grade ?? 'The battle is over'} cls="card report" bare onClose={() => set(false)} foot={<><Btn onClick={() => set(false)}>See the map</Btn>{b && !next && <Btn onClick={() => { home(); b.plan.from === 'learn' ? go('play') : again(b.plan); }}>{b.plan.from === 'learn' ? 'Play Now' : 'Play again'}</Btn>}{next ? <Btn kind="main" onClick={next.go}>{next.label}</Btn> : <Btn kind="main" onClick={home}>Title screen</Btn>}</>}><Picture id={pictureOf({ id: t.s.brief.value.ent ?? '', climate: '' })} cls="entry-art scenario" alt="" /><header class="report-head"><Tag>{t.s.brief.value.name}</Tag><h2>{r?.grade ?? 'The battle is over'}</h2><Brush /></header>{body}</Sheet>}
   </>;
 }
@@ -560,12 +596,15 @@ function Mirror({ t }: { t: Table }) {
   const s = t.stage.shown.value, m = t.play.marks.value, how = new Map((m.units ?? []).map((x) => [x.u, x.as])), a = t.play.ask.value;
   const units = s.units.filter((u) => u.at === 'in'), squares = (m.squares ?? (m.reach ? [...m.reach.cost.keys()].filter((q) => m.reach!.cost[q] > 0) : [])), near = a && a.u >= 0 ? s.units[a.u].sq : 0, d = (q: Sq): number => Math.max(Math.abs((q % s.map.w) - (near % s.map.w)), Math.abs(Math.floor(q / s.map.w) - Math.floor(near / s.map.w)));
   if (t.stage.playing.value) return null;
+  // On a phone the dock lies over the lower part of the map, and the list ends where the dock begins.
+  const cells = squares.length > 0 && <><h2>Squares</h2><ul class="cells">{squares.sort((x, y) => d(x) - d(y)).slice(0, 72).map((q) => <li key={q}><button type="button" onClick={() => t.port.onSquare(q)}>{squareName(s.map.w, q)}{m.reach ? `, ${inches(m.reach.cost[q])}` : ''}</button></li>)}</ul></>;
   return (
-    <section class={cx('mirror', settings.value.list && 'on')} aria-label="The map as a list">
+    <section style={{ bottom: `${t.inset.value.bottom}px` }} class={cx('mirror', settings.value.list && 'on')} aria-label="The map as a list">
+      {m.squares && cells}
       <h2>Combatants</h2>
       <ul>{units.sort((x, y) => Number(!!how.get(y.id)) - Number(!!how.get(x.id)) || d(x.sq) - d(y.sq)).map((u) => { const h = how.get(u.id); return <li key={u.id}><button type="button" onClick={() => t.port.onUnit(u.id)}>{u.name}, {u.side === 0 ? 'ally' : u.side === 1 ? 'rival' : 'Monster'}, {u.hp} of {hpOf(s, u)} HP, {squareName(s.map.w, u.sq)}{h ? (h === 'no' ? ', not legal' : h === 'chosen' ? ', chosen' : h === 'cover' ? ', legal target in Cover' : ', legal target') : ''}</button></li>; })}</ul>
       {m.objects?.length ? <><h2>Objects</h2><ul>{m.objects.map((x) => <li key={x.o}><button type="button" onClick={() => t.port.onObject(x.o)}>{s.objs.find((o) => o.id === x.o)?.name}{x.chosen ? ', chosen' : ''}</button></li>)}</ul></> : null}
-      {squares.length > 0 && <><h2>Squares</h2><ul class="cells">{squares.sort((x, y) => d(x) - d(y)).slice(0, 72).map((q) => <li key={q}><button type="button" onClick={() => t.port.onSquare(q)}>{squareName(s.map.w, q)}{m.reach ? `, ${inches(m.reach.cost[q])}` : ''}</button></li>)}</ul></>}
+      {!m.squares && cells}
     </section>
   );
 }
@@ -611,7 +650,7 @@ function Status({ t }: { t: Table }) {
   const s = t.stage.shown.value, b = t.s.brief.value, u = s.units[s.active], holds = s.objs.filter((o) => o.held >= 0 && !o.gone && (o.cv !== undefined || o.x?.primary)).sort((x, y) => s.units[y.held].side - s.units[x.held].side), score = b.coins ? (b.coins[1] === undefined ? `${b.coins[0]}c` : `Yours ${b.coins[0]}c, theirs ${b.coins[1]}c`) : '', held = [...new Set(holds.map((o) => o.held))].map((x) => ({ n: s.units[x].name, l: holds.filter((o) => o.held === x).map((o) => o.name) })), has = held.map((x) => `${x.n} has ${several(x.l)}`), acts = u ? `${u.name} acts` : s.round > 0 && b.rounds ? `Round ${s.round} of ${b.rounds}` : b.name, clock = b.clock ? b.clock.short ?? `${b.clock.name} clock ${b.clock.now}/${b.clock.of}` : '', lies = s.phase === 'setup' ? undefined : s.objs.filter((o) => !o.gone && o.held < 0 && o.sq >= 0 && o.x?.strongbox), alone = lies?.length === 1 ? lies[0] : undefined, spot = alone ? squareName(s.map.w, alone.sq) : '', first = alone ? [...(held.length === 1 ? [`${alone.name} at ${spot}, ${has[0]}`] : []), `The ${alone.name} lies at ${spot}`, `${alone.name} at ${spot}`] : held.length ? [has[0], `${held[0].n}: ${held[0].l.join(', ')}`, `${held[0].n}: ${held[0].l.map((x) => x.split(' ').at(-1)).join(', ')}`, `${held[0].n} has ${held[0].l.length} prizes`] : b.aim ? [b.aim, b.aim.replace(/ (?:and|or|of|before|alive|at) .*$/, ''), 'Press here for the objective'] : null, facts = (l: string[]): ComponentChildren => <small class="facts-line">{l.filter(Boolean).map((x) => <span key={x}>{x}</span>)}</small>;
   return (
     <header class="status">
-      <button type="button" class="status-line" onClick={() => { sheet.value = 'track'; }} aria-label={`Round ${s.round}${b.rounds ? ` of ${b.rounds}` : ''}, ${PHASE[s.phase]}. ${[score, alone ? `The ${alone.name} lies at ${spot}` : '', ...has].filter(Boolean).join('. ')}${score || has.length || alone ? '. ' : ''}Objectives`}>{s.round > 0 ? <Num n={s.round} /> : <Mark id="MARK-ARMS-10" cls="arms" />}<span><b>{PHASE[s.phase]}</b>{narrow.value && s.phase !== 'setup' && (has.length > 0 || score) ? <>{first ? <small class="facts-line one"><Fit l={first} /></small> : facts([acts])}{facts([score, clock, first ? acts : ''])}</> : facts([acts, clock])}</span></button>
+      <button type="button" class="status-line" onClick={() => { sheet.value = 'track'; }} aria-label={`Round ${s.round}${b.rounds ? ` of ${b.rounds}` : ''}, ${PHASE[s.phase]}. ${[score, alone ? `The ${alone.name} lies at ${spot}` : '', ...has].filter(Boolean).join('. ')}${score || has.length || alone ? '. ' : ''}Objectives`}>{s.round > 0 ? <Num n={s.round} /> : <Mark id="MARK-ARMS-10" cls="arms" />}<span><b><Fit l={[PHASE[s.phase], PHASE_SHORT[s.phase]]} /></b>{narrow.value && s.phase !== 'setup' && (has.length > 0 || score) ? <>{first ? <small class="facts-line one"><Fit l={first} /></small> : facts([acts])}{facts([score, clock, first ? acts : ''])}</> : facts([acts, clock])}</span></button>
       <Btn kind="plain" small no={t.s.canUndo.value ? undefined : 'Nothing to undo.'} onClick={() => t.undo()}>Undo</Btn>
       <Btn kind="plain" small onClick={() => { sheet.value = 'menu'; }}>Menu</Btn>
     </header>
@@ -670,6 +709,7 @@ function Open({ s }: { s: Session }) {
     return () => { mo.disconnect(); ro.disconnect(); };
   }, [t]);
   useSteps(t);
+  useSeat(t, root);
   useCoach(t);
   useEffect(() => {
     const key = (e: KeyboardEvent): void => {
@@ -698,16 +738,17 @@ function Open({ s }: { s: Session }) {
       <Status t={t} />
       <MapArea t={t} />
       {wide && <aside class="left"><Party t={t} big /></aside>}
-      {wide && <aside class="right"><Track t={t} /><Aftermath t={t} /><LogView t={t} /></aside>}
       <div class={cx('foot', cover && `is-${cover}`, ask?.point === 'deploy' && 'is-setup', wide && !playing && !!ask && (ask.point !== 'act' ? 'is-asked' : (p.button.value?.need.some((n) => n.k === 'unit') || (p.button.value?.opts?.length ?? 0) > 0 || !!p.far.value) && 'is-choosing'))} ref={foot}>
-        <div class="under" inert={cover === 'full'}>
+        <div class="under" inert={cover === 'full' || cover === 'group'}>
           {!wide && (t.hurt.value.length > 0 && !playing ? <Aftermath t={t} /> : hinting ? <button type="button" class="last hint" onClick={() => { sheet.value = 'log'; }} aria-label="Choose an action here, a square to move to, or an enemy to attack. Open the log"><Lozenge /><span>Choose an action below, a square to move to, or an enemy to attack.</span></button> : <button type="button" class="last" onClick={() => { sheet.value = 'log'; }} aria-label="Open the log"><Lozenge /><span>{last ? outcome(last, last.u !== undefined ? t.stage.shown.value.units[last.u]?.name : '') : 'The battle begins.'}</span></button>)}
           {!wide && <Party t={t} />}
-          <Bar t={t} />
         </div>
+        <div class="under" inert={cover === 'full'}><Bar t={t} /></div>
         <div class="over"><VoiceSlip t={t} /><Dock t={t} /></div>
       </div>
-      <Speaker t={t} />
+      {/* After the dock, so that Tab comes from the portraits to the answers without the whole log between them. */}
+      {wide && <aside class="right"><Track t={t} /><Aftermath t={t} /><LogView t={t} /></aside>}
+      <Speaker t={t} /><Asker t={t} />
       {trouble.value && <p class="trouble" role="alert">{trouble.value}</p>}
       {sheet.value === 'menu' && <Menu t={t} />}
       {sheet.value === 'log' && <Sheet title="Log" cls="tall" onClose={() => { sheet.value = null; }}><LogView t={t} /></Sheet>}

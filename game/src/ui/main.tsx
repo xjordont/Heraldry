@@ -11,6 +11,7 @@ import { Codex } from './codex.tsx';
 import { fakeSession } from './fake.ts';
 import { watchSaves } from './games.ts';
 import { Heroes } from './heroes.tsx';
+import { watchFocus } from './focus.ts';
 import { installHook } from './hook.ts';
 import { Btn } from './kit.tsx';
 import { Draft, Learn, Muster, PlayNow, Skirmish } from './muster.tsx';
@@ -57,6 +58,7 @@ effect(() => { document.title = route.value.name === 'title' ? 'Heraldry Skirmis
 const root = document.getElementById('app')!;
 root.replaceChildren();
 render(<App />, root);
+watchFocus(root);
 void loadBook();
 void openStore({ trouble: (why) => { trouble.value = why; } }).then(async (st) => {
   // localStorage was empty, but the store remembers: this browser cleared one and kept the other.
