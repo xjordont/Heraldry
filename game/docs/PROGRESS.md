@@ -82,6 +82,16 @@
 - G5: only sun-drowned-2 PvE at sizes 1 and 2 has not been won yet.
 - G8 begun: `g8.js` (gaps against the brief in `docs/G8.md`, tutorial, Codex, accessibility).
 
+## 2026-12-26, 12:25 UTC: Secondary Objectives that broke the main one
+
+Ledger 3,762 of 3,764. The same five workflows run (see the entry of 11:20). Where each stands:
+
+- G3: look 8 failed on two old faults (odds of a second Agile attack, the coarse Strongbox engraving) and a second Condition hidden behind "+1"; `fix:table-8` has them, then look 9.
+- G5: the scenario critic's third look found that markers of Secondary Objectives counted as Glyphic Stones or Clues, so sun-drowned-6 and greenmark-5 could not be won as printed. Corrected, with a test over every Secondary Objective in every scenario of its Climate. `build:adventurer` still runs.
+- Arena: the four faults corrected; the reviewer found two around the Oil of Etherealness (4263), `fix:2` has them.
+- G8: gaps built (`docs/G8.md`), 12 lesson findings and the Codex findings corrected; accessibility look 1, lesson look 2, and Codex look 3 run. Open: long tasks of up to 1.2 s when a battle begins (the limit is 100 ms), and every speed to be measured on a quiet machine.
+- Consistency: only `clock.collapse` (the Aura is worked out once, and a passing wall shields for good) and a Monster's route through a Power's harmful area remain; `fix:2` has them.
+
 ## 2026-12-26, 11:20 UTC: adventures can be won by thinking
 
 - Played by hand (5 adventures, size 3, Level 1, five Climates): 3 victories, 1 Withdrawal, 1 Catastrophe. The scripted player with the same party won 6 of 100; without its timidity (`QUEST.flee=0`) 32 of 100. The game is hardly harsher than the text (two faults corrected). `build:adventurer` teaches the player the eight principles.
