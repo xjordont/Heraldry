@@ -187,7 +187,7 @@ export function checkOf(g: G, c: Ctx, path: string, o: Extract<Op, { op: 'check'
 
 /** Ops that another module defines. src/monsters fills it: what only Monsters do. lands.ts has those that change the ground, spells.ts those about magic, life.ts those about Wounds, death, and the body, and src/scenarios/things.ts those about objects, tallies, and parties. */
 export const MORE: Record<string, (r: Run, o: any) => number | void> = {};
-type Elsewhere = 'cast' | 'dispel' | 'approach' | 'strike' | 'ability' | 'spend' | 'zone' | 'endZone' | 'area' | 'pickArea' | 'terrain' | 'weather' | 'object' | 'tally' | 'claim' | 'escort' | 'arrive' | 'party' | 'still' | 'ring' | 'spring' | 'wound' | 'cv' | 'raise' | 'form';
+type Elsewhere = 'cast' | 'dispel' | 'approach' | 'strike' | 'ability' | 'spend' | 'zone' | 'endZone' | 'area' | 'pickArea' | 'terrain' | 'unveil' | 'weather' | 'object' | 'tally' | 'claim' | 'escort' | 'arrive' | 'party' | 'still' | 'mount' | 'ring' | 'spring' | 'wound' | 'cv' | 'raise' | 'form';
 /** The ops about allegiance, in src/scenarios/things.ts. */
 type Sided = 'hostile' | 'control';
 const EXEC: { [K in Exclude<Op['op'], Elsewhere | Sided>]: Exec<K> } = {
@@ -356,8 +356,12 @@ const EXEC: { [K in Exclude<Op['op'], Elsewhere | Sided>]: Exec<K> } = {
     }
   },
   divert(r, o) {
-    const src = answeredSrc(r), out = src?.k === 'attack' ? targets(r, o.who, o.if).filter((u) => src.tg.includes(u)) : [];
-    if (!src || !out.length) return;
+    const src = answeredSrc(r), kind = (r.c.e as { kind?: string } | undefined)?.kind;
+    // A Push or a Trip has no Source (`aimed`): whoever declared it chooses again.
+    if (!src) { if (kind === 'push' || kind === 'trip') for (const u of targets(r, o.who, o.if, true)) r.g.push('turned', { t: u, kind, ent: entOf(r) }); return; }
+    const out = targets(r, o.who, o.if).filter((u) => src.tg.includes(u));
+    if (!out.length) return;
+    if (src.k !== 'attack') { for (const u of out.reverse()) r.g.push('turn', { sid: src.id, it: u, ent: entOf(r) }); return; }
     (src.v ??= {}).no = [...((src.v.no as Uid[] | undefined) ?? []), ...out];
     src.tg = src.tg.filter((u) => !out.includes(u)); src.aff = src.aff.filter((u) => !out.includes(u));
     for (const u of out) r.g.emit('note', { k: 'rejected', src: src.id, u, ent: entOf(r) });

@@ -249,6 +249,9 @@ export function terrKeyOf(s: Pick<State, 'patches' | 'zones'>): string {
   return n ? `${n}.${(a >>> 0).toString(36)}.${(b >>> 0).toString(36)}` : '';
 }
 
+/** The same ground without the patches that these parties do not know of (`TerrainPatch.hid`). */
+export const unknown = (s: Pick<State, 'map' | 'patches' | 'zones'>, bits: number): Pick<State, 'map' | 'terrKey' | 'patches' | 'zones'> => { const x = { map: s.map, zones: s.zones, patches: s.patches.filter((p) => !((p.hid ?? 0) & bits)) }; return { ...x, terrKey: terrKeyOf(x) }; };
+
 const GRIDS = new WeakMap<MapData, Map<string, Grid>>();
 /** Grids kept for one map. Each may hold 1.7 MB of sight lines, and a search can raise many walls. */
 export const GRID_CACHE = 12;

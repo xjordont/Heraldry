@@ -1,11 +1,12 @@
 // What one side may know. A view has no random streams, no seed, and no secrets of anyone else.
 import { cloneState } from './clone.ts';
+import { unknown } from './geom.ts';
 import { makeRng as seedRng } from './rng.ts';
 import { touch } from './query.ts';
 import type { Ev, Side, State } from './types.ts';
 
 /**
- * Where secrets live, so that none is forgotten: `parties[i].secret`, `objs[i].secret` with `known`, and `scen.$hidden` for what nobody knows yet.
+ * Where secrets live, so that none is forgotten: `parties[i].secret`, `objs[i].secret` with `known`, `scen.$hidden` for what nobody knows yet, and `patches[i].hid` for ground.
  * An event for one side only carries `only: side`.
  */
 export function viewFor(s: State, side: Side): State {
@@ -16,6 +17,7 @@ export function viewFor(s: State, side: Side): State {
   v.scriptAt = 0;
   for (const p of v.parties) if (p && p.side !== side && p.secret !== undefined) p.secret = null;
   for (const o of v.objs) if (o.secret !== undefined && o.known && !o.known.includes(side)) o.secret = null;
+  if (v.patches.some((p) => p.hid)) { if (side < 2) ({ patches: v.patches, terrKey: v.terrKey } = unknown(v, 1 << side)); for (const p of v.patches) delete p.hid; }
   if (v.scen.$hidden !== undefined) v.scen.$hidden = null;
   return v;
 }

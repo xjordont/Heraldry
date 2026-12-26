@@ -42,6 +42,8 @@ export interface Prof {
   flat: Flat[];
   traits: string[];
   choice: DmgType[] | null;
+  /** Types among which a die decides at the declaration. */
+  rolled?: DmgType[];
   /** Inches. 0 when it cannot be used that way. */
   reach: number;
   range: number;
@@ -79,7 +81,7 @@ export function profile(s: State, u: Unit, w: number, nat: string | undefined, h
     });
     const flat = parsed.more.length ? [...parsed.flat, ...parsed.more.map((m) => ({ n: m.f({ s, self: u.id, tgt: -1, by: -1, own: u.id, it: -1, src: null }) * m.sign, type: m.type }))] : parsed.flat;
     const melee = n.kind !== 'ranged' && how === 'melee';
-    return { ent: nat, name: n.name, weapon: -1, nat, dice: form?.dice ? parsed.terms.map((t) => ({ ...t, n: t.n * form.dice! })) : parsed.terms, flat, traits: parsed.traits, choice: null, reach: melee ? n.reach : 0, range: melee ? 0 : n.range ?? 0, melee, ranged: !melee, thrown: !!n.thrown && !melee, metal: false, magical: false, plus: 0, quals: [], ab: form?.ab ? highest(s, u, form.ab) : n.ab ?? null, one: false, two: false, unarmed: false, offhand: false };
+    return { ent: nat, name: n.name, weapon: -1, nat, dice: form?.dice ? parsed.terms.map((t) => ({ ...t, n: t.n * form.dice! })) : parsed.terms, flat, traits: parsed.traits, choice: null, ...(n.rolled ? { rolled: n.rolled } : {}), reach: melee ? n.reach : 0, range: melee ? 0 : n.range ?? 0, melee, ranged: !melee, thrown: !!n.thrown && !melee, metal: false, magical: false, plus: 0, quals: [], ab: form?.ab ? highest(s, u, form.ab) : n.ab ?? null, one: false, two: false, unarmed: false, offhand: false };
   }
   const gr = gear(s, u);
   if (nat === UNARMED) {

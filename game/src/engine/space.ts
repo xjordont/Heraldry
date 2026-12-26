@@ -1,6 +1,6 @@
 // Positions and rules together: who can see, reach, and stand near whom. Pure geometry lives in geom.ts and path.ts.
 import { TAG, T_COVER, type Obj, type SizeCode, type Sq, type Src, type State, type Uid, type Unit, type Zone, type Half, type TagName } from './types.ts';
-import { aim, areaCells, auraCovers, buildOcc, cellsOf, distHalf, EYES, footprint, grid, inMelee, inPit, level, lineCrosses, los as losGeom, LOS, makerOf, quietMask, resizePlaces, sight, SIGHT, walled, wards, type Aim, type Grid, type Los, type Occ, type Placement, type Shape, type Weigh } from './geom.ts';
+import { aim, areaCells, auraCovers, buildOcc, cellsOf, distHalf, EYES, footprint, grid, inMelee, inPit, level, lineCrosses, los as losGeom, LOS, makerOf, quietMask, resizePlaces, sight, SIGHT, unknown, walled, wards, type Aim, type Grid, type Los, type Occ, type Placement, type Shape, type Weigh } from './geom.ts';
 import { allied, amount, asks, best, flag, hasCond, memo, mods, moved, named, objOf, SPACE, SPOTS, zoneEntries } from './query.ts';
 import { VOC, WORDS, type ECtx, type Fn } from './expr.ts';
 import { bodyOf, isPlace, placeAt } from './place.ts';
@@ -9,13 +9,18 @@ import { attacksOf, blindsees, gear, hideDistance, meleeReach, reachOf, SIZE, sp
 import { REACHES } from './flow.ts';
 import { D } from './data.ts';
 
-/** `still`: the bodies of objects, and inert Monsters, which stand in nobody's way. */
+/** `still`: the bodies of objects, and inert Monsters, which stand in nobody's way. Not those with `x.inert`, for whom the body of an object suffers everything (14126). */
 interface Spots { occ: Occ; dark: Uint8Array | null; eng: Int8Array; objs: number; still: Uid[] | null; /** Those who take up no space (8669): in nobody's way, but under every area on their squares. */ over: Uid[] | null; /** Limits of LOS by square: see `dims`. */ dim?: [Uint8Array, Uint8Array] | null; /** See `mistMap`. */ mist?: Uint8Array | null }
 const spots = (s: State): Spots => { let x = SPOTS.get(s) as Spots | undefined; if (!x) { const over = overs(s); SPOTS.set(s, (x = { occ: buildOcc(s, undefined, over ? (u) => over.includes(u) : undefined), dark: null, eng: new Int8Array(s.units.length), objs: s.objs.length, still: stills(s), over })); } return x; };
-const overs = (s: State): Uid[] | null => { if (!asks(s, 'noSpace')) return null; let l: Uid[] | null = null; for (const u of s.units) if (on(u) && !u.still && !u.x?.inert && flag(s, 'noSpace', u.id)) (l ??= []).push(u.id); return l; };
-const stills = (s: State): Uid[] | null => { let l: Uid[] | null = null; for (const u of s.units) if (u.still && u.at === 'in') (l ??= []).push(u.id); return l; };
-/** What is no combatant and can be attacked all the same (15883, 14126). */
-export const stillOnes = (s: State): readonly Uid[] | null => spots(s).still;
+const overs = (s: State): Uid[] | null => { const asked = asks(s, 'noSpace'); let l: Uid[] | null = null; for (const u of s.units) if ((asked || u.x?.on) && on(u) && !u.still && !u.x?.inert && (perch(s, u) !== null || (asked && flag(s, 'noSpace', u.id)))) (l ??= []).push(u.id); return l; };
+/** The height at which somebody stands on the body of another (op `mount`), or null for whoever stands on the ground. */
+export function perch(s: State, u: Unit): number | null {
+  const o = u.x?.on as { u: Uid; h: number } | undefined, b = o && s.units[o.u];
+  return b && on(b) && cellsOf(s.map.w, b.sq, b.sz).includes(u.sq) ? b.z + o.h : null;
+}
+/** Does one of them stand on the other? They are adjacent then, whatever the height. */
+const astride = (s: State, a: Unit, b: Unit): boolean => ((a.x?.on as { u: Uid } | undefined)?.u === b.id && perch(s, a) !== null) || ((b.x?.on as { u: Uid } | undefined)?.u === a.id && perch(s, b) !== null);
+const stills = (s: State): Uid[] | null => { let l: Uid[] | null = null; for (const u of s.units) if (u.still && u.at === 'in' && !u.x?.inert) (l ??= []).push(u.id); return l; };
 export const occ = (s: State): Occ => spots(s).occ;
 /** Who stands where, `u` left out. For somebody who may be inside another's space right now: `occ` holds one combatant for each square, and there it may be `u`. */
 export const occBut = (s: State, u: Uid): Occ => { const over = spots(s).over; return buildOcc(s, undefined, (x) => x === u || !!over?.includes(x)); };
@@ -30,18 +35,20 @@ export const cells = (s: State, u: Unit): Sq[] => cellsOf(s.map.w, u.sq, u.sz);
 export const dist = (s: State, a: Unit, b: Unit): Half => distHalf(s.map.w, a.sq, a.sz, b.sq, b.sz);
 export const distTo = (s: State, a: Unit, sq: Sq): Half => distHalf(s.map.w, a.sq, a.sz, sq, 1);
 export const on = (u: Unit): boolean => u.at === 'in' && u.sq >= 0;
-export const adj = (s: State, a: Unit, b: Unit): boolean => on(a) && on(b) && inMelee(grid(s), a.sq, a.sz, a.z, b.sq, b.sz, b.z, 1);
-export const reaches = (s: State, a: Unit, b: Unit, r: number): boolean => on(a) && on(b) && r > 0 && inMelee(grid(s), a.sq, a.sz, a.z, b.sq, b.sz, b.z, r);
+export const adj = (s: State, a: Unit, b: Unit): boolean => on(a) && on(b) && (inMelee(grid(s), a.sq, a.sz, a.z, b.sq, b.sz, b.z, 1) || astride(s, a, b));
+export const reaches = (s: State, a: Unit, b: Unit, r: number): boolean => on(a) && on(b) && r > 0 && (inMelee(grid(s), a.sq, a.sz, a.z, b.sq, b.sz, b.z, r) || astride(s, a, b));
 /** The same for a combatant that would stand somewhere else. */
 export const inMeleeAt = (s: State, a: Unit, sq: Sq, sz: Unit['sz'], z: number, r: number): boolean => on(a) && r > 0 && inMelee(grid(s), a.sq, a.sz, a.z, sq, sz, z, r);
 export const higherThan = (a: Unit, b: Unit): boolean => a.z - b.z >= 2;
 
+/** Adjacent, and near enough for that to make enemies Engaged: a rule may keep somebody out of it (`noEngage`). */
+export const engages = (s: State, a: Unit, b: Unit): boolean => adj(s, a, b) && !(asks(s, 'noEngage') && (flag(s, 'noEngage', a.id) || flag(s, 'noEngage', b.id)));
 /** Adjacent to an enemy that is not Knocked Out (5.1). */
 export function engaged(s: State, u: Unit): boolean {
   if (!on(u) || u.hp <= 0) return false;
   const c = spots(s).eng;
   if (c[u.id]) return c[u.id] > 0;
-  for (const x of s.units) if (x.at === 'in' && x.hp > 0 && !allied(s, u, x) && x.id !== u.id && adj(s, u, x)) { c[u.id] = 1; return true; }
+  for (const x of s.units) if (x.at === 'in' && x.hp > 0 && !allied(s, u, x) && x.id !== u.id && engages(s, u, x)) { c[u.id] = 1; return true; }
   c[u.id] = -1;
   return false;
 }
@@ -367,8 +374,10 @@ export function grounded(s: State, a: Unit, b: Unit): boolean {
   const g = grid(s), l = lands(g), down = (u: Unit): boolean => u.z === level(g, u.sq, u.sz) && !WATER.swimming(s, u);
   return down(a) && down(b) && l[a.sq] === l[b.sq];
 }
-/** Height of the surface at a combatant's place. */
-export const surface = (s: State, u: Unit): number => level(grid(s), u.sq, u.sz);
+/** Height of the surface at a combatant's place: the ground, or the body of another on which they stand. */
+export const surface = (s: State, u: Unit): number => (u.x?.on ? perch(s, u) : null) ?? level(grid(s), u.sq, u.sz);
+/** The ground as somebody's party knows it: without the terrain that is hidden from them. What they may declare goes by this. */
+export const known = (s: State, u: Unit): Grid => { const bit = u.side === 2 ? 0 : 1 << u.side; return bit && s.patches.some((p) => (p.hid ?? 0) & bit) ? memo(s, `known${bit}`, () => grid(unknown(s, bit))) : grid(s); };
 export const objAt = (s: State, sq: Sq): Obj[] => s.objs.filter((o) => !o.gone && o.held < 0 && (o.sq === sq || !!o.cells?.includes(sq)));
 export const objCells = (o: Obj): Sq[] => o.cells ?? (o.sq >= 0 ? [o.sq] : []);
 /** Within Interact distance: adjacent, or on it (4.3.1). */

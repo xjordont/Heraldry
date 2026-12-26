@@ -3,6 +3,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { load, scene, type Scene, type SceneOpts } from './kit.ts';
 import { C, legal, table, type Table } from '../kit.ts';
 import { ctx } from '../../src/engine/flow.ts';
+import { placeAt } from '../../src/engine/place.ts';
 
 const C5 = 'scn.sun-drowned-5', C6 = 'scn.sun-drowned-6', COL = 'mon.cursed-colossus', LORD = 'mon.bound-cinder-lord', MEPH = 'mon.flame-mephit';
 beforeAll(async () => {
@@ -88,7 +89,7 @@ describe('audit: the Colossus', () => {
   });
   it('audit mon.cursed-colossus.awaken-protocol (14126): an area of damage reaches the inert statue, and hurts it once', () => {
     const t = five(), q = part(t, 'cols')[4];
-    t.ops('A1', [{ op: 'area', at: '$q', shape: { burst: 2 }, hits: 'any' }, { op: 'damage', to: 'area', roll: '3', type: 'fire' }], { q: -2 - q });
+    t.ops('A1', [{ op: 'area', at: '$q', shape: { burst: 2 }, hits: 'any' }, { op: 'damage', to: 'area', roll: '3', type: 'fire' }], { q: placeAt(q) });
     expect(t.u('colossus').hp).toBe(27);
   });
   it('audit mon.cursed-colossus.awaken-protocol (7730): whoever has a Climb Speed makes no Check', () => {
@@ -334,7 +335,8 @@ describe('audit: the Cinder Lord and the Mephits', () => {
   it('audit mon.bound-cinder-lord.cinder-volley (14194): the attack is known before any Cinder Lord has acted', async () => {
     const { D } = await import('../../src/engine/data.ts');
     await load('scn-sun-drowned-3');
-    expect(D.nat(`${LORD}.cinder-volley`)).toMatchObject({ kind: 'ranged', range: 10, dmg: [{ roll: '1d6+1', type: 'fire' }] });
+    // 14194: "Each attack deals **1d6 + 1 fire damage**", as the data now writes it.
+    expect(D.nat(`${LORD}.cinder-volley`)).toMatchObject({ kind: 'ranged', range: 10, dmg: [{ roll: '1d6 + 1', type: 'fire' }] });
   });
   it('audit mon.bound-cinder-lord.scimitar-of-cinders (14197): APL 5 adds 2', () => {
     const t = arena(['L.A']);

@@ -71,7 +71,7 @@ function sum(s: State, side: Side): number {
 export function chance(s: State, side: Side): number { return s.over ? (s.over.winner === side ? 1 : s.over.winner === -1 ? 0.5 : 0) : 1 / (1 + Math.exp(-sum(s, side))); }
 
 /** What a decided battle still leaves to be wished for: how safe the result is, and the coins, which both parties keep. In hundredths of a win. */
-export const REST = { sure: 2.5, most: 7, coins: 5, per: 25 };
+export const REST = { sure: 2.5, most: 7, coins: 9, per: 20 };
 /** How a style likes a position, by what its Taste says that it leans toward: a few hundredths of a win, never more than what decides the battle. */
 export const LEAN = { coin: 9, blood: 8, care: 8, keep: 1.6, site: 1.3, hex: 1.5, most: 9 };
 function lean(l: Look, x: Half2, foes: number): number {

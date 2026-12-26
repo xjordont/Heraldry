@@ -27,7 +27,7 @@ const FX = (k: string): string => `fx.sec-undermarches.${k}`;
 const coins = (n: number): Op => ({ op: 'coins', n: `${n} * coin` });
 const claim = (key: string, ...more: Op[]): Op => ({ op: 'claim', key, do: more });
 const custom = (fn: string, a?: Record<string, unknown>): Op => ({ op: 'custom', fn, ...(a ? { a: a as never } : {}) });
-const done = (id: string): Op => custom('done', { id });
+const done = (id: string): Op => custom('underDone', { id });
 const gone: Op = { op: 'object', how: 'remove' };
 const fact = (x: Record<string, number>): Op => ({ op: 'object', how: 'set', x });
 const W = 'mon.giant-black-widow', V = 'mon.vrymk';
@@ -158,8 +158,8 @@ const beside = (s: State, u: Unit, o: Obj): boolean => objCells(o).some((q) => d
 /* ----------------------------------------------------------------- handlers */
 
 const OPS: ScenarioFile['ops'] = {
-  done(g, f) { const a = f.v.a as { id: string }; g.drop(); markDone(g.s, a.id); },
-  mark(g, f) { const a = f.v.a as { k: string; v?: number }; g.drop(); scen(g.s)[a.k] = a.v ?? 1; },
+  underDone(g, f) { const a = f.v.a as { id: string }; g.drop(); markDone(g.s, a.id); },
+  underMark(g, f) { const a = f.v.a as { k: string; v?: number }; g.drop(); scen(g.s)[a.k] = a.v ?? 1; },
   /** 11447: a 1" section crumbles, chosen at random among those that stand. */
   crumble(g) {
     const s = g.s, o = objOf(s, 'bridge');
@@ -537,7 +537,7 @@ const specs: Record<string, RuleSpec> = {
     acts: [{ id: 'crack', name: 'Crack the Geode', cost: { ap: 2 }, interact: true, harmful: false, if: "self.hero && self.contests && !scen('depleted') && !fn('umHas', self, 'opened')", do: [
       { op: 'check', who: 'self', ab: 'STR', pass: [
         { op: 'tally', key: 'geode' }, custom('geodeOpened'),
-        { op: 'if', if: "tally('geode') == 1", then: [coins(1), { op: 'table', die: 2, rows: [[1, 1, [custom('shards', { n: 1 })]], [2, 2, [custom('shards', { n: 2 })]]] }], else: [coins(2), custom('shards', { n: 1 }), custom('mark', { k: 'depleted' })] },
+        { op: 'if', if: "tally('geode') == 1", then: [coins(1), { op: 'table', die: 2, rows: [[1, 1, [custom('shards', { n: 1 })]], [2, 2, [custom('shards', { n: 2 })]]] }], else: [coins(2), custom('shards', { n: 1 }), custom('underMark', { k: 'depleted' })] },
         { op: 'grant', to: 'self', until: 'adventure', if: `!has(self, '${FX('shard')}')`, rule: FX('shard') },
       ] },
       // 11451: "After resolving the Check, roll 1d4."
@@ -607,7 +607,7 @@ const specs: Record<string, RuleSpec> = {
   [KOBOLD]: {
     name: 'Kobold Scavenger Warren Exit',
     on: [
-      { at: 'roundStart', if: 'round == 3', once: 'adventure', do: [{ op: 'arrive', key: 'scavengers', units: [{ m: 'mon.kobold', n: '1d3+1' }], at: 'obj:tunnel', within: 1.5 }, custom('mark', { k: 'scavengers' }), { op: 'grant', to: '$arrived', until: 'adventure', rule: FX('scavenger') }] },
+      { at: 'roundStart', if: 'round == 3', once: 'adventure', do: [{ op: 'arrive', key: 'scavengers', units: [{ m: 'mon.kobold', n: '1d3+1' }], at: 'obj:tunnel', within: 1.5 }, custom('underMark', { k: 'scavengers' }), { op: 'grant', to: '$arrived', until: 'adventure', rule: FX('scavenger') }] },
       { at: 'zeroAfter', who: 'any', if: "it.inGroup('scavengers')", do: [custom('koboldDown')] },
       { at: 'dropped', who: 'any', do: [custom('dropped')] },
       { at: 'battleEnd', do: [custom('koboldPay')] },
@@ -632,7 +632,7 @@ const specs: Record<string, RuleSpec> = {
       { at: 'forcedEnd', who: 'any', if: "fn('umWire')", do: [custom('logCross')] },
     ],
     acts: [{ id: 'secure', name: 'Secure the Tension Wire', cost: { ap: 1 }, interact: true, harmful: false, if: "self.hero && self.contests && !scen('wireDone')", do: [{ op: 'check', who: 'self', ab: 'DEX',
-      pass: [custom('mark', { k: 'wireDone' }), claim(LOG, coins(3)), gone],
+      pass: [custom('underMark', { k: 'wireDone' }), claim(LOG, coins(3)), gone],
       fail: [custom('logFail')] }] }],
   },
   [COINS]: {
@@ -657,7 +657,7 @@ const specs: Record<string, RuleSpec> = {
         { op: 'area', at: '$vent', shape: { line: [3, 1] }, dir: 'random', tags: [] },
         { op: 'check', who: 'area', ab: 'DEX', against: 'move', fail: [{ op: 'damage', to: 'tgt', roll: '1d8', type: 'fire' }, { op: 'push', to: 'tgt', d: 1, from: '$vent' }] }]], [3, 6, []]] }] },
     ],
-    acts: [{ id: 'cap', name: 'Cap the vent', cost: { ap: 2 }, interact: true, harmful: false, if: "self.contests && !scen('vented')", do: [{ op: 'check', who: 'self', ab: 'STR', pass: [custom('mark', { k: 'vented' }), claim(SULPHUR, coins(4))] }] }],
+    acts: [{ id: 'cap', name: 'Cap the vent', cost: { ap: 2 }, interact: true, harmful: false, if: "self.contests && !scen('vented')", do: [{ op: 'check', who: 'self', ab: 'STR', pass: [custom('underMark', { k: 'vented' }), claim(SULPHUR, coins(4))] }] }],
   },
   [GLOW]: {
     name: 'Predator\'s Glowing Lure',
@@ -697,7 +697,7 @@ const specs: Record<string, RuleSpec> = {
   },
   [WARNING]: {
     name: 'Chasm Echoes of Warning',
-    acts: [{ id: 'shout', name: 'Shout into the chasm', cost: { ap: 1 }, interact: true, harmful: false, if: 'self.hero && self.contests', caps: [{ n: 1 }], do: [custom('shout'), custom('mark', { k: 'shouted' }), claim(WARNING, coins(1))] }],
+    acts: [{ id: 'shout', name: 'Shout into the chasm', cost: { ap: 1 }, interact: true, harmful: false, if: 'self.hero && self.contests', caps: [{ n: 1 }], do: [custom('shout'), custom('underMark', { k: 'shouted' }), claim(WARNING, coins(1))] }],
   },
   [LODE]: {
     name: 'Lodestone Anomaly',

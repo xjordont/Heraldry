@@ -378,7 +378,9 @@ defOps({
         if (!x) { f.step = 25; break; }
         const d = def.random?.[x.i];
         if (!d?.place) { v.i++; break; }
-        const l = spots(s, d.place), hint = `sq:${l.includes(x.at) || !l.length ? x.at : l[suggest(s, l.length)]}`, side = ((x.i % 2 === 0) === (a.loser === 0) ? 0 : 1) as Side;
+        const l = spots(s, d.place), hint = `sq:${l.includes(x.at) || !l.length ? x.at : l[suggest(s, l.length)]}`, nth = lay.slice(0, v.i as number).filter((y) => def.random?.[y.i]?.place).length;
+        // Without `first` the loser of the Setup Roll-off has the first Group.
+        const side = (d.first ? (noWinner(s) ? 1 : (nth % 2 === 0) === (d.first === 'winner') ? a.winner : a.loser) : (x.i % 2 === 0) === (a.loser === 0) ? 0 : 1) as Side;
         f.step = 14;
         if (!l.length) { v.$ = [hint]; break; }
         if (put(g, f, side, 'setup', -1, `Place Monster Group ${x.i + 1}: ${x.name}.`, squares(s, l), hint, { what: x.name, k: 'group' })) return;

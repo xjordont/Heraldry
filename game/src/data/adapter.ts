@@ -126,7 +126,7 @@ export function adapt(raw: Raw): Adapted {
   const actors = new Map<string, ActorProfile>();
   const params: Record<string, RuleSpec> = {};
   const nat = (a: MonsterAttackGen, special = false): string => {
-    attacks.set(a.id, { id: a.id, name: a.name, kind: a.kind, reach: a.kind === 'ranged' ? 0 : Math.max(1, a.reach), ...(a.range ? { range: a.range } : {}), dmg: a.dmg.map((d) => ({ roll: roll(d), type: d.type })), ...(a.extra ? { rules: [a.id] } : {}), ...(a.thrown ? { thrown: true } : {}), ...(special ? { special: true } : {}) });
+    attacks.set(a.id, { id: a.id, name: a.name, kind: a.kind, reach: a.kind === 'ranged' ? 0 : Math.max(1, a.reach), ...(a.range ? { range: a.range } : {}), dmg: a.rolled ? [{ roll: roll({ ...a.rolled.dice, type: a.rolled.types[0] } as never), type: a.rolled.types[0] }] : a.dmg.map((d) => ({ roll: roll(d), type: d.type })), ...(a.rolled ? { rolled: a.rolled.types } : {}), ...(a.extra ? { rules: [a.id] } : {}), ...(a.thrown ? { thrown: true } : {}), ...(special ? { special: true } : {}) });
     return a.id;
   };
   const kinds: [string, ActorProfile['kind']][] = [['monsters', 'monster'], ['scenario-monsters', 'monster'], ['profiles', 'monster'], ['summons', 'summon']];
@@ -154,6 +154,8 @@ export function adapt(raw: Raw): Adapted {
       // A Speed that stands in the statistics alone: "6" (Fly 8")" (13691).
       const modes = (['fly', 'swim', 'climb', 'burrow'] as const).filter((k) => m.move?.[k] && !m.abilities?.some((a) => a.sa === `sa.${k}`));
       if (modes.length) { params[`${m.id}.move`] = { name: 'Speed', mods: modes.map((q) => ({ q, v: m.move![q]! })) }; rules.push(`${m.id}.move`); }
+      // An attack that an AI Step prints with its range and its damage has no line under Attacks (14194). It has the id of the step, for `strike { nat }` alone.
+      for (const a of m.ai ?? []) if (a.attack) nat({ id: a.id, name: a.name, kind: 'ranged', reach: 0, range: a.attack.range, dmg: a.attack.dmg, extra: '' } as unknown as MonsterAttackGen, true);
       const one = (v: unknown): number => (typeof v === 'number' ? v : 0);
       const fx: Record<string, string> = {};
       for (const k in m.f ?? {}) fx[k] = m.f[k].expr;

@@ -273,6 +273,26 @@ MORE.still = (r: Run, o: As<'still'>) => {
   }
 };
 
+MORE.mount = (r: Run, o: As<'mount'>) => {
+  const g = r.g, s = g.s, w = s.map.w;
+  if (r.st || !says(r, o.if)) return;
+  if (o.off) { for (const i of targets(r, o.who)) { const k = s.units[i].x?.on as { u: Uid } | undefined; if (k) g.then('tumble', { u: k.u, one: i }); } return; }
+  const b = s.units[targets(r, o.on!)[0] ?? -1];
+  let n = 0;
+  if (b && on(b)) for (const i of targets(r, o.who)) {
+    const u = s.units[i];
+    if (i === b.id || u.sz > 1 || u.x?.on) continue;
+    // One square of the body for each, the nearest first.
+    const free = cellsOf(w, b.sq, b.sz).filter((q) => !s.units.some((x) => x.id !== i && on(x) && x.x?.on && x.sq === q)).sort((p, q) => distTo(s, u, p) - distTo(s, u, q) || p - q);
+    if (!free.length) continue;
+    u.sq = free[0]; u.x = { ...u.x, on: { u: b.id, h: num(o.h!, ex(r)) } }; u.z = b.z + num(o.h!, ex(r));
+    b.x = { ...b.x, ridden: 1 };
+    touch(s); moved(s); n++;
+    g.emit('place', { u: i, sq: u.sq, z: u.z, how: 'mount', on: b.id });
+  }
+  setName(r.c, 'mounted', n);
+};
+
 /** The Groups of these combatants, once each. */
 const groupsOf = (r: Run, who: string): GroupState[] => { const s = r.g.s, out = new Set<GroupState>(); for (const i of targets(r, who, undefined, true)) { const x = s.groups[s.units[i].group - 1]; if (x) out.add(x); } return [...out]; };
 MORE.hostile = (r: Run, o: As<'hostile'>) => {

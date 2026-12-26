@@ -6,7 +6,7 @@ import { D } from '../engine/data.ts';
 import { compile } from '../engine/expr.ts';
 import { bandsFlat } from '../engine/geom.ts';
 import { hasCond, touch } from '../engine/query.ts';
-import { adj, dist, revealed } from '../engine/space.ts';
+import { adj, dist, engages, revealed } from '../engine/space.ts';
 import { attacksOf, helpless, profile, reachOf, steered } from '../engine/unit.ts';
 import type { Choice, MultiSpec, Sq, State, Uid, Unit } from '../engine/types.ts';
 import { foe, from, sees } from './sight.ts';
@@ -71,13 +71,13 @@ export function victim(s: State, u: Unit, l: Unit[], a: StrikeArgs, hit: Uid[]):
   if (a.at) {
     const f = l.filter((x) => a.at!.includes(x.id)), live = f.filter((x) => x.hp > 0);
     if (live.length) return choose(s, u, live, a.prefer ? { prefer: a.prefer } : {});
-    if (f.length && (a.only || !l.some((x) => x.hp > 0 && adj(s, u, x)))) return choose(s, u, f);
+    if (f.length && (a.only || !l.some((x) => x.hp > 0 && engages(s, u, x)))) return choose(s, u, f);
     if (a.only) return none;
   }
   const how = a.prefer ? { prefer: a.prefer } : {};
   if (a.pick && a.pick !== 'engaged') return choose(s, u, l, { ...how, rank: a.pick });
   // Step 2: the Engaged enemy with the lowest current HP. Nobody Engaged: the Primary Target, then the normal priorities.
-  const e = l.filter((x) => x.hp > 0 && adj(s, u, x));
+  const e = l.filter((x) => x.hp > 0 && engages(s, u, x));
   if (e.length) { const p = choose(s, u, e, { ...how, rank: 'low' }); return p.why === 'only' ? { ...p, why: 'engaged' } : p; }
   return choose(s, u, l, { ...how, rank: a.prefer ? 'near' : 'primary' });
 }
@@ -127,7 +127,7 @@ export function forecast(s: State, u: Unit, a: StrikeArgs, sq: Sq = u.sq, z: num
 /** Could the Monster attack anybody, or somebody in particular, from a place? */
 export const canStrike = (s: State, u: Unit, a: StrikeArgs, sq: Sq = u.sq, z: number = u.z): boolean => from(u, sq, z, () => {
   const l = forms(s, u, a.nat, a.how).concat(a.nat ? [] : (multiOf(s, u)?.seq ?? []).flatMap((n) => forms(s, u, n, a.how)));
-  return open(s, u, l, a.range).some((x) => !a.at || a.at.includes(x.id) || (!a.only && x.hp > 0 && adj(s, u, x)));
+  return open(s, u, l, a.range).some((x) => !a.at || a.at.includes(x.id) || (!a.only && x.hp > 0 && engages(s, u, x)));
 });
 
 const fit = (s: State, u: Unit): boolean => u.at === 'in' && u.hp > 0 && !u.x?.cut && !helpless(s, u);

@@ -29,8 +29,8 @@ const F = (k: string): string => `fx.sec-mire.${k}`;
 const coins = (n: number): Op => ({ op: 'coins', n: `${n} * coin` });
 const claim = (key: string, ...more: Op[]): Op => ({ op: 'claim', key, do: more });
 const custom = (fn: string, a?: Record<string, unknown>): Op => ({ op: 'custom', fn, ...(a ? { a } : {}) } as Op);
-const mark = (k: string, v = 1): Op => custom('mark', { k, v });
-const done = (id: string): Op => custom('done', { id });
+const mark = (k: string, v = 1): Op => custom('mireMark', { k, v });
+const done = (id: string): Op => custom('mireDone', { id });
 const gone: Op = { op: 'object', how: 'remove' };
 /** The next damage roll is at a Disadvantage (11899, 11925). */
 const SAPPED: Op = { op: 'grant', to: 'self', until: 'adventure', rule: { name: 'Sapped Blow', mods: [{ q: 'dmgDis', once: 'next' }] } };
@@ -116,9 +116,9 @@ const guards = (s: State, id: string): Unit[] => s.units.filter((u) => u.at === 
 const bump = (u: Unit, k: string, n: number): number => { const x = (u.x ??= {}); return (x[k] = Math.max(0, Number(x[k] ?? 0) + n)) as number; };
 
 const OPS: ScenarioFile['ops'] = {
-  mark(g, f) { const a = f.v.a as { k: string; v: number }; g.drop(); facts(g.s)[a.k] = a.v; },
+  mireMark(g, f) { const a = f.v.a as { k: string; v: number }; g.drop(); facts(g.s)[a.k] = a.v; },
   /** A Reward that is no Coins completes its objective (14841). */
-  done(g, f) { const a = f.v.a as { id: string }; g.drop(); ((facts(g.s).$sec ??= {}) as Record<string, number>)[a.id] = 1; },
+  mireDone(g, f) { const a = f.v.a as { id: string }; g.drop(); ((facts(g.s).$sec ??= {}) as Record<string, number>)[a.id] = 1; },
   inc(g, f) { const a = f.v.a as { k: string }; g.drop(); facts(g.s)[a.k] = Number(facts(g.s)[a.k] ?? 0) + 1; },
   /** A count that a combatant keeps. */
   count(g, f) { const a = f.v.a as { k: string; n: number }, u = g.s.units[c_(f).self]; g.drop(); bump(u, a.k, a.n); touch(g.s); },

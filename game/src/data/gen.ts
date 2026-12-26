@@ -363,6 +363,8 @@ export interface AiStep {
   once?: true;
   /** Universal ability of the same name. */
   sa?: string;
+  /** The attack that it prints with a range and damage of its own (14194), which has no line under Attacks. */
+  attack?: { range: number; dmg: DmgExpr[] };
 }
 /**
  * 'Makes one Ice Glaive attack and one Tail attack'. `seq` is the printed order, and `extra` is everything after it:

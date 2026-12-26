@@ -102,7 +102,7 @@ Later in play, the op `object` places, changes, moves, reveals, and removes them
 
 `GroupDef`: `name`, `units` (`m` profile, `at` mark or square, `key` its name for `j.foes`, `primary: true` for the target of the objective), `awake`, `guard` (mark of the Guard Point), `hostileToAll`, `x`. With `place: { min: [['zone', 8]] }` on a unit, a party chooses its exact place: `by: 'loser'` (default) or `'winner'`. Everything under one heading is one Group (11033).
 
-`RandomDef`: `at` (default `g1`, `g2`, ...), `awake`, `guard`, `fixed: (s) => [{ mon: 'mon.goblin', n: 4 }]` in place of a roll, `place: { ... }` (parties place it in turn), `round: 2` (comes at the start of that round, at a random edge or `edge: (g) => square`), `wait: true` (until `arriveGroup(g, n, square)` or `{ op: 'arrive', group: ... }`). More Groups than entries: the entries repeat without their special words (14957).
+`RandomDef`: `at` (default `g1`, `g2`, ...), `awake`, `guard`, `fixed: (s) => [{ mon: 'mon.goblin', n: 4 }]` in place of a roll, `place: { ... }` (parties place it in turn, the loser of the Roll-off first, or with `first: 'winner'` on each of them the winner), `round: 2` (comes at the start of that round, at a random edge or `edge: (g) => square`), `wait: true` (until `arriveGroup(g, n, square)` or `{ op: 'arrive', group: ... }`). More Groups than entries: the entries repeat without their special words (14957).
 
 Later Monsters: the op `arrive` (EFFECTS.md, section 8). It keeps every limit, joins the Group with the same `key`, tries again when there is no room, and asks a party that may ignore reinforcements (15452).
 

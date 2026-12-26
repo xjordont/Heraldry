@@ -583,6 +583,8 @@ export function leave(g: G, u: Unit, how: 'dead' | 'gone' | 'escaped', by: Uid):
   dropThp(g, u, 'leaves the battlefield');
   if (u.acting) (u.x ??= {}).cut = 1;
   LEAVE.gone(g, u, how, by);
+  // Whoever stood on the body falls (14132).
+  if (u.x?.ridden) g.then('tumble', { u: u.id });
   g.emit('remove', { u: u.id, how, sq: u.sq });
   touch(g.s);
 }

@@ -168,14 +168,6 @@ export default {
     },
   },
   ops: {
-    /** 13501: 1d4 for the type, and 1d8, which explodes and makes a Critical Hit on its highest face. */
-    paleGolemVial(g) {
-      const type = g.roll(4, 'Swirling Vials: damage type');
-      let d = g.roll(8, 'Swirling Vials'), total = d;
-      const crit = d === 8 ? 1 : 0;
-      while (d === 8) total += d = g.roll(8, 'Swirling Vials, exploding die');
-      return g.pop({ names: { type, dice: total, crit } });
-    },
     /** 13454: the seal is shown to whoever stands beside the Chest, before they can pay. */
     paleCity1Seal(g, f) {
       const s = g.s, u = s.units[(f.v.c as Ctx).self];
@@ -299,13 +291,7 @@ export default {
       { op: 'damage', to: 'area', roll: '1d6 + apl', type: 'acid' },
       { op: 'grant', to: 'area', rule: { name: 'Caustic Spray', mods: [{ q: 'av', v: -1, if: 'self.metalChest' }] } },
     ] }] },
-    // The engine does not roll the dice of an attack whose type is rolled (`rolled` in the data), and takes it for an attack without damage, so
-    // they are rolled here: remove this when it does.
-    [`${GOLEM}.swirling-vials`]: { on: [{ at: 'attackDone', if: `atk.ent == '${GOLEM}.swirling-vials' && !atk.dodged`, do: [
-      { op: 'custom', fn: 'paleGolemVial' },
-      ...(['acid', 'ice', 'fire', 'poison'] as const).map((type, i): Op => ({ op: 'if', if: `n('type') == ${i + 1}`, then: [{ op: 'damage', to: 'tgt', roll: "n('dice') + apl / 2", type, noDodge: true }] })),
-      { op: 'if', if: "n('crit')", then: [{ op: 'check', who: 'tgt', ab: 'STR', fail: [{ op: 'push', to: 'tgt', d: 1 }] }] },
-    ] }] },
+    [`${GOLEM}.swirling-vials`]: { on: [{ at: 'attackDone', if: 'atk.crit && !atk.dodged', do: [{ op: 'check', who: 'tgt', ab: 'STR', fail: [{ op: 'push', to: 'tgt', d: 1 }] }] }] },
     [`${GOLEM}.unstable-core`]: { name: 'Unstable Core', on: [{ at: 'zeroAfter', once: 'adventure', do: [
       { op: 'area', at: 'sq:self', shape: { aura: 2 }, tags: ['explosion'] },
       { op: 'table', die: 4, rows: (['acid', 'ice', 'fire', 'poison'] as const).map((type, i) => [i + 1, i + 1, [{ op: 'damage' as const, to: 'area', roll: '1d6 + apl', type }]]) },
@@ -313,7 +299,6 @@ export default {
   },
   numbers: {
     [`${FX}.chest`]: 'The contents of the five markers, 13436 to 13440, and the counter of 13456.',
-    [`${GOLEM}.swirling-vials`]: '2 to 4: the faces of the d4 of 13501.',
     [`${GOLEM}.unstable-core`]: '4 and 1 to 4: the four listed damage types of 13501.',
   },
 } satisfies ScenarioFile;

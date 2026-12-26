@@ -10,7 +10,7 @@ import { asks, entries, flag, gearOff, hasCond, ledger, lurking, mark, mods, nam
 import { cellsOf } from './geom.ts';
 import { capNo, did, useCaps } from './object.ts';
 import { besideZone, covered, dist, inZone, on, losToSq, squaresBeside, zoneCells } from './space.ts';
-import { effectOf, lookCtx, middle, rangeOfSpec, relation, resolveWho, selCells, selHits, selNo, shapeOf, unitChoices, unitNo } from './target.ts';
+import { AUTO, effectOf, lookCtx, middle, rangeOfSpec, relation, resolveWho, selCells, selHits, selNo, shapeOf, unitChoices, unitNo } from './target.ts';
 import { addCond, attach, cut, endCond, freeAp, freeNrg, gear, helpless, human, isAlly, isEnemy, loseAp, loseNrg, spendAp, spendNrg, touchUsed } from './unit.ts';
 import { rile, wakeGroup } from './move.ts';
 import type { ActSpec, Choice, DmgType, Json, Obj, Op, PowerPick, PowerSpec, Sel, SizeCode, Sq, Src, State, TargetSpec, Tradition, Uid, Unit } from './types.ts';
@@ -566,6 +566,40 @@ function moreTargets(s: State, u: Unit, specs: TargetSpec[], a: CastWork): Uid[]
 /* --------------------------------------------------------------- abilities */
 
 /** `<act>@<uid>`: an act that a combatant offers to those beside it. */
+defOps({
+  /** The op `divert` against a Power, scroll, or ability: another target in the place of `it`, of those whom the user could have chosen. Without one it is lost, or spares them if it has others (11342). */
+  turn(g, f) {
+    const s = g.s, it = f.v.it as Uid, src = g.srcOpt(f.v.sid), fr = src && s.stack.find((x) => x.v.sid === src.id && SWAP[x.op]);
+    if (!src || !src.tg.includes(it)) return g.drop();
+    const u = s.units[src.by], v = fr?.v as { sel?: Sel[]; c: Ctx; p: string; emp?: number; r: string } | undefined, no = ((src.v ??= {}).no ??= [] as never) as Uid[];
+    const specs = !v ? [] : fr!.op === 'cast' ? specsOf(C.powers.get(v.p)!.spec, v.emp ?? -1) : C.acts.get(actPath(v.r))!.spec.target ?? [];
+    // Somebody else whom it has chosen will do as well where one target may be chosen again (Arcane Salvo), but not twice in one choice.
+    const twice = (x: Uid): boolean => src.tg.includes(x) && specs.some((t, i) => !!v!.sel?.[i]?.u?.includes(it) && (!!t.distinct || v!.sel![i].u!.includes(x)));
+    if (f.step === 0) {
+      no.push(it);
+      g.emit('note', { k: 'rejected', src: src.id, u: it, ent: f.v.ent });
+      const l = fr ? s.units.filter((x) => x.at === 'in' && !no.includes(x.id) && !twice(x.id) && SWAP[fr.op](g, fr.v, it, x.id)).map((x) => x.id) : [];
+      if (!l.length) {
+        src.tg = src.tg.filter((x) => x !== it); src.aff = src.aff.filter((x) => x !== it);
+        if (!src.tg.length) src.cancelled = true; else ((src.v.spared ??= [] as never) as Uid[]).push(it);
+        return g.drop();
+      }
+      f.step = 1;
+      // Nobody turns harm on themselves or on a friend while an enemy will do. A player may, and finds the enemies first.
+      const foes = src.harmful ? l.filter((x) => isEnemy(s, u, s.units[x])) : [];
+      if (human(u.side)) return g.ask(u.side, 'units', u.id, `${src.name}: choose another target`, [...foes, ...l.filter((x) => !foes.includes(x))].map((t): Choice => ({ id: String(t), label: s.units[t].name, u: t })), { ctx: { sid: src.id } });
+      f.v.$ = AUTO.units(g, u, foes.length ? foes : l, 1, src.name).map(String);
+      return;
+    }
+    const to = Number((take(f) as string[])[0]), swap = (l: Uid[]): Uid[] => [...new Set(l.map((x) => (x === it ? to : x)))];
+    v!.sel = v!.sel!.map((x) => (x.u ? { ...x, u: swap(x.u) } : x));
+    v!.c.sel = v!.sel as never;
+    place(v!.c, reached(s, u, specs, v!.sel, v!.c));
+    src.tg = swap(src.tg); src.aff = swap(src.aff);
+    g.emit('note', { k: 'redirect', src: src.id, u: src.by, to });
+    g.drop();
+  },
+});
 export const actPath = (r: string): string => { const i = r.lastIndexOf('@'); return i < 0 ? r : r.slice(0, i); };
 export const holderOf = (r: string): Uid => { const i = r.lastIndexOf('@'); return i < 0 ? -1 : Number(r.slice(i + 1)); };
 export const kindOfAct = (a: CAct): string => (a.spec.interact || a.spec.for ? 'interact' : 'ability');

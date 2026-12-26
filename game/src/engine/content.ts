@@ -139,7 +139,7 @@ export class Content {
     if (m.may !== undefined && !OPTIONAL.has(m.q)) throw new Error(`"may" means nothing for ${m.q}`);
     if (m.fixed !== undefined && (m.q !== 'dmg' || m.may !== undefined)) throw new Error('"fixed" belongs to dmg without "may"');
     if (m.q === 'size' && m.if) throw new Error('size holds as long as its grant: put the condition on the op that grants the rule');
-    if (m.q === 'noSpace' && (m.if || m.v !== undefined)) throw new Error('noSpace holds always: it has no "if" and no "v"');
+    if ((m.q === 'noSpace' || m.q === 'noEngage') && (m.if || m.v !== undefined)) throw new Error(`${m.q} holds always: it has no "if" and no "v"`);
     if (m.q === 'gearOff' && (m.if || m.v === undefined)) throw new Error('gearOff names the equipment, and has no "if": put the condition on the op that grants the rule');
     if (m.q === 'steer' && m.v === undefined) throw new Error('steer says what the maker decides: path, targets, attacks');
     if (ZONAL.has(m.q) && (m.v !== undefined || m.type !== undefined)) throw new Error(`${m.q} takes no "v" and no "type": its "if" says for whom`);
@@ -359,7 +359,7 @@ const WHOM: Partial<Record<Op['op'], { who?: string[]; place?: string[]; /** Wor
   shift: { who: ['who'], place: ['toward', 'away'] }, move: { who: ['who'], place: ['toward', 'away'] },
   teleport: { who: ['who'], place: ['of', 'to'] }, attack: { who: ['who', 'at'], own: ['choose'] }, summon: { place: ['at'], own: ['choose', 'near'] },
   wake: { who: ['who'], place: ['at'], own: ['all', 'group', 'nearest'] }, approach: { place: ['to'], own: ['guard', 'edge', 'cover'] }, strike: { who: ['at'] }, each: { who: ['of'] },
-  escort: { who: ['who', 'with'] }, tally: { who: ['who'] }, back: { who: ['who'], place: ['at'] }, place: { who: ['who'], place: ['at'] },
+  escort: { who: ['who', 'with'] }, mount: { who: ['who', 'on'] }, tally: { who: ['who'] }, back: { who: ['who'], place: ['at'] }, place: { who: ['who'], place: ['at'] },
 };
 for (const k of ['damage', 'extra', 'lose', 'heal', 'thp', 'cond', 'uncond', 'grant', 'coat', 'revoke', 'ap', 'nrg', 'luck', 'treasure', 'item', 'survive', 'nowound', 'shake', 'wound', 'cv', 'raise', 'form'] as const) WHOM[k] = { who: ['to'] };
 WHOM.hostile = { who: ['who'] }; WHOM.control = { who: ['who'] };
@@ -374,6 +374,7 @@ function whom(o: Op, x: any): void {
   for (const k of w.place ?? []) read(k, parsePlace);
   if (o.op === 'teleport' && o.near && o.near[0] !== 'there') { parsePlace(o.near[0]); }
   if ((o.op === 'shift' || o.op === 'move') && o.steps !== undefined) { if (o.steps !== true || o.straight || o.dir !== undefined || !o.toward === !o.away) throw new Error(`${o.op}: steps is true or left out. It needs toward or away, and a straight way or one with a dir has it already`); }
+  if (o.op === 'mount' && (o.off ? o.on !== undefined || o.h !== undefined : o.on === undefined || o.h === undefined)) throw new Error('mount: it needs on and h, or else off: true alone');
   if (o.op === 'summon') word(o.act, ['true', 'false', 'nextRound'], 'summon.act');
   if (o.op === 'summon' && o.within !== undefined) { compile(o.within); if (!o.at || o.at === 'choose' || o.at === 'near') throw new Error('summon: within is measured from a place'); }
 }
@@ -423,7 +424,7 @@ const DAMAGE: ReadonlySet<string> = new Set(['acid', 'arcane', 'blunt', 'fire', 
 const THINGS: Partial<Record<Op['op'], string[]>> = {
   wake: ['op', 'who', 'r', 'at', 'maxLvl', 'as', 'else', 'if'],
   object: ['op', 'how', 'of', ...OBJECT.make, 'at', 'each', 'item', 'to', 'n', 'until', 'as', 'if'],
-  tally: ['op', 'key', 'who', 'n', 'to', 'min', 'max', 'per', 'as', 'if'], claim: ['op', 'key', 'per', 'do', 'else', 'if'], escort: ['op', 'who', 'with', 'if'],
+  tally: ['op', 'key', 'who', 'n', 'to', 'min', 'max', 'per', 'as', 'if'], claim: ['op', 'key', 'per', 'do', 'else', 'if'], escort: ['op', 'who', 'with', 'if'], mount: ['op', 'who', 'on', 'h', 'off', 'if'],
   arrive: ['op', 'npc', 'worth', 'group', 'units', 'random', 'total', 'cv', 'ready', 'else', 'at', 'near', 'mid', 'free', 'within', 'name', 'key', 'awake', 'hostile', 'cap', 'as', 'if'], hostile: ['op', 'who', 'to', 'spare', 'if'], control: ['op', 'who', 'to', 'ap', 'off', 'if'], party: ['op', 'side', 'do', 'else', 'if'], still: ['op', 'who', 'off', 'if'],
 };
 const HOSTILE = ['all', 'parties', 'party', 'rival', 'none'];
@@ -436,7 +437,7 @@ function tiersOk(t: string | undefined): void { if (t !== undefined && !/^[0-3](
 const GROUND: Partial<Record<Op['op'], string[]>> = {
   zone: ['op', 'at', 'shape', 'where', 'rule', 'until', 'name', 'on', 'still', 'light', 'dark', 'dim', 'cover', 'hazard', 'veil', 'quell', 'seal', 'rim', 'terrain', 'v', 'crit', 'if'], endZone: ['op', 'zone', 'at', 'if'],
   area: ['op', 'at', 'shape', 'toward', 'dir', 'both', 'hits', 'where', 'tags', 'as', 'if'], pickArea: ['op', 'who', 'from', 'title', 'tags', 'as', 'if'],
-  terrain: ['op', 'at', 'shape', 'where', 'whole', 'type', 'add', 'clear', 'cause', 'h', 'objects', 'until', 'name', 'if'], weather: ['op', 'rule', 'until', 'v', 'do', 'if'],
+  terrain: ['op', 'at', 'shape', 'where', 'whole', 'type', 'add', 'clear', 'cause', 'h', 'objects', 'until', 'name', 'hidden', 'if'], unveil: ['op', 'at', 'shape', 'where', 'to', 'if'], weather: ['op', 'rule', 'until', 'v', 'do', 'if'],
 };
 const word = (x: unknown, l: readonly string[], what: string): void => { if (x !== undefined && !l.includes(String(x))) throw new Error(`${what}: unknown word "${String(x)}". It is one of: ${l.join(' ')}`); };
 const words = (x: readonly string[] | string | undefined, l: object, what: string): void => { for (const k of typeof x === 'string' ? x.split(' ') : x ?? []) word(k, Object.keys(l), what); };
@@ -458,6 +459,8 @@ function ground(o: Op, x: any): void {
   if (line && o.op !== 'area') throw new Error(`${o.op}: a cone or a line needs a direction. Lay it with area or pickArea first, and write at: 'area'`);
   if (o.op === 'area') { place(o.toward, []); if (o.dir !== undefined && o.dir !== 'random') compile(o.dir); if (!x.shape) throw new Error('area: it has no shape'); if (line !== (o.toward !== undefined || o.dir !== undefined)) throw new Error('area: a cone or a line needs toward or dir, and nothing else has one'); word(o.hits, ['ally', 'allyOrSelf', 'enemy', 'other', 'any'], 'hits'); }
   if (o.op === 'pickArea' && o.from.t !== 'area') throw new Error(`pickArea: from is a target of t: 'area', not '${o.from.t}'`);
+  if (o.op === 'unveil') { if (o.to === undefined) throw new Error('unveil: to is \'party\' or \'all\''); word(o.to, ['party', 'all'], 'unveil.to'); }
+  if (o.op === 'terrain' && o.hidden !== undefined && (o.hidden !== true || o.whole || o.objects || o.until !== undefined)) throw new Error('terrain: hidden is true or left out, and goes without whole, objects, and until');
   if (o.op === 'terrain') { words(o.add, TAG, 'terrain'); if (o.clear !== 'all') words(o.clear, TAG, 'terrain'); words(o.cause, CAUSE, 'cause'); word(o.type, ['0', '1', '2', '3'], 'type'); if (o.type === undefined && !o.add && !o.clear && o.h === undefined && !o.objects) throw new Error('terrain: it changes nothing'); }
   if (o.op === 'weather') { word(o.do, ['end', 'roll'], 'weather'); if ((o.do === undefined) === (o.rule === undefined)) throw new Error('weather: it needs a rule, or do'); }
 }

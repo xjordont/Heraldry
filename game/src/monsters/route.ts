@@ -4,9 +4,9 @@ import { attacksOf, reachOf } from '../engine/unit.ts';
 import { rangeOf } from '../engine/attack.ts';
 import { bandsFlat, cellsOf, distHalf, emptyOcc, hardSq, inMelee, level, type Grid, type Occ } from '../engine/geom.ts';
 import { moveNo, moverOf, speedOf, type Mode, type MoveOpts } from '../engine/move.ts';
-import { anyHas } from '../engine/query.ts';
+import { anyHas, asks, flag } from '../engine/query.ts';
 import { pathTo, reach, shortJump, straightRuns, verifyPath, type Mover, type Reach } from '../engine/path.ts';
-import { G2, adj, occ, pastNo, unseen, view } from '../engine/space.ts';
+import { G2, engages, occ, pastNo, unseen, view } from '../engine/space.ts';
 import type { Half, PathStep, Sq, State, Uid, Unit } from '../engine/types.ts';
 import { foe, from, senses, sees } from './sight.ts';
 
@@ -245,7 +245,7 @@ export function straight(n: Nav, x: Unit, test: Test, full = false): Go[] | null
 export function untilMet(n: Nav, go: Go): Go {
   const { s, u, g } = n;
   if (!go.path.length) return go;
-  const k = n.modes.find((y) => y.mode === go.mode), es = s.units.filter((x) => x.hp > 0 && foe(s, u, x) && !adj(s, u, x));
+  const k = n.modes.find((y) => y.mode === go.mode), es = s.units.filter((x) => x.hp > 0 && foe(s, u, x) && !engages(s, u, x) && !(asks(s, 'noEngage') && flag(s, 'noEngage', x.id)));
   if (!k || !es.length) return go;
   // Most routes pass nobody but the target. Only then is the path looked at step by step.
   const w = g.w, close = (q: Sq): Unit[] => es.filter((x) => bandsFlat(w, q, u.sz, x.sq, x.sz) <= 1);

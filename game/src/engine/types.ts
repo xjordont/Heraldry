@@ -115,6 +115,8 @@ export interface TerrainPatch {
   wall?: number;
   /** Goes with this object: a deployed Pavise, a Barricade. */
   obj?: number;
+  /** The parties that do not know of it: bit 0 for party 0, bit 1 for party 1. Their view is without it, and their Heroes may walk into it. */
+  hid?: number;
 }
 /** Causes of Difficult and Slippery Terrain that a rule may ignore by name (`ignoreTerrain`). Ice stands for ice, snow, and frost (7743), and web for a Webbed Section (12277). path.ts packs them into a key that has room for seven. */
 export const CAUSE = { natural: 1, weather: 2, ice: 4, rain: 8, wind: 16, water: 32, web: 64 } as const;
@@ -234,6 +236,8 @@ export interface NatAttack {
   range?: number;
   /** Damage expression, first type primary: '1d8+1 piercing + 1d6 fire'. */
   dmg: { roll: string; type: DmgType }[];
+  /** Its damage has one of these types, and a die with as many sides decides when it is declared (13501). `dmg` then has the first of them. */
+  rolled?: DmgType[];
   /** Extra text rules, by RuleSpec path. */
   rules?: string[];
   thrown?: boolean;
@@ -946,6 +950,8 @@ export type QKey =
   | 'barRx'
   /** The holder takes up no space: it blocks no movement and gives no Cover, and others may stand in its squares (8669). It has no `if`. */
   | 'noSpace'
+  /** The holder is Engaged with nobody, and nobody with the holder, however near they are (14053). It has no `if`. */
+  | 'noEngage'
   /** Multiplies the listed range of an attack, Power, or ability of the holder. */
   | 'rangeMult'
   | 'custom';
@@ -1008,7 +1014,7 @@ export type Hook =
   | 'tally'
   /** The coating of a weapon has taken effect on a target (7.14). `self` is the attacker. */
   | 'venomed'
-  /** `self` is chosen by an attack, Power, scroll, ability, or item, or stands in its area: once for each Source, after redirection, and before any Check or die against them. `by` uses it. The ops `spare` and `divert` answer it. */
+  /** For a Push or a Trip it comes before the Check, without a Source: e('kind') is 'push' or 'trip', and `divert` answers it. `self` is chosen by an attack, Power, scroll, ability, or item, or stands in its area: once for each Source, after redirection, and before any Check or die against them. `by` uses it. The ops `spare` and `divert` answer it. */
   | 'aimed';
 
 export interface Trigger {
@@ -1325,7 +1331,9 @@ export type Op =
   /** Somebody chooses an area now, and it sets the same names. */
   | { op: 'pickArea'; who?: Who; from: TargetSpec; title: string; tags?: EffectTag[]; as?: string; if?: Expr }
   /** Changes terrain, for good unless `until` is there. Whoever then stands on nothing falls, and whoever stands in solid terrain is moved to the nearest legal space. */
-  | { op: 'terrain'; at: 'area' | 'point' | 'map' | 'zone' | `t${number}` | Who; shape?: TargetSpec['shape']; where?: Expr; /** All of the terrain piece that stands there. */ whole?: boolean; type?: 0 | 1 | 2 | 3; add?: TagName[]; clear?: TagName[] | 'all'; h?: number; /** As in `zone`. */ cause?: string; /** Objects there are destroyed when this is true. */ objects?: Expr; until?: Until; name?: string; if?: Expr }
+  | { op: 'terrain'; at: 'area' | 'point' | 'map' | 'zone' | `t${number}` | Who; shape?: TargetSpec['shape']; where?: Expr; /** All of the terrain piece that stands there. */ whole?: boolean; type?: 0 | 1 | 2 | 3; add?: TagName[]; clear?: TagName[] | 'all'; h?: number; /** As in `zone`. */ cause?: string; /** Objects there are destroyed when this is true. */ objects?: Expr; until?: Until; name?: string; /** Neither party knows of it (11613). */ hidden?: true; if?: Expr }
+  /** Hidden terrain on these squares is known from now on, to the user's party or to all. `n('found')` is the number of its squares. */
+  | { op: 'unveil'; at: 'area' | 'point' | 'map' | 'zone' | `t${number}` | Who; shape?: TargetSpec['shape']; where?: Expr; to: 'party' | 'all'; if?: Expr }
   /** A Weather Shift (5315), or with `do` the end of the adventure's Weather or a new roll for it (11931). */
   | { op: 'weather'; rule?: RuleSpec | string; until?: Until; v?: Record<string, Val | Dice>; do?: 'end' | 'roll'; if?: Expr }
   /**
@@ -1453,6 +1461,8 @@ export type Op =
   | { op: 'party'; side: 'winner' | 'loser' | 'each' | Expr; do: Op[]; else?: Op[]; if?: Expr }
   /** A combatant is no combatant for a while: inert, treated as terrain, and still an object to attack (14126). `off` wakes it. */
   | { op: 'still'; who: Who; off?: boolean; if?: Expr }
+  /** `who` stand on the body of `on`, `h` inches above its feet (14126). `off`: they are placed in the nearest legal space on the ground, and fall from there. */
+  | { op: 'mount'; who: Who; on?: Who; h?: Val; off?: true; if?: Expr }
   | { op: 'custom'; fn: string; a?: Record<string, Json> };
 
 /** What an object is made of, for the op `object` and for ObjDef. */

@@ -46,8 +46,8 @@ export interface Skill {
 export const LEVELS: Record<Level, Skill> = {
   recruit: { squares: 6, beam: 0, plans: 0, samples: 0, look: 0, noise: 11, team: 0, react: 0, sees: 0.1, nodes: 0, trust: 2 },
   veteran: { squares: 6, beam: 0, plans: 0, samples: 0, look: 0, noise: 1.5, team: 1, react: 1, sees: 0.65, nodes: 0, trust: 2 },
-  captain: { squares: 8, beam: 1, plans: 3, samples: 2, look: 1, noise: 1.4, team: 2, react: 1, sees: 0.7, nodes: 8, trust: 2 },
-  warlord: { squares: 8, beam: 2, plans: 5, samples: 10, look: 1, noise: 0, team: 2, react: 2, sees: 1, nodes: 75, trust: 4 },
+  captain: { squares: 8, beam: 1, plans: 3, samples: 3, look: 0, noise: 1.4, team: 2, react: 1, sees: 0.7, nodes: 8, trust: 2 },
+  warlord: { squares: 8, beam: 2, plans: 5, samples: 10, look: 1, noise: 0, team: 2, react: 2, sees: 1, nodes: 75, trust: 6 },
 };
 
 /** What a Hero is good at, each from 0 to 1. */

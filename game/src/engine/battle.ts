@@ -7,6 +7,7 @@ import { LEAVE, defeat, die, leave } from './hp.ts';
 import { atkOpts, LOST, targetNo, tripSrc, unhide } from './attack.ts';
 import { actCtx, actPath, castCtx, holderOf, settleNames, specsOf } from './cast.ts';
 import { HIDE } from './ops.ts';
+import { AUTO } from './target.ts';
 import { arrive, speedOf, stir, wakeCheck, wakeGroup, type Mode } from './move.ts';
 import { bandsFlat, canPlace, emptyOcc, nearestPlaces } from './geom.ts';
 import { did, isGoal, mayCarry, unbody, unlay, unled, useCaps, useOne } from './object.ts';
@@ -76,6 +77,8 @@ function doneAs(s: State, u: Unit, a: ActionDecl): Record<string, unknown> | nul
     default: return { kind: a.k, ent: `act.${a.k}` };
   }
 }
+/** Set by legal.ts: why this Push or Trip cannot have that target. */
+export const SHOVE: { no: (s: State, u: Unit, a: Extract<ActionDecl, { k: 'push' | 'trip' }>, t: Unit) => string | null } = { no: () => null };
 /** The Check of a Trip is made with the weapon, or with bare hands at -1. */
 export const tripFacts = (w: number): Record<string, unknown> => ({ with: w, weapon: w >= 0 ? 1 : 0 });
 /** The Check that treats a Severed Artery (1826). */
@@ -583,8 +586,7 @@ defOps({
         case 'scroll': f.step = 90; g.push('cast', { u: u.id, p: u.items[a.i].e, item: a.i, sel: a.sel, ...(a.opts ? { opts: a.opts } : {}) }); return;
         case 'item': f.step = 90; g.push('ability', { u: u.id, r: C.uses.get(u.items[a.i].e)!.path, item: a.i, sel: a.sel, ...(a.opts ? { opts: a.opts } : {}) }); return;
         case 'ability': f.step = 90; g.push('ability', { u: u.id, r: a.r, sel: a.sel, ...(a.opts ? { opts: a.opts } : {}) }); return;
-        case 'push': pay('push', { name: 'Push', tgt: a.t }); f.step = 10; g.push('check', { u: u.id, ab: 'STR', kind: 'push', why: 'Push', ent: 'rule.5-6-1', vs: a.t, dis: ['Push'] }); return;
-        case 'trip': pay('trip', { name: 'Trip', tgt: a.t }); f.step = 20; g.push('check', { u: u.id, ab: a.ab, kind: 'trip', why: 'Trip', ent: 'rule.5-6-2', vs: a.t, dis: ['Trip'], e: tripFacts(a.w) }); return;
+        case 'push': case 'trip': pay(a.k, { name: a.k === 'push' ? 'Push' : 'Trip', tgt: a.t }); f.step = 9; f.v.told = []; return;
         case 'stand': pay('stand', { name: 'Stand' }); endCond(g, u, 'prone', { why: 'Stands' }); return;
         case 'hide': pay('hide', { name: 'Hide' }); f.step = 81; addCond(g, u, 'hidden', { by: u.id, ent: 'act.hide' }); return;
         case 'wait': pay('wait', { name: 'Wait' }); return;
@@ -608,6 +610,16 @@ defOps({
       }
     }
     switch (f.step) {
+      // Whoever is chosen for a Push or a Trip hears it before the Check, and so does whoever takes their place (op `divert`).
+      case 9: {
+        take(f);
+        const b = a as Extract<ActionDecl, { k: 'push' | 'trip' }>, told = f.v.told as Uid[];
+        if (b.t < 0) return hush(false);
+        if (g.listens('aimed') && !told.includes(b.t)) { told.push(b.t); g.fire('aimed', { u: b.t, by: u.id, tgt: u.id, e: { kind: b.k } }); return; }
+        delete f.v.told;
+        if (b.k === 'push') { f.step = 10; g.push('check', { u: u.id, ab: 'STR', kind: 'push', why: 'Push', ent: 'rule.5-6-1', vs: b.t, dis: ['Push'] }); return; }
+        f.step = 20; g.push('check', { u: u.id, ab: b.ab, kind: 'trip', why: 'Trip', ent: 'rule.5-6-2', vs: b.t, dis: ['Trip'], e: tripFacts(b.w) }); return;
+      }
       case 10: { const r = take(f) as CheckResult, t = (a as { t: Uid }).t; f.step = 11; f.v.ok = r.ok; if (r.ok && on(s.units[t])) g.push('forced', { u: t, k: 'push', d: 2, from: u.id, by: u.id, sid: -1, ent: 'act.push' }); return; }
       case 11: case 21: take(f); unhide(g, u, null, f.step === 11 ? 'push' : 'trip'); return hush(!!f.v.ok);
       case 20: { const r = take(f) as CheckResult, t = s.units[(a as { t: Uid }).t]; f.step = 21; f.v.ok = r.ok; if (r.ok && on(t)) addCond(g, t, 'prone', { by: u.id, ent: 'act.trip', src: tripSrc(s, u, (a as { w: number }).w) }); return; }
@@ -618,6 +630,28 @@ defOps({
       case 90: { const r = take(f) as { ok?: boolean } | null | undefined; f.step = 91; return done(!r || typeof r !== 'object' || r.ok !== false); }
       default: take(f); return g.pop(1);
     }
+  },
+
+  /** The op `divert` against a Push or a Trip: whoever declared it chooses another target for it, or it is lost (11342). v: { t, kind, ent }. */
+  turned(g, f) {
+    const s = g.s, d = s.stack.findLast((x) => x.op === 'do' && (x.v.a as ActionDecl).k === f.v.kind), a = d?.v.a as Extract<ActionDecl, { k: 'push' | 'trip' }> | undefined;
+    if (!d || !a || a.t !== f.v.t) return g.drop();
+    const u = s.units[d.v.u], no = ((d.v.no ??= []) as Uid[]);
+    if (f.step === 0) {
+      no.push(a.t);
+      g.emit('note', { k: 'rejected', u: a.t, ent: f.v.ent });
+      const l = s.units.filter((x) => !no.includes(x.id) && !(d.v.told as Uid[]).includes(x.id) && !SHOVE.no(s, u, a, x)).map((x) => x.id);
+      if (!l.length) { d.v.a = { ...a, t: -1 }; return g.drop(); }
+      f.step = 1;
+      const title = `${a.k === 'push' ? 'Push' : 'Trip'}: choose another target`, foes = l.filter((x) => isEnemy(s, u, s.units[x]));
+      if (human(u.side)) return g.ask(u.side, 'units', u.id, title, [...foes, ...l.filter((x) => !foes.includes(x))].map((t): Choice => ({ id: String(t), label: s.units[t].name, u: t })), { ent: `act.${a.k}` });
+      f.v.$ = AUTO.units(g, u, foes.length ? foes : l, 1, title).map(String);
+      return;
+    }
+    const to = Number((take(f) as string[])[0]);
+    d.v.a = { ...a, t: to };
+    g.emit('note', { k: 'redirect', u: u.id, to });
+    g.drop();
   },
 
   /** 4.3.1: a battlefield object, by one of the ways it offers. v: { u, o, how, sel }. */

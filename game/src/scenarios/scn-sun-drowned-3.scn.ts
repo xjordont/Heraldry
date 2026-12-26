@@ -1,7 +1,6 @@
 // The Cursed Colossus of the Waste (14079) and The Cinder Lord's Obsidian Prison (14156), with their Monsters. Every number is a line of the manuscript.
 import { C } from '../engine/content.ts';
 import type { G } from '../engine/core.ts';
-import { D } from '../engine/data.ts';
 import type { ECtx } from '../engine/expr.ts';
 import type { Ctx } from '../engine/flow.ts';
 import { cellsOf, level, nearestPlaces, terrKeyOf } from '../engine/geom.ts';
@@ -74,14 +73,6 @@ const stones = (s: State): Obj[] => s.objs.filter((o) => o.kind === 'stone');
 const roleOf = (s: State, side: number): string => String((s.scen.roles as string[] | undefined)?.[side] ?? '');
 /** The party that frees: solo and cooperative play has the Liberators alone. */
 const liberators = (s: State): Side => (roleOf(s, 1) === 'Liberators' ? 1 : 0);
-
-/** The attack that an AI Step prints (14194) has no line under Attacks, so the data has no natural attack for it. */
-function volley(): void {
-  const d = D as typeof D & { sd3?: boolean }, nat = d.nat;
-  if (d.sd3) return;
-  d.sd3 = true;
-  d.nat = (id) => (id === VOLLEY ? { id, name: 'Cinder Volley', kind: 'ranged', reach: 0, range: 10, dmg: [{ roll: '1d6+1', type: 'fire' }], special: true } : nat(id));
-}
 
 /* ---------------------------------------------------------------- the judge */
 
@@ -544,7 +535,6 @@ export default {
     sd3Phases: (c: ECtx, u: Uid) => (u >= 0 && mods(c.s, 'moveThrough', u, { e: c.e }).some((x) => x.m.raw === 'all') ? 1 : 0),
     sd3Jailer: (c: ECtx, u: Uid) => (u >= 0 && roleOf(c.s, c.s.units[u].side) === 'Jailers' ? 1 : 0),
   },
-  // The engine reads the specs each time that it is made ready, after the data: so the attack is there in every worker, and in a game that is loaded in mid-Volley.
-  get specs() { volley(); return SPECS; },
+  specs: SPECS,
 } satisfies ScenarioFile;
 

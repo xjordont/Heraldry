@@ -7,7 +7,7 @@ import { ctx } from '../engine/flow.ts';
 import { bandsFlat, distHalf } from '../engine/geom.ts';
 import { MORE, setName, sqName, type Run } from '../engine/ops.ts';
 import { allied } from '../engine/query.ts';
-import { adj, hideBlocked, reaches } from '../engine/space.ts';
+import { engages, hideBlocked, reaches } from '../engine/space.ts';
 import { speedOf } from '../engine/move.ts';
 import { meleeReach, steered } from '../engine/unit.ts';
 import { lookCtx } from '../engine/target.ts';
@@ -91,7 +91,7 @@ Object.assign(VOC.fn, {
   /** Has `a` a legal route to a place from which they could attack `b`, now or later? */
   route: { args: 2, run: (c: ECtx, a: number, b: number) => { const u = unit(c, a), x = unit(c, b); return !!u && !!x && !!approachGoes(c.s, u, ctx({ self: a, tgt: b }), { op: 'approach', to: 'tgt' }); } },
   /** Is an ally of `a` Engaged with `b`? */
-  allyOn: { args: 2, run: (c: ECtx, a: number, b: number) => { const u = unit(c, a), x = unit(c, b); return !!u && !!x && c.s.units.some((y: Unit) => y.id !== a && y.at === 'in' && y.hp > 0 && !foe(c.s, u, y) && foe(c.s, y, x) && adj(c.s, y, x)); } },
+  allyOn: { args: 2, run: (c: ECtx, a: number, b: number) => { const u = unit(c, a), x = unit(c, b); return !!u && !!x && c.s.units.some((y: Unit) => y.id !== a && y.at === 'in' && y.hp > 0 && !foe(c.s, u, y) && foe(c.s, y, x) && engages(c.s, y, x)); } },
   /** Is this Recharge ability of `self` available? */
   ready: { args: 1, run: (c: ECtx, id: string) => { const u = unit(c, c.self); return !!u && charged(u, id); } },
   /** Is another allied combatant of `a` within the melee distance of `a` from `b` (7752)? */

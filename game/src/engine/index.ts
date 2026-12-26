@@ -45,7 +45,11 @@ export function init(raw: Raw, b: Batches = {}): string[] {
   const scn = loadScenarios(raw, b.scenarios ?? []);
   c.problems.push(...scn.problems);
   const customs = [...(b.customs ?? []), ...scn.customs].map(([f, x]) => [f, x as CustomFile] as const);
+  // Every batch shares one list of names, and the last of two would silently speak for both.
+  const said = new Set<string>();
   for (const [f, x] of customs) {
+    for (const k in x.ops ?? {}) { if (said.has(k)) c.problems.push(`${f}: custom op "${k}" is defined twice`); said.add(k); }
+    for (const k in x.rules ?? {}) if (c.customRules.has(k)) c.problems.push(`${f}: rule "${k}" is defined twice`);
     for (const k in x.fns ?? {}) { if (c.customFns[k]) c.problems.push(`${f}: function "${k}" is defined twice`); c.customFns[k] = x.fns![k]; }
     for (const k in x.rules ?? {}) c.customRules.set(k, x.rules![k]);
     for (const k in x.ops ?? {}) { delete OPS[`x:${k}`]; defOps({ [`x:${k}`]: x.ops![k] }); }

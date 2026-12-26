@@ -3,7 +3,7 @@
 import { compile, type ECtx } from '../engine/expr.ts';
 import type { G } from '../engine/core.ts';
 import { amount, asks, flag, mods } from '../engine/query.ts';
-import { adj, dist } from '../engine/space.ts';
+import { dist, engages } from '../engine/space.ts';
 import type { State, Uid, Unit } from '../engine/types.ts';
 import { foe, priorityRule, visible } from './sight.ts';
 
@@ -64,7 +64,7 @@ export function primaryOf(s: State, u: Unit, seen: Unit[] = visible(s, u)): Pick
   return top > 0 && l.length < all && k.why === 'only' ? { ...k, why: 'priority' } : k;
 }
 /** Enemies with whom a Monster is Engaged (1475), and whom it may choose. Hidden ones count: an Engaged combatant does not stay Hidden (1892). */
-export const foes = (s: State, u: Unit): Unit[] => valid(s, u, s.units.filter((x) => x.hp > 0 && foe(s, u, x) && adj(s, u, x)));
+export const foes = (s: State, u: Unit): Unit[] => valid(s, u, s.units.filter((x) => x.hp > 0 && foe(s, u, x) && engages(s, u, x)));
 
 /** Settles a tie by Random Determination. */
 export function settle(g: G, l: Uid[], why: string): Uid { return l.length ? l[g.rd(l.length, why, l.map((x) => g.s.units[x].name))] : -1; }

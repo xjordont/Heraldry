@@ -121,7 +121,9 @@ class Search {
     let base = 0, live = l.slice(), tests = 0;
     const from = this.nodes, est = (p: Plan): number => EST * Math.max(-12, p.est), worth = (p: Plan): number => (p.sum + this.k.trust * (base + est(p))) / (p.n + this.k.trust);
     for (let i = 0; i < this.k.samples; i++) {
-      for (const p of live) { this.test(p, i, far); tests++; }
+      // The first round is the dearest: when the budget is gone, what looked worst is not played out at all.
+      for (const p of live) { if (tests > 1 && this.nodes > this.k.nodes * 1.5) break; this.test(p, i, far); tests++; }
+      live = live.filter((p) => p.n > 0);
       let sum = 0, n = 0;
       for (const p of l) { sum += p.sum - p.n * est(p); n += p.n; }
       base = sum / Math.max(1, n);

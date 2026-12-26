@@ -278,7 +278,7 @@ defOps({
         const n = openSrc(g, { k: 'attack', by: u.id, ent: p.ent, name: p2 ? `${p.name} and ${p2.name}` : p.name, melee: p.melee, ranged: p.ranged, thrown: p.thrown, tg: [...a.t], aff: [...a.t], viaReaction: !!a.via });
         a.sid = n.id;
         a.ws = p2 ? [a.w, a.w2!] : [a.w];
-        n.v = { nth: chained ? u.chain : 0, ...lurking(u), moved: Number(u.x?.moved ?? 0), free: !!a.free, reflex: !!a.reflex, ...(a.opts ? { opts: a.opts } : {}), ...(p.choice ? { dtype: (a.opts ?? []).map((o) => o.replace(/^type:/, '')).find((o) => p.choice!.includes(o as DmgType)) ?? p.choice[0] } : {}) };
+        n.v = { nth: chained ? u.chain : 0, ...lurking(u), moved: Number(u.x?.moved ?? 0), free: !!a.free, reflex: !!a.reflex, ...(a.opts ? { opts: a.opts } : {}), ...(p.rolled ? { dtype: p.rolled[g.roll(p.rolled.length, `${p.name}: damage type`, { u: u.id, ent: p.ent }) - 1] } : p.choice ? { dtype: (a.opts ?? []).map((o) => o.replace(/^type:/, '')).find((o) => p.choice!.includes(o as DmgType)) ?? p.choice[0] } : {}) };
         if (a.rule) { attach(g, u, a.rule, a.u, { t: 'src', id: n.id }, a.ruleV); n.v.tmp = 1; }
         for (const o of can) if (o.led && a.opts?.includes(o.id)) mark(g, o.led, null, o.path, true);
         describe(s, n, u, p, a);

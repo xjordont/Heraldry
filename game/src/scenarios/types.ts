@@ -77,6 +77,8 @@ export interface RandomDef {
   wait?: boolean;
   /** Parties alternate placing it, at least so far from these (`placing.ts`). */
   place?: SpotSpec;
+  /** Who places the first of these Groups, if the text or a ruling says it (R-263). Write it on every one that has `place`. */
+  first?: 'winner' | 'loser';
   guard?: string;
   x?: Record<string, Json>;
 }

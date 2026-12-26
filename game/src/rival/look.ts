@@ -495,7 +495,8 @@ export class Look {
       const j = this.judge, out: Goal[] = [];
       if (!j) return out;
       try { out.push(...(j.def.goals?.(j, this.side) ?? [])); for (const id of (this.s.scen.sec ?? []) as string[]) out.push(...(SCN.secondaries.get(id)?.goals?.(j, this.side) ?? [])); } catch { /* A scenario may ask about something that a view hides. */ }
-      return out;
+      // A Treasure roll brought 19 coins on average at APL 1, and never less than 11. Where coins do not decide the battle, they are only kept.
+      return out.map((g) => { const o = g.k === 'use' && g.obj !== undefined ? this.s.objs[g.obj] : null, n = typeof o?.x?.n === 'number' && o.x.mode !== undefined ? o.x.n * j.coin * (j.def.judge.winner ? 1.3 : 2) : 0; return n > g.worth ? { ...g, worth: n } : g; });
     });
   }
   /** What each half inch of the way to a goal takes off its worth. With no rival left there is nothing to wait for: the Monsters only come closer. */

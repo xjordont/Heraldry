@@ -145,7 +145,8 @@ export class Turn {
       return j.worth * (slack(time - need) * (TUNE.first + 0.4 * first) - d * l.pull);
     }
     if (k === 'hold' || k === 'guard') return j.worth * ((d <= 2 ? 1 : 0.8 * slack(time - legs)) - d * l.pull);
-    return j.worth * (slack(time - legs - j.guard - (k === 'use' ? 1 : 0)) * 0.85 - d * l.pull);
+    // What is still shut is worth clearly less than what has been opened, or to stand beside it would be as good as to open it.
+    return j.worth * (slack(time - legs - j.guard - (k === 'use' ? 1 : 0)) * (k === 'use' ? 0.6 : 0.85) - d * l.pull);
   }
   private work(sq: Sq, ap: number): number { let n = 0; for (const x of this.jobs) n += x.w * this.job(x.j, sq, this.u, x.j.goal.k === 'exit' ? this.spd : x.laden, ap); return n; }
 

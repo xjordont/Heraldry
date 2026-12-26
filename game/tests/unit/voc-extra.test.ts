@@ -16,16 +16,19 @@ import { attach, gear as worn, hideDistance, isEnemy } from '../../src/engine/un
 import { qualityNo } from '../../src/setup/create.ts';
 import { addObj } from '../../src/scenarios/objects.ts';
 import { causesOf } from '../../src/engine/facts.ts';
-import { distSq, emptyOcc, grid } from '../../src/engine/geom.ts';
+import { cellsOf, distSq, emptyOcc, grid } from '../../src/engine/geom.ts';
 import { clipPath, moverFor } from '../../src/engine/path.ts';
 import { react } from '../../src/engine/advice.ts';
+import * as E from '../../src/engine/index.ts';
 import { step } from '../../src/engine/index.ts';
 import { ctx, openSrc } from '../../src/engine/flow.ts';
 import { placeAt } from '../../src/engine/place.ts';
-import { hasLos, occ, unitsAt, view } from '../../src/engine/space.ts';
+import { adj, dist, engaged, hasLos, occ, unitsAt, view } from '../../src/engine/space.ts';
+import { viewFor } from '../../src/engine/view.ts';
 import { objectChoices, squareChoices, unitChoices } from '../../src/engine/target.ts';
 import { placements } from '../../src/monsters/area.ts';
 import { visible } from '../../src/monsters/sight.ts';
+import { foes as engagedWith } from '../../src/monsters/target.ts';
 import { begin } from '../../src/game/battle.ts';
 import { makePlan } from '../../src/game/plan.ts';
 import { register, SCN } from '../../src/scenarios/registry.ts';
@@ -1508,7 +1511,7 @@ describe('harm as a fact of noUse, and zones that nobody aims past or destroys',
       const both = rule('both', { mods: [{ q: 'noUse', v: 'ability item', if: "e('harmful')" }], acts: [
         { id: 'hurt', name: 'Hurt', cost: { ap: 1 }, target: [{ t: 'unit', who: 'enemy', range: 6 }], do: [{ op: 'lose', to: 'tgt', roll: '2' }] },
         { id: 'help', name: 'Help', cost: { ap: 1 }, target: [{ t: 'self' }], do: [{ op: 'thp', to: 'self', n: 2 }] }] });
-      const t = put(['A..B'], { A: hero(['wpn.longsword'], [0, 0, 0, 0], { rules: [both] }), B: foe() }).start('A');
+      const t = put(['A..B'], { A: hero(['wpn.longsword'], [3, 0, 0, 0], { rules: [both] }), B: foe() }).start('A');
       expect(t.no(`ability:${both}#act.hurt`, 'B')).toMatch(/prevents/);
       expect(t.no(`ability:${both}#act.help`)).toBeNull();
     });
@@ -1636,7 +1639,7 @@ describe('unaffected, by what a trigger does as an entry of its own', () => {
     let n = 0;
     const go = (ent: string, op: One, inside: boolean, rules: string[], to = 'M'): Table => {
       const p = `${ent}#voc${n++}`; C.addProg(p, ent, [op] as never);
-      const t = put(['AM....', '......'], { A: hero(['wpn.longsword'], [0, 0, 0, 0], { rules: to === 'A' ? rules : [] }), M: { m: 'mon.swamp-troll', rules: to === 'A' ? [] : rules } }).free();
+      const t = put(['AM....', '......'], { A: hero(['wpn.longsword'], [3, 0, 0, 0], { rules: to === 'A' ? rules : [] }), M: { m: 'mon.swamp-troll', rules: to === 'A' ? [] : rules } }).free();
       return t.run((g) => {
         const src = inside ? openSrc(g, { k: 'attack', by: t.id('A'), ent: 'wpn.longsword', name: 'Longsword', tg: [t.id('M')], aff: [t.id('M')] }).id : -1;
         g.push('prog', { c: ctx({ self: t.id('A'), own: t.id('A'), by: t.id('A'), tgt: t.id(to), src }), ps: [{ p, i: 0 }] });
@@ -1659,7 +1662,7 @@ describe('unaffected, by what a trigger does as an entry of its own', () => {
   it('a trait of the weapon that attacks is part of the attack, and no ability of its own (12583)', () => {
     const p = 'trait.fatal#voc-part'; C.addProg(p, 'trait.fatal', [{ op: 'shake', to: 'tgt' }] as never);
     const at = (kind: string): boolean => {
-      const t = put(['AM'], { A: hero(['wpn.longsword'], [0, 0, 0, 0]), M: { m: 'mon.swamp-troll', rules: [of(kind)] } });
+      const t = put(['AM'], { A: hero(['wpn.longsword'], [3, 0, 0, 0]), M: { m: 'mon.swamp-troll', rules: [of(kind)] } });
       t.run((g) => { const x = openSrc(g, { k: 'attack', by: t.id('A'), ent: 'wpn.longsword', name: 'Longsword', tg: [t.id('M')], aff: [t.id('M')] }); g.push('prog', { c: ctx({ self: t.id('A'), own: t.id('A'), by: t.id('A'), tgt: t.id('M'), src: x.id }), ps: [{ p, i: 0 }] }); });
       return !!t.u('M').mon!.shaken;
     };
@@ -1887,5 +1890,225 @@ describe('an object that is a wall and has HP', () => {
     const r = walled(), w = r.s.objs.find((x) => x.key === 'icewall')!;
     r.set((s) => { s.patches = s.patches.map((p) => (p.obj === w.id ? { ...p, obj: undefined } : p)); });
     expect(inWall(r)).toHaveLength(w.body!.length);
+  });
+});
+
+describe('what the late scenarios asked for (sun-drowned, ashlands, and pale-city)', () => {
+  const COL = 'mon.cursed-colossus', GOLEM = 'mon.alchemical-golem', MURAL = 'sec.ashlands.prophetic-mural-fragment', MAZE = 'sec.pale-city.shifting-mirror-maze-illusory-ice-walls';
+  beforeAll(async () => { await load('scn-sun-drowned-3', 'scn-pale-city-1', 'arcane-1'); });
+  const plain = (x: One = {}): One => ({ plain: [0, 0, 0, 0], luck: 0, ...x });
+  const ops = (t: Table, who: string, l: Op[], names: One = {}): Table => {
+    const k = `${ID}late${late++}`; C.addProg(`${k}#do`, k, l);
+    return t.run((g) => g.push('prog', { c: ctx({ self: t.id(who), tgt: t.id(who), by: t.id(who), own: t.id(who), ent: k, names: names as never }), ps: [{ p: `${k}#do`, i: 0 }] }));
+  };
+  const adjacentTo = (t: Table, a: string, b: string): boolean => adj(t.s, t.u(a), t.u(b));
+  let late = 0;
+  const bad = (o: One): string => { try { C.addProg(`${ID}bad`, `${ID}bad`, [o] as never); return ''; } catch (e) { return (e as Error).message; } };
+
+  // 14126: "attacks and damaging effects may target them"
+  it('mon.cursed-colossus.awaken-protocol (14126): an area on the statue damages it once, however many of its squares it covers', () => {
+    const t = scene('scn.sun-drowned-5', { size: 2 }).clear(), o = t.obj('statue'), hp = t.s.units[o.body![0]].hp;
+    const q = t.s.units[o.body![0]].sq, burst = (hits: string): Op[] => [{ op: 'area', at: '$q', shape: { burst: 2 }, hits } as Op, { op: 'damage', to: 'area', roll: '9', type: 'fire' }];
+    const under = o.body!.filter((i) => distSq(t.s.map.w, t.s.units[i].sq, q) <= 2).length;
+    expect(under).toBeGreaterThan(1);
+    ops(t, 'A1', burst('any'), { q: placeAt(q) });
+    const l = t.evs('damage').filter((e) => t.s.units[(e as unknown as { u: number }).u].kind !== 'hero');
+    expect(l).toHaveLength(1);
+    // Over the middle too, where the Colossus itself waits inside: its statue suffers, and it does not suffer a second time.
+    const mid = scene('scn.sun-drowned-5', { size: 2 }).clear(), c = mid.u('colossus');
+    ops(mid, 'A1', burst('any'), { q: placeAt(c.sq) });
+    expect(mid.evs('damage').filter((e) => mid.s.units[(e as unknown as { u: number }).u].kind !== 'hero')).toHaveLength(1);
+    expect(t.s.units[o.body![0]].hp).toBeLessThan(hp);
+    // An area elsewhere does nothing to it.
+    const far = scene('scn.sun-drowned-5', { size: 2 }).clear(), away = far.s.units[far.id('A1')].sq;
+    ops(far, 'A1', burst('any'), { q: placeAt(away) });
+    expect(far.evs('damage').filter((e) => far.s.units[(e as unknown as { u: number }).u].kind === 'thing')).toHaveLength(0);
+  });
+
+  // 14194: "make three ranged fire attacks, Ranged 10", ... Each attack deals 1d6 + 1 fire damage"
+  it('mon.bound-cinder-lord.cinder-volley (14194): the attack that an AI Step prints is a natural attack, and no attack for the normal attack step', () => {
+    expect(D.nat('mon.bound-cinder-lord.cinder-volley')).toMatchObject({ kind: 'ranged', range: 10, reach: 0, dmg: [{ roll: '1d6 + 1', type: 'fire' }] });
+    expect(D.profile('mon.bound-cinder-lord').nat).toEqual(['mon.bound-cinder-lord.scimitar-of-cinders']);
+    // 13498 prints damage and no attack; the Gorebeak Bear's step names an attack that it has.
+    for (const id of [`${GOLEM}.caustic-spray`, 'mon.gorebeak-bear.charging-gore']) expect(() => D.nat(id)).toThrow();
+  });
+
+  // 14126: "a Hero may Climb them, and reach the chest cavity, only while the Colossus is Prone, Immobilized, or Stunned"
+  describe('who stands on the body of another', () => {
+    const up: Op = { op: 'mount', who: 'self', on: '$col', h: 3 };
+    const on = (): Table => { const t = put(['........', '.C...B..', '........', '........', '..A.....', '........'], { C: { m: COL }, A: hero(['wpn.longsword'], [3, 0, 0, 0], { luck: 0 }), B: plain() }); return ops(t, 'A', [up], { col: t.id('C') }); };
+    it('mon.cursed-colossus.awaken-protocol (14126): 3" up, adjacent to the Colossus and to nobody on the ground, and higher than both', () => {
+      const t = on(), a = t.u('A'), c = t.u('C');
+      expect([a.z, cellsOf(t.s.map.w, c.sq, c.sz).includes(a.sq)]).toEqual([3, true]);
+      expect([engaged(t.s, a), dist(t.s, a, c)]).toEqual([true, 0]);
+      expect(invariants(t.s)).toEqual([]);
+      // The Colossus is still in the way, and is met by the ground as before.
+      expect(occ(t.s).who[a.sq]).toBe(c.id);
+      t.start('A');
+      expect(t.no('attack:0', 'C')).toBeNull();
+      expect(on().set((s) => { s.units[t.id('B')].side = 1; s.units[t.id('B')].sq = c.sq + 3; }).start('A').no('attack:0', 'B')).toMatch(/reach/i);
+      const ground = on().set((s) => { const x = s.units.find((u) => u.name === t.u('B').name)!; x.sq = c.sq + 3; });
+      expect(adjacentTo(ground, 'B', 'C')).toBe(true);
+      expect(adjacentTo(ground, 'B', 'A')).toBe(false);
+    });
+    it('mon.cursed-colossus.awaken-protocol (14126): an area on the body reaches the rider too', () => {
+      const t = on();
+      expect(unitsAt(t.s, [t.u('A').sq])).toEqual([t.id('A'), t.id('C')].sort((x, y) => x - y));
+    });
+    it('mon.cursed-colossus.awaken-protocol (14132): put down, they land outside its space and fall 3"', () => {
+      const t = on(), hp = t.u('A').hp;
+      ops(t, 'A', [{ op: 'mount', who: '$a', off: true }], { a: t.id('A') });
+      const a = t.u('A'), c = t.u('C');
+      expect([a.z, a.x?.on, c.x?.ridden, cellsOf(t.s.map.w, c.sq, c.sz).includes(a.sq)]).toEqual([0, undefined, undefined, false]);
+      expect((t.evs('fall')[0] as unknown as { from: number }).from).toBe(3);
+      expect(a.hp).toBeLessThan(hp);
+    });
+    it('mon.cursed-colossus.awaken-protocol (14132): a defeated Colossus drops them, and so does one that is moved', () => {
+      const t = on(); ops(t, 'B', [{ op: 'lose', to: '$c', roll: '999', sure: true }], { c: t.id('C') });
+      expect([t.u('C').at, t.u('A').z, t.evs('fall').length]).toEqual(['dead', 0, 1]);
+      const r = on(); r.run((g) => g.push('place', { u: r.id('C'), sq: r.sq(1, 2), by: -1, k: 'place' }));
+      expect([r.u('A').z, r.evs('fall').length, r.u('A').x?.on]).toEqual([0, 1, undefined]);
+    });
+    it('mon.cursed-colossus.awaken-protocol (14126): whoever walks off it stands on the ground, and the state copies plainly', () => {
+      const t = on().start('A'), q = [4, 2] as const;
+      expect(legal.moves(t.s, t.id('A'), 'walk').cost.some((c, i) => c > 0 && !cellsOf(t.s.map.w, t.u('C').sq, t.u('C').sz).includes(i))).toBe(true);
+      expect(JSON.parse(JSON.stringify(t.u('A').x!.on))).toEqual({ u: t.id('C'), h: 3 });
+      t.move(q[0], q[1]);
+      expect([t.u('A').sq, t.u('A').z, t.u('A').x?.on]).toEqual([t.sq(4, 2), 0, undefined]);
+    });
+    it('mon.cursed-colossus.awaken-protocol (14126): `mount` needs a body and a height, or `off`', () => {
+      expect([bad({ op: 'mount', who: 'self', on: 'tgt', h: 3 }), bad({ op: 'mount', who: 'self', off: true })]).toEqual(['', '']);
+      expect([bad({ op: 'mount', who: 'self' }), bad({ op: 'mount', who: 'self', on: 'tgt' }), bad({ op: 'mount', who: 'self', off: true, h: 3 })]).toEqual([expect.stringMatching(/mount/), expect.stringMatching(/mount/), expect.stringMatching(/mount/)]);
+    });
+  });
+
+  // 14053: "place a Burrow marker ... attacks and Powers may target the Burrow marker; they affect the Sandwyrm"
+  it('mon.great-sandwyrm.burrow-and-emerge (14053): a marker beside a Hero Engages nobody, and can be attacked all the same', () => {
+    const marker = rule('burrowed', { mods: [{ q: 'noSpace' }, { q: 'noEngage' }] }), t = put(['.AB.', '....'], { A: hero(['wpn.longsword'], [3, 0, 0, 0]), B: foe({ rules: [marker] }) });
+    expect([engaged(t.s, t.u('A')), engaged(t.s, t.u('B'))]).toEqual([false, false]);
+    expect(t.start('A').no('attack:0', 'B')).toBeNull();
+    // Another enemy beside the same Hero does Engage them.
+    const two = put(['CAB.', '....'], { A: hero(['wpn.longsword'], [3, 0, 0, 0]), B: foe({ rules: [marker] }), C: foe() });
+    expect([engaged(two.s, two.u('A')), engaged(two.s, two.u('C')), engaged(two.s, two.u('B'))]).toEqual([true, true, false]);
+    // A Monster beside the marker alone is not Engaged with it (7672).
+    const m = put(['WB..A', '.....'], { W: { m: 'mon.dire-wolf' }, B: plain({ rules: [marker] }), A: plain() });
+    expect(engagedWith(m.s, m.u('W'))).toEqual([]);
+    expect(() => rule('burrowed2', { mods: [{ q: 'noEngage', if: 'round == 1' }] })).toThrow(/noEngage/);
+  });
+
+  // 11342: "force an enemy targeting them or an ally within 3" to choose a different valid target"
+  describe('another target for whatever aims at somebody', () => {
+    const turn = (k: string, cond: string): string => rule(`mural-${k}`, { on: [{ at: 'aimed', who: 'allyOrSelf', within: 3, once: 'adventure', if: `enemy(self, by) && (${cond})`, do: [{ op: 'divert', who: 'it' }] }] });
+    const caster = (): One => ({ plain: [0, 0, 5, 0], side: 1, nrg: 9, ap: 9, rec: { powers: ['pow.arcane.arcane-salvo'] } });
+    it(`${MURAL} (11342): Arcane Salvo turns to another valid target, and damages the one who has the Prophecy no more`, () => {
+      const t = put(['X....A.B'], { X: caster(), A: plain({ rules: [turn('power', 'atk.harmful')] }), B: plain({ hp: 40 }) }), hp = t.u('A').hp;
+      t.start('X').free().act('power:pow.arcane.arcane-salvo', 'A', 'A', 'A');
+      expect(t.evs('note').some((e) => (e as unknown as { k: string; to?: number }).k === 'redirect' && (e as unknown as { to: number }).to === t.id('B'))).toBe(true);
+      expect(t.u('A').hp).toBe(hp);
+    });
+    it(`${MURAL} (11342): without another valid target the Power is lost`, () => {
+      const t = put(['XA.....B'], { X: { ...caster(), rec: { powers: ['pow.arcane.false-footing'] } }, A: plain({ rules: [turn('alone', 'atk.harmful')] }), B: plain() });
+      t.start('X').free().act('power:pow.arcane.false-footing', 'A');
+      expect([t.u('A').cond.length, t.u('B').cond.length, t.evs('note').some((e) => (e as unknown as { k: string }).k === 'rejected')]).toEqual([0, 0, true]);
+    });
+    const PUSH = "e('kind') == 'push' || e('kind') == 'trip'";
+    it(`${MURAL} (11342): a Push asks before its Check, and goes to the other enemy who is adjacent`, () => {
+      const t = put(['.AXB.', '.....'], { X: hero([], [0, 0, 0, 0], { side: 1 }), A: plain({ rules: [turn('push', PUSH)] }), B: plain() }), was = t.u('A').sq;
+      t.start('X').dice([20, 19], [20, 19]).act('push', 'A');
+      expect([t.u('A').sq, t.u('B').sq !== t.sq(3, 0), was]).toEqual([was, true, t.sq(1, 0)]);
+      // Once per adventure: the next Push stands.
+      t.dice([20, 19], [20, 19]).act('push', 'A');
+      expect(t.u('A').sq).not.toBe(was);
+    });
+    it(`${MURAL} (11342): a Trip with nobody else in reach is lost with its AP, and makes no Check`, () => {
+      const t = put(['.AX..', '....B'], { X: hero(['wpn.quarterstaff'], [0, 0, 0, 0], { side: 1 }), A: plain({ rules: [turn('trip', PUSH)] }), B: plain() }), ap = t.u('X').ap;
+      t.start('X').dice().act(buttons(t).find((b) => b.startsWith('trip'))!, 'A');
+      expect([t.evs('check').length, t.u('A').cond.length, t.u('X').ap]).toEqual([0, 0, ap - 1]);
+    });
+    it(`${MURAL} (11342): an ally who Pushes the Hero is no enemy, and a rule about attacks alone does not hear a Push`, () => {
+      const t = put(['.AXB.', '.....'], { X: hero([], [0, 0, 0, 0]), A: plain({ rules: [turn('ally', PUSH)] }), B: plain() }).start('X').dice([20, 19], [20, 19]).act('push', 'A');
+      expect(t.u('A').sq).not.toBe(t.sq(1, 0));
+      const r = put(['.AXB.', '.....'], { X: hero([], [0, 0, 0, 0], { side: 1 }), A: plain({ rules: [turn('blows', 'atk.attack')] }), B: plain() }).start('X').dice([20, 19], [20, 19]).act('push', 'A');
+      expect(r.u('A').sq).not.toBe(r.sq(1, 0));
+    });
+  });
+
+  // 11613: "make an INT Check to reveal whether that wall is solid or Illusory"
+  describe('terrain that a party does not know of', () => {
+    const wall: Op = { op: 'terrain', at: '$q', type: 3, name: 'Ice Wall', hidden: true };
+    const walls = (): Table => { const t = put(['.....', 'A...B', '.....'], { A: plain(), B: plain({ side: 1 }) }); for (let y = 0; y < 3; y++) ops(t, 'A', [wall], { q: placeAt(t.sq(2, y)) }); return t; };
+    it(`${MAZE} (11613): neither the view, nor the events, nor the legal moves give the solid wall away`, () => {
+      const t = walls();
+      for (const side of [0, 1] as const) { const v = viewFor(t.s, side); expect([v.patches.length, grid(v).type[t.sq(2, 1)]]).toEqual([0, 0]); }
+      expect(grid(t.s).type[t.sq(2, 1)]).toBe(3);
+      expect(t.evs('terrain')).toHaveLength(0);
+      t.start('A');
+      expect(legal.moves(t.s, t.id('A'), 'walk').cost[t.sq(3, 1)]).toBe(legal.moves(viewFor(t.s, 0), t.id('A'), 'walk').cost[t.sq(3, 1)]);
+      expect(legal.moves(t.s, t.id('A'), 'walk').cost[t.sq(3, 1)]).toBeGreaterThan(0);
+    });
+    it(`${MAZE} (11613): whoever walks into it stops before it, and both parties know it then`, () => {
+      const t = walls().start('A').move(3, 1);
+      expect(t.u('A').sq).toBe(t.sq(1, 1));
+      expect(grid(viewFor(t.s, 0)).type[t.sq(2, 1)]).toBe(3);
+      expect(grid(viewFor(t.s, 1)).type[t.sq(2, 1)]).toBe(3);
+      // The other two pieces are as unknown as before.
+      expect(grid(viewFor(t.s, 0)).type[t.sq(2, 0)]).toBe(0);
+    });
+    it(`${MAZE} (11613): the Check tells the party of the Hero, and not the other one`, () => {
+      const t = walls();
+      ops(t, 'A', [{ op: 'unveil', at: 'map', to: 'party' }, { op: 'thp', to: 'self', n: "n('found')" }]);
+      expect([grid(viewFor(t.s, 0)).type[t.sq(2, 1)], grid(viewFor(t.s, 1)).type[t.sq(2, 1)], t.u('A').thp]).toEqual([3, 0, 3]);
+      expect(t.evs('terrain').every((e) => e.only === 0)).toBe(true);
+      expect(t.start('A').s.patches.every((p) => p.hid === 2)).toBe(true);
+      expect(legal.moves(t.s, t.id('A'), 'walk').cost[t.sq(3, 1)]).toBeLessThan(0);
+      // Where nothing is hidden, nothing is found: that wall is Illusory.
+      const no = walls(); ops(no, 'A', [{ op: 'unveil', at: '$q', to: 'party' }, { op: 'thp', to: 'self', n: "1 + n('found')" }], { q: placeAt(no.sq(4, 0)) });
+      expect([no.u('A').thp, grid(viewFor(no.s, 0)).type[no.sq(2, 1)]]).toEqual([1, 0]);
+    });
+    it(`${MAZE} (11613): a misspelled \`unveil\`, or hidden terrain that ends, is refused`, () => {
+      expect([bad({ op: 'unveil', at: 'map' }), bad({ op: 'unveil', at: 'map', to: 'rival' }), bad({ ...wall, at: 'map', until: 'roundEnd' })]).toEqual([expect.stringMatching(/unveil/), expect.stringMatching(/rival/), expect.stringMatching(/hidden/)]);
+    });
+  });
+
+  // 13448: "Parties alternate placing the Groups", and R-263: the winner places the first.
+  it('scn.pale-city-1 (13448): `first` says which party places the first of the random Groups', () => {
+    const asked = (first?: 'winner' | 'loser'): number[] => {
+      const M = 'scn.pale-city-1', was = SCN.scenarios.get(M)!, place = { min: [['zone', 4]] as [string, number][] };
+      SCN.scenarios.set(M, { ...was, finalGroups: 2, random: [1, 2].map((i) => ({ at: `g${i}`, place, ...(first ? { first } : {}) })) });
+      try {
+        const ids = ['hero.basic.ironscar', 'hero.basic.graveglass'], by: number[] = [];
+        let r = E.newGame({ seed: 5, mode: 'pvpve', profile: 'core', scenario: M, size: 1, weather: 'none', variants: ['sec:none'] } as never, { parties: ids.map((h, side) => ({ side, name: `P${side}`, leader: 0, heroes: [printed(DB, h)], hirelings: [] })) } as never);
+        for (let i = 0; i < 60 && r.state.ask && r.state.ask.point === 'setup' && by.length < 2; i++) {
+          const q = r.state.ask;
+          if (q.title.startsWith('Place Monster Group')) by.push(q.side as number);
+          r = step(r.state, { n: q.n, pick: [String(q.ctx.suggest ?? q.options.find((o) => !o.no)!.id)] });
+        }
+        return by;
+      } finally { SCN.scenarios.set(M, was); }
+    };
+    const w = asked('winner'), l = asked('loser');
+    expect([w.length, l.length]).toEqual([2, 2]);
+    expect(w[0]).not.toBe(w[1]);
+    expect(l).toEqual([w[1], w[0]]);
+    // As it was for whoever says nothing: the loser first.
+    expect(asked()).toEqual(l);
+  });
+
+  // 13501: "1d8 + APL/2 damage. When declaring this attack, roll 1d4 to determine its damage type: 1 acid, 2 ice, 3 fire, 4 poison."
+  describe('an attack whose type is rolled', () => {
+    const duel = (x: One = {}): Table => put(['GA...', '.....'], { G: { m: GOLEM }, A: plain({ hp: 60, ...x }) }).set((s) => { s.units[0].mon!.spent[`${GOLEM}.caustic-spray`] = true; });
+    it('mon.alchemical-golem.swirling-vials (13501): the 1d4 falls at the declaration, and the damage is that of the attack', () => {
+      for (const [r, type] of [[1, 'acid'], [2, 'ice'], [3, 'fire'], [4, 'poison']] as const) {
+        const t = duel().dice([6, 1, 'Recharge'], [4, r, 'damage type'], [8, 5]).start('G');
+        expect(t.left).toBe(0);
+        const at = t.evs('attack')[0] as unknown as { types: string[]; src: number }, d = t.evs('damage')[0] as unknown as { type: string; src: number };
+        expect([at.types, d.type, d.src === at.src, t.u('A').hp]).toEqual([[type], type, true, 60 - 5 - Math.floor(t.s.apl / 2)]);
+      }
+    });
+    it('mon.alchemical-golem.swirling-vials (13501): somebody immune to that type suffers nothing, and other attacks roll no 1d4', () => {
+      const cold = rule('no-ice', { mods: [{ q: 'immune', v: 'ice' }] });
+      expect(duel({ rules: [cold] }).dice([6, 1, 'Recharge'], [4, 2], [8, 5]).start('G').u('A').hp).toBe(60);
+      expect(D.nat('mon.dire-wolf.bite').rolled).toBeUndefined();
+    });
   });
 });

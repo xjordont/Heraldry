@@ -9,7 +9,7 @@ import { removeObj } from './object.ts';
 import { bodyOf, isPlace, placeAt } from './place.ts';
 import { ledger, mark, minds, objEntries, objOf, SPACE, spentTrig, touch, zoneEntries, type Entry } from './query.ts';
 import { area, G2, kept, moved, objCells, occ, on, surface, unitsAt, view, zoneCells } from './space.ts';
-import { unsupported } from './move.ts';
+import { unsupported, unveil } from './move.ts';
 import { middle, relation, resolveSpot, resolveWho, selCells, selHits, shapeOf } from './target.ts';
 import { endZone, shifted } from './unit.ts';
 import { CAUSE, TAG, type CauseName, type Obj, type Op, type Sel, type SizeCode, type Sq, type State, type TagName, type TargetSpec, type Unit, type Zone } from './types.ts';
@@ -248,7 +248,7 @@ MORE.terrain = (r: Run, o: As<'terrain'>) => {
   setName(r.c, 'changed', cs.length);
   if (!cs.length) return;
   const cause = causeOf(r, o.cause), raze = !!o.whole && (o.type !== undefined || o.clear === 'all');
-  const p = { id: r.g.id(), cells: cs, ...(o.name ? { name: o.name } : {}), ...(o.type !== undefined ? { type: o.type } : {}), ...(add ? { addTags: add } : {}), ...(clear ? { clearTags: clear } : {}), ...(o.h !== undefined ? { elev: o.h } : {}), ...(cause ? { cause } : {}), ...(raze ? { raze } : {}) };
+  const p = { id: r.g.id(), cells: cs, ...(o.name ? { name: o.name } : {}), ...(o.type !== undefined ? { type: o.type } : {}), ...(add ? { addTags: add } : {}), ...(clear ? { clearTags: clear } : {}), ...(o.h !== undefined ? { elev: o.h } : {}), ...(cause ? { cause } : {}), ...(raze ? { raze } : {}), ...(o.hidden ? { hid: 3 } : {}) };
   if (o.objects) {
     const f = compile(o.objects), e = ex(r);
     for (const x of s.objs) if (!x.gone && x.held < 0 && objCells(x).some((q) => cs.includes(q)) && !objCells(x).some((q) => safe.includes(q)) && f({ ...e, names: { ...e.names, obj: x.id } })) wreck(r.g, x, r.c.own, r.c.src);
@@ -261,9 +261,17 @@ MORE.terrain = (r: Run, o: As<'terrain'>) => {
   } else if (plain) { const i = s.patches.findIndex((y) => y.zone !== undefined && (s.zones.find((z) => z.id === y.zone)?.own ?? -1) >= 0); if (i < 0) s.patches.push(p); else s.patches = [...s.patches.slice(0, i), p, ...s.patches.slice(i)]; } else s.patches.push(p);
   s.terrKey = terrKeyOf(s);
   touch(s); moved(s);
-  r.g.emit('terrain', { cells: cs, name: o.name ?? name(r), ent: entOf(r), type: o.type, add: o.add, clear: o.clear, u: r.c.own });
+  if (!o.hidden) r.g.emit('terrain', { cells: cs, name: o.name ?? name(r), ent: entOf(r), type: o.type, add: o.add, clear: o.clear, u: r.c.own });
   settle(r, cs);
   return 1;
+};
+
+MORE.unveil = (r: Run, o: As<'unveil'>) => {
+  if (r.st || !says(r, o.if)) return;
+  const s = r.g.s, l = lay(r, { ...(o as { at: string }), still: true }), cs = new Set(l ? sift(r, l.cells, o.where) : []), side = s.units[r.c.self]?.side ?? 2, bits = o.to === 'all' ? 3 : side === 2 ? 0 : 1 << side;
+  const found = s.patches.filter((p) => p.hid !== undefined && p.cells.some((c) => cs.has(c)));
+  setName(r.c, 'found', new Set(found.flatMap((p) => p.cells.filter((c) => cs.has(c)))).size);
+  for (const p of found) unveil(r.g, p.id, bits, r.c.self);
 };
 
 /* ----------------------------------------------------------------- weather */
