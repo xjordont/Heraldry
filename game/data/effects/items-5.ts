@@ -61,6 +61,8 @@ const writ: Op[] = [
   ...hobble('tgt', 'nextActEnd'),
   { op: 'each', of: 't0', do: [{ op: 'grant', to: 'self', until: 'nextActStart', v: { m: 'it.id' }, rule: { name: "Writ's Command", mods: [{ q: 'untargetable', if: "same(by, v('m')) && e('what') == 'attack'" }] } }] },
 ];
+const PRICE = 'fx.items-5.price';
+const pay: Op[] = [{ op: 'revoke', to: 'self', rule: PRICE }, { op: 'lose', to: 'self', roll: '1d4', sure: 'reduce', if: "e('nat') != 20" }];
 const mark = (name: string, v: string): RuleSpec => ({ name, on: [{ at: 'zeroAfter', once: 'adventure', do: [{ op: 'cv', to: 'self', v }] }] });
 const counting = mark('The Counting', 'self.cv + self.cv / 2');
 const owed = mark("Salttide's Ledger", 'self.cv * 2');
@@ -69,6 +71,8 @@ export default {
   batch: 'items-5',
   source: '4872-5200',
   rules: {
+    // 4987. A casting that is cancelled never finishes resolving, and the next one does not pay for it.
+    [PRICE]: { name: "Vane's price", on: [{ at: 'castDeclared', do: [pay[0]] }, { at: 'castDone', do: pay }, { at: 'castFailed', do: pay }] },
     'fx.items-5.burning-seal': { name: 'Burning Seal' },
     'fx.items-5.provoked': { name: 'Provoked', stack: true },
     'itm.hollow-crowns-seal': {
@@ -173,18 +177,15 @@ export default {
       ],
     },
     'itm.vanes-annotated-grimoire': {
-      on: [{ at: 'castDeclared', once: 'adventure', may: "Declare Vane's manner", if: "e('trad') == 'arcane' && !e('scroll')", do: [
+      on: [{ at: 'castDeclared', once: 'adventure', may: "Declare Vane's manner", if: "e('trad') == 'arcane' && !atk.scroll", do: [
         { op: 'grant', to: 'self', until: 'source', rule: { name: "Vane's manner", mods: [{ q: 'cast', v: 4 }, { q: 'critCast', v: 20 }] } },
-        { op: 'grant', to: 'self', until: 'adventure', rule: { name: "Vane's price", on: [
-          { at: 'castDone', once: 'next', do: [{ op: 'lose', to: 'self', roll: '1d4', sure: 'reduce', if: "e('nat') != 20" }] },
-          { at: 'castFailed', once: 'next', do: [{ op: 'lose', to: 'self', roll: '1d4', sure: 'reduce', if: "e('nat') != 20" }] },
-        ] } },
+        { op: 'grant', to: 'self', until: 'adventure', rule: PRICE },
       ] }],
     },
     'itm.vanes-blood-written-tome': {
       mods: [{ q: 'cast', v: 2, if: "atk.power && !atk.scroll && atk.trad == 'arcane'" }],
       // "Cannot use this if the cost would reduce you to 0 HP": only with more HP than the dice can take.
-      on: [{ at: 'castDeclared', once: 'adventure', may: 'Write the formula in your own blood (2d4 HP)', if: "e('trad') == 'arcane' && !e('scroll') && self.hp > 8", do: [
+      on: [{ at: 'castDeclared', once: 'adventure', may: 'Write the formula in your own blood (2d4 HP)', if: "e('trad') == 'arcane' && !atk.scroll && self.hp > 8", do: [
         { op: 'lose', to: 'self', roll: '2d4', sure: 'reduce' },
         { op: 'grant', to: 'self', until: 'source', rule: { name: 'Blood formula', mods: [{ q: 'critCast' }] } },
       ] }],

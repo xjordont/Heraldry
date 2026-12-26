@@ -67,8 +67,8 @@ export default {
       }],
     },
     'itm.void-weaver': {
-      mods: [{ q: 'costNrg', v: -1, if: "(e('kind') == 'power' || e('kind') == 'scroll') && e('trad') == 'arcane'" }],
-      on: [{ at: 'checkRolled', once: 'source', may: 'Void-Weaver: reroll the natural 1', if: "e('kind') == 'cast' && e('trad') == 'arcane' && e('nat') == 1", do: [{ op: 'reroll' }] }],
+      mods: [{ q: 'costNrg', v: -1, if: "e('kind') == 'power' && e('trad') == 'arcane'" }],
+      on: [{ at: 'checkRolled', once: 'source', may: 'Void-Weaver: reroll the natural 1', if: "e('kind') == 'cast' && e('trad') == 'arcane' && !atk.scroll && e('nat') == 1", do: [{ op: 'reroll' }] }],
     },
     'itm.the-sevenfold-star': {
       name: 'The Sevenfold Star',

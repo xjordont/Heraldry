@@ -165,6 +165,16 @@ describe('Vane', () => {
     expect([crits(a) > 0, crits(b) > 0]).toEqual([true, false]);
     expect([lost(a, 'A'), lost(b, 'A')]).toEqual([1, 1]);
   });
+  it('itm.vanes-annotated-grimoire (4987): no manner for a scroll (R-101), and a cancelled casting leaves no price for the next one', () => {
+    const t = put(['A...B...'], { A: mage([['itm.vanes-annotated-grimoire', 'off'], salvo]), B: foe({ hp: 90 }) });
+    t.say('yes').start('A').act(item(t, 'A', salvo), 'B', 'B', 'B');
+    expect([asked(t, "Vane's manner"), plus(t, 0), lost(t, 'A')]).toEqual([0, 3, 0]);
+    // As a cancelled casting leaves the caster.
+    const u = put(['A...B...'], { A: mage([]), B: foe({ hp: 90 }) }).set((s) => { s.units[0].rules.push({ r: 'fx.items-5.price', id: s.nextId++, own: 0, until: { t: 'adventure' } as never }); });
+    const due = (): boolean => u.u('A').rules.some((r) => r.r === 'fx.items-5.price'), had = due();
+    u.start('A').dice([20, 13], ...Array.from({ length: 8 }, (): [number, number] => [4, 1])).act(`power:${dart}`, 'B');
+    expect([had, lost(u, 'A'), due()]).toEqual([true, 0, false]);
+  });
   it('itm.vanes-blood-written-tome (4991): once an adventure, and no +2 for a scroll', () => {
     const t = put(['A...B...'], { A: mage([['itm.vanes-blood-written-tome', 'off'], salvo]), B: foe({ hp: 90 }) });
     t.say('yes', 'yes').start('A').act(`power:${dart}`, 'B').act(`power:${dart}`, 'B');

@@ -36,7 +36,7 @@ export default {
   rules: {
     'tal.wizard.arcane-reserve': { mods: [{ q: 'nrgMax', v: '1 + self.lvl' }] },
     // The two more spells are chosen when the talent is taken, by the rules of creation and advancement.
-    'tal.wizard.spell-savant': { mods: [{ q: 'cast', v: 1, if: "atk.trad == 'arcane'" }] },
+    'tal.wizard.spell-savant': { mods: [{ q: 'cast', v: 1, if: "atk.trad == 'arcane' && !atk.scroll" }] },
     'tal.wizard.counterspell': {
       reacts: [{
         id: 'counter', name: 'Counterspell', on: 'cast', cost: { ap: 1, nrg: 1 }, protects: 'none', limit: 'source',

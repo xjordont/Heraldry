@@ -488,7 +488,7 @@
 | D-482 | 4797 | Does 'ignore Cover' for thrown attacks also remove Darkness Cover, or let sight pass through Cover Terrain? | Neither. R-219 keeps Darkness, and 'still require LOS' keeps the Line of Sight rule for Cover Terrain. |
 | D-483 | 4798 | How long do the 2d6 fire damage and the ban on Hidden and Invisible last? | The fire comes once, at the end of the round in which the chain Immobilized the target. The ban lasts while that Immobilized lasts, until the start of the holder's next activation. |
 | D-484 | 4800 | "Reroll one natural 1" of Void-Weaver: how often? | One natural 1 for each Casting Check or damage roll that the sentence names, and the reroll must be kept. |
-| D-485 | 4800 | What are 'Arcane Spells'? | Arcane Powers and Arcane scrolls. |
+| D-485 | 4800 | What are 'Arcane Spells'? | Arcane Powers and Arcane scrolls. **Replaced by R-343: Powers only.** |
 | D-486 | 4809, 4812 | Do 'Powers' include Powers cast from scrolls? | Yes. |
 | D-487 | 4813, 4819 | Does 'cannot deal Critical Hit bonus damage' also stop exploding dice? | Yes, the same as the Adamantine material is read. |
 | D-488 | 4815-4817, 4820, 1592-1660 | When Block is used against fire, holy, or other non-physical damage, does the shield's AV reduce that damage? | No. 5.4.3 says AV reduces only blunt, piercing, and slashing damage. The Block then gives only the printed Resistance. For Sacred Bulwark, physical damage from Undead, Fiends, and Cursed combatants is reduced by AV first and then halved. |

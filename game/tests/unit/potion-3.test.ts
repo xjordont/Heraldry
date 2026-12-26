@@ -165,6 +165,13 @@ describe('Tier 5 potions', () => {
     u.act('item:0').dice([10, 5]).act('attack:0', 'B');
     expect(dealt(u)).toBe(8);
   });
+  it('pot.t5.potion-of-shadow (4295): the 3 more damage does not come back with another Invisible in the same round', () => {
+    const t = drink([P('potion-of-shadow'), 'wpn.longsword'], {}, ['AB'], { dark: true }, { ap: 9 });
+    t.act('item:0').dice([10, 5]).act('attack:0', 'B');
+    expect(dealt(t)).toBe(11);
+    gain(t, 'A', 'invisible').dice([10, 5], [10, 5]).act('attack:0', 'B');
+    expect(dealt(t)).toBe(8);
+  });
   it('pot.t5.potion-of-shadow (4295): a damaging Power in Darkness deals 3 more, a Push ends it, and so does the round', () => {
     const who = { rec: { items: [{ e: P('potion-of-shadow'), q: 1 }], powers: ['pow.arcane.arcane-bolt'], lvl: 5 }, nrg: 9, ap: 9, rules: [FULL] };
     const t = drink([P('potion-of-shadow')], {}, ['A..B'], { dark: true }, who);

@@ -136,6 +136,10 @@ describe('tal.wizard.spell-savant', () => {
     const t = put(['A...B'], { A: wiz('spell-savant'), B: foe() }).start('A').dice(d20(8), [6, 2]).act(P(BOLT), 'B');
     expect([last(t).total, last(t).ok, lost(t, 'B')]).toEqual([12, true, 2]);
   });
+  it('tal.wizard.spell-savant (3027, R-343): no +1 for a scroll', () => {
+    const id = scroll(), t = put(['A...B'], { A: { ...wiz('spell-savant'), rec: { ...wiz('spell-savant').rec, items: items(id) } }, B: foe() }).start('A').dice(d20(8), [6, 2]).act('item:0', 'B');
+    expect(last(t).total).toBe(11);
+  });
   it('tal.wizard.spell-savant (3027): 2 more Arcane Spells when it is taken', () => {
     const h = build('pkg.wizard.a', 'tal.wizard.spell-savant').hero;
     expect(tiers(h)).toHaveLength(6);

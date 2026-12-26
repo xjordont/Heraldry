@@ -19,6 +19,7 @@ const MAGIC = "(atk.power || atk.scroll || atk.of('special'))";
 const NO_CRIT: Mod = { q: 'defNoCrit', if: 'atk.attack' };
 const WARD = 'fx.potion-3.sanctuary';
 const SEEN = 'fx.potion-3.seen';
+const SHADOW = 'fx.potion-3.shadow';
 const GOING = 'fx.potion-3.going', GONE = 'fx.potion-3.gone';
 const endWard: Op[] = [{ op: 'revoke', to: 'self', rule: WARD }];
 
@@ -78,7 +79,7 @@ export default {
     ]),
     'pot.t5.potion-of-shadow': use([
       { op: 'cond', to: 'self', c: 'invisible', until: 'roundEnd' },
-      give('self', 'Potion of Shadow', [{ q: 'dmg', v: 3, if: '(atk.attack || atk.power) && self.invisible && dark(self)' }]),
+      { op: 'grant', to: 'self', rule: SHADOW, until: 'roundEnd' },
     ]),
     'pot.t5.potion-of-hrugguk': self('Potion of Hrugguk', [{ q: 'dmg', v: 3, if: MELEE }, { q: 'resist', v: 'blunt piercing slashing' }]),
     'pot.t5.potion-of-stone-giants-strength': strength("Potion of Stone Giant's Strength", 7, 3),
@@ -118,6 +119,12 @@ export default {
   },
   rules: {
     // 4294: the ward ends with their first attack, Power, or Special Ability. The +3 AV stays for the round.
+    // 4295: the 3 more goes with the Invisible of this potion, and does not come back with another one.
+    [SHADOW]: {
+      name: 'Potion of Shadow',
+      mods: [{ q: 'dmg', v: 3, if: '(atk.attack || atk.power) && self.invisible && dark(self)' }],
+      on: [{ at: 'condEnded', if: "cname == 'invisible'", do: [{ op: 'revoke', to: 'self', rule: SHADOW }] }],
+    },
     [WARD]: {
       name: 'Sanctuary of the potion',
       mods: [{ q: 'untargetable', if: 'enemy(by, self) && dist(self, by) > 6 && (atk.attack || atk.power || atk.scroll || atk.ability)' }],
