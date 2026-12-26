@@ -82,6 +82,13 @@
 - G5: only sun-drowned-2 PvE at sizes 1 and 2 has not been won yet.
 - G8 begun: `g8.js` (gaps against the brief in `docs/G8.md`, tutorial, Codex, accessibility).
 
+## 2026-12-26, 13:25 UTC: every placed hazard at once
+
+- `consist3.js` ended with its third audit failing: a Monster failed the Checks of placed hazards, where line 529 has it pass them. New rulings R-333 and R-334; the doubled R-329 (who wins when nobody escaped) is now R-332.
+- `wf_ce9a8f82-ff4` (`placed.js`) sweeps every hazard that the 120 Secondary Objectives, the 36 scenarios, and the clocks place, in one table-driven test, and an auditor reads the text against the table. Up to four rounds. 13 tests of `audit-consistency-e3` fail on purpose until then.
+- Running besides: `wf_d318024d-819` (critic and playtester, look 9), `wf_2140f10e-a4e` (the scripted adventurer), `wf_8fac4d69-ecc` (arena faults, round 3), `wf_8b3f8368-56e` (lessons and accessibility).
+- `tools/record.ts` writes results and verdicts into `docs/evidence/G<n>.json`, each with the hash of the source it was measured on.
+
 ## 2026-12-26, 12:25 UTC: Secondary Objectives that broke the main one
 
 Ledger 3,762 of 3,764. The same five workflows run (see the entry of 11:20). Where each stands:
