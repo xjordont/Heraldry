@@ -177,7 +177,7 @@ describe('a battle', () => {
     if (o.winner !== -1) { const name = b.view.peek().parties[o.winner]!.name, more = Math.abs(o.coins[0] - o.coins[1]); expect(all).toMatch(new RegExp(`${name} took home ${more}c more\\. \\S+ left with |${name} won by ${more}c\\. |came out ahead on the tiebreaker`)); }
     expect(r.coins.reduce((n, c) => n + c.n, 0)).toBe(o.coins[0]);
     for (const c of r.coins) expect(c.why).not.toMatch(/^cv:|\d+, defeated$/);
-    for (const u of b.view.peek().units.filter((x) => x.side === 0 && x.kind === 'hero' && x.at === 'dead')) expect(all).toContain(`${u.name} was removed from the game`);
+    for (const u of b.view.peek().units.filter((x) => x.side === 0 && x.kind === 'hero' && x.at === 'dead')) expect(all).toMatch(new RegExp(`${u.name} was (Knocked Out in Round \\d+[^.]*, and was )?removed from the game`));
     if (o.coins[1]) expect(all).toContain(`Their ${o.coins[1]}c: `);
     }
   }, 60_000);

@@ -1,7 +1,7 @@
 {
   "gate": "G5",
   "when": "2026-12-26",
-  "source": "source 9145e205de1ba2c0",
+  "source": "several sources: 9145e205de1ba2c0, and the present one",
   "results": {
     "outcomes": {
       "pass": true,
@@ -13,5 +13,13 @@
       "detail": "tools/outcomes.ts --maps: every scenario on 24 boards (the printed layout and seeded ones, every size) against the data: all right.",
       "at": "9145e205de1ba2c0"
     }
-  }
+  },
+  "verdicts": [
+    {
+      "by": "Scenario critic",
+      "verdict": "pass",
+      "open": [],
+      "at": "ae5d17472d828085"
+    }
+  ]
 }

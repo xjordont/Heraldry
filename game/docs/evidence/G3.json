@@ -1,0 +1,36 @@
+{
+  "gate": "G3",
+  "when": "2026-12-26",
+  "source": "source ae5d17472d828085",
+  "results": {
+    "play": {
+      "pass": true,
+      "detail": "tests/e2e/play.ts on the build of 21:29 UTC: The Courier's Strongbox from the draft to the report by taps, at 390x844 and 1440x900 in Chromium, all 26 checks passed (212 taps on the desktop).",
+      "at": "ae5d17472d828085"
+    },
+    "static-board": {
+      "pass": true,
+      "detail": "A blind reader named the side and state of all 32 pieces from a phone screenshot, on the second board as on the first.",
+      "at": "ae5d17472d828085"
+    }
+  },
+  "verdicts": [
+    {
+      "by": "Playtester",
+      "verdict": "pass",
+      "open": [],
+      "at": "ae5d17472d828085"
+    },
+    {
+      "by": "Critic",
+      "verdict": "pass",
+      "open": [
+        {
+          "severity": "minor",
+          "text": "The Card of Wild Shape repeats the book's words 'table below', though its forms stand in the preview."
+        }
+      ],
+      "at": "ae5d17472d828085"
+    }
+  ]
+}
