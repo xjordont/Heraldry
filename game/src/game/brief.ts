@@ -110,7 +110,7 @@ function clockOf(db: Db, s: State): Briefing['clock'] {
   const of = id === 'clock.ritual' ? 6 : id === 'clock.collapse' ? last - 3 : 8, now = id === 'clock.ritual' ? Number(s.scen.ritual ?? 0) : id === 'clock.collapse' ? s.zones.filter((z) => z.r === 'fx.clock.rubble').length : 0;
   // Pursuit has a value of its own, which is no count of rounds (14796), and Swarm asks how many Groups are Awake (14794).
   if (id === 'clock.pursuit') { const n = Number(s.scen.pursuit ?? 0); return { name: c.name, now: n, of: last - 3, short: `Pursuit ${n}`, text: clockLine(id, s), ent: id }; }
-  if (id === 'clock.swarm') { const l = s.groups.filter((g) => g.units.some((u) => ['in', 'burrowed', 'swallowed'].includes(s.units[u].at) && !s.units[u].still)), n = l.filter((g) => g.awake).length; return { name: c.name, now: n, of: l.length, short: `Swarm: ${n} of ${l.length} Awake`, text: clockLine(id, s), ent: id }; }
+  if (id === 'clock.swarm') { const l = s.groups.filter((g) => g.units.some((u) => ['in', 'burrowed', 'swallowed'].includes(s.units[u].at) && !s.units[u].still)), n = l.filter((g) => g.awake).length; return { name: c.name, now: n, of: l.length, short: l.length ? `Swarm: ${n} of ${l.length} Awake` : 'Swarm: no Monsters', text: clockLine(id, s), ent: id }; }
   return { name: c.name, now, of, text: clockLine(id, s), ent: id };
 }
 /** 15530: at least 1 Hero has to come out for any term. One of the three says so itself. */

@@ -471,7 +471,8 @@ export class Log {
       }
       case 'pickup': this.#say(e, `${U} picks up ${the(named)}.`); return;
       case 'drop': this.#say(e, `${U} drops ${the(named)} at ${at(e.sq)}.`); return;
-      case 'coins': this.#say(e, `${party} ${many ? (e.banked ? 'bank' : 'gain') : e.banked ? 'banks' : 'gains'} ${loot(e.n, e.items)}${e.banked ? ' at once' : ''}${!e.why ? '' : s.units.some((u) => u.mon && u.name === e.why) ? ` for ${e.why}` : `: ${e.why}`}.`, { ents: found(e.items) }); return;
+      // What is lost or paid is no gain below zero (11748).
+      case 'coins': this.#say(e, `${party} ${e.n < 0 ? (many ? 'lose' : 'loses') : many ? (e.banked ? 'bank' : 'gain') : e.banked ? 'banks' : 'gains'} ${loot(Math.abs(e.n), e.items)}${e.banked && e.n >= 0 ? ' at once' : ''}${!e.why ? '' : s.units.some((u) => u.mon && u.name === e.why) ? ` for ${e.why}` : `: ${e.why}`}.`, { ents: found(e.items) }); return;
       case 'item': if (e.k === 'used' && named) this.#say(e, `${U} uses **${named}**.`); else if (e.k === 'gained' && named) this.#say(e, `${U} gains **${named}**.`); return;
       case 'extract': {
         this.#sofar(e, s);
@@ -484,6 +485,8 @@ export class Log {
       case 'clock': case 'weather': case 'reinforce': case 'scenario': case 'claim': case 'question': {
         // 11082: which party has which role, as soon as the die or the paper says so.
         if (e.t === 'scenario' && e.k === 'roles') { const [us, them] = (e.roles ?? []) as string[], n = (i: 0 | 1): string => s.parties[i]?.name ?? (i ? 'The rivals' : 'Your party'); if (us && them) this.#say(e, us === them ? `Both parties have the same role: **${us}**.` : `The roles are settled. ${n(0)}: **${us}**. ${n(1)}: **${them}**.`, { fresh: true, strong: true, ents: [this.#scene, 'rule.10-1.asymmetric-role-assignment'] }); return; }
+        // 11430 and 11682: the Weather that has ended, and not the objective that ended it. Without any Weather there is nothing to tell.
+        if (e.t === 'weather' && !e.id) { if (e.was) this.#say(e, `**${this.#h.name(String(e.was))}** ends${e.k === 'end' ? ', and there is no Weather for the rest of the adventure' : ''}.`, { fresh: true, ents: [String(e.was)] }); return; }
         // A bare name tells the reader nothing: it stands only in a sentence.
         const t = (e.text as string | undefined) ?? (e.t === 'reinforce' ? (e.ok === false ? '' : named ? `${troop(isId(named) ? this.#h.name(named) : named)}${typeof e.sq === 'number' && e.sq >= 0 ? ` at ${at(e.sq)}` : ''}.` : '') : e.t === 'weather' ? (() => { const n = named || this.#h.name(String(e.id ?? '')); return n ? `The weather is now **${n}**.` : ''; })() : ''); if (t) this.#say(e, /[.!?]$/.test(t) ? t : `${t}.`, { fresh: true, strong: e.t === 'reinforce' || e.t === 'clock', ents: e.t === 'weather' ? [typeof e.id === 'string' ? e.id : undefined] : [] }); return; }
       case 'note': {
@@ -493,7 +496,7 @@ export class Log {
         if (e.k === 'extra') { const n = Number(e.n); if (n > 0) { this.#plus.set(e.u!, (this.#plus.get(e.u!) ?? 0) + n); this.#say(e, `${named ? `**${named}**` : /hunters-mark/.test(String(e.ent)) ? "**Hunter's Mark**" : 'Another rule'} adds ${n}${e.type ? ` ${e.type}` : ''}.`); } return; }
         // Whoever has fallen already needs no word about what no longer reaches them.
         if (e.k === 'fails' && /not on the board/i.test(String(e.why ?? ''))) return;
-        if (e.k === 'object' && e.why === 'broken') { const o = s.objs.find((x) => x.id === e.o); if (o) this.#say(e, `The ${o.name} breaks.`); return; }
+        if (e.k === 'object' && e.why === 'broken') { const o = s.objs.find((x) => x.id === e.o); if (o) this.#say(e, `The ${named || o.name} breaks.`); return; }
         // A Monster lays an area by an ability of their own: nothing else would say which (12276).
         if (e.k === 'area' && named && s.units[e.u!]?.mon && !this.lines[this.lines.length - 1]?.text.includes(`**${named}**`)) { this.#say(e, `${U} uses **${named}**.`, { fresh: true }); return; }
         // A bare amount is no sentence. The loss that follows says how much it is, and what for (3141).

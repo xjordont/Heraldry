@@ -186,13 +186,13 @@ defOps({
     const s = g.s, u = s.units[f.v.u], o = objOf(s, Number(u.x?.obj ?? -1));
     // Whoever cannot destroy it leaves it its last HP (5114).
     if (f.step === 0 && o && !o.gone && kept(s, f.v.by, objCells(o)).length) { for (const i of o.body ?? [u.id]) s.units[i].hp = 1; g.emit('note', { k: 'object', o: o.id, why: 'kept' }); return g.drop(); }
-    if (f.step === 0) { f.step = 1; if (o && !o.gone) { if (f.v.by >= 0) o.x = { ...o.x, by: f.v.by }; g.fire('destroyed', { u: u.id, by: f.v.by, src: f.v.sid, e: { obj: o.id, kind: o.kind, type: f.v.type ?? '' } }); } return; }
+    // It breaks first, under the name that it has until then, and what follows from that comes after.
+    if (f.step === 0) { f.step = 1; if (o && !o.gone) { if (o.x?.wreck) g.emit('note', { k: 'object', o: o.id, name: o.name, why: 'broken' }); if (f.v.by >= 0) o.x = { ...o.x, by: f.v.by }; g.fire('destroyed', { u: u.id, by: f.v.by, src: f.v.sid, e: { obj: o.id, kind: o.kind, type: f.v.type ?? '' } }); } return; }
     g.drop();
     if (!o || o.gone || u.hp > 0 || u.at !== 'in') return;
     if (!o.x?.wreck) return removeObj(g, o, 'destroyed');
     unbody(s, o);
     o.x = { ...o.x, broken: 1 };
-    g.emit('note', { k: 'object', o: o.id, why: 'broken' });
   },
 });
 

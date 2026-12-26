@@ -208,7 +208,7 @@
  },
  {
   "id": "scn.undermarches-2.chasm-fall",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "scn.undermarches-2.chasm-fall (13052)",
    "scn.undermarches-2.chasm-fall (13054)",
@@ -217,9 +217,12 @@
    "tests/scenario/audit-close-1.test.ts#the Chasm Crossing (13052, R-342)",
    "tests/scenario/close-fix-1.test.ts#close-fix-1 scn.undermarches-2.chasm-fall",
    "tests/scenario/audit-close-2.test.ts#close-audit-2 scn.undermarches-2.chasm-fall",
-   "tests/scenario/close-fix-2.test.ts#close-fix-2 scn.undermarches-2.chasm-fall"
+   "tests/scenario/close-fix-2.test.ts#close-fix-2 scn.undermarches-2.chasm-fall",
+   "tests/scenario/audit-close-3.test.ts#close-audit-3 scn.undermarches-2.chasm-fall"
   ],
   "implementedBy": "scn-undermarches-1 author",
-  "note": "Corrected (close-fix-1): a Hero who has drunk the Potion of Levitation and fails the Check of a Crumbling Ledge falls at the end of the round, not at once (4289). Before that: Corrected by the auditor: the Check of a Crumbling Ledge is a Terrain Check (529), and a Hero in the air above one makes none. Corrected (close-fix-2): they fall also when something has moved them to another square of that same Ledge (13012)."
+  "note": "Corrected (close-fix-1): a Hero who has drunk the Potion of Levitation and fails the Check of a Crumbling Ledge falls at the end of the round, not at once (4289). Before that: Corrected by the auditor: the Check of a Crumbling Ledge is a Terrain Check (529), and a Hero in the air above one makes none. Corrected (close-fix-2): they fall also when something has moved them to another square of that same Ledge (13012).",
+  "auditedBy": "close-audit-3 auditor",
+  "auditedHash": "a9f2d782ba3d3623"
  }
 ]

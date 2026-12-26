@@ -285,9 +285,9 @@ function endShift(g: G): void {
   s.global = s.global.filter((x) => x.wx !== 2);
   touch(s);
 }
-/** 11427: the adventure's Weather is over, with all that it has laid on the battlefield. */
-export function endWeather(g: G): void {
-  const s = g.s, ents = new Set(s.global.flatMap((x) => (x.wx === 1 ? [C.rules.get(x.r)?.ent ?? x.r] : [])));
+/** 11427: the adventure's Weather is over, with all that it has laid on the battlefield. Its id, or '' when there was none. */
+export function endWeather(g: G): string {
+  const s = g.s, ents = new Set(s.global.flatMap((x) => (x.wx === 1 ? [C.rules.get(x.r)?.ent ?? x.r] : []))), was = String(s.scen.wea || ([...ents][0] ?? ''));
   if (s.scen.wea) ents.add(String(s.scen.wea));
   s.global = s.global.filter((x) => x.wx !== 1);
   touch(s);
@@ -295,12 +295,13 @@ export function endWeather(g: G): void {
   for (const x of s.objs) if (!x.gone && x.x?.wea) removeObj(g, x, 'the weather ends');
   s.scen.wea = '';
   moved(s);
+  return was;
 }
 
 MORE.weather = (r: Run, o: As<'weather'>) => {
   const g = r.g, s = g.s;
   if (!says(r, o.if)) return;
-  if (o.do) { endWeather(g); g.emit('weather', { id: '', ent: entOf(r) }); if (o.do === 'roll') LAND.roll(g); return; }
+  if (o.do) { const was = endWeather(g); g.emit('weather', { id: '', was, k: o.do, ent: entOf(r) }); if (o.do === 'roll') LAND.roll(g); return; }
   const path = typeof o.rule === 'string' ? o.rule : `${r.path}.rule`, x = C.rules.get(path);
   endShift(g);
   const v = { ...values(r, o.v as Record<string, string | number> | undefined), ...critPlus(r, x) };
