@@ -4,13 +4,14 @@ import type { ECtx } from '../engine/expr.ts';
 import { ctx, type Ctx } from '../engine/flow.ts';
 import { distHalf } from '../engine/geom.ts';
 import { moved, touch } from '../engine/query.ts';
-import { dist, on } from '../engine/space.ts';
-import type { Frame, Side, Sq, State, Uid } from '../engine/types.ts';
+import { adj, dist, on } from '../engine/space.ts';
+import { TAG, type Frame, type Side, type Sq, type State, type Uid } from '../engine/types.ts';
 import { placeAt } from '../engine/place.ts';
 import { placements, type Spot } from '../monsters/area.ts';
 import { visible } from '../monsters/sight.ts';
 import { choose, valid } from '../monsters/target.ts';
 import type { J } from './judge.ts';
+import type { Setup } from './setup.ts';
 import type { Coin, Goal, ScenarioFile } from './types.ts';
 
 const M5 = 'scn.mire-5', M6 = 'scn.mire-6', FX = 'fx.scn-mire-3', SAL = 'mon.edrava-salttide', SERP = 'mon.great-swamp-serpent';
@@ -30,8 +31,8 @@ const intact = (j: J): number => effigies(j).filter((o) => !o.gone).length;
 const more = (n: number, of: number): boolean => n * 2 > of;
 const breakers = (j: J): Side => (j.pve ? 0 : (roleSide(j.s, A) as Side));
 const broken = (j: J): boolean => more(broke(j, breakers(j)), effigies(j).length);
-/** 14621: the ritual has completed with the Pact in force. */
-const usurped = (j: J): boolean => !j.pve && !!j.s.scen.ritualDone && !!j.s.scen.pact;
+/** 14621: the ritual completed while the Pact was in force. A Pact made after that changes nothing. */
+const usurped = (j: J): boolean => !j.pve && !!j.s.scen.usurped;
 
 /** 14584: the best places for a cloud that takes in two or more enemies, unless one of Salttide's is already there. */
 const clouds = (s: State, u: Uid): Spot[] => (s.zones.some((z) => z.name === 'Salttide Cloud') ? [] :
@@ -42,6 +43,15 @@ const roots = (s: State, u: Uid): Uid[] => {
   if (!l.length) return [];
   const near = Math.min(...l.map((x) => dist(s, me, x)));
   return near > 16 ? [] : choose(s, me, l.filter((x) => dist(s, me, x) === near)).tied;
+};
+
+/** 14596: "in adjacent water". The square nearest to the mark where a Large body, which covers it and the squares above and to the left, is in Shallow Water altogether, and beside the island. */
+const wade = (a: Setup, mark: string): Sq => {
+  const s = a.s, w = s.map.w, at = a.mark(mark), isl = s.map.features.find((f) => f.id === 'isl')?.cells ?? [];
+  const wet = (q: Sq): boolean => !!(s.map.tags[q] & TAG.shallow) && s.map.type[q] === 0 && !isl.includes(q);
+  const l = s.map.tags.map((_, q) => q).filter((q) => q % w > 0 && q >= w && [q, q - 1, q - w, q - w - 1].every(wet) && isl.some((c) => distHalf(w, q - w - 1, 2, c, 1) <= 3));
+  const far = (q: Sq): number => distHalf(w, q, 1, at, 1);
+  return l.length ? l.reduce((n, q) => (far(q) < far(n) ? q : n)) : at;
 };
 
 /* ------------------------------------------------------------ The Serpent's Sunken Hoard */
@@ -74,7 +84,7 @@ export default {
       ...['c1', 'c2'].map((at) => ({ at, kind: 'chest', name: 'Treasure Chest', rolls: { mode: 'dis' as const } })),
     ],
     // 14596: everything under one heading is one Group.
-    groups: (a) => [{ name: 'Edrava Salttide', awake: true, guard: 'sal', units: [{ m: SAL, at: 'sal', key: 'sal', primary: true }, ...a.monsters('mon.crocodile', 1, 'cr1'), ...a.monsters('mon.crocodile', 1, 'cr2')] }],
+    groups: (a) => [{ name: 'Edrava Salttide', awake: true, guard: 'sal', units: [{ m: SAL, at: 'sal', key: 'sal', primary: true }, ...a.monsters('mon.crocodile', 1, wade(a, 'cr1')), ...a.monsters('mon.crocodile', 1, wade(a, 'cr2'))] }],
     // 14600: from the middle of a random short edge, at the start of Round 3. The short edges are those where nobody deploys.
     random: [{
       at: 'g1', round: 3, awake: true,
@@ -106,7 +116,10 @@ export default {
       const mine = side === breakers(j);
       if (broken(j) && j.pve) return j.heroes(side).filter((h) => h.at === 'in').map((h) => ({ k: 'exit' as const, who: h.id, worth: 6 * j.coin }));
       for (const o of effigies(j).filter((x) => !x.gone)) if (mine) out.push({ k: 'kill', u: o.body![0], worth: 4 * j.coin }); else out.push({ k: 'guard', obj: o.id, worth: 2 * j.coin });
-      if (sal && on(sal)) out.push({ k: 'kill', u: sal.id, worth: (mine ? 2 : 1) * j.coin });
+      // 14612, 14621: the Usurpers need Salttide alive and unhurt by them, and somebody at their side for the Pact, until the ritual completes.
+      const ritual = !mine && !j.s.scen.ritualDone && j.round <= 7 && more(intact(j), effigies(j).length);
+      if (sal && on(sal) && ritual) out.push({ k: 'hold', sq: sal.sq, worth: 4 * j.coin });
+      else if (sal && on(sal)) out.push({ k: 'kill', u: sal.id, worth: (mine ? 2 : 1) * j.coin });
       if (stone && !stone.gone) out.push(b?.side === side ? { k: 'exit', who: b.id, worth: 10 * j.coin } : { k: b ? 'deny' : 'carry', obj: stone.id, ...(b ? { u: b.id } : {}), worth: 5 * j.coin });
       for (const o of j.objs('chest').filter((x) => !x.gone)) out.push({ k: 'use', obj: o.id, worth: j.coin });
       return out;
@@ -169,7 +182,7 @@ export default {
     mire5Ritual(g: G) {
       const s = g.s, sal = s.units.find((x) => x.key === SAL), l = s.objs.filter((o) => o.kind === 'effigy');
       if (sal && on(sal) && sal.hp > 0 && more(l.filter((o) => !o.gone).length, l.length)) {
-        s.scen.ritualDone = 1; touch(s);
+        s.scen.ritualDone = 1; if (s.scen.pact) s.scen.usurped = 1; touch(s);
         g.emit('note', { k: 'text', text: 'The Curse Ritual is complete.' });
       }
       return g.pop();
@@ -190,7 +203,7 @@ export default {
       return g.pop();
     },
     /** 14670: Random Determination among the places in Deep Water of the pool where the whole Serpent fits. */
-    mire6Lair(g: G, f: Frame) {
+    mire6Lair(g: G) {
       const s = g.s, w = s.map.w, cells = new Set(pool(s));
       if (s.scen.lair) return g.pop({ names: { go: 0 } });
       const taken = new Set(s.units.filter(on).flatMap((u) => foot(s, u.id)));
@@ -198,13 +211,21 @@ export default {
       if (!l.length) return g.pop({ names: { go: 0 } });
       s.scen.lair = 1; touch(s);
       const q = l[g.rd(l.length, 'Lurker in the Deep: where the Serpent rises')];
-      g.emit('note', { u: (f.v.c as Ctx).self, k: 'text', text: 'Something huge rises in the Sinkhole Pool.' });
       return g.pop({ names: { go: 1, lair: placeAt(q), at: q } });
     },
     /** The arrival takes any space that covers the square that was drawn: the whole Serpent goes onto the drawn space, which is all Deep Water. */
     mire6Settle(g: G, f: Frame) {
       const u = g.s.units.find((x) => x.key === SERP), q = Number(f.v.c && (f.v.c as Ctx).names?.at);
-      if (u && on(u)) { u.sq = q; moved(g.s); touch(g.s); }
+      if (u && on(u)) { u.sq = q; moved(g.s); g.emit('note', { k: 'text', text: 'Something huge rises in the Sinkhole Pool.' }); }
+      // 11037: an arrival that failed placed nothing, so the next Hero who comes near calls the Serpent again.
+      else delete g.s.scen.lair;
+      touch(g.s);
+      return g.pop();
+    },
+    /** 14661: whom the Serpent is Engaged with as their activation begins, before Tail Lash pushes anybody away. */
+    mire6Began(g: G, f: Frame) {
+      const s = g.s, u = s.units[(f.v.c as Ctx).self];
+      (u.x ??= {}).began = s.units.filter((x) => x.id !== u.id && x.hp > 0 && adj(s, u, x)).map((x) => x.id); touch(s);
       return g.pop();
     },
     /** 14661: counts the Serpent's activations as they end. */
@@ -223,6 +244,8 @@ export default {
     /** 14661: remembers in which activation of the Serpent's the Bite took hold. Outside one, never "their previous activation". */
     mire6Grip(g: G, f: Frame) {
       const c = f.v.c as Ctx, u = g.s.units[c.self], t = g.s.units[c.tgt];
+      // 14661: whoever the Bite could not Immobilize is not held by it.
+      if (!t.cond.some((x) => x.c === 'immobilized')) return g.pop();
       (t.x ??= {}).grip = u.acting ? Number(u.x?.coils ?? 0) : -9; t.x.gripBy = u.id; touch(g.s);
       return g.pop();
     },
@@ -236,7 +259,7 @@ export default {
     mire6InPool: (c: ECtx, u: Uid) => (byPool(c.s, u, 0) ? 1 : 0),
     mire6ByPool: (c: ECtx, u: Uid) => (byPool(c.s, u, 2) ? 1 : 0),
     mire6Stirs: (c: ECtx, u: Uid) => (!c.s.scen.lair && byPool(c.s, u, 12) ? 1 : 0),
-    mire6Gripped: (c: ECtx, u: Uid, t: Uid) => (t >= 0 && c.s.units[t].x?.gripBy === u && c.s.units[t].x?.grip === Number(c.s.units[u].x?.coils ?? 0) - 1 ? 1 : 0),
+    mire6Gripped: (c: ECtx, u: Uid, t: Uid) => (t >= 0 && c.s.units[t].x?.gripBy === u && c.s.units[t].x?.grip === Number(c.s.units[u].x?.coils ?? 0) - 1 && ((c.s.units[u].x?.began as Uid[] | undefined) ?? []).includes(t) ? 1 : 0),
   },
   specs: {
     /* Salttide's Reckoning */
@@ -308,8 +331,8 @@ export default {
     },
     [`${SERP}.target-priority`]: { mods: [{ q: 'priority', v: 2, if: "fn('mire6InPool', tgt)" }, { q: 'priority', v: 1, if: "fn('mire6ByPool', tgt)" }] },
     [`${SERP}.constrict`]: {
-      acts: [{ id: 'step', cost: {}, target: [{ t: 'unit', who: 'enemy', range: 'melee', if: "tgt.immobilized && fn('mire6Gripped', self, tgt)" }], do: [
-        { op: 'damage', to: 'tgt', roll: '2d6 + apl', type: 'blunt', noDodge: true },
+      acts: [{ id: 'step', cost: {}, target: [{ t: 'unit', who: 'enemy', if: "tgt.immobilized && fn('mire6Gripped', self, tgt)" }], do: [
+        { op: 'damage', to: 'tgt', roll: '2d6 + apl', type: 'blunt' },
         { op: 'uncond', to: 'tgt', c: 'immobilized' },
       ] }],
     },
@@ -331,9 +354,14 @@ export default {
     [`${SERP}.vicious-coils`]: { name: 'Vicious Coils' },
     [`${SERP}.tail-lash`]: {
       name: 'Tail Lash',
-      on: [{ at: 'actStart', if: "count('enemies', self, 3) > 0", do: [
-        { op: 'damage', to: 'enemies(self, 3, it != self.primary)', roll: '1d8 + apl / 2', type: 'blunt', sep: false },
+      // An ability of their own, so that each enemy may Dodge it (5.5.2), the Push included. "Within 3\"" is no Area of Effect, so each has a roll of their own (752).
+      acts: [{ id: 'lash', cost: {}, harmful: true, affects: ['enemies(self, 3, it != self.primary)'], do: [
+        { op: 'damage', to: 'enemies(self, 3, it != self.primary)', roll: '1d8 + apl / 2', type: 'blunt' },
         { op: 'push', to: 'enemies(self, 3, it != self.primary)', d: 2 },
+      ] }],
+      on: [{ at: 'actStart', do: [
+        { op: 'custom', fn: 'mire6Began' },
+        { op: 'ability', if: "count('enemies', self, 3, it != self.primary) > 0", id: `${SERP}.tail-lash#act.lash` },
       ] }],
     },
     [`${SERP}.lurker-in-the-deep`]: {

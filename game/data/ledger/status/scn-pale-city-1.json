@@ -1,0 +1,171 @@
+[
+  {
+    "id": "scn.pale-city-1",
+    "status": "implemented",
+    "tests": [
+      "scn.pale-city-1 (134",
+      "tests/scenario/audit-scn-pale-city-1.test.ts#audit scn.pale-city-1 (13"
+    ],
+    "implementedBy": "scn-pale-city-1 author",
+    "note": "13448: the parties place the random Groups in turn, but the layer lets the loser of the Setup Roll-off place the first; R-263 gives that to the winner. RandomDef has no word for who begins. Corrected by the auditor: 13440, an opener whom the rigged Chest Knocks Out no longer holds the contents, which now lie beside them.",
+    "ruling": "13460: Knocked Out Heroes survive, so a party has not all escaped while one lies on the field. Only a party with an escaped Hero is compared."
+  },
+  {
+    "id": "scn.pale-city-1.looting-treasures",
+    "status": "audited",
+    "tests": [
+      "scn.pale-city-1.looting-treasures (13454)",
+      "tests/scenario/audit-scn-pale-city-1.test.ts#audit scn.pale-city-1.looting-treasures (13"
+    ],
+    "implementedBy": "scn-pale-city-1 author",
+    "ruling": "13454: the seal is shown as soon as a Hero who may contest stands adjacent, so it is always shown before anything is paid.",
+    "auditedBy": "audit-scn-pale-city-1",
+    "auditedHash": "9609930e17ccfafa"
+  },
+  {
+    "id": "scn.pale-city-1.attracting-attention",
+    "status": "audited",
+    "tests": [
+      "scn.pale-city-1.attracting-attention (13456)",
+      "tests/scenario/audit-scn-pale-city-1.test.ts#audit scn.pale-city-1.attracting-attention (13"
+    ],
+    "implementedBy": "scn-pale-city-1 author",
+    "auditedBy": "audit-scn-pale-city-1",
+    "auditedHash": "aff4b9492f84c4a9"
+  },
+  {
+    "id": "scn.pale-city-2",
+    "status": "tested",
+    "tests": [
+      "scn.pale-city-2 (13",
+      "tests/scenario/audit-scn-pale-city-1.test.ts#audit scn.pale-city-2 (13"
+    ],
+    "implementedBy": "scn-pale-city-1 author",
+    "ruling": "13528: every Hero may leave by any edge, and the Treasure Chest outside is carried loot too. 13486: a Reagent Chest's rewards and its token are one bundle.",
+    "note": "Corrected by the auditor: 13530 compares Coin Value from Reagents, Chests, and Monster CV, so the Coins of a Secondary Objective are left out."
+  },
+  {
+    "id": "mon.alchemical-golem",
+    "status": "audited",
+    "tests": [
+      "mon.alchemical-golem (13488)",
+      "tests/scenario/audit-scn-pale-city-1.test.ts#audit mon.alchemical-golem (13"
+    ],
+    "implementedBy": "scn-pale-city-1 author",
+    "auditedBy": "audit-scn-pale-city-1",
+    "auditedHash": "c98133c202e6e32c"
+  },
+  {
+    "id": "mon.alchemical-golem.target-priority",
+    "status": "audited",
+    "tests": [
+      "mon.alchemical-golem.target-priority (13496)",
+      "tests/scenario/audit-scn-pale-city-1.test.ts#audit mon.alchemical-golem.target-priority (13"
+    ],
+    "implementedBy": "scn-pale-city-1 author",
+    "auditedBy": "audit-scn-pale-city-1",
+    "auditedHash": "be63fb64aad718b6"
+  },
+  {
+    "id": "mon.alchemical-golem.caustic-spray",
+    "status": "audited",
+    "tests": [
+      "mon.alchemical-golem.caustic-spray (13498)",
+      "tests/scenario/audit-scn-pale-city-1.test.ts#audit mon.alchemical-golem.caustic-spray (13"
+    ],
+    "implementedBy": "scn-pale-city-1 author",
+    "ruling": "13498: AV from metal armour means the AV of metal Chest armour.",
+    "auditedBy": "audit-scn-pale-city-1",
+    "auditedHash": "baf9029bc5fec187"
+  },
+  {
+    "id": "mon.alchemical-golem.swirling-vials",
+    "status": "implemented",
+    "tests": [
+      "mon.alchemical-golem.swirling-vials (13501)",
+      "tests/scenario/audit-scn-pale-city-1.test.ts#audit mon.alchemical-golem.swirling-vials (13"
+    ],
+    "implementedBy": "scn-pale-city-1 author",
+    "note": "The engine ignores `rolled` damage and treats this as an attack without damage. The scenario rolls 1d4 and 1d8 after the attack: the damage is that of a rule, so no Block or Parry of the attack, no critical rider, and it is not attack damage. The auditor's test that it is attack damage fails until the engine reads `rolled`."
+  },
+  {
+    "id": "mon.alchemical-golem.construct",
+    "status": "audited",
+    "tests": [
+      "mon.alchemical-golem.construct (13505)",
+      "tests/scenario/audit-scn-pale-city-1.test.ts#audit mon.alchemical-golem.construct (13"
+    ],
+    "implementedBy": "scn-pale-city-1 author",
+    "auditedBy": "audit-scn-pale-city-1",
+    "auditedHash": "3fce34653cc3a7cb"
+  },
+  {
+    "id": "mon.alchemical-golem.immune",
+    "status": "audited",
+    "tests": [
+      "mon.alchemical-golem.immune (13506)",
+      "tests/scenario/audit-scn-pale-city-1.test.ts#audit mon.alchemical-golem.construct (13505), mon.alchemical-golem.immune"
+    ],
+    "implementedBy": "scn-pale-city-1 author",
+    "auditedBy": "audit-scn-pale-city-1",
+    "auditedHash": "5f7c8ea246e9f38e"
+  },
+  {
+    "id": "mon.alchemical-golem.unstable-core",
+    "status": "audited",
+    "tests": [
+      "mon.alchemical-golem.unstable-core (13507)",
+      "tests/scenario/audit-scn-pale-city-1.test.ts#audit mon.alchemical-golem.unstable-core (13"
+    ],
+    "implementedBy": "scn-pale-city-1 author",
+    "ruling": "13507: one 1d4 gives the type for everyone, and one damage roll is shared.",
+    "auditedBy": "audit-scn-pale-city-1",
+    "auditedHash": "1aa493bf08afd63e"
+  },
+  {
+    "id": "scn.pale-city-2.slippery-ground",
+    "status": "audited",
+    "tests": [
+      "scn.pale-city-2.slippery-ground (13520)",
+      "tests/scenario/audit-scn-pale-city-1.test.ts#audit scn.pale-city-2.slippery-ground (13"
+    ],
+    "implementedBy": "scn-pale-city-1 author",
+    "ruling": "13520: each step of a Move onto outdoor Slippery Terrain counts as entering it. A Shift keeps the check of 913.",
+    "auditedBy": "audit-scn-pale-city-1",
+    "auditedHash": "b87a00a4f7acdea5"
+  },
+  {
+    "id": "scn.pale-city-2.looting-a-reagent-chest",
+    "status": "audited",
+    "tests": [
+      "scn.pale-city-2.looting-a-reagent-chest (13522)",
+      "tests/scenario/audit-scn-pale-city-1.test.ts#audit scn.pale-city-2.looting-a-reagent-chest (13"
+    ],
+    "implementedBy": "scn-pale-city-1 author",
+    "auditedBy": "audit-scn-pale-city-1",
+    "auditedHash": "b70c05e1024a666c"
+  },
+  {
+    "id": "scn.pale-city-2.volatile-reagents",
+    "status": "audited",
+    "tests": [
+      "scn.pale-city-2.volatile-reagents (13524)",
+      "tests/scenario/audit-scn-pale-city-1.test.ts#audit scn.pale-city-2.volatile-reagents (13"
+    ],
+    "implementedBy": "scn-pale-city-1 author",
+    "auditedBy": "audit-scn-pale-city-1",
+    "auditedHash": "180d8e8f32836de0",
+    "ruling": "13524, 13507: the Golem's Unstable Core is an Explosion, and reaches the Reagent Chests too, although 13507 names combatants."
+  },
+  {
+    "id": "scn.pale-city-2.intense-cold",
+    "status": "tested",
+    "tests": [
+      "scn.pale-city-2.intense-cold (13526)",
+      "tests/scenario/audit-scn-pale-city-1.test.ts#audit scn.pale-city-2.intense-cold (13"
+    ],
+    "implementedBy": "scn-pale-city-1 author",
+    "ruling": "13526: heat is a lit Torch, Lantern, or candle, a Torchbearer, a Burning combatant, or an effect of a Power, scroll, or potion whose rule deals fire damage while it lasts, within 1\". A hooded Lantern, unlit Oil, and a Weather Shift give none.",
+    "note": "Corrected by the auditor: lit Torches and Lanterns that somebody carries gave no heat, nor did candles and fire-based effects without fire in their name; Arctic Gear (4665) did not protect; and the stairs of the Laboratory counted as outdoors."
+  }
+]

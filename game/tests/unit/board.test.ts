@@ -9,7 +9,7 @@ import { ground, kindFor, loops, regions } from '../../src/board/cells.ts';
 import { battle, events, feats, unit } from '../../src/board/demo/scenes.ts';
 import { darkness } from '../../src/board/objects.ts';
 import { checkSize, MAX_SIDE } from '../../src/board/pen.ts';
-import { defaultLabel, graves, labelsOf, lookKey, lookOf, WORST, worstOf } from '../../src/board/pieces.ts';
+import { defaultLabel, graves, labelsOf, lookKey, lookOf, shortsOf, WORST, worstOf } from '../../src/board/pieces.ts';
 import { choreograph, sumOf } from '../../src/board/play.ts';
 import type { Cue, Score } from '../../src/board/play.ts';
 import { known, sheet } from '../../src/board/terrain.ts';
@@ -140,4 +140,16 @@ describe('death markers', () => {
     const u = (kind: string, at: string, sq: number, sz = 1): never => ({ kind, at, sq, sz }) as never;
     expect(graves([u('hero', 'dead', 23), u('hero', 'in', 24), u('hireling', 'dead', 25), u('monster', 'dead', 26), u('hero', 'dead', -1), u('hero', 'dead', 30, 2)], 10)).toEqual([[3.5, 2.5], [1, 4]]);
   });
+});
+describe('what a piece says about itself', () => {
+  const s = { groups: [], objs: [{ id: 3, kind: 'objective', key: 'x', name: 'Dispatch Satchel' }, { id: 4, kind: 'objective', key: 'y', name: 'Strongbox' }] } as never, u = battle(maps[0]).units[0];
+  test('two conditions are both named, and more are counted', () => {
+    const of = (...c: string[]): (string | number)[] => { const l = lookOf({ ...u, hp: 5, cond: c.map((x) => ({ c: x, by: -1 })) } as never, s, {}); return [l.worst, l.second, l.more]; };
+    expect(of('bleeding', 'stunned')).toEqual(['Stunned', 'Bleeding', 1]); expect(of('slowed', 'blinded', 'cursed')).toEqual(['Blinded', 'Slowed', 2]); expect(of('stunned', 'prone')).toEqual(['Stunned', '', 0]);
+  });
+  test('what is carried has the shape that it has on the ground', () => { const of = (carry: number[]): string => lookOf({ ...u, carry } as never, s, {}).carry; expect([of([]), of([3]), of([4])]).toEqual(['', 'bag', 'chest']); });
+  test('names cut short are never alike', () => {
+    const l = ['Ironbrow', 'Ironscar', 'Drumskull', 'Edric', 'Edric'].map((name, id) => ({ id, side: id % 2, name })) as never, m = shortsOf(l); expect([...m]).toEqual([[0, 'Ironb'], [1, 'Irons'], [2, 'Drum']]);
+  });
+  test('a board smaller than the view stands in its middle, when the game chooses the view', () => { const c = new Camera(); Object.assign(c, { w: 24, h: 24, vw: 390, vh: 700 }); expect(c.hold([0, 20, 24, 24], 14, 52).y).toBe(12); });
 });

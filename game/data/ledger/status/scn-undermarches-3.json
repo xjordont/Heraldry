@@ -1,7 +1,7 @@
 [
  {
   "id": "scn.undermarches-5",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "scn.undermarches-5 (13233)",
    "scn.undermarches-5 (13250)",
@@ -13,91 +13,121 @@
    "scn.undermarches-5 (13300)",
    "scn.undermarches-5 (13301)",
    "scn.undermarches-5 (13304)",
-   "scn.undermarches-5 (13239)"
+   "scn.undermarches-5 (13239)",
+   "tests/scenario/audit-scn-undermarches-3.test.ts#scn.undermarches-5"
   ],
-  "implementedBy": "scn-undermarches-3 author"
+  "implementedBy": "scn-undermarches-3 author",
+  "auditedBy": "scn-undermarches-3 auditor",
+  "auditedHash": "df6a1a5962f610fe"
  },
  {
   "id": "mon.guardian-shade",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "mon.guardian-shade (13262)"
+   "mon.guardian-shade (13262)",
+   "tests/scenario/audit-scn-undermarches-3.test.ts#mon.guardian-shade"
   ],
-  "implementedBy": "scn-undermarches-3 author"
+  "implementedBy": "scn-undermarches-3 author",
+  "auditedBy": "scn-undermarches-3 auditor",
+  "auditedHash": "41602ac9be57ca58"
  },
  {
   "id": "mon.guardian-shade.shadow-claw",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "mon.guardian-shade.shadow-claw (13269): 1d8",
-   "mon.guardian-shade.shadow-claw (13269): a Critical"
+   "mon.guardian-shade.shadow-claw (13269): a Critical",
+   "tests/scenario/audit-scn-undermarches-3.test.ts#mon.guardian-shade.shadow-claw"
   ],
-  "implementedBy": "scn-undermarches-3 author"
+  "implementedBy": "scn-undermarches-3 author",
+  "auditedBy": "scn-undermarches-3 auditor",
+  "auditedHash": "dcbb3356e9abbdea"
  },
  {
   "id": "mon.guardian-shade.incorporeal",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "mon.guardian-shade.incorporeal (13273)"
+   "mon.guardian-shade.incorporeal (13273)",
+   "tests/scenario/audit-scn-undermarches-3.test.ts#mon.guardian-shade.incorporeal"
   ],
-  "implementedBy": "scn-undermarches-3 author"
+  "implementedBy": "scn-undermarches-3 author",
+  "auditedBy": "scn-undermarches-3 auditor",
+  "auditedHash": "d27e92b6f59e1d70"
  },
  {
   "id": "mon.guardian-shade.undead",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "mon.guardian-shade.undead (13274)"
+   "mon.guardian-shade.undead (13274)",
+   "tests/scenario/audit-scn-undermarches-3.test.ts#mon.guardian-shade.undead"
   ],
-  "implementedBy": "scn-undermarches-3 author"
+  "implementedBy": "scn-undermarches-3 author",
+  "auditedBy": "scn-undermarches-3 auditor",
+  "auditedHash": "56ae7286b2347817"
  },
  {
   "id": "mon.guardian-shade.shadow-meld",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "mon.guardian-shade.shadow-meld (13275): Hidden",
    "mon.guardian-shade.shadow-meld (13275): not while",
-   "mon.guardian-shade.shadow-meld (13275): an attack"
+   "mon.guardian-shade.shadow-meld (13275): an attack",
+   "tests/scenario/audit-scn-undermarches-3.test.ts#mon.guardian-shade.shadow-meld"
   ],
-  "implementedBy": "scn-undermarches-3 author"
+  "implementedBy": "scn-undermarches-3 author",
+  "auditedBy": "scn-undermarches-3 auditor",
+  "auditedHash": "cda82a78b7f78d37"
  },
  {
   "id": "mon.guardian-shade.bound-to-heart",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "mon.guardian-shade.bound-to-heart (13276)"
+   "mon.guardian-shade.bound-to-heart (13276)",
+   "tests/scenario/audit-scn-undermarches-3.test.ts#mon.guardian-shade.bound-to-heart"
   ],
-  "implementedBy": "scn-undermarches-3 author"
+  "implementedBy": "scn-undermarches-3 author",
+  "auditedBy": "scn-undermarches-3 auditor",
+  "auditedHash": "833a170bac80ea14"
  },
  {
   "id": "scn.undermarches-5.picking-up-the-heart-of-shadow",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "scn.undermarches-5.picking-up-the-heart-of-shadow (13289): Interact",
    "scn.undermarches-5.picking-up-the-heart-of-shadow (13289): from beside",
-   "scn.undermarches-5.picking-up-the-heart-of-shadow (13289): a defeated"
+   "scn.undermarches-5.picking-up-the-heart-of-shadow (13289): a defeated",
+   "tests/scenario/audit-scn-undermarches-3.test.ts#scn.undermarches-5.picking-up-the-heart-of-shadow"
   ],
-  "implementedBy": "scn-undermarches-3 author"
+  "implementedBy": "scn-undermarches-3 author",
+  "auditedBy": "scn-undermarches-3 auditor",
+  "auditedHash": "21cb06591ed2024e"
  },
  {
   "id": "scn.undermarches-5.shadows-pull",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "scn.undermarches-5.shadows-pull (13291)"
+   "scn.undermarches-5.shadows-pull (13291)",
+   "tests/scenario/audit-scn-undermarches-3.test.ts#scn.undermarches-5.shadows-pull"
   ],
-  "implementedBy": "scn-undermarches-3 author"
+  "implementedBy": "scn-undermarches-3 author",
+  "auditedBy": "scn-undermarches-3 auditor",
+  "auditedHash": "8090876305fb343b"
  },
  {
   "id": "scn.undermarches-5.consecrating-fonts",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "scn.undermarches-5.consecrating-fonts (13293): Interact",
-   "scn.undermarches-5.consecrating-fonts (13293): not for"
+   "scn.undermarches-5.consecrating-fonts (13293): not for",
+   "tests/scenario/audit-scn-undermarches-3.test.ts#scn.undermarches-5.consecrating-fonts"
   ],
-  "implementedBy": "scn-undermarches-3 author"
+  "implementedBy": "scn-undermarches-3 author",
+  "auditedBy": "scn-undermarches-3 auditor",
+  "auditedHash": "26fffd0c7b2b377a"
  },
  {
   "id": "scn.undermarches-6",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "scn.undermarches-6 (13306)",
    "scn.undermarches-6 (13323)",
@@ -107,164 +137,216 @@
    "scn.undermarches-6 (13405)",
    "scn.undermarches-6 (13408)",
    "scn.undermarches-6 (13399)",
-   "scn.undermarches-6 (13312)"
+   "scn.undermarches-6 (13312)",
+   "tests/scenario/audit-scn-undermarches-3.test.ts#scn.undermarches-6"
   ],
-  "implementedBy": "scn-undermarches-3 author"
+  "implementedBy": "scn-undermarches-3 author",
+  "auditedBy": "scn-undermarches-3 auditor",
+  "auditedHash": "4b5396e58c31b1b7"
  },
  {
   "id": "scn.undermarches-6.ritual-step-tracker",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "scn.undermarches-6.ritual-step-tracker (13333)"
+   "scn.undermarches-6.ritual-step-tracker (13333)",
+   "tests/scenario/audit-scn-undermarches-3.test.ts#scn.undermarches-6.ritual-step-tracker"
   ],
-  "implementedBy": "scn-undermarches-3 author"
+  "implementedBy": "scn-undermarches-3 author",
+  "auditedBy": "scn-undermarches-3 auditor",
+  "auditedHash": "9182c3f33fa17b2b"
  },
  {
   "id": "mon.shadow-caller",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "mon.shadow-caller (13337)"
   ],
-  "implementedBy": "scn-undermarches-3 author"
+  "implementedBy": "scn-undermarches-3 author",
+  "auditedBy": "scn-undermarches-3 auditor",
+  "auditedHash": "b83a1c8535797295"
  },
  {
   "id": "mon.shadow-caller.channel-ritual",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "mon.shadow-caller.channel-ritual (13345): inside",
-   "mon.shadow-caller.channel-ritual (13345): without"
+   "mon.shadow-caller.channel-ritual (13345): without",
+   "tests/scenario/audit-scn-undermarches-3.test.ts#mon.shadow-caller.channel-ritual"
   ],
-  "implementedBy": "scn-undermarches-3 author"
+  "implementedBy": "scn-undermarches-3 author",
+  "auditedBy": "scn-undermarches-3 auditor",
+  "auditedHash": "1decae685eaeb900"
  },
  {
   "id": "mon.shadow-caller.ritual-dagger",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "mon.shadow-caller.ritual-dagger (13348)"
   ],
-  "implementedBy": "scn-undermarches-3 author"
+  "implementedBy": "scn-undermarches-3 author",
+  "auditedBy": "scn-undermarches-3 auditor",
+  "auditedHash": "8f1aacff9acb36a1"
  },
  {
   "id": "mon.shadow-caller.shadow-bolt",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "mon.shadow-caller.shadow-bolt (13349)"
   ],
-  "implementedBy": "scn-undermarches-3 author"
+  "implementedBy": "scn-undermarches-3 author",
+  "auditedBy": "scn-undermarches-3 auditor",
+  "auditedHash": "b34506c629aaeb5e"
  },
  {
   "id": "mon.shadow-caller.summon-shadow-wisp",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "mon.shadow-caller.summon-shadow-wisp (13353)"
+   "mon.shadow-caller.summon-shadow-wisp (13353)",
+   "tests/scenario/audit-scn-undermarches-3.test.ts#mon.shadow-caller.summon-shadow-wisp"
   ],
-  "implementedBy": "scn-undermarches-3 author"
+  "implementedBy": "scn-undermarches-3 author",
+  "auditedBy": "scn-undermarches-3 auditor",
+  "auditedHash": "19fc77328f028411"
  },
  {
   "id": "mon.shadow-wisp",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "mon.shadow-wisp (13354)"
   ],
-  "implementedBy": "scn-undermarches-3 author"
+  "implementedBy": "scn-undermarches-3 author",
+  "auditedBy": "scn-undermarches-3 auditor",
+  "auditedHash": "8874d63029173554"
  },
  {
   "id": "mon.shadow-wisp.chilling-touch",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "mon.shadow-wisp.chilling-touch (13354)"
   ],
-  "implementedBy": "scn-undermarches-3 author"
+  "implementedBy": "scn-undermarches-3 author",
+  "auditedBy": "scn-undermarches-3 auditor",
+  "auditedHash": "8874d63029173554"
  },
  {
   "id": "mon.shadow-wisp.darkvision",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "mon.shadow-wisp.darkvision (13354)"
   ],
-  "implementedBy": "scn-undermarches-3 author"
+  "implementedBy": "scn-undermarches-3 author",
+  "auditedBy": "scn-undermarches-3 auditor",
+  "auditedHash": "8874d63029173554"
  },
  {
   "id": "mon.shadow-wisp.incorporeal",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "mon.shadow-wisp.incorporeal (13354)"
   ],
-  "implementedBy": "scn-undermarches-3 author"
+  "implementedBy": "scn-undermarches-3 author",
+  "auditedBy": "scn-undermarches-3 auditor",
+  "auditedHash": "8874d63029173554"
  },
  {
   "id": "mon.shadow-wisp.small",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "mon.shadow-wisp.small (13354)"
+   "mon.shadow-wisp.small (13354)",
+   "tests/scenario/audit-scn-undermarches-3.test.ts#mon.shadow-wisp.small"
   ],
-  "implementedBy": "scn-undermarches-3 author"
+  "implementedBy": "scn-undermarches-3 author",
+  "auditedBy": "scn-undermarches-3 auditor",
+  "auditedHash": "8874d63029173554"
  },
  {
   "id": "mon.shadow-caller.umbral-defence",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "mon.shadow-caller.umbral-defence (13355): a ranged",
-   "mon.shadow-caller.umbral-defence (13355): the base"
+   "mon.shadow-caller.umbral-defence (13355): the base",
+   "tests/scenario/audit-scn-undermarches-3.test.ts#mon.shadow-caller.umbral-defence"
   ],
-  "implementedBy": "scn-undermarches-3 author"
+  "implementedBy": "scn-undermarches-3 author",
+  "note": "Corrected by the auditor: a damaging Power cast from a scroll counts too (5276, R-196).",
+  "auditedBy": "scn-undermarches-3 closer",
+  "auditedHash": "3efaee40a2485c60"
  },
  {
   "id": "scn.undermarches-6.the-ritual",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "scn.undermarches-6.the-ritual (13368)",
-   "scn.undermarches-6.the-ritual (13370)"
+   "scn.undermarches-6.the-ritual (13370)",
+   "tests/scenario/audit-scn-undermarches-3.test.ts#scn.undermarches-6.the-ritual"
   ],
-  "implementedBy": "scn-undermarches-3 author"
+  "implementedBy": "scn-undermarches-3 author",
+  "auditedBy": "scn-undermarches-3 auditor",
+  "auditedHash": "8eb5af70fb3eeb05"
  },
  {
   "id": "mon.bound-shadow-spirit",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "mon.bound-shadow-spirit (13372)"
+   "mon.bound-shadow-spirit (13372)",
+   "tests/scenario/audit-scn-undermarches-3.test.ts#mon.bound-shadow-spirit"
   ],
-  "implementedBy": "scn-undermarches-3 author"
+  "implementedBy": "scn-undermarches-3 author",
+  "auditedBy": "scn-undermarches-3 auditor",
+  "auditedHash": "ecd91e9d3c05a89e"
  },
  {
   "id": "mon.bound-shadow-spirit.target-priority",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "mon.bound-shadow-spirit.target-priority (13380)"
+   "mon.bound-shadow-spirit.target-priority (13380)",
+   "tests/scenario/audit-scn-undermarches-3.test.ts#mon.bound-shadow-spirit.target-priority"
   ],
-  "implementedBy": "scn-undermarches-3 author"
+  "implementedBy": "scn-undermarches-3 author",
+  "auditedBy": "scn-undermarches-3 auditor",
+  "auditedHash": "692b8cbb54734b81"
  },
  {
   "id": "mon.bound-shadow-spirit.umbral-rend",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "mon.bound-shadow-spirit.umbral-rend (13383)"
+   "mon.bound-shadow-spirit.umbral-rend (13383)",
+   "tests/scenario/audit-scn-undermarches-3.test.ts#mon.bound-shadow-spirit.umbral-rend"
   ],
-  "implementedBy": "scn-undermarches-3 author"
+  "implementedBy": "scn-undermarches-3 author",
+  "auditedBy": "scn-undermarches-3 auditor",
+  "auditedHash": "7fa4b622c079acf8"
  },
  {
   "id": "mon.bound-shadow-spirit.incorporeal",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "mon.bound-shadow-spirit.incorporeal (13387)"
   ],
-  "implementedBy": "scn-undermarches-3 author"
+  "implementedBy": "scn-undermarches-3 author",
+  "auditedBy": "scn-undermarches-3 auditor",
+  "auditedHash": "d27e92b6f59e1d70"
  },
  {
   "id": "mon.bound-shadow-spirit.undead",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "mon.bound-shadow-spirit.undead (13388)"
   ],
-  "implementedBy": "scn-undermarches-3 author"
+  "implementedBy": "scn-undermarches-3 author",
+  "auditedBy": "scn-undermarches-3 auditor",
+  "auditedHash": "56ae7286b2347817"
  },
  {
   "id": "scn.undermarches-6.shadow-orbs",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "scn.undermarches-6.shadow-orbs (13390)"
+   "scn.undermarches-6.shadow-orbs (13390)",
+   "tests/scenario/audit-scn-undermarches-3.test.ts#scn.undermarches-6.shadow-orbs"
   ],
-  "implementedBy": "scn-undermarches-3 author"
+  "implementedBy": "scn-undermarches-3 author",
+  "auditedBy": "scn-undermarches-3 auditor",
+  "auditedHash": "8d02313ea0b5b793"
  },
  {
   "id": "scn.undermarches-6.binding-the-spirit",
@@ -272,8 +354,10 @@
   "tests": [
    "scn.undermarches-6.binding-the-spirit (13392)",
    "scn.undermarches-6.binding-the-spirit (13394)",
-   "scn.undermarches-6.binding-the-spirit (13396)"
+   "scn.undermarches-6.binding-the-spirit (13396)",
+   "tests/scenario/audit-scn-undermarches-3.test.ts#scn.undermarches-6.binding-the-spirit"
   ],
-  "implementedBy": "scn-undermarches-3 author"
+  "implementedBy": "scn-undermarches-3 author",
+  "note": "Corrected by the closer: binding needs LOS to the Spirit (1222, 479), a Hero in Deep Shadow can place the Spectre, and the Party Leader chooses which Summon over the cap is dispelled (582)."
  }
 ]

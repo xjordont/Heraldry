@@ -1,0 +1,213 @@
+[
+ {
+  "id": "scn.undermarches-1",
+  "status": "audited",
+  "tests": [
+   "scn.undermarches-1 (12926)",
+   "scn.undermarches-1 (12942)",
+   "scn.undermarches-1 (12988)",
+   "scn.undermarches-1 (12990)",
+   "scn.undermarches-1 (12930)",
+   "tests/scenario/audit-scn-undermarches-1.test.ts#scn.undermarches-1 (12948)",
+   "tests/scenario/audit-scn-undermarches-1.test.ts#scn.undermarches-1 (12974)"
+  ],
+  "implementedBy": "scn-undermarches-1 author",
+  "auditedBy": "scn-undermarches-1 auditor",
+  "auditedHash": "f84da02ea141f9d5"
+ },
+ {
+  "id": "mon.alpha-crystal-lurker",
+  "status": "audited",
+  "tests": [
+   "mon.alpha-crystal-lurker (12950)"
+  ],
+  "implementedBy": "scn-undermarches-1 author",
+  "auditedBy": "scn-undermarches-1 auditor",
+  "auditedHash": "d3a220b8e517a6a5"
+ },
+ {
+  "id": "mon.alpha-crystal-lurker.target-priority",
+  "status": "audited",
+  "tests": [
+   "mon.alpha-crystal-lurker.target-priority (12958)"
+  ],
+  "implementedBy": "scn-undermarches-1 author",
+  "auditedBy": "scn-undermarches-1 auditor",
+  "auditedHash": "4a767ec966f6afed"
+ },
+ {
+  "id": "mon.alpha-crystal-lurker.crystal-shard-claws",
+  "status": "audited",
+  "tests": [
+   "mon.alpha-crystal-lurker.crystal-shard-claws (12961)"
+  ],
+  "implementedBy": "scn-undermarches-1 author",
+  "auditedBy": "scn-undermarches-1 auditor",
+  "auditedHash": "6d7fd2b479f0f488"
+ },
+ {
+  "id": "mon.alpha-crystal-lurker.crystal-camouflage",
+  "status": "audited",
+  "tests": [
+   "mon.alpha-crystal-lurker.crystal-camouflage (12965)"
+  ],
+  "implementedBy": "scn-undermarches-1 author",
+  "auditedBy": "scn-undermarches-1 auditor",
+  "auditedHash": "c3700afb475dba4d"
+ },
+ {
+  "id": "mon.alpha-crystal-lurker.resonating-hum",
+  "status": "audited",
+  "tests": [
+   "mon.alpha-crystal-lurker.resonating-hum (12966)"
+  ],
+  "implementedBy": "scn-undermarches-1 author",
+  "auditedBy": "scn-undermarches-1 auditor",
+  "auditedHash": "2931f06644919928"
+ },
+ {
+  "id": "scn.undermarches-1.ambient-darkness",
+  "status": "audited",
+  "tests": [
+   "scn.undermarches-1.ambient-darkness (12980)"
+  ],
+  "implementedBy": "scn-undermarches-1 author",
+  "auditedBy": "scn-undermarches-1 auditor",
+  "auditedHash": "3da6b9d97775a546"
+ },
+ {
+  "id": "scn.undermarches-1.harvesting-crystals",
+  "status": "audited",
+  "tests": [
+   "scn.undermarches-1.harvesting-crystals (12982)"
+  ],
+  "implementedBy": "scn-undermarches-1 author",
+  "auditedBy": "scn-undermarches-1 auditor",
+  "auditedHash": "575c7d1f9dfcb37a"
+ },
+ {
+  "id": "scn.undermarches-1.unstable-formations",
+  "status": "audited",
+  "tests": [
+   "scn.undermarches-1.unstable-formations (12984)"
+  ],
+  "implementedBy": "scn-undermarches-1 author",
+  "auditedBy": "scn-undermarches-1 auditor",
+  "auditedHash": "b3ddbe236780485e"
+ },
+ {
+  "id": "scn.undermarches-2",
+  "status": "tested",
+  "tests": [
+   "scn.undermarches-2 (13058)",
+   "scn.undermarches-2 (13056)",
+   "scn.undermarches-2 (13008)",
+   "scn.undermarches-2 (12996)",
+   "scn.undermarches-2 (13012)",
+   "tests/scenario/audit-scn-undermarches-1.test.ts#scn.undermarches-2 (13016)",
+   "tests/scenario/audit-scn-undermarches-1.test.ts#scn.undermarches-2 (13058), closer: \"place\""
+  ],
+  "implementedBy": "scn-undermarches-1 author",
+  "note": "Corrected by the closer: only a Hero who places the Map beside the Stone, by the Interact there or by putting it down, delivers it (13058). A Map that an enemy effect made a standing bearer drop there counted as delivered. Before: Corrected by the auditor: a Hero of Size 2 beside the Cartographer's Stone delivers the Map from any of their squares (13058)."
+ },
+ {
+  "id": "mon.chasm-stalker",
+  "status": "audited",
+  "tests": [
+   "mon.chasm-stalker (13018)"
+  ],
+  "implementedBy": "scn-undermarches-1 author",
+  "auditedBy": "scn-undermarches-1 auditor",
+  "auditedHash": "3d32ad01c3d8ba64"
+ },
+ {
+  "id": "mon.chasm-stalker.target-priority",
+  "status": "audited",
+  "tests": [
+   "mon.chasm-stalker.target-priority (13026)",
+   "tests/scenario/audit-scn-undermarches-1.test.ts#mon.chasm-stalker.target-priority (13026), closer"
+  ],
+  "implementedBy": "scn-undermarches-1 author",
+  "note": "Corrected by the auditor: a Hero in the air above a Ledge is not on it.",
+  "auditedBy": "scn-undermarches-1 closer",
+  "auditedHash": "5190cdc89c2b7e73"
+ },
+ {
+  "id": "mon.chasm-stalker.entangling-spittle",
+  "status": "audited",
+  "tests": [
+   "mon.chasm-stalker.entangling-spittle (13028)"
+  ],
+  "implementedBy": "scn-undermarches-1 author",
+  "auditedBy": "scn-undermarches-1 auditor",
+  "auditedHash": "8b280235aea7c27a"
+ },
+ {
+  "id": "mon.chasm-stalker.clinging-claws",
+  "status": "audited",
+  "tests": [
+   "mon.chasm-stalker.clinging-claws (13031)",
+   "tests/scenario/audit-scn-undermarches-1.test.ts#mon.chasm-stalker.clinging-claws (13031), closer"
+  ],
+  "implementedBy": "scn-undermarches-1 author",
+  "note": "Corrected by the auditor: a Hero in the air above a Ledge is not on it.",
+  "auditedBy": "scn-undermarches-1 closer",
+  "auditedHash": "628a155d123d255f"
+ },
+ {
+  "id": "mon.chasm-stalker.lurker",
+  "status": "audited",
+  "tests": [
+   "mon.chasm-stalker.lurker (13035) and Boss Deployment (13038)",
+   "tests/scenario/audit-scn-undermarches-1.test.ts#mon.chasm-stalker.lurker (13038), closer: Speed"
+  ],
+  "implementedBy": "scn-undermarches-1 author",
+  "note": "Corrected by the auditor: \"or when that Stalker attacks\" (13038) was missing. At the start of the Monster Phase, a Stalker that sees a Hero within its Speed and 1\" of its marker is placed.",
+  "auditedBy": "scn-undermarches-1 closer",
+  "auditedHash": "11fa4e7fab07313e"
+ },
+ {
+  "id": "mon.chasm-stalker.tenacious",
+  "status": "audited",
+  "tests": [
+   "mon.chasm-stalker.tenacious (13036)"
+  ],
+  "implementedBy": "scn-undermarches-1 author",
+  "auditedBy": "scn-undermarches-1 auditor",
+  "auditedHash": "e2da8ea39828ed08"
+ },
+ {
+  "id": "scn.undermarches-2.picking-up-the-survey-map",
+  "status": "audited",
+  "tests": [
+   "scn.undermarches-2.picking-up-the-survey-map (13048)"
+  ],
+  "implementedBy": "scn-undermarches-1 author",
+  "auditedBy": "scn-undermarches-1 auditor",
+  "auditedHash": "bc016c605382d968"
+ },
+ {
+  "id": "scn.undermarches-2.jumping-the-gaps",
+  "status": "audited",
+  "tests": [
+   "scn.undermarches-2.jumping-the-gaps (13050)"
+  ],
+  "implementedBy": "scn-undermarches-1 author",
+  "auditedBy": "scn-undermarches-1 auditor",
+  "auditedHash": "57f87faaf2a91755"
+ },
+ {
+  "id": "scn.undermarches-2.chasm-fall",
+  "status": "audited",
+  "tests": [
+   "scn.undermarches-2.chasm-fall (13052)",
+   "scn.undermarches-2.chasm-fall (13054)",
+   "scn.undermarches-2.chasm-fall (13012)",
+   "tests/scenario/audit-scn-undermarches-1.test.ts#scn.undermarches-2.chasm-fall (13012), closer"
+  ],
+  "implementedBy": "scn-undermarches-1 author",
+  "note": "Corrected by the auditor: the Check of a Crumbling Ledge is a Terrain Check (529), and a Hero in the air above one makes none.",
+  "auditedBy": "scn-undermarches-1 closer",
+  "auditedHash": "a9f2d782ba3d3623"
+ }
+]

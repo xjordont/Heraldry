@@ -14,7 +14,7 @@ import { BETWEEN, compile, OVER, UNDER, zoneLayer } from './overlays.ts';
 import type { Compiled, Pad } from './overlays.ts';
 import { checkSize, dropCanvas, haloText, INK, LABEL, makeCanvas, NAME, PAPER } from './pen.ts';
 import type { G2, Pt } from './pen.ts';
-import { drawBadges, drawPiece, hexagon, labelsOf, lookKey, lookOf, PortraitStore, SIDE_OF, Sprites, drawGrave, graves } from './pieces.ts';
+import { drawBadges, drawPiece, hexagon, labelsOf, lookKey, lookOf, PortraitStore, shortsOf, SIDE_OF, Sprites, drawGrave, graves } from './pieces.ts';
 import { choreograph } from './play.ts';
 import type { Score } from './play.ts';
 import { drawSheet, lodOf, sheet } from './terrain.ts';
@@ -44,7 +44,7 @@ export function createBoard(host: HTMLElement, options: BoardOptions = {}): Boar
   const cam = new Camera(), pats = new Patterns(), sprites = new Sprites(); let store = new PortraitStore(o.art, () => { sprites.clear(); touch(); });
   let state: State | null = null, waiting: State | null = null, land: Ground | null = null, tiles: Tiles | null = null, plates: Tiles | null = null, sheets: (Sheet | null)[] = [null, null, null, null];
   const units = new Map<Uid, Unit>(); let groups: State['groups'] = [], objs: Obj[] = [];
-  let labels = new Map<Uid, string>(), zones: ReturnType<typeof zoneLayer> | null = null, dark: { a: Path2D | null; b: Path2D | null } = { a: null, b: null };
+  let labels = new Map<Uid, string>(), shorts = new Map<Uid, string>(), zones: ReturnType<typeof zoneLayer> | null = null, dark: { a: Path2D | null; b: Path2D | null } = { a: null, b: null };
   const lays = new Map<OverlayName, Compiled>(), data: Partial<Overlays> = {};
   let k = 20, prev = 0, dirty = false, raf = 0, cursor = -1, hover = -2, lastSeen = '', taken = false, moving = false, idle: ReturnType<typeof setTimeout> | undefined;
   let tween: { from: Spot; to: Spot; t0: number; ms: number } | null = null, glide: { vx: number; vy: number; t: number } | null = null;
@@ -70,7 +70,7 @@ export function createBoard(host: HTMLElement, options: BoardOptions = {}): Boar
         else { state = s; const b = cellBox(cells); tiles!.dirty([b[0] - 2, b[1] - 2, b[2] + 2, b[3] + 2]); }
       }
     }
-    const fresh = !same; state = s; labels = labelsOf(s.units); zones = s.zones.some((z) => z.cells.length) ? zoneLayer(s, rock) : null; objs = s.objs.map((x) => ({ ...x })); dim();
+    const fresh = !same; state = s; labels = labelsOf(s.units); shorts = shortsOf(s.units.filter((u) => u.at === 'in')); zones = s.zones.some((z) => z.cells.length) ? zoneLayer(s, rock) : null; objs = s.objs.map((x) => ({ ...x })); dim();
     for (const n of Object.keys(data) as OverlayName[]) if (fresh) relay(n);
   }
   /** Where the words of the present events were put, so that they stay there. */
@@ -191,9 +191,9 @@ export function createBoard(host: HTMLElement, options: BoardOptions = {}): Boar
     const below = (u: Unit): boolean => { const n = SIDE_OF[u.sz]; for (let i = 0; i <= n; i++) if ((i < n || (u.sq % w) + n < w) && stood.has(u.sq + n * w + i)) return true; return false; };
     for (const u of list) {
       const s0 = seat(u.id)!, p = poses.get(u.id), X = s0.x * Q - ox, Y = s0.y * Q - oy, R = s0.r * Q * 1.7 + 30 * d; if (X < -R || Y < -R || X > W + R || Y > H + R) continue;
-      const l = lookOf(p?.z != null ? { ...u, z: p.z } : u, { groups }, o, { label: labels.get(u.id), ground: land?.elev[u.sq], chosen: aimed.has(u.id) || (level !== null && u.z !== level) }), key = lookKey(Object.assign(l, { tight: below(u) })), side = l.size * k, a = p?.a ?? 1;
+      const l = lookOf(p?.z != null ? { ...u, z: p.z } : u, { groups, objs }, o, { label: labels.get(u.id), short: shorts.get(u.id), ground: land?.elev[u.sq], chosen: aimed.has(u.id) || (level !== null && u.z !== level) }), key = lookKey(Object.assign(l, { tight: below(u) })), side = l.size * k, a = p?.a ?? 1;
       const lay = (s: { el: HTMLCanvasElement }): void => { const D = s.el.width * scale * (p?.s ?? 1); if (a < 1) g.globalAlpha = a; if (D === s.el.width) g.drawImage(s.el, Math.round(X - D / 2), Math.round(Y - D / 2)); else g.drawImage(s.el, X - D / 2, Y - D / 2, D, D); g.globalAlpha = 1; };
-      lay(sprites.get(key, side, (c) => drawPiece(c, l, side, d, store))); badges.push({ u: u.id, f: () => lay(sprites.get(`b|${key}`, side, (c) => drawBadges(c, l, side, d, !l.pic || !!store.get(l.pic, side)))) });
+      lay(sprites.get(key, side, (c) => drawPiece(c, l, side, d, store))); badges.push({ u: u.id, f: () => lay(sprites.get(`b|${key}`, side, (c) => drawBadges(c, l, side, d, !!l.pic && !!store.get(l.pic, side)))) });
     }
     // What lies under a body still shows, small, at the foot of its square.
     for (const x of objs) { if (x.gone || x.held >= 0 || x.sq < 0 || x.kind === 'door' || !stood.has(x.sq)) continue; const X = ((x.sq % w) + 0.86) * Q - ox, Y = (((x.sq / w) | 0) + 0.84) * Q - oy; if (X < -Q || Y < -Q || X > W + Q || Y > H + Q) continue; const f = shapeOf(x), s = sprites.get(`o|${f}`, k, (c) => drawObject(c, f, k, d)), D = s.el.width * scale * 0.62; badges.push({ u: -1, f: () => { g.beginPath(); g.arc(X, Y, D * 0.32, 0, 7); g.fillStyle = PAPER; g.fill(); g.drawImage(s.el, Math.round(X - D / 2), Math.round(Y - D / 2), D, D); } }); }

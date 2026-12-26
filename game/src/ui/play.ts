@@ -162,7 +162,7 @@ export class Play {
     if (b && a.u >= 0 && b.group === 'fight' && this.need.value?.k === 'unit') m.range = this.s.q.range?.(a.u, b.id) ?? undefined;
     if (t && this.need.value?.k !== 'path') {
       for (const x of t.units) units.set(x.u, x.no ? 'no' : x.cover ? 'cover' : 'legal');
-      if (t.squares.length) m.squares = this.need.value?.k === 'dir' ? t.squares.filter((q) => view.map.type[q] !== T_BLOCKING) : t.squares;
+      if (t.squares.length) m.squares = this.need.value?.k === 'dir' ? this.#sides(t.squares) : t.squares;
       if (t.objects.length) m.objects = t.objects.map((o) => ({ o, chosen: this.part.value.o?.includes(o) }));
     } else if (a.point !== 'act' && !a.domain) {
       for (const o of a.options) { const u = unitOf(a, o); if (u >= 0 && !(o.no && a.point === 'activate')) units.set(u, o.no ? 'no' : this.chosen.value.includes(o.id) ? 'chosen' : 'legal'); }
@@ -248,6 +248,8 @@ export class Play {
       return;
     }
     if (this.leaving.value) { this.square(this.view.units[u].sq); return; }
+    // Somebody fallen on something worth taking hides it: a tap there means the thing, when the one who acts can reach it.
+    if (a.point === 'act' && !this.button.value && u !== a.u && this.view.units[u].hp <= 0 && this.#thing(this.view.units[u].sq)) return;
     // Whoever stands at the way out, and has a reason to go, leaves by a tap on their own piece.
     if (u === a.u && a.point === 'act' && !this.button.value && this.s.q.exits?.(u)?.length) {
       const b = this.buttons.value.find((x) => x.id === 'leave' && !x.no);
@@ -308,7 +310,7 @@ export class Play {
       if (this.to.value === sq && !this.far.value) { if (this.path.value && this.twice.value) this.confirm(); return true; }
       batch(() => { this.far.value = null; this.shown.value = -1; this.to.value = sq; this.aimed.value = null; });
       if (!this.path.value) { batch(() => { this.via.value = []; this.to.value = sq; }); }
-      if (!this.path.value) { this.to.value = -1; if (this.#toward(sq)) return true; this.said.value = a.domain === 'path' ? `That square is not legal here. Choose one of the marked squares.` : 'That square is out of reach.'; return false; }
+      if (!this.path.value) { this.to.value = -1; if (this.#toward(sq)) return true; this.said.value = a.domain === 'path' ? `That square is not legal here. ${this.bound() ?? 'Choose one of the marked squares'}.` : 'That square is out of reach.'; return false; }
       return true;
     }
     const n = this.need.value, t = this.targets.value;
@@ -343,7 +345,7 @@ export class Play {
     if (b) { this.press(b); return true; }
     // Too far to touch is no refusal: the Move beside it comes next.
     const no = l.length && this.path.value === null && !((this.reach.value?.cost[sq] ?? -1) > 0) && l.every((o) => besideOf(this.view, this.acting.value, o)) ? of(true) : undefined;
-    if (no) { this.said.value = `${no.label}: ${no.no}`; return true; }
+    if (no) { const o = l.find((x) => no.id.startsWith(`interact:${x.id}:`)) ?? l[0]; this.said.value = `${o.name}: ${no.no}`; return true; }
     return false;
   }
   #follows(): Need['k'] | undefined { const a = this.ask.value, b = this.button.value, m = this.#merged(); return (a?.domain === 'sel' ? this.s.q.selects?.(a, m.sels) : b && this.s.q.targets(this.acting.value, b.id, m.sels, m.opts))?.need?.k; }
@@ -354,6 +356,19 @@ export class Play {
     let best = -1, score = -2;
     for (const q of legal) { const x = (q % w) - cx, y = Math.floor(q / w) - cy, c = (x * dx + y * dy) / (Math.hypot(x, y) * Math.hypot(dx, dy) || 1); if (c > score) { score = c; best = q; } }
     return best;
+  }
+  /** The nearest square on each of the eight sides, and none once a side is chosen: they only say which way it can face. */
+  #sides(legal: readonly Sq[]): Sq[] | undefined {
+    if (this.part.value.dir !== undefined) return undefined;
+    const w = this.view.map.w, u = this.view.units[this.ask.value!.u], at = this.sels.value[this.need.value!.i]?.at ?? u.sq, near = new Map<number, { q: Sq; d: number }>();
+    for (const q of legal) { if (this.view.map.type[q] === T_BLOCKING) continue; const x = (q % w) - (at % w), y = Math.floor(q / w) - Math.floor(at / w), k = (Math.round((Math.atan2(y, x) / Math.PI) * 4) + 8) % 8, d = Math.max(Math.abs(x), Math.abs(y)) + Math.min(Math.abs(Math.abs(x) - Math.abs(y)), Math.abs(x), Math.abs(y)) / 10, had = near.get(k); if (!had || d < had.d) near.set(k, { q, d }); }
+    return [...near.values()].map((x) => x.q);
+  }
+  /** What a square has to be for the Move that a question asks for: 'Choose a marked square, up to 2" away and nearer to Goblin 2'. */
+  bound(): string | null {
+    const c = this.ask.value?.ctx as { max?: number; toward?: Uid; away?: Uid } | undefined, name = (u: Uid | undefined): string | undefined => (u !== undefined && u >= 0 ? this.view.units[u]?.name : undefined), to = name(c?.toward), off = name(c?.away);
+    const l = [...(typeof c?.max === 'number' ? [`up to ${c.max % 2 ? (c.max / 2).toFixed(1) : c.max / 2}" away`] : []), ...(to ? [`nearer to ${to}`] : []), ...(off ? [`farther from ${off}`] : [])];
+    return l.length ? `Choose a marked square, ${l.join(' and ')}` : null;
   }
   object(o: number): void {
     const t = this.targets.value, n = this.need.value;

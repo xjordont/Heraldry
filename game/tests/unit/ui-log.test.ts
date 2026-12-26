@@ -99,6 +99,50 @@ describe('the log in the words of a player', () => {
   });
 });
 
+describe('what the log left unsaid', () => {
+  const text = (l: Record<string, unknown>[], s: State): string => told(l as unknown as Ev[], s).lines.filter((x) => x.k === 'say').map((x) => x.text).join(' ');
+  const roll = (u: number, name: string, r: number, n: number, why: string): Record<string, unknown> => ({ t: 'damage.roll', src: 9, u, name, dice: [{ d: 4, r, type: 'piercing', k: 'base' }], flat: [{ n, type: 'piercing', why }], adv: [], dis: [], total: r + n });
+  it('says which of two Light weapons rolled what, and which one counts (3594)', () => {
+    const t = scene(), u = t.id('E'), v = t.id('V'), two = [{ t: 'attack', src: 9, u, tg: [v], name: 'Dagger and Club', ent: 'wpn.dagger' }, roll(u, 'Dagger', 2, 3, 'DEX'), roll(u, 'Club', 3, 1, 'STR')];
+    expect(text(two, t.s)).toContain('Dagger: 1d4 = 2, +3 DEX, total 5. Club: 1d4 = 3, +1 STR, total 4.');
+    expect(text([...two, { t: 'damage', src: 9, u: v, n: 5, raw: 5, parts: [{ type: 'piercing', n: 5 }] }], t.s)).toContain('Of the two rolls, that of the Dagger counts.');
+    const l = told([...two, { t: 'luck', u, was: 1, now: 0 }, roll(u, 'Dagger', 1, 3, 'DEX'), roll(u, 'Club', 2, 1, 'STR')] as unknown as Ev[], t.s).lines.at(-1)!;
+    expect(l.sums.map((x) => [x.label, x.total])).toEqual([['Dagger, damage, first roll', '5, does not count'], ['Club, damage, first roll', '4, does not count'], ['Dagger, damage, new roll', '4, counts'], ['Club, damage, new roll', '3, counts']]);
+  });
+  it('says why the sum of a Total Miss is 0, and names an armour once', () => {
+    const t = scene(), l = told([{ ...roll(t.id('E'), 'Dagger', 1, 3, 'DEX'), tm: true, total: 0 }, { t: 'av', src: 9, u: t.id('V'), rolls: [{ d: 8, r: 5, why: 'Breastplate' }], parts: [{ n: 5, why: 'Breastplate', ent: 'arm.breastplate' }], full: 5, n: 5, why: [] }] as unknown as Ev[], t.s).lines.at(-1)!;
+    expect(l.sums[0].parts.map((p) => p.text)).toEqual(['Total Miss: no damage']);
+    expect([l.sums[1].dice[0].word, l.sums[1].parts[0].shown]).toEqual([undefined, 'Breastplate']);
+  });
+  it('says why a tie in Initiative goes one way, and who the winner sends first', () => {
+    const t = scene(), s = { ...t.s, parties: [{ name: 'Road Wardens' }, { name: 'The Black Briar Raiders' }] } as unknown as State, rolls = [{ u: t.id('E'), r: 15, n: 2, total: 17 }, { u: t.id('V'), r: 16, n: 1, total: 17 }];
+    const x = text([{ t: 'initiative', mode: 'pvpve', rolls, winner: 1, why: 'higher DEX' }, { t: 'note', k: 'first', side: 0 }], s);
+    expect(x).toMatch(/^\*\*Initiative\*\* goes to the Black Briar Raiders: the totals are equal, and they have the higher DEX\. /);
+    expect(x).toMatch(/They choose to act second\.$/);
+  });
+  it('says what a piercing and a blunt Critical Hit do to the one who is hit (1558, 1559)', () => {
+    const t = scene(), u = t.id('E'), v = t.id('V');
+    expect(text([{ t: 'av', src: 9, u, rolls: [], parts: [], full: 0, n: 0, why: ['piercing Critical Hit'] }], t.s)).toBe("A piercing **Critical Hit** ignores Edric's **AV**.");
+    expect(text([{ t: 'cond', u, c: 'prone', ent: 'rule.5-3' }], t.s)).toBe('The blunt **Critical Hit** knocks Edric **Prone**.');
+    expect(text([{ t: 'ap', u: v, was: 2, now: 1, why: 'blunt Critical Hit', lost: true }], t.s)).toBe('The blunt **Critical Hit** costs Varek 1 AP.');
+  });
+  it('says what somebody does with a thing, when it is more than touching it', () => {
+    const t = scene(), s = { ...t.s, objs: [{ id: 0, name: 'Lantern' }] } as unknown as State, u = t.id('E'), act = (name: string): string => text([{ t: 'interact', u, obj: 0, how: 'x', name }], s);
+    expect([act('Hood the Lantern'), act('Open'), act('Pick up')]).toEqual(['Edric uses **Interact** to hood the Lantern.', 'Edric uses **Interact** to open the Lantern.', 'Edric uses **Interact** on the Lantern.']);
+  });
+  it('gives the last line on a phone a subject, and room for its end', () => {
+    const l = (x: string): Line => ({ id: 1, k: 'say', text: x, ents: [], sums: [] }) as unknown as Line, check = 'Mara casts **Sleep** at Goblin 2 from the far side of the wall, over the heads of everybody else who stands there. Goblin 2 makes a **SPI Check**: 1d20 = 4, +1 SPI, total 5. They fail.';
+    expect(outcome(l(check), 'Mara')).toBe('Mara: Goblin 2 makes a SPI Check: 1d20 = 4, +1 SPI, total 5. They fail.');
+    expect(outcome(l(check.replace('Goblin 2 makes', 'The Advanced Goblin Shaman of the Broken Tooth makes')), 'Mara')).toBe('The Advanced Goblin Shaman of the Broken Tooth fails.');
+    expect(outcome(l(`${check.replace('Goblin 2 makes', 'The Advanced Goblin Shaman of the Broken Tooth makes')} **Sleep** fails.`), 'Mara')).toBe('Sleep fails.');
+    expect(outcome(l('Goblin, Goblin 2, Goblin 3, and Goblin 4 wake, because an enemy comes near and they have heard the noise of it.'), 'Goblin')).toBe('Goblin, Goblin 2, Goblin 3, and Goblin 4 wake.');
+  });
+  it('tells friend from foe among those who are hit together', () => {
+    const t = scene(), E = t.id('E'), V = t.id('V'), M = t.id('M'), s = { ...t.s, srcs: [{ id: 9, k: 'ability', name: 'Thorn Burst', ent: '', by: M, tg: [V, E], aff: [] }] } as unknown as State;
+    expect(heading({ point: 'react', title: 'Thorn Burst', side: 0, u: E, options: [], ctx: { sid: 9 } } as never, s)).toBe('Mara uses Thorn Burst on Edric and the enemy Varek');
+  });
+});
+
 /** Every printed Hero with a weapon, attacking a Monster until something falls. Nothing unprintable may come out. */
 describe('log over many real fights', () => {
   it('is plain, whole, and free of gaps', async () => {

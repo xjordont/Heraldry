@@ -28,6 +28,8 @@ const rounds = (t: Scene, n: number): Scene => { for (let i = 0; i < n; i++) t.r
 const bound = (o: object = {}): Scene => { const t = rounds(ritual({ mode: 'pvpve', variants: ROLES6, ...o }), 6); name(t, spirit(t)!.id); return t; };
 const orb = (t: Scene, key: string, by = 'A1'): Scene => t.ops(by, [{ op: 'damage', to: '$x', roll: '99', type: 'blunt', ignoreAv: true }], { x: t.obj(key).body![0] });
 const bind = (t: Table): string => `ability:${R}.binding-the-spirit#act.bind@${t.id('spirit')}`;
+/** Interact is with an "adjacent and visible battlefield element" (1222), and visible needs LOS (479), which the Deep Darkness gives only within a Light Source (13331). */
+const lamps = (t: Scene): Scene => t.ops('', [{ op: 'zone', at: 'map', light: true, until: 'adventure' }]);
 const beside = (t: Scene, who: string): Scene => t.put(who, spirit(t)!.sq);
 const steps = (t: Scene): number => Number(t.s.scen.um6Steps ?? 0);
 
@@ -430,14 +432,14 @@ describe('scn.undermarches-6: the Monsters', () => {
 
 describe('scn.undermarches-6: binding, winning, and losing', () => {
   it('scn.undermarches-6.binding-the-spirit (13392): Interact [3 AP] and a SPI Check, and a failure costs 1d6 psychic', () => {
-    const t = bound({ size: 1 });
+    const t = lamps(bound({ size: 1 }));
     beside(t, 'B1').set((s) => { s.units[t.id('B1')].ap = 3; }).start('B1');
     const hp = t.u('B1').hp;
     t.dice([20, 2], [6, 4]).act(bind(t));
     expect([hp - t.u('B1').hp, t.u('B1').ap, spirit(t)!.at, t.end_]).toEqual([4, 0, 'in', null]);
   });
   it('scn.undermarches-6.binding-the-spirit (13394): a success removes them, Party B wins 8 x (2 + 4 x APL), and the Hero bears the Shadow Brand', () => {
-    const t = bound({ size: 1 });
+    const t = lamps(bound({ size: 1 }));
     beside(t, 'A1').start('A1');
     expect(t.no(bind(t))).toBeTruthy();
     t.end();

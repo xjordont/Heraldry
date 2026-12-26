@@ -1,0 +1,209 @@
+[
+ {
+  "id": "scn.ashlands-3",
+  "status": "audited",
+  "tests": [
+   "scn.ashlands-3 (12632): two Chests looted",
+   "scn.ashlands-3 (12632): one Chest is not enough",
+   "scn.ashlands-3 (12667): the escaped party",
+   "scn.ashlands-3 (12669): equal Coin Value",
+   "scn.ashlands-3 (12665): competitive Heroes",
+   "scn.ashlands-3 (12649)",
+   "tests/scenario/audit-scn-ashlands-2.test.ts#scn.ashlands-3 (12667): one escaped Hero",
+   "tests/scenario/audit-scn-ashlands-2.test.ts#scn.ashlands-3 (12665): neither far edge"
+  ],
+  "implementedBy": "scn-ashlands-2 author",
+  "ruling": "12665, 14822: in competitive play every Hero uses the two far edges; 12620: with nobody escaped there is no winner; Coins won counts all Coin Value of a party that has an escaped Hero; the 2 x coin bonus is competitive only; Chests are the Primary Objective markers of the Collapse clock (R-21).",
+  "auditedBy": "scn-ashlands-2 auditor",
+  "auditedHash": "3f58ecb8bb090a6a"
+ },
+ {
+  "id": "scn.ashlands-3.shifting-terrain-and-hidden-treasure",
+  "status": "audited",
+  "tests": [
+   "scn.ashlands-3.shifting-terrain-and-hidden-treasure (12655): no shift",
+   "scn.ashlands-3.shifting-terrain-and-hidden-treasure (12657)",
+   "scn.ashlands-3.shifting-terrain-and-hidden-treasure (12658)",
+   "scn.ashlands-3.shifting-terrain-and-hidden-treasure (12659)",
+   "scn.ashlands-3.shifting-terrain-and-hidden-treasure (12661)",
+   "scn.ashlands-3.shifting-terrain-and-hidden-treasure (12655): the party that lost",
+   "tests/scenario/audit-scn-ashlands-2.test.ts#scn.ashlands-3.shifting-terrain-and-hidden-treasure (12658): the hazard covers",
+   "tests/scenario/audit-scn-ashlands-2.test.ts#scn.ashlands-3.shifting-terrain-and-hidden-treasure (12659): somebody"
+  ],
+  "implementedBy": "scn-ashlands-2 author",
+  "ruling": "A forced 5 to 6 is not rolled. The hazard allows no Dodge.",
+  "auditedBy": "scn-ashlands-2 auditor",
+  "auditedHash": "bd3963af7cd2fef5"
+ },
+ {
+  "id": "scn.ashlands-3.temporal-instability",
+  "status": "audited",
+  "tests": [
+   "scn.ashlands-3.temporal-instability (12663): in solo",
+   "scn.ashlands-3.temporal-instability (12663): a passed",
+   "scn.ashlands-3.temporal-instability (12663): or a Slide",
+   "scn.ashlands-3.temporal-instability (12663): both parties",
+   "tests/scenario/audit-scn-ashlands-2.test.ts#scn.ashlands-3.temporal-instability (12663): failed in two",
+   "tests/scenario/audit-scn-ashlands-2.test.ts#scn.ashlands-3.temporal-instability (12663): the party that chose"
+  ],
+  "implementedBy": "scn-ashlands-2 author",
+  "ruling": "12663 with 14775: in solo and cooperative play only the missing party chooses: a random Hero, and the effect and the direction at random.",
+  "auditedBy": "scn-ashlands-2 auditor",
+  "auditedHash": "b0fd910468db657a"
+ },
+ {
+  "id": "scn.ashlands-4",
+  "status": "audited",
+  "tests": [
+   "scn.ashlands-4 (12687): solo victory",
+   "scn.ashlands-4 (12687): a Lesser",
+   "scn.ashlands-4 (12746)",
+   "scn.ashlands-4 (12747)",
+   "scn.ashlands-4 (12696)",
+   "scn.ashlands-4 (12671): the rival",
+   "mon.libram-warden (12699)",
+   "tests/scenario/audit-scn-ashlands-2.test.ts#scn.ashlands-4 (12723, 12724, 12696, 12697)",
+   "tests/scenario/audit-scn-ashlands-2.test.ts#scn.ashlands-4 (12696): the Greater"
+  ],
+  "implementedBy": "scn-ashlands-2 author",
+  "ruling": "12747: extracted Coin Value is what was carried out or looted; Monster CV is only the Tiebreaker. All three Tablet Caches count for Collapse, since which is the Greater is secret.",
+  "auditedBy": "scn-ashlands-2 auditor",
+  "auditedHash": "0e8b1d4305d14230"
+ },
+ {
+  "id": "mon.libram-warden",
+  "status": "audited",
+  "tests": [
+   "mon.libram-warden (12699)"
+  ],
+  "implementedBy": "scn-ashlands-2 author",
+  "auditedBy": "scn-ashlands-2 auditor",
+  "auditedHash": "b12818bf96cefd4a"
+ },
+ {
+  "id": "mon.libram-warden.target-priority",
+  "status": "audited",
+  "tests": [
+   "mon.libram-warden.target-priority (12707)",
+   "tests/scenario/audit-scn-ashlands-2.test.ts#mon.libram-warden.target-priority (12707): a Tablet",
+   "tests/scenario/audit-scn-ashlands-2.test.ts#mon.libram-warden.target-priority (12707) closing: an enemy",
+   "tests/scenario/audit-scn-ashlands-2.test.ts#mon.libram-warden.target-priority (12707) closing: a Hidden"
+  ],
+  "implementedBy": "scn-ashlands-2 author",
+  "note": "Corrected by the auditor: any valid enemy with the Codex, not only a Hero.",
+  "auditedBy": "scn-ashlands-2 closer",
+  "auditedHash": "7007613d4cee7dff"
+ },
+ {
+  "id": "mon.libram-warden.paper-knife-swarm",
+  "status": "audited",
+  "tests": [
+   "mon.libram-warden.paper-knife-swarm (12710)"
+  ],
+  "implementedBy": "scn-ashlands-2 author",
+  "auditedBy": "scn-ashlands-2 auditor",
+  "auditedHash": "8e7af14efae1e820"
+ },
+ {
+  "id": "mon.libram-warden.crushing-tome",
+  "status": "audited",
+  "tests": [
+   "mon.libram-warden.crushing-tome (12711)"
+  ],
+  "implementedBy": "scn-ashlands-2 author",
+  "auditedBy": "scn-ashlands-2 auditor",
+  "auditedHash": "bd1a9f9f6d9695a6"
+ },
+ {
+  "id": "mon.libram-warden.construct",
+  "status": "audited",
+  "tests": [
+   "mon.libram-warden.construct (12715)",
+   "tests/scenario/audit-scn-ashlands-2.test.ts#mon.libram-warden.construct (12715): it is"
+  ],
+  "implementedBy": "scn-ashlands-2 author",
+  "auditedBy": "scn-ashlands-2 auditor",
+  "auditedHash": "3fce34653cc3a7cb"
+ },
+ {
+  "id": "mon.libram-warden.still-form",
+  "status": "audited",
+  "tests": [
+   "mon.libram-warden.still-form (12716)",
+   "tests/scenario/audit-scn-ashlands-2.test.ts#mon.libram-warden.still-form (12716): an enemy"
+  ],
+  "implementedBy": "scn-ashlands-2 author",
+  "auditedBy": "scn-ashlands-2 auditor",
+  "auditedHash": "40dfb432c7194263"
+ },
+ {
+  "id": "mon.libram-warden.whispering-hex",
+  "status": "audited",
+  "tests": [
+   "mon.libram-warden.crushing-tome (12711)",
+   "tests/scenario/audit-scn-ashlands-2.test.ts#mon.libram-warden.whispering-hex (12717): not after"
+  ],
+  "implementedBy": "scn-ashlands-2 author",
+  "auditedBy": "scn-ashlands-2 auditor",
+  "auditedHash": "2bbd9e8ba776ad4b"
+ },
+ {
+  "id": "scn.ashlands-4.dust-hazards",
+  "status": "audited",
+  "tests": [
+   "scn.ashlands-4.dust-hazards (12731): the first",
+   "scn.ashlands-4.dust-hazards (12731): a square",
+   "tests/scenario/audit-scn-ashlands-2.test.ts#scn.ashlands-4.dust-hazards (12731): once spent",
+   "tests/scenario/audit-scn-ashlands-2.test.ts#scn.ashlands-4.dust-hazards (12731): forced"
+  ],
+  "implementedBy": "scn-ashlands-2 author",
+  "ruling": "A Hero or Monster springs it on coming within 1\" or moving within it, also by forced movement or teleport.",
+  "auditedBy": "scn-ashlands-2 auditor",
+  "auditedHash": "80ff690489b0a950"
+ },
+ {
+  "id": "scn.ashlands-4.hidden-information",
+  "status": "audited",
+  "tests": [
+   "scn.ashlands-4.hidden-information (12733)",
+   "tests/scenario/audit-scn-ashlands-2.test.ts#scn.ashlands-4.hidden-information (12733): the objects"
+  ],
+  "implementedBy": "scn-ashlands-2 author",
+  "auditedBy": "scn-ashlands-2 auditor",
+  "auditedHash": "63f64d8c0e7617bb"
+ },
+ {
+  "id": "scn.ashlands-4.reading-the-codex",
+  "status": "audited",
+  "tests": [
+   "scn.ashlands-4.reading-the-codex (12735)",
+   "scn.ashlands-4 (12737)",
+   "tests/scenario/audit-scn-ashlands-2.test.ts#scn.ashlands-4.reading-the-codex (12738)",
+   "tests/scenario/audit-scn-ashlands-2.test.ts#scn.ashlands-4.reading-the-codex (12735): a Codex",
+   "tests/scenario/audit-scn-ashlands-2.test.ts#scn.ashlands-4.reading-the-codex (12737)",
+   "tests/scenario/audit-scn-ashlands-2.test.ts#scn.ashlands-4.reading-the-codex (12738) closing: the failed",
+   "tests/scenario/audit-scn-ashlands-2.test.ts#scn.ashlands-4.reading-the-codex (12738) closing: failed in",
+   "tests/scenario/audit-scn-ashlands-2.test.ts#scn.ashlands-4.reading-the-codex (12735) closing: 2 AP",
+   "tests/scenario/audit-scn-ashlands-2.test.ts#scn.ashlands-4.reading-the-codex (12737) closing: the markers",
+   "tests/scenario/audit-scn-ashlands-2.test.ts#scn.ashlands-4.reading-the-codex (12737) closing: read by both",
+   "tests/scenario/audit-scn-ashlands-2.test.ts#scn.ashlands-4.reading-the-codex (12737) closing: a Lesser"
+  ],
+  "implementedBy": "scn-ashlands-2 author",
+  "ruling": "The Codex must lie on its lectern, and a party that has read it cannot read it again.",
+  "note": "Corrected by the auditor: a failed reading could be repeated in the same activation (12738); a Codex dropped away from the lectern could still be read there; a Greater Cache carried out before the reading earned its bonus only when somebody left later.",
+  "auditedBy": "scn-ashlands-2 closer",
+  "auditedHash": "ab90e9ea9f5baaa1"
+ },
+ {
+  "id": "scn.ashlands-4.picking-up-the-codex",
+  "status": "audited",
+  "tests": [
+   "scn.ashlands-4.picking-up-the-codex (12740): Interact",
+   "scn.ashlands-4.picking-up-the-codex (12740): the Codex cannot",
+   "tests/scenario/audit-scn-ashlands-2.test.ts#scn.ashlands-4.picking-up-the-codex (12740): it drops"
+  ],
+  "implementedBy": "scn-ashlands-2 author",
+  "auditedBy": "scn-ashlands-2 auditor",
+  "auditedHash": "c0a1b11c042e9501"
+ }
+]

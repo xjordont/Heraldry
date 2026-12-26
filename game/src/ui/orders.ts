@@ -1,5 +1,6 @@
 // Standing orders: what a Hero does about Reactions and Luck without asking. They only choose among the options that the engine
 // lists, and only by the chances that it works out. The rival never sees them.
+import type { Uid } from '../engine/types.ts';
 import type { Ask, Decision } from '../engine/types.ts';
 
 export interface ReactOrder {
@@ -32,7 +33,7 @@ export interface ReactOdds {
   waits?: boolean;
   /** The numbers alone cannot tell whether a Reaction is worth it. */
   vague?: boolean;
-  options: { id: string; /** Chance that it works. */ works?: number; ko: number; avg: number; ap: number; note?: string }[];
+  options: { id: string; /** Chance that it works. */ works?: number; ko: number; avg: number; ap: number; note?: string; /** Whom it helps, when that is not the one in the greatest danger, and what they face without it. */ for?: Uid; was?: { ko: number; avg: number } }[];
 }
 export interface LuckOdds { /** Chance that a new roll is better, and what is at stake, in plain words. */ better: number; matters: boolean; stake?: string; /** Whom the damage roll strikes hardest, what it means for them as it lies, and the chance that a new roll leaves them standing. */ face?: { u: number; ko: number; avg: number; saves: number } }
 

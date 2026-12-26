@@ -15,10 +15,10 @@ function tell(e: Entry, party: string, n: number): string | null {
     case 'death': { const at = /^Died in (.+)$/.exec(e.why)?.[1]; return at ? `${who} of ${party} died in ${at}.` : `${who} of ${party} is dead. The cause: ${e.why}.`; }
     case 'grave': return `${who} of ${party} was never brought back.`;
     case 'raise': return `${who} of ${party} walks again. The Chapel has seen to it.`;
-    case 'retire': return `${who} has left ${party} for a quieter life. ${e.why}.`;
+    case 'retire': return `${who} has left ${party} for a quieter life${/^Retires( at Level \d+)$/.exec(e.why)?.[1] ?? ''}.`;
     case 'slain': return `${who}, in the pay of ${party}, did not come home. ${e.why}.`;
     case 'comp': return `${who} of ${party} stands. ${n > 4 ? 'It was the fifth Component.' : `That makes ${n} of 5 Components.`}`;
-    case 'mark': return /^Assigned to /.test(e.why) ? `${who}, once of ${party}, was seen at work there. ${e.why}.` : /Legendary Veteran/.test(e.why) ? `They call ${who} of ${party} a Legendary Veteran now.` : null;
+    case 'mark': { const at = /^Assigned to (.+): /.exec(e.why)?.[1]; return at ? `${who}, once of ${party}, was seen at work there: in ${at}.` : /Legendary Veteran/.test(e.why) ? `They call ${who} of ${party} a Legendary Veteran now.` : null; }
     default: return null;
   }
 }

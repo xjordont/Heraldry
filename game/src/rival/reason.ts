@@ -94,7 +94,7 @@ function deed(l: Look, u: Unit, x: ActionDecl, is?: Point): string {
     case 'gear': return `${u.name} changes weapons, because others serve better here.`;
     case 'interact': { const o = s.objs[x.o], a = C.acts.get(x.how); if (o?.cv && o.held < 0) return `${u.name} takes the ${o.name}, worth ${o.cv} coins to whoever brings it out.`; return `${u.name} uses an AP on the ${o?.name ?? 'thing at hand'}${a ? ` (${a.name})` : ''}, because it is worth more than a blow now.`; }
     case 'power': case 'scroll': case 'item': { const id = x.k === 'power' ? x.p : u.items[x.i]?.e ?? '', at = 'sel' in x && x.sel ? x.sel : []; return `${u.name} uses ${C.name(id)}${on}, ${aim(l, u, C.powers.get(id)?.spec.do ?? C.uses.get(id)?.spec.do ?? [], sel, at.some((y) => y.at !== undefined || y.dir !== undefined))}.`; }
-    case 'ability': { const a = C.acts.get(x.r); return `${u.name} uses ${a?.name ?? 'an ability'}${on}, ${aim(l, u, a?.spec.do ?? [], sel, false)}.`; }
+    case 'ability': { const a = C.acts.get(x.r); if (a?.spec.interact) return `${u.name} uses ${a.name}, because the scenario rewards it.`; return `${u.name} uses ${a?.name ?? 'an ability'}${on}, ${aim(l, u, a?.spec.do ?? [], sel, false)}.`; }
     default: return `${u.name} takes the best that is on offer.`;
   }
 }
@@ -108,9 +108,9 @@ export function reason(l: Look, q: Ask, d: Decision, more: { hurt?: number; ko?:
       const h = s.units[Number(id)], x = l.danger(h, h.sq), is = new Turn(l, h).purpose(), t = is.u !== undefined ? s.units[is.u] : null, o = is.o !== undefined ? s.objs[is.o] : null, go = `${h.name} goes now`;
       if (h.carry.length) return `${go}, to bring the treasure out of reach.`;
       if (x.now >= (h.hp + h.thp) * 0.5) return `${go}, because waiting could cost about ${Math.round(x.now)} HP.`;
-      if (is.k === 'take' && o) return `${go}, because the ${o.name} is within reach.`;
+      if (is.k === 'take' && o) return `${go}, with the ${o.name} in mind.`;
       if (is.k === 'strike' && t) return !t.acted && t.kind === 'hero' ? `${go}, to strike before ${t.name} has acted.` : `${go}, because there is somebody to strike.`;
-      if (is.k === 'toward' && o) return `${go}, because it is a long way to the ${o.name}.`;
+      if (is.k === 'toward' && o) return `${go}, with the ${o.name} in mind.`;
       return `${go}, because the others lose less by waiting.`;
     }
     if (q.point === 'react') {

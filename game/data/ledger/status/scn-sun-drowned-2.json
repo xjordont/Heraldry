@@ -1,0 +1,259 @@
+[
+ {
+  "id": "scn.sun-drowned-3",
+  "status": "audited",
+  "tests": [
+   "scn.sun-drowned-3 (13971): 3 Sarcophagi as 10.6.9 scales them, a Chest with Disadvantage, and 1d3 Pressure Plates, never in Deep Sand",
+   "scn.sun-drowned-3 (13998): Interacting with the Sarcophagus by Group 1 wakes it, and with another does not",
+   "scn.sun-drowned-3 (14011): the load must be carried out by an edge, and counts when it is",
+   "scn.sun-drowned-3 (13965): won with half of the Sarcophagi loot out, rounded up, and half the party",
+   "scn.sun-drowned-3 (14013): lost when the rounds run out",
+   "scn.sun-drowned-3 (14013): competitive ends once every Sarcophagus is looted and a party is out, and the richer party that escaped wins",
+   "scn.sun-drowned-3 (14015): nobody out, nobody wins; and with both out and equal, the Sarcophagi looted decide",
+   "tests/scenario/audit-scn-sun-drowned-2.test.ts#audit scn.sun-drowned-3 (13961, 14990, 14996): 1, 2, 3, and 3 Sarcophagi for 1 to 4 Heroes, and always 3 in competitive play",
+   "tests/scenario/audit-scn-sun-drowned-2.test.ts#audit scn.sun-drowned-3 (13971, 13965): one Sarcophagus is one Treasure roll and one load, whatever the roll gives",
+   "tests/scenario/audit-scn-sun-drowned-2.test.ts#audit scn.sun-drowned-3 (14013): the party that escapes wins, however rich the one that stayed inside",
+   "tests/scenario/audit-scn-sun-drowned-2.test.ts#audit scn.sun-drowned-3 (14013): when both escape, the higher total Coin Value wins"
+  ],
+  "implementedBy": "scn-sun-drowned-2 author",
+  "auditedBy": "scn-sun-drowned-2 auditor",
+  "auditedHash": "ab6b69117c2a4b17"
+ },
+ {
+  "id": "mon.tomb-herald",
+  "status": "audited",
+  "tests": [
+   "mon.tomb-herald (13973): HP (5 x Party Size x (5 + APL)) ",
+   "tests/scenario/audit-scn-sun-drowned-2.test.ts#audit mon.tomb-herald (13977): LVL and CV at both ends of the scale"
+  ],
+  "implementedBy": "scn-sun-drowned-2 author",
+  "auditedBy": "scn-sun-drowned-2 auditor",
+  "auditedHash": "59b77dbf6c43f77b"
+ },
+ {
+  "id": "mon.tomb-herald.target-priority",
+  "status": "audited",
+  "tests": [
+   "mon.tomb-herald.target-priority (13981): a Hero at a Sarcophagus comes before a nearer one",
+   "tests/scenario/audit-scn-sun-drowned-2.test.ts#audit mon.tomb-herald.target-priority (13981): the next activation of that Hero ends it, and another object does not count"
+  ],
+  "implementedBy": "scn-sun-drowned-2 author",
+  "auditedBy": "scn-sun-drowned-2 auditor",
+  "auditedHash": "40d9ed5ad0c95974"
+ },
+ {
+  "id": "mon.tomb-herald.desiccating-grasp",
+  "status": "audited",
+  "tests": [
+   "mon.tomb-herald.desiccating-grasp (13983): 1d6 + APL necrotic to the nearest within 6",
+   "mon.tomb-herald.desiccating-grasp (13983): farther than 6",
+   "tests/scenario/audit-scn-sun-drowned-2.test.ts#audit mon.tomb-herald.desiccating-grasp (13983): 6\" is within, 7\" is not",
+   "tests/scenario/audit-scn-sun-drowned-2.test.ts#audit mon.tomb-herald.desiccating-grasp (13983): a Knocked Out Hero is a visible enemy too (7673), and the nearest one suffers it"
+  ],
+  "implementedBy": "scn-sun-drowned-2 author",
+  "auditedBy": "scn-sun-drowned-2 auditor",
+  "auditedHash": "266a5cf630fdfb9d"
+ },
+ {
+  "id": "mon.tomb-herald.slam-of-ages",
+  "status": "audited",
+  "tests": [
+   "mon.tomb-herald.slam-of-ages (13986): 1d10 + APL",
+   "tests/scenario/audit-scn-sun-drowned-2.test.ts#audit mon.tomb-herald.slam-of-ages (13986): no damage, no Check"
+  ],
+  "implementedBy": "scn-sun-drowned-2 author",
+  "auditedBy": "scn-sun-drowned-2 auditor",
+  "auditedHash": "0539f4b5efbdf261"
+ },
+ {
+  "id": "mon.tomb-herald.undead",
+  "status": "audited",
+  "tests": [
+   "mon.tomb-herald.undead (13990): it is Undead",
+   "tests/scenario/audit-scn-sun-drowned-2.test.ts#audit mon.tomb-herald.undead (13990): no Poisoned and no Bleeding"
+  ],
+  "implementedBy": "scn-sun-drowned-2 author",
+  "auditedBy": "scn-sun-drowned-2 auditor",
+  "auditedHash": "56ae7286b2347817"
+ },
+ {
+  "id": "mon.tomb-herald.vulnerable",
+  "status": "audited",
+  "tests": [
+   "mon.tomb-herald.vulnerable (13991): Vulnerable to fire",
+   "tests/scenario/audit-scn-sun-drowned-2.test.ts#audit mon.tomb-herald.vulnerable (13991): blunt damage is not doubled"
+  ],
+  "implementedBy": "scn-sun-drowned-2 author",
+  "auditedBy": "scn-sun-drowned-2 auditor",
+  "auditedHash": "bc4dbb58d87575a4"
+ },
+ {
+  "id": "mon.tomb-herald.terror-aura",
+  "status": "tested",
+  "tests": [
+   "mon.tomb-herald.terror-aura (13992): an enemy who starts an activation within 3",
+   "tests/scenario/audit-scn-sun-drowned-2.test.ts#audit mon.tomb-herald.terror-aura (13992): entering the Aura calls for the SPI Check too, once, and 4\" away does not",
+   "tests/scenario/audit-scn-sun-drowned-2.test.ts#audit mon.tomb-herald.terror-aura (13992, 1359): a Push into the Aura enters it"
+  ],
+  "implementedBy": "scn-sun-drowned-2 author",
+  "note": "Corrected by the auditor: entering the Aura (13992) did not call for the SPI Check, because the universal rule (7768) has only the start of an activation."
+ },
+ {
+  "id": "scn.sun-drowned-3.ancient-hazards",
+  "status": "tested",
+  "tests": [
+   "scn.sun-drowned-3.ancient-hazards (14005): a failed DEX Check and a ",
+   "scn.sun-drowned-3.ancient-hazards (14005): a failed DEX Check and a 4 on the 1d4: the nearest Resting Group wakes",
+   "scn.sun-drowned-3.ancient-hazards (14005): a passed DEX Check does nothing, and the plate is triggered once",
+   "scn.sun-drowned-3.ancient-hazards (14005): a Monster sets nothing off",
+   "scn.sun-drowned-3.ancient-hazards (14005): from within 2",
+   "tests/scenario/audit-scn-sun-drowned-2.test.ts#audit scn.sun-drowned-3.ancient-hazards (14005, 4658): the plate is a trap for whatever asks",
+   "tests/scenario/audit-scn-sun-drowned-2.test.ts#audit scn.sun-drowned-3.ancient-hazards (14005): \"a Hero\" may neutralize it, a Hireling may not",
+   "tests/scenario/audit-scn-sun-drowned-2.test.ts#audit scn.sun-drowned-3.ancient-hazards (14005): a failed INT Check leaves the plate as it was",
+   "tests/scenario/audit-scn-sun-drowned-2.test.ts#audit scn.sun-drowned-3.ancient-hazards (14005): 2\" away is not within 1\", and a Shift to 1\" is"
+  ],
+  "implementedBy": "scn-sun-drowned-2 author",
+  "note": "Corrected by the auditor: the plate's rule had no tag 'trap', and a Hireling or a Companion could neutralize it, where 14005 says \"a Hero\"."
+ },
+ {
+  "id": "scn.sun-drowned-3.desert-kings-trinket",
+  "status": "audited",
+  "tests": [
+   "scn.sun-drowned-3.desert-kings-trinket (14007): on a 4 of the 1d4 the load holds one, and it goes home with whoever brings it out: 2 + 4 x APL Coins, or +1 Luck Point",
+   "scn.sun-drowned-3.desert-kings-trinket (14007): the 1d4 is a 1 in 4, and left inside the tomb it is nobody",
+   "tests/scenario/audit-scn-sun-drowned-2.test.ts#audit scn.sun-drowned-3.desert-kings-trinket (14007): the loser of the extraction keeps none, and the Trinket is no Coin Value"
+  ],
+  "implementedBy": "scn-sun-drowned-2 author",
+  "note": "The Luck Point, the limit of 1 for each Hero, and the sale are the campaign's (tests/campaign/camp-core.test.ts, lasting rewards).",
+  "ruling": "The Trinket is not Coin Value: it has no list price and was not gained from a Treasure roll (3458).",
+  "auditedBy": "scn-sun-drowned-2 auditor",
+  "auditedHash": "369a0147409542f1"
+ },
+ {
+  "id": "scn.sun-drowned-3.sarcophagus-seals",
+  "status": "audited",
+  "tests": [
+   "scn.sun-drowned-3.sarcophagus-seals (14009): Interact [2 AP] with a STR or an INT Check opens it, and looting is a separate Interact [1 AP]",
+   "scn.sun-drowned-3.sarcophagus-seals (14009): a failed Check leaves it shut",
+   "tests/scenario/audit-scn-sun-drowned-2.test.ts#audit scn.sun-drowned-3.sarcophagus-seals (14009): 1 AP does not open it, and what one Hero opened another may loot"
+  ],
+  "implementedBy": "scn-sun-drowned-2 author",
+  "auditedBy": "scn-sun-drowned-2 auditor",
+  "auditedHash": "d9dceab1266353c3"
+ },
+ {
+  "id": "scn.sun-drowned-4",
+  "status": "audited",
+  "tests": [
+   "scn.sun-drowned-4 (14039): 2 Chests with Disadvantage, no Hoard, and the Sandwyrm Awake under the sand",
+   "scn.sun-drowned-4 (14039): the Hoard lies where the Sandwyrm fell",
+   "scn.sun-drowned-4 (14070): no way out in competitive play, and any edge in solo play",
+   "scn.sun-drowned-4 (14033): solo victory is the Sandwyrm dead, the Hoard looted, and half the party out",
+   "scn.sun-drowned-4 (14072): lost when Round 8 is over",
+   "scn.sun-drowned-4 (14077): without the Hoard, Coin Value decides, and then damage to the Sandwyrm",
+   "tests/scenario/audit-scn-sun-drowned-2.test.ts#audit scn.sun-drowned-4 (14074): the looters win against a richer party, and the Sandwyrm alone does not end it",
+   "tests/scenario/audit-scn-sun-drowned-2.test.ts#audit scn.sun-drowned-4 (14075): the Hoard not looted, the higher Coin Value wins over the damage",
+   "tests/scenario/audit-scn-sun-drowned-2.test.ts#audit scn.sun-drowned-4 (14061, 14062, R-23): Group 1 within 3\" of a dune ridge, and Group 2 within 3\" of a Chest"
+  ],
+  "implementedBy": "scn-sun-drowned-2 author",
+  "auditedBy": "scn-sun-drowned-2 auditor",
+  "auditedHash": "b08197899a61453e"
+ },
+ {
+  "id": "mon.great-sandwyrm",
+  "status": "audited",
+  "tests": [
+   "mon.great-sandwyrm (14041): HP (5 x Party Size x (6 + APL)) ",
+   "tests/scenario/audit-scn-sun-drowned-2.test.ts#audit mon.great-sandwyrm (14045): LVL and CV at both ends of the scale"
+  ],
+  "implementedBy": "scn-sun-drowned-2 author",
+  "auditedBy": "scn-sun-drowned-2 auditor",
+  "auditedHash": "30d3fe20b501de2e"
+ },
+ {
+  "id": "mon.great-sandwyrm.titanic-maw",
+  "status": "audited",
+  "tests": [
+   "mon.great-sandwyrm.titanic-maw (14048): 1d12 + APL piercing",
+   "tests/scenario/audit-scn-sun-drowned-2.test.ts#audit mon.great-sandwyrm.titanic-maw (14048): a Hero who keeps 1 HP is not swallowed"
+  ],
+  "implementedBy": "scn-sun-drowned-2 author",
+  "auditedBy": "scn-sun-drowned-2 auditor",
+  "auditedHash": "fe96d6a55649974d"
+ },
+ {
+  "id": "mon.great-sandwyrm.bursting-slam",
+  "status": "audited",
+  "tests": [
+   "mon.great-sandwyrm.bursting-slam (14049): 1d10 + APL",
+   "tests/scenario/audit-scn-sun-drowned-2.test.ts#audit mon.great-sandwyrm.bursting-slam (14049): a passed STR Check, and no Push"
+  ],
+  "implementedBy": "scn-sun-drowned-2 author",
+  "auditedBy": "scn-sun-drowned-2 auditor",
+  "auditedHash": "92c936b18d01685e"
+ },
+ {
+  "id": "mon.great-sandwyrm.burrow-and-emerge",
+  "status": "implemented",
+  "tests": [
+   "mon.great-sandwyrm.burrow-and-emerge (14053): in solo play they come up inside the Shifting Sands Zone, act, and do not dive at once",
+   "mon.great-sandwyrm.burrow-and-emerge (14053): in competitive play the party that lost the Setup Roll-off chooses the place",
+   "mon.great-sandwyrm.burrow-and-emerge (14053): after attacking they dive: a 1-square marker in the space they held",
+   "mon.great-sandwyrm.burrow-and-emerge (14053): Immobilized or Stunned, they stay up",
+   "mon.great-sandwyrm.burrow-and-emerge (14053): the marker has Cover, takes up no space, and what hurts it hurts the Sandwyrm",
+   "mon.great-sandwyrm.burrow-and-emerge (14053): brought to 0 HP under the sand, the Hoard lies on the marker",
+   "mon.great-sandwyrm.burrow-and-emerge (14053): the marker creeps 6",
+   "mon.great-sandwyrm.burrow-and-emerge (14053): adjacent to their Primary Target, they emerge and attack at once",
+   "mon.great-sandwyrm.burrow-and-emerge (14053): damaged while under, they emerge and attack at once even out of reach of the marker",
+   "mon.great-sandwyrm.burrow-and-emerge (14053): a later burrow needs the Recharge: once spent it is not used until a 4 to 6",
+   "tests/scenario/audit-scn-sun-drowned-2.test.ts#audit mon.great-sandwyrm.burrow-and-emerge (14053): an attack with a weapon may target the marker",
+   "tests/scenario/audit-scn-sun-drowned-2.test.ts#audit mon.great-sandwyrm.burrow-and-emerge (14053): HP loss is no damage: they come up at the end, without an attack",
+   "tests/scenario/audit-scn-sun-drowned-2.test.ts#audit mon.great-sandwyrm.burrow-and-emerge (14053): damage from before the dive does not count",
+   "tests/scenario/audit-scn-sun-drowned-2.test.ts#audit mon.great-sandwyrm.burrow-and-emerge (14053): they come up beside a Hero, never over one"
+  ],
+  "implementedBy": "scn-sun-drowned-2 author",
+  "note": "Everything works but one consequence: the Burrow marker is the Sandwyrm's own unit, and the engine counts an adjacent Hero as Engaged with it. No rule can say that a combatant Engages nobody. The failing test is in tests/scenario/audit-scn-sun-drowned-2.test.ts (14053, 1475). The auditor found every other clause correct.",
+  "ruling": "With no visible enemy (perception 12\", Tremorsense 9\") the marker stays where it is."
+ },
+ {
+  "id": "mon.great-sandwyrm.swallow-whole",
+  "status": "tested",
+  "tests": [
+   "mon.great-sandwyrm.swallow-whole (14054): Titanic Maw brings a Hero to 0 HP: the Injuries Roll at -2, and if they live they are swallowed",
+   "mon.great-sandwyrm.swallow-whole (14054): the swallowed drop the objective that they carried where they stood",
+   "mon.great-sandwyrm.swallow-whole (14054): a Hero who stays Knocked Out cannot try to escape",
+   "mon.great-sandwyrm.swallow-whole (14054): Bursting Slam swallows nobody",
+   "mon.great-sandwyrm.swallow-whole (14054): if the adventure ends while the Sandwyrm lives, the swallowed lie Prone by it",
+   "tests/scenario/audit-scn-sun-drowned-2.test.ts#audit mon.great-sandwyrm.swallow-whole (14054): if the adventure ends while they are burrowed, the swallowed lie Prone at the marker",
+   "tests/scenario/audit-scn-sun-drowned-2.test.ts#audit mon.great-sandwyrm.swallow-whole (14054, 1781): a 3 at -2 is a 1: they are dead, and nobody is swallowed",
+   "tests/scenario/audit-scn-sun-drowned-2.test.ts#audit mon.great-sandwyrm.swallow-whole (14054, 2226): without an Injuries Roll the -2 does not wait for the next one",
+   "tests/scenario/audit-scn-sun-drowned-2.test.ts#audit mon.great-sandwyrm.swallow-whole (14054, 1781): a penalty that waited from elsewhere counts once with it, and is spent",
+   "tests/scenario/audit-scn-sun-drowned-2.test.ts#audit mon.great-sandwyrm.swallow-whole (7766): when they fall, the swallowed are Prone beside where they were"
+  ],
+  "implementedBy": "scn-sun-drowned-2 author",
+  "note": "Corrected by the auditor: when no Injuries Roll was made (such as after Determined Resolve, 2226), the -2 waited for a later roll, also in a campaign."
+ },
+ {
+  "id": "mon.great-sandwyrm.tremorsense",
+  "status": "audited",
+  "tests": [
+   "mon.great-sandwyrm.tremorsense (14055): 9",
+   "tests/scenario/audit-scn-sun-drowned-2.test.ts#audit mon.great-sandwyrm.tremorsense (14055, 7771): through a wall at 9\" on the ground, not at 10\", and not in the air"
+  ],
+  "implementedBy": "scn-sun-drowned-2 author",
+  "auditedBy": "scn-sun-drowned-2 auditor",
+  "auditedHash": "54fe0a05c3e08042"
+ },
+ {
+  "id": "scn.sun-drowned-4.looting-the-hoard",
+  "status": "audited",
+  "tests": [
+   "scn.sun-drowned-4.looting-the-hoard (14068): Interact [2 AP] beside it makes 3 Treasure rolls, and one more of Potions or Special Items",
+   "tests/scenario/audit-scn-sun-drowned-2.test.ts#audit scn.sun-drowned-4.looting-the-hoard (14068): the last roll at Tiers 2, 4, and 5",
+   "tests/scenario/audit-scn-sun-drowned-2.test.ts#audit scn.sun-drowned-4.looting-the-hoard (14068): 1 AP is not enough, nor is 2\" away"
+  ],
+  "implementedBy": "scn-sun-drowned-2 author",
+  "auditedBy": "scn-sun-drowned-2 auditor",
+  "auditedHash": "66b82204c5d3bd41"
+ }
+]

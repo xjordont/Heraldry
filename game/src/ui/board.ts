@@ -32,7 +32,9 @@ export const mountBoard: MountBoard = (el, port: BoardPort): Board => {
       put('reach', m.reach && { cost: m.reach.cost, max: m.reach.max, steps: m.active !== undefined && m.active >= 0 && m.reach.max > s.units[m.active].spd ? [s.units[m.active].spd] : undefined });
       put('path', m.path && { cells: [m.path.from, ...m.path.path.map((p) => p[0])], cost: inches(m.path.cost), size: m.active === undefined || m.active < 0 ? 1 : side(s.units[m.active]), bad: m.path.bad });
       put('exits', !!m.exits?.length && m.exits);
-      put('range', m.range);
+      // Where almost everything is open, a line round it says so. Corners on every square would only hide the map.
+      const wide = !m.deploy && (m.squares?.length ?? 0) > 60;
+      put('range', m.range ?? (wide && { cells: m.squares! }));
       put('deploy', m.deploy);
       put('marks', !!m.words?.length && m.words);
       put('area', !!m.area?.length && { cells: m.area, sure: !m.loose, units: of('hit'), ...(of('hit').length ? { label: `${of('hit').length} inside` } : {}) });
@@ -42,7 +44,7 @@ export const mountBoard: MountBoard = (el, port: BoardPort): Board => {
       put('forbid', !!of('no').length && { units: of('no') });
       const units = [...of('legal'), ...of('cover'), ...(m.area?.length ? [] : of('hit'))], objects = m.objects?.map((o) => o.o), picked = [...of('chosen')];
       // Where a whole zone is open, its own ground says so. Brackets on every square would only hide the map.
-      const zone = m.deploy && new Set([...(m.deploy.yours ?? []), ...(m.deploy.rival ?? []), ...(m.deploy.both ?? [])]), cells = zone && (m.squares?.length ?? 0) > 24 && m.squares!.every((q) => zone.has(q)) ? undefined : m.squares;
+      const zone = m.deploy && new Set([...(m.deploy.yours ?? []), ...(m.deploy.rival ?? []), ...(m.deploy.both ?? [])]), cells = zone && (m.squares?.length ?? 0) > 24 && m.squares!.every((q) => zone.has(q)) || wide ? undefined : m.squares;
       put('targets', !!(units.length || objects?.length || cells?.length || picked.length) && { units: [...units, ...picked], cells, objects, picked });
       const shown = m.shown !== undefined && m.shown >= 0 ? m.shown : m.active !== undefined && m.active >= 0 && !s.units[m.active].acting ? m.active : null;
       put('select', shown as never);
@@ -64,7 +66,7 @@ export const mountBoard: MountBoard = (el, port: BoardPort): Board => {
       if (seen && b.camera.px >= 28 && (b.camera.taken || same)) return;
       b.follow(true);
       // Two who are far apart are both worth more than a large square.
-      b.frame(all, { min: q.move || all.length <= 2 ? 28 : 16, max: q.move ? 46 : 52 });
+      b.frame(all, { min: q.move || all.length <= 2 ? 28 : all.length > 24 ? 14 : 16, max: q.move ? 46 : 52 });
     },
     where(sq) { const r = b.toScreen({ sq }), h = el.getBoundingClientRect(), i = port.inset.peek(), x = r.x + r.w / 2, y = r.y + r.h / 2; return { x: h.left + x, y: h.top + y, seen: x > i.left + 4 && y > i.top + 4 && x < h.width - i.right - 4 && y < h.height - i.bottom - 4 }; },
     destroy() { for (const f of stops) f(); b.destroy(); },

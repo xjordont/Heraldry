@@ -1,5 +1,6 @@
 // The Ambushed Emissary (12307) and Ritual of the Old Growth (12385). Every number is worked out from the manuscript.
 import { beforeAll, describe, expect, it } from 'vitest';
+import { TAG } from '../../src/engine/types.ts';
 import { everySize, load, scene, type Scene, type SceneOpts } from './kit.ts';
 
 const E = 'scn.greenmark-5', R = 'scn.greenmark-6', REEVE = 'mon.forest-road-reeve', TREANT = 'mon.old-growth-treant';
@@ -127,6 +128,10 @@ describe('scn.greenmark-5: the Emissary', () => {
     expect(em(t).x?.freed).toBeFalsy();
     fresh(t, 'A1').start('A1');
     expect(t.no(escort(t))).not.toBeNull();
+    const push = (): boolean => { const was = em(t).sq; t.ops('A1', [{ op: 'push', to: '$x', d: 2 }], { x: em(t).id }); return em(t).sq !== was; };
+    expect(push()).toBe(false);
+    at(t, reeve(t).id, 2, 2);
+    expect(push()).toBe(true);
   });
   it('scn.greenmark-5.emissary-freed-state (12369): more than 3" at the end of a Reeve activation frees, exactly 3" does not', () => {
     const t = open();
@@ -431,6 +436,19 @@ describe('the Old Growth Treant', () => {
     const hp = treant(t).hp;
     t.ops('A1', [{ op: 'damage', to: '$x', roll: '5', type: 'fire', ignoreAv: true }], { x: treant(t).id });
     expect(hp - treant(t).hp).toBe(10);
+  });
+});
+
+describe('the Old Growth Treant on rough ground', () => {
+  it('mon.old-growth-treant.plant-stride (12435): Undergrowth costs the Treant nothing more', () => {
+    const cost = (plant: boolean): number => {
+      const t = grove();
+      t.set((s) => { s.scen.g6fury = 1; if (!plant) s.units[treant(t).id].rules = s.units[treant(t).id].rules.filter((r) => r.r !== `${TREANT}.plant-stride`); s.patches.push({ id: s.nextId++, cells: s.map.zones.x.length ? Array.from({ length: 36 * 36 }, (_, q) => q).filter((q) => q % 36 > 22) : [], name: 'Undergrowth', addTags: TAG.difficult | TAG.natural }); s.terrKey = `u${s.nextId++}`; });
+      at(t, t.id('A1'), 33, 16);
+      fresh(t, treant(t).name); t.start(treant(t).name);
+      return t.evs('step').filter((e) => e.u === treant(t).id).reduce((n, e) => n + Number(e.cost), 0) / Math.max(1, t.evs('step').filter((e) => e.u === treant(t).id).length);
+    };
+    expect(cost(true)).toBeLessThan(cost(false));
   });
 });
 

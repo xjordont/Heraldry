@@ -1,0 +1,259 @@
+[
+ {
+  "id": "sec.pale-city.precarious-icicle-formation",
+  "status": "tested",
+  "tests": [
+   "sec.pale-city.precarious-icicle-formation (11562): a 1",
+   "sec.pale-city.precarious-icicle-formation (11563): a success halves the damage and does not Slow",
+   "sec.pale-city.precarious-icicle-formation (11562): an Explosion or a tremor within 3",
+   "sec.pale-city.precarious-icicle-formation (11565): in competitive play the opposing party gains 2 x the unit when a Hero is first hurt",
+   "sec.pale-city.precarious-icicle-formation (11565): in solo play a Hero who is hurt brings nothing",
+   "sec.pale-city.precarious-icicle-formation (11565): in solo play a Monster that is hurt, and no Hero, pays 2 x the unit"
+  ],
+  "implementedBy": "sec-pale-city author",
+  "ruling": "The line is centred under the formation and lies east-west or north-south by a die at setup. The patch is left whenever they fall, over two squares of the line. One die for the whole line. If a fall hurts Heroes of both parties at once, Random Determination settles whose opponent is paid.",
+  "note": "Corrected by the auditor: a combatant who is pushed or teleported under the formation brings it down too."
+ },
+ {
+  "id": "sec.pale-city.frozen-sages-locked-chest",
+  "status": "audited",
+  "tests": [
+   "sec.pale-city.frozen-sages-locked-chest (11568): the block of ice has HP 10 and AV 2, is Immune to ice and Vulnerable to fire, and the chest is opened only once the ice is gone",
+   "sec.pale-city.frozen-sages-locked-chest (11569): Lockpicks open it with a DEX Check, without them it is forced; the Reward is 1 Treasure roll and a Tier 1 Scroll"
+  ],
+  "implementedBy": "sec-pale-city author",
+  "ruling": "The ice must be broken before the chest can be picked or forced.",
+  "auditedBy": "sec-pale-city auditor",
+  "auditedHash": "3cc8a0f69909cb0c"
+ },
+ {
+  "id": "sec.pale-city.awakening-frozen-statue",
+  "status": "tested",
+  "tests": [
+   "sec.pale-city.awakening-frozen-statue (11573): 2 Frozen Skeletons at APL 1-2, 1 Ice Elemental at APL 3-5, 1 Gelid Fiend at APL 6, Resting, beside the statue",
+   "sec.pale-city.awakening-frozen-statue (11575): touching the statue wakes every Guardian, who treats the nearest Hero as their Primary Target",
+   "sec.pale-city.awakening-frozen-statue (11573): nothing else wakes them, not even being struck",
+   "sec.pale-city.awakening-frozen-statue (11575): an attempt to loot the designated Treasure Chest wakes them",
+   "sec.pale-city.awakening-frozen-statue (11574): defeating every Guardian yields their CV and the Heart worth 4 x the unit, once",
+   "sec.pale-city.awakening-frozen-statue (11574): the Heart is used once for 1 AP and puts out the fire of those within 2",
+   "sec.pale-city.awakening-frozen-statue (11575): a Hero's magical fire that resolves within 3"
+  ],
+  "implementedBy": "sec-pale-city author",
+  "ruling": "Only the three printed deeds wake the Guardians, not even damage. Their Primary Target is the Hero nearest as they wake, for as long as that Hero can be seen. The pre-designated chest is a Treasure Chest of the scenario within 4\", where there is one, near which the statue is placed. Ordinary fire is the Burning condition, Torches, Lanterns, and placed lights.",
+  "note": "Corrected by the auditor: both Guardians stand adjacent to the statue on every map; a last Guardian felled by nobody pays nobody in competitive play; magical fire counts also as a second damage type and from a special item; the nearest Hero is measured from a Large Guardian as a whole."
+ },
+ {
+  "id": "sec.pale-city.icy-rune-hazard",
+  "status": "tested",
+  "tests": [
+   "sec.pale-city.icy-rune-hazard (11578): 1d2 runes on open floor, and neutralizing each pays 2 x the unit, after it is spotted",
+   "sec.pale-city.icy-rune-hazard (11582): the first Hero onto it takes 1d6 ice, as do all within 1",
+   "sec.pale-city.icy-rune-hazard (11582): the halved Speed lasts for the next Move only"
+  ],
+  "implementedBy": "sec-pale-city author",
+  "ruling": "Any movement onto a rune but flight triggers it. A spotted rune is spotted for everybody. One die for the burst.",
+  "note": "Corrected by the auditor: a push, a teleport, and the landing of a flight trigger a rune too, and what stands in the air above it does not."
+ },
+ {
+  "id": "sec.pale-city.decipher-glacial-prophecy",
+  "status": "tested",
+  "tests": [
+   "sec.pale-city.decipher-glacial-prophecy (11586): two successes of the same party, then 1 x the unit and the next ice damage negated",
+   "sec.pale-city.decipher-glacial-prophecy (11589): after a failure 1d4, and on a 1 Slippery Terrain at the interactor's feet"
+  ],
+  "implementedBy": "sec-pale-city author",
+  "note": "Corrected by the auditor: the shield is for a Hero of the party alone, and not used up by a companion."
+ },
+ {
+  "id": "sec.pale-city.ice-bound-supply-cache",
+  "status": "audited",
+  "tests": [
+   "sec.pale-city.ice-bound-supply-cache (11592): a 2",
+   "sec.pale-city.ice-bound-supply-cache (11595): a use of Arctic Rations costs 0 AP and ignores ice Weather damage to the end of the next round; as many as were found",
+   "sec.pale-city.ice-bound-supply-cache (11594): broken by nobody's doing, its contents lie there to be taken",
+   "sec.pale-city.ice-bound-supply-cache (11595): fed on Arctic Rations, the Blizzard does no ice damage",
+   "sec.pale-city.ice-bound-supply-cache (11593): the crate's ice and the chests' ice are attacked as anybody is"
+  ],
+  "implementedBy": "sec-pale-city author",
+  "ruling": "The party that breaks the ice has the contents; if no party did, they lie there for Interact [1 AP].",
+  "auditedBy": "sec-pale-city auditor",
+  "auditedHash": "d0bb4eb53f0bada5"
+ },
+ {
+  "id": "sec.pale-city.lingering-spirit-of-the-frozen-watch",
+  "status": "tested",
+  "tests": [
+   "sec.pale-city.lingering-spirit-of-the-frozen-watch (11599): the first Hero in brings an Ice Wraith beside them, Resting, hostile to nobody, and no second one",
+   "sec.pale-city.lingering-spirit-of-the-frozen-watch (11601): a SPI Check beside them pacifies: they fade, 3 x the unit, and the Horn",
+   "sec.pale-city.lingering-spirit-of-the-frozen-watch (11602): a failure turns them hostile and Awake, they attack at once, the treasure is lost, and they are worth their CV",
+   "sec.pale-city.lingering-spirit-of-the-frozen-watch (11603): an attack on them before they are pacified turns them hostile after it resolves, and they strike back"
+  ],
+  "implementedBy": "sec-pale-city author",
+  "ruling": "The tower is a 2\" x 2\" site.",
+  "note": "Corrected by the auditor: an Ice Wraith slain before they are hostile brings no CV; a Hero who is pushed into the tower has entered it."
+ },
+ {
+  "id": "sec.pale-city.frozen-skeleton-lair-entrance",
+  "status": "tested",
+  "tests": [
+   "sec.pale-city.frozen-skeleton-lair-entrance (11609): a Hero within 2",
+   "sec.pale-city.frozen-skeleton-lair-entrance (11608): an INT Check gives 4 x the unit and a Masterwork Dagger, whose first damaging attack adds 1 ice",
+   "sec.pale-city.frozen-skeleton-lair-entrance (11608): the dagger's first attack that damages adds 1 ice, and only the first"
+  ],
+  "implementedBy": "sec-pale-city author",
+  "ruling": "The hoard can be found once.",
+  "note": "Corrected by the auditor: a push or a teleport within 2\" opens the crack too."
+ },
+ {
+  "id": "sec.pale-city.shifting-mirror-maze-illusory-ice-walls",
+  "status": "implemented",
+  "tests": [
+   "sec.pale-city.shifting-mirror-maze-illusory-ice-walls (11612): three walls 4",
+   "sec.pale-city.shifting-mirror-maze-illusory-ice-walls (11613): the first party to move a Hero entirely through an Illusory wall gains 3 x the unit; going in and back out is not through",
+   "sec.pale-city.shifting-mirror-maze-illusory-ice-walls (11613): at the end of Rounds 2 and 4 an empty Illusory wall turns solid and the solid one Illusory",
+   "sec.pale-city.shifting-mirror-maze-illusory-ice-walls (11613): a wall with somebody in it is not eligible",
+   "sec.pale-city.shifting-mirror-maze-illusory-ice-walls (11613): in competitive play the party with the lower Coin Value chooses",
+   "sec.pale-city.shifting-mirror-maze-illusory-ice-walls (11613): a Hero beside a wall learns what it is with an INT Check for 1 AP",
+   "sec.pale-city.shifting-mirror-maze-illusory-ice-walls (11613): a solid wall cannot be walked into"
+  ],
+  "implementedBy": "sec-pale-city author",
+  "ruling": "In solo and cooperative play the turning wall is chosen by Random Determination.",
+  "note": "Corrected by the auditor: three whole walls stand on every map, and a teleport never counts as going through one. Still open: Everything works but secrecy: the engine draws Blocking Terrain openly, so which wall is solid is not hidden, and the INT Check to reveal it tells nothing that the board does not."
+ },
+ {
+  "id": "sec.pale-city.oracles-frozen-scrying-shard",
+  "status": "audited",
+  "tests": [
+   "sec.pale-city.oracles-frozen-scrying-shard (11618): solo, a success shows a Resting Group and pays 2 x the unit",
+   "sec.pale-city.oracles-frozen-scrying-shard (11619): a failure cracks it: 1d4 ice damage",
+   "sec.pale-city.oracles-frozen-scrying-shard (11618): in competitive play the party learns a face-down marker's hidden face"
+  ],
+  "implementedBy": "sec-pale-city author",
+  "ruling": "The shard cracks after a success too. R-221 for competitive play.",
+  "auditedBy": "sec-pale-city auditor",
+  "auditedHash": "87ce9f3f7f2b7308"
+ },
+ {
+  "id": "sec.pale-city.haunted-ice-cave",
+  "status": "audited",
+  "tests": [
+   "sec.pale-city.haunted-ice-cave (11624): success gives 1 x the unit and a Warmstone until the end of the second round after",
+   "sec.pale-city.haunted-ice-cave (11625): failure places a Frost Ghoul at APL 3 or an Ice Wraith at APL 4, Awake, beside the Hero, and the cave is done",
+   "sec.pale-city.haunted-ice-cave (11624): the Warmstone turns away the Weather's ice damage, and no other"
+  ],
+  "implementedBy": "sec-pale-city author",
+  "ruling": "The cave is gone after any entry. Ambient ice damage is that of the Weather.",
+  "auditedBy": "sec-pale-city auditor",
+  "auditedHash": "b2b3540d713b45c4"
+ },
+ {
+  "id": "sec.pale-city.thin-ice-and-the-sunken-relic",
+  "status": "tested",
+  "tests": [
+   "sec.pale-city.thin-ice-and-the-sunken-relic (11628): 4",
+   "sec.pale-city.thin-ice-and-the-sunken-relic (11630): a STR Check for 2 AP lifts the Relic, a carried objective of 4 x the unit",
+   "sec.pale-city.thin-ice-and-the-sunken-relic (11631): a failure: 1d6 ice, Prone, and the Relic stays",
+   "sec.pale-city.thin-ice-and-the-sunken-relic (11632): an Explosion in the area drops everybody who stands on it"
+  ],
+  "implementedBy": "sec-pale-city author",
+  "ruling": "Those in flight do not stand on the ice.",
+  "note": "Corrected by the auditor: who hovers above the ice does not fall through it."
+ },
+ {
+  "id": "sec.pale-city.territorial-tundra-wolf-pack",
+  "status": "tested",
+  "tests": [
+   "sec.pale-city.territorial-tundra-wolf-pack (11635): a den near an edge",
+   "sec.pale-city.territorial-tundra-wolf-pack (11639): a Hero within 6",
+   "sec.pale-city.territorial-tundra-wolf-pack (11638): the Alpha yields 4 x the unit and their CV",
+   "sec.pale-city.territorial-tundra-wolf-pack (11637): searching the den gives 1 x the unit"
+  ],
+  "implementedBy": "sec-pale-city author",
+  "ruling": "Only the Alpha is worth CV. Near an edge is within 2\".",
+  "note": "Corrected by the auditor: a push or a teleport within 6\" triggers the pack too."
+ },
+ {
+  "id": "sec.pale-city.ice-bound-treasure-chest-double-locked",
+  "status": "tested",
+  "tests": [
+   "sec.pale-city.ice-bound-treasure-chest-double-locked (11642): thick ice of HP 10 and AV 2, Vulnerable to fire, then a DEX Check with Lockpicks for 1 AP or a STR Check for 2 AP, for 2 Treasure rolls and the Shard",
+   "sec.pale-city.ice-bound-treasure-chest-double-locked (11645): a Hero attaches the Shard to one weapon for 1 AP, and it deals 1 more ice damage",
+   "sec.pale-city.ice-bound-treasure-chest-double-locked (11645): an attack with the weapon that bears the Frost Brand Shard deals ice damage besides"
+  ],
+  "implementedBy": "sec-pale-city author",
+  "note": "Corrected by the auditor: the Frost Brand Shard cannot be spent by a Hero without a weapon in hand."
+ },
+ {
+  "id": "sec.pale-city.lost-explorers-insulated-tent",
+  "status": "tested",
+  "tests": [
+   "sec.pale-city.lost-explorers-insulated-tent (11649): an INT Check gives 1 x the unit and a Climber's Kit for one Hero, for one party only",
+   "sec.pale-city.lost-explorers-insulated-tent (11651): Heroes inside are Immune to the Weather",
+   "sec.pale-city.lost-explorers-insulated-tent (11651): in the Blizzard a Hero in the open loses 1 HP, and one in the tent none, nor is their sight shortened",
+   "sec.pale-city.lost-explorers-insulated-tent (11650): the Climber's Kit gives Advantage on STR Checks to Climb, and on no other"
+  ],
+  "implementedBy": "sec-pale-city author",
+  "ruling": "Inside the tent no part of the Weather reaches a Hero.",
+  "note": "Corrected by the auditor: the tent still stands on the board once it has been searched."
+ },
+ {
+  "id": "sec.pale-city.crumbling-ice-archway",
+  "status": "audited",
+  "tests": [
+   "sec.pale-city.crumbling-ice-archway (11654): a 3",
+   "sec.pale-city.crumbling-ice-archway (11657): it collapses into 3"
+  ],
+  "implementedBy": "sec-pale-city author",
+  "ruling": "The archway is Cover while it stands. The blow of a Monster earns nobody the relics.",
+  "auditedBy": "sec-pale-city auditor",
+  "auditedHash": "cc983c083324128e"
+ },
+ {
+  "id": "sec.pale-city.glyph-of-absolute-zero",
+  "status": "tested",
+  "tests": [
+   "sec.pale-city.glyph-of-absolute-zero (11662): spotted with an INT Check, neutralized only by a Caster or Hybrid, for 4 x the unit",
+   "sec.pale-city.glyph-of-absolute-zero (11665): moving onto it bursts in Aura 3"
+  ],
+  "implementedBy": "sec-pale-city author",
+  "note": "Corrected by the auditor: no real Hero could neutralize the glyph, because the test of the archetype looked for a rule that Heroes do not carry; a push, a teleport, and the landing of a flight trigger it too."
+ },
+ {
+  "id": "sec.pale-city.aurora-shard-cascade",
+  "status": "audited",
+  "tests": [
+   "sec.pale-city.aurora-shard-cascade (11669): at the start of Round 4, 1d3 shards within 10",
+   "sec.pale-city.aurora-shard-cascade (11671): a claimed shard is worth 2 x the unit; crushed for 0 AP, even Stunned, it heals 1d4 and ends one Stunned, and pays nothing"
+  ],
+  "implementedBy": "sec-pale-city author",
+  "ruling": "A claimed shard counts in the account at once and leaves it when crushed. While Stunned no button can be pressed, so the crush is offered on becoming Stunned and at the start of their activation.",
+  "auditedBy": "sec-pale-city auditor",
+  "auditedHash": "0d12349a5346c1ab"
+ },
+ {
+  "id": "sec.pale-city.frozen-sages-hidden-study",
+  "status": "audited",
+  "tests": [
+   "sec.pale-city.frozen-sages-hidden-study (11674): from outside: INT to spot the door, then STR to force it; no search before",
+   "sec.pale-city.frozen-sages-hidden-study (11675): inside, an INT Check for 2 AP gives a Scroll of Ice Ray, 1 x the unit, and Advantage on the next damage roll against the scenario's own Monster",
+   "sec.pale-city.frozen-sages-hidden-study (11676): the Advantage is against the Core Scenario's own Monsters, once"
+  ],
+  "implementedBy": "sec-pale-city author",
+  "ruling": "Where the map has no such building, one of 4\" x 4\" with a 2\" x 2\" study stands where the marker is placed. A scenario-specific Monster is one of the Core Scenario that no Random Monster Table lists.",
+  "auditedBy": "sec-pale-city auditor",
+  "auditedHash": "0997f7c40ab13c44"
+ },
+ {
+  "id": "sec.pale-city.the-aurora-lens",
+  "status": "audited",
+  "tests": [
+   "sec.pale-city.the-aurora-lens (11679): the Lens at the centre, two Pedestals on opposite sides of it within 9",
+   "sec.pale-city.the-aurora-lens (11682): each Pedestal once; when both are aligned, the one who aligned the second gains 3 x the unit, and the Weather ends",
+   "sec.pale-city.the-aurora-lens (11682): once the Lens is lit, the Blizzard is over for the rest of the adventure"
+  ],
+  "implementedBy": "sec-pale-city author",
+  "ruling": "The Pedestals are placed by the dice, opposite each other.",
+  "auditedBy": "sec-pale-city auditor",
+  "auditedHash": "c0455162b9d15981"
+ }
+]

@@ -238,7 +238,7 @@ describe('scn.pale-city-3', () => {
     const t = scene(M, { size: 2 }).clear().until(9);
     expect(t.end_?.grade).toBe('catastrophe');
   });
-  it(`scn.pale-city-3 (13599, 13601): competitive, the Coin Value decides, and the Heirlooms break a tie`, () => {
+  it(`scn.pale-city-3 (13599, 13601): competitive, the party with the higher Coin Value wins`, () => {
     const t = scene(M, { mode: 'pvpve', size: 1 }).clear(), k = box(t, true), h = `h${k.slice(2)}`;
     open(t, k);
     t.set((s) => { for (const u of s.units) if (u.kind === 'monster') u.at = 'gone'; });
@@ -248,6 +248,12 @@ describe('scn.pale-city-3', () => {
   });
   it(`scn.pale-city-3 (13601): competitive, neither party extracts anything: a draw`, () => {
     expect(scene(M, { mode: 'pvpve', size: 1 }).clear().until(9).end_?.winner).toBe(-1);
+  });
+  it(`scn.pale-city-3 (13601): the Tiebreaker counts the Heirlooms that each party escaped with`, () => {
+    const t = scene('scn.pale-city-3', { mode: 'pvpve', size: 1 }).clear(), k = box(t, true), h = `h${k.slice(2)}`;
+    open(t, k);
+    t.set((s) => { const o = s.objs.find((x) => x.key === h)!; o.gone = true; o.owner = 1; o.x = { ...o.x, out: 'core' }; });
+    expect([0, 1].map((side) => t.j.def.judge.tie(t.j, side as 0 | 1))).toEqual([0, 1]);
   });
   it(`scn.pale-city-3: the goals follow the board`, () => {
     const t = scene(M).clear();
@@ -468,13 +474,19 @@ describe('scn.pale-city-4', () => {
   it(`scn.pale-city-4 (13659): solo, lost when the rounds run out`, () => {
     expect(scene(C, { size: 1 }).clear(true).until(9).end_?.grade).toBe('catastrophe');
   });
-  it(`scn.pale-city-4 (13659, 13661): competitive, Coin Value, then Cores; and a draw`, () => {
+  it(`scn.pale-city-4 (13659, 13661): competitive, the higher Coin Value wins, and equal parties draw`, () => {
     const t = scene(C, { mode: 'pvpve', size: 1 }).clear();
     for (const n of [1, 2, 3]) t.fell(`gd${n}`, 'A1');
     for (const [who, k] of [['A1', 'core1'], ['A1', 'core2'], ['B1', 'core3']] as const) { t.put(who, k); t.start(who); t.act(t.way(k, 'take')); t.end(); }
     t.leave('A1'); t.leave('B1');
     expect(t.end_).toMatchObject({ winner: 0 });
     expect(scene(C, { mode: 'pvpve', size: 1 }).clear().until(9).end_?.winner).toBe(-1);
+  });
+  it(`scn.pale-city-4 (13661): the Tiebreaker counts the Intact Cores that each party escaped with`, () => {
+    const t = scene('scn.pale-city-4', { mode: 'pvpve', size: 1 }).clear();
+    for (const n of [1, 2]) t.fell(`gd${n}`, 'A1');
+    t.set((s) => { for (const o of s.objs.filter((x) => x.kind === 'core')) { o.gone = true; o.owner = 1; o.x = { ...o.x, out: 'core' }; } });
+    expect([0, 1].map((side) => t.j.def.judge.tie(t.j, side as 0 | 1))).toEqual([0, 2]);
   });
   it(`scn.pale-city-4: the goals follow the board`, () => {
     const t = scene(C, { size: 1 }).clear();

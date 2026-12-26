@@ -1,7 +1,7 @@
 [
  {
   "id": "scn.mire-3",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "scn.mire-3 (14391): the Titan stands Awake in the Fen, Group 1 waits at its marker, and Group 2 rests on a bank",
    "scn.mire-3 (14408): 1, 2, 3, and 3 Geodes for 1 to 4 solo Heroes, 3 in competitive play, each worth 3 x (2 + 4 x APL)",
@@ -15,103 +15,141 @@
    "scn.mire-3 (14462): The Heist kills the Titan, so nobody met their objective and Coin Value decides",
    "scn.mire-3 (14458): a Hunt party that escapes with 2 Geodes ends it, and the higher Coin Value wins",
    "scn.mire-3 (14464): after Round 8 with equal Coin Value, the most damage to the Titan wins, and none at all is a draw",
-   "scn.mire-3 (14412): the rival is told to kill, to take, and to leave with a Geode"
+   "scn.mire-3 (14412): the rival is told to kill, to take, and to leave with a Geode",
+   "tests/scenario/audit-scn-mire-2.test.ts#scn.mire-3"
   ],
-  "implementedBy": "scn-mire-2 author"
+  "implementedBy": "scn-mire-2 author",
+  "note": "Corrected by the auditor: The Hunt is won by a killing blow of a Hero alone (14460), and a Hero who is set down within 6\" of the marker brings Group 1 too.",
+  "auditedBy": "scn-mire-2 closer",
+  "auditedHash": "c69a4eb1e1e7677c"
  },
  {
   "id": "mon.mire-titan-mire-3",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "mon.mire-titan-mire-3 (14420): HP, AV, SPD, LVL, CV, and Size follow Party Size and APL"
+   "mon.mire-titan-mire-3 (14420): HP, AV, SPD, LVL, CV, and Size follow Party Size and APL",
+   "tests/scenario/audit-scn-mire-2.test.ts#mon.mire-titan-mire-3"
   ],
-  "implementedBy": "scn-mire-2 author"
+  "implementedBy": "scn-mire-2 author",
+  "auditedBy": "scn-mire-2 auditor",
+  "auditedHash": "f0c2810097d94d71"
  },
  {
   "id": "mon.mire-titan-mire-3.target-priority",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "mon.mire-titan-mire-3.target-priority (14428): a Geode comes first, then whoever is in the Fen, then the nearest"
+   "mon.mire-titan-mire-3.target-priority (14428): a Geode comes first, then whoever is in the Fen, then the nearest",
+   "tests/scenario/audit-scn-mire-2.test.ts#mon.mire-titan-mire-3.target-priority"
   ],
-  "implementedBy": "scn-mire-2 author"
+  "implementedBy": "scn-mire-2 author",
+  "auditedBy": "scn-mire-2 auditor",
+  "auditedHash": "ea15d2c57530bfb1"
  },
  {
   "id": "mon.mire-titan-mire-3.bite",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "mon.mire-titan-mire-3.bite (14431): 1d12 + APL piercing"
+   "mon.mire-titan-mire-3.bite (14431): 1d12 + APL piercing",
+   "tests/scenario/audit-scn-mire-2.test.ts#mon.mire-titan-mire-3.bite"
   ],
-  "implementedBy": "scn-mire-2 author"
+  "implementedBy": "scn-mire-2 author",
+  "auditedBy": "scn-mire-2 auditor",
+  "auditedHash": "3d58135455094e32"
  },
  {
   "id": "mon.mire-titan-mire-3.tentacle-slam",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "mon.mire-titan-mire-3.tentacle-slam (14432): 1d8 + APL"
+   "mon.mire-titan-mire-3.tentacle-slam (14432): 1d8 + APL",
+   "tests/scenario/audit-scn-mire-2.test.ts#mon.mire-titan-mire-3.tentacle-slam"
   ],
-  "implementedBy": "scn-mire-2 author"
+  "implementedBy": "scn-mire-2 author",
+  "auditedBy": "scn-mire-2 auditor",
+  "auditedHash": "f2f5dbdd98693999"
  },
  {
   "id": "mon.mire-titan-mire-3.amphibious",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "mon.mire-titan-mire-3.amphibious (14436): Shallow Water costs it nothing: 5\" through a pool"
+   "mon.mire-titan-mire-3.amphibious (14436): Shallow Water costs it nothing: 5\" through a pool",
+   "tests/scenario/audit-scn-mire-2.test.ts#mon.mire-titan-mire-3.amphibious"
   ],
-  "implementedBy": "scn-mire-2 author"
+  "implementedBy": "scn-mire-2 author",
+  "auditedBy": "scn-mire-2 auditor",
+  "auditedHash": "701a43a76719c7b0"
  },
  {
   "id": "mon.mire-titan-mire-3.standing-leap",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "mon.mire-titan-mire-3.standing-leap (14437): it has the leap of 5\""
+   "mon.mire-titan-mire-3.standing-leap (14437): it has the leap of 5\"",
+   "tests/scenario/audit-scn-mire-2.test.ts#mon.mire-titan-mire-3.standing-leap"
   ],
-  "implementedBy": "scn-mire-2 author"
+  "implementedBy": "scn-mire-2 author",
+  "auditedBy": "scn-mire-2 auditor",
+  "auditedHash": "62adf1da29f1adf9"
  },
  {
   "id": "mon.mire-titan-mire-3.multi-attack",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "mon.mire-titan-mire-3.multi-attack (14438): one Bite and two Tentacle Slams"
+   "mon.mire-titan-mire-3.multi-attack (14438): one Bite and two Tentacle Slams",
+   "tests/scenario/audit-scn-mire-2.test.ts#mon.mire-titan-mire-3.multi-attack"
   ],
-  "implementedBy": "scn-mire-2 author"
+  "implementedBy": "scn-mire-2 author",
+  "auditedBy": "scn-mire-2 auditor",
+  "auditedHash": "f7faf9c78458dcf2"
  },
  {
   "id": "mon.mire-titan-mire-3.sticky-tongue",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "mon.mire-titan-mire-3.sticky-tongue (14439): the nearest enemy within 4\" is pulled beside it and held, and nobody farther",
-   "mon.mire-titan-mire-3.sticky-tongue (14439): 1 AP and a passed STR or DEX Check escape it, and a failed one does not"
+   "mon.mire-titan-mire-3.sticky-tongue (14439): 1 AP and a passed STR or DEX Check escape it, and a failed one does not",
+   "tests/scenario/audit-scn-mire-2.test.ts#mon.mire-titan-mire-3.sticky-tongue"
   ],
-  "implementedBy": "scn-mire-2 author"
+  "implementedBy": "scn-mire-2 author",
+  "note": "Corrected by the auditor: its escape was offered inside the Titan, where no Special Ability can be used (7766).",
+  "auditedBy": "scn-mire-2 closer",
+  "auditedHash": "06060b3abc41c78f"
  },
  {
   "id": "mon.mire-titan-mire-3.swallow-whole",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "mon.mire-titan-mire-3.swallow-whole (14440): a Bite that drops an Immobilized Hero who survives swallows them, with one Injuries Roll and no damage inside",
    "mon.mire-titan-mire-3.swallow-whole (14440): a Knocked Out survivor is swallowed too, and a dead one is not",
    "mon.mire-titan-mire-3.swallow-whole (14440): not one who is free, and not by a Tentacle Slam",
-   "mon.mire-titan-mire-3.swallow-whole (14440): the swallowed Hero is set down Prone when the Titan dies"
+   "mon.mire-titan-mire-3.swallow-whole (14440): the swallowed Hero is set down Prone when the Titan dies",
+   "tests/scenario/audit-scn-mire-2.test.ts#mon.mire-titan-mire-3.swallow-whole"
   ],
-  "implementedBy": "scn-mire-2 author"
+  "implementedBy": "scn-mire-2 author",
+  "auditedBy": "scn-mire-2 auditor",
+  "auditedHash": "a9f643816481243b"
  },
  {
   "id": "mon.mire-titan-mire-3.shocking-bile",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "mon.mire-titan-mire-3.shocking-bile (14441): the bile answers also the blow that kills it",
    "mon.mire-titan-mire-3.shocking-bile (14441): a melee attack that takes more than 10 costs the attacker 1d8 lightning, and 10 does not",
-   "mon.mire-titan-mire-3.shocking-bile (14441): no bile for a ranged attack, however hard"
+   "mon.mire-titan-mire-3.shocking-bile (14441): no bile for a ranged attack, however hard",
+   "tests/scenario/audit-scn-mire-2.test.ts#mon.mire-titan-mire-3.shocking-bile"
   ],
-  "implementedBy": "scn-mire-2 author"
+  "implementedBy": "scn-mire-2 author",
+  "auditedBy": "scn-mire-2 auditor",
+  "auditedHash": "a2122864d5deda4e"
  },
  {
   "id": "scn.mire-3.looting-geodes",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "scn.mire-3.looting-geodes (14454): an adjacent Hero takes a Geode for 1 AP as a carried objective, and it pays when escaped with"
+   "scn.mire-3.looting-geodes (14454): an adjacent Hero takes a Geode for 1 AP as a carried objective, and it pays when escaped with",
+   "tests/scenario/audit-scn-mire-2.test.ts#scn.mire-3.looting-geodes"
   ],
-  "implementedBy": "scn-mire-2 author"
+  "implementedBy": "scn-mire-2 author",
+  "auditedBy": "scn-mire-2 auditor",
+  "auditedHash": "12fa6662d0104baf"
  },
  {
   "id": "scn.mire-4",
@@ -126,138 +164,184 @@
    "scn.mire-4 (14535): no escape in competitive play",
    "scn.mire-4 (14541): after Round 8 the higher Coin Value wins, then the most damage to the Heartwood, and else it is a draw",
    "scn.mire-4 (14470): Cleansers and Corruptors are one of each, and solo plays the Cleansers",
-   "scn.mire-4 (14472): the rival is told what its role wants"
+   "scn.mire-4 (14472): the rival is told what its role wants",
+   "tests/scenario/audit-scn-mire-2.test.ts#scn.mire-4"
   ],
-  "implementedBy": "scn-mire-2 author"
+  "implementedBy": "scn-mire-2 author",
+  "note": "Corrected by the closer: the second Group of Sprouts arrived Resting. 14517 states no state for it, and so it arrives Awake (11037)."
  },
  {
   "id": "mon.blighted-treant-guardian",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "mon.blighted-treant-guardian (14495): HP, AV, SPD, LVL, CV, and Size follow Party Size and APL"
+   "mon.blighted-treant-guardian (14495): HP, AV, SPD, LVL, CV, and Size follow Party Size and APL",
+   "tests/scenario/audit-scn-mire-2.test.ts#mon.blighted-treant-guardian"
   ],
-  "implementedBy": "scn-mire-2 author"
+  "implementedBy": "scn-mire-2 author",
+  "auditedBy": "scn-mire-2 auditor",
+  "auditedHash": "3e59dbcf7807de9d"
  },
  {
   "id": "mon.blighted-treant-guardian.target-priority",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "mon.blighted-treant-guardian.target-priority (14503): whoever damaged or syphoned the Heartwood comes before the nearest",
-   "mon.blighted-treant-guardian.target-priority (14503): a Hero who Interacted with the Heartwood comes first too"
+   "mon.blighted-treant-guardian.target-priority (14503): a Hero who Interacted with the Heartwood comes first too",
+   "tests/scenario/audit-scn-mire-2.test.ts#mon.blighted-treant-guardian.target-priority"
   ],
   "implementedBy": "scn-mire-2 author",
-  "note": "'Damaging or Interacting' means in that Hero's latest activation."
+  "note": "'Damaging or Interacting' means in that Hero's latest activation.",
+  "auditedBy": "scn-mire-2 auditor",
+  "auditedHash": "1c707f5ef98e8070"
  },
  {
   "id": "mon.blighted-treant-guardian.corrupting-spores",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "mon.blighted-treant-guardian.corrupting-spores (14505): 1d6 + APL poison to the enemies in the area, no HP regained until the end of the round, and no Slam",
    "mon.blighted-treant-guardian.corrupting-spores (14505): a Dodge avoids the damage and the bar on healing alike",
-   "mon.blighted-treant-guardian.corrupting-spores (14505): with nobody within reach of the area, the step is passed over"
+   "mon.blighted-treant-guardian.corrupting-spores (14505): with nobody within reach of the area, the step is passed over",
+   "tests/scenario/audit-scn-mire-2.test.ts#mon.blighted-treant-guardian.corrupting-spores"
   ],
-  "implementedBy": "scn-mire-2 author"
+  "implementedBy": "scn-mire-2 author",
+  "auditedBy": "scn-mire-2 auditor",
+  "auditedHash": "d4de928934cb7791"
  },
  {
   "id": "mon.blighted-treant-guardian.blighted-slam",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "mon.blighted-treant-guardian.blighted-slam (14508): 1d8 + APL"
+   "mon.blighted-treant-guardian.blighted-slam (14508): 1d8 + APL",
+   "tests/scenario/audit-scn-mire-2.test.ts#mon.blighted-treant-guardian.blighted-slam"
   ],
-  "implementedBy": "scn-mire-2 author"
+  "implementedBy": "scn-mire-2 author",
+  "auditedBy": "scn-mire-2 auditor",
+  "auditedHash": "56111f3f0116fa02"
  },
  {
   "id": "mon.blighted-treant-guardian.plant",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "mon.blighted-treant-guardian.plant (14512): a Plant is never Poisoned or Bleeding, but may be Prone"
+   "mon.blighted-treant-guardian.plant (14512): a Plant is never Poisoned or Bleeding, but may be Prone",
+   "tests/scenario/audit-scn-mire-2.test.ts#mon.blighted-treant-guardian.plant"
   ],
-  "implementedBy": "scn-mire-2 author"
+  "implementedBy": "scn-mire-2 author",
+  "auditedBy": "scn-mire-2 auditor",
+  "auditedHash": "adedacd04f70874f"
  },
  {
   "id": "mon.blighted-treant-guardian.vulnerable",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "mon.blighted-treant-guardian.vulnerable (14513): fire is doubled after the AV, and other damage is not"
+   "mon.blighted-treant-guardian.vulnerable (14513): fire is doubled after the AV, and other damage is not",
+   "tests/scenario/audit-scn-mire-2.test.ts#mon.blighted-treant-guardian.vulnerable"
   ],
-  "implementedBy": "scn-mire-2 author"
+  "implementedBy": "scn-mire-2 author",
+  "auditedBy": "scn-mire-2 auditor",
+  "auditedHash": "bc4dbb58d87575a4"
  },
  {
   "id": "mon.blighted-treant-guardian.multi-attack",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "mon.blighted-treant-guardian.multi-attack (14514): two Blighted Slams"
+   "mon.blighted-treant-guardian.multi-attack (14514): two Blighted Slams",
+   "tests/scenario/audit-scn-mire-2.test.ts#mon.blighted-treant-guardian.multi-attack"
   ],
-  "implementedBy": "scn-mire-2 author"
+  "implementedBy": "scn-mire-2 author",
+  "auditedBy": "scn-mire-2 auditor",
+  "auditedHash": "ab20b58ce5b37e4e"
  },
  {
   "id": "mon.blighted-treant-guardian.aura-of-blight",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "mon.blighted-treant-guardian.aura-of-blight (14515): a living combatant who ends their activation within 2\" suffers 1d4 necrotic, and not at 3\"",
-   "mon.blighted-treant-guardian.aura-of-blight (14515): the Guardian does not blight itself, and its own Sprouts are living"
+   "mon.blighted-treant-guardian.aura-of-blight (14515): the Guardian does not blight itself, and its own Sprouts are living",
+   "tests/scenario/audit-scn-mire-2.test.ts#mon.blighted-treant-guardian.aura-of-blight"
   ],
-  "implementedBy": "scn-mire-2 author"
+  "implementedBy": "scn-mire-2 author",
+  "auditedBy": "scn-mire-2 auditor",
+  "auditedHash": "3032da76666672a4"
  },
  {
   "id": "mon.thornling-sprout-mire-4",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "mon.thornling-sprout-mire-4 (14519): HP 1, AV 0, SPD 5\", Small, LVL 1, and 0 CV"
+   "mon.thornling-sprout-mire-4 (14519): HP 1, AV 0, SPD 5\", Small, LVL 1, and 0 CV",
+   "tests/scenario/audit-scn-mire-2.test.ts#mon.thornling-sprout-mire-4"
   ],
-  "implementedBy": "scn-mire-2 author"
+  "implementedBy": "scn-mire-2 author",
+  "auditedBy": "scn-mire-2 auditor",
+  "auditedHash": "f4db4f41c16348b3"
  },
  {
   "id": "mon.thornling-sprout-mire-4.claw",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "mon.thornling-sprout-mire-4.claw (14519): 1d4 slashing"
+   "mon.thornling-sprout-mire-4.claw (14519): 1d4 slashing",
+   "tests/scenario/audit-scn-mire-2.test.ts#mon.thornling-sprout-mire-4.claw"
   ],
-  "implementedBy": "scn-mire-2 author"
+  "implementedBy": "scn-mire-2 author",
+  "auditedBy": "scn-mire-2 auditor",
+  "auditedHash": "f4db4f41c16348b3"
  },
  {
   "id": "mon.thornling-sprout-mire-4.plant",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "mon.thornling-sprout-mire-4.plant (14519): a Plant is never Poisoned or Bleeding"
+   "mon.thornling-sprout-mire-4.plant (14519): a Plant is never Poisoned or Bleeding",
+   "tests/scenario/audit-scn-mire-2.test.ts#mon.thornling-sprout-mire-4.plant"
   ],
-  "implementedBy": "scn-mire-2 author"
+  "implementedBy": "scn-mire-2 author",
+  "auditedBy": "scn-mire-2 auditor",
+  "auditedHash": "f4db4f41c16348b3"
  },
  {
   "id": "mon.thornling-sprout-mire-4.small",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "mon.thornling-sprout-mire-4.small (14519): it is Small"
+   "mon.thornling-sprout-mire-4.small (14519): it is Small",
+   "tests/scenario/audit-scn-mire-2.test.ts#mon.thornling-sprout-mire-4.small"
   ],
-  "implementedBy": "scn-mire-2 author"
+  "implementedBy": "scn-mire-2 author",
+  "auditedBy": "scn-mire-2 auditor",
+  "auditedHash": "f4db4f41c16348b3"
  },
  {
   "id": "scn.mire-4.corrupted-muck",
   "status": "tested",
   "tests": [
    "scn.mire-4.corrupted-muck (14529): a Hero who ends an activation in it makes a STR Check, and a failure is Poisoned [d4]",
-   "scn.mire-4.corrupted-muck (14529): walking into it makes the Check, once while inside, and a Monster makes none"
+   "scn.mire-4.corrupted-muck (14529): walking into it makes the Check, once while inside, and a Monster makes none",
+   "tests/scenario/audit-scn-mire-2.test.ts#scn.mire-4.corrupted-muck"
   ],
-  "implementedBy": "scn-mire-2 author"
+  "implementedBy": "scn-mire-2 author",
+  "note": "Corrected by the closer: who hovers above the Muck made the Check when a flight or an activation ended there (1325). Now only whoever is down in it does, and a straight fall into it is entering."
  },
  {
   "id": "scn.mire-4.destroying-the-heartwood",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "scn.mire-4.destroying-the-heartwood (14531): Vulnerable to fire and holy, Resistant to necrotic and poison",
-   "scn.mire-4.destroying-the-heartwood (14531): destroyed, it pays Party A 8 x (2 + 4 x APL), whoever struck"
+   "scn.mire-4.destroying-the-heartwood (14531): destroyed, it pays Party A 8 x (2 + 4 x APL), whoever struck",
+   "tests/scenario/audit-scn-mire-2.test.ts#scn.mire-4.destroying-the-heartwood"
   ],
-  "implementedBy": "scn-mire-2 author"
+  "implementedBy": "scn-mire-2 author",
+  "auditedBy": "scn-mire-2 auditor",
+  "auditedHash": "13fc65e0cf906695"
  },
  {
   "id": "scn.mire-4.syphoning-the-heartwood",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "scn.mire-4.syphoning-the-heartwood (14533): 3 AP and an INT Check: a success gains a Step and heals 1d6 + APL",
    "scn.mire-4.syphoning-the-heartwood (14533): the third Step pays 8 x (2 + 4 x APL), gives Dark Favour, and wins",
    "scn.mire-4.syphoning-the-heartwood (14533): only Party B, only with 3 AP",
-   "scn.mire-4.syphoning-the-heartwood (14533): Dark Favour rerolls a failed Check once for the party, and the new result counts"
+   "scn.mire-4.syphoning-the-heartwood (14533): Dark Favour rerolls a failed Check once for the party, and the new result counts",
+   "tests/scenario/audit-scn-mire-2.test.ts#scn.mire-4.syphoning-the-heartwood"
   ],
-  "implementedBy": "scn-mire-2 author"
+  "implementedBy": "scn-mire-2 author",
+  "auditedBy": "scn-mire-2 auditor",
+  "auditedHash": "c82640058c884413"
  }
 ]

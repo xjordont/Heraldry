@@ -1,0 +1,258 @@
+[
+  {
+    "id": "scn.pale-city-5",
+    "status": "audited",
+    "tests": [
+      "scn.pale-city-5 (13685)",
+      "scn.pale-city-5 (13679)",
+      "scn.pale-city-5 (13733)",
+      "scn.pale-city-5 (13735): with",
+      "scn.pale-city-5 (13728)",
+      "tests/scenario/audit-scn-pale-city-3.test.ts#scn.pale-city-5 (13683",
+      "tests/scenario/audit-scn-pale-city-3.test.ts#scn.pale-city-5 (13733): the party",
+      "tests/scenario/audit-scn-pale-city-3.test.ts#scn.pale-city-5 (13679): with four"
+    ],
+    "implementedBy": "scn-pale-city-3 author",
+    "ruling": "13733: equal damage to the Wyrm gains nobody the Coins. 13724: in solo and cooperative play the frozen area is a Random Determination (R-240).",
+    "auditedBy": "scn-pale-city-3 auditor",
+    "auditedHash": "7dacb67cf423a5bb"
+  },
+  {
+    "id": "scn.pale-city-5.wyrms-lair-effects",
+    "status": "audited",
+    "tests": [
+      "scn.pale-city-5.wyrms-lair-effects (13722)",
+      "scn.pale-city-5.wyrms-lair-effects (13724)",
+      "scn.pale-city-5.wyrms-lair-effects (13721): competitive",
+      "scn.pale-city-5.wyrms-lair-effects (13721): in Round 2",
+      "tests/scenario/audit-scn-pale-city-3.test.ts#scn.pale-city-5.wyrms-lair-effects (13722): one",
+      "tests/scenario/audit-scn-pale-city-3.test.ts#scn.pale-city-5.wyrms-lair-effects (13724): frozen"
+    ],
+    "implementedBy": "scn-pale-city-3 author",
+    "auditedBy": "scn-pale-city-3 auditor",
+    "auditedHash": "ea96cfa6fca905a1"
+  },
+  {
+    "id": "scn.pale-city-5.looting-the-hoard",
+    "status": "audited",
+    "tests": [
+      "scn.pale-city-5.looting-the-hoard (13726): illegal",
+      "scn.pale-city-5.looting-the-hoard (13726): solo",
+      "scn.pale-city-5.looting-the-hoard (13726): competitive",
+      "tests/scenario/audit-scn-pale-city-3.test.ts#scn.pale-city-5.looting-the-hoard (13726): only",
+      "tests/scenario/audit-scn-pale-city-3.test.ts#scn.pale-city-5.looting-the-hoard (13685)"
+    ],
+    "implementedBy": "scn-pale-city-3 author",
+    "auditedBy": "scn-pale-city-3 auditor",
+    "auditedHash": "14c6a242e4d91a5f"
+  },
+  {
+    "id": "scn.pale-city-6",
+    "status": "tested",
+    "tests": [
+      "scn.pale-city-6 (13785)",
+      "scn.pale-city-6 (13760)",
+      "scn.pale-city-6 (13805)",
+      "scn.pale-city-6 (13807",
+      "scn.pale-city-6 (13810)",
+      "scn.pale-city-6 (13811)",
+      "tests/scenario/audit-scn-pale-city-3.test.ts#scn.pale-city-6 (13764",
+      "tests/scenario/audit-scn-pale-city-3.test.ts#scn.pale-city-6 (13743): the",
+      "tests/scenario/audit-scn-pale-city-3.test.ts#scn.pale-city-6 (13809)"
+    ],
+    "implementedBy": "scn-pale-city-3 author",
+    "ruling": "13809: the item Coin Value is the one credited by its extraction, and only the 2 x (2 + 4 x APL) is added. Solo and cooperative play has no such bonus. 13785: Bodyguards take the nearest free squares to the Magistrate.",
+    "note": "Corrected by the auditor: the solo panel could show 2 of 1 items extracted."
+  },
+  {
+    "id": "mon.frost-bailiff-magistrate",
+    "status": "audited",
+    "tests": [
+      "mon.frost-bailiff-magistrate (13768)"
+    ],
+    "implementedBy": "scn-pale-city-3 author",
+    "auditedBy": "scn-pale-city-3 auditor",
+    "auditedHash": "cc421483d5a60c41"
+  },
+  {
+    "id": "mon.frost-bailiff-magistrate.icicle-bolt",
+    "status": "audited",
+    "tests": [
+      "mon.frost-bailiff-magistrate.icicle-bolt (13775)",
+      "tests/scenario/audit-scn-pale-city-3.test.ts#mon.frost-bailiff-magistrate.icicle-bolt (13775): APL"
+    ],
+    "implementedBy": "scn-pale-city-3 author",
+    "auditedBy": "scn-pale-city-3 auditor",
+    "auditedHash": "cacf32779da6d612"
+  },
+  {
+    "id": "mon.frost-bailiff-magistrate.frozen-touch",
+    "status": "audited",
+    "tests": [
+      "mon.frost-bailiff-magistrate.frozen-touch (13776)",
+      "tests/scenario/audit-scn-pale-city-3.test.ts#mon.frost-bailiff-magistrate.frozen-touch (13776): no"
+    ],
+    "implementedBy": "scn-pale-city-3 author",
+    "auditedBy": "scn-pale-city-3 auditor",
+    "auditedHash": "3b376944d1f0f016"
+  },
+  {
+    "id": "mon.frost-bailiff-magistrate.summon-ice-mephit",
+    "status": "tested",
+    "tests": [
+      "mon.frost-bailiff-magistrate.summon-ice-mephit (13780): an",
+      "mon.frost-bailiff-magistrate.summon-ice-mephit (13780): at",
+      "tests/scenario/audit-scn-pale-city-3.test.ts#mon.frost-bailiff-magistrate.summon-ice-mephit (13780): with",
+      "tests/scenario/audit-scn-pale-city-3.test.ts#mon.frost-bailiff-magistrate.summon-ice-mephit (13780): it",
+      "tests/scenario/audit-scn-pale-city-3.test.ts#mon.frost-bailiff-magistrate.summon-ice-mephit (13780): a summoned"
+    ],
+    "implementedBy": "scn-pale-city-3 author",
+    "note": "Corrected by the auditor: with 4 summoned Mephits on the battlefield the ability is not used, and so keeps its Recharge."
+  },
+  {
+    "id": "mon.frost-bailiff-magistrate.wall-of-ice",
+    "status": "audited",
+    "tests": [
+      "mon.frost-bailiff-magistrate.wall-of-ice (13781): once",
+      "mon.frost-bailiff-magistrate.wall-of-ice (13781): the wall",
+      "tests/scenario/audit-scn-pale-city-3.test.ts#mon.frost-bailiff-magistrate.wall-of-ice (13781): it cuts",
+      "tests/scenario/audit-scn-pale-city-3.test.ts#mon.frost-bailiff-magistrate.wall-of-ice (13781): it fails",
+      "tests/scenario/audit-scn-pale-city-3.test.ts#mon.frost-bailiff-magistrate.wall-of-ice (13781): no"
+    ],
+    "implementedBy": "scn-pale-city-3 author",
+    "auditedBy": "scn-pale-city-3 auditor",
+    "auditedHash": "9f2030effb99a7d2"
+  },
+  {
+    "id": "mon.frost-bailiff-magistrate.immune",
+    "status": "audited",
+    "tests": [
+      "mon.frost-bailiff-magistrate.immune (13782)",
+      "tests/scenario/audit-scn-pale-city-3.test.ts#mon.frost-bailiff-magistrate.immune (13782) and .v"
+    ],
+    "implementedBy": "scn-pale-city-3 author",
+    "auditedBy": "scn-pale-city-3 auditor",
+    "auditedHash": "2a890774c6024264"
+  },
+  {
+    "id": "mon.frost-bailiff-magistrate.vulnerable",
+    "status": "audited",
+    "tests": [
+      "mon.frost-bailiff-magistrate.vulnerable (13783)",
+      "tests/scenario/audit-scn-pale-city-3.test.ts#mon.frost-bailiff-magistrate.immune (13782) and .v"
+    ],
+    "implementedBy": "scn-pale-city-3 author",
+    "auditedBy": "scn-pale-city-3 auditor",
+    "auditedHash": "bc4dbb58d87575a4"
+  },
+  {
+    "id": "scn.pale-city-6.ice-mephits",
+    "status": "audited",
+    "tests": [
+      "scn.pale-city-6.ice-mephits (13797)",
+      "tests/scenario/audit-scn-pale-city-3.test.ts#mon.ice-mephit (13797): it"
+    ],
+    "implementedBy": "scn-pale-city-3 author",
+    "auditedBy": "scn-pale-city-3 auditor",
+    "auditedHash": "fc0cb3e82b94cdba"
+  },
+  {
+    "id": "mon.ice-mephit",
+    "status": "audited",
+    "tests": [
+      "scn.pale-city-6.ice-mephits (13797)",
+      "tests/scenario/audit-scn-pale-city-3.test.ts#mon.ice-mephit (13797): it"
+    ],
+    "implementedBy": "scn-pale-city-3 author",
+    "auditedBy": "scn-pale-city-3 auditor",
+    "auditedHash": "672001521d39f736"
+  },
+  {
+    "id": "mon.ice-mephit.death-burst",
+    "status": "audited",
+    "tests": [
+      "mon.ice-mephit.death-burst (13797): when",
+      "mon.ice-mephit.death-burst (13797): a diagonal",
+      "tests/scenario/audit-scn-pale-city-3.test.ts#mon.ice-mephit.death-burst (13797): friend"
+    ],
+    "implementedBy": "scn-pale-city-3 author",
+    "auditedBy": "scn-pale-city-3 auditor",
+    "auditedHash": "672001521d39f736"
+  },
+  {
+    "id": "mon.ice-mephit.frost-claws",
+    "status": "audited",
+    "tests": [
+      "mon.ice-mephit.frost-claws (13797)",
+      "tests/scenario/audit-scn-pale-city-3.test.ts#mon.ice-mephit.frost-claws (13797): melee"
+    ],
+    "implementedBy": "scn-pale-city-3 author",
+    "auditedBy": "scn-pale-city-3 auditor",
+    "auditedHash": "672001521d39f736"
+  },
+  {
+    "id": "mon.ice-mephit.immune",
+    "status": "audited",
+    "tests": [
+      "mon.frost-bailiff-magistrate.immune (13782)",
+      "tests/scenario/audit-scn-pale-city-3.test.ts#mon.ice-mephit.death-burst (13797): friend"
+    ],
+    "implementedBy": "scn-pale-city-3 author",
+    "auditedBy": "scn-pale-city-3 auditor",
+    "auditedHash": "672001521d39f736"
+  },
+  {
+    "id": "mon.ice-mephit.small",
+    "status": "audited",
+    "tests": [
+      "mon.ice-mephit.small (13797)"
+    ],
+    "implementedBy": "scn-pale-city-3 author",
+    "auditedBy": "scn-pale-city-3 auditor",
+    "auditedHash": "672001521d39f736"
+  },
+  {
+    "id": "mon.ice-mephit.vulnerable",
+    "status": "audited",
+    "tests": [
+      "mon.frost-bailiff-magistrate.vulnerable (13783)"
+    ],
+    "implementedBy": "scn-pale-city-3 author",
+    "auditedBy": "scn-pale-city-3 auditor",
+    "auditedHash": "672001521d39f736"
+  },
+  {
+    "id": "scn.pale-city-6.frigid-sanctum",
+    "status": "audited",
+    "tests": [
+      "scn.pale-city-6.frigid-sanctum (13799)",
+      "tests/scenario/audit-scn-pale-city-3.test.ts#scn.pale-city-6.frigid-sanctum (13799): AV"
+    ],
+    "implementedBy": "scn-pale-city-3 author",
+    "auditedBy": "scn-pale-city-3 auditor",
+    "auditedHash": "13ee8633c32c3f09"
+  },
+  {
+    "id": "scn.pale-city-6.shattering-ice-walls",
+    "status": "audited",
+    "tests": [
+      "scn.pale-city-6.shattering-ice-walls (13801)",
+      "tests/scenario/audit-scn-pale-city-3.test.ts#scn.pale-city-6.shattering-ice-walls (13801): measured"
+    ],
+    "implementedBy": "scn-pale-city-3 author",
+    "ruling": "13801: destroyed by fire damage means that fire is the type of the damage that took its last HP.",
+    "auditedBy": "scn-pale-city-3 auditor",
+    "auditedHash": "445c3b998b4890da"
+  },
+  {
+    "id": "scn.pale-city-6.claiming-the-magistrates-items",
+    "status": "audited",
+    "tests": [
+      "scn.pale-city-6.claiming-the-magistrates-items (13803)",
+      "tests/scenario/audit-scn-pale-city-3.test.ts#scn.pale-city-6.claiming-the-magistrates-items (13803): from"
+    ],
+    "implementedBy": "scn-pale-city-3 author",
+    "auditedBy": "scn-pale-city-3 auditor",
+    "auditedHash": "988b38337939410d"
+  }
+]

@@ -1,0 +1,443 @@
+[
+ {
+  "id": "scn.sun-drowned-5",
+  "status": "tested",
+  "tests": [
+   "scn.sun-drowned-5 (14147): in competitive play only the bearer of the Heartstone escapes, and in solo anybody",
+   "scn.sun-drowned-5 (14095): solo, won with the Heartstone and half the party out",
+   "scn.sun-drowned-5 (14095): solo with 4 goes on until half the party is out, and the Curse stops once the Heartstone has left",
+   "scn.sun-drowned-5 (14149): lost in solo, and over in competitive play, when every Hero has fallen",
+   "scn.sun-drowned-5 (14095): solo, lost after Round 8 without it",
+   "scn.sun-drowned-5 (14151): competitive, the party that escapes with it wins and gains its Coin Value",
+   "scn.sun-drowned-5 (14152, 14154): competitive, else the most Coin Value, and on a tie the most damage to the Colossus",
+   "scn.sun-drowned-5 (14145): goals follow the Heartstone"
+  ],
+  "implementedBy": "scn-sun-drowned-3 author",
+  "note": "Corrected by the auditor: a blow that defeated the inert statue outright counted one point too many for the Tiebreaker (14154)."
+ },
+ {
+  "id": "scn.sun-drowned-5.colossus-elevation",
+  "status": "audited",
+  "tests": [
+   "scn.sun-drowned-5.colossus-elevation (14101): legs 1",
+   "tests/scenario/audit-scn-sun-drowned-3.test.ts#audit scn.sun-drowned-5.colossus-elevation (14101): the chest cavity at 3\" is out of reach from the ground in "
+  ],
+  "implementedBy": "scn-sun-drowned-3 author",
+  "auditedBy": "scn-sun-drowned-3 auditor",
+  "auditedHash": "ed0bfad85be7cee2"
+ },
+ {
+  "id": "mon.cursed-colossus",
+  "status": "audited",
+  "tests": [
+   "mon.cursed-colossus (14105):",
+   "tests/scenario/audit-scn-sun-drowned-3.test.ts#audit mon.cursed-colossus (14109): HP is halved last and rounds down, and LVL stops at 10"
+  ],
+  "implementedBy": "scn-sun-drowned-3 author",
+  "auditedBy": "scn-sun-drowned-3 auditor",
+  "auditedHash": "ff4e0f8a9efcfc74"
+ },
+ {
+  "id": "mon.cursed-colossus.target-priority",
+  "status": "audited",
+  "tests": [
+   "mon.cursed-colossus.target-priority (14113): the bearer of the Heartstone comes first",
+   "tests/scenario/audit-scn-sun-drowned-3.test.ts#audit mon.cursed-colossus.target-priority (14113): a bearer who is no valid target does not count"
+  ],
+  "implementedBy": "scn-sun-drowned-3 author",
+  "auditedBy": "scn-sun-drowned-3 auditor",
+  "auditedHash": "e1b18d1cdcb33c65"
+ },
+ {
+  "id": "mon.cursed-colossus.falling-rubble",
+  "status": "audited",
+  "tests": [
+   "mon.cursed-colossus.falling-rubble (14115): a target 3",
+   "mon.cursed-colossus.falling-rubble (14115): none when Engaged, and none past 8",
+   "tests/scenario/audit-scn-sun-drowned-3.test.ts#audit mon.cursed-colossus.falling-rubble (14115): at 8\" and not at 9\", and at 3\" and not at 2\"",
+   "tests/scenario/audit-scn-sun-drowned-3.test.ts#audit mon.cursed-colossus.falling-rubble (14115): every combatant within 2\" of the target, a Monster too, an"
+  ],
+  "implementedBy": "scn-sun-drowned-3 author",
+  "auditedBy": "scn-sun-drowned-3 auditor",
+  "auditedHash": "55fce3d0713bbdda"
+ },
+ {
+  "id": "mon.cursed-colossus.crushing-fist",
+  "status": "audited",
+  "tests": [
+   "mon.cursed-colossus.crushing-fist (14118): 1d12 + APL blunt",
+   "tests/scenario/audit-scn-sun-drowned-3.test.ts#audit mon.cursed-colossus.crushing-fist (14118): the APL of the scenario is added"
+  ],
+  "implementedBy": "scn-sun-drowned-3 author",
+  "auditedBy": "scn-sun-drowned-3 auditor",
+  "auditedHash": "b16cff15eb2cb5d2"
+ },
+ {
+  "id": "mon.cursed-colossus.construct",
+  "status": "audited",
+  "tests": [
+   "mon.cursed-colossus.construct (14122): a Construct",
+   "tests/scenario/audit-scn-sun-drowned-3.test.ts#audit mon.cursed-colossus.construct (14122): what 9.6 says of a Construct holds: it cannot be Poisoned"
+  ],
+  "implementedBy": "scn-sun-drowned-3 author",
+  "auditedBy": "scn-sun-drowned-3 auditor",
+  "auditedHash": "3fce34653cc3a7cb"
+ },
+ {
+  "id": "mon.cursed-colossus.siege-monster",
+  "status": "audited",
+  "tests": [
+   "mon.cursed-colossus.siege-monster (14123): double damage to objects",
+   "tests/scenario/audit-scn-sun-drowned-3.test.ts#audit mon.cursed-colossus.siege-monster (14123): no double damage to a combatant"
+  ],
+  "implementedBy": "scn-sun-drowned-3 author",
+  "auditedBy": "scn-sun-drowned-3 auditor",
+  "auditedHash": "1009a864d9e23fe7"
+ },
+ {
+  "id": "mon.cursed-colossus.cursed",
+  "status": "audited",
+  "tests": [
+   "mon.cursed-colossus.cursed (14124): permanently Cursed, and no healing",
+   "tests/scenario/audit-scn-sun-drowned-3.test.ts#audit mon.cursed-colossus.cursed (14124): still Cursed after rounds have ended and all negative cond"
+  ],
+  "implementedBy": "scn-sun-drowned-3 author",
+  "auditedBy": "scn-sun-drowned-3 auditor",
+  "auditedHash": "576c38c32749aee2"
+ },
+ {
+  "id": "mon.cursed-colossus.glowing-rune-weakness",
+  "status": "tested",
+  "tests": [
+   "mon.cursed-colossus.glowing-rune-weakness (14125): from within 1",
+   "mon.cursed-colossus.glowing-rune-weakness (14125): from on top of it the AV counts for nothing, from the ground beside it it does",
+   "tests/scenario/audit-scn-sun-drowned-3.test.ts#audit mon.cursed-colossus.glowing-rune-weakness (14125): the marker stays on the side of the back when the statue r",
+   "tests/scenario/audit-scn-sun-drowned-3.test.ts#audit mon.cursed-colossus.glowing-rune-weakness (14125): awake, its AV counts from the far side and not from beside",
+   "tests/scenario/audit-scn-sun-drowned-3.test.ts#audit mon.cursed-colossus.glowing-rune-weakness (14125): from the shoulders of the inert statue, away from the mark"
+  ],
+  "implementedBy": "scn-sun-drowned-3 author",
+  "note": "Corrected by the auditor: the marker now stays on the side of the back whichever way the board is turned (it jumped to the north edge), and an attack from the shoulders of the inert statue ignores the AV."
+ },
+ {
+  "id": "mon.cursed-colossus.awaken-protocol",
+  "status": "implemented",
+  "tests": [
+   "mon.cursed-colossus.awaken-protocol (14126): 14 damage leaves it inert, and the 15th wakes it, hostile to all",
+   "mon.cursed-colossus.awaken-protocol (14126): whoever stood on it is put down and falls from where they were",
+   "mon.cursed-colossus.awaken-protocol (14126): picking up the Heartstone wakes it at once, at 2 AP",
+   "mon.cursed-colossus.awaken-protocol (14128): upright, the chest is out of reach, and a Prone one is climbed with a STR Check and then robbed for 2 AP",
+   "mon.cursed-colossus.awaken-protocol (14128): a failed Climb leaves them Prone and on the ground",
+   "mon.cursed-colossus.awaken-protocol (14128): when it is no longer Prone, those on it fall 3",
+   "mon.cursed-colossus.awaken-protocol (14128): defeated, it drops whoever is on it, and the Heartstone lies on the ground, at 2 AP",
+   "mon.cursed-colossus.awaken-protocol (14126): a blow that takes all of its HP at once wakes and defeats it",
+   "mon.cursed-colossus.awaken-protocol (14126): inert, it fails every Check",
+   "tests/scenario/audit-scn-sun-drowned-3.test.ts#audit mon.cursed-colossus.awaken-protocol (14154): a blow that defeats the statue outright counts once for th",
+   "tests/scenario/audit-scn-sun-drowned-3.test.ts#audit mon.cursed-colossus.awaken-protocol (14126): damage from several hands and to several parts adds up to ",
+   "tests/scenario/audit-scn-sun-drowned-3.test.ts#audit mon.cursed-colossus.awaken-protocol (14126): an area of damage reaches the inert statue, and hurts it o",
+   "tests/scenario/audit-scn-sun-drowned-3.test.ts#audit mon.cursed-colossus.awaken-protocol (7730): whoever has a Climb Speed makes no Check"
+  ],
+  "implementedBy": "scn-sun-drowned-3 author",
+  "note": "Areas of damage do not reach the inert Colossus (14126), because the engine leaves the bodies of objects out of every area: the audit test for it fails. Climbing the animated Colossus is an act beside it. Corrected by the auditor: a Climb Speed needs no Check (7730), and the killing blow is counted once."
+ },
+ {
+  "id": "scn.sun-drowned-5.scenario-minions",
+  "status": "audited",
+  "tests": [
+   "scn.sun-drowned-5.scenario-minions (14141): the Minion Swarm keyword",
+   "tests/scenario/audit-scn-sun-drowned-3.test.ts#audit scn.sun-drowned-5.scenario-minions (14141): the scenario says so to the setup"
+  ],
+  "implementedBy": "scn-sun-drowned-3 author",
+  "auditedBy": "scn-sun-drowned-3 auditor",
+  "auditedHash": "e0f39813e0b6bba5"
+ },
+ {
+  "id": "scn.sun-drowned-5.retrieving-the-heartstone",
+  "status": "audited",
+  "tests": [
+   "scn.sun-drowned-5.retrieving-the-heartstone (14143): a Hero beside the chest cavity takes it for 2 AP, and from the ground it is out of reach",
+   "tests/scenario/audit-scn-sun-drowned-3.test.ts#audit scn.sun-drowned-5.retrieving-the-heartstone (14128): once it has been picked up, a dropped Heartstone is an ord"
+  ],
+  "implementedBy": "scn-sun-drowned-3 author",
+  "auditedBy": "scn-sun-drowned-3 auditor",
+  "auditedHash": "70137ecb54c718e1"
+ },
+ {
+  "id": "scn.sun-drowned-5.curse-of-binding",
+  "status": "audited",
+  "tests": [
+   "scn.sun-drowned-5.curse-of-binding (14145): none before the Heartstone is taken",
+   "scn.sun-drowned-5.curse-of-binding (14145): 1d2 Skeleton Warriors within 3",
+   "tests/scenario/audit-scn-sun-drowned-3.test.ts#audit scn.sun-drowned-5.curse-of-binding (14145): a Hero who is Hidden or Knocked Out can be the one"
+  ],
+  "implementedBy": "scn-sun-drowned-3 author",
+  "auditedBy": "scn-sun-drowned-3 auditor",
+  "auditedHash": "b1ce02bd4879a780"
+ },
+ {
+  "id": "scn.sun-drowned-6",
+  "status": "tested",
+  "tests": [
+   "scn.sun-drowned-6 (14234): the Jailers win at the end of Round 4, not before, with every Stone Reinforced and a majority intact",
+   "scn.sun-drowned-6 (14234): one Stone not Reinforced keeps the adventure going until Round 8 ends, and then the Coin Value decides",
+   "scn.sun-drowned-6 (14236): a shattered Stone does not stop the Jailers while a majority stands",
+   "scn.sun-drowned-6 (14177): solo, lost when Round 8 ends without the Boon",
+   "scn.sun-drowned-6 (14156): goals by role",
+   "scn.sun-drowned-6 (14160): the roles are dealt by 1d2, and both ways come up",
+   "scn.sun-drowned-6 (14173):",
+   "scn.sun-drowned-6 (14232): no escape in competitive play",
+   "scn.sun-drowned-6 (14238): a hostile Cinder Lord who is defeated pays their CV to the party that struck the blow",
+   "scn.sun-drowned-6 (14239, 14241): with neither objective done, the Coin Value decides, and a tie in it is settled by Monster CV"
+  ],
+  "implementedBy": "scn-sun-drowned-3 author",
+  "note": "Corrected by the auditor: a Cinder Lord who never became hostile pays no CV (14238)."
+ },
+ {
+  "id": "mon.bound-cinder-lord",
+  "status": "audited",
+  "tests": [
+   "mon.bound-cinder-lord (14185): statistics",
+   "tests/scenario/audit-scn-sun-drowned-3.test.ts#audit mon.bound-cinder-lord (14189): Party Size 4 and APL 6"
+  ],
+  "implementedBy": "scn-sun-drowned-3 author",
+  "auditedBy": "scn-sun-drowned-3 auditor",
+  "auditedHash": "b03010ec64860c20"
+ },
+ {
+  "id": "mon.bound-cinder-lord.cinder-wall",
+  "status": "tested",
+  "tests": [
+   "mon.bound-cinder-lord.cinder-wall (14193): two enemies within 8",
+   "mon.bound-cinder-lord.cinder-wall (14193): nobody may walk into it, those on it may leave, and it goes at the end of the round",
+   "mon.bound-cinder-lord.cinder-wall (14193): a Jump is normal movement, and does not cross it",
+   "mon.bound-cinder-lord.cinder-wall (14193): whoever can cross it takes 1d8 fire, once each round",
+   "tests/scenario/audit-scn-sun-drowned-3.test.ts#audit mon.bound-cinder-lord.cinder-wall (14193): the second enemy has to be within 8\" too, and no wall is t",
+   "tests/scenario/audit-scn-sun-drowned-3.test.ts#audit mon.bound-cinder-lord.cinder-wall (14193): movement through impassable terrain crosses it and takes 1",
+   "tests/scenario/audit-scn-sun-drowned-3.test.ts#audit mon.bound-cinder-lord.cinder-wall (14193): whoever stands on the line stays there unhurt, may leave w"
+  ],
+  "implementedBy": "scn-sun-drowned-3 author",
+  "note": "Corrected by the auditor: whoever stands on the line when it is made stays there and may leave (they were put out of it), and movement through impassable terrain crosses it on foot."
+ },
+ {
+  "id": "mon.bound-cinder-lord.cinder-volley",
+  "status": "tested",
+  "tests": [
+   "mon.bound-cinder-lord.cinder-volley (14194): three ranged attacks of 1d6 + 1 fire, then nothing more",
+   "mon.bound-cinder-lord.cinder-volley (14194): not when Engaged",
+   "tests/scenario/audit-scn-sun-drowned-3.test.ts#audit mon.bound-cinder-lord.cinder-volley (14194): at 10\" and not at 11\", for no more than three attacks",
+   "tests/scenario/audit-scn-sun-drowned-3.test.ts#audit mon.bound-cinder-lord.cinder-volley (14194): the attack is known before any Cinder Lord has acted"
+  ],
+  "implementedBy": "scn-sun-drowned-3 author",
+  "note": "Corrected by the auditor: the attack is registered whenever the engine is made ready, not at the start of an activation, so a game loaded in mid-Volley goes on."
+ },
+ {
+  "id": "mon.bound-cinder-lord.scimitar-of-cinders",
+  "status": "audited",
+  "tests": [
+   "mon.bound-cinder-lord.scimitar-of-cinders (14197):",
+   "tests/scenario/audit-scn-sun-drowned-3.test.ts#audit mon.bound-cinder-lord.scimitar-of-cinders (14197): APL 5 adds 2"
+  ],
+  "implementedBy": "scn-sun-drowned-3 author",
+  "auditedBy": "scn-sun-drowned-3 auditor",
+  "auditedHash": "70013647b6b455b6"
+ },
+ {
+  "id": "mon.bound-cinder-lord.immune",
+  "status": "audited",
+  "tests": [
+   "mon.bound-cinder-lord.immune (14201): no fire damage",
+   "tests/scenario/audit-scn-sun-drowned-3.test.ts#audit mon.bound-cinder-lord.immune (14201): fire does nothing, and lightning does"
+  ],
+  "implementedBy": "scn-sun-drowned-3 author",
+  "auditedBy": "scn-sun-drowned-3 auditor",
+  "auditedHash": "726469813d53ac87"
+ },
+ {
+  "id": "mon.bound-cinder-lord.vulnerable",
+  "status": "audited",
+  "tests": [
+   "mon.bound-cinder-lord.vulnerable (14202): double ice damage",
+   "tests/scenario/audit-scn-sun-drowned-3.test.ts#audit mon.bound-cinder-lord.vulnerable (14202): 6 ice is 12, for AV does not count against it"
+  ],
+  "implementedBy": "scn-sun-drowned-3 author",
+  "auditedBy": "scn-sun-drowned-3 auditor",
+  "auditedHash": "8c595ac64085b2ab"
+ },
+ {
+  "id": "mon.bound-cinder-lord.cinder-haste",
+  "status": "audited",
+  "tests": [
+   "mon.bound-cinder-lord.cinder-haste (14203): at half HP the next attack rolls one more base die, once",
+   "mon.bound-cinder-lord.cinder-haste (14194): in that activation there is no Cinder Volley",
+   "tests/scenario/audit-scn-sun-drowned-3.test.ts#audit mon.bound-cinder-lord.cinder-haste (14203): unused, it does not trigger again in the next activation, "
+  ],
+  "implementedBy": "scn-sun-drowned-3 author",
+  "auditedBy": "scn-sun-drowned-3 auditor",
+  "auditedHash": "fbd5ea86749d10d9"
+ },
+ {
+  "id": "mon.bound-cinder-lord.multi-attack",
+  "status": "audited",
+  "tests": [
+   "mon.bound-cinder-lord.multi-attack (14204): two Scimitars",
+   "tests/scenario/audit-scn-sun-drowned-3.test.ts#audit mon.bound-cinder-lord.multi-attack (14204): both at the Engaged enemy, and never three"
+  ],
+  "implementedBy": "scn-sun-drowned-3 author",
+  "auditedBy": "scn-sun-drowned-3 auditor",
+  "auditedHash": "49696cb0869415e4"
+ },
+ {
+  "id": "mon.bound-cinder-lord.wish",
+  "status": "audited",
+  "tests": [
+   "mon.bound-cinder-lord.wish (14205): a pointer to the Release, and nothing of its own",
+   "tests/scenario/audit-scn-sun-drowned-3.test.ts#audit mon.bound-cinder-lord.wish (14205): it adds nothing to a fight"
+  ],
+  "implementedBy": "scn-sun-drowned-3 author",
+  "auditedBy": "scn-sun-drowned-3 auditor",
+  "auditedHash": "c52b59feb91cef96"
+ },
+ {
+  "id": "mon.flame-mephit",
+  "status": "audited",
+  "tests": [
+   "mon.flame-mephit (14209): HP 8, AV 1, SPD 5",
+   "tests/scenario/audit-scn-sun-drowned-3.test.ts#audit mon.flame-mephit (14209): flies 6\", and is worth its CV of 2"
+  ],
+  "implementedBy": "scn-sun-drowned-3 author",
+  "auditedBy": "scn-sun-drowned-3 auditor",
+  "auditedHash": "157417c65f7fd8a8"
+ },
+ {
+  "id": "mon.flame-mephit.cinder-claws",
+  "status": "audited",
+  "tests": [
+   "mon.flame-mephit.cinder-claws (14209): 1d6 fire",
+   "tests/scenario/audit-scn-sun-drowned-3.test.ts#audit mon.flame-mephit.cinder-claws (14209): one attack for each activation, and fire"
+  ],
+  "implementedBy": "scn-sun-drowned-3 author",
+  "auditedBy": "scn-sun-drowned-3 auditor",
+  "auditedHash": "157417c65f7fd8a8"
+ },
+ {
+  "id": "mon.flame-mephit.death-burst",
+  "status": "audited",
+  "tests": [
+   "mon.flame-mephit.death-burst (14209): 1d4 fire to each combatant within 1",
+   "tests/scenario/audit-scn-sun-drowned-3.test.ts#audit mon.flame-mephit.death-burst (14209): a diagonal neighbour is farther than 1\", another Mephit is"
+  ],
+  "implementedBy": "scn-sun-drowned-3 author",
+  "auditedBy": "scn-sun-drowned-3 auditor",
+  "auditedHash": "157417c65f7fd8a8"
+ },
+ {
+  "id": "mon.flame-mephit.immune",
+  "status": "audited",
+  "tests": [
+   "mon.flame-mephit.immune (14209): immune to fire",
+   "tests/scenario/audit-scn-sun-drowned-3.test.ts#audit mon.flame-mephit.vulnerable (14209): 3 ice is 6; audit mon.flame-mephit.immune: 9 fire is none;"
+  ],
+  "implementedBy": "scn-sun-drowned-3 author",
+  "auditedBy": "scn-sun-drowned-3 auditor",
+  "auditedHash": "157417c65f7fd8a8"
+ },
+ {
+  "id": "mon.flame-mephit.small",
+  "status": "audited",
+  "tests": [
+   "mon.flame-mephit.small (14209): Small",
+   "tests/scenario/audit-scn-sun-drowned-3.test.ts#audit mon.flame-mephit.vulnerable (14209): 3 ice is 6; audit mon.flame-mephit.immune: 9 fire is none;"
+  ],
+  "implementedBy": "scn-sun-drowned-3 author",
+  "auditedBy": "scn-sun-drowned-3 auditor",
+  "auditedHash": "157417c65f7fd8a8"
+ },
+ {
+  "id": "mon.flame-mephit.vulnerable",
+  "status": "audited",
+  "tests": [
+   "mon.flame-mephit.vulnerable (14209): double ice damage",
+   "tests/scenario/audit-scn-sun-drowned-3.test.ts#audit mon.flame-mephit.vulnerable (14209): 3 ice is 6; audit mon.flame-mephit.immune: 9 fire is none;"
+  ],
+  "implementedBy": "scn-sun-drowned-3 author",
+  "auditedBy": "scn-sun-drowned-3 auditor",
+  "auditedHash": "157417c65f7fd8a8"
+ },
+ {
+  "id": "scn.sun-drowned-6.glyphic-stones",
+  "status": "audited",
+  "tests": [
+   "scn.sun-drowned-6.glyphic-stones (14220): HP 10 + 2 x APL, and AV 2",
+   "tests/scenario/audit-scn-sun-drowned-3.test.ts#audit scn.sun-drowned-6.glyphic-stones (14173): with one Stone, that one is the majority",
+   "tests/scenario/audit-scn-sun-drowned-3.test.ts#audit scn.sun-drowned-6.glyphic-stones (14220): its AV 2 counts against a blade"
+  ],
+  "implementedBy": "scn-sun-drowned-3 author",
+  "auditedBy": "scn-sun-drowned-3 auditor",
+  "auditedHash": "85c799f53e4b0272"
+ },
+ {
+  "id": "scn.sun-drowned-6.reinforce",
+  "status": "audited",
+  "tests": [
+   "scn.sun-drowned-6.reinforce (14222): Party A, 2 AP, SPI; +5 Max HP and 5 HP, and once only",
+   "scn.sun-drowned-6.reinforce (14222): a failed Check marks nothing, and solo play has no Jailers",
+   "tests/scenario/audit-scn-sun-drowned-3.test.ts#audit scn.sun-drowned-6.reinforce (14222): an undamaged Stone goes to 17 of 17, and a second Hero can"
+  ],
+  "implementedBy": "scn-sun-drowned-3 author",
+  "auditedBy": "scn-sun-drowned-3 auditor",
+  "auditedHash": "ed0e438be9dae9e7"
+ },
+ {
+  "id": "scn.sun-drowned-6.maintain-a-reinforced-stone",
+  "status": "audited",
+  "tests": [
+   "scn.sun-drowned-6.maintain-a-reinforced-stone (14224): 1 AP, 3 HP, up to the maximum, and only when damaged",
+   "tests/scenario/audit-scn-sun-drowned-3.test.ts#audit scn.sun-drowned-6.maintain-a-reinforced-stone (14224): the Liberators cannot, and it may be done again"
+  ],
+  "implementedBy": "scn-sun-drowned-3 author",
+  "auditedBy": "scn-sun-drowned-3 auditor",
+  "auditedHash": "db62a93dece820d4"
+ },
+ {
+  "id": "scn.sun-drowned-6.shatter",
+  "status": "audited",
+  "tests": [
+   "scn.sun-drowned-6.shatter (14226): at 0 HP it is removed, and a Hero may attack it",
+   "tests/scenario/audit-scn-sun-drowned-3.test.ts#audit scn.sun-drowned-6.shatter (14226): its square is open ground afterwards"
+  ],
+  "implementedBy": "scn-sun-drowned-3 author",
+  "auditedBy": "scn-sun-drowned-3 auditor",
+  "auditedHash": "c8a6989c5cf59b8f"
+ },
+ {
+  "id": "scn.sun-drowned-6.cinder-lords-release",
+  "status": "tested",
+  "tests": [
+   "scn.sun-drowned-6.cinder-lords-release (14228): a majority shattered places them Awake at the centre of the Dais, unable to attack until the next round ends",
+   "scn.sun-drowned-6.cinder-lords-release (14228): unattacked, their next activation grants the Boon, and competitive play ends",
+   "scn.sun-drowned-6.cinder-lords-release (14228): solo play goes on to the extraction, and pays 8 x (2 + 4 x APL)",
+   "scn.sun-drowned-6.cinder-lords-release (14228): a Liberator who attacks them forfeits the Boon, and they are hostile to all",
+   "scn.sun-drowned-6.cinder-lords-release (14228): attacked by the other side, they are hostile to all but the Liberators, and still grant the Boon",
+   "scn.sun-drowned-6.cinder-lords-release (14228): the Boon lets one d20 count as a natural 20",
+   "tests/scenario/audit-scn-sun-drowned-3.test.ts#audit scn.sun-drowned-6.cinder-lords-release (14228): until they are attacked they are nobody's enemy, and what ",
+   "tests/scenario/audit-scn-sun-drowned-3.test.ts#audit scn.sun-drowned-6.cinder-lords-release (14228): a real attack by a Liberator is legal, and forfeits it eve",
+   "tests/scenario/audit-scn-sun-drowned-3.test.ts#audit scn.sun-drowned-6.cinder-lords-release (R-244): a Summon of the Liberators makes them hostile to all but t",
+   "tests/scenario/audit-scn-sun-drowned-3.test.ts#audit scn.sun-drowned-6.cinder-lords-release (14228): attacked by the Jailers first and by a Liberator afterward",
+   "tests/scenario/audit-scn-sun-drowned-3.test.ts#audit scn.sun-drowned-6.cinder-lords-release (14228): forfeited, they cannot attack until the end of the next ro",
+   "tests/scenario/audit-scn-sun-drowned-3.test.ts#audit scn.sun-drowned-6.cinder-lords-release (14238): a Cinder Lord who never became hostile pays no CV",
+   "tests/scenario/audit-scn-sun-drowned-3.test.ts#audit scn.sun-drowned-6.cinder-lords-release (14228): the Boon is good for one roll"
+  ],
+  "implementedBy": "scn-sun-drowned-3 author",
+  "note": "Corrected by the auditor: they are nobody's enemy until they are attacked, every target of an attack counts, and an attack by a Summon or a Hireling of the Liberators leaves their Heroes at peace with them (R-244)."
+ },
+ {
+  "id": "scn.sun-drowned-6.dais-energy",
+  "status": "audited",
+  "tests": [
+   "scn.sun-drowned-6.dais-energy (14230): 1d4 fire at the end of an activation on the Dais, unless the Hero resists or is immune",
+   "tests/scenario/audit-scn-sun-drowned-3.test.ts#audit scn.sun-drowned-6.dais-energy (14230): not for whoever is Immune, nor when somebody else ends an "
+  ],
+  "implementedBy": "scn-sun-drowned-3 author",
+  "auditedBy": "scn-sun-drowned-3 auditor",
+  "auditedHash": "c23b356159c30c84"
+ }
+]

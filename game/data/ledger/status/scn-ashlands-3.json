@@ -1,0 +1,280 @@
+[
+ {
+  "id": "scn.ashlands-5",
+  "status": "tested",
+  "tests": [
+   "scn.ashlands-5 (12778)",
+   "scn.ashlands-5 (12819)",
+   "scn.ashlands-5 (12772): solo: two",
+   "scn.ashlands-5 (12821)",
+   "tests/scenario/audit-scn-ashlands-3.test.ts#audit scn.ashlands-5 (12803)",
+   "tests/scenario/audit-scn-ashlands-3.test.ts#audit scn.ashlands-5 (12820)",
+   "tests/scenario/audit-scn-ashlands-3.test.ts#closer scn.ashlands-5 (12803): in",
+   "tests/scenario/audit-scn-ashlands-3.test.ts#closer scn.ashlands-5 (12803, 15265)",
+   "tests/scenario/audit-scn-ashlands-3.test.ts#closer scn.ashlands-5 (12821)",
+   "tests/scenario/audit-scn-ashlands-3.test.ts#closer scn.ashlands-5 (12755)"
+  ],
+  "implementedBy": "scn-ashlands-3 author",
+  "note": "Corrected by the closer: a random Group that Scout's Vantage (15265) had repositioned was put back into its aisle after setup. The aisles hold for all others (12803, 12804)."
+ },
+ {
+  "id": "mon.broken-saint-revenant",
+  "status": "audited",
+  "tests": [
+   "mon.broken-saint-revenant (12784)",
+   "mon.broken-saint-revenant (12799): touching",
+   "tests/scenario/audit-scn-ashlands-3.test.ts#audit mon.broken-saint-revenant (12784)"
+  ],
+  "implementedBy": "scn-ashlands-3 author",
+  "auditedBy": "scn-ashlands-3 auditor",
+  "auditedHash": "74af77f8755d9a00"
+ },
+ {
+  "id": "mon.broken-saint-revenant.rusted-mace",
+  "status": "audited",
+  "tests": [
+   "mon.broken-saint-revenant.rusted-mace (12791)",
+   "tests/scenario/audit-scn-ashlands-3.test.ts#audit mon.broken-saint-revenant.rusted-mace (12791)"
+  ],
+  "implementedBy": "scn-ashlands-3 author",
+  "auditedBy": "scn-ashlands-3 auditor",
+  "auditedHash": "b5e3c2e08c65681e"
+ },
+ {
+  "id": "mon.broken-saint-revenant.undead",
+  "status": "audited",
+  "tests": [
+   "mon.broken-saint-revenant.undead (12795)",
+   "tests/scenario/audit-scn-ashlands-3.test.ts#audit mon.broken-saint-revenant.undead (12795)"
+  ],
+  "implementedBy": "scn-ashlands-3 author",
+  "auditedBy": "scn-ashlands-3 auditor",
+  "auditedHash": "56ae7286b2347817"
+ },
+ {
+  "id": "mon.broken-saint-revenant.bound-to-altar",
+  "status": "audited",
+  "tests": [
+   "mon.broken-saint-revenant.bound-to-altar (12796)",
+   "tests/scenario/audit-scn-ashlands-3.test.ts#audit mon.broken-saint-revenant.bound-to-altar (12796)"
+  ],
+  "implementedBy": "scn-ashlands-3 author",
+  "auditedBy": "scn-ashlands-3 auditor",
+  "auditedHash": "5b814ec0bade30b7"
+ },
+ {
+  "id": "mon.broken-saint-revenant.condemning-gaze",
+  "status": "audited",
+  "tests": [
+   "mon.broken-saint-revenant.condemning-gaze (12797)",
+   "tests/scenario/audit-scn-ashlands-3.test.ts#audit mon.broken-saint-revenant.condemning-gaze (12797)"
+  ],
+  "implementedBy": "scn-ashlands-3 author",
+  "auditedBy": "scn-ashlands-3 auditor",
+  "auditedHash": "5b3db80a5aac7a32"
+ },
+ {
+  "id": "scn.ashlands-5.ritual-of-quiet",
+  "status": "audited",
+  "tests": [
+   "scn.ashlands-5.ritual-of-quiet (12810): 2 AP",
+   "scn.ashlands-5.ritual-of-quiet (12810): two Steps",
+   "tests/scenario/audit-scn-ashlands-3.test.ts#audit scn.ashlands-5.ritual-of-quiet (12810)"
+  ],
+  "implementedBy": "scn-ashlands-3 author",
+  "auditedBy": "scn-ashlands-3 auditor",
+  "auditedHash": "6483d2fe64ec639e"
+ },
+ {
+  "id": "scn.ashlands-5.picking-up-kests-reliquary",
+  "status": "audited",
+  "tests": [
+   "scn.ashlands-5.picking-up-kests-reliquary (12812)",
+   "tests/scenario/audit-scn-ashlands-3.test.ts#audit scn.ashlands-5.picking-up-kests-reliquary (12812)"
+  ],
+  "implementedBy": "scn-ashlands-3 author",
+  "auditedBy": "scn-ashlands-3 auditor",
+  "auditedHash": "9a9d916fd8df9364"
+ },
+ {
+  "id": "scn.ashlands-6",
+  "status": "tested",
+  "tests": [
+   "scn.ashlands-6 (12887)",
+   "scn.ashlands-6 (12918)",
+   "scn.ashlands-6 (12917): all Sealed",
+   "scn.ashlands-6 (12846)",
+   "tests/scenario/audit-scn-ashlands-3.test.ts#audit scn.ashlands-6 (12889)",
+   "tests/scenario/audit-scn-ashlands-3.test.ts#audit scn.ashlands-6 (12922)",
+   "tests/scenario/audit-scn-ashlands-3.test.ts#closer scn.ashlands-6 (12891)",
+   "tests/scenario/audit-scn-ashlands-3.test.ts#closer scn.ashlands-6 (12889)",
+   "tests/scenario/audit-scn-ashlands-3.test.ts#closer scn.ashlands-6 (12918, 12919)"
+  ],
+  "implementedBy": "scn-ashlands-3 author",
+  "note": "Corrected by the closer: with fewer Binding Points, Group 3 could stand at a hinge without one (12891: \"at a Binding Point\"), and a Group repositioned by Scout's Vantage (15265) was put back."
+ },
+ {
+  "id": "scn.ashlands-6.binding-point-states",
+  "status": "audited",
+  "tests": [
+   "scn.ashlands-6.binding-point-states (12861)",
+   "tests/scenario/audit-scn-ashlands-3.test.ts#audit scn.ashlands-6.binding-point-states (12861)"
+  ],
+  "implementedBy": "scn-ashlands-3 author",
+  "auditedBy": "scn-ashlands-3 auditor",
+  "auditedHash": "0dd0801bd57b8304"
+ },
+ {
+  "id": "mon.vault-presence",
+  "status": "audited",
+  "tests": [
+   "mon.vault-presence (12863)",
+   "tests/scenario/audit-scn-ashlands-3.test.ts#audit mon.vault-presence (12863)"
+  ],
+  "implementedBy": "scn-ashlands-3 author",
+  "auditedBy": "scn-ashlands-3 auditor",
+  "auditedHash": "23ec0669a288b6f2"
+ },
+ {
+  "id": "mon.vault-presence.pressure-wave",
+  "status": "audited",
+  "tests": [
+   "mon.vault-presence.pressure-wave (12873)",
+   "tests/scenario/audit-scn-ashlands-3.test.ts#audit mon.vault-presence.pressure-wave (12873)"
+  ],
+  "implementedBy": "scn-ashlands-3 author",
+  "auditedBy": "scn-ashlands-3 auditor",
+  "auditedHash": "ce3fa3f8da63ae5c"
+ },
+ {
+  "id": "mon.vault-presence.leaking-touch",
+  "status": "audited",
+  "tests": [
+   "mon.vault-presence.leaking-touch (12876)",
+   "tests/scenario/audit-scn-ashlands-3.test.ts#audit mon.vault-presence.leaking-touch (12876)"
+  ],
+  "implementedBy": "scn-ashlands-3 author",
+  "auditedBy": "scn-ashlands-3 auditor",
+  "auditedHash": "610037f4ad764eb9"
+ },
+ {
+  "id": "mon.vault-presence.undead",
+  "status": "audited",
+  "tests": [
+   "mon.vault-presence.undead (12880)",
+   "tests/scenario/audit-scn-ashlands-3.test.ts#audit mon.vault-presence.undead (12880)"
+  ],
+  "implementedBy": "scn-ashlands-3 author",
+  "auditedBy": "scn-ashlands-3 auditor",
+  "auditedHash": "56ae7286b2347817"
+ },
+ {
+  "id": "mon.vault-presence.incorporeal",
+  "status": "audited",
+  "tests": [
+   "mon.vault-presence.incorporeal (12881)",
+   "tests/scenario/audit-scn-ashlands-3.test.ts#audit mon.vault-presence.incorporeal (12881)"
+  ],
+  "implementedBy": "scn-ashlands-3 author",
+  "auditedBy": "scn-ashlands-3 auditor",
+  "auditedHash": "d27e92b6f59e1d70"
+ },
+ {
+  "id": "mon.vault-presence.bound-to-the-door",
+  "status": "audited",
+  "tests": [
+   "mon.vault-presence.bound-to-the-door (12882)",
+   "tests/scenario/audit-scn-ashlands-3.test.ts#audit mon.vault-presence.bound-to-the-door (12882)"
+  ],
+  "implementedBy": "scn-ashlands-3 author",
+  "auditedBy": "scn-ashlands-3 auditor",
+  "auditedHash": "cc2a14eed904fc3b"
+ },
+ {
+  "id": "mon.vault-presence.vault-pressure",
+  "status": "tested",
+  "tests": [
+   "mon.vault-presence.vault-pressure (12883)",
+   "tests/scenario/audit-scn-ashlands-3.test.ts#audit mon.vault-presence.vault-pressure (12883)",
+   "tests/scenario/audit-scn-ashlands-3.test.ts#closer mon.vault-presence.vault-pressure (12883)"
+  ],
+  "implementedBy": "scn-ashlands-3 author",
+  "note": "Corrected by the closer: a Knocked Out Hero in the Chamber was left out (12883: \"each Hero in the central Chamber\"). Damage to one marks a Wound (1791)."
+ },
+ {
+  "id": "scn.ashlands-6.the-binding-points",
+  "status": "audited",
+  "tests": [
+   "scn.ashlands-6.the-binding-points (12897)",
+   "tests/scenario/audit-scn-ashlands-3.test.ts#audit scn.ashlands-6.the-binding-points (12897)"
+  ],
+  "implementedBy": "scn-ashlands-3 author",
+  "auditedBy": "scn-ashlands-3 auditor",
+  "auditedHash": "fe0f3569b4e86d1c"
+ },
+ {
+  "id": "scn.ashlands-6.sealing-a-binding-point",
+  "status": "audited",
+  "tests": [
+   "scn.ashlands-6.sealing-a-binding-point (12899)",
+   "scn.ashlands-6.sealing-a-binding-point (12901)",
+   "tests/scenario/audit-scn-ashlands-3.test.ts#audit scn.ashlands-6.sealing-a-binding-point (12901)",
+   "tests/scenario/audit-scn-ashlands-3.test.ts#audit scn.ashlands-6.sealing-a-binding-point (12900)",
+   "tests/scenario/audit-scn-ashlands-3.test.ts#closer scn.ashlands-6.sealing-a-binding-point (12901)",
+   "tests/scenario/audit-scn-ashlands-3.test.ts#closer scn.ashlands-6.sealing-a-binding-point (12899)"
+  ],
+  "implementedBy": "scn-ashlands-3 author",
+  "note": "Corrected by the auditor: a failed attempt could be repeated in the same activation (12901: \"on a later activation\").",
+  "auditedBy": "scn-ashlands-3 closer",
+  "auditedHash": "d56cf21950d197d5"
+ },
+ {
+  "id": "scn.ashlands-6.re-sealing-a-broken-binding-point",
+  "status": "audited",
+  "tests": [
+   "scn.ashlands-6.re-sealing-a-broken-binding-point (12903)",
+   "tests/scenario/audit-scn-ashlands-3.test.ts#audit scn.ashlands-6.re-sealing-a-broken-binding-point (12904)",
+   "tests/scenario/audit-scn-ashlands-3.test.ts#closer scn.ashlands-6.re-sealing-a-broken-binding-point (12903)"
+  ],
+  "implementedBy": "scn-ashlands-3 author",
+  "note": "Corrected by the auditor: a failed attempt could be repeated in the same activation (12905, 12901).",
+  "auditedBy": "scn-ashlands-3 closer",
+  "auditedHash": "f9a3ef74ed3e227a"
+ },
+ {
+  "id": "scn.ashlands-6.breaking-a-binding-point",
+  "status": "audited",
+  "tests": [
+   "scn.ashlands-6.breaking-a-binding-point (12907)",
+   "tests/scenario/audit-scn-ashlands-3.test.ts#audit scn.ashlands-6.breaking-a-binding-point (12907)"
+  ],
+  "implementedBy": "scn-ashlands-3 author",
+  "auditedBy": "scn-ashlands-3 auditor",
+  "auditedHash": "b00d1043fc58fa47"
+ },
+ {
+  "id": "scn.ashlands-6.the-vault-opens",
+  "status": "tested",
+  "tests": [
+   "scn.ashlands-6.the-vault-opens (12909): the door",
+   "scn.ashlands-6.the-vault-opens (12909): all Sealed",
+   "tests/scenario/audit-scn-ashlands-3.test.ts#audit scn.ashlands-6.the-vault-opens (12885)",
+   "tests/scenario/audit-scn-ashlands-3.test.ts#closer scn.ashlands-6.the-vault-opens (12909): \"each",
+   "tests/scenario/audit-scn-ashlands-3.test.ts#closer scn.ashlands-6.the-vault-opens (12885)",
+   "tests/scenario/audit-scn-ashlands-3.test.ts#closer scn.ashlands-6.the-vault-opens (12909): when"
+  ],
+  "implementedBy": "scn-ashlands-3 author",
+  "note": "Corrected by the closer: a Knocked Out Hero made no SPI Check (12909: \"Each Hero on the battlefield\"), and a Record held by a Hero inside the closing vault was not lost (\"a Vault Record still inside\")."
+ },
+ {
+  "id": "scn.ashlands-6.the-vault-record",
+  "status": "audited",
+  "tests": [
+   "scn.ashlands-6.the-vault-record (12911)",
+   "tests/scenario/audit-scn-ashlands-3.test.ts#audit scn.ashlands-6.the-vault-record (12911)"
+  ],
+  "implementedBy": "scn-ashlands-3 author",
+  "auditedBy": "scn-ashlands-3 auditor",
+  "auditedHash": "7312234d744428f6"
+ }
+]

@@ -1,0 +1,194 @@
+[
+ {
+  "id": "scn.sun-drowned-1",
+  "status": "audited",
+  "tests": [
+   "scn.sun-drowned-1 (13877)",
+   "scn.sun-drowned-1 (13833): solo, the Chieftain",
+   "tests/scenario/audit-scn-sun-drowned-1.test.ts#scn.sun-drowned-1 (13817)"
+  ],
+  "implementedBy": "scn-sun-drowned-1 author",
+  "note": "Victory coins of 13877 are also paid on a solo victory. The extra Monster Groups are placed by the layer.",
+  "auditedBy": "audit-scn-sun-drowned-1",
+  "auditedHash": "15ccf4a7fa5d7aae"
+ },
+ {
+  "id": "mon.raider-chieftain",
+  "status": "audited",
+  "tests": [
+   "mon.raider-chieftain (13841)",
+   "tests/scenario/audit-scn-sun-drowned-1.test.ts#mon.raider-chieftain (13845)"
+  ],
+  "implementedBy": "scn-sun-drowned-1 author",
+  "auditedBy": "audit-scn-sun-drowned-1",
+  "auditedHash": "179edb38c6a3801e"
+ },
+ {
+  "id": "mon.raider-chieftain.desert-scimitar",
+  "status": "audited",
+  "tests": [
+   "mon.raider-chieftain.desert-scimitar (13848)"
+  ],
+  "implementedBy": "scn-sun-drowned-1 author",
+  "auditedBy": "audit-scn-sun-drowned-1",
+  "auditedHash": "37990b63ddee2337"
+ },
+ {
+  "id": "mon.raider-chieftain.throwing-knives",
+  "status": "audited",
+  "tests": [
+   "mon.raider-chieftain.throwing-knives (13849)"
+  ],
+  "implementedBy": "scn-sun-drowned-1 author",
+  "auditedBy": "audit-scn-sun-drowned-1",
+  "auditedHash": "efb481db43832e36"
+ },
+ {
+  "id": "mon.raider-chieftain.desert-tactics",
+  "status": "audited",
+  "tests": [
+   "mon.raider-chieftain.desert-tactics (13853)"
+  ],
+  "implementedBy": "scn-sun-drowned-1 author",
+  "auditedBy": "audit-scn-sun-drowned-1",
+  "auditedHash": "c4bcdc1b2645d8b2"
+ },
+ {
+  "id": "mon.raider-chieftain.multi-attack",
+  "status": "audited",
+  "tests": [
+   "mon.raider-chieftain.multi-attack (13854)"
+  ],
+  "implementedBy": "scn-sun-drowned-1 author",
+  "auditedBy": "audit-scn-sun-drowned-1",
+  "auditedHash": "79949ea1ef48fb4c"
+ },
+ {
+  "id": "mon.raider-chieftain.sandstorm-dance",
+  "status": "tested",
+  "tests": [
+   "mon.raider-chieftain.sandstorm-dance (13855)"
+  ],
+  "implementedBy": "scn-sun-drowned-1 author",
+  "ruling": "The reduction counts any ranged damage whose sight line crosses the area or starts or ends in it, the Chieftain's own too.",
+  "note": "Corrected by the auditor: the reduction follows the sight line that is used, so a Large combatant half in the storm is not covered by a line that misses it."
+ },
+ {
+  "id": "scn.sun-drowned-1.controlling-the-wellspring",
+  "status": "audited",
+  "tests": [
+   "scn.sun-drowned-1.controlling-the-wellspring (13869)"
+  ],
+  "implementedBy": "scn-sun-drowned-1 author",
+  "ruling": "Control is settled at the end of a round and holds until the end of the next. Knocked Out Heroes do not count.",
+  "auditedBy": "audit-scn-sun-drowned-1",
+  "auditedHash": "c56f902744df0be3"
+ },
+ {
+  "id": "scn.sun-drowned-1.heat-haze",
+  "status": "audited",
+  "tests": [
+   "scn.sun-drowned-1.heat-haze (13871)"
+  ],
+  "implementedBy": "scn-sun-drowned-1 author",
+  "auditedBy": "audit-scn-sun-drowned-1",
+  "auditedHash": "95eeb27281a729dd"
+ },
+ {
+  "id": "scn.sun-drowned-2",
+  "status": "audited",
+  "tests": [
+   "scn.sun-drowned-2 (13884)",
+   "scn.sun-drowned-2 (13900)",
+   "scn.sun-drowned-2 (13945)",
+   "tests/scenario/audit-scn-sun-drowned-1.test.ts#scn.sun-drowned-2 (13904)"
+  ],
+  "implementedBy": "scn-sun-drowned-1 author",
+  "auditedBy": "audit-scn-sun-drowned-1",
+  "auditedHash": "5a016102ac389c41"
+ },
+ {
+  "id": "mon.flame-guardian",
+  "status": "audited",
+  "tests": [
+   "mon.flame-guardian (13908)",
+   "tests/scenario/audit-scn-sun-drowned-1.test.ts#mon.flame-guardian (13912)"
+  ],
+  "implementedBy": "scn-sun-drowned-1 author",
+  "auditedBy": "audit-scn-sun-drowned-1",
+  "auditedHash": "fa67635aa5ad3be2"
+ },
+ {
+  "id": "mon.flame-guardian.fiery-lash",
+  "status": "audited",
+  "tests": [
+   "mon.flame-guardian.fiery-lash (13915)"
+  ],
+  "implementedBy": "scn-sun-drowned-1 author",
+  "auditedBy": "audit-scn-sun-drowned-1",
+  "auditedHash": "d66c8097294e0d3c"
+ },
+ {
+  "id": "mon.flame-guardian.immune",
+  "status": "audited",
+  "tests": [
+   "mon.flame-guardian.immune (13919)"
+  ],
+  "implementedBy": "scn-sun-drowned-1 author",
+  "auditedBy": "audit-scn-sun-drowned-1",
+  "auditedHash": "726469813d53ac87"
+ },
+ {
+  "id": "mon.flame-guardian.cinder-burst",
+  "status": "audited",
+  "tests": [
+   "mon.flame-guardian.cinder-burst (13920)"
+  ],
+  "implementedBy": "scn-sun-drowned-1 author",
+  "ruling": "One roll for the target and everyone within 1 inch of them, friend or foe; the target must be seen.",
+  "auditedBy": "audit-scn-sun-drowned-1",
+  "auditedHash": "d4927d74beacec5f"
+ },
+ {
+  "id": "mon.flame-guardian.bound-to-locus",
+  "status": "audited",
+  "tests": [
+   "mon.flame-guardian.bound-to-locus (13921)"
+  ],
+  "implementedBy": "scn-sun-drowned-1 author",
+  "auditedBy": "audit-scn-sun-drowned-1",
+  "auditedHash": "41bfc19464800e28"
+ },
+ {
+  "id": "scn.sun-drowned-2.interacting-with-the-loci",
+  "status": "tested",
+  "tests": [
+   "scn.sun-drowned-2.interacting-with-the-loci (13934)"
+  ],
+  "implementedBy": "scn-sun-drowned-1 author",
+  "ruling": "The searching player chooses the empty adjacent square for the Brazier.",
+  "note": "Corrected by the auditor: the INT Check is about a search, and the Brazier appears in the nearest legal space when no square beside the Hero is free."
+ },
+ {
+  "id": "scn.sun-drowned-2.picking-up-the-lost-brazier",
+  "status": "audited",
+  "tests": [
+   "scn.sun-drowned-2.picking-up-the-lost-brazier (13936)"
+  ],
+  "implementedBy": "scn-sun-drowned-1 author",
+  "auditedBy": "audit-scn-sun-drowned-1",
+  "auditedHash": "bb94cfa0bad93920"
+ },
+ {
+  "id": "scn.sun-drowned-2.using-the-brazier",
+  "status": "tested",
+  "tests": [
+   "scn.sun-drowned-2.using-the-brazier (13938)",
+   "scn.sun-drowned-2.using-the-brazier (13940)",
+   "tests/scenario/audit-scn-sun-drowned-1.test.ts#scn.sun-drowned-2.using-the-brazier (13941)"
+  ],
+  "implementedBy": "scn-sun-drowned-1 author",
+  "ruling": "The Brazier erupts around whoever carries it. A later activation: at most one attempt in each activation.",
+  "note": "Corrected by the auditor: the power is claimed and paid only once in solo play, and the Boon serves for an Injuries Roll too (1781)."
+ }
+]

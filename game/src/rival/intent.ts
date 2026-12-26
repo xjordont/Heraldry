@@ -64,5 +64,7 @@ export function fancy(l: Look, u: Unit, way: Way | null, x: ActionDecl): number 
   if (!way) return 0;
   let n = 0;
   for (const a of aims(l, u)) { const k = liking(way, a.k); if (k) n += k * serves(l, u, a, x) * Math.min(1, 0.3 + a.v / 10); }
+  // Whoever likes conditions and areas would rather cast at an enemy than strike.
+  if (l.taste.hex > 1 && (x.k === 'power' || x.k === 'scroll' || x.k === 'item') && x.sel.some((y) => y.at !== undefined || y.dir !== undefined || y.u?.some((i) => l.s.units[i].side !== l.side))) n += Math.min(3, l.taste.hex - 1);
   return n;
 }

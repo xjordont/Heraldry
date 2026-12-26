@@ -1,0 +1,6 @@
+[
+  { "id": "sa.ethereal-etherealness", "reason": "9.6 prints it (7735), but no Monster of chapter 9 has it", "test": "tests/unit/universal-1.test.ts#sa.ethereal-etherealness (7735)" },
+  { "id": "sa.fearless", "reason": "9.6 prints it (7737), but no Monster of chapter 9 has it", "test": "tests/unit/universal-1.test.ts#sa.fearless (7737)" },
+  { "id": "sa.reach", "reason": "9.6 prints it (7756), but no Monster of chapter 9 has it: theirs is the trait of an attack (1479)", "test": "tests/unit/universal-2.test.ts#sa.reach (7756)" },
+  { "id": "sa.siege-monster", "reason": "Double damage to objects that have HP (7760): a Monster attacks combatants, and never chooses an object by itself", "test": "tests/unit/universal-2.test.ts#sa.siege-monster (7760)" }
+]

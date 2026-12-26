@@ -4,7 +4,7 @@ import type { ECtx } from '../engine/expr.ts';
 import { did } from '../engine/object.ts';
 import { sqOf } from '../engine/place.ts';
 import { maxHp, moved, touch } from '../engine/query.ts';
-import { cells } from '../engine/space.ts';
+import { cells, surface } from '../engine/space.ts';
 import { wakeCheck } from '../engine/move.ts';
 import type { Ctx } from '../engine/flow.ts';
 import type { Side, Sq, State, Uid } from '../engine/types.ts';
@@ -25,7 +25,8 @@ const taken = (j: J, side: Side): number => j.s.objs.filter((o) => o.x?.geode &&
 /** The party that has achieved its declared objective, or null. */
 function achieved3(j: J): Side | null {
   const k = j.killer('titan');
-  if (k >= 0 && j.role(k as Side) === 'The Hunt') return k as Side;
+  // 14460: "one of its Heroes". A Summon or a Hireling only brings the CV.
+  if (k >= 0 && j.role(k as Side) === 'The Hunt' && j.s.scen.titanBy === k) return k as Side;
   return j.sides().find((x) => j.role(x) === 'The Heist' && taken(j, x) >= needed(j)) ?? null;
 }
 
@@ -53,6 +54,12 @@ const ops: Record<string, Handler> = {
     // R-247: placed Resting within 12" and in LOS of a Hero, it wakes at once, also when nobody has moved.
     if (arriveGroup(g, gr.n, markOf(s, a.mark))) wakeCheck(g);
   },
+  /** 14460: the party whose Hero defeated the Titan. */
+  mire2Slain(g: G, f) {
+    const c = f.v.c as Ctx, by = c.by >= 0 ? g.s.units[c.by] : undefined;
+    g.drop();
+    if (by?.kind === 'hero') g.s.scen.titanBy = by.side;
+  },
   /** 14505: damaging the Heartwood counts as an Interact with it for the Treant (14503). */
   mire2Struck(g: G, f) {
     const c = f.v.c as Ctx;
@@ -75,12 +82,20 @@ const fns: Record<string, (c: ECtx, ...a: never[]) => number> = {
   /** 14428: "in the Fen", on any square of it. */
   mire2InFen: ((c: ECtx, u: Uid) => { const l = c.s.map.features.find((x) => x.id === 'fen')?.cells ?? []; return cells(c.s, c.s.units[u]).some((q) => l.includes(q)) ? 1 : 0; }) as never,
   mire2Muck: ((c: ECtx, q: Sq) => (c.s.map.features.some((x) => x.sem?.includes('corrupted-muck') && x.cells.includes(sqOf(q))) ? 1 : 0)) as never,
+  /** 14529, 1325: they stand in the Muck, and do not fly above it. A flight enters where it lands, unless the fall that ended it has entered already, and so does a straight fall out of the air. */
+  mire2Wades: ((c: ECtx, u: Uid, how: string) => {
+    const s = c.s, x = s.units[u];
+    if (x.z > surface(s, x)) return 0;
+    if (how === 'land') return c.e?.kind === 'fly' && (c.e.trail as Sq[]).at(-1) === x.sq ? 1 : 0;
+    if (how === 'drop') { const f = x.x?.force as { dir: number; k: string } | undefined; return f?.k === 'fall' && f.dir < 0 ? 1 : 0; }
+    return c.e?.kind === 'fly' ? 0 : 1;
+  }) as never,
   mire2Corruptor: ((c: ECtx, u: Uid) => (roleAt(c.s, u) === 'Corruptors' ? 1 : 0)) as never,
   mire2Cleansers: (c) => ((c.s.scen.roles as string[] | undefined) ?? []).indexOf('Cleansers'),
 };
 
-/** 14447, 14517: a Hero who enters, or uses Interact, within 6" of the marker. */
-const marker = (group: string, mark: string) => (['moveStep', 'forcedEnd', 'teleported', 'interacted'] as const).map((at) => ({
+/** 14447, 14517: a Hero who enters, or uses Interact, within 6" of the marker. `placed`: also one whom a Monster sets down there. */
+const marker = (group: string, mark: string) => (['moveStep', 'forcedEnd', 'teleported', 'placed', 'interacted'] as const).map((at) => ({
   at, who: 'any' as const, if: `self.hero && !scen('${group}') && dist(self, at('mark:${mark}')) <= 6`,
   do: [{ op: 'custom' as const, fn: 'mire2Enter', a: { group, mark } }],
 }));
@@ -153,9 +168,9 @@ export default {
     groups: (a) => [
       { name: 'Blighted Treant Guardian', awake: true, guard: 'hw', units: [{ m: TREANT, at: 'trt', key: 'treant', primary: true }] },
       { name: 'Thornling Sprouts', awake: true, units: a.monsters(SPROUT, a.roll('1d2', 'Thornling Sprouts, first Group'), 'th1') },
-      { name: 'Thornling Sprouts', awake: false, x: { vines: 1 }, units: a.monsters(SPROUT, a.roll('1d2', 'Thornling Sprouts, second Group'), 'th2') },
+      { name: 'Thornling Sprouts', awake: false, x: { vines: 1, wake: 1 }, units: a.monsters(SPROUT, a.roll('1d2', 'Thornling Sprouts, second Group'), 'th2') },
     ],
-    // The second Group of Sprouts is not on the battlefield yet.
+    // The second Group of Sprouts is not on the battlefield yet. 14517 states no state for it, and so it arrives Awake (11037).
     ready: (a) => {
       const gr = a.s.groups.find((x) => x.x?.vines)!;
       for (const i of gr.units) { a.s.units[i].at = 'reserve'; a.s.units[i].sq = -1; }
@@ -189,7 +204,7 @@ export default {
   }],
   specs: {
     /* ---- scenario 3 */
-    [`${FX}.reeds`]: { name: 'Razor Reeds marker', on: marker('reeds', 'g1') },
+    [`${FX}.reeds`]: { name: 'Razor Reeds marker', on: [...marker('reeds', 'g1'), { at: 'zeroAfter', who: 'any', if: `self.key == '${TITAN}'`, do: [{ op: 'custom', fn: 'mire2Slain' }] }] },
     // 14454: the ordinary pick-up of a carried objective, for 1 AP.
     [`${S3}.looting-geodes`]: { name: 'Looting Geodes' },
     // 14428: a Geode first, then the Fen.
@@ -205,7 +220,7 @@ export default {
     },
     [`${FX}.tongue`]: {
       name: 'Held by the Tongue',
-      acts: [{ id: 'escape', name: 'Escape the Sticky Tongue', cost: { ap: 1 }, if: 'self.immobilized', do: [{ op: 'check', who: 'self', ab: ['STR', 'DEX'], against: 'escape', pass: [{ op: 'uncond', to: 'self', c: 'immobilized' }] }] }],
+      acts: [{ id: 'escape', name: 'Escape the Sticky Tongue', cost: { ap: 1 }, if: 'self.immobilized && self.inPlay', do: [{ op: 'check', who: 'self', ab: ['STR', 'DEX'], against: 'escape', pass: [{ op: 'uncond', to: 'self', c: 'immobilized' }] }] }],
       on: [{ at: 'condEnded', if: "cname == 'immobilized'", do: [{ op: 'revoke', to: 'self', rule: `${FX}.tongue` }] }],
     },
     // 14440: after 5.8, a surviving Hero is swallowed, without damage and without a second Injuries Roll.
@@ -227,10 +242,10 @@ export default {
         ...marker('vines', 'th2'),
       ],
     },
-    // 14529.
+    // 14529. 1325: a flying Move ignores the ground below, so a flier enters where they land.
     [`${S4}.corrupted-muck`]: {
       name: 'Corrupted Muck',
-      on: (['enters', 'actEnd'] as const).map((at) => ({ at, who: 'any' as const, if: 'self.hero', do: [{ op: 'check' as const, who: 'self', ab: 'STR' as const, against: 'poisoned', fail: [{ op: 'cond' as const, to: 'self', c: 'poisoned' as const, d: 4 }] }] })),
+      on: ([['enters', 'step'], ['moveEnd', 'land'], ['fell', 'drop'], ['actEnd', 'end']] as const).map(([at, how]) => ({ at, who: 'any' as const, if: `self.hero && fn('mire2Wades', self, '${how}')`, do: [{ op: 'check' as const, who: 'self', ab: 'STR' as const, against: 'poisoned', fail: [{ op: 'cond' as const, to: 'self', c: 'poisoned' as const, d: 4 }] }] })),
     },
     // 14493, 14531: the Heartwood itself.
     [`${S4}.destroying-the-heartwood`]: {

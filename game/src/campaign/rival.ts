@@ -84,7 +84,7 @@ const isGear = (e: string): boolean => /^(wpn|arm|shd|itm)\./.test(e);
 const models = new Map<string, Made>();
 /** The builder's own idea of this Hero at Level 10, by the way of playing the class that is most like them. What it chose is what they learn. */
 function model(h: HeroRecord, style?: Style): Made {
-  const key = [h.id, h.cls, h.anc, h.bg, style, h.talents[0], h.talents[1], h.powers[0]].join('|'), was = models.get(key);
+  const key = [h.cls, h.anc, h.bg, style, ...h.talents, ...h.powers].join('|'), was = models.get(key);
   if (was) return was;
   const own = new Set([...h.talents, ...h.powers]), l = callings(h.cls).map((c) => quickHero(DB, picker(97), { lvl: MAX_LEVEL, calling: c.id, anc: h.anc, bg: h.bg, name: 'x', save: true, ...(style ? { style } : {}) }));
   const like = (m: Made): number => [...m.hero.talents, ...m.hero.powers].filter((x) => own.has(x)).length, best = l.reduce((a, b) => (like(b) > like(a) ? b : a));

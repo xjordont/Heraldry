@@ -1,0 +1,258 @@
+[
+ {
+  "id": "sec.sun-drowned.sudden-sand-geyser-eruption",
+  "status": "tested",
+  "tests": [
+   "sec.sun-drowned.sudden-sand-geyser-eruption (11687)",
+   "sec.sun-drowned.sudden-sand-geyser-eruption (11690)",
+   "sec.sun-drowned.sudden-sand-geyser-eruption (11688, 11689)",
+   "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.sudden-sand-geyser-eruption (11690): 2\" away is within 2\"",
+   "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.sudden-sand-geyser-eruption (11688): the rival is shown the vent once it has erupted"
+  ],
+  "implementedBy": "sec-sun-drowned author",
+  "ruling": "The party that rolled it chooses the open square.",
+  "note": "Corrected by the auditor: the vent now belongs to the objective, so the rival is shown it."
+ },
+ {
+  "id": "sec.sun-drowned.shimmering-oasis-contested",
+  "status": "audited",
+  "tests": [
+   "sec.sun-drowned.shimmering-oasis-contested (11694, 11695, 11696)",
+   "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.shimmering-oasis-contested (11693, 11694): the water can be entered"
+  ],
+  "implementedBy": "sec-sun-drowned author",
+  "ruling": "\"Near the centre\" is within 3\", and the water is Shallow Water.",
+  "auditedBy": "sec-sun-drowned auditor",
+  "auditedHash": "56210dbbb3317183"
+ },
+ {
+  "id": "sec.sun-drowned.giant-scorpions-guarded-nest",
+  "status": "audited",
+  "tests": [
+   "sec.sun-drowned.giant-scorpions-guarded-nest (11699, 11703, R-230)",
+   "sec.sun-drowned.giant-scorpions-guarded-nest (11701, 11702)",
+   "sec.sun-drowned.giant-scorpions-guarded-nest (11701)",
+   "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.giant-scorpions-guarded-nest (11702, 11703, R-230): 3\" away the Scorpion still guards",
+   "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.giant-scorpions-guarded-nest (11701): the target makes the STR Check"
+  ],
+  "implementedBy": "sec-sun-drowned author",
+  "auditedBy": "sec-sun-drowned auditor",
+  "auditedHash": "e0edd881b310ad3c"
+ },
+ {
+  "id": "sec.sun-drowned.ancient-tomb-entrance-hazard",
+  "status": "tested",
+  "tests": [
+   "sec.sun-drowned.ancient-tomb-entrance-hazard (11710)",
+   "sec.sun-drowned.ancient-tomb-entrance-hazard (11707-11709)",
+   "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.ancient-tomb-entrance-hazard (11710): any combatant sets it off",
+   "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.ancient-tomb-entrance-hazard (11707): the rival is shown the plate until it is neutralized"
+  ],
+  "implementedBy": "sec-sun-drowned author",
+  "ruling": "No map prints an archway: it goes on ruin or tomb ground where there is any.",
+  "note": "Corrected by the auditor: a combatant who is Pushed, Pulled, or Slid onto the plate, or across it, sets it off too."
+ },
+ {
+  "id": "sec.sun-drowned.sunstone-monoliths-blessing-curse",
+  "status": "audited",
+  "tests": [
+   "sec.sun-drowned.sunstone-monoliths-blessing-curse (11715)",
+   "sec.sun-drowned.sunstone-monoliths-blessing-curse (11716, 11717)",
+   "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.sunstone-monoliths-blessing-curse (11718): a failed attempt is one of the three",
+   "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.sunstone-monoliths-blessing-curse (11715): \"one weapon carried by that Hero\""
+  ],
+  "implementedBy": "sec-sun-drowned author",
+  "auditedBy": "sec-sun-drowned auditor",
+  "auditedHash": "6a69632004184748"
+ },
+ {
+  "id": "sec.sun-drowned.lost-caravans-secure-strongbox",
+  "status": "tested",
+  "tests": [
+   "sec.sun-drowned.lost-caravans-secure-strongbox (11721-11724)",
+   "sec.sun-drowned.lost-caravans-secure-strongbox (11722)",
+   "sec.sun-drowned.lost-caravans-secure-strongbox (11724)",
+   "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.lost-caravans-secure-strongbox (11721): the wreck is Cover and Difficult Terrain that can be entered",
+   "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.lost-caravans-secure-strongbox (11724): deep sand is sand"
+  ],
+  "implementedBy": "sec-sun-drowned author",
+  "note": "Corrected by the auditor: deep sand counts as sand for the Desert Veil."
+ },
+ {
+  "id": "sec.sun-drowned.curse-of-the-desiccated-king",
+  "status": "audited",
+  "tests": [
+   "sec.sun-drowned.curse-of-the-desiccated-king (11727, 11729)",
+   "sec.sun-drowned.curse-of-the-desiccated-king (11728)",
+   "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.curse-of-the-desiccated-king (11728): a Knocked Out Hero has survived"
+  ],
+  "implementedBy": "sec-sun-drowned author",
+  "ruling": "The Cursed Chest is designated by Random Determination.",
+  "auditedBy": "sec-sun-drowned auditor",
+  "auditedHash": "b3e1df7cba0fa93a"
+ },
+ {
+  "id": "sec.sun-drowned.constrictor-ambush",
+  "status": "tested",
+  "tests": [
+   "sec.sun-drowned.constrictor-ambush (11732)",
+   "sec.sun-drowned.constrictor-ambush (11734)",
+   "sec.sun-drowned.constrictor-ambush (11734, 11733)",
+   "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.constrictor-ambush (11734): a Monster in the area sets nothing off",
+   "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.constrictor-ambush (11734): the Advantage is for the first attack"
+  ],
+  "implementedBy": "sec-sun-drowned author",
+  "note": "Corrected by the auditor: a Hero who is Pushed into or through the true marker springs it, and the Advantage waits for an attack."
+ },
+ {
+  "id": "sec.sun-drowned.collapsing-dune-hazard",
+  "status": "tested",
+  "tests": [
+   "sec.sun-drowned.collapsing-dune-hazard (11738)",
+   "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.collapsing-dune-hazard (11738): everybody on the dune makes the Check"
+  ],
+  "implementedBy": "sec-sun-drowned author",
+  "ruling": "The biggest dune of the board; a board without one gets a 4\" x 4\" dune.",
+  "note": "Corrected by the auditor: whoever brings the dune down defeats whom it kills, and not whoever stands first in the list of those on it."
+ },
+ {
+  "id": "sec.sun-drowned.nomads-hidden-water-stash",
+  "status": "audited",
+  "tests": [
+   "sec.sun-drowned.nomads-hidden-water-stash (11741)",
+   "sec.sun-drowned.nomads-hidden-water-stash (11743)",
+   "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.nomads-hidden-water-stash (11743): the Waterskins stay with the one who found them"
+  ],
+  "implementedBy": "sec-sun-drowned author",
+  "auditedBy": "sec-sun-drowned auditor",
+  "auditedHash": "0a58fe5e6f744f3c"
+ },
+ {
+  "id": "sec.sun-drowned.vultures-eye-on-the-fallen",
+  "status": "tested",
+  "tests": [
+   "sec.sun-drowned.vultures-eye-on-the-fallen (11747, 11748, R-248)",
+   "sec.sun-drowned.vultures-eye-on-the-fallen (11748)",
+   "sec.sun-drowned.vultures-eye-on-the-fallen (11748, R-248)",
+   "sec.sun-drowned.vultures-eye-on-the-fallen (11747)",
+   "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.vultures-eye-on-the-fallen (11748): the party of the fallen Hero pays"
+  ],
+  "implementedBy": "sec-sun-drowned author",
+  "ruling": "Once in the adventure.",
+  "note": "Corrected by the auditor: the Flock comes only when the Hero remains Knocked Out after the Injuries Roll."
+ },
+ {
+  "id": "sec.sun-drowned.scorched-earth-scar",
+  "status": "tested",
+  "tests": [
+   "sec.sun-drowned.scorched-earth-scar (11751)",
+   "sec.sun-drowned.scorched-earth-scar (11752, 11753)",
+   "sec.sun-drowned.scorched-earth-scar (11753)",
+   "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.scorched-earth-scar (11751): the scorched ground stays when the Heart is taken",
+   "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.scorched-earth-scar (11752, 11023): a Heart that is dropped is picked up again for 1 AP",
+   "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.scorched-earth-scar (11753): the rival wants the Heart claimed"
+  ],
+  "implementedBy": "sec-sun-drowned author",
+  "note": "Corrected by the auditor: a claimed Heart that is dropped is picked up again without another STR Check, and the rival wants to carry it."
+ },
+ {
+  "id": "sec.sun-drowned.tomb-dead-awakening",
+  "status": "tested",
+  "tests": [
+   "sec.sun-drowned.tomb-dead-awakening (11758, 11760)",
+   "sec.sun-drowned.tomb-dead-awakening (11759)",
+   "sec.sun-drowned.tomb-dead-awakening (11760)",
+   "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.tomb-dead-awakening (11760): the Tomb Dead are placed within the Sealed Tomb"
+  ],
+  "implementedBy": "sec-sun-drowned author",
+  "note": "Corrected by the auditor: the Tomb Dead are placed within the Sealed Tomb, and only a Hero who loots a Chest wakes them."
+ },
+ {
+  "id": "sec.sun-drowned.whispering-winds-of-prophecy",
+  "status": "audited",
+  "tests": [
+   "sec.sun-drowned.whispering-winds-of-prophecy (11764, 11765)",
+   "sec.sun-drowned.whispering-winds-of-prophecy (11765)",
+   "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.whispering-winds-of-prophecy (11764, 11765): the party chooses which Hero hears the whispers"
+  ],
+  "implementedBy": "sec-sun-drowned author",
+  "auditedBy": "sec-sun-drowned auditor",
+  "auditedHash": "6c63fbb66693e5b4"
+ },
+ {
+  "id": "sec.sun-drowned.desert-bloom-oasis-fleeting",
+  "status": "audited",
+  "tests": [
+   "sec.sun-drowned.desert-bloom-oasis-fleeting (11768-11771)",
+   "sec.sun-drowned.desert-bloom-oasis-fleeting (11768)",
+   "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.desert-bloom-oasis-fleeting (11770): the Coins go to the party of the last Drink"
+  ],
+  "implementedBy": "sec-sun-drowned author",
+  "auditedBy": "sec-sun-drowned auditor",
+  "auditedHash": "22f486308e1ad021"
+ },
+ {
+  "id": "sec.sun-drowned.abandoned-smugglers-sandcrawler",
+  "status": "audited",
+  "tests": [
+   "sec.sun-drowned.abandoned-smugglers-sandcrawler (11774-11777)",
+   "sec.sun-drowned.abandoned-smugglers-sandcrawler (11776)",
+   "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.abandoned-smugglers-sandcrawler (11774, 11777): Impassable Terrain"
+  ],
+  "implementedBy": "sec-sun-drowned author",
+  "auditedBy": "sec-sun-drowned auditor",
+  "auditedHash": "7bf79e3cf6331705"
+ },
+ {
+  "id": "sec.sun-drowned.glyph-of-the-burning-sun",
+  "status": "tested",
+  "tests": [
+   "sec.sun-drowned.glyph-of-the-burning-sun (11783)",
+   "sec.sun-drowned.glyph-of-the-burning-sun (11781, 11782)",
+   "sec.sun-drowned.glyph-of-the-burning-sun (11781)",
+   "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.glyph-of-the-burning-sun (11783): a diagonal neighbour is 1 1/2\" away and sets nothing off",
+   "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.glyph-of-the-burning-sun (11781): the rival is shown the glyph"
+  ],
+  "implementedBy": "sec-sun-drowned author",
+  "note": "Corrected by the auditor: a combatant who is Pushed within 1\" sets it off too."
+ },
+ {
+  "id": "sec.sun-drowned.thirsting-wind-predators-emergence",
+  "status": "tested",
+  "tests": [
+   "sec.sun-drowned.thirsting-wind-predators-emergence (11788)",
+   "sec.sun-drowned.thirsting-wind-predators-emergence (11787)",
+   "sec.sun-drowned.thirsting-wind-predators-emergence (11787, 11788)",
+   "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.thirsting-wind-predators-emergence (11787): the Core is carried out for 3 x the unit",
+   "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.thirsting-wind-predators-emergence (11787): the rival wants the Core that lies on the ground"
+  ],
+  "implementedBy": "sec-sun-drowned author",
+  "note": "Corrected by the auditor: the rival now wants a Core that lies on the ground."
+ },
+ {
+  "id": "sec.sun-drowned.treasure-map-piece-desert-ruin",
+  "status": "audited",
+  "tests": [
+   "sec.sun-drowned.treasure-map-piece-desert-ruin (11792, 11793)",
+   "sec.sun-drowned.treasure-map-piece-desert-ruin (11792)",
+   "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.treasure-map-piece-desert-ruin (11791, 11793): the Piece is paid once"
+  ],
+  "implementedBy": "sec-sun-drowned author",
+  "auditedBy": "sec-sun-drowned auditor",
+  "auditedHash": "48e8db6cc13ca958"
+ },
+ {
+  "id": "sec.sun-drowned.the-solar-reflector-array",
+  "status": "audited",
+  "tests": [
+   "sec.sun-drowned.the-solar-reflector-array (11796)",
+   "sec.sun-drowned.the-solar-reflector-array (11798, 11800)",
+   "sec.sun-drowned.the-solar-reflector-array (11799)",
+   "sec.sun-drowned.the-solar-reflector-array (11799, 11800)",
+   "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.the-solar-reflector-array (11798, 11800): a beam that is aimed elsewhere opens nothing"
+  ],
+  "implementedBy": "sec-sun-drowned author",
+  "auditedBy": "sec-sun-drowned auditor",
+  "auditedHash": "e740d5923929c1b6"
+ }
+]

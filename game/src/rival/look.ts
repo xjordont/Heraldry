@@ -7,6 +7,7 @@ import { C } from '../engine/content.ts';
 import { castCost, castAbility, castCtx, info, isScroll, specsOf } from '../engine/cast.ts';
 import { distHalf, sight, SIGHT, type Grid } from '../engine/geom.ts';
 import { EXITS } from '../engine/move.ts';
+import { interactNo, probe } from '../engine/legal.ts';
 import { terms } from '../engine/roll.ts';
 import { G2, on } from '../engine/space.ts';
 import { lookCtx, rangeOfSpec, shapeOf } from '../engine/target.ts';
@@ -472,7 +473,7 @@ export class Look {
     let n = 0;
     if (far) {
       const shoots = this.once(`shoots${u.id}`, () => { let a = 0, b = 0; for (const x of this.arms(u)) { const v = mean(quick(x.ds, x.flat, 0, 0, [])) * x.sure; if (x.how === 'melee') a = Math.max(a, v); else b = Math.max(b, v); } return b >= a * 0.8; });
-      if (shoots) { let near = 99, open = 0; for (const f of this.foes) { if (f.kind === 'monster' && !this.s.groups[f.group - 1]?.awake) continue; near = Math.min(near, distHalf(this.w, f.sq, f.sz, sq, u.sz)); if (sight(this.g, f.sq, sq) === SIGHT.clear) open++; } n += far * (Math.min(1, near / 14) - Math.min(1, open * 0.2) + (this.g.elev[sq] > 0 ? 0.3 : 0)); }
+      if (shoots) { let near = 99, open = 0; for (const f of this.foes) { if (f.kind === 'monster' && !this.s.groups[f.group - 1]?.awake) continue; near = Math.min(near, distHalf(this.w, f.sq, f.sz, sq, u.sz)); if (sight(this.g, f.sq, sq) === SIGHT.clear) open++; } n += far * (Math.min(1, near / 26) - Math.min(1, open * 0.2) + (this.g.elev[sq] > 0 ? 0.3 : 0)); }
     }
     if (lure) for (const f of this.foes) if (f.kind === 'monster' && this.s.groups[f.group - 1]?.awake) {
       const d = distHalf(this.w, f.sq, f.sz, sq, u.sz);
@@ -516,6 +517,8 @@ export class Look {
         if (g.k === 'kill' || g.k === 'deny') { const t = g.u !== undefined ? s.units[g.u] : null; if (t && on(t)) out.push({ goal: g, obj: null, worth: worth * 0.25, to: flood(this.g, [t.sq]), out: null, outFrom: 0, guard: 0, rival: 99 }); continue; }
         const at = o ? (o.held >= 0 ? s.units[o.held].sq : o.sq) : g.sq ?? -1;
         if (at < 0 || (o && (o.gone || o.held >= 0))) continue;
+        // Nothing is left to be done with it, whatever the scenario still says of its worth: nobody walks there for that.
+        if (g.k === 'use' && o?.acts?.length && u.sq >= 0 && o.acts.every((h) => interactNo(probe(s), u, o, h, true) !== null)) continue;
         const cells = o?.cells ?? [at], to = flood(this.g, cells);
         if (g.k === 'carry') { if (!away) continue; let from = -1; for (let i = 0; i < 9; i++) { const q = at + ((i % 3) - 1) + (((i / 3) | 0) - 1) * this.w; if (q >= 0 && q < this.g.n && away[q] >= 0 && (from < 0 || away[q] < from)) from = away[q]; } out.push({ goal: g, obj: o, worth, to, out: away, outFrom: from, guard: guard(at), rival: rival(at) }); continue; }
         out.push({ goal: g, obj: o, worth, to, out: null, outFrom: 0, guard: guard(at), rival: rival(at) });

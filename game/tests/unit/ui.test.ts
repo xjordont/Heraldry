@@ -5,13 +5,15 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import type { CodexBlock } from '../../src/data/gen.ts';
 import { loadDb } from '../../src/data/load.ts';
 import { all, codex, entry, findSection, findTerm, flavourOf, meaning, setDb } from '../../src/ui/book.ts';
+import { armsOf } from '../../src/ui/arms.ts';
 import { headParts, inline, plain, titleTag } from '../../src/ui/inline.ts';
 import { blockText, index, paginate, parseText, search } from '../../src/ui/pages.ts';
 import { href, parse } from '../../src/ui/route.ts';
+import { ready, table } from '../kit.ts';
 
 const root = join(import.meta.dirname, '../..'), read = (f: string): string => readFileSync(join(root, f), 'utf8');
 const css = read('src/ui/style.css'), tok = JSON.parse(read('../config/design_tokens.json'));
-beforeAll(async () => { setDb(await loadDb()); });
+beforeAll(async () => { await ready(); setDb(await loadDb()); });
 
 describe('design tokens', () => {
   const at = (scope: string): Record<string, string> => { const b = css.slice(css.indexOf(scope)); return Object.fromEntries([...b.slice(0, b.indexOf('\n}') > 0 && scope === ':root {' ? b.indexOf('\n}') : b.indexOf('}')).matchAll(/(--[\w-]+):\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()])); };
@@ -126,5 +128,15 @@ describe('addresses', () => {
     expect(parse('#/codex/5-combat')).toEqual({ name: 'codex', arg: '5-combat' });
     expect(parse('')).toEqual({ name: 'title', arg: '' });
     for (const [n, a] of [['codex', 'a b/c'], ['settings', ''], ['title', '']]) expect(parse(href(n, a))).toEqual({ name: n, arg: a });
+  });
+});
+describe('what the weapons in hand do', () => {
+  it('counts the ability, the exploding die, and the Total Miss (1547, 1548, 16748), and the +1 of Finesse Strike', () => {
+    const t = table({ rows: ['AB..', '....'], who: { A: { hero: 'hero.basic.blackknife' }, B: { hero: 'hero.basic.hearthbell' } } }), of = (who: string): ReturnType<typeof armsOf> => t.s.units[t.id(who)].items.flatMap((x, i) => (/^wpn/.test(x.e) ? armsOf(t.s, t.id(who), `main:${i}`) : [])), knives = of('A').filter((x) => /^1d4.\+.3 piercing/.test(x.dice)), mace = of('B').find((x) => /^1d6.\+.2 blunt/.test(x.dice))!;
+    // Thrown: 1 is a miss; 2 and 3 deal 5 and 6; 4 deals 7 and one more die, which may explode again. In melee, Finesse Strike makes a 1 a 2, and a 3 a 4.
+    const more = 2.5 / (1 - 1 / 4);
+    expect(knives.find((x) => x.how === 'thrown')!.avg).toBeCloseTo((5 + 6 + 7 + more) / 4, 2);
+    expect(knives.find((x) => x.how === 'melee')!.avg).toBeCloseTo((5 + 6 + 2 * (7 + more)) / 4, 2);
+    expect(mace.avg).toBeCloseTo((4 + 5 + 6 + 7 + 8 + 3.5 / (1 - 1 / 6)) / 6, 2);
   });
 });

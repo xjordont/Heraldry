@@ -52,6 +52,15 @@ describe('choices over the invented session', () => {
     while (p.back());
     expect([p.button.value, p.sels.value, p.part.value]).toEqual([null, [], {}]);
   });
+  it('marks one square on each side for a cone, and none once it faces somewhere', () => {
+    const p = seat(fakeSession('caster'));
+    button(p, p.buttons.value.find((b) => b.label === 'Burning Hands')!.id);
+    const m = p.marks.value.squares!;
+    expect(m.length).toBeGreaterThan(0);
+    expect(m.length).toBeLessThanOrEqual(8);
+    p.turn();
+    expect(p.marks.value.squares).toBeUndefined();
+  });
   it('says why a button does not work, in the words that came with it', () => {
     const p = seat(fakeSession('act')), b = p.buttons.value.find((x) => x.no)!;
     p.press(b);
@@ -243,7 +252,7 @@ describe('one question where the rules ask two', () => {
     for (const [q] of l) expect(Math.max(Math.abs((q % w) - (from % w)), Math.abs(Math.floor(q / w) - Math.floor(from / w))) * 2).toBeLessThanOrEqual(max);
     const off = from % w > w / 2 ? from - 9 : from + 9;
     expect(p.square(off)).toBe(false);
-    expect(p.said.value).toBe('That square is not legal here. Choose one of the marked squares.');
+    expect(p.said.value).toBe(`That square is not legal here. Choose a marked square, up to ${max / 2}" away and nearer to ${b.view.peek().units[Number(a.ctx.toward)].name}.`);
     p.square(l[0][0]);
     expect(p.path.value).not.toBeNull();
     p.confirm();
@@ -264,6 +273,28 @@ describe('whoever carries the prize', () => {
     const now = { ...real({ s: st } as Kit) }, p = seat({ ...now, q: { ...now.q, exits: (id) => exits(st, id) } } as Session);
     expect(p.marks.value.exits?.[0]).toMatchObject({ label: 'The way out', cells: out });
     expect(p.buttons.value.find((x) => x.id === 'leave')?.no).toBe('The way out is too far for one Move.');
+  });
+});
+
+describe('a thing on the ground', () => {
+  it('is picked up by a tap on whoever lies on it, and says who keeps a Hero from it (16245, 16247)', () => {
+    let st = newBattle(makePlan(db, { scenario: 'scn.learn-1', seed: 4 }), { db, id: 'b' }).state;
+    for (let i = 0; i < 120 && !(st.ask?.point === 'act' && st.ask.side === 0); i++) { const own = suggested(st.ask!); st = engine.step(st, own ? { n: st.ask!.n, pick: own } : engine.fallback(st, st.ask!)).state; }
+    st = structuredClone(st);
+    const me = st.units[st.ask!.u], w = st.map.w, o = st.objs.find((x) => x.name === 'Dispatch Satchel')!, near = [...Array(w * st.map.h).keys()].filter((q) => st.map.type[q] === 0 && q !== o.sq && Math.max(Math.abs((q % w) - (o.sq % w)), Math.abs(Math.floor(q / w) - Math.floor(o.sq / w))) === 1);
+    expect(near.length).toBeGreaterThan(1);
+    const [foe, ...rest] = st.units.filter((x) => x.side !== me.side);
+    for (const [k, x] of [foe, ...rest].entries()) { x.sq = k; if (x.hp > 0) x.at = 'in'; }
+    me.sq = near[0]; foe.sq = o.sq; foe.hp = 0; foe.cond = [{ c: 'prone', by: -1 }] as never;
+    const p = seat(real({ s: st } as Kit));
+    p.square(o.sq);
+    expect(p.plan.value).toMatchObject({ no: null, act: { k: 'interact' } });
+    const up = structuredClone(st), him = up.units[foe.id];
+    him.hp = 5; him.cond = []; him.sq = near[1];
+    if (Math.max(Math.abs((near[0] % w) - (near[1] % w)), Math.abs(Math.floor(near[0] / w) - Math.floor(near[1] / w))) !== 1) throw new Error('The two squares do not touch');
+    const q = seat(real({ s: up } as Kit));
+    q.square(o.sq);
+    expect(q.said.value).toBe(`Dispatch Satchel: Not while you are Engaged with ${him.name}.`);
   });
 });
 

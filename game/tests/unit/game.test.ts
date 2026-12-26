@@ -11,6 +11,7 @@ import { adventures, alter, draftOrder, draftPick, draftTurn, makePlan, planNo, 
 import { chance, rivalFor } from '../../src/game/rival.ts';
 import { chosen, fitting, flip, HAND, packsOf, placing, VARIANTS, withPacks } from '../../src/game/variants.ts';
 import { suggested } from '../../src/scenarios/index.ts';
+import { engine } from '../../src/engine/index.ts';
 import { decode, encode } from '../../src/save/codec.ts';
 import { checkParty } from '../../src/setup/party.ts';
 import type { Ev } from '../../src/engine/types.ts';
@@ -181,6 +182,21 @@ describe('a battle', () => {
     expect(b.view.peek().round).toBeGreaterThanOrEqual(2);
     expect(warn).toHaveBeenCalled();
     warn.mockRestore();
+  });
+});
+describe('the rival of the first game', () => {
+  it('begins when it wins Initiative, and picks up the Satchel at its feet', async () => {
+    const plan = makePlan(db, { scenario: 'scn.learn-1', seed: 4, from: 'learn' }), rival = rivalFor(plan);
+    let st = newBattle(plan, { db, id: 'b' }).state;
+    for (let i = 0; i < 120 && !(st.ask?.point === 'act' && st.ask.side === 1); i++) { const own = suggested(st.ask!); st = engine.step(st, own ? { n: st.ask!.n, pick: own } : engine.fallback(st, st.ask!)).state; }
+    st = structuredClone(st);
+    const me = st.units[st.ask!.u], w = st.map.w, o = st.objs.find((x) => x.name === 'Dispatch Satchel')!, near = [...Array(w * st.map.h).keys()].filter((q) => st.map.type[q] === 0 && q !== o.sq && Math.max(Math.abs((q % w) - (o.sq % w)), Math.abs(Math.floor(q / w) - Math.floor(o.sq / w))) === 1);
+    expect(near.length).toBeGreaterThan(1);
+    for (const [k, x] of st.units.filter((x) => x.side !== 1).entries()) x.sq = k;
+    me.sq = near[0];
+    expect(await rival.decide(st, st.ask!)).toMatchObject({ act: { k: 'interact' } });
+    const first = { n: 1, side: 1, point: 'initiative.order', u: -1, title: '', options: [{ id: '0', label: 'A' }, { id: '1', label: 'B' }], ctx: {} } as never;
+    expect(await rival.decide(st, first)).toMatchObject({ pick: ['1'] });
   });
 });
 describe('changing a plan', () => {

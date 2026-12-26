@@ -76,6 +76,8 @@ const bandageNo = (s: State, u: Unit, t: Unit, i: number): No => (!bandaging(u, 
 export function hideNo(s: State, u: Unit): No { return barred(s, u, 'hide') ?? (hasCond(u, 'hidden') ? 'Already Hidden.' : hideBlocked(s, u)); }
 HIDE.no = hideNo;
 
+/** Is there something to do here that an adjacent enemy prevents (16245, 16247)? */
+export const engaging = (o: Obj): boolean => (o.acts ?? []).some((h) => /!self\.engaged/.test(C.acts.get(h)?.spec.if ?? ''));
 /** `far`: a rule uses it for them from where they are, at no cost (4489, 5477). */
 export function interactNo(g: G, u: Unit, o: Obj | undefined, how: string, far = false): No {
   const s = g.s, act = C.acts.get(how);
@@ -91,7 +93,11 @@ export function interactNo(g: G, u: Unit, o: Obj | undefined, how: string, far =
   if (led) return led;
   if (act.spec.cost.ap === 0 && !act.spec.limit && u.used[`act:free:${act.path}@o${o.id}`]) return 'Once each activation.';
   if (act.spec.caps) { const y = capNo(act.spec.caps, act.path, lookCtx(s, c)); if (y) return y; }
-  if (act.if && !act.if(lookCtx(s, c))) return 'Not possible now.';
+  if (act.if && !act.if(lookCtx(s, c))) {
+    // Many objects are out of the question only while an enemy is adjacent (16245, 16247): then the reason has a name.
+    const why = act.spec.if ?? '', foes = why.includes('self.engaged') && engaged(s, u) && test(why.replaceAll('self.engaged', 'false'), lookCtx(s, c)) ? s.units.filter((x) => x.at === 'in' && x.hp > 0 && isEnemy(s, u, x) && near(s, u, x)).map((x) => x.name) : [];
+    return foes.length ? `Not while you are Engaged with ${foes.length < 3 ? foes.join(' and ') : `${foes.slice(0, -1).join(', ')}, and ${foes[foes.length - 1]}`}.` : 'Not possible now.';
+  }
   if (far) return null;
   const k = costOf(g, u, { ap: 1, ...act.spec.cost }, c, 'interact', undefined, act.prog);
   return lack(u, 'interact', k.ap, k.nrg) ?? (k.hp && u.hp < k.hp ? 'Not enough HP.' : affords(u, k, 'interact') ? null : 'Something is missing for it.');

@@ -3,8 +3,8 @@ import type { G } from '../engine/core.ts';
 import type { ECtx } from '../engine/expr.ts';
 import type { Ctx } from '../engine/flow.ts';
 import { distHalf } from '../engine/geom.ts';
-import { moverOf, speedOf } from '../engine/move.ts';
-import { reach, pathTo } from '../engine/path.ts';
+import { arrive, moverOf, speedOf } from '../engine/move.ts';
+import { reach, pathTo, verifyPath } from '../engine/path.ts';
 import { moved, touch } from '../engine/query.ts';
 import { lasting, stand } from '../engine/setup.ts';
 import { G2, occ } from '../engine/space.ts';
@@ -46,17 +46,25 @@ const shared = (a: string, b: string): boolean => [...a].some((c) => b.includes(
 function escortExits(s: State, u: Unit, e: Unit): Sq[] {
   const mine = edges(s, u);
   if (mine && shared(mine, edges(s, e))) return onEdges(s, [...mine].filter((c) => edges(s, e).includes(c)).join(''));
-  return onEdges(s, 'NESW').filter((q) => q !== u.sq);
+  // 11029: no way out within one movement, from where the Emissary cannot come to that edge too. What lies farther off is only a direction to go in.
+  const r = reach(G2(s), occ(s), moverOf(s, e, 'walk'), speedOf(s, e, 'walk')), far = Math.max(...(['walk', 'fly', 'swim'] as const).map((m) => speedOf(s, u, m) || 0));
+  const ends = [...r.cost.keys()].filter((q) => (r.cost[q] >= 0 || q === e.sq) && edges(s, e, q));
+  return onEdges(s, 'NESW').filter((q) => q !== u.sq && (distHalf(s.map.w, q, u.sz, u.sq, u.sz) > far || ends.some((p) => p !== q && shared(edges(s, u, q), edges(s, e, p)) && distHalf(s.map.w, p, e.sz, q, u.sz) <= 4)));
 }
-/** 12375: when the escort ends a movement on an edge, the Emissary comes to that edge too, if they can walk there and stay within 2". */
+/** The movement in progress of this combatant. */
+const moving = (s: State, u: Unit): Record<string, any> | undefined => s.stack.findLast((x) => x.op === 'move' && x.v.u === u.id)?.v;
+/** 12375: when the escort ends a movement on an edge, the Emissary comes to that edge too, if they can stay within 2". 11029: they have one walk of up to their Speed for the whole movement, measured from where they stood when it began. */
 function toEdge(g: G, hero: Unit, e: Unit): void {
   const s = g.s, mine = edges(s, hero);
   if (!mine || shared(mine, edges(s, e))) return;
-  const r = reach(G2(s), occ(s), moverOf(s, e, 'walk'), speedOf(s, e, 'walk'));
-  const to = [...r.cost.keys()].filter((q) => r.cost[q] >= 0 && shared(mine, edges(s, e, q)) && distHalf(s.map.w, q, e.sz, hero.sq, hero.sz) <= 4 && q !== hero.sq).sort((a, b) => r.cost[a] - r.cost[b] || a - b)[0];
+  const now = e.sq, from = Number(e.x?.from ?? now), r = reach(G2(s), occ(s), moverOf(s, e, 'walk'), speedOf(s, e, 'walk'));
+  e.sq = from;
+  const all = reach(G2(s), occ(s), moverOf(s, e, 'walk'), speedOf(s, e, 'walk'));
+  e.sq = now;
+  const to = [...r.cost.keys()].filter((q) => r.cost[q] >= 0 && (q === from || all.cost[q] >= 0) && shared(mine, edges(s, e, q)) && distHalf(s.map.w, q, e.sz, hero.sq, hero.sz) <= 4 && q !== hero.sq).sort((a, b) => r.cost[a] - r.cost[b] || a - b)[0];
   if (to === undefined) return;
   for (const [q] of pathTo(r, to) ?? []) { const was = e.sq; e.sq = q; e.z = G2(s).elev[q]; g.emit('step', { u: e.id, from: was, sq: q, z: e.z, how: 'w', cost: 0, mode: 'walk' }); }
-  moved(s); touch(s);
+  arrive(g, e); touch(s);
 }
 
 /** The printed distance holds for every member of a Group, not for its mark alone: whoever stands outside it goes to the nearest free square inside. */
@@ -326,11 +334,15 @@ export default {
       const s = g.s, e = emissary(s), c = f.v.c as Ctx, mover = s.units[c.self];
       g.drop();
       if (!e || e.at !== 'in') return;
-      if (mover && e.x?.with === mover.id && (f.v.a as { edge?: number } | undefined)?.edge) toEdge(g, mover, e);
+      // Whoever is about to leave has the Emissary with them at the last square, before the step over the edge.
+      const way = mover ? moving(s, mover) : undefined, last = !!way?.exit && way.i === way.path.length - 1;
+      if (mover && e.x?.with === mover.id && (last || (f.v.a as { edge?: number } | undefined)?.edge)) toEdge(g, mover, e);
       if (!guarded(s)) return;
       if (e.x?.freed) { e.x = { ...e.x, freed: 0 }; touch(s); }
       unled(g, e);
     },
+    /** Where the Emissary stands as their escort sets out. */
+    g5from(g, f) { const s = g.s, e = emissary(s); g.drop(); if (e && e.x?.with === (f.v.c as Ctx).self) e.x = { ...e.x, from: e.sq }; },
     /** 12369. */
     g5freed(g, f) {
       const s = g.s, e = emissary(s), c = f.v.c as Ctx, r = reeve(s);
@@ -355,10 +367,14 @@ export default {
     /** 12449: a quiet round. */
     g6round(g) {
       const s = g.s, t = treant(s), o = obj(s, 'totem');
-      if (s.scen.g6done || !t || t.hp <= 0 || s.scen.g6hit === s.round || s.scen.g6touched === s.round || !o || o.held >= 0 || !totemBeside(s)) return g.pop();
+      // Whoever still carries the Totem carries it in the next round too, even if they lose it there.
+      if (o && !o.gone && o.held >= 0) s.scen.g6touched = s.round + 1;
+      if (!t || t.hp <= 0 || s.scen.g6hit === s.round || s.scen.g6touched === s.round || !o || o.held >= 0 || !totemBeside(s)) return g.pop();
+      // 12432: the Fury ends in every such round, also once the ritual is complete and the party is still on its way out.
+      if (s.scen.g6fury) { s.scen.g6fury = 0; touch(s); g.emit('note', { k: 'text', u: t.id, text: s.scen.g6done ? "Guardian's Fury ends." : "Guardian's Fury ends, and the Treant resumes the ritual." }); }
+      if (s.scen.g6done) return g.pop();
       const n = Number(s.scen.g6step ?? 0) + 1;
       s.scen.g6step = n;
-      if (s.scen.g6fury) { s.scen.g6fury = 0; g.emit('note', { k: 'text', u: t.id, text: "Guardian's Fury ends, and the Treant resumes the ritual." }); }
       g.emit('note', { k: 'text', text: `Ritual Progress: ${n} of 6.` });
       if (n === 3) {
         const tree = treeCells(s), G = G2(s);
@@ -376,7 +392,23 @@ export default {
       g.drop();
       if (!u || (u.x?.grove ?? 0) === k) return;
       u.x = { ...u.x, grove: k }; touch(s);
-      if (u.acting) groveGround(s, u);
+      if (!u.acting) return;
+      groveGround(s, u);
+      // Whoever passes has entered no Difficult Terrain: the additional movement of this step is theirs again.
+      const a = moving(s, u), was = a?.trail.at(-2) as Sq | undefined;
+      if (k !== 1 || !a?.info || was === undefined || a.trail.at(-1) !== u.sq) return;
+      const m = { ...moverOf(s, u, a.mode, { speed: a.max }), sq: was, z: G2(s).elev[was] }, plain = verifyPath(G2(s), occ(s), m, [[a.info.sq, a.info.how]], a.max);
+      if (!plain.ok) return;
+      const back = Math.max(0, a.info.cost - plain.cost);
+      a.left += back; a.spent -= back; a.grove = 1;
+    },
+    /** The way was declared as if all of the Grove were Difficult Terrain. Whoever passed the Check goes on with the movement that is left. */
+    g6on(g, f) {
+      const s = g.s, u = s.units[(f.v.c as Ctx).self], a = u ? moving(s, u) : undefined;
+      if (f.step > 0 || !a?.grove || a.stop || a.steps || a.left < 2 || u.at !== 'in' || u.hp <= 0) return g.pop();
+      delete a.grove;
+      f.step = 1;
+      g.push('walk', { u: u.id, mode: a.mode, d: a.left, ...(a.move ? { move: 1 } : {}), ...(a.act ? { act: 1 } : {}), ...(a.noReflex ? { noReflex: 1 } : {}), by: a.by ?? -1, title: `The Sacred Grove lets you pass: up to ${Math.floor(a.left / 2)}" more`, ent: R });
     },
     g6sent(g) { g.drop(); delete g.s.scen.g6due; },
   },
@@ -389,6 +421,7 @@ export default {
         ...(['attackDeclared', 'castDeclared'] as const).map((at) => ({ at, who: 'any' as const, if: `${at === 'castDeclared' ? 'atk.harmful && ' : ''}(fn('g5inCamp', self) || fn('g5inCamp', tgt))`, do: [{ op: 'wake' as const, who: 'group:camp' }] })),
         { at: 'damaged', who: 'any', if: "by >= 0 && by != self && (fn('g5inCamp', self) || fn('g5inCamp', by))", do: [{ op: 'wake', who: 'group:camp' }] },
         ...(['moveStep', 'forcedEnd', 'teleported', 'placed'] as const).map((at) => ({ at, who: 'any' as const, do: [{ op: 'custom' as const, fn: 'g5watch' }] })),
+        { at: 'moveStart', who: 'any', do: [{ op: 'custom', fn: 'g5from' }] },
         { at: 'moveEnd', who: 'any', do: [{ op: 'custom', fn: 'g5watch', a: { edge: 1 } }] },
         // 12367 to 12371: Guarded, then Freed, then who may take over.
         { at: 'actEnd', who: 'any', do: [{ op: 'custom', fn: 'g5watch' }, { op: 'custom', fn: 'g5freed' }, { op: 'custom', fn: 'g5claim' }] },
@@ -405,9 +438,10 @@ export default {
       name: 'Emissary, Guarded',
       mods: ['noMove', 'noForced', 'noTeleport'].map((q) => ({ q: q as 'noMove', if: `self.key == '${EMISSARY}' && fn('g5guarded')` })),
     },
+    // 12369 asks only for a Freed Emissary, so an ally may take over at any time. Whoever opposes the escort needs 12371.
     [FREED]: {
       name: 'Emissary, Freed',
-      acts: [{ id: 'g5escort', name: 'Begin escorting', for: 'other', interact: true, cost: { ap: 1 }, harmful: false, if: "self.hero && self.contests && fn('g5free') && !fn('g5guarded') && tgt.guide < 0", do: [{ op: 'escort', who: 'tgt', with: 'self' }] }],
+      acts: [{ id: 'g5escort', name: 'Begin escorting', for: 'other', interact: true, cost: { ap: 1 }, harmful: false, if: "self.hero && self.contests && fn('g5free') && !fn('g5guarded') && tgt.guide != self.id && !fn('g5opposes', self)", do: [{ op: 'escort', who: 'tgt', with: 'self' }] }],
     },
     [CONTEST]: {
       name: 'Escorting, Contested Control',
@@ -435,9 +469,10 @@ export default {
         { at: 'actEnd', who: 'any', do: [{ op: 'custom', fn: 'g6ground', a: { off: 1 } }] },
         ...(['moveStep', 'forcedEnd', 'teleported'] as const).flatMap((at) => [
           { at, who: 'any' as const, if: "fn('g6subject', self) && !fn('g6inGrove', self)", do: [{ op: 'custom' as const, fn: 'g6entry', a: { v: 0 } }] },
-          { at, who: 'any' as const, if: "fn('g6subject', self) && fn('g6inGrove', self) && !self.x('grove')", do: [{ op: 'check' as const, who: 'self', ab: 'SPI' as const, pass: [{ op: 'custom' as const, fn: 'g6entry', a: { v: 1 } }], fail: [{ op: 'custom' as const, fn: 'g6entry', a: { v: 2 } }] }] },
+          { at, who: 'any' as const, if: "fn('g6subject', self) && fn('g6inGrove', self) && !self.x('grove') && !self.flying", do: [{ op: 'check' as const, who: 'self', ab: 'SPI' as const, pass: [{ op: 'custom' as const, fn: 'g6entry', a: { v: 1 } }], fail: [{ op: 'custom' as const, fn: 'g6entry', a: { v: 2 } }] }] },
         ]),
-        // 12443: "Becomes Awake if combat occurs within the Sacred Grove."
+        { at: 'moveEnd', who: 'any', if: "fn('g6subject', self)", do: [{ op: 'custom', fn: 'g6on' }] },
+        // 12441: "Becomes Awake if combat occurs within the Sacred Grove."
         ...(['attackDeclared', 'castDeclared'] as const).map((at) => ({ at, who: 'any' as const, if: `${at === 'castDeclared' ? 'atk.harmful && ' : ''}(fn('g6inGrove', self) || fn('g6inGrove', tgt))`, do: [{ op: 'wake' as const, who: 'group:grove' }] })),
         { at: 'damaged', who: 'any', if: "by >= 0 && by != self && (fn('g6inGrove', self) || fn('g6inGrove', by))", do: [{ op: 'wake', who: 'group:grove' }] },
         // 12432: attacked, or the Totem is touched.
@@ -497,11 +532,12 @@ export default {
     [`${TREANT}.guardians-fury`]: { name: "Guardian's Fury" },
     [`${TREANT}.target-priority`]: { mods: [{ q: 'priority', v: 1, if: "fn('g6fury') && tgt.hero && (tgt.bears('totem') || tgt.busy('totem') || tgt.busy('g6pry'))" }] },
     [`${TREANT}.multi-attack`]: { multi: [{ if: `has(self, '${FX}.snared')`, seq: [{ nat: `${TREANT}.branch-slam`, n: 1 }] }, {}] },
+    // It targets, so whoever is Hidden or out of sight is no such enemy (1890, 7681).
     [`${TREANT}.root-snare`]: {
       name: 'Root Snare',
-      on: [{ at: 'actStart', if: "fn('g6fury') && count('enemies', self, 8, !it.immobilized) > 0", do: [
+      on: [{ at: 'actStart', if: "fn('g6fury') && count('enemies', self, 8, !it.immobilized && perceives(self, it)) > 0", do: [
         { op: 'grant', to: 'self', rule: `${FX}.snared`, until: 'curActEnd' },
-        { op: 'cond', to: 'nearest(enemies(self, 8, !it.immobilized))', c: 'immobilized' },
+        { op: 'cond', to: 'nearest(enemies(self, 8, !it.immobilized && perceives(self, it)))', c: 'immobilized' },
       ] }],
     },
     [`${FX}.snared`]: { name: 'A Branch Slam given up' },

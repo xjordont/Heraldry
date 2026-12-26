@@ -14,102 +14,146 @@
    "scn.greenmark-5 (12375): the escort leaves only when the Emissary is on the same edge",
    "scn.greenmark-5 (12379): a dropped Satchel carried out by any edge wins it, without the Coins for the Emissary",
    "scn.greenmark-5 (12379): the party that brings the Emissary out wins, with 6 x coin for the Satchel and 3 x coin for the Emissary",
-   "scn.greenmark-5 (12381): with no Satchel, whoever killed the Reeve gets the CV and 2 x coin"
+   "scn.greenmark-5 (12381): with no Satchel, whoever killed the Reeve gets the CV and 2 x coin",
+   "tests/scenario/audit-scn-greenmark-3.test.ts#scn.greenmark-5 (12359): Group 3 stands 6\" from the centre of the Camp",
+   "tests/scenario/audit-scn-greenmark-3.test.ts#scn.greenmark-5 (12375): the Emissary walks no more than 4\" in one movement of the escort, and to the edge only then",
+   "tests/scenario/audit-scn-greenmark-3.test.ts#scn.greenmark-5 (12375): an escort who sets out from afar does not leave without the Emissary",
+   "tests/scenario/audit-scn-greenmark-3.test.ts#scn.greenmark-5 (12379): the Reeve dead and the Emissary out: CV to the killer, no bounty",
+   "tests/scenario/audit-scn-greenmark-3.test.ts#scn.greenmark-5 (12375): escort and Emissary leave together in one Move that begins away from the edge",
+   "tests/scenario/audit-scn-greenmark-3.test.ts#scn.greenmark-5 (12375, 11029): no declared way out from where the Emissary cannot come to the edge",
+   "tests/scenario/audit-scn-greenmark-3.test.ts#scn.greenmark-5 (12375): two in a corner leave by the edge that both touch, and not by another"
   ],
-  "implementedBy": "scn-greenmark-3 author"
+  "implementedBy": "scn-greenmark-3 author",
+  "note": "Corrected by the closer: escort and Emissary now leave together in one Move (12375), and the way out is refused when the Emissary cannot come to that edge (11029)."
  },
  {
   "id": "mon.captured-emissary",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "mon.captured-emissary (12333): HP 5, AV 0, SPD 4\", LVL 0, no attacks, and nothing before the Camp is found"
+   "mon.captured-emissary (12333): HP 5, AV 0, SPD 4\", LVL 0, no attacks, and nothing before the Camp is found",
+   "tests/scenario/audit-scn-greenmark-3.test.ts#mon.captured-emissary (12333, R-24): the Reeve beside them goes for a Hero, and an area reaches them"
   ],
-  "implementedBy": "scn-greenmark-3 author"
+  "implementedBy": "scn-greenmark-3 author",
+  "auditedBy": "scn-greenmark-3 auditor",
+  "auditedHash": "57ed28bc5b3d42b6"
  },
  {
   "id": "mon.forest-road-reeve",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "mon.forest-road-reeve (12335): the statistics follow Party Size and APL"
+   "mon.forest-road-reeve (12335): the statistics follow Party Size and APL",
+   "tests/scenario/audit-scn-greenmark-3.test.ts#mon.forest-road-reeve (12335): halves round down, and the Level goes no lower than 2"
   ],
-  "implementedBy": "scn-greenmark-3 author"
+  "implementedBy": "scn-greenmark-3 author",
+  "auditedBy": "scn-greenmark-3 auditor",
+  "auditedHash": "b17fc4d0689cd5d3"
  },
  {
   "id": "mon.forest-road-reeve.target-priority",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "mon.forest-road-reeve.target-priority (12343): the one who escorts comes before the nearer"
+   "mon.forest-road-reeve.target-priority (12343): the one who escorts comes before the nearer",
+   "tests/scenario/audit-scn-greenmark-3.test.ts#mon.forest-road-reeve.target-priority (12343): with nobody escorting, a Hero beside the Emissary is nothing special"
   ],
-  "implementedBy": "scn-greenmark-3 author"
+  "implementedBy": "scn-greenmark-3 author",
+  "auditedBy": "scn-greenmark-3 auditor",
+  "auditedHash": "fc8dff4a2cfffb29"
  },
  {
   "id": "mon.forest-road-reeve.longsword",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "mon.forest-road-reeve.longsword (12346)"
+   "mon.forest-road-reeve.longsword (12346)",
+   "tests/scenario/audit-scn-greenmark-3.test.ts#mon.forest-road-reeve.longsword (12346): APL 1 adds nothing, and APL 6 adds 3"
   ],
-  "implementedBy": "scn-greenmark-3 author"
+  "implementedBy": "scn-greenmark-3 author",
+  "auditedBy": "scn-greenmark-3 auditor",
+  "auditedHash": "ea2cc24965c4989a"
  },
  {
   "id": "mon.forest-road-reeve.hand-crossbow",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "tests/scenario/scn-greenmark-3.test.ts#mon.forest-road-reeve.longsword (12346)"
+   "tests/scenario/scn-greenmark-3.test.ts#mon.forest-road-reeve.longsword (12346)",
+   "tests/scenario/audit-scn-greenmark-3.test.ts#mon.forest-road-reeve.hand-crossbow (12347): 8\" is in range, and 1d6 it is"
   ],
-  "implementedBy": "scn-greenmark-3 author"
+  "implementedBy": "scn-greenmark-3 author",
+  "auditedBy": "scn-greenmark-3 auditor",
+  "auditedHash": "eabfa677ef247401"
  },
  {
   "id": "mon.forest-road-reeve.brutal-order",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "mon.forest-road-reeve.brutal-order (12351): one Bandit Group within 6\" moves first, once"
+   "mon.forest-road-reeve.brutal-order (12351): one Bandit Group within 6\" moves first, once",
+   "tests/scenario/audit-scn-greenmark-3.test.ts#mon.forest-road-reeve.brutal-order (12351): a Group beyond 6\" is not ordered and spends nothing, and each moves at most their Speed"
   ],
-  "implementedBy": "scn-greenmark-3 author"
+  "implementedBy": "scn-greenmark-3 author",
+  "auditedBy": "scn-greenmark-3 auditor",
+  "auditedHash": "894bb73004513bac"
  },
  {
   "id": "scn.greenmark-5.finding-the-emissary-deciphering-clues",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "scn.greenmark-5.finding-the-emissary-deciphering-clues (12365): an INT Check for 1 AP, and a failure can be tried again",
-   "scn.greenmark-5.finding-the-emissary-deciphering-clues (12365): half is not more than half, three of four find the Camp"
+   "scn.greenmark-5.finding-the-emissary-deciphering-clues (12365): half is not more than half, three of four find the Camp",
+   "tests/scenario/audit-scn-greenmark-3.test.ts#scn.greenmark-5.finding-the-emissary-deciphering-clues (12365): nobody reads a Clue twice or from afar, and two of three find the Camp"
   ],
-  "implementedBy": "scn-greenmark-3 author"
+  "implementedBy": "scn-greenmark-3 author",
+  "auditedBy": "scn-greenmark-3 auditor",
+  "auditedHash": "dc29ab08cab56479"
  },
  {
   "id": "scn.greenmark-5.emissary-guarded-state",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "scn.greenmark-5.emissary-guarded-state (12367): a Reeve who comes within 3\" ends the escort at once, and a new Freed is needed",
-   "scn.greenmark-5.emissary-guarded-state (12367): nobody escorts a Guarded Emissary, and it cannot be pushed"
+   "scn.greenmark-5.emissary-guarded-state (12367): nobody escorts a Guarded Emissary, and it cannot be pushed",
+   "tests/scenario/audit-scn-greenmark-3.test.ts#scn.greenmark-5.emissary-guarded-state (12367): a Reeve who walks up on their own ends the escort"
   ],
-  "implementedBy": "scn-greenmark-3 author"
+  "implementedBy": "scn-greenmark-3 author",
+  "auditedBy": "scn-greenmark-3 auditor",
+  "auditedHash": "77dd8e891115fd94"
  },
  {
   "id": "scn.greenmark-5.emissary-freed-state",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "scn.greenmark-5.emissary-freed-state (12369): more than 3\" at the end of a Reeve activation frees, exactly 3\" does not",
    "scn.greenmark-5.emissary-freed-state (12369): the Emissary moves with the escort and stays within 2\"",
-   "scn.greenmark-5.emissary-freed-state (12369): the defeat of the Reeve frees, and the Interact costs 1 AP"
+   "scn.greenmark-5.emissary-freed-state (12369): the defeat of the Reeve frees, and the Interact costs 1 AP",
+   "tests/scenario/audit-scn-greenmark-3.test.ts#scn.greenmark-5.emissary-freed-state (12369): an ally of the escort begins an escort of their own, an opponent does not",
+   "tests/scenario/audit-scn-greenmark-3.test.ts#scn.greenmark-5.emissary-freed-state (12369): the ally pays 1 AP and has to be adjacent, and then the Emissary moves with the ally alone",
+   "tests/scenario/audit-scn-greenmark-3.test.ts#scn.greenmark-5.emissary-freed-state (12369): a Hero who cannot move moves nobody, and a Guarded Emissary has no ally to take them over"
   ],
-  "implementedBy": "scn-greenmark-3 author"
+  "implementedBy": "scn-greenmark-3 author",
+  "note": "Corrected by the auditor: an ally of the escort may begin an escort too, since 12369 asks only for a Freed Emissary and an adjacent Hero.",
+  "auditedBy": "scn-greenmark-3 closer",
+  "auditedHash": "e27d3f6a1a8d3c92"
  },
  {
   "id": "scn.greenmark-5.escorting-contested-control",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "scn.greenmark-5.escorting-contested-control (12371): after spending AP it is too late, and a Defeated escort lets go",
-   "scn.greenmark-5.escorting-contested-control (12371): the other party takes over only at the start of the next activation, and with the escort not adjacent"
+   "scn.greenmark-5.escorting-contested-control (12371): the other party takes over only at the start of the next activation, and with the escort not adjacent",
+   "tests/scenario/audit-scn-greenmark-3.test.ts#scn.greenmark-5.escorting-contested-control (12371): the right lapses with the next activation"
   ],
-  "implementedBy": "scn-greenmark-3 author"
+  "implementedBy": "scn-greenmark-3 author",
+  "auditedBy": "scn-greenmark-3 auditor",
+  "auditedHash": "a0fd1216b6af59b2"
  },
  {
   "id": "scn.greenmark-5.diplomatic-satchel",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "scn.greenmark-5.diplomatic-satchel (12373): it drops where the Emissary dies, and 1 AP picks it up"
+   "scn.greenmark-5.diplomatic-satchel (12373): it drops where the Emissary dies, and 1 AP picks it up",
+   "tests/scenario/audit-scn-greenmark-3.test.ts#scn.greenmark-5.diplomatic-satchel (12373): a Defeated carrier drops it, and the other party may take it"
   ],
-  "implementedBy": "scn-greenmark-3 author"
+  "implementedBy": "scn-greenmark-3 author",
+  "auditedBy": "scn-greenmark-3 auditor",
+  "auditedHash": "8c792ca27b7c498c"
  },
  {
   "id": "scn.greenmark-6",
@@ -126,134 +170,196 @@
    "scn.greenmark-6 (12461): Theft wins by carrying the Totem off, for 6 x coin",
    "scn.greenmark-6 (12466): Protection wins at step 6 with 3 Ward Steps, for 6 x coin and the Blessing of the Forest",
    "scn.greenmark-6 (12467): a Treant who falls early pays CV and 4 x coin to the party that dealt the most damage, not to the killer",
-   "scn.greenmark-6 (12467): tied damage, and neither is paid"
+   "scn.greenmark-6 (12467): tied damage, and neither is paid",
+   "tests/scenario/audit-scn-greenmark-3.test.ts#scn.greenmark-6 (12442): Group 2 stands on an approach path",
+   "tests/scenario/audit-scn-greenmark-3.test.ts#scn.greenmark-6 (12410): whoever flies over the Grove does not enter its ground",
+   "tests/scenario/audit-scn-greenmark-3.test.ts#scn.greenmark-6 (12389): of two Protection parties that complete it, the higher Coin Value wins",
+   "tests/scenario/audit-scn-greenmark-3.test.ts#scn.greenmark-6 (12410): who passes the Check has paid no additional movement and walks on, who fails has",
+   "tests/scenario/audit-scn-greenmark-3.test.ts#scn.greenmark-6 (12410): from step 3 the Difficult Terrain and its Check begin at 8\""
   ],
-  "implementedBy": "scn-greenmark-3 author"
+  "implementedBy": "scn-greenmark-3 author",
+  "note": "Corrected by the closer: whoever passes the SPI Check gets the additional movement of that step back and walks on with what is left (12410). Still open: the Difficult Terrain of the Grove follows the Hero whose activation it is, so a Hero moved in the activation of somebody else pays by that one's class and Check."
  },
  {
   "id": "mon.old-growth-treant",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "mon.old-growth-treant (12414): HP, AV, SPD, LVL, and Size",
-   "mon.old-growth-treant (12418)"
+   "mon.old-growth-treant (12418)",
+   "tests/scenario/audit-scn-greenmark-3.test.ts#mon.old-growth-treant (12414): the caps of the Level, and the CV"
   ],
-  "implementedBy": "scn-greenmark-3 author"
+  "implementedBy": "scn-greenmark-3 author",
+  "auditedBy": "scn-greenmark-3 auditor",
+  "auditedHash": "a6d5a660da262e04"
  },
  {
   "id": "mon.old-growth-treant.target-priority",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "mon.old-growth-treant.target-priority (12422): in Fury, whoever carries the Totem comes before the nearer"
+   "mon.old-growth-treant.target-priority (12422): in Fury, whoever carries the Totem comes before the nearer",
+   "tests/scenario/audit-scn-greenmark-3.test.ts#mon.old-growth-treant.target-priority (12422): once the carrier has let go and acted again, the nearest comes first"
   ],
-  "implementedBy": "scn-greenmark-3 author"
+  "implementedBy": "scn-greenmark-3 author",
+  "auditedBy": "scn-greenmark-3 auditor",
+  "auditedHash": "d8589e14aee0c428"
  },
  {
   "id": "mon.old-growth-treant.branch-slam",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "mon.old-growth-treant.branch-slam (12425), mon.old-growth-treant.multi-attack (12430), mon.old-growth-treant.root-snare (12431): the nearest is Immobilized, and only one Slam follows"
+   "mon.old-growth-treant.branch-slam (12425), mon.old-growth-treant.multi-attack (12430), mon.old-growth-treant.root-snare (12431): the nearest is Immobilized, and only one Slam follows",
+   "tests/scenario/audit-scn-greenmark-3.test.ts#mon.old-growth-treant.branch-slam (12425), mon.old-growth-treant.siege-monster (12433): 1d10 + APL/2 at 2\" without a step, and a Hero is no object"
   ],
-  "implementedBy": "scn-greenmark-3 author"
+  "implementedBy": "scn-greenmark-3 author",
+  "auditedBy": "scn-greenmark-3 auditor",
+  "auditedHash": "c7c49d14e67305ae"
  },
  {
   "id": "mon.old-growth-treant.performing-ritual",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "mon.old-growth-treant.performing-ritual (12429): without the Fury it neither moves nor attacks"
+   "mon.old-growth-treant.performing-ritual (12429): without the Fury it neither moves nor attacks",
+   "tests/scenario/audit-scn-greenmark-3.test.ts#mon.old-growth-treant.performing-ritual (12429): in the Fury the Treant moves and attacks"
   ],
-  "implementedBy": "scn-greenmark-3 author"
+  "implementedBy": "scn-greenmark-3 author",
+  "auditedBy": "scn-greenmark-3 auditor",
+  "auditedHash": "cf140052a326a59a"
  },
  {
   "id": "mon.old-growth-treant.multi-attack",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "tests/scenario/scn-greenmark-3.test.ts#mon.old-growth-treant.branch-slam (12425), mon.old-growth-treant.multi-attack (12430), mon.old-growth-treant.root-snare (12431): the nearest is Immobilized, and only one Slam follows"
+   "tests/scenario/scn-greenmark-3.test.ts#mon.old-growth-treant.branch-slam (12425), mon.old-growth-treant.multi-attack (12430), mon.old-growth-treant.root-snare (12431): the nearest is Immobilized, and only one Slam follows",
+   "tests/scenario/audit-scn-greenmark-3.test.ts#mon.old-growth-treant.multi-attack (12430), mon.old-growth-treant.root-snare (12431): 8\" is snared, 9\" is not"
   ],
-  "implementedBy": "scn-greenmark-3 author"
+  "implementedBy": "scn-greenmark-3 author",
+  "auditedBy": "scn-greenmark-3 auditor",
+  "auditedHash": "85375ef6ba061c6d"
  },
  {
   "id": "mon.old-growth-treant.root-snare",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "tests/scenario/scn-greenmark-3.test.ts#mon.old-growth-treant.branch-slam (12425), mon.old-growth-treant.multi-attack (12430), mon.old-growth-treant.root-snare (12431): the nearest is Immobilized, and only one Slam follows"
+   "tests/scenario/scn-greenmark-3.test.ts#mon.old-growth-treant.branch-slam (12425), mon.old-growth-treant.multi-attack (12430), mon.old-growth-treant.root-snare (12431): the nearest is Immobilized, and only one Slam follows",
+   "tests/scenario/audit-scn-greenmark-3.test.ts#mon.old-growth-treant.multi-attack (12430), mon.old-growth-treant.root-snare (12431): 8\" is snared, 9\" is not",
+   "tests/scenario/audit-scn-greenmark-3.test.ts#mon.old-growth-treant.root-snare (12431): a Hidden enemy is no target, and the next one is",
+   "tests/scenario/audit-scn-greenmark-3.test.ts#mon.old-growth-treant.root-snare (12431): nobody behind the Mother Tree, not the nearest if already Immobilized, and one alone",
+   "tests/scenario/audit-scn-greenmark-3.test.ts#mon.old-growth-treant.root-snare (12431): with nobody left to snare, both Slams fall"
   ],
-  "implementedBy": "scn-greenmark-3 author"
+  "implementedBy": "scn-greenmark-3 author",
+  "note": "Corrected by the auditor: a Hidden enemy, or one out of sight, is no target.",
+  "auditedBy": "scn-greenmark-3 closer",
+  "auditedHash": "0103130015d3f9ba"
  },
  {
   "id": "mon.old-growth-treant.guardians-fury",
   "status": "tested",
   "tests": [
-   "mon.old-growth-treant.guardians-fury (12432): an attack brings it on, and the Treant uses normal AI"
+   "mon.old-growth-treant.guardians-fury (12432): an attack brings it on, and the Treant uses normal AI",
+   "tests/scenario/audit-scn-greenmark-3.test.ts#mon.old-growth-treant.guardians-fury (12432): a Totem carried into the round and lost there leaves the Fury on",
+   "tests/scenario/audit-scn-greenmark-3.test.ts#mon.old-growth-treant.guardians-fury (12432): the attack of a Monster counts too, and costs nobody their Ward Steps",
+   "tests/scenario/audit-scn-greenmark-3.test.ts#mon.old-growth-treant.guardians-fury (12432): a quiet round ends the Fury once the ritual is complete too, and an attack keeps it",
+   "tests/scenario/audit-scn-greenmark-3.test.ts#mon.old-growth-treant.guardians-fury (12432): a Totem that lies away from the Treant keeps the Fury, however quiet"
   ],
-  "implementedBy": "scn-greenmark-3 author"
+  "implementedBy": "scn-greenmark-3 author",
+  "note": "Corrected by the closer: once the ritual was complete, the Fury never ended, although solo play goes on until the party is out (12432)."
  },
  {
   "id": "mon.old-growth-treant.siege-monster",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "mon.old-growth-treant.siege-monster (12433), mon.old-growth-treant.vulnerable (12434), mon.old-growth-treant.plant-stride (12435): the printed words are there"
+   "mon.old-growth-treant.siege-monster (12433), mon.old-growth-treant.vulnerable (12434), mon.old-growth-treant.plant-stride (12435): the printed words are there",
+   "tests/scenario/audit-scn-greenmark-3.test.ts#mon.old-growth-treant.branch-slam (12425), mon.old-growth-treant.siege-monster (12433): 1d10 + APL/2 at 2\" without a step, and a Hero is no object"
   ],
-  "implementedBy": "scn-greenmark-3 author"
+  "implementedBy": "scn-greenmark-3 author",
+  "auditedBy": "scn-greenmark-3 auditor",
+  "auditedHash": "1009a864d9e23fe7"
  },
  {
   "id": "mon.old-growth-treant.vulnerable",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "tests/scenario/scn-greenmark-3.test.ts#mon.old-growth-treant.siege-monster (12433), mon.old-growth-treant.vulnerable (12434), mon.old-growth-treant.plant-stride (12435): the printed words are there"
+   "tests/scenario/scn-greenmark-3.test.ts#mon.old-growth-treant.siege-monster (12433), mon.old-growth-treant.vulnerable (12434), mon.old-growth-treant.plant-stride (12435): the printed words are there",
+   "tests/scenario/audit-scn-greenmark-3.test.ts#mon.old-growth-treant.vulnerable (12434): fire alone is doubled"
   ],
-  "implementedBy": "scn-greenmark-3 author"
+  "implementedBy": "scn-greenmark-3 author",
+  "auditedBy": "scn-greenmark-3 auditor",
+  "auditedHash": "bc4dbb58d87575a4"
  },
  {
   "id": "mon.old-growth-treant.plant-stride",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "tests/scenario/scn-greenmark-3.test.ts#mon.old-growth-treant.siege-monster (12433), mon.old-growth-treant.vulnerable (12434), mon.old-growth-treant.plant-stride (12435): the printed words are there"
+   "tests/scenario/scn-greenmark-3.test.ts#mon.old-growth-treant.siege-monster (12433), mon.old-growth-treant.vulnerable (12434), mon.old-growth-treant.plant-stride (12435): the printed words are there",
+   "mon.old-growth-treant.plant-stride (12435): Undergrowth",
+   "tests/scenario/audit-scn-greenmark-3.test.ts#mon.old-growth-treant.plant-stride (12435): ground that is neither forest nor undergrowth slows the Treant"
   ],
-  "implementedBy": "scn-greenmark-3 author"
+  "implementedBy": "scn-greenmark-3 author",
+  "auditedBy": "scn-greenmark-3 auditor",
+  "auditedHash": "3cd06afbbd8bd84b"
  },
  {
   "id": "scn.greenmark-6.ritual-progress",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "scn.greenmark-6.ritual-progress (12449): a quiet round is a step",
    "scn.greenmark-6.ritual-progress (12449): an attack, a touch, a carried Totem, or a Totem away from the Treant stops the step",
-   "scn.greenmark-6.ritual-progress (12451): at step 3 the Grove grows to 8\", and whoever stands in it heals 1d6"
+   "scn.greenmark-6.ritual-progress (12451): at step 3 the Grove grows to 8\", and whoever stands in it heals 1d6",
+   "tests/scenario/audit-scn-greenmark-3.test.ts#scn.greenmark-6.ritual-progress (12451): 8\" is in the grown Grove, 9\" is not, and the ritual goes on past step 3",
+   "tests/scenario/audit-scn-greenmark-3.test.ts#mon.old-growth-treant.guardians-fury (12432): a Totem carried into the round and lost there leaves the Fury on",
+   "tests/scenario/audit-scn-greenmark-3.test.ts#scn.greenmark-6.ritual-progress (12449): carried and put down again beside the Treant in one round is no quiet round, and the next one is",
+   "tests/scenario/audit-scn-greenmark-3.test.ts#scn.greenmark-6.ritual-progress (12451): the growth heals Heroes of both parties once, no Monster, and the new ring is Cover"
   ],
-  "implementedBy": "scn-greenmark-3 author"
+  "implementedBy": "scn-greenmark-3 author",
+  "note": "Corrected by the auditor: a Totem carried into the round and lost in it counted as not carried, so the ritual advanced.",
+  "auditedBy": "scn-greenmark-3 closer",
+  "auditedHash": "4c74fb487a69922f"
  },
  {
   "id": "scn.greenmark-6.tend-the-rite",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "scn.greenmark-6.tend-the-rite (12453): 2 AP and a SPI Check, one Ward Step for each party each round, and three in all",
-   "scn.greenmark-6.tend-the-rite (12453): only for Protection, and attacking the Treant or touching the Totem forfeits the Ward Steps"
+   "scn.greenmark-6.tend-the-rite (12453): only for Protection, and attacking the Treant or touching the Totem forfeits the Ward Steps",
+   "tests/scenario/audit-scn-greenmark-3.test.ts#scn.greenmark-6.tend-the-rite (12453): each party has its own Step in a round, and one forfeits alone"
   ],
-  "implementedBy": "scn-greenmark-3 author"
+  "implementedBy": "scn-greenmark-3 author",
+  "auditedBy": "scn-greenmark-3 auditor",
+  "auditedHash": "b82218318ef8e719"
  },
  {
   "id": "scn.greenmark-6.living-heartwood-shard",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "scn.greenmark-6.living-heartwood-shard (12455): it drops with the Treant, and 1 AP takes it"
+   "scn.greenmark-6.living-heartwood-shard (12455): it drops with the Treant, and 1 AP takes it",
+   "tests/scenario/audit-scn-greenmark-3.test.ts#scn.greenmark-6.living-heartwood-shard (12455): 2 x coin to whoever carries it off, beside the reward for the damage"
   ],
-  "implementedBy": "scn-greenmark-3 author"
+  "implementedBy": "scn-greenmark-3 author",
+  "auditedBy": "scn-greenmark-3 auditor",
+  "auditedHash": "143d3c7328e3b636"
  },
  {
   "id": "scn.greenmark-6.stealing-the-totem",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "scn.greenmark-6.stealing-the-totem (12457): 3 AP and a STR Check beside the Treant, and even a failure brings the Fury",
-   "scn.greenmark-6.stealing-the-totem (12457): beside a Totem that stands with the Treant but not beside the Treant is not enough, and beside a separated one is"
+   "scn.greenmark-6.stealing-the-totem (12457): beside a Totem that stands with the Treant but not beside the Treant is not enough, and beside a separated one is",
+   "tests/scenario/audit-scn-greenmark-3.test.ts#scn.greenmark-6.stealing-the-totem (12457): a Protection party that carries it off is paid for it, forfeits, and completes nothing"
   ],
-  "implementedBy": "scn-greenmark-3 author"
+  "implementedBy": "scn-greenmark-3 author",
+  "auditedBy": "scn-greenmark-3 auditor",
+  "auditedHash": "49d4813c4010b3e7"
  },
  {
   "id": "scn.greenmark-6.blighted-intruders",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "scn.greenmark-6.blighted-intruders (12459): an early Fury brings one hostile, Awake Group beside the Tree at the next Monster Phase, once",
-   "scn.greenmark-6.blighted-intruders (12459): none when the ritual stands at 3 or more"
+   "scn.greenmark-6.blighted-intruders (12459): none when the ritual stands at 3 or more",
+   "tests/scenario/audit-scn-greenmark-3.test.ts#scn.greenmark-6.blighted-intruders (12459): on the real board all of them stand within 3\" of the Tree, worth no CV, and a Fury in the Monster Phase waits for the next"
   ],
-  "implementedBy": "scn-greenmark-3 author"
+  "implementedBy": "scn-greenmark-3 author",
+  "auditedBy": "scn-greenmark-3 auditor",
+  "auditedHash": "6b383fea2a55a5e3"
  }
 ]

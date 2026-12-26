@@ -246,12 +246,15 @@ function Drafting({ p }: { p: Plan }) {
   const turn = draftTurn(we === 0 ? [of(0).length, of(1).length] : [of(1).length, of(0).length], p.size), mine = !!turn && turn.who === we, names = [p.parties[0].name, p.parties[1].name];
   const take = (s: Side, id: string): void => { set((l) => [...l, [s, id]]); setMind(null); };
   useEffect(() => { if (!turn || mine) return; const id = setTimeout(() => take(1, draftPick(db.peek()!, of(1), taken, pick)), 650); return () => clearTimeout(id); }, [picks.length]);
+  // The parties, and how many are still to choose, stand at the top: a list that has been scrolled goes back there after each choice of ours.
+  const top = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (picks.length && picks.at(-1)![0] === 0) top.current?.scrollIntoView({ block: 'nearest' }); }, [picks.length]);
   const finish = (): void => { change({ party: { name: names[0], ids: of(0) }, rivals: { name: names[1], ids: of(1) } }); go('muster'); };
   const bench = (s: 0 | 1) => <section aria-label={names[s]}><Label as="div">{names[s]}</Label><div class="bench">{Array.from({ length: p.size }, (_, i) => { const id = of(s)[i]; return <span key={i} class={cx(!id && 'free')}>{id ? <><Face of={id} name={nameOf(id)} side={s} /><small>{nameOf(id)}</small></> : <><svg viewBox="-1 -1 25 29.14" aria-hidden="true"><path d="M0 0L23 0L23 11.8C23 21 14.6 24 11.5 27.1C8.4 24 0 21 0 11.8Z" /></svg><small>open</small></>}</span>; })}</div></section>;
   return (
     <div class="muster">
       <Page title="The draft" arms={13} wide>
-        <div class="benches">{bench(0)}{bench(1)}</div>
+        <div class="benches" ref={top}>{bench(0)}{bench(1)}</div>
         <p class="ask" role="status">{!turn ? 'Both parties are full.' : mine ? `Choose ${turn.n === 1 ? 'a Hero' : `${turn.n} Heroes, one after the other`}.` : `${names[1]} are choosing.`}</p>
         <p class="quiet">{we === 0 ? 'The toss is yours: you choose first.' : `The toss went to the ${names[1]}: they choose first.`} The parties take {list(draftOrder(p.size).map(String))} in turn, and then both are full.</p>
         <ul class="roster">{all.map((id) => { const by = picks.find((x) => x[1] === id); return <HeroRow key={id} id={id} on={mind === id} taken={by ? names[by[0]] : undefined} no={!mine} onClick={() => setMind(mind === id ? null : id)} />; })}</ul>

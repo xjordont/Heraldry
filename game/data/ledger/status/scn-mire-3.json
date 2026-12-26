@@ -4,7 +4,7 @@
   "status": "tested",
   "tests": [
    "scn.mire-5 (14549)",
-   "scn.mire-5 (14551)",
+   "tests/scenario/audit-scn-mire-3.test.ts#scn.mire-5 (14551)",
    "scn.mire-5 (14562)",
    "scn.mire-5 (14566)",
    "scn.mire-5 (14572)",
@@ -12,211 +12,301 @@
    "scn.mire-5 (14616)",
    "scn.mire-5 (14618)",
    "scn.mire-5 (14620)",
-   "scn.mire-5 (14621)",
-   "scn.mire-5 (14623)"
+   "tests/scenario/audit-scn-mire-3.test.ts#scn.mire-5 (14621)",
+   "scn.mire-5 (14623)",
+   "tests/scenario/audit-scn-mire-3.test.ts#scn.mire-5 (14621): a Pact made after the ritual completed wins nothing",
+   "tests/scenario/audit-scn-mire-3.test.ts#scn.mire-5 (14551): until the ritual the Usurpers want to stand by Salttide, not to kill them",
+   "tests/scenario/audit-scn-mire-3.test.ts#scn.mire-5 (14621): with the roles the other way round, the party with the Pact wins as the ritual completes, and not before",
+   "tests/scenario/audit-scn-mire-3.test.ts#scn.mire-5 (14596): both Crocodiles start in the water beside the Ritual Island, with no part of their Large bodies on it",
+   "tests/scenario/audit-scn-mire-3.test.ts#scn.mire-5 (14621): the Pact wins nothing when a majority of the Effigies does not remain, whoever broke them",
+   "tests/scenario/audit-scn-mire-3.test.ts#scn.mire-5 (14551): once the ritual cannot complete, the Usurpers no longer spare Salttide"
   ],
   "implementedBy": "scn-mire-3 author",
-  "note": "Solo play has no Party B, so the completed ritual ends nothing there. Effigies count for the Cursebreakers only when their party destroys them."
+  "note": "Corrected by the closer: the Crocodiles (14596) stood with half of their Large bodies on the Ritual Island. They start wholly in the adjacent Shallow Water now. Checked and right: the auditor's corrections of 14621 and 14551."
  },
  {
   "id": "mon.edrava-salttide",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "mon.edrava-salttide (14574)"
+   "tests/scenario/audit-scn-mire-3.test.ts#mon.edrava-salttide (14574)",
+   "tests/scenario/audit-scn-mire-3.test.ts#mon.edrava-salttide (14574): the Boss Deployment field makes no Boss (10.6.7)"
   ],
-  "implementedBy": "scn-mire-3 author"
+  "implementedBy": "scn-mire-3 author",
+  "auditedBy": "audit-scn-mire-3",
+  "auditedHash": "e7d12e66eb4d0a91"
  },
  {
   "id": "mon.edrava-salttide.target-priority",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "mon.edrava-salttide.target-priority (14582)"
+   "tests/scenario/audit-scn-mire-3.test.ts#mon.edrava-salttide.target-priority (14582)",
+   "tests/scenario/audit-scn-mire-3.test.ts#mon.edrava-salttide.target-priority (14582): with Party B alone in sight under the Pact, nobody is attacked"
   ],
   "implementedBy": "scn-mire-3 author",
-  "note": "The Pact changes whom Salttide chooses, not who their areas and Aura catch."
+  "note": "The Pact changes whom Salttide chooses, not who their areas and Aura catch.",
+  "auditedBy": "audit-scn-mire-3",
+  "auditedHash": "916f2daaa4b03ce5"
  },
  {
   "id": "mon.edrava-salttide.powercasting",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "mon.edrava-salttide.powercasting (14584)"
+   "tests/scenario/audit-scn-mire-3.test.ts#mon.edrava-salttide.powercasting (14584)",
+   "tests/scenario/audit-scn-mire-3.test.ts#mon.edrava-salttide.powercasting (14584): a cloud rather than roots though both would do, and 5\" apart is too far for one cloud",
+   "tests/scenario/audit-scn-mire-3.test.ts#mon.edrava-salttide.powercasting (14584): 8\" is near enough, and 8.5\" is not"
   ],
-  "implementedBy": "scn-mire-3 author"
+  "implementedBy": "scn-mire-3 author",
+  "auditedBy": "audit-scn-mire-3",
+  "auditedHash": "5b5f06f411c0f9ac"
  },
  {
   "id": "mon.edrava-salttide.staff-of-mires",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "mon.edrava-salttide.staff-of-mires (14587)"
+   "tests/scenario/audit-scn-mire-3.test.ts#mon.edrava-salttide.staff-of-mires (14587)",
+   "tests/scenario/audit-scn-mire-3.test.ts#mon.edrava-salttide.staff-of-mires (14587): APL 6 adds 3"
   ],
-  "implementedBy": "scn-mire-3 author"
+  "implementedBy": "scn-mire-3 author",
+  "auditedBy": "audit-scn-mire-3",
+  "auditedHash": "65e18254118d0830"
  },
  {
   "id": "mon.edrava-salttide.curse-bolt",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "mon.edrava-salttide.curse-bolt (14588)"
+   "tests/scenario/audit-scn-mire-3.test.ts#mon.edrava-salttide.curse-bolt (14588)",
+   "tests/scenario/audit-scn-mire-3.test.ts#mon.edrava-salttide.curse-bolt (14588): no damage, no Check"
   ],
-  "implementedBy": "scn-mire-3 author"
+  "implementedBy": "scn-mire-3 author",
+  "auditedBy": "audit-scn-mire-3",
+  "auditedHash": "54ce02af1e267511"
  },
  {
   "id": "mon.edrava-salttide.undead",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "mon.edrava-salttide.undead (14592)"
+   "tests/scenario/audit-scn-mire-3.test.ts#mon.edrava-salttide.undead (14592)",
+   "tests/scenario/audit-scn-mire-3.test.ts#mon.edrava-salttide.undead (14592): Immune to the condition (7772), and not to poison damage"
   ],
-  "implementedBy": "scn-mire-3 author"
+  "implementedBy": "scn-mire-3 author",
+  "auditedBy": "audit-scn-mire-3",
+  "auditedHash": "56ae7286b2347817"
  },
  {
   "id": "mon.edrava-salttide.summon-bog-minions",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "mon.edrava-salttide.summon-bog-minions (14593)"
+   "tests/scenario/audit-scn-mire-3.test.ts#mon.edrava-salttide.summon-bog-minions (14593)",
+   "tests/scenario/audit-scn-mire-3.test.ts#mon.edrava-salttide.summon-bog-minions (14593): not before the Recharge, and Minion Swarm adds one"
   ],
-  "implementedBy": "scn-mire-3 author"
+  "implementedBy": "scn-mire-3 author",
+  "auditedBy": "audit-scn-mire-3",
+  "auditedHash": "098fc8f8d5785c3f"
  },
  {
   "id": "mon.edrava-salttide.aura-of-misfortune",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "mon.edrava-salttide.aura-of-misfortune (14594)"
+   "tests/scenario/audit-scn-mire-3.test.ts#mon.edrava-salttide.aura-of-misfortune (14594)",
+   "tests/scenario/audit-scn-mire-3.test.ts#mon.edrava-salttide.aura-of-misfortune (14594): 17 stands, and Salttide's own allies are spared"
   ],
-  "implementedBy": "scn-mire-3 author"
+  "implementedBy": "scn-mire-3 author",
+  "auditedBy": "audit-scn-mire-3",
+  "auditedHash": "75aaf35089ced0bc"
  },
  {
   "id": "scn.mire-5.scenario-minions",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "scn.mire-5.scenario-minions (14606)"
+   "tests/scenario/audit-scn-mire-3.test.ts#scn.mire-5.scenario-minions (14606)",
+   "tests/scenario/audit-scn-mire-3.test.ts#scn.mire-5.scenario-minions (14606): the two Crocodiles are Skirmishers, and stay two with 4 Heroes"
   ],
-  "implementedBy": "scn-mire-3 author"
+  "implementedBy": "scn-mire-3 author",
+  "auditedBy": "audit-scn-mire-3",
+  "auditedHash": "e0f39813e0b6bba5"
  },
  {
   "id": "scn.mire-5.curse-ritual",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "scn.mire-5.curse-ritual (14608)"
+   "tests/scenario/audit-scn-mire-3.test.ts#scn.mire-5.curse-ritual (14608)",
+   "tests/scenario/audit-scn-mire-3.test.ts#scn.mire-5.curse-ritual (14608): the Pact broken in Round 7 completes the ritual for nobody"
   ],
-  "implementedBy": "scn-mire-3 author"
+  "implementedBy": "scn-mire-3 author",
+  "auditedBy": "audit-scn-mire-3",
+  "auditedHash": "17bf66cb7505b725"
  },
  {
   "id": "scn.mire-5.cursed-effigies",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "scn.mire-5.cursed-effigies (14610)"
+   "tests/scenario/audit-scn-mire-3.test.ts#scn.mire-5.cursed-effigies (14610)",
+   "tests/scenario/audit-scn-mire-3.test.ts#scn.mire-5.cursed-effigies (14610): 6\" reaches, 6.5\" does not, a Monster is no Hero, and who is Knocked Out still is one",
+   "tests/scenario/audit-scn-mire-3.test.ts#scn.mire-5.cursed-effigies (14610): three broken Effigies never make Salttide take more than the damage"
   ],
-  "implementedBy": "scn-mire-3 author"
+  "implementedBy": "scn-mire-3 author",
+  "auditedBy": "audit-scn-mire-3",
+  "auditedHash": "ca7800395cb283f7"
  },
  {
   "id": "scn.mire-5.salttides-pact",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "scn.mire-5.salttides-pact (14612)"
+   "tests/scenario/audit-scn-mire-3.test.ts#scn.mire-5.salttides-pact (14612)",
+   "tests/scenario/audit-scn-mire-3.test.ts#scn.mire-5.salttides-pact (14612): an ineffective blow is no damage, and the Pact needs a living Hero of Party B in solo play too"
   ],
-  "implementedBy": "scn-mire-3 author"
+  "implementedBy": "scn-mire-3 author",
+  "auditedBy": "audit-scn-mire-3",
+  "auditedHash": "0541fb34d011cf51"
  },
  {
   "id": "scn.mire-5.claiming-salttides-counting-stone",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "scn.mire-5.claiming-salttides-counting-stone (14614)"
+   "tests/scenario/audit-scn-mire-3.test.ts#scn.mire-5.claiming-salttides-counting-stone (14614)",
+   "tests/scenario/audit-scn-mire-3.test.ts#scn.mire-5.claiming-salttides-counting-stone (14614): Salttide defeated by a hazard leaves the Stone as well, and only one"
   ],
-  "implementedBy": "scn-mire-3 author"
+  "implementedBy": "scn-mire-3 author",
+  "auditedBy": "audit-scn-mire-3",
+  "auditedHash": "ba55eb27f10324e4"
  },
  {
   "id": "scn.mire-6",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "scn.mire-6 (14631)",
    "scn.mire-6 (14643)",
    "scn.mire-6 (14649)",
    "scn.mire-6 (14687)",
    "scn.mire-6 (14689)",
-   "scn.mire-6 (14691)",
+   "tests/scenario/audit-scn-mire-3.test.ts#scn.mire-6 (14691)",
    "scn.mire-6 (14693)",
-   "scn.mire-6 (14695)"
+   "scn.mire-6 (14695)",
+   "tests/scenario/audit-scn-mire-3.test.ts#scn.mire-6 (14691): with one Chest retrieved, neither other Coins nor the killing blow outweigh it"
   ],
-  "implementedBy": "scn-mire-3 author"
+  "implementedBy": "scn-mire-3 author",
+  "auditedBy": "audit-scn-mire-3",
+  "auditedHash": "4843a532461075a5"
  },
  {
   "id": "mon.great-swamp-serpent",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "mon.great-swamp-serpent (14655)"
+   "tests/scenario/audit-scn-mire-3.test.ts#mon.great-swamp-serpent (14655)",
+   "tests/scenario/audit-scn-mire-3.test.ts#mon.great-swamp-serpent (14655): 1 Hero at APL 8 meets 35 HP, AV 6, LVL 10 at most, and 136 Coins"
   ],
-  "implementedBy": "scn-mire-3 author"
+  "implementedBy": "scn-mire-3 author",
+  "auditedBy": "audit-scn-mire-3",
+  "auditedHash": "123c3c1ba3f601a9"
  },
  {
   "id": "mon.great-swamp-serpent.target-priority",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "mon.great-swamp-serpent.target-priority (14659)"
+   "tests/scenario/audit-scn-mire-3.test.ts#mon.great-swamp-serpent.target-priority (14659)",
+   "tests/scenario/audit-scn-mire-3.test.ts#mon.great-swamp-serpent.target-priority (14659): 1\" from the pool counts, and a diagonal of 1.5\" does not"
   ],
-  "implementedBy": "scn-mire-3 author"
+  "implementedBy": "scn-mire-3 author",
+  "auditedBy": "audit-scn-mire-3",
+  "auditedHash": "da2803fe538488fa"
  },
  {
   "id": "mon.great-swamp-serpent.constrict",
   "status": "tested",
   "tests": [
-   "mon.great-swamp-serpent.constrict (14661)"
+   "tests/scenario/audit-scn-mire-3.test.ts#mon.great-swamp-serpent.constrict (14661)",
+   "tests/scenario/audit-scn-mire-3.test.ts#mon.great-swamp-serpent.constrict (14661): a held enemy who is not the Primary Target is crushed too, although Tail Lash pushes them first",
+   "tests/scenario/audit-scn-mire-3.test.ts#mon.great-swamp-serpent.constrict (14661): no Check covers it, so it can be Dodged (5.5.2)",
+   "tests/scenario/audit-scn-mire-3.test.ts#mon.great-swamp-serpent.constrict (14661): nobody is Engaged with who is Knocked Out (1475), so the held Hero at 0 HP is not crushed",
+   "tests/scenario/audit-scn-mire-3.test.ts#mon.great-swamp-serpent.constrict (14661): a Bite that could not Immobilize holds nobody, whatever Immobilizes them later",
+   "tests/scenario/audit-scn-mire-3.test.ts#mon.great-swamp-serpent.constrict (14661): AV counts against the blunt damage, and a held enemy who is no longer adjacent is not crushed",
+   "tests/scenario/audit-scn-mire-3.test.ts#mon.great-swamp-serpent.constrict (14661): a held enemy whom nobody sees any more is still crushed after Tail Lash"
   ],
-  "implementedBy": "scn-mire-3 author"
+  "implementedBy": "scn-mire-3 author",
+  "note": "Corrected by the closer: a Critical Bite that could not Immobilize its target still counted as a hold, so a later Immobilized from another source was crushed (14661). Whom Constrict finds is now read only from who was Engaged as the activation began. A successful Dodge avoids the whole effect (5.5.2), so the Hero stays Immobilized."
  },
  {
   "id": "mon.great-swamp-serpent.crushing-bite",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "mon.great-swamp-serpent.crushing-bite (14664)"
+   "tests/scenario/audit-scn-mire-3.test.ts#mon.great-swamp-serpent.crushing-bite (14664)",
+   "tests/scenario/audit-scn-mire-3.test.ts#mon.great-swamp-serpent.crushing-bite (14664): freed by a cure, they are not crushed afterwards"
   ],
-  "implementedBy": "scn-mire-3 author"
+  "implementedBy": "scn-mire-3 author",
+  "auditedBy": "audit-scn-mire-3",
+  "auditedHash": "6bd14d5f127f34b0"
  },
  {
   "id": "mon.great-swamp-serpent.amphibious",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "mon.great-swamp-serpent.amphibious (14668)"
+   "tests/scenario/audit-scn-mire-3.test.ts#mon.great-swamp-serpent.amphibious (14668)",
+   "tests/scenario/audit-scn-mire-3.test.ts#mon.great-swamp-serpent.amphibious (14668): 8\" through Deep Water, and 4\" on land"
   ],
-  "implementedBy": "scn-mire-3 author"
+  "implementedBy": "scn-mire-3 author",
+  "auditedBy": "audit-scn-mire-3",
+  "auditedHash": "701a43a76719c7b0"
  },
  {
   "id": "mon.great-swamp-serpent.tail-lash",
   "status": "tested",
   "tests": [
-   "mon.great-swamp-serpent.tail-lash (14669)"
+   "tests/scenario/audit-scn-mire-3.test.ts#mon.great-swamp-serpent.tail-lash (14669)",
+   "tests/scenario/audit-scn-mire-3.test.ts#mon.great-swamp-serpent.tail-lash (14669): 3\" reaches, 3.5\" does not, and a Dodge saves from the damage and the Push",
+   "tests/scenario/audit-scn-mire-3.test.ts#mon.great-swamp-serpent.tail-lash (14669): the Primary Target alone within 3\" brings no roll",
+   "tests/scenario/audit-scn-mire-3.test.ts#mon.great-swamp-serpent.tail-lash (14669): each enemy has a roll of their own, because \"within 3\\\"\" is no Area of Effect (752)",
+   "tests/scenario/audit-scn-mire-3.test.ts#mon.great-swamp-serpent.tail-lash (14669): AV stops the damage and not the Push, and one Dodge saves only the one who Dodges"
   ],
-  "implementedBy": "scn-mire-3 author"
+  "implementedBy": "scn-mire-3 author",
+  "note": "Corrected by the closer: one roll served for every enemy, although \"within 3\"\" is no Area of Effect, so each enemy has a roll of their own (752, R-41)."
  },
  {
   "id": "mon.great-swamp-serpent.lurker-in-the-deep",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "mon.great-swamp-serpent.lurker-in-the-deep (14670)"
+   "tests/scenario/audit-scn-mire-3.test.ts#mon.great-swamp-serpent.lurker-in-the-deep (14670)",
+   "tests/scenario/audit-scn-mire-3.test.ts#mon.great-swamp-serpent.lurker-in-the-deep (14670): six Groups keep the Serpent below for now, and the next Hero who comes near calls them",
+   "tests/scenario/audit-scn-mire-3.test.ts#mon.great-swamp-serpent.lurker-in-the-deep (14670): a Monster near the pool calls nobody, and a Hero who is pushed there does",
+   "tests/scenario/audit-scn-mire-3.test.ts#mon.great-swamp-serpent.lurker-in-the-deep (14670): a Move that only passes within 6\" calls them, and once defeated they never rise again",
+   "tests/scenario/audit-scn-mire-3.test.ts#mon.great-swamp-serpent.lurker-in-the-deep (14670): after a failure, an Interact within 6\" is enough, and one beyond 6\" is not",
+   "tests/scenario/audit-scn-mire-3.test.ts#mon.great-swamp-serpent.lurker-in-the-deep (14670): out of Deep Water, the lack of Cover ends Hidden as usual"
   ],
   "implementedBy": "scn-mire-3 author",
-  "note": "Where in the Deep Water they rise is Random Determination. Nobody may deploy within 6\" of the pool."
+  "note": "Corrected by the auditor: when the arrival failed (six Groups on the battlefield), the Serpent never came. The next Hero who comes near calls them again. Where they rise is Random Determination. Nobody may deploy within 6\" of the pool.",
+  "auditedBy": "scn-mire-3 closer",
+  "auditedHash": "036654282671442d"
  },
  {
   "id": "mon.great-swamp-serpent.vicious-coils",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "mon.great-swamp-serpent.vicious-coils (14671)"
+   "tests/scenario/audit-scn-mire-3.test.ts#mon.great-swamp-serpent.vicious-coils (14671)",
+   "tests/scenario/audit-scn-mire-3.test.ts#mon.great-swamp-serpent.vicious-coils (14671): Disadvantage for the DEX Check too, and also when the Serpent is far away"
   ],
-  "implementedBy": "scn-mire-3 author"
+  "implementedBy": "scn-mire-3 author",
+  "auditedBy": "audit-scn-mire-3",
+  "auditedHash": "841713c633b1614b"
  },
  {
   "id": "mon.great-swamp-serpent.serpents-fury",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "mon.great-swamp-serpent.serpents-fury (14672)"
+   "tests/scenario/audit-scn-mire-3.test.ts#mon.great-swamp-serpent.serpents-fury (14672)",
+   "tests/scenario/audit-scn-mire-3.test.ts#mon.great-swamp-serpent.serpents-fury (14672): a Critical Hit then asks both, and a success against poison leaves the coils"
   ],
-  "implementedBy": "scn-mire-3 author"
+  "implementedBy": "scn-mire-3 author",
+  "auditedBy": "audit-scn-mire-3",
+  "auditedHash": "443cfbc78a9d684f"
  },
  {
   "id": "scn.mire-6.retrieving-hoard",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "scn.mire-6.retrieving-hoard (14685)"
+   "tests/scenario/audit-scn-mire-3.test.ts#scn.mire-6.retrieving-hoard (14685)",
+   "tests/scenario/audit-scn-mire-3.test.ts#scn.mire-6.retrieving-hoard (14685): with less than 3 AP nobody hauls, and Treasure in items is banked at list price"
   ],
-  "implementedBy": "scn-mire-3 author"
+  "implementedBy": "scn-mire-3 author",
+  "auditedBy": "audit-scn-mire-3",
+  "auditedHash": "1b778e90a580297f"
  }
 ]

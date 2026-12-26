@@ -1,6 +1,7 @@
 // The rival's seat at the table. Whoever sits there sees one side's view and one question, and answers in their own time. The answer
 // depends only on the plan's seed and the number of the question, so a battle that is opened again goes on as it would have.
 import { picker, type Pick } from '../ai/random.ts';
+import * as legal from '../engine/legal.ts';
 import type { Ask, Decision, State } from '../engine/types.ts';
 import { beginner } from '../rival/beginner.ts';
 import { scripted } from '../rival/scripted.ts';
@@ -24,9 +25,19 @@ export const PLAYED: readonly RivalLevel[] = ['recruit'];
 export const STYLED: boolean = false;
 /** Does the style of this plan's rival mean anything? A party of printed Heroes is not built toward one. */
 export const styled = (p: { scenario: string }): boolean => STYLED || !/^scn\.(basic|learn)/.test(p.scenario);
+/** The beginner of the first game knows two things more than how to walk up and strike: that whoever wins Initiative does well to begin, and that the Satchel at
+ *  their feet is what everybody came for. */
+function novice(s: State, q: Ask, pick: Pick): Decision {
+  if (q.point === 'initiative.order' && q.options.some((o) => o.id === String(q.side) && !o.no)) return { n: q.n, pick: [String(q.side)] };
+  if (q.domain === 'act') {
+    const b = legal.actions(s, q.u).find((x) => !x.no && s.objs.some((o) => o.x?.primary && !o.gone && o.held < 0 && x.id.startsWith(`interact:${o.id}:`))), act = b && legal.declare(s, q.u, b.id);
+    if (act && legal.check(s, { n: q.n, act }) === null) return { n: q.n, act };
+  }
+  return beginner(s, q, pick);
+}
 export function rivalFor(plan: Plan): Rival {
   // The first game is against an easy rival (section 4 of the brief): it walks up and strikes, and it answers nothing.
-  const bot = plan.from === 'learn' ? beginner : scripted;
+  const bot = plan.from === 'learn' ? novice : scripted;
   return {
     // One breath for the page first, so that the last answer is drawn before the next is thought of.
     async decide(view, ask) { await new Promise<void>((ok) => { setTimeout(ok); }); return bot(view, ask, chance(plan.seed, ask.n)); },

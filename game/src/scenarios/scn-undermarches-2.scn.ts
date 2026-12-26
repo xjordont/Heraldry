@@ -1,15 +1,15 @@
 // The Quake (13062) and The Undermarches Outpost Raid (13127), with their Monsters. Every number is a line of the manuscript.
+import { freeNear } from '../engine/battle.ts';
 import { take, type G } from '../engine/core.ts';
 import type { ECtx } from '../engine/expr.ts';
 import { ctx, type Ctx } from '../engine/flow.ts';
-import { canPlace, distHalf, nearestPlaces, terrKeyOf } from '../engine/geom.ts';
+import { canPlace, cellsOf as spaceOf, distHalf, terrKeyOf } from '../engine/geom.ts';
 import { wakeGroup } from '../engine/move.ts';
 import { placeAt } from '../engine/place.ts';
 import { moved, touch } from '../engine/query.ts';
-import { G2, hasLos, losToSq, occ, on, unseen } from '../engine/space.ts';
-import { stand } from '../engine/setup.ts';
+import { G2, hasLos, losToSq, objCells, occ, on, unseen } from '../engine/space.ts';
 import { isEnemy } from '../engine/unit.ts';
-import { TAG, T_BLOCKING, type Frame, type Side, type Sq, type State, type TargetSpec, type Uid, type Unit } from '../engine/types.ts';
+import { TAG, T_BLOCKING, T_COVER, type Frame, type Side, type Sq, type State, type TargetSpec, type Uid, type Unit } from '../engine/types.ts';
 import { placements } from '../monsters/area.ts';
 import { generate, setupChoices, turned, type SideName } from '../setup/mapgen.ts';
 import { T } from './data.ts';
@@ -201,18 +201,20 @@ export default {
       return g.pop();
     },
     /** 13117: the Main Exit falls unless two Beams still stand. */
-    quakeBlock(g: G) {
+    quakeBlock(g: G, f: Frame) {
       const s = g.s;
+      if (f.step === 1) {
+        const mx = s.map.zones.mx;
+        for (const o of s.objs) if (!o.gone && o.held < 0 && objCells(o).some((q) => mx.includes(q))) { o.sq = freeNear(s, o.sq, o); touch(s); moved(s); }
+        return g.pop();
+      }
       if (beams(s).length >= 2) return g.pop();
       s.scen.mainShut = 1;
       patch(s, s.map.zones.mx, 'Collapsed Main Exit', { type: 3 }, g);
       g.emit('note', { k: 'text', text: 'The Main Exit collapses.' });
-      for (const u of s.units) if (on(u) && u.kind !== 'thing' && s.map.zones.mx.includes(u.sq)) {
-        const at = u.sq; u.sq = -1; u.at = 'reserve';
-        stand(s, u, nearestPlaces(G2(s), occ(s), u.sz, { sq: at, sz: 1 })[0]);
-        g.emit('place', { u: u.id, sq: u.sq, z: u.z, how: 'place' });
-      }
-      return g.pop();
+      // Whoever has any square on it comes to the legal space nearest to their own (3427), a tie being rolled, and then whatever lies there does.
+      f.step = 1;
+      g.push('ground', { cells: s.map.zones.mx });
     },
     /** 13119: the Collapsed Tunnel edge nearest the middle of the battlefield. */
     quakeClear(g: G) {
@@ -284,6 +286,8 @@ export default {
     veilUse: (c: ECtx, a: Uid) => (a >= 0 && on(c.s.units[a]) && (veilSpots(c.s, c.s.units[a], ctx({ self: a, own: a, ent: `${ELF}.umbral-veil` })).length || inSight(c.s, c.s.units[a]).length) ? 1 : 0),
     /** 13174: a Deep Elf or Spider Monster. */
     underling: (c: ECtx, a: Uid) => { const u = c.s.units[a]; return u?.kind === 'monster' && (u.tags.includes('spider') || u.tags.includes('deep-elf') || u.key.startsWith('mon.deep-elf-')) ? 1 : 0; },
+    /** On Cover Terrain itself, as against an area that gives Cover without changing the ground (797). */
+    onCover: (c: ECtx, a: Uid) => { const u = c.s.units[a]; return u && spaceOf(c.s.map.w, u.sq, u.sz).some((q) => G2(c.s).type[q] === T_COVER) ? 1 : 0; },
     commanderUp: (c: ECtx) => (c.s.units.some((u) => u.x?.key === 'commander' && u.at !== 'dead' && u.at !== 'gone') ? 1 : 0),
     mainOpen: (c: ECtx) => (c.s.scen.mainShut ? 0 : 1),
   },
@@ -358,13 +362,15 @@ export default {
     },
     [`${ELF}.fey-ancestry`]: { name: 'Fey Ancestry', mods: [{ q: 'condImmune', v: 'sleeping' }] },
     [`${ELF}.command-underlings`]: { name: 'Command Underlings', aura: [{ r: 6, who: 'ally', if: "fn('underling', self)", mods: [{ q: 'dmg', v: 1, if: 'atk.attack' }] }] },
+    // The Darkness gives Cover (2.8.3), and does not block LOS: 13175 does not say so, as 8859 does of the Priest's.
     [`${ELF}.umbral-veil`]: {
       name: 'Umbral Veil',
       on: [{ at: 'actStart', once: 'adventure', if: "fn('veilUse', self)", do: [
         { op: 'custom', fn: 'umbralVeil' },
-        { op: 'if', if: "n('veil')", then: [{ op: 'zone', at: '$spot', shape: { burst: 3 }, dark: 'magical', veil: 'through', name: 'Umbral Veil' }], else: [
+        { op: 'if', if: "n('veil')", then: [{ op: 'zone', at: '$spot', shape: { burst: 3 }, dark: 'magical', name: 'Umbral Veil' }], else: [
+          // Darkness or an area, but not what a rule gives of itself (804), such as the Cover of distance in a Heat Haze (7117).
           { op: 'uncond', to: '$them', c: 'hidden' },
-          { op: 'grant', to: '$them', rule: { name: 'Pale Witchlight', mods: [{ q: 'noHide' }, { q: 'condImmune', v: 'hidden' }, { q: 'noCover', if: "e('from') == 'dark' || e('from') == 'rule'" }] } },
+          { op: 'grant', to: '$them', rule: { name: 'Pale Witchlight', mods: [{ q: 'noHide' }, { q: 'condImmune', v: 'hidden' }, { q: 'noCover', if: "e('from') == 'dark' || e('from') == 'space' && !fn('onCover', self)" }] } },
         ] },
         { op: 'endAct', who: 'self' },
       ] }],

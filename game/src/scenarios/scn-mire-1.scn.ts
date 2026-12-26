@@ -3,8 +3,10 @@ import { take, type G } from '../engine/core.ts';
 import type { ECtx } from '../engine/expr.ts';
 import type { Ctx } from '../engine/flow.ts';
 import { moved, touch } from '../engine/query.ts';
-import { on, G2 } from '../engine/space.ts';
-import { TAG, type Frame, type Side, type Sq, type State, type Uid } from '../engine/types.ts';
+import { canPlace, distHalf } from '../engine/geom.ts';
+import { stand } from '../engine/setup.ts';
+import { on, G2, occ } from '../engine/space.ts';
+import { TAG, type Frame, type Op, type Side, type Sq, type State, type Uid } from '../engine/types.ts';
 import type { J } from './judge.ts';
 import { removeObj } from './objects.ts';
 import type { Goal, ScenarioFile } from './types.ts';
@@ -40,6 +42,9 @@ const piles = (j: J): number => j.objs('pile').length;
 const needed = (j: J): number => Math.ceil(piles(j) / 2);
 const agents = (j: J): Side => (j.role(0) === AGENTS ? 0 : 1);
 const openedAll = (j: J): boolean => piles(j) > 0 && Object.keys(looted(j.s)).length >= piles(j);
+
+/** 14371: whoever attacks the encampment, a Companion or a Summon too, brings Group 1 to its marker. */
+const RAID: Op[] = [{ op: 'custom', fn: 'mire2Raid' }, { op: 'arrive', group: 'camp', at: 'mark:g1' }];
 
 export default {
   batch: 'scn-mire-1',
@@ -114,6 +119,17 @@ export default {
       { m: SHAMAN, at: 'sha', key: 'shaman' },
       ...Array.from({ length: Math.min(6, 2 + Math.floor(a.apl / 2)) }, (_, i) => ({ m: 'mon.swamp-goblin', at: `sgo${i + 1}`, key: `goblin${i + 1}` })),
     ] }],
+    // 14367: "in the encampment", also where a Random Monster Group nearby has taken a square.
+    ready: (a) => {
+      const s = a.s, enc = new Set(s.map.features.find((f) => f.id === 'enc')?.cells ?? []);
+      for (const u of s.units) {
+        if (!on(u) || !/^(shaman|goblin\d)$/.test(String(u.x?.key)) || enc.has(u.sq)) continue;
+        const q = [...enc].filter((x) => canPlace(G2(s), occ(s), x, u.sz)).sort((x, y) => distHalf(s.map.w, x, 1, u.sq, 1) - distHalf(s.map.w, y, 1, u.sq, 1) || x - y)[0];
+        if (q === undefined) continue;
+        u.sq = -1; stand(s, u, q); moved(s); touch(s);
+        a.g.emit('place', { u: u.id, sq: q, z: u.z, how: 'setup' });
+      }
+    },
     // 14371.
     random: [{ at: 'g1', wait: true, x: { camp: 1 } }],
     clock: 'clock.swarm',
@@ -203,10 +219,10 @@ export default {
     },
     // 14267.
     [`${FX}.reliquary`]: { name: 'Carrying the Reliquary', mods: [{ q: 'checkDis', type: 'SPI', if: "resists('frightened')" }] },
-    // 14308. 14291: the first attempt brings the Shade.
+    // 14308: "may be reattempted on a later activation". 14291: the first attempt brings the Shade.
     [CLAIM]: {
       name: 'Claiming the Reliquary',
-      acts: [{ id: 'claim', name: 'Claim the Reliquary', cost: { ap: 2 }, interact: true, harmful: false, if: 'self.hero && self.contests', do: [
+      acts: [{ id: 'claim', name: 'Claim the Reliquary', cost: { ap: 2 }, limit: 'act', interact: true, harmful: false, if: 'self.hero && self.contests', do: [
         { op: 'arrive', units: [{ m: SHADE }], at: 'obj', awake: true, key: 'shade', name: "Salttide's Shade", cv: true, total: 1 },
         { op: 'check', who: 'self', ab: 'SPI', pass: [{ op: 'object', how: 'take', of: 'obj', to: 'self' }], fail: [{ op: 'damage', to: 'self', roll: '1d6', type: 'psychic', noDodge: true }] },
       ] }],
@@ -241,9 +257,11 @@ export default {
     [`${FX}.encampment`]: {
       name: 'The Encampment',
       on: [
-        { at: 'attackDeclared', who: 'any', if: "self.hero && !scen('camp') && fn('mire2Camp', tgt)", do: [{ op: 'custom', fn: 'mire2Raid' }, { op: 'arrive', group: 'camp', at: 'mark:g1' }] },
-        { at: 'castDeclared', who: 'any', if: "self.hero && atk.harmful && !scen('camp') && fn('mire2Camp', tgt)", do: [{ op: 'custom', fn: 'mire2Raid' }, { op: 'arrive', group: 'camp', at: 'mark:g1' }] },
-        { at: 'damaged', who: 'any', if: "by >= 0 && by.hero && !scen('camp') && fn('mire2Camp', self)", do: [{ op: 'custom', fn: 'mire2Raid' }, { op: 'arrive', group: 'camp', at: 'mark:g1' }] },
+        { at: 'attackDeclared', who: 'any', if: "!self.monster && !scen('camp') && fn('mire2Camp', tgt)", do: RAID },
+        { at: 'castDeclared', who: 'any', if: "!self.monster && atk.harmful && !scen('camp') && fn('mire2Camp', tgt)", do: RAID },
+        // Every other target, and whoever stands in the area.
+        { at: 'aimed', who: 'any', if: "by >= 0 && !by.monster && atk.harmful && !scen('camp') && fn('mire2Camp', self)", do: RAID },
+        { at: 'damaged', who: 'any', if: "by >= 0 && !by.monster && !scen('camp') && fn('mire2Camp', self)", do: RAID },
         { at: 'monsterPhaseStart', who: 'any', if: "scen('camp') > 0 && round >= scen('camp')", once: 'adventure', do: [{ op: 'wake', who: 'group:camp' }] },
         { at: 'pickedUp', who: 'any', do: [{ op: 'custom', fn: 'mire2Price' }] },
       ],

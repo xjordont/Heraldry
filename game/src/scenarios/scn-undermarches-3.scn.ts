@@ -2,11 +2,12 @@
 import type { G } from '../engine/core.ts';
 import type { ECtx } from '../engine/expr.ts';
 import type { Ctx } from '../engine/flow.ts';
+import { leaderOf } from '../engine/battle.ts';
 import { canPlace, distHalf } from '../engine/geom.ts';
 import { sqOf } from '../engine/place.ts';
 import { moved, touch } from '../engine/query.ts';
 import { lasting } from '../engine/setup.ts';
-import { G2, darkAt, occ, on, view } from '../engine/space.ts';
+import { G2, darkAt, inMeleeAt, occ, on, view } from '../engine/space.ts';
 import type { Obj, Side, Sq, State, Uid, Unit } from '../engine/types.ts';
 import { D } from '../engine/data.ts';
 import { spawn } from '../engine/summon.ts';
@@ -200,6 +201,10 @@ export default {
     um3Shadowed: (c: ECtx): number => (shadowed(c.s, c.s.units[c.self]) ? 1 : 0),
     /** 13275: a Hero outside Deep Shadow who has LOS to them. */
     um3Seen: (c: ECtx): number => { const x = c.s.units[c.self]; return c.s.units.some((h) => h.kind === 'hero' && on(h) && h.hp > 0 && !shadowed(c.s, h) && view(c.s, h, x).ok) ? 1 : 0; },
+    /** Room for a Spectre beside the Hero (469): without it the Brand is kept. It asks for no LOS, and nor does the choice of the square, or a Hero in Deep Shadow could place nobody. */
+    um6Room: (c: ECtx): number => { const s = c.s, u = s.units[c.self], gr = G2(s), o = occ(s); for (let q = 0; q < gr.n; q++) if (canPlace(gr, o, q, 1) && inMeleeAt(s, u, q, 1, gr.elev[q], 1)) return 1; return 0; },
+    /** 582: who decides for the party. */
+    um6Leader: (c: ECtx): number => leaderOf(c.s, c.s.units[c.self].side as Side)?.id ?? c.self,
     um6Channels: (c: ECtx): number => (inCircle(c.s, c.s.units[c.self]) && orbsHold(c.s) ? 1 : 0),
   },
   ops: {
@@ -289,7 +294,8 @@ export default {
     [`${FX}.orb`]: { name: 'Shadow Orb', on: [{ at: 'destroyed', do: [{ op: 'custom', fn: 'um6Orb' }] }] },
     [`${R}.binding-the-spirit`]: {
       name: 'Binding the Spirit',
-      acts: [{ id: 'bind', name: 'Bind the Spirit', cost: { ap: 3 }, for: 'other', interact: true, harmful: false, if: `self.hero && self.contests && fn('role', '${USURPERS}')`, do: [
+      // Interact asks for what is adjacent and visible (1222), and so in LOS (479): in the Deep Darkness only by a light or with Darkvision.
+      acts: [{ id: 'bind', name: 'Bind the Spirit', cost: { ap: 3 }, for: 'other', interact: true, harmful: false, if: `self.hero && self.contests && los(self, tgt) && fn('role', '${USURPERS}')`, do: [
         { op: 'check', who: 'self', ab: 'SPI',
           pass: [{ op: 'custom', fn: 'um6Bound' }, { op: 'remove', who: 'tgt', how: 'gone' }],
           fail: [{ op: 'damage', to: 'self', roll: '1d6', type: 'psychic' }, { op: 'custom', fn: 'um6Failed' }] },
@@ -298,9 +304,15 @@ export default {
     // The reward for a later adventure: once, at its start, and it stays until it is used.
     [`${FX}.shadow-brand`]: {
       name: 'Shadow Brand',
-      on: [{ at: 'battleStart', once: 'adventure', may: 'Place your allied Spectre', do: [
-        { op: 'pickSquare', from: { t: 'square', range: 'melee', if: 'adj(self, $sq)' }, as: 'at', title: 'Where does your Spectre appear?' },
+      on: [{ at: 'battleStart', once: 'adventure', if: "fn('um6Room')", may: 'Place your allied Spectre', do: [
+        { op: 'pickSquare', from: { t: 'square', range: 'melee', los: false, if: 'adj(self, $sq)' }, as: 'at', title: 'Where does your Spectre appear?' },
         { op: 'custom', fn: 'um6Spectre' },
+        // 2.5.1: a third allied Summon, as when several Heroes bear a Brand. The Party Leader chooses (582).
+        { op: 'if', if: "count('allies', self, 99, it.summon) > 2", then: [
+          { op: 'set', key: 'lead', v: "fn('um6Leader')" },
+          { op: 'pickUnits', from: { t: 'unit', who: 'ally', range: 'global', los: false, unseen: true, if: 'tgt.summon' }, who: '$lead', as: 'over', title: 'A party can keep 2 Summons. Which one is dispelled?' },
+          { op: 'remove', who: '$over', how: 'gone' },
+        ] },
       ] }],
     },
     [`${FX}.branded-spectre`]: { name: 'Shadow Brand Spectre', on: [{ at: 'roundEnd', if: 'round >= 2', do: [{ op: 'remove', who: 'self', how: 'gone' }] }] },
@@ -309,10 +321,11 @@ export default {
       acts: [{ id: 'step', cost: {}, if: "fn('um6Channels')", target: [{ t: 'unit', who: 'enemy', if: 'tgt == self.primary' }], do: [{ op: 'strike', at: 't0', nat: `${CALLER}.shadow-bolt`, n: 1 }] }],
     },
     [`${CALLER}.summon-shadow-wisp`]: { name: 'Summon Shadow Wisp' },
-    [`${CALLER}.umbral-defence`]: { name: 'Umbral Defence', mods: [{ q: 'defDis', if: "(atk.attack && atk.ranged || atk.of('power') && atk.damaging) && nearObj(self, 'orb', 1)" }] },
+    [`${CALLER}.umbral-defence`]: { name: 'Umbral Defence', mods: [{ q: 'defDis', if: "(atk.attack && atk.ranged || (atk.of('power') || atk.of('scroll')) && atk.damaging) && nearObj(self, 'orb', 1)" }] },
     [`${SPIRIT}.target-priority`]: { mods: [{ q: 'priority', v: "tgt.x('um6Fail')", if: "tgt.hero && tgt.x('um6Round') == round" }] },
   },
   numbers: {
+    [`${FX}.shadow-brand`]: '99 is any distance. The limit of 2 Summons is that of 2.5.1.',
     [`${SPIRIT}.target-priority`]: 'A rank: the order of the failed Checks.',
   },
 } satisfies ScenarioFile;

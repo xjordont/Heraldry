@@ -1,4 +1,5 @@
 // Cards: anything in the game, set like its entry in the book, with the book's picture and exact words.
+import { armsOf } from './arms.ts';
 import { signal } from '@preact/signals';
 import type { ComponentChildren } from 'preact';
 import type { CodexBlock } from '../data/gen.ts';
@@ -85,8 +86,10 @@ const Attribute = ({ k, v }: { k: string; v: string }) => <div class="attr"><svg
 
 /** The Hero record, live. */
 export function HeroSheet({ u, s, orders, onOrders }: { u: Unit; s: State; orders?: Orders; onOrders?: (o: Orders) => void }) {
-  const profile = u.key.startsWith('hero:') ? entry(u.key.slice(5)) : undefined, face = faceOf(u), pic = face ? artFor(face) ?? face : undefined, held = u.items.filter((i) => i.slot), rest = u.items.filter((i) => !i.slot && i.q > 0);
-  const gear = (i: Unit['items'][number]): ComponentChildren => { const e = entry(i.e)?.e, w = e?.dmg ? damage(e.dmg) : e?.ad ? `AD ${e.ad.raw}${e.av ? ` +${e.av}` : ''}` : e?.av ? `AV +${e.av}` : ''; return <button type="button" class="gear" onClick={() => show(i.e)}><b>{i.name ?? e?.name ?? i.e}{i.plus ? ` +${i.plus}` : ''}{i.q > 1 ? ` × ${i.q}` : ''}</b><span>{w}</span></button>; };
+  const profile = u.key.startsWith('hero:') ? entry(u.key.slice(5)) : undefined, face = faceOf(u), pic = face ? artFor(face) ?? face : undefined, held = u.items.filter((i) => i.slot), rest = u.items.filter((i) => !i.slot && i.q > 0), arms = armsOf(s, u.id);
+  const gear = (i: Unit['items'][number]): ComponentChildren => { const e = entry(i.e)?.e, arm = arms.find((x) => u.items[x.i] === i), w = arm ? arm.dice : e?.dmg ? damage(e.dmg) : e?.ad ? `AD ${e.ad.raw}${e.av ? ` +${e.av}` : ''}` : e?.av ? `AV +${e.av}` : ''; return <button type="button" class="gear" onClick={() => show(i.e)}><b>{i.name ?? e?.name ?? i.e}{i.plus ? ` +${i.plus}` : ''}{i.q > 1 ? ` × ${i.q}` : ''}</b><span>{w}</span></button>; };
+  // Armour rolls dice for its AV, and a shield adds only while it Blocks: a bare 0 would say that there is none.
+  const chest = held.map((i) => ({ i, e: entry(i.e)?.e as { ad?: { raw: string }; av?: number } | undefined })).find((x) => x.i.slot === 'chest'), sure = u.av + (chest?.e?.av ?? 0) + (chest?.i.plus ?? 0), guard = chest?.e?.ad ? `${/^d/.test(chest.e.ad.raw) ? '1' : ''}${chest.e.ad.raw}${sure ? ` + ${sure}` : ''}` : sure;
   const rules = (profile?.kind === 'hero' ? (profile.e.rules as { group: string; name: string; text: string }[]) : null) ?? [];
   const powers = u.powers.map((p) => entry(p)?.e).filter((e): e is Entry => !!e);
   return (
@@ -100,7 +103,7 @@ export function HeroSheet({ u, s, orders, onOrders }: { u: Unit; s: State; order
           <p class="quiet">{[`Level ${u.lvl}`, nameOf(u.anc), nameOf(u.cls), nameOf(u.bg)].filter(Boolean).join(' · ')}{u.leader ? ' · Party Leader' : ''}</p>
         </div>
       </header>
-      <StatBar cells={[['HP', <>{u.hp}<small>/{hpOf(s, u)}</small>{u.thp > 0 && <small> +{u.thp}</small>}</>], ['AP', <>{u.ap}<small>/{u.apMax}</small></>], ...(nrgOf(s, u) ? [['NRG', <>{u.nrg}<small>/{nrgOf(s, u)}</small></>] as [string, ComponentChildren]] : []), ['Luck', <>{u.luck}<small>/{luckOf(s, u)}</small></>], ['AV', u.av], ['SPD', inches(u.spd)]]} />
+      <StatBar cells={[['HP', <>{u.hp}<small>/{hpOf(s, u)}</small>{u.thp > 0 && <small> +{u.thp}</small>}</>], ['AP', u.hp > 0 ? <>{u.ap}<small>/{u.apMax}</small></> : <small>None</small>], ...(nrgOf(s, u) ? [['NRG', <>{u.nrg}<small>/{nrgOf(s, u)}</small></>] as [string, ComponentChildren]] : []), ['Luck', <>{u.luck}<small>/{luckOf(s, u)}</small></>], ['AV', guard], ['SPD', inches(u.spd)]]} />
       <States u={u} s={s} />
       {u.ab && <dl class="attrs">{u.ab.map((n, i) => <Attribute key={i} k={AB[i]} v={plus(n)} />)}</dl>}
       {held.length > 0 && <><Label>In use</Label><div class="lines">{held.map((i, k) => <div key={k}>{gear(i)}</div>)}</div></>}

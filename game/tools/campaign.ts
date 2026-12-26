@@ -140,6 +140,8 @@ export function faults(db: Db, c: Campaign, was?: Campaign): string[] {
 /* ---------------------------------------------------------------- one campaign */
 
 const hash = (c: Campaign): string => { const t = JSON.stringify(c); let a = 0x811c9dc5, b = 0x9747b28c; for (let i = 0; i < t.length; i++) { const x = t.charCodeAt(i); a = Math.imul(a ^ x, 0x01000193); b = Math.imul(b ^ x, 0x5bd1e995) ^ (b >>> 13); } return (a >>> 0).toString(16).padStart(8, '0') + (b >>> 0).toString(16).padStart(8, '0'); };
+/** The way to a key without a value: a save would lose it. */
+function hole(x: unknown, at = ''): string | null { if (x === undefined) return at; if (x && typeof x === 'object') for (const k in x) { const h = hole((x as Record<string, unknown>)[k], `${at}.${k}`); if (h) return h; } return null; }
 const LONGEST = 200;
 /** Plays on from `from`, or from the beginning. Null when the time is up: `keep` has what is needed to go on. */
 export function live(db: Db, t: Tale, o: { from?: Saved; keep?: (x: Saved) => void; until?: number; see?: (c: Campaign, a: Answer, why: string) => void; every?: number } = {}): Run | null {
@@ -173,13 +175,15 @@ export function live(db: Db, t: Tale, o: { from?: Saved; keep?: (x: Saved) => vo
         if (no) return close([`The bot answers "${c.ask!.title}" with ${JSON.stringify(x.answer)}: ${no}`]);
         if (!/^[A-Z0-9].*[.?!]$/.test(x.why) || /[\u2013\u2014\u2018\u2019\u201c\u201d\u2026]|undefined|null/.test(x.why)) return close([`This is no sentence: ${x.why}`]);
         if (c.ask!.at === 'town.act' && typeof x.answer === 'string') run.acts[x.answer] = (run.acts[x.answer] ?? 0) + 1;
+        if (typeof x.answer === 'object' && 'order' in x.answer && x.answer.order !== 'gear') { const w = `order:${x.answer.order}`; run.acts[w] = (run.acts[w] ?? 0) + 1; }
         o.see?.(c, x.answer, x.why);
         log.push({ a: x.answer });
         took(advance(c, x.answer));
         if (++lately > 1500) return close([`No battle after ${lately} answers. The last: ${JSON.stringify(log.slice(-6))}`]);
       }
       if (before && JSON.stringify(was) !== before) return close(['The state that was given has been changed']);
-      const no = log.length % (o.every ?? 1) ? [] : faults(db, c, was);
+      const no = log.length % (o.every ?? 1) ? [] : faults(db, c, was), gap = hole(c);
+      if (gap) no.push(`The state is not plain JSON: ${gap}`);
       if (no.length) return close([`After answer ${log.length} (adventure ${c.n}, ${was.ask!.at}): ${JSON.stringify(log[log.length - 1]).slice(0, 160)}`, ...no]);
       // As if it had been saved and opened again.
       if (log.length % 20 === 0) c = migrate(JSON.parse(JSON.stringify(c)));

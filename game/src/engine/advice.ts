@@ -341,7 +341,7 @@ export function luck(s: State, ask: Ask): (LuckOdds & { face?: { u: Uid; ko: num
   // What a roll is worth is what it leaves of the one in the greatest danger, or of the one who is hit hardest.
   const was = worth(face.dist), guard = { ...stand(s, src, u).guard, ...extras(t) };
   let better = 0, saves = 0;
-  for (const y of rolls) soak(s, u, y.d, y.src, src.by, { ...guard, each: (p, d) => { const n = worth(d); if (ours ? n > was + 1e-9 : n < was - 1e-9) better += p; for (let i = 0; i < Math.min(need, d.length); i++) saves += p * d[i]; } });
+  for (const y of rolls) soak(s, u, y.d, y.src, src.by, { ...guard, each: (p, d) => { const n = worth(d); if (ours ? n > was + 1e-9 : n < was - 1e-9) better += p; saves += p * (1 - fallen(s, u, d, y.src, src.by)); } });
   better = Math.max(0, Math.min(1, better));
   const what = `${pct(face.ko)} to ${u.kind === 'hero' ? 'be Knocked Out' : 'reach 0 HP'}, and ${dec(face.avg)} damage on average, for ${u.name}`;
   if (ours && cur.tm) return { better, matters: true, stake: `A Total Miss deals no damage${grazes(src, u.id) ? ', and Graze costs only 2 HP' : ''}.` };

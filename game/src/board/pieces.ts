@@ -1,9 +1,10 @@
 // Combatants. The outline tells the side, never the picture: yours a thick black ring, the rival's a thin double ring,
 // Monsters a hexagon with a hatched border. Everything else on a piece is a word, a number, or a posture.
-import type { CondName, SizeCode, State, Uid, Unit } from '../engine/types.ts';
+import type { CondName, Obj, SizeCode, State, Uid, Unit } from '../engine/types.ts';
 import { rnd } from './noise.ts';
 import { haloText, INK, LABEL, makeCanvas, NAME, PAPER, SOFT } from './pen.ts';
 import type { G2, Pt } from './pen.ts';
+import { drawObject, shapeOf, type Shape } from './objects.ts';
 import type { ArtSource, BoardOptions } from './types.ts';
 
 const TAU = Math.PI * 2;
@@ -20,13 +21,16 @@ export interface Look {
   /** 0 to 1, and Temporary HP as a share of Max HP. */
   hp: number; thp: number;
   acted: boolean; resting: boolean; acting: boolean;
-  /** The one condition to show in words, and how many more there are. */
-  worst: string; more: number;
+  /** The worst condition, the next, and how many there are besides the worst. */
+  worst: string; second: string; more: number;
   prone: boolean; ko: boolean; hidden: boolean;
   /** Elevation in inches. */
   z: number;
-  carry: number;
-  /** Someone stands right below on the page, so the word for a condition goes over the piece and not under it. */
+  /** The drawing of what is carried, or nothing. */
+  carry: Shape | '';
+  /** The beginning of a name, where the whole of it has no room. */
+  short?: string;
+  /** Someone stands right below on the page, so that nothing may reach out over the lower edge. */
   tight?: boolean;
   /** What kind of Monster it is, for a large piece without a picture. */
   kind?: string;
@@ -67,22 +71,28 @@ export function labelsOf(units: readonly Unit[]): Map<Uid, string> {
   }
   return out;
 }
+/** The beginning of each name, long enough that no two are alike: for a piece that has no room for the whole of it. */
+export function shortsOf(units: readonly Unit[]): Map<Uid, string> {
+  const l = units.filter((u) => u.side !== 2).map((u) => [u.id, u.name.split(/[ ,]/)[0]] as const), out = new Map<Uid, string>();
+  for (const [id, n] of l) { let k = 4; while (k < 6 && l.some(([o, m]) => o !== id && m.slice(0, k) === n.slice(0, k))) k++; if (!l.some(([o, m]) => o !== id && m.slice(0, k) === n.slice(0, k))) out.set(id, n.slice(0, k)); }
+  return out;
+}
 export function defaultPicture(u: Unit): string | undefined {
   if (u.kind === 'monster' || u.kind === 'summon' || u.kind === 'companion' || u.kind === 'hireling' || u.kind === 'npc') return u.key.replace(/^hero:/, '');
   return u.cls ? (u.cls.startsWith('cls.') ? u.cls : `cls.${u.cls}`) : u.key;
 }
 /** `more`: a label from `labelsOf`, the height of the ground under the piece, and whether its own height matters now. */
-export function lookOf(u: Unit, s: Pick<State, 'groups'>, o: BoardOptions, more: { label?: string; ground?: number; chosen?: boolean } = {}): Look {
+export function lookOf(u: Unit, s: Pick<State, 'groups'> & { objs?: readonly Obj[] }, o: BoardOptions, more: { label?: string; short?: string; ground?: number; chosen?: boolean } = {}): Look {
   const mine = o.side ?? 0, w = worstOf(u.cond), has = (c: CondName): boolean => u.cond.some((i) => i.c === c), g = u.group ? s.groups.find((x) => x.n === u.group) : undefined;
-  const all = o.maxHp?.(u) ?? u.hpMax;
+  const all = o.maxHp?.(u) ?? u.hpMax, next = w && w !== 'knockedOut' ? WORST.filter((c) => c !== w && c !== 'prone' && WORD[c] && has(c)) : [], held = u.carry.length ? s.objs?.find((x) => x.id === u.carry[0]) : undefined;
   return {
     id: u.id, form: u.side === 2 ? 'monster' : u.side === mine ? 'yours' : 'rival', size: SIDE_OF[u.sz], label: o.label?.(u) ?? more.label ?? defaultLabel(u), name: u.name.split(/[ ,]/)[0], pic: (o.picture ?? defaultPicture)(u) ?? '',
     hp: all > 0 ? Math.max(0, Math.min(1, u.hp / all)) : 1, thp: all > 0 ? Math.min(1, u.thp / all) : 0, ...(u.side === 2 ? { kind: u.name.replace(/\s+\d+$/, '') } : {}),
-    acted: u.acted && !u.acting, acting: u.acting, resting: !!g && !g.awake, worst: w && w !== 'prone' ? WORD[w] : '', more: w && w !== 'knockedOut' ? new Set(u.cond.map((i) => i.c).filter((c) => c !== w && c !== 'prone' && WORD[c])).size : 0, prone: has('prone') || has('knockedOut'), ko: has('knockedOut') || u.hp <= 0, hidden: has('hidden') || has('invisible'), z: more.chosen || u.z !== (more.ground ?? 0) ? u.z : 0, carry: u.carry.length,
+    acted: u.acted && !u.acting, acting: u.acting, resting: !!g && !g.awake, worst: w && w !== 'prone' ? WORD[w] : '', second: next.length ? WORD[next[0]] : '', more: next.length, prone: has('prone') || has('knockedOut'), ko: has('knockedOut') || u.hp <= 0, hidden: has('hidden') || has('invisible'), z: more.chosen || u.z !== (more.ground ?? 0) ? u.z : 0, carry: u.carry.length ? (held ? shapeOf(held) : 'objective') : '', ...(more.short ? { short: more.short } : {}),
   };
 }
 /** What a sprite depends on. HP counts in sixteenths, so that a wound does not make a new picture for each point. */
-export const lookKey = (l: Look): string => [l.form, l.size, l.label, l.name, l.pic, l.size > 1 ? l.kind ?? '' : '', Math.ceil(l.hp * 16), Math.ceil(l.thp * 8), +l.acted, +l.resting, +l.acting, l.worst, l.more, +l.prone, +l.ko, +l.hidden, l.z, l.carry, +!!l.tight].join('|');
+export const lookKey = (l: Look): string => [l.form, l.size, l.label, l.name, l.pic, l.size > 1 ? l.kind ?? '' : '', Math.ceil(l.hp * 16), Math.ceil(l.thp * 8), +l.acted, +l.resting, +l.acting, l.worst, l.second, l.more, l.short ?? '', +l.prone, +l.ko, +l.hidden, l.z, l.carry, +!!l.tight].join('|');
 
 /* --------------------------------------------------------------- shapes */
 
@@ -140,7 +150,7 @@ export function drawPiece(g: G2, l: Look, p: number, d: number, art: Portraits):
       drawn = true; g.save(); if (l.form === 'monster') trace(g, hexagon(room / 0.866 - 0.5)); else ring(g, room - 0.5); g.clip();
       // The ring lies flat, and the face in it stays upright, so that it can still be known.
       if (down) g.scale(1, 1 / 0.7);
-      const s = l.form === 'monster' ? side * 1.1 : side; g.globalAlpha *= l.ko ? 0.5 : l.acted || l.resting ? 0.42 : 1; g.imageSmoothingQuality = 'high'; g.drawImage(img, -s / 2, -s / 2, s, s); g.restore();
+      const s = l.form === 'monster' ? side * 1.1 : side; g.globalAlpha *= l.ko ? 0.5 : l.resting ? 0.66 : l.acted ? 0.56 : 1; g.imageSmoothingQuality = 'high'; g.drawImage(img, -s / 2, -s / 2, s, s); g.restore();
     }
   }
   if (!drawn && room > 0) {
@@ -156,32 +166,45 @@ export function drawPiece(g: G2, l: Look, p: number, d: number, art: Portraits):
   // Where the word KO has room, the letter stays free of the cross.
   if (l.ko && !(tiny && p >= 24 * d)) { const q = r * (tiny ? 0.6 : 0.5), up = tiny ? 0 : -r * 0.06; g.lineCap = 'round'; for (const [w, ink] of [[r * 0.3 + 2 * d, PAPER], [Math.max(1.8 * d, r * 0.18), INK]] as const) { g.lineWidth = w; g.strokeStyle = ink; g.beginPath(); g.moveTo(-q, up - q * 0.8); g.lineTo(q, up + q * 0.8); g.moveTo(q, up - q * 0.8); g.lineTo(-q, up + q * 0.8); g.stroke(); } g.lineCap = 'butt'; }
 }
-/** Words, numbers, and the HP bar of a piece. They lie over all pieces, so that a neighbour never hides them. */
+/** Words, numbers, and the HP bar of a piece. They lie over all pieces, so that a neighbour never hides them. No word is wider than the piece it belongs to, and none lies over the HP bar. */
 export function drawBadges(g: G2, l: Look, p: number, d: number, pictured: boolean): void {
-  const tiny = small(p, d, l.size), r = p * 0.465, text = words(p, d);
+  const tiny = small(p, d, l.size), r = p * 0.465, text = words(p, d), hurt = !l.ko && (l.hp < 1 || l.thp > 0);
+  /** Bands with a word each at the foot of the piece, and the bar over them. Where nobody stands below, they reach out a little. */
+  const foot = (rows: string[], size: number, low: number, out: number, w: number, h: number): void => {
+    const pitch = size * 1.16 + 2.4 * d, end = p / 2 + (l.tight ? 0 : Math.min(out, rows.length * pitch)), top = end - rows.length * pitch;
+    if (hurt) bar(g, 0, rows.length ? Math.min(low, top - h / 2 - 1.4 * d) : low, w, h, l, d);
+    rows.forEach((t, i) => ribbon(g, t, 0, top + (i + 0.5) * pitch, size, d, p));
+  };
   if (tiny) {
     if (p < 24) return;
-    if (l.hp < 1 && !l.ko) bar(g, 0, r, p * 0.7, Math.max(1.6 * d, p * 0.1), l, d);
+    const roomy = p >= 24 * d, ail = l.ko ? 'KO' : l.worst ? BRIEF[l.worst] ?? l.worst : l.prone ? 'Prone' : '', two = !l.tight && !l.ko && !!l.second;
+    foot(ail && roomy ? [ail, ...(two ? [l.more > 1 ? `+${l.more} more` : BRIEF[l.second] ?? l.second] : [])] : [], 8.5 * d, r, 24 * d, p * 0.7, Math.max(1.6 * d, p * 0.1));
     if (l.acted && !l.ko && l.form !== 'monster') tick(g, r * 0.82, -r * 0.74, Math.max(4 * d, p * 0.15), d);
     if (l.resting) sign(g, 'z', r * 0.8, -r * 0.66, Math.max(6.5 * d, p * 0.36), d);
-    // The word itself, as far as there is room for it. A piece that is smaller still has only the sign.
-    const ail = l.ko ? 'KO' : l.worst ? `${BRIEF[l.worst] ?? l.worst}${l.more ? ` +${l.more}` : ''}` : l.prone ? 'Prone' : '', roomy = p >= 24 * d;
-    if (ail && roomy) ribbon(g, ail, 0, l.tight ? r * 0.5 : r + (l.hp < 1 && !l.ko ? 6.5 : 2) * d, l.ko || !l.more ? 8.5 * d : 8 * d, d, p * (l.more ? 1.1 : 1.25)); else if (l.worst && !l.ko) tag(g, '!', -r * 0.8, -r * 0.74, Math.max(7.5 * d, p * 0.32), d, true);
-    if (l.carry) gem(g, -r * 0.86, r * 0.36, Math.max(5 * d, p * 0.2), d);
+    // The word itself, as far as there is room for it. A piece that is smaller still has only the sign, and so has a second condition with somebody right below.
+    if (l.worst && !l.ko && (!roomy || (l.second && !two))) tag(g, roomy ? `+${l.more}` : '!', -r * 0.8, -r * 0.74, Math.max(7.5 * d, p * 0.32), d, true);
+    if (l.carry) goods(g, l.carry, -r * 0.8, r * 0.1, Math.max(12 * d, p * 0.46), d);
     if (l.z && roomy) tag(g, `${l.z}"`, r * 0.96, r * 0.24, 8.5 * d, d, false);
     return;
   }
-  // Tag at the top left, state at the top right, HP and the worst condition below, height on the right.
-  const big = p >= 46 * d, word = l.ko ? (p > 90 * d ? 'Knocked Out' : 'KO') : (big ? l.worst : BRIEF[l.worst] ?? l.worst) || (l.prone ? 'Prone' : ''), h = Math.max(2.6 * d, p * 0.08), low = r * 0.92, more = l.more && word && !l.ko ? (p >= 56 * d * l.size ** 0.5 ? ` +${l.more} more` : ` +${l.more}`) : '', top = -p / 2 + 5.4 * d;
-  const mark = l.form === 'monster' ? l.label : p >= 56 * d * l.size ? l.name : l.label;
-  if (pictured) { const long = mark.length > 3; tag(g, mark, long ? 0 : -r * 0.8, long ? -p / 2 + d : big ? -r * 0.8 : top, long ? 12 * d : big ? text : 10 * d, d, true); }
+  // Tag at the top left, state at the top right, HP and the conditions below, height on the right.
+  const big = p >= 46 * d, say = (w: string): string => (big && p >= 52 * d ? w : BRIEF[w] ?? w), roomy = p >= 72 * d;
+  const rows = l.ko ? [p > 90 * d ? 'Knocked Out' : 'KO'] : l.worst ? [say(l.worst), ...(l.more === 1 && l.second ? [say(l.second)] : l.more > 1 ? (roomy ? [say(l.second), ...(l.more > 2 ? [`+${l.more - 1} more`] : [])] : [`+${l.more} more`]) : [])] : l.prone ? ['Prone'] : [];
+  const top = -p / 2 + 5.4 * d, full = l.form !== 'monster' && p >= 56 * d * l.size, mark = l.form === 'monster' ? l.label : full ? l.name : l.short || l.label, wide = mark.length > 3;
+  if (pictured) {
+    if (wide && !full) { const size = 9.4 * d; g.font = `700 ${size.toFixed(1)}px ${LABEL}`; tag(g, mark, -p / 2 + (g.measureText(mark).width + size * 0.5) / 2 - d, top, size, d, true); }
+    else tag(g, mark, wide ? 0 : -r * 0.8, wide ? -p / 2 + d : big ? -r * 0.8 : top, wide ? 12 * d : big ? text : 10 * d, d, true);
+  }
   if (l.resting) { const room = p >= 88 * d || (l.size > 1 && big); tag(g, room ? 'Resting' : 'z', room ? r * 0.6 : r * 0.8, big ? -r * 0.8 : top, big ? text : 9 * d, d, false); }
-  else if (l.acted && !l.ko) tick(g, r * 0.76, -r * 0.74, Math.max(4.8 * d, r * 0.21), d);
-  if (l.z) tag(g, `${l.z}"`, r * 0.88, r * 0.2, text, d, false);
-  if (l.carry) gem(g, -r * 0.88, r * 0.3, Math.max(7 * d, r * 0.32), d);
-  if (!pictured && l.size > 1 && l.kind) { const w = l.kind.split(' '), cut = Math.ceil(w.length / 2), rows = w.length > 1 && l.kind.length > 10 ? [w.slice(0, cut).join(' '), w.slice(cut).join(' ')] : [l.kind]; rows.forEach((t, i) => tag(g, t, 0, -p / 2 + 4 * d + i * 10.5 * d, 9 * d, d, false)); }
-  if (!l.ko && (l.hp < 1 || l.thp > 0)) bar(g, 0, low, p * 0.66, h, l, d);
-  if (word) { const bare = l.ko || (l.hp >= 1 && !l.thp), by = h * 0.5 + text * 0.7; ribbon(g, word + more, 0, l.tight ? (bare ? p * 0.42 - text * 0.5 : low - by) : low + (bare ? 0 : by), text, d, p * (l.tight ? 1.1 : 1.5)); }
+  else if (l.acted && !l.ko) tick(g, r * 0.76, wide && !full ? -r * 0.16 : -r * 0.74, Math.max(4.8 * d, r * 0.21), d);
+  if (l.z) tag(g, `${l.z}"`, r * 0.88, r * (l.acted && wide && !full ? 0.42 : 0.2), text, d, false);
+  if (!pictured && l.size > 1 && l.kind) { const w = l.kind.split(' '), cut = Math.ceil(w.length / 2), lines = w.length > 1 && l.kind.length > 10 ? [w.slice(0, cut).join(' '), w.slice(cut).join(' ')] : [l.kind]; lines.forEach((t, i) => tag(g, t, 0, -p / 2 + 5 * d + i * 11.5 * d, 10 * d, d, true)); }
+  foot(rows, text, r * 0.92, rows.length > 1 ? 13 * d : 6 * d, p * 0.66, Math.max(2.6 * d, p * 0.08));
+  if (l.carry) goods(g, l.carry, -r * 0.84, r * 0.12, Math.max(15 * d, Math.min(p * 0.42, 26 * d)), d);
+}
+/** What a piece carries: the thing itself, as it lies on the ground, small and in a ring. */
+function goods(g: G2, what: Shape, x: number, y: number, p: number, d: number): void {
+  g.save(); g.translate(x, y); ring(g, p * 0.56 + 1.4 * d); g.fillStyle = PAPER; g.fill(); ring(g, p * 0.56); g.lineWidth = Math.max(1.2 * d, p * 0.06); g.strokeStyle = INK; g.stroke(); g.scale(0.94, 0.94); drawObject(g, what, p, d * 0.8); g.restore();
 }
 
 /** Marks the combatant that acts: strokes of an engraver's glory. */
@@ -207,11 +230,12 @@ export function tag(g: G2, t: string, x: number, y: number, size: number, d: num
   if (!black) { g.fillStyle = PAPER; g.fillRect(x - w / 2 + e, y - h / 2 + e, w - 2 * e, h - 2 * e); }
   g.fillStyle = black ? PAPER : INK; g.fillText(t, x, y + size * 0.06);
 }
-/** A black band with a word in it: the worst thing that ails the piece. */
+/** A black band with a word in it. It is no wider than `max`: first its tails give way, and then the letters. */
 function ribbon(g: G2, t: string, x: number, y: number, size: number, d: number, max: number): void {
-  g.font = `700 ${size.toFixed(1)}px ${LABEL}`; let w = g.measureText(t).width; if (w > max) { size = Math.max(size * (max / w), 7.5 * d); g.font = `700 ${size.toFixed(1)}px ${LABEL}`; w = g.measureText(t).width; }
-  const h = size * 1.16, q = h * 0.32, a = x - w / 2 - size * 0.3, b = x + w / 2 + size * 0.3, e = 1.5 * d;
-  trace(g, [[a - q - e * 1.6, y - h / 2 - e], [b + q + e * 1.6, y - h / 2 - e], [b + e, y], [b + q + e * 1.6, y + h / 2 + e], [a - q - e * 1.6, y + h / 2 + e], [a - e, y]]); g.fillStyle = PAPER; g.fill();
+  const set = (n: number): number => { size = n; g.font = `700 ${n.toFixed(1)}px ${LABEL}`; return g.measureText(t).width; };
+  let w = set(size); const room = max - 3 * d; if (w > room) w = set(Math.max(size * (room / w), 8 * d));
+  const h = size * 1.16, pad = Math.max(1.5 * d, Math.min(size * 0.3, (max - w) / 2)), q = Math.max(0, Math.min(h * 0.32, (max - w) / 2 - pad)), a = x - w / 2 - pad, b = x + w / 2 + pad, e = 1.2 * d;
+  trace(g, [[a - q - e, y - h / 2 - e], [b + q + e, y - h / 2 - e], [b + e, y], [b + q + e, y + h / 2 + e], [a - q - e, y + h / 2 + e], [a - e, y]]); g.fillStyle = PAPER; g.fill();
   trace(g, [[a - q, y - h / 2], [b + q, y - h / 2], [b, y], [b + q, y + h / 2], [a - q, y + h / 2], [a, y]]); g.fillStyle = INK; g.fill(); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = PAPER; g.fillText(t, x, y + size * 0.06);
 }
 function sign(g: G2, t: string, x: number, y: number, size: number, d: number): void { g.font = `700 ${size.toFixed(1)}px ${LABEL}`; g.textAlign = 'center'; g.textBaseline = 'middle'; haloText(g, t, x, y, 1.7 * d); }

@@ -27,6 +27,8 @@ const { opts, setup } = battleOf(c);                // while c.ask.k is 'battle'
 | `journeys.ts` `perks.ts` | Tables that others fill: `JOURNEYS`, `PERKS` |
 | `rules.ts` | The few battle rules that every campaign brings along |
 | `save.ts` | `migrate`, and `viewOf` for what a rival may see |
+| `rival.ts` | `decide(c, { seed })`: the answer of a party that nobody plays, and why (section 8) |
+| `rumours.ts` | `rumours(c, me)`: what the Grand Hall says about the other party (section 8) |
 | `bench.ts` | `Camp`: a campaign in a few words, for tests and simulations |
 
 ## 2. The state
@@ -179,3 +181,19 @@ it('jny.greenmark.2 (15310): ...', () => {
 - A rule in the battle itself belongs on a board of `tests/kit.ts`.
 
 Test each clause, the case where nobody and nothing qualifies, and a Treasury with too little in it.
+
+## 8. A party that nobody plays
+
+```ts
+const { answer, why } = decide(c, { seed });        // for whoever is asked: c.ask.side, and never for a battle
+({ state: c, events } = advance(c, answer));        // `why` is one plain sentence for the player
+rumours(c, 0);                                      // [{ text, k, hero?, ent? }]: what party 0 hears about party 1
+```
+
+- `decide` reads `viewOf(c, side)`, the printed book, and nothing else. It keeps no memory: every step works out the plan again (`jobs` for the Town Phase), so an opened save goes on as it would have. Its chance comes from `seed`, and never from the dice of the campaign.
+- The style is `parties[side].style`. `LEAN` holds what a style wants: Components in their order, Hirelings, consumables, and the actions that it likes. A party without a style plays plainly.
+- `jobs` gives every Town action a number and a reason, and `town` takes the best one that can be paid. **A new Town action needs a line there, and each new question (`at`) needs a `case` in `answer`.** Without one, the party takes the safe answer (`fallback`).
+- An answer that is not legal is replaced by the safe one, and stands in `MISSED`. There should be none: `tools/campaign.ts` reports them.
+- `rumours` reads only ledger lines with `pub: 1`, so whoever writes a line decides whether it is news. Party 0 hears of the last Town Phase of party 1 one adventure later, because party 1 comes second.
+
+**Whole campaigns without a player:** `node tools/campaign.ts --quick --mode solo --from 1 --to 40`. It checks the books, the rosters, and every limit after each answer (`faults`), and plays every campaign again from its answers. With `--quick`, a stand-in decides every battle at once: it tests the campaign, and says nothing about its balance. Without it, the scripted players fight, and the stand-in decides only where a scenario is not written: the report counts those. `--minutes N` stops in time, and the same command goes on. `--report` only counts. The results are in `.cache/campaign/`.

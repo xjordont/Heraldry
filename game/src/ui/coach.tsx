@@ -39,6 +39,8 @@ export function useCoach(t: Table): void {
     t.before = (evs) => {
       const x = told.peek(), b = battle();
       if (!b || b.plan.from !== 'learn' || x.id !== b.id || x.off) return undefined;
+      const done = LESSONS.filter((y) => !x.done.includes(y.id) && y.past?.(evs, t.s.view.peek())).map((y) => y.id);
+      if (done.length) note({ done: [...x.done, ...done] });
       const l = LESSONS.find((y) => !x.done.includes(y.id) && y.before?.(evs));
       return l && new Promise<void>((ok) => { held.value = { l, go: () => { held.value = null; ok(); } }; });
     };

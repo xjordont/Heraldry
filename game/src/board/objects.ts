@@ -9,11 +9,11 @@ import { gem } from './pieces.ts';
 const TAU = Math.PI * 2;
 const poly = (g: G2, p: Pt[]): void => { g.beginPath(); p.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); };
 
-type Shape = 'chest' | 'objective' | 'light' | 'marker' | 'bag' | 'stone';
+export type Shape = 'chest' | 'objective' | 'light' | 'marker' | 'bag' | 'stone';
 /** Which drawing an object gets, from its kind and name. */
 export function shapeOf(o: Pick<Obj, 'kind' | 'key' | 'name'>): Shape {
   const t = `${o.kind} ${o.key} ${o.name}`.toLowerCase();
-  if (/chest|coffer|casket/.test(t)) return 'chest';
+  if (/chest|coffer|casket|strongbox/.test(t)) return 'chest';
   if (/light|torch|lantern|brazier|fire|candle|lamp/.test(t)) return 'light';
   if (/satchel|bag|pack|loot|item|supply|supplies|crate/.test(t)) return 'bag';
   if (/marker|token|trap|clue|track/.test(t)) return 'marker';

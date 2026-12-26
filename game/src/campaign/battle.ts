@@ -94,7 +94,9 @@ function clean(it: Gear, out: boolean): Gear | null {
   // 15171: recovered gear is secured only if whoever recovered it extracts.
   // The personal issue of a dead recruit is gone in any case (15237).
   if (x.q <= 0 || (from && (!out || x.issue))) return null;
-  return { ...x, ...(was ? { qual: was.qual, plus: was.plus } : {}) } as Gear;
+  if (was) { delete x.qual; delete x.plus; }
+  // Plain JSON: a key without a value would be gone after the next save.
+  return { ...x, ...(was?.qual ? { qual: was.qual } : {}), ...(was?.plus !== undefined ? { plus: was.plus } : {}) } as Gear;
 }
 /** Is a reward of this kind the party's to keep (14848 to 14853)? As `settle` in src/scenarios/judge.ts. */
 export function keeps(c: Pick<Campaign, 'mode'>, r: { grade: string; winner: number }, side: Side, kind = 'other'): boolean {

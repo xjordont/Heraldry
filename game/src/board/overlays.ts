@@ -129,7 +129,14 @@ const MAKE: Makers = {
       over(p) { const { g } = p, u = p.d / p.S; for (const id of d.units ?? []) { const a = p.spot(id); if (!a) continue; for (const [ink, more] of [[PAPER, 3], [INK, 0]] as const) { g.beginPath(); g.arc(a.x, a.y, a.r * 0.8, 0, 7); g.moveTo(a.x - a.r * 0.56, a.y + a.r * 0.56); g.lineTo(a.x + a.r * 0.56, a.y - a.r * 0.56); g.strokeStyle = ink; g.lineWidth = (2.6 + more) * u; g.stroke(); } } } };
   },
   deploy(d, w, h) {
-    const of = (c?: Sq[]): { f: Path2D; r: Path2D; r2: Path2D } | null => (c?.length ? { f: cellPath(c, w), r: rim(c, w, h, 0.1, 0), r2: rim(c, w, h, 0.26, 0) } : null), a = of(d.yours), b = of(d.rival), c = of(d.both), name = (p: Pad, cells: Sq[], t: string): void => { const [x, y] = topOf(cells, w), low = Math.max(...cells); if (p.S / p.d >= 9) slip(p, t, x, y > h - 1 - ((low / w) | 0) ? y - 0.02 : ((low / w) | 0) + 1.02); };
+    const of = (c?: Sq[]): { f: Path2D; r: Path2D; r2: Path2D } | null => (c?.length ? { f: cellPath(c, w), r: rim(c, w, h, 0.1, 0), r2: rim(c, w, h, 0.26, 0) } : null), a = of(d.yours), b = of(d.rival), c = of(d.both), name = (p: Pad, cells: Sq[], t: string): void => {
+      // On the open side of the zone, outside it, and where nobody stands: whoever is placed there stays in sight.
+      const u = p.d / p.S; if (p.S / p.d < 9) return;
+      const [x, y] = topOf(cells, w), low = ((Math.max(...cells) / w) | 0) + 1, xs = cells.map((s) => s % w), hw = (t.length * 3.3 + 6) * u, hh = (text(p) / p.S) * 0.6 + 2 * u, up = y > h - low, Y = up ? y - hh : low + hh, a = Math.min(...xs) + hw, b = Math.max(...xs) + 1 - hw;
+      const over = (X: number): number => p.all().filter((o) => Math.abs(o.x - X) < o.r + hw && Math.abs(o.y - Y) < o.r + hh).length;
+      let best = x, least = over(x); for (let k = 1; least && k <= w * 2; k++) for (const X of [x - k / 2, x + k / 2]) if (X >= a && X <= b) { const n = over(X); if (n < least) { least = n; best = X; } }
+      slip(p, t, best, Y);
+    };
     return { under(p) {
       const W = Math.max(3, (p.S / p.d) * 0.15);
       if (a) { fill(p, a.f, 'deploy'); line(p, a.r, W, { halo: 0 }); }

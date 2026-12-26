@@ -3,7 +3,7 @@ import { take, type G } from '../engine/core.ts';
 import { attackNo } from '../engine/attack.ts';
 import type { ECtx } from '../engine/expr.ts';
 import type { Ctx } from '../engine/flow.ts';
-import { bandsFlat, distHalf, nearestPlaces } from '../engine/geom.ts';
+import { bandsFlat, distHalf, inMelee, nearestPlaces } from '../engine/geom.ts';
 import { teleSquares } from '../engine/move.ts';
 import { placeAt } from '../engine/place.ts';
 import { group } from '../engine/setup.ts';
@@ -27,7 +27,11 @@ const feature = (s: State, id: string): Sq[] => s.map.features.find((f) => f.id 
 const inside = (s: State, q: Sq): boolean => !!s.map.zones.mau?.includes(q);
 const unitInside = (s: State, u: Unit): boolean => cellsOfUnit(s, u).some((q) => inside(s, q));
 const hasHeirloom = (s: State, u: Unit): boolean => u.carry.some((i) => s.objs[i]?.kind === 'heirloom');
-const beside = (s: State, a: Sq, asz: Unit['sz'], cells: readonly Sq[]): boolean => cells.some((c) => bandsFlat(s.map.w, a, asz, c, 1) <= 1);
+
+/** Adjacent to a marker (469, 961): at most 1" of height between them too. */
+const besideMark = (s: State, u: Unit, q: Sq): boolean => { const g = G2(s); return inMelee(g, u.sq, u.sz, u.z, q, 1, g.elev[q], 1); };
+/** 13599, 13659: "total Coin Value from" the objectives, Chests, and Monster CV, so not the Coins of a Secondary Objective (compare 12231). */
+const counted = (j: J, side: Side): number => j.worth(side, 'objective', 'loot', 'cv');
 
 /** Which Guardian is this, 1 to 3, or 0. */
 const number = (u: Unit): number => (u.key === GUARD ? Number(String(u.x?.key ?? '').slice(2)) : 0);
@@ -39,12 +43,12 @@ const coresOf = (j: J, side: Side): number => CORES.filter((i) => j.took(`core${
 const heirsOf = (j: J, side: Side): number => HEIRS.filter((k) => j.took(k) === side).length;
 const heirsLost = (j: J): number => HEIRS.filter((k) => { const o = j.obj(k); return o?.gone && !o.x?.out; }).length;
 
-/** The defeated Guardians whose Core lies within 3" of this Workbench. */
+/** The defeated Guardians whose Core lies within 3" of this Workbench, and has never been picked up. */
 function repairable(s: State, bench: Obj): Unit[] {
   const w = s.map.w;
   return guardians(s).filter((u) => {
     const o = s.objs.find((x) => x.key === `core${number(u)}`);
-    return u.at === 'dead' && !!o && !o.gone && o.held < 0 && (bench.cells ?? [bench.sq]).some((c) => distHalf(w, c, 1, o.sq, 1) <= 6);
+    return u.at === 'dead' && !!o && !o.gone && o.held < 0 && !o.x?.taken && (bench.cells ?? [bench.sq]).some((c) => distHalf(w, c, 1, o.sq, 1) <= 6);
   });
 }
 
@@ -79,12 +83,13 @@ export default {
       lost: (j) => (heirsLost(j) > j.n('heirlooms') - halfUp(j.n('heirlooms')) ? 'Too few Ancient Heirlooms can still be extracted.' : null),
       // 13599: after Round 8 and every Hero defeated are the layer's own.
       ends: (j) => (j.anyFled() ? 'All surviving Heroes of a party have escaped.' : null),
+      total: counted,
       // 13601.
       tie: (j, side) => heirsOf(j, side),
       progress: (j) => [
         ...(j.pve ? [{ label: 'Heirlooms extracted', n: heirsOf(j, 0), of: halfUp(j.n('heirlooms')) }, { label: 'Heroes extracted', n: j.out(0).length, of: j.need }] : []),
         { label: 'Sarcophagi opened', n: j.objs('sarcophagus').filter((o) => o.x?.open).length, of: 5 },
-        ...j.sides().map((side) => ({ label: 'Coin Value', n: j.worth(side), side })),
+        ...j.sides().map((side) => ({ label: 'Coin Value', n: j.pve ? j.worth(side) : counted(j, side), side })),
       ],
     },
     goals: (j, side): Goal[] => [
@@ -116,7 +121,9 @@ export default {
       units: CORES.map((i) => ({ m: GUARD, at: `gd${i}`, key: `gd${i}`, name: `Clockwork Guardian ${i}`, primary: true, place: {
         test: (s: State, q: Sq) => {
           const b = feature(s, `wb${i}`), w = s.map.w, h = s.map.h;
-          if (b.length) return !b.includes(q) && beside(s, q, 1, b);
+          // Adjacent asks for at most 1" of height between them too (469).
+          const g = G2(s);
+          if (b.length) return !b.includes(q) && b.some((c) => inMelee(g, q, 1, g.elev[q], c, 1, g.elev[c], 1));
           return [-1, 0].some((dy) => [-1, 0].some((dx) => distHalf(w, q, 1, ((h >> 1) + dy) * w + (w >> 1) + dx, 1) <= 6));
         },
       } })),
@@ -131,12 +138,13 @@ export default {
       lost: (j) => (coresGone(j) > 3 - halfUp(3) ? 'Too few Clockwork Cores can still be extracted.' : null),
       // 13659.
       ends: (j) => (allDown(j) && !coresOn(j) ? 'Every Clockwork Guardian is defeated and no Intact Clockwork Core remains.' : null),
+      total: counted,
       // 13661.
       tie: (j, side) => coresOf(j, side),
       progress: (j) => [
         { label: 'Clockwork Guardians defeated', n: guardians(j.s).filter((u) => u.at === 'dead').length, of: 3 },
         ...(j.pve ? [{ label: 'Clockwork Cores extracted', n: coresOf(j, 0), of: halfUp(3) }, { label: 'Heroes extracted', n: j.out(0).length, of: j.need }] : []),
-        ...j.sides().map((side) => ({ label: 'Coin Value', n: j.worth(side), side })),
+        ...j.sides().map((side) => ({ label: 'Coin Value', n: j.pve ? j.worth(side) : counted(j, side), side })),
       ],
     },
     goals: (j, side): Goal[] => [
@@ -166,14 +174,12 @@ export default {
     /** 13577: up to 4" to the legal space in LOS nearest to the Primary Target. */
     pc3Teleport(g: G, f: Frame) {
       const s = g.s, u = s.units[(f.v.c as Ctx).self], p = s.units[u.mon?.primary ?? -1];
-      if (!p || !on(p)) return g.pop();
+      if (f.step || !p || !on(p)) return g.pop();
       const d = (q: Sq): number => distHalf(s.map.w, q, u.sz, p.sq, p.sz);
       const l = teleSquares(s, u, { d: 8, by: u, los: true }), best = Math.min(d(u.sq), ...l.map(d)), c = l.filter((q) => d(q) === best);
       if (d(u.sq) === best || !c.length) return g.pop();
       const q = c.length === 1 ? c[0] : c[g.rd(c.length, 'Teleport', c.map(String))];
       f.step = 1;
-      if (f.v.gone) return g.pop();
-      f.v.gone = 1;
       return g.push('place', { u: u.id, sq: q, by: u.id, k: 'teleport' });
     },
     /** 13595: every Heirloom that is carried out past the outer wall chills each Hero who is inside then (R-242). */
@@ -227,7 +233,7 @@ export default {
     pc4Zap(g: G) {
       const s = g.s, l = ['sc1', 'sc2', 'sc3', 'sc4'].filter((k) => s.map.marks[k]?.length);
       const q = s.map.marks[l[g.rd(l.length, 'Sparking Conduits', l.map((_, i) => `Conduit ${i + 1}`))]][0];
-      return g.pop({ names: { zapped: s.units.filter((u) => on(u) && !u.still && u.kind !== 'thing' && beside(s, u.sq, u.sz, [q])).map((u) => u.id) } });
+      return g.pop({ names: { zapped: s.units.filter((u) => on(u) && !u.still && u.kind !== 'thing' && besideMark(s, u, q)).map((u) => u.id) } });
     },
     /** 13655: "Once per adventure". The attempt is the use. */
     pc4Tried(g: G) { g.s.scen.repairTried = 1; touch(g.s); return g.pop(); },
@@ -238,14 +244,17 @@ export default {
       if (!l.length) return g.pop();
       if (f.step === 0 && l.length > 1) { f.step = 1; return g.ask(me.side, 'pick', me.id, 'Repair which Guardian?', l.map((u) => ({ id: String(u.id), label: u.name })), { ent: `${C4}.repair-bench` }); }
       const u = f.step === 1 ? s.units[Number((take(f) as string[])[0])] : l[0];
-      const q = nearestPlaces(G2(s), occ(s), u.sz, { sq: me.sq, sz: me.sz })[0];
+      // "adjacent to the Hero": not on a ledge out of reach (469), unless there is no such space (11037).
+      const gd = G2(s), at = { sq: me.sq, sz: me.sz }, near = (c: Sq): boolean => inMelee(gd, c, u.sz, gd.elev[c], me.sq, me.sz, me.z, 1);
+      const q = nearestPlaces(gd, occ(s), u.sz, at, { ok: near })[0] ?? nearestPlaces(gd, occ(s), u.sz, at)[0];
       if (q === undefined) return g.pop();
       removeObj(g, s.objs.find((o) => o.key === `core${number(u)}`)!);
       for (const x of s.groups) x.units = x.units.filter((i) => i !== u.id);
       const gr = group(s, u.name, q, true);
       gr.units.push(u.id);
       gr.hostileToAll = true;
-      const hp = g.roll(6, 'Repair Bench');
+      // Never more than their Max HP (1572), which is 5 for one Hero at APL 1. The engine caps it too, but the log has to agree.
+      const hp = Math.min(g.roll(6, 'Repair Bench'), u.hpMax);
       u.at = 'in'; u.hp = hp; u.sq = q; u.z = G2(s).elev[q]; u.cond = [];
       delete u.x?.died;
       Object.assign(u, { x: { ...u.x, led: gr.n }, kind: 'npc', side: me.side, group: 0, apMax: 0, ap: 0, apHeld: 0 });
@@ -286,7 +295,8 @@ export default {
         id: 'open', name: 'Open the Sarcophagus', cost: { ap: 2 }, interact: true, harmful: false, if: "self.hero && self.contests && !o('open')",
         do: [{ op: 'check', who: 'self', ab: 'STR', pass: [
           { op: 'custom', fn: 'pc3Face' },
-          { op: 'arrive', key: 'spirits', name: 'Restless Spirits', units: [{ m: SPIRIT }], at: 'self', within: 1, awake: true, hostile: 'all', cv: true },
+          // Beside the Hero, also diagonally, or else the nearest legal space within 2" (11037).
+          { op: 'arrive', key: 'spirits', name: 'Restless Spirits', units: [{ m: SPIRIT }], at: 'self', within: 2, awake: true, hostile: 'all', cv: true },
           { op: 'custom', fn: 'pc3Crypt' },
           { op: 'arrive', key: 'magistrate', name: 'Pale Court Magistrate', units: [{ m: MAG }], at: '$crypt', awake: true, cv: true, total: 1 },
         ] }],
@@ -313,7 +323,7 @@ export default {
     [`${FX}.chilled`]: { name: 'Chilled by Desecration', mods: [{ q: 'spi', v: "0 - self.x('chill')" }] },
     // 13566.
     [`${MAG}.target-priority`]: { mods: [{ q: 'priority', v: 1, if: "tgt.hero && (tgt.busy('sarcophagus') || fn('pc3Heir', tgt))" }] },
-    // 13568: only the nearest, and only if these chains do not hold them already.
+    // 13568: only the nearest (whom they see: `nearest` leaves the others out), and only if these chains do not hold them already.
     [`${MAG}.spectral-chains`]: { acts: [{ id: 'step', cost: {}, target: [{ t: 'unit', who: 'enemy', range: 10, if: `nearest(self, tgt) && !has(tgt, '${FX}.chains')` }], do: [
       { op: 'cond', to: 'tgt', c: 'immobilized', until: 'adventure' },
       { op: 'grant', to: 'tgt', rule: `${FX}.chains`, until: 'adventure' },
@@ -341,7 +351,6 @@ export default {
         { op: 'table', die: 4, rows: [[1, 1, [{ op: 'item', to: 'self', e: 'gear.tinkers-tools' }]], [2, 4, []]] },
       ] }],
     },
-    [`${MAG}.undead`]: {},
     [`${C4}.sparking-conduits`]: {
       name: 'Sparking Conduits',
       on: [{ at: 'roundEnd', do: [{ op: 'custom', fn: 'pc4Zap' }, { op: 'damage', to: '$zapped', roll: '1d4', type: 'lightning', sep: false }] }],
@@ -360,7 +369,10 @@ export default {
       { at: 'roundEnd', if: "scen('repairTried')", do: [{ op: 'custom', fn: 'pc4Clock', a: { at: 'end' } }] },
     ] },
     // 13643.
-    [`${FX}.cores`]: { name: 'Core Drop', on: [{ at: 'zeroAfter', who: 'any', if: "fn('pc4No', self) > 0", do: [{ op: 'custom', fn: 'pc4Core' }] }] },
+    [`${FX}.cores`]: { name: 'Core Drop', on: [{ at: 'zeroAfter', who: 'any', if: "fn('pc4No', self) > 0", do: [{ op: 'custom', fn: 'pc4Core' }] },
+      // 13655: "A Guardian whose Core has been picked up cannot be repaired", also when it lies on the ground again.
+      { at: 'pickedUp', who: 'any', if: "e('kind') == 'core'", do: [{ op: 'object', how: 'set', of: 'obj', x: { taken: 1 } }] },
+    ] },
     [`${GUARD}.metal-claw`]: { on: [{ at: 'attackHit', if: `atk.ent == '${GUARD}.metal-claw' && e('crit') == 1`, do: [{ op: 'cond', to: 'tgt', c: 'immobilized' }] }] },
     // Each Guardian's own rule, which strikes with the blades: an attack's own rule does not hear its declaration.
     [`${GUARD}.assigned-weapon`]: { name: 'Assigned Weapon', on: [{ at: 'attackDeclared', if: `atk.ent == '${GUARD}.whirring-blades'`, do: [{ op: 'custom', fn: 'pc4Blades' }] }] },
@@ -380,6 +392,7 @@ export default {
   },
   numbers: {
     [`${M}.desecrations-chill`]: 'No number beyond the text.',
+    [`${M}.opening-sarcophagi`]: '11037: the nearest legal space within 2".',
     [`${FX}.repair-clock`]: '13655: rounds of the repair.',
   },
 } satisfies ScenarioFile;

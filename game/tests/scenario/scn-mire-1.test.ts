@@ -11,11 +11,13 @@ const M1 = 'scn.mire-1', M2 = 'scn.mire-2';
 beforeAll(async () => { await load('scn-mire-1'); });
 
 describe('scn.mire-1', () => {
-  it(`${M1} (14245): laid out with the Reliquary, three Chests, and the Leech Swarms`, () => {
+  it('scn.mire-1 (14245): laid out with the Reliquary, three Chests, and the Leech Swarms', () => {
     for (const mode of ['pve', 'pvpve'] as const) for (let seed = 1; seed <= 6; seed++) {
       const t = scene(M1, { size: 4, mode, seed });
       expect(t.obj('reliquary').cv).toBe(8 * (2 + 4 * t.s.apl));
       expect(t.j.objs('chest').map((o) => [o.x?.n, o.x?.mode])).toEqual(Array(3).fill([1, 'dis']));
+      const outer = t.s.map.features.filter((f) => /^(bi|rd)/.test(f.id)).flatMap((f) => f.cells);
+      for (const o of t.j.objs('chest')) expect(outer).toContain(o.sq);
       expect(t.u('leech1')).toMatchObject({ hp: 10, av: 0 });
       expect(t.s.groups[t.u('leech1').group - 1].awake).toBe(true);
       const two = t.s.units.find((u) => u.x?.key === 'leech2');
@@ -33,7 +35,7 @@ describe('scn.mire-1', () => {
       if (two) expect(san).not.toContain(two.sq);
     }
   });
-  it(`${M1}.claiming-the-reliquary (14308): 2 AP and a SPI Check, a failure costs 1d6 psychic, and the Shade arrives on the first try only`, () => {
+  it('scn.mire-1.claiming-the-reliquary (14308): 2 AP and a SPI Check, a failure costs 1d6 psychic, and the Shade arrives on the first try only', () => {
     const t = scene(M1, { size: 2 }).clear(true);
     t.put('A1', 'reliquary').start('A1');
     const ap = t.u('A1').ap, hp = t.u('A1').hp;
@@ -47,14 +49,14 @@ describe('scn.mire-1', () => {
     t.dice([20, 20]).act(t.way('reliquary'));
     expect([t.obj('reliquary').held, shades().length]).toEqual([t.id('A2'), 1]);
   });
-  it(`${M1} (14267): the bearer has Disadvantage on a SPI Check against Frightened, and not on another`, () => {
+  it('scn.mire-1 (14267): the bearer has Disadvantage on a SPI Check against Frightened, and not on another', () => {
     const t = scene(M1, { size: 2 }).clear(true);
     t.put('A1', 'reliquary').start('A1').dice([20, 20]).act(t.way('reliquary'));
     t.free().end();
     const check = (against: string) => { t.ev.length = 0; t.free().ops('A2', [{ op: 'check', who: '$x', ab: 'SPI', against, fail: [] }], { x: t.id('A1') }); return t.evs('check').at(-1) as any; };
     expect([check('frightened').d.length, check('bleeding').d.length]).toEqual([2, 1]);
   });
-  it(`${M1}.murky-water (14306): 2" across the water of the Sanctum cannot be seen, and 1" can`, async () => {
+  it('scn.mire-1.murky-water (14306): 2" across the water of the Sanctum cannot be seen, and 1" can', async () => {
     const { view } = await import('../../src/engine/space.ts');
     const t = scene(M1).clear(true), a = t.cells('san').find((q) => t.cells('san').includes(q + 1) && t.cells('san').includes(q + 2))!;
     t.put('A1', a).put('A2', a + 1);
@@ -62,7 +64,7 @@ describe('scn.mire-1', () => {
     t.put('A2', a + 2);
     expect(view(t.s, t.u('A1'), t.u('A2')).ok).toBe(false);
   });
-  it(`${M1} (14300): Group 2 wakes when a Hero enters its water, and not before`, () => {
+  it('scn.mire-1 (14300): Group 2 wakes when a Hero enters its water, and not before', () => {
     const t = scene(M1, { size: 2 });
     const g = t.s.groups.find((x) => x.x?.patrol)!;
     expect(g.awake).toBe(false);
@@ -72,7 +74,7 @@ describe('scn.mire-1', () => {
     t.put('A1', water[0]).run((gg) => gg.fire('moveStep', { u: t.id('A1') }));
     expect(t.s.groups[g.n - 1].awake).toBe(true);
   });
-  it(`${M1} (14312): the party that escapes with the Reliquary wins, and a lone solo party with it wins by half out`, () => {
+  it('scn.mire-1 (14312): the party that escapes with the Reliquary wins, and a lone solo party with it wins by half out', () => {
     for (const mode of ['pve', 'pvpve'] as const) {
       const t = scene(M1, { size: 2, mode }).clear(true);
       t.put('A1', 'reliquary').start('A1').dice([20, 20]).act(t.way('reliquary'));
@@ -81,18 +83,18 @@ describe('scn.mire-1', () => {
       if (mode === 'pve') expect(t.end_?.coins[0]).toBeGreaterThanOrEqual(8 * (2 + 4 * t.s.apl) * 0.75);
     }
   });
-  it(`${M1} (14310): in competitive play only the bearer leaves; in solo, anyone`, () => {
+  it('scn.mire-1 (14310): in competitive play only the bearer leaves; in solo, anyone', () => {
     expect(() => scene(M1, { mode: 'pvpve' }).clear(true).leave('A2')).toThrow(/no way out/);
     expect(scene(M1).clear(true).leave('A2').u('A2').at).toBe('escaped');
   });
-  it(`${M1} (14312): after Round 8 Coin Value decides, and a tie goes to Monster CV; solo is lost`, () => {
+  it('scn.mire-1 (14312): after Round 8 Coin Value decides, and a tie goes to Monster CV; solo is lost', () => {
     const t = scene(M1, { mode: 'pvpve' }).clear(true).ops('B1', [{ op: 'coins', n: 5, kind: 'loot' }]).until(9);
     expect(t.end_).toMatchObject({ winner: 1 });
     expect(scene(M1, { mode: 'pvpve' }).clear(true).set((s) => { s.parties[0]!.coins!.push({ n: 5, why: 'Monsters', kind: 'cv' } as never); }).ops('B1', [{ op: 'coins', n: 5, kind: 'loot' }]).until(9).end_).toMatchObject({ winner: 0 });
     expect(scene(M1, { mode: 'pvpve' }).clear(true).until(9).end_).toMatchObject({ winner: -1, grade: 'draw' });
     expect(scene(M1).clear(true).until(9).end_).toMatchObject({ winner: -1, grade: 'catastrophe' });
   });
-  it(`${M1} (14302): the parties stand within 6" of opposite edges, and the Reliquary is in the Sanctum`, () => {
+  it('scn.mire-1 (14302): the parties stand within 6" of opposite edges, and the Reliquary is in the Sanctum', () => {
     for (let seed = 1; seed <= 6; seed++) {
       const t = scene(M1, { mode: 'pvpve', size: 4, seed }), w = t.s.map.w, h = t.s.map.h;
       const far = (side: string) => [1, 2, 3, 4].map((i) => { const q = t.u(`${side}${i}`).sq; return { x: q % w, y: Math.floor(q / w) }; });
@@ -102,7 +104,7 @@ describe('scn.mire-1', () => {
       expect(t.cells('san')).toContain(t.obj('reliquary').sq);
     }
   });
-  it(`${M1} (14312): the goals go from the Reliquary to whoever carries it`, () => {
+  it('scn.mire-1 (14312): the goals go from the Reliquary to whoever carries it', () => {
     const t = scene(M1, { mode: 'pvpve', size: 1 }).clear(true), goals = (side: 0 | 1) => t.j.def.goals!(t.j, side).filter((g) => g.worth === 8 * t.j.coin);
     expect(goals(0)).toMatchObject([{ k: 'use', obj: t.obj('reliquary').id }]);
     t.put('A1', 'reliquary').start('A1').dice([20, 20]).act(t.way('reliquary'));
@@ -151,7 +153,7 @@ describe("scn.mire-1: the Monsters", () => {
   });
   it('mon.salttides-shade.undead (14287): cannot be Poisoned, Bleeding, or Frightened', () => {
     const t = table({ rows: ['S.A'], who: { S: { m: 'mon.salttides-shade', hp: 30 }, A: { plain: [0, 0, 0, 0] } } });
-    t.run((g) => { for (const c of ['poisoned', 'bleeding', 'frightened', 'blinded'] as const) addCond(g, t.u('S'), c, {}); });
+    t.run((g) => { for (const c of ['poisoned', 'bleeding', 'frightened', 'blinded'] as const) addCond(g, g.s.units[t.id('S')], c, {}); });
     expect(['poisoned', 'bleeding', 'frightened', 'blinded'].map((c) => has(t, 'S', c))).toEqual([false, false, false, true]);
   });
   it('mon.salttides-shade.curse-of-the-mire (14288): the nearest enemy within 8" must pass a STR Check or be Immobilized', () => {
@@ -193,7 +195,7 @@ describe("scn.mire-1: the Monsters", () => {
 
 describe('scn.mire-2', () => {
   const goblins = (t: ReturnType<typeof scene>): number => t.s.groups.find((g) => g.x?.camp0)!.units.filter((i) => t.s.units[i].key === 'mon.swamp-goblin').length;
-  it(`${M2} (14316): laid out with roles, scaled Piles, the Shaman, and the Goblins`, () => {
+  it('scn.mire-2 (14316): laid out with roles, scaled Piles, the Shaman, and the Goblins', () => {
     for (const [mode, size, piles] of [['pve', 1, 1], ['pve', 2, 2], ['pve', 4, 3], ['pvpve', 2, 3]] as const) {
       const t = scene(M2, { mode, size, lvl: 4 });
       expect(t.j.objs('pile')).toHaveLength(piles);
@@ -221,7 +223,7 @@ describe('scn.mire-2', () => {
     return o;
   };
   const sunstone = (t: ReturnType<typeof scene>) => loot(t, 'A1', 'sun');
-  it(`${M2}.looting-an-offering-pile (14379): 1 AP, the Amulet and a roll with Disadvantage, carried and not banked`, () => {
+  it('scn.mire-2.looting-an-offering-pile (14379): 1 AP, the Amulet and a roll with Disadvantage, carried and not banked', () => {
     const t = scene(M2, { size: 4 }).clear(true);
     const o = t.j.objs('pile').find((p) => p.secret === 'sun')!;
     t.put('A1', o.sq).start('A1');
@@ -232,7 +234,7 @@ describe('scn.mire-2', () => {
     expect(t.coins()).toBe(0);
     expect(t.s.objs.filter((x) => x.kind === 'loot' && x.held === t.id('A1'))).toHaveLength(1);
   });
-  it(`${M2} (14345): the Amulet is worth 8 x coin to Party A and 4 x coin to Party B`, () => {
+  it('scn.mire-2 (14345): the Amulet is worth 8 x coin to Party A and 4 x coin to Party B', () => {
     for (const seed of [1, 2, 3, 4]) {
       const t = scene(M2, { mode: 'pvpve', seed }).clear(true), coin = 2 + 4 * t.s.apl;
       const roles = t.s.scen.roles as string[];
@@ -240,7 +242,7 @@ describe('scn.mire-2', () => {
       expect(t.obj('amulet').cv).toBe((roles[0] === "Priests' Agents" ? 8 : 4) * coin);
     }
   });
-  it(`${M2} (14385): Party A wins by escaping with the Amulet`, () => {
+  it('scn.mire-2 (14385): Party A wins by escaping with the Amulet', () => {
     for (let seed = 1; seed <= 4; seed++) {
       const t = scene(M2, { mode: 'pvpve', seed }).clear(true);
       const a = (t.s.scen.roles as string[])[0] === "Priests' Agents" ? 'A' : 'B';
@@ -249,7 +251,7 @@ describe('scn.mire-2', () => {
       expect(t.end_).toMatchObject({ winner: a === 'A' ? 0 : 1 });
     }
   });
-  it(`${M2} (14386): without the Amulet, Party B wins by more from the Piles, even with less in total`, () => {
+  it('scn.mire-2 (14386): without the Amulet, Party B wins by more from the Piles, even with less in total', () => {
     for (let seed = 1; seed <= 4; seed++) {
       const t = scene(M2, { mode: 'pvpve', seed }).clear(true);
       const b = (t.s.scen.roles as string[])[0] === "Priests' Agents" ? 'B' : 'A', a = b === 'A' ? 'B' : 'A';
@@ -258,12 +260,12 @@ describe('scn.mire-2', () => {
       expect(t.end_).toMatchObject({ winner: b === 'A' ? 0 : 1 });
     }
   });
-  it(`${M2} (14387): otherwise the most total Coin Value wins, and a tie goes to Monster CV`, () => {
+  it('scn.mire-2 (14387): otherwise the most total Coin Value wins, and a tie goes to Monster CV', () => {
     expect(scene(M2, { mode: 'pvpve' }).clear(true).ops('B1', [{ op: 'coins', n: 5, kind: 'loot' }]).until(8).end_).toMatchObject({ winner: 1 });
     expect(scene(M2, { mode: 'pvpve' }).clear(true).set((s) => { s.parties[0]!.coins!.push({ n: 5, why: 'Monsters', kind: 'cv' } as never); }).ops('B1', [{ op: 'coins', n: 5, kind: 'loot' }]).until(8).end_).toMatchObject({ winner: 0 });
     expect(scene(M2, { mode: 'pvpve' }).clear(true).until(8).end_).toMatchObject({ winner: -1, grade: 'draw' });
   });
-  it(`${M2} (14337): solo is won by the Amulet and half the Piles out with half the party, and lost without`, () => {
+  it('scn.mire-2 (14337): solo is won by the Amulet and half the Piles out with half the party, and lost without', () => {
     const t = scene(M2, { size: 2 }).clear(true);
     sunstone(t);
     t.leave('A1');
@@ -277,7 +279,7 @@ describe('scn.mire-2', () => {
     expect(u.end_).toMatchObject({ winner: 0 });
     expect(scene(M2).clear(true).until(8).end_).toMatchObject({ winner: -1, grade: 'catastrophe' });
   });
-  it(`${M2} (14383): competitive play ends once every Pile is looted and a party is out`, () => {
+  it('scn.mire-2 (14383): competitive play ends once every Pile is looted and a party is out', () => {
     const t = scene(M2, { mode: 'pvpve', size: 1 }).clear(true);
     loot(t, 'A1', 'sun'); loot(t, 'A1', 'coin'); 
     expect(t.end_).toBeNull();
@@ -286,7 +288,7 @@ describe('scn.mire-2', () => {
     t.leave('A1');
     expect(t.end_).not.toBeNull();
   });
-  it(`${M2} (14371): Group 1 arrives at its reeds marker when the encampment is attacked, and wakes at the next Monster Phase`, () => {
+  it('scn.mire-2 (14371): Group 1 arrives at its reeds marker when the encampment is attacked, and wakes at the next Monster Phase', () => {
     const t = scene(M2, { size: 2 });
     const g = t.s.groups.find((x) => x.x?.camp)!;
     t.set((s) => { for (const x of s.groups) if (x.x?.rnd && x.n !== g.n) for (const i of x.units) s.units[i].at = 'gone'; });
@@ -298,7 +300,7 @@ describe('scn.mire-2', () => {
     t.fire('monsterPhaseStart');
     expect(t.s.groups[g.n - 1].awake).toBe(true);
   });
-  it(`${M2}.at-home-in-the-water (14377): a Monster that swims and ends its activation in Shallow Water, not Engaged, is Hidden`, () => {
+  it('scn.mire-2.at-home-in-the-water (14377): a Monster that swims and ends its activation in Shallow Water, not Engaged, is Hidden', () => {
     const t = scene(M2, { size: 2 }).clear(true);
     const water = t.cells('pl1').filter((q) => G2(t.s).tags[q] & TAG.shallow);
     t.set((s) => { for (const i of s.units.filter((u) => u.side === 0).map((u) => u.id)) s.units[i].sq = -1, s.units[i].at = 'reserve'; });
@@ -349,7 +351,7 @@ describe('scn.mire-2', () => {
     t.start('S');
     expect(t.u('S').sq).toBeGreaterThanOrEqual(2);
   });
-  it(`${M2} (14385): the goals go from the Piles to whoever carries the Amulet`, () => {
+  it('scn.mire-2 (14385): the goals go from the Piles to whoever carries the Amulet', () => {
     const t = scene(M2, { mode: 'pvpve', size: 1 }).clear(true), goals = (side: 0 | 1) => t.j.def.goals!(t.j, side);
     expect(goals(0).filter((g) => g.k === 'use')).toHaveLength(t.j.objs('pile').length);
     expect(goals(0).some((g) => g.k === 'exit')).toBe(false);

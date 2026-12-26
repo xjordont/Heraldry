@@ -7,7 +7,7 @@ import { ctx, reactOptions, checkOdds, type Ctx, type CheckArgs } from './flow.t
 import { objCtx, pathInfo, probe, tripWeapons } from './legal.ts';
 import { AHEAD, answering, attackOdds, bled, blow, declared, either, FALLS, harmOdds, holds, mockSrc, needOf, riders, rolled, struck, summary, UNHURT, type Hold, type Odds, type SoakOpts, type Toll } from './odds.ts';
 import { checkOf, scan, setName } from './ops.ts';
-import { aimView, hides } from './attack.ts';
+import { aimView, attackRoll, hides } from './attack.ts';
 import { BANDAGE, tripFacts } from './battle.ts';
 import { flag, hasCond, lurking, price } from './query.ts';
 import { terms } from './roll.ts';
@@ -168,7 +168,7 @@ export function preview(s: State, id: Uid, a: ActionDecl): Preview {
     case 'attack': {
       const src = mockSrc(s, u, a, a.w);
       for (const t of a.t) { const x = s.units[t], v = a.how === 'melee' ? null : aimView(s, u, x, a); out.hits.push(t); out.odds.push(row(t, attackOdds(s, u, a, x), v?.cover)); if (v?.cover) warn(v.by === 'unit' ? 'Cover: somebody stands in the way.' : `Cover: ${v.by || 'terrain'}.`); }
-      if (Number(src.v!.nth) >= 2) warn('Multiple Attacks: Disadvantage.');
+      if (Number(src.v!.nth) >= 2 && [a.w, ...(a.w2 === undefined ? [] : [a.w2])].some((w) => attackRoll(s, u, { ...a, u: u.id }, src, w).dis?.includes('Multiple Attacks'))) warn('Multiple Attacks: Disadvantage.');
       if (src.ranged) for (const x of s.units) if (on(x) && x.hp > 0 && isEnemy(s, u, x) && x.kind !== 'monster' && freeAp(x) > 0 && Math.abs(x.sq - u.sq) <= s.map.w + 1 && reactOptions(g, src, 'declare', x.side).some((o) => o.u === x.id && o.path === 'react.reflex-attack')) warn(`${x.name} may answer with a Reflex Attack.`);
       hidden(src); answers(src, 'declare');
       break;

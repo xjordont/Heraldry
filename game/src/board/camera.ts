@@ -40,6 +40,8 @@ export class Camera implements Spot {
   clamp(s: Spot = this, loose = 4): Spot {
     const px = this.clampPx(s.px), [rw, rh] = this.#room, one = (v: number, size: number, room: number): number => {
       const half = room / px / 2, slack = Math.min(half * 0.55, loose), a = half - MARGIN, b = size + MARGIN - half;
+      // A board that is smaller than the view stands in the middle of it, and not at one edge with a blank band at the other.
+      if (loose < 1 && a > b) return size / 2;
       return Math.min(Math.max(a, b) + slack, Math.max(Math.min(a, b) - slack, v));
     };
     return { x: one(s.x, this.w, rw), y: one(s.y, this.h, rh), px };

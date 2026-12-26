@@ -38,15 +38,15 @@ export interface Skill {
   react: number;
   /** How much of the danger it sees: a short-sighted player walks into the open. */
   sees: number;
-  /** Positions that one question may judge on copies of the battle before the best plan so far is taken. */
+  /** Work that one question may take on copies of the battle before the best plan so far is taken: a position that is judged is 1, on the map of the first scenario. */
   nodes: number;
   /** As many games played out as the first look at a plan counts for. The dice of two or three games say little about a plan that looks bad. */
   trust: number;
 }
 export const LEVELS: Record<Level, Skill> = {
   recruit: { squares: 6, beam: 0, plans: 0, samples: 0, look: 0, noise: 11, team: 0, react: 0, sees: 0.1, nodes: 0, trust: 2 },
-  veteran: { squares: 6, beam: 0, plans: 0, samples: 0, look: 0, noise: 1.5, team: 1, react: 1, sees: 0.9, nodes: 0, trust: 2 },
-  captain: { squares: 8, beam: 1, plans: 3, samples: 3, look: 1, noise: 1.4, team: 2, react: 1, sees: 1, nodes: 14, trust: 2 },
+  veteran: { squares: 6, beam: 0, plans: 0, samples: 0, look: 0, noise: 1.5, team: 1, react: 1, sees: 0.75, nodes: 0, trust: 2 },
+  captain: { squares: 8, beam: 1, plans: 3, samples: 3, look: 1, noise: 1.4, team: 2, react: 1, sees: 0.85, nodes: 14, trust: 2 },
   warlord: { squares: 8, beam: 2, plans: 5, samples: 10, look: 1, noise: 0, team: 2, react: 2, sees: 1, nodes: 70, trust: 4 },
 };
 
@@ -54,12 +54,12 @@ export const LEVELS: Record<Level, Skill> = {
 export interface Roles { melee: number; ranged: number; guard: number; heal: number; control: number; speed: number }
 export interface Manner { taste: Partial<Taste>; likes: Partial<Record<Intent, number>>; /** The party that it suits. */ needs: Partial<Roles> }
 export const STYLES: Record<Style, Manner> = {
-  coinhounds: { taste: { coin: 1.35, blood: 0.85, wake: 0.9 }, likes: { grab: 1.5, carry: 1.5, extract: 1.5 }, needs: { speed: 4, ranged: 1, guard: 1 } },
-  'wolf-pack': { taste: { blood: 1.4, care: 0.85, focus: 2.5, keep: 0.7 }, likes: { focus: 2, intercept: 1 }, needs: { melee: 4, speed: 1, control: 1 } },
-  shieldwall: { taste: { care: 1.3, keep: 1.8, blood: 0.95 }, likes: { hold: 1.5, support: 1.5 }, needs: { guard: 4, heal: 2, melee: 1 } },
-  skirmishers: { taste: { far: 2.2, care: 1.1, area: 1.1 }, likes: { kite: 2, hold: 0.5 }, needs: { ranged: 4, speed: 2 } },
-  'carrion-crows': { taste: { lure: 2.2, wake: 0.6, blood: 0.9, coin: 1.1 }, likes: { lure: 2, intercept: 1.5 }, needs: { speed: 2, control: 2, ranged: 1 } },
-  hexers: { taste: { hex: 1.8, area: 1.5, blood: 0.95 }, likes: { support: 0.5, focus: 0.5, hold: 0.5 }, needs: { control: 4, ranged: 1 } },
+  coinhounds: { taste: { coin: 1.4, blood: 0.9, wake: 0.8 }, likes: { grab: 2.5, carry: 2, extract: 2 }, needs: { speed: 4, ranged: 1, guard: 1 } },
+  'wolf-pack': { taste: { blood: 1.7, care: 0.8, focus: 5, keep: 0.5, coin: 0.9 }, likes: { focus: 3, intercept: 1.5 }, needs: { melee: 4, speed: 1, control: 1 } },
+  shieldwall: { taste: { care: 1.35, keep: 3.5, blood: 0.95 }, likes: { hold: 2.5, support: 2 }, needs: { guard: 4, heal: 2, melee: 1 } },
+  skirmishers: { taste: { far: 7, care: 1.15, area: 1.1 }, likes: { kite: 3, hold: 0.5 }, needs: { ranged: 4, speed: 2 } },
+  'carrion-crows': { taste: { lure: 4.5, wake: 0.4, blood: 0.9, coin: 1.1 }, likes: { lure: 3, intercept: 2 }, needs: { speed: 2, control: 2, ranged: 1 } },
+  hexers: { taste: { hex: 5, area: 2.5, blood: 0.95 }, likes: { support: 0.5, focus: 0.5 }, needs: { control: 4, ranged: 1 } },
 };
 export const STYLE_LIST = Object.keys(STYLES) as Style[];
 export interface Way { first: Style; second?: Style }

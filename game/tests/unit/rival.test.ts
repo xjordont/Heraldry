@@ -174,6 +174,25 @@ describe('what an answer rests on', async () => {
   });
 });
 
+describe('reasons', () => {
+  it('what is said when a Hero is chosen is what that Hero then sets out to do, as a rule', { timeout: 300_000 }, () => {
+    let kept = 0, all = 0;
+    for (const seed of Array.from({ length: 12 }, (_, i) => 9000 + i)) {
+      let s = newGame(db, { seed, scenario: 'scn.basic-1', size: 1 + (seed % 4) }, picker(seed)).state, n = 0, said = '', did = '';
+      const close = (): void => { const o = /with the (.*) in mind/.exec(said)?.[1], hit = /to strike/.test(said); if (o || hit) { all++; if (o ? did.includes(o) : /attacks|strikes|struck|blow/.test(did)) kept++; } };
+      while (!s.over && n++ < 3000) {
+        const q = s.ask!;
+        let d;
+        if (q.side === 1 && s.phase !== 'setup') { const a = think(viewFor(s, 1), q, { level: 'veteran', seed }); d = a.decision; plain(a.reason); if (q.point === 'activate') { close(); said = a.reason; did = ''; } else if (q.domain === 'act') did += ` ${a.reason}`; } else d = scripted(s, q, picker(n));
+        s = step(s, d).state;
+      }
+      close();
+    }
+    expect(all).toBeGreaterThan(10);
+    expect(kept / all).toBeGreaterThanOrEqual(0.8);
+  });
+});
+
 describe('the worker', async () => {
   const data = bundle().data, out = await build({ bundle: true, write: false, format: 'iife', platform: 'browser', target: 'es2022', entryPoints: [join(import.meta.dirname, '../../src/worker/main.ts')] }), script = out.outputFiles[0].text;
   const make = (x: string): WorkerLike => new Worker(x, { eval: true }) as unknown as WorkerLike;

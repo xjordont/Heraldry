@@ -1,11 +1,13 @@
 // Phase 3 (11.2.3): coins and loot, the fallen, and Journey Home. Each party resolves its own.
 import type { Side } from '../engine/types.ts';
-import { defOps, K, NotBuilt, pile, WAIT } from './core.ts';
+import { DB, defOps, K, NotBuilt, pile, WAIT } from './core.ts';
 import { JOURNEYS } from './journeys.ts';
 import { later } from './outcomes.ts';
 import { best, perks } from './perks.ts';
 import type { Gear, SideEnd } from './types.ts';
 
+/** A chest or an effect of a scenario may bear a name of the engine that is no entry of the book. What came from it is then in the ledger under the scenario. */
+const source = (ent: string | undefined, at: string): string => { try { return ent && DB.entry(ent) ? ent : at; } catch { return at; } };
 const end = (k: K, side: Side): SideEnd => k.c.adv!.result!.sides[side]!;
 
 defOps({
@@ -13,8 +15,9 @@ defOps({
   secure(k, f) {
     const p = k.party(f.v.side), x = end(k, p.side), at = k.c.adv!.scenario;
     for (const l of x.lines) if (l.kept) {
-      k.coins(p.side, l.n, l.why, l.ent ?? at);
-      for (const it of l.items ?? []) k.give(p.side, { ...it, road: 1 }, l.why, l.ent ?? at);
+      const from = source(l.ent, at);
+      k.coins(p.side, l.n, l.why, from);
+      for (const it of l.items ?? []) k.give(p.side, { ...it, road: 1 }, l.why, from);
     }
     if (x.cut) k.coins(p.side, -x.cut, 'The share that a costly victory takes', 'rule.10-5-11');
   },
@@ -34,7 +37,7 @@ defOps({
       if (dead) { k.die(p.side, h.id, `Died in ${where}`, v.scenario, { round: k.c.adv!.result!.round, sq: e.sq }); continue; }
       m.now = { hp: e.hp, nrg: e.nrg, luck: e.luck };
       // A mark that the battle did not have before is new. One that a rule took away in the battle is gone.
-      for (const y of e.marks) if (!m.marks.some((z) => z.r === y.r)) { m.marks.push({ ...y, name: k.name(y.r) }); k.log(p.side, { k: 'mark', hero: h.id, name: k.name(y.r), why: where, ent: y.r }); }
+      for (const y of e.marks) if (!m.marks.some((z) => z.r === y.r)) { m.marks.push({ ...y, name: k.name(y.r) }); k.log(p.side, { k: 'mark', hero: h.id, name: k.name(y.r), why: where, ent: source(y.r, k.c.adv!.scenario) }); }
       m.done++;
       // 15237: from now on these are things like any other.
       for (const it of h.items as Gear[]) delete it.issue;
@@ -63,8 +66,8 @@ defOps({
         if (hero && !alive.some((m) => m.hero.id === hero)) continue;
         const h = hero ? { hero } : {};
         if (x.next) later(k, p.side, { ent: x.ent, from: 'lasting', ...h, ...(hero && x.who !== 'choose' ? { wait: 1 as const } : {}), x: x.next.k === 'rule' && !hero ? { ...x.next, all: true } : x.next });
-        if (x.boon) { p.boons.push({ ent: x.ent, name: x.name, r: x.boon, ...h }); k.log(p.side, { k: 'mark', ...h, name: x.name, why: 'For any one future adventure', ent: x.ent }); }
-        if (x.goods) { p.goods.push({ id: `g${k.c.next++}`, ent: x.ent, name: x.name, ...x.goods, ...h }); k.log(p.side, { k: 'item', n: 1, ...h, name: x.name, why: k.name(k.c.adv!.scenario), ent: x.ent }); }
+        if (x.boon) { p.boons.push({ ent: x.ent, name: x.name, r: x.boon, ...h }); k.log(p.side, { k: 'mark', ...h, name: x.name, why: 'For any one future adventure', ent: source(x.ent, k.c.adv!.scenario) }); }
+        if (x.goods) { p.goods.push({ id: `g${k.c.next++}`, ent: x.ent, name: x.name, ...x.goods, ...h }); k.log(p.side, { k: 'item', n: 1, ...h, name: x.name, why: k.name(k.c.adv!.scenario), ent: source(x.ent, k.c.adv!.scenario) }); }
       }
     }
   },

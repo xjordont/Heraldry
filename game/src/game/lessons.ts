@@ -17,6 +17,8 @@ export interface Lesson {
   when?: (m: Moment) => boolean;
   /** Shown before these events are played. */
   before?: (evs: readonly Ev[]) => boolean;
+  /** The player has just done it, so that nobody needs to explain it any more. */
+  past?: (evs: readonly Ev[], s: State) => boolean;
 }
 const act = (m: Moment): boolean => m.ask?.point === 'act', can = (m: Moment, id: RegExp): boolean => m.buttons.some((b) => id.test(b.id) && !b.no);
 const ours = (m: Moment): State['units'] => m.s.units.filter((u) => u.side === 0 && u.kind === 'hero');
@@ -26,6 +28,7 @@ export const LESSONS: readonly Lesson[] = [
   { id: 'goal', title: 'What you fight for', from: [['#Primary Objective', ''], ['rule.a-5', 'The **Dispatch Satchel** usually', 'The **Treasure Chest** is a useful']], when: (m) => !!m.ask },
   { id: 'edge', title: 'Your edge', from: [['#Deployment', 'The winning party chooses', 'The other party deploys']], tap: 'Choose an edge here, or let the game choose it.', when: (m) => m.ask?.point === 'setup' && Array.isArray(m.ask.ctx.zones) },
   { id: 'deploy', title: 'Your Heroes take the field', from: [['#Extraction', 'A Hero carrying'], ['rule.a-10', 'Positioning and objective']], tap: 'Tap a marked square, and tap it again to place the Hero.', when: (m) => m.ask?.point === 'deploy' },
+  { id: 'hands', title: 'What they hold', from: [['rule.a-3', 'Use only the damage', 'Choose active Hands', 'For this appendix only']], tap: 'Each choice says what it does. The first is a good one.', when: (m) => m.ask?.ctx.k === 'hands' },
   { id: 'first', title: 'Who acts first', from: [['rule.a-6', 'During the **Initiative Phase**', 'Acting first helps', 'Acting second can']], when: (m) => m.ask?.point === 'initiative.order' },
   { id: 'party', title: 'The Party Phase', from: [['rule.a-6.the-party-phase', 'During the **Party Phase**', 'Players alternate']], tap: 'Tap one of your Heroes on the map, or a portrait.', when: (m) => m.ask?.point === 'activate' },
   { id: 'ap', title: 'Three Action Points', from: [['rule.a-6.the-party-phase', 'When you activate'], ['rule.a-7.move', '**Move']], tap: 'Tap a marked square to see the way, and tap it again to go there.', when: act },
@@ -34,15 +37,15 @@ export const LESSONS: readonly Lesson[] = [
   { id: 'block', title: 'Block', from: [['rule.a-8.block', '**Block']], when: (m) => reacts(m, 'block') },
   { id: 'parry', title: 'Parry', from: [['rule.a-8.parry', 'If the parry total is lower', 'If it equals or exceeds']], when: (m) => reacts(m, 'parry') },
   { id: 'reflex', title: 'Reflex Attack', from: [['rule.a-8.reflex-attack', '**Reflex Attack']], when: (m) => reacts(m, 'reflex') },
-  { id: 'interact', title: 'Interact', from: [['rule.a-7.interact', '**Interact'], ['#Dispatch Satchel', 'A Hero adjacent']], tap: 'It stands under Other.', when: (m) => act(m) && can(m, /^interact|^pickup|^open|^take/) },
-  { id: 'attack', title: 'Attack', from: [['rule.a-7.attack', '**Attack', 'Weapon attacks roll']], tap: 'Tap an enemy to see the odds, and tap it again to attack.', when: (m) => act(m) && can(m, /^(attack|nat)/) && !m.s.units[m.ask!.u].chain },
+  { id: 'interact', title: 'Interact', from: [['rule.a-7.interact', '**Interact'], ['#Dispatch Satchel', 'A Hero adjacent']], tap: 'It stands under Other. An enemy beside the Hero prevents it.', when: (m) => act(m) && m.buttons.some((b) => /^interact/.test(b.id)) },
+  { id: 'attack', title: 'Attack', from: [['rule.a-7.attack', '**Attack', 'Weapon attacks roll']], tap: 'Tap an enemy to see the odds, and tap it again to attack.', when: (m) => act(m) && can(m, /^(attack|nat)/) && !m.s.units[m.ask!.u].chain, past: (evs, s) => evs.some((e) => e.t === 'attack' && !e.reflex && s.units[e.u as number]?.side === 0) },
   { id: 'shift', title: 'Leaving a melee', from: [['rule.a-7.shift', '**Shift', '**Shift** does not trigger']], tap: 'It stands under Move.', when: (m) => act(m) && near(m) },
   { id: 'keep', title: 'Keep something back', from: [['rule.a-7', 'A Hero may also save'], ['rule.a-8', 'A Hero that spends all']], tap: 'End keeps the AP that is left.', when: (m) => act(m) && m.s.units[m.ask!.u].ap === 1 },
   { id: 'wolves', title: 'The Monster Phase', from: [['rule.a-9', 'Monsters do not choose', 'They follow AI', 'In practice, this means']], tap: 'Watch them, or press Skip.', before: (evs) => evs.some((e) => e.t === 'phase' && e.k === 'monster') },
   { id: 'armour', title: 'Armour', from: [['rule.a-8.armour', '**Armour', 'The total is your AV', 'This is automatic']], when: (m) => !!m.ask && ours(m).some((u) => u.hp < maxHp(m.s, u)) },
   { id: 'prone', title: 'Prone', from: [['rule.a-8.prone-reminder', '**Prone', 'A **Prone** combatant cannot', 'A combatant may spend']], when: (m) => act(m) && ours(m).some((u) => u.cond.some((c) => c.c === 'prone')) },
-  { id: 'again', title: 'A second attack', from: [['rule.a-8', 'A Hero may make more than one', 'The second and each later']], when: (m) => act(m) && m.s.round >= 2 && can(m, /^(attack|nat)/) },
-  { id: 'end', title: 'The end of a round', from: [['rule.a-6.end-of-round', 'Resolve end-of-round', 'Begin the next round']], when: (m) => !!m.ask && m.s.round >= 2 },
+  { id: 'again', title: 'A second attack', from: [['rule.a-8', 'A Hero may make more than one', 'The second and each later']], when: (m) => act(m) && m.s.units[m.ask!.u].chain === 1 && can(m, /^(attack|nat)/) },
+  { id: 'end', title: 'The end of a round', from: [['rule.a-6.end-of-round', 'Resolve end-of-round', 'Begin the next round']], before: (evs) => evs.some((e) => e.t === 'phase' && e.k === 'end') },
   { id: 'carry', title: 'The one who carries it', from: [['rule.a-10', 'The **Dispatch Satchel** must', 'If your satchel carrier']], when: (m) => !!m.ask && m.s.objs.some((o) => o.x?.primary && o.held >= 0 && m.s.units[o.held].side === 0) },
   { id: 'habits', title: 'Good habits', from: [['rule.a-12', 'Keep **1 AP** available']], when: (m) => !!m.ask && m.s.round >= 3 },
 ];
