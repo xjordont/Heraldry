@@ -81,13 +81,17 @@ export function all(kind: Kind): Entry[] {
   return out;
 }
 export const nameOf = (id: string | undefined, or = ''): string => entry(id)?.e.name ?? or;
+/** An ancestry names some of its traits, and 6.8 (2191 to 2205) says what they do: '- **Fey Ancestry**'. */
+const BARE = /^\s*- \*\*[^*:]+\*\*\s*$/;
 export function textOf(e: Entry | undefined): string {
   if (!e) return '';
-  try { return e.text ?? db.value?.textOf(e) ?? ''; } catch { return ''; }
+  try { const t: string = e.text ?? db.value?.textOf(e) ?? ''; return e.effect && BARE.test(t) ? `${t.trimEnd().slice(0, -2)}:** ${e.effect}` : t; } catch { return ''; }
 }
 export function flavourOf(e: Entry | undefined): string | undefined {
   if (!e) return undefined;
-  try { return e.flavour ?? db.value?.flavourOf(e); } catch { return undefined; }
+  // The Iron-Vein Vault prints a second one under its Monster, whom nobody has seen yet (12867).
+  const own = (t: string | undefined): string | undefined => (e.id.startsWith('scn.') ? t?.split('\n\n')[0] : t);
+  try { return own(e.flavour ?? db.value?.flavourOf(e)); } catch { return undefined; }
 }
 
 /* ------------------------------------------------------------ game terms */

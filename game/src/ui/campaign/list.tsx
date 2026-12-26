@@ -1,5 +1,6 @@
 // The campaigns that are kept, and the form that starts another.
 import { signal } from '@preact/signals';
+import { useEffect } from 'preact/hooks';
 import { picker } from '../../ai/random.ts';
 import { LEVEL, STYLE } from '../../game/brief.ts';
 import { partyName } from '../../game/names.ts';
@@ -13,11 +14,13 @@ import { Btn, Choices, cx, Label, Lozenge, Picture } from '../kit.tsx';
 import { askSave, Said, SaveSheets } from '../options.tsx';
 import { Rich } from '../rich.tsx';
 import { go } from '../route.ts';
-import { begin, forget, openCampaign, wrong } from './open.ts';
+import { begin, forget, kept, openCampaign, wrong } from './open.ts';
 import { opening, to } from './parts.tsx';
 
 const when = (t: number): string => new Date(t).toLocaleString('en-CA', { dateStyle: 'medium', timeStyle: 'short' });
 export function List() {
+  // What is on the table has moved on since the list was read: it is written down first, and then the list is read again.
+  useEffect(() => { void kept(); }, []);
   const l = saves.value.filter((m) => m.kind === 'campaign');
   return (
     <div class="muster">

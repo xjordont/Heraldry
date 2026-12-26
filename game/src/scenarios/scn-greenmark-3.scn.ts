@@ -16,7 +16,7 @@ import { generate } from '../setup/mapgen.ts';
 import { terrKeyOf } from '../engine/geom.ts';
 import { T } from './data.ts';
 import { edgeOf, setMap } from './ground.ts';
-import { obj } from './objects.ts';
+import { obj, wayOf } from './objects.ts';
 import type { J } from './judge.ts';
 import type { Setup } from './setup.ts';
 import type { Coin, ScenarioFile } from './types.ts';
@@ -358,7 +358,9 @@ export default {
       // Whoever is about to leave has the Emissary with them at the last square, before the step over the edge.
       const way = mover ? moving(s, mover) : undefined, last = !!way?.exit && way.i === way.path.length - 1;
       if (mover && e.x?.with === mover.id && (last || (f.v.a as { edge?: number } | undefined)?.edge)) toEdge(g, mover, e);
-      if (!guarded(s)) return;
+      // 12367, R-327: a Reeve whom forced movement carries past them, or an Emissary carried past the Reeve, has been within 3" on the way.
+      const r = reeve(s), near = !!r && r.at === 'in' && r.hp > 0 && (mover === r || mover === e) && wayOf(mover, c.e).some((sq) => { const o = mover === r ? e : r; return distHalf(s.map.w, sq, mover.sz, o.sq, o.sz) <= 6; });
+      if (!near && !guarded(s)) return;
       if (e.x?.freed) { e.x = { ...e.x, freed: 0 }; touch(s); }
       unled(g, e);
     },

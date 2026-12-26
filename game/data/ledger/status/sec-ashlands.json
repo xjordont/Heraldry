@@ -44,11 +44,13 @@
    "sec.ashlands.animated-statue-hazard (11330): defeating the Guardian pays the Clockwork Heart, 3 x the unit",
    "sec.ashlands.animated-statue-hazard (11331): a Hero who ends within 2\" at APL",
    "sec.ashlands.animated-statue-hazard (11331): ending farther than 2\" does nothing, and Interact wakes it at once",
-   "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.animated-statue-hazard (11331): exactly 2\" is within 2\", and 2.5\" is not; a Monster beside it wakes nothing"
+   "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.animated-statue-hazard (11331): exactly 2\" is within 2\", and 2.5\" is not; a Monster beside it wakes nothing",
+   "tests/scenario/audit-consistency-c1.test.ts#c1 sec.ashlands.animated-statue-hazard"
   ],
   "implementedBy": "sec-ashlands author",
   "ruling": "The Clockwork Heart is paid as Coins to the party that defeats the Guardian. Examining the statue is Interact [1 AP].",
-  "auditedBy": "audit-sec-ashlands",
+  "note": "Corrected (consistency-b1): what comes stands adjacent, by the vocabulary's own 'adj', and with no such place free the nearest within 2\" (11037).",
+  "auditedBy": "consistency-c1",
   "auditedHash": "07378864825f43f9"
  },
  {
@@ -60,13 +62,14 @@
    "sec.ashlands.pressure-plate-alarm (11337): a Monster that moves onto a plate sounds it too",
    "sec.ashlands.pressure-plate-alarm (11337): whoever moves onto a plate wakes every Resting Group within 10\", once, and the bonus is lost",
    "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.pressure-plate-alarm (11337): walking over a plate sounds it, and a plate can be walked on",
-   "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.pressure-plate-alarm (11337): so does whoever is pushed onto it"
+   "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.pressure-plate-alarm (11337): so does whoever is pushed onto it",
+   "tests/scenario/audit-consistency-sa.test.ts#sec.ashlands.pressure-plate-alarm (",
+   "tests/scenario/audit-consistency-c1.test.ts#c1 sec.ashlands.pressure-plate-alarm",
+   "tests/scenario/consistency-b2.test.ts#b2 sec.ashlands.pressure-plate-alarm"
   ],
   "implementedBy": "sec-ashlands author",
-  "ruling": "A failed DEX Check does nothing, and the plate may be tried again (11191). Whoever teleports or is forced onto a plate has moved onto it. Arriving there is not a move.",
-  "auditedBy": "audit-sec-ashlands",
-  "auditedHash": "bf45ef0966dca088",
-  "note": "Corrected after an audit: the Interact was also offered to everybody from anywhere on the map, because the rule that holds it is global (src/engine/legal.ts abilitiesOf). It is now done only beside its object: tests/scenario/object-acts.test.ts. For another auditor."
+  "ruling": "A failed DEX Check does nothing, and the plate may be tried again (11191). Whoever teleports or is forced onto a plate has moved onto it. Arriving there is not a move. Whoever flies over a plate has not moved onto it (R-327), and whoever lands on it has.",
+  "note": "Corrected (consistency-b2) after the audit c1: a Push, Pull, or Slide across a plate and beyond it sounds the alarm (11337, 1359, R-327), and so does a fall onto it. For another auditor. Earlier: Corrected by the auditor: a combatant who flew over a plate sounded the alarm (11337, R-327). Flight above it is no movement onto it now, and landing on it is. For another auditor. Earlier: Corrected after an audit: the Interact was also offered to everybody from anywhere on the map, because the rule that holds it is global (src/engine/legal.ts abilitiesOf). It is now done only beside its object: tests/scenario/object-acts.test.ts. For another auditor."
  },
  {
   "id": "sec.ashlands.prophetic-mural-fragment",
@@ -108,7 +111,7 @@
  },
  {
   "id": "sec.ashlands.restless-grave-spirit",
-  "status": "audited",
+  "status": "tested",
   "tests": [
    "sec.ashlands.restless-grave-spirit (11354): the search opens only once the spirit is dealt with; an INT Check, 2 x the unit on a success",
    "sec.ashlands.restless-grave-spirit (11358): farther than 3\" nothing rises",
@@ -116,13 +119,13 @@
    "sec.ashlands.restless-grave-spirit (11358): the first Hero within 3\" at APL",
    "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.restless-grave-spirit (11358): a Hero who is pushed to 3\" raises the spirit",
    "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.restless-grave-spirit (11358): walking to exactly 3\" raises it",
-   "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.restless-grave-spirit (11358): whoever pushes the Hero, the spirits stand beside that Hero and are hostile to that Hero's party alone; the next Hero raises nothing"
+   "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.restless-grave-spirit (11358): whoever pushes the Hero, the spirits stand beside that Hero and are hostile to that Hero's party alone; the next Hero raises nothing",
+   "tests/scenario/audit-consistency-c1.test.ts#c1 sec.ashlands.restless-grave-spirit",
+   "tests/scenario/consistency-b2.test.ts#b2 sec.ashlands.restless-grave-spirit"
   ],
   "implementedBy": "sec-ashlands author",
   "ruling": "R-237. A failed search may be tried again (11191).",
-  "note": "Corrected by the auditor: a Hero who is pushed, pulled, or slid within 3\" raises the spirit too.",
-  "auditedBy": "sec-ashlands closer",
-  "auditedHash": "5b27306d9e601c88"
+  "note": "Corrected (consistency-b2) after the audit c1: whoever had to wait for room (11037) is hostile to that party alone too (11358), by the field hostile of the op arrive. For another auditor. Earlier: Corrected by the auditor: a Hero who is pushed, pulled, or slid within 3\" raises the spirit too. Corrected (consistency-b1): what comes stands adjacent, by the vocabulary's own 'adj', and with no such place free the nearest within 2\" (11037)."
  },
  {
   "id": "sec.ashlands.oracle-heads-cryptic-clue",
@@ -209,12 +212,13 @@
    "sec.ashlands.the-bell-beneath (11387): the Voice Beneath the Bells wakes when the marker is placed",
    "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.the-bell-beneath (11383): \"enters within 3\"\" by a push calls for the SPI Check",
    "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.the-bell-beneath (11384): a Casting Check that adds SPI is no SPI Check, and leaves the Luck Point for the next one",
-   "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.the-bell-beneath (11383, 11385): 3.5\" calls for nothing, being placed at 3\" does; whoever failed is not asked again, and the next Hero is"
+   "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.the-bell-beneath (11383, 11385): 3.5\" calls for nothing, being placed at 3\" does; whoever failed is not asked again, and the next Hero is",
+   "tests/scenario/audit-consistency-3.test.ts#audit3 sec.ashlands.the-bell-beneath (11384, R-278)"
   ],
   "implementedBy": "sec-ashlands author",
   "ruling": "Each Hero checks once: \"the next Hero\" is another one. The Luck Point is spent with the next SPI Check or Injuries Roll, used or not.",
-  "note": "Corrected by the auditor: forced movement and placement within 3\" call for the Check, and a Casting Check does not spend the Luck Point.",
-  "auditedBy": "sec-ashlands closer",
+  "note": "Corrected by the auditor: forced movement and placement within 3\" call for the Check, and a Casting Check does not spend the Luck Point. Corrected (consistency-b1): a Casting Check of SPI is an SPI Check, and has the Luck Point (R-278). This replaces the earlier correction, which left it out.",
+  "auditedBy": "consistency-c1",
   "auditedHash": "1cba974096206e48"
  },
  {
@@ -290,11 +294,13 @@
   "tests": [
    "sec.ashlands.tomb-guardians-test (11418): a passed INT Check for 1 AP opens the door, pays 3 x the unit, and gives Advantage on the next Initiative roll",
    "sec.ashlands.tomb-guardians-test (11419): a failure at APL",
-   "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.tomb-guardians-test (11418): the next Initiative roll is 2d20, and the one after it 1d20"
+   "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.tomb-guardians-test (11418): the next Initiative roll is 2d20, and the one after it 1d20",
+   "tests/scenario/audit-consistency-c1.test.ts#c1 sec.ashlands.tomb-guardians-test"
   ],
   "implementedBy": "sec-ashlands author",
   "ruling": "The riddle may be tried again after a failure, and each failure places a Guardian (11191).",
-  "auditedBy": "audit-sec-ashlands",
+  "note": "Corrected (consistency-b1): what comes stands adjacent, by the vocabulary's own 'adj', and with no such place free the nearest within 2\" (11037).",
+  "auditedBy": "consistency-c1",
   "auditedHash": "3ae1b92cda45358e"
  },
  {
@@ -305,12 +311,13 @@
    "sec.ashlands.haunted-sarcophagus (11425): opened at APL",
    "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.haunted-sarcophagus (11425): what comes out has no Coin Value (11037), and there is one at APL 6 too",
    "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.haunted-sarcophagus (876): sarcophagus is terrain of type 2",
-   "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.haunted-sarcophagus (876): nobody enters it, neither closed nor open, and it does not block sight"
+   "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.haunted-sarcophagus (876): nobody enters it, neither closed nor open, and it does not block sight",
+   "tests/scenario/audit-consistency-c1.test.ts#c1 sec.ashlands.haunted-sarcophagus"
   ],
   "implementedBy": "sec-ashlands author",
   "ruling": "A failed STR Check may be tried again (11191).",
-  "note": "Corrected by the auditor: the Sarcophagus is Impassable Terrain (876).",
-  "auditedBy": "sec-ashlands closer",
+  "note": "Corrected by the auditor: the Sarcophagus is Impassable Terrain (876). Corrected (consistency-b1): what comes stands adjacent, by the vocabulary's own 'adj', and with no such place free the nearest within 2\" (11037).",
+  "auditedBy": "consistency-c1",
   "auditedHash": "de4f58e669b3c3a9"
  },
  {

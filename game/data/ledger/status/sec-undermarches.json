@@ -6,26 +6,30 @@
    "sec.undermarches.unstable-rock-bridge-hazard (11445)",
    "sec.undermarches.unstable-rock-bridge-hazard (11447)",
    "sec.undermarches.unstable-rock-bridge-hazard (11446)",
-   "tests/scenario/audit-sec-undermarches.test.ts"
+   "tests/scenario/audit-sec-undermarches.test.ts",
+   "tests/scenario/consistency-b1.test.ts#b1 sec.undermarches.unstable-rock-bridge-hazard (11447)",
+   "tests/scenario/audit-consistency-c1.test.ts#c1 sec.undermarches.unstable-rock-bridge-hazard"
   ],
   "implementedBy": "sec-undermarches author",
   "ruling": "A crumbling section is taken at random, and whoever stood on it is put on the nearest legal space, unhurt, since no depth is printed. The collapse is HP 0 or the last section; a collapse with no party's blow pays nobody. A Group rolls at most once in a round, when one of it gets from one side to the other.",
-  "auditedBy": "sec-undermarches auditor",
+  "note": "Corrected (consistency-b1): forced movement counts for each square that it passes (R-327). A Monster that is pushed over the whole bridge has crossed it.",
+  "auditedBy": "consistency-c1",
   "auditedHash": "c28c616e86a233fe"
  },
  {
   "id": "sec.undermarches.luminous-crystal-geode-harvest",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "sec.undermarches.luminous-crystal-geode-harvest (11452)",
    "sec.undermarches.luminous-crystal-geode-harvest (11451)",
-   "tests/scenario/audit-sec-undermarches.test.ts"
+   "tests/scenario/audit-sec-undermarches.test.ts",
+   "tests/scenario/audit-consistency-sa.test.ts#sec.undermarches.luminous-crystal-geode-harvest ("
   ],
   "implementedBy": "sec-undermarches author",
   "ruling": "Only Heroes crack it, and each succeeds once. A failed Interact may be repeated. A party that holds every Shard of the depleted Geode sells them as the set for 5c at the end of the adventure; otherwise 1c each. A crushed Shard's light stays where it was crushed.",
-  "auditedBy": "sec-undermarches auditor",
+  "auditedBy": "consistency-sa",
   "auditedHash": "d6f913194078b598",
-  "note": "Corrected after an audit: the Interact was also offered to everybody from anywhere on the map, because the rule that holds it is global (src/engine/legal.ts abilitiesOf). It is now done only beside its object: tests/scenario/object-acts.test.ts. For another auditor."
+  "note": "Corrected after an audit: the Interact was also offered to everybody from anywhere on the map, because the rule that holds it is global (src/engine/legal.ts abilitiesOf). It is now done only beside its object: tests/scenario/object-acts.test.ts."
  },
  {
   "id": "sec.undermarches.spider-ambush-ledge-and-eggs",
@@ -37,12 +41,13 @@
    "sec.undermarches.spider-ambush-ledge-and-eggs (11456)",
    "tests/scenario/audit-sec-undermarches.test.ts",
    "tests/scenario/consistency-1.test.ts#R-325, sec.undermarches.spider",
-   "tests/scenario/audit-consistency-1.test.ts#audit sec.undermarches.spider-ambush-ledge-and-eggs"
+   "tests/scenario/audit-consistency-1.test.ts#audit sec.undermarches.spider-ambush-ledge-and-eggs",
+   "tests/scenario/audit-consistency-c1.test.ts#c1 sec.undermarches.spider-ambush-ledge-and-eggs"
   ],
   "implementedBy": "sec-undermarches author",
   "ruling": "The ledge is 2 by 2 squares and 2 inches high. A brood comes on a step or a teleport within 2 inches.",
-  "note": "Corrected by the auditor: a Hero who is pushed to within 2 inches triggers the sac too, and the rival wants a triggered sac, and an exit for its bearer. A sac under later Blocking Terrain moves to the nearest legal space (engine, 11037). Moving within the distance includes forced movement and arrival by teleport (R-325, 1353 to 1355).",
-  "auditedBy": "consistency-audit-1",
+  "note": "Corrected by the auditor: a Hero who is pushed to within 2 inches triggers the sac too, and the rival wants a triggered sac, and an exit for its bearer. A sac under later Blocking Terrain moves to the nearest legal space (engine, 11037). Moving within the distance includes forced movement and arrival by teleport (R-325, 1353 to 1355). Corrected (consistency-b1): what comes stands adjacent, by the vocabulary's own 'adj', and with no such place free the nearest within 2\" (11037).",
+  "auditedBy": "consistency-c1",
   "auditedHash": "1124d3e880f8640c"
  },
  {
@@ -74,14 +79,17 @@
  },
  {
   "id": "sec.undermarches.lost-miners-final-stand",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "sec.undermarches.lost-miners-final-stand (11474)",
-   "tests/scenario/audit-sec-undermarches.test.ts"
+   "tests/scenario/audit-sec-undermarches.test.ts",
+   "tests/scenario/audit-consistency-sa.test.ts#sec.undermarches.lost-miners-final-stand ("
   ],
   "implementedBy": "sec-undermarches author",
   "ruling": "The Unstable Wall is 2 by 2 squares of rock, chosen by the open square in front of it, since a wall square cannot be chosen.",
-  "note": "Corrected after the simulation of all endings (tools/outcomes.ts): the wall's own terrain now names the Unstable Wall as its object, so that a battle with one is sound. Needs a new audit."
+  "note": "Corrected after the simulation of all endings (tools/outcomes.ts): the wall's own terrain now names the Unstable Wall as its object, so that a battle with one is sound.",
+  "auditedBy": "consistency-sa",
+  "auditedHash": "3784a02640148ebc"
  },
  {
   "id": "sec.undermarches.echoing-chasm-of-nightmares",
@@ -98,16 +106,16 @@
  },
  {
   "id": "sec.undermarches.kobold-scavenger-warren-exit",
-  "status": "audited",
+  "status": "tested",
   "tests": [
    "sec.undermarches.kobold-scavenger-warren-exit (11484)",
    "sec.undermarches.kobold-scavenger-warren-exit (11483)",
-   "tests/scenario/audit-sec-undermarches.test.ts"
+   "tests/scenario/audit-sec-undermarches.test.ts",
+   "tests/scenario/audit-consistency-c1.test.ts#c1 sec.undermarches.kobold-scavenger-warren-exit"
   ],
   "implementedBy": "sec-undermarches author",
   "ruling": "Unattended means no Hero beside it. Nobody is paid if no Kobold was defeated or placed. Kobolds are worth no CV.",
-  "auditedBy": "sec-undermarches auditor",
-  "auditedHash": "5949b9314a2c9e23"
+  "note": "Corrected (consistency-b2) after the audit c1: a Kobold that had to wait for room (11037) scavenges too (11484), by the field rule of the op arrive. For another auditor."
  },
  {
   "id": "sec.undermarches.ancient-cave-hazard-swinging-log",
@@ -127,16 +135,18 @@
  },
  {
   "id": "sec.undermarches.predators-treasure-lure",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "sec.undermarches.predators-treasure-lure (11497)",
    "sec.undermarches.predators-treasure-lure (11496)",
-   "tests/scenario/audit-sec-undermarches.test.ts"
+   "tests/scenario/audit-sec-undermarches.test.ts",
+   "tests/scenario/audit-consistency-sa.test.ts#sec.undermarches.predators-treasure-lure (",
+   "tests/scenario/audit-consistency-c1.test.ts#c1 sec.undermarches.predators-treasure-lure"
   ],
   "implementedBy": "sec-undermarches author",
   "ruling": "Taking the Coins is Interact [1 AP]. The Monster is worth no CV: the printed Reward is the Chest. The STR Check belongs to the moment of the Interact: if the Cryptstrangler is delayed for want of room (11037), it is not made later.",
-  "note": "Corrected by the auditor: the STR Check is made only if a Cryptstrangler was placed. Corrected after an audit: the Interact was also offered to everybody from anywhere on the map, because the rule that holds it is global (src/engine/legal.ts abilitiesOf). It is now done only beside its object: tests/scenario/object-acts.test.ts. For another auditor.",
-  "auditedBy": "sec-undermarches closer",
+  "note": "Corrected by the auditor: the STR Check is made only if a Cryptstrangler was placed. Corrected after an audit: the Interact was also offered to everybody from anywhere on the map, because the rule that holds it is global (src/engine/legal.ts abilitiesOf). It is now done only beside its object: tests/scenario/object-acts.test.ts. Corrected (consistency-b1): what comes stands adjacent, by the vocabulary's own 'adj', and with no such place free the nearest within 2\" (11037).",
+  "auditedBy": "consistency-c1",
   "auditedHash": "190d987f0274367f"
  },
  {
@@ -162,12 +172,13 @@
    "sec.undermarches.predators-glowing-lure (11510)",
    "tests/scenario/audit-sec-undermarches.test.ts",
    "tests/scenario/consistency-1.test.ts#R-325, sec.undermarches.predators",
-   "tests/scenario/audit-consistency-1.test.ts#audit sec.undermarches.predators-glowing-lure"
+   "tests/scenario/audit-consistency-1.test.ts#audit sec.undermarches.predators-glowing-lure",
+   "tests/scenario/audit-consistency-c1.test.ts#c1 sec.undermarches.predators-glowing-lure"
   ],
   "implementedBy": "sec-undermarches author",
   "ruling": "Interact is 1 AP. The Pearl is paid as Coins to the party that defeats the Lurker.",
-  "note": "Corrected by the auditor: the dark pool is laid where the cavern has no water; a push or a teleport to within 1 inch counts. Corrected after an audit: the Interact was also offered to everybody from anywhere on the map, because the rule that holds it is global (src/engine/legal.ts abilitiesOf). It is now done only beside its object: tests/scenario/object-acts.test.ts. For another auditor. Moving within the distance includes forced movement and arrival by teleport (R-325, 1353 to 1355).",
-  "auditedBy": "consistency-audit-1",
+  "note": "Corrected by the auditor: the dark pool is laid where the cavern has no water; a push or a teleport to within 1 inch counts. Corrected after an audit: the Interact was also offered to everybody from anywhere on the map, because the rule that holds it is global (src/engine/legal.ts abilitiesOf). It is now done only beside its object: tests/scenario/object-acts.test.ts. For another auditor. Moving within the distance includes forced movement and arrival by teleport (R-325, 1353 to 1355). Corrected (consistency-b1): what comes stands adjacent, by the vocabulary's own 'adj', and with no such place free the nearest within 2\" (11037).",
+  "auditedBy": "consistency-c1",
   "auditedHash": "8cefd808d46ba16d"
  },
  {
@@ -257,12 +268,15 @@
    "sec.undermarches.flooded-section-with-hidden-current (11545)",
    "sec.undermarches.flooded-section-with-hidden-current (11546)",
    "tests/scenario/audit-sec-undermarches.test.ts",
-   "tests/scenario/audit-sec-undermarches.test.ts#sec.undermarches.flooded-section-with-hidden-current (11546, R-231): the current goes to the nearest Dangerous Terrain"
+   "tests/scenario/audit-sec-undermarches.test.ts#sec.undermarches.flooded-section-with-hidden-current (11546, R-231): the current goes to the nearest Dangerous Terrain",
+   "tests/scenario/consistency-b1.test.ts#b1 sec.undermarches.flooded-section-with-hidden-current (11544, 11545)",
+   "tests/scenario/consistency-b1.test.ts#b1 sec.undermarches.flooded-section-with-hidden-current (11544): nobody",
+   "tests/scenario/audit-consistency-c1.test.ts#c1 sec.undermarches.flooded-section-with-hidden-current"
   ],
   "implementedBy": "sec-undermarches author",
   "ruling": "The tunnel is 4 by 2 squares between two walls, or 4 by 1 where the board has no room for that. The first party with a Hero who gets through from one end to the other, with no failed Check in that party, finds the pouch. R-231 for the hazard.",
-  "note": "Corrected by the closer: on some boards (scenario 5, seed 3) no tunnel fitted, and one flooded square without walls was laid. The section is now laid along the rock, from north to south, or one square broad where nothing broader fits, always 4 inches long between walls.",
-  "auditedBy": "sweep-3 auditor c1",
+  "note": "Corrected by the closer: on some boards (scenario 5, seed 3) no tunnel fitted, and one flooded square without walls was laid. The section is now laid along the rock, from north to south, or one square broad where nothing broader fits, always 4 inches long between walls. Corrected (consistency-b1): forced movement counts for each square that it passes (R-327). The STR Check follows at the end of the forced movement, and whoever passes it beyond the other end has navigated the tunnel.",
+  "auditedBy": "consistency-c1",
   "auditedHash": "e8b257b8ad1235dd"
  },
  {

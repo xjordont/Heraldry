@@ -84,7 +84,7 @@ export function defaultPicture(u: Unit): string | undefined {
 /** `more`: a label from `labelsOf`, the height of the ground under the piece, and whether its own height matters now. */
 export function lookOf(u: Unit, s: Pick<State, 'groups'> & { objs?: readonly Obj[] }, o: BoardOptions, more: { label?: string; short?: string; ground?: number; chosen?: boolean } = {}): Look {
   const mine = o.side ?? 0, w = worstOf(u.cond), has = (c: CondName): boolean => u.cond.some((i) => i.c === c), g = u.group ? s.groups.find((x) => x.n === u.group) : undefined;
-  const all = o.maxHp?.(u) ?? u.hpMax, next = w && w !== 'knockedOut' ? WORST.filter((c) => c !== w && c !== 'prone' && WORD[c] && has(c)) : [], held = u.carry.length ? s.objs?.find((x) => x.id === u.carry[0]) : undefined;
+  const all = o.maxHp?.(u) ?? u.hpMax, next = w && w !== 'knockedOut' ? WORST.filter((c) => c !== w && c !== 'prone' && WORD[c] && has(c)) : [], things = s.objs?.filter((x) => u.carry.includes(x.id)) ?? [], held = things.find((x) => shapeOf(x) === 'chest') ?? things.find((x) => x.id === u.carry[0]);
   return {
     id: u.id, form: u.side === 2 ? 'monster' : u.side === mine ? 'yours' : 'rival', size: SIDE_OF[u.sz], label: o.label?.(u) ?? more.label ?? defaultLabel(u), name: u.name.split(/[ ,]/)[0], pic: (o.picture ?? defaultPicture)(u) ?? '',
     hp: all > 0 ? Math.max(0, Math.min(1, u.hp / all)) : 1, thp: all > 0 ? Math.min(1, u.thp / all) : 0, ...(u.side === 2 ? { kind: u.name.replace(/\s+\d+$/, '') } : {}),
@@ -192,20 +192,23 @@ export function drawBadges(g: G2, l: Look, p: number, d: number, pictured: boole
   const big = p >= 46 * d, say = (w: string): string => (big && p >= 52 * d ? w : BRIEF[w] ?? w), roomy = p >= 72 * d;
   const rows = l.ko ? [p > 90 * d ? 'Knocked Out' : 'KO'] : l.worst ? [say(l.worst), ...(l.more === 1 && l.second ? [say(l.second)] : l.more > 1 ? (roomy ? [say(l.second), ...(l.more > 2 ? [`+${l.more - 1} more`] : [])] : [`+${l.more} more`]) : [])] : l.prone ? ['Prone'] : [];
   // The face is what the piece is known by: the name stands a little over the edge, and what is carried and the height keep to the lower corners.
-  const free = !rows.length && !hurt, top = -p / 2 + (l.size > 1 ? 5.4 : 3) * d, full = l.form !== 'monster' && p >= 56 * d * l.size, mark = l.form === 'monster' ? l.label : full ? l.name : l.short || l.label, wide = mark.length > 3;
+  const free = !rows.length && !hurt, top = -p / 2 + (l.size > 1 ? 4.4 : 1.6) * d, full = l.form !== 'monster' && p >= 56 * d * l.size, mark = l.form === 'monster' ? l.label : full ? l.name : l.short || l.label, wide = mark.length > 3;
   let edge = NaN;
   if (pictured) {
     const foe = l.form === 'monster', put = (t: string, x: number, y: number, size: number): void => (foe ? plate(g, t, x, y, size, d) : tag(g, t, x, y, size, d, l.form === 'yours'));
     if (wide && !full) { const size = 9.4 * d; g.font = `700 ${size.toFixed(1)}px ${LABEL}`; put(mark, -p / 2 + (g.measureText(mark).width + size * 0.5) / 2 - d, top, size); }
-    else { const x = wide ? 0 : -r * 0.8, size = wide ? 12 * d : big ? text : 10 * d; put(mark, x, wide ? -p / 2 + d : big ? -r * 0.8 : top, size); if (!wide) edge = x + Math.max(size * 1.05, g.measureText(mark).width + size * (foe ? 0.9 : 0.5)) / 2; }
+    else { const size = wide ? 12 * d : big ? text : 10 * d; g.font = `700 ${size.toFixed(1)}px ${LABEL}`;
+      // It reaches no further left than the piece itself, so that the edge of the view cuts neither.
+      const half = foe ? Math.max(size * 0.8, g.measureText(mark).width + size * 0.2) / 2 + size * 0.372 + 1.5 * d : Math.max(size * 1.05, g.measureText(mark).width + size * 0.5) / 2 + 1.6 * d, x = wide ? 0 : Math.max(-r * 0.8, -p / 2 + half); put(mark, x, wide ? -p / 2 + d : big ? -r * 0.8 : top, size); if (!wide) edge = x + Math.max(size * 1.05, g.measureText(mark).width + size * (foe ? 0.9 : 0.5)) / 2; }
   }
   if (l.resting) { const room = p >= 88 * d || (l.size > 1 && big); const size = big ? text : 9 * d;
     // The z joins on to the label: what the two would leave of the border between them looks like a sign of its own.
     tag(g, room ? 'Resting' : 'z', room ? r * 0.6 : Number.isNaN(edge) ? r * 0.8 : edge + size * 0.55, big ? -r * 0.8 : top, size, d, false); }
   else if (l.acted && !l.ko) tick(g, r * 0.76, wide && !full ? -r * 0.16 : -r * 0.74, Math.max(4.8 * d, r * 0.21), d);
   if (l.z) height(g, l.z, p / 2 + (l.size > 1 || big ? 0 : 1.5 * d), r * (free ? 0.74 : hurt && !rows.length ? 0.44 : l.acted && wide && !full ? 0.42 : 0.2), big ? text : 9 * d, d);
-  if (!pictured && l.size > 1 && l.kind) { const w = l.kind.split(' '), cut = Math.ceil(w.length / 2), lines = w.length > 1 && l.kind.length > 10 ? [w.slice(0, cut).join(' '), w.slice(cut).join(' ')] : [l.kind]; lines.forEach((t, i) => tag(g, t, 0, -p / 2 + 5 * d + i * 11.5 * d, 10 * d, d, true)); }
-  foot(rows, text, r * 0.92, rows.length > 1 ? 8 * d : 6 * d, p * 0.66, Math.max(2.6 * d, p * 0.08));
+  if (!pictured && l.size > 1 && l.kind) { const w = l.kind.split(' '), cut = Math.ceil(w.length / 2), lines = w.length > 1 && l.kind.length > 10 ? [w.slice(0, cut).join(' '), w.slice(cut).join(' ')] : [l.kind]; lines.forEach((t, i) => (l.form === 'monster' ? plate(g, t, 0, -p / 2 + 5 * d + i * 13 * d, 10 * d, d) : tag(g, t, 0, -p / 2 + 5 * d + i * 11.5 * d, 10 * d, d, l.form === 'yours'))); }
+  // With two bands, the lower one hangs below the piece wherever nobody stands there: the face stays free.
+  foot(rows, text, r * 0.92, rows.length > 1 ? 20 * d : 7 * d, p * 0.8, Math.max(3.4 * d, p * 0.095));
   if (l.carry) goods(g, l.carry, -r * (l.size > 1 || big ? 0.84 : 0.96), r * (free ? 0.62 : 0.12), Math.max(13 * d, Math.min(p * 0.36, 26 * d)), d);
 }
 /** What a piece carries: the thing itself, as it lies on the ground, small and in a ring. */
@@ -314,7 +317,7 @@ export class Sprites {
   /** `draw` gets a context whose origin is the middle of the piece. */
   get(key: string, p: number, draw: (g: G2) => void): Sprite {
     const id = `${key}@${p}`; let s = this.#have.get(id); this.#tick++;
-    if (!s) { const pad = Math.ceil(p * 0.32 + 14), { el, g } = makeCanvas(Math.min(4096, p + 2 * pad), Math.min(4096, p + 2 * pad)); g.translate(el.width / 2, el.height / 2); draw(g); s = { el, pad, used: this.#tick }; this.#have.set(id, s); this.#trim(); }
+    if (!s) { const pad = Math.ceil(p * 0.32 + 26), { el, g } = makeCanvas(Math.min(4096, p + 2 * pad), Math.min(4096, p + 2 * pad)); g.translate(el.width / 2, el.height / 2); draw(g); s = { el, pad, used: this.#tick }; this.#have.set(id, s); this.#trim(); }
     s.used = this.#tick; return s;
   }
   #trim(): void { if (this.#have.size < 220) return; const old = [...this.#have].sort((a, b) => a[1].used - b[1].used).slice(0, 80); for (const [k, s] of old) { s.el.width = s.el.height = 0; this.#have.delete(k); } }

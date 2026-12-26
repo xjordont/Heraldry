@@ -418,3 +418,21 @@ describe('what the interface says no to', () => {
     expect([lit(a, ['1']), lit(a, ['2']), lit({ ...a, options: [a.options[0]] }, ['1'])]).toEqual([['2'], ['2'], ['1']]);
   });
 });
+
+describe('questions that buy nothing', () => {
+  it('says what a Sorcery costs when its Check fails, and asks by itself only where that is much (5241, 5300)', () => {
+    const at = (hp: number, side: 0 | 1): { stake?: string; matters: boolean; auto: unknown } => {
+      const t = table({ rows: ['A.B.', '....'], who: { A: { hero: 'hero.basic.blackknife', name: 'Wren', hp, luck: side ? 0 : 1, side, rec: { powers: ['pow.sorcery.ember-pulse'], nrgMax: 9, cls: 'cls.sorcerer' }, nrg: 9 }, B: { hero: 'hero.basic.ironscar', side: side ? 0 : 1, luck: side ? 1 : 0 } } } as never);
+      t.stop = true; t.dice([20, side ? 14 : 5]); t.run((g) => { g.push('cast', { u: t.id('A'), p: 'pow.sorcery.ember-pulse', sel: [{ u: [t.id('B')] }] }); });
+      for (let i = 0; i < 6 && t.ask!.point !== 'luck'; i++) t.answer('no');
+      const o = advice.luck(viewFor(t.s, t.ask!.side), t.ask!)!; return { stake: o.stake, matters: o.matters, auto: autoLuck(ORDERS.luck, t.ask!, o) };
+    };
+    const own = at(20, 0), low = at(1, 0);
+    expect(own.stake).toMatch(/^Ember Pulse takes effect in any case\. Failing means a Blood Price of \d+ HP for Wren, who has 20 HP\.$/); expect(own.matters).toBe(false); expect(own.auto).toMatchObject({ pick: ['no'] });
+    expect(low.matters).toBe(true);
+  });
+  it('asks nobody who acts first once no rival is left', () => {
+    const s = fakeSession('first'), v = s.view.peek(), t = new Table({ ...s, view: { ...s.view, value: v, peek: () => ({ ...v, units: v.units.map((u) => (u.side === 1 ? { ...u, at: 'escaped' as const } : u)) }) } } as never);
+    const u = new Table(s); expect([u.lone.value, t.lone.value]).toEqual([false, true]); u.destroy(); t.destroy();
+  });
+});

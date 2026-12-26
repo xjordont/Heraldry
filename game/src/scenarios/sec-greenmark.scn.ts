@@ -2,11 +2,11 @@
 //
 // Each entry is one SecondaryDef and one rule under its ledger id, so that the Coins which it pays count for the entry (14841). Objects list
 // their acts by path, or carry the rule where it speaks from the object. Reward Claims (11193): once across all parties, unless a limit is printed.
-import type { G } from '../engine/core.ts';
+import { take, type G } from '../engine/core.ts';
 import type { ECtx } from '../engine/expr.ts';
 import { ctx, type Ctx } from '../engine/flow.ts';
-import { cells, dist, G2, objCells, occ } from '../engine/space.ts';
-import { canPlace, nearestPlaces } from '../engine/geom.ts';
+import { cells, dist, G2, objCells, occ, surface, zoneCells } from '../engine/space.ts';
+import { canPlace, nearestPlaces, cellsOf } from '../engine/geom.ts';
 import { spawn } from '../engine/summon.ts';
 import { D } from '../engine/data.ts';
 import { lasting } from '../engine/setup.ts';
@@ -123,6 +123,18 @@ const OPS: ScenarioFile['ops'] = {
     const near = heroes.filter((h) => dist(s, u, h) === min);
     u.at = 'gone'; moved(s); touch(s); g.emit('remove', { u: u.id, how: 'gone', sq: u.sq });
     if (near.length) run(g, near[g.rd(near.length, 'who is closest to the antler', near.map((h) => h.name))].id, `${STAG}#on.1.do`);
+  },
+  /** 11232, R-327: a Check for each square of the Brambles that forced movement has carried them through, until one of them holds. Whoever is in the air passes above. */
+  bramblesPast(g, f) {
+    const s = g.s, c = c_(f), u = s.units[c.self], z = s.zones.find((x) => x.name === 'Dense Brambles');
+    if (f.step === 0) {
+      const l = new Set(z ? zoneCells(s, z) : []);
+      f.step = 1;
+      f.v.n = u.z > surface(s, u) ? 0 : ((c.e?.trail ?? []) as number[]).slice(1).filter((q) => cellsOf(s.map.w, q, u.sz).some((k) => l.has(k))).length;
+    } else take(f);
+    if (!f.v.n || u.at !== 'in' || u.hp <= 0 || u.rules.some((r) => r.r === 'fx.sec-greenmark.brambled')) return g.pop();
+    f.v.n--;
+    run(g, u.id, `${BRAMBLE}#on.1.do`);
   },
   harmed(g, f) { const u = g.s.units[c_(f).self]; g.drop(); (u.x ??= {}).harmed = 1; },
   runestone(g, f) {
@@ -303,9 +315,12 @@ const specs: Record<string, RuleSpec> = {
   },
   [BRAMBLE]: {
     name: 'Entangling Bramble Patch',
-    on: [{ at: 'battleStart', once: 'adventure', do: [{ op: 'zone', at: 'obj:satchel', shape: { rect: [4, 4] }, name: 'Dense Brambles', until: 'adventure', terrain: { tags: 'difficult' as never }, rule: { name: 'Dense Brambles', on: [
-      { at: 'moveStep', who: 'any', if: "self.hero && e('kind') != 'fly' && e('kind') != 'push' && e('kind') != 'pull' && e('kind') != 'slide'", do: [{ op: 'check', who: 'self', ab: 'DEX', against: 'immobilized', fail: CAUGHT }] },
-    ] } }] }],
+    on: [{ at: 'battleStart', once: 'adventure', do: [{ op: 'zone', at: 'obj:satchel', shape: { rect: [4, 4] }, name: 'Dense Brambles', until: 'adventure', terrain: { tags: ['difficult'] }, rule: { name: 'Dense Brambles', on: [
+      { at: 'moveStep', who: 'any', if: "self.hero && e('kind') != 'fly'", do: [{ op: 'check', who: 'self', ab: 'DEX', against: 'immobilized', fail: CAUGHT }] },
+      { at: 'enters', who: 'any', inside: true, if: "self.hero && e('kind') == 'forced'", do: [{ op: 'custom', fn: 'bramblesPast' }] },
+    ] } }] },
+    // Run by `bramblesPast`.
+    { at: 'battleStart', if: '0', do: [{ op: 'check', who: 'self', ab: 'DEX', against: 'immobilized', fail: CAUGHT }] }],
     acts: [{ id: 'retrieve', name: 'Retrieve the Lost Satchel', cost: { ap: 1 }, interact: true, harmful: false, if: 'self.contests', do: [{ op: 'check', who: 'self', ab: 'DEX',
       pass: [claim(BRAMBLE, coins(3), { op: 'grant', to: 'self', until: 'adventure', rule: 'fx.sec-greenmark.thorn-charm' }), gone],
       fail: [...CAUGHT, { op: 'damage', to: 'self', roll: '1', type: 'piercing' }] }] }],

@@ -61,7 +61,7 @@ export default {
   },
   ops: {
     /** 16381 to 16389: after the lower HP comes Random Determination, without the most recent attacker of the full rules (7685). */
-    wolfForgets(g) { g.drop(); for (const x of g.s.units) if (x.mon) x.mon.lastHit = -1; },
+    wolfForgets(g) { g.drop(); for (const x of g.s.units) if (x.mon) { x.mon.lastHit = -1; delete x.mon.hits; } },
   },
   numbers: { 'rule.a-9': 'farther than any two squares of the battlefield: the priority names Heroes at any distance, seen or not (16385 to 16389)' },
   specs: {

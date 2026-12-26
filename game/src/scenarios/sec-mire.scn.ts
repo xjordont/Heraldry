@@ -3,13 +3,13 @@
 // Each entry is one SecondaryDef and one rule under its ledger id, so that the Coins which it pays count for the entry (14841). Ground that the
 // text designates is a block of squares that holds the marker, kept in `s.scen` and read with `fn('here', ...)` and `fn('onIt', ...)`.
 import { putAt } from '../engine/battle.ts';
-import type { G } from '../engine/core.ts';
+import { take, type G } from '../engine/core.ts';
 import type { ECtx } from '../engine/expr.ts';
-import type { Ctx } from '../engine/flow.ts';
-import { grid, nearestPlaces, terrKeyOf } from '../engine/geom.ts';
+import { ctx, type Ctx } from '../engine/flow.ts';
+import { grid, nearestPlaces, terrKeyOf, cellsOf } from '../engine/geom.ts';
 import { placeAt, sqOf } from '../engine/place.ts';
 import { moved, touch } from '../engine/query.ts';
-import { cells, dist, distTo, objCells, occ } from '../engine/space.ts';
+import { cells, dist, distTo, objCells, occ, surface } from '../engine/space.ts';
 import { TAG, type Frame, type Op, type RuleSpec, type Sq, type State, type TargetSpec, type Uid, type Unit } from '../engine/types.ts';
 import { placesWithin, roomNear } from './arrivals.ts';
 import type { J } from './judge.ts';
@@ -34,6 +34,9 @@ const done = (id: string): Op => custom('mireDone', { id });
 const gone: Op = { op: 'object', how: 'remove' };
 /** The next damage roll is at a Disadvantage (11899, 11925). */
 const SAPPED: Op = { op: 'grant', to: 'self', until: 'adventure', rule: { name: 'Sapped Blow', mods: [{ q: 'dmgDis', once: 'next' }] } };
+
+/** 11832. */
+const MAZED: Op[] = [{ op: 'check', who: 'self', ab: 'DEX', against: 'immobilized', fail: [{ op: 'cond', to: 'self', c: 'immobilized', until: 'adventure' }, { op: 'grant', to: 'self', until: 'adventure', if: 'self.immobilized', rule: F('rooted') }] }];
 
 /** To "move within X" of something: by a step, a teleport, or forced movement, which is movement (1359) and resolves such things when it ends (1379). */
 const MOVES = ['moveStep', 'teleported', 'forcedEnd'] as const;
@@ -113,6 +116,9 @@ function pay(g: G, side: 0 | 1, n: number, why: string, ent: string, banked = tr
 const c_ = (f: Frame): Ctx => f.v.c as Ctx;
 const inSec = (s: State, u: Unit, id: string): boolean => !!u.group && s.groups[u.group - 1]?.x?.sec === id;
 const guards = (s: State, id: string): Unit[] => s.units.filter((u) => u.at === 'in' && u.hp > 0 && inSec(s, u, id));
+/** 11832: counts one square of the Maze, in half inches, and says whether another 2" are full. */
+const trodden = (u: Unit, was: Sq, now: Sq, w: number): boolean => { const n = bump(u, 'maze', was % w !== now % w && Math.floor(was / w) !== Math.floor(now / w) ? 3 : 2); if (n >= 4) u.x!.maze = n - 4; return n >= 4; };
+const run = (g: G, self: Uid, path: string): void => { g.push('prog', { c: ctx({ self, tgt: self, by: self, own: self, ent: path.split('#')[0] }), ps: [{ p: path, i: 0 }] }); };
 const bump = (u: Unit, k: string, n: number): number => { const x = (u.x ??= {}); return (x[k] = Math.max(0, Number(x[k] ?? 0) + n)) as number; };
 
 const OPS: ScenarioFile['ops'] = {
@@ -138,10 +144,17 @@ const OPS: ScenarioFile['ops'] = {
   mazeStep(g, f) {
     const s = g.s, c = c_(f), u = s.units[c.self], trail = (c.e?.trail ?? []) as number[], w = s.map.w;
     g.drop();
-    const [was, now] = trail, aslant = trail.length === 2 && was % w !== now % w && Math.floor(was / w) !== Math.floor(now / w);
-    const n = bump(u, 'maze', aslant ? 3 : 2);
-    (u.x ??= {}).mazeDue = n >= 4 ? 1 : 0;
-    if (n >= 4) u.x.maze = n - 4;
+    (u.x ??= {}).mazeDue = trodden(u, trail[0], trail.length === 2 ? trail[1] : trail[0], w) ? 1 : 0;
+  },
+  /** 11832, R-327: the same for every square of a forced movement, one after another, until the roots hold. Whoever is in the air passes above. */
+  mazePast(g, f) {
+    const s = g.s, c = c_(f), u = s.units[c.self], trail = (c.e?.trail ?? []) as number[], l = listed(s, 'maze');
+    if (f.step === 0) { f.step = 1; f.v.i = u.z > surface(s, u) ? trail.length : 1; } else take(f);
+    while (f.v.i < trail.length && u.at === 'in' && u.hp > 0) {
+      const q = trail[f.v.i++];
+      if (cellsOf(s.map.w, q, u.sz).some((k) => l.includes(k)) && trodden(u, trail[f.v.i - 2], q, s.map.w) && !u.rules.some((r) => r.r === F('rooted'))) return run(g, u.id, `${MAZE}#on.1.do`);
+    }
+    g.pop();
   },
   /** The guardian of a patch or of a pool, as $guard. */
   guard(g, f) { const a = f.v.a as { id: string }; g.pop({ names: { guard: guards(g.s, a.id).map((u) => u.id) } }); },
@@ -213,6 +226,13 @@ const sick = (s: State, u: Unit): boolean => u.rules.some((r) => r.r === F('mars
 const FNS: ScenarioFile['fns'] = {
   here: (c: ECtx, name: string, q: number) => (listed(c.s, name).includes(sqOf(q)) ? 1 : 0),
   onIt: (c: ECtx, name: string, a: Uid) => (onIt(c.s, c.s.units[a], name) ? 1 : 0),
+  /** 11806, 11826, R-327: they are in it, and not in the air above it. A flight enters where it lands, and a fall where it ends. */
+  treads: (c: ECtx, a: Uid, at: string) => {
+    const s = c.s, u = s.units[a], kind = c.e?.kind;
+    if (u.z > surface(s, u)) return 0;
+    if (at === 'enters') return kind !== 'fly' && kind !== 'fall' ? 1 : 0;
+    return at !== 'moveEnd' || (kind === 'fly' && (c.e!.trail as Sq[]).at(-1) === u.sq) ? 1 : 0;
+  },
   /** The party that dealt the blow, or -1. */
   blow: (c: ECtx) => { const u = c.by >= 0 ? c.s.units[c.by] : undefined; return u && u.side !== 2 ? u.side : -1; },
   inSec: (c: ECtx, id: string, a: Uid) => (inSec(c.s, c.s.units[a], id) ? 1 : 0),
@@ -251,13 +271,17 @@ const pounce = (id: string): Op[] => [custom('guard', { id }),
   { op: 'attack', who: '$guard', at: 'self', any: true, free: true, if: "!fn('inSec', '" + id + "', self)" },
 ];
 
+/** 11806. */
+const LEECHES: Op[] = [mark('leeched'), { op: 'grant', to: 'self', until: 'adventure', rule: F('leeches') }, { op: 'table', die: 3, rows: [[1, 1, [custom('count', { k: 'leeches', n: 1 })]], [2, 2, [custom('count', { k: 'leeches', n: 2 })]], [3, 3, [custom('count', { k: 'leeches', n: 3 })]]] }];
+/** 11826. */
+const TARRED: Op[] = [{ op: 'cond', to: 'self', c: 'immobilized', until: 'adventure' }, { op: 'grant', to: 'self', until: 'adventure', if: 'self.immobilized', rule: F('tarred') }, { op: 'damage', to: 'self', roll: '1d4', type: 'fire' }];
+
 const specs: Record<string, RuleSpec> = {
   [LEECH]: {
     name: 'Leech-Infested Shallows',
     on: [
       { at: 'battleStart', once: 'adventure', do: [{ op: 'zone', at: 'map', where: "fn('here', 'shallows', $sq)", name: 'Leech-Infested Shallows', until: 'adventure', rule: { name: 'Leech-Infested Shallows', on: [
-        { at: 'enters', who: 'any', if: "self.hero && !scen('leeched')", do: [mark('leeched'), { op: 'grant', to: 'self', until: 'adventure', rule: F('leeches') }, { op: 'table', die: 3, rows: [[1, 1, [custom('count', { k: 'leeches', n: 1 })]], [2, 2, [custom('count', { k: 'leeches', n: 2 })]], [3, 3, [custom('count', { k: 'leeches', n: 3 })]]] }] },
-        { at: 'actEnd', who: 'any', if: "self.hero && !scen('leeched')", do: [mark('leeched'), { op: 'grant', to: 'self', until: 'adventure', rule: F('leeches') }, { op: 'table', die: 3, rows: [[1, 1, [custom('count', { k: 'leeches', n: 1 })]], [2, 2, [custom('count', { k: 'leeches', n: 2 })]], [3, 3, [custom('count', { k: 'leeches', n: 3 })]]] }] },
+        ...(['enters', 'moveEnd', 'fell', 'actEnd'] as const).map((at) => ({ at, who: 'any' as const, if: `self.hero && !scen('leeched') && fn('treads', self, '${at}')`, do: LEECHES })),
       ] } }] },
     ],
   },
@@ -296,8 +320,7 @@ const specs: Record<string, RuleSpec> = {
   [TAR]: {
     name: 'Bubbling Tar Pit',
     on: [{ at: 'battleStart', once: 'adventure', do: [{ op: 'zone', at: 'map', where: "fn('here', 'tar', $sq)", name: 'Tar Pit', until: 'adventure', terrain: { tags: ['difficult'] }, rule: { name: 'Tar Pit', on: [
-      { at: 'enters', who: 'any', do: [{ op: 'cond', to: 'self', c: 'immobilized', until: 'adventure' }, { op: 'grant', to: 'self', until: 'adventure', if: 'self.immobilized', rule: F('tarred') }, { op: 'damage', to: 'self', roll: '1d4', type: 'fire' }] },
-      { at: 'actStart', who: 'any', do: [{ op: 'cond', to: 'self', c: 'immobilized', until: 'adventure' }, { op: 'grant', to: 'self', until: 'adventure', if: 'self.immobilized', rule: F('tarred') }, { op: 'damage', to: 'self', roll: '1d4', type: 'fire' }] },
+      ...(['enters', 'moveEnd', 'fell', 'actStart'] as const).map((at) => ({ at, who: 'any' as const, if: `fn('treads', self, '${at}')`, do: TARRED })),
     ] } }] }],
     acts: [{ id: 'take', name: 'Retrieve the Fossilized Bone', cost: { ap: 1 }, interact: true, harmful: false, if: "self.contests && fn('onIt', 'tar', self)", do: [claim(TAR, coins(4)), gone] }],
   },
@@ -310,9 +333,11 @@ const specs: Record<string, RuleSpec> = {
   [MAZE]: {
     name: 'Grasping Mangrove Thicket Maze',
     on: [{ at: 'battleStart', once: 'adventure', do: [{ op: 'zone', at: 'map', where: "fn('here', 'maze', $sq)", name: 'Mangrove Maze', until: 'adventure', terrain: { tags: ['difficult'] }, rule: { name: 'Mangrove Maze', on: [
-      { at: 'moveStep', who: 'any', if: "e('kind') != 'fly' && e('kind') != 'push' && e('kind') != 'pull' && e('kind') != 'slide'", do: [custom('mazeStep'),
-        { op: 'if', if: "self.x('mazeDue')", then: [{ op: 'check', who: 'self', ab: 'DEX', against: 'immobilized', fail: [{ op: 'cond', to: 'self', c: 'immobilized', until: 'adventure' }, { op: 'grant', to: 'self', until: 'adventure', if: 'self.immobilized', rule: F('rooted') }] }] }] },
-    ] } }] }],
+      { at: 'moveStep', who: 'any', if: "e('kind') != 'fly'", do: [custom('mazeStep'), { op: 'if', if: "self.x('mazeDue')", then: MAZED }] },
+      { at: 'enters', who: 'any', inside: true, if: "e('kind') == 'forced'", do: [custom('mazePast')] },
+    ] } }] },
+    // Run by `mazePast`.
+    { at: 'battleStart', if: '0', do: MAZED }],
     acts: [{ id: 'take', name: 'Retrieve the Lost Explorer\'s Pack', cost: { ap: 1 }, interact: true, harmful: false, if: 'self.hero && self.contests', do: [claim(MAZE, coins(3), { op: 'grant', to: 'self', until: 'adventure', rule: F('bog-compass') }), gone] }],
   },
   [F('rooted')]: {
@@ -333,7 +358,7 @@ const specs: Record<string, RuleSpec> = {
     acts: [{ id: 'search', name: 'Search the Hut', cost: { ap: 1 }, interact: true, harmful: false, if: 'self.hero && self.contests', do: [{ op: 'check', who: 'self', ab: 'INT',
       pass: [claim(HUT, coins(1), { op: 'grant', to: 'self', until: 'adventure', rule: F('strange-potion') },
         { op: 'table', die: 2, rows: [[1, 1, [custom('count', { k: 'strange', n: 1 })]], [2, 2, [custom('count', { k: 'strange', n: 2 })]]] }), gone],
-      fail: [{ op: 'arrive', key: 'stirges', units: [{ m: 'mon.stirge', n: '1d3' }], at: 'self', within: 1.5 }, { op: 'grant', to: '$arrived', until: 'adventure', rule: F('hex-drain') }] }] }],
+      fail: [{ op: 'arrive', key: 'stirges', units: [{ m: 'mon.stirge', n: '1d3' }], at: 'self', within: 'adj', rule: F('hex-drain') }] }] }],
   },
   [F('strange-potion')]: {
     name: 'Strange Potions',
@@ -418,6 +443,7 @@ const specs: Record<string, RuleSpec> = {
     mods: [{ q: 'checkDis', type: 'STR' }, { q: 'checkDis', type: 'DEX' }],
   },
 
+  [F('hag-ambush')]: { name: 'Hag\'s Ambush', mods: [{ q: 'dmgAdv', once: 'next' }] },
   [HAG]: {
     name: 'Hag\'s Misleading Trail',
     on: [
@@ -425,8 +451,7 @@ const specs: Record<string, RuleSpec> = {
       ...MOVES.flatMap((at) => [
         { at, who: 'any' as const, within: 1, if: "self.hero && fn('knew', self.side) && o('rest')", do: [custom('stray')] },
         { at, who: 'any' as const, within: 1, if: "self.hero && o('end') && !scen('hagSprung')", do: [mark('hagSprung'),
-          { op: 'arrive', key: 'hag', units: [{ m: 'mon.bogling', n: 'max(1, min(4, apl / 2))' }], at: 'self', within: 2 },
-          { op: 'grant', to: '$arrived', until: 'adventure', rule: { name: 'Hag\'s Ambush', mods: [{ q: 'dmgAdv', once: 'next' }] } }, gone] as Op[] },
+          { op: 'arrive', key: 'hag', units: [{ m: 'mon.bogling', n: 'max(1, min(4, apl / 2))' }], at: 'self', within: 2, rule: F('hag-ambush') }, gone] as Op[] },
       ]),
     ],
     acts: [{ id: 'read', name: 'Study the Fetish', cost: { ap: 1 }, interact: true, harmful: false, if: "self.hero && self.contests && !o('end')", do: [{ op: 'check', who: 'self', ab: 'INT', about: 'track',

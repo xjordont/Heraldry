@@ -16,14 +16,17 @@
   },
   {
     "id": "scn.pale-city-1.looting-treasures",
-    "status": "tested",
+    "status": "audited",
     "tests": [
       "scn.pale-city-1.looting-treasures (13454)",
-      "tests/scenario/audit-scn-pale-city-1.test.ts#audit scn.pale-city-1.looting-treasures (13"
+      "tests/scenario/audit-scn-pale-city-1.test.ts#audit scn.pale-city-1.looting-treasures (13",
+      "tests/scenario/audit-consistency-sa.test.ts#scn.pale-city-1.looting-treasures ("
     ],
     "implementedBy": "scn-pale-city-1 author",
     "ruling": "13454: the seal is shown as soon as a Hero who may contest stands adjacent, so it is always shown before anything is paid.",
-  "note": "Corrected after the simulation of all endings (tools/outcomes.ts): what a player sees now knows a seal that has been shown, so a sealed Chest is no longer offered as an unsealed one. Needs a new audit."
+    "note": "Corrected by the auditor: a Hero whom an effect placed beside a sealed Chest in their activation did not see the seal, so that the 1 AP way was offered. The seal is shown then too (13454). For another auditor. Earlier: Corrected after the simulation of all endings (tools/outcomes.ts): what a player sees now knows a seal that has been shown, so a sealed Chest is no longer offered as an unsealed one. Needs a new audit.",
+    "auditedBy": "consistency-c1",
+    "auditedHash": "9609930e17ccfafa"
   },
   {
     "id": "scn.pale-city-1.attracting-attention",

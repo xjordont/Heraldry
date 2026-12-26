@@ -18,20 +18,21 @@
  },
  {
   "id": "sec.pale-city.frozen-sages-locked-chest",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "sec.pale-city.frozen-sages-locked-chest (11568): the block of ice has HP 10 and AV 2, is Immune to ice and Vulnerable to fire, and the chest is opened only once the ice is gone",
-   "sec.pale-city.frozen-sages-locked-chest (11569): Lockpicks open it with a DEX Check, without them it is forced; the Reward is 1 Treasure roll and a Tier 1 Scroll"
+   "sec.pale-city.frozen-sages-locked-chest (11569): Lockpicks open it with a DEX Check, without them it is forced; the Reward is 1 Treasure roll and a Tier 1 Scroll",
+   "tests/scenario/audit-consistency-sb.test.ts#sec.pale-city.frozen-sages-locked-chest ("
   ],
   "implementedBy": "sec-pale-city author",
   "ruling": "The ice must be broken before the chest can be picked or forced.",
-  "auditedBy": "sec-pale-city auditor",
+  "auditedBy": "consistency-sb",
   "auditedHash": "3cc8a0f69909cb0c",
-  "note": "Corrected after an audit: the Interact was also offered to everybody from anywhere on the map, because the rule that holds it is global (src/engine/legal.ts abilitiesOf). It is now done only beside its object: tests/scenario/object-acts.test.ts. For another auditor."
+  "note": "Corrected after an audit: the Interact was also offered to everybody from anywhere on the map, because the rule that holds it is global (src/engine/legal.ts abilitiesOf). It is now done only beside its object: tests/scenario/object-acts.test.ts."
  },
  {
   "id": "sec.pale-city.awakening-frozen-statue",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "sec.pale-city.awakening-frozen-statue (11573): 2 Frozen Skeletons at APL 1-2, 1 Ice Elemental at APL 3-5, 1 Gelid Fiend at APL 6, Resting, beside the statue",
    "sec.pale-city.awakening-frozen-statue (11575): touching the statue wakes every Guardian, who treats the nearest Hero as their Primary Target",
@@ -39,55 +40,60 @@
    "sec.pale-city.awakening-frozen-statue (11575): an attempt to loot the designated Treasure Chest wakes them",
    "sec.pale-city.awakening-frozen-statue (11574): defeating every Guardian yields their CV and the Heart worth 4 x the unit, once",
    "sec.pale-city.awakening-frozen-statue (11574): the Heart is used once for 1 AP and puts out the fire of those within 2",
-   "sec.pale-city.awakening-frozen-statue (11575): a Hero's magical fire that resolves within 3"
+   "sec.pale-city.awakening-frozen-statue (11575): a Hero's magical fire that resolves within 3",
+   "tests/scenario/audit-consistency-3.test.ts#audit3 sec.pale-city.awakening-frozen-statue",
+   "tests/scenario/audit-consistency-c1.test.ts#c1 sec.pale-city.awakening-frozen-statue"
   ],
   "implementedBy": "sec-pale-city author",
   "ruling": "Only the three printed deeds wake the Guardians, not even damage. Their Primary Target is the Hero nearest as they wake, for as long as that Hero can be seen. The pre-designated chest is a Treasure Chest of the scenario within 4\", where there is one, near which the statue is placed. Ordinary fire is the Burning condition, Torches, Lanterns, and placed lights. In solo and cooperative play the Heart is the party's however the last Guardian falls.",
-  "note": "Corrected by the auditor: both Guardians stand adjacent to the statue on every map; a last Guardian felled by nobody pays nobody in competitive play; magical fire counts also as a second damage type and from a special item; the nearest Hero is measured from a Large Guardian as a whole. Corrected after an audit: the Interact was also offered to everybody from anywhere on the map, because the rule that holds it is global (src/engine/legal.ts abilitiesOf). It is now done only beside its object: tests/scenario/object-acts.test.ts. For another auditor.",
-  "auditedBy": "sec-pale-city closer",
+  "note": "Corrected by the auditor: both Guardians stand adjacent to the statue on every map; a last Guardian felled by nobody pays nobody in competitive play; magical fire counts also as a second damage type and from a special item; the nearest Hero is measured from a Large Guardian as a whole. Corrected after an audit: the Interact was also offered to everybody from anywhere on the map, because the rule that holds it is global (src/engine/legal.ts abilitiesOf). It is now done only beside its object: tests/scenario/object-acts.test.ts. For another auditor. Corrected (consistency-b1): between two Heroes equally near, the shared tie-breakers of 7685 to 7690 decide (R-328). A Knocked Out Hero is not chosen.",
+  "auditedBy": "consistency-c1",
   "auditedHash": "281845318dd94df9"
  },
  {
   "id": "sec.pale-city.icy-rune-hazard",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "sec.pale-city.icy-rune-hazard (11578): 1d2 runes on open floor, and neutralizing each pays 2 x the unit, after it is spotted",
    "sec.pale-city.icy-rune-hazard (11582): the first Hero onto it takes 1d6 ice, as do all within 1",
-   "sec.pale-city.icy-rune-hazard (11582): the halved Speed lasts for the next Move only"
+   "sec.pale-city.icy-rune-hazard (11582): the halved Speed lasts for the next Move only",
+   "tests/scenario/audit-consistency-sb.test.ts#sec.pale-city.icy-rune-hazard ("
   ],
   "implementedBy": "sec-pale-city author",
   "ruling": "Any movement onto a rune but flight triggers it. A spotted rune is spotted for everybody. One die for the burst.",
-  "note": "Corrected by the auditor: a push, a teleport, and the landing of a flight trigger a rune too, and what stands in the air above it does not. Corrected after an audit: the Interact was also offered to everybody from anywhere on the map, because the rule that holds it is global (src/engine/legal.ts abilitiesOf). It is now done only beside its object: tests/scenario/object-acts.test.ts. For another auditor.",
-  "auditedBy": "sec-pale-city closer",
+  "note": "Corrected by the auditor: a push, a teleport, and the landing of a flight trigger a rune too, and what stands in the air above it does not. Corrected after an audit: the Interact was also offered to everybody from anywhere on the map, because the rule that holds it is global (src/engine/legal.ts abilitiesOf). It is now done only beside its object: tests/scenario/object-acts.test.ts.",
+  "auditedBy": "consistency-sb",
   "auditedHash": "a12ff265214f0ca4"
  },
  {
   "id": "sec.pale-city.decipher-glacial-prophecy",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "sec.pale-city.decipher-glacial-prophecy (11586): two successes of the same party, then 1 x the unit and the next ice damage negated",
-   "sec.pale-city.decipher-glacial-prophecy (11589): after a failure 1d4, and on a 1 Slippery Terrain at the interactor's feet"
+   "sec.pale-city.decipher-glacial-prophecy (11589): after a failure 1d4, and on a 1 Slippery Terrain at the interactor's feet",
+   "tests/scenario/audit-consistency-sb.test.ts#sec.pale-city.decipher-glacial-prophecy ("
   ],
   "implementedBy": "sec-pale-city author",
-  "note": "Corrected by the auditor: the shield is for a Hero of the party alone, and not used up by a companion. Corrected after an audit: the Interact was also offered to everybody from anywhere on the map, because the rule that holds it is global (src/engine/legal.ts abilitiesOf). It is now done only beside its object: tests/scenario/object-acts.test.ts. For another auditor.",
-  "auditedBy": "sec-pale-city closer",
+  "note": "Corrected by the auditor: the shield is for a Hero of the party alone, and not used up by a companion. Corrected after an audit: the Interact was also offered to everybody from anywhere on the map, because the rule that holds it is global (src/engine/legal.ts abilitiesOf). It is now done only beside its object: tests/scenario/object-acts.test.ts.",
+  "auditedBy": "consistency-sb",
   "auditedHash": "7dadd11eb57608ac"
  },
  {
   "id": "sec.pale-city.ice-bound-supply-cache",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "sec.pale-city.ice-bound-supply-cache (11592): a 2",
    "sec.pale-city.ice-bound-supply-cache (11595): a use of Arctic Rations costs 0 AP and ignores ice Weather damage to the end of the next round; as many as were found",
    "sec.pale-city.ice-bound-supply-cache (11594): broken by nobody's doing, its contents lie there to be taken",
    "sec.pale-city.ice-bound-supply-cache (11595): fed on Arctic Rations, the Blizzard does no ice damage",
-   "sec.pale-city.ice-bound-supply-cache (11593): the crate's ice and the chests' ice are attacked as anybody is"
+   "sec.pale-city.ice-bound-supply-cache (11593): the crate's ice and the chests' ice are attacked as anybody is",
+   "tests/scenario/audit-consistency-sb.test.ts#sec.pale-city.ice-bound-supply-cache ("
   ],
   "implementedBy": "sec-pale-city author",
   "ruling": "The party that breaks the ice has the contents; if no party did, they lie there for Interact [1 AP].",
-  "auditedBy": "sec-pale-city auditor",
+  "auditedBy": "consistency-sb",
   "auditedHash": "d0bb4eb53f0bada5",
-  "note": "Corrected after an audit: the Interact was also offered to everybody from anywhere on the map, because the rule that holds it is global (src/engine/legal.ts abilitiesOf). It is now done only beside its object: tests/scenario/object-acts.test.ts. For another auditor."
+  "note": "Corrected after an audit: the Interact was also offered to everybody from anywhere on the map, because the rule that holds it is global (src/engine/legal.ts abilitiesOf). It is now done only beside its object: tests/scenario/object-acts.test.ts."
  },
  {
   "id": "sec.pale-city.lingering-spirit-of-the-frozen-watch",
@@ -96,31 +102,34 @@
    "sec.pale-city.lingering-spirit-of-the-frozen-watch (11599): the first Hero in brings an Ice Wraith beside them, Resting, hostile to nobody, and no second one",
    "sec.pale-city.lingering-spirit-of-the-frozen-watch (11601): a SPI Check beside them pacifies: they fade, 3 x the unit, and the Horn",
    "sec.pale-city.lingering-spirit-of-the-frozen-watch (11602): a failure turns them hostile and Awake, they attack at once, the treasure is lost, and they are worth their CV",
-   "sec.pale-city.lingering-spirit-of-the-frozen-watch (11603): an attack on them before they are pacified turns them hostile after it resolves, and they strike back"
+   "sec.pale-city.lingering-spirit-of-the-frozen-watch (11603): an attack on them before they are pacified turns them hostile after it resolves, and they strike back",
+   "tests/scenario/consistency-b1.test.ts#b1 sec.pale-city.lingering-spirit-of-the-frozen-watch (11599)",
+   "tests/scenario/audit-consistency-c1.test.ts#c1 sec.pale-city.lingering-spirit-of-the-frozen-watch"
   ],
   "implementedBy": "sec-pale-city author",
   "ruling": "The tower is a 2\" x 2\" site.",
-  "note": "Corrected by the auditor: an Ice Wraith slain before they are hostile brings no CV; a Hero who is pushed into the tower has entered it.",
-  "auditedBy": "sec-pale-city closer",
+  "note": "Corrected by the auditor: an Ice Wraith slain before they are hostile brings no CV; a Hero who is pushed into the tower has entered it. Corrected (consistency-b1): an Ice Wraith that had to wait for room can be pacified as well.",
+  "auditedBy": "consistency-c1",
   "auditedHash": "63cf7b5c2f494a7c"
  },
  {
   "id": "sec.pale-city.frozen-skeleton-lair-entrance",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "sec.pale-city.frozen-skeleton-lair-entrance (11609): a Hero within 2",
    "sec.pale-city.frozen-skeleton-lair-entrance (11608): an INT Check gives 4 x the unit and a Masterwork Dagger, whose first damaging attack adds 1 ice",
-   "sec.pale-city.frozen-skeleton-lair-entrance (11608): the dagger's first attack that damages adds 1 ice, and only the first"
+   "sec.pale-city.frozen-skeleton-lair-entrance (11608): the dagger's first attack that damages adds 1 ice, and only the first",
+   "tests/scenario/audit-consistency-sb.test.ts#sec.pale-city.frozen-skeleton-lair-entrance ("
   ],
   "implementedBy": "sec-pale-city author",
   "ruling": "The hoard can be found once.",
-  "note": "Corrected by the auditor: a push or a teleport within 2\" opens the crack too. Corrected after an audit: the Interact was also offered to everybody from anywhere on the map, because the rule that holds it is global (src/engine/legal.ts abilitiesOf). It is now done only beside its object: tests/scenario/object-acts.test.ts. For another auditor.",
-  "auditedBy": "sec-pale-city closer",
+  "note": "Corrected by the auditor: a push or a teleport within 2\" opens the crack too. Corrected after an audit: the Interact was also offered to everybody from anywhere on the map, because the rule that holds it is global (src/engine/legal.ts abilitiesOf). It is now done only beside its object: tests/scenario/object-acts.test.ts.",
+  "auditedBy": "consistency-sb",
   "auditedHash": "a150c07c44d6fee4"
  },
  {
   "id": "sec.pale-city.shifting-mirror-maze-illusory-ice-walls",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "sec.pale-city.shifting-mirror-maze-illusory-ice-walls (11612): three walls 4",
    "sec.pale-city.shifting-mirror-maze-illusory-ice-walls (11613): the first party to move a Hero entirely through an Illusory wall gains 3 x the unit; going in and back out is not through",
@@ -134,100 +143,107 @@
    "tests/scenario/audit-sec-pale-city.test.ts#sec.pale-city.shifting-mirror-maze-illusory-ice-walls (11613): whoever ends an activation within the wall",
    "tests/scenario/audit-sec-pale-city.test.ts#sec.pale-city.shifting-mirror-maze-illusory-ice-walls (11613): a Monster who goes through",
    "tests/scenario/audit-sec-pale-city.test.ts#sec.pale-city.shifting-mirror-maze-illusory-ice-walls (11613): a Knocked Out Hero and a Monster are combatants",
-   "tests/scenario/audit-sec-pale-city.test.ts#sec.pale-city.shifting-mirror-maze-illusory-ice-walls (11613): tied parties leave the choice"
+   "tests/scenario/audit-sec-pale-city.test.ts#sec.pale-city.shifting-mirror-maze-illusory-ice-walls (11613): tied parties leave the choice",
+   "tests/scenario/audit-consistency-sb.test.ts#sec.pale-city.shifting-mirror-maze-illusory-ice-walls ("
   ],
   "implementedBy": "sec-pale-city author",
   "ruling": "In solo and cooperative play the turning wall is chosen by Random Determination. The party that chooses the turning wall knows it afterwards; after a roll neither party does. Whoever walks into the solid wall stops before it, and both parties know it then.",
-  "note": "Corrected by the closer: which wall is solid is hidden now. All three walls carry the same veil and neutral names, the solid one is hidden terrain, its rolls are shown to nobody, and the INT Check tells the party of the Hero alone. Before that, the auditor saw to it that three whole walls stand on every map, and that a teleport never counts as going through one. Corrected after an audit: the Interact was also offered to everybody from anywhere on the map, because the rule that holds it is global (src/engine/legal.ts abilitiesOf). It is now done only beside its object: tests/scenario/object-acts.test.ts. For another auditor.",
-  "auditedBy": "sweep-3 auditor c1",
+  "note": "Corrected by the closer: which wall is solid is hidden now. All three walls carry the same veil and neutral names, the solid one is hidden terrain, its rolls are shown to nobody, and the INT Check tells the party of the Hero alone. Before that, the auditor saw to it that three whole walls stand on every map, and that a teleport never counts as going through one. Corrected after an audit: the Interact was also offered to everybody from anywhere on the map, because the rule that holds it is global (src/engine/legal.ts abilitiesOf). It is now done only beside its object: tests/scenario/object-acts.test.ts.",
+  "auditedBy": "consistency-sb",
   "auditedHash": "40658f3153f76232"
  },
  {
   "id": "sec.pale-city.oracles-frozen-scrying-shard",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "sec.pale-city.oracles-frozen-scrying-shard (11618): solo, a success shows a Resting Group and pays 2 x the unit",
    "sec.pale-city.oracles-frozen-scrying-shard (11619): a failure cracks it: 1d4 ice damage",
-   "sec.pale-city.oracles-frozen-scrying-shard (11618): in competitive play the party learns a face-down marker's hidden face"
+   "sec.pale-city.oracles-frozen-scrying-shard (11618): in competitive play the party learns a face-down marker's hidden face",
+   "tests/scenario/audit-consistency-sb.test.ts#sec.pale-city.oracles-frozen-scrying-shard ("
   ],
   "implementedBy": "sec-pale-city author",
   "ruling": "The shard cracks after a success too. R-221 for competitive play.",
-  "auditedBy": "sec-pale-city auditor",
+  "auditedBy": "consistency-sb",
   "auditedHash": "87ce9f3f7f2b7308",
-  "note": "Corrected after an audit: the Interact was also offered to everybody from anywhere on the map, because the rule that holds it is global (src/engine/legal.ts abilitiesOf). It is now done only beside its object: tests/scenario/object-acts.test.ts. For another auditor."
+  "note": "Corrected after an audit: the Interact was also offered to everybody from anywhere on the map, because the rule that holds it is global (src/engine/legal.ts abilitiesOf). It is now done only beside its object: tests/scenario/object-acts.test.ts."
  },
  {
   "id": "sec.pale-city.haunted-ice-cave",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "sec.pale-city.haunted-ice-cave (11624): success gives 1 x the unit and a Warmstone until the end of the second round after",
    "sec.pale-city.haunted-ice-cave (11625): failure places a Frost Ghoul at APL 3 or an Ice Wraith at APL 4, Awake, beside the Hero, and the cave is done",
-   "sec.pale-city.haunted-ice-cave (11624): the Warmstone turns away the Weather's ice damage, and no other"
+   "sec.pale-city.haunted-ice-cave (11624): the Warmstone turns away the Weather's ice damage, and no other",
+   "tests/scenario/audit-consistency-sb.test.ts#sec.pale-city.haunted-ice-cave (",
+   "tests/scenario/audit-consistency-c1.test.ts#c1 sec.pale-city.haunted-ice-cave"
   ],
   "implementedBy": "sec-pale-city author",
   "ruling": "The cave is gone after any entry. Ambient ice damage is that of the Weather.",
-  "auditedBy": "sec-pale-city auditor",
-  "auditedHash": "b2b3540d713b45c4",
-  "note": "Corrected after an audit: the Interact was also offered to everybody from anywhere on the map, because the rule that holds it is global (src/engine/legal.ts abilitiesOf). It is now done only beside its object: tests/scenario/object-acts.test.ts. For another auditor."
+  "note": "Corrected after an audit: the Interact was also offered to everybody from anywhere on the map, because the rule that holds it is global (src/engine/legal.ts abilitiesOf). It is now done only beside its object: tests/scenario/object-acts.test.ts. Corrected (consistency-b1): what comes stands adjacent, by the vocabulary's own 'adj', and with no such place free the nearest within 2\" (11037).",
+  "auditedBy": "consistency-c1",
+  "auditedHash": "b2b3540d713b45c4"
  },
  {
   "id": "sec.pale-city.thin-ice-and-the-sunken-relic",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "sec.pale-city.thin-ice-and-the-sunken-relic (11628): 4",
    "sec.pale-city.thin-ice-and-the-sunken-relic (11630): a STR Check for 2 AP lifts the Relic, a carried objective of 4 x the unit",
    "sec.pale-city.thin-ice-and-the-sunken-relic (11631): a failure: 1d6 ice, Prone, and the Relic stays",
-   "sec.pale-city.thin-ice-and-the-sunken-relic (11632): an Explosion in the area drops everybody who stands on it"
+   "sec.pale-city.thin-ice-and-the-sunken-relic (11632): an Explosion in the area drops everybody who stands on it",
+   "tests/scenario/audit-consistency-sb.test.ts#sec.pale-city.thin-ice-and-the-sunken-relic ("
   ],
   "implementedBy": "sec-pale-city author",
   "ruling": "Those in flight do not stand on the ice.",
-  "note": "Corrected by the auditor: who hovers above the ice does not fall through it. Corrected after an audit: the Interact was also offered to everybody from anywhere on the map, because the rule that holds it is global (src/engine/legal.ts abilitiesOf). It is now done only beside its object: tests/scenario/object-acts.test.ts. For another auditor.",
-  "auditedBy": "sec-pale-city closer",
+  "note": "Corrected by the auditor: who hovers above the ice does not fall through it. Corrected after an audit: the Interact was also offered to everybody from anywhere on the map, because the rule that holds it is global (src/engine/legal.ts abilitiesOf). It is now done only beside its object: tests/scenario/object-acts.test.ts.",
+  "auditedBy": "consistency-sb",
   "auditedHash": "aaabc3c2ab60c18c"
  },
  {
   "id": "sec.pale-city.territorial-tundra-wolf-pack",
-  "status": "audited",
+  "status": "tested",
   "tests": [
    "sec.pale-city.territorial-tundra-wolf-pack (11635): a den near an edge",
    "sec.pale-city.territorial-tundra-wolf-pack (11639): a Hero within 6",
    "sec.pale-city.territorial-tundra-wolf-pack (11638): the Alpha yields 4 x the unit and their CV",
    "sec.pale-city.territorial-tundra-wolf-pack (11637): searching the den gives 1 x the unit",
    "tests/scenario/consistency-1.test.ts#R-23, sec.pale-city",
-   "tests/scenario/audit-consistency-1.test.ts#audit sec.pale-city.territorial-tundra-wolf-pack"
+   "tests/scenario/audit-consistency-1.test.ts#audit sec.pale-city.territorial-tundra-wolf-pack",
+   "tests/scenario/audit-consistency-c1.test.ts#c1 sec.pale-city.territorial-tundra-wolf-pack",
+   "tests/scenario/consistency-b2.test.ts#b2 sec.pale-city.territorial-tundra-wolf-pack"
   ],
   "implementedBy": "sec-pale-city author",
   "ruling": "Only the Alpha is worth CV. Near an edge is within 2\".",
-  "note": "Corrected by the auditor: a push or a teleport within 6\" triggers the pack too. Corrected after an audit: the Interact was also offered to everybody from anywhere on the map, because the rule that holds it is global (src/engine/legal.ts abilitiesOf). It is now done only beside its object: tests/scenario/object-acts.test.ts. For another auditor. The den, near an edge, is within 3\" of it (R-23).",
-  "auditedBy": "consistency-audit-1",
-  "auditedHash": "7b2a2e6712907883"
+  "note": "Corrected (consistency-b2) after the audit c1: the first Monster of the pack is the Alpha also when it had to wait for room (11037, 11638, 11639). For another auditor. Earlier: Corrected by the auditor: a push or a teleport within 6\" triggers the pack too. Corrected after an audit: the Interact was also offered to everybody from anywhere on the map, because the rule that holds it is global (src/engine/legal.ts abilitiesOf). It is now done only beside its object: tests/scenario/object-acts.test.ts. For another auditor. The den, near an edge, is within 3\" of it (R-23)."
  },
  {
   "id": "sec.pale-city.ice-bound-treasure-chest-double-locked",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "sec.pale-city.ice-bound-treasure-chest-double-locked (11642): thick ice of HP 10 and AV 2, Vulnerable to fire, then a DEX Check with Lockpicks for 1 AP or a STR Check for 2 AP, for 2 Treasure rolls and the Shard",
    "sec.pale-city.ice-bound-treasure-chest-double-locked (11645): a Hero attaches the Shard to one weapon for 1 AP, and it deals 1 more ice damage",
-   "sec.pale-city.ice-bound-treasure-chest-double-locked (11645): an attack with the weapon that bears the Frost Brand Shard deals ice damage besides"
+   "sec.pale-city.ice-bound-treasure-chest-double-locked (11645): an attack with the weapon that bears the Frost Brand Shard deals ice damage besides",
+   "tests/scenario/audit-consistency-sb.test.ts#sec.pale-city.ice-bound-treasure-chest-double-locked ("
   ],
   "implementedBy": "sec-pale-city author",
-  "note": "Corrected by the auditor: the Frost Brand Shard cannot be spent by a Hero without a weapon in hand. Corrected after an audit: the Interact was also offered to everybody from anywhere on the map, because the rule that holds it is global (src/engine/legal.ts abilitiesOf). It is now done only beside its object: tests/scenario/object-acts.test.ts. For another auditor.",
-  "auditedBy": "sec-pale-city closer",
+  "note": "Corrected by the auditor: the Frost Brand Shard cannot be spent by a Hero without a weapon in hand. Corrected after an audit: the Interact was also offered to everybody from anywhere on the map, because the rule that holds it is global (src/engine/legal.ts abilitiesOf). It is now done only beside its object: tests/scenario/object-acts.test.ts.",
+  "auditedBy": "consistency-sb",
   "auditedHash": "d6659dad72bc71a9"
  },
  {
   "id": "sec.pale-city.lost-explorers-insulated-tent",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "sec.pale-city.lost-explorers-insulated-tent (11649): an INT Check gives 1 x the unit and a Climber's Kit for one Hero, for one party only",
    "sec.pale-city.lost-explorers-insulated-tent (11651): Heroes inside are Immune to the Weather",
    "sec.pale-city.lost-explorers-insulated-tent (11651): in the Blizzard a Hero in the open loses 1 HP, and one in the tent none, nor is their sight shortened",
-   "sec.pale-city.lost-explorers-insulated-tent (11650): the Climber's Kit gives Advantage on STR Checks to Climb, and on no other"
+   "sec.pale-city.lost-explorers-insulated-tent (11650): the Climber's Kit gives Advantage on STR Checks to Climb, and on no other",
+   "tests/scenario/audit-consistency-sb.test.ts#sec.pale-city.lost-explorers-insulated-tent ("
   ],
   "implementedBy": "sec-pale-city author",
   "ruling": "Inside the tent no part of the Weather reaches a Hero.",
-  "note": "Corrected by the auditor: the tent still stands on the board once it has been searched. Corrected after an audit: the Interact was also offered to everybody from anywhere on the map, because the rule that holds it is global (src/engine/legal.ts abilitiesOf). It is now done only beside its object: tests/scenario/object-acts.test.ts. For another auditor.",
-  "auditedBy": "sec-pale-city closer",
+  "note": "Corrected by the auditor: the tent still stands on the board once it has been searched. Corrected after an audit: the Interact was also offered to everybody from anywhere on the map, because the rule that holds it is global (src/engine/legal.ts abilitiesOf). It is now done only beside its object: tests/scenario/object-acts.test.ts.",
+  "auditedBy": "consistency-sb",
   "auditedHash": "f25fd02b1b1a979b"
  },
  {
@@ -244,55 +260,60 @@
  },
  {
   "id": "sec.pale-city.glyph-of-absolute-zero",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "sec.pale-city.glyph-of-absolute-zero (11662): spotted with an INT Check, neutralized only by a Caster or Hybrid, for 4 x the unit",
-   "sec.pale-city.glyph-of-absolute-zero (11665): moving onto it bursts in Aura 3"
+   "sec.pale-city.glyph-of-absolute-zero (11665): moving onto it bursts in Aura 3",
+   "tests/scenario/audit-consistency-sb.test.ts#sec.pale-city.glyph-of-absolute-zero (",
+   "tests/scenario/audit-consistency-c1.test.ts#c1 sec.pale-city.glyph-of-absolute-zero"
   ],
   "implementedBy": "sec-pale-city author",
-  "note": "Corrected by the auditor: no real Hero could neutralize the glyph, because the test of the archetype looked for a rule that Heroes do not carry; a push, a teleport, and the landing of a flight trigger it too. Corrected after an audit: the Interact was also offered to everybody from anywhere on the map, because the rule that holds it is global (src/engine/legal.ts abilitiesOf). It is now done only beside its object: tests/scenario/object-acts.test.ts. For another auditor.",
-  "auditedBy": "sec-pale-city closer",
+  "note": "Corrected by the auditor: the burst was measured from whoever set it off, also where a push had carried them past the glyph, and is measured from the glyph now (716). Before that: Corrected by the auditor: no real Hero could neutralize the glyph, because the test of the archetype looked for a rule that Heroes do not carry; a push, a teleport, and the landing of a flight trigger it too. Corrected after an audit: the Interact was also offered to everybody from anywhere on the map, because the rule that holds it is global (src/engine/legal.ts abilitiesOf). It is now done only beside its object: tests/scenario/object-acts.test.ts. The act beside its object is audited; the new correction is for another auditor.",
+  "auditedBy": "consistency-c1",
   "auditedHash": "12bc626a2fcae557"
  },
  {
   "id": "sec.pale-city.aurora-shard-cascade",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "sec.pale-city.aurora-shard-cascade (11669): at the start of Round 4, 1d3 shards within 10",
-   "sec.pale-city.aurora-shard-cascade (11671): a claimed shard is worth 2 x the unit; crushed for 0 AP, even Stunned, it heals 1d4 and ends one Stunned, and pays nothing"
+   "sec.pale-city.aurora-shard-cascade (11671): a claimed shard is worth 2 x the unit; crushed for 0 AP, even Stunned, it heals 1d4 and ends one Stunned, and pays nothing",
+   "tests/scenario/audit-consistency-sb.test.ts#sec.pale-city.aurora-shard-cascade ("
   ],
   "implementedBy": "sec-pale-city author",
   "ruling": "A claimed shard counts in the account at once and leaves it when crushed. While Stunned no button can be pressed, so the crush is offered on becoming Stunned and at the start of their activation.",
-  "auditedBy": "sec-pale-city auditor",
-  "auditedHash": "0d12349a5346c1ab",
-  "note": "Corrected after an audit: the Interact was also offered to everybody from anywhere on the map, because the rule that holds it is global (src/engine/legal.ts abilitiesOf). It is now done only beside its object: tests/scenario/object-acts.test.ts. For another auditor."
+  "note": "Corrected by the auditor: the Coins of the unused shards of a Hero who dies counted all the same (15169). Before that: Corrected after an audit: the Interact was also offered to everybody from anywhere on the map, because the rule that holds it is global (src/engine/legal.ts abilitiesOf). It is now done only beside its object: tests/scenario/object-acts.test.ts. The act beside its object is audited; the new correction is for another auditor.",
+  "auditedBy": "consistency-c1",
+  "auditedHash": "0d12349a5346c1ab"
  },
  {
   "id": "sec.pale-city.frozen-sages-hidden-study",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "sec.pale-city.frozen-sages-hidden-study (11674): from outside: INT to spot the door, then STR to force it; no search before",
    "sec.pale-city.frozen-sages-hidden-study (11675): inside, an INT Check for 2 AP gives a Scroll of Ice Ray, 1 x the unit, and Advantage on the next damage roll against the scenario's own Monster",
-   "sec.pale-city.frozen-sages-hidden-study (11676): the Advantage is against the Core Scenario's own Monsters, once"
+   "sec.pale-city.frozen-sages-hidden-study (11676): the Advantage is against the Core Scenario's own Monsters, once",
+   "tests/scenario/audit-consistency-sb.test.ts#sec.pale-city.frozen-sages-hidden-study ("
   ],
   "implementedBy": "sec-pale-city author",
   "ruling": "Where the map has no such building, one of 4\" x 4\" with a 2\" x 2\" study stands where the marker is placed. A scenario-specific Monster is one of the Core Scenario that no Random Monster Table lists.",
-  "auditedBy": "sec-pale-city auditor",
+  "auditedBy": "consistency-sb",
   "auditedHash": "0997f7c40ab13c44",
-  "note": "Corrected after an audit: the Interact was also offered to everybody from anywhere on the map, because the rule that holds it is global (src/engine/legal.ts abilitiesOf). It is now done only beside its object: tests/scenario/object-acts.test.ts. For another auditor."
+  "note": "Corrected after an audit: the Interact was also offered to everybody from anywhere on the map, because the rule that holds it is global (src/engine/legal.ts abilitiesOf). It is now done only beside its object: tests/scenario/object-acts.test.ts."
  },
  {
   "id": "sec.pale-city.the-aurora-lens",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "sec.pale-city.the-aurora-lens (11679): the Lens at the centre, two Pedestals on opposite sides of it within 9",
    "sec.pale-city.the-aurora-lens (11682): each Pedestal once; when both are aligned, the one who aligned the second gains 3 x the unit, and the Weather ends",
-   "sec.pale-city.the-aurora-lens (11682): once the Lens is lit, the Blizzard is over for the rest of the adventure"
+   "sec.pale-city.the-aurora-lens (11682): once the Lens is lit, the Blizzard is over for the rest of the adventure",
+   "tests/scenario/audit-consistency-sb.test.ts#sec.pale-city.the-aurora-lens ("
   ],
   "implementedBy": "sec-pale-city author",
   "ruling": "The Pedestals are placed by the dice, opposite each other.",
-  "auditedBy": "sec-pale-city auditor",
+  "auditedBy": "consistency-sb",
   "auditedHash": "c0455162b9d15981",
-  "note": "Corrected after an audit: the Interact was also offered to everybody from anywhere on the map, because the rule that holds it is global (src/engine/legal.ts abilitiesOf). It is now done only beside its object: tests/scenario/object-acts.test.ts. For another auditor."
+  "note": "Corrected after an audit: the Interact was also offered to everybody from anywhere on the map, because the rule that holds it is global (src/engine/legal.ts abilitiesOf). It is now done only beside its object: tests/scenario/object-acts.test.ts."
  }
 ]

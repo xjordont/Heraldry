@@ -6,7 +6,7 @@ import { D, type ArmourProfile, type Flat, type Term, type WeaponProfile } from 
 import { dice, VOC } from './expr.ts';
 import { whatOf } from './facts.ts';
 import { ability, allied, amount, asks, best, ENDS, entries, flag, gearOff, hasCond, inPlay, maxHp, maxLuck, maxNrg, memo, mods, moved, named, neutral, SPACE, spend, spurns, sum, touch, type Applied, type QCtx } from './query.ts';
-import { NEGATIVE, type Ability, type CondInst, type CondName, type DmgType, type Expiry, type Obj, type RuleInst, type Side, type SizeCode, type Sq, type Src, type State, type Uid, type Unit, type Until, type Zone } from './types.ts';
+import { type MonsterState, NEGATIVE, type Ability, type CondInst, type CondName, type DmgType, type Expiry, type Obj, type RuleInst, type Side, type SizeCode, type Sq, type Src, type State, type Uid, type Unit, type Until, type Zone } from './types.ts';
 
 /* -------------------------------------------------------------------- gear */
 
@@ -650,3 +650,14 @@ export function sumParts(s: State, q: Parameters<typeof sum>[1], u: Uid, c?: QCt
 /** 7.3: what a rule costs in the hands of a Monster never applies: Monsters have no AP. */
 export const apUser = (u: Unit): boolean => u.kind !== 'monster';
 export { amount, entries, inPlay, mods };
+
+/* ------------------------------------------------------ who hurt a Monster */
+
+/** Somebody has hurt this Monster: they are its most recent attacker, and the others keep their order. */
+export function hitBy(m: MonsterState, by: Uid): void {
+  if (m.lastHit === by) return;
+  if (m.lastHit >= 0) m.hits = [m.lastHit, ...(m.hits ?? []).filter((x) => x !== m.lastHit && x !== by)];
+  m.lastHit = by;
+}
+/** 7688, R-328: the one among these who hurt the Monster most recently, whoever else has hurt it since, or -1 when none of them ever did. */
+export const lastOf = (u: Unit | undefined, l: readonly Uid[]): Uid => { const m = u?.mon; return !m ? -1 : l.includes(m.lastHit) ? m.lastHit : m.hits?.find((x) => l.includes(x)) ?? -1; };

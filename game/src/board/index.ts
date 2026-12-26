@@ -9,7 +9,7 @@ import type { Ground } from './cells.ts';
 import { banner, over, pose, speak, splash, still as frozen, under } from './effects.ts';
 import type { Box as Patch, Placed, Pose } from './effects.ts';
 import { listen } from './input.ts';
-import { cellPath, darkness, drawObject, Patterns, shapeOf } from './objects.ts';
+import { cellPath, darkness, drawObject, heaps, Patterns } from './objects.ts';
 import { BETWEEN, compile, OVER, UNDER, zoneLayer } from './overlays.ts';
 import type { Compiled, Pad } from './overlays.ts';
 import { checkSize, dropCanvas, haloText, INK, LABEL, makeCanvas, NAME, PAPER } from './pen.ts';
@@ -90,7 +90,7 @@ export function createBoard(host: HTMLElement, options: BoardOptions = {}): Boar
   function rest(): void { moving = false; const px = cam.snap(cam.px); if (px !== cam.px) cam.set({ x: cam.x, y: cam.y, px }); cam.px = px; retile(Math.max(1, Math.round(px * cam.d))); wake(); tell(); }
   function retile(K: number): void { if (K !== k) { if (tiles?.has(k)) prev = k; k = K; } }
   function tell(): void { const v = view(), key = `${v.x.toFixed(2)},${v.y.toFixed(2)},${v.px.toFixed(2)},${v.taken}`; if (key !== lastSeen) { lastSeen = key; o.onCamera?.(v); } }
-  const view = (): CameraView => ({ x: cam.x, y: cam.y, px: cam.px, taken });
+  const view = (): CameraView => ({ x: cam.x, y: cam.y, px: cam.px, taken, still: !tween && !glide });
   function go(to: Spot, animate = true, ms = 280): void {
     const s = cam.clamp({ ...to, px: cam.snap(cam.clampPx(to.px)) }); glide = null;
     if (Math.abs(s.x - cam.x) < 0.02 && Math.abs(s.y - cam.y) < 0.02 && Math.abs(s.px - cam.px) < 0.01) { tween = null; return; }
@@ -187,8 +187,10 @@ export function createBoard(host: HTMLElement, options: BoardOptions = {}): Boar
     lays.get('targets')?.under?.(pad); for (const c of live) under(pad, c, calm() ? frozen(c, t) : t); g.globalAlpha = 1;
     // Things that lie there, then the pieces from top to bottom of the page, large ones first and the one that acts last.
     g.setTransform(1, 0, 0, 1, 0, 0);
-    for (const x of objs) { if (x.gone || x.held >= 0 || x.sq < 0 || x.kind === 'door') continue; const X = ((x.sq % w) + 0.5) * Q - ox, Y = (((x.sq / w) | 0) + 0.5) * Q - oy; if (X < -Q || Y < -Q || X > W + Q || Y > H + Q) continue; const f = shapeOf(x), s = sprites.get(`o|${f}`, k, (c) => drawObject(c, f, k, d)), D = s.el.width * scale; g.drawImage(s.el, Math.round(X - D / 2), Math.round(Y - D / 2), D, D); }
-    for (const [x, y] of graves(units.values(), w)) drawGrave(g, x * Q - ox, y * Q - oy, Q);
+    // What lies in one square stands side by side, and a gravestone behind it: a Strongbox never hides under anything.
+    const dug = graves(units.values(), w), lain = heaps(objs, w, dug);
+    for (const [x, y] of dug) { const by = lain.some((l) => l.x === Math.floor(x) && l.y === Math.floor(y)); drawGrave(g, (x - (by ? 0.2 : 0)) * Q - ox, (y - (by ? 0.17 : 0)) * Q - oy, Q * (by ? 0.86 : 1)); }
+    for (const l of lain) { const X = (l.x + 0.5 + l.dx) * Q - ox, Y = (l.y + 0.5 + l.dy) * Q - oy; if (X < -Q || Y < -Q || X > W + Q || Y > H + Q) continue; const f = l.shape, s = sprites.get(`o|${f}`, k, (c) => drawObject(c, f, k, d)), D = s.el.width * scale * l.size; g.drawImage(s.el, Math.round(X - D / 2), Math.round(Y - D / 2), D, D); }
     board(); for (const n of BETWEEN) lays.get(n)?.under?.(pad); g.setTransform(1, 0, 0, 1, 0, 0);
     const aimed = new Set<Uid>([...(data.select != null && data.select >= 0 ? [data.select] : []), ...(data.targets?.units ?? [])]);
     const list = [...units.values()].filter((u) => u.at === 'in' && u.sq >= 0).sort((a, b) => +a.acting - +b.acting || b.sz - a.sz || a.sq - b.sq), badges: { u: Uid; f: () => void }[] = [], stood = new Set<Sq>(); for (const u of list) for (let j = 0; j < SIDE_OF[u.sz]; j++) stood.add(u.sq + j);
@@ -202,14 +204,14 @@ export function createBoard(host: HTMLElement, options: BoardOptions = {}): Boar
       lay(sprites.get(key, side, (c) => drawPiece(c, l, side, d, store))); badges.push({ u: u.id, f: () => lay(sprites.get(`b|${key}`, side, (c) => drawBadges(c, l, side, d, !!l.pic && !!store.get(l.pic, side)))) });
     }
     // What lies under a body still shows, small, at the foot of its square.
-    for (const x of objs) { if (x.gone || x.held >= 0 || x.sq < 0 || x.kind === 'door' || !stood.has(x.sq)) continue; const X = ((x.sq % w) + 0.86) * Q - ox, Y = (((x.sq / w) | 0) + 0.84) * Q - oy; if (X < -Q || Y < -Q || X > W + Q || Y > H + Q) continue; const f = shapeOf(x), s = sprites.get(`o|${f}`, k, (c) => drawObject(c, f, k, d)), D = s.el.width * scale * 0.62; badges.push({ u: -1, f: () => { g.beginPath(); g.arc(X, Y, D * 0.32, 0, 7); g.fillStyle = PAPER; g.fill(); g.drawImage(s.el, Math.round(X - D / 2), Math.round(Y - D / 2), D, D); } }); }
+    for (const l of lain) { if (!stood.has(l.y * w + l.x)) continue; const X = (l.x + 0.86 - 0.44 * (l.of - 1 - l.nth)) * Q - ox, Y = (l.y + 0.84) * Q - oy; if (X < -Q || Y < -Q || X > W + Q || Y > H + Q) continue; const f = l.shape, s = sprites.get(`o|${f}`, k, (c) => drawObject(c, f, k, d)), D = s.el.width * scale * 0.62; badges.push({ u: -1, f: () => { g.beginPath(); g.arc(X, Y, D * 0.32, 0, 7); g.fillStyle = PAPER; g.fill(); g.drawImage(s.el, Math.round(X - D / 2), Math.round(Y - D / 2), D, D); } }); }
     // The names of places and the brackets of the chosen piece lie over bodies, and under everyone's tags. What can be hit lies over all.
     board(); zones?.over(pad); for (const n of [...UNDER, 'select'] as const) if (n !== 'area') lays.get(n)?.over?.(pad); g.setTransform(1, 0, 0, 1, 0, 0); for (const b of badges) b.f();
     board(); for (const c of live) over(pad, c, calm() ? frozen(c, t) : t); for (const n of ['area', ...BETWEEN, ...OVER] as const) if (n !== 'select') { lays.get(n)?.over?.(pad); if (n === 'targets' || n === 'area') { const named = new Set(n === 'area' ? data.area?.units : [...(data.targets?.units ?? []), ...(data.targets?.picked ?? [])]); if (named.size) { g.setTransform(1, 0, 0, 1, 0, 0); for (const b of badges) b.f(); board(); } } } g.setTransform(1, 0, 0, 1, 0, 0);
     if (!live.length) return; const at = (u: Uid): { x: number; y: number; r: number } | null => { const s = seat(u) ?? left.get(u); return s ? { x: s.x * Q - ox, y: s.y * Q - oy, r: s.r * Q } : null; }, i = cam.inset;
     const seats: Patch[] = [...units.keys()].flatMap((u) => { const s = at(u); return s ? [[s.x - s.r, s.y - s.r, s.x + s.r, s.y + s.r] as Patch] : []; }), // The letters and numbers of the grid stand along the upper and the left edge.
       rule = cam.whole ? 0 : 17 * d, view: Patch = [i.left * d + rule, i.top * d + rule, W - i.right * d, H - i.bottom * d];
-    for (const c of live) if (c.k === 'hit') splash(g, c, t, d, Q, at, calm()); speak(g, live, t, d, Q, at, calm(), seats, view, spoken); for (const c of live) banner(g, c, t, d, { x: i.left * d, y: i.top * d, w: W - (i.left + i.right) * d, h: H - (i.top + i.bottom) * d }, calm());
+    for (const c of live) if (c.k === 'hit') splash(g, c, t, d, Q, at, calm()); speak(g, live, t, d, Q, at, calm(), seats, view, spoken); if (o.banners !== false) for (const c of live) banner(g, c, t, d, { x: i.left * d, y: i.top * d, w: W - (i.left + i.right) * d, h: H - (i.top + i.bottom) * d }, calm());
   }
   /** The frame of the map: the book's thick and thin rule, with a mark every 6 inches. */
   function edge(g: G2, ox: number, oy: number, Q: number, d: number): void {
@@ -325,7 +327,7 @@ export function createBoard(host: HTMLElement, options: BoardOptions = {}): Boar
     get camera() { return view(); },
     fit(animate = true) { go({ x: cam.w / 2, y: cam.h / 2, px: cam.fitPx }, animate); },
     center(at, px, animate = true) { const b = boxAt(at); if (b) go({ x: (b[0] + b[2]) / 2, y: (b[1] + b[3]) / 2, px: Math.max(cam.px, px ?? 0) }, animate); },
-    frame(cells, f = {}) { if (cells.length && state) go(cam.hold(cellBox(cells), f.min ?? 0, f.max ?? 56), f.animate ?? true); },
+    frame(cells, f = {}) { if (cells.length && state) go(cam.ruled(cam.hold(cellBox(cells), f.min ?? 0, f.max ?? 56), cellBox(cells)), f.animate ?? true); },
     zoom(f, x, y) { const [mx, my] = cam.mid; go(cam.zoomAt(cam.px * f, x ?? mx, y ?? my), true, 160); },
     follow(on) { taken = !on; tell(); },
     setInsets(i) { const n = { top: 0, right: 0, bottom: 0, left: 0, ...i }, c = cam.inset; if (n.top === c.top && n.right === c.right && n.bottom === c.bottom && n.left === c.left) return; const whole = Math.abs(cam.px - cam.snap(cam.fitPx)) < 0.02; cam.inset = n; if (state) { cam.set(whole ? { x: cam.w / 2, y: cam.h / 2, px: cam.fitPx } : taken ? cam : cam.clamp(cam, 0.3)); rest(); } },

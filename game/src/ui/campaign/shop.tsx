@@ -1,5 +1,5 @@
 // The Grand Hall as a shop: for whom, what it would change, and one press to buy it, hand it over, and put it on. The price list and the reasons come from the engine.
-import type { ComponentChildren } from 'preact';
+import type { ComponentChildren, CSSProperties } from 'preact';
 import { useMemo, useState } from 'preact/hooks';
 import { stock, type Campaign, type Gear, type Option } from '../../campaign/index.ts';
 import { handTo, wantOf } from '../../game/town.ts';
@@ -10,7 +10,7 @@ import { arsenal, mean } from '../arms.ts';
 import { Page } from '../app.tsx';
 import { db, entry } from '../book.ts';
 import { show } from '../card.tsx';
-import { Btn, Check, Coins, cx, Face, Label, Tabs } from '../kit.tsx';
+import { Btn, Check, Coins, cx, Face, Label, longest, Tabs } from '../kit.tsx';
 import { Quality, tells } from '../goods.tsx';
 import { KINDS } from '../maker.tsx';
 import { Rich } from '../rich.tsx';
@@ -35,7 +35,7 @@ export function Shop({ c, at }: { c: Campaign; at?: string }) {
         {due && <div class="due"><p><b>{due.label}</b>{due.no && <small class="why"><Money t={due.no} /></small>}</p><Btn no={due.no} onClick={() => { if (due.no) word.value = { text: due.no, bad: true }; else press(ACT, 'commission'); }}><Money t={`Pay ${due.note}`} /></Btn></div>}
         {side === 'buy' ? <>
           <Label>For whom?</Label>
-          <div class="troop camp-troop for-whom" role="radiogroup" aria-label="For whom?">{p.heroes.map((x) => <button key={x.hero.id} type="button" role="radio" aria-checked={x.hero.id === who} class={cx(x.hero.id === who && 'on')} onClick={() => setWho(x.hero.id)}><Face of={faceFor(x.hero)} name={x.hero.name} /><b>{x.hero.name}</b></button>)}</div>
+          <div class="troop camp-troop for-whom" style={{ '--l': longest(p.heroes.map((x) => x.hero.name)) } as CSSProperties} role="radiogroup" aria-label="For whom?">{p.heroes.map((x) => <button key={x.hero.id} type="button" role="radio" aria-checked={x.hero.id === who} class={cx(x.hero.id === who && 'on')} onClick={() => setWho(x.hero.id)}><Face of={faceFor(x.hero)} name={x.hero.name} /><b>{x.hero.name}</b></button>)}</div>
           {m && <Wares rows={rows} m={m} />}
         </> : <Sales c={c} l={ask?.options.filter((o) => o.id.startsWith('sell:')) ?? []} />}
       </Page>

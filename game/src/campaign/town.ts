@@ -41,6 +41,8 @@ export function stock(apl: number): ReturnType<typeof wares> { tables(); let l =
 const valueOf = (it: Gear): number => it.worth ?? priceOf(it);
 /** 3401: a sale is rounded down. */
 const saleOf = (it: Gear, pct: number): number => Math.floor((valueOf(it) * pct) / 100);
+/** What these things would bring at the normal rate, as far as they may be sold. */
+export const raisable = (l: readonly Gear[]): number => { tables(); return l.reduce((n, it) => n + (it.q > 0 && !saleNo(it) ? it.q * saleOf(it, 50) : 0), 0); };
 const saleNo = (it: Gear): string | null => (it.noSale ? `The ${itemName(DB, it)} cannot be sold.` : it.issue ? 'Personal issue cannot be sold before the recruit has completed an adventure.' : null);
 /** Sells pieces, the last of a list first, so that the others keep their places. */
 function sellAll(k: K, side: Side, l: Piece[], pct: number, ent: string): void {
@@ -96,7 +98,7 @@ export const ACTIONS: Record<string, Action> = {
     no: (k, side) => (k.party(side).heroes.some((m) => m.hero.wounds) ? null : 'Nobody has a Wound.'),
     run(k, f) {
       const side = f.v.side as Side, p = k.party(side), n = DB.town.get('town.chirurgeons-care').cost!.coins!;
-      const a = k.one(f, 'who', { side, at: 'town.hero', title: "Chirurgeon's Care: whose Wound?", ent: 'town.chirurgeons-care', back: 1, options: p.heroes.map((m) => { const h = m.hero, no = h.wounds ? cannot(k, side, 'town.chirurgeons-care', n * h.lvl, h.id) : `${h.name} has no Wound.`; return { id: h.id, label: h.name, note: `${n * h.lvl}c`, ...(no ? { no } : {}) }; }) });
+      const a = k.one(f, 'who', { side, at: 'town.hero', title: "Chirurgeon's Care: whose Wound?", ent: 'town.chirurgeons-care', back: 1, options: p.heroes.map((m) => { const h = m.hero, no = h.wounds ? cannot(k, side, 'town.chirurgeons-care', n * h.lvl, h.id) : `${h.name} has no Wound.`; return { id: h.id, label: h.name, note: fee(k, side, 'town.chirurgeons-care', n * h.lvl, h.id), ...(no ? { no } : {}) }; }) });
       if (!a) return WAIT;
       const h = k.member(side, a).hero;
       if (!toll(k, f, 'town.chirurgeons-care', n * h.lvl, a)) return WAIT;
@@ -174,7 +176,7 @@ export const ACTIONS: Record<string, Action> = {
     no: (k, side) => nobody(k, side, (m) => (scars(m).length ? null : 'none'), 'Nobody has a lingering injury.'),
     run(k, f) {
       const side = f.v.side as Side, act = 'town.cleanse-affliction', p = k.party(side), n = DB.town.get(act).cost!.coins!;
-      const a = k.one(f, 'what', { side, at: 'town.injury', title: 'Cleanse Affliction: which one?', ent: act, back: 1, options: p.heroes.flatMap((m) => scars(m).map((x): Option => { const no = cannot(k, side, act, n, m.hero.id); return { id: `${m.hero.id}|${x}`, label: `${m.hero.name}: ${k.name(x)}`, ent: x, note: `${n}c`, ...(no ? { no } : {}) }; })) });
+      const a = k.one(f, 'what', { side, at: 'town.injury', title: 'Cleanse Affliction: which one?', ent: act, back: 1, options: p.heroes.flatMap((m) => scars(m).map((x): Option => { const no = cannot(k, side, act, n, m.hero.id); return { id: `${m.hero.id}|${x}`, label: `${m.hero.name}: ${k.name(x)}`, ent: x, note: fee(k, side, act, n, m.hero.id), ...(no ? { no } : {}) }; })) });
       if (!a) return WAIT;
       const [id, x] = a.split('|'), m = k.member(side, id), h = m.hero;
       if (!toll(k, f, act, n, id)) return WAIT;
@@ -198,7 +200,7 @@ export const ACTIONS: Record<string, Action> = {
     no: (k, side) => { const p = k.party(side); return !p.dead.length ? 'There is no death record.' : p.dead.every((d) => k.raiseNo(side, d.m.hero.id)) ? k.raiseNo(side, p.dead[0].m.hero.id) : null; },
     run(k, f) {
       const side = f.v.side as Side, act = 'town.resurrection', n = DB.town.get(act).cost!.coins!, l = k.party(side).dead.map((d) => d.m);
-      const a = k.one(f, 'who', { side, at: 'town.hero', title: 'Resurrection: who returns to life?', ent: act, back: 1, options: whoOf(k, side, l, (m) => k.raiseNo(side, m.hero.id) ?? cannot(k, side, act, n * m.hero.lvl, m.hero.id), (m) => `${n * m.hero.lvl}c`) });
+      const a = k.one(f, 'who', { side, at: 'town.hero', title: 'Resurrection: who returns to life?', ent: act, back: 1, options: whoOf(k, side, l, (m) => k.raiseNo(side, m.hero.id) ?? cannot(k, side, act, n * m.hero.lvl, m.hero.id), (m) => fee(k, side, act, n * m.hero.lvl, m.hero.id)) });
       if (!a) return WAIT;
       if (!toll(k, f, act, n * l.find((m) => m.hero.id === a)!.hero.lvl, a)) return WAIT;
       k.raise(side, a, act);
@@ -210,7 +212,7 @@ export const ACTIONS: Record<string, Action> = {
       const side = f.v.side as Side, act = 'town.scribe-scroll', p = k.party(side), pct = DB.town.get(act).cost!.pct!, price = (s: { cost: number | null }): number => cut(s.cost!, pct);
       const a = k.one(f, 'who', { side, at: 'town.hero', title: 'Scribe Scroll: who writes?', ent: act, back: 1, options: whoOf(k, side, p.heroes, (m) => (scribable(m).length ? null : `${m.hero.name} knows no Power that they could write down.`)) });
       if (!a) return WAIT;
-      const l = scribable(k.member(side, a)), b = k.one(f, 'what', { side, at: 'town.scroll', title: 'Which scroll?', ent: act, back: 1, options: l.map((s): Option => { const no = cannot(k, side, act, price(s), a); return { id: s.id, label: s.name, ent: s.id, note: `${price(s)}c`, ...(no ? { no } : {}) }; }) });
+      const l = scribable(k.member(side, a)), b = k.one(f, 'what', { side, at: 'town.scroll', title: 'Which scroll?', ent: act, back: 1, options: l.map((s): Option => { const no = cannot(k, side, act, price(s), a); return { id: s.id, label: s.name, ent: s.id, note: fee(k, side, act, price(s), a), ...(no ? { no } : {}) }; }) });
       if (!b) return WAIT;
       if (!toll(k, f, act, price(DB.scrolls.get(b)), a)) return WAIT;
       k.give(side, { e: b, q: 1, noSale: 1 }, `Scribed by ${k.member(side, a).hero.name}`, act);
@@ -222,7 +224,7 @@ export const ACTIONS: Record<string, Action> = {
       const side = f.v.side as Side, act = 'town.research-power', n = DB.town.get(act).cost!.coins!, price = (id: string): number => n * tierOf(id) * tierOf(id);
       const a = k.one(f, 'who', { side, at: 'town.hero', title: 'Research Power: who learns?', ent: act, back: 1, options: whoOf(k, side, k.party(side).heroes, (m) => studied(k, side, m) ?? (lessons(m).length ? null : `There is no new Power for ${m.hero.name}.`)) });
       if (!a) return WAIT;
-      const m = k.member(side, a), b = k.one(f, 'what', { side, at: 'town.power', title: `Which Power does ${m.hero.name} learn?`, ent: act, back: 1, options: lessons(m).map((o) => { const no = cannot(k, side, act, price(o.id), a); return { ...o, note: `Tier ${tierOf(o.id)}, ${price(o.id)}c`, ...(no ? { no } : {}) }; }) });
+      const m = k.member(side, a), b = k.one(f, 'what', { side, at: 'town.power', title: `Which Power does ${m.hero.name} learn?`, ent: act, back: 1, options: lessons(m).map((o) => { const no = cannot(k, side, act, price(o.id), a); return { ...o, note: `Tier ${tierOf(o.id)}, ${fee(k, side, act, price(o.id), a)}`, ...(no ? { no } : {}) }; }) });
       if (!b) return WAIT;
       if (!toll(k, f, act, price(b), a)) return WAIT;
       k.party(side).town!.used[`spire:${a}`] = 1;
@@ -238,7 +240,7 @@ export const ACTIONS: Record<string, Action> = {
       if (!a) return WAIT;
       const m = k.member(side, a), out = k.one(f, 'out', { side, at: 'town.forget', title: 'Which Power is given up?', ent: act, back: 1, options: known(m).map((x) => ({ id: x, label: k.name(x), ent: x, note: `Tier ${tierOf(x)}`, ...(lessons(m, tierOf(x)).length ? {} : { no: 'There is nothing to take in its place.' }) })) });
       if (!out) return WAIT;
-      const b = k.one(f, 'what', { side, at: 'town.power', title: `Which Power takes the place of ${k.name(out)}?`, ent: act, back: 1, options: lessons(m, tierOf(out)).map((o) => { const no = cannot(k, side, act, price(o.id), a); return { ...o, note: `Tier ${tierOf(o.id)}, ${price(o.id)}c`, ...(no ? { no } : {}) }; }) });
+      const b = k.one(f, 'what', { side, at: 'town.power', title: `Which Power takes the place of ${k.name(out)}?`, ent: act, back: 1, options: lessons(m, tierOf(out)).map((o) => { const no = cannot(k, side, act, price(o.id), a); return { ...o, note: `Tier ${tierOf(o.id)}, ${fee(k, side, act, price(o.id), a)}`, ...(no ? { no } : {}) }; }) });
       if (!b) return WAIT;
       if (!toll(k, f, act, price(b), a)) return WAIT;
       k.party(side).town!.used[`spire:${a}`] = 1;
@@ -251,7 +253,7 @@ export const ACTIONS: Record<string, Action> = {
     no: (k, side) => nobody(k, side, (m) => (m.hero.lvl < MAX_LEVEL ? null : 'none'), `Everybody is of Level ${MAX_LEVEL}.`),
     run(k, f) {
       const side = f.v.side as Side, act = 'town.train', apl = k.party(side).town!.apl;
-      const a = k.one(f, 'who', { side, at: 'town.hero', title: 'Train: who gains a Level?', ent: act, back: 1, options: whoOf(k, side, k.party(side).heroes, (m) => (m.hero.lvl >= MAX_LEVEL ? `${m.hero.name} is of Level ${MAX_LEVEL}, the highest there is.` : cannot(k, side, act, trainingCost(DB, m.hero.lvl, m.hero.lvl + 1), m.hero.id)), (m) => (m.hero.lvl >= MAX_LEVEL ? `Level ${m.hero.lvl}` : `${trainingCost(DB, m.hero.lvl, m.hero.lvl + 1)}c`)) });
+      const a = k.one(f, 'who', { side, at: 'town.hero', title: 'Train: who gains a Level?', ent: act, back: 1, options: whoOf(k, side, k.party(side).heroes, (m) => (m.hero.lvl >= MAX_LEVEL ? `${m.hero.name} is of Level ${MAX_LEVEL}, the highest there is.` : cannot(k, side, act, trainingCost(DB, m.hero.lvl, m.hero.lvl + 1), m.hero.id)), (m) => (m.hero.lvl >= MAX_LEVEL ? `Level ${m.hero.lvl}` : fee(k, side, act, trainingCost(DB, m.hero.lvl, m.hero.lvl + 1), m.hero.id))) });
       if (!a) return WAIT;
       const m = k.member(side, a), was = m.hero.lvl, top = trainLimit(m.hero, apl);
       const to = top === was + 1 ? String(top) : k.one(f, 'to', { side, at: 'town.to', title: `Catch-Up Training: up to which Level?`, ent: act, back: 1, options: Array.from({ length: top - was }, (_, i): Option => { const x = was + 1 + i, n = trainingCost(DB, was, x), no = cannot(k, side, act, n, a); return { id: String(x), label: `Level ${x}`, note: `${n}c`, ...(no ? { no } : {}) }; }) });
@@ -279,7 +281,7 @@ export const ACTIONS: Record<string, Action> = {
     no: (k, side) => nobody(k, side, (m) => (chosen(m.hero).some((t) => !swapNo(m.hero, t)) ? null : 'none'), 'Nobody has a Talent that could be exchanged.'),
     run(k, f) {
       const side = f.v.side as Side, act = 'town.retrain', n = DB.town.get(act).cost!.coins!, many = best(k, side, 'retrain', 1), ask = (key: string, at: string, title: string, options: Option[], need = 1): string[] | null => k.ask(f, key, { side, at, title, ent: act, back: 1, options, min: need, max: need });
-      const a = k.one(f, 'who', { side, at: 'town.hero', title: 'Retrain: who?', ent: act, back: 1, options: whoOf(k, side, k.party(side).heroes, (m) => (chosen(m.hero).some((t) => !swapNo(m.hero, t)) ? cannot(k, side, act, n * m.hero.lvl, m.hero.id) : `${m.hero.name} has no Talent to exchange.`), (m) => `${n * m.hero.lvl}c`) });
+      const a = k.one(f, 'who', { side, at: 'town.hero', title: 'Retrain: who?', ent: act, back: 1, options: whoOf(k, side, k.party(side).heroes, (m) => (chosen(m.hero).some((t) => !swapNo(m.hero, t)) ? cannot(k, side, act, n * m.hero.lvl, m.hero.id) : `${m.hero.name} has no Talent to exchange.`), (m) => fee(k, side, act, n * m.hero.lvl, m.hero.id)) });
       if (!a) return WAIT;
       const m = k.member(side, a), h = copyData(m.hero), done: string[] = [], said: string[] = [];
       for (let i = 0; i < many; i++) {
@@ -312,7 +314,7 @@ export const ACTIONS: Record<string, Action> = {
       const side = f.v.side as Side, act = 'town.masterwork-upgrade';
       tables();
       const l = pieces(k, side, (it) => upgrade(it) !== null, 2), of = (id: string): Piece => l.find((x) => x.id === id)!, name = (it: Gear): string => itemName(DB, { ...it, qual: [fineOf(it)] });
-      const ask = (key: string, title: string, sum: number, left: Piece[], more: Option[]): string | null => k.one(f, key, { side, at: 'town.upgrade', title, ent: act, back: 1, options: [...more, ...left.map((x): Option => { const n = upgrade(x.it)!, no = cannot(k, side, act, sum + n); return { id: x.id, label: where(k, side, x), ent: x.it.e, note: `${n}c`, ...(no ? { no } : {}) }; })] });
+      const ask = (key: string, title: string, sum: number, left: Piece[], more: Option[]): string | null => k.one(f, key, { side, at: 'town.upgrade', title, ent: act, back: 1, options: [...more, ...left.map((x): Option => { const n = upgrade(x.it)!, no = cannot(k, side, act, sum + n); return { id: x.id, label: where(k, side, x), ent: x.it.e, note: sum ? `${n}c` : fee(k, side, act, n), ...(no ? { no } : {}) }; })] });
       const a = ask('one', 'Masterwork Upgrade: which item?', 0, l, []);
       if (!a) return WAIT;
       const first = upgrade(of(a).it)!, rest = l.filter((x) => x.id !== a), b = rest.length ? ask('two', 'A second item?', first, rest, [{ id: 'none', label: 'Only the one' }]) : 'none';
@@ -359,6 +361,17 @@ function cuts(k: K, side: Side, act: string, coins: number, hero?: string, more:
 const free = (k: K, side: Side, act: string, hero?: string): number => (tapOf(act) ? k.party(side).mods.findIndex((m) => m.k === 'free' && m.uses !== 0 && m.at.some((x) => x === act || x === placeOf(act)) && (!m.hero || m.hero === hero)) : -1);
 /** 15664 and 15674: the Vault Reserve is for equipment, items, Hirelings, and services. Not for Training Costs, for Components, or for a new Hero, who is none of these. */
 const vault = (k: K, side: Side, act: string): number => (act.startsWith('comp.') || act === 'town.train' || act === 'town.recruit-hero' ? 0 : k.party(side).town!.reserve);
+/** The Coins that a reduction with a limited use has to save before it is worth taking without a question. */
+export const WORTH = 3;
+/** What the action costs this party now, with the best reduction that it has (15151). */
+export const least = (k: K, side: Side, act: string, coins: number, hero?: string): number => Math.min(coins, ...cuts(k, side, act, coins, hero).map((x) => x.coins));
+/** What it costs this party to bring this Hero back, with whatever takes something off the price. */
+export const lifePrice = (c: Campaign, side: Side, h: { id: string; lvl: number }): number => { tables(); return least(new K(c), side, 'town.resurrection', DB.town.get('town.resurrection').cost!.coins! * h.lvl, h.id); };
+/** The price as the list shows it. The one that is paid stands last. */
+function fee(k: K, side: Side, act: string, coins: number, hero?: string): string {
+  const x = cuts(k, side, act, coins, hero).sort((a, b) => a.coins - b.coins)[0], has = k.party(side).coins + vault(k, side, act);
+  return !x || (coins - x.coins < WORTH && coins <= has) ? `${coins}c` : `Normally ${coins}c. With ${x.label}, ${x.coins}c`;
+}
 /** Why the party cannot pay for this action, or null. */
 export function cannot(k: K, side: Side, act: string, coins: number, hero?: string, more: Reduced[] = []): string | null {
   const p = k.party(side), r = vault(k, side, act), tap = free(k, side, act, hero) >= 0 ? 0 : tapOf(act), least = Math.min(coins, ...cuts(k, side, act, coins, hero, more).map((x) => x.coins));

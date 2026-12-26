@@ -5,7 +5,7 @@ import { C, SOAKS } from './content.ts';
 import { ability, amount, asks, entries, flag, hasCond, maxHp, mods, named, ofPower, spend, sum, touch, unwarded, type Applied, type Part } from './query.ts';
 import { whatOf } from './facts.ts';
 import { rollNumber, tally, type DieR, type Rolled } from './roll.ts';
-import { abilityMod, addCond, clampPools, endCond, gear, facts, hasTrait, heldAs, noRise, profile, revive, risen, sideOrder, touchUsed } from './unit.ts';
+import { abilityMod, addCond, clampPools, endCond, gear, facts, hasTrait, heldAs, noRise, profile, revive, risen, sideOrder, touchUsed, hitBy } from './unit.ts';
 import { dent } from './object.ts';
 import { PHYSICAL, type Declared, type DmgType, type Hook, type Src, type State, type Uid, type Unit } from './types.ts';
 
@@ -415,8 +415,8 @@ defOps({
         if (hold !== null && u.hp <= 0 && was > 0) u.hp = hold;
         const lost = was - u.hp;
         if (thpWas !== u.thp) g.emit('thp', { u: u.id, was: thpWas, now: u.thp, src: a.sid });
-        g.emit('hploss', { u: u.id, by: a.by, src: a.sid, n: lost, asked: a.n, was, now: u.hp, max: maxHp(s, u), kind: a.kind, held: hold !== null });
-        if (a.by >= 0 && a.by !== u.id) { const k = `${a.by}>${u.id}`; s.damage[k] = (s.damage[k] ?? 0) + lost; if (u.mon) u.mon.lastHit = a.by; const d = lost + thpWas - u.thp; if (a.kind === 'damage' && d > 0) for (const t of ['round', 'act', 'adventure']) { const l = s.units[a.by].used, y = `${t}:hurt:${u.id}`; l[y] = (l[y] ?? 0) + d; } }
+        g.emit('hploss', { u: u.id, by: a.by, src: a.sid, n: lost, asked: a.n, was, now: u.hp, max: maxHp(s, u), kind: a.kind, held: hold !== null, ...(a.kind === 'loss' && !a.self && a.e?.ent ? { ent: a.e.ent } : {}) });
+        if (a.by >= 0 && a.by !== u.id) { const k = `${a.by}>${u.id}`; s.damage[k] = (s.damage[k] ?? 0) + lost; if (u.mon) hitBy(u.mon, a.by); const d = lost + thpWas - u.thp; if (a.kind === 'damage' && d > 0) for (const t of ['round', 'act', 'adventure']) { const l = s.units[a.by].used, y = `${t}:hurt:${u.id}`; l[y] = (l[y] ?? 0) + d; } }
         // Sleeping and Hidden end once the damage or HP loss has resolved (5.9).
         f.step = 2;
         if (then && was > 0 && u.hp > 0 && was - left <= 0) g.push('prog', { c: then.c, ps: [{ p: then.p, i: 0 }] });

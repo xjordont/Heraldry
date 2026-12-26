@@ -268,6 +268,8 @@ export interface MonsterState {
   shakenRoll?: boolean;
   /** Most recent attacker, for tie-breaks. */
   lastHit: Uid;
+  /** Those who hurt it before, the most recent first (R-328). Replaced, never changed in place. */
+  hits?: Uid[];
   /** Primary Target of the current activation (9.5), chosen before its start-of-activation abilities. */
   primary?: Uid;
   /** Bosses: activations this round, and Heroes that have triggered Relentless Assault. */

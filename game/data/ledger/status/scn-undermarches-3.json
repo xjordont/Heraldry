@@ -72,10 +72,13 @@
    "mon.guardian-shade.shadow-meld (13275): Hidden",
    "mon.guardian-shade.shadow-meld (13275): not while",
    "mon.guardian-shade.shadow-meld (13275): an attack",
-   "tests/scenario/audit-scn-undermarches-3.test.ts#mon.guardian-shade.shadow-meld"
+   "tests/scenario/audit-scn-undermarches-3.test.ts#mon.guardian-shade.shadow-meld",
+   "tests/scenario/audit-consistency-3.test.ts#audit3 mon.guardian-shade.shadow-meld",
+   "tests/scenario/audit-consistency-c1.test.ts#c1 mon.guardian-shade.shadow-meld"
   ],
   "implementedBy": "scn-undermarches-3 author",
-  "auditedBy": "scn-undermarches-3 auditor",
+  "note": "Corrected (consistency-b1): forced movement counts for each square that it passes (R-327). A Shade that is carried through LOS of a Hero in the light is Hidden no longer.",
+  "auditedBy": "consistency-c1",
   "auditedHash": "cda82a78b7f78d37"
  },
  {

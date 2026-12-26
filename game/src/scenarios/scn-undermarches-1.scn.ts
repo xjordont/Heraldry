@@ -1,10 +1,12 @@
 // The Crystal Harvest (12926) and The Chasm Crossing (12992), with their Monsters. Every number is a line of the manuscript.
+import { levelAt } from '../engine/move.ts';
+import { wayOf } from './objects.ts';
 import { take, type G } from '../engine/core.ts';
 import type { ECtx } from '../engine/expr.ts';
 import type { Ctx } from '../engine/flow.ts';
 import { cellsOf, distHalf, inPit, nearestPlaces } from '../engine/geom.ts';
 import { touch, moved } from '../engine/query.ts';
-import { G2, hasLos, lightOf, losToSq, occ, on, unseen } from '../engine/space.ts';
+import { G2, hasLos, lightOf, losToSq, occ, on, unseen, surface } from '../engine/space.ts';
 import { removeObj } from '../engine/object.ts';
 import { isEnemy } from '../engine/unit.ts';
 import type { Frame, Op, Side, State, Uid, Unit } from '../engine/types.ts';
@@ -143,7 +145,7 @@ export default {
     judge: {
       out: 'half',
       done: (j) => j.took('map') === 0,
-      lost: (j) => (j.lostObj('map') ? 'The Survey Map is lost.' : null),
+      lost: (j) => (j.lostObj('map') ? (j.s.scen.mapFell ? `The Survey Map is lost: ${j.s.scen.mapFell} fell into the Chasm with it.` : 'The Survey Map is lost.') : null),
       ends: (j) => (j.n('delivered') ? "The Survey Map stands at the Cartographer's Stone." : null),
       winner: (j) => (j.n('delivered') ? ((j.n('delivered') - 1) as Side) : null),
       // 13058: the winner gains the Map's Coin Value.
@@ -161,6 +163,8 @@ export default {
     goals: (j, side): Goal[] => {
       const o = j.obj('map'), b = j.bearer('map'), stone = j.obj('stone'), worth = 8 * j.coin;
       return [
+        // 13008: at least half the party has to leave by the far edge too, and the ledges are slow, so they set out with the Map and not after it.
+        ...(j.pve && b?.side === side ? j.heroes(side).filter((h) => h.at === 'in' && h.id !== b.id).map((h) => ({ k: 'exit' as const, who: h.id, worth: 3 * j.coin })) : []),
         ...(o && !o.gone ? [b?.side === side ? (j.pve ? { k: 'exit' as const, who: b.id, worth } : { k: 'use' as const, obj: stone!.id, who: b.id, worth }) : { k: b ? 'deny' as const : 'carry' as const, obj: o.id, ...(b ? { u: b.id } : {}), worth }] : []),
         ...j.objs('chest').filter((x) => !x.gone).map((x) => ({ k: 'use' as const, obj: x.id, worth: j.coin })),
         ...j.foes(STALKER).filter(on).map((u) => ({ k: 'kill' as const, u: u.id, worth: j.coin })),
@@ -171,6 +175,9 @@ export default {
     /** 13038: a Stalker is placed when a Hero would have LOS to their marker. */
     stalkerLook(g: G, f: Frame) {
       const s = g.s, hunt = !!(f.v.a as { hunt?: number } | undefined)?.hunt, heroes = s.units.filter((u) => u.kind === 'hero' && on(u) && u.hp > 0);
+      // 1359, R-327: whoever is carried through its LOS by forced movement would have had it as one who walks the same way.
+      const c = f.v.c as Ctx, m = heroes.find((u) => u.id === c.self), air = !!m && m.z > surface(s, m);
+      const seers = [...heroes, ...(m ? wayOf(m, c.e).slice(1).map((sq) => ({ ...m, sq, z: air ? Math.max(m.z, levelAt(s, sq, m)) : levelAt(s, sq, m) })) : [])];
       g.drop();
       // "Or when that Stalker attacks": in the Monster Phase, a Stalker that sees a Hero within its Speed and 1" of its marker comes out to attack.
       const attacks = (u: Unit, q: number): boolean => {
@@ -183,7 +190,7 @@ export default {
       for (const u of s.units) {
         if (u.key !== STALKER || u.at !== 'reserve' || !u.x?.lurk) continue;
         const marker = s.objs.find((o) => o.key === u.x!.lurk)!, q = marker.sq;
-        if (!heroes.some((h) => losToSq(s, h, q)) && !(hunt && attacks(u, q))) continue;
+        if (!seers.some((h) => losToSq(s, h, q)) && !(hunt && attacks(u, q))) continue;
         delete u.x.lurk;
         removeObj(g, marker);
         g.emit('note', { k: 'text', text: `A ${u.name} stirs at a wall marker.` });
@@ -208,6 +215,9 @@ export default {
       const c = f.v.c as Ctx, s = g.s, u = s.units[c.self];
       if (f.step === 1) { take(f); return g.pop(); }
       // R-225: carried objectives, rewards, and loot. Equipment stays.
+      const map = u.carry.some((i) => s.objs[i].key === 'map');
+      g.emit('note', { u: u.id, k: 'text', text: `${u.name} falls into the Chasm${u.carry.length ? `, and the ${u.carry.map((i) => s.objs[i].name).join(' and the ')} ${u.carry.length > 1 ? 'are' : 'is'} lost with them` : ''}.` });
+      if (map) s.scen.mapFell = u.name;
       for (const id of [...u.carry]) removeObj(g, s.objs[id]);
       if (!on(u) || u.hp <= 0) return g.pop();
       const by = (s.stack.findLast((x) => x.op === 'fall' && x.v.u === u.id)?.v.by ?? -1) as Uid;

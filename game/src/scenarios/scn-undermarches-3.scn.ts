@@ -1,4 +1,6 @@
 // The Shadowed Under Passage (13233) and The Ritual of Shadow Binding (13306), with the Guardian Shade, the Shadow Caller, the Shadow Wisp, and the Bound Shadow Spirit.
+import { levelAt } from '../engine/move.ts';
+import { wayOf } from './objects.ts';
 import type { G } from '../engine/core.ts';
 import type { ECtx } from '../engine/expr.ts';
 import type { Ctx } from '../engine/flow.ts';
@@ -7,7 +9,7 @@ import { canPlace, distHalf } from '../engine/geom.ts';
 import { sqOf } from '../engine/place.ts';
 import { moved, touch } from '../engine/query.ts';
 import { lasting } from '../engine/setup.ts';
-import { G2, darkAt, inMeleeAt, occ, on, view } from '../engine/space.ts';
+import { G2, darkAt, inMeleeAt, occ, on, view, surface } from '../engine/space.ts';
 import type { Obj, Side, Sq, State, Uid, Unit } from '../engine/types.ts';
 import { D } from '../engine/data.ts';
 import { spawn } from '../engine/summon.ts';
@@ -199,8 +201,11 @@ export default {
     /** A square of one of the two dark areas, for the zone that darkens them. */
     um3Area: (c: ECtx, q: number): number => (darkArea(c.s).has(sqOf(q)) ? 1 : 0),
     um3Shadowed: (c: ECtx): number => (shadowed(c.s, c.s.units[c.self]) ? 1 : 0),
-    /** 13275: a Hero outside Deep Shadow who has LOS to them. */
-    um3Seen: (c: ECtx): number => { const x = c.s.units[c.self]; return c.s.units.some((h) => h.kind === 'hero' && on(h) && h.hp > 0 && !shadowed(c.s, h) && view(c.s, h, x).ok) ? 1 : 0; },
+    /** 13275: a Hero outside Deep Shadow who has LOS to them, where they stand or anywhere on the way of a forced movement (1359, R-327). */
+    um3Seen: (c: ECtx): number => {
+      const s = c.s, x = s.units[c.self], air = x.z > surface(s, x), way = wayOf(x, c.e).map((sq, i) => (i ? { ...x, sq, z: air ? Math.max(x.z, levelAt(s, sq, x)) : levelAt(s, sq, x) } : x));
+      return s.units.some((h) => h.kind === 'hero' && on(h) && h.hp > 0 && !shadowed(s, h) && way.some((p) => view(s, h, p).ok)) ? 1 : 0;
+    },
     /** Room for a Spectre beside the Hero (469): without it the Brand is kept. It asks for no LOS, and nor does the choice of the square, or a Hero in Deep Shadow could place nobody. */
     um6Room: (c: ECtx): number => { const s = c.s, u = s.units[c.self], gr = G2(s), o = occ(s); for (let q = 0; q < gr.n; q++) if (canPlace(gr, o, q, 1) && inMeleeAt(s, u, q, 1, gr.elev[q], 1)) return 1; return 0; },
     /** 582: who decides for the party. */
@@ -271,7 +276,7 @@ export default {
       name: 'Shadow Meld',
       on: [
         { at: 'actStart', if: "fn('um3Shadowed') && !self.engaged", do: [{ op: 'grant', to: 'self', rule: `${FX}.melded`, until: 'adventure' }, { op: 'cond', to: 'self', c: 'hidden', until: 'adventure' }] },
-        ...(['moveStep', 'moveEnd', 'teleported'] as const).map((at) => ({ at, if: `has(self, '${FX}.melded') && fn('um3Seen')`, do: [{ op: 'uncond' as const, to: 'self', c: 'hidden' as const }, { op: 'revoke' as const, to: 'self', rule: `${FX}.melded` }] })),
+        ...(['moveStep', 'moveEnd', 'forcedEnd', 'teleported'] as const).map((at) => ({ at, if: `has(self, '${FX}.melded') && fn('um3Seen')`, do: [{ op: 'uncond' as const, to: 'self', c: 'hidden' as const }, { op: 'revoke' as const, to: 'self', rule: `${FX}.melded` }] })),
         { at: 'hiddenLost', do: [{ op: 'revoke', to: 'self', rule: `${FX}.melded` }] },
       ],
     },

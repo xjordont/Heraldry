@@ -48,7 +48,8 @@ function hurry(l: Look, u: Unit): boolean { const w = wayOut(l, u); return w < 9
 export function strength(l: Look): number {
   let hp = 0, dpr = 0, theirs = 0, harm = 0;
   for (const u of l.mine) { hp += (u.hp + u.thp) * (u.kind === 'hero' ? 1 : 0.7); dpr += l.dpr(u); }
-  for (const u of l.foes) if (u.kind !== 'monster' || (l.s.groups[u.group - 1]?.awake && l.near(u, 40))) { theirs += u.hp + 1; harm += l.dpr(u); }
+  // A thing to destroy, the Heartwood or an Orb, is work and not an enemy.
+  for (const u of l.foes) if (!u.still && (u.kind !== 'monster' || (l.s.groups[u.group - 1]?.awake && l.near(u, 40)))) { theirs += u.hp + 1; harm += l.dpr(u); }
   return theirs && harm ? (hp * dpr) / (theirs * harm * 0.6) : 99;
 }
 const mends = (ops: readonly Op[]): boolean => ops.some((o) => (o.op === 'heal' && o.to !== 'self') || Object.values(o).some((v) => Array.isArray(v) && v.length > 0 && typeof v[0] === 'object' && v[0] !== null && 'op' in v[0] && mends(v as Op[])));

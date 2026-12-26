@@ -1,5 +1,6 @@
 // The battle screen. The map is the page, and everything else stands in its margins.
 import { computed, signal, useComputed } from '@preact/signals';
+import { peril } from '../game/ways.ts';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { ActionButton, ActionGroup, Preview } from '../engine/api.ts';
@@ -80,7 +81,7 @@ function Packs({ t, then }: { t: Table; then?: () => void }) {
     <div class="packs">{s.groups.map((g) => {
         // A mixed Group has a sign for each kind, as the map has. Whoever has fallen stands in the number, and no more in the name.
         const marks = labelsOf(s.units), all = g.units.map((u) => s.units[u]).filter(Boolean), l = all.filter((u) => u.hp > 0 && u.at !== 'dead' && u.at !== 'gone'), signs = [...new Set((l.length ? l : all).map((u) => marks.get(u.id)?.replace(/\d+$/, '')).filter(Boolean))], now = g.awake ? 'Awake' : 'Resting';
-        return <button key={g.n} type="button" class="pack" disabled={!l.length} onClick={() => { then?.(); t.play.shown.value = l[0].id; }}><b>{signs.map((x) => <i key={x} class="map-sign" aria-label={`${x} on the map`}>{x}</i>)}{crowd((l.length ? l : all).map((u) => u.name)) || g.name}</b><span>{!l.length ? 'Defeated' : l.length < all.length ? `${all.length - l.length} defeated, ${now}` : now}</span></button>;
+        return <button key={g.n} type="button" class="pack" disabled={!l.length} onClick={() => { then?.(); t.play.shown.value = l[0].id; }}><b>{signs.map((x) => <i key={x} class="map-sign" aria-label={`${x} on the map`}>{x}</i>)}<span class="kinds">{(crowd((l.length ? l : all).map((u) => u.name)) || g.name).replace(/(\d+) /g, '$1\u00a0')}</span></b><span class="pack-state">{!l.length ? 'Defeated' : <>{now}{l.length < all.length && <><span class="sr">, </span><small>{all.length - l.length} defeated</small></>}</>}</span></button>;
       })}</div>
   );
 }
@@ -95,7 +96,7 @@ function Track({ t }: { t: Table }) {
       {b.rounds > 0 && <ol class="rounds" aria-label={`Round ${s.round} of ${b.rounds}`}>{Array.from({ length: b.rounds }, (_, i) => <li key={i} class={cx(i + 1 < s.round && 'past', i + 1 === s.round && 'now')} aria-current={i + 1 === s.round ? 'step' : undefined}><svg viewBox="-1 -1 25 29.14" aria-hidden="true"><path d="M0 0L23 0L23 11.8C23 21 14.6 24 11.5 27.1C8.4 24 0 21 0 11.8Z" /></svg><b>{i + 1}</b></li>)}</ol>}
       <ol class="phases">{order.map((p) => <li key={p} aria-current={s.phase === p ? 'step' : undefined}>{{ initiative: 'Initiative', party: 'Party', monster: 'Monster', end: 'End' }[p]}</li>)}</ol>
       <button type="button" class="scene" onClick={() => show(b.ent)}><h2>{b.name}</h2></button>
-      <ul class="goals">{b.goals.map((g) => <li key={g.name} class={cx(g.done && 'done', g.secondary && 'second')}><Lozenge /><span>{g.name}{g.text && <small>{g.text}</small>}</span>{g.of !== undefined && <b>{g.done ? 'Done' : `${g.now ?? 0}/${g.of}`}</b>}</li>)}</ul>
+      <ul class="goals">{b.goals.map((g) => <li key={g.name} class={cx(g.done && 'done', g.secondary && 'second')}><Lozenge /><span>{g.ent ? <button type="button" class="goal-name" onClick={() => show(g.ent)}>{g.name}</button> : g.name}{g.text && <small>{g.text}</small>}</span>{g.of !== undefined && <b>{g.done ? 'Done' : `${g.now ?? 0}/${g.of}`}</b>}</li>)}</ul>
       {b.clock && <Clock c={b.clock} />}
       <p class="facts">{b.weather && <button type="button" onClick={() => show(b.weather!.ent)}>{b.weather.name}</button>}{b.coins && <span>{b.coins[1] === undefined ? '' : 'Yours '}<Coins n={b.coins[0]} /></span>}{b.coins?.[1] !== undefined && <span>theirs <Coins n={b.coins[1]} /></span>}</p>
     </section>
@@ -126,16 +127,19 @@ function Entry({ l, s }: { l: Line; s: State }) {
   );
 }
 const Ref = ({ id }: { id: string }) => { const n = nameFor(id); return n ? <button type="button" onClick={() => show(id)}>{n}</button> : null; };
+import { purpose, thirdPerson } from './acts.ts';
 import { labelsOf } from '../board/pieces.ts';
 import { entry, nameOf, textOf } from './book.ts';
 const nameFor = (id: string): string => nameOf(id);
 function LogView({ t }: { t: Table }) {
-  const ref = useRef<HTMLDivElement>(null), lines = t.lines.value, s = t.stage.shown.peek(), low = useRef(true);
+  const ref = useRef<HTMLDivElement>(null), lines = t.lines.value, s = t.stage.shown.peek(), low = useRef(true), hand = useRef(0), [behind, late] = useState(false);
   const down = (): void => { const d = ref.current; if (d && low.current) d.scrollTop = d.scrollHeight; };
+  // Only the reader's own hand takes the log away from its end. Much that arrives at once, as after Skip, moves the end away by itself.
+  const touched = (): void => { hand.current = performance.now(); };
   useLayoutEffect(down, [lines]);
   // In a sheet it has no height before the sheet has opened, and that comes after this.
   useEffect(() => { down(); const o = new ResizeObserver(down); o.observe(ref.current!); return () => o.disconnect(); }, []);
-  return <div class="log" ref={ref} tabIndex={0} role="log" aria-label="Log" aria-live="off" onScroll={(e) => { const d = e.currentTarget; low.current = d.scrollHeight - d.scrollTop - d.clientHeight < 40; if (d.scrollLeft) d.scrollLeft = 0; }}>{lines.slice(-160).map((l) => <Entry key={l.id} l={l} s={s} />)}</div>;
+  return <div class="log-box"><div class="log" ref={ref} tabIndex={0} role="log" aria-label="Log" aria-live="off" onWheel={touched} onTouchMove={touched} onPointerDown={touched} onPointerMove={(e) => { if (e.buttons) touched(); }} onKeyDown={touched} onScroll={(e) => { const d = e.currentTarget, end = d.scrollHeight - d.scrollTop - d.clientHeight < 40; if (end) low.current = true; else if (performance.now() - hand.current < 900) low.current = false; else if (low.current) down(); late(!low.current); if (d.scrollLeft) d.scrollLeft = 0; }}>{lines.slice(-160).map((l) => <Entry key={l.id} l={l} s={s} />)}</div>{behind && <button type="button" class="log-end" onClick={() => { low.current = true; late(false); down(); }}>To the newest line</button>}</div>;
 }
 /** Says each finished line once, politely, and not faster than they can be read. */
 function Speaker({ t }: { t: Table }) {
@@ -166,11 +170,14 @@ function roused(s: State, groups: readonly number[]): string {
   const l = [...new Set(groups)].flatMap((g) => s.groups.find((x) => x.n === g)?.units ?? []).filter((u) => s.units[u].at === 'in' && s.units[u].hp > 0);
   return l.length ? crowd(l.map((u) => s.units[u].name)) : `Monster Group ${list([...new Set(groups)].map(String))}`;
 }
+const JUMP = 'DEX Check to Jump';
 /** What the way that is chosen sets off. */
 function dangers(t: Table): string[] {
   const p = t.play, w = p.far.value?.a.path ?? p.path.value, s = t.s.view.value;
   if (!w) return [];
-  const bad = [...(w.provokes.length ? [`Provokes ${list(w.provokes.map((u) => s.units[u].name))}.`] : []), ...(w.wakes.length ? [`Wakes ${roused(s, w.wakes)}.`] : []), ...w.risks.map((r) => (/[.!?]$/.test(r) ? r : `${r}.`)), ...(w.staysHidden === false ? ['Loses Hidden.'] : [])];
+  const bad = [...(w.provokes.length ? [`Provokes ${list(w.provokes.map((u) => s.units[u].name))}.`] : []), ...(w.wakes.length ? [`Wakes ${roused(s, w.wakes)}.`] : []), ...w.risks.map((r) => (r === JUMP ? 'The way has a Jump, which takes a DEX Check. On a failure they fall Prone before the gap, and the Move ends.' : /[.!?]$/.test(r) ? r : `${r}.`)), ...(w.staysHidden === false ? ['Loses Hidden.'] : [])];
+  const falls = peril(s, p.ask.value!.u, w.path[w.path.length - 1][0]);
+  if (falls) bad.push(falls);
   const u = s.units[p.ask.value!.u], w0 = s.map.w, end = w.path[w.path.length - 1][0], foes = s.units.filter((x) => x.at === 'in' && x.hp > 0 && x.side !== u.side && beside(x, end, w0));
   // An enemy who will be adjacent keeps hands off many objects (16245, 16247): say so before the Hero walks there.
   const want = foes.length ? s.objs.find((o) => !o.gone && o.held < 0 && o.sq >= 0 && engaging(o) && (o.cells?.length ? o.cells : [o.sq]).some((q) => Math.max(Math.abs((q % w0) - (end % w0)), Math.abs(Math.floor(q / w0) - Math.floor(end / w0))) <= 1)) : undefined;
@@ -206,10 +213,12 @@ function Scroll({ cls, more: what = 'More below', children }: { cls?: string; /*
     d.style.clipPath = '';
     if (!left) return;
     const end = d.getBoundingClientRect().bottom, all = document.createRange(); all.selectNodeContents(d);
-    const whole = [...d.querySelectorAll<HTMLElement>('button, .statbar, .react-row')].map((x) => x.getBoundingClientRect()), top = d.getBoundingClientRect().top;
+    const whole = [...d.querySelectorAll<HTMLElement>('button, .statbar, .react-row')].map((x) => x.getBoundingClientRect()), lines = [...all.getClientRects()].filter((x) => x.height < 50 && !whole.some((y) => Math.abs(y.top - x.top) < 1 && Math.abs(y.height - x.height) < 1)), top = d.getBoundingClientRect().top;
     let cut = end;
-    for (const r of [...[...all.getClientRects()].filter((x) => x.height < 50), ...whole.filter((x) => x.top > top + 1)]) if (r.height > 3 && r.top < cut - 1 && r.bottom > cut + 1) cut = Math.min(cut, r.top);
-    for (const r of whole) if (r.top > top + 1 && r.top < cut - 1 && r.bottom > cut + 1) cut = r.top;
+    for (const r of lines) if (r.height > 3 && r.top < cut - 1 && r.bottom > cut + 1) cut = Math.min(cut, r.top);
+    // An answer that is cut begins below the edge as a whole, unless that would leave an empty band where its first lines have room.
+    let box = cut; for (const r of whole) if (r.top > top + 1 && r.top < box - 1 && r.bottom > box + 1) box = r.top;
+    if (end - box < 26) cut = box;
     if (cut < end && end - cut < d.clientHeight * 0.75) d.style.clipPath = `inset(0 0 ${Math.ceil(end - cut)}px 0)`;
   };
   useLayoutEffect(look);
@@ -231,7 +240,7 @@ function Choosing({ t }: { t: Table }) {
   const total = far ? { ap: far.a.ap } : b?.cost ?? (p.path.value && p.acting.value >= 0 ? p.buttons.value.find((x) => x.id === 'move')?.cost : undefined);
   const moving = (p.loose.value >= 0) && (narrow.value || matchMedia('(pointer: coarse)').matches);
   // The way says for itself whom it provokes and what it wakes.
-  const notes = [...new Set([...(plan?.pre.notes ?? []), ...(far?.a.notes ?? [])])].filter((x) => !(far || p.path.value) || !/^(Provokes|Wakes) /.test(x));
+  const notes = [...new Set([...(plan?.pre.notes ?? []), ...(far?.a.notes ?? [])])].filter((x) => !(far || p.path.value) || (!/^(Provokes|Wakes) /.test(x) && !(p.far.value?.a.path ?? p.path.value)?.risks.includes(x)));
   // A Power that does harm asks for an enemy first, and one that helps for a friend.
   const strikes = b?.group === 'fight' || (!!b && /\bdamage\b|\benem(y|ies)\b/i.test(textOf(entry(b.ent)?.e) ?? '') && !/\b(restores?|heals?)\b/i.test(does(b.ent) ?? ''));
   const multi = n && n.max > 1, count = (p.part.value.u ?? p.part.value.sq ?? p.part.value.o ?? []).length;
@@ -246,14 +255,14 @@ function Choosing({ t }: { t: Table }) {
   </>;
   // On a wide screen the list of targets keeps its side, and what the choice does stands over the button that does it.
   const aside = !narrow.value && !!many;
-  const nobody = (n?.k === 'dir' || (n?.k === 'area' && p.part.value.at !== undefined)) && !!plan && !plan.pre.hits.length, about = b && (b.group === 'power' || b.group === 'item') && !picked.length && !nobody ? gist(b.ent) : null;
+  const nobody = (n?.k === 'dir' || (n?.k === 'area' && p.part.value.at !== undefined)) && !!plan && !plan.pre.hits.length, does1 = b && !far ? purpose(s, u, b, picked[0], p.part.value.ids?.[0]) : null, about = does1 ?? (b && (b.group === 'power' || b.group === 'item' || /^ability:/.test(b.id)) && !picked.length && !nobody ? gist(b.ent) : null);
   return (
     <div class={cx('choosing', moving && 'has-nudge', many && 'has-targets')}>
       <header><h2>{name}{who.length > 0 && <small> {who.map((x) => s.units[x].name).join(', ')}</small>}</h2><Cost c={total} />{b?.ent && <button type="button" class="card-link" onClick={() => show(b.ent)}>Card</button>}</header>
       <Scroll cls="choosing-body" more={many && (narrow.value || !plan) ? 'More targets below' : undefined}>
         {moving && <Nudge p={p} />}
         <div>
-          {!narrow.value && targets}{narrow.value && warn}
+          {!narrow.value && targets}{!aside && warn}
           {!aside && chances}{about && <p class="quiet"><Rich text={about} /></p>}
           <Way t={t} bad={bad} />
           {nobody && <p class="said">Nobody is inside, so this would hit nobody.</p>}
@@ -268,13 +277,13 @@ function Choosing({ t }: { t: Table }) {
         </div>
       </Scroll>
       <div class="choosing-end">
-        {!narrow.value && <Scroll cls="choosing-facts">{aside && chances}{warn}{opts}</Scroll>}
+        {!narrow.value && <Scroll cls="choosing-facts">{aside && chances}{aside && warn}{opts}</Scroll>}
       <footer>
         <Btn onClick={() => p.back()}>Back</Btn>
         {(n?.k === 'dir' || (n?.k === 'area' && p.part.value.at !== undefined && tg?.need?.k === 'area' && p.more.value === false && /×/.test(n.label))) && <Btn onClick={() => p.turn()}>Turn</Btn>}
         {p.to.value >= 0 && p.path.value && p.walk.value?.mode !== 'shift' && <Btn onClick={() => p.bend()} aria-label="Make the path pass through this square, and choose where it ends">Go through here</Btn>}
         {p.off.value && <Btn onClick={() => p.leaveHere()}>Leave from here</Btn>}
-        <Btn kind={nobody ? 'line' : 'main'} no={p.ready.value ? undefined : plan?.no ?? n?.label ?? 'Not complete.'} onClick={() => { if (p.ready.value) p.confirm(); else p.said.value = plan?.no ?? (n ? `${n.label}.` : null); }}>{p.more.value ? 'Next' : far ? 'Move and attack' : b?.group === 'power' ? 'Cast' : b?.group === 'fight' ? (/^(attack|nat)/.test(b.id) ? 'Attack' : b.label) : p.leaving.value ? 'Leave' : p.walk.value ? 'Go' : b?.label ?? 'Confirm'}</Btn>
+        <Btn kind={nobody ? 'line' : 'main'} no={p.ready.value ? undefined : plan?.no ?? n?.label ?? 'Not complete.'} onClick={() => { if (p.ready.value) p.confirm(); else p.said.value = plan?.no ?? (n ? `${n.label}.` : null); }}>{p.more.value ? 'Next' : far ? 'Move and attack' : b?.group === 'power' ? 'Cast' : b?.group === 'fight' ? (/^(attack|nat)/.test(b.id) ? 'Attack' : b.label) : p.leaving.value ? 'Leave' : p.walk.value ? 'Go' : b ? tidy(b.label) : 'Confirm'}</Btn>
       </footer>
       </div>
     </div>
@@ -293,7 +302,7 @@ function ReactPrompt({ t, a }: { t: Table; a: Ask }) {
   const line = (x: { works?: number; ko: number; avg: number; note?: string; for?: Uid; was?: object } | undefined | null, by?: Uid): ComponentChildren => x && <>{risks.length > 1 && (x.for ?? hit!.id) !== by && <span class="odd">{s.units[x.for ?? hit!.id].name}:</span>}{hit && !blind && (!lies || falls) && <span class="odd"><b>{pct(x.ko)}</b> {lies ? falls : 'Knocked Out'}</span>}{hit && !blind && <span class="odd"><b>{num(x.avg)}</b> damage</span>}{x.works !== undefined && <span class="odd"><b>{pct(x.works)}</b> to work</span>}{note(x) && <small>{note(x)}</small>}</>;
   const note = (x: { note?: string; was?: object }): string => { const n = (x.was ? x.note?.replace(/^Without it, .*? damage on average\.\s*/, '') : x.note) ?? ''; return foe?.kind === 'hero' ? n.replace('to reduce it to 0 HP', 'to Knock them Out') : n; };
   // Something else than damage is at stake, or not yet damage: no numbers then, but the words of the book.
-  const src = o?.vague ? about : undefined, words = src && !o?.follows && rider(src.ent, src.name), kept = hit && !lies && !blind && o!.ko > 0 ? t.s.q.keeps?.(hit.id) ?? [] : [];
+  const src = o?.vague ? about : undefined, said = src && !o?.follows ? rider(src.ent, src.name) : null, words = said && src && s.units[src.by] ? thirdPerson(said, s.units[src.by].name) : said, kept = hit && !lies && !blind && o!.ko > 0 ? t.s.q.keeps?.(hit.id) ?? [] : [];
   const row = (c: Ask['options'][number], i: number): ComponentChildren => { const x = o?.options.find((y) => y.id === c.id), { ent, for: whom } = (c.data ?? {}) as { ent?: string; for?: Uid }, who = c.u !== undefined && many ? `${s.units[c.u].name}: ` : '', help = whom !== undefined && whom >= 0 && c.u !== undefined && whom !== c.u ? ` for ${s.units[whom].name}` : ''; return (
     <div key={c.id} class="react-row"><button type="button" class={cx('option', c.id === 'no' && 'decline', c.no && 'no')} onClick={() => (c.no ? (t.play.said.value = c.no) : t.play.answer(c.id))}><b><kbd>{i + 1}</kbd>{who}{c.label}{help}</b><Cost c={c.cost} /><span class="odd-line">{c.id === 'no' && risks.length > 1 ? risks.map((r) => <span key={r.u} class="odd">{s.units[r.u].name}: <b>{pct(r.ko)}</b> {s.units[r.u].hp > 0 ? 'Knocked Out' : falls || 'hurt'}, <b>{num(r.avg)}</b> damage</span>) : line(c.id === 'no' ? no : x, c.u)}{c.no && <small>{c.no}</small>}</span></button>{ent && <button type="button" class="card-link" onClick={() => show(ent)} aria-label={`${c.label}: the rule`}>Rule</button>}</div>
   ); };
@@ -357,7 +366,7 @@ function luckSays(t: Table, a: Ask, id: string): string | null {
 function aid(t: Table, a: Ask): string | null {
   const s = t.s.view.value, what = String(a.ctx.what ?? ''), us = s.parties[0]?.name;
   if (a.point === 'initiative.order' || /Initiative/.test(a.title)) return us ? `Your party is the ${us.replace(/^The /, '')}.` : null;
-  if (s.opts.scenario === 'scn.basic-1' && /Monster Entry marker/.test(what)) return 'A Monster Group starts at each marker, with a Satchel worth 4c beside it. A marker stands 5" to 7" from the centre, at least 4" from every other marker, and outside both deployment zones. Those are the marked squares.';
+  if (s.opts.scenario === 'scn.basic-1' && /Monster Entry marker/.test(what)) return `${/fourth/.test(what) ? 'The Ogre sleeps at this marker, Resting, and a Satchel worth 4c lies on it.' : 'A Monster Group starts at each marker, and a Satchel worth 4c lies on it.'} A marker stands 5" to 7" from the centre, at least 4" from every other marker, and outside both deployment zones. Those are the marked squares.`;
   if (/^Choose your deployment edge/.test(a.title)) return 'Your Heroes start here, and carry the treasure out here. The rivals take the opposite edge.';
   if (/^Who carries your Torch/.test(a.title)) return 'Its Light reaches 3", and shines only while the Torch is in hand. What this Hero holds is asked next, and may be the Torch.';
   if (a.ctx.k === 'hands') return HANDS;
@@ -365,13 +374,14 @@ function aid(t: Table, a: Ask): string | null {
   if (a.point === 'pick' && a.options.some((o) => o.id === 'no') && a.options.some((o) => o.sq !== undefined)) return 'Choose a marked square on the map, or a direction here, or stay.';
   return null;
 }
-const HANDS = 'The weapon named first strikes first. A shield does nothing by itself: its AV counts only when the Hero uses the Block Reaction. The averages count exploding dice, and what the Hero adds by ability.';
+const HANDS = 'The weapon named first strikes first. A shield does nothing by itself: its AV counts only when the Hero uses the Block Reaction. The averages count exploding dice, and what the Hero adds by ability.', HANDS_SHORT = 'The first weapon strikes first. A shield counts only with the Block Reaction.';
 /** A way to hold things, in words that tell the hands apart, with what each does. `keep`: what is in hand now. */
 function gripName(s: State, u: Unit | undefined, id: string, label: string): { name: string; does: string; worth: number } {
   const x = id === 'keep' ? (u?.items ?? []).flatMap((it, i) => (it.slot === 'main' || it.slot === 'off' || it.slot === 'both' ? [[it.slot as string, String(i)]] : [])) : id.split(',').map((y) => y.split(':')).filter((y) => y.length === 2), of = (h: string): string | undefined => x.find((y) => y[0] === h)?.[1], arms = u ? armsOf(s, u.id, id) : [];
   const item = (i: string | undefined): { n: string; d: string; w: number; shield: boolean } => {
     const it = i === undefined ? undefined : u?.items[Number(i)], e = it && (entry(it.e)?.e as { name?: string; ad?: { raw: string }; av?: number } | undefined), mine = arms.filter((y) => y.i === Number(i)), arm = mine[0], thrown = mine.find((y) => y.how !== 'melee'), apart = arm && thrown && thrown !== arm && (thrown.dice !== arm.dice || Math.abs(thrown.avg - arm.avg) >= 0.05), more = arm?.by.length ? ` with ${list(arm.by)}` : '';
-    return { n: it?.name ?? e?.name ?? '', w: arm?.avg ?? 0, shield: !arm && !!e?.ad, d: apart ? `${arm.dice}, ${num(arm.avg)} on average in melee${more}. Thrown up to ${thrown.range}": ${thrown.dice}, ${num(thrown.avg)} on average` : arm ? `${arm.dice}, ${num(arm.avg)} on average${more}, ${[...(mine.some((y) => y.how === 'melee') ? ['melee'] : []), ...(thrown ? [`range ${thrown.range}"`] : [])].join(' or ')}` : e?.ad ? `${[`1${e.ad.raw}`, e.av || ''].filter(Boolean).join(' + ')} AV when Blocking` : /^gear\.torch$/.test(it?.e ?? '') ? 'Light 3" around the Hero while it is held, and none once it is put away' : '' };
+    const dice = (x: string): string => x.replace(/ ([-+]) /g, '\u00a0$1\u00a0');
+    return { n: it?.name ?? e?.name ?? '', w: arm?.avg ?? 0, shield: !arm && !!e?.ad, d: apart ? `${dice(arm.dice)}, ${num(arm.avg)} on average in melee${more}. Thrown up to ${thrown.range}": ${dice(thrown.dice)}, ${num(thrown.avg)} on average` : arm ? `${dice(arm.dice)}, ${num(arm.avg)} on average${more}, ${[...(mine.some((y) => y.how === 'melee') ? ['melee'] : []), ...(thrown ? [`range ${thrown.range}"`] : [])].join(' or ')}` : e?.ad ? `${[`1${e.ad.raw}`, e.av || ''].filter(Boolean).join(' + ')} AV when Blocking` : /^gear\.torch$/.test(it?.e ?? '') ? 'Light 3" around the Hero while it is held, and none once it is put away' : '' };
   };
   if (!x.length) return { name: label || 'Empty hands', does: '', worth: 0 };
   if (of('both') !== undefined) { const b = item(of('both')); return { name: `${b.n}, in both hands`, does: b.d, worth: b.w }; }
@@ -395,7 +405,7 @@ function ListPrompt({ t, a }: { t: Table; a: Ask }) {
   // Edges of the map have a name as well as a place, so they stand here as buttons too. One combatant or nothing (`one`) is a yes or no.
   // Which effect comes first is a choice between names, and nothing on the map helps with it.
   const order = a.point === 'order', w = t.s.view.value.map.w, named = (o: Ask['options'][number]): boolean => o.sq !== undefined && o.label !== squareName(w, o.sq), p = t.play, multi = (a.max ?? 1) > 1, squares = a.options.some((o) => o.sq !== undefined && !named(o)), one = !multi && a.point !== 'activate' && a.options.some((o) => o.id === 'no') && a.options.filter((o) => unitOf(a, o) >= 0).length === 1, payers = a.point === 'luck' && a.options.filter((o) => o.id !== 'no').length > 1, units = !one && !order && !payers && a.options.some((o) => unitOf(a, o) >= 0), quick = !multi && !squares && !units, s = t.s.view.value;
-  const free = squares || units ? a.options.filter((o) => (o.sq === undefined || named(o)) && unitOf(a, o) < 0) : a.options, chosen = a.options.filter((o) => p.chosen.value.includes(o.id)), hands = a.ctx.k === 'hands', holder = s.units[a.u], stays = goes(a), why = aid(t, a), small = a.ent && (a.domain === 'path' || one) ? tells(a.ent, nameOf(a.ent)) : null, [every, all] = useState(false);
+  const free = squares || units ? a.options.filter((o) => (o.sq === undefined || named(o)) && unitOf(a, o) < 0) : a.options, chosen = a.options.filter((o) => p.chosen.value.includes(o.id)), hands = a.ctx.k === 'hands', holder = s.units[a.u], stays = goes(a), why = aid(t, a), small = a.ent && (a.domain === 'path' || one) ? tells(a.ent, nameOf(a.ent), a.domain === 'path' ? /\b(Shift|Move|Teleport)\b.*\d|\bmay\b.*\b(Shift|Move|Teleport)\b/i : undefined) : null, [every, all] = useState(false);
   const listed = ways(hands ? gripsOnce(s, holder, a.options) : a.point === 'initiative.order' ? free.map((o) => ({ ...o, label: o.id === String(a.side < 0 ? 0 : a.side) ? `${o.label}, your party` : `${o.label}, the rivals` })) : free), few = hands && !every && listed.length > 4 ? listed.slice(0, 3) : listed;
   // On a phone the portraits stay in sight under the map, so that this takes no more than the place of the action bar.
   if (a.point === 'activate' && narrow.value) return (
@@ -408,7 +418,7 @@ function ListPrompt({ t, a }: { t: Table; a: Ask }) {
   const answers = few.length > 0 && <div class={cx('options', quick && 'quick', (hands || payers) && 'hands')}>{few.map((o, i) => { const g = hands ? gripName(s, holder, o.id, o.label) : null, says = a.point === 'luck' ? luckSays(t, a, o.id) ?? (payers && o.id !== 'no' ? pays(s, a, o.u) : null) : null, called = a.point === 'luck' && narrow.value ? o.label.replace(/spend Luck and reroll$/i, (x) => (x[0] === 'S' ? 'Reroll' : 'reroll')) : stays && o.id === 'no' && o.label === 'No' ? 'Stay' : o.label; return <button key={o.id} type="button" class={cx('option', o.no && 'no', o.id === 'no' && 'decline', p.chosen.value.includes(o.id) && 'chosen')} aria-pressed={quick ? undefined : p.chosen.value.includes(o.id)} onClick={() => (o.no ? (p.said.value = o.no) : quick || !multi ? p.answer(o.id) : p.choose(o))}><b>{quick && <kbd>{i + 1}</kbd>}{g ? (o.id === 'keep' ? `As now: ${g.name}` : g.name) : called}</b>{g?.does && <small>{g.does}</small>}{!/\d (Luck|AP|NRG)\b/.test(o.label) && <Cost c={o.cost} />}{says && <small class="says">{says}</small>}{o.no && <small>{o.no}</small>}</button>; })}</div>;
   // A question with two or three short answers keeps them in sight, under whatever has to be read first.
   const pinned: boolean = quick && !hands && few.length <= 3;
-  const foot = <>{pinned && answers}{t.s.view.value.phase === 'setup' && t.s.q.suggest?.(a) && !chosen.length && <div class="row for-me"><Btn small onClick={() => t.chooseForMe()}>Choose for me</Btn><Btn small kind="plain" onClick={() => t.chooseForMe(true)}>Choose the whole setup for me</Btn></div>}{!quick && (chosen.length > 0 || multi || !!p.pick.value || (squares && p.loose.value >= 0 && narrow.value)) && <footer>{chosen.length > 0 && <Btn onClick={() => p.back()}>Back</Btn>}{squares && p.loose.value >= 0 && narrow.value && <Nudge p={p} />}{(p.pick.value || multi) && <Btn kind="main" no={p.pick.value ? undefined : `Choose ${a.min}.`} onClick={() => p.confirm()}>{a.point === 'activate' ? `Activate ${chosen[0]?.label ?? ''}` : 'Confirm'}</Btn>}</footer>}</>;
+  const foot = <>{pinned && answers}{t.s.view.value.phase === 'setup' && t.s.q.suggest?.(a) && !chosen.length && <div class="row for-me"><Btn small onClick={() => t.chooseForMe()}>Choose for me</Btn><Btn small kind="plain" onClick={() => t.chooseForMe(true)}>Choose the whole setup for me</Btn></div>}{(!quick || chosen.length > 0) && (chosen.length > 0 || multi || !!p.pick.value || (squares && p.loose.value >= 0 && narrow.value)) && <footer>{chosen.length > 0 && <Btn onClick={() => p.back()}>Back</Btn>}{squares && p.loose.value >= 0 && narrow.value && <Nudge p={p} />}{(p.pick.value || multi) && <Btn kind="main" no={p.pick.value ? undefined : `Choose ${a.min}.`} onClick={() => p.confirm()}>{a.point === 'activate' ? `Activate ${chosen[0]?.label ?? ''}` : 'Confirm'}</Btn>}</footer>}</>;
   return (
     <Prompt a={a} t={t} foot={foot}>
       {a.point === 'luck' && <LuckText t={t} a={a} />}
@@ -416,8 +426,9 @@ function ListPrompt({ t, a }: { t: Table; a: Ask }) {
       {(squares || units) && <p class="ask">{chosen.length ? chosen.map((o) => (o.sq !== undefined ? `Square ${o.label}` : o.label)).join(', ') : squares ? 'Choose a square on the map.' : a.point === 'activate' ? 'Choose on the map, or press a portrait.' : `Choose on the map, or here${multi ? `, up to ${a.max}` : ''}.`}</p>}
       {units && a.point !== 'activate' && <div class="targets">{a.options.filter((o) => unitOf(a, o) >= 0).map((o) => { const x = s.units[unitOf(a, o)]; return <button key={o.id} type="button" class={cx('target', o.no && 'no', p.chosen.value.includes(o.id) && 'chosen')} aria-pressed={p.chosen.value.includes(o.id)} onClick={() => p.choose(o)}><Face of={faceOf(x)} name={x.name} side={x.side} /><span>{o.label}<small>{x.hp} HP</small></span></button>; })}</div>}
       {squares && settings.value.list && <div class="squares">{a.options.filter((o) => o.sq !== undefined).slice(0, 80).map((o) => <button key={o.id} type="button" class={cx('option', p.chosen.value.includes(o.id) && 'chosen')} onClick={() => p.choose(o)}>{o.label}</button>)}</div>}
+      {quick && !hands && chosen.length > 0 && <p class="ask"><b>{chosen[0].label}.</b> {/^Choose your deployment edge/.test(a.title) ? 'Your Heroes start on the marked squares. Confirm it, or choose another.' : 'Confirm it, or choose another.'}</p>}
       {!pinned && answers}
-      {few.length < listed.length && <Btn kind="plain" small onClick={() => all(true)}>{listed.length - few.length} more ways</Btn>}{hands && <p class="quiet">{why}</p>}
+      {few.length < listed.length && <Btn kind="plain" small onClick={() => all(true)}>{listed.length - few.length} more ways</Btn>}{hands && <p class="quiet hands-why">{narrow.value ? HANDS_SHORT : why}</p>}
     </Prompt>
   );
 }
@@ -433,7 +444,7 @@ function Actions({ t, g }: { t: Table; g: ActionGroup }) {
   return <div class="actions">{l.map((b, i) => <button key={b.id} type="button" class={cx('action', b.no && 'no')} aria-disabled={b.no ? 'true' : undefined} onClick={() => { t.play.press(b); if (!b.no) { group.value = null; if (AT_ONCE.test(b.id) && !t.play.need.value && b.need.length === 0 && t.play.plan.value) t.play.confirm(); } }}><b>{i < 9 && !b.no && <kbd>{i + 1}</kbd>}{tidy(b.label)}</b><span class="cost">{cost(b.cost)}</span>{b.no ? <small>{b.no}</small> : says(t, b) && <small><Rich text={says(t, b)!} /></small>}</button>)}</div>;
 }
 /** Which thing in hand a button is about, or what a Power does. */
-function says(t: Table, b: ActionButton): string | null { const s = t.s.view.value, u = s.units[t.play.acting.value], had = u?.carry.map((i) => s.objs[i]?.name).filter(Boolean).join(', '); return b.group === 'power' ? brief(b.ent) : !had ? null : /core\.bearer.*place/.test(b.id) ? `${had}, on a square that you choose` : /core\.bearer/.test(b.id) ? had : b.id === 'drop' ? `${had}, at once, where the Hero stands` : null; }
+function says(t: Table, b: ActionButton): string | null { const s = t.s.view.value, u = s.units[t.play.acting.value], had = u?.carry.map((i) => s.objs[i]?.name).filter(Boolean).join(', '); return b.group === 'power' ? brief(b.ent) : !had ? null : /core\.bearer.*place/.test(b.id) ? `${had}, where the Hero stands` : /core\.bearer/.test(b.id) ? had : b.id === 'drop' ? `${had}, at once, where the Hero stands` : null; }
 /** The Power in one line of the book. */
 function does(id: string | undefined): string | null { const e = id ? (entry(id)?.e as { effect?: string } | undefined)?.effect : undefined; return e ? (e.length > 170 ? `${(/^.{40,170}?[.](?=\s)/.exec(e) ?? [`${e.slice(0, 160)}.`])[0]}` : e) : null; }
 /** What an item or a Power does, before it is used: the words of the book. */
@@ -520,11 +531,11 @@ function Opening({ t, onEnd }: { t: Table; onEnd: () => void }) {
 }
 function MapArea({ t }: { t: Table }) {
   const host = useRef<HTMLDivElement>(null), cursor = t.cursor.value, [draws, set] = useState(() => !still.peek() && !t.s.history && 'plan' in t.s && t.s.view.peek().round < 2);
-  useLayoutEffect(() => { const b = mountBoard(host.current!, t.port); t.board = b; requestAnimationFrame(() => t.frame()); return () => { b.destroy(); if (t.board === b) t.board = null; }; }, [t]);
+  useLayoutEffect(() => { const b = mountBoard(host.current!, t.port); t.board = b; t.quiet.value = draws; requestAnimationFrame(() => t.frame()); return () => { b.destroy(); if (t.board === b) t.board = null; }; }, [t]);
   return (
     <section class={cx('map', draws && 'draws')} aria-label="Battlefield">
       <div class="board" ref={host} />
-      {draws && <Opening t={t} onEnd={() => set(false)} />}
+      {draws && <Opening t={t} onEnd={() => { set(false); t.quiet.value = false; }} />}
       <p class="sr" aria-live="assertive">{cursor >= 0 ? describe(t, cursor) : ''}</p>
       <Mirror t={t} />
     </section>
@@ -547,7 +558,7 @@ function VoiceSlip({ t }: { t: Table }) {
 /* -------------------------------------------------------------- the screen */
 
 function Status({ t }: { t: Table }) {
-  const s = t.stage.shown.value, b = t.s.brief.value, u = s.units[s.active], holds = s.objs.filter((o) => o.held >= 0 && !o.gone && (o.cv !== undefined || o.x?.primary)).sort((x, y) => s.units[y.held].side - s.units[x.held].side), score = b.coins ? (b.coins[1] === undefined ? `${b.coins[0]}c` : `Yours ${b.coins[0]}c, theirs ${b.coins[1]}c`) : '', held = [...new Set(holds.map((o) => o.held))].map((x) => ({ n: s.units[x].name, l: holds.filter((o) => o.held === x).map((o) => o.name) })), has = held.map((x) => `${x.n} has ${several(x.l)}`), acts = u ? `${u.name} acts` : s.round > 0 && b.rounds ? `Round ${s.round} of ${b.rounds}` : b.name, clock = b.clock ? `${b.clock.name} clock ${b.clock.now}/${b.clock.of}` : '', first = held.length ? [has[0], `${held[0].n}: ${held[0].l.join(', ')}`, `${held[0].n}: ${held[0].l.map((x) => x.split(' ').at(-1)).join(', ')}`, `${held[0].n} has ${held[0].l.length} prizes`] : b.aim ? [b.aim, b.aim.replace(/ (?:and|or|of|before|alive|at) .*$/, ''), 'Press here for the objective'] : null, facts = (l: string[]): ComponentChildren => <small class="facts-line">{l.filter(Boolean).map((x) => <span key={x}>{x}</span>)}</small>;
+  const s = t.stage.shown.value, b = t.s.brief.value, u = s.units[s.active], holds = s.objs.filter((o) => o.held >= 0 && !o.gone && (o.cv !== undefined || o.x?.primary)).sort((x, y) => s.units[y.held].side - s.units[x.held].side), score = b.coins ? (b.coins[1] === undefined ? `${b.coins[0]}c` : `Yours ${b.coins[0]}c, theirs ${b.coins[1]}c`) : '', held = [...new Set(holds.map((o) => o.held))].map((x) => ({ n: s.units[x].name, l: holds.filter((o) => o.held === x).map((o) => o.name) })), has = held.map((x) => `${x.n} has ${several(x.l)}`), acts = u ? `${u.name} acts` : s.round > 0 && b.rounds ? `Round ${s.round} of ${b.rounds}` : b.name, clock = b.clock ? `${b.clock.name} clock ${b.clock.now}/${b.clock.of}` : '', lies = s.phase === 'setup' ? undefined : s.objs.filter((o) => !o.gone && o.held < 0 && o.sq >= 0 && o.x?.strongbox), alone = !held.length && lies?.length === 1 ? lies[0] : undefined, first = alone ? [`The ${alone.name} lies at ${squareName(s.map.w, alone.sq)}`, `${alone.name} at ${squareName(s.map.w, alone.sq)}`] : held.length ? [has[0], `${held[0].n}: ${held[0].l.join(', ')}`, `${held[0].n}: ${held[0].l.map((x) => x.split(' ').at(-1)).join(', ')}`, `${held[0].n} has ${held[0].l.length} prizes`] : b.aim ? [b.aim, b.aim.replace(/ (?:and|or|of|before|alive|at) .*$/, ''), 'Press here for the objective'] : null, facts = (l: string[]): ComponentChildren => <small class="facts-line">{l.filter(Boolean).map((x) => <span key={x}>{x}</span>)}</small>;
   return (
     <header class="status">
       <button type="button" class="status-line" onClick={() => { sheet.value = 'track'; }} aria-label={`Round ${s.round}${b.rounds ? ` of ${b.rounds}` : ''}, ${PHASE[s.phase]}. ${[score, ...has].filter(Boolean).join('. ')}${score || has.length ? '. ' : ''}Objectives`}>{s.round > 0 ? <Num n={s.round} /> : <Mark id="MARK-ARMS-10" cls="arms" />}<span><b>{PHASE[s.phase]}</b>{narrow.value && s.phase !== 'setup' && (has.length > 0 || score) ? <>{first ? <small class="facts-line one"><Fit l={first} /></small> : facts([acts])}{facts([score, clock, first ? acts : ''])}</> : facts([acts, clock])}</span></button>
@@ -645,7 +656,7 @@ function Open({ s }: { s: Session }) {
       {trouble.value && <p class="trouble" role="alert">{trouble.value}</p>}
       {sheet.value === 'menu' && <Menu t={t} />}
       {sheet.value === 'log' && <Sheet title="Log" cls="tall" onClose={() => { sheet.value = null; }}><LogView t={t} /></Sheet>}
-      {sheet.value === 'track' && <Sheet title="Objectives" onClose={() => { sheet.value = null; }}><Track t={t} />{narrow.value && s.view.value.groups.length > 0 && <><Label>Monsters</Label><Packs t={t} then={() => { sheet.value = null; }} /></>}<p class="quiet">On the map a black name is one of yours, a white name is a rival's, and a name with a point at each end is a Monster's.</p>{s.brief.value.facts && <><Label>The terms</Label><Facts l={s.brief.value.facts} small /></>}{s.brief.value.ent && <details class="scn"><summary>The scenario, as printed</summary><EntryBody id={s.brief.value.ent} /></details>}</Sheet>}
+      {sheet.value === 'track' && <Sheet title="Objectives" onClose={() => { sheet.value = null; }}><Track t={t} />{narrow.value && s.view.value.groups.length > 0 && <><Label>Monsters</Label><Packs t={t} then={() => { sheet.value = null; }} /></>}<p class="quiet">On the map a black name is one of yours, a white name is a rival's, and a name with a point at each end is a Monster's. A black disc with a tick means that a Hero has activated this round, and their picture is paler. The letter z marks a Monster that is Resting: it does nothing until something wakes it.</p>{s.brief.value.facts && <><Label>The terms</Label><Facts l={s.brief.value.facts} small /></>}{s.brief.value.ent && <details class="scn"><summary>The scenario, as printed</summary><EntryBody id={s.brief.value.ent} /></details>}</Sheet>}
       {(sheet.value === 'withdraw' || sheet.value === 'concede') && s.leave && (() => { const k = sheet.value as 'withdraw' | 'concede', x = s.leave[k]!; return <Sheet title={k === 'withdraw' ? 'Withdraw?' : 'Concede?'} onClose={() => { sheet.value = null; }} foot={<><Btn kind={x.go ? 'line' : 'main'} onClick={() => { sheet.value = null; }}>Fight on</Btn>{x.go && <Btn kind="main" onClick={() => { sheet.value = null; x.go!(); }}>{k === 'withdraw' ? 'Withdraw' : 'Concede'}</Btn>}</>}><p><Rich text={x.text} /></p></Sheet>; })()}
       {shown >= 0 && <UnitSheet s={t.stage.shown.value} u={shown} note={p.said.value} onClose={() => { p.shown.value = -1; p.said.value = null; }} orders={t.stage.shown.value.units[shown].side === 0 ? (t.orders.value.get(shown) ?? t.ordersOf(shown)) : undefined} onOrders={(o) => t.setOrders(shown, o)} />}
     </div>

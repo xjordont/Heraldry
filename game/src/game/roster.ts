@@ -61,7 +61,7 @@ export interface View {
   open: string[];
   /** Starting coins, and what is left of them. */
   purse: number; coins: number;
-  /** Starting items that this Hero cannot equip at Level 1 (2063). */
+  /** Starting items that this Hero cannot equip (2063), at the Level that is looked at. What they have the scores for by then is theirs to equip (3336). */
   storage: ItemInst[];
   /** What was in the cart and is too dear now, by name. */
   dropped: string[];
@@ -113,11 +113,12 @@ export function view(db: Db, m: Making, o: Look = {}): View {
     if (no) { open.push(`Level ${n}: ${no}`); break; }
     h = gainLevel(db, h, a);
   }
-  out.purse = out.coins = b.coins; out.storage = b.storage;
+  out.purse = out.coins = b.coins; out.storage = b.storage.filter((it) => equipNo(db, h, it));
+  const back = b.storage.filter((it) => !out.storage.includes(it));
   const bought: ItemInst[] = [];
   for (const it of m.cart) { const p = lot(db, it); if (!p || p.price > out.coins) { out.dropped.push(itemName(db, it)); continue; } out.coins -= p.price; out.spent.push({ name: p.name, price: p.price }); bought.push(structuredClone(p.it)); }
   for (const it of o.more ?? []) { const p = lot(db, it); if (p) { out.spent.push({ name: p.name, price: p.price, pool: true }); bought.push(structuredClone(p.it)); } }
-  out.hero = outfit(db, { ...h, items: [...h.items, ...bought] }, want, o.wear ?? m.wear);
+  out.hero = outfit(db, { ...h, items: [...h.items, ...back, ...bought] }, want, o.wear ?? m.wear);
   out.sheet = sheet(db, out.hero);
   return out;
 }
@@ -418,7 +419,7 @@ const wearOf = (h: HeroRecord): Wear => { const at = (s: string): string | undef
 export function fromMade(db: Db, x: Made, id: string, at: number): Making {
   priced(db);
   const base: Making = { v: 1, id, draft: { ...x.draft, id, name: x.hero.name }, lvl: x.hero.lvl, gains: x.gains, cart: [], calling: x.calling, rolled: [], at };
-  return { ...base, cart: lotsBetween(db, finish(db, base.draft).hero.items, x.hero.items), wear: wearOf(x.hero) };
+  return { ...base, cart: lotsBetween(db, (view(db, base).hero ?? finish(db, base.draft).hero).items, x.hero.items), wear: wearOf(x.hero) };
 }
 /** A Hero built by somebody who knows the rules. */
 export const dealHero = (db: Db, pick: Chance, id: string, at: number, o: { lvl?: number; cls?: string; not?: string[] } = {}): Making => fromMade(db, quickHero(db, pick, { lvl: o.lvl ?? 1, ...(o.cls ? { cls: o.cls } : {}), ...(o.not ? { not: o.not } : {}) }), id, at);

@@ -136,9 +136,12 @@ describe('3: the Animated Statue', () => {
   it(`sec.ashlands.animated-statue-hazard (11329): the statue is Impassable, has no Guardian at first, and cannot trigger again`, () => {
     const t = go(STATUE);
     expect([monsters(t, 'mon.undead-warrior').length, obj(t, 'statue')!.x?.pass]).toEqual([0, false]);
-    t.put('A1', beside(t, 'statue')).start('A1').end().put('A2', beside(t, 'statue')).start('A2');
+    t.put('A1', beside(t, 'statue')).start('A1').end();
+    // On this board the statue stands on a height with two places beside it (469), one for A1 and one for the Guardian: A2 ends within 2" (11331).
+    const q = [...t.s.map.type.keys()].find((k) => t.gap(k, 'statue') <= 2 && t.s.map.type[k] === 0 && !t.s.units.some((u) => u.at === 'in' && u.sq === k) && !t.s.objs.some((o) => !o.gone && o.sq === k))!;
+    t.put('A2', q).start('A2').end();
     expect(monsters(t, 'mon.undead-warrior').length).toBe(1);
-    expect(t.no(t.way('statue', 'examine'))).toBeTruthy();
+    expect(t.start('A1').no(t.way('statue', 'examine'))).toBeTruthy();
   });
   it(`sec.ashlands.animated-statue-hazard (11331): ending farther than 2" does nothing, and Interact wakes it at once`, () => {
     const t = go(STATUE);

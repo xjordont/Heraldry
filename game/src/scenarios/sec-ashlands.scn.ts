@@ -7,15 +7,15 @@ import { OPS as FRAMES, take, type G } from '../engine/core.ts';
 import '../engine/hp.ts';
 import type { ECtx } from '../engine/expr.ts';
 import { ctx, type Ctx } from '../engine/flow.ts';
-import { distHalf, level } from '../engine/geom.ts';
+import { cellsOf, distHalf, level } from '../engine/geom.ts';
 import { mayContest } from '../engine/object.ts';
 import { human } from '../engine/unit.ts';
 import { moved, sum, touch } from '../engine/query.ts';
 import { placeAt, sqOf } from '../engine/place.ts';
-import { besideObj, cells, G2, objCells } from '../engine/space.ts';
+import { besideObj, cells, G2, objCells, surface } from '../engine/space.ts';
 import { terrKeyOf } from '../engine/geom.ts';
 import { lasting } from '../engine/setup.ts';
-import type { Frame, Obj, Op, RuleSpec, State, Uid, Unit } from '../engine/types.ts';
+import type { Frame, Obj, Op, RuleSpec, Sq, State, Uid, Unit } from '../engine/types.ts';
 import { placesOf, spots } from './placing.ts';
 import { value } from './objects.ts';
 import type { ScenarioFile, SecondaryDef } from './types.ts';
@@ -39,7 +39,7 @@ const fact = (x: Record<string, number | string>): Op => ({ op: 'object', how: '
 const gone: Op = { op: 'object', how: 'remove' };
 /** 11331, 11419: the Guardian by APL, beside the object, Awake (arrive) and hostile. */
 const guardian = (key: string, cv: boolean): Op[] => ([['mon.undead-warrior', 'apl <= 2'], ['mon.stone-sentinel', 'apl >= 3 && apl <= 5'], ['mon.iron-golem', 'apl >= 6']] as const)
-  .map(([m, when]): Op => ({ op: 'arrive', key, units: [{ m }], at: 'obj', within: 1.5, ...(cv ? { cv: true } : {}), if: when }));
+  .map(([m, when]): Op => ({ op: 'arrive', key, units: [{ m }], at: 'obj', within: 'adj', ...(cv ? { cv: true } : {}), if: when }));
 
 /* ------------------------------------------------------------------- handlers */
 
@@ -101,10 +101,12 @@ const OPS: ScenarioFile['ops'] = {
     const free = objCells(o).filter((q) => !s.units.some((u) => u.at === 'in' && cells(s, u).includes(q))), n = g.roll(2, 'Undead Warriors inside');
     g.pop({ names: { c1: placeAt(free[0] ?? -1), c2: n > 1 ? placeAt(free[1] ?? -1) : -1 } });
   },
-  /** 11337: the plate under whoever has moved. One use. Its square is $at. */
+  /** 11337: the plate under whoever has moved, or one that forced movement has carried them across (1359, R-327). One use. Its square is $at. */
   'ash.plate'(g, f) {
-    const s = g.s, u = me(g, f), under = cells(s, u);
-    const o = s.objs.find((x) => x.kind === 'plate' && !x.gone && under.includes(x.sq));
+    const s = g.s, u = me(g, f), e = c_(f).e, way = e?.kind === 'forced' && Array.isArray(e.trail) ? (e.trail as Sq[]).slice(1) : [u.sq];
+    const under = way.flatMap((q) => cellsOf(s.map.w, q, u.sz));
+    // Whoever is in the air touches nothing.
+    const o = u.z > surface(s, u) ? undefined : s.objs.find((x) => x.kind === 'plate' && !x.gone && under.includes(x.sq));
     if (!o) return g.pop({ names: { at: -1 } });
     o.gone = true; scen(s).ashAlarm = 1; moved(s); touch(s);
     g.emit('note', { k: 'text', u: u.id, text: 'A Pressure Plate sounds the alarm!', ent: PLATE });
@@ -227,16 +229,18 @@ const TOLL: Op[] = [{ op: 'tally', key: 'bell', who: 'self' }, { op: 'check', wh
   pass: [claim(BELL, coins(3)), { op: 'grant', to: 'self', until: 'adventure', rule: FX('bell-luck') }, custom('bellLuck'), gone],
   fail: [{ op: 'grant', to: 'self', until: 'lasting', rule: HEARD }] }];
 const TOLLS = "self.hero && self.hp > 0 && self.tally('bell') == 0";
-/** 11337: the alarm of one plate. */
+const ALARM: Op[] = [custom('plate'), { op: 'wake', who: 'all', r: 10, at: '$at', if: "n('at') >= 0" }];
+/** 11337: the alarm of one plate. Flight above it is no movement onto it (R-327): a flier sounds it where they land. */
 const plateZone = (n: number): Op => ({ op: 'zone', at: `obj:plate${n}`, shape: { rect: [1, 1] }, name: 'Pressure Plate', until: 'adventure', if: `objs('plate') >= ${n}`, rule: { name: 'Pressure Plate', on: [
-  { at: 'enters', who: 'any', do: [custom('plate'), { op: 'wake', who: 'all', r: 10, at: '$at', if: "n('at') >= 0" }] },
+  { at: 'enters', who: 'any', if: '!self.flying', do: ALARM },
 ] } });
 /** 11358: by APL, beside that Hero, Awake, and hostile to that party. */
 const SPIRITS: Op[] = [mark('ashSpirit'),
-  { op: 'arrive', key: 'ash-spirit', units: [{ m: 'mon.possessed-corpse' }], at: 'self', within: 1.5, if: 'apl <= 2' },
-  { op: 'hostile', who: '$arrived', to: 'party', if: 'apl <= 2 && !pve' },
-  { op: 'arrive', key: 'ash-spirit', units: [{ m: 'mon.spectre', n: '1 + (apl >= 6)' }], at: 'self', within: 1.5, if: 'apl >= 3' },
-  { op: 'hostile', who: '$arrived', to: 'party', if: 'apl >= 3 && !pve' },
+  // `hostile` holds for whoever has to wait for room as well (11037).
+  ...(['pve', '!pve'] as const).flatMap((mode): Op[] => {
+    const to = { op: 'arrive' as const, key: 'ash-spirit', at: 'self', within: 'adj' as const, ...(mode === 'pve' ? {} : { hostile: 'party' as const }) };
+    return [{ ...to, units: [{ m: 'mon.possessed-corpse' }], if: `apl <= 2 && ${mode}` }, { ...to, units: [{ m: 'mon.spectre', n: '1 + (apl >= 6)' }], if: `apl >= 3 && ${mode}` }];
+  }),
 ];
 /** 11391: only the Gemstone is removed. The pedestal stays where it is, Impassable Terrain (876). */
 const BARE: Op[] = [{ op: 'set', key: 'spot', v: "at('obj')" }, gone, { op: 'object', how: 'place', at: '$spot', kind: 'pedestal', key: 'bare-pedestal', name: 'Empty Pedestal', terrain: { type: 2 } }];
@@ -282,7 +286,7 @@ const specs: Record<string, RuleSpec> = {
   },
   [PLATE]: {
     name: 'Pressure Plate',
-    on: [{ at: 'battleStart', once: 'adventure', do: [plateZone(1), plateZone(2), plateZone(3)] }],
+    on: [{ at: 'battleStart', once: 'adventure', do: [plateZone(1), plateZone(2), plateZone(3)] }, { at: 'moveEnd', who: 'any', if: "kind == 'fly'", do: ALARM }, { at: 'fell', who: 'any', do: ALARM }],
     acts: [{ id: 'disable', name: 'Disable the Pressure Plate', cost: { ap: 1 }, interact: true, harmful: false, if: 'self.contests', do: [{ op: 'check', who: 'self', ab: 'DEX', pass: [
       coins(1), { op: 'tally', key: 'plates' },
       { op: 'endZone', zone: 'Pressure Plate', at: 'obj' }, gone,
@@ -390,8 +394,8 @@ const specs: Record<string, RuleSpec> = {
   },
   [FX('bell-luck')]: {
     name: 'Silence after the Bell',
-    // A Casting Check that adds SPI is no SPI Check (5297).
-    on: [{ at: 'checkRolled', if: "ab == 'SPI' && kind != 'cast'", do: [custom('lend')] }, { at: 'checkPassed', do: [custom('back')] }, { at: 'checkFailed', do: [custom('back')] }],
+    // A Casting Check of SPI is an SPI Check too (R-278).
+    on: [{ at: 'checkRolled', if: "ab == 'SPI'", do: [custom('lend')] }, { at: 'checkPassed', do: [custom('back')] }, { at: 'checkFailed', do: [custom('back')] }],
   },
   [PEDESTAL]: {
     name: 'Rigged Pedestal',
@@ -467,8 +471,8 @@ const specs: Record<string, RuleSpec> = {
     acts: [{ id: 'open', name: 'Open the Sarcophagus', cost: { ap: 1 }, interact: true, harmful: false, if: "self.contests && !o('open')", do: [{ op: 'check', who: 'self', ab: 'STR', about: 'chest force',
       pass: [
         fact({ open: 1 }), claim(TOMB, coins(2)),
-        { op: 'arrive', key: 'ash-tomb', units: [{ m: 'mon.possessed-corpse' }], at: 'self', within: 1.5, if: 'apl <= 2' },
-        { op: 'arrive', key: 'ash-tomb', units: [{ m: 'mon.spectre' }], at: 'self', within: 1.5, if: 'apl >= 3' },
+        { op: 'arrive', key: 'ash-tomb', units: [{ m: 'mon.possessed-corpse' }], at: 'self', within: 'adj', if: 'apl <= 2' },
+        { op: 'arrive', key: 'ash-tomb', units: [{ m: 'mon.spectre' }], at: 'self', within: 'adj', if: 'apl >= 3' },
       ] }] }],
   },
   [OBELISK]: {

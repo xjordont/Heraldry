@@ -15,7 +15,7 @@ import { artFor } from './assets.ts';
 import { all, db, entry, nameOf } from './book.ts';
 import { newSeed } from './games.ts';
 import { anew, asText, bench, kept, lay, newId, openKept, replacing, save, takeText, throwing, unkept, word } from './kept.ts';
-import { Btn, Check, Choices, Coins, cx, Face, Label, Lozenge, Picture, Sheet, Tabs } from './kit.tsx';
+import { Btn, Check, Choices, Coins, cx, Face, Label, longest, Lozenge, Picture, Sheet, Tabs } from './kit.tsx';
 import { list } from './log.ts';
 import { Hold, LevelPick, Maker, openMaker, Shop } from './maker.tsx';
 import { plan } from './muster.tsx';
@@ -210,7 +210,7 @@ function PartyPage({ p }: { p: R.OwnParty }) {
       <Page title={p.name} short={brief(p.name, 'Your party')} arms={6} onBack={() => { tab = 'parties'; go('heroes'); }}>
         <label class="input"><span>Name of the party</span><input value={p.name} maxLength={40} autocomplete="off" spellcheck={false} onChange={(e) => put({ name: e.currentTarget.value.trim() || p.name })} /></label>
         {(word.value || !ok) && !ask && <p class="said" role="alert">{word.value ?? v.faults[0]}</p>}
-        {v.members.length > 0 && <div class="troop big" style={{ '--n': Math.max(2, v.members.length) } as CSSProperties}>{v.members.map((x, i) => <button key={x.m.id} type="button" onClick={() => go('heroes', `h/${x.m.id}`)} aria-label={`${x.m.draft.name}, ${kin(x.m)}${i === v.leader ? ', Party Leader' : ''}. Hero record`}><Face of={faceOf(x.m)} name={x.m.draft.name} /><b>{x.m.draft.name}</b><small>{nameOf(got(x.m, 'anc'))} {nameOf(got(x.m, 'cls'))}</small>{x.from !== undefined && <small>Raised to Level {v.lvl}</small>}</button>)}</div>}
+        {v.members.length > 0 && <div class="troop big" style={{ '--n': Math.max(2, v.members.length), '--l': longest(v.members.map((x) => x.m.draft.name)) } as CSSProperties}>{v.members.map((x, i) => <button key={x.m.id} type="button" onClick={() => go('heroes', `h/${x.m.id}`)} aria-label={`${x.m.draft.name}, ${kin(x.m)}${i === v.leader ? ', Party Leader' : ''}. Hero record`}><Face of={faceOf(x.m)} name={x.m.draft.name} /><b>{x.m.draft.name}</b><small>{nameOf(got(x.m, 'anc'))} {nameOf(got(x.m, 'cls'))}</small>{x.from !== undefined && <small>Raised to Level {v.lvl}</small>}</button>)}</div>}
         <Raised heroes={v.members.map((x) => x.v.hero).filter((h): h is HeroRecord => !!h)} />
         <dl class="items">
           <div class="item"><dt>Heroes</dt><dd>{v.members.length} of 4{v.members.length > 0 && <small>Level {v.lvl}{v.members.some((x) => x.from !== undefined) ? '. In a one-off battle every Hero has the same Level, so the others are raised for it.' : ''}</small>}</dd><Btn kind="plain" small onClick={() => { word.value = null; set('who'); }} aria-label="Change the Heroes">Change</Btn></div>

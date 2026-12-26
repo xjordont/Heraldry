@@ -789,7 +789,7 @@
   },
   {
     "id": "mon.fire-beetle.death-flare",
-    "status": "tested",
+    "status": "audited",
     "tests": [
       "mon.fire-beetle.death-flare (9386)",
       "tests/unit/audit-monsters-9.test.ts#death-flare: directly",
@@ -797,10 +797,13 @@
       "tests/unit/audit-monsters-9.test.ts#death-flare: AV",
       "tests/unit/audit-monsters-9.test.ts#death-flare, closer",
       "tests/unit/audit-consistency-2.test.ts#audit2 mon.fire-beetle.death-flare",
-      "tests/unit/consistency-3.test.ts#c3 mon.fire-beetle.death-flare"
+      "tests/unit/consistency-3.test.ts#c3 mon.fire-beetle.death-flare",
+      "tests/unit/audit-consistency-3.test.ts#audit3 (7688) mon.fire-beetle.death-flare"
     ],
     "implementedBy": "monsters-9 author",
-    "note": "Corrected by the auditor: a Beetle that fell to the flare of another burned the first one, already at 0 HP, in place of the combatant beside it. Whoever has left play (1787) is no longer the nearest. Corrected (consistency-3): between two equally near, the lowest current HP comes first, then the most recent attacker, and then a die (R-174 as amended). The engine settles every \"nearest\" combatant or enemy of a Monster so. Audit (consistency-audit-3), minor: not signed. 7688 names \"the tied enemy that most recently\" hurt the Monster, but the engine keeps only its last attacker (mon.lastHit). When somebody who is not tied hurt it last, a die decides between the tied: tests/unit/audit-consistency-3.test.ts, \"audit3 (7688)\"."
+    "note": "Corrected by the auditor: a Beetle that fell to the flare of another burned the first one, already at 0 HP, in place of the combatant beside it. Whoever has left play (1787) is no longer the nearest. Corrected (consistency-3): between two equally near, the lowest current HP comes first, then the most recent attacker, and then a die (R-174 as amended). The engine settles every \"nearest\" combatant or enemy of a Monster so. Corrected (consistency-b1): among the tied, the one who hurt the Monster most recently, also when somebody who is not tied hurt it since (R-328).",
+    "auditedBy": "consistency-c1",
+    "auditedHash": "a8114ca85f39e65f"
   },
   {
     "id": "mon.fire-beetle.resistant",

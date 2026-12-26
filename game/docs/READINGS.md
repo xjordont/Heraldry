@@ -343,8 +343,8 @@
 | D-337 | 3475, 3476 |  | A Treasure roll is rerolled at most once, even when both artifact rules apply to it. The reroll repeats the whole d100, with the same Advantage or Disadvantage. |
 | D-338 | 3476, 4144 |  | The Tier 5 Enhanced Shield Table is rerolled under the limit only when it lands on The Aegis or Wall of the World. The substitute is Tier 4 Special Armour and Shields. |
 | D-339 | 3582, 3608, 3688 | Do the knives of one set of Throwing Knives count together as "this weapon" for Agile? | Yes, kept as it was: the second knife thrown from a set has no Disadvantage. The set is one entry with one row of traits, and each knife can be thrown only once in an activation, so counted singly Agile could never help a thrown knife. Separate items, such as two Javelins, each have their own count. The strict reading of 3608 is possible, so the lead should confirm. |
-| D-340 | 3583, 3588 | Does Cleave follow a target that Graze's HP loss reduces to 0 HP? | Yes: Cleave says 'reducing a target to 0 HP', not 'damaging'. The engine does so after a Dodge; I added a wpn.claymore rule for a Total Miss. CONTRACTS section 14 says 'a target this attack damaged', so the lead should confirm. Remove the rule if the engine takes it over, or the offer doubles. |
-| D-341 | 3583, 3588, 3405 | Does Cleave follow when the Graze of a Total Miss reduces the target to 0 HP? | Yes, for a paid attack and for a free attack that Cleave itself made. Any other free attack brings no Cleave. |
+| D-340 | 3583, 3588 | Does Cleave follow a target that Graze's HP loss reduces to 0 HP? | Yes: Cleave says 'reducing a target to 0 HP', not 'damaging'. The engine does so after a Dodge and after a Total Miss, in one place, and no weapon has a rule of its own for it any more. One attack brings one offer, however many targets it fells, and each further attack, of the same Action or of the Cleave itself, brings its own (3583). |
+| D-341 | 3583, 3588, 3405 | Does Cleave follow when the Graze of a Total Miss reduces the target to 0 HP? | Yes, for a paid attack and for a free attack that Cleave itself made, one offer each. Any other free attack brings no Cleave (3405). |
 | D-342 | 3590 | May two Light weapons attack together in different ways, such as a thrown knife with a Hand Crossbow? | No. One declaration has one way of attacking: both in melee, both thrown, or both shot. |
 | D-343 | 3590, 1709, 2624, 2765 | When a rule other than Reflex Attack grants "one melee weapon attack" (Counter Attack, No Escape, and similar), may two Light weapons make it together as one attack? | Yes would be consistent: 3590 says it is one attack for Reaction limits and Multiple Attacks. The engine allows it for Reflex Attack only, and offers single weapons for the others until this is decided. |
 | D-344 | 3590, 2624, 2765 |  | Two Light weapons may make a granted "one melee weapon attack" together, as one attack. Both must meet what the granting rule asks of the weapon. |
@@ -777,7 +777,7 @@
 | D-771 | 11317-11319 | Can the Reliquary be opened in a later adventure? | No. Unopened at the end, it is kept only as goods to sell in Town for 4 x the unit at that adventure's APL. |
 | D-772 | 11325 | Is the Chest looted by forcing the door? | No. Looting is a second Interact for 1 AP. |
 | D-773 | 11330 | Is the Clockwork Heart carried? | No. It is paid as Coins to the party that defeats the Guardian. Examining the statue costs 1 AP. |
-| D-774 | 11337 | What counts as moving onto a plate? | Walking, teleporting, or forced movement. Arriving there does not. A failed disarm may be retried. |
+| D-774 | 11337 | What counts as moving onto a plate? | Walking, teleporting, or forced movement, also when it goes on beyond the plate (1359, R-327), and a flight or a fall that ends there. Flight above it does not. Arriving there does not. A failed disarm may be retried. |
 | D-775 | 11342 | Areas, and no other valid target? | The Hero is not asked about an Area of Effect. With no other valid target, the attack is lost. |
 | D-776 | 11344 | Can an Urn that nobody neutralized be looted? | No. Only a neutralized Urn yields the Treasure roll, and after the explosion there is nothing. |
 | D-777 | 11348 | When is the neutralized Urn looted? | At once, by the Hero who neutralized it. |
@@ -841,7 +841,7 @@
 | D-835 | 11812 | What if the board has no Deep or Shallow Water where an objective needs it (11812, 11884, 11915)? | The marker's squares are flooded. |
 | D-836 | 11820 | How do the drift to the Light and the 4" attack combine? | With a Hero within 4" of the Light they go for and attack that Hero; otherwise they only drift. |
 | D-837 | 11824 | Where is the Fossilized Bone in a 2x2 pit? | At the centre point, so only a Hero in the pit is beside it. |
-| D-838 | 11832 | How are the 2" counted? | Distance adds up over the adventure; flight and forced movement do not count. |
+| D-838 | 11832 | How are the 2" counted? | Distance adds up over the adventure, and that of forced movement counts as well (R-327). Flight above the maze and a teleport do not. |
 | D-839 | 11837 | When is the potion d6 rolled, and what does drinking cost? | When drunk, for 1 AP; the finder keeps them. |
 | D-840 | 11845 | Which water, and what is lifting and surviving? | The largest Shallow Water body; any removal of Cursed lifts it; survive means not dead. |
 | D-841 | 11851 | Are Eggs, Bone, and Locket carried objectives? | No: they pay when claimed. |
@@ -948,7 +948,7 @@
 | D-942 | 13233, 13306, 13291 | In Deep Shadow or Deep Darkness, is there LOS between adjacent combatants, and does Darkvision help? | As printed there is no LOS to or from an unlit point, even when adjacent. Darkvision and Superior Darkvision ignore it to their distance, as they ignore Darkness; nothing else does. Shadow Meld and Shadow's Pull look only at whether the square is lit. |
 | D-943 | 13258 | Are the side alcoves in Deep Shadow? The map's shadow area covers only the passage. | Yes. They branch off the Under Passage, so they are dark too. |
 | D-944 | 13258, 13289, 13293 | Can the unlit Heart or an unlit Font be used by a Hero beside it? | No. The engine needs LOS to an object, and R-224 gives none to an unlit point. A Light Source or Darkvision is needed. |
-| D-945 | 13275 | What does "move within LOS of a Hero outside Deep Shadow" mean? | The Shade's own movement ends its Hidden when a conscious Hero standing in light, or outside the area, then has LOS to it. |
+| D-945 | 13275 | What does "move within LOS of a Hero outside Deep Shadow" mean? | The Shade's Hidden ends when a conscious Hero standing in light, or outside the area, has LOS to it at any point of its movement. Forced movement is movement (1359, R-327); a movement of the Hero is not the Shade's. |
 | D-946 | 13278 | The map can put the Shade, or a random Monster laid first, so that the Shade is diagonal to the Heart. | Within 1 inch means an orthogonal neighbour. After deployment the Shade moves there, changing places with a Monster if needed. |
 | D-947 | 13345 | What if Channel Ritual applies but no legal Shadow Bolt exists? | The step is invalid (R-07), and the normal script runs. |
 | D-948 | 13380 | Does the Spirit's Target Priority beat an Engaged enemy? | No. It chooses the Primary Target only (7640). The engine's Engaged-enemy rule still comes first. |
@@ -1110,7 +1110,7 @@
 | D-1104 | 16800 | Do the odds against a Pauper show the chance to stay at 1 HP? | Yes, for both sides, as long as the state that the asker sees holds the Background and the unused roll. After the use in the adventure, the full chance to fall shows again. |
 | D-1105 | 17300, 3064 | Does Mental Shield answer any Power, or only one that deals arcane or psychic damage? | Only arcane or psychic damage, as the existing tests of tal.psion.mental-shield have it. The sentence can also be read as 'a Power, or a source that deals ...', and RULINGS.md has no entry for it. |
 | D-1106 | 17333 | R-88: who may be given a Healing Potion? | Only Gnawthought, whose sheet prints it, may give one to an adjacent ally, for 1 AP. Other holders drink their own. |
-| D-1107 | 17632, 7685, 7788 | Sweeping Blow: who suffers it when two other combatants are equally near? | The one with the lowest current HP, then the most recent attacker, then random, as the engine does. R-174 (8123, 8370) says that such ties are random, so the lead should settle which one holds. |
+| D-1107 | 17632, 7685, 7788 | Sweeping Blow: who suffers it when two other combatants are equally near? | The one with the lowest current HP, then the one among the tied who hurt the Monster most recently, whoever else hurt it since (R-328), and only then a die. R-174 settles it so for every such tie. |
 | D-1108 | 17639 | Can the parties place the terrain by hand while everybody is placed for them? | The briefing offers it only when the player places their own Heroes, because the game would otherwise answer every question itself. |
 | D-1109 | 17665 | The fourth marker is placed first; what must it be 4 inches from? | Also from the default squares of the other three, which the app already shows. This is slightly narrower than the text. |
 | D-1110 | 17675 |  | A marker removed after a failed identification is told as not being the real Strongbox. The objectives list the remaining markers until one is left. |

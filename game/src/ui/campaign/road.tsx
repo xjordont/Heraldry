@@ -1,10 +1,12 @@
 // The Expedition Phase: who goes, where the dice send them, and what meets them on the road. Then the briefing into the battle.
 import { signal } from '@preact/signals';
+import { useMemo } from 'preact/hooks';
 import type { CampAsk, Campaign, Member } from '../../campaign/index.ts';
 import { contractOf } from '../../campaign/town.ts';
-import { aim, contractFact, facts } from '../../game/brief.ts';
+import { aim, contractFact, facts, known } from '../../game/brief.ts';
 import { rolesIn, scenarioApl, type Here } from '../../game/terms.ts';
 import { road } from '../../game/tale.ts';
+import { secondAhead } from '../../game/ways.ts';
 import { apl } from '../../setup/advance.ts';
 import { Page } from '../app.tsx';
 import { artFor } from '../assets.ts';
@@ -55,7 +57,9 @@ function Along({ c }: { c: Campaign }) {
 }
 export function Brief({ c }: { c: Campaign }) {
   const a = c.adv!, mode = c.mode === 'solo' ? 'pve' as const : 'pvpve' as const, p = c.parties[0], rival = c.parties[1], of = (l: readonly Member[], ids: string[]): Member[] => l.filter((m) => ids.includes(m.hero.id)), mine = of(p.heroes, p.active), theirs = rival ? of(rival.heroes, rival.active) : [], e = entry(a.scenario)?.e, deal = contractOf(c, 0);
-  const at: Here = { mode, size: Math.max(1, mine.length), apl: scenarioApl([mine.map((m) => m.hero), theirs.map((m) => m.hero)]), names: [p.name, rival?.name] }, f = facts(db.value!, a.scenario, mode, at), secret = rolesIn(a.scenario, at)?.how === 'secret';
+  const at: Here = { mode, size: Math.max(1, mine.length), apl: scenarioApl([mine.map((m) => m.hero), theirs.map((m) => m.hero)]), names: [p.name, rival?.name] }, plain = facts(db.value!, a.scenario, mode, at), secret = rolesIn(a.scenario, at)?.how === 'secret';
+  // The map and the Secondary Objectives of this adventure are settled already (15523). Whoever places everybody by hand sees only what is certain by then.
+  const f = useMemo(() => { const s = camp.value!.board(placing.value === 'auto'); return s?.scen.sec ? known(db.value!, s, plain, at) : [...plain.slice(0, 1), ...(a.finale ? [] : secondAhead(mode, c.variants)), ...plain.slice(1)]; }, [c, placing.value]);
   return (
     <div class="muster">
       <Page title="Briefing" arms={10} wide>

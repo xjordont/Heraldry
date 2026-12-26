@@ -4,7 +4,7 @@ import { picker, randomAnswer } from '../../src/ai/random.ts';
 import { loadDb, type Db } from '../../src/data/load.ts';
 import type { Ask, State } from '../../src/engine/types.ts';
 import { begin, newBattle, reopen, replayNo, type Battle, type Saved } from '../../src/game/battle.ts';
-import { aim, facts, inShort } from '../../src/game/brief.ts';
+import { aim, briefing, facts, inShort } from '../../src/game/brief.ts';
 import { openEngine } from '../../src/game/engine.ts';
 import { lessonBefore, LESSONS, quote } from '../../src/game/lessons.ts';
 import { adventures, alter, draftOrder, draftPick, draftTurn, makePlan, planNo, roster, type Plan } from '../../src/game/plan.ts';
@@ -240,4 +240,23 @@ describe('the end of a Monster Phase', () => {
     const evs = [{ t: 'phase', k: 'end' }] as unknown as Ev[];
     expect([lessonBefore(evs, [], false)?.id, lessonBefore(evs, ['end'], false)?.id, lessonBefore(evs, [], true)]).toEqual(['end', undefined, undefined]);
   });
+});
+
+describe('the last words, and the last round', () => {
+  it('tells three falls of one Hero in one sentence, and gives each thing that was carried out its article', async () => {
+    const b = newBattle(makePlan(db, { seed: 11, scenario: 'scn.basic-1', from: 'skirmish' }), { db, id: 'words' }); await play(b, (x) => x.view.peek().round >= 1);
+    const v = b.view.peek(), s = { ...v, over: { winner: -1, grade: 'draw', coins: [0, 0], why: 'Round 6 is over.' } } as unknown as State, u = v.units.find((x) => x.side === 0 && x.kind === 'hero')!, foe = v.units.find((x) => x.side === 2)!;
+    const r = briefing(db, s, b.plan, [{ n: 1, r: 1, k: 'fell', side: 0, u: u.id, by: foe.id }, { n: 2, r: 3, k: 'fell', side: 0, u: u.id }, { n: 3, r: 5, k: 'fell', side: 0, u: u.id, by: foe.id }, { n: 4, r: 6, k: 'left', side: 0, u: u.id, name: 'Strongbox and Satchel and Satchel' }]).report!, all = r.lines.join(' ');
+    expect(all).toContain(`${u.name} was Knocked Out three times: in Round 1 by ${foe.name}, in Round 3, and in Round 5 by ${foe.name}.`);
+    expect(all).toContain(`${u.name} left with the Strongbox and 2 Satchels in Round 6.`);
+  }, 30_000);
+  it('sends the beginner of the first game to a Satchel that nobody holds, in the last round and not before (16251, 16262)', async () => {
+    const plan = makePlan(db, { seed: 3, scenario: 'scn.learn-1', from: 'learn' }), b = newBattle(plan, { db, id: 'last' });
+    await play(b, (x) => x.view.peek().round >= 1 && x.ask.peek()?.point === 'act');
+    const v = structuredClone(b.view.peek()), a = b.ask.peek()!, me = v.units[a.u], w = v.map.w, o = v.objs.find((x) => x.x?.primary)!, rival = rivalFor(plan);
+    for (const u of v.units) if (u.id !== me.id) u.at = 'gone';
+    const from = [4, -4].map((d) => o.sq + d * w).find((q) => q >= 0 && q < w * v.map.h && v.map.type[q] === 0)!; me.sq = from; me.ap = 3;
+    const go = async (round: number, ap = 3): Promise<number> => { me.ap = ap; const d = await rival.decide({ ...v, round }, a) as { act?: { k: string; path?: [number][] } }, to = d.act?.k === 'move' ? d.act.path!.at(-1)![0] : from; return Math.max(Math.abs((to % w) - (o.sq % w)), Math.abs(Math.floor(to / w) - Math.floor(o.sq / w))); };
+    expect(await go(4)).toBeLessThanOrEqual(1); expect(await go(4, 1)).toBeGreaterThan(1);
+  }, 30_000);
 });

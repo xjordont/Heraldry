@@ -276,15 +276,15 @@ it('sec.ashlands.sudden-sand-burial (11437): partial burial holds although somet
   expect(t.start('A1').no(`ability:${ID('sudden-sand-burial')}#act.escape`)).toBeNull();
 });
 
-it('sec.ashlands.the-bell-beneath (11384): a Casting Check that adds SPI is no SPI Check, and leaves the Luck Point for the next one', () => {
+it('sec.ashlands.the-bell-beneath (11384, R-278): a Casting Check of SPI is the next SPI Check, and uses up the Luck Point', () => {
   const t = go('the-bell-beneath', { rec: { A1: { cls: 'cls.cleric', lvl: 3, powers: ['pow.divine.sign-of-warding'], items: [] } as never } });
   t.ops('A1', [{ op: 'grant', to: 'self', until: 'adventure', rule: FX('bell-luck') }]);
   t.set((s) => { const u = s.units[t.id('A1')]; u.x = { ...u.x, bellLuck: 1 }; u.luck = 0; u.nrg = 20; u.hp = 1; }).free();
   t.start('A1').act('power:pow.divine.sign-of-warding', 'A1');
   expect(t.ev.filter((e) => e.t === 'check').map((e) => [e.kind, e.ab])).toEqual([['cast', 'SPI']]);
-  expect(t.u('A1').x!.bellSpent).toBeUndefined();
-  t.ops('A1', [{ op: 'check', who: 'self', ab: 'SPI' }]);
   expect(t.u('A1').x!.bellSpent).toBe(1);
+  t.ops('A1', [{ op: 'check', who: 'self', ab: 'SPI' }]);
+  expect(t.evs('luck').filter((e) => Number(e.now) > Number(e.was))).toHaveLength(1);
 });
 
 it('sec.ashlands.scattered-legionnaires-gear (11368): each marker is rolled for by itself, so two of them can give two Daggers', () => {

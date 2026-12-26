@@ -1,5 +1,6 @@
 // Whom a Monster chooses (9.5, part E): the Primary Target, Target Priorities, and the tie-breakers. Nothing here rolls: a real tie comes back
 // as a list, which the activation settles by Random Determination and the threat view shows as uncertain.
+import { lastOf } from '../engine/unit.ts';
 import { compile, type ECtx } from '../engine/expr.ts';
 import type { G } from '../engine/core.ts';
 import { amount, asks, flag, mods } from '../engine/query.ts';
@@ -36,7 +37,7 @@ export function choose(s: State, u: Unit, list: Unit[], o: How = {}): Pick {
   else if (rank === 'high') cut(least(l, (x) => -hpOf(x)), 'high');
   else if (rank === 'low' || rank === 'engaged') cut(least(l, hpOf), 'low');
   else { const f = compile(rank); cut(least(l, (x) => -Number(f(look(s, u, x.id, o.names)))), 'rank'); }
-  if (l.length > 1 && !cut(least(l, hpOf), 'low') && !o.plain) cut(l.filter((x) => x.id === u.mon?.lastHit), 'lastHit');
+  if (l.length > 1 && !cut(least(l, hpOf), 'low') && !o.plain) { const last = lastOf(u, l.map((x) => x.id)); cut(l.filter((x) => x.id === last), 'lastHit'); }
   return { tied: l.map((x) => x.id), why: l.length > 1 ? 'random' : why };
 }
 

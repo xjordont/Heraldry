@@ -3,7 +3,7 @@
 import type { Db } from '../data/load.ts';
 import type { Side, State, Unit } from '../engine/types.ts';
 import { account, leavingEnds, progress, SCN, T } from '../scenarios/index.ts';
-import { half, secondaryDone, type Line } from '../scenarios/judge.ts';
+import { half, reckoned, secondaryDone, type Line } from '../scenarios/judge.ts';
 import type { Style } from '../setup/party.ts';
 import type { Briefing } from '../ui/session.ts';
 import { plenty, plural, squareName } from '../ui/log.ts';
@@ -12,6 +12,7 @@ import { profileOf, type Plan, type RivalLevel } from './plan.ts';
 import { styled, STYLED, wayOf } from './rival.ts';
 import { duties, plainly, ROLE_OF, rolesIn, scenarioApl, type Here } from './terms.ts';
 import { contractMet } from '../campaign/town.ts';
+import { clockFact, clockLine, secondFacts, secondLine, wayOut } from './ways.ts';
 
 type Block = { label: string; text: string; line: number };
 type Printed = { id: string; name: string; blocks: Block[]; monsters?: unknown[]; size?: [number, number]; solo?: { text?: string; clock?: string } };
@@ -30,7 +31,7 @@ const rule = (db: Db, id: string): string => { const l = (db.raw as unknown as {
 
 /** The last round of a scenario, or 0 when it has no round limit, as most of the Triumph Finale (15875). */
 export const roundsOf = (scenario: string): number => { const n = SCN.scenarios.get(scenario)?.rounds ?? 8; return Number.isFinite(n) ? n : 0; };
-export interface Fact { k: 'win' | 'lose' | 'rounds' | 'exits' | 'tie' | 'clock' | 'contract'; head: string; /** Markdown of the book, or a plain sentence of ours. */ text: string; /** Line of the manuscript. */ line?: number }
+export interface Fact { k: 'win' | 'lose' | 'rounds' | 'exits' | 'tie' | 'clock' | 'contract' | 'second'; head: string; /** Markdown of the book, or a plain sentence of ours. */ text: string; /** Line of the manuscript. */ line?: number }
 /** Who reads the terms of a plan, before the battle and in it. */
 export const hereOf = (plan: Plan, s?: State): Here => { const roles = (s?.scen.roles ?? []) as string[]; return { mode: plan.mode, size: s?.opts.size ?? plan.size, apl: s?.apl || scenarioApl(plan.parties.map((p) => p.heroes)), names: plan.parties.map((p) => p.name), ...(roles[0] && roles[1] ? { roles } : {}) }; };
 /** What each role has to do, where a scenario has two (11082). */
@@ -52,8 +53,8 @@ export function facts(db: Db, scenario: string, mode: Plan['mode'], at?: Here): 
       const l = t.slice(i, t.indexOf('If the allied side does not', i)).trim(), last = roundsOf(scenario);
       put('lose', 'What loses', at ? `${l.replace('The allied side immediately loses if:', 'Your party loses if:').replace("the scenario's Pressure Clock reaches", 'the Pressure Clock reaches').replace(/,?\n- or a scenario-specific fail condition is met\.?/, last ? `,\n- or Round ${last} ends before the objective is complete and enough Heroes have left.` : '.')}` : l);
     }
-    const c = def?.clock ? (db.raw as unknown as { clocks: { id: string; name: string; trigger: string; threshold: string }[] }).clocks.find((x) => x.id === def.clock) : undefined;
-    if (c) put('clock', `Pressure Clock: ${c.name}`, `${c.trigger}. ${c.threshold}`);
+    const c = def?.clock ? (db.raw as unknown as { clocks: { id: string; name: string; trigger: string; escalation: string; threshold: string; mitigation: string }[] }).clocks.find((x) => x.id === def.clock) : undefined;
+    if (c) put('clock', `Pressure Clock: ${c.name}`, clockFact(c));
   } else {
     put('win', 'What wins', block(p, 'Victory Conditions', 'Winning'));
     if (!core) put('lose', 'What to look out for', block(p, 'Dropping Treasure', 'Teaching Knockouts'));
@@ -96,10 +97,18 @@ function clockOf(db: Db, s: State): Briefing['clock'] {
   const c = (db.raw as unknown as { clocks: { id: string; name: string; from?: number; threshold: string }[] }).clocks.find((x) => x.id === id), last = SCN.scenarios.get(s.opts.scenario)?.rounds ?? 8;
   if (!c) return undefined;
   const of = id === 'clock.ritual' ? 6 : id === 'clock.collapse' ? last - 3 : 8, now = id === 'clock.ritual' ? Number(s.scen.ritual ?? 0) : id === 'clock.collapse' ? s.zones.filter((z) => z.r === 'fx.clock.rubble').length : Math.min(8, Math.max(0, s.phase === 'over' ? s.round : s.round - 1));
-  return { name: c.name, now, of, text: plain(c.threshold), ent: id };
+  return { name: c.name, now, of, text: clockLine(id, s), ent: id };
+}
+/** 15530: at least 1 Hero has to come out for any term. One of the three says so itself. */
+const mustLeave = (t: string): string => (/at least \**1\** Hero/.test(t) ? '' : ' At least 1 Hero has to come out.');
+/** The terms of this one adventure, once its map is known: the way out as a side of the map, and the Secondary Objectives in full. */
+export function known(db: Db, s: State, f: Fact[], at: Here): Fact[] {
+  const way = wayOut(s), bold = `On this map: ${way.replace(/(?:the (?:north|south|east|west)|any) edge/g, '**$&**')}.`, i = f.findIndex((x) => x.k === 'exits'), second = secondFacts(db, s, at);
+  const out = !way ? f : i >= 0 ? f.map((x, k) => (k === i && !/^Nobody has to leave/.test(x.text) ? { ...x, text: `${x.text}\n\n${bold}` } : x)) : at.mode === 'pvpve' ? f : [...f, { k: 'exits' as const, head: 'The way out', text: bold }], j = out.findIndex((x) => x.k === 'win') + 1;
+  return [...out.slice(0, j), ...second, ...out.slice(j)];
 }
 /** A side contract among the terms: what it demands, and what it pays. */
-export const contractFact = (x: { name: string; text: string; pay: number } | undefined | null): Fact[] => (x ? [{ k: 'contract', head: `Side contract: ${x.name}`, text: `${x.text} At least 1 Hero has to come out. It pays **${x.pay} Coins**, and changes nothing about who wins.` }] : []);
+export const contractFact = (x: { name: string; text: string; pay: number } | undefined | null): Fact[] => (x ? [{ k: 'contract', head: `Side contract: ${x.name}`, text: `${x.text}${mustLeave(x.text)} It pays **${x.pay} Coins**, and changes nothing about who wins.` }] : []);
 /** The panel beside the map, and the report when it is over. */
 export function briefing(db: Db, s: State, plan: Plan, deeds: readonly Deed[]): Briefing {
   const p = printedOf(db, plan.scenario), pve = plan.mode === 'pve', rows = progress(s), sec = ((s.scen.sec ?? []) as string[]);
@@ -107,7 +116,9 @@ export function briefing(db: Db, s: State, plan: Plan, deeds: readonly Deed[]): 
   const goals: Briefing['goals'] = [{ name: roles?.mine ? `Your role: ${roles.mine}` : goal(aim(db, plan.scenario, plan.mode, at)), ...(s.phase === 'setup' && !roles?.mine ? {} : { text: [roles?.mine ? todo.find((x) => x.whose !== 'theirs')?.text : '', s.phase === 'setup' ? '' : prizes(s)].filter(Boolean).join(' ') || undefined }), ...(s.over ? { done: s.over.winner === 0 } : {}) }];
   // Coin Value stands with the coins, so its rows would say the same twice.
   const own: Briefing['goals'] = [], other: Briefing['goals'] = [];
-  for (const r of rows) if (r.of !== undefined || !/^(Coin Value|Score)$/.test(r.label)) {
+  // The role that solo play leaves out has no counts either (12843), and how many Heroes have to leave is one goal, not two.
+  const idle = pve ? [...(block(p, 'Solo/Co-op Objective')?.text ?? '').matchAll(/\*\*([^*]+)\*\* objective is not used/g)].map((x) => x[1]) : [], left = pve ? rows.find((r) => r.label === 'Heroes extracted') : undefined;
+  for (const r of rows) if (r !== left && !idle.includes(ROLE_OF[r.label]) && (r.of !== undefined || !/^(Coin Value|Score)$/.test(r.label))) {
     // A count that belongs to a role belongs to whoever has it.
     const role = r.side === undefined && roles?.mine ? ROLE_OF[r.label] : undefined, side = r.side ?? (role && role === roles!.theirs && role !== roles!.mine ? 1 : role && role === roles!.mine && role !== roles!.theirs ? 0 : undefined);
     (side === 1 ? other : own).push({ name: side === undefined || pve ? r.label : `${r.label}, ${side ? them : us}`, now: r.n, of: r.of, ...(r.of !== undefined && r.n >= r.of ? { done: true } : {}), ...(side === 0 || side === 1 ? { side } : {}), ...(r.of === undefined ? { text: String(r.n) } : {}) });
@@ -115,14 +126,14 @@ export function briefing(db: Db, s: State, plan: Plan, deeds: readonly Deed[]): 
   goals.push(...own);
   if (roles?.mine) goals.push({ name: `${them}: ${roles.theirs}`, side: 1, text: roles.mine === roles.theirs ? 'They have the same role as you.' : todo.find((x) => x.whose === 'theirs')?.text });
   goals.push(...other);
-  if (pve) { const heroes = s.parties[0]?.heroes ?? [], out = heroes.filter((u) => s.units[u].at === 'escaped').length, need = SCN.scenarios.get(plan.scenario)?.judge.out === 'one' ? 1 : half(heroes.length); goals.push({ name: need === 1 ? 'A Hero leaves the battlefield' : `${need} Heroes leave the battlefield`, now: out, of: need, done: out >= need }); }
-  for (const id of sec) { const e = (T.secondary.get(s.map.climate) ?? []).find((x) => x.id === id); goals.push({ name: e?.name ?? 'Secondary Objective', now: secondaryDone(s, id) ? 1 : 0, of: 1, done: secondaryDone(s, id), secondary: true }); }
+  if (pve) { const heroes = s.parties[0]?.heroes ?? [], out = left?.n ?? heroes.filter((u) => s.units[u].at === 'escaped').length, way = wayOut(s), need = left?.of ?? (SCN.scenarios.get(plan.scenario)?.judge.out === 'one' ? 1 : half(heroes.length)); goals.push({ name: need === 1 ? 'A Hero leaves the battlefield' : `${need} Heroes leave the battlefield`, now: out, of: need, done: out >= need, ...(way ? { text: `By ${way}.` } : {}) }); }
+  for (const id of sec) { const e = (T.secondary.get(s.map.climate) ?? []).find((x) => x.id === id); goals.push({ name: e?.name ?? 'Secondary Objective', text: secondLine(db, s, id, at), ent: id, now: secondaryDone(s, id) ? 1 : 0, of: 1, done: secondaryDone(s, id), secondary: true }); }
   const deal = plan.camp?.contract;
-  if (deal) { const done = contractMet(plan.mode === 'pvpve', s, 0, deal.id); goals.push({ name: `Side contract: ${deal.name}`, text: `${plain(deal.text)} At least 1 Hero has to come out. It pays ${deal.pay}c.`, now: done ? 1 : 0, of: 1, done, secondary: true }); }
+  if (deal) { const done = contractMet(plan.mode === 'pvpve', s, 0, deal.id); goals.push({ name: `Side contract: ${deal.name}`, text: `${plain(deal.text)}${mustLeave(deal.text)} It pays ${deal.pay}c.`, now: done ? 1 : 0, of: 1, done, secondary: true }); }
   const w = (T.weather.get(s.map.climate) ?? []).find((x) => x.id === s.scen.wea);
   return {
-    ent: plan.scenario, facts: [...facts(db, plan.scenario, plan.mode, at), ...contractFact(deal)], name: p?.name ?? 'Battle', ...(pve ? { aim: inShort(aim(db, plan.scenario, plan.mode, at)) } : {}), rounds: roundsOf(plan.scenario), goals, clock: clockOf(db, s), ...(w ? { weather: { name: w.name, text: plain(w.effect), ent: w.id } } : {}),
-    coins: pve ? [account(s, 0)] : [account(s, 0), account(s, 1)], ...(s.over ? { report: report(s, plan, deeds, facts(db, plan.scenario, plan.mode, at).find((x) => x.k === 'tie')?.text) } : {}),
+    ent: plan.scenario, facts: [...known(db, s, facts(db, plan.scenario, plan.mode, at), at), ...contractFact(deal)], name: p?.name ?? 'Battle', ...(pve ? { aim: inShort(aim(db, plan.scenario, plan.mode, at)) } : {}), rounds: roundsOf(plan.scenario), goals, clock: clockOf(db, s), ...(w ? { weather: { name: w.name, text: plain(w.effect), ent: w.id } } : {}),
+    coins: pve ? [account(s, 0)] : [account(s, 0), account(s, 1)], ...(s.over ? { report: report(s, plan, deeds, facts(db, plan.scenario, plan.mode, at).find((x) => x.k === 'tie')?.text, (facts(db, plan.scenario, plan.mode, at).find((x) => x.k === 'win')?.text ?? '').split(/(?<=[.!?])\s+/).findLast((x) => /\bmost\b[^.]*\bwins/.test(x))?.replace(/^\s*- /, '') ?? '') } : {}),
   };
 }
 
@@ -140,14 +151,25 @@ export const STYLE: Record<Style, { name: string; does: string }> = {
 const GRADE: Record<string, string> = { major: 'Major Victory', costly: 'Costly Victory', withdrawal: 'Withdrawal', catastrophe: 'Catastrophe', draw: 'A draw' };
 const inRound = (r: number): string => (r > 0 ? ` in Round ${r}` : '');
 /** Why nobody won: what the tiebreaker looked at, and that it found both level. */
-function level(s: State, plan: Plan, tie: string | undefined): string {
+function level(s: State, plan: Plan, tie: string | undefined, rule: string): string {
   const o = s.over!, both = o.coins[0] === o.coins[1] ? `Both have ${o.coins[0]}c` : 'Neither came out ahead', up = [0, 1].map((x) => s.units.filter((u) => u.side === x && u.kind === 'hero' && u.hp > 0 && (u.at === 'in' || u.at === 'escaped')).length);
   // The two scenarios that a new player meets first are told in full (16262, 17657).
   if (plan.scenario === 'scn.learn-1' && up[0] === up[1]) return `${both}, nobody held the **Dispatch Satchel** at the end, and each side has ${up[0] === 1 ? '1 surviving Hero' : `${up[0]} surviving Heroes`}: so this is a draw.`;
   if (plan.scenario === 'scn.basic-1') return `${both}, and neither party left with the **Strongbox**, which would have broken the tie: so this is a draw.`;
+  // What a party finished with is not what every scenario compares (14013).
+  if (o.coins[0] !== o.coins[1]) {
+    const r = reckoned(s), out = [0, 1].map((x) => s.units.filter((u) => u.side === x && u.kind === 'hero' && u.at === 'escaped').length), way = /escape/i.test(rule), nm = (x: 0 | 1): string => s.parties[x]?.name ?? '';
+    const why = way && !out[0] && !out[1] ? 'No Hero of either party escaped, so nothing counts for either' : way ? `${nm(0)} got ${out[0]} out, and ${nm(1)} ${out[1]}. By that count both have ${Math.max(0, r?.total[0] ?? 0)}c` : `By that count both have ${Math.max(0, r?.total[0] ?? 0)}c`;
+    return `Those Coins are kept, but they do not decide this scenario.${rule ? ` ${rule}` : ''} ${why}, and the tiebreaker finds them level${tie ? `: ${tie[0].toLowerCase()}${tie.slice(1)}` : '.'} So this is a draw.`;
+  }
   return `${both}, and the tiebreaker finds them level too${tie ? `: ${tie[0].toLowerCase()}${tie.slice(1)}` : '.'}`;
 }
-function report(s: State, plan: Plan, deeds: readonly Deed[], tie?: string): NonNullable<Briefing['report']> {
+/** What somebody left with, each thing with its article: "the Strongbox and the Satchel", "the Strongbox and 2 Satchels". */
+function prizesOf(s: State, name: string): string {
+  const l = s.objs.some((o) => o.name === name) ? [name] : name.split(' and ');
+  return list([...new Set(l)].map((x) => { const n = l.filter((y) => y === x).length; return n > 1 ? `${n} ${plural(x)}` : `the ${x}`; }));
+}
+function report(s: State, plan: Plan, deeds: readonly Deed[], tie?: string, rule = ''): NonNullable<Briefing['report']> {
   const o = s.over!, pve = plan.mode === 'pve', nm = (u: number | undefined): string => (u !== undefined && u >= 0 ? s.units[u]?.name ?? 'Someone' : 'Someone'), lines: string[] = [];
   const grade = GRADE[o.grade] ?? (o.winner === 0 ? 'Victory' : o.winner === 1 ? 'Defeat' : 'A draw');
   if (!pve && o.grade !== 'conceded') lines.push(`${s.parties[0]?.name} finished with **${o.coins[0]}c**, and ${s.parties[1]?.name} with **${o.coins[1]}c**.${o.winner === -1 ? '' : o.coins[0] === o.coins[1] ? ' The tiebreaker decided it.' : ''}`);
@@ -157,25 +179,33 @@ function report(s: State, plan: Plan, deeds: readonly Deed[], tie?: string): Non
   const ours = s.units.filter((u) => u.side === 0 && u.kind === 'hero'), most = (m: Map<number, number>): Unit | undefined => [...ours].sort((a, b) => (m.get(b.id) ?? 0) - (m.get(a.id) ?? 0)).find((u) => (m.get(u.id) ?? 0) > 0);
   const hit = most(dealt), hurt = most(took);
   if (hit) lines.push(hurt && hurt.id !== hit.id ? `${hit.name} dealt the most damage of your party, ${dealt.get(hit.id)}, and ${hurt.name} took the most, ${took.get(hurt.id)}.` : `${hit.name} dealt ${dealt.get(hit.id)} damage, the most of your party${hurt ? `, and took ${took.get(hit.id)}` : ''}.`);
-  if (!pve && o.winner === -1 && o.grade !== 'conceded') lines.push(level(s, plan, tie));
+  if (!pve && o.winner === -1 && o.grade !== 'conceded') lines.push(level(s, plan, tie, rule));
   const mine = deeds.filter((d) => d.side === 0), theirs = deeds.filter((d) => d.side === 1);
-  const took1 = (l: Deed[]): string[] => l.filter((d) => d.k === 'left' && d.name).map((d) => `${nm(d.u)} left with the ${d.name}${inRound(d.r)}`);
+  const took1 = (l: Deed[]): string[] => l.filter((d) => d.k === 'left' && d.name).map((d) => `${nm(d.u)} left with ${prizesOf(s, String(d.name))}${inRound(d.r)}`);
   const out = took1(mine);
   // Said with the result already, when the party won.
   const tells = !pve && o.winner !== -1 && o.grade !== 'conceded';
   if (out.length && !(tells && o.winner === 0)) lines.push(`${list(out)}.`);
-  const fell = (l: Deed[]): string[] => l.filter((d) => d.k === 'fell').map((d) => {
+  // Whoever fell more than once has one sentence for all of it, and not the same words again.
+  const fell = (l: Deed[]): string[] => [...new Set(l.filter((d) => d.k === 'fell').map((d) => d.u))].flatMap((u): string[] => {
+    const all = l.filter((d) => d.k === 'fell' && d.u === u), one = fellOnce(l); if (all.length < 2) return all.map(one);
+    const end = one(all.at(-1)!).split(', and ')[1], by = (d: Deed): string => `${inRound(d.r).trim() || 'once'}${d.by !== undefined && d.by >= 0 && d.by !== d.u ? ` by ${nm(d.by)}` : ''}`;
+    const often = (n: number): string => ['', '', 'twice', 'three times', 'four times'][n] ?? `${n} times`, told = all.map(by), each = [...new Set(told)];
+    const when = each.length < 2 ? ` ${each[0]}` : `: ${list(each.map((x) => { const n = told.filter((y) => y === x).length; return n > 1 ? `${often(n)} ${x}` : x; }))}`;
+    return [`${nm(u)} was Knocked Out ${often(all.length)}${when}${end ? `. Then ${nm(u)} ${end}` : ''}`];
+  });
+  const fellOnce = (l: Deed[]) => (d: Deed): string => {
     // One sentence for one Hero: that they left the game stands with the last time that they fell.
     const last = l.filter((x) => x.k === 'fell' && x.u === d.u).at(-1) === d, end = last ? l.find((x) => x.k === 'died' && x.u === d.u && x.r >= d.r && s.units[x.u!]?.kind === 'hero' && s.units[x.u!].at === 'dead') : undefined;
     return `${nm(d.u)} was Knocked Out${inRound(d.r)}${d.by !== undefined && d.by >= 0 && d.by !== d.u ? ` by ${nm(d.by)}` : ''}${end ? `, and ${s.rules.wounds ? 'died' : 'was removed from the game'}${end.r === d.r ? ' in the same round' : inRound(end.r)}` : ''}`;
-  });
+  };
   // A Hero who is struck at 0 HP in Basic Mode leaves the game (16570). In the full game that Hero is dead.
   const went = [...new Map(mine.filter((d) => d.k === 'died' && s.units[d.u!]?.kind === 'hero' && s.units[d.u!].at === 'dead' && !mine.some((x) => x.k === 'fell' && x.u === d.u && x.r <= d.r)).map((d) => [d.u, d])).values()], gone1 = went.map((d) => `${nm(d.u)} ${s.rules.wounds ? 'died' : 'was removed from the game'}${inRound(d.r)}`);
   // In the order in which it happened.
   const at = (x: string): number => Number(/ in Round (\d+)/.exec(x)?.[1] ?? 0), lost = [...fell(mine), ...gone1].sort((x, y) => at(x) - at(y));
   lines.push(lost.length ? `${lost.slice(0, 8).join('. ')}.` : 'None of your Heroes was Knocked Out.');
   // Why this counts as it does: the coins that were kept, and who left with them.
-  if (tells) lines.splice(1, 0, `${s.parties[o.winner as 0 | 1]?.name} ${o.coins[0] === o.coins[1] ? 'came out ahead on the tiebreaker' : `took home ${Math.abs(o.coins[0] - o.coins[1])}c more`}. ${took1(o.winner === 0 ? mine : theirs).length ? `${list(took1(o.winner === 0 ? mine : theirs))}.` : 'Only what is carried off the battlefield, or banked at once, counts.'}`);
+  if (tells) lines.splice(1, 0, `${s.parties[o.winner as 0 | 1]?.name} ${o.coins[0] === o.coins[1] ? 'came out ahead on the tiebreaker' : o.coins[o.winner as 0 | 1] > o.coins[1 - o.winner] ? `took home ${Math.abs(o.coins[0] - o.coins[1])}c more` : `won, though not by Coins: ${o.why.replace(/\.$/, '').replace(/^(?:The|Every) /, (x) => x.toLowerCase())}`}. ${took1(o.winner === 0 ? mine : theirs).length ? `${list(took1(o.winner === 0 ? mine : theirs))}.` : 'Only what is carried off the battlefield, or banked at once, counts.'}`);
   const acc = (o.detail as { accounts?: ({ lines: Line[]; cut: number } | null)[] } | undefined)?.accounts?.[0], by = new Map<string, number>(), many = new Map<string, number>();
   for (const l of acc?.lines ?? []) if (l.kept && l.n) { const k = l.kind === 'cv' ? `cv:${l.why.replace(/ \d+$/, '')}` : l.why; by.set(k, (by.get(k) ?? 0) + l.n); if (l.kind === 'cv') many.set(k, (many.get(k) ?? 0) + 1); }
   if (acc?.cut) by.set('Lost with a Secondary Objective', -acc.cut);

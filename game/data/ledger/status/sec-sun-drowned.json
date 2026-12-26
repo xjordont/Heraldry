@@ -113,11 +113,13 @@
    "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.constrictor-ambush (11734): the Advantage is for the first attack",
    "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.constrictor-ambush (11732, 11734, second audit): pushed right through the ",
    "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.constrictor-ambush (11734, second audit): the Advantage belongs to ",
-   "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.constrictor-ambush (11734, second audit): each of two Nagas has the"
+   "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.constrictor-ambush (11734, second audit): each of two Nagas has the",
+   "tests/scenario/consistency-b1.test.ts#b1 sec.sun-drowned.constrictor-ambush (11734)",
+   "tests/scenario/audit-consistency-c1.test.ts#c1 sec.sun-drowned.constrictor-ambush"
   ],
   "implementedBy": "sec-sun-drowned author",
-  "note": "Corrected by the auditor: a Hero who is Pushed into or through the true marker springs it, and the Advantage waits for an attack.",
-  "auditedBy": "sec-sun-drowned closer",
+  "note": "Corrected by the auditor: a Hero who is Pushed into or through the true marker springs it, and the Advantage waits for an attack. Corrected (consistency-b1): an Ambusher that had to wait for room has the Advantage as well.",
+  "auditedBy": "consistency-c1",
   "auditedHash": "e7e2da8a5ab8d782"
  },
  {
@@ -141,10 +143,12 @@
   "tests": [
    "sec.sun-drowned.nomads-hidden-water-stash (11741)",
    "sec.sun-drowned.nomads-hidden-water-stash (11743)",
-   "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.nomads-hidden-water-stash (11743): the Waterskins stay with the one who found them"
+   "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.nomads-hidden-water-stash (11743): the Waterskins stay with the one who found them",
+   "tests/scenario/audit-consistency-c1.test.ts#c1 sec.sun-drowned.nomads-hidden-water-stash"
   ],
   "implementedBy": "sec-sun-drowned author",
-  "auditedBy": "sec-sun-drowned auditor",
+  "note": "Corrected (consistency-b1): what comes stands adjacent, by the vocabulary's own 'adj', and with no such place free the nearest within 2\" (11037).",
+  "auditedBy": "consistency-c1",
   "auditedHash": "0a58fe5e6f744f3c"
  },
  {
@@ -186,7 +190,7 @@
  },
  {
   "id": "sec.sun-drowned.tomb-dead-awakening",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "sec.sun-drowned.tomb-dead-awakening (11758, 11760)",
    "sec.sun-drowned.tomb-dead-awakening (11759)",
@@ -195,11 +199,12 @@
    "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.tomb-dead-awakening (11760, second audit): both Skeletons stand with",
    "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.tomb-dead-awakening (11760, second audit): a Hero wakes them once, b",
    "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.tomb-dead-awakening (11757, 11758): a failed search",
-   "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.tomb-dead-awakening (11760): a Chest 6.5\" away"
+   "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.tomb-dead-awakening (11760): a Chest 6.5\" away",
+   "tests/scenario/audit-consistency-sb.test.ts#sec.sun-drowned.tomb-dead-awakening ("
   ],
   "implementedBy": "sec-sun-drowned author",
-  "note": "Corrected by the closer: both Skeleton Warriors stand within the tomb, also when a Hero stands in it. Corrected after an audit: the Interact was also offered to everybody from anywhere on the map, because the rule that holds it is global (src/engine/legal.ts abilitiesOf). It is now done only beside its object: tests/scenario/object-acts.test.ts. For another auditor.",
-  "auditedBy": "sweep-3 auditor c1",
+  "note": "Corrected by the closer: both Skeleton Warriors stand within the tomb, also when a Hero stands in it. Corrected after an audit: the Interact was also offered to everybody from anywhere on the map, because the rule that holds it is global (src/engine/legal.ts abilitiesOf). It is now done only beside its object: tests/scenario/object-acts.test.ts.",
+  "auditedBy": "consistency-sb",
   "auditedHash": "c7d97ec72b5ccfa1"
  },
  {
@@ -216,16 +221,17 @@
  },
  {
   "id": "sec.sun-drowned.desert-bloom-oasis-fleeting",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "sec.sun-drowned.desert-bloom-oasis-fleeting (11768-11771)",
    "sec.sun-drowned.desert-bloom-oasis-fleeting (11768)",
-   "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.desert-bloom-oasis-fleeting (11770): the Coins go to the party of the last Drink"
+   "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.desert-bloom-oasis-fleeting (11770): the Coins go to the party of the last Drink",
+   "tests/scenario/audit-consistency-sb.test.ts#sec.sun-drowned.desert-bloom-oasis-fleeting ("
   ],
   "implementedBy": "sec-sun-drowned author",
-  "auditedBy": "sec-sun-drowned auditor",
+  "auditedBy": "consistency-sb",
   "auditedHash": "22f486308e1ad021",
-  "note": "Corrected after an audit: the Interact was also offered to everybody from anywhere on the map, because the rule that holds it is global (src/engine/legal.ts abilitiesOf). It is now done only beside its object: tests/scenario/object-acts.test.ts. For another auditor."
+  "note": "Corrected after an audit: the Interact was also offered to everybody from anywhere on the map, because the rule that holds it is global (src/engine/legal.ts abilitiesOf). It is now done only beside its object: tests/scenario/object-acts.test.ts."
  },
  {
   "id": "sec.sun-drowned.abandoned-smugglers-sandcrawler",

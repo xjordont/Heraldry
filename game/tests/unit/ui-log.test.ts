@@ -132,7 +132,7 @@ describe('what the log left unsaid', () => {
   });
   it('gives the last line on a phone a subject, and room for its end', () => {
     const l = (x: string): Line => ({ id: 1, k: 'say', text: x, ents: [], sums: [] }) as unknown as Line, check = 'Mara casts **Sleep** at Goblin 2 from the far side of the wall, over the heads of everybody else who stands there. Goblin 2 makes a **SPI Check**: 1d20 = 4, +1 SPI, total 5. They fail.';
-    expect(outcome(l(check), 'Mara')).toBe('Mara: Goblin 2 makes a SPI Check: 1d20 = 4, +1 SPI, total 5. They fail.');
+    expect(outcome(l(check), 'Mara')).toBe('Goblin 2 makes a SPI Check: 1d20 = 4, +1 SPI, total 5. They fail.');
     expect(outcome(l(check.replace('Goblin 2 makes', 'The Advanced Goblin Shaman of the Broken Tooth makes')), 'Mara')).toBe('The Advanced Goblin Shaman of the Broken Tooth fails.');
     expect(outcome(l(`${check.replace('Goblin 2 makes', 'The Advanced Goblin Shaman of the Broken Tooth makes')} **Sleep** fails.`), 'Mara')).toBe('Sleep fails.');
     expect(outcome(l('Goblin, Goblin 2, Goblin 3, and Goblin 4 wake, because an enemy comes near and they have heard the noise of it.'), 'Goblin')).toBe('Goblin, Goblin 2, Goblin 3, and Goblin 4 wake.');
@@ -140,7 +140,7 @@ describe('what the log left unsaid', () => {
   it('puts what a blow took before the condition that came with it', () => {
     const l = (x: string): Line => ({ id: 1, k: 'say', text: x, ents: [], sums: [] }) as unknown as Line, blow = 'Edric attacks Dire Wolf 3 with the **Longsword**. 1d8 = 8, +3 STR, explodes for 2, total 13. It is a **Critical Hit**. Dire Wolf 3 has **AV** 1. Dire Wolf 3 takes 12 slashing damage and falls from 20 HP to 8 HP. Dire Wolf 3 becomes **Bleeding**.';
     expect(outcome(l(blow), 'Edric')).toBe('Critical Hit: Dire Wolf 3 takes 12 slashing damage and falls from 20 HP to 8 HP.');
-    expect(outcome(l(blow.replace('It is a **Critical Hit**. ', '').replaceAll('Dire Wolf 3', 'Orc')), 'Edric')).toBe('Edric: Orc takes 12 slashing damage and falls from 20 HP to 8 HP. Orc becomes Bleeding.');
+    expect(outcome(l(blow.replace('It is a **Critical Hit**. ', '').replaceAll('Dire Wolf 3', 'Orc')), 'Edric')).toBe('Orc takes 12 slashing damage from Edric and falls from 20 HP to 8 HP. Orc becomes Bleeding.');
   });
   it('names the attack on the last line, and not only which one of the activation it is', () => {
     expect(outcome({ id: 1, k: 'say', text: 'Mara attacks Goblin 2 with the **Dagger**. It is their second attack this activation.', ents: [], sums: [] } as unknown as Line, 'Mara')).toBe('Mara attacks Goblin 2 with the Dagger.');
@@ -249,5 +249,27 @@ describe('what the log leaves no doubt about', () => {
     const l = (text: string): Line => ({ id: 1, k: 'say', text, sums: [], ents: [] });
     expect(outcome(l('Goblin 3 attacks Furrowroot, who stands on the far side of the ruin, with the Jagged Blade that it carries. With **Advantage**, 1d4 = 2 and 2, keep 2, total 2.'), 'Goblin 3')).toBe('Goblin 3 rolls with Advantage, 1d4 = 2 and 2, keep 2, total 2.');
     expect(outcome(l('Ironscar attacks the Bandit who stands on the far side of the ruin beside the road with the Mace. Bandit 2 has **AV** 1.'), 'Ironscar')).toBe('Bandit 2 has AV 1.');
+  });
+  it('puts no name before a sentence that has its own subject, and says who dealt a blow in the sentence', () => {
+    const l = (text: string): Line => ({ id: 1, k: 'say', text, sums: [], ents: [] }), long = 'Ironscar attacks Oathscale with the **Mace**, from the far side of the ruin beside the old road, over the low wall. ';
+    expect(outcome(l(`${long}Oathscale's Breastplate rolls d6 = 6.`), 'Ironscar')).toBe("Oathscale's Breastplate rolls d6 = 6.");
+    expect(outcome(l(`${long}Bandit is defeated, worth 3c.`), 'Oathbell')).toBe('Bandit is defeated by Oathbell, worth 3c.');
+  });
+  it('tells the real Strongbox once, however many fakes go with it (17676)', () => {
+    const y = t(), s = { ...y.s, objs: [{ id: 0, key: 'sb', name: 'Strongbox', x: {} }, { id: 1, key: 'fake1', name: 'Strongbox', x: { unid: 1 } }, { id: 2, key: 'fake2', name: 'Strongbox', x: { unid: 1 } }] } as unknown as State;
+    const l = told([{ t: 'check', u: 0, ok: true, nat: 15, d: [15], parts: [], total: 15, kind: 'interact' }, { t: 'remove', obj: 1, name: 'Strongbox', how: 'spent' }, { t: 'remove', obj: 2, name: 'Strongbox', how: 'spent' }] as unknown as Ev[], s).lines.map((x) => x.text).join(' ');
+    expect(l.match(/This is the real Strongbox\./g)).toHaveLength(1); expect(l).not.toContain('not the real');
+  });
+  it('gives the cost of a blunt Critical Hit a line of its own, when something else came last', () => {
+    const l = ev([{ t: 'move.start', u: 0, mode: 'shift' }, { t: 'step', u: 0, sq: 3, cost: 2 }, { t: 'move.end', u: 0, from: 2, sq: 3 }, { t: 'ap', u: 0, was: 3, now: 2, lost: true, why: 'blunt Critical Hit' }]);
+    expect(l).toHaveLength(2); expect(l[1].text).toBe('The blunt **Critical Hit** costs Edric 1 AP.');
+  });
+  it('says that an ability harms nobody when every Check against it has been passed', () => {
+    const src = { id: 7, k: 'ability', name: 'Breath Weapon', ent: '', by: 1, tg: [], aff: [0], harmful: true }, y = t(), s = { ...y.s, srcs: [src] } as unknown as State, check = { t: 'check', u: 0, src: 7, ok: true, nat: 15, d: [15], parts: [], total: 15, kind: 'effect', ab: 'DEX' };
+    const last = (...more: object[]): string => told([check, ...more, { t: 'src.end', src: 7 }] as unknown as Ev[], s).lines.at(-1)!.text;
+    expect(last()).toMatch(/They succeed\. It harms nobody\.$/); expect(last({ t: 'cond', u: 0, c: 'slowed', src: 7 })).not.toContain('It harms nobody');
+  });
+  it('names the place of a cloud, and not the number of its squares', () => {
+    const y = t(), w = y.s.map.w; expect(ev([{ t: 'zone', id: 4, name: 'Smokestick', cells: [w + 1, w + 2, w + 3] }])[0].text).toBe(`**Smokestick** covers the ground around ${squareName(w, w + 2)}.`);
   });
 });

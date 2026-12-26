@@ -13,7 +13,7 @@ let writing: Promise<void> | null = null;
 /** The newest state of each campaign is written. What came between is not needed: a decision is always kept with all before it. */
 function keep(meta: Meta, data: Kept): void {
   late.set(meta.id, [meta, data]);
-  writing ??= (async () => { while (late.size) { const st = store.peek(); if (!st) return; const [id, [m, d]] = late.entries().next().value!; late.delete(id); await st.save(m, d); } })().catch((e) => { trouble.value = (e as Error).message; }).finally(() => { writing = null; });
+  writing ??= (async () => { while (late.size) { const st = store.peek(); if (!st) return; const [id, [m, d]] = late.entries().next().value!; late.delete(id); await st.save(m, d); } await refreshSaves(); })().catch((e) => { trouble.value = (e as Error).message; }).finally(() => { writing = null; });
 }
 /** Resolves when everything is written. */
 export const kept = async (): Promise<void> => { while (writing) await writing; await refreshSaves(); };

@@ -1,4 +1,5 @@
 // The Haunted Mausoleum (13534) and The Clockwork Menagerie (13603), with their Monsters. Every number is a line of the manuscript.
+import { choose, settle } from '../monsters/target.ts';
 import { take, type G } from '../engine/core.ts';
 import { attackNo } from '../engine/attack.ts';
 import type { ECtx } from '../engine/expr.ts';
@@ -11,7 +12,7 @@ import { moved, touch } from '../engine/query.ts';
 import { G2, occ, on } from '../engine/space.ts';
 import type { Frame, Obj, Side, Sq, State, Uid, Unit } from '../engine/types.ts';
 import { attach, isEnemy } from '../engine/unit.ts';
-import { addObj, removeObj } from './objects.ts';
+import { addObj, removeObj, wayOf } from './objects.ts';
 import type { J } from './judge.ts';
 import type { Goal, ScenarioFile } from './types.ts';
 
@@ -213,9 +214,8 @@ export default {
       s.scen.erratic = u.id + 1;
       touch(s);
       if (!l.length) return g.pop({ names: { found: 0 } });
-      const d = (x: Unit): number => distHalf(s.map.w, u.sq, u.sz, x.sq, x.sz), m = Math.min(...l.map(d)), c = l.filter((x) => d(x) === m);
-      const x = c.length === 1 ? c[0] : c[g.rd(c.length, 'Erratic Programming: whom', c.map((y) => y.name))];
-      return g.pop({ names: { found: 1, prey: [x.id] } });
+      // 7685 to 7690: a tie goes by the lowest current HP, then by the most recent attacker, and only then by a die.
+      return g.pop({ names: { found: 1, prey: [settle(g, choose(s, u, l).tied, 'Erratic Programming: whom')] } });
     },
     pc4Calm(g: G) { delete g.s.scen.erratic; touch(g.s); return g.pop(); },
     /** 13635: the blades strike each enemy Engaged with the Guardian (in an erratic attack, each other combatant). */
@@ -282,7 +282,8 @@ export default {
     },
   },
   fns: {
-    pc3InCrypt: (c: ECtx, u: Uid) => (u >= 0 && on(c.s.units[u]) && cellsOfUnit(c.s, c.s.units[u]).some((q) => feature(c.s, 'gc').includes(q)) ? 1 : 0),
+    /** 13579, 1359: they stand in it, or forced movement has carried them through it. */
+    pc3InCrypt: (c: ECtx, u: Uid) => (u >= 0 && on(c.s.units[u]) && wayOf(c.s.units[u], c.e).flatMap((sq) => cellsOfUnit(c.s, { ...c.s.units[u], sq })).some((q) => feature(c.s, 'gc').includes(q)) ? 1 : 0),
     pc3Heir: (c: ECtx, u: Uid) => (u >= 0 && hasHeirloom(c.s, c.s.units[u]) ? 1 : 0),
     pc4No: (c: ECtx, u: Uid) => (u >= 0 ? number(c.s.units[u]) : 0),
     pc4Repairable: (c: ECtx) => { const o = c.s.objs[(c as never as { names: { obj: number } }).names?.obj]; return o ? repairable(c.s, o).length : 0; },

@@ -265,7 +265,7 @@ export default {
   specs: {
     [`${R}.looting-treasures`]: {
       name: 'Looting Treasures',
-      on: ['moveEnd' as const, 'actStart' as const, 'teleported' as const, 'forcedEnd' as const].map((at) => ({ at, who: 'any' as const, if: 'self.hero && self.contests', do: [{ op: 'custom' as const, fn: 'paleCity1Seal' }] })),
+      on: ['moveEnd' as const, 'actStart' as const, 'teleported' as const, 'placed' as const, 'forcedEnd' as const].map((at) => ({ at, who: 'any' as const, if: 'self.hero && self.contests', do: [{ op: 'custom' as const, fn: 'paleCity1Seal' }] })),
     },
     [`${FX}.chest`]: {
       name: 'Arcane Treasure Chest',

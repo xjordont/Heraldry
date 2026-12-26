@@ -433,7 +433,7 @@ const ops: Record<string, Handler> = {
     const q = nearest(s, u.sz, x.sq, (y) => gap(s, { ...u, sq: y }, x) <= 4, x.sz) ?? nearest(s, u.sz, x.sq, undefined, x.sz);
     if (q === undefined) return;
     u.hp = 8 * size(s); u.thp = 0; u.cond = []; u.lock = []; u.acting = false;
-    u.mon!.lastHit = -1; delete u.x!.vex; delete u.x!.cut; delete t.fell[u.id];
+    u.mon!.lastHit = -1; delete u.mon!.hits; delete u.x!.vex; delete u.x!.cut; delete t.fell[u.id];
     putAt(g, u, q, 'returns');
     align(s);
   }),

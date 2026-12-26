@@ -523,7 +523,16 @@ export class Look {
     });
   }
   /** What each half inch of the way to a goal takes off its worth. With no rival left there is nothing to wait for: the Monsters only come closer. */
-  get pull(): number { return this.once('pull', () => TUNE.pull * (this.foes.some((f) => f.kind === 'hero') ? 1 : TUNE.alone)); }
+  get pull(): number {
+    return this.once('pull', () => {
+      if (this.foes.some((f) => f.kind === 'hero')) return TUNE.pull;
+      // Alone, the longest way out may cost at most half of what is carried, or nobody would touch what has to go across the whole board (13008).
+      const u = this.mine.find((x) => x.kind === 'hero'), x = u && this.exits(u);
+      let far = 1;
+      if (x?.cells.length) for (const d of flood(this.g, x.cells)) if (d > far) far = d;
+      return Math.min(TUNE.pull * TUNE.alone, 0.5 / far);
+    });
+  }
   exits(u: Unit): { cells: Sq[]; cost: Half; kind: string } | null { return this.once(`exit${u.id}`, () => EXITS.of(this.s, u) as { cells: Sq[]; cost: Half; kind: string } | null); }
 
   /** Could this Hero do that with a thing, if they stood beside it? What asks for the ground under the Hero is judged from the place of the thing itself (14685). */

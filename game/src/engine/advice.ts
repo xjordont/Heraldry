@@ -16,7 +16,7 @@ import { EXITS, moveNo, speedOf } from './move.ts';
 import { attackOdds, fallen, foilOf, grazed, grazes, guarded, HALT, harmOdds, harmRoll, known, needOf, rollDist, rolled, rollsOf, soak, summary, toldOf, type Cut, type Dist, type Odds, type SoakOpts } from './odds.ts';
 import { scan } from './ops.ts';
 import { castOdds, harmOf, mockPower, powerHarm, preview } from './preview.ts';
-import { flag, moved, shareIx } from './query.ts';
+import { flag, moved, price, shareIx } from './query.ts';
 import { makeRng } from './rng.ts';
 import type { Rolled, RollSpec } from './roll.ts';
 import { G2, on } from './space.ts';
@@ -292,19 +292,19 @@ function parries(p: ReturnType<typeof profile>): string {
 const GRAVE = 0.1;
 const list = (l: string[]): string => (l.length < 3 ? l.join(' and ') : `${l.slice(0, -1).join(', ')}, and ${l[l.length - 1]}`);
 /** What a program does, in a few plain words. */
-function tells(path: string, out: string[] = []): string[] {
+function tells(path: string, out: string[] = [], how?: (roll: string) => string): string[] {
   const add = (x: string): void => { if (x && !out.includes(x)) out.push(x); };
   (C.progs.get(path) ?? []).forEach((o, i) => {
     switch (o.op) {
       case 'strike': add('an attack'); break;
       case 'cond': add(NEGATIVE.has(o.c as CondName) ? o.c[0].toUpperCase() + o.c.slice(1) : ''); break;
-      case 'damage': add('damage'); break;
-      case 'lose': add('HP loss'); break;
-      case 'push': case 'pull': case 'slide': add('forced movement'); if ('collide' in o && o.collide) tells(`${path}.${i}.collide`, out); break;
+      case 'damage': add(how && typeof o.type === 'string' && /^[a-z]+$/.test(o.type) ? `${how(String(o.roll))} ${o.type} damage` : 'damage'); break;
+      case 'lose': add(how ? `the loss of ${how(String(o.roll))} HP` : 'HP loss'); break;
+      case 'push': case 'pull': case 'slide': add('forced movement'); if ('collide' in o && o.collide) tells(`${path}.${i}.collide`, out, how); break;
       case 'remove': add('removal from the battlefield'); break;
       case 'endAct': add('the end of the activation'); break;
       case 'heal': add('healing'); break;
-      default: for (const k of ['then', 'do']) if (Array.isArray((o as unknown as Record<string, unknown>)[k])) tells(`${path}.${i}.${k}`, out);
+      default: for (const k of ['then', 'do']) if (Array.isArray((o as unknown as Record<string, unknown>)[k])) tells(`${path}.${i}.${k}`, out, how);
     }
   });
   return out;
@@ -314,7 +314,10 @@ function hangs(s: State, f: Frame, beneath: Frame | undefined, r: CheckResult, m
   const a = f.v as unknown as CheckArgs, u = s.units[a.u], src = s.srcs.find((x) => x.id === a.sid), who = mine ? '' : ` for ${u.name}`, fail = mine ? 'Failing means' : 'Failing would mean';
   if (a.kind === 'cast' && beneath?.op === 'cast') {
     const x = info(String(beneath.v.p)), one = r.nat === 1 ? ' The natural 1 also brings a backlash.' : '';
-    return { matters: true, stake: `${x.trad === 'sorcery' ? `${fail} a Blood Price for ${x.name}.` : `${fail} that ${x.name} has no effect.`}${mine ? one : ''}` };
+    if (x.trad !== 'sorcery') return { matters: true, stake: `${fail} that ${x.name} has no effect.${mine ? one : ''}` };
+    // A Sorcery resolves whatever the Check shows (5241, 5300): only its Blood Price is at stake, a backlash, or a Critical Cast.
+    const paid = x.blood > 0 && src ? price(s, 'costBlood', u.id, x.blood, 0, { src, e: { ent: String(beneath.v.p), tier: x.tier, blood: x.blood, ok: 0 } }) : 0, crit = !mine && r.crit;
+    return { matters: crit || (mine && r.nat === 1) || paid >= needOf(u) || paid * 4 >= u.hp, stake: `${x.name} takes effect in any case. ${paid > 0 ? `${fail} a Blood Price of ${paid} HP for ${u.name}, who has ${u.hp} HP.` : `${mine ? 'Failing costs' : 'Failing would cost'} ${u.name} no HP.`}${mine ? one : ''}${crit ? ' A new roll would also undo the Critical Cast, unless it shows a 20 again.' : ''}` };
   }
   if (a.kind === 'dodge' && src) {
     const fall = r.nat === 1 ? ' The natural 1 also means Prone.' : '';
@@ -331,7 +334,7 @@ function hangs(s: State, f: Frame, beneath: Frame | undefined, r: CheckResult, m
   if (a.kind === 'slip') return { matters: true, stake: `${fail} Prone${who}.` };
   const lv = beneath?.op === 'prog' ? (beneath.v.ps as { p: string; i: number }[]).at(-1) : undefined;
   if (lv) {
-    const ops = C.progs.get(lv.p) ?? [], bad = tells(`${lv.p}.${lv.i}.fail`), good = tells(`${lv.p}.${lv.i}.pass`);
+    const ops = C.progs.get(lv.p) ?? [], by = src?.by ?? u.id, how = (roll: string): string => { try { return read(roll, { s, self: by, own: by, by, tgt: u.id, it: u.id, ...(src ? { src } : {}) } as unknown as ECtx); } catch { return roll; } }, bad = tells(`${lv.p}.${lv.i}.fail`, [], how), good = tells(`${lv.p}.${lv.i}.pass`);
     if (ops.slice(lv.i + 1).some((o) => o.op === 'damage' && o.half)) bad.unshift('full damage');
     // Whoever lies there Knocked Out has nothing to fear from being thrown down or held.
     const flat = u.z <= 0 && !s.map.tags.some((t) => t & TAG.pit), idle = u.hp <= 0 && bad.every((x) => ['Prone', 'Slowed', 'Immobilized'].includes(x) || (x === 'forced movement' && flat));

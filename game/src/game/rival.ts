@@ -27,13 +27,25 @@ export const PLAYED: readonly RivalLevel[] = LEVELS;
 export const STYLED: boolean = true;
 /** Does the style of this plan's rival mean anything? A party of printed Heroes is not built toward one. */
 export const styled = (p: { scenario: string }): boolean => STYLED || !/^scn\.(basic|learn)/.test(p.scenario);
-/** The beginner of the first game knows two things more than how to walk up and strike: that whoever wins Initiative does well to begin, and that the Satchel at
- *  their feet is what everybody came for. */
+/** The beginner of the first game knows three things more than how to walk up and strike: that whoever wins Initiative does well to begin, that the Satchel at
+ *  their feet is what everybody came for, and that whoever holds it at the end of the last round wins a level game (16262). */
+/** In the last round, the way to a Satchel that nobody holds, when one Move reaches it, one AP is left to pick it up, and no enemy stands beside that square. */
+function toSatchel(s: State, q: Ask): Decision | null {
+  const u = s.units[q.u], w = s.map.w, o = s.objs.find((x) => x.x?.primary && !x.gone && x.held < 0 && x.sq >= 0), near = (a: number, b: number): number => Math.max(Math.abs((a % w) - (b % w)), Math.abs(Math.floor(a / w) - Math.floor(b / w)));
+  if (!o || s.round < LAST || u.ap < 2 || u.carry.length) return null;
+  const m = legal.moves(s, q.u, 'walk'), foes = s.units.filter((x) => x.at === 'in' && x.hp > 0 && x.side !== u.side), to = [...m.cost].flatMap((c, sq) => (c > 0 && c <= m.max && near(sq, o.sq) <= 1 && !foes.some((x) => near(sq, x.sq) <= 1) ? [{ sq, c }] : [])).sort((a, b) => a.c - b.c || a.sq - b.sq)[0], p = to && legal.path(s, q.u, 'walk', to.sq);
+  const act = p && ({ k: 'move', mode: 'walk', path: p.path } as const);
+  return act && legal.check(s, { n: q.n, act }) === null ? { n: q.n, act } : null;
+}
+/** The rounds of the first game (16251). */
+const LAST = 4;
 function novice(s: State, q: Ask, pick: Pick): Decision {
   if (q.point === 'initiative.order' && q.options.some((o) => o.id === String(q.side) && !o.no)) return { n: q.n, pick: [String(q.side)] };
   if (q.domain === 'act') {
     const b = legal.actions(s, q.u).find((x) => !x.no && s.objs.some((o) => o.x?.primary && !o.gone && o.held < 0 && x.id.startsWith(`interact:${o.id}:`))), act = b && legal.declare(s, q.u, b.id);
     if (act && legal.check(s, { n: q.n, act }) === null) return { n: q.n, act };
+    const go = b ? null : toSatchel(s, q);
+    if (go) return go;
   }
   return beginner(s, q, pick);
 }

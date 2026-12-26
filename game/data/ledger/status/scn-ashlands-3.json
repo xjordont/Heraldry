@@ -68,14 +68,17 @@
  },
  {
   "id": "mon.broken-saint-revenant.condemning-gaze",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "mon.broken-saint-revenant.condemning-gaze (12797)",
    "tests/scenario/audit-scn-ashlands-3.test.ts#audit mon.broken-saint-revenant.condemning-gaze (12797)",
-   "tests/scenario/consistency-3.test.ts#c3 mon.broken-saint-revenant.condemning-gaze"
+   "tests/scenario/consistency-3.test.ts#c3 mon.broken-saint-revenant.condemning-gaze",
+   "tests/scenario/audit-consistency-c1.test.ts#c1 mon.broken-saint-revenant.condemning-gaze"
   ],
   "implementedBy": "scn-ashlands-3 author",
-  "note": "Corrected (consistency-3): between two equally near, the lowest current HP comes first, then the most recent attacker, and then a die (7685 to 7690). A die alone decided before. Audit (consistency-audit-3), minor: not signed. 7688 names \"the tied enemy that most recently\" hurt the Monster, but the engine keeps only its last attacker (mon.lastHit). When somebody who is not tied hurt it last, a die decides between the tied: tests/unit/audit-consistency-3.test.ts, \"audit3 (7688)\"."
+  "note": "Corrected (consistency-3): between two equally near, the lowest current HP comes first, then the most recent attacker, and then a die (7685 to 7690). A die alone decided before. Corrected (consistency-b1): among the tied, the one who hurt the Monster most recently, also when somebody who is not tied hurt it since (R-328).",
+  "auditedBy": "consistency-c1",
+  "auditedHash": "5b3db80a5aac7a32"
  },
  {
   "id": "scn.ashlands-5.ritual-of-quiet",

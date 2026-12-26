@@ -642,13 +642,13 @@ describe('sweep 3', () => {
     expect([awake(t), ap - t.u('A1').ap]).toEqual([true, 1]);
     expect(t.no(use)).not.toBeNull();
   });
-  it('sec.undermarches.flooded-section-with-hidden-current (11546, R-231): the current goes to the nearest Dangerous Terrain rather than to a nearer edge, and a Push through the water asks no Check', () => {
+  it('sec.undermarches.flooded-section-with-hidden-current (11546, R-231): the current goes to the nearest Dangerous Terrain rather than to a nearer edge, and a Push into the water asks one Check (R-327)', () => {
     const t = go(FLOOD), l = t.s.scen.flood as unknown as number[], [x, y] = xy(t, l[0]);
     t.set((s) => { s.patches.push({ id: s.nextId++, cells: [l[3] + 3], name: 'Fire', addTags: TAG.dangerous } as never); s.terrKey += 'f'; });
     set(t, 'A2', 0); set(t, 'A1', at(t, x - 1, y)).start('A1').dice([20, 1], [4, 4]).move(x, y);
     // 1385: Difficult Terrain counts against the distance of a Pull, so 4" are 2 squares.
     expect([t.left, xy(t, t.u('A1').sq)]).toEqual([0, [x + 2, y]]);
-    const p = go(FLOOD), m = p.s.scen.flood as unknown as number[]; set(p, 'A1', m[0] - 1); p.dice(); push(p, 'A1', 'A2', 1, 0, 2);
-    expect([p.evs('check').length, paid(p, FLOOD)]).toEqual([0, 0]);
+    const p = go(FLOOD), m = p.s.scen.flood as unknown as number[]; set(p, 'A1', m[0] - 1); p.dice([20, 20]); push(p, 'A1', 'A2', 1, 0, 2);
+    expect([p.evs('check').length, paid(p, FLOOD), p.left]).toEqual([1, 0, 0]);
   });
 });

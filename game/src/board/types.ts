@@ -36,6 +36,8 @@ export interface BoardOptions {
   side?: Side;
   /** No travel, shake, or ink splashes: pieces change place at once, and words and numbers still show. Default: what the system asks for. */
   reducedMotion?: boolean;
+  /** The names of rounds and phases over the map. On, unless it is false. */
+  banners?: boolean;
   /** Letters or number on a piece. Default: the number at the end of its name, otherwise its first letter. */
   label?(u: Unit): string;
   /** Entry of the picture for a piece. Default: its portrait, its class, or its Monster entry. */
@@ -66,6 +68,8 @@ export interface CameraView {
   /** CSS pixels a square. */
   px: number;
   taken: boolean;
+  /** False while it is on its way somewhere: what can be seen now may soon be out of view. */
+  still: boolean;
 }
 
 /** Data of each overlay. They can all show at once: each has its own ink pattern. */

@@ -13,6 +13,9 @@ import { GearDesk } from './gear.tsx';
 import { camp, many, Money, say, to, word } from './parts.tsx';
 import { todo, vaulted } from './words.ts';
 import { ART, Heroes, Hirelings, Place, Stronghold } from './places.tsx';
+import { lifePrice } from '../../campaign/town.ts';
+import { Raise, short } from './means.tsx';
+import { list as names } from '../log.ts';
 import { Question, Settle, useChoice } from './question.tsx';
 import { Shop } from './shop.tsx';
 
@@ -49,11 +52,18 @@ function usePlan(c: Campaign): Plan {
   return { u, seen, off, flip: (key) => { word.value = null; struck.value = { of, keys: off.includes(key) ? off.filter((k) => k !== key) : [...off, key] }; }, go: () => { if (u && u.n === s.ask.peek()?.n) settle(u.steps); } };
 }
 /** 'Buy a Healing Potion', why, and what it costs. Pressing it leaves it out. */
+/** Whom the round leaves dead for want of Coins that the party could still raise: nobody should find that out on the road. */
+function Unsaved({ c, saved }: { c: Campaign; saved: string[] }) {
+  const x = db.value!.town.get('town.resurrection');
+  if (!c.ask || c.ask.options.find((o) => o.id === x.id)?.no) return null;
+  return <>{c.parties[0].dead.filter((d) => !d.m.raised && !saved.includes(`${x.id}|${d.m.hero.id}`)).map((d) => <Raise key={d.m.hero.id} c={c} name={d.m.hero.name} price={lifePrice(c, 0, d.m.hero)} />)}</>;
+}
 function Usually({ p, c }: { p: Plan; c: Campaign }) {
   const l = [...p.seen].sort((a, b) => Number(a.key === 'gear') - Number(b.key === 'gear')), t = c.parties[0].town!, on = l.filter((x) => !p.off.includes(x.key));
-  if (p.u && !l.length) return <p class="quiet">{p.u.why}</p>;
+  if (p.u && !l.length) return <><Unsaved c={c} saved={[]} /><p class="quiet">{p.u.why}</p></>;
   return (
     <div class={cx('usual', !p.u && 'thinking')} aria-busy={!p.u}>
+      {p.u && <Unsaved c={c} saved={on.map((x) => x.key)} />}
       {!l.length && <p class="quiet" role="status">Looking over the party.</p>}
       <ul>{l.map((x) => { const no = p.off.includes(x.key), who = x.key.split('|')[1]; return (
         <li key={x.key} class={cx(no && 'off')}>
@@ -70,18 +80,18 @@ function Usually({ p, c }: { p: Plan; c: Campaign }) {
 
 /** Who lies in the Chapel, and whether the party can pay for their return (15493). */
 function raising(c: Campaign): string {
-  const p = c.parties[0], x = db.value!.town.get('town.resurrection'), no = c.ask?.options.find((o) => o.id === x.id)?.no, l = p.dead.map((d) => ({ name: d.m.hero.name, n: x.cost!.coins! * d.m.hero.lvl, gone: !!d.m.raised })), able = no ? [] : l.filter((d) => !d.gone && d.n <= p.coins), rest = l.filter((d) => !able.includes(d));
-  return [able.length ? `To bring back, at ${x.tap} TAP${able.length > 1 ? ' each' : ''}: ${able.map((d) => `${d.name} ${d.n}c`).join(', ')}.` : '', rest.length ? `${rest.map((d) => d.name).join(', ')} cannot be brought back now.` : ''].filter(Boolean).join(' ');
+  const p = c.parties[0], x = db.value!.town.get('town.resurrection'), no = c.ask?.options.find((o) => o.id === x.id)?.no, l = p.dead.map((d) => ({ name: d.m.hero.name, n: lifePrice(c, 0, d.m.hero), gone: !!d.m.raised })), able = no ? [] : l.filter((d) => !d.gone && d.n <= p.coins), rest = l.filter((d) => !able.includes(d));
+  return [able.length ? `To bring back, at ${x.tap} TAP${able.length > 1 ? ' each' : ''}: ${able.map((d) => `${d.name} ${d.n}c`).join(', ')}.` : '', rest.length ? rest.length === 1 && !no && !rest[0].gone ? short(c, rest[0].name, rest[0].n) : `${names(rest.map((d) => d.name))} cannot be brought back now.${!no && rest.some((d) => !d.gone && short(c, d.name, d.n)) ? ' The Coins are short, and a sale may raise them.' : ''}` : ''].filter(Boolean).join(' ');
 }
 /** What can be done in a place now, in one line. */
 function news(c: Campaign, slug: string): string {
   const p = c.parties[0], t = p.town!, open = (id: string): boolean => !!c.ask?.options.some((o) => o.id === id && !o.no), l = (db.value!.campaignTables.locations.find((x) => x.slug === slug)?.actions ?? []).filter(open), x = p.x.commission as unknown as { made: number } | undefined;
   switch (slug) {
     case 'the-grand-hall': return x && x.made < c.n && !t.used.commission ? 'Your commission has arrived.' : 'Buy, sell, commission, and recruit.';
-    case 'the-chapel': { const hurt = p.heroes.filter((m) => m.hero.wounds), scar = p.heroes.filter((m) => m.hero.injuries.length); return p.dead.length ? raising(c) : hurt.length + scar.length ? [hurt.length ? `${hurt.map((m) => m.hero.name).join(', ')}: Wounds.` : '', scar.length ? `${scar.map((m) => m.hero.name).join(', ')}: injuries.` : ''].filter(Boolean).join(' ') : 'Nobody needs care.'; }
-    case 'the-training-grounds': { const y = p.heroes.filter((m) => m.hero.lvl < 10 && trainingCost(db.value!, m.hero.lvl, m.hero.lvl + 1) <= p.coins); return y.length && open('town.train') ? `Ready for a Level: ${y.map((m) => m.hero.name).join(', ')}.` : 'Nobody can train now.'; }
+    case 'the-chapel': { const hurt = p.heroes.filter((m) => m.hero.wounds), scar = p.heroes.filter((m) => m.hero.injuries.length); return p.dead.length ? raising(c) : hurt.length + scar.length ? [hurt.length ? `${names(hurt.map((m) => m.hero.name))}: Wounds.` : '', scar.length ? `${names(scar.map((m) => m.hero.name))}: injuries.` : ''].filter(Boolean).join(' ') : 'Nobody needs care.'; }
+    case 'the-training-grounds': { const y = p.heroes.filter((m) => m.hero.lvl < 10 && trainingCost(db.value!, m.hero.lvl, m.hero.lvl + 1) <= p.coins); return y.length && open('town.train') ? `Ready for a Level: ${names(y.map((m) => m.hero.name))}.` : 'Nobody can train now.'; }
     case 'the-guild-of-keys': return p.x.contract ? 'A side contract is agreed.' : 'A side contract, or a look at the maps.';
-    default: return l.length ? `${l.map((id) => nameOf(id)).join(', ')}.` : 'Nothing to do here now.';
+    default: return l.length ? `${names(l.map((id) => nameOf(id)))}.` : 'Nothing to do here now.';
   }
 }
 export const Undone = ({ l, after }: { l: Left[]; after?: () => void }) => <ul class="undone">{l.map((x) => <li key={x.text} class={cx(x.lost && 'lost')}>{x.at ? <button type="button" onClick={() => { after?.(); to(`go/${x.at}`); }}><span><Money t={x.text} /></span><b>{nameOf(x.at) || (x.at === 'stronghold' ? 'The Stronghold' : db.value!.campaignTables.locations.find((y) => y.slug === x.at)?.name)}</b></button> : <div><span><Money t={x.text} /></span></div>}</li>)}</ul>;

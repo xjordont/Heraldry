@@ -3,6 +3,7 @@
 //
 // Each entry is one SecondaryDef and one rule under its ledger id. The rule is in play for the whole battle and holds the triggers and the acts, so
 // that the Coins which it pays count for the entry (14841). Objects list those acts by path. Squares that a rule is about are kept in s.scen.sites.
+import { choose, settle } from '../monsters/target.ts';
 import { take, type G } from '../engine/core.ts';
 import type { ECtx } from '../engine/expr.ts';
 import { ctx, type Ctx } from '../engine/flow.ts';
@@ -224,6 +225,21 @@ const OPS: ScenarioFile['ops'] = {
     if (i >= 0) l.splice(i, 1);
     ((scen(s).$sec ??= {}) as Record<string, number>)[AURORA] = 1;
   },
+  /** 15169: what a dead Hero carried is lost, and the Coins of their unused shards with it. The objective was completed when they were claimed (14841). */
+  pcAuroraLost(g, f) {
+    const s = g.s, u = s.units[c_(f).self], n = (scen(s).shards ?? {}) as Record<string, number>, p = s.parties[u.side as Side];
+    g.drop();
+    const had = n[u.id] ?? 0;
+    n[u.id] = 0;
+    if (!p) return;
+    for (let k = 0; k < had; k++) {
+      const l = p.coins as Coin[], i = l.findIndex((x) => x.ent === AURORA);
+      if (i < 0) break;
+      g.emit('coins', { side: p.side, n: -l[i].n, why: 'Aurora Shard', ent: AURORA, kind: 'secondary' });
+      l.splice(i, 1);
+    }
+    ((scen(s).$sec ??= {}) as Record<string, number>)[AURORA] = 1;
+  },
   /** 11651: the tent stands on, with nothing left to find in it. */
   pcTentStays(g) { const s = g.s, cells = site(s, 'tent'); g.drop(); addObj(g, { at: cells[0], key: 'searched-tent', kind: 'tent', name: 'Insulated Tent', x: { pass: true, sec: TENT } }).cells = [...cells]; moved(s); touch(s); },
   /** 11574: the party that defeated the last Guardian. */
@@ -240,8 +256,9 @@ const OPS: ScenarioFile['ops'] = {
     const s = g.s;
     g.drop();
     for (const u of s.units.filter((x) => x.at === 'in' && x.group && s.groups[x.group - 1]?.x?.sec === STATUE)) {
-      const l = s.units.filter((h) => h.kind === 'hero' && h.at === 'in'), far = (h: Unit): number => distHalf(s.map.w, u.sq, u.sz, h.sq, h.sz), min = Math.min(...l.map(far)), near = l.filter((h) => far(h) === min);
-      if (near.length) attach(g, u, FX('hunt'), -1, { k: 'adventure' } as never, { t: near[g.rd(near.length, 'the nearest Hero', near.map((h) => h.name))].id });
+      // 7685 to 7690: a tie goes by the lowest current HP, then by the most recent attacker, and only then by a die.
+      const l = choose(s, u, s.units.filter((h) => h.kind === 'hero' && h.at === 'in' && h.hp > 0)).tied;
+      if (l.length) attach(g, u, FX('hunt'), -1, { k: 'adventure' } as never, { t: settle(g, l, 'the nearest Hero') });
     }
   },
   /** 11595: the cache holds one to three uses, and they are the finder's party's. */
@@ -274,7 +291,8 @@ const FNS: ScenarioFile['fns'] = {
   /** Every Guardian is dead or gone. */
   pcAllDown: (c: ECtx) => (c.s.units.filter((u) => u.group && c.s.groups[u.group - 1]?.x?.sec === STATUE).every((u) => u.at === 'dead' || u.at === 'gone' || u.hp <= 0) ? 1 : 0),
   pcOfGroup: (c: ECtx, a: Uid, id: string) => { const u = c.s.units[a]; return u?.group && c.s.groups[u.group - 1]?.x?.sec === id ? 1 : 0; },
-  pcAlphaIs: (c: ECtx, a: Uid) => (c.s.units[a]?.x?.alpha ? 1 : 0),
+  /** 11639: the first Monster that the den has placed. `pcAlpha` marks one that comes at once, and misses one that had to wait for room (11037): the order of the Group knows both. */
+  pcAlphaIs: (c: ECtx, a: Uid) => (c.s.groups.find((x) => x.x?.sent === 'pack')?.units[0] === a ? 1 : 0),
   /** 11676: a Monster of the Core Scenario itself, which no Random Monster Table lists. */
   pcUnique: (c: ECtx, a: Uid) => { const u = c.s.units[a]; return u?.kind === 'monster' && u.group && !u.tags.some((t) => t.startsWith('from:')) && !c.s.groups[u.group - 1]?.x?.rnd && !c.s.groups[u.group - 1]?.x?.sec ? 1 : 0; },
   /** On the ground, and not in the air above it. */
@@ -312,7 +330,7 @@ const CHEST_LOOT: Op[] = [{ op: 'treasure', n: 2 }, { op: 'grant', to: 'party', 
 /** 11595, 11624: the ice damage of the Weather. */
 const WARM: NonNullable<RuleSpec['mods']> = [{ q: 'immune', v: 'ice', if: 'atk.weather' }];
 /** 11625: what comes, beside the Hero. */
-const beside = (key: string, m: string): Op => ({ op: 'arrive', key, units: [{ m }], at: 'self', within: 1.5 });
+const beside = (key: string, m: string): Op => ({ op: 'arrive', key, units: [{ m }], at: 'self', within: 'adj' });
 /** 11639. */
 const PACK: Op[] = [
   { op: 'if', if: 'apl <= 2', then: [{ op: 'arrive', key: 'pack', units: [{ m: 'mon.tundra-wolf' }], at: 'obj:den', within: 3, cv: true }], else: [{ op: 'arrive', key: 'pack', units: [{ m: 'mon.blackfire-hound' }], at: 'obj:den', within: 3, cv: true }] },
@@ -363,12 +381,13 @@ const RUNE_GO = (chill: string): Op[] => [
   { op: 'grant', to: 'self', until: 'adventure', rule: FX(chill) },
 ];
 /** 11665. */
-const GLYPH_BURST = 'self + others(self, 3, los)';
+/** The burst is the glyph's own (716): it is measured from the marker, wherever a push has carried who set it off, and however large they are. */
 const GLYPH_GO: Op[] = [
+  { op: 'area', at: 'obj:glyph', shape: { aura: 3 } },
   custom('pcGlyphGone'),
-  { op: 'check', who: GLYPH_BURST, ab: 'DEX', as: 'ok', about: 'hazard', against: 'immobilized' },
-  { op: 'set', key: 'burst', v: '2d6' }, { op: 'damage', to: GLYPH_BURST, if: '!in($ok, tgt)', roll: "n('burst')", type: 'ice' },
-  { op: 'cond', to: GLYPH_BURST, if: '!in($ok, tgt)', c: 'immobilized' },
+  { op: 'check', who: 'area', ab: 'DEX', as: 'ok', about: 'hazard', against: 'immobilized' },
+  { op: 'set', key: 'burst', v: '2d6' }, { op: 'damage', to: 'area', if: '!in($ok, tgt)', roll: "n('burst')", type: 'ice' },
+  { op: 'cond', to: 'area', if: '!in($ok, tgt)', c: 'immobilized' },
 ];
 /** 11610. */
 const BONES: Op[] = [mark('lairOpen'), { op: 'arrive', key: 'lair', units: [{ m: 'mon.frozen-skeleton', n: '1d2' }], at: 'obj:crack', within: 2 }];
@@ -472,8 +491,7 @@ const specs: Record<string, RuleSpec> = {
     name: 'Frozen Watchtower',
     on: (['moveStep', 'forcedEnd', 'teleported', 'placed'] as const).map((at) => ({ at, who: 'any' as const, if: "self.hero && !scen('watchCame') && fn('pcCame', self, 'watch')", do: [
       mark('watchCame'),
-      { op: 'arrive' as const, key: 'watch', units: [{ m: 'mon.ice-wraith' }], at: 'self', within: 1.5, awake: false, hostile: 'none' as const },
-      { op: 'grant' as const, to: '$arrived', until: 'adventure' as const, rule: WATCH },
+      { op: 'arrive' as const, key: 'watch', units: [{ m: 'mon.ice-wraith' }], at: 'self', within: 'adj' as const, awake: false, hostile: 'none' as const, rule: WATCH },
     ] })),
   },
   [FX('horn')]: {
@@ -570,7 +588,8 @@ const specs: Record<string, RuleSpec> = {
   },
   [AURORA]: {
     name: 'Aurora Shard Cascade',
-    on: [{ at: 'roundStart', if: 'round == 4', once: 'adventure', do: [custom('pcAurora')] }],
+    on: [{ at: 'roundStart', if: 'round == 4', once: 'adventure', do: [custom('pcAurora')] },
+      { at: 'died', who: 'any', if: "fn('pcShards', self) > 0", do: [custom('pcAuroraLost')] }],
     acts: [act('claim', 'Claim the Aurora Shard', 1, 'self.hero && self.contests', [custom('pcAuroraTake'), coins(2), { op: 'grant', to: 'self', until: 'adventure', rule: FX('aurora') }])],
   },
   [FX('aurora')]: {

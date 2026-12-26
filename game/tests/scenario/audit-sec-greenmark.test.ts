@@ -110,11 +110,12 @@ describe('1-5', () => {
 });
 
 describe('6-9', () => {
-  it(`sec.greenmark.entangling-bramble-patch (11232): only Heroes test; a Monster, and a Hero who is pushed, do not`, () => {
+  it(`sec.greenmark.entangling-bramble-patch (11232, R-327): only Heroes test, for each square that they are moved through as well; a Monster does not`, () => {
     const t = go(BRAMBLE), z = t.s.zones.find((x) => x.name === 'Dense Brambles')!, w = t.s.map.w, x0 = Math.min(...z.cells.map((q) => q % w)), y0 = Math.min(...z.cells.map((q) => (q / w) | 0));
-    t.put('A1', y0 * w + x0 - 1).dice();
-    t.ops('A1', [{ op: 'slide', to: 'self', d: 2, dir: 3 } as never]);
-    expect([t.u('A1').sq % w, conds(t, 'A1')]).toEqual([x0 + 1, []]);
+    t.put('A1', y0 * w + x0 - 1).dice([20, 20], [20, 1]);
+    // 1385: Difficult Terrain counts double, so that 4" are 2 squares.
+    t.ops('A1', [{ op: 'slide', to: 'self', d: 4, dir: 3 } as never]);
+    expect([t.u('A1').sq % w, conds(t, 'A1'), t.left]).toEqual([x0 + 1, ['immobilized'], 0]);
     boar(t, y0 * w + x0).run((g) => g.fire('moveStep', { u: t.id('boar'), e: { kind: 'walk' } }));
     expect(conds(t, 'boar')).toEqual([]);
   });

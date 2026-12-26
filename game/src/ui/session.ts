@@ -99,7 +99,7 @@ export interface Briefing {
   /** What to do, in a few words for one line, where the place itself does not say it: 'Defeat the Great Forest Boar'. */
   aim?: string;
   rounds: number;
-  goals: { name: string; text?: string; /** 0 to 1, or a count. */ now?: number; of?: number; done?: boolean; side?: 0 | 1; secondary?: boolean }[];
+  goals: { name: string; text?: string; /** 0 to 1, or a count. */ now?: number; of?: number; done?: boolean; side?: 0 | 1; secondary?: boolean; /** Its card. */ ent?: string }[];
   clock?: { name: string; now: number; of: number; text?: string; ent?: string };
   weather?: { name: string; text?: string; ent?: string };
   coins?: [ours: number, theirs?: number];
@@ -143,6 +143,8 @@ export interface BoardPort {
   /** Pixels at each edge that sheets and bars cover. Keep the acting combatant and the target out of them. */
   readonly inset: ReadonlySignal<{ top: number; right: number; bottom: number; left: number }>;
   readonly still: ReadonlySignal<boolean>;
+  /** True while something else is written over the map, so that the board writes no banner there. */
+  readonly quiet?: ReadonlySignal<boolean>;
   /** True when the tap was used. */
   onSquare(sq: Sq): boolean;
   onUnit(u: Uid): void;

@@ -1,6 +1,6 @@
 // What the pages of a campaign share: the campaign on the table, the ways between its pages, Heroes, lines of the ledger, and dice.
 import { signal } from '@preact/signals';
-import type { ComponentChildren } from 'preact';
+import type { ComponentChildren, CSSProperties } from 'preact';
 import type { Campaign, Entry, Fallen, Member } from '../../campaign/index.ts';
 import { blank } from '../../campaign/outcomes.ts';
 import { emptyState, parties } from '../../engine/setup.ts';
@@ -10,7 +10,7 @@ import { T } from '../../scenarios/index.ts';
 import { artFor, artMeta } from '../assets.ts';
 import { db, entry, flavourOf, nameOf, textOf } from '../book.ts';
 import { show } from '../card.tsx';
-import { Btn, Coins, cx, Die, Face, Lozenge } from '../kit.tsx';
+import { Btn, Coins, cx, Die, Face, longest, Lozenge } from '../kit.tsx';
 import { squareName } from '../log.ts';
 import { Rich } from '../rich.tsx';
 import { go } from '../route.ts';
@@ -74,7 +74,7 @@ export function HeroLine({ m, note, onClick, on, no, children, leader }: { m: Me
 }
 /** Heroes as a row of faces. */
 export function Troop({ l, onPick, side = 0 }: { l: readonly Member[]; onPick?: (m: Member) => void; side?: 0 | 1 }) {
-  return <div class="troop camp-troop">{l.map((m) => <button key={m.hero.id} type="button" onClick={() => (onPick ?? ((x) => to(`hero/${x.hero.id}`)))(m)} aria-label={`${m.hero.name}, ${kin(m.hero)}, Level ${m.hero.lvl}${m.hero.wounds ? `, ${many(m.hero.wounds, 'Wound')}` : ''}. Hero record`}><Face of={faceFor(m.hero)} name={m.hero.name} side={side} /><b>{m.hero.name}</b><small>Level {m.hero.lvl}</small>{m.hero.wounds > 0 && <Wounds n={m.hero.wounds} />}</button>)}</div>;
+  return <div class="troop camp-troop" style={{ '--l': longest(l.map((m) => m.hero.name)) } as CSSProperties}>{l.map((m) => <button key={m.hero.id} type="button" onClick={() => (onPick ?? ((x) => to(`hero/${x.hero.id}`)))(m)} aria-label={`${m.hero.name}, ${kin(m.hero)}, Level ${m.hero.lvl}${m.hero.wounds ? `, ${many(m.hero.wounds, 'Wound')}` : ''}. Hero record`}><Face of={faceFor(m.hero)} name={m.hero.name} side={side} /><b>{m.hero.name}</b><small>Level {m.hero.lvl}</small>{m.hero.wounds > 0 && <Wounds n={m.hero.wounds} />}</button>)}</div>;
 }
 /** 'Round 4, at K12, in Hunt the Wild Beast.' */
 export function whereFell(x: Fallen): string {

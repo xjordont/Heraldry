@@ -20,9 +20,14 @@ export function backlash(trad: string, n: number): { table: string; name: string
   return e ? { table: TABLES[trad] ?? 'Backlash', name: e.name, text: e.effect, ent: e.id } : null;
 }
 /** What a rule does, in the book's own words: the Effect of a Power, or the sentence of a talent or trait. Nothing when that would be a page. */
-export function tells(ent: string, name: string): string | null {
+export function tells(ent: string, name: string, want?: RegExp): string | null {
   const own = entry(ent)?.e, x = own && (own.id === ent || own.name === name) ? own : all('talent').find((e) => e.name === name) ?? all('power').find((e) => e.name === name);
   if (!x || x.name !== name) return null;
+  if (want) {
+    // Of a thing that does several, only the part that is asked about: first where it stands under its own name.
+    const say = (y: string): string[] => y.replace(/^[-\s]*(?:\*\*[^*]+:\*\*|\*\*[^*]+\*\*:)\s*/, '').split(/(?<=[.!?])\s+/).filter((z) => want.test(z)), lines = textOf(x).split('\n').filter((y) => want.test(y)), own = lines.find((y) => y.includes(`**${name}`)) ?? lines[0], l = own ? say(own) : [];
+    return l.length && l.join(' ').length <= 230 ? l.join(' ') : null;
+  }
   const t = textOf(x), m = /\*\*Effect:\*\*\s*(.+)/.exec(t)?.[1] ?? (typeof x.effect === 'string' ? x.effect : /^[-\s]*\*\*[^*]+:\*\*\s*(.+)$/.exec(t.trim())?.[1]);
   if (!m) return null;
   // What a Power that has struck does besides its damage: the damage itself has just been told.
@@ -45,8 +50,12 @@ export class Table {
   readonly voice = signal<Voice | null>(null);
   readonly inset = signal({ top: 0, right: 0, bottom: 0, left: 0 });
   readonly replaying = signal(false);
+  /** The name of the battle stands over the map: the board keeps its own banners back. */
+  readonly quiet = signal(false);
   /** None of the player's Heroes stands on the battlefield, or can still come onto it, and yet the battle goes on. */
   readonly out = computed(() => { const s = this.stage.shown.value; return s.phase !== 'setup' && !s.over && s.round > 0 && s.units.some((u) => u.side === 0 && u.kind === 'hero') && !s.units.some((u) => u.side === 0 && u.kind === 'hero' && u.hp > 0 && ['in', 'reserve', 'swallowed', 'banished'].includes(u.at)); });
+  /** No rival Hero stands on the battlefield, or can still come onto it, although there were some. */
+  readonly lone = computed(() => { const s = this.stage.shown.value, r = s.units.filter((u) => u.side === 1 && u.kind === 'hero'); return s.phase !== 'setup' && s.round > 0 && r.length > 0 && !r.some((u) => u.hp > 0 && ['in', 'reserve', 'swallowed', 'banished'].includes(u.at)); });
   /** The player wants to see only how it ends. */
   #rush = false;
   /** Squares under the keyboard's cursor and the mouse. */
@@ -86,7 +95,7 @@ export class Table {
       return p ? { ...m, path: { path: p.path, from: s.view.peek().units[w.u].sq, cost: p.cost, provokes: p.provokes, wakes: p.wakes, bad: s.q.risky?.(w.u, p) } } : m;
     });
     this.port = {
-      view: this.stage.shown, playing: this.stage.playing, marks, inset: this.inset, still,
+      view: this.stage.shown, playing: this.stage.playing, marks, inset: this.inset, still, quiet: this.quiet,
       onSquare: (q) => !this.stage.playing.peek() && this.play.square(q), onUnit: (u) => { if (this.stage.playing.peek()) this.play.shown.value = u; else this.play.unit(u); }, onObject: (o) => { if (!this.stage.playing.peek()) this.play.object(o); },
       onCursor: (q) => { this.cursor.value = q; }, onHover: (q) => { this.hover.value = q; },
     };
@@ -154,6 +163,8 @@ export class Table {
       const v = this.s.view.peek(), n = (o: { u?: Uid }): number => { if (o.u === undefined) return -99; const u = v.units[o.u]; return ability(v, u, 'INT') + ability(v, u, 'SPI') + ability(v, u, 'DEX') / 100; }, top = a.options.filter((o) => !o.no).sort((x, y) => n(y) - n(x))[0];
       if (top && this.s.submit({ n: a.n, pick: [top.id] }) === null) return;
     }
+    // Against nobody it does not matter which party acts first.
+    if (a?.point === 'initiative.order' && this.lone.peek() && this.s.submit(this.s.q.fallback(a)) === null) return;
     // With nobody left on the battlefield, neither who acts first nor anything else about Initiative can matter to the player.
     if (a && this.out.peek() && (a.point === 'initiative.order' || /Initiative/.test(a.title)) && this.s.submit(this.s.q.fallback(a)) === null) return;
     // One more damage once a round, for nothing (2652): whoever asks about every Reaction is asked about this as well, and nobody else.

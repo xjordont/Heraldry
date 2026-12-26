@@ -179,3 +179,10 @@ export function leavingEnds(s: State, u: Uid): string | null {
   if (!rest.length) return def.judge.done(j) ? null : 'The adventure ends as a Withdrawal.';
   return def.judge.done(j) && j.out(0).length + 1 >= j.need ? 'The adventure ends with your victory. Whatever the others still carry is lost.' : null;
 }
+/** What decided between two parties, by this scenario's own count: what it compares, and then its Tiebreaker. For the report. */
+export function reckoned(s: State): { total: number[]; tie: number[] } | null {
+  const def = DEF.of(s);
+  if (!def) return null;
+  const j = new J(s, def);
+  return { total: SIDES.map((x) => def.judge.total?.(j, x) ?? j.worth(x)), tie: SIDES.map((x) => def.judge.tie(j, x)) };
+}

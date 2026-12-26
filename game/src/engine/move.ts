@@ -337,8 +337,8 @@ export function stir(g: G, m: Unit, why: string, by: Uid): void {
   const n = deaf(g.s, m.id, why, by);
   if (n < 7 && (!n || g.roll(6, `${gr.name}: ${n}${n < 6 ? ' or higher' : ''} wakes them`, { u: m.id }) >= n)) wakeGroup(g, gr.n, why, by);
 }
-/** Would `u`, where it stands, wake this Resting group (9.4)? */
-export function wakesBy(s: State, u: Unit, n: number): string | null {
+/** Would `u`, where it stands, wake this Resting group (9.4)? `still`: nobody has moved, so that sight alone counts (R-02). */
+export function wakesBy(s: State, u: Unit, n: number, still = false): string | null {
   const gr = s.groups[n - 1];
   if (!gr || gr.awake || !on(u) || u.hp <= 0) return null;
   const hid = hasCond(u, 'hidden');
@@ -347,16 +347,17 @@ export function wakesBy(s: State, u: Unit, n: number): string | null {
     if (!on(m) || !isEnemy(s, m, u) || flag(s, 'custom', m.id, { e: { k: 'stillForm' } })) continue;
     const d = dist(s, m, u);
     if (d > 24 || flag(s, 'noWake', u.id, { tgt: m.id, by: m.id, e: { d: d / 2 } })) continue;
-    if (d <= 12 && (!hid || d <= hideDistance(s, u, m) * 2 || flag(s, 'custom', m.id, { e: { k: 'keenWake' } }))) { if (deaf(s, m.id, 'near', u.id) < 7) return 'near'; continue; }
+    if (!still && d <= 12 && (!hid || d <= hideDistance(s, u, m) * 2 || flag(s, 'custom', m.id, { e: { k: 'keenWake' } }))) { if (deaf(s, m.id, 'near', u.id) < 7) return 'near'; continue; }
     if (!hid && deaf(s, m.id, 'seen', u.id) < 7 && !unseen(s, m, u) && view(s, m, u, 24).ok) return 'seen';
   }
   return null;
 }
+/** Whom `u` wakes by a movement, or without `u` whom anybody wakes by standing in sight: the 6" trigger needs a movement (7623, R-02, R-247). */
 export function wakeCheck(g: G, u?: Unit): void {
   const s = g.s;
   if (s.groups.every((x) => x.awake)) return;
   for (const x of u ? [u] : s.units) if (x.at === 'in' && x.hp > 0) for (const gr of s.groups) if (!gr.awake) {
-    const why = wakesBy(s, x, gr.n), need = asks(s, 'noWake') ? Math.max(...gr.units.map((i) => (on(s.units[i]) ? deaf(s, i, why ?? 'near', x.id) % 7 : 0))) : 0;
+    const why = wakesBy(s, x, gr.n, !u), need = asks(s, 'noWake') ? Math.max(...gr.units.map((i) => (on(s.units[i]) ? deaf(s, i, why ?? 'near', x.id) % 7 : 0))) : 0;
     if (need ? again(g, gr, x.id, why, !!u) && g.roll(6, `${gr.name}: ${need}${need < 6 ? ' or higher' : ''} wakes them`, { u: gr.units[0] }) >= need : why) wakeGroup(g, gr.n, why!, x.id);
   }
 }

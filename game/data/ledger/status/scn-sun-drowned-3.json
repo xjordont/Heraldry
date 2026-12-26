@@ -452,7 +452,7 @@
  },
  {
   "id": "scn.sun-drowned-6.cinder-lords-release",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "scn.sun-drowned-6.cinder-lords-release (14228): a majority shattered places them Awake at the centre of the Dais, unable to attack until the next round ends",
    "scn.sun-drowned-6.cinder-lords-release (14228): unattacked, their next activation grants the Boon, and competitive play ends",
@@ -488,7 +488,9 @@
    "tests/scenario/audit-scn-sun-drowned-3.test.ts#scn.sun-drowned-6.cinder-lords-release (14228), f4: exactly half"
   ],
   "implementedBy": "scn-sun-drowned-3 author",
-  "note": "Corrected by the lead (aftermath.ts: one use takes one token); the audit tests pass. Somebody else signs."
+  "note": "Corrected by the lead (aftermath.ts: one use takes one token); the audit tests pass.",
+  "auditedBy": "consistency-sa",
+  "auditedHash": "53a031141981aad0"
  },
  {
   "id": "scn.sun-drowned-6.dais-energy",

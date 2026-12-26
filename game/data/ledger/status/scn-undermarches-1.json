@@ -108,11 +108,12 @@
    "tests/scenario/audit-scn-undermarches-1.test.ts#scn.undermarches-2 (13016)",
    "tests/scenario/audit-scn-undermarches-1.test.ts#scn.undermarches-2 (13058), closer: \"place\"",
    "tests/scenario/audit-scn-undermarches-1.test.ts#scn.undermarches-2 (13058), sweep 3: a Push that ends beside th",
-   "tests/scenario/audit-scn-undermarches-1.test.ts#scn.undermarches-2 (13058), sweep 3: put down two squares from "
+   "tests/scenario/audit-scn-undermarches-1.test.ts#scn.undermarches-2 (13058), sweep 3: put down two squares from ",
+   "tests/scenario/audit-consistency-3.test.ts#audit3 scn.undermarches-2 (13038)"
   ],
   "implementedBy": "scn-undermarches-1 author",
-  "note": "Corrected by the closer: only a Hero who places the Map beside the Stone, by the Interact there or by putting it down, delivers it (13058). A Map that an enemy effect made a standing bearer drop there counted as delivered. Before: Corrected by the auditor: a Hero of Size 2 beside the Cartographer's Stone delivers the Map from any of their squares (13058).",
-  "auditedBy": "sweep-3 auditor f1",
+  "note": "Corrected by the closer: only a Hero who places the Map beside the Stone, by the Interact there or by putting it down, delivers it (13058). A Map that an enemy effect made a standing bearer drop there counted as delivered. Before: Corrected by the auditor: a Hero of Size 2 beside the Cartographer's Stone delivers the Map from any of their squares (13058). Corrected (consistency-b1): forced movement counts for each square that it passes (R-327). A Hero who is carried through LOS of a wall marker brings the Stalker.",
+  "auditedBy": "consistency-c1",
   "auditedHash": "acbb6e97f6af2298"
  },
  {
@@ -183,14 +184,15 @@
  },
  {
   "id": "scn.undermarches-2.picking-up-the-survey-map",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "scn.undermarches-2.picking-up-the-survey-map (13048)"
+   "scn.undermarches-2.picking-up-the-survey-map (13048)",
+   "tests/scenario/audit-consistency-sa.test.ts#scn.undermarches-2.picking-up-the-survey-map ("
   ],
   "implementedBy": "scn-undermarches-1 author",
-  "auditedBy": "scn-undermarches-1 auditor",
+  "auditedBy": "consistency-sa",
   "auditedHash": "bc016c605382d968",
-  "note": "Corrected after an audit: the Interact was also offered to everybody from anywhere on the map, because the rule that holds it is global (src/engine/legal.ts abilitiesOf). It is now done only beside its object: tests/scenario/object-acts.test.ts. For another auditor."
+  "note": "Corrected after an audit: the Interact was also offered to everybody from anywhere on the map, because the rule that holds it is global (src/engine/legal.ts abilitiesOf). It is now done only beside its object: tests/scenario/object-acts.test.ts."
  },
  {
   "id": "scn.undermarches-2.jumping-the-gaps",

@@ -2,13 +2,15 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { Db } from '../../src/data/load.ts';
 import { cloneState } from '../../src/engine/clone.ts';
+import { grid } from '../../src/engine/geom.ts';
 import { T_BLOCKING } from '../../src/engine/types.ts';
+import { flood, look } from '../../src/rival/look.ts';
 import { checkBoard } from '../../tools/outcomes-maps.ts';
 import { battle, cells, CORE, GRADES, lacks, lay, missing, next, table, type Cell, type Plan, type Row } from '../../tools/outcomes.ts';
 import { ready } from '../kit.ts';
 
 let db: Db;
-beforeAll(async () => { db = await ready(...['greenmark', 'ashlands', 'undermarches', 'pale-city', 'sun-drowned', 'mire'].map((c) => `sec-${c}`), 'scn-greenmark-1', 'weather-1', 'weather-2'); });
+beforeAll(async () => { db = await ready(...['greenmark', 'ashlands', 'undermarches', 'pale-city', 'sun-drowned', 'mire'].map((c) => `sec-${c}`), 'scn-greenmark-1', 'scn-undermarches-1', 'weather-1', 'weather-2'); });
 const PVE = 'scn.greenmark-1/pve/2', PVP = 'scn.greenmark-1/pvpve/2';
 const row = (cell: string, k: number, how: Plan['how'], winner: number, x: Partial<Row> = {}): Row => { const [scenario, mode, size] = cell.split('/'); return { id: `${cell}#${k}`, cell, k, seed: 1, scenario, mode: mode as Plan['mode'], size: Number(size), how, hands: [{ bot: 'scripted', lvl: 1 }], sec: [], wea: '', ok: true, winner, grade: winner === 0 ? 'costly' : 'catastrophe', end: 'x', rounds: 8, steps: 1, acts: 1, ms: 1, ...x }; };
 const cell = (id: string): Cell => { const c = cells().find((x) => x.id === id); if (!c) throw new Error(id); return c; };
@@ -56,6 +58,11 @@ describe('a battle and its board', () => {
     expect(Object.keys(a.secs!)).toEqual(p.sec);
     expect([b.print, b.steps, b.end]).toEqual([a.print, a.steps, a.end]);
   }, 60000);
+  it('a long way out never makes a thing worth less in the arms than on the ground: the Survey Map, across the whole Chasm', () => {
+    const s = lay(db, { ...next(cell(PVE), [], db)!, scenario: 'scn.undermarches-2', sec: ['none'], wea: 'none' }).state, l = look(s, 0), u = s.units.find((x) => x.kind === 'hero' && x.side === 0)!;
+    expect(l.exits(u)!.cells.length).toBeGreaterThan(0);
+    expect(l.pull * Math.max(...flood(grid(s), l.exits(u)!.cells))).toBeLessThanOrEqual(0.5 + 1e-9);
+  });
   it('table: a scenario that only strong parties win is said to be so', () => {
     const l = table([row(PVE, 0, 'plain', -1), row(PVE, 1, 'plain', -1), row(PVE, 2, 'strong', 0)]).find((x) => x.scenario === 'scn.greenmark-1' && x.mode === 'pve')!;
     expect(l).toMatchObject({ plain: 2, win: 0, loss: 2 });

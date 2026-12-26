@@ -4,10 +4,10 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import type { Ev, MapData, State } from '../../src/engine/types.ts';
 import { TAG } from '../../src/engine/types.ts';
-import { Camera, density, MAX_AREA, ZOOM_CHOOSE, ZOOM_MAX } from '../../src/board/camera.ts';
+import { Camera, density, MAX_AREA, RULE, ZOOM_CHOOSE, ZOOM_MAX } from '../../src/board/camera.ts';
 import { ground, kindFor, loops, regions } from '../../src/board/cells.ts';
 import { battle, events, feats, unit } from '../../src/board/demo/scenes.ts';
-import { darkness, shapeOf } from '../../src/board/objects.ts';
+import { heaps, darkness, shapeOf } from '../../src/board/objects.ts';
 import { checkSize, MAX_SIDE } from '../../src/board/pen.ts';
 import { defaultLabel, graves, labelsOf, lookKey, lookOf, shortsOf, WORST, worstOf } from '../../src/board/pieces.ts';
 import { choreograph, sumOf } from '../../src/board/play.ts';
@@ -71,6 +71,9 @@ describe('camera', () => {
     const c = cam(); c.set({ x: 18, y: 18, px: 1e4 }); expect(c.px).toBe(ZOOM_MAX); c.set({ x: -500, y: 900, px: 40 }); const [x0] = c.toScreen(0, 0), [, y1] = c.toScreen(0, 36); expect(x0).toBeLessThan(390 * 0.75); expect(y1).toBeGreaterThan(844 * 0.25); c.set({ x: 18, y: 18, px: 0.1 }); expect(c.px).toBeGreaterThan(5);
   });
   test('squares come to rest on whole device pixels, and the whole board fits', () => { const c = cam(); for (const p of [9.13, 17.77, 33.4]) expect(Number.isInteger(c.snap(p) * c.d)).toBe(true); expect(c.snap(c.fitPx) * 37.4).toBeLessThanOrEqual(390); });
+  test('a view that the game chooses begins with a whole column, at the edge or right of the numbers of the rows', () => {
+    const c = cam(); for (const x of [12.3, 17.71, 25.05]) { c.set(c.ruled(c.hold([x - 0.5, 10, x + 0.5, 11], 30, 30), [x - 0.5, 10, x + 0.5, 11])); const off = [0, RULE].map((r) => { const [left] = c.toBoard(r, 100); return Math.abs(left - Math.round(left)); }); expect(Math.min(...off)).toBeLessThan(0.02); expect(c.sees([x - 0.5, 10, x + 0.5, 11], 0)).toBe(true); }
+  });
   test('it moves no more than it must to show something', () => { const c = cam(); c.set({ x: 18, y: 18, px: ZOOM_CHOOSE }); expect(c.sees([17, 17, 19, 19])).toBe(true); const same = c.nudge([17, 17, 18, 18]); expect([same.x, same.y]).toEqual([c.x, c.y]); c.set(c.nudge([30, 5, 31, 6])); expect(c.sees([30, 5, 31, 6])).toBe(true); expect(c.px).toBe(ZOOM_CHOOSE); });
 });
 
@@ -148,6 +151,12 @@ describe('what a piece says about itself', () => {
     expect(of('bleeding', 'stunned')).toEqual(['Stunned', 'Bleeding', 1]); expect(of('slowed', 'blinded', 'cursed')).toEqual(['Blinded', 'Slowed', 2]); expect(of('stunned', 'prone')).toEqual(['Stunned', '', 0]);
   });
   test('what is carried has the shape that it has on the ground', () => { const of = (carry: number[]): string => lookOf({ ...u, carry } as never, s, {}).carry; expect([of([]), of([3]), of([4])]).toEqual(['', 'bag', 'chest']); });
+  test('the Strongbox shows before a Satchel, in the hand and on the ground, and a gravestone hides neither', () => {
+    expect([lookOf({ ...u, carry: [3, 4] } as never, s, {}).carry, lookOf({ ...u, carry: [4, 3] } as never, s, {}).carry]).toEqual(['chest', 'chest']);
+    const lie = (name: string, sq: number, held = -1): never => ({ kind: 'objective', key: name, name, sq, held }) as never, l = heaps([lie('Strongbox', 12), lie('Satchel', 12), lie('Satchel', 15), lie('Satchel', 3, 2)], 10, [[5.5, 1.5]]);
+    expect(l.map((x) => [x.shape, x.x, x.y, x.nth, x.of])).toEqual([['bag', 2, 1, 0, 2], ['chest', 2, 1, 1, 2], ['bag', 5, 1, 0, 1]]);
+    expect(l[1].dx).toBeGreaterThan(l[0].dx); expect(l[2].dx).toBeGreaterThan(0); expect(l[2].dy).toBeGreaterThan(0);
+  });
   test('a Treasure Chest does not look like the Strongbox, and a name of five letters stands whole', () => {
     const of = (name: string): string => shapeOf({ kind: name === 'Strongbox' ? 'objective' : 'chest', key: 'c1', name }); expect([of('Strongbox'), of('Treasure Chest')]).toEqual(['chest', 'coffer']);
     expect([...shortsOf(['Edric', 'Varek', 'Mossgrave'].map((name, id) => ({ id, side: 0, name })) as never).values()]).toEqual(['Edric', 'Varek', 'Moss']);

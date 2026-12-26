@@ -38,9 +38,9 @@ const climate = (scenario: string): string => scenario.slice(4, -2);
 const MODES: Mode[] = ['pve', 'pvpve'], SIZES = [1, 2, 3, 4];
 /** Ever richer, and too bold to turn back; the Level goes round, because the Monsters grow with it. The last ones also think longer. And poorer and poorer. */
 const rich = (bot: string, lvl: number, coins: number): Hand => ({ bot, lvl, coins, bold: true });
-const STRONG: Hand[] = [rich('scripted', 5, 6000), rich('captain', 4, 40000), rich('scripted', 4, 20000), rich('scripted', 8, 6000), rich('captain', 8, 40000), rich('scripted', 2, 20000), rich('captain', 2, 40000), rich('scripted', 10, 40000), rich('captain', 6, 40000), rich('scripted', 3, 40000)];
+const STRONG: Hand[] = [rich('scripted', 5, 6000), rich('captain', 4, 40000), rich('scripted', 4, 20000), rich('scripted', 8, 6000), rich('captain', 8, 40000), rich('scripted', 2, 20000), rich('captain', 5, 40000), rich('scripted', 10, 40000), rich('scripted', 5, 40000), rich('scripted', 4, 40000)];
 /** How often a strong party tries. */
-const TRIES = 20;
+const TRIES = 120;
 const POOR: Hand[] = [{ bot: 'beginner', lvl: 1 }, { bot: 'random', lvl: 1 }];
 const LEVELS = [3, 5, 2, 7, 4, 1, 6, 8];
 const hash = (t: string): number => { let a = 0x811c9dc5; for (let i = 0; i < t.length; i++) a = Math.imul(a ^ t.charCodeAt(i), 0x01000193); return ((a >>> 0) % 0x3fffffff) + 1; };
@@ -65,8 +65,10 @@ export function lacks(c: Cell, all: readonly Row[], plain = 2): string[] {
   if (c.about === 'wea') return all.some((r) => r.ok && r.wea === c.id) ? [] : ['in play'];
   const l = good(all.filter((r) => r.cell === c.id)), out: string[] = [];
   if (l.filter((r) => r.how === 'plain').length < plain) out.push('plain');
-  if (!l.some((r) => won(r, 0))) out.push('win');
-  if (!l.some((r) => (c.mode === 'pve' ? !won(r, 0) : won(r, 1)))) out.push('loss');
+  // A battle for the grades, or for an objective, is a battle of this scenario, mode, and size as well.
+  const any = good(all.filter((r) => r.scenario === c.scenario && r.mode === c.mode && r.size === c.size));
+  if (!any.some((r) => won(r, 0))) out.push('win');
+  if (!any.some((r) => (c.mode === 'pve' ? !won(r, 0) : won(r, 1)))) out.push('loss');
   return out;
 }
 /** The next battle of a cell, or null when nothing is missing or enough has been tried. The same rows give the same battle. */
@@ -87,10 +89,10 @@ export function next(c: Cell, all: readonly Row[], db: Db, plain = 2): Plan | nu
   if (c.about === 'grade') {
     if (no.includes('withdrawal') && tries('off') < 3) return fill('off', { bot: 'deserter', lvl: 3 });
     if (no.includes('catastrophe') && poor < 4) return fill('poor', POOR[poor % 2]);
-    return (no.includes('major') || no.includes('costly')) && strong < 24 ? { ...fill('strong', STRONG[strong % STRONG.length]), size: 2 + (strong % 3) } : null;
+    return (no.includes('major') || no.includes('costly')) && strong < TRIES ? { ...fill('strong', STRONG[strong % STRONG.length]), size: 2 + (strong % 3) } : null;
   }
   if (no.includes('plain')) return fill('plain', plainHand);
-  if (c.mode === 'pvpve') return no.includes('win') ? (strong < 12 ? fill('strong', STRONG[strong % STRONG.length], POOR[0]) : null) : strong < 12 ? fill('strong', POOR[0], STRONG[strong % STRONG.length]) : null;
+  if (c.mode === 'pvpve') return no.includes('win') ? (strong < 24 ? fill('strong', STRONG[strong % STRONG.length], POOR[0]) : null) : strong < 24 ? fill('strong', POOR[0], STRONG[strong % STRONG.length]) : null;
   if (no.includes('win')) return strong < TRIES ? fill('strong', STRONG[strong % STRONG.length]) : null;
   return poor < 4 ? fill('poor', POOR[poor % 2]) : null;
 }
@@ -131,7 +133,7 @@ export const curious = (id: string): Bot => { const plain = player('scripted', 1
   return plain(s, q, pick);
 }; };
 /** The same player with more at stake: what a party without a rival fears (`QUEST`) is set for its own decisions alone. */
-const BOLD: Record<string, number> = { flee: 0, coin: 1.6, wound: 1 };
+const BOLD: Record<string, number> = { flee: 0, coin: 1.6, wound: 1, late: -3 };
 const bold = (b: Bot): Bot => (s, q, pick) => { const was = { ...QUEST }; Object.assign(QUEST, BOLD); try { return b(s, q, pick); } finally { Object.assign(QUEST, was); } };
 const bot = (h: Hand, seed: number, sec = ''): Bot => { const b = h.bot === 'deserter' ? deserter : h.bot === 'curious' ? curious(sec) : player(h.bot, seed); return h.bold ? bold(b) : b; };
 
@@ -234,7 +236,7 @@ if (import.meta.main) {
   for (const l of table(all)) if (l.plain && hit(l.scenario, only)) console.log(`${l.scenario.slice(4).padEnd(22)}${l.mode.padEnd(6)}${String(l.plain).padStart(6)}${pct(l.win, l.plain).padStart(6)}${pct(l.draw, l.plain).padStart(6)}${pct(l.loss, l.plain).padStart(6)}${`${l.rounds}/${l.of}`.padStart(8)}  ${l.ends.slice(0, 3).map(([w, n]) => `${n}x ${w.slice(0, 64)}`).join(' ')}${l.note ? `  << ${l.note}` : ''}`);
   if (!only.length) {
     const of = (id: string): { tried: boolean; done: boolean }[] => all.flatMap((r) => (r.ok && r.secs?.[id] ? [r.secs[id]] : [])), secs = cells().filter((c) => c.about === 'sec').map((c) => c.id), never = secs.filter((id) => !of(id).some((x) => x.done)), kept = secs.filter((id) => of(id).length && of(id).every((x) => x.done));
-    console.log(`Secondary Objectives: ${secs.filter((id) => of(id).length).length} of 120 set out, ${secs.filter((id) => of(id).some((x) => x.tried)).length} tried, ${120 - never.length} completed, ${secs.filter((id) => of(id).some((x) => !x.done)).length} failed.${never.length ? ` Never completed: ${never.map((x) => x.slice(4)).join(', ')}.` : ''}${kept.length ? ` Never failed: ${kept.map((x) => x.slice(4)).join(', ')}.` : ''}`);
+    console.log(`Secondary Objectives: ${secs.filter((id) => of(id).length).length} of 120 set out, ${secs.filter((id) => of(id).some((x) => x.tried || x.done)).length} tried or completed, ${120 - never.length} completed, ${secs.filter((id) => of(id).some((x) => !x.done)).length} failed.${never.length ? ` Never completed: ${never.map((x) => x.slice(4)).join(', ')}.` : ''}${kept.length ? ` Never failed: ${kept.map((x) => x.slice(4)).join(', ')}.` : ''}`);
     console.log(`Weather results: ${new Set(good(all).map((r) => r.wea)).size} of 36 in play. Grades: ${GRADES.map((g) => `${g} in ${CORE.filter((s) => all.some((r) => r.ok && r.scenario === s && r.mode === 'pve' && r.grade === g)).length}`).join(', ')} of 36 scenarios.`);
   }
   const st = all.filter((r) => r.ok && r.mode === 'pve' && r.how === 'strong');

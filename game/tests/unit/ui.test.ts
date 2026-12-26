@@ -9,6 +9,8 @@ import { armsOf } from '../../src/ui/arms.ts';
 import { headParts, inline, plain, titleTag } from '../../src/ui/inline.ts';
 import { blockText, index, paginate, parseText, search } from '../../src/ui/pages.ts';
 import { href, parse } from '../../src/ui/route.ts';
+import { purpose, thirdPerson } from '../../src/ui/acts.ts';
+import { tells } from '../../src/ui/table.ts';
 import { ready, table } from '../kit.ts';
 
 const root = join(import.meta.dirname, '../..'), read = (f: string): string => readFileSync(join(root, f), 'utf8');
@@ -138,5 +140,30 @@ describe('what the weapons in hand do', () => {
     expect(knives.find((x) => x.how === 'thrown')!.avg).toBeCloseTo((5 + 6 + 7 + more) / 4, 2);
     expect(knives.find((x) => x.how === 'melee')!.avg).toBeCloseTo((5 + 6 + 2 * (7 + more)) / 4, 2);
     expect(mace.avg).toBeCloseTo((4 + 5 + 6 + 7 + 8 + 3.5 / (1 - 1 / 6)) / 6, 2);
+  });
+});
+
+describe('what an action does, before it is done', () => {
+  const t = (): ReturnType<typeof table> => table({ rows: ['AB..', '....'], who: { A: { hero: 'hero.basic.blackknife', name: 'Wren' }, B: { hero: 'hero.basic.ironscar', name: 'Oswin', side: 1 } } } as never);
+  it('names who is pushed, tripped, or hidden, and how far (1216 to 1223)', () => {
+    const y = t(), u = y.u('A'), b = y.id('B');
+    expect(purpose(y.s, u, { id: 'push' }, b)).toBe('On a success, Oswin is Pushed 2" directly away from Wren. On a failure, nothing happens.');
+    expect(purpose(y.s, u, { id: 'trip:0' }, b)).toContain('Oswin becomes Prone');
+    expect(purpose(y.s, u, { id: 'hide' })).toMatch(/nobody who needs Line of Sight can target them.*an enemy who comes within 2"/);
+    expect(purpose(y.s, u, { id: 'attack:0' }, b)).toBeNull();
+  });
+  it('says what the Strongbox costs its carrier, and where a thing comes to lie (17649)', () => {
+    const y = t(), u = y.u('A'), box = { id: 0, key: 'sb', kind: 'objective', name: 'Strongbox', sq: 1, held: -1, cv: 12, x: { strongbox: 1 } }, bag = { id: 1, key: 's1', kind: 'objective', name: 'Satchel', sq: -1, held: u.id, cv: 4, x: {} }, s = { ...y.s, objs: [box, bag] } as never, me = { ...u, carry: [1] };
+    expect(purpose(s, me, { id: 'interact:0:scn.basic-1.interact#act.take' })).toBe('The Strongbox is worth 12c to the party that carries it off the battlefield. Whoever carries it has -2" Speed, to a minimum of 1", and can carry only one.');
+    expect(purpose(s, me, { id: 'ability:core.bearer#act.place' })).toMatch(/^The Satchel then lies at A1, where Wren stands\./);
+    expect(purpose(s, me, { id: 'drop' }, undefined, '0')).toMatch(/ then lies at A1, where Wren stands\. This costs nothing\./);
+  });
+  it('turns the words of a card to the one who played it (5955)', () => {
+    expect(thirdPerson("the target's attack damage rolls against any ally other than you are made with **Disadvantage**.", 'Hearthbell')).toBe("the target's attack damage rolls against any ally other than Hearthbell are made with **Disadvantage**.");
+    expect(thirdPerson('When you gain NRG, you are Hidden, and your Speed counts.', 'Wren')).toBe("When Wren gains NRG, Wren is Hidden, and Wren's Speed counts.");
+  });
+  it('quotes of a talent the part that is asked about (2638)', () => {
+    const w = /\b(Shift|Move|Teleport)\b.*\d/i;
+    expect(tells('', 'Camouflage', w)).toMatch(/^Once during your activation, .*\*\*Shift 1"\*\*\.$/); expect(tells('', 'Camouflage')).toMatch(/^While you are in/);
   });
 });

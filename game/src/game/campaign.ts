@@ -8,9 +8,10 @@ import { decode, encode, type Meta } from '../save/codec.ts';
 import { answered, asks, dueRolls, type Draft } from '../setup/create.ts';
 import { nameFor, type Style } from '../setup/party.ts';
 import { picker } from '../ai/random.ts';
-import { newBattle, reopen, type Battle, type Saved } from './battle.ts';
+import { begin, newBattle, reopen, type Battle, type Saved } from './battle.ts';
 import { contractOf } from '../campaign/town.ts';
 import { openEngine } from './engine.ts';
+import { viewFor } from '../engine/view.ts';
 import type { Deed } from './deeds.ts';
 import type { Plan, RivalLevel } from './plan.ts';
 import { counsel, forMe, planned, through, usual, type Counsel, type Errands, type Path, type Step, type Through, type Usual } from './town.ts';
@@ -195,6 +196,8 @@ export class CampaignSession {
     if (c.ask?.k !== 'battle') throw new Error('No battle is due.');
     return (this.#live = was ? reopen(was, o) : newBattle(this.#plan(c, auto), o));
   }
+  /** The table as this battle will find it, as far as the party may see it: the map, and the Secondary Objectives. The campaign that a screen has does not know the seed. */
+  board(auto: boolean): State | null { const c = this.#raw.peek(); return c.ask?.k === 'battle' ? viewFor(begin(this.#plan(c, auto)).state, 0) : null; }
   /** A battle that is closed may still say something: only that of this adventure counts. */
   #mine(x: Saved): boolean { const c = this.#raw.peek(); return c.ask?.k === 'battle' && c.adv?.seed === x.plan.seed; }
   #plan(c: Campaign, auto: boolean): Plan {

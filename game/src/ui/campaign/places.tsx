@@ -12,6 +12,7 @@ import { show } from '../card.tsx';
 import { Band, Btn, Coins, cx, Face, Label, Picture, Pips } from '../kit.tsx';
 import { Rich } from '../rich.tsx';
 import { back } from '../route.ts';
+import { Cheaper, Raise } from './means.tsx';
 import { press, Purse, settle, Strip } from './errand.tsx';
 import { suits } from './words.ts';
 import { camp, does, faceFor, HeroLine, injuriesOf, kin, many, Memorial, Money, Said, to, word, Wounds } from './parts.tsx';
@@ -49,7 +50,7 @@ function Whom({ act, c }: { act: string; c: Campaign }) {
   const able = ask.options.filter((o) => !o.no), not = ask.options.filter((o) => o.no), here = `go/${entry(act)?.e.at}`;
   const row = (o: Option): ComponentChildren => {
     const [who] = o.id.split('|'), m = p.heroes.find((x) => x.hero.id === who), x = p.dead.find((y) => y.m.hero.id === who);
-    if (dead && x) return <li key={o.id} class="raise"><Memorial x={x} />{<Btn no={o.no} onClick={() => { if (o.no) word.value = { text: o.no, bad: true }; else press(act, o.id, [], here); }}><Money t={`Bring back ${x.m.hero.name}${o.note ? `: ${o.note}` : ''}`} /></Btn>}{o.no && <p class="why"><Money t={o.no} /></p>}</li>;
+    if (dead && x) return <li key={o.id} class="raise"><Memorial x={x} />{<Btn no={o.no} onClick={() => { if (o.no) word.value = { text: o.no, bad: true }; else press(act, o.id, [], here); }}><Money t={`Bring back ${x.m.hero.name}${o.note ? `: ${/(\d+c)$/.exec(o.note)?.[1] ?? o.note}` : ''}`} /></Btn>}{o.no && (/^It costs/.test(o.no) ? <Raise c={c} name={x.m.hero.name} price={Number(/(\d+)c/.exec(o.no)![1])} /> : <p class="why"><Money t={o.no} /></p>)}</li>;
     return m ? <HeroLine key={o.id} m={m} no={o.no} note={<><Money t={`${o.id.includes('|') ? `${nameOf(o.ent)}${o.note ? ', ' : ''}` : ''}${o.note ?? ''}`} />{o.id.includes('|') && o.ent && <span class="harm"><Rich text={does(o.ent, 300)} links={false} /></span>}</>} onClick={() => { if (o.no) word.value = { text: o.no, bad: true }; else press(act, o.id, [], here); }} /> : null;
   };
   return <><ul class="roster whom">{able.map(row)}{(rest || !able.length || dead) && not.map(row)}</ul>{!rest && !dead && able.length > 0 && not.length > 0 && <button type="button" class="inline-item more-who" onClick={() => setRest(true)}>And why not the {not.length === 1 ? 'other one' : `other ${not.length}`}</button>}</>;
@@ -61,6 +62,7 @@ export function Place({ c, slug }: { c: Campaign; slug: string }) {
   return (
     <Spot title={loc.name} art={ART[slug]} c={c}>
       <Said t={loc.text} />
+      <Cheaper c={c} slug={slug} />
       {loc.actions.map((id) => { const no = options(c).find((o) => o.id === id)?.no; return (
         <Act key={id} id={id} no={no}>
           {no ? null : id === 'town.buy-and-sell-goods' ? <div class="row"><Btn onClick={() => to('go/shop')}>Buy</Btn><Btn onClick={() => to('go/shop/sell')}>Sell</Btn></div> : LONG[id] ? <Btn onClick={() => to(`go/do/${id}`)}>{LONG[id]}</Btn>
@@ -113,8 +115,8 @@ export function Hirelings({ c }: { c: Campaign }) {
       <p class="lede">{p.hirelings.length} of {HIRELINGS_MAX} on the Stronghold roster. {p.heroes.length > 0 && `A party of ${Math.min(4, p.heroes.length)} takes up to ${limit.max} on an adventure, and one Hero commands up to ${limit.perHero}.`} Recruiting takes 1 TAP.</p>
       {gate?.no && <p class="why"><Money t={gate.no} /></p>}
       {p.hirelings.length > 0 && <><Label>In your service</Label><ul class="goods">{p.hirelings.map((x) => <li key={x.id} class="good"><button type="button" class="good-name" onClick={() => show(x.entry)}><b>{x.name}</b><small>{nameOf(x.entry)}</small></button><Btn small kind="plain" onClick={() => settle([{ order: 'dismiss', id: x.id }])} aria-label={`Dismiss ${x.name}. Nothing is paid back`}>Dismiss</Btn></li>)}</ul></>}
-      <Label>Hirelings</Label><ul class="goods">{l.filter((x) => x.kind === 'specialist').map(row)}</ul>
-      <Label>Animal Companions</Label><ul class="goods">{l.filter((x) => x.kind === 'companion').map(row)}</ul>
+      <Label>Hirelings</Label><ul class="goods hands">{l.filter((x) => x.kind === 'specialist').map(row)}</ul>
+      <Label>Animal Companions</Label><ul class="goods hands">{l.filter((x) => x.kind === 'companion').map(row)}</ul>
     </Spot>
   );
 }

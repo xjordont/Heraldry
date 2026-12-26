@@ -5,6 +5,7 @@ import type { Db } from '../data/load.ts';
 import { bossScale } from '../engine/query.ts';
 import type { State } from '../engine/types.ts';
 import { itemId } from '../scenarios/data.ts';
+import { least, lifePrice, WORTH } from '../campaign/town.ts';
 import { MAX_LEVEL, trainingCost } from '../setup/advance.ts';
 import { itemName, type Want } from '../setup/create.ts';
 import { bentOf, callings, type Bent } from '../setup/party.ts';
@@ -47,6 +48,13 @@ export interface Errand { key: string; /** The entry of the action. */ act: stri
 export interface Usual { /** The question that it answers. */ n: number; lines: Errand[]; steps: Answer[]; /** What is left in the Treasury, and of the TAP. */ coins: number; tap: number; /** Why it ends there. */ why: string }
 /** Nobody retires, nobody is given a post for good, and nobody signs on whom the player has not met, because the game thought so. */
 export const NEVER = ['retire', 'assign', 'town.recruit-hero'];
+/** 'A should not leave ...' and then 'B should not leave ...': one reason, with everybody whom it is for. */
+function both(a: string, b: string): string {
+  const re = /^(.+?) (should not leave|fights better|fight better) (.*)$/, x = re.exec(a), y = re.exec(b);
+  if (!x || !y || x[3] !== y[3]) return a;
+  const l = [...new Set([...x[1].split(/, and | and |, /), y[1]])];
+  return `${names(l)} ${l.length > 1 && x[2] === 'fights better' ? 'fight better' : x[2]} ${x[3]}`;
+}
 const pause = (): Promise<void> => new Promise((ok) => setTimeout(ok));
 /** What the judgement of the game would do with the rest of this Town Phase. `not`: what the player has struck out. */
 export async function usual(c: Campaign, seed: number, not: readonly string[] = [], breath: () => Promise<void> = pause): Promise<Usual> {
@@ -56,7 +64,9 @@ export async function usual(c: Campaign, seed: number, not: readonly string[] = 
   const line = (now: Campaign): void => {
     const entries = entriesOf(seen).filter((e) => e.side === 0), a = from.parties[0], b = now.parties[0];
     if (entries.length || more.length) {
-      const old = out.lines.find((x) => x.key === key), x: Errand = old ?? { key, act, why, entries: [], more: [], coins: 0, tap: 0 };
+      const old = out.lines.find((x) => x.key === key);
+      if (old && entries.length) old.why = both(old.why, why);
+      const x: Errand = old ?? { key, act, why, entries: [], more: [], coins: 0, tap: 0 };
       x.entries.push(...entries); x.more.push(...more); x.coins += a.coins - b.coins; x.tap += (a.town?.tap ?? 0) - (b.town?.tap ?? 0);
       if (!old) out.lines.push(x);
     }
@@ -89,8 +99,6 @@ export async function usual(c: Campaign, seed: number, not: readonly string[] = 
 export type Path = { a: Answer; t?: string; /** Answered by itself: the best price, or nothing where nothing is needed. */ self?: true }[];
 export interface Errands { path: Path; state: Campaign; asked: Through['asked']; entries: Entry[]; /** Everything is chosen, and it may be paid. */ done: boolean; no?: string }
 const coinsIn = (t: string): number => Number(/(\d+)c\b/.exec(t)?.[1] ?? 0);
-/** The coins that a reduction with a limited use has to save before it is worth taking without a question. */
-const WORTH = 3;
 /** What is answered without the player, and can be changed afterwards. */
 function self(ask: CampAsk, first: boolean): Answer | null {
   const open = ask.options.filter((o) => !o.no);
@@ -158,13 +166,15 @@ const names = (l: string[]): string => (l.length < 2 ? l[0] ?? '' : l.length ===
 export function left(db: Db, c: Campaign): Left[] {
   const p = c.parties[0], t = p.town, ask = c.ask, out: Left[] = [], can = (id: string): boolean => ask?.at === 'town.act' && ask.options.some((o) => o.id === id && !o.no);
   if (!t) return out;
-  const x = p.x.commission as unknown as { item: Gear; made: number; cost: number } | undefined, foe = c.parties[1], raise = db.town.get('town.resurrection'), back = p.dead.filter((d) => can('town.resurrection') && !d.m.raised && p.coins >= raise.cost!.coins! * d.m.hero.lvl), join = can('town.recruit-hero');
+  const x = p.x.commission as unknown as { item: Gear; made: number; cost: number } | undefined, foe = c.parties[1], raise = db.town.get('town.resurrection'), back = p.dead.filter((d) => can('town.resurrection') && !d.m.raised && p.coins >= raise.cost!.coins! * d.m.hero.lvl), join = can('town.recruit-hero'), spare = p.storage.length > 0 || p.heroes.some((m) => m.hero.items.length);
   // 14877 and 15797: nobody to send, or in solo play a fourth Hero who is dead for good, and the campaign is over as soon as the party leaves.
   if (!p.heroes.length || (!foe && p.graves.length + p.dead.length >= 4)) {
     const help = [...(back.length ? [`The Chapel can still bring back ${back.map((d) => `${d.m.hero.name} for ${raise.cost!.coins! * d.m.hero.lvl}c`).join(', or ')}`] : []), ...(join && !p.heroes.length ? [`${back.length ? 'a' : 'A'} recruit costs ${db.town.get('town.recruit-hero').cost!.coins}c`] : [])].join(', and ');
-    out.push({ at: back.length ? 'the-chapel' : help || p.storage.length ? 'the-grand-hall' : '', lost: true, ends: true, text: `${p.heroes.length ? `${p.graves.length + p.dead.length} Heroes are dead, and the fourth who stays dead ends the campaign` : 'Nobody is on the Roster'}. If you leave Town now, ${foe ? `${foe.name} have won the campaign` : 'the campaign is lost'}. ${help ? `${help}.` : `With what is in the Treasury, the party can pay for no return and no recruit${p.storage.length ? ', unless it sells something first' : ''}.`}` });
+    out.push({ at: back.length ? 'the-chapel' : help || spare ? 'the-grand-hall' : '', lost: true, ends: true, text: `${p.heroes.length ? `${p.graves.length + p.dead.length} Heroes are dead, and the fourth who stays dead ends the campaign` : 'Nobody is on the Roster'}. If you leave Town now, ${foe ? `${foe.name} have won the campaign` : 'the campaign is lost'}. ${help ? `${help}.` : `With what is in the Treasury, the party can pay for no return and no recruit${spare ? ', unless it sells something first' : ''}.`}` });
   }
-  for (const d of p.dead) out.push({ at: 'the-chapel', lost: true, text: `${d.m.hero.name} is dead, and nobody can bring them back once the next adventure begins.${can('town.resurrection') ? '' : ' The party cannot do it now.'}` });
+  // What is short may be raised by a sale: nobody should lose a Hero for want of the hint.
+  const priced = (d: (typeof p.dead)[number]): string => { const n = lifePrice(c, 0, d.m.hero); return d.m.raised || !can('town.resurrection') ? ' The party cannot do it now.' : p.coins >= n ? '' : ` It costs ${n}c, and the Treasury holds ${p.coins}c. The Grand Hall buys what the party can spare.`; };
+  for (const d of p.dead) out.push({ at: 'the-chapel', lost: true, text: `${d.m.hero.name} is dead, and they cannot be brought back once the next adventure begins.${priced(d)}` });
   if (x && x.made < c.n && !t.used.commission) out.push({ at: 'the-grand-hall', lost: true, text: `The ${itemName(db, x.item)} that you commissioned waits for ${x.cost}c. The commission expires when you leave.` });
   if (t.reserve > 0) out.push({ at: 'the-grand-hall', lost: true, text: `${t.reserve}c in the Vault Reserve ${t.reserve === 1 ? 'is' : 'are'} lost when you leave.` });
   if (p.heroes.length < c.size && can('town.recruit-hero')) out.push({ at: 'the-grand-hall', text: `The party has ${p.heroes.length} of ${c.size} Heroes. A recruit costs ${db.town.get('town.recruit-hero').cost!.coins}c.` });

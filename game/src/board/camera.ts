@@ -9,6 +9,9 @@ export const ZOOM_TAP = 24, ZOOM_MAX = 96, ZOOM_CHOOSE = 32;
 /** Room round the board for its frame, in squares. */
 export const MARGIN = 0.7;
 
+/** CSS pixels at the upper and the left edge that the names of the columns and rows take. */
+export const RULE = 17;
+
 export interface Insets { top: number; right: number; bottom: number; left: number }
 export interface Spot { x: number; y: number; px: number }
 
@@ -64,6 +67,13 @@ export class Camera implements Spot {
   hold(box: readonly [number, number, number, number], min = 0, max = ZOOM_MAX, pad = 1): Spot {
     const [rw, rh] = this.#room, w = box[2] - box[0] + 2 * pad, h = box[3] - box[1] + 2 * pad;
     return this.clamp({ x: (box[0] + box[2]) / 2, y: (box[1] + box[3]) / 2, px: Math.max(min, Math.min(max, rw / w, rh / h)) }, 0.3);
+  }
+  /** The same view, moved by half a square at most, so that the first column begins at the edge or where the numbers of the rows end, whichever is nearer: the name of a piece stands at its left, and is never cut. */
+  ruled(s: Spot, box: readonly [number, number, number, number]): Spot {
+    const px = this.snap(this.clampPx(s.px)); if (px <= this.fitPx * 1.02) return s;
+    const half = this.#room[0] / px / 2, ways = [0, RULE].map((r) => { const a = s.x - half + r / px; return { x: s.x + Math.round(a) - a, from: r / px - half }; }).sort((a, b) => Math.abs(a.x - s.x) - Math.abs(b.x - s.x));
+    const w = ways.find((y) => box[0] >= y.x + y.from - 0.02 && box[2] <= y.x + half + 0.02);
+    return w ? { ...s, x: w.x } : s;
   }
   /** True when a box is in the clear part of the view. */
   sees(box: readonly [number, number, number, number], pad = 0.5): boolean {

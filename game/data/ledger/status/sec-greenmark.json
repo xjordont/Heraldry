@@ -95,13 +95,16 @@
    "sec.greenmark.entangling-bramble-patch (11230)",
    "sec.greenmark.entangling-bramble-patch (11231)",
    "sec.greenmark.entangling-bramble-patch (11232)",
-   "tests/scenario/audit-sec-greenmark.test.ts#sweep3 sec.greenmark.entangling-bramble-patch (11228): the Satchel is"
+   "tests/scenario/audit-sec-greenmark.test.ts#sweep3 sec.greenmark.entangling-bramble-patch (11228): the Satchel is",
+   "tests/scenario/consistency-b1.test.ts#b1 sec.greenmark.entangling-bramble-patch (11227, 11232",
+   "tests/scenario/consistency-b1.test.ts#b1 sec.greenmark.entangling-bramble-patch (11232): the first failure",
+   "tests/scenario/audit-consistency-c1.test.ts#c1 sec.greenmark.entangling-bramble-patch"
   ],
   "implementedBy": "sec-greenmark author",
-  "ruling": "The 1 piercing damage of a failed retrieval comes at once. Forced movement and flight do not test.",
-  "auditedBy": "sweep-3 auditor b1",
-  "auditedHash": "7f9c14bf5777ef75",
-  "note": "Corrected after an audit: the Interact was also offered to everybody from anywhere on the map, because the rule that holds it is global (src/engine/legal.ts abilitiesOf). It is now done only beside its object: tests/scenario/object-acts.test.ts. For another auditor."
+  "ruling": "The 1 piercing damage of a failed retrieval comes at once. Forced movement tests for each square (R-327); flight above and a teleport do not.",
+  "note": "Corrected after an audit: the Interact was also offered to everybody from anywhere on the map, because the rule that holds it is global (src/engine/legal.ts abilitiesOf). It is now done only beside its object: tests/scenario/object-acts.test.ts. For another auditor. Corrected (consistency-b1): forced movement counts for each square that it passes (R-327). The Checks come one after another until one fails. The Brambles were not Difficult Terrain at all (11227), because their tag was given in a form that the zone ignored: corrected as well.",
+  "auditedBy": "consistency-c1",
+  "auditedHash": "7f9c14bf5777ef75"
  },
  {
   "id": "sec.greenmark.abandoned-hunters-lean-to",
@@ -152,7 +155,7 @@
  },
  {
   "id": "sec.greenmark.spider-nest-infestation",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "sec.greenmark.spider-nest-infestation (11252)",
    "sec.greenmark.spider-nest-infestation (11253)",
@@ -169,10 +172,13 @@
    "tests/scenario/audit-sec-greenmark.test.ts#sweep3d sec.greenmark.spider-nest-infestation (11253): 2 sacs",
    "tests/scenario/audit-sec-greenmark.test.ts#sweep3d sec.greenmark.spider-nest-infestation (11253): the party",
    "tests/scenario/audit-sec-greenmark.test.ts#sweep3d sec.greenmark.spider-nest-infestation (11253, 11254): a Summon",
-   "tests/scenario/audit-sec-greenmark.test.ts#sweep3d sec.greenmark.spider-nest-infestation (11253, 11254): one blow"
+   "tests/scenario/audit-sec-greenmark.test.ts#sweep3d sec.greenmark.spider-nest-infestation (11253, 11254): one blow",
+   "tests/scenario/audit-consistency-sa.test.ts#sec.greenmark.spider-nest-infestation ("
   ],
   "implementedBy": "sec-greenmark author",
-  "note": "Corrected by sweep-3 auditor b4: a party whose Leader was dead or gone at the end never got its Antitoxin. The next Hero who is neither now takes it (11253). Earlier: Corrected by sweep-3 auditor b3: the Egg Sacs were strewn over several woods, because the 3\" between them never applied. They now all lie within one and the same Spider Nest (11252). Earlier: Corrected by sweep-3 auditor b2: the 2\" of 11037 beside a Large attacker were measured from one corner, so that a space 2\" from the far side counted as too far. Earlier: Corrected by sweep-3 auditor b1: with no adjacent legal space the Monsters waited until the end of the next Monster Phase, or never came. They now take the nearest legal space within 2\" (11037). Earlier: Corrected by the closer: the Tarantula was placed on the four straight squares only. Adjacent includes the diagonal (469). It was audited before this change."
+  "note": "Corrected by sweep-3 auditor b4: a party whose Leader was dead or gone at the end never got its Antitoxin. The next Hero who is neither now takes it (11253). Earlier: Corrected by sweep-3 auditor b3: the Egg Sacs were strewn over several woods, because the 3\" between them never applied. They now all lie within one and the same Spider Nest (11252). Earlier: Corrected by sweep-3 auditor b2: the 2\" of 11037 beside a Large attacker were measured from one corner, so that a space 2\" from the far side counted as too far. Earlier: Corrected by sweep-3 auditor b1: with no adjacent legal space the Monsters waited until the end of the next Monster Phase, or never came. They now take the nearest legal space within 2\" (11037). Earlier: Corrected by the closer: the Tarantula was placed on the four straight squares only. Adjacent includes the diagonal (469). It was audited before this change.",
+  "auditedBy": "consistency-sa",
+  "auditedHash": "a5642fd1e91aa73a"
  },
  {
   "id": "sec.greenmark.lost-childs-trail",

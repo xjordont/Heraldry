@@ -68,11 +68,13 @@ export default {
       ],
     },
     goals: (j, side): Goal[] => {
+      // 12490: without a rival, one Fragment is needed as much as the Lens.
+      const lacking = j.pve && !['or1', 'or2', 'or3'].some((k) => j.took(k) === side || j.bearer(k)?.side === side);
       const sen = j.foes('sen')[0];
       return [
         ...(sen && !j.slain('sen') ? [{ k: 'kill' as const, u: sen.id, worth: 2 * j.coin }] : []),
         ...['lens', 'or1', 'or2', 'or3'].flatMap((k): Goal[] => {
-          const o = j.obj(k), b = j.bearer(k), worth = (k === 'lens' ? 7 : 1) * j.coin;
+          const o = j.obj(k), b = j.bearer(k), worth = (k === 'lens' || lacking ? 7 : 1) * j.coin;
           if (!o || o.gone) return [];
           return b?.side === side ? [{ k: 'exit', who: b.id, worth }] : [{ k: b ? 'deny' : 'carry', obj: o.id, ...(b ? { u: b.id } : {}), worth }];
         }),

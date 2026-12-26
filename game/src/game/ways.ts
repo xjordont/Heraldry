@@ -1,0 +1,116 @@
+// What a player would otherwise look up about this adventure: which edge is the way out, what each Secondary Objective asks and pays, what the Pressure
+// Clock does and what holds it back, and what waits on treacherous ground. The words and the numbers are those of the book; it decides nothing.
+import type { Db } from '../data/load.ts';
+import type { State, Uid } from '../engine/types.ts';
+import { SCN } from '../scenarios/index.ts';
+import { squareName } from '../ui/log.ts';
+import { plainly, type Here } from './terms.ts';
+
+const list = (a: string[], or = 'and'): string => (a.length < 2 ? a[0] ?? '' : a.length === 2 ? `${a[0]} ${or} ${a[1]}` : `${a.slice(0, -1).join(', ')}, ${or} ${a[a.length - 1]}`);
+const plain = (t: string): string => t.replace(/\*\*/g, '');
+
+/* ------------------------------------------------------------- the way out */
+
+/** Which squares lead off this map by the scenario's own route, as a side of the map that anybody can find: 'the north edge, at the top of the map (row 1)'. */
+export function wayOut(s: State): string {
+  const def = SCN.scenarios.get(s.opts.scenario), u = s.units[s.parties[0]?.heroes[0] ?? -1];
+  if (!def?.exits || !u) return '';
+  // In the Basic Game each party has its own edge, and nobody knows it before the edges are chosen.
+  if (def.deploy?.edges) { if (!s.scen.zone) return ''; }
+  // Against rivals some give a way out only to whoever carries the prize, so the marked zone stands in for it.
+  const q = def.exits(s, u) ?? (s.opts.mode === 'pvpve' ? s.map.zones.x ?? [] : []), { w, h } = s.map;
+  if (!q.length) return '';
+  const sides: [string, (c: number) => boolean, string, number][] = [
+    ['north', (c) => c < w, `at the top of the map (row 1)`, w], ['south', (c) => c >= w * (h - 1), `at the bottom of the map (row ${h})`, w],
+    ['west', (c) => c % w === 0, `on the left of the map (column ${squareName(w, 0).replace(/\d+/, '')})`, h], ['east', (c) => c % w === w - 1, `on the right of the map (column ${squareName(w, w - 1).replace(/\d+/, '')})`, h],
+  ];
+  // A wall in the edge takes a square or two away, and it is still that edge.
+  const all = (l: number[], n: number): boolean => l.length >= n * 0.8 || ([0, w - 1, w * (h - 1), w * h - 1].filter((c) => l.includes(c)).length > 1 && l.length > n / 2);
+  const edge = sides.map((x) => ({ x, l: q.filter(x[1]) })).filter(({ l }) => l.length > 2 || (l.length > 0 && l.length === q.length)), on = new Set(edge.flatMap((e) => e.l)), rest = q.filter((c) => !on.has(c));
+  if (!rest.length && edge.length === 4 && edge.every((e) => all(e.l, e.x[3]))) return 'any edge of the map';
+  const whole = (l: number[]): string => (l.length === 1 ? squareName(w, l[0]) : `${squareName(w, l[0])} to ${squareName(w, l[l.length - 1])}`);
+  // Corners belong to two edges, and a zone that is no edge at all is named by its squares.
+  if (!edge.length || rest.length > q.length / 2) return `the squares from ${whole([...q].sort((a, b) => a - b))}`;
+  const part = (x: (typeof edge)[number], tail: string): string => (all(x.l, x.x[3]) ? tail : `${tail}, between ${whole([...x.l].sort((a, b) => a - b)).replace(' to ', ' and ')}`);
+  // One or two edges say where they are on the screen. Where nearly all of them serve, the row and the column are enough.
+  return edge.length < 3 ? edge.map((e) => `the ${e.x[0]} edge, ${part(e, e.x[2])}`).join(', or ') : list(edge.map((e) => `the ${e.x[0]} edge (${part(e, /\((.*)\)/.exec(e.x[2])![1])})`), 'or');
+}
+
+/* ------------------------------------------------- the Secondary Objectives */
+
+interface Block { label: string; text: string }
+interface Second { id: string; name: string; blocks: Block[] }
+const secondOf = (db: Db, id: string): Second | undefined => (db.raw as unknown as { secondary: Second[] }).secondary.find((x) => x.id === id);
+/** "The party whose objective this is": nobody else can complete it. */
+const alone = (x: Second): boolean => x.blocks.some((b) => /party whose objective this is/i.test(b.text));
+/** What it is worth to win with it, and to win without it (14843 to 14851). */
+const NEEDED = '**Major Victory** needs it. Without it, a victory is a **Costly Victory**, and only three quarters of the Coins are kept.';
+/** The book's text with what depends on the APL settled: the one Monster that this party would meet, and the Coins as a number. */
+function settled(text: string, s: State, at: Here): string {
+  const apl = s.apl, fits = (r: string): boolean => { const m = /(\d+)(?:[-\u2013](\d+)|(\+))?/.exec(r)!; return apl >= +m[1] && (m[3] ? true : apl <= +(m[2] ?? m[1])); };
+  const one = String.raw`((?:one )?)\*\*([^*]+)\*\* if \*\*APL\*\* is \*\*(\d+(?:[-\u2013]\d+|\+)?)\*\*`;
+  return plainly(text.replace(new RegExp(`${one}(?:,? (?:or )?${one})+`, 'g'), (l) => { const x = [...l.matchAll(new RegExp(one, 'g'))].find((m) => fits(m[3])); return x ? `${x[1]}**${x[2]}**` : l; })
+    .replace(/If \*\*APL\*\* is \*\*(\d+\+)\*\*, (.)([^.]*\.) ?/g, (l, r: string, x: string, y: string) => (fits(r) ? x.toUpperCase() + y + (l.endsWith(' ') ? ' ' : '') : ''))
+    .replace(/\(2 \+ \(4 \u00d7 APL\)\)\/2 Coins/g, () => `${1 + 2 * apl} Coins`), s.opts.scenario, at);
+}
+/** Whose roll brought it, and who may do it. */
+function whose(s: State, x: Second): string {
+  if (!s.parties[1]) return SCN.secondaries.get(x.id)?.hazard ? 'It is a hazard: it counts as completed from the start, and a **Major Victory** needs no more of it.' : `A ${NEEDED}`;
+  const l = (s.scen.sec ?? []) as string[], of = (s.scen.secOf as Record<string, number> | undefined)?.[x.id], who = s.parties[of ?? -1]?.name;
+  if (l.length === 1 && s.opts.variants?.includes('matched')) return 'Both parties share it. Each part of its Reward is paid once, to whoever earns it.';
+  return `${who ? `Rolled by ${who}. ` : ''}${alone(x) && who ? `Only ${who} can complete it.` : 'Either party may complete it.'}`;
+}
+/** Its markers, where they lie now. */
+function lies(s: State, id: string): string {
+  const by = new Map<string, string[]>(), out: string[] = [];
+  for (const o of s.objs) if (o.x?.sec === id && !o.gone) {
+    if (o.held >= 0) out.push(`${s.units[o.held].name} carries the ${o.name}.`);
+    else if (o.sq >= 0) { const k = o.name.replace(/ \d+$/, ''); by.set(k, [...(by.get(k) ?? []), squareName(s.map.w, o.sq)]); }
+  }
+  return [...[...by].map(([k, l]) => `${k.replace(/^(?:the|an?) /i, '').replace(/^./, (c) => c.toUpperCase())}: ${list(l)}.`), ...out].join(' ');
+}
+/** The line beside the map: what to do, where, and what it pays. The rest stands in the Objectives and on its card. */
+export function secondLine(db: Db, s: State, id: string, at: Here): string {
+  const x = secondOf(db, id);
+  if (!x) return '';
+  const say = (b: Block | undefined): string => { const t = b && plain(settled(b.text, s, at)), n = b && /\[.*\]/.exec(b.label)?.[0]; return t ? `${n ? `Interact ${n}: ` : ''}${t}` : ''; }, first = (...l: string[]): Block | undefined => { for (const k of l) { const b = x.blocks.find((y) => y.label.startsWith(k)); if (b) return b; } return undefined; };
+  const act = first('Interact', 'Trigger', 'Special Rules'), pay = first('Reward', 'Success'), one = (t: string, n: number): string => { let out = ''; for (const y of t.split(/(?<=[.!?]) (?=[A-Z])/)) { if (out && out.length + y.length > n) return out; out += (out ? ' ' : '') + y; } return out; };
+  return [lies(s, id), one(say(act), 85), pay === act ? '' : one(say(pay), 95), s.parties[1] || SCN.secondaries.get(id)?.hazard ? plain(whose(s, x)) : 'A Major Victory needs it.'].filter(Boolean).join(' ');
+}
+/** All of it, for the terms: each step under its own name, with the Coins worked out. */
+export function secondFacts(db: Db, s: State, at: Here): { k: 'second'; head: string; text: string }[] {
+  return ((s.scen.sec ?? []) as string[]).flatMap((id) => {
+    const x = secondOf(db, id), where = lies(s, id);
+    return x ? [{ k: 'second' as const, head: `Secondary Objective: ${x.name}`, text: [whose(s, x), where && `**On this map:** ${where}`, ...x.blocks.map((b) => (b.label ? `**${b.label}:** ${settled(b.text, s, at)}` : settled(b.text, s, at)))].filter(Boolean).join('\n\n') }] : [];
+  });
+}
+/** Before anybody knows which it is. */
+export function secondAhead(mode: Here['mode'], variants: readonly string[] = []): { k: 'second'; head: string; text: string }[] {
+  if (variants.includes('sec:none')) return [];
+  if (mode === 'pve') return [{ k: 'second', head: 'Secondary Objective', text: `The setup names one, by the roll of a d20, and the Objectives then say what it asks and pays. A ${NEEDED}` }];
+  return [{ k: 'second', head: 'Secondary Objectives', text: variants.includes('matched') ? 'Both parties share one: the first that the book lists for this Climate. The Objectives say what it asks and pays.' : `Each party rolls ${variants.includes('draft') ? 'two in the setup, and keeps one' : 'one in the setup'}. Either party may complete either of them unless its text says otherwise, and each Reward is paid once.` }];
+}
+
+/* ------------------------------------------------------- the Pressure Clock */
+
+/** The whole row of the table (14793 to 14796): when it advances, what that does, when it is lost, and what holds it back. */
+export const clockFact = (c: { trigger: string; escalation: string; threshold: string; mitigation: string }): string =>
+  `**${plain(c.trigger)}:** ${c.escalation}\n\n${c.threshold}\n\n${/^None/.test(c.mitigation) ? 'Nothing holds it back.' : `**To hold it back:** ${c.mitigation}`}`.replace(/the allied side has/g, 'your party has').replace(/the allied side loses/g, 'your party loses').replace(/no allied Hero/g, 'no Hero');
+/** The same in two or three short lines, for the panel. */
+export function clockLine(id: string, s: State): string {
+  const o = s.objs.find((x) => x.key === 'pressure-ritual' && !x.gone);
+  if (id === 'clock.ritual') return `Each round adds 1 at its end, and at 6 your party loses. To take 1 off: Interact [2 AP] beside the Pressure Ritual marker${o && o.sq >= 0 ? ` at ${squareName(s.map.w, o.sq)}` : ''}, with an INT or SPI Check.`;
+  if (id === 'clock.swarm') return 'From Round 3, each round wakes one more Monster Group at its end. Your party loses if all are Awake and the objective is not complete at the end of Round 8. Nothing holds it back.';
+  if (id === 'clock.collapse') return 'From Round 4, each round lays a marker at its end: Dangerous Terrain within 3", from the centre towards the Primary Objective. Your party loses once every marker of it is covered. Nothing holds it back.';
+  return `From Round 4, each round adds 1 at its end to the damage of every enemy's first hit in a round${Number(s.scen.pursuit ?? 0) ? `: now +${s.scen.pursuit}` : ''}. Your party loses if no Hero has left by the end of Round 8. Nothing holds it back.`;
+}
+
+/* ------------------------------------------------------- treacherous ground */
+
+/** What it means to end an activation on this square, where the scenario punishes it (13012, 13052). */
+export function peril(s: State, id: Uid, q: number): string | null {
+  const u = s.units[id], f = s.map.features[s.map.feat[q]];
+  if (s.opts.scenario !== 'scn.undermarches-2' || u?.kind !== 'hero' || !f?.sem?.includes('crumbling-ledge')) return null;
+  const had = u.carry.map((i) => s.objs[i]?.name).filter(Boolean);
+  return `${squareName(s.map.w, q)} is a Crumbling Ledge. If ${u.name} ends the activation on it, they make a DEX Check, and on a failure they fall into the Chasm: they are at 0 HP and out of this battle${had.length ? `, and the ${list(had)} is lost${had.includes('Survey Map') && !s.parties[1] ? ', which loses the adventure' : ''}` : ', and whatever they carry is lost'}.`;
+}

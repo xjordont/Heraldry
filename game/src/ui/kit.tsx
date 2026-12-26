@@ -191,3 +191,6 @@ export const pct = (x: number): string => (x > 1e-9 && x < 0.01 ? 'under 1%' : x
 export const inches = (half: number): string => `${Number.isInteger(half / 2) ? half / 2 : (half / 2).toFixed(1)}"`;
 /** Coins, as the book sets them: the number, then the long-cross penny. */
 export const Coins = ({ n }: { n: number | string }) => <span class="coins">{n}<Mark id="MARK-COIN" /><span class="sr">c</span></span>;
+
+/** Letters in the longest word of these names: style.css sets a row of names so that this word stays whole. */
+export const longest = (names: readonly string[]): number => Math.max(1, ...names.flatMap((n) => n.split(/[\s-]+/).map((w) => w.length)));

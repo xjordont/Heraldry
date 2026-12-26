@@ -11,7 +11,7 @@ import { areaDirs, areaOrigins, areaWays, bandsFlat, canPlace, cellsOf, inMelee,
 import { objsOf } from './object.ts';
 import { asks, best, flag, hasCond, span } from './query.ts';
 import { adj, asker, board, bodiesAt, cells, count, dist, distTo, fallen, G2, lineTo, losToSq, occ, on, pastNo, reaches, terrainCells, unitsAt, unseen, view, within, area, zoneCells } from './space.ts';
-import { human, isAlly, isEnemy, isFoe, meleeReach } from './unit.ts';
+import { human, isAlly, isEnemy, isFoe, meleeReach, lastOf } from './unit.ts';
 import { TAG, T_BLOCKING, T_IMPASSABLE, type Choice, type Half, type Obj, type Sel, type SizeCode, type Sq, type Src, type State, type TargetSpec, type Uid, type Unit } from './types.ts';
 
 /** Tags that a piece of plain ground may have. */
@@ -404,7 +404,7 @@ const settler = (g: G, c: Ctx): Settle => (tied, t, e) => {
   const s = g.s, key = `~${t.text}`, was = c.names?.[key], u = s.units[e.self];
   if (tied.includes(was)) return was;
   let l = tied;
-  if (u?.kind === 'monster' && HUNTED.has(t.q.kind)) { const m = Math.min(...l.map((x) => Math.max(0, s.units[x].hp))); l = l.filter((x) => Math.max(0, s.units[x].hp) === m); if (l.includes(u.mon?.lastHit ?? -1)) l = [u.mon!.lastHit]; }
+  if (u?.kind === 'monster' && HUNTED.has(t.q.kind)) { const m = Math.min(...l.map((x) => Math.max(0, s.units[x].hp))); l = l.filter((x) => Math.max(0, s.units[x].hp) === m); const last = lastOf(u, l); if (last >= 0) l = [last]; }
   const x = l[g.rd(l.length, t.text, l.map((y) => s.units[y].name))];
   (c.names ??= {})[key] = x;
   return x;

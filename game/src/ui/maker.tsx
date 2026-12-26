@@ -407,9 +407,11 @@ function Package({ m, s }: { m: R.Making; s: Step }) {
     {due && <div class="dice-said"><p>Three scrolls come with the Apprentice, by the dice.</p><Btn onClick={() => act(() => R.rollFor(d, m, 'scrolls', throwing()))}>Roll the scrolls</Btn></div>}
     {(m.draft.a.scrolls ?? []).length > 0 && <p><b>Scrolls:</b> <Things l={m.draft.a.scrolls.map((e) => ({ e, q: 1, name: nameOf(e) }))} />.</p>}
     {v.hero && <Hold h={v.hero} m={m} set={(wear) => lay({ ...m, wear })} />}
-    {v.storage.length > 0 && <p class="quiet">In Storage, because this Hero cannot equip it: {list(v.storage.map((x) => itemName(d, x)))}.</p>}
+    {v.hero && <Stored h={v.hero} l={v.storage} />}
   </>;
 }
+/** What waits in Storage, and why. */
+const Stored = ({ h, l }: { h: HeroRecord; l: readonly ItemInst[] }) => (l.length ? <p class="quiet">In Storage: {l.map((x) => equipNo(db.value!, h, x) ?? `${itemName(db.value!, x)}.`).join(' ')}</p> : null);
 const tenth = (n: number): string => one(Math.round(n * 10) / 10);
 const gripNote = (g: R.Grip, dmg: number): string => `${dmg ? `Average damage ${tenth(dmg)}` : 'No weapon'}${g.gist.shield ? `, Block +${one(g.gist.shield)} AV` : ''}${g.stops ? '. Its metal stops the casting' : ''}.`;
 /** What is in the hands and on the body, and what else could be. */
@@ -477,6 +479,7 @@ function Purchases({ m }: { m: R.Making }) {
   if (!v.hero) return <p class="said">Finish the Hero of Level 1 first. {v.open.find((x) => !/name/.test(x))}</p>;
   return <>
     <Hold h={v.hero} m={m} set={(wear) => lay({ ...m, wear })} />
+    <Stored h={v.hero} l={v.storage} />
     {v.dropped.length > 0 && <p class="said">The coins no longer reach for {list(v.dropped)}.</p>}
     <Shop h={v.hero} m={m} coins={v.coins} cart={m.cart} onBuy={(t) => act(() => R.buyThing(d, m, t))} onReturn={(k) => { lay(R.giveBack(m, k)); word.value = null; }} />
   </>;

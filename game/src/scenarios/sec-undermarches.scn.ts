@@ -5,7 +5,7 @@ import type { ECtx } from '../engine/expr.ts';
 import { ctx, type Ctx } from '../engine/flow.ts';
 import { areaReaches, canPlace, cellsOf, distHalf, nearestPlaces, terrKeyOf } from '../engine/geom.ts';
 import { embody, removeObj } from '../engine/object.ts';
-import { cells, G2, objCells, occ, on } from '../engine/space.ts';
+import { cells, G2, objCells, occ, on, surface } from '../engine/space.ts';
 import { placeAt, sqOf } from '../engine/place.ts';
 import { stand } from '../engine/setup.ts';
 import { mods, moved, touch } from '../engine/query.ts';
@@ -103,12 +103,13 @@ function collapsed(g: G, o: Obj, by: Uid): void {
 
 /* ----------------------------------------------------------- the lines, etc. */
 
-const step = (c: ECtx): [Sq, Sq] | null => { const t = (c.e?.trail ?? []) as Sq[]; return t.length > 1 ? [t[t.length - 2], t[t.length - 1]] : null; };
 const zoneCells = (s: State, k: string): Sq[] => (scen(s)[k] ?? []) as Sq[];
 /** The squares of somebody of this Size who stands at q. */
 const foot = (s: State, u: Unit, q: Sq): Sq[] => cellsOf(s.map.w, q, u.sz);
 /** The steps of a path, however it was made: a Move's last step, or the whole way of a Push. */
 const steps = (e: { trail?: unknown } | undefined): [Sq, Sq][] => { const t = (e?.trail ?? []) as Sq[]; return t.slice(1).map((q, i) => [t[i], q]); };
+/** 11544, R-327: the step that leads into the flooded section, or out of it: the last one of a Move, or that of the whole way of a forced movement. */
+const gate = (s: State, e: Record<string, any> | undefined, into: boolean): [Sq, Sq] | null => { const l = zoneCells(s, 'flood'), all = steps(e), way = e?.how ? all : all.slice(-1), ok = way.filter(([a, b]) => l.includes(a) !== into && l.includes(b) === into); return (into ? ok[0] : ok[ok.length - 1]) ?? null; };
 /** The first step that takes them onto the wire. */
 const onWire = (s: State, u: Unit, e: { trail?: unknown } | undefined): [Sq, Sq] | undefined => { const o = objOf(s, 'wire'), l = o ? objCells(o) : []; return steps(e).find(([a, b]) => foot(s, u, b).some((q) => l.includes(q)) && !foot(s, u, a).some((q) => l.includes(q))); };
 /** Which way one walks through the chokepoint: square to the wire. */
@@ -206,17 +207,21 @@ const OPS: ScenarioFile['ops'] = {
   cross(g, f) {
     const s = g.s, u = s.units[ctxOf(f).self], o = objOf(s, 'bridge'), span = scen(s).span as [number, number] | undefined;
     if (!o || !span || u.kind !== 'monster') return g.drop();
-    const x = xy(s, u.sq)[0], mine = (u.x ??= {});
+    const e = ctxOf(f).e, mine = (u.x ??= {});
     g.drop();
-    if (onCells(s, u, objCells(o))) { mine.bridge ??= x - span[0] <= span[1] - x ? -1 : 1; return; }
-    const from = mine.bridge as number | undefined;
-    if (from === undefined) return;
-    delete mine.bridge;
-    if ((from < 0 && x > span[1]) || (from > 0 && x < span[0])) {
-      const seen = (scen(s).crossed ??= {}) as Record<number, number>;
-      if (seen[u.group] === s.round) return;
-      seen[u.group] = s.round;
-      run(g, u.id, `${BRIDGE}#on.2.do`);
+    // R-327: forced movement counts square by square, as a walk does.
+    for (const q of e?.how ? steps(e).map((k) => k[1]) : [u.sq]) {
+      const x = xy(s, q)[0];
+      if (onCells(s, { ...u, sq: q }, objCells(o))) { mine.bridge ??= x - span[0] <= span[1] - x ? -1 : 1; continue; }
+      const from = mine.bridge as number | undefined;
+      if (from === undefined) continue;
+      delete mine.bridge;
+      if ((from < 0 && x > span[1]) || (from > 0 && x < span[0])) {
+        const seen = (scen(s).crossed ??= {}) as Record<number, number>;
+        if (seen[u.group] === s.round) return;
+        seen[u.group] = s.round;
+        return run(g, u.id, `${BRIDGE}#on.2.do`);
+      }
     }
   },
   /** 11452: the shards of the Geode go to the Hero who cracked it. */
@@ -401,14 +406,14 @@ const OPS: ScenarioFile['ops'] = {
   held(g, f) { const u = ctxOf(f).self; g.drop(); ((scen(g.s).held ??= []) as number[]).push(u); },
   /** 11545: the section of the tunnel. */
   tunIn(g, f) {
-    const s = g.s, u = s.units[ctxOf(f).self], t = step(ctxOf(f) as never)!, l = zoneCells(s, 'flood');
+    const s = g.s, u = s.units[ctxOf(f).self], t = gate(s, ctxOf(f).e, true)!, l = zoneCells(s, 'flood');
     g.drop();
     // Only who comes in by one end and goes out by the other has navigated it.
     (u.x ??= {}).tun = beyond(s, l, t[0]);
     run(g, u.id, `${FLOOD}#on.0.do`);
   },
   tunOut(g, f) {
-    const s = g.s, u = s.units[ctxOf(f).self], t = step(ctxOf(f) as never)!, l = zoneCells(s, 'flood');
+    const s = g.s, u = s.units[ctxOf(f).self], t = gate(s, ctxOf(f).e, false)!, l = zoneCells(s, 'flood');
     g.drop();
     const side = beyond(s, l, t[1]), from = u.x?.tun as number | undefined;
     if (from === undefined) return;
@@ -531,8 +536,10 @@ const FNS: ScenarioFile['fns'] = {
   umCarrying: (c: ECtx) => (eq(c, c.self).carry.length ? 1 : 0),
   /** Did this step take them onto the wire? */
   umWire: (c: ECtx) => (c.self >= 0 && !scen(c.s).wireDone && onWire(c.s, eq(c, c.self), c.e as never) ? 1 : 0),
-  umIn: (c: ECtx) => { const t = step(c), l = zoneCells(c.s, 'flood'); return t && !l.includes(t[0]) && l.includes(t[1]) ? 1 : 0; },
-  umOut: (c: ECtx) => { const t = step(c), l = zoneCells(c.s, 'flood'); return t && l.includes(t[0]) && !l.includes(t[1]) ? 1 : 0; },
+  umIn: (c: ECtx) => (gate(c.s, c.e, true) ? 1 : 0),
+  umOut: (c: ECtx) => (gate(c.s, c.e, false) ? 1 : 0),
+  /** In the air above it, where neither the water nor the bridge is. */
+  umAloft: (c: ECtx) => { const u = eq(c, c.self); return u.z > surface(c.s, u) ? 1 : 0; },
   umPlatform: (c: ECtx) => ((c.e?.cells ?? []) as Sq[]).some((q) => zoneCells(c.s, 'platform').includes(q)) ? 1 : 0,
   /** 11479: was it resolved within 6" of the chasm? Without squares of its own it is where they stand. */
   umEcho: (c: ECtx) => { const o = objOf(c.s, 'chasm'), l = (c.e?.cells ?? []) as Sq[]; return o && c.self >= 0 && within(c.s, l.length ? l : [eq(c, c.self).sq], objCells(o), 6) ? 1 : 0; },
@@ -560,7 +567,7 @@ const FNS: ScenarioFile['fns'] = {
 
 const zoneAt = (k: string, name: string, on_: NonNullable<RuleSpec['on']>, more: Record<string, unknown> = {}): NonNullable<RuleSpec['on']>[number] =>
   ({ at: 'battleStart', once: 'adventure', do: [{ op: 'zone', at: 'map', where: `fn('umSquare', $sq, '${k}')`, name, until: 'adventure', rule: { name, on: on_ }, ...more } as Op] });
-const lurk = (apl: string, m: string, key: string, more: Record<string, unknown> = {}): Op => ({ op: 'arrive', if: apl, key, units: [{ m }], at: 'self', within: 1.5, ...more });
+const lurk = (apl: string, m: string, key: string, more: Record<string, unknown> = {}): Op => ({ op: 'arrive', if: apl, key, units: [{ m }], at: 'self', within: 'adj', ...more });
 const WIDOW_OR_VRYMK = (key: string): Op[] => [lurk('apl <= 2', W, key, { cv: true }), lurk('apl >= 3', V, key, { cv: true })];
 const FUNGAL: Op[] = [{ op: 'check', who: 'self', ab: 'SPI', against: 'poisoned sleeping slowed weakened',
   pass: [{ op: 'grant', to: 'self', until: 'adventure', rule: FX('attuned') }, custom('attuned')],
@@ -575,6 +582,7 @@ const specs: Record<string, RuleSpec> = {
       { at: 'damaged', who: 'any', once: 'source', if: "amount >= 5 && fn('umBody', it, 'bridge')", do: [{ op: 'table', die: 6, rows: [[1, 3, [custom('crumble')]], [4, 6, []]] }] },
       { at: 'moveStep', who: 'any', if: "it.monster && e('kind') != 'fly'", do: [custom('cross')] },
       { at: 'battleStart', if: '0', do: [{ op: 'table', die: 6, rows: [[1, 3, [custom('crumble')]], [4, 6, []]] }] },
+      { at: 'forcedEnd', who: 'any', if: "it.monster && !fn('umAloft')", do: [custom('cross')] },
     ],
   },
   [FX('bridge')]: { name: 'Rock Bridge', on: [{ at: 'destroyed', do: [custom('bridgeFalls')] }] },
@@ -602,7 +610,7 @@ const specs: Record<string, RuleSpec> = {
   [EGGS]: {
     name: 'Egg Sac',
     on: [
-      { at: 'enters', who: 'any', within: 2, inside: true, if: "self.hero && !o('sprung')", do: [fact({ sprung: 1 }), lurk('apl <= 2', W, 'brood'), { op: 'arrive', if: 'apl >= 3', key: 'brood', units: [{ m: W, n: '1d2' }], at: 'self', within: 1.5 }] },
+      { at: 'enters', who: 'any', within: 2, inside: true, if: "self.hero && !o('sprung')", do: [fact({ sprung: 1 }), lurk('apl <= 2', W, 'brood'), { op: 'arrive', if: 'apl >= 3', key: 'brood', units: [{ m: W, n: '1d2' }], at: 'self', within: 'adj' }] },
       { at: 'destroyed', do: [{ op: 'party', side: "fn('umBlowSide')", if: "fn('umBlowSide') >= 0", do: [{ op: 'claim', per: 'object', do: [coins(1)] }] }] },
     ],
     acts: [{ id: 'collect', name: 'Collect the Egg Sac', cost: { ap: 1 }, interact: true, harmful: false, if: 'self.hero && self.contests', do: [{ op: 'object', how: 'take', of: 'obj', to: 'self' }] }],
@@ -651,7 +659,7 @@ const specs: Record<string, RuleSpec> = {
   [KOBOLD]: {
     name: 'Kobold Scavenger Warren Exit',
     on: [
-      { at: 'roundStart', if: 'round == 3', once: 'adventure', do: [{ op: 'arrive', key: 'scavengers', units: [{ m: 'mon.kobold', n: '1d3+1' }], at: 'obj:tunnel', within: 1.5 }, custom('underMark', { k: 'scavengers' }), { op: 'grant', to: '$arrived', until: 'adventure', rule: FX('scavenger') }] },
+      { at: 'roundStart', if: 'round == 3', once: 'adventure', do: [{ op: 'arrive', key: 'scavengers', units: [{ m: 'mon.kobold', n: '1d3+1' }], at: 'obj:tunnel', within: 1.5, rule: FX('scavenger') }, custom('underMark', { k: 'scavengers' })] },
       { at: 'zeroAfter', who: 'any', if: "it.inGroup('scavengers')", do: [custom('koboldDown')] },
       { at: 'dropped', who: 'any', do: [custom('dropped')] },
       { at: 'battleEnd', do: [custom('koboldPay')] },
@@ -801,6 +809,8 @@ const specs: Record<string, RuleSpec> = {
       { at: 'battleStart', if: '0', do: [claim(FLOOD, coins(3))] },
       { at: 'moveStep', who: 'any', if: "self.hero && e('kind') != 'fly' && fn('umIn')", do: [custom('tunIn')] },
       { at: 'moveStep', who: 'any', if: "self.hero && fn('umOut')", do: [custom('tunOut')] },
+      { at: 'forcedEnd', who: 'any', if: "self.hero && self.hp > 0 && fn('umIn') && !fn('umAloft')", do: [custom('tunIn'), { op: 'if', if: "fn('umOut')", then: [custom('tunOut')] }] },
+      { at: 'forcedEnd', who: 'any', if: "self.hero && fn('umOut') && !fn('umIn')", do: [custom('tunOut')] },
     ],
   },
   [PROPHECY]: {

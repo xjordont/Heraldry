@@ -1,6 +1,7 @@
 // Puts src/board on the battle screen: the choices of the interface become its overlays, and its taps become choices.
 import { effect } from '@preact/signals';
 import { createBoard, type Overlays } from '../board/index.ts';
+import { RULE } from '../board/camera.ts';
 import type { Sq, Uid, Unit } from '../engine/types.ts';
 import { art, artFor, crop } from './assets.ts';
 import { faceOf } from './card.tsx';
@@ -27,6 +28,7 @@ export const mountBoard: MountBoard = (el, port: BoardPort): Board => {
     effect(() => { const v = port.view.value; if (!port.playing.value) b.setState(v); }),
     effect(() => { b.setInsets(port.inset.value); }),
     effect(() => { b.setOptions({ reducedMotion: port.still.value }); }),
+    effect(() => { b.setOptions({ banners: !port.quiet?.value }); }),
     effect(() => {
       const m = port.marks.value, of = (as: string): Uid[] => (m.units ?? []).filter((x) => x.as === as).map((x) => x.u), s = port.view.peek();
       put('reach', m.reach && { cost: m.reach.cost, max: m.reach.max, steps: m.active !== undefined && m.active >= 0 && m.reach.max > s.units[m.active].spd ? [s.units[m.active].spd] : undefined });
@@ -59,11 +61,12 @@ export const mountBoard: MountBoard = (el, port: BoardPort): Board => {
       if (!all.length) return;
       const i = port.inset.peek(), W = el.clientWidth, H = el.clientHeight, near = q.units?.length ? q.units.flatMap((u) => cells(u)) : all;
       // The player holds the camera: leave it alone while what matters can be seen.
-      const seen = near.every((c) => { const r = b.toScreen({ sq: c }); return r.x >= i.left && r.y >= i.top && r.x + r.w <= W - i.right && r.y + r.h <= H - i.bottom; });
+      const seen = near.every((c) => { const r = b.toScreen({ sq: c }); return r.x >= i.left + RULE && r.y >= i.top + RULE && r.x + r.w <= W - i.right && r.y + r.h <= H - i.bottom; });
       if (q.lost) { if (!seen) { b.follow(true); b.frame(all, { min: 14, max: b.camera.px }); } return; }
       const key = { shown: q.units?.[0] ?? -1, sq: q.squares?.[0] ?? -1, move: !!q.move }, same = key.shown === last.shown && key.sq === last.sq && key.move && last.move;
       last = key;
-      if (seen && b.camera.px >= 28 && (b.camera.taken || same)) return;
+      // A view on its way to somebody else shows this one only for a moment.
+      if (seen && b.camera.px >= 28 && b.camera.still && (b.camera.taken || same)) return;
       b.follow(true);
       // Two who are far apart are both worth more than a large square.
       b.frame(all, { min: q.move || all.length <= 2 ? 28 : all.length > 24 ? 14 : 16, max: q.move ? 46 : 52 });

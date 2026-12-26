@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { picker } from '../ai/random.ts';
 import { begin } from '../game/battle.ts';
 import { aim, facts, hereOf, LEVEL, STYLE, type Fact } from '../game/brief.ts';
+import { secondAhead } from '../game/ways.ts';
 import { adventures, alter, draftOrder, draftPick, draftTurn, makePlan, profileOf, roster, type Adventure, type Change, type Plan, type RivalLevel, type Wish } from '../game/plan.ts';
 import { PLAYED, styled } from '../game/rival.ts';
 import { chosen, flip, HAND, packsOf, placing, VARIANTS, withPacks } from '../game/variants.ts';
@@ -22,7 +23,7 @@ import { show, UnitSheet } from './card.tsx';
 import { teach } from './coach.tsx';
 import { newSeed, ready, startGame } from './games.ts';
 import { OwnParties, ownAgain } from './heroes.tsx';
-import { Band, Brush, Btn, Check, Choices, cx, Face, Label, Lozenge, Num, Picture, Sheet, Tag } from './kit.tsx';
+import { Band, Brush, Btn, Check, Choices, cx, Face, Label, longest, Lozenge, Num, Picture, Sheet, Tag } from './kit.tsx';
 import { parseText } from './pages.ts';
 import { Raised } from './raised.tsx';
 import { Duties } from './duties.tsx';
@@ -122,7 +123,7 @@ function Troop({ p, side }: { p: Plan; side: 0 | 1 }) {
   const at = (): number => s!.parties[side]!.heroes[who];
   return (
     <>
-      <div class="troop" style={{ '--n': Math.max(3, party.heroes.length) } as CSSProperties}>{party.heroes.map((h, i) => <button key={h.id} type="button" onClick={() => set(i)} aria-label={`${h.name}, ${kin(h)}${i === party.leader ? ', Party Leader' : ''}. Hero record`}><Face of={faceFor(h)} name={h.name} side={side} /><b>{h.name}</b><small>{kin(h)}</small></button>)}</div>
+      <div class="troop" style={{ '--n': Math.max(3, party.heroes.length), '--l': longest(party.heroes.map((h) => h.name)) } as CSSProperties}>{party.heroes.map((h, i) => <button key={h.id} type="button" onClick={() => set(i)} aria-label={`${h.name}, ${kin(h)}${i === party.leader ? ', Party Leader' : ''}. Hero record`}><Face of={faceFor(h)} name={h.name} side={side} /><b>{h.name}</b><small>{kin(h)}</small></button>)}</div>
       {s && who >= 0 && <UnitSheet s={s} u={at()} onClose={() => set(-1)} />}
     </>
   );
@@ -135,7 +136,7 @@ export function Muster() {
   const ok = useReady(), p = plan.value, [what, set] = useState<Item | null>(null);
   useEffect(() => { if (ok && !plan.peek()) { try { plan.value = makePlan(db.peek()!, { from: 'play', seed: newSeed(), variants: ['auto-setup'] }); } catch (e) { wrong.value = (e as Error).message; } } }, [ok]);
   if (!ok || !p) return <Opening title="Briefing" arms={10} />;
-  const a = can.value.find((x) => x.id === p.scenario)!, core = profileOf(p.scenario) === 'core', auto = p.variants.includes('auto-setup'), learn = p.from === 'learn', here = hereOf(p), f = facts(db.value!, p.scenario, p.mode, here), wea = p.weather && p.weather !== 'none' ? nameOf(p.weather) : null;
+  const a = can.value.find((x) => x.id === p.scenario)!, core = profileOf(p.scenario) === 'core', auto = p.variants.includes('auto-setup'), learn = p.from === 'learn', here = hereOf(p), own = facts(db.value!, p.scenario, p.mode, here), f = core ? [...own.slice(0, 1), ...secondAhead(p.mode, p.variants), ...own.slice(1)] as Fact[] : own, wea = p.weather && p.weather !== 'none' ? nameOf(p.weather) : null;
   const more = <>
     {core && <Row name="Weather" k={p.variants.includes('matched') ? undefined : 'weather'} set={set} value={p.variants.includes('matched') ? 'None, as Competitive Matched Play has it' : wea ?? (p.weather === 'none' ? 'None' : 'Rolled at the start')} />}
     {!learn && <Row name="Setup" k="setup" set={set} value={auto ? 'Everybody is placed for you' : p.variants.includes(HAND) ? 'You place the terrain and your own Heroes' : 'You place your own Heroes'} />}

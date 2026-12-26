@@ -404,14 +404,16 @@ export function quickHero(db: Db, pick: Chance, o: HeroWish): Made {
   // Equipment comes before Talents: the scores of the final Level are planned, weapons and armour are bought for them, and the Talents are chosen to suit.
   const bare = finish(db, { ...d, a: { ...d.a, general: ['gen.fleet'], talent: [db.talents.all.find((t) => t.cls === c.cls && t.tier === 'novice')!.id] } }), plan = planScores(db, c, o.lvl, pick), last = [...bare.hero.ab] as HeroRecord['ab'];
   for (const l of Object.values(plan)) for (const x of l) last[ABILITIES.indexOf(x)]++;
-  const purse = bare.coins + (o.coins ?? 0), bought: Sale[] = [], kit = { hero: suit(db, armed(db, { ...bare.hero, ab: last, talents: [] }, want), want).hero, want }, coins = Math.min(1, purse) + fitOut(db, [kit], Math.max(0, purse - 1), bought), items = kit.hero.items;
+  // A starting item that waited in Storage for a score comes out of it with the Level that brings the score, and is not bought twice.
+  const waits = bare.storage.filter((x) => equipNo(db, { ...bare.hero, ab: last }, x)), own = [...bare.hero.items, ...bare.storage.filter((x) => !waits.includes(x))];
+  const purse = bare.coins + (o.coins ?? 0), bought: Sale[] = [], kit = { hero: suit(db, armed(db, { ...bare.hero, items: own, ab: last, talents: [] }, want), want).hero, want }, coins = Math.min(1, purse) + fitOut(db, [kit], Math.max(0, purse - 1), bought), items = kit.hero.items;
   let h: HeroRecord = { ...kit.hero, powers: bare.hero.powers };
   const l1 = (id: 'general' | 'talent', l: readonly string[]): void => { const q = asks(db, d).find((x) => x.id === id)!, t = talentFor(db, h, l, q, pick, likes); d = choose(db, d, id, t); h = { ...h, talents: [...h.talents, t], picks: { ...h.picks, ...(t === 'gen.weapon-specialist' ? { [t]: category(db, h) } : {}) } }; };
   l1('general', c.general.map((x) => `gen.${x}`));
   answer('gen.weapon-specialist', () => [category(db, h)]);
   l1('talent', c.novice.map((x) => `tal.${tail(c.cls)}.${x}`));
   answer(SAVANT, (q) => powersFor(pick, c, 1, q, 2, likes));
-  const b = finish(db, d), out: Made = { ...b, coins, calling: c.id, roles: { ...c.roles }, want, purse, bought };
+  const b = finish(db, d), out: Made = { ...b, storage: waits, coins, calling: c.id, roles: { ...c.roles }, want, purse, bought };
   while (out.hero.lvl < o.lvl) { const a = gainFor(db, { ...out.hero, ab: last, items }, c, pick, likes, plan); out.hero = gainLevel(db, out.hero, a); out.gains.push(a); }
   out.hero = suit(db, { ...out.hero, items }, want).hero;
   if (!o.save) out.coins = shop(db, [out], out.coins, pick, o.style).coins;

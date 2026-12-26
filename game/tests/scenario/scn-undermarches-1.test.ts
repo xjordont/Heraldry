@@ -448,6 +448,10 @@ describe('scn.undermarches-2: the Chasm', () => {
     expect([t.u('A1').at, t.u('A1').wounds, t.u('A1').carry.length, t.u('A1').items.length, !!mapObj(t).gone]).toEqual(['gone', 1, 0, items, true]);
     // Solo play: the Map is lost.
     expect(t.judge().end_).toMatchObject({ grade: 'catastrophe' });
+    // The log and the report say what happened, and to whom.
+    const who = t.u('A1').name;
+    expect(t.evs('note').some((e) => e.text === `${who} falls into the Chasm, and the Survey Map is lost with them.`)).toBe(true);
+    expect(JSON.stringify(t.judge().end_)).toContain(`${who} fell into the Chasm with it.`);
   });
   it('scn.undermarches-2.chasm-fall (13052): in competitive play the adventure goes on when the Map is lost, until Round 8', () => {
     const t = bare({ mode: 'pvpve', size: 2 });

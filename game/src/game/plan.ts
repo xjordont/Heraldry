@@ -59,7 +59,7 @@ export function adventures(db: Db): Adventure[] {
   const raw = db.raw as unknown as { quickplay: Row[]; scenarios: Row[] };
   return [...raw.quickplay, ...raw.scenarios].filter((x) => SCN.scenarios.has(x.id) && T.maps.has(x.id)).map((x) => {
     const p = profileOf(x.id);
-    return { id: x.id, name: x.name, flavour: db.flavourOf(x as never) ?? '', climate: p === 'core' ? x.climate ?? '' : p, intro: !!x.intro, rounds: SCN.scenarios.get(x.id)!.rounds, modes: p === 'core' ? ['pve', 'pvpve'] : ['pvpve'], sizes: p === 'learn' ? [2, 2] : p === 'basic' ? [2, 4] : [1, 4] };
+    return { id: x.id, name: x.name, flavour: (db.flavourOf(x as never) ?? '').split('\n\n')[0], climate: p === 'core' ? x.climate ?? '' : p, intro: !!x.intro, rounds: SCN.scenarios.get(x.id)!.rounds, modes: p === 'core' ? ['pve', 'pvpve'] : ['pvpve'], sizes: p === 'learn' ? [2, 2] : p === 'basic' ? [2, 4] : [1, 4] };
   });
 }
 /** Why this plan's scenario cannot be played so, or null. */

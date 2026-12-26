@@ -194,6 +194,9 @@ async function party(c: BrowserContext): Promise<void> {
   await p.waitForSelector('.troop.big');
   const who = await p.locator('.troop.big > button > b').allInnerTexts();
   check(who.length === 4, 'four Heroes', who);
+  // The longest name that the game deals, in a row of four: no word of it breaks.
+  const broken = await p.evaluate(() => { const row = document.querySelector<HTMLElement>('.troop.big')!, b = row.querySelector('b')!, was = b.textContent, l = row.style.getPropertyValue('--l'); b.textContent = 'Barrowwright'; row.style.setProperty('--l', '12'); const n = b.getClientRects().length, r = document.createRange(); r.selectNodeContents(b); const lines = r.getClientRects().length; b.textContent = was; row.style.setProperty('--l', l); return [n, lines]; });
+  check(broken[1] === 1, 'a long name stays whole in a row of four', broken);
   await hold(p, 'party');
   await p.locator('.goods .btn').first().click();
   await p.waitForSelector('.sheet .purse');

@@ -54,7 +54,7 @@ export function EntryBody({ id, live }: { id: string; live?: ComponentChildren }
   if (!x) return <p class="quiet">The rulebook has no entry for this.</p>;
   const { kind, e } = x, pic = artFor(e.id), m = pic ? artMeta(pic) : undefined, text = textOf(e), flavour = flavourOf(e), row = rowOf(e);
   let blocks = parseText(text, 'card').filter((b, i) => !(b.t === 'h' && i === 0) && !(flavour && b.t === 'p' && /^\*[^*]/.test(b.x)));
-  const tag = e.role || (kind === 'power' ? `Tier ${e.tier}` : kind === 'item' ? (e.kind ? e.kind[0].toUpperCase() + e.kind.slice(1) : 'Equipment') : KIND[kind]);
+  const tag = e.role || (e.id.startsWith('anc.') && e.anc ? 'Ancestry Trait' : kind === 'talent' && e.id.startsWith('cls.') ? 'Special Ability' : '') || (kind === 'power' ? `Tier ${e.tier}` : kind === 'item' ? (e.kind ? e.kind[0].toUpperCase() + e.kind.slice(1) : 'Equipment') : KIND[kind]);
   const stats = kind === 'monster' && typeof e.hp === 'number';
   if (stats) blocks = blocks.filter((b, i) => !(b.t === 'table' && b.h.includes('HP')) && !(i === 0 && b.t === 'p' && b.x.includes('**HP:**')));
   const power = kind === 'power' ? blocks.find((b) => b.t === 'ul') : undefined;

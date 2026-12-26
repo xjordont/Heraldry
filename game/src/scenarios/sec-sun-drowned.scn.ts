@@ -249,14 +249,15 @@ const loot = (k: 'curse' | 'tomb' | 'map'): RuleSpec['on'] => (['actionDone', 't
 /** A program that a handler runs: never a trigger of its own. */
 const prog = (name: string, ops: Op[]): RuleSpec => ({ name, on: [{ at: 'battleStart', if: '0', do: ops }] });
 const ambushers = (m: string, n: string | number): Op[] => [
-  { op: 'arrive', key: 'sun-ambush', units: [{ m, n }], at: 'self', within: 1.5, cv: true },
-  { op: 'grant', to: '$arrived', until: 'adventure', rule: { name: 'Ambush', mods: [{ q: 'dmgAdv', once: 'next', if: 'atk.attack' }] } },
+  { op: 'arrive', key: 'sun-ambush', units: [{ m, n }], at: 'self', within: 'adj', cv: true, rule: FX('ambush') },
 ];
-const placed = (m: string, n: string | number, key: string, within: number, cv = false): Op => ({ op: 'arrive', key, units: [{ m, n }], at: 'self', within, ...(cv ? { cv: true } : {}) });
+const placed = (m: string, n: string | number, key: string, within: number | 'adj', cv = false): Op => ({ op: 'arrive', key, units: [{ m, n }], at: 'self', within, ...(cv ? { cv: true } : {}) });
 const DRAINED: Op = { op: 'grant', to: 'self', until: 'adventure', rule: { name: 'Drained', on: [{ at: 'actStart', once: 'next', do: [{ op: 'ap', to: 'self', n: -1 }] }] } };
 const COLLAPSE_SLOPE: Op = { op: 'zone', at: 'map', where: "fn('sd.duneSq', $sq)", terrain: { tags: ['difficult'] }, until: 'adventure', name: 'Collapsed Slope' };
 
 const specs: Record<string, RuleSpec> = {
+  // 11734: also for whoever had to wait for room.
+  [FX('ambush')]: { name: 'Ambush', mods: [{ q: 'dmgAdv', once: 'next', if: 'atk.attack' }] },
   [FX('geyser-call')]: {
     name: 'Sudden Sand Geyser',
     on: [{ at: 'roundStart', if: 'round == 2', once: 'adventure', do: [{ op: 'party', side: rolled(GEYSER), do: [
@@ -382,7 +383,7 @@ const specs: Record<string, RuleSpec> = {
   [FX('cairn-water')]: prog('Nomad\'s Hidden Water Stash', [claim(CAIRNS, { op: 'table', die: 2, rows: ([1, 2] as const).map((n): [number, number, Op[]] => [n, n, [{ op: 'item', to: 'self', e: 'gear.waterskin', n }]]) }, done(CAIRNS))]),
   [FX('cairn-blank')]: prog('Nomad\'s Hidden Water Stash', [{ op: 'table', die: 3, rows: [
     [1, 1, []],
-    [2, 2, [{ op: 'if', if: 'apl <= 2', then: [placed('mon.giant-scorpion', 1, 'sun-cairn', 1.5)], else: [placed('mon.desert-naga', 1, 'sun-cairn', 1.5)] }]],
+    [2, 2, [{ op: 'if', if: 'apl <= 2', then: [placed('mon.giant-scorpion', 1, 'sun-cairn', 'adj')], else: [placed('mon.desert-naga', 1, 'sun-cairn', 'adj')] }]],
     [3, 3, [{ op: 'coins', n: 'max(1, coin / 2)' }]],
   ] }]),
   [VULTURE]: {
