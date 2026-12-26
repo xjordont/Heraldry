@@ -189,15 +189,18 @@
  },
  {
   "id": "itm.gloves-of-legendary-evasion",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "itm.gloves-of-legendary-evasion (4855):",
    "tests/unit/audit-items-4.test.ts#audit itm.gloves-of-legendary-evasion (4855)",
-   "tests/unit/audit-items-4.test.ts#closing itm.gloves-of-legendary-evasion (4855)"
+   "tests/unit/audit-items-4.test.ts#closing itm.gloves-of-legendary-evasion (4855)",
+   "tests/unit/audit-items-4.test.ts#sweep 2 itm.gloves-of-legendary-evasion ("
   ],
   "implementedBy": "items-4 author",
   "note": "Corrected by the closer: the program that asks decides whether a DEX Check is against an area, not where the wearer stands. So an area that a trigger lays, and one that throws them out first (4219), count now, and their own Check to throw something at an area, or a one-target ability of an entry with an Aura, does not.",
-  "ruling": "4855: a laid area, a zone that a combatant made, and a printed Aura are Areas of Effect (475). Weather, terrain, and a lasting zone that belongs to nobody are not."
+  "ruling": "4855: a laid area, a zone that a combatant made, and a printed Aura are Areas of Effect (475). Weather, terrain, and a lasting zone that belongs to nobody are not.",
+  "auditedBy": "sweep-2 auditor",
+  "auditedHash": "26194a81171c3c2d"
  },
  {
   "id": "itm.lantern-of-ultimate-nullification",

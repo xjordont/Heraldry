@@ -100,15 +100,18 @@
  },
  {
   "id": "rule.11-5-4.triumph-boss-rules",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "rule.11-5-4.triumph-boss-rules (15865):",
    "tests/campaign/audit-camp-finale.test.ts#audit rule.11-5-4.triumph-boss-rules (15865):",
-   "tests/campaign/audit-camp-finale.test.ts#audit rule.11-5-4.triumph-boss-rules (15865): with the same"
+   "tests/campaign/audit-camp-finale.test.ts#audit rule.11-5-4.triumph-boss-rules (15865): with the same",
+   "tests/campaign/audit-camp-finale.test.ts#sweep rule.11-5-4.triumph-boss-rules (15865, 15866): a carrier whom the Boss cannot see gives way to Vengeful Focus, and that to the nearest"
   ],
   "implementedBy": "camp-finale author",
   "ruling": "15865: resolving counts whether or not the Check succeeds, and attacking an object is no scenario action. 15866: Vengeful Focus is looked at again after every activation.",
-  "note": "Corrected by the lead: among Heroes under Objective Pressure, equal distance and HP now go straight to Random Determination (15865, plainTie). The failing test of the auditor passes, and somebody else has to sign the row."
+  "note": "Corrected by the lead: among Heroes under Objective Pressure, equal distance and HP now go straight to Random Determination (15865, plainTie). The failing test of the auditor passes, and somebody else has to sign the row.",
+  "auditedBy": "sweep-2 auditor",
+  "auditedHash": "18190278b14d5d86"
  },
  {
   "id": "rule.11-5-4.triumph-success-and-failure",

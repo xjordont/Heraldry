@@ -21,14 +21,17 @@
  },
  {
   "id": "pow.divine.spirit-guardians",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "pow.divine.spirit-guardians (6221): 2d6 + SPI of the caster when an enemy starts in the Aura, once, not for allies",
    "pow.divine.spirit-guardians (6221): an enemy that enters takes it, within 6\" and not beyond, until the end of the round",
-   "pow.divine.spirit-guardians (6221, R-202): the caster moving the Aura onto an enemy does nothing"
+   "pow.divine.spirit-guardians (6221, R-202): the caster moving the Aura onto an enemy does nothing",
+   "tests/unit/audit-divine-3.test.ts#sweep pow.divine.spirit-guardians (6225): a Large enemy with its near edge at exactly 6\" starts in the Aura, one at 7\" suffers when it comes, and each"
   ],
   "implementedBy": "divine-3 author",
-  "note": "Corrected by the closer: of two Auras that reach an enemy at the same moment only the stronger one hurts (500). Since the first correction both did, because its op 'custom' hid from the engine that the damage befalls one combatant. The die of a Critical Cast still joins the first damage roll (5324). Tests are in tests/unit/audit-divine-3.test.ts."
+  "note": "Corrected by the closer: of two Auras that reach an enemy at the same moment only the stronger one hurts (500). Since the first correction both did, because its op 'custom' hid from the engine that the damage befalls one combatant. The die of a Critical Cast still joins the first damage roll (5324). Tests are in tests/unit/audit-divine-3.test.ts.",
+  "auditedBy": "sweep-2 auditor",
+  "auditedHash": "6750798c30649431"
  },
  {
   "id": "pow.divine.mass-heal",

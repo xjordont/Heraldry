@@ -244,7 +244,7 @@
   },
   {
     "id": "itm.sacred-bulwark-of-saints",
-    "status": "tested",
+    "status": "audited",
     "tests": [
       "itm.sacred-bulwark-of-saints (4820): Block and Resistant against Undead, Fiends, and the Cursed, and nobody else",
       "itm.sacred-bulwark-of-saints (4820): Advantage to resist their Powers, Special Abilities, and conditions",
@@ -255,10 +255,13 @@
       "tests/unit/audit-items-3.test.ts#itm.sacred-bulwark-of-saints (4820): Advantage against a scroll that a Cursed enemy reads, and not when the reader is not Cursed",
       "tests/unit/audit-items-3.test.ts#itm.sacred-bulwark-of-saints (4820): Advantage against a real Fiend's Terror Aura",
       "tests/unit/audit-items-3.test.ts#itm.sacred-bulwark-of-saints (4820): Block against an Undead's Power, Resistant only while Blocking, and no Block against the same Power of the living",
-      "tests/unit/audit-items-3.test.ts#itm.sacred-bulwark-of-saints (4820): an ordinary Block against the physical attack of the living gives AV, and no Resistance"
+      "tests/unit/audit-items-3.test.ts#itm.sacred-bulwark-of-saints (4820): an ordinary Block against the physical attack of the living gives AV, and no Resistance",
+      "tests/unit/audit-items-3.test.ts#sweep 2 itm.sacred-bulwark-of-saints ("
     ],
     "implementedBy": "items-3 author",
-    "note": "Corrected by the closer: a Cursed wielder had Advantage on their own Casting Checks and on the Checks of their own abilities, because the wielder counted as the Cursed combatant. Earlier, the first auditor took Advantage away from a Dodge (R-130), gave it against scrolls and against conditions from an attack or an item, and closed Block to thrown potions."
+    "note": "Corrected by the closer: a Cursed wielder had Advantage on their own Casting Checks and on the Checks of their own abilities, because the wielder counted as the Cursed combatant. Earlier, the first auditor took Advantage away from a Dodge (R-130), gave it against scrolls and against conditions from an attack or an item, and closed Block to thrown potions.",
+    "auditedBy": "sweep-2 auditor",
+    "auditedHash": "2af4f965247b2d02"
   },
   {
     "id": "itm.mantle-of-the-phoenix",

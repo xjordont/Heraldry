@@ -182,7 +182,8 @@ describe('the Sun-Drowned', () => {
     for (const [rows, dis] of [['A..........B', true], ['A.........B', false]] as const) {
       const t = sky(S + 'shimmering-heat-mirage', [rows], pair(bow));
       t.start('A').act('attack:0', 'B');
-      expect(dis_(t)).toEqual(dis ? ['Shimmering Heat Mirage'] : []);
+      // 11992: "treat the target as having Cover". So the Disadvantage is that of Cover.
+      expect(dis_(t)).toEqual(dis ? ['Cover'] : []);
     }
   });
   it('wea.sun-drowned.shimmering-heat-mirage (11992): an aim that ignores Cover is not troubled', () => {

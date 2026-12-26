@@ -327,3 +327,19 @@ describe('closing audit: the corrections', () => {
     expect(lost(t, 'B')).toBe(4);
   });
 });
+
+describe('sweep 2', () => {
+  const HOLY = 'itm.sacred-bulwark-of-saints';
+  it('sweep 2 itm.sacred-bulwark-of-saints (4820): the necrotic Special Ability of a Fiend is Blocked and halved without AV, and neither that of the living nor without a Block', () => {
+    const r = act('sw-rot', { target: [{ t: 'unit', who: 'enemy', range: 6 }], do: [{ op: 'damage', to: 't0', roll: '9', type: 'necrotic' }] });
+    const go = (kind: string, say: string): number => {
+      const t = put(['AB......'], { A: hero([HOLY], { ap: 5 }, [9, 0, 0, 9]), B: foe([], { ap: 3, rules: [r] }) });
+      const was = t.u('A').hp;
+      if (kind) tag(t, 'B', kind);
+      if (say) t.say(say);
+      t.start('B').act(press(r), 'A');
+      return was - t.u('A').hp;
+    };
+    expect([go('fiend', 'react.block'), go('undead', 'react.block'), go('fiend', ''), go('', 'react.block')]).toEqual([4, 4, 9, 9]);
+  });
+});

@@ -30,7 +30,7 @@ export default {
     'weather1.exposed': (c: ECtx, a: Uid, tag?: string) => (sheltered(c.s, a, { inst: { wx: 1 }, r: { spec: { tags: tag ? [tag] : [] } } } as never) ? 0 : 1),
     /** 11947: is this round's rain in force, so that no Weather Shift holds it back (5315) and nothing has ended it? */
     'weather1.raining': (c: ECtx) => (c.s.zones.some((z) => z.wx && !z.off && z.name === 'Mud') ? 1 : 0),
-    /** 11967: does a sense of theirs take away what Darkness does at this distance? */
+    /** 11967: how far does a sense of theirs take away what Darkness does? */
     'weather1.darksight': (c: ECtx, a: Uid) => Math.max(0, ...(['darkvision', 'superDark', 'blindsight'] as const).flatMap((q) => mods(c.s, q, a, {}).map((m) => (m.m.raw === undefined ? 999 : amount(m))))),
     /** A Monster with AV 1 or higher of its own. */
     'weather1.armoured': (c: ECtx, a: Uid) => (c.s.units[a].av >= 1 ? 1 : 0),
@@ -85,7 +85,7 @@ export default {
     [GUSTS]: {
       name: 'Sudden Sand Gusts', tags: ['sand'],
       on: [{ at: 'monsterPhaseStart', do: [{ op: 'table', die: 6, rows: [[1, 2, [{ op: 'party', side: 'each', do: [
-        { op: 'pickUnits', from: { t: 'unit', who: 'hero', range: 'global', unseen: true, if: 'tgt.side == $side' }, as: 'swept', title: 'Whom the gust strikes', random: true },
+        { op: 'pickUnits', from: { t: 'unit', who: 'hero', range: 'global', unseen: true, if: 'tgt.hero && tgt.side == $side' }, as: 'swept', title: 'Whom the gust strikes', random: true },
         { op: 'slide', to: '$swept', d: 1, dir: 'random', if: "fn('weather1.exposed', tgt, 'sand')" },
         { op: 'check', who: '$swept', if: "fn('weather1.exposed', tgt, 'sand')", ab: 'STR', fail: [{ op: 'cond', to: 'tgt', c: 'blinded' }] },
       ] }]], [3, 6, []]] }] }],
@@ -93,7 +93,8 @@ export default {
     [GLOOM]: {
       name: 'Deep Gloom and Condensation',
       mods: [
-        { q: 'dmgDis', if: "atk.attack && atk.ranged && dist(self, tgt) > 6 && fn('weather1.darksight', self) < dist(self, tgt)" },
+        // Two effects ignore what Darkness does without a sense that the engine measures: Mind Link (7228), and the Potion of Superior Blindsight within 18" (4277).
+        { q: 'dmgDis', if: "atk.attack && atk.ranged && dist(self, tgt) > 6 && fn('weather1.darksight', self) < dist(self, tgt) && !has(self, 'pow.psychic.mind-link') && !(has(self, 'pot.t4.potion-of-superior-blindsight') && dist(self, tgt) <= 18)" },
         { q: 'ad', v: -1, if: '(self.hero || self.hireling || self.companion) && self.chest && !self.metalChest' },
         { q: 'av', v: -1, if: "self.monster && fn('weather1.armoured', self)" },
       ],
@@ -117,5 +118,5 @@ export default {
       on: [{ at: 'actEnd', who: 'any', if: 'self.hero && self.spent >= 3', do: [{ op: 'check', who: 'self', ab: 'STR', fail: [{ op: 'cond', to: 'tgt', c: 'weakened', until: 'roundEnd' }] }] }],
     },
   },
-  numbers: { [TREMORS]: '2 and 3 are faces of the 1d4', [SHOWERS]: 'the effects of Heavy Rain and Mud (11944) for the round' },
+  numbers: { [GLOOM]: '18 is the reach of the Potion of Superior Blindsight (4277)', [TREMORS]: '2 and 3 are faces of the 1d4', [SHOWERS]: 'the effects of Heavy Rain and Mud (11944) for the round' },
 } satisfies ScenarioFile;

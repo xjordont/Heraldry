@@ -359,3 +359,10 @@ describe('monsters-15 closer', () => {
     expect([has(t, 'A', 'immobilized'), ap - t.u('A').ap]).toEqual([false, 1]); expect(t.no(out)).not.toBeNull();
   });
 });
+
+describe('sweep 2: Burrow Ambush', () => {
+  it(`${SIRRACH}.burrow-ambush (10445) sweep: it leaves the enemy whom it is Engaged with for a weaker one`, () => {
+    const t = field(['WWWB....', 'WWW.....', 'WWW....A'], SIRRACH, { A: { hp: 90 } }).dice(...five).free().start('W');
+    expect([steps(t), dist(t.s, t.u('W'), t.u('A')) <= 3, col(t, 'W') > 0]).toEqual([['Burrow Ambush'], true, true]);
+  });
+});

@@ -29,7 +29,7 @@ export default {
     'mon.ghoul.bite': onHit(orElse('slowed'), 'mon.ghoul.bite'),
 
     /* Possessed Corpse */
-    'mon.possessed-corpse.carrion-burst': { on: [{ at: 'zeroAfter', do: [{ op: 'each', of: 'nearest(others(self, 2))', do: [{ op: 'check', who: 'it', ab: 'STR', against: 'poisoned', fail: [{ op: 'cond', to: 'it', c: 'poisoned', d: 4 }] }] }] }] },
+    'mon.possessed-corpse.carrion-burst': { on: [{ at: 'zeroAfter', do: [{ op: 'each', of: 'nearest(others(self, 2, it.hp > 0 || it.hero))', do: [{ op: 'check', who: 'it', ab: 'STR', against: 'poisoned', fail: [{ op: 'cond', to: 'it', c: 'poisoned', d: 4 }] }] }] }] },
 
     /* Ember Skull */
     'mon.ember-skull.multi-attack': { multi: [{ seq: [{ nat: 'mon.ember-skull.fire-ray', n: 2 }], pick: 'near', spread: 'first' }] },

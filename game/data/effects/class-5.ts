@@ -27,6 +27,9 @@ const SMOKE: Op = { op: 'grant', to: 'self', rule: SMOKED, until: 'roundEnd' };
 const DECEIT = `self.acting && ${SPELL}`;
 const MISDIRECT = 'atk.weapon && self.acting && !sees(tgt, self)';
 
+/** Damage of a Power that is psychic, for Mind Spear. */
+const PSYCHIC = "atk.of('power') && atk.hasType('psychic')";
+
 export default {
   batch: 'class-5',
   source: '3008-3119',
@@ -87,8 +90,10 @@ export default {
         do: [{ op: 'damage', to: 't0', roll: '1d6 + INT', type: 'psychic' }, { op: 'push', to: 't0', d: 3 }],
       }],
     },
-    // Once for each Power and combatant (R-77): a shared roll has it once, for all of them.
-    'tal.psion.mind-spear': { mods: [{ q: 'dmg', v: 3, type: 'psychic', once: 'source', if: "atk.of('power') && atk.hasType('psychic')" }] },
+    // Once for each casting and combatant (R-77), its zones too: a shared roll has it once, for all of them.
+    'tal.psion.mind-spear': { mods: [{ q: 'dmg', v: 3, type: 'psychic', if: `${PSYCHIC} && fn('flatDue', tgt, 'psychic') > 0` }], on: [
+      { at: 'attackRolled', if: PSYCHIC, do: [{ op: 'custom', fn: 'markFlat', a: { k: 'psychic' } }] }, { at: 'castDone', do: [{ op: 'custom', fn: 'flatZones', a: { k: 'psychic' } }] },
+    ] },
     'tal.psion.thoughtstep': {
       acts: [{ id: 'blink', name: 'Thoughtstep', cost: { ap: 1 }, limit: 'act', target: [{ t: 'square', range: 8 }], do: [{ op: 'teleport', who: 'self', d: 8, to: 't0' }] }],
     },

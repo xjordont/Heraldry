@@ -13,7 +13,8 @@ const GIVEN: Op = { op: 'custom', fn: 'markDie' };
 
 /** R-77: a flat bonus once for each attack or Power and each combatant, also when it rolls for one after the other. */
 const FLAT_DUE = "fn('flatDue', tgt) > 0";
-const flatGiven: Trigger = { at: 'attackRolled', do: [{ op: 'custom', fn: 'markFlat', a: { k: 'rolled' } }] };
+// The zone of a Power is the same casting: whom the casting has given the bonus, its zone gives it no more, and its zone gives it once (R-77).
+const flatGiven: Trigger[] = [{ at: 'attackRolled', do: [{ op: 'custom', fn: 'markFlat', a: { k: 'rolled' } }] }, { at: 'castDone', do: [{ op: 'custom', fn: 'flatZones', a: { k: 'rolled' } }] }];
 
 /** Blood Surge: so much HP, and as much damage of a type that the Sorcery deals. Burning Soul makes fire one of them. */
 const surge = (n: number): Op[] => [
@@ -44,7 +45,7 @@ const rules: Record<string, RuleSpec> = {
   }] },
   'tal.sorcerer.channel-vitality': { on: [{ at: 'lostHp', if: `${BLOOD} && amount >= 2`, do: [{ op: 'nrg', to: 'self', n: 1 }] }] },
   'tal.sorcerer.infernal-grace': { mods: [{ q: 'costBlood', v: -2, once: 'round', if: "!e('ok')" }] },
-  'tal.sorcerer.burning-soul': { mods: [{ q: 'dmg', v: 1, type: 'fire', if: `(atk.weapon || atk.trad == 'sorcery') && ${FLAT_DUE}` }], on: [flatGiven] },
+  'tal.sorcerer.burning-soul': { mods: [{ q: 'dmg', v: 1, type: 'fire', if: `(atk.weapon || atk.trad == 'sorcery') && ${FLAT_DUE}` }], on: flatGiven },
   'tal.sorcerer.infernal-familiar': { acts: [{
     id: 'call', name: 'Infernal Familiar', cost: { ap: 2, nrg: 2 },
     if: "count('allies', self, 99, it.maker == self && it.x('from') == 'tal.sorcerer.infernal-familiar') == 0",
@@ -123,7 +124,7 @@ const rules: Record<string, RuleSpec> = {
   'tal.druid.wrath-of-the-wild': { mods: [
     { q: 'costNrg', v: -1, min: 1, if: "e('kind') == 'power' && e('tier') >= 1 && e('trad') == 'druidic' && e('damaging')" },
     { q: 'dmg', v: 3, if: `atk.trad == 'druidic' && atk.tier >= 1 && ${FLAT_DUE}` },
-  ], on: [flatGiven] },
+  ], on: flatGiven },
   'tal.druid.circle-renewal': { on: [{
     at: 'castDone', may: 'Circle Renewal', cost: { ap: 1, nrg: 3 }, if: "e('ok') && e('trad') == 'druidic' && self.acting",
     do: [{ op: 'thp', to: 'allies(self, 6)', n: 5 }],

@@ -3,7 +3,7 @@
 // (3149, 3203), when the zone of that Power rolls again and again. And a flat bonus once for each combatant (R-77), when a Sorcery rolls for the first
 // target, and then for the others (6495).
 import { human, isAlly, take, type Ctx, type CustomFile, type ECtx, type G, type State, type Src, type Uid } from '../../src/engine/custom.ts';
-import type { Choice } from '../../src/engine/types.ts';
+import type { Choice, Unit } from '../../src/engine/types.ts';
 
 type Of = 'hit' | 'hurt' | 'roll';
 /** `hit`: the enemies whom the Source affects. `roll`: only those of them for whom this one roll was made (3149). `hurt`: those whom the Source has damaged, standing or fallen. */
@@ -20,6 +20,9 @@ function zoneAt(s: State, src: Src): number | undefined {
   for (let i = s.stack.length - 1; i >= 0; i--) { const z = (s.stack[i].v?.c as Ctx | undefined)?.names?.home; if (typeof z === 'number') return z; }
   return undefined;
 }
+
+/** Who has had the flat bonus `k` of `u` from this zone, or from the casting that laid it. */
+const given = (u: Unit, k: string, z: number): Uid[] => (u.x?.[`flat:${k}:${z}`] as Uid[] | undefined) ?? [];
 
 export default {
   ops: {
@@ -49,13 +52,20 @@ export default {
       if (src) (u.x ??= {})[`die:${zoneAt(g.s, src) ?? src.ent}`] = src.id;
       g.pop();
     },
-    /** a: { k }. Whoever this roll was for has had the flat bonus of the Source (R-77): `k` is `rolled` for damage, and `healed` for healing. */
+    /** a: { k }. Whoever this roll was for has had the flat bonus of the Source (R-77), or of the zone that rolls: `k` is `rolled` for damage, `psychic` for psychic damage, and `healed` for healing. */
     markFlat(g: G, f) {
-      const c = f.v.c as Ctx, src = g.srcOpt(c.src), k = (f.v.a as { k: 'rolled' | 'healed' }).k;
+      const c = f.v.c as Ctx, src = g.srcOpt(c.src), k = (f.v.a as { k: string }).k, z = src ? zoneAt(g.s, src) : undefined, u = g.s.units[c.self];
       if (src) {
-        const had = (src.v?.[k] as Uid[] | undefined) ?? [], now = k === 'healed' ? [c.it] : (c.e?.targets as Uid[] | undefined) ?? [];
+        const had = (src.v?.[k] as Uid[] | undefined) ?? [], now = k === 'healed' ? [c.it as Uid] : (c.e?.targets as Uid[] | undefined) ?? [];
         (src.v ??= {})[k] = [...new Set([...had, ...now])];
+        if (z !== undefined) (u.x ??= {})[`flat:${k}:${z}`] = [...new Set([...given(u, k, z), ...now])];
       }
+      g.pop();
+    },
+    /** a: { k }. The casting is done: the zones that it has laid know whom it has given the flat bonus. */
+    flatZones(g: G, f) {
+      const c = f.v.c as Ctx, src = g.srcOpt(c.src), u = g.s.units[c.self], k = (f.v.a as { k: string }).k, had = src?.v?.[k] as Uid[] | undefined;
+      if (src && had) for (const z of g.s.zones) if (z.id > src.id && z.own === u.id && (z.ent ?? z.r.split('#')[0]) === src.ent) (u.x ??= {})[`flat:${k}:${z.id}`] = [...had];
       g.pop();
     },
   },
@@ -64,7 +74,11 @@ export default {
     foesRolled: (c: ECtx, self: Uid) => enemies(c.s, c.src, self, 'roll', c.e?.targets).length,
     foesHurt: (c: ECtx, self: Uid) => enemies(c.s, c.src, self, 'hurt').length,
     /** Has this roll of the Source the flat bonus for them, or did an earlier one have it (R-77)? */
-    flatDue: (c: ECtx, tgt: Uid) => ((c.src?.v?.rolled as Uid[] | undefined)?.includes(tgt) ? 0 : 1),
+    flatDue: (c: ECtx, tgt: Uid, k = 'rolled') => {
+      if (!c.src) return 1;
+      const z = zoneAt(c.s, c.src);
+      return (c.src.v?.[k] as Uid[] | undefined)?.includes(tgt) || (z !== undefined && given(c.s.units[c.self], k, z).includes(tgt)) ? 0 : 1;
+    },
     healDue: (c: ECtx, tgt: Uid) => ((c.src?.v?.healed as Uid[] | undefined)?.includes(tgt) ? 0 : 1),
     /** "Once for each Power you cast" (3149, 3203): each roll of its zone is a Source of its own, so ask whether the casting has had its die. */
     dieDue: (c: ECtx, self: Uid) => (c.src?.k === 'zone' && c.s.units[self].x?.[`die:${zoneAt(c.s, c.src) ?? c.src.ent}`] ? 0 : 1),

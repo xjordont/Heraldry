@@ -304,3 +304,11 @@ describe('audit of arcane Tier 2', () => {
     expect(lost(s, 'B')).toBeGreaterThan(0);
   });
 });
+
+describe('sweep 2: Elemental Conversion', () => {
+  it('sweep pow.arcane.elemental-conversion (5764): the 1d4 that Arcane Overload makes you suffer is Arcane Spell damage too', () => {
+    const t = put(['A.B'], { A: mage(['elemental-conversion', 'arcane-overload'], { rules: [COLD] }), B: foe() }).start('A').say('Fire').dice(OK).act(cast('elemental-conversion'));
+    t.dice(OK, [8, 2], [8, 2], [8, 2], [4, 3]).act(cast('arcane-overload'), 'B');
+    expect([lost(t, 'B'), lost(t, 'A'), t.left]).toEqual([8, 0, 0]);
+  });
+});

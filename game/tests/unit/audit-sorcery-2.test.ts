@@ -250,3 +250,11 @@ describe('the second audit: Mindhook (6586)', () => {
     expect(at(t, 'W')).toEqual([2, 0]);
   });
 });
+
+describe('sweep 2: Mindhook', () => {
+  it('sweep pow.sorcery.mindhook (6590, 10165): forced movement is no restriction, so a Boss is Slid like any Monster', () => {
+    const t = put(['A...........W'], { A: mage(['mindhook']), W: { m: 'mon.the-hollow-crown-of-the-ashlands' } }).start('A');
+    act(t.dice(PASS, PASS), 'mindhook', 'W');
+    expect([at(t, 'W'), !!t.u('W').mon!.shaken, t.left]).toEqual([[9, 0], false, 0]);
+  });
+});

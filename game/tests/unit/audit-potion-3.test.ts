@@ -3,6 +3,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { flag, named, sum } from '../../src/engine/query.ts';
 import { moverOf } from '../../src/engine/move.ts';
 import { abilityMod, addCond } from '../../src/engine/unit.ts';
+import { D as DATA } from '../../src/engine/data.ts';
 import { C, ready, table, type Table, type TableOpts, type Who } from '../kit.ts';
 
 const FULL = 'fx.audit-potion-3.full';
@@ -262,5 +263,29 @@ describe('Tier 5', () => {
     };
     expect(go([])).toContain('Make one free attack');
     expect(go([ROOT])).not.toContain('Make one free attack');
+  });
+});
+
+describe('sweep 2', () => {
+  const RECALL = P('potion-of-recall'), START = (t: Table): Table => t.move(0, 1).move(0, 0);
+  it('sweep 2 pot.t5.potion-of-recall (4291): one [1 AP] Power, whose NRG is paid and whose AP is not, and no Power of 2 AP', () => {
+    const t = START(open([], {}, ['A...B...'], {}, mage(['arcane-dart', 'ice-ray', 'force-push', 'spell-shield'], [RECALL])));
+    const { ap } = t.u('A');
+    t.stop = true;
+    t.act('item:0');
+    if (t.ask!.point !== 'square') pick(t, 'occupied');
+    t.answer(String(t.sq(0, 1)));
+    pick(t, 'Cast one');
+    const one = JSON.stringify(t.ask);
+    const cost = (id: string): number => (DATA.power(`pow.arcane.${id}`) as unknown as { ap: number }).ap;
+    for (const id of ['arcane-dart', 'ice-ray', 'force-push']) expect([id, one.includes(`pow.arcane.${id}`)]).toEqual([id, cost(id) === 1]);
+    expect(t.u('A').ap).toBe(ap - 1);
+  });
+  it('sweep 2 pot.t5.potion-of-recall (4291): never moved and without an ally, there is no other space, and the potion teleports nobody', () => {
+    const t = open([RECALL, LS], {}, ['AB......']);
+    const why = t.no('item:0');
+    if (why === null) t.act('item:0');
+    expect(t.u('A').sq).toBe(0);
+    expect(t.evs('attack')).toHaveLength(0);
   });
 });

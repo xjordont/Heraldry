@@ -553,3 +553,26 @@ describe('the second sweep', () => {
     expect([hurt(t, 'B') + hurt(t, 'C'), Math.abs(hurt(t, 'B') - hurt(t, 'C')), t.left]).toEqual([7 + 7 + 4, 4, 0]);
   });
 });
+
+describe('sweep 2: the flat bonus of a zone (R-77)', () => {
+  const zone = (type: string): Op => ({ op: 'zone', at: 'area', until: 'adventure', name: 'Ground', rule: { name: 'Ground', on: [{ at: 'actStart', who: 'enemy', do: [dmg(type, '1d4')] }] } } as Op);
+  const FIELD: TargetSpec[] = [{ t: 'area', shape: { rect: [3, 3] }, range: 12 }];
+  const go2 = (talent: string, id: string, n: number, type: string): void => {
+    power(id, { target: FIELD, do: [zone(type)] });
+    const t = put(['A...B...', '....C...'], { A: mage([talent], [id]), B: foe(), C: foe() }).set((s) => { s.units[0].nrg = 18; }).start('A').dice(OK).act(`power:${id}`, { at: [4, 0] });
+    t.dice([4, 2]).end().start('B'); expect(hurt(t, 'B')).toBe(2 + n);
+    t.dice([4, 1]).end().start('C'); expect(hurt(t, 'C')).toBe(1 + n);
+    // The same casting, a round later: nothing more for B. A new casting gives it anew.
+    t.end().round().dice([4, 2]).start('B'); expect(hurt(t, 'B')).toBe(4 + n);
+    t.end().start('A').dice(OK).act(`power:${id}`, { at: [4, 0] }).free().end().start('B');
+    expect(hurt(t, 'B')).toBeGreaterThanOrEqual(4 + 2 * n + 1);
+    // Who was hurt by the casting itself has had it.
+    power(id, { target: FIELD, do: [dmg(type, '1d4', 'area'), zone(type)] });
+    const u = put(['A...B...'], { A: mage([talent], [id]), B: foe() }).start('A').dice(OK, [4, 2]).act(`power:${id}`, { at: [4, 0] });
+    expect(hurt(u, 'B')).toBe(2 + n);
+    u.dice([4, 1]).end().start('B'); expect([hurt(u, 'B'), u.left]).toEqual([3 + n, 0]);
+    powers();
+  };
+  it('sweep tal.druid.wrath-of-the-wild (3211): 3 once for each casting and combatant, also when its zone hurts them again', () => { go2(D('wrath-of-the-wild'), SPIKES, 3, 'piercing'); });
+  it('sweep tal.sorcerer.burning-soul (3144): 1 once for each casting and combatant, also when its zone hurts them again', () => { go2(T('burning-soul'), BURST, 1, 'slashing'); });
+});

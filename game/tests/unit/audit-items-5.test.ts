@@ -528,3 +528,146 @@ describe('the closer', () => {
     expect([t.u('W').hp, t.u('W').thp, t.u('M').hp <= 0]).toEqual([1, 2, true]);
   });
 });
+
+describe('sweep 2', () => {
+  const GATE = { feature: { c: { sem: ['gate'] } } };
+  const CROWN = 'itm.the-hollow-crown', BRIDGE = 'itm.the-burning-bridge', STAFF = 'itm.the-three-strike-staff', TONGUE = 'itm.the-bells-tongue', TITHE = 'itm.old-wodes-tithe-bundle', VIAL = 'itm.vial-of-iron-vein-blood';
+  const bearer = (x: One = {}, rec: One = {}): One => hero([[BRIDGE, 'both']], { hp: 60, ...x }, [5, 0, 0, 8], rec);
+
+  it('sweep 2 itm.the-hollow-crown (4910): only damage sets off a Decree, one a round, and it waits in vain without being spent (1433)', () => {
+    const none = act('sw-none', { do: [{ op: 'cond', to: 'tgt', c: 'prone' }] }), some = act('sw-some', { do: [{ op: 'damage', to: 'tgt', roll: '3', type: 'fire' }] });
+    const t = put(['AM.N....'], { A: hero([[CROWN, 'head']], { hp: 40 }), M: mon('mon.zombie', { rules: [none, some], ap: 9 }), N: mon('mon.zombie', { rules: [some], ap: 9 }) });
+    t.say('decree', 'decree').run((g) => g.push('prog', { c: { self: t.id('M'), own: t.id('M'), by: t.id('M'), tgt: t.id('A'), it: -1, ent: none, names: {} }, ps: [{ p: `${none}#act.use.do`, i: 0 }] } as never));
+    expect(has(t, 'M', 'stunned')).toBe(false);
+  });
+  it('sweep 2 itm.the-hollow-crown (4910): an attack that AV stops brings no Decree, and leaves it for the next one of the round', () => {
+    const thick = rule('sw-thick', { mods: [{ q: 'av', v: 30 }] });
+    const t = put(['.A......', '.B......'], { A: hero([[CROWN, 'head']], { hp: 40, rules: [thick] }), B: foe({ ap: 9, rec: { items: [{ e: 'wpn.longsword', q: 1, slot: 'main' }] } }, [3, 0, 0, 0]) });
+    tag(t, 'B', 'undead').say('decree').start('B').dice([8, 5]).act('attack:0', 'A');
+    expect([lost(t, 'A') - (t.u('A').hpMax - 40), has(t, 'B', 'stunned'), checks(t, 'B').length]).toEqual([0, false, 0]);
+    t.set((s) => { s.units[t.id('A')].rules = s.units[t.id('A')].rules.filter((r) => r.r !== thick); }).say('decree').dice([8, 5], [8, 5], [20, 2]).act('attack:0', 'A');
+    expect([checks(t, 'B').length, has(t, 'B', 'stunned')]).toEqual([1, true]);
+  });
+  it('sweep 2 itm.the-hollow-crown (4910, 1431): an Undead whose Aura damages you is answered too', () => {
+    const chill = rule('sw-chill', { aura: [{ r: 2, who: 'enemy', area: true, on: [{ at: 'roundEnd', do: [{ op: 'damage', to: 'it', roll: '3', type: 'ice' }] }] }] });
+    const t = put(['AM......'], { A: hero([[CROWN, 'head']], { hp: 40 }), M: mon('mon.zombie', { rules: [chill] }) });
+    t.say('decree').start('A').end().round();
+    expect(t.u('A').hp).toBe(37);
+    expect(asked(t, 'Decree')).toBe(1);
+  });
+  it('sweep 2 itm.the-hollow-crown (4910): who is Immune to Stunned is not Stunned, and the living are never answered', () => {
+    const steady = rule('sw-steady', { mods: [{ q: 'condImmune', v: 'stunned' }] }), some = act('sw-some2', { do: [{ op: 'damage', to: 'tgt', roll: '3', type: 'fire' }] });
+    const go = (x: One, kind?: string): Table => { const t = put(['AB......'], { A: hero([[CROWN, 'head']], { hp: 40 }), B: foe({ rules: [some, ...(x.rules as string[] ?? [])] }) }); if (kind) tag(t, 'B', kind); return t.say('decree').start('B').act(press(some), 'A'); };
+    expect(has(go({ rules: [steady] }, 'construct'), 'B', 'stunned')).toBe(false);
+    expect(asked(go({}), 'Decree')).toBe(0);
+  });
+  it('sweep 2 itm.the-hollow-crown (4911): one Imperial Command an adventure, and in the bag the crown does nothing', () => {
+    const t = put(['A...M...'], { A: hero([[CROWN, 'head']], { ap: 9 }), M: mon('mon.zombie') }), b = `ability:${CROWN}#act.command`;
+    t.start('A').act(b).end().round().start('A');
+    expect(t.no(b)).not.toBeNull();
+    const u = put(['A...M...'], { A: hero([CROWN]), M: mon('mon.zombie') });
+    expect(names(u.start('M'))).not.toContain('No AI Step');
+  });
+
+  it('sweep 2 itm.the-burning-bridge (4965): "adjacent" is not farther because the weapon reaches farther', () => {
+    const long = rule('sw-long', { mods: [{ q: 'reachPlus', v: 2 }] }), b = `ability:${BRIDGE}#act.invoke`;
+    const go = (row: string, at: [number, number], rules: string[] = []): string | null => put([row], { A: bearer({ rules }) }, GATE).start('A').no(b, at);
+    expect(go('Ac......', [1, 0])).toBeNull();
+    expect(go('A.c.....', [2, 0])).not.toBeNull();
+    expect(go('A.c.....', [2, 0], [long])).not.toBeNull();
+  });
+  it('sweep 2 itm.the-burning-bridge (4963, 4965): 2d6 against a Fiend, holy, and invoked once an adventure', () => {
+    const t = put(['AB......'], { A: bearer({ ap: 9 }), B: foe({ hp: 60 }) });
+    tag(t, 'B', 'fiend').start('A').dice([8, 2], [8, 3], [6, 2], [6, 3]).act('attack:0', 'B');
+    expect([lost(t, 'B') - (t.u('B').hpMax - 60), t.left]).toEqual([5 + 5 + 5, 0]);
+    expect((t.evs('damage') as unknown as { type: string }[]).every((e) => e.type === 'holy')).toBe(true);
+    const u = put(['Ac......'], { A: bearer() }, GATE), b = `ability:${BRIDGE}#act.invoke`;
+    u.start('A').act(b, [1, 0]).end().round().start('A');
+    expect(u.no(b, [1, 0])).not.toBeNull();
+  });
+  it('sweep 2 itm.the-burning-bridge (4965): a Shift through it is an attempt too, and Resistant to holy the user still suffers 1', () => {
+    const ward = rule('sw-ward', { mods: [{ q: 'resist', v: 'holy' }] });
+    const t = put(['###A####', '..Bc....', '########'], { A: bearer({ rules: [ward] }), B: foe({ ap: 5 }) }, GATE);
+    tag(t, 'B', 'undead').start('A').dice([6, 1]).act(`ability:${BRIDGE}#act.invoke`, [3, 1]);
+    expect(t.u('A').hp).toBe(59);
+    t.end().start('B').dice([20, 15]).shift(3, 1);
+    expect([t.u('B').sq, t.u('B').acting]).toEqual([t.sq(2, 1), false]);
+  });
+
+  it('sweep 2 itm.the-burning-bridge (4965): a gate in which an enemy stands, and a closed one, are gates too, and there is one use for both', () => {
+    const b = `ability:${BRIDGE}#act.invoke`, x = { feature: { c: { sem: ['gate'] }, '#': { sem: ['gate'] } } };
+    const t = put(['Ac......', '#.......'], { A: bearer({ ap: 9 }), M: mon('mon.dire-wolf') }, x);
+    t.set((s) => { s.units[t.id('M')].sq = t.sq(1, 0); }).start('A');
+    expect([t.no(b, [1, 0]), t.no(`${b}-shut`, [0, 1])]).toEqual([null, null]);
+    t.act(`${b}-shut`, [0, 1]).end().round().start('A');
+    expect([t.no(b, [1, 0]) !== null, t.no(`${b}-shut`, [0, 1]) !== null]).toEqual([true, true]);
+  });
+
+  it('sweep 2 itm.old-wodes-tithe-bundle (5068): a standing stone that nobody can enter, and one that nobody can see through, are stones', () => {
+    for (const k of ['i', '#']) expect(put([`A${k}......`], { A: hero([TITHE]) }, { feature: { [k]: { sem: ['standing-stone'] } } }).start('A').no('item:0', [1, 0]), k).toBeNull();
+  });
+  it('sweep 2 itm.old-wodes-tithe-bundle (5068): within 1", so not at a diagonal, and at no door, wagon, or wall', () => {
+    const go = (rows: string[], at: [number, number], sem: string[] = []): string | null => put(rows, { A: hero([TITHE]) }, { feature: { c: { sem }, n: { sem } } }).start('A').no('item:0', at);
+    expect(go(['An......'], [1, 0])).toBeNull();
+    expect(go(['A.......', '.n......'], [1, 1])).not.toBeNull();
+    expect(go(['Ac......'], [1, 0], ['standing-stone'])).toBeNull();
+    for (const k of ['doorway', 'wagon', 'wall', 'gate', 'barricade']) expect(go(['Ac......'], [1, 0], [k]), k).not.toBeNull();
+  });
+  it('sweep 2 itm.old-wodes-tithe-bundle (5068, R-134): a Reflex Attack on a Monster ends it', () => {
+    const t = put(['nA.....N', '.M......'], { A: hero([TITHE, ['wpn.longsword', 'main']], { ap: 9 }), M: mon('mon.dire-wolf', { hp: 60 }), N: mon('mon.zombie') });
+    t.start('A').act('item:0', [0, 0]).end();
+    expect(shut(t, 'A', 'N')).toBe(true);
+    t.run((g) => { g.push('attack', { u: t.id('A'), w: 0, how: 'melee', t: [t.id('M')], reflex: 1, via: 1 } as never); });
+    expect([(t.evs('attack') as unknown as { reflex: boolean }[]).some((e) => e.reflex), shut(t, 'A', 'N')]).toEqual([true, false]);
+  });
+
+  it('sweep 2 itm.the-three-strike-staff (5101): a Plant and a Fey Monster, not a Beast who is no Monster, and until the end of their next activation', () => {
+    const go = (kind: string, m = true): Table => { const t = put(['AM......'], { A: hero([[STAFF, 'both']], {}, [5, 0, 0, 8]), M: m ? mon('mon.dire-wolf', { hp: 60, av: 0 }) : foe({ hp: 60 }) }); return tag(t, 'M', kind).start('A').dice([8, 5]).act('attack:0', 'M').free(); };
+    expect([has(go('plant'), 'M', 'frightened'), has(go('fey'), 'M', 'frightened'), has(go('beast', false), 'M', 'frightened')]).toEqual([true, true, false]);
+    const t = go('plant').end().round();
+    expect(has(t, 'M', 'frightened')).toBe(true);
+    t.start('M').end();
+    expect(has(t, 'M', 'frightened')).toBe(false);
+  });
+  it('sweep 2 itm.the-three-strike-staff (5103): 14 answers and 13 does not, a Knocked Out ally is healed, and a failure is the one use', () => {
+    const b = `ability:${STAFF}#act.ground`;
+    const go = (die: number): Table => put(['A...B...'], { A: hero([[STAFF, 'both']], { ap: 9 }, [3, 0, 0, 8]), B: hero([], { hp: 0, cond: { knockedOut: true, prone: true } }) }).start('A').dice([20, die], ...(die > 5 ? [[6, 2], [6, 3]] : []) as [number, number][]).act(b);
+    const y = go(6), n = go(5);
+    expect([y.u('B').hp, has(y, 'B', 'knockedOut'), n.u('B').hp]).toEqual([5, false, 0]);
+    n.free().end().round().start('A');
+    expect(n.no(b)).not.toBeNull();
+  });
+
+  it('sweep 2 itm.vial-of-iron-vein-blood (5114): a wall section will do, bare ground and a diagonal will not, and it is over with the round', () => {
+    const go = (rows: string[], at: [number, number]): string | null => put(rows, { A: hero([VIAL]) }).start('A').no('item:0', at);
+    expect([go(['Ai......'], [1, 0]), go(['A#......'], [1, 0]) !== null]).toEqual([null, true]);
+    expect(put(['A.#.....'], { A: hero([VIAL]) }).start('A').no('item:0', [0, 0])).not.toBeNull();
+    const w = put(['A#####..'], { A: hero([VIAL]) }).start('A').act('item:0', [0, 0]);
+    expect([w.s.zones[0].cells, w.u('A').ap, w.u('A').items.some((i) => i.e === VIAL && i.q > 0)]).toEqual([[1, 2], 2, false]);
+    // In a doorway beside the wall, the user says which of the two.
+    const d = put(['A#......'], { A: hero([VIAL]) });
+    d.set((s) => { s.map = { ...s.map, marks: { threshold: [0] } }; }).say('own space').start('A').act('item:0', [0, 0]);
+    expect(d.s.zones[0].cells).toEqual([0]);
+    expect(go(['A.......'], [1, 0])).not.toBeNull();
+    expect(go(['A.......', '.c......'], [1, 1])).not.toBeNull();
+    const t = put(['Ac......'], { A: hero([VIAL]) }).start('A').act('item:0', [1, 0]);
+    expect([t.s.zones.length, t.u('A').ap, t.end().round().s.zones.length]).toEqual([1, 2, 0]);
+  });
+
+  it("sweep 2 itm.the-bells-tongue (5198): attacks and Special Abilities alone are forbidden, and 6\" is the edge", () => {
+    const t = put(['A.....M.', 'N.......'], { A: hero([[TONGUE, 'off']]), M: mon('mon.ghoul'), N: mon('mon.dire-wolf') });
+    t.set((s) => { s.units[t.id('N')].sq = t.sq(2, 1); }).run((g) => g.fire('monsterPhaseStart', { u: -1 }));
+    expect([shut(t, 'A', 'M'), shut(t, 'A', 'M', 'ability'), shut(t, 'A', 'M', 'power'), shut(t, 'A', 'N')]).toEqual([true, true, false, false]);
+    const u = put(['A......M'], { A: hero([[TONGUE, 'off']]), M: mon('mon.ghoul') });
+    expect(shut(u.run((g) => g.fire('monsterPhaseStart', { u: -1 })), 'A', 'M')).toBe(false);
+  });
+  it("sweep 2 itm.the-bells-tongue (5195): only while it is held, Undead Heroes are not felled, and it is rung fully once", () => {
+    const b = `ability:${TONGUE}#act.toll`;
+    const t = put(['A..H..M.'], { A: hero([[TONGUE, 'off']], { ap: 9 }), H: foe({ hp: 9 }), M: mon('mon.ghoul') });
+    tag(t, 'H', 'undead').start('A').act(b);
+    expect([t.u('H').hp, t.u('M').hp <= 0, t.no(b) !== null]).toEqual([9, true, true]);
+    const u = put(['A..M....'], { A: hero([TONGUE]), M: mon('mon.ghoul') });
+    u.set((s) => { for (const i of s.units[0].items) delete (i as { slot?: string }).slot; }).run((g) => g.fire('monsterPhaseStart', { u: -1 }));
+    if (!u.u('A').items[0].slot) expect(shut(u, 'A', 'M')).toBe(false);
+  });
+});

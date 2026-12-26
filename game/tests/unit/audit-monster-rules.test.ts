@@ -263,3 +263,13 @@ describe('audit: 9.6 and 9.7', () => {
     }
   });
 });
+
+describe('sweep 2: Relentless Assault', () => {
+  it('sweep rule.9-7.bosses (10171): a Reaction that leaves 1 AP triggers nothing, and neither does AP that an effect takes away', () => {
+    const t = field(['BW......A'], { W: 'tyrant' }, { B: { ap: 2, hp: 90 }, A: { hp: 90 } }, { size: 2 }).say('react.dodge').start('A').end();
+    expect([t.u('B').ap, starts(t, 'W')]).toEqual([1, 1]);
+    t.start('B').end(); expect(starts(t, 'W')).toBe(2);
+    const u = ops(field(['B.......W', '', '', 'A'], { W: 'tyrant' }, { B: { ap: 1, hp: 90 }, A: { hp: 90 } }, { size: 2 }), 'W', [{ op: 'ap', to: 'tgt', n: -1 }], 'B').start('A').end();
+    expect([u.u('B').ap, starts(u, 'W')]).toEqual([0, 1]);
+  });
+});

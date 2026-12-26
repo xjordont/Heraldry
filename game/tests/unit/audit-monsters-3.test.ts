@@ -329,3 +329,15 @@ describe('audit: Spectre', () => {
   });
   it('audit mon.spectre.vulnerable (8333): holy alone', () => { expect([suffers(SPECTRE, 'holy'), suffers(SPECTRE, 'fire')]).toEqual([10, 5]); });
 });
+
+describe('sweep 2: Carrion Burst', () => {
+  it('sweep mon.possessed-corpse.carrion-burst (8275): a Monster whose own fall has felled them does not take it for the Hero 2" away', () => {
+    // The Fire Beetle falls, and its Death Flare (9386) burns the corpse, which is Vulnerable to fire: 2 is 4.
+    const t = field(['XW.A'], { W: { m: CORPSE, hp: 3 }, X: { m: 'mon.fire-beetle', hp: 3 } }).dice([4, 2], [20, 2, 'Carrion']); burn(t, 'X', 'slashing', 20);
+    expect([t.u('X').hp, t.u('W').hp, has(t, 'A', 'poisoned'), t.left]).toEqual([0, 0, true, 0]);
+  });
+  it('sweep mon.possessed-corpse.carrion-burst (8275): a Knocked Out Hero is a combatant, and still the nearest', () => {
+    const t = field(['BW.A'], { W: { m: CORPSE, hp: 3 } }, { B: { hp: 0 } }).dice([20, 2, 'Carrion']); burn(t, 'W', 'slashing', 9);
+    expect([has(t, 'B', 'poisoned'), has(t, 'A', 'poisoned'), t.left]).toEqual([true, false, 0]);
+  });
+});

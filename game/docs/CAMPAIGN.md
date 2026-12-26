@@ -88,7 +88,7 @@ Numbers may be text: `'1d8 + half'`, with `apl`, `half` (half the APL, rounded u
 
 `NextIn.k`: `hp`, `luck`, `cond`, and `rule` need a `who` before them (a `rule` with `all: true` does not). `rule` names a RuleSpec that works for the whole adventure: **write it in `data/effects/<batch>.ts`**, with the limit `'adventure'` for "the first time", or `'party'` for once in the whole party. `global` is a RuleSpec of the battle itself. `groups`, `weather`, `scenario`, and `rolloff` change the preparation, and `fact` is any other thing that the setup sequence must know (section 6).
 
-`TownMod.k`: `tap` (this many instead of 4), `more`, `off` (Coins off, at a place such as `'the-chapel'` or an action), `free` (0 TAP), and `sale` (percent). `uses: 1` for "one purchase". The party chooses among several reductions, and only one counts (15155).
+`TownMod.k`: `tap` (this many instead of 4), `more`, `off` (Coins off, at a place such as `'the-chapel'` or an action), `free` (0 TAP), and `sale` (percent). `uses: 1` for "one purchase". The party chooses among several reductions, and only one counts (15151).
 
 Do not stretch the vocabulary for one result. That is what `custom` is for.
 

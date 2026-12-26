@@ -261,3 +261,12 @@ describe('the second audit: Warp Communion (6663)', () => {
     expect(t.u('A').ap).toBe(ap - (2 - 1));
   });
 });
+
+describe('sweep 2: Warp Communion', () => {
+  it('sweep pow.sorcery.warp-communion (6666): a Power of 0 AP stays at 0, is "another Power", and gives the 1 AP', () => {
+    const t = put(['A...B'], { A: mage(['warp-communion', 'pow.arcane.arcane-momentum', DART]), B: foe() }).start('A');
+    act(t.dice(PASS), 'warp-communion'); expect(t.u('A').ap).toBe(8);
+    t.dice(PASS).act('power:pow.arcane.arcane-momentum'); expect(t.u('A').ap).toBe(9);
+    t.dice(FAIL).free().act(`power:${DART}`, 'B'); expect(t.u('A').ap).toBe(8);
+  });
+});

@@ -1,7 +1,7 @@
 // The independent audit of scroll-2: what a careless reading of 4522 to 4556 gets wrong.
 import { beforeAll, describe, expect, it } from 'vitest';
 import { flag } from '../../src/engine/query.ts';
-import { addCond } from '../../src/engine/unit.ts';
+import { addCond, attach } from '../../src/engine/unit.ts';
 import { C, legal, ready, table, type Table, type Who } from '../kit.ts';
 
 beforeAll(async () => { await ready('scroll-2', 'scroll-1', 'arcane-1', 'arcane-2', 'arcane-3', 'monsters-basic', 'monsters-14', 'items-3'); });
@@ -523,5 +523,49 @@ describe('The second audit', () => {
     expect(n(u)).toBe(1);
     u.start('A').dice(...OK).act('item:0');
     expect(n(u)).toBe(0);
+  });
+});
+
+describe('sweep 2', () => {
+  const D = S('dispel-magic'), G = S('glyph-of-warding'), M = S3('mind-blank');
+  /** An effect on somebody that this entry has made, until the end of the round. */
+  const made = (t: Table, who: string, ent: string, by = who): Table => {
+    const id = `${ent}#sweep`;
+    if (!C.rules.has(id)) C.addRule(id, ent, { name: ent, mods: [{ q: 'check', v: 1 }] } as never);
+    return t.run((g) => { attach(g, g.s.units[t.id(who)], id, t.id(by), { t: 'roundEnd', r: g.s.round }); });
+  };
+  const holds = (t: Table, who: string, ent: string): boolean => t.u(who).rules.some((r) => r.r === `${ent}#sweep`);
+  it(`sweep 2 ${D} (4524): the effect of a special item ends as that of a Power does, at 12" and not at 13", and not behind a wall`, () => {
+    const at = (row: string): Table => made(table({ rows: [row], who: { A: hero([D]), B: foe() } } as never), 'B', 'itm.sweep').start('A');
+    const t = at('A...........B').dice(...OK).act('item:0');
+    expect(holds(t, 'B', 'itm.sweep')).toBe(false);
+    expect([at('A............B').no('item:0') === null, at('A...#...B').no('item:0') === null]).toEqual([false, false]);
+  });
+  it(`sweep 2 ${D} (4524, R-110): neither a potion, nor a scroll, nor a Special Ability, and a failed Casting Check ends nothing`, () => {
+    for (const e of ['pot.sweep', 'scr.sweep', 'mon.sweep.boon']) expect(made(table({ rows: ['A..B....'], who: { A: hero([D]), B: foe() } } as never), 'B', e).start('A').no('item:0'), e).not.toBeNull();
+    const t = made(table({ rows: ['A..B....'], who: { A: hero([D]), B: foe() } } as never), 'B', 'pow.arcane.mage-armour').start('A').dice([20, 11], [20, 15]).act('item:0');
+    expect([holds(t, 'B', 'pow.arcane.mage-armour'), t.u('A').items[0].q]).toEqual([true, 0]);
+  });
+  const glyph = (rows: string[], at: [number, number], who: Record<string, Who> = {}): Table => table({ rows, who: { A: hero([G]), B: foe([], { hp: 40 }), ...who } } as never).start('A').dice(...OK).act('item:0', at).free();
+  it(`sweep 2 ${G} (4531): to 6" and in LOS, for the round alone`, () => {
+    const t = table({ rows: ['A.......B', '#........', '.........'], who: { A: hero([G]), B: foe() } } as never).start('A');
+    expect([t.no('item:0', [6, 0]), t.no('item:0', [7, 0]) === null, t.no('item:0', [0, 2]) === null]).toEqual([null, false, false]);
+    const g = glyph(['A..B....'], [2, 0]);
+    expect([g.s.zones.length, g.end().round().s.zones.length]).toEqual([1, 0]);
+  });
+  it(`sweep 2 ${G} (4531): a teleport into its space enters it, one step beside it does not`, () => {
+    const blink = 'fx.audit-scroll-2.blink';
+    if (!C.rules.has(blink)) C.addRule(blink, blink, { name: 'Blink', acts: [{ id: 'go', name: 'Blink', cost: {}, target: [{ t: 'square', range: 9 }], do: [{ op: 'teleport', who: 'self', d: 9, to: 't0' }] }] } as never);
+    const t = glyph(['A....B..', '........'], [3, 0], { B: foe([], { hp: 40, rules: [blink] }) }).end().start('B');
+    t.move(4, 0);
+    expect(t.s.zones).toHaveLength(1);
+    t.dice([6, 2], [6, 3]).act(`ability:${blink}#act.go`, [3, 0]);
+    expect([t.s.zones.length, t.evs('damage').at(-1)]).toMatchObject([0, { n: 5, type: 'arcane' }]);
+  });
+  it(`sweep 2 ${M} (4545): a Special Ability is not halved, psychic damage of any source is nothing, and it is for the reader alone`, () => {
+    const r = (type: string): string => { const id = `mon.sweep.${type}`; if (!C.rules.has(id)) C.addRule(id, id, { name: type, acts: [{ id: 'go', name: type, cost: {}, target: [{ t: 'unit', who: 'enemy', range: 12 }], do: [{ op: 'damage', to: 't0', roll: '6', type }] }] } as never); return id; };
+    const t = open([M], { B: foe([], { rules: [r('fire'), r('psychic')] }), C: hero() }, ['A.B.C...']).dice(...OK).act('item:0').free().end().start('B');
+    const hit = (type: string, who: string): number => { const was = t.u(who).hp; t.act(`ability:mon.sweep.${type}#act.go`, who); return was - t.u(who).hp; };
+    expect([hit('fire', 'A'), hit('psychic', 'A'), hit('psychic', 'C')]).toEqual([6, 0, 6]);
   });
 });

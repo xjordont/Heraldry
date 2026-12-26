@@ -5,11 +5,12 @@ import { C, legal, table, type Table } from '../kit.ts';
 import { SCN } from '../../src/scenarios/registry.ts';
 import { avPlan } from '../../src/engine/hp.ts';
 import { ctx } from '../../src/engine/flow.ts';
+import { sum } from '../../src/engine/query.ts';
 import { TAG, type Op, type State } from '../../src/engine/types.ts';
 
 const G = 'wea.greenmark.', A = 'wea.ashlands.', U = 'wea.undermarches.';
 beforeAll(async () => {
-  await ready('weather-1');
+  await ready('weather-1', 'psychic-1', 'potion-2');
   const add = (id: string, spec: object): void => { if (!C.rules.has(id)) C.addRule(id, id, spec as never); };
   add('fx.aw1.sand', { name: 'Sand Cloak', mods: [{ q: 'noWeather', v: 'sand' }] });
   add('fx.aw1.wings', { name: 'Wings', mods: [{ q: 'fly', v: 6 }, { q: 'custom', if: "e('k') == 'hover'" }] });
@@ -193,5 +194,88 @@ describe('audit: the Undermarches', () => {
   });
   it('audit wea.undermarches.phosphorescent-bloom (11972): Light', () => {
     expect(sky(U + 'phosphorescent-bloom', ['A..B'], pair()).s.zones).toEqual([]);
+  });
+});
+
+describe('the closer: corrections of weather-1', () => {
+  const nat = (k: string): object => ({ m: k });
+  it('close wea.greenmark.heavy-rain-and-mud (11944): a thrown weapon is a ranged attack, a Shift ends the Disadvantage, and Impassable ground is unchanged', () => {
+    const spear = items(['wpn.throwing-knives', 'main']);
+    if (!C.rules.has('fx.cw1.arm')) C.addRule('fx.cw1.arm', 'fx.cw1.arm', { name: 'Long Arm', mods: [{ q: 'range', v: 12 }] } as never);
+    const t = sky(G + 'heavy-rain-and-mud', ['A..........B', '#.'], pair({ ...spear, rules: ['fx.cw1.arm'] }));
+    expect([0, 1].map((x) => difficult(t, x, 1))).toEqual([false, true]);
+    t.start('A').act('attack:0:thrown', 'B');
+    expect(dis(t)).toEqual(['Heavy Rain and Mud']);
+    const u = sky(G + 'heavy-rain-and-mud', ['A..........B'], pair(bow));
+    shift(u).start('A').act('attack:0', 'B');
+    expect(dis(u)).toEqual([]);
+  });
+  it('close wea.greenmark.heavy-rain-and-mud (11944): the distance to a Large target is that to its nearest square', () => {
+    for (const [row, want] of [['A.........W', []], ['A..........W', ['Heavy Rain and Mud']]] as const) {
+      const t = sky(G + 'heavy-rain-and-mud', [row], { A: hero(bow), W: nat('mon.gorebeak-bear') });
+      t.start('A').act('attack:0', 'W');
+      expect(dis(t), row).toEqual(want);
+    }
+  });
+  it('close wea.greenmark.intermittent-showers (11947): the aim suffers where all ground is Indoors too, and a roll of 3 brings nothing', () => {
+    for (const [die, want] of [[2, ['Heavy Rain and Mud']], [3, []]] as const) {
+      const t = sky(G + 'intermittent-showers', ['A..........B'], pair(bow), (s) => { for (let q = 0; q < s.map.tags.length; q++) s.map.tags[q] |= TAG.indoors; s.terrKey += '!'; });
+      t.dice([6, die]).round();
+      expect(difficult(t, 3, 0)).toBe(false);
+      t.free().start('A').act('attack:0', 'B');
+      expect(dis(t), String(die)).toEqual(want);
+    }
+  });
+  it('close wea.greenmark.intermittent-showers (11947): after the Shift is over the rain of a new round is back', () => {
+    const t = sky(G + 'intermittent-showers', ['A..........B'], pair(bow));
+    t.dice([6, 1]).round(); shift(t);
+    t.dice([6, 2]).round().free().start('A').act('attack:0', 'B');
+    expect([dis(t), difficult(t, 3, 0)]).toEqual([['Heavy Rain and Mud'], true]);
+  });
+  it('close wea.ashlands.sudden-sand-gusts (11958): a Hireling and an Animal Companion are no Heroes, and one Hero needs no draw', () => {
+    const t = sky(A + 'sudden-sand-gusts', ['.......', '.A.H.P.', '.......'], { A: hero(), H: { hire: 'hire.guard' }, P: { hire: 'pet.bear' } });
+    const at = ['A', 'H', 'P'].map((x) => t.u(x).sq);
+    t.dice([6, 2], [8, 1], [20, 19]).run((g) => g.fire('monsterPhaseStart', { u: -1 }));
+    expect([['A', 'H', 'P'].map((x) => t.u(x).sq), has(t, 'A', 'blinded'), t.left]).toEqual([[at[0] - 24, at[1], at[2]], false, 0]);
+  });
+  it('close wea.ashlands.sudden-sand-gusts (11958): against a wall the Hero stays, and is Blinded all the same', () => {
+    const t = sky(A + 'sudden-sand-gusts', ['.......', '.A#....', '.......'], { A: hero() }), a = t.u('A').sq;
+    t.dice([6, 1], [8, 3], [20, 2]).run((g) => g.fire('monsterPhaseStart', { u: -1 }));
+    expect([t.u('A').sq, has(t, 'A', 'blinded')]).toEqual([a, true]);
+  });
+  const gloom = U + 'deep-gloom-and-condensation', lit = (s: State): void => { s.scen.ownLight = 1; };
+  it('close wea.undermarches.deep-gloom-and-condensation (11967): Mind Link ignores penalties from Darkness (7228), Superior Blindsight within 18" (4277)', () => {
+    const shot = (rules: string[], row = 'A.......B'): string[] => { const t = sky(gloom, [row], pair({ ...bow, rules }), lit); t.start('A').act('attack:0', 'B'); return dis(t); };
+    const id = (ent: string): string => [...C.rules.values()].find((r) => r.ent === ent)!.path;
+    expect(shot([])).toEqual(['Deep Gloom and Condensation']);
+    expect(shot([id('pow.psychic.mind-link')])).toEqual([]);
+    expect(shot([id('pot.t4.potion-of-superior-blindsight')])).toEqual([]);
+  });
+  it('close wea.undermarches.deep-gloom-and-condensation (11967): the dampness reaches a Hireling and an Animal Companion in non-metal armour', () => {
+    for (const hire of ['hire.guard', 'pet.bear']) for (const [e, want] of [['arm.leather-coat', -1], ['arm.half-plate', 0]] as const) {
+      const t = sky(gloom, ['P..A'], { P: { hire }, A: hero() }), d = table({ rows: ['P..A'], who: { P: { hire }, A: hero() } as never });
+      for (const x of [t, d]) x.set((s) => { const u = s.units[x.id('P')]; u.items = [{ e, q: 1, slot: 'chest' }] as never; });
+      const n = (x: Table): number => sum(x.s, 'ad', x.id('P'));
+      expect(n(t) - n(d), `${hire} ${e}`).toBe(want);
+    }
+  });
+  it('close wea.undermarches.disorienting-echoes (11969): twice the Range to the inch, for a Monster as well, and a Shift silences the echo', () => {
+    if (!C.rules.has('fx.cw1.cry')) C.addRule('fx.cw1.cry', 'fx.cw1.cry', { name: 'Cry', tags: ['sound'], acts: [{ id: 'cry', name: 'Cry', cost: { ap: 1 }, harmful: false, tags: ['sound'], target: [{ t: 'unit', who: 'enemy', range: 4 }], do: [] }] } as never);
+    const go = 'ability:fx.cw1.cry#act.cry', id = U + 'disorienting-echoes';
+    expect(sky(id, ['A.......B'], pair({ rules: ['fx.cw1.cry'] })).start('A').no(go, 'B')).toBeNull();
+    expect(sky(id, ['A........B'], pair({ rules: ['fx.cw1.cry'] })).start('A').no(go, 'B')).toBeTruthy();
+    const w = { m: 'mon.dire-wolf', asleep: true };
+    const t = sky(id, ['H..B....W'], { H: { hire: 'hire.guard', ap: 3, rules: ['fx.cw1.cry'] }, B: hero({ side: 1 }), W: w });
+    t.start('H').act(go, 'B');
+    expect(t.s.groups[0].awake).toBe(true);
+    const u = sky(id, ['A.......B', '', '', '', '', '', '', '........W'], { ...pair({ rules: ['fx.cw1.cry'] }), W: w });
+    shift(u).start('A');
+    expect(u.no(go, 'B')).toBeTruthy();
+    expect(u.s.groups[0].awake).toBe(false);
+  });
+  it('close wea.undermarches.disorienting-echoes (11969): the shout of a Summon wakes nobody', () => {
+    const t = sky(U + 'disorienting-echoes', ['S.......W'], { S: { m: 'mon.summon.rift-hound', side: 0, ap: 3, rules: ['fx.aw1.roar'] }, W: { m: 'mon.dire-wolf', asleep: true }, });
+    t.start('S').act('ability:fx.aw1.roar#act.roar');
+    expect(t.s.groups[0].awake).toBe(false);
   });
 });

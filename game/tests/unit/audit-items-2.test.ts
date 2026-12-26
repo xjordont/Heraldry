@@ -327,3 +327,20 @@ describe('audit items-2', () => {
     expect(asked(foe(), ['react.dodge'], [[10, 4], [20, 20]])).toBe(false);
   });
 });
+
+describe('sweep 2', () => {
+  const BOW = 'itm.stormcaller-composite-bow';
+  it('sweep 2 itm.stormcaller-composite-bow (4767): it finds nobody who is Hidden, reaches no farther than its Range, and another bow in the bag gets nothing', () => {
+    const t = put(['A....B'], { A: hero([BOW]), B: foe({ cond: { hidden: true } }) }).start('A');
+    expect(t.no('attack:0', 'B')).toBeTruthy();
+    const far = put([`A${'.'.repeat(40)}B`], { A: hero([BOW]), B: foe() }).start('A');
+    expect(far.no('attack:0', 'B')).toBeTruthy();
+    const u = put(['A.i..B'], { A: hero(['wpn.longbow', BOW]), B: foe() }).start('A').act('attack:0', 'B');
+    expect(rolls(u).dis).toEqual(['Cover']);
+  });
+  it('sweep 2 itm.stormcaller-composite-bow (4767): Cover Terrain, Magical Darkness, and heavy rain at once give one attack no Disadvantage', () => {
+    C.addRule('t.pour', 't.pour', { name: 'Pour', mods: [{ q: 'dmgDis', if: 'atk.ranged && dist(self, tgt) > 2' }], tags: ['climate'] } as RuleSpec);
+    const go = (w: string): string[] => { const t = put(['A.i....B'], { A: hero([w], { rules: ['t.pour'] }), B: foe() }); t.set((s) => { s.zones.push({ id: s.nextId++, name: 'Murk', cells: [7], own: -1, dark: 'magical' } as never); }); return rolls(t.start('A').act('attack:0', 'B')).dis; };
+    expect([go('wpn.longbow').length > 0, go(BOW)]).toEqual([true, []]);
+  });
+});

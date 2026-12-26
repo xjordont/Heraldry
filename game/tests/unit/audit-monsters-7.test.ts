@@ -384,3 +384,12 @@ describe('closer: the three corrections of the auditor', () => {
     expect([attacks(t).map((x) => x.split('>')[1]), lost(t, 'C')]).toEqual([['B'], 0]);
   });
 });
+
+describe('sweep 2: Surface Ambush', () => {
+  it('sweep mon.burrowmaw.surface-ambush (8958): Immobilized beside its prey it ends Engaged without a step, and 3" away it cannot', () => {
+    const t = field(['MMA', 'MM.'], { M: { m: MAW, cond: { immobilized: true } } }).dice([6, 4, S1], [12, 5, 'Bite'], [12, 6, 'Bite'], [20, 19, 'STR']).start('M');
+    expect([lost(t, 'A'), has(t, 'A', 'prone'), t.left]).toEqual([15, false, 0]);
+    const u = field(['MM..A', 'MM...'], { M: { m: MAW, cond: { immobilized: true } } }).start('M');
+    expect([attacks(u), checks(u), at(u, 'M')]).toEqual([[], 0, [0, 0]]);
+  });
+});

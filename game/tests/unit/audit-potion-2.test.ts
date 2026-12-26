@@ -430,3 +430,21 @@ describe('Tier 4', () => {
     expect(conds(t, 'B')).toEqual([]);
   });
 });
+
+describe('sweep 2', () => {
+  it('sweep 2 pot.t4.potion-of-superior-blindsight (4277): a Power finds the Invisible to 18" and not at 19", and its damage roll has no Advantage, for it is no attack', () => {
+    const at = (n: number): Table => open([], { B: foe([], { cond: { invisible: true } }) }, [`A${'.'.repeat(n - 1)}B`], {}, mage(['arcane-bolt'], [E('potion-of-superior-blindsight')])).act('item:0');
+    const no = (t: Table): string | null => t.no('power:pow.arcane.arcane-bolt', 'B');
+    expect([no(at(18)), no(at(19)) === null]).toEqual([null, false]);
+    const t = at(8).dice([20, 15], [12, 5]).act('power:pow.arcane.arcane-bolt', 'B');
+    expect([last(t).adv, t.left]).toEqual([[], 0]);
+  });
+  it('sweep 2 pot.t4.potion-of-superior-blindsight (4277): a Blinded user aims at 18" without the Disadvantage, and Blocking Terrain still blocks', () => {
+    const go = (row: string): Table => open([E('potion-of-superior-blindsight'), LB], {}, [row], {}, hero([E('potion-of-superior-blindsight'), LB], { cond: { blinded: true } }));
+    const t = go(`A${'.'.repeat(17)}B`);
+    expect(t.no('attack:0', 'B')).not.toBeNull();
+    t.act('item:0').act('attack:0', 'B');
+    expect(last(t).dis).toEqual([]);
+    expect(go('A..#...B').act('item:0').no('attack:0', 'B')).not.toBeNull();
+  });
+});

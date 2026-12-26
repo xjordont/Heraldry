@@ -707,3 +707,16 @@ describe('the closer: the Psion and the Trickster', () => {
     expect([t.u('E').hp, t.left]).toEqual([20 - 2 - 5, 0]);
   });
 });
+
+describe('sweep 2: Mind Spear and a zone (R-77)', () => {
+  it('sweep tal.psion.mind-spear (3066): 3 once for each casting and combatant, also when its zone hurts them again', () => {
+    const id = 'pow.psychic.reality-pin', was = C.powers.get(id)!;
+    own(id, { target: [{ t: 'area', shape: { rect: [3, 3] }, range: 12 }], do: [{ op: 'zone', at: 'area', until: 'adventure', name: 'Ground', rule: { name: 'Ground', on: [{ at: 'actStart', who: 'any', do: [{ op: 'damage', to: 'self', roll: '1d4', type: 'psychic' }] }] } }] });
+    const t = table({ rows: ['P...A...'], who: { P: { plain: [0, 0, 3, 0], ap: 9, nrg: 9, rec: { cls: 'cls.psion', lvl: 9, talents: ['tal.psion.mind-spear'], powers: [id] } }, A: { plain: [0, 0, 0, 0], side: 1, hp: 60, ap: 0 } } }).start('P');
+    t.dice([20, 15]).act(`power:${id}`, { at: [4, 0] }).dice([4, 2]).end().start('A');
+    expect(t.u('A').hp).toBe(60 - 5);
+    t.end().round().dice([4, 2]).start('A');
+    expect([t.u('A').hp, t.left]).toEqual([60 - 7, 0]);
+    C.powers.set(id, was);
+  });
+});

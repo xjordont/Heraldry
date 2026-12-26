@@ -267,3 +267,16 @@ describe('audit of divine Tier 3', () => {
     expect([go(28), go(29)]).toEqual([true, false]);
   });
 });
+
+describe('sweep 2: Spirit Guardians', () => {
+  it('sweep pow.divine.spirit-guardians (6225): a Large enemy with its near edge at exactly 6" starts in the Aura, one at 7" suffers when it comes, and each once', () => {
+    for (const gap of [6, 7]) {
+      const row = `A${'.'.repeat(gap - 1)}WW`, t = put([row, row.replace('A', '.')], { A: priest('spirit-guardians'), W: { m: 'mon.ogre' } }).start('A').dice(OK).act(cast('spirit-guardians')).free().end();
+      const holy = (): number => t.evs('damage').filter((e) => e.u === t.id('W') && e.type === 'holy').length;
+      expect(holy()).toBe(0);
+      t.start('W'); expect(holy(), String(gap)).toBe(1);
+      const k = t.last.map((e) => e.t), walked = k.indexOf('move.start'), hurt = k.indexOf('damage');
+      expect(gap === 6 ? hurt < walked : hurt > walked, String(gap)).toBe(true);
+    }
+  });
+});

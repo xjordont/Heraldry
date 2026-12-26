@@ -543,3 +543,54 @@ describe('the closing audit', () => {
     expect(k.s.units[imp].at).toBe('gone');
   });
 });
+
+describe('sweep 2', () => {
+  const PROOF = { q: 'immune', v: 'poison' }, FAITH = 'pot.t4.potion-of-cloud-giants-strength';
+  const proof = (o: Partial<Who> = {}, items: string[] = []): Who => foe(items, { hp: 200, ...o, rules: [rule('fx.audit-poison-3.proof', { name: 'Proof', mods: [PROOF] }), ...(o.rules ?? [])] });
+  /** B drinks or does something first, then A coats and strikes. */
+  const struck = (id: string, b: Who, first?: (t: Table) => unknown): Table => {
+    const t = table({ rows: ['...........', '.AB........', '...........', '...........'], who: { A: { plain: [3, 0, 0, 0], ap: 9, side: 0, rec: { items: [{ e: 'wpn.longsword', q: 1 }, { e: P + id, q: 1 }] } }, B: b } });
+    if (first) { t.start('B'); first(t); t.end(); }
+    return t.free().start('A').act('item:1', { o: [0] }).act('attack:0', 'B');
+  };
+  /** What the sword did, 1d10 + 3, is all: its slashing part. */
+  const sword = (t: Table): number => (t.evs('damage') as unknown as { parts: { type: string; n: number }[] }[]).flatMap((e) => e.parts).filter((q) => q.type === 'slashing').reduce((a, q) => a + q.n, 0);
+  it('sweep 2 psn.t4.moonwell-corruption (4421, 4321): who is Immune to poison keeps their bonuses, and suffers the sword alone', () => {
+    const t = struck('t4.moonwell-corruption', proof({}, [FAITH]), (x) => x.act('item:0'));
+    expect([200 - t.u('B').hp, sum(t.s, 'str', t.id('B'))]).toEqual([sword(t), 6]);
+  });
+  it('sweep 2 psn.t5.moonless-kiss (4433, 4321): who is Immune to poison keeps their AP and their bonuses', () => {
+    const t = struck('t5.moonless-kiss', proof({}, [FAITH]), (x) => x.act('item:0'));
+    expect([t.u('B').ap, sum(t.s, 'str', t.id('B'))]).toEqual([8, 6]);
+  });
+  it('sweep 2 psn.t5.phoenix-eater-toxin (4440, 4321): who is Immune to poison can be healed, and so can whoever the sword did not hurt', () => {
+    expect(mended(struck('t5.phoenix-eater-toxin', proof()))).toBe(5);
+    const t = struck('t5.phoenix-eater-toxin', foe([], { hp: 10, rules: [rule('fx.audit-poison-3.thick', { name: 'Thick', mods: [{ q: 'av', v: 30 }] })] }));
+    expect([t.u('B').hp, mended(t), !!t.u('A').weapons[0].coat]).toEqual([10, 5, true]);
+  });
+  it('sweep 2 psn.t5.oblivion-sap (4447, 4321): who is Immune to poison keeps their form', () => {
+    const t = struck('t5.oblivion-sap', proof({}, ['pot.t4.potion-of-polymorph']), (x) => x.act('item:0'));
+    expect(!!t.u('B').form).toBe(true);
+  });
+  it('sweep 2 psn.t5.death-angel-ichor (4434, 4321): a Hero Immune to poison whom the sword fells can be returned', () => {
+    const t = struck('t5.death-angel-ichor', proof({ hp: 1 }));
+    expect([flag(t.s, 'noRise', t.id('B')), t.u('B').wounds]).toEqual([false, 1]);
+  });
+  for (const [id, line] of [['t4.moonwell-corruption', 4421], ['t5.moonless-kiss', 4433]] as const) {
+    it(`sweep 2 psn.${id} (${line}): the bonus of a potion, a scroll, and a Special Ability all end, and a penalty, a condition, and a permanent change do not`, () => {
+      const t = table({ rows: ROW, who: { A: { plain: [3, 0, 0, 0], ap: 9, side: 0, rec: { items: [{ e: 'wpn.longsword', q: 1 }, { e: P + id, q: 1 }] } }, B: foe([], { hp: 200 }) } });
+      const put = (r: string, until: object) => t.run((g) => { attach(g, g.s.units[t.id('B')], r, t.id('B'), until as never); });
+      const left = (): string[] => t.u('B').rules.map((r) => r.r).filter((r) => r.endsWith('#sweep')).map((r) => r.split('.')[0]);
+      for (const e of ['pot.sweep', 'scr.sweep', 'mon.sweep.boon', 'pow.arcane.mage-armour', 'itm.sweep']) { if (!C.rules.has(`${e}#sweep`)) C.addRule(`${e}#sweep`, e, { name: e, mods: [{ q: 'check', v: 1 }] } as never); put(`${e}#sweep`, { t: 'roundEnd', r: t.s.round }); }
+      if (!C.rules.has('pow.arcane.lull#sweep')) C.addRule('pow.arcane.lull#sweep', 'pow.arcane.lull', { name: 'bane', mods: [{ q: 'check', v: -1 }] } as never);
+      put('pow.arcane.lull#sweep', { t: 'roundEnd', r: t.s.round });
+      if (!C.rules.has('pow.arcane.haste#sweep')) C.addRule('pow.arcane.haste#sweep', 'pow.arcane.haste', { name: 'gift', mods: [{ q: 'check', v: 1 }] } as never);
+      put('pow.arcane.haste#sweep', { t: 'lasting' });
+      t.run((g) => { addCond(g, g.s.units[t.id('B')], 'slowed', { by: t.id('A') }); });
+      expect(left()).toHaveLength(7);
+      t.free().start('A').act('item:1', { o: [0] }).act('attack:0', 'B');
+      expect(t.u('B').rules.map((r) => r.r).filter((r) => r.endsWith('#sweep')).sort()).toEqual(['itm.sweep#sweep', 'pow.arcane.haste#sweep', 'pow.arcane.lull#sweep']);
+      expect(cond(t, 'slowed')).toBe(true);
+    });
+  }
+});

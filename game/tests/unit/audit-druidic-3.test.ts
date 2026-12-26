@@ -341,3 +341,16 @@ describe('the audit of the Druidic Rituals of Tier 3', () => {
     expect([0, 1, 2, 3].map(cols)).toEqual([[7, 12, 7, 12], [6, 11, 7, 12], [7, 12, 6, 11], [6, 11, 6, 11]]);
   });
 });
+
+describe('sweep 2: Wildfire Ring', () => {
+  it('sweep pow.druidic.wildfire-ring (7141): a Large enemy that stands across the edge is in the area, and burns when the last of it has left', () => {
+    const t = field(20, 20, mage(['wildfire-ring'], { rules: [`${FX}shove`] }), {}).set((s) => { s.units[0].sq = 9 * s.map.w + 9; });
+    expect(t.s.units).toHaveLength(1);
+    const rows = Array.from({ length: 20 }, (_, y) => Array.from({ length: 20 }, (_, x) => (x === 9 && y === 9 ? 'A' : (x === 12 || x === 13) && (y === 9 || y === 10) ? 'W' : '.')).join(''));
+    const u = put(rows, { A: mage(['wildfire-ring'], { rules: [`${FX}shove`] }), W: { m: 'mon.dire-bear', hp: 90 } }).start('A');
+    act(u.dice(PASS), 'wildfire-ring', { at: [9, 9] });
+    expect(u.s.zones[0].cells.some((q) => q % u.s.map.w === 12)).toBe(true);
+    u.dice([8, 1], [8, 2], [8, 3]).act(`ability:${FX}shove#act.go`, 'W');
+    expect([dmg(u, 'W'), u.left]).toEqual([8, 0]);
+  });
+});

@@ -8,7 +8,7 @@ import { TAG, type ItemInst, type RuleSpec } from '../../src/engine/types.ts';
 import { dress, equipNo, itemName, PERMANENT_MAX } from '../../src/setup/create.ts';
 import { rollTable, ware } from '../../src/scenarios/treasure.ts';
 import { T } from '../../src/scenarios/data.ts';
-import { lightOf as shine } from '../../src/engine/space.ts';
+import { lightOf as shine, zoneCells } from '../../src/engine/space.ts';
 import { grid } from '../../src/engine/geom.ts';
 import { addObj } from '../../src/scenarios/objects.ts';
 
@@ -785,5 +785,70 @@ describe('the second sweep', () => {
     t.set((s) => { s.units[t.id('A')].ab = [4, 0, 0, 0] as never; });
     t.act(force()!);
     expect([t.u('A').ap, type(t, 2, 0)]).toEqual([0, 0]);
+  });
+});
+
+describe('sweep 2: potions and scrolls', () => {
+  beforeAll(async () => { db = await ready('gear', 'poison-1', 'potion-1', 'potion-2', 'potion-3', 'psychic-1', 'scroll-1', 'scroll-2', 'scroll-3', 'arcane-1', 'divine-1'); });
+  const REVIVE = 'scr.divine.t2.scroll-of-revivify', RISE = 'scr.divine.t3.scroll-of-resurrection', HOLY = 'scr.divine.t1.scroll-of-holy-light', BLANK = 'scr.arcane.t3.scroll-of-mind-blank';
+  const slain = (t: Table, who: string): Table => { run(t, 'fx.agear.slay', who, [{ op: 'lose', to: 'tgt', roll: '99', sure: true }]); expect(t.u(who).at).toBe('dead'); return t; };
+  const no = (t: Table, ...a: Parameters<Table['no']>): string | null => { try { return t.no(...a); } catch (e) { return String(e); } };
+
+  it('sweep 2 rule.7-13-1 (4176): "the target" is the user or one adjacent ally, never an enemy nor an ally farther off', () => {
+    const t = put(['.BAC..D.'], { A: hero(['pot.t4.stone-salve']), B: foe(), C: hero(), D: hero() }).start('A');
+    expect([no(t, 'item:0', 'A'), no(t, 'item:0', 'C'), no(t, 'item:0', 'B') === null, no(t, 'item:0', 'D') === null]).toEqual([null, null, false, false]);
+  });
+  it('sweep 2 rule.7-13-1 (4177): two different potions that raise STR give the higher bonus alone', () => {
+    const t = put(['A...B'], { A: hero(['pot.t4.potion-of-cloud-giants-strength', 'pot.t4.potion-of-broodguard-transformation'], { ap: 9 }), B: foe() }).start('A').act('item:1');
+    const str = (): number => Number(run(t.dice([20, 10]), 'fx.agear.str', 'A', [{ op: 'check', who: 'self', ab: 'STR' }]).evs('check').at(-1)!.total);
+    expect(str()).toBe(14);
+    t.free().act('item:0');
+    expect(str()).toBe(16);
+  });
+  it('sweep 2 rule.7-13-1 (4178): the point of a thrown potion is within its range, and in LOS', () => {
+    const t = put(['A......B', '#.......', '........'], { A: hero(['pot.t1.acid-phosphoric'], { ap: 9 }), B: foe() });
+    const id = (db.potions.all as unknown as { id: string; name: string }[]).find((p) => /^Acid/.test(p.name))!.id;
+    t.set((s) => { s.units[t.id('A')].items = [{ e: id, q: 1 }] as never; }).start('A');
+    expect([no(t, 'item:0', { at: [6, 0] }), no(t, 'item:0', { at: [7, 0] }) === null, no(t, 'item:0', { at: [0, 2] }) === null]).toEqual([null, false, false]);
+  });
+  it('sweep 2 rule.7-15.scroll-rules (4466): a natural 1 on a Divine scroll brings Divine Rebuke, whatever the total', () => {
+    const t = put(['A...B'], { A: hero([HOLY], {}, [0, 0, 0, 20]), B: foe() }).start('A');
+    t.set((s) => { s.opts = { ...s.opts, script: [{ d: 20, r: 1 }, { d: 20, r: 1 }] as never }; s.scriptAt = 0; });
+    let why = '';
+    try { t.act('item:0'); } catch (e) { why = String(e); }
+    expect(why + JSON.stringify(t.ev)).toMatch(/Rebuke/);
+    expect(why + JSON.stringify(t.ev)).not.toMatch(/Mishap/);
+  });
+  it('sweep 2 rule.7-15.scroll-rules (4463): a Level that does not reach the Tier gives Disadvantage as a foreign Tradition does', () => {
+    const left = (lvl: number): number => { const t = put(['A...B'], { A: { plain: [0, 0, 5, 0], rec: { items: items([BLANK]), cls: 'cls.wizard', lvl } } as Who, B: foe() }).start('A').dice([20, 15], [20, 15]).act('item:0'); return t.left; };
+    expect([left(1), left(9)]).toEqual([0, 1]);
+  });
+  it('sweep 2 rule.7-15.scroll-rules (4470): metal does not keep a Divine scroll shut, and one scroll a round is the limit for both traditions together', () => {
+    const t = put(['A...B'], { A: hero(['wpn.longsword@main', HOLY, 'scr.arcane.t1.scroll-of-arcane-bolt'], { ap: 9 }), B: foe() }).start('A');
+    expect(no(t, 'item:1')).toBeNull();
+    const u = put(['A...B'], { A: hero([HOLY, 'scr.arcane.t1.scroll-of-arcane-bolt'], { ap: 9 }), B: foe() }).start('A');
+    expect(no(u, 'item:1', 'B')).toBeNull();
+    u.dice([20, 15], [20, 15]).act('item:0').free();
+    expect([no(u, 'item:1', 'B') === null, u.u('A').ap]).toEqual([false, 8]);
+    u.end().round().start('A');
+    expect(no(u, 'item:1', 'B')).toBeNull();
+  });
+  it('sweep 2 rule.7-15.scroll-rules (4474): an Aura without a centre is laid round the reader', () => {
+    const t = put(['....A..........B'], { A: hero([HOLY], {}, [0, 0, 0, 5]), B: foe() }).start('A').dice([20, 15], [20, 15]).act('item:0').free();
+    const lit = t.s.zones.filter((z) => z.light !== undefined);
+    expect([lit.length > 0 || lightOf(t) === 4]).toEqual([true]);
+    if (lit.length) expect([...[0, 8, 9].map((x) => zoneCells(t.s, lit[0]).includes(t.sq(x, 0)))]).toEqual([true, true, false]);
+    t.end().round();
+    expect([t.s.zones.filter((z) => z.light !== undefined).length, lightOf(t)]).toEqual([0, 0]);
+  });
+  it('sweep 2 rule.7-15.scroll-rules (4482): an allied Hero returns Prone where they fell with the HP and Wounds of the scroll, an enemy does not, and "this round" is this round', () => {
+    const at = (scr: string, wait = false): Table => { const t = put(['A...C.D.E'], { E: foe(), A: hero([scr]), C: hero([], { rec: { wounds: 2 } } as never), D: foe({ rec: { wounds: 2 } } as never) }); slain(slain(t, 'C'), 'D'); if (wait) t.round(); return t.start('A'); };
+    const t = at(REVIVE);
+    expect(no(t, 'item:0', 'D')).not.toBeNull();
+    t.dice([20, 15], [20, 15]).act('item:0', 'C');
+    expect([t.u('C').at, t.u('C').hp, t.u('C').wounds, has(t, 'C', 'prone'), xy(t, 'C')]).toEqual(['in', 1, 2, true, [4, 0]]);
+    expect(no(at(REVIVE, true), 'item:0', 'C')).not.toBeNull();
+    const r = at(RISE, true).dice([20, 15], [20, 15]).act('item:0', 'C');
+    expect([r.u('C').hp, r.u('C').wounds, has(r, 'C', 'prone')]).toEqual([Math.floor(r.u('C').hpMax / 2), 1, true]);
   });
 });

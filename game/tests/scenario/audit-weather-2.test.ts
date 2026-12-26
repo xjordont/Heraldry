@@ -1,7 +1,7 @@
 // The audit of weather-2 (11976-12007). Every expected value is worked out from the text.
 import { beforeAll, describe, expect, it } from 'vitest';
 import { ready } from './kit.ts';
-import { C, table, type Table } from '../kit.ts';
+import { C, legal, table, type Table } from '../kit.ts';
 import { SCN } from '../../src/scenarios/registry.ts';
 import { sightMax } from '../../src/engine/space.ts';
 import { addCond } from '../../src/engine/unit.ts';
@@ -193,5 +193,91 @@ describe('audit: the Mire', () => {
   it('audit wea.mire.still-fen-air (12005): nothing on the ground', () => {
     const t = sky(M + 'still-fen-air', ['A..B'], pair());
     expect([t.s.zones, t.s.patches]).toEqual([[], []]);
+  });
+});
+
+describe('the closer: corrections of weather-2', () => {
+  const heat = S + 'unbearable-sun-and-heat', mirage = S + 'shimmering-heat-mirage', wet = M + 'oppressive-humidity-and-stillness';
+  const calmed = (t: Table): Table => run(t, 'A', [{ op: 'weather', until: 'roundEnd', rule: { name: 'Blue Skies' } }]);
+  it('close wea.sun-drowned.unbearable-sun-and-heat (11990): a first activation under a Weather Shift was the first, so the second suffers nothing', () => {
+    const t = sky(heat, ['A......W'], { A: hero(), W: { m: 'mon.dire-wolf' } });
+    calmed(t); t.start('A');
+    expect(t.u('A').ap).toBe(3);
+    t.end().start('W').end().round();
+    const k = rolls(t).length;
+    t.start('A');
+    expect(t.u('A').ap).toBe(3);
+    t.end().start('W').end();
+    expect(rolls(t).length).toBeGreaterThan(k);
+    expect(rolls(t).slice(k).flat()).not.toContain('Heat-Stricken');
+  });
+  it('close wea.sun-drowned.unbearable-sun-and-heat (11990): a first activation in Round 2 still counts, a Hireling pays, and a Summon of the party is no Monster', () => {
+    const who = { H: { hire: 'hire.guard' }, S: { m: 'mon.summon.rift-hound', side: 0 }, W: wolf(), A: hero() }, rows = ['H......SW......A'];
+    const t = sky(heat, rows, who).round(), d = table({ rows, who: who as never }).round();
+    const ap = (x: Table, k: string): number => { const v = x.start(k).u(k).ap; x.end(); return v; };
+    expect(ap(t, 'H')).toBe(ap(d, 'H') - 1);
+    t.round(); d.round();
+    expect(ap(t, 'H')).toBe(ap(d, 'H'));
+    t.start('S');
+    expect(t.u('S').rules.length).toBe(d.start('S').u('S').rules.length);
+  });
+  it('close wea.sun-drowned.unbearable-sun-and-heat (11990): when the first attack is Dodged, the second is not the first', () => {
+    const t = sky(heat, ['GA'], { G: { m: 'mon.gorebeak-bear' }, A: hero({ hp: 90, ap: 3, plain: [0, 9, 0, 0] }) });
+    t.say('react.dodge', 'yes').start('G').end();
+    const hit = t.evs('damage.roll' as never) as never as { dis: string[] }[];
+    const attacks = t.evs('attack').length;
+    expect(attacks).toBeGreaterThan(1);
+    expect(hit.slice(hit.length === attacks ? 1 : 0).some((x) => x.dis.includes('Heat-Stricken'))).toBe(false);
+  });
+  it('close wea.sun-drowned.shimmering-heat-mirage (11992): Cover counts once with real Cover, not against a melee attack, and gives nobody a place to Hide', () => {
+    const t = sky(mirage, ['A..........B'], pair(bow));
+    t.set((s) => { s.map.type[t.sq(11, 0)] = 1; s.terrKey += '!'; });
+    t.start('A').act('attack:0', 'B');
+    expect(rolls(t)[0]).toEqual(['Cover']);
+    const u = sky(mirage, ['A..........B'], pair(bow));
+    expect([u.start('A').no('hide'), table({ rows: ['A..........B'], who: pair(bow) as never }).start('A').no('hide')].map((x) => !!x)).toEqual([true, true]);
+  });
+  it('close wea.sun-drowned.shimmering-heat-mirage (11992): one who ignores the Weather aims well, and a Weather Shift clears the air', () => {
+    if (!C.rules.has('fx.cw2.calm')) C.addRule('fx.cw2.calm', 'fx.cw2.calm', { name: 'Calm', mods: [{ q: 'noWeather' }] } as never);
+    const t = sky(mirage, ['A..........B'], pair({ ...bow, rules: ['fx.cw2.calm'] }));
+    t.start('A').act('attack:0', 'B');
+    const u = calmed(sky(mirage, ['A..........B'], pair(bow)));
+    u.start('A').act('attack:0', 'B');
+    expect([rolls(t), rolls(u)]).toEqual([[[]], [[]]]);
+  });
+  it('close wea.mire.oppressive-humidity-and-stillness (12004): a teleport into Difficult Terrain enters it (1355), a flight over it does not', () => {
+    if (!C.rules.has('fx.cw2.step')) C.addRule('fx.cw2.step', 'fx.cw2.step', { name: 'Step', acts: [{ id: 'go', name: 'Step', cost: {}, harmful: false, target: [{ t: 'square', range: 6 }], do: [{ op: 'teleport', who: 'self', d: 6, to: 't0' }] }] } as never);
+    const t = sky(wet, ['A...d..B'], pair({ rules: ['fx.cw2.step'] }));
+    t.dice([20, 2]).start('A').act('ability:fx.cw2.step#act.go', [4, 0]);
+    expect([t.u('A').sq, has(t, 'A', 'slowed'), t.left]).toEqual([4, true, 0]);
+    if (!C.rules.has('fx.cw2.fly')) C.addRule('fx.cw2.fly', 'fx.cw2.fly', { name: 'Fly', mods: [{ q: 'fly', v: 6 }] } as never);
+    const u = sky(wet, ['A.dd...B'], pair({ rules: ['fx.cw2.fly'] }));
+    u.dice().start('A');
+    u.decide({ n: u.s.ask!.n, act: { k: 'move', mode: 'fly', path: legal.path(u.s, u.id('A'), 'fly', 5, [])!.path } });
+    expect([u.u('A').sq, has(u, 'A', 'slowed')]).toEqual([5, false]);
+  });
+  it('close wea.mire.oppressive-humidity-and-stillness (12004): pushed off a ledge, they fall into it', () => {
+    const t = sky(wet, ['B2d.....'.replace('2', 'A')], pair());
+    t.set((s) => { s.map.elev[0] = 3; s.map.elev[1] = 3; s.terrKey += '!'; for (const k of ['A', 'B']) s.units[t.id(k)].z = 3; });
+    t.dice([20, 2]); run(t, 'B', [{ op: 'push', to: '$x', d: 1 }], { x: t.id('A') });
+    expect([t.u('A').sq, t.u('A').z, has(t, 'A', 'slowed'), t.left]).toEqual([2, 0, true, 0]);
+  });
+  it('close wea.mire.oppressive-humidity-and-stillness (12004): a fall straight down out of the air is entering too', () => {
+    const t = sky(wet, ['BAd.....'], pair());
+    t.set((s) => { const u = s.units[t.id('A')]; u.sq = t.sq(2, 0); u.z = 2; });
+    t.dice([20, 2]).run((g) => g.push('fall', { u: t.id('A'), sq: 2, z: 2, by: -1 }));
+    expect([t.u('A').z, has(t, 'A', 'slowed'), t.left]).toEqual([0, true, 0]);
+  });
+  it('close wea.mire.oppressive-humidity-and-stillness (12004): a push through it and out again is entering, Shallow Water is Difficult Terrain, and a Large Monster fails without a roll', () => {
+    const t = sky(wet, ['BA.d.....'], pair());
+    t.dice([20, 2]); run(t, 'B', [{ op: 'push', to: '$x', d: 4 }], { x: t.id('A') });
+    // 1385: the additional cost counts against the 4", so they end 3 squares away.
+    expect([t.u('A').sq, has(t, 'A', 'slowed'), t.left]).toEqual([4, true, 0]);
+    const w = sky(wet, ['A.~~...B'], pair());
+    w.dice([20, 19]).start('A').move(2, 0);
+    expect(w.left).toBe(0);
+    const m = sky(wet, ['BG......', '...d....'], { B: hero(), G: { m: 'mon.gorebeak-bear', asleep: true } });
+    m.dice(); run(m, 'B', [{ op: 'push', to: '$x', d: 2 }], { x: m.id('G') });
+    expect(has(m, 'G', 'slowed')).toBe(true);
   });
 });

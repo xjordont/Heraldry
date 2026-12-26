@@ -3,7 +3,7 @@ import { C, legal, ready, table, type Table } from '../kit.ts';
 import { gear } from '../../src/engine/unit.ts';
 import type { ActSpec, Op, PowerSpec, RuleSpec } from '../../src/engine/types.ts';
 
-beforeAll(async () => { await ready('items-1'); });
+beforeAll(async () => { await ready('items-1', 'arcane-1'); });
 
 const ID = 'fx.audit-items-1.';
 type One = Record<string, unknown>;
@@ -337,5 +337,29 @@ describe('audit: weapons', () => {
     expect(lost(hit('itm.phasing-rapier', [5, 3, 0, 0], big(), [D(8, 1)]), 'B')).toBe(0);
     expect(lost(hit('itm.phasing-rapier', [5, 3, 0, 0], big({ av: 6 }), [D(8, 5)]), 'B')).toBe(3);
     expect(lost(hit('itm.phasing-rapier', [5, 3, 0, 0], big({ av: 4 }), [D(8, 5)]), 'B')).toBe(4);
+  });
+});
+
+describe('sweep 2', () => {
+  const SPELL = 'itm.spell-guard-heater-shield', WALL = 'itm.wall-of-the-world';
+  it('sweep 2 itm.spell-guard-heater-shield (4710): an INT Check against an enemy scroll and an enemy special item, not a STR Check, and not with the shield stowed', () => {
+    const go = (ent: string, ab: string, wear = true, side = 1): string[] => {
+      const t = put(['BA..'], { A: { ...foe({}), side }, B: hero(wear ? [SPELL] : [], {}, [5, 0, 0, 0]) });
+      const p = `${ent}#sweep-${ab}`;
+      C.addProg(p, ent, [{ op: 'check', who: 'tgt', ab, tn: 12 }] as Op[]);
+      t.run((g) => g.push('prog', { c: { self: t.id('A'), own: t.id('A'), by: t.id('A'), tgt: t.id('B'), it: -1, ent, names: {} }, ps: [{ p, i: 0 }] } as never));
+      return check(t, 'B').adv;
+    };
+    expect([go('scr.sweep', 'INT').length, go('itm.sweep', 'INT').length, go('pow.arcane.arcane-dart', 'SPI').length]).toEqual([1, 1, 1]);
+    expect([go('scr.sweep', 'STR'), go('scr.sweep', 'INT', false), go('scr.sweep', 'INT', true, 0), go('mon.sweep', 'INT')]).toEqual([[], [], [], []]);
+  });
+  it("sweep 2 itm.wall-of-the-world (4726): 2\" less of any forced movement of an enemy, down to none, and nothing less of an ally's", () => {
+    const go = (op: 'push' | 'slide' | 'pull', d: number, side = 1): number => {
+      const r = act(`sw-${op}${d}`, { do: [{ op, to: 'tgt', d, ...(op === 'slide' ? { from: 'self' } : {}) } as Op] });
+      const t = put(['A...B.......'], { A: { ...foe({ rules: [r] }), side }, B: hero([WALL], {}, [5, 0, 0, 0]) }).start('A').act(press(r), 'B');
+      return Math.abs(at(t, 'B')[0] - 4);
+    };
+    expect([go('push', 2), go('push', 3), go('slide', 4), go('pull', 3)]).toEqual([0, 1, 2, 1]);
+    expect(go('push', 3, 0)).toBe(3);
   });
 });

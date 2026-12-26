@@ -39,7 +39,7 @@
   },
   {
     "id": "itm.the-hollow-crown",
-    "status": "tested",
+    "status": "audited",
     "tests": [
       "itm.the-hollow-crown (4902): -1 SPI, Resistant to necrotic, and an Undead starting within 6",
       "itm.the-hollow-crown (4902): Imperial Command drives non-Boss Undead away, and they cannot attack until the round ends",
@@ -49,11 +49,14 @@
       "tests/unit/audit-items-5.test.ts#itm.the-hollow-crown (4902): a Decree on an Undead who is no Monster is an INT Check",
       "tests/unit/audit-items-5.test.ts#itm.the-hollow-crown (4902): Imperial Command reaches 8\", not 9\", and spares the living",
       "tests/unit/audit-items-5.test.ts#itm.the-hollow-crown (4909): under Imperial Command an Undead Hero keeps harmless abilities and Powers, and no attack, harmful Power, or harmful ability",
-      "tests/unit/audit-items-5.test.ts#itm.the-hollow-crown (4909): a Boss under it keeps harmful abilities, and has no AI Step through its next activation"
+      "tests/unit/audit-items-5.test.ts#itm.the-hollow-crown (4909): a Boss under it keeps harmful abilities, and has no AI Step through its next activation",
+      "tests/unit/audit-items-5.test.ts#sweep 2 itm.the-hollow-crown ("
     ],
     "implementedBy": "items-5 author",
     "note": "Corrected by the closer: Imperial Command closes only harmful Special Abilities now (4909), with the fact harmful that noUse has since. Every clause works. It waits for another auditor.",
-    "ruling": "Imperial Command moves each as far as it can in a straight line away, and \"each\" includes allied Undead and Constructs."
+    "ruling": "Imperial Command moves each as far as it can in a straight line away, and \"each\" includes allied Undead and Constructs.",
+    "auditedBy": "sweep-2 auditor",
+    "auditedHash": "9f943a20b073e59c"
   },
   {
     "id": "itm.kests-iron-reliquary",
@@ -127,10 +130,11 @@
       "tests/unit/audit-items-5.test.ts#itm.the-burning-bridge (4957): Stunned through the whole of their next activation, and no 2d6 against the living",
       "tests/unit/audit-items-5.test.ts#itm.the-burning-bridge (4965): who is pushed over the threshold does not attempt to move through it",
       "tests/unit/audit-items-5.test.ts#itm.the-burning-bridge (4965, 1353): a teleport passes nothing, and the living walk through",
-      "tests/unit/audit-items-5.test.ts#itm.the-burning-bridge (4965): a Fiend Monster that is made to walk over it stops before it and is done, and a Boss stops but goes on"
+      "tests/unit/audit-items-5.test.ts#itm.the-burning-bridge (4965): a Fiend Monster that is made to walk over it stops before it and is done, and a Boss stops but goes on",
+      "tests/unit/audit-items-5.test.ts#sweep 2 itm.the-burning-bridge ("
     ],
     "implementedBy": "items-5 author",
-    "note": "Corrected by the closer: an Undead or Fiend who is pushed, falls, or teleports onto the threshold does not attempt to move through it, so nothing stops them or ends their activation. Before that, by the auditor: the whole threshold is closed, not one square of it, and a threshold that only a mark names will do."
+    "note": "Corrected by the sweep-2 auditor: a threshold in which somebody stands, and a closed gate, could not be invoked, although 4965 says \"any\". Two buttons share the one use. Earlier: Corrected by the closer: an Undead or Fiend who is pushed, falls, or teleports onto the threshold does not attempt to move through it, so nothing stops them or ends their activation. Before that, by the auditor: the whole threshold is closed, not one square of it, and a threshold that only a mark names will do."
   },
   {
     "id": "itm.vanes-marginal-notes",
@@ -244,10 +248,12 @@
       "itm.old-wodes-tithe-bundle (5062): a damaging Power lets only that Monster target you again",
       "tests/unit/audit-items-5.test.ts#itm.old-wodes-tithe-bundle (5062, R-134): a Power of one user does not open another user of a Bundle to that Monster",
       "tests/unit/audit-items-5.test.ts#itm.old-wodes-tithe-bundle (5068): a Sweep that takes in a Monster ends it, whoever is its first target, and an attack on a Hero does not",
-      "tests/unit/audit-items-5.test.ts#itm.old-wodes-tithe-bundle (5068, R-134): it hinders no Hero, and the mark of a Power is gone with the round"
+      "tests/unit/audit-items-5.test.ts#itm.old-wodes-tithe-bundle (5068, R-134): it hinders no Hero, and the mark of a Power is gone with the round",
+      "tests/unit/audit-items-5.test.ts#sweep 2 itm.old-wodes-tithe-bundle ("
     ],
     "implementedBy": "items-5 author",
-    "note": "Corrected by the closer: a Sweep ends it if any of its targets is a Monster, not the first target alone. Before that, by the auditor: a damaging Power of one user no longer opens another user to that Monster."
+    "note": "Corrected by the sweep-2 auditor: an Impassable or Blocking standing stone could not be chosen, and a door, wagon, or wall could, although 5068 names \"a tree, stone, or natural landmark\". Earlier: Corrected by the closer: a Sweep ends it if any of its targets is a Monster, not the first target alone. Before that, by the auditor: a damaging Power of one user no longer opens another user to that Monster.",
+    "ruling": "A piece that the map labels as part of a building or as furniture is no landmark (5068, 890), unless it is Natural. Any other terrain piece will do. R-134."
   },
   {
     "id": "itm.old-wodes-iron-shod-staff",
@@ -276,18 +282,21 @@
   },
   {
     "id": "itm.the-three-strike-staff",
-    "status": "tested",
+    "status": "audited",
     "tests": [
       "itm.the-three-strike-staff (5095): a Beast that you attack is Frightened, unless it is a Total Miss",
       "itm.the-three-strike-staff (5095): Strike the Ground stuns Beasts within 12",
       "itm.the-three-strike-staff (5095): not while Engaged, and nothing on a failed Check",
       "tests/unit/audit-items-5.test.ts#itm.the-three-strike-staff (5095): the Undead are not Frightened, and only natural Difficult Terrain is cleared",
       "tests/unit/audit-items-5.test.ts#itm.the-three-strike-staff (5103): natural Shallow Water is Difficult Terrain (921) and is cleared too, a constructed channel is not",
-      "tests/unit/audit-items-5.test.ts#itm.the-three-strike-staff (5102): another attack of the holder frightens nobody, 12\" is the edge, and an ally at 7\" is not healed"
+      "tests/unit/audit-items-5.test.ts#itm.the-three-strike-staff (5102): another attack of the holder frightens nobody, 12\" is the edge, and an ally at 7\" is not healed",
+      "tests/unit/audit-items-5.test.ts#sweep 2 itm.the-three-strike-staff ("
     ],
     "implementedBy": "items-5 author",
     "note": "Corrected by the closer: natural Shallow Water is Difficult Terrain too (921), and is cleared as well. Before that, by the auditor: you are not your own ally (461), so the user is not healed.",
-    "ruling": "Cleared natural Shallow Water is dry Open or Cover Terrain for the rest of the adventure (5103 with 921). Deep Water stays, because it is Difficult Terrain only for whoever swims in it (927)."
+    "ruling": "Cleared natural Shallow Water is dry Open or Cover Terrain for the rest of the adventure (5103 with 921). Deep Water stays, because it is Difficult Terrain only for whoever swims in it (927).",
+    "auditedBy": "sweep-2 auditor",
+    "auditedHash": "5c9b4f489d52689f"
   },
   {
     "id": "itm.vial-of-iron-vein-blood",
@@ -298,10 +307,11 @@
       "tests/unit/audit-items-5.test.ts#itm.vial-of-iron-vein-blood (5108): the whole door, for everybody behind it, and not for one who stands in it",
       "tests/unit/audit-items-5.test.ts#itm.vial-of-iron-vein-blood (5114): no area begins past it, a later arrival is covered, and a Boss and the Heroes aim as before",
       "tests/unit/audit-items-5.test.ts#itm.vial-of-iron-vein-blood (5114): a Monster cannot destroy the sealed feature, and a Boss can",
-      "tests/unit/audit-items-5.test.ts#itm.vial-of-iron-vein-blood (5114): \"cannot willingly\": a Monster can be pulled through, and the Difficult Terrain of the doorway costs 2\" of the 3\" (1385)"
+      "tests/unit/audit-items-5.test.ts#itm.vial-of-iron-vein-blood (5114): \"cannot willingly\": a Monster can be pulled through, and the Difficult Terrain of the doorway costs 2\" of the 3\" (1385)",
+      "tests/unit/audit-items-5.test.ts#sweep 2 itm.vial-of-iron-vein-blood ("
     ],
     "implementedBy": "items-5 author",
-    "note": "Corrected by the closer: with the engine's words noPast and noRaze, no combatant, object, square, or origin of an area is targeted past the sealed feature, and no non-Boss Monster destroys it. Every clause works. It waits for another auditor. Before that, by the auditor: the whole feature is sealed, not one square of it.",
+    "note": "Corrected by the sweep-2 auditor: the blood could not be applied to a \"wall section\" (5114), nor to an occupied or Impassable feature. For a wall section the user chooses their own space, and then the section. Earlier: Corrected by the closer: with the engine's words noPast and noRaze, no combatant, object, square, or origin of an area is targeted past the sealed feature, and no non-Boss Monster destroys it. Every clause works. It waits for another auditor. Before that, by the auditor: the whole feature is sealed, not one square of it.",
     "ruling": "An area is targeted by its origin: one placed in front of the feature may still spread past it. Whoever stands in the sealed place is neither through nor past it."
   },
   {
@@ -388,9 +398,10 @@
       "tests/unit/audit-items-5.test.ts#itm.the-bells-tongue (5189): Temporary HP do not save an Undead, and silent it protects from nothing",
       "tests/unit/audit-items-5.test.ts#itm.the-bells-tongue (5201): once it is silent, the protection of this round is over too",
       "tests/unit/audit-items-5.test.ts#itm.the-bells-tongue (5198): the start of the Monster Phase counts, not a later step nearer, for the round alone",
-      "tests/unit/audit-items-5.test.ts#itm.the-bells-tongue (5200): the full ring leaves the living alone, however hurt, and works on Resting Undead with a survival of their own"
+      "tests/unit/audit-items-5.test.ts#itm.the-bells-tongue (5200): the full ring leaves the living alone, however hurt, and works on Resting Undead with a survival of their own",
+      "tests/unit/audit-items-5.test.ts#sweep 2 itm.the-bells-tongue ("
     ],
     "implementedBy": "items-5 author",
-    "note": "Corrected by the closer: when it goes silent, the protection that it gave in this round ends too (5201). Before that, by the auditor: Temporary HP no longer save an Undead from being reduced to 0 HP."
+    "note": "Corrected by the sweep-2 auditor: it forbade Powers too, but 5198 names attacks and Special Abilities alone. Earlier: Corrected by the closer: when it goes silent, the protection that it gave in this round ends too (5201). Before that, by the auditor: Temporary HP no longer save an Undead from being reduced to 0 HP."
   }
 ]

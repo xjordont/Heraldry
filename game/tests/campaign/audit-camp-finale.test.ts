@@ -12,6 +12,7 @@ import { stand } from '../../src/engine/setup.ts';
 import { view } from '../../src/engine/space.ts';
 import { ctx } from '../../src/engine/flow.ts';
 import type { Json, MapData, Op, State, Unit } from '../../src/engine/types.ts';
+import { addCond } from '../../src/engine/unit.ts';
 import { placements } from '../../src/monsters/area.ts';
 import { priority, primaryOf } from '../../src/monsters/target.ts';
 import { addObj } from '../../src/scenarios/objects.ts';
@@ -276,5 +277,18 @@ describe('the second sweep', () => {
     t.run((g) => { const o = addObj(g, { at: 16 * W + 16, key: 'artifact', kind: 'artifact', name: 'Artifact', carry: true, primary: true }); o.held = t.id('A'); g.s.units[t.id('A')].carry = [o.id]; g.s.scen.$did = { unseal: [[t.id('B'), g.s.round]] } as never; });
     t.set((s) => { s.units[t.id('A')].hp = 9; s.units[t.id('B')].hp = 9; const m = s.units[boss(t).id].mon!; m.lastHit = t.id('B'); });
     expect([...primaryOf(t.s, boss(t)).tied].sort()).toEqual([t.id('A'), t.id('B')].sort());
+  });
+});
+
+describe('sweep 2: Triumph Boss priorities', () => {
+  it('sweep rule.11-5-4.triumph-boss-rules (15865, 15866): a carrier whom the Boss cannot see gives way to Vengeful Focus, and that to the nearest', () => {
+    const t = fin('the-artifact-extraction', { n: 3 }); only(t, 'A', 'B', 'C', boss(t).id); put(t, boss(t).id, 16, 10); put(t, 'A', 16, 18); put(t, 'B', 17, 14); put(t, 'C', 21, 18);
+    t.run((g) => { const o = addObj(g, { at: 18 * W + 16, key: 'artifact', kind: 'artifact', name: 'Artifact', carry: true, primary: true }); o.held = t.id('A'); g.s.units[t.id('A')].carry = [o.id]; });
+    burn(t, boss(t), 5, 'C');
+    const pick = (): number[] => primaryOf(t.s, boss(t)).tied, veil = (k: string, on: boolean): void => { t.run((g) => { const u = g.s.units[t.id(k)]; if (on) addCond(g, u, 'invisible', {}); else u.cond = u.cond.filter((c) => c.c !== 'invisible'); }); };
+    expect(pick()).toEqual([t.id('A')]);
+    veil('A', true); expect(pick()).toEqual([t.id('C')]);
+    veil('C', true); expect(pick()).toEqual([t.id('B')]);
+    veil('A', false); expect(pick()).toEqual([t.id('A')]);
   });
 });

@@ -314,3 +314,15 @@ describe('closing of items-4: Gloves of Legendary Evasion', () => {
     expect(() => shift(3)).toThrow(/more than|far|movement|inches|2"/i);
   });
 });
+
+describe('sweep 2', () => {
+  const GLOVES = 'itm.gloves-of-legendary-evasion';
+  it('sweep 2 itm.gloves-of-legendary-evasion (4855): a Dodge of a cone and of a line gets both bonuses, an ally in the same area none, and the gloves in the bag nothing', () => {
+    for (const [n, shape] of [['cone', { cone: 6 }], ['line', { line: [8, 1] }]] as const) {
+      const r = act(`sw-${n}`, [{ t: 'area', shape: shape as never, hits: 'enemy' }], { op: 'damage', to: 'area', roll: '6', type: 'fire' });
+      const t = put(['B..A....'], { A: hero([GLOVES]), B: foe({ rules: [r] }) }).start('B').say('react.dodge').dice([20, 2], [20, 11]).act(`ability:${r}#act.go`, { dir: 2 });
+      const c = check(t);
+      expect([c.kind, c.nat, c.parts.find((y: { ent: string }) => y.ent === GLOVES)?.n], n).toEqual(['dodge', 11, 4]);
+    }
+  });
+});

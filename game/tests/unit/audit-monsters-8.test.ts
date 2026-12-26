@@ -309,3 +309,10 @@ describe('the closing audit of the corrections', () => {
     expect([note(t).by, at(t, 'W'), attacks(t), t.u('A').hp, t.left]).toEqual(['step', [1, 0], ['Greatshield Bash>A'], 32, 0]);
   });
 });
+
+describe('sweep 2: Form the Line', () => {
+  it('sweep mon.white-court-sentinel.form-the-line (9195, 1930): the nearest enemy within the melee distance may be an Invisible one beside them, and then with Disadvantage', () => {
+    const t = field(['BA.', '.W.', '.G.'], { W: SENT, G: GUARD }, { A: { cond: { invisible: true } } }).dice([8, 5, 'Greatshield'], [8, 6, 'Greatshield']).start('W');
+    expect([note(t).by, attacks(t), at(t, 'W'), t.left]).toEqual(['step', ['Greatshield Bash>A'], [1, 1], 0]);
+  });
+});

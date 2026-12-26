@@ -308,3 +308,26 @@ describe('audit of arcane Tier 3', () => {
     expect([lost(r, 'A'), ap - r.u('A').ap, r.u('A').nrg, r.left]).toEqual([0, 1, 3, 0]);
   });
 });
+
+describe('sweep 2: Disintegrate, Storm of Annihilation, and Arcane Dominion', () => {
+  it('sweep pow.arcane.disintegrate (5801): in the next round healing brings them back', () => {
+    const t = put(['AB'], { A: mage('disintegrate'), B: foe({ hp: 5 }) }).start('A').dice(OK, ...d8(6), [20, 18]).act(cast('disintegrate'), 'B').free();
+    const mend = (): number => { t.run((g) => { heal(g, g.s.units[t.id('B')], 4); }); return t.u('B').hp; };
+    expect([mend(), (t.end().round(), mend())]).toEqual([0, 4]);
+  });
+  it('sweep pow.arcane.disintegrate (5802, 9.1): a Monster fails the Check of the Empower, and suffers the substitute for lost AP', () => {
+    const go = (o?: { opts: string[] }): boolean => { const t = put(['A.W'], { A: mage('disintegrate'), W: { m: 'mon.dire-wolf', hp: 90 } }).start('A').dice(OK, ...d8(6)).act(cast('disintegrate'), 'W', ...(o ? [o] : [])); expect(t.left).toBe(0); return !!(t.u('W').mon!.shaken || t.u('W').mon!.shakenNow); };
+    expect([go(), go(emp)]).toEqual([false, true]);
+  });
+  it('sweep pow.arcane.storm-of-annihilation (5851): from a diagonal line they are Pushed on the other diagonal, one square of 1.5", and allies on the line suffer nothing', () => {
+    const t = put(['A.........', ...Array<string>(2).fill('..........'), '...B......', '..........', '.....C....', ...Array<string>(4).fill('..........')], { A: mage('storm-of-annihilation'), B: foe(), C: pal() }).start('A').say('North');
+    t.dice(OK, ...d6(6)).act(cast('storm-of-annihilation'), { at: [0, 0], dir: 9 * 24 + 9 } as never, emp);
+    expect([t.u('B').sq, lost(t, 'B'), lost(t, 'C'), t.left]).toEqual([t.sq(4, 2), 14, 0, 0]);
+  });
+  it('sweep pow.arcane.arcane-dominion (5888): "your Powers" are those of every tradition', () => {
+    const m = mage([]), t = put(['A.B'], { A: { ...m, rec: { ...m.rec, powers: [p('arcane-dominion'), 'pow.divine.heavens-spear'] } }, B: foe({ hp: 90 }) }).set((s) => { s.units[0].nrg = 20; }).start('A').dice(OK).act(cast('arcane-dominion'));
+    const ap = t.u('A').ap;
+    t.dice(OK, ...d6(5), [6, 4]).act('power:pow.divine.heavens-spear', { at: [0, 0], dir: 9 } as never);
+    expect([ap - t.u('A').ap, 90 - t.u('B').hp, t.left]).toEqual([2, 14, 0]);
+  });
+});

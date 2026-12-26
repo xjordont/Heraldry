@@ -248,3 +248,13 @@ describe('audit of divine Tier 2', () => {
     expect([lost(t, 'B'), t.left]).toEqual([8, 0]);
   });
 });
+
+describe('sweep 2: Circle of Protection', () => {
+  it('sweep pow.divine.circle-of-protection (6123, 1766): the bolt of a Monster is a ranged attack, and only allies in the area have the +2 AV', () => {
+    const go = (y: number, seed: number): number => { const t = put(['A..B......W', ...Array<string>(11).fill('...........')], { A: priest('circle-of-protection'), B: pal(), W: { m: 'mon.undead-crossbowman' } }, { seed }).start('A').dice(OK).act(cast('circle-of-protection'), { at: [2, y] }).free().end().start('W'); return lost(t, 'B'); };
+    // 1d6 + 3: from 9 on it is a Critical Hit, and a piercing one ignores AV (1558).
+    let n = 0;
+    for (let seed = 1; seed <= 12; seed++) { const out = go(8, seed); if (out >= 2 && out < 9) { n++; expect(go(1, seed)).toBe(out - 2); } }
+    expect(n).toBeGreaterThan(0);
+  });
+});

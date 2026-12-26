@@ -21,10 +21,36 @@ const NEAR = `(nearTerrain(self, '${THRESHOLD}', 2) || nearMark(self, 'threshold
 const SILL = `(terrain($sq, '${THRESHOLD}') || fn('items-5.sill', $sq))`;
 /** Who attacks a holder in such a place suffers for it once the attack has resolved: the place is that of the attack, wherever the attack leaves them. R-115: not a holder at 0 HP. */
 const answered = (place: string, roll: string): Trigger => ({ at: 'aimed', if: `atk.attack && (by.undead || by.fiend) && ${place}`, do: [{ op: 'later', if: 'self.hp > 0', do: [{ op: 'damage', to: 'by', roll, type: 'holy' }] }] });
+/** The Burning Bridge: every threshold, bridge, ford, gate, or archway, also one in which somebody stands, and a closed one. */
+const invoke = (id: string, name: string, t: 'point' | 'feature', cond: string): ActSpec => ({
+  id, name, cost: { ap: 2 }, limit: 'adventure', if: "!self.tally('bridge-invoked')",
+  target: [{ t, range: 'melee', if: `adj($sq, self) && ${cond}` }],
+  do: [
+    { op: 'tally', key: 'bridge-invoked', who: 'self', n: 1 },
+    { op: 'zone', at: 'map', where: "fn('items-5.piece', $sq, at(t0))", name: 'The Burning Bridge', until: 'roundEnd', rule: {
+      name: 'The Burning Bridge',
+      // R-128: a path is looked for as if the threshold were closed.
+      mods: [{ q: 'barred', type: 'avoid', if: 'self.monster && (self.undead || self.fiend)' }],
+      // "Attempts to move": not who is pushed, falls, or teleports there (1353).
+      on: [{ at: 'enters', who: 'any', if: "(it.undead || it.fiend) && kind != 'forced' && kind != 'fall' && kind != 'teleport'", do: [
+        { op: 'if', if: 'it.monster', then: [{ op: 'halt', who: 'it', back: true }, { op: 'endAct', who: 'it', if: '!it.boss' }], else: [
+          { op: 'check', who: 'it', ab: 'SPI', tn: 16, fail: [{ op: 'halt', who: 'it', back: true }, { op: 'endAct', who: 'it' }] },
+        ] },
+      ] }],
+    } },
+    // "This damage cannot be reduced below 1."
+    { op: 'set', key: 'had', v: 'self.hp + self.thp' },
+    { op: 'damage', to: 'self', roll: '1d6', type: 'holy' },
+    { op: 'lose', to: 'self', roll: '1', sure: true, if: "self.hp + self.thp >= n('had')" },
+  ],
+});
+/** The Vial of Iron-Vein Blood. R-125: nothing is targeted along a sight line that crosses the sealed place. */
+const SEALED = { name: 'Iron-Vein Blood', until: 'roundEnd' as const, rule: { name: 'Iron-Vein Blood', mods: (['barred', 'noPast', 'noRaze'] as const).map((q): Mod => ({ q, if: 'self.monster && !self.boss' })) } };
 const FOUL = '(tgt.undead || tgt.fiend)';
 const WILD = "(it.beast || it.fey || it.tag('plant'))";
 const HEARD = 'mon.the-voice-beneath-the-bells.heard-the-song';
 const QUIET = "!self.tally('tongue-silent')";
+const BUILT = 'door doorway threshold gate archway bridge stair wall low-wall fence stakes building hut wagon cart barricade furniture shelving workbench machinery pipework conduit conveyor chest strongbox curtain screen walkway platform rubble debris';
 /** Salttide's Counting Stone: the bonus is spent by the first roll that it was added to. */
 const BANK = "self.tally('stone-bank')";
 const spend: Op = { op: 'tally', key: 'stone-bank', who: 'self', to: 0 };
@@ -141,27 +167,10 @@ export default {
     'itm.the-burning-bridge': {
       mods: [{ q: 'dmg', v: '2d6', type: 'holy', if: FOUL }],
       on: [{ at: 'attackHit', if: "e('crit')", do: [{ op: 'cond', to: 'tgt', c: 'stunned', until: 'nextActEnd' }] }],
-      acts: [{
-        id: 'invoke', name: 'Invoke The Burning Bridge', cost: { ap: 2 }, limit: 'adventure',
-        target: [{ t: 'square', range: 'melee', if: SILL }],
-        do: [
-          { op: 'zone', at: 'map', where: "fn('items-5.piece', $sq, at(t0))", name: 'The Burning Bridge', until: 'roundEnd', rule: {
-            name: 'The Burning Bridge',
-            // R-128: a path is looked for as if the threshold were closed.
-            mods: [{ q: 'barred', type: 'avoid', if: 'self.monster && (self.undead || self.fiend)' }],
-            // "Attempts to move": not who is pushed, falls, or teleports there (1353).
-            on: [{ at: 'enters', who: 'any', if: "(it.undead || it.fiend) && kind != 'forced' && kind != 'fall' && kind != 'teleport'", do: [
-              { op: 'if', if: 'it.monster', then: [{ op: 'halt', who: 'it', back: true }, { op: 'endAct', who: 'it', if: '!it.boss' }], else: [
-                { op: 'check', who: 'it', ab: 'SPI', tn: 16, fail: [{ op: 'halt', who: 'it', back: true }, { op: 'endAct', who: 'it' }] },
-              ] },
-            ] }],
-          } },
-          // "This damage cannot be reduced below 1."
-          { op: 'set', key: 'had', v: 'self.hp + self.thp' },
-          { op: 'damage', to: 'self', roll: '1d6', type: 'holy' },
-          { op: 'lose', to: 'self', roll: '1', sure: true, if: "self.hp + self.thp >= n('had')" },
-        ],
-      }],
+      acts: [
+        invoke('invoke', 'Invoke The Burning Bridge', 'point', SILL),
+        invoke('invoke-shut', 'Invoke The Burning Bridge at a closed door or gate', 'feature', `terrain($sq, 'blocking') && ${SILL}`),
+      ],
     },
     'itm.vanes-annotated-grimoire': {
       on: [{ at: 'castDeclared', once: 'adventure', may: "Declare Vane's manner", if: "e('trad') == 'arcane' && !e('scroll')", do: [
@@ -330,7 +339,7 @@ export default {
         { at: 'resolved', who: 'any', if: QUIET, do: [{ op: 'revoke', to: 'self', rule: HEARD }] },
         { at: 'roundStart', who: 'any', once: 'round', if: QUIET, do: [{ op: 'revoke', to: 'self', rule: HEARD }] },
         { at: 'monsterPhaseStart', who: 'any', once: 'round', if: `self.hp > 0 && ${QUIET}`, do: [{ op: 'each', of: 'enemies(self, 6, it.monster && it.undead)', do: [
-          { op: 'grant', to: 'self', until: 'roundEnd', v: { m: 'it.id' }, rule: { name: "The Bell's Tongue", stack: true, mods: [{ ...SHUT, if: `${SHUT.if} && ${QUIET}` }] } },
+          { op: 'grant', to: 'self', until: 'roundEnd', v: { m: 'it.id' }, rule: { name: "The Bell's Tongue", stack: true, mods: [{ ...SHUT, if: `${SHUT.if} && (e('what') == 'attack' || e('what') == 'ability') && ${QUIET}` }] } },
         ] }] },
       ],
       reacts: [{
@@ -359,7 +368,8 @@ export default {
     },
     'itm.old-wodes-tithe-bundle': {
         id: 'place', name: 'Place the Tithe-Bundle', cost: { ap: 1, item: { e: 'itm.old-wodes-tithe-bundle' } }, limit: 'adventure', harmful: false,
-        target: [{ t: 'square', range: 1, if: "terrain($sq, 'any')" }],
+        // "A tree, stone, or natural landmark": no building, and nothing that stands about in one (890). Many of them are Impassable or Blocking.
+        target: [{ t: 'feature', range: 1, if: `(terrain($sq, 'natural') || !terrain($sq, '${BUILT}'))` }],
         do: [{ op: 'grant', to: 'self', until: 'roundEnd', rule: {
           name: 'Tithe-Bundle',
           // R-134: a damaging Power is no attack, but lets that one Monster target them again.
@@ -372,15 +382,18 @@ export default {
         } }],
     },
     'itm.vial-of-iron-vein-blood': {
-        id: 'seal', name: 'Apply the blood', cost: { ap: 1, item: { e: 'itm.vial-of-iron-vein-blood' } }, limit: 'adventure', harmful: false,
-        target: [{ t: 'square', range: 1, if: `terrain($sq, 'any door') || ${SILL}` }],
-        do: [
-          { op: 'zone', at: 'map', where: "fn('items-5.piece', $sq, at(t0))", name: 'Iron-Vein Blood', until: 'roundEnd', rule: {
-            name: 'Iron-Vein Blood',
-            // R-125: nothing is targeted along a sight line that crosses the sealed place.
-            mods: (['barred', 'noPast', 'noRaze'] as const).map((q): Mod => ({ q, if: 'self.monster && !self.boss' })),
-          } },
-        ],
+      id: 'seal', name: 'Apply the blood', cost: { ap: 1, item: { e: 'itm.vial-of-iron-vein-blood' } }, limit: 'adventure', harmful: false,
+      // No `point` is a Blocking square. So for a wall section, or another Blocking feature, the user chooses their own space beside it, and then the section.
+      target: [{ t: 'point', range: 1, if: `terrain($sq, 'any door') || ${SILL} || dist($sq, self) == 0 && nearTerrain(self, 'blocking', 1)`, label: 'Choose the feature, or your own space for a wall section' }],
+      do: [
+        { op: 'if', if: "dist(at(t0), self) == 0 && nearTerrain(self, 'blocking', 1)", then: [{ op: 'choose', title: 'Apply the blood to what?', opts: [
+          { label: 'A wall section, or other Blocking Terrain', do: [
+            { op: 'pickSquare', from: { t: 'feature', range: 1, if: "terrain($sq, 'blocking')" }, as: 'wall', title: 'Which section?' },
+            { op: 'zone', at: 'map', where: "fn('items-5.piece', $sq, at($wall))", ...SEALED },
+          ] },
+          { label: 'The feature in your own space', if: `terrain(self, 'any ${THRESHOLD}') || fn('items-5.sill', at(self))`, do: [{ op: 'zone', at: 'map', where: "fn('items-5.piece', $sq, at(t0))", ...SEALED }] },
+        ] }], else: [{ op: 'zone', at: 'map', where: "fn('items-5.piece', $sq, at(t0))", ...SEALED }] },
+      ],
     },
   },
   numbers: {

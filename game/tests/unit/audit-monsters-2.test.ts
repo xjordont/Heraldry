@@ -295,3 +295,16 @@ describe('closing audit', () => {
     expect([lost(alone, 'A'), alone.left]).toEqual([16, 0]);
   });
 });
+
+describe('sweep 2: Beat the Chest, and Sweeping Blow', () => {
+  it('sweep mon.blood-ape.beat-the-chest (8074): half of 33 is 16.5, so 17 HP is above it and 16 HP is not', () => {
+    const t = field(['AW'], { W: { m: APE, hp: 17 } }).dice([8, 2, 'Pummel'], [8, 3, 'Pummel']).start('W');
+    expect([lost(t, 'A'), t.left]).toEqual([5, 0]);
+    const u = field(['AW'], { W: { m: APE, hp: 16 } }).dice([6, 4, S1], [8, 2, 'Pummel'], [8, 3, 'Pummel'], [8, 1, 'Pummel'], [8, 2, 'Pummel'], [8, 3, 'Pummel'], [8, 1, 'Pummel']).start('W');
+    expect([lost(u, 'A'), u.left]).toEqual([10, 0]);
+  });
+  it('sweep mon.ogre.sweeping-blow (8123, R-174): an ally of the Ogre is struck like anybody, and their AV counts', () => {
+    const t = field(['A..', 'OOB', 'OO.'], { O: OGRE, B: { m: BANDIT, hp: 40, av: 2 } }, { A: { hp: 30 } }).dice([12, 12, 'Great Club'], [12, 2, 'Great Club'], [8, 5, 'Sweeping Blow']).start('O');
+    expect([lost(t, 'A', 30), lost(t, 'B'), t.left]).toEqual([16, 3, 0]);
+  });
+});

@@ -312,3 +312,16 @@ describe('audit of psychic-3', () => {
     expect([dmg(u, 'B'), dmg(u, 'E'), u.left]).toEqual([7, 5, 0]);
   });
 });
+
+describe('sweep 2: Psychic Reversal', () => {
+  it('sweep pow.psychic.psychic-reversal (7495): what comes back is psychic damage, so whoever is immune to it suffers none, and it has no range of its own', () => {
+    C.addRule('fx.audit-psychic-3.blank', 'fx.audit-psychic-3.blank', { name: 'Blank', mods: [{ q: 'immune', v: 'psychic' }] });
+    const t = put(['AB...', '.E...'], { A: mage(['psychic-reversal']), B: pal(), E: armed('wpn.longsword', { rules: ['fx.audit-psychic-3.blank'] }) }).start('E');
+    t.say('psychic-reversal').dice(PASS, [10, 9], ...d(3, 6, 1)).act('attack:0', 'B');
+    expect([dmg(t, 'B'), dmg(t, 'E'), t.left]).toEqual([7, 0, 0]);
+    const u = put([`A${'.'.repeat(11)}B${'.'.repeat(5)}E`], { A: mage(['psychic-reversal']), B: pal(), E: armed('wpn.shortbow') }).start('E');
+    u.say('psychic-reversal').dice(PASS, [6, 5], ...d(3, 6, 1)).act('attack:0', 'B');
+    // 5 + DEX 3, less 3 + INT 2.
+    expect([dmg(u, 'B'), dmg(u, 'E'), u.left]).toEqual([3, 5, 0]);
+  });
+});

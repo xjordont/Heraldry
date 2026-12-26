@@ -1,5 +1,5 @@
 // The Town Phase (11.2.4), the Stronghold (11.3), and the Legendary Veterans (11.4).
-import { beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Db } from '../../src/data/load.ts';
 import { audit, Camp, heroes } from '../../src/campaign/bench.ts';
 import { battleOf, check, JOURNEYS, openCampaign, type Campaign, type Gear, type Roll } from '../../src/campaign/index.ts';
@@ -15,6 +15,8 @@ import type { HeroRecord } from '../../src/engine/api.ts';
 import type { PowerSpec, State } from '../../src/engine/types.ts';
 import { printed } from '../../src/setup/heroes.ts';
 import { board, ready, Table } from '../kit.ts';
+import { SCN } from '../../src/scenarios/registry.ts';
+import { define } from '../scenario/kit.ts';
 
 let db: Db;
 beforeAll(async () => {
@@ -411,6 +413,10 @@ describe('the Ironworks', () => {
 });
 
 describe('the Guild of Keys', () => {
+  // The two adventures that `out` alternates between, as scenarios of these tests: a Group to defeat, and a chest to carry out. With the terrain in the middle of their maps, every term can be met.
+  const OWN = ['scn.greenmark-1', 'scn.greenmark-3'], real = new Map<string, ReturnType<typeof SCN.scenarios.get>>();
+  beforeAll(() => { for (const id of OWN) { real.set(id, SCN.scenarios.get(id)); define(id, { groups: () => [{ name: 'Wolves', awake: false, units: [{ m: 'mon.dire-wolf', at: 'g1' }] }], objects: () => [{ at: 'g2', kind: 'chest', name: 'Chest', rolls: {} }] }); } });
+  afterAll(() => { for (const [id, d] of real) if (d) SCN.scenarios.set(id, d); else SCN.scenarios.delete(id); });
   const D = { out: true, edge: false, groups: 0, salvage: 0, survey: false };
   it('town.accept-contract (15523): a d6 before the battle settles the term, one contract at a time, and 5c times the APL if it is met', () => {
     const t = town([3, 3]).say('town.accept-contract');

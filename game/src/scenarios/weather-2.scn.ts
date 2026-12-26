@@ -3,7 +3,7 @@
 import { footprint, grid } from '../engine/geom.ts';
 import type { ECtx } from '../engine/expr.ts';
 import { sqOf } from '../engine/place.ts';
-import { mods, sheltered } from '../engine/query.ts';
+import { sheltered } from '../engine/query.ts';
 import { surface } from '../engine/space.ts';
 import { gear } from '../engine/unit.ts';
 import { TAG, type Op, type RuleSpec, type Sq, type Uid } from '../engine/types.ts';
@@ -39,16 +39,15 @@ export default {
       const u = c.s.units[a], { w, h } = c.s.map, dx = [0, 1, 1, 1, 0, -1, -1, -1][d - 1], dy = [-1, -1, 0, 1, 1, 1, 0, -1][d - 1];
       return [...footprint(w, u.sz)].some((o) => { const q = u.sq + o, p = (2 * (q % w) + 1 - w) * dx + (2 * Math.floor(q / w) + 1 - h) * dy; return p * p < 36 * (dx * dx + dy * dy); }) ? 1 : 0;
     },
-    /** Does their aim ignore Cover, so that what counts as Cover does not trouble it? */
-    'weather2.sharp': (c: ECtx, a: Uid, t: Uid) => {
-      const q = { tgt: t, src: c.src };
-      return mods(c.s, 'ignoreCover', a, q).some((m) => m.m.raw === undefined || String(m.m.raw).split(' ').includes('all')) || mods(c.s, 'noDis', a, q).some((m) => String(m.m.raw).split(' ').includes('cover')) ? 1 : 0;
-    },
+    /** 11990: is this their first activation of the adventure? Counted by the engine, so that one spent under a Weather Shift (5315) counts too. */
+    'weather2.first': (c: ECtx, a: Uid) => (c.s.units[a].acts === 1 ? 1 : 0),
     /** 12004: did this movement take them from other ground into Difficult Terrain? */
     'weather2.entered': (c: ECtx, a: Uid) => {
       const u = c.s.units[a], t = (c.e?.trail ?? []) as Sq[];
       if (c.e?.kind === 'fly' || u.z > surface(c.s, u)) return 0;
       const g = grid(c.s), rough = (q: Sq) => [...footprint(g.w, u.sz)].some((o) => g.tags[q + o] & (TAG.difficult | TAG.shallow | TAG.deep));
+      // Whoever falls comes out of the air, also straight down.
+      if (c.e?.kind === 'fall') return t.length && rough(t[t.length - 1]) ? 1 : 0;
       return t.some((q, i) => i > 0 && rough(q) && !rough(t[i - 1])) ? 1 : 0;
     },
     /** Was the fall straight down, so that there is no direction away from where it began? */
@@ -99,8 +98,8 @@ export default {
     [HEAT]: {
       name: 'Unbearable Sun and Heat', tags: ['heat'],
       on: [
-        { at: 'actStart', who: 'any', once: 'adventure', if: "self.hero || self.hireling || self.companion || (self.summon && fn('weather2.ours', self))", do: [{ op: 'ap', to: 'self', n: -1 }] },
-        { at: 'actStart', who: 'any', once: 'adventure', if: 'self.monster', do: [{ op: 'grant', to: 'self', until: 'actEnd', rule: { name: 'Heat-Stricken', mods: [{ q: 'noAiSteps' }, { q: 'dmgDis', if: 'atk.attack', once: 'next' }] } }] },
+        { at: 'actStart', who: 'any', once: 'adventure', if: "fn('weather2.first', self) && (self.hero || self.hireling || self.companion || (self.summon && fn('weather2.ours', self)))", do: [{ op: 'ap', to: 'self', n: -1 }] },
+        { at: 'actStart', who: 'any', once: 'adventure', if: "self.monster && fn('weather2.first', self)", do: [{ op: 'grant', to: 'self', until: 'actEnd', rule: { name: 'Heat-Stricken', mods: [{ q: 'noAiSteps' }, { q: 'dmgDis', if: 'atk.attack', once: 'next' }] } }] },
       ],
     },
     // A rule of its own, because a Waterskin turns away the exhaustion and nothing else.
@@ -123,8 +122,8 @@ export default {
         ] },
       ]], [3, 6, []]] }] }],
     },
-    // A Disadvantage and no `cover` mod: it is for ranged attacks alone, and Cover that a rule gives would let somebody Hide as well. What ignores Cover ignores this.
-    [MIRAGE]: { name: 'Shimmering Heat Mirage', tags: ['heat'], mods: [{ q: 'dmgDis', if: "atk.attack && atk.ranged && dist(self, tgt) > 10 && !fn('weather2.sharp', self, tgt)" }] },
+    // Cover against the ranged attack alone, so that nobody can Hide behind it. Here `self` is the target, and `tgt` the attacker, whose aim it is that suffers.
+    [MIRAGE]: { name: 'Shimmering Heat Mirage', tags: ['heat'], mods: [{ q: 'cover', if: "atk.attack && atk.ranged && dist(self, tgt) > 10 && fn('weather2.exposed', tgt, 'heat')" }] },
     [SWELTER]: { name: 'Sweltering Stillness', tags: ['heat'], mods: [{ q: 'speed', v: -1 }, { q: 'checkDis', type: 'STR' }] },
     [MIASMA]: {
       name: 'Torrential Miasma Rain', mods: [sight(6)],

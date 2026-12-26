@@ -179,3 +179,11 @@ describe('audit: universal abilities, second half', () => {
     expect([has(t, 'A', 'immobilized'), way(t)]).toEqual([true, []]);
   });
 });
+
+describe('sweep 2: Web', () => {
+  it('sweep sa.web (7777, 10165): a Boss is shaken in place of Immobilized, and has no Web', () => {
+    mon('lord', { boss: true, lvl: 10 });
+    const t = field(['B......W'], { W: { m: 'archer', rules: [rule('net', web('fx.un.net', ['STR', 'DEX'], 1))] }, B: { m: 'lord', side: 0 } }).start('W');
+    expect([has(t, 'B', 'immobilized'), !!t.u('B').mon!.shaken, t.u('B').rules.some((r) => C.rules.get(r.r)?.name === 'Web')]).toEqual([false, true, false]);
+  });
+});

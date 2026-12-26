@@ -62,14 +62,17 @@
  },
  {
   "id": "pow.divine.circle-of-protection",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "pow.divine.circle-of-protection (6119): +2 AV against ranged weapon attacks, not against melee, for allies in the square",
-   "pow.divine.circle-of-protection (6119): +2 AV against blunt damage of a Power, not against its holy damage, and not for the caster"
+   "pow.divine.circle-of-protection (6119): +2 AV against blunt damage of a Power, not against its holy damage, and not for the caster",
+   "tests/unit/audit-divine-2.test.ts#sweep pow.divine.circle-of-protection (6123, 1766): the bolt of a Monster is a ranged attack, and only allies in the area have the +2 AV"
   ],
   "implementedBy": "divine-2 author",
   "ruling": "Ranged attacks of Monsters and Summons count as ranged weapon attacks (1766); a Hero in a form does not (3221). Scrolls are not Powers here, because the book names them apart where it means both (4268).",
-  "note": "Corrected by the closer: the +2 AV also counts against what the zone or the lasting effect of a Power deals later (6123): 'atk.power' is false for it. The first auditor's correction (blunt damage beside another primary type) is right. Tests of both are in tests/unit/audit-divine-2.test.ts."
+  "note": "Corrected by the closer: the +2 AV also counts against what the zone or the lasting effect of a Power deals later (6123): 'atk.power' is false for it. The first auditor's correction (blunt damage beside another primary type) is right. Tests of both are in tests/unit/audit-divine-2.test.ts.",
+  "auditedBy": "sweep-2 auditor",
+  "auditedHash": "5055fbfedf939eb0"
  },
  {
   "id": "pow.divine.blinding-radiance",

@@ -756,7 +756,10 @@ describe('10.4 to 10.6: what the sections announce', () => {
     expect(makePlan(db, { scenario: S, mode: 'pve' }).parties.map((p) => p.heroes.length)).toEqual(standardSplit(1).total);
   });
   it('rule.10-5-2 (14720): the eleven steps in their order, with one Secondary Objective, one Weather result, and for three Heroes 4 Resting Groups', () => {
-    for (let seed = 1; seed <= 3; seed++) {
+    // Secondary Objectives of its own: whichever is rolled brings nothing along, so that the four Groups are those of the checklist.
+    const sec = T.secondary.get('greenmark')!.map((x) => x.id as string), was = sec.map((id) => SCN.secondaries.get(id));
+    for (const id of sec) SCN.secondaries.set(id, { id });
+    try { for (let seed = 1; seed <= 3; seed++) {
       define(M, { clock: undefined, finalGroups: undefined, random: [{ at: 'g1' }, { at: 'g2' }, { at: 'g3' }], objects: () => [carry] });
       const { state: s, events: l } = begun(M, { size: 3, sec: [], wea: 'roll', seed });
       const o = [at(l, (e) => e.t === 'scenario' && e.k === 'secondary'), at(l, (e) => e.t === 'weather'), at(l, (e) => e.t === 'place' && e.name === 'Idol'), at(l, (e) => e.t === 'note' && e.k === 'groupMade'), lastAt(l, (e) => e.t === 'note' && e.k === 'groupMade'), at(l, (e) => e.t === 'roll' && e.why === 'Pressure Clock'), at(l, (e) => e.t === 'place' && e.how === 'deploy'), lastAt(l, (e) => e.t === 'place' && e.how === 'deploy'), at(l, (e) => e.t === 'initiative')];
@@ -766,7 +769,7 @@ describe('10.4 to 10.6: what the sections announce', () => {
       expect(l.filter((e) => e.t === 'note' && e.k === 'groupMade').every((e) => e.awake === false)).toBe(true);
       // Every Hero begins with all their HP and NRG.
       for (const h of s.parties[0]!.heroes) expect([s.units[h].hp, s.units[h].nrg]).toEqual([maxHp(s, s.units[h]), maxNrg(s, s.units[h])]);
-    }
+    } } finally { sec.forEach((id, i) => { if (was[i]) SCN.secondaries.set(id, was[i]); else SCN.secondaries.delete(id); }); }
   });
   it('rule.10-5-3 (14738): the players choose any order, each activates once and spends at least 1 AP, and then the side passes to the phase that is left', () => {
     const order = new Set<string>();

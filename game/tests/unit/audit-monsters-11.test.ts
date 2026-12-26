@@ -383,3 +383,10 @@ describe('the closer', () => {
     expect(attacks(h)).toEqual([]);
   });
 });
+
+describe('sweep 2: Hold the Seal', () => {
+  it('sweep mon.tomb-guardian.hold-the-seal (9651): Immobilized they can reach no marker, so they attack the nearest enemy', () => {
+    const t = field(['AG'], { G: { m: GUARD, cond: { immobilized: true } } }).set(marker(5, 0)).free().start('G');
+    expect([at(t, 'G'), attacks(t), note(t).step]).toEqual([[1, 0], ['Ceremonial Glaive>A'], 'mon.tomb-guardian.hold-the-seal']);
+  });
+});

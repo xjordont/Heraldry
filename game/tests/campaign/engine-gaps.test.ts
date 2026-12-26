@@ -111,8 +111,10 @@ describe('the Salvage Writ (15525, 15528)', () => {
   it('town.accept-contract (15523): the board that decides it is that of the battle, with the same Secondary Objectives and Monsters', () => {
     const t = race(1, [6, 1, 'Contract term']), a = boardOf(t.c)!, b = battleOf(t.c), s = newGame({ ...b.opts, variants: [...(b.opts.variants ?? []), 'auto-setup'] }, b.setup).state;
     expect([a.scen.sec, a.units.map((u) => u.key)]).toEqual([s.scen.sec, s.units.map((u) => u.key)]);
-    // A Core Scenario that nobody has written yet has no board, and no term is refused because of it.
-    expect(boardOf(race(2, [6, 1, 'Contract term']).c)).toBeNull();
+    // A Core Scenario that is not in this build has no board, and no term is refused because of it. This one is taken away for the moment. (The Salvage Writ is refused for want of a route: 12153.)
+    const was = SCN.scenarios.get(M);
+    SCN.scenarios.delete(M);
+    try { for (const [r, id] of [[1, 'monster'], [2, 'monster'], [5, 'survey'], [6, 'survey']] as const) { const u = race(2, [6, r, 'Contract term']); expect(boardOf(u.c)).toBeNull(); expect([u.left, term(u)]).toEqual([0, id]); } } finally { if (was) SCN.scenarios.set(M, was); }
   });
 });
 

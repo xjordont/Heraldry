@@ -21,13 +21,16 @@
  },
  {
   "id": "scr.arcane.t2.scroll-of-dispel-magic",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "scr.arcane.t2.scroll-of-dispel-magic (4524)"
+   "scr.arcane.t2.scroll-of-dispel-magic (4524)",
+   "tests/unit/audit-scroll-2.test.ts#sweep 2 scr.arcane.t2.scroll-of-dispel-magic ("
   ],
   "implementedBy": "scroll-2 author",
   "ruling": "R-110. Within 12\" and in LOS.",
-  "note": "Corrected by the closer: with only the Summon of a scroll in range the scroll cannot be read, because it could end nothing (R-110)."
+  "note": "Corrected by the closer: with only the Summon of a scroll in range the scroll cannot be read, because it could end nothing (R-110).",
+  "auditedBy": "sweep-2 auditor",
+  "auditedHash": "8f341d50e21c9119"
  },
  {
   "id": "scr.arcane.t2.scroll-of-web",
@@ -92,13 +95,16 @@
  },
  {
   "id": "scr.arcane.t2.scroll-of-glyph-of-warding",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "scr.arcane.t2.scroll-of-glyph-of-warding (4531)"
+   "scr.arcane.t2.scroll-of-glyph-of-warding (4531)",
+   "tests/unit/audit-scroll-2.test.ts#sweep 2 scr.arcane.t2.scroll-of-glyph-of-warding ("
   ],
   "implementedBy": "scroll-2 author",
   "ruling": "Placed within 6\" and LOS (4474). Flight over it does not enter it, and landing on it does (1325).",
-  "note": "Corrected by the closer: whoever flies and lands on its square enters it (1325); flight over it still does not. Before, by the auditor: a Critical Cast adds its die (5323) to the damage that the hazard deals later."
+  "note": "Corrected by the closer: whoever flies and lands on its square enters it (1325); flight over it still does not. Before, by the auditor: a Critical Cast adds its die (5323) to the damage that the hazard deals later.",
+  "auditedBy": "sweep-2 auditor",
+  "auditedHash": "c4fee36dcf7d1e87"
  },
  {
   "id": "scr.arcane.t3.scroll-of-disintegrate",
@@ -183,13 +189,16 @@
  },
  {
   "id": "scr.arcane.t3.scroll-of-mind-blank",
-  "status": "tested",
+  "status": "audited",
   "tests": [
-   "scr.arcane.t3.scroll-of-mind-blank (4545)"
+   "scr.arcane.t3.scroll-of-mind-blank (4545)",
+   "tests/unit/audit-scroll-2.test.ts#sweep 2 scr.arcane.t3.scroll-of-mind-blank ("
   ],
   "implementedBy": "scroll-2 author",
   "ruling": "R-94. Powers include what a scroll casts.",
-  "note": "Corrected by the closer: an effect of a special item that is no attack is no longer halved (4545 says \"attacks made by special items\", and 4627 \"effects\"). Before, by the auditor: what the zone or hazard of a Power or scroll deals later is halved too."
+  "note": "Corrected by the closer: an effect of a special item that is no attack is no longer halved (4545 says \"attacks made by special items\", and 4627 \"effects\"). Before, by the auditor: what the zone or hazard of a Power or scroll deals later is halved too.",
+  "auditedBy": "sweep-2 auditor",
+  "auditedHash": "f0d4ebf152f2f48d"
  },
  {
   "id": "scr.arcane.t3.scroll-of-prismatic-spray",

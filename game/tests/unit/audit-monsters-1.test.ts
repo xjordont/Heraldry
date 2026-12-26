@@ -1,5 +1,6 @@
 // The audit of the Bestiary from the Giant Tarantula (7830) to the Bugbear (7985). Every expected number is worked out from the printed text.
 import { beforeAll, describe, expect, it } from 'vitest';
+import { view } from '../../src/engine/space.ts';
 import { D } from '../../src/engine/data.ts';
 import { openSrc } from '../../src/engine/flow.ts';
 import type { CondName, DmgType } from '../../src/engine/types.ts';
@@ -311,5 +312,15 @@ describe('Bugbear', () => {
   it('mon.bugbear.keen-senses (7985): 9" in LOS and no Hidden, 10" and Hidden stays', () => {
     const go = (row: string): boolean => { const t = field([row], { W: BUG }, { A: { hidden: true } }); t.run(() => {}); return has(t, 'A', 'hidden'); };
     expect([go('A........W'), go('A.........W')]).toEqual([false, true]);
+  });
+});
+
+describe('sweep 2: Darkvision at its edge', () => {
+  it('sweep mon.goblin.darkvision (7864, 7732, 1177): at exactly 10" the enemy is still seen, but has the Cover of the Darkness', () => {
+    const go = (dark: boolean, row: string): [boolean, boolean] => { const t = field([row], { W: GOBLIN }, {}, { dark }), v = view(t.s, t.u('W'), t.u('A')); return [v.ok, v.cover]; };
+    expect([go(true, 'A........W'), go(true, 'A.........W'), go(false, 'A.........W')]).toEqual([[true, false], [true, true], [true, false]]);
+    // 7665: the 9" shorten no perception. They come within the 8" of the sling, where the Darkness gives no Cover any more.
+    const t = field(['A.........W'], { W: GOBLIN }, {}, { dark: true }).free().start('W');
+    expect([t.last.filter((e) => e.t === 'attack').length, (t.last.find((e) => e.t === 'damage.roll')!.dice as unknown[]).length]).toEqual([1, 1]);
   });
 });
