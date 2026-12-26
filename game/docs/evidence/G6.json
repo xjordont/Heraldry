@@ -1,0 +1,19 @@
+{
+  "gate": "G6",
+  "when": "2026-12-26",
+  "source": "source ae5d17472d828085",
+  "results": {},
+  "verdicts": [
+    {
+      "by": "Blind reader of styles",
+      "verdict": "pass",
+      "open": [
+        {
+          "severity": "minor",
+          "text": "Two readers named the style of 14 of 24 battle logs at Veteran (58%; aim at least 50%, chance 17%), and of 21 of 24 with a second choice. Coinhounds, Skirmishers, and Carrion Crows are the ones that were mixed up."
+        }
+      ],
+      "at": "ae5d17472d828085"
+    }
+  ]
+}

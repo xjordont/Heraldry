@@ -2,6 +2,10 @@
 
 Newest first. Entries before 2026-11-01 are in `production/history/STATE-2026-10.md`; search it by keyword.
 
+## 2026-12-26: digital edition, gates 3, 4, and 5 passed
+
+- Gates 3 (first table), 4 (all Monsters, talents, items, and Powers), and 5 (all 36 Core Scenarios) of `game/` pass, and all 3,764 entries of the rules ledger are audited. Gates 6 to 10 are in progress: the rival's levels, the campaigns' and reports' last corrections, then the long runs. Details are in `game/docs/PROGRESS.md`.
+
 ## Video game: G2 rules engine - 2026-12-25
 
 The game passes G2: the worked example, the Examples of chapters 2 to 5, the 24 ready-made Heroes, and 12,028 random activations all hold, and every ledger entry of chapters 2 to 5 is independently audited. In all, 1,545 of 3,764 entries are audited, now with every class, both learning modes, and the adventure rules. The full suite has 7,829 passing tests and 6 failing ones with known causes, which are being corrected. Next is G3, the first complete battle on the real screens. Details are in `game/docs/PROGRESS.md`.

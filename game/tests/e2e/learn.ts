@@ -182,12 +182,14 @@ for (const [width, height] of opt('size') ? [opt('size')!.split('x').map(Number)
   check(struck > 0, 'an enemy was attacked by taps', struck); check(reacted, 'the lesson about Reactions came');
   // The next battle: a Power with three damage instances says after each tap how far it is, and the points of INT are shared out in a few words.
   try {
-    await p.evaluate(() => __hs.start({ scenario: 'scn.basic-1', size: 3, seed: 7, variants: ['auto-setup'], parties: [{ ids: ['hero.basic.graveglass', 'hero.basic.ironscar', 'hero.basic.oathscale'] }] })); await p.waitForSelector('canvas');
-    let power = false; const spell = p.locator('.action:not(.no)', { hasText: 'Arcane Salvo' });
-    for (let i = 0; i < 400 && !power; i++) {
+    const begin = async (seed: number): Promise<void> => { await p.evaluate((seed) => __hs.start({ scenario: 'scn.basic-1', size: 3, seed, variants: ['auto-setup'], parties: [{ ids: ['hero.basic.graveglass', 'hero.basic.ironscar', 'hero.basic.oathscale'] }] }), seed); await p.waitForSelector('canvas'); };
+    // Whether they ever have a target depends on how the rivals play, so another battle is dealt when one ends without.
+    await begin(7);
+    let power = false, seed = 7; const spell = p.locator('.action:not(.no)', { hasText: 'Arcane Salvo' });
+    for (let i = 0; i < 1600 && !power; i++) {
       const his = await p.evaluate(async () => { const a = __hs.asks(), s = __hs.state(); if (a?.point === 'act' && a.side === 0 && s.units[a.u].name === 'Graveglass' && s.units[a.u].ap >= 2) return true; await __hs.auto(1); return false; });
       if (his) { await p.waitForFunction(() => { const n = __hs.now(); return n.ask === 'act' && !n.playing; }); await p.waitForTimeout(200); if (phone || !(await spell.count())) await p.locator('.bar .grp', { hasText: 'Powers' }).click(); await p.waitForTimeout(150); if (await spell.count()) power = true; else await p.evaluate(() => __hs.auto(1)); }
-      if ((await now())?.over) break;
+      if ((await now())?.over) { if (++seed > 12) break; await begin(seed); }
     }
     if (!power) check(false, 'Graveglass can cast Arcane Salvo');
     else {

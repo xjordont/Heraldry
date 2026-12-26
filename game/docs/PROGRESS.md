@@ -21,6 +21,13 @@
 - **Lead, next:** the jobs above, `python3 words.py` (scratchpad) to put the new words into the packs, then the rest of chapters 7 to 9 with `wf/content.js` (role `monster` for Monsters), learn, basic, and heroes, then the scenarios (role `scenario`, `docs/SCENARIOS.md`), the planner of the rival (its assignment is in `wf/table-rivals.js`), a critic and a playtester of the first screens, and the campaign's bot (`wf/campaign.js`).
 - **Known problems:** none that block. A test file gets fresh content from `ready()` in `tests/kit.ts`; one that lends a spec must not lend it at import time to others.
 
+## 2026-12-26, 22:10 UTC: gates 3, 4, and 5 passed; the last corrections
+
+- Gates 3, 4, and 5 pass. All 3,764 ledger entries are audited. Blind readers named the style in 14 of 24 logs (gate 6).
+- The last judges (`wf_abc04844-97d`): the Campaign critic (two majors), the Critic (one major: the report left looted items out of Coin Value), and the Playtester of the rival (six majors: Captain and Warlord waste turns when plans tie) fail. `wf_527dc56c-fed` corrects them: lanes `rival-ties` and `last-words`.
+- Next: land both, look again at exactly those corrections, set `LEVELS` if a step is still under 65%, freeze, `tools/rivalstudy.ts --fresh`, then gate 9's runs (`tools/sim.ts`, `tools/campaign.ts`, `tools/replay.ts`, `tools/mutations.ts`, the browser matrix), gate 10, the release, and the report.
+- `tests/e2e/learn.ts` fails on a busy computer and must be run again when it is quiet (`tutorial` in G8 is recorded as failed until then).
+
 ## Facts about this container
 
 - `git push` to `main` works. `gh api` (REST) only.
