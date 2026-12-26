@@ -331,7 +331,7 @@ describe('What the log says of a Treasure roll', () => {
     };
     const rolls = '**Treasure roll**, Tier 1: with **Disadvantage**, 1d100 = 45 and 90, keep 45. It gives 12c and **Masterwork Dagger**. **Treasure roll**, Tier 1: with **Disadvantage**, 1d100 = 90 and 30, keep 30. It gives 13c and **Healing Potion**.';
     const t = open(false), l = told(t);
-    expect(l.map((x) => x.text)).toEqual(['The Treasure Chest is placed at B1.', `A uses **Interact** to open the Treasure Chest. ${rolls} A picks up the Treasure Chest.`]);
+    expect(l.map((x) => x.text)).toEqual(['On the battlefield: the Treasure Chest at B1.', `A uses **Interact** to open the Treasure Chest. ${rolls} A picks up the Treasure Chest.`]);
     expect(l[1].sums.map((x) => [x.label, x.dice, x.parts.map((p) => p.text), x.total])).toEqual([
       ['Treasure roll, Tier 1', [{ d: 100, r: 45, kept: true }, { d: 100, r: 90, kept: false }], ['12c + roll on the Tier 1 Enhanced Weapon Table'], '12c and Masterwork Dagger'],
       ['Treasure roll, Tier 1', [{ d: 100, r: 90, kept: false }, { d: 100, r: 30, kept: true }], ['13c + Healing Potion'], '13c and Healing Potion'],

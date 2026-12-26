@@ -282,11 +282,13 @@ export function parseStep(lore: Lore, own: Owner, at: Piece, n?: number): AiStep
   const ends = /\bend(?:s|ing)? (?:their|this)(?: current)? activation\b/.test(text);
   const goes = /\bcontinues? their activation normally\b|\bact normally\b/.test(text);
   if (!ends && !goes) fail(at.n, `does ${l.name} end the activation?`);
+  // 'make three ranged fire attacks, **Ranged 10"**, ... Each attack deals **1d6 + 1 fire damage**.'
+  const shot = /\bmakes? (?:\w+ )?ranged (?:\w+ )?attacks?, \*\*Ranged (\d+)"\*\*[\s\S]*?\b[Ee]ach attack deals (\*\*\d+d\d+[^*]*damage\*\*)/.exec(l.text);
   return {
     id: claim(lore, own, 'ai-step', l.name, l.name, at), n: n ?? parseInt(m![1], 10), name: l.name,
     ...(m?.[2] ? { gate: parseInt(m[2], 10) } : {}), ...(l.tag ? { recharge: parseRecharge(l.tag, at.n) } : {}),
     ...(ends === goes ? {} : { then: ends ? 'ends' as const : 'continues' as const }),
-    ...(/^Once per adventure\b/.test(text) ? { once: true as const } : {}), ...(sa ? { sa: sa.id } : {}), text: at.x, line: at.n,
+    ...(/^Once per adventure\b/.test(text) ? { once: true as const } : {}), ...(sa ? { sa: sa.id } : {}), ...(shot ? { attack: { range: parseInt(shot[1], 10), dmg: parseDmg(shot[2], lore.ctx.types, at.n) } } : {}), text: at.x, line: at.n,
   };
 }
 /** Throws unless the steps are numbered 1, 2, 3, and so on. */
