@@ -58,3 +58,10 @@
 
 - `docs/READINGS.md` lists all 1,116 readings that agents reported; `docs/RULINGS.md` has 60 more general rulings (R-267 to R-326) and five amended ones; `docs/OWNER_QUESTIONS.md` has the 25 readings to confirm in the final report.
 - A reviewer found ten wordings that two parts of the game read differently. `consist.js` corrects them and has them audited; those ledger rows go back to "tested" meanwhile.
+
+## 2026-12-26, 08:10 UTC: ten wordings settled, static board passed
+
+- `consist.js` is done; its auditor left nine findings (R-327, R-328, and R-02 as amended settle them). `consist2.js` corrects them and has every remaining "tested" row signed. Ledger: 3,723 of 3,764 (98.9%).
+- G3: the blind reader's board passes with no major finding (`static-board`). Critic and Playtester still fail on seven majors (a preview one attack off, the Luck prompt of a Sorcery, the Strongbox under a gravestone, the camera at the start of an activation, the log after Skip, the coarse Strongbox picture); `g3.js` corrects them.
+- `lane.sh land` now refuses files with conflict markers.
+- Solo play: `tools/autopsy.ts` measures why Heroes die. The scripted party wins about one PvE adventure in ten; G7 needs a better player or a closer look at the balance.
