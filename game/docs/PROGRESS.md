@@ -137,3 +137,11 @@ Ledger 3,762 of 3,764. The same five workflows run (see the entry of 11:20). Whe
 
 - Played by hand (5 adventures, size 3, Level 1, five Climates): 3 victories, 1 Withdrawal, 1 Catastrophe. The scripted player with the same party won 6 of 100; without its timidity (`QUEST.flee=0`) 32 of 100. The game is hardly harsher than the text (two faults corrected). `build:adventurer` teaches the player the eight principles.
 - Rulings R-329 to R-331; `consist3.js` (`wf_5db0cdd4-fd6`) corrects the last corners of ground hazards. Tests of `audit-consistency-c4` fail on purpose until then.
+
+## 2026-12-26, 19:25 UTC: the plan for the last day
+
+- **The owner asked for economy** (10% of the week's usage left, one more window from 19:50 UTC) **and for the finished game this evening.** So: no new open-ended rounds of reviews. When a reviewer's look ends in corrections, one short agent checks only those corrections. Everything that a script can measure is a script.
+- **Order:** let the running agents finish; correct; freeze the code at about 21:30 UTC; then the long runs of G6, G7, and G9 on the frozen source; then the release. Any change to `src/` or `data/` after the freeze makes G9's runs void.
+- **Private artifact:** slug `4b09c25e-900d-4311-9cc5-f984a7f8d0e9` (declares `db`, `user`, and `downloads`). Republish with `publish_files`, `base_version` from `get_artifact`. `src/save/cloud.ts` copies the saved games to its private store.
+- **New tools for G9:** `node tools/replay.ts --games 152` (evidence `replay`), `node tools/mutations.ts` (evidence `mutations`; 10 of 10 noticed).
+- **G4:** every ability heard or explained (`fired`), 90 battles again without a fault. **Ledger:** 3,764 of 3,764 audited; the last audit passes with three minor findings on Large hoverers.
