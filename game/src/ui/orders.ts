@@ -23,6 +23,8 @@ export interface ReactOdds {
   follows?: string;
   /** It strikes this many times, and each of these asks about Reactions once more. */
   parts?: number;
+  /** The Power shows a natural 20, a Critical Cast. 'dice': with one more damage die, which the numbers count. */
+  crit?: 'dice' | 'other';
   /** The Hero under attack, or -1. */
   u: number;
   /** Without a Reaction. */

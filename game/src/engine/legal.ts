@@ -287,7 +287,7 @@ const met = (n: Need, sel: Sel[], opts?: string[]): boolean => {
 /** Legal answers to the first need that has not been met. `part`: what is chosen of it so far, for targets that depend on each other (`together`, `chain`). */
 export function targets(s: State, id: Uid, button: string, sel: Sel[] = [], opts?: string[], part?: Sel): Targets {
   const u = s.units[id], p = parse(u, button), n = counted(needs(s, id, button, opts), (x) => !met(x, sel, opts));
-  const out: Targets = { units: [], squares: [], objects: [], picks: [], min: n?.min ?? 0, max: n?.max ?? 0, ...(n ? { need: n } : {}) };
+  const out: Targets = { units: [], squares: [], objects: [], picks: [], min: n?.min ?? 0, max: n?.max ?? 0, ...(n ? { need: n } : {}), ...(harmOf(u, button) ? { harms: true as const } : {}) };
   if (!n) return out;
   const each = (f: (t: Unit) => No, who: (t: Unit) => boolean = (t) => isFoe(s, u, t)): void => { for (const t of s.units) if (t.at === 'in' && who(t)) { const no = f(t); out.units.push({ u: t.id, ...(no ? { no } : {}) }); } };
   switch (p.k) {
@@ -495,10 +495,18 @@ const HOSTILE: ReadonlySet<string> = new Set(['attack', 'nat', 'push', 'trip']);
 const strikes = (a: CAct | undefined): boolean => !!a && SCAN.of(a.prog).strikes;
 /** Something to do, and one that spends AP. Dropping something does not count. */
 const real = (b: ActionButton): boolean => !b.no && b.id !== 'end' && b.id !== 'drop', paid = (b: ActionButton): boolean => real(b) && b.cost.ap > 0;
+/** Why a Druid cannot take this Wild Shape Form now (3196, 3226). */
+function formNo(s: State, u: Unit, id: string): string {
+  const v = lookCtx(s, ctx({ self: u.id, own: u.id })), is = (x: string): boolean => !!compile(x)(v);
+  if (u.form) return 'In Wild Shape already.';
+  if (u.used['act:unform']) return 'A form ended in this activation.';
+  if (is("has(self, 'fx.class-6.ritual-cast')")) return 'A Druidic Ritual of Tier 1 or higher was cast in this activation.';
+  return is(`has(self, 'tal.druid.great-shape') && self.x('pick:tal.druid.great-shape') == '${/#act\.([a-z-]+)/.exec(id)?.[1] ?? ''}'`) ? 'This form cannot be taken now.' : 'An Apex Form: only with Great Shape, for the form chosen there.';
+}
 function endButton(s: State, u: Unit, out: ActionButton[]): ActionButton[] {
   if (asks(s, 'noUse')) for (const b of out) if (!b.no) { const [k, o, ...how] = b.id.split(':'), no = useNo(s, u, kindOf(u, b.id) + (b.cost?.ap > 0 && strikes(actOf(u, b.id)) ? ' attack' : ''), b.cost?.ap, { harmful: harmOf(u, b.id), ...(k === 'interact' ? { obj: Number(o), how: how.join(':') } : {}) }); if (no) b.no = no; }
   // Buttons for what is carried say what is missing, in place of a bare refusal.
-  for (const b of out) if (b.no === 'Not now.') b.no = /^ability:.*core\.bearer.*place/.test(b.id) ? 'Nothing is carried that could be put down.' : /^ability:.*core\.bearer/.test(b.id) ? 'Nothing is carried that could be passed on.' : /Wild Shape/.test(b.label) ? (/^End/.test(b.label) ? 'Not in Wild Shape.' : 'This form cannot be taken now.') : b.id.startsWith('interact:') && u.carry.length ? 'Something is carried already.' : b.id.startsWith('interact:') && s.units.some((x) => on(x) && x.hp > 0 && isFoe(s, u, x) && near(s, u, x)) ? 'Not while **Engaged**.'.replace(/\*/g, '') : b.no;
+  for (const b of out) if (b.no === 'Not now.') b.no = /^ability:.*core\.bearer.*place/.test(b.id) ? 'Nothing is carried that could be put down.' : /^ability:.*core\.bearer/.test(b.id) ? 'Nothing is carried that could be passed on.' : /Wild Shape/.test(b.label) ? (/^End/.test(b.label) ? 'Not in Wild Shape.' : formNo(s, u, b.id)) : b.id.startsWith('interact:') && u.carry.length ? 'Something is carried already.' : b.id.startsWith('interact:') && s.units.some((x) => on(x) && x.hp > 0 && isFoe(s, u, x) && near(s, u, x)) ? 'Not while **Engaged**.'.replace(/\*/g, '') : b.no;
   const end = u.spentAp > 0 || freeAp(u) <= 0 || helpless(s, u) || !out.some(paid);
   out.push({ id: 'end', group: 'other', label: 'End activation', ent: 'rule.3-3-1', cost: { ap: 0 }, need: [], ...(end ? {} : { no: 'Spend at least 1 AP first. Wait is enough.' }) });
   return out;

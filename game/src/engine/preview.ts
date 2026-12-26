@@ -5,7 +5,7 @@ import { C } from './content.ts';
 import { compile, dice, num, test, type ECtx } from './expr.ts';
 import { ctx, reactOptions, checkOdds, type Ctx, type CheckArgs } from './flow.ts';
 import { objCtx, pathInfo, probe, tripWeapons } from './legal.ts';
-import { AHEAD, answering, attackOdds, bled, blow, declared, either, FALLS, harmOdds, holds, mockSrc, needOf, riders, rolled, struck, summary, UNHURT, type Hold, type Odds, type SoakOpts, type Toll } from './odds.ts';
+import { AHEAD, answering, attackOdds, announced, bled, blow, declared, either, FALLS, harmOdds, holds, mockSrc, needOf, riders, rolled, struck, summary, UNHURT, type Hold, type Odds, type SoakOpts, type Toll } from './odds.ts';
 import { checkOf, scan, setName } from './ops.ts';
 import { aimView, attackRoll, hides } from './attack.ts';
 import { BANDAGE, tripFacts } from './battle.ts';
@@ -131,7 +131,7 @@ function sum2(a: Float64Array, b: Float64Array): Float64Array { const o = new Fl
 const DIE6 = Float64Array.from({ length: 256 }, (_, i) => (i > 0 && i < 7 ? 1 / 6 : 0));
 type Help = Pick<Preview, 'gains' | 'lifts' | 'waste'>;
 /** What a program gives back: HP, Temporary HP, and the end of conditions, for whom, and whether anybody has anything of it. `crit`: the chance of 1d6 HP more (8.2). */
-function helpOf(s: State, u: Unit, progs: (string | undefined | null)[], c: Ctx, src: Src, crit: number): Help {
+export function helpOf(s: State, u: Unit, progs: (string | undefined | null)[], c: Ctx, src: Src, crit: number): Help {
   const g = probe(s), gains: NonNullable<Preview['gains']> = [], lifts: NonNullable<Preview['lifts']> = [];
   let other = false, more = crit;
   const e = (x: Ctx): ECtx => ({ ...lookCtx(s, x), src });
@@ -250,6 +250,9 @@ export function preview(s: State, id: Uid, a: ActionDecl): Preview {
       // What raises or lowers the number without a word on the map: by the name of its rule, once.
       const adds = new Map<string, string>(), sign = (n: number): string => (n < 0 ? `-${-n}` : `+${n}`);
       for (const y of p) { for (const f of y.flat) if (f.why && !/^(STR|DEX|INT|SPI|Enchanted .*)$/.test(f.why)) adds.set(f.why, sign(f.n)); for (const b of y.bonus) if (b.why) adds.set(b.why, `+${b.n}d${b.sides}`); for (const b of y.minus) adds.set(b.why, `-${b.n}d${b.sides}`); }
+      // What an ally adds once the attack is declared is in the chances already.
+      const z = announced(s, u, a);
+      if (z?.gave.size) { const flat = pool(z.s, attackRoll(z.s, z.s.units[u.id], { ...a, u: u.id }, z.src, a.w), z.src).flat; for (const [why, does] of z.gave) { const f = flat.find((x) => x.why === why); adds.set(why, f ? sign(f.n) : does); } }
       if (adds.size) out.adds = [...adds].map(([why, n]) => ({ why, n }));
       if (src.ranged) for (const x of s.units) if (on(x) && x.hp > 0 && isEnemy(s, u, x) && x.kind !== 'monster' && freeAp(x) > 0 && Math.abs(x.sq - u.sq) <= s.map.w + 1 && reactOptions(g, src, 'declare', x.side).some((o) => o.u === x.id && o.path === 'react.reflex-attack')) warn(`${x.name} may answer with a Reflex Attack.`);
       hidden(src); answers(src, 'declare');

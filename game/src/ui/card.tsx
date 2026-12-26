@@ -39,6 +39,14 @@ function rowOf(e: Entry): [head: string, cell: string][] | null {
   return r ? b.h.map((h, i) => [h.replace(/\*/g, ''), r[i] ?? '']) : null;
 }
 
+/** The numbers of a ready-made Hero, from the lines that the book prints with a bar between them: short ones for the stat bar, longer ones in words, and the four ability scores. */
+export function numbers(lines: readonly string[]): { who: string; stats: [string, string][]; more: [string, string][]; ab: [string, string][] } | null {
+  const of = (key: string): [string, string][] => { const l = lines.find((x) => x.startsWith(`**${key}:** `)); return l ? l.split(' | ').flatMap((x) => { const m = /^\*\*([^*]+):\*\*\s*(.+)$/.exec(x.trim()); return m ? [[m[1], m[2]] as [string, string]] : []; }) : []; };
+  const all = of('HP'), ab = of('STR');
+  if (!all.length || !ab.length) return null;
+  const brief = all.filter(([, v]) => v.length <= 5);
+  return { who: of('Class').map(([k, v]) => (k === 'Level' ? `Level ${v}` : v)).join(', '), stats: brief, more: all.filter((x) => !brief.includes(x)), ab };
+}
 /** One entry of the book. */
 export function EntryBody({ id, live }: { id: string; live?: ComponentChildren }) {
   const x = entry(id);
@@ -49,6 +57,9 @@ export function EntryBody({ id, live }: { id: string; live?: ComponentChildren }
   const tag = e.role || (e.id.startsWith('anc.') && e.anc ? 'Ancestry Trait' : kind === 'talent' && e.id.startsWith('cls.') ? 'Special Ability' : '') || (kind === 'power' ? `Tier ${e.tier}` : kind === 'item' ? (e.kind ? e.kind[0].toUpperCase() + e.kind.slice(1) : 'Equipment') : KIND[kind]);
   const stats = kind === 'monster' && typeof e.hp === 'number';
   if (stats) blocks = blocks.filter((b, i) => !(b.t === 'table' && b.h.includes('HP')) && !(i === 0 && b.t === 'p' && b.x.includes('**HP:**')));
+  // A ready-made Hero has their numbers in two lines of the book: they stand here as they do on the sheet of the battle.
+  const own = kind === 'hero' ? numbers(blocks.flatMap((b) => (b.t === 'p' ? [b.x] : []))) : null;
+  if (own) blocks = blocks.filter((b) => !(b.t === 'p' && /^\*\*(HP|STR):\*\* /.test(b.x)) && !(b.t === 'p' && /^\*\*Class:\*\* .* \| /.test(b.x)));
   const power = kind === 'power' ? blocks.find((b) => b.t === 'ul') : undefined;
   return (
     <article class={cx('entry', `is-${kind}`)}>
@@ -56,6 +67,7 @@ export function EntryBody({ id, live }: { id: string; live?: ComponentChildren }
       <header>{tag && <Tag>{tag}</Tag>}<h2>{e.name}</h2>{kind === 'power' && <span class="cost">{e.ap ?? 0} AP · {e.nrg ?? 0} NRG</span>}<Brush /></header>
       {live}
       {stats && <StatBar cells={[['HP', e.hp], ['AV', e.av], ['SPD', `${e.spd}"`], ['LVL', e.lvl], ['CV', <Coins n={e.cv} />], ['Sz', 'SMLH'[e.sz] ?? e.sz]]} />}
+      {own && <>{own.who && <p class="quiet">{own.who}</p>}<StatBar cells={own.stats} />{own.more.map(([k, v]) => <p key={k} class="quiet"><b>{k}:</b> {v}</p>)}<dl class="attrs">{own.ab.map(([k, v]) => <Attribute key={k} k={k} v={v} />)}</dl></>}
       {flavour && <p class="flavour">{flavour}</p>}
       <Own.Provider value={e.name}><div class="text">
         {row ? <dl class="fields">{row.filter(([h, c]) => c.replace(/\*/g, '') !== e.name && !/^(d\d+|-)$/.test(h)).map(([h, c]) => <div key={h} class={c.length > 40 ? 'long' : undefined}><dt>{h.replace(/ \(c\)$/, '')}</dt><dd>{/\(c\)$/.test(h) ? <Coins n={c} /> : <Rich text={c} at={{ col: h, head: KIND[kind] }} />}</dd></div>)}</dl>

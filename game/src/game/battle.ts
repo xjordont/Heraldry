@@ -16,7 +16,7 @@ import { openEngine } from './engine.ts';
 import { plenty } from '../ui/log.ts';
 import { exits, keeps, range, risky, zones } from './ground.ts';
 import { askMoves, askPath } from '../engine/legal.ts';
-import { foresee } from './ahead.ts';
+import { follows, foresee } from './ahead.ts';
 import { optionsOf, type Plan } from './plan.ts';
 import { rivalFor, type Rival } from './rival.ts';
 
@@ -93,7 +93,7 @@ function open(o: BattleOptions, plan: Plan, first: StepResult, was: Pick<Saved, 
   let x: LocalSession;
   const kept = (s: State, moves: readonly Move[]): void => o.keep?.({ id: o.id, kind: 'battle', name, note: noteOf(s, plan), at: Date.now(), ...(s.over ? { done: true } : {}) }, { v: 1, plan, state: s, moves: [...moves], deeds, whys: [...whys] });
   x = localSession(engine, {
-    id: o.id, title: name, first, moves: was.moves, past, extra: (now) => ({ ...bound(now), exits: (u) => exits(now(), u), keeps: (u) => keeps(now(), u), range: (u, b) => range(now(), u, b), zones: () => zones(now()), askMoves: (a) => askMoves(now(), a), askPath: (a, to, via) => askPath(now(), a, to, via), foresee: (a) => foresee(now(), a), risky: (u, p) => risky(now(), u, p), suggest: (a) => { const pick = suggested(a); return pick && { n: a.n, pick: lit(a, pick) }; }, ...o.extra }),
+    id: o.id, title: name, first, moves: was.moves, past, extra: (now) => ({ ...bound(now), exits: (u) => exits(now(), u), keeps: (u) => keeps(now(), u), range: (u, b) => range(now(), u, b), zones: () => zones(now()), askMoves: (a) => askMoves(now(), a), askPath: (a, to, via) => askPath(now(), a, to, via), foresee: (a) => foresee(now(), a), follows: (a) => follows(now(), a), risky: (u, p) => risky(now(), u, p), suggest: (a) => { const pick = suggested(a); return pick && { n: a.n, pick: lit(a, pick) }; }, ...o.extra }),
     others: async (view, ask) => {
       const d = await rival.decide(view, ask), say = rival.why;
       if (say && TOLD.has(ask.point) && !(ask.point !== 'activate' && ask.point !== 'act' && d.pick?.[0] === 'no') && whys.at(-1)?.say !== say) whys.push({ r: view.round, say });

@@ -174,13 +174,21 @@ export function createBoard(host: HTMLElement, options: BoardOptions = {}): Boar
   function draw(): boolean {
     dirty = false; const t0 = now(), d = cam.d, W = el.width, H = el.height, done = (more: boolean): boolean => { times.push(now() - t0); if (times.length > 240) times.shift(); frames++; return more; };
     g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; if (!state || !tiles || !plates) { g.fillStyle = PAPER; g.fillRect(0, 0, W, H); return done(false); }
-    const S = cam.px * d; if (moving && (S / k > 1.7 || S / k < 0.6)) retile(Math.max(1, Math.round(S)));
+    const S = cam.px * d; if (!run && !moving && !held && !glide && !tween) sideways(Math.max(1, Math.round(S)), d, W); if (moving && (S / k > 1.7 || S / k < 0.6)) retile(Math.max(1, Math.round(S)));
     const scale = moving ? S / k : 1, Q = k * scale, [ox, oy] = origin(Q), until = t0 + (moving ? 5 : 9); let more = false;
     // While only the view moves, the scene comes from pictures of it, which cost the same whatever lies on the board.
     if (!run && !moving) { const m = RIM * k, lack = plates.need(k, ox + m, oy + m, W, H); if (lack <= 2) { if (ox < -m || oy < -m || ox + W > cam.w * k + m || oy + H > cam.h * k + m) { g.fillStyle = PAPER; g.fillRect(0, 0, W, H); } g.imageSmoothingEnabled = false; plates.draw(g, k, ox + m, oy + m, W, H, 1, Infinity); g.imageSmoothingEnabled = true; names(d); ways(d); mini(d); g.setTransform(1, 0, 0, 1, 0, 0); return done(false); } }
     g.fillStyle = PAPER; g.fillRect(0, 0, W, H); g.imageSmoothingEnabled = scale !== 1; g.imageSmoothingQuality = 'low';
     const missing = tiles.draw(g, k, ox, oy, W, H, scale, until, prev && prev !== k ? prev : 0); if (missing) more = true; else if (!moving) prev = 0;
     g.imageSmoothingEnabled = true; compose(g, Q, scale, ox, oy, W, H, d); names(d); ways(d); mini(d); g.setTransform(1, 0, 0, 1, 0, 0); return done(more);
+  }
+  /** Is there room in the view for so many squares beside a piece? `Q`: device pixels a square. `ox`: the board's pixel at the left edge of the view, which is `W` wide. */
+  const inView = (u: Unit, squares: number, right: boolean, Q: number, ox: number, W: number, d: number): boolean => { const n = SIDE_OF[u.sz], X = (u.sq % state!.map.w) * Q - ox; return right ? X + (n + squares) * Q <= W - cam.inset.right * d : X - squares * Q >= cam.inset.left * d; };
+  /** How far a name may reach out on each side before the edge of the view, for everyone: found once whenever the view comes to rest. Each picture of the scene would find its own edges otherwise, and half of a name would stand beside half of another. */
+  let sides: Map<Uid, number> | null = null, sidesKey = '';
+  function sideways(Q: number, d: number, W: number): void {
+    const [ox] = origin(Q), all = [...units.values()].filter((u) => u.at === 'in' && u.sq >= 0).map((u) => [u.id, +inView(u, 0.46, false, Q, ox, W, d) + 2 * +inView(u, 0.92, false, Q, ox, W, d) + 4 * +inView(u, 0.46, true, Q, ox, W, d) + 8 * +inView(u, 0.92, true, Q, ox, W, d)] as const), key = all.join(' ');
+    if (key !== sidesKey) { sidesKey = key; sides = new Map(all); plates!.dirty(); }
   }
   /** One picture of the scene at rest, for panning. Its squares count from the rim. */
   function scene(c: G2, K: number, x0: number, y0: number, x1: number, y1: number): void {
@@ -193,7 +201,7 @@ export function createBoard(host: HTMLElement, options: BoardOptions = {}): Boar
     const { w, h } = state!.map; edge(g, ox, oy, Q, d);
     let everyone: { x: number; y: number; r: number }[] | null = null;
     const called: Name[] = [];
-    const pad: Pad = { g, S: Q, d, w, h, k, pats, spot: seat, obj(id) { const x = objs.find((q) => q.id === id); return x && !x.gone && x.sq >= 0 ? { x: (x.sq % w) + 0.5, y: ((x.sq / w) | 0) + 0.5, r: 0.42 } : null; }, all: () => (everyone ??= [...units.keys()].flatMap((u) => seat(u) ?? [])), names: () => called, hex: (u) => units.get(u)?.side === 2, own: (u) => units.get(u)?.side === (o.side ?? 0), px(f) { g.setTransform(1, 0, 0, 1, -ox, -oy); f((n) => n * Q); g.setTransform(Q, 0, 0, Q, -ox, -oy); } };
+    const pad: Pad = { g, S: Q, d, w, h, k, pats, spot: seat, obj(id) { const x = objs.find((q) => q.id === id); return x && !x.gone && x.sq >= 0 ? { x: (x.sq % w) + 0.5, y: ((x.sq / w) | 0) + 0.5, r: 0.42 } : null; }, all: () => (everyone ??= [...units.keys()].flatMap((u) => seat(u) ?? [])), names: () => called, lie: () => objs.filter((q) => !q.gone && q.held < 0 && q.sq >= 0 && q.kind !== 'entry').map((q) => ({ x: (q.sq % w) + 0.5, y: ((q.sq / w) | 0) + 0.5, r: 0.42 })), hex: (u) => units.get(u)?.side === 2, own: (u) => units.get(u)?.side === (o.side ?? 0), px(f) { g.setTransform(1, 0, 0, 1, -ox, -oy); f((n) => n * Q); g.setTransform(Q, 0, 0, Q, -ox, -oy); } };
     const board = (): void => g.setTransform(Q, 0, 0, Q, -ox, -oy); board();
     if (dark.a) { g.fillStyle = pats.get(g, 'dark', k, d); g.fill(dark.a); } if (dark.b) { g.fillStyle = pats.get(g, 'magic', k, d); g.fill(dark.b); }
     zones?.under(pad); for (const n of UNDER) lays.get(n)?.under?.(pad);
@@ -215,11 +223,13 @@ export function createBoard(host: HTMLElement, options: BoardOptions = {}): Boar
     const bodies = new Set<number>(), feet = new Set<number>(), things = new Set<number>(lain.map((l) => l.y * w + l.x)), holder = new Map<number, Unit>();
     for (const u of list) { const n = SIDE_OF[u.sz], low = u.cond.length || u.carry.length || u.thp > 0 || u.hp < (o.maxHp?.(u) ?? u.hpMax); for (let i = 0; i < n * n; i++) { const q = u.sq + (i % n) + Math.floor(i / n) * w; bodies.add(q); holder.set(q, u); if (low && i >= n * (n - 1)) feet.add(q); } }
     // A name reaches out over free squares alone, and not over the edge of the view, which would cut it.
-    const room = (u: Unit): ReturnType<typeof roomOf> => { const n = SIDE_OF[u.sz], X = (u.sq % w) * Q - ox; return roomOf(u.sq, n, w, { bodies, things, feet }, (squares, right) => (right ? X + (n + squares) * Q <= W - cam.inset.right * d : X - squares * Q >= cam.inset.left * d)); };
+    const room = (u: Unit): ReturnType<typeof roomOf> => { const seen = sides && !run && !moving ? sides.get(u.id) : undefined; return roomOf(u.sq, SIDE_OF[u.sz], w, { bodies, things, feet }, seen === undefined ? (squares, right) => inView(u, squares, right, Q, ox, W, d) : (squares, right) => (seen & (squares < 0.5 ? 1 : 2) * (right ? 4 : 1)) > 0); };
     called.length = 0;
     for (const u of list) {
-      const s0 = seat(u.id)!, p = poses.get(u.id), X = s0.x * Q - ox, Y = s0.y * Q - oy, R = s0.r * Q * 1.7 + 30 * d; if (X < -R || Y < -R || X > W + R || Y > H + R) continue;
+      const s0 = seat(u.id)!, p = poses.get(u.id), X = s0.x * Q - ox, Y = s0.y * Q - oy, R = s0.r * Q * 1.7 + 30 * d;
       const l = lookOf(p?.z != null ? { ...u, z: p.z } : u, { groups, objs }, o, { label: labels.get(u.id), short: shorts.get(u.id), tags: tags.get(u.id), ground: land?.elev[u.sq], chosen: aimed.has(u.id) || (level !== null && u.z !== level) }), key = lookKey(Object.assign(l, { tight: below(u), ...room(u) })), side = l.size * k, a = p?.a ?? 1, name = nameAt(l, Q * l.size, d); if (name) called.push({ x: s0.x + name.x / Q, y: s0.y + name.y / Q, w: name.w / Q, h: name.h / Q });
+      // Every picture of the scene knows all the names, so that what gives way to one goes to the same place in the next picture.
+      if (X < -R || Y < -R || X > W + R || Y > H + R) continue;
       const lay = (s: { el: HTMLCanvasElement }): void => { const D = s.el.width * scale * (p?.s ?? 1); if (a < 1) g.globalAlpha = a; if (D === s.el.width) g.drawImage(s.el, Math.round(X - D / 2), Math.round(Y - D / 2)); else g.drawImage(s.el, X - D / 2, Y - D / 2, D, D); g.globalAlpha = 1; };
       lay(sprites.get(key, side, (c) => drawPiece(c, l, side, d, store))); badges.push({ u: u.id, f: () => lay(sprites.get(`b|${key}`, side, (c) => drawBadges(c, l, side, d, !!l.pic && !!store.get(l.pic, side)), k * (l.far ? 0.92 : l.left || l.right ? 0.46 : 0))) });
     }

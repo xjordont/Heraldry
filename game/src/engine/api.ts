@@ -38,6 +38,8 @@ export interface Targets {
   squares: Sq[];
   objects: number[];
   picks: { id: string; label: string; no?: string }[];
+  /** It is harmful: whoever is chosen suffers from it, on whatever side they are. */
+  harms?: true;
   min: number;
   max: number;
   /** The choice that these answers belong to: the first that `sel` and `opts` leave open. Absent when nothing is open. */
@@ -132,6 +134,8 @@ export interface AdviceApi {
 export interface Approach { mode: MoveMap['mode']; path: PathInfo; button: string; label: string; ap: number }
 /** Chances run from 0 to 1. `ko`: to reach 0 HP. `lo` to `hi` is the 10th to the 90th percentile. */
 export interface ReactOdds {
+  /** The Power that it is about shows a natural 20: a Critical Cast (8.2). 'dice': it rolls one more base damage die, which the chances count already. */
+  crit?: 'dice' | 'other';
   /** Whom it is about: of those under attack, the one in the greatest danger. -1 when nobody of this side is. */
   u: Uid;
   /** Without a Reaction. */

@@ -1,6 +1,7 @@
 // Opens campaigns, keeps them, and carries a battle to the battle screen and back.
 import { signal } from '@preact/signals';
 import type { Meta } from '../../save/codec.ts';
+import { newest } from '../../save/newest.ts';
 import { openKept, openRules, startCampaign, type Kept, type Start } from '../../game/campaign.ts';
 import { onward, openBattle, refreshSaves, saves, session, store, trouble } from '../app.tsx';
 import { db } from '../book.ts';
@@ -8,15 +9,10 @@ import { battle, newSeed, ready } from '../games.ts';
 import { go } from '../route.ts';
 import { camp, to, word } from './parts.tsx';
 
-const late = new Map<string, [Meta, Kept]>();
-let writing: Promise<void> | null = null;
 /** The newest state of each campaign is written. What came between is not needed: a decision is always kept with all before it. */
-function keep(meta: Meta, data: Kept): void {
-  late.set(meta.id, [meta, data]);
-  writing ??= (async () => { while (late.size) { const st = store.peek(); if (!st) return; const [id, [m, d]] = late.entries().next().value!; late.delete(id); await st.save(m, d); } await refreshSaves(); })().catch((e) => { trouble.value = (e as Error).message; }).finally(() => { writing = null; });
-}
+const desk = newest<Meta, Kept>({ ready: () => !!store.peek(), save: (m, d) => store.peek()!.save(m, d), after: refreshSaves, trouble: (why) => { trouble.value = why; } }), keep = desk.keep;
 /** Resolves when everything is written. */
-export const kept = async (): Promise<void> => { while (writing) await writing; await refreshSaves(); };
+export const kept = async (): Promise<void> => { await desk.done(); await refreshSaves(); };
 const breath = (): Promise<void> => new Promise((ok) => setTimeout(ok, 12));
 const rules = async (): Promise<void> => { await ready(); const bad = openRules(db.peek()!); if (bad.length) console.warn(bad.slice(0, 5).join(' ')); };
 
@@ -66,7 +62,7 @@ export function takeBack(): void {
   session.value = null; onward.value = null;
 }
 export function forget(m: Meta): void {
-  late.delete(m.id);
+  desk.forget(m.id);
   if (camp.peek()?.id !== m.id) return;
   if (session.peek()?.id === m.id) { session.value = null; onward.value = null; }
   camp.peek()!.close(); camp.value = null;

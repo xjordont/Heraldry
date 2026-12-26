@@ -1,7 +1,7 @@
 // The game without a mouse, from the built file: a battle, a Hero, a Town Phase, the settings, and the Codex with the keyboard alone, and what a screen reader
 // would be told meanwhile. Then every screen at every size, with the largest text, with high contrast, and at 200% zoom.
-// node tests/e2e/accessibility.ts [--file=path] [--shots=folder] [--only=battle|hero|town|settings|codex|still|covered|screens|states|rooms|sheets] [--size=390x844]
-import { mkdirSync } from 'node:fs';
+// node tests/e2e/accessibility.ts [--file=path] [--shots=folder] [--only=battle|hero|town|settings|codex|still|covered|screens|states|rooms|sheets|tabs|large|heroes] [--size=390x844]
+import { mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { BrowserContextOptions, Page } from 'playwright';
@@ -48,8 +48,8 @@ interface Stop { name: string; role: string; tag: string; lost: boolean; ring: b
 const focus = (p: Page): Promise<Stop> => p.evaluate(() => {
   const e = document.activeElement as HTMLElement | null, dialog = document.querySelector('dialog[open]');
   if (!e || e === document.body || e === document.documentElement) return { name: '', role: '', tag: 'body', lost: true, ring: false, off: true, under: '', box: '', modal: !!dialog, dock: false };
-  // A link that runs over two lines has a box with other words in it: its first line is looked at.
-  const s = getComputedStyle(e), r = s.display === 'inline' && e.getClientRects().length > 1 ? e.getClientRects()[0] : e.getBoundingClientRect(), x = Math.min(innerWidth - 1, Math.max(0, r.left + r.width / 2)), y = Math.min(innerHeight - 1, Math.max(0, r.top + Math.min(r.height / 2, 20))), top = document.elementFromPoint(x, y);
+  // A card that is higher than the screen is looked at in its middle. A link that runs over two lines has a box with other words in it: its first line is looked at.
+  const s = getComputedStyle(e), r = s.display === 'inline' && e.getClientRects().length > 1 ? e.getClientRects()[0] : e.getBoundingClientRect(), x = Math.min(innerWidth - 1, Math.max(0, r.left + r.width / 2)), y = Math.min(innerHeight - 1, Math.max(0, r.top + (r.height > innerHeight * 0.8 ? r.height / 2 : Math.min(r.height / 2, 20)))), top = document.elementFromPoint(x, y);
   const name = (e.getAttribute('aria-label') ?? (e as HTMLInputElement).labels?.[0]?.textContent ?? e.textContent ?? '').replace(/\s+/g, ' ').trim();
   return { name: name.slice(0, 160), role: e.getAttribute('role') ?? '', tag: e.tagName.toLowerCase(), lost: false, modal: !!dialog && dialog.contains(e), dock: !!e.closest('.dock') && e.getAttribute('aria-disabled') !== 'true',
     ring: e.matches(':focus-visible') && ((s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) >= 2) || parseFloat(s.borderTopWidth) >= 3),
@@ -118,8 +118,8 @@ const now = (p: Page): Promise<Now> => p.evaluate(() => (window as any).__hs.now
 async function ready(p: Page): Promise<Now> { for (let i = 0; i < 900; i++) { const n = await now(p); if (n && (n.over || (n.ask && !n.playing))) return n; await p.waitForTimeout(60); } throw new Error('Nothing to do for a minute'); }
 
 /** The Courier's Strongbox by keyboard: from the title through several rounds. */
-async function battle(size: readonly [number, number], rounds: number): Promise<void> {
-  const p = await open(size, '', { taught: true });
+async function battle(size: readonly [number, number], rounds: number, keep: Record<string, unknown> = {}): Promise<void> {
+  const p = await open(size, '', { taught: true, ...keep });
   await press(p, /^Skirmish/); await press(p, /Strongbox/, 'Enter', 700); await named(p);
   await press(p, /^(Begin|Start|Fight)/, 'Enter', 3200);
   await p.waitForSelector('canvas'); let n = await ready(p), acts = 0, moved = 0, hit = 0, lines = 0, unsaid = 0, first = true, asks = 0, dumb = 0, far = 0, placed = false;
@@ -192,6 +192,8 @@ async function battle(size: readonly [number, number], rounds: number): Promise<
   check(!l.length, 'the focus falls back to the page after', l.map(([k, v]) => `${k} (${v})`).join('; '));
   check(asks > 0 && !dumb, 'questions that a screen reader never hears of:', `${dumb} of ${asks}`);
   // Every line that the log says has to reach the live region.
+  // The question can stand there a moment before the last lines are said, so the region is given time to catch up.
+  await p.waitForTimeout(1000);
   const heard = (await p.evaluate(() => (window as any).__said as string[])).join('\n').replace(/\s+/g, ' ');
   const log = await p.evaluate(() => { const d = (window as any).__hs.text() as string; return d.split('\n').filter((x) => / (attacks|moves|takes|falls|is Knocked Out|wakes|casts) /.test(x)); });
   for (const x of new Set(log)) { const s = x.trim().split(/(?<=\.) /)[0].slice(0, 40).trim(); lines++; if (!heard.includes(s)) { unsaid++; if (unsaid <= 4) console.log(`    not said: ${x.slice(0, 140)}`); } }
@@ -427,6 +429,48 @@ async function sheets(size: readonly [number, number]): Promise<void> {
   await p.context().close();
 }
 
+/** Every stop of the Tab key on every screen, and in the sheets over a battle: it has a name, a ring that shows, and nothing lies over it. */
+async function tabs(size: readonly [number, number], keep: Record<string, unknown>): Promise<void> {
+  const p = await open(size, '', { taught: true, ...keep });
+  const walk = async (name: string): Promise<void> => {
+    where = `tabs ${size.join('x')} ${Object.values(keep).join(' ') || 'plain'} ${name}`; let first = '', stops = 0;
+    for (let i = 0; i < 90; i++) {
+      await p.keyboard.press('Tab'); presses++; await p.waitForTimeout(25);
+      let s = await focus(p); if (!s.lost && (s.off || s.under)) { await p.waitForTimeout(200); s = await focus(p); }
+      if (s.lost) continue;
+      const k = `${s.tag} "${s.name.slice(0, 40)}" ${s.box}`; if (k === first) break; first ||= k; stops++;
+      check(s.name || s.tag === 'canvas' || s.tag === 'div', 'a stop of the Tab key has no name', k); check(s.ring, 'the focus cannot be seen on', k); check(!s.off, 'the focus is off the screen on', k); check(!s.under, 'the focus lies under something:', `${k} under ${s.under}`);
+    }
+    check(stops > 0, 'Tab reaches nothing');
+  };
+  for (const s of SCREENS) { await p.evaluate((x) => { location.hash = x; }, s); await p.waitForTimeout(300); if (s.startsWith('#demo')) await asked(p, s); await walk(s || 'title'); }
+  await p.evaluate(() => { location.hash = '#demo/act'; }); await asked(p, 'act');
+  for (const [name, open1] of [['menu', () => p.locator('.status button', { hasText: 'Menu' }).first().click()], ['a Hero', () => p.locator('.who').first().click()]] as [string, () => Promise<void>][]) { await open1(); await p.waitForTimeout(350); await walk(name); await p.keyboard.press('Escape'); await p.waitForTimeout(250); }
+  await p.context().close();
+}
+/** The sheet of each Hero of the book from the briefing holds their name whole, however long it is. */
+async function heroes(size: readonly [number, number], keep: Record<string, unknown>): Promise<void> {
+  where = `heroes ${size.join('x')} ${Object.values(keep).join(' ') || 'plain'}`; const p = await open(size, '#skirmish', { taught: true, ...keep });
+  await p.getByRole('button', { name: /Strongbox/ }).first().click(); await p.waitForTimeout(400);
+  // The parties are dealt: each name of the book is written into the same heading, one after another.
+  const all = [...new Set((JSON.parse(readFileSync(join(import.meta.dirname, '../../data/generated/heroes.json'), 'utf8')) as { name: string }[]).map((h) => h.name))];
+  await p.locator('.scroll .troop button, .scroll button:has(.face)').first().click(); await p.waitForTimeout(400); check(await p.locator('dialog[open]').count() === 1, 'the sheet of a Hero does not open');
+  const wide = await p.evaluate((names) => { const d = document.querySelector('dialog[open]')!, h = [...d.querySelectorAll('h1, h2, h3')].find((e) => names.includes(e.textContent!.trim())); if (!h) return ['no heading with the name']; const n = [...h.childNodes].find((x) => x.nodeType === 3 && x.nodeValue!.trim())! as Text, was = n.nodeValue; const l = names.filter((x) => { n.nodeValue = x; const g = document.createRange(); g.selectNodeContents(n); return [...g.getClientRects()].some((b) => b.right > innerWidth - 2); }); n.nodeValue = was; return l; }, all);
+  check(!wide.length, 'a name is cut off at the edge of the sheet:', `${wide.length} of ${all.length}: ${wide.slice(0, 8).join(', ')}`); await shot(p, where.replace(/\W+/g, '-'));
+  await p.context().close();
+}
+/** What a Power or an item does, and what is asked, stand on the screen as soon as it is chosen, without a scroll. */
+async function chosen(size: readonly [number, number], keep: Record<string, unknown>): Promise<void> {
+  for (const [s, k, b] of [['caster', 'p', /Arcane Dart/], ['act', 'i', /Acid/]] as [string, string, RegExp][]) {
+    where = `large ${size.join('x')} ${Object.values(keep).join(' ')} ${s}`; const p = await open(size, `#demo/${s}`, { taught: true, ...keep }); await asked(p, s);
+    await p.keyboard.press(k); await p.waitForTimeout(200); await p.locator('.dock button', { hasText: b }).first().click(); await p.waitForTimeout(350);
+    const hid = await p.evaluate(() => [...document.querySelectorAll('.choosing-body p.quiet, .choosing-body p.ask, .choosing-facts p')].filter((e) => { const g = document.createRange(); g.selectNodeContents(e); const r = g.getClientRects()[0]; if (!r) return false; const x = document.elementFromPoint(r.left + 3, r.top + r.height / 2); return !(x && (e.contains(x) || x.contains(e))) || !e.closest('.dock')!.contains(x); }).map((e) => e.textContent!.slice(0, 50)));
+    check(!hid.length, 'what the choice does is out of sight:', hid);
+    const cut = await p.evaluate(() => [...document.querySelectorAll('.choosing .give')].filter((e) => e.scrollWidth > e.clientWidth + 1 && !e.querySelector('.targets')?.matches(':where(.targets)') || [...e.querySelectorAll('.target')].some((t) => getComputedStyle(t.parentElement!).display === 'grid' && t.getBoundingClientRect().right > e.getBoundingClientRect().right + 1)).map((e) => `${e.scrollWidth} in ${e.clientWidth}`));
+    check(!cut.length, 'the targets are cut off at the side:', cut); await shot(p, where.replace(/\W+/g, '-')); await p.context().close();
+  }
+}
+
 const story = async (k: string, tag: string, run: () => Promise<void>): Promise<void> => { if (only && only !== k) return; where = `${k} ${tag}`; presses = 0; try { await run(); } catch (e) { check(false, 'the story stops:', (e as Error).message.split('\n').slice(0, 5).join(' ').slice(0, 400)); } };
 const one = opt('size')?.split('x').map(Number) as unknown as readonly [number, number] | undefined;
 for (const size of one ? [one] : [[1440, 900], [390, 844]] as const) {
@@ -439,6 +483,11 @@ for (const size of one ? [one] : SIZES) { await story('screens', size.join('x'),
 if (!one) { await story('screens', '360x640', () => screens([360, 640], 'contrast', { contrast: 'on', list: true })); await story('screens', '720x450', () => screens([720, 450], 'zoomed', {})); await story('screens', '590x410', () => screens([590, 410], 'zoomed', {})); for (const size of [[720, 450], [590, 410]] as const) await story('screens', size.join('x'), () => screens(size, 'zoomed largest', { text: 150 })); }
 await story('states', '', states); await story('sheets', '', () => sheets([360, 640]));
 for (const size of one ? [one] : [...SIZES, [720, 450], [590, 410]] as const) for (const keep of [{ text: 150 }, {}] as Record<string, unknown>[]) await story('rooms', size.join('x'), () => rooms(size, keep));
+// The whole battle again on the smallest phone with the largest text, and every stop of the Tab key where the most is covered.
+if (!one) await story('battle', '360x640 large', () => battle([360, 640], 2, { text: 150 }));
+for (const [size, keep] of (one ? [[one, { text: 150 }]] : [[[360, 640], { text: 150 }], [[1180, 820], { text: 150 }], [[390, 844], {}], [[1440, 900], {}]]) as [readonly [number, number], Record<string, unknown>][]) await story('tabs', size.join('x'), () => tabs(size, keep));
+for (const size of one ? [one] : [[360, 640], [390, 844], [1180, 820]] as const) await story('heroes', size.join('x'), () => heroes(size, { text: 150 }));
+for (const [size, text] of (one ? [[one, 150]] : [[[360, 640], 150], [[1180, 820], 125], [[1180, 820], 150], [[1440, 900], 100], [[1440, 900], 150], [[820, 1180], 150]]) as [readonly [number, number], number][]) await story('large', size.join('x'), () => chosen(size, { text }));
 await browser.close();
 console.log(bad ? `${bad} of ${good + bad} checks failed.` : `All ${good} checks passed.`);
 process.exit(bad ? 1 : 0);

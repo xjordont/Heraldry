@@ -33,6 +33,8 @@ export interface Query {
   askPath?(ask: Ask, to: Sq, via?: Sq[]): PathInfo | null;
   /** The question that comes after a plain 'yes', when it can be asked at once in its place. */
   foresee?(ask: Ask): Ask | null;
+  /** Whatever a plain 'yes' leads to at once, of the same combatant. */
+  follows?(ask: Ask): Ask | null;
   /** Legal answers for a question whose `domain` is 'sel'. */
   selects?(ask: Ask, sel: Sel[]): Targets;
   /** What the map points out beside the choices (src/game/ground.ts): the way out, how far an attack reaches, both edges at the start, and the steps of a path that carry a risk. */

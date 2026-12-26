@@ -1,5 +1,5 @@
 // Starts the interface. The title screen comes first, the saved games and the rulebook follow, and nothing waits for either.
-import { effect } from '@preact/signals';
+import { effect, signal } from '@preact/signals';
 import { Component, render, type ComponentChildren } from 'preact';
 import { findCloud, withCloud } from '../save/cloud.ts';
 import { openStore } from '../save/store.ts';
@@ -10,7 +10,7 @@ import { EntrySheet } from './card.tsx';
 import { Campaigns, openCampaigns } from './campaign/index.tsx';
 import { Codex } from './codex.tsx';
 import { fakeSession } from './fake.ts';
-import { watchSaves } from './games.ts';
+import { ready, watchSaves } from './games.ts';
 import { Heroes } from './heroes.tsx';
 import { watchFocus } from './focus.ts';
 import { installHook } from './hook.ts';
@@ -34,9 +34,9 @@ register('heroes', { title: 'Heroes', arms: 6, view: Heroes });
 register('campaign', { title: 'Campaign', arms: 11, view: Campaigns });
 register('settings', { title: 'Settings', arms: 2, view: Settings });
 register('battle', { title: 'Battle', arms: 5, view: Battle });
-/** '#demo', or '#demo/react' for one of the questions in fake.ts. */
-const demos = new Map<string, ReturnType<typeof fakeSession>>();
-register('demo', { title: 'Battle', arms: 5, view: ({ arg }) => { if (!demos.has(arg)) demos.set(arg, fakeSession(arg)); if (session.peek() !== demos.get(arg)) session.value = demos.get(arg)!; return <Battle key={arg} arg={arg} />; } });
+/** '#demo', or '#demo/react' for one of the questions in fake.ts. Its screen asks the engine too, so it waits for the rules as every battle does. */
+const demos = new Map<string, ReturnType<typeof fakeSession>>(), laid = signal(false);
+register('demo', { title: 'Battle', arms: 5, view: ({ arg }) => { if (!laid.value) { void ready().then(() => { laid.value = true; }); return <main class="page"><h1 class="sr">Battle</h1></main>; } if (!demos.has(arg)) demos.set(arg, fakeSession(arg)); if (session.peek() !== demos.get(arg)) session.value = demos.get(arg)!; return <Battle key={arg} arg={arg} />; } });
 
 const NAMES: Record<string, string> = { campaign: 'Campaign', heroes: 'Heroes' };
 class Guard extends Component<{ children: ComponentChildren }, { why: string | null }> {

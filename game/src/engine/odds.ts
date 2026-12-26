@@ -248,10 +248,12 @@ function copy(s: State, src: Src | null): { s: State; src: Src | null; g: G } {
   return { s: t, src: y, g };
 }
 /** Does this trigger answer the event for certain? Then what its program finds, and else null. The conditions are those of `gather` in flow.ts, for rules that a combatant holds. */
+/** Something that an ally of the attacker may add to an attack for nothing, such as Combat Assessment (17337). */
+const lent = (k: CTrig, hold: Unit, u: Unit): boolean => k.at === 'attackDeclared' && k.spec.who === 'ally' && !k.spec.cost && hold.side === u.side && hold.id !== u.id;
 function due(s: State, ref: HookRef, u: Unit, src: Src | null, h: { tgt?: Uid; by?: Uid; e: Record<string, unknown> }): Ctx | null {
   const { t: k, en, aura } = ref, hold = en.u >= 0 ? s.units[en.u] : null;
-  // Monsters use whatever they may use.
-  if (!hold || (k.may && (hold.side !== 2 || k.spec.cost)) || (hold.id !== u.id && (hold.at !== 'in' || hold.hp <= 0))) return null;
+  // Monsters use whatever they may use, and nobody keeps back what costs nothing and helps an ally's attack.
+  if (!hold || (k.may && (hold.side !== 2 || k.spec.cost) && !lent(k, hold, u)) || (hold.id !== u.id && (hold.at !== 'in' || hold.hp <= 0))) return null;
   if (aura ? !auraHas(s, ref, u) : !relates(s, k.who, hold, u) || (ofPower(en) && quelled(s, hold))) return null;
   if (hold.id === u.id && !aura && src && OWN_ATTACK.has(k.at) && (en.nat || en.wi >= 0) && (src.k !== 'attack' || (en.nat ? src.nat !== en.nat : src.weapon !== en.wi))) return null;
   if ((k.undying || en.r.spec.tags?.includes('undying')) && asks(s, 'noRise') && !ofPower(en) && flag(s, 'noRise', hold.id)) return null;
@@ -323,19 +325,20 @@ function follow(s: State, src: Src | null, path: string, c: Ctx, see: Look, p = 
   }
 }
 /** The Source once what answers its declaration has been done, and the battle as it is then: null when nothing answers, or when that takes a decision. */
-export function declared(s: State, src: Src, h: Hook, e: Record<string, unknown>): { s: State; src: Src } | null {
+export function declared(s: State, src: Src, h: Hook, e: Record<string, unknown>): { s: State; src: Src; /** What allies add to it for nothing, by name, with what each does. */ gave: Map<string, string> } | null {
   const u = src.by >= 0 ? s.units[src.by] : null, c = { tgt: src.tg[0], e };
   if (!u || !hooks(s, h).some((r) => due(s, r, u, src, c))) return null;
   const x = copy(s, src), y = x.src!;
   x.s.stack.push({ op: 'trig', step: 0, v: { q: [{ h, c: { ...c, u: u.id, src: y.id } }] } });
+  const gave = new Map<string, string>();
   for (let i = 0; i < 20; i++) {
     run(x.g);
     const a = x.s.ask;
     if (!a) return null;
-    if (a.n === -1) { x.s.ask = null; x.s.stack = s.stack; return { s: x.s, src: y }; }
+    if (a.n === -1) { x.s.ask = null; x.s.stack = s.stack; return { s: x.s, src: y, gave }; }
     const f = x.s.stack[x.s.stack.length - 1];
     // Which of several answers comes first is theirs to say, and the listed order is as good as any.
-    if (f.op === 'trig' && f.v.order) f.v.$ = [a.options[0].id]; else if (a.options.some((o) => o.id === 'no')) f.v.$ = ['no']; else return null;
+    if (f.op === 'trig' && f.v.order) f.v.$ = [a.options[0].id]; else if (f.op === 'trig' && a.options.some((o) => o.id === 'yes' && !o.no) && lent(C.trigs.get(f.v.list?.[0]?.path) ?? ({ spec: {} } as CTrig), x.s.units[f.v.list?.[0]?.hold], x.s.units[u.id])) { gave.set(a.title, a.options.find((o) => o.id === 'yes')!.label.replace(/^[^:]*: /, '')); f.v.$ = ['yes']; } else if (a.options.some((o) => o.id === 'no')) f.v.$ = ['no']; else return null;
     x.s.ask = null;
   }
   return null;
@@ -653,10 +656,12 @@ export function grazed(s: State, u: Unit, src: Src | null, by: Uid): Toll {
   const n = grazes(src, u.id);
   return n ? blow(UNHURT, exactly(n), needOf(u), holds(s, u, src, by, 'loss')) : UNHURT;
 }
+/** An attack as it stands once it has been declared, with all that answers that. Null when nothing does. */
+export const announced = (s: State, u: Unit, a: AtkDecl & { opts?: string[]; via?: 1 }): ReturnType<typeof declared> => declared(s, mockSrc(s, u, a, a.w, { via: !!a.via }), 'attackDeclared', { how: a.how, n: a.t.length, targets: [...a.t] });
 /** Exact chances of an attack against one of its targets, if nobody reacts. Without `src` it has not been declared, and what answers the declaration comes first. */
 export function attackOdds(s: State, u: Unit, a: AtkDecl & { opts?: string[]; reflex?: 1; via?: 1 }, t: Unit, o: SoakOpts & { src?: Src } = {}): Odds {
   if (!o.src && hooks(s, 'attackDeclared').length) {
-    const z = declared(s, mockSrc(s, u, a, a.w, { via: !!a.via }), 'attackDeclared', { how: a.how, n: a.t.length, targets: [...a.t] });
+    const z = announced(s, u, a);
     if (z) { const y = z.s.units[u.id]; if (y.acting && !a.via) for (const w of [a.w, ...(a.w2 === undefined ? [] : [a.w2])]) if (w >= 0) touchUsed(y, `act:with:${heldAs(y, w)}`); }
     if (z) return attackOdds(z.s, z.s.units[u.id], a, z.s.units[t.id], { ...o, src: z.src, plus: [...(o.plus ?? []), ...((z.src.v?.extra as Record<Uid, { n: number; type: DmgType }[]> | undefined)?.[t.id] ?? [])] });
   }

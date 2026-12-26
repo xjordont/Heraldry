@@ -16,7 +16,7 @@ interface Note { x: number; y: number; text: string; size: number; min: number; 
 export interface Sheet { g: Ground; lod: number; ops: Op[]; notes: Note[] }
 
 /** Levels of detail by device pixels a square. */
-export const LODS = [0, 26, 44, 80];
+export const LODS = [0, 22, 44, 80];
 export const lodOf = (k: number): number => (k >= LODS[3] ? 3 : k >= LODS[2] ? 2 : k >= LODS[1] ? 1 : 0);
 
 type Edge = 'canopy' | 'soft' | 'shore' | 'rough' | 'built' | 'thin' | 'dash' | 'none';

@@ -20,6 +20,8 @@ export interface Pad {
   all(): readonly { x: number; y: number; r: number }[];
   /** Where the names over the pieces hang: their middle, half of their width, and half of their height. */
   names(): readonly Name[];
+  /** Everything that lies on the ground. */
+  lie(): readonly { x: number; y: number; r: number }[];
   /** True for a combatant whose outline is a hexagon, and for one of the player's own. */
   hex(u: Uid): boolean; own(u: Uid): boolean;
   /** Runs `f` with one unit for each device pixel; it gets a function from squares to those pixels. */
@@ -96,7 +98,9 @@ function around(p: Pad, a: { x: number; y: number; r: number }, hex: boolean, w:
 }
 /** A pennant on the upper edge of a chosen target. */
 function flag(p: Pad, a: { x: number; y: number; r: number }): void {
-  const { g } = p, u = p.d / p.S, h = Math.max(0.55, 13 * u), x = a.x + a.r * 0.55, y = a.y - a.r * 0.72; g.lineJoin = 'round';
+  const { g } = p, u = p.d / p.S, h = Math.max(0.55, 13 * u), x = a.x + a.r * 0.55; let y = a.y - a.r * 0.72; g.lineJoin = 'round';
+  // The name of the piece is drawn over the flag. The pole stands on its upper edge then, or the cloth would hang in the air.
+  const n = p.names().find((q) => Math.abs(x - q.x) < q.w + 2 * u && y + h * 0.15 > q.y - q.h && y - h < q.y + q.h); if (n) y = n.y - n.h;
   const pole = new Path2D(); pole.moveTo(x, y + h * 0.15); pole.lineTo(x, y - h); line(p, pole, 2.2, { halo: 1.6 });
   g.beginPath(); g.moveTo(x, y - h); g.lineTo(x + h * 0.95, y - h * 0.7); g.lineTo(x, y - h * 0.36); g.closePath(); g.lineWidth = 3.4 * u; g.strokeStyle = PAPER; g.stroke(); g.fillStyle = INK; g.fill();
 }
@@ -127,7 +131,7 @@ const MAKE: Makers = {
       const ticks = new Path2D(); for (let i = 1; i < pts.length - 1; i++) { const X = pts[i + 1][0] - pts[i - 1][0], Y = pts[i + 1][1] - pts[i - 1][1], m = Math.hypot(X, Y) || 1, q = Math.max(0.13, 4 * u); ticks.moveTo(pts[i][0] - (Y / m) * q, pts[i][1] + (X / m) * q); ticks.lineTo(pts[i][0] + (Y / m) * q, pts[i][1] - (X / m) * q); } line(p, ticks, 1.4, { halo: 0 });
       const foot = new Path2D(); foot.rect(end[0] - o + 0.04, end[1] - o + 0.04, 2 * o - 0.08, 2 * o - 0.08); line(p, foot, 2.2, { halo: 1.4 });
       for (const i of d.bad ?? []) if (pts[i]) slip(p, '!', pts[i][0], pts[i][1], true);
-    }, over(p) { if (d.cost && pts.length > 1) { const size = text(p, 12), hw = ((d.cost.length * 0.27 + 0.5) * size) / p.S, hh = (size * 0.72) / p.S; slip(p, d.cost, ...costAt(end, o, end[1] - prev[1] > 0.01 ? 1 : -1, hw, hh, p.all(), p.names(), w, h), true, size); } } };
+    }, over(p) { if (d.cost && pts.length > 1) { const size = text(p, 12), hw = ((d.cost.length * 0.27 + 0.5) * size) / p.S, hh = (size * 0.72) / p.S; slip(p, d.cost, ...costAt(end, o, end[1] - prev[1] > 0.01 ? 1 : -1, hw, hh, [...p.all(), ...p.lie()], p.names(), w, h), true, size); } } };
   },
   range(d, w, h) { const r = rim(d.cells, w, h, 0.02, 0.35); return { under(p) { line(p, r, 2.2, { dash: [9, 5], halo: 1.8 }); }, over(p) { if (d.label && d.cells.length) { const size = text(p); slip(p, d.label, ...rangeAt(clear(p, d.cells, w), d.cells, ((d.label.length * 0.27 + 0.5) * size) / p.S, (size * 0.72) / p.S, p.all(), p.names(), w, h)); } } }; },
   area(d, w, h) {

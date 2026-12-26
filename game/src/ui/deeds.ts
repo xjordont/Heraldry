@@ -24,11 +24,20 @@ function fit(x: string, most: number): string {
 /** The words about one ability in its entry: its own line, where an entry has several, without its name and its cost. */
 function wordsOf(ent: string, name: string): string {
   const e = entry(ent)?.e, whole = textOf(e), text = (typeof e?.effect === 'string' && e.effect ? e.effect : whole).replace(/^\|.*$/gm, '').trim(), at = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  // A scroll of a ready-made Hero says first how it is read, which is the same for every scroll. What it does stands after 'Effect:'.
+  const effect = /\*\*Effect:\*\*\s*([\s\S]+)/.exec(text)?.[1];
+  if (effect && /\*\*Read Scroll/.test(text)) return effect.replace(/\s*One use\.\s*$/, '').trim();
   const own = new RegExp(`\\*\\*${at}(?: (?:\\([^)]*\\)|\\[[^\\]]*\\]))*:\\*\\*\\s*(.+)`).exec(whole)?.[1];
   return (own ?? text).replace(/^(?:- )?(?:\*\*[^*]+:\*\*\s*)?/, '').trim();
 }
 /** What the rules say of somebody. */
 const tell = (s: State, u: Unit, x: string): unknown => compile(x)({ s, self: u.id, own: u.id, by: u.id, tgt: u.id, it: -1, src: null, v: undefined });
+/** What says too little in its first sentences, or says it on the card of a whole Hero: in fewer words, for a row, and for the preview. */
+const BRIEFLY: Record<string, readonly [row: string, all?: string]> = {
+  'tal.ranger.hunters-mark#act.mark': ['Choose one visible enemy within **12"**. In each of your activations, your first attack or damaging Power against it deals **2 more damage**.'],
+  'hero.basic.gnawthought#act.give': ['An adjacent ally drinks it, and regains **1d6 HP**.', 'An adjacent ally drinks one, and regains **1d6 HP**. The potion is used up.'],
+  'scr.arcane.basic.scroll-of-minor-illusion': ['Range 6". The first enemy who makes a **Spot Check** or a ranged attack within **3"** of the point this round has **Disadvantage** on it.'],
+};
 const FORM = /tal\.druid\.wild-shape#act\.([a-z-]+)/, /** Traits whose one sentence is too long for a row, in fewer words. The preview has all of them. */
   AFTER: Record<string, string> = { boar: 'After a straight Move of 3" or more toward the target, damage also **Pushes** it 1".', stag: 'After a straight Move of 4" or more toward the target: 1 more damage die, and damage also **Pushes** it 2".' }, SIZE = ['Small', 'Medium', 'Large', 'Huge'];
 /** One Wild Shape Form (3214 to 3236): what a Druid would have as that beast. */
@@ -53,7 +62,10 @@ function breathOf(s: State, u: Unit, id: string): string | null {
 export function deed(s: State, u: Unit, b: Pick<ActionButton, 'id' | 'ent' | 'label'>, most: number): string | null {
   const own = formOf(s, u, b.id, most < 210) ?? breathOf(s, u, b.id);
   if (own) return own;
-  if (!b.ent || !entry(b.ent)) return null;
+  const few = BRIEFLY[b.id.replace(/^ability:/, '').replace(/@.*$/, '')] ?? (/^(item|scroll):/.test(b.id) ? BRIEFLY[b.ent ?? ''] : undefined), said = few && (most < 210 ? few[0] : few[1]);
+  if (said) return plainly(said, s, u);
+  // The entry of a whole Hero has their numbers, and not what one button does.
+  if (!b.ent || !entry(b.ent) || b.ent.startsWith('hero.')) return null;
   const x = fit(wordsOf(b.ent, b.label.split(':')[0]), most).replace(/^Once during each activation, (.)/, (_, c: string) => c.toUpperCase());
   return x ? plainly(x, s, u) : null;
 }

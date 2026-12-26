@@ -140,7 +140,7 @@ export function frame(g: G2, form: Form, r: number, d: number, quiet = false): n
     const w = Math.max(1.05 * d, r * 0.05), gap = Math.max(2 * d, r * 0.1); ring(g, r); g.fillStyle = PAPER; g.fill(); g.lineWidth = w; g.strokeStyle = INK; ring(g, r - w / 2); g.stroke(); ring(g, r - w * 1.5 - gap); g.stroke(); return r - w * 2 - gap;
   }
   // A hexagon with a point on each side, a little larger than the circle so that both cover the same ground.
-  const R = r * 1.07, tiny = r < 12, band = tiny ? R : Math.max(Math.min(2.7 * d, r * 0.26), r * 0.18), w = Math.max(tiny ? 1.4 : 1.1 * d, r * 0.05), inner = R - band / 0.866;
+  const R = r * 1.07, tiny = r < 10, band = tiny ? R : Math.max(Math.min(2.7 * d, r * 0.26), r * 0.18), w = Math.max(tiny ? 1.4 : 1.1 * d, r * 0.05), inner = R - band / 0.866;
   trace(g, hexagon(R)); g.fillStyle = PAPER; g.fill();
   if (tiny) {
     // Too small for a letter: the hexagon is hatched all over while the Monster is Awake, and empty while it rests.
@@ -192,7 +192,7 @@ export function drawPiece(g: G2, l: Look, p: number, d: number, art: Portraits):
   } else if (!drawn && room > 0) {
     // A shape with its letter or number, as in the book's diagrams.
     // Without room for the number, the letters still say what kind of Monster it is, as in the list of packs.
-    const t = tiny && p < 11 * d ? '' : tiny && p < 18 * d && l.label.length > 2 ? l.label.replace(/\d+$/, '') : l.label, long = t.length > 1, size = tiny ? room * (t.length > 2 ? 0.9 : long ? 1.08 : 1.42) : room * (long ? 0.92 : 1.25);
+    const t = tiny && p < 11 * d ? '' : tiny && p < 18 * d && l.label.length > 2 ? l.label.replace(/\d+$/, '') : l.label, long = t.length > 1, size = tiny ? room * (t.length > 2 ? 0.9 : long ? 1.08 : 1.42) * (r < 14 && l.form === 'monster' ? 1.16 : 1) : room * (long ? 0.92 : 1.25);
     g.save(); if (down) g.scale(1, tiny ? 1 / flat : 1.25); g.font = tiny ? `700 ${size.toFixed(1)}px ${LABEL}` : `600 ${size.toFixed(1)}px ${/\d/.test(t) ? LABEL : NAME}`;
     if (solid && l.acted && !l.ko && p < 24) { g.beginPath(); g.moveTo(-r * 0.45, 0); g.lineTo(-r * 0.1, r * 0.36); g.lineTo(r * 0.5, -r * 0.36); g.lineWidth = Math.max(1.3 * d, r * 0.24); g.strokeStyle = PAPER; g.stroke(); g.restore(); g.restore(); return; }
     if (solid && l.acted && !l.ko) g.globalAlpha *= 0.6;

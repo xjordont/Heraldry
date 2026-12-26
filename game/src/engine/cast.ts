@@ -74,7 +74,7 @@ export function castNo(s: State, u: Unit, id: string, item?: number, react = fal
   if (metal && (x.trad === 'arcane' || x.trad === 'druidic') && g.castAny) return 'Metal equipment prevents it.';
   if (metal && x.trad === 'sorcery' && g.castChest) return 'Metal Chest armour prevents it.';
   if (s.zones.some((z) => z.seal && inZone(s, u, z))) return 'No magic works here.';
-  if (asks(s, 'noPower') && named(s, 'noPower', u.id, x.trad, { e: { ...effectOf(id), scroll: scr } })) return 'A rule prevents it.';
+  if (asks(s, 'noPower')) { const c = { e: { ...effectOf(id), scroll: scr } }; if (named(s, 'noPower', u.id, x.trad, c)) { const by = mods(s, 'noPower', u.id, c)[0]?.en.r.name; return by && !/[a-z]\.[a-z]/.test(by) ? `${by} prevents that.` : 'A rule prevents it.'; } }
   if (u.x?.[`no:${x.trad}`] === s.round || u.x?.[`no:${id}`] === s.round) return 'Not again this round.';
   if (p.spec.limit && u.used[`${p.spec.limit}:cast:${id}`]) return SPENT_WHY[p.spec.limit];
   // 1195: a Power that costs 0 AP is an action of 0 AP (5771), unless a Reaction or another rule casts it.

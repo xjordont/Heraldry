@@ -25,7 +25,10 @@ export const audit = (p: Page): Promise<{ lost: string[]; wide: number; tall: nu
   for (let n = walk.nextNode(); n; n = walk.nextNode()) {
     const e = n.parentElement!;
     if (!n.nodeValue!.trim() || !seen(e) || e.closest('script, style, [aria-hidden=true], [aria-disabled=true], :disabled, svg')) continue;
-    const g = ground(e), f = over(rgb(getComputedStyle(e).color), g), [a, b] = [lum(f), lum(g)].sort((x, y) => y - x), ratio = (a + 0.05) / (b + 0.05);
+    let g = ground(e), f = over(rgb(getComputedStyle(e).color), g);
+    // What makes a part of the page paler makes its words paler as well. While it still fades, it is not judged.
+    for (let x: Element | null = e; x; x = x.parentElement) { const o = Number(getComputedStyle(x).opacity); if (o < 1 && !x.getAnimations().length) { const back = ground(x.parentElement); f = over([...f, o], back); g = over([...g, o], back); } }
+    const [a, b] = [lum(f), lum(g)].sort((x, y) => y - x), ratio = (a + 0.05) / (b + 0.05);
     if (ratio < 4.5) faint.add(`${say(e)} ${ratio.toFixed(2)}`);
   }
   const ids = [...document.querySelectorAll('[id]')].map((e) => e.id);

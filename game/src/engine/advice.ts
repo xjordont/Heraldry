@@ -15,7 +15,7 @@ import { actionNo, area, attackWays, path, probe, reachFor, selects, type Way } 
 import { EXITS, moveNo, speedOf } from './move.ts';
 import { attackOdds, fallen, foilOf, grazed, grazes, guarded, HALT, harmOdds, harmRoll, known, mockSrc, needOf, rollDist, rolled, rollsOf, soak, summary, toldOf, type Cut, type Dist, type Odds, type SoakOpts } from './odds.ts';
 import { scan } from './ops.ts';
-import { castOdds, harmOf, mockPower, powerHarm, preview } from './preview.ts';
+import { castOdds, harmOf, helpOf, mockPower, powerHarm, preview } from './preview.ts';
 import { flag, moved, price, shareIx } from './query.ts';
 import { makeRng } from './rng.ts';
 import { pool, type Rolled, type RollSpec } from './roll.ts';
@@ -282,7 +282,8 @@ export function react(s: State, ask: Ask): (Omit<ReactOdds, 'options'> & { follo
     if (other) notes.unshift(`Without it, ${s.units[t].name} faces ${pct(was.o.ko)} to be Knocked Out, and ${dec(was.o.avg)} damage on average.`);
     return { id: o.id, ...(works === undefined ? {} : { works }), ko: left.ko, avg: left.avg, ap: o.ap, ...(notes.length ? { note: notes.join(' ') } : {}), ...(other ? { for: t, was: { ko: was.o.ko, avg: was.o.avg } } : {}), ...(end ? { last: true } : {}), ...(idle ? { idle: true } : {}), ...(mode === undefined ? {} : { mode }), ...(gift ? { gift: true as const } : {}) };
   });
-  return { u, ko: next?.ko ?? main?.ko ?? 0, avg: next?.avg ?? main?.avg ?? 0, lo: main?.lo ?? 0, hi: main?.hi ?? 0, ap: freeAp(me), ...threat(me), folk: [...new Set(opts.map((o) => o.u))].map((i) => ({ u: i, ap: freeAp(s.units[i]), waits: idles(s.units[i]), ...threat(s.units[i]) })), waits, ...(u < 0 || !src.damaging ? { vague: true } : {}), ...(next ? { follows: next.name } : {}), ...(parts > 1 ? { parts } : {}), options };
+  const cast = maker(s, src), crit = cast?.op === 'cast' && (cast.v.r as CheckResult | undefined)?.crit ? { crit: ((src.damaging && C.powers.get(cast.v.p)?.spec.crit === undefined && !C.powers.get(cast.v.p)?.crit) || (cast.v.c as Ctx | undefined)?.names?.critDie ? 'dice' : 'other') as 'dice' | 'other' } : {};
+  return { ...crit, u, ko: next?.ko ?? main?.ko ?? 0, avg: next?.avg ?? main?.avg ?? 0, lo: main?.lo ?? 0, hi: main?.hi ?? 0, ap: freeAp(me), ...threat(me), folk: [...new Set(opts.map((o) => o.u))].map((i) => ({ u: i, ap: freeAp(s.units[i]), waits: idles(s.units[i]), ...threat(s.units[i]) })), waits, ...(u < 0 || !src.damaging ? { vague: true } : {}), ...(next ? { follows: next.name } : {}), ...(parts > 1 ? { parts } : {}), options };
 }
 /** How often a Power that has only been declared will strike somebody, each time as an effect of its own (4487, 5517), with a question of its own. */
 function partsOf(s: State, src: Src, u: Uid): number {
@@ -330,6 +331,10 @@ function hangs(s: State, f: Frame, beneath: Frame | undefined, r: CheckResult, m
   const a = f.v as unknown as CheckArgs, u = s.units[a.u], src = s.srcs.find((x) => x.id === a.sid), who = mine ? '' : ` for ${u.name}`, fail = mine ? 'Failing means' : 'Failing would mean';
   if (a.kind === 'cast' && beneath?.op === 'cast') {
     const x = info(String(beneath.v.p)), one = r.nat === 1 ? ' The natural 1 also brings a backlash.' : '';
+    // Nobody buys a second try at what strikes one's own side alone, or gives nothing back to anybody.
+    const P = C.powers.get(x.id ?? String(beneath.v.p)), own = !!src?.harmful && src.aff.length > 0 && src.aff.every((i) => s.units[i].side === u.side), aim = own ? src!.aff.map((i) => (i === u.id ? `${u.name}, who casts it` : s.units[i].name)) : [];
+    if (mine && own) return { matters: false, stake: `${x.name} would strike ${list(aim)}. Failing means that it has no effect.${one}` };
+    if (mine && P && src && !src.harmful && helpOf(s, u, [P.prog, P.emp[Number(beneath.v.emp ?? -1)]?.prog], beneath.v.c as Ctx, src, 0).waste) return { matters: r.nat === 1 && x.trad === 'sorcery', stake: `Even if it passes, ${x.name} changes nothing now.${one}` };
     if (x.trad !== 'sorcery') return { matters: true, stake: `${fail} that ${x.name} has no effect.${mine ? one : ''}` };
     // A Sorcery resolves whatever the Check shows (5241, 5300): only its Blood Price is at stake, a backlash, or a Critical Cast.
     const paid = x.blood > 0 && src ? price(s, 'costBlood', u.id, x.blood, 0, { src, e: { ent: String(beneath.v.p), tier: x.tier, blood: x.blood, ok: 0 } }) : 0, crit = !mine && r.crit;

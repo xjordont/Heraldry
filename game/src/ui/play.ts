@@ -232,13 +232,17 @@ export class Play {
     batch(() => { this.clear(); this.button.value = b; });
     this.#obvious();
   }
-  /** One legal answer: take it, and go straight on to the preview. */
+  /** Harmful, and nobody can be chosen but the one who acts and allies. */
+  spares(t: Targets | null | undefined): boolean { const l = t?.units.filter((x) => !x.no) ?? [], me = this.view.units[this.acting.value]; return !!t?.harms && !!me && l.length > 0 && l.every((x) => this.view.units[x.u].side === me.side); }
+  /** The buttons of which that is true now: they are legal, and yet nothing that a player waits for. */
+  readonly vain = computed<ReadonlySet<string>>(() => { const u = this.acting.value; return new Set(u < 0 ? [] : this.buttons.value.filter((b) => !b.no && b.need[0]?.k === 'unit' && this.spares(this.s.q.targets(u, b.id, [], []))).map((b) => b.id)); });
+  /** One legal answer: take it, and go straight on to the preview. Never harm for one's own side, nor help for somebody who has nothing of it while others are out of reach: whoever plays has to see that first. */
   #obvious(): void {
     const t = this.targets.value, n = t?.need;
     if (t && this.leaving.value) { const own = this.view.units[this.acting.value].sq; const c = this.s.q.moves(this.acting.value, 'walk').cost, near = [...t.squares].filter((q) => c[q] > 0).sort((x, y) => c[x] - c[y])[0] ?? t.squares[0]; if (t.squares.includes(own)) this.to.value = own; else if (near !== undefined) this.to.value = near; return; }
     if (!t || !n || n.min !== 1 || n.max !== 1) return;
     const units = t.units.filter((x) => !x.no);
-    if (n.k === 'unit' && units.length === 1) this.part.value = { u: [units[0].u] };
+    if (n.k === 'unit' && units.length === 1 && !this.spares(t)) { this.part.value = { u: [units[0].u] }; if (t.units.length > 1 && this.plan.value?.pre.waste) this.part.value = {}; }
     else if (n.k === 'object' && t.objects.length === 1) this.part.value = { o: [t.objects[0]] };
   }
   option(id: string): void {

@@ -581,7 +581,7 @@ export function outcome(l: Line, name = ''): string {
   for (; i > 0 && out.length + x[i - 1].length < 84; i--) out = `${x[i - 1]} ${out}`;
   // What a blow took comes before the condition that came with it, and what follows stands after it while there is room.
   // Who dealt it stands in the sentence, and not before it: 'Orc takes 5 damage from Edric' is English, and 'Edric: Orc takes 5 damage' is a form.
-  const dealt = (y: string): string => { if (!name || y.includes(name)) return y; const z = y.replace(/\b(takes \d+ (?:[a-z]+ )?damage)\b/, `$1 from ${name}`); return z !== y ? z : y.replace(/\b(is (?:Knocked Out|defeated))\b/, `$1 by ${name}`); };
+  const dealt = (y: string): string => { if (!name || y.includes(name)) return y; const z = y.replace(/\b(takes \d+ (?:[a-z]+ )?damage)\b/, `$1 from ${name}`); return z !== y ? z : y.replace(/\b(is (?:Knocked Out|defeated))( and Prone)?\b/, (_, a: string, b?: string) => `${a} by ${name}${b ? ', and is Prone' : ''}`); };
   const blow = x.findLastIndex((y) => /\b(takes \d+ .*damage|is Knocked Out|is defeated|suffers a Wound)\b/.test(y));
   if (blow >= 0 && blow < i) {
     out = x.some((y) => /\bCritical Hit\.$/.test(y)) && x[blow].length < 72 ? `Critical Hit: ${x[blow]}` : dealt(x[blow]);
