@@ -47,3 +47,9 @@
 - The last 20 scenario batches landed: 0 entries unwritten, 3,689 of 3,764 audited. The 75 others are "tested": somebody corrected them last, and somebody else must sign.
 - Running: `wf_6c6f99c5-c28` (scratchpad `wf/sweep3.js`): those 75 rows in rounds until none is left, two needs of the scenario layer, and `tools/outcomes.ts` for gate 5. `wf_d318024d-819` (`g3.js`): the corrections of the table after round 4; its critic and playtester failed that round (Luck prompt odds, coarse pictures since packed larger), so a round 5 is needed.
 - The rival's corrector is done: Veteran beats Recruit 69%, Captain beats Veteran 72%, Warlord beats Captain 67% (100 to 108 pairs each; the brief asks for 400), and Warlord solves all 60 puzzles. Open for G6: the beginner wins 13% against Warlord (target under 10%), Coinhounds win 40%, and Recruit at size 1 wins 36% against the beginner.
+
+## 2026-12-26, 05:00 UTC: a new usage window
+
+- Full suite of 03:25: 16,200 passed, 1 failed (wording of the log in a test, corrected since).
+- Running (resume with the same script after a limit): `wf_d318024d-819` (`g3.js`, corrections of round 4 and up to two more rounds of critic and playtester), `wf_cc160841-1c4` (`sweep3.js`, the last 75 rows, two needs of the scenario layer, `tools/outcomes.ts`), and `screens.js` (campaign screens, Town Phase, the Heroes, and why solo campaigns are lost).
+- Next for the lead: evidence and gates 3, 4, and 5 as these land; the 400-pair ladder and styles study (G6); then G8.
