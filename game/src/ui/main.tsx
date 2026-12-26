@@ -1,8 +1,9 @@
 // Starts the interface. The title screen comes first, the saved games and the rulebook follow, and nothing waits for either.
 import { effect } from '@preact/signals';
 import { Component, render, type ComponentChildren } from 'preact';
+import { findCloud, withCloud } from '../save/cloud.ts';
 import { openStore } from '../save/store.ts';
-import { refreshSaves, register, screen, session, store, trouble, Unwritten } from './app.tsx';
+import { copied, refreshSaves, register, screen, session, store, trouble, Unwritten } from './app.tsx';
 import { Battle } from './battle.tsx';
 import { loadBook } from './book.ts';
 import { EntrySheet } from './card.tsx';
@@ -60,7 +61,10 @@ root.replaceChildren();
 render(<App />, root);
 watchFocus(root);
 void loadBook();
-void openStore({ trouble: (why) => { trouble.value = why; } }).then(async (st) => {
+void openStore({ trouble: (why) => { trouble.value = why; } }).then(async (own) => {
+  // Opened as a private Claude artifact, the games are also copied to that page's store, and follow the player to other devices.
+  const st = withCloud(own, findCloud(), { changed: () => void refreshSaves(), state: (on) => { copied.value = on; } });
+  addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') void st.flush(); });
   // localStorage was empty, but the store remembers: this browser cleared one and kept the other.
   let had = false;
   try { had = localStorage.getItem('heraldry.settings.seen') !== null; localStorage.setItem('heraldry.settings.seen', '1'); } catch { /* neither */ }

@@ -679,3 +679,12 @@ function hurtBy(t: Table, type: string, amount: number, who = 'L'): void {
 }
 
 describe('random', () => { everySize(C5); everySize(C6); });
+
+it('scn.sun-drowned-6.cinder-lords-release (14228, 14238): what the log says once the Boon is given', () => {
+  const t = freed(six({ size: 2 })), from = t.ev.length;
+  t.say('A2').start(lord(t)!.id);
+  const said = t.ev.slice(from).filter((e) => e.t === 'note' && e.k === 'text').map((e) => String(e.text));
+  expect(said).toContain('Bound Cinder Lord: at peace with everybody.');
+  expect(said).toContain("Cinder Lord's Release: from now on nobody gains Coins for the defeat of Bound Cinder Lord.");
+  expect(said.join(' ')).not.toMatch(/hostile to nobody|worth 0/);
+});

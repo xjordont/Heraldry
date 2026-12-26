@@ -3,12 +3,12 @@ import { levelAt } from '../engine/move.ts';
 import { wayOf } from './objects.ts';
 import { take, type G } from '../engine/core.ts';
 import type { ECtx } from '../engine/expr.ts';
-import type { Ctx } from '../engine/flow.ts';
+import { ctx, type Ctx } from '../engine/flow.ts';
 import { cellsOf, distHalf, inPit, nearestPlaces } from '../engine/geom.ts';
-import { touch, moved } from '../engine/query.ts';
+import { flag, touch, moved } from '../engine/query.ts';
 import { G2, hasLos, lightOf, losToSq, occ, on, unseen, surface } from '../engine/space.ts';
 import { removeObj } from '../engine/object.ts';
-import { isEnemy } from '../engine/unit.ts';
+import { detach, isEnemy, lifts } from '../engine/unit.ts';
 import type { Frame, Op, Side, State, Uid, Unit } from '../engine/types.ts';
 import type { J } from './judge.ts';
 import type { Goal, ObjDef, ScenarioFile } from './types.ts';
@@ -99,7 +99,8 @@ export default {
       met: (j, side) => j.worth(side, 'objective') > 0,
       tie: (j, side) => j.worth(side),
       progress: (j) => [
-        { label: 'Crystal Nodes harvested', n: nodes(j) - standing(j).length, of: nodes(j) },
+        // 12942: once enough Clusters are out, the other Nodes are no open step.
+        { label: 'Crystal Nodes harvested', n: nodes(j) - standing(j).length, ...(j.pve && j.extracted('cluster', 0).length >= enough(j) ? {} : { of: nodes(j) }) },
         ...j.sides().map((side) => ({ label: 'Crystal Clusters extracted', n: j.extracted('cluster', side).length, ...(j.pve ? { of: enough(j) } : {}), side })),
         ...(j.pve ? [{ label: 'Heroes extracted', n: j.out(0).length, of: j.need }] : []),
         ...j.sides().map((side) => ({ label: 'Coin Value', n: j.worth(side), side })),
@@ -212,6 +213,31 @@ export default {
       const l = side.length ? side : open;
       if (!l.length) return g.pop({ names: { d: 0 } });
       return g.pop({ names: { d: l[l.length > 1 ? g.rd(l.length, 'Clinging Claws: off which side', l.map(([d]) => (d === 1 ? 'north' : d === 3 ? 'east' : d === 5 ? 'south' : 'west'))) : 0][0] } });
+    },
+    /** 13012, 4289, R-342: a Hero who hovers when the Ledge gives way is held by the air until the end of the round. */
+    chasmWait(g: G, f: Frame) {
+      const s = g.s, u = s.units[(f.v.c as Ctx).self];
+      if (!flag(s, 'custom', u.id, { e: { k: 'hover' } })) return g.pop({ names: { waits: 0 } });
+      // The Ledge, and not only the square of it: something may move them along it until then.
+      const k = cellsOf(s.map.w, u.sq, u.sz).map((q) => s.map.feat[q]).find((i) => s.map.features[i]?.sem?.includes('crumbling-ledge')) ?? -1;
+      u.x = { ...u.x, slips: { k, r: s.round } };
+      g.emit('note', { u: u.id, k: 'text', text: `The Ledge gives way beneath ${u.name}, who hovers until the end of the round.` });
+      g.pop({ names: { waits: 1 } });
+    },
+    /** Then they fall, unless something has carried them off that Ledge. What let them hover or fly until now is over, so that it does not help them to catch themselves (13054). */
+    chasmLate(g: G, f: Frame) {
+      const s = g.s;
+      if (f.step === 1) take(f);
+      f.step = 1;
+      for (const u of s.units) {
+        if (!u.x?.slips) continue;
+        const { slips, ...x } = u.x, at = slips as { k: number; r: number };
+        u.x = x;
+        if (!on(u) || !cellsOf(s.map.w, u.sq, u.sz).some((q) => s.map.feat[q] === at.k) || u.z > 0 || at.r !== s.round) continue;
+        detach(g, u, (r) => lifts(r.r) && r.until?.t === 'roundEnd' && r.until.r <= s.round, 'the round ends');
+        return g.push('prog', { c: ctx({ self: u.id, own: -1, it: u.id, ent: `${C2}.chasm-fall` }), ps: [{ p: `${FX}.chasm#act.fall.do`, i: 0 }] });
+      }
+      g.pop();
     },
     /** 13052: carried things are lost, and the combatant is reduced to 0 HP. */
     chasmGone(g: G, f: Frame) {
@@ -326,7 +352,11 @@ export default {
     // 13052 and 13054, and the Crumbling ledges of 13012.
     [`${C2}.chasm-fall`]: {
       name: 'Chasm Fall',
-      on: [{ at: 'actEnd', who: 'any', if: "self.hero && self.z <= 0 && terrain(self, 'crumbling-ledge')", do: [{ op: 'check', who: 'self', ab: 'DEX', terrain: true, against: 'terrain fall', fail: FALL }] }],
+      on: [{ at: 'actEnd', who: 'any', if: "self.hero && self.z <= 0 && terrain(self, 'crumbling-ledge')", do: [{ op: 'check', who: 'self', ab: 'DEX', terrain: true, against: 'terrain fall', fail: [
+        // 4289: whoever has drunk the Potion of Levitation does not fall before the end of the round.
+        { op: 'custom', fn: 'chasmWait' },
+        { op: 'if', if: "n('waits') == 0", then: FALL },
+      ] }] }, { at: 'roundEnd', do: [{ op: 'custom', fn: 'chasmLate' }] }],
     },
     // The program of the Chasm itself.
     [`${FX}.chasm`]: { name: 'Chasm Fall', acts: [{ id: 'fall', name: 'Chasm Fall', cost: {}, if: '0', do: FALL }] },

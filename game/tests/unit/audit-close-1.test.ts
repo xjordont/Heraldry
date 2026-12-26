@@ -1,4 +1,3 @@
-// Four tests of the first group are red on purpose, until the findings of close-audit-1 are corrected.
 // The first closing audit: forced movement and the Potion of Levitation (4289, 1371 to 1379, R-342), worked out from the text before the code was read.
 import { beforeAll, describe, expect, it } from 'vitest';
 import { C, ready, table, type Table } from '../kit.ts';

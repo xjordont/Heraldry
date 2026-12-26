@@ -48,7 +48,9 @@ function placesRim(s: State, at: Sq, sz: SizeCode, mates: Unit[]): Sq[] {
   return q === null ? l : [q, ...l.filter((c) => c !== q)];
 }
 export interface Lay { /** The terms of its place, for each of its Monsters. */ spot?: SpotSpec; units: { m: string; at?: Sq; name?: string; key?: string; primary?: boolean; /** A party has chosen `at`: exactly there, however near another of them stands. */ exact?: boolean }[]; name: string; at: Sq; guard?: Sq; awake?: boolean; hostileToAll?: boolean; wait?: boolean; x?: Record<string, Json>; noCv?: boolean }
-const naming = (s: State, m: string, own?: string): string => { const p = D.profile(m), n = s.units.filter((x) => x.key === m).length; return own ?? (n ? `${p.name} ${n + 1}` : p.name); };
+/** The printed name of a Monster, or the one that this scenario tells it apart by. */
+export const calls = (s: State, m: string): string => DEF.of(s)?.names?.[m] ?? D.profile(m).name;
+const naming = (s: State, m: string, own?: string): string => { const p = calls(s, m), n = s.units.filter((x) => x.key === m).length; return own ?? (n ? `${p} ${n + 1}` : p); };
 /** Makes a Group before the adventure starts. `wait` keeps it off the board. A big Monster with a mark of its own size stands exactly there. */
 export function layGroup(g: G, d: Lay): GroupState {
   const s = g.s, gr = group(s, d.name, d.guard ?? d.at, !!d.awake && !d.wait), mates: Unit[] = [];
@@ -89,7 +91,8 @@ export function setHostile(g: G, gr: GroupState, to: Hostile, side: Side, spare?
   else if (to !== 'parties') gr.mild = (to === 'party') === (own === 0) ? ['', 'all'] : ['all', ''];
   if (spare !== undefined) gr.mild = spare ? ['', 'heroes'] : ['heroes', ''];
   touch(s); moved(s);
-  const p = (i: number): string => s.parties[i]?.name ?? 'nobody', who = to === 'all' ? 'everyone' : to === 'none' ? 'nobody' : to === 'parties' ? (s.parties[1] ? 'both parties' : p(0)) : p(to === 'party' ? own : 1 - own);
+  const p = (i: number): string => s.parties[i]?.name ?? 'nobody', who = to === 'all' ? 'everyone' : to === 'parties' ? (s.parties[1] ? 'both parties' : p(0)) : p(to === 'party' ? own : 1 - own);
+  if (to === 'none') { g.emit('note', { k: 'text', text: `${gr.name}: at peace with everybody.` }); return; }
   g.emit('note', { k: 'text', text: `${gr.name}: now hostile to ${who}${spare === undefined ? '' : `, but not to the Heroes of ${p(spare)}`}.` });
 }
 
@@ -192,9 +195,9 @@ export function reinforce(g: G, d: Reinforce, again = false): Uid[] {
   if (!again && s.phase === 'monster' && s.opts.mode === 'pve') { const c = (s.scen.$sent ??= { r: 0, n: 0 }) as { r: number; n: number }; if (c.r !== s.round) { c.r = s.round; c.n = 0; } c.n++; }
   let gr = s.groups.find((x) => x.x?.sent === d.key);
   const all = swarmed(s, d), list = leading(all, opening(s, d, !!gr && gr.units.some((i) => on(s.units[i])))) ?? all, rest: Record<string, number> = {};
-  if (!gr) { gr = group(s, d.name ?? D.profile(list[0]).name, d.guard ?? d.sq, d.awake !== false); gr.x = { sent: d.key }; if (d.hostileToAll) gr.hostileToAll = true; if (d.hostile) setHostile(g, gr, d.hostile, d.side ?? 0); }
+  if (!gr) { gr = group(s, d.name ?? calls(s, list[0]), d.guard ?? d.sq, d.awake !== false); gr.x = { sent: d.key }; if (d.hostileToAll) gr.hostileToAll = true; if (d.hostile) setHostile(g, gr, d.hostile, d.side ?? 0); }
   const out: Uid[] = [], mates = gr.units.map((i) => s.units[i]).filter(on);
-  g.emit('reinforce', { ok: true, n: gr.n, sq: d.sq, name: list.length === 1 && !d.name ? D.profile(list[0]).name : gr.name, key: d.key });
+  g.emit('reinforce', { ok: true, n: gr.n, sq: d.sq, name: list.length === 1 && !d.name ? calls(s, list[0]) : gr.name, key: d.key });
   for (const m of list) {
     if ((d.cap !== undefined || roleOf(m) === 'Minion') && gr.units.filter((i) => on(s.units[i]) && (d.cap !== undefined || roleOf(s.units[i].key) === 'Minion')).length >= (d.cap ?? 6)) break;
     if (d.total !== undefined && gr.units.length >= d.total) break;

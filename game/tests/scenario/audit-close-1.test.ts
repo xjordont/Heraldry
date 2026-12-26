@@ -1,4 +1,3 @@
-// The tests named 13012 and 12223 are red on purpose, until the findings of close-audit-1 are corrected.
 // The first closing audit, on the boards of the scenarios: the Chasm under the Potion of Levitation (4289, 13052, R-342), parties without a Leader, the Swarm
 // clock and the inert Colossus (14126, 14794, R-340), the Trial of the Gateway (12542 to 12614), and a Finale that is conceded (15877).
 import { beforeAll, describe, expect, it } from 'vitest';

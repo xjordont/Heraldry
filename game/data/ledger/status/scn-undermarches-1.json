@@ -9,10 +9,13 @@
    "scn.undermarches-1 (12990)",
    "scn.undermarches-1 (12930)",
    "tests/scenario/audit-scn-undermarches-1.test.ts#scn.undermarches-1 (12948)",
-   "tests/scenario/audit-scn-undermarches-1.test.ts#scn.undermarches-1 (12974)"
+   "tests/scenario/audit-scn-undermarches-1.test.ts#scn.undermarches-1 (12974)",
+   "scn.undermarches-1 (12942): once enough",
+   "tests/scenario/audit-close-2.test.ts#scn.undermarches-1 (12942) and scn.undermarches-3"
   ],
   "implementedBy": "scn-undermarches-1 author",
-  "auditedBy": "scn-undermarches-1 auditor",
+  "note": "Look 7: the panel leaves no Node open once enough Clusters are out.",
+  "auditedBy": "close-audit-2",
   "auditedHash": "f84da02ea141f9d5"
  },
  {
@@ -205,16 +208,18 @@
  },
  {
   "id": "scn.undermarches-2.chasm-fall",
-  "status": "audited",
+  "status": "tested",
   "tests": [
    "scn.undermarches-2.chasm-fall (13052)",
    "scn.undermarches-2.chasm-fall (13054)",
    "scn.undermarches-2.chasm-fall (13012)",
-   "tests/scenario/audit-scn-undermarches-1.test.ts#scn.undermarches-2.chasm-fall (13012), closer"
+   "tests/scenario/audit-scn-undermarches-1.test.ts#scn.undermarches-2.chasm-fall (13012), closer",
+   "tests/scenario/audit-close-1.test.ts#the Chasm Crossing (13052, R-342)",
+   "tests/scenario/close-fix-1.test.ts#close-fix-1 scn.undermarches-2.chasm-fall",
+   "tests/scenario/audit-close-2.test.ts#close-audit-2 scn.undermarches-2.chasm-fall",
+   "tests/scenario/close-fix-2.test.ts#close-fix-2 scn.undermarches-2.chasm-fall"
   ],
   "implementedBy": "scn-undermarches-1 author",
-  "note": "Corrected by the auditor: the Check of a Crumbling Ledge is a Terrain Check (529), and a Hero in the air above one makes none.",
-  "auditedBy": "scn-undermarches-1 closer",
-  "auditedHash": "a9f2d782ba3d3623"
+  "note": "Corrected (close-fix-1): a Hero who has drunk the Potion of Levitation and fails the Check of a Crumbling Ledge falls at the end of the round, not at once (4289). Before that: Corrected by the auditor: the Check of a Crumbling Ledge is a Terrain Check (529), and a Hero in the air above one makes none. Corrected (close-fix-2): they fall also when something has moved them to another square of that same Ledge (13012)."
  }
 ]

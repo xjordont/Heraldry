@@ -15,7 +15,7 @@ import { LAND as LANDS } from '../engine/lands.ts';
 import { G2, objCells, occ } from '../engine/space.ts';
 import { squareName } from '../engine/summon.ts';
 import type { Ask, AskPoint, Choice, Json, Obj, Side, Sq, State, Unit } from '../engine/types.ts';
-import { layGroup, placeNpc, type Lay, type Npc } from './arrivals.ts';
+import { calls, layGroup, placeNpc, type Lay, type Npc } from './arrivals.ts';
 import { T } from './data.ts';
 import { KINDS } from '../setup/terrain.ts';
 import type { SideName } from '../setup/mapgen.ts';
@@ -350,7 +350,7 @@ defOps({
           if (!d.fixed) free.push(i);
           made.push(p);
           const mark = !again && d.at ? d.at : `g${i + 1}`, at = s.map.marks[mark]?.[0] ?? farSpot(s, s.map.marks[d.at ?? 'g1']?.[0] ?? 0, lay.map((y) => y.at));
-          lay.push({ name: packName(p), at, units: p.flatMap((y) => Array.from({ length: swarm(s, y.mon, y.n, !!def.minionSwarm) }, () => ({ m: y.mon }))), awake: d.awake, wait: !!d.round || !!d.wait, x: { ...(d.x ?? {}), rnd: 1, ...(d.round ? { round: d.round, idx: i } : {}) }, ...(d.guard ? { guard: a.mark(d.guard) } : {}), def: d, i, ...(d.place ? { spot: d.place } : {}) });
+          lay.push({ name: packName(p, (m) => calls(s, m)), at, units: p.flatMap((y) => Array.from({ length: swarm(s, y.mon, y.n, !!def.minionSwarm) }, () => ({ m: y.mon }))), awake: d.awake, wait: !!d.round || !!d.wait, x: { ...(d.x ?? {}), rnd: 1, ...(d.round ? { round: d.round, idx: i } : {}) }, ...(d.guard ? { guard: a.mark(d.guard) } : {}), def: d, i, ...(d.place ? { spot: d.place } : {}) });
         }
         v.lay = lay.map(({ def: _d, spot: _s, ...y }) => y); v.i = 0; v.made = made; v.free = free;
         f.step = 21;
@@ -370,7 +370,7 @@ defOps({
         if (a1 === 'no') break;
         const p = rollPack(g, s, s.map.climate, made.filter((_, j) => j !== i), s.opts.size);
         made[i] = p;
-        Object.assign((v.lay as Lay[])[i], { name: packName(p), units: p.flatMap((y) => Array.from({ length: swarm(s, y.mon, y.n, !!def.minionSwarm) }, () => ({ m: y.mon }))) });
+        Object.assign((v.lay as Lay[])[i], { name: packName(p, (m) => calls(s, m)), units: p.flatMap((y) => Array.from({ length: swarm(s, y.mon, y.n, !!def.minionSwarm) }, () => ({ m: y.mon }))) });
         break;
       }
       case 13: {

@@ -519,3 +519,9 @@ describe('scn.sun-drowned-4: the Hoard', () => {
 
 everySize(T);
 everySize(D);
+
+it('scn.sun-drowned-3 (13965): alone, the panel asks for half of the Sarcophagi, rounded up, and between rivals it counts all of them', () => {
+  const of = (mode: 'pve' | 'pvpve') => { const t = scene('scn.sun-drowned-3', { mode, size: 4 }); return t.j.def.judge.progress!(t.j).filter((x) => x.label === 'Sarcophagi looted').map((x) => x.of); };
+  expect(of('pve')).toEqual([2]);
+  expect(of('pvpve')).toEqual([3, 3]);
+});

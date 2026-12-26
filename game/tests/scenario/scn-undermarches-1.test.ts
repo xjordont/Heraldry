@@ -536,3 +536,15 @@ describe('scn.undermarches-2: the Chasm', () => {
   });
   everySize(C);
 });
+
+it('scn.undermarches-1 (12942): once enough Clusters are out, the Nodes that are left are no open step', () => {
+  const t = scene(H, { size: 4 }).clear(), row = () => t.j.def.judge.progress!(t.j)[0], keys = t.s.objs.filter((o) => o.kind === 'node').map((o) => o.key!), need = Math.ceil(keys.length / 2);
+  expect(row()).toEqual({ label: 'Crystal Nodes harvested', n: 0, of: keys.length });
+  for (let i = 0; i < need; i++) {
+    harvest(t, `A${i + 1}`, keys[i]);
+    expect(row()).toEqual({ label: 'Crystal Nodes harvested', n: i + 1, of: keys.length });
+    t.leave(`A${i + 1}`);
+  }
+  expect(t.end_).toMatchObject({ winner: 0 });
+  expect(row()).toEqual({ label: 'Crystal Nodes harvested', n: need });
+});

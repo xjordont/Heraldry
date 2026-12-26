@@ -90,7 +90,8 @@ export default {
       tie: (j, side) => heirsOf(j, side),
       progress: (j) => [
         ...(j.pve ? [{ label: 'Heirlooms extracted', n: heirsOf(j, 0), of: halfUp(j.n('heirlooms')) }, { label: 'Heroes extracted', n: j.out(0).length, of: j.need }] : []),
-        { label: 'Sarcophagi opened', n: j.objs('sarcophagus').filter((o) => o.x?.open).length, of: 5 },
+        // Alone, nobody has to open all of them: only the Heirlooms count.
+        { label: 'Sarcophagi opened', n: j.objs('sarcophagus').filter((o) => o.x?.open).length, ...(j.pve ? {} : { of: 5 }) },
         ...j.sides().map((side) => ({ label: 'Coin Value', n: j.pve ? j.worth(side) : counted(j, side), side })),
       ],
     },

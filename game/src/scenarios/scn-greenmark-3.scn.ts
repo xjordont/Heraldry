@@ -218,7 +218,8 @@ export default {
         const clues = cluesOf(j.s);
         return [
           { label: 'Clues deciphered', n: clues.filter((o) => o.x?.read).length, of: Math.floor(clues.length / 2) + 1 },
-          { label: 'The Emissary is escorted', n: guideOf(j.s) ? 1 : 0, of: 1 },
+          // 12323: either of the two will do, and what has left stays done.
+          { label: 'The Emissary or the Satchel is extracted', n: j.saved('emissary') >= 0 || j.took('satchel') >= 0 ? 1 : 0, of: 1 },
           ...j.sides().map((side) => ({ label: 'Coin Value', n: j.worth(side), side })),
         ];
       },

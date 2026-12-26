@@ -2,8 +2,9 @@
 import { signal } from '@preact/signals';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef } from 'preact/hooks';
+import { pageDownload } from '../save/cloud.ts';
 import { fileName, type Meta } from '../save/codec.ts';
-import { Page, refreshSaves, resume, saves, store, trouble } from './app.tsx';
+import { copied, Page, refreshSaves, resume, saves, store, trouble } from './app.tsx';
 import { Btn, Check, Choices, SectionHead, Sheet } from './kit.tsx';
 import { list } from './log.ts';
 import { OrdersEditor } from './orders-ui.tsx';
@@ -70,7 +71,7 @@ export function Saves() {
   return (
     <section class="saves">
       <SectionHead title="Saved games" level={2} />
-      <p class="quiet">{!st ? 'Looking for saved games.' : st.where === 'memory' ? 'This browser does not let the game keep anything. Export a game before you close the page.' : 'Games are kept in this browser, on this device. A browser may clear them after a while, so export the ones you care about.'}</p>
+      <p class="quiet">{!st ? 'Looking for saved games.' : st.where === 'memory' ? 'This browser does not let the game keep anything. Export a game before you close the page.' : copied.value ? 'Games are kept in this browser, and a private copy follows you to your other devices when you open this page there.' : 'Games are kept in this browser, on this device. A browser may clear them after a while, so export the ones you care about.'}</p>
       {trouble.value && <p class="panel" role="alert">{trouble.value}</p>}
       {said.value && <p class="panel" role="status">{said.value}</p>}
       <ul class="save-list">
@@ -94,7 +95,7 @@ export function SaveSheets({ gone }: { gone?: (m: Meta) => void }) {
       {a?.k === 'remove' && <Sheet title="Delete this game?" onClose={close} foot={<><Btn onClick={close}>Keep it</Btn><Btn kind="main" onClick={() => { gone?.(a.m!); void st!.remove(a.m!.id).then(refreshSaves); close(); }}>Delete</Btn></>}><p><strong>{a.m!.name}</strong>, {a.m!.note}. This cannot be undone.</p></Sheet>}
       {a?.k === 'rename' && <Sheet title="Rename this game" onClose={close} foot={<><Btn onClick={close}>Cancel</Btn><Btn kind="main" onClick={() => { const n = name.current!.value.trim(); if (n) void st!.rename(a.m!.id, n).then(refreshSaves); close(); }}>Rename</Btn></>}><label class="input"><span>Name</span><input ref={name} data-focus defaultValue={a.m!.name} maxLength={60} /></label></Sheet>}
       {a?.k === 'export' && (
-        <Sheet title={`Export ${a.m!.name}`} onClose={close} foot={<><Btn onClick={() => { const c = code.current!; c.select(); void navigator.clipboard?.writeText(a.text!).then(() => { said.value = 'Copied.'; close(); }, () => {}); }}>Copy the code</Btn><Btn kind="main" onClick={() => { download(fileName(a.m!), a.text!); said.value = 'Look in your downloads for the file.'; close(); }}>Download a file</Btn></>}>
+        <Sheet title={`Export ${a.m!.name}`} onClose={close} foot={<><Btn onClick={() => { const c = code.current!; c.select(); void navigator.clipboard?.writeText(a.text!).then(() => { said.value = 'Copied.'; close(); }, () => {}); }}>Copy the code</Btn><Btn kind="main" onClick={() => { const name = fileName(a.m!), text = a.text!; void pageDownload(name, text).then((ok) => { if (!ok) download(name, text); said.value = 'Look in your downloads for the file.'; close(); }, () => { said.value = 'The file was not saved. Copy the code to keep this game.'; }); }}>Download a file</Btn></>}>
           <p>Keep the file, or copy this code and paste it into the game on another device.</p>
           <textarea ref={code} class="code" readOnly rows={6} value={a.text} onFocus={(e) => e.currentTarget.select()} aria-label="Code for this game" />
         </Sheet>

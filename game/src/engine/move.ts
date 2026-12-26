@@ -823,9 +823,11 @@ defOps({
           // The rest of a way that a rule could have ended here (op `halt`).
           const r = a.rest as ForcedRun; delete a.rest;
           if (!a.stop && on(u) && u.sq === a.at) return go(r, true);
-          if (a.stop && on(u) && u.sq === a.at && (a.back || !canPlace(G2(s), occBut(s, u.id), u.sq, u.sz, u.id, true))) {
-            const q = [...(a.way as Sq[])].reverse().find((x, i) => (i > 0 || !a.back) && canPlace(G2(s), occBut(s, u.id), x, u.sz, u.id, true));
-            if (q !== undefined && q !== u.sq) { g.emit('forced', { u: u.id, k: a.k, by: a.by, from: u.sq, path: [q], sq: q, z: levelAt(s, q, u), stop: 'done', dir: a.rd, src: a.sid }); u.sq = q; u.z = levelAt(s, q, u); arrive(g, u); }
+          // Whoever hovers needs no ground beneath them, only room, and keeps the height that they had there (4289, R-339, R-342).
+          const hover = flag(s, 'custom', u.id, { e: { k: 'hover' } }), fits = (q: Sq): boolean => (hover ? isFree(s.map.w, occBut(s, u.id), q, u.sz, u.id) : canPlace(G2(s), occBut(s, u.id), q, u.sz, u.id, true));
+          if (a.stop && on(u) && u.sq === a.at && (a.back || !fits(u.sq))) {
+            const way = a.way as Sq[], k = way.findLastIndex((x, i) => (i < way.length - 1 || !a.back) && fits(x)), q = way[k];
+            if (k >= 0 && q !== u.sq) { const z = hover && a.zs ? Math.max((a.zs as number[])[k], levelAt(s, q, u)) : levelAt(s, q, u); g.emit('forced', { u: u.id, k: a.k, by: a.by, from: u.sq, path: [q], sq: q, z, stop: 'done', dir: a.rd, src: a.sid }); u.sq = q; u.z = z; arrive(g, u, z > levelAt(s, q, u)); }
           }
           ended(); return;
         }
@@ -847,24 +849,29 @@ defOps({
       const was = u.sq, high = u.z, low = u.z <= surface(s, u) && !bottomless(G2(s), u.sq, u.sz), k = pausesAt(s, u, r.path);
       if (k < r.path.length) {
         const path = r.path.slice(0, k), end = path[k - 1], cost = Math.round(2 * inches(s, [was, ...path]));
-        a.rest = { ...r, path: r.path.slice(k), cost: Math.max(0, r.cost - cost), ...(r.up === undefined ? {} : { up: Math.max(0, r.up - k) }) }; a.at = end; a.way = [was, ...path];
-        r = { ...r, path, end, cost, z: u.z > surface(s, u) || (r.up !== undefined && k > r.up) ? u.z : levelAt(s, end, u), stop: 'done', collision: false, hit: -1, over: -1 };
+        a.rest = { ...r, path: r.path.slice(k), cost: Math.max(0, r.cost - cost), ...(r.up === undefined ? {} : { up: Math.max(0, r.up - k) }), ...(r.zs ? { zs: r.zs.slice(k) } : {}) }; a.at = end;
+        // The way so far, also when it could have ended before.
+        a.way = [...(more ? a.way as Sq[] : [was]), ...path]; if (r.zs) a.zs = [...(more && a.zs ? a.zs as number[] : [high]), ...r.zs.slice(0, k)];
+        r = { ...r, path, end, cost, z: r.zs ? r.zs[k - 1] : u.z > surface(s, u) ? u.z : levelAt(s, end, u), stop: 'done', collision: false, hit: -1, over: -1 };
       }
       const trail = [was, ...r.path];
       if (!more) { fresh(u); a.n = 0; a.felt = []; a.trail = [was]; }
       a.trail.push(...r.path);
       a.n += r.cost / 2; a.rd = r.dir; a.z = u.z;
       if (!a.calm) pushed(u, r.dir, a.k, a.sid);
+      // The squares where they are on the ground: all of a way along it. From the edge on, for whoever hovers, and for whoever was in the air before, those that reach up to
+      // the height that they have there, which a stair beyond a gap changes again. Whoever is in the air passes above what is on the ground (836, R-327), and above a pit.
+      const pits = (sq: Sq, z: number): boolean => inPit(G2(s), sq, u.sz) && (z >= 0 || bottomless(G2(s), sq, u.sz));
+      const trod = r.path.filter((sq, i) => { if (low && (r.up === undefined || i < r.up)) return true; const z = r.zs ? r.zs[i] : low ? r.z : high; return levelAt(s, sq, u) >= z && !pits(sq, z); });
       if (r.path.length) {
         // Every square of the way counts, not only the last: water puts out Burning (1874).
-        if (low && hasCond(u, 'burning') && r.path.some((sq, i) => !(r.up !== undefined && i >= r.up) && cellsOf(s.map.w, sq, u.sz).some((c) => G2(s).tags[c] & (TAG.shallow | TAG.deep)))) endCond(g, u, 'burning', { why: 'water' });
+        if (hasCond(u, 'burning') && trod.some((sq) => cellsOf(s.map.w, sq, u.sz).some((c) => G2(s).tags[c] & (TAG.shallow | TAG.deep)))) endCond(g, u, 'burning', { why: 'water' });
         u.sq = r.end; u.z = Math.max(r.z, r.stop === 'drop' ? r.z : r.z); a.z = u.z;
         arrive(g, u, r.up !== undefined && u.z > surface(s, u));
       }
       g.emit('forced', { u: u.id, k: a.k, by: a.by, from: was, path: r.path, sq: u.sq, z: u.z, stop: r.stop, dir: r.dir, src: a.sid });
       a.hz = [];
-      // One feature once in the whole forced movement, also when a rule could have ended it halfway (905). Whoever is in the air passes above it (836, R-327).
-      const trod = r.path.filter((sq, i) => (low && (r.up === undefined || i < r.up)) || levelAt(s, sq, u) >= (low ? r.z : high));
+      // One feature once in the whole forced movement, also when a rule could have ended it halfway (905).
       for (const sq of trod) for (const c of cellsOf(s.map.w, sq, u.sz)) { const k = G2(s).feat[c]; if (k >= 0 && G2(s).tags[c] & TAG.dangerous && !a.felt.includes(k)) { a.felt.push(k); a.hz.push(k); } }
       if (r.collision) { a.hitk = r.stop; a.hit = r.hit; g.emit('collision', { u: u.id, by: a.by, with: r.hit, src: a.sid }); g.fire('collided', { u: u.id, by: a.by, tgt: r.hit, src: a.sid, e: { n: a.n, kind: r.stop, how: a.k, ent: a.ent, dir: r.dir + 1 } }); }
       if (r.stop === 'drop') a.over = r.over;
@@ -989,7 +996,7 @@ defOps({
       crossed(g, u, [was, u.sq], { kind: a.k ?? 'teleport', ...(high ? { air: 1 } : {}) });
       g.fire(a.k === 'place' ? 'placed' : 'teleported', { u: u.id, by: a.by ?? -1, e: {} });
       wakeCheck(g, u);
-      a.hz = air ? [] : hazardUnder(s, u);
+      a.hz = air || u.z > surface(s, u) ? [] : hazardUnder(s, u);
       if (air) a.air = 1;
       if (gone.length) { const x = openSrc(g, { k: 'move', by: u.id, ent: 'act.move', name: 'Teleport', harmful: false, damaging: false, aff: [], tg: [] }); a.gone = x.id; g.push('window', { sid: x.id, w: 'left', mover: u.id, reactors: gone, e: { mover: u.id } }); }
       return;

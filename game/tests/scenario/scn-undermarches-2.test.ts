@@ -1,4 +1,5 @@
 // The Quake (13062) and The Undermarches Outpost Raid (13127), with their Monsters. Expected values are from the manuscript.
+import { task } from '../../src/game/tasks.ts';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { everySize, load, scene, type Scene } from './kit.ts';
 import { C, table } from '../kit.ts';
@@ -575,4 +576,29 @@ describe('scn.undermarches-4: endings', () => {
     expect(goals().some((g) => g.k === 'exit' && g.who === t.id('A2'))).toBe(true);
   });
   everySize(R, { seeds: 2 });
+});
+
+describe('scn.undermarches-3: what the panel says of the Main Exit', () => {
+  const beam = (t: Scene): string => task(t.s, 'Unstable Support Beams standing');
+  const all = (t: Scene): string[] => t.s.map.features.filter((f) => f.sem?.includes('beam')).map((f) => f.id);
+  it('scn.undermarches-3 (13117): before the end of Round 5 it warns, and after it tells what became of the Exit', () => {
+    for (const [up, then] of [[1, /^The Main Exit has collapsed/], [2, /^The Main Exit held/]] as const) {
+      const t = scene(Q, { size: 2 }).clear(true);
+      expect(beam(t)).toBe('At the end of Round 5 the Main Exit collapses, unless at least 2 Beams stand then.');
+      through(t, 4);
+      t.set((s) => { s.scen.fallen = all(t).slice(up); });
+      expect(beam(t)).toMatch(/^At the end of Round 5/);
+      through(t, 5);
+      expect(beam(t)).toMatch(then);
+    }
+  });
+  it('scn.undermarches-3 (13078): once enough Clusters are out, the Veins that are left are no open step', () => {
+    const t = scene(Q, { size: 4 }).clear(true), row = () => t.j.def.judge.progress!(t.j)[0];
+    mine(t, 'A1', 'v1'); t.end(); mine(t, 'A2', 'v2'); t.end();
+    t.leave('A1');
+    expect(row()).toMatchObject({ n: 2, of: t.j.def.judge.progress!(t.j)[0].of });
+    expect(row().of).toBeGreaterThan(0);
+    t.leave('A2');
+    expect(row()).toEqual({ label: 'Gemstone Clusters mined', n: 2 });
+  });
 });

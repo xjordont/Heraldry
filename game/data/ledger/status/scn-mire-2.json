@@ -19,11 +19,13 @@
    "tests/scenario/audit-scn-mire-2.test.ts#scn.mire-3",
    "tests/scenario/audit-consistency-2.test.ts#audit2 scn.mire-3 (14447)",
    "tests/scenario/consistency-3.test.ts#c3 scn.mire-3 and scn.mire-4",
-   "tests/scenario/audit-consistency-3.test.ts#audit3 scn.mire-3 (14447)"
+   "tests/scenario/audit-consistency-3.test.ts#audit3 scn.mire-3 (14447)",
+   "scn.mire-3 (14391, 10995): a Mire Titan",
+   "tests/scenario/audit-close-2.test.ts#scn.mire-3 (14391, 14460): defeating"
   ],
   "implementedBy": "scn-mire-2 author",
-  "note": "Corrected by the auditor: The Hunt is won by a killing blow of a Hero alone (14460), and a Hero who is set down within 6\" of the marker brings Group 1 too. Corrected (consistency-3): a Hero whom forced movement carries through the 6\" of the marker brings the Group (1359, 14447).",
-  "auditedBy": "consistency-audit-3",
+  "note": "Corrected by the auditor: The Hunt is won by a killing blow of a Hero alone (14460), and a Hero who is set down within 6\" of the marker brings Group 1 too. Corrected (consistency-3): a Hero whom forced movement carries through the 6\" of the marker brings the Group (1359, 14447). Look 7: a Mire Titan of the bestiary is called Wandering Mire Titan here, and the panel says that it does not count.",
+  "auditedBy": "close-audit-2",
   "auditedHash": "c69a4eb1e1e7677c"
  },
  {

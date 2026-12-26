@@ -1,4 +1,6 @@
 // The Mire Titan's Fen (14391) and The Blighted Heartwood (14466). Every expected number is worked out from those lines and the rules that they name.
+import { task } from '../../src/game/tasks.ts';
+import { labelsOf } from '../../src/board/pieces.ts';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { everySize, load, scene, type Scene } from './kit.ts';
 import { C, table, type Table } from '../kit.ts';
@@ -542,3 +544,29 @@ describe('scn.mire-4: how it ends', () => {
 
 everySize(S3);
 everySize(S4);
+
+describe('scn.mire-3: which Mire Titan counts', () => {
+  // 10995 to 11011: at APL 7 to 10 the random Groups may hold Mire Titans of the bestiary.
+  it('scn.mire-3 (14391, 10995): a Mire Titan of the random table has a name and a label of its own, and the panel tells them apart', () => {
+    let met = 0;
+    for (let seed = 1; seed <= 25; seed++) {
+      const t = scene(S3, { size: 4, lvl: 8, seed }), l = t.s.units.filter((u) => u.key === 'mon.mire-titan');
+      expect(t.s.units.filter((u) => u.name === 'Mire Titan').map((u) => u.key)).toEqual([TITAN]);
+      if (!l.length) { expect(task(t.s, 'The Mire Titan is defeated')).not.toMatch(/Wandering/); continue; }
+      met++;
+      expect(l.map((u) => u.name)).toEqual(l.map((_, i) => `Wandering Mire Titan${i ? ` ${i + 1}` : ''}`));
+      expect(t.s.groups.find((g) => g.units.includes(l[0].id))!.name).toMatch(/^2 Wandering Mire Titan, 2 /);
+      const marks = labelsOf(t.s.units);
+      for (const u of l) expect(marks.get(u.id)!.replace(/\d/g, '')).not.toBe(marks.get(uid(t, TITAN))!.replace(/\d/g, ''));
+      expect(task(t.s, 'The Mire Titan is defeated')).toMatch(/A Wandering Mire Titan is another Monster, and does not count\./);
+      for (const u of l) t.hurt(u.name, 'A1', 999);
+      expect(t.j.def.judge.progress!(t.j)[0]).toMatchObject({ n: 0, of: 1 });
+    }
+    expect(met).toBeGreaterThan(0);
+  });
+  it('scn.mire-3 (14391): one that a rule sends later is told apart too', () => {
+    const t = scene(S3, { size: 2 }).clear();
+    t.ops('', [{ op: 'arrive', units: [{ m: 'mon.mire-titan', n: 1 }], at: '$x', key: 'late' } as unknown as Op], { x: t.id('A1') });
+    expect(t.s.units.find((u) => u.key === 'mon.mire-titan')!.name).toBe('Wandering Mire Titan');
+  });
+});

@@ -31,7 +31,7 @@ MORE.cv = (r: Run, o: O<'cv'>) => {
     const x = r.g.s.units[u], n = Math.max(0, num(o.v, ex(r, u)));
     if (!x.mon || x.mon.noCv || x.mon.cv === n) continue;
     x.mon.cv = n;
-    r.g.emit('note', { k: 'text', u, text: `${name(r)}: ${x.name} is now worth ${n} Coin${n === 1 ? '' : 's'}.`, ent: entOf(r) });
+    r.g.emit('note', { k: 'text', u, text: n ? `${name(r)}: ${x.name} is now worth ${n} Coin${n === 1 ? '' : 's'}.` : `${name(r)}: from now on nobody gains Coins for the defeat of ${x.name}.`, ent: entOf(r) });
     LEAVE.worth(r.g, x);
   }
 };

@@ -194,6 +194,8 @@ export interface ScenarioDef {
   redrawn?: true;
   objects?: (a: Setup) => ObjDef[];
   groups?: (a: Setup) => GroupDef[];
+  /** What a Monster of the bestiary is called here, by its id, where it shares its name with one that the objective speaks of. */
+  names?: Record<string, string>;
   /** Groups kept free for a later deployment that happens once (10.6.4). */
   reserve?: number;
   random?: RandomDef[];

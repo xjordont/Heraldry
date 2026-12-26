@@ -664,3 +664,24 @@ describe('scn.greenmark-6: the CV of the Treant', () => {
     expect([treant(u).mon!.cv, u.coins(0)]).toEqual([24, 24]);
   });
 });
+
+describe('scn.greenmark-5: what the panel counts', () => {
+  const row = (t: Scene): unknown => t.j.def.judge.progress!(t.j).filter((x) => /Emissary|Satchel/.test(x.label)).map((x) => [x.label, x.n, x.of]);
+  const no = [['The Emissary or the Satchel is extracted', 0, 1]], yes = [['The Emissary or the Satchel is extracted', 1, 1]];
+  it('scn.greenmark-5 (12323, 12375): the Emissary who has left with the escort stays counted', () => {
+    const t = walkOut(begin(freeIt(open({ size: 4 }))));
+    expect(row(t)).toEqual(no);
+    t.act('leave', [0, 18]);
+    expect(t.end_).toBeNull();
+    expect(row(t)).toEqual(yes);
+  });
+  it('scn.greenmark-5 (12323, 12373): the dropped Satchel meets the same step, once it is off the map', () => {
+    const t = open({ size: 4 });
+    t.hurt(em(t).name, 'A1', 5);
+    fresh(t, 'A1').put('A1', 'satchel').start('A1').act(t.way('satchel')).end();
+    expect(row(t)).toEqual(no);
+    t.leave('A1');
+    expect(t.end_).toBeNull();
+    expect(row(t)).toEqual(yes);
+  });
+});

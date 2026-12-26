@@ -48,7 +48,7 @@ export default {
       met: (j, side) => j.took('pelt') === side,
       tie: () => 0,
       progress: (j) => [
-        ...(j.pve ? [{ label: 'The Boar is defeated', n: j.slain('boar') ? 1 : 0, of: 1 }] : j.sides().map((side) => ({ label: 'Damage to the Boar', n: harm(j, side), side }))),
+        ...(j.pve ? [{ label: 'The Boar is defeated', n: j.slain('boar') ? 1 : 0, of: 1 }, { label: 'The Pelt is extracted', n: j.took('pelt') === 0 ? 1 : 0, of: 1 }] : j.sides().map((side) => ({ label: 'Damage to the Boar', n: harm(j, side), side }))),
         ...j.sides().map((side) => ({ label: 'Coin Value', n: j.worth(side), side })),
       ],
     },

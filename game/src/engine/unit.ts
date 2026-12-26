@@ -309,7 +309,7 @@ export const sizeNow = (s: State, u: Unit): SizeCode => Math.max(0, Math.min(3, 
 export const SIZE: { room: (s: State, u: Unit, to: SizeCode) => Sq[] } = { room: (_s, u) => [u.sq] };
 const resizes = (r: string): boolean => !!C.rules.get(r)?.mods.size;
 /** Could this rule hold somebody up in the air (1325, 4289)? */
-const lifts = (r: string): boolean => { const m = C.rules.get(r)?.mods; return !!m && !!(m.fly || m.custom); };
+export const lifts = (r: string): boolean => { const m = C.rules.get(r)?.mods; return !!m && !!(m.fly || m.custom); };
 /** Gives a rule to a combatant. One that would change their Size without room for it does not resolve (633): it is not on them afterwards. */
 export function attach(g: G, u: Unit, r: string, own: Uid, exp: Expiry | undefined, v?: Record<string, number>, slot?: string, fx?: number, item?: number): RuleInst {
   const inst: RuleInst = { r, id: g.id(), own, ...(exp ? { until: exp } : {}), ...(v ? { v } : {}), ...(slot ? { slot } : {}), ...(fx ? { fx } : {}), ...(item === undefined ? {} : { item }) };

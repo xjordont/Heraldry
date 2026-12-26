@@ -28,6 +28,8 @@ export const onward = signal<{ id: string; label: string; go: () => void } | nul
 export const resume = signal<((m: Meta) => void | Promise<void>) | null>(null);
 
 export const store = signal<Store | null>(null);
+/** The saved games are also copied to the page's own store (save/cloud.ts). */
+export const copied = signal(false);
 export const saves = signal<Meta[]>([]);
 /** Something is wrong with keeping games, in one sentence. */
 export const trouble = signal<string | null>(null);

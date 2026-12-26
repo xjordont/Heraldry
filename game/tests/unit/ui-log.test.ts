@@ -319,3 +319,26 @@ describe('where every number comes from', () => {
     expect(of([{ t: 'phase', k: 'party' }, { t: 'cond.end', u: 1, c: 'weakened', why: 'ends' }])).toEqual(['Edric is no longer **Weakened**.']);
   });
 });
+
+describe('the end of a round, and damage that comes to nothing', () => {
+  it('news of the end of a round stands on a line of its own, and not behind a movement or a burn', () => {
+    const t = scene(), w = t.s.map.w;
+    const walk = [{ t: 'move.start', u: 2, mode: 'walk' }, { t: 'step', u: 2, sq: w, cost: 2 }, { t: 'move.end', u: 2, from: 0, sq: w, why: 'done' }], end = { t: 'phase', k: 'end' }, note = (text: string) => ({ t: 'note', k: 'text', text });
+    const lines = (...e: object[]): string[] => told(e as Ev[], t.s).lines.filter((l) => l.k === 'say').map((l) => l.text);
+    const moved = lines(...walk);
+    expect(moved).toHaveLength(1);
+    expect(lines(...walk, end, note('Ritual Progress: 1 of 6.'))).toEqual([...moved, 'Ritual Progress: 1 of 6.']);
+    // What burns first is no part of it, and two pieces of news in a row are one line.
+    expect(lines(...walk, end, { t: 'note', k: 'text', u: 2, src: 9, text: 'Mara burns.' }, note('An Unstable Support Beam collapses.'), note('The Main Exit collapses.'))).toEqual([...moved, 'Mara burns.', 'An Unstable Support Beam collapses. The Main Exit collapses.']);
+    // During a round it still belongs to what brought it about.
+    expect(lines(...walk, note('The Gate opens.'))).toEqual([`${moved[0]} The Gate opens.`]);
+    // Coins for the end of the round come after the last movement too.
+    expect(lines(...walk, end, { t: 'coins', side: 0, n: 6, why: 'Ritual' })).toHaveLength(2);
+  });
+  it('says that AV stops the damage, where nothing else would give the cause (1509)', () => {
+    const t = scene({ rec: edric });
+    // 2 + 3 STR = 5 against a Brigandine that rolls 8.
+    t.start('V'); t.dice([8, 2], [8, 8]).act('attack:0', 'E');
+    expect(says(t).at(-1)).toMatch(/Edric takes no damage, because \*\*AV\*\* stops all 5\.$/);
+  });
+});

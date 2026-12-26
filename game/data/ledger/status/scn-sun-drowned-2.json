@@ -15,11 +15,13 @@
    "tests/scenario/audit-scn-sun-drowned-2.test.ts#audit scn.sun-drowned-3 (14013): the party that escapes wins, however rich the one that stayed inside",
    "tests/scenario/audit-scn-sun-drowned-2.test.ts#audit scn.sun-drowned-3 (14013): when both escape, the higher total Coin Value wins",
    "tests/scenario/scenario-fix-1.test.ts#scn.sun-drowned-3 (12015)",
-   "tests/scenario/audit-consistency-c2b.test.ts#c2b scn.sun-drowned-3 (12015)"
+   "tests/scenario/audit-consistency-c2b.test.ts#c2b scn.sun-drowned-3 (12015)",
+   "scn.sun-drowned-3 (13965): alone, the panel",
+   "tests/scenario/audit-close-2.test.ts#scn.sun-drowned-3 (13965): alone, at every"
   ],
   "implementedBy": "scn-sun-drowned-2 author",
-  "note": "Corrected (scenario-fix-1): 12015, where no Hero of either party has escaped, the most total Coin Value wins, then the printed Tiebreaker. A party that escaped still beats one that did not. A party with one escaped Hero has escaped, even while another still stands inside (D-981).",
-  "auditedBy": "consistency-c2",
+  "note": "Corrected (scenario-fix-1): 12015, where no Hero of either party has escaped, the most total Coin Value wins, then the printed Tiebreaker. A party that escaped still beats one that did not. A party with one escaped Hero has escaped, even while another still stands inside (D-981). Look 7: alone, the panel asks for half of the Sarcophagi, and not for all of them.",
+  "auditedBy": "close-audit-2",
   "auditedHash": "ab6b69117c2a4b17"
  },
  {

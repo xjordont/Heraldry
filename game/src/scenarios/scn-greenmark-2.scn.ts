@@ -9,7 +9,7 @@ import { G2, adj, cells, occ, on } from '../engine/space.ts';
 import type { Ctx } from '../engine/flow.ts';
 import type { ECtx } from '../engine/expr.ts';
 import type { Choice, State, Sq, Uid, Unit } from '../engine/types.ts';
-import { party } from '../engine/battle.ts';
+import { leaderOf, party } from '../engine/battle.ts';
 import type { Goal, ScenarioFile } from './types.ts';
 
 const S3 = 'scn.greenmark-3', S4 = 'scn.greenmark-4', CAP = 'mon.toll-captain', BROOD = 'mon.broodmother-spider';
@@ -97,7 +97,9 @@ const ops: Record<string, Handler> = {
     const l = edges(s, u), least = Math.min(...l.map((e) => e.d)), tied = l.filter((e) => e.d === least);
     const loser = (1 - Number(s.scen.winner ?? 0)) as 0 | 1;
     f.step = 1;
-    if (tied.length > 1 && party(s, loser)) return g.ask(loser, 'pick', s.parties[loser]!.heroes[s.parties[loser]!.leader ?? 0], 'By which edge do the Bandits come?', tied.map((e): Choice => ({ id: e.id, label: e.label, sq: e.sq })), { ent: `${S3}.bandit-reinforcements` });
+    const p = party(s, loser);
+    // The Leader speaks for the party, and without one on the battlefield the first of its Heroes who is there.
+    if (tied.length > 1 && p) return g.ask(loser, 'pick', leaderOf(s, loser)?.id ?? p.heroes.find((i) => on(s.units[i])) ?? p.heroes[0], 'By which edge do the Bandits come?', tied.map((e): Choice => ({ id: e.id, label: e.label, sq: e.sq })), { ent: `${S3}.bandit-reinforcements` });
     f.v.$ = [tied[tied.length > 1 ? g.rd(tied.length, 'edge of the Bandits', tied.map((e) => e.label)) : 0].id];
   },
   /** 12268: who has attacked an accompanying Giant Tarantula in their latest activation. */

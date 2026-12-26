@@ -104,6 +104,8 @@ export class Log {
   #won = -1;
   /** The End Phase: what lasts until the end of the round ends now, however short it was. */
   #ending = false;
+  /** The line with the latest news of the end of a round. */
+  #news = -1;
   /** What AV took from the damage that is being told. */
   #av = new Map<Uid, number>();
   #h: LogHooks;
@@ -261,7 +263,7 @@ export class Log {
       case 'src.start': if (typeof e.src === 'number' && e.name) this.#named.set(e.src, { ent: e.ent, name: String(e.name) }); this.#begun = e.k === 'ability' ? e : null; return;
       case 'game.start': this.#act = 0; return;
       case 'round.start': this.#ending = false; this.#act = 0; this.#src = -1; this.#open('round', `Round ${e.r}`); return;
-      case 'phase': this.#ending = e.k === 'end'; this.#act = 0; this.#src = -1; if (e.k !== 'end') this.#open('phase', e.k === 'monster' ? 'Monster Phase' : e.k === 'initiative' ? 'Initiative Phase' : 'Party Phase'); return;
+      case 'phase': this.#ending = this.#begins = e.k === 'end'; this.#act = 0; this.#src = -1; if (e.k !== 'end') this.#open('phase', e.k === 'monster' ? 'Monster Phase' : e.k === 'initiative' ? 'Initiative Phase' : 'Party Phase'); return;
       case 'initiative': {
         const parties = (x: number): string => s.parties[x]?.name ?? (x ? 'The rivals' : 'The party');
         if (e.mode === 'pve') this.#say(e, `**Initiative:** 1d20 = ${e.r}, ${sign(e.n)}, total ${e.total} against ${e.need}. ${e.first === 'monster' ? 'The Monsters act first.' : 'Your party acts first.'}`, { fresh: true, sum: { label: 'Initiative', dice: [{ d: 20, r: e.r, kept: true }], parts: [{ text: sign(e.n) }], total: `${e.total}` } });
@@ -363,7 +365,8 @@ export class Log {
         if (e.n > 0 && more > 0) this.#say(e, `${mark ? "**Hunter's Mark**" : 'Another effect'} adds ${more}.`);
         const src = this.#named.get(e.src as number), from = src && src.ent === e.ent && !e.name ? src.name : named;
         if (e.n > 0) { const told = this.lines.slice(-2).some((l) => l.text.includes(from)); this.#hit.set(e.u!, { n: e.n, types: types.length ? `${list(types)} ` : '', from: from && !told ? ` from **${from}**` : '' }); return; }
-        this.#say(e, `${U} takes no damage.`);
+        // Of what the dice came to, the armour has left nothing: without a word of it, the line would give no cause (1509).
+        this.#say(e, typeof e.raw === 'number' && e.raw > 0 && av >= e.raw ? `${U} takes no damage, because **AV** stops all ${e.raw}.` : `${U} takes no damage.`);
         return;
       }
       case 'hploss': {
@@ -497,7 +500,10 @@ export class Log {
         if (e.k === 'choice' && /^\d+ HP$/.test(String(e.text ?? ''))) { if (e.ent) this.#chosen = { u: e.u!, ent: e.ent }; return; }
         // The words of a choice that speak to whoever makes it are for the question, not for the story of it.
         if (e.k === 'choice' && /\byou(r|rself)?\b/i.test(String(e.text ?? ''))) return;
-        const t = e.k === 'text' || e.k === 'choice' ? (e.text as string | undefined) : e.k === 'immune' ? `${U} is **Immune**${e.c ? ` to **${condName(e.c)}**` : ''}.` : e.k === 'redirect' ? `The attack turns to ${nm(e.to)} instead.` : e.k === 'reduced' ? `**${e.why ?? 'A Reaction'}** reduces the damage by ${e.n}.` : e.k === 'fails' && e.why ? `Nothing happens: ${lower(String(e.why))}` : NOTES[e.k as string]?.replace('{u}', U); if (t) this.#say(e, /[.!?]$/.test(t) ? t : `${t}.`); return;
+        const t = e.k === 'text' || e.k === 'choice' ? (e.text as string | undefined) : e.k === 'immune' ? `${U} is **Immune**${e.c ? ` to **${condName(e.c)}**` : ''}.` : e.k === 'redirect' ? `The attack turns to ${nm(e.to)} instead.` : e.k === 'reduced' ? `**${e.why ?? 'A Reaction'}** reduces the damage by ${e.n}.` : e.k === 'fails' && e.why ? `Nothing happens: ${lower(String(e.why))}` : NOTES[e.k as string]?.replace('{u}', U); if (!t) return;
+        // What the end of a round brings by the scenario's own rule is news, and no part of what befell somebody just before it.
+        const news = this.#ending && e.k === 'text' && e.src === undefined && (e.u === undefined || e.u < 0);
+        this.#say(e, /[.!?]$/.test(t) ? t : `${t}.`, news && this.lines[this.lines.length - 1]?.id !== this.#news ? { fresh: true } : {}); if (news) this.#news = this.#id; return;
       }
       case 'game.over': this.#open('phase', 'The battle is over'); if (e.why) this.#say(e, agree(/[.]$/.test(e.why) ? e.why : `${e.why}.`), { fresh: true, u: undefined }); return;
       default:

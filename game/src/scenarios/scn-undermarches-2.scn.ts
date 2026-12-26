@@ -102,7 +102,8 @@ export default {
       met: (j, side) => j.worth(side, 'objective') > 0,
       tie: (j, side) => j.worth(side) - j.worth(side, 'objective'),
       progress: (j) => [
-        { label: 'Gemstone Clusters mined', n: mined(j.s), of: veins(j.s) },
+        // 13078: once enough Clusters are out, the other Veins are no open step.
+        { label: 'Gemstone Clusters mined', n: mined(j.s), ...(j.pve && j.extracted('gem', 0).length >= Math.ceil(veins(j.s) / 2) ? {} : { of: veins(j.s) }) },
         { label: 'Unstable Support Beams standing', n: beams(j.s).length },
         ...j.sides().map((side) => ({ label: 'Gemstone Clusters extracted', n: j.extracted('gem', side).length, ...(j.pve ? { of: Math.ceil(veins(j.s) / 2) } : {}), side })),
         ...(j.pve ? [{ label: 'Heroes extracted', n: j.out(0).length, of: j.need }] : []),

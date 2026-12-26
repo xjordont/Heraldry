@@ -123,17 +123,19 @@
   "id": "scn.greenmark-3.bandit-reinforcements",
   "status": "audited",
   "tests": [
-    "scn.greenmark-3.bandit-reinforcements (12223): after",
-    "scn.greenmark-3.bandit-reinforcements (12223): none",
-    "scn.greenmark-3.bandit-reinforcements (12223): between",
-    "tests/scenario/consistency-b3.test.ts#b3 scn.greenmark-3.bandit-reinforcements",
-    "tests/scenario/audit-consistency-c3.test.ts#c3 scn.greenmark-3.bandit-reinforcements"
+   "scn.greenmark-3.bandit-reinforcements (12223): after",
+   "scn.greenmark-3.bandit-reinforcements (12223): none",
+   "scn.greenmark-3.bandit-reinforcements (12223): between",
+   "tests/scenario/consistency-b3.test.ts#b3 scn.greenmark-3.bandit-reinforcements",
+   "tests/scenario/audit-consistency-c3.test.ts#c3 scn.greenmark-3.bandit-reinforcements",
+   "tests/scenario/audit-close-1.test.ts#12223: the party that lost the Setup Roll-off",
+   "tests/scenario/audit-close-2.test.ts#scn.greenmark-3.bandit-reinforcements (12223): with a fallen"
   ],
   "implementedBy": "scn-greenmark-2 author",
-  "note": "Corrected (consistency-b3): a Bandit who had to wait for room touches the edge as well (the field rim of the op arrive).",
-  "auditedBy": "consistency-c3",
+  "note": "Corrected (close-fix-1): the question about the edge is asked in the name of the Leader, or of the first Hero on the battlefield. Before that: Corrected (consistency-b3): a Bandit who had to wait for room touches the edge as well (the field rim of the op arrive).",
+  "auditedBy": "close-audit-2",
   "auditedHash": "f78d57f2abbb1bae"
-},
+ },
 {
 "id": "scn.greenmark-3.looting-wagons",
 "status": "audited",

@@ -3,11 +3,11 @@ import { C } from './content.ts';
 import { defOps, take, type G } from './core.ts';
 import { compile, num, test, type ECtx } from './expr.ts';
 import { ectx, objNames, openSrc, trigCtx, zoneNames, type Ctx } from './flow.ts';
-import { cellsOf, distHalf, DX, DY, makerOf, nearestPlaces, stance, sunk, terrKeyOf, tierBits } from './geom.ts';
+import { cellsOf, distHalf, DX, DY, inPit, level, makerOf, nearestPlaces, stance, sunk, terrKeyOf, tierBits } from './geom.ts';
 import { bonusOnce, critPlus, entOf, ex, MORE, name, setName, sqName, untilOf, values, type Run } from './ops.ts';
 import { removeObj, unbury } from './object.ts';
 import { bodyOf, isPlace, placeAt } from './place.ts';
-import { ledger, mark, minds, objEntries, objOf, SPACE, spentTrig, touch, zoneEntries, type Entry } from './query.ts';
+import { ledger, mark, minds, objEntries, objOf, SPACE, spentTrig, flag, touch, zoneEntries, type Entry } from './query.ts';
 import { area, G2, kept, moved, objCells, occFor, on, surface, unitsAt, view, zoneCells } from './space.ts';
 import { unsupported, unveil } from './move.ts';
 import { middle, relation, resolveSpot, resolveWho, selCells, selHits, shapeOf } from './target.ts';
@@ -320,8 +320,17 @@ defOps({
       if (!on(u) || u.still || done.includes(u.id) || (at && !cellsOf(s.map.w, u.sq, u.sz).some((q) => at.has(q)))) continue;
       done.push(u.id);
       if (stance(G2(s), u.sq, u.sz) === 0) {
+        // In the air is whoever is higher than the ground on which the obstacle stands. Above one that they do not touch, or above a pit: the air holds whoever hovers, and anybody else falls from there (4289, 1413). Nobody is above Blocking Terrain (848).
+        const G = G2(s), under = cellsOf(s.map.w, u.sq, u.sz), air = !u.x?.on && under.every((q) => u.z > G.low[q]), hover = flag(s, 'custom', u.id, { e: { k: 'hover' } });
+        const above = under.every((q) => G.type[q] < 2 || !!(G.tags[q] & TAG.pit) || (G.type[q] === 2 && u.z >= G.top[q]));
+        if (hover && above && (air || inPit(G, u.sq, u.sz))) continue;
+        if (!hover && air) { g.push('fall', { u: u.id, sq: u.sq, z: u.z, by: -1, ...(f.v.air ? { air: 1 } : {}) }); return; }
         const l = nearestPlaces(G2(s), occFor(s, u), u.sz, { sq: u.sq, sz: u.sz }, { u: u.id, pit: sunk(G2(s), u.sq, u.sz, u.z) });
-        if (l.length) { g.push('place', { u: u.id, sq: l[l.length > 1 ? g.rd(l.length, `${u.name}: nearest legal space`, l.map((q) => sqName(s.map.w, q))) : 0], by: -1, k: 'place' }); return; }
+        if (l.length) {
+          const q = l[l.length > 1 ? g.rd(l.length, `${u.name}: nearest legal space`, l.map((x) => sqName(s.map.w, x))) : 0];
+          // A wall that rises into whoever hovers moves them aside, and not down.
+          g.push('place', { u: u.id, sq: q, by: -1, k: 'place', ...(hover && air ? { z: Math.max(u.z, level(G, q, u.sz)) } : {}) }); return;
+        }
         continue;
       }
       if (u.z < surface(s, u)) { u.z = surface(s, u); moved(s); } else if (unsupported(s, u)) { g.push('fall', { u: u.id, sq: u.sq, z: u.z, by: -1, ...(f.v.air ? { air: 1 } : {}) }); return; }

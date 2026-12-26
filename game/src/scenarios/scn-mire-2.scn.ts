@@ -116,6 +116,8 @@ export default {
       { at: 'g1', key: 'reeds1', kind: 'marker', name: 'Razor Reeds marker 1', x: { pass: true } },
     ],
     groups: () => [{ name: 'Mire Titan', awake: true, units: [{ m: TITAN, at: 'tit', key: 'titan', primary: true }] }],
+    // The random Monster table has a Mire Titan too (10995, 11007), and only the one in the Fen is the objective.
+    names: { 'mon.mire-titan': 'Wandering Mire Titan' },
     random: [{ at: 'g1', wait: true, x: { reeds: 1 } }, { at: 'g2' }],
     clock: 'clock.swarm',
     judge: {

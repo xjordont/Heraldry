@@ -508,3 +508,9 @@ describe('scn.pale-city-4', () => {
 
 everySize(M);
 everySize(C);
+
+it('scn.pale-city-3 (13550): alone, no count asks for all five Sarcophagi, and between rivals it stays', () => {
+  const of = (mode: 'pve' | 'pvpve') => { const t = scene(M, { mode }); return t.j.def.judge.progress!(t.j).find((x) => x.label === 'Sarcophagi opened')!; };
+  expect(of('pve')).toEqual({ label: 'Sarcophagi opened', n: 0 });
+  expect(of('pvpve')).toMatchObject({ n: 0, of: 5 });
+});

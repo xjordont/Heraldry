@@ -49,6 +49,7 @@ Which Climate and Core Scenario, by choice or by 1d6 (10.1.1), is `chooseGround`
 | `groups` | the scenario's own Monster Groups (4) | `() => [{ name: 'Boar', awake: true, units: [{ m: 'mon.great-forest-boar', at: 'boar' }] }]` |
 | `random` | one entry for each printed instruction (4) | `[{ at: 'g1' }, { at: 'g2', awake: true }]` |
 | `finalGroups` | a printed number of random Groups in place of 10.6.4 | `0` |
+| `names` | what a bestiary Monster is called here, where the objective speaks of one with the same name | `{ 'mon.mire-titan': 'Wandering Mire Titan' }` |
 | `reserve` | Groups that come once later and keep room under the six | `1` |
 | `minionSwarm` | the Minion Swarm keyword | `true` |
 | `clock` | the Pressure Clock. Without one, 1d4 decides (14789) | `'clock.pursuit'` |

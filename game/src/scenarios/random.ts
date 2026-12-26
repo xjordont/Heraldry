@@ -13,7 +13,7 @@ export function finalGroups(heroes: number, reserved: number, fixed?: number): n
 }
 export const roleOf = (m: string): string => T.roles.get(m) ?? '';
 const key = (p: Pack[]): string => p.map((x) => `${x.n}x${x.mon}`).sort().join('+');
-export const packName = (p: Pack[]): string => p.map((x) => (x.n > 1 ? `${x.n} ${C.name(x.mon)}` : C.name(x.mon))).join(', ');
+export const packName = (p: Pack[], name = (m: string): string => C.name(m)): string => p.map((x) => (x.n > 1 ? `${x.n} ${name(x.mon)}` : name(x.mon))).join(', ');
 const counts = (l: Pack[][], role: string): number => l.reduce((n, p) => n + p.reduce((m, x) => m + (roleOf(x.mon) === role ? x.n : 0), 0), 0);
 
 /** The ten results of one column (9.8): a Climate, the band of an APL, and the number of Heroes in the party that the Group is placed against. */
@@ -40,7 +40,7 @@ export function anyPack(g: G, s: State, climate: string, heroes: number, max?: n
   const cells = column(climate, s.apl, heroes), is = (m: string, t: string): boolean => D.profile(m).tags.includes(t) || m.slice(4).split('-').includes(t);
   if (max === undefined && !types) return cells[g.roll(10, 'Random Monsters') - 1].map((x) => ({ ...x }));
   const l = cells.filter((p) => (max === undefined || p.reduce((n, x) => n + x.n * D.profile(x.mon).lvl, 0) <= max) && (!types || p.every((x) => types.some((t) => is(x.mon, t)))));
-  return l.length ? l[g.rd(l.length, 'encounter', l.map(packName))].map((x) => ({ ...x })) : null;
+  return l.length ? l[g.rd(l.length, 'encounter', l.map((x) => packName(x)))].map((x) => ({ ...x })) : null;
 }
 /** 10.6.8: one more Minion in a Group of them, for parties of 4 Heroes. No printed Group has two kinds of Minion. */
 export const swarm = (s: State, m: string, n: number, on: boolean): number => n + (on && s.opts.size === 4 && roleOf(m) === 'Minion' ? 1 : 0);

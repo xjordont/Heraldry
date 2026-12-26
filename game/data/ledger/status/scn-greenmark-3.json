@@ -27,11 +27,13 @@
    "tests/scenario/audit-scn-greenmark-3.test.ts#scn.greenmark-5 (12361): the party that lost",
    "tests/scenario/audit-scn-greenmark-3.test.ts#scn.greenmark-5 (12381): the Satchel secured",
    "tests/scenario/scenario-fix-3.test.ts#scn.greenmark-5 (12369): the Lost Satchel",
-   "tests/scenario/audit-consistency-e1.test.ts#e1 scn.greenmark-5 (12381)"
+   "tests/scenario/audit-consistency-e1.test.ts#e1 scn.greenmark-5 (12381)",
+   "scn.greenmark-5 (12323, 12375): the Emissary who",
+   "tests/scenario/audit-close-2.test.ts#scn.greenmark-5 (12323, 12379): the other"
   ],
   "implementedBy": "scn-greenmark-3 author",
-  "note": "Corrected by the closer: escort and Emissary now leave together in one Move (12375), and the way out is refused when the Emissary cannot come to that edge (11029). Corrected (scenario-fix-3): the Lost Satchel of the Entangling Bramble Patch was taken for the Diplomatic Satchel (12369), and the Footprints of Lost Child's Trail for Clues.",
-  "auditedBy": "consistency-e1",
+  "note": "Corrected by the closer: escort and Emissary now leave together in one Move (12375), and the way out is refused when the Emissary cannot come to that edge (11029). Corrected (scenario-fix-3): the Lost Satchel of the Entangling Bramble Patch was taken for the Diplomatic Satchel (12369), and the Footprints of Lost Child's Trail for Clues. Look 7: the panel counts the Emissary or the Satchel that has left, and no longer the escort alone.",
+  "auditedBy": "close-audit-2",
   "auditedHash": "f725968f9f1a64aa"
  },
  {

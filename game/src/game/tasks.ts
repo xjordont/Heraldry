@@ -54,7 +54,8 @@ export const TASKS: Record<string, Record<string, Task>> = {
   },
   'scn.undermarches-3': {
     'Gemstone Clusters mined': (x) => `Beside a Gemstone Vein: Interact [2 AP] and a STR Check. ${AGAIN} On a success the Hero carries a Gemstone Cluster.${x.lie(/^v\d/, still('mined'))}`,
-    'Unstable Support Beams standing': 'At the end of Round 5 the Main Exit collapses, unless at least 2 Beams stand then.',
+    // 13117: that moment comes once.
+    'Unstable Support Beams standing': (x) => (x.s.scen?.mainShut ? 'The Main Exit has collapsed, because fewer than 2 Beams stood at the end of Round 5.' : x.s.round > 5 ? 'The Main Exit held at the end of Round 5, so it stays open.' : 'At the end of Round 5 the Main Exit collapses, unless at least 2 Beams stand then.'),
     'Gemstone Clusters extracted': 'Whoever carries a Gemstone Cluster leaves by an exit that is open.',
   },
   'scn.undermarches-4': {
@@ -101,7 +102,8 @@ export const TASKS: Record<string, Record<string, Task>> = {
     'Bounty Hunters: item extracted': `Once the Magistrate is defeated, beside the Staff of Winter: Interact [1 AP] to take it. ${OUT}`,
   },
   'scn.greenmark-1': {
-    'The Boar is defeated': `${boss('the Great Forest Boar')} Beside the Pelt that they leave: Interact [1 AP] to take it. ${OUT}`,
+    'The Boar is defeated': boss('the Great Forest Boar', 'They leave the Pristine Boar Pelt where they fall.'),
+    'The Pelt is extracted': (x) => `Once the Boar is defeated, beside the Pelt${x.at(/^pelt$/)}: Interact [1 AP] to take it. ${OUT}`,
     'Damage to the Boar': 'If nobody leaves with the Pelt, the party with the most damage wins.',
     '': 'Defeat the Great Forest Boar. Beside the Pelt that they leave: Interact [1 AP] to take it. Whoever carries it then leaves by an edge of the map.',
   },
@@ -117,7 +119,7 @@ export const TASKS: Record<string, Record<string, Task>> = {
   },
   'scn.greenmark-5': {
     'Clues deciphered': (x) => `Beside a Clue: Interact [1 AP] and an INT Check. ${AGAIN} Once more than half are deciphered, the Emissary and the Forest-Road Reeve, who is Awake, appear in the Bandit Camp.${x.lie(/^k\d/, still('read'))}`,
-    'The Emissary is escorted': 'Defeat the Forest-Road Reeve, or draw them more than 3" away from the Emissary. Then beside the Emissary: Interact [1 AP] to lead them. They follow that Hero, and both leave by the same edge of the map. If the Emissary falls, take the Diplomatic Satchel instead: Interact [1 AP].',
+    'The Emissary or the Satchel is extracted': 'Once the Emissary has appeared: Defeat the Forest-Road Reeve, or draw them more than 3" away from the Emissary. Then beside the Emissary: Interact [1 AP] to lead them. They follow that Hero, and both leave by the same edge of the map. If the Emissary falls, take the Diplomatic Satchel instead: Interact [1 AP] beside it, and carry it off by any edge of the map.',
   },
   'scn.greenmark-6': {
     'Ritual Progress': 'It goes on 1 step at the end of each round in which nobody attacked the Old Growth Treant, no Hero touched or carried the Heartwood Totem, and the Totem is beside the Treant.',
@@ -163,7 +165,7 @@ export const TASKS: Record<string, Record<string, Task>> = {
     'Coin Value from the Offering Piles': (x) => `Beside a Pile: Interact [1 AP] to loot it. ${OUTS}${x.lie(/^of\d/)}`,
   },
   'scn.mire-3': {
-    'The Mire Titan is defeated': (x) => boss('the Mire Titan', x.solo ? '' : 'The party of whoever deals the last blow wins.'),
+    'The Mire Titan is defeated': (x) => boss('the Mire Titan', [x.solo ? '' : 'The party of whoever deals the last blow wins.', x.s.units?.some((u) => u.key === 'mon.mire-titan') ? 'A Wandering Mire Titan is another Monster, and does not count.' : ''].filter(Boolean).join(' ')),
     'Glimmering Geodes escaped with': (x) => `Beside a Geode: Interact [1 AP] to take it. ${OUT}${x.lie(/^ge\d/)}`,
   },
   'scn.mire-4': {

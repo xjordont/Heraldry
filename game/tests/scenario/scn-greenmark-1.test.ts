@@ -1,4 +1,5 @@
 // Hunt the Wild Beast (12021), The Whispering Grove (12089), and the model of a Secondary Objective (11260) and of a Weather result (11946). Every number is a line of the manuscript.
+import { task } from '../../src/game/tasks.ts';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { everySize, load, scene, type Scene } from './kit.ts';
 import { C, legal, table, type Table, type Unit } from '../kit.ts';
@@ -507,4 +508,17 @@ const reach = (t: Table, x: number): boolean => { const p = legal.path(t.s, 0, '
 beforeAll(() => {
   C.addRule('fx.scene.hover', 'fx.scene.hover', { name: 'Hover', mods: [{ q: 'fly', v: 6 }, { q: 'custom', if: "e('k') == 'hover'" }] });
   C.addRule('fx.scene.fly', 'fx.scene.fly', { name: 'Fly', mods: [{ q: 'fly', v: 6 }] });
+});
+
+describe('scn.greenmark-1: what the panel counts', () => {
+  it('scn.greenmark-1 (12035): alone, the Pelt is a step of its own, and a Hero who leaves without it does not close it', () => {
+    const t = scene(S, { size: 3 }).clear().fell('boar', 'A1'), rows = () => progress(t.s).filter((x) => x.of !== undefined).map((x) => [x.label, x.n, x.of]);
+    t.leave('A1');
+    expect(t.end_).toBeNull();
+    expect(rows()).toEqual([['The Boar is defeated', 1, 1], ['The Pelt is extracted', 0, 1]]);
+    expect(task(t.s, 'The Pelt is extracted')).toMatch(/beside the Pelt at [A-Z]+\d+: Interact \[1 AP\]/);
+    t.use('A2', 'pelt').leave('A2');
+    expect(t.end_).toMatchObject({ winner: 0 });
+    expect(rows()).toEqual([['The Boar is defeated', 1, 1], ['The Pelt is extracted', 1, 1]]);
+  });
 });

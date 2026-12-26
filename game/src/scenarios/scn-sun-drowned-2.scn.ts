@@ -112,7 +112,8 @@ export default {
       tie: (j, side) => byParty(j, side),
       progress: (j) => [
         ...(j.pve ? [{ label: 'Sarcophagus loot brought out', n: brought(j), of: half(j) }, { label: 'Heroes extracted', n: j.out(0).length, of: j.need }] : []),
-        ...j.sides().map((side) => ({ label: 'Sarcophagi looted', n: byParty(j, side), of: sarcophagi(j).length, side })),
+        // 13965: alone, half of them are enough.
+        ...j.sides().map((side) => ({ label: 'Sarcophagi looted', n: byParty(j, side), of: j.pve ? half(j) : sarcophagi(j).length, side })),
         ...j.sides().map((side) => ({ label: 'Coin Value', n: j.worth(side), side })),
       ],
     },

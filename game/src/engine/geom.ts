@@ -946,6 +946,8 @@ export interface ForcedRun extends LineDir {
   over: Sq;
   /** From this index of `path` on nothing but the air holds them: they hover, and went over an edge (4289, R-342). */
   up?: number;
+  /** Only for whoever hovers: the height at each square of `path`, for a way that a rule ends before its last one. */
+  zs?: number[];
 }
 /** Whoever is moved. With `z` above the surface it is in the air: it stays at that height, meets only what reaches it, and does not fall over an edge (4289, 11946). */
 export interface Forced extends Spot { u: Uid; z: number; ease: Ease; /** They hover: over an edge they stay at their height (4289, R-342). */ hover?: boolean; /** It stops short of such a place, which is no Collision (6590). */ short?: (sq: Sq, z: number) => boolean }
@@ -959,8 +961,8 @@ function carry(g: Grid, o: Occ, t: Forced, at: Sq, to: Sq, z: number, air: boole
   const f = footprint(g.w, t.sz); const from = !air && stairUnder(g, at, t.sz); const ramp = from || (!air && stairUnder(g, to, t.sz)); let rise = false; let top = -128;
   for (const d of f) {
     const c = to + d; const e = g.elev[c]; const pit = g.tags[c] & TAG.pit;
-    // Only a combatant in the air can pass above an obstacle. Nobody passes Blocking Terrain, whatever its height (848, 937).
-    if (g.type[c] >= T_IMPASSABLE && !pit) { if (air && g.type[c] !== T_BLOCKING && z >= g.top[c]) continue; return 'terrain'; }
+    // Only a combatant in the air can pass above an obstacle, and whoever hovers is in the air beyond the edge, also with only a part of them (R-342). Nobody passes Blocking Terrain, whatever its height (848, 937).
+    if (g.type[c] >= T_IMPASSABLE && !pit) { if ((air || t.hover) && g.type[c] !== T_BLOCKING && z >= g.top[c]) continue; return 'terrain'; }
     if (e > z) { if (g.body[c]) return 'terrain'; rise = true; }
     // The floor of a pit holds only whoever is on it already. From the rim it is a drop.
     if (air || (pit && !(down && e === z))) continue;
@@ -1003,12 +1005,12 @@ const free = (g: Grid, o: Occ, t: Forced, sq: Sq): boolean => { for (const d of 
  */
 export function forcedRun(g: Grid, o: Occ, t: Forced, dir: number, max: Half, src: Spot | null = null, away = true): ForcedRun {
   const { w, h } = g; const path: Sq[] = []; const floor = level(g, t.sq, t.sz); const air = t.z > floor || bottomless(g, t.sq, t.sz); let at = t.sq; let z = air ? t.z : floor; let cost = 0; let safe = 0; let safeCost = 0; let safeZ = z;
-  let up = -1;
+  let up = -1; const zs: number[] | null = t.hover ? [] : null;
   const end = (stop: ForcedStop, hit: Uid = -1, over: Sq = -1): ForcedRun => {
     // A stop partly over a drop, or in someone's squares, is not a legal position, so go back to the last one (1371).
     const back = safe < path.length;
-    path.length = safe;
-    return { dir, direct: true, path, end: safe ? path[safe - 1] : t.sq, z: safeZ, cost: safeCost, stop: back && stop === 'done' ? 'ledge' : stop, collision: stop === 'terrain' || stop === 'unit', hit, over, ...(up >= 0 ? { up } : {}) };
+    path.length = safe; if (zs) zs.length = safe;
+    return { dir, direct: true, path, end: safe ? path[safe - 1] : t.sq, z: safeZ, cost: safeCost, stop: back && stop === 'done' ? 'ledge' : stop, collision: stop === 'terrain' || stop === 'unit', hit, over, ...(up >= 0 ? { up } : {}), ...(zs ? { zs } : {}) };
   };
   for (;;) {
     const to = stepSq(w, h, at, t.sz, dir);
@@ -1023,7 +1025,7 @@ export function forcedRun(g: Grid, o: Occ, t: Forced, dir: number, max: Half, sr
     const c = !fly && hard(g, to, t.sz, t.ease) ? base * 2 : base;
     if (cost + c > max) return end('done');
     if (fly && !air && up < 0) up = path.length;
-    cost += c; at = to; z = C.z; path.push(to);
+    cost += c; at = to; z = C.z; path.push(to); zs?.push(z);
     if ((fly || t.hover || stance(g, to, t.sz) === 1) && free(g, o, t, to)) { safe = path.length; safeCost = cost; safeZ = z; }
   }
 }
@@ -1044,7 +1046,7 @@ export function forcedWays(g: Grid, o: Occ, t: Forced, src: Spot, max: Half, awa
   const runs = forcedRuns(g, o, t, src, max, away);
   runs.forEach(keep);
   if (max < 4) return out.length ? out : runs;
-  interface At { at: Sq; z: number; cost: Half; path: Sq[]; dir: number; bent: boolean; safe: number; safeCost: Half; safeZ: number; up: number }
+  interface At { at: Sq; z: number; cost: Half; path: Sq[]; dir: number; bent: boolean; safe: number; safeCost: Half; safeZ: number; up: number; zs: number[] | null }
   const been = new Set<string>();
   const go = (p: At): void => {
     const k = `${p.at}|${p.z}|${p.cost}|${p.bent ? 'b' : p.dir}|${p.safe === p.path.length ? '' : `${p.path[p.safe - 1]}/${p.safeCost}`}|${via(p.path)}|${p.up >= 0 ? 'u' : ''}`;
@@ -1052,7 +1054,7 @@ export function forcedWays(g: Grid, o: Occ, t: Forced, src: Spot, max: Half, awa
     been.add(k);
     const end = (stop: ForcedStop, dir: number, hit: Uid = -1, over: Sq = -1): void => {
       const back = p.safe < p.path.length; const path = p.path.slice(0, p.safe);
-      keep({ dir, direct: false, path, end: path.length ? path[path.length - 1] : t.sq, z: p.safeZ, cost: p.safeCost, stop: back && stop === 'done' ? 'ledge' : stop, collision: stop === 'terrain' || stop === 'unit', hit, over, ...(p.up >= 0 ? { up: p.up } : {}) });
+      keep({ dir, direct: false, path, end: path.length ? path[path.length - 1] : t.sq, z: p.safeZ, cost: p.safeCost, stop: back && stop === 'done' ? 'ledge' : stop, collision: stop === 'terrain' || stop === 'unit', hit, over, ...(p.up >= 0 ? { up: p.up } : {}), ...(p.zs ? { zs: p.zs.slice(0, p.safe) } : {}) });
     };
     let on = false; let far = false; let why: ForcedStop = 'done'; let hit = -1;
     for (const { dir } of lineDirs(w, h, { sq: p.at, sz: t.sz }, src, away)) {
@@ -1067,11 +1069,11 @@ export function forcedWays(g: Grid, o: Occ, t: Forced, src: Spot, max: Half, awa
       if (cost > max) { far = true; continue; }
       on = true;
       const path = [...p.path, to]; const safe = (fly || t.hover || stance(g, to, t.sz) === 1) && free(g, o, t, to);
-      go({ at: to, z, cost, path, dir, bent, safe: safe ? path.length : p.safe, safeCost: safe ? cost : p.safeCost, safeZ: safe ? z : p.safeZ, up: fly && !air && p.up < 0 ? p.path.length : p.up });
+      go({ at: to, z, cost, path, dir, bent, safe: safe ? path.length : p.safe, safeCost: safe ? cost : p.safeCost, safeZ: safe ? z : p.safeZ, up: fly && !air && p.up < 0 ? p.path.length : p.up, zs: p.zs && [...p.zs, z] });
     }
     if (!on && p.bent) end(far ? 'done' : why, p.dir, far ? -1 : hit);
   };
-  go({ at: t.sq, z: air ? t.z : floor, cost: 0, path: [], dir: -1, bent: false, safe: 0, safeCost: 0, safeZ: air ? t.z : floor, up: -1 });
+  go({ at: t.sq, z: air ? t.z : floor, cost: 0, path: [], dir: -1, bent: false, safe: 0, safeCost: 0, safeZ: air ? t.z : floor, up: -1, zs: t.hover ? [] : null });
   return out.length ? out : runs;
 }
 
