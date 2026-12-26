@@ -464,12 +464,13 @@
    "tests/campaign/engine-gaps.test.ts#jny.mire.19 (15452): with a ferry on both",
    "tests/campaign/engine-gaps.test.ts#jny.mire.19 (15452): an event without room",
    "tests/campaign/engine-gaps.test.ts#jny.mire.19 (11037, 15452)",
-   "tests/scenario/audit-adventure.test.ts#audit jny.mire.19 (15452, 11037)"
+   "tests/scenario/audit-adventure.test.ts#audit jny.mire.19 (15452, 11037)",
+   "tests/scenario/scenario-fix-2.test.ts#jny.mire.19"
   ],
   "implementedBy": "camp-journey-3 author",
   "ruling": "15452: the first reinforcement spawn is the first event that places new Monsters. One that cannot resolve does not count.",
-  "note": "reinforce() asks through the frame `ferry` whenever its caller has not. A Group of the setup that is deployed later is no reinforcement event (11037), so that arriveGroup() asks nobody.",
-  "auditedBy": "adventure auditor",
+  "note": "Corrected (scenario-fix-2): 15452, a party is not asked about an event that can bring nobody, and keeps the Ferry for the first one that can. Earlier: reinforce() asks through the frame `ferry` whenever its caller has not. A Group of the setup that is deployed later is no reinforcement event (11037), so that arriveGroup() asks nobody.",
+  "auditedBy": "consistency-c4",
   "auditedHash": "eb7ece030df8be52"
  },
  {

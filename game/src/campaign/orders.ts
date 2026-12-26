@@ -3,7 +3,7 @@ import { copyData } from '../engine/clone.ts';
 import type { Side, Slot } from '../engine/types.ts';
 import { dismiss } from '../setup/advance.ts';
 import { dress, equipNo, gear, handsNo, type Hands } from '../setup/create.ts';
-import { DB, Illegal, K, ORDERS, part, pile } from './core.ts';
+import { DB, Illegal, K, lotOf, ORDERS, part, pile } from './core.ts';
 import type { Gear, Order, Party } from './types.ts';
 
 const HANDS = ['main', 'off', 'both'] as const;
@@ -32,7 +32,9 @@ function gearDo(k: K, side: Side, o: Order): void {
   const hand = (HANDS as readonly string[]).includes(slot);
   if (hand ? fits !== 'hands' : fits === 'ring' ? slot !== 'ring1' && slot !== 'ring2' : fits !== slot) bad('It does not go there.');
   let y = x;
-  if (x.q > 1) { y = { ...x, q: 1 }; delete y.slot; x.q--; l.push(y); }
+  // A set of Throwing Knives is held as a set (3688).
+  const m = hand ? lotOf(x.e) : 1;
+  if (x.q > m) { y = { ...x, q: m }; delete y.slot; x.q -= m; l.push(y); }
   for (const z of l) if (z !== y && z.slot && (z.slot === slot || (hand && (slot === 'both' ? (HANDS as readonly string[]).includes(z.slot) : z.slot === 'both')))) delete z.slot;
   y.slot = slot;
   const held: Hands = {};

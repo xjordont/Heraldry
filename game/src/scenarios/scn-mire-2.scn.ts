@@ -5,7 +5,7 @@ import { distHalf } from '../engine/geom.ts';
 import { did } from '../engine/object.ts';
 import { sqOf } from '../engine/place.ts';
 import { maxHp, moved, touch } from '../engine/query.ts';
-import { cells, surface } from '../engine/space.ts';
+import { cells } from '../engine/space.ts';
 import { wakeCheck } from '../engine/move.ts';
 import type { Ctx } from '../engine/flow.ts';
 import type { Side, Sq, State, Uid } from '../engine/types.ts';
@@ -83,14 +83,6 @@ const fns: Record<string, (c: ECtx, ...a: never[]) => number> = {
   /** 14428: "in the Fen", on any square of it. */
   mire2InFen: ((c: ECtx, u: Uid) => { const l = c.s.map.features.find((x) => x.id === 'fen')?.cells ?? []; return cells(c.s, c.s.units[u]).some((q) => l.includes(q)) ? 1 : 0; }) as never,
   mire2Muck: ((c: ECtx, q: Sq) => (c.s.map.features.some((x) => x.sem?.includes('corrupted-muck') && x.cells.includes(sqOf(q))) ? 1 : 0)) as never,
-  /** 14529, 1325: they stand in the Muck, and do not fly above it. A flight enters where it lands, unless the fall that ended it has entered already, and so does a straight fall out of the air. */
-  mire2Wades: ((c: ECtx, u: Uid, how: string) => {
-    const s = c.s, x = s.units[u];
-    if (x.z > surface(s, x)) return 0;
-    if (how === 'land') return c.e?.kind === 'fly' && (c.e.trail as Sq[]).at(-1) === x.sq ? 1 : 0;
-    if (how === 'drop') { const f = x.x?.force as { dir: number; k: string } | undefined; return f?.k === 'fall' && f.dir < 0 ? 1 : 0; }
-    return c.e?.kind === 'fly' ? 0 : 1;
-  }) as never,
   /** 1359: carried through the 6" of a marker by forced movement. */
   mire2Past: ((c: ECtx, u: Uid, mark: string) => { const s = c.s, x = s.units[u], q = markOf(s, mark); return wayOf(x, c.e).slice(1).some((sq) => distHalf(s.map.w, sq, x.sz, q, 1) <= 12) ? 1 : 0; }) as never,
   mire2Corruptor: ((c: ECtx, u: Uid) => (roleAt(c.s, u) === 'Corruptors' ? 1 : 0)) as never,
@@ -249,7 +241,7 @@ export default {
     [`${S4}.corrupted-muck`]: {
       name: 'Corrupted Muck',
       mods: [{ q: 'barred', type: 'hazard', if: 'self.hero' }],
-      on: ([['enters', 'step'], ['moveEnd', 'land'], ['fell', 'drop'], ['actEnd', 'end']] as const).map(([at, how]) => ({ at, who: 'any' as const, if: `self.hero && fn('mire2Wades', self, '${how}')`, do: [{ op: 'check' as const, who: 'self', ab: 'STR' as const, against: 'poisoned', fail: [{ op: 'cond' as const, to: 'self', c: 'poisoned' as const, d: 4 }] }] })),
+      on: (['enters', 'moveEnd', 'fell', 'actEnd'] as const).map((at) => ({ at, who: 'any' as const, if: `self.hero && treads(self, '${at}')`, do: [{ op: 'check' as const, who: 'self', ab: 'STR' as const, against: 'poisoned', fail: [{ op: 'cond' as const, to: 'self', c: 'poisoned' as const, d: 4 }] }] })),
     },
     // 14493, 14531: the Heartwood itself.
     [`${S4}.destroying-the-heartwood`]: {

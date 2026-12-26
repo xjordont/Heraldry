@@ -7,7 +7,8 @@ import { loadDb } from '../../src/data/load.ts';
 import { all, codex, entry, findSection, findTerm, flavourOf, meaning, setDb } from '../../src/ui/book.ts';
 import { armsOf } from '../../src/ui/arms.ts';
 import { headParts, inline, plain, titleTag } from '../../src/ui/inline.ts';
-import { blockText, index, paginate, parseText, search } from '../../src/ui/pages.ts';
+import { blockText, index, paginate, parseText, search, single, slips } from '../../src/ui/pages.ts';
+import { readFigures } from '../../tools/figs.ts';
 import { href, parse } from '../../src/ui/route.ts';
 import { purpose, thirdPerson } from '../../src/ui/acts.ts';
 import { tells } from '../../src/ui/table.ts';
@@ -101,6 +102,43 @@ describe('the reader', () => {
     for (const q of ['r', 're', 'rea', 'reac', 'react', 'reaction', 'the', 'damage', 'knocked out', 'move 1 ap']) search(c, pages, rows, q);
     expect((performance.now() - t) / 10).toBeLessThan(60);
   });
+  it('forgives a slip of the finger, and spells as the reader does', () => {
+    const { c, pages } = book(), rows = index(c, pages), first = (q: string): string | undefined => search(c, pages, rows, q)[0]?.title;
+    for (const [q, want] of [['initative', 'Initiative'], ['gobiln', 'Goblin'], ['gobilns', 'Goblin'], ['stuned', 'Stunned'], ['knockd out', 'Knocked Out'], ['dire wofl', 'Dire Wolf'], ['oportunity attack', 'Reflex Attack'], ['armor', 'Armour']]) expect(first(q), q).toContain(want);
+    expect(search(c, pages, rows, 'gobiln')[0].as).toBe('goblin');
+    expect(search(c, pages, rows, 'goblin')[0].as).toBeUndefined();
+    expect([slips('gobiln', 'goblin', 2), slips('stuned', 'stunned', 2), slips('cat', 'horse', 2)]).toEqual([1, 1, 3]);
+  });
+  it('gives the section whose number is asked for, then its parts, and no number that only contains it', () => {
+    const { c, pages } = book(), rows = index(c, pages), ids = (q: string): string[] => search(c, pages, rows, q).map((h) => h.anchor);
+    for (const [q, want] of [['6.2', '62-'], ['5.5', '55-'], ['10.6', '106-'], ['2.10', '210-'], ['5.5.2', '552-'], ['section 5.2', '52-'], ['\u00a75.2', '52-'], ['A.12', 'a12-'], ['chapter 5', '5-'], ['appendix b', 'appendix-b']]) expect(ids(q)[0].startsWith(want), `${q}: ${ids(q)[0]}`).toBe(true);
+    expect(ids('5.5').slice(1, 3).every((x) => x.startsWith('55'))).toBe(true);
+    for (const h of search(c, pages, rows, '6.2')) expect(blockText(c[h.block]) + h.title, h.title).not.toMatch(/^(2\.6\.2|5\.6\.2|10\.6\.2)/);
+  });
+  it('finds an abbreviation and a plural by what they stand for', () => {
+    const { c, pages } = book(), rows = index(c, pages), first = (q: string): string => search(c, pages, rows, q)[0].title;
+    for (const [q, want] of [['AP', 'AP'], ['AV', 'Armour Value (AV)'], ['los', 'Line of Sight (LOS)'], ['NRG', 'NRG'], ['ogres', 'Ogre'], ['dire wolves', 'Dire Wolf'], ['wizards', 'Wizard'], ['goblins', 'Goblin'], ['prone', 'Prone']]) expect(first(q), q).toBe(want);
+    expect(first('dex')).toBe('Ability Scores');
+    expect(['wolves', 'dwarves', 'knives', 'bodies', 'boss', 'bosses', 'ogres', 'status'].map(single)).toEqual(['wolf', 'dwarf', 'knife', 'body', 'boss', 'boss', 'ogre', 'status']);
+    // A term of the glossary has a place of its own to go to.
+    const { at } = book();
+    for (const h of search(c, pages, rows, 'los')) expect(at.has(h.anchor), h.anchor).toBe(true);
+  });
+  it('has the 77 figures of the book, each behind a block of the section that its caption names', () => {
+    const { c, pages } = book(), figs = readFigures(), ids = figs.flatMap((f) => [...f.svg.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]));
+    expect(figs).toHaveLength(77);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const f of figs) {
+      const i = c.findIndex((b) => b.n === f.line), secs = [.../\(see ([^()]*)\)/.exec(f.caption)![1].matchAll(/(?:\d+|[ABC])\.\d+/g)].map((m) => m[0]), page = pages.find((p) => p.from <= i && i < p.to)!;
+      expect(i, `${f.id} at ${f.line}`).toBeGreaterThan(0);
+      let j = i; while (!(c[j].t === 'h' && (c[j] as { l: number }).l === 3)) j--;
+      // The book sets the second diagram of 10.4's Ravine beside the preparation steps of 10.1.
+      if (f.id === 'fig-14') secs.push('10.1');
+      expect(headParts((c[j] as { x: string }).x).num, `${f.id} on ${page.title}`).toSatisfy((n: string) => secs.includes(n));
+      expect(f.caption + f.svg, f.id).not.toMatch(/FIG-\d/);
+      for (const [, x] of f.svg.matchAll(/url\(#([^)]+)\)/g)) expect(ids, f.id).toContain(x);
+    }
+  });
   it('reads the text of an entry with the same blocks', () => {
     expect(parseText('Intro\n\n- a\n- b\n\n| A | B |\n| --- | --- |\n| 1 | 2 |').map((b) => b.t)).toEqual(['p', 'ul', 'table']);
   });
@@ -113,6 +151,26 @@ describe('the book', () => {
     expect(findSection('5.2')).toBe('52-the-attack-sequence');
     expect(findSection('8.2 Casting Powers')).toBe('82-casting-powers');
     expect(findSection('99.9')).toBeUndefined();
+  });
+  it('reads a word with two meanings by where it stands', () => {
+    const lines = read('../source/Heraldry_RC529.md').split('\n'), of = (line: number, w: string, col?: string): string | undefined => { const t = findTerm(w, lines[line - 1].replace(/^\s*- /, ''), { col }); return t?.ent ?? t?.anchor; };
+    for (const n of [772, 775, 779, 783, 2203, 5935, 7747, 11935, 11945, 11972, 18155]) expect(of(n, 'Light'), `${n}`).toBe('282-light');
+    for (const n of [1762, 3610, 16181, 16191, 16708, 17068]) expect(of(n, 'Light'), `${n}`).toBe('trait.light');
+    expect(findTerm('Light', '**Light**', { col: 'Traits' })?.ent).toBe('trait.light');
+    expect(findTerm('Trip', '**Trip**', { col: 'Traits' })?.ent).toBe('trait.trip');
+    expect(of(16993, 'Trip')).toBe('trait.trip');
+    expect(of(3597, 'Trip', 'Rule')).toBe('act.trip');
+    expect([of(8124, 'Heavy:'), of(17003, 'Heavy:'), of(3589, 'Heavy', 'Trait')]).toEqual(['sa.heavy', 'trait.heavy', 'trait.heavy']);
+    for (const w of ['Elven', 'Masterwork', 'Sacred', 'Silvered', 'Cold Iron', 'Palesteel']) { const t = findTerm(w, `**${w}**`, { col: 'Traits' })!; expect(t.ent, w).toMatch(/^mat\./); expect(meaning(t), w).not.toMatch(/gains the \*\*/); }
+    expect(findTerm('Elven', '**Elven**', { col: 'Quality', head: 'Armour and Shield Qualities' })?.ent).toBe('qual.a.elven');
+  });
+  it('leads from every bold term to words and a place in the Codex', () => {
+    const c = JSON.parse(read('data/generated/codex.json')) as CodexBlock[], { at } = paginate(c), lost = new Set<string>(), seen = new Set<string>();
+    const walk = (l: ReturnType<typeof inline>, line: string): void => { for (const n of l) { if (n.k === 'b') { const w = plain(n.c), t = findTerm(w, line); if (!t || seen.has(w)) continue; seen.add(w); if (!t.anchor || !at.has(t.anchor)) lost.add(`${w}: ${t.anchor}`); else if (!t.bare && !meaning(t)) lost.add(`${w}: no words`); } else if (n.k === 'i') walk(n.c, line); } };
+    for (const l of read('../source/Heraldry_RC529.md').split('\n').slice(260)) if (!l.startsWith('#')) walk(inline(l), l);
+    expect(seen.size).toBeGreaterThan(400);
+    expect([...lost]).toEqual([]);
+    for (const [w, words] of [['Resting', 'does not activate'], ['DEX', 'ranged accuracy'], ['STR', 'melee force'], ['INT', 'perception'], ['SPI', 'willpower'], ['Town Phase', ''], ['Grid Mode', 'battle map'], ['Tabletop Mode:', 'closest points'], ['Sz', ''], ['CV', ''], ['LVL', 'Monster Level'], ['Pull', ''], ['Pulled 1"', ''], ['Pushed 2"', ''], ['Slide', 'direction named'], ['Hide distance', '2"'], ['0 HP', ''], ['Darkvision (9").', 'Darkness'], ['Tremorsense (9").', ''], ['Keen Senses (9").', ''], ['Fly (12").', ''], ['Monster\'s', ''], ['DEX Pen -1', ''], ['Sz S', ''], ['AV 1', ''], ['Arcane Spell', ''], ['Ranged 8"', 'ranged attack'], ['Cone 6"', 'triangle'], ['Recharge 5-6', '']]) { const t = findTerm(w); expect(t, w).toBeDefined(); expect(meaning(t!), w).toContain(words); expect(meaning(t!).length, w).toBeGreaterThan(10); }
   });
   it('has a name for every entry, and the book\'s own words for every Monster', () => {
     for (const k of ['monster', 'power', 'item', 'condition', 'reaction'] as const) { expect(all(k).length, k).toBeGreaterThan(3); for (const e of all(k)) expect(entry(e.id)?.e.name, e.id).toBeTruthy(); }

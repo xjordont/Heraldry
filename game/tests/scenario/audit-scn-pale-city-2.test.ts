@@ -34,7 +34,9 @@ describe('scn.pale-city-3', () => {
   it('scn.pale-city-3 (13599): the Coins of a Secondary Objective are not among "Heirlooms, Chests, and Monster CV"', () => {
     const t = scene(M, { mode: 'pvpve', size: 1 }).clear();
     t.set((s) => { s.parties[0]!.coins.push({ n: 50, why: 'x', kind: 'secondary' } as never); s.parties[1]!.coins.push({ n: 3, why: 'y', kind: 'cv' } as never); });
-    expect(t.until(9).end_?.winner).toBe(1);
+    // Both have left: where nobody has, every Coin counts (12015, R-329).
+    t.set((s) => { for (const x of ['A1', 'B1']) s.units[t.id(x)].at = 'escaped'; }).judge();
+    expect(t.end_?.winner).toBe(1);
   });
   it('scn.pale-city-3.opening-sarcophagi (13591): not from 2" away, not twice, and a failed attempt may be repeated', () => {
     const t = scene(M).clear(), k = box(t, false);
@@ -239,7 +241,9 @@ describe('scn.pale-city-4', () => {
   it('scn.pale-city-4 (13659): the Coins of a Secondary Objective are not among "Cores, Chests, and Monster CV"', () => {
     const t = scene(C, { mode: 'pvpve', size: 1 }).clear(true);
     t.set((s) => { s.parties[0]!.coins.push({ n: 50, why: 'x', kind: 'secondary' } as never); s.parties[1]!.coins.push({ n: 3, why: 'y', kind: 'loot' } as never); });
-    expect(t.until(9).end_?.winner).toBe(1);
+    // Both have left: where nobody has, every Coin counts (12015, R-329).
+    t.set((s) => { for (const x of ['A1', 'B1']) s.units[t.id(x)].at = 'escaped'; }).judge();
+    expect(t.end_?.winner).toBe(1);
   });
   it('scn.pale-city-4 (13619): solo, two Cores out are not enough while a Guardian stands', () => {
     const t = scene(C, { size: 1 }).clear();
@@ -316,13 +320,15 @@ describe('the closer: scn.pale-city-3', () => {
   it('scn.pale-city-3 (13599, 13601): Heirlooms, Chests, and Monster CV all count, and at equal Coin Value the most Heirlooms win', () => {
     // One Heirloom at APL 1 is worth 18.
     for (const [more, winner] of [[17, 0], [18, 0], [19, 1]] as const) for (const kind of ['cv', 'loot']) {
-      const t = scene(M, { mode: 'pvpve', size: 1 }).clear(), k = box(t, true), h = `h${k.slice(2)}`;
+      const t = scene(M, { mode: 'pvpve', size: 2 }).clear(), k = box(t, true), h = `h${k.slice(2)}`;
       open(t, k); away(t, 'mon.restless-spirit', 'mon.pale-court-magistrate');
       t.put('A1', h); fresh(t, 'A1').start('A1').act(t.way(h, 'take')); t.end();
       coin(t, 1, more, kind); coin(t, 1, 40, 'secondary');
       const shown = t.j.def.judge.progress!(t.j).filter((x) => x.label === 'Coin Value').map((x) => x.n);
       expect(shown).toEqual([0, more]);
-      t.leave('A1');
+      // One of B leaves too: a party of which nobody does loses to one that escaped (13599, R-329).
+      t.set((s) => { s.units[t.id('B1')].at = 'escaped'; });
+      t.leave('A1').leave('A2');
       expect(t.end_?.winner, `${kind} ${more}`).toBe(winner);
     }
   });

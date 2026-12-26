@@ -4,17 +4,19 @@ import type { CodexBlock, CodexItem } from '../data/gen.ts';
 import { artFor, artMeta } from './assets.ts';
 import { headParts, inline, plain } from './inline.ts';
 import { Arms, Band, Brush, Coins, cx, Flourish, Label, Lozenge, Num, Picture, Rule, SectionHead, StatBar, Tag } from './kit.tsx';
-import { powerOf, type Chapter } from './pages.ts';
+import type { Around } from './book.ts';
+import { figures, Figure } from './figures.tsx';
+import { powerOf, termsOf, type Chapter } from './pages.ts';
 import { Rich } from './rich.tsx';
 
 const FLAVOUR = /^\*(?!\*)[\s\S]*[^*]\*$/, LABEL = /^\*\*([^*]+?):?\*\*:?$/, STAT = new Set(['HP', 'AV', 'SPD', 'LVL', 'CV', 'Sz']);
 const isRoll = (h: string): boolean => /^\d*d\d+/.test(h);
 /** The source prints 'c' for a Coin; the book sets the penny. */
-const coin = (x: string): ComponentChildren => (/^\d+c$/.test(x) ? <Coins n={x.slice(0, -1)} /> : <Rich text={x} />);
+const coin = (x: string, at?: Around): ComponentChildren => (/^\d+c$/.test(x) ? <Coins n={x.slice(0, -1)} /> : <Rich text={x} at={at} />);
 
 /** A table of the book. Where the page is too narrow for its columns, each row becomes an entry: its name, then its fields. */
-export function Ledger({ b }: { b: Extract<CodexBlock, { t: 'table' }> }) {
-  if (b.h.length >= 4 && b.h.every((h) => STAT.has(h)) && b.r.length === 1) return <StatBar cells={b.h.map((h, i) => [h, coin(b.r[0][i])])} />;
+export function Ledger({ b, head }: { b: Extract<CodexBlock, { t: 'table' }>; head?: string }) {
+  if (b.h.length >= 4 && b.h.every((h) => STAT.has(h)) && b.r.length === 1) return <StatBar long={b.r[0].some((x) => plain(x).length > 8)} cells={b.h.map((h, i) => [h, coin(b.r[0][i])])} />;
   const short = b.h.map((_, i) => b.r.every((r) => plain(r[i] ?? '').length <= 12)), wide = b.h.length > 3 || (b.h.length === 3 && !short[0]);
   const kind = (i: number): string => (isRoll(plain(b.h[i])) ? 'roll' : i === 0 || (i === 1 && isRoll(plain(b.h[0]))) ? 'key' : short[i] ? 'val' : 'txt');
   return (
@@ -22,14 +24,14 @@ export function Ledger({ b }: { b: Extract<CodexBlock, { t: 'table' }> }) {
       <table>
         <thead><tr>{b.h.map((h, i) => <th key={i} scope="col" class={kind(i)}>{/\(c\)$/.test(h) ? <>{h.replace(/ ?\(c\)$/, '')} <Coins n="" /></> : plain(h)}</th>)}</tr></thead>
         <tbody>
-          {b.r.map((r, j) => <tr key={j}>{r.map((x, i) => <td key={i} class={cx(kind(i), !plain(x) || plain(x) === '-' ? 'none' : null)} data-label={plain(b.h[i]).replace(/ ?\(c\)$/, '')}>{coin(x)}</td>)}</tr>)}
+          {b.r.map((r, j) => <tr key={j}>{r.map((x, i) => <td key={i} class={cx(kind(i), !plain(x) || plain(x) === '-' ? 'none' : null)} data-label={plain(b.h[i]).replace(/ ?\(c\)$/, '')}>{coin(x, { col: plain(b.h[i]), head })}</td>)}</tr>)}
         </tbody>
       </table>
       <Brush kind="foot" />
     </div>
   );
 }
-const Item = ({ i }: { i: CodexItem }) => (typeof i === 'string' ? <li><Rich text={i} /></li> : <li><Rich text={i.x} /><Blocks list={i.b} /></li>);
+const Item = ({ i, head }: { i: CodexItem; head?: string }) => (typeof i === 'string' ? <li><Rich text={i} at={{ head }} /></li> : <li><Rich text={i.x} at={{ head }} /><Blocks list={i.b} /></li>);
 
 /** A Power's name line: '1. Arcane Dart **[1 AP, 0 NRG]**'. */
 export const PowerHead = ({ n, name, cost, as = 'h3' }: { n: number | string; name: string; cost: string; as?: 'h2' | 'h3' }) => {
@@ -74,28 +76,32 @@ export function Head({ b, ch, art = true }: { b: Extract<CodexBlock, { t: 'h' }>
 }
 
 export function Blocks({ list, ch, art = true, lead }: { list: CodexBlock[]; ch?: Chapter; art?: boolean; /** The first flavour paragraph opens the page. */ lead?: boolean }) {
-  const out: ComponentChildren[] = [];
+  const out: ComponentChildren[] = [], terms = ch ? termsOf(list) : undefined;
+  /** The section or label above, by which a word with two meanings is read. */
+  let head = '';
   for (let i = 0; i < list.length; i++) {
     const b = list[i];
-    if (b.t === 'h') out.push(<Head key={b.id} b={b} ch={ch} art={art} />);
+    if (b.t === 'h') { head = headParts(b.x).title; out.push(<Head key={b.id} b={b} ch={ch} art={art} />); }
     else if (b.t === 'hr') { if (i > 0 && i < list.length - 1 && list[i + 1].t !== 'h') out.push(<Rule key={i} />); }
     else if (b.t === 'q') out.push(<blockquote key={i} class="panel"><p><Rich text={b.x} /></p></blockquote>);
-    else if (b.t === 'table') out.push(<Ledger key={b.id} b={b} />);
+    else if (b.t === 'table') out.push(<Ledger key={b.id} b={b} head={head} />);
     else if (b.t === 'p') {
       const label = LABEL.exec(b.x);
       if (FLAVOUR.test(b.x)) out.push(<p key={i} class={cx('flavour', lead && i < 3 && 'lead')}><Rich text={b.x.slice(1, -1)} /></p>);
-      else if (label) out.push(<Label key={i} as="h4">{label[1]}</Label>);
+      else if (label) { head = label[1]; out.push(<Label key={i} as="h4">{label[1]}</Label>); }
       else if (/^\*\*[^*]*Example[^*]*:\*\*/.test(b.x)) out.push(<div key={i} class="panel"><p><Rich text={b.x} /></p></div>);
-      else out.push(<p key={i}><Rich text={b.x} /></p>);
+      else out.push(<p key={i} id={terms?.get(b)?.id}><Rich text={b.x} at={{ head }} /></p>);
     } else {
       const only = powerOf(b), next = list[i + 1];
       if (only) {
         const strings = next?.t === 'ul' && next.i.every((x) => typeof x === 'string');
         out.push(<section key={i} class="power" id={only.id}><PowerHead n={only.n} name={only.name} cost={only.cost} />{strings && <PowerFields items={(next as { i: string[] }).i} />}</section>);
         if (strings) i++;
-      } else if (b.t === 'ol') out.push(<ol key={i} start={b.s ?? 1} class="steps">{b.i.map((x, k) => <Item key={k} i={x} />)}</ol>);
-      else out.push(<ul key={i}>{b.i.map((x, k) => <Item key={k} i={x} />)}</ul>);
+      } else if (b.t === 'ol') out.push(<ol key={i} start={b.s ?? 1} class="steps">{b.i.map((x, k) => <Item key={k} i={x} head={head} />)}</ol>);
+      else out.push(<ul key={i}>{b.i.map((x, k) => <Item key={k} i={x} head={head} />)}</ul>);
     }
+    // The book's diagrams and maps stand behind the block that they show.
+    if (ch) for (const f of figures.value.get(b.n) ?? []) out.push(<Figure key={f.id} f={f} />);
   }
   return <>{out}</>;
 }

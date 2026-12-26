@@ -12,9 +12,13 @@ import { LEVELS, type Plan, type RivalLevel } from './plan.ts';
 export interface Rival {
   /** `view` is what the rival may know, and nothing else. */
   decide(view: State, ask: Ask): Promise<Decision>;
+  /** Why it took its last decision, in one plain sentence. */
+  readonly why?: string | null;
   /** Stops whatever it has started. */
   close?(): void;
 }
+/** Section 19 of the brief: whether the rivals spare a Hero who is Knocked Out. The page puts the player's setting here. It is asked for each decision, and the decisions are kept, so a battle that is opened again is the same battle. */
+export const MERCY: { on: () => boolean } = { on: () => false };
 /** Chance outside the engine, for one question. */
 export function chance(seed: number, n: number): Pick {
   const p = picker(Math.imul(seed ^ 0x51ed270b, 0x2545f491) ^ Math.imul(n + 1, 0x9e3779b1));
@@ -64,12 +68,14 @@ export function rivalFor(plan: Plan): Rival {
     async decide(view, ask) { await new Promise<void>((ok) => { setTimeout(ok); }); return novice(view, ask, chance(plan.seed, ask.n)); },
   };
   const style = wayOf(plan), level = plan.rival?.level ?? 'recruit';
-  let mind: Brain | null = null;
+  let mind: Brain | null = null, why: string | null = null;
   return {
+    get why() { return why; },
     async decide(view, ask) {
       mind ??= brain({ script: text('hs-run'), data: text('hs-data') });
       // A battle never stops because the rival has lost its thread: the plain player of the simulations answers for it.
-      try { return (await mind.ask({ view, ask, level, style, seed: Math.imul(plan.seed ^ 0x2f6b1c35, 0x9e3779b1) ^ Math.imul(ask.n + 1, 0x85ebca6b) })).decision; } catch (e) { console.warn(e); return scripted(view, ask, chance(plan.seed, ask.n)); }
+      why = null;
+      try { const a = await mind.ask({ view, ask, level, style, seed: Math.imul(plan.seed ^ 0x2f6b1c35, 0x9e3779b1) ^ Math.imul(ask.n + 1, 0x85ebca6b), mercy: MERCY.on() }); why = a.reason; return a.decision; } catch (e) { console.warn(e); return scripted(view, ask, chance(plan.seed, ask.n)); }
     },
     close() { mind?.close(); mind = null; },
   };

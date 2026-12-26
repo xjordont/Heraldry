@@ -166,6 +166,7 @@ export default {
     rules: [`${FX}.road`],
     // 12361: opposite corner zones of 8"x8".
     deploy: { zones: ['A', 'B'], word: 'corner' },
+    redrawn: true,
     // 12327: the winner of the Roll-off says in which quadrant the Camp lies.
     choices: [{ key: 'camp', title: 'In which quarter of the battlefield does the Bandit Camp lie?', who: 'winner', options: () => [{ id: 'NW', label: 'North-west' }, { id: 'NE', label: 'North-east' }, { id: 'SE', label: 'South-east' }, { id: 'SW', label: 'South-west' }] }],
     // 12375: with the Emissary by their edge, with the dropped Satchel by any. 12323: in solo and cooperative play every Hero may be extracted.

@@ -56,6 +56,14 @@ describe('the Town actions', () => {
     // 15315: 2c off, or 90%, but never both.
     const j = hall(town([1, 1, 1, 1, 1], (p) => { f(p); p.mods = [{ k: 'off', n: 2, at: ['the-grand-hall'], uses: 1, ent: 'jny.greenmark.7' }]; })).say('buy:wpn.longsword||0'); expect(j.q.options.map((o) => Number(/(\d+)c$/.exec(o.label)![1]))).toEqual([11, 10, 12]);
   });
+  it('audit town.buy-and-sell-goods (3688): 2c buy a set of three Throwing Knives, the set goes for 1c, and it is moved, held, and sold as one', () => {
+    const t = town([1, 1], (p) => { p.storage = []; }).say('town.buy-and-sell-goods', 'buy:wpn.throwing-knives||0'); expect(purse(t, 20)).toEqual([18, 4, 0]);
+    expect(t.p().storage).toEqual([{ e: 'wpn.throwing-knives', q: 3 }]);
+    expect(t.q.options.find((o) => o.id === 'sell:storage:0')!.note).toBe('1c'); t.say('sell:storage:0'); expect(purse(t, 20)).toEqual([19, 4, 0]); expect(t.p().storage).toEqual([]);
+    // Four of them are a set and one more, which is worth its share: a third of 2c, halved, and rounded down.
+    const four = town([1, 1], (p) => { p.storage = [{ e: 'wpn.throwing-knives', q: 4 }]; }).say('town.buy-and-sell-goods', 'sell:storage:0'); expect(four.p().storage).toEqual([{ e: 'wpn.throwing-knives', q: 1 }]); expect(four.q.options.find((o) => o.id === 'sell:storage:0')!.note).toBe('0c');
+    const held = town([1, 1], (p) => { Object.assign(p.heroes[0].hero, as('h1', 'ironscar')); p.heroes[0].hero.items = [{ e: 'wpn.throwing-knives', q: 5 }]; }).say({ order: 'gear', op: 'wear', hero: 'h1', i: 0, slot: 'main' } as never), l = held.p().heroes[0].hero.items; expect(l.find((x) => x.slot === 'main')!.q).toBe(3); expect(l.reduce((n, x) => n + x.q, 0)).toBe(5);
+  });
   it('audit town.commission-rare-item (15483): it waits for one Town Phase, no longer, and leaves room for another once it is collected', () => {
     const it_ = 'itm.sunblade||0', t = town([1, 1], (p) => { p.coins = 400; }).say('town.commission-rare-item', it_), n = (t.p().x.commission as unknown as { cost: number }).cost; expect(purse(t, 400)).toEqual([400, 3, 0]);
     const a = next(new Camp(t.c)).say('town.buy-and-sell-goods', 'commission'); expect(purse(a, 400)).toEqual([400 - n, 4, 0]); expect(ids(a)).not.toContain('commission'); a.say('none'); expect(no(a, 'town.commission-rare-item')).toBeUndefined();

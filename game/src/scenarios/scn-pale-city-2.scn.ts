@@ -84,7 +84,8 @@ export default {
       lost: (j) => (heirsLost(j) > j.n('heirlooms') - halfUp(j.n('heirlooms')) ? 'Too few Ancient Heirlooms can still be extracted.' : null),
       // 13599: after Round 8 and every Hero defeated are the layer's own.
       ends: (j) => (j.anyFled() ? 'All surviving Heroes of a party have escaped.' : null),
-      total: counted,
+      // R-329: a party with a Hero who escaped first, and every Coin where nobody at all has escaped (12015).
+      total: (j, side) => j.escapedWith(side, counted(j, side)),
       // 13601.
       tie: (j, side) => heirsOf(j, side),
       progress: (j) => [
@@ -139,7 +140,8 @@ export default {
       lost: (j) => (coresGone(j) > 3 - halfUp(3) ? 'Too few Clockwork Cores can still be extracted.' : null),
       // 13659.
       ends: (j) => (allDown(j) && !coresOn(j) ? 'Every Clockwork Guardian is defeated and no Intact Clockwork Core remains.' : null),
-      total: counted,
+      // R-329: a party with a Hero who escaped first, and every Coin where nobody at all has escaped (12015).
+      total: (j, side) => j.escapedWith(side, counted(j, side)),
       // 13661.
       tie: (j, side) => coresOf(j, side),
       progress: (j) => [

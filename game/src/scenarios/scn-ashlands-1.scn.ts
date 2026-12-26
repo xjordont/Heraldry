@@ -9,10 +9,14 @@ import { moved, touch } from '../engine/query.ts';
 import { dist, hasLos, on } from '../engine/space.ts';
 import { TAG, type Frame, type Side, type Sq, type State, type Uid } from '../engine/types.ts';
 import { detach } from '../engine/unit.ts';
+import type { J } from './judge.ts';
 import type { Goal, ScenarioFile } from './types.ts';
 
 const O = 'scn.ashlands-1', G2 = 'scn.ashlands-2', SEN = 'mon.observatory-sentinel', GUARD = 'mon.guardian-construct', FX = 'fx.scn-ashlands-1';
 const PEDESTALS = [['insight', 'INT', 'pe1', 'Insight'], ['might', 'STR', 'pe2', 'Might'], ['will', 'SPI', 'pe3', 'Will']] as const;
+
+/** 12538: "total Coin Value (from relics, Chests, and Monster CV)", so not the Coins of a Secondary Objective (compare 12231). */
+const counted = (j: J, side: Side): number => j.worth(side, 'objective', 'loot', 'cv');
 
 /** 12583: what the Guardian ignores. */
 const NULLED = "atk.power || atk.scroll || atk.of('power') || atk.of('scroll') || atk.of('special')";
@@ -61,10 +65,12 @@ export default {
       lost: (j) => (j.lostObj('lens') ? 'The Star Lens is lost.' : ['or1', 'or2', 'or3'].every((k) => j.lostObj(k)) ? 'Every Bronze Orrery Fragment is lost.' : null),
       // 12538: after Round 8, and every Hero defeated, are the layer's own.
       ends: (j) => (j.anyFled() ? 'All surviving Heroes of a party have escaped.' : null),
+      // "The party that extracts the most": a party with a Hero who escaped first, and every Coin where nobody at all has escaped (12015, R-329).
+      total: (j, side) => j.escapedWith(side, counted(j, side)),
       tie: (j, side) => j.worth(side, 'cv'),
       progress: (j) => [
         ...(j.pve ? [{ label: 'The Star Lens is extracted', n: j.took('lens') === 0 ? 1 : 0, of: 1 }, { label: 'Orrery Fragments extracted', n: ['or1', 'or2', 'or3'].filter((k) => j.took(k) === 0).length, of: 1 }, { label: 'Heroes extracted', n: j.out(0).length, of: j.need }] : []),
-        ...j.sides().map((side) => ({ label: 'Coin Value', n: j.worth(side), side })),
+        ...j.sides().map((side) => ({ label: 'Coin Value', n: j.pve ? j.worth(side) : counted(j, side), side })),
       ],
     },
     goals: (j, side): Goal[] => {

@@ -162,6 +162,14 @@ export function ferry(s: State, said: readonly number[] = []): { side: Side; ent
 }
 /** Where the first of them may stand. The rest of an event whose Group stands already has the 3" of 7600. */
 const opening = (s: State, d: Reinforce, live: boolean) => (m: string): Sq[] => { const sz = D.profile(m).sz; if (d.rim && !placesRim(s, d.sq, sz, []).length) return []; return d.beside ? placesBeside(s, { sq: d.sq, ...d.beside }, sz) : placesNear(s, d.sq, sz, Math.max(d.within ?? 2, d.rest && live && d.within === undefined ? 3 : 0)); };
+/** As many as may ever come have come (12583, 13579), or as many as may stand at once stand (10.6.8): the event would place nobody, so there is none. */
+export function spent(s: State, d: Reinforce): boolean {
+  const gr = s.groups.find((x) => x.x?.sent === d.key);
+  if (!gr) return false;
+  if (d.total !== undefined && gr.units.length >= d.total) return true;
+  const minion = (m: string): boolean => d.cap !== undefined || roleOf(m) === 'Minion';
+  return d.units.length > 0 && d.units.every((x) => minion(x.m)) && gr.units.filter((i) => on(s.units[i]) && minion(s.units[i].key)).length >= (d.cap ?? 6);
+}
 /** Why this event cannot resolve now, or null. */
 export function reinforceNo(s: State, d: Reinforce, again = false): string | null {
   if (!again && s.phase === 'monster' && s.opts.mode === 'pve') { const c = s.scen.$sent as { r: number; n: number } | undefined; if (c?.r === s.round && c.n >= 2) return 'Two reinforcement events have already resolved in this Monster Phase'; }
@@ -173,6 +181,8 @@ export function reinforceNo(s: State, d: Reinforce, again = false): string | nul
 /** One reinforcement event (11037). Returns who arrived: nobody yet, if a party has to be asked first (15452). */
 export function reinforce(g: G, d: Reinforce, again = false): Uid[] {
   const s = g.s, no = (why: string): Uid[] => { g.emit('reinforce', { ok: false, why, key: d.key }); return []; };
+  // Whoever cannot come is no reinforcement event: nothing is told, none of the two of a Monster Phase is used (14812), and no party is asked (15452).
+  if (spent(s, d)) return [];
   const why = reinforceNo(s, d, again);
   if (why === 'There is no room' && !again) { late(s).push({ t: 'new', d, sq: d.sq, r: tried(s) }); return no('There is no room yet'); }
   if (why) return no(why);
@@ -184,8 +194,6 @@ export function reinforce(g: G, d: Reinforce, again = false): Uid[] {
   const all = swarmed(s, d), list = leading(all, opening(s, d, !!gr && gr.units.some((i) => on(s.units[i])))) ?? all, rest: Record<string, number> = {};
   if (!gr) { gr = group(s, d.name ?? D.profile(list[0]).name, d.guard ?? d.sq, d.awake !== false); gr.x = { sent: d.key }; if (d.hostileToAll) gr.hostileToAll = true; if (d.hostile) setHostile(g, gr, d.hostile, d.side ?? 0); }
   const out: Uid[] = [], mates = gr.units.map((i) => s.units[i]).filter(on);
-  // As many as may ever come have come: nobody arrives a second time (12583).
-  if (d.total !== undefined && gr.units.length >= d.total) return out;
   g.emit('reinforce', { ok: true, n: gr.n, sq: d.sq, name: gr.name, key: d.key });
   for (const m of list) {
     if ((d.cap !== undefined || roleOf(m) === 'Minion') && gr.units.filter((i) => on(s.units[i]) && (d.cap !== undefined || roleOf(s.units[i].key) === 'Minion')).length >= (d.cap ?? 6)) break;

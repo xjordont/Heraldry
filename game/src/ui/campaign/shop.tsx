@@ -1,7 +1,7 @@
 // The Grand Hall as a shop: for whom, what it would change, and one press to buy it, hand it over, and put it on. The price list and the reasons come from the engine.
 import type { ComponentChildren, CSSProperties } from 'preact';
 import { useMemo, useState } from 'preact/hooks';
-import { stock, type Campaign, type Gear, type Option } from '../../campaign/index.ts';
+import { lotOf, stock, type Campaign, type Gear, type Option } from '../../campaign/index.ts';
 import { handTo, wantOf } from '../../game/town.ts';
 import { offers, outfit, sensible, type Offer } from '../../game/roster.ts';
 import { itemId } from '../../scenarios/data.ts';
@@ -24,7 +24,7 @@ export function Shop({ c, at }: { c: Campaign; at?: string }) {
   const ask = useMemo(() => s.look([ACT]).state.ask, [c]), m = p.heroes.find((x) => x.hero.id === who), due = ask?.options.find((o) => o.id === 'commission');
   const rows = useMemo((): Row[] => {
     if (!ask || !m) return [];
-    const by = new Map(ask.options.map((o) => [o.id, o])), l = stock(p.town!.apl).filter((w) => w.how === 'market' && by.has(`buy:${itemId(w.item)}`) && !book.weapons.find(w.item.e)?.of), goods = l.map((w) => ({ it: { ...structuredClone(w.item), q: 1 }, name: itemName(book, w.item), price: w.cost!, tier: w.tier }));
+    const by = new Map(ask.options.map((o) => [o.id, o])), l = stock(p.town!.apl).filter((w) => w.how === 'market' && by.has(`buy:${itemId(w.item)}`) && !book.weapons.find(w.item.e)?.of), goods = l.map((w) => ({ it: { ...structuredClone(w.item), q: lotOf(w.item.e) }, name: itemName(book, w.item), price: w.cost!, tier: w.tier }));
     return offers(book, m.hero, wantOf(book, m.hero), Infinity, goods).map((o, i) => { const id = itemId(l[i].item), opt = by.get(`buy:${id}`)!; return { ...o, id, opt, ...(opt.no ? { no: opt.no } : {}) }; });
   }, [c, who]);
   return (
@@ -55,7 +55,7 @@ function Wares({ rows, m }: { rows: Row[]; m: Campaign['parties'][0]['heroes'][0
   };
   const row = (o: Row): ComponentChildren => { const e = entry(o.good.it.e)?.e, why = tells(book, h, wantOf(book, h), o, of, now); return (
     <li key={o.id} class={cx('good', (o.no || o.unfit) && 'no')}>
-      <button type="button" class="good-name" onClick={() => show(o.good.it.e)}><b>{o.good.name}</b>{why && <small>{why}</small>}{o.no && <small class="why"><Money t={o.no} /></small>}</button>
+      <button type="button" class="good-name" onClick={() => show(o.good.it.e)}><b>{o.good.name}{o.good.it.q > 1 ? ` × ${o.good.it.q}` : ''}</b>{why && <small>{why}</small>}{o.no && <small class="why"><Money t={o.no} /></small>}</button>
       {!hand(o) && e?.effect && <p><Rich text={e.effect} /></p>}<Quality it={o.good.it} />
       <Btn small no={o.no} onClick={() => buy(o)} aria-label={`Buy ${o.good.name} for ${o.good.price} coins, for ${h.name}`}>Buy <Coins n={o.good.price} /></Btn>
     </li>); };
@@ -78,6 +78,6 @@ function Sales({ c, l }: { c: Campaign; l: Option[] }) {
       {pairs.map((g) => { const two = p.goods.filter((y) => y.ent === g.ent).slice(0, 2), n = two[0].n + two[1].n + (two[1].pair ?? g.pair!); return <li key={`p${g.id}`} class="good"><button type="button" class="good-name" onClick={() => show(g.ent)}><b>Two of them: {g.name}</b><small>Worth more together.</small></button><Btn small onClick={() => settle([{ order: 'sell', id: two[1].id, pair: 1 }])} aria-label={`Sell two ${g.name} for ${n} coins`}>Sell <Coins n={n} /></Btn></li>; })}
     </ul></>}
     <Label>At half its value</Label>
-    {all.length ? <ul class="goods">{[...all].sort((a, b) => rank(a) - rank(b)).map(({ o, at, it }) => <li key={o.id} class={cx('good', o.no && 'no')}><button type="button" class="good-name" onClick={() => show(it!.e)}><b>{it!.q > 1 ? `${it!.q} × ` : ''}{itemName(book, it!)}</b><small>{at === 'storage' ? 'In Storage.' : `${p.heroes.find((m) => m.hero.id === at)?.hero.name}${it!.slot ? ' has it in use.' : ' carries it.'}`}{it!.q > 1 ? ' One is sold at a time.' : ''}</small>{o.no && <small class="why">{o.no}</small>}</button><Btn small no={o.no} onClick={() => { if (o.no) word.value = { text: o.no, bad: true }; else press(ACT, o.id); }} aria-label={`Sell ${itemName(book, it!)} for ${o.note?.replace(/c$/, '')} coins`}><Money t={`Sell ${o.note}`} /></Btn></li>)}</ul> : <p class="quiet">The party has nothing that anybody would buy.</p>}
+    {all.length ? <ul class="goods">{[...all].sort((a, b) => rank(a) - rank(b)).map(({ o, at, it }) => <li key={o.id} class={cx('good', o.no && 'no')}><button type="button" class="good-name" onClick={() => show(it!.e)}><b>{it!.q > 1 ? `${it!.q} × ` : ''}{itemName(book, it!)}</b><small>{at === 'storage' ? 'In Storage.' : `${p.heroes.find((m) => m.hero.id === at)?.hero.name}${it!.slot ? ' has it in use.' : ' carries it.'}`}{it!.q > lotOf(it!.e) ? (lotOf(it!.e) > 1 ? ' One set of three is sold at a time.' : ' One is sold at a time.') : ''}</small>{o.no && <small class="why">{o.no}</small>}</button><Btn small no={o.no} onClick={() => { if (o.no) word.value = { text: o.no, bad: true }; else press(ACT, o.id); }} aria-label={`Sell ${itemName(book, it!)} for ${o.note?.replace(/c$/, '')} coins`}><Money t={`Sell ${o.note}`} /></Btn></li>)}</ul> : <p class="quiet">The party has nothing that anybody would buy.</p>}
   </>;
 }

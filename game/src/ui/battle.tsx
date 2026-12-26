@@ -507,6 +507,8 @@ function Dock({ t }: { t: Table }) {
 }
 function doing(t: Table): string { const s = t.stage.shown.value, u = s.units[s.active]; return u ? `${u.name} acts.` : `${PHASE[s.phase]}.`; }
 
+/** What the rivals did and why, round by round. */
+const Whys = ({ l }: { l: readonly { r: number; say: string }[] }) => <><Label>Why they did it</Label><div class="whys">{[...new Set(l.map((x) => x.r))].map((r) => { const own = l.filter((x) => x.r === r); return <details key={r}><summary>{r ? `Round ${r}` : 'Before the first round'}<span class="quiet">, {own.length} {own.length === 1 ? 'decision' : 'decisions'}</span></summary><ol>{own.map((x, i) => <li key={i}>{x.say}</li>)}</ol></details>; })}</div></>;
 function Report({ t }: { t: Table }) {
   const o = t.s.view.value.over!, r = t.s.brief.value.report, m = { id: t.s.id, kind: 'battle' as const, name: t.s.title, note: '', at: Date.now() };
   const [open, set] = useState(true), b = battle(), next = onward.value?.id === t.s.id ? onward.value : null;
@@ -517,6 +519,7 @@ function Report({ t }: { t: Table }) {
       {r?.coins.length ? <><Label>Coins</Label><table class="tally"><tbody>{r.coins.map((c) => <tr key={c.why}><td>{c.why}</td><td><Coins n={c.n} /></td></tr>)}<tr class="sum-row"><td>Total</td><td><Coins n={r.coins.reduce((n, c) => n + c.n, 0)} /></td></tr></tbody></table></> : null}
       {r?.rival && <><Label>The rivals</Label>{r.rival.split(/ Their \d+c: /)[0].split(/(?<=[.])\s+/).map((x) => <p key={x}><Rich text={x} /></p>)}</>}
       {r?.theirs?.length ? <><Label>Their coins</Label><table class="tally"><tbody>{r.theirs.map((c) => <tr key={c.why}><td>{c.why}</td><td><Coins n={c.n} /></td></tr>)}<tr class="sum-row"><td>Total</td><td><Coins n={r.theirs.reduce((n, c) => n + c.n, 0)} /></td></tr></tbody></table></> : null}
+      {r?.whys?.length ? <Whys l={r.whys} /> : null}
       {b?.plan.from === 'learn' && <><Label>After your first game</Label>{(textOf(entry('rule.a-12')?.e) ?? '').split('\n\n').slice(-2).map((x) => <p key={x}><Rich text={x} /></p>)}</>}
       {store.value && <Btn kind="plain" small onClick={() => void exportSave([t.s.id], m)}>{next ? 'Export this campaign' : 'Export this battle'}</Btn>}
     </>

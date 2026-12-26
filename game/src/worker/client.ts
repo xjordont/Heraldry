@@ -23,13 +23,13 @@ export interface BrainOptions {
 }
 const inPage = (script: string): WorkerLike => { const url = URL.createObjectURL(new Blob([script], { type: 'text/javascript' })); try { return new Worker(url) as unknown as WorkerLike; } finally { setTimeout(() => URL.revokeObjectURL(url), 30_000); } };
 /** All that an answer rests on. After an undo another question can have the same number, and differ in no more than a condition or a roll, so nothing is left out. */
-const same = (q: Question): string => JSON.stringify([q.ask, q.level, q.style ?? null, q.seed, q.view]);
+const same = (q: Question): string => JSON.stringify([q.ask, q.level, q.style ?? null, q.seed, q.mercy ?? false, q.view]);
 
 export function brain(o: BrainOptions): Brain {
   let w: WorkerLike | null = null, n = 0;
   const wait = new Map<number, { q: Question; ok: (a: Answer) => void; no: (e: unknown) => void }>(), known = new Map<string, Promise<Answer>>();
   // A breath first, so that the page draws what it has.
-  const here = async (q: Question): Promise<Answer> => { await new Promise<void>((ok) => { setTimeout(ok); }); return think(q.view, q.ask, { level: q.level, way: q.style ?? null, seed: q.seed }); };
+  const here = async (q: Question): Promise<Answer> => { await new Promise<void>((ok) => { setTimeout(ok); }); return think(q.view, q.ask, { level: q.level, way: q.style ?? null, seed: q.seed, mercy: q.mercy ?? false }); };
   /** The worker is gone: the page answers what is still open. */
   const lost = (): void => { const x = w; w = null; try { x?.terminate(); } catch { /* It is gone already. */ } for (const [id, y] of [...wait]) { wait.delete(id); here(y.q).then(y.ok, y.no); } };
   const hear = (m: FromWorker): void => {

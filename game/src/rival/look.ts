@@ -160,7 +160,7 @@ export interface Job {
 }
 
 /** How the side that thinks sees things. The scripted player has no taste of its own, and neither has anybody whom it imagines. */
-export interface Mood { side: Side; taste: Taste; sees: number; /** See Skill.team. */ team: number }
+export interface Mood { side: Side; taste: Taste; sees: number; /** See Skill.team. */ team: number; /** Spares whoever is Knocked Out. */ mercy?: boolean }
 let mood: Mood | null = null;
 /** Runs `f` while one side judges by a taste of its own. Whatever looks at a state for the first time in there keeps that taste. */
 export function inMood<T>(m: Mood, f: () => T): T { const was = mood; mood = m; try { return f(); } finally { mood = was; } }
@@ -171,7 +171,7 @@ export { has };
 export class Look {
   readonly s: State; readonly side: Side; readonly g: Grid; readonly w: number;
   /** Ours and theirs, on the board and standing. */
-  readonly mine: Unit[] = []; readonly foes: Unit[] = [];
+  readonly mine: Unit[] = []; readonly foes: Unit[] = []; readonly mercy: boolean;
   /** Ours who are down, but could be brought back. */
   readonly fallen: Unit[] = [];
   /** Rounds after this one. */
@@ -189,7 +189,7 @@ export class Look {
   constructor(s: State, side: Side) {
     this.s = s; this.side = side; this.g = G2(s); this.w = s.map.w;
     const m = mood?.side === side ? mood : null;
-    this.taste = m?.taste ?? PLAIN; this.sees = m?.sees ?? 1; this.shares = !m || m.team > 1; this.denies = m && m.team > 2 ? 1.5 : 1;
+    this.taste = m?.taste ?? PLAIN; this.sees = m?.sees ?? 1; this.mercy = !!m?.mercy; this.shares = !m || m.team > 1; this.denies = m && m.team > 2 ? 1.5 : 1;
     for (const u of s.units) {
       if (!on(u) || u.still) continue;
       if (u.hp <= 0) { if (u.side === side && u.kind === 'hero' && !s.rules.koIsOut) this.fallen.push(u); continue; }
@@ -360,6 +360,7 @@ export class Look {
   /** A blow against an enemy, in points: most of it for the last HP. */
   blow(t: Unit, p: Pmf, sure = 1): number {
     // Whoever lies there already is worth a blow only if somebody could still bring them back.
+    if (t.hp <= 0 && this.mercy && t.kind === 'hero') return p.length > 1 ? -8 * sure : 0;
     if (t.hp <= 0) return p.length > 1 ? sure * this.kill(t) * (this.left > 0 ? 0.25 : 0) : 0;
     const hp = t.hp + t.thp, spare = this.spares(t), k = this.kill(t) + spare;
     let n = 0, any = 0;

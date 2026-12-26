@@ -25,6 +25,7 @@ export function Settings() {
       <Field title="Buttons on a phone"><Choices label="Buttons on a phone" value={s.hand} options={[['right', 'Right hand'], ['left', 'Left hand']]} onChange={on('hand')} /></Field>
       <Check on={s.list} onChange={on('list')}>Show legal squares as a list beside the map</Check>
       <Check on={s.voice} onChange={on('voice')}>Show the book's own words at great moments</Check>
+      <Check on={s.mercy} onChange={on('mercy')}>Merciful rivals: they never strike a Hero who is Knocked Out</Check>
       <SectionHead title="Standing orders" level={2} />
       <p class="quiet">What your Heroes do about Reactions and Luck without asking. You can change them for one Hero during play.</p>
       <OrdersEditor value={s.orders ?? ORDERS} onChange={on('orders')} />

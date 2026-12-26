@@ -13,6 +13,7 @@ const run = (...a: string[]): void => { if (spawnSync(process.execPath, a.map((x
 run('tools/genindex.ts');
 // The rules data is packed for every build. Fonts and art change seldom: delete .cache/fonts.css or .cache/art.b64, or run them by hand, to renew them.
 run('extract/bundle.ts');
+run('tools/figs.ts');
 for (const [file, tool] of [['.cache/fonts.css', 'tools/fonts.ts'], ['.cache/art.b64', 'tools/art/pack.ts']]) if (!existsSync(join(root, file)) && existsSync(join(root, tool))) run(tool);
 
 const common: BuildOptions = {
@@ -44,7 +45,7 @@ const START = `(async()=>{try{const b=Uint8Array.from(atob(document.getElementBy
 const css = read('src/ui/style.css') + read('.cache/fonts.css');
 const payloads: string[] = [];
 const sizes: Record<string, number> = { code: code.length, unpacked: main.length, css: css.length };
-for (const [id, file] of [['hs-data', '.cache/data.b64'], ['hs-codex', '.cache/codex.b64'], ['hs-art', '.cache/art.b64']]) {
+for (const [id, file] of [['hs-data', '.cache/data.b64'], ['hs-codex', '.cache/codex.b64'], ['hs-figs', '.cache/figs.b64'], ['hs-art', '.cache/art.b64']]) {
   const t = read(file);
   if (!t) continue;
   payloads.push(`<script type="text/plain" id="${id}">${t}</script>`);

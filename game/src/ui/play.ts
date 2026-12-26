@@ -171,7 +171,9 @@ export class Play {
       // An edge is a whole zone, and not the one square that stands for it.
       if (a.options.some((o) => this.#zone(o))) { const mine = a.options.flatMap((o) => (this.chosen.value.includes(o.id) ? this.#zone(o) ?? [] : [])); if (mine.length) m.deploy = { yours: mine }; return m; }
       if (q.length) m.squares = q;
-      if (at.length) m.area = at;
+      // A piece of terrain shows all that it would cover, from the corner that was chosen (11107).
+      const shape = a.ctx.shape as [number, number][] | undefined;
+      if (at.length) m.area = shape ? at.flatMap((sq) => shape.map(([x, y]) => sq + y * view.map.w + x)) : at;
       if (at.length > 1) m.words = at.map((sq, i) => ({ sq, text: String(i + 1) }));
     }
     for (const x of this.sels.value) for (const u of x.u ?? []) units.set(u, 'chosen');

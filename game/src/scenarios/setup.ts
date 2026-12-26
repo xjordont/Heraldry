@@ -19,7 +19,7 @@ import { layGroup, placeNpc, type Lay, type Npc } from './arrivals.ts';
 import { T } from './data.ts';
 import { KINDS } from '../setup/terrain.ts';
 import type { SideName } from '../setup/mapgen.ts';
-import { bareMap, cornerOf, edgeOf, endLand, landSpots, putLand, setMap, startLand, takeEdge, waysOf, type Land } from './ground.ts';
+import { bareMap, cornerOf, edgeOf, endLand, landSpots, putLand, remaining, setMap, shapeOf, startLand, takeEdge, waysOf, type Land } from './ground.ts';
 import { addObj, coin, lies, markOf, reveal, value } from './objects.ts';
 import { markSpots, spots, spotsOrNear } from './placing.ts';
 import { finalGroups, packName, rollPack, swarm, type Pack } from './random.ts';
@@ -253,12 +253,13 @@ defOps({
       }
       case 31: {
         // 17639: terrain that the parties place themselves, one piece after another.
-        if (!def.terrain || !variant(s, 'by-hand')) { f.step = 23; break; }
-        v.land = startLand(s, def); f.step = 32;
+        const defs = variant(s, 'by-hand') ? def.terrain ?? remaining(s, def) : [];
+        if (!defs.length) { f.step = 23; break; }
+        v.land = startLand(s, def, defs); f.step = 32;
         break;
       }
       case 32: {
-        const l = v.land as Land, x = l.wait[0], d = def.terrain![x?.d ?? 0];
+        const l = v.land as Land, x = l.wait[0], d = l.defs[x?.d ?? 0];
         if (!x) { endLand(s, l); delete v.land; f.step = 23; break; }
         v.side = d.who === 'winner' ? a.winner : l.turn % 2 === 0 ? a.loser : a.winner;
         f.step = 33;
@@ -267,16 +268,16 @@ defOps({
         break;
       }
       case 33: {
-        const l = v.land as Land, x = l.wait[0], d = def.terrain![x.d], kind = (v.kind = (take(f) as string[])[0]) as string;
+        const l = v.land as Land, x = l.wait[0], d = l.defs[x.d], kind = (v.kind = (take(f) as string[])[0]) as string;
         f.step = 34;
         const ways = d.across ? waysOf(s, x.p) : null, at = ways ? [] : landSpots(s, l, x, d, kind), own = cornerOf(s, x.p);
         if (!ways && !at.length) { v.$ = [`sq:${own}`]; break; }
         const hint = ways ? ways[0].id : `sq:${at.includes(own) ? own : at[suggest(s, at.length)]}`;
-        if (put(g, f, v.side as Side, 'setup', -1, `Place ${d.what}.`, ways ? ways.map(({ id, label }) => ({ id, label })) : squares(s, at), hint, { what: d.what, k: 'terrain' })) return;
+        if (put(g, f, v.side as Side, 'setup', -1, `Place ${d.what}.`, ways ? ways.map(({ id, label }) => ({ id, label })) : squares(s, at), hint, { what: d.what, k: 'terrain', ...(ways ? {} : { shape: shapeOf(s, x.p), kind }) })) return;
         break;
       }
       case 34: {
-        const l = v.land as Land, x = l.wait[0], d = def.terrain![x.d], at = take(f) as string[], way = d.across ? waysOf(s, x.p).find((y) => y.id === at[0])! : null;
+        const l = v.land as Land, x = l.wait[0], d = l.defs[x.d], at = take(f) as string[], way = d.across ? waysOf(s, x.p).find((y) => y.id === at[0])! : null;
         putLand(s, l, v.kind as string, way ? way.cells : sqOf(at));
         if (d.who === 'turns') l.turn++;
         g.emit('scenario', { k: 'terrain', id: x.p.id, side: v.side });

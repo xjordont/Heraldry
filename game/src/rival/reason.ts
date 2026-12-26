@@ -123,6 +123,7 @@ export function reason(l: Look, q: Ask, d: Decision, more: { hurt?: number; ko?:
     }
     if (q.point === 'luck') return id === 'no' ? 'The rivals keep their Luck, because another roll would gain too little.' : 'The rivals spend Luck, because this roll matters and a new one is likely to be better.';
     if (q.domain === 'path' && u && d.act && (d.act.k === 'move' || d.act.k === 'shift')) return way(l, u, d.act);
+    if (q.point === 'setup' && q.ctx.k === 'terrain' && q.ctx.shape) return 'The rivals lay it where it covers their own way, or slows yours.';
     if (q.point === 'deploy' || q.point === 'setup') return 'The rivals set up where the scenario serves them best.';
   } catch { /* A sentence is never worth an error. */ }
   return o ? `The rivals choose "${o.label}", because it leaves them best off.` : u ? `${u.name} takes the best that is on offer.` : 'The rivals take the best that is on offer.';

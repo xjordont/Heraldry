@@ -1,18 +1,21 @@
 [
   {
     "id": "clock.collapse",
-    "status": "tested",
+    "status": "implemented",
     "tests": [
       "tests/scenario/layer.test.ts#clock.collapse (14793):",
       "tests/scenario/layer.test.ts#clock.collapse (14783):",
       "tests/scenario/audit-adventure.test.ts#audit clock.collapse (14793): each new marker touches an old",
       "tests/scenario/audit-adventure.test.ts#audit clock.collapse (14793): 1d6 blunt damage once for a mo",
       "tests/scenario/audit-adventure.test.ts#audit clock.collapse (14793, 14806): one objective outside i",
-      "tests/scenario/consistency-b3.test.ts#b3 clock.collapse"
+      "tests/scenario/consistency-b3.test.ts#b3 clock.collapse",
+      "tests/scenario/audit-consistency-c3.test.ts#c3 clock.collapse",
+      "tests/scenario/consistency-b4.test.ts#b4 clock.collapse",
+      "tests/scenario/audit-consistency-c4.test.ts#c4 clock.collapse"
     ],
     "implementedBy": "adventure-1 author",
     "ruling": "14793: the fail threshold is looked at when the clock advances, and not when an objective is picked up or dropped during a round.",
-    "note": "Corrected (consistency-b3): the Dangerous Terrain of a marker does not hurt whoever is in the air above it (905, 1325, R-327)."
+    "note": "Corrected (consistency-b3): the Dangerous Terrain of a marker does not hurt whoever is in the air above it (905, 1325, R-327). Corrected (consistency-b4): whoever is pushed through the air above it onto ground as high as they are has not entered it, and each square where their feet touch the ground of it counts (836, 1325, R-327). A walk or a Push that begins and ends inside it hurts once, and so does a fall from a ledge inside it onto lower ground inside it (905). Audited by consistency-c4, major, engine: whoever has suffered it once suffers nothing from a later teleport or a later fall into it, until a walk or a Push of theirs clears the mark mv:<id> (905, 1355, 1410). fresh() in move.ts runs for neither. Major, in under() of src/scenarios/clock.ts: the Aura passes through Blocking Terrain, unlike every other Aura (706, 739), so squares behind a wall are Dangerous, and an objective there counts as buried, which can lose the adventure. On the map of scn.pale-city-2 it happens at the first marker."
   },
   {
     "id": "clock.pursuit",

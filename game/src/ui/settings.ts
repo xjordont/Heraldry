@@ -21,22 +21,24 @@ export interface Settings {
   voice: boolean;
   /** Keep the list of legal targets in view beside the map. */
   list: boolean;
+  /** A merciful rival spares a Hero who is Knocked Out (section 19 of the brief). */
+  mercy: boolean;
   /** Standing orders that new Heroes start with. */
   orders?: Orders;
   /** One game has been finished: Learn to Play is no longer first. */
   taught: boolean;
 }
-export const DEFAULTS: Settings = { speed: 'normal', text: 100, contrast: 'auto', still: 'auto', hand: 'right', volume: 0.6, mute: false, confirm: 'once', voice: true, list: false, taught: false };
+export const DEFAULTS: Settings = { speed: 'normal', text: 100, contrast: 'auto', still: 'auto', hand: 'right', volume: 0.6, mute: false, confirm: 'once', voice: true, list: false, mercy: false, taught: false };
 
 /** Reads settings from any older or damaged copy: what it does not know, it takes from the defaults. */
 export function cleanSettings(x: unknown): Settings {
   const o = (x && typeof x === 'object' ? x : {}) as Record<string, unknown>, pick = <T,>(k: string, ok: readonly T[], d: T): T => (ok.includes(o[k] as T) ? (o[k] as T) : d);
-  const d = DEFAULTS, bool = (k: 'mute' | 'voice' | 'list' | 'taught'): boolean => (typeof o[k] === 'boolean' ? (o[k] as boolean) : d[k]);
+  const d = DEFAULTS, bool = (k: 'mute' | 'voice' | 'list' | 'mercy' | 'taught'): boolean => (typeof o[k] === 'boolean' ? (o[k] as boolean) : d[k]);
   return {
     speed: pick('speed', ['normal', 'fast', 'instant'] as const, d.speed), text: pick('text', [100, 112, 125, 150] as const, d.text),
     contrast: pick('contrast', ['auto', 'on', 'off'] as const, d.contrast), still: pick('still', ['auto', 'on', 'off'] as const, d.still), hand: pick('hand', ['right', 'left'] as const, d.hand),
     volume: typeof o.volume === 'number' && o.volume >= 0 && o.volume <= 1 ? o.volume : d.volume, confirm: pick('confirm', ['button', 'once'] as const, d.confirm),
-    mute: bool('mute'), voice: bool('voice'), list: bool('list'), taught: bool('taught'),
+    mute: bool('mute'), voice: bool('voice'), list: bool('list'), mercy: bool('mercy'), taught: bool('taught'),
     ...(o.orders && typeof o.orders === 'object' ? { orders: o.orders as Orders } : {}),
   };
 }

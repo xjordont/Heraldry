@@ -883,7 +883,7 @@ export type QKey =
   | 'shun'
   /** Cannot willingly move more than `v` inches from the rule's maker, or from the place that `type` names: 'obj:<key>', 'mark:<name>', or 'v:<name>' for a square that the rule keeps. */
   | 'leash'
-  /** In the rule of a zone: whoever makes it true cannot willingly enter. `self` is who would enter. `type: 'avoid'`: a route without a player goes around it if it can. `type: 'hazard'`: they may enter, but it is a hazard to them: a failed Jump stops before it (1405). */
+  /** In the rule of a zone: whoever makes it true cannot willingly enter. `self` is who would enter. `type: 'avoid'`: a route without a player goes around it if it can. `type: 'hazard'`: they may enter, but it is a hazard to them: a failed Jump stops before it (1405), and a Monster takes another way that is as short (7698). */
   | 'barred'
   /** In the rule of a zone: whoever makes it true (`self`) cannot target anything along a sight line that crosses its squares: combatants, objects, squares, and the origins of areas (5114, R-125). Nobody else's LOS changes. */
   | 'noPast'

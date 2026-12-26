@@ -28,7 +28,7 @@ async function work(): Promise<void> {
   if (busy || !ready) return;
   busy = true;
   for (let q = line.shift(); q; q = line.shift()) {
-    try { say({ t: 'answer', id: q.id, ...think(q.view, q.ask, { level: q.level, way: q.style ?? null, seed: q.seed }) }); } catch (e) { say({ t: 'failed', id: q.id, why: String((e as Error)?.message ?? e) }); }
+    try { say({ t: 'answer', id: q.id, ...think(q.view, q.ask, { level: q.level, way: q.style ?? null, seed: q.seed, mercy: q.mercy ?? false }) }); } catch (e) { say({ t: 'failed', id: q.id, why: String((e as Error)?.message ?? e) }); }
     await new Promise((ok) => setTimeout(ok));
   }
   busy = false;

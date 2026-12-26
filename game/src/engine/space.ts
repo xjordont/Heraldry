@@ -474,10 +474,11 @@ export function asker(c: ECtx, of: Uid, f?: Fn | null, r?: Near, los = false): A
 }
 /**
  * R-327: they are in an area of the ground, and not in the air above it (1325). A flight enters where it lands, and a fall where it ends, unless it began on the
- * ground of the same area. `at` is the hook that asks. The rule of the area listens to `enters`, `moveEnd`, and `fell` for "enters", and to `actStart` or `actEnd` if it names them.
+ * ground of the same area. Forced movement enters with each square of its way where its feet are on the ground, wherever it ends (836). `at` is the hook that asks. The rule of the area listens to `enters`, `moveEnd`, and `fell` for "enters", and to `actStart` or `actEnd` if it names them.
  */
 export function treads(c: ECtx, a: Uid, at: string): boolean {
   const s = c.s, u = s.units[a], kind = c.e?.kind;
+  if (u && at === 'enters' && kind === 'forced' && c.z !== undefined) return ((c.e!.trod ?? []) as Sq[]).some((sq) => inZone(s, { ...u, sq }, s.zones[c.z!]));
   if (!u || u.z > surface(s, u)) return false;
   if (at === 'enters') return kind !== 'fly' && kind !== 'fall';
   if (at === 'fell') { const off = c.e?.off as Sq | undefined; return !(off !== undefined && off >= 0 && c.z !== undefined && inZone(s, { ...u, sq: off }, s.zones[c.z])); }

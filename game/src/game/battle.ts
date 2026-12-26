@@ -5,7 +5,9 @@ import { engine } from '../engine/index.ts';
 import type { Batch, Query } from '../ui/session.ts';
 import type { Ask, State, StepResult } from '../engine/types.ts';
 import type { Db } from '../data/load.ts';
+import { remaining } from '../scenarios/ground.ts';
 import { concede, SCN, suggested } from '../scenarios/index.ts';
+import { HAND } from './variants.ts';
 import { decode, encode, type Meta } from '../save/codec.ts';
 import { learned, localSession, type LocalSession, type Move } from '../ui/local.ts';
 import { briefing, leaving, printedOf, roundsOf } from './brief.ts';
@@ -19,7 +21,9 @@ import { optionsOf, type Plan } from './plan.ts';
 import { rivalFor, type Rival } from './rival.ts';
 
 /** What a save of kind 'battle' holds. */
-export interface Saved { v: 1; plan: Plan; state: State; moves: Move[]; deeds: Deed[] }
+export interface Saved { v: 1; plan: Plan; state: State; moves: Move[]; deeds: Deed[]; /** Why the rivals did what they did. Older saves have none. */ whys?: Why[] }
+/** One decision of the rivals: the round, and one sentence. */
+export interface Why { r: number; say: string }
 export interface Battle extends LocalSession { readonly plan: Plan; saved(): Saved; close(): void }
 export interface BattleOptions {
   db: Db;
@@ -33,6 +37,8 @@ export interface BattleOptions {
 
 /** The start of a battle, before anybody has answered. */
 export const begin = (plan: Plan): StepResult => engine.newGame(optionsOf(plan), plan.camp?.setup ?? { parties: plan.parties.map((p, i) => ({ side: i as 0 | 1, name: p.name, heroes: p.heroes, leader: p.leader })) });
+/** What the parties lay in turn on this map when they lay the terrain by hand (11107): one line for each piece, in order. */
+export function layable(plan: Plan): string[] { const s = begin({ ...plan, mode: 'pvpve', variants: plan.variants.filter((v) => v !== HAND) }).state, def = SCN.scenarios.get(plan.scenario); return def ? remaining(s, def).map((x) => x.what) : []; }
 const turn = (s: State, m: Move): StepResult => ('give' in m ? concede(s, m.give) : engine.step(s, m));
 /** Plays the decisions again from the seed. */
 export function replay(plan: Plan, moves: readonly Move[]): State {
@@ -75,17 +81,25 @@ export function noteOf(s: State, plan: Plan): string {
   const rounds = roundsOf(plan.scenario), who = plan.mode === 'pve' ? 'against the wilds' : `against ${s.parties[1]?.name ?? 'rivals'}`;
   return s.over ? `Finished in Round ${s.round}, ${who}` : s.phase === 'setup' ? `Setup, ${who}` : `Round ${s.round}${rounds ? ` of ${rounds}` : ''}, ${who}`;
 }
-function open(o: BattleOptions, plan: Plan, first: StepResult, was: Pick<Saved, 'moves' | 'deeds'>, history?: Batch[], past?: Past): Battle {
+/** Decisions that the report gives a reason for. Placement, order, and small choices say nothing that the board does not. */
+const TOLD: ReadonlySet<string> = new Set(['activate', 'act', 'react', 'luck']);
+function open(o: BattleOptions, plan: Plan, first: StepResult, was: Pick<Saved, 'moves' | 'deeds' | 'whys'>, history?: Batch[], past?: Past): Battle {
   const rival = o.rival ?? rivalFor(plan), name = printedOf(o.db, plan.scenario)?.name ?? 'Battle';
   let deeds: Deed[] = [...was.deeds];
-  const saved = (): Saved => ({ v: 1, plan, state: x.state, moves: [...x.moves], deeds });
+  // A decision of the rivals is never taken back, so this list only grows.
+  const whys: Why[] = [...(was.whys ?? [])];
+  const saved = (): Saved => ({ v: 1, plan, state: x.state, moves: [...x.moves], deeds, whys: [...whys] });
   let x: LocalSession;
-  const kept = (s: State, moves: readonly Move[]): void => o.keep?.({ id: o.id, kind: 'battle', name, note: noteOf(s, plan), at: Date.now(), ...(s.over ? { done: true } : {}) }, { v: 1, plan, state: s, moves: [...moves], deeds });
+  const kept = (s: State, moves: readonly Move[]): void => o.keep?.({ id: o.id, kind: 'battle', name, note: noteOf(s, plan), at: Date.now(), ...(s.over ? { done: true } : {}) }, { v: 1, plan, state: s, moves: [...moves], deeds, whys: [...whys] });
   x = localSession(engine, {
     id: o.id, title: name, first, moves: was.moves, past, extra: (now) => ({ ...bound(now), exits: (u) => exits(now(), u), keeps: (u) => keeps(now(), u), range: (u, b) => range(now(), u, b), zones: () => zones(now()), askMoves: (a) => askMoves(now(), a), askPath: (a, to, via) => askPath(now(), a, to, via), foresee: (a) => foresee(now(), a), risky: (u, p) => risky(now(), u, p), suggest: (a) => { const pick = suggested(a); return pick && { n: a.n, pick: lit(a, pick) }; }, ...o.extra }),
-    others: (view, ask) => rival.decide(view, ask),
+    others: async (view, ask) => {
+      const d = await rival.decide(view, ask), say = rival.why;
+      if (say && TOLD.has(ask.point) && !(ask.point !== 'activate' && ask.point !== 'act' && d.pick?.[0] === 'no') && whys.at(-1)?.say !== say) whys.push({ r: view.round, say });
+      return d;
+    },
     told: (evs, s) => { deeds = [...deeds.filter((d) => d.n <= s.turnNo), ...deedsOf(evs, s, s.turnNo)]; },
-    brief: (view) => briefing(o.db, view, plan, deeds),
+    brief: (view) => { const b = briefing(o.db, view, plan, deeds); return b.report && whys.length ? { ...b, report: { ...b.report, whys } } : b; },
     kept, waits: plan.rival ? `The ${plan.parties[1].name.replace(/^The /, '')} ${plenty(plan.parties[1].name) ? 'are' : 'is'} deciding.` : undefined,
     leave: (view) => { const l = leaving(view, plan); return { ...(l.withdraw ? { withdraw: l.withdraw } : {}), concede: { ...l.concede, go: () => { if (!x.state.over) x.force(concede(x.state, 0), { give: 0 }); } } }; },
   });

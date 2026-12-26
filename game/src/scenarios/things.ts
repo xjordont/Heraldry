@@ -17,7 +17,7 @@ import { distTo, G2, objCells, occ, on } from '../engine/space.ts';
 import { marked, resolveSpot } from '../engine/target.ts';
 import { human } from '../engine/unit.ts';
 import type { Choice, GroupState, Json, Obj, Op, Side, Sq, State, Uid, Unit } from '../engine/types.ts';
-import { arriveGroup, ferry, LATE, late, placeNpc, reinforce, reinforceNo, setHostile, tried, type Reinforce } from './arrivals.ts';
+import { arriveGroup, ferry, LATE, late, placeNpc, reinforce, reinforceNo, setHostile, spent, tried, type Reinforce } from './arrivals.ts';
 import { claim, reveal } from './objects.ts';
 import { anyPack, packName } from './random.ts';
 import { DEF } from './registry.ts';
@@ -369,7 +369,7 @@ MORE.arrive = (r: Run, o: As<'arrive'>) => {
   }
   const cap = val(o.cap), total = val(o.total), adj = o.within === 'adj', within = adj ? undefined : val(o.within), of = adj ? bodyOf(s, x) : null;
   const d: Reinforce = { key, units, sq, awake: o.awake !== false, ...(name ? { name } : {}), ...(o.hostile ? { hostile: o.hostile, side: partyOf(r) } : {}), ...(cap === undefined ? {} : { cap }), ...(total === undefined ? {} : { total }), ...(within === undefined ? {} : { within }), ...(of ? { beside: { sz: of.sz, z: of.z } } : {}), ...(o.rim ? { rim: true } : {}), ...(o.rule ? { rule: o.rule } : {}), ...(o.cv ? { cv: true } : {}), ...(o.ready ? { ready: true } : {}) };
-  const by = units.length && !reinforceNo(s, d) ? ferry(s) : null, p = by ? s.parties[by.side] : null;
+  const by = units.length && !spent(s, d) && !reinforceNo(s, d) ? ferry(s) : null, p = by ? s.parties[by.side] : null;
   if (by && p) { r.x.d = d; r.x.by = by.ent; r.x.side = by.side; g.ask(by.side, 'pick', p.leader, `${C.name(by.ent)}: ignore these reinforcements?`, [{ id: 'yes', label: 'Ignore them' }, { id: 'no', label: 'Let them come' }], { ent: by.ent, ctx: { suggest: 'yes' } }); return 3; }
   setName(r.c, o.as ?? 'arrived', !units.length ? [] : reinforce(g, d));
 };

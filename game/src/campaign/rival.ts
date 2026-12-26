@@ -10,7 +10,7 @@ import { itemId, priceOf } from '../scenarios/data.ts';
 import { deployNo, hireList, hirelingLimit, MAX_LEVEL, trainingCost, trainLimit } from '../setup/advance.ts';
 import { dress, equipNo, gear, itemName, powerOptions, sheet, stopsCasting, worth } from '../setup/create.ts';
 import { callings, quickHero, type Made, type Style } from '../setup/party.ts';
-import { check, DB, fallback, K, ORDERS } from './core.ts';
+import { check, DB, fallback, K, lotOf, ORDERS } from './core.ts';
 import { EVENTS } from './expedition.ts';
 import { JOURNEYS } from './journeys.ts';
 import { isConsumable, isMundane } from './outcomes.ts';
@@ -174,7 +174,7 @@ class Seat {
       if (it.slot || it.issue || !isGear(it.e)) return;
       for (const m of this.core) { const v = m.hero.id === from ? 0 : gain(m.hero, it); if (v > 0.5 && (!best || v > best.v)) best = { v, from, i, m, it }; }
     });
-    if (best) { const { from, i, m, it } = best as { from: string; i: number; m: Member; it: Gear }; return { order: { order: 'gear', op: 'move', from, i, to: m.hero.id }, why: `The ${itemName(DB, it)} serves ${m.hero.name} better.` }; }
+    if (best) { const { from, i, m, it } = best as { from: string; i: number; m: Member; it: Gear }; return { order: { order: 'gear', op: 'move', from, i, ...(lotOf(it.e) > 1 ? { q: Math.min(lotOf(it.e), it.q) } : {}), to: m.hero.id }, why: `The ${itemName(DB, it)} serves ${m.hero.name} better.` }; }
     // Then what is drunk, thrown, and read: to whoever can use it and has the least.
     if (!gearOnly) for (const [i, it] of this.p.storage.entries()) {
       const own = (x: Member): number => x.hero.items.find((y) => y.e === it.e)?.q ?? 0, m = isGear(it.e) ? undefined : this.core.filter((x) => this.uses(x, it)).sort((a, b) => own(a) - own(b) || this.load(a) - this.load(b))[0];
@@ -196,7 +196,7 @@ class Seat {
     const out: { id: string; it: Gear; n: number }[] = [], add = (at: string, l: Gear[]): void => l.forEach((it, i) => {
       if (it.slot || it.noSale || it.issue || it.q < 1 || this.off(`sell:${itemId(it)}`)) return;
       if (it.e === KIT) return;
-      const g = gear(DB).weapon(it), n = it.worth ?? priceOf(it);
+      const g = gear(DB).weapon(it), m = lotOf(it.e), n = Math.floor(((it.worth ?? priceOf(it)) * Math.min(m, it.q)) / m);
       // Something for the other hand, or to throw, stays in the pack.
       if (n < 2 || (at !== 'storage' && (!isGear(it.e) || (g && (g.traits.includes('ranged') || g.traits.includes('thrown') || g.traits.includes('light')))))) return;
       if (isConsumable(it.e) && this.core.some((m) => this.uses(m, it))) return;
@@ -218,7 +218,7 @@ class Seat {
   ransom(): (Job & { id: string }) | null {
     const x = this.lost(), need = x ? x.price - this.cash : 0;
     if (!x || need <= 0) return null;
-    const l = ([['storage', this.p.storage], ...this.p.heroes.map((m) => [m.hero.id, m.hero.items])] as [string, Gear[]][]).flatMap(([at, items]) => items.flatMap((it, i) => ((it.slot && it.e.startsWith('wpn.')) || it.noSale || it.issue || it.q < 1 || this.off(`sell:${itemId(it)}`) ? [] : [{ id: `${at}:${i}`, it, n: Math.floor((it.worth ?? priceOf(it)) / 2) }]))).filter((y) => y.n > 0);
+    const l = ([['storage', this.p.storage], ...this.p.heroes.map((m) => [m.hero.id, m.hero.items])] as [string, Gear[]][]).flatMap(([at, items]) => items.flatMap((it, i) => ((it.slot && it.e.startsWith('wpn.')) || it.noSale || it.issue || it.q < 1 || this.off(`sell:${itemId(it)}`) ? [] : [{ id: `${at}:${i}`, it, n: Math.floor(((it.worth ?? priceOf(it)) * Math.min(lotOf(it.e), it.q)) / (2 * lotOf(it.e))) }]))).filter((y) => y.n > 0);
     if (l.reduce((n, y) => n + y.n * y.it.q, 0) < need) return null;
     const idle = new Set(this.surplus().map((y) => y.id)), rank = (y: (typeof l)[number]): number => (idle.has(y.id) ? 0 : y.it.slot ? 3 : isConsumable(y.it.e) ? 2 : 1);
     // Within a rank the smallest that is enough by itself, and otherwise the dearest.

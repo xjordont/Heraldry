@@ -10,7 +10,7 @@ export function openCampaign(db: Db): string[] {
   const steps = Object.entries(PHASES).flatMap(([id, p]) => p.steps.flatMap((x) => (typeof x === 'string' ? [x] : x.each)).filter((x) => !OPS[x]).map((x) => `Phase "${id}" names a step "${x}" that nobody has written`));
   return [...steps, ...loadRules()];
 }
-export { advance, check, fallback, Illegal, newCampaign, NotBuilt, type Stepped } from './core.ts';
+export { advance, check, fallback, Illegal, lotOf, newCampaign, NotBuilt, type Stepped } from './core.ts';
 export { battleOf, report, type Battle } from './battle.ts';
 export { migrate, viewOf } from './save.ts';
 export { decide, type Mind, type Said } from './rival.ts';

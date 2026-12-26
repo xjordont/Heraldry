@@ -6,11 +6,11 @@ import type { CodexBlock } from '../data/gen.ts';
 import type { State, Uid, Unit } from '../engine/types.ts';
 import { artFor, artMeta } from './assets.ts';
 import { Blocks, PowerFields } from './blocks.tsx';
-import { codex, db, entry, flavourOf, nameOf, textOf, type Entry, type Kind } from './book.ts';
+import { anchorAt, codex, db, entry, flavourOf, nameOf, textOf, type Entry, type Kind } from './book.ts';
 import { Brush, Btn, Coins, cx, Face, inches, Label, Picture, Pips, Ruler, Sheet, StatBar, Tag } from './kit.tsx';
 import { OrdersEditor } from './orders-ui.tsx';
 import type { Orders } from './orders.ts';
-import { parseText, powerOf } from './pages.ts';
+import { parseText } from './pages.ts';
 import { openCodex, Rich } from './rich.tsx';
 import { condName, hpOf, luckOf, nrgOf } from './stage.ts';
 
@@ -25,15 +25,6 @@ export function faceOf(u: Unit): string | undefined {
   return artFor(id) ? id : u.cls && artFor(u.cls) ? u.cls : u.anc && artFor(u.anc) ? u.anc : undefined;
 }
 
-/** The section around a line of the manuscript, for 'Read it in the Codex'. */
-export function anchorAt(line: number | undefined): string | undefined {
-  if (!line) return undefined;
-  const c = codex.value;
-  let lo = 0, hi = c.length;
-  while (lo < hi) { const m = (lo + hi) >> 1; if (c[m].n <= line) lo = m + 1; else hi = m; }
-  for (let i = lo - 1; i >= 0; i--) { const b = c[i], w = powerOf(b); if (w) return w.id; if (b.t === 'h') return b.id; }
-  return undefined;
-}
 /** The printed table row of an entry, under its own column heads. */
 function rowOf(e: Entry): [head: string, cell: string][] | null {
   const line = e.lines?.[0];
@@ -66,11 +57,11 @@ export function EntryBody({ id, live }: { id: string; live?: ComponentChildren }
       {stats && <StatBar cells={[['HP', e.hp], ['AV', e.av], ['SPD', `${e.spd}"`], ['LVL', e.lvl], ['CV', <Coins n={e.cv} />], ['Sz', 'SMLH'[e.sz] ?? e.sz]]} />}
       {flavour && <p class="flavour">{flavour}</p>}
       <div class="text">
-        {row ? <dl class="fields">{row.filter(([h, c]) => c.replace(/\*/g, '') !== e.name && !/^(d\d+|-)$/.test(h)).map(([h, c]) => <div key={h} class={c.length > 40 ? 'long' : undefined}><dt>{h.replace(/ \(c\)$/, '')}</dt><dd>{/\(c\)$/.test(h) ? <Coins n={c} /> : <Rich text={c} />}</dd></div>)}</dl>
+        {row ? <dl class="fields">{row.filter(([h, c]) => c.replace(/\*/g, '') !== e.name && !/^(d\d+|-)$/.test(h)).map(([h, c]) => <div key={h} class={c.length > 40 ? 'long' : undefined}><dt>{h.replace(/ \(c\)$/, '')}</dt><dd>{/\(c\)$/.test(h) ? <Coins n={c} /> : <Rich text={c} at={{ col: h, head: KIND[kind] }} />}</dd></div>)}</dl>
           : power && power.t === 'ul' && power.i.every((i) => typeof i === 'string') ? <PowerFields items={power.i as string[]} />
           : blocks.length === 1 && blocks[0].t === 'ul' && blocks[0].i.length === 1 ? <><p><Rich text={typeof blocks[0].i[0] === 'string' ? blocks[0].i[0] : blocks[0].i[0].x} /></p>{typeof blocks[0].i[0] !== 'string' && <Blocks list={blocks[0].i[0].b} art={false} />}</>
           : <Blocks list={blocks} art={false} />}
-        {row && typeof e.rule === 'string' && !row.some(([, c]) => c === e.rule) && <p><Rich text={e.rule} /></p>}
+        {row && typeof e.rule === 'string' && !row.some(([, c]) => c === e.rule) && <p><Rich text={e.rule} at={{ head: `${KIND[kind]} ${e.name}` }} /></p>}
       </div>
     </article>
   );
@@ -84,6 +75,13 @@ export function States({ u, s }: { u: Unit; s: State }) {
 }
 const Attribute = ({ k, v }: { k: string; v: string }) => <div class="attr"><svg viewBox="-1 -1 25 29.14" aria-hidden="true"><path d="M0 0L23 0L23 11.8C23 21 14.6 24 11.5 27.1C8.4 24 0 21 0 11.8Z" /></svg><dt>{k}</dt><dd>{v}</dd></div>;
 
+/** What a Hero brings along by ancestry, background, class, and Talents, each once, in that order: the ids of their entries. */
+export const ownRules = (u: Unit): string[] => [...new Set(u.rules.filter((r) => r.own === -1).map((r) => r.r))].filter((id) => /^(anc\..+\.|rule\.6-8\.|bg\.|cls\.|tal\.|gen\.)/.test(id) && !!entry(id));
+/** What was chosen for a trait or a Talent, such as a school or a kind of damage. */
+const picked = (u: Unit, id: string): string => { const p = u.x?.[`pick:${id}`]; if (typeof p !== 'string' || !p) return ''; const o = db.value?.ancestryTraits.find(id)?.options?.find((x) => x.id === p); return o?.name ?? (nameOf(p) || p[0].toUpperCase() + p.slice(1).replace(/-/g, ' ')); };
+/** The first sentences of a long rule: the whole of it is one tap away. */
+const short = (t: string): string => { const x = t.split('\n\n')[0].trim(); if (x.length <= 260) return x; const s = x.split(/(?<=[.!?])\s+/); let out = s[0]; for (let i = 1; i < s.length && out.length + s[i].length < 240; i++) out += ` ${s[i]}`; return out; };
+
 /** The Hero record, live. */
 export function HeroSheet({ u, s, orders, onOrders }: { u: Unit; s: State; orders?: Orders; onOrders?: (o: Orders) => void }) {
   const profile = u.key.startsWith('hero:') ? entry(u.key.slice(5)) : undefined, face = faceOf(u), pic = face ? artFor(face) ?? face : undefined, held = u.items.filter((i) => i.slot), rest = u.items.filter((i) => !i.slot && i.q > 0), arms = armsOf(s, u.id);
@@ -91,6 +89,8 @@ export function HeroSheet({ u, s, orders, onOrders }: { u: Unit; s: State; order
   // Armour rolls dice for its AV, and a shield adds only while it Blocks: a bare 0 would say that there is none.
   const chest = held.map((i) => ({ i, e: entry(i.e)?.e as { ad?: { raw: string }; av?: number } | undefined })).find((x) => x.i.slot === 'chest'), sure = u.av + (chest?.e?.av ?? 0) + (chest?.i.plus ?? 0), guard = chest?.e?.ad ? `${/^d/.test(chest.e.ad.raw) ? '1' : ''}${chest.e.ad.raw}${sure ? ` + ${sure}` : ''}` : sure;
   const rules = (profile?.kind === 'hero' ? (profile.e.rules as { group: string; name: string; text: string }[]) : null) ?? [];
+  // A built, dealt, or campaign Hero has no printed list: what they bring stands in the rules on them, by the ids of their entries.
+  const own = rules.length ? [] : ownRules(u).map((id) => entry(id)!.e);
   const powers = u.powers.map((p) => entry(p)?.e).filter((e): e is Entry => !!e);
   return (
     <article class="hero-sheet">
@@ -110,6 +110,7 @@ export function HeroSheet({ u, s, orders, onOrders }: { u: Unit; s: State; order
       {powers.length > 0 && <><Label>Powers</Label><div class="lines">{powers.map((p) => <button key={p.id} type="button" class="gear" onClick={() => show(p.id)}><b>{p.name}</b><span class="cost">{p.ap ?? 0} AP · {p.nrg ?? 0} NRG</span></button>)}</div></>}
       {rest.length > 0 && <><Label>Carried</Label><div class="lines">{rest.map((i, k) => <div key={k}>{gear(i)}</div>)}</div></>}
       {rules.length > 0 && <><Label>Traits and talents</Label><div class="text small">{rules.map((r) => <p key={r.name}><strong>{r.name}.</strong> <Rich text={r.text} /></p>)}</div></>}
+      {own.length > 0 && <><Label>Traits and Talents</Label><div class="text small own-rules">{own.map((e) => { const x = textOf(e).replace(/^\s*- /, ''), m = /^\*\*[^*[]*(?:\[([^\]]*)\])?[^*]*\*\*:?\s*([\s\S]*)$/.exec(x), pick = picked(u, e.id); return <p key={e.id}><button type="button" class="inline-item" onClick={() => show(e.id)}>{e.name}</button>{pick ? ` (${pick})` : ''}{m?.[1] ? ` [${m[1]}]` : ''}. <Rich text={short(typeof e.rule === 'string' && e.id.startsWith('bg.') ? e.rule : m ? m[2] : x)} /></p>; })}</div></>}
       {orders && onOrders && <><Label>Standing orders</Label><OrdersEditor value={orders} onChange={onOrders} /></>}
     </article>
   );

@@ -106,7 +106,7 @@ export interface Briefing {
   /** After the battle: what happened and why, one paragraph for each. */
   /** What wins, what loses, the round limit, and the way out, in the words of the book. */
   facts?: { head: string; text: string }[];
-  report?: { grade: string; lines: string[]; coins: { n: number; why: string }[]; rival?: string; /** What the rivals took home, line by line, as `coins` has it for the player. */ theirs?: { n: number; why: string }[] };
+  report?: { grade: string; lines: string[]; coins: { n: number; why: string }[]; rival?: string; /** What the rivals took home, line by line, as `coins` has it for the player. */ theirs?: { n: number; why: string }[]; /** The rivals' decisions in order, each with its reason. */ whys?: readonly { r: number; say: string }[] };
 }
 
 /* ------------------------------------------------------------- the board */

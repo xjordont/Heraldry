@@ -1,6 +1,8 @@
 // The book's own data in the interface: the manuscript as blocks, the glossary, and every parsed entry with its exact text.
 import { signal } from '@preact/signals';
 import type { CodexBlock, GlossaryTerm } from '../data/gen.ts';
+import { plain } from './inline.ts';
+import { powerOf } from './pages.ts';
 import { loadDb, openDb, type Data, type Db } from '../data/load.ts';
 
 export type Kind =
@@ -8,7 +10,7 @@ export type Kind =
   | 'condition' | 'action' | 'reaction' | 'rule' | 'injury' | 'scenario' | 'summon' | 'companion' | 'hireling' | 'weather' | 'other';
 /** A parsed entry. Its text and flavour may be left out of the data, so ask textOf() and flavourOf(). */
 export type Entry = { id: string; name: string; lines?: [number, number]; line?: number } & Record<string, any>;
-export interface Term { term: string; def?: string; anchor?: string; ent?: string }
+export interface Term { term: string; def?: string; anchor?: string; ent?: string; /** Its section has no words to show, so that its name leads straight to it. */ bare?: boolean }
 
 /** One paragraph in the manuscript's exact words, for a build without the payloads. */
 const SAMPLE: CodexBlock[] = [
@@ -96,24 +98,101 @@ export function flavourOf(e: Entry | undefined): string | undefined {
 
 /* ------------------------------------------------------------ game terms */
 
-const key = (s: string): string => s.toLowerCase().replace(/\s*\[[^\]]*\]/g, '').replace(/\s*\([^)]*\)\s*$/, '').replace(/[:.,]+$/, '').replace(/\s+/g, ' ').trim();
+/** A term without what a sentence puts on it: its cost, its brackets, its distance, and its punctuation. 'Darkvision (9").', 'Pushed 2"', and 'Recharge 5-6'. */
+const key = (s: string): string => {
+  let x = s.toLowerCase().replace(/\s*\[[^\]]*\]/g, '').replace(/\s+/g, ' ').trim(), was = '';
+  while (was !== x) { was = x; x = x.replace(/[:.,;]+$|'s$|'$/, '').replace(/\s*\([^)]*\)$/, '').replace(/ (?:up to )?[x\d]+"$/, '').replace(/ [x\d]+[-\u2013][y\d]+$/, ''); }
+  return x;
+};
 const WORTH: readonly Kind[] = ['condition', 'action', 'reaction', 'trait', 'quality'];
 /** The rule itself, without its table cell or list mark. */
 const ruleOf = (e: Entry): string => e.rule ?? textOf(e).replace(/^\|[^|]*\| ?([\s\S]*?) ?\|$/, '$1').replace(/^- \*\*[^*]*\*\*\s*/, '');
+
+/** The section around a line of the manuscript, for 'Read it in the Codex'. */
+export function anchorAt(line: number | undefined): string | undefined {
+  if (!line) return undefined;
+  const c = codex.value;
+  let lo = 0, hi = c.length;
+  while (lo < hi) { const m = (lo + hi) >> 1; if (c[m].n <= line) lo = m + 1; else hi = m; }
+  for (let i = lo - 1; i >= 0; i--) { const b = c[i], w = powerOf(b); if (w) return w.id; if (b.t === 'h') return b.id; }
+  return undefined;
+}
+
+/** Terms that the book explains in a sentence of a section, and not in its glossary: their names, the section, and how the sentence begins. */
+const TOLD: readonly [names: string[], section: string, begins: string][] = [
+  [['STR', 'Strength'], '2.2', 'Strength (STR):'], [['DEX', 'Dexterity'], '2.2', 'Dexterity (DEX):'], [['INT', 'Intelligence'], '2.2', 'Intelligence (INT):'], [['SPI', 'Spirit'], '2.2', 'Spirit (SPI):'],
+  [['Tabletop Mode'], '2.6', 'Tabletop Mode:'], [['Grid Mode'], '2.6', 'Grid Mode:'], [['Cone'], '2.7.3', 'Cone X"'], [['Line'], '2.7.3', 'Line X"'], [['Resting'], '3.4', 'A Resting Monster Group'],
+  [['Slide'], '4.4.6', 'Slide X"'], [['Town Phase'], '11.2.4', ''], [['Hide distance'], '5.9', 'Your Hide distance'], [['Special Ability'], '9.6', ''], [['0 HP', 'Reduced to 0 HP'], '5.8', ''],
+];
+/** The text of that sentence: a paragraph, an item of a list, or the last cell of a table's line. An empty beginning means the first paragraph. */
+function told(section: string, begins: string): Term | undefined {
+  const c = codex.value, id = glossary.sections[section], from = c.findIndex((b) => b.t === 'h' && b.id === id);
+  if (from < 0) return undefined;
+  const level = (c[from] as { l: number }).l;
+  let anchor = id;
+  for (let i = from + 1; i < c.length; i++) {
+    const b = c[i];
+    if (b.t === 'h') { if (b.l <= level) return undefined; anchor = b.id; continue; }
+    if (b.t === 'table') { const r = begins && b.r.find((x) => plain(x[0]).startsWith(begins)); if (r) return { term: '', def: r[r.length - 1], anchor }; continue; }
+    const list = b.t === 'p' ? [b.x] : b.t === 'ul' || b.t === 'ol' ? (begins ? b.i.map((x) => (typeof x === 'string' ? x : x.x)) : []) : [], x = list.find((t) => plain(t).startsWith(begins) && !/^\*(?!\*)/.test(t));
+    if (x) return { term: '', def: x, anchor };
+  }
+  return undefined;
+}
+
+/** Where a word stands: the head of its column, and the name of its table, list, or section. */
+export interface Around { col?: string; head?: string }
+/** Words with more than one meaning: which one, by the sentence and the place. The first that fits is meant. */
+const SENSES: Record<string, readonly [means: string, when: (text: string, at: Around) => boolean][]> = {};
+const inTraits = (at: Around): boolean => /^traits?$/i.test(at.col ?? ''), ofArmour = (t: string, at: Around): boolean => !/weapon/i.test(`${at.head} ${at.col}`) && /\b(armou?rs?|shields?|chest)\b/i.test(`${at.head} ${at.col} ${t}`);
+SENSES.light = [['trait.light', (t, at) => inTraits(at) || /\bweapons?\b|\*\*(Agile|Finesse|Thrown|Trip|Parrying)\b/i.test(t)], ['#2.8.2', () => true]];
+SENSES.trip = [['trait.trip', (t, at) => inTraits(at) || (/\d*d\d+.*\*\*Trip\*\*/.test(t) && !/\*\*Trip\*\* (action|\[)/.test(t))]];
+SENSES.heavy = [['sa.heavy', (t, at) => /special abilit/i.test(at.head ?? '') || /^\*\*Heavy(\.\*\*|:\*\* .*forced movement)/.test(t)], ['trait.heavy', () => true]];
+for (const q of ['masterwork', 'silvered', 'cold iron', 'elven', 'sacred', 'palesteel', 'adamantine']) SENSES[q] = [[`qual.a.${q.replace(' ', '-')}`, ofArmour], [`mat.${q.replace(' ', '-')}`, () => true]];
+for (const n of [1, 2, 3, 4, 5]) SENSES[`enchanted +${n}`] = [[`qual.a.enchanted-${n}`, ofArmour], [`qual.w.enchanted-${n}`, () => true]];
+
+const ofEntry = (id: string): Term | undefined => { const e = byId.get(id)?.e; return e && { term: e.name, anchor: e.anchor ?? anchorAt(e.lines?.[0] ?? e.line), ent: id }; };
+const senses = new Map<string, Term | undefined>();
 /** What the glossary says about a term as it stands in a sentence, whatever its number, cost, or punctuation. */
-export function findTerm(text: string): Term | undefined {
+export function findTerm(text: string, sentence = '', at: Around = {}): Term | undefined {
   if (!db.value) return undefined;
   if (!terms) {
     terms = new Map();
+    senses.clear();
+    const heads = new Map(codex.value.flatMap((b, i) => (b.t === 'h' ? [[b.id, i] as const] : []))), glossaryAt = glossary.terms.find((t) => t.def && /glossary/.test(t.anchor ?? ''))?.anchor;
     const put = (k: string, t: Term): void => { const x = key(k); if (x && !terms!.has(x)) terms!.set(x, t); };
-    for (const t of glossary.terms) if (t.def) { put(t.term, t); const short = /\(([A-Z]{2,4})\)$/.exec(t.term); if (short) put(short[1], t); }
-    for (const [id, x] of byId) if (WORTH.includes(x.kind)) put(x.e.name, { term: x.e.name, anchor: x.e.anchor, ent: id });
-    for (const t of glossary.terms) if (!t.def) put(t.term, t);
+    for (const t of glossary.terms) {
+      if (!t.def) continue;
+      const own: Term = t.anchor === glossaryAt && t.line ? { ...t, anchor: `term-${t.line}` } : t;
+      put(t.term, own);
+      const short = /\(([A-Z][A-Za-z]{1,3})\)$/.exec(t.term);
+      if (short) put(short[1], own);
+    }
+    for (const [names, section, begins] of TOLD) { const t = told(section, begins); if (t) for (const n of names) put(n, { ...t, term: names[names.length - 1] }); }
+    for (const [id, x] of byId) if (WORTH.includes(x.kind)) put(x.e.name, ofEntry(id)!);
+    // Every other abbreviation of the table in 2.1.1.
+    const i = heads.get(glossary.sections['2.1.1'] ?? '');
+    for (let j = (i ?? 0) + 1; i !== undefined && codex.value[j] && codex.value[j].t !== 'h'; j++) { const b = codex.value[j]; if (b.t === 'table') for (const r of b.r) put(plain(r[0]), { term: plain(r[0]).trim(), def: r[1], anchor: glossary.sections['2.1.1'] }); }
+    for (const t of glossary.terms) {
+      if (t.def) continue;
+      // A section that opens with a table or a list has no words for a slip: its name leads straight to it.
+      const from = t.anchor ? heads.get(t.anchor) : undefined;
+      let words = false;
+      if (from !== undefined) for (let j = from + 1; j < from + 4 && codex.value[j]; j++) if (codex.value[j].t === 'p') { words = true; break; }
+      put(t.term, words ? t : { ...t, bare: true });
+    }
   }
   const k = key(text);
   if (!k || k.length > 48) return undefined;
-  const less = (n: number): Term | undefined => terms!.get(k.slice(0, -n));
-  return terms.get(k) ?? (k.endsWith('s') ? less(1) ?? (k.endsWith('es') ? less(2) : undefined) : k.endsWith('ed') ? less(1) ?? less(2) : undefined);
+  for (const [means, when] of SENSES[k] ?? []) {
+    if (!when(sentence, at)) continue;
+    if (!senses.has(means)) senses.set(means, means[0] === '#' ? { term: text.replace(/[:.]+$/, ''), anchor: glossary.sections[means.slice(1)] } : ofEntry(means));
+    const t = senses.get(means);
+    if (t) return t;
+  }
+  const less = (n: number, add = ''): Term | undefined => terms!.get(k.slice(0, -n) + add);
+  const bit = terms.get(k) ?? terms.get(`${k}s`) ?? terms.get(k.replace(/ (?:[+-]?\d+|d\d+|[smlh])$/, ''));
+  return bit ?? (k.endsWith('ies') ? less(3, 'y') : undefined) ?? (k.endsWith('s') ? less(1) ?? (k.endsWith('es') ? less(2) : undefined) : k.endsWith('ed') ? less(1) ?? less(2) : undefined);
 }
 /** What a slip says about a term: the glossary's words, the rule's own, or the opening of its section. */
 export function meaning(t: Term): string {

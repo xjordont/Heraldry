@@ -238,7 +238,7 @@
   },
   {
     "id": "rule.2-9-4",
-    "status": "tested",
+    "status": "audited",
     "tests": [
       "rule.2-9-4 (905): whoever enters it suffers its hazard, and AV does not stop fire",
       "rule.2-9-4 (905): one feature is resolved once in a Move, however many of its squares are crossed",
@@ -257,11 +257,14 @@
       "tests/golden/audit-rules-2.test.ts#rule.2-9-4 (905, 1329): flight above it does not enter it, and landing in it does",
       "tests/golden/audit-rules-2.test.ts#rule.2-9-4 (905): a push that a rule may stop halfway is still one forced movement, and sets off one feature once",
       "tests/golden/audit-rules-2.test.ts#rule.2-9-4 (905): walking out of the flames sets nothing off, and a second movement inside them does",
-      "tests/scenario/consistency-b3.test.ts#b3 rule.2-9-4"
+      "tests/scenario/consistency-b3.test.ts#b3 rule.2-9-4",
+      "tests/scenario/audit-consistency-c3.test.ts#c3 rule.2-9-4"
     ],
     "implementedBy": "engine lead",
     "ruling": "Movement that starts and ends inside one feature ends in it (905), so it is resolved again, once.",
-    "note": "Corrected (consistency-b3): whoever is pushed through the air above a Dangerous feature does not suffer it (836, 905)."
+    "note": "Corrected (consistency-b3): whoever is pushed through the air above a Dangerous feature does not suffer it (836, 905).",
+    "auditedBy": "consistency-c3",
+    "auditedHash": "030d19d5c50c61b5"
   },
   {
     "id": "rule.2-9-5",

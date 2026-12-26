@@ -27,9 +27,11 @@ export function wayOut(s: State): string {
     ['north', (c) => c < w, `at the top of the map (row 1)`, w], ['south', (c) => c >= w * (h - 1), `at the bottom of the map (row ${h})`, w],
     ['west', (c) => c % w === 0, `on the left of the map (column ${squareName(w, 0).replace(/\d+/, '')})`, h], ['east', (c) => c % w === w - 1, `on the right of the map (column ${squareName(w, w - 1).replace(/\d+/, '')})`, h],
   ];
+  // The end of a tunnel can be two squares wide (13331). A corner alone belongs to the edge beside it.
+  const corners = [0, w - 1, w * (h - 1), w * h - 1];
   // A wall in the edge takes a square or two away, and it is still that edge.
-  const all = (l: number[], n: number): boolean => l.length >= n * 0.8 || ([0, w - 1, w * (h - 1), w * h - 1].filter((c) => l.includes(c)).length > 1 && l.length > n / 2);
-  const edge = sides.map((x) => ({ x, l: q.filter(x[1]) })).filter(({ l }) => l.length > 2 || (l.length > 0 && l.length === q.length)), on = new Set(edge.flatMap((e) => e.l)), rest = q.filter((c) => !on.has(c));
+  const all = (l: number[], n: number): boolean => l.length >= n * 0.8 || (corners.filter((c) => l.includes(c)).length > 1 && l.length > n / 2);
+  const edge = sides.map((x) => ({ x, l: q.filter(x[1]) })).filter(({ l }) => l.some((c) => !corners.includes(c)) || (l.length > 0 && l.length === q.length)), on = new Set(edge.flatMap((e) => e.l)), rest = q.filter((c) => !on.has(c));
   if (!rest.length && edge.length === 4 && edge.every((e) => all(e.l, e.x[3]))) return 'any edge of the map';
   const whole = (l: number[]): string => (l.length === 1 ? squareName(w, l[0]) : `${squareName(w, l[0])} to ${squareName(w, l[l.length - 1])}`);
   // Corners belong to two edges, and a zone that is no edge at all is named by its squares.
@@ -81,13 +83,28 @@ function lies(s: State, id: string): string {
   }
   return [...[...by].map(([k, l]) => `${k.replace(/^(?:the|an?) /i, '').replace(/^./, (c) => c.toUpperCase())}: ${list(l)}.`), ...out].join(' ');
 }
+/**
+ * Where the first sentence of an Interact and the first of a Reward leave out what decides the objective, the short line says it here. The numbers are the
+ * book's, and `settled` works them out like the rest. 11370: both Levers; 11476, 11494: the Monster that pays; 11584, 11854: the second success.
+ */
+const KEY: Record<string, string> = {
+  'sec.ashlands.twin-levers-puzzle': 'Interact [1 AP]: Pull one lever. If Heroes of the same party pull both in the same round, a secret compartment appears midway between them, with **4 \u00d7 (2 + (4 \u00d7 APL)) Coins** and a Warding Gem.',
+  'sec.greenmark.sacred-deer-of-the-grove': 'Interact [2 AP]: A Hero adjacent to the Stag makes a SPI Check to secure them as a carried objective, worth **5 \u00d7 (2 + (4 \u00d7 APL)) Coins** if escaped with. The Stag flees if the Check fails, if they take damage, or if a Monster moves within 3". Unharmed at the end of Round 5, they leave a Fey-Touched Antler.',
+  'sec.undermarches.echoing-chasm-of-nightmares': 'An Explosion, or an attack, Power, or Special Ability that makes a loud sound, causes an echo within 6" of the chasm. The first party to trigger 3 echoes brings **1 Giant Black Widow** if **APL** is **1-2**, or **1 Vrymk** if **APL** is **3+**. Defeating them yields their CV plus **5 \u00d7 (2 + (4 \u00d7 APL)) Coins**.',
+  'sec.undermarches.predators-treasure-lure': 'The Coins are false. The first Hero who uses Interact to take them brings **1 Giant Black Widow** if **APL** is **1-2**, **1 Vrymk** if **APL** is **3-4**, or **1 Cryptstrangler** if **APL** is **5+**, adjacent to that Hero. When that Monster is defeated, they leave a Chest that yields 1 Treasure roll.',
+  'sec.pale-city.decipher-glacial-prophecy': 'Interact [2 AP]: Make an INT Check to decipher. It needs 2 successful Checks in total by Heroes of the same party. That party finds a Frozen Scroll Case with **1 \u00d7 (2 + (4 \u00d7 APL)) Coins**.',
+  'sec.pale-city.shifting-mirror-maze-illusory-ice-walls': 'Two of the three walls are Illusory, and Heroes can move through those. The first party to move a Hero entirely through one gains **3 \u00d7 (2 + (4 \u00d7 APL)) Coins**. Interact [1 AP]: A Hero adjacent to a wall makes an INT Check to reveal whether it is solid.',
+  'sec.sun-drowned.desert-bloom-oasis-fleeting': 'Interact [1 AP]: Drink, which heals 1d8 HP. The Oasis appears at the start of Round 3, provides 2 Drinks in total, and vanishes at the end of Round 5. The party that takes the last Drink finds a Desert Rose Crystal worth **2 \u00d7 (2 + (4 \u00d7 APL)) Coins**.',
+  'sec.mire.sinking-ruins-fragment': 'Interact [2 AP]: A Hero adjacent to the Ruin Fragment makes a STR Check. It takes 2 successful Checks in total, and the party that makes the second retrieves a Chest that yields 1 Treasure roll. The Fragment sinks at the end of Round 3.',
+};
 /** The line beside the map: what to do, where, and what it pays. The rest stands in the Objectives and on its card. */
 export function secondLine(db: Db, s: State, id: string, at: Here): string {
   const x = secondOf(db, id);
   if (!x) return '';
   const say = (b: Block | undefined): string => { const t = b && plain(settled(b.text, s, at)).replace(/ \([^()]*\bHP \d+ \|[^()]*\)/g, ''), n = b && /\[.*\]/.exec(b.label)?.[0]; return t ? `${n ? `Interact ${n}: ` : ''}${t}` : ''; }, first = (...l: string[]): Block | undefined => { for (const k of l) { const b = x.blocks.find((y) => y.label.startsWith(k)); if (b) return b; } return undefined; };
   const act = first('Interact', 'Trigger', 'Special Rules'), pay = first('Reward', 'Success'), one = (t: string, n: number): string => { let out = ''; for (const y of t.split(/(?<=[.!?]) (?=[A-Z])/)) { if (out && out.length + y.length > n) return out; out += (out ? ' ' : '') + y; } return out; };
-  return [lies(s, id), one(say(act), 85), pay === act ? '' : one(say(pay), 95), s.parties[1] || SCN.secondaries.get(id)?.hazard ? plain(whose(s, x)) : 'A Major Victory needs it.', beware(s, id)].filter(Boolean).join(' ');
+  const key = KEY[id];
+  return [lies(s, id), ...(key ? [say({ label: '', text: key })] : [one(say(act), 85), pay === act ? '' : one(say(pay), 95)]), s.parties[1] || SCN.secondaries.get(id)?.hazard ? plain(whose(s, x)) : 'A Major Victory needs it.', beware(s, id)].filter(Boolean).join(' ');
 }
 /** All of it, for the terms: each step under its own name, with the Coins worked out. */
 export function secondFacts(db: Db, s: State, at: Here): { k: 'second'; head: string; text: string }[] {
@@ -97,8 +114,9 @@ export function secondFacts(db: Db, s: State, at: Here): { k: 'second'; head: st
   });
 }
 /** Before anybody knows which it is. */
-export function secondAhead(mode: Here['mode'], variants: readonly string[] = []): { k: 'second'; head: string; text: string }[] {
+export function secondAhead(mode: Here['mode'], variants: readonly string[] = [], /** The one that the player chose. */ own = ''): { k: 'second'; head: string; text: string }[] {
   if (variants.includes('sec:none')) return [];
+  if (mode === 'pve' && own) return [{ k: 'second', head: `Secondary Objective: ${own}`, text: `You chose it, and the setup places it. The Objectives then say what it asks and pays. A ${NEEDED}` }];
   if (mode === 'pve') return [{ k: 'second', head: 'Secondary Objective', text: `The setup names one, by the roll of a d20, and the Objectives then say what it asks and pays. A ${NEEDED}` }];
   return [{ k: 'second', head: 'Secondary Objectives', text: variants.includes('matched') ? 'Both parties share one: the first that the book lists for this Climate. The Objectives say what it asks and pays.' : `Each party rolls ${variants.includes('draft') ? 'two in the setup, and keeps one' : 'one in the setup'}. Either party may complete either of them unless its text says otherwise, and each Reward is paid once.` }];
 }

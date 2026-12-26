@@ -103,6 +103,8 @@ export function moverOf(s: State, u: Unit, mode: Mode = 'walk', o: MoveOpts = {}
   if (anyHas(s, 'barred')) shut.push(...barred(s, u, e, o.wary ? shut : hot, brink));
   if (o.clear) for (const t of s.units) if (on(t) && t.hp > 0 && isEnemy(s, u, t)) shut.push(...ring(s, t));
   if (shut.length) m.shut = shut;
+  // A Monster goes round what a rule makes a hazard to it, where another way is as short (7698).
+  if (u.side === 2) hot.push(...brink);
   if (hot.length) m.hot = hot;
   if (brink.length) m.brink = brink;
   const all = moverFor(s, u, { speed: o.speed ?? speedOf(s, u, mode), ...m, prone: hasCond(u, 'prone') });
@@ -789,10 +791,11 @@ defOps({
       g.emit('forced', { u: u.id, k: a.k, by: a.by, from: was, path: r.path, sq: u.sq, z: u.z, stop: r.stop, dir: r.dir, src: a.sid });
       a.hz = [];
       // One feature once in the whole forced movement, also when a rule could have ended it halfway (905). Whoever is in the air passes above it (836, R-327).
-      for (const sq of r.path) if (low || levelAt(s, sq, u) >= high) for (const c of cellsOf(s.map.w, sq, u.sz)) { const k = G2(s).feat[c]; if (k >= 0 && G2(s).tags[c] & TAG.dangerous && !a.felt.includes(k)) { a.felt.push(k); a.hz.push(k); } }
+      const trod = r.path.filter((sq) => low || levelAt(s, sq, u) >= high);
+      for (const sq of trod) for (const c of cellsOf(s.map.w, sq, u.sz)) { const k = G2(s).feat[c]; if (k >= 0 && G2(s).tags[c] & TAG.dangerous && !a.felt.includes(k)) { a.felt.push(k); a.hz.push(k); } }
       if (r.collision) { a.hitk = r.stop; a.hit = r.hit; g.emit('collision', { u: u.id, by: a.by, with: r.hit, src: a.sid }); g.fire('collided', { u: u.id, by: a.by, tgt: r.hit, src: a.sid, e: { n: a.n, kind: r.stop, how: a.k, ent: a.ent, dir: r.dir + 1 } }); }
       if (r.stop === 'drop') a.over = r.over;
-      if (r.path.length) { crossed(g, u, trail, { kind: 'forced', how: a.k }); if (!a.rest) ended(); wakeAlong(g, u, r.path, high, low); }
+      if (r.path.length) { crossed(g, u, trail, { kind: 'forced', how: a.k, trod }); if (!a.rest) ended(); wakeAlong(g, u, r.path, high, low); }
       f.step = 2;
     }
     function ended(): void { if (a.n > 0) g.fire('forcedEnd', { u: u.id, by: a.by, src: a.sid, e: { n: a.n, kind: a.k, how: a.k, ent: a.ent, dir: a.rd + 1, trail: a.trail } }); }

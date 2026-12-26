@@ -2,7 +2,7 @@
 import { signal } from '@preact/signals';
 import { createPortal, type ComponentChildren } from 'preact';
 import { useLayoutEffect, useRef } from 'preact/hooks';
-import { db, entry, findSection, findTerm, meaning, type Term } from './book.ts';
+import { db, entry, findSection, findTerm, meaning, type Around, type Term } from './book.ts';
 import { inline, plain, type Node } from './inline.ts';
 import { Btn, Tag } from './kit.tsx';
 import { closeAll, go, overlay } from './route.ts';
@@ -14,24 +14,25 @@ const ask = (t: Term) => (e: MouseEvent): void => { e.preventDefault(); e.stopPr
 /** Opens a place in the Codex, and leaves any sheet that is in the way. */
 export const openCodex = (anchor: string): void => { asking.value = null; closeAll(); go('codex', anchor.replace(/^#/, '')); };
 
-function draw(nodes: Node[], links: boolean): ComponentChildren[] {
+function draw(nodes: Node[], links: boolean, text = '', at?: Around): ComponentChildren[] {
   return nodes.map((n, i) => {
     if (n.k === 't') return n.s;
     if (n.k === 'br') return <br key={i} />;
-    if (n.k === 'i') return <em key={i}>{draw(n.c, links)}</em>;
+    if (n.k === 'i') return <em key={i}>{draw(n.c, links, text, at)}</em>;
     if (n.k === 'a') return links ? <a key={i} href={`#/codex/${n.href.slice(1)}`} onClick={(e) => { e.preventDefault(); openCodex(n.href); }}>{draw(n.c, false)}</a> : <>{draw(n.c, false)}</>;
     const words = plain(n.c);
     if (links) {
       const sec = findSection(words);
       if (sec) return <a key={i} class="ref" href={`#/codex/${sec}`} onClick={(e) => { e.preventDefault(); openCodex(sec); }}>{words}</a>;
-      const t = findTerm(words);
+      const t = findTerm(words, text, at);
+      if (t?.bare && t.anchor) return <a key={i} class="ref" href={`#/codex/${t.anchor}`} onClick={(e) => { e.preventDefault(); openCodex(t.anchor!); }}>{words}</a>;
       if (t) return <a key={i} class="term" href={`#/codex/${t.anchor ?? ''}`} aria-haspopup="dialog" draggable={false} onClick={ask(t)}>{draw(n.c, false)}</a>;
     }
-    return <strong key={i}>{draw(n.c, links)}</strong>;
+    return <strong key={i}>{draw(n.c, links, text, at)}</strong>;
   });
 }
 /** One run of text. `links={false}` inside anything that is itself a button. */
-export function Rich({ text, links = true }: { text: string; links?: boolean }) { void db.value; return <>{draw(inline(text), links)}</>; }
+export function Rich({ text, links = true, at }: { text: string; links?: boolean; /** Where it stands, for words with two meanings. */ at?: Around }) { void db.value; return <>{draw(inline(text), links, text, at)}</>; }
 
 /** 'What does this mean?' A slip of paper beside the word. */
 export function TermSlip() {

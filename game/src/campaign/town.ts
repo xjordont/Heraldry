@@ -9,7 +9,7 @@ import { itemId, listPrice, priceOf, setTables } from '../scenarios/data.ts';
 import { spoils } from '../scenarios/spoils.ts';
 import { ware, wares } from '../scenarios/treasure.ts';
 import { boardOf } from './battle.ts';
-import { DB, defOps, Illegal, K, NotBuilt, part, pile, ROSTER_MAX, WAIT, type Handler } from './core.ts';
+import { DB, defOps, Illegal, K, lotOf, NotBuilt, part, pile, ROSTER_MAX, WAIT, type Handler } from './core.ts';
 import { hireOption } from './crew.ts';
 import './orders.ts';
 import { cut, isMundane, later } from './outcomes.ts';
@@ -28,7 +28,7 @@ export interface Action {
 interface Piece { id: string; at: string; i: number; it: Gear }
 const shelf = (k: K, side: Side, at: string): Gear[] => (at === 'storage' ? k.party(side).storage : k.member(side, at).hero.items as Gear[]);
 function pieces(k: K, side: Side, ok: (it: Gear) => boolean = () => true, copies = 1): Piece[] {
-  return ['storage', ...k.party(side).heroes.map((m) => m.hero.id)].flatMap((at) => shelf(k, side, at).flatMap((it, i) => (it.q > 0 && ok(it) ? Array.from({ length: Math.min(copies, it.q) }, (_, n) => ({ id: `${at}:${i}${n ? `:${n + 1}` : ''}`, at, i, it })) : [])));
+  return ['storage', ...k.party(side).heroes.map((m) => m.hero.id)].flatMap((at) => shelf(k, side, at).flatMap((it, i) => (it.q > 0 && ok(it) ? Array.from({ length: Math.min(copies, Math.ceil(it.q / lotOf(it.e))) }, (_, n) => { const m = lotOf(it.e); return { id: `${at}:${i}${n ? `:${n + 1}` : ''}`, at, i, it: m > 1 ? { ...it, q: Math.min(m, it.q - n * m) } : it }; }) : [])));
 }
 const where = (k: K, side: Side, x: Piece): string => `${itemName(DB, x.it)} (${x.at === 'storage' ? 'Storage' : k.member(side, x.at).hero.name})`;
 let set: object | null = null;
@@ -39,15 +39,15 @@ export const tables = (): void => { if (set === DB.raw) return; setTables(DB.raw
 export function stock(apl: number): ReturnType<typeof wares> { tables(); let l = shops.get(apl); if (!l) shops.set(apl, (l = wares(apl))); return l; }
 /** 7.2: base value. Where a rule granted the quality, it is the value from before (15517). */
 const valueOf = (it: Gear): number => it.worth ?? priceOf(it);
-/** 3401: a sale is rounded down. */
-const saleOf = (it: Gear, pct: number): number => Math.floor((valueOf(it) * pct) / 100);
+/** 3401: a sale is rounded down. What is priced by the set is sold by the set, and fewer of them bring their share of its value. */
+const saleOf = (it: Gear, pct: number): number => { const m = lotOf(it.e); return Math.floor((valueOf(it) * pct * Math.min(m, it.q)) / (100 * m)); };
 /** What these things would bring at the normal rate, as far as they may be sold. */
-export const raisable = (l: readonly Gear[]): number => { tables(); return l.reduce((n, it) => n + (it.q > 0 && !saleNo(it) ? it.q * saleOf(it, 50) : 0), 0); };
+export const raisable = (l: readonly Gear[]): number => { tables(); return l.reduce((n, it) => { const m = lotOf(it.e); return n + (it.q > 0 && !saleNo(it) ? Math.floor(it.q / m) * saleOf({ ...it, q: m }, 50) + (it.q % m ? saleOf({ ...it, q: it.q % m }, 50) : 0) : 0); }, 0); };
 const saleNo = (it: Gear): string | null => (it.noSale ? `The ${itemName(DB, it)} cannot be sold.` : it.issue ? 'Personal issue cannot be sold before the recruit has completed an adventure.' : null);
 /** Sells pieces, the last of a list first, so that the others keep their places. */
 function sellAll(k: K, side: Side, l: Piece[], pct: number, ent: string): void {
   for (const x of [...l].sort((a, b) => b.i - a.i)) {
-    const it = part(shelf(k, side, x.at), x.i), n = saleOf(it, pct);
+    const it = part(shelf(k, side, x.at), x.i, Math.min(lotOf(x.it.e), x.it.q)), n = saleOf(it, pct);
     k.gone(side, it, 'Sold', ent, x.at === 'storage' ? undefined : x.at);
     k.coins(side, n, `${itemName(DB, it)}: sold at ${pct}%`, ent);
   }
@@ -136,7 +136,7 @@ export const ACTIONS: Record<string, Action> = {
           sellAll(k, side, [x], rates.find((y) => y.id === b)!.pct, act);
           t.used[act] = (t.used[act] ?? 0) + 1;
         } else {
-          const w = l.find((y) => `buy:${itemId(y.item)}` === a), it = a === 'commission' ? due!.item : { ...w!.item, q: 1 }, n = a === 'commission' ? due!.cost : w!.cost!;
+          const w = l.find((y) => `buy:${itemId(y.item)}` === a), it = a === 'commission' ? due!.item : { ...w!.item, q: lotOf(w!.item.e) }, n = a === 'commission' ? due!.cost : w!.cost!;
           if (!toll(k, f, act, n, undefined, a === 'commission' ? extra : less(n))) return WAIT;
           if (a === 'commission') { t.used.commission = 1; delete p.x.commission; }
           // 15664: what the Vault Reserve has paid for, in whole or in part, is never sold.
@@ -156,7 +156,7 @@ export const ACTIONS: Record<string, Action> = {
       if (!a) return WAIT;
       const it = l.find((w) => itemId(w.item) === a)!.item, w = ware(it, p.town!.apl);
       if (!toll(k, f, act, 0)) return WAIT;
-      p.x.commission = { item: { ...it, q: 1 }, made: k.c.n, price: w.price!, cost: w.cost! } as unknown as Campaign['parties'][0]['x'][string];
+      p.x.commission = { item: { ...it, q: lotOf(it.e) }, made: k.c.n, price: w.price!, cost: w.cost! } as unknown as Campaign['parties'][0]['x'][string];
       k.log(side, { k: 'mark', name: itemName(DB, it), e: it.e, why: `Commissioned for ${w.cost}c`, ent: act });
     },
   },
@@ -324,8 +324,9 @@ export const ACTIONS: Record<string, Action> = {
       for (const { at, i } of two) {
         const x = shelf(k, side, at)[i], fine = { qual: [fineOf(x)], worth: valueOf(x) };
         k.log(side, { k: 'mark', name: name(x), e: x.e, why: 'Upgraded at the Ironworks', ent: act, ...(at === 'storage' ? {} : { hero: at }) });
-        if (x.q === 1) Object.assign(x, fine);
-        else { const { slot: _, ...y } = part(shelf(k, side, at), i); pile(shelf(k, side, at), { ...y, ...fine }); }
+        const q = Math.min(lotOf(x.e), x.q);
+        if (x.q === q) Object.assign(x, fine);
+        else { const { slot: _, ...y } = part(shelf(k, side, at), i, q); pile(shelf(k, side, at), { ...y, ...fine }); }
       }
     },
   },

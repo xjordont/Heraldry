@@ -121,15 +121,18 @@
 },
 {
   "id": "scn.greenmark-3.bandit-reinforcements",
-  "status": "tested",
+  "status": "audited",
   "tests": [
     "scn.greenmark-3.bandit-reinforcements (12223): after",
     "scn.greenmark-3.bandit-reinforcements (12223): none",
     "scn.greenmark-3.bandit-reinforcements (12223): between",
-    "tests/scenario/consistency-b3.test.ts#b3 scn.greenmark-3.bandit-reinforcements"
+    "tests/scenario/consistency-b3.test.ts#b3 scn.greenmark-3.bandit-reinforcements",
+    "tests/scenario/audit-consistency-c3.test.ts#c3 scn.greenmark-3.bandit-reinforcements"
   ],
   "implementedBy": "scn-greenmark-2 author",
-  "note": "Corrected (consistency-b3): a Bandit who had to wait for room touches the edge as well (the field rim of the op arrive)."
+  "note": "Corrected (consistency-b3): a Bandit who had to wait for room touches the edge as well (the field rim of the op arrive).",
+  "auditedBy": "consistency-c3",
+  "auditedHash": "f78d57f2abbb1bae"
 },
 {
 "id": "scn.greenmark-3.looting-wagons",
@@ -247,7 +250,7 @@
 "auditedBy": "sweep-3 auditor e1",
 "auditedHash": "e8ffdd9c1bdc797c"
 },
-{"id": "scn.greenmark-4.webbed-sections-movement-penalty", "status": "tested", "tests": ["scn.greenmark-4.webbed-sections-movement-penalty (12289): entering", "scn.greenmark-4.webbed-sections-movement-penalty (12289): a failure", "scn.greenmark-4.webbed-sections-movement-penalty (12289): ending", "scn.greenmark-4.webbed-sections-movement-penalty (12289): a Monster", "scn.greenmark-4.webbed-sections-movement-penalty (12289): the one", "scn.greenmark-4.webbed-sections-movement-penalty (12289): an adjacent", "tests/scenario/consistency-b2.test.ts#b2 scn.greenmark-4.webbed-sections-movement-penalty", "tests/scenario/consistency-b3.test.ts#b3 scn.greenmark-4.webbed-sections-movement-penalty"], "implementedBy": "scn-greenmark-2 author", "ruling": "The DEX Check is a Terrain Check (529): a Monster succeeds.", "note": "Corrected (consistency-b3): a failed Jump over a web leaves the combatant before it (1405), and a fall that began on the ground of the same web is no entry."},
+{"id": "scn.greenmark-4.webbed-sections-movement-penalty", "status": "implemented", "tests": ["scn.greenmark-4.webbed-sections-movement-penalty (12289): entering", "scn.greenmark-4.webbed-sections-movement-penalty (12289): a failure", "scn.greenmark-4.webbed-sections-movement-penalty (12289): ending", "scn.greenmark-4.webbed-sections-movement-penalty (12289): a Monster", "scn.greenmark-4.webbed-sections-movement-penalty (12289): the one", "scn.greenmark-4.webbed-sections-movement-penalty (12289): an adjacent", "tests/scenario/consistency-b2.test.ts#b2 scn.greenmark-4.webbed-sections-movement-penalty", "tests/scenario/consistency-b3.test.ts#b3 scn.greenmark-4.webbed-sections-movement-penalty", "tests/scenario/audit-consistency-c3.test.ts#c3 scn.greenmark-4.webbed-sections-movement-penalty", "tests/scenario/audit-consistency-c4.test.ts#c4 scn.greenmark-4.webbed-sections-movement-penalty"], "implementedBy": "scn-greenmark-2 author", "ruling": "The DEX Check is a Terrain Check (529): a Monster succeeds.", "note": "Corrected (consistency-b3): a failed Jump over a web leaves the combatant before it (1405), and a fall that began on the ground of the same web is no entry. Corrected (consistency-b4): whoever is pushed through the air above it onto ground as high as they are has not entered it, and each square where their feet touch the ground of it counts (836, 1325, R-327). Audited by consistency-c4, minor, engine: whoever hovers above the area and is pushed onto a ledge that is part of it stands on its ground, and nothing happens, because crosses() in flow.ts asks only whether their square lay in the area before (836, R-327). Everything else in the text was checked and is right."},
 {
 "id": "scn.greenmark-4.harvesting-silk",
 "status": "audited",

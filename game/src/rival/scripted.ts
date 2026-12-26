@@ -17,6 +17,7 @@ import { unitChoices } from '../engine/target.ts';
 import type { AtkDecl } from '../engine/attack.ts';
 import type { Ask, Choice, Decision, Sel, Side, Src, State, TargetSpec, Uid, Unit } from '../engine/types.ts';
 import { sampleState } from '../engine/view.ts';
+import { KINDS } from '../setup/terrain.ts';
 import { step } from '../engine/index.ts';
 import { COIN, look, mean, quick, STAKE, type Look, type Pmf } from './look.ts';
 import { Turn, type Dull, type Step } from './plan.ts';
@@ -54,7 +55,7 @@ function answer(s: State, q: Ask, pick: Pick, opts: BotOpts): Decision | null {
   if (open.length === 1 && (q.min ?? 1) > 0) return one(open[0].id);
   switch (q.point) {
     case 'deploy': return deploy(l, q);
-    case 'setup': return q.ctx.suggest !== undefined ? one(q.ctx.suggest) : null;
+    case 'setup': if (q.ctx.k === 'terrain' && Array.isArray(q.ctx.shape)) { const at = lay(l, q); if (at) return one(at); } return q.ctx.suggest !== undefined ? one(q.ctx.suggest) : null;
     case 'initiative.order': return one(q.side);
     case 'activate': return one(first(l, open.map((o) => Number(o.id)), opts, q));
     case 'react': return react(l, q, opts);
@@ -67,6 +68,21 @@ function answer(s: State, q: Ask, pick: Pick, opts: BotOpts): Decision | null {
   }
 }
 
+/** Where to put a piece of terrain (11107): what gives cover or blocks sight on our own way to the middle, and what only slows on theirs, and never two in one place. */
+function lay(l: Look, q: Ask): string | null {
+  const s = l.s, w = l.w, z = s.scen.zone as string[] | undefined, K = KINDS[String(q.ctx.kind)], mid = (id?: string): [number, number] | null => { const c = id ? s.map.zones[id] : undefined; return c?.length ? [c.reduce((n, x) => n + (x % w), 0) / c.length, c.reduce((n, x) => n + Math.floor(x / w), 0) / c.length] : null; };
+  const a = mid(z?.[q.side]), b = mid(z?.[1 - q.side]), shape = q.ctx.shape as [number, number][];
+  if (!a || !b || !K || z![0] === z![1]) return null;
+  const slow = K.type === 0, from = slow ? b : a, to = slow ? a : b, p = [from[0] + (to[0] - from[0]) * 0.35, from[1] + (to[1] - from[1]) * 0.35], cx = shape.reduce((n, x) => n + x[0], 0) / shape.length, cy = shape.reduce((n, x) => n + x[1], 0) / shape.length;
+  let top = -1e9, id: string | null = null;
+  for (const o of q.options) if (!o.no && o.sq !== undefined) {
+    const x = (o.sq % w) + cx, y = Math.floor(o.sq / w) + cy;
+    let v = -Math.max(Math.abs(x - p[0]), Math.abs(y - p[1]));
+    for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) { const X = Math.round(x) + i, Y = Math.round(y) + j; if (X >= 0 && Y >= 0 && X < w && Y < s.map.h && s.map.type[Y * w + X] > 0) v -= 0.25; }
+    if (v > top) { top = v; id = o.id; }
+  }
+  return id;
+}
 /** Where to stand at the beginning: where the scenario suggests, or as near to that as nobody wakes who sleeps (9.4). */
 function deploy(l: Look, q: Ask): Decision | null {
   const s = l.s, at = String(q.ctx.suggest ?? ''), o = q.options.find((x) => x.id === at && !x.no), u = s.units[(q.ctx.u as number | undefined) ?? q.u];

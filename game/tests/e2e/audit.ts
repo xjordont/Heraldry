@@ -11,8 +11,6 @@ export const audit = (p: Page): Promise<{ lost: string[]; wide: number; tall: nu
     // A pseudo-element may make the area to touch larger than what is drawn.
     const r = e.getBoundingClientRect(), more = ['::before', '::after'].map((x) => getComputedStyle(e, x)).filter((x) => x.content !== 'none' && x.position === 'absolute');
     const w = Math.max(r.width, ...more.map((x) => parseFloat(x.width) || 0)), h = Math.max(r.height, ...more.map((x) => parseFloat(x.height) || 0));
-    // Thumb tabs share the height of the page, as in the book, and are as narrow as the book's under a mouse.
-    if (e.closest('.thumbs')) return w < (matchMedia('(pointer: fine)').matches ? 24 : 43.5) || h < 24;
     return (w < 43.5 || h < 43.5) && (e as HTMLInputElement).type !== 'file';
   }).map((e) => `${say(e)} ${Math.round(e.getBoundingClientRect().width)}x${Math.round(e.getBoundingClientRect().height)}`);
   // Words that stick out of a button.

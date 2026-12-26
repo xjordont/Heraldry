@@ -9,7 +9,8 @@ export default {
   fns: FNS,
   specs: {
     'clock.collapse': { name: 'Collapse', on: [{ at: 'roundEnd', do: [{ op: 'custom', fn: 'clockCollapse' }] }] },
-    'fx.clock.rubble': { name: 'Collapse', tags: ['dangerous'], on: (['enters', 'moveEnd', 'fell'] as const).map((at) => ({ at, who: 'any' as const, if: `treads(self, '${at}')`, do: [{ op: 'damage' as const, to: 'self', roll: '1d6', type: 'blunt' as const, noDodge: true }] })) },
+    // 905: a movement that ends inside it hurts too, wherever it began, and the tag keeps it to once for each movement.
+    'fx.clock.rubble': { name: 'Collapse', tags: ['dangerous'], on: ([['enters', 'enters'], ['moveEnd', 'moveEnd'], ['fell', 'lands']] as const).map(([at, how]) => ({ at, who: 'any' as const, ...(at === 'enters' ? { inside: true as const } : {}), if: `treads(self, '${how}')`, do: [{ op: 'damage' as const, to: 'self', roll: '1d6', type: 'blunt' as const, noDodge: true }] })) },
     'clock.swarm': {
       name: 'Swarm',
       mods: [{ q: 'dmg', v: 1, if: "atk.attack && fn('swarmed') && !self.used('round:swarm')" }],

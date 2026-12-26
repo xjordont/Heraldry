@@ -36,6 +36,8 @@ export function pile(l: Gear[], it: Gear): void {
   if (y) y.q += it.q; else l.push({ ...it });
 }
 /** Takes some of a pile away. */
+/** How many a printed price is for: Throwing Knives are bought and sold in sets of three (3688). */
+export const lotOf = (e: string): number => Number(DB.weapons.find(e)?.qty ?? 1);
 export function part(l: Gear[], i: number, q = 1): Gear { const x = l[i], out = { ...x, q }; x.q -= q; if (x.q <= 0) l.splice(i, 1); return out; }
 
 export class K {

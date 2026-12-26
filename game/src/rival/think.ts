@@ -6,6 +6,7 @@ import { advance } from '../engine/index.ts';
 import * as legal from '../engine/legal.ts';
 import type { ActionDecl, Ask, Decision, Side, State, Uid } from '../engine/types.ts';
 import { next32 } from '../engine/rng.ts';
+import { preview } from '../engine/preview.ts';
 import { sampleState } from '../engine/view.ts';
 import { picker } from '../ai/random.ts';
 import { inMood, look } from './look.ts';
@@ -16,7 +17,7 @@ import { value } from './score.ts';
 import { scripted, standing, type BotOpts } from './scripted.ts';
 import { LEVELS, tasteOf, type Level, type Skill, type Way } from './taste.ts';
 
-export interface Mind { level: Level; way?: Way | null; seed: number; /** For tuning and tests: other numbers than the level's own. */ skill?: Partial<Skill>; see?: (l: Told[]) => void }
+export interface Mind { level: Level; way?: Way | null; seed: number; /** For tuning and tests: other numbers than the level's own. */ skill?: Partial<Skill>; /** A merciful rival: no action of its own harms a rival Hero at 0 HP, whatever that would win. */ mercy?: boolean; see?: (l: Told[]) => void }
 export interface Told { why: string; v: number; est: number; n: number }
 export interface Thought { decision: Decision; reason: string; nodes: number }
 
@@ -166,14 +167,21 @@ export function think(view: State, q: Ask, m: Mind): Thought {
   const k: Skill = { ...LEVELS[m.level], ...m.skill }, taste = { ...tasteOf(m.way ?? null) }, pick = picker((m.seed ^ Math.imul(q.n + 1, 0x9e3779b1)) >>> 0 || 1);
   if (k.team > 0) taste.focus += 1.5;
   if (k.react > 2) taste.keep *= 1.15;
-  return inMood({ side: q.side, taste, sees: k.sees, team: k.team }, () => {
+  return inMood({ side: q.side, taste, sees: k.sees, team: k.team, ...(m.mercy ? { mercy: true } : {}) }, () => {
     const x = new Search(view, q, k, m.seed), s = x.world(0), more: { hurt?: number; ko?: number; point?: Point | undefined } = {}, opts: BotOpts = { react: k.react, hurt: (n, ko) => { more.hurt = n; more.ko = ko; } };
     let d: Decision | null = null;
     if (q.domain === 'act') { const y = act(x, s, m); if (y) { d = y.acts[0]; try { more.point = y.point?.(); } catch { /* The sentence does without. */ } } }
     else if (k.plans && !q.domain && q.options.filter((o) => !o.no).length > 1) d = q.point === 'activate' ? among(x, s, m, 1) : (q.point === 'pick' || q.point === 'units' || q.point === 'order') && !/Initiative/.test(q.title) && (q.max ?? 1) === 1 && q.options.length <= 7 ? among(x, s, m, 0) : null;
     if (!d || legal.check(s, d) !== null) d = scripted(s, q, pick, opts);
+    if (m.mercy && d.act && cruel(s, q, d.act)) { const end: Decision = { n: q.n, act: { k: 'end' } }; if (legal.check(s, end) === null) d = end; }
     return { decision: d, reason: reason(look(s, q.side), q, d, more), nodes: Math.round(x.nodes) };
   });
+}
+/** Would this action harm an enemy Hero who is Knocked Out? */
+export function cruel(s: State, q: Ask, a: ActionDecl): boolean {
+  const down = (i: Uid): boolean => { const t = s.units[i]; return t.kind === 'hero' && t.side !== q.side && t.hp <= 0; };
+  if (q.u < 0 || !s.units.some((t) => t.at === 'in' && down(t.id))) return false;
+  try { const p = preview(s, q.u, a); return p.odds.some((o) => o.avg > 0 && down(o.u)) || (a.k !== 'move' && a.k !== 'shift' && p.hits.some(down)); } catch { return false; }
 }
 const tell = (m: Mind, l: Plan[]): void => m.see?.(l.map((p) => ({ why: p.why, v: p.n ? p.sum / p.n : 0, est: p.est, n: p.n })));
 
@@ -183,7 +191,7 @@ function act(x: Search, s: State, m: Mind): Plan | null {
   if (u.sq < 0 || u.at !== 'in') return null;
   const l = look(s, q.side), steps = new Turn(l, u, k.squares).steps(legal.actions(s, u.id)), plans: Plan[] = [], seen = new Set<string>(), want = Math.max(1, k.plans);
   if (k.noise) { for (const y of steps) if (!y.why.startsWith('leave')) y.v += k.noise * slip(m.seed, q.n, y.why); steps.sort((a, b) => b.v - a.v); }
-  const made = (t: State, y: Step): Decision | null => { let a: ActionDecl | null = null; try { a = y.make(); } catch { return null; } const d = a && { n: t.ask!.n, act: a }; return d && legal.check(t, d) === null ? d : null; };
+  const made = (t: State, y: Step): Decision | null => { let a: ActionDecl | null = null; try { a = y.make(); } catch { return null; } const d = a && { n: t.ask!.n, act: a }; return d && legal.check(t, d) === null && !(m.mercy && cruel(t, q, a!)) ? d : null; };
   // To stop here and keep the AP is always looked at, and so is taking what lies at hand: from close by, treasure looks nearly as good as treasure in the pack.
   const must = new Set(['end', steps.find((y) => /^(take|use) /.test(y.why))?.why]);
   for (const y of steps) {

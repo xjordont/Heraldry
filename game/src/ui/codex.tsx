@@ -1,18 +1,48 @@
 // The rulebook, whole: chapters, sections, and search as you type.
-import { computed, signal } from '@preact/signals';
+import { computed, effect, signal } from '@preact/signals';
 import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
 import { codex, db, missing } from './book.ts';
 import { Blocks } from './blocks.tsx';
 import { Page } from './app.tsx';
 import { Arms, Brush, Btn, cx, Num, Sheet } from './kit.tsx';
-import { blockText, index, paginate, search, type Hit, type Page as BookPage } from './pages.ts';
+import { figuresWanted } from './figures.tsx';
+import { blockText, indexing, paginate, search, type Hit, type Page as BookPage, type Row } from './pages.ts';
 import { go, route, turn } from './route.ts';
 
 const book = computed(() => paginate(codex.value));
-/** Built when the search is first used, since it reads the whole book. */
-const rows = computed(() => index(codex.value, book.value.pages));
+/** Built when the Codex is first opened, in slices of a few milliseconds, since it reads the whole book. A search that comes sooner waits for it. */
+const rows = signal<Row[] | null>(null);
+let built: unknown = null;
+function prepare(): void {
+  const c = codex.value;
+  if (built === c || !db.value) return;
+  built = c;
+  rows.value = null;
+  const g = indexing(c, book.value.pages);
+  const step = (): void => {
+    if (built !== c) return;
+    for (const end = performance.now() + 6; performance.now() < end;) { const x = g.next(); if (x.done) {
+      rows.value = x.value;
+      // One search that nobody sees, so that the first one that somebody types is as quick as the next.
+      setTimeout(() => search(c, book.value.pages, x.value, 'initat'));
+      return;
+    } }
+    setTimeout(step);
+  };
+  setTimeout(step);
+}
 export const query = signal('');
-const hits = computed<Hit[]>(() => (query.value.trim().length < 2 ? [] : search(codex.value, book.value.pages, rows.value, query.value)));
+/** What is searched for: `query`, a moment after the letter stands in the field, so that typing never waits. */
+const asked = signal('');
+const hits = computed<Hit[]>(() => (asked.value.trim().length < 2 || !rows.value ? [] : search(codex.value, book.value.pages, rows.value, asked.value)));
+/** Results on the page: what fits on a screen, and the rest when the typing rests. */
+const FEW = 10, shown = signal(FEW);
+effect(() => {
+  const q = query.value;
+  if (!q) { asked.value = ''; return undefined; }
+  const a = setTimeout(() => { shown.value = FEW; asked.value = q; }), b = setTimeout(() => { shown.value = 99; }, 350);
+  return () => { clearTimeout(a); clearTimeout(b); };
+});
 const contents = signal(false);
 /** Chapter opened in the contents. */
 const open = signal(-1);
@@ -33,12 +63,13 @@ function Search({ onPick }: { onPick?: () => void }) {
   const pick = (h: Hit): void => { onPick?.(); query.value = ''; if (route.value.name === 'codex' && route.value.arg) turn(h.anchor); else go('codex', h.anchor); };
   return (
     <div class="search" role="search">
-      <label><span class="sr">Search the rulebook</span><input ref={ref} type="search" placeholder="Search the rulebook" value={query.value} autocomplete="off" autocapitalize="off" spellcheck={false} enterkeyhint="search" onInput={(e) => { query.value = e.currentTarget.value; }} onKeyDown={(e) => { if (e.key === 'Enter' && list[0]) { e.preventDefault(); pick(list[0]); } else if (e.key === 'Escape') query.value = ''; else if (e.key === 'ArrowDown') { e.preventDefault(); document.querySelector<HTMLElement>('.hits button')?.focus(); } }} /></label>
+      <label><span class="sr">Search the rulebook</span><input ref={ref} type="search" placeholder="Search the rulebook" value={query.value} autocomplete="off" autocapitalize="off" spellcheck={false} enterkeyhint="search" onInput={(e) => { query.value = e.currentTarget.value; }} onKeyDown={(e) => { if (e.key === 'Enter' && q.length > 1) { asked.value = query.value; const top = hits.value[0]; if (top) { e.preventDefault(); pick(top); } } else if (e.key === 'Escape') query.value = ''; else if (e.key === 'ArrowDown') { e.preventDefault(); document.querySelector<HTMLElement>('.hits button')?.focus(); } }} /></label>
       {query.value && <Btn kind="plain" small onClick={() => { query.value = ''; ref.current?.focus(); }}>Clear</Btn>}
       {q.length > 1 && (
         <ol class="hits" aria-label="Results" onKeyDown={(e) => { const d = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0; if (!d) return; e.preventDefault(); const l = [...e.currentTarget.querySelectorAll('button')], n = l.indexOf(document.activeElement as HTMLButtonElement) + d; if (n < 0) ref.current?.focus(); else l[n]?.focus(); }}>
-          {list.map((h) => { const p = book.value.pages[h.page]; return <li key={h.block}><button type="button" onClick={() => pick(h)}><b>{h.where ? '' : p.num && <small>{p.num}</small>}{h.title}{h.where && <small class="in">{h.where}</small>}</b><span><Marked h={h} /></span></button></li>; })}
-          {!list.length && <li class="quiet none">The rulebook does not have these words together.</li>}
+          {list[0]?.as && <li class="quiet none" role="status">Shown for "{list[0].as}".</li>}
+          {list.slice(0, shown.value).map((h) => { const p = book.value.pages[h.page]; return <li key={h.block}><button type="button" onClick={() => pick(h)}><b>{h.where ? '' : p.num && <small>{p.num}</small>}{h.title}{h.where && <small class="in">{h.where}</small>}</b><span><Marked h={h} /></span></button></li>; })}
+          {!list.length && asked.value === query.value && <li class="quiet none" role="status">{rows.value ? 'The rulebook does not have these words together.' : 'Opening the index.'}</li>}
         </ol>
       )}
     </div>
@@ -70,6 +101,7 @@ export function Codex({ arg }: { arg: string }) {
     return undefined;
   }, [arg, p?.id]);
   useEffect(() => { open.value = -1; }, [p?.id]);
+  useEffect(() => effect(() => { if (db.value) { figuresWanted(); prepare(); } }), []);
   if (!db.value) return <Page title="Codex" arms={1}><p class="lede" role="status">Opening the book.</p></Page>;
   if (!p) return (
     <Page title="Codex" arms={1}>

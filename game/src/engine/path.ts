@@ -97,7 +97,7 @@ export interface Mover extends Ease {
   shut: Sq[];
   /** Hazard squares that the Grid does not know, such as a marker or an Aura that harms whoever enters. They count as hazards when routes tie. */
   hot: Sq[];
-  /** Areas that do something to this mover when they enter: a failed Jump stops before them (1405). They change no route. */
+  /** Areas that do something to this mover when they enter: a failed Jump stops before them (1405). Those of a Monster are in `hot` as well (7698). */
   brink: Sq[];
   /** Areas in which a Climb is easier, from a square of one to a square of the same one: 1 costs 1" per 1", 2 needs no Check, 4 needs no handholds (4659). */
   free: { cells: readonly Sq[]; k: number }[];

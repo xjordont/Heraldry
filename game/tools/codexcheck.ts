@@ -42,12 +42,25 @@ for (; pages < 5000;) {
   await next.click();
   await page.waitForFunction((h) => location.hash !== h, p.id);
 }
+// Again on a phone, for the width alone.
+const phone = await b.newPage({ viewport: { width: 360, height: 640 } }), narrow: string[] = [];
+await phone.goto(`${file}#/codex/${first.id}`);
+await phone.waitForSelector('.codex-text article');
+for (let i = 0; i < 5000; i++) {
+  const p = await phone.evaluate(() => { const box = document.querySelector('.codex-text')!; return { over: box.scrollWidth > box.clientWidth + 1, id: location.hash }; });
+  if (p.over) narrow.push(p.id);
+  const next = phone.locator('.turns button', { hasText: /^Next/ });
+  if (!(await next.count())) break;
+  await next.click();
+  await phone.waitForFunction((h) => location.hash !== h, p.id);
+}
 await b.close();
 const miss = bits.filter((x) => { const t = bare(x.x); return t && !text.includes(t); });
-const pass = !miss.length && !errors.length && !seen.wide && pages > 100;
-const detail = `${pages} pages turned: ${bits.length - miss.length} of ${bits.length} headings, paragraphs, items, and cells found, with ${heads} headings and ${tables} tables of ${rows} rows and ${cells} cells. ${seen.wide} pages too wide, ${errors.length} console errors`;
+const pass = !miss.length && !errors.length && !seen.wide && !narrow.length && pages > 100;
+const detail = `${pages} pages turned: ${bits.length - miss.length} of ${bits.length} headings, paragraphs, items, and cells found, with ${heads} headings and ${tables} tables of ${rows} rows and ${cells} cells. ${seen.wide} pages too wide at 1440 px and ${narrow.length} at 360 px, ${errors.length} console errors`;
 console.log(detail);
 for (const m of miss.slice(0, 40)) console.log(`  line ${m.n}: ${m.x.slice(0, 160)}`);
+for (const h of narrow) console.log(`  too wide on a phone: ${h}`);
 for (const e of errors.slice(0, 5)) console.log(`  ${e}`);
 if (process.argv.includes('--write')) {
   const p = join(root, 'docs/evidence/G1.json'), e = existsSync(p) ? JSON.parse(readFileSync(p, 'utf8')) : { gate: 'G1', when: '', source: '', results: {} };

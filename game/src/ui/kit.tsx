@@ -165,8 +165,8 @@ export function Sheet({ title, onClose, children, cls, foot, bare }: Kids & { ti
 /* ----------------------------------------------------------------- numbers */
 
 /** HP, AV, SPD, and so on: the black bar of the bestiary. */
-export function StatBar({ cells }: { cells: [label: string, value: ComponentChildren][] }) {
-  return <div class="statbar"><dl style={{ '--n': cells.length } as CSSProperties}>{cells.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl><Brush kind="stat" /></div>;
+export function StatBar({ cells, long }: { cells: [label: string, value: ComponentChildren][]; /** Holds sums, and not only numbers: one under the other where the page is narrow. */ long?: boolean }) {
+  return <div class={cx('statbar', long && 'long')}><dl style={{ '--n': cells.length } as CSSProperties}>{cells.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl><Brush kind="stat" /></div>;
 }
 /** AP as lozenges: full, held for a Reaction, or spent. */
 export function Pips({ n, of, held = 0, label = 'AP' }: { n: number; of: number; held?: number; label?: string }) {

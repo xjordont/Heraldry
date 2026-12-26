@@ -6,9 +6,11 @@ import { makePlan, type Plan, type Wish } from '../game/plan.ts';
 import type { Meta } from '../save/codec.ts';
 import { openBattle, refreshSaves, resume, saves, session, store, trouble } from './app.tsx';
 import { db, loadBook } from './book.ts';
+import { MERCY } from '../game/rival.ts';
 import { route } from './route.ts';
 import { set, settings } from './settings.ts';
 
+MERCY.on = () => settings.peek().mercy;
 /** The battle on the table, if it is one of ours and not the demo. */
 export const battle = (): Battle | null => { const s = session.peek(); return s && 'plan' in s ? (s as Battle) : null; };
 /** A seed for the dice. This is the one place where the game asks the device for chance. */

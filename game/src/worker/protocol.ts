@@ -3,7 +3,7 @@
 import type { Ask, Decision, State } from '../engine/types.ts';
 import type { Level, Way } from '../rival/taste.ts';
 
-export interface Question { /** What one side may know, and nothing else. */ view: State; ask: Ask; level: Level; /** The hidden style, and perhaps a second. */ style?: Way | null; /** A seed of the rival's own: never the seed of the game. */ seed: number }
+export interface Question { /** What one side may know, and nothing else. */ view: State; ask: Ask; level: Level; /** The hidden style, and perhaps a second. */ style?: Way | null; /** A seed of the rival's own: never the seed of the game. */ seed: number; /** The player asked for a rival who spares the Knocked Out. */ mercy?: boolean }
 /** One decision, why it was taken in one plain sentence, and what it cost. */
 export interface Answer { decision: Decision; reason: string; nodes: number }
 export type ToWorker = { t: 'open'; /** The packed rules data of the page (#hs-data). */ data: string } | ({ t: 'ask'; id: number } & Question) | { t: 'drop'; id: number };

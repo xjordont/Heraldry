@@ -2,9 +2,9 @@
 // by hand (`terrain`, with the variant 'by-hand'). The map stays the one that the seed makes wherever nobody chose otherwise.
 import { distSq } from '../engine/geom.ts';
 import { moved, touch } from '../engine/query.ts';
-import { type MapData, type Sq, type State } from '../engine/types.ts';
+import { T_BLOCKING, TAG, type MapData, type Sq, type State } from '../engine/types.ts';
 import { assemble, generate, setupChoices, sideOf, turned, type Generated, type Piece, type SideName } from '../setup/mapgen.ts';
-import { bounds, failures, flood, KINDS, resolve, standable, type Constraint } from '../setup/terrain.ts';
+import { bounds, failures, flood, KINDS, resolve, standable, standMap, type Constraint } from '../setup/terrain.ts';
 import { T } from './data.ts';
 import type { ScenarioDef, TerrainDef } from './types.ts';
 
@@ -39,25 +39,41 @@ export { setMap };
 /* ------------------------------------------------------------ terrain by hand */
 
 /** One piece that waits for its place. `d` is its entry in ScenarioDef.terrain. */
-interface Wait { p: Piece; d: number }
+interface Wait { p: Piece; d: number; /** The kinds of ground that it was drawn on: '' for bare ground. */ on?: string[] }
 /** The work of placing, as plain data in the frame. */
-export interface Land { on: Piece[]; marks: Piece[]; wait: Wait[]; /** Pieces placed in turns so far. */ turn: number }
+export interface Land { defs: TerrainDef[]; on: Piece[]; marks: Piece[]; wait: Wait[]; /** Pieces placed in turns so far. */ turn: number }
 const ROLE = new Set(['zone', 'edge', 'area']);
 const show = (s: State, l: Land, marks: boolean): void => {
   const m = assemble(specOf(s), [...l.on, ...(marks ? l.marks : [])], s.map.dark).map;
-  setMap(s, marks ? m : { ...m, id: `${m.id}:${l.wait.length}` });
+  // The Climate of the adventure stays, whatever the map says by itself.
+  setMap(s, { ...m, climate: s.map.climate, ...(marks ? {} : { id: `${m.id}:${l.wait.length}` }) });
 };
+/** Terrain that stands by itself, and can stand anywhere on the ground that it was drawn for. The pillars of a hall, floors, stairs, water, and trees that a map is made of are not among it. */
+const LOOSE = new Set(['boulder', 'column', 'fallen', 'statue', 'stalagmite', 'outcrop', 'hut', 'wall', 'scrub', 'undergrowth', 'rubble', 'debris', 'icerubble', 'mangrove', 'reeds', 'mud', 'sand']);
+const named = (l: readonly Constraint[], id: string): boolean => l.some((c) => [c.a, c.b].some((r) => (r ?? '').split('|').some((x) => x === id || (x.endsWith('*') && id.startsWith(x.slice(0, -1)) && /^\d+$/.test(id.slice(x.length - 1))))));
+/** 11107: "Place the terrain the scenario requires, then parties alternate placing any remaining major terrain pieces, starting with the party that lost the Setup Roll-off." The scenario requires whatever its text names, which the constraints of its map hold, and the rest of the map's own loose terrain remains. */
+export function remaining(s: State, def: ScenarioDef): TerrainDef[] {
+  if (def.terrain || def.redrawn || s.opts.mode !== 'pvpve') return [];
+  const spec = specOf(s), { w } = s.map, l = (spec.constraints ?? []) as Constraint[];
+  return base(s).pieces.filter((p) => LOOSE.has(p.kind) && !/^speck/.test(p.id) && !named(l, p.id) && ((): boolean => { const b = bounds(w, p.cells); return Math.max(b.w, b.h) <= 8; })())
+    .map((p) => ({ ids: [p.id], who: 'turns', what: `${/(?:boulder|column|marker|pillar|trunk|outcrop|wall|hut|cluster)$/i.test(p.name) ? 'a ' : ''}${p.name}, ${p.cells.length} ${p.cells.length === 1 ? 'square' : 'squares'}`, rest: true }));
+}
 /** Takes up what the parties place, and shows the board without it. */
-export function startLand(s: State, def: ScenarioDef): Land {
-  const g = base(s), ids = def.terrain!.flatMap((x) => x.ids), of = (id: string): Piece => { const p = g.pieces.find((x) => x.id === id); if (!p) throw new Error(`${def.id}: no terrain "${id}" on its map`); return p; };
+export function startLand(s: State, def: ScenarioDef, defs = def.terrain!): Land {
+  const g = base(s), ids = defs.flatMap((x) => x.ids), of = (id: string): Piece => { const p = g.pieces.find((x) => x.id === id); if (!p) throw new Error(`${def.id}: no terrain "${id}" on its map`); return p; };
   const l: Land = {
+    defs,
     on: g.pieces.filter((p) => !ids.includes(p.id) && p.kind !== 'marker' && p.kind !== 'monster'),
     marks: g.pieces.filter((p) => p.kind === 'marker' || p.kind === 'monster'),
-    wait: def.terrain!.flatMap((x, d) => x.ids.map((id) => ({ p: of(id), d }))), turn: 0,
+    wait: defs.flatMap((x, d) => x.ids.map((id) => ({ p: of(id), d }))), turn: 0,
   };
   show(s, l, false);
+  for (const x of l.wait) if (defs[x.d].rest) x.on = [...new Set(x.p.cells.map((q) => under(s, q)))];
   return l;
 }
+const under = (s: State, q: Sq): string => s.map.features[s.map.feat[q]]?.art ?? '';
+/** The squares of a piece, counted from its north-west corner, for whoever has to imagine it at another. */
+export const shapeOf = (s: State, p: Piece): [number, number][] => { const w = s.map.w, b = bounds(w, p.cells); return p.cells.map((q) => [(q % w) - b.x, ((q / w) | 0) - b.y]); };
 const shift = (s: State, p: Piece, to: Sq): Sq[] | null => {
   const { w, h } = s.map, b = bounds(w, p.cells), x = to % w, y = (to / w) | 0;
   return x + b.w > w || y + b.h > h ? null : p.cells.map((q) => (y + ((q / w) | 0) - b.y) * w + x + (q % w) - b.x);
@@ -72,6 +88,7 @@ export const waysOf = (s: State, p: Piece): { id: string; label: string; cells: 
 };
 /** Where the north-west square of this piece may go: on the board, over nothing that stands, within its printed distances, and never so that it shuts anybody in. */
 export function landSpots(s: State, l: Land, x: Wait, d: TerrainDef, kind: string): Sq[] {
+  if (d.rest) return restSpots(s, l, x);
   const { w, h } = s.map, n = w * h, full = new Uint8Array(n), solid = (KINDS[kind]?.type ?? 0) >= 2, out: Sq[] = [];
   for (const p of l.on) if (!ROLE.has(p.kind)) for (const q of p.cells) full[q] = 1;
   const mid = resolve('@centre', {}, w, h)[0][1], taken = new Set(l.on.filter((p) => d.ids.includes(p.id)).map((p) => quarter(w, h, p.cells[0])));
@@ -87,6 +104,32 @@ export function landSpots(s: State, l: Land, x: Wait, d: TerrainDef, kind: strin
   }
   return out;
 }
+/** The same for what the scenario does not require. */
+function restSpots(s: State, l: Land, x: Wait): Sq[] {
+  const m = s.map, { w, h } = m, n = w * h, K = KINDS[x.p.kind], solid = K.type >= 2, bad = new Uint8Array(n), out: Sq[] = [], ids = new Set(l.defs.flatMap((d) => d.ids));
+  const round = (q: Sq, r: number, f: (z: Sq) => void): void => { const a = q % w, b = (q / w) | 0; for (let j = Math.max(0, b - r); j <= Math.min(h - 1, b + r); j++) for (let i = Math.max(0, a - r); i <= Math.min(w - 1, a + r); i++) f(j * w + i); };
+  // Open, level ground of the kind that it was drawn on, and nothing laid there yet.
+  for (let q = 0; q < n; q++) if (m.type[q] !== 0 || m.tags[q] & (TAG.pit | TAG.door | TAG.stair) || !x.on!.includes(under(s, q))) bad[q] = 1;
+  for (const p of l.on) if (ids.has(p.id)) for (const q of p.cells) bad[q] = 1;
+  // A marker has its place already, and somebody must be able to stand beside it.
+  for (const p of l.marks) for (const q of p.cells) round(q, solid ? 1 : 0, (z) => { bad[z] = 1; });
+  if (solid) for (const id in m.zones) if (m.zones[id].length < n / 2) for (const q of m.zones[id]) bad[q] = 1;
+  if (K.type === T_BLOCKING) for (let q = 0; q < n; q++) if (m.type[q] === T_BLOCKING) round(q, 2, (z) => { bad[z] = 1; });
+  const start = l.on.filter((p) => p.kind === 'zone').flatMap((p) => p.cells), lost = (type: Uint8Array, size: number): number => { const t = { ...m, type }, stand = standMap(t, size), f = flood(t, start.filter((q) => stand[q]).slice(0, 1), size, {}, stand); let k = 0; for (let q = 0; q < n; q++) if (stand[q] && !f[q]) k++; return k; };
+  const was = solid ? [1, 2].map((k) => lost(m.type, k)) : [];
+  for (let to = 0; to < n; to++) {
+    const c = shift(s, x.p, to);
+    if (!c || c.some((q) => bad[q] || m.elev[q] !== m.elev[c[0]])) continue;
+    if (solid) {
+      // With room for a Large combatant all round it, it cannot shut anybody in.
+      let free = true; const own = new Set(c);
+      for (const q of c) round(q, 2, (z) => { if (!own.has(z) && (m.type[z] >= 2 || m.elev[z] !== m.elev[q])) free = false; });
+      if (!free) { const type = m.type.slice(); for (const q of c) type[q] = K.type; if ([1, 2].some((k, i) => lost(type, k) > was[i])) continue; }
+    }
+    out.push(to);
+  }
+  return out;
+}
 /** Puts the next piece down, as this kind of terrain, at this corner or along these squares. */
 export function putLand(s: State, l: Land, kind: string, at: Sq | Sq[]): void {
   const x = l.wait.shift()!, cells = Array.isArray(at) ? at : shift(s, x.p, at)!;
@@ -95,6 +138,8 @@ export function putLand(s: State, l: Land, kind: string, at: Sq | Sq[]): void {
 }
 /** Every piece stands. Markers of the map that terrain now covers go to the nearest square that keeps the printed distances. */
 export function endLand(s: State, l: Land): void {
+  // No marker was covered, so all of them stay.
+  if (l.defs.some((d) => d.rest)) { show(s, l, true); return; }
   const spec = specOf(s), { w, h } = s.map, m = assemble(spec, l.on, s.map.dark), placed: Record<string, Sq[]> = { ...m.placed };
   for (const p of l.marks) placed[p.id] = p.cells;
   const zone = new Set([...(m.placed.zA ?? []), ...(m.placed.zB ?? [])]), start = m.placed.zA ?? m.placed.zs ?? [0], walk = flood(m.map, start.filter((q) => standable(m.map, q)).slice(0, 1), 1);

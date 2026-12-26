@@ -221,9 +221,9 @@ export function drawBadges(g: G2, l: Look, p: number, d: number, pictured: boole
   }
   if (l.resting) { const room = !wide && (p >= 88 * d || (l.size > 1 && big)); const size = big ? text : 9 * d;
     // The z joins on to the label: what the two would leave of the border between them looks like a sign of its own.
-    tag(g, room ? 'Resting' : 'z', room ? r * 0.6 : Number.isNaN(edge) ? r * 0.8 : edge + size * 0.55, Number.isNaN(edge) && !room ? -r * 0.16 : big ? -r * 0.8 : l.over ? -p / 2 + size * 0.6 + 1.6 * d : top, size, d, false); }
-  else if (l.acted && !l.ko) tick(g, r * 0.76, wide && !full ? -r * 0.16 : -r * 0.74, Math.max(4.8 * d, r * 0.21), d);
-  if (l.z) height(g, l.z, p / 2 + (l.size > 1 || big ? 0 : 1.5 * d), r * (free ? 0.74 : hurt && !rows.length ? 0.44 : l.acted && wide && !full ? 0.42 : 0.2), big ? text : 9 * d, d);
+    tag(g, room ? 'Resting' : 'z', room ? r * 0.6 : Number.isNaN(edge) ? r * 0.8 : edge + size * 0.55, Number.isNaN(edge) && !room ? r * (l.over ? 0.14 : -0.16) : big ? -r * 0.8 : l.over ? -p / 2 + size * 0.6 + 1.6 * d : top, size, d, false); }
+  else if (l.acted && !l.ko) tick(g, r * 0.76, wide && !full ? r * (l.over ? 0.14 : -0.16) : -r * 0.74, Math.max(4.8 * d, r * 0.21), d);
+  if (l.z) height(g, l.z, p / 2 + (l.size > 1 || big ? 0 : 1.5 * d), r * (free ? 0.74 : hurt && !rows.length ? 0.44 : l.acted && wide && !full ? (l.over ? 0.72 : 0.42) : 0.2), big ? text : 9 * d, d);
   if (!pictured && l.size > 1 && l.kind) { const w = l.kind.split(' '), cut = Math.ceil(w.length / 2), lines = w.length > 1 && l.kind.length > 10 ? [w.slice(0, cut).join(' '), w.slice(cut).join(' ')] : [l.kind]; lines.forEach((t, i) => (l.form === 'monster' ? plate(g, t, 0, -p / 2 + 5 * d + i * 13 * d, 10 * d, d) : tag(g, t, 0, -p / 2 + 5 * d + i * 11.5 * d, 10 * d, d, l.form === 'yours'))); }
   foot(rows, text, r * 0.92, 7 * d, p * 0.8, Math.max(3.4 * d, p * 0.095));
   if (l.carry) goods(g, l.carry, -r * (l.size > 1 || big ? 0.84 : 0.96), r * (free ? 0.62 : 0.12), Math.max(13 * d, Math.min(p * 0.36, 26 * d)), d);

@@ -155,6 +155,8 @@ export interface TerrainDef {
   quarters?: true;
   /** A road or a river from edge to edge: the party chooses only which way it runs. */
   across?: true;
+  /** What the scenario itself does not require (11107): it keeps to the ground that it was drawn for, off every marker, and solid terrain stays out of the deployment zones, and Blocking Terrain more than 2" from other Blocking Terrain. */
+  rest?: true;
 }
 
 export interface ScenarioDef {
@@ -186,6 +188,8 @@ export interface ScenarioDef {
   placing?: { marks: string[]; first: 'winner' | 'loser'; what: string; /** Default: whatever the printed distances of the map allow. */ spot?: SpotSpec }[];
   /** Terrain that the parties place themselves, in the printed order, when they play with the variant 'by-hand' (17639). Otherwise the map from the seed stands, which keeps the same limits. */
   terrain?: TerrainDef[];
+  /** The map is drawn again once a party has chosen something about it, so that nobody can lay terrain before. */
+  redrawn?: true;
   objects?: (a: Setup) => ObjDef[];
   groups?: (a: Setup) => GroupDef[];
   /** Groups kept free for a later deployment that happens once (10.6.4). */

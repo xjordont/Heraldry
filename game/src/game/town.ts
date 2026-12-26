@@ -5,7 +5,7 @@ import type { Db } from '../data/load.ts';
 import { bossScale } from '../engine/query.ts';
 import type { State } from '../engine/types.ts';
 import { itemId } from '../scenarios/data.ts';
-import { DB } from '../campaign/core.ts';
+import { DB, lotOf } from '../campaign/core.ts';
 import { least, lifePrice, raisable, WORTH } from '../campaign/town.ts';
 import { MAX_LEVEL, trainingCost } from '../setup/advance.ts';
 import { itemName, type Want } from '../setup/create.ts';
@@ -149,7 +149,7 @@ export function handTo(id: string, hero: string, slot?: string): Step[] {
   const at = (c: Campaign, l: 'storage' | 'hero'): number => { const p = c.parties[0], x = l === 'storage' ? p.storage : (p.heroes.find((m) => m.hero.id === hero)?.hero.items ?? []) as Gear[]; for (let i = x.length - 1; i >= 0; i--) if (same(x[i])) return i; return -1; };
   const maybe = (c: Campaign, o: Order | null): Answer | null => (o && !check(c, o) ? o : null);
   return [
-    (c) => { const i = at(c, 'storage'); return maybe(c, i < 0 ? null : { order: 'gear', op: 'move', from: 'storage', i, to: hero }); },
+    (c) => { const i = at(c, 'storage'); return maybe(c, i < 0 ? null : { order: 'gear', op: 'move', from: 'storage', i, q: Math.min(lotOf(c.parties[0].storage[i].e), c.parties[0].storage[i].q), to: hero }); },
     ...(slot ? [((c) => { const i = at(c, 'hero'); return maybe(c, i < 0 ? null : { order: 'gear', op: 'wear', hero, i, slot }); }) as Step] : []),
   ];
 }
