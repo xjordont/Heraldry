@@ -126,6 +126,10 @@ export interface ReactOdds {
   ko: number; avg: number; lo: number; hi: number;
   /** AP that the combatant who is asked can still spend, and how many enemies can still attack them this round. */
   ap: number; enemies: number;
+  /** The one who attacks now is not among them, and could do so again. */
+  again?: boolean;
+  /** The same for everyone who may react to this. */
+  folk?: { u: Uid; ap: number; enemies: number; again: boolean; waits: boolean }[];
   /** They have not activated yet, and could not any more at 0 AP (3.3.2). */
   waits: boolean;
   /** More is at stake than damage, or something else altogether: `ko` and `avg` alone cannot tell whether a Reaction is worth it. */

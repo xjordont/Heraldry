@@ -102,6 +102,8 @@ export class Log {
   #rolls: { src: number; name: string; total: number; text: string }[] = [];
   /** Who has just won Initiative. */
   #won = -1;
+  /** The End Phase: what lasts until the end of the round ends now, however short it was. */
+  #ending = false;
   /** What AV took from the damage that is being told. */
   #av = new Map<Uid, number>();
   #h: LogHooks;
@@ -238,8 +240,8 @@ export class Log {
     switch (e.t) {
       case 'src.start': this.#begun = e.k === 'ability' ? e : null; return;
       case 'game.start': this.#act = 0; return;
-      case 'round.start': this.#act = 0; this.#src = -1; this.#open('round', `Round ${e.r}`); return;
-      case 'phase': this.#act = 0; this.#src = -1; if (e.k !== 'end') this.#open('phase', e.k === 'monster' ? 'Monster Phase' : e.k === 'initiative' ? 'Initiative Phase' : 'Party Phase'); return;
+      case 'round.start': this.#ending = false; this.#act = 0; this.#src = -1; this.#open('round', `Round ${e.r}`); return;
+      case 'phase': this.#ending = e.k === 'end'; this.#act = 0; this.#src = -1; if (e.k !== 'end') this.#open('phase', e.k === 'monster' ? 'Monster Phase' : e.k === 'initiative' ? 'Initiative Phase' : 'Party Phase'); return;
       case 'initiative': {
         const parties = (x: number): string => s.parties[x]?.name ?? (x ? 'The rivals' : 'The party');
         if (e.mode === 'pve') this.#say(e, `**Initiative:** 1d20 = ${e.r}, ${sign(e.n)}, total ${e.total} against ${e.need}. ${e.first === 'monster' ? 'The Monsters act first.' : 'Your party acts first.'}`, { fresh: true, sum: { label: 'Initiative', dice: [{ d: 20, r: e.r, kept: true }], parts: [{ text: sign(e.n) }], total: `${e.total}` } });
@@ -290,16 +292,18 @@ export class Log {
         // Keen Shot and Finesse Strike (2634, 2635) raise a die that has been rolled: the log says what it showed, and what raised it.
         const lifted = (x: (typeof dice)[number]): boolean => x.why === '+1' && x.was !== undefined, face = (x: (typeof dice)[number]): number => (lifted(x) ? x.was! : x.r), has = ['keen-shot', 'finesse-strike'].filter((k) => s.units[e.u!]?.rules?.some((r) => r.r === `gen.${k}`)), shot = s.srcs?.find((x) => x.id === Number(e.src ?? this.#src))?.ranged;
         const raise = has.length === 2 ? (shot ? 'Keen Shot' : 'Finesse Strike') : has[0] === 'keen-shot' ? 'Keen Shot' : has.length ? 'Finesse Strike' : 'A Talent';
+        // Every number that is added says where it comes from, and its own type when that is another one than the dice have. What the weapon or the Power has by itself bears its name.
+        const flat = (e.flat ?? []) as { n: number; type: string; why?: string }[], main = base[0]?.type, added = (f: (typeof flat)[number]): string => { const from = f.why ? (/^Enchanted\b/.test(f.why) ? 'enchantment' : f.why) : main ? String(e.name ?? '') : ''; return `${sign(f.n)}${main && f.type !== main ? ` ${f.type}${from ? ' from' : ''}` : ''}${from ? ` ${from}` : ''}`; };
         const sum: Sum = {
           label: `${e.name ?? 'Damage'}, damage`, total: `${e.total}`,
           dice: dice.map((x) => ({ d: x.d, r: x.r, kept: x.kept !== false, ...(x.was !== undefined ? { was: x.was } : {}), word: x.k === 'explode' ? 'explodes' : x.k === 'bonus' ? x.why ?? x.type : lifted(x) ? `${raise} +1` : x.why })),
-          parts: [...(e.tm ? [{ text: 'Total Miss: no damage' }] : ((e.flat ?? []) as { n: number; type: string; why?: string }[]).map((f) => ({ text: `${sign(f.n)} ${f.why ?? f.type}` }))), ...((e.adv ?? []) as string[]).map((w) => ({ text: `Advantage: ${w}` })), ...((e.dis ?? []) as string[]).map((w) => ({ text: `Disadvantage: ${w}` }))],
+          parts: [...(e.tm ? [{ text: 'Total Miss: no damage' }] : flat.map((f) => ({ text: added(f) }))), ...((e.adv ?? []) as string[]).map((w) => ({ text: `Advantage: ${w}` })), ...((e.dis ?? []) as string[]).map((w) => ({ text: `Disadvantage: ${w}` }))],
         };
         const kept = base.filter((x) => x.kept !== false), lost = base.length > kept.length, sides = kept[0]?.d ?? base[0]?.d;
         const adv = (e.adv?.length ?? 0) > 0, dis = (e.dis?.length ?? 0) > 0, how = lost ? (adv ? 'With **Advantage**, ' : 'With **Disadvantage**, ') : adv && dis ? '**Advantage** and **Disadvantage** cancel. ' : '';
         const same = kept.every((x) => x.d === sides), roll = !base.length ? '' : lost ? `${kept.length}d${sides} = ${list(base.map((x) => `${face(x)}`))}, keep ${list(kept.map((x) => `${face(x)}`))}` : same ? `${kept.length}d${sides} = ${kept.map(face).join(' + ')}` : kept.map((x) => `d${x.d} = ${face(x)}`).join(', '), up = kept.filter(lifted).map((x) => `, **${raise}** raises ${kept.length > 1 ? `the ${face(x)}` : 'it'} to ${x.r}`).join('');
-        const plus = [...((e.flat ?? []) as { n: number; type: string; why?: string }[]).filter((f) => f.n).map((f) => `, ${sign(f.n)}${f.why && /^(STR|DEX|INT|SPI)$/.test(f.why) ? ` ${f.why}` : ''}`)].join('');
-        const extra = more.length ? `, ${more.map((x) => (x.k === 'explode' ? `explodes for ${x.r}` : `${x.r} ${x.type}`)).join(', ')}` : '';
+        const plus = flat.filter((f) => f.n).map((f) => `, ${added(f)}`).join('');
+        const extra = more.length ? `, ${more.map((x) => (x.k === 'explode' ? `explodes for ${x.r}` : `${x.r} ${x.type}${x.why ? ` from ${x.why}` : ''}`)).join(', ')}` : '';
         let text = e.tm ? `${how}${roll}: a **Total Miss**.` : `${how}${`${roll}${up}${plus}${extra}`.replace(/^, /, '')}, total ${e.total}.${e.crit ? ' It is a **Critical Hit**.' : ''}`;
         const src = Number(e.src ?? this.#src), one = this.#rolls.length === 1 && this.#rolls[0].src === src ? this.#rolls[0] : null, last = this.lines[this.lines.length - 1];
         if (one && last?.k === 'say' && last.text.endsWith(one.text) && !this.#again) {
@@ -335,7 +339,7 @@ export class Log {
         const av = this.#av.get(e.u!) ?? 0, more = typeof e.raw === 'number' && !odd.length ? e.n - Math.max(0, e.raw - av) - (this.#plus.get(e.u!) ?? 0) : 0, mark = s.units[e.u!]?.rules?.some((r) => /hunters-mark/.test(r.r));
         this.#av.delete(e.u!); this.#plus.delete(e.u!);
         if (e.n > 0 && more > 0) this.#say(e, `${mark ? "**Hunter's Mark**" : 'Another effect'} adds ${more}.`);
-        if (e.n > 0) { const told = this.lines.slice(-2).some((l) => l.text.includes(named)); this.#hit.set(e.u!, { n: e.n, types: types.length === 1 ? `${types[0]} ` : '', from: named && !told ? ` from **${named}**` : '' }); return; }
+        if (e.n > 0) { const told = this.lines.slice(-2).some((l) => l.text.includes(named)); this.#hit.set(e.u!, { n: e.n, types: types.length ? `${list(types)} ` : '', from: named && !told ? ` from **${named}**` : '' }); return; }
         this.#say(e, `${U} takes no damage.`);
         return;
       }
@@ -402,7 +406,7 @@ export class Log {
         if (e.c === 'prone' && this.#downed === e.u) { this.#downed = -1; const l = this.lines[this.lines.length - 1], end = `${U} is **Knocked Out**.`; if (l?.text.endsWith(end)) { this.lines = [...this.lines.slice(0, -1), { ...l, text: `${l.text.slice(0, -1)} and **Prone**.`, ents: [...new Set([...l.ents, 'cond.prone'])] }]; return; } }
         if (e.c === 'prone' && e.ent === 'rule.5-3') { this.#say(e, `The blunt **Critical Hit** knocks ${U} **Prone**.`, { ents: ['cond.prone'] }); return; }
         this.#say(e, `${U} becomes **${condName(e.c)}**${e.d ? ` (d${e.d})` : ''}.`, { ents: [`cond.${String(e.c).replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}`] }); return;
-      case 'cond.end': if (s.units[e.u!]?.at === 'in' && e.c !== 'knockedOut') this.#say(e, `${U} is no longer **${condName(e.c)}**.`); return;
+      case 'cond.end': if (s.units[e.u!]?.at === 'in' && e.c !== 'knockedOut') { const over = this.#ending && e.why === 'ends'; this.#say(e, `${over ? 'The round ends: ' : ''}${U} is no longer **${condName(e.c)}**.`, over ? { fresh: true } : {}); } return;
       case 'rule': {
         // What lasts no longer than its own attack or Power is told by that. Of the rest, the book's words say what it does, or nothing is said.
         const until = e.until as { t: string } | undefined, says = named && until?.t !== 'src' ? this.#h.tells?.(String(e.ent ?? ''), named) : null;

@@ -3,6 +3,7 @@
 //   node tools/arena.ts --name a1 --report                                         what was dealt, what fired, and what never did
 //   node tools/arena.ts --name a5 --from 1 --to 90 --workers 1 --want tal.x,pow.y  battles around these entries, to hear them for certain
 //   node tools/arena.ts --name t --from 1 --to 24 --theme gear                      one theme alone, to look for something
+//   node tools/arena.ts --name f --from 1 --to 24 --freeze 1                        freezes every state before the next step, which finds whatever writes into an older one. Without it, every tenth seed does. 0: none
 // Each seed gives the same battle. The decks go round, so that a few dozen games deal every entry once. A finished game is one line of .cache/sim/<name>.jsonl, with the rules that spoke in it.
 import { fork } from 'node:child_process';
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
@@ -21,7 +22,7 @@ import type { Setup } from '../src/scenarios/setup.ts';
 import type { ObjDef, ScenarioDef } from '../src/scenarios/types.ts';
 import { gainLevel, hireList, hirelingLimit, randomGain } from '../src/setup/advance.ts';
 import { dress, handsNo, randomHero, stopsCasting, talentPicks, type Hands } from '../src/setup/create.ts';
-import { fingerprint, invariants, soundness } from './invariants.ts';
+import { fingerprint, freeze, invariants, soundness } from './invariants.ts';
 import { BOTS, type Bot } from './play.ts';
 
 const root = join(import.meta.dirname, '..');
@@ -30,7 +31,9 @@ type Pick = (n: number) => number;
 
 /* ------------------------------------------------------------------ the arena */
 
-/** Maps with two edges to start from. The Monsters stand at the marks of the random Groups. */
+/** The maps of all 36 scenarios, for the battles without a theme. */
+const ALL = (JSON.parse(readFileSync(join(root, 'data/generated/scenarios.json'), 'utf8')) as { id: string }[]).map((x) => x.id).filter((x) => x.startsWith('scn.'));
+/** Those with two edges to start from and open ground between them, for the themes. The Monsters stand at the marks of the random Groups. */
 const MAPS = ['scn.greenmark-1', 'scn.ashlands-1', 'scn.undermarches-4', 'scn.pale-city-1', 'scn.sun-drowned-2', 'scn.mire-1'];
 /** Monsters of the battle that is being set up, one list for each Group. The last Groups may be at peace with everybody. */
 let foes: string[][] = [];
@@ -80,7 +83,9 @@ function furnish(a: Setup): ObjDef[] {
   const plain = (q: number): boolean => !m.type[q] && !m.tags[q] && !m.elev[q];
   const zones = (): number[][] => Object.values(m.zones), marks = (): number[] => Object.values(m.marks).flat();
   if (stage) close(a, plain, far);
-  for (const side of ['A', 'B']) {
+  // Whoever falls into the Chasm is dealt with by its own rule (13052).
+  m.features = m.features.map((x) => (x.sem?.includes('chasm') ? { ...x, fall: CHASM } : x));
+  for (const side of m.zones.A ? ['A', 'B'] : Object.keys(m.zones).slice(0, 1)) {
     const zone = m.zones[side] ?? [];
     if (!zone.length) continue;
     const near = shuffled(Array.from({ length: m.type.length }, (_, q) => q).filter((q) => plain(q) && !zones().some((z) => z.includes(q)) && zone.some((z) => far(z, q) <= 6)), s.opts.seed * 31 + side.charCodeAt(0));
@@ -122,9 +127,20 @@ function furnish(a: Setup): ObjDef[] {
   }
   return out;
 }
-const arena = (id: string): ScenarioDef => ({
-  id, rounds: 5, deploy: { zones: ['A', 'B'], word: 'edge' }, exits: () => null, finalGroups: 0, rules: [`${FX}start`], objects: furnish,
-  groups: () => foes.map((l, i) => ({ name: `Group ${i + 1}`, awake: i !== 3, units: l.map((m) => ({ m, at: `g${i + 1}` })) })),
+const CHASM = 'fx.scn-undermarches-1.chasm#act.fall.do';
+/** Where a Group stands: at its own mark, at another that the map has for Monsters, or on open ground far from both parties. */
+function post(a: Setup, i: number): string | number {
+  if (a.has(`g${i + 1}`)) return `g${i + 1}`;
+  const m = a.s.map, w = m.w, own = [1, 2, 3, 4].map((n) => `g${n}`), miss = own.slice(0, i).filter((k) => !a.has(k)).length, more = Object.keys(m.marks).filter((k) => /^g[a-z]*\d+$/.test(k) && !own.includes(k)).sort();
+  if (more[miss]) return more[miss];
+  const far = (p: number, q: number): number => Math.max(Math.abs((p % w) - (q % w)), Math.abs(Math.floor(p / w) - Math.floor(q / w))), off = [...Object.entries(m.zones).filter(([k]) => /^[ABs]$/.test(k)).flatMap(([, l]) => l), ...Object.entries(m.marks).filter(([k]) => /^g/.test(k)).flatMap(([, l]) => l)];
+  let best = 0, top = -1;
+  for (let q = 0; q < m.type.length; q++) if (!m.type[q] && !m.tags[q]) { const d = Math.min(12, ...off.map((x) => far(q, x))); if (d > top) { top = d; best = q; } }
+  return best;
+}
+const arena = (id: string, own?: ScenarioDef['deploy']): ScenarioDef => ({
+  id, rounds: 5, deploy: own?.by === 'same' ? { zones: own.zones, by: 'same', word: own.word, ...(own.gap ? { gap: own.gap } : {}) } : { zones: ['A', 'B'], word: 'edge' }, exits: () => null, finalGroups: 0, rules: [`${FX}start`], objects: furnish,
+  groups: (a) => foes.map((l, i) => { const at = post(a, i); return { name: `Group ${i + 1}`, awake: i !== 3, units: l.map((m) => ({ m, at })) }; }),
   judge: { out: 'half', done: (j) => j.s.units.every((u) => u.kind !== 'monster' || u.side !== 2 || u.at !== 'in' || u.hp <= 0), tie: () => 0 },
 });
 export async function loadArena(): Promise<{ db: Db; problems: string[] }> {
@@ -132,7 +148,15 @@ export async function loadArena(): Promise<{ db: Db; problems: string[] }> {
   for (const f of readdirSync(join(root, 'data/effects')).filter((x) => x.endsWith('.ts')).sort()) (f.endsWith('.custom.ts') ? b.customs : b.effects).push([f, ((await import(join(root, 'data/effects', f))) as { default: unknown }).default]);
   // The Core Scenarios and Secondary Objectives stay out: only the clocks, the Weather, the common rules, and the arena.
   for (const f of readdirSync(join(root, 'src/scenarios')).filter((x) => x.endsWith('.scn.ts') && !/^(scn|sec)-/.test(x)).sort()) b.scenarios.push([f, ((await import(join(root, 'src/scenarios', f))) as { default: unknown }).default]);
-  b.scenarios.push(['arena.scn.ts', { batch: 'arena', source: '', scenarios: MAPS.map(arena), secondaries: [], weathers: [], specs: SPECS, ops: {}, fns: {}, numbers: {} }]);
+  // Of the Core Scenarios only the zones are taken, and what the Chasm does to whoever falls into it.
+  const zones = new Map<string, ScenarioDef['deploy']>();
+  for (const f of readdirSync(join(root, 'src/scenarios')).filter((x) => /^scn-.*\.scn\.ts$/.test(x)).sort()) {
+    const x = ((await import(join(root, 'src/scenarios', f))) as { default: { scenarios: ScenarioDef[]; specs: Record<string, RuleSpec> } }).default;
+    for (const d of x.scenarios) zones.set(d.id, d.deploy);
+    const chasm = CHASM.split('#')[0];
+    if (x.specs[chasm]) b.scenarios.push([f, { ...x, scenarios: [], secondaries: [], weathers: [], specs: { [chasm]: x.specs[chasm] } }]);
+  }
+  b.scenarios.push(['arena.scn.ts', { batch: 'arena', source: '', scenarios: ALL.map((id) => arena(id, zones.get(id))), secondaries: [], weathers: [], specs: SPECS, ops: {}, fns: {}, numbers: {} }]);
   return { db, problems: E.init(db.raw as never, b) };
 }
 
@@ -268,7 +292,7 @@ export function deal(db: Db, seed: number, only = arg('theme'), want = arg('want
   const l = [...(theme?.foes ?? []), ...hand(all, k, 4, 47)].slice(0, theme?.foes ? 5 : 4), groups = l.map((m, i) => (i === 3 || lv(m) > 8 ? [m] : [m, theme?.foes ? m : kin(m)]));
   // One Hireling or companion for each Hero of the first party (11.2.5).
   const hires = heroes.map((h, side) => hand(hireList(db).map((x) => x.id), k * 2 + side, hirelingLimit(db, h.length).max, 67));
-  return { opts: { seed, mode, profile: 'core', scenario: theme?.map ?? MAPS[k % MAPS.length], size, variants: [], ...(theme?.weather ? { weather: theme.weather } : {}) } as unknown as GameOptions, heroes, foes: groups, hires, theme };
+  return { opts: { seed, mode, profile: 'core', scenario: theme ? theme.map ?? MAPS[k % MAPS.length] : ALL[((k >> 1) + Math.floor((k >> 1) / ALL.length)) % ALL.length], size, variants: [], ...(theme?.weather ? { weather: theme.weather } : {}) } as unknown as GameOptions, heroes, foes: groups, hires, theme };
 }
 export function start(d: Deal): State {
   foes = d.foes; stage = d.theme;
@@ -368,7 +392,7 @@ export function curious(theme: Theme | null = null): Bot {
 
 /** `ms` is the time of the processor, whatever else the computer does. */
 export interface Out { /** 2: heard by the listener that leaves out what a player only thinks about. */ v?: 2; seed: number; ok: boolean; scenario: string; mode: string; lvl: number; steps: number; rounds: number; ms: number; end?: string; bad?: string[]; print?: string; fired: string[]; foes: string[][] }
-export function battle(db: Db, seed: number, replay: boolean): Out {
+export function battle(db: Db, seed: number, replay: boolean, cold = Number(arg('freeze', '10')) > 0 && seed % Number(arg('freeze', '10')) === 0): Out {
   const t0 = process.cpuUsage(), d = deal(db, seed), pick = picker(seed * 2654435761), log: Decision[] = [], bots = [d.theme || seed % 4 ? curious(d.theme) : BOTS.random, BOTS.scripted];
   const out: Out = { v: 2, seed, ok: false, scenario: d.opts.scenario, mode: d.opts.mode, lvl: d.heroes[0][0].lvl, steps: 0, rounds: 0, ms: 0, fired: [], foes: d.foes };
   spoke.clear();
@@ -378,12 +402,14 @@ export function battle(db: Db, seed: number, replay: boolean): Out {
     s = start(d);
     while (!s.over) {
       if (!s.ask) return end([`Nothing is asked, and the battle is not over: ${s.stack.map((f) => `${f.op}:${f.step}`).join(' ')}`]);
+      const old = s, print = cold ? fingerprint(freeze(s)) : '';
       if (log.length >= 6000) return end([`Not over after ${log.length} answers, in Round ${s.round}`]);
       // One activation in two is played well, but the first party of a theme, and every Druid there, only tries things. The other tries what has been tried least, or in one battle of four anything.
       const x = bots[d.theme && (s.ask.side === 0 || s.units[s.ask.u]?.cls === 'cls.druid') ? 0 : (s.round + Math.max(0, s.ask.u)) % 2](s, s.ask, pick), title = s.ask.title;
       const who = s.ask.u, r = step(s, x);
       s = r.state;
       log.push(x);
+      if (cold && fingerprint(old) !== print) return end([`Answer ${log.length} changed the map of an older state: ${JSON.stringify(x).slice(0, 200)}`]);
       // A path that was offered is long enough, unless something happens on the way.
       const at = 'act' in x && x.act?.k === 'move' ? r.events.findIndex((e) => e.t === 'move.end' && e.u === who) : -1;
       if (at >= 0 && /^There is not enough movement/.test(String(r.events[at].why)) && r.events.slice(0, at).every((e) => /^(action|ap|move\.start|step)$/.test(e.t))) return end([`An offered path falls short after answer ${log.length}: ${JSON.stringify(x).slice(0, 200)}`]);

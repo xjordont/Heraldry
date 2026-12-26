@@ -6,6 +6,7 @@ import type { Patterns } from './objects.ts';
 import { haloText, INK, LABEL, PAPER, Pen, SOFT } from './pen.ts';
 import type { G2, Pt } from './pen.ts';
 import { hexagon, tag } from './pieces.ts';
+import { exitRuns } from './signs.ts';
 import type { LosLine, OverlayName, Overlays } from './types.ts';
 
 /** What a layer needs to draw. The context's unit is one square; `S` is device pixels a square, `d` device pixels for each CSS pixel. */
@@ -132,7 +133,8 @@ const MAKE: Makers = {
   },
   forbid(d, w) {
     return { under(p) { if (!d.cells?.length) return; const path = new Path2D(); for (const s of d.cells) { const [x, y] = mid(s, w); path.moveTo(x - 0.17, y - 0.17); path.lineTo(x + 0.17, y + 0.17); path.moveTo(x + 0.17, y - 0.17); path.lineTo(x - 0.17, y + 0.17); } line(p, path, 1.6, { halo: 1.3, ink: INK }); },
-      over(p) { const { g } = p, u = p.d / p.S; for (const id of d.units ?? []) { const a = p.spot(id); if (!a) continue; for (const [ink, more] of [[PAPER, 3], [INK, 0]] as const) { g.beginPath(); g.arc(a.x, a.y, a.r * 0.8, 0, 7); g.moveTo(a.x - a.r * 0.56, a.y + a.r * 0.56); g.lineTo(a.x + a.r * 0.56, a.y - a.r * 0.56); g.strokeStyle = ink; g.lineWidth = (2.6 + more) * u; g.stroke(); } } } };
+      // The picture fades, and the outline, which tells the side, stays as it is.
+      over(p) { const { g } = p; for (const id of d.units ?? []) { const a = p.spot(id); if (!a) continue; const r = a.r * 0.7; g.beginPath(); if (p.hex(id)) { hexagon(r * 1.1, a.x, a.y).forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); } else g.arc(a.x, a.y, r, 0, 7); g.fillStyle = 'rgba(252,250,245,.74)'; g.fill(); } } };
   },
   deploy(d, w, h) {
     const of = (c?: Sq[]): { f: Path2D; r: Path2D; r2: Path2D } | null => (c?.length ? { f: cellPath(c, w), r: rim(c, w, h, 0.1, 0), r2: rim(c, w, h, 0.26, 0) } : null), a = of(d.yours), b = of(d.rival), c = of(d.both), name = (p: Pad, cells: Sq[], t: string): void => {
@@ -150,13 +152,10 @@ const MAKE: Makers = {
       if (c) { fill(p, c.f, 'deploy'); line(p, c.r, W, { halo: 0 }); line(p, c.r, W * 0.4, { halo: 0, ink: PAPER, dash: [W * 2, W * 2] }); }
     }, over(p) { if (d.yours?.length) name(p, d.yours, 'Your start'); if (d.rival?.length) name(p, d.rival, 'Rival start'); if (d.both?.length) name(p, d.both, 'Either start'); } };
   },
-  /** An empty label draws none: the way to the exit has a label of its own. */
+  /** The arrows and the outline. The name is written over the view by index.ts, for where it has room depends on the view. */
   exits(d, w, h) {
-    // One arrow for each run of squares on a side of the board, out through the frame.
-    const runs = d.map(({ cells, label }) => { const set = new Set(cells), out: { x: number; y: number; dx: number; dy: number; n: number }[] = [];
-      for (const [dx, dy] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) { const len = dy ? w : h; let a = -1; for (let i = 0; i <= len; i++) { const s = dy ? (dy < 0 ? i : (h - 1) * w + i) : i * w + (dx < 0 ? 0 : w - 1), on = i < len && set.has(s); if (on && a < 0) a = i; if (!on && a >= 0) { const m = (a + i) / 2; out.push(dy ? { x: m, y: dy < 0 ? 0 : h, dx, dy, n: i - a } : { x: dx < 0 ? 0 : w, y: m, dx, dy, n: i - a }); a = -1; } } }
-      const best = out.sort((p, q) => q.n - p.n)[0]; return { r: rim(cells, w, h, 0.08, 0), arrows: best ? out.filter((o) => o.n >= Math.min(3, best.n)) : [], at: cells.length ? topOf(cells, w) : null, label: label ?? 'Exit' }; });
-    return { under(p) { const { g } = p, u = p.d / p.S; for (const e of runs) { line(p, e.r, 1.5, { dash: [3, 3], halo: 0 }); const a = Math.max(0.42, 9 * u); for (const { x, y, dx, dy } of e.arrows) { g.beginPath(); const t = (f: number, s: number): Pt => [x + dx * f * a + dy * s * a, y + dy * f * a + dx * s * a]; [t(-1.3, -0.24), t(0.1, -0.24), t(0.1, -0.72), t(1, 0), t(0.1, 0.72), t(0.1, 0.24), t(-1.3, 0.24)].forEach(([X, Y], i) => (i ? g.lineTo(X, Y) : g.moveTo(X, Y))); g.closePath(); g.lineWidth = 3 * u; g.strokeStyle = PAPER; g.stroke(); g.fillStyle = INK; g.fill(); } } }, over(p) { const u = p.d / p.S, a = Math.max(0.42, 9 * u); if (p.S / p.d >= 9) for (const e of runs) if (e.label) for (const { x, y, dx, dy } of e.arrows) { const Y = y - dy * Math.max(a * 2, 1 + 9 * u); /* Distances stand in the lower part of each square (reach): the label keeps to the upper part. */ slip(p, e.label, x - dx * a * 1.3 - dx * (e.label.length * 3.4 * u), p.S / p.d >= 40 ? Math.floor(Math.min(Y, h - 0.01)) + 0.18 : Y); } } };
+    const runs = d.map(({ cells }) => ({ r: rim(cells, w, h, 0.08, 0), arrows: exitRuns(cells, w, h) }));
+    return { under(p) { const { g } = p, u = p.d / p.S; for (const e of runs) { line(p, e.r, 1.5, { dash: [3, 3], halo: 0 }); const a = Math.max(0.42, 9 * u); for (const { x, y, dx, dy } of e.arrows) { g.beginPath(); const t = (f: number, s: number): Pt => [x + dx * f * a + dy * s * a, y + dy * f * a + dx * s * a]; [t(-1.3, -0.24), t(0.1, -0.24), t(0.1, -0.72), t(1, 0), t(0.1, 0.72), t(0.1, 0.24), t(-1.3, 0.24)].forEach(([X, Y], i) => (i ? g.lineTo(X, Y) : g.moveTo(X, Y))); g.closePath(); g.lineWidth = 3 * u; g.strokeStyle = PAPER; g.stroke(); g.fillStyle = INK; g.fill(); } } } };
   },
   areas(d, w, h) { const a = d.map((x) => ({ r: rim(x.cells, w, h, 0.05, 0.2), cells: x.cells, label: x.label })); return { under(p) { for (const x of a) line(p, x.r, 2.4, { dash: [1.5, 4], halo: 1.2, cap: 'round' }); }, over(p) { for (const x of a) if (x.cells.length) slip(p, x.label, ...clear(p, x.cells, w)); } }; },
   marks(d, w) { return { under(p) { p.px((q) => { const { g } = p; g.font = `700 ${text(p, 10).toFixed(1)}px ${LABEL}`; g.textAlign = 'center'; g.textBaseline = 'middle'; for (const m of d) { const [x, y] = mid(m.sq, w); haloText(g, m.text, q(x), q(y), 1.8 * p.d); } }); } }; },

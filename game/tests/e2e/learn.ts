@@ -115,6 +115,38 @@ for (const [width, height] of opt('size') ? [opt('size')!.split('x').map(Number)
   const left = await p.evaluate(() => { const s = __hs.state(); return !!s.over && !s.units.some((u: any) => u.side === 0 && u.at === 'in' && u.hp > 0); });
   for (const l of ['goal', 'deploy', 'party', 'ap', ...(left && !told.wolves ? [] : ['wolves']), ...(left && !told.end ? [] : ['end'])]) check(told[l] === 1, `the lesson ${l} came once`, told);
   const o = await p.evaluate(async () => { while (!__hs.now().over && (await __hs.auto(50))); return __hs.state().over?.why; }); await p.waitForTimeout(900); check(/asked you about every Reaction/.test(await p.locator('dialog[open]').innerText().catch(() => '')), 'the report says when later battles ask about Reactions', o); const said = await p.locator('dialog[open]').innerText().catch(() => ''); check(/Casting Check/.test(said) && /Energy used to cast Powers/.test(said) && /Luck Point/.test(said), 'the report names what the next battle adds', said.slice(0, 600)); await p.locator('dialog[open] .arms').last().scrollIntoViewIfNeeded(); await shot('report');
+  // The end of the battle: whoever stands at the edge with the satchel hears how to leave, the names on the map hide nobody and no square that may be chosen, and one tap on the Hero is enough.
+  try {
+    let left = false;
+    for (let game = 0; game < 10 && !left; game++) {
+      await p.evaluate(() => { location.hash = ''; }); await p.reload(); await p.waitForSelector('h1'); await p.locator('main.title .toc', { hasText: 'Learn to Play' }).click(); await p.locator('.btn.main', { hasText: 'Begin' }).click(); await p.waitForSelector('canvas'); await p.waitForTimeout(400);
+      let seen = false;
+      for (let i = 0; i < 900 && !left; i++) {
+        const n = await now(); if (n?.over) break;
+        const c = await p.evaluate(() => {
+          const s = __hs.state(), a = __hs.asks(); if (a?.point !== 'act') return null;
+          const u = s.units[a.u], w = s.map.w, x = u.sq % w, y = Math.floor(u.sq / w), o = s.objs.find((q: any) => q.x?.primary), has = u.carry.includes(o?.id), rim = Math.min(x, y, w - 1 - x, s.map.h - 1 - y), l = JSON.parse(__hs.options()).answers.map((q: any) => q.answer), end = (q: any): number => q.act.path.at(-1)[0];
+          const goal = (sq: number): number => { const X = sq % w, Y = Math.floor(sq / w); return has ? Math.min(X, Y, w - 1 - X, s.map.h - 1 - Y) : Math.max(Math.abs(X - (o.sq % w)), Math.abs(Y - Math.floor(o.sq / w))); };
+          const take = !has && o?.held < 0 && l.find((q: any) => q.act?.k === 'interact' && q.act.o === o.id), go = o && (has || o.held < 0) ? l.filter((q: any) => q.act?.k === 'move' && q.act.path.length && !q.act.exit && goal(end(q)) < goal(u.sq)).sort((q: any, r: any) => goal(end(q)) - goal(end(r)))[0] : null;
+          return { u: a.u, sq: u.sq, has, rim, ap: u.ap, act: take || go ? JSON.stringify(take || go) : null };
+        });
+        const edge = !!c?.has && c.rim === 0 && c.ap > 0;
+        if (n?.lesson === 'leave' && !n.playing) {
+          await p.waitForTimeout(500); await shot('lesson-leave'); check(edge, 'the lesson about leaving comes at the edge', c); seen = true;
+          await p.locator('.coach .btn.main').click(); await p.waitForTimeout(400); await shot('way-out');
+          if (phone) { check(/stands at the way out/.test(await p.locator('.foot').innerText()), 'after the lesson a line still says how to leave'); }
+          const a = await rest(c!.sq); await press(a.x, a.y); await shot('leave-here'); const go = p.locator('.dock .btn.main', { hasText: /^Leave$/ }); check((await go.count()) === 1, 'a tap on the Hero offers to leave');
+          await go.click(); await p.waitForFunction(() => __hs.now().over, null, { timeout: 20_000 }).catch(() => {}); left = true; check((await now()).over, 'the battle ends when the satchel is off the map', await now()); break;
+        }
+        if (n?.lesson) { await p.locator('.coach .btn.main').click(); await p.waitForTimeout(50); continue; }
+        if (!n?.ask || n.playing) { const x = p.locator('.dock .btn.main', { hasText: 'Skip' }); if (await x.count()) await x.click({ timeout: 300 }).catch(() => {}); await p.waitForTimeout(30); continue; }
+        if (edge && n.ask === 'act') check(seen, 'nobody stands at the edge with the satchel without a word', c);
+        if (c?.has && n.ask === 'act' && !seen) { await p.waitForTimeout(300); await shot('carrier'); }
+        const no = c?.act && n.ask === 'act' ? await p.evaluate((d) => __hs.decide(d), c.act) : 'none'; if (no) await p.evaluate(() => __hs.auto(1)); await p.waitForTimeout(30);
+      }
+    }
+    check(left, 'the satchel was carried off the map in one of the games');
+  } catch (e) { check(false, 'the end of the lesson battle stops', (e as Error).message.slice(0, 400)); await shot('leave-stopped'); }
   // A second game, with every Hero in the thick of it: an enemy is attacked by two taps in one place, and the lesson about Reactions comes.
   let struck = 0, reacted = false, opened = 0;
   for (let game = 0; game < 4 && (struck < 3 || !reacted); game++) {

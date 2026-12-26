@@ -62,7 +62,7 @@ export const mountBoard: MountBoard = (el, port: BoardPort): Board => {
     look(q) {
       if (q.gentle && b.camera.taken) return;
       if (q.whole) { b.follow(true); b.fit(); return; }
-      const all = [...(q.units ?? []).flatMap((u) => { const x = port.view.peek().units[u]; return x?.at === 'in' ? cells(u, q.move ? Math.min(5, Math.round(x.spd / 2)) : 1) : []; }), ...(q.squares ?? [])];
+      const all = [...(q.units ?? []).flatMap((u) => { const x = port.view.peek().units[u]; return x?.at === 'in' ? cells(u, q.move ? Math.min(5, Math.round(x.spd / 2)) : q.core ? 0 : 1) : []; }), ...(q.squares ?? [])];
       if (!all.length) return;
       // The room for the map may have changed a moment ago, and the board hears of it only later: it would frame them for the room that it had.
       if (size[0] !== el.clientWidth || size[1] !== el.clientHeight) { size = [el.clientWidth, el.clientHeight]; b.resize(); }
@@ -83,7 +83,7 @@ export const mountBoard: MountBoard = (el, port: BoardPort): Board => {
       if (seen && b.camera.px >= 28 && b.camera.still && (given || same)) return;
       given = false;
       // Two who are far apart are both worth more than a large square.
-      b.frame(all, { min: q.move || all.length <= 2 ? 28 : all.length > 24 ? 14 : 16, max: q.move ? 46 : 52 });
+      b.frame(all, { min: q.move || all.length <= 2 ? 28 : all.length > 24 ? 14 : 16, max: q.move ? 46 : 52, ...(q.core ? { core: q.core.flatMap((u) => (port.view.peek().units[u]?.at === 'in' ? cells(u) : [])) } : {}) });
     },
     where(sq) { const r = b.toScreen({ sq }), h = el.getBoundingClientRect(), i = port.inset.peek(), x = r.x + r.w / 2, y = r.y + r.h / 2; return { x: h.left + x, y: h.top + y, seen: x > i.left + 4 && y > i.top + 4 && x < h.width - i.right - 4 && y < h.height - i.bottom - 4 }; },
     destroy() { for (const f of stops) f(); b.destroy(); },

@@ -208,7 +208,7 @@
  },
  {
   "id": "sec.ashlands.the-bell-beneath",
-  "status": "audited",
+  "status": "tested",
   "tests": [
    "sec.ashlands.the-bell-beneath (11382): the marker is 8\" or more from the deployment zones",
    "sec.ashlands.the-bell-beneath (11384): a success removes the marker and nobody else checks",
@@ -221,13 +221,12 @@
    "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.the-bell-beneath (11383): \"enters within 3\"\" by a push calls for the SPI Check",
    "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.the-bell-beneath (11384): a Casting Check that adds SPI is no SPI Check, and leaves the Luck Point for the next one",
    "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.the-bell-beneath (11383, 11385): 3.5\" calls for nothing, being placed at 3\" does; whoever failed is not asked again, and the next Hero is",
-   "tests/scenario/audit-consistency-3.test.ts#audit3 sec.ashlands.the-bell-beneath (11384, R-278)"
+   "tests/scenario/audit-consistency-3.test.ts#audit3 sec.ashlands.the-bell-beneath (11384, R-278)",
+   "tests/scenario/placed-hazards.test.ts#placed sec.ashlands.the-bell-beneath"
   ],
   "implementedBy": "sec-ashlands author",
   "ruling": "Each Hero checks once: \"the next Hero\" is another one. The Luck Point is spent with the next SPI Check or Injuries Roll, used or not.",
-  "note": "Corrected by the auditor: forced movement and placement within 3\" call for the Check, and a Casting Check does not spend the Luck Point. Corrected (consistency-b1): a Casting Check of SPI is an SPI Check, and has the Luck Point (R-278). This replaces the earlier correction, which left it out.",
-  "auditedBy": "consistency-c1",
-  "auditedHash": "1cba974096206e48"
+  "note": "Corrected by the auditor: forced movement and placement within 3\" call for the Check, and a Casting Check does not spend the Luck Point. Corrected (consistency-b1): a Casting Check of SPI is an SPI Check, and has the Luck Point (R-278). This replaces the earlier correction, which left it out. Corrected (placed-d1): the 3\" round the Bell is a hazard for a failed Jump (1405, R-331)."
  },
  {
   "id": "sec.ashlands.rigged-pedestal",

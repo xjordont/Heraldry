@@ -2,6 +2,8 @@
 import type { ActionButton } from '../engine/api.ts';
 import type { State, Uid, Unit } from '../engine/types.ts';
 import { brings } from '../game/tasks.ts';
+import { C } from '../engine/content.ts';
+import { isGoal } from '../engine/object.ts';
 import { hideDistance } from '../engine/unit.ts';
 import { nameOf } from './book.ts';
 import { list, squareName } from './log.ts';
@@ -25,6 +27,15 @@ export function purpose(s: State, u: Unit, b: Pick<ActionButton, 'id'>, who?: Ui
   if (!o) return null;
   const box = !!o.x?.strongbox, worth = o.cv ? `The ${o.name} is worth ${o.cv}c to the party that carries it off the battlefield.` : '';
   return [worth, box ? `Whoever carries it has -2" Speed, to a minimum of 1", and can carry only one.` : ''].filter(Boolean).join(' ') || null;
+}
+/** What Mage Hand would do to the thing that is chosen, or null for another Power. A Hero stands too far off to see it on a button. */
+export function handled(s: State, ent: string | undefined, thing: number | undefined): string | null {
+  const o = thing === undefined || !/mage-hand$/.test(ent ?? '') ? undefined : s.objs.find((x) => x.id === thing);
+  if (!o) return null;
+  if (isGoal(o) && !o.x?.hand) return `Nothing would happen: the ${o.name} is an objective, and Mage Hand cannot complete one.`;
+  if (o.x?.carry && !isGoal(o)) return `Interact lifts the ${o.name}, and sets it down on the square that you choose next.`;
+  const l = (o.acts ?? []).map((x) => C.acts.get(x)?.name).filter((x): x is string => !!x);
+  return l.length ? `Interact with the ${o.name} from afar: ${list(l, 'or')}.` : null;
 }
 const held = (s: State, u: Unit): string[] => u.carry.map((i) => s.objs[i]).filter((o) => o && !o.x?.stuck).map((o) => o.name);
 

@@ -236,6 +236,14 @@ describe('the lessons', () => {
     expect(quote(db, LESSONS.find((l) => l.id === 'wolves')!)).toBe('Monsters do not choose actions the way players do. They follow AI. In practice, this means the Dire Wolves surge toward the centre fight and attack the satchel carrier first.');
   });
 });
+describe('the lesson about leaving', () => {
+  it('comes when the one who carries the satchel stands at the edge and may leave, and not before', () => {
+    const l = LESSONS.find((x) => x.id === 'leave')!, s = begin(makePlan(db, { seed: 4, scenario: 'scn.learn-1' })).state, u = s.units[0], o = { id: s.objs.length, x: { primary: true } }; s.objs.push(o as never);
+    const at = (sq: number, carry: number[], id = 'leave', no?: string): boolean => { u.sq = sq; u.carry = carry; return l.when!({ ask: { n: 1, side: 0, point: 'act', u: 0, title: '', options: [], ctx: {} }, s, buttons: [{ id, no }] } as never); };
+    expect([at(23, [o.id]), at(24 * 5, [o.id]), at(24 * 5 + 5, [o.id]), at(23, []), at(23, [o.id], 'leave', 'Not enough AP.'), at(23, [o.id], 'move')]).toEqual([true, true, false, false, false, false]);
+    expect(quote(db, l)).toContain('the game ends immediately, and that side wins.'); expect(l.tap).toContain('Leave the battlefield');
+  });
+});
 describe('a lesson among events', () => {
   it('waits until the thing that it speaks of has come, and not in front of what the Monsters still do', () => {
     const evs = [{ t: 'act.end', u: 0 }, { t: 'phase', k: 'monster' }, { t: 'attack', u: 9, tg: [0] }, { t: 'phase', k: 'end' }, { t: 'round.start', r: 2 }] as unknown as Ev[], first = lessonBefore(evs, [], false)!, rest = evs.slice(placeOf(evs, first) + 1), then = lessonBefore(rest, [first.id], false)!;

@@ -5,6 +5,8 @@ import { objOf } from '../../src/engine/query.ts';
 
 export default {
   fns: {
+    /** Something to lift, or to Interact with: a marker that only shows a place is neither (5480). */
+    'arcane1.handy': (c) => { const o = objOf(c.s, Number(c.names?.obj ?? -1)); return !!o && (!!o.acts?.length || (!!o.x?.carry && !isGoal(o))); },
     'arcane1.loose': (c) => { const i = c.sel?.[0]?.o?.[0], o = i === undefined ? undefined : objOf(c.s, i); return !!o && !!o.x?.carry && !isGoal(o); },
   },
 } satisfies CustomFile;

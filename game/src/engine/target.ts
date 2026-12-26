@@ -10,7 +10,7 @@ import { whatOf } from './facts.ts';
 import { areaDirs, areaOrigins, areaWays, bandsFlat, canPlace, cellsOf, inMelee, lineCells, type Placement, type Shape } from './geom.ts';
 import { objsOf } from './object.ts';
 import { asks, best, flag, hasCond, span } from './query.ts';
-import { adj, asker, board, bodiesAt, cells, count, dist, distTo, fallen, G2, lineTo, losToSq, occ, on, pastNo, reaches, terrainCells, unitsAt, unseen, view, within, area, zoneCells } from './space.ts';
+import { adj, asker, board, bodiesAt, cells, count, dist, distTo, fallen, G2, lineTo, losToSq, occ, on, pastNo, reaches, sightNo, terrainCells, unitsAt, unseen, view, within, area, zoneCells } from './space.ts';
 import { human, isAlly, isEnemy, isFoe, meleeReach, lastOf } from './unit.ts';
 import { TAG, T_BLOCKING, T_IMPASSABLE, type Choice, type Half, type Obj, type Sel, type SizeCode, type Sq, type Src, type State, type TargetSpec, type Uid, type Unit } from './types.ts';
 
@@ -148,6 +148,18 @@ export function squareChoices(s: State, u: Unit | undefined, t: TargetSpec, c: C
   if (sh && bound(t)) out = out.filter((q) => areaWays(b, sh, q).some((w) => layNo(s, u, t, w.cells, c, chosen) === null));
   return out;
 }
+/** The one reason why a square is not among the `squareChoices`, or null when no short sentence says it. */
+export function squareNo(s: State, u: Unit, t: TargetSpec, c: Ctx, q: Sq, chosen: Sel[] = []): string | null {
+  const g = G2(s), sh = shapeOf(s, t, c), r = rangeOfSpec(s, u, t, c), free = t.los === false || t.range === 'global';
+  if (t.path !== undefined || !on(u) || t.t === 'feature' || (t.t === 'area' && sh && selfOrigin(t, sh)) || q < 0 || q >= g.n) return null;
+  if (g.type[q] === T_BLOCKING) return 'That square is Blocking Terrain.';
+  if (typeof r === 'number' && t.range !== 'global' && distTo(s, u, q) > r) return 'That square is out of range.';
+  const blind = free ? null : sightNo(s, u, q, c.ent);
+  if (blind) return blind;
+  if (t.t === 'square' && !t.air && !canPlace(g, occ(s), q, 1, -1)) return bodiesAt(s, [q]).length ? 'Somebody stands in that square.' : 'Nobody can stand in that square.';
+  if (sh && bound(t)) return areaWays(board(s, c.ent), sh, q).map((w) => layNo(s, u, t, w.cells, c, chosen)).find((x) => x !== null) ?? null;
+  return null;
+}
 /** Is an area bound to more than its origin? A wall is laid where nobody stands (R-10). */
 export const bound = (t: TargetSpec): boolean => !!t.empty || !!t.apart || (!!t.shape && 'wall' in t.shape);
 /** Why an area may not cover these squares, or null. */
@@ -248,14 +260,14 @@ export function selNo(s: State, u: Unit, specs: TargetSpec[], sels: Sel[], c: Ct
         if (l.length > hi || new Set(l).size !== l.length) return 'Too many squares.';
         if (l.length < lo) return 'Choose a square.';
         const ok = squareChoices(s, u, t, c, chosen);
-        if (l.some((q) => !ok.includes(q))) return 'That square is not legal.';
+        const off = l.find((q) => !ok.includes(q)); if (off !== undefined) return squareNo(s, u, t, c, off, chosen) ?? 'That square is not legal.';
         break;
       }
       case 'area': {
         const sh = shapeOf(s, t, c)!;
         if ('aura' in sh) break;
         if (sel.at === undefined) return 'Place the area.';
-        if (!squareChoices(s, u, t, c, chosen).includes(sel.at)) return 'The area cannot start there.';
+        if (!squareChoices(s, u, t, c, chosen).includes(sel.at)) return squareNo(s, u, t, c, sel.at, chosen) ?? 'The area cannot start there.';
         if (needsDir(sh) && (sel.dir === undefined || sel.dir === sel.at || sel.dir < 0 || sel.dir >= s.map.w * s.map.h)) return 'Choose a direction.';
         if (bound(t)) { const no = layNo(s, u, t, selCells(s, u, t, sel, c), c, chosen); if (no) return no; }
         break;

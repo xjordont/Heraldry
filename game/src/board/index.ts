@@ -2,6 +2,7 @@
 // and knows no rules: the game tells it what to show.
 import { T_BLOCKING } from '../engine/types.ts';
 import type { Ev, Obj, Sq, State, Uid, Unit } from '../engine/types.ts';
+import { exitRuns, exitSign } from './signs.ts';
 import { Camera, density, signAt, MARGIN, ZOOM_CHOOSE, ZOOM_TAP } from './camera.ts';
 import type { Spot } from './camera.ts';
 import { ground } from './cells.ts';
@@ -14,7 +15,7 @@ import { BETWEEN, compile, OVER, UNDER, zoneLayer } from './overlays.ts';
 import type { Compiled, Pad } from './overlays.ts';
 import { checkSize, dropCanvas, haloText, INK, LABEL, makeCanvas, NAME, PAPER } from './pen.ts';
 import type { G2, Pt } from './pen.ts';
-import { drawBadges, drawPiece, hexagon, labelsOf, lookKey, lookOf, PortraitStore, shortsOf, SIDE_OF, Sprites, tagsOf, drawGrave, graves } from './pieces.ts';
+import { drawBadges, drawPiece, hexagon, labelsOf, lookKey, lookOf, PortraitStore, shortsOf, roomOf, SIDE_OF, Sprites, tagsOf, drawGrave, graves, tag } from './pieces.ts';
 import { choreograph } from './play.ts';
 import type { Score } from './play.ts';
 import { drawSheet, lodOf, sheet } from './terrain.ts';
@@ -27,6 +28,8 @@ export { choreograph } from './play.ts';
 
 /** Squares round the board that a picture of the whole scene includes: the frame, and what sticks out over it. */
 const RIM = 2;
+/** CSS pixels a square from which on a piece shows its picture (`small` in pieces.ts). */
+const FACES = 28;
 interface Act { events: readonly Ev[]; o: PlayOptions; done: () => void }
 interface Run { act: Act; score: Score; t: number; next: number; mark: number; sound: number; look: number }
 type Box = [number, number, number, number];
@@ -173,10 +176,10 @@ export function createBoard(host: HTMLElement, options: BoardOptions = {}): Boar
     const S = cam.px * d; if (moving && (S / k > 1.7 || S / k < 0.6)) retile(Math.max(1, Math.round(S)));
     const scale = moving ? S / k : 1, Q = k * scale, [ox, oy] = origin(Q), until = t0 + (moving ? 5 : 9); let more = false;
     // While only the view moves, the scene comes from pictures of it, which cost the same whatever lies on the board.
-    if (!run && !moving) { const m = RIM * k, lack = plates.need(k, ox + m, oy + m, W, H); if (lack <= 2) { if (ox < -m || oy < -m || ox + W > cam.w * k + m || oy + H > cam.h * k + m) { g.fillStyle = PAPER; g.fillRect(0, 0, W, H); } g.imageSmoothingEnabled = false; plates.draw(g, k, ox + m, oy + m, W, H, 1, Infinity); g.imageSmoothingEnabled = true; names(d); mini(d); g.setTransform(1, 0, 0, 1, 0, 0); return done(false); } }
+    if (!run && !moving) { const m = RIM * k, lack = plates.need(k, ox + m, oy + m, W, H); if (lack <= 2) { if (ox < -m || oy < -m || ox + W > cam.w * k + m || oy + H > cam.h * k + m) { g.fillStyle = PAPER; g.fillRect(0, 0, W, H); } g.imageSmoothingEnabled = false; plates.draw(g, k, ox + m, oy + m, W, H, 1, Infinity); g.imageSmoothingEnabled = true; names(d); ways(d); mini(d); g.setTransform(1, 0, 0, 1, 0, 0); return done(false); } }
     g.fillStyle = PAPER; g.fillRect(0, 0, W, H); g.imageSmoothingEnabled = scale !== 1; g.imageSmoothingQuality = 'low';
     const missing = tiles.draw(g, k, ox, oy, W, H, scale, until, prev && prev !== k ? prev : 0); if (missing) more = true; else if (!moving) prev = 0;
-    g.imageSmoothingEnabled = true; compose(g, Q, scale, ox, oy, W, H, d); names(d); mini(d); g.setTransform(1, 0, 0, 1, 0, 0); return done(more);
+    g.imageSmoothingEnabled = true; compose(g, Q, scale, ox, oy, W, H, d); names(d); ways(d); mini(d); g.setTransform(1, 0, 0, 1, 0, 0); return done(more);
   }
   /** One picture of the scene at rest, for panning. Its squares count from the rim. */
   function scene(c: G2, K: number, x0: number, y0: number, x1: number, y1: number): void {
@@ -203,15 +206,12 @@ export function createBoard(host: HTMLElement, options: BoardOptions = {}): Boar
     const list = [...units.values()].filter((u) => u.at === 'in' && u.sq >= 0).sort((a, b) => +a.acting - +b.acting || b.sz - a.sz || a.sq - b.sq), badges: { u: Uid; f: () => void }[] = [], stood = new Set<Sq>(); for (const u of list) for (let j = 0; j < SIDE_OF[u.sz]; j++) stood.add(u.sq + j);
     // Height counts against whoever acts, or is looked at: everyone on another level says how high they stand.
     const from = [...units.values()].find((u) => u.acting && u.at === 'in') ?? (data.select != null ? units.get(data.select) : undefined), level = from ? from.z : null;
-    const below = (u: Unit): boolean => { const n = SIDE_OF[u.sz]; for (let i = 0; i <= n; i++) if ((i < n || (u.sq % w) + n < w) && stood.has(u.sq + n * w + i)) return true; return false; };
-    // Every square with somebody or something in it: a name reaches out over the others alone.
-    const taken = new Set<number>(lain.map((l) => l.y * w + l.x)); for (const u of list) { const n = SIDE_OF[u.sz]; for (let i = 0; i < n * n; i++) taken.add(u.sq + (i % n) + Math.floor(i / n) * w); }
+    const graved = new Set(dug.map(([x, y]) => Math.floor(y) * w + Math.floor(x))), below = (u: Unit): boolean => { const n = SIDE_OF[u.sz]; for (let i = 0; i <= n; i++) if ((i < n && graved.has(u.sq + n * w + i)) || ((i < n || (u.sq % w) + n < w) && stood.has(u.sq + n * w + i))) return true; return false; };
     // Who shows something at the lower edge: a wound, a condition, or a load. A name may touch the foot of anybody else.
-    const footed = new Set<number>(lain.map((l) => l.y * w + l.x)); for (const u of list) if (u.cond.length || u.carry.length || u.thp > 0 || u.hp < (o.maxHp?.(u) ?? u.hpMax)) { const n = SIDE_OF[u.sz]; for (let i = 0; i < n; i++) footed.add(u.sq + i + (n - 1) * w); }
-    const room = (u: Unit): { over: boolean; left: boolean; right: boolean; far: number; broad: boolean } => { const n = SIDE_OF[u.sz], x = u.sq % w, clear = (q: number): boolean => !taken.has(q) && !footed.has(q - w); 
-      // Nor over the edge of the view, which would cut it.
-      const X = x * Q - ox, sees = (squares: number, right: boolean): boolean => (right ? X + (n + squares) * Q <= W - cam.inset.right * d : X - squares * Q >= cam.inset.left * d);
-      return { far: +(x > 1 && sees(0.92, false) && clear(u.sq - 1) && clear(u.sq - 2)) + 2 * +(x + n + 1 < w && sees(0.92, true) && clear(u.sq + n) && clear(u.sq + n + 1)), over: Array.from({ length: n }, (_, i) => u.sq - w + i).some((q) => taken.has(q)), left: x > 0 && sees(0.46, false) && clear(u.sq - 1), right: x + n < w && sees(0.46, true) && clear(u.sq + n) && !lain.some((l) => l.y * w + l.x === u.sq), broad: x > 0 && x + n < w && [u.sq + (n - 1) * w - 1, u.sq + (n - 1) * w + n].every((q) => !taken.has(q) && !taken.has(q + w)) }; };
+    const bodies = new Set<number>(), feet = new Set<number>(), things = new Set<number>(lain.map((l) => l.y * w + l.x)), holder = new Map<number, Unit>();
+    for (const u of list) { const n = SIDE_OF[u.sz], low = u.cond.length || u.carry.length || u.thp > 0 || u.hp < (o.maxHp?.(u) ?? u.hpMax); for (let i = 0; i < n * n; i++) { const q = u.sq + (i % n) + Math.floor(i / n) * w; bodies.add(q); holder.set(q, u); if (low && i >= n * (n - 1)) feet.add(q); } }
+    // A name reaches out over free squares alone, and not over the edge of the view, which would cut it.
+    const room = (u: Unit): ReturnType<typeof roomOf> => { const n = SIDE_OF[u.sz], X = (u.sq % w) * Q - ox; return roomOf(u.sq, n, w, { bodies, things, feet }, (squares, right) => (right ? X + (n + squares) * Q <= W - cam.inset.right * d : X - squares * Q >= cam.inset.left * d)); };
     for (const u of list) {
       const s0 = seat(u.id)!, p = poses.get(u.id), X = s0.x * Q - ox, Y = s0.y * Q - oy, R = s0.r * Q * 1.7 + 30 * d; if (X < -R || Y < -R || X > W + R || Y > H + R) continue;
       const l = lookOf(p?.z != null ? { ...u, z: p.z } : u, { groups, objs }, o, { label: labels.get(u.id), short: shorts.get(u.id), tags: tags.get(u.id), ground: land?.elev[u.sq], chosen: aimed.has(u.id) || (level !== null && u.z !== level) }), key = lookKey(Object.assign(l, { tight: below(u), ...room(u) })), side = l.size * k, a = p?.a ?? 1;
@@ -220,7 +220,10 @@ export function createBoard(host: HTMLElement, options: BoardOptions = {}): Boar
     }
     // What lies under a body still shows, small, in the right half of its square, clear of the name above it and of the band below it, and smaller in the corner of whoever acts or is looked at: nothing may cover them.
     const front = new Set<Sq>(); for (const u of list) if (u.acting || aimed.has(u.id)) for (let i = 0; i < SIDE_OF[u.sz]; i++) for (let j = 0; j < SIDE_OF[u.sz]; j++) front.add(u.sq + i * w + j);
-    for (const l of lain) { if (!stood.has(l.y * w + l.x)) continue; const close = front.has(l.y * w + l.x), X = (l.x + (close ? 0.95 : 0.93) - (close ? 0.3 : 0.42) * (l.of - 1 - l.nth)) * Q - ox, Y = (l.y + (close ? 0.95 : 0.44)) * Q - oy; if (X < -Q || Y < -Q || X > W + Q || Y > H + Q) continue; const f = l.shape, s = sprites.get(`o|${f}`, k, (c) => drawObject(c, f, k, d)), D = s.el.width * scale * (close ? 0.42 : 0.54); badges.push({ u: -1, f: () => { g.beginPath(); g.arc(X, Y, Q * (close ? 0.18 : 0.235), 0, 7); g.fillStyle = PAPER; g.fill(); g.drawImage(s.el, Math.round(X - D / 2), Math.round(Y - D / 2), D, D); } }); }
+    // Under a large body it lies at the lower right corner of the whole of it, one beside the other, and never in the middle of the face.
+    const under1 = new Map<Uid, number>();
+    for (const l of lain) { const who = holder.get(l.y * w + l.x); if (!who) continue; const n = SIDE_OF[who.sz], nth = under1.get(who.id) ?? 0; under1.set(who.id, nth + 1);
+      const close = n > 1 || front.has(l.y * w + l.x), X = (n > 1 ? (who.sq % w) + n - 0.12 - 0.42 * nth : l.x + (close ? 0.95 : 0.93) - (close ? 0.3 : 0.42) * (l.of - 1 - l.nth)) * Q - ox, Y = (n > 1 ? Math.floor(who.sq / w) + n - 0.1 : l.y + (close ? 0.95 : 0.44)) * Q - oy; if (X < -Q || Y < -Q || X > W + Q || Y > H + Q) continue; const f = l.shape, s = sprites.get(`o|${f}`, k, (c) => drawObject(c, f, k, d)), D = s.el.width * scale * (close ? 0.42 : 0.54); badges.push({ u: -1, f: () => { g.beginPath(); g.arc(X, Y, Q * (close ? 0.18 : 0.235), 0, 7); g.fillStyle = PAPER; g.fill(); g.drawImage(s.el, Math.round(X - D / 2), Math.round(Y - D / 2), D, D); } }); }
     // The names of places and the brackets of the chosen piece lie over bodies, and under everyone's tags. What can be hit lies over all.
     board(); zones?.over(pad); for (const n of [...UNDER, 'select'] as const) if (n !== 'area') lays.get(n)?.over?.(pad); g.setTransform(1, 0, 0, 1, 0, 0); for (const b of badges) b.f();
     board(); for (const c of live) over(pad, c, calm() ? frozen(c, t) : t); for (const n of ['area', ...BETWEEN, ...OVER] as const) if (n !== 'select') { lays.get(n)?.over?.(pad); if (n === 'targets' || n === 'area') { const named = new Set(n === 'area' ? data.area?.units : [...(data.targets?.units ?? []), ...(data.targets?.picked ?? [])]); if (named.size) { g.setTransform(1, 0, 0, 1, 0, 0); for (const b of badges) b.f(); board(); } } } g.setTransform(1, 0, 0, 1, 0, 0);
@@ -251,23 +254,40 @@ export function createBoard(host: HTMLElement, options: BoardOptions = {}): Boar
     const put = (t: string, x: number, y: number, x2: number, y2: number): void => { const at = free(x, y) ? [x, y] : free(x2, y2) ? [x2, y2] : null; if (at) haloText(g, t, Math.round(at[0] * d), Math.round(at[1] * d), 2 * d); };
     for (let c = 0; c < w; c += step) { const x = x0 + (c + 0.5) * px; if (x > left + size * 1.1 && x < right - size * 0.5) put(`${c < 26 ? '' : 'A'}${String.fromCharCode(65 + (c % 26))}`, x, top, x, foot); }
     for (let r = 0; r < h; r += step) { const y = y0 + (r + 0.5) * px; if (y > top + size * 1.1 && y < low - size * 0.5) put(String(r + 1), left, y, end, y); }
-    yonder(d, i.left, i.top, right, low);
   }
-  /** The way out lies beyond the view: an arrow at its edge says where. */
-  function yonder(d: number, x0: number, y0: number, x1: number, y1: number): void {
+  /** The name of each way out, or an arrow to it where none of it is in view. */
+  function ways(d: number): void {
+    if (!state || !data.exits?.length) return;
+    const i = cam.inset, x0 = i.left, y0 = i.top, x1 = cam.vw - i.right, y1 = cam.vh - i.bottom, { px, w, h } = cam;
+    if (yonder(d, x0, y0, x1, y1) || px < 9) return;
+    const from = [...units.values()].find((u) => u.id === data.select || u.acting), s = from && seat(from.id), size = 11.5 * d, box = miniBox(), { kept, wish } = busy();
+    if (box) kept.push([box.x - 8, box.y - 8, box.x + box.w + 8, box.y + box.h + 8]);
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    for (const e of data.exits) {
+      const label = e.label ?? 'Exit'; if (!label) continue;
+      const a = Math.max(0.42 * px, 9) * 1.3, arrows = exitRuns(e.cells, w, h).map((r): Patch => { const [x, y] = cam.toScreen(r.x, r.y); return [x - a, y - a, x + a, y + a]; });
+      g.font = `700 ${size.toFixed(1)}px ${LABEL}`; const wide = g.measureText(label).width / d + 10, at = exitSign(e.cells, cam, [wide, 18], [x0 + 20, y0 + 20, x1 - 3, y1 - 3], s ? cam.toScreen(s.x, s.y) : null, [...kept, ...wish, ...arrows]);
+      if (!at) continue;
+      kept.push([at[0] - wide / 2, at[1] - 9, at[0] + wide / 2, at[1] + 9]);
+      tag(g, label, Math.round(at[0] * d), Math.round(at[1] * d), size, d, false);
+    }
+  }
+  /** The way out lies beyond the view: an arrow at its edge says where. False when some of it is in view. */
+  function yonder(d: number, x0: number, y0: number, x1: number, y1: number): boolean {
     const from = [...units.values()].find((u) => u.id === data.select || u.acting), s = from && seat(from.id);
-    if (!s || !data.exits?.length) return;
+    if (!s || !data.exits?.length) return false;
     let best: Pt | null = null, far = Infinity;
-    for (const e of data.exits) for (const c of e.cells) { const [a, b] = cam.toScreen((c % cam.w) + 0.5, ((c / cam.w) | 0) + 0.5); if (a > x0 && b > y0 && a < x1 && b < y1) return; const q = Math.hypot((c % cam.w) + 0.5 - s.x, ((c / cam.w) | 0) + 0.5 - s.y); if (q < far) { far = q; best = [a, b]; } }
-    if (!best) return;
+    for (const e of data.exits) for (const c of e.cells) { const [a, b] = cam.toScreen((c % cam.w) + 0.5, ((c / cam.w) | 0) + 0.5); if (a > x0 && b > y0 && a < x1 && b < y1) return false; const q = Math.hypot((c % cam.w) + 0.5 - s.x, ((c / cam.w) | 0) + 0.5 - s.y); if (q < far) { far = q; best = [a, b]; } }
+    if (!best) return false;
     const [mx, my] = cam.toScreen(s.x, s.y), dx = best[0] - mx, dy = best[1] - my, t = 'The way out'; g.font = `700 ${11.5 * d}px ${LABEL}`;
     const long = g.measureText(t).width / d + 34, high = 24, pad = 20, f = Math.min(...[dx > 0 ? (x1 - 6 - long / 2 - mx) / dx : dx < 0 ? (x0 + pad + long / 2 - mx) / dx : Infinity, dy > 0 ? (y1 - 6 - high / 2 - my) / dy : dy < 0 ? (y0 + pad + high / 2 - my) / dy : Infinity].map((v) => Math.max(0, v)));
     // It hides nobody, and no square that is chosen or may be. Where its words have no room, the arrow stands alone.
     const { kept, wish } = busy(), box = miniBox(), at = signAt(mx + dx * f, my + dy * f, [[long, high], [26, high]], [x0 + pad, y0 + pad, x1 - 6, y1 - 6], box ? [...kept, [box.x - 8, box.y - 8, box.x + box.w + 8, box.y + box.h + 8]] : kept, wish);
-    if (!at) return;
+    if (!at) return true;
     const wide = at.i ? 26 : long, { x, y } = at, a = Math.atan2(best[1] - y, best[0] - x), X = (n: number): number => Math.round(n * d);
     g.fillStyle = PAPER; g.fillRect(X(x - wide / 2 - 2), X(y - high / 2 - 2), X(wide + 4), X(high + 4)); g.fillStyle = INK; g.fillRect(X(x - wide / 2), X(y - high / 2), X(wide), X(high));
     g.fillStyle = PAPER; g.textAlign = 'left'; if (!at.i) g.fillText(t, X(x - wide / 2 + 26), X(y + 0.5)); g.save(); g.translate(X(x - wide / 2 + 13), X(y)); g.rotate(a); g.scale(d, d); g.beginPath(); g.moveTo(7, 0); g.lineTo(-1, -6); g.lineTo(-1, -2); g.lineTo(-7, -2); g.lineTo(-7, 2); g.lineTo(-1, 2); g.lineTo(-1, 6); g.closePath(); g.fill(); g.restore();
+    return true;
   }
 
   /* ------------------------------------------------------------ the small map */
@@ -357,7 +377,12 @@ export function createBoard(host: HTMLElement, options: BoardOptions = {}): Boar
     get camera() { return view(); },
     fit(animate = true) { go({ x: cam.w / 2, y: cam.h / 2, px: cam.fitPx }, animate); },
     center(at, px, animate = true) { const b = boxAt(at); if (b) go({ x: (b[0] + b[2]) / 2, y: (b[1] + b[3]) / 2, px: Math.max(cam.px, px ?? 0) }, animate); },
-    frame(cells, f = {}) { if (cells.length && state) go(cam.ruled(cam.hold(cellBox(cells), f.min ?? 0, f.max ?? 56), cellBox(cells)), f.animate ?? true); },
+    frame(cells, f = {}) {
+      if (!cells.length || !state) return; const at = (c: readonly Sq[], pad?: number): [Spot, Box] => { const b = cellBox(c); return [cam.hold(b, f.min ?? 0, f.max ?? 56, pad), b]; }; let v = at(cells);
+      // Faces matter more than air round them, and those whom it is about more than the others.
+      if (f.core?.length && v[0].px < FACES) v = [at(cells, 0.3), at(f.core, 0.6), at(f.core, 0.2)].find((x) => x[0].px >= FACES) ?? v;
+      go(cam.ruled(...v), f.animate ?? true);
+    },
     zoom(f, x, y) { const [mx, my] = cam.mid; go(cam.zoomAt(cam.px * f, x ?? mx, y ?? my), true, 160); },
     follow(on) { taken = !on; tell(); },
     setInsets(i) { const n = { top: 0, right: 0, bottom: 0, left: 0, ...i }, c = cam.inset; if (n.top === c.top && n.right === c.right && n.bottom === c.bottom && n.left === c.left) return; const whole = !firm && Math.abs(cam.px - cam.snap(cam.fitPx)) < 0.02; if (!state || whole) { cam.inset = n; if (state) cam.set({ x: cam.w / 2, y: cam.h / 2, px: cam.fitPx }); } else steady(() => { cam.inset = n; }); if (state) rest(); },

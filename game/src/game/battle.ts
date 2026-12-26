@@ -64,7 +64,8 @@ export function retold(plan: Plan, moves: readonly Move[], past: Past = []): Bat
     const s = r.state, mine = !('give' in m) && s.ask?.side === 0;
     r = turn(s, m); see();
     // As in the session itself: a decision can be taken back until something is learned, or somebody else decides.
-    if (mine && !learned(out[out.length - 1].evs)) past.push({ s, n }); else past.length = 0;
+    const own = mine && !(m as { auto?: 1 }).auto;
+    if (!mine || learned(out[out.length - 1].evs)) past.length = 0; else if (own) past.push({ s, n });
   });
   return out;
 }

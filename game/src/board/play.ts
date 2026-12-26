@@ -38,7 +38,7 @@ export interface Score { cues: Cue[]; changes: Change[]; /** When each event cou
 export const WALK_MAX = 700;
 const STEP = 95, BLOW = 300, NEXT = 620, REST = 560, STAGGER = 110, /** Time to read a blow before the camera goes elsewhere. */ LINGER = 260;
 /** Time that a Monster Phase may take for each Monster that acts, and never more in all. */
-export const PHASE_EACH = 900, PHASE_ALL = 18500;
+export const PHASE_EACH = 650, PHASE_ALL = 14000;
 export const PACE: Record<Speed, number> = { normal: 1, fast: 0.4, instant: 0 };
 
 const LOUD: ReadonlySet<string> = new Set(['attack', 'cast', 'damage', 'hploss', 'heal', 'forced', 'fall', 'cond', 'react', 'summon', 'teleport', 'ko', 'death', 'zone', 'terrain', 'interact', 'wake', 'backlash']);

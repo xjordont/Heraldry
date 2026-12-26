@@ -92,19 +92,19 @@
  },
  {
   "id": "scn.ashlands-1.unstable-floors",
-  "status": "audited",
+  "status": "tested",
   "tests": [
    "scn.ashlands-1.unstable-floors (12532): on a 1",
    "scn.ashlands-1.unstable-floors (12532): on a 3",
    "scn.ashlands-1.unstable-floors (12532): another",
    "scn.ashlands-1.unstable-floors (12532): a Push",
    "tests/scenario/audit-scn-ashlands-1.test.ts#scn.ashlands-1.unstable-floors (12532): the first",
-   "tests/scenario/audit-scn-ashlands-1.test.ts#scn.ashlands-1.unstable-floors (12532): passing"
+   "tests/scenario/audit-scn-ashlands-1.test.ts#scn.ashlands-1.unstable-floors (12532): passing",
+   "tests/scenario/placed-hazards.test.ts#placed scn.ashlands-1 ("
   ],
   "implementedBy": "scn-ashlands-1 author",
   "ruling": "Ends movement is a Move, Shift, or forced movement (R-227); a teleport is not movement.",
-  "auditedBy": "scn-ashlands-1 auditor",
-  "auditedHash": "5ec419e0e200d4f3"
+  "note": "Corrected (placed-d1): a section is a hazard for a failed Jump (1405, R-331) of a Hero whom it would test."
  },
  {
   "id": "scn.ashlands-1.star-lens",

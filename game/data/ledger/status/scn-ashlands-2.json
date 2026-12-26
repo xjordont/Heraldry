@@ -22,7 +22,7 @@
  },
  {
   "id": "scn.ashlands-3.shifting-terrain-and-hidden-treasure",
-  "status": "audited",
+  "status": "tested",
   "tests": [
    "scn.ashlands-3.shifting-terrain-and-hidden-treasure (12655): no shift",
    "scn.ashlands-3.shifting-terrain-and-hidden-treasure (12657)",
@@ -33,13 +33,12 @@
    "tests/scenario/audit-scn-ashlands-2.test.ts#scn.ashlands-3.shifting-terrain-and-hidden-treasure (12658): the hazard covers",
    "tests/scenario/audit-scn-ashlands-2.test.ts#scn.ashlands-3.shifting-terrain-and-hidden-treasure (12659): somebody",
    "tests/scenario/consistency-b2.test.ts#b2 scn.ashlands-3.shifting-terrain-and-hidden-treasure",
-   "tests/scenario/audit-consistency-c2b.test.ts#c2b scn.ashlands-3.shifting-terrain-and-hidden-treasure"
+   "tests/scenario/audit-consistency-c2b.test.ts#c2b scn.ashlands-3.shifting-terrain-and-hidden-treasure",
+   "tests/scenario/placed-hazards.test.ts#placed scn.ashlands-3 ("
   ],
   "implementedBy": "scn-ashlands-2 author",
   "ruling": "A forced 5 to 6 is not rolled. The hazard allows no Dodge.",
-  "note": "Corrected (consistency-b2) after consistency-c1 and consistency-c2: a Hero who flew over the minor hazard, or was pushed through the air above it, set it off (12658), against 1325 and R-327. Now it counts for whoever walks, is pushed, lands, or falls into it. For another auditor.",
-  "auditedBy": "consistency-c2",
-  "auditedHash": "bd3963af7cd2fef5"
+  "note": "Corrected (consistency-b2) after consistency-c1 and consistency-c2: a Hero who flew over the minor hazard, or was pushed through the air above it, set it off (12658), against 1325 and R-327. Now it counts for whoever walks, is pushed, lands, or falls into it. For another auditor. Corrected (placed-d1): the minor hazard, which harms Heroes alone (12658), is none to a Monster (R-334)."
  },
  {
   "id": "scn.ashlands-3.temporal-instability",
@@ -158,17 +157,17 @@
  },
  {
   "id": "scn.ashlands-4.dust-hazards",
-  "status": "audited",
+  "status": "tested",
   "tests": [
    "scn.ashlands-4.dust-hazards (12731): the first",
    "scn.ashlands-4.dust-hazards (12731): a square",
    "tests/scenario/audit-scn-ashlands-2.test.ts#scn.ashlands-4.dust-hazards (12731): once spent",
-   "tests/scenario/audit-scn-ashlands-2.test.ts#scn.ashlands-4.dust-hazards (12731): forced"
+   "tests/scenario/audit-scn-ashlands-2.test.ts#scn.ashlands-4.dust-hazards (12731): forced",
+   "tests/scenario/placed-hazards.test.ts#placed scn.ashlands-4 ("
   ],
   "implementedBy": "scn-ashlands-2 author",
   "ruling": "A Hero or Monster springs it on coming within 1\" or moving within it, also by forced movement or teleport.",
-  "auditedBy": "scn-ashlands-2 auditor",
-  "auditedHash": "80ff690489b0a950"
+  "note": "Corrected (placed-d1): its Check is a Terrain Check, which a Monster passes (529, R-333), and the marker counts along the whole way of a flight (R-334)."
  },
  {
   "id": "scn.ashlands-4.hidden-information",

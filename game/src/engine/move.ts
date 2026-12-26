@@ -3,7 +3,7 @@
 import { REVEAL } from './attack.ts';
 import { defOps, take, type G } from './core.ts';
 import { closeSrc, ctx, anyReact, ectx, endSrc, NOISE, openSrc, type CheckResult } from './flow.ts';
-import { adjacent, bands, bandsFlat, canPlace, cellsOf, DIR_NAMES, dirOf, distHalf, DX, DY, slipSq, fallLoss, fallPlaces, forcedRun, forcedRuns, forcedWays, inMelee, inPit, isFree, level, nearestPlaces, sunk, NO_TOP, resizePlaces, stepSq, unitsIn, type Grid, type Forced, type ForcedRun, type Spot } from './geom.ts';
+import { adjacent, bands, bandsFlat, bottomless, canPlace, cellsOf, DIR_NAMES, dirOf, distHalf, DX, DY, slipSq, fallLoss, fallPlaces, forcedRun, forcedRuns, forcedWays, inMelee, inPit, isFree, level, nearestPlaces, sunk, NO_TOP, resizePlaces, stepSq, unitsIn, type Grid, type Forced, type ForcedRun, type Spot } from './geom.ts';
 import { cloneState } from './clone.ts';
 import { roughNear, held, jumpFail, landOf, moverFor, reach, verifyPath, type Land, type Mover, type StepInfo, type Tether } from './path.ts';
 import { C, MOVES } from './content.ts';
@@ -284,7 +284,7 @@ export function pathNo(s: State, u: Unit, a: PathArgs): string | null {
 }
 /** Movement that must end closer to, or farther from, someone. */
 export function goalNo(s: State, u: Unit, a: { toward?: Uid; away?: Uid }, end: Sq): string | null {
-  const far = (t: Uid): number => { const x = bodyOf(s, t), was = dist(s, u, x), sq = u.sq; u.sq = end; const d = dist(s, u, x); u.sq = sq; return d - was; };
+  const far = (t: Uid): number => { const x = bodyOf(s, t); return dist(s, { ...u, sq: end }, x) - dist(s, u, x); };
   if (a.toward !== undefined && a.toward >= 0 && far(a.toward) >= 0) return 'You must end closer.';
   if (a.away !== undefined && a.away >= 0 && far(a.away) <= 0) return 'You must end farther away.';
   return null;
@@ -323,7 +323,8 @@ export function unveil(g: G, id: number, bits: number, by: Uid): void {
   for (const side of [0, 1] as const) if (open >> side & 1) g.emit('terrain', { cells: p.cells, name: p.name ?? 'Terrain', type: p.type, u: by, only: side });
 }
 /** Someone who stands on nothing: a flight that ended, a bridge that is gone (4.4.10). */
-export const unsupported = (s: State, u: Unit): boolean => on(u) && u.z > surface(s, u) && !flag(s, 'custom', u.id, { e: { k: 'hover' } });
+/** Whoever is over a pit that nobody can stand in (13052) is in the air as well, unless they are falling into it at this moment. */
+export const unsupported = (s: State, u: Unit): boolean => on(u) && (u.z > surface(s, u) || (bottomless(G2(s), u.sq, u.sz) && !s.stack.some((f) => f.op === 'fall' && f.v.u === u.id))) && !flag(s, 'custom', u.id, { e: { k: 'hover' } });
 
 /**
  * 5.9 and 4.4: Hidden ends when a loss condition holds after something has finished. A Reaction may finish in the middle of somebody else's movement: what is
@@ -671,8 +672,8 @@ defOps({
         const inside = fly && u.z < roof(G, u.sq, u.sz), ok = hover ? !inside && clear(u.sq) : canPlace(G, o, u.sq, u.sz, u.id, !fly);
         if (short && !ok && !a.back && (!fly || inside || !clear(u.sq)) && flag(s, 'custom', u.id, { e: { k: 'nearest' } })) {
           // 4263: not back along the way, but to the nearest legal space, on whichever side of the wall it is.
-          // The floor of a pit counts for those who are down in it. Nobody is put down there from above.
-          const l = nearestPlaces(G, o, u.sz, { sq: u.sq, sz: u.sz }, { u: u.id, pit: sunk(G, u.sq, u.sz, u.z) });
+          // The floor of a pit counts for those who are down in it. Nobody is put down there from above, as a flight is over the rim (4263, R-337).
+          const l = nearestPlaces(G, o, u.sz, { sq: u.sq, sz: u.sz }, { u: u.id, pit: !fly && sunk(G, u.sq, u.sz, u.z) });
           if (l.length) {
             f.step = 14;
             if (l.length > 1 && human(u.side)) return g.ask(u.side, 'pick', u.id, `${u.name}: the nearest legal space`, l.map((q): Choice => ({ id: String(q), label: name(s, q), sq: q })), { ent: a.mode === 'shift' ? 'act.shift' : 'act.move', ctx: { u: u.id } });
@@ -840,7 +841,7 @@ defOps({
     /** `more`: the second part of a way that nothing has ended. */
     function go(r: ForcedRun, more = false): void {
       delete a.runs;
-      const was = u.sq, high = u.z, low = u.z <= surface(s, u), k = pausesAt(s, u, r.path);
+      const was = u.sq, high = u.z, low = u.z <= surface(s, u) && !bottomless(G2(s), u.sq, u.sz), k = pausesAt(s, u, r.path);
       if (k < r.path.length) {
         const path = r.path.slice(0, k), end = path[k - 1], cost = Math.round(2 * inches(s, [was, ...path]));
         a.rest = { ...r, path: r.path.slice(k), cost: Math.max(0, r.cost - cost) }; a.at = end; a.way = [was, ...path];
@@ -880,7 +881,7 @@ defOps({
         a.to = p.z; a.dist = p.dist;
         if (!p.places.length) {
           // Nothing below can hold it: the nearest legal place there is. Equally near ones may differ in height, so that the height waits for the choice.
-          const near = nearestPlaces(G2(s), occFor(s, u), u.sz, { sq: a.sq, sz: u.sz }, { u: u.id });
+          const near = nearestPlaces(G2(s), occFor(s, u), u.sz, { sq: a.sq, sz: u.sz }, { u: u.id, pit: sunk(G2(s), a.sq, u.sz, a.z) });
           p.places = near.length ? near : [u.sq]; a.far = 1;
         } else if (!p.dist && !p.places.includes(a.sq)) a.far = 1;
         a.places = p.places; f.step = 1;
@@ -994,7 +995,7 @@ defOps({
     if (a.gone !== undefined) { const x = g.srcOpt(a.gone); delete a.gone; if (x && endSrc(g, x)) return; }
     const k = (a.hz as number[]).shift();
     if (k !== undefined && on(u)) { g.push('hazard', { u: u.id, feat: k }); return; }
-    if (a.air && unsupported(s, u)) { delete a.air; g.push('fall', { u: u.id, sq: u.sq, z: u.z, by: -1 }); return; }
+    if (a.air && on(u) && u.sq === a.sq && !flag(s, 'custom', u.id, { e: { k: 'hover' } })) { delete a.air; g.push('fall', { u: u.id, sq: u.sq, z: u.z, by: -1 }); return; }
     g.pop(1);
   },
 
@@ -1124,7 +1125,7 @@ function pausesAt(s: State, u: Unit, path: Sq[]): number {
   for (let i = 0; i < path.length; i++) if (zs.some((z) => inside(path[i], z.in) && (z.any || !inside(i ? path[i - 1] : u.sq, z.in)))) return i + 1;
   return path.length;
 }
-export const levelAt = (s: State, sq: Sq, u: Unit): number => { const was = u.sq; u.sq = sq; const z = surface(s, u); u.sq = was; return z; };
+export const levelAt = (s: State, sq: Sq, u: Unit): number => (u.x?.on ? surface(s, { ...u, sq }) : level(G2(s), sq, u.sz));
 /** Does a way over these squares change its direction? */
 const bends = (s: State, l: Sq[]): boolean => l.some((q, i) => i > 1 && dirOf(s.map.w, l[i - 1], q) !== dirOf(s.map.w, l[i - 2], l[i - 1]));
 /** How far it is over these squares: 1" each, and 1.5" for a diagonal (1329). */

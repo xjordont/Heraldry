@@ -13,7 +13,7 @@ const plainly = (evs: Ev[]): boolean => evs.some((e) => e.t === 'pickup') && !ev
 export const learned = (evs: Ev[]): boolean => evs.some((e) => LEARNED.has(e.t) && !(e.t === 'interact' && plainly(evs)) && !(e.t === 'av' && !e.rolls?.length));
 
 /** How a battle came to where it is: every decision of every side, and what is no decision of the engine, such as giving up. */
-export type Move = Decision | { give: 0 | 1 };
+export type Move = (Decision & { /** Given for the player by their settings, or by the game: undo goes past it. */ auto?: 1 }) | { give: 0 | 1 };
 export interface LocalOptions {
   id: string;
   title: string;
@@ -74,12 +74,13 @@ export function localSession(api: EngineApi, o: LocalOptions): LocalSession {
     get state() { return s; },
     get moves() { return moves; },
     take() { const [b, ...rest] = queue.peek(); queue.value = rest; return b; },
-    submit(d) {
+    submit(d, auto) {
       if (!s.ask || s.ask.side !== 0) return 'It is not your decision.';
       const no = api.check(view.peek(), d) ?? api.check(s, d);
       if (no) return no;
-      past.push({ s, n: moves.length });
-      moves = [...moves, d];
+      // Undo would come back to a question that answers itself again, and nothing would seem to happen.
+      if (!auto) past.push({ s, n: moves.length });
+      moves = [...moves, auto ? { ...d, auto: 1 } : d];
       settle(api.step(s, d));
       return null;
     },

@@ -28,6 +28,8 @@ const act = (m: Moment): boolean => m.ask?.point === 'act', can = (m: Moment, id
 const ours = (m: Moment): State['units'] => m.s.units.filter((u) => u.side === 0 && u.kind === 'hero');
 const reacts = (m: Moment, id: string): boolean => m.ask?.point === 'react' && m.ask.options.some((o) => !o.no && (o.id === id || o.id.startsWith(`${id}:`) || o.id.startsWith(`${id}.`)));
 const near = (m: Moment): boolean => { const u = m.ask && m.ask.u >= 0 ? m.s.units[m.ask.u] : undefined, w = m.s.map.w; return !!u && m.s.units.some((x) => x.at === 'in' && x.hp > 0 && x.side !== u.side && Math.max(Math.abs((x.sq % w) - (u.sq % w)), Math.abs(Math.floor(x.sq / w) - Math.floor(u.sq / w))) === 1); };
+/** The one who acts has the prize, and stands on a square at the edge of the map. */
+const atEdge = (m: Moment): boolean => { const u = m.s.units[m.ask!.u], { w, h } = m.s.map, x = u.sq % w, y = Math.floor(u.sq / w); return u.carry.some((i) => m.s.objs[i]?.x?.primary) && (x === 0 || y === 0 || x === w - 1 || y === h - 1); };
 export const LESSONS: readonly Lesson[] = [
   { id: 'goal', title: 'What you fight for', from: [['#Primary Objective', ''], ['rule.a-5', 'The **Dispatch Satchel** usually', 'The **Treasure Chest** is a useful']], tap: 'You can stop the lessons whenever you like. The Menu turns them on again.', when: (m) => !!m.ask },
   { id: 'edge', title: 'Your edge', from: [['#Deployment', 'The winning party chooses', 'The other party deploys']], tap: 'This map is square, so its edges are alike. Your Heroes start at the edge you choose, and the rivals at the opposite one.', also: true, when: (m) => m.ask?.point === 'setup' && Array.isArray(m.ask.ctx.zones) },
@@ -52,6 +54,7 @@ export const LESSONS: readonly Lesson[] = [
   { id: 'swap', title: 'Change what they hold', from: [['rule.a-3', 'For this appendix only']], tap: 'It stands under Items.', when: (m) => act(m) && m.s.round >= 2 && can(m, /^gear$/) },
   { id: 'end', title: 'The end of a round', from: [['rule.a-6.end-of-round', 'Resolve end-of-round', 'Begin the next round']], tap: 'The game does all of this for you. The Reactions of this round are over, and a new round brings every Hero 3 AP again.', before: (evs) => evs.some((e) => e.t === 'phase' && e.k === 'end') },
   { id: 'carry', title: 'The one who carries it', from: [['rule.a-10', 'The **Dispatch Satchel** must', 'If your satchel carrier']], when: (m) => !!m.ask && m.s.objs.some((o) => o.x?.primary && o.held >= 0 && m.s.units[o.held].side === 0) },
+  { id: 'leave', title: 'Leave with it', from: [['#Extraction', 'A Hero carrying'], ['#Victory Conditions', 'If one side extracts']], tap: 'This Hero stands at the edge. Tap them on the map, or press Move and then Leave the battlefield.', also: true, when: (m) => act(m) && can(m, /^leave\b/) && atEdge(m) },
   { id: 'habits', title: 'Good habits', from: [['rule.a-12', 'Keep **1 AP** available']], when: (m) => !!m.ask && m.s.round >= 3 },
 ];
 /** The place of the event that a lesson speaks of. */

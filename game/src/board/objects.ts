@@ -10,10 +10,13 @@ const TAU = Math.PI * 2;
 const poly = (g: G2, p: Pt[]): void => { g.beginPath(); p.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); };
 
 /** `chest`: a Strongbox, flat and bound with iron. `coffer`: any other chest, with a round lid, so that a prize is not taken for treasure. */
-export type Shape = 'chest' | 'coffer' | 'objective' | 'light' | 'marker' | 'bag' | 'stone';
+export type Shape = 'chest' | 'coffer' | 'objective' | 'light' | 'marker' | 'bag' | 'weapon' | 'shield' | 'stone';
 /** Which drawing an object gets, from its kind and name. */
 export function shapeOf(o: Pick<Obj, 'kind' | 'key' | 'name'>): Shape {
   const t = `${o.kind} ${o.key} ${o.name}`.toLowerCase();
+  // What somebody dropped is no treasure.
+  if (o.kind === 'item' && /^wpn\./.test(o.key)) return 'weapon';
+  if (o.kind === 'item' && /^(shd|shield)\./.test(o.key)) return 'shield';
   if (/strongbox/.test(t)) return 'chest';
   if (/chest|coffer|casket/.test(t)) return 'coffer';
   if (/light|torch|lantern|brazier|fire|candle|lamp/.test(t)) return 'light';
@@ -22,6 +25,7 @@ export function shapeOf(o: Pick<Obj, 'kind' | 'key' | 'name'>): Shape {
   if (/stone|totem|altar|idol|shrine|obelisk/.test(t)) return 'stone';
   return 'objective';
 }
+const rank = (s: Shape): number => (s === 'chest' ? 2 : s === 'weapon' || s === 'shield' ? 0 : 1);
 /** How things lie in their squares: one in the middle, several side by side with the Strongbox last and so on top, and all a little lower where a gravestone stands. */
 export function heaps(objs: readonly Pick<Obj, 'kind' | 'key' | 'name' | 'sq' | 'held' | 'gone'>[], w: number, graves: readonly Pt[] = []): { shape: Shape; x: number; y: number; dx: number; dy: number; size: number; nth: number; of: number }[] {
   const by = new Map<Sq, Pick<Obj, 'kind' | 'key' | 'name'>[]>(), dug = new Set(graves.map(([x, y]) => Math.floor(y) * w + Math.floor(x)));
@@ -30,7 +34,7 @@ export function heaps(objs: readonly Pick<Obj, 'kind' | 'key' | 'name' | 'sq' | 
     // The marker of a Monster Entry has said where the prize goes. Beside the prize it is only in the way.
     const some = all0.filter((x) => x.kind !== 'entry'), l = (some.length ? some : all0).map(shapeOf);
     // Two of one kind look like one: three things at most are drawn, and the one that matters most is always among them.
-    const all = l.sort((a, b) => +(a === 'chest') - +(b === 'chest')).slice(-3), n = all.length, grave = dug.has(sq);
+    const all = l.sort((a, b) => rank(a) - rank(b)).slice(-3), n = all.length, grave = dug.has(sq);
     return all.map((shape, i) => ({ shape, x: sq % w, y: Math.floor(sq / w), dx: (i - (n - 1) / 2) * (n > 2 ? 0.26 : 0.4) + (grave && n < 2 ? 0.14 : 0), dy: grave ? 0.18 : 0, size: n > 1 ? 0.68 : grave ? 0.8 : 1, nth: i, of: n }));
   });
 }
@@ -49,6 +53,12 @@ export function drawObject(g: G2, shape: Shape, p: number, d: number): void {
     g.beginPath(); g.moveTo(0, -r * 0.62); g.quadraticCurveTo(r * 0.62, r * 0.02, r * 0.3, r * 0.42); g.quadraticCurveTo(0, r * 0.66, -r * 0.3, r * 0.42); g.quadraticCurveTo(-r * 0.62, r * 0.02, 0, -r * 0.62); g.fillStyle = INK; g.fill(); g.beginPath(); g.moveTo(0, -r * 0.1); g.quadraticCurveTo(r * 0.24, r * 0.2, 0, r * 0.4); g.quadraticCurveTo(-r * 0.24, r * 0.2, 0, -r * 0.1); g.fillStyle = PAPER; g.fill();
   } else if (shape === 'bag') {
     g.beginPath(); g.moveTo(-r * 0.3, -r * 0.42); g.quadraticCurveTo(-r * 1.05, r * 0.1, -r * 0.62, r * 0.76); g.lineTo(r * 0.62, r * 0.76); g.quadraticCurveTo(r * 1.05, r * 0.1, r * 0.3, -r * 0.42); g.closePath(); g.fillStyle = PAPER; g.fill(); g.strokeStyle = INK; g.lineWidth = w; g.stroke(); g.lineWidth = w * 1.8; g.beginPath(); g.moveTo(-r * 0.42, -r * 0.42); g.lineTo(r * 0.42, -r * 0.42); g.stroke(); g.lineWidth = w; g.beginPath(); g.moveTo(-r * 0.3, -r * 0.5); g.lineTo(-r * 0.46, -r * 0.86); g.lineTo(0, -r * 0.7); g.lineTo(r * 0.46, -r * 0.86); g.lineTo(r * 0.3, -r * 0.5); g.stroke();
+  } else if (shape === 'weapon') {
+    // A sword on its side, whatever the weapon is: point up at the right.
+    g.save(); g.rotate(Math.PI / 4); const b = r * 0.2; poly(g, [[-b, r * 0.42], [-b, -r * 0.86], [0, -r * 1.2], [b, -r * 0.86], [b, r * 0.42]]); g.fillStyle = PAPER; g.fill(); g.strokeStyle = INK; g.lineWidth = w; g.stroke();
+    g.fillStyle = INK; g.fillRect(-r * 0.56, r * 0.4, r * 1.12, Math.max(w * 1.6, r * 0.18)); g.fillRect(-Math.max(w, r * 0.1), r * 0.5, Math.max(w * 2, r * 0.2), r * 0.5); g.beginPath(); g.arc(0, r * 1.06, Math.max(w * 1.4, r * 0.17), 0, TAU); g.fill(); g.restore();
+  } else if (shape === 'shield') {
+    g.beginPath(); g.moveTo(-r * 0.76, -r * 0.8); g.lineTo(r * 0.76, -r * 0.8); g.lineTo(r * 0.76, 0); g.quadraticCurveTo(r * 0.66, r * 0.66, 0, r); g.quadraticCurveTo(-r * 0.66, r * 0.66, -r * 0.76, 0); g.closePath(); g.fillStyle = PAPER; g.fill(); g.strokeStyle = INK; g.lineWidth = w * 1.3; g.stroke(); g.lineWidth = w; g.beginPath(); g.moveTo(0, -r * 0.8); g.lineTo(0, r); g.moveTo(-r * 0.76, -r * 0.1); g.lineTo(r * 0.76, -r * 0.1); g.stroke();
   } else if (shape === 'marker') {
     box(-r * 0.8, -r * 0.8, r * 1.6, r * 1.6, PAPER); g.beginPath(); g.arc(0, 0, r * 0.32, 0, TAU); g.fillStyle = INK; g.fill();
   } else if (shape === 'stone') {

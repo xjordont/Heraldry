@@ -49,6 +49,14 @@ export function soundness(s: State): string[] {
   return out;
 }
 
+/** Freezes a state to its depths, so that whatever writes into it later throws. The arrays of numbers in the map cannot be frozen: compare `fingerprint` before and after. */
+export function freeze<T>(x: T): T {
+  if (x === null || typeof x !== 'object' || ArrayBuffer.isView(x) || Object.isFrozen(x)) return x;
+  Object.freeze(x);
+  for (const k in x) freeze(x[k]);
+  return x;
+}
+
 /** The same for equal states, whatever the order of their making: for replays and saves. */
 export function fingerprint(s: State): string {
   const { map, ...rest } = s;

@@ -503,8 +503,6 @@ export default {
           { at, who: 'any' as const, if: "fn('g6subject', self) && fn('g6inGrove', self) && !self.x('grove') && !self.flying", do: [{ op: 'check' as const, who: 'self', ab: 'SPI' as const, pass: [{ op: 'custom' as const, fn: 'g6entry', a: { v: 1 } }], fail: [{ op: 'custom' as const, fn: 'g6entry', a: { v: 2 } }] }] },
         ]),
         { at: 'moveEnd', who: 'any', if: "fn('g6subject', self)", do: [{ op: 'custom', fn: 'g6on' }] },
-        // R-327: a flight enters it where it lands.
-        { at: 'moveEnd', who: 'any', if: "e('kind') == 'fly' && fn('g6subject', self) && fn('g6inGrove', self) && !self.x('grove') && treads(self, 'moveEnd')", do: [{ op: 'check', who: 'self', ab: 'SPI', pass: [{ op: 'custom', fn: 'g6entry', a: { v: 1 } }], fail: [{ op: 'custom', fn: 'g6entry', a: { v: 2 } }] }] },
         // 12441: "Becomes Awake if combat occurs within the Sacred Grove."
         ...(['attackDeclared', 'castDeclared'] as const).map((at) => ({ at, who: 'any' as const, if: `${at === 'castDeclared' ? 'atk.harmful && ' : ''}(fn('g6inGrove', self) || fn('g6inGrove', tgt))`, do: [{ op: 'wake' as const, who: 'group:grove' }] })),
         { at: 'damaged', who: 'any', if: "by >= 0 && by != self && (fn('g6inGrove', self) || fn('g6inGrove', by))", do: [{ op: 'wake', who: 'group:grove' }] },

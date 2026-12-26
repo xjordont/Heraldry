@@ -40,12 +40,24 @@ export interface Look {
   far?: number;
   /** The squares on both sides of the lower edge are free, so that a band with two conditions has room. */
   broad?: boolean;
+  /** Somebody stands right at the left, or the map ends there: what is carried then keeps inside its own square, so that it cannot be taken for the load of another. */
+  next?: boolean;
   /** What kind of Monster it is, for a large piece without a picture. */
   kind?: string;
   /** Fuller names for a small piece, from the longest: the first one that has room stands in place of the label. */
   tags?: readonly string[];
 }
 
+/** What surrounds a piece whose upper left square is `sq` and whose side is `n`. `bodies`: squares with somebody in them. `things`: with something that lies there. `feet`: where somebody shows a wound, a condition, or a load at the lower edge. `sees`: the view goes on that many squares to the right, or to the left. */
+export function roomOf(sq: number, n: number, w: number, at: { bodies: ReadonlySet<number>; things: ReadonlySet<number>; feet: ReadonlySet<number> }, sees: (squares: number, right: boolean) => boolean): Required<Pick<Look, 'over' | 'left' | 'right' | 'far' | 'broad' | 'next'>> {
+  const { bodies, things, feet } = at, x = sq % w, any = (q: number): boolean => bodies.has(q) || things.has(q), over = Array.from({ length: n }, (_, i) => sq - w + i).some(any);
+  // A name stands over the upper edge of its row, and what lies there is lower: it hides next to nothing of it. Only a name that has to stay inside its own square is too low for that.
+  const clear = (q: number): boolean => !bodies.has(q) && !feet.has(q - w) && !(over && things.has(q)), l = x > 0 && clear(sq - 1), r = x + n < w && clear(sq + n);
+  return {
+    over, left: l && sees(0.46, false), right: r && sees(0.46, true) && !things.has(sq), far: +(l && x > 1 && sees(0.92, false) && clear(sq - 2)) + 2 * +(r && x + n + 1 < w && sees(0.92, true) && clear(sq + n + 1)),
+    broad: x > 0 && x + n < w && [sq + (n - 1) * w - 1, sq + (n - 1) * w + n].every((q) => !any(q) && !any(q + w)), next: x < 1 || Array.from({ length: n }, (_, i) => sq - 1 + i * w).some((q) => bodies.has(q)),
+  };
+}
 /** From worst to mildest. Prone and Knocked Out change the posture of the piece as well. */
 /** The middle of the space where each dead Hero fell, in squares: a death marker lies there until they return (1815). Nobody else leaves one. */
 export const graves = (units: Iterable<Pick<Unit, 'kind' | 'at' | 'sq' | 'sz'>>, w: number): [x: number, y: number][] => [...units].filter((u) => u.kind === 'hero' && u.at === 'dead' && u.sq >= 0).map((u) => [(u.sq % w) + SIDE_OF[u.sz] / 2, Math.floor(u.sq / w) + SIDE_OF[u.sz] / 2]);
@@ -108,7 +120,7 @@ export function lookOf(u: Unit, s: Pick<State, 'groups'> & { objs?: readonly Obj
   };
 }
 /** What a sprite depends on. HP counts in thirty-seconds, so that a wound does not make a new picture for each point. */
-export const lookKey = (l: Look): string => [l.form, l.size, l.label, l.name, l.pic, l.size > 1 ? l.kind ?? '' : '', Math.ceil(l.hp * 32), Math.ceil(l.thp * 8), +l.acted, +l.resting, +l.acting, l.worst, l.second, l.more, l.short ?? '', +l.prone, +l.ko, +l.hidden, l.z, l.carry, +!!l.tight, +!!l.over, +!!l.left, +!!l.right, l.far ?? 0, +!!l.broad, l.tags?.[0] ?? ''].join('|');
+export const lookKey = (l: Look): string => [l.form, l.size, l.label, l.name, l.pic, l.size > 1 ? l.kind ?? '' : '', Math.ceil(l.hp * 32), Math.ceil(l.thp * 8), +l.acted, +l.resting, +l.acting, l.worst, l.second, l.more, l.short ?? '', +l.prone, +l.ko, +l.hidden, l.z, l.carry, +!!l.tight, +!!l.over, +!!l.left, +!!l.right, l.far ?? 0, +!!l.broad, +!!l.next, l.tags?.[0] ?? ''].join('|');
 
 /* --------------------------------------------------------------- shapes */
 
@@ -172,7 +184,12 @@ export function drawPiece(g: G2, l: Look, p: number, d: number, art: Portraits):
       const lift = cramped ? r * (!l.ko && (l.hp < 1 || l.thp > 0) ? 0.22 : 0.1) : 0, s = (l.form === 'monster' ? side * 1.1 : side) * (lift ? 0.88 : 1); g.globalAlpha *= l.ko ? 0.5 : l.resting ? 0.66 : l.acted ? 0.56 : 1; g.imageSmoothingQuality = 'high'; g.drawImage(img, -s / 2, -s / 2 - lift, s, s); g.restore();
     }
   }
-  if (!drawn && room > 0) {
+  if (!drawn && room > 0 && !tiny && l.form === 'monster') {
+    // The book has no picture of it: its letters are its arms then, white on a black shield, so that nobody waits for a face.
+    const t = l.label, a = room * 0.78, top = -room * 0.8; g.save(); if (down) g.scale(1, 1.25);
+    g.beginPath(); g.moveTo(-a, top); g.lineTo(a, top); g.lineTo(a, top + a * 0.9); g.bezierCurveTo(a, top + a * 1.6, a * 0.4, top + a * 1.95, 0, top + a * 2.2); g.bezierCurveTo(-a * 0.4, top + a * 1.95, -a, top + a * 1.6, -a, top + a * 0.9); g.closePath();
+    if (l.acted || l.resting) g.globalAlpha *= 0.6; g.fillStyle = INK; g.fill(); const size = a * (t.length > 2 ? 0.9 : t.length > 1 ? 1.2 : 1.6); g.font = `600 ${size.toFixed(1)}px ${/\d/.test(t) ? LABEL : NAME}`; g.fillStyle = PAPER; g.textBaseline = 'middle'; g.fillText(t, 0, top + a * 0.95); g.restore();
+  } else if (!drawn && room > 0) {
     // A shape with its letter or number, as in the book's diagrams.
     // Without room for the number, the letters still say what kind of Monster it is, as in the list of packs.
     const t = tiny && p < 11 * d ? '' : tiny && p < 18 * d && l.label.length > 2 ? l.label.replace(/\d+$/, '') : l.label, long = t.length > 1, size = tiny ? room * (t.length > 2 ? 0.9 : long ? 1.08 : 1.42) : room * (long ? 0.92 : 1.25);
@@ -204,7 +221,7 @@ export function drawBadges(g: G2, l: Look, p: number, d: number, pictured: boole
     if (l.resting) sign(g, 'z', r * 0.8, -r * 0.66, Math.max(6.5 * d, p * 0.36), d);
     // The word itself, as far as there is room for it. A piece that is smaller still has only the sign, and so has a second condition with somebody right below.
     if (l.worst && !l.ko && (!roomy || (l.second && !two))) tag(g, roomy ? `+${l.more}` : '!', -r * 0.8, -r * 0.74, Math.max(7.5 * d, p * 0.32), d, true);
-    if (l.carry) goods(g, l.carry, -r * 1.12, l.worst && !l.ko && (!roomy || (l.second && !two)) ? r * 0.3 : -r * 0.72, Math.max(10 * d, p * 0.4), d);
+    if (l.carry) { const s = Math.max(10 * d, p * 0.4); goods(g, l.carry, l.next ? inside(p, s, d) : -r * 1.12, l.worst && !l.ko && (!roomy || (l.second && !two)) ? r * 0.3 : -r * 0.72, s, d); }
     if (l.z && p >= 24 * d) height(g, l.z, p / 2, r * 0.24, 8.5 * d, d);
     return;
   }
@@ -222,7 +239,7 @@ export function drawBadges(g: G2, l: Look, p: number, d: number, pictured: boole
   let edge = NaN;
   if (pictured) {
     const foe = l.form === 'monster', put = (t: string, x: number, y: number, size: number): void => (foe ? plate(g, t, x, y, size, d) : tag(g, t, x, y, size, d, l.form === 'yours'));
-    if (wide && !full) { const size = called; g.font = `700 ${size.toFixed(1)}px ${LABEL}`; const half = (g.measureText(mark).width + size * (foe ? 1.5 : 0.5)) / 2, low = -p / 2 - outL + half - d, high = p / 2 + outR - half + d; put(mark, half * 2 <= p + 2 * d ? -p / 2 + half - d : Math.max(low, Math.min(high, 0)), l.over ? -p / 2 + size * 0.6 + 1.6 * d : top, size); }
+    if (wide && !full) { const size = called; g.font = `700 ${size.toFixed(1)}px ${LABEL}`; const half = (g.measureText(mark).width + size * (foe ? 1.5 : 0.5)) / 2, low = -p / 2 - outL + half - (outL ? d : -d * 0.8), high = p / 2 + outR - half + (outR ? d : -d * 0.8); put(mark, low > high ? 0 : half * 2 <= p + 2 * d ? low + outL : Math.max(low, Math.min(high, 0)), l.over ? -p / 2 + size * 0.6 + 1.6 * d : top, size); }
     else { const size = wide ? 12 * d : big ? text : 10 * d; g.font = `700 ${size.toFixed(1)}px ${LABEL}`;
       // It reaches no further left than the piece itself, so that the edge of the view cuts neither.
       const half = foe ? Math.max(size * 0.8, g.measureText(mark).width + size * 0.2) / 2 + size * 0.372 + 1.5 * d : Math.max(size * 1.05, g.measureText(mark).width + size * 0.5) / 2 + 1.6 * d, x = wide ? 0 : Math.max(-r * 0.8, -p / 2 + half); put(mark, x, wide ? -p / 2 + (l.over ? size * 0.6 : 0) + d : l.over && !big ? -p / 2 + size * 0.6 + 1.6 * d : big ? -r * 0.8 : top, size); if (!wide) edge = x + Math.max(size * 1.05, g.measureText(mark).width + size * (foe ? 0.9 : 0.5)) / 2; }
@@ -232,10 +249,12 @@ export function drawBadges(g: G2, l: Look, p: number, d: number, pictured: boole
     tag(g, room ? 'Resting' : 'z', room ? r * 0.6 : Number.isNaN(edge) ? r * 0.8 : edge + size * 0.55, Number.isNaN(edge) && !room ? r * (l.over ? 0.14 : -0.16) : big ? -r * 0.8 : l.over ? -p / 2 + size * 0.6 + 1.6 * d : top, size, d, false); }
   else if (l.acted && !l.ko) { const q = Math.max(4.8 * d, r * 0.21); tick(g, Number.isNaN(edge) ? r * (cramped ? 0.98 : 0.76) : Math.min(Math.max(r * 0.76, edge + q + 1.6 * d), p / 2 + q), wide && !full ? r * (l.over ? 0.14 : -0.16) : -r * 0.74, q, d); }
   if (l.z) height(g, l.z, p / 2 + (l.size > 1 || big ? 0 : 1.5 * d), r * (free ? 0.74 : hurt && !rows.length ? 0.44 : l.acted && wide && !full ? (l.over ? 0.72 : 0.42) : 0.2), big ? text : 9 * d, d);
-  if (!pictured && l.size > 1 && l.kind) { const w = l.kind.split(' '), cut = Math.ceil(w.length / 2), lines = w.length > 1 && l.kind.length > 10 ? [w.slice(0, cut).join(' '), w.slice(cut).join(' ')] : [l.kind]; lines.forEach((t, i) => (l.form === 'monster' ? plate(g, t, 0, -p / 2 + 5 * d + i * 13 * d, 10 * d, d) : tag(g, t, 0, -p / 2 + 5 * d + i * 11.5 * d, 10 * d, d, l.form === 'yours'))); }
+  if (!pictured && l.size > 1 && l.kind) { const w = l.kind.split(' '), cut = Math.ceil(w.length / 2); g.font = `700 ${(10 * d).toFixed(1)}px ${LABEL}`; const lines = w.length > 1 && g.measureText(l.kind).width + 18 * d > p + 2 * Math.min(outL, outR) ? [w.slice(0, cut).join(' '), w.slice(cut).join(' ')] : [l.kind]; lines.forEach((t, i) => (l.form === 'monster' ? plate(g, t, 0, -p / 2 + 5 * d + i * 13 * d, 10 * d, d) : tag(g, t, 0, -p / 2 + 5 * d + i * 11.5 * d, 10 * d, d, l.form === 'yours'))); }
   foot(rows, text, r * 0.92, rows.length > 1 && l.size === 1 ? p * 0.5 : (p < 52 * d ? 11 : 7) * d, p * 0.84, Math.max((cramped ? 3.8 : 4.6) * d, p * 0.095));
-  if (l.carry) goods(g, l.carry, -r * (l.size > 1 || big ? 0.84 : 1.12), r * (free ? 0.62 : 0.12), Math.max(13 * d, Math.min(p * 0.36, 26 * d)), d);
+  if (l.carry) { const s = Math.max((l.next && !big ? 11 : 13) * d, Math.min(p * 0.36, 26 * d)), x = -r * (l.size > 1 || big ? 0.84 : 1.12); goods(g, l.carry, l.next ? Math.max(x, inside(p, s, d)) : x, r * (free ? 0.62 : 0.12), s, d); }
 }
+/** Where the ring round a load just keeps inside the left edge of its own square. */
+const inside = (p: number, s: number, d: number): number => -p / 2 + s * 0.56 + 1.6 * d;
 /** What a piece carries: the thing itself, as it lies on the ground, small and in a ring. */
 function goods(g: G2, what: Shape, x: number, y: number, p: number, d: number): void {
   g.save(); g.translate(x, y); ring(g, p * 0.56 + 1.4 * d); g.fillStyle = PAPER; g.fill(); ring(g, p * 0.56); g.lineWidth = Math.max(1.2 * d, p * 0.06); g.strokeStyle = INK; g.stroke(); g.scale(0.94, 0.94); drawObject(g, what, p, d * 0.8); g.restore();

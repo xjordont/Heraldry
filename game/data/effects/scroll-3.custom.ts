@@ -1,7 +1,7 @@
 // What the vocabulary cannot ask: whether a square, with the whole footprint that would stand on it, lies outside Magic Circle: the area
 // that is being read, and every circle already laid. Undead and Fiends are slid to the nearest such place, and the user chooses among equals (4603, 1371).
 import { type Ctx, type CustomFile, type ECtx, bodyOf, flag, human, placeAt, take } from '../../src/engine/custom.ts';
-import { nearestPlaces } from '../../src/engine/geom.ts';
+import { nearestPlaces, sunk } from '../../src/engine/geom.ts';
 import { G2, cells, occ } from '../../src/engine/space.ts';
 
 const outside = (c: Pick<ECtx, 's' | 'names'>, sq: number): 0 | 1 => {
@@ -17,7 +17,7 @@ export default {
       if (f.step === 0) {
         // It is a Slide: who is Immune to forced movement stays (7742).
         if (!u || u.at !== 'in' || flag(s, 'noForced', u.id, { by: me.id, tgt: me.id, e: { kind: 'slide', ent: 'scr.divine.t2.scroll-of-magic-circle' } })) return g.pop();
-        const l = nearestPlaces(G2(s), occ(s), u.sz, { sq: u.sq, sz: u.sz }, { u: u.id, ok: (q) => !!outside({ s, names: c.names }, placeAt(q, u.sz)) });
+        const l = nearestPlaces(G2(s), occ(s), u.sz, { sq: u.sq, sz: u.sz }, { u: u.id, pit: sunk(G2(s), u.sq, u.sz, u.z), ok: (q) => !!outside({ s, names: c.names }, placeAt(q, u.sz)) });
         if (!l.length) return g.pop();
         if (l.length > 1 && human(me.side)) {
           f.step = 1;

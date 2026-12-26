@@ -301,3 +301,21 @@ describe('what the log leaves no doubt about', () => {
     const y = t(), w = y.s.map.w; expect(ev([{ t: 'zone', id: 4, name: 'Smokestick', cells: [w + 1, w + 2, w + 3] }])[0].text).toBe(`**Smokestick** covers the ground around ${squareName(w, w + 2)}.`);
   });
 });
+describe('where every number comes from', () => {
+  const t = (): Table => table({ rows: ['A.B'], who: { A: { hero: 'hero.learn.varek', name: 'Varek' }, B: { hero: 'hero.learn.edric', name: 'Edric', side: 1 } } });
+  const line = (flat: object[], dice: object[] = []): Line => told([{ t: 'damage.roll', u: 0, src: 9, name: 'Dagger', dice: [{ d: 4, r: 3, k: 'base', type: 'piercing', kept: true }, ...dice], flat, total: 9 }] as unknown as Ev[], t().s).lines[0];
+  it('names the source of each bonus, and its type when it is another', () => {
+    const l = line([{ n: 1, type: 'piercing' }, { n: 4, type: 'piercing', why: 'DEX' }, { n: 1, type: 'fire', why: 'Burning Soul' }, { n: 2, type: 'piercing', why: 'Enchanted +2' }], [{ d: 6, r: 5, k: 'bonus', type: 'fire', kept: true, why: 'Ember' }]);
+    expect(l.text).toBe('1d4 = 3, +1 Dagger, +4 DEX, +1 fire from Burning Soul, +2 enchantment, 5 fire from Ember, total 9.');
+    expect(l.sums[0].parts.map((p) => p.text)).toEqual(['+1 Dagger', '+4 DEX', '+1 fire from Burning Soul', '+2 enchantment']);
+  });
+  it('tells both types of one blow', () => {
+    const s = t().s, l = told([{ t: 'damage', src: 9, u: 1, n: 4, parts: [{ type: 'piercing', n: 3 }, { type: 'fire', n: 1 }] }, { t: 'hploss', src: 9, u: 1, n: 4, was: 9, now: 5 }] as unknown as Ev[], s).lines;
+    expect(l.at(-1)!.text).toContain('Edric takes 4 piercing and fire damage and falls from 9 HP to 5 HP.');
+  });
+  it('says that the round ends what has only just begun', () => {
+    const s = t().s, of = (l: object[]): string[] => told(l as unknown as Ev[], s).lines.filter((x) => x.k === 'say').map((x) => x.text);
+    expect(of([{ t: 'cond', u: 1, c: 'weakened' }, { t: 'phase', k: 'end' }, { t: 'cond.end', u: 1, c: 'weakened', why: 'ends' }])).toEqual(['Edric becomes **Weakened**.', 'The round ends: Edric is no longer **Weakened**.']);
+    expect(of([{ t: 'phase', k: 'party' }, { t: 'cond.end', u: 1, c: 'weakened', why: 'ends' }])).toEqual(['Edric is no longer **Weakened**.']);
+  });
+});

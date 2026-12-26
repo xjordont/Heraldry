@@ -64,7 +64,7 @@ export const stepDie = (d: number, n: number, cap = 20): number => { let i = LAD
 export interface BuildOut { r: Rolled; spend: Applied[]; usedOne: boolean; usedMaster: boolean }
 
 /** Everything that modifies the pool, gathered once so that a preview can use it too. */
-export function pool(s: State, sp: RollSpec, src: Src | null): { base: Term[]; flat: Flat[]; bonus: Term[]; adv: string[]; dis: string[]; mode: -1 | 0 | 1; crit: number; noCrit: boolean; noEx: boolean; ones: Applied[]; /** The highest face that is rolled again, on every die (3040), and the rules behind it. */ low: number; lows: Applied[]; /** Dice that are subtracted. */ minus: (Term & { why: string })[]; bump: number; max: number; spend: Applied[]; fatal: boolean; deadly: boolean } {
+export function pool(s: State, sp: RollSpec, src: Src | null): { base: Term[]; flat: Flat[]; bonus: (Term & { why?: string })[]; adv: string[]; dis: string[]; mode: -1 | 0 | 1; crit: number; noCrit: boolean; noEx: boolean; ones: Applied[]; /** The highest face that is rolled again, on every die (3040), and the rules behind it. */ low: number; lows: Applied[]; /** Dice that are subtracted. */ minus: (Term & { why: string })[]; bump: number; max: number; spend: Applied[]; fatal: boolean; deadly: boolean } {
   const qc: QCtx = { src, tgt: sp.tgt, by: -1 };
   const dq: QCtx = { src, tgt: sp.u, by: sp.u };
   const tgs = sp.tgt < 0 && sp.tgs && sp.tgs.length > 1 ? sp.tgs : null;
@@ -72,7 +72,7 @@ export function pool(s: State, sp: RollSpec, src: Src | null): { base: Term[]; f
   const u = sp.u;
   let base = sp.base.map((t) => ({ ...t }));
   let flat = sp.flat.map((t) => ({ ...t }));
-  const bonus: Term[] = (sp.bonus ?? []).map((t) => ({ ...t })), minus: (Term & { why: string })[] = [];
+  const bonus: (Term & { why?: string })[] = (sp.bonus ?? []).map((t) => ({ ...t })), minus: (Term & { why: string })[] = [];
   const adv = [...sp.adv], dis = [...sp.dis];
   const primary = (): DmgType => base[0]?.type ?? flat[0]?.type ?? src?.types[0] ?? 'blunt';
   const shared = (k: Parameters<typeof mods>[1]): Applied[] => {
@@ -107,7 +107,7 @@ export function pool(s: State, sp: RollSpec, src: Src | null): { base: Term[]; f
   }
   const add = (m: Applied): void => {
     const type = (m.m.type as DmgType | undefined) ?? primary();
-    if (m.m.dice) { for (const d of m.m.dice.dice) { const n = Number(d.n(m.c)), sides = Number(d.sides(m.c)); if (n > 0) { if (d.sign < 0) minus.push({ n, sides, type, why: m.en.r.name }); else bonus.push({ n, sides, type }); } } for (const f of m.m.dice.flat) { const n = Number(f.f(m.c)) * f.sign; if (n) flat.push({ n, type, why: m.en.r.name }); } } else { const n = amount(m); if (n) flat.push({ n, type, why: m.en.r.name }); }
+    if (m.m.dice) { for (const d of m.m.dice.dice) { const n = Number(d.n(m.c)), sides = Number(d.sides(m.c)); if (n > 0) { if (d.sign < 0) minus.push({ n, sides, type, why: m.en.r.name }); else bonus.push({ n, sides, type, why: m.en.r.name }); } } for (const f of m.m.dice.flat) { const n = Number(f.f(m.c)) * f.sign; if (n) flat.push({ n, type, why: m.en.r.name }); } } else { const n = amount(m); if (n) flat.push({ n, type, why: m.en.r.name }); }
     spent.push(m);
   };
   // 7.4: only the best bonus from items counts once when it is an enhancement; damage bonuses from different items add.
@@ -176,7 +176,7 @@ export function buildRoll(g: G, sp: RollSpec): BuildOut {
       }
     }
     if (crit && p.deadly && p.base[0]) lift(roll(p.base[0].sides, p.base[0].type, 'bonus', 'Deadly'));
-    for (const b of p.bonus) for (let i = 0; i < b.n; i++) lift(roll(b.sides, b.type, 'bonus'));
+    for (const b of p.bonus) for (let i = 0; i < b.n; i++) { const x = roll(b.sides, b.type, 'bonus'); if (b.why) x.why = b.why; lift(x); }
     if (sp.ones) for (const x of kept) if (x.r === 1 && x.d > 1 && x.was === undefined) redo(x, 'Reroll');
     if (sp.burst) for (const x of kept) if (x.r === x.d && x.d > 1) { let e = roll(x.d, x.type, 'explode'), guard = 0; while (e.r === e.d && ++guard < 60) e = roll(x.d, x.type, 'explode'); }
     for (const b of p.minus) for (let i = 0; i < b.n; i++) { const x = roll(b.sides, b.type, 'bonus', b.why); x.r = -x.r; }
@@ -208,7 +208,7 @@ export function tally(r: Rolled): void {
 export function terms(roll: string, type: DmgType, c: ECtx): { base: Term[]; flat: Flat[] } {
   const e = dice(roll), base: Term[] = [], flat: Flat[] = [];
   for (const d of e.dice) { const n = Math.max(0, Number(d.n(c))); if (n) base.push({ n, sides: Number(d.sides(c)), type }); }
-  for (const f of e.flat) { const n = Number(f.f(c)) * f.sign; if (n) flat.push({ n, type }); }
+  for (const f of e.flat) { const n = Number(f.f(c)) * f.sign, ab = /^(STR|DEX|INT|SPI)$/i.exec(f.raw)?.[1].toUpperCase(); if (n) flat.push({ n, type, ...(ab ? { why: ab } : {}) }); }
   return { base, flat };
 }
 

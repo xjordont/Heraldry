@@ -17,7 +17,7 @@ import { hideBlocked, revealed, G2, besideObj, besideZone, dist, distTo, objCell
 import { goalNo, leavers, moveNo, moverOf, pathNo, speedOf, wakesBy, type Mode, type MoveOpts, type PathArgs, EXITS, atExit, exitCost, exitNo } from './move.ts';
 import { pathTo, reach, verifyPath, type Reach } from './path.ts';
 import { harms, HIDE } from './ops.ts';
-import { asks, best, entries, flag, globals, hasCond, memo, mods, ofPower, quelled, relates, sum, zoneEntries } from './query.ts';
+import { shareIx, SPOTS, asks, best, entries, flag, globals, hasCond, memo, mods, ofPower, quelled, relates, sum, zoneEntries } from './query.ts';
 import { dirChoices, itemChoices, lookCtx, maxOf, minOf, needsDir, objectChoices, selAny, selCells, selfOrigin, selHits, selNo, shapeOf, squareChoices, tied, unitChoices, unitNo, relation } from './target.ts';
 import { abilityMod, attacksOf, condBlocked, firedNat, freeAp, freeNrg, gear, hasTrait, helpless, hideDistance, isAlly, isEnemy, isFoe, profile, reachOf, ready, UNARMED, type Prof } from './unit.ts';
 import { rangeOf } from './attack.ts';
@@ -171,21 +171,20 @@ export function path(s: State, id: Uid, mode: MoveMap['mode'], to: Sq, via: Sq[]
 export function pathInfo(s: State, u: Unit, mode: Mode, steps: PathStep[], max: Half = speedOf(s, u, mode), granted?: MoveOpts): PathInfo | null {
   const m = moverOf(s, u, mode, { ...(granted ?? { act: 1 }), speed: max }), v = verifyPath(known(s, u), occFor(s, u), m, steps, max);
   if (!v.ok) return null;
-  const provokes: Uid[] = [], wakes: number[] = [], risks: string[] = [], was = { sq: u.sq, z: u.z };
+  const provokes: Uid[] = [], wakes: number[] = [], risks: string[] = [];
   const say = (x: string): void => { if (!risks.includes(x)) risks.push(x); };
   const quiet = mode === 'shift' || flag(s, 'noProvoke', u.id), rest = s.groups.filter((g) => !g.awake && g.units.some((x) => on(s.units[x])));
-  // The walk is played through on a copy of the combatant's place. Nothing that is remembered between questions depends on it.
-  const ghost: State = rest.length || !quiet ? { ...s, units: s.units.slice() } : s;
+  // The walk is played through by a copy of the combatant, as nobody may write into a state that is only asked about. Nothing that is remembered between questions depends on it.
+  const there: Unit = { ...u }, ghost: State = { ...s, units: s.units.map((x) => (x.id === u.id ? there : x)) }, spots = SPOTS.get(s);
+  shareIx(s, ghost); if (spots) SPOTS.set(ghost, spots);
   for (const st of v.steps) {
-    if (!quiet) for (const e of leavers(s, u, st.sq, st.z)) if (!provokes.includes(e)) provokes.push(e);
-    u.sq = st.sq; u.z = st.z;
-    for (const g of rest) if (!wakes.includes(g.n) && restWakes(s, u, g.n)) wakes.push(g.n);
+    if (!quiet) for (const e of leavers(ghost, there, st.sq, st.z)) if (!provokes.includes(e)) provokes.push(e);
+    there.sq = st.sq; there.z = st.z;
+    for (const g of rest) if (!wakes.includes(g.n) && restWakes(ghost, there, g.n)) wakes.push(g.n);
     if (st.check) say(st.how === 'c' ? 'STR Check to Climb' : 'DEX Check to Jump');
     if (st.slip.length && !u.used['turn:slip']) say('Slippery Terrain: DEX Check');
     for (const c of st.danger) say(`Dangerous Terrain: ${s.map.features[s.map.feat[c]]?.name ?? 'hazard'}`);
   }
-  u.sq = was.sq; u.z = was.z;
-  void ghost;
   return { path: steps, cost: v.cost, provokes, wakes, risks, ...(hasCond(u, 'hidden') ? { staysHidden: staysHidden(s, u, steps[steps.length - 1][0], v.z) } : {}) };
 }
 /** Geometry of 9.4 for a combatant that is only passing: uses squares, because the board remembers sight by combatant. */

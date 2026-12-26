@@ -229,6 +229,11 @@ export function losToSq(s: State, a: Unit, sq: Sq, max: Half = 999, ent?: string
   const g = board(s, ent), [far, e] = toSq(s, a, sq, max);
   return aim(g, a.sq, a.sz, a.z, sq, 1, g.elev[sq], far, null, a.id, -1, e).ok;
 }
+/** Why a combatant does not see a square, however far it is, or null. */
+export function sightNo(s: State, a: Unit, sq: Sq, ent?: string): string | null {
+  const g = board(s, ent), [far, e] = toSq(s, a, sq, 999), v = aim(g, a.sq, a.sz, a.z, sq, 1, g.elev[sq], far, null, a.id, -1, e);
+  return v.ok ? null : v.why === 'Out of range.' ? 'That square is farther away than they can see.' : 'That square is not in LOS: something stands in the way.';
+}
 /** The two ends of the sight line from a combatant to a square, or null. */
 export function lineTo(s: State, a: Unit, sq: Sq, max: Half = 999, ent?: string): [Sq, Sq] | null {
   if (!on(a)) return null;

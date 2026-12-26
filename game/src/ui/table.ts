@@ -36,6 +36,8 @@ export function tells(ent: string, name: string, want?: RegExp): string | null {
   for (let i = 1; i < s.length && out.length + s[i].length < 190; i++) out += ` ${s[i]}`;
   return out.length <= 230 ? out : null;
 }
+/** Why nothing can be taken back. */
+export const SETTLED = 'Nothing to undo: a die has been rolled, something new has come to light, or somebody else has decided.';
 export class Table {
   readonly s: Session;
   readonly play: Play;
@@ -157,26 +159,26 @@ export class Table {
   /** Goes on at once to the end of a battle that the player's Heroes have no more part in. Should one of them stand again, it stops there. */
   toEnd(): void { this.#rush = true; this.stage.skip(); const a = this.play.ask.peek(); if (a) void this.#arrive(a); }
   async #arrive(a: Ask | null): Promise<void> {
-    if (this.#rush) { if (!this.out.peek()) this.#rush = false; else if (a && this.s.submit(this.s.q.fallback(a)) === null) { batch(() => { this.play.clear(); this.play.ask.value = null; }); return; } }
+    if (this.#rush) { if (!this.out.peek()) this.#rush = false; else if (a && this.s.submit(this.s.q.fallback(a), true) === null) { batch(() => { this.play.clear(); this.play.ask.value = null; }); return; } }
     if (a && this.#rest) { const d = this.s.view.peek().phase === 'setup' ? this.s.q.suggest?.(a) : null; if (d && this.s.submit(d) === null) return; this.#rest = false; }
     if (a?.point === 'react' || a?.point === 'luck') {
       const o = this.ordersOf(a.u), q = this.s.q;
       let d: Decision | null = null;
       if (a.point === 'react') { const x = (await q.react?.(a)) ?? null; this.react.value = x ?? q.whole?.(a) ?? null; d = idle(a, this.react.peek()) ? { n: a.n, pick: ['no'] } : autoReact(o.react, a, x); } else { const x = (await q.luck?.(a)) ?? null; this.luck.value = x; d = autoLuck(o.luck, a, x); }
       if (this.#gone || this.s.ask.peek() !== a) return;
-      if (d && this.s.submit(d) === null) return;
+      if (d && this.s.submit(d, true) === null) return;
     }
     // Who rolls Initiative while the Party Leader is gone: the highest INT and SPI together, and at equal sums the highest DEX, which breaks a tie (3.2). No other answer can be better, so it is no question.
     if (a?.point === 'units' && /rolls Initiative/.test(a.title)) {
       const v = this.s.view.peek(), n = (o: { u?: Uid }): number => { if (o.u === undefined) return -99; const u = v.units[o.u]; return ability(v, u, 'INT') + ability(v, u, 'SPI') + ability(v, u, 'DEX') / 100; }, top = a.options.filter((o) => !o.no).sort((x, y) => n(y) - n(x))[0];
-      if (top && this.s.submit({ n: a.n, pick: [top.id] }) === null) return;
+      if (top && this.s.submit({ n: a.n, pick: [top.id] }, true) === null) return;
     }
     // Against nobody it does not matter which party acts first.
-    if (a?.point === 'initiative.order' && this.lone.peek() && this.s.submit(this.s.q.fallback(a)) === null) return;
+    if (a?.point === 'initiative.order' && this.lone.peek() && this.s.submit(this.s.q.fallback(a), true) === null) return;
     // With nobody left on the battlefield, neither who acts first nor anything else about Initiative can matter to the player.
-    if (a && this.out.peek() && (a.point === 'initiative.order' || /Initiative/.test(a.title)) && this.s.submit(this.s.q.fallback(a)) === null) return;
+    if (a && this.out.peek() && (a.point === 'initiative.order' || /Initiative/.test(a.title)) && this.s.submit(this.s.q.fallback(a), true) === null) return;
     // One more damage once a round, for nothing (2652): whoever asks about every Reaction is asked about this as well, and nobody else.
-    if (a?.point === 'pick' && /^Combat Assessment\b/.test(a.title) && a.options.some((o) => o.id === 'yes' && !o.no && !o.cost) && this.ordersOf(a.u).react.mode !== 'ask' && this.s.submit({ n: a.n, pick: ['yes'] }) === null) return;
+    if (a?.point === 'pick' && /^Combat Assessment\b/.test(a.title) && a.options.some((o) => o.id === 'yes' && !o.no && !o.cost) && this.ordersOf(a.u).react.mode !== 'ask' && this.s.submit({ n: a.n, pick: ['yes'] }, true) === null) return;
     this.play.arrive(a);
     if (!this.play.ask.peek() || this.play.ask.peek()!.n !== a?.n) return;
     this.frame();
@@ -190,7 +192,7 @@ export class Table {
     // An edge or a marker of the setup is chosen from the whole map.
     else if (v.phase === 'setup' && a.point === 'setup' && squares.length) b.look({ gentle, squares, whole: true });
     else if (squares.length) b.look({ gentle, squares, units: a.u >= 0 ? [a.u] : [] });
-    else if (a.point === 'react' || a.point === 'luck') b.look({ gentle, units: [a.u, src?.by ?? a.ctx.by, a.ctx.u, a.ctx.mover, ...(src?.tg ?? [])].filter((u): u is Uid => typeof u === 'number' && u >= 0 && v.units[u]?.at === 'in') });
+    else if (a.point === 'react' || a.point === 'luck') { const real = (l: unknown[]): Uid[] => [...new Set(l)].filter((u): u is Uid => typeof u === 'number' && u >= 0 && v.units[u]?.at === 'in'), core = real([src?.by ?? a.ctx.by, a.ctx.u, a.ctx.mover, ...(src?.tg ?? [])]); b.look({ gentle, units: real([a.u, ...core, ...a.options.map((o) => o.u)]), core: core.length > 1 ? core : real([a.u, ...core]) }); }
     else { const units = a.options.flatMap((o) => (o.u !== undefined && o.u >= 0 ? [o.u] : a.point === 'activate' && /^\d+$/.test(o.id) ? [Number(o.id)] : [])); if (units.length) b.look({ gentle, units }); else if (a.u >= 0) b.look({ gentle, units: [a.u] }); }
   }
   #follow(e: Ev, v: State): void {
@@ -216,7 +218,7 @@ export class Table {
   /** In the teaching game every Reaction is asked about, because the book teaches them there (A.8). */
   ordersOf(u: Uid): Orders { const usual = settings.peek().orders ?? ORDERS; return this.orders.peek().get(u) ?? (this.s.view.peek().rules.id === 'learn' ? { ...usual, react: { ...usual.react, mode: 'ask' } } : usual); }
   setOrders(u: Uid, o: Orders): void { this.orders.value = new Map([...this.orders.peek(), [u, o]]); }
-  undo(): void { if (this.s.canUndo.peek()) { this.stage.skip(); this.s.undo(); } }
+  undo(): void { if (this.s.canUndo.peek()) { this.stage.skip(); this.s.undo(); } else if (!this.stage.playing.peek() && this.play.ask.peek()) this.play.said.value = this.s.view.peek().turnNo ? SETTLED : 'There is nothing to undo yet.'; }
   /** Shows the last Monster Phase again, or one Hero's part of it. The game itself does not move. */
   async replay(h?: Hurt): Promise<void> {
     const l = this.stage.last.peek();

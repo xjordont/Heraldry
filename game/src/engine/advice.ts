@@ -230,8 +230,10 @@ export function react(s: State, ask: Ask): (Omit<ReactOdds, 'options'> & { follo
   let u = -1;
   const mine = src.harmful ? src.aff.filter((i) => s.units[i].side === ask.side) : [], helped = mine.filter((i) => opts.some((o) => o.for === i));
   for (const i of helped.length ? helped : mine) { const x = faces(i); if (x && (u < 0 || danger(x.o) > danger(faces(u)!.o))) u = i; }
-  const main = u < 0 ? null : faces(u)!.o, waits = me.kind === 'hero' && !me.acted && !me.acting;
+  const main = u < 0 ? null : faces(u)!.o, idles = (x: Unit): boolean => x.kind === 'hero' && !x.acted && !x.acting, waits = idles(me);
   const boss = s.units.some((b) => b.mon?.boss && on(b) && !b.still && isEnemy(s, b, me)), foe = Number(ask.ctx?.mover ?? src.by);
+  /** Whoever attacks now is not one more enemy. */
+  const threat = (x: Unit): { enemies: number; again: boolean } => { const l = s.units.filter((y) => menaces(s, y, x)); return { enemies: l.filter((y) => y.id !== foe).length, again: l.some((y) => y.id === foe) }; };
   const next = u < 0 ? null : follows(s, src, s.units[u]);
   const options = opts.map((o): ReactChance & { /** It would certainly do no damage. */ idle?: true } => {
     const x = s.units[o.u], t = o.for >= 0 && src.aff.includes(o.for) ? o.for : u, was = t < 0 ? null : faces(t), notes: string[] = [];
@@ -265,7 +267,7 @@ export function react(s: State, ask: Ask): (Omit<ReactOdds, 'options'> & { follo
       // What it is worth for an attack of one's own side, before the dice are rolled (2658): the same attack with it and without it.
       if (sp?.commit && u < 0 && src.damaging && src.by >= 0 && s.units[src.by].side === ask.side && src.tg.length) {
         const e = s.units[src.tg[0]], a = fate(s, src, e), b = fate(s, { ...src, rx: [...src.rx, { r: o.path, u: o.u, for: o.for, k: 'commit', st: 0, ap: o.ap, nrg: o.nrg, v: {} } as Src['rx'][0]] }, e), of = (f: Fate): Odds => summary(f.dist, needOf(e), 0, f.ko), out = e.kind === 'hero' ? `Knock ${e.name} Out` : `reduce ${e.name} to 0 HP`;
-        if (a && b) { const A = of(a), B = of(b); if (B.avg - A.avg > 0.05 || B.ko - A.ko > 0.005) notes.push(`${dec(B.avg)} damage on average instead of ${dec(A.avg)}, and ${pct(B.ko)} instead of ${pct(A.ko)} to ${out}.`); }
+        if (a && b) { const A = of(a), B = of(b); if (B.avg - A.avg > 0.05 || B.ko - A.ko > 0.005) { const more = [...(dec(B.avg) === dec(A.avg) ? [] : [`${dec(B.avg)} damage on average instead of ${dec(A.avg)}`]), ...(pct(B.ko) === pct(A.ko) ? [] : [`${pct(B.ko)} instead of ${pct(A.ko)} to ${out}`])]; if (more.length) notes.push(`${more.join(', and ')}.`); } }
       }
     }
     if (next && t === u) { const p = o.path === CORE.dodge ? 1 - (works ?? 0) : 1; left = { ko: next.ko * p, avg: next.avg * p }; }
@@ -276,7 +278,7 @@ export function react(s: State, ask: Ask): (Omit<ReactOdds, 'options'> & { follo
     if (other) notes.unshift(`Without it, ${s.units[t].name} faces ${pct(was.o.ko)} to be Knocked Out, and ${dec(was.o.avg)} damage on average.`);
     return { id: o.id, ...(works === undefined ? {} : { works }), ko: left.ko, avg: left.avg, ap: o.ap, ...(notes.length ? { note: notes.join(' ') } : {}), ...(other ? { for: t, was: { ko: was.o.ko, avg: was.o.avg } } : {}), ...(end ? { last: true } : {}), ...(idle ? { idle: true } : {}) };
   });
-  return { u, ko: next?.ko ?? main?.ko ?? 0, avg: next?.avg ?? main?.avg ?? 0, lo: main?.lo ?? 0, hi: main?.hi ?? 0, ap: freeAp(me), enemies: s.units.filter((x) => menaces(s, x, me)).length, waits, ...(u < 0 || !src.damaging ? { vague: true } : {}), ...(next ? { follows: next.name } : {}), options };
+  return { u, ko: next?.ko ?? main?.ko ?? 0, avg: next?.avg ?? main?.avg ?? 0, lo: main?.lo ?? 0, hi: main?.hi ?? 0, ap: freeAp(me), ...threat(me), folk: [...new Set(opts.map((o) => o.u))].map((i) => ({ u: i, ap: freeAp(s.units[i]), waits: idles(s.units[i]), ...threat(s.units[i]) })), waits, ...(u < 0 || !src.damaging ? { vague: true } : {}), ...(next ? { follows: next.name } : {}), options };
 }
 /** What Block adds: the AV of the shield in hand. */
 function shielded(s: State, u: Unit, src: Src): string {

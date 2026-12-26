@@ -5,11 +5,12 @@ import { describe, expect, test } from 'vitest';
 import type { Ev, MapData, State } from '../../src/engine/types.ts';
 import { TAG } from '../../src/engine/types.ts';
 import { Camera, density, signAt, MAX_AREA, RULE, ZOOM_CHOOSE, ZOOM_MAX } from '../../src/board/camera.ts';
+import { exitRuns, exitSign } from '../../src/board/signs.ts';
 import { ground, kindFor, loops, regions } from '../../src/board/cells.ts';
 import { battle, events, feats, unit } from '../../src/board/demo/scenes.ts';
 import { heaps, darkness, shapeOf } from '../../src/board/objects.ts';
 import { checkSize, MAX_SIDE } from '../../src/board/pen.ts';
-import { defaultLabel, frame, graves, labelsOf, lookKey, lookOf, shortsOf, tagsOf, WORST, worstOf } from '../../src/board/pieces.ts';
+import { defaultLabel, frame, graves, labelsOf, lookKey, lookOf, roomOf, shortsOf, tagsOf, WORST, worstOf } from '../../src/board/pieces.ts';
 import { choreograph, sumOf } from '../../src/board/play.ts';
 import type { Cue, Score } from '../../src/board/play.ts';
 import { known, sheet } from '../../src/board/terrain.ts';
@@ -184,8 +185,49 @@ describe('what a piece says about itself', () => {
     expect(signAt(334, 180, [[...long], [...small]], view, [[0, 0, 400, 400]], [])).toBeNull();
   });
 });
+describe('the name of a way out', () => {
+  const box = (a: readonly number[], [w, h]: readonly [number, number]): number[] => [a[0] - w / 2, a[1] - h / 2, a[0] + w / 2, a[1] + h / 2], meet = (a: readonly number[], b: readonly number[]): boolean => a[2] > b[0] && a[0] < b[2] && a[3] > b[1] && a[1] < b[3];
+  type Four = [number, number, number, number];
+  const cam = new Camera(); Object.assign(cam, { w: 24, h: 24, vw: 390, vh: 500, x: 19, y: 13, px: 34 });
+  const size: [number, number] = [82, 18], view: Four = [20, 20, 387, 497], edge = Array.from({ length: 24 }, (_, y) => y * 24 + 23), sq = (x: number, y: number): Four => { const [a, b] = cam.toScreen(x, y); return [a, b, a + 34, b + 34]; };
+  test('keeps off the squares that may be chosen while the same edge has room, and lies whole in the view', () => {
+    const wish: Four[] = []; for (let x = 17; x < 24; x++) for (let y = 9; y < 17; y++) wish.push(sq(x, y));
+    const b = box(exitSign(edge, cam, size, view, cam.toScreen(21.5, 12.5), [sq(21, 12), ...wish])!, size);
+    expect(wish.some((r) => meet(b, r))).toBe(false); expect(b[0] >= view[0] && b[1] >= view[1] && b[2] <= view[2] && b[3] <= view[3]).toBe(true);
+  });
+  test('never covers the Hero who is about to leave', () => {
+    const own = sq(23, 12), at = exitSign(edge, cam, size, view, cam.toScreen(23.5, 12.5), [own])!;
+    expect(at).not.toBeNull(); expect(meet(box(at, size), own)).toBe(false);
+  });
+  test('is left out where it would be cut off, or hide somebody', () => {
+    expect(exitSign([0], cam, size, view, null, [])).toBeNull();
+    expect(exitSign(edge, cam, size, view, null, [[0, 0, 390, 500]])).toBeNull();
+  });
+  test('has one arrow for each side, and none inside the map', () => {
+    expect(exitRuns(edge, 24, 24)[0]).toMatchObject({ x: 24, y: 12, dx: 1, dy: 0, n: 24 }); expect(exitRuns([30], 24, 24)).toEqual([]);
+  });
+});
 
 test('a frame can be drawn on a piece of any size: the canvas refuses a radius under 0', () => {
   const g = new Proxy({}, { get: (_, k) => (k === 'arc' ? (_x: number, _y: number, r: number) => { if (r < 0) throw new Error(`The radius provided (${r}) is negative.`); } : () => {}), set: () => true }) as unknown as Parameters<typeof frame>[0];
   for (const form of ['yours', 'rival', 'monster'] as const) for (const d of [1, 2]) for (const r of [0.5, 1, 2.8, 5, 12, 40]) expect(() => frame(g, form, r, d)).not.toThrow();
+});
+describe('whose is what, where pieces stand close', () => {
+  const at = (bodies: number[], things: number[] = [], feet: number[] = []) => ({ bodies: new Set(bodies), things: new Set(things), feet: new Set(feet) }), all = (): boolean => true;
+  test('a load keeps inside its own square when somebody stands at the left, or the map ends there', () => {
+    expect(roomOf(12, 1, 10, at([11, 12]), all).next).toBe(true); expect(roomOf(12, 1, 10, at([12, 13]), all).next).toBe(false); expect(roomOf(10, 1, 10, at([10]), all).next).toBe(true);
+    // A large piece has two squares at its left.
+    expect(roomOf(12, 2, 10, at([12, 13, 22, 23, 21]), all).next).toBe(true); expect(lookKey({ ...lookOf(battle(maps[0]).units[0], { groups: [] }, {}), next: true })).not.toBe(lookKey(lookOf(battle(maps[0]).units[0], { groups: [] }, {})));
+  });
+  test('a Satchel beside somebody does not cut their name, and another body does', () => {
+    expect(roomOf(12, 1, 10, at([12], [13]), all)).toMatchObject({ left: true, right: true, far: 3 }); expect(roomOf(12, 1, 10, at([12, 13]), all)).toMatchObject({ left: true, right: false, far: 1 });
+    // A name that has to stay inside its own square would lie on it.
+    expect(roomOf(12, 1, 10, at([12, 2], [13]), all).right).toBe(false); expect(roomOf(12, 1, 10, at([12], [13]), () => false)).toMatchObject({ left: false, right: false, far: 0 });
+  });
+  test('what somebody dropped looks like no treasure', () => {
+    const of = (kind: string, key: string, name: string): string => shapeOf({ kind, key, name });
+    expect([of('item', 'wpn.club', 'Club'), of('item', 'shd.heater-shield', 'Heater Shield'), of('objective', 'x', 'Dispatch Satchel'), of('item', 'pot.t1.x', 'Healing Potion')]).toEqual(['weapon', 'shield', 'bag', 'bag']);
+    const lie = (kind: string, key: string, name: string): never => ({ kind, key, name, sq: 12, held: -1 }) as never;
+    expect(heaps([lie('objective', 's', 'Strongbox'), lie('objective', 'a', 'Satchel'), lie('item', 'wpn.club', 'Club')], 10).map((l) => l.shape)).toEqual(['weapon', 'bag', 'chest']);
+  });
 });

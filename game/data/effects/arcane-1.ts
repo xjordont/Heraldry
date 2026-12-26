@@ -17,7 +17,7 @@ export default {
     'pow.arcane.arcane-dart': { target: ANY(12), do: [{ op: 'damage', to: 't0', roll: '1d4', type: 'arcane' }], crit: [{ op: 'shift', who: 'self', d: 1, may: true }] },
     'pow.arcane.mage-hand': {
       // Lifting or placing is a move of a loose object that is no objective. Everything else is an Interact from afar.
-      target: [{ t: 'object', range: 8, if: "!o('locked')" }, { t: 'square', range: 8, path: 0, upTo: true, if: "fn('arcane1.loose') && dist(self, $sq) <= 8 && los(self, $sq)", label: 'Where to set it down (only for a loose object)' }],
+      target: [{ t: 'object', range: 8, if: "!o('locked') && fn('arcane1.handy')" }, { t: 'square', range: 8, path: 0, upTo: true, if: "fn('arcane1.loose') && dist(self, $sq) <= 8 && los(self, $sq)", label: 'Where to set it down (only for a loose object)' }],
       harmful: false,
       do: [{ op: 'if', if: "at('t1') >= 0", then: [{ op: 'object', how: 'move', of: 't0', at: 't1' }], else: [{ op: 'object', how: 'use', of: 't0' }] }],
     },

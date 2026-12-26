@@ -7,12 +7,13 @@ import { picker } from '../../src/ai/random.ts';
 import type { Approach } from '../../src/engine/api.ts';
 import { cloneState } from '../../src/engine/clone.ts';
 import { G, run } from '../../src/engine/core.ts';
-import { listens } from '../../src/engine/flow.ts';
+import { ctx, listens } from '../../src/engine/flow.ts';
 import { step } from '../../src/engine/index.ts';
 import { attackOdds } from '../../src/engine/odds.ts';
 import { preview } from '../../src/engine/preview.ts';
 import { moved, touch } from '../../src/engine/query.ts';
 import { cells, pieceAt, reaches, unitsAt } from '../../src/engine/space.ts';
+import { selNo } from '../../src/engine/target.ts';
 import { attacksOf, gear } from '../../src/engine/unit.ts';
 import { makeRng } from '../../src/engine/rng.ts';
 import { viewFor } from '../../src/engine/view.ts';
@@ -483,5 +484,22 @@ describe('the odds against a sum by hand', () => {
     const t = put(['.AB...', '......'], { A: { hero: 'hero.basic.sootfinger' }, B: wields({ side: 1, rules: ['bg.soldier', 'tal.ranger.monster-hunter', 'tal.cleric.wrath-of-faith'] }) }), q = strike(t, 'B', 'A'), v = viewFor(t.s, 0);
     const x = duel(wields({ rules: ['bg.soldier', 'tal.ranger.monster-hunter', 'tal.cleric.wrath-of-faith'] }), { rules: ['bg.pauper'] });
     for (const f of [() => { touch(v); advice.react(v, q); }, () => { touch(x.s); look(x, 'attack:0'); }]) { let best = Infinity; for (let i = 0; i < 40; i++) { const a = clock(); f(); best = Math.min(best, clock() - a); } expect(best).toBeLessThan(5); }
+  });
+});
+describe('what a Reaction prompt counts', () => {
+  const ask = (t: Table, by: string, at: string): { q: Ask; o: NonNullable<ReturnType<typeof advice.react>> } => { const q = strike(t, by, at); return { q, o: advice.react(viewFor(t.s, q.side), q)! }; };
+  it('does not count the attacker as one more enemy, and says that they can attack again', () => {
+    const t = put(['AV..', '....'], { A: hero({ ap: 3 }), V: hero({ side: 1, ap: 3 }) }), { o } = ask(t, 'V', 'A');
+    expect(o).toMatchObject({ enemies: 0, again: true }); expect(o.folk).toMatchObject([{ u: t.id('A'), ap: 3, enemies: 0, again: true }]);
+    const two = put(['AV..', '.W..'], { A: hero({ ap: 3 }), V: hero({ side: 1, ap: 3 }), W: hero({ side: 1, ap: 3 }) }), x = ask(two, 'V', 'A').o;
+    expect(x).toMatchObject({ enemies: 1, again: true });
+  });
+});
+describe('why a square cannot be chosen', () => {
+  it('gives one reason: too far, not in LOS, or rock', () => {
+    const t = put(['A..#........', '...#........', '...#........', '...#........'], { A: hero() }), u = t.s.units[t.id('A')], c = ctx({ self: u.id });
+    const no = (x: number, y: number, spec: TargetSpec = square): string | null => selNo(t.s, u, [spec], [spec.t === 'area' ? { at: t.sq(x, y) } : { sq: [t.sq(x, y)] }], c), near: TargetSpec = { t: 'square', range: 2 };
+    expect(no(3, 0)).toBe('That square is Blocking Terrain.'); expect(no(6, 0)).toBe('That square is not in LOS: something stands in the way.');
+    expect(no(2, 3, near)).toBe('That square is out of range.'); expect(no(0, 0, near)).toBe('Somebody stands in that square.'); expect(no(1, 1, near)).toBeNull();
   });
 });

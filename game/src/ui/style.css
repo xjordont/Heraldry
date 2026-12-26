@@ -544,7 +544,7 @@ kbd { display: none; font: 700 calc(9 * var(--pt))/1 var(--sans); width: 1.7em; 
 .opts { margin-top: 4px; } .opts .check { font: 400 calc(10.5 * var(--pt))/1.2 var(--serif); } .opts .check span:not(.cost) { flex: 1; }
 .prompt header .face { width: 34px; }
 .react-row { display: flex; align-items: center; border: var(--w-sep) solid var(--ink); } .react-row .option { border: 0; padding-inline: 9px 4px; } .react-row .card-link { margin: 0 4px 0 0; }
-.reacts { gap: 6px; } .reacts > p { margin: 0; }
+.reacts { gap: 6px; } .reacts > p { margin: 0; } .react-folk { display: grid; gap: 5px; } .react-folk > p { margin: 0; } .react-folk + .react-folk { margin-top: 6px; } .dock .quiet > b { color: var(--ink); }
 .react-row .option.decline b { font-weight: 400; }
 .odd-line { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0 12px; font: 400 calc(9.6 * var(--pt))/1.3 var(--sans); font-variant-numeric: tabular-nums lining-nums; } .odd-line small { flex-basis: 100%; }
 .options.quick .option .says { color: inherit; font-size: calc(9.6 * var(--pt)); }
@@ -608,6 +608,8 @@ kbd { display: none; font: 700 calc(9 * var(--pt))/1 var(--sans); width: 1.7em; 
   .status { grid-column: 2; } .map { grid-column: 1; grid-row: 1 / 3; } .foot { grid-column: 2; grid-row: 2; border-left: var(--w-thick) solid var(--ink); display: flex; flex-direction: column; justify-content: flex-end; } .status { border-left: var(--w-thick) solid var(--ink); }
   .last { border-top: 0; margin-top: auto; flex: none; } .who { grid-template-columns: 26px minmax(0, 1fr); padding: 4px 5px; } .who .face { width: 26px; } .who-name { font-size: min(calc(10.5 * var(--pt)), 4.3cqi); } .who-state { display: none; } .bar .grp { min-height: 46px; } .grp b { font-size: calc(11 * var(--pt)); }
   .whos:has(> :nth-child(4)) { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); } .whos .who:nth-child(3n + 4) { border-left: 0; } .whos .who:nth-child(n + 4) { border-top: var(--w-hair) solid var(--ink); }
+  /* The status keeps its words clear of the two buttons, and two buttons stand under what they are about. */
+  .status { padding-left: 6px; } .status-line { gap: 6px; } .status .btn { padding-inline: 5px; } .status-line .num { width: 24px; height: 28px; } .dock.slim:has(.btn + .btn) { flex-wrap: wrap; justify-content: flex-end; } .dock.slim:has(.btn + .btn) p { flex: 1 0 100%; }
   .over { bottom: 0; } .dock { max-height: calc(100vh - 50px); } .over:has(> .dock.slim) { bottom: auto; top: 0; } .dock.slim { border-top: 0; } .dock.slim::before { display: none; }
   :root[data-hand=left] .battle { grid-template-columns: max(276px, min(44vw, 21rem)) minmax(0, 1fr); } :root[data-hand=left] .status, :root[data-hand=left] .foot { grid-column: 1; border-left: 0; border-right: var(--w-thick) solid var(--ink); } :root[data-hand=left] .map { grid-column: 2; }
 }
@@ -633,7 +635,7 @@ kbd { display: none; font: 700 calc(9 * var(--pt))/1 var(--sans); width: 1.7em; 
   .foot.is-choosing { height: auto; min-height: clamp(12rem, 27vh, 17rem); max-height: 48vh; } .is-choosing .over, .is-choosing .dock { flex: 1 1 auto; } .is-choosing .choosing { height: auto; flex: 1 1 auto; }
   .has-targets .targets { display: grid; grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr)); margin: 0 0 6px; padding: 0; } .has-targets .target { max-width: none; min-height: 44px; }
   /* Reactions stand side by side, so that none is below the edge. */
-  .reacts { grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); gap: 8px 14px; } .reacts > p { grid-column: 1 / -1; } .react-row { align-items: start; } .react-row .option { align-content: start; }
+  .reacts { grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 8px 14px; } .reacts:has(> .react-row:nth-of-type(4):last-child) { grid-template-columns: 1fr 1fr; } .reacts > p { grid-column: 1 / -1; } .react-row { align-items: start; } .react-row .option { align-content: start; }
   .dock footer { position: sticky; } .choosing { height: 100%; display: grid; flex: 1 1 0; grid-template-columns: minmax(0, 1fr) minmax(15rem, 19rem); grid-template-rows: auto minmax(0, 1fr); gap: 0 22px; } .choosing header { grid-column: 1 / -1; } .choosing .give-box { min-height: 0; } .choosing-end { display: flex; flex-direction: column; min-height: 0; } .choosing-end > .give-box { flex: 0 1 auto; } .choosing-end footer { margin-top: auto; } .choosing-end .btn.main { max-width: none; }
   .aftermath { display: block; flex: none; border-top: 1px solid var(--ink); padding: 6px 0 2px; overflow: visible; } .aftermath h3 { width: auto; font-size: calc(13.5 * var(--pt)); } .aftermath button { display: block; width: 100%; white-space: normal; border-top: var(--w-hair) solid var(--hair); }
   .left .label:first-child { margin-top: 8px; } .dock.group { padding-top: 2px; } .hint { margin: 4px 0 6px; } .hint.fresh { font: 650 calc(10.5 * var(--pt))/1.35 var(--sans); }

@@ -395,8 +395,26 @@ export function inPit(g: Grid, sq: Sq, sz: SizeCode): boolean {
   for (const o of footprint(g.w, sz)) if (g.tags[sq + o] & TAG.pit) return true;
   return false;
 }
-/** Whether somebody at height `z` is down in a pit, and not above it or at its rim: the nearest legal space may then be on its floor. */
-export const sunk = (g: Grid, sq: Sq, sz: SizeCode, z: number): boolean => z < 0 && inPit(g, sq, sz);
+/** Whether any part of the footprint is over a pit whose own rule takes whoever falls into it, as the Chasm does (13052). Nobody ever stands there, so whoever is at such a place is in the air, however deep the floor is drawn. */
+export function bottomless(g: Grid, sq: Sq, sz: SizeCode): boolean {
+  if (g.flat) return false;
+  for (const o of footprint(g.w, sz)) if (g.tags[sq + o] & TAG.pit && g.map.features[g.feat[sq + o]]?.fall) return true;
+  return false;
+}
+/**
+ * The one meaning of "down in a pit": the nearest legal space may then be on its floor (1321, R-337). It goes by the tag of the map, and not by how deep the floor is
+ * drawn, as no depth is printed for some (13012): everything under the footprint is pit, or a wall that has risen in it, and the combatant is on the floor or below
+ * the rim, which is at height 0. Whoever is above a pit, or partly on its rim, is not down in it. A flight at the height of the rim is the caller's to exclude.
+ */
+export function sunk(g: Grid, sq: Sq, sz: SizeCode, z: number): boolean {
+  if (g.flat || !onBoard(g.w, g.h, sq, sz) || bottomless(g, sq, sz)) return false;
+  let pit = false; let floor = -128;
+  for (const o of footprint(g.w, sz)) {
+    const c = sq + o; const solid = g.type[c] >= T_IMPASSABLE;
+    if (g.tags[c] & TAG.pit || (solid && g.map.tags[c] & TAG.pit)) { pit = true; const e = (g.type[c] === T_IMPASSABLE && g.tags[c] & TAG.pit ? g : g.map).elev[c]; if (e > floor) floor = e; } else if (!solid) return false;
+  }
+  return pit && (z < 0 || z <= floor);
+}
 /** Whether a footprint may legally end at `sq`, as far as terrain goes: on the board, on one surface, and on nothing Impassable or Blocking (627, 1321). */
 export const fits = (g: Grid, sq: Sq, sz: SizeCode): boolean => stance(g, sq, sz) === 1 && !inPit(g, sq, sz);
 
@@ -934,7 +952,7 @@ export interface Forced extends Spot { u: Uid; z: number; ease: Ease; /** It sto
 const C = { hit: -1, z: 0, held: false };
 /** What stops a footprint at height `z` from being carried from `at` to `to`, or ''. */
 function carry(g: Grid, o: Occ, t: Forced, at: Sq, to: Sq, z: number, air: boolean): ForcedStop | '' {
-  C.hit = -1; C.z = z; C.held = air;
+  C.hit = -1; C.z = z; C.held = air; const down = !air && sunk(g, at, t.sz, z);
   if (to < 0) return 'edge';
   const f = footprint(g.w, t.sz); const from = !air && stairUnder(g, at, t.sz); const ramp = from || (!air && stairUnder(g, to, t.sz)); let rise = false; let top = -128;
   for (const d of f) {
@@ -942,7 +960,8 @@ function carry(g: Grid, o: Occ, t: Forced, at: Sq, to: Sq, z: number, air: boole
     // Only a combatant in the air can pass above an obstacle. Nobody passes Blocking Terrain, whatever its height (848, 937).
     if (g.type[c] >= T_IMPASSABLE && !pit) { if (air && g.type[c] !== T_BLOCKING && z >= g.top[c]) continue; return 'terrain'; }
     if (e > z) { if (g.body[c]) return 'terrain'; rise = true; }
-    if (air || (pit && !(z < 0 && e === z))) continue;
+    // The floor of a pit holds only whoever is on it already. From the rim it is a drop.
+    if (air || (pit && !(down && e === z))) continue;
     // Still on a surface at this level, or on a stair one step down?
     if (e >= z || (e === z - 1 && (from || g.tags[c] & TAG.stair))) C.held = true;
     if (e > top) top = e;
@@ -973,7 +992,7 @@ const free = (g: Grid, o: Occ, t: Forced, sq: Sq): boolean => { for (const d of 
  * Without one it is a Slide. Hazards on the way are for the caller to resolve after the run ends (1379).
  */
 export function forcedRun(g: Grid, o: Occ, t: Forced, dir: number, max: Half, src: Spot | null = null, away = true): ForcedRun {
-  const { w, h } = g; const path: Sq[] = []; const floor = level(g, t.sq, t.sz); const air = t.z > floor; let at = t.sq; let z = air ? t.z : floor; let cost = 0; let safe = 0; let safeCost = 0; let safeZ = z;
+  const { w, h } = g; const path: Sq[] = []; const floor = level(g, t.sq, t.sz); const air = t.z > floor || bottomless(g, t.sq, t.sz); let at = t.sq; let z = air ? t.z : floor; let cost = 0; let safe = 0; let safeCost = 0; let safeZ = z;
   const end = (stop: ForcedStop, hit: Uid = -1, over: Sq = -1): ForcedRun => {
     // A stop partly over a drop, or in someone's squares, is not a legal position, so go back to the last one (1371).
     const back = safe < path.length;
@@ -1007,7 +1026,7 @@ export function forcedRuns(g: Grid, o: Occ, t: Forced, src: Spot, max: Half, awa
  * end stay apart when only one of them goes through a hazard.
  */
 export function forcedWays(g: Grid, o: Occ, t: Forced, src: Spot, max: Half, away: boolean, note: (sq: Sq) => string = () => ''): ForcedRun[] {
-  const { w, h } = g; const floor = level(g, t.sq, t.sz); const air = t.z > floor; const seen = new Set<string>(); const out: ForcedRun[] = [];
+  const { w, h } = g; const floor = level(g, t.sq, t.sz); const air = t.z > floor || bottomless(g, t.sq, t.sz); const seen = new Set<string>(); const out: ForcedRun[] = [];
   const via = (path: Sq[]): string => [...new Set(path.map(note).filter((x) => x))].sort().join();
   const keep = (r: ForcedRun): void => { const k = `${r.end}|${r.stop}|${r.over}|${r.hit}|${via(r.path)}`; if ((r.path.length || r.stop === 'drop') && !seen.has(k)) { seen.add(k); out.push(r); } };
   const runs = forcedRuns(g, o, t, src, max, away);
@@ -1097,16 +1116,21 @@ export interface Fall {
 }
 /**
  * A fall from height `z` above `sq` (1413 to 1423). `sq` is the position beyond the edge, or the same square when the surface gave way. The first
- * surface directly below is used if the footprint fits there and nobody is in the way, and otherwise the nearest legal point below. Whoever is already
- * as low as the ground under them, as a flight that ends above somebody on level ground, comes down beside it at the same height.
+ * surface directly below is used if the footprint fits there and nobody is in the way, and otherwise the nearest legal point below. Where part of the
+ * footprint is over ground at that height already, as after a flight that ends above somebody on level ground, level ground counts too (R-336). Of
+ * equally near points no pit is chosen over ground, however deep it is drawn, and no point is ever higher than the origin (1419).
  */
 export function fallPlaces(g: Grid, o: Occ, sq: Sq, sz: SizeCode, z: number, u: Uid = -1): Fall {
-  const low = onBoard(g.w, g.h, sq, sz) && !inPit(g, sq, sz) && level(g, sq, sz) >= z ? z : z - 1;
-  const below = (c: Sq): boolean => level(g, c, sz) <= low || inPit(g, c, sz);
+  const here = onBoard(g.w, g.h, sq, sz); let even = false;
+  if (here) for (const d of footprint(g.w, sz)) if (!(g.tags[sq + d] & TAG.pit) && g.elev[sq + d] >= z) even = true;
+  // A pit is below its rim, also where its floor is drawn at the same height.
+  const below = (c: Sq): boolean => { const e = level(g, c, sz); return e < z || (e === z && (even || inPit(g, c, sz))); };
   const at = (places: Sq[]): Fall => { const f = places.length ? level(g, places[0], sz) : z; return { places, z: f, dist: z - f, loss: fallLoss(z - f) }; };
-  if (onBoard(g.w, g.h, sq, sz) && below(sq) && canPlace(g, o, sq, sz, u, true)) return at([sq]);
-  const near = nearestPlaces(g, o, sz, { sq, sz }, { u, pit: true, ok: below });
+  if (here && below(sq) && canPlace(g, o, sq, sz, u, true)) return at([sq]);
+  let near = nearestPlaces(g, o, sz, { sq, sz }, { u, pit: true, ok: below });
+  if (!near.length) near = nearestPlaces(g, o, sz, { sq, sz }, { u, pit: true, ok: (c) => level(g, c, sz) <= z });
   if (near.length < 2) return at(near);
+  const dry = near.filter((c) => !inPit(g, c, sz)); if (dry.length) near = dry;
   // Among equally near points, the first surface below is the highest one.
   const top = Math.max(...near.map((c) => level(g, c, sz)));
   return at(near.filter((c) => level(g, c, sz) === top));

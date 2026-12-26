@@ -87,14 +87,13 @@
  },
  {
   "id": "scn.undermarches-1.unstable-formations",
-  "status": "audited",
+  "status": "tested",
   "tests": [
-   "scn.undermarches-1.unstable-formations (12984)"
+   "scn.undermarches-1.unstable-formations (12984)",
+   "tests/scenario/placed-hazards.test.ts#placed (529, R-333)"
   ],
   "implementedBy": "scn-undermarches-1 author",
-  "note": "One damage roll for all whom it reaches (R-267, 750).",
-  "auditedBy": "consistency-audit-1",
-  "auditedHash": "b3ddbe236780485e"
+  "note": "One damage roll for all whom it reaches (R-267, 750). Corrected (placed-d1): its Check is a Terrain Check, which a Monster passes (529, R-333)."
  },
  {
   "id": "scn.undermarches-2",

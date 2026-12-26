@@ -30,7 +30,7 @@ export interface ReactOdds {
   hi?: number;
   /** AP left now, and how many enemies may still attack this Hero this round. */
   ap: number;
-  enemies?: number;
+  enemies?: number; again?: boolean; folk?: { u: Uid; ap: number; enemies: number; again: boolean; waits: boolean }[];
   /** The Hero has not activated yet, and would have nothing left to do it with at 0 AP. */
   waits?: boolean;
   /** The numbers alone cannot tell whether a Reaction is worth it. */

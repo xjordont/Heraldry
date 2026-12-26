@@ -137,7 +137,7 @@ export interface Board {
   /** Puts a square or combatant in the middle, and zooms in to at least `px` when given. */
   center(at: Uid | { sq: Sq }, px?: number, animate?: boolean): void;
   /** Puts all these squares in view. `min`: do not go below this many CSS pixels a square (28 to choose in). `max`: nor above. */
-  frame(cells: readonly Sq[], o?: { min?: number; max?: number; animate?: boolean }): void;
+  frame(cells: readonly Sq[], o?: { min?: number; /** Those who have to be known by their faces, should there be no room for all. */ core?: readonly Sq[]; max?: number; animate?: boolean }): void;
   /** Zooms by a factor about a point (CSS pixels), or about the middle. */
   zoom(factor: number, x?: number, y?: number): void;
   /** Lets events move the camera again after the player took it, or stops them. */

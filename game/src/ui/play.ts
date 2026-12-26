@@ -354,10 +354,12 @@ export class Play {
   #whyNot(sq: Sq): string {
     const a = this.ask.value!, u = this.view.units[a.u], w = this.view.map.w, b = this.button.value, m = this.#merged(), t = this.targets.value!, away = (q: Sq): number => distHalf(w, u.sq, u.sz, q, 1);
     if (this.view.map.type[sq] === T_BLOCKING) return 'That square is Blocking Terrain.';
+    const n = this.need.value!, no = b && this.s.q.check({ n: a.n, act: this.s.q.declare(a.u, b.id, [...m.sels.slice(0, n.i), n.k === 'area' ? { at: sq } : { sq: [sq] }], m.opts) }), vague = !no || /not legal|cannot start there|Choose a direction/i.test(no);
+    // What the engine knows for certain comes before what the distances of the legal squares suggest.
+    if (!vague && !/out of range/i.test(no)) return no;
     const most = Math.max(0, ...t.squares.map(away));
     if (u && t.squares.length && away(sq) > most) return `That square is out of range: it is ${away(sq) / 2}" away, and the farthest that can be chosen is ${most / 2}".`;
-    const n = this.need.value!, no = b && this.s.q.check({ n: a.n, act: this.s.q.declare(a.u, b.id, [...m.sels.slice(0, n.i), n.k === 'area' ? { at: sq } : { sq: [sq] }], m.opts) });
-    return no && !/not legal|cannot start there|Choose a direction/i.test(no) ? no : 'That square cannot be chosen: it is not in sight, or something stands in the way.';
+    return vague ? `${b?.label ?? 'This'} does not allow that square. The marked ones can be chosen.` : no;
   }
   /** Something to fetch lies there, out of reach for now: the Move that ends beside it, or as near as one Move comes. */
   #toward(sq: Sq): boolean {

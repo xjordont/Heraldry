@@ -51,7 +51,7 @@ export function apply(s: State, e: Ev): void {
 
 /* ------------------------------------------------------- the end of a phase */
 
-export interface Hurt { u: Uid; text: string; /** Where its story starts and ends in the events, to show it again. */ from: number; to: number }
+export interface Hurt { u: Uid; text: string; /** It was their end: 'dies'. It stands with the name, before all numbers. */ end?: string; /** Where its story starts and ends in the events, to show it again. */ from: number; to: number }
 const COND: Record<string, string> = { knockedOut: 'Knocked Out' };
 /** The number on the battlefield counts what traits, conditions, and items change (maxHp in src/engine/query.ts). */
 const real = (f: (s: State, u: Unit) => number, own: 'hpMax' | 'nrgMax' | 'luckMax') => (s: State, u: Unit): number => { try { return f(s, u); } catch { return u[own]; } };
@@ -59,7 +59,7 @@ export const hpOf = real(maxHp, 'hpMax'), nrgOf = real(maxNrg, 'nrgMax'), luckOf
 export const condName = (c: string): string => COND[c] ?? c[0].toUpperCase() + c.slice(1);
 /** One line for each Hero that a Monster Phase hurt: 'Edric: 3 attacks, -9 HP, Prone'. */
 export function hurts(evs: Ev[], s: State): Hurt[] {
-  const by = new Map<Uid, { n: number; hp: number; held: boolean; c: Set<string>; from: number; to: number }>();
+  const by = new Map<Uid, { n: number; hp: number; held: boolean; end?: string; c: Set<string>; from: number; to: number }>();
   const of = (u: Uid, i: number) => { let h = by.get(u); if (!h) by.set(u, (h = { n: 0, hp: 0, held: false, c: new Set(), from: i, to: i })); h.to = i; return h; };
   evs.forEach((e, i) => {
     const mine = (u: Uid | undefined): u is Uid => u !== undefined && s.units[u]?.side === 0 && s.units[u].kind !== 'monster';
@@ -69,11 +69,13 @@ export function hurts(evs: Ev[], s: State): Hurt[] {
     else if (e.t === 'heal') { if (by.has(e.u)) of(e.u, i).hp += e.n; } else if (e.t === 'cond') of(e.u, i).c.add(e.c);
     else if (e.t === 'cond.end') by.get(e.u)?.c.delete(e.c);
     else if (e.t === 'ko') of(e.u, i).c.add('knockedOut');
-    else if (e.t === 'death') of(e.u, i).c.add(s.rules.wounds ? 'dead' : 'removed from the game');
+    else if (e.t === 'death') of(e.u, i).end = s.rules.wounds ? 'dies' : 'is removed from the game';
   });
-  return [...by].filter(([, h]) => h.n || h.hp || h.c.size).map(([u, h]) => ({
-    u, from: h.from, to: h.to,
-    text: [...(h.n ? [`${h.n} attack${h.n > 1 ? 's' : ''}`] : []), h.hp ? `${h.hp < 0 ? '-' : '+'}${Math.abs(h.hp)} HP` : 'no HP lost', ...(h.held && !h.c.has('knockedOut') ? ['stayed up'] : []), ...[...h.c].map((c) => (c === 'removed from the game' || c === 'dead' ? c : condName(c)))].join(', '),
+  // Whoever has died needs no conditions, and whoever is Knocked Out lies there anyway.
+  const conds = (h: { c: Set<string>; end?: string }): string[] => (h.end ? [] : h.c.has('knockedOut') ? ['knockedOut', ...[...h.c].filter((c) => c !== 'knockedOut' && c !== 'prone')] : [...h.c]);
+  return [...by].filter(([, h]) => h.n || h.hp || h.end || h.c.size).sort((a, b) => +!!b[1].end - +!!a[1].end).map(([u, h]) => ({
+    u, from: h.from, to: h.to, ...(h.end ? { end: h.end } : {}),
+    text: [...(h.n ? [`${h.n} attack${h.n > 1 ? 's' : ''}`] : []), h.hp ? `${h.hp < 0 ? '-' : '+'}${Math.abs(h.hp)} HP` : 'no HP lost', ...(h.held && !h.end && !h.c.has('knockedOut') ? ['stayed up'] : []), ...conds(h).map(condName)].join(', '),
   }));
 }
 

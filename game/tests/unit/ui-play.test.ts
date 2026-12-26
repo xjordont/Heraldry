@@ -22,6 +22,8 @@ import type { Session } from '../../src/ui/session.ts';
 import { hpOf, hurts } from '../../src/ui/stage.ts';
 import { Table } from '../../src/ui/table.ts';
 import { shareWords } from '../../src/ui/reckon.ts';
+import { handled } from '../../src/ui/acts.ts';
+import { addObj } from '../../src/scenarios/objects.ts';
 import { heading } from '../../src/ui/log.ts';
 import { ready, table, type Table as Kit } from '../kit.ts';
 
@@ -481,4 +483,49 @@ describe('a Power with several damage instances (5513)', () => {
     expect(shareWords(ask(['A 1', 'B', 'C'], 2))!.l.length).toBe(6); expect(shareWords(ask(['Skeleton Warrior 4', 'Bandit', 'Skeleton Warrior 4'], 1))!.l.map((o) => o.label)).toEqual(['Skeleton Warrior 4 +1, Bandit +0, Skeleton Warrior 4 +0', 'Skeleton Warrior 4 +0, Bandit +1, Skeleton Warrior 4 +0']);
     expect(heading(ask(['A', 'A', 'A'], 6), {} as State)).toBe('Arcane Salvo: share out 6 points'); expect(shareWords({ ...ask(['A', 'A', 'A'], 6), title: 'Another question' })).toBeNull();
   });
+});
+
+describe('undo', () => {
+  it('goes past an answer that the settings gave, for that question would only answer itself again', () => {
+    const s = real(table({ rows: ['A......B'], who: { A: {}, B: { side: 1 } } } as never).start('A')), a = s.ask.peek()!, was = s.view.peek().turnNo;
+    expect(s.submit(engine.fallback(s.state, a), true)).toBeNull();
+    expect(s.canUndo.value).toBe(false);
+    expect(s.view.peek().turnNo).toBeGreaterThan(was);
+  });
+  it('changes something whenever it can be pressed, and says why when it cannot', async () => {
+    let undone = 0, refused = 0; const tried = new Set<string>();
+    for (const seed of [5, 9]) {
+      const b = newBattle(makePlan(db, { seed, scenario: 'scn.basic-1', size: 2, variants: ['auto-setup'] }), { db, id: `u${seed}`, rival: { decide: async (v, a) => engine.fallback(v, a) } }), t = new Table(b);
+      for (let i = 0; i < 400 && b.view.peek().round < 3 && !b.view.peek().over; i++) {
+        t.stage.skip(); await wait(1);
+        const a = t.play.ask.peek(); if (!a || t.stage.playing.peek() || b.ask.peek() !== a) continue;
+        if (b.canUndo.peek() && !tried.has(`${seed},${a.n}`)) { tried.add(`${seed},${a.n}`); const n = b.moves.length, q = a.n; t.undo(); for (let k = 0; k < 6; k++) { t.stage.skip(); await wait(1); } expect([b.moves.length < n, t.play.ask.peek()?.n === q], a.title).toEqual([true, false]); undone++; }
+        else if (!b.canUndo.peek() && a.point === 'act') { t.undo(); expect(t.play.said.peek()).toMatch(/to undo/); t.play.said.value = null; refused++; }
+        const now = b.ask.peek(); if (now && t.play.ask.peek()?.n === now.n) t.decide(randomAnswer(b.view.peek(), now, chance(seed, now.n)));
+      }
+      t.destroy();
+    }
+    expect(undone).toBeGreaterThan(2); expect(refused).toBeGreaterThan(2);
+  }, 60_000);
+});
+describe('Mage Hand', () => {
+  const HAND = 'pow.arcane.mage-hand', mage = (power: string) => ({ hero: 'hero.basic.graveglass', nrg: 9, rec: { powers: [power] } }), offers = (put: (g: Parameters<typeof addObj>[0], sq: number) => void): { p: Play; s: Session } => { const t = table({ rows: ['A.......'], who: { A: mage(HAND) } } as never); t.run((g) => put(g, t.sq(3, 0))); const s = real(t.start('A')), p = seat(s); p.press(p.buttons.value.find((b) => /mage-hand/.test(b.id))!); return { p, s }; };
+  it('does not offer a marker that only shows a place, such as a Monster Entry', () => {
+    const { p } = offers((g, at) => { addObj(g, { at, kind: 'entry', name: 'Monster Entry', x: { pass: true } }); });
+    expect(p.targets.value?.objects ?? []).toEqual([]); expect(p.said.value ?? p.buttons.value.find((b) => /mage-hand/.test(b.id))!.no).toBeTruthy();
+  });
+  it('says what it would do to the thing that is chosen', () => {
+    const { p, s } = offers((g, at) => { addObj(g, { at, kind: 'loot', name: 'Crate', key: 'crate', carry: true }); });
+    expect(p.part.value.o).toEqual([0]); expect(handled(s.view.peek(), HAND, 0)).toMatch(/lifts the Crate, and sets it down/);
+    const t = offers((g, at) => { addObj(g, { at, kind: 'loot', name: 'Satchel', key: 'sat', carry: true, cv: '4' }); });
+    expect(handled(t.s.view.peek(), HAND, 0)).toMatch(/^Nothing would happen: the Satchel is an objective/); expect(handled(t.s.view.peek(), 'pow.arcane.ice-ray', 0)).toBeNull();
+  });
+});
+describe('the end of a Monster Phase', () => {
+  const s = fakeSession('act').view.value, blow = { t: 'attack', u: 5, tg: [0], src: 3 }, loss = { t: 'hploss', u: 0, n: 9, was: 9, now: 0, src: 3 }, all = [blow, loss, { t: 'cond', u: 0, c: 'slowed' }, { t: 'ko', u: 0 }, { t: 'cond', u: 0, c: 'prone' }];
+  it('puts a death first and leaves out the states that no longer matter', () => {
+    const [h] = hurts([...all, { t: 'death', u: 0 }] as never, { ...s, rules: { ...s.rules, wounds: true } }); expect(h).toMatchObject({ end: 'dies', text: '1 attack, -9 HP' });
+    expect(hurts([...all, { t: 'death', u: 0 }] as never, { ...s, rules: { ...s.rules, wounds: false } })[0].end).toBe('is removed from the game');
+  });
+  it('says Knocked Out before the rest, and not Prone as well', () => { const [h] = hurts(all as never, s); expect(h.end).toBeUndefined(); expect(h.text).toBe('1 attack, -9 HP, Knocked Out, Slowed'); });
 });

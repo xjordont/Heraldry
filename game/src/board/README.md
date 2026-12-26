@@ -53,7 +53,7 @@ All may show at once. Each has its own ink pattern, and none depends on colour.
 | `area` | thick hatching with an outline, darker when `sure` | `{ cells, from?, label?, sure? }` |
 | `threat` | a bent blade from the Monster to its target | `[{ from, to }]` |
 | `targets` | corners round each one, solid when `picked` | `{ units?, cells?, objects?, picked? }` |
-| `forbid` | an X on a square, and a crossed ring on a piece | `{ units?, cells? }` |
+| `forbid` | an X on a square, and the picture of a piece faded inside its outline | `{ units?, cells? }` |
 | `deploy` | solid band for yours, thin double band for the rival's | `{ yours?, rival?, both? }` |
 | `exits` | arrows that leave the board | `[{ cells, label? }]` |
 | `areas`, `marks` | named squares, and words on squares | |

@@ -6,7 +6,7 @@ import { C } from '../engine/content.ts';
 import { defOps, take } from '../engine/core.ts';
 import { D } from '../engine/data.ts';
 import { dice, num, test, type ECtx } from '../engine/expr.ts';
-import { cellsOf, distHalf, nearestPlaces } from '../engine/geom.ts';
+import { cellsOf, distHalf, level, nearestPlaces, sunk } from '../engine/geom.ts';
 import { interactNo } from '../engine/legal.ts';
 import { did, fit, handy, isGoal, lying, make, mayCarry, pocket, carryTo, removeObj, tallied, tally, takes, unled, whose } from '../engine/object.ts';
 import { chooser, entOf, ex, MORE, name, partyOf, setName, sub, targets, untilOf, type Run } from '../engine/ops.ts';
@@ -305,10 +305,10 @@ defOps({
     const y = s.units.find((x) => x.id !== u.id && on(x) && !x.still && !done.includes(x.id) && cellsOf(w, x.sq, x.sz).some((q) => cs.includes(q)));
     if (!y || !on(u)) return g.drop();
     done.push(y.id);
-    const G = G2(s), l = nearestPlaces(G, occ(s), y.sz, { sq: y.sq, sz: y.sz }, { u: y.id, ok: (q) => !cellsOf(w, q, y.sz).some((c) => cs.includes(c)) });
+    const G = G2(s), l = nearestPlaces(G, occ(s), y.sz, { sq: y.sq, sz: y.sz }, { u: y.id, pit: sunk(G, y.sq, y.sz, Math.min(y.z, u.z)), ok: (q) => !cellsOf(w, q, y.sz).some((c) => cs.includes(c)) });
     if (!l.length) return;
     const q = l[l.length > 1 ? g.rd(l.length, `${y.name}: nearest legal space`) : 0];
-    if (y.z > G.elev[q]) g.push('fall', { u: y.id, sq: q, z: y.z, by: -1 }); else g.push('place', { u: y.id, sq: q, by: -1, k: 'place' });
+    if (y.z > level(G, q, y.sz)) g.push('fall', { u: y.id, sq: q, z: y.z, by: -1 }); else g.push('place', { u: y.id, sq: q, by: -1, k: 'place' });
   },
 });
 
