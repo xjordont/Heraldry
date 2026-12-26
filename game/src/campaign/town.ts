@@ -500,6 +500,11 @@ export function contractOf(c: Campaign, side: Side): { id: string; name: string;
   const x = c.parties[side]?.x.contract as unknown as Contract | undefined, i = TERMS.findIndex((t) => t.id === x?.term), t = i < 0 ? undefined : DB.town.get(CONTRACT).terms![i] as { name: string; text: string };
   return t && c.adv ? { id: TERMS[i].id, name: t.name, text: t.text, pay: PAY * c.adv.apl[side] } : null;
 }
+/** Has this party done what the term asks, whoever still has to come out? */
+export function contractDone(rival: boolean, s: State, side: Side, term: string): boolean {
+  const d = contractFacts({ mode: rival ? 'rival' : 'solo', parties: s.parties.flatMap((p, i) => (p ? [{ side: i as Side }] : [])) }, s)[side];
+  return !!d && !!TERMS.find((t) => t.id === term)?.met({ ...d, out: true });
+}
 /** Has this party met the term by now, a Hero who has come out included? */
 export function contractMet(rival: boolean, s: State, side: Side, term: string): boolean {
   const d = contractFacts({ mode: rival ? 'rival' : 'solo', parties: s.parties.flatMap((p, i) => (p ? [{ side: i as Side }] : [])) }, s)[side];

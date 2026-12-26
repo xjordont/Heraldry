@@ -3,6 +3,7 @@ import { C, ready, table, type Db, type Table } from '../kit.ts';
 import { record } from '../../src/setup/heroes.ts';
 import { sheet } from '../../src/setup/create.ts';
 import { hasCond } from '../../src/engine/query.ts';
+import { preview } from '../../src/engine/preview.ts';
 import type { RuleSpec } from '../../src/engine/types.ts';
 
 let db: Db;
@@ -66,6 +67,14 @@ describe('the Fighter', () => {
     t.dice([10, 6], [10, 2]).act('attack:0', 'B');
     used(t);
     expect(lost(t)).toBe(4 + 5 + 2 + 9);
+  });
+  it('tal.fighter.combat-mastery (2763): the preview warns of Disadvantage at the third attack, and not at the second', () => {
+    const t = put(['.AB.....'], { A: man(['wpn.longsword'], [`${F}combat-mastery`]), B: foe() }).start('A');
+    const notes = (): string[] => preview(t.s, t.id('A'), { k: 'attack', w: 0, how: 'melee', t: [t.id('B')] } as never).notes;
+    t.dice([10, 4]).act('attack:0', 'B');
+    expect(notes()).not.toContain('Multiple Attacks: Disadvantage.');
+    t.dice([10, 5]).act('attack:0', 'B');
+    expect(notes()).toContain('Multiple Attacks: Disadvantage.');
   });
   it('tal.fighter.war-master (2777): no melee weapon attack has Disadvantage from Multiple Attacks', () => {
     const t = put(['.AB.....'], { A: man(['wpn.longsword'], [`${F}war-master`]), B: foe() }).start('A');

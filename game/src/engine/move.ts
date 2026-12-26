@@ -99,11 +99,12 @@ export function moverOf(s: State, u: Unit, mode: Mode = 'walk', o: MoveOpts = {}
   if (anyHas(s, 'leash')) for (const x of mods(s, 'leash', u.id, { e })) { const t = post(s, u, x); if (t) tethers.push({ ...t, hold: 'within', r: amount(x) * 2 }); }
   if (o.steps) for (const [t, hold] of [[o.toward, 'nearer'], [o.away, 'farther']] as const) if (t !== undefined && t >= 0) { const x = bodyOf(s, t); if (x.sq >= 0) tethers.push({ sq: x.sq, sz: x.sz, hold }); }
   if (tethers.length) m.tethers = tethers;
-  const hot = hotCells(s, u), shut: Sq[] = [];
-  if (anyHas(s, 'barred')) shut.push(...barred(s, u, e, o.wary ? shut : hot));
+  const hot = hotCells(s, u), shut: Sq[] = [], brink: Sq[] = [];
+  if (anyHas(s, 'barred')) shut.push(...barred(s, u, e, o.wary ? shut : hot, brink));
   if (o.clear) for (const t of s.units) if (on(t) && t.hp > 0 && isEnemy(s, u, t)) shut.push(...ring(s, t));
   if (shut.length) m.shut = shut;
   if (hot.length) m.hot = hot;
+  if (brink.length) m.brink = brink;
   const all = moverFor(s, u, { speed: o.speed ?? speedOf(s, u, mode), ...m, prone: hasCond(u, 'prone') });
   if (mode !== 'fly' && !o.flat && (anyHas(s, 'allDifficult') || anyHas(s, 'ignoreTerrain') || anyHas(s, 'waive'))) { const l = landsOf(s, u, mode, o, all); if (l) all.lands = l; }
   return all;
@@ -181,14 +182,14 @@ function besideRanger(s: State, u: Unit, l: ReturnType<typeof aurasWith>, all: M
   }
   return kinds.length > 1 ? { at, kinds, soft: true } : undefined;
 }
-/** Zones whose rule keeps a combatant out (4965, 5114). Its `if` is asked about whoever would enter. What is only to be avoided goes to `hot`. Someone inside may move about in it. */
-function barred(s: State, u: Unit, e: Record<string, any>, hot: Sq[]): Sq[] {
+/** Zones whose rule keeps a combatant out (4965, 5114). Its `if` is asked about whoever would enter. What is only to be avoided goes to `avoid`, and what is a hazard to them to `brink`. Someone inside may move about in it. */
+function barred(s: State, u: Unit, e: Record<string, any>, avoid: Sq[], brink: Sq[]): Sq[] {
   const out: Sq[] = [];
   for (const en of zoneEntries(s)) for (const x of en.r.mods.barred ?? []) {
     const z = s.zones[en.z!];
     if (x.if && !x.if({ s, self: u.id, tgt: z.own, by: z.own, own: z.own, it: -1, src: null, v: z.v, e })) continue;
     const cs = zoneCells(s, z), mine = on(u) ? cells(s, u) : [];
-    if (!cs.some((c) => mine.includes(c))) (x.type === 'avoid' ? hot : out).push(...cs);
+    if (!cs.some((c) => mine.includes(c))) (x.type === 'hazard' ? brink : x.type === 'avoid' ? avoid : out).push(...cs);
   }
   return out;
 }
@@ -787,8 +788,8 @@ defOps({
       }
       g.emit('forced', { u: u.id, k: a.k, by: a.by, from: was, path: r.path, sq: u.sq, z: u.z, stop: r.stop, dir: r.dir, src: a.sid });
       a.hz = [];
-      // One feature once in the whole forced movement, also when a rule could have ended it halfway (905).
-      for (const sq of r.path) for (const c of cellsOf(s.map.w, sq, u.sz)) { const k = G2(s).feat[c]; if (k >= 0 && G2(s).tags[c] & TAG.dangerous && !a.felt.includes(k)) { a.felt.push(k); a.hz.push(k); } }
+      // One feature once in the whole forced movement, also when a rule could have ended it halfway (905). Whoever is in the air passes above it (836, R-327).
+      for (const sq of r.path) if (low || levelAt(s, sq, u) >= high) for (const c of cellsOf(s.map.w, sq, u.sz)) { const k = G2(s).feat[c]; if (k >= 0 && G2(s).tags[c] & TAG.dangerous && !a.felt.includes(k)) { a.felt.push(k); a.hz.push(k); } }
       if (r.collision) { a.hitk = r.stop; a.hit = r.hit; g.emit('collision', { u: u.id, by: a.by, with: r.hit, src: a.sid }); g.fire('collided', { u: u.id, by: a.by, tgt: r.hit, src: a.sid, e: { n: a.n, kind: r.stop, how: a.k, ent: a.ent, dir: r.dir + 1 } }); }
       if (r.stop === 'drop') a.over = r.over;
       if (r.path.length) { crossed(g, u, trail, { kind: 'forced', how: a.k }); if (!a.rest) ended(); wakeAlong(g, u, r.path, high, low); }
@@ -819,7 +820,7 @@ defOps({
       }
       case 1: {
         a.q ??= Number((take(f) as string[])[0]);
-        const q = a.q as Sq, was = u.sq;
+        const q = a.q as Sq, was = u.sq, off = on(u) && u.z <= surface(s, u) ? was : -1;
         if (!cellsOf(s.map.w, q, u.sz).some((c) => s.map.features[G2(s).feat[c]]?.fall) && braced(g, a, u, a.by, lossOf(s, u, a.dist, a.far ?? 0), a.dist, on(u) && !hasCond(u, 'prone') && !noProne(s, u, a))) return;
         take(f);
         if (!on(u)) return g.pop(null);
@@ -831,7 +832,7 @@ defOps({
         pushed(u, toward(s.map.w, was, q), 'fall');
         g.emit('fall', { u: u.id, from: a.z, to: u.z, n, sq: q, was });
         crossed(g, u, [was, q], { kind: 'fall' });
-        g.fire('fell', { u: u.id, by: a.by, e: { n: a.dist, moved: a.far ?? 0 } });
+        g.fire('fell', { u: u.id, by: a.by, e: { n: a.dist, moved: a.far ?? 0, off } });
         f.step = 2;
         if (own) { a.own = 1; g.push('prog', { c: ctx({ self: u.id, own: -1, it: u.id, ent: own.split('#')[0], e: { n: a.dist } }), ps: [{ p: own, i: 0 }] }); return; }
         if (n > 0) g.push('lose', { u: u.id, n, by: a.by, why: 'Falling', ent: 'rule.4-4-10', fall: 1 });

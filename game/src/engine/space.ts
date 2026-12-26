@@ -472,6 +472,17 @@ export function asker(c: ECtx, of: Uid, f?: Fn | null, r?: Near, los = false): A
   if (f) { const e = { ...c }; o.f = (x) => { e.it = x; return !!f(e); }; }
   return o;
 }
+/**
+ * R-327: they are in an area of the ground, and not in the air above it (1325). A flight enters where it lands, and a fall where it ends, unless it began on the
+ * ground of the same area. `at` is the hook that asks. The rule of the area listens to `enters`, `moveEnd`, and `fell` for "enters", and to `actStart` or `actEnd` if it names them.
+ */
+export function treads(c: ECtx, a: Uid, at: string): boolean {
+  const s = c.s, u = s.units[a], kind = c.e?.kind;
+  if (!u || u.z > surface(s, u)) return false;
+  if (at === 'enters') return kind !== 'fly' && kind !== 'fall';
+  if (at === 'fell') { const off = c.e?.off as Sq | undefined; return !(off !== undefined && off >= 0 && c.z !== undefined && inZone(s, { ...u, sq: off }, s.zones[c.z])); }
+  return at !== 'moveEnd' || (kind === 'fly' && (c.e!.trail as Sq[]).at(-1) === u.sq);
+}
 /** Is nobody of that kind closer to `a` than `b` is? */
 const isNearest = (c: ECtx, a: Uid, b: Uid, kind = 'enemies', f?: Fn): boolean => {
   if (a < 0 || b < 0) return false;
@@ -493,6 +504,7 @@ Object.assign(VOC.fn, {
   nearest: { args: [2, 4], lazy: 3, run: isNearest },
   canHide: { args: 1, run: (c: ECtx, u: number) => u >= 0 && on(c.s.units[u]) && hideBlocked(c.s, c.s.units[u]) === null },
   grounded: { args: 2, run: two(grounded) },
+  treads: { args: 2, run: (c: ECtx, u: number, at: string) => u >= 0 && treads(c, u, at) },
   dark: { args: 1, run: (c: ECtx, u: number) => u >= 0 && inDark(c.s, bodyOf(c.s, u)) },
   terrain: { args: 2, run: (c: ECtx, u: number, t: string) => u >= 0 && terrainAt(c.s, bodyOf(c.s, u), t) },
   nearTerrain: { args: [3, 4], run: (c: ECtx, u: number, t: string, r: number | 'adj', other?: any) => u >= 0 && nearTerrain(c.s, bodyOf(c.s, u), t, r, !!other) },

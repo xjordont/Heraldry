@@ -907,7 +907,7 @@
 | D-901 | 12658 | May the minor hazard be Dodged? | No. A 5 to 6 forced by 12661 is not rolled. |
 | D-902 | 12663 | What happens in solo and cooperative play? | A random Hero is checked; the effect and the Slide direction are random (14775). |
 | D-903 | 12665 | Which edges may a competitive Hero with no looted Coins use? | The same two far edges (14822). In solo and cooperative play, any edge (12632). |
-| D-904 | 12667 | Who wins, and what counts? | Only a party with an escaped Hero can win, on all its Coin Value. With nobody escaped it is a draw. The 2 x coin bonus is competitive only. |
+| D-904 | 12667 | Who wins, and what counts? | A party with an escaped Hero beats one without, on all its Coin Value. With nobody escaped the Victory Conditions name no winner, so the most total Coin Value wins, then the Tiebreaker (12015), without the 2 x coin bonus, which is competitive only. |
 | D-905 | 12689 | Which Tablet Caches count for Collapse? | All three, since marking only the Greater would reveal it. |
 | D-906 | 12731 | What counts as moving within 1"? | Entering or moving inside that area, by any means, for Heroes and Monsters. |
 | D-907 | 12735 | Can the Codex be read after it is taken, or twice by one party? | No to both. |
@@ -954,7 +954,7 @@
 | D-948 | 13380 | Does the Spirit's Target Priority beat an Engaged enemy? | No. It chooses the Primary Target only (7640). The engine's Engaged-enemy rule still comes first. |
 | D-949 | 13396 | Where does the Shadow Brand Spectre appear? | In a legal square adjacent to the Hero, chosen by the player, when the offer at battle start is accepted. |
 | D-950 | 13454 | When is a Magically Sealed Chest revealed? | As soon as a Hero who may contest stands adjacent, so always before anything is paid. |
-| D-951 | 13460 | Do Knocked Out Heroes count as surviving, and which parties are compared? | They survive, so a party with one on the field has not all escaped. Only a party with an escaped Hero is compared. |
+| D-951 | 13460 | Do Knocked Out Heroes count as surviving, and which parties are compared? | They survive, so a party with one on the field has not all escaped. A party with an escaped Hero beats one without. With nobody escaped, 12015 decides: the most total Coin Value, then the Tiebreaker. |
 | D-952 | 13486 | Are a Reagent Chest's rewards and its token one carried thing? | Yes, one bundle. |
 | D-953 | 13498 | What is AV from metal armour? | The AV of metal Chest armour. |
 | D-954 | 13507 | One damage type and roll for everyone? | Yes, one 1d4 and one shared damage roll. |
@@ -984,7 +984,7 @@
 | D-978 | 13971 | With a single Sarcophagus after scaling, which one is placed? | The one beside Random Group 1, so that 13998 still holds. The Tomb Herald then guards it. |
 | D-979 | 14005 | What counts as moving within 1" of a Pressure Plate? | A movement step by a Hero. Arriving by teleport does not set it off. |
 | D-980 | 14007 | Does a Desert King's Trinket count toward Coin Value? | No: it has no list price and was not gained from a Treasure roll (3458). It is kept only if its load is carried out. |
-| D-981 | 14013 | Who wins the tomb if nobody has escaped? | Nobody: it is a draw. Only a party with a Hero who escaped can win. |
+| D-981 | 14013 | Who wins the tomb if nobody has escaped? | The party with the most total Coin Value, then the Tiebreaker (12015). A party with a Hero who escaped beats one without. |
 | D-982 | 14053 | Where does the marker go when the Sandwyrm sees no enemy (perception 12", Tremorsense 9")? | It stays where it is. |
 | D-983 | 14053 | Which point may the losing party choose for the first emergence? | Any legal placement wholly inside the Shifting Sands Zone; if none is legal, the nearest legal placement to the zone's middle. |
 | D-984 | 14068 | What does it mean that the opposing party makes the Hoard rolls? | Nothing in play: the engine rolls, there is no choice to make, and the loot goes to the looting party. |

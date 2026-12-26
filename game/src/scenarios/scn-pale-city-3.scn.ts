@@ -163,7 +163,7 @@ export default {
           case 0: {
             if (pve) { f.v.kind = g.roll(6, "Wyrm's Lair") <= 3 ? 'icicles' : 'freeze'; f.step = 2; continue; }
             f.step = 1;
-            return g.ask(chooser, 'pick', -1, "Wyrm's Lair: which effect?", [{ id: 'icicles', label: 'Falling Icicles' }, ...(squares.length ? [{ id: 'freeze', label: 'Flash Freeze' }] : [])], { ent: `${C5}.wyrms-lair-effects` });
+            return g.ask(chooser, 'pick', -1, "Wyrm's Lair: which effect?", [{ id: 'icicles', label: 'Falling Icicles', data: { does: '1d3 enemy Heroes of your choice suffer 1d4 piercing damage each.' } }, ...(squares.length ? [{ id: 'freeze', label: 'Flash Freeze', data: { does: 'One 3" x 3" area of your choice becomes Slippery Terrain until the end of the next round. Whoever moves through it makes a DEX Check, and falls Prone on a failure.' } }] : [])], { ent: `${C5}.wyrms-lair-effects` });
           }
           case 1: f.v.kind = (take(f) as string[])[0]; f.step = 2; continue;
           case 2: {
@@ -252,7 +252,7 @@ export default {
     // 13726.
     [`${C5}.looting-the-hoard`]: {
       name: 'Looting the Hoard',
-      acts: [{ id: 'loot', name: 'Loot the Hoard', cost: { ap: 3 }, interact: true, harmful: false, if: "self.hero && self.contests && fn('pc5Slain')", do: [{ op: 'custom', fn: 'pc5Loot' }] }],
+      acts: [{ id: 'loot', name: 'Loot the Hoard', cost: { ap: 3 }, interact: true, harmful: false, if: "self.hero && self.contests && fn('pc5Slain')", needs: [["fn('pc5Slain')", "The Ice Wyrm has to be defeated first."]], do: [{ op: 'custom', fn: 'pc5Loot' }] }],
     },
     // 13797.
     [`${C6}.ice-mephits`]: { name: 'Ice Mephits' },

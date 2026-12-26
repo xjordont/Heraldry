@@ -413,11 +413,11 @@ const specs: Record<string, RuleSpec> = {
   [FEY]: {
     name: 'Fey Circle of Illusions',
     on: [{ at: 'battleStart', once: 'adventure', do: [{ op: 'zone', at: 'obj:ring', shape: { rect: [2, 2] }, name: 'Mushroom Ring', until: 'adventure', rule: { name: 'Mushroom Ring', on: [
-      { at: 'enters', who: 'any', if: "self.hero && !scen('ringSprung')", do: [mark('ringSprung'), { op: 'check', who: 'self', ab: 'SPI', against: 'illusion',
+      ...(['enters', 'moveEnd', 'fell'] as const).map((at) => ({ at, who: 'any' as const, if: `self.hero && !scen('ringSprung') && treads(self, '${at}')`, do: [mark('ringSprung'), { op: 'check', who: 'self', ab: 'SPI', against: 'illusion',
         pass: [{ op: 'grant', to: 'self', until: 'nextRoundEnd', rule: { name: 'Seen through the Ring', mods: [{ q: 'checkAdv', if: "resists('illusion')" }] } }, claim(FEY, coins(2))],
         fail: [{ op: 'pickUnits', from: { t: 'unit', who: 'ally', range: 'global', los: false, if: 'tgt.hero && tgt.hp > 0' }, as: 'foe', title: 'Whom do they take for an enemy?', random: true },
           { op: 'each', of: '$foe', do: [{ op: 'grant', to: 'self', until: 'roundEnd', v: { t: 'it.id' }, rule: 'fx.sec-greenmark.delusion' }] },
-          { op: 'object', how: 'remove', of: 'obj:ring' }, { op: 'endZone' }] }] },
+          { op: 'object', how: 'remove', of: 'obj:ring' }, { op: 'endZone' }] }] as Op[] })),
     ] } }] }],
   },
   'fx.sec-greenmark.delusion': {

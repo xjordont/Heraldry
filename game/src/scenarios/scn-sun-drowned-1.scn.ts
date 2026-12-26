@@ -275,7 +275,7 @@ export default {
     // 13938 to 13941. The power is claimed once: in solo play the adventure goes on after it. "On a later activation": once in an activation.
     [`${S2}.using-the-brazier`]: {
       name: 'Using the Brazier',
-      acts: [{ id: 'bind', name: 'Attempt the Attunement Ritual', cost: { ap: 3 }, limit: 'act', interact: true, harmful: false, if: "self.hero && self.contests && self.bears('brazier') && !scen('claimed')", do: [
+      acts: [{ id: 'bind', name: 'Attempt the Attunement Ritual', cost: { ap: 3 }, limit: 'act', interact: true, harmful: false, if: "self.hero && self.contests && self.bears('brazier') && !scen('claimed')", needs: [["!scen('claimed')", "The Brazier's power is claimed already."], ["self.bears('brazier')", 'Whoever does this has to carry the Lost Brazier.']], do: [
         { op: 'check', who: 'self', ab: 'SPI',
           pass: [
             { op: 'coins', n: '8 * coin', kind: 'primary' },

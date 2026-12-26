@@ -368,7 +368,7 @@ MORE.arrive = (r: Run, o: As<'arrive'>) => {
     units = p.map((y) => ({ m: y.mon, n: y.n })); key += `:${s.groups.length + 1}`; name ??= packName(p);
   }
   const cap = val(o.cap), total = val(o.total), adj = o.within === 'adj', within = adj ? undefined : val(o.within), of = adj ? bodyOf(s, x) : null;
-  const d: Reinforce = { key, units, sq, awake: o.awake !== false, ...(name ? { name } : {}), ...(o.hostile ? { hostile: o.hostile, side: partyOf(r) } : {}), ...(cap === undefined ? {} : { cap }), ...(total === undefined ? {} : { total }), ...(within === undefined ? {} : { within }), ...(of ? { beside: { sz: of.sz, z: of.z } } : {}), ...(o.rule ? { rule: o.rule } : {}), ...(o.cv ? { cv: true } : {}), ...(o.ready ? { ready: true } : {}) };
+  const d: Reinforce = { key, units, sq, awake: o.awake !== false, ...(name ? { name } : {}), ...(o.hostile ? { hostile: o.hostile, side: partyOf(r) } : {}), ...(cap === undefined ? {} : { cap }), ...(total === undefined ? {} : { total }), ...(within === undefined ? {} : { within }), ...(of ? { beside: { sz: of.sz, z: of.z } } : {}), ...(o.rim ? { rim: true } : {}), ...(o.rule ? { rule: o.rule } : {}), ...(o.cv ? { cv: true } : {}), ...(o.ready ? { ready: true } : {}) };
   const by = units.length && !reinforceNo(s, d) ? ferry(s) : null, p = by ? s.parties[by.side] : null;
   if (by && p) { r.x.d = d; r.x.by = by.ent; r.x.side = by.side; g.ask(by.side, 'pick', p.leader, `${C.name(by.ent)}: ignore these reinforcements?`, [{ id: 'yes', label: 'Ignore them' }, { id: 'no', label: 'Let them come' }], { ent: by.ent, ctx: { suggest: 'yes' } }); return 3; }
   setName(r.c, o.as ?? 'arrived', !units.length ? [] : reinforce(g, d));

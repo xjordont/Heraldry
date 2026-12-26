@@ -22,13 +22,19 @@ import { camp, CLIMATE, Happened, HeroLine, many, Rolled, does, to, Troop, Word 
 import { Question, Settle, useChoice } from './question.tsx';
 import { suits } from './words.ts';
 
+/** Why there was more than one roll, and what came of it: a scenario that was played last time (15815), or the Map Room (15531). */
+export function twice(l: readonly number[], climate: string, before: string | undefined): string {
+  const again = l.length > 1 && before === `scn.${climate}-${l[0]}`, rest = again ? l.slice(1) : l, says = again ? `The d6 showed ${l[0]}, which is the adventure before this one, so it was rolled again: ${rest[0]}.` : `The Core Scenario, by the roll of a d6: ${rest[0]}.`;
+  if (rest.length < 2) return says;
+  return `${says} The Map Room gave ${rest.length > 2 ? `${rest.length - 1} more rolls` : 'one more roll'}: ${rest.slice(1).join(', ')}. ${rest.every((x) => x === rest[0]) ? 'That is the same Core Scenario, so there was nothing to choose between, and the TAP brought nothing.' : 'The party may play either.'}`;
+}
 /** What the dice have said about this adventure so far. */
 export function Way({ c, all }: { c: Campaign; all?: boolean }) {
   const r = road(camp.value!.tale.value), a = c.adv, scn = a?.scenario, clim = a?.climate, rest = r.rest.filter((e) => !(e.t === 'log' && e.x.k === 'next' && e.x.ent === r.event?.ent));
   return (
     <>
       {clim && CLIMATE[clim] && <Rolled d={6} r={r.climate} title={CLIMATE[clim]} ent={`cli.${clim}`}><p class="quiet">{r.climate ? 'The Climate, by the roll of a d6.' : 'The Climate was chosen, not rolled.'}</p></Rolled>}
-      {scn && <Rolled d={6} r={r.scenario?.at(-1)} title={nameOf(scn)} ent={scn}><p class="quiet">{r.scenario ? r.scenario.length > 1 ? `The Core Scenario. Rolled: ${r.scenario.join(', ')}.` : 'The Core Scenario, by the roll of a d6.' : 'The Core Scenario.'}</p>{all && flavourOf(entry(scn)?.e) && <p class="flavour">{flavourOf(entry(scn)?.e)}</p>}</Rolled>}
+      {scn && <Rolled d={6} r={r.scenario?.at(-1)} title={nameOf(scn)} ent={scn}><p class="quiet">{r.scenario ? r.scenario.length > 1 ? twice(r.scenario, clim ?? '', c.past.filter((x) => x.n < c.n).at(-1)?.scenario) : 'The Core Scenario, by the roll of a d6.' : 'The Core Scenario.'}</p>{all && flavourOf(entry(scn)?.e) && <p class="flavour">{flavourOf(entry(scn)?.e)}</p>}</Rolled>}
       {r.event && <Rolled d={10} r={r.event.r} title={nameOf(r.event.ent)} ent={r.event.ent}><p><Rich text={does(r.event.ent, 420)} /></p>{c.mode === 'solo' && r.event.ent === 'exp.4' && <p class="said">No opposing party is on this road, so it changes nothing.</p>}</Rolled>}
       {rest.length > 0 && <ul class="entry-lines">{rest.map((e, i) => <Happened key={i} e={e} c={c} />)}</ul>}
     </>

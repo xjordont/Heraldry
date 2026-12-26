@@ -97,7 +97,7 @@ export function interactNo(g: G, u: Unit, o: Obj | undefined, how: string, far =
   if (act.if && !act.if(lookCtx(s, c))) {
     // Many objects are out of the question only while an enemy is adjacent (16245, 16247): then the reason has a name.
     const why = act.spec.if ?? '', foes = why.includes('self.engaged') && engaged(s, u) && test(why.replaceAll('self.engaged', 'false'), lookCtx(s, c)) ? s.units.filter((x) => x.at === 'in' && x.hp > 0 && isEnemy(s, u, x) && near(s, u, x)).map((x) => x.name) : [];
-    return foes.length ? `Not while you are Engaged with ${foes.length < 3 ? foes.join(' and ') : `${foes.slice(0, -1).join(', ')}, and ${foes[foes.length - 1]}`}.` : 'Not possible now.';
+    return foes.length ? `Not while you are Engaged with ${foes.length < 3 ? foes.join(' and ') : `${foes.slice(0, -1).join(', ')}, and ${foes[foes.length - 1]}`}.` : act.spec.needs?.find(([is, words]) => words && !test(is, lookCtx(s, c)))?.[1] ?? 'Not possible now.';
   }
   if (far) return null;
   const k = costOf(g, u, { ap: 1, ...act.spec.cost }, c, 'interact', undefined, act.prog);
@@ -497,7 +497,7 @@ const real = (b: ActionButton): boolean => !b.no && b.id !== 'end' && b.id !== '
 function endButton(s: State, u: Unit, out: ActionButton[]): ActionButton[] {
   if (asks(s, 'noUse')) for (const b of out) if (!b.no) { const [k, o, ...how] = b.id.split(':'), no = useNo(s, u, kindOf(u, b.id) + (b.cost?.ap > 0 && strikes(actOf(u, b.id)) ? ' attack' : ''), b.cost?.ap, { harmful: harmOf(u, b.id), ...(k === 'interact' ? { obj: Number(o), how: how.join(':') } : {}) }); if (no) b.no = no; }
   // Buttons for what is carried say what is missing, in place of a bare refusal.
-  for (const b of out) if (b.no === 'Not now.') b.no = /^ability:.*core\.bearer/.test(b.id) ? 'Nothing is carried that could be passed on.' : /Wild Shape/.test(b.label) ? (/^End/.test(b.label) ? 'Not in Wild Shape.' : 'This form cannot be taken now.') : b.id.startsWith('interact:') && u.carry.length ? 'Something is carried already.' : b.id.startsWith('interact:') && s.units.some((x) => on(x) && x.hp > 0 && isFoe(s, u, x) && near(s, u, x)) ? 'Not while **Engaged**.'.replace(/\*/g, '') : b.no;
+  for (const b of out) if (b.no === 'Not now.') b.no = /^ability:.*core\.bearer.*place/.test(b.id) ? 'Nothing is carried that could be put down.' : /^ability:.*core\.bearer/.test(b.id) ? 'Nothing is carried that could be passed on.' : /Wild Shape/.test(b.label) ? (/^End/.test(b.label) ? 'Not in Wild Shape.' : 'This form cannot be taken now.') : b.id.startsWith('interact:') && u.carry.length ? 'Something is carried already.' : b.id.startsWith('interact:') && s.units.some((x) => on(x) && x.hp > 0 && isFoe(s, u, x) && near(s, u, x)) ? 'Not while **Engaged**.'.replace(/\*/g, '') : b.no;
   const end = u.spentAp > 0 || freeAp(u) <= 0 || helpless(s, u) || !out.some(paid);
   out.push({ id: 'end', group: 'other', label: 'End activation', ent: 'rule.3-3-1', cost: { ap: 0 }, need: [], ...(end ? {} : { no: 'Spend at least 1 AP first. Wait is enough.' }) });
   return out;

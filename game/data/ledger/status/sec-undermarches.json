@@ -64,18 +64,19 @@
   "auditedHash": "61f21b98e6e16b09"
  },
  {
-  "id": "sec.undermarches.cavern-fungus-grove-hazard-and-boon",
-  "status": "tested",
-  "tests": [
-   "sec.undermarches.cavern-fungus-grove-hazard-and-boon (11467, 11468)",
-   "sec.undermarches.cavern-fungus-grove-hazard-and-boon (11468)",
-   "sec.undermarches.cavern-fungus-grove-hazard-and-boon (11469)",
-   "tests/scenario/audit-sec-undermarches.test.ts",
-   "tests/scenario/consistency-b2.test.ts#b2 sec.undermarches.cavern-fungus-grove-hazard-and-boon"
-  ],
-  "implementedBy": "sec-undermarches author",
-  "ruling": "The 1d4 goes to a Check and is declared before the roll (R-238).",
-  "note": "Corrected (consistency-b2) after consistency-c1 and consistency-c2: whoever flew over the Grove, was pushed through the air above it, or ended an activation in that air made the SPI Check (11467), against 1325 and R-327. Now it counts for whoever walks, is pushed, lands, or falls into it. For another auditor."
+   "id": "sec.undermarches.cavern-fungus-grove-hazard-and-boon",
+   "status": "tested",
+   "tests": [
+     "sec.undermarches.cavern-fungus-grove-hazard-and-boon (11467, 11468)",
+     "sec.undermarches.cavern-fungus-grove-hazard-and-boon (11468)",
+     "sec.undermarches.cavern-fungus-grove-hazard-and-boon (11469)",
+     "tests/scenario/audit-sec-undermarches.test.ts",
+     "tests/scenario/consistency-b2.test.ts#b2 sec.undermarches.cavern-fungus-grove-hazard-and-boon",
+     "tests/scenario/audit-consistency-c2b.test.ts#c2b sec.undermarches.cavern-fungus-grove-hazard-and-boon"
+   ],
+   "implementedBy": "sec-undermarches author",
+   "ruling": "The 1d4 goes to a Check and is declared before the roll (R-238).",
+   "note": "Corrected (consistency-b3): a failed Jump over the Grove leaves a Hero who is not attuned before it (1405)."
  },
  {
   "id": "sec.undermarches.lost-miners-final-stand",

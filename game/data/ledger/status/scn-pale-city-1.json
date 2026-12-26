@@ -6,12 +6,14 @@
       "scn.pale-city-1 (134",
       "tests/scenario/audit-scn-pale-city-1.test.ts#audit scn.pale-city-1 (13",
       "tests/scenario/audit-scn-pale-city-1.test.ts#closer scn.pale-city-1 (13",
-      "tests/scenario/audit-scn-pale-city-1.test.ts#sweep-3 scn.pale-city-1 (13"
+      "tests/scenario/audit-scn-pale-city-1.test.ts#sweep-3 scn.pale-city-1 (13",
+      "tests/scenario/scenario-fix-1.test.ts#scn.pale-city-1 (12015)",
+      "tests/scenario/audit-consistency-c2b.test.ts#c2b scn.pale-city-1 (12015)"
     ],
     "implementedBy": "scn-pale-city-1 author",
-    "note": "Corrected by the closer: 13448, the parties placed only the first two of up to five random Groups, and Monsters beside the first of a Group could stand nearer than 6\" to a Chest or 8\" to a deployment zone. R-263, the winner now places the first Group. Earlier, corrected by the auditor: 13440, the contents of an opener whom the rigged Chest Knocks Out lie beside them. Changed since by the engine author: the layer itself keeps the terms of 13448 for every Monster, before anybody is deployed, and no `ready` moves them afterwards.",
-    "ruling": "13460: Knocked Out Heroes survive, so a party has not all escaped while one lies on the field. Only a party with an escaped Hero is compared.",
-    "auditedBy": "sweep-3 auditor p1",
+    "note": "Corrected (scenario-fix-1): 12015, where no Hero of either party has escaped, the most total Coin Value wins, then the printed Tiebreaker. A party that escaped still beats one that did not. Corrected by the closer: 13448, the parties placed only the first two of up to five random Groups, and Monsters beside the first of a Group could stand nearer than 6\" to a Chest or 8\" to a deployment zone. R-263, the winner now places the first Group. Earlier, corrected by the auditor: 13440, the contents of an opener whom the rigged Chest Knocks Out lie beside them. Changed since by the engine author: the layer itself keeps the terms of 13448 for every Monster, before anybody is deployed, and no `ready` moves them afterwards.",
+    "ruling": "13460: Knocked Out Heroes survive, so a party has not all escaped while one lies on the field. A party with an escaped Hero beats one without, and with nobody escaped 12015 decides.",
+    "auditedBy": "consistency-c2",
     "auditedHash": "062b0f643b79ff19"
   },
   {
@@ -46,12 +48,14 @@
       "scn.pale-city-2 (13",
       "tests/scenario/audit-scn-pale-city-1.test.ts#audit scn.pale-city-2 (13",
       "tests/scenario/audit-scn-pale-city-1.test.ts#closer scn.pale-city-2 (13",
-      "tests/scenario/audit-scn-pale-city-1.test.ts#sweep-3 scn.pale-city-2 (13"
+      "tests/scenario/audit-scn-pale-city-1.test.ts#sweep-3 scn.pale-city-2 (13",
+      "tests/scenario/scenario-fix-1.test.ts#scn.pale-city-2 (12015)",
+      "tests/scenario/audit-consistency-c2b.test.ts#c2b scn.pale-city-2 (12015)"
     ],
     "implementedBy": "scn-pale-city-1 author",
     "ruling": "13528: every Hero may leave by any edge, and the Treasure Chest outside is carried loot too. 13486: a Reagent Chest's rewards and its token are one bundle.",
-    "note": "Corrected by the closer: 13513 and 13514, single Monsters of Group 1 stood in a building or a doorway, and of Group 2 in the street or in the Laboratory. Earlier, corrected by the auditor and confirmed: 13530, the Coins of a Secondary Objective are not compared. Changed since by the engine author: 13513 and 13514 are terms of the layer (`spot`), kept before anybody is deployed.",
-    "auditedBy": "sweep-3 auditor p1",
+    "note": "Corrected (scenario-fix-1): 12015, where no Hero of either party has escaped, the most total Coin Value wins, then the printed Tiebreaker. A party that escaped still beats one that did not. Corrected by the closer: 13513 and 13514, single Monsters of Group 1 stood in a building or a doorway, and of Group 2 in the street or in the Laboratory. Earlier, corrected by the auditor and confirmed: 13530, the Coins of a Secondary Objective are not compared. Changed since by the engine author: 13513 and 13514 are terms of the layer (`spot`), kept before anybody is deployed.",
+    "auditedBy": "consistency-c2",
     "auditedHash": "c46590ed156f6e4d"
   },
   {

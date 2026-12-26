@@ -180,6 +180,17 @@ describe('a battle', () => {
     if (o.coins[1]) expect(all).toContain(`Their ${o.coins[1]}c: `);
     }
   }, 60_000);
+  it('says what the Coins came from when nobody carried anything off, and how an even score was decided (16262, 17657)', async () => {
+    const said = (scenario: string, over: object, change: (s: State) => void = () => {}): string => { const p = makePlan(db, { seed: 23, scenario, size: scenario === 'scn.learn-1' ? 2 : 3, variants: ['auto-setup'] } as never), s = structuredClone(newBattle(p, { db, id: 'r' }).state); s.parties = s.parties.map((x, i) => ({ ...x, name: ['Grey Pennon', 'Sable Hounds'][i] })) as never; s.round = 4; change(s); s.over = over as never; return briefing(db, s, p, []).report!.lines.join(' '); };
+    const cv = (n: number, coins: number): object => ({ lines: Array.from({ length: n }, () => ({ why: 'Goblin', kind: 'cv', n: coins, kept: true })) }), box = { kind: 'objective', key: 'strongbox', name: 'Strongbox', id: 990, sq: 40, held: -1, x: { strongbox: true, primary: true } };
+    const a = said('scn.basic-1', { winner: 1, grade: 'loss', coins: [3, 7], why: 'Round 6 is over.', detail: { accounts: [cv(3, 1), cv(7, 1)] } }, (s) => { s.objs = [...s.objs.filter((o) => !o.x?.strongbox), box as never]; });
+    expect(a).toContain('Sable Hounds took home 4c more. Their Coins came from 7 defeated Monsters, and Grey Pennon defeated 3. Nobody carried the **Strongbox** off the battlefield, so it counted for nobody.');
+    expect(a).not.toContain('Only what is carried off');
+    const even = { grade: 'win', coins: [2, 2], why: 'Round 4 is over.' }, satchel = (u: number) => (s: State): void => { const o = s.objs.find((x) => x.name === 'Dispatch Satchel')!; o.held = u < 0 ? -1 : s.units.filter((x) => x.kind === 'hero')[u].id; };
+    expect(said('scn.learn-1', { ...even, winner: 0 }, satchel(0))).toMatch(/The tiebreaker decided it\. Both sides have 2c\. \*\*\S+\*\* of Grey Pennon was carrying the \*\*Dispatch Satchel\*\* when Round 4 ended/);
+    const b = said('scn.learn-1', { ...even, winner: 0 }, (s) => { satchel(-1)(s); const x = s.units.filter((u) => u.kind === 'hero'); x.forEach((u, i) => { u.at = 'in'; u.hp = i === x.length - 1 ? 0 : 5; }); });
+    expect(b).toMatch(/nobody was carrying the \*\*Dispatch Satchel\*\* at the end\. Grey Pennon won with more surviving Heroes, \d against \d\./);
+  });
   it('goes on with a legal answer when the rival fails', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const b = newBattle(makePlan(db, { seed: 5, scenario: 'scn.learn-1' }), { db, id: 'b3', rival: { decide: async () => { throw new Error('asleep'); } } });

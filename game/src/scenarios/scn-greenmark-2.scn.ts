@@ -41,7 +41,6 @@ function edges(s: State, u: Unit): { id: string; label: string; sq: Sq; d: numbe
     { id: 's', label: 'South edge', sq: (h - 1) * w + (w >> 1), d: h - y - n }, { id: 'w', label: 'West edge', sq: (h >> 1) * w, d: x },
   ];
 }
-const onEdge = (s: State, id: string, q: Sq): boolean => { const { w, h } = s.map, x = q % w, y = (q / w) | 0; return id === 'n' ? y === 0 : id === 's' ? y === h - 1 : id === 'w' ? x === 0 : x === w - 1; };
 
 /* ------------------------------------------------------------- the Webbed Sections */
 
@@ -98,23 +97,6 @@ const ops: Record<string, Handler> = {
     f.step = 1;
     if (tied.length > 1 && party(s, loser)) return g.ask(loser, 'pick', s.parties[loser]!.heroes[s.parties[loser]!.leader ?? 0], 'By which edge do the Bandits come?', tied.map((e): Choice => ({ id: e.id, label: e.label, sq: e.sq })), { ent: `${S3}.bandit-reinforcements` });
     f.v.$ = [tied[tied.length > 1 ? g.rd(tied.length, 'edge of the Bandits', tied.map((e) => e.label)) : 0].id];
-  },
-  /** "They are placed touching that edge." */
-  gm3Touch(g, f) {
-    const c = f.v.c as Ctx, s = g.s, id = String(s.scen.reinforceEdge ?? '');
-    g.drop();
-    const mid = edges(s, captain(s)!).find((e) => e.id === id)?.sq;
-    if (mid === undefined) return;
-    for (const i of (c.names?.arrived as Uid[] | undefined) ?? []) {
-      const u = s.units[i];
-      if (!on(u) || onEdge(s, id, u.sq)) continue;
-      const w = s.map.w, o = occ(s);
-      let best: Sq | null = null;
-      for (let q = 0; q < w * s.map.h; q++) if (onEdge(s, id, q) && canPlace(G2(s), o, q, u.sz) && (best === null || distHalf(w, q, 1, mid, 1) < distHalf(w, best, 1, mid, 1))) best = q;
-      if (best === null) continue;
-      stand(s, u, best);
-      g.emit('place', { u: u.id, sq: best, z: u.z, how: 'arrives' });
-    }
   },
   /** 12268: who has attacked an accompanying Giant Tarantula in their latest activation. */
   gm4Foe(g, f) {
@@ -281,11 +263,10 @@ export default {
       name: 'Bandit Reinforcements',
       on: [{ at: 'roundEnd', if: 'round == 3', once: 'adventure', do: [
         { op: 'custom', fn: 'gm3Edge' },
-        { op: 'arrive', if: "n('go')", key: 'toll-bandits', units: [{ m: 'mon.bandit', n: '(apl + 1) / 2' }], at: '$mid', awake: true },
-        { op: 'if', if: "n('go')", then: [{ op: 'custom', fn: 'gm3Touch' }] },
+        { op: 'arrive', if: "n('go')", key: 'toll-bandits', units: [{ m: 'mon.bandit', n: '(apl + 1) / 2' }], at: '$mid', awake: true, rim: true },
       ] }],
     },
-    [`${S3}.looting-wagons`]: { name: 'Looting Wagons', acts: [{ id: 'loot', name: 'Loot', cost: { ap: 1 }, interact: true, harmful: false, if: "self.hero && self.contests && !fn('gm3Guarded')", do: [{ op: 'tally', key: 'wagons' }, { op: 'custom', fn: 'open' }] }] },
+    [`${S3}.looting-wagons`]: { name: 'Looting Wagons', acts: [{ id: 'loot', name: 'Loot', cost: { ap: 1 }, interact: true, harmful: false, if: "self.hero && self.contests && !fn('gm3Guarded')", needs: [["!fn('gm3Guarded')", "The Toll Captain holds this Wagon hostage."]], do: [{ op: 'tally', key: 'wagons' }, { op: 'custom', fn: 'open' }] }] },
     [`${CAP}.command-raiders`]: {
       name: 'Command Raiders',
       on: [{ at: 'actStart', do: [
@@ -327,6 +308,7 @@ export default {
     },
     [WEB]: {
       name: 'Webbed Section',
+      mods: [{ q: 'barred', type: 'hazard', if: `self.key != '${BROOD}'` }],
       on: [
         // R-327: whoever is in the air passes above.
         ...(['enters', 'moveEnd', 'fell', 'actEnd'] as const).map((at) => ({ at, who: 'any' as const, if: `self.key != '${BROOD}' && fn('treads', self, '${at}')`, do: [{ op: 'check' as const, who: 'self', ab: 'DEX' as const, terrain: true, against: 'immobilized', fail: [{ op: 'cond' as const, to: 'self', c: 'immobilized' as const }, { op: 'grant' as const, to: 'self', until: 'adventure' as const, rule: WEBBED, if: 'self.immobilized' }] }] })),

@@ -267,7 +267,7 @@ export default {
     [`${P}.shadows-pull`]: { name: "Shadow's Pull", on: [{ at: 'actEnd', who: 'any', if: "self.hero && fn('um3Shadowed')", do: [{ op: 'damage', to: 'self', roll: '1', type: 'ice' }] }] },
     [`${P}.consecrating-fonts`]: {
       name: 'Font of Light',
-      acts: [{ id: 'consecrate', name: 'Consecrate the Font', cost: { ap: 2 }, interact: true, harmful: false, if: `self.hero && self.contests && !o('lit') && fn('um3Warden')`, do: [
+      acts: [{ id: 'consecrate', name: 'Consecrate the Font', cost: { ap: 2 }, interact: true, harmful: false, if: `self.hero && self.contests && !o('lit') && fn('um3Warden')`, needs: [["fn('um3Warden')", "Only the Light's Wardens do this."], ["!o('lit')", 'This Font is lit already.']], do: [
         { op: 'check', who: 'self', ab: 'SPI', pass: [{ op: 'object', how: 'set', light: 3, x: { lit: 1 } }] },
       ] }],
     },

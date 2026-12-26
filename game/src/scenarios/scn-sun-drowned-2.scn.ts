@@ -104,10 +104,11 @@ export default {
       lost: (j) => (sarcophagi(j).filter((o) => !o.x?.looted).length + bundles(j).filter((o) => !o.gone || o.x?.out).length < half(j) ? 'Too little of what lay in the Sarcophagi can still be brought out.' : null),
       // 14013: every Sarcophagus looted, and all surviving Heroes of at least one party out.
       ends: (j) => (looted(j) === sarcophagi(j).length && j.sides().some((side) => j.gone(side) && j.fled(side)) ? 'Every Royal Sarcophagus is looted, and a party has escaped.' : null),
-      winner: (j) => { const out = j.sides().filter((side) => j.fled(side)); return out.length === 1 ? out[0] : null; },
-      total: (j, side) => (j.fled(side) ? j.worth(side) : -1),
+      winner: (j) => { const out = j.sides().filter((side) => j.escaped(side).length > 0); return out.length === 1 ? out[0] : null; },
+      // 14013, and 12015 where nobody has escaped.
+      total: (j, side) => j.escapedWith(side),
       // 14015.
-      tie: (j, side) => (j.fled(side) ? byParty(j, side) : 0),
+      tie: (j, side) => byParty(j, side),
       progress: (j) => [
         ...(j.pve ? [{ label: 'Sarcophagus loot brought out', n: brought(j), of: half(j) }, { label: 'Heroes extracted', n: j.out(0).length, of: j.need }] : []),
         ...j.sides().map((side) => ({ label: 'Sarcophagi looted', n: byParty(j, side), of: sarcophagi(j).length, side })),
@@ -327,12 +328,12 @@ export default {
     [SEALS]: {
       name: 'Royal Sarcophagus',
       acts: [
-        ...(['STR', 'INT'] as const).map((ab) => ({ id: ab === 'STR' ? 'force' : 'unseal', name: ab === 'STR' ? 'Force the Sarcophagus open' : 'Unseal the Sarcophagus', cost: { ap: 2 }, interact: true, harmful: false, if: "self.hero && self.contests && !o('open')", do: [
+        ...(['STR', 'INT'] as const).map((ab) => ({ id: ab === 'STR' ? 'force' : 'unseal', name: ab === 'STR' ? 'Force the Sarcophagus open' : 'Unseal the Sarcophagus', cost: { ap: 2 }, interact: true, harmful: false, if: "self.hero && self.contests && !o('open')", needs: [["!o('open')", "It is open already."]], do: [
           { op: 'custom' as const, fn: 'sd2Disturb' },
           { op: 'wake' as const, who: '$g1', if: "n('wake')" },
           { op: 'check' as const, who: 'self', ab, pass: [{ op: 'object' as const, how: 'set' as const, x: { open: 1 } }] },
         ] as Op[] })),
-        { id: 'loot', name: 'Loot the Sarcophagus', cost: { ap: 1 }, interact: true, harmful: false, if: "self.hero && self.contests && o('open') && !o('looted')", do: [
+        { id: 'loot', name: 'Loot the Sarcophagus', cost: { ap: 1 }, interact: true, harmful: false, if: "self.hero && self.contests && o('open') && !o('looted')", needs: [["o('open')", "The Sarcophagus has to be opened first."], ["!o('looted')", "It is looted already."]], do: [
           { op: 'custom', fn: 'sd2Disturb' },
           { op: 'wake', who: '$g1', if: "n('wake')" },
           { op: 'custom', fn: 'sd2Looted' },

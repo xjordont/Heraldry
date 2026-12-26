@@ -9,7 +9,7 @@ import { ground, kindFor, loops, regions } from '../../src/board/cells.ts';
 import { battle, events, feats, unit } from '../../src/board/demo/scenes.ts';
 import { heaps, darkness, shapeOf } from '../../src/board/objects.ts';
 import { checkSize, MAX_SIDE } from '../../src/board/pen.ts';
-import { defaultLabel, graves, labelsOf, lookKey, lookOf, shortsOf, WORST, worstOf } from '../../src/board/pieces.ts';
+import { defaultLabel, graves, labelsOf, lookKey, lookOf, shortsOf, tagsOf, WORST, worstOf } from '../../src/board/pieces.ts';
 import { choreograph, sumOf } from '../../src/board/play.ts';
 import type { Cue, Score } from '../../src/board/play.ts';
 import { known, sheet } from '../../src/board/terrain.ts';
@@ -85,6 +85,11 @@ describe('pieces', () => {
     expect([...l.values()]).toEqual(['E', 'Ed', 'Gb1', 'Gh1', 'Go1', 'Go2', 'W1', 'Wc1']); expect(new Set(l.values()).size).toBe(8); expect([...labelsOf([...all, at(8, 'Edwin', 1)])].slice(0, 8)).toEqual([...l]);
   });
   test('the sum beside the dice adds up', () => { expect([sumOf(3, 4, false), sumOf(14, 12, false), sumOf(7, 7, true), sumOf(5, 5, false)]).toEqual(['+ 1 = 4', '- 2 = 12', '= 7', '']); });
+  test('a Monster has fuller names for a place with room, and the last word alone only while no other kind ends in it', () => {
+    const at = (id: number, name: string, side: 0 | 1 | 2 = 2): State['units'][number] => unit(id, { key: 'x', name, side, sq: id }), m = tagsOf([at(0, 'Edda', 0), at(1, 'Dire Wolf 2'), at(2, 'Skeleton Warrior'), at(3, 'Winter Wolf 1'), at(4, 'Goblin 3')]);
+    expect([...m]).toEqual([[1, ['Dire Wolf 2']], [2, ['Skeleton Warrior', 'Warrior']], [3, ['Winter Wolf 1']], [4, ['Goblin 3']]]);
+    const l = lookOf(some, { groups: [] }, {}); expect(lookKey({ ...l, over: true })).not.toBe(lookKey(l)); expect(lookKey({ ...l, left: true })).not.toBe(lookKey({ ...l, right: true }));
+  });
   test('height shows on a piece only when it is not the height of its ground, or when the piece is chosen', () => { const s = { groups: [] }, high = { ...some, z: 2 }; expect([lookOf(high, s, {}, { ground: 2 }).z, lookOf(high, s, {}, { ground: 0 }).z, lookOf(high, s, {}, { ground: 2, chosen: true }).z]).toEqual([0, 2, 2]); });
   test('the worst condition is the one that shows', () => { expect(worstOf([])).toBeNull(); expect(worstOf([{ c: 'slowed' }, { c: 'stunned' }])).toBe('stunned'); expect(worstOf([{ c: 'prone' }, { c: 'knockedOut' }])).toBe('knockedOut'); expect(new Set(WORST).size).toBe(16); });
   test('the shape comes from the side that looks', () => { const s = { groups: [] }, hero = { ...some, side: 0 as const }; expect(lookOf(some, s, {}).form).toBe('monster'); expect(lookOf(hero, s, {}).form).toBe('yours'); expect(lookOf(hero, s, { side: 1 }).form).toBe('rival'); });

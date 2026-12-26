@@ -241,7 +241,7 @@ const OPS: ScenarioFile['ops'] = {
     ((scen(s).$sec ??= {}) as Record<string, number>)[AURORA] = 1;
   },
   /** 11651: the tent stands on, with nothing left to find in it. */
-  pcTentStays(g) { const s = g.s, cells = site(s, 'tent'); g.drop(); addObj(g, { at: cells[0], key: 'searched-tent', kind: 'tent', name: 'Insulated Tent', x: { pass: true, sec: TENT } }).cells = [...cells]; moved(s); touch(s); },
+  pcTentStays(g) { const s = g.s, o = s.objs.find((x) => x.key === 'tent' && !x.gone); g.drop(); if (o) { o.key = 'searched-tent'; o.acts = []; o.cells = [...site(s, 'tent')]; } moved(s); touch(s); },
   /** 11574: the party that defeated the last Guardian. */
   pcGuardiansDown(g, f) {
     // In competitive play a last Guardian who falls to no party's doing earns nobody the Heart.
@@ -566,7 +566,7 @@ const specs: Record<string, RuleSpec> = {
     name: 'Lost Explorer\'s Insulated Tent',
     on: [{ at: 'battleStart', once: 'adventure', do: [{ op: 'zone', at: 'map', where: "fn('pcSite', $sq, 'tent')", until: 'adventure', name: 'Insulated Tent', rule: { name: 'Insulated Tent', mods: [{ q: 'noWeather', if: 'self.hero' }] } }] }],
     acts: [act('search', 'Search the tent', 1, 'self.contests', [{ op: 'check', who: 'self', ab: 'INT', about: 'search',
-      pass: [claim(TENT, coins(1), { op: 'pickUnits', from: { t: 'unit', who: 'allyOrSelf', range: 'global', los: false, if: 'tgt.hero' }, as: 'climber', title: 'Who carries the Climber\'s Kit?' }, { op: 'grant', to: '$climber', until: 'adventure', rule: FX('climbers-kit') }), gone, custom('pcTentStays')] }])],
+      pass: [claim(TENT, coins(1), { op: 'pickUnits', from: { t: 'unit', who: 'allyOrSelf', range: 'global', los: false, if: 'tgt.hero' }, as: 'climber', title: 'Who carries the Climber\'s Kit?' }, { op: 'grant', to: '$climber', until: 'adventure', rule: FX('climbers-kit') }), custom('pcTentStays')] }])],
   },
   [FX('climbers-kit')]: { name: 'Climber\'s Kit', mods: [{ q: 'checkAdv', if: "ab == 'STR' && kind == 'climb'" }] },
   [ARCH]: {

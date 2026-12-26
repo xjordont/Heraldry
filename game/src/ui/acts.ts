@@ -1,6 +1,7 @@
 // What an action that is neither an attack nor a Power does, said before it is done.
 import type { ActionButton } from '../engine/api.ts';
 import type { State, Uid, Unit } from '../engine/types.ts';
+import { brings } from '../game/tasks.ts';
 import { hideDistance } from '../engine/unit.ts';
 import { nameOf } from './book.ts';
 import { list, squareName } from './log.ts';
@@ -16,7 +17,10 @@ export function purpose(s: State, u: Unit, b: Pick<ActionButton, 'id'>, who?: Ui
     const n = Math.max(0, ...s.units.filter((x) => x.at === 'in' && x.sq >= 0 && x.hp > 0 && x.side !== u.side).map((x) => hideDistance(s, u, x))); return `${u.name} becomes Hidden: nobody who needs Line of Sight can target them, and their first attack or harmful Power has Advantage. That ends it, and so do damage, the loss of their Cover, ${n > 0 ? `an enemy who comes within ${n}", ` : ''}and being Engaged.`; }
   if (id === 'drop') { const it = thing === undefined ? undefined : u.items[Number(thing)]; return `${it ? `The ${it.name ?? nameOf(it.e)}` : 'It'} then lies at ${squareName(s.map.w, u.sq)}, where ${u.name} stands. This costs nothing. To pick it up again is an Interact [1 AP] for anyone beside it.`; }
   if (/core\.bearer.*place/.test(id)) { const l = held(s, u); return `${l.length > 1 ? `One of these, ${list(l, 'or')},` : `The ${l[0] ?? 'load'}`} then lies at ${spot(s, u)}. Anyone beside it who is not Engaged can pick it up.`; }
+  if (/core\.bearer.*give/.test(id)) { const l = held(s, u); return `${T === 'the target' ? 'The ally' : T} then carries ${l.length > 1 ? `one of these, whichever you choose next: ${list(l, 'or')}` : `the ${l[0] ?? 'load'}`}. Nothing is rolled.${l.length < 2 && s.objs.some((o) => u.carry.includes(o.id) && o.x?.strongbox) ? ' Whoever carries it has -2" Speed, to a minimum of 1".' : ''}`; }
   if (/core\.take-item/.test(id)) { const it = s.objs[Number(id.split(':')[1])]; return it ? `${u.name} has the ${it.name} again, as part of what they carry.` : null; }
+  const deed = brings(s, u, id);
+  if (deed) return deed;
   const take = /^interact:(\d+):.*#act\.take$/.exec(id), o = take ? s.objs[Number(take[1])] : undefined;
   if (!o) return null;
   const box = !!o.x?.strongbox, worth = o.cv ? `The ${o.name} is worth ${o.cv}c to the party that carries it off the battlefield.` : '';

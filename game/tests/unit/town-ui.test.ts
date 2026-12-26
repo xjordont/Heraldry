@@ -88,6 +88,14 @@ describe('the usual round', () => {
 });
 
 describe('leaving Town', () => {
+  it('says what it sells out of somebody\'s hands, and offers no sale for a Hero who cannot come back', async () => {
+    const s = town(11, { wounds: { 0: 3 }, injuries: {}, coins: [['The primary objective', 1]] }), u = await s.usual([]), c = s.c.value;
+    expect(c.parties[0].dead.length).toBe(1);
+    const has = (x: typeof c): number => x.parties[0].heroes.flatMap((m) => m.hero.items).filter((i) => i.slot).reduce((k, i) => k + i.q, 0), sells = u.lines.filter((x) => /^sell:/.test(x.key));
+    if (sells.length && u.then && has(u.then) < has(c)) expect(sells.some((x) => /has the .+ in use$/.test(x.worn?.[0] ?? ''))).toBe(true);
+    c.parties[0].dead[0].m.raised = 1;
+    expect(left(db, c).map((x) => x.text).join(' ')).toContain('cannot be done again');
+  });
   it('names what is left undone, and nothing more when all is done', () => {
     const s = town(), l = left(db, s.c.value), text = l.map((x) => x.text).join(' ');
     expect(text).toContain('first Component');

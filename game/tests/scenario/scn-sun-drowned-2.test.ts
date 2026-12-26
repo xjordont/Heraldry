@@ -266,7 +266,7 @@ describe('scn.sun-drowned-3: the end', () => {
     t.leave('A1');
     expect(t.end_).toMatchObject({ winner: 0 });
   });
-  it('scn.sun-drowned-3 (14015): nobody out, nobody wins; and with both out and equal, the Sarcophagi looted decide', () => {
+  it('scn.sun-drowned-3 (14015): nobody out and all equal, nobody wins; and with both out and equal, the Sarcophagi looted decide', () => {
     expect(tomb({ mode: 'pvpve', size: 1 }).until(9).end_).toMatchObject({ winner: -1 });
     const t = tomb({ mode: 'pvpve', size: 1 }), k = sarc(t)[0].key;
     t.set((s) => { s.scen.tmp = 1; });

@@ -565,8 +565,8 @@ const FNS: ScenarioFile['fns'] = {
 
 /* ---------------------------------------------------------------- the rules */
 
-const zoneAt = (k: string, name: string, on_: NonNullable<RuleSpec['on']>, more: Record<string, unknown> = {}): NonNullable<RuleSpec['on']>[number] =>
-  ({ at: 'battleStart', once: 'adventure', do: [{ op: 'zone', at: 'map', where: `fn('umSquare', $sq, '${k}')`, name, until: 'adventure', rule: { name, on: on_ }, ...more } as Op] });
+const zoneAt = (k: string, name: string, on_: NonNullable<RuleSpec['on']>, more: Record<string, unknown> = {}, mods?: RuleSpec['mods']): NonNullable<RuleSpec['on']>[number] =>
+  ({ at: 'battleStart', once: 'adventure', do: [{ op: 'zone', at: 'map', where: `fn('umSquare', $sq, '${k}')`, name, until: 'adventure', rule: { name, on: on_, ...(mods ? { mods } : {}) }, ...more } as Op] });
 const lurk = (apl: string, m: string, key: string, more: Record<string, unknown> = {}): Op => ({ op: 'arrive', if: apl, key, units: [{ m }], at: 'self', within: 'adj', ...more });
 const WIDOW_OR_VRYMK = (key: string): Op[] => [lurk('apl <= 2', W, key, { cv: true }), lurk('apl >= 3', V, key, { cv: true })];
 const FUNGAL: Op[] = [{ op: 'check', who: 'self', ab: 'SPI', against: 'poisoned sleeping slowed weakened',
@@ -632,7 +632,7 @@ const specs: Record<string, RuleSpec> = {
       zoneAt('grove', 'Fungus Grove', [
         // R-327: whoever is in the air passes above.
         ...(['enters', 'moveEnd', 'fell', 'actEnd'] as const).map((at) => ({ at, who: 'any' as const, if: `${UNATTUNED} && fn('treads', self, '${at}')`, do: FUNGAL })),
-      ], { terrain: { tags: 'difficult' } }),
+      ], { terrain: { tags: 'difficult' } }, [{ q: 'barred', type: 'hazard', if: UNATTUNED }]),
     ],
   },
   [FX('attuned')]: { name: 'Attuned to the Grove', mods: [{ q: 'check', v: '1d4', once: 'next', may: 'Add 1d4 (attuned to the Grove)' }] },

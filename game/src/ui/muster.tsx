@@ -255,13 +255,13 @@ function Drafting({ p }: { p: Plan }) {
   const top = useRef<HTMLDivElement>(null);
   useEffect(() => { if (picks.length && picks.at(-1)![0] === 0) top.current?.scrollIntoView({ block: 'nearest' }); }, [picks.length]);
   const finish = (): void => { change({ party: { name: names[0], ids: of(0) }, rivals: { name: names[1], ids: of(1) } }); go('muster'); };
-  const bench = (s: 0 | 1) => <section aria-label={names[s]}><Label as="div">{names[s]}</Label><div class="bench">{Array.from({ length: p.size }, (_, i) => { const id = of(s)[i]; return <span key={i} class={cx(!id && 'free')}>{id ? <><Face of={id} name={nameOf(id)} side={s} /><small>{nameOf(id)}</small></> : <><svg viewBox="-1 -1 25 29.14" aria-hidden="true"><path d="M0 0L23 0L23 11.8C23 21 14.6 24 11.5 27.1C8.4 24 0 21 0 11.8Z" /></svg><small>open</small></>}</span>; })}</div></section>;
+  const bench = (s: 0 | 1) => <section aria-label={`${names[s]}, ${s ? 'the rivals' : 'your party'}`}><Label as="div">{names[s]}<span class="whose">, {s ? 'the rivals' : 'your party'}</span></Label><div class="bench">{Array.from({ length: p.size }, (_, i) => { const id = of(s)[i]; return <span key={i} class={cx(!id && 'free')}>{id ? <><Face of={id} name={nameOf(id)} side={s} /><small>{nameOf(id)}</small></> : <><svg viewBox="-1 -1 25 29.14" aria-hidden="true"><path d="M0 0L23 0L23 11.8C23 21 14.6 24 11.5 27.1C8.4 24 0 21 0 11.8Z" /></svg><small>open</small></>}</span>; })}</div></section>;
   return (
     <div class="muster">
       <Page title="The draft" arms={13} wide>
         <div class="benches" ref={top}>{bench(0)}{bench(1)}</div>
-        <p class="ask" role="status">{!turn ? 'Both parties are full.' : mine ? `Choose ${turn.n === 1 ? 'a Hero' : `${turn.n} Heroes, one after the other`}.` : `${names[1]} are choosing.`}</p>
-        <p class="quiet">{we === 0 ? 'The toss is yours: you choose first.' : `The toss went to the ${names[1]}: they choose first.`} The parties take {list(draftOrder(p.size).map(String))} in turn, and then both are full.</p>
+        <p class="ask" role="status">{!turn ? 'Both parties are full.' : mine ? `Choose ${turn.n === 1 ? 'a Hero' : `${turn.n} Heroes, one after the other`}.` : `The rivals, ${names[1]}, are choosing.`}</p>
+        <p class="quiet">{we === 0 ? 'The toss is yours: you choose first.' : `The toss went to the rivals, ${names[1]}: they choose first.`} The parties take {list(draftOrder(p.size).map(String))} in turn, and then both are full.</p>
         <ul class="roster">{all.map((id) => { const by = picks.find((x) => x[1] === id); return <HeroRow key={id} id={id} on={mind === id} taken={by ? names[by[0]] : undefined} no={!mine} onClick={() => setMind(mind === id ? null : id)} />; })}</ul>
       </Page>
       <footer class="page-foot">
@@ -286,7 +286,7 @@ export function Learn() {
         <p class="flavour">{a.flavour}</p>
         <p>Two Heroes against two, four wolves, one satchel, and {a.rounds} rounds. The book teaches one thing at a time, as the round comes to it. You can stop the lessons whenever you like, and play on.</p>
         <Label>The terms</Label>
-        <Facts l={facts(db.value!, p.scenario, p.mode, hereOf(p)).filter((x) => x.k !== 'tie')} />
+        <Facts l={facts(db.value!, p.scenario, p.mode, hereOf(p))} />
         <Label>Who fights</Label>
         <dl class="items"><Row name="Your party" set={() => {}} value={p.parties[0].name}><Troop p={p} side={0} /></Row><Row name="The rivals" set={() => {}} value={p.parties[1].name}><Troop p={p} side={1} /></Row></dl>
         {wrong.value && <p class="said" role="alert">{wrong.value}</p>}

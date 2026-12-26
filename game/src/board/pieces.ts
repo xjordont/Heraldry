@@ -32,8 +32,16 @@ export interface Look {
   short?: string;
   /** Someone stands right below on the page, so that nothing may reach out over the lower edge. */
   tight?: boolean;
+  /** Someone stands right above on the page: the name then stays inside its own square, clear of the HP bar and the conditions of that piece. */
+  over?: boolean;
+  /** Nothing stands or lies at the left, or at the right, so that a name may reach out there. */
+  left?: boolean; right?: boolean;
+  /** The squares on both sides of the lower edge are free, so that a band with two conditions has room. */
+  broad?: boolean;
   /** What kind of Monster it is, for a large piece without a picture. */
   kind?: string;
+  /** Fuller names for a small piece, from the longest: the first one that has room stands in place of the label. */
+  tags?: readonly string[];
 }
 
 /** From worst to mildest. Prone and Knocked Out change the posture of the piece as well. */
@@ -77,22 +85,27 @@ export function shortsOf(units: readonly Unit[]): Map<Uid, string> {
   for (const [id, n] of l) { let k = 4; while (k < 6 && l.some(([o, m]) => o !== id && m.slice(0, k) === n.slice(0, k))) k++; if (!l.some(([o, m]) => o !== id && m.slice(0, k) === n.slice(0, k))) out.set(id, n.length < 6 ? n : n.slice(0, k)); }
   return out;
 }
+/** What a Monster may be called on the map where there is room: its name, then the last word of it when no other kind ends in the same word. */
+export function tagsOf(units: readonly Unit[]): Map<Uid, string[]> {
+  const l = units.filter((u) => u.side === 2).map((u) => ({ u, kind: u.name.replace(/\s+\d+$/, ''), n: /\s(\d+)$/.exec(u.name)?.[1] ?? '' })), last = (k: string): string => k.split(' ').at(-1)!, kinds = [...new Set(l.map((x) => x.kind))];
+  return new Map(l.map(({ u, kind, n }) => [u.id, [...new Set([kind, ...(kinds.some((k) => k !== kind && last(k) === last(kind)) ? [] : [last(kind)])])].map((x) => (n ? `${x} ${n}` : x))]));
+}
 export function defaultPicture(u: Unit): string | undefined {
   if (u.kind === 'monster' || u.kind === 'summon' || u.kind === 'companion' || u.kind === 'hireling' || u.kind === 'npc') return u.key.replace(/^hero:/, '');
   return u.cls ? (u.cls.startsWith('cls.') ? u.cls : `cls.${u.cls}`) : u.key;
 }
 /** `more`: a label from `labelsOf`, the height of the ground under the piece, and whether its own height matters now. */
-export function lookOf(u: Unit, s: Pick<State, 'groups'> & { objs?: readonly Obj[] }, o: BoardOptions, more: { label?: string; short?: string; ground?: number; chosen?: boolean } = {}): Look {
+export function lookOf(u: Unit, s: Pick<State, 'groups'> & { objs?: readonly Obj[] }, o: BoardOptions, more: { label?: string; short?: string; tags?: readonly string[]; ground?: number; chosen?: boolean } = {}): Look {
   const mine = o.side ?? 0, w = worstOf(u.cond), has = (c: CondName): boolean => u.cond.some((i) => i.c === c), g = u.group ? s.groups.find((x) => x.n === u.group) : undefined;
   const all = o.maxHp?.(u) ?? u.hpMax, next = w && w !== 'knockedOut' ? WORST.filter((c) => c !== w && c !== 'prone' && WORD[c] && has(c)) : [], things = s.objs?.filter((x) => u.carry.includes(x.id)) ?? [], held = things.find((x) => shapeOf(x) === 'chest') ?? things.find((x) => x.id === u.carry[0]);
   return {
     id: u.id, form: u.side === 2 ? 'monster' : u.side === mine ? 'yours' : 'rival', size: SIDE_OF[u.sz], label: o.label?.(u) ?? more.label ?? defaultLabel(u), name: u.name.split(/[ ,]/)[0], pic: (o.picture ?? defaultPicture)(u) ?? '',
     hp: all > 0 ? Math.max(0, Math.min(1, u.hp / all)) : 1, thp: all > 0 ? Math.min(1, u.thp / all) : 0, ...(u.side === 2 ? { kind: u.name.replace(/\s+\d+$/, '') } : {}),
-    acted: u.acted && !u.acting, acting: u.acting, resting: !!g && !g.awake, worst: w && w !== 'prone' ? WORD[w] : '', second: next.length ? WORD[next[0]] : '', more: next.length, prone: has('prone') || has('knockedOut'), ko: has('knockedOut') || u.hp <= 0, hidden: has('hidden') || has('invisible'), z: more.chosen || u.z !== (more.ground ?? 0) ? u.z : 0, carry: u.carry.length ? (held ? shapeOf(held) : 'objective') : '', ...(more.short ? { short: more.short } : {}),
+    acted: u.acted && !u.acting, acting: u.acting, resting: !!g && !g.awake, worst: w && w !== 'prone' ? WORD[w] : '', second: next.length ? WORD[next[0]] : '', more: next.length, prone: has('prone') || has('knockedOut'), ko: has('knockedOut') || u.hp <= 0, hidden: has('hidden') || has('invisible'), z: more.chosen || u.z !== (more.ground ?? 0) ? u.z : 0, carry: u.carry.length ? (held ? shapeOf(held) : 'objective') : '', ...(more.short ? { short: more.short } : {}), ...(more.tags ? { tags: more.tags } : {}),
   };
 }
 /** What a sprite depends on. HP counts in thirty-seconds, so that a wound does not make a new picture for each point. */
-export const lookKey = (l: Look): string => [l.form, l.size, l.label, l.name, l.pic, l.size > 1 ? l.kind ?? '' : '', Math.ceil(l.hp * 32), Math.ceil(l.thp * 8), +l.acted, +l.resting, +l.acting, l.worst, l.second, l.more, l.short ?? '', +l.prone, +l.ko, +l.hidden, l.z, l.carry, +!!l.tight].join('|');
+export const lookKey = (l: Look): string => [l.form, l.size, l.label, l.name, l.pic, l.size > 1 ? l.kind ?? '' : '', Math.ceil(l.hp * 32), Math.ceil(l.thp * 8), +l.acted, +l.resting, +l.acting, l.worst, l.second, l.more, l.short ?? '', +l.prone, +l.ko, +l.hidden, l.z, l.carry, +!!l.tight, +!!l.over, +!!l.left, +!!l.right, +!!l.broad, l.tags?.[0] ?? ''].join('|');
 
 /* --------------------------------------------------------------- shapes */
 
@@ -169,17 +182,17 @@ export function drawPiece(g: G2, l: Look, p: number, d: number, art: Portraits):
 }
 /** Words, numbers, and the HP bar of a piece. They lie over all pieces, so that a neighbour never hides them. No word is wider than the piece it belongs to, and none lies over the HP bar. */
 export function drawBadges(g: G2, l: Look, p: number, d: number, pictured: boolean): void {
-  const tiny = small(p, d, l.size), r = p * 0.465, text = words(p, d), hurt = !l.ko && (l.hp < 1 || l.thp > 0);
+  const tiny = small(p, d, l.size), r = p * 0.465, text = words(p, d), hurt = !l.ko && (l.hp < 1 || l.thp > 0), aside = (p / l.size) * 0.46;
   /** Bands with a word each at the foot of the piece, and the bar over them. Where nobody stands below, they reach out a little. */
   const foot = (rows: string[], size: number, low: number, out: number, w: number, h: number): void => {
     const pitch = size * 1.16 + 2.4 * d, end = p / 2 + (l.tight ? 0 : Math.min(out, rows.length * pitch)), top = end - rows.length * pitch;
-    if (hurt) bar(g, 0, rows.length ? Math.min(low, top - h / 2 - 1.4 * d) : low, w, h, l, d);
-    rows.forEach((t, i) => ribbon(g, t, 0, top + (i + 0.5) * pitch, size, d, p));
+    if (hurt) bar(g, 0, Math.min(rows.length ? top - h / 2 - 1.4 * d : low, low, l.tight ? p / 2 - h / 2 - 2.4 * d : Infinity), w, h, l, d);
+    rows.forEach((t, i) => ribbon(g, t, 0, top + (i + 0.5) * pitch, size, d, l.broad ? p + aside * 2 : p));
   };
   if (tiny) {
     if (p < 24) return;
-    const roomy = p >= 24 * d, ail = l.ko ? 'KO' : l.worst ? BRIEF[l.worst] ?? l.worst : l.prone ? 'Prone' : '', two = !l.tight && !l.ko && !!l.second;
-    foot(ail && roomy ? [ail, ...(two ? [l.more > 1 ? `+${l.more} more` : BRIEF[l.second] ?? l.second] : [])] : [], 8.5 * d, r, 24 * d, p * 0.7, Math.max(1.6 * d, p * 0.1));
+    const roomy = p >= 24 * d, ail = l.ko ? 'KO' : l.worst ? BRIEF[l.worst] ?? l.worst : l.prone ? 'Prone' : '', two = !l.ko && !!l.second && !!l.broad;
+    foot(ail && roomy ? [two ? `${ail}, ${l.more > 1 ? `+${l.more}` : BRIEF[l.second] ?? l.second}` : ail] : [], 8.5 * d, r, 7 * d, p * 0.7, Math.max(1.6 * d, p * 0.1));
     if (l.acted && !l.ko && l.form !== 'monster') tick(g, r * 0.82, -r * 0.74, Math.max(4 * d, p * 0.15), d);
     if (l.resting) sign(g, 'z', r * 0.8, -r * 0.66, Math.max(6.5 * d, p * 0.36), d);
     // The word itself, as far as there is room for it. A piece that is smaller still has only the sign, and so has a second condition with somebody right below.
@@ -190,25 +203,29 @@ export function drawBadges(g: G2, l: Look, p: number, d: number, pictured: boole
   }
   // Tag at the top left, state at the top right, HP and the conditions below, height on the right.
   const big = p >= 46 * d, say = (w: string): string => (big && p >= 52 * d ? w : BRIEF[w] ?? w), roomy = p >= 72 * d;
-  const rows = l.ko ? [p > 90 * d ? 'Knocked Out' : 'KO'] : l.worst ? [say(l.worst), ...(l.more === 1 && l.second ? [say(l.second)] : l.more > 1 ? (roomy ? [say(l.second), ...(l.more > 2 ? [`+${l.more - 1} more`] : [])] : [`+${l.more} more`]) : [])] : l.prone ? ['Prone'] : [];
+  // A small piece has room for one band. Both conditions stand in it where the squares beside it are free, and otherwise their number.
+  const next = l.more === 1 && l.second && l.broad ? `, ${say(l.second)}` : l.more > 0 ? ` +${l.more}` : '';
+  const rows = l.worst && !l.ko && p < 52 * d ? [`${say(l.worst)}${next}`] : l.ko ? [p > 90 * d ? 'Knocked Out' : 'KO'] : l.worst ? [say(l.worst), ...(l.more === 1 && l.second ? [say(l.second)] : l.more > 1 ? (roomy ? [say(l.second), ...(l.more > 2 ? [`+${l.more - 1} more`] : [])] : [`+${l.more} more`]) : [])] : l.prone ? ['Prone'] : [];
   // The face is what the piece is known by: the name stands a little over the edge, and what is carried and the height keep to the lower corners.
-  const free = !rows.length && !hurt, top = -p / 2 + (l.size > 1 ? 4.4 : 1.6) * d, full = l.form !== 'monster' && p >= 56 * d * l.size, mark = l.form === 'monster' ? l.label : full ? l.name : l.short || l.label, wide = mark.length > 3;
+  const free = !rows.length && !hurt, top = -p / 2 + (l.size > 1 ? 4.4 : 1.6) * d, full = l.form !== 'monster' && p >= 56 * d * l.size, called = 9.4 * d, room = p + ((l.left ? 1 : 0) + (l.right ? 1 : 0)) * aside;
+  // The whole name wherever it has room, also over a free square beside the piece. Next to others it is cut short.
+  const fits = (t: string): boolean => { g.font = `700 ${called.toFixed(1)}px ${LABEL}`; return g.measureText(t).width + called * (l.form === 'monster' ? 1.7 : 0.5) + 2 * d <= room; };
+  const mark = l.form === 'monster' ? (l.tags ?? []).find(fits) ?? l.label : full || fits(l.name) ? l.name : l.short || l.label, wide = mark.length > 3;
   let edge = NaN;
   if (pictured) {
     const foe = l.form === 'monster', put = (t: string, x: number, y: number, size: number): void => (foe ? plate(g, t, x, y, size, d) : tag(g, t, x, y, size, d, l.form === 'yours'));
-    if (wide && !full) { const size = 9.4 * d; g.font = `700 ${size.toFixed(1)}px ${LABEL}`; put(mark, -p / 2 + (g.measureText(mark).width + size * 0.5) / 2 - d, top, size); }
+    if (wide && !full) { const size = called; g.font = `700 ${size.toFixed(1)}px ${LABEL}`; const half = (g.measureText(mark).width + size * (foe ? 1.5 : 0.5)) / 2, low = -p / 2 - (l.left ? aside : 0) + half - d, high = p / 2 + (l.right ? aside : 0) - half + d; put(mark, half * 2 <= p + 2 * d ? -p / 2 + half - d : Math.max(low, Math.min(high, 0)), l.over ? -p / 2 + size * 0.6 + 1.6 * d : top, size); }
     else { const size = wide ? 12 * d : big ? text : 10 * d; g.font = `700 ${size.toFixed(1)}px ${LABEL}`;
       // It reaches no further left than the piece itself, so that the edge of the view cuts neither.
-      const half = foe ? Math.max(size * 0.8, g.measureText(mark).width + size * 0.2) / 2 + size * 0.372 + 1.5 * d : Math.max(size * 1.05, g.measureText(mark).width + size * 0.5) / 2 + 1.6 * d, x = wide ? 0 : Math.max(-r * 0.8, -p / 2 + half); put(mark, x, wide ? -p / 2 + d : big ? -r * 0.8 : top, size); if (!wide) edge = x + Math.max(size * 1.05, g.measureText(mark).width + size * (foe ? 0.9 : 0.5)) / 2; }
+      const half = foe ? Math.max(size * 0.8, g.measureText(mark).width + size * 0.2) / 2 + size * 0.372 + 1.5 * d : Math.max(size * 1.05, g.measureText(mark).width + size * 0.5) / 2 + 1.6 * d, x = wide ? 0 : Math.max(-r * 0.8, -p / 2 + half); put(mark, x, wide ? -p / 2 + (l.over ? size * 0.6 : 0) + d : l.over && !big ? -p / 2 + size * 0.6 + 1.6 * d : big ? -r * 0.8 : top, size); if (!wide) edge = x + Math.max(size * 1.05, g.measureText(mark).width + size * (foe ? 0.9 : 0.5)) / 2; }
   }
-  if (l.resting) { const room = p >= 88 * d || (l.size > 1 && big); const size = big ? text : 9 * d;
+  if (l.resting) { const room = !wide && (p >= 88 * d || (l.size > 1 && big)); const size = big ? text : 9 * d;
     // The z joins on to the label: what the two would leave of the border between them looks like a sign of its own.
-    tag(g, room ? 'Resting' : 'z', room ? r * 0.6 : Number.isNaN(edge) ? r * 0.8 : edge + size * 0.55, big ? -r * 0.8 : top, size, d, false); }
+    tag(g, room ? 'Resting' : 'z', room ? r * 0.6 : Number.isNaN(edge) ? r * 0.8 : edge + size * 0.55, Number.isNaN(edge) && !room ? -r * 0.16 : big ? -r * 0.8 : l.over ? -p / 2 + size * 0.6 + 1.6 * d : top, size, d, false); }
   else if (l.acted && !l.ko) tick(g, r * 0.76, wide && !full ? -r * 0.16 : -r * 0.74, Math.max(4.8 * d, r * 0.21), d);
   if (l.z) height(g, l.z, p / 2 + (l.size > 1 || big ? 0 : 1.5 * d), r * (free ? 0.74 : hurt && !rows.length ? 0.44 : l.acted && wide && !full ? 0.42 : 0.2), big ? text : 9 * d, d);
   if (!pictured && l.size > 1 && l.kind) { const w = l.kind.split(' '), cut = Math.ceil(w.length / 2), lines = w.length > 1 && l.kind.length > 10 ? [w.slice(0, cut).join(' '), w.slice(cut).join(' ')] : [l.kind]; lines.forEach((t, i) => (l.form === 'monster' ? plate(g, t, 0, -p / 2 + 5 * d + i * 13 * d, 10 * d, d) : tag(g, t, 0, -p / 2 + 5 * d + i * 11.5 * d, 10 * d, d, l.form === 'yours'))); }
-  // With two bands, the lower one hangs below the piece wherever nobody stands there: the face stays free.
-  foot(rows, text, r * 0.92, rows.length > 1 ? 20 * d : 7 * d, p * 0.8, Math.max(3.4 * d, p * 0.095));
+  foot(rows, text, r * 0.92, 7 * d, p * 0.8, Math.max(3.4 * d, p * 0.095));
   if (l.carry) goods(g, l.carry, -r * (l.size > 1 || big ? 0.84 : 0.96), r * (free ? 0.62 : 0.12), Math.max(13 * d, Math.min(p * 0.36, 26 * d)), d);
 }
 /** What a piece carries: the thing itself, as it lies on the ground, small and in a ring. */

@@ -53,24 +53,24 @@ function usePlan(c: Campaign): Plan {
 }
 /** 'Buy a Healing Potion', why, and what it costs. Pressing it leaves it out. */
 /** Whom the round leaves dead for want of Coins that the party could still raise: nobody should find that out on the road. */
-function Unsaved({ c, saved }: { c: Campaign; saved: string[] }) {
+function Unsaved({ c, saved, then }: { c: Campaign; saved: string[]; /** After the round that is planned. */ then?: Campaign }) {
   const x = db.value!.town.get('town.resurrection');
   if (!c.ask || c.ask.options.find((o) => o.id === x.id)?.no) return null;
-  return <>{c.parties[0].dead.filter((d) => !d.m.raised && !saved.includes(`${x.id}|${d.m.hero.id}`)).map((d) => <Raise key={d.m.hero.id} c={c} name={d.m.hero.name} price={lifePrice(c, 0, d.m.hero)} />)}</>;
+  return <>{c.parties[0].dead.filter((d) => !d.m.raised && !saved.includes(`${x.id}|${d.m.hero.id}`)).map((d) => { const price = lifePrice(c, 0, d.m.hero), other = c.parties[0].dead.find((y) => saved.includes(`${x.id}|${y.m.hero.id}`))?.m.hero.name, late = !!then && !!other && !/Even if/.test(short(c, d.m.hero.name, price)) && /Even if/.test(short(then, d.m.hero.name, price)); return late ? <p key={d.m.hero.id} class="why"><Money t={`The party can pay for one life only, and this round pays for ${other}. To bring back ${d.m.hero.name} for ${price}c instead, strike out the line of ${other}.`} /></p> : <Raise key={d.m.hero.id} c={then ?? c} name={d.m.hero.name} price={price} />; })}</>;
 }
 function Usually({ p, c }: { p: Plan; c: Campaign }) {
   const l = [...p.seen].sort((a, b) => Number(a.key === 'gear') - Number(b.key === 'gear')), t = c.parties[0].town!, on = l.filter((x) => !p.off.includes(x.key));
   if (p.u && !l.length) return <><Unsaved c={c} saved={[]} /><p class="quiet">{p.u.why}</p></>;
   return (
     <div class={cx('usual', !p.u && 'thinking')} aria-busy={!p.u}>
-      {p.u && <Unsaved c={c} saved={on.map((x) => x.key)} />}
       {!l.length && <p class="quiet" role="status">Looking over the party.</p>}
       <ul>{l.map((x) => { const no = p.off.includes(x.key), who = x.key.split('|')[1]; return (
         <li key={x.key} class={cx(no && 'off')}>
-          <button type="button" role="switch" aria-checked={!no} onClick={() => p.flip(x.key)}><i class="tick" aria-hidden="true">{!no && <Lozenge />}</i><span><b>{todo(x)}</b><small>{x.key === 'gear' ? 'Everybody takes what serves them best.' : x.why.replace(/\bLevel \d+/, (y) => /Level \d+$/.exec(todo(x))?.[0] ?? y)}</small></span><span class="fee">{x.coins !== 0 && <b><Money t={`${x.coins < 0 ? '+' : ''}${Math.abs(x.coins)}c`} /></b>}{x.tap > 0 && <Pips n={x.tap} of={x.tap} label="TAP" />}{vaulted(x.entries) > 0 && <small><Money t={`${vaulted(x.entries)}c`} /> of the Vault</small>}</span></button>
+          <button type="button" role="switch" aria-checked={!no} onClick={() => p.flip(x.key)}><i class="tick" aria-hidden="true">{!no && <Lozenge />}</i><span><b>{todo(x)}</b><small>{x.key === 'gear' ? 'Everybody takes what serves them best.' : x.why.replace(/\bLevel \d+/, (y) => /Level \d+$/.exec(todo(x))?.[0] ?? y)}{x.worn && !no ? ` Now ${names(x.worn)}.` : null}</small></span><span class="fee">{x.coins !== 0 && <b><Money t={`${x.coins < 0 ? '+' : ''}${Math.abs(x.coins)}c`} /></b>}{x.tap > 0 && <Pips n={x.tap} of={x.tap} label="TAP" />}{vaulted(x.entries) > 0 && <small><Money t={`${vaulted(x.entries)}c`} /> of the Vault</small>}</span></button>
           {x.more.length > 0 && !no && <details><summary>{x.act === 'town.train' ? 'What they learn' : 'What exactly'}</summary><p>{[...new Set(x.more)].map((y) => y.replace(/\.$/, '')).join('. ')}.</p>{x.act === 'town.train' && who && <button type="button" class="inline-item" onClick={() => to(`go/do/town.train/${who}`)}>Choose it yourself</button>}</details>}
           {x.act.startsWith('comp.') && !no && <button type="button" class="inline-item" onClick={() => to('go/stronghold')}>Choose another Component</button>}
         </li>); })}</ul>
+      {p.u && <Unsaved c={c} saved={on.map((x) => x.key)} then={p.u.then} />}
       {p.u && on.length > 0 && <p class="quiet">Afterwards the Treasury holds <Money t={`${p.u.coins}c`} />, and {p.u.tap ? `${p.u.tap} of ${t.tap}` : 'no'} TAP {p.u.tap === 1 ? 'is' : 'are'} left.</p>}
     </div>
   );
@@ -78,10 +78,15 @@ function Usually({ p, c }: { p: Plan; c: Campaign }) {
 
 /* ------------------------------------------------------------------ the page */
 
+/** Those whom the party cannot bring back now, each with the reason that is theirs: a second return, a price that a sale can reach, or one that it cannot. */
+function dear(c: Campaign, l: { name: string; n: number; gone: boolean }[], no: boolean): string[] {
+  const gone = l.filter((d) => d.gone), open = l.filter((d) => !d.gone), sale = open.filter((d) => !/Even if/.test(short(c, d.name, d.n))), far = open.filter((d) => !sale.includes(d)), many2 = (x: typeof l): string => x.map((d) => `${d.name}, ${d.n}c`).join('; ');
+  return [gone.length ? `${names(gone.map((d) => d.name))} cannot be brought back a second time.` : '', ...(!open.length ? [] : no ? [`${names(open.map((d) => d.name))} cannot be brought back now.`] : open.length === 1 ? [short(c, open[0].name, open[0].n)] : [sale.length ? `The Coins are short, but a sale could pay for one of them: ${many2(sale)}.`.replace(/one of them: ([^;]*)$/, '$1') : '', far.length ? `Too dear, even if everything were sold: ${many2(far)}.` : ''])];
+}
 /** Who lies in the Chapel, and whether the party can pay for their return (15493). */
 function raising(c: Campaign): string {
   const p = c.parties[0], x = db.value!.town.get('town.resurrection'), no = c.ask?.options.find((o) => o.id === x.id)?.no, l = p.dead.map((d) => ({ name: d.m.hero.name, n: lifePrice(c, 0, d.m.hero), gone: !!d.m.raised })), able = no ? [] : l.filter((d) => !d.gone && d.n <= p.coins), rest = l.filter((d) => !able.includes(d));
-  return [able.length ? `To bring back, at ${x.tap} TAP${able.length > 1 ? ' each' : ''}: ${able.map((d) => `${d.name} ${d.n}c`).join(', ')}.` : '', rest.length ? rest.length === 1 && !no && !rest[0].gone ? short(c, rest[0].name, rest[0].n) : `${names(rest.map((d) => d.name))} cannot be brought back now.${!no && rest.some((d) => !d.gone && short(c, d.name, d.n)) ? ' The Coins are short, and a sale may raise them.' : ''}` : ''].filter(Boolean).join(' ');
+  return [able.length ? `To bring back, at ${x.tap} TAP${able.length > 1 ? ' each' : ''}: ${able.map((d) => `${d.name} ${d.n}c`).join(', ')}.` : '', ...dear(c, rest, !!no)].filter(Boolean).join(' ');
 }
 /** What can be done in a place now, in one line. */
 function news(c: Campaign, slug: string): string {

@@ -232,10 +232,11 @@ describe('scn.ashlands-3: the end', () => {
       expect(t.end_?.winner).toBe(winner);
     }
   });
-  it('scn.ashlands-3 (12667): after Round 8 with nobody escaped there is no winner', () => {
+  // 12015: "If a scenario's **Victory Conditions** name no winner for an outcome, the party with the most total Coin Value wins." The bonus of 12667 is for a party that escapes.
+  it('scn.ashlands-3 (12667, 12015): after Round 8 with nobody escaped the most total Coin Value wins, without the bonus', () => {
     const t = scene(A3, pvp()).clear(true) as Scene;
     t.ops('A1', [{ op: 'coins', n: '50' }]).set((s) => { s.round = 8; }).round();
-    expect(t.end_).toMatchObject({ winner: -1, grade: 'draw' });
+    expect(t.end_).toMatchObject({ winner: 0, grade: 'win', coins: [50, 0] });
   });
   it('scn.ashlands-3 (12667): the adventure does not end when one party has merely fallen', () => {
     const t = scene(A3, pvp()).clear(true) as Scene;

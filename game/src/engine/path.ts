@@ -97,6 +97,8 @@ export interface Mover extends Ease {
   shut: Sq[];
   /** Hazard squares that the Grid does not know, such as a marker or an Aura that harms whoever enters. They count as hazards when routes tie. */
   hot: Sq[];
+  /** Areas that do something to this mover when they enter: a failed Jump stops before them (1405). They change no route. */
+  brink: Sq[];
   /** Areas in which a Climb is easier, from a square of one to a square of the same one: 1 costs 1" per 1", 2 needs no Check, 4 needs no handholds (4659). */
   free: { cells: readonly Sq[]; k: number }[];
   tethers: Tether[];
@@ -115,7 +117,7 @@ export function moverFor(s: Pick<State, 'groups'>, u: Unit, over: Partial<Mover>
   return {
     ...NO_EASE, u: u.id, team: teamFor(s, u), sq: u.sq, sz: u.sz, z: u.z, mode: 'walk', speed: u.spd, hover: false, windy: false, noDanger: false, noSlip: false,
     noCheck: u.kind === 'monster', careful: false, prone: u.cond.some((c) => c.c === 'prone'), strong: false, noClimb: false, noJump: false, climbAny: false, climbCheap: false,
-    climbSure: false, jumpFree: 0, leap: 0, jumpRise: 1, through: false, alone: false, small: u.sz === 0, phase: 'none', glide: false, waive: 0, waiveAny: 0, shut: [], hot: [], free: [], tethers: [], ...over,
+    climbSure: false, jumpFree: 0, leap: 0, jumpRise: 1, through: false, alone: false, small: u.sz === 0, phase: 'none', glide: false, waive: 0, waiveAny: 0, shut: [], hot: [], brink: [], free: [], tethers: [], ...over,
   };
 }
 
@@ -950,7 +952,7 @@ export function jumpFail(g: Grid, o: Occ, m: Mover, from: Sq, to: Sq): { sq: Sq;
   const { w, h } = g; const d = dirOf(w, from, to); const n = bandsFlat(w, from, 1, to, 1); const z = level(g, from, m.sz); const gap = Math.min(z, level(g, to, m.sz)); let at = from; let good = from;
   for (let i = 1; i < n; i++) {
     at = stepSq(w, h, at, m.sz, d);
-    if (!fits(g, at, m.sz) || level(g, at, m.sz) > z || level(g, at, m.sz) < gap || cellsOf(w, at, m.sz).some((c) => g.tags[c] & TAG.dangerous || m.hot.includes(c)) || crowd(g, o, m, at, z, z + m.jumpRise) & (SHUT | MARK)) break;
+    if (!fits(g, at, m.sz) || level(g, at, m.sz) > z || level(g, at, m.sz) < gap || cellsOf(w, at, m.sz).some((c) => g.tags[c] & TAG.dangerous || m.hot.includes(c) || m.brink.includes(c)) || crowd(g, o, m, at, z, z + m.jumpRise) & (SHUT | MARK)) break;
     if (isFree(w, o, at, m.sz, m.u)) good = at;
   }
   return { sq: good, fall: Math.max(0, z - level(g, good, m.sz)) };

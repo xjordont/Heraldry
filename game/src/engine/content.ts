@@ -283,6 +283,7 @@ export class Content {
         for (const u of o.units ?? []) { only(u, ['m', 'n'], 'units'); if (u.n !== undefined) dice(u.n); }
         if ((o.mid || o.free || o.near) && !/^edge:/.test(o.at ?? '')) throw new Error('arrive: mid, free, and near belong to an edge');
         if (o.cap !== undefined) compile(o.cap);
+        if (o.rim && (o.npc || o.group !== undefined || o.within !== undefined)) throw new Error('arrive: rim is for Monsters that an event sends, without within');
         if (o.within === 'adj') { if (/^edge:/.test(o.at ?? '') || o.group !== undefined || o.npc) throw new Error('arrive: "adj" is for Monsters beside a combatant, an object, or a square'); }
         word(o.hostile, HOSTILE, 'arrive.hostile');
         return;
@@ -427,7 +428,7 @@ const THINGS: Partial<Record<Op['op'], string[]>> = {
   wake: ['op', 'who', 'r', 'at', 'maxLvl', 'as', 'else', 'if'],
   object: ['op', 'how', 'of', ...OBJECT.make, 'at', 'each', 'item', 'to', 'n', 'until', 'as', 'if'],
   tally: ['op', 'key', 'who', 'n', 'to', 'min', 'max', 'per', 'as', 'if'], claim: ['op', 'key', 'per', 'do', 'else', 'if'], escort: ['op', 'who', 'with', 'if'], mount: ['op', 'who', 'on', 'h', 'off', 'if'],
-  arrive: ['op', 'npc', 'worth', 'group', 'units', 'random', 'total', 'cv', 'ready', 'else', 'at', 'near', 'mid', 'free', 'within', 'rule', 'name', 'key', 'awake', 'hostile', 'cap', 'as', 'if'], hostile: ['op', 'who', 'to', 'spare', 'if'], control: ['op', 'who', 'to', 'ap', 'off', 'if'], party: ['op', 'side', 'do', 'else', 'if'], still: ['op', 'who', 'off', 'if'],
+  arrive: ['op', 'npc', 'worth', 'group', 'units', 'random', 'total', 'cv', 'ready', 'else', 'at', 'near', 'mid', 'free', 'within', 'rim', 'rule', 'name', 'key', 'awake', 'hostile', 'cap', 'as', 'if'], hostile: ['op', 'who', 'to', 'spare', 'if'], control: ['op', 'who', 'to', 'ap', 'off', 'if'], party: ['op', 'side', 'do', 'else', 'if'], still: ['op', 'who', 'off', 'if'],
 };
 const HOSTILE = ['all', 'parties', 'party', 'rival', 'none'];
 /** For whom a tally, a claim, or a limit counts (object.ts). */
@@ -510,7 +511,7 @@ const CAUSE_WORDS: ReadonlySet<string> = new Set([...Object.values(CAUSES), 'pus
 /** Mods whose value is a name, not a number. */
 export const NAMED: ReadonlySet<QKey> = new Set<QKey>(['resist', 'immune', 'vulnerable', 'condImmune', 'dmgType', 'ignoreResist', 'moveThrough', 'ignoreTerrain', 'ignoreHazard', 'priority', 'ignoreCover', 'noPower', 'climbFree', 'noUse', 'noGain', 'noAdv', 'noDis', 'canBlock', 'canParry', 'gearOff', 'ignoreBlind', 'hideAnywhere', 'noWeather', 'ignoreImmune', 'defNoRider', 'noLose', 'steer', 'barRx']);
 /** The words that a mod of this key takes as its type. */
-const KINDS: Partial<Record<QKey, ReadonlySet<string>>> = { noWeather: new Set(['speed', 'aim']), waive: new Set(['act', 'natural']), barred: new Set(['avoid']), forcedBy: new Set(['may']), dmgType: new Set(['all']) };
+const KINDS: Partial<Record<QKey, ReadonlySet<string>>> = { noWeather: new Set(['speed', 'aim']), waive: new Set(['act', 'natural']), barred: new Set(['avoid', 'hazard']), forcedBy: new Set(['may']), dmgType: new Set(['all']) };
 /** They speak for the squares of a zone, so they mean nothing in a rule that somebody carries. */
 const ZONAL: ReadonlySet<QKey> = new Set<QKey>(['noPast', 'noRaze']);
 /** Those of them that take only these words. */

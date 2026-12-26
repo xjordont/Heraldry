@@ -293,7 +293,7 @@ export default {
     [`${M}.opening-sarcophagi`]: {
       name: 'Opening Sarcophagi',
       acts: [{
-        id: 'open', name: 'Open the Sarcophagus', cost: { ap: 2 }, interact: true, harmful: false, if: "self.hero && self.contests && !o('open')",
+        id: 'open', name: 'Open the Sarcophagus', cost: { ap: 2 }, interact: true, harmful: false, if: "self.hero && self.contests && !o('open')", needs: [["!o('open')", "It is open already."]],
         do: [{ op: 'check', who: 'self', ab: 'STR', pass: [
           { op: 'custom', fn: 'pc3Face' },
           // Beside the Hero, also diagonally, or else the nearest legal space within 2" (11037).

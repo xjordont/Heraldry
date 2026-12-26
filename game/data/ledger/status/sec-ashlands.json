@@ -114,7 +114,7 @@
  },
  {
   "id": "sec.ashlands.restless-grave-spirit",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "sec.ashlands.restless-grave-spirit (11354): the search opens only once the spirit is dealt with; an INT Check, 2 x the unit on a success",
    "sec.ashlands.restless-grave-spirit (11358): farther than 3\" nothing rises",
@@ -126,11 +126,14 @@
    "tests/scenario/audit-consistency-c1.test.ts#c1 sec.ashlands.restless-grave-spirit",
    "tests/scenario/consistency-b2.test.ts#b2 sec.ashlands.restless-grave-spirit",
    "tests/scenario/audit-consistency-c1b.test.ts#c1b sec.ashlands.restless-grave-spirit",
-   "tests/scenario/audit-consistency-sa.test.ts#sec.ashlands.restless-grave-spirit ("
+   "tests/scenario/audit-consistency-sa.test.ts#sec.ashlands.restless-grave-spirit (",
+   "tests/scenario/audit-consistency-c2b.test.ts#c2b sec.ashlands.restless-grave-spirit"
   ],
   "implementedBy": "sec-ashlands author",
   "ruling": "R-237. A failed search may be tried again (11191).",
-  "note": "Corrected by the auditor (consistency-sa), as consistency-c1 found too: while a spirit waited for room (11037, 11039), the grave could already be searched (11354). Now it opens only once every spirit has come and is defeated, or has failed to come. For another auditor. Earlier: Corrected (consistency-b2) after the audit c1: whoever had to wait for room (11037) is hostile to that party alone too (11358), by the field hostile of the op arrive. For another auditor. Earlier: Corrected by the auditor: a Hero who is pushed, pulled, or slid within 3\" raises the spirit too. Corrected (consistency-b1): what comes stands adjacent, by the vocabulary's own 'adj', and with no such place free the nearest within 2\" (11037)."
+  "note": "Corrected by the auditor (consistency-sa), as consistency-c1 found too: while a spirit waited for room (11037, 11039), the grave could already be searched (11354). Now it opens only once every spirit has come and is defeated, or has failed to come. For another auditor. Earlier: Corrected (consistency-b2) after the audit c1: whoever had to wait for room (11037) is hostile to that party alone too (11358), by the field hostile of the op arrive. For another auditor. Earlier: Corrected by the auditor: a Hero who is pushed, pulled, or slid within 3\" raises the spirit too. Corrected (consistency-b1): what comes stands adjacent, by the vocabulary's own 'adj', and with no such place free the nearest within 2\" (11037).",
+  "auditedBy": "consistency-c2",
+  "auditedHash": "5b27306d9e601c88"
  },
  {
   "id": "sec.ashlands.oracle-heads-cryptic-clue",

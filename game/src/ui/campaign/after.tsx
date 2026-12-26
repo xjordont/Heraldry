@@ -2,6 +2,7 @@
 import type { CampAsk, Campaign } from '../../campaign/index.ts';
 import { trainingCost } from '../../setup/advance.ts';
 import { home } from '../../game/tale.ts';
+import { KEEPS } from '../../game/tasks.ts';
 import { Page } from '../app.tsx';
 import { db, entry, nameOf } from '../book.ts';
 import { Brush, Btn, Coins, Label, Picture, Tag } from '../kit.tsx';
@@ -33,6 +34,7 @@ export function After({ c }: { c: Campaign }) {
         {!open && <Picture id={pictureOf({ id: name, climate: c.adv?.climate ?? '' })} cls="entry-art scenario" alt="" eager />}
         <header class="muster-head"><Tag>{nameOf(name)}</Tag><h2>{grade}</h2><Brush /></header>
         {r && <p class="lede"><Rich text={/[.!?]$/.test(r.why) ? r.why : `${r.why}.`} /></p>}
+        {r && c.mode === 'solo' && KEEPS[r.grade] && <p class="quiet"><Rich text={KEEPS[r.grade]} /></p>}
 
         {open && <><Road3 h={h} a={a} went={went.length} c={c} /><Question a={a} x={x} c={c} /></>}
         <div class="brief-cols"><div>

@@ -218,7 +218,7 @@ export default {
       name: 'The Trials',
       acts: PEDESTALS.map(([id, ab, , name]) => ({
         id, name: `Trial of ${name}`, cost: { ap: 2 }, harmful: false, interact: true,
-        if: `self.contests && tally('trial-${id}', 'party') == 0`,
+        if: `self.contests && tally('trial-${id}', 'party') == 0`, needs: [[`tally('trial-${id}', 'party') == 0`, "Your party has the Trial Point of this Pedestal already."]],
         do: [{ op: 'check' as const, who: 'self', ab, pass: [
           { op: 'tally' as const, key: 'trial' }, { op: 'tally' as const, key: `trial-${id}` },
           { op: 'custom' as const, fn: 'centre' },
@@ -230,7 +230,7 @@ export default {
       name: 'Opening the Gateway',
       acts: [{
         id: 'open', name: 'Open the Gateway', cost: { ap: 3 }, harmful: false, interact: true,
-        if: "self.contests && !scen('opened') && tally('trial', 'party') >= 2 && !fn('watched', self)",
+        if: "self.contests && !scen('opened') && tally('trial', 'party') >= 2 && !fn('watched', self)", needs: [["!scen('opened')", "The Gateway is open already."], ["tally('trial', 'party') >= 2", "Your party needs 2 Trial Points first."], ["!fn('watched', self)", 'The Guardian Construct is Awake within 6" of this Hero, and has LOS to them. Defeat them, or draw them away.']],
         do: [
           { op: 'custom', fn: 'openGate' },
           { op: 'object', how: 'place', at: 'sq:self', kind: 'objective', key: 'keystone', name: 'Vault Keystone', carry: true, cv: '8 * coin', pass: true, x: { primary: 1 } },

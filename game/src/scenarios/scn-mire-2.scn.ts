@@ -248,6 +248,7 @@ export default {
     // 14529. 1325: a flying Move ignores the ground below, so a flier enters where they land.
     [`${S4}.corrupted-muck`]: {
       name: 'Corrupted Muck',
+      mods: [{ q: 'barred', type: 'hazard', if: 'self.hero' }],
       on: ([['enters', 'step'], ['moveEnd', 'land'], ['fell', 'drop'], ['actEnd', 'end']] as const).map(([at, how]) => ({ at, who: 'any' as const, if: `self.hero && fn('mire2Wades', self, '${how}')`, do: [{ op: 'check' as const, who: 'self', ab: 'STR' as const, against: 'poisoned', fail: [{ op: 'cond' as const, to: 'self', c: 'poisoned' as const, d: 4 }] }] })),
     },
     // 14493, 14531: the Heartwood itself.
@@ -263,7 +264,7 @@ export default {
     [`${S4}.syphoning-the-heartwood`]: {
       name: 'Syphoning the Heartwood',
       acts: [{
-        id: 'syphon', name: 'Syphon the Heartwood', cost: { ap: 3 }, interact: true, harmful: false, if: "self.hero && self.contests && fn('mire2Corruptor', self)",
+        id: 'syphon', name: 'Syphon the Heartwood', cost: { ap: 3 }, interact: true, harmful: false, if: "self.hero && self.contests && fn('mire2Corruptor', self)", needs: [["fn('mire2Corruptor', self)", "Only the Corruptors do this."]],
         do: [{ op: 'check', who: 'self', ab: 'INT', pass: [
           { op: 'tally', key: 'syphon' },
           { op: 'custom', fn: 'mire2Regrow' },

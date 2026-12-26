@@ -100,7 +100,7 @@ export interface Briefing {
   aim?: string;
   rounds: number;
   goals: { name: string; text?: string; /** 0 to 1, or a count. */ now?: number; of?: number; done?: boolean; side?: 0 | 1; secondary?: boolean; /** Its card. */ ent?: string }[];
-  clock?: { name: string; now: number; of: number; text?: string; ent?: string };
+  clock?: { name: string; now: number; of: number; /** For one line, where a count alone would mislead: 'Pursuit 2'. */ short?: string; text?: string; ent?: string };
   weather?: { name: string; text?: string; ent?: string };
   coins?: [ours: number, theirs?: number];
   /** After the battle: what happened and why, one paragraph for each. */

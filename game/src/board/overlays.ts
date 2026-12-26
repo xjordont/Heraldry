@@ -59,6 +59,12 @@ function clear(p: Pad, cells: readonly Sq[], w: number): Pt {
   }
   return best;
 }
+/** Where the name of an area covers no piece: over it, under it, or nowhere, for its outline and its pattern say enough beside a Hero. */
+function apart(p: Pad, t: string, cells: readonly Sq[], w: number, h: number, size: number): Pt | null {
+  const half = ((t.length * 0.27 + 0.5) * size) / p.S, high = (size * 0.8) / p.S, all = p.all(), [x, y] = clear(p, cells, w), low = Math.max(...cells.map((s) => (s / w) | 0)) + 1, foot = cells.filter((s) => ((s / w) | 0) === low - 1).map((s) => s % w), mid = (Math.min(...foot) + Math.max(...foot) + 1) / 2;
+  const free = ([a, b]: Pt): boolean => b <= h && !all.some((u) => u.x + u.r * 0.9 > a - half && u.x - u.r * 0.9 < a + half && u.y + u.r * 0.9 > b - high && u.y - u.r * 0.9 < b + high);
+  return ([[x, y], [mid, low]] as Pt[]).find(free) ?? null;
+}
 /** The outline of a piece itself: a ring, or the hexagon of a Monster. */
 function around(p: Pad, a: { x: number; y: number; r: number }, hex: boolean, w: number, more = 0): void {
   const path = new Path2D(), r = a.r * 0.93 + more; if (hex) { hexagon(r * 1.07 + 0.01, a.x, a.y).forEach(([x, y], i) => (i ? path.lineTo(x, y) : path.moveTo(x, y))); path.closePath(); } else path.arc(a.x, a.y, r, 0, 7);
@@ -188,5 +194,5 @@ function los(p: Pad, l: LosLine, w: number): void {
 export function zoneLayer(s: State, solid: (sq: Sq) => boolean = () => false): Required<Compiled> {
   const { w, h } = s.map, on = s.zones.filter((z) => z.cells.length && !(z.light && !z.hazard && !z.name)).map((z) => { const cells = z.cells.filter((c) => !solid(c)); return { z, cells, aura: isAura(z), f: cellPath(cells, w), r: rim(cells, w, h, 0.04, 0.4) }; }).filter((x) => x.cells.length);
   return { under(p) { for (const { z, aura, f, r } of on) { if (z.hazard) fill(p, f, 'hazard'); else if (z.light) fill(p, f, 'light'); line(p, r, aura ? 1.4 : 1.8, { dash: aura ? [6, 3, 1.5, 3] : [8, 3, 2, 3], halo: 1.2 }); } },
-    over(p) { for (const { z, aura, cells } of on) if (z.name && p.S / p.d >= (aura ? 30 : 15)) slip(p, z.name, ...clear(p, cells, w), false, text(p, 10)); } };
+    over(p) { for (const { z, aura, cells } of on) if (z.name && p.S / p.d >= (aura ? 30 : 15)) { const size = text(p, 10), at = apart(p, z.name, cells, w, h, size); if (at) slip(p, z.name, ...at, false, size); } } };
 }

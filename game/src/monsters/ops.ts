@@ -94,8 +94,8 @@ Object.assign(VOC.fn, {
   allyOn: { args: 2, run: (c: ECtx, a: number, b: number) => { const u = unit(c, a), x = unit(c, b); return !!u && !!x && c.s.units.some((y: Unit) => y.id !== a && y.at === 'in' && y.hp > 0 && !foe(c.s, u, y) && foe(c.s, y, x) && engages(c.s, y, x)); } },
   /** Is this Recharge ability of `self` available? */
   ready: { args: 1, run: (c: ECtx, id: string) => { const u = unit(c, c.self); return !!u && charged(u, id); } },
-  /** Is another allied combatant of `a` within the melee distance of `a` from `b` (7752)? */
-  pack: { args: 2, run: (c: ECtx, a: number, b: number) => { const u = unit(c, a), x = unit(c, b); return !!u && !!x && c.s.units.some((y: Unit) => y.id !== a && y.id !== b && y.at === 'in' && y.hp > 0 && allied(c.s, u, y) && reaches(c.s, y, x, meleeReach(c.s, u))); } },
+  /** Is another allied combatant of `a` within the melee distance of `a` from `b` (7752)? The body of an object, such as a Cursed Effigy, is no combatant. */
+  pack: { args: 2, run: (c: ECtx, a: number, b: number) => { const u = unit(c, a), x = unit(c, b); return !!u && !!x && c.s.units.some((y: Unit) => y.id !== a && y.id !== b && y.at === 'in' && y.hp > 0 && !y.still && allied(c.s, u, y) && reaches(c.s, y, x, meleeReach(c.s, u))); } },
   /** Inches of the longest straight run toward `b` in a move of `a` during this activation (ruling R-03). A Shift is no move. 'act': only what the Move action covered (R-66). */
   run: { args: [2, 3], words: new Set(['act']), run: (c: ECtx, a: number, b: number, k?: string) => { const u = unit(c, a), x = unit(c, b); return u && x ? ranAt(c.s, u, x, k === 'act') : 0; } },
   /** How many attacks of `a` have damaged `b` during this activation of `a`. */

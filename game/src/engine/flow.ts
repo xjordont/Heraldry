@@ -631,7 +631,7 @@ function gather(g: G, h: Hook, c: HookCtx, only: boolean, kin: Kin[]): Fired[] {
     if (OWN_ATTACK.has(h) && hold && hold.id === c.u && !ref.aura && (en.wi >= 0 || en.nat) && src && (src.k !== 'attack' || (en.nat ? src.nat !== en.nat : src.weapon !== en.wi))) continue;
     if (OWN_CHECK.has(h) && hold && hold.id === c.u && !ref.aura && en.wi >= 0 && c.e?.with !== undefined && c.e.with !== en.wi) continue;
     const cc = trigCtx(t, en, en.wi >= 0 ? { ...c, e: { ...c.e, wi: en.wi } } : c);
-    const ex: ECtx = { ...ectx(g, cc), src };
+    const ex: ECtx = { ...ectx(g, cc), src, ...(en.z === undefined ? {} : { z: en.z }) };
     if (t.within && hold && h === 'resolved' ? SPACE.from(s, hold, (c.e?.cells as Sq[]) ?? []) > Number(t.within(ex)) : t.within && hold && subj && hold.id !== subj.id && !SPACE.near(s, hold, subj, near(t.within(ex)), false, false, src)) continue;
     const led = t.once ? ledger(t.once, t.led, t.uses, en, whole && en.o !== undefined ? -1 : (ref.aura || !hold ? subj : hold)?.id ?? -1, ex) : null;
     // Whom it is about, if it is one copy of what several may do to them. What somebody may choose to do is their own.

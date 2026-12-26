@@ -29,8 +29,6 @@ const possible = (j: J, fact: 'chest' | 'reagent'): number => unopened(j, fact =
 const empty = (j: J, fact: 'chest' | 'reagent'): boolean => unopened(j, fact === 'chest' ? 'chest' : 'reagent').filter((o) => fact === 'reagent' || o.secret !== undefined).length === 0 && bundles(j, fact).every((o) => o.gone);
 /** 13460: every surviving Hero of the party has escaped. A Knocked Out Hero survives. */
 const allOut = (j: J, side: Side): boolean => { const l = j.heroes(side).filter((u) => u.at !== 'dead' && u.at !== 'gone'); return l.length > 0 && l.every((u) => u.at === 'escaped'); };
-/** 13460, 13530: "the party that escapes": one from which nobody escaped is not compared. */
-const escapedTotal = (j: J, side: Side): number => (j.escaped(side).length ? j.worth(side) : -1);
 
 /** 13530: "from Reagents, Chests, and Monster CV", so not the Coins of a Secondary Objective (compare 12231). `primary` is what `pay` adds for the Reagents. */
 const labValue = (j: J, side: Side): number => j.worth(side, 'objective', 'loot', 'cv', 'primary');
@@ -39,7 +37,7 @@ const carriedGoals = (j: J, side: Side, fact: 'chest' | 'reagent', worth: number
   const b = o.held >= 0 ? j.s.units[o.held] : null;
   return b?.side === side ? { k: 'exit', who: b.id, worth } : b ? { k: 'deny', obj: o.id, u: b.id, worth } : { k: 'carry', obj: o.id, worth };
 });
-/** 13460, 13530: only a party that escapes can win, so in the last two rounds of a contest somebody has to go. */
+/** 13460, 13530: a party that escapes beats one that does not, so in the last two rounds of a contest somebody has to go. */
 const lastCall = (j: J, side: Side): boolean => !j.pve && j.round >= 7 && !j.escaped(side).length;
 const leaveGoals = (j: J, side: Side, fact: 'chest' | 'reagent'): Goal[] => (empty(j, fact) || lastCall(j, side) || (j.pve && got(j, fact, 0) >= need(j, fact)) ? j.heroes(side).filter((h) => h.at === 'in').map((h) => ({ k: 'exit' as const, who: h.id, worth: j.coin * 4 })) : []);
 
@@ -96,8 +94,9 @@ export default {
       done: (j) => got(j, 'chest', 0) >= need(j, 'chest'),
       lost: (j) => (possible(j, 'chest') < need(j, 'chest') ? 'Too few Arcane Chest contents are left to bring out.' : null),
       ends: (j) => (empty(j, 'chest') && j.sides().some((x) => allOut(j, x)) ? 'The Chests are empty, and a party has escaped.' : null),
-      total: escapedTotal,
-      tie: (j, side) => (j.escaped(side).length ? j.worth(side, 'cv') : -1),
+      // 13460, and 12015 where nobody has escaped.
+      total: (j, side) => j.escapedWith(side),
+      tie: (j, side) => j.worth(side, 'cv'),
       progress: (j) => [
         ...(j.pve ? [{ label: 'Chest contents extracted', n: got(j, 'chest', 0), of: need(j, 'chest') }] : j.sides().map((side) => ({ label: 'Chest contents extracted', n: got(j, 'chest', side), side }))),
         ...j.sides().map((side) => ({ label: 'Coin Value', n: j.worth(side), side })),
@@ -141,7 +140,8 @@ export default {
           if (n === 3 && j.s.scen.paleReagents === 3) j.pay(side, 4 * j.coin, 'All three Rare Reagents');
         }
       },
-      total: (j, side) => (j.escaped(side).length ? labValue(j, side) : -1),
+      // 13530, and 12015 where nobody has escaped.
+      total: (j, side) => j.escapedWith(side, labValue(j, side)),
       tie: (j, side) => got(j, 'reagent', side),
       progress: (j) => [
         ...(j.pve ? [{ label: 'Rare Reagents extracted', n: got(j, 'reagent', 0), of: need(j, 'reagent') }] : j.sides().map((side) => ({ label: 'Rare Reagents extracted', n: got(j, 'reagent', side), side }))),
@@ -270,8 +270,8 @@ export default {
     [`${FX}.chest`]: {
       name: 'Arcane Treasure Chest',
       acts: [
-        { id: 'loot', name: 'Loot the Chest', cost: { ap: 1 }, interact: true, harmful: false, if: "self.hero && self.contests && !fn('paleCity1Sealed')", do: [{ op: 'custom', fn: 'paleCity1Open' }, ...contents(), ...after()] },
-        { id: 'unseal', name: 'Loot the Magically Sealed Chest', cost: { ap: 2 }, interact: true, harmful: false, if: "self.hero && self.contests && fn('paleCity1Sealed')", do: [
+        { id: 'loot', name: 'Loot the Chest', cost: { ap: 1 }, interact: true, harmful: false, if: "self.hero && self.contests && !fn('paleCity1Sealed')", needs: [["!fn('paleCity1Sealed')", "This Chest is Magically Sealed."]], do: [{ op: 'custom', fn: 'paleCity1Open' }, ...contents(), ...after()] },
+        { id: 'unseal', name: 'Loot the Magically Sealed Chest', cost: { ap: 2 }, interact: true, harmful: false, if: "self.hero && self.contests && fn('paleCity1Sealed')", needs: [["fn('paleCity1Sealed')", "This Chest is not sealed."]], do: [
           { op: 'check', who: 'self', ab: 'INT', about: 'chest magical', pass: [{ op: 'custom', fn: 'paleCity1Open' }, ...contents(), ...after()] },
         ] },
       ],

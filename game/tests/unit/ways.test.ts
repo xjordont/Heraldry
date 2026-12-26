@@ -37,7 +37,8 @@ describe('the terms on the map', () => {
     for (const id of core()) { const p = plan(id, 'pve'), s = begin(p).state; says[id] = wayOut(s); const g = briefing(db, s, p, []).goals.filter((x) => /leaves? the battlefield|extracted$/.test(x.name) && /Hero/.test(x.name)); expect(g, id).toHaveLength(1); if (says[id]) expect(g[0].text).toBe(`By ${says[id]}.`); }
     expect(says['scn.undermarches-2']).toMatch(/^the north edge, at the top of the map \(row 1\)/);
     expect(says['scn.ashlands-6']).toBe('any edge of the map');
-    expect(Object.entries(says).filter(([, v]) => !v).map(([k]) => k)).toEqual(['scn.ashlands-2']);
+    expect(Object.entries(says).filter(([, v]) => !v).map(([k]) => k)).toEqual([]);
+    expect(says['scn.ashlands-2']).toMatch(/^the Sealed Gateway at [A-Z]+\d+/);
     const p = plan('scn.undermarches-2', 'pve'), f = known(db, begin(p).state, facts(db, p.scenario, 'pve', hereOf(p)), hereOf(p));
     expect(f.find((x) => x.k === 'exits')!.text).toContain('On this map: **the north edge**, at the top of the map (row 1)');
     if (process.env.SHOW) console.log(says);
@@ -75,7 +76,8 @@ describe('the report of a draw', () => {
     const p = plan('scn.sun-drowned-3', 'pvpve'), s = begin(p).state, end = ended(s, { winner: -1, grade: 'draw', coins: [], rivals: { coins: 3 } });
     for (const u of end.units) if (u.kind === 'hero') u.at = 'in';
     const l = briefing(db, end, p, []).report!.lines.join(' ');
-    expect(l).toContain('they do not decide this scenario. The party that escapes with the most total Coin Value wins. No Hero of either party escaped, so nothing counts for either, and the tiebreaker finds them level');
+    // 12015: where the Victory Conditions name no winner, the most total Coin Value wins, and then the Tiebreaker decides.
+    expect(l).toContain('they do not decide this scenario. The party that escapes with the most total Coin Value wins. No Hero of either party escaped, so their Coin Value decides. By that count both have 0c, and the tiebreaker finds them level');
     expect(l).not.toContain('Neither came out ahead');
   });
 });

@@ -350,7 +350,8 @@ function hangs(s: State, f: Frame, beneath: Frame | undefined, r: CheckResult, m
     return { matters: true, stake: `${fail} that ${u.name} falls Prone ${where}, and the Move ends there.${price}` };
   }
   // A Check to do something, such as to Spot, to Trip, or to use a thing.
-  return { matters: true, stake: `${fail} that ${a.why || 'it'} has no effect${who}.` };
+  const works = beneath?.op === 'prog' && a.kind === 'interact';
+  return { matters: true, stake: works ? `${fail} that the attempt comes to nothing${who}, and its AP are spent.` : `${fail} that ${a.why || 'it'} has no effect${who}.` };
 }
 /** Everything about one offer to spend Luck. Null when the state no longer holds the roll. */
 export function luck(s: State, ask: Ask): (LuckOdds & { /** Chance that a new damage roll does less damage, or more when it is ours, however much is needed. */ other?: number; face?: { u: Uid; ko: number; avg: number; saves: number } }) | null {

@@ -16,6 +16,8 @@ export interface ECtx {
   v?: Record<string, number>;
   /** Extra facts of the moment: the event's amount, condition, ability, item, ... */
   e?: Record<string, unknown>;
+  /** The zone whose rule asks, by its place in the list, while it is decided whether a trigger answers. */
+  z?: number;
   /** Choices made for the TargetSpecs, those before this one while a choice is being made: `at('t0')`. */
   sel?: import('./types.ts').Sel[];
   /** The entry whose program asks. LOS in a query of a Power is that of the Power. */

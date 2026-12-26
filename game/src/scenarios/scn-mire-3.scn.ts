@@ -322,7 +322,7 @@ export default {
     /* The Serpent's Sunken Hoard */
     [HOARD]: {
       name: 'Retrieving Hoard',
-      acts: [{ id: 'haul', name: 'Haul up the Hoard Chest', cost: { ap: 3 }, interact: true, harmful: false, if: "self.hero && self.contests && terrain(self, 'deep') && fn('mire6InPool', self)", do: [
+      acts: [{ id: 'haul', name: 'Haul up the Hoard Chest', cost: { ap: 3 }, interact: true, harmful: false, if: "self.hero && self.contests && terrain(self, 'deep') && fn('mire6InPool', self)", needs: [["terrain(self, 'deep') && fn('mire6InPool', self)", "Whoever does this has to be in the Deep Water of the Sinkhole Pool."]], do: [
         { op: 'check', who: 'self', ab: 'STR', pass: [
           { op: 'tally', key: 'hoard' },
           { op: 'table', die: 4, rows: [[1, 1, [{ op: 'coins', n: '2 * coin', kind: 'loot', banked: true, why: 'Serpent Scale token' }]]] },

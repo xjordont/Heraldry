@@ -250,6 +250,12 @@ describe('what the log leaves no doubt about', () => {
     expect(outcome(l('Goblin 3 attacks Furrowroot, who stands on the far side of the ruin, with the Jagged Blade that it carries. With **Advantage**, 1d4 = 2 and 2, keep 2, total 2.'), 'Goblin 3')).toBe('Goblin 3 rolls with Advantage, 1d4 = 2 and 2, keep 2, total 2.');
     expect(outcome(l('Ironscar attacks the Bandit who stands on the far side of the ruin beside the road with the Mace. Bandit 2 has **AV** 1.'), 'Ironscar')).toBe('Bandit 2 has AV 1.');
   });
+  it('puts no name before what a party gains, and says whose the Critical Hit is', () => {
+    const l = (text: string): Line => ({ id: 1, k: 'say', text, sums: [], ents: [] }), long = 'Thornmere leaves the battlefield with the Strongbox, over the deployment edge of the party at the far side of the old road. ';
+    expect(outcome(l(`${long}Bramble Knives gain 12c: Strongbox.`), 'Thornmere')).not.toMatch(/^Thornmere: /);
+    expect(outcome(l(`${long}The Black Pike Company gains 12c: Strongbox.`), 'Thornmere')).not.toMatch(/^Thornmere: /);
+    expect(outcome(l('Goblin 4 attacks Furrowroot, who stands on the far side of the ruin beside the road, with the Jagged Blade that it carries. It is a **Critical Hit**.'), 'Goblin 4')).toBe('Goblin 4 rolls a Critical Hit.');
+  });
   it('puts no name before a sentence that has its own subject, and says who dealt a blow in the sentence', () => {
     const l = (text: string): Line => ({ id: 1, k: 'say', text, sums: [], ents: [] }), long = 'Ironscar attacks Oathscale with the **Mace**, from the far side of the ruin beside the old road, over the low wall. ';
     expect(outcome(l(`${long}Oathscale's Breastplate rolls d6 = 6.`), 'Ironscar')).toBe("Oathscale's Breastplate rolls d6 = 6.");

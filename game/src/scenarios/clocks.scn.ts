@@ -9,7 +9,7 @@ export default {
   fns: FNS,
   specs: {
     'clock.collapse': { name: 'Collapse', on: [{ at: 'roundEnd', do: [{ op: 'custom', fn: 'clockCollapse' }] }] },
-    'fx.clock.rubble': { name: 'Collapse', tags: ['dangerous'], on: [{ at: 'enters', who: 'any', do: [{ op: 'damage', to: 'self', roll: '1d6', type: 'blunt', noDodge: true }] }] },
+    'fx.clock.rubble': { name: 'Collapse', tags: ['dangerous'], on: (['enters', 'moveEnd', 'fell'] as const).map((at) => ({ at, who: 'any' as const, if: `treads(self, '${at}')`, do: [{ op: 'damage' as const, to: 'self', roll: '1d6', type: 'blunt' as const, noDodge: true }] })) },
     'clock.swarm': {
       name: 'Swarm',
       mods: [{ q: 'dmg', v: 1, if: "atk.attack && fn('swarmed') && !self.used('round:swarm')" }],

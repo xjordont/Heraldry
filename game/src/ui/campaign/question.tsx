@@ -69,7 +69,7 @@ export function Question({ a, x, c, groups, children }: { a: CampAsk; x: Choice;
       <h2 class="asked"><Money t={a.title} /></h2>
       {HELP[a.at] && <p class="quiet"><Rich text={HELP[a.at]} /></p>}
       {text && <p class="quiet"><Rich text={text} /></p>}
-      {max > 1 && <p class="ask" role="status">{x.ids.length} of {min === max ? max : `${min} to ${max}`} chosen.{going.length ? ` With them, the adventure has APL ${apl(going)}.` : ''}</p>}
+      {max > 1 && <p class="ask" role="status">{min === max ? `${x.ids.length} of ${max} chosen.` : `${x.ids.length} chosen, and ${min} to ${max} are allowed.`}{going.length ? ` With them, the adventure has APL ${apl(going)}.` : ''}</p>}
       {children}
       {a.at === 'climate' ? <Climates a={a} x={x} /> : a.at === 'scenario' ? <Scenes a={a} x={x} c={c} /> : <Options a={a} x={x} c={c} groups={groups} />}
       <Word />

@@ -31,6 +31,17 @@ const poss = (n: string): string => (/s$/.test(n) ? `${n}'` : `${n}'s`);
 /** More than one of a kind: 'Goblins', 'Dire Wolves', 'Strongboxes', 'Harpies'. */
 export const plural = (n: string): string => { const x = /^([^:(]+?)(\s*[:(].*| (?:of|in|with) .*)$/.exec(n); return x ? many(x[1]) + x[2] : many(n); };
 const many = (n: string): string => (/sarcophagus$/i.test(n) ? `${n.slice(0, -2)}i` : /man$/.test(n) ? `${n.slice(0, -2)}en` : /(?:l|r|ea)f$/.test(n) ? `${n.slice(0, -1)}ves` : /[^aeiou]y$/.test(n) ? `${n.slice(0, -1)}ies` : /(s|x|ch|sh)$/.test(n) ? `${n}es` : /folk$/.test(n) ? n : `${n}s`);
+/** Is this name of a thing a plural? The Battle Plans lie, and the Star Lens, the Royal Sarcophagus, and the Hoard of the Wastes lies. */
+const several = (n: string): boolean => { const head = n.replace(/ (?:of|in|with|for) .*$/, ''); return /s$/.test(head) && !/(?:ss|us|Lens)$/.test(head); };
+/** One thing with its article, or none before a name that belongs to somebody: "the Star Lens", and "Kest's Reliquary". */
+export const the = (n: string): string => (/^Kest's /.test(n) ? n : `the ${n}`);
+/** The same at the beginning of a sentence, with its verb: "The Battle Plans lie". */
+export const does = (n: string, one: string, all: string): string => `${upper(the(n))} ${several(n) ? all : one}`;
+/** Who arrives, by the name of a Group: 'Stone Sentinel, 3 Ghoul' is '**Stone Sentinel and 3 Ghouls** arrive'. */
+const troop = (name: string): string => {
+  const l = name.split(', ').map((x) => { const m = /^(\d+) (.+)$/.exec(x); return m && +m[1] > 1 ? `${m[1]} ${plural(m[2])}` : x; });
+  return `**${list(l)}** ${l.length > 1 || /^\d/.test(l[0]) || several(name) ? 'arrive' : 'arrives'}`;
+};
 /** A crowd by its kinds, each with its number: ['Goblin Shaman', 'Goblin 2', 'Goblin 3'] is 'Goblin Shaman and 2 Goblins'. */
 export function crowd(names: readonly string[]): string {
   const n = new Map<string, number>();
@@ -54,7 +65,9 @@ const NOTES: Record<string, string> = {
 };
 
 /** Why a Monster Group wakes (9.4), and why a movement stops, in words. The engine has its own short signs for them. */
-const WAKES: Record<string, string> = { damaged: 'because one of them was hurt', seen: 'because they see an enemy', near: 'because an enemy comes near', noise: 'because of a loud noise', reinforced: 'because others have joined them', arrives: 'as they arrive', 'clock.swarm': 'as the Pressure Clock advances' };
+const WAKES: Record<string, string> = { damaged: 'because one of them was hurt', seen: 'because they see an enemy', near: 'because an enemy comes near', noise: 'because of a loud noise', reinforced: 'because others have joined them', arrives: 'as they arrive', 'clock.swarm': 'as the Pressure Clock advances', 'scn.undermarches-4.alarm-system': 'because the **alarm** was raised' };
+/** The id of an entry, which no player should read. */
+const isId = (x: string): boolean => /^[a-z]+\.[a-z0-9.-]+$/.test(x);
 const STOPS: Record<string, string> = { 'cannot go on': 'the way is closed', 'cannot leave here': 'they cannot leave that square', gone: 'they are no longer there', slipped: 'they slip', halted: 'something halts them', 'Climb failed': 'the climb fails', 'Jump failed': 'the jump fails' };
 const lower = (t: string): string => t[0].toLowerCase() + t.slice(1), upper = (t: string): string => t[0].toUpperCase() + t.slice(1), open = (t: string): string => t.replace(/[.]$/, '');
 type Found = { e: string; q: number; qual?: string[]; plus?: number };
@@ -90,7 +103,7 @@ export class Log {
   /** What rules by name have added to the damage that is being told. */
   #plus = new Map<Uid, number>();
   /** Everything that has been placed since the setup began, in the one sentence that tells it: where that stands, and what it says so far. */
-  #set: { id: number; text: string; objs: Map<string, string[]>; who: string[] } | null = null;
+  #set: { id: number; text: string; objs: Map<string, Map<number, string>>; who: string[] } | null = null;
   /** A Sorcery that failed, until its Blood Price is paid: when none is, that is worth a word. */
   #owes: { u: Uid; src: unknown } | null = null;
   /** An ability that has just begun. Whoever uses one says so in the next event, and what goes off by itself, such as a burst at the end of a Monster, would come without a cause. */
@@ -113,8 +126,8 @@ export class Log {
   }
   /** Remembers this moment. The answer takes the log back to it, for undo. */
   mark(): () => void {
-    const lines = this.lines, src = this.#src, act = this.#act, move = this.#move, over = this.#over;
-    return () => { this.#over = over; this.lines = lines; this.#src = src; this.#act = act; this.#move = move; this.#again = 0; this.#rolls = []; this.#won = -1; this.#downed = -1; this.#set = null; this.#owes = null; this.#failed = false; this.#empty = null; this.#withstood = null; this.#begun = null; this.#price = -1; this.#av.clear(); this.#hit.clear(); this.#plus.clear(); };
+    const lines = this.lines, src = this.#src, act = this.#act, move = this.#move, over = this.#over, last = this.#last;
+    return () => { this.#over = over; this.#last = last; this.lines = lines; this.#src = src; this.#act = act; this.#move = move; this.#again = 0; this.#rolls = []; this.#won = -1; this.#downed = -1; this.#set = null; this.#owes = null; this.#failed = false; this.#empty = null; this.#withstood = null; this.#begun = null; this.#price = -1; this.#av.clear(); this.#hit.clear(); this.#plus.clear(); };
   }
   voice(ent: string, name: string, text: string): void { this.#open('voice', text, { name, ents: [ent] }); }
   #open(k: Line['k'], text: string, x: Partial<Line> = {}): void { this.lines = [...this.lines, { id: ++this.#id, k, text, sums: [], ents: [], ...x }]; }
@@ -151,8 +164,9 @@ export class Log {
     if (!this.#set || !last || last.id !== this.#set.id || !last.text.endsWith(this.#set.text)) { this.#set = { id: -1, text: '', objs: new Map(), who: [] }; }
     const x = this.#set, was = x.text;
     const kind = name.replace(/ \d+$/, '');
-    if (hero) x.who.push(`${name} at ${at}`); else x.objs.set(kind, [...(x.objs.get(kind) ?? []), at]);
-    const things = [...x.objs].map(([n, l]) => (l.length > 1 ? `${l.length} ${plural(n.replace(/^the /i, ''))} at ${list(l)}` : `the ${n.replace(/^the /i, '')} at ${l[0]}`)), first = things.length ? `On the battlefield: ${things.join(things.some((t) => t.includes(', and ')) ? '; ' : ', ')}.` : '';
+    if (hero) x.who.push(`${name} at ${at}`); else { const l = x.objs.get(kind) ?? new Map<number, string>(); l.set(e.obj as number, at); x.objs.set(kind, l); }
+    // What a party moves to a square of its own choice is still one thing, and lies where it was put last.
+    const things = [...x.objs].map(([n, m]) => [n, [...m.values()]] as [string, string[]]).map(([n, l]) => (l.length > 1 ? `${l.length} ${plural(n.replace(/^the /i, ''))} at ${list(l)}` : `${the(n.replace(/^the /i, ''))} at ${l[0]}`)), first = things.length ? `On the battlefield: ${things.join(things.some((t) => t.includes(', and ')) ? '; ' : ', ')}.` : '';
     x.text = [first, x.who.length ? `Deployed: ${list(x.who)}.` : ''].filter(Boolean).join(' ');
     if (x.id < 0) { this.#say(e, x.text); x.id = this.lines[this.lines.length - 1].id; return; }
     this.lines = [...this.lines.slice(0, -1), { ...last!, text: last!.text.slice(0, -was.length) + x.text }];
@@ -177,14 +191,24 @@ export class Log {
   }
   /** The player's whole party is down or away. */
   #over = false;
+  /** Everybody is down, but the Injuries Roll of the last one may set them on their feet again: it is said with the next thing that begins. */
+  #last = false;
   #tell(e: Ev, s: State): void {
+    if (this.#last && ['act.end', 'act.start', 'action', 'attack', 'cast', 'move.start', 'phase', 'round.start', 'game.over'].includes(e.t)) {
+      this.#last = false;
+      if (e.t !== 'game.over') this.#fallen(e, s);
+    }
     this.#tells(e, s);
     if (!this.#over && !s.over && (e.t === 'ko' || e.t === 'extract' || e.t === 'cond') && s.units[e.u!]?.side === 0 && s.units[e.u!]?.kind === 'hero' && (e.t !== 'cond' || e.c === 'prone') && !s.units.some((u) => u.side === 0 && u.kind === 'hero' && u.hp > 0 && ['in', 'reserve', 'swallowed', 'banished'].includes(u.at))) {
       // The Prone of a fall comes after it, and belongs to the same sentence.
       if (e.t === 'ko') return;
-      this.#over = true;
-      this.#say(e, 'None of your Heroes stands on the battlefield any more. The battle goes on without them.', { strong: true });
+      if (e.t === 'cond') this.#last = true; else this.#fallen(e, s);
     }
+  }
+  #fallen(e: Ev, s: State): void {
+    if (this.#over || s.over || s.units.some((u) => u.side === 0 && u.kind === 'hero' && u.hp > 0 && ['in', 'reserve', 'swallowed', 'banished'].includes(u.at))) return;
+    this.#over = true;
+    this.#say({ ...e, src: undefined, ent: undefined } as Ev, 'None of your Heroes stands on the battlefield any more. The battle goes on without them.', { strong: true, u: s.units.find((u) => u.side === 0 && u.kind === 'hero')?.id });
   }
   #tells(e: Ev, s: State): void {
     this.#nothing(e, s);
@@ -234,7 +258,7 @@ export class Log {
         this.#say(e, `${m.cost || !m.told ? this.#went(m, U, at(e.sq)) : ''}${e.why && e.why !== 'done' ? ` They stop there: ${STOPS[e.why] ?? open(lower(String(e.why)))}.` : ''}`.trim(), { fresh: true });
         return;
       }
-      case 'teleport': case 'place': if (e.sq >= 0 && !this.lines.some((x) => x.k === 'round') && (e.obj !== undefined ? named && e.kind !== 'loot' && e.kind !== 'entry' : e.how === 'deploy' && s.units[e.u as number]?.side !== 2)) { this.#placed(e, e.obj !== undefined ? named : U, at(e.sq), e.obj === undefined); return; } if (e.obj !== undefined) { if (e.sq >= 0 && e.kind !== 'loot' && e.kind !== 'entry') this.#say(e, `The ${named} is placed at ${at(e.sq)}.`); return; } if (e.how === 'setup' || (e.how === 'deploy' && s.units[e.u as number]?.side === 2)) return; if (e.sq >= 0) this.#say(e, e.t === 'teleport' ? `${U} **Teleports** to ${at(e.sq)}.` : e.how === 'raised' ? `${U} returns to life at ${at(e.sq)}.` : e.how === 'swallowed' ? `${U} comes free at ${at(e.sq)}.` : `${U} is placed at ${at(e.sq)}.`); return;
+      case 'teleport': case 'place': if (e.sq >= 0 && !this.lines.some((x) => x.k === 'round') && (e.obj !== undefined ? named && e.kind !== 'loot' && e.kind !== 'entry' : e.how === 'deploy' && s.units[e.u as number]?.side !== 2)) { this.#placed(e, e.obj !== undefined ? named : U, at(e.sq), e.obj === undefined); return; } if (e.obj !== undefined) { if (e.sq >= 0 && e.kind !== 'loot' && e.kind !== 'entry') this.#say(e, `${does(named, 'is', 'are')} placed at ${at(e.sq)}.`); return; } if (e.how === 'setup' || (e.how === 'deploy' && s.units[e.u as number]?.side === 2)) return; if (e.sq >= 0) this.#say(e, e.t === 'teleport' ? `${U} **Teleports** to ${at(e.sq)}.` : e.how === 'raised' ? `${U} returns to life at ${at(e.sq)}.` : e.how === 'swallowed' ? `${U} comes free at ${at(e.sq)}.` : `${U} is placed at ${at(e.sq)}.`); return;
       case 'forced': if (e.path?.length) this.#say(e, `${U} is ${({ push: 'pushed', pull: 'pulled', slide: 'moved' } as Record<string, string>)[e.k] ?? 'moved'} ${e.path.length}" to ${at(e.sq)}.`); return;
       case 'collision': this.#say(e, `${U} hits ${typeof e.with === 'number' && e.with >= 0 ? nm(e.with) : 'something solid'}: a **Collision**.`); return;
       case 'fall': this.#say(e, `${U} falls ${e.n}".`); return;
@@ -320,6 +344,8 @@ export class Log {
       }
       case 'check': {
         this.#failed = !e.ok;
+        // A slip on ice comes after the steps that led there.
+        if (e.kind === 'slip' && this.#move?.u === e.u) this.#sofar(e, s);
         const ok = e.ok ? (e.crit ? 'They succeed, with a natural 20.' : 'They succeed.') : e.fumble ? 'They fail, with a natural 1.' : 'They fail.';
         if (e.mon) { this.#say(e, `${U} ${e.ok ? 'resists it' : 'does not resist it'}.`); return; }
         const d = (e.d ?? []) as number[], parts = (e.parts ?? []) as { n: number; why: string; ent?: string }[], ab = e.ab ? `**${e.ab} Check**` : `**${named || 'Check'}**`;
@@ -386,21 +412,21 @@ export class Log {
         if (e.obj !== undefined && /^fake/.test(String(m?.key ?? ''))) { const line = `This is the real ${named}. Any other marker was a fake, and is removed.`; if (!this.lines[this.lines.length - 1]?.text.endsWith(line)) this.#say(e, line); return; } if (e.how === 'swallowed') this.#say(e, `${U} is swallowed by ${nm(e.by!)}.`, { strong: true }); return;
       }
       case 'summon': this.#say(e, `**${named}** appears at ${at(e.sq)}.`); return;
-      case 'wake': this.#sofar(e, s); this.#say(e, `${list(uids(e.units).map(nm)) || `Monster Group ${e.g}`} ${uids(e.units).length === 1 ? 'wakes' : 'wake'}${e.why ? `, ${WAKES[e.why] ?? `because of **${e.why}**`}` : ''}.`, { fresh: true, u: uids(e.units)[0], strong: true }); return;
+      case 'wake': this.#sofar(e, s); this.#say(e, `${list(uids(e.units).map(nm)) || `Monster Group ${e.g}`} ${uids(e.units).length === 1 ? 'wakes' : 'wake'}${e.why ? `, ${WAKES[e.why] ?? `because of **${isId(e.why) ? this.#h.name(e.why) : e.why}**`}` : ''}.`, { fresh: true, u: uids(e.units)[0], strong: true }); return;
       case 'interact': {
         const what = s.objs[e.obj]?.name ?? named, how = String(e.name ?? ''), does = /^(Pick up|Take|Retrieve|Interact)\b|\byou/.test(how) || !how ? '' : / the /.test(how) ? lower(how) : /^[A-Z][a-z]+$/.test(how) ? `${lower(how)} the ${what}` : '';
         this.#say(e, does ? `${U} uses **Interact** to ${does}.` : `${U} uses **Interact** on the ${what}.`, { fresh: true });
         return;
       }
-      case 'pickup': this.#say(e, `${U} picks up the ${named}.`); return;
-      case 'drop': this.#say(e, `${U} drops the ${named} at ${at(e.sq)}.`); return;
+      case 'pickup': this.#say(e, `${U} picks up ${the(named)}.`); return;
+      case 'drop': this.#say(e, `${U} drops ${the(named)} at ${at(e.sq)}.`); return;
       case 'coins': this.#say(e, `${party} ${many ? (e.banked ? 'bank' : 'gain') : e.banked ? 'banks' : 'gains'} ${loot(e.n, e.items)}${e.banked ? ' at once' : ''}${!e.why ? '' : s.units.some((u) => u.mon && u.name === e.why) ? ` for ${e.why}` : `: ${e.why}`}.`); return;
       case 'item': if (e.k === 'used' && named) this.#say(e, `${U} uses **${named}**.`); else if (e.k === 'gained' && named) this.#say(e, `${U} gains **${named}**.`); return;
       case 'extract': {
         this.#sofar(e, s);
         if (this.#move?.u === e.u) this.#move = null;
         const had = ((e.objs ?? []) as number[]).map((o) => s.objs.find((x) => x.id === o)?.name).filter(Boolean) as string[];
-        this.#say(e, `${U} leaves the battlefield${had.length ? ` with the ${list(had)}` : ' safely'}.`, { fresh: true });
+        this.#say(e, `${U} leaves the battlefield${had.length ? ` with ${list(had.map(the))}` : ' safely'}.`, { fresh: true });
         return;
       }
       case 'secret': { const f = e.face as { trap?: unknown; fake?: unknown } | null | undefined; if (f?.trap === undefined || !named) return; this.#say(e, Number(f.trap) ? `The ${named} is trapped.` : `The ${named} carries no trap.`); return; }
@@ -408,7 +434,7 @@ export class Log {
         // 11082: which party has which role, as soon as the die or the paper says so.
         if (e.t === 'scenario' && e.k === 'roles') { const [us, them] = (e.roles ?? []) as string[], n = (i: 0 | 1): string => s.parties[i]?.name ?? (i ? 'The rivals' : 'Your party'); if (us && them) this.#say(e, us === them ? `Both parties have the same role: **${us}**.` : `The roles are settled. ${n(0)}: **${us}**. ${n(1)}: **${them}**.`, { fresh: true, strong: true }); return; }
         // A bare name tells the reader nothing: it stands only in a sentence.
-        const t = (e.text as string | undefined) ?? (e.t === 'reinforce' ? (e.ok === false ? '' : named ? `**${named}** ${/s$/.test(named) ? 'arrive' : 'arrives'}${typeof e.sq === 'number' && e.sq >= 0 ? ` at ${at(e.sq)}` : ''}.` : '') : e.t === 'weather' ? (() => { const n = named || this.#h.name(String(e.id ?? '')); return n ? `The weather is now **${n}**.` : ''; })() : ''); if (t) this.#say(e, /[.!?]$/.test(t) ? t : `${t}.`, { fresh: true, strong: e.t === 'reinforce' || e.t === 'clock' }); return; }
+        const t = (e.text as string | undefined) ?? (e.t === 'reinforce' ? (e.ok === false ? '' : named ? `${troop(isId(named) ? this.#h.name(named) : named)}${typeof e.sq === 'number' && e.sq >= 0 ? ` at ${at(e.sq)}` : ''}.` : '') : e.t === 'weather' ? (() => { const n = named || this.#h.name(String(e.id ?? '')); return n ? `The weather is now **${n}**.` : ''; })() : ''); if (t) this.#say(e, /[.!?]$/.test(t) ? t : `${t}.`, { fresh: true, strong: e.t === 'reinforce' || e.t === 'clock' }); return; }
       case 'note': {
         // The winner chooses who acts first, and may choose the other party.
         if (e.k === 'first') { const w = this.#won; this.#won = -1; if (w >= 0) this.#say(e, `They choose to act ${e.side === w ? 'first' : 'second'}.`); return; }
@@ -499,8 +525,10 @@ export function outcome(l: Line, name = ''): string {
   const dice = /^(?:With (Advantage|Disadvantage), )?(\d+d\d+) = (.+)$/.exec(out);
   if (i > 0 && name && dice && !out.includes(name)) return `${name} rolls ${dice[1] ? `with ${dice[1]}, ` : ''}${dice[2]} = ${dice[3]}`;
   if (i > 0 && name && !out.includes(name) && dealt(out) !== out) out = dealt(out);
+  // 'It is a Critical Hit' stands last when nothing came of it, and says whose it was.
+  else if (i > 0 && name && /^It is a Critical (Hit|Cast)\.$/.test(out)) out = `${name} rolls ${out.slice(6)}`;
   // A sentence that begins with somebody else, and says what they do, has its subject already.
-  else if (/^[A-Z][\w'-]*(?: (?:[A-Z][\w'-]*|of|the|\d+))* (?:makes|rolls|takes|loses|becomes|is|has|declares|resists|does not)\b/.test(out) && !/^(They|It|The|This|Nobody)\b/.test(out)) { /* It stands as it is. */ }
+  else if (/^[A-Z][\w'-]*(?: (?:[A-Z][\w'-]*|of|the|\d+))* (?:makes|rolls|takes|loses|becomes|is|has|gains?|banks?|declares|resists|does not)\b/.test(out) && !/^(?:(?:They|It|This|Nobody)\b|The [a-z])/.test(out)) { /* It stands as it is. */ }
   else if (i > 0 && name && !out.includes(name) && !(bare && !out.startsWith('They')) && !/^[A-Z][\w'-]*(?: [A-Z][\w'-]*| \d+)* has AV \d+\.$/.test(out)) out = `${name}: ${out}`;
   // Two lines have room for so much. A reason, or a figure in brackets, gives way before the end of the sentence is lost.
   if (out.length > 88) out = out.replace(/,? (?:because|so that|which|where) [^.!?]*(?=[.!?])/g, '').replace(/ \([^)]*\)/g, '');

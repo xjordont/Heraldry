@@ -101,7 +101,7 @@ const SPECS: Record<string, RuleSpec> = {
   [`${C5}.scenario-minions`]: { name: 'Scenario Minions' },
   [`${C5}.retrieving-the-heartstone`]: {
     name: 'Retrieving the Heartstone',
-    acts: [{ id: 'take', name: 'Take the Heartstone', cost: { ap: 2 }, interact: true, harmful: false, if: "self.hero && self.contests && !scen('heart') && fn('sd3Reach')", do: [
+    acts: [{ id: 'take', name: 'Take the Heartstone', cost: { ap: 2 }, interact: true, harmful: false, if: "self.hero && self.contests && !scen('heart') && fn('sd3Reach')", needs: [["fn('sd3Reach')", "The Colossus is awake. Its chest can be reached only while it is Prone, Immobilized, or Stunned."]], do: [
       { op: 'object', how: 'take', of: 'obj', to: 'self' },
       // From now on the normal carried-objective rules.
       { op: 'object', how: 'set', of: 'obj:heart', carry: true },
@@ -171,13 +171,13 @@ const SPECS: Record<string, RuleSpec> = {
   [`${FX}.newly-freed`]: { name: 'Newly Freed', mods: [{ q: 'noAttack' }] },
   [`${C6}.reinforce`]: {
     name: 'Reinforce',
-    acts: [{ id: 'reinforce', name: 'Reinforce the Glyphic Stone', cost: { ap: 2 }, interact: true, harmful: false, if: "self.hero && self.contests && fn('sd3Jailer', self) && !o('reinforced')", do: [
+    acts: [{ id: 'reinforce', name: 'Reinforce the Glyphic Stone', cost: { ap: 2 }, interact: true, harmful: false, if: "self.hero && self.contests && fn('sd3Jailer', self) && !o('reinforced')", needs: [["fn('sd3Jailer', self)", "Only the Jailers do this."], ["!o('reinforced')", "This Stone is Reinforced already."]], do: [
       { op: 'check', who: 'self', ab: 'SPI', pass: [{ op: 'custom', fn: 'sd3Reinforce', a: { n: 5 } }] },
     ] }],
   },
   [`${C6}.maintain-a-reinforced-stone`]: {
     name: 'Maintain a Reinforced Stone',
-    acts: [{ id: 'maintain', name: 'Maintain the Reinforced Stone', cost: { ap: 1 }, interact: true, harmful: false, if: "self.hero && self.contests && fn('sd3Jailer', self) && o('reinforced') && o('hp') < o('maxHp')", do: [{ op: 'custom', fn: 'sd3Restore', a: { n: 3 } }] }],
+    acts: [{ id: 'maintain', name: 'Maintain the Reinforced Stone', cost: { ap: 1 }, interact: true, harmful: false, if: "self.hero && self.contests && fn('sd3Jailer', self) && o('reinforced') && o('hp') < o('maxHp')", needs: [["fn('sd3Jailer', self)", "Only the Jailers do this."], ["o('reinforced')", "This Stone is not Reinforced yet."], ["o('hp') < o('maxHp')", "This Stone is not damaged."]], do: [{ op: 'custom', fn: 'sd3Restore', a: { n: 3 } }] }],
   },
   [`${C6}.cinder-lords-release`]: {
     name: "Cinder Lord's Release",

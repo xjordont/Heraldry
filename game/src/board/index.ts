@@ -14,7 +14,7 @@ import { BETWEEN, compile, OVER, UNDER, zoneLayer } from './overlays.ts';
 import type { Compiled, Pad } from './overlays.ts';
 import { checkSize, dropCanvas, haloText, INK, LABEL, makeCanvas, NAME, PAPER } from './pen.ts';
 import type { G2, Pt } from './pen.ts';
-import { drawBadges, drawPiece, hexagon, labelsOf, lookKey, lookOf, PortraitStore, shortsOf, SIDE_OF, Sprites, drawGrave, graves } from './pieces.ts';
+import { drawBadges, drawPiece, hexagon, labelsOf, lookKey, lookOf, PortraitStore, shortsOf, SIDE_OF, Sprites, tagsOf, drawGrave, graves } from './pieces.ts';
 import { choreograph } from './play.ts';
 import type { Score } from './play.ts';
 import { drawSheet, lodOf, sheet } from './terrain.ts';
@@ -44,7 +44,7 @@ export function createBoard(host: HTMLElement, options: BoardOptions = {}): Boar
   const cam = new Camera(), pats = new Patterns(), sprites = new Sprites(); let store = new PortraitStore(o.art, () => { sprites.clear(); touch(); });
   let state: State | null = null, waiting: State | null = null, land: Ground | null = null, tiles: Tiles | null = null, plates: Tiles | null = null, sheets: (Sheet | null)[] = [null, null, null, null];
   const units = new Map<Uid, Unit>(); let groups: State['groups'] = [], objs: Obj[] = [];
-  let labels = new Map<Uid, string>(), shorts = new Map<Uid, string>(), zones: ReturnType<typeof zoneLayer> | null = null, dark: { a: Path2D | null; b: Path2D | null } = { a: null, b: null };
+  let labels = new Map<Uid, string>(), shorts = new Map<Uid, string>(), tags = new Map<Uid, string[]>(), zones: ReturnType<typeof zoneLayer> | null = null, dark: { a: Path2D | null; b: Path2D | null } = { a: null, b: null };
   const lays = new Map<OverlayName, Compiled>(), data: Partial<Overlays> = {};
   let k = 20, prev = 0, dirty = false, raf = 0, cursor = -1, hover = -2, lastSeen = '', taken = false, moving = false, idle: ReturnType<typeof setTimeout> | undefined;
   let tween: { from: Spot; to: Spot; t0: number; ms: number } | null = null, glide: { vx: number; vy: number; t: number } | null = null;
@@ -70,7 +70,7 @@ export function createBoard(host: HTMLElement, options: BoardOptions = {}): Boar
         else { state = s; const b = cellBox(cells); tiles!.dirty([b[0] - 2, b[1] - 2, b[2] + 2, b[3] + 2]); }
       }
     }
-    const fresh = !same; state = s; labels = labelsOf(s.units); shorts = shortsOf(s.units.filter((u) => u.at === 'in')); zones = s.zones.some((z) => z.cells.length) ? zoneLayer(s, rock) : null; objs = s.objs.map((x) => ({ ...x })); dim();
+    const fresh = !same; state = s; labels = labelsOf(s.units); shorts = shortsOf(s.units.filter((u) => u.at === 'in')); tags = tagsOf(s.units); zones = s.zones.some((z) => z.cells.length) ? zoneLayer(s, rock) : null; objs = s.objs.map((x) => ({ ...x })); dim();
     for (const n of Object.keys(data) as OverlayName[]) if (fresh) relay(n);
   }
   /** Where the words of the present events were put, so that they stay there. */
@@ -197,14 +197,18 @@ export function createBoard(host: HTMLElement, options: BoardOptions = {}): Boar
     // Height counts against whoever acts, or is looked at: everyone on another level says how high they stand.
     const from = [...units.values()].find((u) => u.acting && u.at === 'in') ?? (data.select != null ? units.get(data.select) : undefined), level = from ? from.z : null;
     const below = (u: Unit): boolean => { const n = SIDE_OF[u.sz]; for (let i = 0; i <= n; i++) if ((i < n || (u.sq % w) + n < w) && stood.has(u.sq + n * w + i)) return true; return false; };
+    // Every square with somebody or something in it: a name reaches out over the others alone.
+    const taken = new Set<number>(lain.map((l) => l.y * w + l.x)); for (const u of list) { const n = SIDE_OF[u.sz]; for (let i = 0; i < n * n; i++) taken.add(u.sq + (i % n) + Math.floor(i / n) * w); }
+    const room = (u: Unit): { over: boolean; left: boolean; right: boolean; broad: boolean } => { const n = SIDE_OF[u.sz], x = u.sq % w, clear = (q: number): boolean => !taken.has(q) && !taken.has(q - w); return { over: Array.from({ length: n }, (_, i) => u.sq - w + i).some((q) => taken.has(q)), left: x > 0 && clear(u.sq - 1), right: x + n < w && clear(u.sq + n) && !lain.some((l) => l.y * w + l.x === u.sq), broad: x > 0 && x + n < w && [u.sq + (n - 1) * w - 1, u.sq + (n - 1) * w + n].every((q) => !taken.has(q) && !taken.has(q + w)) }; };
     for (const u of list) {
       const s0 = seat(u.id)!, p = poses.get(u.id), X = s0.x * Q - ox, Y = s0.y * Q - oy, R = s0.r * Q * 1.7 + 30 * d; if (X < -R || Y < -R || X > W + R || Y > H + R) continue;
-      const l = lookOf(p?.z != null ? { ...u, z: p.z } : u, { groups, objs }, o, { label: labels.get(u.id), short: shorts.get(u.id), ground: land?.elev[u.sq], chosen: aimed.has(u.id) || (level !== null && u.z !== level) }), key = lookKey(Object.assign(l, { tight: below(u) })), side = l.size * k, a = p?.a ?? 1;
+      const l = lookOf(p?.z != null ? { ...u, z: p.z } : u, { groups, objs }, o, { label: labels.get(u.id), short: shorts.get(u.id), tags: tags.get(u.id), ground: land?.elev[u.sq], chosen: aimed.has(u.id) || (level !== null && u.z !== level) }), key = lookKey(Object.assign(l, { tight: below(u), ...room(u) })), side = l.size * k, a = p?.a ?? 1;
       const lay = (s: { el: HTMLCanvasElement }): void => { const D = s.el.width * scale * (p?.s ?? 1); if (a < 1) g.globalAlpha = a; if (D === s.el.width) g.drawImage(s.el, Math.round(X - D / 2), Math.round(Y - D / 2)); else g.drawImage(s.el, X - D / 2, Y - D / 2, D, D); g.globalAlpha = 1; };
       lay(sprites.get(key, side, (c) => drawPiece(c, l, side, d, store))); badges.push({ u: u.id, f: () => lay(sprites.get(`b|${key}`, side, (c) => drawBadges(c, l, side, d, !!l.pic && !!store.get(l.pic, side)))) });
     }
-    // What lies under a body still shows, small, at the foot of its square.
-    for (const l of lain) { if (!stood.has(l.y * w + l.x)) continue; const X = (l.x + 0.86 - 0.44 * (l.of - 1 - l.nth)) * Q - ox, Y = (l.y + 0.84) * Q - oy; if (X < -Q || Y < -Q || X > W + Q || Y > H + Q) continue; const f = l.shape, s = sprites.get(`o|${f}`, k, (c) => drawObject(c, f, k, d)), D = s.el.width * scale * 0.62; badges.push({ u: -1, f: () => { g.beginPath(); g.arc(X, Y, D * 0.32, 0, 7); g.fillStyle = PAPER; g.fill(); g.drawImage(s.el, Math.round(X - D / 2), Math.round(Y - D / 2), D, D); } }); }
+    // What lies under a body still shows, small, in the right half of its square, clear of the name above it and of the band below it, and smaller in the corner of whoever acts or is looked at: nothing may cover them.
+    const front = new Set<Sq>(); for (const u of list) if (u.acting || aimed.has(u.id)) for (let i = 0; i < SIDE_OF[u.sz]; i++) for (let j = 0; j < SIDE_OF[u.sz]; j++) front.add(u.sq + i * w + j);
+    for (const l of lain) { if (!stood.has(l.y * w + l.x)) continue; const close = front.has(l.y * w + l.x), X = (l.x + (close ? 0.95 : 0.93) - (close ? 0.3 : 0.42) * (l.of - 1 - l.nth)) * Q - ox, Y = (l.y + (close ? 0.95 : 0.44)) * Q - oy; if (X < -Q || Y < -Q || X > W + Q || Y > H + Q) continue; const f = l.shape, s = sprites.get(`o|${f}`, k, (c) => drawObject(c, f, k, d)), D = s.el.width * scale * (close ? 0.42 : 0.54); badges.push({ u: -1, f: () => { g.beginPath(); g.arc(X, Y, Q * (close ? 0.18 : 0.235), 0, 7); g.fillStyle = PAPER; g.fill(); g.drawImage(s.el, Math.round(X - D / 2), Math.round(Y - D / 2), D, D); } }); }
     // The names of places and the brackets of the chosen piece lie over bodies, and under everyone's tags. What can be hit lies over all.
     board(); zones?.over(pad); for (const n of [...UNDER, 'select'] as const) if (n !== 'area') lays.get(n)?.over?.(pad); g.setTransform(1, 0, 0, 1, 0, 0); for (const b of badges) b.f();
     board(); for (const c of live) over(pad, c, calm() ? frozen(c, t) : t); for (const n of ['area', ...BETWEEN, ...OVER] as const) if (n !== 'select') { lays.get(n)?.over?.(pad); if (n === 'targets' || n === 'area') { const named = new Set(n === 'area' ? data.area?.units : [...(data.targets?.units ?? []), ...(data.targets?.picked ?? [])]); if (named.size) { g.setTransform(1, 0, 0, 1, 0, 0); for (const b of badges) b.f(); board(); } } } g.setTransform(1, 0, 0, 1, 0, 0);
@@ -227,10 +231,14 @@ export function createBoard(host: HTMLElement, options: BoardOptions = {}): Boar
     const [x0, y0] = cam.toScreen(0, 0), top = Math.max(i.top + size * 0.62 + 1, y0 - 7.5 - size * 0.55), left = Math.max(i.left + size * 0.72 + 1, x0 - 7.5 - size * 0.7), low = cam.vh - i.bottom, right = cam.vw - i.right;
     g.setTransform(1, 0, 0, 1, 0, 0); g.font = `700 ${(size * d).toFixed(1)}px ${LABEL}`; g.textAlign = 'center'; g.textBaseline = 'middle';
     // A name never hides who stands at the edge of the view.
-    const seats = [...units.keys()].flatMap((u) => { const s = seat(u); if (!s) return []; const [a, b] = cam.toScreen(s.x, s.y), r = s.r * px * 0.92; return [[a - r, b - r, a + r, b + r]]; }), free = (x: number, y: number): boolean => !seats.some(([a, b, c, e]) => x > a - size * 0.4 && x < c + size * 0.4 && y > b - size * 0.4 && y < e + size * 0.4);
-    const put = (t: string, x: number, y: number): void => { if (free(x, y)) haloText(g, t, Math.round(x * d), Math.round(y * d), 2 * d); };
-    for (let c = 0; c < w; c += step) { const x = x0 + (c + 0.5) * px; if (x > left + size * 1.1 && x < right - size * 0.5) put(`${c < 26 ? '' : 'A'}${String.fromCharCode(65 + (c % 26))}`, x, top); }
-    for (let r = 0; r < h; r += step) { const y = y0 + (r + 0.5) * px; if (y > top + size * 1.1 && y < low - size * 0.5) put(String(r + 1), left, y); }
+    const seats = [...units.keys()].flatMap((u) => { const s = seat(u); if (!s) return []; const [a, b] = cam.toScreen(s.x, s.y), r = s.r * px * 0.92; return [[a - r, b - r, a + r, b + r], [a - r * 1.7, b - r - 8, a + r * 1.7, b - r]]; }), free = (x: number, y: number): boolean => !seats.some(([a, b, c, e]) => x > a - size * 0.4 && x < c + size * 0.4 && y > b - size * 0.4 && y < e + size * 0.4);
+    for (const x of objs) if (!x.gone && x.held < 0 && x.sq >= 0) { const [e, f] = cam.toScreen((x.sq % w) + 0.5, ((x.sq / w) | 0) + 0.5), r = px * 0.32; seats.push([e - r, f - r, e + r, f + r]); }
+    const box = miniBox(); if (box) seats.push([box.x - 5, box.y - 5, box.x + box.w + 5, box.y + box.h + 5]);
+    // Where somebody hides one, or the small map does, it stands at the other end of its row or column.
+    const [xe, ye] = cam.toScreen(w, h), foot = Math.min(low - size * 0.62 - 1, ye + 7.5 + size * 0.55), end = Math.min(right - size * 0.72 - 1, xe + 7.5 + size * 0.7);
+    const put = (t: string, x: number, y: number, x2: number, y2: number): void => { const at = free(x, y) ? [x, y] : free(x2, y2) ? [x2, y2] : null; if (at) haloText(g, t, Math.round(at[0] * d), Math.round(at[1] * d), 2 * d); };
+    for (let c = 0; c < w; c += step) { const x = x0 + (c + 0.5) * px; if (x > left + size * 1.1 && x < right - size * 0.5) put(`${c < 26 ? '' : 'A'}${String.fromCharCode(65 + (c % 26))}`, x, top, x, foot); }
+    for (let r = 0; r < h; r += step) { const y = y0 + (r + 0.5) * px; if (y > top + size * 1.1 && y < low - size * 0.5) put(String(r + 1), left, y, end, y); }
     yonder(d, i.left, i.top, right, low);
   }
   /** The way out lies beyond the view: an arrow at its edge says where. */
@@ -275,6 +283,8 @@ export function createBoard(host: HTMLElement, options: BoardOptions = {}): Boar
    
     for (const u of units.values()) { if (u.at !== 'in' || u.sq < 0) continue; const n = SIDE_OF[u.sz], s = seat(u.id)!, X = x + s.x * q, Y = y + s.y * q, r = Math.max(2.6 * d, n * q * 0.6); g.beginPath(); if (u.side === 2) hexagon(r * 1.05, X, Y).forEach(([a, c], i) => (i ? g.lineTo(a, c) : g.moveTo(a, c))); else g.arc(X, Y, r, 0, 7); g.closePath(); g.lineWidth = 2.4 * d; g.strokeStyle = PAPER; g.stroke(); g.fillStyle = u.side === (o.side ?? 0) ? INK : PAPER; g.fill(); g.lineWidth = 1.1 * d; g.strokeStyle = INK; g.stroke(); }
     const [a, c] = cam.toBoard(cam.inset.left, cam.inset.top), [e, f] = cam.toBoard(cam.vw - cam.inset.right, cam.vh - cam.inset.bottom), X0 = x + Math.max(0, a) * q, Y0 = y + Math.max(0, c) * q, X1 = x + Math.min(cam.w, e) * q, Y1 = y + Math.min(cam.h, f) * q; g.lineWidth = 4 * d; g.strokeStyle = PAPER; g.strokeRect(X0, Y0, X1 - X0, Y1 - Y0); g.lineWidth = 2 * d; g.strokeStyle = INK; g.strokeRect(X0, Y0, X1 - X0, Y1 - Y0);
+    // What the battle is about, where it lies: a black diamond.
+    for (const p of objs) { if (p.gone || p.held >= 0 || p.sq < 0 || !(p.x?.strongbox || p.x?.primary)) continue; const X = x + ((p.sq % cam.w) + 0.5) * q, Y = y + (((p.sq / cam.w) | 0) + 0.5) * q, r = Math.max(4 * d, q * 0.95); for (const [e, ink] of [[r + 2 * d, PAPER], [r, INK]] as const) { g.beginPath(); g.moveTo(X, Y - e); g.lineTo(X + e, Y); g.lineTo(X, Y + e); g.lineTo(X - e, Y); g.closePath(); g.fillStyle = ink; g.fill(); } }
   }
 
   /* ------------------------------------------------------------ input */

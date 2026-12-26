@@ -251,17 +251,17 @@
   "auditedHash": "ae2c59cf9841ae55"
  },
  {
-  "id": "sec.greenmark.fey-circle-of-illusions",
-  "status": "audited",
-  "tests": [
-   "sec.greenmark.fey-circle-of-illusions (11276)",
-   "sec.greenmark.fey-circle-of-illusions (11278)",
-   "sec.greenmark.fey-circle-of-illusions (11279)"
-  ],
-  "implementedBy": "sec-greenmark author",
-  "ruling": "The ally is attacked by a button of its own, with a weapon or a natural attack, and no other target may be attacked while that one can be. The ring vanishes on a failure only.",
-  "auditedBy": "audit-sec-greenmark",
-  "auditedHash": "4f61edb57c1bacc5"
+   "id": "sec.greenmark.fey-circle-of-illusions",
+   "status": "tested",
+   "tests": [
+     "sec.greenmark.fey-circle-of-illusions (11276)",
+     "sec.greenmark.fey-circle-of-illusions (11278)",
+     "sec.greenmark.fey-circle-of-illusions (11279)",
+     "tests/scenario/audit-consistency-c2.test.ts#c2 sec.greenmark.fey-circle-of-illusions"
+   ],
+   "implementedBy": "sec-greenmark author",
+   "ruling": "The ally is attacked by a button of its own, with a weapon or a natural attack, and no other target may be attacked while that one can be. The ring vanishes on a failure only.",
+   "note": "Corrected (consistency-b3): whoever is in the air above the Ring does not enter it, and whoever lands or falls in it does (1325, R-327)."
  },
  {
   "id": "sec.greenmark.alpha-predators-territory",

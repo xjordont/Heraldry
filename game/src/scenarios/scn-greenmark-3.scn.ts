@@ -453,7 +453,7 @@ export default {
     },
     [CLUES]: {
       name: 'Deciphering Clues',
-      acts: [{ id: 'decipher', name: 'Decipher the Clue', cost: { ap: 1 }, interact: true, harmful: false, if: "self.hero && self.contests && !o('read')", do: [
+      acts: [{ id: 'decipher', name: 'Decipher the Clue', cost: { ap: 1 }, interact: true, harmful: false, if: "self.hero && self.contests && !o('read')", needs: [["!o('read')", "This Clue is deciphered already."]], do: [
         { op: 'check', who: 'self', ab: 'INT', about: 'clue', pass: [{ op: 'custom', fn: 'g5decipher' }, { op: 'if', if: "n('found')", then: [{ op: 'custom', fn: 'g5camp' }] }] },
       ] }],
     },
@@ -464,7 +464,7 @@ export default {
     // 12369 asks only for a Freed Emissary, so an ally may take over at any time. Whoever opposes the escort needs 12371.
     [FREED]: {
       name: 'Emissary, Freed',
-      acts: [{ id: 'g5escort', name: 'Begin escorting', for: 'other', interact: true, cost: { ap: 1 }, harmful: false, if: "self.hero && self.contests && fn('g5free') && !fn('g5guarded') && tgt.guide != self.id && !fn('g5opposes', self)", do: [{ op: 'escort', who: 'tgt', with: 'self' }] }],
+      acts: [{ id: 'g5escort', name: 'Begin escorting', for: 'other', interact: true, cost: { ap: 1 }, harmful: false, if: "self.hero && self.contests && fn('g5free') && !fn('g5guarded') && tgt.guide != self.id && !fn('g5opposes', self)", needs: [["fn('g5free') && !fn('g5guarded')", "The Forest-Road Reeve guards the Emissary. Defeat them, or draw them more than 3\" away."], ["tgt.guide != self.id", "They lead the Emissary already."]], do: [{ op: 'escort', who: 'tgt', with: 'self' }] }],
     },
     [CONTEST]: {
       name: 'Escorting, Contested Control',
@@ -514,7 +514,7 @@ export default {
     },
     [TEND]: {
       name: 'Tend the Rite',
-      acts: [{ id: 'tend', name: 'Tend the Rite', cost: { ap: 2 }, interact: true, harmful: false, if: "self.hero && self.contests && fn('role', 'Protection') && !fn('g6forfeit', self) && !fn('g6done')", caps: [{ n: 1, per: 'party round', key: 'ward' }, { n: 3, per: 'party', key: 'ward' }], do: [
+      acts: [{ id: 'tend', name: 'Tend the Rite', cost: { ap: 2 }, interact: true, harmful: false, if: "self.hero && self.contests && fn('role', 'Protection') && !fn('g6forfeit', self) && !fn('g6done')", needs: [["fn('role', 'Protection')", "Only the party with the role Protection does this."], ["!fn('g6forfeit', self)", "Your party attacked the Old Growth Treant or touched the Totem, and gains no more Ward Steps."], ["!fn('g6done')", "The ritual is over."]], caps: [{ n: 1, per: 'party round', key: 'ward' }, { n: 3, per: 'party', key: 'ward' }], do: [
         { op: 'check', who: 'self', ab: 'SPI', pass: [{ op: 'tally', key: 'ward' }] },
       ] }],
     },

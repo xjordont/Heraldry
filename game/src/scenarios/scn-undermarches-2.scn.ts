@@ -256,7 +256,7 @@ export default {
       // 1359: whoever is carried past by forced movement has come as near as one who walks the same way.
       const heroes = [...up, ...(m ? wayOf(m, c.e).slice(1).map((sq) => ({ ...m, sq, z: levelAt(s, sq, m) })) : [])];
       if (!s.scen.alarm && heroes.some((u) => towers.some((q) => distHalf(w, u.sq, u.sz, q, 1) <= 24 && losToSq(s, u, q)))) { s.scen.alarm = 1; touch(s); g.emit('note', { k: 'text', text: 'The alarm is raised.' }); }
-      for (const x of s.groups) if (!x.awake && x.x?.passage && x.units.some((i) => on(s.units[i]) && heroes.some((h) => distHalf(w, h.sq, h.sz, s.units[i].sq, s.units[i].sz) <= 12))) wakeGroup(g, x.n, `${R}.alarm-system`);
+      for (const x of s.groups) if (!x.awake && x.x?.passage && x.units.some((i) => on(s.units[i]) && heroes.some((h) => distHalf(w, h.sq, h.sz, s.units[i].sq, s.units[i].sz) <= 12))) wakeGroup(g, x.n, 'near');
       return g.pop();
     },
     /** 13216: every Resting Group wakes at the start of the next Monster Phase, once. */
@@ -314,7 +314,7 @@ export default {
     // 13115.
     [`${FX}.vein`]: {
       name: 'Gemstone Vein',
-      acts: [{ id: 'mine', name: 'Mine the Gemstone Vein', cost: { ap: 2 }, interact: true, harmful: false, if: "self.hero && self.contests && !o('mined')", do: [
+      acts: [{ id: 'mine', name: 'Mine the Gemstone Vein', cost: { ap: 2 }, interact: true, harmful: false, if: "self.hero && self.contests && !o('mined')", needs: [["!o('mined')", "This Vein is mined already."]], do: [
         { op: 'check', who: 'self', ab: 'STR', pass: [
           { op: 'object', how: 'set', of: 'obj', x: { mined: 1, primary: 0 } },
           { op: 'object', how: 'place', at: 'sq:self', kind: 'gem', name: 'Gemstone Cluster', carry: true, cv: '5 * coin', pass: true, x: { primary: 1 }, as: 'gem' },

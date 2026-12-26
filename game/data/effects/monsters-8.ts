@@ -27,7 +27,7 @@ export default {
     'mon.blackfire-hound.ember-trail': {
       on: [{ at: 'moveEnd', if: "e('run') >= 4", do: [{
         op: 'zone', at: '$left', shape: { rect: [1, 1] }, name: 'Ember Trail', until: 'roundEnd', hazard: true,
-        rule: { tags: ['dangerous'], on: [{ at: 'enters', who: 'any', do: [{ op: 'damage', to: 'self', roll: '1d4', type: 'fire' }] }] },
+        rule: { tags: ['dangerous'], on: (['enters', 'moveEnd', 'fell'] as const).map((at) => ({ at, who: 'any' as const, if: `treads(self, '${at}')`, do: [{ op: 'damage' as const, to: 'self', roll: '1d4', type: 'fire' as const }] })) },
       }] }],
     },
 

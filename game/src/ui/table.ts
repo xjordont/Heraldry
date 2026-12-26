@@ -177,12 +177,12 @@ export class Table {
   frame(): void {
     const a = this.play.ask.peek(), b = this.board;
     if (!a || !b) return;
-    const v = this.stage.shown.peek(), src = v.srcs.find((x) => x.id === a.ctx.sid), squares = a.options.flatMap((o) => (o.sq !== undefined ? [o.sq] : []));
+    const v = this.stage.shown.peek(), src = v.srcs.find((x) => x.id === Number(a.ctx.sid)) ?? this.s.view.peek().srcs.find((x) => x.id === Number(a.ctx.sid)), squares = a.options.flatMap((o) => (o.sq !== undefined ? [o.sq] : []));
     if (a.point === 'act' || a.domain === 'path') b.look({ units: [a.u], move: true });
     // An edge or a marker of the setup is chosen from the whole map.
     else if (v.phase === 'setup' && a.point === 'setup' && squares.length) b.look({ squares, whole: true });
     else if (squares.length) b.look({ squares, units: a.u >= 0 ? [a.u] : [] });
-    else if (a.point === 'react' || a.point === 'luck') b.look({ units: [a.u, src?.by ?? a.ctx.by, ...(src?.tg ?? [])].filter((u): u is Uid => typeof u === 'number' && u >= 0 && v.units[u]?.at === 'in') });
+    else if (a.point === 'react' || a.point === 'luck') b.look({ units: [a.u, src?.by ?? a.ctx.by, a.ctx.u, a.ctx.mover, ...(src?.tg ?? [])].filter((u): u is Uid => typeof u === 'number' && u >= 0 && v.units[u]?.at === 'in') });
     else { const units = a.options.flatMap((o) => (o.u !== undefined && o.u >= 0 ? [o.u] : a.point === 'activate' && /^\d+$/.test(o.id) ? [Number(o.id)] : [])); if (units.length) b.look({ units }); else if (a.u >= 0) b.look({ units: [a.u] }); }
   }
   #follow(e: Ev, v: State): void {

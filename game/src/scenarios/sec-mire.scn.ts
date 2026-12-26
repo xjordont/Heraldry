@@ -273,7 +273,7 @@ const specs: Record<string, RuleSpec> = {
   [LEECH]: {
     name: 'Leech-Infested Shallows',
     on: [
-      { at: 'battleStart', once: 'adventure', do: [{ op: 'zone', at: 'map', where: "fn('here', 'shallows', $sq)", name: 'Leech-Infested Shallows', until: 'adventure', rule: { name: 'Leech-Infested Shallows', on: [
+      { at: 'battleStart', once: 'adventure', do: [{ op: 'zone', at: 'map', where: "fn('here', 'shallows', $sq)", name: 'Leech-Infested Shallows', until: 'adventure', rule: { name: 'Leech-Infested Shallows', mods: [{ q: 'barred', type: 'hazard', if: "self.hero && !scen('leeched')" }], on: [
         ...(['enters', 'moveEnd', 'fell', 'actEnd'] as const).map((at) => ({ at, who: 'any' as const, if: `self.hero && !scen('leeched') && fn('treads', self, '${at}')`, do: LEECHES })),
       ] } }] },
     ],
@@ -312,7 +312,7 @@ const specs: Record<string, RuleSpec> = {
 
   [TAR]: {
     name: 'Bubbling Tar Pit',
-    on: [{ at: 'battleStart', once: 'adventure', do: [{ op: 'zone', at: 'map', where: "fn('here', 'tar', $sq)", name: 'Tar Pit', until: 'adventure', terrain: { tags: ['difficult'] }, rule: { name: 'Tar Pit', on: [
+    on: [{ at: 'battleStart', once: 'adventure', do: [{ op: 'zone', at: 'map', where: "fn('here', 'tar', $sq)", name: 'Tar Pit', until: 'adventure', terrain: { tags: ['difficult'] }, rule: { name: 'Tar Pit', mods: [{ q: 'barred', type: 'hazard' }], on: [
       ...(['enters', 'moveEnd', 'fell', 'actStart'] as const).map((at) => ({ at, who: 'any' as const, if: `fn('treads', self, '${at}')`, do: TARRED })),
     ] } }] }],
     acts: [{ id: 'take', name: 'Retrieve the Fossilized Bone', cost: { ap: 1 }, interact: true, harmful: false, if: "self.contests && fn('onIt', 'tar', self)", do: [claim(TAR, coins(4)), gone] }],
@@ -464,7 +464,7 @@ const specs: Record<string, RuleSpec> = {
     name: 'Territorial Lizardfolk Warrior',
     on: [
       { at: 'battleStart', once: 'adventure', do: [{ op: 'zone', at: 'map', where: "fn('here', 'lily', $sq)", name: 'Lily Pad Patch', until: 'adventure', rule: { name: 'Lily Pad Patch', on: [
-        { at: 'enters', who: 'any', if: `!it.inGroup('${LILY}')`, do: pounce(LILY) },
+        ...(['enters', 'moveEnd', 'fell'] as const).map((at) => ({ at, who: 'any' as const, if: `!it.inGroup('${LILY}') && treads(self, '${at}')`, do: pounce(LILY) })),
       ] } }] },
       { at: 'zeroAfter', who: 'any', if: `it.inGroup('${LILY}')`, do: [mark('lilyFree')] },
       // What a dead Hero carried is lost (15169), before the Coins of the parties are counted.
@@ -481,7 +481,7 @@ const specs: Record<string, RuleSpec> = {
 
   [WILLOW]: {
     name: 'Whispering Willows of Despair',
-    on: [{ at: 'battleStart', once: 'adventure', do: [{ op: 'zone', at: 'map', where: "fn('here', 'willows', $sq)", name: 'Willows', until: 'adventure', terrain: { type: 1, tags: ['natural'] }, rule: { name: 'Willows', on: [
+    on: [{ at: 'battleStart', once: 'adventure', do: [{ op: 'zone', at: 'map', where: "fn('here', 'willows', $sq)", name: 'Willows', until: 'adventure', terrain: { type: 1, tags: ['natural'] }, rule: { name: 'Willows', mods: [{ q: 'barred', type: 'hazard', if: 'self.hero' }], on: [
       ...(['enters', 'moveEnd', 'fell', 'actEnd'] as const).map((at) => ({ at, who: 'any' as const, if: `self.hero && fn('treads', self, '${at}')`, do: [{ op: 'check', who: 'self', ab: 'SPI', fail: [{ op: 'damage', to: 'self', roll: '1', type: 'psychic' }], fumble: [{ op: 'cond', to: 'self', c: 'sleeping' }] }] as Op[] })),
     ] } }] }],
     acts: [{ id: 'search', name: 'Search the Willows', cost: { ap: 1 }, interact: true, harmful: false, if: 'self.hero && self.contests', do: [{ op: 'check', who: 'self', ab: 'INT',
@@ -509,7 +509,7 @@ const specs: Record<string, RuleSpec> = {
     on: [
       { at: 'battleStart', once: 'adventure', do: [custom('submerge', { id: HOARD }), custom('guard', { id: HOARD }),
         { op: 'each', of: '$guard', do: [{ op: 'cond', to: 'tgt', c: 'hidden', until: 'adventure' }, { op: 'grant', to: 'tgt', until: 'adventure', rule: F('lurker') }] },
-        { op: 'zone', at: 'map', where: "fn('here', 'hoard', $sq)", name: 'Deep Water of the Hoard', until: 'adventure', rule: { name: 'Deep Water of the Hoard', on: [{ at: 'enters', who: 'any', if: 'self.hero', do: pounce(HOARD) }] } }] },
+        { op: 'zone', at: 'map', where: "fn('here', 'hoard', $sq)", name: 'Deep Water of the Hoard', until: 'adventure', rule: { name: 'Deep Water of the Hoard', on: (['enters', 'moveEnd', 'fell'] as const).map((at) => ({ at, who: 'any' as const, if: `self.hero && treads(self, '${at}')`, do: pounce(HOARD) })) } }] },
       { at: 'actEnd', who: 'any', if: 'self.hero', do: [custom('lingerAt', { key: 'nest' }), { op: 'if', if: "self.x('linger') >= 2", then: pounce(HOARD) }] },
     ],
     acts: [{ id: 'search', name: 'Search the Nest', cost: { ap: 1 }, interact: true, harmful: false, if: 'self.hero && self.contests', do: [{ op: 'check', who: 'self', ab: 'INT', pass: [claim(HOARD, coins(4), { op: 'item', to: 'self', e: 'wpn.*' }), gone] }] }],

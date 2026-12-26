@@ -10,7 +10,8 @@ export const CORE_PROGS: Record<string, import('./types.ts').Op[]> = {
   ...Object.fromEntries(TYPES.map((t) => [`core.spill.${t}`, [{ op: 'zone', at: 'point', shape: { aura: 1 }, rule: spill(t), name: 'Elemental Spill', hazard: true, until: 'roundEnd' }]])),
 };
 function spill(type: DmgType): RuleSpec {
-  return { name: 'Elemental Spill', tags: ['dangerous'], on: [{ at: 'enters', who: 'any', do: [{ op: 'damage', to: 'self', roll: '1d4', type, noDodge: true }] }] };
+  // R-327: whoever is in the air passes above.
+  return { name: 'Elemental Spill', tags: ['dangerous'], on: (['enters', 'moveEnd', 'fell'] as const).map((at) => ({ at, who: 'any' as const, if: `treads(self, '${at}')`, do: [{ op: 'damage', to: 'self', roll: '1d4', type, noDodge: true }] })) };
 }
 export const CORE: EffectFile = {
   batch: 'core',

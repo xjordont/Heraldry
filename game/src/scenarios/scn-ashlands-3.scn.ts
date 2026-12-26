@@ -256,7 +256,7 @@ export default {
     [`${FX}.burden`]: { name: "Kest's Reliquary", mods: [{ q: 'speed', v: -1 }] },
     [RITUAL]: {
       name: 'Ritual of Quiet',
-      acts: [{ id: 'quiet', name: 'Ritual of Quiet', cost: { ap: 2 }, interact: true, harmful: false, if: "self.hero && self.contests && !scen('sanctified')", do: [
+      acts: [{ id: 'quiet', name: 'Ritual of Quiet', cost: { ap: 2 }, interact: true, harmful: false, if: "self.hero && self.contests && !scen('sanctified')", needs: [["!scen('sanctified')", "The altar is sanctified already."]], do: [
         { op: 'check', who: 'self', ab: 'SPI', pass: [
           { op: 'tally', key: 'step' },
           { op: 'coins', n: '2 * coin', why: 'Ritual Step', kind: 'primary' },
@@ -266,7 +266,7 @@ export default {
     },
     [TAKE]: {
       name: "Picking Up Kest's Reliquary",
-      acts: [{ id: 'take', name: "Take Kest's Reliquary", cost: { ap: 1 }, interact: true, harmful: false, if: "self.hero && self.contests && fn('relOnAltar')", do: [{ op: 'object', how: 'take', of: 'obj:rel', to: 'self' }, { op: 'wake', who: 'group:saints' }] }],
+      acts: [{ id: 'take', name: "Take Kest's Reliquary", cost: { ap: 1 }, interact: true, harmful: false, if: "self.hero && self.contests && fn('relOnAltar')", needs: [["fn('relOnAltar')", "Kest's Reliquary is no longer on the altar."]], do: [{ op: 'object', how: 'take', of: 'obj:rel', to: 'self' }, { op: 'wake', who: 'group:saints' }] }],
     },
     // 12796.
     [`${SAINT}.bound-to-altar`]: { name: 'Bound to Altar', mods: [{ q: 'av', v: 1, if: "nearObj(self, 'altar', 6)" }] },
@@ -289,13 +289,13 @@ export default {
     [POINTS]: { name: 'The Binding Points' },
     [SEAL]: {
       name: 'Sealing a Binding Point',
-      acts: [{ id: 'seal', name: 'Seal the Binding Point', cost: { ap: 2 }, interact: true, harmful: false, if: "self.hero && self.contests && fn('sealer', self) && o('state') == 0 && !fn('resisted', self)", do: [
+      acts: [{ id: 'seal', name: 'Seal the Binding Point', cost: { ap: 2 }, interact: true, harmful: false, if: "self.hero && self.contests && fn('sealer', self) && o('state') == 0 && !fn('resisted', self)", needs: [["fn('sealer', self)", "Only the Sealers do this."], ["o('state') == 0", "It is not Unsealed."], ["!fn('resisted', self)", "The Point resisted this Hero. They can try again in a later activation."]], do: [
         { op: 'check', who: 'self', ab: 'SPI', pass: [{ op: 'custom', fn: 'ashlands6Seal' }], fail: [{ op: 'custom', fn: 'ashlands6Resist' }, { op: 'damage', to: 'self', roll: '1d4', type: 'necrotic', noDodge: true }] },
       ] }],
     },
     [RESEAL]: {
       name: 'Re-Sealing a Broken Binding Point',
-      acts: [{ id: 'reseal', name: 'Re-Seal the Binding Point', cost: { ap: 3 }, interact: true, harmful: false, if: "self.hero && self.contests && fn('sealer', self) && o('state') == 2 && !fn('resisted', self)", do: [
+      acts: [{ id: 'reseal', name: 'Re-Seal the Binding Point', cost: { ap: 3 }, interact: true, harmful: false, if: "self.hero && self.contests && fn('sealer', self) && o('state') == 2 && !fn('resisted', self)", needs: [["fn('sealer', self)", "Only the Sealers do this."], ["o('state') == 2", "It is not Broken."], ["!fn('resisted', self)", "The Point resisted this Hero. They can try again in a later activation."]], do: [
         { op: 'check', who: 'self', ab: 'SPI', dis: '1', pass: [
           { op: 'custom', fn: 'ashlands6Seal' },
           { op: 'if', if: "n('close')", then: [{ op: 'remove', who: 'monsters()', if: `tgt.key == '${PRES}'`, how: 'gone' }] },
@@ -304,7 +304,7 @@ export default {
     },
     [BREAK]: {
       name: 'Breaking a Binding Point',
-      acts: [{ id: 'force', name: 'Force the Binding Point', cost: { ap: 2 }, interact: true, harmful: false, if: "self.hero && self.contests && fn('opener', self) && o('state') != 2", do: [
+      acts: [{ id: 'force', name: 'Force the Binding Point', cost: { ap: 2 }, interact: true, harmful: false, if: "self.hero && self.contests && fn('opener', self) && o('state') != 2", needs: [["fn('opener', self)", "Only the Openers do this."], ["o('state') != 2", "It is Broken already."]], do: [
         { op: 'check', who: 'self', ab: 'STR', pass: [{ op: 'custom', fn: 'ashlands6Force' }] },
       ] }],
     },
@@ -312,7 +312,7 @@ export default {
     [OPENS]: { name: 'The Vault Opens' },
     [RECORD]: {
       name: 'The Vault Record',
-      acts: [{ id: 'take', name: 'Pick up the Vault Record', cost: { ap: 1 }, interact: true, harmful: false, if: "self.hero && self.contests && scen('everOpen')", do: [{ op: 'object', how: 'take', of: 'obj', to: 'self' }] }],
+      acts: [{ id: 'take', name: 'Pick up the Vault Record', cost: { ap: 1 }, interact: true, harmful: false, if: "self.hero && self.contests && scen('everOpen')", needs: [["scen('everOpen')", "The vault is not open yet."]], do: [{ op: 'object', how: 'take', of: 'obj', to: 'self' }] }],
     },
     // 12889: Group 1 "Becomes Awake when combat occurs in the entrance hall."
     [`${FX}.hall`]: {

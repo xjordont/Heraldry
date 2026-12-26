@@ -154,6 +154,7 @@ describe('what an action does, before it is done', () => {
   });
   it('says what the Strongbox costs its carrier, and where a thing comes to lie (17649)', () => {
     const y = t(), u = y.u('A'), box = { id: 0, key: 'sb', kind: 'objective', name: 'Strongbox', sq: 1, held: -1, cv: 12, x: { strongbox: 1 } }, bag = { id: 1, key: 's1', kind: 'objective', name: 'Satchel', sq: -1, held: u.id, cv: 4, x: {} }, s = { ...y.s, objs: [box, bag] } as never, me = { ...u, carry: [1] };
+    { const h = structuredClone(s) as unknown as typeof y.s, x = h.units[me.id], o = h.objs.find((q) => q.x?.strongbox)!; o.held = x.id; x.carry = [o.id]; expect(purpose(h, x, { id: 'ability:scn.core.bearer#act.give' })).toMatch(/^The ally then carries the Strongbox\. Nothing is rolled\./); }
     expect(purpose(s, me, { id: 'interact:0:scn.basic-1.interact#act.take' })).toBe('The Strongbox is worth 12c to the party that carries it off the battlefield. Whoever carries it has -2" Speed, to a minimum of 1", and can carry only one.');
     expect(purpose(s, me, { id: 'ability:core.bearer#act.place' })).toMatch(/^The Satchel then lies at A1, where Wren stands\./);
     expect(purpose(s, me, { id: 'drop' }, undefined, '0')).toMatch(/ then lies at A1, where Wren stands\. This costs nothing\./);

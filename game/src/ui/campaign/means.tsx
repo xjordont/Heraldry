@@ -1,13 +1,12 @@
 // What stands between a party and something it cannot pay for: the Coins that are short, what could be sold to raise them, and what a Journey takes off a price.
-import type { Campaign, Gear } from '../../campaign/index.ts';
-import { raisable } from '../../campaign/town.ts';
+import type { Campaign } from '../../campaign/index.ts';
+import { worthOf } from '../../game/town.ts';
 import { db, nameOf } from '../book.ts';
 import { Btn } from '../kit.tsx';
 import { list } from '../log.ts';
 import { Money, to } from './parts.tsx';
 
-/** What a sale would bring: of what nobody has in use, and of everything. Finds count with it. */
-export const worthOf = (c: Campaign): { idle: number; all: number } => { const p = c.parties[0], l = [p.storage, ...p.heroes.map((m) => m.hero.items as Gear[])].flat(), finds = p.goods.reduce((n, g) => n + g.n, 0); return { idle: finds + raisable(l.filter((x) => !x.slot)), all: finds + raisable(l) }; };
+export { worthOf } from '../../game/town.ts';
 /** "Dunefang costs 8c, 4c more than the party has. What nobody has in use would sell for 5c." Empty when a sale could not help. */
 export function short(c: Campaign, name: string, price: number): string {
   const p = c.parties[0], has = p.coins + (p.town?.reserve ?? 0), miss = price - has, w = worthOf(c);

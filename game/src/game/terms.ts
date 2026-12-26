@@ -56,8 +56,10 @@ export function plainly(text: string, scenario: string, at?: Here): string {
     .replace(new RegExp(`at least half of the (?:placed )?(${N})(?: (?:placed|available) after scaling)?(?:, rounded up)?`, 'g'), (_, all: string) => share(Math.ceil(n / 2), all))
     .replace(new RegExp(`([Ee])very (${N}) placed after scaling`, 'g'), (_, e: string, one: string) => (n === 1 ? `${e === 'E' ? 'T' : 't'}he ${one}` : `${e}very one of the ${n} ${x.all}`))
     .replace(new RegExp(`all (${N}) placed after scaling`, 'g'), (_, all: string) => (n === 1 ? `the ${x.one}` : `all ${n} ${all}`));
-  // Every sentence that speaks to the other way of playing goes, and so does what it left behind.
-  t = t.replace(solo ? /(?<=^|[.!?] |- |\n)In competitive (?:PvPvE )?play, [^.]*\.\s*/g : /(?<=^|[.!?] |- |\n)In solo (?:or|and) cooperative play, [^.]*\.\s*/g, '');
+  // Every sentence that speaks to the other way of playing goes, and so does what it left behind. The full stops inside a number such as 10.5.10 end nothing.
+  t = t.replace(solo ? /(?<=^|[.!?] |- |\n)In competitive (?:PvPvE )?play, (?:[^.]|\.(?=\d))*\.\s*/g : /(?<=^|[.!?] |- |\n)In solo (?:or|and) cooperative play, (?:[^.]|\.(?=\d))*\.\s*/g, '').replace(/^(?:- )+(?=- |$)/gm, '');
+  // The words that only say which way of playing this is go too.
+  t = t.replace(/(?:^|\n)- *(?=\n|$)/g, '').replace(solo ? /(?<=^|[.!?] |- |\n)In (?:solo (?:or|and) cooperative play|all modes), (\w)/g : /(?<=^|[.!?] |- |\n)In (?:competitive(?: PvPvE)? play|all modes), (\w)/g, (_, x: string) => x.toUpperCase());
   if (solo) t = t.replace(/^Use (?:the )?\*\*[^*]+\*\* objective\. /, '').replace(/ ?The \*\*[^*]+\*\* objective is not used\./g, '').replace(/ ?\*\*[^*]+\*\* objective is not used\./g, '');
   const r = rolesIn(scenario, at);
   if (r) {

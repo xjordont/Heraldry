@@ -17,7 +17,7 @@ const middle = (s: State, i: number): Sq => { const w = s.map.w, l = cellsOfZone
 const shifted = (s: State): number[] => (s.scen.shifted ?? []) as number[];
 /** Looted: opened Chests (12632). */
 const looted = (j: J): number => j.objs('chest').filter((o) => o.gone).length;
-/** 12667: only a party that escapes can win. */
+/** 12667: a party that escapes beats one that does not. */
 const fled = (j: J, side: Side): boolean => j.escaped(side).length > 0;
 const caches = (s: State) => s.objs.filter((o) => o.kind === 'cache');
 const greater = (j: J) => caches(j.s).find((o) => o.secret === 'Greater');
@@ -58,9 +58,11 @@ export default {
       // 12667: all surviving Heroes of a party have escaped. Round 8 and every Hero defeated are the layer's own.
       ends: (j) => (j.anyFled() ? 'All surviving Heroes of a party have escaped.' : null),
       winner: (j) => { const l = j.sides().filter((x) => fled(j, x)); return l.length === 1 ? l[0] : null; },
-      total: (j, side) => (fled(j, side) ? j.worth(side) : -1),
-      tie: (j, side) => (fled(j, side) ? j.worth(side, 'cv') : 0),
-      prize: (j, w) => { if (!j.pve && w >= 0) j.pay(w as Side, 2 * j.coin, 'Victory in the Shifting Sands'); },
+      // 12015 where nobody has escaped.
+      total: (j, side) => j.escapedWith(side),
+      tie: (j, side) => j.worth(side, 'cv'),
+      // The bonus belongs to "the party that escapes", so nobody has it who won without.
+      prize: (j, w) => { if (!j.pve && w >= 0 && fled(j, w as Side)) j.pay(w as Side, 2 * j.coin, 'Victory in the Shifting Sands'); },
       progress: (j) => [
         ...(j.pve ? [{ label: 'Treasure Chests looted', n: looted(j), of: 2 }, { label: 'Heroes extracted', n: j.out(0).length, of: j.need }] : []),
         ...j.sides().map((side) => ({ label: 'Coin Value', n: j.worth(side), side })),
@@ -241,7 +243,7 @@ export default {
         id: 'read', name: 'Read the Codex', cost: { ap: 2 }, harmful: false, interact: true,
         // The Codex has to lie on its lectern, and a party that has read it learns nothing more. 12738: after a failure, not again in this activation.
         limit: 'act',
-        if: "self.contests && !fn('a4read', self) && fn('a4lies')",
+        if: "self.contests && !fn('a4read', self) && fn('a4lies')", needs: [["fn('a4lies')", "The Codex no longer lies on the lectern."], ["!fn('a4read', self)", "This Hero knows already what the Codex says."]],
         do: [{ op: 'check', who: 'self', ab: 'INT', about: 'inscription', pass: [{ op: 'custom', fn: 'a4look' }] }],
       }],
     },

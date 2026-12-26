@@ -19,6 +19,9 @@ export function wayOut(s: State): string {
   if (def.deploy?.edges) { if (!s.scen.zone) return ''; }
   // Against rivals some give a way out only to whoever carries the prize, so the marked zone stands in for it.
   const q = def.exits(s, u) ?? (s.opts.mode === 'pvpve' ? s.map.zones.x ?? [] : []), { w, h } = s.map;
+  // 14777: the way out opens during the battle, and nobody would find it without its place.
+  const gate = q.length || s.opts.mode !== 'pve' ? undefined : s.objs.find((o) => o.key === 'gateway');
+  if (gate) { const c = (s.map.marks.arch?.length ? s.map.marks.arch : gate.cells?.length ? gate.cells : [gate.sq]).map((x) => squareName(w, x)); return `the ${gate.name} at ${c.length > 1 ? `${c[0]} to ${c[c.length - 1]}` : c[0]}, once it is open`; }
   if (!q.length) return '';
   const sides: [string, (c: number) => boolean, string, number][] = [
     ['north', (c) => c < w, `at the top of the map (row 1)`, w], ['south', (c) => c >= w * (h - 1), `at the bottom of the map (row ${h})`, w],
@@ -60,6 +63,15 @@ function whose(s: State, x: Second): string {
   if (l.length === 1 && s.opts.variants?.includes('matched')) return 'Both parties share it. Each part of its Reward is paid once, to whoever earns it.';
   return `${who ? `Rolled by ${who}. ` : ''}${alone(x) && who ? `Only ${who} can complete it.` : 'Either party may complete it.'}`;
 }
+/** What the text of an objective means for this party, where a player would find out too late (11219, 11463, 11842). */
+function beware(s: State, id: string): string {
+  const n = s.parties[0]?.heroes.length ?? 0;
+  if (id === 'sec.greenmark.goblin-ambush-signposts') return 'Beware: the first Hero who moves within 2" of an unread Signpost springs it, and a sprung Signpost can no longer be read.';
+  if (s.parties[1]) return '';
+  if (id === 'sec.undermarches.subterranean-spring-of-vigour' && n < 4) return `Beware: only the fourth drink pays, and each Hero may drink once, so a party of ${n} cannot complete it.`;
+  if (id === 'sec.mire.curse-of-the-drowned-spirit' && n < 2) return 'Beware: only an ally can lift the curse, so a Hero alone cannot complete it.';
+  return '';
+}
 /** Its markers, where they lie now. */
 function lies(s: State, id: string): string {
   const by = new Map<string, string[]>(), out: string[] = [];
@@ -73,15 +85,15 @@ function lies(s: State, id: string): string {
 export function secondLine(db: Db, s: State, id: string, at: Here): string {
   const x = secondOf(db, id);
   if (!x) return '';
-  const say = (b: Block | undefined): string => { const t = b && plain(settled(b.text, s, at)), n = b && /\[.*\]/.exec(b.label)?.[0]; return t ? `${n ? `Interact ${n}: ` : ''}${t}` : ''; }, first = (...l: string[]): Block | undefined => { for (const k of l) { const b = x.blocks.find((y) => y.label.startsWith(k)); if (b) return b; } return undefined; };
+  const say = (b: Block | undefined): string => { const t = b && plain(settled(b.text, s, at)).replace(/ \([^()]*\bHP \d+ \|[^()]*\)/g, ''), n = b && /\[.*\]/.exec(b.label)?.[0]; return t ? `${n ? `Interact ${n}: ` : ''}${t}` : ''; }, first = (...l: string[]): Block | undefined => { for (const k of l) { const b = x.blocks.find((y) => y.label.startsWith(k)); if (b) return b; } return undefined; };
   const act = first('Interact', 'Trigger', 'Special Rules'), pay = first('Reward', 'Success'), one = (t: string, n: number): string => { let out = ''; for (const y of t.split(/(?<=[.!?]) (?=[A-Z])/)) { if (out && out.length + y.length > n) return out; out += (out ? ' ' : '') + y; } return out; };
-  return [lies(s, id), one(say(act), 85), pay === act ? '' : one(say(pay), 95), s.parties[1] || SCN.secondaries.get(id)?.hazard ? plain(whose(s, x)) : 'A Major Victory needs it.'].filter(Boolean).join(' ');
+  return [lies(s, id), one(say(act), 85), pay === act ? '' : one(say(pay), 95), s.parties[1] || SCN.secondaries.get(id)?.hazard ? plain(whose(s, x)) : 'A Major Victory needs it.', beware(s, id)].filter(Boolean).join(' ');
 }
 /** All of it, for the terms: each step under its own name, with the Coins worked out. */
 export function secondFacts(db: Db, s: State, at: Here): { k: 'second'; head: string; text: string }[] {
   return ((s.scen.sec ?? []) as string[]).flatMap((id) => {
     const x = secondOf(db, id), where = lies(s, id);
-    return x ? [{ k: 'second' as const, head: `Secondary Objective: ${x.name}`, text: [whose(s, x), where && `**On this map:** ${where}`, ...x.blocks.map((b) => (b.label ? `**${b.label}:** ${settled(b.text, s, at)}` : settled(b.text, s, at)))].filter(Boolean).join('\n\n') }] : [];
+    return x ? [{ k: 'second' as const, head: `Secondary Objective: ${x.name}`, text: [whose(s, x), beware(s, id), where && `**On this map:** ${where}`, ...x.blocks.map((b) => (b.label ? `**${b.label}:** ${settled(b.text, s, at)}` : settled(b.text, s, at)))].filter(Boolean).join('\n\n') }] : [];
   });
 }
 /** Before anybody knows which it is. */
@@ -99,10 +111,11 @@ export const clockFact = (c: { trigger: string; escalation: string; threshold: s
 /** The same in two or three short lines, for the panel. */
 export function clockLine(id: string, s: State): string {
   const o = s.objs.find((x) => x.key === 'pressure-ritual' && !x.gone);
+  const awake = (): string => { const l = s.groups.filter((g) => g.units.some((x) => ['in', 'burrowed', 'swallowed'].includes(s.units[x].at))); return `${l.filter((g) => g.awake).length} of ${l.length} Groups are Awake.`; };
   if (id === 'clock.ritual') return `Each round adds 1 at its end, and at 6 your party loses. To take 1 off: Interact [2 AP] beside the Pressure Ritual marker${o && o.sq >= 0 ? ` at ${squareName(s.map.w, o.sq)}` : ''}, with an INT or SPI Check.`;
-  if (id === 'clock.swarm') return 'From Round 3, each round wakes one more Monster Group at its end. Your party loses if all are Awake and the objective is not complete at the end of Round 8. Nothing holds it back.';
+  if (id === 'clock.swarm') return `From Round 3, each round wakes one more Monster Group at its end. ${awake()} Your party loses if all are Awake and the objective is not complete at the end of Round 8. Nothing holds it back.`;
   if (id === 'clock.collapse') return 'From Round 4, each round lays a marker at its end: Dangerous Terrain within 3", from the centre towards the Primary Objective. Your party loses once every marker of it is covered. Nothing holds it back.';
-  return `From Round 4, each round adds 1 at its end to the damage of every enemy's first hit in a round${Number(s.scen.pursuit ?? 0) ? `: now +${s.scen.pursuit}` : ''}. Your party loses if no Hero has left by the end of Round 8. Nothing holds it back.`;
+  return `The Pursuit value is ${Number(s.scen.pursuit ?? 0)}, and every enemy's first hit in a round does that much more damage. It grows by 1 at the end of each round from Round 4. Your party loses if no Hero has left by the end of Round 8. Nothing holds it back.`;
 }
 
 /* ------------------------------------------------------- treacherous ground */
@@ -112,5 +125,5 @@ export function peril(s: State, id: Uid, q: number): string | null {
   const u = s.units[id], f = s.map.features[s.map.feat[q]];
   if (s.opts.scenario !== 'scn.undermarches-2' || u?.kind !== 'hero' || !f?.sem?.includes('crumbling-ledge')) return null;
   const had = u.carry.map((i) => s.objs[i]?.name).filter(Boolean);
-  return `${squareName(s.map.w, q)} is a Crumbling Ledge. If ${u.name} ends the activation on it, they make a DEX Check, and on a failure they fall into the Chasm: they are at 0 HP and out of this battle${had.length ? `, and the ${list(had)} is lost${had.includes('Survey Map') && !s.parties[1] ? ', which loses the adventure' : ''}` : ', and whatever they carry is lost'}.`;
+  return `${squareName(s.map.w, q)} is a Crumbling Ledge. If ${u.name} ends the activation there, they make a DEX Check, and on a failure they fall into the Chasm: they are at **0 HP and out of this battle**${had.length ? `, and the ${list(had)} is lost${had.includes('Survey Map') && !s.parties[1] ? ', which loses the adventure' : ''}` : ', and whatever they carry is lost'}.`;
 }

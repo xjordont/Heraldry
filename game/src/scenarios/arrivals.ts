@@ -41,6 +41,12 @@ const leading = <X>(l: X[], room: (x: X) => Sq[]): X[] | null => {
 const placesBeside = (s: State, of: { sq: Sq; sz: SizeCode; z: number }, sz: SizeCode): Sq[] => { const g = G2(s), l = placesWithin(s, of.sq, sz, 2, of.sz), a = l.filter((q) => distHalf(g.w, q, sz, of.sq, of.sz) === 0 || adjacent(g, q, sz, level(g, q, sz), of.sq, of.sz, of.z)); return a.length ? a : l; };
 /** Places within the printed distance or, with none of them free, the nearest within 2" (11037). */
 const placesNear = (s: State, at: Sq, sz: SizeCode, r: number): Sq[] => { const l = placesWithin(s, at, sz, r); return l.length ? l : placesWithin(s, at, sz, 2); };
+/** Places that touch the edge of the battlefield on which `at` lies, those within 3" of it with room between them first, and then the nearest (12223). */
+function placesRim(s: State, at: Sq, sz: SizeCode, mates: Unit[]): Sq[] {
+  const { w, h } = s.map, x = at % w, y = (at / w) | 0;
+  const l = placesWithin(s, at, sz, w + h).filter((q) => (x === 0 && q % w === 0) || (x === w - 1 && (q % w) + sz >= w) || (y === 0 && q < w) || (y === h - 1 && ((q / w) | 0) + sz >= h)), q = roomNear(s, at, sz, 3, mates, new Set(l));
+  return q === null ? l : [q, ...l.filter((c) => c !== q)];
+}
 export interface Lay { /** The terms of its place, for each of its Monsters. */ spot?: SpotSpec; units: { m: string; at?: Sq; name?: string; key?: string; primary?: boolean; /** A party has chosen `at`: exactly there, however near another of them stands. */ exact?: boolean }[]; name: string; at: Sq; guard?: Sq; awake?: boolean; hostileToAll?: boolean; wait?: boolean; x?: Record<string, Json>; noCv?: boolean }
 const naming = (s: State, m: string, own?: string): string => { const p = D.profile(m), n = s.units.filter((x) => x.key === m).length; return own ?? (n ? `${p.name} ${n + 1}` : p.name); };
 /** Makes a Group before the adventure starts. `wait` keeps it off the board. A big Monster with a mark of its own size stands exactly there. */
@@ -135,6 +141,8 @@ export interface Reinforce {
   within?: number;
   /** Adjacent to whatever has this size and height at `sq`. */
   beside?: { sz: SizeCode; z: number };
+  /** Touching the edge of the battlefield on which `sq` lies. */
+  rim?: boolean;
   /** A rule that each of them has for the adventure, also whoever had to wait for room. */
   rule?: string;
   /** May activate in the Monster Phase that is going on. */
@@ -153,7 +161,7 @@ export function ferry(s: State, said: readonly number[] = []): { side: Side; ent
   return l.find((x) => used < x.n && !said.includes(x.side)) ?? null;
 }
 /** Where the first of them may stand. The rest of an event whose Group stands already has the 3" of 7600. */
-const opening = (s: State, d: Reinforce, live: boolean) => (m: string): Sq[] => { const sz = D.profile(m).sz; return d.beside ? placesBeside(s, { sq: d.sq, ...d.beside }, sz) : placesNear(s, d.sq, sz, Math.max(d.within ?? 2, d.rest && live && d.within === undefined ? 3 : 0)); };
+const opening = (s: State, d: Reinforce, live: boolean) => (m: string): Sq[] => { const sz = D.profile(m).sz; if (d.rim && !placesRim(s, d.sq, sz, []).length) return []; return d.beside ? placesBeside(s, { sq: d.sq, ...d.beside }, sz) : placesNear(s, d.sq, sz, Math.max(d.within ?? 2, d.rest && live && d.within === undefined ? 3 : 0)); };
 /** Why this event cannot resolve now, or null. */
 export function reinforceNo(s: State, d: Reinforce, again = false): string | null {
   if (!again && s.phase === 'monster' && s.opts.mode === 'pve') { const c = s.scen.$sent as { r: number; n: number } | undefined; if (c?.r === s.round && c.n >= 2) return 'Two reinforcement events have already resolved in this Monster Phase'; }
@@ -176,11 +184,13 @@ export function reinforce(g: G, d: Reinforce, again = false): Uid[] {
   const all = swarmed(s, d), list = leading(all, opening(s, d, !!gr && gr.units.some((i) => on(s.units[i])))) ?? all, rest: Record<string, number> = {};
   if (!gr) { gr = group(s, d.name ?? D.profile(list[0]).name, d.guard ?? d.sq, d.awake !== false); gr.x = { sent: d.key }; if (d.hostileToAll) gr.hostileToAll = true; if (d.hostile) setHostile(g, gr, d.hostile, d.side ?? 0); }
   const out: Uid[] = [], mates = gr.units.map((i) => s.units[i]).filter(on);
+  // As many as may ever come have come: nobody arrives a second time (12583).
+  if (d.total !== undefined && gr.units.length >= d.total) return out;
   g.emit('reinforce', { ok: true, n: gr.n, sq: d.sq, name: gr.name, key: d.key });
   for (const m of list) {
     if ((d.cap !== undefined || roleOf(m) === 'Minion') && gr.units.filter((i) => on(s.units[i]) && (d.cap !== undefined || roleOf(s.units[i].key) === 'Minion')).length >= (d.cap ?? 6)) break;
     if (d.total !== undefined && gr.units.length >= d.total) break;
-    const p = D.profile(m), q = d.beside ? placesBeside(s, { sq: d.sq, ...d.beside }, p.sz)[0] : d.within !== undefined ? placesNear(s, d.sq, p.sz, d.within)[0] : roomNear(s, d.sq, p.sz, 3, mates) ?? undefined;
+    const p = D.profile(m), q = d.rim ? placesRim(s, d.sq, p.sz, mates)[0] : d.beside ? placesBeside(s, { sq: d.sq, ...d.beside }, p.sz)[0] : d.within !== undefined ? placesNear(s, d.sq, p.sz, d.within)[0] : roomNear(s, d.sq, p.sz, 3, mates) ?? undefined;
     if (q === undefined) { rest[m] = (rest[m] ?? 0) + 1; continue; }
     // 11039: a bestiary Monster that a rule sends is worth nothing. The scenario's own Monsters keep their printed CV.
     const u = enlist(s, actor(s, p, { side: 2, group: gr.n, name: naming(s, m), noCv: !(T.own.has(m) || d.cv) }));

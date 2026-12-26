@@ -9,14 +9,17 @@
    "scn.sun-drowned-3 (13965): won with half of the Sarcophagi loot out, rounded up, and half the party",
    "scn.sun-drowned-3 (14013): lost when the rounds run out",
    "scn.sun-drowned-3 (14013): competitive ends once every Sarcophagus is looted and a party is out, and the richer party that escaped wins",
-   "scn.sun-drowned-3 (14015): nobody out, nobody wins; and with both out and equal, the Sarcophagi looted decide",
+   "scn.sun-drowned-3 (14015): nobody out and all equal, nobody wins; and with both out and equal, the Sarcophagi looted decide",
    "tests/scenario/audit-scn-sun-drowned-2.test.ts#audit scn.sun-drowned-3 (13961, 14990, 14996): 1, 2, 3, and 3 Sarcophagi for 1 to 4 Heroes, and always 3 in competitive play",
    "tests/scenario/audit-scn-sun-drowned-2.test.ts#audit scn.sun-drowned-3 (13971, 13965): one Sarcophagus is one Treasure roll and one load, whatever the roll gives",
    "tests/scenario/audit-scn-sun-drowned-2.test.ts#audit scn.sun-drowned-3 (14013): the party that escapes wins, however rich the one that stayed inside",
-   "tests/scenario/audit-scn-sun-drowned-2.test.ts#audit scn.sun-drowned-3 (14013): when both escape, the higher total Coin Value wins"
+   "tests/scenario/audit-scn-sun-drowned-2.test.ts#audit scn.sun-drowned-3 (14013): when both escape, the higher total Coin Value wins",
+   "tests/scenario/scenario-fix-1.test.ts#scn.sun-drowned-3 (12015)",
+   "tests/scenario/audit-consistency-c2b.test.ts#c2b scn.sun-drowned-3 (12015)"
   ],
   "implementedBy": "scn-sun-drowned-2 author",
-  "auditedBy": "scn-sun-drowned-2 auditor",
+  "note": "Corrected (scenario-fix-1): 12015, where no Hero of either party has escaped, the most total Coin Value wins, then the printed Tiebreaker. A party that escaped still beats one that did not. A party with one escaped Hero has escaped, even while another still stands inside (D-981).",
+  "auditedBy": "consistency-c2",
   "auditedHash": "ab6b69117c2a4b17"
  },
  {

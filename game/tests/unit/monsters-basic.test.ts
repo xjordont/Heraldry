@@ -81,6 +81,8 @@ describe('universal abilities', () => {
     expect(dice(field(['WA.X'], { W: WOLF, X: WOLF }).start('W'))).toEqual([1]);
     // A dead or Knocked Out ally does not count.
     expect(dice(field(['WAX'], { W: WOLF, X: WOLF }).set((s) => { s.units[2].hp = 0; }).start('W'))).toEqual([1]);
+    // Neither does the body of an object, such as a Cursed Effigy: it is no combatant.
+    expect(dice(field(['WAX'], { W: WOLF, X: WOLF }).set((s) => { s.units[2].still = 1; }).start('W'))).toEqual([1]);
   });
   it('sa.nimble (7750): Shift 1" toward the nearest Cover Terrain, avoiding hazards', () => {
     const near = field(['AG...c'], { G: GOBLIN }).start('G');

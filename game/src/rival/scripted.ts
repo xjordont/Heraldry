@@ -95,6 +95,17 @@ function first(l: Look, ids: Uid[], opts: BotOpts, q: Ask): Uid {
   opts.see?.(l.s, q, said);
   return best;
 }
+/** Would a form that costs no AP (17218) be ended at once, before anything is done in it? Then it is not worth taking: a moment later the same judge would think better of it. */
+function undone(s: State, q: Ask, a: NonNullable<Decision['act']>): boolean {
+  const id = a.k === 'ability' ? a.r : '';
+  if (!/wild-shape(?!.*\bend$)/.test(id)) return false;
+  try {
+    const t = step(sampleState(s, 7919 + q.n * 31), { n: q.n, act: a }).state, p = t.ask;
+    if (p?.domain !== 'act' || p.u !== q.u) return false;
+    const next = new Turn(look(t, p.side), t.units[p.u], 6).steps(legal.actions(t, p.u))[0]?.make();
+    return /wild-shape.*\bend$/.test(next?.k === 'ability' ? next.r : '');
+  } catch { return false; }
+}
 function act(l: Look, q: Ask, opts: BotOpts): Decision | null {
   const s = l.s, u = s.units[q.u], bs = legal.actions(s, u.id);
   if (u.sq < 0 || u.at !== 'in') { const b = bs.find((x) => !x.no && x.id.startsWith('ability:')); if (b) return { n: q.n, act: legal.declare(s, u.id, b.id) }; return null; }
@@ -104,7 +115,7 @@ function act(l: Look, q: Ask, opts: BotOpts): Decision | null {
   for (const x of steps.slice(0, 8)) {
     let a = null;
     try { a = x.make(); } catch { continue; }
-    if (a && legal.check(s, { n: q.n, act: a }) === null) return { n: q.n, act: a };
+    if (a && legal.check(s, { n: q.n, act: a }) === null && (opts.fast || !undone(s, q, a))) return { n: q.n, act: a };
   }
   return null;
 }

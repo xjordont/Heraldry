@@ -254,8 +254,13 @@ export class Play {
       return;
     }
     if (this.leaving.value) { this.square(this.view.units[u].sq); return; }
-    // Somebody fallen on something worth taking hides it: a tap there means the thing, when the one who acts can reach it.
-    if (a.point === 'act' && !this.button.value && u !== a.u && this.view.units[u].hp <= 0 && this.#thing(this.view.units[u].sq)) return;
+    // Somebody fallen on something worth taking hides it: a tap there means the thing, when the one who acts can reach it, or can walk to it.
+    if (a.point === 'act' && !this.button.value && !this.far.value && u !== a.u && this.view.units[u].hp <= 0) {
+      const sq = this.view.units[u].sq, o = this.view.objs.find((x) => !x.gone && x.held < 0 && !!x.acts?.length && (x.sq === sq || x.cells?.includes(sq)));
+      if (o && this.aimed.value?.name === o.name && this.path.value) { if (this.twice.value) this.confirm(); return; }
+      if (this.#thing(sq) || (o && this.#toward(sq))) return;
+      if (o && this.view.units[u].side === this.view.units[a.u].side) { batch(() => { this.shown.value = u; this.said.value = `The ${o.name} lies in the same square as ${name}, and is out of reach for now.`; }); return; }
+    }
     // Whoever stands at the way out, and has a reason to go, leaves by a tap on their own piece.
     if (u === a.u && a.point === 'act' && !this.button.value && this.s.q.exits?.(u)?.length) {
       const b = this.buttons.value.find((x) => x.id === 'leave' && !x.no);
@@ -296,7 +301,7 @@ export class Play {
     batch(() => {
       this.clear();
       if (best) { this.button.value = best.b; this.part.value = { u: [u] }; } else if (far) this.far.value = { u, a: far };
-      else { this.shown.value = u; this.said.value = why ?? `${name} is out of reach.`; }
+      else { this.shown.value = u; this.said.value = !why || /^(Out of range|No enemy is within reach|No enemy is in range and in sight)\.$/.test(why) ? `${name} is out of reach: ${this.view.units[a.u].name} cannot attack them from here, nor after one Move.` : why; }
     });
   }
   /** A tap on a square. True when it was used for something. */

@@ -77,6 +77,11 @@ export class J {
   n(key: string): number { return Number(this.s.scen[key] ?? 0); }
   /** Coin Value of a party so far: coins and list prices, of these kinds only if any are named. */
   worth(side: Side, ...kinds: string[]): number { return account(this.s, side, kinds); }
+  /**
+   * "The party that escapes with the most ... wins": what this party compares. One that got a Hero out beats one that did not. Where nobody at all has escaped,
+   * these words name no winner, so the total Coin Value decides (12015), and then the printed Tiebreaker.
+   */
+  escapedWith(side: Side, mine = this.worth(side)): number { return this.escaped(side).length ? mine : this.sides().some((x) => this.escaped(x).length) ? -1 : this.worth(side); }
   /** Total HP left to a party. */
   hp(side: Side): number { return this.heroes(side).reduce((n, u) => n + (on(u) || u.at === 'escaped' ? Math.max(0, u.hp) : 0), 0); }
 }

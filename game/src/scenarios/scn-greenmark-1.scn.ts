@@ -153,7 +153,7 @@ export default {
     // 12147: "A Hero adjacent to a Standing Stone uses Interact [2 AP] and makes a SPI Check." 12135: the first Interact brings the Warden, beside the Stone, or where there is no room to the nearest legal space within 2" (11037).
     [`${FX}.stone`]: {
       name: 'Standing Stone',
-      acts: [{ id: 'activate', name: 'Activate the Standing Stone', cost: { ap: 2 }, interact: true, harmful: false, if: "self.hero && self.contests && !o('claim')", do: [
+      acts: [{ id: 'activate', name: 'Activate the Standing Stone', cost: { ap: 2 }, interact: true, harmful: false, if: "self.hero && self.contests && !o('claim')", needs: [["!o('claim')", "This Stone is claimed already."]], do: [
         { op: 'custom', fn: 'greenmark2Touch' },
         { op: 'arrive', if: "n('first')", units: [{ m: WARDEN }], at: 'obj', awake: true, key: 'warden', name: 'Antlered Warden', cv: true },
         { op: 'check', who: 'self', ab: 'SPI', pass: [{ op: 'custom', fn: 'greenmark2Claim' }, { op: 'tally', key: CLAIM }] },
