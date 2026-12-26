@@ -61,10 +61,10 @@ describe('acid', () => {
     const t = blood(armed('wpn.dagger')).dice([4, 2, 'Dagger'], [4, 3, 'Acid Blood']).act('attack:0', 'W');
     expect([t.u('W').hp, t.u('A').hp, t.evs('damage').at(-1)!.type]).toEqual([35, 37, 'acid']);
   });
-  it('sa.acid-blood (7721): each attack anew, and also the one that defeats them', () => {
+  it('sa.acid-blood (7721): each attack anew, but not the one that defeats them (D-635)', () => {
     const t = blood(armed('wpn.dagger'), 'AW', { hp: 8 }).dice([4, 2, 'Dagger'], [4, 1, 'Acid']).act('attack:0', 'W');
-    t.dice([4, 2, 'Dagger'], [4, 2, 'Acid']).act('attack:0', 'W');
-    expect([t.u('W').at, t.u('A').hp]).toEqual(['dead', 37]);
+    t.dice([4, 2, 'Dagger']).act('attack:0', 'W');
+    expect([t.u('W').at, t.u('A').hp]).toEqual(['dead', 39]);
   });
   it('sa.acid-blood (7721): nothing for a shot, for a blow that AV stops, or for damage that is no attack', () => {
     const shot = blood(armed('wpn.shortbow'), 'A....W').free().act('attack:0', 'W'), stopped = blood(armed('wpn.dagger'), 'AW', { av: 30 }).free().act('attack:0', 'W'), other = blood({});
@@ -78,9 +78,9 @@ describe('acid', () => {
     expect([t.u('A').hp, attacks(t), t.left]).toEqual([33, [], 0]);
     expect(offered(field(['A..W'], { W: 'spitter' }, { A: { ap: 3, rec: { items: [{ e: 'wpn.longsword', q: 1 }, { e: 'shd.shield', q: 1 }] } } }), 'W')).toBe('dodge');
   });
-  it('sa.acid-spit (7722, 7787): beside an enemy it is one of two options, and one replaces the other', () => {
+  it('sa.acid-spit (7722, 7787): beside an enemy it always replaces the normal attack (R-06)', () => {
     const l = Array.from({ length: 20 }, (_, i) => field(['AW'], { W: 'both' }, {}, { seed: i + 1 }).start('W')), bit = l.filter((t) => attacks(t).length === 1).length, spat = l.filter((t) => t.last.some((e) => e.t === 'damage' && e.type === 'acid')).length;
-    expect([bit > 0, spat > 0, bit + spat]).toEqual([true, true, 20]);
+    expect([bit, spat]).toEqual([0, 20]);
   });
 });
 

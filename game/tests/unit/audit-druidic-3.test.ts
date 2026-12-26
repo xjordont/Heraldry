@@ -253,16 +253,17 @@ describe('the audit of the Druidic Rituals of Tier 3', () => {
   // The second audit: the corrections, each tried from another side.
   it('close: pow.druidic.primeval-barrier (7059): along the wall counts as touching it, an ally does not pay, and a new wall in the next round hurts anew', () => {
     const t = field(20, 12, mage(['primeval-barrier']), { B: [foe({ ap: 4, av: 2 }), 7, 1], D: [pal({ ap: 4 }), 9, 6] }).start('A');
-    act(t.dice(CRIT), 'primeval-barrier', { at: [6, 0], dir: t.sq(6, 1) });
+    act(t.dice(CRIT, ...d6(3, 4, 2)), 'primeval-barrier', { at: [6, 0], dir: t.sq(6, 1) });
     t.end().start('D').move(7, 6);
-    expect([dmg(t, 'B'), dmg(t, 'D')]).toEqual([0, 0]);
-    t.end().start('B').dice(...d6(3, 4, 2)).move(7, 2).move(9, 2).move(7, 2);
+    // R-10: B touches it as it rises, and not again in the same round.
+    expect([dmg(t, 'B'), dmg(t, 'D')]).toEqual([9, 0]);
+    t.end().start('B').move(7, 2).move(9, 2).move(7, 2);
     expect([dmg(t, 'B'), t.left]).toEqual([9, 0]);
     t.end().round().start('A');
     expect(t.s.zones).toHaveLength(0);
     t.set((s) => { s.units[0].ap = 9; s.units[0].nrg = 30; });
-    act(t.dice(PASS), 'primeval-barrier', { at: [6, 0], dir: t.sq(6, 1) });
-    t.end().start('B').dice(...d6(3, 4)).move(7, 3);
+    act(t.dice(PASS, ...d6(3, 4)), 'primeval-barrier', { at: [6, 0], dir: t.sq(6, 1) });
+    t.end().start('B').move(7, 3);
     expect([dmg(t, 'B'), t.left]).toEqual([16, 0]);
   });
   it('close: pow.druidic.summon-carrion-hounds (7102): no Hound where the caster has no LOS (5340), nor farther than 3" from the point, nor on somebody', () => {

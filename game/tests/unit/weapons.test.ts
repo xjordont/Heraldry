@@ -168,14 +168,14 @@ describe('mechanical traits', () => {
     expect(roll(t).dis).toEqual([]);
     expect(t.left).toBe(0);
   });
-  it('trait.agile (3582): each weapon has its own count, also after another of its kind was lost', () => {
+  it('trait.agile (3582): Q18: weapons of one entry have one count, also after one of them was lost', () => {
     const t = put(['.A...B'], { A: hero(['wpn.javelin', 'wpn.javelin'], {}, [1, 1, 0, 0]), B: foe() }).start('A');
     t.dice([6, 1]).act('attack:0:thrown', 'B');
     expect(t.u('A').weapons).toHaveLength(1);
-    // The first attack with the other Javelin, and the second of the activation.
-    t.dice([6, 4], [6, 3]).act('attack:0:thrown', 'B');
+    // The first attack with the other Javelin, and the second with its entry.
+    t.dice([6, 3]).act('attack:0:thrown', 'B');
     expect(t.left).toBe(0);
-    expect(roll(t).dis).toContain('Multiple Attacks');
+    expect(roll(t).dis).not.toContain('Multiple Attacks');
     expect(lost(t)).toBe(3 + 1);
   });
 

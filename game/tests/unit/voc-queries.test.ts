@@ -366,12 +366,12 @@ describe('Areas: walls, free squares, and areas that do not overlap', () => {
     expect([t.no(go(id), to([3, 0], [4, 0])) === null, t.no(go(id), to([3, 1], [4, 1]))]).toEqual([false, null]);
   });
   it('powers-2.22: the first time each enemy touches the wall in a round', () => {
-    // 6931: 1d6 + SPI slashing damage, and "touches" is entering a square beside it (R-10). Whoever stands beside it already does not (R-214).
+    // 6931: 1d6 + SPI slashing damage, and "touches" is entering a square beside it (R-10). Whoever stands beside it when it is made touches it too.
     const vines = act([wall(6, 18)], [{ op: 'zone', at: 'area', name: 'Wall of Vines', rim: true, rule: { name: 'Wall of Vines', on: [{ at: 'enters', who: 'any', once: 'round', if: 'enemy(own, it)', do: [{ op: 'damage', to: 'it', roll: '1d6 + SPI', type: 'slashing' }] }] } }]);
-    const t = T(['A........B', '', '.C......', '', 'D....E..'], { A: H([vines]), B: foe(), C: foe([], { hp: 30 }), D: H(), E: foe() }).start('A').act(go(vines), to([2, 1], [3, 1])).end();
-    // C stands at (1, 2), beside (2, 1). Two steps along the wall are the first touch and nothing more.
-    expect(hurt(t, 'C')).toBe(0);
-    t.start('C').dice([6, 5]).move(3, 2);
+    const t = T(['A........B', '', '.C......', '', 'D....E..'], { A: H([vines]), B: foe(), C: foe([], { hp: 30 }), D: H(), E: foe() }).start('A').dice([6, 5]).act(go(vines), to([2, 1], [3, 1])).end();
+    // C stands at (1, 2), beside (2, 1). The wall that rises is the first touch, and a step along it is nothing more.
+    expect(hurt(t, 'C')).toBe(5);
+    t.start('C').move(3, 2);
     expect([hurt(t, 'C'), t.left]).toEqual([5, 0]);
     // An ally touches it for nothing, and B, who stays 2" away, is not touched.
     t.end().start('D').dice().move(2, 2).end().start('B').move(9, 1);

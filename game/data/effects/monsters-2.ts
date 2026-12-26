@@ -24,9 +24,9 @@ export default {
     },
 
     /* ------------------------------------------------------- Bandit Captain */
-    // R-08: Resting allies take no free attack.
+    // R-08: a Resting Bandit makes the free attack too, and it does not wake their Group.
     'mon.bandit-captain.press-the-advantage': {
-      acts: [{ id: 'step', cost: {}, target: [{ t: 'unit', who: 'ally', los: false, unseen: true, if: "tgt.tag('bandit') && tgt.awake" }], do: [{ op: 'attack', who: 'tgt', at: 'choose', free: true }] }],
+      acts: [{ id: 'step', cost: {}, target: [{ t: 'unit', who: 'ally', los: false, unseen: true, if: "tgt.tag('bandit')" }], do: [{ op: 'attack', who: 'tgt', at: 'choose', free: true }] }],
     },
     'mon.bandit-captain.dirty-fighting': { mods: [{ q: 'dmg', v: 2, if: 'atk.attack && (tgt.prone || tgt.stunned || tgt.immobilized)' }] },
 
@@ -63,8 +63,7 @@ export default {
     /* ---------------------------------------------------- Dryad Grovewarden */
     'mon.dryad-grovewarden.binding-roots': {
       acts: [{ id: 'step', cost: {}, if: '!self.engaged', target: [{ t: 'unit', who: 'enemy', range: 10 }], do: [
-        { op: 'check', who: 'tgt', ab: 'STR', against: 'immobilized', fail: [{ op: 'cond', to: 'tgt', c: 'immobilized' }] },
-        { op: 'terrain', at: 'sq:tgt', add: ['difficult'], until: 'roundEnd' },
+        { op: 'check', who: 'tgt', ab: 'STR', against: 'immobilized', fail: [{ op: 'cond', to: 'tgt', c: 'immobilized' }, { op: 'terrain', at: 'sq:tgt', add: ['difficult'], until: 'roundEnd' }] },
       ] }],
     },
     'mon.dryad-grovewarden.thorn-volley': {

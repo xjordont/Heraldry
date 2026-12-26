@@ -11,7 +11,7 @@ export default {
     'hero.basic.blackknife': PICKS,
     'hero.basic.sootfinger': PICKS,
     'hero.basic.nightloom': PICKS,
-    // 17333: Gnawthought's Healing Potions may also be given to an adjacent ally (R-88).
+    // 17333: Gnawthought's own sheet says that a Healing Potion may be given to an adjacent ally, as R-88 lets everybody do.
     'hero.basic.gnawthought': {
       acts: [{ id: 'give', name: 'Give a Healing Potion', cost: { ap: 1, item: { e: 'pot.t1.healing-potion' } }, harmful: false, target: [{ t: 'unit', who: 'ally', if: 'adj(self, tgt)' }], do: [{ op: 'heal', to: 'tgt', roll: '1d6' }] }],
     },

@@ -2,7 +2,7 @@
 import { defOps, take, type G } from './core.ts';
 import { C } from './content.ts';
 import { dropItem, hold, type Hands } from './actors.ts';
-import { ASSAULT, SCAN, anyReact, closeSrc, costOf, useItems, ctx, ectx, openSrc, type CheckResult, type Ctx } from './flow.ts';
+import { ASSAULT, offend, anyReact, closeSrc, costOf, useItems, ctx, ectx, openSrc, type CheckResult, type Ctx } from './flow.ts';
 import { LEAVE, defeat, die, leave } from './hp.ts';
 import { atkOpts, LOST, targetNo, tripSrc, unhide } from './attack.ts';
 import { actCtx, actPath, castCtx, holderOf, settleNames, specsOf } from './cast.ts';
@@ -12,8 +12,8 @@ import { arrive, speedOf, stir, wakeCheck, wakeGroup, type Mode } from './move.t
 import { bandsFlat, canPlace, emptyOcc, nearestPlaces, sunk } from './geom.ts';
 import { did, isGoal, mayCarry, unbody, unlay, unled, useCaps, useOne } from './object.ts';
 import { G2, adj, besideObj, dist, occ, on, view } from './space.ts';
-import { ability, allied, amount, best, calm, entries, flag, globals, hasCond, mods, moved, paid, price, spurns, sum, tidy, touch, zoneEntries, type Applied, type Part } from './query.ts';
-import { addCond, attach, canHeal, cond, detach, endCond, endZone, expire, felled, firedNat, freeAp, gainAp, heal, helpless, human, isEnemy, keepPoison, sideOrder, spendAp, spendNrg, steered, touchUsed } from './unit.ts';
+import { ability, allied, amount, best, calm, flag, hasCond, mods, moved, paid, price, spurns, sum, tidy, touch, type Applied, type Part } from './query.ts';
+import { addCond, attach, cond, detach, endCond, endZone, expire, felled, firedNat, freeAp, gainAp, heal, helpless, human, isEnemy, keepPoison, sideOrder, spendAp, spendNrg, steered, touchUsed } from './unit.ts';
 import type { ActionDecl, Choice, GroupState, Json, Obj, Outcome, PartyState, Sel, Side, Sq, State, TargetSpec, Uid, Unit, Window } from './types.ts';
 
 /* ------------------------------------------------------------------- facts */
@@ -163,7 +163,7 @@ LEAVE.down = (g, u) => {
   g.s.scen.$fell ??= 1;
 };
 /** 7625: a Resting Group that suffers damage wakes, unless nobody of it is left. HP loss is not damage (5.4.1). */
-LEAVE.harmed = (g, u, by, why = 'damaged') => { if (u.group > 0 && g.s.groups[u.group - 1]?.units.some((i) => g.s.units[i].at !== 'dead' && g.s.units[i].at !== 'gone')) { if (why === 'damaged') stir(g, u, why, by); else wakeGroup(g, u.group, why, by); } };
+LEAVE.harmed = (g, u, by, why = 'damaged') => { if (u.group > 0 && why === 'damaged' && g.s.groups[u.group - 1]?.mild) offend(g, by, g.s.groups[u.group - 1]); if (u.group > 0 && g.s.groups[u.group - 1]?.units.some((i) => g.s.units[i].at !== 'dead' && g.s.units[i].at !== 'gone')) { if (why === 'damaged') stir(g, u, why, by); else wakeGroup(g, u.group, why, by); } };
 /** Whether someone's fall decides the adventure is asked once the action that felled them is over, and never in the middle of it. */
 function settled(g: G): boolean {
   if (!g.s.scen.$fell) return true;
@@ -174,28 +174,11 @@ function settled(g: G): boolean {
 }
 LOST.item = (g, u, i) => dropItem(g.s, u, i);
 
-/** What only somebody on their feet brings about: a rule that heals `self` for it brings back nobody who is down (12149). */
-const DEED = new Set<string>(['tally', 'claimed', 'interacted', 'pickedUp', 'abilityUsed', 'actionDone', 'itemUsed', 'scrollRead', 'castDeclared', 'castDone', 'attackDeclared', 'attackDone']);
-/** Is there still a way for a party whose Heroes are all down to get one back (10.5.10)? */
-export function mayRecover(s: State, side: Side): boolean {
-  const down = s.units.filter((u) => u.kind === 'hero' && u.side === side && fielded(u) && u.hp <= 0 && !canHeal(s, u));
-  if (!down.length) return false;
-  // Nobody outside reaches who has been swallowed (7766): only what they wear can help them.
-  const near = down.some(on);
-  const heals = (prog: string): boolean => SCAN.of(prog).heals;
-  for (const u of s.units) {
-    if (u.side !== side || !fielded(u)) continue;
-    if (u.hp <= 0) { if ((near || down.includes(u)) && entries(s, u.id).some((e) => e.r.on.some((t) => (t.at === 'roundEnd' || t.at === 'roundStart') && heals(t.prog)))) return true; continue; }
-    if (u.kind === 'hero') return true;
-    if (near && (entries(s, u.id).some((e) => e.r.acts.some((a) => heals(a.prog)) || e.r.on.some((t) => heals(t.prog))) || u.powers.some((p) => { const x = C.powers.get(p); return !!x && heals(x.prog); }))) return true;
-  }
-  return near && [...zoneEntries(s), ...globals(s)].some((e) => e.r.on.some((t) => heals(t.prog) && (SCAN.of(t.prog).wide || !DEED.has(t.at))));
-}
 const standing = (s: State, side: Side): Unit[] => s.units.filter((u) => u.kind === 'hero' && u.side === side && u.hp > 0 && (fielded(u) || u.at === 'banished' || u.at === 'reserve'));
-/** 10.5.10, first two lines, and the same moment in competitive play. */
+/** 10.5.10, and the same moment in competitive play: every Hero of a party is Defeated, whatever might still have got one of them up (R-44). */
 export function fallen(g: G): void {
   const s = g.s;
-  const out = [0, 1].map((side) => { const p = party(s, side as Side); return !!p && !standing(s, side as Side).length && !p.heroes.some((h) => s.units[h].at === 'escaped') && !mayRecover(s, side as Side); });
+  const out = [0, 1].map((side) => { const p = party(s, side as Side); return !!p && !standing(s, side as Side).length && !p.heroes.some((h) => s.units[h].at === 'escaped'); });
   if (s.opts.mode === 'pve') { if (out[0]) conclude(g, { winner: -1, grade: 'catastrophe', why: 'Every Hero has fallen.', coins: [0, 0] }); return; }
   if (out[0] && out[1]) conclude(g, { winner: -1, grade: 'draw', why: 'Both parties have fallen.', coins: [0, 0] });
   else if (out[0] || out[1]) conclude(g, { winner: out[0] ? 1 : 0, grade: 'win', why: 'The other party has fallen.', coins: [0, 0] });

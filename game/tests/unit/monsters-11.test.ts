@@ -362,7 +362,7 @@ describe('Demon', () => {
     expect(t.u('B').hp).toBe(60 - 12);
     expect(names(t)).toEqual([]);
     expect(at(t, 'D')).toEqual([8, 0]);
-    const low = body(['A.......DDD', 'B.......DDD', '........DDD']).dice([2, 1, 'Primary Target'], [6, 4, 'AI Step 1'], [12, 5, 'Hooked Glaive'], [8, 5, 'Claws']).start('D');
+    const low = body(['A.......DDD', 'B.......DDD', '........DDD']).dice([2, 1, 'Primary Target'], [6, 4, 'AI Step 1'], [2, 1, 'whom to attack'], [12, 5, 'Hooked Glaive'], [8, 5, 'Claws']).start('D');
     expect(low.evs('src.start').filter((e) => e.name === 'Hellfire Surge')).toEqual([]);
   });
   it('mon.demon.multi-attack (9719): one Hooked Glaive and one Claws', () => { expect(names(body(eng).dice([6, 1, 'AI Step 1']).free().start('D'))).toEqual(['Hooked Glaive', 'Claws']); });

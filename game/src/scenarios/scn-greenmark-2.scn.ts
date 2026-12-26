@@ -276,9 +276,9 @@ export default {
     [`${CAP}.command-raiders`]: {
       name: 'Command Raiders',
       on: [{ at: 'actStart', do: [
-        { op: 'pickUnits', from: { t: 'unit', who: 'ally', range: 6, los: false, unseen: true, if: "tgt.key == 'mon.bandit' && tgt.awake" }, as: 'raider', title: 'Which Bandit is commanded?', random: true },
+        { op: 'pickUnits', from: { t: 'unit', who: 'ally', range: 6, los: false, unseen: true, if: "tgt.key == 'mon.bandit'" }, as: 'raider', title: 'Which Bandit is commanded?', random: true },
         { op: 'each', of: '$raider', do: [
-          { op: 'shift', who: 'tgt', d: 1, toward: 'nearest(enemiesUp(tgt, 99))', if: '!tgt.engaged' },
+          { op: 'shift', who: 'tgt', d: 1, toward: 'nearest(enemies(tgt, 99, perceives(tgt, it)))', if: '!tgt.engaged' },
           { op: 'attack', who: 'tgt', at: 'choose', mods: [{ q: 'dmgDis' }] },
         ] },
       ] }],

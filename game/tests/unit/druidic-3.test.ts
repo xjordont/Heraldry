@@ -120,7 +120,8 @@ describe('walls, rings, and silence', () => {
   it('pow.druidic.primeval-barrier (7059): LOS does not pass it, and nobody is under it', () => {
     const t = field(20, 12, mage(['primeval-barrier', 'tempest-strike']), { B: [foe(), 10, 0], C: [foe(), 6, 3] }).start('A');
     expect(no(t, 'primeval-barrier', { at: [6, 0], dir: t.sq(6, 1) })).not.toBeNull();
-    act(t.dice(PASS), 'primeval-barrier', { at: [5, 0], dir: t.sq(5, 1) });
+    // C stands beside it and touches it (R-10).
+    act(t.dice(PASS, ...d6(3, 4)), 'primeval-barrier', { at: [5, 0], dir: t.sq(5, 1) });
     expect(no(t, 'tempest-strike', 'B')).toMatch(/LOS|sight|Blocking/i);
   });
   const ring = () => field(20, 20, mage(['wildfire-ring']), { B: [foe({ ap: 3 }), 15, 10], C: [foe({ ap: 3 }), 11, 10], D: [pal({ ap: 3 }), 15, 9] }, [9, 9]).start('A');
@@ -205,7 +206,7 @@ describe('weather', () => {
     act(t.dice(PASS, ...d6(1, 2, 3, 4)), 'earthshaker', { at: [14, 2] });
     expect([dmg(t, 'B'), t.left]).toEqual([12, 0]);
   });
-  it('pow.druidic.weather-shift-galefront (7109): a Range of 6" goes no lower, and being Pushed beside a feature needs no Check', () => {
+  it('pow.druidic.weather-shift-galefront (7109): a Range of 6" goes no lower, and being Pushed beside a feature needs the Check too (D-610)', () => {
     const t = put(['A.....C...', '..........', '....B..#..', '..........'], { A: mage(['weather-shift-galefront'], { rec: { items: [{ e: 'wpn.javelin', q: 1 }] } }), B: foe(), C: foe() });
     t.start('A');
     act(t.dice(PASS), 'weather-shift-galefront');
@@ -213,8 +214,8 @@ describe('weather', () => {
     expect(t.no('attack:0:thrown', 'C')).toBeNull();
     C.addRule('fx.druidic-3-test.nudge', 'fx.druidic-3-test.nudge', { name: 'nudge', acts: [{ id: 'use', cost: {}, target: [{ t: 'unit', who: 'enemy' }], do: [{ op: 'push', to: 'tgt', d: 1 }] }] });
     t.set((s) => { s.units[0].rules.push({ r: 'fx.druidic-3-test.nudge' } as never); s.units[t.id('B')].sq = 2 * s.map.w + 5; });
-    t.dice().act('ability:fx.druidic-3-test.nudge#act.use', 'B');
-    expect(conds(t, 'B')).not.toContain('prone');
+    t.dice([20, 2]).act('ability:fx.druidic-3-test.nudge#act.use', 'B');
+    expect(conds(t, 'B')).toContain('prone');
   });
   it('pow.druidic.weather-shift-galefront (7109): ranged weapons lose 2" of Range, to no less than 6", and Pushes go 2" farther', () => {
     const t = field(40, 1, mage(['weather-shift-galefront'], { plain: [3, 3, 0, 2], rec: { items: [{ e: 'wpn.shortbow', q: 1 }] } }), { B: [foe(), 11, 0] }).start('A');

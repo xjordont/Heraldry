@@ -1,5 +1,6 @@
 // Weapon and natural attacks (5.2), and the damage of Powers, hazards, and everything else that rolls dice against combatants.
-import { AIMS, C, ROLLS } from './content.ts';
+import { AIMS, C, ROLLS, SOAKS } from './content.ts';
+import { PHYSICAL } from './types.ts';
 import { defOps, take, type G } from './core.ts';
 import type { Term } from './data.ts';
 import { aim, choosing, closeSrc, ctx, ectx, isSpared, listens, lucky, luckAdv, makeSrc, openSrc, payable, settle, SWAP, waiting, type CheckArgs, type CheckResult } from './flow.ts';
@@ -171,6 +172,8 @@ export const typesOf = (s: State, sp: RollSpec, src: Src): DmgType[] => { const 
 
 /** Does the user of a Source gain from Hidden against all of these (1898)? One roll for several is one benefit, and a target that refuses it (8436) refuses it for the roll. */
 export const hides = (s: State, u: Unit, src: Src, tg: readonly Uid[]): boolean => !!src.v?.hid && !tg.some((t) => t !== u.id && flag(s, 'noHiddenAdv', t, { src, by: u.id, tgt: u.id }));
+/** Agile counts the attacks made with a weapon and with others from the same entry (3582, Q18). An attack with two of them is one. */
+export const withEntry = (u: Unit, a: { w: number; w2?: number }): void => { for (const e of new Set([a.w, a.w2 ?? -1].filter((w) => w >= 0).map((w) => u.weapons[w]?.w))) touchUsed(u, `act:with:${e}`); };
 /** The damage roll of an attack as the rules stand now (5.2 step 3, 2.4.1). */
 export function attackRoll(s: State, u: Unit, a: AtkArgs, src: Src, w: number): RollSpec {
   const p = profile(s, u, w, a.nat, a.how, a.two);
@@ -179,7 +182,7 @@ export function attackRoll(s: State, u: Unit, a: AtkArgs, src: Src, w: number): 
   const nth = Number(src.v?.nth ?? 0);
   if (nth >= 2) {
     // An attack that is only looked at has not been counted yet.
-    const agile = hasTrait(p, 'agile') && !a.nat && (u.used[`act:with:${heldAs(u, w)}`] ?? 0) + (src.id < 0 ? 1 : 0) === 2;
+    const agile = hasTrait(p, 'agile') && !a.nat && (u.used[`act:with:${u.weapons[w]?.w}`] ?? 0) + (src.id < 0 ? 1 : 0) === 2;
     if (!agile && !flag(s, 'noChain', u.id, { src, tgt: one?.id })) dis.push('Multiple Attacks');
   }
   if (a.reflex && !flag(s, 'custom', u.id, { src, tgt: one?.id, e: { k: 'reflexPlain' } })) dis.push('Reflex Attack');
@@ -189,14 +192,14 @@ export function attackRoll(s: State, u: Unit, a: AtkArgs, src: Src, w: number): 
   if (hasCond(u, 'blinded') && !(a.t.length ? a.t.every((t) => pastBlind(s, u, 'dis', t)) : pastBlind(s, u, 'dis'))) dis.push('Blinded');
   if (hasCond(u, 'weakened')) dis.push('Weakened');
   if (swimming(s, u) && best(s, 'swim', u.id, 'max') === null && !ignores(s, u.id, 'water')) dis.push('Deep Water');
-  // What the target decides holds for a shared roll when it holds for every target (3595, R-16).
+  // What helps a shared roll must hold for every target, and what hinders it, Cover too, for any of them (744, R-16, Q2).
   const tg = a.t.map((x) => s.units[x]), all = (is: (x: Unit) => boolean): boolean => tg.length > 0 && tg.every(is);
   if (all((x) => higherThan(u, x))) adv.push('higher elevation');
-  if (all((x) => hasCond(x, 'prone'))) { if (p.melee) adv.push('Prone target'); else if (all((x) => dist(s, u, x) > 4)) dis.push('Prone target'); }
-  if (all((x) => hasCond(x, 'invisible') && !ignoresInvisible(s, u, x, src))) dis.push('Invisible target');
-  if (one) {
-    if (cond(u, 'frightened')?.of === one.id) dis.push('Frightened');
-    if (p.ranged && covered(s, u, [one.id], a.range === undefined ? rangeOf(s, u, p) : a.range * 2, src)) dis.push('Cover');
+  if (p.melee) { if (all((x) => hasCond(x, 'prone'))) adv.push('Prone target'); } else if (tg.some((x) => hasCond(x, 'prone') && dist(s, u, x) > 4)) dis.push('Prone target');
+  if (tg.some((x) => hasCond(x, 'invisible') && !ignoresInvisible(s, u, x, src))) dis.push('Invisible target');
+  if (tg.length) {
+    if (tg.some((x) => cond(u, 'frightened')?.of === x.id)) dis.push('Frightened');
+    if (p.ranged && covered(s, u, a.t, a.range === undefined ? rangeOf(s, u, p) : a.range * 2, src)) dis.push('Cover');
   }
   const type = p.dice[0]?.type ?? p.flat[0]?.type ?? 'blunt';
   const flat = p.flat.map((f) => ({ ...f }));
@@ -274,7 +277,7 @@ defOps({
         if (cut(u)) a.late = 1;
         const chained = !a.via && !a.noChain && u.acting && (u.kind === 'hero' || u.kind === 'hireling' || u.kind === 'companion');
         if (chained) u.chain++;
-        if (u.acting && !a.via) { u.used['act:attacks'] = (u.used['act:attacks'] ?? 0) + 1; if (a.w >= 0) touchUsed(u, `act:with:${heldAs(u, a.w)}`); if (a.w2 !== undefined) touchUsed(u, `act:with:${heldAs(u, a.w2)}`); }
+        if (u.acting && !a.via) { u.used['act:attacks'] = (u.used['act:attacks'] ?? 0) + 1; withEntry(u, a); }
         const n = openSrc(g, { k: 'attack', by: u.id, ent: p.ent, name: p2 ? `${p.name} and ${p2.name}` : p.name, melee: p.melee, ranged: p.ranged, thrown: p.thrown, tg: [...a.t], aff: [...a.t], viaReaction: !!a.via });
         a.sid = n.id;
         a.ws = p2 ? [a.w, a.w2!] : [a.w];
@@ -289,8 +292,8 @@ defOps({
         for (const w of p2 ? [a.w, a.w2!] : [a.w]) if (w >= 0) { const x = u.weapons[w], q = profile(s, u, w, undefined, a.how); if (a.how === 'thrown') x.out = (x.out ?? 0) + 1; else if (a.how === 'ranged' && hasTrait(q, 'reload')) { x.spent = true; const it = u.items[x.i]; if (it) it.spent = true; } }
         if (a.nat && a.how === 'ranged' && hasTrait(p, 'reload')) (u.x ??= {}).fired = [...firedNat(u), a.nat];
         g.emit('attack', { u: u.id, tg: [...a.t], src: n.id, how: a.how, name: n.name, ent: p.ent, types: n.types, nth: n.v.nth, sweep: !!a.sweep, reflex: !!a.reflex, free: !!a.free, cleave: !!a.cleave, w: a.w, w2: a.w2, from: u.sq });
-        // 7764: whoever attacks rests no longer.
-        if (u.group > 0) LEAVE.harmed(g, u, u.id, 'attacks');
+        // 7764: a Monster in Still Form that attacks rests no longer. No other free attack wakes the attacker's Group (7618, R-08).
+        if (u.group > 0 && asks(s, 'custom') && flag(s, 'custom', u.id, { e: { k: 'stillForm' } })) LEAVE.harmed(g, u, u.id, 'attacks');
         f.step = 1;
         g.fire('attackDeclared', { u: u.id, tgt: a.t[0], src: n.id, e: { how: a.how, n: a.t.length, targets: [...a.t] } });
         return;
@@ -378,6 +381,9 @@ defOps({
         a.i = 0;
         if (pick.r.tm) {
           g.emit('totalmiss', { u: u.id, tg: [...a.t], src: a.sid });
+          // It uses up what would have answered the next damage instance as well (R-201, owner). Armour answers physical damage alone.
+          const met = SOAKS.filter((q) => C.limited.has(q) && (q === 'reduce' || q === 'immune' || q === 'resist' || src!.types.some((x) => PHYSICAL.has(x))));
+          for (const t of a.t) for (const q of met) spend(g, mods(s, q, t, { src, tgt: u.id, by: u.id }).filter((m) => m.m.once === 'next' && !m.m.may), src);
           f.step = 7;
           g.fire('attackMissed', { u: u.id, tgt: a.t[0], src: a.sid, e: { targets: [...a.t] } });
           return;
@@ -553,7 +559,8 @@ defOps({
         const power = src.k === 'power' || src.k === 'scroll' || src.k === 'ability' || src.k === 'item';
         if (power && u) {
           if (hides(s, u, src, tg)) adv.push('Hidden');
-          // 5.9 speaks of attack damage rolls: a Power's own roll has no Disadvantage from Blinded or Weakened, but Cover counts (2.8.4).
+          // Weakened hinders the damage roll of a damaging Power as it does that of an attack, and Blinded only that of an attack (R-40, 1992). What another rule adds is no roll of the Power (R-310).
+          if ((src.k === 'power' || src.k === 'scroll') && !a.plain && !a.rider && hasCond(u, 'weakened')) dis.push('Weakened');
           // Cover is for Powers and scrolls only: 816 names no other ability or item. A shared roll meets it when one of its targets has it.
           if ((src.k === 'power' || src.k === 'scroll') && !src.area && src.ranged && covered(s, u, one ? tg : tg.filter((t) => src.tg.includes(t)), Number(src.v?.far ?? 999), src)) dis.push('Cover');
         }
@@ -648,11 +655,11 @@ export function loseThrown(g: G, u: Unit, w: number): void {
   const k = heldAs(u, w);
   LOST.item(g, u, x.i);
   // The others of its kind are still carried, and nothing that happened to the lost one has happened to them.
-  if (it.q > 0) { delete it.out; delete it.spent; delete it.coat; delete it.coat2; for (const y of [`round:masterwork:${k}`, `act:with:${k}`, FLEW + x.i]) delete u.used[y]; }
+  if (it.q > 0) { delete it.out; delete it.spent; delete it.coat; delete it.coat2; for (const y of [`round:masterwork:${k}`, FLEW + x.i]) delete u.used[y]; }
 }
-/** An attack with the weapon has used up one of the few that its coating lasts (4197). */
-function wear(s: State, u: Unit, rolls: { w: number }[]): void {
-  for (const { w } of rolls) { const x = u.weapons[w], k = x?.coat; if (k?.uses !== undefined) { x.coat = k.uses > 1 ? { ...k, uses: k.uses - 1 } : null; if (!x.coat) touch(s); } }
+/** An attack with the weapon has used up one of the few that its coating lasts, unless it was a Total Miss (4197, R-91). */
+function wear(s: State, u: Unit, rolls: { w: number; r: Rolled }[]): void {
+  for (const { w, r } of rolls) { if (r.tm) continue; const x = u.weapons[w], k = x?.coat; if (k?.uses !== undefined) { x.coat = k.uses > 1 ? { ...k, uses: k.uses - 1 } : null; if (!x.coat) touch(s); } }
 }
 /** Set by battle.ts: takes an item that is gone out of the hands. */
 export const LOST: { item: (g: G, u: Unit, i: number) => void } = { item: () => {} };

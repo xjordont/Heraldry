@@ -267,12 +267,12 @@ const setupAsks = (seed: number, size: number): { asks: { side: number; title: s
 const feats = (t: Scene, what: string) => t.s.map.features.filter((f) => f.sem?.includes(what));
 
 describe('closer: Plunder of the Frozen Ruins', () => {
-  it('closer scn.pale-city-1 (13448, R-263): the parties place all five Groups in turn, and the winner of the Setup Roll-off the first, whoever that is', () => {
+  it('closer scn.pale-city-1 (13448, R-263): the parties place all five Groups in turn, and the loser of the Setup Roll-off the first, whoever that is', () => {
     const seen = new Set<number>();
     for (let seed = 1; seed <= 12 && seen.size < 2; seed++) {
       const { asks, winner } = setupAsks(seed, 4), l = asks.filter((a) => /^Place Monster Group/.test(a.title));
       seen.add(winner);
-      expect(l.map((a) => a.side), `${seed}`).toEqual([0, 1, 0, 1, 0].map((x) => (x ? 1 - winner : winner)));
+      expect(l.map((a) => a.side), `${seed}`).toEqual([0, 1, 0, 1, 0].map((x) => (x ? winner : 1 - winner)));
       // Every square that is offered is far enough away: 6" from each Chest and 8" from both zones.
       for (const a of l) {
         const w = a.s.map.w, chests = a.s.objs.filter((o) => o.kind === 'chest').map((o) => o.sq), zones = [...a.s.map.zones.A, ...a.s.map.zones.B];
@@ -282,9 +282,9 @@ describe('closer: Plunder of the Frozen Ruins', () => {
     }
     expect(seen.size).toBe(2);
   });
-  it('closer scn.pale-city-1 (13434, R-263): the parties place the five Chests in turn, the winner first', () => {
+  it('closer scn.pale-city-1 (13434, R-263): the parties place the five Chests in turn, the loser first', () => {
     const { asks, winner } = setupAsks(3, 2), l = asks.filter((a) => /Arcane Treasure Chest/.test(a.title));
-    expect(l.map((a) => a.side)).toEqual([0, 1, 0, 1, 0].map((x) => (x ? 1 - winner : winner)));
+    expect(l.map((a) => a.side)).toEqual([0, 1, 0, 1, 0].map((x) => (x ? winner : 1 - winner)));
   });
   it('closer scn.pale-city-1 (13448): not only the first, but every Monster of a Group stands 6" from every Chest and 8" from every deployment zone, and near its Group', () => {
     let n = 0;

@@ -77,12 +77,14 @@ describe('audit: scn.ashlands-3', () => {
     expect(dirs.length).toBeGreaterThanOrEqual(2);
     expect(t.gap(at, t.u('A1').sq)).toBeGreaterThan(0);
   });
-  it('scn.ashlands-3 (12667): one escaped Hero of two does not end it; the Knocked Out other does not keep it open', () => {
+  it('scn.ashlands-3 (12667): one escaped Hero of two does not end it, nor while the other is Knocked Out, and it ends once they are dead (R-59)', () => {
     const t = scene(A3, pvp({ size: 2 })).clear(true) as Scene;
     t.leave('A1');
     expect(t.end_).toBeNull();
     t.fell('A2');
     t.judge();
+    expect(t.end_).toBeNull();
+    t.set((s) => { s.units[t.id('A2')].at = 'dead'; }).judge();
     expect(t.end_).toMatchObject({ winner: 0 });
   });
   it('scn.ashlands-3 (12665): neither far edge touches the corner, and a Hero with nothing may use them', () => {
@@ -132,11 +134,15 @@ describe('audit: scn.ashlands-4', () => {
     u.dice().ops('A1', [{ op: 'spring', at: '$q', r: 2 }], { q: placeAt(num(cells(u, 1))[4]) });
     expect(u.s.zones.filter((z) => z.name === 'Minor hazard')).toHaveLength(0);
   });
-  it('scn.ashlands-4.dust-hazards (12731): forced movement within 1" springs it too', () => {
+  it('scn.ashlands-4.dust-hazards (12731): forced movement within 1" does not spring it, and an own Shift does (R-207)', () => {
     const t = bare(scene(A4, { size: 2 }).clear(true) as Scene, 'A1'), m = t.obj('dh1').sq, w = t.s.map.w;
     // From 2" away, one square toward the marker: 10.1 counts 1 North, 3 East, 5 South, and 7 West.
     const [, dir] = ([[2 * w, 1], [-2, 3], [-2 * w, 5], [2, 7]] as const).find(([d]) => { t.put('A1', m + d); return t.u('A1').sq === m + d; })!;
-    t.dice([20, 20]).ops('A1', [{ op: 'slide', to: 'self', d: 1, dir: dir as never }]);
+    const from = t.u('A1').sq;
+    // R-207 (owner): only one's own Move or Shift moves within a distance; a Push, a Pull, a Slide, or a teleport does not.
+    t.ops('A1', [{ op: 'slide', to: 'self', d: 1, dir: dir as never }]);
+    expect([t.u('A1').sq !== from, !!t.obj('dh1').gone]).toEqual([true, false]);
+    t.dice([20, 20]).set((s) => { s.units[t.id('A1')].sq = from; }).glide('A1', 1, dir);
     expect(t.left).toBe(0);
     expect(t.obj('dh1').gone).toBe(true);
   });

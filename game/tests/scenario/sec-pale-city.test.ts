@@ -446,11 +446,11 @@ describe('9: the Mirror Maze', () => {
 });
 
 describe('10, 12: the shard and the thin ice', () => {
-  it(`sec.pale-city.oracles-frozen-scrying-shard (11618): solo, a success shows a Resting Group and pays 2 x the unit`, () => {
-    const t = scene(S, { size: 2, sec: SHARD });
+  it(`sec.pale-city.oracles-frozen-scrying-shard (11618, R-221): solo, a success shows a face-down marker as well, and pays 2 x the unit`, () => {
+    const t = scene(S, { size: 2, sec: SHARD }), o = t.s.objs.find((x) => x.secret !== undefined && x.known && !x.known.includes(0))!;
     use(t, 'A1', 'scrying', 'gaze', 19);
-    if (t.ask?.point === 'pick') t.answer(t.ask.options![0].id);
-    expect([paid(t, SHARD), here(t, 'scrying'), (t.evs('note') as { why?: string }[]).some((e) => !!e.why)]).toEqual([12, false, true]);
+    if (t.ask?.point === 'pick') t.answer(`o:${o.id}`);
+    expect([paid(t, SHARD), here(t, 'scrying'), t.s.objs.find((x) => x.id === o.id)!.known]).toEqual([12, false, [0]]);
   });
   it(`sec.pale-city.oracles-frozen-scrying-shard (11619): a failure cracks it: 1d4 ice damage`, () => {
     const t = use(go(SHARD), 'A1', 'scrying', 'gaze', 2, [4, 3]);
@@ -645,7 +645,7 @@ describe('the clauses that need more than one rule', () => {
   it(`sec.pale-city.oracles-frozen-scrying-shard (11618): in competitive play the party learns a face-down marker's hidden face`, () => {
     const t = go(SHARD, { mode: 'pvpve' });
     t.set((s) => { const o = s.objs.find((x) => x.key === 'tc') ?? s.objs[0]; o.secret = 'the real one'; o.known = []; });
-    t.say('The hidden face of Treasure Chest');
+    t.say('Treasure Chest');
     use(t, 'A1', 'scrying', 'gaze', 19);
     const o = t.s.objs.find((x) => x.secret === 'the real one')!;
     expect([o.known, paid(t, SHARD)]).toEqual([[0], 12]);

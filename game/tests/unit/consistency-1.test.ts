@@ -79,7 +79,7 @@ describe('3. Sweeping Blow (R-174, 7685 to 7690)', () => {
   }
 });
 
-describe('4. Once during each activation (R-326, 1753)', () => {
+describe('4. Once during each activation (Q1, before R-326, 1753)', () => {
   const BOLT = 'pow.sorcery.sorcerous-bolt';
   it('R-326, tal.sorcerer.cataclysmic-pulse (3155): not again in the activation of somebody else, until the next of their own', () => {
     const bolt = [...C.powers.values()].find((p) => p.spec.id?.startsWith('pow.sorcery.') && p.spec.target?.length === 1 && p.spec.target[0].t === 'unit' && !p.spec.react && p.spec.do.length === 1 && p.spec.do[0].op === 'damage')?.spec.id ?? BOLT;
@@ -92,7 +92,7 @@ describe('4. Once during each activation (R-326, 1753)', () => {
     const cast = (t.evs('damage') as unknown as { u: number; ent?: string }[]).filter((e) => e.u === t.id('B')).length;
     expect([cast, burnt()]).toEqual([2, 1]);
   });
-  it('R-326, tal.wizard.quick-cast (3035): used in their own activation, it is not offered for a Reaction before the next one', () => {
+  it('R-326, tal.wizard.quick-cast (3035): Q1: only in their own activation, so never offered for a Reaction', () => {
     const ID = 'pow.arcane.spell-shield', T = 'tal.wizard.quick-cast';
     C.powers.delete(ID);
     C.addPower(ID, { id: ID, react: { on: 'declare', protects: 'self', effect: { k: 'reduce', roll: '4' } }, target: [], do: [] } as never);
@@ -104,7 +104,7 @@ describe('4. Once during each activation (R-326, 1753)', () => {
       for (const w of ['B', 'C']) t.start(w).say(ID, 'Quick Cast').act('attack:0', 'A').end();
       return asked();
     };
-    expect([go(true), go(false)]).toEqual([0, 1]);
+    expect([go(true), go(false)]).toEqual([0, 0]);
   });
 });
 
@@ -113,19 +113,19 @@ describe('7. What a Knocked Out Hero wears goes on (R-285, 1938)', () => {
   it('R-285, itm.the-antlered-path-seal (5088): allies within 3" still ignore natural Difficult Terrain', () => {
     expect(NAT(put(['AB......'], { A: wear('itm.the-antlered-path-seal', {}, 'neck'), B: hero() }))).toBe(true);
   });
-  it('R-285, itm.the-hollow-crown (4908): an Undead that begins within 6" of the fallen wearer still loses its AI Steps', () => {
+  it('R-285, itm.the-hollow-crown (4908): an Undead that begins within 6" of the fallen wearer keeps its AI Steps (owner)', () => {
     const go = (row: string): boolean => { const t = put([row, '........'], { A: wear('itm.the-hollow-crown', {}, 'head'), M: { m: 'mon.zombie' } }).free().start('M'); return (t.evs('rule') as unknown as { name: string }[]).some((e) => e.name === 'No AI Step'); };
-    expect([go('A....M..'), go('A.......M')]).toEqual([true, false]);
+    expect([go('A....M..'), go('A.......M')]).toEqual([false, false]);
   });
-  it("R-285, itm.the-bells-tongue (5198): the start of the Monster Phase still counts for a Knocked Out holder", () => {
+  it("R-285, itm.the-bells-tongue (5198): the start of the Monster Phase does not count for a Knocked Out holder", () => {
     const t = put(['A...M.........N'], { A: wear('itm.the-bells-tongue', {}, 'off'), M: { m: 'mon.zombie' }, N: { m: 'mon.zombie' } });
     t.run((g) => g.fire('monsterPhaseStart', { u: -1 }));
     const shut = (w: string): boolean => flag(t.s, 'untargetable', t.id('A'), { by: t.id(w), tgt: t.id(w), e: { what: 'attack', kind: 'enemy' } } as never);
-    expect([shut('M'), shut('N')]).toEqual([true, false]);
+    expect([shut('M'), shut('N')]).toEqual([false, false]);
   });
-  it('R-285, itm.cloak-of-divine-life (4825): 2 HP at the end of the round set the wearer back on their feet (1785)', () => {
+  it('R-285, itm.cloak-of-divine-life (4825): the end of the round gives a Knocked Out wearer nothing (owner)', () => {
     const t = put(['A.....B'], { A: wear('itm.cloak-of-divine-life', {}, 'cloak'), B: foe() }).round();
-    expect([t.u('A').hp, t.u('A').cond.some((c) => c.c === 'knockedOut')]).toEqual([2, false]);
+    expect([t.u('A').hp, t.u('A').cond.some((c) => c.c === 'knockedOut')]).toEqual([0, true]);
   });
   it('R-285, itm.last-tithe-cord (4841): the cord of a Knocked Out wearer still holds an ally at 1 HP, once', () => {
     const t = put(['AB.C'], { A: wear('itm.last-tithe-cord', {}, 'waist'), B: hero({ hp: 1 }), C: foe({ plain: [3, 0, 0, 0], ap: 3, rec: { items: [{ e: 'wpn.longbow', q: 1, slot: 'both' }] } as never }) }).free();

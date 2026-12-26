@@ -598,12 +598,12 @@ describe('the exceptions', () => {
 });
 
 describe('more exceptions', () => {
-  it('itm.old-wodes-tithe-bundle (5062): a damaging Power lets only that Monster target you again', () => {
+  it('itm.old-wodes-tithe-bundle (5062): a harmful Special Ability against a Monster ends it for all of them (R-134)', () => {
     const bolt = act('bolt', { do: [{ op: 'damage', to: 'tgt', roll: '1', type: 'fire' }] });
     const t = put(['cA.M...N'], { A: hero(['itm.old-wodes-tithe-bundle'], { rules: [bolt] }), M: mon('mon.zombie'), N: mon('mon.zombie') });
     const at = (w: string): boolean => q(t, 'untargetable', 'A', { by: t.id(w), tgt: t.id(w), e: { what: 'attack', kind: 'enemy' } });
     t.start('A').act('item:0', [0, 0]).act(press(bolt), 'M');
-    expect([at('M'), at('N')]).toEqual([false, true]);
+    expect([at('M'), at('N')]).toEqual([false, false]);
   });
   it('itm.caels-brand (4927): a bridge or a doorway is a chokepoint too', () => {
     for (const tag of ['bridge', 'door']) {

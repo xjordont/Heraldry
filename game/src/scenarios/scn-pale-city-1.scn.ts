@@ -84,10 +84,10 @@ export default {
       a.s.scen.paleChests = marks.length;
       return marks.map((at, i) => ({ at, kind: 'chest', name: 'Arcane Treasure Chest', primary: true, secret: drawn[i], known: [], rule: `${FX}.chest`, acts: [`${FX}.chest#act.loot`, `${FX}.chest#act.unseal`] }));
     },
-    // R-263: the winner of the Setup Roll-off places the first.
-    placing: [{ marks: ['c1', 'c2', 'c3', 'c4', 'c5'], first: 'winner', what: 'an Arcane Treasure Chest' }],
-    // 13448: one instruction for each Final Random Monster Group, and for every Monster in it. R-263: the winner places the first.
-    random: [{ each: true, first: 'winner', place: { min: [['primary', 6], ['zone', 8]] } }],
+    // R-263: the loser of the Setup Roll-off places the first, as for every alternating placement without a named starter.
+    placing: [{ marks: ['c1', 'c2', 'c3', 'c4', 'c5'], first: 'loser', what: 'an Arcane Treasure Chest' }],
+    // 13448: one instruction for each Final Random Monster Group, and for every Monster in it. R-263: the loser places the first.
+    random: [{ each: true, first: 'loser', place: { min: [['primary', 6], ['zone', 8]] } }],
     clock: 'clock.swarm',
     judge: {
       out: 'half',

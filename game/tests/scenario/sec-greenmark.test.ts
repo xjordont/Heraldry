@@ -67,9 +67,12 @@ describe('1-4: the Altar, the Cache, the Sunpetal, and the Signposts', () => {
     t.dice().act(t.way('cache', 'take'));
     expect([paid(t, CACHE), obj(t, 'cache')!.gone, t.left]).toEqual([12, true, 0]);
   });
-  it(`sec.greenmark.lost-hunters-secure-cache (11207): looting it without the Check springs the Snare too, and a passed DEX Check harms nobody`, () => {
+  it(`sec.greenmark.lost-hunters-secure-cache (11207, R-233): opening it without the Check springs the Snare, a passed DEX Check harms nobody, and the contents take another Interact`, () => {
     const t = check(go(CACHE), 'A1', 'cache', 'grab', 18);
-    expect([t.u('A1').hp, paid(t, CACHE), t.left]).toEqual([t.u('A1').hpMax, 12, 0]);
+    expect([t.u('A1').hp, paid(t, CACHE), t.left]).toEqual([t.u('A1').hpMax, 0, 0]);
+    const ap = t.u('A1').ap;
+    t.dice().act(t.way('cache', 'take'));
+    expect([paid(t, CACHE), obj(t, 'cache')!.gone, ap - t.u('A1').ap]).toEqual([12, true, 1]);
   });
   it(`sec.greenmark.sunpetal-bloom (11209): the harvested bloom is carried, pays 4 x the unit only when carried out, and can be crushed for +1 AP`, () => {
     const t = check(go(PETAL), 'A1', 'sunpetal', 'pick', 18);
@@ -89,15 +92,18 @@ describe('1-4: the Altar, the Cache, the Sunpetal, and the Signposts', () => {
     check(t.end(), 'A2', 'signpost2', 'read', 18, [20, 18]);
     expect(paid(t, POSTS)).toBe(12);
   });
-  it(`sec.greenmark.goblin-ambush-signposts (11219): a Hero who moves within 2" of an unread one brings 1d3 Beastmen within 3" of it, once`, () => {
+  it(`sec.greenmark.goblin-ambush-signposts (11219): Q26: a Hero who ends their activation within 2" of an unread one brings 1d3 Beastmen within 3" of it, once, and moving there does not`, () => {
     const t = go(POSTS), o = obj(t, 'signpost1')!, w = t.s.map.w, x = o.sq % w, y = (o.sq / w) | 0, dx = x > w / 2 ? -1 : 1;
     t.put('A1', y * w + x + 3 * dx).start('A1').dice([3, 3]);
     t.move(x + 2 * dx, y);
+    expect(monsters(t, 'mon.beastman')).toHaveLength(0);
+    t.end();
     expect(monsters(t, 'mon.beastman')).toHaveLength(3);
     for (const b of monsters(t, 'mon.beastman')) expect(t.gap(b.sq, o.sq)).toBeLessThanOrEqual(3);
+    t.set((s) => { for (const u of s.units) if (u.key === 'mon.beastman') u.at = 'dead'; }).free().round().start('A1');
     expect([obj(t, 'signpost1')!.x!.sprung, t.no(t.way('signpost1', 'read'))]).toEqual([1, expect.any(String)]);
-    t.dice().move(x + dx, y + 1);
-    expect(monsters(t, 'mon.beastman')).toHaveLength(3);
+    t.move(x + dx, y + 1).end();
+    expect(monsters(t, 'mon.beastman')).toHaveLength(0);
   });
 });
 

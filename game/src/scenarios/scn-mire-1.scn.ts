@@ -232,7 +232,7 @@ export default {
     [`${M1}.additional-combatants`]: { name: 'Additional Combatants' },
     [`${SHADE}.target-priority`]: { mods: [{ q: 'priority', v: 1, if: "tgt.hero && tgt.bears('reliquary')" }] },
     [`${SHADE}.spectral-claw`]: onHit([{ op: 'check', who: 'tgt', ab: 'SPI', against: 'frightened', fail: [{ op: 'cond', to: 'tgt', c: 'frightened' }] }], `${SHADE}.spectral-claw`),
-    [`${SHADE}.curse-of-the-mire`]: { name: 'Curse of The Mire', on: [{ at: 'actStart', do: [{ op: 'each', of: 'nearest(enemies(self, 8))', do: [{ op: 'check', who: 'tgt', ab: 'STR', against: 'immobilized', fail: [{ op: 'cond', to: 'tgt', c: 'immobilized' }] }] }] }] },
+    [`${SHADE}.curse-of-the-mire`]: { name: 'Curse of The Mire', on: [{ at: 'actStart', do: [{ op: 'each', of: 'nearest(enemies(self, 8, los, sees(self, it)))', do: [{ op: 'check', who: 'tgt', ab: 'STR', against: 'immobilized', fail: [{ op: 'cond', to: 'tgt', c: 'immobilized' }] }] }] }] },
     // 14289. The Reliquary is found wherever it is, also in the hands of a Hero.
     [`${SHADE}.bound-to-reliquary`]: { name: 'Bound to Reliquary', mods: [{ q: 'leash', v: 10, type: 'obj:reliquary' }] },
     [`${LEECH}.draining-bite`]: onHit([{ op: 'cond', to: 'tgt', c: 'bleeding' }], `${LEECH}.draining-bite`),

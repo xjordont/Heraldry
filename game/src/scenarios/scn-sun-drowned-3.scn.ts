@@ -500,14 +500,14 @@ export default {
      * A Group at peace with everybody would not activate at all, so one side keeps its other combatants as enemies, whom the Cinder Lord cannot attack yet.
      */
     sd3Unbound(g: G) {
-      const s = g.s, u = lord(s), b = liberators(s);
-      if (u) { s.groups[u.group - 1].mild = b ? ['heroes', 'all'] : ['all', s.parties[1] ? 'heroes' : '']; touch(s); moved(s); }
+      const s = g.s, u = lord(s);
+      if (u) { s.groups[u.group - 1].mild = ['all', s.parties[1] ? 'all' : '']; touch(s); moved(s); }
       return g.pop();
     },
-    /** 14228, R-244: an attack by a Summon or a Hireling of the Liberators leaves the Heroes of Party B at peace with the Cinder Lord. */
+    /** 14228, R-244: the Cinder Lord spares every combatant of Party B until one of them attacks. */
     sd3Spare(g: G) {
       const s = g.s, u = lord(s), b = liberators(s), gr = u && s.groups[u.group - 1];
-      if (gr && !calm(gr) && gr.mild?.[b as 0] !== 'heroes') { gr.mild = b ? ['', 'heroes'] : ['heroes', '']; touch(s); moved(s); }
+      if (gr && !calm(gr) && gr.mild?.[b as 0] !== 'all') { gr.mild = b ? ['', 'all'] : ['all', '']; touch(s); moved(s); }
       return g.pop();
     },
     /** 14228: who attacked before the Boon was given. `self` attacks, and the Cinder Lord is `tgt`. */
@@ -517,7 +517,7 @@ export default {
       const by = s.units[u && c.self === u.id ? c.by : c.self];
       if (!u || s.scen.boon || s.scen.forfeit || !by) return g.pop();
       const gr = s.groups[u.group - 1];
-      if (by.kind === 'hero' && by.side === b) { s.scen.forfeit = 1; setHostile(g, gr, 'all', b); g.emit('note', { u: u.id, k: 'text', text: "The Cinder Lord's Boon is forfeited." }); }
+      if (by.side === b) { s.scen.forfeit = 1; setHostile(g, gr, 'all', b); g.emit('note', { u: u.id, k: 'text', text: "The Cinder Lord's Boon is forfeited." }); }
       else if (!s.scen.stirred) { s.scen.stirred = 1; setHostile(g, gr, 'all', b, b); }
       return g.pop();
     },

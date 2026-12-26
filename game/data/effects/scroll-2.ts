@@ -129,7 +129,7 @@ export default {
         give('tgt', 'Maze', [{ q: 'noReact' }, { q: 'noContest' }]),
       ] }],
     },
-    // R-94: Immune to Frightened prevents new ones, and ends none. `atk.of` takes in what their zones and hazards do later.
+    // `atk.of` takes in what their zones and hazards do later.
     [`${T3}mind-blank`]: {
       target: SELF,
       do: [give('self', 'Mind Blank', [

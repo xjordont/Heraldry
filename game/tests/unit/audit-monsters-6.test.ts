@@ -166,10 +166,10 @@ describe('Gloomspore Jelly', () => {
     harm(t, 'J', 40, 'arcane');
     expect([has(t, 'A', 'sleeping'), has(t, 'B', 'sleeping'), t.left]).toEqual([false, true, 0]);
   });
-  it('audit mon.gloomspore-jelly.spore-burst (8765) and mon.gloomspore-jelly.immune (8766): another jelly beside them does not sleep, and the Acid Blood that follows the blow (7721) wakes its victim, who stays Prone (1974)', () => {
-    const t = field(['AJK'], { J: { m: JELLY, hp: 3 }, K: JELLY }, { A: sword }).start('A').dice([10, 8, 'Longsword'], [20, 3, 'Spore'], [4, 2, '']).act('attack:0', 'J');
-    expect([t.u('J').hp <= 0, has(t, 'K', 'sleeping'), t.evs('cond').some((e) => e.c === 'sleeping' && e.u === t.id('A')), has(t, 'A', 'sleeping'), has(t, 'A', 'prone'), t.left]).toEqual([true, false, true, false, true, 0]);
-    expect(lost(t)).toBe(2);
+  it('audit mon.gloomspore-jelly.spore-burst (8765) and mon.gloomspore-jelly.immune (8766): another jelly beside them does not sleep, and no Acid Blood follows the blow that defeats it (D-635)', () => {
+    const t = field(['AJK'], { J: { m: JELLY, hp: 3 }, K: JELLY }, { A: sword }).start('A').dice([10, 8, 'Longsword'], [20, 3, 'Spore']).act('attack:0', 'J');
+    expect([t.u('J').hp <= 0, has(t, 'K', 'sleeping'), t.evs('cond').some((e) => e.c === 'sleeping' && e.u === t.id('A')), has(t, 'A', 'sleeping'), has(t, 'A', 'prone'), t.left]).toEqual([true, false, true, true, true, 0]);
+    expect(lost(t)).toBe(0);
   });
   it('audit mon.gloomspore-jelly.acid-blood (8768): nothing for an arrow, and nothing when AV stops the blow', () => {
     const shot = field(['A....J'], { J: JELLY }, { A: bow }).start('A').dice([6, 5, 'Shortbow']).act('attack:0', 'J');
@@ -344,9 +344,9 @@ describe('Deep Elf Priest', () => {
       const c = new Set(t.s.zones[0].cells); seen++;
       // A radius of 3" round a square holds 29 squares (735).
       expect([c.has(t.sq(5, 4)), c.has(t.sq(9, 4)), c.size, t.s.zones[0].dark]).toEqual([true, true, 29, 'magical']);
-      expect(view(t.s, t.u('P'), t.u('A'), 999, true).ok).toBe(false);
-      // They came out of it to nobody whom they could see, and no Compelling Word followed (7681).
-      expect(steps(t)).toEqual(['Umbral Veil']);
+      // D-686: their own Superior Darkvision sees through it within 9", and nobody else's eyes do.
+      expect(view(t.s, t.u('P'), t.u('A'), 999, true).ok).toBe(dist(t.s, t.u('P'), t.u('A')) <= 18);
+      expect(view(t.s, t.u('A'), t.u('P'), 999, true).ok).toBe(false);
     }
     expect(seen).toBeGreaterThan(0);
   });

@@ -240,10 +240,12 @@ describe("once: 'next'", () => {
     expect(swing([10, 5], [10, 5])).toEqual([13, 'arcane', 0]);
     expect(swing([10, 5], [10, 5])).toEqual([8, 'slashing', 0]);
   });
-  it('a fresh dose of the same potion counts by itself, and both doses are used by one attack (2.1.2)', () => {
+  it('of two doses of the same potion one is used by an attack, and the other waits for the next (R-271)', () => {
     const r = mods('dose', { q: 'dmg', v: 4, once: 'next' });
     const t = give(give(put(['AB'], { A: hero(), B: foe() }), 'A', r), 'A', r).start('A');
     t.dice([10, 5]).act('attack:0', 'B');
+    expect([hurt(t, 'B'), has(t, 'A', r)]).toEqual([12, 1]);
+    t.dice([10, 5], [10, 5]).act('attack:0', 'B');
     expect([hurt(t, 'B'), has(t, 'A', r)]).toEqual([12, 0]);
     // One that comes later works again.
     give(t.end(), 'A', r).start('A').dice([10, 5]).act('attack:0', 'B');
@@ -481,11 +483,9 @@ describe('condWard', () => {
     t.set((s) => { s.units[t.id('W')].cond = []; s.units[t.id('W')].lock = []; }).end().round().start('A').act(go('hex'), 'W');
     expect(t.u('W').cond).toEqual([]);
   });
-  it('mon.visath (10486): a condition that it is Immune to does not use the ward, nor does one of an ally', () => {
+  it('mon.visath (10486, R-179): a condition that it is Immune to uses the ward as well, and one of an ally does not', () => {
     const r = will(), safe = mods('safe', { q: 'condImmune', v: 'slowed' }), slow = kit('slow3', FOE, { op: 'cond', to: 't0', c: 'slowed' }), weak = kit('weak3', FOE, { op: 'cond', to: 't0', c: 'weakened' });
     const t = put(['A..W'], { A: hero({ rules: [slow, weak] }), W: { m: 'mon.goblin', hp: 60, rules: [r, safe] } }).free().run((g) => { addCond(g, g.s.units[1], 'burning', { by: 1 }); }).start('A').act(go('slow3'), 'W').act(go('weak3'), 'W');
-    expect(t.u('W').cond.map((x) => x.c)).toEqual(['burning']);
-    t.act(go('weak3'), 'W');
     expect(t.u('W').cond.map((x) => x.c)).toEqual(['burning', 'weakened']);
   });
 });

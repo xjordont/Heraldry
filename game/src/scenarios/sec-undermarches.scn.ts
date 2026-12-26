@@ -2,7 +2,8 @@
 // which it pays count for the entry (14841). Terrain that a Setup asks for is laid after the markers stand. Their Monsters are those of the bestiary.
 import type { G } from '../engine/core.ts';
 import type { ECtx } from '../engine/expr.ts';
-import { ctx, type Ctx } from '../engine/flow.ts';
+import { ctx, NOISE, type Ctx } from '../engine/flow.ts';
+import { moverOf } from '../engine/move.ts';
 import { areaReaches, canPlace, cellsOf, distHalf, level, nearestPlaces, terrKeyOf } from '../engine/geom.ts';
 import { embody, removeObj } from '../engine/object.ts';
 import { besideObj, cells, G2, objCells, occ, on, surface } from '../engine/space.ts';
@@ -11,7 +12,7 @@ import { stand } from '../engine/setup.ts';
 import { mods, moved, touch } from '../engine/query.ts';
 import { D } from '../engine/data.ts';
 import { TAG, T_BLOCKING, type Frame, type Obj, type Op, type RuleSpec, type Side, type Sq, type State, type Uid, type Unit } from '../engine/types.ts';
-import { credit, reveal } from './objects.ts';
+import { credit, peek, reveal } from './objects.ts';
 import type { Goal, ScenarioFile, SecondaryDef, SpotSpec } from './types.ts';
 import type { Setup } from './setup.ts';
 import type { J } from './judge.ts';
@@ -157,12 +158,12 @@ const anyTunnel = (s: State, q: Sq): Tunnel | null => { for (const across of [2,
 const squares = (s: State): Sq[] => Array.from({ length: s.map.w * s.map.h }, (_, i) => i);
 /** Which end of the section this square lies beyond: -1, 1, or 0 for neither. */
 const beyond = (s: State, l: readonly Sq[], q: Sq): number => { const k = scen(s).floodDown ? 1 : 0, v = l.map((c) => xy(s, c)[k]), x = xy(s, q)[k]; return x < Math.min(...v) ? -1 : x > Math.max(...v) ? 1 : 0; };
-/** R-231: the nearest Dangerous Terrain, else Deep Water outside the section, else the nearest battlefield edge. */
+/** R-231: the nearest hazard outside the section (905): Dangerous and Slippery Terrain, Deep Water, and every area or marker that would harm, test, or attack them. Without one, the nearest battlefield edge. */
 function hazard(s: State, u: Unit): Sq {
   const g = G2(s), w = s.map.w, sec = zoneCells(s, 'flood'), all = Array.from({ length: w * s.map.h }, (_, i) => i);
   const d = (q: Sq): number => distHalf(w, u.sq, 1, q, 1);
-  let l = all.filter((q) => g.tags[q] & TAG.dangerous);
-  if (!l.length) l = all.filter((q) => g.tags[q] & TAG.deep && !sec.includes(q));
+  const m = moverOf(s, u, 'walk'), bad = new Set([...m.hot, ...m.brink]), own = cellsOf(w, u.sq, u.sz);
+  let l = all.filter((q) => !sec.includes(q) && !own.includes(q) && (g.tags[q] & (TAG.dangerous | TAG.slippery | TAG.deep) || bad.has(q)));
   if (!l.length) l = all.filter((q) => { const [x, y] = xy(s, q); return x === 0 || y === 0 || x === w - 1 || y === s.map.h - 1; });
   return l.reduce((a, q) => (d(q) < d(a) ? q : a), l[0]);
 }
@@ -192,6 +193,8 @@ const OPS: ScenarioFile['ops'] = {
     if (!o || !o.body?.length) return;
     const l = objCells(o), q = l[g.rd(l.length, 'which section crumbles')];
     dropSections(g, o, [q]);
+    // Collapsing terrain wakes the Resting Groups within 6" by itself (7626, D-628).
+    NOISE.heard(g, [q], ctxOf(g.s.stack.at(-1) as Frame)?.by ?? -1);
     if (l.length === 1) { collapsed(g, o, ctxOf(g.s.stack.at(-1) as Frame)?.by ?? -1); removeObj(g, o, 'crumbled'); }
   },
   bridgeFalls(g, f) {
@@ -201,6 +204,7 @@ const OPS: ScenarioFile['ops'] = {
     const l = [...objCells(o)];
     collapsed(g, o, c.by);
     dropSections(g, o, l);
+    NOISE.heard(g, l, c.by);
     removeObj(g, o, 'destroyed');
   },
   /** 11447: a Monster Group that gets from one side of the chasm to the other over the bridge. */
@@ -373,23 +377,8 @@ const OPS: ScenarioFile['ops'] = {
     }
     touch(s);
   },
-  /** 11525: the question, or in solo and cooperative play the Resting Group. R-221. */
-  shout(g, f) {
-    const s = g.s, u = s.units[ctxOf(f).self], pve = s.opts.mode === 'pve';
-    const rest = s.groups.filter((x) => !x.awake && x.units.some((i) => on(s.units[i]) && !s.units[i].still));
-    const hidden = pve ? [] : s.objs.filter((o) => !o.gone && o.secret !== undefined && o.known !== undefined && !o.known.includes(u.side as Side));
-    const tell = (n: number): void => { const l = s.groups[n - 1].units.filter((i) => on(s.units[i])).map((i) => s.units[i].name); g.emit('note', { k: 'text', text: `The echo answers: ${s.groups[n - 1].name} is ${l.join(', ')}.`, side: u.side }); (scen(s).told ??= []) .push(n); };
-    if (f.step === 0) {
-      const opts = [...hidden.map((o) => ({ id: `o${o.id}`, label: o.name })), ...rest.map((x) => ({ id: `g${x.n}`, label: `${x.name} (Resting)` }))];
-      if (!opts.length) return g.drop();
-      f.step = 1;
-      return g.ask(u.side as 0, 'pick', u.id, pve ? 'Which Resting Group does the echo reveal?' : 'Which hidden face do you ask about?', opts, { ent: WARNING });
-    }
-    const x = (f.v.$ as string[] | undefined)?.[0];
-    g.drop();
-    if (!x) return;
-    if (x[0] === 'g') tell(Number(x.slice(1))); else reveal(g, s.objs[Number(x.slice(1))], u.side as Side);
-  },
+  /** 11525, R-221: a secret look at one face-down marker. R-313: a shout is loud, from the Hero (7626). */
+  shout(g, f) { const s = g.s, u = s.units[ctxOf(f).self]; if (f.step === 0) NOISE.heard(g, cells(s, u), u.id); peek(g, f, u, 'Which face-down marker does the echo tell you of?', WARNING); },
   /** 11531: whoever is beside the Lodestone is held. */
   hold(g, f) {
     const s = g.s, u = s.units[ctxOf(f).self];
@@ -435,6 +424,7 @@ const OPS: ScenarioFile['ops'] = {
     if (up.length < 2 && !scen(s).blast) return;
     scen(s).platformDown = 1;
     lay(g, l, 'Guano pit', { elev: -2, addTags: TAG.climbable });
+    NOISE.heard(g, l, -1);
     for (const u of up) { u.z = -2; g.push('prog', { c: ctx({ self: u.id, tgt: u.id, by: -1, own: u.id, ent: GUANO }), ps: [{ p: `${GUANO}#on.0.do`, i: 0 }] }); }
     const q = l.find((c) => canPlace(G2(s), occ(s), c, 1)) ?? l[4];
     const o: Obj = { id: s.objs.length, kind: 'chest', key: 'strongbox', name: 'Strongbox', sq: q, z: -2, held: -1, r: 'core.chest', acts: ['core.chest#act.open'], x: { n: 1, sec: GUANO } };
@@ -530,6 +520,8 @@ const FNS: ScenarioFile['fns'] = {
   umShards: (c: ECtx, a: Uid) => Number((scen(c.s).shards as Record<number, number> | undefined)?.[a] ?? 0),
   /** Do the squares of this combatant lie on those of the named area? */
   umOn: (c: ECtx, a: Uid, k: string) => (a >= 0 && eq(c, a).at === 'in' && onCells(c.s, eq(c, a), zoneCells(c.s, k)) ? 1 : 0),
+  /** Has every Hero in play drunk from the Spring? */
+  umDry: (c: ECtx) => (c.s.units.some((u) => u.kind === 'hero' && u.at === 'in' && !u.rules.some((r) => r.r === FX('drunk'))) ? 0 : 1),
   umCells: (c: ECtx, k: string) => zoneCells(c.s, k),
   umWireAt: (c: ECtx) => { const o = objOf(c.s, 'wire'); return o ? objCells(o) : []; },
   /** Does somebody else stand on the platform already? */
@@ -632,7 +624,7 @@ const specs: Record<string, RuleSpec> = {
   [EGGS]: {
     name: 'Egg Sac',
     on: [
-      { at: 'enters', who: 'any', within: 2, inside: true, if: "self.hero && !o('sprung')", do: [fact({ sprung: 1 }), lurk('apl <= 2', W, 'brood'), { op: 'arrive', if: 'apl >= 3', key: 'brood', units: [{ m: W, n: '1d2' }], at: 'self', within: 'adj' }] },
+      { at: 'enters', who: 'any', within: 2, inside: true, if: "self.hero && !o('sprung') && strides()", do: [fact({ sprung: 1 }), lurk('apl <= 2', W, 'brood'), { op: 'arrive', if: 'apl >= 3', key: 'brood', units: [{ m: W, n: '1d2' }], at: 'self', within: 'adj' }] },
       { at: 'destroyed', do: [{ op: 'party', side: "fn('umBlowSide')", if: "fn('umBlowSide') >= 0", do: [{ op: 'claim', per: 'object', do: [coins(1)] }] }] },
     ],
     acts: [{ id: 'collect', name: 'Collect the Egg Sac', cost: { ap: 1 }, interact: true, harmful: false, if: 'self.hero && self.contests', do: [{ op: 'object', how: 'take', of: 'obj', to: 'self' }] }],
@@ -642,9 +634,12 @@ const specs: Record<string, RuleSpec> = {
     name: 'Bubbling Spring',
     acts: [{ id: 'drink', name: 'Drink from the Spring', cost: { ap: 1 }, interact: true, harmful: false, if: 'self.hero && self.contests', caps: [{ n: 1, per: 'unit' }, { n: 4 }], do: [
       { op: 'tally', key: 'spring' }, { op: 'heal', to: 'self', roll: '1d6' }, { op: 'grant', to: 'self', until: 'adventure', rule: FX('vigour') },
-      { op: 'if', if: "tally('spring') == 4", then: [claim(SPRING, coins(2)), gone] },
+      { op: 'grant', to: 'self', until: 'adventure', rule: FX('drunk') },
+      // Owner, section 5: no more drinks than there are Heroes in play, at most 4, and the last one finds the Geode.
+      { op: 'if', if: `tally('spring') == 4 || fn('umDry')`, then: [claim(SPRING, coins(2)), gone] },
     ] }],
   },
+  [FX('drunk')]: { name: 'Has drunk from the Spring' },
   [FX('vigour')]: { name: 'Vigour of the Spring', on: [{ at: 'actStart', once: 'next', do: [{ op: 'ap', to: 'self', n: 1, bonus: true }] }] },
   [FUNGUS]: {
     name: 'Cavern Fungus Grove',
@@ -742,7 +737,7 @@ const specs: Record<string, RuleSpec> = {
     ],
     acts: [{ id: 'touch', name: 'Reach for the Lure', cost: { ap: 1 }, interact: true, harmful: false, if: "self.hero && !o('sprung')", do: [fact({ sprung: 1 }), gone, ...WIDOW_OR_VRYMK('lurker')] }],
   },
-  [FX('lure')]: { name: 'Glowing Lure', on: [{ at: 'enters', who: 'any', within: 1, inside: true, if: "self.hero && !o('sprung')", do: [fact({ sprung: 1 }), gone, ...WIDOW_OR_VRYMK('lurker')] }] },
+  [FX('lure')]: { name: 'Glowing Lure', on: [{ at: 'enters', who: 'any', within: 1, inside: true, if: "self.hero && !o('sprung') && strides()", do: [fact({ sprung: 1 }), gone, ...WIDOW_OR_VRYMK('lurker')] }] },
   [ELF]: {
     name: 'Deep Elf Ritual Remnants',
     acts: [{ id: 'examine', name: 'Examine the ritual remnants', cost: { ap: 1 }, interact: true, harmful: false, if: 'self.hero && self.contests', do: [{ op: 'check', who: 'self', ab: 'INT',

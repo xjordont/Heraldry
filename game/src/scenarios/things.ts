@@ -153,9 +153,9 @@ function use(r: Run, o: As<'object'>): number | void {
   const g = r.g, s = g.s;
   if (r.st === 0) {
     const x = found(r, o)[0], u = chooser(r, o.to ?? 'self');
-    // From afar nobody completes an objective that does not say so (5477).
+    // From afar nobody completes an objective that does not say so (5477), and nothing comes into anybody's possession (D-538).
     if (!x || !u || !lying(x) || (isGoal(x) && !x.x?.hand)) return;
-    const l = (x.acts ?? []).filter((h) => { const a = C.acts.get(h); return !!a && !a.spec.target?.length && !(takes(a) && !x.x?.item) && !interactNo(g, u, x, h, true); });
+    const l = (x.acts ?? []).filter((h) => { const a = C.acts.get(h); return !!a && !a.spec.target?.length && !takes(a) && !interactNo(g, u, x, h, true); });
     if (!l.length) return;
     r.x.o = x.id; r.x.u = u.id;
     if (l.length === 1 || !human(u.side)) { r.x.how = l.length === 1 ? l[0] : l[g.rd(l.length, name(r), l.map((h) => C.acts.get(h)!.name))]; return 1; }

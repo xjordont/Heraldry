@@ -430,7 +430,7 @@ export interface Zone {
   trap?: boolean;
   /** Its rule reaches those who stand beside its squares, not only those in them: a wall that can be touched. */
   rim?: boolean;
-  /** `noLos`: it blocks LOS. 1 through it, 2 also to and from it, 3 as Blocking Terrain does, for areas too. */
+  /** `noLos`: it blocks LOS. 1 through it, 2 also to and from it, 3 as Blocking Terrain does, for areas too, 4 through it and between two of its squares that touch at a corner (D-569), 5 through it except within the range of Superior Darkvision (D-686). */
   v?: Record<string, number>;
   /** Centre of the area: its square, and the size of the block of squares when the centre lies on a corner (2). */
   at?: Sq;
@@ -1054,6 +1054,8 @@ export interface TargetSpec {
   n?: Val;
   /** Fewer than n is allowed when true ("up to"). */
   upTo?: boolean;
+  /** With `upTo`: one has to be chosen all the same while this is true. */
+  due?: Expr;
   who?: 'enemy' | 'ally' | 'allyOrSelf' | 'any' | 'other' | 'monster' | 'hero' | /** Who has died, measured to the space where they fell. 'melee' is then adjacent. */ 'corpse';
   /** Range in inches from the user. 'melee' uses the melee band. */
   range?: Val | 'melee' | 'global';
@@ -1333,7 +1335,7 @@ export type Op =
   | { op: 'form'; to: Who; of: string | { tag: string; lvl: number }; ab?: Ability[]; dice?: Val; rule?: RuleSpec | string; v?: Record<string, Val | Dice>; until?: Until; if?: Expr }
   /** `own`: only those that the user made, for a mark on somebody. `rule: 'form'`: the form that they have taken, or else one effect that changes their Size. */
   | { op: 'revoke'; to: Who; rule: string; own?: boolean; if?: Expr }
-  | { op: 'zone'; at: 'area' | 'point' | 'map' | Place; shape?: TargetSpec['shape']; /** Its rule reaches those beside its squares too. `enters` then means every step to a square beside it: "touches the wall" (R-10). */ rim?: boolean; /** Only the squares for which this is true: `$sq` is the square. */ where?: Expr; rule?: RuleSpec | string; until?: Until; name?: string; on?: Who; /** An Aura is laid around the combatant where they stand now, and stays there. */ still?: boolean; light?: boolean; dark?: 'normal' | 'magical'; /** Inches after which LOS to and from its squares ends (0: none). With `dark`, light and Darkvision lift it. */ dim?: Val; cover?: boolean; hazard?: boolean | 'trap'; /** Blocks LOS through it, also to and from it ('opaque'), or as Blocking Terrain does, for areas too ('wall'). */ veil?: 'through' | 'opaque' | 'wall'; quell?: Zone['quell']; seal?: boolean; terrain?: { type?: 0 | 1 | 2 | 3; tags?: TagName[]; clear?: TagName[]; h?: number; /** What made it, for `ignoreTerrain`: 'weather ice rain wind water'. What a Weather makes counts as weather by itself. */ cause?: string; /** Tiers of Powers, '1 2', for whose LOS and areas it is Blocking Terrain (4726). */ powerWall?: string }; /** The die of a Critical Cast goes to the first damage roll of its rule (8.2). */ crit?: true; v?: Record<string, Val | Dice>; if?: Expr }
+  | { op: 'zone'; at: 'area' | 'point' | 'map' | Place; shape?: TargetSpec['shape']; /** Its rule reaches those beside its squares too. `enters` then means every step to a square beside it: "touches the wall" (R-10). */ rim?: boolean; /** Only the squares for which this is true: `$sq` is the square. */ where?: Expr; rule?: RuleSpec | string; until?: Until; name?: string; on?: Who; /** An Aura is laid around the combatant where they stand now, and stays there. */ still?: boolean; light?: boolean; dark?: 'normal' | 'magical'; /** Inches after which LOS to and from its squares ends (0: none). With `dark`, light and Darkvision lift it. */ dim?: Val; cover?: boolean; hazard?: boolean | 'trap'; /** Blocks LOS through it, also to and from it ('opaque'), or as Blocking Terrain does, for areas too ('wall'). */ veil?: 'through' | 'opaque' | 'wall' | 'sheet' | 'night'; quell?: Zone['quell']; seal?: boolean; terrain?: { type?: 0 | 1 | 2 | 3; tags?: TagName[]; clear?: TagName[]; h?: number; /** What made it, for `ignoreTerrain`: 'weather ice rain wind water'. What a Weather makes counts as weather by itself. */ cause?: string; /** Tiers of Powers, '1 2', for whose LOS and areas it is Blocking Terrain (4726). */ powerWall?: string }; /** The die of a Critical Cast goes to the first damage roll of its rule (8.2). */ crit?: true; v?: Record<string, Val | Dice>; if?: Expr }
   /** Ends the zone whose rule is running or that this program made, the one that a name holds, every zone of that name or rule, or with 'mine' every zone that the user has made with this entry. `at`: only those that share a square with that place. */
   | { op: 'endZone'; zone?: 'mine' | string; at?: Who | 'area' | 'point'; if?: Expr }
   /** Lays an area at a place in the middle of a program, and sets `area`, `cells`, and `point` as a chosen area does. A cone or a line needs `toward` or `dir` (a 1d8 of 10.1, kept as the name `dir`), and `both` runs a line to both sides. */
@@ -1438,7 +1440,7 @@ export type Op =
   | { op: 'note'; text: string }
   // For Monsters, from src/monsters/ops.ts (docs/EFFECTS.md, section 13). `able` means "if able": the AI Step is valid without it.
   /** The Monster moves toward somebody, or a place: 'guard', 'edge', 'cover', 'point', or a name that holds a square. It sets the names `walked` (inches) and `passed`. */
-  | { op: 'approach'; to: Who; d?: Val; mode?: 'walk' | 'fly' | 'swim' | 'burrow' | 'shift'; line?: boolean; full?: boolean; nat?: string; within?: Val; most?: boolean; pass?: Val; extra?: boolean; able?: boolean; if?: Expr }
+  | { op: 'approach'; to: Who; d?: Val; mode?: 'walk' | 'fly' | 'swim' | 'burrow' | 'shift'; line?: boolean; full?: boolean; nat?: string; reach?: boolean; within?: Val; most?: boolean; pass?: Val; extra?: boolean; able?: boolean; if?: Expr }
   /** The Monster makes their attacks: the Multi-Attack or a legal attack (step 2), or `n` attacks with `nat`. It sets the names `hit`, `killed`, `crit`, and `hurt`. */
   | { op: 'strike'; at?: Who; nat?: string; n?: Val; pick?: MultiSpec['pick']; prefer?: Expr; spread?: MultiSpec['spread']; how?: 'melee' | 'ranged'; adv?: Expr; dis?: Expr; free?: boolean; range?: Val; mods?: Mod[]; able?: boolean; if?: Expr }
   /** The Monster uses an ability of theirs that another rule holds, '<id>#act.<act>', with its own targets. */

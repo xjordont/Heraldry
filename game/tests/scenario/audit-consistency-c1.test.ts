@@ -22,8 +22,8 @@ const flatAround = (t: Scene, q: number): Scene => t.set((s) => { const w = s.ma
 
 describe('What arrives stands adjacent (2.6, 11037)', () => {
   const A = 'scn.ashlands-1', U = 'scn.undermarches-3', P = 'scn.pale-city-1';
-  /** The mover comes close by a teleport, or uses the object until a Check lets the Monster in. */
-  const near = (key: string, r: number) => (t: Scene): void => { const q = t.obj(key).sq, g = grid(t.s), to = Array.from(g.type.keys()).find((c) => !g.type[c] && t.gap(c, q) <= r && t.gap(c, q) >= 1 && g.elev[c] === g.elev[q] && !t.s.units.some((u) => u.at === 'in' && u.sq === c)); if (to !== undefined) port(t, t.id('A1'), to); };
+  /** The mover comes close by their own Shift (R-207, owner), or uses the object until a Check lets the Monster in. */
+  const near = (key: string, r: number) => (t: Scene): void => { const q = t.obj(key).sq, g = grid(t.s), to = Array.from(g.type.keys()).find((c) => !g.type[c] && t.gap(c, q) <= r && t.gap(c, q) >= 1 && g.elev[c] === g.elev[q] && !t.s.units.some((u) => u.at === 'in' && u.sq === c)); if (to !== undefined) t.stepIn('A1', to); };
   const act = (key: string) => (t: Scene): void => {
     // Some boards leave no free place beside the object: another seed has one.
     const g = grid(t.s), z = g.elev[t.obj(key).sq], to = Array.from(g.type.keys()).find((c) => !g.type[c] && t.gap(c, key) <= 1 && t.gap(c, key) > 0 && Math.abs(g.elev[c] - z) <= 2 && !t.s.units.some((u) => u.at === 'in' && u.sq === c));
@@ -82,7 +82,7 @@ describe('Whoever had to wait for room (11037)', () => {
       const wall = (on: boolean): Scene => t.set((s) => { s.patches = s.patches.filter((p) => p.name !== 'c1'); if (on) s.patches.push({ id: s.nextId++, name: 'c1', type: 2, cells: Array.from({ length: s.map.w * s.map.h }, (_, i) => i).filter((i) => i !== at && t.gap(i, at) <= 5) } as never); s.terrKey += 'c1'; });
       const come = () => t.s.units.find((u) => u.key === 'mon.spectre' && u.at === 'in');
       if (wait) wall(true);
-      port(t, t.id('B1'), at);
+      t.stepIn('B1', at);
       expect(!!come()).toBe(!wait);
       if (wait) wall(false).set((s) => { s.round++; }).fire('monsterPhaseEnd');
       return t.s.groups[come()!.group - 1].mild;
@@ -107,7 +107,7 @@ describe('Whoever had to wait for room (11037)', () => {
   it('c1 sec.pale-city.territorial-tundra-wolf-pack (11638, 11639): the first Monster of the pack is the Alpha, also when it had to wait for room', () => {
     const PACK = 'sec.pale-city.territorial-tundra-wolf-pack', at = (t: Scene): number => { const q = t.obj('den').sq, g = grid(t.s); return Array.from(g.type.keys()).find((c) => !g.type[c] && t.gap(c, q) >= 5 && t.gap(c, q) <= 6)!; };
     const pays = (wait: boolean): number => {
-      const t = go('scn.pale-city-1', PACK), q = at(t), come = (x: Scene): void => { x.free(); port(x, x.id('A1'), q); };
+      const t = go('scn.pale-city-1', PACK), q = at(t), come = (x: Scene): void => { x.free(); x.stepIn('A1', q); };
       if (wait) later(t, t.obj('den').sq, come, 'mon.tundra-wolf'); else come(t);
       const w = t.s.units.find((u) => u.key === 'mon.tundra-wolf' && u.at === 'in')!;
       t.fell(w.name, 'A1');
@@ -276,7 +276,7 @@ describe('The nearest target (7685 to 7690, R-328)', () => {
     const STATUE = 'sec.pale-city.awakening-frozen-statue';
     const whom = (...by: string[]): string => {
       const seen = new Set<string>();
-      for (let seed = 1; seed <= 6; seed++) {
+      for (let seed = 1; seed <= 12; seed++) {
         const t = strong(go('scn.pale-city-1', STATUE, { seed })), w = t.s.map.w;
         const u = t.s.units.find((x) => x.group && t.s.groups[x.group - 1].x?.sec === STATUE)!.id;
         flat(t); sit(t, u, 18 * w + 18); sit(t, 'A1', 18 * w + 14); sit(t, 'A2', 18 * w + 22);

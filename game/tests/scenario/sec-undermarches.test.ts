@@ -389,11 +389,12 @@ describe('13-16: the Ritual, the Platform, the Warning, and the Lodestone', () =
     boom(set(t, 'A1', at(t, x + 1, y + 1)), 'A1', 'explosion');
     expect([conds(t, 'A1').includes('prone'), obj(t, 'strongbox')!.x!.n]).toEqual([true, 1]);
   });
-  it(`sec.undermarches.chasm-echoes-of-warning (11525, 11527): in solo play it reveals a Resting Group chosen by the party, pays 1 x the unit, and is resolved once`, () => {
+  it(`sec.undermarches.chasm-echoes-of-warning (11525, 11527, R-221): it shows a face-down marker, in solo play too, pays 1 x the unit, and is resolved once`, () => {
     const t = scene(S, { size: 2, sec: WARNING, lvl: 1 });
-    const n = t.s.groups.find((g) => !g.awake)!.n;
-    t.say(`g${n}`).put('A1', 'echo').start('A1').act(t.way('echo', 'shout'));
-    expect([paid(t, WARNING), t.s.scen.told]).toEqual([6, [n]]);
+    t.set((s) => { const o = s.objs.find((x) => x.key !== 'echo')!; o.secret = 'the real one'; o.known = []; });
+    const o = t.s.objs.find((x) => x.secret === 'the real one')!;
+    t.say(o.name).put('A1', 'echo').start('A1').act(t.way('echo', 'shout'));
+    expect([paid(t, WARNING), t.s.objs.find((x) => x.id === o.id)!.known]).toEqual([6, [0]]);
     t.end().put('A2', 'echo').start('A2');
     expect(t.no(t.way('echo', 'shout'))).toBeTruthy();
   });

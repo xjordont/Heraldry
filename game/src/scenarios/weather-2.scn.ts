@@ -63,7 +63,7 @@ export default {
       // Arctic Gear turns this away by its own rule (4665).
       on: [
         { at: 'battleStart', do: [drift('Snowdrifts', 'ice')] },
-        { at: 'actEnd', who: 'any', if: "!terrain(self, 'cover')", do: [{ op: 'damage', to: 'self', roll: '1', type: 'ice' }] },
+        { at: 'actEnd', who: 'any', if: "!terrain(self, 'any cover')", do: [{ op: 'damage', to: 'self', roll: '1', type: 'ice' }] },
       ],
     },
     [SLEET]: {
@@ -92,7 +92,7 @@ export default {
       name: 'Howling Sandstorm', tags: ['sand'], mods: [sight(6)],
       on: [
         { at: 'battleStart', do: [drift('Drifting Sand', 'wind')] },
-        { at: 'actEnd', who: 'any', if: "!terrain(self, 'cover')", do: [{ op: 'damage', to: 'self', roll: '1', type: 'piercing', ignoreAv: true }] },
+        { at: 'actEnd', who: 'any', if: "!terrain(self, 'any cover')", do: [{ op: 'damage', to: 'self', roll: '1', type: 'piercing', ignoreAv: true }] },
       ],
     },
     [HEAT]: {
@@ -130,7 +130,7 @@ export default {
       name: 'Torrential Miasma Rain', mods: [sight(6)],
       on: [
         { at: 'battleStart', do: [drift('Mire Mud', 'rain')] },
-        { at: 'actEnd', who: 'any', if: "!terrain(self, 'cover')", do: [{ op: 'check', who: 'self', ab: 'STR', fail: [{ op: 'cond', to: 'tgt', c: 'poisoned', d: 4 }] }] },
+        { at: 'actEnd', who: 'any', if: "!terrain(self, 'any cover')", do: [{ op: 'check', who: 'self', ab: 'STR', fail: [{ op: 'cond', to: 'tgt', c: 'poisoned', d: 4 }] }] },
       ],
     },
     [BANK]: { name: 'Dense, Choking Fog Bank', on: [{ at: 'battleStart', do: [bank(8, 'Dense Fog')] }] },

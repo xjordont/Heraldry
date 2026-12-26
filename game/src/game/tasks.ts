@@ -1,6 +1,6 @@
 // What a goal of the primary objective asks for, in plain words: what to do, where, what it costs, and what it sets off. Each goes with a count of the panel,
 // by the name that the scenario gives it. The AP and the Checks are those of the book (tests/unit/tasks.test.ts holds them against the manuscript).
-import { leavesAstray, leavingEnds } from '../scenarios/index.ts';
+import { leavingEnds } from '../scenarios/index.ts';
 import { squareName } from '../ui/log.ts';
 import type { Obj, Side, State, Unit } from '../engine/types.ts';
 
@@ -213,7 +213,7 @@ export function more(s: State): { label: string; n: number; of?: number; side?: 
 /** 10.5.11, in one sentence for each grade of an adventure without rivals. */
 export const KEEPS: Record<string, string> = {
   major: 'A **Major Victory** keeps everything: the treasure that was carried out, the CV of the Monsters, the reward of the objective, and that of the Secondary Objective.',
-  costly: 'A **Costly Victory** keeps the treasure that was carried out, but only three quarters of all Coins, because a Secondary Objective was not completed.',
+  costly: 'A **Costly Victory** keeps the treasure that was carried out, but only three quarters of the Coins that were not banked during the battle, because a Secondary Objective was not completed.',
   withdrawal: 'A **Withdrawal** keeps only what the Heroes carried off the battlefield. The CV of the Monsters, and the rewards of the primary and the Secondary Objective, are lost.',
   catastrophe: 'A **Catastrophe** keeps nothing that was not banked during the battle.',
 };
@@ -225,7 +225,6 @@ export const LAST: Record<'won' | 'lost', string> = { won: 'The **Triumph Finale
 /** What it means that this Hero leaves now, where it ends the adventure. */
 export function lastOut(s: State, u: number): string | null {
   const t = leavingEnds(s, u);
-  if (!t && leavesAstray(s, u)) return `**This is not the way out that the objective asks for**, so ${s.units[u].name} will not count as extracted.`;
   if (t && /Withdrawal/.test(t) && isFinale(s.opts.scenario)) return '**This loses the Triumph Finale, and the campaign with it**, for nobody else is left. In the Finale there is no Withdrawal, and nothing is kept.';
   return t && /Withdrawal/.test(t) ? `**This ends the adventure as a Withdrawal**, for nobody else is left. ${KEEPS.withdrawal.replace('A **Withdrawal**', 'The party')}`.replace('The party keeps only what the Heroes carried', 'The party keeps only what its Heroes carried') : t;
 }

@@ -192,10 +192,11 @@ describe('Gorebeak Bear (8089)', () => {
     expect(attacks(t)).toEqual([]);
     expect(notes(t)).toHaveLength(1);
   });
-  it('mon.gorebeak-bear.charging-gore (8098): no charge when a wall cuts the run short of the full Speed', () => {
+  it('mon.gorebeak-bear.charging-gore (8098): a wall that cuts the run short stops them there, and it is a charge still (D-665)', () => {
     const t = field(['A...i.GG', '....i.GG', '........', '........'], { G: BEAR }).start('G');
-    expect(notes(t)[0].by).toBe('visible');
-    expect(notes(t)[0].skip).toMatchObject([{ name: 'Charging Gore', why: 'no legal route' }]);
+    expect(notes(t)).toMatchObject([{ step: 'mon.gorebeak-bear.charging-gore' }]);
+    expect(at(t, 'G')).not.toEqual([6, 0]);
+    expect(attacks(t)).toEqual([]);
   });
   it('mon.gorebeak-bear.multi-attack (8101): mon.gorebeak-bear.goring-beak and mon.gorebeak-bear.claws when no charge is possible', () => {
     const t = field(['AGG', '.GG'], { G: BEAR }).dice([10, 4, 'Goring Beak'], [8, 3, 'Claws'], [20, 15, 'Pin']).start('G');
@@ -318,8 +319,8 @@ describe('The Ancient Void Dragon (10181)', () => {
       expect(notes(t).map((n) => n.by)).toEqual(['step', 'visible']);
       expect(notes(t)[0].roll!.r).toBeGreaterThanOrEqual(5);
       expect([at(t, 'A'), has(t, 'A', 'prone')]).toEqual([[6, 1], true]);
-      // Reach 2: the nearest position from which they can attack is 2 squares away (7699), where the Claws have no legal target and are skipped (7749).
-      expect(attacks(t)).toEqual(['Void Bite>A']);
+      // Q10: the nearest position leaves them Engaged with A (7699), where the Claws reach too.
+      expect(attacks(t)).toEqual(['Void Bite>A', 'Claws>A', 'Claws>A']);
     }
   });
   it('mon.the-ancient-void-dragon.wingbeat (10191): whoever passes stays, and it is not valid with nobody within 3"', () => {

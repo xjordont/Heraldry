@@ -317,12 +317,12 @@ it('bg.shepherd (2547): not for a Monster that you damaged this round or that is
   expect(flock(['W....CA'], {}, hurt)).toContain('A');
   expect(flock(['W....CA'], {}, (t) => { hurt(t); t.round(); })).toEqual(['C']);
 });
-it('bg.shepherd (2547, R-150): the other may not be Hidden, Invisible, Knocked Out, out of sight, or a Monster', () => {
+it('bg.shepherd (2547, R-150): the other may not be Hidden, Invisible, out of sight, or a Monster, but may be Knocked Out', () => {
   // Put straight into the state: the choice of target is what is asked here, not whether C could have hidden there.
   const hide = (t: Table): void => { t.u('C').cond.push({ c: 'hidden', by: -1 }); };
   expect(flock(['W....CA'], {}, hide)).toContain('A');
   expect(flock(['W....CA'], {}, (t) => { t.u('C').cond.push({ c: 'invisible', by: -1 }); })).toContain('A');
-  expect(flock(['W....CA'], { C: hero([], { hp: 0 }) })).toContain('A');
+  expect(flock(['W....CA'], { C: hero([], { hp: 0 }) })).not.toContain('A');
   expect(flock(['W..#..A', '...C...'])).not.toEqual([]);
   expect(flock(['W..A...', '.###...', '.C.....'])).toContain('A');
 });

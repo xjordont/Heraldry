@@ -1,5 +1,5 @@
 // When an adventure ends, and what each party takes home (10, 10.4, 10.5.9 to 10.5.11).
-import { JUDGE, conclude, mayRecover, party } from '../engine/battle.ts';
+import { JUDGE, conclude, party } from '../engine/battle.ts';
 import { cloneState } from '../engine/clone.ts';
 import { G } from '../engine/core.ts';
 import { EXITS } from '../engine/move.ts';
@@ -33,12 +33,12 @@ export class J {
   /** Heroes who are neither Defeated nor gone from the battlefield. */
   left(side: Side): Unit[] { return this.heroes(side).filter((u) => u.hp > 0 && (on(u) || u.at === 'swallowed' || u.at === 'banished' || u.at === 'burrowed' || u.at === 'reserve')); }
   escaped(side: Side): Unit[] { return this.heroes(side).filter((u) => u.at === 'escaped'); }
-  /** Heroes who left by the scenario's own route. */
-  out(side: Side): Unit[] { return this.escaped(side).filter((u) => u.x?.out === 'core'); }
-  /** Every Hero of the party is Defeated or has escaped (11021). */
-  gone(side: Side): boolean { return this.left(side).length === 0 && !(this.escaped(side).length === 0 && mayRecover(this.s, side)); }
-  /** "All surviving Heroes of the party have escaped": at least one of them has. */
-  fled(side: Side): boolean { return this.left(side).length === 0 && this.escaped(side).length > 0; }
+  /** Heroes who left by the scenario's own route, or over any edge where it provides none (14820, R-58). */
+  out(side: Side): Unit[] { return this.escaped(side).filter((u) => u.x?.out === 'core' || u.x?.out === 'withdraw'); }
+  /** Every Hero of the party is Defeated or has escaped (11019). Somebody who might still get one of them up changes nothing (R-44). */
+  gone(side: Side): boolean { return this.left(side).length === 0; }
+  /** "All surviving Heroes of the party have escaped": at least one of them has, and none who lives is left, Knocked Out or not (R-59). */
+  fled(side: Side): boolean { return this.escaped(side).length > 0 && this.heroes(side).every((u) => u.at === 'escaped' || u.at === 'dead' || u.at === 'gone'); }
   anyFled(): boolean { return this.sides().some((x) => this.fled(x)); }
   role(side: Side): string { return String((this.s.scen.roles as string[] | undefined)?.[side] ?? ''); }
   /** The parties that have this role. */
@@ -79,10 +79,12 @@ export class J {
   /** Coin Value of a party so far: coins and list prices, of these kinds only if any are named. */
   worth(side: Side, ...kinds: string[]): number { return account(this.s, side, kinds); }
   /**
-   * "The party that escapes with the most ... wins": what this party compares. One that got a Hero out beats one that did not. Where nobody at all has escaped,
-   * these words name no winner, so the total Coin Value decides (12015), and then the printed Tiebreaker.
+   * "The party that escapes with the most ... wins": what this party compares, and 0 without a Hero who escaped. A tie, one at 0 too, names no winner, so the
+   * total Coin Value decides (12015, R-332), and then the printed Tiebreaker.
    */
-  escapedWith(side: Side, mine = this.worth(side)): number { return this.escaped(side).length ? mine : this.sides().some((x) => this.escaped(x).length) ? -1 : this.worth(side); }
+  escapedWith(side: Side, mine = this.worth(side)): number { this.escapes = true; return this.escaped(side).length ? mine : 0; }
+  /** Set by `escapedWith`: these Victory Conditions name no winner for a tie. */
+  escapes = false;
   /** Total HP left to a party. */
   hp(side: Side): number { return this.heroes(side).reduce((n, u) => n + (on(u) || u.at === 'escaped' ? Math.max(0, u.hp) : 0), 0); }
 }
@@ -98,18 +100,20 @@ export function secondaryDone(s: State, id: string): boolean {
 }
 /** The same once `winner` has won: a Reward that only the end decides (`SecondaryDef.late`) is paid after the grade, and counts for it. */
 export const completed = (s: State, id: string, winner: Side | -1): boolean => secondaryDone(s, id) || (winner >= 0 && !!SCN.secondaries.get(id)?.late?.(new J(s, DEF.of(s)!, true), winner as Side));
-export interface Line { why: string; n: number; worth?: number; items?: Coin['items']; kind?: string; ent?: string; kept: boolean }
+export interface Line { why: string; n: number; worth?: number; items?: Coin['items']; kind?: string; ent?: string; kept: boolean; /** Banked during play, so that a Costly Victory does not cut it (Q20). */ safe?: boolean }
 /** 10.5.11: what is banked, line by line. */
 function settle(s: State, side: Side, keep: (c: Coin) => boolean, part = 1): { coins: number; items: NonNullable<Coin['items']>; lines: Line[]; cut: number } {
   const lines: Line[] = [], items: NonNullable<Coin['items']> = [];
-  let n = 0;
+  let n = 0, safe = 0;
   for (const c of (party(s, side)?.coins ?? []) as Coin[]) {
-    const kept = c.banked || keep(c);
+    // "These coin rewards" (14851, Q20): what was banked at once is not among them.
+    if (c.banked) safe += pays(c);
+    const kept = c.banked || keep(c), was = !!c.banked;
     c.banked = kept;
     if (kept) { n += pays(c); items.push(...(c.items ?? []).map((x) => ({ ...x }))); }
-    lines.push({ why: c.why, n: c.n, ...(c.worth ? { worth: c.worth } : {}), ...(c.items ? { items: c.items } : {}), ...(c.kind ? { kind: c.kind } : {}), ...(c.ent ? { ent: c.ent } : {}), kept });
+    lines.push({ why: c.why, n: c.n, ...(c.worth ? { worth: c.worth } : {}), ...(c.items ? { items: c.items } : {}), ...(c.kind ? { kind: c.kind } : {}), ...(c.ent ? { ent: c.ent } : {}), ...(was ? { safe: true } : {}), kept });
   }
-  const all = part === 1 ? n : Math.floor(n * part);
+  const all = part === 1 ? n : safe + Math.floor((n - safe) * part);
   return { coins: all, items, lines, cut: n - all };
 }
 const OUT = ['loot', 'objective'];
@@ -149,8 +153,8 @@ export function verdict(g: G, atEnd: boolean): void {
       evacuate(g); def.judge.pay?.(j); def.judge.prize?.(j, 0); s.scen.$paid = 1; const all = ((s.scen.sec ?? []) as string[]).every((id) => completed(s, id, 0)); return finishWith(g, 0, all ? 'major' : 'costly', all ? 'The objective is complete, and so is every Secondary Objective.' : 'The objective is complete, and a Secondary Objective is not.'); }
     if (j.left(0).length === 0) {
       if (j.escaped(0).length > 0) return finishWith(g, -1, 'withdrawal', done ? 'Too few Heroes left by the scenario\'s own route.' : 'Every Hero who still stood has left the battlefield.');
-      if (!mayRecover(s, 0)) return finishWith(g, -1, 'catastrophe', 'Every Hero has fallen.');
-      // Whoever may still rise keeps the adventure going, but neither a lost objective nor the round limit waits for them (14831, 12155).
+      // 14833, R-44: every allied Hero is Defeated.
+      return finishWith(g, -1, 'catastrophe', 'Every Hero has fallen.');
     }
     const lost = done ? null : def.judge.lost?.(j) ?? null;
     if (lost) return finishWith(g, -1, 'catastrophe', lost);
@@ -167,6 +171,7 @@ export function verdict(g: G, atEnd: boolean): void {
   if (w === 0 || w === 1) return won(w, 'objective');
   const total = SIDES.map((x) => (party(s, x) ? def.judge.total?.(j, x) ?? j.worth(x) : -1));
   if (total[0] !== total[1]) return won(total[0] > total[1] ? 0 : 1, 'count', total);
+  if (j.escapes) { const all = SIDES.map((x) => (party(s, x) ? j.worth(x) : -1)); if (all[0] !== all[1]) return won(all[0] > all[1] ? 0 : 1, 'count', all); }
   const t = SIDES.map((x) => (party(s, x) ? def.judge.tie(j, x) : -1));
   won(t[0] === t[1] ? -1 : t[0] > t[1] ? 0 : 1, 'tie', total);
 }
@@ -190,10 +195,10 @@ export function leavingEnds(s: State, u: Uid): string | null {
   if (!rest.length) return won ? null : 'The adventure ends as a Withdrawal.';
   return won ? 'The adventure ends with your victory. Whatever the others still carry is lost.' : null;
 }
-/** The objective is complete, and this Hero would leave by a way that does not count for it (12558). */
-export function leavesAstray(s: State, u: Uid): boolean {
-  const def = DEF.of(s);
-  return !!def && s.opts.mode === 'pve' && EXITS.of(s, s.units[u])?.kind === 'withdraw' && def.judge.done(new J(s, def));
+/** Is there a way out of the battlefield now, for any Hero who gets to it? A route that opens later is none yet (14820, R-58). */
+export function wayOpen(s: State): boolean {
+  const up = s.units.filter((u) => u.kind === 'hero' && u.side === 0 && u.hp > 0 && on(u));
+  return up.some((u) => EXITS.of(s, u)) || up.some((u) => s.map.type.some((_, q) => EXITS.of(s, { ...u, sq: q })));
 }
 /** Once it is over: did this party win by doing what its objective asks, and not by Coins alone? */
 export function objectiveMet(s: State, side: Side): boolean {

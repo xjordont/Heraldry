@@ -155,15 +155,16 @@ describe('forced movement is a way in', () => {
     }
     throw new Error('no line');
   };
-  it('sec.ashlands.restless-grave-spirit (11358): a Hero who is pushed to 3" raises the spirit', () => {
-    expect(mons(shove('restless-grave-spirit', 'grave', 4)).map((u) => u.key)).toEqual(['mon.possessed-corpse']);
+  it('sec.ashlands.restless-grave-spirit (11358): a Hero who is pushed to 3" raises nothing (R-207)', () => {
+    // R-207 (owner): only one's own Move or Shift moves within a distance; a Push, a Pull, a Slide, or a teleport does not.
+    expect(mons(shove('restless-grave-spirit', 'grave', 4))).toEqual([]);
   });
   it('sec.ashlands.the-bell-beneath (11383): "enters within 3"" by a push calls for the SPI Check', () => {
     const t = shove('the-bell-beneath', 'bell', 4, {}, [[20, 20]]);
     expect([paid(t, 'the-bell-beneath'), obj(t, 'bell')]).toEqual([18, undefined]);
   });
-  it('sec.ashlands.vultures-prize (11378): a Hero pushed beside the Fallen Adventurer has reached them', () => {
-    expect(paid(shove('vultures-prize', 'fallen', 2, {}, [], (t) => { t.set((s) => { s.round = 2; }).fire('roundStart'); }), 'vultures-prize')).toBe(12);
+  it('sec.ashlands.vultures-prize (11378, R-229): a Hero pushed beside the Fallen Adventurer has not moved there, and claims nothing', () => {
+    expect(paid(shove('vultures-prize', 'fallen', 2, {}, [], (t) => { t.set((s) => { s.round = 2; }).fire('roundStart'); }), 'vultures-prize')).toBe(0);
   });
 });
 
@@ -177,13 +178,15 @@ it('sec.ashlands.restless-grave-spirit (11358): walking to exactly 3" raises it'
   throw new Error('no line');
 });
 
-it('sec.ashlands.oracle-heads-cryptic-clue (11193): asked again it names another Group, but the Coins are paid once', () => {
-  const t = go('oracle-heads-cryptic-clue'); const a = bring(t, 'mon.undead-warrior', at(t, 'oracle', 5, 60)), b = bring(t, 'mon.dire-wolf', at(t, 'oracle', 5, 60));
-  t.set((s) => { for (const g of s.groups) g.awake = false; });
-  const told = (): string[] => t.ev.filter((e) => e.t === 'note' && /names/.test(String((e as { text?: string }).text))).map((e) => String((e as { text?: string }).text));
+/** Face-down markers beside the Head. */
+const faces = (t: Scene, n: number): Scene => {
+  t.ops('', Array.from({ length: n }, (_, i) => ({ op: 'object', how: 'place', at: `$m${i}`, kind: 'chest', key: `m${i}`, name: `Marker ${i}`, pass: true })) as never, Object.fromEntries(Array.from({ length: n }, (_, i) => [`m${i}`, placeAt(i)])));
+  return t.set((s) => { for (const o of s.objs) if (/^m\d$/.test(o.key ?? '')) { o.secret = `face of ${o.name}`; o.known = []; } }) as Scene;
+};
+it('sec.ashlands.oracle-heads-cryptic-clue (11193, R-221): asked again it shows another marker, but the Coins are paid once', () => {
+  const t = faces(go('oracle-heads-cryptic-clue'), 2);
   act(t.free(), 'A1', 'oracle', 'ask'); act(t, 'A2', 'oracle', 'ask');
-  expect(told().length).toBe(2);
-  expect(told().join().includes(t.u(a).name) && told().join().includes(t.u(b).name)).toBe(true);
+  expect([0, 1].map((i) => obj(t, `m${i}`)!.known)).toEqual([[0], [0]]);
   expect(paid(t, 'oracle-heads-cryptic-clue')).toBe(6);
 });
 
@@ -357,24 +360,23 @@ describe('closer, 5: the Prophecy against a Push and a Trip', () => {
   });
 });
 
-it('sec.ashlands.restless-grave-spirit (11358): whoever pushes the Hero, the spirits stand beside that Hero and are hostile to that Hero\'s party alone; the next Hero raises nothing', () => {
+it('sec.ashlands.restless-grave-spirit (11358): the spirits stand beside that Hero and are hostile to that Hero\'s party alone; the next Hero raises nothing', () => {
   const t = some((seed) => {
     const x = go('restless-grave-spirit', { seed, mode: 'pvpve', lvl: 6 }), c = obj(x, 'grave')!.sq, z = x.s.map.elev[c];
     return (c % x.s.map.w) + 5 < x.s.map.w && [3, 4, 5].every((d) => free(x, c + d, z)) ? x : undefined;
   }), c = obj(t, 'grave')!.sq;
-  // Pushed 2", from 5" to 3".
-  stand(t, 'A1', c + 5).ops('B1', [{ op: 'push', to: '$x', d: 2, dir: '7' }], { x: t.id('A1') });
+  // R-207 (owner): an own Shift, from 5" to 3".
+  stand(t, 'A1', c + 5).glide('A1', 2, 7);
   const l = mons(t);
   expect([l.map((u) => u.key), l.every((u) => t.gap(u.sq, 'A1') <= 1.5), l.every((u) => isEnemy(t.s, u, t.u('A2'))), l.some((u) => isEnemy(t.s, u, t.u('B2')))]).toEqual([['mon.spectre', 'mon.spectre'], true, true, false]);
-  placeTo(t, 'B2', at(t, 'grave', 2, 3));
+  t.stepIn('B2', at(t, 'grave', 2, 3));
   expect(mons(t).length).toBe(2);
 });
 
-it('sec.ashlands.oracle-heads-cryptic-clue (11362): in competitive play each party has its own answer, the other never hears it, and only the first is paid', () => {
-  const t = go('oracle-heads-cryptic-clue', { mode: 'pvpve' }); bring(t, 'mon.undead-warrior', at(t, 'oracle', 5, 60)); t.set((s) => { for (const g of s.groups) g.awake = false; }).free();
-  for (const who of ['A1', 'B1']) act(t, who, 'oracle', 'ask');
-  const told = t.ev.filter((e) => e.t === 'note' && /Oracle Head/.test(String((e as { text?: string }).text)));
-  expect(told.map((e) => e.only)).toEqual([0, 1]);
+it('sec.ashlands.oracle-heads-cryptic-clue (11362, R-221): in competitive play each party looks for itself, and only the first is paid', () => {
+  const t = faces(go('oracle-heads-cryptic-clue', { mode: 'pvpve' }), 1).free() as Scene;
+  act(t, 'A1', 'oracle', 'ask'); expect(obj(t, 'm0')!.known).toEqual([0]);
+  act(t, 'B1', 'oracle', 'ask'); expect(obj(t, 'm0')!.known).toEqual([0, 1]);
   expect([paid(t, 'oracle-heads-cryptic-clue', 0), paid(t, 'oracle-heads-cryptic-clue', 1)]).toEqual([6, 0]);
 });
 
@@ -392,24 +394,24 @@ describe('closer, 10: the Levers', () => {
 });
 
 describe('closer, 11: reaching the Fallen Adventurer', () => {
+  /** R-229: they have moved to where they stand. */
+  const came = (t: Scene, who: string): Scene => t.run((g) => { g.fire('moveStep', { u: t.id(who) }); }) as Scene;
   const lies = (o: SceneOpts = {}): Scene => { const t = go('vultures-prize', { mode: 'pvpve', ...o }); return t; };
   /** The marker on a chosen square, as it appears at the start of Round 2. */
-  const appear = (t: Scene, q: number): Scene => t.ops('', [{ op: 'object', how: 'place', at: '$x', kind: 'fallen', key: 'fallen', name: 'Fallen Adventurer', rule: FX('fallen'), pass: true }, { op: 'custom', fn: 'ash.already' }], { x: placeAt(q) });
+  const appear = (t: Scene, q: number): Scene => t.ops('', [{ op: 'object', how: 'place', at: '$x', kind: 'fallen', key: 'fallen', name: 'Fallen Adventurer', rule: FX('fallen'), pass: true }], { x: placeAt(q) });
   const ring = (t: Scene): number => { const w = t.s.map.w; return Array.from({ length: w * t.s.map.h }, (_, i) => i).find((i) => i % w > 1 && i % w < w - 2 && [-1, 0, 1].every((x) => [-1, 0, 1].every((y) => free(t, i + x + y * w, t.s.map.elev[i]))))!; };
   it('sec.ashlands.vultures-prize (961): a Hero on a ledge 4" above the marker is not adjacent to it', () => {
     const t = lies(), q = ring(t); appear(t, q);
     t.ops('', [{ op: 'terrain', at: '$x', h: t.s.map.elev[q] + 4 }], { x: placeAt(q + 1) });
-    placeTo(t, 'A1', q + 1); expect([t.u('A1').z - t.s.map.elev[q], paid(t, 'vultures-prize')]).toEqual([4, 0]);
-    placeTo(t, 'A2', q - 1); expect(paid(t, 'vultures-prize')).toBe(12);
+    placeTo(t, 'A1', q + 1); came(t, 'A1'); expect([t.u('A1').z - t.s.map.elev[q], paid(t, 'vultures-prize')]).toEqual([4, 0]);
+    placeTo(t, 'A2', q - 1); expect(paid(t, 'vultures-prize')).toBe(0);
+    came(t, 'A2'); expect(paid(t, 'vultures-prize')).toBe(12);
   });
-  it('sec.ashlands.vultures-prize (1151): with a Hero of each party beside it when it appears, the winner of the Initiative reaches it first', () => {
-    for (const init of [0, 1] as const) { const t = lies(), q = ring(t); stand(t, 'A1', q + 1); stand(t, 'B1', q - 1); t.set((s) => { s.init = init; }); appear(t, q); expect([paid(t, 'vultures-prize', 0), paid(t, 'vultures-prize', 1)]).toEqual(init ? [0, 12] : [12, 0]); }
-  });
-  it('sec.ashlands.vultures-prize (1158): of two Heroes of one party its player says who has the Potion', () => {
-    const t = lies(), q = ring(t), n = (w: string): number => t.u(w).items.filter((x) => x.e === 'pot.t1.healing-potion').reduce((k, x) => k + x.q, 0);
-    stand(t, 'A1', q + 1); stand(t, 'A2', q - 1); const was = [n('A1'), n('A2')];
-    t.say(String(t.id('A2'))); appear(t, q);
-    expect([n('A1') - was[0], n('A2') - was[1], paid(t, 'vultures-prize')]).toEqual([0, 1, 12]);
+  it('sec.ashlands.vultures-prize (11378, R-229): whoever stands beside it when it appears has not moved there, and the first who moves claims it', () => {
+    const t = lies(), q = ring(t); stand(t, 'A1', q + 1); stand(t, 'B1', q - 1); appear(t, q);
+    expect([paid(t, 'vultures-prize', 0), paid(t, 'vultures-prize', 1)]).toEqual([0, 0]);
+    came(t, 'B1');
+    expect([paid(t, 'vultures-prize', 0), paid(t, 'vultures-prize', 1)]).toEqual([0, 12]);
   });
   it('sec.ashlands.vultures-prize (11379): a Knocked Out Hero beside it reaches nothing', () => {
     const t = lies(), q = ring(t); stand(t, 'A1', q + 1); t.set((s) => { s.units[t.id('A1')].hp = 0; }); appear(t, q);
@@ -486,19 +488,18 @@ describe('sweep 3', () => {
     expect([noted(t, 'rejected'), t.u('A2').sq !== q, has(t, 'A1', FX('prophecy'))]).toEqual([0, true, true]);
     expect(t.asked.slice(was).filter((a) => a.options.some((o) => /Prophecy/.test(o.label)))).toEqual([]);
   });
-  it('sec.ashlands.oracle-heads-cryptic-clue (11362): it names only a Resting Group, and only those of it who still live', () => {
-    const t = go('oracle-heads-cryptic-clue'), c = obj(t, 'oracle')!.sq, n = bring(t, 'mon.undead-warrior', c, '3'), m = bring(t, 'mon.dire-wolf', c);
-    t.set((s) => { s.groups[s.units[n].group - 1].awake = false; s.groups[s.units[m].group - 1].awake = true; s.units[n + 2].at = 'dead'; s.units[n + 2].hp = 0; for (const u of [n, n + 1, m]) s.units[u].sq = [0, 1, 2][[n, n + 1, m].indexOf(u)]; });
-    act(t, 'A1', 'oracle', 'ask'); if (t.ask?.point === 'pick') { expect(t.ask.options).toHaveLength(1); t.answer(t.ask.options[0].id); }
-    const said = t.ev.filter((e) => e.t === 'note').map((e) => String((e as { text?: string }).text)).filter((x) => /^The Oracle Head names/.test(x));
-    expect([said.length, said[0].match(/Undead Warrior/g)!.length >= 2, /Dire Wolf/.test(said[0]), said[0].split(': ')[1].split(',').length]).toEqual([1, true, false, 2]);
+  it('sec.ashlands.oracle-heads-cryptic-clue (11362, R-221): without a face-down marker it shows nothing further, and pays all the same', () => {
+    const t = go('oracle-heads-cryptic-clue');
+    act(t, 'A1', 'oracle', 'ask');
+    expect([t.ask?.point === 'pick', paid(t, 'oracle-heads-cryptic-clue')]).toEqual([false, 6]);
     expect(t.no(t.way('oracle', 'ask'))).toBeTruthy();
   });
   it('sec.ashlands.vultures-prize (11378, 11379): the last activation of Round 3 is before the Vultures, and one square past adjacency is not there yet', () => {
     const t = go('vultures-prize'); t.until(2); const c = obj(t, 'fallen')!.sq; stand(t, 'A2', 0); t.until(3);
     const had = t.u('A1').items.filter((x) => x.e === 'pot.t1.healing-potion').reduce((k, x) => k + x.q, 0);
-    placeTo(t, 'A1', at(t, 'fallen', 2, 2)); expect(paid(t, 'vultures-prize')).toBe(0);
-    placeTo(t, 'A1', at(t, 'fallen', 1.5, 1.5));
+    const to = (d: number): void => { placeTo(t, 'A1', at(t, 'fallen', d, d)); t.run((g) => { g.fire('moveStep', { u: t.id('A1') }); }); };
+    to(2); expect(paid(t, 'vultures-prize')).toBe(0);
+    to(1.5);
     expect([paid(t, 'vultures-prize'), t.u('A1').items.filter((x) => x.e === 'pot.t1.healing-potion').reduce((k, x) => k + x.q, 0) - had, obj(t, 'fallen'), c >= 0]).toEqual([12, 1, undefined, true]);
     t.round(); expect(paid(t, 'vultures-prize')).toBe(12);
   });

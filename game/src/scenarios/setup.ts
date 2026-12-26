@@ -261,7 +261,7 @@ defOps({
       case 32: {
         const l = v.land as Land, x = l.wait[0], d = l.defs[x?.d ?? 0];
         if (!x) { endLand(s, l); delete v.land; f.step = 23; break; }
-        v.side = d.who === 'winner' ? a.winner : l.turn % 2 === 0 ? a.loser : a.winner;
+        v.side = a.pve || d.who === 'winner' ? a.winner : l.turn % 2 === 0 ? a.loser : a.winner;
         f.step = 33;
         const k = d.kinds ?? [x.p.kind];
         if (put(g, f, v.side as Side, 'setup', -1, `Choose ${d.what}.`, k.map((id) => ({ id, label: KINDS[id].name })), k.includes(x.p.kind) ? x.p.kind : k[0], { what: d.what, k: 'terrain' })) return;
@@ -299,8 +299,9 @@ defOps({
         // Objects first, on the squares that the map gives. The parties may move those that are theirs to place.
         s.scen.marks = {};
         for (const d of def.objects?.(a) ?? []) a.add(d);
-        const q: Spot[] = [], both = (first: Side, n: number): Side => ((n % 2 === 0) === (first === 0) ? 0 : 1);
-        for (const p of def.placing ?? []) p.marks.filter((m) => a.has(m) && s.objs.some((o) => o.key === m)).forEach((m, i) => q.push({ side: noWinner(s) && both(p.first === 'winner' ? a.winner : a.loser, i) === a.winner ? 1 : both(p.first === 'winner' ? a.winner : a.loser, i), k: 'mark', id: m, i: (def.placing ?? []).indexOf(p), what: p.what }));
+        // R-61: in solo and cooperative play the allied party makes every alternating placement. R-263: otherwise the loser of the Setup Roll-off begins, unless a rule names the winner.
+        const q: Spot[] = [], both = (first: Side, n: number): Side => (a.pve || (n % 2 === 0) === (first === 0) ? 0 : 1);
+        for (const p of def.placing ?? []) p.marks.filter((m) => a.has(m) && s.objs.some((o) => o.key === m)).forEach((m, i) => q.push({ side: both(p.first === 'winner' ? a.winner : a.loser, i), k: 'mark', id: m, i: (def.placing ?? []).indexOf(p), what: p.what }));
         // 11092: each party places what its own Secondary Objective needs, turn about, the winner first.
         const sec = (s.scen.sec ?? []) as string[], own = sides.map((x): Spot[] => sec.filter((_, i) => (sides.length === 1 || (sec.length === 1 ? a.winner === x : i === x))).flatMap((id) => (SCN.secondaries.get(id)?.place ?? []).flatMap((p, i) => Array.from({ length: p.n === undefined ? 1 : a.roll(p.n, p.what) }, (_, j) => ({ side: x, k: 'sec' as const, id, i, ...(p.n === undefined ? {} : { j }), what: p.what, ent: id })))));
         const turn = sides.length === 2 && a.winner === 1 ? [1, 0] : [0, 1];
@@ -380,8 +381,8 @@ defOps({
         const d = entryOf(def, x.i);
         if (!d?.place) { v.i++; break; }
         const l = spots(s, { size: Math.max(1, D.profile(x.units[0].m).sz), ...d.place }), hint = `sq:${l.includes(x.at) || !l.length ? x.at : l[suggest(s, l.length)]}`, nth = lay.slice(0, v.i as number).filter((y) => entryOf(def, y.i)?.place).length;
-        // Without `first` the loser of the Setup Roll-off has the first Group.
-        const side = (d.first ? (noWinner(s) ? 1 : (nth % 2 === 0) === (d.first === 'winner') ? a.winner : a.loser) : (x.i % 2 === 0) === (a.loser === 0) ? 0 : 1) as Side;
+        // R-263: without `first` the loser of the Setup Roll-off has the first Group. R-61: with one party, all of them are its own.
+        const side: Side = a.pve ? 0 : (nth % 2 === 0) === (d.first === 'winner') ? a.winner : a.loser;
         f.step = 14;
         if (!l.length) { v.$ = [hint]; break; }
         if (put(g, f, side, 'setup', -1, `Place Monster Group ${x.i + 1}: ${x.name}.`, squares(s, l), hint, { what: x.name, k: 'group' })) return;

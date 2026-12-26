@@ -203,7 +203,7 @@ describe('divine Tier 2', () => {
   it('pow.divine.luminous-wall (6173): a 6" wall that blocks LOS until the end of the round', () => {
     const t = wall();
     const z = t.s.zones.find((q) => q.name === 'Luminous Wall')!;
-    expect([z.cells, z.v?.noLos]).toEqual([[3, 27, 51, 75, 99, 123], 1]);
+    expect([z.cells, z.v?.noLos]).toEqual([[3, 27, 51, 75, 99, 123], 4]); // D-569: as Blocking Terrain does.
     t.end().round();
     expect(t.s.zones).toEqual([]);
   });

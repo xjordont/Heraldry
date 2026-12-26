@@ -2,7 +2,7 @@
 // the engine's own judge says who won, and what each side takes home.
 import type { Db } from '../data/load.ts';
 import type { Obj, Side, State, Unit } from '../engine/types.ts';
-import { account, leavingEnds, progress, SCN, T } from '../scenarios/index.ts';
+import { account, leavingEnds, wayOpen, progress, SCN, T } from '../scenarios/index.ts';
 import { half, objectiveMet, reckoned, secondaryDone, type Line } from '../scenarios/judge.ts';
 import type { Style } from '../setup/party.ts';
 import type { Briefing } from '../ui/session.ts';
@@ -323,6 +323,8 @@ export function leaving(s: State, plan: Plan): { withdraw?: { no?: string; text:
     return { concede: { text: `${s.parties[1] ? `${s.parties[1].name} ${plenty(s.parties[1].name) ? 'win' : 'wins'}` : 'The rivals win'}. You keep only what is already banked, ${kept ? `**${kept}c**` : 'which is nothing yet'}${held > 0 ? `: the other **${held}c** that you have collected ${held === 1 ? 'is' : 'are'} lost` : ''}${hurt}.` } };
   }
   const up = s.units.filter((u) => u.side === 0 && u.kind === 'hero' && u.hp > 0 && u.at === 'in');
+  // 14820, R-58: a route that opens during play is the only one, and before that nobody leaves.
+  if (up.length && !wayOpen(s)) return { withdraw: { no: 'No way out is open yet', text: '' }, concede: { text: isFinale(plan.scenario) ? `This is a **Defeat**: ${LOST}. There is no Aftermath, and no other Town Phase.` : `This is a **Catastrophe**: no unbanked reward is kept${hurt}.` } };
   if (isFinale(plan.scenario)) return {
     withdraw: up.length ? { text: `The **Triumph Finale** knows no Withdrawal. If every Hero who still stands, ${list(up.map((u) => u.name))}, leaves the battlefield before the objective is complete, ${LOST}, exactly as if you concede.` } : { no: 'No Hero stands who could leave', text: '' },
     concede: { text: `This is a **Defeat**: ${LOST}. There is no Aftermath, and no other Town Phase. To leave the battlefield instead costs the same.` },

@@ -1,17 +1,18 @@
 // The exact chances of a damage roll, worked out without rolling: what a preview, a Reaction prompt, and a bot look at.
 // It reads the same pool, armour plan, and modifiers as the roll itself, so it cannot disagree with the rules.
 import type { AtkDecl } from './attack.ts';
-import { attackRoll } from './attack.ts';
+import { attackRoll, withEntry } from './attack.ts';
 import { cloneState } from './clone.ts';
 import { C, type CTrig } from './content.ts';
 import { defOps, G, run } from './core.ts';
 import { compile, dice, num, test, type DExpr, type ECtx } from './expr.ts';
 import { isSpared, listens, payable, trigCtx, type Ctx } from './flow.ts';
 import { avNet, avPlan, dropOf, mult, noFatal, quiets, type AvPlan } from './hp.ts';
+import { bothHands } from './actors.ts';
 import { amount, asks, auraHas, best, flag, hooks, ledger, lurking, mods, ofPower, OWN_ATTACK, quelled, relates, shareIx, SPACE, spentTrig, sum, type HookRef } from './query.ts';
 import { makeRng } from './rng.ts';
 import { pool, stepDie, type Rolled, type RollSpec } from './roll.ts';
-import { abilityMod, facts, gear, hasTrait, heldAs, profile, touchUsed } from './unit.ts';
+import { abilityMod, facts, gear, hasTrait, heldAs, profile } from './unit.ts';
 import { keepsTgt, lookCtx, resolveWho } from './target.ts';
 import { near } from './who.ts';
 import { PHYSICAL, type Ask, type DmgType, type Hook, type Op, type Src, type State, type Uid, type Unit } from './types.ts';
@@ -331,6 +332,8 @@ export function declared(s: State, src: Src, h: Hook, e: Record<string, unknown>
   const x = copy(s, src), y = x.src!;
   x.s.stack.push({ op: 'trig', step: 0, v: { q: [{ h, c: { ...c, u: u.id, src: y.id } }] } });
   const gave = new Map<string, string>();
+  // What an ally gives without being asked (R-159).
+  for (const r of hooks(s, h)) if (!r.t.may && r.en.u >= 0 && lent(r.t, s.units[r.en.u], u) && due(s, r, u, src, c)) gave.set(r.t.name, r.t.spec.do.some((o) => o.op === 'grant' && typeof o.rule === 'object' && o.rule.mods?.some((m) => m.q === 'baseDice')) ? 'one more base damage die' : 'more damage');
   for (let i = 0; i < 20; i++) {
     run(x.g);
     const a = x.s.ask;
@@ -453,7 +456,7 @@ export function riders(s: State, src: Src | null, t: Unit, crit: boolean): Toll[
 export function bled(s: State, u: Unit, n: number, mock: (prog: string, c: Ctx) => Src): Map<Uid, Toll[]> {
   const out = new Map<Uid, Toll[]>();
   for (const ref of hooks(s, 'lostHp')) if (has(ref.t, 'damage', 'lose')) {
-    const c = due(s, ref, u, null, { e: { n, ent: 'rule.8-5', what: 'rule', was: u.hp, zero: 0 } });
+    const c = due(s, ref, u, null, { e: { n, thp: Math.min(n, u.thp), ent: 'rule.8-5', what: 'rule', was: u.hp, zero: 0 } });
     if (c) for (const [t, x] of AHEAD.harm(s, c.self >= 0 ? s.units[c.self] : u, ref.t.prog, c, mock(ref.t.prog, c))) out.set(t, [...(out.get(t) ?? []), x]);
   }
   return out;
@@ -473,7 +476,7 @@ export function foilOf(s: State, u: Unit, w: number, on: Src | null, by: Uid): F
   const foe = by >= 0 ? sum(s, 'custom', by, { src: on, tgt: u.id, e: { k: 'parryFoe' } }) : 0, stop = new Float64Array(256);
   const reach = (dist: [number, number][], mod: number, fumble: number): Foil => { for (const [n, p] of dist) for (let i = 0; i <= Math.min(255, n + mod); i++) stop[i] += p; return { stop, fumble }; };
   if (w < 0) return reach([[0, 1]], Math.max(abilityMod(s, u, 'STR'), abilityMod(s, u, 'DEX')) + foe, 0);
-  const p = profile(s, u, w, undefined, 'melee'), t = p.dice[0];
+  const p = profile(s, u, w, undefined, 'melee', bothHands(s, u, w)), t = p.dice[0];
   const src = { k: 'attack', weapon: w, melee: true, ranged: false, types: [t?.type ?? 'blunt'], v: { parry: 1, ...facts(s, u, p) } } as unknown as Src;
   let n = p.one ? 1 : t.n;
   for (const m of mods(s, 'baseDice', u.id, { src, e: { kind: 'parry' } })) if (/martial-supremacy/.test(m.en.r.ent) || m.en.r.spec.tags?.includes('parry')) n += amount(m);
@@ -604,7 +607,7 @@ export function mockSrc(s: State, u: Unit, a: AtkDecl & { opts?: string[] }, w: 
 }
 /** The roll as it counts for one target, which may ignore some dice of a Critical Hit, or the whole of it. */
 export function guarded(s: State, sp: RollSpec, src: Src | null, t: Unit): RollSpec {
-  const drop = dropOf(s, t, src, sp.u), all = sp.tgt < 0 && !sp.noCrit && flag(s, 'defNoCrit', t.id, { src, tgt: sp.u, by: sp.u }), one = sp.tgt >= 0 || !(sp.traits.includes('fatal') || sp.traits.includes('deadly')), traits = one ? sp.traits : noFatal(s, t, src, sp.u) ? sp.traits.filter((x) => x !== 'fatal' && x !== 'deadly') : quiets(s, t.id, src, sp.u) ? sp.traits.filter((x) => x !== 'deadly') : sp.traits;
+  const drop = dropOf(s, t, src, sp.u), all = sp.tgt < 0 && !sp.noCrit && flag(s, 'defNoCrit', t.id, { src, tgt: sp.u, by: sp.u }), one = sp.tgt >= 0 || !(sp.traits.includes('fatal') || sp.traits.includes('deadly')), traits = one ? sp.traits : noFatal(s, t, src, sp.u) || quiets(s, t.id, src, sp.u) ? sp.traits.filter((x) => x !== 'fatal' && x !== 'deadly') : sp.traits;
   const mark = sp.tgt < 0 && asks(s, 'defDmg') ? mods(s, 'defDmg', t.id, { src, tgt: sp.u, by: sp.u }) : [], type = sp.base[0]?.type ?? sp.flat[0]?.type ?? 'blunt';
   if (mark.length) sp = { ...sp, flat: [...sp.flat, ...mark.filter((m) => !m.m.dice).map((m) => ({ n: amount(m), type: (m.m.type as DmgType | undefined) ?? type }))], bonus: [...(sp.bonus ?? []), ...mark.flatMap((m) => m.m.dice?.dice.map((d) => ({ n: Number(d.n(m.c)), sides: Number(d.sides(m.c)), type: (m.m.type as DmgType | undefined) ?? type })) ?? [])] };
   return drop || all || traits !== sp.traits ? { ...sp, traits, ...(all ? { noCrit: true } : {}), ...(drop ? { drop: { n: drop.n, first: drop.first } } : {}) } : sp;
@@ -662,7 +665,7 @@ export const announced = (s: State, u: Unit, a: AtkDecl & { opts?: string[]; via
 export function attackOdds(s: State, u: Unit, a: AtkDecl & { opts?: string[]; reflex?: 1; via?: 1 }, t: Unit, o: SoakOpts & { src?: Src } = {}): Odds {
   if (!o.src && hooks(s, 'attackDeclared').length) {
     const z = announced(s, u, a);
-    if (z) { const y = z.s.units[u.id]; if (y.acting && !a.via) for (const w of [a.w, ...(a.w2 === undefined ? [] : [a.w2])]) if (w >= 0) touchUsed(y, `act:with:${heldAs(y, w)}`); }
+    if (z) { const y = z.s.units[u.id]; if (y.acting && !a.via) withEntry(y, a); }
     if (z) return attackOdds(z.s, z.s.units[u.id], a, z.s.units[t.id], { ...o, src: z.src, plus: [...(o.plus ?? []), ...((z.src.v?.extra as Record<Uid, { n: number; type: DmgType }[]> | undefined)?.[t.id] ?? [])] });
   }
   const l = rollsOf(s, u, a, t, o.src), need = needOf(t), empty: M = new Map();

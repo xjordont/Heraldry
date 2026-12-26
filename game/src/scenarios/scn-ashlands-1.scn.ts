@@ -2,7 +2,7 @@
 import { C } from '../engine/content.ts';
 import { take, type G } from '../engine/core.ts';
 import type { ECtx } from '../engine/expr.ts';
-import type { Ctx } from '../engine/flow.ts';
+import { NOISE, type Ctx } from '../engine/flow.ts';
 import { terrKeyOf } from '../engine/geom.ts';
 import { placeAt } from '../engine/place.ts';
 import { moved, touch } from '../engine/query.ts';
@@ -148,6 +148,8 @@ export default {
         s.patches.push({ id: g.id(), cells, name: 'Collapsed floor', addTags: TAG.difficult });
         s.terrKey = terrKeyOf(s); moved(s); touch(s);
         g.emit('note', { u: (f.v.c as Ctx).self, k: 'floor', why: 'The Unstable Floor collapses.' });
+        // Collapsing terrain wakes the Resting Groups within 6" by itself (7626, D-628).
+        NOISE.heard(g, cells, (f.v.c as Ctx).self);
       }
       return g.pop();
     },

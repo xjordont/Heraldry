@@ -109,12 +109,14 @@ describe('audit: ways onto a marker', () => {
     t.run((g) => g.fire('moveStep', { u: t.id('A1'), e: { kind: 'walk', trail: [q, q] } }));
     expect([lost(t, 'A1') > 0, paid(t, ICICLE)]).toEqual([true, 0]);
   });
-  it(`sec.pale-city.frozen-skeleton-lair-entrance (11609): a push or a teleport within 2" opens the crack too; one that ends farther off does not`, () => {
+  it(`sec.pale-city.frozen-skeleton-lair-entrance (11609): a push within 2" leaves the crack shut, and an own Shift opens it (R-207)`, () => {
     const t = go(LAIR), q = obj(t, 'crack')!.sq;
     t.put('A1', at(t, q, -4)).free();
     push(t, 'A1', 3, 1);
     expect(monsters(t, 'mon.frozen-skeleton')).toHaveLength(0);
     push(t, 'A1', 3, 1);
+    expect(monsters(t, 'mon.frozen-skeleton')).toHaveLength(0);
+    t.stepIn('A1', t.u('A1').sq);
     expect(monsters(t, 'mon.frozen-skeleton').length).toBeGreaterThan(0);
   });
   it(`sec.pale-city.lingering-spirit-of-the-frozen-watch (11599): a Hero who is pushed into the tower has entered it`, () => {
@@ -123,9 +125,11 @@ describe('audit: ways onto a marker', () => {
     push(t, 'A1', 3, 1);
     expect(monsters(t, 'mon.ice-wraith')).toHaveLength(1);
   });
-  it(`sec.pale-city.territorial-tundra-wolf-pack (11639): a teleport within 6" of the den brings the pack`, () => {
+  it(`sec.pale-city.territorial-tundra-wolf-pack (11639): a teleport within 6" of the den does not bring the pack, and an own Shift does (R-207)`, () => {
     const t = go(WOLVES), q = obj(t, 'den')!.sq, dx = q % t.s.map.w > t.s.map.w / 2 ? -1 : 1;
     t.put('A1', at(t, q, 9 * dx)).free().ops('A1', [{ op: 'teleport', who: 'self', d: '9', to: '$x' } as never], { x: at(t, q, 3 * dx) });
+    expect(monsters(t, 'mon.tundra-wolf')).toHaveLength(0);
+    t.stepIn('A1', at(t, q, 3 * dx));
     expect(monsters(t, 'mon.tundra-wolf')).toHaveLength(1);
   });
 });
@@ -266,7 +270,7 @@ describe('audit: watch, maze, oracle, and ice', () => {
   });
   it(`sec.pale-city.territorial-tundra-wolf-pack (11638): only the Alpha pays, whichever wolf falls first, and to the party that fells it`, () => {
     const t = go(WOLVES, { lvl: 5, mode: 'pvpve' }), q = obj(t, 'den')!.sq, dx = q % t.s.map.w > t.s.map.w / 2 ? -1 : 1;
-    t.free().put('A1', at(t, q, 5 * dx)).run((g) => g.fire('teleported', { u: t.id('A1'), e: {} }));
+    t.free().stepIn('A1', at(t, q, 5 * dx)); // R-207 (owner): an own Shift
     t.fell(monsters(t, 'mon.tundra-wolf')[0].name, 'A1');
     expect(paid(t, WOLVES)).toBe(0);
     t.fell(monsters(t, 'mon.blackfire-hound')[0].name, 'B1');
@@ -449,35 +453,35 @@ describe('closer: ways onto a marker', () => {
     t.run((g) => g.fire('teleported', { u: t.id('A1'), e: {} }));
     expect([lost(t, 'A1'), paid(t, ICICLE, 1)]).toEqual([4, 12]);
   });
-  it(`sec.pale-city.frozen-skeleton-lair-entrance (11609): a teleport to 3" off leaves the crack shut, one to exactly 2" opens it with 1d2 Awake Skeletons within 2", and only once`, () => {
+  it(`sec.pale-city.frozen-skeleton-lair-entrance (11609): an own Shift to 3" off leaves the crack shut, one to exactly 2" (R-207) opens it with 1d2 Awake Skeletons within 2", and only once`, () => {
     const t = go(LAIR), q = obj(t, 'crack')!.sq;
-    t.put('A1', 0).free().ops('A1', [{ op: 'teleport', who: 'self', d: '99', to: '$x' } as never], { x: at(t, q, -3) });
+    t.free().stepIn('A1', at(t, q, -3));
     expect(monsters(t, 'mon.frozen-skeleton')).toHaveLength(0);
-    t.ops('A1', [{ op: 'teleport', who: 'self', d: '99', to: '$x' } as never], { x: at(t, q, -2) });
+    t.stepIn('A1', at(t, q, -2));
     const l = monsters(t, 'mon.frozen-skeleton');
     expect([l.length >= 1 && l.length <= 2, l.every((u) => t.gap(u.sq, 'crack') <= 2 && t.s.groups[u.group - 1].awake)]).toEqual([true, true]);
-    t.ops('A2', [{ op: 'teleport', who: 'self', d: '99', to: '$x' } as never], { x: at(t, q, 2) });
+    t.stepIn('A2', at(t, q, 2));
     expect(monsters(t, 'mon.frozen-skeleton')).toHaveLength(l.length);
   });
-  it(`sec.pale-city.territorial-tundra-wolf-pack (11639): a Hero pushed to exactly 6" brings the pack, one at 7" does not, and a Monster never does`, () => {
+  it(`sec.pale-city.territorial-tundra-wolf-pack (11639): a Hero whose own Shift ends at exactly 6" brings the pack (R-207), one at 7" does not, and a Monster never does`, () => {
     const t = go(WOLVES), q = obj(t, 'den')!.sq, g = grid(t.s), w = t.s.map.w, far = (c: Sq): number => t.gap(c, q);
     // Three open squares in a row of which only the last is within 6" of the den.
     const free = (c: Sq): boolean => c >= 0 && c < w * t.s.map.h && !g.type[c] && !g.elev[c] && !t.s.objs.some((o) => !o.gone && (o.cells ?? [o.sq]).includes(c));
     const rows = g.type.length ? Array.from({ length: w * t.s.map.h }, (_, c) => c).flatMap((c) => ([[1, 3], [-1, 7], [w, 5], [-w, 1]] as const).map(([d, dir]) => ({ c, d, dir }))) : [];
     const { c, d, dir } = rows.find((r) => { const l = [r.c, r.c + r.d, r.c + 2 * r.d], one = Math.abs(r.d) === 1; return l.every(free) && (!one || new Set(l.map((x) => (x / w) | 0)).size === 1) && far(l[1]) > 6 && far(l[1]) <= 7 && far(l[2]) === 6; })!;
     t.put('A1', c).free();
-    push(t, 'A1', dir, 1);
+    t.glide('A1', 1, dir);
     expect([t.u('A1').sq, monsters(t, 'mon.tundra-wolf').length]).toEqual([c + d, 0]);
     t.ops('A1', [{ op: 'arrive', units: [{ m: 'mon.goblin' }], at: 'centre', within: 3 } as Op]);
     const m = monsters(t, 'mon.goblin')[0];
-    t.put(m.id as never, q).run((e) => e.fire('teleported', { u: m.id, e: {} }));
+    t.stepIn(m.id, q);
     expect([t.gap(t.u(m.id).sq, q) <= 6, monsters(t, 'mon.tundra-wolf').length]).toEqual([true, 0]);
-    push(t, 'A1', dir, 1);
+    t.glide('A1', 1, dir);
     expect([t.u('A1').sq, monsters(t, 'mon.tundra-wolf').length]).toEqual([c + 2 * d, 1]);
   });
   it(`sec.pale-city.territorial-tundra-wolf-pack (11638): in solo play an Alpha who falls to nobody's blow yields both Rewards or neither`, () => {
     const t = go(WOLVES), q = obj(t, 'den')!.sq, dx = q % t.s.map.w > t.s.map.w / 2 ? -1 : 1;
-    t.free().put('A1', at(t, q, 5 * dx)).run((g) => g.fire('teleported', { u: t.id('A1'), e: {} }));
+    t.free().stepIn('A1', at(t, q, 5 * dx)); // R-207 (owner): an own Shift
     t.fell(monsters(t, 'mon.tundra-wolf')[0].name);
     const cv = (t.s.parties[0]!.coins as { kind?: string }[]).filter((c) => c.kind === 'cv').length;
     expect(paid(t, WOLVES)).toBe(cv ? 24 : 0);

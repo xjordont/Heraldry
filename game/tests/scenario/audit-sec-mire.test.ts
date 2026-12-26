@@ -265,21 +265,21 @@ describe('audit: 15 to 20', () => {
     t.dice().move(...xy(t, 2 * first - from));
     expect(hit()).toEqual([1]);
   });
-  it(`sec.mire.glyph-of-a-thousand-bites (11906): a combatant who teleports within 1" sets it off, and so does a Monster; nobody else afterwards`, () => {
+  it(`sec.mire.glyph-of-a-thousand-bites (11906): a combatant who teleports within 1" does not set it off (R-207)`, () => {
     const t = go(GLYPH);
     approach(t, 'A1', obj(t, 'glyph').sq, 1, 'teleport');
-    expect([obj(t, 'glyph').gone ?? false, t.u('A1').hp < 60, paid(t, GLYPH)]).toEqual([true, true, 0]);
+    expect([obj(t, 'glyph').gone ?? false, t.u('A1').hp < 60, paid(t, GLYPH)]).toEqual([false, false, 0]);
   });
   it(`sec.mire.glyph-of-a-thousand-bites (11904): 2.5" away is too far to neutralize it`, () => {
     const t = go(GLYPH);
     t.put('A1', freeSq(t, (q) => t.gap(q, 'glyph') === 2.5)).start('A1');
     expect(t.no(t.way('glyph', 'neutralize'))).not.toBeNull();
   });
-  it(`sec.mire.marsh-gas-seep-and-ignition (11910): a Burning combatant who teleports within 2" ignites the Seep`, () => {
+  it(`sec.mire.marsh-gas-seep-and-ignition (11910): a Burning combatant who teleports within 2" does not ignite the Seep (R-207)`, () => {
     const t = go(GAS), o = t.s.objs.find((x) => x.name === 'Gas Seep')!;
     burning(t, 'A1');
     approach(t, 'A1', o.sq, 2, 'teleport');
-    expect([o.id, t.s.objs.find((x) => x.id === o.id)!.gone ?? false, paid(t, GAS)]).toEqual([o.id, true, 18]);
+    expect([o.id, t.s.objs.find((x) => x.id === o.id)!.gone ?? false, paid(t, GAS)]).toEqual([o.id, false, 0]);
   });
   it(`sec.mire.marsh-gas-seep-and-ignition (11910, 11912): a Burning Monster ignites one and pays nobody; the first party after that is paid`, () => {
     const t = go(GAS), seeps = t.s.objs.filter((x) => x.name === 'Gas Seep');
@@ -405,13 +405,15 @@ describe('closer: the corrections', () => {
     away(t, 'A1', a.name, b.name).put('A1', a.name).ops('A1', [{ op: 'attack', who: 'self', at: '$x', free: true }], { x: a.id });
     expect([awake(t, a), awake(t, b)]).toEqual([true, false]);
   });
-  it(`sec.mire.crocodiles-guarded-nest (11852): a Monster who walks past wakes no Crocodile, and a Hero who is pushed to within 3" does`, () => {
+  it(`sec.mire.crocodiles-guarded-nest (11852): a Monster who walks past wakes no Crocodile, nor does a Hero who is pulled to within 3", and one who Shifts there does (R-207)`, () => {
     const t = go(NEST), a = foes(t, 'mon.crocodile')[0], c0 = t.cells(a.name)[0];
     const row = (c0 / t.s.map.w) | 0, col = c0 % t.s.map.w, from = [4, -4, 5, -5].map((d) => row * t.s.map.w + col + d).find((q) => t.gap(q, a.name) > 3 && t.gap(q, a.name) <= 5 && grid(t.s).type[q] <= 1)!;
     away(t, 'A2', a.name).put('A1', from);
     expect([awake(t, a), t.gap('A1', a.name) > 3]).toEqual([false, true]);
     t.ops('A2', [{ op: 'pull', to: '$x', d: 2, from: '$c' }], { x: t.id('A1'), c: a.id });
-    expect([t.gap('A1', a.name) <= 3, awake(t, a)]).toEqual([true, true]);
+    expect([t.gap('A1', a.name) <= 3, awake(t, a)]).toEqual([true, false]);
+    t.stepIn('A1', t.u('A1').sq);
+    expect(awake(t, a)).toBe(true);
   });
 
   const outbreak = (o: SceneOpts = {}): Scene => go(FEVER, o, true).set((s) => { s.round = 3; }).fire('roundStart');
@@ -442,10 +444,13 @@ describe('closer: the corrections', () => {
     const t = go(HAG, { mode: 'pvpve' }); knows(t, 'B1'); knows(t, 'A1');
     expect(finish(t, -1, 'draw')).toEqual([0, 12]);
   });
-  it(`sec.mire.hags-misleading-trail (11879, R-234): whoever has strayed leaves the reward to the other party, also after a teleport beside a Fetish`, () => {
+  it(`sec.mire.hags-misleading-trail (11879, R-234): whoever then reaches the end of the trail leaves the reward to the other party, and a teleport beside a Fetish does not`, () => {
     const t = go(HAG, { mode: 'pvpve' }); knows(t, 'B1'); knows(t, 'A1');
     approach(t, 'B1', obj(t, 'fetish2').sq, 1, 'teleport').end();
-    expect(finish(t, 1, 'win')).toEqual([12, 0]);
+    expect(finish(t, 1, 'win')).toEqual([0, 12]);
+    const u = go(HAG, { mode: 'pvpve' }); knows(u, 'B1'); knows(u, 'A1');
+    u.put('B1', freeSq(u, (q) => u.gap(q, obj(u, 'treasure').sq) === 1.5)).run((g) => { g.fire('moveStep', { u: u.id('B1') }); }).free();
+    expect(finish(u, 1, 'win')).toEqual([12, 0]);
   });
   it(`sec.mire.hags-misleading-trail (11881): 1, 2, and at most 4 Boglings at APL 3, 5, and 10, Awake and within 2", once`, () => {
     for (const [lvl, n] of [[3, 1], [5, 2], [10, 4]]) {
@@ -486,12 +491,12 @@ describe('closer: the corrections', () => {
     const t = go(GLYPH, { lvl: 5 }), g = obj(t, 'glyph').sq;
     away(t, 'A1', g); away(t, 'A2', g);
     const m = beast(t, freeSq(t, (q) => t.gap(q, g) === 3)), to = freeSq(t, (q) => t.gap(q, g) === 1);
-    t.set((s) => { s.units[m].hp = 99; s.units[m].av = 0; }).dice([8, 1], [8, 2], [8, 3], [8, 4]).ops(m as never, [{ op: 'teleport', who: 'self', d: 9, to: '$p' }] as never, { p: placeAt(to) });
+    t.set((s) => { s.units[m].hp = 99; s.units[m].av = 0; }).dice([8, 1], [8, 2], [8, 3], [8, 4]).stepIn(m, to); // R-207 (owner): an own Shift
     expect([99 - t.s.units[m].hp, t.left, obj(t, 'glyph').gone]).toEqual([10, 0, true]);
     t.free(); approach(t, 'A1', g, 1);
     expect(t.u('A1').hp).toBe(60);
   });
-  it(`sec.mire.glyph-of-a-thousand-bites (11904, 11906): 2" away is safe, a failure leaves the Glyph, a success ends it, and a Hero pushed to within 1" sets it off`, () => {
+  it(`sec.mire.glyph-of-a-thousand-bites (11904, 11906): 2" away is safe, a failure leaves the Glyph, a success ends it, and a Hero pushed to within 1" does not set it off (R-207)`, () => {
     const t = go(GLYPH), g = obj(t, 'glyph').sq;
     nat(t, 'A1', 2).put('A1', freeSq(t, (q) => t.gap(q, g) === 2)).start('A1').act(t.way('glyph', 'neutralize'));
     expect([obj(t, 'glyph').gone ?? false, t.u('A1').hp, paid(t, GLYPH)]).toEqual([false, 60, 0]);
@@ -499,7 +504,7 @@ describe('closer: the corrections', () => {
     expect([obj(t, 'glyph').gone, t.u('A1').hp, paid(t, GLYPH)]).toEqual([true, 60, 18]);
     const u = go(GLYPH), h = obj(u, 'glyph').sq;
     u.put('A1', freeSq(u, (q) => u.gap(q, h) === 2 && Math.abs(q - h) === 2)).ops('A2', [{ op: 'slide', to: '$x', d: 1, toward: '$g' }], { x: u.id('A1'), g: placeAt(h) });
-    expect([u.gap('A1', h), obj(u, 'glyph').gone, u.u('A1').hp < 60]).toEqual([1, true, true]);
+    expect([u.gap('A1', h), obj(u, 'glyph').gone ?? false, u.u('A1').hp < 60]).toEqual([1, false, false]);
   });
 
   it(`sec.mire.marsh-gas-seep-and-ignition (11910): the rival still wants a Seep after another objective is completed, and no more once the Fired-Amber is found`, () => {
@@ -519,14 +524,16 @@ describe('closer: the corrections', () => {
     }
   });
 
-  it(`sec.mire.marsh-gas-seep-and-ignition (11910, 1359): a Burning Hero who is pulled to within 2" ignites the Seep`, () => {
+  it(`sec.mire.marsh-gas-seep-and-ignition (11910, 1359): a Burning Hero who is pulled to within 2" does not ignite the Seep (R-207)`, () => {
     const t = go(GAS), o = t.s.objs.find((x) => x.name === 'Gas Seep')!;
     burning(t, 'A1').put('A1', freeSq(t, (q) => t.gap(q, o.sq) === 3 && Math.abs(q - o.sq) === 3)).ops('A2', [{ op: 'pull', to: '$x', d: 1, from: '$g' }], { x: t.id('A1'), g: placeAt(o.sq) });
-    expect([t.s.objs.find((x) => x.id === o.id)!.gone ?? false, paid(t, GAS)]).toEqual([true, 18]);
+    expect([t.s.objs.find((x) => x.id === o.id)!.gone ?? false, paid(t, GAS)]).toEqual([false, 0]);
   });
-  it(`sec.mire.hags-misleading-trail (11881, 1359): a Hero pulled to within 1" of the fake treasure has reached the end of the trail`, () => {
+  it(`sec.mire.hags-misleading-trail (11881, R-234): a Hero pulled beside the fake treasure has not moved there, and one who moves diagonally beside it has`, () => {
     const t = go(HAG), g = obj(t, 'treasure').sq;
     t.put('A1', freeSq(t, (q) => t.gap(q, g) === 2 && Math.abs(q - g) === 2)).ops('A2', [{ op: 'pull', to: '$x', d: 1, from: '$g' }], { x: t.id('A1'), g: placeAt(g) });
+    expect([obj(t, 'treasure').gone ?? false, foes(t, 'mon.bogling').length]).toEqual([false, 0]);
+    t.put('A2', freeSq(t, (q) => t.gap(q, g) === 1.5)).run((g) => { g.fire('moveStep', { u: t.id('A2') }); });
     expect([obj(t, 'treasure').gone ?? false, foes(t, 'mon.bogling').length]).toEqual([true, 1]);
   });
   it(`sec.mire.ancient-crocodiles-hoard (11915): on every map the Nest stands at the edge of the Deep Water, and the Crocodile lies Hidden in it, Resting, within 3"`, () => {

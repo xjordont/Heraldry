@@ -351,14 +351,14 @@ describe('the closer: Umbral Defence (13355)', () => {
     expect(dis(u)).toEqual([false]);
   });
   it('mon.shadow-caller.umbral-defence (13355): a scroll with an area is hindered where it is against them, and away from the Orbs it is not', () => {
-    // The 2"x2" lies away from the Orb, or over it as well: then one roll is shared, and what holds for one target alone does not count (R-39).
+    // The 2"x2" lies away from the Orb, or over it as well: then one roll is shared, and what hinders it counts when it holds for any target (R-16).
     const run = (half: number, over = false): boolean[] => {
       const t = at({ items: [{ e: 'scr.arcane.t2.scroll-of-fireball', q: 1 }], powers: [], lvl: 8 }, half), i = t.u('A1').items.findIndex((x) => x.e.includes('fireball')), c = t.u('caller').sq, w = t.s.map.w;
       const o = t.s.objs.filter((x) => x.kind === 'orb').sort((a, b) => distHalf(w, a.sq, 1, c, 1) - distHalf(w, b.sq, 1, c, 1))[0].sq, q = (o > c) === over ? c : c - w - 1;
       t.start('A1').dice([20, 19], [20, 18], [6, 2], [6, 2], [6, 2], [6, 2]).act(`item:${i}`, { at: [q % w, (q / w) | 0] } as never);
       return dis(t);
     };
-    expect([run(2), run(4), run(2, true)]).toEqual([[true], [false], [false]]);
+    expect([run(2), run(4), run(2, true)]).toEqual([[true], [false], [true]]);
   });
 });
 

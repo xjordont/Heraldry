@@ -36,11 +36,11 @@ describe('audit: the Toll Captain', () => {
     t.dice().start('C');
     expect(t.u('A').hp).toBe(60);
   });
-  it('mon.toll-captain.command-raiders (12205): the Bandit Shifts toward a Hero who can fight, not one who is Knocked Out', () => {
+  it('mon.toll-captain.command-raiders (12205): the Bandit Shifts toward the nearest visible Hero, a Knocked Out one too (X2)', () => {
     const t = field(['C....', '.....', 'K..B......A'], { C: { m: CAP }, B: { m: 'mon.bandit' }, A: hero, K: { ...hero, hp: 0, cond: { knockedOut: true, prone: true } } });
     const x = t.u('B').sq;
     t.start('C');
-    expect(t.u('B').sq).toBe(x + 1);
+    expect(t.u('B').sq).toBe(x - 1);
   });
   it('mon.toll-captain.command-raiders (12205): one Bandit of two, every activation, and a Bandit Captain is not a Bandit', () => {
     const t = field(['C......', '.B.D...', '.....A.'], { C: { m: CAP }, B: { m: 'mon.bandit' }, D: { m: 'mon.bandit' }, A: { ...hero, hp: 500 } });
@@ -271,6 +271,8 @@ describe('audit: The Spider\'s Silk Route', () => {
     fresh(t, 'A1'); t.put('A1', 'b1').start('A1').dice([20, 20]).use('A1', 'b1', 'harvest').free().end().fell('A1', 'B1');
     expect([t.obj('b1').held, t.j.extracted('silk', 0).length]).toEqual([-1, 0]);
     t.leave('A2');
+    // R-59: A1, who is Knocked Out, still lives and lies there. The round limit ends it.
+    t.until(99);
     expect(t.end_!.winner).not.toBe(0);
   });
 });

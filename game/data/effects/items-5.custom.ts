@@ -52,7 +52,11 @@ function spells(s: State): Spell[] {
 }
 
 export default {
-  fns: { 'items-5.choke': choke, 'items-5.piece': piece, 'items-5.sill': sill, 'items-5.noted': noted },
+  fns: {
+    /** Was a Monster among those whom this attack, Power, or ability was aimed at or has affected (R-134)? */
+    'items-5.monster': (c: ECtx) => !!c.src && [...c.src.tg, ...c.src.aff].some((u) => c.s.units[u]?.kind === 'monster'),
+    'items-5.choke': choke, 'items-5.piece': piece, 'items-5.sill': sill, 'items-5.noted': noted,
+  },
   ops: {
     'items-5.apply'(g, f) {
       const c = f.v.c as Ctx, u = g.s.units[c.self], list = [...new Set(u.items.filter((i) => i.q > 0 && i.e.startsWith('scr.arcane.')).map((i) => i.e))];
@@ -68,8 +72,8 @@ export default {
       const c = f.v.c as Ctx, u = g.s.units[c.self];
       if (f.step === 0) {
         f.step = 1;
-        // At least 1 HP, and never the last one.
-        return g.ask(u.side, 'pick', u.id, "Vane's Formula: how much HP?", Array.from({ length: Math.max(1, u.hp - 1) }, (_, i) => ({ id: String(i + 1), label: `${i + 1} HP` })));
+        // At least 1 HP, and the last one too if they wish (D-515).
+        return g.ask(u.side, 'pick', u.id, "Vane's Formula: how much HP?", Array.from({ length: Math.max(1, u.hp) }, (_, i) => ({ id: String(i + 1), label: `${i + 1} HP` })));
       }
       if (f.step === 1) {
         const hp = Number((take(f) as string[])[0]);

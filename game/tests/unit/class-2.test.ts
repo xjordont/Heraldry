@@ -540,12 +540,11 @@ describe('Shadow Jump', () => {
     const blind = put(['A#c.......B'], { A: pc([J], { hidden: true }), B: foe() }).start('A');
     expect(blind.no(go2, { sq: [sq(2, 0)] })).toBeTruthy();
   });
-  it('tal.assassin.shadow-jump (2883): the teleport does not end Hidden, even beside an enemy (R-72)', () => {
+  it('tal.assassin.shadow-jump (2883): the teleport does not end Hidden, but the usual check comes when the action has resolved (R-72)', () => {
     const t = put(['A....cB'], { A: pc([J], { hidden: true }), B: foe() }).start('A').act(go2, { sq: [sq(5, 0)] });
-    expect([xy(t, 'A'), cond(t, 'A', 'hidden')]).toEqual([[5, 0], true]);
-    // The next action, here a Wait at the end of the activation, or a movement by anyone, brings the usual check again.
-    t.end().start('B').shift(6, 1);
-    expect(cond(t, 'A', 'hidden')).toBe(false);
+    expect([xy(t, 'A'), cond(t, 'A', 'hidden')]).toEqual([[5, 0], false]);
+    const far = put(['A....c....B'], { A: pc([J], { hidden: true }), B: foe() }).start('A').act(go2, { sq: [sq(5, 0)] });
+    expect([xy(far, 'A'), cond(far, 'A', 'hidden')]).toEqual([[5, 0], true]);
   });
 });
 

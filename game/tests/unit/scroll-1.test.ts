@@ -45,7 +45,9 @@ describe('Tier 1 arcane scrolls', () => {
     const t = open([S('mage-hand')], {}, ['A...........']);
     t.run((g) => { addObj(g, { at: t.sq(3, 0), kind: 'loot', name: 'Crate', key: 'crate', carry: true }); addObj(g, { at: t.sq(8, 0), kind: 'loot', name: 'Far Crate', key: 'far', carry: true }); });
     expect(t.no('item:0', { o: [1] } as never)).toBeTruthy();
-    expect(t.no('item:0', { o: [0] } as never)).toBeNull();
+    // D-538: a loose thing is only moved, so its new space must be named.
+    expect(t.no('item:0', { o: [0] } as never)).toBe('Choose a square.');
+    expect(t.no('item:0', { o: [0] } as never, [5, 0])).toBeNull();
     t.dice(...OK).act('item:0', { o: [0] } as never, [5, 0]);
     expect(t.s.objs[0].sq).toBe(t.sq(5, 0));
   });

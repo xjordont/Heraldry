@@ -2,6 +2,7 @@
 import { defOps, take, type G, type HookCtx } from './core.ts';
 import { anyReact, choosing, d20, dodgeArgs, dodgeResult, isSpared, limitKey, openSrc, parryPlus, reduced, runEffect, waiting, ctx, type CheckResult, type Ctx } from './flow.ts';
 import { C, SOAKS } from './content.ts';
+import { bothHands } from './actors.ts';
 import { ability, amount, asks, entries, flag, hasCond, maxHp, mods, named, ofPower, spend, sum, touch, unwarded, type Applied, type Part } from './query.ts';
 import { whatOf } from './facts.ts';
 import { rollNumber, tally, type DieR, type Rolled } from './roll.ts';
@@ -49,12 +50,11 @@ export function dropOf(s: State, u: Unit, src: Src | null, by: Uid): { n: number
 export const noFatal = (s: State, u: Unit, src: Src | null, by: Uid): boolean => flag(s, 'custom', u.id, { src, tgt: by, by, e: { k: 'noFatalDeadly' } });
 /** A Critical Hit without the dice that this one target ignores. A roll shared with others was built with them. */
 function spared(g: G, u: Unit, src: Src | null, by: Uid, r: Rolled): Rolled {
-  const s = g.s, plain = r.dice.some((x) => x.why === 'Deadly' || x.why === 'Fatal') && noFatal(s, u, src, by), calm = r.dice.some((x) => x.why === 'Deadly') && !!(src?.v?.calm as Uid[] | undefined)?.includes(u.id), drop = r.dice.some((x) => x.k === 'explode') ? dropOf(s, u, src, by) : null;
+  const s = g.s, plain = r.dice.some((x) => x.why === 'Deadly' || x.why === 'Fatal') && noFatal(s, u, src, by), calm = r.dice.some((x) => x.why === 'Deadly' || x.why === 'Fatal') && !!(src?.v?.calm as Uid[] | undefined)?.includes(u.id), drop = r.dice.some((x) => x.k === 'explode') ? dropOf(s, u, src, by) : null;
   if (!plain && !drop && !calm) return r;
   let ds = r.dice.slice();
-  if (calm) ds = ds.filter((x) => x.why !== 'Deadly');
-  // Without Fatal an exploding die has the size of the die that earned it.
-  if (plain) { const top = Math.max(0, ...ds.filter((x) => x.k === 'base' && x.kept).map((x) => x.d)); ds = ds.filter((x) => x.why !== 'Deadly').map((x) => (x.why === 'Fatal' && x.r > top ? { ...x, r: top } : x)); }
+  // Without Fatal (the Aegis, or Stalwart: D-644) an exploding die has the size of the die that earned it.
+  if (plain || calm) { const top = Math.max(0, ...ds.filter((x) => x.k === 'base' && x.kept).map((x) => x.d)); ds = ds.filter((x) => x.why !== 'Deadly').map((x) => (x.why === 'Fatal' && x.r > top ? { ...x, r: top } : x)); }
   const gone: number[] = [];
   for (let i = 0; drop && i < drop.n; i++) { let b: DieR | null = null; for (const x of ds) if (x.k === 'explode' && (!b || (!drop.first && x.r > b.r))) b = x; if (b) { gone.push(b.r); ds.splice(ds.indexOf(b), 1); } }
   if (gone.length) { spend(g, drop!.used, src); g.emit('note', { u: u.id, k: 'text', src: src?.id, text: `${drop!.used[0].en.r.name}: ${u.name} ignores ${gone.length > 1 ? 'exploding bonus dice' : 'an exploding bonus die'} (${gone.join(', ')}).` }); }
@@ -160,7 +160,7 @@ function parryRoll(g: G, u: Unit, w: number, on: Src | null, by: Uid): { total: 
   // What the attacker takes off, or adds to, the total of whoever parries (2770).
   const foe = by >= 0 ? sum(s, 'custom', by, { src: on, tgt: u.id, e: { k: 'parryFoe' } }) : 0;
   if (w < 0) { const m = Math.max(abilityMod(s, u, 'STR'), abilityMod(s, u, 'DEX')) + foe; return { total: m, fumble: false, max: false, type: 'blunt', dice: [], mod: m, name: gr.shield?.name ?? 'Buckler' }; }
-  const p = profile(s, u, w, undefined, 'melee');
+  const p = profile(s, u, w, undefined, 'melee', bothHands(s, u, w));
   const src = { k: 'attack', weapon: w, melee: true, ranged: false, types: [p.dice[0]?.type ?? 'blunt'], v: { parry: 1, ...facts(s, u, p) } } as unknown as Src;
   const t = p.dice[0];
   let n = p.one ? 1 : t.n;
@@ -395,7 +395,7 @@ defOps({
 
   /** Takes HP off one combatant: damage after mitigation, or HP loss. Result: { n, zero }. */
   hurt(g, f) {
-    const s = g.s, a = f.v as { u: Uid; n: number; by: Uid; sid: number; kind: 'damage' | 'loss'; self?: number; type?: DmgType; zero?: boolean; sure?: 1 | 'reduce'; was?: number; why?: string; e?: Record<string, any> };
+    const s = g.s, a = f.v as { u: Uid; n: number; by: Uid; sid: number; kind: 'damage' | 'loss'; self?: number; type?: DmgType; zero?: boolean; soaked?: number; sure?: 1 | 'reduce'; was?: number; why?: string; e?: Record<string, any> };
     const u = s.units[a.u], src = g.srcOpt(a.sid);
     switch (f.step) {
       case 0: {
@@ -408,7 +408,7 @@ defOps({
       case 1: {
         const was = (a.was = u.hp), thpWas = u.thp;
         let left = a.n;
-        if (!a.self) { const k = Math.min(u.thp, left); u.thp -= k; left -= k; }
+        if (!a.self) { const k = (a.soaked = Math.min(u.thp, left)); u.thp -= k; left -= k; }
         let hold: number | null = null, then: { p: string; c: Ctx } | null = null;
         if (u.x?.survive !== undefined) { const x = u.x.survive as number | { hp: number; p: string; c: Ctx }; if (typeof x === 'object') { hold = x.hp; then = x; } else hold = Number(x); delete u.x.survive; }
         if (u.kind === 'thing') dent(s, u, left, a.type, !!(src?.v?.tags as string[] | undefined)?.includes('explosion')); else u.hp = Math.max(0, u.hp - left);
@@ -431,7 +431,7 @@ defOps({
           if (a.kind === 'damage') endCond(g, u, 'hidden', { why: 'damaged' });
         }
         if (a.kind === 'damage') LEAVE.harmed(g, u, a.by);
-        if (a.kind === 'loss') tell(g, 'lostHp', { u: u.id, by: a.by, src: a.sid, e: { ...a.e, n: a.n, was: a.was, zero: a.zero ? 1 : 0 } });
+        if (a.kind === 'loss') tell(g, 'lostHp', { u: u.id, by: a.by, src: a.sid, e: { ...a.e, n: a.n, thp: a.soaked ?? 0, was: a.was, zero: a.zero ? 1 : 0 } });
         return g.pop({ n: a.n, zero: !!a.zero, was: a.was });
       }
     }
@@ -530,15 +530,16 @@ defOps({
     if (u.x) delete u.x.injuryMod;
     const again: number[] = [];
     let nat = d20(g, u.id, 'Injuries Roll'), n = Math.max(1, Math.min(20, nat + bonus));
+    // With no other left to them, or none that this modifier can reach, they gain no lingering injury, and the rest of the result holds (1811, Q8).
+    let full = false;
     if (n >= 3 && n <= 19 && u.injuries.includes(n)) {
-      // None is left for them, or none that this modifier can reach.
-      if (!Array.from({ length: 20 }, (_, i) => Math.max(1, Math.min(20, i + 1 + bonus))).some((x) => x >= 3 && x <= 19 && !u.injuries.includes(x))) { g.emit('injury', { u: u.id, nat, n, again, none: true }); return g.pop(); }
-      do { again.push(n); nat = d20(g, u.id, 'Injuries Roll (reroll)'); n = Math.max(1, Math.min(20, nat + bonus)); } while (n <= 2 || n === 20 || u.injuries.includes(n));
+      full = !Array.from({ length: 20 }, (_, i) => Math.max(1, Math.min(20, i + 1 + bonus))).some((x) => x >= 3 && x <= 19 && !u.injuries.includes(x));
+      if (!full) do { again.push(n); nat = d20(g, u.id, 'Injuries Roll (reroll)'); n = Math.max(1, Math.min(20, nat + bonus)); } while (n <= 2 || n === 20 || u.injuries.includes(n));
     }
-    g.emit('injury', { u: u.id, nat, n, again, ent: `inj.${n}` });
+    g.emit('injury', { u: u.id, nat, n, again, ent: `inj.${n}`, ...(full ? { none: true } : {}) });
     g.pop();
     if (n === 1) return die(g, u, 'was Decapitated');
-    if (n >= 3 && n <= 19) { u.injuries.push(n); touch(s); clampPools(g, u); }
+    if (n >= 3 && n <= 19 && !full) { u.injuries.push(n); touch(s); clampPools(g, u); }
     if (n === 2) { (u.x ??= {}).artery = s.round + 1; return; }
     if (n === 3) { (u.x ??= {}).bowel = 1; return; }
     if (n <= 8) return;

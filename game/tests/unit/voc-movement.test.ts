@@ -164,9 +164,9 @@ describe('forced movement', () => {
     const t = line({ rules: [tk] }), u = line({ rules: [tk] }), v = line({ rules: [tk] });
     t.stop = true;
     on(t, 'A', 'B', PUSH(2));
-    // From 2" to 6", in the one direction that leads away in a straight line.
+    // From 1" (R-108, owner) to 6", in the one direction that leads away in a straight line.
     const east = t.ask!.options.filter((o) => o.label.startsWith('East,')).map((o) => o.label.split(' ')[1]);
-    expect(east).toEqual(['6"', '5"', '4"', '3"', '2"']);
+    expect(east).toEqual(['6"', '5"', '4"', '3"', '2"', '1"']);
     expect(t.ask!.options.some((o) => o.id === 'no')).toBe(false);
     expect(at(on(u.say('East, 5'), 'A', 'B', PUSH(2)), 'B')).toEqual([11, 0]);
     expect(at(on(v.say('East, 2'), 'A', 'B', PUSH(2)), 'B')).toEqual([8, 0]);
@@ -190,11 +190,12 @@ describe('forced movement', () => {
     expect(at(on(line().say('East, 2'), 'A', 'B', [{ op: 'slide', to: 'tgt', d: 3, upTo: true }]), 'B')).toEqual([8, 0]);
     // Half of their Speed, 5" for this one.
     expect(at(on(line().say('East, 2'), 'A', 'B', [{ op: 'slide', to: 'tgt', d: 'tgt.spd / 2', upTo: true }]), 'B')).toEqual([8, 0]);
-    // Without it there is no choice of distance.
+    // Without it the distance is a choice as well, but at least 1" (R-108, owner).
     const all = line();
     all.stop = true;
     on(all, 'A', 'B', [{ op: 'slide', to: 'tgt', d: 3 }]);
-    expect(all.ask!.options.filter((o) => o.label.startsWith('East,'))).toHaveLength(1);
+    expect(all.ask!.options.filter((o) => o.label.startsWith('East,'))).toHaveLength(3);
+    expect(all.ask!.options.some((o) => o.id === 'no')).toBe(false);
   });
   // heroes.29
   it("collided says how, by what, and in which direction (2622, R-153)", () => {

@@ -6,8 +6,8 @@ import type { EffectFile } from '../../src/engine/types.ts';
 const WILD = "e('what') == 'weather' || e('what') == 'terrain' || e('what') == 'hazard'";
 /** 2498, R-148: a Check to Interact with, decipher, or investigate something that is not magical, and no creature or wound. */
 const STUDY = "ab == 'INT' && (kind == 'interact' || about('object') || about('inscription') || about('clue') || about('track') || about('hazard')) && !about('magical') && !about('wound') && !about('beast') && !about('monster')";
-/** 2546, R-150: another whom that Monster (`by`) could choose instead. Of two Shepherds as far away, neither hides behind the other. */
-const OTHER = "it != by && !it.monster && !it.boss && enemy(by, it) && it.hp > 0 && sees(by, it) && dist(by, it) <= dist(by, self) && (dist(by, it) < dist(by, self) || !has(it, 'bg.shepherd'))";
+/** 2546, R-150: another whom that Monster (`by`) could choose instead, the Knocked Out included. Of two Shepherds as far away, neither hides behind the other. */
+const OTHER = "it != by && !it.monster && !it.boss && enemy(by, it) && (it.hp > 0 || !fn('bgKoOut')) && sees(by, it) && dist(by, it) <= dist(by, self) && (dist(by, it) < dist(by, self) || !has(it, 'bg.shepherd'))";
 
 export default {
   batch: 'backgrounds',

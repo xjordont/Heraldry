@@ -96,9 +96,9 @@ Object.assign(HOOKS, {
     k.log(side, { k: 'mark', name: x.name, why: `${why}: lost on the way home`, ent });
     const line = end.lines.find((y) => y.kept && y.why === x.name && y.n === x.n && y.ent === x.ent);
     if (line) {
-      // A costly victory has paid three quarters of the sum (14849), so the reward is worth what the sum is less without it.
-      const all = end.lines.reduce((n, y) => n + (y.kept ? y.n : 0), 0), paid = (n: number): number => (end.cut ? Math.floor((n * 3) / 4) : n);
-      k.coins(side, paid(all - line.n) - paid(all), `${why}: ${x.name}`, ent);
+      // A costly victory has paid three quarters of the sum (14849), except what was banked at once (Q20), so the reward is worth what the sum is less without it.
+      const paid = (l: typeof end.lines): number => { let n = 0, safe = 0; for (const y of l) if (y.kept) { if (y.safe) safe += y.n; else n += y.n; } return safe + (end.cut ? Math.floor((n * 3) / 4) : n); };
+      k.coins(side, paid(end.lines.filter((y) => y !== line)) - paid(end.lines), `${why}: ${x.name}`, ent);
       for (const it of line.items ?? []) for (let q = it.q; q > 0; q--) {
         const i = p.storage.findIndex((y) => y.road && y.e === it.e && y.plus === it.plus && JSON.stringify(y.qual ?? []) === JSON.stringify(it.qual ?? []));
         if (i >= 0) k.gone(side, part(p.storage, i), why, ent);

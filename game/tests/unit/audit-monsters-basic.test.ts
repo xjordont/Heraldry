@@ -351,14 +351,12 @@ describe('The Ancient Void Dragon', () => {
     for (const c of ['frightened', 'silenced'] as const) expect(has(give(t, 'W', c), 'W', c)).toBe(false);
   });
   const hex = (t: Table, by: string, ...l: CondName[]): Table => t.run((g) => { const src = openSrc(g, { k: 'ability', by: t.id(by), ent: 'test', name: 'Hex', harmful: true, tg: [t.id('W')], aff: [t.id('W')] }); for (const c of l) addCond(g, g.s.units[t.id('W')], c, { by: t.id(by), src }); });
-  it('audit mon.the-ancient-void-dragon.unyielding-will (10203, R-179): an ally and an effect that could do nothing do not spend it, and it returns each round', () => {
+  it('audit mon.the-ancient-void-dragon.unyielding-will (10203, R-179): an ally does not spend it, a condition to which they are Immune does, and it returns each round', () => {
     const t = field(['WWW.A', 'WWW.X', 'WWW..'], { W: VOID, X: WOLF });
     hex(t, 'X', 'weakened');
     expect(has(t, 'W', 'weakened')).toBe(true);
     hex(t, 'A', 'frightened'); hex(t, 'A', 'slowed');
-    expect(has(t, 'W', 'slowed')).toBe(false);
-    hex(t, 'A', 'slowed');
-    expect(has(t, 'W', 'slowed')).toBe(true);
+    expect([has(t, 'W', 'frightened'), has(t, 'W', 'slowed')]).toEqual([false, true]);
     hex(t.round(), 'A', 'bleeding');
     expect(has(t, 'W', 'bleeding')).toBe(false);
   });

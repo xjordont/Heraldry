@@ -2,7 +2,7 @@
 import type { CustomFile, ECtx, Obj, Uid } from '../../src/engine/custom.ts';
 import { distHalf } from '../../src/engine/geom.ts';
 import { adj } from '../../src/engine/space.ts';
-import { nav, toward, within } from '../../src/monsters/route.ts';
+import { nav, toReach, within } from '../../src/monsters/route.ts';
 
 const cells = (o: Obj): number[] => o.cells ?? [o.sq];
 
@@ -22,13 +22,20 @@ function first(c: ECtx, self: Uid, tgt: Uid): number {
 export default {
   ops: {},
   fns: {
-    /** Is there a legal route for `self` to this object, which lies on the battlefield: to its square, or to one adjacent to it if nobody can stand there? */
+    /** Can `self` reach this object, which lies on the battlefield, in this activation (D-706): its square, or one adjacent to it if nobody can stand there? */
     sealReached: (c: ECtx, self: Uid, id: number) => {
       const u = c.s.units[self], o = c.s.objs.find((x) => x.id === id);
       if (!u || !o || o.gone || o.held >= 0) return 0;
       const n = nav(c.s, u, { of: { ability: 1, act: 1 } });
       // An adjacent square, a diagonal one too, is within 3 half inches.
-      return cells(o).some((q) => toward(n, within(n, q, 1, 0)) ?? toward(n, within(n, q, 1, 3))) ? 1 : 0;
+      return cells(o).some((q) => toReach(n, within(n, q, 1, 0)).length + toReach(n, within(n, q, 1, 3)).length > 0) ? 1 : 0;
+    },
+    /** Can `self` come beside this combatant in this activation (D-706), or are they there already? */
+    sealMet: (c: ECtx, self: Uid, t: Uid) => {
+      const u = c.s.units[self], x = c.s.units[t];
+      if (adj(c.s, u, x)) return 1;
+      const n = nav(c.s, u, { of: { ability: 1, act: 1 } });
+      return toReach(n, within(n, x.sq, x.sz, 2)).length ? 1 : 0;
     },
     sealFirst: first,
     /** Are the marker and the Undead equally near, so that a roll must settle it? */

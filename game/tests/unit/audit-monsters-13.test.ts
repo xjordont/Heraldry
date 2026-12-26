@@ -80,16 +80,16 @@ describe('audit: Lizardfolk Shaman', () => {
 
 describe('audit: Miasma Serpent', () => {
   it('audit mon.miasma-serpent (9924): the whole profile', () => { expect(profile(SERPENT)).toEqual([19, 1, 5, 3, 6, 1]); });
-  it('audit mon.miasma-serpent.miasma-cloud (9933): 3" and not 4", the start and not the end of an activation, no Monster, and again for whoever starts there again', () => {
+  it('audit mon.miasma-serpent.miasma-cloud (9933): 3" and not 4", the start and not the end of an activation, round the Serpent wherever it is (R-177), no Monster, and again for whoever starts there again', () => {
     const t = field(['A..M...B', '..W.....'], { M: SERPENT, W: WAR }, { B: { ap: 3 } });
     t.dice([6, 4, S1], [8, 2, 'Venomous'], [20, 20, 'Lethal']);
-    // Equal HP: A is the nearer one. They go to A, and the cloud stays round the fourth square.
+    // Equal HP: A is the nearer one. They go to A, and the cloud goes with them.
     t.start('M').end();
     expect([at(t, 'M')[0] < 3, t.left]).toEqual([true, 0]);
     t.dice([20, 1, 'Miasma']).start('A').end();
     expect([die(t, 'A', 'poisoned'), t.left]).toEqual([4, 0]);
-    // B starts at 4", walks in, and ends there: nothing. Then they start in it.
-    t.start('B').move(5, 0).end();
+    // B starts outside it, walks in, and ends there: nothing. Then they start in it.
+    t.start('B').move(4, 0).end();
     expect(has(t, 'B', 'poisoned')).toBe(false);
     t.dice([20, 20, 'Miasma']).start('B').end();
     expect([has(t, 'B', 'poisoned'), t.left]).toEqual([false, 0]);

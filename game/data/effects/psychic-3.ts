@@ -48,7 +48,7 @@ const specs: Record<string, Printed> = {
   [`${P}mind-fortress`]: { do: [give('self', { name: 'Mind Fortress', aura: [{ r: 6, who: 'ally', area: true, mods: [{ q: 'av', v: 2 }, { q: 'check', v: 2, if: "ab == 'SPI'" }] }] })] },
   // A Monster has no AP to lose and suffers the substitute of 9.1, so there is always 1 to take.
   [`${P}neural-collapse`]: { target: one(18), do: [{ op: 'check', who: 't0', ab: 'INT', fail: [{ op: 'ap', to: 'tgt', n: '0 - max(tgt.ap, 1)' }] }] },
-  // Each enemy by itself: the caster picks the square, never beside an enemy of the one moved (R-208).
+  // Each enemy by itself: the caster picks the square, never beside an enemy of the caster (R-208).
   [`${P}reality-shear`]: {
     target: square(4, 18),
     do: [hurt('area', '2d6 + INT', 'arcane'), { op: 'each', of: 'area', do: [{ op: 'teleport', who: 'it', d: 3, los: true, clear: true }] }],
@@ -89,7 +89,7 @@ const specs: Record<string, Printed> = {
     target: [{ t: 'unit', who: 'ally', range: 12, if: `(tgt.hero || tgt.hireling || tgt.summon) && !has(tgt, '${COMMANDED}')` }],
     do: [{ op: 'grant', to: 't0', until: 'roundEnd', rule: COMMANDED }, { op: 'extraAct', who: 't0' }],
   },
-  [`${P}astral-sever`]: { target: one(18), do: [hurt('t0', '4d8 + INT'), { op: 'dispel', of: 'power scroll item', to: 't0', zones: true }] },
+  [`${P}astral-sever`]: { target: one(18), do: [hurt('t0', '4d8 + INT'), { op: 'dispel', of: 'power scroll item marks', to: 't0' }] },
   [`${P}perfect-focus`]: {
     do: [give('self', { name: 'Perfect Focus', mods: [{ q: 'check', v: 2 }, { q: 'av', v: 2 }] }), { op: 'ap', to: 'self', n: 1, until: 'roundEnd' }],
   },

@@ -110,7 +110,7 @@ describe('Late arrivals', () => {
     flat(t, den);
     const spot = Array.from({ length: w * t.s.map.h }, (_, i) => i).find((c) => t.gap(c, den) === 1)!, at = Array.from({ length: w * t.s.map.h }, (_, i) => i).find((c) => !grid(t.s).type[c] && t.gap(c, den) > 4.5 && t.gap(c, den) <= 6)!;
     const l = () => t.s.units.filter((u) => /tundra-wolf|blackfire/.test(u.key ?? '') && u.at === 'in');
-    block(t, den, true, [spot]).free(); port(t, t.id('A1'), at);
+    block(t, den, true, [spot]).free(); t.stepIn('A1', at); // R-207 (owner): an own Shift
     expect(l().map((u) => u.key)).toEqual(['mon.blackfire-hound']);
     late(block(t, den, false));
     expect(l().length).toBeGreaterThan(1);
@@ -124,7 +124,7 @@ describe('Late arrivals', () => {
     const t = go('scn.ashlands-1', 'sec.ashlands.restless-grave-spirit', { mode: 'pvpve', lvl: 6, rec: {} }), q = t.obj('grave').sq;
     flat(t, q);
     const at = q + 2, keep = [at, at + 1];
-    block(t, at, true, keep).free(); port(t, t.id('B1'), at);
+    block(t, at, true, keep).free(); t.stepIn('B1', at); // R-207 (owner): an own Shift
     const l = () => t.s.units.filter((u) => u.key === 'mon.spectre' && u.at === 'in');
     expect(l()).toHaveLength(1);
     const g = l()[0].group;

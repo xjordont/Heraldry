@@ -24,31 +24,33 @@ function way(t: Scene, of: number[], near: number, x: { mover?: number; start?: 
   }
   return undefined;
 }
+/** Their own Shift that way: a Push moves nobody within a distance (R-207, owner). */
+const stride = (t: Scene, id: number, l: { sqs: number[]; dir: number }): Scene => t.set((s) => { const u = s.units[id]; u.sq = l.sqs[0]; u.hp = u.hpMax = 200; }).free().stride(id, l.sqs.slice(1));
 const push = (t: Scene, id: number, l: { sqs: number[]; dir: number }): Scene => { t.set((s) => { const u = s.units[id]; u.sq = l.sqs[0]; u.hp = u.hpMax = 200; }).free().ops('', [{ op: 'push', to: '$x', d: l.sqs.length - 1, dir: l.dir } as never], { x: id }); expect(t.s.units[id].sq).toBe(l.sqs.at(-1)); return t; };
 const shift = (t: Scene, id: number, from: number, to: number): Scene => { t.set((s) => { const u = s.units[id]; u.sq = from; u.hp = u.hpMax = 200; }).free().ops('', [{ op: 'teleport', who: '$x', d: 99, to: '$q' } as never], { x: id, q: placeAt(to) }); expect(t.s.units[id].sq).toBe(to); return t; };
 
 describe('sec.mire.crocodiles-guarded-nest (11852)', () => {
   const nest = (lvl: number, seed: number): Scene => scene('scn.mire-1', { size: 2, seed, lvl, sec: NEST, rec: { A1: { items: [] }, A2: { items: [] } } }).clear();
   const awake = (t: Scene): boolean[] => who(t, 'mon.crocodile').map((u) => !!t.s.groups[u.group - 1].awake);
-  const run = (near: number, start: boolean): boolean => {
+  const run = (near: number, start: boolean, by = stride): boolean => {
     for (let seed = 1; seed < 60; seed++) {
       const t = nest(1, seed), c = who(t, 'mon.crocodile').flatMap((u) => squares(t, u)), l = way(t, c, near, { mover: t.id('A1'), start });
       if (!l) continue;
       expect(awake(t)).toEqual([false]);
-      return awake(push(t, t.id('A1'), l))[0];
+      return awake(by(t, t.id('A1'), l))[0];
     }
     throw new Error(`no way at ${near}`);
   };
-  it('audit2 sec.mire.crocodiles-guarded-nest (11852): a Push past at exactly 3" wakes the Crocodile, one past at 3.5" does not, and neither does one straight away from 3"', () => {
-    expect([run(3, false), run(3.5, false), run(3, true)]).toEqual([true, false, false]);
+  it('audit2 sec.mire.crocodiles-guarded-nest (11852): a Shift past at exactly 3" wakes the Crocodile, one past at 3.5" does not, and neither does a Push past at 3" (R-207)', () => {
+    expect([run(3, false), run(3.5, false), run(3, false, push)]).toEqual([true, false, false]);
   });
-  it('audit2 sec.mire.crocodiles-guarded-nest (11849, 11852): "each Crocodile": of two at APL 4, a Push past one alone wakes that one alone', () => {
+  it('audit2 sec.mire.crocodiles-guarded-nest (11849, 11852): "each Crocodile": of two at APL 4, a Shift past one alone wakes that one alone', () => {
     for (let seed = 1; seed < 90; seed++) {
       const t = nest(4, seed), l = who(t, 'mon.crocodile');
       expect(l).toHaveLength(2);
       const a = squares(t, l[0]), b = squares(t, l[1]), ww = way(t, a, 3, { mover: t.id('A1') });
       if (!ww || ww.sqs.some((q) => Math.min(...b.map((c) => t.gap(q, c))) <= 3)) continue;
-      expect(awake(push(t, t.id('A1'), ww))).toEqual([true, false]);
+      expect(awake(stride(t, t.id('A1'), ww))).toEqual([true, false]);
       return;
     }
     throw new Error('no such map');
@@ -58,20 +60,20 @@ describe('sec.mire.crocodiles-guarded-nest (11852)', () => {
 describe('sec.greenmark.sacred-deer-of-the-grove and mon.majestic-stag (11224)', () => {
   const grove = (seed: number): Scene => scene('scn.greenmark-1', { size: 2, seed, lvl: 1, sec: STAG, rec: { A1: { items: [] }, A2: { items: [] } } }).clear(true);
   const goblin = (t: Scene): number => { const id = t.s.units.length; t.ops('', [{ op: 'arrive', key: 'aud', units: [{ m: 'mon.goblin' }], at: '$q', within: 9 }] as never, { q: placeAt(t.s.map.w * 2 + 2) }); return id; };
-  const run = (near: number, how: 'push' | 'jump', mover: 'monster' | 'hero', start = false): boolean => {
+  const run = (near: number, how: 'push' | 'jump' | 'shift', mover: 'monster' | 'hero', start = false): boolean => {
     for (let seed = 1; seed < 60; seed++) {
       const t = grove(seed), m = mover === 'monster' ? goblin(t) : t.id('A1'), was = t.u('stag').sq, l = way(t, [was], near, { mover: m, start });
       if (!l) continue;
-      if (how === 'push') push(t, m, l); else shift(t, m, l.sqs.at(-1)!, l.sqs.find((q) => t.gap(q, was) === near)!);
+      if (how === 'push') push(t, m, l); else if (how === 'shift') stride(t, m, l); else shift(t, m, l.sqs.at(-1)!, l.sqs.find((q) => t.gap(q, was) === near)!);
       return t.u('stag').sq !== was;
     }
     throw new Error('no way');
   };
-  it('audit2 sec.greenmark.sacred-deer-of-the-grove (11224): a Monster pushed past at exactly 3" makes the Stag flee, and not at 3.5", nor when pushed off from 3"', () => {
-    expect([run(3, 'push', 'monster'), run(3.5, 'push', 'monster'), run(3, 'push', 'monster', true)]).toEqual([true, false, false]);
+  it('audit2 sec.greenmark.sacred-deer-of-the-grove (11224): a Monster whose Shift goes past at exactly 3" makes the Stag flee, and not at 3.5", nor does a Push past (R-207)', () => {
+    expect([run(3, 'shift', 'monster'), run(3.5, 'shift', 'monster'), run(3, 'push', 'monster')]).toEqual([true, false, false]);
   });
-  it('audit2 sec.greenmark.sacred-deer-of-the-grove (11224): a Monster teleported to 3" away makes them flee and one to 3.5" does not, and a Hero never does', () => {
-    expect([run(3, 'jump', 'monster'), run(3.5, 'jump', 'monster'), run(3, 'push', 'hero'), run(3, 'jump', 'hero')]).toEqual([true, false, false, false]);
+  it('audit2 sec.greenmark.sacred-deer-of-the-grove (11224): no teleport of a Monster makes them flee (R-207), and a Hero never does', () => {
+    expect([run(3, 'jump', 'monster'), run(3, 'shift', 'hero'), run(3, 'jump', 'hero')]).toEqual([false, false, false]);
   });
   it('audit2 mon.majestic-stag (11222, 11224): a Push of the Stag is no movement of a Monster, so they do not flee', () => {
     const t = grove(1), u = t.u('stag'), w = t.s.map.w, g = grid(t.s);
@@ -84,7 +86,7 @@ describe('sec.greenmark.sacred-deer-of-the-grove and mon.majestic-stag (11224)',
     for (let seed = 1; seed < 60; seed++) {
       const t = grove(seed), m = goblin(t), was = t.u('stag').sq, l = way(t, [was], 3, { mover: m }), { w, h } = t.s.map;
       if (!l) continue;
-      push(t, m, l);
+      stride(t, m, l);
       const u = t.u('stag'), edge = (q: number): number => Math.min(q % w, Math.floor(q / w), w - 1 - (q % w), h - 1 - Math.floor(q / w));
       expect(u.at === 'gone' || t.gap(was, u.sq) <= 8).toBe(true);
       expect(edge(u.sq)).toBeLessThan(edge(was));

@@ -249,15 +249,15 @@ describe('audit: the prison', () => {
     t.end().start(lord(t).id);
     expect(t.s.scen.boon).toBeUndefined();
   });
-  it("audit scn.sun-drowned-6.cinder-lords-release (R-244): a Summon of the Liberators makes them hostile to all but the Liberators' Heroes, and the Boon stays open", () => {
-    const t = freed(six({ mode: 'pvpve' })), b = lib(t), side = b === 'A' ? 0 : 1;
+  it('audit scn.sun-drowned-6.cinder-lords-release (R-244): a Summon of the Liberators is a Party B combatant, so its attack forfeits the Boon', () => {
+    const t = freed(six({ mode: 'pvpve' })), b = lib(t);
     t.ops(`${b}1`, [{ op: 'summon', key: 'mon.summon.rift-hound', at: 'self', within: 3, act: false }]);
     const pet = t.s.units.find((u) => u.kind === 'summon')!, u = lord(t);
     t.set((s) => { s.units[pet.id].sq = u.sq - 1; s.units[pet.id].z = 2; });
     t.start(pet.id).act(`nat:${pet.nat[0]}`, u.id).end();
-    expect([t.s.scen.forfeit, enmity(t)]).toEqual([undefined, [true, side ? ['', 'heroes'] : ['heroes', '']]]);
+    expect([t.s.scen.forfeit, enmity(t)]).toEqual([1, [true, null]]);
     t.start(lord(t).id);
-    expect(t.s.scen.boon).toBe(side + 1);
+    expect(t.s.scen.boon).toBeUndefined();
   });
   it('audit scn.sun-drowned-6.cinder-lords-release (14228): attacked by the Jailers first and by a Liberator afterwards, it is forfeited all the same', () => {
     const t = freed(six({ mode: 'pvpve' }));
@@ -591,7 +591,7 @@ describe('closing audit', () => {
     t.set((s) => { s.units[u.id].av = 40; });
     stand(t, who, u.sq - 1, 2).start(who).act('attack:0', u.id).end();
     const side = lib(t) === 'B' ? 1 : 0;
-    expect([t.s.scen.forfeit, t.s.scen.stirred, enmity(t)]).toEqual([undefined, 1, [true, side ? ['', 'heroes'] : ['heroes', '']]]);
+    expect([t.s.scen.forfeit, t.s.scen.stirred, enmity(t)]).toEqual([undefined, 1, [true, side ? ['', 'all'] : ['all', '']]]);
     t.start(lord(t).id);
     expect(t.s.scen.boon).toBe(side + 1);
   });
@@ -796,7 +796,7 @@ describe("sweep 3, the third look at the Cinder Lord's Release", () => {
   it(`${ID} (14228), f4: a Monster is a combatant "from any other side" too: attacked by one, they turn hostile, and still grant the Boon`, () => {
     const t = freed(six({ mode: 'pvpve' })), side = lib(t) === 'B' ? 1 : 0, imp = t.s.units.find((u) => u.key === MEPH)!;
     t.hurt(lord(t).id as never, imp.id as never, 1);
-    expect([t.s.scen.forfeit, t.s.scen.stirred, enmity(t)]).toEqual([undefined, 1, [true, side ? ['', 'heroes'] : ['heroes', '']]]);
+    expect([t.s.scen.forfeit, t.s.scen.stirred, enmity(t)]).toEqual([undefined, 1, [true, side ? ['', 'all'] : ['all', '']]]);
     t.start(lord(t).id);
     expect(t.s.scen.boon).toBe(side + 1);
   });

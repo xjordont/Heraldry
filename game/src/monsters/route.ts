@@ -73,6 +73,8 @@ function field(n: Nav, k: Nav['modes'][0], max: Half, x: { free?: boolean; calm?
 
 /** The melee distance of the Monster's melee attacks, or of one of them (0: it has none). */
 export function meleeBands(s: State, u: Unit, nat?: string): number { let r = 0; for (const a of attacksOf(s, u)) if (a.how === 'melee' && (!nat || a.nat === nat)) r = Math.max(r, reachOf(s, u, a.p)); return r; }
+/** The melee distance at which a movement toward `x` may end: it must leave the Monster Engaged with them unless they are Knocked Out (7699, Q10), or cannot be Engaged at all. */
+export const closeIn = (s: State, u: Unit, x: Unit, bands: number): number => (bands > 1 && x.hp > 0 && !(asks(s, 'noEngage') && (flag(s, 'noEngage', x.id) || flag(s, 'noEngage', u.id))) ? 1 : bands);
 /** The farthest range of the Monster's ranged attacks, or of one of them, in half inches (0: it has none). */
 export function shotRange(s: State, u: Unit, nat?: string, add?: Half): Half { let r = 0; for (const a of attacksOf(s, u)) if (a.how !== 'melee' && (!nat || a.nat === nat)) r = Math.max(r, add ?? rangeOf(s, u, a.p)); return r; }
 /** From here, `x` is within `r` square bands (1477). */
@@ -150,6 +152,8 @@ function part(n: Nav, k: Nav['modes'][0], f: Field, sq: Sq, calm = false): Go[] 
   // What is left of the movement pays for a part of the next Jump.
   const j = i === paid && i < way.length ? shortJump(g, o, f.m, end, way[i], k.max - cost) : null;
   if (j?.cost) { path.push(j.step); end = j.step[0]; cost += j.cost; z = j.z; }
+  // R-168: whoever may cling to a wall climbs as far up it as the movement allows.
+  if (f.m.crawls && i === paid && i < way.length && way[i][1] === 'c') while (cost + 2 <= k.max && verifyPath(g, o, f.m, [...path, [end, 'c']], k.max).ok) { path.push([end, 'c']); cost += 2; z++; }
   const go: Go = { mode: k.mode, path, end, z, cost, left: f.r.cost[sq] - cost, risk: path.length ? f.r.risk[end] : 0 };
   return i < paid || j?.met ? around(n, k, f, sq, calm, go) : [go];
 }
@@ -226,17 +230,16 @@ export function home(n: Nav, to: Sq[], r: Half = 0): Go[] | null {
   return l.length ? pickBest(l) : [stay(n)];
 }
 /**
- * Straight runs toward somebody (ruling R-03), each step closer: to the first square that passes the test, else as close as one can get. `full`: a run
- * that neither ends Engaged nor uses up the Speed does not count (8098). */
+ * Straight runs toward somebody (ruling R-03), each step closer: to the first square that passes the test, else as close as one can get. `full`: they go on
+ * until the distance is spent or the line is blocked, and any run of 1" or more counts (D-665). */
 export function straight(n: Nav, x: Unit, test: Test, full = false): Go[] | null {
-  if (test(n.u.sq, n.u.z)) return [stay(n)];
+  if (!full && test(n.u.sq, n.u.z)) return [stay(n)];
   const l: Go[] = [];
-  for (const k of n.modes) if (k.mode === 'walk' || k.mode === 'fly') { let more: ReturnType<typeof straightRuns> | null = null; for (const r of straightRuns(n.g, n.o, k.m, k.max, { sq: x.sq, sz: x.sz })) {
+  for (const k of n.modes) if (k.mode === 'walk' || k.mode === 'fly') { for (const r of straightRuns(n.g, n.o, k.m, k.max, { sq: x.sq, sz: x.sz })) {
     let path = r.path, ok = false;
-    for (let i = 1; i <= path.length && !ok; i++) { const q = path[i - 1][0]; if (test(q, zAt(n, q)) && verifyPath(n.g, n.o, k.m, path.slice(0, i), k.max).ok) { path = path.slice(0, i); ok = true; } }
+    if (full) ok = test(path[path.length - 1][0], zAt(n, path[path.length - 1][0]));
+    else for (let i = 1; i <= path.length && !ok; i++) { const q = path[i - 1][0]; if (test(q, zAt(n, q)) && verifyPath(n.g, n.o, k.m, path.slice(0, i), k.max).ok) { path = path.slice(0, i); ok = true; } }
     const end = path[path.length - 1][0], v = verifyPath(n.g, n.o, k.m, path, k.max);
-    // Only the movement stopped them if the same run would go on with more of it.
-    if (full && !ok && !engagedAt(n, end, v.z).length && !(more ??= straightRuns(n.g, n.o, k.m, FAR, { sq: x.sq, sz: x.sz })).some((y) => y.dir === r.dir && y.path.length > path.length)) continue;
     l.push({ mode: k.mode, path, end, z: v.z, cost: v.cost, left: ok ? 0 : distHalf(n.g.w, end, n.u.sz, x.sq, x.sz), risk: 0 });
   } }
   return l.length ? pickBest(l) : null;

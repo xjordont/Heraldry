@@ -294,13 +294,14 @@ describe('sec.ashlands.pressure-plate-alarm, carried across', () => {
   });
 });
 
+// R-207 (owner): the Hero comes by an own Shift, for a teleport moves nobody within a distance.
 describe('sec.ashlands.restless-grave-spirit, late', () => {
   const ID = 'sec.ashlands.restless-grave-spirit';
   const search = (t: Scene): boolean => { if (t.s.ask?.point === 'act') t.end(); t.set((s) => { const u = s.units[t.id('A1')]; u.ap = u.apMax; u.acted = false; }).start('A1').free(); return t.no(t.way('grave', 'search')) === null; };
   it(`${ID} (11354, 11037): while the spirit waits for room it is not dealt with, so the grave cannot be searched, and once it has come and is defeated it can`, () => {
     const t = go('scn.ashlands-1', ID), at = obj(t, 'grave')!.sq + 1, wall = round(t, at, 6).filter((c) => c !== at);
     bare(t, wall);
-    t.run((x) => { x.push('place', { u: t.id('A1'), sq: at, k: 'teleport' }); });
+    t.stepIn('A1', at);
     expect([live(t, 'mon.possessed-corpse').length, t.s.scen.ashSpirit]).toEqual([0, 1]);
     expect(search(t)).toBe(false);
     t.end(); bare(t).set((s) => { s.round++; }).fire('monsterPhaseEnd');
@@ -312,7 +313,7 @@ describe('sec.ashlands.restless-grave-spirit, late', () => {
   it(`${ID} (11354, 11037): of two Spectres one finds room: with that one defeated the grave stays shut until the other has come and is defeated too`, () => {
     const t = go('scn.ashlands-1', ID, { lvl: 6 }), at = obj(t, 'grave')!.sq + 1, one = at + 1, up = () => live(t, 'mon.spectre').filter((u) => u.hp > 0);
     bare(t, round(t, at, 6).filter((c) => c !== at && c !== one));
-    t.run((x) => { x.push('place', { u: t.id('A1'), sq: at, k: 'teleport' }); });
+    t.stepIn('A1', at);
     expect(up().map((u) => u.sq)).toEqual([one]);
     t.fell(up()[0].name, 'A2');
     expect(search(t)).toBe(false);
@@ -325,7 +326,7 @@ describe('sec.ashlands.restless-grave-spirit, late', () => {
   it(`${ID} (11354, 11037): a spirit that finds no room at the later moment either has failed to come, and the grave can be searched`, () => {
     const t = go('scn.ashlands-1', ID), at = obj(t, 'grave')!.sq + 1, wall = round(t, at, 6).filter((c) => c !== at);
     bare(t, wall);
-    t.run((x) => { x.push('place', { u: t.id('A1'), sq: at, k: 'teleport' }); });
+    t.stepIn('A1', at);
     t.set((s) => { s.round++; }).fire('monsterPhaseEnd');
     expect(live(t, 'mon.possessed-corpse')).toHaveLength(0);
     expect(search(t)).toBe(true);

@@ -76,10 +76,12 @@ export function victim(s: State, u: Unit, l: Unit[], a: StrikeArgs, hit: Uid[]):
   }
   const how = a.prefer ? { prefer: a.prefer } : {};
   if (a.pick && a.pick !== 'engaged') return choose(s, u, l, { ...how, rank: a.pick });
+  // The priority that the sequence states comes before the normal ones, that for the Engaged included (7749, D-732).
+  if (a.prefer) { const f = compile(a.prefer), first = l.filter((x) => !!f(look(s, u, x.id))); if (first.length) l = first; }
   // Step 2: the Engaged enemy with the lowest current HP. Nobody Engaged: the Primary Target, then the normal priorities.
   const e = l.filter((x) => x.hp > 0 && engages(s, u, x));
   if (e.length) { const p = choose(s, u, e, { ...how, rank: 'low' }); return p.why === 'only' ? { ...p, why: 'engaged' } : p; }
-  return choose(s, u, l, { ...how, rank: a.prefer ? 'near' : 'primary' });
+  return choose(s, u, l, { ...how, rank: 'primary' });
 }
 /** The legal ways to attack `x`: melee before ranged, or ranged first from a firing position. */
 export function waysAt(s: State, u: Unit, l: Form[], x: Unit, a: StrikeArgs): Form[] {

@@ -312,7 +312,7 @@ describe('Trailblazer', () => {
     expect(cost(rough([T], 'Ann...B'), 'A', 2)).toBe(2);
     expect(cost(rough([], 'Ann...B'), 'A', 2)).toBe(4);
     expect(cost(rough([T], 'Add...B'), 'A', 2)).toBe(4);
-    // Shallow water and weather\'s own are of the same kind; the Check for ice stays (R-74).
+    // Shallow water and weather\'s own are of the same kind; so is the Check for ice (R-74).
     expect(cost(rough([T], 'A~~...B'), 'A', 2)).toBe(2);
   });
   it('tal.ranger.trailblazer (2920): weather-made Difficult Terrain too, and no other made ground', () => {
@@ -323,10 +323,13 @@ describe('Trailblazer', () => {
     };
     expect([made(CAUSE.weather, [T]), made(CAUSE.weather, []), made(0, [T]), made(CAUSE.ice, [T])]).toEqual([2, 4, 4, 4]);
   });
-  it('tal.ranger.trailblazer (2920): Slippery Terrain still asks for its DEX Check (R-74)', () => {
+  it('tal.ranger.trailblazer (2920): Slippery Terrain of the ground asks for no DEX Check, and that of a Power does (R-74)', () => {
     const t = put(['Asss..B'], { A: pc([T]), B: foe() }).start('A');
-    t.dice([20, 19], [20, 19], [20, 19]).act('move', [3, 0]);
-    expect(t.evs('check').length).toBeGreaterThan(0);
+    t.dice().act('move', [3, 0]);
+    expect(t.evs('check').length).toBe(0);
+    const made = put(['A.....B'], { A: pc([T]), B: foe() }).set((s) => { s.patches.push({ id: 900, cells: [1, 2], addTags: TAG.slippery }); s.terrKey += 'slick'; }).start('A');
+    made.dice([20, 19], [20, 19], [20, 19]).act('move', [3, 0]);
+    expect(made.evs('check').length).toBeGreaterThan(0);
   });
   it('tal.ranger.trailblazer (2920): an adjacent ally ignores the first 1" of it, in each activation', () => {
     const t = put(['Annnn...B', 'C'], { A: pc([T]), C: ally(), B: foe() }).start('C');

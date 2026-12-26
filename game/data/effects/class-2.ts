@@ -23,7 +23,7 @@ const OPPORTUNIST: ReactSpec = {
   do: [{ op: 'attack', who: 'self', at: 'tgt', how: 'melee', adv: true }],
 };
 
-/** After a Shift or a teleport that keeps Hidden: the usual check waits for the next action or movement, by anyone (R-72). */
+/** After the Shift of Leap from Shadows, which keeps Hidden: the usual check waits for the next action or movement, by anyone. */
 const UNSEEN = 'fx.class-2.unseen';
 const unseen: RuleSpec = {
   name: 'Unseen',
@@ -136,7 +136,8 @@ export default {
         id: 'jump', name: 'Shadow Jump', cost: { ap: 1 }, limit: 'act', harmful: false, if: 'self.hidden',
         target: [{ t: 'square', range: 8, if: "terrain($sq, 'cover')" }],
         do: [
-          { op: 'grant', to: 'self', rule: UNSEEN },
+          // R-72: the usual check comes when the action has resolved.
+          { op: 'grant', to: 'self', until: 'source', rule: UNSEEN },
           { op: 'teleport', who: 'self', d: 8, to: 't0' },
         ],
       }],

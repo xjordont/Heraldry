@@ -65,7 +65,7 @@ export default {
     'pow.divine.luminous-wall': {
       target: [{ t: 'area', shape: { wall: 6 }, range: 18 }], crit: 'damage',
       do: [{
-        op: 'zone', at: 'area', name: 'Luminous Wall', veil: 'through', until: 'roundEnd', v: { die: "n('critDie')" },
+        op: 'zone', at: 'area', name: 'Luminous Wall', veil: 'sheet', until: 'roundEnd', v: { die: "n('critDie')" },
         // The die of a Critical Cast joins the first of these damage rolls, and no other (5324).
         rule: { on: [{ at: 'enters', who: 'enemy', once: 'adventure', do: [{ op: 'custom', fn: 'divine2.zoneDie' }, { op: 'damage', to: 'self', roll: "(1 + n('die'))d6 + own.SPI", type: 'holy' }] }] },
       }],

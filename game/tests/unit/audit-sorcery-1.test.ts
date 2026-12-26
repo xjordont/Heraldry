@@ -181,9 +181,9 @@ describe('the audit of the Sorceries', () => {
     const t = put([`A${'.'.repeat(19)}B`], { A: mage(['vacuum-pop'], { rules: [`${FX}far`] }), B: foe() }).start('A');
     expect(no(t, 'vacuum-pop', 'B')).toBeNull();
   });
-  it('pow.sorcery.vacuum-pop (6442): the Cover of Darkness stays (R-219), for the Casting Check (816) and for the damage', () => {
+  it('pow.sorcery.vacuum-pop (6442): the Cover of Darkness counts neither for the Casting Check (816) nor for the damage (R-219)', () => {
     const t = put(['A...B'], { A: mage(['vacuum-pop']), B: foe() }, { dark: true }).start('A');
-    act(t.dice([20, 15], [20, 14], [4, 4], [4, 2]), 'vacuum-pop', 'B');
+    act(t.dice([20, 15], [4, 2]), 'vacuum-pop', 'B');
     expect([dmg(t, 'B'), t.left]).toEqual([4, 0]);
   });
   it('pow.sorcery.arcane-hunger (6448): a failed cast works, the last NRG goes, and Temporary HP do not add up', () => {
@@ -253,10 +253,10 @@ describe('the second audit of the Sorceries', () => {
     const t = put(['A.C.B'], who([`${FX}owl`]), { dark: true }).start('A');
     act(t.dice(PASS, [4, 3]), 'vacuum-pop', 'B');
     expect([dmg(t, 'B'), t.left]).toEqual([5, 0]);
-    // Without it both causes stand there, and the one that stays gives one Disadvantage.
+    // Without it both causes stand there, and both are ignored (R-219).
     const u = put(['A.C.B'], who([]), { dark: true }).start('A');
-    act(u.dice(PASS, PASS, [4, 3], [4, 1]), 'vacuum-pop', 'B');
-    expect([dmg(u, 'B'), u.left]).toEqual([3, 0]);
+    act(u.dice(PASS, [4, 3]), 'vacuum-pop', 'B');
+    expect([dmg(u, 'B'), u.left]).toEqual([5, 0]);
   });
   it('pow.sorcery.vacuum-pop (6442): it takes effect after a failed Casting Check, and leaves nothing for the next attack', () => {
     const t = put(['A.C.B'], { A: { ...mage(['vacuum-pop']), plain: [3, 3, 0, 2], rec: { powers: [`${P}vacuum-pop`], items: [{ e: 'wpn.shortbow', q: 1 }] } }, C: foe(), B: foe() }).start('A');

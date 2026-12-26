@@ -247,11 +247,11 @@ describe('audit of items-4: Tier 5', () => {
     expect(go2(10).evs('check')).toHaveLength(0);
     expect(go2(11).evs('check')).toHaveLength(1);
   });
-  it('audit itm.ring-of-absolute-regeneration (4866): it restores a Knocked Out wearer above 0 HP, which ends Knocked Out (1785)', () => {
+  it('audit itm.ring-of-absolute-regeneration (4866): it gives a Knocked Out wearer nothing (R-285, owner)', () => {
     const t = put(['A........B'], { A: hero(['itm.ring-of-absolute-regeneration'], { hp: 5 }), B: foe({ rules: [zap('fell', 'arcane', '9')] }) }).start('B').act(go('fell'), 'A').end();
     expect([t.u('A').hp, has(t, 'A', 'knockedOut')]).toEqual([0, true]);
     t.round();
-    expect([t.u('A').hp, has(t, 'A', 'knockedOut')]).toEqual([2, false]);
+    expect([t.u('A').hp, has(t, 'A', 'knockedOut')]).toEqual([0, true]);
   });
 });
 

@@ -90,7 +90,7 @@ describe('a Monster succeeds on the Check of "a hazard marker that a scenario or
     expect(40 - t.s.units[id].hp).toBe(3);
   });
   it('e3 (12691, 12731, 529): the same at a Dust Hazard marker of The Buried Archive', () => {
-    const t = scene('scn.ashlands-4', { size: 2, lvl: 1, sec: 'none', rec: bare }).clear(true) as Scene, z = t.s.zones.find((x) => x.name === 'Dust Hazard')!, id = beast(t, 0); t.set((s) => { s.units[id].hp = s.units[id].hpMax = 40; }).run((g) => { g.push('place', { u: id, sq: z.cells[0], k: 'teleport' } as never); });
-    expect([t.s.units[id].sq, t.s.zones.some((x) => x.id === z.id), 40 - t.s.units[id].hp, t.s.units[id].cond.map((x) => x.c)]).toEqual([z.cells[0], false, 0, []]);
+    const t = scene('scn.ashlands-4', { size: 2, lvl: 1, sec: 'none', rec: bare }).clear(true) as Scene, z = t.s.zones.find((x) => x.name === 'Dust Hazard')!, id = beast(t, 0), q = z.cells.find((c) => !t.s.map.type[c] && !t.s.map.type[c + 1] && t.s.map.elev[c] === t.s.map.elev[c + 1])!; t.set((s) => { s.units[id].hp = s.units[id].hpMax = 40; }).stepIn(id, q); // R-207 (owner): an own Shift
+    expect([t.s.units[id].sq, t.s.zones.some((x) => x.id === z.id), 40 - t.s.units[id].hp, t.s.units[id].cond.map((x) => x.c)]).toEqual([q, false, 0, []]);
   });
 });

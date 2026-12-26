@@ -158,7 +158,7 @@ describe('The Antlered Warden of the Tithe', () => {
   const quiet: Roll = [6, 1, 'Stamp'];
   it(`${WARDEN}.enforce-the-tithe (10372) audit: two objectives before one, though farther, and loot is no objective`, () => {
     const t = field(['WW...B.C..A', 'WW.........'], WARDEN); t.run((g) => { const s = g.s, give = (x: string, kind: string): void => { const id = s.objs.length; s.objs.push({ id, kind, name: kind, key: kind, sq: -1, held: t.id(x), x: {} } as never); s.units[t.id(x)].carry.push(id); }; give('B', 'loot'); give('B', 'loot'); give('B', 'loot'); give('C', 'objective'); give('A', 'objective'); give('A', 'objective'); });
-    t.dice(quiet, ...five, [20, 2, ''], ...d(6, '', 1, 1), [20, 19, ''], [20, 19, ''], [2, 1, ''], ...d(8, '', 1, 1)); t.start('W');
+    t.dice(quiet, ...five, [20, 2, ''], [2, 2, 'which attack'], ...d(6, '', 1, 1), [20, 19, ''], [20, 19, ''], [2, 1, ''], ...d(8, '', 1, 1)); t.start('W');
     // Pulled 4" from column 10. C, at 7, is in the way of a straight line, and the Pull may bend.
     expect([has(t, 'A', 'immobilized'), has(t, 'B', 'immobilized'), has(t, 'C', 'immobilized')]).toEqual([true, false, false]);
   });
@@ -167,8 +167,8 @@ describe('The Antlered Warden of the Tithe', () => {
     const r = t.last.find((e) => e.t === 'damage.roll') as unknown as { dice: { r: number }[] };
     expect(lost(t, 'A')).toBe(r.dice.reduce((n, x) => n + x.r, 0) + 4 - 3);
   });
-  it(`${WARDEN}.wild-staff (10376) audit: no Check if AV stops it all`, () => { const t = field(['WW.A', 'WW..'], WARDEN, { A: { av: 30 } }).dice(quiet, ...no2, ...d(6, 'Staff', 2, 3)).start('W'); expect([lost(t, 'A'), has(t, 'A', 'slowed'), t.left]).toEqual([0, false, 0]); });
-  it(`${WARDEN}.charge (10380) audit: 3" is too short`, () => { const t = field(['WW.....A', 'WW......'], WARDEN).set((s) => { s.units[t0(s)].sq = 6; }).dice(quiet, ...no2, ...d(6, 'Staff', 2, 3), [20, 19, '']).start('W'); expect([col(t, 'W'), lost(t, 'A'), t.left]).toEqual([3, 9, 0]); });
+  it(`${WARDEN}.wild-staff (10376) audit: no Check if AV stops it all`, () => { const t = field(['WW.A', 'WW..'], WARDEN, { A: { av: 30 } }).dice(quiet, ...no2, [2, 2, 'which attack'], ...d(6, 'Staff', 2, 3)).start('W'); expect([lost(t, 'A'), has(t, 'A', 'slowed'), t.left]).toEqual([0, false, 0]); });
+  it(`${WARDEN}.charge (10380) audit: 3" is too short`, () => { const t = field(['WW.....A', 'WW......'], WARDEN).set((s) => { s.units[t0(s)].sq = 5; }).dice(quiet, ...no2, [2, 2, 'which attack'], ...d(6, 'Staff', 2, 3), [20, 19, '']).start('W'); expect([col(t, 'W'), lost(t, 'A'), t.left]).toEqual([3, 9, 0]); });
   const t0 = (s: { units: Unit[] }): number => s.units.findIndex((u) => u.kind === 'hero');
   it(`${WARDEN}.thundering-stamp (10381) audit: through a wall, on every enemy, and on none of its own`, () => {
     const t = field(['WW#A.', 'WWS..', '..B..'], WARDEN, { S: { m: 'mon.briarling', side: 2 } }).dice([6, 6, 'Stamp'], ...d(8, 'Stamp', 2, 3), ...no2, [2, 2, ''], ...d(6, 'Staff', 2, 2), [20, 19, '']);
@@ -289,7 +289,8 @@ describe('the five wyrms', () => {
     const t = seek((seed) => field(['WWW.c~.....', 'WWWA.......', 'WWW........'], VOSSEGAR, {}, { seed }), (x) => steps(x)[0] === 'Rising Flood');
     expect([hard(t, 10, 0), hard(t, 11, 0), hard(t, 4, 0), t.s.map.type[t.sq(4, 0)], (G2(t.s).tags[t.sq(5, 0)] & TAG.shallow) !== 0]).toEqual([true, false, true, 1, true]);
   });
-  const bitten = (rows: string[], h: Partial<Who>, wet: number[], z = 0): Table => flood(field(rows, VOSSEGAR, { A: h }), wet, TAG.deep | TAG.natural).set((s) => { s.units.find((u) => u.kind === 'hero')!.z = z; }).dice(...no2, ...d(8, 'Bite', 2, 2), ...d(8, 'Claws', 2, 2)).start('W');
+  // Struck from 2 squares away: by their own script they would first be Engaged (Q10), and a Pull would move nobody.
+  const bitten = (rows: string[], h: Partial<Who>, wet: number[], z = 0): Table => flood(field(rows, VOSSEGAR, { A: h }), wet, TAG.deep | TAG.natural).set((s) => { s.units.find((u) => u.kind === 'hero')!.z = z; }).dice(...d(8, 'Bite', 2, 2), ...d(8, 'Claws', 2, 2)).run((g) => { const w = g.s.units.find((u) => u.key === VOSSEGAR)!, a = g.s.units.find((u) => u.kind === 'hero')!; g.push('strike', { u: w.id, at: [a.id] }); });
   it(`${VOSSEGAR}.drowning-coils (10535) audit: Deep Water too, past the end of their next activation, and the way out goes with the condition`, () => {
     const t = bitten(['WWW.A', 'WWW..', 'WWW..'], {}, [3]).free(), out = `ability:${VOSSEGAR}.drowning-coils#on.0.do.1.then.1.rule#act.escape`;
     expect([col(t, 'A'), has(t, 'A', 'immobilized')]).toEqual([3, true]);
@@ -340,7 +341,7 @@ describe('monsters-15 closer', () => {
     expect([steps(t), lost(t, 'A'), t.left]).toEqual([['Burrow Ambush'], 0, 0]);
   });
 
-  const bite = (rows: string[], h: Partial<Who>, wet: number[], dice: Roll[]): Table => flood(field(rows, VOSSEGAR, { A: h }), wet, TAG.shallow | TAG.natural).dice(...no2, ...dice).start('W');
+  const bite = (rows: string[], h: Partial<Who>, wet: number[], dice: Roll[]): Table => flood(field(rows, VOSSEGAR, { A: h }), wet, TAG.shallow | TAG.natural).dice(...dice).run((g) => { const w = g.s.units.find((u) => u.key === VOSSEGAR)!, a = g.s.units.find((u) => u.kind === 'hero')!; g.push('strike', { u: w.id, at: [a.id] }); });
   const soft = [...d(8, 'Bite', 2, 2), ...d(8, 'Claws', 2, 2)];
   it(`${VOSSEGAR}.drowning-coils (10535) closer: out of the water onto dry ground is not Immobilized, and where the movement ends decides`, () => {
     const out = bite(['WWW.A', 'WWW..', 'WWW..'], {}, [4], soft), into = bite(['WWW.A', 'WWW..', 'WWW..'], {}, [3], soft);

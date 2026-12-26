@@ -9,7 +9,7 @@ beforeAll(async () => { await load(); });
 /** The scenario, the entry, its object, the distance, and the line. */
 const SITES: [string, string, string, number, number][] = [
   ['scn.sun-drowned-3', '', 'Pressure Plate', 1, 14005],
-  ['scn.greenmark-1', 'sec.greenmark.goblin-ambush-signposts', 'signpost1', 2, 11219],
+  // 11219 is no longer one of them (Q26).
   ['scn.undermarches-3', 'sec.undermarches.spider-ambush-ledge-and-eggs', 'sac1', 2, 11458],
   ['scn.undermarches-3', 'sec.undermarches.predators-glowing-lure', 'glow', 1, 11510],
   ['scn.mire-1', 'sec.mire.glyph-of-a-thousand-bites', 'glyph', 1, 11906],
@@ -35,12 +35,14 @@ describe('5. Moving within a distance of a hazard (R-325, 1353 to 1355)', () => 
       throw new Error(`no way past ${name}`);
     };
     const state = (t: Scene, id: number): string => JSON.stringify([t.s.objs[id].gone ?? false, t.s.objs[id].x ?? null, t.s.units.length]);
-    it(`R-325, ${sec || `${scn}.ancient-hazards`} (${line}): a Hero whom a Push carries past, from outside to outside, sets it off`, () => {
+    it(`R-325, ${sec || `${scn}.ancient-hazards`} (${line}): a Hero whose own Shift goes past, from outside to outside, sets it off, and a Push does not (R-207)`, () => {
       const { t, id, way, dir } = place(), was = state(t, id);
       // Only fire lights the gas.
       if (name === 'Gas Seep') t.set((s) => { s.units[t.id('A1')].cond.push({ c: 'burning', src: -1, by: -1 } as never); });
+      // R-207 (owner): only one's own Move or Shift moves within a distance; a Push, a Pull, a Slide, or a teleport does not.
       t.ops('', [{ op: 'push', to: '$x', d: way.length - 1, dir } as never], { x: t.id('A1') });
-      expect(t.evs('forced').length + Number(t.u('A1').sq !== way[0])).toBeGreaterThan(0);
+      expect([t.u('A1').sq !== way[0], state(t, id)]).toEqual([true, was]);
+      t.put('A1', way[0]).stride('A1', way.slice(1));
       expect(state(t, id)).not.toBe(was);
     });
   }

@@ -28,7 +28,9 @@ describe('scn.pale-city-3', () => {
     t.leave('A1'); expect(t.end_).toBeNull();
     t.fell('A2', 'B1');
     t.judge();
-    // A2 is Knocked Out, and so Defeated: the surviving Heroes of A have all escaped.
+    // R-59: A2 is Knocked Out, but lives, and has not escaped.
+    expect(t.end_).toBeNull();
+    t.set((s) => { s.units[t.id('A2')].at = 'dead'; }).judge();
     expect(t.end_).not.toBeNull();
   });
   it('scn.pale-city-3 (13599): the Coins of a Secondary Objective are not among "Heirlooms, Chests, and Monster CV"', () => {
@@ -317,9 +319,9 @@ describe('scn.pale-city-4', () => {
 // The closer's own checks of what was corrected.
 describe('the closer: scn.pale-city-3', () => {
   const coin = (t: Scene, side: 0 | 1, n: number, kind: string): Scene => t.set((s) => { s.parties[side]!.coins.push({ n, why: kind, kind } as never); });
-  it('scn.pale-city-3 (13599, 13601): Heirlooms, Chests, and Monster CV all count, and at equal Coin Value the most Heirlooms win', () => {
+  it('scn.pale-city-3 (13599, 13601): Heirlooms, Chests, and Monster CV all count, and at an equal count the total Coin Value decides (R-332)', () => {
     // One Heirloom at APL 1 is worth 18.
-    for (const [more, winner] of [[17, 0], [18, 0], [19, 1]] as const) for (const kind of ['cv', 'loot']) {
+    for (const [more, winner] of [[17, 0], [18, 1], [19, 1]] as const) for (const kind of ['cv', 'loot']) {
       const t = scene(M, { mode: 'pvpve', size: 2 }).clear(), k = box(t, true), h = `h${k.slice(2)}`;
       open(t, k); away(t, 'mon.restless-spirit', 'mon.pale-court-magistrate');
       t.put('A1', h); fresh(t, 'A1').start('A1').act(t.way(h, 'take')); t.end();
@@ -439,10 +441,10 @@ describe('the closer: scn.pale-city-4', () => {
     t.put('B1', 'core3'); fresh(t, 'B1').start('B1').act(t.way('core3', 'take')); t.end();
     t.leave('A1');
     expect(t.end_).toBeNull();
-    // Two Cores are 36, and one Core with 18 of Monster CV as well: the Tiebreaker decides. The 40 of a Secondary Objective do not count.
+    // Two Cores are 36, and one Core with 18 of Monster CV as well: a tie names no winner, so the total Coin Value decides, in which the 40 of a Secondary Objective count (R-332).
     t.set((s) => { s.parties[1]!.coins.push({ n: 18, why: 'x', kind: 'cv' } as never, { n: 40, why: 'y', kind: 'secondary' } as never); });
     t.leave('B1');
-    expect(t.end_?.winner).toBe(0);
+    expect(t.end_?.winner).toBe(1);
   });
   it('scn.pale-city-4.sparking-conduits (13653): friend, foe, and the Knocked Out alike, also diagonally and on the marker, 1" above, but not 2" away', () => {
     const t = scene(C, { size: 3 }).clear(true), w = t.s.map.w;

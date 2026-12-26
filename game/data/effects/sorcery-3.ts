@@ -25,7 +25,7 @@ const specs: Record<string, Printed> = {
     target: square(18, 6),
     do: [{ op: 'damage', to: 'area', roll: '4d8 + SPI', type: 'lightning' }, { op: 'push', to: 'area', d: 4, from: 'origin' }],
   },
-  // The LOS is the caster's, and "adjacent to an enemy" means an enemy of the Monster that is moved (R-208).
+  // The LOS is the caster's, and "adjacent to an enemy" means an enemy of the caster (R-208).
   [`${P}rift-rend`]: {
     target: one(18),
     do: [
@@ -84,7 +84,7 @@ const specs: Record<string, Printed> = {
     target: one(18),
     do: [{ op: 'damage', to: 't0', roll: '5d8 + SPI', type: 'psychic' }, { op: 'check', who: 't0', ab: 'SPI', fail: [{ op: 'ap', to: 'tgt', n: -2 }] }],
   },
-  // The Cover of Darkness stays (R-219).
+  // The Cover of Darkness is ignored too (R-219).
   [`${P}starfire-lance`]: { target: one(24), mods: [{ q: 'ignoreCover' }], do: [{ op: 'damage', to: 't0', roll: '6d6 + SPI', type: 'holy' }] },
   [`${P}chaos-dominion`]: {
     target: square(18, 4),

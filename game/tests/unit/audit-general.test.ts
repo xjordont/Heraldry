@@ -223,8 +223,10 @@ it('gen.savvy (2650): the AP stays spent, and a success is not a use', () => {
 });
 it('gen.tutelage (2647): it speaks for one Hireling in a round, though two attack', () => {
   const t = put(['A.HBG...'], { A: hero(['gen.tutelage']), H: { hire: 'hire.guard' }, G: { hire: 'hire.guard' }, B: foe() }).set((s) => { for (const i of [1, 2]) (s.units[i].x ??= {}).own = s.units[0].id; }).free();
-  t.start('H').say('Tutelage').act(BITE, 'B').end().start('G').say('Tutelage').act(BITE, 'B');
-  expect(offered(t, 'Tutelage')).toBe(1);
+  // R-159 (owner): the first attack takes it, unasked.
+  t.start('H').act(BITE, 'B');
+  const n = rolls(t).dice.length; t.end().start('G').act(BITE, 'B');
+  expect([offered(t, 'Tutelage'), rolls(t).dice.length]).toEqual([0, n - 1]);
 });
 it('gen.tactician (2648): not after the Tactician has left the battlefield', () => {
   const b = (at: string): number => { const t = put(['AC..B'], { A: hero(['gen.tactician']), C: hero(), B: foe() }).set((s) => { s.units[0].at = at as never; }); return initBonus(t.s, 0).reduce((m, p) => m + p.n, 0); };

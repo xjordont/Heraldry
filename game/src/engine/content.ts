@@ -386,7 +386,7 @@ function whom(o: Op, x: any): void {
   if (o.op === 'summon' && o.within !== undefined) { compile(o.within); if (!o.at || o.at === 'choose' || o.at === 'near') throw new Error('summon: within is measured from a place'); }
 }
 /** The keys of a TargetSpec. */
-const AIM = ['t', 'n', 'upTo', 'who', 'range', 'los', 'if', 'near', 'distinct', 'together', 'chain', 'empty', 'apart', 'clear', 'path', 'air', 'shape', 'hits', 'unseen', 'attack', 'label', 'rank', 'prefer'];
+const AIM = ['t', 'n', 'upTo', 'due', 'who', 'range', 'los', 'if', 'near', 'distinct', 'together', 'chain', 'empty', 'apart', 'clear', 'path', 'air', 'shape', 'hits', 'unseen', 'attack', 'label', 'rank', 'prefer'];
 /** Is such an op among these, outside the rules that they grant? */
 const holds = (x: unknown, op: string): boolean => Array.isArray(x) ? x.some((y) => holds(y, op)) : !!x && typeof x === 'object' && ((x as { op?: string }).op === op || Object.keys(x).some((k) => k !== 'rule' && holds((x as Record<string, unknown>)[k], op)));
 /** Does this program harm or test somebody, or give them a negative condition? The answer asks its conditions, except those about what only the program itself finds out (`n(...)`). Null: never. */
@@ -467,7 +467,7 @@ function ground(o: Op, x: any): void {
   if (o.op === 'area' || o.op === 'pickArea') for (const k of o.tags ?? []) word(k, TAG_WORDS, 'tags');
   const line = !!x.shape && ('cone' in x.shape || 'line' in x.shape || 'wall' in x.shape);
   if (o.op === 'zone') {
-    place(o.on, []); word(o.dark, ['normal', 'magical'], 'dark'); word(o.veil, ['through', 'opaque', 'wall'], 'veil'); word(o.quell, ['powers', 'areas'], 'quell');
+    place(o.on, []); word(o.dark, ['normal', 'magical'], 'dark'); word(o.veil, ['through', 'opaque', 'wall', 'sheet', 'night'], 'veil'); word(o.quell, ['powers', 'areas'], 'quell');
     if (o.dim !== undefined) compile(o.dim);
     if (o.terrain) { only(o.terrain, ['type', 'tags', 'clear', 'h', 'cause', 'powerWall'], 'terrain of a zone'); tiersOk(o.terrain.powerWall); words(o.terrain.tags, TAG, 'terrain'); words(o.terrain.clear, TAG, 'terrain'); words(o.terrain.cause, CAUSE, 'cause'); }
     if (o.on && o.shape && !('aura' in o.shape)) throw new Error('zone: only an Aura goes with a combatant (on)');
@@ -488,8 +488,8 @@ const TAG_WORDS = ['explosion', 'sound', 'speech', 'tremor', 'stone', 'heat', 'c
 const RULE_TAGS = [...TAG_WORDS, 'ice', 'sand', 'climate', 'thirst', 'fatigue', 'dangerous', 'trap', 'parry', 'undying', 'curse', 'control', 'form', 'disguise'];
 /** The kinds of action that AP are spent on (spendAp). */
 export const SPENDS = ['move', 'shift', 'attack', 'push', 'trip', 'power', 'scroll', 'item', 'ability', 'interact', 'stand', 'hide', 'spot', 'reload', 'wait', 'douse', 'react', 'other'];
-/** The classes of the op `dispel`, besides the conditions. */
-export const DISPELS: ReadonlySet<string> = new Set(['power', 'scroll', 'potion', 'poison', 'item', 'ability', 'curse', 'control', 'form', 'disguise', 'summon']);
+/** The classes of the op `dispel`, besides the conditions. `marks`: with what one of the other classes made, the conditions and Temporary HP that it gave (R-192). */
+export const DISPELS: ReadonlySet<string> = new Set(['power', 'scroll', 'potion', 'poison', 'item', 'ability', 'curse', 'control', 'form', 'disguise', 'summon', 'marks']);
 /** Refuses a class of effects that nobody knows. */
 export const dispelOk = (of: string): void => { for (const w of of.split(' ')) if (!DISPELS.has(w) && !NEGATIVE.has(w as never)) throw new Error(`dispel: unknown word "${w}". It is one of: ${[...DISPELS].join(' ')}, or a condition`); };
 /** What tagged() may ask. */

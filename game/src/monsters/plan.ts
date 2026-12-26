@@ -17,7 +17,7 @@ import { bandsFlat } from '../engine/geom.ts';
 import { isEnemy, speed, steered } from '../engine/unit.ts';
 import type { Op, Sel, Sq, State, TargetSpec, Uid, Unit } from '../engine/types.ts';
 import { placements } from './area.ts';
-import { crowd, home, meleeBands, nav, nearTo, places, shotAt, shotRange, straight, toNearest, toReach, toward, untilMet, within, type Go, type Nav } from './route.ts';
+import { closeIn, crowd, home, meleeBands, nav, nearTo, places, shotAt, shotRange, straight, toNearest, toReach, toward, untilMet, within, type Go, type Nav } from './route.ts';
 import { from, lurkers, sees, visible } from './sight.ts';
 import { canStrike, forms, can, type StrikeArgs } from './strike.ts';
 import { choose, foes, primaryOf, valid } from './target.ts';
@@ -45,13 +45,13 @@ export function strikePlan(n: Nav, x: Unit): Plan | null {
     // Those whom the Monster does not see are not avoided on the way: whoever they bump into Engages them (7673).
     if (l.length) return { t: x.id, goes: meet(n, l), hit: true, fire: true };
   }
-  const l = near > 0 ? toReach(n, nearTo(n, x, near)) : far > 0 ? toReach(n, shotAt(n, x, far)) : [];
+  const l = near > 0 ? toReach(n, nearTo(n, x, closeIn(s, u, x, near))) : far > 0 ? toReach(n, shotAt(n, x, far)) : [];
   return l.length ? { t: x.id, goes: meet(n, l), hit: true, fire: near <= 0 } : null;
 }
 const meet = (n: Nav, l: Go[]): Go[] => { const seen = new Set<Sq>(); return l.map((g) => untilMet(n, g)).filter((g) => !seen.has(g.end) && seen.add(g.end)); };
 /** As far as Speed allows toward a position from which the Monster could attack `x` (7707), or null when no legal route exists. */
 export function advancePlan(n: Nav, x: Unit): Plan | null {
-  const { s, u } = n, far = shotRange(s, u), beside = nearTo(n, x, Math.max(1, meleeBands(s, u)));
+  const { s, u } = n, far = shotRange(s, u), beside = nearTo(n, x, closeIn(s, u, x, Math.max(1, meleeBands(s, u))));
   // The target's own space is no position to attack from, even for the question where everyone else is left out.
   const near: typeof beside = (sq, z) => bandsFlat(n.g.w, sq, u.sz, x.sq, x.sz) > 0 && beside(sq, z);
   const l = (far > 0 ? toward(n, shotAt(n, x, far), true) : null) ?? toward(n, near) ?? crowd(n, near);
@@ -134,15 +134,15 @@ export function approachGoes(s: State, u: Unit, c: Ctx, o: Approach): Go[] | nul
   }
   const bands = meleeBands(s, u, o.nat) || (o.nat || u.kind === 'hero' ? 1 : 0), far = bands ? 0 : shotRange(s, u);
   return each(first(s, u, l), (t) => {
-    const f = far > 0 ? shotAt(n, t, far) : nearTo(n, t, Math.max(1, bands));
-    // A charge that covers no ground is no charge, so the step is not valid beside its target (7681, 7793).
+    const f = far > 0 ? shotAt(n, t, far) : nearTo(n, t, o.reach ? Math.max(1, bands) : closeIn(s, u, t, Math.max(1, bands)));
+    // A charge that covers no ground is no charge, so the step is not valid when the line is blocked at once (7681, D-665).
     if (o.line) { const l2 = straight(n, t, f, o.full); return l2?.some((x) => x.path.length) ? l2 : null; }
     const a = toReach(n, f);
     return a.length ? a : toward(n, f);
   });
 }
 /** Whom a movement toward several combatants is for: the first by the normal priorities. Of those who are tied, the Primary Target, whom a die may have named already (7689). */
-function first(s: State, u: Unit, l: Unit[]): Unit[] { if (l.length < 2) return l; const t = choose(s, u, l).tied, p = u.mon?.primary ?? -1; return (t.includes(p) ? [p] : t).map((x) => s.units[x]); }
+function first(s: State, u: Unit, l: Unit[]): Unit[] { if (l.length < 2) return l; return choose(s, u, l).tied.map((x) => s.units[x]); }
 /** The ways to each of several who are tied, marked with whom they lead to. */
 function each(l: Unit[], f: (x: Unit) => Go[] | null): Go[] | null {
   if (l.length === 1) return f(l[0]);

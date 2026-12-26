@@ -5,7 +5,6 @@ import type { EffectFile, Mod, Op, ReactSpec, TargetSpec } from '../../src/engin
 /** An Arcane Spell of Tier 1 or higher that is being cast, and not a scroll that is read (3035, R-81). */
 const SPELL = "atk.power && atk.trad == 'arcane' && atk.tier >= 1";
 const PLUS: Mod = { q: 'cast', v: 1, if: SPELL };
-const quickened = (until: 'source'): Op => ({ op: 'grant', to: 'self', until, rule: { name: 'Quick Cast', mods: [PLUS] } });
 /** A Check that the holder makes to resist: a Dodge is none (R-78). A scroll casts its Power. */
 const RESIST = "kind != 'dodge' && (resists('power') || resists('scroll'))";
 /** The same for an Arcane Spell, whoever has cast it: their own Arcane Snare asks the Wizard for a Check as well (5673), and `resists` leaves out what is one's own. No Arcane Spell asks its caster for any other Check but the Casting Check. */
@@ -56,13 +55,11 @@ export default {
       acts: [{ id: 'echo', name: 'Spell Echo', cost: { ap: 1, nrg: 2 }, power: { with: "e('tier') == 1 && e('trad') == 'arcane' && e('done') > 0 && !e('again')" }, do: [] }],
     },
     'tal.wizard.quick-cast': {
-      // In their own activation it is called for before the spell is chosen, so that the cheaper AP cost counts.
+      // Once during each of their own activations (Q1). It is called for before the spell is chosen, so that the cheaper AP cost counts.
       acts: [{
         id: 'quicken', name: 'Quick Cast', cost: { nrg: 1 }, limit: 'act',
         do: [{ op: 'grant', to: 'self', until: 'curActEnd', rule: { name: 'Quick Cast', mods: [{ q: 'costAp', v: -1, min: 1, once: 'next', if: "e('kind') == 'power' && e('trad') == 'arcane' && e('tier') >= 1" }, { ...PLUS, once: 'next' }] } }],
       }],
-      // A spell cast as a Reaction, in somebody else's activation: it costs 1 AP already, and gains the +1. Both are one use from one activation of theirs to the next (R-326).
-      on: [{ at: 'castDeclared', once: 'act', may: 'Quick Cast', cost: { nrg: 1 }, if: `!self.acting && !self.used('act:tal.wizard.quick-cast#act.quicken') && ${SPELL}`, do: [quickened('source')] }],
     },
     'tal.wizard.arcane-resistance': {
       mods: [{ q: 'resist', v: 'arcane' }, { q: 'check', v: 2, if: AGAINST }],
@@ -99,7 +96,7 @@ export default {
     },
     'tal.psion.psychic-echo': {
       on: [{
-        at: 'resolved', once: 'act', if: `${PSI} && fn('psiHurt', self) > 0 && fn('psiEchoes', self) > 0`,
+        at: 'resolved', once: 'act', if: `self.acting && ${PSI} && fn('psiHurt', self) > 0 && fn('psiEchoes', self) > 0`,
         do: [
           { op: 'pickUnits', from: { t: 'unit', who: 'enemy', range: 'global', los: false, if: "fn('psiEcho', tgt)" }, as: 'x', title: 'Psychic Echo: which enemy?' },
           { op: 'damage', to: '$x', roll: '1d6 + INT', type: 'psychic' },
@@ -129,7 +126,7 @@ export default {
     'tal.psion.psychic-overload': {
       on: [{
         // Not one who has dodged (R-84).
-        at: 'attackRolled', once: 'act', may: 'Psychic Overload', cost: { nrg: 1 }, if: `${PSI} && atk.damaging && fn('psiAffected', self) > 0`,
+        at: 'attackRolled', once: 'act', may: 'Psychic Overload', cost: { nrg: 1 }, if: `self.acting && ${PSI} && atk.damaging && fn('psiAffected', self) > 0`,
         do: [
           { op: 'pickUnits', from: { t: 'unit', who: 'enemy', range: 'global', los: false, unseen: true, if: 'in(atk.aff, tgt) && !atk.dodged' }, as: 'x', title: 'Psychic Overload: which enemy takes the bonus die?' },
           { op: 'extra', to: '$x', roll: 'baseDie' },
@@ -139,7 +136,7 @@ export default {
     'tal.psion.master-telekinetic': { mods: [{ q: 'forcedBy', v: 4, type: 'may', if: PSI }] },
     'tal.psion.mindquake': {
       on: [{
-        at: 'resolved', once: 'act', if: `${PSI} && fn('psiStanding', self) > 0`,
+        at: 'resolved', once: 'act', if: `self.acting && ${PSI} && fn('psiStanding', self) > 0`,
         do: [
           { op: 'pickUnits', from: HURT_FOE, as: 'x', title: 'Mindquake: which enemy?' },
           { op: 'each', of: '$x', do: [{ op: 'if', if: 'tgt.monster', then: [{ op: 'cond', to: 'tgt', c: 'stunned' }], else: [{ op: 'check', who: 'tgt', ab: 'SPI', dis: '!tgt.monster', fail: [{ op: 'ap', to: 'tgt', n: -1 }] }] }] },
@@ -194,7 +191,7 @@ export default {
     },
     'tal.trickster.hexed-blade': {
       on: [{
-        at: 'attackRolled', once: 'act', may: 'Hexed Blade', if: 'atk.weapon && atk.melee && !atk.tm',
+        at: 'attackRolled', once: 'act', may: 'Hexed Blade', if: 'self.acting && atk.weapon && atk.melee && !atk.tm',
         do: [
           { op: 'extra', to: 'targets', roll: '3', type: 'arcane' },
           { op: 'grant', to: 'self', until: 'source', rule: { name: 'Hexed Blade', on: [{ at: 'attackDamaged', do: [{ op: 'cond', to: 'tgt', c: 'silenced' }] }] } },

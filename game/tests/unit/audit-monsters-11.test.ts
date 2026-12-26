@@ -99,11 +99,11 @@ describe('Desert Naga and Fire Elemental', () => {
     const t = duel(FIRE, 1, { av: 5 }).dice([6, 2, 'Touch'], [6, 5, 'Touch']).start('M');
     expect([attacks(t), t.u('A').hp]).toEqual([['Touch>A', 'Touch>A'], 60 - 5 - 8]);
   });
-  it('audit mon.fire-elemental.fire-form (9581): the blow that defeats them burns too, each attack once, and one without damage not at all', () => {
+  it('audit mon.fire-elemental.fire-form (9581): the blow that defeats them burns nobody (D-635), each attack once, and one without damage not at all', () => {
     // A longsword: 1d10 + 3 less AV 1.
     const sword = (hp: number, avm = 1): Table => field(['AMM', '.MM'], { M: { m: FIRE, hp, av: avm } }, { A: armed('wpn.longsword') }).start('A');
-    const dead = sword(3).dice([10, 5, 'Longsword'], [6, 4, 'Fire Form']).act('attack:0', 'M');
-    expect([dead.u('M').hp <= 0, dead.u('A').hp]).toEqual([true, 56]);
+    const dead = sword(3).dice([10, 5, 'Longsword']).act('attack:0', 'M');
+    expect([dead.u('M').hp <= 0, dead.u('A').hp]).toEqual([true, 60]);
     const two = sword(21).dice([10, 3, 'Longsword'], [6, 4, 'Fire Form'], [10, 2, 'Longsword'], [10, 4, 'Longsword'], [6, 2, 'Fire Form']);
     // The second attack of an activation rolls its base die twice.
     two.act('attack:0', 'M').act('attack:0', 'M');
@@ -190,10 +190,10 @@ describe('Tomb Necromancer and Tomb Guardian', () => {
     const u = G(['.#......', '##......', '...G...S', '........', '.A......']).set(marker(0, 0)).free().start('G');
     expect(at(u, 'G')).toEqual([6, 2]);
   });
-  it('audit mon.tomb-guardian.hold-the-seal (9651): 6" and not 7", a marker that somebody carries is none, and one that fills its square is held from beside it', () => {
+  it('audit mon.tomb-guardian.hold-the-seal (9651): one they can reach in this activation, 4" and not 6" (D-706), a marker that somebody carries is none, and one that fills its square is held from beside it', () => {
     const go = (f: (s: State) => void): [number, number] => at(G(['A.....G']).set(f).free().start('G'), 'G');
     // Toward the marker in the south, or 4" toward A.
-    expect([go(marker(6, 6)), go(marker(6, 7))]).toEqual([[6, 4], [2, 0]]);
+    expect([go(marker(6, 4)), go(marker(6, 6))]).toEqual([[6, 4], [2, 0]]);
     expect(go(marker(6, 6, { held: 0 }))).toEqual([2, 0]);
     expect(go(marker(6, 4, { x: {} }))).toEqual([6, 3]);
   });
@@ -209,9 +209,9 @@ describe('Tomb Necromancer and Tomb Guardian', () => {
     // With nothing to do at all, the step is invalid.
     expect(note(G(['G']).free().start('G')).step).toBeUndefined();
   });
-  it('audit mon.tomb-guardian.ceremonial-glaive (9654): 2" and a diagonal of two squares, with AV', () => {
+  it('audit mon.tomb-guardian.ceremonial-glaive (9654): from a diagonal of two squares they step up until Engaged (Q10), with AV', () => {
     const t = G(['A..', '...', '..G'], { A: { av: 3 } }).dice([10, 5, 'Ceremonial Glaive']).start('G');
-    expect([at(t, 'G'), t.u('A').hp]).toEqual([[2, 2], 54]);
+    expect([at(t, 'G'), t.u('A').hp]).toEqual([[1, 1], 54]);
   });
   it('audit mon.tomb-guardian.stalwart (9659): a blunt Critical Hit neither halves the AV nor makes them Prone, and still explodes', () => {
     // A club, 1d4: 4 + 2 + 3 = 9, less AV 3.
@@ -376,8 +376,8 @@ describe('the closer', () => {
     // Toward A until Reach.
     expect(go({ kind: 'chest' })).toEqual([2, 0]);
   });
-  it('closer mon.tomb-guardian.hold-the-seal (9651): an Undead whom nobody can reach does not count, and an Invisible enemy in Reach is not attacked', () => {
-    const t = G(['.G#S', '..##', '....', '...A']).free().start('G');
+  it('closer mon.tomb-guardian.hold-the-seal (9651): an Undead out of reach in this activation does not count (D-706), and an Invisible enemy in Reach is not attacked', () => {
+    const t = G(['.G#S', '..##', '....', 'A...']).free().start('G');
     expect([note(t).step, attacks(t)]).toEqual(['mon.tomb-guardian.hold-the-seal', ['Ceremonial Glaive>A']]);
     const h = G(['G.A....'], { A: { cond: { invisible: true } } }).set(marker(0, 2)).free().start('G');
     expect(attacks(h)).toEqual([]);

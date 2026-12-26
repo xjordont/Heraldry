@@ -751,12 +751,15 @@ describe('Wolf, Boar, Great Eagle, and Lynx (3230 to 3233)', () => {
     t.dice([6, 4]).act(nat('boar', 'tusks'), 'B');
     expect(t.u('B').sq).toBe(t.sq(4, 0));
   });
-  it('tal.druid.wild-shape.great-eagle (3232): Large, Fly (10"), and no Cover from terrain while flying (R-86)', () => {
+  it('tal.druid.wild-shape.great-eagle (3232): Large, Fly (10"), and no Cover from terrain after Fly until the end of the round (R-86)', () => {
     const t = put(['......', '.A....', '......', '.....B'], { A: druid(), B: foe() }).start('A');
     expect(form(shape(t, 'great-eagle'))).toEqual([5, 2, 1]);
-    // A flying Move under way is a frame of the engine.
-    const asksFlying = (flying: boolean, from = 'terrain'): boolean => { if (flying) t.s.stack.push({ op: 'move', step: 0, v: { u: t.id('A'), mode: 'fly' } } as never); const r = flag(t.s, 'noCover', t.id('A'), { by: t.id('B'), tgt: t.id('B'), e: { from } }); if (flying) t.s.stack.pop(); t.set(() => {}); return r; };
-    expect([asksFlying(true), asksFlying(false), asksFlying(true, 'unit')]).toEqual([true, false, false]);
+    const open = (from = 'terrain'): boolean => flag(t.s, 'noCover', t.id('A'), { by: t.id('B'), tgt: t.id('B'), e: { from } });
+    const before = open();
+    t.decide({ n: t.s.ask!.n, act: { k: 'move', mode: 'fly', path: legal.path(t.s, t.u('A').id, 'fly', t.sq(3, 0))!.path } });
+    expect([before, open(), open('unit')]).toEqual([false, true, false]);
+    t.end().round();
+    expect(open()).toBe(false);
   });
   it('tal.druid.wild-shape.lynx (3233): Small, Difficult and Slippery Terrain cost and ask nothing, and it hides at any distance in Cover', () => {
     const t = put(['Addd...B'], { A: druid(), B: foe() }).start('A');

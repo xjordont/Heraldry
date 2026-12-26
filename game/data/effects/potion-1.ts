@@ -10,6 +10,8 @@ const rule = (name: string, mods: Mod[]): RuleSpec => ({ name, mods });
 /** An effect on somebody until the end of the round. */
 const give = (to: string, name: string, mods: Mod[]): Op => ({ op: 'grant', to, rule: rule(name, mods), until: 'roundEnd' });
 const self = (name: string, mods: Mod[]): ActSpec => use([give('self', name, mods)]);
+/** Whoever drinks a potion that restores HP: the user or one adjacent ally (4176, R-88). */
+const PATIENT: TargetSpec = { t: 'unit', who: 'allyOrSelf', if: 'same(self, tgt) || adj(self, tgt)', label: 'Choose yourself, or an adjacent ally' };
 const HELD: TargetSpec = { t: 'item', if: "n('held') == 1", label: 'Choose the weapon' };
 const held = (if_: string): TargetSpec => ({ t: 'item', if: `n('held') == 1 && ${if_}`, label: 'Choose the weapon' });
 const coat = (x: { until?: 'adventure'; uses?: number } = {}): Op => ({ op: 'coat', item: 't0', ...x });
@@ -47,7 +49,7 @@ export default {
     'pot.t1.oil-of-arcane-stones': use([coat({ until: 'adventure', uses: 3 })], [held("wpn(n('item'), 'wpn.sling')")]),
     'pot.t1.potion-of-aggression': self('Potion of Aggression', [{ q: 'dmg', v: '1d4', once: 'next', if: 'atk.attack && atk.melee' }]),
     'pot.t1.potion-of-climbing': self('Potion of Climbing', [{ q: 'climbFree', v: 'cheap' }, { q: 'checkAdv', if: "kind == 'climb' && ab == 'STR'" }]),
-    'pot.t1.healing-potion': use([{ op: 'heal', to: 'self', roll: '1d6' }]),
+    'pot.t1.healing-potion': use([{ op: 'heal', to: 't0', roll: '1d6' }], [PATIENT], { harmful: false }),
     'pot.t1.potion-of-poison': self('Potion of Poison', [
       { q: 'dmgType', v: 'poison', once: 'next', if: 'atk.attack && atk.weapon' },
       { q: 'bonusDice', v: '1d6', type: 'poison', once: 'next', if: 'atk.attack && atk.weapon' },
@@ -91,7 +93,7 @@ export default {
     'pot.t2.potion-of-adaptation': self('Potion of Adaptation', [{ q: 'immune', v: 'all', if: AMBIENT }, { q: 'condImmune', v: NEG, if: `by < 0 && (e('what') == 'weather' || ${WORDS})` }]),
     'pot.t2.potion-of-arcane-armour': self('Potion of Arcane Armour', [{ q: 'av', v: 2 }]),
     'pot.t2.potion-of-fire-breath': use([hurt('1d6', 'fire')], [{ t: 'area', shape: { cone: 4 }, hits: 'any' }]),
-    'pot.t2.potion-of-greater-healing': use([{ op: 'heal', to: 'self', roll: '2d6' }]),
+    'pot.t2.potion-of-greater-healing': use([{ op: 'heal', to: 't0', roll: '2d6' }], [PATIENT], { harmful: false }),
     'pot.t2.potion-of-growth': self('Potion of Growth', [
       { q: 'dmg', v: 1, if: 'atk.attack && atk.melee' },
       { q: 'reach', v: 3, if: 'atk.attack' },

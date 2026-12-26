@@ -116,10 +116,10 @@ describe('Beastman, the closing audit of Ravage after its correction', () => {
       expect([t.u('A').hp, t.u('B').hp, t.left]).toEqual([...want, 0]);
     }
   });
-  it('mon.beastman.ravage (7878), closing: still tied, one Random Determination (7688) for both Claws, not one for each', () => {
+  it('mon.beastman.ravage (7878), closing: still tied, one Random Determination (7688) for the first Claw; the target of the second is chosen as it strikes (D-655), and the one hurt has fewer HP by then', () => {
     // The script determines a Primary Target first (7669, 7786), with a tie and a roll of its own. Ravage names its target by itself.
     for (const [face, want] of [[1, [33, 40]], [2, [40, 33]]] as const) {
-      const t = field(['AWB'], { W: BEAST }).dice([2, 3 - face, 'Primary Target'], [2, face, 'nearest'], [6, 3, 'Claws'], [6, 4, 'Claws']).start('W');
+      const t = field(['AWB'], { W: BEAST }).dice([2, 3 - face, 'Primary Target'], [2, face, 'whom to attack'], [6, 3, 'Claws'], [6, 4, 'Claws']).start('W');
       expect([t.u('A').hp, t.u('B').hp, t.left]).toEqual([...want, 0]);
     }
   });
@@ -299,11 +299,11 @@ describe('Bugbear', () => {
     const far = go('A........W').dice().start('W');
     expect([hits(far), at(far, 'W')]).toEqual([[], [3, 0]]);
   });
-  it('mon.bugbear.long-limbed (7984): 2 squares on the diagonal are in Reach (1481), 3 squares are not', () => {
+  it('mon.bugbear.long-limbed (7984): from 2 squares away they still step up until they are Engaged (Q10)', () => {
     const t = field(['A..', '...', '..W'], { W: BUG }).dice([10, 3, 'Morningstar']).start('W');
-    expect([t.u('A').hp, at(t, 'W'), t.left]).toEqual([35, [2, 2], 0]);
+    expect([t.u('A').hp, at(t, 'W'), t.left]).toEqual([35, [1, 1], 0]);
     const s = field(['A..W'], { W: BUG }).dice([10, 3, 'Morningstar']).start('W');
-    expect([s.u('A').hp, at(s, 'W')]).toEqual([35, [2, 0]]);
+    expect([s.u('A').hp, at(s, 'W')]).toEqual([35, [1, 0]]);
   });
   it('mon.bugbear.long-limbed (7984): Reach does not change Engagement (1173)', () => {
     const t = field(['A.W'], { W: BUG }).free(); t.start('A');

@@ -55,7 +55,7 @@ describe('Tier 3', () => {
   });
   it('pot.t3.elixir-of-health (4239): Cursed goes first, so the HP come back', () => {
     const t = open([D('elixir-of-health')], {}, ['AB'], {}, hero([D('elixir-of-health')], { hp: 5, cond: { cursed: true, bleeding: true } }));
-    t.dice([6, 3], [6, 3]).act('item:0');
+    t.dice([6, 3], [6, 3]).act('item:0', 'A');
     expect([conds(t, 'A'), t.u('A').hp]).toEqual([[], 11]);
   });
   it('pot.t3.oil-of-invisibility (4240): a harmful Power ends it, and its damage has no Advantage', () => {
@@ -181,10 +181,10 @@ describe('Tier 3', () => {
   });
   it('pot.t3.potion-of-superior-healing (4256): never above the maximum, and nothing for a Cursed user', () => {
     const t = open([D('potion-of-superior-healing')], {}, ['AB'], {}, hero([D('potion-of-superior-healing')], { hp: 18 }));
-    t.dice([6, 6], [6, 6], [6, 6]).act('item:0');
+    t.dice([6, 6], [6, 6], [6, 6]).act('item:0', 'A');
     expect(t.u('A').hp).toBe(t.u('A').hpMax);
     const u = open([], {}, ['AB'], {}, hero([D('potion-of-superior-healing')], { hp: 3, cond: { cursed: true } }));
-    u.act('item:0');
+    u.act('item:0', 'A');
     expect(u.u('A').hp).toBe(3);
   });
 });
@@ -237,10 +237,10 @@ describe('Tier 4', () => {
     t.move(4, 0).act('item:0').dice([8, 5]).act('attack:0', 'B');
     expect(dealt(t)).toBe(10);
   });
-  it('pot.t4.potion-of-immunity (4270): a condition that is already there stays, against Prone no Trip works, and poison damage takes Poisoned with it', () => {
+  it('pot.t4.potion-of-immunity (4270): a condition that is already there ends (R-94, owner), against Prone no Trip works, and poison damage takes Poisoned with it', () => {
     const t = open([], {}, ['AB'], {}, hero([E('potion-of-immunity')], { cond: { slowed: true } }));
     t.say('The Slowed condition').act('item:0');
-    expect(conds(t, 'A')).toEqual(['slowed']);
+    expect(conds(t, 'A')).toEqual([]);
     const u = open([E('potion-of-immunity')]);
     u.say('The Prone condition').act('item:0').end().start('B');
     expect(u.no('trip:-1', 'A')).toMatch(/Immune/);

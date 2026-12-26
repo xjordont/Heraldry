@@ -387,13 +387,13 @@ describe('Hydra', () => {
     t.dice([10, 2, 'Bite']).move(3, 2);
     expect(t.u('B').hp).toBe(58);
   });
-  it('mon.hydra.many-headed-snap (10085): not a Move that ends apart, and not a Push (R-178)', () => {
+  it('mon.hydra.many-headed-snap (10085): not a Move that ends apart, but the end of forced movement (D-715)', () => {
     const t = field(['MMM...A', 'MMM....', 'MMM....'], { M: HYDRA });
     t.start('A').dice().move(4, 0);
     expect(t.u('A').hp).toBe(60);
-    t.run((g) => { g.push('forced', { u: t.id('A'), k: 'pull', d: 1, from: t.id('M'), by: t.id('M'), sid: -1 }); });
+    t.dice([10, 6, 'Bite']).run((g) => { g.push('forced', { u: t.id('A'), k: 'pull', d: 1, from: t.id('M'), by: t.id('M'), sid: -1 }); });
     expect(at(t, 'A')).toEqual([3, 0]);
-    expect(t.u('A').hp).toBe(60);
+    expect(t.u('A').hp).toBe(54);
   });
   it('mon.hydra.immune (10086): never Frightened or Bleeding', () => { expect([immune(mon(HYDRA), 'M', 'frightened'), immune(mon(HYDRA), 'M', 'bleeding'), immune(mon(HYDRA), 'M', 'prone')]).toEqual([true, true, false]); });
   it('mon.hydra.vulnerable (10087): double from fire', () => { expect(hurt(mon(HYDRA), 'M', 8, 'fire')).toBe(16); });

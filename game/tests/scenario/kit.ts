@@ -75,6 +75,16 @@ export class Scene extends Table {
   private fall(who: string, by: string, u: Uid): this { return by ? this.hurt(who, by, 999) : this.ops('', [{ op: 'lose', to: '$x', roll: '999', sure: true }], { x: u }); }
   /** A moment of the round: 'monsterPhaseStart', 'roundStart', ... */
   fire(at: Hook): this { return this.set((s) => { s.phase = at.startsWith('monster') ? 'monster' : at === 'roundEnd' ? 'end' : 'party'; }).run((g) => g.fire(at, { u: -1 })); }
+  /** Their own Shift along these squares, with nothing paid: what "moves within" a distance is (R-207, owner). */
+  stride(who: string | Uid, path: Sq[]): this { const u = typeof who === 'number' ? who : this.id(who); return this.run((g) => g.push('move', { u, mode: 'shift', path: path.map((q) => [q, 'w']), max: 999, granted: 1, by: -1 } as never)); }
+  /** Their own Shift of `n` squares in a direction: 1 North, 3 East, 5 South, and 7 West (10.1). */
+  glide(who: string | Uid, n: number, dir: number): this { const u = this.s.units[typeof who === 'number' ? who : this.id(who)], [x, y] = [[0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1]][dir - 1]; return this.stride(u.id, Array.from({ length: n }, (_, i) => u.sq + (i + 1) * (x + y * this.s.map.w))); }
+  /** Their own Shift of one square onto this one, from beside it. */
+  stepIn(who: string | Uid, to: Sq): this {
+    const id = typeof who === 'number' ? who : this.id(who), w = this.s.map.w, on = [1, -1, w, -w].map((d) => to + d).filter((q) => q >= 0 && q < w * this.s.map.h && distHalf(w, q, 1, to, 1) === 2), g = G2(this.s);
+    const from = on.find((q) => !g.type[q] && g.elev[q] === g.elev[to] && !this.s.units.some((u) => u.at === 'in' && u.sq === q)) ?? on[0];
+    return this.set((s) => { Object.assign(s.units[id], { sq: from, z: g.elev[to], at: 'in' }); }).stride(id, [to]);
+  }
   /** Beside the object, starts an activation, and uses it: the first way, or the one whose path ends in `how`. The activation goes on. */
   use(who: string, key: string, how = ''): this { const o = this.obj(key); if (this.s.ask?.point !== 'act' || this.s.ask.u !== this.id(who)) { this.put(who, key); this.start(who); } return this.act(this.way(key, how)); }
   /** The button for that, for `t.no(...)`. */

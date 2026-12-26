@@ -131,10 +131,9 @@ describe('the Toll Captain', () => {
     t.start('C');
     expect(t.u('B').sq).toBe(from + 1);
   });
-  it(`mon.toll-captain.command-raiders (12205): not a Bandit beyond 6", a Resting one, or another kind`, () => {
+  it(`mon.toll-captain.command-raiders (12205): not a Bandit beyond 6", or another kind, but a Resting one (D-869), who stays Resting`, () => {
     for (const [rows, who] of [
       [['C......B', '.......A'], { B: { m: 'mon.bandit' } }],
-      [['C..B', '...A'], { B: { m: 'mon.bandit', group: 2, asleep: true } }],
       [['C..B', '...A'], { B: { m: 'mon.goblin' } }],
     ] as const) {
       const t = raid(who, [...rows]);
@@ -600,12 +599,15 @@ describe('scn.greenmark-4: the endings', () => {
     take(t, 'A1', 'b1');
     t.leave('A1');
     expect(t.end_).toBeNull();
+    // R-59: Knocked Out, A2 still lives.
     t.fell('A2').judge();
+    expect(t.end_).toBeNull();
+    t.set((s) => { s.units[t.id('A2')].at = 'dead'; }).judge();
     expect(t.end_).toMatchObject({ winner: 0, why: 'Every surviving Hero of a party has escaped.' });
   });
   it(`scn.greenmark-4 (12303): the killer of the Broodmother gains 2 x (2 + 4 x APL), which breaks a tie in Silk but does not count as Silk`, () => {
     const t = scene(S4, { mode: 'pvpve', size: 2 }).clear().fell('brood', 'B1');
-    take(t, 'A1', 'b1'); t.leave('A1'); t.fell('A2').judge();
+    take(t, 'A1', 'b1'); t.leave('A1'); t.fell('A2').set((s) => { s.units[t.id('A2')].at = 'dead'; }).judge();
     expect(t.end_).toMatchObject({ winner: 0 });
     // CV 18 and the reward of 12.
     expect(t.end_!.coins[1]).toBe(30);

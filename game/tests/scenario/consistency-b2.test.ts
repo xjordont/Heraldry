@@ -51,7 +51,7 @@ describe('Late arrivals (11037)', () => {
   it('b2 sec.ashlands.restless-grave-spirit (11358): by APL one Corpse, one Spectre, or two, and with one party alone they are hostile to it as any Monster is', () => {
     const come = (lvl: number, mode?: 'pvpve'): unknown[] => {
       const t = go('scn.ashlands-1', 'sec.ashlands.restless-grave-spirit', { lvl, ...(mode ? { mode, rec: {} } : {}) }), was = t.s.units.length, q = t.obj('grave').sq; flat(t, q);
-      t.run((g) => { g.push('place', { u: t.id('A1'), sq: q + 2, k: 'teleport' }); });
+      t.stepIn('A1', q + 2); // R-207 (owner): an own Shift
       const l = t.s.units.slice(was).filter((u) => u.kind === 'monster' && u.at === 'in');
       return [l.map((u) => u.key), t.s.groups[l[0].group - 1].mild ?? null];
     };
@@ -62,7 +62,7 @@ describe('Late arrivals (11037)', () => {
     const g = grid(t.s), at = Array.from(g.type.keys()).find((c) => !g.type[c] && t.gap(c, den) >= 5 && t.gap(c, den) <= 6)!;
     const wall = (on: boolean): Scene => t.set((s) => { s.patches = on ? [...s.patches, { id: s.nextId++, name: 'b2', type: 2, cells: Array.from({ length: s.map.w * s.map.h }, (_, i) => i).filter((i) => t.gap(i, den) <= 4.5) } as never] : s.patches.filter((p) => p.name !== 'b2'); s.terrKey += 'b2'; });
     const l = () => t.s.units.filter((u) => /tundra-wolf|blackfire/.test(u.key ?? '') && u.at === 'in');
-    wall(true).free().run((x) => { x.push('place', { u: t.id('A1'), sq: at, k: 'teleport' }); });
+    wall(true).free().stepIn('A1', at); // R-207 (owner): an own Shift
     expect(l()).toHaveLength(0);
     wall(false).set((s) => { s.round++; }).fire('monsterPhaseEnd');
     expect(l().map((u) => u.key)[0]).toBe('mon.blackfire-hound');

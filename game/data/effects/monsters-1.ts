@@ -6,10 +6,11 @@ export default {
   batch: 'monsters-1',
   source: '7830-7985',
   rules: {
-    // 7878. "Engaged" is adjacent to an enemy that is not Knocked Out (1173). Both claws go at the same enemy, and then the activation ends. A tie follows 7683, which `nearest` applies to `enemies` alone.
+    // 7878. "Engaged" is adjacent to an enemy that is not Knocked Out (1173). The target of each claw is chosen as it strikes (D-655), and then the activation ends. A tie follows 7683, which `nearest` applies to `enemies` alone.
     'mon.beastman.ravage': {
       on: [{ at: 'actStart', if: 'self.engaged', do: [
-        { op: 'each', of: 'nearest(enemies(self, adj, it.hp > 0))', do: [{ op: 'strike', at: 'tgt', nat: 'mon.beastman.claws', n: 2 }] },
+        { op: 'strike', at: 'nearest(enemies(self, adj, it.hp > 0))', nat: 'mon.beastman.claws', n: 1 },
+        { op: 'strike', if: 'self.engaged', at: 'nearest(enemies(self, adj, it.hp > 0))', nat: 'mon.beastman.claws', n: 1 },
         { op: 'endAct', who: 'self' },
       ] }],
     },
@@ -34,7 +35,8 @@ export default {
     'mon.bugbear.lurk': { acts: [{ id: 'step', cost: {}, if: '!self.hidden && canHide(self)', do: [{ op: 'hide', who: 'self' }] }] },
     'mon.bugbear.ambusher': {
       acts: [{ id: 'step', cost: {}, if: 'self.hidden', target: [{ t: 'unit', who: 'enemy' }], do: [
-        { op: 'approach', to: 'tgt', nat: 'mon.bugbear.morningstar' },
+        // "Into Reach" is their own rule, and need not leave them Engaged (7699, Q10).
+        { op: 'approach', to: 'tgt', nat: 'mon.bugbear.morningstar', reach: true },
         { op: 'strike', at: 'tgt', nat: 'mon.bugbear.morningstar', mods: [{ q: 'dmg', v: '1d8', type: 'piercing' }] },
       ] }],
     },

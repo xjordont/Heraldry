@@ -134,11 +134,11 @@ describe('Tier 4 poisons', () => {
     k.dice([10, 5], ...d6(3), [20, 10]).act('attack:0', 'B');
     expect([u(k).wounds, hasCond(u(k), 'immobilized')]).toEqual([1, false]);
   });
-  it('psn.t4.hollow-moon-toxin (4415): no beneficial Powers from or on them until the round ends', () => {
+  it('psn.t4.hollow-moon-toxin (4415): no Powers from them, and no beneficial ones on them, until the round ends (R-105)', () => {
     const t = struck('psn.t4.hollow-moon-toxin', d6(3));
     expect(u(t).hp).toBe(6);
     const no = (h: boolean) => flagB(t, 'noPower', { harmful: h, scroll: false, ent: 'pow.arcane.arcane-dart' });
-    expect([no(false), no(true), flagB(t, 'noPower', { harmful: false, scroll: true })]).toEqual([true, false, false]);
+    expect([no(false), no(true), flagB(t, 'noPower', { harmful: false, scroll: true })]).toEqual([true, true, false]);
     const tg = (h: boolean) => flagB(t, 'untargetable', { what: 'power', harmful: h, kind: 'ally' }, 'C');
     expect([tg(false), tg(true)]).toEqual([true, false]);
     over(t);
@@ -293,12 +293,10 @@ describe('Tier 5 poisons', () => {
     hit(m, d6(4));
     expect(Boolean(u(m).mon?.shaken || u(m).mon?.shakenNow)).toBe(true);
   });
-  it('psn.t5.death-angel-ichor (4434): a Hero brought to 0 HP cannot be returned this round', () => {
+  it('psn.t5.death-angel-ichor (4434): a Hero brought to 0 HP can still be healed, as only a return from death is blocked (R-106)', () => {
     const t = struck('psn.t5.death-angel-ichor', [...d6(4), [20, 5]], { hp: 10 });
     expect(u(t).hp).toBe(0);
-    expect(gainHp(t)).toBe(0);
-    over(t);
-    expect(gainHp(t)).toBe(5);
+    expect([gainHp(t), flagB(t, 'noRise')]).toEqual([5, false]);
     const v = struck('psn.t5.death-angel-ichor', d6(4));
     expect(flagB(v, 'noRise')).toBe(false);
   });

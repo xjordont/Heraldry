@@ -2,7 +2,8 @@
 import type { EffectFile, Op, ReactSpec, RuleSpec, Trigger } from '../../src/engine/types.ts';
 
 /** The Blood Price is HP loss of rule 8.5. */
-const BLOOD = "e('ent') == 'rule.8-5'";
+/** HP lost from Blood Price, beyond what Temporary HP absorbs (1582, Q4). */
+const BLOOD = "e('ent') == 'rule.8-5' && amount > e('thp')";
 /** "one enemy affected by that roll": one who has dodged is affected no longer (R-84). The custom op saves the one chosen as `$foe`. */
 const ROLL_HITS = "fn('foesHit', self) > 0";
 const pickFoe = (title: string, of: 'hit' | 'hurt' | 'roll' = 'hit'): Op => ({ op: 'custom', fn: 'pickFoe', a: { of, title } });
@@ -43,7 +44,7 @@ const rules: Record<string, RuleSpec> = {
     at: 'attackRolled', once: 'round', may: 'Blood Surge', if: `atk.trad == 'sorcery' && atk.damaging && fn('foesRolled', self) > 0`,
     do: [pickFoe('Blood Surge: which enemy takes it?', 'roll'), { op: 'choose', title: 'Blood Surge: how much HP do you lose?', opts: [1, 2, 3, 4, 5].map((n) => ({ label: `${n} HP`, if: `self.lvl >= ${n}`, do: surge(n) })) }],
   }] },
-  'tal.sorcerer.channel-vitality': { on: [{ at: 'lostHp', if: `${BLOOD} && amount >= 2`, do: [{ op: 'nrg', to: 'self', n: 1 }] }] },
+  'tal.sorcerer.channel-vitality': { on: [{ at: 'lostHp', if: `${BLOOD} && amount - e('thp') >= 2`, do: [{ op: 'nrg', to: 'self', n: 1 }] }] },
   'tal.sorcerer.infernal-grace': { mods: [{ q: 'costBlood', v: -2, once: 'round', if: "!e('ok')" }] },
   'tal.sorcerer.burning-soul': { mods: [{ q: 'dmg', v: 1, type: 'fire', if: `(atk.weapon || atk.trad == 'sorcery') && ${FLAT_DUE}` }], on: flatGiven },
   'tal.sorcerer.infernal-familiar': { acts: [{
@@ -59,7 +60,7 @@ const rules: Record<string, RuleSpec> = {
   'tal.sorcerer.blood-vortex': { on: [{ at: 'lostHp', if: BLOOD, do: [{ op: 'lose', to: 'enemies(self, 3)', roll: '1', sure: 'reduce' }] }] },
   'tal.sorcerer.warp-step': { on: [{ at: 'lostHp', once: 'round', may: 'Warp Step', if: `${BLOOD} && self.hp > 0`, do: [{ op: 'teleport', who: 'self', d: 2, los: true }] }] },
   'tal.sorcerer.cataclysmic-pulse': { on: [{
-    at: 'resolved', once: 'act', if: "atk.trad == 'sorcery' && fn('foesHurt', self) > 0",
+    at: 'resolved', once: 'act', if: "self.acting && atk.trad == 'sorcery' && fn('foesHurt', self) > 0",
     do: [
       pickFoe('Cataclysmic Pulse: around which enemy?', 'hurt'),
       { op: 'damage', to: 'enemies(sq:$foe, 3, !in($foe, it))', roll: '1d6', type: 'fire', sep: false },
@@ -67,7 +68,7 @@ const rules: Record<string, RuleSpec> = {
   }] },
   'tal.sorcerer.living-conduit': {
     mods: [{ q: 'hpMax', v: 4 }, { q: 'nrgMax', v: 4 }],
-    on: [{ at: 'lostHp', once: 'round', if: `${BLOOD} || e('ent') == 'tal.sorcerer.blood-surge'`, do: [{ op: 'nrg', to: 'self', n: 1 }] }],
+    on: [{ at: 'lostHp', once: 'round', if: `(${BLOOD}) || e('ent') == 'tal.sorcerer.blood-surge'`, do: [{ op: 'nrg', to: 'self', n: 1 }] }],
   },
   'tal.sorcerer.searing-blood': { reacts: [{
     id: 'cast', name: 'Searing Blood', on: 'blood', cost: { ap: 1 }, protects: 'none', if: "!atk.tag('searing') && (knows(self, 'sorcery', 0) || knows(self, 'sorcery', 1))",
@@ -110,8 +111,8 @@ const rules: Record<string, RuleSpec> = {
     at: 'attackRolled', once: 'source', if: `atk.trad == 'druidic' && atk.damaging && ${ROLL_HITS} && ${DUE}`,
     do: [pickFoe('Stormcaller: which enemy takes 1d8 more?'), { op: 'extra', to: '$foe', roll: '1d8' }, GIVEN],
   }] },
-  // R-85: Beast Summons of the Druid and Animal Companions that belong to the Druid. Every Summon counts by itself.
-  'tal.druid.packspeaker': { aura: [{ r: 6, who: 'ally', if: 'self.maker == own && (self.summon || self.companion)', mods: [{ q: 'dmg', v: 2, if: 'atk.attack' }, { q: 'speed', v: 1 }] }] },
+  // R-85: Beast Summons of the Druid, Animal Companions that belong to the Druid, and a Beast while a Power of the Druid directs its activation.
+  'tal.druid.packspeaker': { aura: [{ r: 6, who: 'any', if: "(self.maker == own && (self.summon || self.companion)) || (self.beast && self.acting && fn('directs', own, self))", mods: [{ q: 'dmg', v: 2, if: 'atk.attack' }, { q: 'speed', v: 1 }] }] },
   'tal.druid.barkskin': { acts: [{
     id: 'bark', name: 'Barkskin', cost: { ap: 1 }, if: `self.form != '${WILD}'`,
     do: [{ op: 'grant', to: 'self', until: 'roundEnd', rule: { name: 'Barkskin', mods: [{ q: 'av', v: 1 }] } }, { op: 'thp', to: 'self', n: 5 }],
@@ -133,8 +134,8 @@ const rules: Record<string, RuleSpec> = {
   /* ---------------------------------------------------- Wild Shape Forms */
   'tal.druid.wild-shape.wolf': { mods: [{ q: 'dmg', v: 2, type: 'piercing', if: "atk.attack && !atk.weapon && count('any', tgt, adj, ally(self, it) && it != self) > 0" }] },
   'tal.druid.wild-shape.boar': { on: [pushed(1, `!atk.weapon && ${charged(3)}`)] },
-  // R-86: only while the flying Move is in progress.
-  'tal.druid.wild-shape.great-eagle': { mods: [{ q: 'noCover', if: "self.flying && e('from') == 'terrain'" }] },
+  // R-86: from the use of Fly until the end of the round.
+  'tal.druid.wild-shape.great-eagle': { on: [{ at: 'moveStart', if: "kind == 'fly'", do: [{ op: 'grant', to: 'self', until: 'roundEnd', rule: { name: 'Great Eagle', mods: [{ q: 'noCover', if: "e('from') == 'terrain'" }] } }] }] },
   'tal.druid.wild-shape.lynx': { mods: [{ q: 'hideDist', v: 0, if: 'cover(self, by)' }, { q: 'ignoreTerrain' }, { q: 'ignoreTerrain', v: 'slippery' }] },
   'tal.druid.wild-shape.bear': {
     mods: [{ q: 'noForced' }],

@@ -71,13 +71,13 @@ describe('the Binding Points of the Iron-Vein Vault (12907, 12909)', () => {
 });
 
 describe('the Swarm when nobody is left (14794)', () => {
-  it('clock.swarm (14794): the panel says that no Monsters are there, and that Round 8 still counts', () => {
+  it('clock.swarm (14794): the panel says that no Monsters are there, and that the Swarm is beaten (Q21)', () => {
     const plan = makePlan(db, { from: 'skirmish', seed: 7, scenario: 'scn.pale-city-1', mode: 'pve', size: 2, variants: ['auto-setup'] }), t = scene('scn.pale-city-1', { size: 2 }) as Scene;
     t.set((s) => { s.scen.clock = 'clock.swarm'; });
     const of = (s: State) => briefing(db, s, plan, []).clock!;
     expect(of(t.s).short).toMatch(/^Swarm: \d+ of [1-9]\d* Awake$/);
     t.clear(true);
     expect(of(t.s).short).toBe('Swarm: no Monsters');
-    expect(of(t.s).text).toBe('No Monster Group is on the battlefield, so there is nobody to wake. Your party still loses if the objective is not complete at the end of Round 8. Nothing holds the Swarm back.');
+    expect(of(t.s).text).toBe('No Monster Group is on the battlefield, so the Swarm is beaten while none comes.');
   });
 });

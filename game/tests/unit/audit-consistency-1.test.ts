@@ -67,7 +67,7 @@ describe('3. Sweeping Blow (R-174)', () => {
   });
 });
 
-describe('4. Once during each activation (R-326)', () => {
+describe('4. Once during each activation (Q1, before R-326)', () => {
   const BOLT = (): string => [...C.powers.values()].find((p) => p.spec.id?.startsWith('pow.sorcery.') && p.spec.target?.length === 1 && p.spec.target[0].t === 'unit' && !p.spec.react && p.spec.do.length === 1 && p.spec.do[0].op === 'damage')!.spec.id!;
   it('audit tal.sorcerer.cataclysmic-pulse (3155): one roll for all within 3" of the chosen enemy, not that enemy, not one 4" away, once in the activation, and again in the next', () => {
     const bolt = BOLT(), t = put(['A...B..C...', '....D......', '........E..'], { A: caster(bolt, { rec: { powers: [bolt], talents: ['tal.sorcerer.cataclysmic-pulse'] } }), B: foe({ hp: 200 }), C: foe({ hp: 200 }), D: foe({ hp: 200 }), E: foe({ hp: 200 }) }).free();
@@ -84,13 +84,13 @@ describe('4. Once during each activation (R-326)', () => {
     for (tries = 0; burnt().length < 4 && tries < 3; tries++) t.say('B').act(`power:${bolt}`, 'B');
     expect(burnt()).toHaveLength(4);
   });
-  it('audit tal.wizard.quick-cast (3035): used for a Reaction, it is there again from the start of the next activation of the Wizard', () => {
+  it('audit tal.wizard.quick-cast (3035): Q1: not offered for a Reaction, and there in their own activation', () => {
     const T = 'tal.wizard.quick-cast', ID = 'pow.arcane.spell-shield';
     C.powers.delete(ID);
     C.addPower(ID, { id: ID, react: { on: 'declare', protects: 'self', effect: { k: 'reduce', roll: '4' } }, target: [], do: [] } as never);
     const t = put(['BA..'], { A: hero({ plain: [0, 0, 3, 0], ap: 3, nrg: 9, rec: { cls: 'cls.wizard', nrgMax: 9, powers: [ID], talents: [T] } }), B: foe({ plain: [3, 0, 0, 0], ap: 3, rec: { items: [{ e: 'wpn.longsword', q: 1, slot: 'main' }] } as never }) }).free();
     t.start('B').say(ID, 'Quick Cast').act('attack:0', 'A').end();
-    expect(t.asked.filter((q) => q.point !== 'act' && JSON.stringify(q).includes('Quick Cast')).length).toBe(1);
+    expect(t.asked.filter((q) => q.point !== 'act' && JSON.stringify(q).includes('Quick Cast')).length).toBe(0);
     t.set((s) => { s.units[t.id('A')].ap = 3; s.units[t.id('A')].nrg = 9; }).start('A');
     expect(t.no(`ability:${T}#act.quicken`)).toBeNull();
   });
@@ -115,11 +115,11 @@ describe('7. The items of a Knocked Out Hero (R-285, R-115)', () => {
       expect([go(false), go(true)]).toEqual([true, false]);
     });
   for (const [e, line, n] of [['itm.mantle-of-the-phoenix', 4821, 1], ['itm.cloak-of-divine-life', 4825, 2], ['itm.cloak-of-eternity', 4826, 1]] as const)
-    it(`audit ${e} (${line}): at the end of each round ${n} HP, standing or fallen, never above the maximum, and not to somebody dead`, () => {
+    it(`audit ${e} (${line}): at the end of each round ${n} HP, standing, never above the maximum, and not to somebody Knocked Out (R-285, owner) or dead`, () => {
       const up = put(['A.....B'], { A: hero({ hp: 5, rec: { items: [{ e, q: 1, slot: 'back' }] } as never }), B: foe() }).round();
       expect(up.u('A').hp).toBe(5 + n);
       const ko = put(['A.....B'], { A: fallen(e, 'back'), B: foe() }).round();
-      expect([ko.u('A').hp, ko.u('A').cond.some((c) => c.c === 'knockedOut')]).toEqual([n, false]);
+      expect([ko.u('A').hp, ko.u('A').cond.some((c) => c.c === 'knockedOut')]).toEqual([0, true]);
       const dead = put(['A.....BC'], { A: fallen(e, 'back'), B: foe(), C: hero() }).set((s) => { s.units[0].at = 'dead'; }).round();
       expect([dead.u('A').at, dead.u('A').hp]).toEqual(['dead', 0]);
     });

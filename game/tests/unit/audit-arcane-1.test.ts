@@ -216,9 +216,9 @@ describe('audit of arcane Tier 1', () => {
     const h = put(['A..cB'], { A: mage('spell-lance'), B: foe({ hidden: true }) }).start('A');
     expect(h.no(cast('spell-lance'), 'B')).toMatch(/Hidden/);
   });
-  it('pow.arcane.spell-lance (5636, R-219): the Cover of Darkness still gives Disadvantage on the Casting Check', () => {
-    const t = put(['A...B'], { A: mage('spell-lance'), B: foe() }, { dark: true }).start('A').dice(OK, OK, [12, 7], [12, 3]).act(cast('spell-lance'), 'B');
-    expect([lost(t, 'B'), t.left]).toEqual([5, 0]);
+  it('pow.arcane.spell-lance (5636, R-219): the Cover of Darkness gives no Disadvantage', () => {
+    const t = put(['A...B'], { A: mage('spell-lance'), B: foe() }, { dark: true }).start('A').dice(OK, [12, 7]).act(cast('spell-lance'), 'B');
+    expect([lost(t, 'B'), t.left]).toEqual([9, 0]);
   });
 });
 
@@ -268,11 +268,11 @@ describe('second audit of arcane-1', () => {
     expect(go('arcane-bolt')).not.toBeNull();
     expect(go('spell-lance')).not.toBeNull();
   });
-  it('pow.arcane.spell-lance (5636, 791): Darkness gives no Cover to somebody adjacent, and keeps its own when another Cover is ignored', () => {
+  it('pow.arcane.spell-lance (5636, 791): Darkness gives no Cover to somebody adjacent, and its own is ignored with the rest (R-219)', () => {
     const near = put(['AB'], { A: mage('spell-lance'), B: foe() }, { dark: true }).start('A').dice(OK, [12, 7]).act(cast('spell-lance'), 'B');
     expect([lost(near, 'B'), near.left]).toEqual([9, 0]);
-    const t = put(['A.C.B'], { A: mage('spell-lance'), B: foe(), C: foe() }, { dark: true }).start('A').dice(OK, OK, [12, 7], [12, 3]).act(cast('spell-lance'), 'B');
-    expect([lost(t, 'B'), t.left]).toEqual([5, 0]);
+    const t = put(['A.C.B'], { A: mage('spell-lance'), B: foe(), C: foe() }, { dark: true }).start('A').dice(OK, [12, 7]).act(cast('spell-lance'), 'B');
+    expect([lost(t, 'B'), t.left]).toEqual([9, 0]);
   });
   it('pow.arcane.spell-lance (5636, 5281): no Power crosses a zone that lets none through', () => {
     C.addRule('fx.audit-arcane-1.seal', 'fx.audit-arcane-1.seal', { name: 'Seal', acts: [{ id: 'go', name: 'Seal', cost: {}, target: [{ t: 'point', range: 12 }], do: [{ op: 'zone', at: 't0', shape: { aura: 1 }, seal: true, name: 'Seal' }] }] });

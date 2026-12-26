@@ -6,7 +6,7 @@
 import { choose, settle } from '../monsters/target.ts';
 import { take, type G } from '../engine/core.ts';
 import type { ECtx } from '../engine/expr.ts';
-import { ctx, type Ctx } from '../engine/flow.ts';
+import { ctx, NOISE, type Ctx } from '../engine/flow.ts';
 import { cellsOf, distHalf, grid, terrKeyOf } from '../engine/geom.ts';
 import { sqOf } from '../engine/place.ts';
 import { moved, touch } from '../engine/query.ts';
@@ -14,7 +14,7 @@ import { surface } from '../engine/space.ts';
 import { attach } from '../engine/unit.ts';
 import type { Frame, Obj, Op, RuleSpec, Side, Sq, State, Uid, Unit } from '../engine/types.ts';
 import { J } from './judge.ts';
-import { addObj, removeObj } from './objects.ts';
+import { addObj, peek, removeObj } from './objects.ts';
 import { DEF } from './registry.ts';
 import type { Setup } from './setup.ts';
 import type { Coin, Goal, ScenarioFile, SecondaryDef, SpotSpec } from './types.ts';
@@ -112,6 +112,9 @@ const OPS: ScenarioFile['ops'] = {
   pcCollapse(g, f) {
     const s = g.s, c = c_(f), side = sideOf(s, c.by), p = side < 0 ? undefined : s.parties[side];
     g.drop();
+    // Collapsing terrain wakes the Resting Groups within 6" by itself (7626, D-628).
+    const arch = s.objs.find((x) => x.key === 'archway');
+    if (arch) NOISE.heard(g, (arch.cells ?? [arch.sq]).filter((q) => q >= 0), c.by);
     run(g, c.by >= 0 ? c.by : 0, `${ARCH}#on.1.do`);
     if (p) run(g, s.units[c.by].kind === 'hero' ? c.by : p.leader >= 0 ? p.leader : p.heroes[0], `${ARCH}#on.2.do`);
   },
@@ -183,21 +186,8 @@ const OPS: ScenarioFile['ops'] = {
       }
     }
   },
-  /** 11618: the question to the other party, or in solo and cooperative play the Resting Group. */
-  pcOracle(g, f) {
-    const s = g.s, c = c_(f), u = s.units[c.self], side = u.side as Side;
-    const hidden = s.opts.mode === 'pve' ? [] : s.objs.filter((o) => !o.gone && o.secret !== undefined && o.known && !o.known.includes(side));
-    const opts = [...hidden.map((o) => ({ id: `o${o.id}`, label: `The hidden face of ${o.name}` })), ...resting(s).map((n) => ({ id: `g${n}`, label: `The Resting ${s.groups[n - 1].name}` }))];
-    if (f.step === 0) {
-      if (!opts.length) return g.drop();
-      f.step = 1;
-      return g.ask(side, 'pick', u.id, 'What does the shard show?', opts, { ent: SHARD });
-    }
-    const x = (take(f) as string[])[0];
-    g.drop();
-    if (x[0] === 'o') { const o = s.objs[Number(x.slice(1))]; (o.known ??= []).push(side); g.emit('note', { k: 'reveal', u: u.id, obj: o.id, why: `${o.name}: ${String(o.secret)}.` }); }
-    else g.emit('note', { k: 'reveal', u: u.id, why: `${s.groups[Number(x.slice(1)) - 1].name}: ${names(s, Number(x.slice(1)))}.` });
-  },
+  /** 11618, R-221: a secret look at one face-down marker. */
+  pcOracle(g, f) { peek(g, f, g.s.units[c_(f).self], 'Which face-down marker does the shard show you?', SHARD); },
   /** 11602: after the Interact, they strike. */
   pcAnger(g, f) { const t = c_(f).tgt; g.drop(); run(g, t, `${WATCH}#on.1.do`); },
   /** 11603: "normal CV once hostile", and until then none. */
@@ -351,6 +341,8 @@ const AWAKEN: Op[] = [
 ];
 /** 11564, 11563: the icicles fall. */
 const ARRIVES = ['moveStep', 'forcedEnd', 'teleported'] as const;
+/** "Moves within": a Move or a Shift of their own (R-207). */
+const STRIDES = ['moveStep'] as const;
 const FALL: Op[] = [
   mark('iceFell'),
   custom('pcGone', { k: 'formation' }),
@@ -502,7 +494,7 @@ const specs: Record<string, RuleSpec> = {
   },
   [LAIR]: {
     name: 'Frozen Skeleton Lair Entrance',
-    on: [...ARRIVES.map((at) => ({ at, who: 'any' as const, if: "self.hero && !scen('lairOpen') && fn('pcTouches', self, 'crack', 2)", do: BONES }))],
+    on: [...STRIDES.map((at) => ({ at, who: 'any' as const, if: "self.hero && !scen('lairOpen') && fn('pcTouches', self, 'crack', 2)", do: BONES }))],
     acts: [act('search', 'Search the crack', 1, 'self.contests', [
       { op: 'if', if: "!scen('lairOpen')", then: BONES },
       { op: 'check', who: 'self', ab: 'INT', about: 'search', pass: [claim(LAIR, coins(4), { op: 'item', to: 'self', e: 'wpn.dagger', qual: ['qual.w.masterwork'] }, custom('pcDagger'), done(LAIR)), gone] },
@@ -549,7 +541,7 @@ const specs: Record<string, RuleSpec> = {
   [WOLVES]: {
     name: 'Territorial Tundra Wolf Pack',
     on: [
-      ...ARRIVES.map((at) => ({ at, who: 'any' as const, if: "self.hero && !scen('packCame') && fn('pcTouches', self, 'den', 6)", do: [mark('packCame'), ...PACK] })),
+      ...STRIDES.map((at) => ({ at, who: 'any' as const, if: "self.hero && !scen('packCame') && fn('pcTouches', self, 'den', 6)", do: [mark('packCame'), ...PACK] })),
       { at: 'placed', who: 'any', if: "e('kind') == 'reinforce' && fn('pcAlphaIs', it)", do: [custom('pcAlpha')] },
       { at: 'zeroAfter', who: 'any', if: "fn('pcAlphaIs', it) && fn('pcBlowSide') >= 0", do: [{ op: 'party', side: "fn('pcBlowSide')", do: [claim('pcAlpha', coins(4))] }] },
     ],

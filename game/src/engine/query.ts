@@ -59,9 +59,9 @@ function dedupe(s: State, u: Uid, xs: Entry[]): Entry[] {
 }
 /** Limits and distances of which the lowest counts, so that the lower one is the stronger effect. */
 const LOWEST: ReadonlySet<string> = new Set<QKey>(['speedMax', 'sight', 'rangeMax', 'attackMax', 'handsMax', 'standCost', 'hideDist']);
-/** Twice the average of a roll, which is a whole number. */
-const twice = (d: DExpr, c: ECtx): number => { let n = 0; for (const t of d.dice) n += t.sign * Number(t.n(c)) * (Number(t.sides(c)) + 1); for (const t of d.flat) n += t.sign * 2 * Number(t.f(c)); return n || 0; };
-/** Twice the size of one modifier, dice by their average, or null when it has no number. */
+/** Twice the highest possible result of a roll (R-270). */
+const twice = (d: DExpr, c: ECtx): number => { let n = 0; for (const t of d.dice) n += 2 * t.sign * Number(t.n(c)) * (t.sign < 0 ? 1 : Number(t.sides(c))); for (const t of d.flat) n += t.sign * 2 * Number(t.f(c)); return n || 0; };
+/** Twice the size of one modifier, dice by their highest result, or null when it has no number. */
 const force = (m: CMod, c: ECtx): number | null => { const n = m.v ? 2 * (Number(m.v(c)) || 0) : m.dice ? twice(m.dice, c) : null; return n === null ? null : LOWEST.has(m.q) ? -n : Math.abs(n); };
 /** Twice the first number that a rule has: in its modifiers, in its Auras, or in what its triggers do. */
 function numberOf(r: CRule, c: ECtx): number | null {
@@ -230,9 +230,17 @@ const PARTS: Record<string, ReadonlySet<QKey>> = { speed: new Set<QKey>(['speed'
 export const sheltered = (s: State, id: Uid, en: Entry, q?: QKey): boolean => id >= 0 && asks(s, 'noWeather') && (!!en.inst?.wx || !!en.r.spec.tags?.includes('climate')) && mods(s, 'noWeather', id).some((a) => (a.m.type === undefined || (q !== undefined && a.m.type.split(' ').some((k) => PARTS[k].has(q)))) && (a.m.raw === undefined || a.m.raw === 'all' || !!en.r.spec.tags?.some((k) => String(a.m.raw).split(' ').includes(k))));
 /** A Group at peace with everybody: it does not activate, and nobody is its enemy (11597). */
 export const calm = (x: GroupState | undefined): boolean => x?.mild !== undefined && x.mild[0] === 'all' && x.mild[1] === 'all';
+let asking = false;
+/** 7764, 9845, R-171: scenery until it wakes. It is an enemy for no rule, and may still be attacked and affected. */
+export const scenery = (s: State, u: Unit): boolean => {
+  if (asking || u.side !== 2 || !u.mon || s.groups[u.group - 1]?.awake !== false || !asks(s, 'custom')) return false;
+  asking = true;
+  try { return flag(s, 'custom', u.id, { e: { k: 'stillForm' } }); } finally { asking = false; }
+};
 /** Is one of them a Monster that is at peace with the other? Then they are neither enemies nor allies, and an attack may still choose either (11352, 11597). */
 export const neutral = (s: State, a: Unit, b: Unit): boolean => {
   const mild = (u: Unit): GroupState | undefined => (u.x?.riled ? undefined : s.groups[u.group - 1]);
+  if (a.group !== b.group && (scenery(s, a) || scenery(s, b))) return true;
   if (a.side === 2 && b.side === 2) return a.group !== b.group && (calm(mild(a)) || calm(mild(b)));
   const x = a.side === 2 ? a : b, y = x === a ? b : a;
   // An NPC of the scenario belongs to nobody: no enemy and no ally, and an attack may still choose them (11221, 11277).
@@ -254,7 +262,8 @@ const relates = (s: State, who: string, holder: Unit, other: Unit): boolean => {
     case 'other': return holder.id !== other.id;
     case 'ally': return holder.id !== other.id && allied(s, holder, other) && !neutral(s, holder, other);
     case 'allyOrSelf': return allied(s, holder, other) && !neutral(s, holder, other);
-    case 'enemy': return !allied(s, holder, other);
+    // What a rule of scenery itself says of an enemy, such as whose coming wakes it, holds while it is scenery (R-171).
+    case 'enemy': if (!asking && holder.side === 2 && scenery(s, holder)) { asking = true; try { return !allied(s, holder, other); } finally { asking = false; } } return !allied(s, holder, other);
     default: return holder.id === other.id;
   }
 };
@@ -521,10 +530,8 @@ export function mark(g: G, l: Led, src: Src | null | undefined, what: string, tr
   if (u) u.used[l.k] = n;
   else { const h = holderOf(s, l); if (h) h.v = { ...h.v, [tick(s, l)]: n }; }
   if (l.o !== 'next') return;
+  // Of two that wait for the same next one, one applies and is used up, and the other waits (R-271).
   const gone = [l.i].filter(() => n >= l.n);
-  // The next one is the next one for every copy of the rule: same-named effects do not add up (2.1.2).
-  if (u && l.i >= 0) for (const r of u.rules) if (r.id !== l.i && r.r === l.p && r.until) { const k = `next:${l.p}@${r.id}`; u.used[k] = (u.used[k] ?? 0) + 1; if (u.used[k] >= l.n) gone.push(r.id); }
-  if (!u && !l.z && l.i >= 0) { const of = s.parties.find((p) => p?.rules?.some((r) => r.id === l.i)), k = tick(s, l); for (const r of of?.rules ?? []) if (r.id !== l.i && r.r === l.p) { r.v = { ...r.v, [k]: (r.v?.[k] ?? 0) + 1 }; if (r.v[k] >= l.n) gone.push(r.id); } }
   if (C.rules.get(l.p)?.next) for (const i of gone) if (src) ((src.v ??= {}).gone ??= [] as any, (src.v.gone as any[]).push([l.w, i, l.z ?? 0])); else ENDS.inst(g, l.w, i, !!l.z);
 }
 /** Uses up limited modifiers that have just had their effect, on this Source or on their own. */
@@ -573,8 +580,8 @@ export function offers(s: State, keys: readonly QKey[], id: Uid, c: QCtx): Offer
 /** The Power or scroll behind a rule, as one bonus AP effect (8.2), or -1. */
 const bonusFx = (en: Entry): number => (/^(pow|scr)\./.test(en.r.ent) && en.inst ? en.inst.fx ?? en.inst.id : -1);
 /**
- * A cost after everything that changes it: first what raises it, then each reduction, no lower than its own minimum, or `floor` when it prints none. Those with
- * the highest minimum go first, which is the best for whoever pays. Item effects obey 7.4, and only one Power or scroll may save AP in a round (8.2).
+ * A cost after everything that changes it, all together, and no lower than the lowest minimum among the reductions that apply (D-524), or `floor` for one that prints none.
+ * Item effects obey 7.4, and only one Power or scroll may save AP in a round (8.2).
  */
 export function price(s: State, q: QKey, id: Uid, base: number, floor: number, c: QCtx, used?: Applied[]): number {
   const xs = mods(s, q, id, c);
@@ -592,9 +599,12 @@ export function price(s: State, q: QKey, id: Uid, base: number, floor: number, c
   n += up;
   if (down) cuts.push(down);
   if (fx) cuts.push(fx);
+  // D-524: all increases and reductions together, and no lower than the lowest minimum among the reductions that apply. A reduction never raises a cost.
   const low = (a: Applied): number => (a.m.min ? Number(a.m.min(a.c)) || 0 : floor);
-  cuts.sort((a, b) => low(b.a) - low(a.a));
-  for (const x of cuts) { const lo = low(x.a), was = n; if (n > lo) n = Math.max(lo, n - x.d); if (x === fx && n < was) { x.a.fx = bonusFx(x.a.en); if (used && !used.includes(x.a)) used.push(x.a); } }
+  const cut = (l: typeof cuts): number => (l.length ? Math.max(Math.min(n, ...l.map((x) => low(x.a))), l.reduce((k, x) => k - x.d, n)) : n);
+  const all = cut(cuts);
+  if (fx && all < cut(cuts.filter((x) => x !== fx))) { fx.a.fx = bonusFx(fx.a.en); if (used && !used.includes(fx.a)) used.push(fx.a); }
+  n = all;
   return Math.max(0, n);
 }
 /** A changed cost has been paid: its limited parts are used up, and a Power that saved AP is the one bonus AP effect of the round. */

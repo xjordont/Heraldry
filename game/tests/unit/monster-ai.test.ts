@@ -365,10 +365,14 @@ describe('F. Movement Priorities', () => {
     expect(attacks(t)).toEqual(['Bite>A']);
     expect(t.last.filter((e) => e.t === 'step').map((e) => e.sq)).toContain(t.sq(2, 0));
   });
-  it('7699: they stop at the nearest position from which they can attack: Reach counts', () => {
+  it('7699, Q10: they stop at the nearest position that leaves them Engaged, with Reach too', () => {
     const t = field(['A....W'], { W: 'pike' }).start('W');
-    expect(at(t, 'W')).toEqual([2, 0]);
+    expect(at(t, 'W')).toEqual([1, 0]);
     expect(attacks(t)).toEqual(['Pike>A']);
+  });
+  it('7707, Q10: who cannot be Engaged this activation is approached and not attacked, though within Reach', () => {
+    const l = [4, 5, 6, 7, 8, 9].map((n) => field([`A${'.'.repeat(n)}W`], { W: 'pike' }).start('W')), t = l.find((x) => at(x, 'W')[0] === 2)!;
+    expect(attacks(t)).toEqual([]);
   });
   it('7699: tied positions are one Random Determination', () => {
     // Three squares of its row are in reach, but only one is nearest. With that one closed, two are left at the same cost.
@@ -455,10 +459,10 @@ describe('9.6: the start of an activation, options, and movement', () => {
   it('7787: an ability without a trigger is an option that replaces the normal attack', () => {
     rule('fx.gout', { name: 'Gout', acts: [{ id: 'use', cost: {}, target: [{ t: 'unit', who: 'enemy', range: 3 }], do: [{ op: 'damage', to: 'tgt', roll: '7', type: 'fire' }] }] });
     mon('sa', { rules: ['fx.gout'] });
-    const t = field(['AW'], { W: 'sa' }).dice([2, 1, 'which attack']).start('W');
+    // R-06: with both legal it is always the option, and no die is rolled for it.
+    const t = field(['AW'], { W: 'sa' }).dice().start('W');
     expect(t.u('A').hp).toBe(13);
     expect(attacks(t)).toEqual([]);
-    expect(field(['AW'], { W: 'sa' }).dice([2, 2, 'which attack'], [8, 4]).start('W').u('A').hp).toBe(16);
   });
   it('7787: it is used alone when the normal attack is not possible', () => {
     const t = field(['A......W'], { W: 'sa' }).start('W');
@@ -593,10 +597,12 @@ describe('the audit of the Monster AI', () => {
     const dmg = (ap: number): number => { const t = field(['AW'], { W: 'multi' }, { A: { hp: 90 } }); t.set((s) => { s.units[t.id('A')].ap = ap; }); return view(t).avg; };
     expect(dmg(0)).toBeGreaterThan(dmg(3) + 0.05);
   });
-  it('7689: an approach that names several who are tied goes to the Primary Target, whom a die has named', () => {
+  it('7689, R-315: an approach that names several goes to the nearest, and a tie that the hierarchy leaves is rolled, whoever is the Primary Target', () => {
     mon('herder', ai(['herd', { do: [{ op: 'approach', to: 'enemies(self, 12)' }] }]));
     const seen = new Set<number>();
-    for (let seed = 1; seed <= 20; seed++) { const t = field(['A...W...B'], { W: 'herder' }, {}, { seed }).start('W'), x = at(t, 'W')[0], p = notes(t)[0].prim; seen.add(p); expect(x).toBe(p === t.id('A') ? 1 : 7); }
+    for (let seed = 1; seed <= 20; seed++) { const t = field(['A...W...B'], { W: 'herder' }, {}, { seed }).start('W'), x = at(t, 'W')[0]; seen.add(x); expect([1, 7]).toContain(x); }
+    const near = field(['A...W....B'], { W: 'herder' }, { B: { hp: 1 } }).start('W');
+    expect(at(near, 'W')[0]).toBe(1);
     expect(seen.size).toBe(2);
   });
   it('7673: an archer who bumps into an Invisible enemy on the way becomes Engaged, stops, and attacks them', () => {

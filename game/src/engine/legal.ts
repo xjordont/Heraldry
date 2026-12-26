@@ -1,7 +1,7 @@
 // What is legal now: every button, every target, every path, and the check that `step` makes before it accepts an answer.
 // The interface, the bots, the rival, and the engine all come here, and get the reason when something is not possible.
 import type { ActionButton, MoveMap, Need, PathInfo, Targets } from './api.ts';
-import { handsMax, heldItems, holdNo, type Hands } from './actors.ts';
+import { bothHands, handsMax, heldItems, holdNo, type Hands } from './actors.ts';
 import { aimView, atkOpts, attackNo, pairsOf, sweepAll, targetNo, tripSrc, weaponNo, type AtkDecl, type AtkOpt } from './attack.ts';
 import { apFor, freeOnce, MENU, near, SHOVE } from './battle.ts';
 import { actCastNo, actCost, actCtx, actNo, actPath, actPowers, castCost, castCtx, castDeclNo, castNo, empNo, holderOf, info, isScroll, kindOfAct, probe, specsOf } from './cast.ts';
@@ -383,7 +383,7 @@ function attackButtons(s: State, u: Unit): ActionButton[] {
   for (const a of attacksOf(s, u)) {
     const opts: NonNullable<ActionButton['opts']> = [], d = { w: a.w, ...(a.nat ? { nat: a.nat } : {}), how: a.how };
     const w = a.w >= 0 ? gear(s, u).weapons[a.w] : null;
-    if (w?.versatile && u.weapons[a.w].hands === 1 && gear(s, u).hands === 1 && handsMax(s, u) >= 2) opts.push({ id: 'two', label: 'Use both hands' });
+    if (w && bothHands(s, u, a.w)) opts.push({ id: 'two', label: 'Use both hands' });
     if (a.how === 'melee' && a.p.traits.includes('sweep')) { const n = sweepAll(s, u, d); opts.push({ id: 'sweep', label: 'Sweep: every enemy within reach', ...(n.length ? {} : { no: 'No enemy is within reach.' }) }); }
     if (a.p.choice) for (const t of a.p.choice) opts.push({ id: `type:${t}`, label: t[0].toUpperCase() + t.slice(1) });
     opts.push(...extra(d));
@@ -475,7 +475,7 @@ export function actions(s: State, id: Uid): ActionButton[] {
   add('wait', 'other', 'Wait', b);
   return endButton(s, u, out);
 }
-/** A rule that takes an action away (key noUse). `free` is every action that costs 0 AP, `interact` covers a change of gear and Bandages, and Bandages from the bag are an item as well. `x`: the object of an Interact and the way to use it, as e('obj') and e('how'), and e('harmful') of whatever it is. */
+/** A rule that takes an action away (key noUse). `paidAttack` is only an attack on which AP are spent (7286, D-616). `free` is every action that costs 0 AP, `interact` covers a change of gear and Bandages, and Bandages from the bag are an item as well. `x`: the object of an Interact and the way to use it, as e('obj') and e('how'), and e('harmful') of whatever it is. */
 function useNo(s: State, u: Unit, kind: string, ap: number | undefined, x: { obj?: number; how?: string; harmful: boolean }): No {
   if (kind === 'end' || kind === 'drop') return null;
   for (const k of [...kind.split(' '), ...(kind === 'gear' || kind === 'bandage' ? ['interact'] : []), ...(ap === 0 ? ['free'] : [])]) for (const m of mods(s, 'noUse', u.id, { e: x })) if (String(m.m.raw).split(' ').includes(k)) return `${m.en.r.name} prevents that.`;
@@ -504,7 +504,7 @@ function formNo(s: State, u: Unit, id: string): string {
   return is(`has(self, 'tal.druid.great-shape') && self.x('pick:tal.druid.great-shape') == '${/#act\.([a-z-]+)/.exec(id)?.[1] ?? ''}'`) ? 'This form cannot be taken now.' : 'An Apex Form: only with Great Shape, for the form chosen there.';
 }
 function endButton(s: State, u: Unit, out: ActionButton[]): ActionButton[] {
-  if (asks(s, 'noUse')) for (const b of out) if (!b.no) { const [k, o, ...how] = b.id.split(':'), no = useNo(s, u, kindOf(u, b.id) + (b.cost?.ap > 0 && strikes(actOf(u, b.id)) ? ' attack' : ''), b.cost?.ap, { harmful: harmOf(u, b.id), ...(k === 'interact' ? { obj: Number(o), how: how.join(':') } : {}) }); if (no) b.no = no; }
+  if (asks(s, 'noUse')) for (const b of out) if (!b.no) { const [k, o, ...how] = b.id.split(':'), no = useNo(s, u, kindOf(u, b.id) + (b.cost?.ap > 0 && strikes(actOf(u, b.id)) ? ' attack paidAttack' : b.cost?.ap > 0 && /^(attack|nat):/.test(b.id) ? ' paidAttack' : ''), b.cost?.ap, { harmful: harmOf(u, b.id), ...(k === 'interact' ? { obj: Number(o), how: how.join(':') } : {}) }); if (no) b.no = no; }
   // Buttons for what is carried say what is missing, in place of a bare refusal.
   for (const b of out) if (b.no === 'Not now.') b.no = /^ability:.*core\.bearer.*place/.test(b.id) ? 'Nothing is carried that could be put down.' : /^ability:.*core\.bearer/.test(b.id) ? 'Nothing is carried that could be passed on.' : /Wild Shape/.test(b.label) ? (/^End/.test(b.label) ? 'Not in Wild Shape.' : formNo(s, u, b.id)) : b.id.startsWith('interact:') && u.carry.length ? 'Something is carried already.' : b.id.startsWith('interact:') && s.units.some((x) => on(x) && x.hp > 0 && isFoe(s, u, x) && near(s, u, x)) ? 'Not while **Engaged**.'.replace(/\*/g, '') : b.no;
   const end = u.spentAp > 0 || freeAp(u) <= 0 || helpless(s, u) || !out.some(paid);
@@ -548,7 +548,7 @@ export function actionNo(s: State, id: Uid, a: ActionDecl): No {
   if (u && asks(s, 'noUse')) {
     const id = a.k === 'ability' ? `ability:${a.r}` : a.k === 'item' ? `item:${a.i}` : a.k === 'interact' ? `interact:${a.o}:${a.how}` : '', x = id ? actOf(u, id) : undefined, free = x?.spec.cost.ap === 0;
     const hits = strikes(x) && costOf(g, u, a.k === 'interact' ? { ap: 1, ...x!.spec.cost } : x!.spec.cost, actCtx(s, u, x!, undefined, a.k === 'item' ? a.i : undefined, a.k === 'ability' ? holderOf(a.r) : -1), kindOfAct(x!), undefined, x!.prog).ap > 0;
-    const no = useNo(s, u, (a.k === 'ability' || a.k === 'item' ? kindOf(u, id) : KIND[a.k] ?? a.k) + (hits ? ' attack' : ''), free ? 0 : undefined, { harmful: harmOf(u, id || (a.k === 'power' ? `power:${a.p}` : a.k === 'scroll' ? `scroll:${a.i}` : a.k)), ...(a.k === 'interact' ? { obj: a.o, how: a.how } : {}) });
+    const no = useNo(s, u, (a.k === 'ability' || a.k === 'item' ? kindOf(u, id) : KIND[a.k] ?? a.k) + (hits ? ' attack paidAttack' : a.k === 'attack' && apFor(s, u, 'attack', a.t[0] === undefined ? {} : { tgt: a.t[0] }) > 0 ? ' paidAttack' : ''), free ? 0 : undefined, { harmful: harmOf(u, id || (a.k === 'power' ? `power:${a.p}` : a.k === 'scroll' ? `scroll:${a.i}` : a.k)), ...(a.k === 'interact' ? { obj: a.o, how: a.how } : {}) });
     if (no) return no;
   }
   const T = (t: Uid): Unit | null => s.units[t] ?? null;
@@ -621,7 +621,7 @@ export function check(s: State, d: Decision): No {
 export function someSel(s: State, u: Unit, specs: TargetSpec[], c: Ctx, pick: (n: number) => number, sels: Sel[] = []): Sel[] | null {
   const i = sels.length;
   if (i >= specs.length) return sels;
-  const t = specs[i], max = maxOf(s, t, c), min = minOf(s, t, c, i);
+  const t = specs[i], max = maxOf(s, t, c), min = minOf(s, t, c, i, sels);
   const from = <T>(l: T[], f: (x: T) => Sel): Sel[] | null => {
     const q = l.slice();
     for (let n = 0; q.length && n < 12; n++) { const x = q.splice(pick(q.length), 1)[0], r = someSel(s, u, specs, c, pick, [...sels, f(x)]); if (r) return r; }

@@ -96,13 +96,16 @@ describe('Entries that consistency-3 changed', () => {
 });
 
 describe('One forced movement, one trigger', () => {
-  it('audit3 rule.9-4 (7623, 11241): a Push over several squares within 6" of the Sleeping Forest Guardian is one movement, and has one d6', () => {
+  it('audit3 rule.9-4 (7623, 11241): a Shift over several squares within 6" of the Sleeping Forest Guardian is one movement, and has one d6, and a Push has none (R-207)', () => {
     const t = scene('scn.greenmark-1', { size: 2, seed: 1, lvl: 1, sec: 'sec.greenmark.sleeping-forest-guardian', rec: bare }).clear(true), w = t.s.map.w;
     const n = t.s.groups.findIndex((g) => g.x?.sec === 'sec.greenmark.sleeping-forest-guardian'), m = t.s.groups[n].units[0], id = t.id('A1');
     t.set((s) => { s.map = { ...s.map, type: new Uint8Array(s.map.type.length), tags: new Uint16Array(s.map.tags.length), elev: new Int8Array(s.map.elev.length) }; s.patches = []; s.terrKey = 'flat9'; for (const u of s.units) if (u.id !== id && u.id !== m) u.at = 'gone';
       Object.assign(s.units[m], { sq: 10 * w + 18, z: 0, at: 'in' }); s.units[m].cond.push({ c: 'blinded', src: -1, by: -1 } as never); Object.assign(s.units[id], { sq: 16 * w + 13, z: 0, hp: 200, hpMax: 200 }); });
     const asked = (): number => (t.evs('roll') as unknown as { d: number; why: string }[]).filter((e) => e.d === 6 && /wakes them/.test(e.why)).length, was = asked();
-    t.dice([6, 2]).ops('', [{ op: 'push', to: '$x', d: 9, dir: 3 } as never], { x: id });
+    // R-207 (owner): the d6 is for an own Move or Shift alone.
+    t.ops('', [{ op: 'push', to: '$x', d: 9, dir: 3 } as never], { x: id });
+    expect([t.u('A1').sq, asked() - was]).toEqual([16 * w + 22, 0]);
+    t.set((s) => { s.units[id].sq = 16 * w + 13; }).dice([6, 2]).glide(id, 9, 3);
     expect([t.u('A1').sq, asked() - was, t.s.groups[n].awake]).toEqual([16 * w + 22, 1, false]);
   });
 });

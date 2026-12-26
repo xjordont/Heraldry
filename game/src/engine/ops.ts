@@ -77,6 +77,9 @@ function keptDie(r: Run): boolean {
 /** Takes a Critical Cast bonus of the kind, once. */
 const bonusOnce = (r: Run, k: string): boolean => { if (!r.c.names?.[k]) return false; delete r.c.names[k]; return true; };
 
+/** The same for the die of a Critical Cast, which goes to the damage roll that the caster has chosen (5323, D-419), or to the first. */
+const dieHere = (r: Run): boolean => { const at = r.c.names?.critAt; return (at === undefined || typeof at === 'number' || at === r.path) && bonusOnce(r, 'critDie'); };
+
 /** What a program does for its own entry, as the facts of a Source. */
 function face(r: Run): Pick<Src, 'k' | 'by' | 'ent' | 'name' | 'tier' | 'trad'> {
   // What a Power or a scroll does later, or through a zone, is still that Power's: its tier and its tradition come along (7025).
@@ -215,7 +218,7 @@ const EXEC: { [K in Exclude<Op['op'], Elsewhere | Sided>]: Exec<K> } = {
       // What a rule adds inside somebody's attack, or inside a Power that is not its own, is no roll of that attack or Power (3074, 4419).
       const ent = entOf(r), root = (r.f.v.ps as Level[])[0].p, rider = r.x.own === undefined && (src.k === 'attack' || src.k === 'riposte' || src.ent !== ent), spell = !rider && (src.k === 'power' || src.k === 'scroll' || (r.x.own !== undefined && src.trad !== undefined));
       const fixed = spell && !!o.fixed, more: typeof t.base = [];
-      if (spell && (bonusOnce(r, 'critDie') || keptDie(r))) { if (fixed) more.push({ n: 1, sides: 4, type }); else if (t.base.length) t.base[0].n++; else t.base.push({ n: 1, sides: 4, type }); }
+      if (spell && (dieHere(r) || keptDie(r))) { if (fixed) more.push({ n: 1, sides: 4, type }); else if (t.base.length) t.base[0].n++; else t.base.push({ n: 1, sides: 4, type }); }
       const half = o.half ? tg.filter((u) => test(o.half, ex(r, u))) : [];
       const sep = tg.length > 1 && (o.sep ?? (!spell && !src.area));
       g.push('harm', { u: src.by, sid: src.id, tg, base: t.base, flat: t.flat, ...(half.length ? { half } : {}), ...(sep ? { sep: true } : {}), ...(o.ignoreAv ? { noAv: true } : {}), ...(spell ? {} : { plain: true }), ...(fixed ? { fixed: true } : {}), ...(more.length ? { bonus: more } : {}), ...(rider ? { rider: true } : {}), ...(/\bon\.\d+\.do$/.test(root) ? { chain: [...((r.c.e?.chain as string[] | undefined) ?? []), `${r.c.key ?? r.c.self}|${root}`] } : {}), ...(type === 'poison' && !o.also && /^(cond\.poisoned$|psn\.)/.test(ent) ? poisonDice(g.s, src.by, tg[0], src) : {}), why: name(r) });
@@ -772,13 +775,13 @@ function beside(r: Run, u: Unit, [who, d]: [string, string | number]): (q: Sq) =
   const own = there ?? (x ? cellsOf(s.map.w, x.sq, x.sz) : []), clear = (q: Sq): boolean => !cellsOf(s.map.w, q, u.sz).some((c) => own.includes(c));
   return (q) => { const b = bodyOf(s, placeAt(q, u.sz)); return there ? (n ? there.some((c) => dist(s, b, bodyOf(s, placeAt(c))) <= n) : clear(q) && squaresBeside(s, b, there).length > 0) : !!x && clear(q) && adj(s, b, x); };
 }
-/** 8.2: +1 to one printed AV, mitigation, Check, or Speed bonus. Stored on the instance as '+key'. */
+/** 8.2: +1 to one printed AV, mitigation, Check, or Speed bonus, for every combatant that receives it (Q19). Stored on the instance as '+key'. */
 export const PLUS = ['av', 'ad', 'reduce', 'check', 'dodge', 'cast', 'speed'] as const;
 function critPlus(r: Run, rule: ReturnType<typeof C.rules.get>): Record<string, number> | undefined {
-  if (!r.c.names?.critPlus || !rule) return undefined;
+  if (!r.c.names?.critPlus || !rule || (r.c.names.critOn !== undefined && r.c.names.critOn !== rule.path)) return undefined;
   const k = PLUS.find((q) => rule.mods[q]?.some((m) => m.dice || (m.v !== null && typeof m.raw !== 'string' ? Number(m.raw) > 0 : true))) ?? rule.aura.flatMap((a) => PLUS.filter((q) => a.rule.mods[q]))[0];
   if (!k) return undefined;
-  delete r.c.names.critPlus;
+  r.c.names.critOn = rule.path;
   return { [`+${k}`]: 1 };
 }
 /** A square that a choice or a name holds. */

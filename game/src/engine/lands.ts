@@ -8,7 +8,7 @@ import { bonusOnce, critPlus, entOf, ex, MORE, name, setName, sqName, untilOf, v
 import { removeObj, unbury } from './object.ts';
 import { bodyOf, isPlace, placeAt } from './place.ts';
 import { ledger, mark, minds, objEntries, objOf, SPACE, spentTrig, flag, touch, zoneEntries, type Entry } from './query.ts';
-import { area, G2, kept, moved, objCells, occFor, on, surface, unitsAt, view, zoneCells } from './space.ts';
+import { area, G2, inZone, kept, moved, objCells, occFor, on, surface, unitsAt, view, zoneCells } from './space.ts';
 import { unsupported, unveil } from './move.ts';
 import { middle, relation, resolveSpot, resolveWho, selCells, selHits, shapeOf } from './target.ts';
 import { endZone, shifted } from './unit.ts';
@@ -92,7 +92,7 @@ MORE.zone = (r: Run, o: As<'zone'>) => {
   if (o.dark) z.dark = o.dark;
   if (o.quell) z.quell = o.quell;
   if (o.dim !== undefined) z.dim = num(o.dim, ex(r));
-  const v = { ...values(r, o.v as Record<string, string | number> | undefined), ...critPlus(r, rule), ...(o.crit && bonusOnce(r, 'critDie') ? { '+die': 1 } : {}), ...(o.veil ? { noLos: o.veil === 'wall' ? 3 : o.veil === 'opaque' ? 2 : 1 } : {}) };
+  const v = { ...values(r, o.v as Record<string, string | number> | undefined), ...critPlus(r, rule), ...(o.crit && bonusOnce(r, 'critDie') ? { '+die': 1 } : {}), ...(o.veil ? { noLos: o.veil === 'wall' ? 3 : o.veil === 'opaque' ? 2 : o.veil === 'sheet' ? 4 : o.veil === 'night' ? 5 : 1 } : {}) };
   if (Object.keys(v).length) z.v = v;
   s.zones.push(z);
   const t = o.terrain, add = bits(t?.tags) | (o.hazard && o.hazard !== 'trap' ? TAG.dangerous : 0), clear = bits(t?.clear), cause = causeOf(r, t?.cause);
@@ -101,6 +101,8 @@ MORE.zone = (r: Run, o: As<'zone'>) => {
   touch(s); moved(s);
   setName(r.c, 'zone', z.id);
   r.g.emit('zone', { id: z.id, name: z.name, by: r.c.own, ent: entOf(r), cells: z.on === undefined ? cs : [...zoneCells(s, z)], on: z.on, radius: l.radius, until: z.until, light: z.light, dark: z.dark, hazard: z.hazard, cover: z.cover, veil: o.veil, quell: z.quell });
+  // A combatant touches a wall when it is made in a space adjacent to theirs (R-10).
+  if (z.rim) for (const u of s.units) if (u.at === 'in' && !u.still && inZone(s, u, z)) r.g.fire('enters', { u: u.id, e: { laid: z.id } });
   if (t && (t.type !== undefined || t.h !== undefined)) { settle(r, cs); return 1; }
 };
 

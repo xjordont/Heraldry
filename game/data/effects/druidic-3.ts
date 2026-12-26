@@ -35,7 +35,7 @@ const specs: Record<string, Printed> = {
     ],
   }),
   [`${P}volcano-bloom`]: { target: square(18, 4), do: [{ op: 'damage', to: 'area', roll: '3d8 + SPI', type: 'fire' }] },
-  // R-10, R-214: as Wall of Vines.
+  // R-10: as Wall of Vines.
   [`${P}primeval-barrier`]: {
     target: [{ t: 'area', shape: { wall: 8 }, range: 18, empty: true }], crit: 'damage',
     do: [{ op: 'zone', at: 'area', terrain: { type: 3 }, rim: true, until: 'roundEnd', name: 'Primeval Barrier', v: { spi: 'SPI', die: "n('critDie')" }, rule: { name: 'Primeval Barrier', on: [{ at: 'enters', who: 'enemy', once: 'adventure', do: [{ op: 'custom', fn: 'druidic3.zoneDie' }, { op: 'damage', to: 'self', roll: "(2 + n('die'))d6 + v('spi')", type: 'piercing' }] }] } }],
@@ -62,11 +62,11 @@ const specs: Record<string, Printed> = {
   [`${P}summon-treant`]: summon('mon.summon.treant'),
   // Any point will do, but each Hound has to stand within the Power's range as well (5340).
   [`${P}summon-carrion-hounds`]: { target: [{ t: 'point', range: 12 }], do: [{ op: 'summon', key: 'mon.summon.carrion-hound', n: 2, at: 't0', within: 3, range: 12 }] },
-  // R-212: only their own movement ends the check, and Monsters fail it without rolling (2.3).
+  // The end of forced movement counts too (D-610), and Monsters fail the Check without rolling (2.3).
   [`${P}weather-shift-galefront`]: weather({
     name: 'Galefront',
     mods: [{ q: 'range', v: -2, min: 6, if: 'atk.ranged && atk.weapon' }, { q: 'forcedOn', v: 2, if: "e('kind') == 'push'" }],
-    on: [{ at: 'moveEnd', who: 'any', if: "nearTerrain(self, 'any', 'adj', true)", do: [{ op: 'check', who: 'self', ab: 'DEX', fail: [{ op: 'cond', to: 'tgt', c: 'prone' }] }] }],
+    on: (['moveEnd', 'forcedEnd'] as const).map((at) => ({ at, who: 'any' as const, if: "nearTerrain(self, 'any', 'adj', true)", do: [{ op: 'check' as const, who: 'self', ab: 'DEX' as const, fail: [{ op: 'cond' as const, to: 'tgt', c: 'prone' as const }] }] })),
   }),
   [`${P}weather-shift-heat-haze`]: weather({
     name: 'Heat Haze',

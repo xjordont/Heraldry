@@ -41,7 +41,7 @@ export default {
       mods: [{ q: 'sight', v: 6 }],
       on: [
         { at: 'battleStart', do: [mud('adventure')] },
-        { at: 'actEnd', who: 'any', if: "!terrain(self, 'cover')", do: [{ op: 'check', who: 'self', ab: 'STR', fail: [{ op: 'lose', to: 'tgt', roll: '1' }] }] },
+        { at: 'actEnd', who: 'any', if: "!terrain(self, 'any cover')", do: [{ op: 'check', who: 'self', ab: 'STR', fail: [{ op: 'lose', to: 'tgt', roll: '1' }] }] },
       ],
     },
     [RAIN]: { name: 'Heavy Rain and Mud', mods: RAINED, on: [{ at: 'battleStart', do: [mud('adventure')] }] },
@@ -62,13 +62,14 @@ export default {
       name: 'Ashfall Blackout',
       on: [
         { at: 'battleStart', do: [DARK, { op: 'zone', at: 'map', where: "terrain($sq, 'open cover')", terrain: { tags: ['difficult'] }, until: 'adventure', name: 'Ash' }] },
-        { at: 'actEnd', who: 'any', if: "!terrain(self, 'cover')", do: [{ op: 'lose', to: 'self', roll: '1' }] },
+        // R-22: Cover Terrain alone shelters here, or their own Darkness would.
+        { at: 'actEnd', who: 'any', if: "!terrain(self, 'cover terrain')", do: [{ op: 'lose', to: 'self', roll: '1' }] },
       ],
     },
     [HAZE]: {
       name: 'Dust Haze', tags: ['sand'],
       mods: [{ q: 'cover', if: 'tgt >= 0 && dist(self, tgt) > 10' }],
-      on: [{ at: 'roundEnd', do: [{ op: 'check', who: 'heroes()', if: "!terrain(tgt, 'cover') && fn('weather1.exposed', tgt, 'sand')", ab: 'STR', fail: [{ op: 'lose', to: 'tgt', roll: '1' }] }] }],
+      on: [{ at: 'roundEnd', do: [{ op: 'check', who: 'heroes()', if: "!terrain(tgt, 'any cover') && fn('weather1.exposed', tgt, 'sand')", ab: 'STR', fail: [{ op: 'lose', to: 'tgt', roll: '1' }] }] }],
     },
     [SUN]: {
       name: 'Blistering Sun', tags: ['heat', 'thirst'],

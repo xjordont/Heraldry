@@ -118,14 +118,14 @@ describe('what the target can do afterwards', () => {
     const t = hit(open('t4.dire-widow-ichor', foe([], { hp: 5, rec: { wounds: 1 } })), [...x(3, 6), [20, 5]]);
     expect([t.u('B').ap, cond(t, 'immobilized')]).toEqual([0, true]);
   });
-  it('psn.t4.hollow-moon-toxin (4415): an ally cannot heal them with a Power, an enemy can still harm them, and they may cast a Dart', () => {
+  it('psn.t4.hollow-moon-toxin (4415): an ally cannot heal them with a Power, an enemy can still harm them, and they may cast nothing (R-105)', () => {
     const t = hit(open('t4.hollow-moon-toxin', mage({ hp: 90 }), ['.AB.......', '...C......', '..D.......'], { C: priest(), D: { ...mage(), side: 0 } }), x(3, 6));
     turn(t, 'C');
     expect([t.no(TOUCH, 'B') === null, t.no(TOUCH, 'C') === null]).toEqual([false, true]);
     turn(t, 'D');
     expect(t.no(DART, 'B')).toBe(null);
     turn(t);
-    expect(t.no(DART, 'A')).toBe(null);
+    expect(t.no(DART, 'A')).not.toBe(null);
   });
   it('psn.t4.hollow-moon-toxin (4415): a scroll is no Power (R-101), on them as from them', () => {
     const t = hit(open('t4.hollow-moon-toxin', foe(), ROWC, { C: foe() }), x(3, 6)), e = { harmful: false, kind: 'ally' };
@@ -206,10 +206,10 @@ describe('what the target can do afterwards', () => {
   });
   it('psn.t5.phoenix-eater-toxin (4440): a potion heals nothing this round, and heals the next', () => {
     const t = turn(hit(open('t5.phoenix-eater-toxin', foe([HEAL, HEAL], { hp: 40 })), x(4, 6))), was = t.u('B').hp;
-    if (t.no('item:0') === null) t.act('item:0');
+    if (t.no('item:0', 'B') === null) t.act('item:0', 'B');
     expect(t.u('B').hp).toBe(was);
     t.end().round().start('B').free();
-    t.act(t.no('item:0') === null ? 'item:0' : 'item:1');
+    t.act(t.no('item:0', 'B') === null ? 'item:0' : 'item:1', 'B');
     expect(t.u('B').hp).toBeGreaterThan(was);
   });
   it('psn.t5.crown-of-flies-resin (4441): a Monster has no AP remaining, so neither penalty nor substitute (R-14)', () => {
@@ -233,7 +233,7 @@ describe('what the target can do afterwards', () => {
     turn(t, 'C').set((s) => { s.units[t.id('C')].sq = t.sq(3, 1); });
     if (t.no(TOUCH, 'B') === null) t.act(TOUCH, 'B');
     expect(t.u('B').hp).toBe(was);
-    turn(t).act('item:0');
+    turn(t).act('item:0', 'B');
     expect(t.u('B').hp).toBeGreaterThan(was);
   });
   it('psn.t5.false-mercy (4444): the Aura of an ally within 6" gives them nothing', () => {
@@ -355,16 +355,20 @@ describe('what is ended', () => {
 });
 
 describe('the fall of a Hero', () => {
-  for (const face of [9, 12, 16, 20]) {
-    it(`psn.t5.death-angel-ichor (4434): an Injuries Roll of ${face} gives no HP back this round (R-106)`, () => {
+  // R-106: only a return from death is blocked. What the Injuries Roll restores applies, and so does healing.
+  for (const [face, hp] of [[5, 0], [9, 1], [12, 1], [16, 1], [20, 10]]) {
+    it(`psn.t5.death-angel-ichor (4434): an Injuries Roll of ${face} gives back what it says, and healing works (R-106)`, () => {
       const t = hit(open('t5.death-angel-ichor', foe([], { hp: 10 })), [...x(4, 6), [20, face]]);
-      expect([t.u('B').hp, cond(t, 'knockedOut'), cond(t, 'prone'), cond(t, 'stunned'), t.u('B').wounds]).toEqual([0, true, true, false, 1]);
-      if (face < 20) expect(t.u('B').injuries).toEqual([face]);
-      expect(mended(t)).toBe(0);
-      t.end().round();
-      expect(mended(t)).toBe(5);
+      expect([t.u('B').hp, cond(t, 'knockedOut'), t.u('B').wounds]).toEqual([hp, hp === 0, 1]);
+      if (hp < 10) expect(mended(t)).toBe(5);
     });
   }
+  it('psn.t5.death-angel-ichor (4434): whom it kills cannot be returned to play this round (R-106)', () => {
+    const t = hit(open('t5.death-angel-ichor', foe([], { hp: 10, rec: { wounds: 2 } }), ROWC, { C: foe() }), x(4, 6));
+    expect([t.u('B').at, flag(t.s, 'noRise', t.id('B'))]).toEqual(['dead', true]);
+    t.end().round();
+    expect(flag(t.s, 'noRise', t.id('B'))).toBe(false);
+  });
   it("psn.t5.enders-draught (4449): the Hero whom the Injuries Roll puts back on their feet gains the second Wound too, and a Monster none", () => {
     const t = hit(open('t5.enders-draught', foe([], { hp: 10 })), [...x(6, 6), [20, 16]]);
     expect([t.u('B').hp, t.u('B').wounds, mended(t)]).toEqual([1, 2, 0]);
@@ -500,11 +504,6 @@ describe('the closing audit', () => {
     expect([t.u('B').hp, mended(t)]).toEqual([1, 5]);
     const m = hit(open('t5.death-angel-ichor', beast('mon.goblin', { hp: 5 })), x(4, 6));
     expect(flag(m.s, 'noRise', m.id('B'))).toBe(false);
-  });
-  it('psn.t5.death-angel-ichor (4434): what is undone gives no AP next round, and the Hero can be healed then', () => {
-    const go = (id: string) => { const t = hit(open(id, foe([], { hp: 10 })), [...x(4, 6), [20, 20]]); t.end().round(); mended(t); t.start('B'); return [t.u('B').hp, t.u('B').ap]; };
-    const [hp, ap] = go('t5.death-angel-ichor'), [, surge] = go('t4.emperor-scorpion-venom');
-    expect([hp, surge - ap]).toEqual([5, 1]);
   });
   const OPEN = ['...........', '.AB........', '...........', '...........'];
   it('psn.t5.oblivion-sap (4447): Gaseous Form is a form change (4250), and Mass Polymorph a transformation (4550)', () => {

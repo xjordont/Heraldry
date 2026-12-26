@@ -16,7 +16,7 @@ import { EXITS, moveNo, speedOf } from './move.ts';
 import { attackOdds, fallen, foilOf, grazed, grazes, guarded, HALT, harmOdds, harmRoll, known, mockSrc, needOf, rollDist, rolled, rollsOf, soak, summary, toldOf, type Cut, type Dist, type Odds, type SoakOpts } from './odds.ts';
 import { scan } from './ops.ts';
 import { castOdds, harmOf, helpOf, mockPower, powerHarm, preview } from './preview.ts';
-import { flag, moved, price, shareIx } from './query.ts';
+import { flag, hasCond, moved, price, shareIx } from './query.ts';
 import { makeRng } from './rng.ts';
 import { pool, type Rolled, type RollSpec } from './roll.ts';
 import { G2, on } from './space.ts';
@@ -137,8 +137,8 @@ function fate(s: State, src: Src, u: Unit): Fate | null {
   let dist: Float64Array = NOTHING, ko = 0, foiled = 0;
   const take = (h: { dist: Float64Array; ko: number } | undefined): void => { if (h) { dist = h.dist; ko = h.ko; } };
   if (f.op === 'attack') { if (src.damaging) { const o = attackOdds(s, by!, { ...(v as unknown as Parameters<typeof attackOdds>[2]), t: src.tg }, u, { ...st.guard, src }); take(o); foiled = o.foiled ?? 0; } }
-  else if (f.op === 'harm') { if (v.tg.includes(u.id)) { const power = by && ['power', 'scroll', 'ability', 'item'].includes(src.k), one = v.tg.length === 1 || v.sep, o = harmOdds(s, { u: v.u, sid: -1, tgt: one ? u.id : -1, ...(one ? {} : { tgs: v.tg }), base: v.base, flat: v.flat, ...(v.bonus ? { bonus: v.bonus } : {}), adv: [...(v.adv ?? []), ...(power && hides(s, by, src, one ? [u.id] : v.tg) ? ['Hidden'] : [])], dis: v.dis ?? [], noTm: true, traits: [], why: '', ...(v.plain ? { bare: true, noCrit: true } : v.fixed ? { fixed: true, noCrit: true } : {}) }, src, u, { ...st.guard, ...(v.noAv ? { noAv: true } : {}), ...(v.plain ? { plain: true } : {}), ...(v.rider ? { rider: true } : {}), save: v.half?.includes(u.id) ? 1 : 0 }); take(o); foiled = o.foiled ?? 0; } }
-  else if (f.op === 'apart') { const i = v.ids.indexOf(src.id), c: Ctx = { ...v.c, tgt: src.tg[0], it: src.tg[0], names: { ...v.c.names, i: i + 1, share: v.pts[i] } }; if (by) take(harmOf(s, by, v.p, c, src, { guard: guards, crit: i === v.i && v.c.names?.critDie ? 1 : 0 }).get(u.id)); }
+  else if (f.op === 'harm') { if (v.tg.includes(u.id)) { const power = by && ['power', 'scroll', 'ability', 'item'].includes(src.k), one = v.tg.length === 1 || v.sep, o = harmOdds(s, { u: v.u, sid: -1, tgt: one ? u.id : -1, ...(one ? {} : { tgs: v.tg }), base: v.base, flat: v.flat, ...(v.bonus ? { bonus: v.bonus } : {}), adv: [...(v.adv ?? []), ...(power && hides(s, by, src, one ? [u.id] : v.tg) ? ['Hidden'] : [])], dis: [...(v.dis ?? []), ...(by && (src.k === 'power' || src.k === 'scroll') && !v.plain && !v.rider && hasCond(by, 'weakened') ? ['Weakened'] : [])], noTm: true, traits: [], why: '', ...(v.plain ? { bare: true, noCrit: true } : v.fixed ? { fixed: true, noCrit: true } : {}) }, src, u, { ...st.guard, ...(v.noAv ? { noAv: true } : {}), ...(v.plain ? { plain: true } : {}), ...(v.rider ? { rider: true } : {}), save: v.half?.includes(u.id) ? 1 : 0 }); take(o); foiled = o.foiled ?? 0; } }
+  else if (f.op === 'apart') { const i = v.ids.indexOf(src.id), c: Ctx = { ...v.c, tgt: src.tg[0], it: src.tg[0], names: { ...v.c.names, i: i + 1, share: v.pts[i] } }; if (by) take(harmOf(s, by, v.p, c, src, { guard: guards, crit: i === (v.die ?? 0) && v.c.names?.critDie ? 1 : 0 }).get(u.id)); }
   else if (f.op === 'ability') { const a = C.acts.get(actPath(v.r)); if (a && by) take(harmOf(s, by, a.prog, v.c, src, { guard: guards }).get(u.id)); }
   else if (by) {
     const P = C.powers.get(v.p)!, emp = v.emp ?? -1, specs = specsOf(P.spec, emp), sorcery = src.trad === 'sorcery';
@@ -338,7 +338,7 @@ function hangs(s: State, f: Frame, beneath: Frame | undefined, r: CheckResult, m
     if (x.trad !== 'sorcery') return { matters: true, stake: `${fail} that ${x.name} has no effect.${mine ? one : ''}` };
     // A Sorcery resolves whatever the Check shows (5241, 5300): only its Blood Price is at stake, a backlash, or a Critical Cast.
     const paid = x.blood > 0 && src ? price(s, 'costBlood', u.id, x.blood, 0, { src, e: { ent: String(beneath.v.p), tier: x.tier, blood: x.blood, ok: 0 } }) : 0, crit = !mine && r.crit;
-    return { matters: crit || (mine && r.nat === 1) || paid >= needOf(u) || paid * 4 >= u.hp, stake: `${x.name} takes effect in any case. ${paid > 0 ? `${fail} a Blood Price of ${paid} HP for ${u.name}, who has ${u.hp} HP.` : `${mine ? 'Failing costs' : 'Failing would cost'} ${u.name} no HP.`}${mine ? one : ''}${crit ? ' A new roll would also undo the Critical Cast, unless it shows a 20 again.' : ''}` };
+    return { matters: crit || (mine && r.nat === 1) || paid >= needOf(u) || Math.max(0, paid - u.thp) * 4 >= u.hp, stake: `${x.name} takes effect in any case. ${paid > 0 ? `${fail} a Blood Price of ${paid} HP for ${u.name}, who has ${u.hp} HP${u.thp > 0 ? ` and ${u.thp} Temporary HP, which absorb it first` : ''}.` : `${mine ? 'Failing costs' : 'Failing would cost'} ${u.name} no HP.`}${mine ? one : ''}${crit ? ' A new roll would also undo the Critical Cast, unless it shows a 20 again.' : ''}` };
   }
   if (a.kind === 'dodge' && src) {
     const fall = r.nat === 1 ? ' The natural 1 also means Prone.' : '';

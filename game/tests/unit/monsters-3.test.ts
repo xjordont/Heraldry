@@ -262,9 +262,9 @@ describe('Ember Skull', () => {
     const t = field(['A....W..B...C'], { W: SKULL }).dice([6, 4, 'Fire Ray'], [6, 2, 'Fire Ray']).start('W');
     expect([attacks(t), t.u('A').hp, t.u('B').hp, t.u('C').hp]).toEqual([['Fire Ray>B', 'Fire Ray>A'], 36, 34, 40]);
   });
-  it('mon.ember-skull.multi-attack (8288): both at the only enemy in range, and never at one out of range', () => {
-    const t = field(['A....W...........B'], { W: SKULL }).dice([6, 4, 'Fire Ray'], [6, 1, 'Fire Ray']).start('W');
-    expect(attacks(t)).toEqual(['Fire Ray>A', 'Fire Ray>A']);
+  it('mon.ember-skull.multi-attack (8288): one at the only enemy in range (D-669), and never at one out of range', () => {
+    const t = field(['A....W...........B'], { W: SKULL }).dice([6, 4, 'Fire Ray']).start('W');
+    expect(attacks(t)).toEqual(['Fire Ray>A']);
     expect(t.u('B').hp).toBe(40);
   });
   it('mon.ember-skull.fire-ray (8289): 1d6 + 2 fire at 10"', () => {

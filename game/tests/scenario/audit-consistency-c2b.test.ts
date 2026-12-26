@@ -94,11 +94,11 @@ describe('What two objectives place (11037)', () => {
   it(`c2b ${GRAVE} (11358): at each edge of the APL bands the right spirits, Awake, adjacent to the Hero, once; a Monster near the Grave raises none`, () => {
     const got = [1, 2, 3, 5, 6].map((lvl) => {
       const t = go('scn.ashlands-1', GRAVE, { lvl }), q = t.obj('grave').sq; flat(t, q);
-      const m = enlist(t, 'mon.kobold', 1, 'obj:grave')[0]; port(t, m, q + 4); port(t, m, q + 1);
+      const m = enlist(t, 'mon.kobold', 1, 'obj:grave')[0]; t.stepIn(m, q + 4).stepIn(m, q + 1); // R-207 (owner): an own Shift
       const none = t.s.scen.ashSpirit ?? 0; t.set((s) => { s.units[m].at = 'gone'; });
-      const was = t.s.units.length; port(t, t.id('A1'), q + 2); const l = here(t, was), at = t.u('A1').sq;
+      const was = t.s.units.length; t.stepIn('A1', q + 2); const l = here(t, was), at = t.u('A1').sq;
       const near = t.s.units.slice(was).every((u) => t.gap(u.sq, at) <= 1.5 && t.s.groups[u.group - 1].awake);
-      port(t, t.id('A2'), q - 2);
+      t.stepIn('A2', q - 2);
       return [none, l.map((k) => k.slice(4)).join(), near, here(t, was).length === l.length];
     });
     const C = 'possessed-corpse', S = 'spectre';
@@ -109,10 +109,10 @@ describe('What two objectives place (11037)', () => {
       const t = go('scn.pale-city-1', PACK, { lvl }), den = t.obj('den').sq, w = t.s.map.w; flat(t, den);
       const all = Array.from({ length: w * t.s.map.h }, (_, i) => i), was = t.s.units.length;
       const out = all.find((c) => !grid(t.s).type[c] && t.gap(c, den) > 6 && t.gap(c, den) <= 7)!, into = all.find((c) => !grid(t.s).type[c] && t.gap(c, den) > 5 && t.gap(c, den) <= 6)!;
-      port(t, t.id('A1'), out); const far = here(t, was).length;
-      port(t, t.id('A1'), into); const l = here(t, was);
+      t.stepIn('A1', out); const far = here(t, was).length;
+      t.stepIn('A1', into); const l = here(t, was);
       const near = t.s.units.slice(was).every((u) => t.gap(u.sq, den) <= 3 && t.s.groups[u.group - 1].awake);
-      port(t, t.id('A2'), all.find((c) => c !== into && !grid(t.s).type[c] && t.gap(c, den) > 5 && t.gap(c, den) <= 6)!);
+      t.stepIn('A2', all.find((c) => c !== into && !grid(t.s).type[c] && t.gap(c, den) > 5 && t.gap(c, den) <= 6)!);
       return [far, l.filter((k) => /hound/.test(k)).length, l.filter((k) => /wolf/.test(k)).length, near, here(t, was).length === l.length];
     });
     expect(got.slice(0, 4)).toEqual([[0, 0, 1, true, true], [0, 0, 1, true, true], [0, 1, 0, true, true], [0, 1, 0, true, true]]);
@@ -122,7 +122,7 @@ describe('What two objectives place (11037)', () => {
   it(`c2b ${PACK} (11638): the party that defeats the Alpha is paid, whoever's Hero drew the pack, and it is paid once`, () => {
     const t = go('scn.pale-city-1', PACK, { mode: 'pvpve', rec: {}, lvl: 1 }), den = t.obj('den').sq; flat(t, den);
     const was = t.s.units.length, at = Array.from({ length: t.s.map.w * t.s.map.h }, (_, i) => i).find((c) => !grid(t.s).type[c] && t.gap(c, den) > 5 && t.gap(c, den) <= 6)!;
-    port(t, t.id('A1'), at);
+    t.stepIn('A1', at); // R-207 (owner): an own Shift
     const [a] = t.s.units.slice(was);
     expect([a.key, (a.mon as { noCv?: boolean }).noCv ?? false]).toEqual(['mon.tundra-wolf', false]);
     t.fell(a.name, 'B1');

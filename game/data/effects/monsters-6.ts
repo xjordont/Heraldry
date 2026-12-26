@@ -61,9 +61,9 @@ export default {
       acts: [{ id: 'step', cost: {}, target: [{ t: 'unit', who: 'enemy' }], do: [{ op: 'approach', to: 'tgt' }, { op: 'strike', at: 'tgt', nat: 'mon.vault-ooze.pseudopod' }] }],
     },
     'mon.vault-ooze.engulf': onHit([{ ...swallow('1d6'), if: "count('held', self) == 0" } as Op], 'mon.vault-ooze.pseudopod'),
-    // Attacking and damage end Hidden in the core rules, as does Spot. Only the loss for want of Cover, and for a near enemy, is waived.
+    // Attacking and damage end Hidden in the core rules, as does Spot. The loss for want of Cover, for a near enemy, and for a Light Source (D-684) is waived.
     'mon.vault-ooze.transparent': {
-      mods: [{ q: 'stayHidden', if: "e('kind') == 'cover' || e('kind') == 'near' || e('kind') == 'engaged'" }],
+      mods: [{ q: 'stayHidden', if: "e('kind') == 'cover' || e('kind') == 'near' || e('kind') == 'engaged' || e('kind') == 'light'" }],
       // Being placed again later, by a rule that moves them, is no new beginning.
       on: [begins('battleStart'), begins('placed'), { at: 'hiddenLost', do: [{ op: 'grant', to: 'self', until: 'adventure', rule: 'fx.monsters-6.seen' }] }],
     },
@@ -86,8 +86,8 @@ export default {
     'mon.deep-elf-priest.umbral-veil': {
       acts: [{
         id: 'step', cost: {}, target: [{ t: 'area', shape: { burst: 3 }, range: 10, hits: 'enemy' }],
-        // "Blocks LOS", without the "to, from, or" of 4215: the narrower reading (7796) blocks what passes through, as Fog Bank does. Whoever is inside has the Cover of the Darkness.
-        do: [{ op: 'zone', at: 'area', dark: 'magical', veil: 'through', name: 'Umbral Veil' }],
+        // "Blocks LOS", without the "to, from, or" of 4215: the narrower reading (7796) blocks what passes through, as Fog Bank does, except within the range of Superior Darkvision (D-686). A Light Source does not lift it. Whoever is inside has the Cover of the Darkness.
+        do: [{ op: 'zone', at: 'area', dark: 'magical', veil: 'night', name: 'Umbral Veil' }],
       }],
     },
     'mon.deep-elf-priest.compelling-word': {

@@ -439,7 +439,7 @@ describe('the Cinder Lord', () => {
     const t = freed(six({ mode: 'pvpve' })), j = jail(t), who = lib(t);
     t.hurt(lord(t)!.id as never, `${j}1`, 1);
     const g = t.s.groups[lord(t)!.group - 1];
-    expect([g.hostileToAll, g.mild]).toEqual([true, who === 'A' ? ['heroes', ''] : ['', 'heroes']]);
+    expect([g.hostileToAll, g.mild]).toEqual([true, who === 'A' ? ['all', ''] : ['', 'all']]);
     t.say(`${who}1`).start(lord(t)!.id);
     expect(t.s.scen.boon).toBe(who === 'A' ? 1 : 2);
   });

@@ -47,7 +47,7 @@ export default {
       reacts: [{ id: 'shield', name: 'Shield of Faith', on: 'declare', cost: { ap: 1, nrg: 2 }, limit: 'round', protects: 'choose', who: 'allyOrSelf', if: 'atk.attack && (same(self, tgt) || adj(self, tgt))', effect: { k: 'reduce', roll: '1d8 + SPI' } }],
     },
     'tal.paladin.zealous-smite': {
-      on: [{ at: 'attackRolled', once: 'act', may: 'Zealous Smite', if: 'atk.melee && atk.weapon', do: [{ op: 'extra', to: 'targets', roll: '1d4', type: 'holy' }] }],
+      on: [{ at: 'attackRolled', once: 'act', may: 'Zealous Smite', if: 'self.acting && atk.melee && atk.weapon', do: [{ op: 'extra', to: 'targets', roll: '1d4', type: 'holy' }] }],
     },
     'tal.paladin.crusaders-charge': {
       on: [{

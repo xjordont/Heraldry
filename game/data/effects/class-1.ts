@@ -107,9 +107,9 @@ export default {
     },
     'tal.berserker.smash': {
       acts: [{
-        id: 'use', name: 'Smash', cost: { ap: 2 }, target: [{ t: 'unit', who: 'enemy', range: 'global', if: 'sees(self, tgt)' }],
+        id: 'use', name: 'Smash', cost: { ap: 2 }, target: [{ t: 'unit', who: 'enemy', range: 'global', los: false, unseen: true }],
         do: [
-          // R-66: this is not the Move action.
+          // R-66: at any enemy, seen or not (1459). This is not the Move action.
           { op: 'move', who: 'self', d: 6, toward: 't0', straight: true },
           { op: 'attack', who: 'self', at: 't0', how: 'melee', with: 'atk.weapon' },
           { op: 'push', to: 't0', d: 1, if: "n('hit') > 0" },

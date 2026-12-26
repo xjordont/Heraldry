@@ -284,14 +284,14 @@ describe('tal.wizard.quick-cast', () => {
     expect([ap - t.u('A').ap, last(t).total]).toEqual([2, 11]);
     expect(t.no(Q)).toBeNull();
   });
-  it('tal.wizard.quick-cast (3035): a spell cast as a Reaction may have the +1 for 1 NRG', () => {
+  it('tal.wizard.quick-cast (3035): Q1: a spell cast as a Reaction in an enemy\'s activation does not have the +1', () => {
     const ID = 'pow.arcane.spell-shield';
     C.powers.delete(ID);
     C.addPower(ID, { id: ID, react: { on: 'declare', protects: 'self', effect: { k: 'reduce', roll: '4' } }, target: [], do: [] } as never);
     const t = put(['AB'], { A: wiz('quick-cast', { rec: { cls: 'cls.wizard', nrgMax: 9, powers: [ID], talents: [T('quick-cast')] } }), B: foe({ plain: [3, 0, 0, 0], rec: { items: items('wpn.longsword') } }) })
       .start('B').say(ID, 'Quick Cast').dice(d20(8), [10, 5]).act('attack:0', 'A');
-    // 8 + 3 + 1 = 12: the ward stands, and 8 damage less 4 is 4. The spell costs 1 NRG, and Quick Cast another.
-    expect([t.left, last(t).total, lost(t, 'A'), t.u('A').nrg]).toEqual([0, 12, 4, 7]);
+    // 8 + 3 = 11: the ward fails. The spell costs 1 NRG.
+    expect([t.left, last(t).total, lost(t, 'A'), t.u('A').nrg]).toEqual([0, 11, 8, 8]);
   });
 });
 
@@ -659,7 +659,8 @@ describe('the Psion talents', () => {
     expect(slid(['master-telekinetic'], ['East, 5"'])).toBe(8);
     const k = board2(['P..E............'], { P: psion(['master-telekinetic', 'kinetic-push']), E: other() }).start('P');
     k.dice([6, 1]).act(`ability:${PSY('kinetic-push')}#act.push`, 'E');
-    expect([where(k, 'E')[0], k.asked.some((q) => q.title.includes('how far'))]).toEqual([6, false]);
+    // R-108 (owner): every Push lets its controller choose how far.
+    expect([where(k, 'E')[0], k.asked.some((q) => q.title.includes('how far'))]).toEqual([6, true]);
   });
   it('tal.psion.mindquake (3080): a Monster becomes Stunned, once during each activation', () => {
     const t = board2(['P.A.....', '', '', '....B...'], { P: psion(['mindquake'], {}, [TWIN]), A: { m: 'mon.orc' }, B: { m: 'mon.orc' } }).start('P');

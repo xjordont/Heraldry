@@ -65,6 +65,17 @@ export function reveal(g: G, o: Obj, to?: Side): void {
   g.emit('secret', { obj: o.id, name: o.name, face: o.secret, only: to });
 }
 
+/** 11362, 11525, 11618, R-221: the face-down markers on the battlefield that this party has not looked at. */
+export const faceDown = (s: State, side: Side): Obj[] => s.objs.filter((o) => !o.gone && o.secret !== undefined && !!o.known && !o.known.includes(side));
+/** The party secretly looks at one of them, and it stays face down for everybody else. With none there, nothing happens. A handler: it leaves the stack by itself. */
+export function peek(g: G, f: { step: number; v: Record<string, any> }, u: Unit, title: string, ent: string): void {
+  const s = g.s, side = u.side as Side, l = faceDown(s, side);
+  if (f.step === 0 && l.length > 1) { f.step = 1; return g.ask(side as 0 | 1, 'pick', u.id, title, l.map((o) => ({ id: `o:${o.id}`, label: o.name, ...(o.held < 0 && o.sq >= 0 ? { sq: o.sq } : {}) })), { ent }); }
+  const o = f.step === 0 ? l[0] : s.objs[Number((take(f as never) as string[])[0].slice(2))];
+  g.drop();
+  if (o) reveal(g, o, side);
+}
+
 /* ----------------------------------------------------------------- accounts */
 
 /** Adds to a party's account. Nothing is safe before it is banked (10.5.11). */
@@ -125,7 +136,8 @@ EXITS.of = (s, u) => {
     if (!extra.length) return { kind: 'core', cells: own, cost: zone.length ? 0 : 2 };
     return { kind: 'core', cells: [...own, ...open], cost: 2, free: [...zone, ...open.filter((q) => !edge(q))] };
   }
-  if (s.opts.mode === 'pve' && s.rules.id === 'core') return { kind: 'withdraw', cells: edgeCells(s), cost: 2 };
+  // 14820, R-58: only where the scenario provides no route at all. One that opens during play is not missing before it opens.
+  if (s.opts.mode === 'pve' && s.rules.id === 'core' && !def.exits) return { kind: 'withdraw', cells: edgeCells(s), cost: 2 };
   // 11029: only for what a Secondary Objective wants carried or led away.
   if (u.carry.some((i) => secObj(s.objs[i])) || escorts(s, u).some((x) => x.x?.sec)) return { kind: 'secondary', cells: edgeCells(s), cost: 2 };
   return null;

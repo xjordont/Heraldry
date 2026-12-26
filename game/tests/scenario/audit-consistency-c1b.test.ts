@@ -34,7 +34,7 @@ describe('What consistency-b2 corrected', () => {
   });
   it(`c1b ${GRAVE} (11354): while the Spirit waits for room (11037, 11039) it is not dealt with, and the grave cannot be searched`, () => {
     const t = go('scn.ashlands-1', GRAVE, { lvl: 3 }), q = t.obj('grave').sq, id = t.id('A1'); flat(t, q);
-    const at = q + 1; block(t, at, true, [at]).free(); port(t, id, at);
+    const at = q + 1; block(t, at, true, [at]).free(); t.stepIn(id, at); // R-207 (owner): an own Shift
     expect(mons(t, /spectre/)).toHaveLength(0);
     t.set((s) => { s.units[id].ap = 3; s.units[id].acted = false; }).start('A1').free();
     const offered = t.no(t.way('grave')) === null;
@@ -48,7 +48,7 @@ describe('What consistency-b2 corrected', () => {
   it(`c1b ${PACK} (11638, 11639): the first Monster that is placed is the Alpha, whichever has to wait`, () => {
     const t = go('scn.pale-city-1', PACK, { lvl: 5 }), den = t.obj('den').sq, w = t.s.map.w, all = Array.from({ length: w * t.s.map.h }, (_, i) => i); flat(t, den);
     const spot = all.find((c) => t.gap(c, den) === 1)!, at = all.find((c) => !grid(t.s).type[c] && t.gap(c, den) > 4.5 && t.gap(c, den) <= 6)!;
-    block(t, den, true, [spot]).free(); port(t, t.id('A1'), at);
+    block(t, den, true, [spot]).free(); t.stepIn('A1', at); // R-207 (owner): an own Shift
     const first = mons(t, /tundra-wolf|blackfire/).map((u) => u.name);
     late(block(t, den, false));
     expect(first).toHaveLength(1);
@@ -80,7 +80,7 @@ describe('What consistency-b2 corrected', () => {
     expect(held()).toBe(false);
   });
   it(`c1b ${PACK} (11037, 11638): the Hound and the Wolves come by one resolution, which is one reinforcement event`, () => {
-    const t = go('scn.pale-city-1', PACK, { lvl: 5 }), den = t.obj('den').sq; flat(t, den); t.free(); port(t, t.id('A1'), den + (den % t.s.map.w < 18 ? 5 : -5));
+    const t = go('scn.pale-city-1', PACK, { lvl: 5 }), den = t.obj('den').sq; flat(t, den); t.free(); t.stepIn('A1', den + (den % t.s.map.w < 18 ? 5 : -5)); // R-207 (owner): an own Shift
     expect(mons(t, /tundra-wolf|blackfire/).length).toBeGreaterThan(1);
     expect(t.evs('reinforce').filter((e) => (e as unknown as { ok: boolean }).ok)).toHaveLength(1);
   });

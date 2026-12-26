@@ -119,12 +119,12 @@ describe('audit: traits', () => {
     expect(t.left).toBe(0);
     expect(lost(t)).toBe(4 + 5);
   });
-  it('trait.agile (3582): after one Javelin is lost, the first throw of the other is not the second attack with it', () => {
+  it('trait.agile (3582): Q18: after one Javelin is lost, the first throw of the other is still the second attack with that entry', () => {
     const t = put(['.A...B..'], { A: hero(['wpn.javelin', 'wpn.javelin'], [1, 1, 0, 0]), B: foe() }).start('A');
     t.dice([6, 1]).act('attack:0:thrown', 'B');
     expect(t.u('A').weapons).toHaveLength(1);
-    t.dice([6, 4], [6, 3]).act('attack:0:thrown', 'B');
-    expect(dis(t)).toContain('Multiple Attacks');
+    t.dice([6, 3]).act('attack:0:thrown', 'B');
+    expect(dis(t)).not.toContain('Multiple Attacks');
     expect(t.left).toBe(0);
   });
   it('trait.cleave (3583): no Cleave against an enemy two squares away', () => {
@@ -403,10 +403,10 @@ describe('closing audit', () => {
     expect(dis(t)).toEqual(['Multiple Attacks']);
     expect(t.left).toBe(0);
   });
-  it('trait.agile (3582): of two Javelins carried as one entry the second is another weapon, once the first is lost', () => {
+  it('trait.agile (3582): of two Javelins carried as one entry the second counts with the first (Q18), also once the first is lost', () => {
     const t = far([{ e: 'wpn.javelin', q: 2 }], [1, 1, 0, 0]).dice([6, 1]).act('attack:0:thrown', 'B');
-    equip(t, { main: 0 }).dice([6, 4], [6, 3]).act('attack:0:thrown', 'B');
-    expect(dis(t)).toEqual(['Multiple Attacks']);
+    equip(t, { main: 0 }).dice([6, 3]).act('attack:0:thrown', 'B');
+    expect(dis(t)).toEqual([]);
     expect(t.left).toBe(0);
   });
 

@@ -395,11 +395,11 @@ describe('Tier 3', () => {
     t.dice(...OK, ...dice(4, 6, 2)).act('item:0', { dir: 3 } as never);
     expect([lost(t, 'A'), conds(t, 'A'), lost(t, 'C'), lost(t, 'U'), t.left]).toEqual([0, [], 8, 8, 0]);
   });
-  it('scr.divine.t3.scroll-of-holy-aura (4619): Immunity ends no Frightened that is already there (R-94)', () => {
+  it('scr.divine.t3.scroll-of-holy-aura (4619): Immunity ends a Frightened that is already there (R-94, owner)', () => {
     const t = open(['AC.B'], { A: hero([S('holy-aura', 3)]), C: hero(), B: foe() });
     give(t, 'C', 'frightened');
     t.dice(...OK).act('item:0');
-    expect([conds(t, 'C'), av(t, 'C'), av(t, 'B')]).toEqual([['frightened'], 4, 0]);
+    expect([conds(t, 'C'), av(t, 'C'), av(t, 'B')]).toEqual([[], 4, 0]);
   });
   it('scr.divine.t3.scroll-of-destruction (4620): necrotic, and nothing is added', () => {
     const t = open(['A.B'], { A: hero([S('destruction', 3)], {}, [3, 3, 3, 5]), B: foe([], { hp: 60 }) });
