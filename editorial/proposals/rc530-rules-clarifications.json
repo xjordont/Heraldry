@@ -3836,6 +3836,14 @@
    "find": "**Pounce:** If this attack deals damage after such a move,",
    "replace": "**Pounce:** If that attack deals damage,",
    "expected_count": 1
+  },
+  {
+   "id": "SHIELD-01",
+   "status": "approved",
+   "where": "7.11, Tier 5 Enhanced Shield Table",
+   "find": "| 16 | Gorgon-Faced Wall Shield | 76 |\n| 17 | Bulwark of the Ancients | 80 |\n| 18–19 | The Aegis | 124 |\n| 20 | Wall of the World | 128 |",
+   "replace": "| 16–17 | Gorgon-Faced Wall Shield | 76 |\n| 18–20 | Bulwark of the Ancients | 80 |",
+   "expected_count": 1
   }
  ],
  "status": "approved"

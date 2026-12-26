@@ -4212,10 +4212,8 @@ A shield cannot take an **Enchanted +X** quality. Use the named shields in **Spe
 | 11 | Adamantine Pavise | 120 |
 | 12–13 | Palesteel Pavise | 60 |
 | 14–15 | Sacred Pavise | 60 |
-| 16 | Gorgon-Faced Wall Shield | 76 |
-| 17 | Bulwark of the Ancients | 80 |
-| 18–19 | The Aegis | 124 |
-| 20 | Wall of the World | 128 |
+| 16–17 | Gorgon-Faced Wall Shield | 76 |
+| 18–20 | Bulwark of the Ancients | 80 |
 
 ### 7.12 Shields
 

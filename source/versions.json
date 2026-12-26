@@ -868,12 +868,12 @@
     {
       "number": 530,
       "path": "source/Heraldry_RC530.md",
-      "sha256": "815fd05930faa9034ca1de5c9fbb3a4d83686e68ae46874ad534e7be83bc0868",
-      "bytes": 1570849,
+      "sha256": "d74144d2807a1cba4b236a9dfaca9dec2ec56b21dc060408f63dfb3e661dcca7",
+      "bytes": 1570796,
       "parent_sha256": "b46805e2e7d0f3fbaa14c59b7a56e3127035cc8eb5a636bb223723c5774279aa",
-      "created_at": "2026-12-26T21:50:19.250483+00:00",
-      "reason": "Rules clarifications and errata from the HTML5 game build's rulings, owner questions, and readings: 427 exact patches settling open rules questions (editorial/proposals/rc530-rules-clarifications.json)",
-      "authorization": "Owner instructions 2026-12-26 in a Claude project thread: settle every open question in the draft wording doc ('Answer all outstanding rules questions in the draft wording doc...'), then 'Ok fix all that' and 'Both' (rulebook RC530 as a pull request now, game fixes after the release)",
+      "created_at": "2026-12-26T22:39:11.994053+00:00",
+      "reason": "Rules clarifications and errata from the HTML5 game build's rulings, owner questions, and readings: 428 exact patches settling open rules questions (editorial/proposals/rc530-rules-clarifications.json)",
+      "authorization": "Owner instructions 2026-12-26 in a Claude project thread: settle every open question in the draft wording doc ('Answer all outstanding rules questions in the draft wording doc...'), then 'Ok fix all that', 'Both' (rulebook RC530 now, game fixes after the release), and 'Keep working on this'",
       "patch_ids": [
         "A-01",
         "A-02",
@@ -1301,10 +1301,11 @@
         "REV-2-01",
         "REV-3-01",
         "REV-3-02",
-        "REV-3-03"
+        "REV-3-03",
+        "SHIELD-01"
       ],
       "patch_file": "editorial/history/RC530.json",
-      "patch_sha256": "f25edb4883d824a5c7aef4627b3084631c1ffc3ec7a6c4449cdafb957571f081"
+      "patch_sha256": "205cedc9fec2cd4807761bd9b5cd7abf47abe9cd006effb3c29189a8ad3541e3"
     }
   ]
 }
