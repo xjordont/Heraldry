@@ -12,7 +12,9 @@ import { profileOf, type Plan, type RivalLevel } from './plan.ts';
 import { styled, STYLED, wayOf } from './rival.ts';
 import { duties, plainly, ROLE_OF, rolesIn, scenarioApl, type Here } from './terms.ts';
 import { contractDone, contractMet } from '../campaign/town.ts';
-import { KEEPS, more, task } from './tasks.ts';
+import { itemName } from '../setup/create.ts';
+import { priceOf } from '../scenarios/data.ts';
+import { isFinale, KEEPS, LAST, LOST, more, task } from './tasks.ts';
 import { clockFact, clockLine, secondFacts, secondLine, wayOut } from './ways.ts';
 
 type Block = { label: string; text: string; line: number };
@@ -66,7 +68,8 @@ export function facts(db: Db, scenario: string, mode: Plan['mode'], at?: Here): 
   const way = block(p, 'Extraction', 'Escape Conditions'), solo = pve ? block(p, 'Solo/Co-op Objective')?.text ?? '' : '';
   // 14777: a route that the solo objective states takes the place of the Escape Conditions. Those of a role that is not played say nothing here.
   if (!at || !pve || !/battlefield edge|through the Gateway|through that edge/.test(solo)) put('exits', 'The way out', way);
-  if (pve) put('lose', 'If the party leaves early', `If the last Hero who can still leaves before the objective is complete, the adventure ends as a **Withdrawal**. ${KEEPS.withdrawal.replace('A **Withdrawal**', 'It')}`);
+  if (pve && isFinale(scenario)) put('lose', 'If the party leaves early', `If the last Hero who can still leaves before the objective is complete, ${LOST}. The Finale knows no **Withdrawal**, and conceding it is a **Defeat** as well.`);
+  else if (pve) put('lose', 'If the party leaves early', `If the last Hero who can still leaves before the objective is complete, the adventure ends as a **Withdrawal**. ${KEEPS.withdrawal.replace('A **Withdrawal**', 'It')}`);
   return at ? out.map((x) => ({ ...x, text: plainly(x.text, scenario, at) || 'Nobody has to leave the battlefield.' })).map((x) => (x.k === 'exits' && /^None in competitive play\.?$/.test(x.text) ? { ...x, text: 'Nobody has to leave the battlefield.' } : x)) : out;
 }
 /** The one line that says what to do. */
@@ -156,7 +159,7 @@ export function briefing(db: Db, s: State, plan: Plan, deeds: readonly Deed[]): 
   const w = (T.weather.get(s.map.climate) ?? []).find((x) => x.id === s.scen.wea);
   return {
     ent: plan.scenario, facts: [...known(db, s, facts(db, plan.scenario, plan.mode, at), at), ...contractFact(deal)], name: p?.name ?? 'Battle', ...(pve ? { aim: inShort(aim(db, plan.scenario, plan.mode, at)) } : {}), rounds: roundsOf(plan.scenario), goals, clock: clockOf(db, s), ...(w ? { weather: { name: w.name, text: plain(w.effect), ent: w.id } } : {}),
-    coins: pve ? [account(s, 0)] : [account(s, 0), account(s, 1)], ...(s.over ? { report: report(s, plan, deeds, facts(db, plan.scenario, plan.mode, at).find((x) => x.k === 'tie')?.text, (facts(db, plan.scenario, plan.mode, at).find((x) => x.k === 'win')?.text ?? '').split(/(?<=[.!?])\s+/).findLast((x) => /\b(?:most|highest)\b[^.]*\bwins/.test(x))?.replace(/^\s*- /, '') ?? '') } : {}),
+    coins: pve ? [account(s, 0)] : [account(s, 0), account(s, 1)], ...(s.over ? { report: report(db, s, plan, deeds, facts(db, plan.scenario, plan.mode, at).find((x) => x.k === 'tie')?.text, (facts(db, plan.scenario, plan.mode, at).find((x) => x.k === 'win')?.text ?? '').split(/(?<=[.!?])\s+/).findLast((x) => /\b(?:most|highest)\b[^.]*\bwins/.test(x))?.replace(/^\s*- /, '') ?? '') } : {}),
   };
 }
 
@@ -173,14 +176,38 @@ export const STYLE: Record<Style, { name: string; does: string }> = {
 };
 const GRADE: Record<string, string> = { major: 'Major Victory', costly: 'Costly Victory', withdrawal: 'Withdrawal', catastrophe: 'Catastrophe', draw: 'A draw' };
 const inRound = (r: number): string => (r > 0 ? ` in Round ${r}` : '');
+type Books = ({ lines: Line[]; cut?: number } | null)[] | undefined;
+const booksOf = (s: State): Books => (s.over!.detail as { accounts?: Books } | undefined)?.accounts;
+/** One line of the count: Coins, or a looted item at its list price (3458). */
+interface Row { why: string; n: number; cv?: true; item?: true; /** Pieces. */ q?: number }
+const looted = (x: Row): string => `${(x.q ?? 1) > 1 ? `${x.q} × ` : ''}${x.why}`;
+/** What a party has kept, line by line, as the battle counts Coin Value. */
+function rowsOf(db: Db, s: State, side: 0 | 1): Row[] {
+  return (booksOf(s)?.[side]?.lines ?? []).filter((l) => l.kept).flatMap((l): Row[] => {
+    const own = (l.items ?? []).map((it): Row => ({ why: itemName(db, it as never), n: priceOf(it) * it.q, item: true, q: it.q })).filter((x) => x.n), worth = l.worth ?? 0;
+    const things: Row[] = !worth ? [] : own.reduce((n, x) => n + x.n, 0) === worth ? own : [{ why: own.length ? list(own.map(looted)) : l.why, n: worth, item: true }];
+    return [...(l.n ? [{ why: l.why, n: l.n, ...(l.kind === 'cv' ? { cv: true as const } : {}) }] : []), ...things];
+  });
+}
+/** What the items of a party come to at their list prices. */
+const itemsOf = (s: State, side: 0 | 1): number => (booksOf(s)?.[side]?.lines ?? []).reduce((n, l) => n + (l.kept ? l.worth ?? 0 : 0), 0);
+/** The Coin Value that each party finished with, as the battle screen shows it: its Coins, and its items. */
+const sums = (s: State): [number, number] => [s.over!.coins[0] + itemsOf(s, 0), s.over!.coins[1] + itemsOf(s, 1)];
+/** The rows of a table: Monsters of one kind together, and so is all that has one reason. `strip`: 'Goblin 2' is a Goblin, for the rivals also in other lines. */
+function tally(l: Row[], strip: boolean): (Row & { q: number })[] {
+  const by = new Map<string, Row & { q: number }>();
+  for (const x of l) { const why = !x.item && (x.cv || strip) ? x.why.replace(/ \d+$/, '') : x.why, k = `${x.cv ? 'cv' : x.item ? 'item' : ''}|${why}`, y = by.get(k) ?? { ...x, why, n: 0, q: 0 }; y.n += x.n; y.q += x.q ?? 1; by.set(k, y); }
+  return [...by.values()];
+}
+const cell = (x: Row & { q: number }): { n: number; why: string; item?: true } => ({ n: x.n, why: x.cv ? `${x.q} × ${x.why}, defeated` : x.item ? `${looted(x)}, at the list price` : x.why, ...(x.item ? { item: true as const } : {}) });
 /** Why nobody won: what the tiebreaker looked at, and that it found both level. */
 function level(s: State, plan: Plan, tie: string | undefined, rule: string): string {
-  const o = s.over!, both = o.coins[0] === o.coins[1] ? `Both have ${o.coins[0]}c` : 'Neither came out ahead', up = [0, 1].map((x) => s.units.filter((u) => u.side === x && u.kind === 'hero' && u.hp > 0 && (u.at === 'in' || u.at === 'escaped')).length);
+  const o = s.over!, sum = sums(s), both = sum[0] === sum[1] ? `Both have ${sum[0]}c` : 'Neither came out ahead', up = [0, 1].map((x) => s.units.filter((u) => u.side === x && u.kind === 'hero' && u.hp > 0 && (u.at === 'in' || u.at === 'escaped')).length);
   // The two scenarios that a new player meets first are told in full (16262, 17657).
   if (plan.scenario === 'scn.learn-1' && up[0] === up[1]) return `${both}, nobody held the **Dispatch Satchel** at the end, and each side has ${up[0] === 1 ? '1 surviving Hero' : `${up[0]} surviving Heroes`}: so this is a draw.`;
   if (plan.scenario === 'scn.basic-1') return `${both}, and neither party left with the **Strongbox**, which would have broken the tie: so this is a draw.`;
   // What a party finished with is not what every scenario compares (14013).
-  if (o.coins[0] !== o.coins[1]) {
+  if (sum[0] !== sum[1]) {
     const r = reckoned(s), out = [0, 1].map((x) => s.units.filter((u) => u.side === x && u.kind === 'hero' && u.at === 'escaped').length), way = /escape/i.test(rule), nm = (x: 0 | 1): string => s.parties[x]?.name ?? '';
     const why = way && !out[0] && !out[1] ? `No Hero of either party escaped, so their Coin Value decides. By that count both have ${Math.max(0, r?.total[0] ?? 0)}c` : way ? `${nm(0)} got ${out[0]} out, and ${nm(1)} ${out[1]}. By that count both have ${Math.max(0, r?.total[0] ?? 0)}c` : `By that count both have ${Math.max(0, r?.total[0] ?? 0)}c`;
     return `Those Coins are kept, but they do not decide this scenario.${rule ? ` ${rule}` : ''} ${why}, and the tiebreaker finds them level${tie ? `: ${tie[0].toLowerCase()}${tie.slice(1)}` : '.'} So this is a draw.`;
@@ -189,7 +216,7 @@ function level(s: State, plan: Plan, tie: string | undefined, rule: string): str
 }
 /** What decided when both sides had the same, in the two scenarios that a new player meets first (16262, 17657), and elsewhere the words of the Tiebreaker. */
 function broken(s: State, plan: Plan, tie: string | undefined): string {
-  const w = s.over!.winner as 0 | 1, nm = (x: 0 | 1): string => s.parties[x]?.name ?? (x ? 'The rivals' : 'Your party'), both = `Both sides have ${s.over!.coins[0]}c`;
+  const w = s.over!.winner as 0 | 1, nm = (x: 0 | 1): string => s.parties[x]?.name ?? (x ? 'The rivals' : 'Your party'), both = `Both sides have ${sums(s)[0]}c`;
   if (plan.scenario === 'scn.learn-1') {
     const o = s.objs.find((x) => x.name === 'Dispatch Satchel'), had = o && o.held >= 0 ? s.units[o.held] : undefined, up = ([0, 1] as const).map((x) => s.units.filter((u) => u.side === x && u.kind === 'hero' && u.hp > 0 && (u.at === 'in' || u.at === 'escaped')).length);
     if (had && had.side === w) return `${both}. **${had.name}** of ${nm(w)} was carrying the **Dispatch Satchel** when Round ${s.round} ended, and at equal Coins that wins the game.`;
@@ -199,27 +226,30 @@ function broken(s: State, plan: Plan, tie: string | undefined): string {
   return `${both}, and ${nm(w)} came out ahead on the tiebreaker${tie ? `: ${tie[0].toLowerCase()}${tie.slice(1)}` : '.'}`;
 }
 /** What each side has to show, when the winner carried nothing off: Coins for defeated Monsters are the most of it, and the prize may still lie there. */
-function earned(s: State, w: 0 | 1): string {
-  const acc = (s.over!.detail as { accounts?: ({ lines: Line[] } | null)[] } | undefined)?.accounts, of = (x: 0 | 1): Line[] => (acc?.[x]?.lines ?? []).filter((l) => l.kept && l.n), slew = (x: 0 | 1): number => of(x).filter((l) => l.kind === 'cv').length, l = of(w), rest = l.filter((y) => y.kind !== 'cv'), n = (k: number): string => `${k} defeated ${k === 1 ? 'Monster' : 'Monsters'}`, nm = (x: 0 | 1): string => s.parties[x]?.name ?? '';
+function earned(db: Db, s: State, w: 0 | 1): string {
+  const of = (x: 0 | 1): Row[] => rowsOf(db, s, x), slew = (x: 0 | 1): number => of(x).filter((l) => l.cv).length, l = of(w), rest = l.filter((y) => !y.cv), n = (k: number): string => `${k} defeated ${k === 1 ? 'Monster' : 'Monsters'}`, nm = (x: 0 | 1): string => s.parties[x]?.name ?? '';
   if (!l.length) return '';
-  const all = rest.length ? list([...(slew(w) ? [`${l.filter((y) => y.kind === 'cv').reduce((a, y) => a + y.n, 0)}c for ${n(slew(w))}`] : []), ...[...new Set(rest.map((y) => y.why))].map((y) => `${rest.filter((z) => z.why === y).reduce((a, z) => a + z.n, 0)}c for ${y}`)]) : n(slew(w));
+  const all = rest.length ? list([...(slew(w) ? [`${l.filter((y) => y.cv).reduce((a, y) => a + y.n, 0)}c for ${n(slew(w))}`] : []), ...tally(rest, false).map((y) => `${y.n}c for ${y.item ? `the looted ${looted(y)}` : y.why}`)]) : n(slew(w));
   const box = s.objs.find((o) => o.x?.strongbox && !o.gone && !o.x?.out);
-  return `Their Coins came from ${all}${slew(w) || slew((1 - w) as 0 | 1) ? `, and ${nm((1 - w) as 0 | 1)} defeated ${slew((1 - w) as 0 | 1) || 'none'}` : ''}.${box ? ` Nobody carried the **${box.name}** off the battlefield, so it counted for nobody.` : ''}`;
+  return `${rest.some((y) => y.item) ? 'Their Coin Value' : 'Their Coins'} came from ${all}${slew(w) || slew((1 - w) as 0 | 1) ? `, and ${nm((1 - w) as 0 | 1)} defeated ${slew((1 - w) as 0 | 1) || 'none'}` : ''}.${box ? ` Nobody carried the **${box.name}** off the battlefield, so it counted for nobody.` : ''}`;
 }
 /** What somebody left with, each thing with its article: "the Strongbox and the Satchel", "the Strongbox and 2 Satchels". */
 function prizesOf(s: State, name: string): string {
   const l = s.objs.some((o) => o.name === name) ? [name] : name.split(' and ');
   return list([...new Set(l)].map((x) => { const n = l.filter((y) => y === x).length; return n > 1 ? `${n} ${plural(x)}` : the(x); }));
 }
-function report(s: State, plan: Plan, deeds: readonly Deed[], tie?: string, rule = ''): NonNullable<Briefing['report']> {
+function report(db: Db, s: State, plan: Plan, deeds: readonly Deed[], tie?: string, rule = ''): NonNullable<Briefing['report']> {
   const o = s.over!, pve = plan.mode === 'pve', nm = (u: number | undefined): string => (u !== undefined && u >= 0 ? s.units[u]?.name ?? 'Someone' : 'Someone'), lines: string[] = [];
-  const grade = GRADE[o.grade] ?? (o.winner === 0 ? 'Victory' : o.winner === 1 ? 'Defeat' : 'A draw');
-  if (!pve && o.grade !== 'conceded') lines.push(`${s.parties[0]?.name} finished with **${o.coins[0]}c**, and ${s.parties[1]?.name} with **${o.coins[1]}c**.`);
+  const last = pve && isFinale(plan.scenario), sum = sums(s), items = [itemsOf(s, 0), itemsOf(s, 1)], grade = (last ? undefined : GRADE[o.grade]) ?? (o.winner === 0 ? 'Victory' : o.winner === 1 || last ? 'Defeat' : 'A draw');
+  // Coin Value is Coins and items (3458). Where there are items, both parts are said.
+  const has = (x: 0 | 1): string => `**${sum[x]}c**${items[x] ? ` (${o.coins[x]}c in Coins, and ${items[x]}c in items)` : ''}`;
+  if (!pve && o.grade !== 'conceded') lines.push(`${s.parties[0]?.name} finished with ${has(0)}, and ${s.parties[1]?.name} with ${has(1)}.${items[0] || items[1] ? ' A looted item counts toward Coin Value at its list price.' : ''}`);
   // Who did the most, from the damage that the engine counts.
   const dealt = new Map<number, number>(), took = new Map<number, number>();
   for (const k in s.damage) { const [a, b] = k.split('>').map(Number); if (a >= 0) dealt.set(a, (dealt.get(a) ?? 0) + s.damage[k]); took.set(b, (took.get(b) ?? 0) + s.damage[k]); }
   const ours = s.units.filter((u) => u.side === 0 && u.kind === 'hero'), most = (m: Map<number, number>): Unit | undefined => [...ours].sort((a, b) => (m.get(b.id) ?? 0) - (m.get(a.id) ?? 0)).find((u) => (m.get(u.id) ?? 0) > 0);
-  if (pve && KEEPS[o.grade]) lines.push(KEEPS[o.grade]);
+  if (last) lines.push(LAST[o.winner === 0 ? 'won' : 'lost']);
+  else if (pve && KEEPS[o.grade]) lines.push(KEEPS[o.grade]);
   const hit = most(dealt), hurt = most(took);
   if (hit) lines.push(hurt && hurt.id !== hit.id ? `${hit.name} dealt the most damage of your party, ${dealt.get(hit.id)}, and ${hurt.name} took the most, ${took.get(hurt.id)}.` : `${hit.name} dealt ${dealt.get(hit.id)} damage, the most of your party${hurt ? `, and took ${took.get(hit.id)}` : ''}.`);
   if (!pve && o.winner === -1 && o.grade !== 'conceded') lines.push(level(s, plan, tie, rule));
@@ -252,19 +282,18 @@ function report(s: State, plan: Plan, deeds: readonly Deed[], tie?: string, rule
   if (tells) {
     const w = o.winner as 0 | 1, name = s.parties[w]?.name, left = took1(w === 0 ? mine : theirs);
     // The count of the scenario can leave out Coins that the party keeps all the same (12747, 12821), and name the poorer party.
-    const how = o.detail as { by?: string; count?: number[] } | undefined, count = how?.by === 'count' && o.coins[w] <= o.coins[1 - w] ? how.count : undefined, them = s.parties[1 - w]?.name;
-    lines.splice(1, 0, count ? `${count[1 - w] < 0 ? `${name} won, because nobody of ${them} escaped` : `${name} won, though not with the most Coins. What this scenario compares is ${count[w]}c against ${count[1 - w]}c`}. ${rule || (left.length ? `${list(left)}.` : '')}`.trim() : o.coins[0] === o.coins[1] ? `The tiebreaker decided it. ${broken(s, plan, tie)}` : `${name} ${o.coins[w] > o.coins[1 - w] ? (left.length ? `took home ${Math.abs(o.coins[0] - o.coins[1])}c more` : `won by ${Math.abs(o.coins[0] - o.coins[1])}c`) : `won, though not by Coins: ${o.why.replace(/\.$/, '').replace(/^(?:The|Every) /, (x) => x.toLowerCase())}`}. ${left.length ? `${list(left)}.` : o.coins[w] > o.coins[1 - w] ? earned(s, w) : ''}`.trim());
+    const how = o.detail as { by?: string; count?: number[] } | undefined, count = how?.by === 'count' && sum[w] <= sum[1 - w] ? how.count : undefined, more = Math.abs(sum[0] - sum[1]), ahead = sum[w] > sum[1 - w],
+      // The count can be level where the whole Coin Value is not: then the Tiebreaker decided all the same.
+      even = how?.by === 'tie' && more ? how.count : undefined, them = s.parties[1 - w]?.name;
+    lines.splice(1, 0, count ? `${count[1 - w] < 0 ? `${name} won, because nobody of ${them} escaped` : `${name} won, though not with the most ${items[0] || items[1] ? 'Coin Value' : 'Coins'}. What this scenario compares is ${count[w]}c against ${count[1 - w]}c`}. ${rule || (left.length ? `${list(left)}.` : '')}`.trim() : even ? `The tiebreaker decided it. ${even[w] < 0 ? 'What this scenario compares is level' : `What this scenario compares is level, at ${even[w]}c each`}, and ${name} came out ahead on the tiebreaker${tie ? `: ${tie[0].toLowerCase()}${tie.slice(1)}` : '.'}` : !more && how?.by !== 'objective' ? `The tiebreaker decided it. ${broken(s, plan, tie)}` : `${name} ${ahead ? (left.length ? `took home ${more}c more` : `won by ${more}c`) : `won, though not by Coins: ${o.why.replace(/\.$/, '').replace(/^(?:The|Every) /, (x) => x.toLowerCase())}`}. ${left.length ? `${list(left)}.` : ahead ? earned(db, s, w) : ''}`.trim());
   }
-  const acc = (o.detail as { accounts?: ({ lines: Line[]; cut: number } | null)[] } | undefined)?.accounts?.[0], by = new Map<string, number>(), many = new Map<string, number>();
-  for (const l of acc?.lines ?? []) if (l.kept && l.n) { const k = l.kind === 'cv' ? `cv:${l.why.replace(/ \d+$/, '')}` : l.why; by.set(k, (by.get(k) ?? 0) + l.n); if (l.kind === 'cv') many.set(k, (many.get(k) ?? 0) + 1); }
-  if (acc?.cut) by.set('Lost with a Secondary Objective', -acc.cut);
-  const gone = (acc?.lines ?? []).filter((l) => !l.kept && l.n).reduce((n, l) => n + l.n, 0);
+  const acc = booksOf(s)?.[0], mineIs = tally(rowsOf(db, s, 0), false).map(cell), theirsIs = tally(rowsOf(db, s, 1), true);
+  if (acc?.cut) mineIs.push({ n: -acc.cut, why: 'Lost with a Secondary Objective' });
+  const gone = (acc?.lines ?? []).filter((l) => !l.kept).reduce((n, l) => n + l.n + (l.worth ?? 0), 0);
   if (gone) lines.splice(Math.min(lines.length, tells ? 2 : 1), 0, `${gone}c that you had collected is lost.`);
-  // The rivals' coins, in the same way.
-  const them = (o.detail as { accounts?: ({ lines: Line[]; cut: number } | null)[] } | undefined)?.accounts?.[1], sums = new Map<string, { n: number; q: number; cv: boolean }>();
-  for (const l of them?.lines ?? []) if (l.kept && l.n) { const k = l.why.replace(/ \d+$/, ''), x = sums.get(k) ?? { n: 0, q: 0, cv: l.kind === 'cv' }; x.n += l.n; x.q++; sums.set(k, x); }
-  const purse = sums.size ? ` Their ${o.coins[1]}c: ${list([...sums].map(([k, x]) => `${x.n}c for ${x.cv ? `${x.q} × ${k} defeated` : k}`))}.` : '';
-  return { grade, lines, coins: [...by].map(([why, n]) => ({ n, why: why.startsWith('cv:') ? `${many.get(why)} × ${why.slice(3)}, defeated` : why })), ...(pve ? {} : { theirs: [...sums].map(([k, x]) => ({ n: x.n, why: x.cv ? `${x.q} × ${k}, defeated` : k })), rival: `${rivalDid(s, plan, theirs, tells && o.winner === 1 ? [] : took1(theirs), fell(theirs))}${purse}` }) };
+  // What the rivals have, in the same way.
+  const purse = theirsIs.length ? ` Their ${sum[1]}c: ${list(theirsIs.map((x) => `${x.n}c for ${x.cv ? `${x.q} × ${x.why} defeated` : x.item ? `the looted ${looted(x)}` : x.why}`))}.` : '';
+  return { grade, lines, coins: mineIs, ...(pve ? {} : { theirs: theirsIs.map(cell), rival: `${rivalDid(s, plan, theirs, tells && o.winner === 1 ? [] : took1(theirs), fell(theirs))}${purse}` }) };
 }
 /** The second manner of a rival that has one. */
 const streak = (plan: Plan): string => { const w = STYLED ? wayOf(plan)?.second : undefined; return w ? ` They had a streak of the **${STYLE[w].name}** as well.` : ''; };
@@ -278,8 +307,8 @@ function rivalDid(s: State, plan: Plan, l: Deed[], out: string[], fell: string[]
     if (more.length) say.push(`Later their party picked up ${list([...new Set(more)].map((x) => (prize(x) ? the(x) : `${n(x) === 1 ? (x === first ? 'another' : /^[AEIOU]/.test(x) ? 'an' : 'a') : `${n(x)}${x === first ? ' more' : ''}`} ${n(x) === 1 ? x : plural(x)}`)))}.`);
   }
   if (out.length) say.push(`${list(out)}.`);
-  if (slew.length) say.push(`They defeated ${slew.length} ${slew.length === 1 ? 'Monster' : 'Monsters'}.`);
-  say.push(fell.length ? `${fell.slice(0, 4).join('. ')}.` : 'None of them was Knocked Out.');
+  if (slew.length) say.push(`${s.parties[1]?.name ?? 'The rivals'} defeated ${slew.length} ${slew.length === 1 ? 'Monster' : 'Monsters'}.`);
+  say.push(fell.length ? `${fell.slice(0, 4).join('. ')}.` : 'None of their Heroes was Knocked Out.');
   return say.join(' ');
 }
 
@@ -290,10 +319,14 @@ export function leaving(s: State, plan: Plan): { withdraw?: { no?: string; text:
   // Basic Mode and the teaching game have no injuries (16570).
   const hurt = s.rules.injuries ? ', and injuries stand' : '';
   if (plan.mode === 'pvpve') {
-    const kept = (s.parties[0]?.coins ?? []).filter((c) => (c as { banked?: boolean }).banked).reduce((n, c) => n + c.n, 0), held = account(s, 0) - kept;
+    const kept = (s.parties[0]?.coins ?? []).filter((c) => (c as { banked?: boolean }).banked).reduce((n, c) => n + c.n + ((c as { worth?: number }).worth ?? 0), 0), held = account(s, 0) - kept;
     return { concede: { text: `${s.parties[1] ? `${s.parties[1].name} ${plenty(s.parties[1].name) ? 'win' : 'wins'}` : 'The rivals win'}. You keep only what is already banked, ${kept ? `**${kept}c**` : 'which is nothing yet'}${held > 0 ? `: the other **${held}c** that you have collected ${held === 1 ? 'is' : 'are'} lost` : ''}${hurt}.` } };
   }
   const up = s.units.filter((u) => u.side === 0 && u.kind === 'hero' && u.hp > 0 && u.at === 'in');
+  if (isFinale(plan.scenario)) return {
+    withdraw: up.length ? { text: `The **Triumph Finale** knows no Withdrawal. If every Hero who still stands, ${list(up.map((u) => u.name))}, leaves the battlefield before the objective is complete, ${LOST}, exactly as if you concede.` } : { no: 'No Hero stands who could leave', text: '' },
+    concede: { text: `This is a **Defeat**: ${LOST}. There is no Aftermath, and no other Town Phase. To leave the battlefield instead costs the same.` },
+  };
   return {
     withdraw: up.length ? { text: `A **Withdrawal** is walked, not declared: move every Hero who still stands, ${list(up.map((u) => u.name))}, off the battlefield. You then keep only the treasure and objectives that they carry out. ${up.map((u) => leavingEnds(s, u.id)).find(Boolean) ?? ''}`.trim() } : { no: 'No Hero stands who could leave', text: '' },
     concede: { text: `This is a **Catastrophe**: no unbanked reward is kept${hurt}. If your Heroes can still reach an edge, a **Withdrawal** costs less.` },

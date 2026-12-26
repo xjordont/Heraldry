@@ -234,17 +234,23 @@ class Seat {
   }
   /** What an action costs this party now, with whatever takes something off its price. */
   fee(act: string, coins: number, hero: string): number { return least(this.k, this.p.side, act, coins, hero); }
-  /** The one whom the Chapel should bring back first, if the TAP are there for it. */
+  /** What the party could sell, except the weapon in hand, and what each brings. */
+  pawn(): { id: string; it: Gear; n: number }[] {
+    return ([['storage', this.p.storage], ...this.p.heroes.map((m) => [m.hero.id, m.hero.items])] as [string, Gear[]][]).flatMap(([at, items]) => items.flatMap((it, i) => ((it.slot && it.e.startsWith('wpn.')) || it.noSale || it.issue || it.q < 1 || this.off(`sell:${itemId(it)}`) ? [] : [{ id: `${at}:${i}`, it, n: Math.floor(((it.worth ?? priceOf(it)) * Math.min(lotOf(it.e), it.q)) / (2 * lotOf(it.e))) }]))).filter((y) => y.n > 0);
+  }
+  /** The one whom the Chapel should bring back first, if the TAP are there for it: of those whom the party can pay for, if need be with a sale, the one of the highest Level. */
   lost(): { m: Member; price: number } | null {
     const p = this.p, act = 'town.resurrection', tap = p.town!.tap >= (DB.town.get(act).tap ?? 1) || p.mods.some((m) => m.k === 'free' && m.uses !== 0 && m.at.some((x) => x === act || x === 'the-chapel'));
-    const m = tap ? p.dead.filter((d) => !this.off(`${act}|${d.m.hero.id}`) && !this.k.raiseNo(p.side, d.m.hero.id)).sort((a, b) => b.m.hero.lvl - a.m.hero.lvl)[0]?.m : undefined;
-    return m && (m.hero.lvl > 1 || !this.rival || p.heroes.length < this.size) ? { m, price: this.fee(act, DB.town.get(act).cost!.coins! * m.hero.lvl, m.hero.id) } : null;
+    const l = tap ? p.dead.map((d) => d.m).filter((m) => !this.off(`${act}|${m.hero.id}`) && !this.k.raiseNo(p.side, m.hero.id) && (m.hero.lvl > 1 || !this.rival || p.heroes.length < this.size)).sort((a, b) => b.hero.lvl - a.hero.lvl).map((m) => ({ m, price: this.fee(act, DB.town.get(act).cost!.coins! * m.hero.lvl, m.hero.id) })) : [];
+    if (l.length < 2) return l[0] ?? null;
+    const reach = this.cash + this.pawn().reduce((n, y) => n + y.n * y.it.q, 0);
+    return l.find((x) => x.price <= reach) ?? l[0];
   }
   /** A sale towards a life that the Coins are short for: what nobody uses first, then what is carried, and armour or a shield in use last. Nobody gives up the weapon in hand, and nothing is sold if it would not be enough. */
   ransom(): (Job & { id: string }) | null {
     const x = this.lost(), need = x ? x.price - this.cash : 0;
     if (!x || need <= 0) return null;
-    const l = ([['storage', this.p.storage], ...this.p.heroes.map((m) => [m.hero.id, m.hero.items])] as [string, Gear[]][]).flatMap(([at, items]) => items.flatMap((it, i) => ((it.slot && it.e.startsWith('wpn.')) || it.noSale || it.issue || it.q < 1 || this.off(`sell:${itemId(it)}`) ? [] : [{ id: `${at}:${i}`, it, n: Math.floor(((it.worth ?? priceOf(it)) * Math.min(lotOf(it.e), it.q)) / (2 * lotOf(it.e))) }]))).filter((y) => y.n > 0);
+    const l = this.pawn();
     if (l.reduce((n, y) => n + y.n * y.it.q, 0) < need) return null;
     const idle = new Set(this.surplus().map((y) => y.id)), rank = (y: (typeof l)[number]): number => (idle.has(y.id) ? 0 : y.it.slot ? 3 : isConsumable(y.it.e) ? 2 : 1);
     // Within a rank the smallest that is enough by itself, and otherwise the dearest.
@@ -260,7 +266,7 @@ class Seat {
     const life = this.ransom();
     if (life) return life;
     const act = 'town.buy-and-sell-goods', p = this.p, t = p.town!, cash = this.cash - (this.lost()?.price ?? 0), l = stock(t.apl).filter((w) => w.how === 'market' && w.cost! <= cash && !this.off(`buy:${itemId(w.item)}`)), core = this.core, due = this.p.x.commission as unknown as { item: Gear; made: number; cost: number } | undefined;
-    if (due && !this.off('commission') && due.made < this.c.n && !t.used.commission && due.cost <= cash && !this.race) return { act, id: 'commission', v: 40, price: due.cost, why: `The ${itemName(DB, due.item)} was ordered, and it has arrived.` };
+    if (due && p.heroes.length && !this.off('commission') && due.made < this.c.n && !t.used.commission && due.cost <= cash && !this.race) return { act, id: 'commission', v: 40, price: due.cost, why: `The ${itemName(DB, due.item)} was ordered, and it has arrived.` };
     const pot = l.find((w) => w.item.e === POTION), without = (e: string): Member[] => core.filter((m) => !m.hero.items.some((x) => x.e === e)).slice(p.storage.reduce((n, x) => n + (x.e === e ? x.q : 0), 0)), dry = without(POTION)[0];
     if (pot && dry && pot.cost! * 2 <= cash) return { act, id: `buy:${itemId(pot.item)}`, v: 38, price: pot.cost!, why: `${dry.hero.name} should not leave without a Healing Potion.` };
     // One of them can bring back whoever lies there, as often as an INT Check succeeds.
@@ -351,7 +357,9 @@ class Seat {
       const wish = this.wish();
       if (wish) add('town.commission-rare-item', 14, `${wish.m.hero.name} would be better off with the ${itemName(DB, wish.it as ItemInst)}.`, 0, itemId(wish.it));
     }
-    return out.filter((j) => !this.off(keyOf(j))).sort((a, b) => b.v - a.v || (a.act < b.act ? -1 : 1));
+    // With nobody alive a return or a recruit comes before all else but the last stone of a race: a sale may help to pay for it, and nothing else is bought.
+    const vital = (j: Job): boolean => !!p.heroes.length || j.act === 'town.resurrection' || j.act === 'town.recruit-hero' || !!j.key?.startsWith('sell:') || (this.rival && n === 4 && j.act.startsWith('comp.'));
+    return out.filter((j) => vital(j) && !this.off(keyOf(j))).sort((a, b) => b.v - a.v || (a.act < b.act ? -1 : 1));
   }
   /** The next Component: first what the style wants, then what is useful to anybody. */
   component(): string | null {
@@ -425,11 +433,19 @@ class Seat {
     }
     return null;
   }
+  /** Who could still be bought while the party is short of Heroes, though the plan leaves it to the player: a life, or a recruit. */
+  owed(): string | null {
+    const p = this.p, price = this.fee('town.recruit-hero', 10, ''), act = 'town.resurrection';
+    if (p.heroes.length >= Math.max(this.size, this.c.size)) return null;
+    const m = this.has(act) ? p.dead.map((d) => d.m).filter((x) => !this.k.raiseNo(p.side, x.hero.id)).map((x) => ({ x, n: this.fee(act, DB.town.get(act).cost!.coins! * x.hero.lvl, x.hero.id) })).filter((y) => y.n <= this.cash).sort((a, b) => b.n - a.n)[0] : undefined;
+    const l = [...(m ? [`bring back ${m.x.hero.name} for ${m.n}c`] : []), ...(this.has('town.recruit-hero') && price <= p.coins ? [`sign on a recruit for ${price}c`] : [])];
+    return l.length ? `${p.heroes.length ? 'The party is short of a Hero' : 'Nobody is left to send'}, and the Treasury can still ${l.join(', or ')}.` : null;
+  }
   town(): Said {
     const x = this.free();
     if (x) return x;
     const j = this.jobs().find((y) => y.price <= (y.act.startsWith('comp.') || y.act === 'town.train' || y.act === 'town.recruit-hero' ? this.p.coins : this.cash) && this.has(y.act));
-    return j ? { answer: j.act, why: j.why, key: keyOf(j) } : { answer: 'end', why: this.race ? 'Every Coin is kept for the Stronghold.' : this.p.town?.tap ? 'Nothing else in Town is worth the Coins today.' : 'No TAP is left, and nothing else is worth the Coins today.' };
+    return j ? { answer: j.act, why: j.why, key: keyOf(j) } : { answer: 'end', why: this.owed() ?? (this.race ? 'Every Coin is kept for the Stronghold.' : this.p.town?.tap ? 'Nothing else in Town is worth the Coins today.' : 'No TAP is left, and nothing else is worth the Coins today.') };
   }
 
   /* ------------------------------------------------------------- every question */

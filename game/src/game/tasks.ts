@@ -218,10 +218,15 @@ export const KEEPS: Record<string, string> = {
   catastrophe: 'A **Catastrophe** keeps nothing that was not banked during the battle.',
 };
 
+/** The Triumph Finale ends in Victory or in Defeat alone, and a lost one ends the campaign (15799, 15875). */
+export const isFinale = (scenario: string): boolean => scenario.startsWith('tobj.');
+export const LOST = 'the **Triumph Finale** is lost, and the campaign ends in defeat';
+export const LAST: Record<'won' | 'lost', string> = { won: 'The **Triumph Finale** is won, and the campaign ends in Triumph.', lost: 'The **Triumph Finale** is lost, and the campaign ends in defeat. There is no Aftermath, and no other Town Phase.' };
 /** What it means that this Hero leaves now, where it ends the adventure. */
 export function lastOut(s: State, u: number): string | null {
   const t = leavingEnds(s, u);
   if (!t && leavesAstray(s, u)) return `**This is not the way out that the objective asks for**, so ${s.units[u].name} will not count as extracted.`;
+  if (t && /Withdrawal/.test(t) && isFinale(s.opts.scenario)) return '**This loses the Triumph Finale, and the campaign with it**, for nobody else is left. In the Finale there is no Withdrawal, and nothing is kept.';
   return t && /Withdrawal/.test(t) ? `**This ends the adventure as a Withdrawal**, for nobody else is left. ${KEEPS.withdrawal.replace('A **Withdrawal**', 'The party')}`.replace('The party keeps only what the Heroes carried', 'The party keeps only what its Heroes carried') : t;
 }
 

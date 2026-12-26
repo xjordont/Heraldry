@@ -34,7 +34,7 @@ export function Way({ c, all }: { c: Campaign; all?: boolean }) {
   return (
     <>
       {clim && CLIMATE[clim] && <Rolled d={6} r={r.climate} title={CLIMATE[clim]} ent={`cli.${clim}`}><p class="quiet">{r.climate ? 'The Climate, by the roll of a d6.' : 'The Climate was chosen, not rolled.'}</p></Rolled>}
-      {scn && <Rolled d={6} r={r.scenario?.at(-1)} title={nameOf(scn)} ent={scn}><p class="quiet">{r.scenario ? r.scenario.length > 1 ? twice(r.scenario, clim ?? '', c.past.filter((x) => x.n < c.n).at(-1)?.scenario) : 'The Core Scenario, by the roll of a d6.' : 'The Core Scenario.'}</p>{all && flavourOf(entry(scn)?.e) && <p class="flavour">{flavourOf(entry(scn)?.e)}</p>}</Rolled>}
+      {scn && a?.finale ? <Rolled d={10} r={db.value!.triumphObjectives.find(scn)?.n} title={nameOf(scn)} ent={scn}><p class="quiet">The Triumph Objective, by the roll of a d10.</p></Rolled> : scn && <Rolled d={6} r={r.scenario?.at(-1)} title={nameOf(scn)} ent={scn}><p class="quiet">{r.scenario ? r.scenario.length > 1 ? twice(r.scenario, clim ?? '', c.past.filter((x) => x.n < c.n).at(-1)?.scenario) : 'The Core Scenario, by the roll of a d6.' : 'The Core Scenario.'}</p>{all && flavourOf(entry(scn)?.e) && <p class="flavour">{flavourOf(entry(scn)?.e)}</p>}</Rolled>}
       {r.event && <Rolled d={10} r={r.event.r} title={nameOf(r.event.ent)} ent={r.event.ent}><p><Rich text={does(r.event.ent, 420)} /></p>{c.mode === 'solo' && r.event.ent === 'exp.4' && <p class="said">No opposing party is on this road, so it changes nothing.</p>}</Rolled>}
       {rest.length > 0 && <ul class="entry-lines">{rest.map((e, i) => <Happened key={i} e={e} c={c} />)}</ul>}
     </>
@@ -82,7 +82,7 @@ export function Brief({ c }: { c: Campaign }) {
         <Way c={c} />
         </div><div>
         <Label>The terms</Label>
-        <Facts l={[...contractFact(deal), ...f.filter((x) => x.k !== 'tie')]} />
+        <Facts l={[...contractFact(deal), ...f]} />
         <Label>Setup</Label>
         <Choices label="Setup" value={placing.value} options={[['auto', 'Place everybody for me'], ['own', 'I place my Heroes']]} onChange={(v) => { placing.value = v; }} />
         {secret && <p class="quiet">{placing.value === 'auto' ? 'The secret role of your party is chosen for you too. To choose it yourself, place your Heroes yourself.' : 'You choose the secret role of your party in the setup.'}</p>}

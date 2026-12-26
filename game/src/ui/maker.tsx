@@ -238,8 +238,8 @@ function RollRow({ m, k, onRead }: { m: R.Making; k: 'anc' | 'bg' | 'cls' | 'pkg
     </details>
   );
 }
-/** What sets one background apart from the others: the bonus, the first sentence of the Special Rule, and what it brings. */
-const bgNote = (e: Entry): string => { const things = [...(e.coins ? [`${e.coins}c`] : []), ...(e.items as { name: string; q: number }[]).map((x) => `${x.name}${x.q > 1 ? ` × ${x.q}` : ''}`)]; return `${String(e.bonus).replace(/\.$/, '')}. ${/^.*?[.](?=\s|$)/.exec(String(e.rule))?.[0] ?? e.rule}${things.length ? ` Brings ${list(things)}.` : ''}`.replace(/\*/g, ''); };
+/** What sets one background apart from the others: the bonus, what the Special Rule does, and what it brings. */
+const bgNote = (e: Entry): string => { const things = [...(e.coins ? [`${e.coins}c`] : []), ...(e.items as { name: string; q: number }[]).map((x) => `${x.name}${x.q > 1 ? ` × ${x.q}` : ''}`)]; return `${String(e.bonus).replace(/\.$/, '')}. ${R.ruleInShort(String(e.rule))}${things.length ? ` Brings ${list(things)}.` : ''}`.replace(/\*/g, ''); };
 const CLASS_NOTE = (e: Entry): string => `${e.role}. ${e.fields?.Archetype ?? e.archetype}, complexity ${String(e.complexity).replace('/', ' of ')}.`;
 function Origin({ m, k }: { m: R.Making; k: 'anc' | 'bg' | 'cls' }) {
   const d = db.value!, q = R.questions(d, m).find((x) => x.id === k)!, on = q.picked[0], /* Large text needs more than 900 pixels for two columns. */ wide = useWide(9 * settings.value.text), [seen, see] = useState<string | undefined>(on), tapped = useRef(false), box = useRef<HTMLDivElement>(null), good = useMemo(() => (k === 'cls' ? R.advise(d, m, q).slice(0, 3) : []), [k]), ref = useRef<HTMLUListElement>(null);
