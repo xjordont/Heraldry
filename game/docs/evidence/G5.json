@@ -1,0 +1,17 @@
+{
+  "gate": "G5",
+  "when": "2026-12-26",
+  "source": "source 9145e205de1ba2c0",
+  "results": {
+    "outcomes": {
+      "pass": true,
+      "detail": "tools/outcomes.ts --name g5 --report: 5,918 battles over 36 scenarios, both modes, and sizes 1 to 4, 0 broken, every grade seen in 36 of 36 scenarios, 36 of 36 weather results in play, and nothing missing. 120 of 120 Secondary Objectives were set out and tried; the unattended player completed 109 and failed 118, and the rest are covered by their own scripted tests.",
+      "at": "9145e205de1ba2c0"
+    },
+    "maps": {
+      "pass": true,
+      "detail": "tools/outcomes.ts --maps: every scenario on 24 boards (the printed layout and seeded ones, every size) against the data: all right.",
+      "at": "9145e205de1ba2c0"
+    }
+  }
+}
