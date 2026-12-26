@@ -1,6 +1,6 @@
 // The game without a mouse, from the built file: a battle, a Hero, a Town Phase, the settings, and the Codex with the keyboard alone, and what a screen reader
 // would be told meanwhile. Then every screen at every size, with the largest text, with high contrast, and at 200% zoom.
-// node tests/e2e/accessibility.ts [--file=path] [--shots=folder] [--only=battle|hero|town|settings|codex|still|screens] [--size=390x844]
+// node tests/e2e/accessibility.ts [--file=path] [--shots=folder] [--only=battle|hero|town|settings|codex|still|covered|screens] [--size=390x844]
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -168,7 +168,7 @@ async function battle(size: readonly [number, number], rounds: number): Promise<
       moved = acts; await seen('the activation ends'); n = await ready(p); await seen('the next question after an activation'); continue;
     }
     // Something is asked, and a screen reader has to hear of it: from a live region, or because the focus is there.
-    { const title = await p.evaluate(() => (window as any).__hs.asks()?.title as string | undefined), s = await focus(p), heard = await p.evaluate((x) => !!x && (window as any).__said.some((y: string) => y.includes(x.replace(/[.?]$/, ''))), title), inDock = await p.evaluate(() => !!document.activeElement?.closest('.dock')); asks++; if (!heard && !inDock) { dumb++; if (dumb <= 3) console.log(`    not said: the question "${title}" (${n.ask}), the focus is on ${s.name || s.tag}`); } }
+    { const title = await p.evaluate(() => (window as any).__hs.asks()?.title as string | undefined), s = await focus(p), heard = await p.evaluate((x) => !!x && (window as any).__said.some((y: string) => y.includes(x.replace(/[.?]$/, ''))), title), inDock = await p.evaluate(() => !!document.activeElement?.closest('.dock')); asks++; { const h = await p.evaluate(() => document.querySelector('.dock h2')?.textContent?.trim()); check(!h || await p.evaluate((x) => (window as any).__said.some((y: string) => y.includes(x.replace(/[.?]$/, ''))), h), 'the live region does not say the question', h); } if (!heard && !inDock) { dumb++; if (dumb <= 3) console.log(`    not said: the question "${title}" (${n.ask}), the focus is on ${s.name || s.tag}`); } }
     // The first thing that Tab reaches and that answers it will do.
     if (!met.has(n.ask!)) { met.add(n.ask!); await named(p); await shot(p, `ask-${n.ask}-${size[0]}`); }
     let ok = false; const before = presses;
@@ -253,13 +253,26 @@ async function options(size: readonly [number, number]): Promise<void> {
 }
 async function codex(size: readonly [number, number]): Promise<void> {
   const p = await open(size); await press(p, /^Codex/, 'Enter', 600);
+  check((await focus(p)).tag === 'h1', 'the heading of a new screen does not take the focus', await focus(p));
   await p.keyboard.press('/'); await p.waitForTimeout(100); check((await focus(p)).tag === 'input', 'the key / does not reach the search', await focus(p));
   await p.keyboard.type('Flanking', { delay: 30 }); await p.waitForTimeout(500);
   check(await p.locator('.hits button').count() > 0, 'nothing was found');
   const said = await p.evaluate(() => (window as any).__said as string[]); check(said.some((x) => /\d+|result|found/i.test(x)), 'the number of results is never said', said.slice(-3)); await named(p);
+  check(said.some((x) => /^\d+ results?\.$/.test(x)), 'the search does not say how many results it found', said.slice(-3));
   await p.keyboard.press('ArrowDown'); await p.waitForTimeout(100); const f = await focus(p); check(f.tag === 'button', 'the arrow does not reach the first result', f); await p.keyboard.press('Enter'); await p.waitForTimeout(500);
   await kept(p, 'a result is opened'); check(/Flank/i.test(await p.locator('#app').innerText()), 'the entry does not open'); await named(p); await shot(p, `codex-${size[0]}`);
   await p.context().close();
+}
+/** On a phone the list of squares ends where the dock begins, and what an open sheet covers cannot be reached. */
+async function covered(): Promise<void> {
+  for (const size of [[360, 640], [390, 844]] as const) for (const list of [false, true]) {
+    where = `covered ${size.join('x')}${list ? ' with the list' : ''}`; const p = await open(size, '#demo/act', { taught: true, list });
+    await ready(p); await p.waitForTimeout(200); await p.keyboard.press('f'); await p.waitForTimeout(300);
+    check(await p.evaluate(() => [...document.querySelectorAll('.who, .last')].every((e) => !!e.closest('[inert]')) && ![...document.querySelectorAll('.grp')].some((e) => e.closest('[inert]'))), 'the portraits can be reached under the open sheet, or the bar cannot');
+    await p.keyboard.press('m'); await p.waitForTimeout(200); await p.keyboard.press('1'); await p.waitForTimeout(400); await tabTo(p, /^[A-Z]+\d+, /, 60);
+    const [low, top] = await p.evaluate(() => [document.querySelector('.mirror')!.getBoundingClientRect().bottom, document.querySelector('.dock')!.getBoundingClientRect().top]); check(low <= top + 1, 'the list of squares runs under the dock:', `${Math.round(low)} over ${Math.round(top)}`);
+    await p.context().close();
+  }
 }
 /** With reduced motion nothing on the page moves, whether the device or the player asks for it. */
 async function still(): Promise<void> {
@@ -342,7 +355,7 @@ for (const size of one ? [one] : [[1440, 900], [390, 844]] as const) {
   const tag = size.join('x');
   await story('battle', tag, () => battle(size, 3)); await story('hero', tag, () => hero(size)); await story('town', tag, () => town(size)); await story('settings', tag, () => options(size)); await story('codex', tag, () => codex(size));
 }
-await story('still', '', still);
+await story('still', '', still); await story('covered', '', covered);
 for (const size of one ? [one] : SIZES) { await story('screens', size.join('x'), () => screens(size, 'plain', {})); await story('screens', size.join('x'), () => screens(size, 'largest', { text: 150 })); }
 // 200% zoom halves the page that a desktop shows.
 if (!one) { await story('screens', '360x640', () => screens([360, 640], 'contrast', { contrast: 'on', list: true })); await story('screens', '720x450', () => screens([720, 450], 'zoomed', {})); await story('screens', '590x410', () => screens([590, 410], 'zoomed', {})); }

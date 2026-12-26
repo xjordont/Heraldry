@@ -72,8 +72,8 @@ export function watchFocus(root: HTMLElement): void {
     last = t; chain = [];
     for (let x = t.parentElement; x && x !== document.body; x = x.parentElement) { chain.push({ el: x, at: x.matches(EDGE) ? 0 : Math.max(0, [...x.querySelectorAll(CAN)].filter(seen).indexOf(t)) }); if (x.matches(EDGE)) break; }
   });
-  // A part that is made inert loses the focus only at the next paint, and says so with this.
-  document.addEventListener('focusout', (e) => { if (!e.relatedTarget) queueMicrotask(() => { if (last && gone(document.activeElement) && gone(last)) look(); }); });
+  // A part that is made inert or hidden loses the focus only at the next paint, and says so with this.
+  document.addEventListener('focusout', (e) => { if (!e.relatedTarget) queueMicrotask(() => { if (last && gone(document.activeElement) && (gone(last) || !seen(last))) look(); }); });
   new MutationObserver(look).observe(root, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['inert', 'disabled', 'style'] });
   // The page that a step leads to may be drawn already, or come later.
   effect(() => { void route.value; queueMicrotask(look); });

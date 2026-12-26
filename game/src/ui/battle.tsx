@@ -184,7 +184,7 @@ function wantsPlace(t: Table): boolean {
 /** Where the focus belongs: on the map while a square is asked for, on the portraits while they are the answer, and else where the answers and actions are, so that the next Tab reaches the first of them. */
 function seat(t: Table, root: HTMLElement): HTMLElement | null {
   const a = t.play.ask.peek(), get = (q: string): HTMLElement | null => { const e = root.querySelector<HTMLElement>(q); return e && !e.closest('[inert]') && e.getClientRects().length ? e : null; };
-  if (a && !t.stage.playing.peek() && wantsPlace(t)) return get('.board');
+  if (a && !t.stage.playing.peek() && wantsPlace(t)) return (settings.peek().list ? get('.mirror .cells button') : null) ?? get('.board');
   return (a?.point === 'activate' && !t.stage.playing.peek() && !lessonFor(t) ? get('.party') : null) ?? get('.dock') ?? get('.bar') ?? get('.board');
 }
 function useSeat(t: Table, root: { current: HTMLDivElement | null }): void {

@@ -9,7 +9,7 @@ import { ground, kindFor, loops, regions } from '../../src/board/cells.ts';
 import { battle, events, feats, unit } from '../../src/board/demo/scenes.ts';
 import { heaps, darkness, shapeOf } from '../../src/board/objects.ts';
 import { checkSize, MAX_SIDE } from '../../src/board/pen.ts';
-import { defaultLabel, graves, labelsOf, lookKey, lookOf, shortsOf, tagsOf, WORST, worstOf } from '../../src/board/pieces.ts';
+import { defaultLabel, frame, graves, labelsOf, lookKey, lookOf, shortsOf, tagsOf, WORST, worstOf } from '../../src/board/pieces.ts';
 import { choreograph, sumOf } from '../../src/board/play.ts';
 import type { Cue, Score } from '../../src/board/play.ts';
 import { known, sheet } from '../../src/board/terrain.ts';
@@ -183,4 +183,9 @@ describe('what a piece says about itself', () => {
     const c = signAt(334, 180, [[...long], [...small]], view, [mara], [[0, 0, 400, 400]])!; expect(over(c, long, mara)).toBe(false);
     expect(signAt(334, 180, [[...long], [...small]], view, [[0, 0, 400, 400]], [])).toBeNull();
   });
+});
+
+test('a frame can be drawn on a piece of any size: the canvas refuses a radius under 0', () => {
+  const g = new Proxy({}, { get: (_, k) => (k === 'arc' ? (_x: number, _y: number, r: number) => { if (r < 0) throw new Error(`The radius provided (${r}) is negative.`); } : () => {}), set: () => true }) as unknown as Parameters<typeof frame>[0];
+  for (const form of ['yours', 'rival', 'monster'] as const) for (const d of [1, 2]) for (const r of [0.5, 1, 2.8, 5, 12, 40]) expect(() => frame(g, form, r, d)).not.toThrow();
 });
