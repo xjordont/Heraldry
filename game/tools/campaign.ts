@@ -1,5 +1,5 @@
 // Whole campaigns without a player, from the first Hero to the last page: `node tools/campaign.ts --quick --mode solo --from 1 --to 40`.
-//   --mode solo|rival|both   --size N   --workers N   --minutes N   --name X (a file of its own)   --report (count only)   --quick (every battle by the stand-in)
+//   --mode solo|rival|both   --size N   --workers N   --minutes N   --name X (a file of its own)   --report (count only)   --quick (every battle by the stand-in)   --tune quest.flee=0.5,solo.party=3
 // Without --quick the scripted players fight the battles of the scenarios that are written, and the stand-in decides the others. The report counts them.
 // Each finished campaign is one line of .cache/campaign/<name>.jsonl, and one that ran out of time waits beside it. The same command again goes on where it stopped.
 import { fork } from 'node:child_process';
@@ -10,13 +10,15 @@ import { audit } from '../src/campaign/bench.ts';
 import { keeps, read as readBattle } from '../src/campaign/battle.ts';
 import { inject, ROSTER_MAX, WOUNDS_MAX } from '../src/campaign/core.ts';
 import { advance, battleOf, check, decide, migrate, newCampaign, openCampaign, report as takeBack, type Answer, type Campaign, type CampEv, type Party, type Result } from '../src/campaign/index.ts';
-import { MISSED } from '../src/campaign/rival.ts';
+import { MISSED, SOLO } from '../src/campaign/rival.ts';
 import { blank } from '../src/campaign/outcomes.ts';
 import { TERMS } from '../src/campaign/town.ts';
 import type { Db } from '../src/data/load.ts';
 import * as E from '../src/engine/index.ts';
 import { emptyState, parties } from '../src/engine/setup.ts';
 import type { Decision, Ev, Json, Side, State } from '../src/engine/types.ts';
+import { TUNE } from '../src/rival/look.ts';
+import { QUEST } from '../src/rival/quest.ts';
 import { scripted } from '../src/rival/scripted.ts';
 import { SCN } from '../src/scenarios/registry.ts';
 import { wares } from '../src/scenarios/treasure.ts';
@@ -99,7 +101,8 @@ export function fight(c: Campaign, seed: number, see?: (e: Ev, s: State) => void
     if (!s.ask) throw new Error(`Nothing is asked, and the battle is not over: ${s.stack.map((f) => f.op).join(' ')}`);
     if (log.length >= 8000) throw new Error(`The battle is not over after ${log.length} answers, in Round ${s.round}`);
     const d = scripted(s, s.ask, pick);
-    const x = E.step(s, d);
+    let x: ReturnType<typeof E.step>;
+    try { x = E.step(s, d); } catch (e) { throw new Error(`${(e as Error).message} Answer ${log.length}, in Round ${s.round}, to "${s.ask.point}": ${JSON.stringify(d).slice(0, 220)}`); }
     s = x.state;
     if (see) for (const e of x.events) see(e, s);
     log.push(d);
@@ -230,6 +233,8 @@ export function summary(l: Run[]): Record<string, unknown> {
 
 if (process.argv[1] === import.meta.filename) {
   const arg = (k: string, d = ''): string => { const i = process.argv.indexOf(`--${k}`); return i < 0 ? d : (process.argv[i + 1] ?? ''); }, flag = (k: string): boolean => process.argv.includes(`--${k}`);
+  // Other numbers for the scripted player and for Town, to compare them: --tune quest.flee=0.4,look.life=5,solo.party=3
+  for (const x of arg('tune').split(',').filter(Boolean)) { const [, m, k, v] = /^(\w+)\.(\w+)=(.+)$/.exec(x)!; (m === 'quest' ? QUEST : m === 'solo' ? SOLO : TUNE)[k] = Number(v); }
   const quick = flag('quick'), dir = join(import.meta.dirname, '../.cache/campaign'), name = arg('name', quick ? 'quick' : 'full'), file = join(dir, `${name}.jsonl`), from = Number(arg('from', '1')), to = Number(arg('to', '10')), modes = (arg('mode', 'both') === 'both' ? ['solo', 'rival'] : [arg('mode')]) as Mode[], size = Number(arg('size', '0')), workers = Number(arg('workers', '2'));
   if (modes.some((m) => m !== 'solo' && m !== 'rival')) throw new Error('--mode is solo, rival, or both');
   mkdirSync(dir, { recursive: true });

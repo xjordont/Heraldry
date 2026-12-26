@@ -454,7 +454,7 @@
   },
   {
     "id": "rule.4-4-9",
-    "status": "tested",
+    "status": "audited", "auditedBy": "placed-e1", "auditedHash": "bf3c1b7ed913712a",
     "tests": [
       "rule.4-4-9 (1403): 2\" for each 1\", so that 2 squares cost 4\" and 3 squares 6\" (1411)",
       "rule.4-4-9 (1411): a diagonal square costs 3\"",

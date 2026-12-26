@@ -164,7 +164,7 @@ export const HIDE: { no: (s: State, u: Unit) => string | null; now: (g: G, u: Un
 
 /**
  * R-333: what a scenario, a Secondary Objective, or a Pressure Clock puts on the board asks for a Terrain Check (529), so a rule of theirs does, unless its Check says
- * `terrain: false`: a rule of the adventure that no placed thing causes. An act is no such thing, and neither are the rules of a Boss, which have ids of their own.
+ * `terrain: false`: a rule of the adventure that no placed thing causes. The Check of an act is no such thing, so what goes wrong inside one says `terrain: true`, and neither are the rules of a Boss, which have ids of their own.
  */
 export const PLACED = /^(fx\.)?(sec|scn|clock)[.-]/;
 /** Who makes the Check that a program asks for, against whom, and every fact about it. The roll and the preview use the same one. */

@@ -172,6 +172,7 @@ describe('what a piece says about itself', () => {
     const l = ['Ironbrow', 'Ironscar', 'Drumskull', 'Edric', 'Edric'].map((name, id) => ({ id, side: id % 2, name })) as never, m = shortsOf(l); expect([...m]).toEqual([[0, 'Ironb'], [1, 'Irons'], [2, 'Drum']]);
   });
   test('a sheet that leaves next to no room does not shrink the board to a speck', () => { const c = new Camera(); Object.assign(c, { w: 24, h: 24, vw: 360, vh: 400, inset: { top: 0, right: 0, bottom: 395, left: 0 } }); expect(c.fitPx).toBeGreaterThanOrEqual(6); });
+  test('a place that is no place leaves the view where it is, and never blank', () => { const c = new Camera(); Object.assign(c, { w: 36, h: 36, vw: 390, vh: 844, x: 18, y: 18, px: 30 }); for (const s of [{ x: NaN, y: 3, px: 30 }, { x: 3, y: Infinity, px: 30 }, { x: 3, y: 3, px: NaN }]) c.set(s); expect([c.x, c.y, c.px]).toEqual([18, 18, 30]); });
   test('a board smaller than the view stands in its middle, when the game chooses the view', () => { const c = new Camera(); Object.assign(c, { w: 24, h: 24, vw: 390, vh: 700 }); expect(c.hold([0, 20, 24, 24], 14, 52).y).toBe(12); });
   test('the sign for the way out hides nobody who stands where it would point, and no square that may be chosen', () => {
     const view = [20, 20, 384, 349] as const, long = [100, 24] as const, small = [26, 24] as const, over = (s: { x: number; y: number }, [w, h]: readonly [number, number] | readonly number[], r: readonly number[]): boolean => r[2] > s.x - w / 2 && r[0] < s.x + w / 2 && r[3] > s.y - h / 2 && r[1] < s.y + h / 2;

@@ -127,6 +127,18 @@ function after(ent: string | undefined): Out[] {
 
 /* ------------------------------------------------------------------- one party */
 
+/** What a party without a rival goes by. */
+export const SOLO: Record<string, number> = {
+  /** Heroes in the Active Party, if the Roster has them. */
+  party: 4,
+  /** What the first Wound, both, and a life that has been given back once take from a Hero's place in the party, where 10 is one Level. */
+  wound: 9, wounds: 40, raised: 6, grave: 6,
+  /** Coins for each Level of the Hero that stay in the Treasury when somebody trains: for whoever comes home on a stretcher. */
+  purse: 6,
+  /** The share of what it costs to take everybody into the next band of Monsters that has to be there before the first of them trains for it. */
+  leap: 0.7,
+};
+
 /** Something that could be done in Town. `on`: with whom, or with what. */
 interface Job { act: string; v: number; why: string; on?: string; /** Coins, before any reduction. */ price: number; key?: string }
 /** What is decided for each Hero alone. Everything else is wanted or not, whoever it is for. */
@@ -151,9 +163,21 @@ class Seat {
   m(id: string): Member | undefined { return this.p.heroes.find((x) => x.hero.id === id); }
   get rival(): boolean { return this.c.mode === 'rival'; }
   /** What a Hero is worth to the next adventure. */
-  force(m: Member): number { return m.hero.lvl * 10 - (m.hero.wounds > 1 ? (this.rival ? 14 : 25) : m.hero.wounds * (this.rival ? 3 : 6)) - m.hero.injuries.length * 2 + Math.min(4, m.done); }
+  force(m: Member): number {
+    if (this.rival) return m.hero.lvl * 10 - (m.hero.wounds > 1 ? 14 : m.hero.wounds * 3) - m.hero.injuries.length * 2 + Math.min(4, m.done);
+    // Without a rival nobody is in a hurry, and the fourth death for good ends it all (11.5.1). Whoever has been brought back once cannot be brought back again.
+    return m.hero.lvl * 10 - [0, SOLO.wound, SOLO.wounds][Math.min(2, m.hero.wounds)] - (m.raised ? SOLO.raised + SOLO.grave * this.p.graves.length : 0) - m.hero.injuries.length * 2 + Math.min(4, m.done);
+  }
+  /** How many Heroes go: without a rival, 1 to 4 whatever the campaign began with (11.5.1). */
+  get size(): number { return this.rival ? this.c.size : Math.max(this.c.size, SOLO.party); }
+  /** How well expeditions have gone, by this party's own ledger: about 0 to 1, and hopeful about what it has not seen. */
+  fared(of: (x: Campaign['past'][number]) => boolean, hope: number, trust: number): number {
+    let n = trust, v = trust * hope;
+    for (const x of this.c.past) if (of(x)) { n++; v += x.grade === 'major' ? 1 : x.grade === 'costly' ? 0.9 : x.grade === 'withdrawal' ? 0.2 : 0; }
+    return v / n;
+  }
   /** Those who go on adventures, the best first. */
-  get core(): Member[] { return [...this.p.heroes].sort((a, b) => this.force(b) - this.force(a) || (a.hero.id < b.hero.id ? -1 : 1)).slice(0, this.c.size); }
+  get core(): Member[] { return [...this.p.heroes].sort((a, b) => this.force(b) - this.force(a) || (a.hero.id < b.hero.id ? -1 : 1)).slice(0, this.size); }
   get apl(): number { const l = this.core; return l.length ? Math.floor(l.reduce((n, m) => n + m.hero.lvl, 0) / l.length) : 1; }
   get cash(): number { return this.p.coins + (this.p.town?.reserve ?? 0); }
   price(n = this.p.comps.length): number { const l = DB.campaignTables.componentCost; return l.find((x) => x.done === n || (x.orMore && n >= x.done))!.cost; }
@@ -212,7 +236,7 @@ class Seat {
   lost(): { m: Member; price: number } | null {
     const p = this.p, act = 'town.resurrection', tap = p.town!.tap >= (DB.town.get(act).tap ?? 1) || p.mods.some((m) => m.k === 'free' && m.uses !== 0 && m.at.some((x) => x === act || x === 'the-chapel'));
     const m = tap ? p.dead.filter((d) => !this.off(`${act}|${d.m.hero.id}`) && !this.k.raiseNo(p.side, d.m.hero.id)).sort((a, b) => b.m.hero.lvl - a.m.hero.lvl)[0]?.m : undefined;
-    return m && (m.hero.lvl > 1 || !this.rival || p.heroes.length < this.c.size) ? { m, price: this.fee(act, DB.town.get(act).cost!.coins! * m.hero.lvl, m.hero.id) } : null;
+    return m && (m.hero.lvl > 1 || !this.rival || p.heroes.length < this.size) ? { m, price: this.fee(act, DB.town.get(act).cost!.coins! * m.hero.lvl, m.hero.id) } : null;
   }
   /** A sale towards a life that the Coins are short for: what nobody uses first, then what is carried, and armour or a shield in use last. Nobody gives up the weapon in hand, and nothing is sold if it would not be enough. */
   ransom(): (Job & { id: string }) | null {
@@ -276,12 +300,12 @@ class Seat {
   /** Everything worth doing now, with those it concerns. */
   jobs(): Job[] {
     const p = this.p, t = p.town!, core = this.core, cash = this.cash, out: Job[] = [], add = (act: string, v: number, why: string, price = 0, on?: string): void => { out.push({ act, v: v + (this.lean.likes[act] ?? 0), why, price, ...(on ? { on } : {}) }); };
-    const left = t.tap, n = p.comps.length, cost = this.price(), size = this.c.size;
+    const left = t.tap, n = p.comps.length, cost = this.price(), size = this.size;
     // 15660: the race is won by whoever completes the fifth one first.
     // In solo play a Component comes before a Level where the Coins are there for both, and only the TAP are short.
     if (!this.off('comp') && !t.used.build && (n < 5 || cash > 3 * cost)) {
       const id = this.component();
-      if (id && p.coins >= cost) add(id, n === 4 && this.rival ? 200 : this.race || n === 0 ? 75 : !this.rival && p.coins >= cost + 2 * Math.max(0, ...core.filter((m) => m.hero.lvl < MAX_LEVEL).map((m) => trainingCost(DB, m.hero.lvl, m.hero.lvl + 1))) ? 64 : 58, n === 4 ? 'The fifth Component completes the Stronghold.' : `The Treasury can pay for ${this.k.name(id)}, and every Component counts.`, cost);
+      if (id && p.coins >= cost) add(id, n === 4 && this.rival ? 200 : this.race || (n === 0 && this.rival) ? 75 : !this.rival && p.coins >= cost + 2 * Math.max(0, ...core.filter((m) => m.hero.lvl < MAX_LEVEL).map((m) => trainingCost(DB, m.hero.lvl, m.hero.lvl + 1))) ? 64 : 58, n === 4 ? 'The fifth Component completes the Stronghold.' : `The Treasury can pay for ${this.k.name(id)}, and every Component counts.`, cost);
     }
     const dead = this.lost();
     if (dead) add('town.resurrection', 110, `${dead.m.hero.name} is lost for good unless the Chapel acts now.`, dead.price, dead.m.hero.id);
@@ -301,8 +325,10 @@ class Seat {
     const scar = core.find((m) => !this.off(`town.cleanse-affliction|${m.hero.id}`) && (m.hero.injuries.length || m.marks.some((x) => x.r.startsWith('inj.'))));
     if (scar && !this.race) add('town.cleanse-affliction', 46, `The injury of ${scar.hero.name} costs more in battle than in the Chapel.`, this.fee('town.cleanse-affliction', 3, scar.hero.id), scar.hero.id);
     // The lowest Level first: the average of the party is rounded down.
-    const pupil = [...core].filter((m) => !this.off(`town.train|${m.hero.id}`) && m.hero.lvl < MAX_LEVEL && trainingCost(DB, m.hero.lvl, m.hero.lvl + 1) <= p.coins && this.pays(m)).sort((a, b) => a.hero.lvl - b.hero.lvl || this.force(b) - this.force(a))[0];
-    if (pupil) add('town.train', n === 0 && this.rival ? 60 : 62, `${pupil.hero.name} is ready for Level ${pupil.hero.lvl + 1}, and a stronger party earns more.`, trainingCost(DB, pupil.hero.lvl, pupil.hero.lvl + 1), pupil.hero.id);
+    const pupil = [...core].filter((m) => !this.off(`town.train|${m.hero.id}`) && m.hero.lvl < MAX_LEVEL && trainingCost(DB, m.hero.lvl, m.hero.lvl + 1) + (this.rival || m.hero.lvl < 2 ? 0 : SOLO.purse * m.hero.lvl) <= p.coins && this.pays(m)).sort((a, b) => a.hero.lvl - b.hero.lvl || this.force(b) - this.force(a))[0];
+    // The Monsters come in bands of two Levels (9.8): the second Level of a band pays more for the same fight, and is worth more than a clean bill of health. Into the next band everybody goes together.
+    const rise = pupil && !this.rival ? core.filter((m) => m.hero.lvl <= pupil.hero.lvl).reduce((c, m) => c + trainingCost(DB, m.hero.lvl, m.hero.lvl + 1), 0) : 0;
+    if (pupil && (this.rival || pupil.hero.lvl % 2 || pupil.hero.lvl < t.apl || rise * SOLO.leap <= p.coins)) add('town.train', !this.rival ? (pupil.hero.lvl % 2 ? 84 : 62) : n === 0 ? 60 : 62, `${pupil.hero.name} is ready for Level ${pupil.hero.lvl + 1}, and a stronger party earns more.`, trainingCost(DB, pupil.hero.lvl, pupil.hero.lvl + 1), pupil.hero.id);
     const x = this.trade();
     if (x) out.push(x);
     // With nobody to send, there is no next adventure to prepare.
@@ -310,7 +336,7 @@ class Seat {
       if (!p.x.contract) add('town.accept-contract', 10 + 2 * t.apl, 'It costs no Coins, and it pays if its term is met.');
       const s = this.surplus();
       if (this.fence(s) >= 2) add('town.appraise-and-fence', 12 + this.fence(s), `The fence pays well for the ${itemName(DB, s[0].it)}.`);
-      if (!p.next.some((y) => y.ent === 'town.map-room')) add('town.map-room', 5, this.rival ? 'Whoever knows the ground chooses where to stand.' : 'Two adventures to choose from are better than one.');
+      if (!p.next.some((y) => y.ent === 'town.map-room')) add('town.map-room', this.rival || this.c.past.length < 4 ? 5 : 13 + 2 * t.apl, this.rival ? 'Whoever knows the ground chooses where to stand.' : 'Two adventures to choose from are better than one.');
       const fine = this.fine();
       if (fine) add('town.masterwork-upgrade', 18, `Masterwork makes the ${itemName(DB, fine.it)} better for good.`, fine.price, fine.id);
       const lore = this.lore();
@@ -455,17 +481,25 @@ class Seat {
       case 'leader': { const o = this.top((x) => { const h = sheet(DB, this.m(x.id)!.hero); return h.init * 10 + this.m(x.id)!.hero.lvl; }); return one(o.id, `${o.label} gives the most to the Initiative roll.`); }
       case 'setup.outfit': { const x = this.free(); return x ?? one('ready', 'Everybody has what they can carry and use.'); }
       case 'party': {
-        const max = q.max ?? 1, n = Math.max(q.min ?? 1, Math.min(max, this.c.size)), l = this.core.map((m) => m.hero.id).slice(0, n), out = this.p.heroes.filter((m) => !l.includes(m.hero.id));
+        const max = q.max ?? 1, n = Math.max(q.min ?? 1, Math.min(max, this.size)), l = this.core.map((m) => m.hero.id).slice(0, n), out = this.p.heroes.filter((m) => !l.includes(m.hero.id));
         return { answer: l, why: out.length ? `${out[0].hero.name} stays behind: the others are the stronger party.` : 'Everybody is needed.' };
       }
       case 'hireling': { const o = this.open.find((x) => x.id !== 'none'); return o ? one(o.id, `${o.label} can command them, and nobody is paid to stay at home.`) : one('none', 'Nobody has a hand free for them.'); }
       case 'goods': { const o = this.open.filter((x) => x.id !== 'none').sort((a, b) => this.force(this.m(b.id)!) - this.force(this.m(a.id)!))[0]; return o ? one(o.id, `${o.label} will need the luck most.`) : one('none', 'Everybody carries one already.'); }
       case 'finale': {
-        const weak = this.k.crew(this.p.side).find((m) => m.hero.wounds > 1 && this.p.coins >= 12 * m.hero.lvl);
+        // It is the last battle either way (11.5.4), so nobody goes there wounded who could be healed first.
+        const weak = this.k.crew(this.p.side).find((m) => m.hero.wounds > 0 && this.p.coins >= 6 * m.hero.lvl);
         return weak || !this.has('yes') ? one('no', weak ? `${weak.hero.name} has to see the Chapel first.` : 'It is not possible yet.') : one('yes', 'The Stronghold stands, and the party is as ready as it will ever be.');
       }
-      case 'climate': { const was = this.c.past[this.c.past.length - 1]?.climate, o = this.top((x) => (x.id === 'roll' || x.id === was ? -1 : this.luck(x.id, 100))); return one(o.id, was ? `The party has just come from elsewhere, and ${o.label} has not been picked clean.` : `${o.label} is as good a place to begin as any.`); }
-      case 'scenario': { const was = this.c.past.map((x) => x.scenario), o = this.top((x) => (x.id === 'roll' ? -1 : this.luck(x.id, 50) - 60 * Number(was.slice(-6).includes(x.id)))); return one(o.id, `The party has not fought over ${o.label} of late.`); }
+      case 'climate': if (!this.rival) {
+        // Back to where it went well, and now and then somewhere new.
+        const n = (id: string): number => this.c.past.filter((x) => x.climate === id).length, o = this.top((x) => (x.id === 'roll' ? -1 : this.fared((y) => y.climate === x.id, 0.45, 2) + 0.12 / Math.sqrt(1 + n(x.id)) + this.luck(x.id, 100) / 2000));
+        return one(o.id, n(o.id) ? `The party has fared better in ${o.label} than elsewhere.` : `Nobody has tried ${o.label} yet, and it may be kinder.`);
+      } else { const was = this.c.past[this.c.past.length - 1]?.climate, o = this.top((x) => (x.id === 'roll' || x.id === was ? -1 : this.luck(x.id, 100))); return one(o.id, was ? `The party has just come from elsewhere, and ${o.label} has not been picked clean.` : `${o.label} is as good a place to begin as any.`); }
+      case 'scenario': if (!this.rival) {
+        const o = this.top((x) => (x.id === 'roll' ? -1 : this.fared((y) => y.scenario === x.id, 0.4, 1) + this.luck(x.id, 50) / 1000)), seen = this.c.past.some((x) => x.scenario === o.id);
+        return one(o.id, seen ? `The party knows its way around ${o.label}.` : `Whatever waits in ${o.label}, it is better than what the party knows of the other.`);
+      } else { const was = this.c.past.map((x) => x.scenario), o = this.top((x) => (x.id === 'roll' ? -1 : this.luck(x.id, 50) - 60 * Number(was.slice(-6).includes(x.id)))); return one(o.id, `The party has not fought over ${o.label} of late.`); }
       case 'boss': { const o = this.top((x) => -(DB.monsters.find(bossOf(x.id))?.hp ?? 999)); return one(o.id, `${o.label} is the one that can be brought down soonest.`); }
       case 'weather': {
         const harm = (id: string): number => { const x = String(DB.weather.find(id)?.effect ?? ''); return (x.match(/HP loss|damage|Disadvantage|must pass|reduced|Difficult/g) ?? []).length; };

@@ -475,7 +475,7 @@ interface MoveArgs {
   exit?: string;
 }
 const optsOf = (a: MoveArgs & { found?: Uid[] }): MoveOpts => ({ through: a.through, act: a.act, granted: a.granted, ability: a.ability, by: a.by, clear: a.clear, found: a.found, ...(a.steps ? { steps: true, toward: a.toward, away: a.away } : {}) });
-interface MoveWork extends MoveArgs { /** Began after the mover's own activation was cut short, so that does not stop it. */ late?: 1; i: number; left: Half; trail: Sq[]; haz: number[]; hz: number[]; /** Of the action itself: the Speed when the mover came to this square, and how far `max` goes beyond the Speed at the start. */ spd?: Half; extra?: Half; sid?: number; ok?: number; stop?: string; /** Back to the square before, by the op `halt`. */ back?: 1; info?: StepInfo; from: Sq; dir: number; line: Half; spent: Half; z0: number;
+interface MoveWork extends MoveArgs { /** The height at which a flight arrived, before it came down. `moveStep` names that before the step. */ alt?: number; /** Began after the mover's own activation was cut short, so that does not stop it. */ late?: 1; i: number; left: Half; trail: Sq[]; haz: number[]; hz: number[]; /** Of the action itself: the Speed when the mover came to this square, and how far `max` goes beyond the Speed at the start. */ spd?: Half; extra?: Half; sid?: number; ok?: number; stop?: string; /** Back to the square before, by the op `halt`. */ back?: 1; info?: StepInfo; from: Sq; dir: number; line: Half; spent: Half; z0: number;
   /** For whoever asks at the end: used allowances, the longest straight run and the longest Jump in half inches, and squares entered of Difficult and of Cover Terrain. */
   waived: [Half, Half]; /** Whose spaces it went through. */ pass?: Uid[]; /** Whom it found there, Hidden until then. */ found?: Uid[]; /** The step whose Terrain Check has succeeded. */ sure?: number; run: Half; jump: Half; rough: number; cover: number;
   /** A failed Jump to lower ground: from which level, to which, and where. Its window (`braced`), and that for the end of the movement. */
@@ -610,7 +610,7 @@ defOps({
         return;
       }
       case 5: {
-        const inf = a.info!, was = u.sq, high = u.z > surface(s, u), gone = u.acting && anyReact(s, 'left') ? leavers(s, u, inf.sq, inf.z, true) : [];
+        const inf = a.info!, was = u.sq, alt = u.z, high = u.z > surface(s, u), gone = u.acting && anyReact(s, 'left') ? leavers(s, u, inf.sq, inf.z, true) : [];
         a.left -= inf.cost; a.spent += inf.cost;
         const d = dirOf(s.map.w, was, inf.sq), len = baseCost(s, was, inf.sq, a.mode);
         a.line = d === a.dir ? a.line + len : len; a.dir = d;
@@ -629,7 +629,7 @@ defOps({
         for (const x of inf.over) if (!(a.pass ??= []).includes(x)) a.pass.push(x);
         for (const x of inf.over) if (hasCond(s.units[x], 'hidden')) { (a.found ??= []).push(x); endCond(g, s.units[x], 'hidden', { why: 'walked into', by: u.id }); }
         for (const c of inf.danger) { const k = G2(s).feat[c]; if (k >= 0 && !a.haz.includes(k)) { a.haz.push(k); a.hz.push(k); } }
-        g.fire('moveStep', { u: u.id, e: { trail: [was, inf.sq], kind: a.mode, over: inf.over, act: a.act ?? 0, jump: inf.how === 'j' ? len / 2 : 0, n: Math.floor(a.spent / 2) } });
+        g.fire('moveStep', { u: u.id, e: { trail: [was, inf.sq], kind: a.mode, over: inf.over, act: a.act ?? 0, jump: inf.how === 'j' ? len / 2 : 0, n: Math.floor(a.spent / 2), ...(a.mode === 'fly' ? { alt } : {}) } });
         crossed(g, u, [was, inf.sq], { done: a.haz, kind: a.mode, ...(high ? { air: 1 } : {}) });
         f.step = 6;
         const near = (['step', 'enter'] as const).filter((w) => (w === 'step' || a.mode !== 'shift') && anyReact(s, w));
@@ -666,6 +666,7 @@ defOps({
       case 8: {
         take(f);
         f.step = 9;
+        if (a.mode === 'fly') a.alt = u.z;
         const fly = a.mode === 'fly', short = !!a.stop && a.trail.length > 1 && u.sq === a.trail[a.trail.length - 1];
         if (!on(u) || (!fly && !short)) break;
         const G = G2(s), o = occBut(s, u.id), hover = fly && flag(s, 'custom', u.id, { e: { k: 'hover' } }), clear = (q: Sq): boolean => isFree(s.map.w, o, q, u.sz, u.id);
@@ -720,7 +721,7 @@ defOps({
         // What was good for one Move is used up by it.
         if (a.move) tidy(g, u.id, MOVES, { e: factsOf(a.mode, optsOf(a)) });
         if (a.trail.length > 1 && on(u)) EXITS.follow(g, u);
-        if (a.trail.length > 1) g.fire('moveEnd', { u: u.id, e: { trail: a.trail, n: Math.floor(a.spent / 2), kind: a.mode, moved: a.trail.length - 1, act: a.act ?? 0, done: a.stop ? 0 : 1, run: a.run / 2, jump: a.jump / 2, difficult: a.rough, cover: a.cover, names: { left: placeAt(a.trail[a.trail.length - 2], u.sz) } } });
+        if (a.trail.length > 1) g.fire('moveEnd', { u: u.id, e: { trail: a.trail, n: Math.floor(a.spent / 2), kind: a.mode, moved: a.trail.length - 1, act: a.act ?? 0, done: a.stop ? 0 : 1, ...(a.alt === undefined ? {} : { alt: a.alt }), run: a.run / 2, jump: a.jump / 2, difficult: a.rough, cover: a.cover, names: { left: placeAt(a.trail[a.trail.length - 2], u.sz) } } });
         g.push('unseen', {});
         return;
       }

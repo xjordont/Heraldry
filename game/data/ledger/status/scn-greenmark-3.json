@@ -171,7 +171,7 @@
  },
  {
   "id": "scn.greenmark-6",
-  "status": "tested",
+  "status": "audited", "auditedBy": "placed-e1", "auditedHash": "dae71c9e146052f0",
   "tests": [
    "scn.greenmark-6 (12389): two Protection parties may both complete it, and equal Coins and damage are a draw",
    "scn.greenmark-6 (12406): solo, lost with the Treant dead, with the Steps forfeit, or with the ritual done and too few Steps",

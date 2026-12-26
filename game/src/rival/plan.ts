@@ -18,7 +18,7 @@ import { G2, occ } from '../engine/space.ts';
 import { abilityMod, canReact, freeAp, gear, speed } from '../engine/unit.ts';
 import type { ActionDecl, Half, Obj, Sel, Sq, State, TargetSpec, Uid, Unit } from '../engine/types.ts';
 import { COIN, falls, flood, gap, has, slack, STAKE, TUNE, type Arm, type Job, type Look, type Pmf } from './look.ts';
-import { QUEST } from './quest.ts';
+import { outlook, QUEST } from './quest.ts';
 import { burden, effect, NRG } from './worth.ts';
 
 export type Dull = Map<string, { n: number; best: number }>;
@@ -29,6 +29,9 @@ export interface Step { v: number; why: string; make: () => ActionDecl | null; p
 interface Place { sq: Sq; ap: number; how: 'stay' | 'walk' | 'fly' | 'shift'; at: number }
 
 const conv = (a: Pmf, b: Pmf): Pmf => { const o = new Array<number>(Math.min(160, a.length + b.length - 1)).fill(0); for (let i = 0; i < a.length; i++) if (a[i]) for (let j = 0; j < b.length; j++) o[Math.min(159, i + j)] += a[i] * b[j]; return o; };
+
+/** The share of an adventure for which somebody who still sleeps would let us alone. The Swarm wakes one Group at the end of each round from the third on (10.5.7). */
+const sooner = (l: Look): number => (l.s.scen.clock !== 'clock.swarm' ? 1 : Math.min(1, (Math.max(0, 3 - l.s.round) + l.s.groups.filter((g) => !g.awake).length * 0.5) / 4));
 
 export class Turn {
   readonly l: Look; readonly u: Unit; readonly s: State; readonly k: number;
@@ -74,11 +77,13 @@ export class Turn {
     // Too many to look at each one from every square: those that are worth the most for their distance.
     if (this.quarry.length > 9) { this.quarry.sort((a, b) => b.k / (6 + distHalf(w, u.sq, u.sz, b.t.sq, b.t.sz)) - a.k / (6 + distHalf(w, u.sq, u.sz, a.t.sq, a.t.sz)) || a.t.id - b.t.id); this.quarry.length = 9; }
     // Sleepers whom somebody else wakes in any case cost us nothing more (9.4: they look around at the start of the Monster Phase as well).
+    // Whoever is on the way out leaves them behind, and only the blows on the way count.
+    const stays = l.contest ? 1 : outlook(l) === 'on' ? sooner(l) : QUEST.past;
     for (const gr of s.groups) if (!gr.awake) {
       const x = l.group(gr.n);
       if (!x.units.length || l.up(gr.n).some((i) => i !== u.id)) continue;
       // What they do to this Hero at once is part of the danger already.
-      this.rest.push({ n: gr.n, cost: (x.net < 0 ? Math.min(l.contest ? 12 : QUEST.wake, 1 - x.net * TUNE.wake) : 0.5) * l.taste.wake, at: x.units });
+      this.rest.push({ n: gr.n, cost: (x.net < 0 ? Math.min(l.contest ? 12 : QUEST.wake, 1 - x.net * TUNE.wake) : 0.5) * l.taste.wake * stays, at: x.units });
     }
     for (const t of l.foes) if (t.kind !== 'monster' && gap(w, u.sq, u.sz, t.sq, t.sz) <= 1 && freeAp(t) > 0 && canReact(s, t)) {
       let n = 0; for (const a of l.arms(t)) if (a.how === 'melee' && !a.power) n = Math.max(n, l.wound(u, l.hit(a, u, -1)));
@@ -131,15 +136,19 @@ export class Turn {
     const mine = all.out.get(this.u.id);
     // Without a common plan everybody goes for everything.
     if (!l.shares) return l.jobs(this.u).map((j) => ({ j, w: 0.6 }));
-    return l.jobs(this.u).map((j) => ({ j, w: mine?.get(all.key(j)) ?? 0.12 }));
+    // Alone, everybody helps to bring down what has to fall.
+    return l.jobs(this.u).map((j) => ({ j, w: !l.contest && j.goal.k === 'kill' && j.goal.worth >= 1.5 * l.judge!.coin ? QUEST.pack : mine?.get(all.key(j)) ?? 0.12 }));
   }
   /** What a job is worth from a square, with so many AP left now. `held`: the thing is already in our arms. */
   private job(j: Job, sq: Sq, u: Unit, laden: Half, ap: number, held = false): number {
-    const l = this.l, spd = Math.max(1, u === this.u ? this.spd ?? l.pace(u) : l.pace(u)), k = j.goal.k, exit = l.exits(u)?.cost ?? 2, time = ap + 3 * l.left;
+    const l = this.l, spd = Math.max(1, u === this.u ? this.spd ?? l.pace(u) : l.pace(u)), k = j.goal.k, exit = l.exits(u)?.cost ?? 2;
+    let time = ap + 3 * l.left;
     if (k === 'exit' || held) {
       const d = j.out && j.out[sq] >= 0 ? j.out[sq] : 60, need = Math.ceil((d + exit) / laden);
       return j.worth * (slack(time - need) * TUNE.held - d * l.pull);
     }
+    // The rest of the work has to fit into the same rounds.
+    if (!l.contest && k !== 'hold' && j.goal.worth >= 1.5 * l.judge!.coin) time -= Math.max(0, QUEST.owed * l.backlog - 4 / Math.max(1, l.mine.length));
     const d = j.to && j.to[sq] >= 0 ? j.to[sq] : 60, legs = Math.ceil(Math.max(0, d - 3) / spd);
     if (k === 'carry') {
       const need = legs + j.guard + (j.ap ?? 1) + Math.ceil((j.outFrom + exit) / laden), first = 1 / (1 + Math.exp((legs - ap * 0.5 - j.rival) / 1.6));
@@ -148,7 +157,7 @@ export class Turn {
     }
     if (k === 'hold' || k === 'guard') return j.worth * ((d <= 2 ? 1 : 0.8 * slack(time - legs)) - d * l.pull);
     // What is still shut is worth clearly less than what has been opened, or to stand beside it would be as good as to open it.
-    return j.worth * (slack(time - legs - j.guard - (k === 'use' ? j.ap ?? 1 : 0)) * (k === 'use' ? 0.6 : 0.85) - d * l.pull);
+    return j.worth * (slack(time - legs - j.guard - (k === 'use' ? (j.ap ?? 1) + (j.tries ?? 0) : 0)) * (k === 'use' ? 0.6 : 0.85) - d * l.pull);
   }
   private work(sq: Sq, ap: number): number { let n = 0; for (const x of this.jobs) n += x.w * this.job(x.j, sq, this.u, x.j.goal.k === 'exit' ? this.spd : x.laden, ap); return n; }
 
@@ -254,7 +263,7 @@ export class Turn {
         const d = a.how === 'melee' ? (from[p.sq] < 0 ? 60 : from[p.sq]) - a.reach * 3 : distHalf(l.w, p.sq, u.sz, t.sq, t.sz) - a.range + (sight(l.g, p.sq, t.sq) < SIGHT.cover ? 6 : 0);
         near = Math.min(near, d <= 0 ? 0 : d / this.spd);
       }
-      if (near < 90) { const h = k * TUNE.hope * Math.exp(-near * TUNE.near); if (h > hope) { hope = h; dear = t.id; } }
+      if (near < 90) { const h = k * l.tune.hope * Math.exp(-near * TUNE.near); if (h > hope) { hope = h; dear = t.id; } }
     }
     for (let i = 1; i <= m; i++) if (by[i - 1] > by[i]) { by[i] = by[i - 1]; on[i] = on[i - 1]; }
     return { by, on, dear, hope: l.left > 0 || !u.acted ? hope : hope * 0.3 };

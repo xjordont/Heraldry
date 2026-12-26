@@ -22,7 +22,7 @@
  },
  {
   "id": "scn.ashlands-3.shifting-terrain-and-hidden-treasure",
-  "status": "tested",
+  "status": "audited", "auditedBy": "placed-e1", "auditedHash": "bd3963af7cd2fef5",
   "tests": [
    "scn.ashlands-3.shifting-terrain-and-hidden-treasure (12655): no shift",
    "scn.ashlands-3.shifting-terrain-and-hidden-treasure (12657)",
@@ -157,7 +157,7 @@
  },
  {
   "id": "scn.ashlands-4.dust-hazards",
-  "status": "tested",
+  "status": "audited", "auditedBy": "placed-e1", "auditedHash": "80ff690489b0a950",
   "tests": [
    "scn.ashlands-4.dust-hazards (12731): the first",
    "scn.ashlands-4.dust-hazards (12731): a square",

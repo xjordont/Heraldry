@@ -19,7 +19,7 @@ import { account, J } from '../scenarios/judge.ts';
 import { DEF, SCN } from '../scenarios/registry.ts';
 import type { Goal } from '../scenarios/types.ts';
 import { PLAIN, type Taste } from './taste.ts';
-import { alone, clockLeft, QUEST, quest } from './quest.ts';
+import { ALONE, alone, clockLeft, QUEST, quest } from './quest.ts';
 
 /** Points for one coin of the final score. */
 export const COIN = 6;
@@ -151,6 +151,8 @@ export interface Job {
   goal: Goal; obj: Obj | null; worth: number;
   /** A combatant beside whom it is done, and the AP that it takes. */
   unit?: Unit; ap?: number;
+  /** AP that go into Checks that fail, on average. */
+  tries?: number;
   /** AP that are needed from each square, with `legs` in half inches: to the thing, and from there to the way out. */
   to: Int16Array | null; out: Int16Array | null; outFrom: number;
   /** AP to clear away whoever stands guard. */
@@ -178,6 +180,8 @@ export class Look {
   left: number;
   readonly judge: J | null;
   readonly taste: Taste;
+  /** TUNE, or what a party without a rival goes by instead. */
+  readonly tune: Record<string, number>;
   /** How much of the danger is seen: 1 is all of it. */
   readonly sees: number;
   /** Is the work shared out among us, and are the enemy's plans spoiled? 1 for the scripted player: shared, and no more. */
@@ -198,7 +202,9 @@ export class Look {
     const def = DEF.of(s);
     this.left = Math.max(0, (def?.rounds ?? 8) - s.round);
     this.judge = def && s.parties[0] ? new J(s, def) : null;
-    if (alone(this)) this.left = Math.min(this.left, clockLeft(this));
+    const solo = alone(this);
+    if (solo) { this.left = Math.min(this.left, clockLeft(this)); this.taste = { ...this.taste, care: this.taste.care * QUEST.care, keep: this.taste.keep * QUEST.keep }; }
+    this.tune = solo ? { ...TUNE, ...ALONE } : TUNE;
     // A thing that never moves is nobody's enemy, unless the scenario wants it destroyed: an Orb, an Effigy, the Heartwood.
     for (const g of this.goals()) if (g.k === 'kill' && g.u !== undefined) { const u = s.units[g.u]; if (u?.still && on(u) && u.hp > 0 && u.side !== side && !this.foes.includes(u)) this.foes.push(u); }
   }
@@ -355,7 +361,7 @@ export class Look {
     return n;
   }
   /** What it costs us to fall: all that this combatant could still do, and what they carry. */
-  life(u: Unit): number { return this.once(`life${u.id}`, () => (u.kind === 'hero' ? (this.contest ? 2 : 8) + Math.min(4, this.left) * TUNE.life + this.coins(this.loot(u)) * 0.95 + (this.mine.length <= 1 && this.left > 0 ? 6 : 0) + (this.contest ? 0 : u.wounds * QUEST.wound) : 2 + Math.min(3, this.left))); }
+  life(u: Unit): number { return this.once(`life${u.id}`, () => (u.kind === 'hero' ? (this.contest ? 2 : 8) + Math.min(4, this.left) * this.tune.life + this.coins(this.loot(u)) * 0.95 + (this.mine.length <= 1 && this.left > 0 ? 6 : 0) + (this.contest ? 0 : u.wounds * QUEST.wound) : 2 + Math.min(3, this.left))); }
   hurt(u: Unit): number { return (u.kind === 'hero' ? TUNE.hurt : 0.3) * this.taste.care; }
   /** A blow against an enemy, in points: most of it for the last HP. */
   blow(t: Unit, p: Pmf, sure = 1): number {
@@ -514,11 +520,19 @@ export class Look {
 
   /* -------------------------------------------------------------- goals */
 
-  goals(): Goal[] {
-    return this.once('goals', () => {
+  /** What the scenario and its Secondary Objectives want done, before the party has thought about it. */
+  private get asked(): Goal[] {
+    return this.once('asked', () => {
       const j = this.judge, out: Goal[] = [];
       if (!j) return out;
       try { out.push(...(j.def.goals?.(j, this.side) ?? [])); for (const id of (this.s.scen.sec ?? []) as string[]) out.push(...(SCN.secondaries.get(id)?.goals?.(j, this.side) ?? [])); } catch { /* A scenario may ask about something that a view hides. */ }
+      return out;
+    });
+  }
+  goals(): Goal[] {
+    return this.once('goals', () => {
+      const j = this.judge, out = this.asked;
+      if (!j) return out;
       // A Treasure roll brought 19 coins on average at APL 1, and never less than 11. Where coins do not decide the battle, they are only kept.
       return (alone(this) ? quest(this, out) : out).map((g) => { const o = g.k === 'use' && g.obj !== undefined ? this.s.objs[g.obj] : null, n = typeof o?.x?.n === 'number' && o.x.mode !== undefined ? o.x.n * j.coin * (j.def.judge.winner ? 1.3 : 2) : 0; return n > g.worth ? { ...g, worth: n } : g; });
     });
@@ -548,7 +562,30 @@ export class Look {
   private vital(g: Goal): number {
     if (this.contest) return 1;
     if (g.k === 'kill' || g.k === 'deny' || (g.obj !== undefined && this.s.objs[g.obj]?.kind === 'chest')) return 1;
-    return g.worth >= 1.5 * (this.judge?.coin ?? 1e9) ? TUNE.vital : 1;
+    return g.worth >= 1.5 * (this.judge?.coin ?? 1e9) ? this.tune.vital : 1;
+  }
+  /** The chance that this Hero passes the Check that an act begins with, or 1 without one. */
+  private chance(u: Unit, ops: readonly Op[]): number {
+    const k = ops.find((x) => x.op === 'check');
+    if (k?.op !== 'check' || k.who !== 'self' || !k.pass) return 1;
+    return this.once(`check${u.id}.${String(k.ab)}.${k.against ?? ''}`, () => { try { return checkOdds(probe(this.s), { u: u.id, ab: k.ab === 'cast' ? 'INT' : k.ab === 'best' ? ['STR', 'DEX', 'INT', 'SPI'] : k.ab, kind: 'check', why: '', against: k.against }) / 400; } catch { return 0.5; } });
+  }
+  /** Alone, all of the work has to be done, and not only the next piece of it: AP that each of us still owes to it, with the way out. */
+  get backlog(): number {
+    return this.once('backlog', () => {
+      const j = this.judge, heroes = this.mine.filter((u) => u.kind === 'hero');
+      if (this.contest || !j || !heroes.length) return 0;
+      let n = 0, dpa = 0, out = 0;
+      for (const u of this.mine) dpa += this.dpr(u) / 2;
+      for (const g of this.asked) {
+        // Chests and other small change can wait.
+        if (g.k === 'exit' || g.k === 'spare' || g.k === 'guard' || g.worth < 1.5 * j.coin) continue;
+        if (g.k === 'kill' || g.k === 'deny') { const t = g.u === undefined ? null : this.s.units[g.u]; if (t && on(t)) n += Math.min(12, ((t.hp + t.thp + 2) / Math.max(1, dpa)) * heroes.length); continue; }
+        n += 4;
+      }
+      for (const u of heroes) { const x = this.exits(u), d = x ? this.way(u, x.cells) : -1; if (x && d >= 0) out = Math.max(out, (d + x.cost) / this.pace(u)); }
+      return n / heroes.length + out * 0.7;
+    });
   }
   /** What one of ours could do for the scenario. */
   jobs(u: Unit): Job[] {
@@ -562,14 +599,12 @@ export class Look {
         if (g.who !== undefined && g.who !== u.id) continue;
         const o = g.obj !== undefined ? s.objs[g.obj] ?? null : null, worth = this.coins(g.worth) * this.vital(g);
         if (g.k === 'exit') { if (away) out.push({ goal: g, obj: null, worth, to: null, out: away, outFrom: -1, guard: 0, rival: 99 }); continue; }
-        if (g.k === 'kill' || g.k === 'deny') { const t = g.u !== undefined ? s.units[g.u] : null; if (t && on(t)) out.push({ goal: g, obj: null, worth: worth * 0.25, to: flood(this.g, [t.sq]), out: null, outFrom: 0, guard: 0, rival: 99 }); continue; }
+        if (g.k === 'kill' || g.k === 'deny') { const t = g.u !== undefined ? s.units[g.u] : null; if (t && on(t)) out.push({ goal: g, obj: null, worth: worth * (this.contest || g.k === 'deny' || g.worth < 1.5 * (this.judge?.coin ?? 1e9) ? 0.25 : QUEST.prey), to: flood(this.g, [t.sq]), out: null, outFrom: 0, guard: 0, rival: 99 }); continue; }
         if (g.k === 'use' && g.u !== undefined) {
           const t = s.units[g.u], a = C.acts.get(g.act ?? ''), c = t && a ? actCtx(s, u, a, undefined, undefined, t.id) : null;
           // Whom the act is not open to walks nowhere for it.
           if (!t || !a || !c || !on(t) || (a.if && !a.if(lookCtx(s, c)))) continue;
-          const k = a.spec.do.find((x) => x.op === 'check');
-          let sure = 1;
-          if (k?.op === 'check' && k.who === 'self' && k.pass) { try { sure = checkOdds(probe(s), { u: u.id, ab: k.ab === 'cast' ? 'INT' : k.ab === 'best' ? ['STR', 'DEX', 'INT', 'SPI'] : k.ab, kind: 'check', why: '', against: k.against }) / 400; } catch { sure = 0.5; } }
+          const sure = this.chance(u, a.spec.do);
           out.push({ goal: g, obj: null, unit: t, ap: Number(a.spec.cost.ap ?? 0), worth: worth * sure, to: flood(this.g, cellsAt(this.w, t.sq, t.sz)), out: null, outFrom: 0, guard: 0, rival: 99 });
           continue;
         }
@@ -582,7 +617,9 @@ export class Look {
         // Not every Interact takes 1 AP: whoever plans with less than it costs stands beside the thing forever.
         const costs = open.map((h) => Number(C.acts.get(h)?.spec.cost?.ap ?? 1)), ap = costs.length ? Math.max(1, Math.min(...costs)) : 1;
         if (g.k === 'carry') { if (!away) continue; let from = -1; for (let i = 0; i < 9; i++) { const q = at + ((i % 3) - 1) + (((i / 3) | 0) - 1) * this.w; if (q >= 0 && q < this.g.n && away[q] >= 0 && (from < 0 || away[q] < from)) from = away[q]; } out.push({ goal: g, obj: o, ap, worth, to, out: away, outFrom: from, guard: guard(at), rival: rival(at) }); continue; }
-        out.push({ goal: g, obj: o, ap, worth, to, out: null, outFrom: 0, guard: guard(at), rival: rival(at) });
+        // Alone, whoever is good at it does it: a Check that fails costs its AP again.
+        const sure = this.contest || g.k !== 'use' || !open.length ? 1 : Math.max(0.05, ...open.map((h) => this.chance(u, C.acts.get(h)?.spec.do ?? [])));
+        out.push({ goal: g, obj: o, ap, tries: ap / sure - ap, worth: worth * (0.4 + 0.6 * sure), to, out: null, outFrom: 0, guard: guard(at), rival: rival(at) });
       }
       return out;
     });

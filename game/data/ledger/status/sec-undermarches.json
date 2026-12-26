@@ -98,8 +98,8 @@
  },
  {
   "id": "sec.undermarches.echoing-chasm-of-nightmares",
-  "status": "tested",
-  "tests": [
+  "status": "audited", "auditedBy": "placed-e1", "auditedHash": "555b7e705c0404ba",
+  "tests": ["tests/scenario/audit-placed-e1.test.ts#sec.undermarches.echoing", 
    "sec.undermarches.echoing-chasm-of-nightmares (11479)",
    "sec.undermarches.echoing-chasm-of-nightmares (11478)",
    "tests/scenario/audit-sec-undermarches.test.ts",
@@ -128,7 +128,7 @@
  },
  {
   "id": "sec.undermarches.ancient-cave-hazard-swinging-log",
-  "status": "tested",
+  "status": "audited", "auditedBy": "placed-e1", "auditedHash": "bf77d65801bc010b",
   "tests": [
    "sec.undermarches.ancient-cave-hazard-swinging-log (11492)",
    "sec.undermarches.ancient-cave-hazard-swinging-log (11489, 11491)",
@@ -159,8 +159,8 @@
  },
  {
   "id": "sec.undermarches.sulphur-pool-and-geyser",
-  "status": "tested",
-  "tests": [
+  "status": "audited", "auditedBy": "placed-e1", "auditedHash": "e8fdd166884aa36c",
+  "tests": ["tests/scenario/audit-placed-e1.test.ts#sec.undermarches.sulphur", 
    "sec.undermarches.sulphur-pool-and-geyser (11500)",
    "sec.undermarches.sulphur-pool-and-geyser (11504)",
    "sec.undermarches.sulphur-pool-and-geyser (11505)",
@@ -207,8 +207,8 @@
  },
  {
   "id": "sec.undermarches.unstable-guano-platform",
-  "status": "tested",
-  "tests": [
+  "status": "audited", "auditedBy": "placed-e1", "auditedHash": "f2b086b1e1d2f7c7",
+  "tests": ["tests/scenario/audit-placed-e1.test.ts#sec.undermarches.unstable-guano", 
    "sec.undermarches.unstable-guano-platform (11521)",
    "tests/scenario/audit-sec-undermarches.test.ts",
    "tests/scenario/placed-hazards.test.ts#placed sec.undermarches.unstable-guano-platform"
@@ -240,11 +240,14 @@
    "tests/scenario/audit-sec-undermarches.test.ts",
    "tests/scenario/audit-sec-undermarches.test.ts#sec.undermarches.the-lodestone-anomaly (11531): a Monster who comes beside it in its own activation",
    "tests/scenario/audit-sec-undermarches.test.ts#sec.undermarches.the-lodestone-anomaly (11531): 4\" is pulled and 4.5\" is not",
-   "tests/scenario/placed-hazards.test.ts#placed sec.undermarches.the-lodestone-anomaly"
+   "tests/scenario/placed-hazards.test.ts#placed sec.undermarches.the-lodestone-anomaly",
+   "tests/scenario/audit-placed-e1.test.ts#sec.undermarches.the-lodestone-anomaly (11531, 955, 961): whoever",
+   "tests/scenario/audit-placed-e1.test.ts#sec.undermarches.the-lodestone-anomaly (11531, 955, 961): on a board",
+   "tests/scenario/placed-hazards.test.ts#placed sec.undermarches.the-lodestone-anomaly (11531, 955"
   ],
   "implementedBy": "sec-undermarches author",
   "ruling": "Held on becoming adjacent, and again at a round start while adjacent.",
-  "note": "Corrected by the closer: whoever had wrenched free was held again for a step from one square beside the Lodestone to another; 1 AP wrenched a Hero out of another Source's Immobilized, and lengthened it. The field now waits until that has ended. Corrected (placed-d1): the ground beside it is a hazard for a failed Jump (1405, R-331) and for the way of a Monster, on foot and in flight (7698, R-334)."
+  "note": "Corrected by the closer: whoever had wrenched free was held again for a step from one square beside the Lodestone to another; 1 AP wrenched a Hero out of another Source's Immobilized, and lengthened it. The field now waits until that has ended. Corrected (placed-d1): the ground beside it is a hazard for a failed Jump (1405, R-331) and for the way of a Monster, on foot and in flight (7698, R-334). Corrected (placed-d2): adjacent asks for no more than 1\" of height between them (955, 961), for whoever steps, lands, falls, or is Pushed beside it, at the start of a round, and for the hazard that it is."
  },
  {
   "id": "sec.undermarches.dormant-ember-guardians",
@@ -269,7 +272,7 @@
  },
  {
   "id": "sec.undermarches.flooded-section-with-hidden-current",
-  "status": "tested",
+  "status": "audited", "auditedBy": "placed-e1", "auditedHash": "e8b257b8ad1235dd",
   "tests": [
    "sec.undermarches.flooded-section-with-hidden-current (11545)",
    "sec.undermarches.flooded-section-with-hidden-current (11546)",
@@ -297,7 +300,7 @@
  },
  {
   "id": "sec.undermarches.rumbling-forewarning-of-collapse",
-  "status": "tested",
+  "status": "audited", "auditedBy": "placed-e1", "auditedHash": "5c3b37c4bd732961",
   "tests": [
    "sec.undermarches.rumbling-forewarning-of-collapse (11555, 11556)",
    "sec.undermarches.rumbling-forewarning-of-collapse (11555)",

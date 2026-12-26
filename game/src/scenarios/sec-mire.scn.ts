@@ -423,7 +423,7 @@ const specs: Record<string, RuleSpec> = {
     acts: [{ id: 'search', name: 'Drag the Bloated Corpse ashore', cost: { ap: 1 }, interact: true, harmful: false, if: 'self.hero && self.contests', do: [
       mark('dragged', 0),
       { op: 'check', who: 'self', ab: 'STR', pass: [mark('dragged'), { op: 'object', how: 'move', at: 'sq:self' }, claim(CORPSE, coins(1))] },
-      { op: 'table', die: 6, rows: [[1, 3, [{ op: 'area', at: 'obj', shape: { aura: 1 }, tags: ['explosion'] }, { op: 'check', who: 'area', if: 'tgt.hero', ab: 'STR', against: 'poisoned', fail: [{ op: 'cond', to: 'tgt', c: 'poisoned', d: 4 }] }]], [4, 6, []]] },
+      { op: 'table', die: 6, rows: [[1, 3, [{ op: 'area', at: 'obj', shape: { aura: 1 }, tags: ['explosion'] }, { op: 'check', who: 'area', if: 'tgt.hero', ab: 'STR', terrain: true, against: 'poisoned', fail: [{ op: 'cond', to: 'tgt', c: 'poisoned', d: 4 }] }]], [4, 6, []]] },
       { op: 'if', if: "scen('dragged')", then: [gone] },
     ] }],
   },

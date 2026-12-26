@@ -982,7 +982,7 @@
 | D-976 | 13934 | Who chooses where the Brazier appears? | The searching player, among empty squares adjacent to the Hero. |
 | D-977 | 13941 | Within 2 inches of what, and what is a later activation? | Within 2 inches of the Hero carrying the Brazier, that Hero included, on one roll. At most one attempt per activation. |
 | D-978 | 13971 | With a single Sarcophagus after scaling, which one is placed? | The one beside Random Group 1, so that 13998 still holds. The Tomb Herald then guards it. |
-| D-979 | 14005 | What counts as moving within 1" of a Pressure Plate? | Any arrival of a Hero within that distance on the ground: a step, a landing, a Push, or a teleport (R-325). |
+| D-979 | 14005 | What counts as moving within 1" of a Pressure Plate? | Any arrival of a Hero within that distance, whatever the height (955): a step, a flight above it or its landing, a Push, or a teleport (R-325). |
 | D-980 | 14007 | Does a Desert King's Trinket count toward Coin Value? | No: it has no list price and was not gained from a Treasure roll (3458). It is kept only if its load is carried out. |
 | D-981 | 14013 | Who wins the tomb if nobody has escaped? | The party with the most total Coin Value, then the Tiebreaker (12015). A party with a Hero who escaped beats one without. |
 | D-982 | 14053 | Where does the marker go when the Sandwyrm sees no enemy (perception 12", Tremorsense 9")? | It stays where it is. |

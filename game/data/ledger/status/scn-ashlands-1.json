@@ -100,11 +100,12 @@
    "scn.ashlands-1.unstable-floors (12532): a Push",
    "tests/scenario/audit-scn-ashlands-1.test.ts#scn.ashlands-1.unstable-floors (12532): the first",
    "tests/scenario/audit-scn-ashlands-1.test.ts#scn.ashlands-1.unstable-floors (12532): passing",
-   "tests/scenario/placed-hazards.test.ts#placed scn.ashlands-1 ("
+   "tests/scenario/placed-hazards.test.ts#placed scn.ashlands-1 (",
+   "tests/scenario/audit-placed-e1.test.ts#scn.ashlands-1.unstable-floors (12532"
   ],
   "implementedBy": "scn-ashlands-1 author",
   "ruling": "Ends movement is a Move, Shift, or forced movement (R-227); a teleport is not movement.",
-  "note": "Corrected (placed-d1): a section is a hazard for a failed Jump (1405, R-331) of a Hero whom it would test."
+  "note": "Corrected (placed-d1): a section is a hazard for a failed Jump (1405, R-331) of a Hero whom it would test. Corrected (placed-d2): whoever ends a flight hovering above a section does not test it (1325, R-327)."
  },
  {
   "id": "scn.ashlands-1.star-lens",

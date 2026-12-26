@@ -9,26 +9,42 @@ import type { Look } from './look.ts';
 
 export const QUEST: Record<string, number> = {
   /** What a coin of the adventure's own unit, 2 + (4 x APL), is worth beside the lives of the party: 1 is as much as in a contest at APL 1. */
-  coin: 0.4,
-  /** The party turns back when its strength is less than this share of what the Monsters who are Awake can do. */
-  flee: 1.5,
-  /** What it may cost at most to wake a Group, in points. */
-  wake: 30,
+  coin: 0.8,
+  /** The party turns back when its strength is less than this share of what the Monsters who are Awake can do. Higher saves Heroes, and loses adventures that could have been won. */
+  flee: 0.3,
+  /** What it may cost at most to wake a Group, in points, and the share of it that counts for a party on its way out. */
+  wake: 80, past: 0.25,
   /** AP that everybody keeps in hand for the way out, beyond what the way costs, without those of this round. */
   late: 2,
+  /** How much of the rest of the work is counted against the time that is left. */
+  owed: 0.7,
+  /** The share of a foe who has to fall that draws those who are still far from it, and the say that each Hero has in it: all of them strike the same one. */
+  prey: 0.5, pack: 1,
+  /** The share of the small goals, beside those that the adventure asks for. */
+  small: 0.4,
+  /** Whoever has no more than this share of their HP left goes home by themselves, while the others finish the work, and what that is worth in units of the adventure. */
+  bleed: 0, leave: 6,
   /** What it is worth to stand beside a fallen ally whom one can bring back, in units of the adventure. */
   help: 3,
   /** One more Wound on a Hero who has some already. */
   wound: 6,
+  /** How much more its own skin counts than in a contest, and how much AP that are kept for Reactions. */
+  care: 1.7, keep: 0.4,
 };
+/** Numbers of TUNE that are different for a party without a rival: nobody races it to the treasure, and nobody tends to it but itself. */
+export const ALONE: Record<string, number> = { hope: 0.3, vital: 1, life: 6 };
 /** On: there is work to do. Home: the objective is complete, and only the way out is left. Flee: it cannot be won any more, or not alive. */
 export type Outlook = 'on' | 'home' | 'flee';
 
 /** Is this an adventure without a rival? */
 export const alone = (l: Look): boolean => l.s.opts.mode === 'pve' && !!l.judge && l.side === 0;
+/** Is this the last expedition of a campaign (11.5.4)? Its Boss is named before it begins, and whoever leaves without the victory has lost everything. */
+export const last = (l: Look): boolean => !!l.s.opts.variants?.some((v) => v.startsWith('boss:'));
 /** Rounds after this one before the Pressure Clock ends the adventure (10.5.7). */
 export function clockLeft(l: Look): number {
   const s = l.s;
+  // Without a limit, a dozen rounds are as good as a hundred, and there is no hurry.
+  if (last(l)) return 12;
   switch (s.scen.clock) {
     case 'clock.ritual': return Math.max(0, 5 - Number(s.scen.ritual ?? 0));
     case 'clock.swarm': return Math.max(0, 8 - s.round);
@@ -61,6 +77,8 @@ export function outlook(l: Look): Outlook {
     const j = l.judge!, heroes = l.mine.filter((u) => u.kind === 'hero');
     let done = false;
     try { done = j.def.judge.done(j); } catch { /* It asks about something that nobody sees yet. */ }
+    // There is no way back from the last expedition: it is won, or it is lost.
+    if (last(l)) return done ? 'home' : 'on';
     // Heroes who are down count for the extraction only if somebody brings them back.
     const out = j.out(0).length, up = heroes.length + out;
     if (done) return up >= j.need || l.fallen.length ? 'home' : 'flee';
@@ -73,6 +91,7 @@ export function outlook(l: Look): Outlook {
 }
 /** The goals of the scenario, as a party sees them that wants to come home. */
 export function quest(l: Look, goals: Goal[]): Goal[] {
+  goals = goals.map((g) => (g.k !== 'exit' && g.worth < 1.5 * l.judge!.coin ? { ...g, worth: g.worth * QUEST.small } : g));
   const j = l.judge!, how = outlook(l), heroes = l.mine.filter((u) => u.kind === 'hero'), leaves = new Set(goals.filter((g) => g.k === 'exit').map((g) => g.who)), all = leaves.has(undefined);
   for (const f of l.fallen) {
     // Whoever lies there is hit again (5.8, 9.5), and every blow is a Wound. The nearest who can help goes to them.
@@ -84,7 +103,8 @@ export function quest(l: Look, goals: Goal[]): Goal[] {
   if (how === 'home') return [...goals.map((g) => (g.k === 'exit' ? g : { ...g, worth: g.worth * 0.3 })), ...home(8)];
   if (how === 'flee') return [...goals.filter((g) => g.k !== 'exit').map((g) => ({ ...g, worth: g.worth * (g.k === 'hold' ? 0.5 : 0.1) })), ...heroes.map((u) => ({ k: 'exit' as const, who: u.id, worth: 5 * j.coin }))];
   // Whoever has the longest way goes first, and the others finish the work.
-  const away = heroes.filter((u) => hurry(l, u)), out = [...goals, ...(all ? [] : away.map((u) => ({ k: 'exit' as const, who: u.id, worth: 10 * j.coin })))], o = l.s.scen.clock === 'clock.ritual' ? l.s.objs.find((x) => x.x?.clock && !x.gone) : undefined, n = Number(l.s.scen.ritual ?? 0);
+  const away = heroes.filter((u) => hurry(l, u)), spent = last(l) ? [] : heroes.filter((u) => !away.includes(u) && u.hp + u.thp <= QUEST.bleed * u.hpMax && l.foes.some((f) => f.kind === 'monster' && !f.still && l.s.groups[f.group - 1]?.awake));
+  const out = [...goals, ...(all ? [] : [...away.map((u) => ({ k: 'exit' as const, who: u.id, worth: 10 * j.coin })), ...spent.map((u) => ({ k: 'exit' as const, who: u.id, worth: QUEST.leave * j.coin }))])], o = l.s.scen.clock === 'clock.ritual' ? l.s.objs.find((x) => x.x?.clock && !x.gone) : undefined, n = Number(l.s.scen.ritual ?? 0);
   // To calm the Pressure Ritual buys a round.
   if (o && n >= 2) out.push({ k: 'use', obj: o.id, worth: Math.min(4, n) * j.coin });
   return out;

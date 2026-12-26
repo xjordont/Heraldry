@@ -172,7 +172,8 @@ describe('audit: 8 to 14', () => {
   });
   it(`sec.mire.bloated-corpse-discovery (11866): after a passed Check the corpse can explode too, and the Coins are kept`, () => {
     const t = go(CORPSE);
-    t.put('A2', freeSq(t, (q) => t.gap(q, 'corpse') > 6)).put('A1', 'corpse').start('A1').dice([20, 19], [6, 1], [20, 2]).act(t.way('corpse', 'search'));
+    t.put('A2', freeSq(t, (q) => t.gap(q, 'corpse') > 6)).put('A1', 'corpse').start('A1').dice([20, 19], [6, 1], [20, 2], [20, 2]).act(t.way('corpse', 'search'));
+    // Two d20 for A1, a Dwarf (2257): "Checks against poison are rolled with Advantage." The Check against the explosion is no Interact Check, but one against Poisoned.
     expect([paid(t, CORPSE), conds(t, 'A1').includes('poisoned'), t.left]).toEqual([6, true, 0]);
   });
   const fever = (o: SceneOpts = {}): Scene => { const t = go(FEVER, o, true); return t.set((s) => { s.round = 3; }).fire('roundStart').set((s) => { for (const u of s.units) u.rules = u.rules.filter((r) => r.r !== 'fx.sec-mire.marsh-fever'); }); };

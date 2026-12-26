@@ -1,7 +1,7 @@
 [
   {
     "id": "sec.pale-city.precarious-icicle-formation",
-    "status": "tested",
+    "status": "audited", "auditedBy": "placed-e1", "auditedHash": "4842959339cbe3b4",
     "tests": [
       "sec.pale-city.precarious-icicle-formation (11562): a 1",
       "sec.pale-city.precarious-icicle-formation (11563): a success halves the damage and does not Slow",
@@ -53,8 +53,8 @@
   },
   {
     "id": "sec.pale-city.icy-rune-hazard",
-    "status": "tested",
-    "tests": [
+    "status": "audited", "auditedBy": "placed-e1", "auditedHash": "a12ff265214f0ca4",
+    "tests": ["tests/scenario/audit-placed-e1.test.ts#sec.pale-city.icy-rune", 
       "sec.pale-city.icy-rune-hazard (11578): 1d2 runes on open floor, and neutralizing each pays 2 x the unit, after it is spotted",
       "sec.pale-city.icy-rune-hazard (11582): the first Hero onto it takes 1d6 ice, as do all within 1",
       "sec.pale-city.icy-rune-hazard (11582): the halved Speed lasts for the next Move only",
@@ -269,8 +269,8 @@
   },
   {
     "id": "sec.pale-city.glyph-of-absolute-zero",
-    "status": "tested",
-    "tests": [
+    "status": "audited", "auditedBy": "placed-e1", "auditedHash": "12bc626a2fcae557",
+    "tests": ["tests/scenario/audit-placed-e1.test.ts#sec.pale-city.glyph", 
       "sec.pale-city.glyph-of-absolute-zero (11662): spotted with an INT Check, neutralized only by a Caster or Hybrid, for 4 x the unit",
       "sec.pale-city.glyph-of-absolute-zero (11665): moving onto it bursts in Aura 3",
       "tests/scenario/audit-consistency-sb.test.ts#sec.pale-city.glyph-of-absolute-zero (",

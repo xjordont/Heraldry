@@ -9,7 +9,7 @@ import { leavers, moveNo, moverOf, unsupported } from '../engine/move.ts';
 import { make, removeObj } from '../engine/object.ts';
 import { calm, flag, mods, moved, named, touch } from '../engine/query.ts';
 import { lasting } from '../engine/setup.ts';
-import { G2, objCells, occ, on } from '../engine/space.ts';
+import { G2, objCells, occ, on, surface } from '../engine/space.ts';
 import { TAG, type Frame, type Obj, type Op, type RuleSpec, type Side, type Sq, type State, type Uid, type Unit } from '../engine/types.ts';
 import { placeAt } from '../engine/place.ts';
 import { setHostile } from './arrivals.ts';
@@ -561,8 +561,8 @@ export default {
       const m = moverOf(s, x, 'walk', { act: 1 });
       return !m.noClimb && m.speed >= UP * (m.climbCheap ? 2 : 4) && s.units.filter((y) => on(y) && aloft(s, y)).length < cellsOf(s.map.w, b.sq, b.sz).length ? 1 : 0;
     },
-    /** 14230: stands on the Dais. */
-    sd3Dais: (c: ECtx, u: Uid) => { const x = c.s.units[u]; return x && on(x) && x.z >= 2 && overlaps(c.s, x, c.s.map.features.filter((f) => f.sem?.includes('dais')).flatMap((f) => f.cells)) ? 1 : 0; },
+    /** 14230: stands on the Dais, and does not hover above it (1325, R-327). */
+    sd3Dais: (c: ECtx, u: Uid) => { const x = c.s.units[u]; return x && on(x) && x.z >= 2 && x.z <= surface(c.s, x) && overlaps(c.s, x, c.s.map.features.filter((f) => f.sem?.includes('dais')).flatMap((f) => f.cells)) ? 1 : 0; },
     sd3Fireproof: (c: ECtx, u: Uid) => (u >= 0 && mult(c.s, c.s.units[u], 'fire', null, -1).m < 1 ? 1 : 0),
     sd3Lord: (c: ECtx) => lord(c.s)?.id ?? -1,
     /** 14193: a rule that permits movement through otherwise impassable terrain. */

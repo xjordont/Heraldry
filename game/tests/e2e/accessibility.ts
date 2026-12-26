@@ -299,6 +299,8 @@ const shape = (p: Page): Promise<{ over: string[]; off: string[]; clipped: strin
     if (r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight) continue;
     const t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); if (!t || e.contains(t) || t.contains(e) || t.closest('label')?.contains(e)) continue;
     const box = v?.getBoundingClientRect(), y = r.top + r.height / 2; if (box && (y < box.top || y > box.bottom)) continue;
+    // Half of it is scrolled out, just at the edge: it is looked at again where a player would scroll it to.
+    if (box && Math.min(y - box.top, box.bottom - y) < 2) { const was = v!.scrollTop; e.scrollIntoView({ block: 'center' }); const q = e.getBoundingClientRect(), u = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2); v!.scrollTop = was; if (u && (e.contains(u) || u.contains(e))) continue; }
     over.push(`${say(e)} under ${say(t)}`);
   }
   const clipped = [...top.querySelectorAll('button, h1, h2, h3, p, b, span, td, th, small, dt, dd, li')].filter((e) => seen(e) && [...e.childNodes].some((n) => n.nodeType === 3 && n.nodeValue!.trim())).filter((e) => { const s = getComputedStyle(e); return /hidden|clip/.test(s.overflowX) && e.scrollWidth > e.clientWidth + 2 && e.clientWidth > 0; }).map((e) => `${say(e)} ${e.scrollWidth} in ${e.clientWidth}`);
@@ -358,7 +360,7 @@ for (const size of one ? [one] : [[1440, 900], [390, 844]] as const) {
 await story('still', '', still); await story('covered', '', covered);
 for (const size of one ? [one] : SIZES) { await story('screens', size.join('x'), () => screens(size, 'plain', {})); await story('screens', size.join('x'), () => screens(size, 'largest', { text: 150 })); }
 // 200% zoom halves the page that a desktop shows.
-if (!one) { await story('screens', '360x640', () => screens([360, 640], 'contrast', { contrast: 'on', list: true })); await story('screens', '720x450', () => screens([720, 450], 'zoomed', {})); await story('screens', '590x410', () => screens([590, 410], 'zoomed', {})); }
+if (!one) { await story('screens', '360x640', () => screens([360, 640], 'contrast', { contrast: 'on', list: true })); await story('screens', '720x450', () => screens([720, 450], 'zoomed', {})); await story('screens', '590x410', () => screens([590, 410], 'zoomed', {})); for (const size of [[720, 450], [590, 410]] as const) await story('screens', size.join('x'), () => screens(size, 'zoomed largest', { text: 150 })); }
 await browser.close();
 console.log(bad ? `${bad} of ${good + bad} checks failed.` : `All ${good} checks passed.`);
 process.exit(bad ? 1 : 0);

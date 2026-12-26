@@ -340,7 +340,8 @@ describe('9-12: the Ruins, the Pole, the Corpse, and the Fever', () => {
     const far = squares(t).find((i) => t.s.map.type[i] === 0 && t.gap(i, 'corpse') >= 3)!;
     t.put('B2', far).start('A1');
     const near = ['A1', 'A2', 'B1'].filter((n) => t.gap(t.u(n).sq, 'corpse') <= 1);
-    t.dice([20, 2], [6, 3], ...near.map((): [number, number] => [20, 2])).act(t.way('corpse', 'search'));
+    // Two d20 for a Dwarf (2257): "Checks against poison are rolled with Advantage." The Check against the explosion is no Interact Check, but one against Poisoned.
+    t.dice([20, 2], [6, 3], ...near.flatMap((n) => Array.from({ length: t.u(n).rules.some((r) => r.r === 'anc.dwarf.dwarven-resilience') ? 2 : 1 }, (): [number, number] => [20, 2]))).act(t.way('corpse', 'search'));
     expect(near.length).toBeGreaterThan(0);
     for (const n of near) expect(t.u(n).cond.find((c) => c.c === 'poisoned')?.d).toBe(4);
     expect([conds(t, 'B2').includes('poisoned'), obj(t, 'corpse')!.gone ?? false, paid(t, CORPSE), t.left]).toEqual([false, false, 0, 0]);

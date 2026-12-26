@@ -6,7 +6,7 @@ import type { Ctx } from '../engine/flow.ts';
 import { terrKeyOf } from '../engine/geom.ts';
 import { placeAt } from '../engine/place.ts';
 import { moved, touch } from '../engine/query.ts';
-import { dist, hasLos, on } from '../engine/space.ts';
+import { dist, hasLos, on, surface } from '../engine/space.ts';
 import { TAG, type Frame, type Side, type Sq, type State, type Uid } from '../engine/types.ts';
 import { detach } from '../engine/unit.ts';
 import type { J } from './judge.ts';
@@ -184,7 +184,8 @@ export default {
   fns: {
     /** The squares of the sections that have not collapsed. */
     floors: (c: ECtx) => [1, 2, 3].filter((i) => !((c.s.scen.collapsed ?? []) as number[]).includes(i)).flatMap((i) => feature(c.s, `u${i}`)),
-    unstable: (c: ECtx, u: Uid) => (u >= 0 && on(c.s.units[u]) ? section(c.s, u) : 0),
+    /** 12532: the section on whose floor they are. Whoever hovers above it is not in it (1325, R-327). */
+    unstable: (c: ECtx, u: Uid) => (u >= 0 && on(c.s.units[u]) && c.s.units[u].z <= surface(c.s, c.s.units[u]) ? section(c.s, u) : 0),
     inDome: (c: ECtx, u: Uid) => (u >= 0 && near(c.s, u, feature(c.s, 'dome'), 0) ? 1 : 0),
     inCourt: (c: ECtx, u: Uid) => (inCourt(c.s, u) ? 1 : 0),
     /** 12608: the Guardian is Awake, within 6" of `u`, and has LOS to them. */

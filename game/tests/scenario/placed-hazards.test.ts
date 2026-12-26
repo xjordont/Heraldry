@@ -155,7 +155,7 @@ const STANDS: Stand[] = [
   { id: 'scn.greenmark-4', line: 12289, what: 'a Webbed Section', at: (s) => s.zones.find((z) => /web/i.test(z.name) && z.cells.length)!.cells.slice(), who: 'all', ab: 'DEX', left: 'nothing', hook: 'actEnd', air: false },
   { id: 'scn.undermarches-2', line: 13012, what: 'a Crumbling ledge', at: named(/crumbling/i), who: 'heroes', ab: 'DEX', hook: 'actEnd', air: false, raw: true },
   { id: 'scn.pale-city-4', line: 13653, what: 'the squares beside a Sparking Conduit', at: (s) => [s.map.marks.sc1[0]], r: 1.5, who: 'all', left: 'all', hook: 'roundEnd', air: false, first: (t) => { t.set((s) => { const { sc1, sc2: _2, sc3: _3, sc4: _4, ...marks } = s.map.marks; s.map = { ...s.map, marks: { ...marks, sc1: [666] } }; void sc1; }); } },
-  { id: 'scn.sun-drowned-6', line: 14230, what: 'the Obsidian Dais', at: named(/dais/i), who: 'heroes', hook: 'actEnd', air: true, raw: true },
+  { id: 'scn.sun-drowned-6', line: 14230, what: 'the Obsidian Dais', at: named(/dais/i), who: 'heroes', hook: 'actEnd', air: false, raw: true },
   { id: 'scn.mire-4', line: 14529, what: 'the Corrupted Muck', at: (s) => s.zones.find((z) => /muck/i.test(z.name))!.cells.slice(), who: 'heroes', ab: 'STR', hook: 'actEnd', air: false },
   { id: 'scn.mire-5', line: 14610, what: 'the 6" round a Cursed Effigy', at: 'ef1', r: 6, who: 'heroes', hook: 'roundStart', air: true },
 ];
@@ -197,6 +197,42 @@ describe('the Checks that are left', () => {
     for (const [p, ops] of C.progs) walk(ops, p);
     // Rounds 3 (11434), the end of each round (12663), the opening of the vault (12909), an aftershock (13113), a Scorpion's venom (11702), Marsh Fever (11874), and the forewarning (11554).
     expect([...out].sort()).toEqual(['fx.scn-undermarches-2.quake', 'fx.sec-ashlands.buried-check', 'fx.sec-sun-drowned.venom', 'scn.ashlands-3.temporal-instability', 'scn.ashlands-6.binding-point-states', 'sec.mire.sudden-marsh-fever-outbreak', 'sec.undermarches.rumbling-forewarning-of-collapse']);
+  });
+  it('placed (529, R-333): inside an act, each Check beyond the Interact Check itself is a Terrain Check where the placed thing requires it, and these alone are none', () => {
+    const terrain: string[] = [], none: string[] = [];
+    for (const [p, a] of C.acts) {
+      if (!/^(fx\.)?(sec|scn|clock)[.-]/.test(p)) continue;
+      const walk = (l: unknown, at: string, deep: boolean, who: string): void => { if (Array.isArray(l)) l.forEach((y) => walk(y, at, deep, who)); else if (l && typeof l === 'object') { const o = l as Record<string, unknown>; let d = deep; if (o.op === 'check') { if (deep || o.who !== 'self') (o.terrain === true ? terrain : none).push(p); d = true; } for (const k in o) if (k !== 'rule') walk(o[k], at, d || k === 'then' || k === 'else' || k === 'rows', who); } };
+      walk(a.spec.do, p, false, '');
+    }
+    // The pedestal (11393), the tree (11289), the cache (11207), the corpse (11866), and the beam (11798).
+    expect(terrain.sort()).toEqual(['sec.ashlands.rigged-pedestal#act.take', 'sec.greenmark.ancient-tree-of-wisdom#act.commune', 'sec.greenmark.lost-hunters-secure-cache#act.search', 'sec.mire.bloated-corpse-discovery#act.search', 'sec.sun-drowned.the-solar-reflector-array#act.focus']);
+    // Two rewards that somebody uses (11317, 11819: an item), the search of the idol itself, and the Cryptstrangler's pull (11497: a combatant's ability).
+    expect(none.sort()).toEqual(['fx.sec-ashlands.reliquary#act.open', 'fx.sec-mire.essence#act.use', 'sec.mire.curse-of-the-drowned-spirit#act.find', 'sec.undermarches.predators-treasure-lure#act.take']);
+  });
+  it('placed sec.greenmark.lost-hunters-secure-cache, ancient-tree-of-wisdom (11207, 11289, 529): the Snare and the roots ask for a Terrain Check, after the Interact Check that failed', () => {
+    for (const [sec, line, act, fail] of [['lost-hunters-secure-cache', 11207, 'search', 'INT'], ['ancient-tree-of-wisdom', 11289, 'commune', 'SPI']] as const) {
+      const t = scene('scn.greenmark-1', { size: 2, lvl: 1, sec: `${G}${sec}`, rec: bare }).clear(true) as Scene, o = t.s.objs.find((y) => !y.gone && C.acts.has(`${G}${sec}#act.${act}`) && JSON.stringify(y).includes(`${G}${sec}`))!;
+      t.put('A1', o.key!).start('A1'); asked.length = 0; t.dice([20, 2], [20, 19]).act(t.way(o.key!, act)).free();
+      expect([line, fail, asked.map((y) => y.kind)]).toEqual([line, fail, ['interact', 'terrain']]);
+    }
+  });
+  it('placed sec.undermarches.the-lodestone-anomaly (11531, 955, 961, 1405): height counts for whoever lands, falls, rises, or is Pushed beside it, and for the hazard that it is', () => {
+    const go2 = (h: number): { t: Scene; q: number; a: number } => { const { t, q } = only(`${U}the-lodestone-anomaly`, 11531, 'lodestone'), a = t.id('A1'); t.set((s) => { const e = s.map.elev.slice(); for (let i = 2; i < 7; i++) e[q + i] = h; s.map = { ...s.map, elev: e }; s.terrKey = `ph-l${h}`; }); return { t, q, a }; };
+    const held = (t: Scene, a: number): boolean => t.s.units[a].cond.some((c) => c.c === 'immobilized'), fly = (t: Scene, u: number, path: [number, 'f' | 'w'][]): void => { t.run((g) => { g.push('move', { u, mode: 'fly', path, max: 96, move: 1 } as never); }); };
+    // From a ledge 3" high: over the square beside the Lodestone at that height, and down only at the end of the flight.
+    let x = go2(3); sit(x.t, x.q + 3, x.a); fly(x.t, x.a, [[x.q + 2, 'f'], [x.q + 1, 'f']]); expect([x.t.s.units[x.a].sq - x.q, x.t.s.units[x.a].z, held(x.t, x.a)]).toEqual([1, 0, true]);
+    // Past it at that height nothing holds them.
+    x = go2(3); sit(x.t, x.q + 2, x.a); fly(x.t, x.a, [[x.q + 1, 'f'], [x.q + 1 + x.t.s.map.w, 'f'], [x.q + 1 + 2 * x.t.s.map.w, 'f']]); expect([x.t.s.units[x.a].z, held(x.t, x.a)]).toEqual([0, false]);
+    // Pushed off the ledge they fall beside it.
+    x = go2(3); sit(x.t, x.q + 2, x.a); x.t.ops('', [{ op: 'push', to: '$x', d: 1, from: '$p' } as never], { x: x.a, p: placeAt(x.q + 6) }); expect([x.t.s.units[x.a].sq - x.q, x.t.s.units[x.a].z, held(x.t, x.a)]).toEqual([1, 0, true]);
+    // Down from 2" above the square beside it to 1".
+    for (const hov of [2, 3]) { x = go2(0); sit(x.t, x.q + 1, x.a); x.t.ops('A1', [{ op: 'grant', to: 'self', until: 'roundEnd', rule: { name: 'Levitation', mods: [{ q: 'fly', v: 14 }, { q: 'custom', if: "e('k') == 'hover'" }] } } as never]).set((s) => { s.units[x.a].z = hov; }); fly(x.t, x.a, [[x.q + 1, 'w']]); expect([hov, x.t.s.units[x.a].z, held(x.t, x.a)]).toEqual([hov, hov - 1, hov === 2]); }
+    // What is a hazard: the level ground beside it, and not a ledge 2" above it, nor for a flight at that height.
+    for (const h of [1, 2]) {
+      const { t, q } = go2(0), m = beast(t), b = beast(t, 'mon.harpy'); t.set((s) => { const e = s.map.elev.slice(); for (let i = 1; i < 7; i++) e[q + i] = h; s.map = { ...s.map, elev: e }; s.terrKey = `ph-m${h}`; }); sit(t, q + 6, m); sit(t, q + 5, b);
+      const hot = moverOf(t.s, t.s.units[m], 'walk').hot, haze = moverOf(t.s, t.s.units[b], 'fly').haze; expect([h, hot.includes(q + 1), hot.includes(q - 1), haze.includes(q + 1), haze.includes(q - 1)]).toEqual([h, h === 1, true, h === 1, h === 1]);
+    }
   });
   it('placed rule.9-5.movement-priorities (7698, 11906, R-334): the way of a flight counts each square where a hazard reaches it, and both searches agree', () => {
     const t = only(`${M}glyph-of-a-thousand-bites`, 11906, 'glyph').t, w = t.s.map.w, q = t.obj('glyph').sq, id = beast(t, 'mon.harpy'); sit(t, q - 4, id);

@@ -406,7 +406,7 @@ const specs: Record<string, RuleSpec> = {
     tags: ['gas'],
     acts: [{ id: 'take', name: 'Remove the Gemstone', cost: { ap: 1 }, interact: true, harmful: false, if: 'self.contests', do: [{ op: 'check', who: 'self', ab: 'DEX', about: 'trap',
       pass: [claim(PEDESTAL, coins(5)), ...BARE],
-      fail: [claim(PEDESTAL, coins(5)), { op: 'area', at: 'obj', shape: { aura: 2 }, tags: ['gas'] }, { op: 'check', who: 'area', if: 'tgt.hero', ab: 'STR', against: 'immobilized gas', fail: [{ op: 'cond', to: 'tgt', c: 'immobilized' }] }, ...BARE] }] }],
+      fail: [claim(PEDESTAL, coins(5)), { op: 'area', at: 'obj', shape: { aura: 2 }, tags: ['gas'] }, { op: 'check', who: 'area', if: 'tgt.hero', ab: 'STR', terrain: true, against: 'immobilized gas', fail: [{ op: 'cond', to: 'tgt', c: 'immobilized' }] }, ...BARE] }] }],
   },
   [PILE]: {
     name: 'Illusory Treasure Pile',

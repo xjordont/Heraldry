@@ -87,8 +87,8 @@
  },
  {
   "id": "scn.undermarches-1.unstable-formations",
-  "status": "tested",
-  "tests": [
+  "status": "audited", "auditedBy": "placed-e1", "auditedHash": "b3ddbe236780485e",
+  "tests": ["tests/scenario/audit-placed-e1.test.ts#scn.undermarches-1.unstable", 
    "scn.undermarches-1.unstable-formations (12984)",
    "tests/scenario/placed-hazards.test.ts#placed (529, R-333)"
   ],

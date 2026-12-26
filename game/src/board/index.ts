@@ -95,8 +95,9 @@ export function createBoard(host: HTMLElement, options: BoardOptions = {}): Boar
   function tell(): void { const v = view(), key = `${v.x.toFixed(2)},${v.y.toFixed(2)},${v.px.toFixed(2)},${v.taken}`; if (key !== lastSeen) { lastSeen = key; o.onCamera?.(v); } }
   const view = (): CameraView => ({ x: cam.x, y: cam.y, px: cam.px, taken, still: !tween && !glide });
   function go(to: Spot, animate = true, ms = 280): void {
+    if (!Camera.real(to)) return;
     const s = cam.clamp({ ...to, px: cam.snap(cam.clampPx(to.px)) }); glide = null;
-    if (Math.abs(s.x - cam.x) < 0.02 && Math.abs(s.y - cam.y) < 0.02 && Math.abs(s.px - cam.px) < 0.01) { tween = null; return; }
+    if (Math.abs(s.x - cam.x) < 0.02 && Math.abs(s.y - cam.y) < 0.02 && Math.abs(s.px - cam.px) < 0.01) { const half = !!tween; tween = null; if (half) rest(); return; }
     if (!animate || calm()) { tween = null; cam.set(s); rest(); return; }
     tween = { from: { x: cam.x, y: cam.y, px: cam.px }, to: s, t0: now(), ms }; wake();
   }

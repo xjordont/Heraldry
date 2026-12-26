@@ -1,7 +1,7 @@
 [
  {
   "id": "sec.sun-drowned.sudden-sand-geyser-eruption",
-  "status": "tested",
+  "status": "audited", "auditedBy": "placed-e1", "auditedHash": "cd069f0f617aac44",
   "tests": [
    "sec.sun-drowned.sudden-sand-geyser-eruption (11687)",
    "sec.sun-drowned.sudden-sand-geyser-eruption (11690)",
@@ -44,7 +44,7 @@
  },
  {
   "id": "sec.sun-drowned.ancient-tomb-entrance-hazard",
-  "status": "tested",
+  "status": "audited", "auditedBy": "placed-e1", "auditedHash": "e55397407bd235ba",
   "tests": [
    "sec.sun-drowned.ancient-tomb-entrance-hazard (11710)",
    "sec.sun-drowned.ancient-tomb-entrance-hazard (11707-11709)",
@@ -104,8 +104,8 @@
  },
  {
   "id": "sec.sun-drowned.constrictor-ambush",
-  "status": "tested",
-  "tests": [
+  "status": "audited", "auditedBy": "placed-e1", "auditedHash": "e7e2da8a5ab8d782",
+  "tests": ["tests/scenario/audit-placed-e1.test.ts#sec.sun-drowned.constrictor", 
    "sec.sun-drowned.constrictor-ambush (11732)",
    "sec.sun-drowned.constrictor-ambush (11734)",
    "sec.sun-drowned.constrictor-ambush (11734, 11733)",
@@ -128,11 +128,12 @@
    "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.collapsing-dune-hazard (11738): everybody on the dune makes the Check",
    "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.collapsing-dune-hazard (11738, second audit): an Explosion of nobody br",
    "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.collapsing-dune-hazard (11738, second audit): the Slide goes away from ",
-   "tests/scenario/placed-hazards.test.ts#placed sec.sun-drowned.collapsing-dune-hazard"
+   "tests/scenario/placed-hazards.test.ts#placed sec.sun-drowned.collapsing-dune-hazard",
+   "tests/scenario/audit-placed-e1.test.ts#sec.sun-drowned.collapsing-dune-hazard (11738)"
   ],
   "implementedBy": "sec-sun-drowned author",
   "ruling": "The biggest dune of the board; a board without one gets a 4\" x 4\" dune.",
-  "note": "Corrected by the auditor: whoever brings the dune down defeats whom it kills, and not whoever stands first in the list of those on it. Corrected (placed-d1): its Check is a Terrain Check, which a Monster passes (529, R-333)."
+  "note": "Corrected by the auditor: whoever brings the dune down defeats whom it kills, and not whoever stands first in the list of those on it. Corrected (placed-d1): its Check is a Terrain Check, which a Monster passes (529, R-333). Corrected (placed-d2): whoever hovers above the dune, as with the Potion of Levitation (4289), makes no Check when somebody else brings it down (1325, R-327)."
  },
  {
   "id": "sec.sun-drowned.nomads-hidden-water-stash",
@@ -169,7 +170,7 @@
  },
  {
   "id": "sec.sun-drowned.scorched-earth-scar",
-  "status": "tested",
+  "status": "audited", "auditedBy": "placed-e1", "auditedHash": "fd0fdd0ab0f67ce9",
   "tests": [
    "sec.sun-drowned.scorched-earth-scar (11751)",
    "sec.sun-drowned.scorched-earth-scar (11752, 11753)",
@@ -245,7 +246,7 @@
  },
  {
   "id": "sec.sun-drowned.glyph-of-the-burning-sun",
-  "status": "tested",
+  "status": "audited", "auditedBy": "placed-e1", "auditedHash": "44f29722228c361f",
   "tests": [
    "sec.sun-drowned.glyph-of-the-burning-sun (11783)",
    "sec.sun-drowned.glyph-of-the-burning-sun (11781, 11782)",
@@ -295,16 +296,17 @@
  },
  {
   "id": "sec.sun-drowned.the-solar-reflector-array",
-  "status": "audited",
+  "status": "tested",
   "tests": [
    "sec.sun-drowned.the-solar-reflector-array (11796)",
    "sec.sun-drowned.the-solar-reflector-array (11798, 11800)",
    "sec.sun-drowned.the-solar-reflector-array (11799)",
    "sec.sun-drowned.the-solar-reflector-array (11799, 11800)",
-   "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.the-solar-reflector-array (11798, 11800): a beam that is aimed elsewhere opens nothing"
+   "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.the-solar-reflector-array (11798, 11800): a beam that is aimed elsewhere opens nothing",
+   "tests/scenario/audit-placed-e1.test.ts#sec.sun-drowned.the-solar-reflector-array (11798, 529, R-333)",
+   "tests/scenario/audit-placed-e1.test.ts#sec.sun-drowned.the-solar-reflector-array (11798, 529): the Check"
   ],
   "implementedBy": "sec-sun-drowned author",
-  "auditedBy": "sec-sun-drowned auditor",
-  "auditedHash": "e740d5923929c1b6"
+  "note": "Corrected (placed-d2): the Check against the beam (11798) is a Terrain Check, which a Monster passes for half the damage (529, R-333)."
  }
 ]

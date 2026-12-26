@@ -69,7 +69,9 @@ export class Camera implements Spot {
   }
   /** True when the whole board shows, or as good as. */
   get whole(): boolean { return this.px <= this.fitPx * 1.02; }
-  set(s: Spot): void { const c = this.clamp(s); this.x = c.x; this.y = c.y; this.px = c.px; }
+  /** A place that is no place, such as that of somebody who has just left, would leave the map blank for good. */
+  static real(s: Spot): boolean { return Number.isFinite(s.x) && Number.isFinite(s.y) && Number.isFinite(s.px); }
+  set(s: Spot): void { if (!Camera.real(s)) return; const c = this.clamp(s); this.x = c.x; this.y = c.y; this.px = c.px; }
 
   toScreen(x: number, y: number): Pt { const [mx, my] = this.mid; return [mx + (x - this.x) * this.px, my + (y - this.y) * this.px]; }
   toBoard(x: number, y: number): Pt { const [mx, my] = this.mid; return [this.x + (x - mx) / this.px, this.y + (y - my) / this.px]; }

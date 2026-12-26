@@ -239,8 +239,8 @@ const HARM = new Set(['prone', 'bleeding', 'blinded', 'burning', 'cursed', 'frig
 
 /* ------------------------------------------------------------------ the rules */
 
-/** 11205, 11207: the Snare. */
-const SNARE: Op = { op: 'check', who: 'self', ab: 'DEX', fail: [{ op: 'damage', to: 'self', roll: '1d4', type: 'piercing' }] };
+/** 11205, 11207: the Snare, a hazard of the placed marker (529, R-333). */
+const SNARE: Op = { op: 'check', who: 'self', ab: 'DEX', terrain: true, fail: [{ op: 'damage', to: 'self', roll: '1d4', type: 'piercing' }] };
 const CONTENTS: Op = claim(CACHE, coins(2), { op: 'item', to: 'self', e: 'pot.t1.healing-potion' }, gone);
 /** 11230, 11232: caught in the brambles until they spend 1 AP. */
 const CAUGHT: Op[] = [{ op: 'cond', to: 'self', c: 'immobilized', until: 'adventure' }, { op: 'grant', to: 'self', until: 'adventure', if: 'self.immobilized', rule: 'fx.sec-greenmark.brambled' }];
@@ -442,7 +442,7 @@ const specs: Record<string, RuleSpec> = {
     name: 'Ancient Tree of Wisdom',
     acts: [{ id: 'commune', name: 'Commune with the Tree', cost: { ap: 2 }, interact: true, harmful: false, if: 'self.contests', caps: [{ n: 1, per: 'unit' }], do: [{ op: 'check', who: 'self', ab: 'SPI',
       pass: [claim(TREE, coins(1), { op: 'grant', to: 'party', until: 'adventure', rule: 'fx.sec-greenmark.tree-wisdom' })],
-      fail: [{ op: 'check', who: 'self', ab: 'DEX', against: 'immobilized entangle', fail: [{ op: 'cond', to: 'self', c: 'immobilized' }] }] }] }],
+      fail: [{ op: 'check', who: 'self', ab: 'DEX', terrain: true, against: 'immobilized entangle', fail: [{ op: 'cond', to: 'self', c: 'immobilized' }] }] }] }],
   },
   'fx.sec-greenmark.tree-wisdom': {
     name: 'Wisdom of the Ancient Tree',

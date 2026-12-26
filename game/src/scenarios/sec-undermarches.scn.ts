@@ -3,9 +3,9 @@
 import type { G } from '../engine/core.ts';
 import type { ECtx } from '../engine/expr.ts';
 import { ctx, type Ctx } from '../engine/flow.ts';
-import { areaReaches, canPlace, cellsOf, distHalf, nearestPlaces, terrKeyOf } from '../engine/geom.ts';
+import { areaReaches, canPlace, cellsOf, distHalf, level, nearestPlaces, terrKeyOf } from '../engine/geom.ts';
 import { embody, removeObj } from '../engine/object.ts';
-import { cells, G2, objCells, occ, on, surface } from '../engine/space.ts';
+import { besideObj, cells, G2, objCells, occ, on, surface } from '../engine/space.ts';
 import { placeAt, sqOf } from '../engine/place.ts';
 import { stand } from '../engine/setup.ts';
 import { mods, moved, touch } from '../engine/query.ts';
@@ -551,8 +551,26 @@ const FNS: ScenarioFile['fns'] = {
   /** Are all the others of the Guardians down? */
   umGuardiansDown: (c: ECtx, a: Uid) => { const g = c.s.groups[eq(c, a).group - 1]; return g && g.units.every((i) => i === a || c.s.units[i].at !== 'in' || c.s.units[i].hp <= 0) ? 1 : 0; },
   umBlowSide: (c: ECtx) => blowSide(c.s, c.by),
-  /** 11531: they have come beside the Lodestone, and were not beside it before. */
-  umComes: (c: ECtx) => { const o = objOf(c.s, 'lodestone'), u = eq(c, c.self), t = (c.e?.ask ? [u.sq, u.sq] : c.e?.trail ?? []) as Sq[]; return o && !(t.length > 1 && t[0] >= 0 && foot(c.s, u, t[0]).some((q) => distHalf(c.s.map.w, q, 1, o.sq, 1) <= 3)) ? 1 : 0; },
+  /** 11531: adjacent to the Lodestone, with no more than 1" of height between them (955, 961). */
+  umBeside: (c: ECtx, a: Uid) => { const o = objOf(c.s, 'lodestone'); return o && a >= 0 && besideObj(c.s, eq(c, a), o) ? 1 : 0; },
+  /** 11531: they have come beside the Lodestone, and were not beside it before: `alt` is the height that a flight has left, and a fall began `n` above. */
+  umComes: (c: ECtx) => {
+    const s = c.s, o = objOf(s, 'lodestone'), u = eq(c, c.self), e = (c.e ?? {}) as Record<string, any>, g = G2(s);
+    if (!o || !besideObj(s, u, o)) return 0;
+    const was = (sq: Sq, z: number): number => (besideObj(s, { ...u, sq, z }, o) ? 0 : 1), t = (e.trail ?? []) as Sq[], ground = (q: Sq): number => level(g, q, u.sz);
+    // A flight that lands, and a fall: from the air above this square, or off the ground of another.
+    if (e.done !== undefined) return was(u.sq, e.alt ?? u.z);
+    if (e.off !== undefined) return e.off >= 0 && e.off !== u.sq ? was(e.off, ground(e.off)) : was(u.sq, u.z + Number(e.n ?? 0));
+    return t.length > 1 && t[0] >= 0 ? was(t[0], e.alt ?? (u.z > surface(s, u) ? u.z : ground(t[0]))) : 1;
+  },
+  /** 1405, 7698, R-331: the squares where the Lodestone would hold the mover, at the height at which they stand there, or fly through. */
+  umHolds: (c: ECtx, air: number) => {
+    const s = c.s, o = objOf(s, 'lodestone'), u = eq(c, c.self), g = G2(s), { w, h } = s.map;
+    if (!o || scen(s).lodeCore || u.kind === 'thing' || (u.kind !== 'monster' && u.apMax <= 0) || (air && c.e?.how !== 'fly')) return [];
+    const x0 = o.sq % w, y0 = (o.sq / w) | 0, out: Sq[] = [];
+    for (let y = Math.max(0, y0 - 1); y <= Math.min(h - 1, y0 + 1); y++) for (let x = Math.max(0, x0 - 1); x <= Math.min(w - 1, x0 + 1); x++) { const sq = y * w + x, z = g.elev[sq]; if (besideObj(s, { ...u, at: 'in', sq, sz: 1, z: air ? Math.max(u.z, z) : z }, o)) out.push(sq); }
+    return out;
+  },
   umWaits: (c: ECtx) => Number(eq(c, c.self).x?.lodeWait ?? 0),
   /** 11530: an Aura does not pass Blocking Terrain (2.7.3). */
   umField: (c: ECtx, a: Uid) => { const o = objOf(c.s, 'lodestone'); return o && cells(c.s, eq(c, a)).some((q) => areaReaches(G2(c.s), o.sq, q)) ? 1 : 0; },
@@ -763,6 +781,7 @@ const specs: Record<string, RuleSpec> = {
   },
   [LODE]: {
     name: 'Lodestone Anomaly',
+    mods: [{ q: 'barred', type: 'hazard', cells: "fn('umHolds', 0)" }, { q: 'barred', type: 'hazard', air: true, cells: "fn('umHolds', 1)" }],
     on: [
       // Run by `hold` alone: an AP-using combatant, and a Monster.
       { at: 'battleStart', if: '0', do: [
@@ -774,12 +793,15 @@ const specs: Record<string, RuleSpec> = {
   [FX('lodestone')]: {
     name: 'Lodestone',
     on: [
-      { at: 'roundStart', who: 'any', within: 4, if: "!scen('lodeCore') && !self.thing && fn('umField', self)", do: [{ op: 'pull', to: 'self', d: 1, from: 'obj' }, { op: 'if', if: "nearObj(self, 'lodestone', 1.5)", then: [custom('hold')] }] },
-      { at: 'moveStep', who: 'any', within: 1.5, if: "!scen('lodeCore') && fn('umComes')", do: [{ ...custom('hold'), harm: true } as Op] },
+      { at: 'roundStart', who: 'any', within: 4, if: "!scen('lodeCore') && !self.thing && fn('umField', self)", do: [{ op: 'pull', to: 'self', d: 1, from: 'obj' }, { op: 'if', if: "fn('umBeside', self)", then: [custom('hold')] }] },
+      { at: 'moveStep', who: 'any', within: 1.5, if: "!scen('lodeCore') && fn('umComes')", do: [custom('hold')] },
+      // A flight comes down beside it, and a fall ends there.
+      { at: 'moveEnd', who: 'any', within: 1.5, if: "!scen('lodeCore') && e('kind') == 'fly' && fn('umComes')", do: [custom('hold')] },
+      { at: 'fell', who: 'any', within: 1.5, if: "!scen('lodeCore') && fn('umComes')", do: [custom('hold')] },
       { at: 'forcedEnd', who: 'any', within: 1.5, if: "!scen('lodeCore') && fn('umComes')", do: [custom('hold')] },
       { at: 'teleported', who: 'any', within: 1.5, if: "!scen('lodeCore') && fn('umComes')", do: [custom('hold')] },
       // Another Source held them when they came: once that is over, the field takes hold.
-      { at: 'condEnded', who: 'any', within: 1.5, if: "cname == 'immobilized' && !scen('lodeCore') && fn('umWaits')", do: [custom('hold')] },
+      { at: 'condEnded', who: 'any', within: 1.5, if: "cname == 'immobilized' && !scen('lodeCore') && fn('umWaits') && fn('umBeside', self)", do: [custom('hold')] },
     ],
     acts: [{ id: 'pry', name: 'Pry loose the magnetic core', cost: { ap: 2 }, interact: true, harmful: false, if: 'self.hero && self.contests', do: [{ op: 'check', who: 'self', ab: 'STR', pass: [
       custom('core'),
@@ -968,7 +990,7 @@ export default {
     [ECHO]: 'within 1.5 is "adjacent": the nearest legal space on the edge.',
     [COINS]: 'within 1.5 is "adjacent" (469). The pull of 12 reaches contact from anywhere.',
     [GLOW]: 'within 1.5 is "adjacent", with the diagonal squares (469).',
-    [FX('lodestone')]: 'within 1.5 is "adjacent", with the diagonal squares (469).',
+    [FX('lodestone')]: 'within 1.5 is "adjacent", with the diagonal squares (469). `umBeside` asks for the height (961).',
     [FX('journal')]: 'Line 11474.',
     [FX('scavenger')]: '"In contact" is adjacent (469): within 1.5.',
     [FX('unstable-wall')]: 'Line 11474.',

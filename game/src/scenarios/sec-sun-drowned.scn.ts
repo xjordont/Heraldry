@@ -143,7 +143,7 @@ const OPS: ScenarioFile['ops'] = {
       return;
     }
   },
-  /** 11738: the dune face comes down on everybody who is on it. */
+  /** 11738: the dune face comes down on everybody who is on it, and on nobody in the air above it (1325, R-327). */
   'sd.collapse'(g, f) {
     // Whoever ended an activation there, or whose Explosion it was, brought it down, and so defeats whom it kills (10.6.4).
     const s = g.s, o = find(s, 'dune'), by = c_(f).self;
@@ -153,7 +153,7 @@ const OPS: ScenarioFile['ops'] = {
     const cs = objCells(o), w = s.map.w;
     const mean = (l: number[]): number => Math.round(l.reduce((a, b) => a + b, 0) / l.length);
     facts(s).sdTop = mean(cs.map((q) => (q / w) | 0)) * w + mean(cs.map((q) => q % w));
-    const who = s.units.filter((u) => u.at === 'in' && u.kind !== 'thing' && !(u.z > 0 && u.x?.flying) && cellsOfUnit(s, u).some((q) => cs.includes(q)));
+    const who = s.units.filter((u) => u.at === 'in' && u.kind !== 'thing' && u.z <= surface(s, u) && cellsOfUnit(s, u).some((q) => cs.includes(q)));
     facts(s).sdOnDune = who.map((u) => u.id);
     run(g, by, `${FX(who.length ? 'dune-fall' : 'dune-slope')}#on.0.do`, DUNE);
   },
@@ -509,7 +509,8 @@ const specs: Record<string, RuleSpec> = {
       pass: [
         { op: 'pickSquare', from: { t: 'square', range: 'global', los: false, if: "fn('sd.aim', $sq)" }, as: 'aim', title: 'Aim the beam.' },
         { op: 'area', at: 'obj:reflector', shape: { line: [12, 1] }, toward: '$aim' },
-        { op: 'check', who: 'area', ab: 'DEX', against: 'fire', as: 'ok' },
+        // The beam of the placed Reflector asks for it, and nobody interacts with anything to pass it (529, R-333).
+        { op: 'check', who: 'area', ab: 'DEX', terrain: true, against: 'fire', as: 'ok' },
         { op: 'damage', to: 'area', roll: '1d6', type: 'fire', half: 'in($ok, tgt)' },
         custom('sd.vault'),
       ],

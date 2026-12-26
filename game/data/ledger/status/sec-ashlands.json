@@ -208,8 +208,8 @@
  },
  {
   "id": "sec.ashlands.the-bell-beneath",
-  "status": "tested",
-  "tests": [
+  "status": "audited", "auditedBy": "placed-e1", "auditedHash": "1cba974096206e48",
+  "tests": ["tests/scenario/audit-placed-e1.test.ts#sec.ashlands.the-bell", 
    "sec.ashlands.the-bell-beneath (11382): the marker is 8\" or more from the deployment zones",
    "sec.ashlands.the-bell-beneath (11384): a success removes the marker and nobody else checks",
    "sec.ashlands.the-bell-beneath (11384): another Check does not use it",
@@ -230,20 +230,19 @@
  },
  {
   "id": "sec.ashlands.rigged-pedestal",
-  "status": "audited",
+  "status": "tested",
   "tests": [
    "sec.ashlands.rigged-pedestal (11392): a passed DEX Check takes the Gemstone, 5 x the unit, without gas",
    "sec.ashlands.rigged-pedestal (11393): a failure still gets the Gemstone, and each Hero in the Aura 2\" must pass a STR Check or be Immobilized",
    "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.rigged-pedestal (11393): the gas reaches 2\" and no farther, a Monster in it is not asked, and the other Hero checks too",
    "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.rigged-pedestal (876): pedestal is terrain of type 2",
    "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.rigged-pedestal (876, 11391): the Gemstone is taken and the pedestal stays, Impassable, with nothing more to take",
-   "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.rigged-pedestal (11393, 1924): the gas asks a Hero of the other party too"
+   "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.rigged-pedestal (11393, 1924): the gas asks a Hero of the other party too",
+   "tests/scenario/audit-placed-e1.test.ts#sec.ashlands.rigged-pedestal (11393"
   ],
   "implementedBy": "sec-ashlands author",
   "ruling": "The Gemstone is paid as Coins whether the gas is released or not.",
-  "note": "Corrected by the closer: the pedestal stays as Impassable Terrain when its Gemstone is taken (876, 11391).",
-  "auditedBy": "sweep-3 auditor c1",
-  "auditedHash": "faa145f81ff43ab6"
+  "note": "Corrected by the closer: the pedestal stays as Impassable Terrain when its Gemstone is taken (876, 11391). Corrected (placed-d2): the STR Check against the gas (11393) is a Terrain Check, and no Interact Check (529, R-333)."
  },
  {
   "id": "sec.ashlands.illusory-treasure-pile",
