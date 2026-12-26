@@ -92,7 +92,7 @@ export default {
     },
     'pow.divine.edict-of-silence': {
       target: [square(4, 18)],
-      do: [{ op: 'zone', at: 'area', name: 'Edict of Silence', until: 'roundEnd', rule: { mods: [{ q: 'noPower', if: "enemy(own, self) && e('tier') >= 1 && e('tier') <= 3" }] } }],
+      do: [{ op: 'zone', at: 'area', name: 'Edict of Silence', until: 'roundEnd', rule: { mods: [{ q: 'noPower', if: "!e('scroll') && enemy(own, self) && e('tier') >= 1 && e('tier') <= 3" }] } }],
     },
     'pow.divine.hammer-of-dawn': {
       target: [one(24)],

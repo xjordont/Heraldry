@@ -70,7 +70,7 @@ export default {
     [`${P5}eclipse-extract`]: until(venom('4d6'), 'Eclipse Extract', { q: 'sight', v: 0 }, { q: 'untargetable', if: "e('kind') == 'ally' && (e('what') == 'power' || e('what') == 'ability')" }),
     [`${P5}void-widow-venom`]: until(venom('5d6'), 'Void Widow Venom', { q: 'gearOff', v: 'armour wards' }),
     [`${P5}godsbane-distillate`]: after([venom('4d8')], { op: 'nrg', to: 'tgt', n: '-tgt.nrg', if: "knows(tgt, 'any') > 0" }),
-    [`${P5}grave-kings-bile`]: after([venom('5d6')], { op: 'damage', to: 'enemies(sq:tgt, 2, !same(it, tgt))', roll: '1d6', type: 'poison' }),
+    [`${P5}grave-kings-bile`]: after([venom('5d6')], { op: 'damage', to: 'enemies(sq:tgt, 2, !same(it, tgt))', roll: '1d6', type: 'poison', sep: false }),
     // As Soulrot Venom: R-101, and the Reactions of abilities are priced out of reach.
     [`${P5}dream-eater-venom`]: {
       mods: [venom('4d6'), { q: 'custom', if: "e('k') == 'venomAdv' && tgt.sleeping" }],

@@ -264,7 +264,7 @@
 | D-258 | 2733, 3590 | Hybrid Martial Supremacy with two Light weapons: do both rolls get the extra die? | Only the Primary Weapon's roll. The other is not an Off-Hand attack, but it is not made with the Primary Weapon either. |
 | D-259 | 2764, 2815, 1497, 1766 | Is the attack of a Monster a "weapon attack" for Shield Drill and Last Stand? | Yes. 1497 and 1766 speak of the weapon attacks of Monsters and Summons. Only the Beast Form attack is taken out, by 3221. |
 | D-260 | 2771, 1733 to 1755 | Relentless: is the attack made when the Check succeeds or after the Push or Trip has resolved? After a 2" Push the target is out of reach of a normal weapon. | After the action has resolved. The attack must then be legal, so after a Push it usually needs Reach or a wall behind the target; after a Trip the target is Prone. |
-| D-261 | 2772 | Is a Casting Check a STR, DEX, or SPI Check for Iron Discipline, and when is its AP committed? | A Casting Check does not count. The AP is committed when a damaging effect is declared (1433), and released if no such Check fails. |
+| D-261 | 2772 | Is a Casting Check a STR, DEX, or SPI Check for Iron Discipline, and when is its AP committed? | A Casting Check counts, unless a rule says non-Casting (R-278). The AP is committed when a damaging effect is declared (1433), and released if no such Check fails. |
 | D-262 | 2779, 5.5.4 | Killing Pursuit: does it answer a Shift, a teleport, or forced movement during the enemy's activation? | Any voluntary way of leaving, Move, Shift, or teleport, because the trigger names no action. Not forced movement. |
 | D-263 | 2800 | May Hewing Strike hit the rival Hero just reduced to 0 HP, who stays on the board? | No. They are not "another enemy". |
 | D-264 | 2800, 2926, 3111, 3212 | "Take this action immediately after" an attack, a kill, or a cast: a button or a prompt? | A prompt right after that attack or casting has resolved, with its printed cost. If declined, the chance is gone. Only during the user's own activation. |
@@ -380,7 +380,7 @@
 | D-374 | 4230 | Is a coating part of the "next source of damage"? | Yes. The whole Source is halved, coating and riders included. |
 | D-375 | 4238 | What may the Dragon Egg marker be placed on? | Any adjacent square that is not Impassable or Blocking, occupied or not. The explosion reaches everyone in the Aura, including the user, and counts as an Explosion. |
 | D-376 | 4242, 4264, 4287 | Which armour does "Armour gains +X AV" mean? | The Chest armour that the user wears. Without any there is no effect, and the oil cannot be used. |
-| D-377 | 4250 | Does Gaseous Form also bar scrolls, Reaction Powers, and Reflex Attacks? | Yes: all attacks and all casting, scrolls included. |
+| D-377 | 4250 | Does Gaseous Form also bar scrolls, Reaction Powers, and Reflex Attacks? | Reaction Powers and Reflex Attacks, yes. Scrolls, no: 4250 does not name them (R-101 as amended). |
 | D-378 | 4254 | Where must Cover Terrain be, and is LOS to the destination needed? | Both the user and the destination are in or adjacent to Cover Terrain. No exception from LOS is printed, so LOS is needed. |
 | D-379 | 4255 | May the user stand on a ceiling? | No. They climb any surface without a Check, but end on a surface that holds them. |
 | D-380 | 4264, 4287, 4300 | What is 'Critical Hit bonus damage'? | The exploding dice. No Critical Hit dice, riders, or effects apply, as for Adamantine. |
@@ -669,7 +669,7 @@
 | D-663 | 8033 | Whose range does "within range" mean, and what if the nearest allied Bandit has nobody in range? | It means the range of that Bandit's own attacks. The nearest Awake allied Bandit (R-08) is taken, nothing happens if nobody is in range, and the Captain continues. |
 | D-664 | 8098 | Charging Gore when the nearest visible enemy is Knocked Out? | The Bear runs at them, does not end Engaged, makes no attack, and the activation ends. |
 | D-665 | 8098, 7681 | Is Charging Gore valid when something cuts the straight run short? | Only if the run uses up the Speed, as far as whole squares allow, or ends Engaged. Otherwise the step has no legal route, and the script goes on. |
-| D-666 | 8123, 8370 | Does "the nearest other combatant adjacent" include the Monster's own allies, and does "other" mean other than the target? | Yes to both: any combatant except the target and the Monster itself, with ties resolved randomly. |
+| D-666 | 8123, 8370 | Does "the nearest other combatant adjacent" include the Monster's own allies, and does "other" mean other than the target? | Yes to both: any combatant except the target and the Monster itself, with ties settled by 7685 to 7690 (R-174 as amended). |
 | D-667 | 8135 | Does the target's space become Difficult Terrain only on a failed STR Check, and how long does Immobilized last? | The space becomes Difficult Terrain until the end of the round whether or not the Check passes. Immobilized keeps its own printed duration. |
 | D-668 | 8195 | Does Poison Breath's 'each affected combatant' include the Dragon's allies caught in the Cone? | Yes. Placement still covers the most enemies and then the fewest allies. |
 | D-669 | 8288 | The Ember Skull attacks the two nearest visible enemies within range. What if only one qualifies? | Both Fire Rays go to that enemy (7749: multiple attacks may target the same enemy unless the sequence says otherwise). |
@@ -919,7 +919,7 @@
 | D-913 | 12869, 13266, 13562, 14275 |  | Where "Fly 7"" is printed alone, the generated data gives the same number as ground Speed. I left it unchanged. |
 | D-914 | 12876 | Do repeated failures against Leaking Touch add up? | No. It is one same-named effect, -1 SPI. |
 | D-915 | 12907 | May Sealers attack a Binding Point? | Forcing it (Interact) is for Openers only. Attacking it is open to anyone, as with any object with HP. |
-| D-916 | 12909 | Do Knocked Out Heroes make the opening and Vault Pressure Checks? | No. Only Heroes above 0 HP. |
+| D-916 | 12909 | Do Knocked Out Heroes make the opening and Vault Pressure Checks? | Yes, both: "each Hero on the battlefield" and "each Hero in the central Chamber" include them (R-268). |
 | D-917 | 12917 | Do the Sealers win by re-sealing after the vault has opened, despite 'before the vault opens' (12833)? | Yes. The Victory Conditions ask only that every Point stay Sealed through the end of a round. |
 | D-918 | 12948 | With only one Main Cavern Node after scaling, which cavern gets it? | The one nearer Group 1, so that Group stands within 4" of a Node. |
 | D-919 | 12966 | Does the Hum activate with no enemy within 4"? | Yes. It activates whenever it is available, and is spent. |

@@ -1,15 +1,22 @@
 [
  {
   "id": "sec.greenmark.altar-of-the-antlered-path",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "sec.greenmark.altar-of-the-antlered-path (11197)",
    "sec.greenmark.altar-of-the-antlered-path (11200)",
-   "sec.greenmark.altar-of-the-antlered-path (11201)"
+   "sec.greenmark.altar-of-the-antlered-path (11201)",
+   "tests/scenario/audit-sec-greenmark.test.ts#sweep3 sec.greenmark.altar-of-the-antlered-path (11201, 11037): with every adjacent square taken, the Dire Wolf comes at once",
+   "tests/scenario/audit-sec-greenmark.test.ts#sweep3 sec.greenmark.altar-of-the-antlered-path (11201, 11037): a Dire Wolf that had to wait for room is Incorporeal too, and",
+   "tests/scenario/audit-sec-greenmark.test.ts#sweep3 sec.greenmark.altar-of-the-antlered-path (11200): the reward is claimed once, the Altar is gone, and a Casting Check i",
+   "tests/scenario/audit-sec-greenmark.test.ts#sweep3b sec.greenmark.altar-of-the-antlered-path (11197, 11198)",
+   "tests/scenario/audit-sec-greenmark.test.ts#sweep3b sec.greenmark.altar-of-the-antlered-path (11201): a second"
   ],
   "implementedBy": "sec-greenmark author",
   "ruling": "A defensive Check is a Dodge or a Check against harm. The token gives Advantage to a Check or to one AD, or +2 to one AD result. After a failure the Altar may be tried again.",
-  "note": "Corrected by the closer: the Warding Charm now offers Advantage on a Chest AD or on the AD of a Block, in place of the +2, and the Dire Wolf may stand on a diagonal square, which is adjacent too (469)."
+  "note": "Corrected by sweep-3 auditor b1: with no adjacent legal space the Monsters waited until the end of the next Monster Phase, or never came. They now take the nearest legal space within 2\" (11037), and a Dire Wolf that had to wait for room is Incorporeal too (11201). Earlier: Corrected by the closer: the Warding Charm now offers Advantage on a Chest AD or on the AD of a Block, in place of the +2, and the Dire Wolf may stand on a diagonal square, which is adjacent too (469).",
+  "auditedBy": "sweep-3 auditor b2",
+  "auditedHash": "075407107095c479"
  },
  {
   "id": "sec.greenmark.lost-hunters-secure-cache",
@@ -41,10 +48,13 @@
   "status": "audited",
   "tests": [
    "sec.greenmark.goblin-ambush-signposts (11215)",
-   "sec.greenmark.goblin-ambush-signposts (11219)"
+   "sec.greenmark.goblin-ambush-signposts (11219)",
+   "tests/scenario/consistency-1.test.ts#R-325, sec.greenmark",
+   "tests/scenario/audit-sec-greenmark.test.ts#sweep3 sec.greenmark.goblin-ambush-signposts (11219): who walks past"
   ],
   "implementedBy": "sec-greenmark author",
-  "auditedBy": "audit-sec-greenmark",
+  "note": "Moving within the distance includes forced movement and arrival by teleport (R-325, 1353 to 1355).",
+  "auditedBy": "sweep-3 auditor b1",
   "auditedHash": "f3a768d098ce2441"
  },
  {
@@ -53,11 +63,14 @@
   "tests": [
    "sec.greenmark.sacred-deer-of-the-grove (11222)",
    "sec.greenmark.sacred-deer-of-the-grove (11223)",
-   "sec.greenmark.sacred-deer-of-the-grove (11224)"
+   "sec.greenmark.sacred-deer-of-the-grove (11224)",
+   "tests/scenario/audit-consistency-1.test.ts#audit sec.greenmark.sacred-deer-of-the-grove",
+   "tests/scenario/audit-consistency-2.test.ts#audit2 sec.greenmark.sacred-deer-of-the-grove"
   ],
   "implementedBy": "sec-greenmark author",
   "ruling": "The Hero closest to the token bears the Antler. A Hero never damaged keeps it unharmed.",
-  "auditedBy": "audit-sec-greenmark",
+  "note": "Corrected after an audit: a Monster that is pushed past, pushed to, or teleported to within 3\" makes the Stag flee too (1353 to 1359, R-325).",
+  "auditedBy": "consistency-audit-2",
   "auditedHash": "000476b3280e6f01"
  },
  {
@@ -65,60 +78,77 @@
   "status": "audited",
   "tests": [
    "sec.greenmark.sacred-deer-of-the-grove (11222)",
-   "sec.greenmark.sacred-deer-of-the-grove (11224)"
+   "sec.greenmark.sacred-deer-of-the-grove (11224)",
+   "tests/scenario/audit-consistency-1.test.ts#audit sec.greenmark.sacred-deer-of-the-grove",
+   "tests/scenario/audit-consistency-2.test.ts#audit2 mon.majestic-stag"
   ],
   "implementedBy": "sec-greenmark author",
-  "auditedBy": "audit-sec-greenmark",
+  "note": "Corrected after an audit: a Monster that is pushed past, pushed to, or teleported to within 3\" makes the Stag flee too (1353 to 1359, R-325).",
+  "auditedBy": "consistency-audit-2",
   "auditedHash": "f571879340a6a391"
  },
  {
   "id": "sec.greenmark.entangling-bramble-patch",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "sec.greenmark.entangling-bramble-patch (11227)",
    "sec.greenmark.entangling-bramble-patch (11230)",
    "sec.greenmark.entangling-bramble-patch (11231)",
-   "sec.greenmark.entangling-bramble-patch (11232)"
+   "sec.greenmark.entangling-bramble-patch (11232)",
+   "tests/scenario/audit-sec-greenmark.test.ts#sweep3 sec.greenmark.entangling-bramble-patch (11228): the Satchel is"
   ],
   "implementedBy": "sec-greenmark author",
   "ruling": "The 1 piercing damage of a failed retrieval comes at once. Forced movement and flight do not test.",
-  "auditedBy": "audit-sec-greenmark",
+  "auditedBy": "sweep-3 auditor b1",
   "auditedHash": "7f9c14bf5777ef75",
   "note": "Corrected after an audit: the Interact was also offered to everybody from anywhere on the map, because the rule that holds it is global (src/engine/legal.ts abilitiesOf). It is now done only beside its object: tests/scenario/object-acts.test.ts. For another auditor."
  },
  {
   "id": "sec.greenmark.abandoned-hunters-lean-to",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "sec.greenmark.abandoned-hunters-lean-to (11237)",
-   "sec.greenmark.abandoned-hunters-lean-to (11238)"
+   "sec.greenmark.abandoned-hunters-lean-to (11238)",
+   "tests/scenario/audit-sec-greenmark.test.ts#sweep3 sec.greenmark.abandoned-hunters-lean-to (11238, 11037): with one adjacent square free, the others stand in the nearest",
+   "tests/scenario/audit-sec-greenmark.test.ts#sweep3 sec.greenmark.abandoned-hunters-lean-to (11237, 11238): each of two items is rolled for by itself, 6 is Oil of Lesser",
+   "tests/scenario/audit-sec-greenmark.test.ts#sweep3b sec.greenmark.abandoned-hunters-lean-to (11235"
   ],
   "implementedBy": "sec-greenmark author",
   "ruling": "Paid once. After a failure the Lean-To may be searched again.",
-  "note": "Corrected by the closer: the Tarantulas were placed on the four straight squares only, so that with little room some came late or not at all. Adjacent includes the diagonal (469)."
+  "note": "Corrected by sweep-3 auditor b1: with no adjacent legal space the Monsters waited until the end of the next Monster Phase, or never came. They now take the nearest legal space within 2\" (11037). Earlier: Corrected by the closer: the Tarantulas were placed on the four straight squares only, so that with little room some came late or not at all. Adjacent includes the diagonal (469).",
+  "auditedBy": "sweep-3 auditor b2",
+  "auditedHash": "d6560bfb678997f5"
  },
  {
   "id": "sec.greenmark.sleeping-forest-guardian",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "sec.greenmark.sleeping-forest-guardian (11241)",
    "sec.greenmark.sleeping-forest-guardian (11242)",
-   "sec.greenmark.sleeping-forest-guardian (11243)"
+   "sec.greenmark.sleeping-forest-guardian (11243)",
+   "tests/scenario/audit-sec-greenmark.test.ts#sweep3 sec.greenmark.sleeping-forest-guardian (11241): each wake trigger has a die of its own, and 5 does not wake it",
+   "tests/scenario/audit-sec-greenmark.test.ts#sweep3 sec.greenmark.sleeping-forest-guardian (11241): a missed ranged attack and damage without an attack both wake it witho"
   ],
   "implementedBy": "sec-greenmark author",
   "note": "Corrected by the closer: `late` counts the unwoken Guardian for the outcome grade, and only for the party whose objective it is (11242).",
-  "ruling": "Touched is a Push, a Trip, or a harmful Source aimed at it. In competitive play the Primary Objective is completed by the winner."
+  "ruling": "Touched is a Push, a Trip, or a harmful Source aimed at it. In competitive play the Primary Objective is completed by the winner.",
+  "auditedBy": "sweep-3 auditor b1",
+  "auditedHash": "c2a73f205cc67377"
  },
  {
   "id": "sec.greenmark.runestone-of-shifting-paths",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "sec.greenmark.runestone-of-shifting-paths (11248)",
-   "sec.greenmark.runestone-of-shifting-paths (11249)"
+   "sec.greenmark.runestone-of-shifting-paths (11249)",
+   "tests/scenario/audit-sec-greenmark.test.ts#sweep3 sec.greenmark.runestone-of-shifting-paths (11249): the pulse stuns an ally and a Large Monster whose nearest square is",
+   "tests/scenario/audit-sec-greenmark.test.ts#sweep3 sec.greenmark.runestone-of-shifting-paths (11248): only pieces of 3\" x 3\" or less are offered, none of them an objecti"
   ],
   "implementedBy": "sec-greenmark author",
   "ruling": "Fit entirely means the same footprint. A piece with a hazard or a fall of its own, or under an objective, does not move.",
-  "note": "Corrected by the closer: a Large combatant, or an objective of several squares, counted as on a piece only with its first square (11248)."
+  "note": "Corrected by the closer: a Large combatant, or an objective of several squares, counted as on a piece only with its first square (11248).",
+  "auditedBy": "sweep-3 auditor b1",
+  "auditedHash": "a88f9b871d54f9e8"
  },
  {
   "id": "sec.greenmark.spider-nest-infestation",
@@ -126,21 +156,35 @@
   "tests": [
    "sec.greenmark.spider-nest-infestation (11252)",
    "sec.greenmark.spider-nest-infestation (11253)",
-   "sec.greenmark.spider-nest-infestation (11254)"
+   "sec.greenmark.spider-nest-infestation (11254)",
+   "tests/scenario/audit-sec-greenmark.test.ts#sweep3 sec.greenmark.spider-nest-infestation (11254): a sac shot from afar puts the Tarantula beside the shooter, 3 puts none",
+   "tests/scenario/audit-sec-greenmark.test.ts#sweep3 sec.greenmark.spider-nest-infestation (11254): a Large attacker has",
+   "tests/scenario/audit-sec-greenmark.test.ts#sweep3b sec.greenmark.spider-nest-infestation (11254, 11037)",
+   "tests/scenario/audit-sec-greenmark.test.ts#sweep3b sec.greenmark.spider-nest-infestation (11253)",
+   "tests/scenario/audit-sec-greenmark.test.ts#sweep3c sec.greenmark.spider-nest-infestation (11252)",
+   "tests/scenario/audit-sec-greenmark.test.ts#sweep3c sec.greenmark.spider-nest-infestation (11254): a real",
+   "tests/scenario/audit-sec-greenmark.test.ts#sweep3c sec.greenmark.spider-nest-infestation (11254, 469)",
+   "tests/scenario/audit-sec-greenmark.test.ts#sweep3c sec.greenmark.spider-nest-infestation (11254, 11035, 11037)",
+   "tests/scenario/audit-sec-greenmark.test.ts#sweep3d sec.greenmark.spider-nest-infestation (11252)",
+   "tests/scenario/audit-sec-greenmark.test.ts#sweep3d sec.greenmark.spider-nest-infestation (11253): 2 sacs",
+   "tests/scenario/audit-sec-greenmark.test.ts#sweep3d sec.greenmark.spider-nest-infestation (11253): the party",
+   "tests/scenario/audit-sec-greenmark.test.ts#sweep3d sec.greenmark.spider-nest-infestation (11253, 11254): a Summon",
+   "tests/scenario/audit-sec-greenmark.test.ts#sweep3d sec.greenmark.spider-nest-infestation (11253, 11254): one blow"
   ],
   "implementedBy": "sec-greenmark author",
-  "note": "Corrected by the closer: the Tarantula was placed on the four straight squares only. Adjacent includes the diagonal (469). It was audited before this change."
+  "note": "Corrected by sweep-3 auditor b4: a party whose Leader was dead or gone at the end never got its Antitoxin. The next Hero who is neither now takes it (11253). Earlier: Corrected by sweep-3 auditor b3: the Egg Sacs were strewn over several woods, because the 3\" between them never applied. They now all lie within one and the same Spider Nest (11252). Earlier: Corrected by sweep-3 auditor b2: the 2\" of 11037 beside a Large attacker were measured from one corner, so that a space 2\" from the far side counted as too far. Earlier: Corrected by sweep-3 auditor b1: with no adjacent legal space the Monsters waited until the end of the next Monster Phase, or never came. They now take the nearest legal space within 2\" (11037). Earlier: Corrected by the closer: the Tarantula was placed on the four straight squares only. Adjacent includes the diagonal (469). It was audited before this change."
  },
  {
   "id": "sec.greenmark.lost-childs-trail",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "sec.greenmark.lost-childs-trail (11258)",
-   "sec.greenmark.lost-childs-trail (11260)"
+   "sec.greenmark.lost-childs-trail (11260)",
+   "tests/scenario/audit-sec-greenmark.test.ts#sweep3 sec.greenmark.lost-childs-trail (11258): each Footprint is"
   ],
   "implementedBy": "sec-greenmark author",
   "note": "Corrected by the auditor: `spoils`, so that the adventure is known to have somebody to lead out (15525) before the Child is found. Corrected after an audit: the Interact was also offered to everybody from anywhere on the map, because the rule that holds it is global (src/engine/legal.ts abilitiesOf). It is now done only beside its object: tests/scenario/object-acts.test.ts. For another auditor.",
-  "auditedBy": "sec-greenmark closer",
+  "auditedBy": "sweep-3 auditor b1",
   "auditedHash": "66ba234f7d20e069"
  },
  {
@@ -218,11 +262,15 @@
   "status": "audited",
   "tests": [
    "sec.greenmark.alpha-predators-territory (11282)",
-   "sec.greenmark.alpha-predators-territory (11283)"
+   "sec.greenmark.alpha-predators-territory (11283)",
+   "tests/scenario/audit-consistency-2.test.ts#audit2 sec.greenmark.alpha-predators-territory",
+   "tests/scenario/consistency-3.test.ts#c3 sec.greenmark.alpha-predators-territory",
+   "tests/scenario/audit-consistency-3.test.ts#audit3 sec.greenmark.alpha-predators-territory (11283)"
   ],
   "implementedBy": "sec-greenmark author",
   "ruling": "A Hero who is deployed in the quadrant has entered it.",
-  "auditedBy": "audit-sec-greenmark",
+  "note": "Corrected (consistency-3): a Hero whom forced movement carries into the territory, or through it, has entered it (1359, R-325).",
+  "auditedBy": "consistency-audit-3",
   "auditedHash": "3df82f44383c3ef6"
  },
  {
@@ -239,13 +287,17 @@
  },
  {
   "id": "sec.greenmark.blighted-effigy",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "sec.greenmark.blighted-effigy (11292)",
-   "sec.greenmark.blighted-effigy (11293)"
+   "sec.greenmark.blighted-effigy (11293)",
+   "tests/scenario/audit-sec-greenmark.test.ts#sweep3 sec.greenmark.blighted-effigy (11292, 11293): the Aura reaches 2\", AV 1 takes 1 off, Coins come once, and Sprouts with",
+   "tests/scenario/audit-sec-greenmark.test.ts#sweep3b sec.greenmark.blighted-effigy (11292, 11293)"
   ],
   "implementedBy": "sec-greenmark author",
-  "note": "Corrected by the closer: the Sprouts were placed on the four straight squares only, or where the Effigy stood. Adjacent includes the diagonal (469)."
+  "note": "Corrected by sweep-3 auditor b1: with no adjacent legal space the Monsters waited until the end of the next Monster Phase, or never came. They now take the nearest legal space within 2\" (11037). Earlier: Corrected by the closer: the Sprouts were placed on the four straight squares only, or where the Effigy stood. Adjacent includes the diagonal (469).",
+  "auditedBy": "sweep-3 auditor b2",
+  "auditedHash": "1b8da80d9572f8dc"
  },
  {
   "id": "mon.thornling-sprout-sec-greenmark-17",
@@ -300,27 +352,33 @@
  },
  {
   "id": "sec.greenmark.contested-grove-of-offerings",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "sec.greenmark.contested-grove-of-offerings (11301)",
    "sec.greenmark.contested-grove-of-offerings (11302)",
-   "sec.greenmark.contested-grove-of-offerings (11303)"
+   "sec.greenmark.contested-grove-of-offerings (11303)",
+   "tests/scenario/audit-sec-greenmark.test.ts#sweep3 sec.greenmark.contested-grove-of-offerings (11302): an Offering is picked"
   ],
   "implementedBy": "sec-greenmark author",
   "note": "Corrected by the auditor: a Large combatant counted as inside the Grove only with its north-west square. Corrected after an audit: the Interact was also offered to everybody from anywhere on the map, because the rule that holds it is global (src/engine/legal.ts abilitiesOf). It is now done only beside its object: tests/scenario/object-acts.test.ts. For another auditor.",
-  "auditedBy": "sec-greenmark closer",
+  "auditedBy": "sweep-3 auditor b1",
   "auditedHash": "4f3edeecda0e3d27"
  },
  {
   "id": "sec.greenmark.ritual-of-the-antlered-lord",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "sec.greenmark.ritual-of-the-antlered-lord (11307)",
    "sec.greenmark.ritual-of-the-antlered-lord (11309)",
-   "sec.greenmark.ritual-of-the-antlered-lord (11310)"
+   "sec.greenmark.ritual-of-the-antlered-lord (11310)",
+   "tests/scenario/audit-sec-greenmark.test.ts#sweep3 sec.greenmark.ritual-of-the-antlered-lord (11309): 3 net successes in Round 6 are in time, and nothing advances in Round 7",
+   "tests/scenario/audit-sec-greenmark.test.ts#sweep3 sec.greenmark.ritual-of-the-antlered-lord (11309): the Defiler's Mark is offered in one Monster Phase only once used,",
+   "tests/scenario/audit-sec-greenmark.test.ts#sweep3 sec.greenmark.ritual-of-the-antlered-lord (11307, 11308): both ways are for"
   ],
   "implementedBy": "sec-greenmark author",
   "ruling": "The ritual is complete the moment it has 3 net successes. The Boon Wolf appears beside the Hero who calls it. No Disruptor gain if the adventure ends before Round 6.",
-  "note": "Corrected by the closer: the Defiler's Mark lasted until the end of the round, and not \"until the end of that phase\" (11309). Corrected after an audit: the Interact was also offered to everybody from anywhere on the map, because the rule that holds it is global (src/engine/legal.ts abilitiesOf). It is now done only beside its object: tests/scenario/object-acts.test.ts. For another auditor."
+  "note": "Corrected by the closer: the Defiler's Mark lasted until the end of the round, and not \"until the end of that phase\" (11309). Corrected after an audit: the Interact was also offered to everybody from anywhere on the map, because the rule that holds it is global (src/engine/legal.ts abilitiesOf). It is now done only beside its object: tests/scenario/object-acts.test.ts. For another auditor.",
+  "auditedBy": "sweep-3 auditor b1",
+  "auditedHash": "c31839d20e50d77e"
  }
 ]

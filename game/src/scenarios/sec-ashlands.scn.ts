@@ -217,7 +217,7 @@ const FNS: ScenarioFile['fns'] = {
 const EXPLODE: Op[] = [
   { op: 'area', at: 'obj', shape: { aura: 1 }, tags: ['explosion'] },
   { op: 'damage', to: 'self', roll: '1d6', type: 'fire' },
-  { op: 'damage', to: 'any(obj, 1, !same(it, self))', roll: '1d4', type: 'fire' },
+  { op: 'damage', to: 'any(obj, 1, !same(it, self))', roll: '1d4', type: 'fire', sep: false },
   gone,
 ];
 /** 11331: the Guardian, once. */
@@ -552,7 +552,9 @@ const secondaries: SecondaryDef[] = [
   { id: PLATE, rules: [PLATE], place: marker(PLATE, 'plate', 'a Pressure Plate', { on: 'open' }, ['disable'], 'plate', {}, '1d3'), prepare: (a, sq) => { a.s.scen.ashPlates = Object.keys(sq).length; }, goals: goals(PLATE, 1) },
   { id: MURAL, place: marker(MURAL, 'mural', 'the Mural', { on: 'open', by: 'wall ruin' }, ['read'], 'mural'), goals: goals(MURAL, 1) },
   { id: URN, place: marker(URN, 'urn', 'the Ornate Urn', { on: 'open' }, ['inspect', 'neutralize'], 'urn', { tags: ['trap', 'hazard'] }), goals: goals(URN, 2) },
-  { id: GRAVE, place: marker(GRAVE, 'grave', 'the Disturbed Grave', { on: 'open' }, ['search'], 'grave', { rule: GRAVE }), reserve: 1, goals: goals(GRAVE, 2) },
+  { id: GRAVE, place: marker(GRAVE, 'grave', 'the Disturbed Grave', { on: 'open' }, ['search'], 'grave', { rule: GRAVE }), reserve: 1,
+    // The Grave can be searched only after its Spirit has risen, near a Hero, and is down again.
+    goals: (j) => { const o = j.obj('grave'); if (!o || o.gone) return []; if (!j.s.scen.ashSpirit) return [{ k: 'hold', sq: o.sq, worth: 2 * j.coin }]; const up = j.s.units.filter((u) => u.at === 'in' && u.hp > 0 && j.s.groups[u.group - 1]?.x?.sent === 'ash-spirit'); return up.length ? up.map((u) => ({ k: 'kill' as const, u: u.id, worth: j.coin })) : goals(GRAVE, 2)(j); } },
   { id: ORACLE, place: marker(ORACLE, 'oracle', 'the Stone Oracle Head', { on: 'open' }, ['ask'], 'oracle'), goals: (j) => (j.s.scen.ashHead ? [] : goals(ORACLE, 1)(j)) },
   { id: GEAR, place: marker(GEAR, 'gear', 'Discarded Equipment', { on: 'open' }, ['examine'], 'gear', {}, '1d3 + 1'), goals: goals(GEAR, 1) },
   { id: LEVERS, place: marker(LEVERS, 'lever', 'a Lever', { on: 'open', by: 'wall ruin', min: [['lever', 8]] }, ['pull'], 'lever', {}, '2'), goals: goals(LEVERS, 2) },

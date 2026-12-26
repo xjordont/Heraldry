@@ -7,7 +7,7 @@ Status: **seed** came with the brief and must be checked against the text by the
 | ID | Lines | Question | Reading used | Status |
 |---|---|---|---|---|
 | R-01 | 1707, 1164, 1301 | Does a Monster's AI movement trigger **Reflex Attack**? | Yes. It is voluntary movement up to Speed, which 1301 calls a Move. This affects every melee: put it first in the final report | seed |
-| R-02 | 1104, 7621 | When does a Resting Group wake? | At once when its trigger occurs, checked again at the start of the Monster Phase | seed |
+| R-02 | 1104, 7621 | When does a Resting Group wake? | At once when its trigger occurs. The LOS trigger is checked again at the start of the Monster Phase; the 6" trigger is not, because it needs a movement (R-247). | seed |
 | R-03 | 2626, 7729 and others | "In a straight line" on a grid | One unbroken run in one of 8 directions, with every step closer to the target where the rule says "toward" | seed |
 | R-04 | 1896, 6868 | Is a damaging Power an "attack"? | No, unless a rule names Powers or says so | seed |
 | R-05 | 1776, 10171 | A Hero Knocked Out during their own activation | Relentless Assault still triggers: 1776 cancels effects at the end of the activation, and the Boss acts after it | seed |
@@ -332,3 +332,5 @@ Status: **seed** came with the brief and must be checked against the text by the
 | R-324 | 1359 | Does forced movement or a teleport end "has not moved"? | Yes, any change of square. | review |
 | R-325 | 1359, 12731, 14005 | What counts as moving within a distance of a hazard? | Any movement, forced movement included (1359). What a teleport does follows 1353 to 1355, alike for every hazard. | review |
 | R-326 | 1753, 2998 to 3155 | "Once during each activation" | Once from one of the holder's activations to the next. | review |
+| R-327 | 1359, 11232, 11544, 11832, 13275, 13579 | Does forced movement count where a rule speaks of moving through, entering, or moving within LOS? | Yes. Forced movement is movement (1359), so each square passed counts, unless the text says that the combatant chooses it. Flight above a ground hazard and a teleport do not pass through it. | review |
+| R-328 | 7688 | Most recent attacker, when somebody who is not tied hurt the Monster last | The one among the tied who hurt it most recently. A tied enemy who never hurt it ranks behind one who did. | review |

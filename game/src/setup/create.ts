@@ -184,7 +184,8 @@ export function holds(db: Db, h: Holder & Pick<HeroRecord, 'items' | 'cls'>, wan
     // Two Light weapons are rolled apart, and the better total counts (3590).
     if (light) v += 0.5 + 0.2 * mean(g.weapon(items[l[1]])!.dice) + (want.hold === 'pair' ? 3 : 0);
     if (want.hold === 'ranged' && p?.traits.includes('ranged')) v += 6;
-    if (want.hold === 'two' && p?.hands === 2 && !p.traits.includes('ranged')) v += 4;
+    // A Versatile weapon in both hands is one for both hands too: a Longsword is not left on the belt for a Quarterstaff.
+    if (want.hold === 'two' && x.both !== undefined && p && !p.traits.includes('ranged')) v += 4;
     if (want.hold !== 'ranged' && p && !isMelee(db, first.e)) v -= want.fights ? 8 : 0.5;
     if (l.some((i) => hinders(db, trad, want, items[i]))) v -= k?.archetype === 'Caster' || want.free ? 20 : 8;
     out.push({ x, v });
@@ -386,7 +387,7 @@ export function scoresOf(db: Db, d: Draft, f: Format = {}): [number, number, num
   return scores(db, { anc: one(d, 'anc'), bg: one(d, 'bg'), cls: one(d, 'cls'), picks: Object.fromEntries(Object.entries(d.a).map(([k, v]) => [k, v[0]])), gains: won });
 }
 /** Drops answers that no longer stand: their question is gone, or a later choice forbids them. */
-function settle(db: Db, d: Draft, f: Format): Draft {
+export function settle(db: Db, d: Draft, f: Format = {}): Draft {
   let cur = d;
   for (let n = 0; n < 12; n++) {
     const l = new Map(asks(db, cur, f).map((x) => [x.id, x])), a: Record<string, string[]> = {}, dice = { ...cur.dice };

@@ -186,7 +186,8 @@ export function Ruler({ hp, max, thp = 0 }: { hp: number; max: number; thp?: num
 export const Die = ({ d, r, kept = true, was, word }: { d: number; r: number; kept?: boolean; was?: number; word?: string }) => (
   <span class={cx('die', !kept && 'dropped', r === d && kept && 'top')}><small>d{d}</small><b>{was !== undefined && was !== r ? <><s>{was}</s> {r}</> : r}</b>{word && <em>{word}</em>}</span>
 );
-export const pct = (x: number): string => (x > 0 && x < 0.01 ? 'under 1%' : x < 1 && x > 0.99 ? 'over 99%' : `${Math.round(x * 100)}%`);
+/** A chance in words. It is a sum of many small ones, so what is certain may come out a hair under 1. */
+export const pct = (x: number): string => (x > 1e-9 && x < 0.01 ? 'under 1%' : x < 1 - 1e-9 && x > 0.99 ? 'over 99%' : `${Math.round(x * 100)}%`);
 export const inches = (half: number): string => `${Number.isInteger(half / 2) ? half / 2 : (half / 2).toFixed(1)}"`;
 /** Coins, as the book sets them: the number, then the long-cross penny. */
 export const Coins = ({ n }: { n: number | string }) => <span class="coins">{n}<Mark id="MARK-COIN" /><span class="sr">c</span></span>;

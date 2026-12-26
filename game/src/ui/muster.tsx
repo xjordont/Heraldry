@@ -5,7 +5,7 @@ import type { ComponentChildren, CSSProperties } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { picker } from '../ai/random.ts';
 import { begin } from '../game/battle.ts';
-import { aim, facts, LEVEL, STYLE, type Fact } from '../game/brief.ts';
+import { aim, facts, hereOf, LEVEL, STYLE, type Fact } from '../game/brief.ts';
 import { adventures, alter, draftOrder, draftPick, draftTurn, makePlan, profileOf, roster, type Adventure, type Change, type Plan, type RivalLevel, type Wish } from '../game/plan.ts';
 import { PLAYED, styled } from '../game/rival.ts';
 import { chosen, flip, HAND, packsOf, placing, VARIANTS, withPacks } from '../game/variants.ts';
@@ -24,6 +24,8 @@ import { newSeed, ready, startGame } from './games.ts';
 import { OwnParties, ownAgain } from './heroes.tsx';
 import { Band, Brush, Btn, Check, Choices, cx, Face, Label, Lozenge, Num, Picture, Sheet, Tag } from './kit.tsx';
 import { parseText } from './pages.ts';
+import { Raised } from './raised.tsx';
+import { Duties } from './duties.tsx';
 import { Rich } from './rich.tsx';
 import { go } from './route.ts';
 
@@ -133,7 +135,7 @@ export function Muster() {
   const ok = useReady(), p = plan.value, [what, set] = useState<Item | null>(null);
   useEffect(() => { if (ok && !plan.peek()) { try { plan.value = makePlan(db.peek()!, { from: 'play', seed: newSeed(), variants: ['auto-setup'] }); } catch (e) { wrong.value = (e as Error).message; } } }, [ok]);
   if (!ok || !p) return <Opening title="Briefing" arms={10} />;
-  const a = can.value.find((x) => x.id === p.scenario)!, core = profileOf(p.scenario) === 'core', auto = p.variants.includes('auto-setup'), learn = p.from === 'learn', f = facts(db.value!, p.scenario, p.mode), wea = p.weather && p.weather !== 'none' ? nameOf(p.weather) : null;
+  const a = can.value.find((x) => x.id === p.scenario)!, core = profileOf(p.scenario) === 'core', auto = p.variants.includes('auto-setup'), learn = p.from === 'learn', here = hereOf(p), f = facts(db.value!, p.scenario, p.mode, here), wea = p.weather && p.weather !== 'none' ? nameOf(p.weather) : null;
   const more = <>
     {core && <Row name="Weather" k={p.variants.includes('matched') ? undefined : 'weather'} set={set} value={p.variants.includes('matched') ? 'None, as Competitive Matched Play has it' : wea ?? (p.weather === 'none' ? 'None' : 'Rolled at the start')} />}
     {!learn && <Row name="Setup" k="setup" set={set} value={auto ? 'Everybody is placed for you' : p.variants.includes(HAND) ? 'You place the terrain and your own Heroes' : 'You place your own Heroes'} />}
@@ -146,14 +148,15 @@ export function Muster() {
         <Picture id={pictureOf(a)} cls="entry-art scenario" alt="" eager />
         <header class="muster-head"><Tag>{climateName(a.climate)}</Tag><h2>{a.name}</h2><Brush /></header>
         {a.flavour && <p class="flavour">{a.flavour}</p>}
-        <p class="aim"><Rich text={aim(db.value!, p.scenario, p.mode)} /></p>
+        <p class="aim"><Rich text={aim(db.value!, p.scenario, p.mode, here)} /></p>
+        <Duties scenario={p.scenario} at={here} />
         <Label>This battle</Label>
         <dl class="items">
           {!learn && <Row name="Scenario" k="scenario" set={set} value={a.name} />}
           {a.modes.length > 1 && <Row name="Against" k="mode" set={set} value={p.mode === 'pve' ? 'The wilds' : 'A rival party'} />}
           {!learn && <Row name="Heroes" k={a.sizes[0] < a.sizes[1] ? 'size' : undefined} set={set} value={`${p.size} ${p.mode === 'pve' ? 'in your party' : 'in each party'}`} />}
           {core && <Row name="Level" k="level" set={set} value={p.level} />}
-          <Row name="Your party" k={learn ? undefined : 'party'} set={set} value={p.parties[0].name}><Troop p={p} side={0} /></Row>
+          <Row name="Your party" k={learn ? undefined : 'party'} set={set} value={p.parties[0].name}><Troop p={p} side={0} />{core && <Raised heroes={p.parties[0].heroes} />}</Row>
           {p.parties[1] && <Row name="The rivals" k={learn ? undefined : 'rivals'} set={set} value={<>{p.parties[1].name}{!learn && <small>{LEVEL[p.rival!.level]}.{!styled(p) ? '' : p.rival!.hidden ? ' The report will tell how they meant to play.' : ` ${STYLE[p.rival!.style].name}.`}</small>}</>}><Troop p={p} side={1} /></Row>}
           {!core && more}
         </dl>
@@ -180,7 +183,7 @@ function Changer({ k, p, a, onClose }: { k: Item; p: Plan; a: Adventure; onClose
       case 'scenario': return <Options label="Scenario" value={p.scenario} l={can.value.filter((x) => x.climate !== 'learn').map((x) => ({ v: x.id, name: x.name, note: `${climateName(x.climate)}${x.flavour ? `. ${first(x.flavour)}` : ''}` }))} onChange={(scenario) => done({ scenario })} />;
       case 'mode': return <Options label="Against" value={p.mode} l={[{ v: 'pve', name: 'The wilds', note: 'Your party alone, with a Pressure Clock.' }, { v: 'pvpve', name: 'A rival party', note: 'Both want the same prize, and the Monsters want neither.' }]} onChange={(mode) => done({ mode })} />;
       case 'size': return <Choices label="Heroes in each party" value={p.size} options={Array.from({ length: a.sizes[1] - a.sizes[0] + 1 }, (_, i) => [a.sizes[0] + i, String(a.sizes[0] + i)])} onChange={(size) => change({ size })} />;
-      case 'level': return <><p class="quiet">Every Hero of both parties begins at this Level.</p><div class="levels" role="radiogroup" aria-label="Level">{Array.from({ length: 10 }, (_, i) => <button key={i} type="button" role="radio" aria-checked={p.level === i + 1} onClick={() => change({ level: i + 1 })}><Num n={i + 1} /></button>)}</div></>;
+      case 'level': return <><p class="quiet">Every Hero of both parties begins at this Level.</p><div class="levels" role="radiogroup" aria-label="Level">{Array.from({ length: 10 }, (_, i) => <button key={i} type="button" role="radio" aria-checked={p.level === i + 1} onClick={() => change({ level: i + 1 })}><Num n={i + 1} /></button>)}</div><Raised heroes={p.parties[0].heroes} open /></>;
       case 'weather': return <Options label="Weather" value={p.weather ?? 'roll'} l={[{ v: 'roll', name: 'Rolled at the start', note: 'One result for the whole battle, as the book has it.' }, { v: 'none', name: 'None' }, ...(T.weather.get(a.climate) ?? []).map((w) => ({ v: w.id as string, name: w.name as string, note: <Rich text={w.effect as string} links={false} /> }))]} onChange={(v) => done({ weather: v === 'roll' ? null : v })} />;
       case 'setup': return <><Check on={p.variants.includes('auto-setup')} onChange={(on) => change({ variants: placing(p.variants, on) })}>Place everybody for me</Check><p class="quiet">Otherwise you choose your edge and a square for each of your Heroes. Every question there has a button that answers it for you.</p>{profileOf(p.scenario) === 'basic' && !p.variants.includes('auto-setup') && <><Check on={p.variants.includes(HAND)} onChange={(on) => change({ variants: flip(p.variants, HAND, on) })}>Place the terrain by hand</Check><p class="quiet">The parties lay the road and the terrain in turn.</p></>}</>;
       case 'variants': return <>
@@ -282,7 +285,7 @@ export function Learn() {
         <p class="flavour">{a.flavour}</p>
         <p>Two Heroes against two, four wolves, one satchel, and {a.rounds} rounds. The book teaches one thing at a time, as the round comes to it. You can stop the lessons whenever you like, and play on.</p>
         <Label>The terms</Label>
-        <Facts l={facts(db.value!, p.scenario, p.mode).filter((x) => x.k !== 'tie')} />
+        <Facts l={facts(db.value!, p.scenario, p.mode, hereOf(p)).filter((x) => x.k !== 'tie')} />
         <Label>Who fights</Label>
         <dl class="items"><Row name="Your party" set={() => {}} value={p.parties[0].name}><Troop p={p} side={0} /></Row><Row name="The rivals" set={() => {}} value={p.parties[1].name}><Troop p={p} side={1} /></Row></dl>
         {wrong.value && <p class="said" role="alert">{wrong.value}</p>}

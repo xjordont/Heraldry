@@ -320,7 +320,7 @@ describe('17-20', () => {
 });
 
 describe('the closer: the corrections tried again', () => {
-  const steps = (t: Scene, who: string, trail: number[], kind = 'walk'): Scene => { for (let i = 1; i < trail.length; i++) t.run((g) => { const u = g.s.units[t.id(who)]; if (u.at !== 'in') return; u.sq = trail[i]; g.fire('moveStep', { u: u.id, e: { trail: [trail[i - 1], trail[i]], kind } }); }); return t; };
+  const steps = (t: Scene, who: string, trail: number[], kind = 'walk'): Scene => { for (let i = 1; i < trail.length; i++) t.run((g) => { const u = g.s.units[t.id(who)]; if (u.at !== 'in') return; u.sq = trail[i]; g.fire('moveStep', { u: u.id, e: { trail: [trail[i - 1], trail[i]], kind } }); g.fire('enters', { u: u.id, e: { trail: [trail[i - 1], trail[i]], kind } }); }); return t; };
   const guards = (t: Scene) => t.s.units.filter((u) => u.at === 'in' && u.group && t.s.groups[u.group - 1].x?.sec === EMBER);
   const awake = (t: Scene): boolean => t.s.groups[guards(t)[0].group - 1].awake;
   it('sec.undermarches.spider-ambush-ledge-and-eggs (11455-11458, 11037): a sac under later rock goes to the nearest space, whole and untriggered, and does there all that it did before', () => {
@@ -579,6 +579,38 @@ describe('sweep 3', () => {
   });
   it('sec.undermarches.dormant-ember-guardians (11540): a Dragon Egg that bursts 5" away wakes them although nobody stands in its Aura', () => {
     expect(egg(5, false)).toBe(true);
+  });
+  it('sec.undermarches.dormant-ember-guardians (11538): nobody is offered the Interact away from the formation, not even as an ability of their own', () => {
+    const t = go(EMBER, { lvl: 3 }), use = t.way('formation', 'awaken'), own = `ability:${EMBER}#act.awaken`;
+    set(t, 'A1', free(t, (a, b) => t.gap(at(t, a, b), 'formation') > 9)).start('A1');
+    expect([t.no(use), t.no(own)].map((x) => x === null)).toEqual([false, false]);
+    expect(awake(t)).toBe(false);
+    t.end(); t.put('A2', 'formation').start('A2');
+    expect(t.no(use)).toBeNull();
+    t.act(use).free();
+    expect(guards(t).every((g) => g.rules.some((r) => r.r === 'fx.sec-undermarches.disturbed' && Number((r.v as Record<string, number>).t) === t.id('A2')))).toBe(true);
+    expect(awake(t)).toBe(true);
+  });
+  it('sec.undermarches.dormant-ember-guardians (11540): the real Dragon Egg, bursting with nobody in its Aura 3", wakes them from 9" away and not from 10"; who placed it is their Primary Target', () => {
+    for (const [d, wake] of [[9, true], [10, false]] as const) {
+      // In a straight line from the formation, with open ground from 6" on, so that the edge of the Aura lies at d - 3.
+      const [t, fx, fy, line] = ((): [Scene, number, number, number[]] => {
+        for (let seed = 1; seed <= 30; seed++) {
+          const t = go(EMBER, { seed, rec: { A1: { items: [{ e: 'pot.t3.dragon-egg', q: 1 }] }, A2: { items: [] } } }), [x, y] = xy(t, obj(t, 'formation')!.sq);
+          const l = [[1, 0], [-1, 0], [0, 1], [0, -1]].find(([i, j]) => Array.from({ length: d - 4 }, (_, n) => [x + i * (n + 6), y + j * (n + 6)]).every(([a, b]) => a >= 0 && b >= 0 && a < W(t) && b < t.s.map.h && open(t, at(t, a, b))));
+          if (l) return [t, x, y, l];
+        }
+        throw new Error('no open line');
+      })();
+      const egg = [fx + line[0] * d, fy + line[1] * d] as [number, number], away = (a: number, b: number): boolean => Math.abs(a - egg[0]) + Math.abs(b - egg[1]) > 9;
+      set(t, 'A2', free(t, away)); set(t, 'A1', at(t, egg[0] + line[0], egg[1] + line[1])).start('A1').act('item:0', egg).free();
+      set(t, 'A1', free(t, away)).end();
+      expect(awake(t)).toBe(false);
+      const hits = t.evs('damage').length;
+      t.fire('roundEnd').free();
+      expect([t.s.zones.some((z) => z.name === 'Dragon Egg'), t.evs('damage').length, awake(t)], `${d}"`).toEqual([false, hits, wake]);
+      expect(guards(t).map((g) => g.rules.filter((r) => r.r === 'fx.sec-undermarches.disturbed').map((r) => Number((r.v as Record<string, number>).t))), `${d}"`).toEqual([wake ? [t.id('A1')] : []]);
+    }
   });
   it('sec.undermarches.dormant-ember-guardians (11540): both Guardians take the one who disturbed them before a nearer Hero, and the other once that one is no longer legal', () => {
     const t = go(EMBER, { lvl: 3 }), ids = guards(t).map((m) => m.id);

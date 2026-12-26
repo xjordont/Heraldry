@@ -32,7 +32,7 @@ export interface Plan {
   /** `hidden`: the player did not choose the style, and learns it from the report. */
   rival?: { level: RivalLevel; style: Style; hidden?: boolean };
   /** A battle of a campaign (src/campaign/battle.ts): what everybody brings into it. The parties above are those of this setup. */
-  camp?: { opts: GameOptions; setup: BattleSetup };
+  camp?: { opts: GameOptions; setup: BattleSetup; /** The side contract of the player's party (11.2.4). */ contract?: { id: string; name: string; text: string; pay: number } };
 }
 /** What may be asked for. Whatever is absent is dealt or rolled from the seed. */
 export type Wish = Partial<Omit<Plan, 'parties' | 'rival' | 'v'>> & { parties?: (PartyWish | null | undefined)[]; rival?: { level?: RivalLevel; style?: Style } };

@@ -92,7 +92,8 @@
    "scn.undermarches-1.unstable-formations (12984)"
   ],
   "implementedBy": "scn-undermarches-1 author",
-  "auditedBy": "scn-undermarches-1 auditor",
+  "note": "One damage roll for all whom it reaches (R-267, 750).",
+  "auditedBy": "consistency-audit-1",
   "auditedHash": "b3ddbe236780485e"
  },
  {

@@ -16,12 +16,13 @@ import { TERMS } from '../src/campaign/town.ts';
 import type { Db } from '../src/data/load.ts';
 import * as E from '../src/engine/index.ts';
 import { emptyState, parties } from '../src/engine/setup.ts';
-import type { Decision, Json, Side, State } from '../src/engine/types.ts';
+import type { Decision, Ev, Json, Side, State } from '../src/engine/types.ts';
 import { scripted } from '../src/rival/scripted.ts';
 import { SCN } from '../src/scenarios/registry.ts';
 import { wares } from '../src/scenarios/treasure.ts';
 import { deployNo, hirelingLimit, HIRELINGS_MAX, MAX_LEVEL } from '../src/setup/advance.ts';
 import { STYLES, type Style } from '../src/setup/party.ts';
+import { Watch, type Brief } from './autopsy.ts';
 import { fingerprint, invariants } from './invariants.ts';
 import { loadAll } from './load.ts';
 
@@ -34,7 +35,10 @@ export interface Run {
   end?: string; ending?: string; winners?: number[];
   deaths: number; raised: number; graves: number[]; comps: string[][]; levels: number[][]; coins: { in: number; out: number }[]; acts: Record<string, number>;
   bad?: string[]; missed?: string[]; print?: string;
+  /** What happened in each battle that was really played: for party 0, without the Monsters. */
+  fights?: Fought[];
 }
+export interface Fought extends Omit<Brief, 'groups'> { n: number; lvls: number[]; before: number[] }
 /** What a campaign in the middle of its way needs to go on. */
 interface Saved { c: Campaign; log: Step[]; run: Run }
 type Step = { a: Answer } | { r: Result };
@@ -87,14 +91,17 @@ export function standIn(c: Campaign, pick: Pick): State {
   return s;
 }
 /** The battle as the scripted players fight it. Throws when something is wrong with it. */
-export function fight(c: Campaign, seed: number): State {
-  const b = battleOf(c), pick = picker(seed), log: Decision[] = [], start = (): State => E.newGame(b.opts, b.setup).state;
-  let s = start();
+export function fight(c: Campaign, seed: number, see?: (e: Ev, s: State) => void): State {
+  const b = battleOf(c), pick = picker(seed), log: Decision[] = [], start = (): State => E.newGame(b.opts, b.setup).state, first = E.newGame(b.opts, b.setup);
+  let s = first.state;
+  if (see) for (const e of first.events) see(e, s);
   while (!s.over) {
     if (!s.ask) throw new Error(`Nothing is asked, and the battle is not over: ${s.stack.map((f) => f.op).join(' ')}`);
     if (log.length >= 8000) throw new Error(`The battle is not over after ${log.length} answers, in Round ${s.round}`);
     const d = scripted(s, s.ask, pick);
-    s = E.step(s, d).state;
+    const x = E.step(s, d);
+    s = x.state;
+    if (see) for (const e of x.events) see(e, s);
     log.push(d);
     if (log.length % 10 === 0) { const no = invariants(s); if (no.length) throw new Error(`In the battle, after answer ${log.length}: ${no.slice(0, 3).join('; ')}`); }
   }
@@ -165,8 +172,11 @@ export function live(db: Db, t: Tale, o: { from?: Saved; keep?: (x: Saved) => vo
       if (c.ask!.k === 'battle') {
         if (o.until !== undefined && performance.now() > o.until) { run.ms = Math.round(ms + performance.now() - t0); o.keep?.({ c, log, run }); return null; }
         const id = c.adv!.scenario, written = SCN.scenarios.has(id), ground = c.adv!.finale?.ground as string | undefined, real = !t.quick && written && (!ground || SCN.scenarios.has(ground)), seed = Math.imul(t.seed + 1, 0x9e3779b1) ^ Math.imul(c.n, 0x51ed270b);
-        const s = real ? fight(c, seed) : standIn(c, picker(seed));
-        if (real) run.played++; else if (t.quick) run.quick++; else run.standIns[id] = (run.standIns[id] ?? 0) + 1;
+        const eye = new Watch(), s = real ? fight(c, seed, (e, x) => { eye.see(e, x); }) : standIn(c, picker(seed));
+        if (real) {
+          const { groups: _, ...b } = eye.brief(s), us = c.parties[0].active.map((x) => c.parties[0].heroes.find((m) => m.hero.id === x)!.hero);
+          run.played++; (run.fights ??= []).push({ ...b, n: c.n, lvls: us.map((h) => h.lvl), before: us.map((h) => h.wounds) });
+        } else if (t.quick) run.quick++; else run.standIns[id] = (run.standIns[id] ?? 0) + 1;
         log.push({ r: readBattle(c, s) });
         took(takeBack(c, s));
         lately = 0;
@@ -210,6 +220,10 @@ export function summary(l: Run[]): Record<string, unknown> {
     battles: { played: sum((r) => r.played), quick: sum((r) => r.quick), standIns: sum((r) => Object.values(r.standIns).reduce((a, b) => a + b, 0)) }, notWritten: Object.keys(Object.assign({}, ...l.map((r) => r.standIns))).sort(),
     deaths: sum((r) => r.deaths), raised: sum((r) => r.raised), forGood: sum((r) => r.graves.reduce((a, b) => a + b, 0)), components: tally(l.flatMap((r) => r.comps.flat())), levels: mid(l.flatMap((r) => r.levels.flat())),
     town: (() => { const o: Record<string, number> = {}; for (const r of l) for (const k in r.acts) if (!k.startsWith('comp.')) o[k] = (o[k] ?? 0) + r.acts[k]; return o; })(),
+    ...(l.some((r) => r.fights?.length) ? { byAdventure: Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => {
+      const f = l.flatMap((r) => r.fights ?? []).filter((b) => b.n === n), g = tally(f.map((b) => b.grade)), heroes = f.reduce((a, b) => a + b.lvls.length, 0) || 1;
+      return [n, `${f.length} battles, ${JSON.stringify(g)}, dead ${Math.round((100 * f.reduce((a, b) => a + b.dead, 0)) / heroes)}% of Heroes, ${Math.round(f.reduce((a, b) => a + b.coins, 0) / (f.length || 1))} Coins, Wounds before ${Math.round((10 * f.reduce((a, b) => a + b.before.reduce((x, y) => x + y, 0), 0)) / heroes) / 10}`];
+    })) } : {}),
     missed: [...new Set(l.flatMap((r) => r.missed ?? []))].slice(0, 5), medianMs: mid(l.map((r) => r.ms)), firstBad: l.filter((r) => !r.ok).slice(0, 5).map((r) => ({ seed: r.seed, mode: r.mode, bad: r.bad })),
   };
 }

@@ -186,7 +186,7 @@ describe('scn.undermarches-1: its rules', () => {
     t.set((s) => { s.units[t.id('A2')].sq = t.obj('n0').sq; });
     expect(t.no(`interact:${t.obj('n0').id}:${H}.harvesting-crystals#act.harvest`)).toBeTruthy();
   });
-  it('scn.undermarches-1.unstable-formations (12984): on a 1 the harvester and all within 1" make DEX Checks or take 1d8 blunt each; farther away nobody, and on a 2 nothing', () => {
+  it('scn.undermarches-1.unstable-formations (12984): on a 1 the harvester and all within 1" make DEX Checks or take 1d8 blunt, one roll for all (R-267); farther away nobody, and on a 2 nothing', () => {
     for (const d6 of [1, 2]) {
       const t = scene(H, { size: 3, rec: { A1: { items: [] }, A2: { items: [] }, A3: { items: [] } } }).clear();
       t.put('A1', 'n0');
@@ -195,14 +195,14 @@ describe('scn.undermarches-1: its rules', () => {
       stand(t, 'A3', x, y - 3); stand(t, 'lurker', x, y + 4);
       fresh(t, 'A1').start('A1');
       const two = t.u('A1').rules.some((r) => r.r === 'bg.scholar'), int = two ? [[20, 20], [20, 20]] as [number, number][] : [[20, 20]] as [number, number][];
-      if (d6 === 1) t.dice(...int, [6, 1], [20, 1, 'DEX'], [20, 1, 'DEX'], [8, 7], [8, 3]);
+      if (d6 === 1) t.dice(...int, [6, 1], [20, 1, 'DEX'], [20, 1, 'DEX'], [8, 7]);
       else t.dice(...int, [6, 2]);
       const was = ['A1', 'A2', 'A3'].map((h) => t.u(h).hp);
       t.act(t.way('n0', 'harvest'));
       expect(t.left).toBe(0);
       const lost = ['A1', 'A2', 'A3'].map((h, i) => was[i] - t.u(h).hp);
       // The dice as rolled, before anybody's AV.
-      expect(t.evs('damage').map((e) => [e.raw, e.type]).sort()).toEqual(d6 === 1 ? [[3, 'blunt'], [7, 'blunt']] : []);
+      expect(t.evs('damage').map((e) => [e.raw, e.type]).sort()).toEqual(d6 === 1 ? [[7, 'blunt'], [7, 'blunt']] : []);
       expect(lost[2]).toBe(0);
       expect(t.asked.filter((a) => a.point === 'react')).toEqual([]);
     }

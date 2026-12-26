@@ -88,12 +88,12 @@ describe('arcane Tier 3', () => {
     t.end().round().start('B');
     expect(t.no(cast('arcane-dart'), 'A')).toBeNull();
   });
-  it('pow.arcane.antimagic-zone (5809): no scroll is read from inside it either (R-196)', () => {
+  it('pow.arcane.antimagic-zone (5809): a scroll may be read inside, for the text names casting alone (R-101, 4552)', () => {
     const t = put(['A.........', '..........', '.....B....'], { A: mage('antimagic-zone'), B: foe({ rec: { items: [{ e: 'scr.arcane.t1.scroll-of-thunderwave', q: 1 }], cls: 'cls.wizard', lvl: 5 } as never }) });
     const read = (x: Table): string | null => x.no('item:0', { at: [1, 1] } as never);
     const free = put(['A.........', '..........', '.....B....'], { A: mage('antimagic-zone'), B: foe({ rec: { items: [{ e: 'scr.arcane.t1.scroll-of-thunderwave', q: 1 }], cls: 'cls.wizard', lvl: 5 } as never }) }).start('B');
     t.start('A').dice([20, 15]).act(cast('antimagic-zone'), at(5, 2)).end().start('B');
-    expect([read(free), read(t)]).toEqual([null, 'A rule prevents it.']);
+    expect([read(free), read(t)]).toEqual([null, null]);
   });
   it('pow.arcane.gravity-well (5815): everyone in the square is Pulled 2" toward the origin, and a Collision costs 2d6 + INT arcane', () => {
     const t = put(['A...........', '............', '....BPC.....', '............'], { A: mage('gravity-well'), B: foe(), C: foe(), P: pal() }).start('A');

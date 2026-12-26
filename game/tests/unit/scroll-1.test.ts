@@ -142,7 +142,8 @@ describe('Tier 1 arcane scrolls', () => {
     t.dice(...OK, [8, 6]).act('item:0', { at: [3, 3] });
     expect([lost(t, 'B'), lost(t, 'C'), t.left]).toEqual([6, 6, 0]);
     const x = (k: string): number => t.u(k).sq % t.s.map.w;
-    expect([x('B') < 3, x('C') > 4]).toEqual([true, true]);
+    // R-193: B stands on the chosen centre itself, and may go any way.
+    expect([t.u('B').sq !== 3 * t.s.map.w + 3, x('C') > 4]).toEqual([true, true]);
   });
   it('scr.arcane.t1.scroll-of-levitate (4500): self or ally within 6" takes nothing from a fall and Jumps 6" without a Check, until the end of the round', () => {
     const t = open([S('levitate')], { C: hero() }, ['AC.....', '.......']);

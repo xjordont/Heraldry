@@ -12,11 +12,13 @@ import { join } from 'node:path';
 import { picker } from '../src/ai/random.ts';
 import type { Db } from '../src/data/load.ts';
 import * as E from '../src/engine/index.ts';
+import { C } from '../src/engine/content.ts';
 import { actions, check, declare, fallback, moves, path, targets } from '../src/engine/legal.ts';
 import { EXITS } from '../src/engine/move.ts';
 import type { Ask, Decision, Ev, Side, State, StepResult } from '../src/engine/types.ts';
-import { grid } from '../src/engine/geom.ts';
+import { distHalf, grid } from '../src/engine/geom.ts';
 import { flood } from '../src/rival/look.ts';
+import { QUEST } from '../src/rival/quest.ts';
 import { SCN } from '../src/scenarios/registry.ts';
 import { quickParty } from '../src/setup/party.ts';
 import { loadAll } from './load.ts';
@@ -26,7 +28,7 @@ import { play, type Bot } from './play.ts';
 const DIR = join(import.meta.dirname, '../.cache/outcomes');
 export type Mode = 'pve' | 'pvpve';
 /** Who plays, how high, and with how many coins beyond the starting ones. */
-export interface Hand { bot: string; lvl: number; coins?: number }
+export interface Hand { bot: string; lvl: number; coins?: number; /** Never turns back while the objective can still be met, and holds it dearer than its life. */ bold?: true }
 export interface Plan { id: string; cell: string; k: number; seed: number; scenario: string; mode: Mode; size: number; how: 'plain' | 'strong' | 'poor' | 'off'; hands: Hand[]; sec: string[]; wea: string }
 export interface Row extends Plan { ok: boolean; bad?: string[]; end?: string; winner?: number; grade?: string; coins?: number[]; rounds: number; steps: number; acts: number; ms: number; /** Of each Secondary Objective: was it tried, and was it completed? */ secs?: Record<string, { tried: boolean; done: boolean }>; print?: string }
 
@@ -34,8 +36,11 @@ export const CORE = ['greenmark', 'ashlands', 'undermarches', 'pale-city', 'sun-
 export const GRADES = ['major', 'costly', 'withdrawal', 'catastrophe'];
 const climate = (scenario: string): string => scenario.slice(4, -2);
 const MODES: Mode[] = ['pve', 'pvpve'], SIZES = [1, 2, 3, 4];
-/** Stronger and stronger, and poorer and poorer. */
-const STRONG: Hand[] = [{ bot: 'scripted', lvl: 8, coins: 1500 }, { bot: 'captain', lvl: 9, coins: 3000 }, { bot: 'scripted', lvl: 10, coins: 6000 }, { bot: 'captain', lvl: 4, coins: 2000 }, { bot: 'warlord', lvl: 10, coins: 6000 }, { bot: 'scripted', lvl: 6, coins: 3000 }];
+/** Ever richer, and too bold to turn back; the Level goes round, because the Monsters grow with it. The last ones also think longer. And poorer and poorer. */
+const rich = (bot: string, lvl: number, coins: number): Hand => ({ bot, lvl, coins, bold: true });
+const STRONG: Hand[] = [rich('scripted', 5, 6000), rich('captain', 4, 40000), rich('scripted', 4, 20000), rich('scripted', 8, 6000), rich('captain', 8, 40000), rich('scripted', 2, 20000), rich('captain', 2, 40000), rich('scripted', 10, 40000), rich('captain', 6, 40000), rich('scripted', 3, 40000)];
+/** How often a strong party tries. */
+const TRIES = 20;
 const POOR: Hand[] = [{ bot: 'beginner', lvl: 1 }, { bot: 'random', lvl: 1 }];
 const LEVELS = [3, 5, 2, 7, 4, 1, 6, 8];
 const hash = (t: string): number => { let a = 0x811c9dc5; for (let i = 0; i < t.length; i++) a = Math.imul(a ^ t.charCodeAt(i), 0x01000193); return ((a >>> 0) % 0x3fffffff) + 1; };
@@ -75,15 +80,18 @@ export function next(c: Cell, all: readonly Row[], db: Db, plain = 2): Plan | nu
   const plainHand: Hand = { bot: 'scripted', lvl: LEVELS[(c.size - 1 + k * 4 + CORE.indexOf(c.scenario)) % LEVELS.length] };
   const fill = (how: Plan['how'], ...hands: Hand[]): Plan => ({ ...base, how, hands: c.mode === 'pve' ? hands.slice(0, 1) : hands.length > 1 ? hands : [hands[0], hands[0]], sec, wea });
   const strong = tries('strong'), poor = tries('poor');
-  if (c.about === 'sec' || c.about === 'wea') return k >= 6 ? null : fill(k ? 'strong' : 'plain', k ? { ...STRONG[(k - 1) % 4], bot: 'scripted' } : { bot: 'scripted', lvl: 5 });
+  if (c.about === 'sec' || c.about === 'wea') {
+    if (c.about === 'sec' && k % 2) { const p = fill('strong', { bot: 'curious', lvl: k < 4 ? 4 : 2, coins: 6000, bold: true }); return k >= 10 ? null : { ...p, wea: climate(c.scenario) === 'sun-drowned' ? 'wea.sun-drowned.unbearable-sun-and-heat' : p.wea }; }
+    return k >= 10 ? null : fill(k ? 'strong' : 'plain', k ? STRONG[(k / 2 | 0) % 3] : { bot: 'scripted', lvl: 5 });
+  }
   if (c.about === 'grade') {
     if (no.includes('withdrawal') && tries('off') < 3) return fill('off', { bot: 'deserter', lvl: 3 });
     if (no.includes('catastrophe') && poor < 4) return fill('poor', POOR[poor % 2]);
-    return (no.includes('major') || no.includes('costly')) && strong < 12 ? { ...fill('strong', STRONG[strong % STRONG.length]), size: 2 + (strong % 3) } : null;
+    return (no.includes('major') || no.includes('costly')) && strong < 24 ? { ...fill('strong', STRONG[strong % STRONG.length]), size: 2 + (strong % 3) } : null;
   }
   if (no.includes('plain')) return fill('plain', plainHand);
-  if (c.mode === 'pvpve') return no.includes('win') ? (strong < 6 ? fill('strong', STRONG[strong % STRONG.length], POOR[0]) : null) : strong < 6 ? fill('strong', POOR[0], STRONG[strong % STRONG.length]) : null;
-  if (no.includes('win')) return strong < 8 ? fill('strong', STRONG[strong % STRONG.length]) : null;
+  if (c.mode === 'pvpve') return no.includes('win') ? (strong < 12 ? fill('strong', STRONG[strong % STRONG.length], POOR[0]) : null) : strong < 12 ? fill('strong', POOR[0], STRONG[strong % STRONG.length]) : null;
+  if (no.includes('win')) return strong < TRIES ? fill('strong', STRONG[strong % STRONG.length]) : null;
   return poor < 4 ? fill('poor', POOR[poor % 2]) : null;
 }
 /** The place of a cell among the 24 of one mode in its climate. */
@@ -104,24 +112,51 @@ export const deserter: Bot = (s, q, pick) => {
   }
   return fallback(s, q, pick);
 };
-const bot = (h: Hand, seed: number): Bot => (h.bot === 'deserter' ? deserter : player(h.bot, seed));
+/** What an objective needs that no shop list has: the only thing in the book that explodes (4238), for the echoes of 11479, and water in the heat, for 11789. */
+const KIT = ['pot.t3.dragon-egg', 'gear.waterskin'];
+/** It has come for the Secondary Objectives: it goes to where the first one is, and uses there what it brought. For the rest it plays as the scripted player does. */
+export const curious = (id: string): Bot => { const plain = player('scripted', 1); return (s, q, pick) => {
+  if (q.domain !== 'act') { const o = q.options?.find((x) => !x.no && /Waterskin/.test(x.label)); return o ? { n: q.n, pick: [o.id] } : plain(s, q, pick); }
+  const u = s.units[q.u], w = s.map.w, lie = s.objs.filter((o) => o.x?.sec === id && !o.gone && o.held < 0).flatMap((o) => o.cells ?? [o.sq]), site = lie.length ? lie : ((s.scen as { drowned?: number[] }).drowned ?? []);
+  if (u.sq < 0 || u.hp <= 0 || !site.length) return plain(s, q, pick);
+  const far = flood(grid(s), site), ok = (d: Decision): boolean => check(s, d) === null, near = (z: number): number => Math.min(...site.map((c) => distHalf(w, z, 1, c, 1))), bs = actions(s, u.id).filter((b) => !b.no);
+  if (near(u.sq) <= 8) for (const [i, it] of u.items.entries()) if (it.e === KIT[0] && it.q > 0 && bs.some((b) => b.id === `item:${i}`)) for (const z of targets(s, u.id, `item:${i}`, [], []).squares.slice(0, 8)) { const d = { n: q.n, act: declare(s, u.id, `item:${i}`, [{ sq: [z] }], []) }; if (ok(d)) return d; }
+  for (const b of bs) { const o = b.id.startsWith('interact:') ? s.objs[Number(b.id.split(':')[1])] : null, d = o?.x?.sec === id ? { n: q.n, act: declare(s, u.id, b.id, []) } : null; if (d && ok(d)) return d; }
+  if (bs.some((b) => b.id === 'move')) {
+    let to = -1, top = far[u.sq] < 0 ? 1e9 : far[u.sq];
+    moves(s, u.id, 'walk').cost.forEach((c, z) => { if (c > 0 && far[z] >= 0 && far[z] < top) { top = far[z]; to = z; } });
+    const p = to < 0 ? null : path(s, u.id, 'walk', to), d: Decision | null = p && { n: q.n, act: { k: 'move', mode: 'walk', path: p.path } };
+    if (d && ok(d)) return d;
+  }
+  return plain(s, q, pick);
+}; };
+/** The same player with more at stake: what a party without a rival fears (`QUEST`) is set for its own decisions alone. */
+const BOLD: Record<string, number> = { flee: 0, coin: 1.6, wound: 1 };
+const bold = (b: Bot): Bot => (s, q, pick) => { const was = { ...QUEST }; Object.assign(QUEST, BOLD); try { return b(s, q, pick); } finally { Object.assign(QUEST, was); } };
+const bot = (h: Hand, seed: number, sec = ''): Bot => { const b = h.bot === 'deserter' ? deserter : h.bot === 'curious' ? curious(sec) : player(h.bot, seed); return h.bold ? bold(b) : b; };
 
 /* ------------------------------------------------------------------ battles */
 
 export function lay(db: Db, p: Plan): StepResult {
   const pick = picker(p.seed);
-  const parties = p.hands.map((h, side) => { const m = quickParty(db, pick, { size: p.size, lvl: h.lvl, id: side ? 'b' : 'a', ...(h.coins ? { coins: h.coins * p.size } : {}) }); return { side: side as Side, name: side ? 'Rivals' : 'Party', heroes: m.heroes, leader: m.leader }; });
+  const parties = p.hands.map((h, side) => { const m = quickParty(db, pick, { size: p.size, lvl: h.lvl, id: side ? 'b' : 'a', ...(h.coins ? { coins: h.coins * p.size } : {}) }); if (h.bot === 'curious') for (const x of m.heroes) for (const e of KIT) x.items.push({ e, q: 3 }); return { side: side as Side, name: side ? 'Rivals' : 'Party', heroes: m.heroes, leader: m.leader }; });
   return E.newGame({ seed: p.seed, mode: p.mode, profile: 'core', scenario: p.scenario, size: p.size, weather: p.wea, variants: ['auto-setup', ...p.sec.map((x) => `sec:${x}`)] } as never, { parties } as never);
 }
-/** Has somebody done something about a Secondary Objective: used what belongs to it, hurt whoever guards it, or gained its Reward? */
+/** Has somebody done something about a Secondary Objective: used what belongs to it, set off its trap or its Check, hurt whoever guards it or was brought in by it, or gained its Reward? */
 function touched(s: State, d: Decision, after: State, ev: Ev[], id: string): boolean {
   const a = 'act' in d ? (d.act as { k: string; o?: number }) : null;
   if (a && ((a.o !== undefined && s.objs[a.o]?.x?.sec === id) || JSON.stringify(a).includes(id))) return true;
-  for (const e of ev as (Ev & Record<string, unknown>)[]) if (e.t === 'damage') { const t = after.units[Number(e.u)], by = after.units[Number(e.by ?? -1)]; if (t && by && by.side !== 2 && (t.x?.sec === id || after.groups[t.group - 1]?.x?.sec === id)) return true; }
+  const its = JSON.stringify(C.rules.get(id)?.spec ?? '');
+  for (const e of ev as (Ev & Record<string, unknown>)[]) {
+    if (e.t !== 'damage' && e.t !== 'check') continue;
+    const t = after.units[Number(e.u)], by = after.units[Number(e.by ?? -1)], x = t && after.groups[t.group - 1]?.x;
+    if (e.ent === id && t?.kind === 'hero') return true;
+    if (e.t === 'damage' && t && by && by.side !== 2 && (t.x?.sec === id || after.objs[Number(t.x?.obj ?? -1)]?.x?.sec === id || x?.sec === id || (x?.sent && its.includes(`"${String(x.sent)}"`)))) return true;
+  }
   return after.units.some((u) => u.kind === 'npc' && u.x?.sec === id && u.x.with !== undefined) || (after.scen.$sec as Record<string, unknown> | undefined)?.[id] !== undefined;
 }
 export function battle(db: Db, p: Plan): Row {
-  const t0 = process.cpuUsage(), bots = p.hands.map((h, i) => bot(h, p.seed * 7 + i)), secs: NonNullable<Row['secs']> = Object.fromEntries(p.sec.map((x) => [x, { tried: false, done: false }]));
+  const t0 = process.cpuUsage(), bots = p.hands.map((h, i) => bot(h, p.seed * 7 + i, p.sec[0])), secs: NonNullable<Row['secs']> = Object.fromEntries(p.sec.map((x) => [x, { tried: false, done: false }]));
   let end: State | null = null;
   const r = play(db, { seed: p.seed, scenario: p.scenario, mode: p.mode, size: p.size }, {
     every: 8, replay: true, make: () => lay(db, p), bot: (s: State, q: Ask, pick) => bots[q.side === 1 ? 1 : 0](s, q, pick),
@@ -147,7 +182,7 @@ export function table(all: Row[]): Line[] {
     const win = n((r) => r.winner === 0), draw = mode === 'pve' ? 0 : n((r) => r.winner === -1), loss = p.length - win - draw;
     if (p.length) {
       // A win for either party is the same thing in competitive play: there only draws are an outlier.
-      if (mode === 'pve') { if (!win) { const s = l.filter((r) => r.how === 'strong' && r.winner === 0); notes.push(s.length ? `never won by plain parties; won by ${[...new Set(s.map((r) => `${r.hands[0].bot} at Level ${r.hands[0].lvl}`))].slice(0, 2).join(' and ')}` : 'NEVER WON'); } else if (!loss) notes.push('never lost by plain parties'); else if (win > 0.9 * p.length) notes.push('won over 90%'); }
+      if (mode === 'pve') { if (!win) { const s = l.filter((r) => r.how === 'strong' && r.winner === 0); notes.push(s.length ? `never won by plain parties; won by ${[...new Set(s.map((r) => `${r.hands[0].bold ? 'a bold ' : ''}${r.hands[0].bot} at Level ${r.hands[0].lvl}`))].slice(0, 2).join(' and ')}` : 'NEVER WON'); } else if (!loss) notes.push('never lost by plain parties'); else if (win > 0.9 * p.length) notes.push('won over 90%'); }
       else if (draw > 0.5 * p.length) notes.push('mostly draws');
     }
     return { scenario, mode, plain: p.length, win, draw, loss, rounds: median(p.map((r) => r.rounds)), of: SCN.scenarios.get(scenario)?.rounds ?? 0, ends: [...ends].sort((a, b) => b[1] - a[1]), note: notes.join('; ') };
@@ -202,6 +237,8 @@ if (import.meta.main) {
     console.log(`Secondary Objectives: ${secs.filter((id) => of(id).length).length} of 120 set out, ${secs.filter((id) => of(id).some((x) => x.tried)).length} tried, ${120 - never.length} completed, ${secs.filter((id) => of(id).some((x) => !x.done)).length} failed.${never.length ? ` Never completed: ${never.map((x) => x.slice(4)).join(', ')}.` : ''}${kept.length ? ` Never failed: ${kept.map((x) => x.slice(4)).join(', ')}.` : ''}`);
     console.log(`Weather results: ${new Set(good(all).map((r) => r.wea)).size} of 36 in play. Grades: ${GRADES.map((g) => `${g} in ${CORE.filter((s) => all.some((r) => r.ok && r.scenario === s && r.mode === 'pve' && r.grade === g)).length}`).join(', ')} of 36 scenarios.`);
   }
+  const st = all.filter((r) => r.ok && r.mode === 'pve' && r.how === 'strong');
+  if (st.length) console.log(`Strong parties won ${st.filter((r) => r.winner === 0).length} of ${st.length} adventures without a rival. They play only where a plain party has not won.`);
   console.log(`${all.length} battles, ${all.filter((r) => !r.ok).length} broken, ${(sum / 60000).toFixed(1)} minutes of the processor, ${Math.round(median(all.map((r) => r.ms)))} ms in the middle, the longest ${Math.max(0, ...all.map((r) => r.ms))} ms.`);
   console.log(no.length ? `${no.length} missing:\n${no.slice(0, Number(arg('list', '60'))).join('\n')}` : 'Nothing is missing.');
   process.exit(no.length ? 1 : 0);

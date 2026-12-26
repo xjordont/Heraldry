@@ -262,7 +262,7 @@ export default {
       on: [{ at: 'tally', who: 'any', if: "kind == 'crystal'", do: [{ op: 'table', die: 6, rows: [[1, 1, [
         { op: 'check', who: 'self + any(self, 1)', ab: 'DEX', as: 'kept' },
         { op: 'grant', to: 'all()', rule: `${FX}.no-reaction`, until: 'adventure' },
-        { op: 'damage', to: '$keptFailed', roll: '1d8', type: 'blunt', sep: true, noDodge: true },
+        { op: 'damage', to: '$keptFailed', roll: '1d8', type: 'blunt', sep: false, noDodge: true },
         { op: 'revoke', to: 'all()', rule: `${FX}.no-reaction` },
       ]]] }] }],
     },

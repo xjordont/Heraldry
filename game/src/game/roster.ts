@@ -6,7 +6,7 @@ import type { HeroRecord } from '../engine/api.ts';
 import type { Ability, ItemInst } from '../engine/types.ts';
 import type { DraftMove } from '../campaign/types.ts';
 import { gainAsks, gainLevel, gainNo, granted, MAX_LEVEL, type Answers } from '../setup/advance.ts';
-import { answered, asks, check, choose, draft, dress, dueRolls, equipNo, finish, gear, handsNo, holds, isRare, itemName, missing, roll, SAVANT, sheet, stack, type Fault, type Format, type Sheet } from '../setup/create.ts';
+import { answered, asks, check, choose, draft, dress, dueRolls, equipNo, finish, gear, handsNo, holds, isRare, itemName, missing, roll, SAVANT, settle, sheet, stack, type Fault, type Format, type Sheet } from '../setup/create.ts';
 import { ABILITIES, printed, scores } from '../setup/heroes.ts';
 import { bentOf, bestLeader, callings, category, checkParty, levelUp, lot, market, misfits, nameFor, PARTY_MAX, quickHero, quickParty, shop, type Bent, type Good, type Made, type Style } from '../setup/party.ts';
 import { itemId, setTables, type Finished } from '../scenarios/data.ts';
@@ -23,12 +23,17 @@ export interface Making {
   calling?: string;
   /** What was rolled. A roll stands: the same thing is never rolled a second time for one Hero. */
   rolled: string[];
+  /** Rolls that the player has chosen something else for. Whoever comes back to what the dice gave has the roll and its bonus again. */
+  fell?: Partial<Record<Cast, Fallen>>;
   /** Matched play: rolls bring no bonuses (2142). */
   matched?: boolean;
   /** Art that stands for this Hero, as a miniature does (2034). */
   portrait?: string;
   at: number;
 }
+/** The categories of 6.5, and the scrolls of an Apprentice. */
+export type Cast = 'anc' | 'bg' | 'cls' | 'pkg' | 'scrolls';
+export interface Fallen { a: Record<string, string[]>; dice: Record<string, number[]> }
 export interface OwnParty { id: string; name: string; heroes: string[]; leader: string | null; /** Bought from the pooled coins (3336). */ cart: { to: string; it: Thing }[]; wear: Record<string, Wear>; at: number }
 export interface Roster { v: 1; heroes: Making[]; parties: OwnParty[] }
 export const emptyRoster = (): Roster => ({ v: 1, heroes: [], parties: [] });
@@ -60,6 +65,8 @@ export interface View {
   storage: ItemInst[];
   /** What was in the cart and is too dear now, by name. */
   dropped: string[];
+  /** What the coins went on: first what stands on the Hero's own record, then what came out of the pool of a party. */
+  spent: { name: string; price: number; pool?: true }[];
 }
 /** Which way of playing its class this Hero leans to: the one that has the most in common with the answers so far. */
 export function callingOf(db: Db, m: Making): string | undefined {
@@ -93,7 +100,7 @@ export function outfit(db: Db, h: HeroRecord, want: Want, wear?: Wear): HeroReco
 }
 /** The Hero, worked out from how it was made. */
 export function view(db: Db, m: Making, o: Look = {}): View {
-  const f = formatOf(m, o.matched), open = missing(db, m.draft, f), out: View = { hero: null, sheet: null, open, purse: 0, coins: 0, storage: [], dropped: [] };
+  const f = formatOf(m, o.matched), open = missing(db, m.draft, f), out: View = { hero: null, sheet: null, open, purse: 0, coins: 0, storage: [], dropped: [], spent: [] };
   if (open.some((x) => x !== NO_NAME)) return out;
   priced(db);
   const b = finish(db, named(m.draft), f), lvl = o.lvl ?? m.lvl, b1 = bent(db, m), want = b1?.want ?? {};
@@ -108,8 +115,8 @@ export function view(db: Db, m: Making, o: Look = {}): View {
   }
   out.purse = out.coins = b.coins; out.storage = b.storage;
   const bought: ItemInst[] = [];
-  for (const it of m.cart) { const p = lot(db, it); if (!p || p.price > out.coins) { out.dropped.push(itemName(db, it)); continue; } out.coins -= p.price; bought.push(structuredClone(p.it)); }
-  for (const it of o.more ?? []) { const p = lot(db, it); if (p) bought.push(structuredClone(p.it)); }
+  for (const it of m.cart) { const p = lot(db, it); if (!p || p.price > out.coins) { out.dropped.push(itemName(db, it)); continue; } out.coins -= p.price; out.spent.push({ name: p.name, price: p.price }); bought.push(structuredClone(p.it)); }
+  for (const it of o.more ?? []) { const p = lot(db, it); if (p) { out.spent.push({ name: p.name, price: p.price, pool: true }); bought.push(structuredClone(p.it)); } }
   out.hero = outfit(db, { ...h, items: [...h.items, ...bought] }, want, o.wear ?? m.wear);
   out.sheet = sheet(db, out.hero);
   return out;
@@ -129,7 +136,32 @@ export function faults(db: Db, m: Making): Fault[] { const v = view(db, m); retu
 /* ------------------------------------------------------------------ answers */
 
 /** The questions of creation, in the order of 6.2. */
-export const questions = (db: Db, m: Making): Ask[] => asks(db, m.draft, formatOf(m));
+export function questions(db: Db, m: Making): Ask[] {
+  const fell = fallen(m), l = asks(db, m.draft, formatOf(m)), gave = (k: Cast, q: string): string | undefined => fell[k]?.a[q]?.[0];
+  return l.map((q) => {
+    // The die gave this package, so it may hold what the Hero cannot equip (2063), also when the player comes back to it.
+    if (q.id === 'pkg' && gave('pkg', 'pkg')) return { ...q, options: q.options.map((o) => (o.id === gave('pkg', 'pkg') ? { id: o.id, name: o.name } : o)) };
+    // What was rolled from one list is not rolled again from another one (2130, 2506).
+    const was = q.id === 'cls.list' ? fell.cls?.a['cls.talent'] && gave('cls', 'cls.list') : q.id === 'bg.apprentice' ? gave('scrolls', 'bg.apprentice') : undefined;
+    return was ? { ...q, options: q.options.map((o) => (o.id === was ? o : { ...o, no: o.no ?? 'The dice have rolled on the other list already, and one roll is all that the book gives.' })) } : q;
+  });
+}
+/** What hangs on each roll: its answers, and its dice. */
+const HANGS: Record<Cast, string[]> = { anc: ['anc', 'anc.bonus', 'anc.keep'], bg: ['bg', 'bg.bonus'], cls: ['cls', 'cls.list', 'cls.talent'], pkg: ['pkg'], scrolls: ['bg.apprentice', 'scrolls'] };
+const CASTS = Object.keys(HANGS) as Cast[], KEY: Record<Cast, string> = { anc: 'anc', bg: 'bg', cls: 'cls', pkg: 'pkg', scrolls: 'bg.apprentice' };
+/** Every roll of this Hero with what it gave: those that stand, and those that the player has left. */
+export function fallen(m: Making): Partial<Record<Cast, Fallen>> {
+  const out = { ...m.fell }, some = <T>(o: Record<string, T>, l: string[]): Record<string, T> => Object.fromEntries(l.filter((k) => o[k]).map((k) => [k, o[k]]));
+  for (const k of CASTS) if (m.draft.dice[k] && m.draft.a[KEY[k]]) out[k] = { a: some(m.draft.a, HANGS[k]), dice: some(m.draft.dice, HANGS[k]) };
+  return out;
+}
+/** Keeps the rolls that this change leaves behind. */
+function remember(was: Making, now: Making): Making { return CASTS.some((k) => was.draft.dice[k] && !now.draft.dice[k]) ? { ...now, fell: fallen(was) } : now; }
+/** What the dice gave in a category, when the player has chosen something else since and may come back to it. */
+export function leftRoll(db: Db, m: Making, k: 'anc' | 'bg' | 'cls' | 'pkg'): string | null {
+  const id = m.draft.dice[k] ? undefined : m.fell?.[k]?.a[k]?.[0], o = id && questions(db, m).find((q) => q.id === k)?.options.find((x) => x.id === id);
+  return o && !o.no ? o.id : null;
+}
 /** The questions of one later Level, or null while an earlier one is open. */
 export function levelAsks(db: Db, m: Making, lvl: number): { before: HeroRecord; asks: Ask[]; gives: ReturnType<typeof granted> } | null {
   const v = view(db, { ...m, lvl: lvl - 1 });
@@ -161,7 +193,11 @@ function keepLegal(db: Db, h: HeroRecord, raw: Answers): Answers {
 }
 /** Answers a question of creation. Throws with the reason when the answer is not allowed. */
 export function answer(db: Db, m: Making, id: string, ids: string[]): Making {
-  const next = { ...m, draft: choose(db, m.draft, id, ids, formatOf(m)) };
+  const no = questions(db, m).find((q) => q.id === id)?.options.find((o) => ids.includes(o.id) && o.no)?.no;
+  if (no) throw new Error(no);
+  // Back to what the dice gave: the roll stands again, and its bonus with it.
+  const cast = CASTS.find((k) => KEY[k] === id), back = cast && !m.draft.dice[cast] && ids.length === 1 && m.fell?.[cast]?.a[id]?.[0] === ids[0] ? m.fell[cast] : undefined;
+  const next = remember(m, { ...m, draft: back ? settle(db, { ...m.draft, a: { ...m.draft.a, ...back.a }, dice: { ...m.draft.dice, ...back.dice } }, formatOf(m)) : choose(db, m.draft, id, ids, formatOf(m)) });
   if (id === 'cls' && got(m, 'cls') !== got(next, 'cls')) { delete next.calling; next.gains = []; next.cart = []; delete next.wear; }
   return tidy(db, next);
 }
@@ -190,9 +226,8 @@ export const rollNo = (m: Making, what: Rolled): string | null => (m.rolled.incl
 export function rollFor(db: Db, m: Making, what: Rolled, pick: Chance, die?: number): Making {
   const no = rollNo(m, what);
   if (no) throw new Error(no);
-  const next: Making = { ...m, draft: roll(db, m.draft, what, pick, { ...formatOf(m), ...(die ? { die } : {}) }), rolled: [...m.rolled, what] };
+  const next: Making = remember(m, { ...m, draft: roll(db, m.draft, what, pick, { ...formatOf(m), ...(die ? { die } : {}) }), rolled: [...m.rolled, what] });
   if (what === 'cls' && got(m, 'cls') !== got(next, 'cls')) { delete next.calling; next.gains = []; next.cart = []; delete next.wear; }
-  // Other scrolls or another list are another roll.
   return tidy(db, next);
 }
 /** Rolls that a choice has made due. */
@@ -306,9 +341,9 @@ export function gist(db: Db, h: HeroRecord): Gist {
 export interface Offer { good: Good; key: string; /** Why it cannot be bought now. */ no?: string; /** Bought, but never equipped by this Hero. */ unfit?: string; /** What changes when it is bought and put on. */ was: Gist; then: Gist; worn: boolean; /** It would be held in both hands. */ both?: boolean; v: number }
 const HAND = /^(wpn|arm|shd)\./;
 /** Everything for sale, with what it would change for this Hero. `coins`: what may be spent. */
-export function offers(db: Db, h: HeroRecord, want: Want, coins: number): Offer[] {
+export function offers(db: Db, h: HeroRecord, want: Want, coins: number, goods: readonly Good[] = market(db)): Offer[] {
   const was = gist(db, h), own = new Set(h.items.map(keyOf));
-  return market(db).map((good) => {
+  return goods.map((good) => {
     const it = good.it, unfit = HAND.test(it.e) ? equipNo(db, h, it) ?? undefined : undefined, no = good.price > coins ? `It costs ${good.price}c, and ${coins}c ${coins === 1 ? 'is' : 'are'} left.` : undefined;
     let then = was, worn = false, both = false;
     if (HAND.test(it.e) && !unfit && !own.has(keyOf(it))) {
@@ -510,7 +545,8 @@ type Loose = Record<string, unknown>;
 const obj = (x: unknown): x is Loose => !!x && typeof x === 'object' && !Array.isArray(x), words = (x: unknown): x is string[] => Array.isArray(x) && x.every((y) => typeof y === 'string'), lists = (x: unknown): boolean => obj(x) && Object.values(x).every(words);
 const isThing = (x: unknown): boolean => obj(x) && typeof x.e === 'string' && (x.qual === undefined || words(x.qual)) && (x.plus === undefined || Number.isInteger(x.plus));
 const isWear = (x: unknown): boolean => x === undefined || (obj(x) && (x.hands === undefined || (obj(x.hands) && Object.values(x.hands).every((y) => typeof y === 'string'))) && (x.chest === undefined || x.chest === null || typeof x.chest === 'string'));
-const isMaking = (x: unknown): x is Making => obj(x) && x.v === 1 && typeof x.id === 'string' && obj(x.draft) && typeof x.draft.name === 'string' && lists(x.draft.a) && obj(x.draft.dice) && Object.values(x.draft.dice).every((y) => Array.isArray(y) && y.every(Number.isInteger)) && Number.isInteger(x.lvl) && (x.lvl as number) >= 1 && (x.lvl as number) <= MAX_LEVEL && Array.isArray(x.gains) && x.gains.every(lists) && Array.isArray(x.cart) && x.cart.every(isThing) && isWear(x.wear) && words(x.rolled) && (x.portrait === undefined || typeof x.portrait === 'string');
+const isDice = (x: unknown): boolean => obj(x) && Object.values(x).every((y) => Array.isArray(y) && y.every(Number.isInteger));
+const isMaking = (x: unknown): x is Making => obj(x) && x.v === 1 && typeof x.id === 'string' && obj(x.draft) && typeof x.draft.name === 'string' && lists(x.draft.a) && isDice(x.draft.dice) && Number.isInteger(x.lvl) && (x.lvl as number) >= 1 && (x.lvl as number) <= MAX_LEVEL && Array.isArray(x.gains) && x.gains.every(lists) && Array.isArray(x.cart) && x.cart.every(isThing) && isWear(x.wear) && words(x.rolled) && (x.fell === undefined || (obj(x.fell) && Object.values(x.fell).every((y) => obj(y) && lists(y.a) && isDice(y.dice)))) && (x.portrait === undefined || typeof x.portrait === 'string');
 const isParty = (x: unknown): x is OwnParty => obj(x) && typeof x.id === 'string' && typeof x.name === 'string' && words(x.heroes) && (x.leader === null || typeof x.leader === 'string') && Array.isArray(x.cart) && x.cart.every((y) => obj(y) && typeof y.to === 'string' && isThing(y.it)) && obj(x.wear) && Object.values(x.wear).every(isWear);
 /** Reads a roster from a save or a file, and leaves out what is not a legal, finished Hero. `bad` names what was left out. */
 export function readRoster(db: Db, x: unknown): { roster: Roster; bad: string[] } {

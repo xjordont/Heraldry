@@ -39,7 +39,7 @@ defOps({
         if (i < 0 && !shared.has(r)) { i = p.boons.findIndex((b) => b.r === r && !b.hero); shared.add(r); }
         if (i >= 0) p.boons.splice(i, 1);
       }
-      if (dead) { k.die(p.side, h.id, `Died in ${where}`, v.scenario, { round: k.c.adv!.result!.round, sq: e.sq }); continue; }
+      if (dead) { k.die(p.side, h.id, `Died in ${where}`, v.scenario, { round: e.died ?? k.c.adv!.result!.round, sq: e.sq }); continue; }
       m.now = { hp: e.hp, nrg: e.nrg, luck: e.luck };
       // A mark that the battle did not have before is new. One that a rule took away in the battle is gone.
       for (const y of e.marks) if (!m.marks.some((z) => z.r === y.r)) { m.marks.push({ ...y, name: k.name(y.r) }); k.log(p.side, { k: 'mark', hero: h.id, name: k.name(y.r), why: where, ent: source(y.r, k.c.adv!.scenario) }); }

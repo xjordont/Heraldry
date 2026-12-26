@@ -107,7 +107,7 @@ export function keeps(c: Pick<Campaign, 'mode'>, r: { grade: string; winner: num
 /** Did this Hero use a rule in this battle that works once in an adventure? Its uses are counted under its own path, for the Hero or for the party (`ledger` in src/engine/query.ts). */
 const spent = (s: State, u: Unit, r: string): boolean => [...Object.keys(u.used).map((k) => ['adventure:', k]), ...Object.keys((s.scen.$party ?? {}) as Record<string, Json>).map((k) => [`${u.side}:party:`, k])].some(([a, k]) => k === `${a}${r}` || k.startsWith(`${a}${r}#`));
 /** Reads what the campaign needs from a finished battle. */
-export function read(c: Campaign, s: State): Result {
+export function read(c: Campaign, s: State, died: Readonly<Record<string, number>> = {}): Result {
   const o = s.over!, d = (o.detail ?? {}) as { accounts?: ({ coins: number; cut: number; lines: Account[] } | null)[]; lasting?: { u: number; rule: string; v?: Record<string, number> }[]; facts?: Record<string, Json> };
   const id = (u: Unit): string => u.key.slice(u.key.indexOf(':') + 1), all = (s.scen.lasting ?? []) as unknown as Lasting[];
   const sides = c.parties.map((p): SideEnd => {
@@ -115,7 +115,7 @@ export function read(c: Campaign, s: State): Result {
     return {
       coins: a?.coins ?? 0, cut: a?.cut ?? 0, lines: copyData(a?.lines ?? []),
       heroes: mine.filter((u) => u.key.startsWith('hero:')).map((u): HeroEnd => ({
-        id: id(u), at: u.at, hp: u.hp, nrg: u.nrg, luck: u.luck, wounds: u.wounds, injuries: [...u.injuries], items: u.items.map((it) => clean(it as Gear, u.at === 'escaped')).filter((x) => x !== null), injuryMod: Number(u.x?.injuryMod ?? 0), sq: u.sq,
+        id: id(u), at: u.at, hp: u.hp, nrg: u.nrg, luck: u.luck, wounds: u.wounds, injuries: [...u.injuries], items: u.items.map((it) => clean(it as Gear, u.at === 'escaped')).filter((x) => x !== null), injuryMod: Number(u.x?.injuryMod ?? 0), sq: u.sq, ...(died[id(u)] ? { died: died[id(u)] } : {}),
         used: p.boons.filter((b) => (!b.hero || b.hero === id(u)) && spent(s, u, b.r)).map((b) => b.r),
         marks: (d.lasting ?? []).filter((x) => x.u === u.id).map((x) => ({ r: x.rule, ...(x.v ? { v: { ...x.v } } : {}) })),
       })),
@@ -128,13 +128,13 @@ export function read(c: Campaign, s: State): Result {
   const carried = s.objs.filter((x) => x.x?.out && x.kind !== 'loot').map((x): CarriedOut => ({ side: Number(x.owner), name: x.name, key: x.key, n: x.cv ?? 0, ent: x.x!.sec ? String(x.x!.sec) : s.opts.scenario }));
   return { grade: o.grade, winner: o.winner, why: o.why, round: s.round, sides, facts: { ...copyData(d.facts ?? {}), contract: contractFacts(c, s) as unknown as Json, ...(carried.length ? { carried: carried as unknown as Json } : {}), secondaries: copyData((d as { secondaries?: Json }).secondaries ?? []) } };
 }
-/** Takes the finished battle back. The campaign goes on with the Aftermath. */
-export function report(c: Campaign, s: State): Stepped {
+/** Takes the finished battle back. The campaign goes on with the Aftermath. `died`: the round in which each Hero died, by id, for the memorial. */
+export function report(c: Campaign, s: State, died: Readonly<Record<string, number>> = {}): Stepped {
   if (c.ask?.k !== 'battle' || !c.adv) throw new Illegal('No battle is due.');
   if (!s.over) throw new Illegal('The battle is not over.');
   const keys = c.parties.flatMap((p) => p.active.map((id) => `hero:${id}`)), here = new Set(s.units.map((u) => u.key));
   if (s.opts.seed !== c.adv.seed || s.opts.scenario !== c.adv.scenario || keys.some((x) => !here.has(x))) throw new Illegal('That is the battle of another adventure.');
-  return inject(c, (k) => { k.c.adv!.result = read(k.c, s); });
+  return inject(c, (k) => { k.c.adv!.result = read(k.c, s, died); });
 }
 defOps({
   battle(k) {

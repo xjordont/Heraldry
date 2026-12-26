@@ -5,12 +5,13 @@ import { ctx, type Ctx } from '../engine/flow.ts';
 import { distHalf } from '../engine/geom.ts';
 import { moved, touch } from '../engine/query.ts';
 import { adj, dist, on } from '../engine/space.ts';
-import { TAG, type Frame, type Side, type Sq, type State, type Uid } from '../engine/types.ts';
+import { TAG, type Frame, type Side, type Sq, type State, type Uid, type Unit } from '../engine/types.ts';
 import { placeAt } from '../engine/place.ts';
 import { placements, type Spot } from '../monsters/area.ts';
 import { visible } from '../monsters/sight.ts';
 import { choose, valid } from '../monsters/target.ts';
 import type { J } from './judge.ts';
+import { wayOf } from './objects.ts';
 import type { Setup } from './setup.ts';
 import type { Coin, Goal, ScenarioFile } from './types.ts';
 
@@ -60,6 +61,7 @@ const pool = (s: State): Sq[] => s.map.features.find((f) => f.id === 'pool')?.ce
 const foot = (s: State, u: Uid): Sq[] => { const x = s.units[u], n = Math.max(1, x.sz); return Array.from({ length: n * n }, (_, i) => x.sq + (i % n) + ((i / n) | 0) * s.map.w); };
 /** Is any square of the combatant within so many half inches of the Sinkhole Pool? */
 const byPool = (s: State, u: Uid, half: number): boolean => u >= 0 && on(s.units[u]) && foot(s, u).some((q) => pool(s).some((c) => distHalf(s.map.w, q, 1, c, 1) <= half));
+const poolWithin = (s: State, sq: Sq, sz: Unit['sz'], half: number): boolean => pool(s).some((c) => distHalf(s.map.w, sq, sz, c, 1) <= half);
 const hoard = (j: J) => j.objs('hoard');
 const retrieved = (j: J): number => hoard(j).filter((o) => o.gone).length;
 /** 14691: Coin Value that a party has banked from Hoard Chests, at list price for what is not coins. */
@@ -264,7 +266,7 @@ export default {
     mire5PactOpen: (c: ECtx, u: Uid) => (u >= 0 && c.s.units[u].side === roleSide(c.s, B) && !c.s.scen.pact && c.s.round - Number(c.s.scen.hurtRound ?? 0) >= 3 ? 1 : 0),
     mire6InPool: (c: ECtx, u: Uid) => (byPool(c.s, u, 0) ? 1 : 0),
     mire6ByPool: (c: ECtx, u: Uid) => (byPool(c.s, u, 2) ? 1 : 0),
-    mire6Stirs: (c: ECtx, u: Uid) => (!c.s.scen.lair && byPool(c.s, u, 12) ? 1 : 0),
+    mire6Stirs: (c: ECtx, u: Uid) => (!c.s.scen.lair && (byPool(c.s, u, 12) || (u >= 0 && wayOf(c.s.units[u], c.e).slice(1).some((sq) => poolWithin(c.s, sq, c.s.units[u].sz, 12)))) ? 1 : 0),
     mire6Gripped: (c: ECtx, u: Uid, t: Uid) => (t >= 0 && c.s.units[t].x?.gripBy === u && c.s.units[t].x?.grip === Number(c.s.units[u].x?.coils ?? 0) - 1 && ((c.s.units[u].x?.began as Uid[] | undefined) ?? []).includes(t) ? 1 : 0),
   },
   specs: {
@@ -360,9 +362,9 @@ export default {
     [`${SERP}.vicious-coils`]: { name: 'Vicious Coils' },
     [`${SERP}.tail-lash`]: {
       name: 'Tail Lash',
-      // An ability of their own, so that each enemy may Dodge it (5.5.2), the Push included. "Within 3\"" is no Area of Effect, so each has a roll of their own (752).
+      // An ability of their own, so that each enemy may Dodge it (5.5.2), the Push included. One roll for all of them (R-267).
       acts: [{ id: 'lash', cost: {}, harmful: true, affects: ['enemies(self, 3, it != self.primary)'], do: [
-        { op: 'damage', to: 'enemies(self, 3, it != self.primary)', roll: '1d8 + apl / 2', type: 'blunt' },
+        { op: 'damage', to: 'enemies(self, 3, it != self.primary)', roll: '1d8 + apl / 2', type: 'blunt', sep: false },
         { op: 'push', to: 'enemies(self, 3, it != self.primary)', d: 2 },
       ] }],
       on: [{ at: 'actStart', do: [

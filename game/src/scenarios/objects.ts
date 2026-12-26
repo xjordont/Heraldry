@@ -33,6 +33,9 @@ export const lies = (o: Obj | undefined): o is Obj => !!o && !o.gone && o.held <
 export const whereIs = (s: State, o: Obj): Sq => (o.held >= 0 ? s.units[o.held].sq : o.sq);
 export const markOf = (s: State, id: string): Sq => { const at = (s.scen.marks as Record<string, Sq> | undefined)?.[id]; if (at !== undefined) return at; const m = s.map.marks[id]; if (!m?.length) throw new Error(`The map has no mark "${id}"`); return m[0]; };
 
+/** Where somebody stands, and after forced movement (the only trigger with `how` beside a trail) every square that they were carried across: it is movement (1359), and goes its whole way before anything hears of it. */
+export const wayOf = (u: Unit, e: unknown): Sq[] => { const x = e as { how?: unknown; trail?: unknown } | null | undefined; return [u.sq, ...(x?.how && Array.isArray(x.trail) ? (x.trail as Sq[]).slice(1) : [])]; };
+
 /** Puts an object on the board. */
 export function addObj(g: G, d: ObjDef): Obj {
   const s = g.s, sq = typeof d.at === 'number' ? d.at : markOf(s, d.at), many = typeof d.at === 'string' ? s.map.marks[d.at] ?? [] : [];

@@ -321,8 +321,9 @@ describe('cloaks and lenses', () => {
     expect([took(['itm.mantle-of-the-phoenix'], 'fire'), took(['itm.mantle-of-the-phoenix'], 'ice'), took(['itm.mantle-of-the-phoenix'], 'blunt')]).toEqual([5, 10, 9]);
     expect(rounds('itm.mantle-of-the-phoenix')).toEqual([1, 1]);
     const t = worn('itm.mantle-of-the-phoenix', { hp: 0 });
+    // R-285: the Mantle goes on, and 1 HP ends Knocked Out (1785).
     t.round();
-    expect(t.u('A').hp).toBe(0);
+    expect(t.u('A').hp).toBe(1);
   });
   const answers = (e: string, type: string): void => {
     const t = duel([e], {}, {}, ['.AB.....'], [0, 6, 0, 4]);

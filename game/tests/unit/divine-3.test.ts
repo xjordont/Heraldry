@@ -241,11 +241,11 @@ describe('divine Tier 3', () => {
     expect(t.end().start('C').no(cast('sacred-flame'), 'A')).toBeNull();
     expect(edict().end().round().start('B').no(cast('sacred-flame'), 'A')).toBeNull();
   });
-  it('pow.divine.edict-of-silence (6298, R-196): a scroll of a Tier 1 Power is casting it too', () => {
+  it('pow.divine.edict-of-silence (6298, R-101): a scroll of a Tier 1 Power may still be read', () => {
     const go = (): Table => put(['AB..'], { A: priest('edict-of-silence'), B: pal({ side: 1, ap: 9, rec: { items: [{ e: 'scr.arcane.t1.scroll-of-arcane-salvo', q: 1 }] } }) });
     expect(go().start('B').no('item:0', 'A', 'A', 'A')).toBeNull();
     const t = go().start('A').dice(OK).act(cast('edict-of-silence'), { at: [0, 0] }).end().start('B');
-    expect(t.no('item:0', 'A', 'A', 'A')).not.toBeNull();
+    expect(t.no('item:0', 'A', 'A', 'A')).toBeNull();
   });
   const hammer = (b: Who, dice: number): Table => put(['A...B'], { A: priest('hammer-of-dawn'), B: b }).start('A').dice(OK, ...n(dice, [6, 2] as [number, number])).act(cast('hammer-of-dawn'), 'B');
   it('pow.divine.hammer-of-dawn (6304): 6d6 + SPI holy, and 1d6 more against a Monster', () => {

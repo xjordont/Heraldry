@@ -35,7 +35,12 @@ case "$cmd" in
     out="$lane/out"; rm -rf "$out"; mkdir -p "$out"; bad=0
     if [ "$cmd" = sync ]; then mine="$lane/game"; theirs="$live"; else mine="$live"; theirs="$lane/game"; fi
     list="$lane/list"
-    if [ "$cmd" = land ]; then files > "$list"; else
+    if [ "$cmd" = land ]; then
+      files > "$list"
+      # Unsettled conflict markers never land, whatever the kind of file.
+      marked="$(while read -r k f; do [ -z "$k" ] || [ "$k" = D ] || { grep -qE '^(<<<<<<<|>>>>>>>) (live|lane)' "$lane/game/$f" && echo "$f"; } || true; done < "$list")"
+      [ -z "$marked" ] || { echo "Nothing was landed. Settle the conflict markers in:"; echo "$marked"; exit 1; }
+    else
       (cd "$lane" && rm -rf now && copy "$live" now && { diff -rq base now || true; } | sed -nE 's#^Files base/(.*) and now/.* differ$#M \1#p; s#^Only in now/?([^:]*): (.*)$#A \1/\2#p; s#^Only in base/?([^:]*): (.*)$#D \1/\2#p' | sed 's#^\(.\) /#\1 #' | while read -r k f; do if [ "$k" = A ] && [ -d "now/$f" ]; then (cd now && find "$f" -type f | sed 's/^/A /'); else echo "$k $f"; fi; done) > "$list"
       theirs="$lane/now"
     fi

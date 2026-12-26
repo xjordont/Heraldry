@@ -6,15 +6,6 @@ import { onHit } from './universal-2.ts';
 /** One that only lists its attacks. */
 const listed: RuleSpec = {};
 const curses: Op[] = [{ op: 'cond', to: 'tgt', c: 'cursed' }];
-/**
- * 8370: any combatant but the target and the Champion, ties at random (R-174). Orthogonal neighbours are 1" away, and diagonal ones farther.
- * Adjacent is within 1" in height as well (469), which a distance does not measure, and an object is no combatant.
- */
-const other = (x: string): string => `${x} != n('struck') && adj(self, ${x}) && !${x}.thing`;
-const beside = (range: 1 | 'melee'): Op => ({
-  op: 'pickUnits', as: 'swept', title: 'Sweeping Blow', random: true,
-  from: { t: 'unit', who: 'other', range, los: false, unseen: true, if: other('tgt') },
-});
 const MOVED = 'fx.monsters-4.moved';
 const marks: Op[] = [{ op: 'grant', to: 'self', until: 'adventure', rule: MOVED }];
 /** 8405: with an ally on the battlefield, and without one. */
@@ -47,7 +38,8 @@ export default {
     'mon.undead-champion.sweeping-blow': {
       on: [{ at: 'attackCrit', do: [
         { op: 'set', key: 'struck', v: 'tgt' },
-        { op: 'if', if: `count('others', self, 1, ${other('it')}) > 0`, then: [beside(1)], else: [beside('melee')] },
+        // The question settles a Dodge of the target first, as every op that may touch them does.
+        { op: 'if', if: "count('others', self, 'melee') > 0", then: [{ op: 'pickUnits', from: { t: 'unit', who: 'other', range: 'melee', los: false, unseen: true, if: "fn('monsters2.swept', self, n('struck'), tgt)" }, as: 'swept', title: 'Sweeping Blow', random: true }] },
         { op: 'damage', to: '$swept', roll: '1d6', type: 'blunt' },
       ] }],
     },

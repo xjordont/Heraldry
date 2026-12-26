@@ -21,13 +21,13 @@ import { Record as HeroRecord } from './make.tsx';
 const NEXT: Record<Place, string> = { make: 'Create the Heroes', outfit: 'Make ready', road: 'On the road', brief: 'To the battle', battle: 'Back to the battle', fought: 'Back to the battle', home: 'The Aftermath', town: 'To Town', wait: 'See who is asked', over: 'How it ended' };
 export const forward = (): void => { const s = camp.peek()!, p = s.place.peek(); if (p === 'battle' || p === 'fought') fight(); else to('go'); };
 /** Rooms of the Stronghold: those that stand, with their pictures, and those that can still be built. */
-export function Rooms({ comps, n, all }: { comps: readonly string[]; n: number; all?: boolean }) {
+export function Rooms({ comps, n, all }: { comps: readonly string[]; /** The price of the next one. Left out when nothing more will be built. */ n?: number; all?: boolean }) {
   const own = [...new Set(comps)], rest = (db.value?.components.all ?? []).filter((x) => !own.includes(x.id));
   return (
     <>
       <ul class="rooms" aria-label="The Stronghold">
         {own.map((id, i) => <li key={id} class="built"><button type="button" onClick={() => show(id)}><Picture id={artFor(id)} alt="" /><span><small>{i + 1}</small><b>{nameOf(id)}</b></span></button></li>)}
-        {Array.from({ length: Math.max(0, 5 - own.length) }, (_, i) => <li key={`e${i}`} class="empty"><div><small>{own.length + i + 1}</small>{i === 0 ? <b>Next: <Coins n={n} /></b> : <b>Not built</b>}</div></li>)}
+        {Array.from({ length: Math.max(0, 5 - own.length) }, (_, i) => <li key={`e${i}`} class="empty"><div><small>{own.length + i + 1}</small>{i === 0 && n !== undefined ? <b>Next: <Coins n={n} /></b> : <b>Not built</b>}</div></li>)}
       </ul>
       {all && rest.length > 0 && <details class="scn"><summary>What can still be built</summary><div class="lines">{rest.map((x) => <button key={x.id} type="button" class="gear" onClick={() => show(x.id)}><b>{x.name}</b><span class="quiet"><Rich text={does(x.id, 90)} links={false} /></span></button>)}</div></details>}
     </>
@@ -133,12 +133,12 @@ export function End({ c }: { c: Campaign }) {
       <Page title="The end" arms={11}>
         <Picture id={mine ? 'ART-END-THE-CAMPAIGN-CYCLE' : 'ART-WOR-1-3-1-THE-FALL'} cls="entry-art scenario" alt="" eager />
         <header class="report-head"><h2>{shared ? 'A shared Triumph' : won}</h2><Brush /></header>
-        <p class="lede">{shared ? `${p.name} and ${rival!.name} finished their Strongholds in the same Town Phase.` : mine ? `The Stronghold of ${p.name} stands.` : o.winners.includes(1) ? `${rival!.name} have finished their Stronghold first.` : `${p.name} have buried too many.`}</p>
+        <p class="lede">{shared ? `${p.name} and ${rival!.name} finished their Strongholds in the same Town Phase.` : mine ? `The Stronghold of ${p.name} stands.` : o.winners.includes(1) ? `${rival!.name} have finished their Stronghold first.` : p.graves.length + p.dead.length >= 4 ? `${p.name} have buried too many.` : `${p.name} have nobody left to send.`}</p>
         <p><Rich text={/[.!?]$/.test(o.why) ? o.why : `${o.why}.`} /></p>
         {mine && <Said t={does('rule.11-1-5.triumph', 300)} />}
         <StatBar cells={[['Adventures', c.past.length], ['Components', <>{new Set(p.comps).size}<small>/5</small></>], ['Coins earned', <Coins key="c" n={paid} />], ['Deaths', dead.filter((x) => x.gone).length]]} />
         <Label>The Stronghold</Label>
-        <Rooms comps={p.comps} n={nextCost(c)} />
+        <Rooms comps={p.comps} />
         {p.heroes.length > 0 && <><Label>Those who saw it</Label><Troop l={p.heroes} /></>}
         {dead.length > 0 && <><Label>Those who did not</Label>{dead.map((x) => <Memorial key={`${x.m.hero.id}${x.adv}`} x={x} gone={x.gone} onClick={() => to(`hero/${x.m.hero.id}`)} />)}</>}
         <Label>The adventures</Label>

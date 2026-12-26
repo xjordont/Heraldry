@@ -43,7 +43,7 @@ export default {
     [`${BAILIFF}.sentence-of-ice`]: onHit([{ op: 'check', who: 'tgt', ab: 'SPI', against: 'immobilized', fail: [{ op: 'cond', to: 'tgt', c: 'immobilized', until: 'roundEnd' }] }], `${BAILIFF}.sentence-of-ice`),
     [`${BAILIFF}.sentence-of-stillness`]: onSix([
       { op: 'check', who: 'enemies(self, 8, los)', ab: 'SPI', against: 'stunned ice', as: 'ok' },
-      { op: 'damage', to: 'enemies(self, 8, los)', roll: '2d8', type: 'ice', half: 'in($ok, tgt)' },
+      { op: 'damage', to: 'enemies(self, 8, los)', roll: '2d8', type: 'ice', half: 'in($ok, tgt)', sep: false },
       { op: 'cond', to: '$okFailed', c: 'stunned', until: 'roundEnd' },
     ]),
     [`${BAILIFF}.aura-of-frozen-law`]: mire(4, 'Aura of Frozen Law'),
@@ -61,7 +61,7 @@ export default {
       do: [{ op: 'check', who: 'tgt', ab: 'SPI', against: 'immobilized', fail: [{ op: 'pull', to: 'tgt', d: 4 }, { op: 'cond', to: 'tgt', c: 'immobilized', until: 'roundEnd' }] }],
     }),
     [`${WARDEN}.wild-staff`]: onHit([{ op: 'check', who: 'tgt', ab: 'STR', against: 'slowed', fail: [{ op: 'cond', to: 'tgt', c: 'slowed', until: 'roundEnd' }] }], `${WARDEN}.wild-staff`),
-    [`${WARDEN}.thundering-stamp`]: onSix([{ op: 'damage', to: 'enemies(self, 4)', roll: '2d8', type: 'blunt' }]),
+    [`${WARDEN}.thundering-stamp`]: onSix([{ op: 'damage', to: 'enemies(self, 4)', roll: '2d8', type: 'blunt', sep: false }]),
     [`${WARDEN}.forest-stride`]: { mods: [{ q: 'ignoreTerrain' }] },
     // Each start of a Monster Phase is one resolution: what burned before it stops this one alone.
     [`${WARDEN}.verdant-regeneration`]: {

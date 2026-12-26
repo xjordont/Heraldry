@@ -281,3 +281,44 @@ describe('the closer: corrections of weather-2', () => {
     expect(has(m, 'G', 'slowed')).toBe(true);
   });
 });
+
+/* Sweep 3, auditor b1. */
+describe('sweep 3', () => {
+  const heat = S + 'unbearable-sun-and-heat', mirage = S + 'shimmering-heat-mirage', wet = M + 'oppressive-humidity-and-stillness';
+  it('sweep3 wea.sun-drowned.shimmering-heat-mirage (11992, 4864): a target with the Amulet of Perfect Endurance is as hard to aim at, and a shooter with it aims well', async () => {
+    await ready('weather-2', 'items-4');
+    const amulet = worn('itm.amulet-of-perfect-endurance', 'neck');
+    const t = sky(mirage, ['A..........B'], pair(bow, amulet)); t.start('A').act('attack:0', 'B');
+    expect(t.u('B').rules.length + JSON.stringify(t.u('B').items).length).toBeGreaterThan(0);
+    expect(rolls(t)[0]).toEqual(['Cover']);
+    const both = { rec: { items: [{ e: 'wpn.longbow', q: 1, slot: 'both' }, { e: 'itm.amulet-of-perfect-endurance', q: 1, slot: 'neck' }] } };
+    const u = sky(mirage, ['A..........B'], pair(both)); u.start('A').act('attack:0', 'B');
+    expect(rolls(u)[0]).toEqual([]);
+  });
+  it('sweep3 wea.sun-drowned.shimmering-heat-mirage (11992): exactly 10" is not more, a hair more by the diagonal is', () => {
+    const t = sky(mirage, ['A.........B'], pair(bow)); t.start('A').act('attack:0', 'B');
+    expect(rolls(t)[0]).toEqual([]);
+    const u = sky(mirage, ['A..........', '..........B'], pair(bow)); u.start('A').act('attack:0', 'B');
+    expect(rolls(u)[0]).toEqual(['Cover']); // 9 squares and one diagonal: 10.5"
+  });
+  it('sweep3 wea.sun-drowned.unbearable-sun-and-heat (11990): in Round 1 nobody pays HP, in Round 2 an attack and 2 AP of Move cost 1 HP together', () => {
+    const t = sky(heat, ['AB........', '..........'], pair({ ...worn('wpn.longsword', 'main'), hp: 40, ap: 3 }, { hp: 90 }));
+    t.start('A').act('attack:0', 'B').end(); expect(t.u('A').hp).toBe(40);
+    t.round().start('A').act('attack:0', 'B').move(0, 1).end(); expect(t.u('A').hp).toBe(39);
+  });
+  it('sweep3 wea.mire.oppressive-humidity-and-stillness (12004): who begins the round in Difficult Terrain and comes back to it enters it for the first time then', () => {
+    const t = sky(wet, ['dA......B'], pair());
+    t.set((s) => { s.units[t.id('A')].sq = 0; }).dice([20, 2]).start('A').move(1, 0);
+    expect([has(t, 'A', 'slowed'), t.left]).toEqual([false, 1]);
+    t.move(0, 0); expect([has(t, 'A', 'slowed'), t.left]).toEqual([true, 0]);
+    t.end(); expect(has(t, 'A', 'slowed')).toBe(false);
+  });
+  it('sweep3 wea.mire.oppressive-humidity-and-stillness (12004): once Slowed out of turn, they stay so through the end of the round, up to the end of their next activation', () => {
+    const t = sky(wet, ['BA.d.....'], pair());
+    t.start('A').end().dice([20, 2]); run(t, 'B', [{ op: 'push', to: '$x', d: 3 }], { x: t.id('A') });
+    expect([t.u('A').sq, has(t, 'A', 'slowed'), t.left]).toEqual([3, true, 0]);
+    t.round(); expect(has(t, 'A', 'slowed')).toBe(true);
+    t.start('A'); expect(has(t, 'A', 'slowed')).toBe(true);
+    t.end(); expect(has(t, 'A', 'slowed')).toBe(false);
+  });
+});

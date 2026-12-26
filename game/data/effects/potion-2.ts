@@ -68,9 +68,9 @@ export default {
       { q: 'moveThrough', v: 'all' },
       { q: 'untargetable', if: "e('kind') == 'enemy' && (atk.attack || atk.power || atk.scroll || atk.ability)" },
       { q: 'resist', v: 'all' },
-      { q: 'noUse', v: 'attack power scroll block parry reflex' },
+      { q: 'noUse', v: 'attack power block parry reflex' },
       { q: 'noAttack' },
-      { q: 'noPower' },
+      { q: 'noPower', if: "!e('scroll')" }, // R-101: 4250 names no scroll.
       { q: 'noContest' },
     ]),
     'pot.t3.potion-of-greater-arcane-strikes': strikes('Potion of Greater Arcane Strikes', 3, 1),

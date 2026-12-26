@@ -335,7 +335,9 @@ export default {
         ? up.filter((o) => !o.x?.reinforced || j.s.units[o.body![0]].hp < j.s.units[o.body![0]].hpMax).map((o) => ({ k: 'use' as const, obj: o.id, worth }))
         : boonTo(j) === side ? j.heroes(side).filter((h) => h.at === 'in' && j.pve).map((h) => ({ k: 'exit' as const, who: h.id, worth: 8 * j.coin }))
           : j.n('released') ? [] : up.map((o) => ({ k: 'kill' as const, u: o.body![0], worth }));
-      return [...mine, ...chestUse(j)];
+      // 14228: a Liberator who attacks the Cinder Lord forfeits the Boon.
+      const lord = j.foes(LORD)[0], spared: Goal[] = lord && j.role(side) === 'Liberators' && !j.n('forfeit') && boonTo(j) < 0 ? [{ k: 'spare', u: lord.id, worth: 8 * j.coin }] : [];
+      return [...mine, ...spared, ...chestUse(j)];
     },
   }],
   ops: {

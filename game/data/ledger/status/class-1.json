@@ -139,11 +139,15 @@
   "tests": [
    "tal.fighter.iron-discipline (2772): 1 AP to reroll a failed STR, DEX, or SPI Check, and the new result holds",
    "tal.fighter.iron-discipline (2772): not an INT Check, not one that passes, and not one that is part of a Reaction",
-   "tests/unit/audit-class-1.test.ts#tal.fighter.iron-discipline (2772): your own failed Push in your own activation, which Relentless then follows"
+   "tests/unit/audit-class-1.test.ts#tal.fighter.iron-discipline (2772): your own failed Push in your own activation, which Relentless then follows",
+   "tests/unit/consistency-1.test.ts#R-278",
+   "tests/unit/audit-consistency-1.test.ts#audit tal.fighter.iron-discipline",
+   "tests/unit/audit-consistency-2.test.ts#audit2 tal.fighter.iron-discipline"
   ],
   "implementedBy": "class-1 author",
-  "ruling": "A Casting Check is not a STR, DEX, or SPI Check (2772). The AP is committed when a damaging effect is declared (1433).",
-  "auditedBy": "class-shared and class-1 auditor",
+  "ruling": "A Casting Check is a Check of its ability (R-278). The AP is committed when a damaging effect is declared (1433).",
+  "note": "It answers any Check of STR, SPI, or DEX, Casting Checks as well (R-278). Corrected after an audit: not the Casting Check of a Power that is itself cast as a Reaction (2772).",
+  "auditedBy": "consistency-audit-2",
   "auditedHash": "006a6e132f9b7627"
  },
  {

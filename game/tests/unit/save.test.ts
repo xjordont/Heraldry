@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { checksum, choose, decode, encode, fileName, fromFile, MIGRATE, SCHEMA, seal, sound, toFile, unseal, type Meta, type Rec } from '../../src/save/codec.ts';
-import { localBackend, makeStore, memoryBackend, type Backend } from '../../src/save/store.ts';
+import { bringOver, localBackend, makeStore, memoryBackend, type Backend } from '../../src/save/store.ts';
 
 const meta = (id = 'g1', at = 1000): Meta => ({ id, kind: 'battle', name: 'The Dust Company', note: 'Round 3 of 5', at });
 const game = { round: 3, map: { type: new Uint8Array([0, 0, 0, 0, 3, 3, 1]), feat: new Int16Array([-1, -1, -1, 300]), elev: new Int8Array([-2, 0]), f: new Float32Array([0.5, -0]) }, name: 'Edric "the Tall"', none: null };
@@ -95,5 +95,21 @@ describe('store', () => {
     await s.save(meta(), game);
     expect(await s.load('g1')).toMatchObject({ data: game });
     expect(() => localBackend({ ...ls, setItem: () => { throw new Error('denied'); } } as Storage)).toThrow();
+  });
+  it('brings over what a slow start left in the other place, and writes over nothing', async () => {
+    const from = memoryBackend(), to = memoryBackend(), a = makeStore(from, { now: () => 9 }), b = makeStore(to, { now: () => 5 }), meta = (id: string) => ({ id, kind: 'battle' as const, name: id, note: '' });
+    await a.save(meta('g1'), { i: 1 }); await a.save(meta('g2'), { i: 'new' }); await a.setItem('settings', 7);
+    await b.save(meta('g2'), { i: 'old' });
+    await from.put([['s/broken/0', { v: 1 }], ['m/broken', { id: 'broken' }]]);
+    expect(await bringOver(from, to)).toBe(2);
+    const c = makeStore(to), l = (await c.list()).map((m) => m.id).sort();
+    expect(l).toHaveLength(3);
+    expect(await c.load('g1')).toMatchObject({ data: { i: 1 } });
+    expect(await c.load('g2')).toMatchObject({ data: { i: 'old' } });
+    expect(await c.load(l.find((x) => x.startsWith('g2-'))!)).toMatchObject({ data: { i: 'new' } });
+    expect(await c.getItem('settings')).toBe(7);
+    // What cannot be read stays where it is, and a second time brings nothing twice.
+    expect(await from.keys('')).toEqual(['s/broken/0', 'm/broken']);
+    expect(await bringOver(from, to)).toBe(0);
   });
 });

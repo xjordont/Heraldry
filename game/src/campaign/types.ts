@@ -91,7 +91,7 @@ export interface Town { tap: number; /** Of the party that completed the adventu
 /* --------------------------------------------------------------- the battle */
 
 export interface Account { why: string; n: number; worth?: number; items?: Gear[]; kind?: string; ent?: string; kept: boolean }
-export interface HeroEnd { id: string; at: string; hp: number; nrg: number; luck: number; wounds: number; injuries: number[]; items: Gear[]; injuryMod: number; /** Boons that were used. */ used: string[]; marks: { r: string; v?: Record<string, number> }[]; sq: number }
+export interface HeroEnd { id: string; at: string; hp: number; nrg: number; luck: number; wounds: number; injuries: number[]; items: Gear[]; injuryMod: number; /** Boons that were used. */ used: string[]; marks: { r: string; v?: Record<string, number> }[]; sq: number; /** The round in which this Hero died, if it is known. */ died?: number }
 export interface SideEnd { coins: number; cut: number; lines: Account[]; heroes: HeroEnd[]; /** Hirelings slain. */ slain: string[]; lasting: LastingFor[] }
 /** The finished battle as the campaign keeps it. */
 export interface Result { grade: string; winner: Side | -1; why: string; round: number; sides: (SideEnd | null)[]; /** Anything else that later steps want to know: Accept Contract. */ facts: Record<string, Json> }

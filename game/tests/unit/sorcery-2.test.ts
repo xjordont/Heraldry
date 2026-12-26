@@ -63,9 +63,9 @@ describe('areas and chains', () => {
     expect([dmg(t, 'B'), dmg(t, 'C'), dmg(t, 'D'), t.u('A').nrg]).toEqual([9, 9, 0, 17]);
     expect(t.evs('damage')[0]).toMatchObject({ type: 'piercing' });
   });
-  it('pow.sorcery.shatterwave (6503): 2d8 + SPI lightning, and each is Pushed 2" directly away from the centre of the square (one diagonal step, 1.5")', () => {
+  it('pow.sorcery.shatterwave (6503): 2d8 + SPI lightning, and each is Pushed 2" directly away from the chosen centre (R-193; one diagonal step, 1.5")', () => {
     const t = put(['ABCD......', ...open(9, 10)], { A: mage(['shatterwave']), B: foe(), C: foe(), D: pal() }).set((s) => { const w = s.map.w; [s.units[1].sq, s.units[2].sq, s.units[3].sq] = [3 * w + 3, 5 * w + 5, 3 * w + 5]; }).start('A');
-    act(t.dice(PASS, [8, 5], [8, 4]), 'shatterwave', area(3, 3));
+    act(t.dice(PASS, [8, 5], [8, 4]), 'shatterwave', area(4, 4));
     expect([dmg(t, 'B'), dmg(t, 'C'), dmg(t, 'D')]).toEqual([11, 11, 0]);
     expect([at(t, 'B'), at(t, 'C'), at(t, 'D')]).toEqual([[2, 2], [6, 6], [5, 3]]);
   });

@@ -69,7 +69,7 @@ export class Turn {
     this.spd = l.pace(u);
     this.arms = l.arms(u).filter((a) => a.ready && a.ap <= this.k);
     this.moveAp = Math.max(1, apFor(s, u, 'move'));
-    this.beside = l.once('beside', () => { const b = new Uint8Array(g.n); for (const t of l.foes) { const n = t.sz < 2 ? 1 : t.sz, x = t.sq % w, y = (t.sq / w) | 0; for (let j = Math.max(0, y - 1); j <= Math.min(g.h - 1, y + n); j++) for (let i = Math.max(0, x - 1); i <= Math.min(w - 1, x + n); i++) b[j * w + i] = 1; } return b; });
+    this.beside = l.once('beside', () => { const b = new Uint8Array(g.n); for (const t of l.foes) { if (t.still) continue; const n = t.sz < 2 ? 1 : t.sz, x = t.sq % w, y = (t.sq / w) | 0; for (let j = Math.max(0, y - 1); j <= Math.min(g.h - 1, y + n); j++) for (let i = Math.max(0, x - 1); i <= Math.min(w - 1, x + n); i++) b[j * w + i] = 1; } return b; });
     for (const t of l.foes) { const k = l.kill(t); if (k > 0.2) this.quarry.push({ t, k, from: flood(g, [t.sq]) }); }
     // Too many to look at each one from every square: those that are worth the most for their distance.
     if (this.quarry.length > 9) { this.quarry.sort((a, b) => b.k / (6 + distHalf(w, u.sq, u.sz, b.t.sq, b.t.sz)) - a.k / (6 + distHalf(w, u.sq, u.sz, a.t.sq, a.t.sz)) || a.t.id - b.t.id); this.quarry.length = 9; }
@@ -142,8 +142,9 @@ export class Turn {
     }
     const d = j.to && j.to[sq] >= 0 ? j.to[sq] : 60, legs = Math.ceil(Math.max(0, d - 3) / spd);
     if (k === 'carry') {
-      const need = legs + j.guard + 1 + Math.ceil((j.outFrom + exit) / laden), first = 1 / (1 + Math.exp((legs - ap * 0.5 - j.rival) / 1.6));
-      return j.worth * (slack(time - need) * (TUNE.first + 0.4 * first) - d * l.pull);
+      const need = legs + j.guard + (j.ap ?? 1) + Math.ceil((j.outFrom + exit) / laden), first = 1 / (1 + Math.exp((legs - ap * 0.5 - j.rival) / 1.6));
+      // Alone, distance weighs so much that the way out has to count before the thing is taken as well, or to take it would look like a loss.
+      return j.worth * (slack(time - need) * (TUNE.first + 0.4 * first) - (d + (l.contest ? 0 : Math.max(0, j.outFrom))) * l.pull);
     }
     if (k === 'hold' || k === 'guard') return j.worth * ((d <= 2 ? 1 : 0.8 * slack(time - legs)) - d * l.pull);
     // What is still shut is worth clearly less than what has been opened, or to stand beside it would be as good as to open it.
@@ -182,13 +183,31 @@ export class Turn {
       if (fly.max > 0) fly.cost.forEach((c, q) => { if (c > 0 && !seen.has(q)) this.places.push({ sq: q, ap: this.moveAp, how: 'fly', at: this.places.length }); });
     }
   }
-  /** Which sleepers would hear us there (9.4), and what that costs. */
-  private wake(sq: Sq): number {
-    if (!this.rest.length) return 0;
-    let n = 0;
-    const quiet = has(this.u, 'hidden') && this.l.shade(this.u, sq);
-    for (const g of this.rest) if (this.l.hears(g.at, sq, this.u.sz, quiet)) n += g.cost;
-    return n;
+  /** Which sleepers would hear us there (9.4): one bit for each of them. */
+  private stirs(sq: Sq): number {
+    if (!this.rest.length || sq < 0) return 0;
+    let m = this.heard.get(sq);
+    if (m === undefined) {
+      m = 0;
+      const quiet = has(this.u, 'hidden') && this.l.shade(this.u, sq);
+      this.rest.forEach((g, i) => { if (this.l.hears(g.at, sq, this.u.sz, quiet)) m! |= 1 << i; });
+      this.heard.set(sq, m);
+    }
+    return m;
+  }
+  private heard = new Map<Sq, number>();
+  /** What it costs that those of these bits wake. */
+  private woken(m: number): number { let n = 0; if (m) this.rest.forEach((g, i) => { if (m & (1 << i)) n += g.cost; }); return n; }
+  private wake(sq: Sq): number { return this.woken(this.stirs(sq)); }
+  /** The same for the whole way there: a Group wakes as soon as somebody passes by. */
+  private passing(p: Place): number {
+    const r = this.walk;
+    if (p.how !== 'walk' || !r || !this.rest.length) return this.wake(p.sq);
+    let m = this.stirs(p.sq);
+    // A node is a square, plus the size of the board for every layer.
+    const n = this.l.g.n;
+    for (let a = r.last ? r.last[p.sq] : p.sq, i = 0; i < 80 && a >= 0; i++) { a = r.prev[a] - 1; if (a < 0 || a % n === this.u.sq) break; m |= this.stirs(a % n); }
+    return this.woken(m);
   }
 
   /* -------------------------------------------------------------- blows */
@@ -253,7 +272,7 @@ export class Turn {
     for (const p of this.places) {
       const d = l.danger(u, p.sq), hp = u.hp + u.thp, x = falls(d.all, hp), f = this.fight(p);
       let v = -d.all * l.hurt(u) - x * l.life(u) + this.work(p.sq, 0) + f.hope + l.site(u, p.sq);
-      v -= this.wake(p.sq);
+      v -= this.passing(p);
       if (p.ap > 0) v -= (p.how === 'walk' ? this.leave + (risk ? risk[p.sq] * (hp <= 8 ? 2.4 : 0.9) : 0) : 0) + p.ap * 0.05;
       this.pos.push(v);
       const grab = this.grab(p);
@@ -314,7 +333,7 @@ export class Turn {
       if (t && gap(this.l.w, p.sq, this.u.sz, t.sq, t.sz) <= 1) { const was = x.w * this.job(x.j, p.sq, this.u, x.laden, 0); l.push({ o: -1, u: t.id, f: (m) => (m >= (x.j.ap ?? 1) ? x.j.worth - was : -1e9) }); continue; }
       if (this.beside[p.sq] || !o || (k !== 'carry' && k !== 'use') || o.held >= 0 || !this.near(p.sq, o)) continue;
       const was = x.w * this.job(x.j, p.sq, this.u, x.laden, 0);
-      l.push({ o: o.id, f: (m) => (k === 'use' ? x.j.worth : this.job(x.j, p.sq, this.u, x.laden, m - 1, true)) - was });
+      l.push({ o: o.id, f: (m) => (m >= (x.j.ap ?? 1) ? (k === 'use' ? x.j.worth : this.job(x.j, p.sq, this.u, x.laden, m - (x.j.ap ?? 1), true)) - was : -1e9) });
     }
     return l.length ? (m) => { let v = -1e9, o = -1, u: Uid | undefined; for (const x of l) { const n = x.f(m); if (n > v) { v = n; o = x.o; u = x.u; } } return { v, o, ...(u === undefined ? {} : { u }) }; } : null;
   }

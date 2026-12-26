@@ -278,6 +278,7 @@ export class Content {
         if (o.npc !== undefined && o.npc !== true) word(o.npc, ['prey'], 'arrive.npc');
         if (o.npc) { if (!o.units) throw new Error('arrive: npc needs units'); for (const k of ['awake', 'hostile', 'cap', 'total', 'cv', 'ready'] as const) if (o[k] !== undefined) throw new Error(`arrive: "${k}" belongs to Monsters, not to an npc`); }
         if (o.worth !== undefined) { if (!o.npc) throw new Error('arrive: worth belongs to an npc'); compile(o.worth); }
+        if (o.rule !== undefined && (o.npc || o.group !== undefined)) throw new Error('arrive: "rule" belongs to Monsters that an event sends');
         if (o.total !== undefined) compile(o.total);
         for (const u of o.units ?? []) { only(u, ['m', 'n'], 'units'); if (u.n !== undefined) dice(u.n); }
         if ((o.mid || o.free || o.near) && !/^edge:/.test(o.at ?? '')) throw new Error('arrive: mid, free, and near belong to an edge');
@@ -426,7 +427,7 @@ const THINGS: Partial<Record<Op['op'], string[]>> = {
   wake: ['op', 'who', 'r', 'at', 'maxLvl', 'as', 'else', 'if'],
   object: ['op', 'how', 'of', ...OBJECT.make, 'at', 'each', 'item', 'to', 'n', 'until', 'as', 'if'],
   tally: ['op', 'key', 'who', 'n', 'to', 'min', 'max', 'per', 'as', 'if'], claim: ['op', 'key', 'per', 'do', 'else', 'if'], escort: ['op', 'who', 'with', 'if'], mount: ['op', 'who', 'on', 'h', 'off', 'if'],
-  arrive: ['op', 'npc', 'worth', 'group', 'units', 'random', 'total', 'cv', 'ready', 'else', 'at', 'near', 'mid', 'free', 'within', 'name', 'key', 'awake', 'hostile', 'cap', 'as', 'if'], hostile: ['op', 'who', 'to', 'spare', 'if'], control: ['op', 'who', 'to', 'ap', 'off', 'if'], party: ['op', 'side', 'do', 'else', 'if'], still: ['op', 'who', 'off', 'if'],
+  arrive: ['op', 'npc', 'worth', 'group', 'units', 'random', 'total', 'cv', 'ready', 'else', 'at', 'near', 'mid', 'free', 'within', 'rule', 'name', 'key', 'awake', 'hostile', 'cap', 'as', 'if'], hostile: ['op', 'who', 'to', 'spare', 'if'], control: ['op', 'who', 'to', 'ap', 'off', 'if'], party: ['op', 'side', 'do', 'else', 'if'], still: ['op', 'who', 'off', 'if'],
 };
 const HOSTILE = ['all', 'parties', 'party', 'rival', 'none'];
 /** For whom a tally, a claim, or a limit counts (object.ts). */

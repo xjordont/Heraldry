@@ -1,7 +1,7 @@
 // The log speaks as the worked example does (A.11, lines 16403 to 16545), from the engine's real events.
 import { beforeAll, describe, expect, it } from 'vitest';
 import { nameOf, setDb } from '../../src/ui/book.ts';
-import { heading, list, Log, outcome, plainLine, squareName, type Line } from '../../src/ui/log.ts';
+import { agree, crowd, heading, list, Log, outcome, plainLine, plenty, plural, squareName, type Line } from '../../src/ui/log.ts';
 import { backlash } from '../../src/ui/table.ts';
 import type { Ev, State } from '../../src/engine/types.ts';
 import { ready, table, type Table } from '../kit.ts';
@@ -136,6 +136,25 @@ describe('what the log left unsaid', () => {
     expect(outcome(l(check.replace('Goblin 2 makes', 'The Advanced Goblin Shaman of the Broken Tooth makes')), 'Mara')).toBe('The Advanced Goblin Shaman of the Broken Tooth fails.');
     expect(outcome(l(`${check.replace('Goblin 2 makes', 'The Advanced Goblin Shaman of the Broken Tooth makes')} **Sleep** fails.`), 'Mara')).toBe('Sleep fails.');
     expect(outcome(l('Goblin, Goblin 2, Goblin 3, and Goblin 4 wake, because an enemy comes near and they have heard the noise of it.'), 'Goblin')).toBe('Goblin, Goblin 2, Goblin 3, and Goblin 4 wake.');
+  });
+  it('puts what a blow took before the condition that came with it', () => {
+    const l = (x: string): Line => ({ id: 1, k: 'say', text: x, ents: [], sums: [] }) as unknown as Line, blow = 'Edric attacks Dire Wolf 3 with the **Longsword**. 1d8 = 8, +3 STR, explodes for 2, total 13. It is a **Critical Hit**. Dire Wolf 3 has **AV** 1. Dire Wolf 3 takes 12 slashing damage and falls from 20 HP to 8 HP. Dire Wolf 3 becomes **Bleeding**.';
+    expect(outcome(l(blow), 'Edric')).toBe('Critical Hit: Dire Wolf 3 takes 12 slashing damage and falls from 20 HP to 8 HP.');
+    expect(outcome(l(blow.replace('It is a **Critical Hit**. ', '').replaceAll('Dire Wolf 3', 'Orc')), 'Edric')).toBe('Edric: Orc takes 12 slashing damage and falls from 20 HP to 8 HP. Orc becomes Bleeding.');
+  });
+  it('names the attack on the last line, and not only which one of the activation it is', () => {
+    expect(outcome({ id: 1, k: 'say', text: 'Mara attacks Goblin 2 with the **Dagger**. It is their second attack this activation.', ents: [], sums: [] } as unknown as Line, 'Mara')).toBe('Mara attacks Goblin 2 with the Dagger.');
+  });
+  it('counts a crowd, and gives a party the verb of its name', () => {
+    expect(['Goblin', 'Dire Wolf', 'Harpy', 'Strongbox', 'Undead Crossbowman', 'Frozen Skeleton', 'Imp', 'Banshee', 'Vrymk'].map(plural)).toEqual(['Goblins', 'Dire Wolves', 'Harpies', 'Strongboxes', 'Undead Crossbowmen', 'Frozen Skeletons', 'Imps', 'Banshees', 'Vrymks']);
+    expect(crowd(['Lizardfolk Warrior', 'Bogling', 'Bogling 2'])).toBe('Lizardfolk Warrior and 2 Boglings');
+    expect(['Black Briar Raiders', 'Black Pike Company', "Widow's Tithe", "Saint Orrin's Few", 'Broken Tabards'].map(plenty)).toEqual([true, false, false, true, true]);
+    expect([agree('Road Wardens has given up.'), agree('Tollgate Company has given up.')]).toEqual(['Road Wardens have given up.', 'Tollgate Company has given up.']);
+  });
+  it('gives each thing that rolls for AV its own die, and says when something covers the whole map', () => {
+    const t = scene(), u = t.id('E'), n = t.s.map.w * t.s.map.h;
+    expect(text([{ t: 'av', src: 9, u, rolls: [{ d: 6, r: 1, why: 'Breastplate' }, { d: 8, r: 6, why: 'Kite Shield' }], parts: [{ n: 1, why: 'Breastplate' }, { n: 6, why: 'Kite Shield' }], full: 7, n: 7 }], t.s)).toBe("Edric's Breastplate rolls d6 = 1 and the Kite Shield rolls d8 = 6.");
+    expect(text([{ t: 'zone', id: 4, name: 'Fog', cells: Array.from({ length: n }, (_, i) => i) }], t.s)).toBe('**Fog** covers the whole map.');
   });
   it('tells friend from foe among those who are hit together', () => {
     const t = scene(), E = t.id('E'), V = t.id('V'), M = t.id('M'), s = { ...t.s, srcs: [{ id: 9, k: 'ability', name: 'Thorn Burst', ent: '', by: M, tg: [V, E], aff: [] }] } as unknown as State;

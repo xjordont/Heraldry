@@ -122,7 +122,7 @@ describe('The Frost Bailiff Magistrate (10318)', () => {
   it('mon.the-frost-bailiff-magistrate.sentence-of-stillness (10336): on a 6, each enemy within 8" in LOS: 2d8 ice and Stunned, or half and not', () => {
     const t = field(['W.......A', 'B........', '.........', '........C'], BAILIFF, { B: { plain: [0, 0, 0, 30] } });
     // A at 8" and B beside it are inside; C, at more than 8", is not.
-    t.say().dice([6, 6, 'Stillness'], [20, 2, ''], [20, 15, ''], ...d(8, 4, 4, 'Stillness'), [6, 1, 'AI Step 1'], [6, 1, 'AI Step 2'], ...d(8, 3, 1, 'Sentence'), [20, 20, '']).start('W');
+    t.say().dice([6, 6, 'Stillness'], [20, 2, ''], [20, 15, ''], ...d(8, 2, 4, 'Stillness'), [6, 1, 'AI Step 1'], [6, 1, 'AI Step 2'], ...d(8, 3, 1, 'Sentence'), [20, 20, '']).start('W');
     const got = t.last.filter((e) => e.t === 'damage' && e.ent === `${BAILIFF}.sentence-of-stillness`).map((e) => [t.u(e.u as number).name, e.n]);
     expect(Object.fromEntries(got)).toEqual({ A: 8, B: 4 });
     expect([has(t, 'A', 'stunned'), has(t, 'B', 'stunned')]).toEqual([true, false]);

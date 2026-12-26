@@ -5,6 +5,7 @@ import { ctx, type Ctx } from '../engine/flow.ts';
 import { canPlace, cellsOf as spaceOf, distHalf, terrKeyOf } from '../engine/geom.ts';
 import { wakeGroup } from '../engine/move.ts';
 import { placeAt } from '../engine/place.ts';
+import { levelAt } from '../engine/move.ts';
 import { moved, touch } from '../engine/query.ts';
 import { G2, hasLos, losToSq, occ, on, unseen } from '../engine/space.ts';
 import { isEnemy } from '../engine/unit.ts';
@@ -14,6 +15,7 @@ import { choose, settle } from '../monsters/target.ts';
 import { generate, setupChoices, turned, type SideName } from '../setup/mapgen.ts';
 import { T } from './data.ts';
 import { setMap } from './ground.ts';
+import { wayOf } from './objects.ts';
 import type { Goal, ScenarioFile } from './types.ts';
 
 const Q = 'scn.undermarches-3', R = 'scn.undermarches-4', FX = 'fx.scn-undermarches-2';
@@ -249,8 +251,10 @@ export default {
       return g.pop({ names: { two: n[c.tgt] >= 2 ? 1 : 0 } });
     },
     /** 13216 and 13209: the alarm, and the Group in the passage that a Hero approaches. */
-    raidLook(g: G) {
-      const s = g.s, w = s.map.w, towers = towerCells(s), heroes = heroesUp(s);
+    raidLook(g: G, f: Frame) {
+      const s = g.s, w = s.map.w, towers = towerCells(s), c = f.v.c as Ctx, up = heroesUp(s), m = up.find((u) => u.id === c.self);
+      // 1359: whoever is carried past by forced movement has come as near as one who walks the same way.
+      const heroes = [...up, ...(m ? wayOf(m, c.e).slice(1).map((sq) => ({ ...m, sq, z: levelAt(s, sq, m) })) : [])];
       if (!s.scen.alarm && heroes.some((u) => towers.some((q) => distHalf(w, u.sq, u.sz, q, 1) <= 24 && losToSq(s, u, q)))) { s.scen.alarm = 1; touch(s); g.emit('note', { k: 'text', text: 'The alarm is raised.' }); }
       for (const x of s.groups) if (!x.awake && x.x?.passage && x.units.some((i) => on(s.units[i]) && heroes.some((h) => distHalf(w, h.sq, h.sz, s.units[i].sq, s.units[i].sz) <= 12))) wakeGroup(g, x.n, `${R}.alarm-system`);
       return g.pop();

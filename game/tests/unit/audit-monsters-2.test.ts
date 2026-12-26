@@ -183,11 +183,13 @@ describe('audit: Ogre', () => {
     const t = field(['A..B', '.OO.', '.OOC'], { O: OGRE }, { A: { hp: 30 } }).dice([12, 12, 'Great Club'], [12, 2, 'Great Club'], [8, 5, 'Sweeping Blow']).start('O');
     expect([lost(t, 'A', 30), lost(t, 'B'), lost(t, 'C'), t.left]).toEqual([16, 0, 5, 0]);
   });
-  it('audit mon.ogre.sweeping-blow (8123): a lone diagonal neighbour is struck, and equals are a die (R-174)', () => {
+  it('audit mon.ogre.sweeping-blow (8123): a lone diagonal neighbour is struck, the lower HP decides between two equally near, and equals are a die (R-174, 7685)', () => {
     const one = field(['A..B', '.OO.', '.OO.'], { O: OGRE }, { A: { hp: 30 } }).dice([12, 12, 'Great Club'], [12, 2, 'Great Club'], [8, 5, 'Sweeping Blow']).start('O');
     expect(lost(one, 'B')).toBe(5);
-    const two = field(['.A..', '.OOB', '.OOC'], { O: OGRE }, { A: { hp: 30 }, B: { hp: 35 } }).dice([12, 12, 'Great Club'], [12, 2, 'Great Club'], [2, 2, 'Sweeping Blow'], [8, 5, 'Sweeping Blow']).start('O');
-    expect([lost(two, 'B', 35), lost(two, 'C')]).toEqual([0, 5]);
+    const two = field(['.A..', '.OOB', '.OOC'], { O: OGRE }, { A: { hp: 30 }, B: { hp: 35 } }).dice([12, 12, 'Great Club'], [12, 2, 'Great Club'], [8, 5, 'Sweeping Blow']).start('O');
+    expect([lost(two, 'B', 35), lost(two, 'C')]).toEqual([5, 0]);
+    const even = field(['.A..', '.OOB', '.OOC'], { O: OGRE }, { A: { hp: 30 } }).dice([12, 12, 'Great Club'], [12, 2, 'Great Club'], [2, 2, 'Sweeping Blow'], [8, 5, 'Sweeping Blow']).start('O');
+    expect([lost(even, 'B'), lost(even, 'C')]).toEqual([0, 5]);
   });
   it('audit mon.ogre.heavy (8124): neither Push, Pull, nor Slide', () => {
     const t = field(['A..OO...', '...OO...'], { O: OGRE });

@@ -125,11 +125,17 @@ export function createBoard(host: HTMLElement, options: BoardOptions = {}): Boar
     }
     wake();
   }
+  /** What the camera goes to, with whomever a blow has just struck: what is said of them has to be read first. Only where both have room at nearly this zoom. */
+  function together(b: Box, r: Run, s: Score): Box {
+    let all = b;
+    for (const c of s.cues) if ((c.k === 'hit' || (c.k === 'word' && c.loud)) && c.t0 <= r.t && c.t1 > r.t + 150) { const x = boxAt(c.u); if (x) all = [Math.min(all[0], x[0]), Math.min(all[1], x[1]), Math.max(all[2], x[2]), Math.max(all[3], x[3])]; }
+    return all !== b && cam.nudge(all, 2).px >= cam.px * 0.8 ? all : b;
+  }
   function advance(dt: number): void {
     const r = run; if (!r) return; r.t += dt; const s = r.score;
     while (r.next < s.changes.length && s.changes[r.next].t <= r.t) apply(s.changes[r.next++], r.act);
     while (r.sound < s.sounds.length && s.sounds[r.sound].t <= r.t) { const x = s.sounds[r.sound++]; if (r.t - x.t < 200) o.onCue?.(x.s); }
-    while (r.look < s.cues.length && s.cues[r.look].t0 <= r.t) { const c = s.cues[r.look++]; if (c.k === 'look' && !taken) { const b = cellBox(c.cells); if (!cam.sees(b)) go(cam.nudge(b), true, 240); } }
+    while (r.look < s.cues.length && s.cues[r.look].t0 <= r.t) { const c = s.cues[r.look++]; if (c.k === 'look' && !taken) { const b = cellBox(c.cells); if (!cam.sees(b, 1)) go(cam.nudge(together(b, r, s), 2), true, 240); } }
     while (r.mark < s.marks.length && s.marks[r.mark] <= r.t) { const i = r.mark++; o.onEvent?.(r.act.events[i], i); if (run !== r) return; }
   }
   function end(): void { const r = run; if (!r) return; r.t = r.score.length; advance(1e9); if (run !== r) return; run = null; poses.clear(); if (r.act.o.after) { if (!queue.length && !waiting) show(r.act.o.after); else if (state) world({ ...r.act.o.after }), units.clear(), r.act.o.after.units.forEach((u) => units.set(u.id, { ...u })), (groups = r.act.o.after.groups.map((x) => ({ ...x }))); } if (!queue.length && waiting) { const s = waiting; waiting = null; show(s); } touch(); r.act.done(); }
@@ -201,7 +207,8 @@ export function createBoard(host: HTMLElement, options: BoardOptions = {}): Boar
     board(); zones?.over(pad); for (const n of [...UNDER, 'select'] as const) if (n !== 'area') lays.get(n)?.over?.(pad); g.setTransform(1, 0, 0, 1, 0, 0); for (const b of badges) b.f();
     board(); for (const c of live) over(pad, c, calm() ? frozen(c, t) : t); for (const n of ['area', ...BETWEEN, ...OVER] as const) if (n !== 'select') { lays.get(n)?.over?.(pad); if (n === 'targets' || n === 'area') { const named = new Set(n === 'area' ? data.area?.units : [...(data.targets?.units ?? []), ...(data.targets?.picked ?? [])]); if (named.size) { g.setTransform(1, 0, 0, 1, 0, 0); for (const b of badges) b.f(); board(); } } } g.setTransform(1, 0, 0, 1, 0, 0);
     if (!live.length) return; const at = (u: Uid): { x: number; y: number; r: number } | null => { const s = seat(u) ?? left.get(u); return s ? { x: s.x * Q - ox, y: s.y * Q - oy, r: s.r * Q } : null; }, i = cam.inset;
-    const seats: Patch[] = [...units.keys()].flatMap((u) => { const s = at(u); return s ? [[s.x - s.r, s.y - s.r, s.x + s.r, s.y + s.r] as Patch] : []; }), view: Patch = [i.left * d, i.top * d, W - i.right * d, H - i.bottom * d];
+    const seats: Patch[] = [...units.keys()].flatMap((u) => { const s = at(u); return s ? [[s.x - s.r, s.y - s.r, s.x + s.r, s.y + s.r] as Patch] : []; }), // The letters and numbers of the grid stand along the upper and the left edge.
+      rule = cam.whole ? 0 : 17 * d, view: Patch = [i.left * d + rule, i.top * d + rule, W - i.right * d, H - i.bottom * d];
     for (const c of live) if (c.k === 'hit') splash(g, c, t, d, Q, at, calm()); speak(g, live, t, d, Q, at, calm(), seats, view, spoken); for (const c of live) banner(g, c, t, d, { x: i.left * d, y: i.top * d, w: W - (i.left + i.right) * d, h: H - (i.top + i.bottom) * d }, calm());
   }
   /** The frame of the map: the book's thick and thin rule, with a mark every 6 inches. */

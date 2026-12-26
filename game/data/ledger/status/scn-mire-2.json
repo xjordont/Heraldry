@@ -16,11 +16,14 @@
    "scn.mire-3 (14458): a Hunt party that escapes with 2 Geodes ends it, and the higher Coin Value wins",
    "scn.mire-3 (14464): after Round 8 with equal Coin Value, the most damage to the Titan wins, and none at all is a draw",
    "scn.mire-3 (14412): the rival is told to kill, to take, and to leave with a Geode",
-   "tests/scenario/audit-scn-mire-2.test.ts#scn.mire-3"
+   "tests/scenario/audit-scn-mire-2.test.ts#scn.mire-3",
+   "tests/scenario/audit-consistency-2.test.ts#audit2 scn.mire-3 (14447)",
+   "tests/scenario/consistency-3.test.ts#c3 scn.mire-3 and scn.mire-4",
+   "tests/scenario/audit-consistency-3.test.ts#audit3 scn.mire-3 (14447)"
   ],
   "implementedBy": "scn-mire-2 author",
-  "note": "Corrected by the auditor: The Hunt is won by a killing blow of a Hero alone (14460), and a Hero who is set down within 6\" of the marker brings Group 1 too.",
-  "auditedBy": "scn-mire-2 closer",
+  "note": "Corrected by the auditor: The Hunt is won by a killing blow of a Hero alone (14460), and a Hero who is set down within 6\" of the marker brings Group 1 too. Corrected (consistency-3): a Hero whom forced movement carries through the 6\" of the marker brings the Group (1359, 14447).",
+  "auditedBy": "consistency-audit-3",
   "auditedHash": "c69a4eb1e1e7677c"
  },
  {
@@ -167,11 +170,13 @@
    "scn.mire-4 (14472): the rival is told what its role wants",
    "tests/scenario/audit-scn-mire-2.test.ts#scn.mire-4",
    "tests/scenario/audit-scn-mire-2.test.ts#scn.mire-4 (14517): the second Group is 1d2 Sprouts beside their marker, no Monster and no Hireling brings them, and they come only once",
-   "tests/scenario/audit-scn-mire-2.test.ts#scn.mire-4 (14517): the Guardian and the first Sprouts start Awake, and the Random Group starts Resting"
+   "tests/scenario/audit-scn-mire-2.test.ts#scn.mire-4 (14517): the Guardian and the first Sprouts start Awake, and the Random Group starts Resting",
+   "tests/scenario/consistency-3.test.ts#c3 scn.mire-3 and scn.mire-4",
+   "tests/scenario/audit-consistency-3.test.ts#audit3 scn.mire-4 (14517)"
   ],
   "implementedBy": "scn-mire-2 author",
-  "note": "Corrected by the closer: the second Group of Sprouts arrived Resting. 14517 states no state for it, and so it arrives Awake (11037).",
-  "auditedBy": "sweep-3 auditor d1",
+  "note": "Corrected by the closer: the second Group of Sprouts arrived Resting. 14517 states no state for it, and so it arrives Awake (11037). Corrected (consistency-3): a Hero whom forced movement carries through the 6\" of the vine marker brings the Group (1359, 14517).",
+  "auditedBy": "consistency-audit-3",
   "auditedHash": "bee78a5954d9ed3e"
  },
  {

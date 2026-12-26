@@ -1,97 +1,114 @@
-// The Town Phase, plainly: everything that can be done, where it is done, what it costs, and why it cannot be.
-import { useMemo, useState } from 'preact/hooks';
-import type { CampAsk, Campaign, Gear, Order } from '../../campaign/index.ts';
-import type { Slot } from '../../engine/types.ts';
-import { gear as gearOf, itemName } from '../../setup/create.ts';
+// The Town Phase: the usual round in one press, the six places with their pictures, the Stronghold, the people, and a way out that says what is left undone.
+import type { ComponentChildren } from 'preact';
+import { signal } from '@preact/signals';
+import { useEffect, useMemo, useState } from 'preact/hooks';
+import type { CampAsk, Campaign } from '../../campaign/index.ts';
+import { left, type Errand as Round, type Left, type Usual } from '../../game/town.ts';
+import { trainingCost } from '../../setup/advance.ts';
 import { Page } from '../app.tsx';
-import { db, entry, nameOf } from '../book.ts';
-import { show } from '../card.tsx';
-import { Band, Btn, Coins, Label, Pips, Sheet, StatBar } from '../kit.tsx';
-import { camp, does, HeroLine, many, Money, say, to, Word } from './parts.tsx';
+import { db, nameOf } from '../book.ts';
+import { Band, Btn, cx, Lozenge, Picture, Pips, Sheet } from '../kit.tsx';
+import { Errand, Purse, settle, Strip } from './errand.tsx';
+import { GearDesk } from './gear.tsx';
+import { camp, many, Money, say, to, word } from './parts.tsx';
+import { todo, vaulted } from './words.ts';
+import { ART, Heroes, Hirelings, Place, Stronghold } from './places.tsx';
 import { Question, Settle, useChoice } from './question.tsx';
+import { Shop } from './shop.tsx';
 
-/** The options of a question of the Town, by the place where they are done. */
-function places(a: CampAsk): { name: string; note?: string; ids: string[] }[] | undefined {
-  const by = (l: [string, (id: string, ent: string) => boolean, string?][]): { name: string; note?: string; ids: string[] }[] => { const left = new Set(a.options.map((o) => o.id)); return l.map(([name, hit, note]) => { const ids = a.options.filter((o) => left.has(o.id) && hit(o.id, o.ent ?? '')).map((o) => o.id); for (const id of ids) left.delete(id); return { name, note, ids }; }).concat([{ name: 'Also', note: undefined, ids: [...left] }]).filter((g) => g.ids.length); };
-  if (a.at === 'town.act') return [...(db.value?.campaignTables.locations ?? []).map((x) => ({ name: x.name, ids: a.options.filter((o) => entry(o.id)?.e.at === x.slug).map((o) => o.id) })), { name: 'The Stronghold', ids: a.options.filter((o) => o.id.startsWith('comp.')).map((o) => o.id) }, { name: 'Leaving', ids: a.options.filter((o) => o.id === 'end').map((o) => o.id) }].reduce((l, g, _i, all) => { const seen = new Set(all.flatMap((x) => x.ids)), rest = a.options.filter((o) => !seen.has(o.id)).map((o) => o.id); return g.name === 'The Stronghold' && rest.length ? [...l, { name: 'Hirelings', ids: rest }, g] : [...l, g]; }, [] as { name: string; ids: string[] }[]).filter((g) => g.ids.length);
-  if (a.at === 'town.shop') return by([['Sell', (id) => id.startsWith('sell:')], ['Weapons', (_, e) => e.startsWith('wpn.')], ['Armour and shields', (_, e) => /^(arm|shd)\./.test(e)], ['Potions', (_, e) => e.startsWith('pot.')], ['Poisons', (_, e) => e.startsWith('psn.')], ['Scrolls', (_, e) => e.startsWith('scr.')], ['Special items', (_, e) => e.startsWith('itm.')], ['Gear', (_, e) => e.startsWith('gear.')]]);
-  return undefined;
+/** A question that stands open by itself: something that a Component or a find asks, or an errand in an older save. */
+function Plain({ a, c }: { a: CampAsk; c: Campaign }) {
+  const x = useChoice(a);
+  return <div class="muster"><Page title={nameOf(a.ent, 'Town')} short="Town" arms={11}>{c.parties[0].town && <Purse c={c} />}<Question a={a} x={x} c={c} /></Page><footer class="page-foot"><Settle a={a} x={x} /></footer></div>;
 }
-type Desk = 'gear' | 'sell' | 'retire' | 'dismiss' | 'assign';
-const DESK: Record<Desk, string> = { gear: 'Equipment', sell: 'Sell finds', retire: 'Retire a Hero', dismiss: 'Dismiss a Hireling', assign: 'Post a Veteran' };
-export function Town({ a, c }: { a: CampAsk; c: Campaign }) {
-  const x = useChoice(a), p = c.parties[0], t = p.town, act = a.at === 'town.act', groups = useMemo(() => places(a), [a]), [desk, set] = useState<Desk | null>(null);
-  const orders = (a.orders ?? []).filter((o): o is Desk => o === 'gear' || (o === 'sell' ? p.goods.some((g) => g.n || g.pair) : o === 'retire' ? p.heroes.length > 0 : o === 'dismiss' ? p.hirelings.length > 0 : o === 'assign' && p.vets.length > 0)), chosen = a.options.find((o) => o.id === x.ids[0]);
+export function Town({ a, c, path }: { a: CampAsk; c: Campaign; path: string[] }) {
+  const [spot = '', ...more] = path;
+  if (a.at !== 'town.act') return <Plain a={a} c={c} />;
+  if (spot === 'do' && more[0]) return <Errand key={more.join('/')} c={c} at={more} />;
+  if (spot === 'shop') return <Shop key={more[0] ?? ''} c={c} at={more[0]} />;
+  if (spot === 'stronghold') return <Stronghold c={c} />;
+  if (spot === 'hirelings') return <Hirelings c={c} />;
+  if (spot === 'heroes') return <Heroes c={c} />;
+  return db.value!.campaignTables.locations.some((x) => x.slug === spot) ? <Place key={spot} c={c} slug={spot} /> : <Front c={c} />;
+}
+
+/* ------------------------------------------------------------- the usual round */
+
+/** What the player has struck out of the usual round, for one Town Phase of one campaign. */
+const struck = signal<{ of: string; keys: string[] }>({ of: '', keys: [] });
+interface Plan { u: Usual | null; seen: Round[]; flip: (key: string) => void; off: readonly string[]; go: () => void }
+/** The plan, reckoned in the background. It follows whatever the player does elsewhere. */
+function usePlan(c: Campaign): Plan {
+  const s = camp.value!, of = `${s.id}/${c.n}`, off = struck.value.of === of ? struck.value.keys : [], [u, set] = useState<Usual | null>(null), [seen, setSeen] = useState<Round[]>([]);
+  useEffect(() => {
+    let on = true;
+    set(null);
+    void s.usual(off).then((x) => { if (!on) return; set(x); setSeen((l) => [...l.map((y) => x.lines.find((z) => z.key === y.key) ?? y), ...x.lines.filter((z) => !l.some((y) => y.key === z.key))].filter((y) => off.includes(y.key) || x.lines.some((z) => z.key === y.key))); });
+    return () => { on = false; };
+  }, [c, off.join()]);
+  return { u, seen, off, flip: (key) => { word.value = null; struck.value = { of, keys: off.includes(key) ? off.filter((k) => k !== key) : [...off, key] }; }, go: () => { if (u && u.n === s.ask.peek()?.n) settle(u.steps); } };
+}
+/** 'Buy a Healing Potion', why, and what it costs. Pressing it leaves it out. */
+function Usually({ p, c }: { p: Plan; c: Campaign }) {
+  const l = [...p.seen].sort((a, b) => Number(a.key === 'gear') - Number(b.key === 'gear')), t = c.parties[0].town!, on = l.filter((x) => !p.off.includes(x.key));
+  if (p.u && !l.length) return <p class="quiet">{p.u.why}</p>;
   return (
-    <div class="muster">
-      <Page title={act ? 'Town' : nameOf(a.ent, 'Town')} short="Town" arms={11} wide={act}>
-        <StatBar cells={[['Treasury', <Coins key="c" n={p.coins} />], ['TAP', <Pips key="t" n={t?.tap ?? 0} of={Math.max(4, t?.tap ?? 0)} label="TAP" />], ...(t?.reserve ? [['Vault Reserve', <Coins key="r" n={t.reserve} />] as [string, any]] : []), ['Heroes', `${p.heroes.length}/8`]]} />
-        {act && <p class="lede">Every action takes Town Action Points and Coins. What is not spent stays in the Treasury. TAP do not.</p>}
-        {act && orders.length > 0 && <><p class="quiet">These take no TAP, as often as you like:</p><div class="row desk-row">{orders.map((o) => <Btn key={o} small onClick={() => set(o)}>{DESK[o]}</Btn>)}</div></>}
-        <Question a={a} x={x} c={c} groups={groups} />
-      </Page>
-      <footer class="page-foot"><Settle a={a} x={x} verb={chosen && act ? chosen.id === 'end' ? 'Leave Town' : /^\d+c/.test(chosen.note ?? '') ? `${chosen.note!.split(',')[0]}: go` : 'Do this' : undefined} /></footer>
-      {desk === 'gear' && <GearDesk c={c} onClose={() => set(null)} />}
-      {desk && desk !== 'gear' && <OrderDesk k={desk} c={c} onClose={() => set(null)} />}
+    <div class={cx('usual', !p.u && 'thinking')} aria-busy={!p.u}>
+      {!l.length && <p class="quiet" role="status">Looking over the party.</p>}
+      <ul>{l.map((x) => { const no = p.off.includes(x.key), who = x.key.split('|')[1]; return (
+        <li key={x.key} class={cx(no && 'off')}>
+          <button type="button" role="switch" aria-checked={!no} onClick={() => p.flip(x.key)}><i class="tick" aria-hidden="true">{!no && <Lozenge />}</i><span><b>{todo(x)}</b><small>{x.key === 'gear' ? 'Everybody takes what serves them best.' : x.why.replace(/\bLevel \d+/, (y) => /Level \d+$/.exec(todo(x))?.[0] ?? y)}</small></span><span class="fee">{x.coins !== 0 && <b><Money t={`${x.coins < 0 ? '+' : ''}${Math.abs(x.coins)}c`} /></b>}{x.tap > 0 && <Pips n={x.tap} of={x.tap} label="TAP" />}{vaulted(x.entries) > 0 && <small><Money t={`${vaulted(x.entries)}c`} /> of the Vault</small>}</span></button>
+          {x.more.length > 0 && !no && <details><summary>{x.act === 'town.train' ? 'What they learn' : 'What exactly'}</summary><p>{[...new Set(x.more)].map((y) => y.replace(/\.$/, '')).join('. ')}.</p>{x.act === 'town.train' && who && <button type="button" class="inline-item" onClick={() => to(`go/do/town.train/${who}`)}>Choose it yourself</button>}</details>}
+          {x.act.startsWith('comp.') && !no && <button type="button" class="inline-item" onClick={() => to('go/stronghold')}>Choose another Component</button>}
+        </li>); })}</ul>
+      {p.u && on.length > 0 && <p class="quiet">Afterwards the Treasury holds <Money t={`${p.u.coins}c`} />, and {p.u.tap ? `${p.u.tap} of ${t.tap}` : 'no'} TAP {p.u.tap === 1 ? 'is' : 'are'} left.</p>}
     </div>
   );
 }
-export function Outfit({ a, c }: { a: CampAsk; c: Campaign }) {
-  const [desk, set] = useState(false), p = c.parties[0], x = useChoice(a), pick = a.at !== 'setup.outfit';
-  if (pick) return <div class="muster"><Page title={c.parties[0].name} arms={6}><Question a={a} x={x} c={c} /></Page><footer class="page-foot"><Settle a={a} x={x} /></footer></div>;
+
+/* ------------------------------------------------------------------ the page */
+
+/** Who lies in the Chapel, and whether the party can pay for their return (15493). */
+function raising(c: Campaign): string {
+  const p = c.parties[0], x = db.value!.town.get('town.resurrection'), no = c.ask?.options.find((o) => o.id === x.id)?.no, l = p.dead.map((d) => ({ name: d.m.hero.name, n: x.cost!.coins! * d.m.hero.lvl, gone: !!d.m.raised })), able = no ? [] : l.filter((d) => !d.gone && d.n <= p.coins), rest = l.filter((d) => !able.includes(d));
+  return [able.length ? `To bring back, at ${x.tap} TAP${able.length > 1 ? ' each' : ''}: ${able.map((d) => `${d.name} ${d.n}c`).join(', ')}.` : '', rest.length ? `${rest.map((d) => d.name).join(', ')} cannot be brought back now.` : ''].filter(Boolean).join(' ');
+}
+/** What can be done in a place now, in one line. */
+function news(c: Campaign, slug: string): string {
+  const p = c.parties[0], t = p.town!, open = (id: string): boolean => !!c.ask?.options.some((o) => o.id === id && !o.no), l = (db.value!.campaignTables.locations.find((x) => x.slug === slug)?.actions ?? []).filter(open), x = p.x.commission as unknown as { made: number } | undefined;
+  switch (slug) {
+    case 'the-grand-hall': return x && x.made < c.n && !t.used.commission ? 'Your commission has arrived.' : 'Buy, sell, commission, and recruit.';
+    case 'the-chapel': { const hurt = p.heroes.filter((m) => m.hero.wounds), scar = p.heroes.filter((m) => m.hero.injuries.length); return p.dead.length ? raising(c) : hurt.length + scar.length ? [hurt.length ? `${hurt.map((m) => m.hero.name).join(', ')}: Wounds.` : '', scar.length ? `${scar.map((m) => m.hero.name).join(', ')}: injuries.` : ''].filter(Boolean).join(' ') : 'Nobody needs care.'; }
+    case 'the-training-grounds': { const y = p.heroes.filter((m) => m.hero.lvl < 10 && trainingCost(db.value!, m.hero.lvl, m.hero.lvl + 1) <= p.coins); return y.length && open('town.train') ? `Ready for a Level: ${y.map((m) => m.hero.name).join(', ')}.` : 'Nobody can train now.'; }
+    case 'the-guild-of-keys': return p.x.contract ? 'A side contract is agreed.' : 'A side contract, or a look at the maps.';
+    default: return l.length ? `${l.map((id) => nameOf(id)).join(', ')}.` : 'Nothing to do here now.';
+  }
+}
+export const Undone = ({ l, after }: { l: Left[]; after?: () => void }) => <ul class="undone">{l.map((x) => <li key={x.text} class={cx(x.lost && 'lost')}>{x.at ? <button type="button" onClick={() => { after?.(); to(`go/${x.at}`); }}><span><Money t={x.text} /></span><b>{nameOf(x.at) || (x.at === 'stronghold' ? 'The Stronghold' : db.value!.campaignTables.locations.find((y) => y.slug === x.at)?.name)}</b></button> : <div><span><Money t={x.text} /></span></div>}</li>)}</ul>;
+function Front({ c }: { c: Campaign }) {
+  const p = c.parties[0], plan = usePlan(c), l = useMemo(() => left(db.value!, c), [c]), [sure, ask] = useState(false), [gear, setGear] = useState(false), own = new Set(p.comps).size, price = c.ask?.options.find((o) => o.id.startsWith('comp.')), due = plan.seen.some((x) => !plan.off.includes(x.key));
+  const ends = l.some((x) => x.ends), leave = (): void => { if (say('end')) { ask(false); to('go'); } };
+  const tile = (slug: string, name: string, text: ComponentChildren, on?: () => void): ComponentChildren => <li key={slug}><button type="button" onClick={on ?? (() => to(`go/${slug}`))}><Picture id={ART[slug]} alt="" /><span><b>{name}</b><small>{typeof text === 'string' ? <Money t={text} /> : text}</small></span></button></li>;
   return (
-    <div class="muster">
-      <Page title="Make ready" arms={6}>
-        <h2 class="asked">{a.title}</h2>
-        <p class="lede">{p.name}: {many(p.heroes.length, 'Hero', 'Heroes')}, <Coins n={p.coins} /> in the Treasury, and {p.storage.length ? many(p.storage.length, 'thing') : 'nothing'} in Storage.</p>
-        <ul class="roster">{p.heroes.map((m) => <HeroLine key={m.hero.id} m={m} leader={p.leader === m.hero.id} onClick={() => to(`hero/${m.hero.id}`)} />)}</ul>
-        <Btn onClick={() => set(true)}>Equipment</Btn>
-        <Word />
+    <div class="muster town">
+      <Page title="Town" arms={11} wide>
+        <Purse c={c} />
+        <div class="town-cols">
+          <div class="town-round"><Band title="The usual" /><Usually p={plan} c={c} />
+            {l.length > 0 && <details class="more-of"><summary>What is left undone ({l.length})</summary><Undone l={l} /></details>}</div>
+          <div><Band title="Places" />
+            <ul class="places">{db.value!.campaignTables.locations.map((x) => tile(x.slug, x.name, news(c, x.slug)))}
+              {tile('stronghold', 'The Stronghold', <>{own} of 5 Components.{price?.note ? <> The next: <Money t={price.note.replace(/^1 TAP, /, '')} />.</> : ''}</>)}
+              {tile('hirelings', 'Hirelings', p.hirelings.length ? `${many(p.hirelings.length, 'Hireling')} in your service.` : 'Porters, guards, and animals.')}
+              {tile('heroes', 'Heroes', `${many(p.heroes.length, 'Hero', 'Heroes')}.${p.vets.length ? ` ${many(p.vets.length, 'Legendary Veteran')}.` : ' The Roster, and retirement.'}`)}
+              {tile('gear', 'Equipment', p.storage.length ? `${many(p.storage.length, 'thing')} in Storage.` : 'Who carries what.', () => setGear(true))}
+            </ul></div>
+        </div>
       </Page>
-      <footer class="page-foot"><Btn kind="main" onClick={() => { if (say(a.options[0].id)) to(); }}>Ready</Btn></footer>
-      {desk && <GearDesk c={c} onClose={() => set(false)} />}
+      <Strip />
+      <footer class="page-foot"><Btn kind={due ? 'line' : 'main'} onClick={() => { if (l.some((x) => !x.late)) ask(true); else leave(); }}>Leave Town</Btn>{due && <Btn kind="main" no={plan.u ? undefined : 'One moment.'} onClick={plan.go}>Do the usual</Btn>}</footer>
+      {gear && <GearDesk c={c} onClose={() => setGear(false)} />}
+      {sure && <Sheet title={ends ? 'End the campaign?' : 'Leave Town?'} onClose={() => ask(false)} foot={ends ? <><Btn onClick={leave}>End the campaign</Btn><Btn kind="main" onClick={() => ask(false)}>Stay</Btn></> : <><Btn onClick={() => ask(false)}>Stay</Btn><Btn kind="main" onClick={leave}>Leave Town</Btn></>}>{!ends && <p class="quiet">This is left undone:</p>}<Undone l={l} after={() => ask(false)} /></Sheet>}
     </div>
-  );
-}
-const WHERE: Partial<Record<Slot, string>> = { main: 'Main hand', off: 'Off hand', both: 'Both hands', ring1: 'First ring', ring2: 'Second ring' };
-const slotName = (s: string): string => WHERE[s as Slot] ?? s.replace(/^./, (y) => y.toUpperCase());
-/** Everybody's things: hand them over, put them on, or put them away. */
-export function GearDesk({ c, onClose }: { c: Campaign; onClose: () => void }) {
-  const p = c.parties[0], book = db.value!, [at, setAt] = useState<{ from: string; i: number } | null>(null), item = at ? (at.from === 'storage' ? p.storage : p.heroes.find((m) => m.hero.id === at.from)?.hero.items as Gear[] | undefined)?.[at.i] : undefined, order = (o: Order): void => { if (say(o)) setAt(null); };
-  const list = (from: string, l: readonly Gear[]) => <div class="lines">{l.map((it, i) => <button key={i} type="button" class="gear" onClick={() => setAt({ from, i })}><b>{it.q > 1 ? `${it.q} × ` : ''}{itemName(book, it)}</b><span class="cost">{it.slot ? slotName(it.slot) : 'Carried'}</span></button>)}{!l.length && <p class="quiet">Nothing.</p>}</div>;
-  const fits = item ? gearOf(book).slotOf(item) : null, slots: string[] = fits === 'hands' ? ['main', 'off', 'both'] : fits === 'ring' ? ['ring1', 'ring2'] : fits ? [fits] : [];
-  const wear = (slot: string): Order => ({ order: 'gear', op: 'wear', hero: at!.from, i: at!.i, slot });
-  return (
-    <Sheet title={item ? itemName(book, item) : 'Equipment'} cls="changer" onClose={item ? () => setAt(null) : onClose} foot={<Btn kind="main" onClick={item ? () => setAt(null) : onClose}>{item ? 'Back' : 'Done'}</Btn>}>
-      <Word />
-      {!item || !at ? <>
-        <p class="quiet">Press a thing to hand it over, put it on, or put it away.</p>
-        {p.heroes.map((m) => <section key={m.hero.id}><Band title={m.hero.name} right={<button type="button" class="band-btn" onClick={() => say({ order: 'gear', op: 'dress', hero: m.hero.id })} aria-label={`Equip ${m.hero.name} for me`}>For me</button>} />{list(m.hero.id, m.hero.items as Gear[])}</section>)}
-        <Band title="Storage" />{list('storage', p.storage)}
-      </> : <>
-        <p>{does(item.e, 200)}</p>
-        <Btn kind="plain" onClick={() => show(item.e)}>Card</Btn>
-        {at.from !== 'storage' && slots.length > 0 && <><Label>Put it on</Label><ul class="choice-list">{slots.map((s) => { const no = item.slot === s ? 'It is there now.' : camp.peek()!.no(wear(s)); return <li key={s} class={`choice${no ? ' no' : ''}`}><button type="button" aria-disabled={no ? 'true' : undefined} onClick={() => { if (!no) order(wear(s)); }}><span><b>{slotName(s)}</b>{no && <small class="why">{no}</small>}</span></button></li>; })}</ul></>}
-        {item.slot && <Btn onClick={() => order({ order: 'gear', op: 'stow', hero: at.from, i: at.i })}>Put it away</Btn>}
-        <Label>Hand it over</Label>
-        <ul class="choice-list">{[...p.heroes.map((m) => ({ id: m.hero.id, name: m.hero.name })), { id: 'storage', name: 'Storage' }].filter((y) => y.id !== at.from).map((y) => { const o: Order = { order: 'gear', op: 'move', from: at.from, i: at.i, to: y.id }, no = camp.peek()!.no(o); return <li key={y.id} class={`choice${no ? ' no' : ''}`}><button type="button" aria-disabled={no ? 'true' : undefined} onClick={() => { if (!no) order(o); }}><span><b>{y.name}</b>{no && <small class="why">{no}</small>}</span></button></li>; })}</ul>
-      </>}
-    </Sheet>
-  );
-}
-interface Deal { name: string; note: string; o: Order; ent?: string }
-/** The free orders that are not about equipment, one line for each. Each is asked twice, because none can be taken back. */
-function OrderDesk({ k, c, onClose }: { k: Exclude<Desk, 'gear'>; c: Campaign; onClose: () => void }) {
-  const p = c.parties[0], book = db.value!, [sure, set] = useState(-1);
-  const l: Deal[] = k === 'sell' ? p.goods.flatMap((g): Deal[] => [...(g.n ? [{ name: g.name, note: `${g.n}c`, o: { order: 'sell', id: g.id }, ent: g.ent }] : []), ...(g.pair && p.goods.some((y) => y !== g && y.ent === g.ent) ? [{ name: `Two of them: ${g.name}`, note: `${g.pair + 2 * g.n}c together`, o: { order: 'sell', id: g.id, pair: 1 }, ent: g.ent }] : [])])
-    : k === 'retire' ? p.heroes.map((m) => ({ name: m.hero.name, note: `Level ${m.hero.lvl}. The Treasury gains ${book.campaignTables.retirement.find((x) => x.level === m.hero.lvl)?.coins ?? 0}c, and Storage everything they carry.${m.hero.lvl >= 10 ? ' They become a Legendary Veteran.' : ''}`, o: { order: 'retire', hero: m.hero.id } }))
-      : k === 'dismiss' ? p.hirelings.map((h) => ({ name: h.name, note: `${nameOf(h.entry)}. Nothing is paid back.`, o: { order: 'dismiss', id: h.id }, ent: h.entry }))
-        : p.vets.flatMap((v) => p.comps.filter((x) => x !== v.comp).map((x) => ({ name: `${v.name} at ${nameOf(x)}`, note: 'A Legendary Veteran serves at one Component.', o: { order: 'assign', hero: v.id, comp: x }, ent: x })));
-  return (
-    <Sheet title={DESK[k]} cls="changer" onClose={onClose} foot={<Btn kind="main" onClick={onClose}>Done</Btn>}>
-      <Word />
-      <ul class="choice-list">{l.map((x, i) => { const no = camp.peek()!.no(x.o); return <li key={i} class={`choice${no ? ' no' : sure === i ? ' on' : ''}`}><button type="button" aria-disabled={no ? 'true' : undefined} onClick={() => { if (no) return; if (sure !== i) { set(i); return; } if (say(x.o)) set(-1); }}><span><b>{sure === i ? `Press again: ${x.name}` : x.name}</b><small><Money t={x.note} /></small>{no && <small class="why">{no}</small>}</span></button>{x.ent && <button type="button" class="card-link" onClick={() => show(x.ent)} aria-label={`Card: ${x.name}`}>Card</button>}</li>; })}</ul>
-      {!l.length && <p class="quiet">Nothing is left here.</p>}
-    </Sheet>
   );
 }

@@ -550,10 +550,12 @@ describe('Facts: marks, sources, gear, Powers, and what happened', () => {
 describe('Choices of Monsters and of nobody', () => {
   it('monsters.2: a tie among enemies goes to the lowest HP, then to whoever hurt them last (7683 to 7689)', () => {
     const t = T(['AOB'], { A: H([], { hp: 20 }), B: H([], { hp: 12 }), O: mon('mon.orc') });
-    // No roll: B has fewer HP. "Enemies" is a query of enemies, and "others" is not, so that one rolls.
+    // No roll: B has fewer HP. "Others", the combatants of either side, are settled in the same way (R-174 as amended, 7788). Among allies a die decides.
     expect(does(t, 'O', [{ op: 'cond', to: 'nearest(enemies(self, 8))', c: 'slowed' }]).evs('rd')).toEqual([]);
     expect([has(t, 'A', 'slowed'), has(t, 'B', 'slowed')]).toEqual([false, true]);
-    expect(does(T(['AOB'], { A: H([], { hp: 20 }), B: H([], { hp: 12 }), O: mon('mon.orc') }), 'O', [{ op: 'cond', to: 'nearest(others(self, 8))', c: 'slowed' }]).evs('rd').length).toBe(1);
+    const o = does(T(['AOB'], { A: H([], { hp: 20 }), B: H([], { hp: 12 }), O: mon('mon.orc') }), 'O', [{ op: 'cond', to: 'nearest(others(self, 8))', c: 'slowed' }]);
+    expect([o.evs('rd').length, has(o, 'A', 'slowed'), has(o, 'B', 'slowed')]).toEqual([0, false, true]);
+    expect(does(T(['AOB'], { A: mon('mon.goblin'), B: mon('mon.goblin'), O: mon('mon.orc') }), 'O', [{ op: 'cond', to: 'nearest(allies(self, 8))', c: 'slowed' }]).evs('rd').length).toBe(1);
   });
   it('heroes.11: several ops on one nearest combatant name the same one', () => {
     // 8275: "the nearest combatant within 2" must pass a STR Check or become Prone": the same one suffers what follows.

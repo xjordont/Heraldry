@@ -100,7 +100,7 @@ export default {
     },
     'itm.the-hollow-crown': {
       mods: [{ q: 'resist', v: 'necrotic' }, { q: 'spi', v: -1 }],
-      on: [{ at: 'actStart', who: 'any', within: 6, if: 'self.hp > 0 && it.monster && (it.construct || it.undead)', do: hobble('it', 'actEnd') }],
+      on: [{ at: 'actStart', who: 'any', within: 6, if: 'it.monster && (it.construct || it.undead)', do: hobble('it', 'actEnd') }],
       reacts: [{
         id: 'decree', name: 'Issue a Decree', on: ['declare', 'cast', 'use'], cost: { ap: 0 }, limit: 'round', protects: 'none', after: true,
         if: '(by.construct || by.undead) && (trig.attack || trig.harmful) && in(trig.aff, self)', commit: 'damaged',
@@ -115,7 +115,7 @@ export default {
           op: 'each', of: 'others(self, 8, it.construct || it.undead)', do: [
             { op: 'move', who: 'it', d: 'it.spd', away: 'self', straight: true, must: true },
             ...hobble('it', 'nextActEnd', 'it.boss'),
-            { op: 'grant', to: 'it', if: '!it.boss', until: 'roundEnd', rule: { name: 'Imperial Command', mods: [{ q: 'noAttack' }, { q: 'noPower', if: "e('harmful')" }, { q: 'noUse', v: 'ability', if: "e('harmful')" }] } },
+            { op: 'grant', to: 'it', if: '!it.boss', until: 'roundEnd', rule: { name: 'Imperial Command', mods: [{ q: 'noAttack' }, { q: 'noPower', if: "e('harmful') && !e('scroll')" }, { q: 'noUse', v: 'ability', if: "e('harmful')" }] } },
           ],
         }],
       }],
@@ -248,7 +248,7 @@ export default {
     'itm.the-antlered-path-seal': {
       name: 'Antlered Path Seal',
       mods: [{ q: 'ignoreTerrain', v: 'natural' }],
-      aura: [{ r: 3, who: 'ally', mods: [{ q: 'ignoreTerrain', v: 'natural', if: 'own.hp > 0' }] }],
+      aura: [{ r: 3, who: 'ally', mods: [{ q: 'ignoreTerrain', v: 'natural' }] }],
       // R-18
       reacts: [{
         id: 'display', name: 'Display the Seal', on: ['declare', 'use'], cost: { ap: 0 }, limit: 'adventure', protects: 'choose', who: 'allyOrSelf',
@@ -338,7 +338,7 @@ export default {
       on: [
         { at: 'resolved', who: 'any', if: QUIET, do: [{ op: 'revoke', to: 'self', rule: HEARD }] },
         { at: 'roundStart', who: 'any', once: 'round', if: QUIET, do: [{ op: 'revoke', to: 'self', rule: HEARD }] },
-        { at: 'monsterPhaseStart', who: 'any', once: 'round', if: `self.hp > 0 && ${QUIET}`, do: [{ op: 'each', of: 'enemies(self, 6, it.monster && it.undead)', do: [
+        { at: 'monsterPhaseStart', who: 'any', once: 'round', if: QUIET, do: [{ op: 'each', of: 'enemies(self, 6, it.monster && it.undead)', do: [
           { op: 'grant', to: 'self', until: 'roundEnd', v: { m: 'it.id' }, rule: { name: "The Bell's Tongue", stack: true, mods: [{ ...SHUT, if: `${SHUT.if} && (e('what') == 'attack' || e('what') == 'ability') && ${QUIET}` }] } },
         ] }] },
       ],

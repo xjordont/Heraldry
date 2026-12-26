@@ -68,7 +68,7 @@ export function EntryBody({ id, live }: { id: string; live?: ComponentChildren }
       <div class="text">
         {row ? <dl class="fields">{row.filter(([h, c]) => c.replace(/\*/g, '') !== e.name && !/^(d\d+|-)$/.test(h)).map(([h, c]) => <div key={h} class={c.length > 40 ? 'long' : undefined}><dt>{h.replace(/ \(c\)$/, '')}</dt><dd>{/\(c\)$/.test(h) ? <Coins n={c} /> : <Rich text={c} />}</dd></div>)}</dl>
           : power && power.t === 'ul' && power.i.every((i) => typeof i === 'string') ? <PowerFields items={power.i as string[]} />
-          : blocks.length === 1 && blocks[0].t === 'ul' && blocks[0].i.length === 1 ? <p><Rich text={typeof blocks[0].i[0] === 'string' ? blocks[0].i[0] : blocks[0].i[0].x} /></p>
+          : blocks.length === 1 && blocks[0].t === 'ul' && blocks[0].i.length === 1 ? <><p><Rich text={typeof blocks[0].i[0] === 'string' ? blocks[0].i[0] : blocks[0].i[0].x} /></p>{typeof blocks[0].i[0] !== 'string' && <Blocks list={blocks[0].i[0].b} art={false} />}</>
           : <Blocks list={blocks} art={false} />}
         {row && typeof e.rule === 'string' && !row.some(([, c]) => c === e.rule) && <p><Rich text={e.rule} /></p>}
       </div>

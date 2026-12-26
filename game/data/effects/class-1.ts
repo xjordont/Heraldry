@@ -41,10 +41,11 @@ export default {
     'tal.fighter.relentless': {
       on: [{ at: 'actionDone', if: "(e('kind') == 'push' || e('kind') == 'trip') && e('ok')", do: [{ op: 'attack', who: 'self', at: 'tgt', how: 'melee', with: 'atk.weapon', free: true, may: true }] }],
     },
+    // 2772: `rx` marks a Check inside a Reaction, and `react` the Casting Check of a Power that is itself the Reaction.
     'tal.fighter.iron-discipline': {
       reacts: [{
         id: 'react', name: 'Iron Discipline', on: ['check', 'declare'], cost: { ap: 1 }, effect: { k: 'reroll' },
-        commit: { at: 'check', if: "same(it, self) && !e('r') && !e('rx') && e('kind') != 'cast' && (ab == 'STR' || ab == 'DEX' || ab == 'SPI')" },
+        commit: { at: 'check', if: "same(it, self) && !e('r') && !e('rx') && !e('react') && (ab == 'STR' || ab == 'DEX' || ab == 'SPI')" },
       }],
     },
     'tal.fighter.spiked-armour': {

@@ -268,10 +268,12 @@
     "status": "audited",
     "tests": [
       "itm.mantle-of-the-phoenix (4821): +1 AV, Resistant to fire, and 1 HP at the end of each round",
-      "tests/unit/audit-items-3.test.ts#itm.mantle-of-the-phoenix (4821), itm.cloak-of-divine-life (4825), itm.cloak-of-eternity (4826): never above Max HP"
+      "tests/unit/audit-items-3.test.ts#itm.mantle-of-the-phoenix (4821), itm.cloak-of-divine-life (4825), itm.cloak-of-eternity (4826): never above Max HP",
+      "tests/unit/audit-consistency-1.test.ts#audit itm.mantle-of-the-phoenix"
     ],
     "implementedBy": "items-3 author",
-    "auditedBy": "items-3 auditor",
+    "note": "Goes on while its wearer is Knocked Out (R-285).",
+    "auditedBy": "consistency-audit-1",
     "auditedHash": "d466df140fa58524"
   },
   {
@@ -312,10 +314,13 @@
     "status": "audited",
     "tests": [
       "itm.cloak-of-divine-life (4825): +1 AV, and 2 HP at the end of each round",
-      "tests/unit/audit-items-3.test.ts#itm.mantle-of-the-phoenix (4821), itm.cloak-of-divine-life (4825), itm.cloak-of-eternity (4826): never above Max HP"
+      "tests/unit/audit-items-3.test.ts#itm.mantle-of-the-phoenix (4821), itm.cloak-of-divine-life (4825), itm.cloak-of-eternity (4826): never above Max HP",
+      "tests/unit/consistency-1.test.ts#R-285, itm.cloak-of-divine-life",
+      "tests/unit/audit-consistency-1.test.ts#audit itm.cloak-of-divine-life"
     ],
     "implementedBy": "items-3 author",
-    "auditedBy": "items-3 auditor",
+    "note": "Goes on while its wearer is Knocked Out (R-285).",
+    "auditedBy": "consistency-audit-1",
     "auditedHash": "b31b78f17d569575"
   },
   {
@@ -323,10 +328,12 @@
     "status": "audited",
     "tests": [
       "itm.cloak-of-eternity (4826): +1 AV, +4 Max HP, and 1 HP at the end of each round",
-      "tests/unit/audit-items-3.test.ts#itm.mantle-of-the-phoenix (4821), itm.cloak-of-divine-life (4825), itm.cloak-of-eternity (4826): never above Max HP"
+      "tests/unit/audit-items-3.test.ts#itm.mantle-of-the-phoenix (4821), itm.cloak-of-divine-life (4825), itm.cloak-of-eternity (4826): never above Max HP",
+      "tests/unit/audit-consistency-1.test.ts#audit itm.cloak-of-eternity"
     ],
     "implementedBy": "items-3 author",
-    "auditedBy": "items-3 auditor",
+    "note": "Goes on while its wearer is Knocked Out (R-285).",
+    "auditedBy": "consistency-audit-1",
     "auditedHash": "095d8f1924bdd6b8"
   },
   {

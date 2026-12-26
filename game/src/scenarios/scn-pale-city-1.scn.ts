@@ -39,7 +39,9 @@ const carriedGoals = (j: J, side: Side, fact: 'chest' | 'reagent', worth: number
   const b = o.held >= 0 ? j.s.units[o.held] : null;
   return b?.side === side ? { k: 'exit', who: b.id, worth } : b ? { k: 'deny', obj: o.id, u: b.id, worth } : { k: 'carry', obj: o.id, worth };
 });
-const leaveGoals = (j: J, side: Side, fact: 'chest' | 'reagent'): Goal[] => (empty(j, fact) || (j.pve && got(j, fact, 0) >= need(j, fact)) ? j.heroes(side).filter((h) => h.at === 'in').map((h) => ({ k: 'exit' as const, who: h.id, worth: j.coin * 4 })) : []);
+/** 13460, 13530: only a party that escapes can win, so in the last two rounds of a contest somebody has to go. */
+const lastCall = (j: J, side: Side): boolean => !j.pve && j.round >= 7 && !j.escaped(side).length;
+const leaveGoals = (j: J, side: Side, fact: 'chest' | 'reagent'): Goal[] => (empty(j, fact) || lastCall(j, side) || (j.pve && got(j, fact, 0) >= need(j, fact)) ? j.heroes(side).filter((h) => h.at === 'in').map((h) => ({ k: 'exit' as const, who: h.id, worth: j.coin * 4 })) : []);
 
 /** Does this effect burn now? Its rule deals fire damage, and it is not something that only waits to go off, such as unlit Oil or a Dragon Egg, whose rule ends its own zone. */
 const fiery = (spec: unknown): boolean => { const t = JSON.stringify(spec ?? ''); return /"type":"fire"|"c":"burning"/.test(t) && !t.includes('"op":"endZone"'); };
@@ -158,8 +160,8 @@ export default {
     },
   }],
   fns: {
-    /** 13454: is the Chest at hand Magically Sealed? Chests 2 and 3. */
-    paleCity1Sealed: (c: ECtx) => { const o = c.s.objs[(c as unknown as Ctx).names?.obj as number]; return o && (o.secret === 2 || o.secret === 3) ? 1 : 0; },
+    /** 13454: is the Chest at hand Magically Sealed? Chests 2 and 3. A seal that has been shown is no secret, although the number of the Chest still is one: a view of the battle knows it too. */
+    paleCity1Sealed: (c: ECtx) => { const o = c.s.objs[(c as unknown as Ctx).names?.obj as number]; return o && (o.x?.shown || o.secret === 2 || o.secret === 3) ? 1 : 0; },
     paleCity2Reagent: (c: ECtx, a: Uid) => (c.s.units[a]?.carry.some((i) => c.s.objs[i]?.x?.reagent) ? 1 : 0),
     /** 13526: inside a building, on its stairs too, which stand on its floor. */
     paleCity2Inside: (c: ECtx, a: Uid) => {

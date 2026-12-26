@@ -65,7 +65,7 @@ export function walkUpTo(q: Query, s: State, u: Uid, target: Uid): Approach | nu
   const path = best < 0 ? null : q.path(u, 'walk', best);
   return path && { mode: 'walk', path, button: hit.id, label: hit.label, ap: move.cost.ap + hit.cost.ap };
 }
-export interface Approach { mode: MoveMap['mode']; path: PathInfo; button: string; label: string; ap: number; /** What the attack would do from there. */ odds?: Preview['odds'][number] }
+export interface Approach { mode: MoveMap['mode']; path: PathInfo; button: string; label: string; ap: number; /** What the attack would do from there. */ odds?: Preview['odds'][number]; /** What makes it harder there, and who can still answer it. */ notes?: string[]; reactions?: Preview['reactions'] }
 
 export interface Session {
   /** Names this game in the list of saves. */
@@ -96,6 +96,8 @@ export interface Briefing {
   /** Scenario entry, for its text and picture. */
   ent?: string;
   name: string;
+  /** What to do, in a few words for one line, where the place itself does not say it: 'Defeat the Great Forest Boar'. */
+  aim?: string;
   rounds: number;
   goals: { name: string; text?: string; /** 0 to 1, or a count. */ now?: number; of?: number; done?: boolean; side?: 0 | 1; secondary?: boolean }[];
   clock?: { name: string; now: number; of: number; text?: string; ent?: string };

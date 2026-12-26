@@ -398,12 +398,13 @@ VOC.place = (word) => {
   if (rolls(p)) throw new Error(`at(${word}): an expression cannot roll`);
   return (c) => { const x = spotOf(p, c); return x < 0 || isPlace(x) ? x : placeAt(c.s.units[x].sq, c.s.units[x].sz); };
 };
-/** 9.5, part E: a Monster settles a tie among enemies by the lowest HP, then by who hurt it last. Everything else that is left is Random Determination (2.6.3). */
+/** 7685 to 7690, 7788: a Monster settles a tie among enemies, or among combatants of either side (R-174), by the lowest HP, then by who hurt it last. Everything else that is left is Random Determination (2.6.3). */
+const HUNTED: ReadonlySet<string> = new Set(['enemies', 'enemiesUp', 'others']);
 const settler = (g: G, c: Ctx): Settle => (tied, t, e) => {
   const s = g.s, key = `~${t.text}`, was = c.names?.[key], u = s.units[e.self];
   if (tied.includes(was)) return was;
   let l = tied;
-  if (u?.kind === 'monster' && t.q.kind === 'enemies') { const m = Math.min(...l.map((x) => Math.max(0, s.units[x].hp))); l = l.filter((x) => Math.max(0, s.units[x].hp) === m); if (l.includes(u.mon?.lastHit ?? -1)) l = [u.mon!.lastHit]; }
+  if (u?.kind === 'monster' && HUNTED.has(t.q.kind)) { const m = Math.min(...l.map((x) => Math.max(0, s.units[x].hp))); l = l.filter((x) => Math.max(0, s.units[x].hp) === m); if (l.includes(u.mon?.lastHit ?? -1)) l = [u.mon!.lastHit]; }
   const x = l[g.rd(l.length, t.text, l.map((y) => s.units[y].name))];
   (c.names ??= {})[key] = x;
   return x;

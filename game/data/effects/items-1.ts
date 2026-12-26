@@ -17,7 +17,7 @@ export default {
     'itm.deflecting-main-gauche': { mods: [{ q: 'shieldAv', v: 3, if: `${WEAPON} && (atk.ranged || atk.thrown)` }] },
     'itm.vanguards-targe': { mods: [{ q: 'waive', v: 1 }] },
     'itm.emberguard-jack': { mods: [resist('fire'), { q: 'condImmune', v: 'burning' }] },
-    'itm.arrow-catcher-round-shield': { name: 'Arrow-Catcher Round Shield', aura: [{ r: 2, who: 'ally', mods: [{ q: 'defDis', if: `own.hp > 0 && ${WEAPON} && (atk.ranged || atk.thrown)` }] }] },
+    'itm.arrow-catcher-round-shield': { name: 'Arrow-Catcher Round Shield', aura: [{ r: 2, who: 'ally', mods: [{ q: 'defDis', if: `${WEAPON} && (atk.ranged || atk.thrown)` }] }] },
     'itm.gravewarden-scale': { mods: [resist('necrotic'), { q: 'condImmune', v: 'cursed sleeping' }] },
     'itm.spell-guard-heater-shield': {
 // `tgt` is whom the Check is made against, and `by` whose Source it is: the holder's own attack when a Gorgon-Faced Wall Shield answers it.
@@ -41,10 +41,10 @@ export default {
     'itm.bulwark-of-the-ancients': {
       name: 'Bulwark of the Ancients',
       mods: [{ q: 'custom', if: "e('k') == 'noSweep'" }],
-      // A holder at 0 HP uses no equipment rules (R-115).
-      aura: [{ r: 1, who: 'ally', mods: [{ q: 'custom', if: "own.hp > 0 && e('k') == 'noSweep'" }] }],
+      // It goes on while the holder is Knocked Out (R-285).
+      aura: [{ r: 1, who: 'ally', mods: [{ q: 'custom', if: "e('k') == 'noSweep'" }] }],
       // An attack against any of them is one without Cleave, although the engine asks only when its target, or the holder, may have fallen.
-      on: [{ at: 'attackRolled', who: 'any', if: 'self.hp > 0 && atk.melee && count(\'any\', self, 1, atk.at(it) && allyOrSelf(self, it)) > 0', do: [{ op: 'custom', fn: 'items1NoCleave' }] }],
+      on: [{ at: 'attackRolled', who: 'any', if: 'atk.melee && count(\'any\', self, 1, atk.at(it) && allyOrSelf(self, it)) > 0', do: [{ op: 'custom', fn: 'items1NoCleave' }] }],
     },
     'itm.the-aegis': {
       mods: [{ q: 'custom', if: "e('k') == 'noFatalDeadly' && enemy(self, by)" }, { q: 'dropExplode', v: 1, type: 'first', if: 'atk.crit && enemy(self, by)' }],

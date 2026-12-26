@@ -15,7 +15,7 @@ export default {
     },
     'mon.bandit.dirty-fighting': { mods: [{ q: 'dmg', v: 2, if: 'atk.attack && (tgt.prone || tgt.stunned || tgt.immobilized)' }] },
     'mon.briarling.root-snag': onHit([{ op: 'check', who: 'tgt', ab: 'STR', against: 'slowed', fail: [{ op: 'cond', to: 'tgt', c: 'slowed' }] }], 'mon.briarling.thorn-claws'),
-    'mon.briarling.thorn-burst': { on: [{ at: 'zeroAfter', do: [{ op: 'damage', to: 'any(self, adj)', roll: '1d4', type: 'piercing' }] }] },
+    'mon.briarling.thorn-burst': { on: [{ at: 'zeroAfter', do: [{ op: 'damage', to: 'any(self, adj)', roll: '1d4', type: 'piercing', sep: false }] }] },
     // 7944, R-166: any 4" of movement before the Bite, unless the run was straight and Pounce (9.6) speaks for it.
     'mon.dire-wolf.takedown': {
       on: [{ at: 'attackDamaged', if: "self.acting && atk.ent == 'mon.dire-wolf.bite' && atk.moved >= 4 && run(self, tgt) < 4", do: [

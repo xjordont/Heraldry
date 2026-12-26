@@ -58,7 +58,7 @@ try {
   await hs('__hs.auto(3)'); await hs('__hs.wait()'); const turn = await hs<number>('__hs.state().turnNo');
   await hs('__hs.camp.kept()'); await page.reload(); await page.waitForFunction('window.__hs?.camp?.place() === "battle" && __hs.now()', undefined, { timeout: 60_000 }); await hs('__hs.wait()');
   must((await hs<number>('__hs.state().turnNo')) === turn, 'The battle did not come back as it was');
-  must((await hs('__hs.camp.end(\'{"wounds":{"0":1},"injuries":{"0":7},"coins":[["The primary objective",18],["Monsters defeated",5]]}\')')) === null, 'The battle could not be ended');
+  must((await hs('__hs.camp.end(\'{"wounds":{"0":1},"injuries":{"0":7},"coins":[["The primary objective",180],["Monsters defeated",5]]}\')')) === null, 'The battle could not be ended');
   await page.waitForFunction('__hs.now()?.over', undefined, { timeout: 30_000 }); await settle(); await see('report');
   await tap('To the Aftermath'); await hs('__hs.camp.settled()');
   must((await at()) === 'home', `No Aftermath, but ${await at()}`);
@@ -67,19 +67,22 @@ try {
   await see('aftermath-done'); await foot('To Town'); await hs('__hs.camp.settled()'); await settle();
   must((await at()) === 'town', `No Town, but ${await at()}`);
   await see('town'); await pages(); must((await at()) === 'town', 'The Town Phase is lost after a reload');
-  // One Hero gains a Level, by taps, with whatever the game would choose for the rest.
-  const lvl = (): Promise<number> => hs('__hs.camp.state().parties[0].heroes.reduce((n, m) => n + m.hero.lvl, 0)'), had = await lvl();
-  await page.getByRole('radio', { name: /^Train/ }).first().click(); await page.locator('.page-foot .btn.main').click(); await see('town-train');
-  for (let i = 0; i < 12 && (await hs<string>('__hs.camp.ask().at')) !== 'town.act'; i++) { await foot('Choose for me'); if (i === 1) await see('town-level'); if ((await hs<string>('__hs.camp.ask().at')) !== 'town.act') await page.locator('.page-foot .btn.main').click(); await settle(); }
+  // A Town Phase by taps: a purchase for one Hero, a Component, and a Level that is chosen by hand. tests/e2e/town.ts goes through every other page.
+  const party = <T,>(js: string): Promise<T> => hs(`(() => { const p = __hs.camp.state().parties[0]; return ${js}; })()`), place = async (name: string): Promise<void> => { await page.locator('.places button', { hasText: name }).click(); await settle(); };
+  const lvl = (): Promise<number> => party('p.heroes.reduce((n, m) => n + m.hero.lvl, 0)'), had = await lvl(), purse = await party<number>('p.coins'), things = await party<number>('p.heroes[0].hero.items.reduce((n, i) => n + i.q, 0)');
+  await place('The Grand Hall'); await see('town-hall'); await tap('Buy'); await see('town-shop'); await page.getByRole('button', { name: /^Buy .* coins, for / }).first().click(); await settle();
+  must((await party<number>('p.coins')) < purse && (await party<number>('p.heroes[0].hero.items.reduce((n, i) => n + i.q, 0)')) === things + 1, 'The purchase did not reach the Hero');
+  await foot('Back to Town'); await place('The Stronghold'); await tap(/^Build The Vault$/); must((await party<string>('p.comps[0]')) === 'comp.the-vault', 'The Component does not stand'); await see('town-built');
+  await foot('Back to Town'); await place('The Training Grounds'); await page.locator('.act', { hasText: 'Train' }).first().locator('.hero-row button').first().click(); await see('town-level');
+  must((await lvl()) === had, 'A Level was paid for before it was chosen');
+  await page.locator('.asking .opt-line:not(.no) .line-head > button').first().click(); await settle(); if (await page.locator('.page-foot').getByRole('button', { name: 'Choose for me' }).count()) await foot('Choose for me'); await foot(/^Do it/);
   must((await lvl()) === had + 1, 'Nobody gained a Level');
-  await tap('Equipment'); await see('gear'); await page.locator('.sheet .gear').first().click(); await see('gear-item'); await page.getByRole('button', { name: 'Back', exact: true }).last().click(); await settle(); await tap('Done');
-  await page.getByRole('radio', { name: /^Buy and Sell Goods/ }).click(); await page.locator('.page-foot .btn.main').click(); await see('town-shop');
-  await foot('Back');
-  must((await hs<string>('__hs.camp.ask().at')) === 'town.act', 'The shop could not be left');
+  await foot('Back to Town'); await place('Equipment'); await see('gear'); await page.locator('.sheet .gear').first().click(); await see('gear-item'); await page.getByRole('button', { name: 'Back', exact: true }).last().click(); await settle(); await tap('Done');
+  must((await hs<string>('__hs.camp.ask().at')) === 'town.act', 'The Town could not be left alone');
   await page.goto(`${url}#/campaign`); await see('list');
   await tap(/^Open /); await see('hub-later');
   await tap('Open: The ledger'); await see('ledger'); await tap(/^Back/);
-  await foot('To Town'); await page.getByRole('radio', { name: /^(End|Leave|Finish)/ }).first().click(); await foot('Leave Town'); await hs('__hs.camp.settled()'); await settle();
+  await foot('To Town'); await foot('Leave Town'); if (await page.locator('.sheet').count()) await page.locator('.sheet').getByRole('button', { name: 'Leave Town', exact: true }).click(); await hs('__hs.camp.settled()'); await settle();
   must((await hs<number>('__hs.camp.state().n')) === 2, 'The next adventure did not begin');
   // The end of a campaign: everybody falls, and nobody is brought back.
   if (mode === 'solo') {

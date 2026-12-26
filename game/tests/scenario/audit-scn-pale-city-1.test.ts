@@ -501,3 +501,66 @@ describe('closer: Swirling Vials', () => {
     expect(t.left).toBe(0);
   });
 });
+
+/* ------------------------------------------------------------- sweep 3 */
+
+describe('sweep 3: Groups before the parties, and heat', () => {
+  /** Where the Monsters stand when the first Hero is to be deployed, and where they stand in Round 1. */
+  const twice = (scenario: string, mode: 'pve' | 'pvpve', size: number, seed: number): { first: State; last: State } => {
+    let s = newGame(db, { seed, scenario, mode, size }, picker(seed)).state, first: State | null = null;
+    for (let i = 0; i < 400 && s.round < 1 && s.ask && s.ask.point !== 'act'; i++) {
+      if (!first && s.units.some((u) => u.kind === 'monster' && u.at === 'in')) first = s;
+      s = step(s, { n: s.ask.n, pick: suggested(s.ask) ?? [s.ask.options[0].id] }).state;
+    }
+    return { first: first!, last: s };
+  };
+  const stands = (s: State): string => s.units.filter((u) => u.kind === 'monster').map((u) => `${u.name} ${u.at} ${u.sq}`).join();
+  it('sweep-3 scn.pale-city-1 (13448, 14965): the Groups stand Resting, at their distances, when the first Hero is placed, and nothing moves them afterwards', () => {
+    for (const size of [1, 3, 4]) for (let seed = 21; seed <= 24; seed++) {
+      const { first, last } = twice(S, 'pvpve', size, seed), w = first.map.w;
+      expect(first.units.some((u) => u.kind === 'hero' && u.at === 'in')).toBe(false);
+      expect(stands(last)).toBe(stands(first));
+      const chests = first.objs.filter((o) => o.kind === 'chest').map((o) => o.sq), zones = [...first.map.zones.A, ...first.map.zones.B];
+      // Only Random Monster Groups: a Secondary Objective has its own words for where its Monsters stand.
+      for (const u of first.units.filter((x) => x.kind === 'monster' && first.groups[x.group - 1].x?.rnd)) {
+        expect(u.at).toBe('in');
+        expect(first.groups[u.group - 1].awake).toBe(false);
+        expect(Math.min(...chests.map((c) => distHalf(w, u.sq, u.sz, c, 1))), `${seed} ${u.name}`).toBeGreaterThanOrEqual(12);
+        expect(Math.min(...zones.map((c) => distHalf(w, u.sq, u.sz, c, 1))), `${seed} ${u.name}`).toBeGreaterThanOrEqual(16);
+      }
+    }
+  });
+  it('sweep-3 scn.pale-city-2 (13513, 13514): in the street and in the building before the first Hero is placed, for Party Sizes 1 to 4, and only the Golem is Awake', () => {
+    for (const size of [1, 2, 3, 4]) for (let seed = 21; seed <= 23; seed++) {
+      const { first, last } = twice(L, 'pvpve', size, seed), w = first.map.w;
+      expect(stands(last)).toBe(stands(first));
+      const built = new Set(first.map.features.filter((f) => ['building', 'doorway', 'upper-floor'].some((k) => f.sem?.includes(k))).flatMap((f) => f.cells)), house = first.map.features.find((f) => f.id === 'bd2')!.cells;
+      const cells = (i: number): number[] => { const u = first.units[i], n = Math.max(1, u.sz); return Array.from({ length: n * n }, (_, k) => u.sq + (k % n) + ((k / n) | 0) * w); };
+      const [one, two] = first.groups.filter((g) => g.x?.rnd);
+      expect(one.units.flatMap(cells).filter((q) => built.has(q)), `${size} ${seed}`).toEqual([]);
+      expect(two.units.flatMap(cells).filter((q) => !house.includes(q)), `${size} ${seed}`).toEqual([]);
+      expect(first.groups.filter((g) => g.awake && !g.x?.sec).map((g) => g.name)).toEqual(['Alchemical Golem']);
+    }
+  });
+  it('sweep-3 scn.pale-city-2.intense-cold (13526, 1791): a Hero who is Knocked Out in the street suffers it too, unless a fire burns beside them', () => {
+    for (const fire of [false, true]) {
+      const { t } = icy(1);
+      // Whoever falls on the ice slides 2" (915), so the fire is laid where they lie.
+      t.fell('A1');
+      if (fire) t.set((s) => { s.zones.push({ id: 901, r: '', ent: 'scn.pale-city-2', own: -1, side: -1, name: 'Burning Webs', cells: [t.u('A1').sq + 1], until: { k: 'adventure' } } as never); });
+      const n = t.evs('damage').length;
+      t.fire('roundEnd');
+      expect(t.evs('damage').slice(n)).toHaveLength(fire ? 0 : 1);
+    }
+  });
+  it('sweep-3 scn.pale-city-2.intense-cold (13526): a ring of Wildfire warms who stands 1" from it, not 2", and only while it burns', () => {
+    for (const [d, n] of [[1, 0], [2, 1]]) {
+      const { t, x, y } = icy(1);
+      t.set((s) => { s.zones.push({ id: 902, r: 'pow.druidic.wildfire-ring#do.0.rule', ent: 'pow.druidic.wildfire-ring', own: t.id('A1'), side: 0, name: 'Wildfire Ring', cells: [t.sq(x + d, y)], until: { k: 'adventure' } } as never); });
+      const cold1 = (): number => { const k = t.evs('damage').length; t.fire('roundEnd'); return t.evs('damage').slice(k).filter((e) => (e as { ent?: string }).ent === `${L}.intense-cold`).length; };
+      expect(cold1(), `${d}"`).toBe(n);
+      t.set((s) => { s.zones = []; });
+      expect(cold1()).toBe(1);
+    }
+  });
+});

@@ -77,7 +77,7 @@ const specs: Record<string, Printed> = {
   [`${P}gravity-singularity`]: {
     target: square(6, 18, 'any'),
     do: [
-      { op: 'pull', to: 'area', d: 3, from: 'point', collide: [hurt('tgt', '1d6', 'arcane')] },
+      { op: 'pull', to: 'area', d: 3, from: 'origin', collide: [hurt('tgt', '1d6', 'arcane')] },
       hurt('area', '3d6 + INT', 'arcane'),
     ],
   },

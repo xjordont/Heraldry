@@ -14,6 +14,7 @@ import { Btn, Coins, cx, Die, Face, Lozenge } from '../kit.tsx';
 import { squareName } from '../log.ts';
 import { Rich } from '../rich.tsx';
 import { go } from '../route.ts';
+import { lineText, silent } from './words.ts';
 
 /** The campaign on the table. */
 export const camp = signal<CampaignSession | null>(null);
@@ -90,7 +91,7 @@ export function Memorial({ x, gone, onClick }: { x: Fallen; gone?: boolean; onCl
         <h3>{h.name}</h3>
         <p class="quiet">{kin(h)}, Level {h.lvl}. {x.m.done ? `Came home from ${many(x.m.done, 'adventure')}.` : 'Their first adventure was their last.'}</p>
         <p class="fell">{whereFell(x)}</p>
-        <p class="quiet">{gone ? `Adventure ${x.adv}. Nobody brought them back.` : x.m.raised ? 'They have been brought back once before, and that cannot be done again.' : 'The Chapel can still bring them back, before the next adventure begins.'}</p>
+        <p class="quiet">{gone ? `Adventure ${x.adv}. Nobody brought them back.` : x.m.raised ? 'They have been brought back once before, and that cannot be done again.' : <>The Chapel can still bring them back before the next adventure begins, for <Coins n={(db.value!.town.get('town.resurrection').cost!.coins ?? 0) * x.m.hero.lvl} /> and {Number(db.value!.town.get('town.resurrection').tap)} TAP.</>}</p>
         {onClick && <Btn small kind="plain" onClick={onClick}>Hero record</Btn>}
       </div>
     </article>
@@ -99,20 +100,10 @@ export function Memorial({ x, gone, onClick }: { x: Fallen; gone?: boolean; onCl
 
 /* ------------------------------------------------------------- the ledger */
 
-/** What a line of the ledger says, without its number. */
-export function lineText(e: Entry): string {
-  const who = e.name ?? '';
-  switch (e.k) {
-    case 'coins': return e.why;
-    case 'item': return `${(Math.abs(e.n ?? 1)) > 1 ? `${Math.abs(e.n!)} × ` : ''}${who}: ${e.why}`;
-    case 'wound': return `${who}: ${(e.n ?? 0) > 0 ? many(e.n!, 'Wound') : `${many(-(e.n ?? 0), 'Wound')} healed`}. ${e.why}`;
-    case 'injury': return `${who}: ${nameOf(`inj.${Math.abs(e.n ?? 0)}`)}${(e.n ?? 0) < 0 ? ' healed' : ''}. ${e.why}`;
-    case 'level': case 'death': case 'grave': case 'raise': case 'retire': case 'join': case 'fate': return `${who}: ${e.why}`;
-    default: return who ? `${who}: ${e.why}` : e.why;
-  }
-}
+export { lineText };
 /** A line of the ledger: why, and how much. Pressing it opens the entry of the book that says so. */
 export function Line({ e, held }: { e: Entry; held?: number }) {
+  if (silent(e) && held === undefined) return null;
   const card = entry(e.k === 'injury' ? `inj.${Math.abs(e.n ?? 0)}` : e.ent), n = e.k === 'coins' ? <b class="amount">{(e.n ?? 0) > 0 ? '+' : '-'}<Coins n={Math.abs(e.n ?? 0)} /></b> : null, words = <><span>{lineText(e)}</span>{n}{held !== undefined && <small><Coins n={held} /></small>}</>;
   return <li class={cx('entry-line', `k-${e.k}`)}>{card ? <button type="button" onClick={() => show(card.e.id)}>{words}</button> : <div>{words}</div>}</li>;
 }

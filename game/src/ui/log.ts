@@ -26,6 +26,18 @@ export const squareName = (w: number, q: number): string => { const x = q % w; r
 /** 'A, B, and C' */
 export const list = (a: string[], and = 'and'): string => (a.length < 2 ? a[0] ?? '' : a.length === 2 ? `${a[0]} ${and} ${a[1]}` : `${a.slice(0, -1).join(', ')}, ${and} ${a[a.length - 1]}`);
 const poss = (n: string): string => (/s$/.test(n) ? `${n}'` : `${n}'s`);
+/** More than one of a kind: 'Goblins', 'Dire Wolves', 'Strongboxes', 'Harpies'. */
+export const plural = (n: string): string => (/man$/.test(n) ? `${n.slice(0, -2)}en` : /(?:l|r|ea)f$/.test(n) ? `${n.slice(0, -1)}ves` : /[^aeiou]y$/.test(n) ? `${n.slice(0, -1)}ies` : /(s|x|ch|sh)$/.test(n) ? `${n}es` : /folk$/.test(n) ? n : `${n}s`);
+/** A crowd by its kinds, each with its number: ['Goblin Shaman', 'Goblin 2', 'Goblin 3'] is 'Goblin Shaman and 2 Goblins'. */
+export function crowd(names: readonly string[]): string {
+  const n = new Map<string, number>();
+  for (const x of names) { const k = x.replace(/ \d+$/, ''); n.set(k, (n.get(k) ?? 0) + 1); }
+  return list([...n].map(([k, q]) => (q > 1 ? `${q} ${plural(k)}` : k)));
+}
+/** Is the name of a party a plural? The Bramble Knives gain, and the Black Pike Company gains. */
+export const plenty = (party: string): boolean => /(s|\bFew)$/.test(party) && !/'s$/.test(party);
+/** The engine's sentence about a party that gives up, with a verb that goes with its name. */
+export const agree = (t: string): string => t.replace(/^(.+) has given up\b/, (x, n: string) => (plenty(n) ? `${n} have given up` : x));
 const ORDINAL = ['', 'first', 'second', 'third', 'fourth', 'fifth', 'sixth'];
 const uids = (x: unknown): Uid[] => (Array.isArray(x) ? (x as Uid[]) : typeof x === 'number' && x >= 0 ? [x] : []);
 
@@ -130,8 +142,9 @@ export class Log {
     const last = this.lines[this.lines.length - 1];
     if (!this.#set || !last || last.id !== this.#set.id || !last.text.endsWith(this.#set.text)) { this.#set = { id: -1, text: '', objs: new Map(), who: [] }; }
     const x = this.#set, was = x.text;
-    if (hero) x.who.push(`${name} at ${at}`); else x.objs.set(name, [...(x.objs.get(name) ?? []), at]);
-    const things = [...x.objs].map(([n, l]) => (l.length > 1 ? `${l.length} ${n}${/(x|s|ch|sh)$/.test(n) ? 'es' : 's'} at ${list(l)}` : `the ${n.replace(/^the /i, '')} at ${l[0]}`)), first = things.length ? `On the battlefield: ${things.join(things.some((t) => t.includes(', and ')) ? '; ' : ', ')}.` : '';
+    const kind = name.replace(/ \d+$/, '');
+    if (hero) x.who.push(`${name} at ${at}`); else x.objs.set(kind, [...(x.objs.get(kind) ?? []), at]);
+    const things = [...x.objs].map(([n, l]) => (l.length > 1 ? `${l.length} ${plural(n.replace(/^the /i, ''))} at ${list(l)}` : `the ${n.replace(/^the /i, '')} at ${l[0]}`)), first = things.length ? `On the battlefield: ${things.join(things.some((t) => t.includes(', and ')) ? '; ' : ', ')}.` : '';
     x.text = [first, x.who.length ? `Deployed: ${list(x.who)}.` : ''].filter(Boolean).join(' ');
     if (x.id < 0) { this.#say(e, x.text); x.id = this.lines[this.lines.length - 1].id; return; }
     this.lines = [...this.lines.slice(0, -1), { ...last!, text: last!.text.slice(0, -was.length) + x.text }];
@@ -169,7 +182,7 @@ export class Log {
     this.#nothing(e, s);
     const nm = (u: Uid | undefined): string => (u !== undefined && u >= 0 ? s.units[u]?.name ?? 'Someone' : 'Someone'), U = nm(e.u), at = (q: number): string => squareName(s.map.w, q), named = (e.name as string | undefined) ?? (e.ent ? this.#h.name(e.ent) : '');
     // Coins and finished items, under their printed names: '12c and **Masterwork Dagger**'.
-    const party = s.parties[e.side as number]?.name ?? 'The party', many = /s$/.test(party) && !/'s$/.test(party), loot = (n: number, l: Found[] = []): string => list([...(n || !l.length ? [`${n}c`] : []), ...l.map((x) => `${x.q > 1 ? `${x.q} × ` : ''}**${[...(x.qual ?? []), x.e].map((y) => this.#h.name(y)).join(' ')}**`)]);
+    const party = s.parties[e.side as number]?.name ?? 'The party', many = plenty(party), loot = (n: number, l: Found[] = []): string => list([...(n || !l.length ? [`${n}c`] : []), ...l.map((x) => `${x.q > 1 ? `${x.q} × ` : ''}**${[...(x.qual ?? []), x.e].map((y) => this.#h.name(y)).join(' ')}**`)]);
     switch (e.t) {
       case 'src.start': this.#begun = e.k === 'ability' ? e : null; return;
       case 'game.start': this.#act = 0; return;
@@ -253,7 +266,9 @@ export class Log {
         if (past && !e.n && (worn || e.full || rolls.length)) { this.#say(e, `A piercing **Critical Hit** ignores ${poss(U)} **AV**${blocks ? ', that of the **Block** included' : ''}.`, { ents: ['rule.5-3', ...parts.map((p) => p.ent)] }); return; }
         if (!e.full && !rolls.length) return;
         const by = list((e.why ?? []) as string[]), cut = e.n < e.full ? ` ${!by ? 'The attack' : /^[a-z]/.test(by) ? `A ${by}` : by} leaves AV ${e.n}.` : '';
-        this.#say(e, rolls.length ? `${poss(U)} ${rolls[0].why || 'armour'} rolls ${all.map((r) => `d${r.d} = ${r.r}${r.kept === false ? ' (ignored, with **Advantage**)' : ''}`).join(', ')}${rolls.reduce((n, r) => n + r.r, 0) === e.full ? '' : `, for AV ${e.full}`}.${cut}` : `${U} has **AV** ${e.full}.${cut}`, { sum, ents: parts.map((p) => p.ent) });
+        // Each thing that rolls has its own dice: the armour, and the shield of a Block.
+        const each = [...new Set(all.map((r) => r.why || 'armour'))].map((y, i) => `${i ? `the ${y}` : y} rolls ${all.filter((r) => (r.why || 'armour') === y).map((r) => `d${r.d} = ${r.r}${r.kept === false ? ' (ignored, with **Advantage**)' : ''}`).join(', ')}`);
+        this.#say(e, rolls.length ? `${poss(U)} ${list(each)}${rolls.reduce((n, r) => n + r.r, 0) === e.full ? '' : `, for AV ${e.full}`}.${cut}` : `${U} has **AV** ${e.full}.${cut}`, { sum, ents: parts.map((p) => p.ent) });
         return;
       }
       case 'damage': {
@@ -342,7 +357,7 @@ export class Log {
         this.#say(e, `**${named}** takes effect${who ? ` on ${who}` : ''}.`);
         return;
       }
-      case 'zone': if (named && typeof e.id === 'number') this.#held.add(e.id); if (named) this.#say(e, `**${named}** covers ${e.cells?.length ?? 0} square${e.cells?.length === 1 ? '' : 's'}.`); return;
+      case 'zone': if (named && typeof e.id === 'number') this.#held.add(e.id); if (named) this.#say(e, (e.cells?.length ?? 0) >= s.map.w * s.map.h ? `**${named}** covers the whole map.` : `**${named}** covers ${e.cells?.length ?? 0} square${e.cells?.length === 1 ? '' : 's'}.`); return;
       case 'zone.end': case 'rule.end': if (named && this.#held.delete(e.id as number) && !this.lines[this.lines.length - 1]?.text.includes(`uses **${named}**`)) this.#say(e, e.t === 'zone.end' ? `**${named}** is gone.` : `**${named}** is over${e.u !== undefined && e.u >= 0 ? ` for ${U}` : ''}.`, { fresh: this.lines[this.lines.length - 1]?.u !== e.u }); return;
       case 'ko': this.#downed = e.u!; this.#say(e, `${U} is **Knocked Out**.`, { strong: true }); return;
       case 'wound': this.#say(e, e.was > e.n ? `${U} loses ${e.was - e.n === 1 ? 'a **Wound**' : `${e.was - e.n} **Wounds**`}, and has ${e.n}.` : `${U} suffers a **Wound**, and has ${e.n}.`, { strong: true }); return;
@@ -375,6 +390,8 @@ export class Log {
       }
       case 'secret': { const f = e.face as { trap?: unknown; fake?: unknown } | null | undefined; if (f?.trap === undefined || !named) return; this.#say(e, Number(f.trap) ? `The ${named} is trapped.` : `The ${named} carries no trap.`); return; }
       case 'clock': case 'weather': case 'reinforce': case 'scenario': case 'claim': case 'question': {
+        // 11082: which party has which role, as soon as the die or the paper says so.
+        if (e.t === 'scenario' && e.k === 'roles') { const [us, them] = (e.roles ?? []) as string[], n = (i: 0 | 1): string => s.parties[i]?.name ?? (i ? 'The rivals' : 'Your party'); if (us && them) this.#say(e, us === them ? `Both parties have the same role: **${us}**.` : `The roles are settled. ${n(0)}: **${us}**. ${n(1)}: **${them}**.`, { fresh: true, strong: true }); return; }
         // A bare name tells the reader nothing: it stands only in a sentence.
         const t = (e.text as string | undefined) ?? (e.t === 'reinforce' ? (e.ok === false ? '' : named ? `**${named}** ${/s$/.test(named) ? 'arrive' : 'arrives'}${typeof e.sq === 'number' && e.sq >= 0 ? ` at ${at(e.sq)}` : ''}.` : '') : e.t === 'weather' ? (() => { const n = named || this.#h.name(String(e.id ?? '')); return n ? `The weather is now **${n}**.` : ''; })() : ''); if (t) this.#say(e, /[.!?]$/.test(t) ? t : `${t}.`, { fresh: true, strong: e.t === 'reinforce' || e.t === 'clock' }); return; }
       case 'note': {
@@ -389,7 +406,7 @@ export class Log {
         if (e.k === 'choice' && /\byou(r|rself)?\b/i.test(String(e.text ?? ''))) return;
         const t = e.k === 'text' || e.k === 'choice' ? (e.text as string | undefined) : e.k === 'immune' ? `${U} is **Immune**${e.c ? ` to **${condName(e.c)}**` : ''}.` : e.k === 'redirect' ? `The attack turns to ${nm(e.to)} instead.` : e.k === 'reduced' ? `**${e.why ?? 'A Reaction'}** reduces the damage by ${e.n}.` : e.k === 'fails' && e.why ? `Nothing happens: ${lower(String(e.why))}` : NOTES[e.k as string]?.replace('{u}', U); if (t) this.#say(e, /[.!?]$/.test(t) ? t : `${t}.`); return;
       }
-      case 'game.over': this.#open('phase', 'The battle is over'); if (e.why) this.#say(e, /[.]$/.test(e.why) ? e.why : `${e.why}.`, { fresh: true, u: undefined }); return;
+      case 'game.over': this.#open('phase', 'The battle is over'); if (e.why) this.#say(e, agree(/[.]$/.test(e.why) ? e.why : `${e.why}.`), { fresh: true, u: undefined }); return;
       default:
     }
   }
@@ -427,6 +444,9 @@ export function heading(a: Ask, s: State): string {
     if (m && name) return `${name} ${m[4]} the ${/\bCheck\b/.test(m[1]) ? m[1].replace(/ \((.*)\)$/, ' for $1') : `${m[1]} Check`}, total ${m[3] ?? m[2]}`;
   }
   const x = a.point === 'react' ? s.srcs.find((y) => y.id === a.ctx.sid) : undefined, by = x && s.units[x.by]?.name;
+  // A rule that joins somebody's attack: whose it is, and at whom, is half of the question.
+  const joins = a.point === 'pick' ? s.srcs.find((y) => y.id === (a.ctx.c as { src?: number } | undefined)?.src && y.k === 'attack' && y.by !== a.u) : undefined;
+  if (joins && s.units[joins.by] && joins.tg.length) return `${a.title}: ${s.units[joins.by].name} attacks ${list(joins.tg.map((u) => s.units[u]?.name).filter(Boolean) as string[])}`;
   if (/^Who rolls Initiative/.test(a.title)) return 'Whose INT and SPI count for Initiative?';
   if (/^Which party activates first/.test(a.title)) return 'Who activates first?';
   if (!x || !by || a.title !== x.name) return a.title;
@@ -439,11 +459,19 @@ export function heading(a: Ask, s: State): string {
 export const plainLine = (l: Line): string => l.text.replace(/\*\*/g, '');
 /** The end of an entry, because that is where it says what came of it, with the name of the one it is about. What Initiative came to stands first. */
 export function outcome(l: Line, name = ''): string {
-  const x = plainLine(l).split(/(?<=[.!?])\s+/).filter(Boolean);
+  // Which attack of the activation it is, matters less than the attack.
+  const all = plainLine(l).split(/(?<=[.!?])\s+/).filter(Boolean), y = all.filter((z) => !/^It is their \w+ attack this activation\.$/.test(z)), x = y.length ? y : all;
   if (!x.length) return '';
   if (/^Initiative\b/.test(x[0])) return x[0];
   let i = x.length - 1, out = x[i];
   for (; i > 0 && out.length + x[i - 1].length < 84; i--) out = `${x[i - 1]} ${out}`;
+  // What a blow took comes before the condition that came with it, and what follows stands after it while there is room.
+  const blow = x.findLastIndex((y) => /\b(takes \d+ .*damage|is Knocked Out|is defeated|suffers a Wound)\b/.test(y));
+  if (blow >= 0 && blow < i) {
+    out = x.some((y) => /\bCritical Hit\.$/.test(y)) && x[blow].length < 72 ? `Critical Hit: ${x[blow]}` : x[blow];
+    for (let k = blow + 1; k < x.length && out.length + x[k].length < 88; k++) out += ` ${x[k]}`;
+    return out;
+  }
   // "They fail." says nothing without the one who made the Check. What follows from it says it better, and else their name does.
   const bare = /^They (fail|succeed)(, with a natural \d+)?\. ?/.exec(out);
   if (bare) {

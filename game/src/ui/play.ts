@@ -2,6 +2,7 @@
 // Every legal answer, reason, and chance comes from the session. No page is needed, so tests drive it directly.
 import { batch, computed, signal, type ReadonlySignal } from '@preact/signals';
 import type { ActionButton, MoveMap, Need, PathInfo, Preview, Targets } from '../engine/api.ts';
+import { distHalf } from '../engine/geom.ts';
 import { T_BLOCKING } from '../engine/types.ts';
 import type { ActionDecl, Ask, Choice, Decision, Sel, Sq, State, Uid } from '../engine/types.ts';
 import { walkUpTo, type Approach, type Marks, type Session } from './session.ts';
@@ -167,6 +168,8 @@ export class Play {
     } else if (a.point !== 'act' && !a.domain) {
       for (const o of a.options) { const u = unitOf(a, o); if (u >= 0 && !(o.no && a.point === 'activate')) units.set(u, o.no ? 'no' : this.chosen.value.includes(o.id) ? 'chosen' : 'legal'); }
       const q = a.options.filter((o) => o.sq !== undefined && !o.no).map((o) => o.sq!), at = a.options.filter((o) => o.sq !== undefined && this.chosen.value.includes(o.id)).map((o) => o.sq!);
+      // An edge is a whole zone, and not the one square that stands for it.
+      if (a.options.some((o) => this.#zone(o))) { const mine = a.options.flatMap((o) => (this.chosen.value.includes(o.id) ? this.#zone(o) ?? [] : [])); if (mine.length) m.deploy = { yours: mine }; return m; }
       if (q.length) m.squares = q;
       if (at.length) m.area = at;
       if (at.length > 1) m.words = at.map((sq, i) => ({ sq, text: String(i + 1) }));
@@ -187,6 +190,9 @@ export class Play {
     if (units.size) m.units = [...units].map(([u, as]) => ({ u, as }));
     return m;
   });
+
+  /** The squares of a zone of the map, when an option stands for one, such as an edge to start from. */
+  #zone(o: Choice): readonly Sq[] | undefined { const a = this.ask.value; return a?.point === 'setup' && Array.isArray(a.ctx.zones) && (a.ctx.zones as string[]).includes(o.id) ? this.view.map.zones[o.id] : undefined; }
 
   /* ------------------------------------------------------------- choosing */
 
@@ -298,7 +304,7 @@ export class Play {
     const a = this.ask.value;
     if (!a) return false;
     this.said.value = null;
-    if (a.point !== 'act' && !a.domain) { const c = a.options.find((o) => o.sq === sq); if (c) this.choose(c); return !!c; }
+    if (a.point !== 'act' && !a.domain) { const c = a.options.find((o) => o.sq === sq) ?? a.options.find((o) => this.#zone(o)?.includes(sq)); if (c) this.choose(c); return !!c; }
     if (this.leaving.value) {
       if (this.to.value === sq) { if (this.twice.value) this.confirm(); return true; }
       if (!this.targets.value?.squares.includes(sq)) { this.said.value = 'Nobody can leave the battlefield from that square now. Choose one of the marked squares.'; return false; }
@@ -327,10 +333,10 @@ export class Play {
   }
   /** Why a square cannot be chosen: how far it is and how far one may go, or else what the engine says of it. */
   #whyNot(sq: Sq): string {
-    const a = this.ask.value!, u = this.view.units[a.u], w = this.view.map.w, b = this.button.value, m = this.#merged(), t = this.targets.value!, away = (q: Sq): number => { const n = u.sz < 2 ? 1 : u.sz, x = Math.max(0, (u.sq % w) - (q % w), (q % w) - (u.sq % w) - n + 1), y = Math.max(0, Math.floor(u.sq / w) - Math.floor(q / w), Math.floor(q / w) - Math.floor(u.sq / w) - n + 1); return Math.max(x, y); };
+    const a = this.ask.value!, u = this.view.units[a.u], w = this.view.map.w, b = this.button.value, m = this.#merged(), t = this.targets.value!, away = (q: Sq): number => distHalf(w, u.sq, u.sz, q, 1);
     if (this.view.map.type[sq] === T_BLOCKING) return 'That square is Blocking Terrain.';
     const most = Math.max(0, ...t.squares.map(away));
-    if (u && t.squares.length && away(sq) > most) return `That square is out of range: it is ${away(sq)}" away, and the farthest that can be chosen is ${most}".`;
+    if (u && t.squares.length && away(sq) > most) return `That square is out of range: it is ${away(sq) / 2}" away, and the farthest that can be chosen is ${most / 2}".`;
     const n = this.need.value!, no = b && this.s.q.check({ n: a.n, act: this.s.q.declare(a.u, b.id, [...m.sels.slice(0, n.i), n.k === 'area' ? { at: sq } : { sq: [sq] }], m.opts) });
     return no && !/not legal|cannot start there|Choose a direction/i.test(no) ? no : 'That square cannot be chosen: it is not in sight, or something stands in the way.';
   }

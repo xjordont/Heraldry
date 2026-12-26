@@ -7,7 +7,8 @@ const struck = (op: Trigger['do'][number]): Trigger => ({ at: 'attackDone', who:
 // The engine reads no AV from the data of an item, so a Back item's printed +1 AV is written here.
 const PLUS_AV: Mod = { q: 'av', v: 1 };
 const burn = (name: string, type: 'fire' | 'ice' | 'lightning'): RuleSpec => ({ name, mods: [PLUS_AV], on: [struck({ op: 'damage', to: 'it', roll: '4', type })] });
-const restore = (n: '1' | '2'): Trigger => ({ at: 'roundEnd', if: 'self.hp > 0', do: [{ op: 'heal', to: 'self', roll: n }] });
+/** 5.9 forbids nothing here to a Knocked Out wearer, whom it sets back on their feet (1785, R-285). */
+const restore = (n: '1' | '2'): Trigger => ({ at: 'roundEnd', do: [{ op: 'heal', to: 'self', roll: n }] });
 /** "Cannot deal Critical Hit bonus damage or trigger Critical Hit effects", as the Adamantine material is read. */
 const calm = (when: string): Mod[] => [{ q: 'defNoCrit', if: when }, { q: 'defNoRider', v: 'all', if: when }];
 /** "You may use Block against these. While using Block, you are Resistant to them." */

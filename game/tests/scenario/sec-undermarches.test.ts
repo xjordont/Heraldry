@@ -5,6 +5,7 @@ import { C } from '../kit.ts';
 import { secondaryDone } from '../../src/scenarios/judge.ts';
 import { Scene as SceneClass } from './kit.ts';
 import { G2 } from '../../src/engine/space.ts';
+import { soundness } from '../../tools/invariants.ts';
 declare module './kit.ts' { interface Scene { no2(q: number): boolean } }
 SceneClass.prototype.no2 = function (this: Scene, q: number): boolean { const g = G2(this.s); return g.type[q] !== 0 || this.s.units.some((u) => u.at === 'in' && u.sq === q && u.kind !== 'thing') || this.s.objs.some((o) => !o.gone && o.held < 0 && (o.cells ?? [o.sq]).includes(q)); };
 
@@ -207,6 +208,8 @@ describe('5-8: the Fungus Grove, the Miner, the Echoes, and the Kobolds', () => 
     expect(sq).toBeDefined();
     t.act(read, xy(t, sq!));
     const wall = obj(t, 'unstable-wall')!;
+    // Its body is the rock of the wall, and no combatant that stands inside one.
+    expect(soundness(t.s).filter((x) => x.includes('Unstable Wall'))).toEqual([]);
     expect([t.u(wall.body![0]).hp, t.u(wall.body![0]).av]).toEqual([10, 1]);
     for (const q of wall.cells!) { const [x, y] = xy(t, q); expect(Math.min(x, y, g - 1 - x, t.s.map.h - 1 - y)).toBeGreaterThanOrEqual(6); }
     const before = paid(t, MINER), b = t.u(wall.body![0]).id;

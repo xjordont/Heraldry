@@ -474,7 +474,7 @@ const specs: Record<string, RuleSpec> = {
 
   [GLYPH]: {
     name: 'Glyph of a Thousand Bites',
-    on: MOVES.map((at) => ({ at, who: 'any' as const, within: 1, once: 'adventure' as const, if: "!o('spent')", do: [{ op: 'object', how: 'set', x: { spent: 1 } }, { op: 'damage', to: 'self', roll: '(min(apl, 4))d8', type: 'piercing' }, gone] as Op[] })),
+    on: [{ at: 'enters', who: 'any', within: 1, inside: true, once: 'adventure', if: "!o('spent')", do: [{ op: 'object', how: 'set', x: { spent: 1 } }, { op: 'damage', to: 'self', roll: '(min(apl, 4))d8', type: 'piercing' }, gone] }],
     acts: [{ id: 'neutralize', name: 'Neutralize the Glyph', cost: { ap: 1 }, interact: true, reach: 2, harmful: false, if: "self.hero && self.contests && !o('spent')", do: [{ op: 'check', who: 'self', ab: 'INT', about: 'hazard', pass: [claim(GLYPH, coins(3)), gone] }] }],
   },
 
@@ -483,7 +483,7 @@ const specs: Record<string, RuleSpec> = {
     on: [
       { at: 'destroyed', do: [amber("fn('blow')"), ...BOOM] },
       // 11910: a Burning combatant, a lit Torch, or a lit Lantern that comes within 2".
-      ...MOVES.map((at) => ({ at, who: 'any' as const, within: 2, if: "self.burning || lit(self) == 'gear.torch' || lit(self) == 'gear.lantern'", do: [amber('self.side'), ...BOOM.slice(0, 1), gone, ...BOOM.slice(1)] })),
+      { at: 'enters', who: 'any', within: 2, inside: true, if: "self.burning || lit(self) == 'gear.torch' || lit(self) == 'gear.lantern'", do: [amber('self.side'), ...BOOM.slice(0, 1), gone, ...BOOM.slice(1)] },
     ],
   },
 
@@ -518,8 +518,8 @@ const specs: Record<string, RuleSpec> = {
 
 Object.assign(OPS!, {
   markSelf(g: G, f: Frame) { const u = g.s.units[c_(f).self]; g.drop(); facts(g.s).cursed = u.id + 1; },
-  /** 11852: each Crocodile that this Hero has come within 3" of, in half inches. */
-  near(g: G, f: Frame) { const s = g.s, u = s.units[c_(f).self], a = f.v.a as { id: string }; g.pop({ names: { near: guards(s, a.id).filter((x) => dist(s, u, x) <= 6).map((x) => x.id) } }); },
+  /** 11852: each Crocodile that this Hero has come within 3" of, in half inches. Forced movement counts every square of its way (1359). */
+  near(g: G, f: Frame) { const s = g.s, c = c_(f), u = s.units[c.self], a = f.v.a as { id: string }, way = c.e?.how ? (c.e.trail as Sq[]).slice(1) : []; g.pop({ names: { near: guards(s, a.id).filter((x) => [u.sq, ...way].some((sq) => dist(s, { ...u, sq }, x) <= 6)).map((x) => x.id) } }); },
   /** 11915: the Crocodile begins in the Deep Water, also when something else had taken the room there while the board was laid out. */
   submerge(g: G, f: Frame) {
     const s = g.s, a = f.v.a as { id: string }, w = s.map.w, nest = objAt(s, 'nest').sq;
@@ -583,6 +583,13 @@ const secondaries: SecondaryDef[] = [
       let l = largest(a.s, TAG.shallow);
       if (!l.length) { l = block(a.s, sq.bundle, 3, 3); flood(a, l, false); }
       facts(a.s).drowned = l;
+    },
+    // 11843: an ally with the Bundle, beside the cursed Hero.
+    goals: (j, side) => {
+      const i = Number(facts(j.s).cursed ?? 0) - 1, u = j.s.units[i], o = j.obj('bundle');
+      if (i < 0 || !o || o.gone || facts(j.s).lifted || u.side !== side || u.at !== 'in') return [];
+      return (o.held < 0 ? j.heroes(side).filter((h) => h.at === 'in' && h.id !== i).map((h) => h.id) : j.s.units[o.held].side === side && o.held !== i ? [o.held] : [])
+        .map((who) => (o.held < 0 ? { k: 'use' as const, obj: o.id, who, worth: 5 * j.coin } : { k: 'use' as const, u: i, act: `${F('drowned')}#act.lift`, who, worth: 5 * j.coin }));
     }, late: (j) => !!lifted(j.s) },
   // The marker keeps its squares to itself (1325), so that no Crocodile is laid on the Eggs.
   { id: NEST, rules: [NEST], place: [marker(NEST, 'eggs', 'Crocodile Eggs', { min: [['edge', 4]] }, ['claim'], { x: { pass: false } }),

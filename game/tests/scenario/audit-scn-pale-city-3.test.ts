@@ -230,7 +230,7 @@ describe('the Magistrate', () => {
     t.start('M');
     expect(t.s.objs.filter((o) => o.key === 'icewall').map((o) => o.cells)).toEqual([]);
   });
-  it('scn.pale-city-6.shattering-ice-walls (13801): measured from every square of the real wall, 1" and no diagonal, a die for each', () => {
+  it('scn.pale-city-6.shattering-ice-walls (13801): measured from every square of the real wall, 1" and no diagonal, one die for all (R-267)', () => {
     const x = scene(C6, { mode: 'pvpve', size: 2, rec: bare }).clear(true), w = x.s.map.w, open = (q: number) => x.s.map.type[q] === 0;
     // A free block of 9 x 4 squares.
     let at = -1;
@@ -243,8 +243,8 @@ describe('the Magistrate', () => {
     // Beside the far end, beside the middle, diagonal to the end, and 2 squares off.
     x.put('A1', at + w + 7).put('A2', at + 2 * w + 3).put('B1', at + 2 * w + 7).put('B2', at + 3 * w + 5);
     const who = ['A1', 'A2', 'B1', 'B2'], b = who.map((u) => hp(x, u)), body = x.s.units.find((u) => u.x?.obj === o.id)!.id;
-    x.dice([4, 4], [4, 2]).ops('B2', [{ op: 'damage', to: '$x', roll: '20', type: 'fire' }], { x: body });
-    expect(who.map((u, i) => b[i] - hp(x, u)).sort()).toEqual([0, 0, 2, 4]);
+    x.dice([4, 4]).ops('B2', [{ op: 'damage', to: '$x', roll: '20', type: 'fire' }], { x: body });
+    expect(who.map((u, i) => b[i] - hp(x, u)).sort()).toEqual([0, 0, 4, 4]);
     expect([b[2] - hp(x, 'B1'), b[3] - hp(x, 'B2'), x.left]).toEqual([0, 0, 0]);
   });
   it('mon.frost-bailiff-magistrate.immune (13782) and .vulnerable (13783): ice is nothing and fire is doubled, with their AV on', () => {

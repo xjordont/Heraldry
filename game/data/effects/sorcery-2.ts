@@ -22,7 +22,7 @@ const specs: Record<string, Printed> = {
   [`${P}soul-burn`]: { target: one(18), do: [{ op: 'damage', to: 't0', roll: '2d8 + SPI', type: 'psychic' }, { op: 'ap', to: 'self', n: -1 }] },
   [`${P}shatterwave`]: {
     target: [{ t: 'area', shape: { rect: [4, 4] }, range: 18, hits: 'enemy' }],
-    do: [{ op: 'damage', to: 'area', roll: '2d8 + SPI', type: 'lightning' }, { op: 'push', to: 'area', d: 2, from: 'point' }],
+    do: [{ op: 'damage', to: 'area', roll: '2d8 + SPI', type: 'lightning' }, { op: 'push', to: 'area', d: 2, from: 'origin' }],
   },
   // "The first time they spend AP this round, while Immobilized". It is never set off by a Monster (R-11).
   [`${P}frost-coffin`]: {

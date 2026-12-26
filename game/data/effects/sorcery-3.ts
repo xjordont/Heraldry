@@ -23,7 +23,7 @@ const specs: Record<string, Printed> = {
   [`${P}infernal-rain`]: blast(24, 6, '3d6 + SPI', 'fire'),
   [`${P}absolute-shatter`]: {
     target: square(18, 6),
-    do: [{ op: 'damage', to: 'area', roll: '4d8 + SPI', type: 'lightning' }, { op: 'push', to: 'area', d: 4, from: 'point' }],
+    do: [{ op: 'damage', to: 'area', roll: '4d8 + SPI', type: 'lightning' }, { op: 'push', to: 'area', d: 4, from: 'origin' }],
   },
   // The LOS is the caster's, and "adjacent to an enemy" means an enemy of the Monster that is moved (R-208).
   [`${P}rift-rend`]: {
@@ -75,7 +75,7 @@ const specs: Record<string, Printed> = {
     target: square(18, 6, 'any'),
     do: [
       { op: 'tally', key: 'crush', who: 'area', to: 0 },
-      { op: 'pull', to: 'area', d: 3, from: 'point', collide: [{ op: 'tally', key: 'crush', who: 'it', n: 1 }] },
+      { op: 'pull', to: 'area', d: 3, from: 'origin', collide: [{ op: 'tally', key: 'crush', who: 'it', n: 1 }] },
       { op: 'damage', to: 'area', roll: '3d6 + SPI', type: 'arcane' },
       { op: 'damage', to: 'area', if: "tgt.tally('crush') > 0", roll: '1d6', type: 'arcane' },
     ],

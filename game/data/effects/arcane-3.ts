@@ -53,10 +53,10 @@ export default {
         { op: 'grant', to: 'self', until: 'adventure', rule: { name: 'Time Break', on: [{ at: 'actStart', once: 'next', do: [{ op: 'ap', to: 'self', n: -1 }] }] } },
       ],
     },
-    // Suppression of what Powers have left is `quell`. R-196: a scroll is a way of casting.
+    // Suppression of what Powers have left is `quell`. R-101: 5813 does not name scrolls, as 4552 does, so one may be read inside.
     'pow.arcane.antimagic-zone': {
       target: [square(6, 18, 'any')], harmful: false, crit: 'control',
-      do: [{ op: 'zone', at: 'area', name: 'Antimagic Zone', quell: 'powers', until: 'roundEnd', rule: { mods: [{ q: 'noPower' }] } }],
+      do: [{ op: 'zone', at: 'area', name: 'Antimagic Zone', quell: 'powers', until: 'roundEnd', rule: { mods: [{ q: 'noPower', if: "!e('scroll')" }] } }],
     },
     // R-193: the centre is the chosen origin square.
     'pow.arcane.gravity-well': {

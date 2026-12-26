@@ -5,6 +5,10 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { BrowserContext, Page } from 'playwright';
 import { ALL, launch, type BrowserName } from '../../tools/browsers.ts';
+import { picker } from '../../src/ai/random.ts';
+import { loadDb } from '../../src/data/load.ts';
+import * as R from '../../src/game/roster.ts';
+import { seal, toFile } from '../../src/save/codec.ts';
 import { audit } from './audit.ts';
 
 const args = process.argv.slice(2), given = (k: string): string | undefined => args.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3), file = given('file') ?? join(import.meta.dirname, '../../dist/heraldry.html'), shots = given('shots');
@@ -28,7 +32,7 @@ const foot = (p: Page) => p.locator('.page-foot'), head = (p: Page): Promise<str
 const next = async (p: Page): Promise<void> => { const was = await head(p); await foot(p).locator('.btn.main').click(); await p.waitForFunction((x) => document.querySelector('.maker-head h2')?.textContent !== x, was); };
 const forMe = async (p: Page): Promise<void> => { await foot(p).getByRole('button', { name: /for me$/ }).first().click(); await p.waitForTimeout(60); };
 const open0 = (p: Page): Promise<boolean> => foot(p).locator('.btn.main').evaluate((e) => e.classList.contains('no'));
-const list = (p: Page): Promise<string[]> => p.locator('.heroes-list .hero-row b').allInnerTexts();
+const list = (p: Page): Promise<string[]> => p.locator('.heroes-list .hero-row button > span:not(.face) > b').allInnerTexts();
 async function hold(p: Page, s: string): Promise<void> {
   const [w, h] = [p.viewportSize()!.width, p.viewportSize()!.height], was = where;
   where = `${browser} ${w}x${h} ${s}`;
@@ -44,6 +48,14 @@ async function hold(p: Page, s: string): Promise<void> {
   where = was;
 }
 
+/** Opens the entry of an ancestry, a background, or a class, and chooses it. */
+const row = (p: Page, n: string) => p.locator('.origins > li > button').filter({ has: p.locator('b', { hasText: new RegExp(`^${n}$`) }) });
+const taker = (p: Page) => p.locator('.page-foot .btn.main, .origin-text > .btn.main').filter({ hasText: /^Choose (?!for me|the rest)/ });
+async function take(p: Page, n: string): Promise<void> { if (await row(p, n).getAttribute('aria-expanded') !== 'true') await row(p, n).click(); await taker(p).first().click(); await p.locator('.origins li.on').filter({ hasText: n }).waitFor(); }
+// A sheet that has just closed takes its step out of the history first: an address typed in the same breath would race with that in WebKit.
+const step = async (p: Page, s: string): Promise<void> => { await p.waitForTimeout(300); await p.evaluate((x) => { location.hash = `heroes/make/${x}`; }, s); await p.locator(`.maker-main.at-${s}`).waitFor(); await p.waitForTimeout(100); };
+const makeNew = async (p: Page): Promise<void> => { await p.evaluate(() => { location.hash = 'heroes'; }); await p.getByRole('button', { name: /^Make a Hero/ }).first().click(); };
+
 /** Every class, by taps: the class is chosen, and the rest is Choose for me on every page. */
 async function classes(c: BrowserContext): Promise<void> {
   const p = await open(c);
@@ -54,7 +66,7 @@ async function classes(c: BrowserContext): Promise<void> {
     for (let i = 0; i < 14; i++) {
       const at = await head(p);
       if (at === 'Hero record') break;
-      if (at === 'Class') await p.locator('.origins').getByRole('radio', { name: new RegExp(`^${cls}`) }).click();
+      if (at === 'Class') await take(p, cls);
       else if (at === 'Levels') { if (n % 3 === 1) { await p.getByRole('radio', { name: `Level ${n + 1 > 10 ? 10 : n + 1}`, exact: true }).click(); await forMe(p); } }
       else if (at !== 'Ability scores' || await open0(p)) await forMe(p);
       check(!(await open0(p)), `${at} is done after Choose for me`, await p.locator('.said').allInnerTexts());
@@ -80,6 +92,7 @@ async function classes(c: BrowserContext): Promise<void> {
   await p.waitForSelector('.heroes-ways');
   await p.waitForFunction(() => /12/.test(document.querySelector('[role=tab]')?.textContent ?? ''));
   await p.getByRole('tab', { name: /^Your Heroes/ }).click();
+  await p.waitForTimeout(300);
   check((await list(p)).length === 12, 'and are there after the page is loaded again');
   await p.close();
 }
@@ -92,9 +105,9 @@ async function byHand(c: BrowserContext): Promise<void> {
   check(await open0(p), 'an ancestry must be chosen');
   await foot(p).locator('.btn.main').click({ force: true });
   check(/ancestry/i.test(await p.locator('.said').innerText()), 'and the page says so');
-  await pick(/^Human/).click(); await next(p);
-  await pick(/^Farmer/).click(); await next(p);
-  await pick(/^Fighter/).click(); await next(p);
+  await take(p, 'Human'); await next(p);
+  await take(p, 'Farmer'); await next(p);
+  await take(p, 'Fighter'); await next(p);
   await p.locator('.asking').getByRole('radio', { name: /^STR/ }).click();
   const sums = (await p.locator('.score-sum .sum-row td').allInnerTexts()).slice(1).map((x) => Number(x));
   // Human 0; Farmer STR +1; Fighter STR +2, DEX +1, SPI -1; Versatile STR +1.
@@ -165,6 +178,8 @@ async function party(c: BrowserContext): Promise<void> {
   await p.evaluate(() => { location.hash = 'heroes'; });
   await p.getByRole('button', { name: /^Roll a Hero/ }).click();
   await p.getByRole('dialog').getByRole('button', { name: 'Roll', exact: true }).click();
+  // Somebody with a rolled ancestry is still on the workbench.
+  await p.getByRole('dialog').getByRole('button', { name: 'Begin another' }).click();
   await p.waitForSelector('.record');
   check(/Bonus/.test(await p.locator('.rec-luck').innerText()), 'the record tells what the dice brought');
   await foot(p).locator('.btn.main').click();
@@ -177,7 +192,7 @@ async function party(c: BrowserContext): Promise<void> {
   await p.getByRole('dialog').getByRole('radio', { name: 'Level 2', exact: true }).click();
   await p.getByRole('dialog').getByRole('button', { name: 'Deal', exact: true }).click();
   await p.waitForSelector('.troop.big');
-  const who = await p.locator('.troop.big b').allInnerTexts();
+  const who = await p.locator('.troop.big > button > b').allInnerTexts();
   check(who.length === 4, 'four Heroes', who);
   await hold(p, 'party');
   await p.locator('.goods .btn').first().click();
@@ -205,6 +220,222 @@ async function party(c: BrowserContext): Promise<void> {
   check(who.every((x) => units.includes(x)), 'and they stand on the map', units);
   await p.close();
 }
+/** What an independent reader found: nothing is lost without a word, and every number and every grey button says why. */
+async function reader(c: BrowserContext): Promise<void> {
+  where = `${browser} reader`;
+  const p = await open(c), wide = p.viewportSize()!.width >= 900, words = (s: string): Promise<string> => p.locator(s).first().innerText(), back = (): Promise<string> => words('.put-back p');
+  // Reading is not choosing.
+  await makeNew(p); await next(p);
+  await row(p, 'Orc').click();
+  check(await p.locator('.origins li.on').count() === 0, 'a tap on an ancestry only opens it');
+  await take(p, 'Orc'); await next(p);
+  await hold(p, 'reader backgrounds');
+  const notes = await p.locator('.origins > li > button small').allInnerTexts();
+  check(new Set(notes).size === 20, 'twenty backgrounds, twenty lines', notes);
+  await step(p, 'mini');
+  if (!wide) await p.getByRole('button', { name: 'Steps' }).click();
+  check(/Ability scores\s*Open/.test(await words('.maker-steps')) && /Purchases\s*Open/.test(await words('.maker-steps')), 'scores and purchases are open while nothing gives them', await words('.maker-steps'));
+  if (!wide) await p.getByRole('dialog').getByRole('button', { name: 'Go on' }).click();
+  await step(p, 'record');
+  check(await p.locator('.foot-why .why').waitFor({ timeout: 3000 }).then(() => true, () => false), 'the grey button says why before it is pressed');
+  // An unfinished Hero is never thrown away in silence.
+  await makeNew(p);
+  await p.getByRole('dialog').getByRole('button', { name: /^Go on with/ }).click();
+  await step(p, 'anc');
+  check(/Orc/.test(await words('.origins li.on')), 'the Hero is still on the workbench');
+  await p.evaluate(() => { location.hash = 'heroes'; });
+  await p.getByRole('button', { name: /^Make a Hero/ }).first().click(); await hold(p, 'reader question');
+  await p.getByRole('dialog').getByRole('button', { name: 'Begin another' }).click();
+  await next(p);
+  check(await p.locator('.origins li.on').count() === 0, 'and another begins when the player says so');
+  // Another class: what goes is named before, and comes back after.
+  await p.evaluate(() => { location.hash = 'heroes'; });
+  await p.getByRole('button', { name: /^Deal a Hero/ }).click();
+  await p.getByRole('dialog').getByRole('radio', { name: 'Level 3', exact: true }).click();
+  await p.getByRole('dialog').getByRole('radio', { name: 'Cleric' }).click();
+  await p.getByRole('dialog').getByRole('button', { name: 'Deal', exact: true }).click();
+  await p.waitForSelector('.record');
+  // The first letter of the name stands in the shield until the picture is drawn.
+  const drawn = (): Promise<unknown> => p.waitForFunction(() => document.querySelector('.record') && !document.querySelector('.record .initial'));
+  await drawn();
+  const before = await words('.record');
+  await step(p, 'cls');
+  await row(p, 'Druid').click(); await p.waitForTimeout(150);
+  check(/gives up .*Levels 2 and 3/.test(await words('.origin-text > .said')), 'the entry says what the Hero would give up', await words('.origin-text'));
+  await hold(p, 'reader class');
+  await row(p, 'Cleric').click();
+  check(await p.locator('.put-back').count() === 0, 'reading costs nothing');
+  await take(p, 'Druid');
+  check(/Levels 2 and 3/.test(await back()), 'what went is named', await back());
+  await hold(p, 'reader class changed');
+  await p.getByRole('button', { name: 'Put it back' }).click();
+  await step(p, 'record');
+  await drawn();
+  const after = await words('.record'), at = [...before].findIndex((x, i) => x !== after[i]);
+  check(after === before, 'and all of it comes back', [at, before.slice(Math.max(0, at - 40), at + 60), after.slice(Math.max(0, at - 40), at + 60)]);
+  check(!/Talents included/.test(before) && /exploding dice, Total Misses/.test(before), 'the average says what it counts');
+  // The dice, seen where they fall.
+  await foot(p).locator('.btn.main').click(); await p.waitForSelector('.record-more');
+  await makeNew(p); await next(p);
+  for (const k of ['anc', 'bg', 'cls']) {
+    await p.locator('.roll-it summary').click();
+    await p.locator('.roll-it').getByRole('button', { name: /^Roll d/ }).click();
+    await p.waitForTimeout(250);
+    const b = (await p.locator('.dice-said').boundingBox())!;
+    check(b.y >= 0 && b.y + b.height <= p.viewportSize()!.height, `${k}: the die and its bonus are on the screen`, b);
+    const t = await words('.dice-said');
+    check(/Bonus/.test(t) && !/Matched play/.test(t) && /the bonus is lost/.test(t), `${k}: the bonus is told`, t);
+    if (k === 'cls') await hold(p, 'reader rolled');
+    await next(p);
+  }
+  // The market gives reasons and numbers.
+  await p.evaluate(() => { location.hash = 'heroes'; });
+  await p.getByRole('button', { name: /^Deal a Hero/ }).click();
+  await p.getByRole('dialog').getByRole('radio', { name: 'Level 1', exact: true }).click();
+  await p.getByRole('dialog').getByRole('radio', { name: 'Wizard' }).click();
+  await p.getByRole('dialog').getByRole('button', { name: 'Deal', exact: true }).click();
+  await p.getByRole('dialog').getByRole('button', { name: 'Begin another' }).click();
+  await p.waitForSelector('.record');
+  const left = async (): Promise<number> => (await p.locator('.maker-head').boundingBox())!.x, x0 = await left();
+  await step(p, 'gear');
+  check(Math.abs(await left() - x0) < 1, 'the page stays where it is on Purchases', [x0, await left()]);
+  await p.getByRole('switch').click();
+  await p.locator('.more-of > summary', { hasText: 'Armour' }).click();
+  await p.locator('.more-of[open] .good').nth(3).waitFor();
+  const armour = await p.locator('.more-of[open] .good').allInnerTexts(), ring = armour.filter((x) => /^Palesteel Ring/.test(x));
+  check(armour.length > 3 && ring.every((x) => /metal stops the casting|needs STR/.test(x)), 'metal armour says that it stops the casting', ring);
+  check(armour.filter((x) => /^Masterwork/.test(x)).every((x) => /reroll one natural 1/.test(x)), 'a quality says what it does', armour.slice(0, 4));
+  await p.locator('.more-of[open] .good .quality').first().scrollIntoViewIfNeeded();
+  await hold(p, 'reader armour');
+  await p.locator('.more-of > summary', { hasText: 'Weapons' }).click();
+  await p.locator('.more-of[open] .good', { hasText: 'Average damage' }).first().waitFor();
+  const arms = (await p.locator('.more-of[open] .good .good-name').allInnerTexts()).filter((x) => !/needs|is Heavy|one already/.test(x));
+  check(arms.length > 3 && arms.every((x) => /Average damage|Block|Nothing changes/.test(x)), 'every weapon tells its average damage', arms.filter((x) => !/Average damage/.test(x)).slice(0, 5));
+  await hold(p, 'reader weapons');
+  // Three Handaxes are one line.
+  await p.evaluate(() => { location.hash = 'heroes'; });
+  await p.getByRole('tab', { name: /^Ready-made/ }).click();
+  for (const n of await list(p)) {
+    await p.locator('.heroes-list .hero-row button').filter({ hasText: n }).first().click();
+    await p.waitForSelector('.record');
+    const l = (await p.locator('.record section', { has: p.locator('.rec-band', { hasText: 'Weapons' }) }).locator('tbody tr .rec-item').allInnerTexts()).map((x) => x.replace(/ × \d+$/, ''));
+    check(new Set(l).size === l.length, `${n}: no weapon stands there twice`, l);
+    await p.evaluate(() => { location.hash = 'heroes'; });
+    await p.waitForSelector('.heroes-list');
+  }
+  // A party: Initiative, and Levels that were chosen for the player.
+  await p.getByRole('button', { name: /^Deal a party/ }).first().click();
+  await p.getByRole('dialog').getByRole('radio', { name: 'Level 1', exact: true }).click();
+  await p.getByRole('dialog').getByRole('button', { name: 'Deal', exact: true }).click();
+  await p.waitForSelector('.troop.big');
+  check(/Against rivals, adds .*Against the wilds, the book adds neither/.test(await p.locator('.muster').innerText()), 'the Party Leader promises nothing against the wilds');
+  const who = await p.locator('.troop.big > button > b').allInnerTexts();
+  await foot(p).getByRole('button', { name: 'Into a battle' }).click();
+  await p.getByRole('button', { name: 'Change: Level' }).click();
+  await p.getByRole('dialog').locator('.levels button').nth(2).click();
+  await p.waitForSelector('.sheet .raised li');
+  const up = await words('.sheet .raised');
+  check(who.every((x) => up.includes(x)) && /Level 1: \+\d+ Max HP/.test(up) && /roster stays as it is/.test(up), 'the briefing says who was raised, and what was chosen', up);
+  await hold(p, 'reader raised');
+  await p.getByRole('dialog').getByRole('button', { name: 'Done' }).click();
+  check(/Raised to Level 3/.test(await words('.items .raised')), 'and so does the page behind it');
+  await p.close();
+}
+/** The code of a finished Hero whose ancestry the dice made an Elf. */
+async function elf(): Promise<string> {
+  const d = await loadDb();
+  for (let i = 0; i < 500; i++) { const m = R.rollHero(d, picker(i), 'own.elf', 0); if (m.draft.a.anc[0] === 'anc.elf' && m.draft.a['anc.item']) return toFile([seal({ id: 'roster-file', kind: 'roster', name: 'Elf', note: '', at: 0, done: true }, { v: 1, heroes: [R.setName(m, 'Elf of the Dice')], parties: [] }, 1)]); }
+  throw new Error('No Elf was rolled.');
+}
+/** A roll that the player leaves: every bonus that goes is named, and comes back with the entry. Then a long name, and the coins of a party. */
+async function rolls(c: BrowserContext): Promise<void> {
+  where = `${browser} rolls`;
+  const p = await open(c), gone = (): Promise<string> => p.locator('.put-back p').innerText({ timeout: 3000 }).catch(() => ''), box = (): Promise<string> => p.locator('.dice-said').first().innerText();
+  await makeNew(p); await next(p);
+  for (const [k, what] of [['anc', 'Random Ancestry Bonus'], ['bg', 'Random Background Bonus'], ['cls', 'Random Class Bonus']] as const) {
+    await p.locator('.roll-it summary').click();
+    await p.locator('.roll-it').getByRole('button', { name: /^Roll d/ }).click();
+    await p.locator('.origins li.on').waitFor();
+    const got = await p.locator('.origins li.on b').first().innerText(), other = (await p.locator('.origins li:not(.no) > button b').allInnerTexts()).find((x) => x !== got)!, told = await box();
+    await row(p, other).click(); await p.waitForTimeout(150);
+    check((await p.locator('.origin-text > .said').innerText()).includes(what), `${k}: the opened entry names the bonus`, await p.locator('.origin-text').innerText().then((x) => x.slice(0, 200)));
+    if (k === 'anc') await hold(p, 'rolls look');
+    await take(p, other);
+    check((await gone()).includes(what), `${k}: and so does the foot`, await gone());
+    await hold(p, `rolls left ${k}`);
+    await row(p, got).click(); await p.waitForTimeout(150);
+    check(/The dice gave/.test(await p.locator('.origin-text').innerText()), `${k}: the rolled entry says that the bonus comes back`);
+    await take(p, got);
+    check(await box() === told, `${k}: and it does`, [told, await box()]);
+    await next(p);
+  }
+  await forMe(p);
+  await step(p, 'talents');
+  if (await p.getByRole('button', { name: 'Roll d10' }).count()) await p.getByRole('button', { name: 'Roll d10' }).click();
+  await step(p, 'pkg');
+  await p.locator('.roll-it summary').click(); await p.locator('.roll-it').getByRole('button', { name: 'Roll d6' }).click();
+  await p.locator('.dice-said', { hasText: '+4c' }).waitFor();
+  const free = p.locator('.lines-of').first().locator('.opt-line:not(.no):not(.on) [role=radio]').first();
+  if (await free.count()) {
+    await free.click();
+    check(/Random Starting Package Bonus \(\+4c\)/.test(await gone()), 'the coins of the package are named', await gone());
+    await hold(p, 'rolls left pkg');
+    await p.locator('.dice-said').getByRole('button', { name: /^Back to / }).click();
+    check(/\+4c/.test(await box()), 'and come back');
+  }
+  // The numbers, and a long name.
+  await p.evaluate(() => { location.hash = 'heroes'; });
+  await p.getByRole('button', { name: /^Deal a Hero/ }).click();
+  await p.getByRole('dialog').getByRole('radio', { name: 'Level 4', exact: true }).click();
+  await p.getByRole('dialog').getByRole('radio', { name: 'Paladin' }).click();
+  await p.getByRole('dialog').getByRole('button', { name: 'Deal', exact: true }).click();
+  await p.getByRole('dialog').getByRole('button', { name: 'Begin another' }).click();
+  await p.waitForSelector('.record');
+  const card = await p.locator('.record').innerText();
+  check(!/\d \+ (STR|DEX|INT|SPI)/.test(card), 'the record leaves no sum to the player', /.{20}\d \+ (STR|DEX|INT|SPI).{10}/.exec(card)?.[0]);
+  check(/\b2d\d+/.test(await p.locator('.rec-dmg').first().innerText()) && /Martial Supremacy/.test(await p.locator('.rec-dmg').first().innerText()), 'the second die stands in the damage line', await p.locator('.rec-dmg').first().innerText());
+  await step(p, 'powers');
+  check(!/\d \+ (STR|DEX|INT|SPI)/.test(await p.locator('.maker-main').innerText()), 'nor does the choice of Powers');
+  await hold(p, 'rolls powers');
+  await step(p, 'record');
+  await p.getByLabel('Name', { exact: true }).fill('Bartholomew Featherstonehaugh of Greymar');
+  await foot(p).locator('.btn.main').click(); await p.waitForSelector('.record-more');
+  const clear = (): Promise<number[]> => p.evaluate(() => { const h = document.querySelector('.run-head')!.getBoundingClientRect(), r = document.createRange(); r.selectNodeContents(document.querySelector('.run-head h1')!); const t = r.getBoundingClientRect(); return [t.top - h.top, h.bottom - t.bottom]; });
+  check((await clear()).every((x) => x >= 4), 'a long name keeps clear of the edge and of the rule', await clear());
+  check((await p.locator('.rec-field.name dd').innerText()).includes('Greymar'), 'and stands in full on the record');
+  await hold(p, 'rolls long name');
+  // A rolled Elf becomes a Dwarf: the quality goes, and the thing itself stays.
+  await p.evaluate(() => { location.hash = 'heroes'; });
+  await p.getByRole('tab', { name: /^Your Heroes/ }).click();
+  await p.getByRole('button', { name: 'Import Heroes' }).click();
+  await p.locator('textarea.code').fill(await elf()); await p.getByRole('button', { name: 'Use this code' }).click();
+  await p.waitForFunction(() => /Added 1 Hero/.test(document.querySelector('.said')?.textContent ?? ''));
+  await p.locator('.heroes-list .hero-row button', { hasText: 'Elf of the Dice' }).first().click();
+  await foot(p).getByRole('button', { name: 'Edit' }).click(); await step(p, 'anc');
+  await row(p, 'Dwarf').click(); await p.waitForTimeout(150);
+  const says = await p.locator('.origin-text > .said').innerText();
+  check(/the Elven quality of the /.test(says) && /gives up the Random Ancestry Bonus \(the Elven quality of the [^)]+\)/.test(says), 'only the quality is given up', says);
+  await hold(p, 'rolls elf');
+  // Where the coins of a party went.
+  await p.evaluate(() => { location.hash = 'heroes'; });
+  await p.getByRole('button', { name: /^Deal a party/ }).first().click();
+  await p.getByRole('dialog').getByRole('button', { name: 'Deal', exact: true }).click();
+  await p.waitForSelector('.troop.big');
+  const page = await p.locator('.muster').innerText(), [left, pool] = /(\d+)\s*c?\s*of\s*(\d+)\s*c?\s*left/.exec(page)!.slice(1).map(Number), paid = (await p.locator('.goods .good-name').allInnerTexts()).flatMap((x) => [...x.matchAll(/\((\d+)c\)/g)].map((y) => Number(y[1]))).reduce((a, b) => a + b, 0);
+  check(left + paid === pool, 'what is left and what was paid make the pool', [left, paid, pool]);
+  await p.locator('.goods').first().scrollIntoViewIfNeeded();
+  await hold(p, 'rolls party');
+  const who = p.locator('.goods .good', { hasText: 'On their own record' });
+  if (await who.count()) {
+    await who.first().locator('.btn').click();
+    await p.waitForSelector('.sheet .purse'); await hold(p, 'rolls party market');
+    await p.getByRole('button', { name: /^Change the purchases of/ }).click();
+    if (await p.getByRole('dialog').getByRole('button', { name: 'Begin another' }).count()) await p.getByRole('dialog').getByRole('button', { name: 'Begin another' }).click();
+    await p.locator('.maker-main.at-gear').waitFor();
+    check(await p.getByRole('button', { name: /^Give back/ }).count() > 0, 'and the record gives the coins back');
+  }
+  await p.close();
+}
 /** A Hero out of the roster signs on with a new campaign. */
 async function joins(c: BrowserContext): Promise<void> {
   where = `${browser} campaign`;
@@ -228,6 +459,21 @@ async function joins(c: BrowserContext): Promise<void> {
   await p.waitForFunction(() => /Maren Oake/.test(document.querySelector('.page, .muster')?.textContent ?? '') && !document.querySelector('.sheet'));
   check(/One Hero has|Maren Oake/.test(await p.locator('.muster').innerText()), 'the Hero has signed on', (await p.locator('.muster').innerText()).slice(0, 200));
   await hold(p, 'campaign joined');
+  await p.close();
+}
+/** IndexedDB does not answer at the first start, and does at the second: the Heroes of the first day are still there. */
+async function slow(c: BrowserContext): Promise<void> {
+  where = `${browser} slow start`;
+  await c.addInitScript(() => { if (!localStorage.getItem('test.once')) { localStorage.setItem('test.once', '1'); IDBFactory.prototype.open = () => { throw new Error('not today'); }; } });
+  const p = await open(c);
+  await p.getByRole('button', { name: /^Deal a party/ }).first().click();
+  await p.getByRole('dialog').getByRole('button', { name: 'Deal', exact: true }).click();
+  await p.waitForSelector('.troop.big');
+  const who = await p.locator('.troop.big > button > b').allInnerTexts();
+  await p.waitForFunction(() => Object.keys(localStorage).some((k) => k.endsWith('m/roster')));
+  await p.goto(`${url}#heroes`); await p.reload();
+  await p.waitForFunction((n) => (document.querySelector('[role=tab]')?.textContent ?? '').endsWith(String(n)), who.length);
+  check(await p.evaluate(() => !Object.keys(localStorage).some((k) => k.endsWith('m/roster'))), 'and they have moved to IndexedDB');
   await p.close();
 }
 /** Every page at every size, with a Hero on the workbench who is asked everything. */
@@ -266,12 +512,21 @@ for (browser of names.length ? names : ALL) {
       try { await f(c); } catch (e) { check(false, 'stopped', String((e as Error).message).slice(0, 500)); if (shots) await c.pages().at(-1)?.screenshot({ path: join(shots, 'stopped.png') }).catch(() => {}); }
       await c.close();
     };
+    // --only=reader runs one part, while it is being worked on.
+    const only = given('only');
+    if (only === 'reader') { await run(390, 844, reader); await run(1440, 900, reader); continue; }
+    if (only === 'rolls') { await run(390, 844, rolls); await run(1440, 900, rolls); continue; }
     for (const [w, h] of SIZES) await run(w, h, pages);
+    await run(360, 640, rolls);
+    await run(1440, 900, rolls);
+    await run(390, 844, reader);
+    await run(1440, 900, reader);
     await run(390, 844, classes);
     await run(1440, 900, byHand);
     await run(390, 844, party);
     await run(1440, 900, party);
     await run(390, 844, joins);
+    await run(390, 844, slow);
   } finally { await b.close(); }
   console.log(`${browser}: ${good - n} checks held, ${((Date.now() - t0) / 1000).toFixed(0)} s`);
 }

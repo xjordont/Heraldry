@@ -503,6 +503,11 @@ const PARTYWIDE = new Set<Hook>(['battleEnd', 'treasure']);
 interface Fired { path: string; own: Uid; hold: Uid; side: Side | 3; grp: number; v?: Record<string, number>; rx?: number; /** Its limit, if it has one. */ led?: Led; z?: number; /** Combatant that a round's event reaches through an Aura or a zone. */ su?: Uid; /** The attached rule or the zone that it comes from. */ id?: number; fx?: number; /** The object whose rule it is. */ o?: number }
 /** May what this combatant holds answer the event? What is Knocked Out answers for itself, and still wears what works at the start or the end of a round (1039, 1134). So does who has been swallowed: 1134 names item effects, and 7766 takes none away. */
 const answers = (h: Hook, u: Uid, hold: Unit, round: boolean, last = false): boolean => (PARTYWIDE.has(h) ? hold.at !== 'dead' && hold.at !== 'gone' && hold.at !== 'reserve' : hold.id === u ? last || (hold.at !== 'dead' && hold.at !== 'gone' && (hold.hp > 0 || LATE.has(h))) : (hold.at === 'in' || (round && hold.at === 'swallowed')) && (hold.hp > 0 || (round && LATE.has(h))));
+/**
+ * Worn items and Auras of a Knocked Out Hero go on (R-285): what they do to others and at the steps of the round, unasked and at no cost. What the holder would have
+ * to choose or to use stops (1938), and what an item text excludes, such as retaliation (R-115), it says itself.
+ */
+const goesOn = (u: Uid, hold: Unit, { t, en, aura }: HookRef): boolean => hold.kind === 'hero' && hold.hp <= 0 && hold.at === 'in' && hold.id !== u && !t.may && !t.spec.cost && (!!aura || /^(itm|qual|arm|shd|wpn)\./.test(en.r.ent));
 /** May the holder choose to use an ability now? Not while Stunned, Sleeping, or swallowed (1972, 1986, 7766), and Knocked Out only what speaks of that very moment (1938). */
 const uses = (s: State, h: Hook, hold: Unit): boolean => (hold.hp <= 0 ? hold.side === 2 || LATE.has(h) : hold.at !== 'swallowed' && !helpless(s, hold));
 /** What waits for an event, and the rules of a Monster that the very same harm has taken off the board: it did suffer it (7721, 8531). */
@@ -522,7 +527,7 @@ function lasts(s: State, h: Hook, c: HookCtx, x: Fired): boolean {
   if (x.su !== undefined && s.units[x.su].at !== 'in') return false;
   if (x.path.startsWith('cond.')) { const u = s.units[x.hold]; return (u.at === 'in' || u.at === 'swallowed') && hasCond(u, x.path.slice(5, x.path.indexOf('#')) as CondName); }
   if (x.hold >= 0 && C.trigs.get(x.path)?.may && !uses(s, h, s.units[x.hold])) return false;
-  return (x.hold < 0 || answers(h, c.u, s.units[x.hold], c.u < 0, !!c.e?.last)) && heard(s, h, c).some((r) => r.t.path === x.path && r.en.u === x.hold && (r.en.inst?.id === x.id || (x.hold >= 0 && !r.en.r.spec.stack)));
+  return heard(s, h, c).some((r) => (x.hold < 0 || answers(h, c.u, s.units[x.hold], c.u < 0, !!c.e?.last) || goesOn(c.u, s.units[x.hold], r)) && r.t.path === x.path && r.en.u === x.hold && (r.en.inst?.id === x.id || (x.hold >= 0 && !r.en.r.spec.stack)));
 }
 
 /** Did this way through the board go into (or out of) an area? */
@@ -598,7 +603,7 @@ function gather(g: G, h: Hook, c: HookCtx, only: boolean, kin: Kin[]): Fired[] {
     if (hold) {
       // Inside a Monster what they hold still counts the rounds (7766), and reaches nobody else.
       if (hold.at === 'swallowed' && c.u !== hold.id && (ref.aura || only)) continue;
-      if (!answers(h, c.u, hold, c.u < 0 || only, !!c.e?.last) || (!ref.aura && ofPower(en) && quelled(s, hold))) continue;
+      if (!(answers(h, c.u, hold, c.u < 0 || only, !!c.e?.last) || goesOn(c.u, hold, ref)) || (!ref.aura && ofPower(en) && quelled(s, hold))) continue;
       if (ref.aura) { if (!subj || !(crossing ? crosses(s, h, subj, c.e!.trail as Sq[], (x) => auraHas(s, ref, x), t.spec.inside) : auraHas(s, ref, subj))) continue; } else if (subj ? !relates(s, t.who, hold, subj) : t.who === 'self' && c.u >= 0) continue;
     } else if (en.o !== undefined) {
       const w = t.spec.who, own = about === en.o, i = en.o;

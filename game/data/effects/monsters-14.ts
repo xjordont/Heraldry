@@ -11,7 +11,7 @@ const onSix = (l: Op[]): RuleSpec => ({ on: [{ at: 'actStart', do: [{ op: 'table
 /** 2.7: a Check halves one damage roll that everybody within reach shares. */
 const wave = (who: string, ab: 'SPI' | 'STR', roll: string, type: 'necrotic' | 'poison'): Op[] => [
   { op: 'check', who, ab, as: 'ok' },
-  { op: 'damage', to: who, roll, type, half: 'in($ok, tgt)' },
+  { op: 'damage', to: who, roll, type, half: 'in($ok, tgt)', sep: false },
 ];
 /** A step that places Created Monsters (9.5), once per adventure, within so many inches. */
 const calls = (key: string, n: number, range: number, more: Op[] = [], x: { if?: string } = {}): RuleSpec => ({ acts: [{ id: 'step', cost: {}, limit: 'adventure', ...x, do: [{ op: 'summon', key, n, range }, ...more] }] });
@@ -70,7 +70,7 @@ export default {
       ] }],
     },
     'mon.the-last-colossus.multi-attack': nearOnly,
-    'mon.the-last-colossus.sweeping-devastation': onSix([{ op: 'grant', to: 'self', until: 'actEnd', rule: { name: 'Sweeping Devastation', on: [{ at: 'attackCrit', once: 'next', if: `atk.ent == '${HAMMER}'`, do: [{ op: 'damage', to: 'others(tgt, adj, it != self)', roll: '2d6', type: 'blunt' }] }] } }]),
+    'mon.the-last-colossus.sweeping-devastation': onSix([{ op: 'grant', to: 'self', until: 'actEnd', rule: { name: 'Sweeping Devastation', on: [{ at: 'attackCrit', once: 'next', if: `atk.ent == '${HAMMER}'`, do: [{ op: 'damage', to: 'others(tgt, adj, it != self)', roll: '2d6', type: 'blunt', sep: false }] }] } }]),
     // A hazard or the ground is no combatant, and is not halved.
     'mon.the-last-colossus.siege-frame': { mods: [{ q: 'resist', v: 'all', if: 'by >= 0 && by.lvl <= 4' }] },
 

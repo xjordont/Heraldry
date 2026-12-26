@@ -311,7 +311,7 @@
   },
   {
     "id": "rule.10",
-    "status": "tested",
+    "status": "audited",
     "tests": [
       "tests/scenario/layer.test.ts#rule.10 (11017):",
       "tests/scenario/layer.test.ts#rule.10 (11037): a marker or an objective on",
@@ -323,11 +323,22 @@
       "tests/scenario/audit-adventure.test.ts#audit rule.10 (11037, 7600): of a random Group that com",
       "tests/scenario/audit-adventure.test.ts#audit rule.10 (11017): neutral Monsters belong to neither pa",
       "tests/scenario/audit-adventure.test.ts#audit rule.10 (11037, 7600): whoever of a random Group had no room",
-      "tests/scenario/audit-adventure.test.ts#audit rule.10 (11037, 7600): whoever waits for room comes"
+      "tests/scenario/audit-adventure.test.ts#audit rule.10 (11037, 7600): whoever waits for room comes",
+      "tests/scenario/audit-adventure.test.ts#sweep3 rule.10 (11037): \"delay that placement\": a Large Monster without room does not hold back a smaller one of its Group th",
+      "tests/scenario/audit-adventure.test.ts#sweep3 rule.10 (11037): the same for Monsters that an event sends",
+      "tests/scenario/audit-adventure.test.ts#sweep3 rule.10 (11037): at the later point a smaller Monster comes although the Large one of its Group never finds room",
+      "tests/scenario/audit-adventure.test.ts#sweep3 rule.10 (11037, 7600): of two Monsters that an event sends, the one that waited may come to a place 3\" from the point,",
+      "tests/scenario/audit-adventure.test.ts#sweep3 rule.10 (11037): a Monster to be placed \"adjacent\" with no adjacent room takes the nearest legal space within 2\", and",
+      "tests/scenario/audit-adventure.test.ts#sweep3b rule.10 (11037): \"within 3",
+      "tests/scenario/audit-adventure.test.ts#sweep3b rule.10 (11037): \"within 1 inch",
+      "tests/scenario/audit-adventure.test.ts#sweep3b rule.10 (11037): the 2\" beside",
+      "tests/scenario/audit-adventure.test.ts#sweep3c rule.10 (11037)"
     ],
     "implementedBy": "adventure-1 author",
-    "note": "Corrected by the lead: arriveGroup() now gives the rest of a held-back Group the 3\" of 7600, since its first Monster stands already (11037). The failing test of the auditor passes, and somebody else has to sign the row.",
-    "ruling": "11037, 7600: a Monster of a Group may stand anywhere within 3\" of the arrival point, and the first of them needs room within 2\"."
+    "note": "Corrected by sweep-3 auditor b2: a Monster to be placed \"within 3 inches\" waited although a legal space was free at 3\"; one to be placed within 1\" waited instead of taking the nearest legal space within 2\"; and beside a Large combatant the 2\" were measured from one corner (11037). Earlier: Corrected by sweep-3 auditor b1: a Large Monster without room held back the smaller ones of its Group or event that had a legal space (\"delay that placement\", 11037), a Monster to be placed adjacent did not take the nearest legal space within 2\", and the rest of an event did not get the 3\" of 7600 when it came later. Earlier: Corrected by the lead: arriveGroup() now gives the rest of a held-back Group the 3\" of 7600, since its first Monster stands already (11037). The failing test of the auditor passes, and somebody else has to sign the row.",
+    "ruling": "11037, 7600: a Monster of a Group may stand anywhere within 3\" of the arrival point, and the first of them needs room within 2\".",
+    "auditedBy": "sweep-3 auditor b3",
+    "auditedHash": "c964dc3059d933c2"
   },
   {
     "id": "rule.10.scenario-reward-items",

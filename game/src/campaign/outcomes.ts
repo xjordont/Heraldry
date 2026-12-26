@@ -28,6 +28,12 @@ function desk(l: readonly Member[]): G {
   return new G(s);
 }
 /** What this Hero adds to a Check, and whether it is rolled twice, as the engine sees it. The engine tells odds, so the bonus is read from where they change. */
+/** The chance to pass such a Check against 12, in percent. */
+export function chanceOf(c: { n: number; mode: string }): number {
+  if (c.mode === 'auto') return 100;
+  const p = Array.from({ length: 20 }, (_, i) => i + 1).filter((r) => r === 20 || (r !== 1 && r + c.n >= 12)).length;
+  return Math.round(c.mode === 'normal' ? p * 5 : c.mode === 'dis' ? (p * p) / 4 : (400 - (20 - p) * (20 - p)) / 4);
+}
 export function checkOf(m: Member, ab: Ability, ent: string): { n: number; mode: 'normal' | 'adv' | 'dis' | 'auto' } {
   const g = desk([m]), odds = (b: number): number => checkOdds(g, { u: 0, ab, kind: 'check', why: 'Journey', ent, bonus: [{ n: b, why: '' }] } satisfies CheckArgs), low = odds(-200);
   if (low === 400) return { n: 0, mode: 'auto' };
@@ -76,7 +82,7 @@ const RUN: { [T in Out['o']]: (k: K, f: Frame, x: Extract<Out, { o: T }>, v: V) 
       };
       let ok = c.mode === 'auto' || go('d');
       if (!ok && (m.now?.luck ?? 0) > 0) {
-        const a = k.one(f, 'luck', { side: v.side, at: 'outcome.luck', title: `${m.hero.name} fails the ${x.ab} Check. Spend 1 Luck Point to roll it again?`, ent: 'rule.2-10', options: [{ id: 'yes', label: 'Spend 1 Luck Point' }, { id: 'no', label: 'Let it stand' }] });
+        const a = k.one(f, 'luck', { side: v.side, at: 'outcome.luck', title: `${m.hero.name} fails the ${x.ab} Check. Spend 1 Luck Point to roll it again?`, ent: 'rule.2-10', options: [{ id: 'yes', label: 'Spend 1 Luck Point', note: `${chanceOf(c)}% to pass. ${m.now!.luck} ${m.now!.luck === 1 ? 'Luck Point is' : 'Luck Points are'} left, and they are full again when the next adventure begins.` }, { id: 'no', label: 'Let it stand' }] });
         if (!a) return WAIT;
         if (a === 'yes') { if (k.first(f, 'paid')) m.now!.luck--; ok = go('luck'); }
       }

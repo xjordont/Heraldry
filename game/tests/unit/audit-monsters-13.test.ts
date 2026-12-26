@@ -241,10 +241,10 @@ describe('audit: Swamp Hag', () => {
 
 describe('audit: Banshee', () => {
   it('audit mon.banshee (10026): the whole profile', () => { expect(profile(BAN)).toEqual([40, 2, 4, 7, 40, 1]); });
-  it('audit mon.banshee.death-keen (10035): each who fails has a roll of their own (17855: "Roll non-area multi-target or repeated damage separately"), AV is no help, an Undead is hurt and not Frightened, an Invisible one is heard, and a Monster is spared', () => {
+  it('audit mon.banshee.death-keen (10035): one roll for all who fail (R-267, 750), AV is no help, an Undead is hurt and not Frightened, an Invisible one is heard, and a Monster is spared', () => {
     const t = field(['M.A.B.C.D', '.W.......'], { M: BAN, W: WAR }, { A: { av: 9 }, B: { rules: ['sa.undead'] }, C: { cond: { invisible: true } } });
-    t.dice([6, 6, S1], [20, 2, 'Death Keen'], [20, 2, 'Death Keen'], [20, 2, 'Death Keen'], [20, 20, 'Death Keen'], [6, 2], [6, 3], [6, 4], [6, 1], [6, 1], [6, 2], [6, 5], [6, 5], [6, 4]).start('M');
-    expect(['A', 'B', 'C', 'D'].map((c) => [lost(t, c), has(t, c, 'frightened')])).toEqual([[9, true], [4, false], [14, true], [0, false]]);
+    t.dice([6, 6, S1], [20, 2, 'Death Keen'], [20, 2, 'Death Keen'], [20, 2, 'Death Keen'], [20, 20, 'Death Keen'], [6, 2], [6, 3], [6, 4]).start('M');
+    expect(['A', 'B', 'C', 'D'].map((c) => [lost(t, c), has(t, c, 'frightened')])).toEqual([[9, true], [9, false], [9, true], [0, false]]);
     expect([t.u('W').hp, checks(t), t.left]).toEqual([16, 4, 0]);
   });
   it('audit mon.banshee.death-keen (10035): 8" and not 9", also when Engaged', () => {

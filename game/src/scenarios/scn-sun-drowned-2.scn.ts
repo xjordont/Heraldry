@@ -308,7 +308,8 @@ export default {
     // 14005.
     [PLATES]: {
       name: 'Pressure Plate', tags: ['trap'],
-      on: [{ at: 'moveStep', who: 'any', within: 1, if: "self.hero && !o('spent')", do: [
+      // R-325: any movement, forced movement across its reach included, and the arrival of a teleport (1355), like a Dust Hazard.
+      on: [{ at: 'enters', who: 'any', within: 1, inside: true, if: "self.hero && !o('spent')", do: [
         { op: 'object', how: 'set', x: { spent: 1 } },
         { op: 'check', who: 'self', ab: 'DEX', fail: [{ op: 'table', die: 4, rows: [
           [1, 1, [{ op: 'damage', to: 'self', roll: '1d6', type: 'piercing' }]],

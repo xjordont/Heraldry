@@ -187,10 +187,12 @@
     "tests": [
       "mon.ice-mephit.death-burst (13797): when",
       "mon.ice-mephit.death-burst (13797): a diagonal",
-      "tests/scenario/audit-scn-pale-city-3.test.ts#mon.ice-mephit.death-burst (13797): friend"
+      "tests/scenario/audit-scn-pale-city-3.test.ts#mon.ice-mephit.death-burst (13797): friend",
+      "tests/unit/consistency-1.test.ts#R-267, mon.ice-mephit.death-burst"
     ],
     "implementedBy": "scn-pale-city-3 author",
-    "auditedBy": "scn-pale-city-3 auditor",
+    "note": "One damage roll for all whom it reaches (R-267, 750).",
+    "auditedBy": "consistency-audit-1",
     "auditedHash": "672001521d39f736"
   },
   {
@@ -255,7 +257,8 @@
     ],
     "implementedBy": "scn-pale-city-3 author",
     "ruling": "13801: destroyed by fire damage means that fire is the type of the damage that took its last HP.",
-    "auditedBy": "scn-pale-city-3 auditor",
+    "note": "One damage roll for all whom it reaches (R-267, 750).",
+    "auditedBy": "consistency-audit-1",
     "auditedHash": "445c3b998b4890da"
   },
   {

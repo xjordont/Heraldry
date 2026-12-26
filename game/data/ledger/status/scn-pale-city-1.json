@@ -1,27 +1,29 @@
 [
   {
     "id": "scn.pale-city-1",
-    "status": "tested",
+    "status": "audited",
     "tests": [
       "scn.pale-city-1 (134",
       "tests/scenario/audit-scn-pale-city-1.test.ts#audit scn.pale-city-1 (13",
-      "tests/scenario/audit-scn-pale-city-1.test.ts#closer scn.pale-city-1 (13"
+      "tests/scenario/audit-scn-pale-city-1.test.ts#closer scn.pale-city-1 (13",
+      "tests/scenario/audit-scn-pale-city-1.test.ts#sweep-3 scn.pale-city-1 (13"
     ],
     "implementedBy": "scn-pale-city-1 author",
     "note": "Corrected by the closer: 13448, the parties placed only the first two of up to five random Groups, and Monsters beside the first of a Group could stand nearer than 6\" to a Chest or 8\" to a deployment zone. R-263, the winner now places the first Group. Earlier, corrected by the auditor: 13440, the contents of an opener whom the rigged Chest Knocks Out lie beside them. Changed since by the engine author: the layer itself keeps the terms of 13448 for every Monster, before anybody is deployed, and no `ready` moves them afterwards.",
-    "ruling": "13460: Knocked Out Heroes survive, so a party has not all escaped while one lies on the field. Only a party with an escaped Hero is compared."
+    "ruling": "13460: Knocked Out Heroes survive, so a party has not all escaped while one lies on the field. Only a party with an escaped Hero is compared.",
+    "auditedBy": "sweep-3 auditor p1",
+    "auditedHash": "062b0f643b79ff19"
   },
   {
     "id": "scn.pale-city-1.looting-treasures",
-    "status": "audited",
+    "status": "tested",
     "tests": [
       "scn.pale-city-1.looting-treasures (13454)",
       "tests/scenario/audit-scn-pale-city-1.test.ts#audit scn.pale-city-1.looting-treasures (13"
     ],
     "implementedBy": "scn-pale-city-1 author",
     "ruling": "13454: the seal is shown as soon as a Hero who may contest stands adjacent, so it is always shown before anything is paid.",
-    "auditedBy": "audit-scn-pale-city-1",
-    "auditedHash": "9609930e17ccfafa"
+  "note": "Corrected after the simulation of all endings (tools/outcomes.ts): what a player sees now knows a seal that has been shown, so a sealed Chest is no longer offered as an unsealed one. Needs a new audit."
   },
   {
     "id": "scn.pale-city-1.attracting-attention",
@@ -36,15 +38,18 @@
   },
   {
     "id": "scn.pale-city-2",
-    "status": "tested",
+    "status": "audited",
     "tests": [
       "scn.pale-city-2 (13",
       "tests/scenario/audit-scn-pale-city-1.test.ts#audit scn.pale-city-2 (13",
-      "tests/scenario/audit-scn-pale-city-1.test.ts#closer scn.pale-city-2 (13"
+      "tests/scenario/audit-scn-pale-city-1.test.ts#closer scn.pale-city-2 (13",
+      "tests/scenario/audit-scn-pale-city-1.test.ts#sweep-3 scn.pale-city-2 (13"
     ],
     "implementedBy": "scn-pale-city-1 author",
     "ruling": "13528: every Hero may leave by any edge, and the Treasure Chest outside is carried loot too. 13486: a Reagent Chest's rewards and its token are one bundle.",
-    "note": "Corrected by the closer: 13513 and 13514, single Monsters of Group 1 stood in a building or a doorway, and of Group 2 in the street or in the Laboratory. Earlier, corrected by the auditor and confirmed: 13530, the Coins of a Secondary Objective are not compared. Changed since by the engine author: 13513 and 13514 are terms of the layer (`spot`), kept before anybody is deployed."
+    "note": "Corrected by the closer: 13513 and 13514, single Monsters of Group 1 stood in a building or a doorway, and of Group 2 in the street or in the Laboratory. Earlier, corrected by the auditor and confirmed: 13530, the Coins of a Secondary Objective are not compared. Changed since by the engine author: 13513 and 13514 are terms of the layer (`spot`), kept before anybody is deployed.",
+    "auditedBy": "sweep-3 auditor p1",
+    "auditedHash": "c46590ed156f6e4d"
   },
   {
     "id": "mon.alchemical-golem",
@@ -163,14 +168,17 @@
   },
   {
     "id": "scn.pale-city-2.intense-cold",
-    "status": "tested",
+    "status": "audited",
     "tests": [
       "scn.pale-city-2.intense-cold (13526)",
       "tests/scenario/audit-scn-pale-city-1.test.ts#audit scn.pale-city-2.intense-cold (13",
-      "tests/scenario/audit-scn-pale-city-1.test.ts#closer scn.pale-city-2.intense-cold (13"
+      "tests/scenario/audit-scn-pale-city-1.test.ts#closer scn.pale-city-2.intense-cold (13",
+      "tests/scenario/audit-scn-pale-city-1.test.ts#sweep-3 scn.pale-city-2.intense-cold (13"
     ],
     "implementedBy": "scn-pale-city-1 author",
     "ruling": "13526: heat is a lit Torch, Lantern, or candle, a Torchbearer, a Burning combatant, or an effect of a Power, scroll, or potion whose rule deals fire damage while it lasts, within 1\". A hooded Lantern, unlit Oil, and a Weather Shift give none.",
-    "note": "Corrected by the closer: 13526, the Ashen Vortex (6715) gave no heat, and The Burning Bridge (4965), which is holy, did. The auditor's corrections (carried lights, candles, Arctic Gear, and the stairs) are confirmed."
+    "note": "Corrected by the closer: 13526, the Ashen Vortex (6715) gave no heat, and The Burning Bridge (4965), which is holy, did. The auditor's corrections (carried lights, candles, Arctic Gear, and the stairs) are confirmed.",
+    "auditedBy": "sweep-3 auditor p1",
+    "auditedHash": "e6a888f6c8a67ad0"
   }
 ]

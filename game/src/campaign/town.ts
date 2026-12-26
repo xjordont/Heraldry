@@ -466,7 +466,7 @@ export const TERMS: Term[] = [
 /** Does the Core Scenario let Heroes leave (12153)? In solo and cooperative play all of them do. */
 export const routeOf = (scenario: string, rival: boolean): boolean => !rival || !/^None\b/.test(DB.scenarios.find(scenario)?.blocks.find((b) => b.label === 'Escape Conditions')?.text ?? '');
 /** What each party has done for a contract, read from the finished battle. */
-export function contractFacts(c: Campaign, s: State): Deeds[] {
+export function contractFacts(c: { mode: Campaign['mode']; parties: readonly { side: Side }[] }, s: State): Deeds[] {
   const kills = (s.scen.$kills ?? {}) as Record<string, number>, { w, h } = s.map, rim = (u: Unit): boolean => cellsOf(w, u.sq, u.sz).some((q) => q < w || q >= w * (h - 1) || q % w === 0 || q % w === w - 1);
   // 11039: a Group is defeated while none of its Monsters is on the battlefield, waiting to deploy, or waiting for room to join it (`awaited`).
   const groups = [...new Set(s.units.filter((u) => u.kind === 'monster').map((u) => u.group))].map((n) => s.units.filter((u) => u.kind === 'monster' && u.group === n)).filter((l) => l.every((u) => u.at === 'dead' || u.at === 'gone') && !awaited(s, l[0].group));
@@ -481,7 +481,17 @@ export function contractFacts(c: Campaign, s: State): Deeds[] {
     };
   });
 }
-const CONTRACT = 'town.accept-contract';
+const CONTRACT = 'town.accept-contract', PAY = 5;
+/** The side contract of this adventure, once its term is known: what it demands, and what it pays (15530). */
+export function contractOf(c: Campaign, side: Side): { id: string; name: string; text: string; pay: number } | null {
+  const x = c.parties[side]?.x.contract as unknown as Contract | undefined, i = TERMS.findIndex((t) => t.id === x?.term), t = i < 0 ? undefined : DB.town.get(CONTRACT).terms![i] as { name: string; text: string };
+  return t && c.adv ? { id: TERMS[i].id, name: t.name, text: t.text, pay: PAY * c.adv.apl[side] } : null;
+}
+/** Has this party met the term by now, a Hero who has come out included? */
+export function contractMet(rival: boolean, s: State, side: Side, term: string): boolean {
+  const d = contractFacts({ mode: rival ? 'rival' : 'solo', parties: s.parties.flatMap((p, i) => (p ? [{ side: i as Side }] : [])) }, s)[side];
+  return !!d && !!TERMS.find((t) => t.id === term)?.met(d) && (d.out || d.edge);
+}
 defOps({
   /** Once the adventure is known, and before anybody is deployed: the term of a side contract, and the Map Room where the adventure is fixed. */
   'town.ready'(k, f) {
@@ -510,7 +520,7 @@ defOps({
     if (!x?.term) return;
     delete p.x.contract;
     const t = TERMS.find((y) => y.id === x.term)!, name = DB.town.get(CONTRACT).terms![TERMS.indexOf(t)].name;
-    if (d && t.met(d) && (d.out || d.edge)) k.coins(p.side, 5 * v.apl[p.side], `Side contract completed: ${name}`, CONTRACT);
+    if (d && t.met(d) && (d.out || d.edge)) k.coins(p.side, PAY * v.apl[p.side], `Side contract completed: ${name}`, CONTRACT);
     else k.log(p.side, { k: 'mark', name, why: 'The side contract was not completed', ent: CONTRACT });
   },
 });

@@ -262,6 +262,9 @@ const OPS: ScenarioFile['ops'] = {
     o.r = FX('unstable-wall');
     s.objs.push(o);
     embody(g, o, 10, 1);
+    // The rock is the wall itself, as a Wall of Ice with HP is its own (13781), and no body that stands inside another.
+    s.patches.push({ id: g.id(), cells: [...l], name: o.name, type: 3, obj: o.id });
+    s.terrKey = terrKeyOf(s); moved(s); touch(s);
     g.emit('place', { obj: o.id, sq: o.sq, kind: o.kind, name: o.name, how: 'object' });
   },
   wallPick(g, f) { const c = ctxOf(f); g.drop(); scen(g.s).wallPick = sqOf(Number(c.names?.point ?? -1)); },
@@ -270,6 +273,7 @@ const OPS: ScenarioFile['ops'] = {
     g.drop();
     if (!o) return;
     pay(g, blowSide(s, c.by), 2, MINER, 'The Unstable Wall is destroyed');
+    s.patches = s.patches.filter((p) => p.obj !== o.id);
     lay(g, objCells(o), 'Open passage', { type: 0, clearTags: 0xffff });
   },
   /** 11478: the third echo of a party brings the Monster to the edge of the chasm. */
@@ -598,9 +602,7 @@ const specs: Record<string, RuleSpec> = {
   [EGGS]: {
     name: 'Egg Sac',
     on: [
-      { at: 'moveStep', who: 'any', within: 2, if: "self.hero && !o('sprung')", do: [fact({ sprung: 1 }), lurk('apl <= 2', W, 'brood'), { op: 'arrive', if: 'apl >= 3', key: 'brood', units: [{ m: W, n: '1d2' }], at: 'self', within: 1.5 }] },
-      { at: 'teleported', who: 'any', within: 2, if: "self.hero && !o('sprung')", do: [fact({ sprung: 1 }), lurk('apl <= 2', W, 'brood'), { op: 'arrive', if: 'apl >= 3', key: 'brood', units: [{ m: W, n: '1d2' }], at: 'self', within: 1.5 }] },
-      { at: 'forcedEnd', who: 'any', within: 2, if: "self.hero && !o('sprung')", do: [fact({ sprung: 1 }), lurk('apl <= 2', W, 'brood'), { op: 'arrive', if: 'apl >= 3', key: 'brood', units: [{ m: W, n: '1d2' }], at: 'self', within: 1.5 }] },
+      { at: 'enters', who: 'any', within: 2, inside: true, if: "self.hero && !o('sprung')", do: [fact({ sprung: 1 }), lurk('apl <= 2', W, 'brood'), { op: 'arrive', if: 'apl >= 3', key: 'brood', units: [{ m: W, n: '1d2' }], at: 'self', within: 1.5 }] },
       { at: 'destroyed', do: [{ op: 'party', side: "fn('umBlowSide')", if: "fn('umBlowSide') >= 0", do: [{ op: 'claim', per: 'object', do: [coins(1)] }] }] },
     ],
     acts: [{ id: 'collect', name: 'Collect the Egg Sac', cost: { ap: 1 }, interact: true, harmful: false, if: 'self.hero && self.contests', do: [{ op: 'object', how: 'take', of: 'obj', to: 'self' }] }],
@@ -668,7 +670,7 @@ const specs: Record<string, RuleSpec> = {
     name: 'Swinging Log',
     on: [
       // Run by `logCross` and `logFail` alone.
-      { at: 'battleStart', if: '0', do: [{ op: 'check', who: '$line', ab: 'DEX', against: 'prone', fail: [{ op: 'damage', to: 'tgt', roll: '2d6', type: 'blunt' }, { op: 'cond', to: 'tgt', c: 'prone' }] }] },
+      { at: 'battleStart', if: '0', do: [{ op: 'check', who: '$line', ab: 'DEX', against: 'prone', as: 'ok' }, { op: 'damage', to: '$okFailed', roll: '2d6', type: 'blunt', sep: false }, { op: 'cond', to: '$okFailed', c: 'prone' }] },
       { at: 'moveStep', who: 'any', if: "e('kind') != 'fly' && fn('umWire')", do: [custom('logCross')] },
       // "Crosses": whoever is pushed over it crosses it too.
       { at: 'forcedEnd', who: 'any', if: "fn('umWire')", do: [custom('logCross')] },
@@ -697,7 +699,7 @@ const specs: Record<string, RuleSpec> = {
       zoneAt('pool', 'Sulphur Pool', [{ at: 'actEnd', who: 'any', do: [{ op: 'damage', to: 'self', roll: '1', type: 'acid' }] }]),
       { at: 'monsterPhaseStart', if: "!scen('vented')", do: [{ op: 'table', die: 6, rows: [[1, 2, [custom('geyser'),
         { op: 'area', at: '$vent', shape: { line: [3, 1] }, dir: 'random', tags: [] },
-        { op: 'check', who: 'area', ab: 'DEX', against: 'move', fail: [{ op: 'damage', to: 'tgt', roll: '1d8', type: 'fire' }, { op: 'push', to: 'tgt', d: 1, from: '$vent' }] }]], [3, 6, []]] }] },
+        { op: 'check', who: 'area', ab: 'DEX', against: 'move', as: 'ok' }, { op: 'damage', to: '$okFailed', roll: '1d8', type: 'fire', sep: false }, { op: 'push', to: '$okFailed', d: 1, from: '$vent' }]], [3, 6, []]] }] },
     ],
     acts: [{ id: 'cap', name: 'Cap the vent', cost: { ap: 2 }, interact: true, harmful: false, if: "self.contests && !scen('vented')", do: [{ op: 'check', who: 'self', ab: 'STR', pass: [custom('underMark', { k: 'vented' }), claim(SULPHUR, coins(4))] }] }],
   },
@@ -708,7 +710,7 @@ const specs: Record<string, RuleSpec> = {
     ],
     acts: [{ id: 'touch', name: 'Reach for the Lure', cost: { ap: 1 }, interact: true, harmful: false, if: "self.hero && !o('sprung')", do: [fact({ sprung: 1 }), gone, ...WIDOW_OR_VRYMK('lurker')] }],
   },
-  [FX('lure')]: { name: 'Glowing Lure', on: (['moveStep', 'forcedEnd', 'teleported'] as const).map((at) => ({ at, who: 'any' as const, within: 1, if: "self.hero && !o('sprung')", do: [fact({ sprung: 1 }), gone, ...WIDOW_OR_VRYMK('lurker')] })) },
+  [FX('lure')]: { name: 'Glowing Lure', on: [{ at: 'enters', who: 'any', within: 1, inside: true, if: "self.hero && !o('sprung')", do: [fact({ sprung: 1 }), gone, ...WIDOW_OR_VRYMK('lurker')] }] },
   [ELF]: {
     name: 'Deep Elf Ritual Remnants',
     acts: [{ id: 'examine', name: 'Examine the ritual remnants', cost: { ap: 1 }, interact: true, harmful: false, if: 'self.hero && self.contests', do: [{ op: 'check', who: 'self', ab: 'INT',
@@ -814,7 +816,7 @@ const specs: Record<string, RuleSpec> = {
       { at: 'battleStart', if: '0', do: [{ op: 'pickSquare', from: { t: 'square', range: 'global', los: false, if: "fn('umCeiling', $sq)" }, as: 'spot', title: 'Where will the ceiling fall?' }, custom('rumbleMark'),
         // "Marks it": everybody sees where.
         { op: 'zone', at: 'map', where: "fn('umSquare', $sq, 'fall')", name: 'Marked ceiling', until: 'nextRoundEnd' }] },
-      { at: 'battleStart', if: '0', do: [{ op: 'check', who: '$under', ab: 'DEX', fail: [{ op: 'damage', to: 'tgt', roll: '1d10', type: 'blunt' }] }] },
+      { at: 'battleStart', if: '0', do: [{ op: 'check', who: '$under', ab: 'DEX', as: 'ok' }, { op: 'damage', to: '$okFailed', roll: '1d10', type: 'blunt', sep: false }] },
       { at: 'roundEnd', if: 'round == 2', once: 'adventure', do: [custom('rumbleStart'), { op: 'each', of: 'heroes()', do: [{ op: 'check', who: 'tgt', ab: 'SPI' }] }, custom('rumblePick')] },
       { at: 'checkPassed', who: 'any', if: "self.hero && fn('umRumbling')", do: [custom('rumbleNote')] },
       { at: 'monsterPhaseStart', if: 'round == 3', do: [custom('rumbleFall')] },
@@ -838,6 +840,8 @@ const goals = (id: string, n: number) => (j: J, side: number): Goal[] => j.s.obj
   if (o.acts?.length) return [o.x?.carry && o.cv ? { k: 'carry', obj: o.id, worth: o.cv } : { k: 'use', obj: o.id, worth: n * j.coin }];
   return o.body?.length ? [{ k: 'kill', u: o.body[0], worth: n * j.coin }] : [];
 });
+/** Those still up of the Monsters that an objective brought in under this key. */
+const sent = (j: J, key: string) => j.s.units.filter((u) => u.at === 'in' && u.hp > 0 && u.kind === 'monster' && j.s.groups[u.group - 1]?.x?.sent === key);
 const marker = (id: string, key: string, name: string, spot: SpotSpec, does: string[], kind = 'marker', more: Record<string, unknown> = {}): Place => [{ key, what: name, spot, obj: { kind, name, acts: acts(id, ...does), ...more } }];
 const bareSpot = (w: number, h: number, key: string, what: string): Place => [{ key, what, spot: room(w, h) }];
 const put = (a: Setup, id: string, key: string, kind: string, name: string, l: Sq[], more: Record<string, unknown> = {}): Obj => {
@@ -873,12 +877,15 @@ const secondaries: SecondaryDef[] = [
       }
     }, reserve: 1, goals: goals(EGGS, 1) },
   { id: SPRING, place: marker(SPRING, 'spring', 'the Bubbling Spring', { on: 'open' }, ['drink']), goals: goals(SPRING, 1) },
-  { id: FUNGUS, rules: [FUNGUS], place: bareSpot(4, 4, 'grove', 'the Fungus Grove'), prepare: (a, sq) => { a.s.scen.grove = around(a, sq.grove, 4, 4) as never; }, goals: () => [] as Goal[] },
+  { id: FUNGUS, rules: [FUNGUS], place: bareSpot(4, 4, 'grove', 'the Fungus Grove'), prepare: (a, sq) => { a.s.scen.grove = around(a, sq.grove, 4, 4) as never; },
+    // 11468: two of one party, and the first party only.
+    goals: (j, side) => { const got = (scen(j.s).attuned ?? []) as number[], n = (x: number) => got.filter((i) => j.s.units[i].side === x).length, l = scen(j.s).grove as number[] | undefined; return !l?.length || n(0) >= 2 || n(1) >= 2 || j.heroes(side).length < 2 ? [] : j.heroes(side).filter((h) => h.at === 'in' && !got.includes(h.id)).slice(0, 2 - n(side)).map((h) => ({ k: 'hold' as const, sq: l[0], who: h.id, worth: j.coin })); } },
   { id: MINER, rules: [], place: marker(MINER, 'remains', 'the Skeletal Remains', { by: 'wall' }, ['examine']), goals: goals(MINER, 2) },
   { id: ECHO, rules: [ECHO], place: bareSpot(3, 6, 'abyss', 'the large chasm'),
-    prepare: (a, sq) => { const l = around(a, sq.abyss, 3, 6); chasm(a.g, l, 'Chasm'); put(a, ECHO, 'chasm', 'chasm', 'Echoing Chasm of Nightmares', l); }, reserve: 1, goals: () => [] as Goal[] },
+    prepare: (a, sq) => { const l = around(a, sq.abyss, 3, 6); chasm(a.g, l, 'Chasm'); put(a, ECHO, 'chasm', 'chasm', 'Echoing Chasm of Nightmares', l); }, reserve: 1, goals: (j) => sent(j, 'nightmare').map((u) => ({ k: 'kill' as const, u: u.id, worth: 5 * j.coin })) },
   { id: KOBOLD, rules: [KOBOLD], place: [{ key: 'tunnel', what: 'the Tunnel Exit', spot: { max: [['edge', 0]], min: [['zone', 6]] }, obj: { kind: 'exit', name: 'Tunnel Exit', x: { pass: true } } }], reserve: 1,
-    goals: (j) => j.s.units.filter((u) => u.at === 'in' && u.carry.length && u.kind === 'monster' && j.s.groups[u.group - 1]?.x?.sent === 'scavengers').map((u) => ({ k: 'kill' as const, u: u.id, worth: 2 * j.coin })),
+    // 11483: the loot that one carries decides the Reward, and the count of the defeated who gets it.
+    goals: (j) => sent(j, 'scavengers').map((u) => ({ k: 'kill' as const, u: u.id, worth: (u.carry.length ? 2 : 0.5) * j.coin })),
     late: (j, winner) => { const n = (j.s.scen.slew ?? [0, 0]) as number[]; return !!j.s.scen.scavengers && !j.s.scen.koboldGot && n[winner] > 0 && n[winner] >= n[1 - winner]; } },
   { id: LOG, rules: [LOG], place: [{ key: 'gap', what: 'the Tension Wire', spot: { min: [['zone', 4]], test: (s, q) => !!choke(s, q) } }],
     prepare: (a, sq) => { const l = choke(a.s, sq.gap) ?? [sq.gap]; put(a, LOG, 'wire', 'wire', 'Tension Wire', l, { acts: acts(LOG, 'secure'), tags: ['trap', 'mechanical'], x: { pass: true } }); }, goals: goals(LOG, 3) },

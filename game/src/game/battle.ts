@@ -11,6 +11,7 @@ import { learned, localSession, type LocalSession, type Move } from '../ui/local
 import { briefing, leaving, printedOf, roundsOf } from './brief.ts';
 import { deedsOf, type Deed } from './deeds.ts';
 import { openEngine } from './engine.ts';
+import { plenty } from '../ui/log.ts';
 import { exits, keeps, range, risky, zones } from './ground.ts';
 import { askMoves, askPath } from '../engine/legal.ts';
 import { foresee } from './ahead.ts';
@@ -41,6 +42,11 @@ export function replay(plan: Plan, moves: readonly Move[]): State {
 }
 /** 17665: a Torch gives light only in a free Hand. Where somebody has one, the choice that is made for the player goes to them. */
 export const lit = (a: Ask, pick: string[]): string[] => { const dark = (id: string): boolean => /no free Hand/.test(a.options.find((o) => o.id === id)?.label ?? ''), other = pick.length === 1 && dark(pick[0]) ? a.options.find((o) => !o.no && !dark(o.id)) : undefined; return other ? [other.id] : pick; };
+/** Advice about a Reaction or a Luck Point is a help and no more: where it fails, the question is asked without it, and the battle goes on. */
+function bound(now: () => State): Partial<Query> {
+  const b = bindAdvice(now), soft = <A, R>(f: (a: A) => R) => (a: A): R | null => { try { return f(a); } catch (e) { console.warn(e); return null; } };
+  return { ...b, react: soft(b.react), luck: soft(b.luck), whole: soft((a: Ask) => advice.react(now(), a)) };
+}
 type Past = { s: State; n: number }[];
 /** Everything the player has seen so far, step by step: what the log is written from when a battle is opened again. */
 export function retold(plan: Plan, moves: readonly Move[], past: Past = []): Batch[] {
@@ -76,11 +82,11 @@ function open(o: BattleOptions, plan: Plan, first: StepResult, was: Pick<Saved, 
   let x: LocalSession;
   const kept = (s: State, moves: readonly Move[]): void => o.keep?.({ id: o.id, kind: 'battle', name, note: noteOf(s, plan), at: Date.now(), ...(s.over ? { done: true } : {}) }, { v: 1, plan, state: s, moves: [...moves], deeds });
   x = localSession(engine, {
-    id: o.id, title: name, first, moves: was.moves, past, extra: (now) => ({ ...bindAdvice(now), whole: (a) => advice.react(now(), a), exits: (u) => exits(now(), u), keeps: (u) => keeps(now(), u), range: (u, b) => range(now(), u, b), zones: () => zones(now()), askMoves: (a) => askMoves(now(), a), askPath: (a, to, via) => askPath(now(), a, to, via), foresee: (a) => foresee(now(), a), risky: (u, p) => risky(now(), u, p), suggest: (a) => { const pick = suggested(a); return pick && { n: a.n, pick: lit(a, pick) }; }, ...o.extra }),
+    id: o.id, title: name, first, moves: was.moves, past, extra: (now) => ({ ...bound(now), exits: (u) => exits(now(), u), keeps: (u) => keeps(now(), u), range: (u, b) => range(now(), u, b), zones: () => zones(now()), askMoves: (a) => askMoves(now(), a), askPath: (a, to, via) => askPath(now(), a, to, via), foresee: (a) => foresee(now(), a), risky: (u, p) => risky(now(), u, p), suggest: (a) => { const pick = suggested(a); return pick && { n: a.n, pick: lit(a, pick) }; }, ...o.extra }),
     others: (view, ask) => rival.decide(view, ask),
     told: (evs, s) => { deeds = [...deeds.filter((d) => d.n <= s.turnNo), ...deedsOf(evs, s, s.turnNo)]; },
     brief: (view) => briefing(o.db, view, plan, deeds),
-    kept, waits: plan.rival ? `The ${plan.parties[1].name} are deciding.` : undefined,
+    kept, waits: plan.rival ? `The ${plan.parties[1].name.replace(/^The /, '')} ${plenty(plan.parties[1].name) ? 'are' : 'is'} deciding.` : undefined,
     leave: (view) => { const l = leaving(view, plan); return { ...(l.withdraw ? { withdraw: l.withdraw } : {}), concede: { ...l.concede, go: () => { if (!x.state.over) x.force(concede(x.state, 0), { give: 0 }); } } }; },
   });
   // Not a spread: the state and the ways out are read when they are asked for.

@@ -399,10 +399,12 @@
    "mon.the-hollow-crown-of-the-ashlands.crown-of-dust (10223): only withi",
    "mon.the-hollow-crown-of-the-ashlands.crown-of-dust (10223): on a 6, 2d",
    "mon.the-hollow-crown-of-the-ashlands.crown-of-dust (10223): not at a l",
-   "tests/unit/audit-monsters-14.test.ts#audit mon.the-hollow-crown-of-the-ashlands.crown-of-dust (10223): 10\" and not 11\", and half of 7 is 3"
+   "tests/unit/audit-monsters-14.test.ts#audit mon.the-hollow-crown-of-the-ashlands.crown-of-dust (10223): 10\" and not 11\", and half of 7 is 3",
+   "tests/unit/consistency-1.test.ts#R-267, mon.the-hollow-crown-of-the-ashlands.crown-of-dust"
   ],
   "implementedBy": "monsters-14 author",
-  "auditedBy": "audit-monsters-14",
+  "note": "One damage roll for all whom it reaches (R-267, 750).",
+  "auditedBy": "consistency-audit-1",
   "auditedHash": "0a81d8dc351909da"
  },
  {
@@ -489,11 +491,13 @@
   "tests": [
    "mon.the-last-colossus.sweeping-devastati",
    "tests/unit/audit-monsters-14.test.ts#audit mon.the-last-colossus.sweeping-devastation (10244): it does not outlast the activation",
-   "tests/unit/audit-monsters-14.test.ts#audit mon.the-last-colossus.sweeping-devastation (10244): allies of the Colossus beside the target suffer it too, and nobody at 2\""
+   "tests/unit/audit-monsters-14.test.ts#audit mon.the-last-colossus.sweeping-devastation (10244): allies of the Colossus beside the target suffer it too, and nobody at 2\"",
+   "tests/unit/audit-consistency-1.test.ts#audit mon.the-last-colossus.sweeping-devastation"
   ],
   "implementedBy": "monsters-14 author",
   "ruling": "10244: the Colossus does not count itself among the \"other\" combatants adjacent to the struck target.",
-  "auditedBy": "audit-monsters-14",
+  "note": "One damage roll for all whom it reaches (R-267, 750).",
+  "auditedBy": "consistency-audit-1",
   "auditedHash": "398508a7d184bc13"
  },
  {
@@ -620,10 +624,12 @@
   "status": "audited",
   "tests": [
    "mon.avatar-of-the-old-growth.strangling-",
-   "tests/unit/audit-monsters-14.test.ts#audit mon.avatar-of-the-old-growth.strangling-spores (10268): 6\" and not 7\", no LOS asked, and half of 7 is 3"
+   "tests/unit/audit-monsters-14.test.ts#audit mon.avatar-of-the-old-growth.strangling-spores (10268): 6\" and not 7\", no LOS asked, and half of 7 is 3",
+   "tests/unit/consistency-1.test.ts#R-267, mon.avatar-of-the-old-growth.strangling-spores"
   ],
   "implementedBy": "monsters-14 author",
-  "auditedBy": "audit-monsters-14",
+  "note": "One damage roll for all whom it reaches (R-267, 750).",
+  "auditedBy": "consistency-audit-1",
   "auditedHash": "35302ddc90fb6e44"
  },
  {

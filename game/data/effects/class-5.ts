@@ -61,8 +61,8 @@ export default {
         id: 'quicken', name: 'Quick Cast', cost: { nrg: 1 }, limit: 'act',
         do: [{ op: 'grant', to: 'self', until: 'curActEnd', rule: { name: 'Quick Cast', mods: [{ q: 'costAp', v: -1, min: 1, once: 'next', if: "e('kind') == 'power' && e('trad') == 'arcane' && e('tier') >= 1" }, { ...PLUS, once: 'next' }] } }],
       }],
-      // A spell cast as a Reaction, in somebody else's activation: it costs 1 AP already, and gains the +1.
-      on: [{ at: 'castDeclared', once: 'turn', may: 'Quick Cast', cost: { nrg: 1 }, if: `!self.acting && ${SPELL}`, do: [quickened('source')] }],
+      // A spell cast as a Reaction, in somebody else's activation: it costs 1 AP already, and gains the +1. Both are one use from one activation of theirs to the next (R-326).
+      on: [{ at: 'castDeclared', once: 'act', may: 'Quick Cast', cost: { nrg: 1 }, if: `!self.acting && !self.used('act:tal.wizard.quick-cast#act.quicken') && ${SPELL}`, do: [quickened('source')] }],
     },
     'tal.wizard.arcane-resistance': {
       mods: [{ q: 'resist', v: 'arcane' }, { q: 'check', v: 2, if: AGAINST }],

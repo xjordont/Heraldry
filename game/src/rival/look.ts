@@ -26,7 +26,7 @@ export const COIN = 6;
 /** Half of what it is worth to win, in coins. */
 export const STAKE = 8;
 
-export const TUNE: Record<string, number> = { hurt: 0.85, life: 4, hope: 0.16, foe: 3.2, dmg: 0.55, near: 0.28, wake: 0.35, pull: 0.004, haste: 3.4, alone: 4, first: 0.3, held: 0.9 };
+export const TUNE: Record<string, number> = { hurt: 0.85, life: 4, hope: 0.16, foe: 3.2, dmg: 0.55, near: 0.28, wake: 0.35, pull: 0.004, haste: 3.4, alone: 4, first: 0.3, held: 0.9, vital: 3 };
 
 /* ------------------------------------------------------------- quick dice */
 
@@ -83,7 +83,16 @@ export function flood(g: Grid, from: readonly Sq[]): Int16Array {
       const X = x + DX[d], Y = y + DY[d];
       if (X < 0 || Y < 0 || X >= w || Y >= h) continue;
       const t = Y * w + X;
-      if (g.type[t] >= 2) continue;
+      if (g.type[t] >= 2) {
+        // A gap of 1" or 2" in the ground can be jumped (4.4.9), at 2" for each inch and the risk of a failed Check.
+        if (g.tags[t] & TAG.pit) for (let n = 2; n <= 3; n++) {
+          const A = x + n * DX[d], B = y + n * DY[d], q2 = B * w + A;
+          if (A < 0 || B < 0 || A >= w || B >= h) break;
+          if (g.type[q2] < 2) { if (Math.abs(g.elev[q2] - g.elev[s]) <= 1) put(q2, c + n * (d & 1 ? 6 : 4) + 4); break; }
+          if (!(g.tags[q2] & TAG.pit)) break;
+        }
+        continue;
+      }
       if (d & 1 && g.type[y * w + X] >= 2 && g.type[Y * w + x] >= 2) continue;
       const up = Math.abs(g.elev[t] - g.elev[s]), step = (d & 1 ? 3 : 2) * (g.tags[t] & TAG.difficult ? 2 : 1);
       put(t, c + step + (up ? (g.tags[t] | g.tags[s]) & TAG.stair ? 0 : up * 4 : 0) + (g.tags[t] & TAG.dangerous ? 12 : 0) + (g.tags[t] & TAG.deep ? 6 : 0));
@@ -190,6 +199,8 @@ export class Look {
     this.left = Math.max(0, (def?.rounds ?? 8) - s.round);
     this.judge = def && s.parties[0] ? new J(s, def) : null;
     if (alone(this)) this.left = Math.min(this.left, clockLeft(this));
+    // A thing that never moves is nobody's enemy, unless the scenario wants it destroyed: an Orb, an Effigy, the Heartwood.
+    for (const g of this.goals()) if (g.k === 'kill' && g.u !== undefined) { const u = s.units[g.u]; if (u?.still && on(u) && u.hp > 0 && u.side !== side && !this.foes.includes(u)) this.foes.push(u); }
   }
   once<T>(k: string, make: () => T): T { let v = this.memo.get(k) as T | undefined; if (v === undefined) { v = make(); this.memo.set(k, v); } return v; }
 
@@ -439,7 +450,7 @@ export class Look {
   }
   /** Would somebody who is Hidden stay so on that square (5.9)? Nobody may see them without Cover, and nobody with LOS may be close. */
   shade(u: Unit, sq: Sq, m = this.once(`danger${u.id}`, () => this.dangers(u))): boolean {
-    return (m.shade[sq] ??= this.foes.every((e) => { if (gap(this.w, e.sq, e.sz, sq, u.sz) <= 1) return false; const v = sight(this.g, e.sq, sq); return v < SIGHT.cover || ((v === SIGHT.cover || !!this.g.hide[sq]) && distHalf(this.w, e.sq, e.sz, sq, u.sz) > 4); }));
+    return (m.shade[sq] ??= this.foes.every((e) => { if (e.still) return true; if (gap(this.w, e.sq, e.sz, sq, u.sz) <= 1) return false; const v = sight(this.g, e.sq, sq); return v < SIGHT.cover || ((v === SIGHT.cover || !!this.g.hide[sq]) && distHalf(this.w, e.sq, e.sz, sq, u.sz) > 4); }));
   }
   private bears(m: Dangers, u: Unit, sq: Sq): Danger {
     let all = 0, now = 0, blows = 0;
@@ -515,6 +526,20 @@ export class Look {
   get pull(): number { return this.once('pull', () => TUNE.pull * (this.foes.some((f) => f.kind === 'hero') ? 1 : TUNE.alone)); }
   exits(u: Unit): { cells: Sq[]; cost: Half; kind: string } | null { return this.once(`exit${u.id}`, () => EXITS.of(this.s, u) as { cells: Sq[]; cost: Half; kind: string } | null); }
 
+  /** Could this Hero do that with a thing, if they stood beside it? What asks for the ground under the Hero is judged from the place of the thing itself (14685). */
+  private may(u: Unit, o: Obj, how: string): boolean {
+    const s = this.s;
+    if (interactNo(probe(s), u, o, how, true) === null) return true;
+    if (!C.acts.get(how)?.spec.if?.includes('terrain(self')) return false;
+    const t: State = { ...s, units: s.units.map((x) => (x.id === u.id ? { ...x, sq: o.sq } : x)) };
+    return interactNo(probe(t), t.units[u.id], o, how, true) === null;
+  }
+  /** Without a rival nothing makes up for an objective that is not met (10.5.10): what the scenario itself asks for counts for more than its coins. */
+  private vital(g: Goal): number {
+    if (this.contest) return 1;
+    if (g.k === 'kill' || g.k === 'deny' || (g.obj !== undefined && this.s.objs[g.obj]?.kind === 'chest')) return 1;
+    return g.worth >= 1.5 * (this.judge?.coin ?? 1e9) ? TUNE.vital : 1;
+  }
   /** What one of ours could do for the scenario. */
   jobs(u: Unit): Job[] {
     return this.once(`jobs${u.id}`, () => {
@@ -525,7 +550,7 @@ export class Look {
       if (this.contest && away && this.margin() > 0 && !this.fallen.length && this.mine.every((m) => m === u || m.kind !== 'hero') && this.foes.every((f) => f.kind !== 'hero')) out.push({ goal: { k: 'exit', worth: 0 }, obj: null, worth: COIN * STAKE * (1 - Math.tanh(this.margin() / this.haze)) + 6, to: null, out: away, outFrom: -1, guard: 0, rival: 99 });
       for (const g of this.goals()) {
         if (g.who !== undefined && g.who !== u.id) continue;
-        const o = g.obj !== undefined ? s.objs[g.obj] ?? null : null, worth = this.coins(g.worth);
+        const o = g.obj !== undefined ? s.objs[g.obj] ?? null : null, worth = this.coins(g.worth) * this.vital(g);
         if (g.k === 'exit') { if (away) out.push({ goal: g, obj: null, worth, to: null, out: away, outFrom: -1, guard: 0, rival: 99 }); continue; }
         if (g.k === 'kill' || g.k === 'deny') { const t = g.u !== undefined ? s.units[g.u] : null; if (t && on(t)) out.push({ goal: g, obj: null, worth: worth * 0.25, to: flood(this.g, [t.sq]), out: null, outFrom: 0, guard: 0, rival: 99 }); continue; }
         if (g.k === 'use' && g.u !== undefined) {
@@ -541,10 +566,13 @@ export class Look {
         const at = o ? (o.held >= 0 ? s.units[o.held].sq : o.sq) : g.sq ?? -1;
         if (at < 0 || (o && (o.gone || o.held >= 0))) continue;
         // Nothing is left to be done with it, whatever the scenario still says of its worth: nobody walks there for that.
-        if (g.k === 'use' && o?.acts?.length && u.sq >= 0 && o.acts.every((h) => interactNo(probe(s), u, o, h, true) !== null)) continue;
+        const open = u.sq < 0 ? o?.acts ?? [] : (o?.acts ?? []).filter((h) => this.may(u, o!, h));
+        if (g.k === 'use' && o?.acts?.length && !open.length) continue;
         const cells = o?.cells ?? [at], to = flood(this.g, cells);
-        if (g.k === 'carry') { if (!away) continue; let from = -1; for (let i = 0; i < 9; i++) { const q = at + ((i % 3) - 1) + (((i / 3) | 0) - 1) * this.w; if (q >= 0 && q < this.g.n && away[q] >= 0 && (from < 0 || away[q] < from)) from = away[q]; } out.push({ goal: g, obj: o, worth, to, out: away, outFrom: from, guard: guard(at), rival: rival(at) }); continue; }
-        out.push({ goal: g, obj: o, worth, to, out: null, outFrom: 0, guard: guard(at), rival: rival(at) });
+        // Not every Interact takes 1 AP: whoever plans with less than it costs stands beside the thing forever.
+        const costs = open.map((h) => Number(C.acts.get(h)?.spec.cost?.ap ?? 1)), ap = costs.length ? Math.max(1, Math.min(...costs)) : 1;
+        if (g.k === 'carry') { if (!away) continue; let from = -1; for (let i = 0; i < 9; i++) { const q = at + ((i % 3) - 1) + (((i / 3) | 0) - 1) * this.w; if (q >= 0 && q < this.g.n && away[q] >= 0 && (from < 0 || away[q] < from)) from = away[q]; } out.push({ goal: g, obj: o, ap, worth, to, out: away, outFrom: from, guard: guard(at), rival: rival(at) }); continue; }
+        out.push({ goal: g, obj: o, ap, worth, to, out: null, outFrom: 0, guard: guard(at), rival: rival(at) });
       }
       return out;
     });

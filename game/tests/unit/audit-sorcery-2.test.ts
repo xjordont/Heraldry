@@ -90,7 +90,8 @@ describe('the others', () => {
   });
   it('pow.sorcery.shatterwave (6507): walls beside them stop the Push', () => {
     const t = place(put(['AB..........', '............', '.####.......', '..#.........', '..#.........', ...open(6)], { A: mage(['shatterwave']), B: foe() }), [11, 10], [3, 3]).start('A');
-    act(t.dice(PASS, ...dice(2, 8, 4)), 'shatterwave', area(3, 3));
+    // R-193: the centre is the chosen square (4, 4), so there is one way for B to go.
+    act(t.dice(PASS, ...dice(2, 8, 4)), 'shatterwave', area(4, 4));
     expect(dmg(t, 'B')).toBe(10);
     expect([at(t, 'B'), t.evs('collision').length]).toEqual([[3, 3], 1]);
   });

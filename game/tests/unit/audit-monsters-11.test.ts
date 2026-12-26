@@ -118,11 +118,11 @@ describe('Giant Skeleton and Medusa', () => {
     const t = duel(GIANT, 1, { av: 2 }).dice([8, 7, 'Massive Bone Fist'], [8, 1, 'Massive Bone Fist']).start('M');
     expect([attacks(t).length, t.u('A').hp]).toEqual([2, 55]);
   });
-  it('audit mon.giant-skeleton.bone-avalanche (9599): a roll for each (752), a diagonal neighbour, a Knocked Out Hero, a Vulnerable neighbour less AV and doubled, and nobody at 2"', () => {
+  it('audit mon.giant-skeleton.bone-avalanche (9599): one roll for all (R-267, 750), a diagonal neighbour, a Knocked Out Hero, a Vulnerable neighbour less AV and doubled, and nobody at 2"', () => {
     const t = field(['.GGHH', 'KGGHH', 'A..B.'], { G: GIANT, H: GIANT }, { K: { hp: 1 }, B: { av: 2 } });
     hurt(t, 'K', 'fire', 5);
     const w = t.u('K').wounds;
-    t.dice(...Array(4).fill([8, 6, 'Bone Avalanche'])); hurt(t, 'G', 'fire', 38);
+    t.dice([8, 6, 'Bone Avalanche']); hurt(t, 'G', 'fire', 38);
     // The other Giant: 6 less AV 2, doubled.
     expect([t.u('A').hp, t.u('B').hp, 38 - t.u('H').hp, t.u('K').wounds > w, t.left]).toEqual([54, 56, 8, true, 0]);
     const far = field(['A.GG', '..GG'], { G: GIANT }).dice(); hurt(far, 'G', 'fire', 38);

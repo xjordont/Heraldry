@@ -49,7 +49,7 @@ export default {
       }],
     },
     [`${T1}fog-cloud`]: { target: square(4), harmful: false, do: [{ op: 'zone', at: 'area', cover: true, until: 'roundEnd', name: 'Fog Cloud' }] },
-    [`${T1}thunderwave`]: { target: square(2), do: [{ op: 'damage', to: 'area', roll: '1d8', type: 'arcane' }, { op: 'push', to: 'area', d: 2, from: 'point' }] },
+    [`${T1}thunderwave`]: { target: square(2), do: [{ op: 'damage', to: 'area', roll: '1d8', type: 'arcane' }, { op: 'push', to: 'area', d: 2, from: 'origin' }] },
     [`${T1}levitate`]: {
       target: [one(6, 'allyOrSelf')],
       do: [give('t0', 'Levitate', [{ q: 'custom', if: "e('k') == 'noFallLoss'" }, { q: 'custom', if: "e('k') == 'noFallProne'" }, { q: 'jumpFree', v: 6 }])],

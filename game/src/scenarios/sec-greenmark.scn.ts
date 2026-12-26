@@ -16,7 +16,7 @@ import { maxLuck, moved, touch } from '../engine/query.ts';
 import { grid, terrKeyOf } from '../engine/geom.ts';
 import type { Frame, Op, RuleSpec, State, TargetSpec, Unit, Uid } from '../engine/types.ts';
 import { placeNpc } from './arrivals.ts';
-import { value } from './objects.ts';
+import { value, wayOf } from './objects.ts';
 import type { ScenarioFile, SecondaryDef } from './types.ts';
 import type { Setup } from './setup.ts';
 import type { J } from './judge.ts';
@@ -153,8 +153,9 @@ const OPS: ScenarioFile['ops'] = {
     g.drop();
     if (s.scen.antitoxin || n[0] === n[1]) return;
     (s.scen as Record<string, unknown>).antitoxin = 1;
-    const p = s.parties[n[0] > n[1] ? 0 : 1];
-    if (p) run(g, p.leader >= 0 ? p.leader : p.heroes[0], 'fx.sec-greenmark.antitoxin#on.0.do.0.then');
+    // The party gains it, so a Leader who is dead or gone hands it to the next Hero who is not.
+    const p = s.parties[n[0] > n[1] ? 0 : 1], to = p ? [p.leader, ...p.heroes].find((i) => i >= 0 && !['dead', 'gone', 'reserve'].includes(s.units[i].at)) : undefined;
+    if (to !== undefined) run(g, to, 'fx.sec-greenmark.antitoxin#on.0.do.0.then');
   },
   /** 11282: the quadrant of the creature is its territory, and who starts in it is in it. */
   territory(g) {
@@ -165,7 +166,7 @@ const OPS: ScenarioFile['ops'] = {
     v.alphaQ = q;
     for (const h of s.units) if (h.kind === 'hero' && h.at === 'in' && quadrantOf(s, h.sq) === q) v[`alpha${h.side}`] = 1;
   },
-  trespass(g, f) { const s = g.s, u = s.units[c_(f).self]; g.drop(); if (s.scen.alphaQ !== undefined && quadrantOf(s, u.sq) === s.scen.alphaQ) (s.scen as Record<string, unknown>)[`alpha${u.side}`] = 1; },
+  trespass(g, f) { const s = g.s, c = c_(f), u = s.units[c.self]; g.drop(); if (s.scen.alphaQ !== undefined && wayOf(u, c.e).some((q) => quadrantOf(s, q) === s.scen.alphaQ)) (s.scen as Record<string, unknown>)[`alpha${u.side}`] = 1; },
   /** 11303: one uncarried token, at random. */
   desecrate(g) {
     const s = g.s, l = offerings(s).filter((o) => !o.gone && o.held < 0);
@@ -195,6 +196,8 @@ const OPS: ScenarioFile['ops'] = {
 };
 
 const FNS: ScenarioFile['fns'] = {
+  /** 11224, 1359: forced movement has carried `it` within 3" of the Stag somewhere on its way, in half inches. */
+  stagNear: (c: ECtx) => { const s = c.s, u = s.units[c.self], m = s.units[c.it!]; return [m.sq, ...((c.e?.trail ?? []) as number[]).slice(1)].some((sq) => dist(s, { ...m, sq }, u) <= 6) ? 1 : 0; },
   elsewhere: (c: ECtx) => (c.tgt >= 0 && c.tgt !== c.self ? 1 : 0),
   /** A defensive Check: a Dodge, or a Check that resists harm (11200). */
   defensive: (c: ECtx) => { const e = c.e ?? {}, r = (e.resists ?? []) as string[]; return e.kind === 'dodge' || (e.kind !== 'interact' && e.kind !== 'cast' && r.some((w) => HARM.has(w))) ? 1 : 0; },
@@ -239,7 +242,7 @@ const specs: Record<string, RuleSpec> = {
     name: 'Altar of the Antlered Path',
     acts: [{ id: 'pray', name: 'Pray at the Altar', cost: { ap: 2 }, interact: true, harmful: false, if: 'self.contests', do: [{ op: 'check', who: 'self', ab: 'SPI',
       pass: [claim(ALTAR, coins(2), { op: 'grant', to: 'self', until: 'adventure', rule: 'fx.sec-greenmark.warding-charm' }), gone],
-      fail: [{ op: 'arrive', key: 'altar', units: [{ m: 'mon.dire-wolf' }], at: 'self', within: 1.5 }, { op: 'grant', to: '$arrived', until: 'adventure', rule: 'sa.incorporeal' }] }] }],
+      fail: [{ op: 'arrive', key: 'altar', units: [{ m: 'mon.dire-wolf' }], at: 'self', within: 'adj', rule: 'sa.incorporeal' }] }] }],
   },
   'fx.sec-greenmark.warding-charm': {
     name: 'Warding Charm',
@@ -270,7 +273,7 @@ const specs: Record<string, RuleSpec> = {
   [POSTS]: {
     name: 'Goblin Ambush Signposts',
     acts: [{ id: 'read', name: 'Read the Signpost', cost: { ap: 1 }, interact: true, harmful: false, if: "self.contests && !o('read') && !o('sprung')", do: [{ op: 'check', who: 'self', ab: 'INT', about: 'inscription', pass: [fact({ read: 1 }), { op: 'claim', per: 'object', do: [coins(1)] }] }] }],
-    on: [{ at: 'moveStep', who: 'any', within: 2, if: "self.hero && !o('read') && !o('sprung')", do: [fact({ sprung: 1 }), { op: 'arrive', key: 'signpost', units: [{ m: 'mon.beastman', n: '1d3' }], at: 'obj', within: 3 }] }],
+    on: [{ at: 'enters', who: 'any', within: 2, inside: true, if: "self.hero && !o('read') && !o('sprung')", do: [fact({ sprung: 1 }), { op: 'arrive', key: 'signpost', units: [{ m: 'mon.beastman', n: '1d3' }], at: 'obj', within: 3 }] }],
   },
   [STAG]: {
     name: 'Sacred Deer of the Grove',
@@ -286,6 +289,8 @@ const specs: Record<string, RuleSpec> = {
       { at: 'damaged', do: [{ op: 'approach', to: 'edge' }, { op: 'custom', fn: 'stagCheck' }] },
       { at: 'damaged', do: [{ op: 'custom', fn: 'harmed' }] },
       { at: 'moveStep', who: 'any', within: 3, if: 'it.monster', do: [{ op: 'custom', fn: 'stagFlee' }] },
+      { at: 'teleported', who: 'any', within: 3, if: 'it.monster', do: [{ op: 'custom', fn: 'stagFlee' }] },
+      { at: 'forcedEnd', who: 'any', if: "it.monster && fn('stagNear')", do: [{ op: 'custom', fn: 'stagFlee' }] },
       { at: 'zeroAfter', do: [{ op: 'custom', fn: 'stagDown' }] },
     ],
     acts: [{ id: 'secure', name: 'Calm and secure the Stag', for: 'other', cost: { ap: 2 }, interact: true, harmful: false, if: 'self.contests', do: [{ op: 'check', who: 'self', ab: 'SPI',
@@ -318,7 +323,7 @@ const specs: Record<string, RuleSpec> = {
     name: 'Abandoned Hunter\'s Lean-To',
     acts: [{ id: 'search', name: 'Search the Lean-To', cost: { ap: 1 }, interact: true, harmful: false, if: 'self.contests', do: [{ op: 'check', who: 'self', ab: 'INT',
       pass: [claim(LEANTO, { op: 'table', die: 2, rows: [[1, 1, [FIND]], [2, 2, [FIND, FIND]]] }, coins(1)), gone],
-      fail: [{ op: 'arrive', key: 'tarantulas', units: [{ m: 'mon.giant-tarantula', n: '1d3' }], at: 'self', within: 1.5 }] }] }],
+      fail: [{ op: 'arrive', key: 'tarantulas', units: [{ m: 'mon.giant-tarantula', n: '1d3' }], at: 'self', within: 'adj' }] }] }],
   },
   [GUARD]: {
     name: 'Sleeping Forest Guardian',
@@ -342,7 +347,7 @@ const specs: Record<string, RuleSpec> = {
     on: [{ at: 'destroyed', do: [
       { op: 'custom', fn: 'sacCount' },
       { op: 'party', side: "fn('blowSide')", if: "fn('blowSide') >= 0", do: [{ op: 'claim', per: 'object', do: [coins(1)] }] },
-      { op: 'table', die: 4, rows: [[1, 2, [{ op: 'arrive', key: 'sacs', units: [{ m: 'mon.giant-tarantula' }], at: 'by', within: 1.5, if: "fn('hasBy')" }]], [3, 4, []]] },
+      { op: 'table', die: 4, rows: [[1, 2, [{ op: 'arrive', key: 'sacs', units: [{ m: 'mon.giant-tarantula' }], at: 'by', within: 'adj', if: "fn('hasBy')" }]], [3, 4, []]] },
     ] }],
   },
   'fx.sec-greenmark.antitoxin': {
@@ -413,6 +418,8 @@ const specs: Record<string, RuleSpec> = {
       { at: 'battleStart', once: 'adventure', do: [{ op: 'custom', fn: 'territory' }] },
       { at: 'moveStep', who: 'any', if: 'self.hero', do: [{ op: 'custom', fn: 'trespass' }] },
       { at: 'teleported', who: 'any', if: 'self.hero', do: [{ op: 'custom', fn: 'trespass' }] },
+      // 1359: forced movement is movement.
+      { at: 'forcedEnd', who: 'any', if: 'self.hero', do: [{ op: 'custom', fn: 'trespass' }] },
       { at: 'zeroAfter', who: 'any', if: `it.inGroup('${ALPHA}') && fn('blowSide') >= 0`, do: [{ op: 'party', side: "fn('blowSide')", do: [claim(ALPHA, coins(4), { op: 'if', if: "!fn('trod', self.side)", then: [coins(1)] })] }] },
     ],
   },
@@ -433,7 +440,7 @@ const specs: Record<string, RuleSpec> = {
     on: [
       { at: 'destroyed', do: [
         { op: 'party', side: "fn('blowSide')", if: "fn('blowSide') >= 0", do: [claim(EFFIGY, coins(3))] },
-        { op: 'arrive', key: 'sprouts', units: [{ m: 'mon.thornling-sprout-sec-greenmark-17', n: '1d2' }], at: 'obj', within: 1.5 },
+        { op: 'arrive', key: 'sprouts', units: [{ m: 'mon.thornling-sprout-sec-greenmark-17', n: '1d2' }], at: 'obj', within: 'adj' },
       ] },
     ],
   },
@@ -506,6 +513,8 @@ const spread = (a: Setup, key: string, sq: number, shapes: [number, number][][])
 };
 /** 11235: 2" x 1", with its long side against the nearest edge. */
 const along = (a: Setup, sq: number): [number, number][][] => { const { w, h } = a.s.map, x = sq % w, y = (sq / w) | 0, up: [number, number][][] = [[[0, 0], [0, 1]], [[0, 0], [0, -1]]], flat: [number, number][][] = [[[0, 0], [1, 0]], [[0, 0], [-1, 0]]]; return Math.min(x, w - 1 - x) <= Math.min(y, h - 1 - y) ? [...up, ...flat] : [...flat, ...up]; };
+/** 11252: all the Egg Sacs lie within one and the same Spider Nest, which the first of them designates, and which has room for four. */
+const inNest = (s: State, q: number): boolean => { const l = s.objs.filter((o) => o.kind === 'egg' && !o.gone); return s.map.features.some((f) => ['ruin', 'building', 'tree'].some((k) => f.sem?.includes(k) || f.art === k) && f.cells.length >= 4 && f.cells.includes(q) && l.every((o) => f.cells.includes(o.sq))); };
 const middle = { max: [['centre', 8]] as [string, number][] };
 
 const secondaries: SecondaryDef[] = [
@@ -520,7 +529,7 @@ const secondaries: SecondaryDef[] = [
     // 11242: known only with the victory, and only that of "the party whose objective this is".
     late: (j, winner) => !j.s.scen.guardianWoke && winner === Number((j.s.scen.secOf as Record<string, number> | undefined)?.[GUARD] ?? 0) },
   { id: RUNE, place: marker(RUNE, 'runestone', 'the Runestone', { max: [['centre', 1]] }, ['attune']), goals: goals(RUNE, 2) },
-  { id: SPIDER, rules: ['fx.sec-greenmark.antitoxin'], place: [{ key: 'sac', n: '1d3+1', what: 'an Egg Sac', spot: { on: 'ruin building tree', max: [['sac', 3]] }, obj: { kind: 'egg', name: 'Egg Sac', hp: 1, av: 0, rule: SPIDER } }], reserve: 1,
+  { id: SPIDER, rules: ['fx.sec-greenmark.antitoxin'], place: [{ key: 'sac', n: '1d3+1', what: 'an Egg Sac', spot: { on: 'ruin building tree', test: inNest }, obj: { kind: 'egg', name: 'Egg Sac', hp: 1, av: 0, rule: SPIDER } }], reserve: 1,
     goals: (j) => j.s.objs.filter((o) => o.x?.sec === SPIDER && !o.gone && o.body?.length).map((o) => ({ k: 'kill' as const, u: o.body![0], worth: j.coin })) },
   { id: CHILD, rules: [CHILD], place: [{ key: 'footprint1', what: 'the first Small Footprint', spot: { min: [['edge', 8]] } }],
     prepare: (a, sq) => {
@@ -566,11 +575,6 @@ export default {
   ops: OPS,
   fns: FNS,
   numbers: {
-    // 469: beside includes the diagonal, which is 1.5" away on the grid.
-    [ALTAR]: 'within 1.5 is "adjacent", with the diagonal squares (469).',
-    [LEANTO]: 'within 1.5 is "adjacent", with the diagonal squares (469).',
-    [SPIDER]: 'within 1.5 is "adjacent", with the diagonal squares (469).',
-    [EFFIGY]: 'within 1.5 is "adjacent", with the diagonal squares (469).',
     [STAG]: 'The Stag stands in a central wooded area: within 8" of the centre.',
     'mon.majestic-stag': 'Lines 11223 and 11224: a Monster within 3", and Round 5.',
     [CHILD]: 'The first Footprint lies at least 8" from the edge, so that there is a trail to follow.',

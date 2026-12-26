@@ -129,11 +129,13 @@ const totemBeside = (s: State): boolean => {
   return !!t && !!o && !o.gone && o.held < 0 && t.at === 'in' && distHalf(s.map.w, o.sq, 1, t.sq, t.sz) <= 2;
 };
 const pair = (s: State, k: string): number[] => ((s.scen[k] ??= [0, 0]) as number[]);
+/** Has this party forfeited its Ward Steps? A question changes nothing about the state, or a battle that is played again would differ. */
+const isForfeit = (s: State, side: number): boolean => !!(s.scen.g6lost as number[] | undefined)?.[side];
 const roleIs = (s: State, side: number, role: string): boolean => (s.scen.roles as string[] | undefined)?.[side] === role;
 /** 12453: the party forfeits its Ward Steps. */
 function forfeit(g: G, u: Unit): void {
   const s = g.s;
-  if (u.kind !== 'hero' || !roleIs(s, u.side, 'Protection') || pair(s, 'g6lost')[u.side] || s.scen.g6done) return;
+  if (u.kind !== 'hero' || !roleIs(s, u.side, 'Protection') || isForfeit(s, u.side) || s.scen.g6done) return;
   pair(s, 'g6lost')[u.side] = 1; touch(s);
   g.emit('note', { k: 'text', u: u.id, text: `${s.parties[u.side as Side]!.name} forfeits its Ward Steps.` });
 }
@@ -147,7 +149,7 @@ function fury(g: G): void {
     if (Number(s.scen.g6step ?? 0) <= 2) s.scen.g6due = s.phase === 'monster' ? s.round + 1 : s.round;
   }
 }
-const ward = (s: State, side: Side): number => (pair(s, 'g6lost')[side] ? 0 : s.scen.g6done ? (s.scen.g6wards as number[])[side] : wardTally(s, side));
+const ward = (s: State, side: Side): number => (isForfeit(s, side) ? 0 : s.scen.g6done ? (s.scen.g6wards as number[])[side] : wardTally(s, side));
 /** The Ward Steps that the op `tally` has counted for a party. */
 const wardTally = (s: State, side: Side): number => ((s.scen.$tally as Record<string, [number, number, number, number, number][]> | undefined)?.ward ?? []).filter((r) => r[1] === side).reduce((n, r) => n + r[4], 0);
 /** 12466: who completed the role of Protection. */
@@ -262,7 +264,7 @@ export default {
     judge: {
       out: 'half',
       done: (j) => protectedBy(j, 0),
-      lost: (j) => (j.s.scen.g6done ? (ward(j.s, 0) >= 3 ? null : 'The ritual is complete without 3 Ward Steps.') : j.slain(TREANT) ? 'The Old Growth Treant has fallen.' : pair(j.s, 'g6lost')[0] ? 'The Ward Steps are forfeit.' : null),
+      lost: (j) => (j.s.scen.g6done ? (ward(j.s, 0) >= 3 ? null : 'The ritual is complete without 3 Ward Steps.') : j.slain(TREANT) ? 'The Old Growth Treant has fallen.' : isForfeit(j.s, 0) ? 'The Ward Steps are forfeit.' : null),
       ends: (j) => (j.took('totem') >= 0 ? 'The Heartwood Totem has left the battlefield.' : j.s.scen.g6done ? 'The ritual is complete.' : null),
       winner: (j) => {
         const w = j.sides().filter((side) => stoleIt(j, side) || protectedBy(j, side));
@@ -296,10 +298,12 @@ export default {
       ],
     },
     goals: (j, side) => {
-      const tree = j.obj('mothertree')!, totem = j.obj('totem'), shard = j.obj('shard'), worth = 6 * j.coin, theft = j.role(side) === 'Theft';
+      const tree = j.obj('mothertree')!, totem = j.obj('totem'), shard = j.obj('shard'), worth = 6 * j.coin, theft = j.role(side) === 'Theft', guard = treant(j.s);
       const carried = (o: typeof totem, w: number) => (!o || o.gone ? [] : o.held < 0 ? [{ k: 'carry' as const, obj: o.id, worth: w }] : [j.s.units[o.held].side === side ? { k: 'exit' as const, who: o.held, worth: w } : { k: 'deny' as const, u: o.held, obj: o.id, worth: w }]);
       return [
-        ...(!theft && !j.s.scen.g6done && ward(j.s, side) < 3 && !pair(j.s, 'g6lost')[side] ? [{ k: 'use' as const, obj: tree.id, worth }] : []),
+        ...(!theft && !j.s.scen.g6done && ward(j.s, side) < 3 && !isForfeit(j.s, side) ? [{ k: 'use' as const, obj: tree.id, worth }] : []),
+        // 12453: whoever harms the Treant forfeits the Ward Steps, and 12466: it has to live until the ritual is complete.
+        ...(!theft && !j.s.scen.g6done && !isForfeit(j.s, side) && guard?.at === 'in' ? [{ k: 'spare' as const, u: guard.id, worth: 2 * worth }] : []),
         ...(!theft && j.pve && protectedBy(j, side) ? j.heroes(side).filter((h) => h.at === 'in').map((h) => ({ k: 'exit' as const, who: h.id, worth })) : []),
         ...(theft ? carried(totem, worth) : []),
         ...carried(shard, 2 * j.coin),
@@ -316,7 +320,7 @@ export default {
     g6beside: (c: ECtx, u: Uid) => { const t = treant(c.s), x = c.s.units[u]; return t && t.at === 'in' && distHalf(c.s.map.w, x.sq, x.sz, t.sq, t.sz) <= 2 ? 1 : 0; },
     g6lies: (c: ECtx) => { const o = obj(c.s, 'totem'); return o && !o.gone && o.held < 0 ? 1 : 0; },
     g6fury: (c: ECtx) => (c.s.scen.g6fury ? 1 : 0),
-    g6forfeit: (c: ECtx, u: Uid) => (pair(c.s, 'g6lost')[c.s.units[u].side] ? 1 : 0),
+    g6forfeit: (c: ECtx, u: Uid) => (isForfeit(c.s, c.s.units[u].side) ? 1 : 0),
     g6done: (c: ECtx) => (c.s.scen.g6done ? 1 : 0),
     g6inGrove: (c: ECtx, u: Uid) => (u >= 0 && inGrove(c.s, c.s.units[u]) ? 1 : 0),
     g6subject: (c: ECtx, u: Uid) => (groveSubject(c.s, c.s.units[u]) ? 1 : 0),
@@ -400,7 +404,7 @@ export default {
         s.terrKey = terrKeyOf(s); moved(s);
         groveLand(s);
       }
-      if (n >= 6) { s.scen.g6wards = [0, 1].map((x) => (pair(s, 'g6lost')[x] ? 0 : wardTally(s, x as Side))); s.scen.g6done = 1; }
+      if (n >= 6) { s.scen.g6wards = [0, 1].map((x) => (isForfeit(s, x) ? 0 : wardTally(s, x as Side))); s.scen.g6done = 1; }
       touch(s);
       return g.pop({ names: { mid: n === 3 ? 1 : 0 } });
     },

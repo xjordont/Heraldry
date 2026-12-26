@@ -101,7 +101,7 @@ const specs: Record<string, Printed> = {
     target: square(18, 6, 'enemy'),
     do: [{
       op: 'check', who: 'area', ab: 'SPI', fail: [
-        give('tgt', { name: "Nature's Silence", mods: [{ q: 'noPower' }, { q: 'noUse', v: 'ability' }, { q: 'noReact' }] }, { if: '!tgt.boss' }),
+        give('tgt', { name: "Nature's Silence", mods: [{ q: 'noPower', if: "!e('scroll')" }, { q: 'noUse', v: 'ability' }, { q: 'noReact' }] }, { if: '!tgt.boss' }),
         give('tgt', { name: "Nature's Silence: no AI Steps", mods: [{ q: 'noAiSteps' }] }, { if: 'tgt.boss', until: 'nextActEnd' }),
         give('tgt', { name: "Nature's Silence: first damage roll", mods: [{ q: 'dmgDis', once: 'next', if: 'atk.attack' }] }, { if: 'tgt.boss', until: 'nextActEnd' }),
       ],

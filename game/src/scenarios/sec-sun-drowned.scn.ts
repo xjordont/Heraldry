@@ -473,7 +473,10 @@ const specs: Record<string, RuleSpec> = {
     on: (['enters'] as const).map((at) => ({ at, who: 'any' as const, within: 1, inside: true as const, if: "!o('spent') && !self.thing", do: [
       fact({ spent: 1 }),
       { op: 'area', at: 'obj', shape: { aura: 3 } },
-      { op: 'check', who: 'area', ab: 'DEX', against: 'fire weakened', fail: [{ op: 'damage', to: 'tgt', roll: '1d10', type: 'fire' }, { op: 'cond', to: 'tgt', c: 'weakened' }] },
+      // 750: one roll for all whom the burst harms.
+      { op: 'check', who: 'area', ab: 'DEX', against: 'fire weakened', as: 'ok' },
+      { op: 'damage', to: '$okFailed', roll: '1d10', type: 'fire', sep: false },
+      { op: 'cond', to: '$okFailed', c: 'weakened' },
     ] as Op[] })),
     acts: [open('neutralize', 'Neutralize the Glyph', 2, { reach: 2, if: "self.hero && self.contests && !o('spent')", do: [{ op: 'check', who: 'self', ab: 'INT', about: 'hazard', pass: [fact({ spent: 1 }), claim(GLYPH, coins(4))] }] })],
   },
@@ -582,7 +585,7 @@ const secondaries: SecondaryDef[] = [
   { id: CRAWLER, reserve: 1, place: [one('crawler', 'the Broken Sandcrawler', { test: openRect(2, 4) }, 'marker', 'Broken Sandcrawler', { x: { pass: 0 }, ...acts(CRAWLER, 'search') })],
     prepare: (a) => { const o = find(a.s, 'crawler'); if (o) spread(a.g, o, 2, 4, 2); }, goals: goals(CRAWLER, 3) },
   { id: GLYPH, place: [one('glyph', 'the Glyph', {}, 'marker', 'Glyph of the Burning Sun', { rule: GLYPH })], goals: goals(GLYPH, 4) },
-  { id: WIND, rules: [WIND], reserve: 1, goals: (j) => { const o = j.obj('core'); return o && !o.gone && o.held < 0 && o.cv ? [{ k: 'carry', obj: o.id, worth: o.cv }] : []; } },
+  { id: WIND, rules: [WIND], reserve: 1, goals: (j) => { const o = j.obj('core'), up = j.s.units.filter((u) => u.at === 'in' && u.hp > 0 && j.s.groups[u.group - 1]?.x?.sent === 'sun-wind'); if (up.length) return up.map((u) => ({ k: 'kill' as const, u: u.id, worth: 3 * j.coin })); return o && !o.gone && o.held < 0 && o.cv ? [{ k: 'carry', obj: o.id, worth: o.cv }] : []; } },
   { id: MAP, rules: [MAP], prepare: (a) => {
     const l = a.s.objs.filter((o) => o.kind === 'chest' && !o.gone && !o.x?.sec);
     if (l.length) a.s.scen.sdMapChest = l[a.g.rd(l.length, 'which Chest holds the Map Piece')].key;

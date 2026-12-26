@@ -11,6 +11,8 @@ import { Btn, Check, cx, Label, Lozenge, Picture } from '../kit.tsx';
 import { Rich } from '../rich.tsx';
 import { camp, CLIMATE, does, HeroLine, Money, opening, say, to, word, Word } from './parts.tsx';
 
+import { Scenes } from './scenes.tsx';
+
 export interface Choice { ids: string[]; flip: (id: string) => void; ready: boolean; label: string }
 /** What is chosen for the open question, and what the button at the foot may say. */
 export function useChoice(a: CampAsk | null): Choice {
@@ -56,6 +58,7 @@ function Climates({ a, x }: { a: CampAsk; x: Choice }) {
 const HELP: Record<string, string> = {
   party: 'Everybody else stays on the Bench. **APL** follows from the Levels of those who go, and it decides how strong the Monsters are, and what the adventure pays.',
   climate: 'Choose one, or let the die decide. The Core Scenario within it is rolled.',
+  scenario: 'You studied the maps in Town, so you choose which of the two is played.',
   leader: 'Their **INT** and **SPI** are added to the Initiative roll.',
 };
 /** The body of a question. The foot belongs to the page: <Settle />. */
@@ -68,7 +71,7 @@ export function Question({ a, x, c, groups, children }: { a: CampAsk; x: Choice;
       {text && <p class="quiet"><Rich text={text} /></p>}
       {max > 1 && <p class="ask" role="status">{x.ids.length} of {min === max ? max : `${min} to ${max}`} chosen.{going.length ? ` With them, the adventure has APL ${apl(going)}.` : ''}</p>}
       {children}
-      {a.at === 'climate' ? <Climates a={a} x={x} /> : <Options a={a} x={x} c={c} groups={groups} />}
+      {a.at === 'climate' ? <Climates a={a} x={x} /> : a.at === 'scenario' ? <Scenes a={a} x={x} c={c} /> : <Options a={a} x={x} c={c} groups={groups} />}
       <Word />
     </section>
   );

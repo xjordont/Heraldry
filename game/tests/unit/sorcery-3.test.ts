@@ -117,8 +117,9 @@ describe('areas and chains', () => {
   it('pow.sorcery.gravity-collapse (6680): every combatant in the square is Pulled 3" to the centre and takes 3d6 + SPI arcane', () => {
     const t = place(put(['ABC.........', ...open(9)], { A: mage(['gravity-collapse']), B: foe(), C: pal() }), [11, 9], [0, 0], [5, 0]);
     place(t, [11, 9], [3, 4], [7, 4]).start('A');
-    act(t.dice(PASS, ...dice(3, 6, 3)), 'gravity-collapse', area(5, 4));
-    expect([dmg(t, 'B'), dmg(t, 'C'), dmg(t, 'A'), t.u('A').nrg, t.left]).toEqual([11, 11, 0, 23, 0]);
+    // The second to reach the centre, one square (R-193), runs into the first: 1d6 more.
+    act(t.dice(PASS, ...dice(3, 6, 3), [6, 5]), 'gravity-collapse', area(5, 4));
+    expect([Math.min(dmg(t, 'B'), dmg(t, 'C')), Math.max(dmg(t, 'B'), dmg(t, 'C')) - 5, dmg(t, 'A'), t.u('A').nrg, t.left]).toEqual([11, 11, 0, 23, 0]);
     expect(at(t, 'B')[0]).toBeGreaterThan(3);
     expect(at(t, 'C')[0]).toBeLessThan(7);
   });

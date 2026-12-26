@@ -226,19 +226,19 @@
  },
  {
   "id": "mon.gnoll.rampage",
-  "status": "audited",
+  "status": "tested",
   "tests": [
    "mon.gnoll.rampage (9452): a Shift of no more than 3\" toward the nearest standing enemy, which provokes nothing",
    "mon.gnoll.rampage (9452): nothing when the enemy is left standing",
    "mon.gnoll.rampage (9452): the way there avoids hazards",
    "tests/unit/audit-monsters-10.test.ts#mon.gnoll.rampage (9452): an attack outside their activation that drops the enemy brings it too, at once",
    "tests/unit/audit-monsters-10.test.ts#mon.gnoll.rampage (9452): toward the nearer of two, whatever their HP, and an Immobilized Gnoll stays",
-   "tests/unit/audit-monsters-10.test.ts#mon.gnoll.rampage (9452): with nobody left there is no Shift, and beside another enemy they stay"
+   "tests/unit/audit-monsters-10.test.ts#mon.gnoll.rampage (9452): with nobody left there is no Shift, and beside another enemy they stay",
+   "tests/scenario/consistency-3.test.ts#c3 mon.gnoll.rampage"
   ],
   "implementedBy": "monsters-10 author",
   "ruling": "The nearest enemy is the nearest one above 0 HP, and the Shift ends beside them (9452).",
-  "auditedBy": "monsters-10 auditor",
-  "auditedHash": "ce45a76ac7bc1468"
+  "note": "Corrected (consistency-3): between two equally near, the lowest current HP comes first, then the most recent attacker, and then a die (7685 to 7690). A die alone decided before. Audit (consistency-audit-3), minor: not signed. 7688 names \"the tied enemy that most recently\" hurt the Monster, but the engine keeps only its last attacker (mon.lastHit). When somebody who is not tied hurt it last, a die decides between the tied: tests/unit/audit-consistency-3.test.ts, \"audit3 (7688)\"."
  },
  {
   "id": "mon.gnoll.keen-senses",

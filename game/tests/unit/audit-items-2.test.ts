@@ -297,8 +297,8 @@ describe('audit items-2', () => {
       const t = put(['AB.C.', '.....', '.E.D.'], { A: hero(['itm.meteor-flail'], {}, Z), B: mon('mon.ogre', { hp: 1 }), C: foe(), D: foe(), E: foe() }).start('A').dice([8, r], ...more).act('attack:0', 'B');
       return [t.u('B').hp, lost(t, 'C'), lost(t, 'D'), lost(t, 'E'), t.left];
     };
-    // 752: with several targets, each has a roll of its own.
-    expect(at(8, [[8, 1], [6, 4], [6, 4]])).toEqual([0, 4, 0, 4, 0]);
+    // R-267 and 750: "all enemies within 1"" share one roll.
+    expect(at(8, [[8, 1], [6, 4]])).toEqual([0, 4, 0, 4, 0]);
     expect(at(7, [])).toEqual([0, 0, 0, 0, 0]);
   });
   it('itm.meteor-flail (4769): a Knocked Out enemy burns too, and nobody burns when the target Dodges', () => {

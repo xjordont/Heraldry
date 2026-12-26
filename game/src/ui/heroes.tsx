@@ -13,13 +13,14 @@ import { STYLES, type Style } from '../setup/party.ts';
 import { Page, screen, store } from './app.tsx';
 import { artFor } from './assets.ts';
 import { all, db, entry, nameOf } from './book.ts';
-import { newSeed, ready } from './games.ts';
-import { asText, bench, kept, lay, newId, openKept, save, takeText, throwing, word } from './kept.ts';
+import { newSeed } from './games.ts';
+import { anew, asText, bench, kept, lay, newId, openKept, replacing, save, takeText, throwing, unkept, word } from './kept.ts';
 import { Btn, Check, Choices, Coins, cx, Face, Label, Lozenge, Picture, Sheet, Tabs } from './kit.tsx';
 import { list } from './log.ts';
 import { Hold, LevelPick, Maker, openMaker, Shop } from './maker.tsx';
 import { plan } from './muster.tsx';
 import { download } from './options.tsx';
+import { Raised } from './raised.tsx';
 import { HeroRecordPage, plus } from './record.tsx';
 import { go } from './route.ts';
 
@@ -31,7 +32,15 @@ const one = (id: string): R.Making | undefined => kept.value?.heroes.find((m) =>
 type Tab = 'own' | 'parties' | 'ready';
 let tab: Tab | null = null;
 
-export function Heroes({ arg }: { arg: string }) {
+export const Heroes = ({ arg }: { arg: string }) => <><Shown arg={arg} />{replacing.value && <Replace x={replacing.value} />}</>;
+/** The workbench holds one Hero, and somebody who is not kept is let go only by the player. */
+function Replace({ x }: { x: { id: string; go: () => void } }) {
+  const b = bench.value, shut = (): void => { replacing.value = null; };
+  if (!b) return null;
+  const name = b.draft.name.trim() || 'The Hero on the workbench', short = b.draft.name.trim() || 'this Hero', same = b.id === x.id, mine = !!one(b.id), who = got(b, 'cls') ? kin(b) : nameOf(got(b, 'anc'));
+  return <Sheet title={mine ? `${name} has changes` : `${name} is not kept yet`} onClose={shut} foot={<><Btn onClick={() => { shut(); x.go(); }}>{same ? 'Drop the changes' : 'Begin another'}</Btn><Btn kind="main" onClick={() => { shut(); go('heroes', 'make/record'); }}>Go on with {short}</Btn></>}><p>{who && `${who}. `}{same ? 'Open the record as it was kept, and the changes on the workbench are lost.' : mine ? 'The workbench holds one Hero. Begin another, and these changes are lost. The roster has them as they were.' : 'The workbench holds one Hero. Begin another, and this one is lost for good.'}</p></Sheet>;
+}
+function Shown({ arg }: { arg: string }) {
   const [wrong, set] = useState<string | null>(null), st = store.value;
   useEffect(() => { void openKept().catch((e: Error) => set(e.message)); }, [st]);
   if (!kept.value || !db.value) return <Page title="Heroes" arms={6}><p class="lede" role="status">{wrong ?? 'Opening the book.'}</p></Page>;
@@ -47,14 +56,14 @@ export function Heroes({ arg }: { arg: string }) {
 
 type Asking = 'deal' | 'roll' | 'party' | 'import' | null;
 function Home() {
-  const [now, set] = useState<Tab>(tab ?? (kept.value!.heroes.length ? 'own' : 'ready')), [ask, setAsk] = useState<Asking>(null), r = kept.value!, b = bench.value, turn = (t: Tab): void => { tab = t; set(t); };
+  const [now, set] = useState<Tab>(tab ?? (kept.value!.heroes.length ? 'own' : 'ready')), [ask, setAsk] = useState<Asking>(null), r = kept.value!, b = unkept(), turn = (t: Tab): void => { tab = t; set(t); };
   const way = (name: string, note: string, f: () => void, pic?: string): ComponentChildren => <li><button type="button" class="way-in" onClick={f}><Face of={pic} name={name} /><span><b>{name}</b><small>{note}</small></span></button></li>;
   return (
     <Page title="Heroes" arms={6} wide>
       <div class="heroes-top">
         <Picture id={artFor('ch.6')} cls="heroes-art" alt="" eager />
         <ul class="heroes-ways">
-          {b && (b.draft.a.anc || b.draft.name || b.portrait) && way(`Go on with ${b.draft.name || 'the Hero on the workbench'}`, `${got(b, 'cls') ? kin(b) : got(b, 'anc') ? nameOf(got(b, 'anc')) : 'Just begun'}. Not kept yet.`, () => go('heroes', 'make/record'), faceOf(b))}
+          {b && way(`Go on with ${b.draft.name || 'the Hero on the workbench'}`, `${got(b, 'cls') ? kin(b) : got(b, 'anc') ? nameOf(got(b, 'anc')) : 'Just begun'}. ${one(b.id) ? 'The changes are not kept yet.' : 'Not kept yet.'}`, () => go('heroes', 'make/record'), faceOf(b))}
           {way('Make a Hero', 'Step by step, as the book does it.', () => openMaker(), 'cls.fighter')}
           {way('Deal a Hero', 'Whole and ready, by somebody who knows the rules.', () => setAsk('deal'), 'cls.rogue')}
           {way('Roll a Hero', 'By the dice of the book, with their bonuses.', () => setAsk('roll'), 'cls.trickster')}
@@ -88,7 +97,7 @@ const levels = (l: R.Making[]): string => { const x = [...new Set(l.map((m) => m
 const how = { lvl: 1, die: 12, cls: '', size: 4, style: 'any', matched: false };
 function NewHero({ k, onClose }: { k: 'deal' | 'roll'; onClose: () => void }) {
   const [, draw] = useState(0), set = (x: Partial<typeof how>): void => { Object.assign(how, x); draw((n) => n + 1); };
-  const start = (): void => { const d = db.peek()!, id = newId(), at = Date.now(), m = k === 'deal' ? R.dealHero(d, throwing(), id, at, { lvl: how.lvl, not: names(), ...(how.cls ? { cls: how.cls } : {}) }) : R.rollHero(d, throwing(), id, at, { lvl: how.lvl, die: how.die, matched: how.matched, not: names() }); lay(m); word.value = null; onClose(); go('heroes', 'make/record'); };
+  const start = (): void => { const d = db.peek()!, id = newId(), at = Date.now(), m = k === 'deal' ? R.dealHero(d, throwing(), id, at, { lvl: how.lvl, not: names(), ...(how.cls ? { cls: how.cls } : {}) }) : R.rollHero(d, throwing(), id, at, { lvl: how.lvl, die: how.die, matched: how.matched, not: names() }); onClose(); anew(id, () => { lay(m); word.value = null; go('heroes', 'make/record'); }); };
   return (
     <Sheet title={k === 'deal' ? 'Deal a Hero' : 'Roll a Hero'} cls="changer" onClose={onClose} foot={<Btn kind="main" onClick={start}>{k === 'deal' ? 'Deal' : 'Roll'}</Btn>}>
       <p>{k === 'deal' ? 'Scores, Talents, Powers, and equipment are chosen to fit together. You see the whole record, and may change anything before you keep it.' : 'Ancestry, background, class, and starting package fall by the dice. What the book leaves to you is chosen to suit, and you may change it.'}</p>
@@ -154,13 +163,15 @@ function toBattle(p: { name: string; heroes: HeroRecord[]; leader: number }, lvl
   if (!open.length) { word.value = 'No scenario for this many Heroes is in this build yet.'; return; }
   try { plan.value = makePlan(d, { from: 'skirmish', seed: newSeed(), scenario: open[throwing()(open.length)].id, mode, size: p.heroes.length, level: lvl, parties: [p], variants: ['auto-setup'] }); go('muster'); } catch (e) { word.value = (e as Error).message; }
 }
+/** What the head of the page says on a phone instead of a long name, which stands in full below it. */
+const brief = (name: string, else_: string): string | undefined => (name.length > 18 ? else_ : undefined);
 function OwnHero({ m }: { m: R.Making }) {
   const d = db.value!, v = useMemo(() => R.view(d, m), [m]), [ask, set] = useState<'drop' | null>(null), r = kept.value!, inside = r.parties.filter((p) => p.heroes.includes(m.id));
   useEffect(() => { word.value = null; }, []);
   if (!v.hero) return <Page title={m.draft.name} arms={6}><p class="said">{v.open[0]}</p><Btn kind="main" onClick={() => openMaker(m, 'record')}>Edit</Btn></Page>;
   return (
     <div class="muster">
-      <Page title={m.draft.name} arms={6} wide onBack={() => go('heroes')}>
+      <Page title={m.draft.name} short={brief(m.draft.name, 'Your Hero')} arms={6} wide onBack={() => go('heroes')}>
         {word.value && <p class="said" role="status">{word.value}</p>}
         <HeroRecordPage hero={v.hero} coins={v.coins} storage={v.storage} made={m} />
         <div class="row record-more"><Btn onClick={() => { const id = newId(); save(R.copyHero(r, m.id, id, Date.now())); go('heroes', `h/${id}`); }}>Copy</Btn><ExportBtn part={R.pack(r, { hero: m.id })} name={m.draft.name}>Export</ExportBtn><Btn onClick={() => set('drop')}>Delete</Btn></div>
@@ -190,20 +201,24 @@ function PartyPage({ p }: { p: R.OwnParty }) {
   const d = db.value!, r = kept.value!, v = useMemo(() => R.partyView(d, r, p), [r, p]), [ask, set] = useState<'who' | 'drop' | null>(null), [buyer, shop] = useState<string | null>(null), put = (x: Partial<R.OwnParty>): void => save(R.putParty(kept.peek()!, { ...p, ...x, at: Date.now() }));
   useEffect(() => { word.value = null; }, []);
   const lead = v.members[v.leader], ok = !v.faults.length, buying = buyer ? v.members.find((x) => x.m.id === buyer) : undefined, campaign = !!screen('campaign');
+  const sum = (pool: boolean): number => v.members.reduce((n, x) => n + x.v.spent.reduce((k, y) => k + (!!y.pool === pool ? y.price : 0), 0), 0), own = sum(false), here = sum(true), spent = [own ? `${own}c went on the Heroes' own records` : '', here ? `${here}c went from the pool` : ''].filter(Boolean).join(', and ').replace(/$/, own || here ? '.' : '');
+  const things = (x: R.Member, pool: boolean): string => list([...x.v.spent.filter((y) => !!y.pool === pool).reduce((n, y) => n.set(y.name, [(n.get(y.name)?.[0] ?? 0) + 1, (n.get(y.name)?.[1] ?? 0) + y.price]), new Map<string, [number, number]>())].map(([k, [n, c]]) => `${k}${n > 1 ? ` × ${n}` : ''} (${c}c)`));
+  const toRecord = (m: R.Making): void => { shop(null); openMaker(m, 'gear'); };
   const flip = (id: string): void => { const no = R.joinNo(d, r, p.heroes, id); if (no) { word.value = no; return; } const heroes = p.heroes.includes(id) ? p.heroes.filter((x) => x !== id) : [...p.heroes, id]; word.value = null; put({ heroes, leader: p.leader && heroes.includes(p.leader) ? p.leader : null, cart: p.cart.filter((x) => heroes.includes(x.to)) }); };
   return (
     <div class="muster">
-      <Page title={p.name} arms={6} onBack={() => { tab = 'parties'; go('heroes'); }}>
+      <Page title={p.name} short={brief(p.name, 'Your party')} arms={6} onBack={() => { tab = 'parties'; go('heroes'); }}>
         <label class="input"><span>Name of the party</span><input value={p.name} maxLength={40} autocomplete="off" spellcheck={false} onChange={(e) => put({ name: e.currentTarget.value.trim() || p.name })} /></label>
         {(word.value || !ok) && !ask && <p class="said" role="alert">{word.value ?? v.faults[0]}</p>}
         {v.members.length > 0 && <div class="troop big" style={{ '--n': Math.max(2, v.members.length) } as CSSProperties}>{v.members.map((x, i) => <button key={x.m.id} type="button" onClick={() => go('heroes', `h/${x.m.id}`)} aria-label={`${x.m.draft.name}, ${kin(x.m)}${i === v.leader ? ', Party Leader' : ''}. Hero record`}><Face of={faceOf(x.m)} name={x.m.draft.name} /><b>{x.m.draft.name}</b><small>{nameOf(got(x.m, 'anc'))} {nameOf(got(x.m, 'cls'))}</small>{x.from !== undefined && <small>Raised to Level {v.lvl}</small>}</button>)}</div>}
+        <Raised heroes={v.members.map((x) => x.v.hero).filter((h): h is HeroRecord => !!h)} />
         <dl class="items">
           <div class="item"><dt>Heroes</dt><dd>{v.members.length} of 4{v.members.length > 0 && <small>Level {v.lvl}{v.members.some((x) => x.from !== undefined) ? '. In a one-off battle every Hero has the same Level, so the others are raised for it.' : ''}</small>}</dd><Btn kind="plain" small onClick={() => { word.value = null; set('who'); }} aria-label="Change the Heroes">Change</Btn></div>
-          {lead && <div class="item"><dt>Party Leader</dt><dd>{lead.m.draft.name}<small>Adds {plus(lead.v.sheet!.init)} to Initiative, by INT and SPI.</small></dd></div>}
-          {v.members.length > 0 && <div class="item"><dt>Coins</dt><dd><Coins n={v.left} /> of <Coins n={v.pool} /> left<small>Starting coins are pooled before a one-off battle, and what is not spent is discarded.</small></dd></div>}
+          {lead && <div class="item"><dt>Party Leader</dt><dd>{lead.m.draft.name}<small>Against rivals, adds {plus(lead.v.sheet!.init)} to Initiative, by INT and SPI. Against the wilds, the book adds neither.</small></dd></div>}
+          {v.members.length > 0 && <div class="item"><dt>Coins</dt><dd><Coins n={v.left} /> of <Coins n={v.pool} /> left<small>Starting coins are pooled before a one-off battle, and what is not spent is discarded.{spent && <> {spent}</>}</small></dd></div>}
         </dl>
-        {v.members.length > 1 && <><Label>Who leads</Label><div class="options picks" role="radiogroup" aria-label="Party Leader">{v.members.map((x, i) => <button key={x.m.id} type="button" role="radio" aria-checked={i === v.leader} class={cx('option', i === v.leader && 'on')} onClick={() => put({ leader: x.m.id })}><b>{x.m.draft.name}</b><i aria-hidden="true">{i === v.leader && <Lozenge />}</i><small>Initiative {plus(x.v.sheet?.init ?? 0)}</small></button>)}</div></>}
-        {v.members.length > 0 && <><Label>Buy with the pooled coins</Label><ul class="goods">{v.members.map((x) => { const l = p.cart.filter((c) => c.to === x.m.id); return <li key={x.m.id} class="good"><button type="button" class="good-name" onClick={() => shop(x.m.id)}><b>{x.m.draft.name}</b><small>{l.length ? list(l.map((c) => entryName(c.it))) : 'Nothing from the pool.'}</small></button><Btn small onClick={() => shop(x.m.id)} aria-label={`Buy for ${x.m.draft.name}`}>Buy</Btn></li>; })}</ul></>}
+        {v.members.length > 1 && <><Label>Who leads</Label><div class="options picks" role="radiogroup" aria-label="Party Leader">{v.members.map((x, i) => <button key={x.m.id} type="button" role="radio" aria-checked={i === v.leader} class={cx('option', i === v.leader && 'on')} onClick={() => put({ leader: x.m.id })}><b>{x.m.draft.name}</b><i aria-hidden="true">{i === v.leader && <Lozenge />}</i><small>Initiative {plus(x.v.sheet?.init ?? 0)} against rivals</small></button>)}</div></>}
+        {v.members.length > 0 && <><Label>Buy with the pooled coins</Label><ul class="goods">{v.members.map((x) => { const mine = things(x, false), pooled = things(x, true); return <li key={x.m.id} class="good"><button type="button" class="good-name" onClick={() => shop(x.m.id)}><b>{x.m.draft.name}</b>{mine && <small>On their own record: {mine}.</small>}<small>{pooled ? `From the pool: ${pooled}.` : mine ? 'Nothing from the pool.' : 'Nothing bought.'}</small></button><Btn small onClick={() => shop(x.m.id)} aria-label={`Buy for ${x.m.draft.name}`}>Buy</Btn></li>; })}</ul></>}
         <div class="row record-more"><ExportBtn part={R.pack(r, { party: p.id })} name={p.name}>Export</ExportBtn><Btn onClick={() => set('drop')}>Disband</Btn>{campaign && ok && <Btn onClick={() => go('campaign')}>Campaign</Btn>}</div>
       </Page>
       <footer class="page-foot">{!v.members.length ? <Btn kind="main" onClick={() => set('who')}>Choose Heroes</Btn> : <Btn kind="main" no={ok ? undefined : v.faults[0]} onClick={() => { if (!ok) { word.value = v.faults[0]; return; } toBattle(R.takeParty(d, r, p), v.lvl); }}>Into a battle</Btn>}</footer>
@@ -212,12 +227,12 @@ function PartyPage({ p }: { p: R.OwnParty }) {
       {buying?.v.hero && <Sheet title={`For ${buying.m.draft.name}`} cls="changer" onClose={() => shop(null)} foot={<Btn kind="main" onClick={() => shop(null)}>Done</Btn>}>
         {word.value && <p class="said" role="alert">{word.value}</p>}
         <Hold h={buying.v.hero} m={buying.m} wear={p.wear[buying.m.id] ?? buying.m.wear} set={(w) => put({ wear: { ...p.wear, [buying.m.id]: w } })} />
+        {things(buying, false) && <><Label>Bought on their own record</Label><ul class="goods"><li class="good"><span class="good-name"><b>{things(buying, false)}</b><small>To give something back, change the record. Its coins return to the pool.</small></span><Btn small onClick={() => toRecord(buying.m)} aria-label={`Change the purchases of ${buying.m.draft.name}`}>Change</Btn></li></ul></>}
         <Shop h={buying.v.hero} m={buying.m} coins={v.left} cart={p.cart.filter((c) => c.to === buying.m.id).map((c) => c.it)} onBuy={(it) => { word.value = null; const { [buying.m.id]: _, ...wear } = p.wear; put({ cart: [...p.cart, { to: buying.m.id, it }], wear }); }} onReturn={(k) => { const at = p.cart.map((c) => c.to === buying.m.id && `${c.it.e}|${(c.it.qual ?? []).join()}|${c.it.plus ?? 0}` === k).lastIndexOf(true); put({ cart: p.cart.filter((_, i) => i !== at) }); }} />
       </Sheet>}
     </div>
   );
 }
-const entryName = (t: R.Thing): string => [...(t.qual ?? []).map((q) => nameOf(q)), nameOf(t.e)].join(' ');
 function Toggle({ m, on, no, onClick }: { m: R.Making; on: boolean; no?: string | null; onClick: () => void }) {
   return <li class={cx('hero-row', on && 'on', no && !on && 'no')}><button type="button" aria-pressed={on} aria-disabled={no && !on ? 'true' : undefined} onClick={onClick}><Face of={faceOf(m)} name={m.draft.name} /><span><b>{m.draft.name}</b><small>{no && !on ? no : kin(m)}</small></span><i aria-hidden="true">{on && <Lozenge />}</i></button></li>;
 }
@@ -226,7 +241,7 @@ function Toggle({ m, on, no, onClick }: { m: R.Making; on: boolean; no?: string 
 
 /** Heroes out of the roster for whoever asks: a list to press. `no` says why one of them cannot be taken. */
 export function FromRoster({ no, onPick, on = [] }: { no?: (m: R.Making) => string | null; onPick: (m: R.Making) => void; on?: readonly string[] }) {
-  useEffect(() => { if (!kept.peek()) void openKept(); }, []);
+  useEffect(() => { if (!kept.peek()) void openKept(); }, [store.value]);
   const l = kept.value?.heroes;
   if (!l) return <p class="quiet" role="status">Opening the roster.</p>;
   return l.length ? <ul class="roster">{l.map((m) => { const why = no?.(m) ?? null; return <Toggle key={m.id} m={m} on={on.includes(m.id)} no={why} onClick={() => { if (!why || on.includes(m.id)) onPick(m); }} />; })}</ul> : <p class="quiet">Your roster is empty. Heroes are made on the page Heroes, under the title.</p>;
@@ -234,7 +249,7 @@ export function FromRoster({ no, onPick, on = [] }: { no?: (m: R.Making) => stri
 /** 'From your roster' for the creation step of a campaign: `rare` as the campaign asks, `taken` the names that are there already. `onPick` gets the Hero, and answers whether they joined. */
 export function JoinCampaign({ rare, taken, onPick }: { rare?: boolean; taken: readonly string[]; onPick: (m: R.Making) => boolean }) {
   const [open, set] = useState(false), d = db.value!, r = kept.value;
-  useEffect(() => { if (!kept.peek()) void openKept(); }, []);
+  useEffect(() => { if (!kept.peek()) void openKept(); }, [store.value]);
   if (!r?.heroes.length) return null;
   const joined = r.heroes.filter((m) => taken.includes(m.draft.name)).map((m) => m.id), left = r.heroes.flatMap((m) => R.campaignNotes(m));
   return <><div class="row"><Btn onClick={() => set(true)}>From your roster</Btn></div>{open && (
@@ -246,7 +261,7 @@ export function JoinCampaign({ rare, taken, onPick }: { rare?: boolean; taken: r
 /** The player's own parties and Heroes, for the Change link of the briefing (src/ui/muster.tsx). */
 export function OwnParties({ p, sizes, onTake }: { p: Plan; sizes: [number, number]; onTake: (c: Change) => void }) {
   const d = db.value!, r = kept.value, matched = p.mode === 'pvpve', here = p.parties[0].heroes.map((h) => h.id), [own, set] = useState<string[]>([]), [no, say] = useState<string | null>(null);
-  useEffect(() => { if (!kept.peek()) void ready().then(openKept); }, []);
+  useEffect(() => { if (!kept.peek()) void openKept(); }, [store.value]);
   if (!r) return null;
   const take = (x: R.OwnParty): void => { try { const v = R.partyView(d, r, x, { matched }); onTake({ party: R.takeParty(d, r, x, { matched }), size: v.members.length, level: v.lvl }); } catch (e) { say((e as Error).message); } };
   const why = (x: R.OwnParty): string | null => { const n = x.heroes.length; return n < sizes[0] || n > sizes[1] ? (n ? `This scenario takes ${sizes[0]} to ${sizes[1]} Heroes, and this party has ${n}.` : 'No Heroes yet.') : R.partyView(d, r, x, { matched }).faults[0] ?? null; };

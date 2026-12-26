@@ -53,7 +53,7 @@ export interface ObjDef {
 export interface GroupDef {
   name: string;
   /** Each Monster: its profile, and the mark where it starts. */
-  units: { m: string; at: string | Sq; name?: string; key?: string; /** It is a Primary Objective: distances to 'primary' are measured to it too. */ primary?: boolean; /** Its exact place within these terms is a party's choice: `by`. */ place?: SpotSpec }[];
+  units: { m: string; at: string | Sq; name?: string; key?: string; /** It is a Primary Objective: distances to 'primary' are measured to it too. */ primary?: boolean; /** Its exact place within these terms is a party's choice: `by`. */ place?: SpotSpec; /** Set once that party has chosen (13645). */ exact?: true }[];
   /** Who places those with `place`. Default: the loser of the Setup Roll-off. */
   by?: 'winner' | 'loser';
   awake?: boolean;

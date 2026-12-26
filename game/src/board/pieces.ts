@@ -91,8 +91,8 @@ export function lookOf(u: Unit, s: Pick<State, 'groups'> & { objs?: readonly Obj
     acted: u.acted && !u.acting, acting: u.acting, resting: !!g && !g.awake, worst: w && w !== 'prone' ? WORD[w] : '', second: next.length ? WORD[next[0]] : '', more: next.length, prone: has('prone') || has('knockedOut'), ko: has('knockedOut') || u.hp <= 0, hidden: has('hidden') || has('invisible'), z: more.chosen || u.z !== (more.ground ?? 0) ? u.z : 0, carry: u.carry.length ? (held ? shapeOf(held) : 'objective') : '', ...(more.short ? { short: more.short } : {}),
   };
 }
-/** What a sprite depends on. HP counts in sixteenths, so that a wound does not make a new picture for each point. */
-export const lookKey = (l: Look): string => [l.form, l.size, l.label, l.name, l.pic, l.size > 1 ? l.kind ?? '' : '', Math.ceil(l.hp * 16), Math.ceil(l.thp * 8), +l.acted, +l.resting, +l.acting, l.worst, l.second, l.more, l.short ?? '', +l.prone, +l.ko, +l.hidden, l.z, l.carry, +!!l.tight].join('|');
+/** What a sprite depends on. HP counts in thirty-seconds, so that a wound does not make a new picture for each point. */
+export const lookKey = (l: Look): string => [l.form, l.size, l.label, l.name, l.pic, l.size > 1 ? l.kind ?? '' : '', Math.ceil(l.hp * 32), Math.ceil(l.thp * 8), +l.acted, +l.resting, +l.acting, l.worst, l.second, l.more, l.short ?? '', +l.prone, +l.ko, +l.hidden, l.z, l.carry, +!!l.tight].join('|');
 
 /* --------------------------------------------------------------- shapes */
 
@@ -191,20 +191,22 @@ export function drawBadges(g: G2, l: Look, p: number, d: number, pictured: boole
   // Tag at the top left, state at the top right, HP and the conditions below, height on the right.
   const big = p >= 46 * d, say = (w: string): string => (big && p >= 52 * d ? w : BRIEF[w] ?? w), roomy = p >= 72 * d;
   const rows = l.ko ? [p > 90 * d ? 'Knocked Out' : 'KO'] : l.worst ? [say(l.worst), ...(l.more === 1 && l.second ? [say(l.second)] : l.more > 1 ? (roomy ? [say(l.second), ...(l.more > 2 ? [`+${l.more - 1} more`] : [])] : [`+${l.more} more`]) : [])] : l.prone ? ['Prone'] : [];
-  const top = -p / 2 + 5.4 * d, full = l.form !== 'monster' && p >= 56 * d * l.size, mark = l.form === 'monster' ? l.label : full ? l.name : l.short || l.label, wide = mark.length > 3;
+  // The face is what the piece is known by: the name stands a little over the edge, and what is carried and the height keep to the lower corners.
+  const free = !rows.length && !hurt, top = -p / 2 + (l.size > 1 ? 5.4 : 3) * d, full = l.form !== 'monster' && p >= 56 * d * l.size, mark = l.form === 'monster' ? l.label : full ? l.name : l.short || l.label, wide = mark.length > 3;
   let edge = NaN;
   if (pictured) {
-    if (wide && !full) { const size = 9.4 * d; g.font = `700 ${size.toFixed(1)}px ${LABEL}`; tag(g, mark, -p / 2 + (g.measureText(mark).width + size * 0.5) / 2 - d, top, size, d, l.form !== 'rival'); }
-    else { const x = wide ? 0 : -r * 0.8, size = wide ? 12 * d : big ? text : 10 * d; tag(g, mark, x, wide ? -p / 2 + d : big ? -r * 0.8 : top, size, d, l.form !== 'rival'); if (!wide) edge = x + Math.max(size * 1.05, g.measureText(mark).width + size * 0.5) / 2; }
+    const foe = l.form === 'monster', put = (t: string, x: number, y: number, size: number): void => (foe ? plate(g, t, x, y, size, d) : tag(g, t, x, y, size, d, l.form === 'yours'));
+    if (wide && !full) { const size = 9.4 * d; g.font = `700 ${size.toFixed(1)}px ${LABEL}`; put(mark, -p / 2 + (g.measureText(mark).width + size * 0.5) / 2 - d, top, size); }
+    else { const x = wide ? 0 : -r * 0.8, size = wide ? 12 * d : big ? text : 10 * d; put(mark, x, wide ? -p / 2 + d : big ? -r * 0.8 : top, size); if (!wide) edge = x + Math.max(size * 1.05, g.measureText(mark).width + size * (foe ? 0.9 : 0.5)) / 2; }
   }
   if (l.resting) { const room = p >= 88 * d || (l.size > 1 && big); const size = big ? text : 9 * d;
     // The z joins on to the label: what the two would leave of the border between them looks like a sign of its own.
     tag(g, room ? 'Resting' : 'z', room ? r * 0.6 : Number.isNaN(edge) ? r * 0.8 : edge + size * 0.55, big ? -r * 0.8 : top, size, d, false); }
   else if (l.acted && !l.ko) tick(g, r * 0.76, wide && !full ? -r * 0.16 : -r * 0.74, Math.max(4.8 * d, r * 0.21), d);
-  if (l.z) height(g, l.z, p / 2, r * (l.acted && wide && !full ? 0.42 : 0.2), text, d);
+  if (l.z) height(g, l.z, p / 2 + (l.size > 1 || big ? 0 : 1.5 * d), r * (free ? 0.74 : hurt && !rows.length ? 0.44 : l.acted && wide && !full ? 0.42 : 0.2), big ? text : 9 * d, d);
   if (!pictured && l.size > 1 && l.kind) { const w = l.kind.split(' '), cut = Math.ceil(w.length / 2), lines = w.length > 1 && l.kind.length > 10 ? [w.slice(0, cut).join(' '), w.slice(cut).join(' ')] : [l.kind]; lines.forEach((t, i) => tag(g, t, 0, -p / 2 + 5 * d + i * 11.5 * d, 10 * d, d, true)); }
   foot(rows, text, r * 0.92, rows.length > 1 ? 8 * d : 6 * d, p * 0.66, Math.max(2.6 * d, p * 0.08));
-  if (l.carry) goods(g, l.carry, -r * 0.84, r * 0.12, Math.max(15 * d, Math.min(p * 0.42, 26 * d)), d);
+  if (l.carry) goods(g, l.carry, -r * (l.size > 1 || big ? 0.84 : 0.96), r * (free ? 0.62 : 0.12), Math.max(13 * d, Math.min(p * 0.36, 26 * d)), d);
 }
 /** What a piece carries: the thing itself, as it lies on the ground, small and in a ring. */
 function goods(g: G2, what: Shape, x: number, y: number, p: number, d: number): void {
@@ -224,9 +226,11 @@ function veil(g: G2, r: number, d: number): void {
 function bar(g: G2, x: number, y: number, w: number, h: number, l: Look, d: number): void {
   const e = Math.max(1, Math.round(d)), X = Math.round(x - w / 2), Y = Math.round(y - h / 2), W = Math.round(w), H = Math.max(2, Math.round(h));
   g.fillStyle = PAPER; g.fillRect(X - 2 * e, Y - 2 * e, W + 4 * e, H + 4 * e); g.fillStyle = INK; g.fillRect(X - e, Y - e, W + 2 * e, H + 2 * e); g.fillStyle = PAPER; g.fillRect(X, Y, W, H);
-  const v = l.hp > 0 ? Math.max(e, Math.round(W * Math.min(1, Math.ceil(l.hp * 16) / 16))) : 0; g.fillStyle = INK; g.fillRect(X, Y, v, H);
+  const v = l.hp > 0 ? Math.max(e, Math.round(W * Math.min(1, Math.ceil(l.hp * 32) / 32))) : 0; g.fillStyle = INK; g.fillRect(X, Y, v, H);
   // A notch at the half: the empty part of a short bar is else read as the full one.
   if (W >= 14 * d) { const m = X + Math.round(W / 2); g.fillStyle = v > W / 2 ? PAPER : INK; g.fillRect(m, Y, e, H); g.fillStyle = INK; g.fillRect(m, Y - 2 * e, e, e); g.fillRect(m, Y + H + e, e, e); }
+  // Shorter ones at the quarters, where there is room to tell them apart.
+  if (W >= 20 * d) for (const f of [0.25, 0.75]) { const m = X + Math.round(W * f); g.fillStyle = v > W * f ? PAPER : INK; g.fillRect(m, Y + (H >> 1), e, H - (H >> 1)); }
   // Temporary HP: a hollow piece after the end of the bar.
   if (l.thp > 0) { const t = Math.max(4 * e, Math.round(W * Math.min(0.5, l.thp))), T = Math.max(H, 2 * e); g.fillStyle = PAPER; g.fillRect(X + W + e, Y - 2 * e, t + 3 * e, T + 4 * e); g.fillStyle = INK; g.fillRect(X + W + e, Y - e, t + e, T + 2 * e); g.fillStyle = PAPER; g.fillRect(X + W + e, Y, t, T); }
 }
@@ -237,17 +241,23 @@ function height(g: G2, z: number, right: number, y: number, size: number, d: num
   const m = x + size * 0.2 + a / 2; g.fillStyle = INK; g.beginPath(); g.moveTo(m, y - k * size * 0.4); g.lineTo(m + a / 2, y + k * size * 0.02); g.lineTo(m + a * 0.16, y + k * size * 0.02); g.lineTo(m + a * 0.16, y + k * size * 0.4); g.lineTo(m - a * 0.16, y + k * size * 0.4); g.lineTo(m - a * 0.16, y + k * size * 0.02); g.lineTo(m - a / 2, y + k * size * 0.02); g.closePath(); g.fill();
   g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(t, x + size * 0.28 + a, y + size * 0.06); g.textAlign = 'center';
 }
+/** The label of a Monster: as its hexagon, with a point on each side, and never black, which is for your own. */
+export function plate(g: G2, t: string, x: number, y: number, size: number, d: number): void {
+  g.font = `700 ${size.toFixed(1)}px ${LABEL}`; g.textAlign = 'center'; g.textBaseline = 'middle'; const w = Math.max(size * 0.8, g.measureText(t).width + size * 0.2) / 2, h = size * 0.6, e = Math.max(1.2, 1.3 * d);
+  const shape = (o: number): Pt[] => [[x - w - h * 0.62 - o, y], [x - w - o * 0.5, y - h - o], [x + w + o * 0.5, y - h - o], [x + w + h * 0.62 + o, y], [x + w + o * 0.5, y + h + o], [x - w - o * 0.5, y + h + o]];
+  trace(g, shape(1.6 * e)); g.fillStyle = PAPER; g.fill(); trace(g, shape(0)); g.lineWidth = e; g.lineJoin = 'miter'; g.strokeStyle = INK; g.stroke(); g.fillStyle = INK; g.fillText(t, x, y + size * 0.06);
+}
 export function tag(g: G2, t: string, x: number, y: number, size: number, d: number, black: boolean): void {
   g.font = `700 ${size.toFixed(1)}px ${LABEL}`; g.textAlign = 'center'; g.textBaseline = 'middle'; const w = Math.max(size * 1.05, g.measureText(t).width + size * 0.5), h = size * 1.14, e = Math.max(1, d);
   g.fillStyle = PAPER; g.fillRect(x - w / 2 - 1.6 * e, y - h / 2 - 1.6 * e, w + 3.2 * e, h + 3.2 * e); g.fillStyle = INK; g.fillRect(x - w / 2, y - h / 2, w, h);
   if (!black) { g.fillStyle = PAPER; g.fillRect(x - w / 2 + e, y - h / 2 + e, w - 2 * e, h - 2 * e); }
   g.fillStyle = black ? PAPER : INK; g.fillText(t, x, y + size * 0.06);
 }
-/** A black band with a word in it. It is no wider than `max`: first its tails give way, and then the letters. */
+/** A black band with a word in it, always with the two notched tails that say 'a condition'. It is hardly wider than `max`: the letters give way first, down to 7.5 pixels. */
 function ribbon(g: G2, t: string, x: number, y: number, size: number, d: number, max: number): void {
   const set = (n: number): number => { size = n; g.font = `700 ${n.toFixed(1)}px ${LABEL}`; return g.measureText(t).width; };
-  let w = set(size); const room = max - 3 * d; if (w > room) w = set(Math.max(size * (room / w), 8 * d));
-  const h = size * 1.16, pad = Math.max(1.5 * d, Math.min(size * 0.3, (max - w) / 2)), q = Math.max(0, Math.min(h * 0.32, (max - w) / 2 - pad)), a = x - w / 2 - pad, b = x + w / 2 + pad, e = 1.2 * d;
+  let w = set(size); const full = size * 1.16, least = Math.max(2.6 * d, full * 0.22), room = max - 2 * (least + 1.2 * d); if (w > room) w = set(Math.max(size * (room / w), 7.5 * d));
+  const h = full, pad = Math.max(1.2 * d, Math.min(size * 0.3, (max - w) / 2 - least)), q = Math.max(least, Math.min(h * 0.32, (max - w) / 2 - pad)), a = x - w / 2 - pad, b = x + w / 2 + pad, e = 1.2 * d;
   trace(g, [[a - q - e, y - h / 2 - e], [b + q + e, y - h / 2 - e], [b + e, y], [b + q + e, y + h / 2 + e], [a - q - e, y + h / 2 + e], [a - e, y]]); g.fillStyle = PAPER; g.fill();
   trace(g, [[a - q, y - h / 2], [b + q, y - h / 2], [b, y], [b + q, y + h / 2], [a - q, y + h / 2], [a, y]]); g.fillStyle = INK; g.fill(); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = PAPER; g.fillText(t, x, y + size * 0.06);
 }

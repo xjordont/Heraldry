@@ -52,11 +52,10 @@ export default {
     'mon.blood-ape.frenzy': { mods: [{ q: 'baseDice', v: 1, if: "atk.ent == 'mon.blood-ape.pummel' && self.bloodied" }] },
 
     /* ----------------------------------------------------------------- Ogre */
-    // R-174: any combatant but the target and the Ogre, and a tie is random. An orthogonal neighbour, 1" away, is nearer than a diagonal one, 1.5" (604), but only if it is adjacent in height too (469).
     'mon.ogre.sweeping-blow': {
       on: [{ at: 'attackCrit', do: [
         { op: 'set', key: 'struck', v: 'tgt' },
-        { op: 'pickUnits', from: { t: 'unit', who: 'other', range: 'melee', los: false, unseen: true, if: "tgt != n('struck') && (dist(self, tgt) <= 1 || count('others', self, 1, it != n('struck') && adj(self, it)) == 0)" }, as: 'swept', title: 'Sweeping Blow', random: true },
+        { op: 'pickUnits', from: { t: 'unit', who: 'other', range: 'melee', los: false, unseen: true, if: "fn('monsters2.swept', self, n('struck'), tgt)" }, as: 'swept', title: 'Sweeping Blow', random: true },
         { op: 'damage', to: '$swept', roll: '1d8', type: 'blunt' },
       ] }],
     },

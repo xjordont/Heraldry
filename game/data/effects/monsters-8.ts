@@ -47,7 +47,8 @@ export default {
     'mon.white-court-sentinel.guardian-stance': {
       on: [
         { at: 'actStart', do: [{ op: 'tally', key: 'stance.moved', n: -1, min: 0 }] },
-        { at: 'moveEnd', if: "self.acting && e('moved') > 0", do: [{ op: 'tally', key: 'stance.moved', n: 1, max: 1 }] },
+        // Any change of square, forced movement and teleports included (1359, R-324).
+        ...(['moveStep', 'teleported', 'forcedEnd'] as const).map((at) => ({ at, if: 'self.acting', do: [{ op: 'tally' as const, key: 'stance.moved', n: 1, max: 1 }] })),
       ],
       aura: [{ r: 3, who: 'ally', if: "self.tag('white-court') && own.tally('stance.moved') == 0", mods: [{ q: 'av', v: 1 }] }],
     },

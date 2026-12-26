@@ -19,7 +19,7 @@ const boss = (name: string): Op[] => [
 const specs: Record<string, Printed> = {
   [`${P}psychic-lance`]: { target: one(24), do: [hit('t0', '3d8 + INT')] },
   [`${P}telekinetic-slam`]: { target: one(12), do: [{ op: 'slide', to: 't0', d: 4, collide: [{ op: 'damage', to: 'tgt', roll: '2d8 + INT', type: 'arcane' }] }] },
-  [`${P}mass-push`]: { target: square(4, 12), do: [{ op: 'push', to: 'area', d: 3, from: 'point' }] },
+  [`${P}mass-push`]: { target: square(4, 12), do: [{ op: 'push', to: 'area', d: 3, from: 'origin' }] },
   [`${P}waking-dream`]: { target: one(12), do: [{ op: 'check', who: 't0', ab: 'SPI', fail: [{ op: 'cond', to: 'tgt', c: 'sleeping' }] }] },
   // It goes with the caster, and what is inside 12" is seen whatever it does later in the round.
   [`${P}clairvoyant-sweep`]: {

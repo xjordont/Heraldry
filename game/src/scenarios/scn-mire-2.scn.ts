@@ -1,6 +1,7 @@
 // The Mire Titan's Fen (14391) and The Blighted Heartwood (14466), with their Monsters. Every number is a line of the manuscript.
 import { type G, type Handler } from '../engine/core.ts';
 import type { ECtx } from '../engine/expr.ts';
+import { distHalf } from '../engine/geom.ts';
 import { did } from '../engine/object.ts';
 import { sqOf } from '../engine/place.ts';
 import { maxHp, moved, touch } from '../engine/query.ts';
@@ -10,7 +11,7 @@ import type { Ctx } from '../engine/flow.ts';
 import type { Side, Sq, State, Uid } from '../engine/types.ts';
 import { arriveGroup } from './arrivals.ts';
 import type { J } from './judge.ts';
-import { markOf } from './objects.ts';
+import { markOf, wayOf } from './objects.ts';
 import type { Goal, ScenarioFile } from './types.ts';
 
 const S3 = 'scn.mire-3', S4 = 'scn.mire-4', TITAN = 'mon.mire-titan-mire-3', TREANT = 'mon.blighted-treant-guardian', SPROUT = 'mon.thornling-sprout-mire-4';
@@ -90,13 +91,15 @@ const fns: Record<string, (c: ECtx, ...a: never[]) => number> = {
     if (how === 'drop') { const f = x.x?.force as { dir: number; k: string } | undefined; return f?.k === 'fall' && f.dir < 0 ? 1 : 0; }
     return c.e?.kind === 'fly' ? 0 : 1;
   }) as never,
+  /** 1359: carried through the 6" of a marker by forced movement. */
+  mire2Past: ((c: ECtx, u: Uid, mark: string) => { const s = c.s, x = s.units[u], q = markOf(s, mark); return wayOf(x, c.e).slice(1).some((sq) => distHalf(s.map.w, sq, x.sz, q, 1) <= 12) ? 1 : 0; }) as never,
   mire2Corruptor: ((c: ECtx, u: Uid) => (roleAt(c.s, u) === 'Corruptors' ? 1 : 0)) as never,
   mire2Cleansers: (c) => ((c.s.scen.roles as string[] | undefined) ?? []).indexOf('Cleansers'),
 };
 
 /** 14447, 14517: a Hero who enters, or uses Interact, within 6" of the marker. `placed`: also one whom a Monster sets down there. */
 const marker = (group: string, mark: string) => (['moveStep', 'forcedEnd', 'teleported', 'placed', 'interacted'] as const).map((at) => ({
-  at, who: 'any' as const, if: `self.hero && !scen('${group}') && dist(self, at('mark:${mark}')) <= 6`,
+  at, who: 'any' as const, if: `self.hero && !scen('${group}') && (dist(self, at('mark:${mark}')) <= 6 || fn('mire2Past', self, '${mark}'))`,
   do: [{ op: 'custom' as const, fn: 'mire2Enter', a: { group, mark } }],
 }));
 

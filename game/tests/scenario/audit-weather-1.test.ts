@@ -279,3 +279,30 @@ describe('the closer: corrections of weather-1', () => {
     expect(t.s.groups[0].awake).toBe(false);
   });
 });
+
+/* Sweep 3, auditor b1. */
+describe('sweep 3', () => {
+  const gust = A + 'sudden-sand-gusts', gloom = U + 'deep-gloom-and-condensation';
+  const dis = (t: Table): string[][] => t.evs('damage.roll' as never).map((e) => (e as never as { dis: string[] }).dis);
+  it('sweep3 wea.ashlands.sudden-sand-gusts (11958): one of two Heroes in each party, one die of direction each, and 3 is no gust', () => {
+    const who = { A: hero(), C: hero(), B: hero({ side: 1 }), D: hero({ side: 1 }) }, rows = ['..........', '.A.C..B.D.', '..........'];
+    const t = sky(gust, rows, who).dice([6, 2], [2, 2], [8, 1], [20, 19], [2, 1], [8, 5], [20, 2]).run((g) => g.fire('monsterPhaseStart', { u: -1 }));
+    const w = t.s.map.w, was = { A: t.sq(1, 1), C: t.sq(3, 1), B: t.sq(6, 1), D: t.sq(8, 1) }, blind = (x: string): boolean => t.u(x).cond.some((c) => c.c === 'blinded');
+    // 11086: 1 is north, and 5 is south.
+    expect([t.u('A').sq - was.A, t.u('C').sq - was.C, t.u('B').sq - was.B, t.u('D').sq - was.D, t.left]).toEqual([0, -w, w, 0, 0]);
+    expect(['A', 'C', 'B', 'D'].map(blind)).toEqual([false, false, true, false]);
+    const u = sky(gust, rows, who).dice([6, 3]).run((g) => g.fire('monsterPhaseStart', { u: -1 }));
+    expect([u.left, u.evs('slide' as never).length]).toEqual([0, 0]);
+  });
+  it('sweep3 wea.undermarches.deep-gloom-and-condensation (11967): exactly 6" is not beyond 6", and 7" is', () => {
+    for (const [d, want] of [[6, false], [7, true]] as const) { const t = sky(gloom, ['A' + '.'.repeat(d - 1) + 'B'], pair(bow)); t.start('A').act('attack:0', 'B'); expect([d, dis(t)[0].some((x) => /Gloom/.test(x))]).toEqual([d, want]); }
+  });
+  it('sweep3 wea.undermarches.deep-gloom-and-condensation (11967): "on that armour\'s AD rolls": the AD of a Block has no penalty, and that of non-metal Chest armour has it once', () => {
+    const t = sky(gloom, ['A.B'], pair(items(['arm.leather-coat', 'chest'], ['shd.buckler', 'off'])));
+    const u = table({ rows: ['A.B'], who: pair(items(['arm.leather-coat', 'chest'], ['shd.buckler', 'off'])) as never });
+    const n = (x: Table, block: boolean): number => avPlan(x.s, x.s.units[x.id('A')], null, x.id('B'), block).n;
+    expect([n(t, false) - n(u, false), n(t, true) - n(u, true)]).toEqual([-1, -1]);
+    const v = sky(gloom, ['A.B'], pair(items(['shd.buckler', 'off']))), w = table({ rows: ['A.B'], who: pair(items(['shd.buckler', 'off'])) as never });
+    expect(n(v, true) - n(w, true)).toBe(0);
+  });
+});

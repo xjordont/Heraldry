@@ -294,10 +294,10 @@ describe('who else suffers', () => {
     const go = (row: string, hp: number) => { const t = open('t5.grave-kings-bile', beast('mon.ogre', { hp }), [row, '..........', '..........'], { D: foe() }); t.free().act('attack:0', 'B'); return lost(t, 'D') > 0; };
     expect([go('.AB..D....', 90), go('.AB..D....', 3), go('.AB...D...', 90), go('.AB...D...', 3)]).toEqual([true, true, false, false]);
   });
-  it('psn.t5.grave-kings-bile (4438): each enemy has a die of their own (R-41), and the attacker\'s friends have none', () => {
+  it('psn.t5.grave-kings-bile (4438): one die for all of them (R-267, 750), and the attacker\'s friends have none', () => {
     const t = open('t5.grave-kings-bile', foe([], { hp: 90 }), ['.AB.D.....', '..CE......', '..........'], { C: { plain: [0, 0, 0, 0] }, D: foe(), E: foe() });
-    hit(t, [...x(5, 6), [6, 3], [6, 5]]);
-    expect([lost(t, 'A'), lost(t, 'C'), lost(t, 'D') + lost(t, 'E'), Math.abs(lost(t, 'D') - lost(t, 'E'))]).toEqual([0, 0, 8, 2]);
+    hit(t, [...x(5, 6), [6, 3]]);
+    expect([lost(t, 'A'), lost(t, 'C'), lost(t, 'D'), lost(t, 'E')]).toEqual([0, 0, 3, 3]);
   });
   it('psn.t5.grave-kings-bile (4438): round a target that has fallen as well', () => {
     const t = open('t5.grave-kings-bile', beast('mon.goblin', { hp: 3 }), ['.AB.D.....', '..........'], { D: foe() });

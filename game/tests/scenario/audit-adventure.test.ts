@@ -610,3 +610,95 @@ describe('the second sweep', () => {
     expect([give('winner'), give('loser')]).toEqual([9, 0]);
   });
 });
+
+/* Sweep 3, auditor b1. */
+describe('sweep 3: placement (11037)', () => {
+  const mixed = { finalGroups: 1, random: [{ at: 'g1', wait: true, fixed: () => [{ mon: 'mon.dire-bear', n: 1 }, { mon: WOLF, n: 1 }] }] };
+  const bears = (t: Scene): number => t.s.units.filter((u) => u.key === 'mon.dire-bear' && u.at === 'in').length;
+  it('sweep3 rule.10 (11037): "delay that placement": a Large Monster without room does not hold back a smaller one of its Group that has a legal space', () => {
+    const t = made(mixed, { size: 1 }).put('A1', 0), at = plain(t);
+    block(t, at, 6, [at]).fire('monsterPhaseStart').run((g) => { arriveGroup(g, 1, at); });
+    expect([bears(t), wolves(t)]).toEqual([0, 1]);
+    block(t, at, 6, null).set((s) => { s.round++; }).fire('monsterPhaseEnd');
+    expect([bears(t), wolves(t)]).toEqual([1, 1]);
+  });
+  it('sweep3 rule.10 (11037): the same for Monsters that an event sends', () => {
+    const t = made({}, { size: 1 }).put('A1', 0), at = plain(t);
+    block(t, at, 6, [at]).fire('monsterPhaseStart'); send(t, { key: 'x', units: [{ m: 'mon.dire-bear', n: 1 }, { m: WOLF, n: 1 }] }, at);
+    expect([bears(t), wolves(t)]).toEqual([0, 1]);
+    block(t, at, 6, null).set((s) => { s.round++; }).fire('monsterPhaseEnd');
+    expect([bears(t), wolves(t), t.s.groups.length]).toEqual([1, 1, 1]);
+  });
+  it('sweep3 rule.10 (11037): at the later point a smaller Monster comes although the Large one of its Group never finds room', () => {
+    const t = made(mixed, { size: 1 }).put('A1', 0), at = plain(t);
+    block(t, at, 6, []).fire('monsterPhaseStart').run((g) => { arriveGroup(g, 1, at); });
+    expect(bears(t) + wolves(t)).toBe(0);
+    block(t, at, 6, null); block(t, at, 6, [at]).set((s) => { s.round++; }).fire('monsterPhaseEnd');
+    expect([bears(t), wolves(t), t.s.units.some((u) => u.at === 'reserve'), (t.s.scen.$late as unknown[]).length]).toEqual([0, 1, false, 0]);
+  });
+  it('sweep3 rule.10 (11037, 7600): of two Monsters that an event sends, the one that waited may come to a place 3" from the point, for its Group stands already', () => {
+    const t = made({}, { size: 1 }).put('A1', 0), at = plain(t);
+    block(t, at, 6, [at]).fire('monsterPhaseStart'); send(t, { key: 'x', units: [{ m: WOLF, n: 2 }] }, at);
+    expect(wolves(t)).toBe(1);
+    block(t, at, 6, null); block(t, at, 6, [at, at + 3]).set((s) => { s.round++; }).fire('monsterPhaseEnd');
+    expect(wolves(t)).toBe(2);
+  });
+  it('sweep3 rule.10 (11037): a Monster to be placed "adjacent" with no adjacent room takes the nearest legal space within 2", and at 3" waits', () => {
+    for (const [d, n] of [[2, 1], [3, 0]]) { const t = made({}, { size: 1 }).put('A1', 0), at = plain(t); block(t, at, 4, [at + d]); send(t, { key: 'x', beside: { sz: 1, z: 0 } }, at); expect([d, wolves(t)]).toEqual([d, n]); }
+  });
+  it('sweep3b rule.10 (11037): "within 3 inches" of a point has a legal space at 3", so nobody waits, and at 4" the Monster does', () => {
+    for (const [d, n] of [[3, 1], [4, 0]]) { const t = made({}, { size: 1 }).put('A1', 0), at = plain(t); block(t, at, 6, [at + d]); send(t, { key: 'x', within: 3 }, at); expect([d, wolves(t), ((t.s.scen.$late ?? []) as unknown[]).length]).toEqual([d, n, 1 - n]); }
+  });
+  it('sweep3b rule.10 (11037): "within 1 inch" of a point without room takes the nearest legal space within 2" at once, and at 3" waits', () => {
+    for (const within of [0, 1, 1.5]) for (const [d, n] of [[2, 1], [3, 0]]) { const t = made({}, { size: 1 }).put('A1', 0), at = plain(t); block(t, at, 6, [at + d]); send(t, { key: 'x', within }, at); expect([within, d, wolves(t)]).toEqual([within, d, n]); }
+  });
+  it('sweep3b rule.10 (11037): the 2" beside a Large combatant count from its nearest square on every side alike', () => {
+    for (const [d, n] of [[-2, 1], [-3, 0], [3, 1], [4, 0]]) for (const row of [0, 1]) {
+      const t = made({}, { size: 1 }).put('A1', 0), at = plain(t), w = t.s.map.w, q = row ? at + d * w : at + d; block(t, at, 7, [q]); send(t, { key: 'x', beside: { sz: 2, z: 0 } }, at);
+      expect([d, row, t.s.units.filter((u) => u.key === WOLF && u.at === 'in').map((u) => u.sq)]).toEqual([d, row, n ? [q] : []]);
+    }
+  });
+});
+
+/* Sweep 3, auditor b3. */
+describe('sweep 3: placement once more (11037)', () => {
+  const at_ = (t: Scene, m = WOLF): number[] => t.s.units.filter((u) => u.key === m && u.at === 'in').map((u) => u.sq);
+  const waits = (t: Scene): number => ((t.s.scen.$late ?? []) as unknown[]).length;
+  it('sweep3c rule.10 (11037): of two Monsters "within 1 inch" one takes the space at 1" and the other the one at 2" at once, and a third waits for the end of the next Monster Phase', () => {
+    for (const mode of ['pve', 'pvpve'] as const) { const t = made({}, { size: 1, mode }).put('A1', 0), at = plain(t);
+    block(t, at, 6, [at + 1, at - 2, at + 4]).fire('monsterPhaseStart'); send(t, { key: 'x', within: 1, units: [{ m: WOLF, n: 3 }] }, at);
+    expect([at_(t), waits(t)]).toEqual([[at + 1, at - 2], 1]);
+    // The Monster Phase that is going on is not the next one.
+    block(t, at, 6, null).fire('monsterPhaseEnd'); expect([wolves(t), waits(t)]).toEqual([2, 1]);
+    t.set((s) => { s.round++; }).fire('monsterPhaseEnd');
+    expect([wolves(t), waits(t), t.gap(at_(t)[2], at) <= 1]).toEqual([3, 0, true]); }
+  });
+  it('sweep3c rule.10 (11037): "within 3 inches" at the later point too: a space at 3" is taken, one at 4" is not, and then the placement has failed for good', () => {
+    for (const [d, n] of [[3, 1], [4, 0]]) {
+      const t = made({}, { size: 1 }).put('A1', 0), at = plain(t);
+      block(t, at, 6, []).fire('monsterPhaseStart'); send(t, { key: 'x', within: 3 }, at); expect([wolves(t), waits(t)]).toEqual([0, 1]);
+      block(t, at, 6, null); block(t, at, 6, [at + d]).set((s) => { s.round++; }).fire('monsterPhaseEnd'); expect([d, wolves(t), waits(t)]).toEqual([d, n, 0]);
+      block(t, at, 6, null).set((s) => { s.round++; }).fire('monsterPhaseEnd'); expect([d, wolves(t)]).toEqual([d, n]);
+    }
+  });
+  it('sweep3c rule.10 (11037): a Large Monster is near by its nearest square: 2" to the left of the point its corner is 3" away', () => {
+    for (const [d, n] of [[-3, 1], [-4, 0], [2, 1], [3, 0]]) {
+      const t = made({}, { size: 1 }).put('A1', 0), at = plain(t), w = t.s.map.w, q = at + d;
+      block(t, at, 7, [q, q + 1, q + w, q + w + 1]); send(t, { key: 'x', within: 1, units: [{ m: 'mon.dire-bear', n: 1 }] }, at);
+      expect([d, at_(t, 'mon.dire-bear')]).toEqual([d, n ? [q] : []]);
+    }
+  });
+  it('sweep3c rule.10 (11037): a Monster that waited makes no seventh Group either, and one that joins a Group on the battlefield still comes', () => {
+    for (const [first, n] of [[false, 0], [true, 1]] as const) {
+      const t = made({}, { size: 1 }).put('A1', 0), at = plain(t);
+      if (first) send(t, { key: 'x', units: [{ m: ZOMBIE, n: 1 }] }, at);
+      for (let i = first ? 1 : 0; i < 5; i++) send(t, { key: `k${i}`, units: [{ m: ZOMBIE, n: 1 }] }, 40 + 3 * i);
+      expect(groupsOn(t.s)).toBe(5);
+      block(t, at, 6, [at]).fire('monsterPhaseStart'); if (!first) t.put('A1', at); send(t, { key: 'x' }, at);
+      expect([first, wolves(t), waits(t)]).toEqual([first, 0, 1]);
+      t.set((s) => { s.phase = 'party'; }); send(t, { key: 'six', units: [{ m: ZOMBIE, n: 1 }] }, 60); expect(groupsOn(t.s)).toBe(6);
+      block(t, at, 6, null).set((s) => { s.round++; s.phase = 'monster'; }).fire('monsterPhaseEnd');
+      expect([first, wolves(t), groupsOn(t.s), waits(t)]).toEqual([first, n, 6, 0]);
+    }
+  });
+});

@@ -97,11 +97,13 @@
    "sec.ashlands.rigged-offering-urn (11346): Inspect is an INT Check for 1 AP that reveals the trap, and nothing on a failure",
    "sec.ashlands.rigged-offering-urn (11348): neutralized with a DEX Check, it yields 1 Treasure roll, once",
    "sec.ashlands.rigged-offering-urn (11349): a failure explodes for 1d6 fire to the interactor and 1d4 to each other combatant within 1\", and the roll is lost",
-   "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.rigged-offering-urn (11349): 1\" is orthogonal: a Hero 1.5\" away is not hurt, a Monster 1\" away is"
+   "tests/scenario/audit-sec-ashlands.test.ts#sec.ashlands.rigged-offering-urn (11349): 1\" is orthogonal: a Hero 1.5\" away is not hurt, a Monster 1\" away is",
+   "tests/scenario/audit-consistency-1.test.ts#audit sec.ashlands.rigged-offering-urn"
   ],
   "implementedBy": "sec-ashlands author",
   "ruling": "A neutralized Urn is looted at once by the Hero who neutralized it. Each party may try until it is neutralized or explodes.",
-  "auditedBy": "audit-sec-ashlands",
+  "note": "One damage roll for all whom it reaches (R-267, 750).",
+  "auditedBy": "consistency-audit-1",
   "auditedHash": "d35fb61652fbe4f8"
  },
  {

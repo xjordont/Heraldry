@@ -4,7 +4,7 @@ import type { Ask, Decision, Ev, Sq, State, Uid } from '../engine/types.ts';
 import { ability } from '../engine/query.ts';
 import { all, db, entry, flavourOf, nameOf, textOf } from './book.ts';
 import { Log, plainLine, type Line } from './log.ts';
-import { autoLuck, autoReact, ORDERS, type LuckOdds, type Orders, type ReactOdds } from './orders.ts';
+import { autoLuck, autoReact, idle, ORDERS, type LuckOdds, type Orders, type ReactOdds } from './orders.ts';
 import { Play } from './play.ts';
 import type { Board, BoardPort, Marks, Session } from './session.ts';
 import { settings, still } from './settings.ts';
@@ -145,7 +145,7 @@ export class Table {
     if (a?.point === 'react' || a?.point === 'luck') {
       const o = this.ordersOf(a.u), q = this.s.q;
       let d: Decision | null = null;
-      if (a.point === 'react') { const x = (await q.react?.(a)) ?? null; this.react.value = x ?? q.whole?.(a) ?? null; d = autoReact(o.react, a, x); } else { const x = (await q.luck?.(a)) ?? null; this.luck.value = x; d = autoLuck(o.luck, a, x); }
+      if (a.point === 'react') { const x = (await q.react?.(a)) ?? null; this.react.value = x ?? q.whole?.(a) ?? null; d = idle(a, this.react.peek()) ? { n: a.n, pick: ['no'] } : autoReact(o.react, a, x); } else { const x = (await q.luck?.(a)) ?? null; this.luck.value = x; d = autoLuck(o.luck, a, x); }
       if (this.#gone || this.s.ask.peek() !== a) return;
       if (d && this.s.submit(d) === null) return;
     }
@@ -154,6 +154,10 @@ export class Table {
       const v = this.s.view.peek(), n = (o: { u?: Uid }): number => { if (o.u === undefined) return -99; const u = v.units[o.u]; return ability(v, u, 'INT') + ability(v, u, 'SPI') + ability(v, u, 'DEX') / 100; }, top = a.options.filter((o) => !o.no).sort((x, y) => n(y) - n(x))[0];
       if (top && this.s.submit({ n: a.n, pick: [top.id] }) === null) return;
     }
+    // With nobody left on the battlefield, neither who acts first nor anything else about Initiative can matter to the player.
+    if (a && this.out.peek() && (a.point === 'initiative.order' || /Initiative/.test(a.title)) && this.s.submit(this.s.q.fallback(a)) === null) return;
+    // One more damage once a round, for nothing (2652): whoever asks about every Reaction is asked about this as well, and nobody else.
+    if (a?.point === 'pick' && /^Combat Assessment\b/.test(a.title) && a.options.some((o) => o.id === 'yes' && !o.no && !o.cost) && this.ordersOf(a.u).react.mode !== 'ask' && this.s.submit({ n: a.n, pick: ['yes'] }) === null) return;
     this.play.arrive(a);
     if (!this.play.ask.peek() || this.play.ask.peek()!.n !== a?.n) return;
     this.frame();

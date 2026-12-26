@@ -6,10 +6,12 @@ import { account, leavingEnds, progress, SCN, T } from '../scenarios/index.ts';
 import { half, secondaryDone, type Line } from '../scenarios/judge.ts';
 import type { Style } from '../setup/party.ts';
 import type { Briefing } from '../ui/session.ts';
-import { squareName } from '../ui/log.ts';
+import { plenty, plural, squareName } from '../ui/log.ts';
 import type { Deed } from './deeds.ts';
 import { profileOf, type Plan, type RivalLevel } from './plan.ts';
 import { styled, STYLED, wayOf } from './rival.ts';
+import { duties, plainly, ROLE_OF, rolesIn, scenarioApl, type Here } from './terms.ts';
+import { contractMet } from '../campaign/town.ts';
 
 type Block = { label: string; text: string; line: number };
 type Printed = { id: string; name: string; blocks: Block[]; monsters?: unknown[]; size?: [number, number]; solo?: { text?: string; clock?: string } };
@@ -28,9 +30,13 @@ const rule = (db: Db, id: string): string => { const l = (db.raw as unknown as {
 
 /** The last round of a scenario, or 0 when it has no round limit, as most of the Triumph Finale (15875). */
 export const roundsOf = (scenario: string): number => { const n = SCN.scenarios.get(scenario)?.rounds ?? 8; return Number.isFinite(n) ? n : 0; };
-export interface Fact { k: 'win' | 'lose' | 'rounds' | 'exits' | 'tie' | 'clock'; head: string; /** Markdown of the book, or a plain sentence of ours. */ text: string; /** Line of the manuscript. */ line?: number }
-/** What wins, what loses, the round limit, and the exits. */
-export function facts(db: Db, scenario: string, mode: Plan['mode']): Fact[] {
+export interface Fact { k: 'win' | 'lose' | 'rounds' | 'exits' | 'tie' | 'clock' | 'contract'; head: string; /** Markdown of the book, or a plain sentence of ours. */ text: string; /** Line of the manuscript. */ line?: number }
+/** Who reads the terms of a plan, before the battle and in it. */
+export const hereOf = (plan: Plan, s?: State): Here => { const roles = (s?.scen.roles ?? []) as string[]; return { mode: plan.mode, size: s?.opts.size ?? plan.size, apl: s?.apl || scenarioApl(plan.parties.map((p) => p.heroes)), names: plan.parties.map((p) => p.name), ...(roles[0] && roles[1] ? { roles } : {}) }; };
+/** What each role has to do, where a scenario has two (11082). */
+export const dutiesOf = (db: Db, scenario: string, at: Here): ReturnType<typeof duties> => duties(block(printedOf(db, scenario), 'Primary Objective')?.text ?? '', scenario, at);
+/** What wins, what loses, the round limit, and the exits. `at`: with every number worked out for this party. */
+export function facts(db: Db, scenario: string, mode: Plan['mode'], at?: Here): Fact[] {
   const p = printedOf(db, scenario), def = SCN.scenarios.get(scenario), out: Fact[] = [], core = profileOf(scenario) === 'core', pve = mode === 'pve';
   const put = (k: Fact['k'], head: string, b: Block | undefined | string): void => { if (typeof b === 'string') { if (b) out.push({ k, head, text: b }); } else if (b) out.push({ k, head, text: b.text, line: b.line }); };
   if (pve) {
@@ -41,7 +47,11 @@ export function facts(db: Db, scenario: string, mode: Plan['mode']): Fact[] {
     // Most of the ten objectives refer to the defeat of the Finale as a whole (15875): it is said here.
     const all = db.codex.find((b) => b.t === 'p' && b.x.startsWith('**Defeat:** The party immediately loses if all Heroes')), defeat = all?.t === 'p' ? all.x.replace('**Defeat:** ', '').split('. ')[0] : '';
     if (own) put('lose', 'What loses', { ...own, text: own.text.replace(/The party loses only through the defeat conditions in \*\*Triumph Success and Failure\*\*/, defeat || '$&') });
-    else if (i >= 0) put('lose', 'What loses', t.slice(i, t.indexOf('If the allied side does not', i)).trim());
+    else if (i >= 0) {
+      // No Core Scenario prints a fail condition of its own. What the list leaves out is the last round (14773).
+      const l = t.slice(i, t.indexOf('If the allied side does not', i)).trim(), last = roundsOf(scenario);
+      put('lose', 'What loses', at ? `${l.replace('The allied side immediately loses if:', 'Your party loses if:').replace("the scenario's Pressure Clock reaches", 'the Pressure Clock reaches').replace(/,?\n- or a scenario-specific fail condition is met\.?/, last ? `,\n- or Round ${last} ends before the objective is complete and enough Heroes have left.` : '.')}` : l);
+    }
     const c = def?.clock ? (db.raw as unknown as { clocks: { id: string; name: string; trigger: string; threshold: string }[] }).clocks.find((x) => x.id === def.clock) : undefined;
     if (c) put('clock', `Pressure Clock: ${c.name}`, `${c.trigger}. ${c.threshold}`);
   } else {
@@ -51,14 +61,22 @@ export function facts(db: Db, scenario: string, mode: Plan['mode']): Fact[] {
   }
   const last = roundsOf(scenario);
   put('rounds', 'Round limit', last ? `**${last}** rounds.` : 'There is no round limit.');
-  put('exits', 'The way out', block(p, 'Extraction', 'Escape Conditions'));
-  return out;
+  const way = block(p, 'Extraction', 'Escape Conditions'), solo = pve ? block(p, 'Solo/Co-op Objective')?.text ?? '' : '';
+  // 14777: a route that the solo objective states takes the place of the Escape Conditions. Those of a role that is not played say nothing here.
+  if (!at || !pve || !/battlefield edge|through the Gateway|through that edge/.test(solo)) put('exits', 'The way out', way);
+  return at ? out.map((x) => ({ ...x, text: plainly(x.text, scenario, at) || 'Nobody has to leave the battlefield.' })).map((x) => (x.k === 'exits' && /^None in competitive play\.?$/.test(x.text) ? { ...x, text: 'Nobody has to leave the battlefield.' } : x)) : out;
 }
 /** The one line that says what to do. */
-export function aim(db: Db, scenario: string, mode: Plan['mode']): string {
+export function aim(db: Db, scenario: string, mode: Plan['mode'], at?: Here): string {
+  const r = rolesIn(scenario, at), own = r?.mine && at ? dutiesOf(db, scenario, at).find((x) => x.whose !== 'theirs') : undefined;
+  if (own) return own.text;
+  if (r && at) return r.how === 'd2' ? `Each party gets one of two roles by the roll of a die in the setup: **${r.names[0]}** or **${r.names[1]}**.` : `In the setup, each party chooses one of two roles in secret: **${r.names[0]}** or **${r.names[1]}**.`;
   const p = printedOf(db, scenario), b = (mode === 'pve' ? block(p, 'Solo/Co-op Objective') : undefined) ?? block(p, 'Primary Objective');
-  return b?.text ?? 'Leave with more **Coin Value** than the other side.';
+  return plainly(b?.text ?? 'Leave with more **Coin Value** than the other side.', scenario, at);
 }
+
+/** The first thing to do, short enough for one line of a phone. */
+export const inShort = (text: string): string => (text.replace(/\*\*/g, '').replace(/^Use [^.]*? objective\.\s*/, '').split(/,| (?:placed|available) after scaling| as defined| via | through | off the | and (?=extract)|[.](?:\s|$)/)[0]).replace('the contents of ', '').replace('at least half of the', 'half of the').replace('a majority of the', 'most of the').trim();
 
 /* -------------------------------------------------------------- during play */
 
@@ -80,18 +98,31 @@ function clockOf(db: Db, s: State): Briefing['clock'] {
   const of = id === 'clock.ritual' ? 6 : id === 'clock.collapse' ? last - 3 : 8, now = id === 'clock.ritual' ? Number(s.scen.ritual ?? 0) : id === 'clock.collapse' ? s.zones.filter((z) => z.r === 'fx.clock.rubble').length : Math.min(8, Math.max(0, s.phase === 'over' ? s.round : s.round - 1));
   return { name: c.name, now, of, text: plain(c.threshold), ent: id };
 }
+/** A side contract among the terms: what it demands, and what it pays. */
+export const contractFact = (x: { name: string; text: string; pay: number } | undefined | null): Fact[] => (x ? [{ k: 'contract', head: `Side contract: ${x.name}`, text: `${x.text} At least 1 Hero has to come out. It pays **${x.pay} Coins**, and changes nothing about who wins.` }] : []);
 /** The panel beside the map, and the report when it is over. */
 export function briefing(db: Db, s: State, plan: Plan, deeds: readonly Deed[]): Briefing {
   const p = printedOf(db, plan.scenario), pve = plan.mode === 'pve', rows = progress(s), sec = ((s.scen.sec ?? []) as string[]);
-  const goals: Briefing['goals'] = [{ name: plain(aim(db, plan.scenario, plan.mode)).replace(/\.$/, ''), ...(s.phase === 'setup' ? {} : { text: prizes(s) || undefined }), ...(s.over ? { done: s.over.winner === 0 } : {}) }];
+  const at = hereOf(plan, s), roles = rolesIn(plan.scenario, at), todo = dutiesOf(db, plan.scenario, at), goal = (text: string): string => plain(text).replace(/\.$/, ''), us = s.parties[0]?.name ?? 'Your party', them = s.parties[1]?.name ?? 'The rivals';
+  const goals: Briefing['goals'] = [{ name: roles?.mine ? `Your role: ${roles.mine}` : goal(aim(db, plan.scenario, plan.mode, at)), ...(s.phase === 'setup' && !roles?.mine ? {} : { text: [roles?.mine ? todo.find((x) => x.whose !== 'theirs')?.text : '', s.phase === 'setup' ? '' : prizes(s)].filter(Boolean).join(' ') || undefined }), ...(s.over ? { done: s.over.winner === 0 } : {}) }];
   // Coin Value stands with the coins, so its rows would say the same twice.
-  for (const r of rows) if (r.of !== undefined || !/^(Coin Value|Score)$/.test(r.label)) goals.push({ name: r.side === undefined || pve ? r.label : `${r.label}, ${s.parties[r.side]?.name ?? ''}`, now: r.n, of: r.of, ...(r.of !== undefined && r.n >= r.of ? { done: true } : {}), ...(r.side === 0 || r.side === 1 ? { side: r.side } : {}), ...(r.of === undefined ? { text: String(r.n) } : {}) });
+  const own: Briefing['goals'] = [], other: Briefing['goals'] = [];
+  for (const r of rows) if (r.of !== undefined || !/^(Coin Value|Score)$/.test(r.label)) {
+    // A count that belongs to a role belongs to whoever has it.
+    const role = r.side === undefined && roles?.mine ? ROLE_OF[r.label] : undefined, side = r.side ?? (role && role === roles!.theirs && role !== roles!.mine ? 1 : role && role === roles!.mine && role !== roles!.theirs ? 0 : undefined);
+    (side === 1 ? other : own).push({ name: side === undefined || pve ? r.label : `${r.label}, ${side ? them : us}`, now: r.n, of: r.of, ...(r.of !== undefined && r.n >= r.of ? { done: true } : {}), ...(side === 0 || side === 1 ? { side } : {}), ...(r.of === undefined ? { text: String(r.n) } : {}) });
+  }
+  goals.push(...own);
+  if (roles?.mine) goals.push({ name: `${them}: ${roles.theirs}`, side: 1, text: roles.mine === roles.theirs ? 'They have the same role as you.' : todo.find((x) => x.whose === 'theirs')?.text });
+  goals.push(...other);
   if (pve) { const heroes = s.parties[0]?.heroes ?? [], out = heroes.filter((u) => s.units[u].at === 'escaped').length, need = SCN.scenarios.get(plan.scenario)?.judge.out === 'one' ? 1 : half(heroes.length); goals.push({ name: need === 1 ? 'A Hero leaves the battlefield' : `${need} Heroes leave the battlefield`, now: out, of: need, done: out >= need }); }
   for (const id of sec) { const e = (T.secondary.get(s.map.climate) ?? []).find((x) => x.id === id); goals.push({ name: e?.name ?? 'Secondary Objective', now: secondaryDone(s, id) ? 1 : 0, of: 1, done: secondaryDone(s, id), secondary: true }); }
+  const deal = plan.camp?.contract;
+  if (deal) { const done = contractMet(plan.mode === 'pvpve', s, 0, deal.id); goals.push({ name: `Side contract: ${deal.name}`, text: `${plain(deal.text)} At least 1 Hero has to come out. It pays ${deal.pay}c.`, now: done ? 1 : 0, of: 1, done, secondary: true }); }
   const w = (T.weather.get(s.map.climate) ?? []).find((x) => x.id === s.scen.wea);
   return {
-    ent: plan.scenario, facts: facts(db, plan.scenario, plan.mode), name: p?.name ?? 'Battle', rounds: roundsOf(plan.scenario), goals, clock: clockOf(db, s), ...(w ? { weather: { name: w.name, text: plain(w.effect), ent: w.id } } : {}),
-    coins: pve ? [account(s, 0)] : [account(s, 0), account(s, 1)], ...(s.over ? { report: report(s, plan, deeds) } : {}),
+    ent: plan.scenario, facts: [...facts(db, plan.scenario, plan.mode, at), ...contractFact(deal)], name: p?.name ?? 'Battle', ...(pve ? { aim: inShort(aim(db, plan.scenario, plan.mode, at)) } : {}), rounds: roundsOf(plan.scenario), goals, clock: clockOf(db, s), ...(w ? { weather: { name: w.name, text: plain(w.effect), ent: w.id } } : {}),
+    coins: pve ? [account(s, 0)] : [account(s, 0), account(s, 1)], ...(s.over ? { report: report(s, plan, deeds, facts(db, plan.scenario, plan.mode, at).find((x) => x.k === 'tie')?.text) } : {}),
   };
 }
 
@@ -108,7 +139,15 @@ export const STYLE: Record<Style, { name: string; does: string }> = {
 };
 const GRADE: Record<string, string> = { major: 'Major Victory', costly: 'Costly Victory', withdrawal: 'Withdrawal', catastrophe: 'Catastrophe', draw: 'A draw' };
 const inRound = (r: number): string => (r > 0 ? ` in Round ${r}` : '');
-function report(s: State, plan: Plan, deeds: readonly Deed[]): NonNullable<Briefing['report']> {
+/** Why nobody won: what the tiebreaker looked at, and that it found both level. */
+function level(s: State, plan: Plan, tie: string | undefined): string {
+  const o = s.over!, both = o.coins[0] === o.coins[1] ? `Both have ${o.coins[0]}c` : 'Neither came out ahead', up = [0, 1].map((x) => s.units.filter((u) => u.side === x && u.kind === 'hero' && u.hp > 0 && (u.at === 'in' || u.at === 'escaped')).length);
+  // The two scenarios that a new player meets first are told in full (16262, 17657).
+  if (plan.scenario === 'scn.learn-1' && up[0] === up[1]) return `${both}, nobody held the **Dispatch Satchel** at the end, and each side has ${up[0] === 1 ? '1 surviving Hero' : `${up[0]} surviving Heroes`}: so this is a draw.`;
+  if (plan.scenario === 'scn.basic-1') return `${both}, and neither party left with the **Strongbox**, which would have broken the tie: so this is a draw.`;
+  return `${both}, and the tiebreaker finds them level too${tie ? `: ${tie[0].toLowerCase()}${tie.slice(1)}` : '.'}`;
+}
+function report(s: State, plan: Plan, deeds: readonly Deed[], tie?: string): NonNullable<Briefing['report']> {
   const o = s.over!, pve = plan.mode === 'pve', nm = (u: number | undefined): string => (u !== undefined && u >= 0 ? s.units[u]?.name ?? 'Someone' : 'Someone'), lines: string[] = [];
   const grade = GRADE[o.grade] ?? (o.winner === 0 ? 'Victory' : o.winner === 1 ? 'Defeat' : 'A draw');
   if (!pve && o.grade !== 'conceded') lines.push(`${s.parties[0]?.name} finished with **${o.coins[0]}c**, and ${s.parties[1]?.name} with **${o.coins[1]}c**.${o.winner === -1 ? '' : o.coins[0] === o.coins[1] ? ' The tiebreaker decided it.' : ''}`);
@@ -118,6 +157,7 @@ function report(s: State, plan: Plan, deeds: readonly Deed[]): NonNullable<Brief
   const ours = s.units.filter((u) => u.side === 0 && u.kind === 'hero'), most = (m: Map<number, number>): Unit | undefined => [...ours].sort((a, b) => (m.get(b.id) ?? 0) - (m.get(a.id) ?? 0)).find((u) => (m.get(u.id) ?? 0) > 0);
   const hit = most(dealt), hurt = most(took);
   if (hit) lines.push(hurt && hurt.id !== hit.id ? `${hit.name} dealt the most damage of your party, ${dealt.get(hit.id)}, and ${hurt.name} took the most, ${took.get(hurt.id)}.` : `${hit.name} dealt ${dealt.get(hit.id)} damage, the most of your party${hurt ? `, and took ${took.get(hit.id)}` : ''}.`);
+  if (!pve && o.winner === -1 && o.grade !== 'conceded') lines.push(level(s, plan, tie));
   const mine = deeds.filter((d) => d.side === 0), theirs = deeds.filter((d) => d.side === 1);
   const took1 = (l: Deed[]): string[] => l.filter((d) => d.k === 'left' && d.name).map((d) => `${nm(d.u)} left with the ${d.name}${inRound(d.r)}`);
   const out = took1(mine);
@@ -151,8 +191,13 @@ function report(s: State, plan: Plan, deeds: readonly Deed[]): NonNullable<Brief
 const streak = (plan: Plan): string => { const w = STYLED ? wayOf(plan)?.second : undefined; return w ? ` They had a streak of the **${STYLE[w].name}** as well.` : ''; };
 function rivalDid(s: State, plan: Plan, l: Deed[], out: string[], fell: string[]): string {
   const nm = (u: number | undefined): string => (u !== undefined && u >= 0 ? s.units[u]?.name ?? 'Someone' : 'Someone'), say: string[] = [], r = plan.rival, taken = l.filter((d) => d.k === 'took'), slew = l.filter((d) => d.k === 'slew');
-  if (r && plan.scenario !== 'scn.learn-1') say.push(!styled(plan) ? `They played at the level of a ${LEVEL[r.level]}.` : `${STYLED ? 'They played as' : 'Their party was built to play as'} **${STYLE[r.style].name}**, ${LEVEL[r.level]}. ${STYLE[r.style].does}${streak(plan)}`);
-  if (taken.length) say.push(`${nm(taken[0].u)} picked up the ${taken[0].name}${inRound(taken[0].r)}${taken.length > 1 ? `, and ${taken.length === 2 ? 'one more thing' : `${taken.length - 1} more things`} later` : ''}.`);
+  if (r && plan.scenario !== 'scn.learn-1') say.push(!styled(plan) || plan.from === 'campaign' ? `They played at the level of a ${LEVEL[r.level]}.` : `${STYLED ? 'They played as' : 'Their party was built to play as'} **${STYLE[r.style].name}**, ${LEVEL[r.level]}. ${STYLE[r.style].does}${streak(plan)}`);
+  if (taken.length) {
+    // What came later is named, and each thing once: a prize that was dropped and picked up again is one prize.
+    const first = String(taken[0].name), more = taken.slice(1).map((d) => String(d.name)).filter((x) => x !== first || s.objs.filter((o) => o.name === x).length > 1), n = (x: string): number => more.filter((y) => y === x).length, prize = (x: string): boolean => s.objs.filter((o) => o.name === x).length < 2;
+    say.push(`${nm(taken[0].u)} picked up the ${first}${inRound(taken[0].r)}.`);
+    if (more.length) say.push(`Later their party picked up ${list([...new Set(more)].map((x) => (prize(x) ? `the ${x}` : `${n(x) === 1 ? (x === first ? 'another' : /^[AEIOU]/.test(x) ? 'an' : 'a') : `${n(x)}${x === first ? ' more' : ''}`} ${n(x) === 1 ? x : plural(x)}`)))}.`);
+  }
   if (out.length) say.push(`${list(out)}.`);
   if (slew.length) say.push(`They defeated ${slew.length} ${slew.length === 1 ? 'Monster' : 'Monsters'}.`);
   say.push(fell.length ? `${fell.slice(0, 4).join('. ')}.` : 'None of them was Knocked Out.');
@@ -167,7 +212,7 @@ export function leaving(s: State, plan: Plan): { withdraw?: { no?: string; text:
   const hurt = s.rules.injuries ? ', and injuries stand' : '';
   if (plan.mode === 'pvpve') {
     const kept = (s.parties[0]?.coins ?? []).filter((c) => (c as { banked?: boolean }).banked).reduce((n, c) => n + c.n, 0), held = account(s, 0) - kept;
-    return { concede: { text: `${s.parties[1] ? `${s.parties[1].name} wins` : 'The rivals win'}. You keep only what is already banked, ${kept ? `**${kept}c**` : 'which is nothing yet'}${held > 0 ? `: the other **${held}c** that you have collected ${held === 1 ? 'is' : 'are'} lost` : ''}${hurt}.` } };
+    return { concede: { text: `${s.parties[1] ? `${s.parties[1].name} ${plenty(s.parties[1].name) ? 'win' : 'wins'}` : 'The rivals win'}. You keep only what is already banked, ${kept ? `**${kept}c**` : 'which is nothing yet'}${held > 0 ? `: the other **${held}c** that you have collected ${held === 1 ? 'is' : 'are'} lost` : ''}${hurt}.` } };
   }
   const up = s.units.filter((u) => u.side === 0 && u.kind === 'hero' && u.hp > 0 && u.at === 'in');
   return {

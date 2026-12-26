@@ -171,7 +171,7 @@ describe('The Antlered Warden of the Tithe', () => {
   it(`${WARDEN}.charge (10380) audit: 3" is too short`, () => { const t = field(['WW.....A', 'WW......'], WARDEN).set((s) => { s.units[t0(s)].sq = 6; }).dice(quiet, ...no2, ...d(6, 'Staff', 2, 3), [20, 19, '']).start('W'); expect([col(t, 'W'), lost(t, 'A'), t.left]).toEqual([3, 9, 0]); });
   const t0 = (s: { units: Unit[] }): number => s.units.findIndex((u) => u.kind === 'hero');
   it(`${WARDEN}.thundering-stamp (10381) audit: through a wall, on every enemy, and on none of its own`, () => {
-    const t = field(['WW#A.', 'WWS..', '..B..'], WARDEN, { S: { m: 'mon.briarling', side: 2 } }).dice([6, 6, 'Stamp'], ...d(8, 'Stamp', 2, 3), ...d(8, 'Stamp', 1, 4), ...no2, [2, 2, ''], ...d(6, 'Staff', 2, 2), [20, 19, '']);
+    const t = field(['WW#A.', 'WWS..', '..B..'], WARDEN, { S: { m: 'mon.briarling', side: 2 } }).dice([6, 6, 'Stamp'], ...d(8, 'Stamp', 2, 3), ...no2, [2, 2, ''], ...d(6, 'Staff', 2, 2), [20, 19, '']);
     const own = t.u('S').hp; t.start('W');
     const l = t.ev.filter((e) => e.t === 'damage' && e.ent === `${WARDEN}.thundering-stamp`).map((e) => [e.u, e.n]);
     expect([l.sort(), t.u('S').hp]).toEqual([[[t.id('A'), 5], [t.id('B'), 5]].sort(), own]);

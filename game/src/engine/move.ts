@@ -360,6 +360,15 @@ export function wakeCheck(g: G, u?: Unit): void {
     if (need ? again(g, gr, x.id, why, !!u) && g.roll(6, `${gr.name}: ${need}${need < 6 ? ' or higher' : ''} wakes them`, { u: gr.units[0] }) >= need : why) wakeGroup(g, gr.n, why!, x.id);
   }
 }
+/** Forced movement goes its whole way at once, and it is movement (1359): the squares that it passed count as those of a walk do, one after another. */
+function wakeAlong(g: G, u: Unit, way: Sq[], z: number, low: boolean): void {
+  const s = g.s;
+  if (way.length < 2 || s.groups.every((x) => x.awake)) return wakeCheck(g, u);
+  const sq = u.sq, end = u.z;
+  for (const q of way.slice(0, -1)) { u.sq = q; u.z = low ? levelAt(s, q, u) : Math.max(z, levelAt(s, q, u)); moved(s); wakeCheck(g, u); }
+  u.sq = sq; u.z = end; moved(s);
+  wakeCheck(g, u);
+}
 /** R-236: a die for each separate event: one for each movement that comes near, and one for each combatant that newly comes into sight. Never for standing still. */
 function again(g: G, gr: GroupState, u: Uid, why: string | null, moves: boolean): boolean {
   const l = (gr.x?.seen ?? []) as Uid[], had = l.includes(u);
@@ -758,7 +767,7 @@ defOps({
     /** `more`: the second part of a way that nothing has ended. */
     function go(r: ForcedRun, more = false): void {
       delete a.runs;
-      const was = u.sq, low = u.z <= surface(s, u), k = pausesAt(s, u, r.path);
+      const was = u.sq, high = u.z, low = u.z <= surface(s, u), k = pausesAt(s, u, r.path);
       if (k < r.path.length) {
         const path = r.path.slice(0, k), end = path[k - 1], cost = Math.round(2 * inches(s, [was, ...path]));
         a.rest = { ...r, path: r.path.slice(k), cost: Math.max(0, r.cost - cost) }; a.at = end; a.way = [was, ...path];
@@ -781,7 +790,7 @@ defOps({
       for (const sq of r.path) for (const c of cellsOf(s.map.w, sq, u.sz)) { const k = G2(s).feat[c]; if (k >= 0 && G2(s).tags[c] & TAG.dangerous && !a.felt.includes(k)) { a.felt.push(k); a.hz.push(k); } }
       if (r.collision) { a.hitk = r.stop; a.hit = r.hit; g.emit('collision', { u: u.id, by: a.by, with: r.hit, src: a.sid }); g.fire('collided', { u: u.id, by: a.by, tgt: r.hit, src: a.sid, e: { n: a.n, kind: r.stop, how: a.k, ent: a.ent, dir: r.dir + 1 } }); }
       if (r.stop === 'drop') a.over = r.over;
-      if (r.path.length) { crossed(g, u, trail, { kind: 'forced', how: a.k }); if (!a.rest) ended(); wakeCheck(g, u); }
+      if (r.path.length) { crossed(g, u, trail, { kind: 'forced', how: a.k }); if (!a.rest) ended(); wakeAlong(g, u, r.path, high, low); }
       f.step = 2;
     }
     function ended(): void { if (a.n > 0) g.fire('forcedEnd', { u: u.id, by: a.by, src: a.sid, e: { n: a.n, kind: a.k, how: a.k, ent: a.ent, dir: a.rd + 1, trail: a.trail } }); }
@@ -1038,7 +1047,7 @@ function pausesAt(s: State, u: Unit, path: Sq[]): number {
   for (let i = 0; i < path.length; i++) if (zs.some((z) => inside(path[i], z.in) && (z.any || !inside(i ? path[i - 1] : u.sq, z.in)))) return i + 1;
   return path.length;
 }
-const levelAt = (s: State, sq: Sq, u: Unit): number => { const was = u.sq; u.sq = sq; const z = surface(s, u); u.sq = was; return z; };
+export const levelAt = (s: State, sq: Sq, u: Unit): number => { const was = u.sq; u.sq = sq; const z = surface(s, u); u.sq = was; return z; };
 /** Does a way over these squares change its direction? */
 const bends = (s: State, l: Sq[]): boolean => l.some((q, i) => i > 1 && dirOf(s.map.w, l[i - 1], q) !== dirOf(s.map.w, l[i - 2], l[i - 1]));
 /** How far it is over these squares: 1" each, and 1.5" for a diagonal (1329). */

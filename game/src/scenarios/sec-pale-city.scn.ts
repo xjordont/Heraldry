@@ -606,6 +606,8 @@ const specs: Record<string, RuleSpec> = {
 
 /** What a party may still do with the objects of an objective. */
 const goals = (id: string, n: number) => (j: J): Goal[] => j.s.objs.filter((o) => !o.gone && o.x?.sec === id && o.acts?.length && o.kind !== 'sage-ice' && o.kind !== 'chest-ice').map((o) => ({ k: 'use' as const, obj: o.id, worth: n * j.coin }));
+/** The ice around it, or the arch itself, that has to be broken first. */
+const iced = (id: string, n: number) => (j: J): Goal[] => j.s.objs.filter((o) => !o.gone && o.x?.sec === id && o.body?.length).map((o) => ({ k: 'kill' as const, u: o.body![0], worth: n * j.coin }));
 const spot = (more: Partial<SpotSpec> = {}, wide = 1, high = wide): SpotSpec => ({ min: [['zone', 6]], test: clear(wide, high), ...(wide > 1 ? { size: wide } : {}), ...more });
 const obj = (id: string, kind: string, name: string, ...acts: string[]) => ({ kind, name, ...(acts.length ? { acts: acts.map((a) => `${id}#act.${a}`) } : {}) });
 const one = (id: string, key: string, what: string, o: ReturnType<typeof obj>, s: SpotSpec = spot()): SecondaryDef => ({ id, rules: [id], place: [{ key, what, spot: s, obj: o }], goals: goals(id, 1) });
@@ -656,7 +658,7 @@ const secondaries: SecondaryDef[] = [
   },
   {
     id: SAGE, rules: [SAGE], place: [{ key: 'sage-ice', what: 'the Frozen Chest', spot: spot(), obj: { ...obj(SAGE, 'sage-ice', 'Frozen Chest'), hp: 10, av: 2, rule: FX('sage-ice'), x: { pass: 0 } } }],
-    goals: goals(SAGE, 2),
+    goals: (j) => [...iced(SAGE, 2)(j), ...goals(SAGE, 2)(j)],
   },
   {
     id: STATUE, rules: [STATUE],
@@ -679,6 +681,7 @@ const secondaries: SecondaryDef[] = [
       spread(a, 'crate', cells);
       patch(a, cells, o.name, 2, o.id);
     },
+    goals: (j) => [...iced(CACHE, 2)(j), ...goals(CACHE, 2)(j)],
   },
   {
     id: WATCH, rules: [FX('watchtower')], reserve: 1, place: [{ key: 'watch-mark', what: 'the ruined guard tower', spot: spot({}, 2) }],
@@ -717,10 +720,10 @@ const secondaries: SecondaryDef[] = [
     },
     goals: goals(THIN, 4),
   },
-  { ...one(WOLVES, 'den', 'the Tundra Wolf Den', obj(WOLVES, 'den', 'Tundra Wolf Den', 'search'), spot({ max: [['edge', 2]] })), reserve: 1 },
+  { ...one(WOLVES, 'den', 'the Tundra Wolf Den', obj(WOLVES, 'den', 'Tundra Wolf Den', 'search'), spot({ max: [['edge', 3]] })), reserve: 1 }, // R-23: "near" is within 3".
   {
     id: CHEST, rules: [CHEST], place: [{ key: 'chest-ice', what: 'the ice-bound Treasure Chest', spot: spot(), obj: { ...obj(CHEST, 'chest-ice', 'Ice-Bound Treasure Chest'), hp: 10, av: 2, rule: FX('chest-ice'), x: { pass: 0 } } }],
-    goals: goals(CHEST, 3),
+    goals: (j) => [...iced(CHEST, 3)(j), ...goals(CHEST, 3)(j)],
   },
   {
     id: TENT, rules: [TENT], place: [{ key: 'tent-mark', what: 'the Tent', spot: spot({}, 2) }],
@@ -742,6 +745,7 @@ const secondaries: SecondaryDef[] = [
       spread(a, 'archway', cells);
       patch(a, cells, o.name, 1, o.id);
     },
+    goals: iced(ARCH, 3),
   },
   one(GLYPH, 'glyph', 'the glyph', obj(GLYPH, 'glyph', 'Glyph of Absolute Zero', 'spot', 'neutralize'), spot({ on: 'doorway bridge floor open' })),
   { id: AURORA, rules: [AURORA], goals: goals(AURORA, 2) },

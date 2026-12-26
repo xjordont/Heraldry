@@ -230,6 +230,12 @@ describe('a Reaction prompt', () => {
     const p = of(l, strike(l, 'M', 'A'));
     expect(p.waits).toBe(false); expect(p.get('dodge').last).toBeUndefined();
   });
+  it('knows a Parry with a Buckler, which has no dice of its own (4157)', () => {
+    const t = put(['AM..', '....'], { A: hero({ rec: { items: [{ e: 'wpn.morningstar', q: 1 }, { e: 'shd.buckler', q: 1 }] } }, [3, 1, 0, 0]), M: { m: 'mon.basic.ogre' } }), q = strike(t, 'M', 'A'), o = of(t, q);
+    const p = o.options.filter((x) => x.id.includes('parry'));
+    expect(p.length).toBeGreaterThan(0);
+    for (const x of p) { expect(x.avg).toBeLessThanOrEqual(o.avg); expect(x.note).toMatch(/Buckler rolls no dice/); }
+  });
   it('knows a Block and a Parry', () => {
     const t = put(['AM..', '....'], { A: { hero: 'hero.basic.ironscar', hp: 8 }, M: { m: 'mon.basic.ogre' } }), o = of(t, strike(t, 'M', 'A'));
     expect(o.get('block').avg).toBeLessThan(o.avg - 2); expect(o.get('block').works).toBeUndefined();

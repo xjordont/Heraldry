@@ -114,7 +114,7 @@ export function speak(g: G2, cues: readonly Cue[], t: number, d: number, S: numb
   /** Middle of a block of this size near a piece. `first`: the side to take when all are free, 0 above, 1 below, 2 left, 3 right. */
   const find = (c: Cue, a: Seat, w: number, h: number, first: number[]): Pt => {
     const old = placed.get(c), gap = 5 * d; let best: Pt = [a.x, a.y], least = Infinity;
-    if (old) best = [a.x + old.x, a.y + old.y]; else {
+    if (old) best = [Math.max(view[0] + w / 2 + 3 * d, Math.min(view[2] - w / 2 - 3 * d, a.x + old.x)), Math.max(view[1] + h / 2 + 3 * d, Math.min(view[3] - h / 2 - 3 * d, a.y + old.y))]; else {
       const spots: Pt[] = []; for (const far of [0, 1.1, 2.3]) for (const s of first) { const q = far * S; spots.push(s === 0 ? [a.x, a.y - a.r - gap - h / 2 - q] : s === 1 ? [a.x, a.y + a.r + gap + h / 2 + q] : [a.x + (s === 2 ? -1 : 1) * (a.r + gap + w / 2 + q), a.y]); }
       spots.forEach(([X, Y], n) => {
         const x = Math.max(view[0] + w / 2 + 3 * d, Math.min(view[2] - w / 2 - 3 * d, X)), y = Math.max(view[1] + h / 2 + 3 * d, Math.min(view[3] - h / 2 - 3 * d, Y)), b: Box = [x - w / 2, y - h / 2, x + w / 2, y + h / 2];
@@ -126,8 +126,10 @@ export function speak(g: G2, cues: readonly Cue[], t: number, d: number, S: numb
   };
   /** A short pointer from what stands apart to its piece. */
   const point = (a: Seat, x: number, y: number, w: number, h: number): void => { const X = Math.max(x - w / 2, Math.min(x + w / 2, a.x)), Y = Math.max(y - h / 2, Math.min(y + h / 2, a.y)), l = Math.hypot(a.x - X, a.y - Y), k = 1 - (a.r * 1.04) / l; if (l < a.r * 1.04 + 9 * d) return; for (const [ink, m] of [[PAPER, 4.5], [INK, 1.6]] as const) { g.beginPath(); g.moveTo(X, Y); g.lineTo(X + (a.x - X) * k, Y + (a.y - Y) * k); g.lineWidth = m * d; g.strokeStyle = ink; g.stroke(); } };
+  // Of somebody whom the view has left, nothing is said at its edge.
+  const here = (u: Uid): boolean => { const a = at(u); return !!a && a.x > view[0] - a.r && a.y > view[1] - a.r && a.x < view[2] + a.r && a.y < view[3] + a.r; };
   g.save(); g.textBaseline = 'middle';
-  const words = new Map<Uid, Extract<Cue, { k: 'word' }>[]>(); for (const c of cues) if (c.k === 'word' && at(c.u)) words.set(c.u, [...(words.get(c.u) ?? []), c]);
+  const words = new Map<Uid, Extract<Cue, { k: 'word' }>[]>(); for (const c of cues) if (c.k === 'word' && here(c.u)) words.set(c.u, [...(words.get(c.u) ?? []), c]);
   for (const [u, all] of words) {
     const a = at(u)!, two = all.sort((x, y) => x.t0 - y.t0).slice(-2), sizes = two.map((c) => (c.loud ? size * 1.12 : size * 0.94)), wide = Math.max(...two.map((c, i) => { g.font = `700 ${sizes[i].toFixed(1)}px ${LABEL}`; return g.measureText(c.text).width; })), line = size * 1.24, side = two[0].side;
     const [x, y] = find(two[0], a, wide, line, side < 0 ? [2, 0, 1, 3] : side > 0 ? [3, 0, 1, 2] : [0, 2, 3, 1]), up = y <= a.y; if (two[1]) placed.set(two[1], { x: x - a.x, y: y - a.y });
@@ -135,7 +137,7 @@ export function speak(g: G2, cues: readonly Cue[], t: number, d: number, S: numb
     two.forEach((c, i) => { const k = share(t, c.t0, c.t1), pop = calm ? 1 : 0.6 + 0.4 * out(Math.min(1, k * 7)), row = up ? i - (two.length - 1) : i; g.globalAlpha = 1 - share(k, 0.78, 1); g.font = `700 ${(sizes[i] * pop).toFixed(1)}px ${LABEL}`; haloText(g, c.text, x, y + row * line, 3 * d); });
   }
   for (const c of cues) {
-    if (c.k !== 'dice') continue; const a = at(c.u); if (!a) continue;
+    if (c.k !== 'dice') continue; const a = at(c.u); if (!a || !here(c.u)) continue;
     const n = c.dice.length, r = Math.max(12 * d, Math.min(S * 0.33, 20 * d)) * (n > 6 ? 0.8 : 1), gap = r * 2.35, note = size * 0.95; g.font = `700 ${note.toFixed(1)}px ${LABEL}`;
     const w = n * gap + (c.note ? g.measureText(c.note).width + r * 0.4 : 0), [x, y] = find(c, a, w, r * 2.3, c.side < 0 ? [2, 1, 3, 0] : c.side > 0 ? [3, 1, 2, 0] : [1, 2, 3, 0]), landed = calm ? 1 : share(t, c.t0, c.land); g.globalAlpha = 1 - share(share(t, c.t0, c.t1), 0.78, 1); point(a, x, y, w, r * 2.3);
     c.dice.forEach((die, i) => { const q = clamp(landed * 1.15 - i * 0.03), roll = q < 1 && !calm, hop = roll ? Math.abs(Math.sin(q * Math.PI * 2.4)) * (1 - q) * r * 2 : 0; drawDie(g, die, x - w / 2 + gap * (i + 0.5) + (roll ? (1 - q) * r * rnd1(i, 4) * 2 : 0), y - hop, r, d, c.bone, roll ? (1 - q) * (5 + i) * (i % 2 ? 1 : -1) : 0, roll ? 1 + Math.floor(rnd(i, Math.floor(t / 45)) * die.d) : die.r); });

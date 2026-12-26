@@ -99,8 +99,9 @@ describe('areas and chains', () => {
   });
   it('pow.sorcery.gravity-collapse (6684): the caster inside is a combatant too', () => {
     const t = place(put(['AB..........', ...open(7)], { A: mage(['gravity-collapse'], { hp: 20 }), B: foe() }), [2, 3], [7, 3]).start('A');
-    act(t.dice(PASS, ...dice(3, 6, 2)), 'gravity-collapse', area(4, 3));
-    expect([dmg(t, 'A'), dmg(t, 'B')]).toEqual([8, 8]);
+    // Both reach the one square of the centre (R-193), and the second runs into the first: 1d6 more.
+    act(t.dice(PASS, ...dice(3, 6, 2), [6, 4]), 'gravity-collapse', area(4, 3));
+    expect([dmg(t, 'A'), dmg(t, 'B')].sort((x, y) => x - y)).toEqual([8, 12]);
     expect(at(t, 'A')[0]).toBeGreaterThan(2);
   });
   it('pow.sorcery.chaos-dominion (6702): a Monster fails without rolling, and the bonus AP of Vital Surge is refused', () => {

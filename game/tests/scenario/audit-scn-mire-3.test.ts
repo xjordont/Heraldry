@@ -358,17 +358,17 @@ describe('scn-mire-3, closed', () => {
     t.dice([8, 2, 'Tail Lash'], [6, 3, 'Constrict'], [6, 4, 'Constrict']).start('W');
     expect([60 - t.u('A').hp, t.left]).toEqual([10, 0]);
   });
-  it('mon.great-swamp-serpent.tail-lash (14669): each enemy has a roll of their own, because "within 3\"" is no Area of Effect (752)', () => {
+  it('mon.great-swamp-serpent.tail-lash (14669): one roll for "each such enemy" (R-267, 750)', () => {
     const t = den(put(open(14, 12), { W: [5, 5], A: [7, 5], B: [5, 9], C: [5, 2] }), { A: { ...hero, hp: 10 }, B: hero, C: hero });
     const w = t.s.map.w, b = t.u('B').sq, c = t.u('C').sq;
-    t.dice([8, 5, 'Tail Lash'], [8, 2, 'Tail Lash'], [12, 2]).start('W');
-    expect([60 - t.u('B').hp, 60 - t.u('C').hp].sort()).toEqual([2, 5]);
+    t.dice([8, 5, 'Tail Lash'], [12, 2]).start('W');
+    expect([60 - t.u('B').hp, 60 - t.u('C').hp]).toEqual([5, 5]);
     expect([t.u('B').sq, t.u('C').sq, t.left]).toEqual([b + 2 * w, c - 2 * w, 0]);
   });
   it('mon.great-swamp-serpent.tail-lash (14669): AV stops the damage and not the Push, and one Dodge saves only the one who Dodges', () => {
     const t = den(put(open(14, 12), { W: [5, 5], A: [7, 5], B: [5, 9], C: [5, 2] }), { A: { ...hero, hp: 10 }, B: { ...hero, av: 9 }, C: hero });
     const w = t.s.map.w, b = t.u('B').sq, c = t.u('C').sq;
-    t.set((s) => { s.units[t.id('A')].ap = 0; s.units[t.id('B')].ap = 0; s.units[t.id('C')].ap = 3; }).say('react.dodge').dice([8, 5, 'Tail Lash'], [8, 5, 'Tail Lash'], [20, 20], [12, 2]).start('W');
+    t.set((s) => { s.units[t.id('A')].ap = 0; s.units[t.id('B')].ap = 0; s.units[t.id('C')].ap = 3; }).say('react.dodge').dice([8, 5, 'Tail Lash'], [20, 20], [12, 2]).start('W');
     expect([t.u('B').hp, t.u('B').sq]).toEqual([60, b + 2 * w]);
     expect([t.u('C').hp, t.u('C').sq]).toEqual([60, c]);
   });
@@ -466,7 +466,7 @@ describe('scn-mire-3, sweep-3', () => {
     rows[10] = '#'.repeat(16);
     const t = den(rows, { A: { ...hero, hp: 10 }, B: hero, C: hero }).set((s) => { s.apl = 5; });
     const b = t.u('B').sq, c = t.u('C').sq, w = t.s.map.w;
-    t.dice([8, 1, 'Tail Lash'], [8, 1, 'Tail Lash'], [12, 2]).start('W');
+    t.dice([8, 1, 'Tail Lash'], [12, 2]).start('W');
     expect([60 - t.u('B').hp, 60 - t.u('C').hp]).toEqual([3, 3]);
     expect([b - t.u('B').sq, (t.u('C').sq - c) / w]).toEqual([2, 1]);
   });
@@ -478,5 +478,29 @@ describe('scn-mire-3, sweep-3', () => {
     const hp = [t.u('A').hp, t.u('B').hp];
     t.dice([8, 4, 'Tail Lash'], [12, 2]).start('W');
     expect([hp[0] - t.u('A').hp, hp[1] - t.u('B').hp, t.left]).toEqual([3, 4, 0]);
+  });
+});
+
+describe('scn.mire-5, sweep 3', () => {
+  it('scn.mire-5 (14612): the Usurpers are sent to the Pact in exactly the rounds in which the text lets them make it', () => {
+    for (const hurt of [0, 1, 2, 3, 4, 5]) for (let r = Math.max(1, hurt); r <= 7; r++) {
+      const t = round(rivals(), r).set((s) => { if (hurt) s.scen.hurtRound = hurt; }).put('B1', 'sal').start('B1');
+      const wants = t.j.def.goals!(t.j, 1).some((g) => g.k === 'use' && g.u === t.u('sal').id);
+      // Rounds that lie wholly between the blow, or the beginning, and this one.
+      const full = r - hurt - 1 >= 2;
+      expect(wants, `hurt in ${hurt}, now ${r}`).toBe(full);
+      const act = t.j.def.goals!(t.j, 1).find((g) => g.act)?.act ?? `${M5}.salttides-pact#act.pact`;
+      expect(!t.no(`ability:${act}@${t.u('sal').id}`), `legal, hurt in ${hurt}, now ${r}`).toBe(full);
+    }
+  });
+  it('scn.mire-5 (14551, 14608): after the ritual, and when it has failed, nobody is spared, and the Cursebreakers never have a Pact to make', () => {
+    const t = round(rivals(), 7), kinds = (side: 0 | 1): string[] => t.j.def.goals!(t.j, side).filter((g) => g.u === t.u('sal').id).map((g) => g.k);
+    expect(kinds(1)).toContain('spare');
+    expect(kinds(0)).toEqual(['kill']);
+    t.round();
+    expect(t.s.scen.ritualDone).toBeTruthy();
+    expect(kinds(1)).toEqual(['kill']);
+    const u = round(flipped(), 3), of = (side: 0 | 1): string[] => u.j.def.goals!(u.j, side).filter((g) => g.u === u.u('sal').id).map((g) => g.k).sort();
+    expect([of(0), of(1)]).toEqual([['spare', 'use'], ['kill']]);
   });
 });

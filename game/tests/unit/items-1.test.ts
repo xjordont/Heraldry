@@ -126,11 +126,11 @@ describe('shields', () => {
     expect(t.left).toBe(0);
     expect(lost(t, 'B')).toBe(2 + 3);
   });
-  it('itm.arrow-catcher-round-shield (4703): not beyond 2", not the holder, not from a fallen holder, and not in melee', () => {
+  it('itm.arrow-catcher-round-shield (4703): not beyond 2", not the holder, and not in melee, but still from a holder who is Knocked Out (R-285)', () => {
     const far = shot(['A.....B..C', '..........']).dice([8, 7]).act('attack:0', 'B');
     expect(lost(far, 'B')).toBe(7 + 3);
     expect(lost(shot(['A.....C.B.', '..........']).dice([8, 7]).act('attack:0', 'C'), 'C')).toBe(7 + 3);
-    expect(lost(shot(['A.....BC..', '..........'], { hp: 0 }).dice([8, 7]).act('attack:0', 'B'), 'B')).toBe(7 + 3);
+    expect(lost(shot(['A.....BC..', '..........'], { hp: 0 }).dice([8, 7], [8, 2]).act('attack:0', 'B'), 'B')).toBe(2 + 3);
     expect(lost(shot(['AB........', '.C........'], {}, 'wpn.mace').dice([6, 5]).act('attack:0', 'B'), 'B')).toBe(5 + 2);
   });
   const guard = (ab: string, ops: { kind: 'power' | 'ability'; side?: 0 | 1 }): Rolled => {
@@ -204,9 +204,9 @@ describe('shields', () => {
     const own = put(['.B......', '.A......', '..D.....'], { A: hero(['wpn.battleaxe'], {}, [5, 0, 0, 0]), B: { m: 'mon.goblin', hp: 1 }, D: bad(['itm.bulwark-of-the-ancients']) }).start('A').say('D').act('attack:0', 'B');
     expect(lost(own, 'D')).toBe(0);
   });
-  it('itm.bulwark-of-the-ancients (4719): a fallen holder protects nobody', () => {
+  it('itm.bulwark-of-the-ancients (4719, R-285): a Knocked Out holder still protects', () => {
     const t = put(['..B.....', '.A......', '..CD....'], { A: hero(['wpn.battleaxe'], {}, [5, 0, 0, 0]), B: { m: 'mon.goblin', hp: 1 }, C: foe({ hp: 60 }), D: bad(['itm.bulwark-of-the-ancients'], { hp: 0 }) }).start('A').say('C');
-    expect(lost(t.act('attack:0', 'B'), 'C')).toBeGreaterThan(0);
+    expect(lost(t.act('attack:0', 'B'), 'C')).toBe(0);
   });
   it('itm.bulwark-of-the-ancients (4719): a Sweep cannot take in the protected', () => {
     const sweep = (sh: string): string | null => put(['..B.....', '.A......', '..CD....'], { A: hero(['wpn.glaive'], {}, [5, 1, 0, 0]), B: foe(), C: foe(), D: bad([sh]) }).start('A').no('attack:0', 'B', { opts: ['sweep'] });

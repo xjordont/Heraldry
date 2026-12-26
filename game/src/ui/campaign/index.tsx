@@ -12,11 +12,12 @@ import { Make } from './make.tsx';
 import { begin, fight, kept, load, openCampaign, takeBack } from './open.ts';
 import { camp, to } from './parts.tsx';
 import { Brief, Road } from './road.tsx';
-import { Outfit, Town } from './town.tsx';
+import { Outfit } from './gear.tsx';
+import { Town } from './town.tsx';
 
 function Waiting({ text }: { text: string }) { return <div class="muster"><Page title="Campaign" arms={11}><p class="lede" role="status">{text}</p></Page><footer class="page-foot"><Btn onClick={() => to()}>The Stronghold</Btn></footer></div>; }
 /** The page for whatever comes next. */
-function Now() {
+function Now({ path }: { path: string[] }) {
   const s = camp.value!, c = s.c.value, a = s.ask.value;
   switch (s.place.value) {
     case 'over': return <End c={c} />;
@@ -26,22 +27,28 @@ function Now() {
     case 'make': return <Make key={a!.title} a={a!} c={c} />;
     case 'outfit': return <Outfit a={a!} c={c} />;
     case 'road': return <Road a={a!} c={c} />;
-    case 'town': return a!.k === 'draft' ? <Make a={a!} c={c} /> : <Town a={a!} c={c} />;
+    case 'town': return a!.k === 'draft' ? <Make a={a!} c={c} /> : <Town a={a!} c={c} path={path} />;
     default: return <Waiting text={s.busy.value ?? 'One moment.'} />;
   }
 }
 export function Campaigns({ arg }: { arg: string }) {
-  const [id, page = '', what = ''] = arg.split('/'), here = !!id && id !== 'new', s = camp.value, meta = saves.value.find((m) => m.id === id);
+  const [id, page = '', ...path] = arg.split('/'), what = path.join('/'), here = !!id && id !== 'new', s = camp.value, meta = saves.value.find((m) => m.id === id);
   useEffect(() => { if (here && s?.id !== id && meta) void load(meta); }, [id, meta, s]);
   // Every step of the campaign begins at the top of its page.
-  const step = s && s.id === id ? `${page}${what}|${s.place.value}|${s.c.value.n}|${s.ask.value?.at}` : arg;
-  useEffect(() => { document.querySelector('.scroll')?.scrollTo(0, 0); }, [step]);
+  const step = s && s.id === id ? `${page}${what}|${s.place.value}|${s.c.value.n}|${s.ask.value?.at}${s.place.value === 'home' ? s.ask.value?.n ?? '' : ''}` : arg;
+  useEffect(() => {
+    const box = document.querySelector('.scroll');
+    box?.scrollTo(0, 0);
+    // A question of the Aftermath is never out of sight: on a small screen the page begins at it.
+    const q = s?.place.value === 'home' ? box?.querySelector('.question') : null, one = q?.querySelector('.choice, .hero-row');
+    if (box && q && one && one.getBoundingClientRect().bottom > box.getBoundingClientRect().bottom) box.scrollTo(0, q.getBoundingClientRect().top - box.getBoundingClientRect().top - 8);
+  }, [step]);
   if (!id) return <List />;
   if (id === 'new') return <New />;
   if (s?.id !== id) return <Page title="Campaign" arms={11}>{trouble.value ? <p class="panel" role="alert">{trouble.value}</p> : store.value && saves.value.length && !meta ? <p class="lede">This campaign is not kept here any more.</p> : <p class="lede" role="status">Unrolling the map.</p>}<div class="row"><Btn onClick={() => go('campaign')}>Your campaigns</Btn></div></Page>;
   const c = s.c.value;
   switch (page) {
-    case 'go': return <Now />;
+    case 'go': return <Now path={path} />;
     case 'hero': return <Hero c={c} id={what} />;
     case 'roster': return <Roster c={c} />;
     case 'ledger': return <Ledger c={c} />;

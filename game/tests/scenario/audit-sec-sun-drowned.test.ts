@@ -520,11 +520,11 @@ describe('the second audit', () => {
     for (const m of l) t.ops('', [{ op: 'damage', to: '$x', roll: '999', type: 'psychic', ignoreAv: true }], { x: m.id });
     expect(paid(t, TOMB)).toBe(12 + 30);
   });
-  it(`sec.sun-drowned.glyph-of-the-burning-sun (11783, second audit): somebody already within 1" who moves on within 1" sets it off; pushed past it as well; one roll of damage each, and it bursts once`, () => {
+  it(`sec.sun-drowned.glyph-of-the-burning-sun (11783, second audit): somebody already within 1" who moves on within 1" sets it off; pushed past it as well; and it bursts once`, () => {
     const t = flat(go(GLYPH)), q = mid(t), w = t.s.map.w; shift(t, 'glyph', q); bare(t, 'A1', 'A2');
     exactly(t, 'A1', q + 1); exactly(t, 'A2', q + 2 * w);
     const hp = [t.u('A1').hp, t.u('A2').hp];
-    t.start('A1').dice([20, 2], [10, 3], [20, 19]).move(q % w, Math.floor(q / w));
+    t.start('A1').dice([20, 2], [20, 19], [10, 3]).move(q % w, Math.floor(q / w));
     expect([t.left, hp[0] - t.u('A1').hp, hp[1] - t.u('A2').hp, conds(t, 'A2')]).toEqual([0, 3, 0, []]);
     t.free().move(q % w + 1, Math.floor(q / w));
     expect(hp[0] - t.u('A1').hp).toBe(3);

@@ -4,13 +4,13 @@ import { picker, randomAnswer } from '../../src/ai/random.ts';
 import { loadDb, type Db } from '../../src/data/load.ts';
 import type { Ask, State } from '../../src/engine/types.ts';
 import { begin, newBattle, reopen, replayNo, type Battle, type Saved } from '../../src/game/battle.ts';
-import { facts } from '../../src/game/brief.ts';
+import { aim, facts, inShort } from '../../src/game/brief.ts';
 import { openEngine } from '../../src/game/engine.ts';
 import { lessonBefore, LESSONS, quote } from '../../src/game/lessons.ts';
 import { adventures, alter, draftOrder, draftPick, draftTurn, makePlan, planNo, roster, type Plan } from '../../src/game/plan.ts';
 import { chance, rivalFor } from '../../src/game/rival.ts';
 import { chosen, fitting, flip, HAND, packsOf, placing, VARIANTS, withPacks } from '../../src/game/variants.ts';
-import { suggested } from '../../src/scenarios/index.ts';
+import { SCN, suggested } from '../../src/scenarios/index.ts';
 import { engine } from '../../src/engine/index.ts';
 import { decode, encode } from '../../src/save/codec.ts';
 import { checkParty } from '../../src/setup/party.ts';
@@ -148,12 +148,17 @@ describe('a battle', () => {
     await play(b, (x) => x.moves.length > 12 && !!x.ask.peek() && !x.canUndo.peek());
     expect(reopen(decode<Saved>(encode(last)), { db, id: 'b1' }).canUndo.peek()).toBe(false);
   });
+  it('says in a few words what an adventure is about', () => {
+    const of = (id: string): string => inShort(aim(db, id, 'pve'));
+    expect([of('scn.greenmark-1'), of('scn.greenmark-2'), of('scn.mire-3'), of('scn.pale-city-1'), of('tobj.the-gauntlet')]).toEqual(['Defeat the Great Forest Boar', 'Activate most of the Standing Stones', 'Defeat the Mire Titan', 'Extract half of the Arcane Treasure Chests', 'Slay the Boss']);
+    for (const id of SCN.scenarios.keys()) expect(of(id).length, id).toBeLessThan(90);
+  });
   it('can be given up, with a warning that says what it costs', async () => {
     const b = start();
     await play(b, (x) => !!x.ask.peek());
     expect(b.leave!.concede.text).toMatch(/Black Briar Raiders win/);
     // Basic Mode has no injuries, so none can stand (16570).
-    expect(b.leave!.concede.text).toMatch(/^Black Briar Raiders wins\. /);
+    expect(b.leave!.concede.text).toMatch(/^Black Briar Raiders win\. /);
     expect(b.view.peek().rules.injuries).toBe(false);
     expect(b.leave!.concede.text).not.toMatch(/injur/);
     b.leave!.concede.go();

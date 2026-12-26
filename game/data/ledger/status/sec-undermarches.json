@@ -35,12 +35,14 @@
    "sec.undermarches.spider-ambush-ledge-and-eggs (11458)",
    "sec.undermarches.spider-ambush-ledge-and-eggs (11457)",
    "sec.undermarches.spider-ambush-ledge-and-eggs (11456)",
-   "tests/scenario/audit-sec-undermarches.test.ts"
+   "tests/scenario/audit-sec-undermarches.test.ts",
+   "tests/scenario/consistency-1.test.ts#R-325, sec.undermarches.spider",
+   "tests/scenario/audit-consistency-1.test.ts#audit sec.undermarches.spider-ambush-ledge-and-eggs"
   ],
   "implementedBy": "sec-undermarches author",
   "ruling": "The ledge is 2 by 2 squares and 2 inches high. A brood comes on a step or a teleport within 2 inches.",
-  "note": "Corrected by the auditor: a Hero who is pushed to within 2 inches triggers the sac too, and the rival wants a triggered sac, and an exit for its bearer. A sac under later Blocking Terrain moves to the nearest legal space (engine, 11037).",
-  "auditedBy": "sec-undermarches closer",
+  "note": "Corrected by the auditor: a Hero who is pushed to within 2 inches triggers the sac too, and the rival wants a triggered sac, and an exit for its bearer. A sac under later Blocking Terrain moves to the nearest legal space (engine, 11037). Moving within the distance includes forced movement and arrival by teleport (R-325, 1353 to 1355).",
+  "auditedBy": "consistency-audit-1",
   "auditedHash": "1124d3e880f8640c"
  },
  {
@@ -72,15 +74,14 @@
  },
  {
   "id": "sec.undermarches.lost-miners-final-stand",
-  "status": "audited",
+  "status": "tested",
   "tests": [
    "sec.undermarches.lost-miners-final-stand (11474)",
    "tests/scenario/audit-sec-undermarches.test.ts"
   ],
   "implementedBy": "sec-undermarches author",
   "ruling": "The Unstable Wall is 2 by 2 squares of rock, chosen by the open square in front of it, since a wall square cannot be chosen.",
-  "auditedBy": "sec-undermarches auditor",
-  "auditedHash": "3784a02640148ebc"
+  "note": "Corrected after the simulation of all endings (tools/outcomes.ts): the wall's own terrain now names the Unstable Wall as its object, so that a battle with one is sound. Needs a new audit."
  },
  {
   "id": "sec.undermarches.echoing-chasm-of-nightmares",
@@ -110,17 +111,18 @@
  },
  {
   "id": "sec.undermarches.ancient-cave-hazard-swinging-log",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "sec.undermarches.ancient-cave-hazard-swinging-log (11492)",
    "sec.undermarches.ancient-cave-hazard-swinging-log (11489, 11491)",
    "sec.undermarches.ancient-cave-hazard-swinging-log (11490)",
-   "tests/scenario/audit-sec-undermarches.test.ts"
+   "tests/scenario/audit-sec-undermarches.test.ts",
+   "tests/scenario/audit-consistency-1.test.ts#audit sec.undermarches.ancient-cave-hazard-swinging-log"
   ],
   "implementedBy": "sec-undermarches author",
   "ruling": "Behind the wire is the far side from whoever sets it off: the log sweeps the wire square and the two beyond it. The line is square to the wire. Flyers pass over.",
-  "note": "Corrected by the auditor: the log runs square to the wire, also for whoever comes at a slant; a push over the wire and a Large combatant count as crossing. Corrected after an audit: the Interact was also offered to everybody from anywhere on the map, because the rule that holds it is global (src/engine/legal.ts abilitiesOf). It is now done only beside its object: tests/scenario/object-acts.test.ts. For another auditor.",
-  "auditedBy": "sec-undermarches closer",
+  "note": "Corrected by the auditor: the log runs square to the wire, also for whoever comes at a slant; a push over the wire and a Large combatant count as crossing. Corrected after an audit: the Interact was also offered to everybody from anywhere on the map, because the rule that holds it is global (src/engine/legal.ts abilitiesOf). It is now done only beside its object: tests/scenario/object-acts.test.ts. For another auditor. One damage roll for all whom it reaches (R-267, 750).",
+  "auditedBy": "consistency-audit-1",
   "auditedHash": "bf77d65801bc010b"
  },
  {
@@ -139,30 +141,33 @@
  },
  {
   "id": "sec.undermarches.sulphur-pool-and-geyser",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "sec.undermarches.sulphur-pool-and-geyser (11500)",
    "sec.undermarches.sulphur-pool-and-geyser (11504)",
    "sec.undermarches.sulphur-pool-and-geyser (11505)",
-   "tests/scenario/audit-sec-undermarches.test.ts"
+   "tests/scenario/audit-sec-undermarches.test.ts",
+   "tests/scenario/audit-consistency-1.test.ts#audit sec.undermarches.sulphur-pool-and-geyser"
   ],
   "implementedBy": "sec-undermarches author",
   "ruling": "The vent is one square of the pool, chosen at random, and the Line starts there.",
-  "note": "Corrected by the auditor: the rival no longer wants a vent that is capped. Corrected after an audit: the Interact was also offered to everybody from anywhere on the map, because the rule that holds it is global (src/engine/legal.ts abilitiesOf). It is now done only beside its object: tests/scenario/object-acts.test.ts. For another auditor.",
-  "auditedBy": "sec-undermarches closer",
+  "note": "Corrected by the auditor: the rival no longer wants a vent that is capped. Corrected after an audit: the Interact was also offered to everybody from anywhere on the map, because the rule that holds it is global (src/engine/legal.ts abilitiesOf). It is now done only beside its object: tests/scenario/object-acts.test.ts. For another auditor. One damage roll for all whom it reaches (R-267, 750).",
+  "auditedBy": "consistency-audit-1",
   "auditedHash": "e8fdd166884aa36c"
  },
  {
   "id": "sec.undermarches.predators-glowing-lure",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "sec.undermarches.predators-glowing-lure (11510)",
-   "tests/scenario/audit-sec-undermarches.test.ts"
+   "tests/scenario/audit-sec-undermarches.test.ts",
+   "tests/scenario/consistency-1.test.ts#R-325, sec.undermarches.predators",
+   "tests/scenario/audit-consistency-1.test.ts#audit sec.undermarches.predators-glowing-lure"
   ],
   "implementedBy": "sec-undermarches author",
   "ruling": "Interact is 1 AP. The Pearl is paid as Coins to the party that defeats the Lurker.",
-  "note": "Corrected by the auditor: the dark pool is laid where the cavern has no water; a push or a teleport to within 1 inch counts. Corrected after an audit: the Interact was also offered to everybody from anywhere on the map, because the rule that holds it is global (src/engine/legal.ts abilitiesOf). It is now done only beside its object: tests/scenario/object-acts.test.ts. For another auditor.",
-  "auditedBy": "sec-undermarches closer",
+  "note": "Corrected by the auditor: the dark pool is laid where the cavern has no water; a push or a teleport to within 1 inch counts. Corrected after an audit: the Interact was also offered to everybody from anywhere on the map, because the rule that holds it is global (src/engine/legal.ts abilitiesOf). It is now done only beside its object: tests/scenario/object-acts.test.ts. For another auditor. Moving within the distance includes forced movement and arrival by teleport (R-325, 1353 to 1355).",
+  "auditedBy": "consistency-audit-1",
   "auditedHash": "8cefd808d46ba16d"
  },
  {
@@ -226,7 +231,7 @@
  },
  {
   "id": "sec.undermarches.dormant-ember-guardians",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "sec.undermarches.dormant-ember-guardians (11537)",
    "sec.undermarches.dormant-ember-guardians (11540)",
@@ -235,11 +240,15 @@
    "tests/scenario/audit-sec-undermarches.test.ts#sec.undermarches.dormant-ember-guardians (11540): an Explosion whose edge lies 6\" away",
    "tests/scenario/audit-sec-undermarches.test.ts#sec.undermarches.dormant-ember-guardians (11540): a Dragon Egg that bursts 5\" away beside a Hero",
    "tests/scenario/audit-sec-undermarches.test.ts#sec.undermarches.dormant-ember-guardians (11540): a Dragon Egg that bursts 5\" away wakes them although nobody",
-   "tests/scenario/audit-sec-undermarches.test.ts#sec.undermarches.dormant-ember-guardians (11540): both Guardians take the one who disturbed them"
+   "tests/scenario/audit-sec-undermarches.test.ts#sec.undermarches.dormant-ember-guardians (11540): both Guardians take the one who disturbed them",
+   "tests/scenario/audit-sec-undermarches.test.ts#sec.undermarches.dormant-ember-guardians (11540): the real Dragon Egg",
+   "tests/scenario/audit-sec-undermarches.test.ts#sec.undermarches.dormant-ember-guardians (11538): nobody is offered"
   ],
   "implementedBy": "sec-undermarches author",
-  "ruling": "They wake by Interact, an Explosion, or an effect tagged stone or tremor within 6 inches; damage alone does not wake them.",
-  "note": "Engine corrected by the lead (ops.ts: an Explosion that touches nobody still occurs, 7626); the audit test passes. Somebody else signs."
+  "ruling": "They wake by Interact, an Explosion, or an effect tagged stone or tremor within 6 inches; damage alone does not wake them. Mud Patch (6817) and Quicksand (6939) change how the ground is walked on and name no stone or earth terrain, so they do not wake them (11540).",
+  "note": "Corrected by the closer: stone that somebody breaks within 6 inches (the World-Breaker, an unnamed change of terrain) wakes the Guardians, and whoever did it is their Primary Target; so does an Explosion that is nobody's doing, without a target. Engine corrected by the lead (ops.ts: an Explosion that touches nobody still occurs, 7626; legal.ts: the Interact is offered only beside the formation). Sweep-3 auditor c4: both hold, tested with the real Dragon Egg at 9 and 10 inches, its owner as the Primary Target, and with a Hero far from the formation.",
+  "auditedBy": "sweep-3 auditor c4",
+  "auditedHash": "59d210ab4082ce81"
  },
  {
   "id": "sec.undermarches.flooded-section-with-hidden-current",
@@ -273,12 +282,13 @@
   "tests": [
    "sec.undermarches.rumbling-forewarning-of-collapse (11555, 11556)",
    "sec.undermarches.rumbling-forewarning-of-collapse (11555)",
-   "tests/scenario/audit-sec-undermarches.test.ts"
+   "tests/scenario/audit-sec-undermarches.test.ts",
+   "tests/scenario/audit-consistency-1.test.ts#audit sec.undermarches.rumbling-forewarning-of-collapse"
   ],
   "implementedBy": "sec-undermarches author",
   "ruling": "The margin is the total less 12. A tie between parties is a new roll-off. The random Hero is drawn at the end of Round 2, and the area is centred on their position when it collapses.",
-  "note": "Corrected by the auditor: without a success, the collapse comes down where the random Hero stands in Round 3, and the marked area is visible.",
-  "auditedBy": "sec-undermarches closer",
+  "note": "Corrected by the auditor: without a success, the collapse comes down where the random Hero stands in Round 3, and the marked area is visible. One damage roll for all whom it reaches (R-267, 750).",
+  "auditedBy": "consistency-audit-1",
   "auditedHash": "5c3b37c4bd732961"
  }
 ]

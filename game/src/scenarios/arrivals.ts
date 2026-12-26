@@ -26,15 +26,22 @@ export function roomNear(s: State, at: Sq, sz: SizeCode, r: number, mates: Unit[
   const w = s.map.w, tight = (q: Sq): number => (mates.some((m) => distHalf(w, q, sz, m.sq, m.sz) <= 3) ? 3 : 0);
   return l.map((q, i) => ({ q, v: distHalf(w, q, sz, at, 1) + tight(q), i })).sort((a, b) => a.v - b.v || a.i - b.i)[0].q;
 }
-/** Every free place within `r` inches, nearest first. */
-export function placesWithin(s: State, at: Sq, sz: SizeCode, r: number): Sq[] {
+/** Every free place within `r` inches, nearest first; `of`: the size of what stands at `at`, whose nearest square counts. */
+export function placesWithin(s: State, at: Sq, sz: SizeCode, r: number, of: SizeCode = 1): Sq[] {
   const g = G2(s), o = occ(s), out: { q: Sq; d: number }[] = [];
-  for (let q = 0; q < g.n; q++) { const d = distHalf(g.w, q, sz, at, 1); if (d <= r * 2 && canPlace(g, o, q, sz)) out.push({ q, d }); }
+  for (let q = 0; q < g.n; q++) { const d = distHalf(g.w, q, sz, at, of); if (d <= r * 2 && canPlace(g, o, q, sz)) out.push({ q, d }); }
   return out.sort((a, b) => a.d - b.d || a.q - b.q).map((x) => x.q);
 }
-/** Adjacent places (2.6: LOS, and no more than 1" of height), nearest first. 11037: with none of them free, the nearest within 2". */
-const placesBeside = (s: State, of: { sq: Sq; sz: SizeCode; z: number }, sz: SizeCode): Sq[] => { const g = G2(s), l = placesWithin(s, of.sq, sz, 2 + of.sz), a = l.filter((q) => adjacent(g, q, sz, level(g, q, sz), of.sq, of.sz, of.z)); return a.length ? a : placesWithin(s, of.sq, sz, 2); };
-export interface Lay { /** The terms of its place, for each of its Monsters. */ spot?: SpotSpec; units: { m: string; at?: Sq; name?: string; key?: string; primary?: boolean }[]; name: string; at: Sq; guard?: Sq; awake?: boolean; hostileToAll?: boolean; wait?: boolean; x?: Record<string, Json>; noCv?: boolean }
+/** Somebody who has room goes first, so that a Large Monster without room holds back nobody else: "delay that placement" (11037). */
+const leading = <X>(l: X[], room: (x: X) => Sq[]): X[] | null => {
+  const k = l.findIndex((x) => room(x).length > 0);
+  return k < 0 ? null : [l[k], ...l.slice(0, k), ...l.slice(k + 1)];
+};
+/** Adjacent places (469: they overlap, where what stood there is gone, or neighbour; 2.6: LOS, and no more than 1" of height), nearest first. 11037: with none of them free, the nearest within 2". */
+const placesBeside = (s: State, of: { sq: Sq; sz: SizeCode; z: number }, sz: SizeCode): Sq[] => { const g = G2(s), l = placesWithin(s, of.sq, sz, 2, of.sz), a = l.filter((q) => distHalf(g.w, q, sz, of.sq, of.sz) === 0 || adjacent(g, q, sz, level(g, q, sz), of.sq, of.sz, of.z)); return a.length ? a : l; };
+/** Places within the printed distance or, with none of them free, the nearest within 2" (11037). */
+const placesNear = (s: State, at: Sq, sz: SizeCode, r: number): Sq[] => { const l = placesWithin(s, at, sz, r); return l.length ? l : placesWithin(s, at, sz, 2); };
+export interface Lay { /** The terms of its place, for each of its Monsters. */ spot?: SpotSpec; units: { m: string; at?: Sq; name?: string; key?: string; primary?: boolean; /** A party has chosen `at`: exactly there, however near another of them stands. */ exact?: boolean }[]; name: string; at: Sq; guard?: Sq; awake?: boolean; hostileToAll?: boolean; wait?: boolean; x?: Record<string, Json>; noCv?: boolean }
 const naming = (s: State, m: string, own?: string): string => { const p = D.profile(m), n = s.units.filter((x) => x.key === m).length; return own ?? (n ? `${p.name} ${n + 1}` : p.name); };
 /** Makes a Group before the adventure starts. `wait` keeps it off the board. A big Monster with a mark of its own size stands exactly there. */
 export function layGroup(g: G, d: Lay): GroupState {
@@ -51,7 +58,7 @@ export function layGroup(g: G, d: Lay): GroupState {
     if (d.wait) continue;
     const at = y.at ?? d.at, drawn = y.at !== undefined && p.sz > 1 && Object.values(s.map.marks).some((c) => c[0] === at && c.length === p.sz * p.sz) && canPlace(G2(s), occ(s), at, p.sz, -1), ok = y.at === undefined ? may.get(p.sz) : null;
     // The terms of the place go before the 3" of 7600, as far as 6" away.
-    const exact = ok?.has(at) && !mates.length && canPlace(G2(s), occ(s), at, p.sz, -1), q = drawn || exact ? at : (ok ? roomNear(s, at, p.sz, 3, mates, ok) ?? roomNear(s, at, p.sz, 6, mates, ok) : null) ?? roomNear(s, at, p.sz, 3, mates) ?? nearestPlaces(G2(s), occ(s), p.sz, { sq: at, sz: 1 })[0];
+    const exact = (y.exact || (ok?.has(at) && !mates.length)) && canPlace(G2(s), occ(s), at, p.sz, -1), q = drawn || exact ? at : (ok ? roomNear(s, at, p.sz, 3, mates, ok) ?? roomNear(s, at, p.sz, 6, mates, ok) : null) ?? roomNear(s, at, p.sz, 3, mates) ?? nearestPlaces(G2(s), occ(s), p.sz, { sq: at, sz: 1 })[0];
     if (q === undefined) { u.at = 'gone'; continue; }
     stand(s, u, q); mates.push(u);
     g.emit('place', { u: u.id, sq: q, z: u.z, how: 'setup' });
@@ -97,13 +104,13 @@ export function arriveGroup(g: G, n: number, sq: Sq, again = false): boolean {
   };
   // The rest of a Group that stands already makes no seventh.
   if (groupsOn(s) >= 6 && !gr.units.some((i) => ['in', 'burrowed', 'swallowed'].includes(s.units[i].at))) return no('Six Monster Groups are on the battlefield', true);
-  const begun = gr.units.some((i) => on(s.units[i])), q0 = placesWithin(s, sq, us[0].sz, begun ? 3 : 2)[0];
-  if (q0 === undefined) return no(again ? 'There is no room' : 'There is no room yet', again);
+  const begun = gr.units.some((i) => on(s.units[i])), line = leading(us, (u) => placesWithin(s, sq, u.sz, begun ? 3 : 2));
+  if (!line) return no(again ? 'There is no room' : 'There is no room yet', again);
   if (gr.x) delete gr.x.wait;
   g.emit('reinforce', { n, ok: true, sq, name: gr.name });
   const mates: Unit[] = gr.units.map((i) => s.units[i]).filter(on);
   let rest = 0;
-  for (const u of us) { const q = roomNear(s, sq, u.sz, 3, mates); if (q === null) { if (again) u.at = 'gone'; else rest++; continue; } putAt(g, u, q, 'arrives'); u.acted = s.phase === 'monster'; mates.push(u); }
+  for (const u of line) { const q = roomNear(s, sq, u.sz, 3, mates); if (q === null) { if (again) u.at = 'gone'; else rest++; continue; } putAt(g, u, q, 'arrives'); u.acted = s.phase === 'monster'; mates.push(u); }
   if (rest) late(s).push({ t: 'group', n, sq, r: tried(s) });
   if (gr.x?.wake) wakeGroup(g, n, 'arrives');
   return true;
@@ -128,6 +135,8 @@ export interface Reinforce {
   within?: number;
   /** Adjacent to whatever has this size and height at `sq`. */
   beside?: { sz: SizeCode; z: number };
+  /** A rule that each of them has for the adventure, also whoever had to wait for room. */
+  rule?: string;
   /** May activate in the Monster Phase that is going on. */
   ready?: boolean;
   /** A bestiary Monster that is worth its printed CV after all. */
@@ -143,13 +152,15 @@ export function ferry(s: State, said: readonly number[] = []): { side: Side; ent
   const l = ((s.scen.carried as Record<string, unknown> | undefined)?.ferry ?? []) as { side: Side; n: number; ent: string }[], used = Number(s.scen.$ferry ?? 0);
   return l.find((x) => used < x.n && !said.includes(x.side)) ?? null;
 }
+/** Where the first of them may stand. The rest of an event whose Group stands already has the 3" of 7600. */
+const opening = (s: State, d: Reinforce, live: boolean) => (m: string): Sq[] => { const sz = D.profile(m).sz; return d.beside ? placesBeside(s, { sq: d.sq, ...d.beside }, sz) : placesNear(s, d.sq, sz, Math.max(d.within ?? 2, d.rest && live && d.within === undefined ? 3 : 0)); };
 /** Why this event cannot resolve now, or null. */
 export function reinforceNo(s: State, d: Reinforce, again = false): string | null {
   if (!again && s.phase === 'monster' && s.opts.mode === 'pve') { const c = s.scen.$sent as { r: number; n: number } | undefined; if (c?.r === s.round && c.n >= 2) return 'Two reinforcement events have already resolved in this Monster Phase'; }
   const gr = s.groups.find((x) => x.x?.sent === d.key), live = !!gr && gr.units.some((i) => ['in', 'burrowed', 'swallowed'].includes(s.units[i].at));
   if (!live && groupsOn(s) >= 6) return 'Six Monster Groups are on the battlefield';
   const l = swarmed(s, d);
-  return l.length && placesWithin(s, d.sq, D.profile(l[0]).sz, 2)[0] === undefined ? 'There is no room' : null;
+  return l.length && !leading(l, opening(s, d, live)) ? 'There is no room' : null;
 }
 /** One reinforcement event (11037). Returns who arrived: nobody yet, if a party has to be asked first (15452). */
 export function reinforce(g: G, d: Reinforce, again = false): Uid[] {
@@ -162,18 +173,19 @@ export function reinforce(g: G, d: Reinforce, again = false): Uid[] {
   // 14812: only events that resolve count, and what waits for room belongs to the event that sent it.
   if (!again && s.phase === 'monster' && s.opts.mode === 'pve') { const c = (s.scen.$sent ??= { r: 0, n: 0 }) as { r: number; n: number }; if (c.r !== s.round) { c.r = s.round; c.n = 0; } c.n++; }
   let gr = s.groups.find((x) => x.x?.sent === d.key);
-  const list = swarmed(s, d), rest: Record<string, number> = {};
+  const all = swarmed(s, d), list = leading(all, opening(s, d, !!gr && gr.units.some((i) => on(s.units[i])))) ?? all, rest: Record<string, number> = {};
   if (!gr) { gr = group(s, d.name ?? D.profile(list[0]).name, d.guard ?? d.sq, d.awake !== false); gr.x = { sent: d.key }; if (d.hostileToAll) gr.hostileToAll = true; if (d.hostile) setHostile(g, gr, d.hostile, d.side ?? 0); }
   const out: Uid[] = [], mates = gr.units.map((i) => s.units[i]).filter(on);
   g.emit('reinforce', { ok: true, n: gr.n, sq: d.sq, name: gr.name, key: d.key });
   for (const m of list) {
     if ((d.cap !== undefined || roleOf(m) === 'Minion') && gr.units.filter((i) => on(s.units[i]) && (d.cap !== undefined || roleOf(s.units[i].key) === 'Minion')).length >= (d.cap ?? 6)) break;
     if (d.total !== undefined && gr.units.length >= d.total) break;
-    const p = D.profile(m), q = d.beside ? placesBeside(s, { sq: d.sq, ...d.beside }, p.sz)[0] : d.within !== undefined ? placesWithin(s, d.sq, p.sz, d.within)[0] : roomNear(s, d.sq, p.sz, 3, mates) ?? undefined;
+    const p = D.profile(m), q = d.beside ? placesBeside(s, { sq: d.sq, ...d.beside }, p.sz)[0] : d.within !== undefined ? placesNear(s, d.sq, p.sz, d.within)[0] : roomNear(s, d.sq, p.sz, 3, mates) ?? undefined;
     if (q === undefined) { rest[m] = (rest[m] ?? 0) + 1; continue; }
     // 11039: a bestiary Monster that a rule sends is worth nothing. The scenario's own Monsters keep their printed CV.
     const u = enlist(s, actor(s, p, { side: 2, group: gr.n, name: naming(s, m), noCv: !(T.own.has(m) || d.cv) }));
     putAt(g, u, q, 'reinforce');
+    if (d.rule) attach(g, u, d.rule, -1, { t: 'adventure' });
     u.acted = s.phase === 'monster' ? !d.ready : false;
     out.push(u.id); mates.push(u);
   }

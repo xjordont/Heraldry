@@ -15,7 +15,7 @@ export { battleOf, report, type Battle } from './battle.ts';
 export { migrate, viewOf } from './save.ts';
 export { decide, type Mind, type Said } from './rival.ts';
 export { rumours, type Rumour } from './rumours.ts';
-export { ACTIONS } from './town.ts';
+export { ACTIONS, stock } from './town.ts';
 export { enrol, rosterNo } from './crew.ts';
 export { EVENTS } from './expedition.ts';
 export { FINALE } from './finale.ts';

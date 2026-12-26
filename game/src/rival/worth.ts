@@ -144,8 +144,8 @@ export function effect(l: Look, u0: Unit, prog: string, c0: Ctx, src: Src, s: St
         return v * p;
       }
       case 'push': case 'pull': case 'slide': { const g2 = G2(s); let v = 0; for (const t of who(x, o.to).filter((z) => ok(x, o.if, z.id))) { let bad = 0; for (let k = 0; k < 9; k++) { const q = t.sq + ((k % 3) - 1) + (((k / 3) | 0) - 1) * l.w; if (q >= 0 && q < g2.n && g2.tags[q] & (TAG.dangerous | TAG.pit)) bad = 1; } v += t.side === l.side ? (o.op === 'slide' ? 0.6 : -0.6) : 0.9 + bad * 5 + l.loot(t) * 0.3; } return v * p; }
-      case 'shift': case 'move': { let v = 0; for (const t of who(x, o.who).filter((z) => ok(x, o.if, z.id))) v += side(t) * (t.id === u.id && l.hops.has(t.id) ? Math.max(0.4, l.hops.get(t.id)!(avgDice(o.d, e(x)), true) * 0.9) : t.acted ? 0.4 : 1.1); return v * p; }
-      case 'teleport': { let v = 0; for (const t of who(x, o.who).filter((z) => ok(x, anyIf, z.id))) v += side(t) * (t.id === u.id && l.hops.has(t.id) ? Math.max(0.4, l.hops.get(t.id)!(avgDice(o.d, e(x)), false) * 0.95) : 1.6); return v * p; }
+      case 'shift': case 'move': { let v = 0; for (const t of who(x, o.who).filter((z) => ok(x, o.if, z.id))) v += side(t) * (t.id === u.id && l.hops.has(t.id) ? l.hops.get(t.id)!(avgDice(o.d, e(x)), true) * 0.9 : t.acted ? 0.4 : 1.1); return v * p; }
+      case 'teleport': { let v = 0; for (const t of who(x, o.who).filter((z) => ok(x, anyIf, z.id))) v += side(t) * (t.id === u.id && l.hops.has(t.id) ? l.hops.get(t.id)!(avgDice(o.d, e(x)), false) * 0.95 : 1.6); return v * p; }
       case 'halt': return 1 * p;
       case 'attack': {
         const by = who(x, o.who)[0], n = Math.max(1, avgDice(o.count ?? 1, e(x)));

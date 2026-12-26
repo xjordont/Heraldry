@@ -50,12 +50,14 @@
       "tests/unit/audit-items-5.test.ts#itm.the-hollow-crown (4902): Imperial Command reaches 8\", not 9\", and spares the living",
       "tests/unit/audit-items-5.test.ts#itm.the-hollow-crown (4909): under Imperial Command an Undead Hero keeps harmless abilities and Powers, and no attack, harmful Power, or harmful ability",
       "tests/unit/audit-items-5.test.ts#itm.the-hollow-crown (4909): a Boss under it keeps harmful abilities, and has no AI Step through its next activation",
-      "tests/unit/audit-items-5.test.ts#sweep 2 itm.the-hollow-crown ("
+      "tests/unit/audit-items-5.test.ts#sweep 2 itm.the-hollow-crown (",
+      "tests/unit/consistency-1.test.ts#R-101, itm.the-hollow-crown",
+      "tests/unit/consistency-1.test.ts#R-285, itm.the-hollow-crown"
     ],
     "implementedBy": "items-5 author",
-    "note": "Corrected by the closer: Imperial Command closes only harmful Special Abilities now (4909), with the fact harmful that noUse has since. Every clause works. It waits for another auditor.",
+    "note": "Corrected by the closer: Imperial Command closes only harmful Special Abilities now (4909), with the fact harmful that noUse has since. Every clause works. It waits for another auditor. A ban on casting names no scroll (R-101). Goes on while its wearer is Knocked Out (R-285).",
     "ruling": "Imperial Command moves each as far as it can in a straight line away, and \"each\" includes allied Undead and Constructs.",
-    "auditedBy": "sweep-2 auditor",
+    "auditedBy": "consistency-audit-1",
     "auditedHash": "9f943a20b073e59c"
   },
   {
@@ -280,10 +282,13 @@
     "tests": [
       "itm.the-antlered-path-seal (5082): negates a Forest creature and ends their activation",
       "itm.the-antlered-path-seal (5082): for an adjacent ally too, and allies within 3",
-      "tests/unit/audit-items-5.test.ts#itm.the-antlered-path-seal (5082): the Monster leaves adjacent allies alone too this round, and nobody farther off"
+      "tests/unit/audit-items-5.test.ts#itm.the-antlered-path-seal (5082): the Monster leaves adjacent allies alone too this round, and nobody farther off",
+      "tests/unit/consistency-1.test.ts#R-285, itm.the-antlered-path-seal",
+      "tests/unit/audit-consistency-1.test.ts#audit itm.the-antlered-path-seal"
     ],
     "implementedBy": "items-5 author",
-    "auditedBy": "audit-items-5 auditor",
+    "note": "Goes on while its wearer is Knocked Out (R-285).",
+    "auditedBy": "consistency-audit-1",
     "auditedHash": "6512bf4b770a3b96"
   },
   {
@@ -409,11 +414,12 @@
       "tests/unit/audit-items-5.test.ts#itm.the-bells-tongue (5198): the start of the Monster Phase counts, not a later step nearer, for the round alone",
       "tests/unit/audit-items-5.test.ts#itm.the-bells-tongue (5200): the full ring leaves the living alone, however hurt, and works on Resting Undead with a survival of their own",
       "tests/unit/audit-items-5.test.ts#sweep 2 itm.the-bells-tongue (",
-      "tests/unit/audit-items-5.test.ts#sweep 3 itm.the-bells-tongue ("
+      "tests/unit/audit-items-5.test.ts#sweep 3 itm.the-bells-tongue (",
+      "tests/unit/consistency-1.test.ts#R-285, itm.the-bells-tongue"
     ],
     "implementedBy": "items-5 author",
-    "note": "Corrected by the sweep-2 auditor: it forbade Powers too, but 5198 names attacks and Special Abilities alone. Earlier: Corrected by the closer: when it goes silent, the protection that it gave in this round ends too (5201). Before that, by the auditor: Temporary HP no longer save an Undead from being reduced to 0 HP.",
-    "auditedBy": "sweep-3 auditor a1",
+    "note": "Corrected by the sweep-2 auditor: it forbade Powers too, but 5198 names attacks and Special Abilities alone. Earlier: Corrected by the closer: when it goes silent, the protection that it gave in this round ends too (5201). Before that, by the auditor: Temporary HP no longer save an Undead from being reduced to 0 HP. Goes on while its wearer is Knocked Out (R-285).",
+    "auditedBy": "consistency-audit-1",
     "auditedHash": "55d38818a7d74ece"
   }
 ]

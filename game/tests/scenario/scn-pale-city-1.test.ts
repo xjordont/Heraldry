@@ -5,7 +5,9 @@ import { dirOf, distHalf } from '../../src/engine/geom.ts';
 import { everySize, load, ready, scene, type Scene } from './kit.ts';
 import { picker } from '../../src/ai/random.ts';
 import { step } from '../../src/engine/index.ts';
+import { actions } from '../../src/engine/legal.ts';
 import type { State } from '../../src/engine/types.ts';
+import { viewFor } from '../../src/engine/view.ts';
 import { suggested } from '../../src/scenarios/index.ts';
 import { newGame } from '../../tools/load.ts';
 let db: Awaited<ReturnType<typeof ready>>;
@@ -104,6 +106,10 @@ describe('Plunder of the Frozen Ruins: the Chests', () => {
     t.start('A1');
     expect(t.obj(k).name).toBe('Arcane Treasure Chest (Magically Sealed)');
     expect(t.no(t.way(k, 'loot'))).not.toBeNull();
+    // What the player sees offers the same, although the number of the Chest is still a secret there.
+    const v = viewFor(t.s, 0), seen = actions(v, t.id('A1')).filter((b) => b.id.startsWith(`interact:${t.obj(k).id}:`)).map((b) => [b.id.split('#act.')[1], !b.no]);
+    expect(v.objs[t.obj(k).id].secret).toBeNull();
+    expect(seen).toEqual(expect.arrayContaining([['loot', false], ['unseal', true]]));
     const ap = t.u('A1').ap;
     t.dice([20, 1]);
     t.use('A1', k, 'unseal');

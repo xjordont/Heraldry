@@ -82,7 +82,10 @@ describe('audit rival: the same question, the same answer', () => {
     const b = brain({});
     let twins = 0, stale = 0;
     try {
-      for (const s of moments(500, 1).filter((x) => x.ask!.side === 0 && x.ask!.domain === 'act').slice(0, 24)) {
+      // 24 moments at least, and more of them, also from other battles, as long as no such pair has turned up: which ones have a pair depends on how the player plays.
+      let looked = 0;
+      for (const s of [500, 501, 502, 503].flatMap((n) => moments(n, 1)).filter((x) => x.ask!.side === 0 && x.ask!.domain === 'act')) {
+        if (looked++ >= 24 && twins) break;
         const u = s.ask!.u, seen: { key: string; q: Question; is: string }[] = [];
         for (const a of legal.actions(s, u)) {
           if (a.no || !/^(attack|power):/.test(a.id)) continue;

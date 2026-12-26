@@ -38,7 +38,7 @@ export default {
     'mon.basic.ogre.sweeping-blow': {
       on: [{ at: 'attackCrit', do: [
         { op: 'set', key: 'struck', v: 'tgt' },
-        { op: 'pickUnits', from: { t: 'unit', who: 'other', range: 'melee', los: false, unseen: true, if: "tgt != n('struck')" }, as: 'swept', title: 'Sweeping Blow' },
+        { op: 'pickUnits', from: { t: 'unit', who: 'other', range: 'melee', los: false, unseen: true, if: "fn('monsters2.swept', self, n('struck'), tgt)" }, as: 'swept', title: 'Sweeping Blow', random: true },
         { op: 'damage', to: '$swept', roll: '1d8', type: 'blunt' },
       ] }],
     },
@@ -78,7 +78,7 @@ export default {
     'mon.ice-wyrm.multi-attack': plain,
     'mon.ice-wyrm.tail-sweep': {
       on: [{ at: 'actStart', do: [
-        { op: 'damage', to: 'enemies(self, 2)', if: 'tgt != self.primary', roll: '1d8 + apl / 2', type: 'blunt', also: [{ roll: 'max(1, apl / 2)', type: 'ice' }] },
+        { op: 'damage', to: 'enemies(self, 2)', if: 'tgt != self.primary', roll: '1d8 + apl / 2', type: 'blunt', also: [{ roll: 'max(1, apl / 2)', type: 'ice' }], sep: false },
         { op: 'cond', to: 'enemies(self, 2)', if: 'tgt != self.primary', c: 'prone' },
       ] }],
     },

@@ -264,7 +264,7 @@ export default {
     // 13801: the rule of every Wall of Ice that the Magistrate makes. The damage is piercing, so AV counts.
     [`${C6}.shattering-ice-walls`]: {
       name: 'Shattering Ice Walls',
-      on: [{ at: 'destroyed', if: "e('type') == 'fire'", do: [{ op: 'custom', fn: 'pc6Near' }, { op: 'damage', to: '$near', roll: '1d4', type: 'piercing' }] }],
+      on: [{ at: 'destroyed', if: "e('type') == 'fire'", do: [{ op: 'custom', fn: 'pc6Near' }, { op: 'damage', to: '$near', roll: '1d4', type: 'piercing', sep: false }] }],
     },
     // 13803.
     [`${C6}.claiming-the-magistrates-items`]: {
@@ -290,6 +290,6 @@ export default {
       ] }],
     },
     // 13797.
-    [`${MEPHIT}.death-burst`]: { name: 'Death Burst', on: [{ at: 'zeroAfter', do: [{ op: 'damage', to: 'others(self, 1)', if: '!tgt.thing', roll: '1d4', type: 'ice' }] }] },
+    [`${MEPHIT}.death-burst`]: { name: 'Death Burst', on: [{ at: 'zeroAfter', do: [{ op: 'damage', to: 'others(self, 1)', if: '!tgt.thing', roll: '1d4', type: 'ice', sep: false }] }] },
   },
 } satisfies ScenarioFile;

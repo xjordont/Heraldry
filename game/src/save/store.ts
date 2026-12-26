@@ -165,9 +165,28 @@ export function makeStore(b: Backend, h: StoreHooks = {}): Store {
   };
   return store;
 }
+/** After a slow start the saves of a day may lie in localStorage, while IndexedDB answers in time today. They come over, and leave the old place only then. Nothing is written over: another game under the same id comes in beside it. */
+export async function bringOver(from: Backend, to: Backend): Promise<number> {
+  const best = async (b: Backend, id: string): Promise<Rec | null> => choose((await b.get(`s/${id}/0`)) as Rec | undefined, (await b.get(`s/${id}/1`)) as Rec | undefined).best;
+  let n = 0;
+  for (const k of await from.keys('m/')) {
+    const id = k.slice(2), old = await best(from, id), here = await best(to, id), x = old && unseal<unknown>(old);
+    // What cannot be read stays where it is.
+    if (!old || !x || 'bad' in x) continue;
+    if (here?.body !== old.body) {
+      const name = here ? `${id}-${old.sum.slice(0, 6)}` : id, r = seal({ ...old.meta, id: name }, x.data, old.seq);
+      await to.put([[`s/${name}/0`, r], [`s/${name}/1`, undefined], [`m/${name}`, r.meta]]);
+      n++;
+    }
+    await from.put([[`s/${id}/0`, undefined], [`s/${id}/1`, undefined], [k, undefined]]);
+  }
+  for (const k of await from.keys('i/')) { await to.put([[k, await from.get(k)]]); await from.put([[k, undefined]]); }
+  return n;
+}
 /** Opens the store for this browser, and asks it not to throw saves away. The answer to that is never waited for. */
 export async function openStore(h: StoreHooks = {}): Promise<Store> {
   const b = await findBackend();
+  if (b.name === 'indexeddb') try { await bringOver(localBackend(), b); } catch { /* it stays where it is */ }
   try { void navigator.storage?.persist?.().catch(() => {}); } catch { /* not offered here */ }
   return makeStore(b, h);
 }

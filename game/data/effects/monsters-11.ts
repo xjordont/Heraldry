@@ -29,7 +29,7 @@ export default {
 
     /* ------------------------------------------------------- Giant Skeleton */
     'mon.giant-skeleton.multi-attack': plain,
-    'mon.giant-skeleton.bone-avalanche': { on: [{ at: 'zeroAfter', do: [{ op: 'damage', to: 'others(self, adj)', roll: '1d8', type: 'blunt' }] }] },
+    'mon.giant-skeleton.bone-avalanche': { on: [{ at: 'zeroAfter', do: [{ op: 'damage', to: 'others(self, adj)', roll: '1d8', type: 'blunt', sep: false }] }] },
 
     /* --------------------------------------------------------------- Medusa */
     'mon.medusa.petrifying-gaze': {

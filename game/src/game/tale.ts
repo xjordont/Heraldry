@@ -3,6 +3,8 @@ import type { Campaign, CampEv, Entry } from '../campaign/index.ts';
 import type { Told } from './campaign.ts';
 
 type Of<T extends CampEv['t']> = Extract<CampEv, { t: T }>;
+/** A Check says its dice itself, so the rolls that lead to it are not told twice. */
+const once = (l: readonly Told[]): Told[] => l.filter((e, i) => !(e.t === 'roll' && e.d === 20 && (() => { const next = l.slice(i + 1).find((x) => x.t !== 'roll'); return next?.t === 'check' && next.why === e.why; })()));
 const logs = (l: readonly Told[]): Entry[] => l.flatMap((e) => (e.t === 'log' ? [e.x] : []));
 export interface Road { /** The d10, and the event it gave. */ event?: { r: number; ent: string }; climate?: number; scenario?: number[]; /** Everything else that was rolled or settled on the way. */ rest: Told[] }
 /** The Expedition Phase: what was rolled for the ground, and what met the party. */
@@ -15,6 +17,7 @@ export function road(tale: readonly Told[]): Road {
     else if (e.t === 'result' && e.ent.startsWith('exp.')) out.event = { ent: e.ent, r: (l.slice(0, i).reverse().find((x) => x.t === 'roll' && x.why === 'Expedition Event') as Of<'roll'> | undefined)?.r ?? 0 };
     else if (e.t !== 'phase') out.rest.push(e);
   });
+  out.rest = once(out.rest);
   return out;
 }
 export interface Home {
@@ -38,7 +41,7 @@ export function home(tale: readonly Told[]): Home {
     coins: first.filter((e) => e.k === 'coins'), loot: first.filter((e) => e.k === 'item' && !gone(e)), dead, lost: first.filter(gone),
     fallen: first.filter((e) => e.k === 'wound' || e.k === 'injury' || e.k === 'slain'), later: first.filter((e) => e.k === 'mark' || e.k === 'next'),
     dice: way.flatMap((e) => (e.t === 'roll' && e.why === 'Journey Home' ? [e.r] : [])), journey: way.find((e): e is Extract<Told, { t: 'result' }> => e.t === 'result')?.ent,
-    way: way.filter((e) => e.t !== 'result' && !(e.t === 'roll' && e.why === 'Journey Home')), sum: add(first), all: add(logs(l)),
+    way: once(way.filter((e) => e.t !== 'result' && !(e.t === 'roll' && e.why === 'Journey Home'))), sum: add(first), all: add(logs(l)),
   };
 }
 /** What happened to one Hero, or everything, in the order of the campaign. */

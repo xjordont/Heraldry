@@ -163,7 +163,7 @@
  },
  {
   "id": "scn.greenmark-6",
-  "status": "audited",
+  "status": "tested",
   "tests": [
    "scn.greenmark-6 (12389): two Protection parties may both complete it, and equal Coins and damage are a draw",
    "scn.greenmark-6 (12406): solo, lost with the Treant dead, with the Steps forfeit, or with the ritual done and too few Steps",
@@ -199,7 +199,7 @@
    "tests/scenario/audit-scn-greenmark-3.test.ts#scn.greenmark-6 (12441): Group 1 wakes when somebody outside"
   ],
   "implementedBy": "scn-greenmark-3 author",
-  "note": "Corrected by sweep-3 auditor e2: the Aura of the Mother Tree priced each step by the square where it began, so the first square of the Grove cost 1\" and the first one outside 2\", and forced movement asked only at its first square. The Grove is now ground of its own that each mover pays for or ignores (12410, 901, 1385). Before that, sweep-3 auditor e1 had freed it from the Hero whose activation it is.",
+  "note": "Corrected by sweep-3 auditor e2: the Aura of the Mother Tree priced each step by the square where it began, so the first square of the Grove cost 1\" and the first one outside 2\", and forced movement asked only at its first square. The Grove is now ground of its own that each mover pays for or ignores (12410, 901, 1385). Before that, sweep-3 auditor e1 had freed it from the Hero whose activation it is. Corrected after an audit: to ask whether the Ward Steps are forfeit wrote into the state, so a battle could not be played again from its answers. tests/scenario/judge-reads.test.ts. For another auditor.",
   "auditedBy": "sweep-3 auditor e3",
   "auditedHash": "dae71c9e146052f0"
  },

@@ -173,11 +173,13 @@
   "status": "audited",
   "tests": [
    "pow.divine.edict-of-silence (6298): enemies in the square cast no Tier 1 to 3 Power, but Tier 0, until the end of the round",
-   "pow.divine.edict-of-silence (6298, R-196): a scroll of a Tier 1 Power is casting it too"
+   "pow.divine.edict-of-silence (6298, R-101): a scroll of a Tier 1 Power may still be read",
+   "tests/unit/audit-consistency-1.test.ts#audit pow.divine.edict-of-silence"
   ],
   "implementedBy": "divine-3 author",
   "ruling": "R-196: scrolls of Tier 1 to 3 Powers are forbidden too.",
-  "auditedBy": "divine-3 auditor",
+  "note": "A ban on casting names no scroll (R-101).",
+  "auditedBy": "consistency-audit-1",
   "auditedHash": "be15c7ebf9232c65"
  },
  {

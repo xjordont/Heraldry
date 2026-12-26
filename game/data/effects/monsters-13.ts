@@ -67,7 +67,7 @@ export default {
     'mon.banshee.death-keen': {
       acts: [{ id: 'step', cost: {}, if: "count('enemies', self, 8, los(self, it)) > 0", do: [
         { op: 'check', who: 'enemies(self, 8, los)', ab: 'SPI', against: 'frightened psychic', as: 'keen' },
-        { op: 'damage', to: '$keenFailed', roll: '3d6', type: 'psychic', noDodge: true },
+        { op: 'damage', to: '$keenFailed', roll: '3d6', type: 'psychic', noDodge: true, sep: false },
         { op: 'cond', to: '$keenFailed', c: 'frightened' },
       ] }],
     },

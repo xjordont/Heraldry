@@ -222,8 +222,11 @@ describe('audit: Ghoul and Possessed Corpse', () => {
     expect(hurt(field(['AW'], { W: CORPSE }, { A: { av: 2 } }).dice([6, 5, 'Slam']).start('W'))).toEqual([[4, 'blunt']]);
   });
   it('audit mon.possessed-corpse.carrion-burst (8275): among equals one alone, by a roll (R-174)', () => {
-    const t = fell(['AWB'], { B: { hp: 12 } }, {}, [2, 2, 'nearest'], [20, 2, 'Carrion']);
+    // R-174 as amended, 7685 to 7690: the lowest current HP first, and only then a die.
+    const t = fell(['AWB'], { B: { hp: 12 } }, {}, [20, 2, 'Carrion']);
     expect([has(t, 'A', 'poisoned'), has(t, 'B', 'poisoned'), t.left]).toEqual([false, true, 0]);
+    const e = fell(['AWB'], {}, {}, [2, 2, 'nearest'], [20, 2, 'Carrion']);
+    expect([has(e, 'A', 'poisoned'), has(e, 'B', 'poisoned'), e.left]).toEqual([false, true, 0]);
   });
   it('audit mon.possessed-corpse.carrion-burst (8275): a straight step and a diagonal are 2.5", too far', () => {
     expect(has(fell(['W..', '..A'], {}, {}), 'A', 'poisoned')).toBe(false);

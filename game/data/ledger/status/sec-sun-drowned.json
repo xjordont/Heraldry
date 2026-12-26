@@ -249,11 +249,12 @@
    "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.glyph-of-the-burning-sun (11783): a diagonal neighbour is 1 1/2\" away and sets nothing off",
    "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.glyph-of-the-burning-sun (11781): the rival is shown the glyph",
    "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.glyph-of-the-burning-sun (11783, second audit): somebody already within 1",
-   "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.glyph-of-the-burning-sun (11781, second audit): behind a wall nobody neut"
+   "tests/scenario/audit-sec-sun-drowned.test.ts#sec.sun-drowned.glyph-of-the-burning-sun (11781, second audit): behind a wall nobody neut",
+   "tests/scenario/audit-consistency-1.test.ts#audit sec.sun-drowned.glyph-of-the-burning-sun"
   ],
   "implementedBy": "sec-sun-drowned author",
-  "note": "Corrected by the auditor: a combatant who is Pushed within 1\" sets it off too.",
-  "auditedBy": "sec-sun-drowned closer",
+  "note": "Corrected by the auditor: a combatant who is Pushed within 1\" sets it off too. One damage roll for all whom it reaches (R-267, 750).",
+  "auditedBy": "consistency-audit-1",
   "auditedHash": "44f29722228c361f"
  },
  {

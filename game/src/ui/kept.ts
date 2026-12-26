@@ -23,7 +23,8 @@ export const throwing = () => { const p = picker(newSeed()); for (let i = 0; i <
 export async function openKept(): Promise<void> {
   await ready();
   const st = store.peek();
-  if (!st || writing) { kept.value ??= R.emptyRoster(); return; }
+  // It opens in a moment, and whoever waits for it asks again.
+  if (!st || writing) return;
   let r = R.emptyRoster();
   const bad: string[] = [], l = (await st.list()).filter((m) => m.kind === 'roster').sort((a, b) => Number(b.id === ID) - Number(a.id === ID)), extra = l.filter((m) => m.id !== ID);
   for (const m of l) {
@@ -47,6 +48,16 @@ export function save(r: R.Roster): void {
   void (r.heroes.length || r.parties.length ? st.save({ id: ID, kind: 'roster', name: 'Your Heroes', note: R.noteOf(r), done: true }, r) : st.remove(ID)).then(refreshSaves).finally(() => { writing--; });
 }
 export function lay(m: R.Making | null): void { bench.value = m; void store.peek()?.setItem(BENCH, m); }
+/** The Hero on the workbench, while something about them is not in the roster. */
+export function unkept(): R.Making | null {
+  const b = bench.value, was = b && kept.value?.heroes.find((x) => x.id === b.id);
+  if (!b) return null;
+  return (was ? JSON.stringify(was) !== JSON.stringify(b) : Object.keys(b.draft.a).length || b.draft.name.trim() || b.portrait || b.rolled.length) ? b : null;
+}
+/** What waits for the player to let go of the Hero on the workbench. src/ui/heroes.tsx asks. */
+export const replacing = signal<{ id: string; go: () => void } | null>(null);
+/** Puts another Hero on the workbench. One who is not kept yet is never lost without a question. */
+export function anew(id: string, f: () => void): void { if (unkept()) replacing.value = { id, go: f }; else f(); }
 /** Heroes as a file or a code. */
 export async function asText(part: R.Roster, name: string): Promise<{ text: string; meta: Meta }> {
   const meta: Meta = { id: `${ID}-file`, kind: 'roster', name, note: R.noteOf(part), at: Date.now(), done: true };

@@ -1,6 +1,11 @@
 // The audit of The Haunted Mausoleum (13534) and The Clockwork Menagerie (13603). Expected values are worked out from the lines named.
 import { beforeAll, describe, expect, it } from 'vitest';
-import { load, scene, type Scene } from './kit.ts';
+import { load, ready as open_, scene, type Scene } from './kit.ts';
+import { picker } from '../../src/ai/random.ts';
+import { distHalf } from '../../src/engine/geom.ts';
+import { step } from '../../src/engine/index.ts';
+import { suggested } from '../../src/scenarios/index.ts';
+import { newGame } from '../../tools/load.ts';
 import { abilityMod, addCond, isEnemy } from '../../src/engine/unit.ts';
 import { adj, engaged } from '../../src/engine/space.ts';
 
@@ -359,13 +364,14 @@ describe('the closer: scn.pale-city-3', () => {
   });
 });
 
+const lock = (t: Scene, who: string): Scene => t.set((s) => { s.units[t.id(who)].items.push({ e: 'gear.lockpicks', q: 1 }); });
+function ready(o: Parameters<typeof scene>[1] = {}): Scene {
+  const t = scene(C, { size: 1, ...o });
+  return lock(away(t.clear().put('gd1', 'wb1').fell('gd1', 'A1').put('A1', 'wb1'), 'gd2', 'gd3'), 'A1');
+}
+const fix = (t: Scene, hp = 4, die = 19): Scene => { fresh(t, 'A1').start('A1'); t.dice([20, die], ...(die > 10 ? [[6, hp, 'Repair'] as [number, number, string]] : [])); t.act(t.way('wb1', 'repair')); t.free(); if (t.s.ask?.point === 'act') t.end(); return t; };
+
 describe('the closer: scn.pale-city-4', () => {
-  const lock = (t: Scene, who: string): Scene => t.set((s) => { s.units[t.id(who)].items.push({ e: 'gear.lockpicks', q: 1 }); });
-  function ready(o: Parameters<typeof scene>[1] = {}): Scene {
-    const t = scene(C, { size: 1, ...o });
-    return lock(away(t.clear().put('gd1', 'wb1').fell('gd1', 'A1').put('A1', 'wb1'), 'gd2', 'gd3'), 'A1');
-  }
-  const fix = (t: Scene, hp = 4, die = 19): Scene => { fresh(t, 'A1').start('A1'); t.dice([20, die], ...(die > 10 ? [[6, hp, 'Repair'] as [number, number, string]] : [])); t.act(t.way('wb1', 'repair')); t.free(); if (t.s.ask?.point === 'act') t.end(); return t; };
   it('scn.pale-city-4.repair-bench (13655, 1572): 1d6 HP, but never more than their Max HP of 5 at Party Size 1 and APL 1', () => {
     const t = fix(ready(), 6);
     expect([t.u('gd1').at, t.u('gd1').hp, t.u('gd1').hpMax]).toEqual(['in', 5, 5]);
@@ -445,5 +451,151 @@ describe('the closer: scn.pale-city-4', () => {
     // Whichever Conduit was drawn, try until it is this one.
     for (let i = 0; i < 40 && !who().length; i++) t.fire('roundEnd');
     expect(who()).toEqual([t.id('A1'), t.id('A3'), t.id('gd1')].sort());
+  });
+});
+
+describe('sweep 3: scn.pale-city-4', () => {
+  /** A real setup in which the loser of the Setup Roll-off puts each Guardian as near to the earlier ones as the text allows. */
+  const crowd = async (seed: number): Promise<{ chose: number[]; stand: number[]; sides: number[]; loser: number; w: number }> => {
+    let s = newGame(await open_(), { seed, scenario: C, mode: 'pvpve', size: 1 }, picker(seed)).state;
+    const chose: number[] = [], sides: number[] = [], w = s.map.w;
+    for (let i = 0; i < 300 && s.round < 1 && s.ask && s.ask.point !== 'act'; i++) {
+      let pick = suggested(s.ask) ?? [s.ask.options[0].id];
+      if (/^Place Clockwork Guardian/.test(s.ask.title)) {
+        const far = (q: number): number => Math.min(...chose.map((c) => distHalf(w, q, 1, c, 1))), l = s.ask.options.filter((o) => o.sq !== undefined);
+        for (const o of l) expect(chose, 'nobody is offered a taken place').not.toContain(o.sq);
+        const o = chose.length ? [...l].sort((a, b) => far(a.sq!) - far(b.sq!))[0] : l.find((x) => x.id === pick[0])!;
+        pick = [o.id]; chose.push(o.sq!); sides.push(s.ask.side);
+      }
+      s = step(s, { n: s.ask.n, pick }).state;
+    }
+    return { chose, stand: s.units.filter((u) => u.key === G).map((u) => u.sq), sides, loser: 1 - Number(s.scen.winner), w };
+  };
+  it('scn.pale-city-4 (13645): "chooses each Guardian\'s exact position": each stands there and nowhere else, however near another Guardian is', async () => {
+    let tight = 0;
+    for (const seed of [4, 6, 13, 25, 29, 37]) {
+      const { chose, stand, sides, loser, w } = await crowd(seed);
+      expect(chose).toHaveLength(3);
+      expect(stand, `seed ${seed}`).toEqual(chose);
+      expect(sides).toEqual([loser, loser, loser]);
+      if (chose.some((a, i) => chose.some((b, j) => i < j && distHalf(w, a, 1, b, 1) <= 2))) tight++;
+    }
+    // Some of these boards let two of them stand side by side.
+    expect(tight).toBeGreaterThan(0);
+  });
+  it('scn.pale-city-4.repair-bench (13655, 955): a Core 3" from the Workbench serves, whatever its height, and one 3.5" away does not', () => {
+    for (const [half, ok] of [[6, true], [7, false]] as const) {
+      const t = lock(ready(), 'A1'), b = cells(t, 'wb1'), w = t.s.map.w;
+      const q = [...t.s.map.type.keys()].find((c) => Math.min(...b.map((x) => distHalf(w, x, 1, c, 1))) === half)!;
+      t.set((s) => { s.map = { ...s.map, elev: s.map.elev.slice() } as never; (s.map.elev as unknown as number[])[q] += 4; s.objs.find((o) => o.key === 'core1')!.sq = q; });
+      fresh(t, 'A1').start('A1');
+      expect(!t.no(t.way('wb1', 'repair')), `${half / 2}"`).toBe(ok);
+    }
+  });
+  it('scn.pale-city-4.repair-bench (13655, 469): with every space beside the Hero taken, the Guardian stands in the nearest legal one, and the Core is expended', () => {
+    const t = ready(), w = t.s.map.w, q = t.u('A1').sq, b = cells(t, 'wb1');
+    t.set((s) => { s.map = { ...s.map, type: s.map.type.slice() } as never; for (const d of [-w - 1, -w, -w + 1, -1, 1, w - 1, w, w + 1]) if (!b.includes(q + d)) (s.map.type as unknown as number[])[q + d] = 2; });
+    fix(t);
+    expect(t.u('gd1').at).toBe('in');
+    expect(t.obj('core1').gone).toBe(true);
+    expect(t.gap('gd1', 'A1')).toBeLessThanOrEqual(3);
+  });
+});
+
+describe('sweep 3, second auditor: scn.pale-city-4', () => {
+  type Seen = { n: number; side: number; opts: number[]; must: number[]; taken: number[]; bench: boolean };
+  /** A real setup with this edge. `must`: the free squares that the text allows, worked out here from the map alone. The last legal square offered is taken. */
+  const real = async (seed: number, edge: string, mode: 'pve' | 'pvpve' = 'pvpve', far = true) => {
+    let r = newGame(await open_(), { seed, scenario: C, mode, size: 1 }, picker(seed)), s = r.state;
+    // Where each of them is set up: a Guardian may have had an activation before the first question of Round 1.
+    const at = new Map<number, number>(), look = (): void => { for (const e of r.events as unknown as { t: string; how?: string; u: number; sq: number }[]) if (e.t === 'place' && e.how === 'setup') at.set(e.u, e.sq); };
+    look();
+    const seen: Seen[] = [], chose: number[] = [];
+    let edges: string[] = [], chooser = -1;
+    for (let i = 0; i < 300 && s.round < 1 && s.ask && s.ask.point !== 'act'; i++) {
+      const w = s.map.w, m = /^Place Clockwork Guardian (\d)/.exec(s.ask.title);
+      let pick = suggested(s.ask) ?? [s.ask.options[0].id];
+      if (s.ask.title === 'Choose your edge.') { edges = s.ask.options.map((o) => o.id); chooser = s.ask.side; pick = [edge]; }
+      if (m) {
+        const b = s.map.features.find((f) => f.id === `wb${m[1]}`)?.cells ?? [], mid = [17 * w + 17, 17 * w + 18, 18 * w + 17, 18 * w + 18];
+        const full = new Set(s.objs.filter((o) => !o.gone).flatMap((o) => o.cells ?? [o.sq]));
+        const near = (q: number): boolean => (b.length
+          ? b.some((c) => Math.abs((c % w) - (q % w)) <= 1 && Math.abs(Math.floor(c / w) - Math.floor(q / w)) <= 1 && Math.abs(s.map.elev[c] - s.map.elev[q]) <= 1)
+          : mid.some((c) => distHalf(w, c, 1, q, 1) <= 6));
+        const must = [...s.map.type.keys()].filter((q) => s.map.type[q] !== 2 && !b.includes(q) && !full.has(q) && !chose.includes(q) && near(q));
+        const l = s.ask.options.filter((o) => o.sq !== undefined);
+        seen.push({ n: Number(m[1]), side: s.ask.side, opts: l.map((o) => o.sq!).sort((x, y) => x - y), must, taken: [...chose], bench: b.length > 0 });
+        const o = far ? l.at(-1)! : l[0];
+        pick = [o.id]; chose.push(o.sq!);
+      }
+      r = step(s, { n: s.ask.n, pick }) as typeof r; s = r.state; look();
+    }
+    return { s, seen, chose, edges, chooser, stand: s.units.filter((u) => u.key === G).map((u) => at.get(u.id)!) };
+  };
+  it('scn.pale-city-4 (13645, 13649): whichever edge the winner takes, the loser is offered every free place that the text allows and no other, and each Guardian stands on the one chosen', async () => {
+    let centre = 0;
+    for (const edge of ['N', 'E', 'S', 'W']) for (const seed of [1, 2, 3, 5, 9]) for (const far of [true, false]) {
+      const { s, seen, chose, stand } = await real(seed, edge, 'pvpve', far), at = `${edge}, seed ${seed}`;
+      expect(seen.map((x) => x.n), at).toEqual([1, 2, 3]);
+      for (const x of seen) { expect(x.opts, `${at}, Guardian ${x.n}`).toEqual(x.must); expect(x.side).toBe(1 - Number(s.scen.winner)); if (!x.bench) centre++; }
+      expect(stand, at).toEqual(chose);
+      expect(s.groups.map((x) => [x.awake, x.units.length])).toEqual([[true, 3]]);
+    }
+    // Some of these workshops have only 2 Workbenches.
+    expect(centre).toBeGreaterThan(0);
+  });
+  it('scn.pale-city-4 (13649): the winner is offered all four edges, and the parties stand within 6" of opposite ones', async () => {
+    for (const edge of ['N', 'E', 'S', 'W']) {
+      const { s, edges, chooser } = await real(3, edge), win = Number(s.scen.winner);
+      expect([...edges].sort()).toEqual(['E', 'N', 'S', 'W']);
+      expect(chooser).toBe(win);
+      const deep = (q: number, e: string): number => ({ N: Math.floor(q / 36), S: 35 - Math.floor(q / 36), W: q % 36, E: 35 - (q % 36) })[e]!;
+      const other = { N: 'S', S: 'N', E: 'W', W: 'E' }[edge]!;
+      for (const u of s.units.filter((x) => x.kind === 'hero')) expect(deep(u.sq, u.side === win ? edge : other), edge).toBeLessThan(6);
+    }
+  });
+  it('scn.pale-city-4 (11080, 13645): solo, the party chooses the edge but no Guardian, and all 3 still stand where the text allows', async () => {
+    for (const seed of [1, 2, 3, 4, 5, 6]) {
+      const { s, seen, chooser, stand } = await real(seed, 'N', 'pve'), w = s.map.w;
+      expect(chooser).toBe(0);
+      expect(seen).toHaveLength(0);
+      expect(new Set(stand).size).toBe(3);
+      stand.forEach((q, i) => {
+        const b = s.map.features.find((f) => f.id === `wb${i + 1}`)?.cells;
+        if (b) { expect(b).not.toContain(q); expect(b.some((c) => distHalf(w, c, 1, q, 1) <= 3 && Math.abs((c % w) - (q % w)) <= 1 && Math.abs(Math.floor(c / w) - Math.floor(q / w)) <= 1)).toBe(true); }
+        else expect(Math.min(...[17 * w + 17, 17 * w + 18, 18 * w + 17, 18 * w + 18].map((c) => distHalf(w, c, 1, q, 1)))).toBeLessThanOrEqual(6);
+      });
+      expect(s.scen.clock).toBe('clock.swarm');
+    }
+  });
+  it('scn.pale-city-4 (13623, 13609, 13615): 2 to 3 platforms and Workbenches, 4 Conduits, and never more than the 3 Guardians', () => {
+    for (let seed = 1; seed <= 8; seed++) for (const size of [1, 4]) {
+      const t = scene(C, { seed, size, mode: 'pvpve' }), k = (x: RegExp): number => t.s.map.features.filter((f) => x.test(f.id)).length;
+      for (const n of [k(/^pf\d$/), k(/^wb\d$/)]) { expect(n).toBeGreaterThanOrEqual(2); expect(n).toBeLessThanOrEqual(3); }
+      expect(Object.keys(t.s.map.marks).filter((x) => /^sc\d$/.test(x))).toHaveLength(4);
+      expect(t.s.units.filter((u) => u.kind === 'monster').map((u) => u.key)).toEqual([G, G, G]);
+    }
+  });
+  it('scn.pale-city-4 (13619): 2 of 3 Heroes have to leave with the 2 Cores, and one alone is not enough', () => {
+    const t = scene(C, { size: 3 }).clear();
+    for (const n of [1, 2, 3]) t.fell(`gd${n}`, 'A1');
+    for (const k of ['core1', 'core2']) { t.put('A1', k); fresh(t, 'A1').start('A1').act(t.way(k, 'take')); t.end(); }
+    t.leave('A1');
+    expect(t.end_?.grade).not.toBe('major');
+    expect(t.j.need).toBe(2);
+    if (!t.end_) { t.leave('A2'); if (!t.end_) t.leave('A3'); }
+    expect(t.end_).toMatchObject({ winner: 0 });
+  });
+  it('scn.pale-city-4 (13659): Round 8 is still played, and the adventure is over after it; with every Hero defeated it is over at once, and nobody has won', () => {
+    const t = scene(C, { mode: 'pvpve', size: 1 }).clear(true).until(8);
+    expect(t.end_).toBeNull();
+    t.round();
+    expect(t.end_).not.toBeNull();
+    const x = scene(C, { mode: 'pvpve', size: 1 }).clear();
+    x.fell('A1'); x.judge();
+    expect(x.end_).toBeNull();
+    x.fell('B1'); x.judge();
+    expect(x.s.round).toBe(1);
+    expect(x.end_?.winner).toBe(-1);
   });
 });

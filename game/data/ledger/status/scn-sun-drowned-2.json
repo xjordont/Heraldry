@@ -122,11 +122,12 @@
    "tests/scenario/audit-scn-sun-drowned-2.test.ts#closer scn.sun-drowned-3.ancient-hazards (14005): neither a Hireling nor a Companion sets it off, and it waits for the first Hero",
    "tests/scenario/audit-scn-sun-drowned-2.test.ts#closer scn.sun-drowned-3.ancient-hazards (14005): the Interact needs LOS, and costs 1 AP",
    "tests/scenario/audit-scn-sun-drowned-2.test.ts#closer scn.sun-drowned-3.ancient-hazards (14005, 4658): a 10-foot Pole sets it off, and spares the Hero",
-   "tests/scenario/audit-scn-sun-drowned-2.test.ts#closer scn.sun-drowned-3.ancient-hazards (14005): 1, 2, or 3 plates from one roll, all on the board before a Hero is"
+   "tests/scenario/audit-scn-sun-drowned-2.test.ts#closer scn.sun-drowned-3.ancient-hazards (14005): 1, 2, or 3 plates from one roll, all on the board before a Hero is",
+   "tests/scenario/consistency-1.test.ts#R-325, scn.sun-drowned-3"
   ],
   "implementedBy": "scn-sun-drowned-2 author",
-  "note": "Corrected by the auditor: the plate's rule had no tag 'trap', and a Hireling or a Companion could neutralize it, where 14005 says \"a Hero\".",
-  "auditedBy": "scn-sun-drowned-2 closer",
+  "note": "Corrected by the auditor: the plate's rule had no tag 'trap', and a Hireling or a Companion could neutralize it, where 14005 says \"a Hero\". Moving within the distance includes forced movement and arrival by teleport (R-325, 1353 to 1355).",
+  "auditedBy": "consistency-audit-1",
   "auditedHash": "0d960fd2e197642f"
  },
  {

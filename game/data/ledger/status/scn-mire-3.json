@@ -1,7 +1,7 @@
 [
  {
   "id": "scn.mire-5",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "scn.mire-5 (14549)",
    "tests/scenario/audit-scn-mire-3.test.ts#scn.mire-5 (14551)",
@@ -23,10 +23,14 @@
    "scn.mire-5 (14551, 14612): the Usurpers want the Pact",
    "scn.mire-5 (14551, 14612): the rival beside Salttide",
    "tests/scenario/audit-scn-mire-3.test.ts#scn.mire-5 (14596, 11037): on every size and mode both Crocodiles are Awake with Salttide, on the board, and clear of everybody and of the Effigies",
-   "tests/scenario/audit-scn-mire-3.test.ts#scn.mire-5 (14618): in Round 8 the ritual is not looked at again, and the Pact alone wins nothing"
+   "tests/scenario/audit-scn-mire-3.test.ts#scn.mire-5 (14618): in Round 8 the ritual is not looked at again, and the Pact alone wins nothing",
+   "tests/scenario/audit-scn-mire-3.test.ts#scn.mire-5 (14612): the Usurpers are sent",
+   "tests/scenario/audit-scn-mire-3.test.ts#scn.mire-5 (14551, 14608): after the ritual"
   ],
   "implementedBy": "scn-mire-3 author",
-  "note": "Corrected by the closer: the Crocodiles (14596) stood with half of their Large bodies on the Ritual Island. They start wholly in the adjacent Shallow Water now. Checked and right: the auditor's corrections of 14621 and 14551. The sweep-3 auditor d1 audited the row, and the engine author changed it afterwards: the goals of the Usurpers (14551, 14612) name the Pact Interact and spare Salttide. Only that change waits for an auditor."
+  "note": "Corrected by the closer: the Crocodiles (14596) stood with half of their Large bodies on the Ritual Island. They start wholly in the adjacent Shallow Water now. Checked and right: the auditor's corrections of 14621 and 14551. The sweep-3 auditor d1 audited the row, and the engine author changed it afterwards: the goals of the Usurpers (14551, 14612) name the Pact Interact and spare Salttide. The sweep-3 auditor p1 has checked that change.",
+  "auditedBy": "sweep-3 auditor p1",
+  "auditedHash": "20bdedf28a1d0e8f"
  },
  {
   "id": "mon.edrava-salttide",
@@ -269,8 +273,8 @@
    "tests/scenario/audit-scn-mire-3.test.ts#mon.great-swamp-serpent.tail-lash (14669): it comes in every activation, not once, and spares the Primary Target of that activation"
   ],
   "implementedBy": "scn-mire-3 author",
-  "note": "Corrected by the closer: one roll served for every enemy, although \"within 3\"\" is no Area of Effect, so each enemy has a roll of their own (752, R-41).",
-  "auditedBy": "sweep-3 auditor d1",
+  "note": "Corrected by the closer: one roll served for every enemy, although \"within 3\"\" is no Area of Effect, so each enemy has a roll of their own (752, R-41). One damage roll for all whom it reaches (R-267, 750).",
+  "auditedBy": "consistency-audit-1",
   "auditedHash": "9f8218a973be53fb"
  },
  {
@@ -282,11 +286,13 @@
    "tests/scenario/audit-scn-mire-3.test.ts#mon.great-swamp-serpent.lurker-in-the-deep (14670): a Monster near the pool calls nobody, and a Hero who is pushed there does",
    "tests/scenario/audit-scn-mire-3.test.ts#mon.great-swamp-serpent.lurker-in-the-deep (14670): a Move that only passes within 6\" calls them, and once defeated they never rise again",
    "tests/scenario/audit-scn-mire-3.test.ts#mon.great-swamp-serpent.lurker-in-the-deep (14670): after a failure, an Interact within 6\" is enough, and one beyond 6\" is not",
-   "tests/scenario/audit-scn-mire-3.test.ts#mon.great-swamp-serpent.lurker-in-the-deep (14670): out of Deep Water, the lack of Cover ends Hidden as usual"
+   "tests/scenario/audit-scn-mire-3.test.ts#mon.great-swamp-serpent.lurker-in-the-deep (14670): out of Deep Water, the lack of Cover ends Hidden as usual",
+   "tests/scenario/consistency-3.test.ts#c3 mon.great-swamp-serpent.lurker-in-the-deep",
+   "tests/scenario/audit-consistency-3.test.ts#audit3 mon.great-swamp-serpent.lurker-in-the-deep (14670)"
   ],
   "implementedBy": "scn-mire-3 author",
-  "note": "Corrected by the auditor: when the arrival failed (six Groups on the battlefield), the Serpent never came. The next Hero who comes near calls them again. Where they rise is Random Determination. Nobody may deploy within 6\" of the pool.",
-  "auditedBy": "scn-mire-3 closer",
+  "note": "Corrected by the auditor: when the arrival failed (six Groups on the battlefield), the Serpent never came. The next Hero who comes near calls them again. Where they rise is Random Determination. Nobody may deploy within 6\" of the pool. Corrected (consistency-3): a Hero whom forced movement carries past the pool within 6\" calls the Serpent (1359).",
+  "auditedBy": "consistency-audit-3",
   "auditedHash": "036654282671442d"
  },
  {

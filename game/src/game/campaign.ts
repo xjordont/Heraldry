@@ -9,8 +9,11 @@ import { answered, asks, dueRolls, type Draft } from '../setup/create.ts';
 import { nameFor, type Style } from '../setup/party.ts';
 import { picker } from '../ai/random.ts';
 import { newBattle, reopen, type Battle, type Saved } from './battle.ts';
+import { contractOf } from '../campaign/town.ts';
 import { openEngine } from './engine.ts';
+import type { Deed } from './deeds.ts';
 import type { Plan, RivalLevel } from './plan.ts';
+import { counsel, forMe, planned, through, usual, type Counsel, type Errands, type Path, type Step, type Through, type Usual } from './town.ts';
 
 /** Version of what a campaign's file holds around the campaign itself, which has its own (src/campaign/save.ts). */
 export const KEPT = 1;
@@ -63,6 +66,12 @@ export function sided(evs: readonly CampEv[], last: Side = 0): Told[] {
 const STYLES: readonly Style[] = ['coinhounds', 'wolf-pack', 'shieldwall', 'skirmishers', 'carrion-crows', 'hexers'];
 const said = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 
+/** The round in which each Hero died, by the id of the Roster: of the death itself, or of the last fall before it. */
+export function diedIn(s: State, deeds: readonly Deed[]): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const k of ['fell', 'died'] as const) for (const d of deeds) { const u = d.k === k && d.u !== undefined ? s.units[d.u] : undefined; if (u?.kind === 'hero' && u.key.startsWith('hero:')) out[u.key.slice(5)] = d.r; }
+  return out;
+}
 export class CampaignSession {
   readonly id: string;
   name: string;
@@ -75,6 +84,9 @@ export class CampaignSession {
   /** What the other party is doing, in one line. */
   readonly busy: ReadonlySignal<string | null>;
   readonly rival: Kept['rival'];
+  /** How many errands in Town can still be taken back. */
+  readonly undos: ReadonlySignal<number>;
+  #back = signal<{ raw: Campaign; tale: Told[] }[]>([]);
   #raw; #tale; #seen; #busy = signal<string | null>(null); #battle; #live: Battle | null = null;
   #seed: number; #o: CampOptions; #gone = false; #running: Promise<void> | null = null;
 
@@ -82,7 +94,7 @@ export class CampaignSession {
     this.id = o.id; this.name = o.name; this.#o = o; this.#seed = k.seed; this.rival = k.rival;
     this.#raw = signal(k.c); this.#tale = signal<Told[]>(k.tale); this.#seen = signal(k.seen); this.#battle = signal<Saved | undefined>(k.battle);
     this.c = computed(() => viewOf(this.#raw.value, 0));
-    this.tale = this.#tale; this.busy = this.#busy;
+    this.tale = this.#tale; this.busy = this.#busy; this.undos = computed(() => this.#back.value.length);
     this.ask = computed(() => { const a = this.#raw.value.ask; return a && a.side === 0 && a.k !== 'battle' ? a : null; });
     this.place = computed((): Place => {
       const c = this.#raw.value, a = c.ask;
@@ -117,6 +129,33 @@ export class CampaignSession {
     const c = this.#raw.peek();
     if (!this.ask.peek()) return null;
     try { return decide(c, { seed: (this.#seed ^ Math.imul(c.ask!.n + 1, 0x9e3779b1)) >>> 0 }); } catch { return { answer: fallback(c), why: 'It commits you to the least.' }; }
+  }
+  /* ------------------------------------------------------------- the Town Phase */
+
+  /** What these answers would lead to. Nothing is settled, and nothing is kept. */
+  look(steps: readonly Step[]): Through { const x = through(this.#raw.peek(), steps); return { ...x, state: viewOf(x.state, 0) }; }
+  /** Takes these answers together, or none of them, and then says why not. */
+  run(steps: readonly Step[]): string | null {
+    if (!this.ask.peek()) return 'It is not your decision.';
+    const x = through(this.#raw.peek(), steps);
+    if (x.no) return x.no;
+    this.#take(x);
+    void this.#others();
+    return null;
+  }
+  /** These choices, as far as they still fit, and what remains to be chosen before anything is paid. `help`: let the game choose the rest. */
+  errand(path: Path, help = false): Errands { const c = this.#raw.peek(), x = help ? forMe(c, this.#seed, path) : planned(c, path); return { ...x, state: viewOf(x.state, 0) }; }
+  /** What the game would answer after these steps, for as long as questions of this name follow. */
+  counsel(steps: readonly Step[], at?: string): Counsel[] { return counsel(through(this.#raw.peek(), steps).state, this.#seed, at); }
+  /** What a party like this would do with the rest of the Town Phase. */
+  usual(not: readonly string[]): Promise<Usual> { return usual(this.#raw.peek(), this.#seed, not, this.#o.breath); }
+  /** Takes the last errand in Town back. No die has fallen since, and nothing was learned. */
+  undo(): boolean {
+    const was = this.#back.peek().at(-1);
+    if (!was) return false;
+    batch(() => { this.#back.value = this.#back.peek().slice(0, -1); this.#raw.value = was.raw; this.#tale.value = was.tale; });
+    this.#keep();
+    return true;
   }
   /** Answers the open question for the player. Returns why, or null when nothing was asked. */
   choose(): string | null { const x = this.suggest(); return x && this.say(x.answer) === null ? x.why : null; }
@@ -159,10 +198,10 @@ export class CampaignSession {
   /** A battle that is closed may still say something: only that of this adventure counts. */
   #mine(x: Saved): boolean { const c = this.#raw.peek(); return c.ask?.k === 'battle' && c.adv?.seed === x.plan.seed; }
   #plan(c: Campaign, auto: boolean): Plan {
-    const { opts, setup } = battleOf(c), rival = c.parties[1];
+    const { opts, setup } = battleOf(c), rival = c.parties[1], deal = contractOf(c, 0);
     return {
       v: 1, from: 'campaign', mode: opts.mode, scenario: opts.scenario, size: opts.size, level: c.adv!.apl[0], seed: opts.seed, variants: [...(opts.variants ?? []), ...(auto ? ['auto-setup'] : [])], ...(opts.weather ? { weather: opts.weather } : {}),
-      parties: setup.parties.map((p) => ({ name: p.name, heroes: p.heroes, leader: p.leader ?? -1 })), camp: { opts, setup },
+      parties: setup.parties.map((p) => ({ name: p.name, heroes: p.heroes, leader: p.leader ?? -1 })), camp: { opts, setup, ...(deal ? { contract: deal } : {}) },
       ...(rival ? { rival: { level: this.rival?.level ?? 'recruit', style: rival.style ?? 'coinhounds', ...(this.rival?.hidden ? { hidden: true } : {}) } } : {}),
     };
   }
@@ -173,7 +212,7 @@ export class CampaignSession {
     const s: State | undefined = this.#live?.state ?? this.#battle.peek()?.state;
     if (!s?.over) return 'The battle is not over.';
     let r: Stepped;
-    try { r = report(this.#raw.peek(), s); } catch (e) { return said(e); }
+    try { r = report(this.#raw.peek(), s, diedIn(s, this.#live?.saved().deeds ?? this.#battle.peek()?.deeds ?? [])); } catch (e) { return said(e); }
     this.#live?.close(); this.#live = null;
     batch(() => { this.#battle.value = undefined; this.#take(r); });
     void this.#others();
@@ -184,6 +223,8 @@ export class CampaignSession {
 
   #take(r: Stepped): void {
     const evs = sided(r.events).filter((e) => e.side !== 1), at = evs.findIndex((e) => e.t === 'phase' && e.id === 'expedition');
+    const was = this.#raw.peek(), open = (c: Campaign): boolean => c.phase === 'town' && c.ask?.at === 'town.act' && c.ask.side === 0, calm = open(was) && open(r.state) && was.n === r.state.n && JSON.stringify(was.rng) === JSON.stringify(r.state.rng);
+    this.#back.value = calm ? [...this.#back.peek(), { raw: was, tale: this.#tale.peek() }] : [];
     batch(() => { this.#raw.value = r.state; this.#tale.value = at >= 0 ? evs.slice(at) : [...this.#tale.peek(), ...evs]; });
     this.#keep();
   }

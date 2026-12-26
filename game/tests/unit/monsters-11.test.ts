@@ -125,7 +125,7 @@ describe('Giant Skeleton', () => {
     immune(body(['A..GG', '...GG']), 'G', ['poisoned', 'bleeding', 'frightened', 'sleeping']);
   });
   it('mon.giant-skeleton.bone-avalanche (9599): at 0 HP everyone adjacent suffers 1d8 blunt, friend or foe, and nobody farther', () => {
-    const t = field(['AGGS.C', 'BGG...'], { G: GIANT, S: SKEL }, { B: { hp: 1 } });
+    const t = field(['AGGS.C', 'BGG...'], { G: GIANT, S: SKEL }, { B: { hp: 20 } });
     t.set((s) => { s.units[t.id('G')].hp = 1; }).free();
     const b = t.u('B').hp;
     burn(t, 'G', 'fire');

@@ -187,17 +187,19 @@
  },
  {
   "id": "sec.pale-city.territorial-tundra-wolf-pack",
-  "status": "tested",
+  "status": "audited",
   "tests": [
    "sec.pale-city.territorial-tundra-wolf-pack (11635): a den near an edge",
    "sec.pale-city.territorial-tundra-wolf-pack (11639): a Hero within 6",
    "sec.pale-city.territorial-tundra-wolf-pack (11638): the Alpha yields 4 x the unit and their CV",
-   "sec.pale-city.territorial-tundra-wolf-pack (11637): searching the den gives 1 x the unit"
+   "sec.pale-city.territorial-tundra-wolf-pack (11637): searching the den gives 1 x the unit",
+   "tests/scenario/consistency-1.test.ts#R-23, sec.pale-city",
+   "tests/scenario/audit-consistency-1.test.ts#audit sec.pale-city.territorial-tundra-wolf-pack"
   ],
   "implementedBy": "sec-pale-city author",
   "ruling": "Only the Alpha is worth CV. Near an edge is within 2\".",
-  "note": "Corrected by the auditor: a push or a teleport within 6\" triggers the pack too. Corrected after an audit: the Interact was also offered to everybody from anywhere on the map, because the rule that holds it is global (src/engine/legal.ts abilitiesOf). It is now done only beside its object: tests/scenario/object-acts.test.ts. For another auditor.",
-  "auditedBy": "sec-pale-city closer",
+  "note": "Corrected by the auditor: a push or a teleport within 6\" triggers the pack too. Corrected after an audit: the Interact was also offered to everybody from anywhere on the map, because the rule that holds it is global (src/engine/legal.ts abilitiesOf). It is now done only beside its object: tests/scenario/object-acts.test.ts. For another auditor. The den, near an edge, is within 3\" of it (R-23).",
+  "auditedBy": "consistency-audit-1",
   "auditedHash": "7b2a2e6712907883"
  },
  {

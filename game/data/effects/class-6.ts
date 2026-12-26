@@ -59,10 +59,10 @@ const rules: Record<string, RuleSpec> = {
   'tal.sorcerer.blood-vortex': { on: [{ at: 'lostHp', if: BLOOD, do: [{ op: 'lose', to: 'enemies(self, 3)', roll: '1', sure: 'reduce' }] }] },
   'tal.sorcerer.warp-step': { on: [{ at: 'lostHp', once: 'round', may: 'Warp Step', if: `${BLOOD} && self.hp > 0`, do: [{ op: 'teleport', who: 'self', d: 2, los: true }] }] },
   'tal.sorcerer.cataclysmic-pulse': { on: [{
-    at: 'resolved', once: 'turn', if: "atk.trad == 'sorcery' && fn('foesHurt', self) > 0",
+    at: 'resolved', once: 'act', if: "atk.trad == 'sorcery' && fn('foesHurt', self) > 0",
     do: [
       pickFoe('Cataclysmic Pulse: around which enemy?', 'hurt'),
-      { op: 'damage', to: 'enemies(sq:$foe, 3, !in($foe, it))', roll: '1d6', type: 'fire' },
+      { op: 'damage', to: 'enemies(sq:$foe, 3, !in($foe, it))', roll: '1d6', type: 'fire', sep: false },
     ],
   }] },
   'tal.sorcerer.living-conduit': {

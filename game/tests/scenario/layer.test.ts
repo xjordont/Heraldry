@@ -947,7 +947,9 @@ describe('where Groups and later Monsters stand', () => {
       return t.s.units.filter((u) => u.key === 'mon.dire-wolf' && u.at === 'in').map((u) => `${(u.sq % w) - (c % w)},${((u.sq / w) | 0) - ((c / w) | 0)}`).sort();
     };
     const ring = ['-1,-1', '-1,0', '-1,1', '0,-1', '0,1', '1,-1', '1,0', '1,1'].sort();
-    expect(go(() => false, 1)).toHaveLength(4);
+    // 11037: "If a Monster ... would be placed in an illegal space, place it in the nearest legal space instead." So the fifth to the eighth, for whom nothing within 1" is left, do not wait.
+    expect(go(() => false, 1, 4)).toEqual(['-1,0', '0,-1', '0,1', '1,0']);
+    expect(go(() => false, 1)).toHaveLength(8);
     expect(go(() => false, 'adj')).toEqual(ring);
     expect(go((dx) => dx === 1, 'adj', 5)).toEqual(ring.filter((q) => !q.startsWith('1,')));
     const [q] = go((dx, dy) => Math.max(Math.abs(dx), Math.abs(dy)) === 1, 'adj', 1);

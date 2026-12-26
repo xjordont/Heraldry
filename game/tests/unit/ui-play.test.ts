@@ -2,6 +2,7 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { randomAnswer } from '../../src/ai/random.ts';
 import { loadDb, type Db } from '../../src/data/load.ts';
+import { distHalf } from '../../src/engine/geom.ts';
 import { EXITS } from '../../src/engine/move.ts';
 import { lit, newBattle, type Battle } from '../../src/game/battle.ts';
 import { advice } from '../../src/engine/advice.ts';
@@ -15,7 +16,7 @@ import type { Ask, State } from '../../src/engine/types.ts';
 import { setDb } from '../../src/ui/book.ts';
 import { fakeSession, SCENES } from '../../src/ui/fake.ts';
 import { localSession } from '../../src/ui/local.ts';
-import { autoLuck, autoReact, ORDERS, say, type ReactOdds } from '../../src/ui/orders.ts';
+import { autoLuck, autoReact, idle, ORDERS, say, type ReactOdds } from '../../src/ui/orders.ts';
 import { Play } from '../../src/ui/play.ts';
 import type { Session } from '../../src/ui/session.ts';
 import { hpOf, hurts } from '../../src/ui/stage.ts';
@@ -317,6 +318,12 @@ describe('standing orders', () => {
     expect(autoLuck({ mode: 'never' }, ask, null)).toEqual({ n: 7, pick: ['no'] });
     expect(autoLuck({ mode: 'useful' }, ask, { better: 0.6, matters: true })).toBeNull();
   });
+  it('does not stop for a strike back that cannot do damage, whatever the orders say', () => {
+    const q = { ...(ask as object), options: [{ id: 'r', label: 'Reflex Attack' }, { id: 'no', label: 'No Reaction' }] } as never, x = (idle?: true): ReactOdds => ({ u: -1, ko: 0, avg: 0, ap: 2, vague: true, options: [{ id: 'r', ko: 0, avg: 0, ap: 1, ...(idle ? { idle } : {}) }] });
+    expect(autoReact({ mode: 'ask', ko: 0, dmg: 0 }, q, x(true))).toEqual({ n: 7, pick: ['no'] });
+    expect(autoReact({ mode: 'ask', ko: 0, dmg: 0 }, q, x())).toBeNull();
+    expect(idle(ask, odds(0.3, 6))).toBe(false);
+  });
   it('says itself in plain words', () => { expect(say(ORDERS)).toBe('Ask about Reactions at 15% to be Knocked Out, or 5 damage on average. Ask about Luck when it matters.'); });
 });
 
@@ -330,6 +337,24 @@ describe('what a question says about chances', () => {
     // DEX +3 against 12: a 9 or more turns the blow aside, so a fall is only 0.4 times as likely, with either roll.
     expect(1 - of(dodge).face!.saves).toBeCloseTo((1 - of(bare).face!.saves) * 0.4, 6);
     expect(of(dodge).face!.ko).toBeCloseTo(of(bare).face!.ko * 0.4, 6);
+  });
+  it('a Parry says what its dice can do besides turning the blow aside (1689 to 1700)', () => {
+    const t = to(hit(board(8, { hero: 'hero.basic.ironscar' }), [12, 9]), 'react'), o = advice.react(viewFor(t.s, 0), t.ask!)!.options.find((x) => x.id.includes('parry'))!;
+    expect(o.note).toBe('A roll of a natural 1 fails, and the attack then ignores all AV. A success with a natural 6 strikes back for the whole parry total.');
+  });
+  it('a failed Jump or Climb is Prone and the end of the Move, and not nothing (1395, 1405)', () => {
+    for (const [kind, where] of [['jump', 'before the gap, or before the landing point'], ['climb', 'at the foot of the climb']] as const) {
+      const t = board(8); t.stop = true; t.dice([20, 2]);
+      t.run((g) => g.push('check', { u: t.id('A'), ab: 'DEX', kind, why: kind === 'jump' ? 'Jump' : 'Climb', ent: `act.${kind}`, against: kind, e: { n: 1 } }));
+      expect(t.ask!.point).toBe('luck');
+      expect(advice.luck(viewFor(t.s, 0), t.ask!)!.stake).toBe(`Failing means that A falls Prone ${where}, and the Move ends there. Melee attacks against them have Advantage, they can neither Block nor Parry, and to Stand costs 1 AP.`);
+    }
+  });
+  it('a Move and then an attack says what the attack itself would say: a second one has Disadvantage', () => {
+    const t = table({ rows: ['AM...N', '......'], profile: 'basic', who: { A: { hero: 'hero.basic.ironscar' }, M: { m: 'mon.basic.ogre' }, N: { m: 'mon.basic.bandit' } } } as never).start('A');
+    t.set((s) => { s.units[t.id('A')].chain = 1; s.units[t.id('A')].ap = 2; s.units[t.id('M')].sq = t.sq(0, 1); });
+    const x = advice.approach(viewFor(t.s, 0), t.id('A'), t.id('N'));
+    expect(x?.notes ?? []).toContain('Multiple Attacks: Disadvantage.');
   });
   it('less damage means less damage, however little is needed', () => {
     // At 1 HP any blow is the end, and yet most rolls are lower than an 11.
@@ -356,6 +381,27 @@ describe('what a question says about chances', () => {
     expect(d.avg).toBeCloseTo(seen!.avg * (1 - d.works!), 6); expect(d.ko).toBeCloseTo(seen!.ko * (1 - d.works!), 6); expect(q!.side).toBe(0);
   }, 120_000);
 });
+describe('an edge to start from', () => {
+  it('is a whole zone on the map, and a tap anywhere in it chooses it', async () => {
+    for (let seed = 1; seed < 9; seed++) { const b = newBattle(makePlan(db, { scenario: 'scn.basic-1', seed, size: 2, variants: [] }), { db, id: 'b' });
+    for (let i = 0; i < 60; i++) {
+      const a = b.ask.peek(); if (!a) { await wait(); continue; }
+      if (a.point === 'deploy' || a.point === 'act') break;
+      if (/^Choose your deployment edge/.test(a.title)) {
+        const p = seat(b), o = a.options[0], z = b.view.peek().map.zones[o.id];
+        expect(z.length).toBeGreaterThan(20);
+        expect(p.marks.value.squares).toBeUndefined();
+        expect(p.marks.value.deploy!.both!.length).toBeGreaterThan(z.length);
+        expect(p.square(z.find((q) => a.options.filter((x) => b.view.peek().map.zones[x.id].includes(q)).length === 1)!)).toBe(true);
+        expect(p.chosen.value).toEqual([o.id]);
+        expect(p.marks.value.deploy).toEqual({ yours: z });
+        return;
+      }
+      if (b.submit(randomAnswer(b.view.peek(), a, chance(seed, a.n), 0.2)) !== null) break;
+    } }
+    throw new Error('Nobody was asked for an edge.');
+  });
+});
 describe('what the interface says no to', () => {
   it('says how far an illegal square is, and what stands on it', () => {
     const p = seat(fakeSession('caster')), b = p.buttons.value.find((x) => x.need.some((n) => n.k === 'area' || n.k === 'square') && !x.no);
@@ -363,6 +409,9 @@ describe('what the interface says no to', () => {
     p.press(b); const t = p.targets.value!, w = p.view.map.w, far = [0, w - 1, w * (p.view.map.h - 1), w * p.view.map.h - 1].find((q) => !t.squares.includes(q));
     if (far === undefined) return;
     expect(p.square(far)).toBe(false); expect(p.said.value).toMatch(/out of range|Blocking Terrain|cannot be chosen/);
+    // A diagonal counts 1 and a half (2.6), so a square is never called nearer than the engine measures it.
+    const u = p.view.units[p.ask.value!.u], n = /it is ([\d.]+)" away/.exec(p.said.value ?? '')?.[1];
+    if (n) expect(Number(n) * 2).toBe(distHalf(w, u.sq, u.sz, far, 1));
   });
   it('gives the Torch to a Hero with a free Hand (17665)', () => {
     const a = { options: [{ id: '1', label: 'Edric (no free Hand: the Torch starts stowed and unlit)' }, { id: '2', label: 'Mara' }] } as Ask;
