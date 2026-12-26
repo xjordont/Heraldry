@@ -529,12 +529,18 @@ describe('closer: the corrections', () => {
     expect([obj(t, 'treasure').gone ?? false, foes(t, 'mon.bogling').length]).toEqual([true, 1]);
   });
   it(`sec.mire.ancient-crocodiles-hoard (11915): on every map the Nest stands at the edge of the Deep Water, and the Crocodile lies Hidden in it, Resting, within 3"`, () => {
+    let hid = 0;
     for (const lvl of [1, 4]) everywhere(HOARD, (t, why) => {
       const c = foes(t, 'mon.crocodile').find((u) => t.s.groups[u.group - 1].x?.sec === HOARD)!, w = t.s.map.w, l = list(t, 'hoard'), feet = [c.sq, c.sq + 1, c.sq + w, c.sq + w + 1];
-      expect([feet.every((q) => l.includes(q)), l.includes(obj(t, 'nest').sq), awake(t, c), c.cond.some((x) => x.c === 'hidden')], why).toEqual([true, false, false, true]);
+      expect([feet.every((q) => l.includes(q)), l.includes(obj(t, 'nest').sq), awake(t, c)], why).toEqual([true, false, false]);
+      // Nobody is Hidden near a Monster with Keen Senses, whoever's friend it is: a patrol may bring one.
+      const keen = t.s.units.some((u) => u.at === 'in' && u.rules.some((r) => r.r === 'sa.keen-senses'));
+      expect(keen || c.cond.some((x) => x.c === 'hidden'), why).toBe(true);
+      if (!keen) hid++;
       expect(Math.min(...feet.map((q) => t.gap(q, 'nest'))), why).toBeLessThanOrEqual(3);
       expect(Math.min(...l.map((q) => t.gap(q, 'nest'))), why).toBeLessThanOrEqual(1.5);
     }, { lvl });
+    expect(hid).toBeGreaterThan(24);
   });
   it(`sec.mire.ancient-crocodiles-hoard (11919): two activations by two Heroes are not two in a row, and 2.5" is not within 2"`, () => {
     const t = go(HOARD), c = foes(t, 'mon.crocodile')[0], hunted = (): boolean => t.u(c.id).rules.some((r) => r.r === 'fx.sec-mire.hunted');
