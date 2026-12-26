@@ -81,3 +81,8 @@
 - G4: ledger 100%, every ability heard (4 explained). 500 fresh battles (`g4b`) broke in four: `heraldry-arena-faults` (`wf_8fac4d69-ecc`) corrects them and plays unseen sets.
 - G5: only sun-drowned-2 PvE at sizes 1 and 2 has not been won yet.
 - G8 begun: `g8.js` (gaps against the brief in `docs/G8.md`, tutorial, Codex, accessibility).
+
+## 2026-12-26, 11:20 UTC: adventures can be won by thinking
+
+- Played by hand (5 adventures, size 3, Level 1, five Climates): 3 victories, 1 Withdrawal, 1 Catastrophe. The scripted player with the same party won 6 of 100; without its timidity (`QUEST.flee=0`) 32 of 100. The game is hardly harsher than the text (two faults corrected). `build:adventurer` teaches the player the eight principles.
+- Rulings R-329 to R-331; `consist3.js` (`wf_5db0cdd4-fd6`) corrects the last corners of ground hazards. Tests of `audit-consistency-c4` fail on purpose until then.
